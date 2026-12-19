@@ -1,5 +1,7 @@
 import OMAStatements.S_oeis_a350410
 import Mathlib
+open Nat (cast_ne_zero factorial factorial_succ)
+open Finset (Icc mem_Icc mem_coe mem_insert mem_range mul_sum range sum_congr sum_insert)
 
 open PowerSeries
 
@@ -9,43 +11,28 @@ open PowerSeries BigOperators
 
 /-- Telescoping identity: `∑_{m=1}^M (-1)^(m^2 - 1) * m^2 / m! = (-1)^(M - 1) / (M - 1)!` for `M ≥ 1`. -/
 private lemma sum_telescoping (M : ℕ) (hM : 1 ≤ M) :
-    ∑ m ∈ Finset.Icc 1 M, ((-1 : ℚ) ^ (m ^ 2 - 1) * ((m ^ 2 : ℕ) : ℚ)) / ((Nat.factorial m : ℕ) : ℚ) =
-      (-1 : ℚ) ^ (M - 1) / ((Nat.factorial (M - 1) : ℕ) : ℚ) := by
+    ∑ m ∈ Icc 1 M, ((-1 : ℚ) ^ (m ^ 2 - 1) * ((m ^ 2 : ℕ) : ℚ)) / ((factorial m : ℕ) : ℚ) =
+      (-1 : ℚ) ^ (M - 1) / ((factorial (M - 1) : ℕ) : ℚ) := by
   induction M with
   | zero => omega
   | succ M ih =>
       cases M with
       | zero => simp
       | succ M =>
-          have hIcc : Finset.Icc 1 (M + 2) = insert (M + 2) (Finset.Icc 1 (M + 1)) := by
-            ext x; simp only [Finset.mem_Icc, Finset.mem_insert]; omega
-          have hnot : M + 2 ∉ Finset.Icc 1 (M + 1) := by simp
-          rw [hIcc, Finset.sum_insert hnot, ih (by omega)]
+          have hIcc : Icc 1 (M + 2) = insert (M + 2) (Icc 1 (M + 1)) := by
+            ext x; simp only [mem_Icc, mem_insert]; omega
+          have hnot : M + 2 ∉ Icc 1 (M + 1) := by simp
+          rw [hIcc, sum_insert hnot, ih (by omega)]
           simp only [Nat.add_sub_cancel]
-          have hpar : ∀ k : ℕ, (-1 : ℚ) ^ (k ^ 2 - 1) = (-1 : ℚ) ^ (k - 1) := by
-            intro k
-            cases k with
-            | zero => simp
-            | succ k =>
-                have heven : Even ((k + 1) ^ 2 - 1 - k) := by
-                  have hsub : (k + 1) ^ 2 - 1 - k = k * (k + 1) := by
-                    have : (k + 1) ^ 2 = k * (k + 1) + k + 1 := by ring
-                    omega
-                  rw [hsub]
-                  exact Nat.even_mul_succ_self k
-                have hle : k ≤ (k + 1) ^ 2 - 1 := by
-                  have h1 : k + 1 ≤ (k + 1) ^ 2 := Nat.le_self_pow (by norm_num) (k + 1)
-                  omega
-                rw [show (k + 1) ^ 2 - 1 = k + ((k + 1) ^ 2 - 1 - k) by omega,
-                    Nat.add_sub_cancel, pow_add, Even.neg_one_pow heven, mul_one]
-          rw [hpar (M + 2), show M + 2 - 1 = M + 1 by omega]
-          have hf1 : ((Nat.factorial (M + 2) : ℕ) : ℚ) =
-              ((M + 2 : ℕ) : ℚ) * ((M + 1 : ℕ) : ℚ) * ((Nat.factorial M : ℕ) : ℚ) := by
-            rw [Nat.factorial_succ, Nat.factorial_succ]; push_cast; ring
-          have hf2 : ((Nat.factorial (M + 1) : ℕ) : ℚ) =
-              ((M + 1 : ℕ) : ℚ) * ((Nat.factorial M : ℕ) : ℚ) := by
-            rw [Nat.factorial_succ]; push_cast; ring
-          have hfm : ((Nat.factorial M : ℕ) : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero M)
+          rw [show (M + 2) ^ 2 - 1 = M + 1 + (M + 1) * (M + 1 + 1) from Nat.sub_eq_of_eq_add (by ring),
+            pow_add, Even.neg_one_pow (Nat.even_mul_succ_self (M + 1)), mul_one]
+          have hf1 : ((factorial (M + 2) : ℕ) : ℚ) =
+              ((M + 2 : ℕ) : ℚ) * ((M + 1 : ℕ) : ℚ) * ((factorial M : ℕ) : ℚ) := by
+            rw [factorial_succ, factorial_succ]; push_cast; ring
+          have hf2 : ((factorial (M + 1) : ℕ) : ℚ) =
+              ((M + 1 : ℕ) : ℚ) * ((factorial M : ℕ) : ℚ) := by
+            rw [factorial_succ]; push_cast; ring
+          have hfm : ((factorial M : ℕ) : ℚ) ≠ 0 := cast_ne_zero.mpr (Nat.factorial_ne_zero M)
           have hm1 : ((M + 1 : ℕ) : ℚ) ≠ 0 := by positivity
           have hm2 : ((M + 2 : ℕ) : ℚ) ≠ 0 := by positivity
           rw [hf1, hf2, pow_succ (-1 : ℚ) M]
@@ -67,10 +54,10 @@ private lemma coeff_add_monomial_pow (P : PowerSeries ℚ) (hP0 : coeff 0 P = -1
       rw [Finset.sum_range_succ, Finset.sum_range_succ]
       simp only [Nat.sub_self, pow_zero, mul_one, Nat.choose_self, Nat.cast_one,
         Nat.add_sub_cancel_left, pow_one, Nat.choose_succ_self_right, Nat.add_sub_cancel]
-      have hrest : ∑ i ∈ Finset.range k, coeff n
+      have hrest : ∑ i ∈ range k, coeff n
           (P ^ i * (C a * X ^ n) ^ (k + 1 - i) * (Nat.choose (k + 1) i : PowerSeries ℚ)) = 0 := by
         refine Finset.sum_eq_zero fun i hi => ?_
-        have hik : i < k := Finset.mem_range.mp hi
+        have hik : i < k := mem_range.mp hi
         have hge2 : 2 ≤ k + 1 - i := by omega
         have hrew : P ^ i * (C a * X ^ n) ^ (k + 1 - i) * (Nat.choose (k + 1) i : PowerSeries ℚ) =
             X ^ (n * (k + 1 - i)) *
@@ -119,8 +106,8 @@ theorem main_proof :
       coeff 0 A = -1 →
       coeff 1 A = 1 →
       (∀ n : ℕ, 2 ≤ n →
-        coeff n (∑ m ∈ Finset.range (n + 1),
-          C ((1 : ℚ) / ((Nat.factorial m : ℕ) : ℚ)) * A ^ (m ^ 2)) = 0) →
+        coeff n (∑ m ∈ range (n + 1),
+          C ((1 : ℚ) / ((factorial m : ℕ) : ℚ)) * A ^ (m ^ 2)) = 0) →
       ∀ n : ℕ, ∃ z : ℤ, coeff n A = (z : ℚ) := by
   intro A hA0 hA1 hEq n
   induction n using Nat.strong_induction_on with
@@ -159,31 +146,31 @@ theorem main_proof :
                 Finset.Nat.sum_antidiagonal_eq_sum_range_succ
                   (fun a b => coeff a ((Aprev + C (coeff N A) * X ^ N) ^ t) *
                     coeff b (Aprev + C (coeff N A) * X ^ N))]
-            refine Finset.sum_congr rfl fun a ha => ?_
-            have har : a ≤ r := Nat.lt_succ_iff.mp (Finset.mem_range.mp ha)
+            refine sum_congr rfl fun a ha => ?_
+            have har : a ≤ r := Nat.lt_succ_iff.mp (mem_range.mp ha)
             rw [iht a (by omega), hbase (r - a) (by omega)]
       exact hpow k N (le_refl N)
     have hrec : coeff N A *
-          (∑ m ∈ Finset.Icc 1 (N), ((-1 : ℚ) ^ (m ^ 2 - 1) * ((m ^ 2 : ℕ) : ℚ)) / ((Nat.factorial m : ℕ) : ℚ)) +
-        (∑ m ∈ Finset.Icc 1 (N), coeff N (Aprev ^ (m ^ 2)) / ((Nat.factorial m : ℕ) : ℚ)) = 0 := by
+          (∑ m ∈ Icc 1 (N), ((-1 : ℚ) ^ (m ^ 2 - 1) * ((m ^ 2 : ℕ) : ℚ)) / ((factorial m : ℕ) : ℚ)) +
+        (∑ m ∈ Icc 1 (N), coeff N (Aprev ^ (m ^ 2)) / ((factorial m : ℕ) : ℚ)) = 0 := by
       have h0 := hEq N hN2
       simp only [map_sum, coeff_C_mul] at h0
       rw [Finset.sum_range_succ'] at h0
       simp only [zero_pow (by norm_num : 2 ≠ 0), pow_zero, Nat.factorial_zero, Nat.cast_one, div_one,
         one_mul, coeff_one, show N ≠ 0 by omega, ↓reduceIte, add_zero] at h0
-      have hIcc : ∑ k ∈ Finset.range (N),
-          (1 / ((Nat.factorial (k + 1) : ℕ) : ℚ)) * coeff N (A ^ ((k + 1) ^ 2)) =
-          ∑ m ∈ Finset.Icc 1 (N),
-            (1 / ((Nat.factorial m : ℕ) : ℚ)) * coeff N (A ^ (m ^ 2)) := by
+      have hIcc : ∑ k ∈ range (N),
+          (1 / ((factorial (k + 1) : ℕ) : ℚ)) * coeff N (A ^ ((k + 1) ^ 2)) =
+          ∑ m ∈ Icc 1 (N),
+            (1 / ((factorial m : ℕ) : ℚ)) * coeff N (A ^ (m ^ 2)) := by
         refine Finset.sum_nbij (fun k => k + 1) ?_ ?_ ?_ ?_
-        · intro k hk; simp only [Finset.mem_range, Finset.mem_Icc] at hk ⊢; omega
+        · intro k hk; simp only [mem_range, mem_Icc] at hk ⊢; omega
         · intro a _ b _ hab; dsimp only at hab; omega
-        · intro m hm; simp only [Finset.mem_coe, Finset.mem_Icc] at hm
-          exact ⟨m - 1, Finset.mem_coe.mpr (Finset.mem_range.mpr (by omega)), by dsimp only; omega⟩
+        · intro m hm; simp only [mem_coe, mem_Icc] at hm
+          exact ⟨m - 1, mem_coe.mpr (mem_range.mpr (by omega)), by dsimp only; omega⟩
         · intro _ _; rfl
       rw [hIcc] at h0
-      rw [Finset.mul_sum, ← Finset.sum_add_distrib, ← h0]
-      refine Finset.sum_congr rfl fun m _ => ?_
+      rw [mul_sum, ← Finset.sum_add_distrib, ← h0]
+      refine sum_congr rfl fun m _ => ?_
       rw [hA_agree (m ^ 2), coeff_add_monomial_pow Aprev hAprev0 (coeff N A) N (by omega) (m ^ 2)]
       ring
     -- Last term `m = N`: `(N - 1)! / N! * [X^N] B^(N^2) = (1 / N) * [X^N] B^(N^2)`!
@@ -196,61 +183,61 @@ theorem main_proof :
       exact ⟨c, mul_left_cancel₀ hN0 (by linarith)⟩
     obtain ⟨c_last, hc_last⟩ := hdvd_last
     have hsum_int : ∃ S : ℤ,
-        ((Nat.factorial (N - 1) : ℕ) : ℚ) *
-          ∑ m ∈ Finset.Icc 1 N, coeff N (Aprev ^ (m ^ 2)) / ((Nat.factorial m : ℕ) : ℚ) = (S : ℚ) := by
-      have hIcc : Finset.Icc 1 N = insert N (Finset.Icc 1 (N - 1)) := by
-        ext x; simp only [Finset.mem_Icc, Finset.mem_insert]; omega
-      have hnot : N ∉ Finset.Icc 1 (N - 1) := by simp; omega
-      rw [hIcc, Finset.sum_insert hnot, mul_add, Finset.mul_sum]
-      have hrest : ∀ m ∈ Finset.Icc 1 (N - 1),
-          ∃ z : ℤ, ((Nat.factorial (N - 1) : ℕ) : ℚ) *
-            (coeff N (Aprev ^ (m ^ 2)) / ((Nat.factorial m : ℕ) : ℚ)) = (z : ℚ) := by
+        ((factorial (N - 1) : ℕ) : ℚ) *
+          ∑ m ∈ Icc 1 N, coeff N (Aprev ^ (m ^ 2)) / ((factorial m : ℕ) : ℚ) = (S : ℚ) := by
+      have hIcc : Icc 1 N = insert N (Icc 1 (N - 1)) := by
+        ext x; simp only [mem_Icc, mem_insert]; omega
+      have hnot : N ∉ Icc 1 (N - 1) := by simp; omega
+      rw [hIcc, sum_insert hnot, mul_add, mul_sum]
+      have hrest : ∀ m ∈ Icc 1 (N - 1),
+          ∃ z : ℤ, ((factorial (N - 1) : ℕ) : ℚ) *
+            (coeff N (Aprev ^ (m ^ 2)) / ((factorial m : ℕ) : ℚ)) = (z : ℚ) := by
         intro m hm
-        have hle : m ≤ N - 1 := (Finset.mem_Icc.mp hm).2
+        have hle : m ≤ N - 1 := (mem_Icc.mp hm).2
         obtain ⟨q, hq⟩ := Nat.factorial_dvd_factorial hle
         refine ⟨(q : ℤ) * coeff N (B ^ (m ^ 2)), ?_⟩
         rw [hB (m ^ 2) N, hq]
-        have hfm : ((Nat.factorial m : ℕ) : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero m)
+        have hfm : ((factorial m : ℕ) : ℚ) ≠ 0 := cast_ne_zero.mpr (Nat.factorial_ne_zero m)
         push_cast; field_simp [hfm]
-      choose z hz using fun m (hm : m ∈ Finset.Icc 1 (N - 1)) => hrest m hm
-      refine ⟨c_last + ∑ m ∈ (Finset.Icc 1 (N - 1)).attach, z m.1 m.2, ?_⟩
-      rw [← Finset.sum_attach (Finset.Icc 1 (N - 1))]
+      choose z hz using fun m (hm : m ∈ Icc 1 (N - 1)) => hrest m hm
+      refine ⟨c_last + ∑ m ∈ (Icc 1 (N - 1)).attach, z m.1 m.2, ?_⟩
+      rw [← Finset.sum_attach (Icc 1 (N - 1))]
       push_cast
       congr 1
       · rw [hB (N ^ 2) N, hc_last]
-        have hfac : ((Nat.factorial N : ℕ) : ℚ) = (N : ℚ) * ((Nat.factorial (N - 1) : ℕ) : ℚ) := by
-          have : Nat.factorial N = N * Nat.factorial (N - 1) := by
-            rw [show N = (N - 1) + 1 by omega, Nat.factorial_succ, show N - 1 + 1 = N by omega]
+        have hfac : ((factorial N : ℕ) : ℚ) = (N : ℚ) * ((factorial (N - 1) : ℕ) : ℚ) := by
+          have : factorial N = N * factorial (N - 1) := by
+            rw [show N = (N - 1) + 1 by omega, factorial_succ, show N - 1 + 1 = N by omega]
           exact_mod_cast this
         have hN0 : (N : ℚ) ≠ 0 := by positivity
-        have hf0 : ((Nat.factorial (N - 1) : ℕ) : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero _)
+        have hf0 : ((factorial (N - 1) : ℕ) : ℚ) ≠ 0 := cast_ne_zero.mpr (Nat.factorial_ne_zero _)
         rw [hfac]; push_cast; field_simp [hN0, hf0]
-      · exact Finset.sum_congr rfl fun ⟨m, hm⟩ _ => hz m hm
+      · exact sum_congr rfl fun ⟨m, hm⟩ _ => hz m hm
     obtain ⟨S, hS⟩ := hsum_int
     refine ⟨(-1 : ℤ) ^ N * S, ?_⟩
-    have hcoeff_eq := congrArg (fun z : ℚ => (-1 : ℚ) ^ N * ((Nat.factorial (N - 1) : ℕ) : ℚ) * z) hrec
+    have hcoeff_eq := congrArg (fun z : ℚ => (-1 : ℚ) ^ N * ((factorial (N - 1) : ℕ) : ℚ) * z) hrec
     rw [mul_zero] at hcoeff_eq
     have hcoef := sum_telescoping N (by omega)
     rw [hcoef] at hcoeff_eq
-    have hf0 : ((Nat.factorial (N - 1) : ℕ) : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero _)
+    have hf0 : ((factorial (N - 1) : ℕ) : ℚ) ≠ 0 := cast_ne_zero.mpr (Nat.factorial_ne_zero _)
     have hsign : (-1 : ℚ) ^ N * (-1 : ℚ) ^ (N - 1) = -1 := by
       rw [← pow_add, show N + (N - 1) = 2 * (N - 1) + 1 by omega, pow_succ,
           Even.neg_one_pow ⟨N - 1, by ring⟩]
       ring
-    have h1 : (-1 : ℚ) ^ N * ((Nat.factorial (N - 1) : ℕ) : ℚ) *
-        (coeff N A * ((-1 : ℚ) ^ (N - 1) / ((Nat.factorial (N - 1) : ℕ) : ℚ))) =
+    have h1 : (-1 : ℚ) ^ N * ((factorial (N - 1) : ℕ) : ℚ) *
+        (coeff N A * ((-1 : ℚ) ^ (N - 1) / ((factorial (N - 1) : ℕ) : ℚ))) =
         -coeff N A := by
-      have : ((Nat.factorial (N - 1) : ℕ) : ℚ) * ((-1 : ℚ) ^ (N - 1) / ((Nat.factorial (N - 1) : ℕ) : ℚ)) =
+      have : ((factorial (N - 1) : ℕ) : ℚ) * ((-1 : ℚ) ^ (N - 1) / ((factorial (N - 1) : ℕ) : ℚ)) =
           (-1 : ℚ) ^ (N - 1) := by field_simp [hf0]
-      calc (-1 : ℚ) ^ N * ((Nat.factorial (N - 1) : ℕ) : ℚ) *
-            (coeff N A * ((-1 : ℚ) ^ (N - 1) / ((Nat.factorial (N - 1) : ℕ) : ℚ)))
-        _ = coeff N A * ((-1 : ℚ) ^ N * (((Nat.factorial (N - 1) : ℕ) : ℚ) *
-              ((-1 : ℚ) ^ (N - 1) / ((Nat.factorial (N - 1) : ℕ) : ℚ)))) := by ring
+      calc (-1 : ℚ) ^ N * ((factorial (N - 1) : ℕ) : ℚ) *
+            (coeff N A * ((-1 : ℚ) ^ (N - 1) / ((factorial (N - 1) : ℕ) : ℚ)))
+        _ = coeff N A * ((-1 : ℚ) ^ N * (((factorial (N - 1) : ℕ) : ℚ) *
+              ((-1 : ℚ) ^ (N - 1) / ((factorial (N - 1) : ℕ) : ℚ)))) := by ring
         _ = coeff N A * ((-1 : ℚ) ^ N * (-1 : ℚ) ^ (N - 1)) := by rw [this]
         _ = -coeff N A := by rw [hsign]; ring
     rw [mul_add, h1] at hcoeff_eq
-    have h2 : (-1 : ℚ) ^ N * ((Nat.factorial (N - 1) : ℕ) : ℚ) *
-        ∑ m ∈ Finset.Icc 1 N, coeff N (Aprev ^ (m ^ 2)) / ((Nat.factorial m : ℕ) : ℚ) =
+    have h2 : (-1 : ℚ) ^ N * ((factorial (N - 1) : ℕ) : ℚ) *
+        ∑ m ∈ Icc 1 N, coeff N (Aprev ^ (m ^ 2)) / ((factorial m : ℕ) : ℚ) =
         ((-1 : ℤ) ^ N * S : ℤ) := by
       rw [mul_assoc, hS]; push_cast; ring
     linarith

@@ -17,19 +17,19 @@ private theorem count_good (p d : ℕ) (hp : 2 ≤ p) :
     have hsub : good p (d + 1) ⊆ ((good p d).product (range two)).image
         (fun ab => ab.1 * p + ab.2) := by
       intro c hc
-      have hc' := mem_filter.mp hc
+      have hc' := mem_filter.1 hc
       have hbound : c < p ^ d * p := by simpa [pow_succ] using hc'.1
-      have hlo : 2 * (c % p) < p := by simpa using hc'.2 0 (mem_range.mpr (by omega))
-      refine mem_image.mpr ⟨(c / p, c % p), mem_product.mpr ⟨?_, ?_⟩, ?_⟩
-      · refine mem_filter.mpr ⟨mem_range.mpr ((Nat.div_lt_iff_lt_mul (by omega : 0 < p)).mpr hbound), ?_⟩
+      have hlo : 2 * (c % p) < p := by simpa using hc'.2 0 (mem_range.2 (by omega))
+      refine mem_image.2 ⟨(c / p, c % p), mem_product.2 ⟨?_, ?_⟩, ?_⟩
+      · refine mem_filter.2 ⟨mem_range.2 ((Nat.div_lt_iff_lt_mul (by omega : 0 < p)).2 hbound), ?_⟩
         intro r hr
-        have h := hc'.2 (r + 1) (mem_range.mpr (by have := mem_range.mp hr; omega))
+        have h := hc'.2 (r + 1) (mem_range.2 (by simp at hr; omega))
         simpa [Nat.div_div_eq_div_mul, pow_succ'] using h
-      · exact mem_range.mpr (by dsimp [two]; omega)
+      · exact mem_range.2 (by dsimp [two]; omega)
       · simpa only [Nat.mul_comm] using Nat.div_add_mod c p
     calc
       (good p (d + 1)).card ≤ _ := card_le_card hsub
-      _ ≤ ((good p d).product (range two)).card := card_image_le
+      _ ≤ _ := card_image_le
       _ ≤ ((p + 1) / 2) ^ (d + 1) := by
         simpa [card_product, pow_succ, two] using Nat.mul_le_mul_right two ih
 

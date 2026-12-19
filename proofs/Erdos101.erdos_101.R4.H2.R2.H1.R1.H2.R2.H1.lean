@@ -1,4 +1,5 @@
 import OMAReductions.R_Erdos101_erdos_101_R4_H2_R2_H1_R1_H2_R2
+open Finset
 
 /-! Counting lines by their marked points gives the exterior popularity bound. -/
 
@@ -19,7 +20,7 @@ theorem OMA.solution : OMA.R_Erdos101_erdos_101_R4_H2_R2_H1_R1_H2_R2.H1 := by
     have witness (L : AffineSubspace ℝ ℝ²) :
         ∃ q, L ∈ C → q ∈ V ∧ affineSpan ℝ {p, q} = L := by
       by_cases h : L ∈ C
-      · obtain ⟨hL, he⟩ := Finset.mem_filter.mp h
+      · obtain ⟨hL, he⟩ := mem_filter.mp h
         have hp : p ∈ L := he ▸ (hm L hL).2
         obtain ⟨x, hx, y, hy, hxy, rfl⟩ := (hlines L hL).1
         by_cases hpx : p = x
@@ -29,7 +30,7 @@ theorem OMA.solution : OMA.R_Erdos101_erdos_101_R4_H2_R2_H1_R1_H2_R2.H1 := by
       · exact ⟨p, fun hL => (h hL).elim⟩
     choose q hq using witness
     have hc : C.card ≤ V.card := by
-      apply Finset.card_le_card_of_injOn q (fun L hL => (hq L hL).1)
+      apply card_le_card_of_injOn q (fun L hL => (hq L hL).1)
       intro L hL K hK he
       rw [← (hq L hL).2, ← (hq K hK).2, he]
     exact Nat.cast_le.mpr hc
@@ -38,32 +39,31 @@ theorem OMA.solution : OMA.R_Erdos101_erdos_101_R4_H2_R2_H1_R1_H2_R2.H1 := by
   by_cases hs : a * n ^ 2 ≤ (B.filter (fun L => m L ∈ S)).card
   · exact Or.inl hs
   right
-  refine ⟨T, fun p hp => (Finset.mem_sdiff.mp (Finset.mem_filter.mp hp).1).1,
-    Finset.disjoint_left.mpr (fun p hp => (Finset.mem_sdiff.mp (Finset.mem_filter.mp hp).1).2),
-    ?_, fun p hp => (Finset.mem_filter.mp hp).2⟩
+  refine ⟨T, fun p hp => (mem_sdiff.mp (mem_filter.mp hp).1).1,
+    disjoint_left.mpr (fun p hp => (mem_sdiff.mp (mem_filter.mp hp).1).2),
+    ?_, fun p hp => (mem_filter.mp hp).2⟩
   have extMass : ∑ p ∈ D, freq p = ((B.filter (fun L => m L ∈ D)).card : ℝ) := by
     dsimp [freq]
-    exact_mod_cast Finset.sum_card_fiberwise_eq_card_filter B D m
+    exact_mod_cast sum_card_fiberwise_eq_card_filter B D m
   have split : (B.filter (fun L => m L ∈ D)) = B.filter (fun L => m L ∉ S) := by
     ext L
-    simp only [D, Finset.mem_filter, Finset.mem_sdiff]
+    simp only [D, mem_filter, mem_sdiff]
     exact ⟨fun h => ⟨h.1, h.2.2⟩, fun h => ⟨h.1, (hm L h.1).1, h.2⟩⟩
   rw [split] at extMass
-  have count := Finset.card_filter_add_card_filter_not (s := B) (fun L => m L ∈ S)
+  have count := card_filter_add_card_filter_not (s := B) (fun L => m L ∈ S)
   have total : ((B.filter (fun L => m L ∈ S)).card : ℝ) + ∑ p ∈ D, freq p = B.card := by
     rw [extMass]
     exact_mod_cast count
   have bound : ∑ p ∈ D, freq p ≤ D.card * (a * n) + T.card * n := by
     calc
       _ ≤ ∑ p ∈ D, (a * n + if a * n ≤ freq p then n else 0) := by
-        apply Finset.sum_le_sum
+        apply sum_le_sum
         intro p _
         split_ifs with h
         · exact (cap p).trans (le_add_of_nonneg_left (by positivity))
         · simpa using le_of_not_ge h
-      _ = _ := by simp [Finset.sum_add_distrib, ← Finset.sum_filter, T]
-  have hd : (D.card : ℝ) ≤ n := by
-    exact Nat.cast_le.mpr (Finset.card_le_card (Finset.sdiff_subset (s := V) (t := S)))
+      _ = _ := by simp [sum_add_distrib, ← sum_filter, T]
+  have hd : (D.card : ℝ) ≤ n := Nat.cast_le.mpr (card_le_card (sdiff_subset (s := V) (t := S)))
   have hb := mul_le_mul_of_nonneg_right hd (show 0 ≤ a * n by positivity)
   change δ * n ^ 2 ≤ _ at hB
   change a * n ≤ (T.card : ℝ)

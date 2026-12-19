@@ -1,5 +1,6 @@
 import OMAReductions.R_Erdos101_erdos_101_R2_H1_R1_H1_R3_H2_R1
 import Mathlib
+open Finset
 
 /-!
 # Proof of `Erdos101.erdos_101.R2.H1.R1.H1.R3.H2.R1.H1`
@@ -15,18 +16,11 @@ open scoped Classical
 
 private lemma vertical_line_eq {p q : ℝ²} (hpq : p ≠ q) (h0 : p 0 = q 0) :
     (line[ℝ, p, q] : Set ℝ²) = {u : ℝ² | u 0 = p 0} := by
-  have h1 : q 1 - p 1 ≠ 0 := by
-    intro h
-    apply hpq
-    ext i
-    fin_cases i
-    · exact h0
-    · exact (sub_eq_zero.mp h).symm
+  have h1 : q 1 - p 1 ≠ 0 := fun h => hpq (by ext i; fin_cases i; exacts [h0, (sub_eq_zero.1 h).symm])
   ext u
   rw [SetLike.mem_coe, mem_affineSpan_pair_iff_exists_lineMap_eq]
   constructor
   · rintro ⟨t, rfl⟩
-    change (AffineMap.lineMap p q t) 0 = p 0
     simp [AffineMap.lineMap_apply, vsub_eq_sub, vadd_eq_add, h0]
   · intro hu0
     refine ⟨(u 1 - p 1) / (q 1 - p 1), ?_⟩
@@ -61,32 +55,28 @@ theorem OMA.solution : OMA.R_Erdos101_erdos_101_R2_H1_R1_H1_R3_H2_R1.H1 := by
   let Av := A.filter (fun L => ∃ p ∈ W, ∃ q ∈ W, p ∈ L ∧ q ∈ L ∧ p ≠ q ∧ p 0 = q 0)
   have hdisj : (Av : Set (AffineSubspace ℝ ℝ²)).PairwiseDisjoint (fun L => W.filter (fun r => r ∈ L)) := by
     intro L₁ hL₁ L₂ hL₂ hne
-    obtain ⟨hL₁A, p₁, _, q₁, _, hp₁, hq₁, hpq₁, h0₁⟩ := Finset.mem_filter.mp hL₁
-    obtain ⟨hL₂A, p₂, _, q₂, _, hp₂, hq₂, hpq₂, h0₂⟩ := Finset.mem_filter.mp hL₂
+    obtain ⟨hL₁A, p₁, _, q₁, _, hp₁, hq₁, hpq₁, h0₁⟩ := mem_filter.1 hL₁
+    obtain ⟨hL₂A, p₂, _, q₂, _, hp₂, hq₂, hpq₂, h0₂⟩ := mem_filter.1 hL₂
     have heq₁ : (L₁ : Set ℝ²) = {u : ℝ² | u 0 = p₁ 0} := by
       rw [← Erdos101R2H1R1H1R3H2R1H1.line_eq_of_four (hA L₁ hL₁A) hp₁ hq₁ hpq₁]
       exact Erdos101R2H1R1H1R3H2R1H1.vertical_line_eq hpq₁ h0₁
     have heq₂ : (L₂ : Set ℝ²) = {u : ℝ² | u 0 = p₂ 0} := by
       rw [← Erdos101R2H1R1H1R3H2R1H1.line_eq_of_four (hA L₂ hL₂A) hp₂ hq₂ hpq₂]
       exact Erdos101R2H1R1H1R3H2R1H1.vertical_line_eq hpq₂ h0₂
-    apply Finset.disjoint_left.mpr
+    apply disjoint_left.2
     intro r hr₁ hr₂
     have hr₁' : r 0 = p₁ 0 := by
-      have : r ∈ (L₁ : Set ℝ²) := (Finset.mem_filter.mp hr₁).2
-      rw [heq₁] at this; exact this
+      have : r ∈ (L₁ : Set ℝ²) := (mem_filter.1 hr₁).2
+      rwa [heq₁] at this
     have hr₂' : r 0 = p₂ 0 := by
-      have : r ∈ (L₂ : Set ℝ²) := (Finset.mem_filter.mp hr₂).2
-      rw [heq₂] at this; exact this
-    apply hne
-    apply SetLike.coe_injective
-    rw [heq₁, heq₂, ← hr₁', ← hr₂']
+      have : r ∈ (L₂ : Set ℝ²) := (mem_filter.1 hr₂).2
+      rwa [heq₂] at this
+    exact hne (SetLike.coe_injective (by rw [heq₁, heq₂, ← hr₁', ← hr₂']))
   have hcard4 : ∀ L ∈ Av, (W.filter (fun r => r ∈ L)).card = 4 := fun L hL =>
-    Erdos101R2H1R1H1R3H2R1H1.four_points (hA L (Finset.mem_filter.mp hL).1)
-  have hsub : Av.biUnion (fun L => W.filter (fun r => r ∈ L)) ⊆ W := by
-    intro r hr
-    obtain ⟨L, _, hrL⟩ := Finset.mem_biUnion.mp hr
-    exact (Finset.mem_filter.mp hrL).1
+    Erdos101R2H1R1H1R3H2R1H1.four_points (hA L (mem_filter.1 hL).1)
+  have hsub : Av.biUnion (fun L => W.filter (fun r => r ∈ L)) ⊆ W :=
+    biUnion_subset.2 fun L _ => filter_subset _ _
   calc 4 * Av.card = ∑ _L ∈ Av, 4 := by simp [mul_comm]
-    _ = ∑ L ∈ Av, (W.filter (fun r => r ∈ L)).card := (Finset.sum_congr rfl hcard4).symm
-    _ = (Av.biUnion (fun L => W.filter (fun r => r ∈ L))).card := (Finset.card_biUnion hdisj).symm
-    _ ≤ W.card := Finset.card_le_card hsub
+    _ = ∑ L ∈ Av, (W.filter (fun r => r ∈ L)).card := (sum_congr rfl hcard4).symm
+    _ = (Av.biUnion (fun L => W.filter (fun r => r ∈ L))).card := (card_biUnion hdisj).symm
+    _ ≤ W.card := card_le_card hsub

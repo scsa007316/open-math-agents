@@ -1,8 +1,10 @@
 import OMAReductions.R_WeierstrassCurve_Affine_Rat_weakBSD_R3_H4_R2_H1_R1_H2_R1
 import Mathlib
+open Complex (add_im add_re mul_im mul_re normSq_mk norm_real ofReal_im ofReal_re)
+open Finset (range)
+open Real
 
 -- Proof of step WeierstrassCurve.Affine.Rat.weakBSD.R3.H4.R2.H2.R1.H1.R1.H2.R1.H3
--- Credit: @Oceanswave
 
 /-!
 # Proof of `WeierstrassCurve.Affine.Rat.weakBSD.R3.H4.R2.H2.R1.H1.R1.H2.R1.H3`
@@ -14,8 +16,8 @@ and applies the triangle inequality to conclude `|x k| ≤ (k + 1) * q ^ k`.
 -/
 
 private lemma symm_step (r₁ r₂ : ℂ) (k : ℕ) :
-    (∑ j ∈ Finset.range (k + 2), r₁ ^ j * r₂ ^ (k + 1 - j)) =
-      r₁ * (∑ j ∈ Finset.range (k + 1), r₁ ^ j * r₂ ^ (k - j)) + r₂ ^ (k + 1) := by
+    (∑ j ∈ range (k + 2), r₁ ^ j * r₂ ^ (k + 1 - j)) =
+      r₁ * (∑ j ∈ range (k + 1), r₁ ^ j * r₂ ^ (k - j)) + r₂ ^ (k + 1) := by
   rw [Finset.sum_range_succ', Finset.mul_sum]
   congr 1
   · refine Finset.sum_congr rfl fun j _ => ?_
@@ -26,37 +28,32 @@ private lemma exists_roots_le {a q : ℝ} (hq : 1 ≤ q) (ha : |a| ≤ q) :
     ∃ r₁ r₂ : ℂ, r₁ + r₂ = (a : ℂ) ∧ r₁ * r₂ = (q : ℂ) ∧ ‖r₁‖ ≤ q ∧ ‖r₂‖ ≤ q := by
   have hq0 : 0 ≤ q := by linarith
   by_cases hdisc : a ^ 2 ≤ 4 * q
-  · set s : ℝ := Real.sqrt (4 * q - a ^ 2)
-    have hs : s ^ 2 = 4 * q - a ^ 2 := Real.sq_sqrt (by linarith)
+  · set s : ℝ := sqrt (4 * q - a ^ 2)
+    have hs : s ^ 2 = 4 * q - a ^ 2 := sq_sqrt (by linarith)
     refine ⟨⟨a / 2, s / 2⟩, ⟨a / 2, -(s / 2)⟩, ?_, ?_, ?_, ?_⟩
+    · apply Complex.ext <;> simp only [add_re, ofReal_re, add_im, ofReal_im] <;> ring
     · apply Complex.ext
-      · simp only [Complex.add_re, Complex.ofReal_re]
-        ring
-      · simp only [Complex.add_im, Complex.ofReal_im]
-        ring
-    · apply Complex.ext
-      · simp only [Complex.mul_re, Complex.ofReal_re]
+      · simp only [mul_re, ofReal_re]
         nlinarith [hs]
-      · simp only [Complex.mul_im, Complex.ofReal_im]
+      · simp only [mul_im, ofReal_im]
         ring
     · have hsq : ‖(⟨a / 2, s / 2⟩ : ℂ)‖ ^ 2 = q := by
-        rw [Complex.sq_norm, Complex.normSq_mk]
+        rw [Complex.sq_norm, normSq_mk]
         nlinarith [hs]
       nlinarith [hq0, norm_nonneg (⟨a / 2, s / 2⟩ : ℂ)]
     · have hsq : ‖(⟨a / 2, -(s / 2)⟩ : ℂ)‖ ^ 2 = q := by
-        rw [Complex.sq_norm, Complex.normSq_mk]
+        rw [Complex.sq_norm, normSq_mk]
         nlinarith [hs]
       nlinarith [hq0, norm_nonneg (⟨a / 2, -(s / 2)⟩ : ℂ)]
   · push Not at hdisc
-    set s : ℝ := Real.sqrt (a ^ 2 - 4 * q)
-    have hs_nn : 0 ≤ s := Real.sqrt_nonneg _
-    have hs : s ^ 2 = a ^ 2 - 4 * q := Real.sq_sqrt (by linarith)
+    set s : ℝ := sqrt (a ^ 2 - 4 * q)
+    have hs_nn : 0 ≤ s := sqrt_nonneg _
+    have hs : s ^ 2 = a ^ 2 - 4 * q := sq_sqrt (by linarith)
     have hs_le : s ≤ 2 * q - |a| := by
       have hsq : s ^ 2 ≤ (2 * q - |a|) ^ 2 := by
-        have habs_sq : |a| ^ 2 = a ^ 2 := sq_abs a
-        nlinarith [hq0, abs_nonneg a]
+        nlinarith [hq0, abs_nonneg a, sq_abs a]
       nlinarith [abs_nonneg a, hs_nn]
-    have ⟨ha1, ha2⟩ := abs_le.mp (le_refl |a|)
+    have ⟨ha1, ha2⟩ := abs_le.1 (le_refl |a|)
     refine ⟨(((a + s) / 2 : ℝ) : ℂ), (((a - s) / 2 : ℝ) : ℂ), ?_, ?_, ?_, ?_⟩
     · rw [← Complex.ofReal_add]
       congr 1
@@ -64,16 +61,13 @@ private lemma exists_roots_le {a q : ℝ} (hq : 1 ≤ q) (ha : |a| ≤ q) :
     · rw [← Complex.ofReal_mul]
       congr 1
       nlinarith [hs]
-    · rw [Complex.norm_real, Real.norm_eq_abs, abs_le]
-      constructor <;> linarith
-    · rw [Complex.norm_real, Real.norm_eq_abs, abs_le]
-      constructor <;> linarith
+    all_goals rw [norm_real, norm_eq_abs, abs_le]; constructor <;> linarith
 
 theorem OMA.solution : OMA.R_WeierstrassCurve_Affine_Rat_weakBSD_R3_H4_R2_H1_R1_H2_R1.H3 := by
   intro a q x hq ha hx0 hx1 hrec k
   have hq0 : 0 ≤ q := by linarith
   obtain ⟨r₁, r₂, hadd, hmul, hr1, hr2⟩ := exists_roots_le hq ha
-  let y : ℕ → ℂ := fun n => ∑ j ∈ Finset.range (n + 1), r₁ ^ j * r₂ ^ (n - j)
+  let y : ℕ → ℂ := fun n => ∑ j ∈ range (n + 1), r₁ ^ j * r₂ ^ (n - j)
   have hy_rec : ∀ n : ℕ, y (n + 2) = (a : ℂ) * y (n + 1) - (q : ℂ) * y n := by
     intro n
     have h1 : y (n + 2) = r₁ * y (n + 1) + r₂ * r₂ ^ (n + 1) := by
@@ -99,13 +93,13 @@ theorem OMA.solution : OMA.R_WeierstrassCurve_Affine_Rat_weakBSD_R3_H4_R2_H1_R1_
       push_cast
       rw [ih.1, ih.2, hy_rec n]
   have hxk : |x k| = ‖y k‖ := by
-    rw [← (hxy k).1, Complex.norm_real, Real.norm_eq_abs]
+    rw [← (hxy k).1, norm_real, norm_eq_abs]
   rw [hxk]
   calc
-    ‖y k‖ ≤ ∑ j ∈ Finset.range (k + 1), ‖r₁ ^ j * r₂ ^ (k - j)‖ := norm_sum_le _ _
-    _ ≤ ∑ _j ∈ Finset.range (k + 1), q ^ k := by
+    ‖y k‖ ≤ ∑ j ∈ range (k + 1), ‖r₁ ^ j * r₂ ^ (k - j)‖ := norm_sum_le _ _
+    _ ≤ ∑ _j ∈ range (k + 1), q ^ k := by
       refine Finset.sum_le_sum fun j hj => ?_
-      have hjk : j ≤ k := Nat.le_of_lt_succ (Finset.mem_range.mp hj)
+      have hjk : j ≤ k := Nat.le_of_lt_succ (Finset.mem_range.1 hj)
       rw [norm_mul, norm_pow, norm_pow]
       calc
         ‖r₁‖ ^ j * ‖r₂‖ ^ (k - j) ≤ q ^ j * q ^ (k - j) :=

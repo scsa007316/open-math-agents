@@ -1,8 +1,12 @@
 import OMAReductions.R_LatinTableau_SimpleGraph_LatinTableauConjecture_R1_H2_R2
 import Mathlib
+open Equiv (apply_symm_apply symm_apply_apply)
+open Fin (sum_univ_eq_sum_range)
+open Set (mem_ofPred_eq ncard_image_of_injective ncard_union_eq toFinite)
+open Nat (card_Ico mod_eq_of_lt mod_lt)
+open Finset (Ico card_eq_sum_card_fiberwise card_filter card_le_card card_nbij card_pair card_pos card_range card_univ filter_subset mem_Ico mem_coe mem_filter mem_image mem_insert mem_range mem_singleton mem_union mem_univ range sum_add_distrib sum_bij sum_congr sum_const sum_eq_zero sum_filter_add_sum_filter_not sum_le_sum sum_nbij sum_range_add_sum_Ico sum_subset sum_union univ)
 
 -- Proof of LatinTableau.SimpleGraph.LatinTableauConjecture.R1.H2.R2.H1
--- Credit: @ChenEdward18
 
 /-
 Complete proof of `OMA.R_LatinTableau_SimpleGraph_LatinTableauConjecture_R1_H2_R2.H1`:
@@ -60,27 +64,27 @@ private theorem le_mul_min_add {a k b c d : ℕ} (h1 : a ≤ k * b + d) (h2 : a 
 private theorem mod_add_inj_nat {P j₁ j₂ k : ℕ} (h1 : j₁ < k) (h2 : j₂ < k)
     (h : (P + j₁) % k = (P + j₂) % k) : j₁ = j₂ := by
   have hk : 0 < k := by omega
-  have hP : P % k < k := Nat.mod_lt P hk
+  have hP : P % k < k := mod_lt P hk
   have heq : (P % k + j₁) % k = (P % k + j₂) % k := by
-    simpa [Nat.add_mod, Nat.mod_eq_of_lt h1, Nat.mod_eq_of_lt h2] using h
+    simpa [Nat.add_mod, mod_eq_of_lt h1, mod_eq_of_lt h2] using h
   have hsimp (a : ℕ) (ha : a < k) :
       (P % k + a) % k = if P % k + a < k then P % k + a else P % k + a - k := by
     split_ifs with hlt
-    · exact Nat.mod_eq_of_lt hlt
-    · rw [Nat.mod_eq_sub_mod (by omega), Nat.mod_eq_of_lt (by omega)]
+    · exact mod_eq_of_lt hlt
+    · rw [Nat.mod_eq_sub_mod (by omega), mod_eq_of_lt (by omega)]
   rw [hsimp j₁ h1, hsimp j₂ h2] at heq
   split_ifs at heq <;> omega
 
 private theorem card_filter_range_add (a b : ℕ) (Q : ℕ → Prop) [DecidablePred Q] :
-    ((Finset.range (a + b)).filter Q).card =
-      ((Finset.range a).filter Q).card +
-        ((Finset.range b).filter (fun j => Q (a + j))).card := by
+    ((range (a + b)).filter Q).card =
+      ((range a).filter Q).card +
+        ((range b).filter (fun j => Q (a + j))).card := by
   have hunion :
-      (Finset.range (a + b)).filter Q =
-        (Finset.range a).filter Q ∪
-          ((Finset.range b).filter (fun j => Q (a + j))).image (a + ·) := by
+      (range (a + b)).filter Q =
+        (range a).filter Q ∪
+          ((range b).filter (fun j => Q (a + j))).image (a + ·) := by
     ext x
-    simp only [Finset.mem_filter, Finset.mem_range, Finset.mem_union, Finset.mem_image]
+    simp only [mem_filter, mem_range, mem_union, mem_image]
     constructor
     · rintro ⟨hx, hQx⟩
       by_cases hlt : x < a
@@ -90,60 +94,60 @@ private theorem card_filter_range_add (a b : ℕ) (Q : ℕ → Prop) [DecidableP
       · exact ⟨by omega, hQx⟩
       · exact ⟨by omega, hQj⟩
   have hdisj :
-      Disjoint ((Finset.range a).filter Q)
-        (((Finset.range b).filter (fun j => Q (a + j))).image (a + ·)) := by
+      Disjoint ((range a).filter Q)
+        (((range b).filter (fun j => Q (a + j))).image (a + ·)) := by
     refine Finset.disjoint_left.mpr fun x hx hy => ?_
-    simp only [Finset.mem_filter, Finset.mem_range] at hx
-    simp only [Finset.mem_image] at hy
+    simp only [mem_filter, mem_range] at hx
+    simp only [mem_image] at hy
     rcases hy with ⟨j, _, rfl⟩
     omega
   rw [hunion, Finset.card_union_of_disjoint hdisj,
     Finset.card_image_of_injective _ (fun _ _ h => Nat.add_left_cancel h)]
 
 private theorem card_filter_mod_mul {k s r : ℕ} (hr : r < k) :
-    ((Finset.range (k * s)).filter (fun x => x % k = r)).card = s := by
+    ((range (k * s)).filter (fun x => x % k = r)).card = s := by
   induction s with
   | zero => simp
   | succ s ih =>
     have hmul : k * (s + 1) = k * s + k := by ring
     rw [hmul, card_filter_range_add, ih]
-    have hblock : ((Finset.range k).filter (fun j => (k * s + j) % k = r)).card = 1 := by
-      have heq : (Finset.range k).filter (fun j => (k * s + j) % k = r) = {r} := by
+    have hblock : ((range k).filter (fun j => (k * s + j) % k = r)).card = 1 := by
+      have heq : (range k).filter (fun j => (k * s + j) % k = r) = {r} := by
         ext j
-        simp only [Finset.mem_filter, Finset.mem_range, Finset.mem_singleton]
+        simp only [mem_filter, mem_range, mem_singleton]
         constructor
         · rintro ⟨hj, hmod⟩
-          rw [Nat.mul_add_mod, Nat.mod_eq_of_lt hj] at hmod
+          rw [Nat.mul_add_mod, mod_eq_of_lt hj] at hmod
           exact hmod
         · rintro rfl
-          exact ⟨hr, by rw [Nat.mul_add_mod, Nat.mod_eq_of_lt hr]⟩
+          exact ⟨hr, by rw [Nat.mul_add_mod, mod_eq_of_lt hr]⟩
       rw [heq, Finset.card_singleton]
     rw [hblock]
 
 private theorem exists_cyclic_weight (k n s : ℕ) (hk : 0 < k) (f : ℕ → ℕ)
-    (hsum : ∑ t ∈ Finset.range n, f t = k * s) :
+    (hsum : ∑ t ∈ range n, f t = k * s) :
     ∃ W : ℕ → ℕ → ℕ,
       (∀ t r, f t ≤ k → W t r ≤ 1) ∧
-      (∀ t, ∑ r ∈ Finset.range k, W t r = f t) ∧
-      (∀ r, r < k → ∑ t ∈ Finset.range n, W t r = s) := by
-  let psum : ℕ → ℕ := fun i => ∑ u ∈ Finset.range i, f u
+      (∀ t, ∑ r ∈ range k, W t r = f t) ∧
+      (∀ r, r < k → ∑ t ∈ range n, W t r = s) := by
+  let psum : ℕ → ℕ := fun i => ∑ u ∈ range i, f u
   let W : ℕ → ℕ → ℕ := fun t r =>
-    ((Finset.range (f t)).filter (fun j => (psum t + j) % k = r)).card
+    ((range (f t)).filter (fun j => (psum t + j) % k = r)).card
   refine ⟨W, ?_, ?_, ?_⟩
   · intro t r hf
     refine Finset.card_le_one.mpr ?_
     intro j₁ hj₁ j₂ hj₂
-    simp only [Finset.mem_filter, Finset.mem_range] at hj₁ hj₂
+    simp only [mem_filter, mem_range] at hj₁ hj₂
     exact mod_add_inj_nat (by omega) (by omega) (hj₁.2.trans hj₂.2.symm)
   · intro t
-    rw [← Finset.card_range (f t)]
-    rw [Finset.card_eq_sum_card_fiberwise
+    rw [← card_range (f t)]
+    rw [card_eq_sum_card_fiberwise
       (f := fun j => (psum t + j) % k)
-      (t := Finset.range k)
-      (fun j _ => Finset.mem_range.mpr (Nat.mod_lt _ hk))]
+      (t := range k)
+      (fun j _ => mem_range.mpr (mod_lt _ hk))]
   · intro r hr
-    have hrange : ∀ m : ℕ, ∑ t ∈ Finset.range m, W t r =
-        ((Finset.range (psum m)).filter (fun x => x % k = r)).card := by
+    have hrange : ∀ m : ℕ, ∑ t ∈ range m, W t r =
+        ((range (psum m)).filter (fun x => x % k = r)).card := by
       intro m
       induction m with
       | zero => simp [psum]
@@ -152,7 +156,7 @@ private theorem exists_cyclic_weight (k n s : ℕ) (hk : 0 < k) (f : ℕ → ℕ
         have hps : psum (m + 1) = psum m + f m := Finset.sum_range_succ f m
         rw [hps, card_filter_range_add]
     rw [hrange n]
-    change ((Finset.range (∑ t ∈ Finset.range n, f t)).filter (fun x => x % k = r)).card = s
+    change ((range (∑ t ∈ range n, f t)).filter (fun x => x % k = r)).card = s
     rw [hsum]
     exact card_filter_mod_mul hr
 
@@ -180,10 +184,10 @@ private theorem exists_top_up_between {m : ℕ} (L U : Fin m → ℕ) (target : 
         · exact hb₀ t
       · have hstep : ∑ t : Fin m, b t = ∑ t : Fin m, b₀ t + 1 := by
           have hsplit : ∑ t : Fin m, b t = ∑ t : Fin m, (b₀ t + if t = t₀ then 1 else 0) := by
-            refine Finset.sum_congr rfl fun t _ => ?_
+            refine sum_congr rfl fun t _ => ?_
             simp only [b]
             split_ifs <;> omega
-          rw [hsplit, Finset.sum_add_distrib]
+          rw [hsplit, sum_add_distrib]
           simp
         omega
   obtain ⟨b, hb, hsum⟩ := haux (target - ∑ t : Fin m, L t) (by omega)
@@ -212,23 +216,23 @@ private theorem exists_three_phase_top_up {m : ℕ} (L M₁ M₂ U : Fin m → �
 
 private theorem filter_range_eq_range_card {m : ℕ} (P : ℕ → Prop) [DecidablePred P]
     (hdown : ∀ u t, u < t → t < m → P t → P u) :
-    (Finset.range m).filter P = Finset.range ((Finset.range m).filter P).card := by
-  set S := (Finset.range m).filter P
-  have hsub : S ⊆ Finset.range S.card := by
+    (range m).filter P = range ((range m).filter P).card := by
+  set S := (range m).filter P
+  have hsub : S ⊆ range S.card := by
     intro x hx
-    rw [Finset.mem_range]
+    rw [mem_range]
     by_contra hge
-    have hxm : x < m := Finset.mem_range.mp (Finset.mem_filter.mp hx).1
-    have hPx : P x := (Finset.mem_filter.mp hx).2
-    have hsub2 : Finset.range (x + 1) ⊆ S := by
+    have hxm : x < m := mem_range.mp (mem_filter.mp hx).1
+    have hPx : P x := (mem_filter.mp hx).2
+    have hsub2 : range (x + 1) ⊆ S := by
       intro u hu
-      have hux : u ≤ x := Nat.lt_succ_iff.mp (Finset.mem_range.mp hu)
-      refine Finset.mem_filter.mpr ⟨Finset.mem_range.mpr (by omega), ?_⟩
+      have hux : u ≤ x := Nat.lt_succ_iff.mp (mem_range.mp hu)
+      refine mem_filter.mpr ⟨mem_range.mpr (by omega), ?_⟩
       by_cases heq : u = x
       · rwa [heq]
       · exact hdown u x (by omega) hxm hPx
-    have hcard := Finset.card_le_card hsub2
-    rw [Finset.card_range] at hcard
+    have hcard := card_le_card hsub2
+    rw [card_range] at hcard
     omega
   exact Finset.eq_of_subset_of_card_le hsub (by simp)
 
@@ -236,26 +240,26 @@ private theorem sum_sub_le_of_cap {m K A B : ℕ} (f : Fin m → ℕ)
     (hf_le : ∀ t, f t ≤ A + B) (hsum : ∑ t : Fin m, f t = K * (A + B)) :
     ∑ t : Fin m, (f t - A) ≤ K * B := by
   classical
-  set Q := Finset.univ.filter (fun t : Fin m => A < f t)
+  set Q := univ.filter (fun t : Fin m => A < f t)
   have hfilt : ∑ t : Fin m, (f t - A) = ∑ t ∈ Q, (f t - A) := by
     symm
-    refine Finset.sum_subset (Finset.filter_subset _ _) fun t _ ht => ?_
-    simp only [Q, Finset.mem_filter, Finset.mem_univ, true_and] at ht
+    refine sum_subset (filter_subset _ _) fun t _ ht => ?_
+    simp only [Q, mem_filter, mem_univ, true_and] at ht
     omega
   rw [hfilt]
   by_cases hQK : Q.card ≤ K
   · calc
-      ∑ t ∈ Q, (f t - A) ≤ ∑ _t ∈ Q, B := Finset.sum_le_sum fun t _ => by
+      ∑ t ∈ Q, (f t - A) ≤ ∑ _t ∈ Q, B := sum_le_sum fun t _ => by
         have := hf_le t; omega
-      _ = Q.card * B := by rw [Finset.sum_const, smul_eq_mul]
+      _ = Q.card * B := by rw [sum_const, smul_eq_mul]
       _ ≤ K * B := Nat.mul_le_mul_right B hQK
   · have hKQ : K ≤ Q.card := by omega
     have hadd : ∑ t ∈ Q, (f t - A) + Q.card * A = ∑ t ∈ Q, f t := by
       have hterm : ∑ t ∈ Q, ((f t - A) + A) = ∑ t ∈ Q, f t := by
-        refine Finset.sum_congr rfl fun t ht => ?_
-        have hgt : A < f t := (Finset.mem_filter.mp ht).2
+        refine sum_congr rfl fun t ht => ?_
+        have hgt : A < f t := (mem_filter.mp ht).2
         omega
-      rw [Finset.sum_add_distrib, Finset.sum_const, smul_eq_mul] at hterm
+      rw [sum_add_distrib, sum_const, smul_eq_mul] at hterm
       exact hterm
     have hQle : ∑ t ∈ Q, f t ≤ ∑ t : Fin m, f t :=
       Finset.sum_le_univ_sum_of_nonneg fun _ => Nat.zero_le _
@@ -284,12 +288,12 @@ private theorem exists_three_way_band {m h s₁ s₂ s₃ : ℕ}
   let g₁ : ℕ → ℕ := fun t => if ht : t < m then f₁ ⟨t, ht⟩ else 0
   let g₂ : ℕ → ℕ := fun t => if ht : t < m then f₂ ⟨t, ht⟩ else 0
   let g₃ : ℕ → ℕ := fun t => if ht : t < m then f₃ ⟨t, ht⟩ else 0
-  have hg₁ : ∑ t ∈ Finset.range m, g₁ t = s₁ * h := by
-    rw [← Fin.sum_univ_eq_sum_range]; simpa [g₁] using hsum₁
-  have hg₂ : ∑ t ∈ Finset.range m, g₂ t = s₂ * h := by
-    rw [← Fin.sum_univ_eq_sum_range]; simpa [g₂] using hsum₂
-  have hg₃ : ∑ t ∈ Finset.range m, g₃ t = s₃ * h := by
-    rw [← Fin.sum_univ_eq_sum_range]; simpa [g₃] using hsum₃
+  have hg₁ : ∑ t ∈ range m, g₁ t = s₁ * h := by
+    rw [← sum_univ_eq_sum_range]; simpa [g₁] using hsum₁
+  have hg₂ : ∑ t ∈ range m, g₂ t = s₂ * h := by
+    rw [← sum_univ_eq_sum_range]; simpa [g₂] using hsum₂
+  have hg₃ : ∑ t ∈ range m, g₃ t = s₃ * h := by
+    rw [← sum_univ_eq_sum_range]; simpa [g₃] using hsum₃
   obtain ⟨W₁, _, hW₁_row, hW₁_col⟩ := exists_cyclic_weight s₁ m h hs₁ g₁ hg₁
   obtain ⟨W₂, _, hW₂_row, hW₂_col⟩ := exists_cyclic_weight s₂ m h hs₂ g₂ hg₂
   obtain ⟨W₃, _, hW₃_row, hW₃_col⟩ := exists_cyclic_weight s₃ m h hs₃ g₃ hg₃
@@ -298,96 +302,96 @@ private theorem exists_three_way_band {m h s₁ s₂ s₃ : ℕ}
     else if u.val < s₁ + s₂ then W₂ t.val (u.val - s₁)
     else W₃ t.val (u.val - (s₁ + s₂))
   have hN_part1 : ∀ t : Fin m,
-      ∑ u ∈ Finset.univ.filter (fun u : Fin m => u.val < s₁), N t u = f₁ t := by
+      ∑ u ∈ univ.filter (fun u : Fin m => u.val < s₁), N t u = f₁ t := by
     intro t
-    have hbi : ∑ u ∈ Finset.univ.filter (fun u : Fin m => u.val < s₁), N t u =
-        ∑ u ∈ Finset.range s₁, W₁ t.val u := by
-      refine Finset.sum_nbij (fun u : Fin m => u.val) ?_ ?_ ?_ ?_
-      · intro u hu; exact Finset.mem_range.mpr (Finset.mem_filter.mp hu).2
+    have hbi : ∑ u ∈ univ.filter (fun u : Fin m => u.val < s₁), N t u =
+        ∑ u ∈ range s₁, W₁ t.val u := by
+      refine sum_nbij (fun u : Fin m => u.val) ?_ ?_ ?_ ?_
+      · intro u hu; exact mem_range.mpr (mem_filter.mp hu).2
       · intro x _ y _ hxy; exact Fin.ext hxy
       · intro u hu
-        have hlt : u < s₁ := Finset.mem_range.mp hu
-        exact ⟨⟨u, by omega⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hlt⟩, rfl⟩
+        have hlt : u < s₁ := mem_range.mp hu
+        exact ⟨⟨u, by omega⟩, mem_filter.mpr ⟨mem_univ _, hlt⟩, rfl⟩
       · intro u hu
-        have hlt : u.val < s₁ := (Finset.mem_filter.mp hu).2
+        have hlt : u.val < s₁ := (mem_filter.mp hu).2
         simp [N, hlt]
     rw [hbi, hW₁_row t.val]; simp [g₁, t.isLt]
   have hN_part2 : ∀ t : Fin m,
-      ∑ u ∈ Finset.univ.filter (fun u : Fin m => s₁ ≤ u.val ∧ u.val < s₁ + s₂), N t u = f₂ t := by
+      ∑ u ∈ univ.filter (fun u : Fin m => s₁ ≤ u.val ∧ u.val < s₁ + s₂), N t u = f₂ t := by
     intro t
-    have hbi : ∑ u ∈ Finset.univ.filter (fun u : Fin m => s₁ ≤ u.val ∧ u.val < s₁ + s₂), N t u =
-        ∑ u ∈ Finset.range s₂, W₂ t.val u := by
-      refine Finset.sum_nbij (fun u : Fin m => u.val - s₁) ?_ ?_ ?_ ?_
+    have hbi : ∑ u ∈ univ.filter (fun u : Fin m => s₁ ≤ u.val ∧ u.val < s₁ + s₂), N t u =
+        ∑ u ∈ range s₂, W₂ t.val u := by
+      refine sum_nbij (fun u : Fin m => u.val - s₁) ?_ ?_ ?_ ?_
       · intro u hu
-        have h := (Finset.mem_filter.mp hu).2
-        exact Finset.mem_range.mpr (by omega)
+        have h := (mem_filter.mp hu).2
+        exact mem_range.mpr (by omega)
       · intro x hx y hy hxy
-        have hx' := (Finset.mem_filter.mp hx).2
-        have hy' := (Finset.mem_filter.mp hy).2
+        have hx' := (mem_filter.mp hx).2
+        have hy' := (mem_filter.mp hy).2
         dsimp only at hxy; exact Fin.ext (by omega)
       · intro u hu
-        have hlt : u < s₂ := Finset.mem_range.mp hu
-        refine ⟨⟨s₁ + u, by omega⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ _, by dsimp only; omega⟩,
+        have hlt : u < s₂ := mem_range.mp hu
+        refine ⟨⟨s₁ + u, by omega⟩, mem_filter.mpr ⟨mem_univ _, by dsimp only; omega⟩,
           by dsimp only; omega⟩
       · intro u hu
-        have h := (Finset.mem_filter.mp hu).2
+        have h := (mem_filter.mp hu).2
         have hn : ¬ u.val < s₁ := by omega
         simp [N, hn, h.2]
     rw [hbi, hW₂_row t.val]; simp [g₂, t.isLt]
   have hN_part3 : ∀ t : Fin m,
-      ∑ u ∈ Finset.univ.filter (fun u : Fin m => s₁ + s₂ ≤ u.val), N t u = f₃ t := by
+      ∑ u ∈ univ.filter (fun u : Fin m => s₁ + s₂ ≤ u.val), N t u = f₃ t := by
     intro t
-    have hbi : ∑ u ∈ Finset.univ.filter (fun u : Fin m => s₁ + s₂ ≤ u.val), N t u =
-        ∑ u ∈ Finset.range s₃, W₃ t.val u := by
-      refine Finset.sum_nbij (fun u : Fin m => u.val - (s₁ + s₂)) ?_ ?_ ?_ ?_
+    have hbi : ∑ u ∈ univ.filter (fun u : Fin m => s₁ + s₂ ≤ u.val), N t u =
+        ∑ u ∈ range s₃, W₃ t.val u := by
+      refine sum_nbij (fun u : Fin m => u.val - (s₁ + s₂)) ?_ ?_ ?_ ?_
       · intro u hu
-        have h := (Finset.mem_filter.mp hu).2
-        exact Finset.mem_range.mpr (by omega)
+        have h := (mem_filter.mp hu).2
+        exact mem_range.mpr (by omega)
       · intro x hx y hy hxy
-        have hx' := (Finset.mem_filter.mp hx).2
-        have hy' := (Finset.mem_filter.mp hy).2
+        have hx' := (mem_filter.mp hx).2
+        have hy' := (mem_filter.mp hy).2
         dsimp only at hxy; exact Fin.ext (by omega)
       · intro u hu
-        have hlt : u < s₃ := Finset.mem_range.mp hu
+        have hlt : u < s₃ := mem_range.mp hu
         refine ⟨⟨s₁ + s₂ + u, by omega⟩,
-          Finset.mem_filter.mpr ⟨Finset.mem_univ _, by dsimp only; omega⟩,
+          mem_filter.mpr ⟨mem_univ _, by dsimp only; omega⟩,
           by dsimp only; omega⟩
       · intro u hu
-        have h := (Finset.mem_filter.mp hu).2
+        have h := (mem_filter.mp hu).2
         have hn1 : ¬ u.val < s₁ := by omega
         have hn2 : ¬ u.val < s₁ + s₂ := by omega
         simp [N, hn1, hn2]
     rw [hbi, hW₃_row t.val]; simp [g₃, t.isLt]
   have hN_row : ∀ t : Fin m, ∑ u : Fin m, N t u = h := by
     intro t
-    rw [← Finset.sum_filter_add_sum_filter_not Finset.univ (fun u : Fin m => u.val < s₁ + s₂)]
-    have hnot : Finset.univ.filter (fun u : Fin m => ¬ u.val < s₁ + s₂) =
-        Finset.univ.filter (fun u : Fin m => s₁ + s₂ ≤ u.val) := by
-      ext u; simp only [Finset.mem_filter, Finset.mem_univ, true_and]; omega
-    have hlt_split : Finset.univ.filter (fun u : Fin m => u.val < s₁ + s₂) =
-        Finset.univ.filter (fun u : Fin m => u.val < s₁) ∪
-          Finset.univ.filter (fun u : Fin m => s₁ ≤ u.val ∧ u.val < s₁ + s₂) := by
-      ext u; simp only [Finset.mem_union, Finset.mem_filter, Finset.mem_univ, true_and]; omega
-    have hdisj : Disjoint (Finset.univ.filter (fun u : Fin m => u.val < s₁))
-        (Finset.univ.filter (fun u : Fin m => s₁ ≤ u.val ∧ u.val < s₁ + s₂)) := by
+    rw [← sum_filter_add_sum_filter_not univ (fun u : Fin m => u.val < s₁ + s₂)]
+    have hnot : univ.filter (fun u : Fin m => ¬ u.val < s₁ + s₂) =
+        univ.filter (fun u : Fin m => s₁ + s₂ ≤ u.val) := by
+      ext u; simp only [mem_filter, mem_univ, true_and]; omega
+    have hlt_split : univ.filter (fun u : Fin m => u.val < s₁ + s₂) =
+        univ.filter (fun u : Fin m => u.val < s₁) ∪
+          univ.filter (fun u : Fin m => s₁ ≤ u.val ∧ u.val < s₁ + s₂) := by
+      ext u; simp only [mem_union, mem_filter, mem_univ, true_and]; omega
+    have hdisj : Disjoint (univ.filter (fun u : Fin m => u.val < s₁))
+        (univ.filter (fun u : Fin m => s₁ ≤ u.val ∧ u.val < s₁ + s₂)) := by
       refine Finset.disjoint_left.mpr fun u h1 h2 => ?_
-      simp only [Finset.mem_filter] at h1 h2; omega
-    rw [hnot, hlt_split, Finset.sum_union hdisj, hN_part1 t, hN_part2 t, hN_part3 t, hrow t]
+      simp only [mem_filter] at h1 h2; omega
+    rw [hnot, hlt_split, sum_union hdisj, hN_part1 t, hN_part2 t, hN_part3 t, hrow t]
   have hN_col : ∀ u : Fin m, ∑ t : Fin m, N t u = h := by
     intro u
     by_cases h1 : u.val < s₁
-    · have heq : ∑ t : Fin m, N t u = ∑ t ∈ Finset.range m, W₁ t u.val := by
-        rw [← Fin.sum_univ_eq_sum_range (fun t => W₁ t u.val) m]
-        exact Finset.sum_congr rfl fun t _ => by simp [N, h1]
+    · have heq : ∑ t : Fin m, N t u = ∑ t ∈ range m, W₁ t u.val := by
+        rw [← sum_univ_eq_sum_range (fun t => W₁ t u.val) m]
+        exact sum_congr rfl fun t _ => by simp [N, h1]
       rw [heq]; exact hW₁_col u.val h1
     · by_cases h2 : u.val < s₁ + s₂
-      · have heq : ∑ t : Fin m, N t u = ∑ t ∈ Finset.range m, W₂ t (u.val - s₁) := by
-          rw [← Fin.sum_univ_eq_sum_range (fun t => W₂ t (u.val - s₁)) m]
-          exact Finset.sum_congr rfl fun t _ => by simp [N, h1, h2]
+      · have heq : ∑ t : Fin m, N t u = ∑ t ∈ range m, W₂ t (u.val - s₁) := by
+          rw [← sum_univ_eq_sum_range (fun t => W₂ t (u.val - s₁)) m]
+          exact sum_congr rfl fun t _ => by simp [N, h1, h2]
         rw [heq]; exact hW₂_col (u.val - s₁) (by omega)
-      · have heq : ∑ t : Fin m, N t u = ∑ t ∈ Finset.range m, W₃ t (u.val - (s₁ + s₂)) := by
-          rw [← Fin.sum_univ_eq_sum_range (fun t => W₃ t (u.val - (s₁ + s₂))) m]
-          exact Finset.sum_congr rfl fun t _ => by simp [N, h1, h2]
+      · have heq : ∑ t : Fin m, N t u = ∑ t ∈ range m, W₃ t (u.val - (s₁ + s₂)) := by
+          rw [← sum_univ_eq_sum_range (fun t => W₃ t (u.val - (s₁ + s₂))) m]
+          exact sum_congr rfl fun t _ => by simp [N, h1, h2]
         rw [heq]; exact hW₃_col (u.val - (s₁ + s₂)) (by omega)
   obtain ⟨π, hπ⟩ := exists_regular_matrix_decomp N hN_row hN_col
   let B₁ : Fin m → Fin h → ℕ := fun t r => if (π r t).val < s₁ then 1 else 0
@@ -395,31 +399,31 @@ private theorem exists_three_way_band {m h s₁ s₂ s₃ : ℕ}
   let B₃ : Fin m → Fin h → ℕ := fun t r => if s₁ + s₂ ≤ (π r t).val then 1 else 0
   have hrow_fib : ∀ (P : Fin m → Prop) [DecidablePred P] (t : Fin m),
       (∑ r : Fin h, if P (π r t) then (1 : ℕ) else 0) =
-        ∑ u ∈ Finset.univ.filter P, N t u := by
+        ∑ u ∈ univ.filter P, N t u := by
     intro P _ t
-    rw [← Finset.card_filter]
-    rw [Finset.card_eq_sum_card_fiberwise
+    rw [← card_filter]
+    rw [card_eq_sum_card_fiberwise
       (f := fun r : Fin h => π r t)
-      (t := Finset.univ.filter P)
-      (fun r hr => Finset.mem_filter.mpr ⟨Finset.mem_univ _, (Finset.mem_filter.mp hr).2⟩)]
-    refine Finset.sum_congr rfl fun u hu => ?_
-    have hPu : P u := (Finset.mem_filter.mp hu).2
-    have hfeq : (Finset.univ.filter (fun r : Fin h => P (π r t))).filter (fun r => π r t = u) =
-        Finset.univ.filter (fun r : Fin h => π r t = u) := by
-      ext r; simp only [Finset.mem_filter, Finset.mem_univ, true_and]
+      (t := univ.filter P)
+      (fun r hr => mem_filter.mpr ⟨mem_univ _, (mem_filter.mp hr).2⟩)]
+    refine sum_congr rfl fun u hu => ?_
+    have hPu : P u := (mem_filter.mp hu).2
+    have hfeq : (univ.filter (fun r : Fin h => P (π r t))).filter (fun r => π r t = u) =
+        univ.filter (fun r : Fin h => π r t = u) := by
+      ext r; simp only [mem_filter, mem_univ, true_and]
       exact ⟨And.right, fun h => ⟨by rwa [h], h⟩⟩
     rw [hfeq, hπ t u]
   have hcol_card : ∀ (P : Fin m → Prop) [DecidablePred P] (r : Fin h),
-      (∑ t : Fin m, if P (π r t) then (1 : ℕ) else 0) = (Finset.univ.filter P).card := by
+      (∑ t : Fin m, if P (π r t) then (1 : ℕ) else 0) = (univ.filter P).card := by
     intro P _ r
-    rw [← Finset.card_filter]
-    refine Finset.card_nbij (fun t : Fin m => π r t) ?_ ?_ ?_
-    · intro t ht; exact Finset.mem_filter.mpr ⟨Finset.mem_univ _, (Finset.mem_filter.mp ht).2⟩
+    rw [← card_filter]
+    refine card_nbij (fun t : Fin m => π r t) ?_ ?_ ?_
+    · intro t ht; exact mem_filter.mpr ⟨mem_univ _, (mem_filter.mp ht).2⟩
     · intro x _ y _ hxy; exact (π r).injective hxy
     · intro u hu
       exact ⟨(π r).symm u,
-        Finset.mem_filter.mpr ⟨Finset.mem_univ _, by simpa using (Finset.mem_filter.mp hu).2⟩,
-        Equiv.apply_symm_apply _ _⟩
+        mem_filter.mpr ⟨mem_univ _, by simpa using (mem_filter.mp hu).2⟩,
+        apply_symm_apply _ _⟩
   refine ⟨B₁, B₂, B₃, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · intro t r; dsimp only [B₁, B₂, B₃]; split_ifs <;> omega
   · intro t; rw [hrow_fib (fun u : Fin m => u.val < s₁) t, hN_part1 t]
@@ -428,43 +432,43 @@ private theorem exists_three_way_band {m h s₁ s₂ s₃ : ℕ}
   · intro r
     rw [hcol_card (fun u : Fin m => u.val < s₁) r]
     calc
-      (Finset.univ.filter (fun u : Fin m => u.val < s₁)).card = (Finset.range s₁).card := by
-        refine Finset.card_nbij (fun u : Fin m => u.val) ?_ ?_ ?_
-        · intro u hu; exact Finset.mem_range.mpr (Finset.mem_filter.mp hu).2
+      (univ.filter (fun u : Fin m => u.val < s₁)).card = (range s₁).card := by
+        refine card_nbij (fun u : Fin m => u.val) ?_ ?_ ?_
+        · intro u hu; exact mem_range.mpr (mem_filter.mp hu).2
         · intro x _ y _ hxy; exact Fin.ext hxy
         · intro u hu
-          have hlt : u < s₁ := Finset.mem_range.mp hu
-          exact ⟨⟨u, by omega⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hlt⟩, rfl⟩
-      _ = s₁ := Finset.card_range s₁
+          have hlt : u < s₁ := mem_range.mp hu
+          exact ⟨⟨u, by omega⟩, mem_filter.mpr ⟨mem_univ _, hlt⟩, rfl⟩
+      _ = s₁ := card_range s₁
   · intro r
     rw [hcol_card (fun u : Fin m => s₁ ≤ u.val ∧ u.val < s₁ + s₂) r]
     calc
-      (Finset.univ.filter (fun u : Fin m => s₁ ≤ u.val ∧ u.val < s₁ + s₂)).card =
-          (Finset.range s₂).card := by
-        refine Finset.card_nbij (fun u : Fin m => u.val - s₁) ?_ ?_ ?_
-        · intro u hu; have h := (Finset.mem_filter.mp hu).2; exact Finset.mem_range.mpr (by dsimp only; omega)
+      (univ.filter (fun u : Fin m => s₁ ≤ u.val ∧ u.val < s₁ + s₂)).card =
+          (range s₂).card := by
+        refine card_nbij (fun u : Fin m => u.val - s₁) ?_ ?_ ?_
+        · intro u hu; have h := (mem_filter.mp hu).2; exact mem_range.mpr (by dsimp only; omega)
         · intro x hx y hy hxy
-          have hx' := (Finset.mem_filter.mp hx).2; have hy' := (Finset.mem_filter.mp hy).2
+          have hx' := (mem_filter.mp hx).2; have hy' := (mem_filter.mp hy).2
           dsimp only at hxy; exact Fin.ext (by omega)
         · intro u hu
-          have hlt : u < s₂ := Finset.mem_range.mp hu
+          have hlt : u < s₂ := mem_range.mp hu
           exact ⟨⟨s₁ + u, by omega⟩,
-            Finset.mem_filter.mpr ⟨Finset.mem_univ _, by dsimp only; omega⟩, by dsimp only; omega⟩
-      _ = s₂ := Finset.card_range s₂
+            mem_filter.mpr ⟨mem_univ _, by dsimp only; omega⟩, by dsimp only; omega⟩
+      _ = s₂ := card_range s₂
   · intro r
     rw [hcol_card (fun u : Fin m => s₁ + s₂ ≤ u.val) r]
     calc
-      (Finset.univ.filter (fun u : Fin m => s₁ + s₂ ≤ u.val)).card = (Finset.range s₃).card := by
-        refine Finset.card_nbij (fun u : Fin m => u.val - (s₁ + s₂)) ?_ ?_ ?_
-        · intro u hu; have h := (Finset.mem_filter.mp hu).2; exact Finset.mem_range.mpr (by dsimp only; omega)
+      (univ.filter (fun u : Fin m => s₁ + s₂ ≤ u.val)).card = (range s₃).card := by
+        refine card_nbij (fun u : Fin m => u.val - (s₁ + s₂)) ?_ ?_ ?_
+        · intro u hu; have h := (mem_filter.mp hu).2; exact mem_range.mpr (by dsimp only; omega)
         · intro x hx y hy hxy
-          have hx' := (Finset.mem_filter.mp hx).2; have hy' := (Finset.mem_filter.mp hy).2
+          have hx' := (mem_filter.mp hx).2; have hy' := (mem_filter.mp hy).2
           dsimp only at hxy; exact Fin.ext (by omega)
         · intro u hu
-          have hlt : u < s₃ := Finset.mem_range.mp hu
+          have hlt : u < s₃ := mem_range.mp hu
           exact ⟨⟨s₁ + s₂ + u, by omega⟩,
-            Finset.mem_filter.mpr ⟨Finset.mem_univ _, by dsimp only; omega⟩, by dsimp only; omega⟩
-      _ = s₃ := Finset.card_range s₃
+            mem_filter.mpr ⟨mem_univ _, by dsimp only; omega⟩, by dsimp only; omega⟩
+      _ = s₃ := card_range s₃
 
 /- ### 3. Existence of a valid 6-block allocation for every normalized 3-step diagram -/
 
@@ -488,8 +492,8 @@ private theorem cut_env_props
       (∀ t, d t = D (t + 1) - D t) ∧
       (∀ u t, u ≤ t → t < m → d t ≤ d u) ∧
       (∀ t, t < m → r₁ + d t ≤ min (r₁ + r₂ + r₃) (min (r₁ + r₂ + c₃) (r₁ + (c₃ + w₂)))) ∧
-      (∀ n, n ≤ m → ∑ t ∈ Finset.range n, d t = D n) ∧
-      (∀ n, n ≤ m → ∑ t ∈ Finset.range n, (r₁ + d t) = F n) ∧
+      (∀ n, n ≤ m → ∑ t ∈ range n, d t = D n) ∧
+      (∀ n, n ≤ m → ∑ t ∈ range n, (r₁ + d t) = F n) ∧
       (D m = r₂ * (c₃ + w₂) + r₃ * c₃) ∧
       (∑ t : Fin m, (d t.val - r₂) ≤ r₃ * c₃) ∧
       (∑ t : Fin m, (r₁ + d t.val - (c₃ + w₂)) ≤ r₁ * w₁) ∧
@@ -731,7 +735,7 @@ private theorem cut_env_props
     dsimp only [d]; rw [Nat.zero_add]; omega
   have hd_le_pmax : ∀ t, t < m → r₁ + d t ≤ pmax := fun t ht => by
     have := hd_anti_le 0 t (Nat.zero_le _) ht; omega
-  have hsum_d : ∀ n, n ≤ m → ∑ t ∈ Finset.range n, d t = D n := by
+  have hsum_d : ∀ n, n ≤ m → ∑ t ∈ range n, d t = D n := by
     intro n hn
     induction n with
     | zero => simp [hD_zero]
@@ -739,87 +743,87 @@ private theorem cut_env_props
       rw [Finset.sum_range_succ, ih (by omega)]
       have hm := hD_mono n (by omega)
       dsimp only [d]; omega
-  have hsum_r1d : ∀ n, n ≤ m → ∑ t ∈ Finset.range n, (r₁ + d t) = F n := by
+  have hsum_r1d : ∀ n, n ≤ m → ∑ t ∈ range n, (r₁ + d t) = F n := by
     intro n hn
-    rw [Finset.sum_add_distrib, Finset.sum_const, Finset.card_range, smul_eq_mul,
+    rw [sum_add_distrib, sum_const, card_range, smul_eq_mul,
       hsum_d n hn, hD_add n hn]
   -- Prefix excess inequalities from cuts L₂, L₃, L₄, L₅
   have hcut_excess_L2 : ∑ t : Fin m, (d t.val - r₂) ≤ r₃ * c₃ := by
-    rw [Fin.sum_univ_eq_sum_range (fun t => d t - r₂) m]
-    set S := (Finset.range m).filter (fun t => r₂ < d t)
-    have hSe : S = Finset.range S.card :=
+    rw [sum_univ_eq_sum_range (fun t => d t - r₂) m]
+    set S := (range m).filter (fun t => r₂ < d t)
+    have hSe : S = range S.card :=
       filter_range_eq_range_card (fun t => r₂ < d t) fun u t hut htm hPt => by
         have := hd_anti_le u t (by omega) htm; omega
     have hSc : S.card ≤ m := by
-      have := Finset.card_le_card (Finset.filter_subset (fun t => r₂ < d t) (Finset.range m))
+      have := card_le_card (filter_subset (fun t => r₂ < d t) (range m))
       simpa using this
-    have hfilt : ∑ t ∈ Finset.range m, (d t - r₂) = ∑ t ∈ S, (d t - r₂) := by
-      symm; refine Finset.sum_subset (Finset.filter_subset _ _) fun t ht hnot => ?_
-      simp only [S, Finset.mem_filter] at hnot; push Not at hnot; have := hnot ht; omega
+    have hfilt : ∑ t ∈ range m, (d t - r₂) = ∑ t ∈ S, (d t - r₂) := by
+      symm; refine sum_subset (filter_subset _ _) fun t ht hnot => ?_
+      simp only [S, mem_filter] at hnot; push Not at hnot; have := hnot ht; omega
     have hadd : ∑ t ∈ S, (d t - r₂) + S.card * r₂ = D S.card := by
       have hterm : ∑ t ∈ S, ((d t - r₂) + r₂) = ∑ t ∈ S, d t :=
-        Finset.sum_congr rfl fun t ht => by have := (Finset.mem_filter.mp ht).2; omega
-      rw [Finset.sum_add_distrib, Finset.sum_const, smul_eq_mul] at hterm
-      rw [hterm, Finset.sum_congr hSe fun _ _ => rfl, hsum_d S.card hSc]
+        sum_congr rfl fun t ht => by have := (mem_filter.mp ht).2; omega
+      rw [sum_add_distrib, sum_const, smul_eq_mul] at hterm
+      rw [hterm, sum_congr hSe fun _ _ => rfl, hsum_d S.card hSc]
     have hL2 := hF_L2 S.card
     have hDa := hD_add S.card hSc
     have hmul : S.card * (r₁ + r₂) = S.card * r₁ + S.card * r₂ := Nat.mul_add _ _ _
     omega
   have hcut_excess_L3 : ∑ t : Fin m, (r₁ + d t.val - c₂) ≤ r₁ * w₁ := by
-    rw [Fin.sum_univ_eq_sum_range (fun t => r₁ + d t - c₂) m]
-    set S := (Finset.range m).filter (fun t => c₂ < r₁ + d t)
-    have hSe : S = Finset.range S.card :=
+    rw [sum_univ_eq_sum_range (fun t => r₁ + d t - c₂) m]
+    set S := (range m).filter (fun t => c₂ < r₁ + d t)
+    have hSe : S = range S.card :=
       filter_range_eq_range_card (fun t => c₂ < r₁ + d t) fun u t hut htm hPt => by
         have := hd_anti_le u t (by omega) htm; omega
     have hSc : S.card ≤ m := by
-      have := Finset.card_le_card (Finset.filter_subset (fun t => c₂ < r₁ + d t) (Finset.range m))
+      have := card_le_card (filter_subset (fun t => c₂ < r₁ + d t) (range m))
       simpa using this
-    have hfilt : ∑ t ∈ Finset.range m, (r₁ + d t - c₂) = ∑ t ∈ S, (r₁ + d t - c₂) := by
-      symm; refine Finset.sum_subset (Finset.filter_subset _ _) fun t ht hnot => ?_
-      simp only [S, Finset.mem_filter] at hnot; push Not at hnot; have := hnot ht; omega
+    have hfilt : ∑ t ∈ range m, (r₁ + d t - c₂) = ∑ t ∈ S, (r₁ + d t - c₂) := by
+      symm; refine sum_subset (filter_subset _ _) fun t ht hnot => ?_
+      simp only [S, mem_filter] at hnot; push Not at hnot; have := hnot ht; omega
     have hadd : ∑ t ∈ S, (r₁ + d t - c₂) + S.card * c₂ = F S.card := by
       have hterm : ∑ t ∈ S, ((r₁ + d t - c₂) + c₂) = ∑ t ∈ S, (r₁ + d t) :=
-        Finset.sum_congr rfl fun t ht => by have := (Finset.mem_filter.mp ht).2; omega
-      rw [Finset.sum_add_distrib, Finset.sum_const, smul_eq_mul] at hterm
-      rw [hterm, Finset.sum_congr hSe fun _ _ => rfl, hsum_r1d S.card hSc]
+        sum_congr rfl fun t ht => by have := (mem_filter.mp ht).2; omega
+      rw [sum_add_distrib, sum_const, smul_eq_mul] at hterm
+      rw [hterm, sum_congr hSe fun _ _ => rfl, hsum_r1d S.card hSc]
     have hL3 := hF_L3 S.card
     omega
   have hcut_excess_L4 : ∑ t : Fin m, (r₁ + d t.val - c₃) ≤ r₁ * (w₁ + w₂) + r₂ * w₂ := by
-    rw [Fin.sum_univ_eq_sum_range (fun t => r₁ + d t - c₃) m]
-    set S := (Finset.range m).filter (fun t => c₃ < r₁ + d t)
-    have hSe : S = Finset.range S.card :=
+    rw [sum_univ_eq_sum_range (fun t => r₁ + d t - c₃) m]
+    set S := (range m).filter (fun t => c₃ < r₁ + d t)
+    have hSe : S = range S.card :=
       filter_range_eq_range_card (fun t => c₃ < r₁ + d t) fun u t hut htm hPt => by
         have := hd_anti_le u t (by omega) htm; omega
     have hSc : S.card ≤ m := by
-      have := Finset.card_le_card (Finset.filter_subset (fun t => c₃ < r₁ + d t) (Finset.range m))
+      have := card_le_card (filter_subset (fun t => c₃ < r₁ + d t) (range m))
       simpa using this
-    have hfilt : ∑ t ∈ Finset.range m, (r₁ + d t - c₃) = ∑ t ∈ S, (r₁ + d t - c₃) := by
-      symm; refine Finset.sum_subset (Finset.filter_subset _ _) fun t ht hnot => ?_
-      simp only [S, Finset.mem_filter] at hnot; push Not at hnot; have := hnot ht; omega
+    have hfilt : ∑ t ∈ range m, (r₁ + d t - c₃) = ∑ t ∈ S, (r₁ + d t - c₃) := by
+      symm; refine sum_subset (filter_subset _ _) fun t ht hnot => ?_
+      simp only [S, mem_filter] at hnot; push Not at hnot; have := hnot ht; omega
     have hadd : ∑ t ∈ S, (r₁ + d t - c₃) + S.card * c₃ = F S.card := by
       have hterm : ∑ t ∈ S, ((r₁ + d t - c₃) + c₃) = ∑ t ∈ S, (r₁ + d t) :=
-        Finset.sum_congr rfl fun t ht => by have := (Finset.mem_filter.mp ht).2; omega
-      rw [Finset.sum_add_distrib, Finset.sum_const, smul_eq_mul] at hterm
-      rw [hterm, Finset.sum_congr hSe fun _ _ => rfl, hsum_r1d S.card hSc]
+        sum_congr rfl fun t ht => by have := (mem_filter.mp ht).2; omega
+      rw [sum_add_distrib, sum_const, smul_eq_mul] at hterm
+      rw [hterm, sum_congr hSe fun _ _ => rfl, hsum_r1d S.card hSc]
     have hL4 := hF_L4 S.card
     omega
   have hcut_excess_L5 : ∑ t : Fin m, (d t.val - c₃) ≤ r₂ * w₂ := by
-    rw [Fin.sum_univ_eq_sum_range (fun t => d t - c₃) m]
-    set S := (Finset.range m).filter (fun t => c₃ < d t)
-    have hSe : S = Finset.range S.card :=
+    rw [sum_univ_eq_sum_range (fun t => d t - c₃) m]
+    set S := (range m).filter (fun t => c₃ < d t)
+    have hSe : S = range S.card :=
       filter_range_eq_range_card (fun t => c₃ < d t) fun u t hut htm hPt => by
         have := hd_anti_le u t (by omega) htm; omega
     have hSc : S.card ≤ m := by
-      have := Finset.card_le_card (Finset.filter_subset (fun t => c₃ < d t) (Finset.range m))
+      have := card_le_card (filter_subset (fun t => c₃ < d t) (range m))
       simpa using this
-    have hfilt : ∑ t ∈ Finset.range m, (d t - c₃) = ∑ t ∈ S, (d t - c₃) := by
-      symm; refine Finset.sum_subset (Finset.filter_subset _ _) fun t ht hnot => ?_
-      simp only [S, Finset.mem_filter] at hnot; push Not at hnot; have := hnot ht; omega
+    have hfilt : ∑ t ∈ range m, (d t - c₃) = ∑ t ∈ S, (d t - c₃) := by
+      symm; refine sum_subset (filter_subset _ _) fun t ht hnot => ?_
+      simp only [S, mem_filter] at hnot; push Not at hnot; have := hnot ht; omega
     have hadd : ∑ t ∈ S, (d t - c₃) + S.card * c₃ = D S.card := by
       have hterm : ∑ t ∈ S, ((d t - c₃) + c₃) = ∑ t ∈ S, d t :=
-        Finset.sum_congr rfl fun t ht => by have := (Finset.mem_filter.mp ht).2; omega
-      rw [Finset.sum_add_distrib, Finset.sum_const, smul_eq_mul] at hterm
-      rw [hterm, Finset.sum_congr hSe fun _ _ => rfl, hsum_d S.card hSc]
+        sum_congr rfl fun t ht => by have := (mem_filter.mp ht).2; omega
+      rw [sum_add_distrib, sum_const, smul_eq_mul] at hterm
+      rw [hterm, sum_congr hSe fun _ _ => rfl, hsum_d S.card hSc]
     have hL5 := hF_L5 S.card
     have hDa := hD_add S.card hSc
     have hmul : S.card * (r₁ + c₃) = S.card * r₁ + S.card * c₃ := Nat.mul_add _ _ _
@@ -845,7 +849,7 @@ private theorem lemma4_c3_le_K
     (hD_mono : ∀ t, t < c₃ + w₂ + w₁ → D t ≤ D (t + 1))
     (hd_def : ∀ t, d t = D (t + 1) - D t)
     (hd_anti_le : ∀ u t, u ≤ t → t < c₃ + w₂ + w₁ → d t ≤ d u) :
-    c₃ ≤ ((Finset.range (c₃ + w₂ + w₁)).filter (fun t => w₂ ≤ d t)).card := by
+    c₃ ≤ ((range (c₃ + w₂ + w₁)).filter (fun t => w₂ ≤ d t)).card := by
   let R : ℕ := r₁ + r₂ + r₃
   let c₂ : ℕ := c₃ + w₂
   let m : ℕ := c₃ + w₂ + w₁
@@ -867,15 +871,15 @@ private theorem lemma4_c3_le_K
       (le_trans (min_le_right _ _) (le_trans (min_le_right _ _) (min_le_right _ _))))
   have hpmax_R : pmax ≤ R := min_le_left _ _
   have hpmax_c2 : pmax ≤ r₁ + c₂ := le_trans (min_le_right _ _) (min_le_right _ _)
-  set K := (Finset.range m).filter (fun t => w₂ ≤ d t)
-  have hKe : K = Finset.range K.card :=
+  set K := (range m).filter (fun t => w₂ ≤ d t)
+  have hKe : K = range K.card :=
     filter_range_eq_range_card _ fun u t hut htm hPt => by
       have := hd_anti_le u t (by omega) htm; omega
   by_contra hlt
   have hK_lt_c3 : K.card < c₃ := by omega
   have hc3_lt_m : c₃ - 1 < m := by dsimp only [m]; omega
-  have hnot : c₃ - 1 ∉ K := by rw [hKe, Finset.mem_range]; omega
-  simp only [K, Finset.mem_filter, Finset.mem_range] at hnot
+  have hnot : c₃ - 1 ∉ K := by rw [hKe, mem_range]; omega
+  simp only [K, mem_filter, mem_range] at hnot
   push Not at hnot
   have hd_small : d (c₃ - 1) < w₂ := hnot hc3_lt_m
   have hstep_lt : F c₃ < F (c₃ - 1) + (r₁ + w₂) := by
@@ -1084,8 +1088,8 @@ private theorem exists_v_stage1
     (hd_anti_le : ∀ u t, u ≤ t → t < c₃ + w₂ + w₁ → d t ≤ d u)
     (hd_le_pmax : ∀ t, t < c₃ + w₂ + w₁ →
       r₁ + d t ≤ min (r₁ + r₂ + r₃) (min (r₁ + r₂ + c₃) (r₁ + (c₃ + w₂))))
-    (hsum_d : ∀ n, n ≤ c₃ + w₂ + w₁ → ∑ t ∈ Finset.range n, d t = D n)
-    (hsum_r1d : ∀ n, n ≤ c₃ + w₂ + w₁ → ∑ t ∈ Finset.range n, (r₁ + d t) = F n)
+    (hsum_d : ∀ n, n ≤ c₃ + w₂ + w₁ → ∑ t ∈ range n, d t = D n)
+    (hsum_r1d : ∀ n, n ≤ c₃ + w₂ + w₁ → ∑ t ∈ range n, (r₁ + d t) = F n)
     (hD_m : D (c₃ + w₂ + w₁) = r₂ * (c₃ + w₂) + r₃ * c₃)
     (hcut_excess_L2 : ∑ t : Fin (c₃ + w₂ + w₁), (d t.val - r₂) ≤ r₃ * c₃)
     (hcut_excess_L3 : ∑ t : Fin (c₃ + w₂ + w₁), (r₁ + d t.val - (c₃ + w₂)) ≤ r₁ * w₁)
@@ -1121,7 +1125,7 @@ private theorem exists_v_stage1
   have hd_le_c2 : ∀ t, t < m → d t ≤ c₂ := fun t ht => by
     have := le_trans (hd_le_pmax t ht) hpmax_c2; omega
   have hsum_d_fin : ∑ t : Fin m, d t.val = r₂ * c₂ + r₃ * c₃ := by
-    rw [Fin.sum_univ_eq_sum_range d m, hsum_d m le_rfl, hD_m]
+    rw [sum_univ_eq_sum_range d m, hsum_d m le_rfl, hD_m]
   -- Definitions for Stage 1 (v = x₁ + y₁ + y₂)
   let Lv : Fin m → ℕ := fun t => r₁ + d t.val - c₃
   let Uy : Fin m → ℕ := fun t => min r₂ (min w₂ (d t.val))
@@ -1146,8 +1150,8 @@ private theorem exists_v_stage1
   have hsum_Uy_ge_r2c2 : r₂ ≤ w₂ → r₂ * c₂ ≤ ∑ t : Fin m, Uy t := by
     intro hr2w2
     have hadd : ∑ t : Fin m, Uy t + ∑ t : Fin m, (d t.val - r₂) = ∑ t : Fin m, d t.val := by
-      rw [← Finset.sum_add_distrib]
-      refine Finset.sum_congr rfl fun t _ => ?_
+      rw [← sum_add_distrib]
+      refine sum_congr rfl fun t _ => ?_
       dsimp only [Uy]; omega
     rw [hsum_d_fin] at hadd
     dsimp only [m, c₂] at hadd ⊢
@@ -1157,39 +1161,39 @@ private theorem exists_v_stage1
     · have := hsum_Uy_ge_r2c2 hr2w2
       have : r₂ * w₂ ≤ r₂ * c₂ := Nat.mul_le_mul_left r₂ (by dsimp only [c₂]; omega)
       omega
-    · rw [Fin.sum_univ_eq_sum_range (fun t => min r₂ (min w₂ (d t))) m]
-      set K := (Finset.range m).filter (fun t => w₂ ≤ d t)
-      have hKe : K = Finset.range K.card :=
+    · rw [sum_univ_eq_sum_range (fun t => min r₂ (min w₂ (d t))) m]
+      set K := (range m).filter (fun t => w₂ ≤ d t)
+      have hKe : K = range K.card :=
         filter_range_eq_range_card (fun t => w₂ ≤ d t) fun u t hut htm hPt => by
           have := hd_anti_le u t (by omega) htm; omega
       have hKc : K.card ≤ m := by
-        have := Finset.card_le_card (Finset.filter_subset (fun t => w₂ ≤ d t) (Finset.range m))
+        have := card_le_card (filter_subset (fun t => w₂ ≤ d t) (range m))
         simpa using this
-      have hsplit : ∑ t ∈ Finset.range m, min r₂ (min w₂ (d t)) =
+      have hsplit : ∑ t ∈ range m, min r₂ (min w₂ (d t)) =
           K.card * w₂ + (D m - D K.card) := by
-        rw [← Finset.sum_range_add_sum_Ico _ hKc]
-        have hleft : ∑ t ∈ Finset.range K.card, min r₂ (min w₂ (d t)) = K.card * w₂ := by
-          have hcongr : ∀ t ∈ Finset.range K.card, min r₂ (min w₂ (d t)) = w₂ := fun t ht => by
+        rw [← sum_range_add_sum_Ico _ hKc]
+        have hleft : ∑ t ∈ range K.card, min r₂ (min w₂ (d t)) = K.card * w₂ := by
+          have hcongr : ∀ t ∈ range K.card, min r₂ (min w₂ (d t)) = w₂ := fun t ht => by
             have hmem : t ∈ K := by rwa [hKe]
-            have hge : w₂ ≤ d t := (Finset.mem_filter.mp hmem).2
+            have hge : w₂ ≤ d t := (mem_filter.mp hmem).2
             omega
-          rw [Finset.sum_congr rfl hcongr, Finset.sum_const, Finset.card_range, smul_eq_mul]
-        have hright : ∑ t ∈ Finset.Ico K.card m, min r₂ (min w₂ (d t)) = D m - D K.card := by
-          have hcongr : ∀ t ∈ Finset.Ico K.card m, min r₂ (min w₂ (d t)) = d t := fun t ht => by
-            have hmem := Finset.mem_Ico.mp ht
-            have hnot : t ∉ K := by rw [hKe, Finset.mem_range]; omega
-            simp only [K, Finset.mem_filter, Finset.mem_range] at hnot
+          rw [sum_congr rfl hcongr, sum_const, card_range, smul_eq_mul]
+        have hright : ∑ t ∈ Ico K.card m, min r₂ (min w₂ (d t)) = D m - D K.card := by
+          have hcongr : ∀ t ∈ Ico K.card m, min r₂ (min w₂ (d t)) = d t := fun t ht => by
+            have hmem := mem_Ico.mp ht
+            have hnot : t ∉ K := by rw [hKe, mem_range]; omega
+            simp only [K, mem_filter, mem_range] at hnot
             push Not at hnot
             have hlt : d t < w₂ := hnot hmem.2
             omega
-          rw [Finset.sum_congr rfl hcongr]
-          have hadd := Finset.sum_range_add_sum_Ico d hKc
+          rw [sum_congr rfl hcongr]
+          have hadd := sum_range_add_sum_Ico d hKc
           rw [hsum_d K.card hKc, hsum_d m le_rfl] at hadd
           exact Nat.eq_sub_of_add_eq' hadd
         rw [hleft, hright]
       rw [hsplit]
       have hDKm : D K.card ≤ D m := by
-        have hadd := Finset.sum_range_add_sum_Ico d hKc
+        have hadd := sum_range_add_sum_Ico d hKc
         rw [hsum_d K.card hKc, hsum_d m le_rfl] at hadd
         omega
       have hDm_exp : D m = r₂ * w₂ + (r₂ + r₃) * c₃ := by
@@ -1206,38 +1210,38 @@ private theorem exists_v_stage1
         omega
   -- Lemma 1b: upper bound Sv ≤ ∑ Uv
   have hsum_Uv_ge : Sv ≤ ∑ t : Fin m, Uv t := by
-    rw [Fin.sum_univ_eq_sum_range (fun t => min (w₁ + w₂) (r₁ + min r₂ (min w₂ (d t)))) m]
-    set K := (Finset.range m).filter (fun t => w₁ + w₂ ≤ r₁ + min r₂ (min w₂ (d t)))
-    have hKe : K = Finset.range K.card :=
+    rw [sum_univ_eq_sum_range (fun t => min (w₁ + w₂) (r₁ + min r₂ (min w₂ (d t)))) m]
+    set K := (range m).filter (fun t => w₁ + w₂ ≤ r₁ + min r₂ (min w₂ (d t)))
+    have hKe : K = range K.card :=
       filter_range_eq_range_card _ fun u t hut htm hPt => by
         have := hd_anti_le u t (by omega) htm; omega
     have hKc : K.card ≤ m := by
-      have : K.card ≤ (Finset.range m).card := Finset.card_le_card (Finset.filter_subset _ _)
+      have : K.card ≤ (range m).card := card_le_card (filter_subset _ _)
       simpa using this
     by_cases hK0 : K.card = 0
-    · have hall : ∀ t ∈ Finset.range m,
+    · have hall : ∀ t ∈ range m,
           min (w₁ + w₂) (r₁ + min r₂ (min w₂ (d t))) = r₁ + min r₂ (min w₂ (d t)) := by
         intro t ht
         have hnot : t ∉ K := by rw [hKe, hK0]; simp
-        simp only [K, Finset.mem_filter] at hnot; push Not at hnot
+        simp only [K, mem_filter] at hnot; push Not at hnot
         have := hnot ht; omega
-      rw [Finset.sum_congr rfl hall, Finset.sum_add_distrib, Finset.sum_const, Finset.card_range,
-        smul_eq_mul, ← Fin.sum_univ_eq_sum_range (fun t => min r₂ (min w₂ (d t))) m]
+      rw [sum_congr rfl hall, sum_add_distrib, sum_const, card_range,
+        smul_eq_mul, ← sum_univ_eq_sum_range (fun t => min r₂ (min w₂ (d t))) m]
       have hmr1 : r₁ * (w₁ + w₂) ≤ m * r₁ := by
         rw [mul_comm m r₁]; exact Nat.mul_le_mul_left r₁ (by dsimp only [m]; omega)
       change Sv ≤ m * r₁ + ∑ t : Fin m, Uy t
       dsimp only [Sv]
       omega
     · by_cases hKbig : r₁ + r₂ ≤ K.card
-      · rw [← Finset.sum_range_add_sum_Ico _ hKc]
-        have hleft : ∑ t ∈ Finset.range K.card,
+      · rw [← sum_range_add_sum_Ico _ hKc]
+        have hleft : ∑ t ∈ range K.card,
             min (w₁ + w₂) (r₁ + min r₂ (min w₂ (d t))) = K.card * (w₁ + w₂) := by
-          have hcongr : ∀ t ∈ Finset.range K.card,
+          have hcongr : ∀ t ∈ range K.card,
               min (w₁ + w₂) (r₁ + min r₂ (min w₂ (d t))) = w₁ + w₂ := fun t ht => by
             have hmem : t ∈ K := by rwa [hKe]
-            have hge := (Finset.mem_filter.mp hmem).2
+            have hge := (mem_filter.mp hmem).2
             omega
-          rw [Finset.sum_congr rfl hcongr, Finset.sum_const, Finset.card_range, smul_eq_mul]
+          rw [sum_congr rfl hcongr, sum_const, card_range, smul_eq_mul]
         rw [hleft]
         have h1 : r₁ * (w₁ + w₂) + r₂ * w₂ ≤ (r₁ + r₂) * (w₁ + w₂) := by
           have ha : r₂ * w₂ ≤ r₂ * (w₁ + w₂) := Nat.mul_le_mul_left r₂ (Nat.le_add_left _ _)
@@ -1247,38 +1251,38 @@ private theorem exists_v_stage1
           Nat.mul_le_mul_right (w₁ + w₂) hKbig
         dsimp only [Sv]; omega
       · -- 1 ≤ K.card < r₁ + r₂ < m
-        have h0K : 0 ∈ K := by rw [hKe, Finset.mem_range]; omega
-        have h0_ge : w₁ + w₂ ≤ r₁ + min r₂ (min w₂ (d 0)) := (Finset.mem_filter.mp h0K).2
+        have h0K : 0 ∈ K := by rw [hKe, mem_range]; omega
+        have h0_ge : w₁ + w₂ ≤ r₁ + min r₂ (min w₂ (d 0)) := (mem_filter.mp h0K).2
         have hKltm : K.card < m := by dsimp only [m]; omega
         have hKnot : K.card ∉ K := fun h =>
-          lt_irrefl K.card (Finset.mem_range.mp (Eq.mp (congrArg (K.card ∈ ·) hKe) h))
+          lt_irrefl K.card (mem_range.mp (Eq.mp (congrArg (K.card ∈ ·) hKe) h))
         have hK_lt : r₁ + min r₂ (min w₂ (d K.card)) < w₁ + w₂ := by
-          simp only [K, Finset.mem_filter, Finset.mem_range] at hKnot
+          simp only [K, mem_filter, mem_range] at hKnot
           push Not at hKnot; exact hKnot hKltm
-        rw [← Finset.sum_range_add_sum_Ico _ hKc]
-        have hleft : ∑ t ∈ Finset.range K.card,
+        rw [← sum_range_add_sum_Ico _ hKc]
+        have hleft : ∑ t ∈ range K.card,
             min (w₁ + w₂) (r₁ + min r₂ (min w₂ (d t))) = K.card * (w₁ + w₂) := by
-          have hcongr : ∀ t ∈ Finset.range K.card,
+          have hcongr : ∀ t ∈ range K.card,
               min (w₁ + w₂) (r₁ + min r₂ (min w₂ (d t))) = w₁ + w₂ := fun t ht => by
             have hmem : t ∈ K := by rwa [hKe]
-            have hge := (Finset.mem_filter.mp hmem).2
+            have hge := (mem_filter.mp hmem).2
             omega
-          rw [Finset.sum_congr rfl hcongr, Finset.sum_const, Finset.card_range, smul_eq_mul]
-        have hright : ∑ t ∈ Finset.Ico K.card m,
+          rw [sum_congr rfl hcongr, sum_const, card_range, smul_eq_mul]
+        have hright : ∑ t ∈ Ico K.card m,
             min (w₁ + w₂) (r₁ + min r₂ (min w₂ (d t))) = (m - K.card) * r₁ + (D m - D K.card) := by
-          have hcongr : ∀ t ∈ Finset.Ico K.card m,
+          have hcongr : ∀ t ∈ Ico K.card m,
               min (w₁ + w₂) (r₁ + min r₂ (min w₂ (d t))) = r₁ + d t := fun t ht => by
-            have hmem := Finset.mem_Ico.mp ht
+            have hmem := mem_Ico.mp ht
             have hdt : d t ≤ d K.card := hd_anti_le K.card t hmem.1 hmem.2
             omega
-          rw [Finset.sum_congr rfl hcongr, Finset.sum_add_distrib, Finset.sum_const,
-            Nat.card_Ico, smul_eq_mul]
-          have hadd := Finset.sum_range_add_sum_Ico d hKc
+          rw [sum_congr rfl hcongr, sum_add_distrib, sum_const,
+            card_Ico, smul_eq_mul]
+          have hadd := sum_range_add_sum_Ico d hKc
           rw [hsum_d K.card hKc, hsum_d m le_rfl] at hadd
           omega
         rw [hleft, hright]
         have hDKm : D K.card ≤ D m := by
-          have hadd := Finset.sum_range_add_sum_Ico d hKc
+          have hadd := sum_range_add_sum_Ico d hKc
           rw [hsum_d K.card hKc, hsum_d m le_rfl] at hadd
           omega
         have hFK0 : F K.card ≤ K.card * R :=
@@ -1360,7 +1364,7 @@ private theorem exists_v_stage1
     rcases hv_r1_dich with hle | hge
     · calc
         ∑ t : Fin m, (v t - r₁) ≤ ∑ t : Fin m, (d t.val - c₃) := by
-          refine Finset.sum_le_sum fun t _ => ?_
+          refine sum_le_sum fun t _ => ?_
           have := hle t; dsimp only [Lv] at this; omega
         _ ≤ r₂ * w₂ := hcut_excess_L5
     · by_cases hr1w : r₁ ≤ w₁ + w₂
@@ -1370,8 +1374,8 @@ private theorem exists_v_stage1
           omega
         have hadd : ∑ t : Fin m, (v t - r₁) + m * r₁ = Sv := by
           have hterm : ∑ t : Fin m, ((v t - r₁) + r₁) = ∑ t : Fin m, v t :=
-            Finset.sum_congr rfl fun t _ => Nat.sub_add_cancel (hall t)
-          rw [Finset.sum_add_distrib, Finset.sum_const, Finset.card_univ, Fintype.card_fin,
+            sum_congr rfl fun t _ => Nat.sub_add_cancel (hall t)
+          rw [sum_add_distrib, sum_const, card_univ, Fintype.card_fin,
             smul_eq_mul, hv_sum] at hterm
           exact hterm
         have hmr1 : r₁ * (w₁ + w₂) ≤ m * r₁ := by
@@ -1385,7 +1389,7 @@ private theorem exists_v_stage1
     rcases hv_w2_dich with hle | hge
     · calc
         ∑ t : Fin m, (v t - w₂) ≤ ∑ t : Fin m, (r₁ + d t.val - c₂) := by
-          refine Finset.sum_le_sum fun t _ => ?_
+          refine sum_le_sum fun t _ => ?_
           have := hle t; dsimp only [Lv, c₂] at this ⊢; omega
         _ ≤ r₁ * w₁ := hcut_excess_L3
     · by_cases hw2r1 : w₂ ≤ r₁
@@ -1395,87 +1399,87 @@ private theorem exists_v_stage1
           omega
         have hadd : ∑ t : Fin m, (v t - w₂) + m * w₂ = Sv := by
           have hterm : ∑ t : Fin m, ((v t - w₂) + w₂) = ∑ t : Fin m, v t :=
-            Finset.sum_congr rfl fun t _ => Nat.sub_add_cancel (hall t)
-          rw [Finset.sum_add_distrib, Finset.sum_const, Finset.card_univ, Fintype.card_fin,
+            sum_congr rfl fun t _ => Nat.sub_add_cancel (hall t)
+          rw [sum_add_distrib, sum_const, card_univ, Fintype.card_fin,
             smul_eq_mul, hv_sum] at hterm
           exact hterm
         have hmw2 : (r₁ + r₂) * w₂ ≤ m * w₂ := Nat.mul_le_mul_right w₂ (by omega)
         have hSv_eq : Sv = r₁ * w₁ + (r₁ + r₂) * w₂ := by dsimp only [Sv]; ring
         omega
       · -- r₁ < w₂, v t ≥ min (Uv t) w₂ = min (r₁ + Uy t) w₂
-        set K := (Finset.range m).filter (fun t => w₂ ≤ r₁ + min r₂ (min w₂ (d t)))
-        have hKe : K = Finset.range K.card :=
+        set K := (range m).filter (fun t => w₂ ≤ r₁ + min r₂ (min w₂ (d t)))
+        have hKe : K = range K.card :=
           filter_range_eq_range_card _ fun u t hut htm hPt => by
             have := hd_anti_le u t (by omega) htm; omega
         have hKc : K.card ≤ m := by
-          have : K.card ≤ (Finset.range m).card := Finset.card_le_card (Finset.filter_subset _ _)
+          have : K.card ≤ (range m).card := card_le_card (filter_subset _ _)
           simpa using this
         let vf : ℕ → ℕ := fun t => if ht : t < m then v ⟨t, ht⟩ else 0
-        have hvf_sum : ∑ t ∈ Finset.range m, vf t = Sv := by
-          rw [← Fin.sum_univ_eq_sum_range]; simpa [vf] using hv_sum
-        have hfilt_ex : ∑ t : Fin m, (v t - w₂) = ∑ t ∈ Finset.range K.card, (vf t - w₂) := by
-          have hcongr : ∑ t : Fin m, (v t - w₂) = ∑ t ∈ Finset.range m, (vf t - w₂) := by
-            rw [← Fin.sum_univ_eq_sum_range]
-            exact Finset.sum_congr rfl fun t _ => by simp [vf, t.isLt]
-          rw [hcongr, ← Finset.sum_range_add_sum_Ico _ hKc]
-          have htail : ∑ t ∈ Finset.Ico K.card m, (vf t - w₂) = 0 := by
-            refine Finset.sum_eq_zero fun t ht => ?_
-            have hmem := Finset.mem_Ico.mp ht
-            have hnot : t ∉ K := by rw [hKe, Finset.mem_range]; omega
-            simp only [K, Finset.mem_filter, Finset.mem_range] at hnot
+        have hvf_sum : ∑ t ∈ range m, vf t = Sv := by
+          rw [← sum_univ_eq_sum_range]; simpa [vf] using hv_sum
+        have hfilt_ex : ∑ t : Fin m, (v t - w₂) = ∑ t ∈ range K.card, (vf t - w₂) := by
+          have hcongr : ∑ t : Fin m, (v t - w₂) = ∑ t ∈ range m, (vf t - w₂) := by
+            rw [← sum_univ_eq_sum_range]
+            exact sum_congr rfl fun t _ => by simp [vf, t.isLt]
+          rw [hcongr, ← sum_range_add_sum_Ico _ hKc]
+          have htail : ∑ t ∈ Ico K.card m, (vf t - w₂) = 0 := by
+            refine sum_eq_zero fun t ht => ?_
+            have hmem := mem_Ico.mp ht
+            have hnot : t ∉ K := by rw [hKe, mem_range]; omega
+            simp only [K, mem_filter, mem_range] at hnot
             push Not at hnot
             have hlt := hnot hmem.2
             have hvle := le_trans (hv_box ⟨t, hmem.2⟩).2 (min_le_right _ _)
             dsimp only [vf, Uy] at hvle ⊢
             rw [dif_pos hmem.2]; omega
           rw [htail, add_zero]
-        have hpref_ge : ∀ t ∈ Finset.range K.card, w₂ ≤ vf t := by
+        have hpref_ge : ∀ t ∈ range K.card, w₂ ≤ vf t := by
           intro t ht
           have hmem : t ∈ K := by rwa [hKe]
-          have hltm : t < m := (Finset.mem_range.mp (Finset.mem_filter.mp hmem).1)
-          have hgeK : w₂ ≤ r₁ + min r₂ (min w₂ (d t)) := (Finset.mem_filter.mp hmem).2
+          have hltm : t < m := (mem_range.mp (mem_filter.mp hmem).1)
+          have hgeK : w₂ ≤ r₁ + min r₂ (min w₂ (d t)) := (mem_filter.mp hmem).2
           have hgv := hge ⟨t, hltm⟩
           dsimp only [vf, Uv, Uy] at hgv ⊢
           rw [dif_pos hltm]; omega
-        have hpref_add : ∑ t ∈ Finset.range K.card, (vf t - w₂) + K.card * w₂ =
-            ∑ t ∈ Finset.range K.card, vf t := by
-          have hterm : ∑ t ∈ Finset.range K.card, ((vf t - w₂) + w₂) =
-              ∑ t ∈ Finset.range K.card, vf t :=
-            Finset.sum_congr rfl fun t ht => Nat.sub_add_cancel (hpref_ge t ht)
-          rw [Finset.sum_add_distrib, Finset.sum_const, Finset.card_range, smul_eq_mul] at hterm
+        have hpref_add : ∑ t ∈ range K.card, (vf t - w₂) + K.card * w₂ =
+            ∑ t ∈ range K.card, vf t := by
+          have hterm : ∑ t ∈ range K.card, ((vf t - w₂) + w₂) =
+              ∑ t ∈ range K.card, vf t :=
+            sum_congr rfl fun t ht => Nat.sub_add_cancel (hpref_ge t ht)
+          rw [sum_add_distrib, sum_const, card_range, smul_eq_mul] at hterm
           exact hterm
         by_cases hKbig : r₁ + r₂ ≤ K.card
-        · have hle_sv : ∑ t ∈ Finset.range K.card, vf t ≤ Sv := by
-            rw [← hvf_sum, ← Finset.sum_range_add_sum_Ico vf hKc]; omega
+        · have hle_sv : ∑ t ∈ range K.card, vf t ≤ Sv := by
+            rw [← hvf_sum, ← sum_range_add_sum_Ico vf hKc]; omega
           have hKw2 : (r₁ + r₂) * w₂ ≤ K.card * w₂ := Nat.mul_le_mul_right w₂ hKbig
           have hSv_eq : Sv = r₁ * w₁ + (r₁ + r₂) * w₂ := by dsimp only [Sv]; ring
           rw [hfilt_ex]; omega
         · by_cases hK0 : K.card = 0
           · rw [hfilt_ex, hK0]; simp
-          · have h0K : 0 ∈ K := by rw [hKe, Finset.mem_range]; omega
-            have h0_ge : w₂ ≤ r₁ + min r₂ (min w₂ (d 0)) := (Finset.mem_filter.mp h0K).2
-            have htail_eq : ∑ t ∈ Finset.Ico K.card m, vf t =
+          · have h0K : 0 ∈ K := by rw [hKe, mem_range]; omega
+            have h0_ge : w₂ ≤ r₁ + min r₂ (min w₂ (d 0)) := (mem_filter.mp h0K).2
+            have htail_eq : ∑ t ∈ Ico K.card m, vf t =
                 (m - K.card) * r₁ + (D m - D K.card) := by
-              have hcongr : ∀ t ∈ Finset.Ico K.card m, vf t = r₁ + d t := by
+              have hcongr : ∀ t ∈ Ico K.card m, vf t = r₁ + d t := by
                 intro t ht
-                have hmem := Finset.mem_Ico.mp ht
-                have hnot : t ∉ K := by rw [hKe, Finset.mem_range]; omega
-                simp only [K, Finset.mem_filter, Finset.mem_range] at hnot
+                have hmem := mem_Ico.mp ht
+                have hnot : t ∉ K := by rw [hKe, mem_range]; omega
+                simp only [K, mem_filter, mem_range] at hnot
                 push Not at hnot
                 have hlt := hnot hmem.2
                 have hgv := hge ⟨t, hmem.2⟩
                 have hlv := (hv_box ⟨t, hmem.2⟩).2
                 dsimp only [vf, Uv, Uy] at hgv hlv ⊢
                 rw [dif_pos hmem.2]; omega
-              rw [Finset.sum_congr rfl hcongr, Finset.sum_add_distrib, Finset.sum_const,
-                Nat.card_Ico, smul_eq_mul]
-              have hadd := Finset.sum_range_add_sum_Ico d hKc
+              rw [sum_congr rfl hcongr, sum_add_distrib, sum_const,
+                card_Ico, smul_eq_mul]
+              have hadd := sum_range_add_sum_Ico d hKc
               rw [hsum_d K.card hKc, hsum_d m le_rfl] at hadd
               omega
-            have hsplit_sv := Finset.sum_range_add_sum_Ico vf hKc
+            have hsplit_sv := sum_range_add_sum_Ico vf hKc
             rw [hvf_sum, htail_eq] at hsplit_sv
             have hDKm : D K.card ≤ D m := by
-              have hadd := Finset.sum_range_add_sum_Ico d hKc
+              have hadd := sum_range_add_sum_Ico d hKc
               rw [hsum_d K.card hKc, hsum_d m le_rfl] at hadd
               omega
             have hFK3 := hF_L3 K.card
@@ -1496,41 +1500,41 @@ private theorem exists_v_stage1
   have hv_le_Uy_ex : ∑ t : Fin m, (v t - Uy t) ≤ r₁ * (w₁ + w₂) := by
     -- Helper: ∑ (v t - Uy t) ≤ r₁ * (w₁ + w₂) ↔ r₂ * w₂ ≤ ∑ min (v t) (Uy t)
     have hmin_add : ∑ t : Fin m, (v t - Uy t) + ∑ t : Fin m, min (v t) (Uy t) = Sv := by
-      rw [← Finset.sum_add_distrib]
+      rw [← sum_add_distrib]
       have : ∀ t : Fin m, (v t - Uy t) + min (v t) (Uy t) = v t := fun t => by omega
-      rw [Finset.sum_congr rfl fun t _ => this t, hv_sum]
+      rw [sum_congr rfl fun t _ => this t, hv_sum]
     by_cases hr2w2 : r₂ ≤ w₂
-    · set E := Finset.univ.filter (fun t : Fin m => Uy t < v t)
+    · set E := univ.filter (fun t : Fin m => Uy t < v t)
       have hEfilt : ∑ t : Fin m, (v t - Uy t) = ∑ t ∈ E, (v t - Uy t) := by
-        symm; refine Finset.sum_subset (Finset.filter_subset _ _) fun t _ ht => ?_
-        simp only [E, Finset.mem_filter, Finset.mem_univ, true_and] at ht; omega
+        symm; refine sum_subset (filter_subset _ _) fun t _ ht => ?_
+        simp only [E, mem_filter, mem_univ, true_and] at ht; omega
       by_cases hEsmall : E.card ≤ w₁ + w₂
       · rw [hEfilt]
         calc
-          ∑ t ∈ E, (v t - Uy t) ≤ ∑ _t ∈ E, r₁ := Finset.sum_le_sum fun t _ => by
+          ∑ t ∈ E, (v t - Uy t) ≤ ∑ _t ∈ E, r₁ := sum_le_sum fun t _ => by
             have := le_trans (hv_box t).2 (min_le_right _ _); omega
-          _ = E.card * r₁ := by rw [Finset.sum_const, smul_eq_mul]
+          _ = E.card * r₁ := by rw [sum_const, smul_eq_mul]
           _ ≤ (w₁ + w₂) * r₁ := Nat.mul_le_mul_right r₁ hEsmall
           _ = r₁ * (w₁ + w₂) := mul_comm _ _
       · -- |E^c| ≤ c₃, and ∑ Uy ≥ r₂ * c₂ = r₂ * w₂ + r₂ * c₃
-        set Ec := Finset.univ.filter (fun t : Fin m => ¬ Uy t < v t)
+        set Ec := univ.filter (fun t : Fin m => ¬ Uy t < v t)
         have hcard_sum : E.card + Ec.card = m := by
-          have h1 := Finset.sum_filter_add_sum_filter_not (Finset.univ : Finset (Fin m))
+          have h1 := sum_filter_add_sum_filter_not (univ : Finset (Fin m))
             (fun t => Uy t < v t) (fun _ => (1 : ℕ))
           simpa [E, Ec] using h1
         have hEc_le : Ec.card ≤ c₃ := by dsimp only [m] at hcard_sum; omega
         have hUy_loss : ∑ t : Fin m, Uy t ≤ ∑ t : Fin m, min (v t) (Uy t) + Ec.card * r₂ := by
           have h1 : ∑ t : Fin m, Uy t = ∑ t : Fin m, (min (v t) (Uy t) + (Uy t - v t)) :=
-            Finset.sum_congr rfl fun t _ => by omega
-          rw [h1, Finset.sum_add_distrib]
+            sum_congr rfl fun t _ => by omega
+          rw [h1, sum_add_distrib]
           have h2 : ∑ t : Fin m, (Uy t - v t) = ∑ t ∈ Ec, (Uy t - v t) := by
-            symm; refine Finset.sum_subset (Finset.filter_subset _ _) fun t _ ht => ?_
-            simp only [Ec, Finset.mem_filter, Finset.mem_univ, true_and] at ht; omega
+            symm; refine sum_subset (filter_subset _ _) fun t _ ht => ?_
+            simp only [Ec, mem_filter, mem_univ, true_and] at ht; omega
           have h3 : ∑ t ∈ Ec, (Uy t - v t) ≤ Ec.card * r₂ := by
             calc
-              ∑ t ∈ Ec, (Uy t - v t) ≤ ∑ _t ∈ Ec, r₂ := Finset.sum_le_sum fun t _ => by
+              ∑ t ∈ Ec, (Uy t - v t) ≤ ∑ _t ∈ Ec, r₂ := sum_le_sum fun t _ => by
                 have := hUy_le_r2 t; omega
-              _ = Ec.card * r₂ := by rw [Finset.sum_const, smul_eq_mul]
+              _ = Ec.card * r₂ := by rw [sum_const, smul_eq_mul]
           omega
         have hUy_big := hsum_Uy_ge_r2c2 hr2w2
         have hEc_r2 : Ec.card * r₂ ≤ c₃ * r₂ := Nat.mul_le_mul_right r₂ hEc_le
@@ -1540,139 +1544,139 @@ private theorem exists_v_stage1
       have hw2_lt_r2 : w₂ < r₂ := by omega
       rcases hv_w2_dich with hv_le_max | hv_ge_min
       · -- Subcase 2b: ∀ t, v t ≤ max (Lv t) w₂
-        set K := (Finset.range m).filter (fun t => w₂ ≤ d t)
-        have hKe : K = Finset.range K.card :=
+        set K := (range m).filter (fun t => w₂ ≤ d t)
+        have hKe : K = range K.card :=
           filter_range_eq_range_card _ fun u t hut htm hPt => by
             have := hd_anti_le u t (by omega) htm; omega
         have hKc : K.card ≤ m := by
-          have : K.card ≤ (Finset.range m).card := Finset.card_le_card (Finset.filter_subset _ _)
+          have : K.card ≤ (range m).card := card_le_card (filter_subset _ _)
           simpa using this
         -- First prove c₃ ≤ K.card via the 6-cut check at c₃
         have hc3_le_K : c₃ ≤ K.card :=
           lemma4_c3_le_K r₁ r₂ r₃ c₃ w₂ w₁ hr₁ hr₂ hr₃ hc₃ hw₂ hw₁ hRC hw2_lt_r2
             F D d hF hD_add hD_mono hd_def hd_anti_le
         -- Split by j = |{t < K.card | c₂ < r₁ + d t}|
-        set J := (Finset.range K.card).filter (fun t => c₂ < r₁ + d t)
-        have hJe : J = Finset.range J.card :=
+        set J := (range K.card).filter (fun t => c₂ < r₁ + d t)
+        have hJe : J = range J.card :=
           filter_range_eq_range_card _ fun u t hut htk hPt => by
             have := hd_anti_le u t (by omega) (by omega); omega
         have hJc : J.card ≤ K.card := by
-          have : J.card ≤ (Finset.range K.card).card := Finset.card_le_card (Finset.filter_subset _ _)
+          have : J.card ≤ (range K.card).card := card_le_card (filter_subset _ _)
           simpa using this
         by_cases hJ0 : J.card = 0
         · -- j = 0: for t < K.card, v t ≤ w₂ = Uy t; for t ≥ K.card, v t - Uy t ≤ r₁
           let ex : ℕ → ℕ := fun t => if ht : t < m then v ⟨t, ht⟩ - Uy ⟨t, ht⟩ else 0
-          have hsum_ex : ∑ t : Fin m, (v t - Uy t) = ∑ t ∈ Finset.range m, ex t := by
-            rw [← Fin.sum_univ_eq_sum_range]; refine Finset.sum_congr rfl fun t _ => by simp [ex, t.isLt]
-          rw [hsum_ex, ← Finset.sum_range_add_sum_Ico ex hKc]
-          have hleft0 : ∑ t ∈ Finset.range K.card, ex t = 0 := by
-            refine Finset.sum_eq_zero fun t ht => ?_
-            have htk : t < K.card := Finset.mem_range.mp ht
+          have hsum_ex : ∑ t : Fin m, (v t - Uy t) = ∑ t ∈ range m, ex t := by
+            rw [← sum_univ_eq_sum_range]; refine sum_congr rfl fun t _ => by simp [ex, t.isLt]
+          rw [hsum_ex, ← sum_range_add_sum_Ico ex hKc]
+          have hleft0 : ∑ t ∈ range K.card, ex t = 0 := by
+            refine sum_eq_zero fun t ht => ?_
+            have htk : t < K.card := mem_range.mp ht
             have htm : t < m := lt_of_lt_of_le htk hKc
             have hnotJ : t ∉ J := by rw [hJe, hJ0]; simp
-            simp only [J, Finset.mem_filter, Finset.mem_range] at hnotJ
+            simp only [J, mem_filter, mem_range] at hnotJ
             push Not at hnotJ
             have hle_c2 : r₁ + d t ≤ c₂ := hnotJ htk
             have hmemK : t ∈ K := by rwa [hKe]
-            have hdt_ge : w₂ ≤ d t := (Finset.mem_filter.mp hmemK).2
+            have hdt_ge : w₂ ≤ d t := (mem_filter.mp hmemK).2
             have hvle := hv_le_max ⟨t, htm⟩
             dsimp only [ex, Lv, Uy, c₂] at hvle hle_c2 ⊢
             rw [dif_pos htm]; omega
-          have hright : ∑ t ∈ Finset.Ico K.card m, ex t ≤ (m - K.card) * r₁ := by
+          have hright : ∑ t ∈ Ico K.card m, ex t ≤ (m - K.card) * r₁ := by
             calc
-              ∑ t ∈ Finset.Ico K.card m, ex t ≤ ∑ _t ∈ Finset.Ico K.card m, r₁ := by
-                refine Finset.sum_le_sum fun t ht => ?_
-                have htm : t < m := (Finset.mem_Ico.mp ht).2
+              ∑ t ∈ Ico K.card m, ex t ≤ ∑ _t ∈ Ico K.card m, r₁ := by
+                refine sum_le_sum fun t ht => ?_
+                have htm : t < m := (mem_Ico.mp ht).2
                 have hvle := le_trans (hv_box ⟨t, htm⟩).2 (min_le_right _ _)
                 dsimp only [ex]; rw [dif_pos htm]; omega
-              _ = (m - K.card) * r₁ := by rw [Finset.sum_const, Nat.card_Ico, smul_eq_mul]
+              _ = (m - K.card) * r₁ := by rw [sum_const, card_Ico, smul_eq_mul]
           have hmk_le : m - K.card ≤ w₁ + w₂ := by dsimp only [m]; omega
           have hmul : (m - K.card) * r₁ ≤ r₁ * (w₁ + w₂) := by
             rw [mul_comm r₁]; exact Nat.mul_le_mul_right r₁ hmk_le
           omega
         · -- j ≥ 1: prove r₂ * w₂ ≤ ∑ min (Lv t) (Uy t) ≤ ∑ min (v t) (Uy t)
           have hmin_ge_Lv : ∑ t : Fin m, min (Lv t) (Uy t) ≤ ∑ t : Fin m, min (v t) (Uy t) :=
-            Finset.sum_le_sum fun t _ => min_le_min_right (Uy t) (hv_box t).1
+            sum_le_sum fun t _ => min_le_min_right (Uy t) (hv_box t).1
           suffices hLv_min_ge : r₂ * w₂ ≤ ∑ t : Fin m, min (Lv t) (Uy t) by
             dsimp only [Sv] at hmin_add; omega
           by_cases hr1c3 : c₃ ≤ r₁
           · have hall : ∀ t : Fin m, Uy t ≤ Lv t := fun t => by
               have := hUy_le_d t; dsimp only [Lv]; omega
             have heq : ∑ t : Fin m, min (Lv t) (Uy t) = ∑ t : Fin m, Uy t :=
-              Finset.sum_congr rfl fun t _ => min_eq_right (hall t)
+              sum_congr rfl fun t _ => min_eq_right (hall t)
             rw [heq]; exact hsum_Uy_ge
           · by_cases hJr2 : r₂ ≤ J.card
             · let mf : ℕ → ℕ := fun t => if ht : t < m then min (Lv ⟨t, ht⟩) (Uy ⟨t, ht⟩) else 0
-              have hsum_mf : ∑ t : Fin m, min (Lv t) (Uy t) = ∑ t ∈ Finset.range m, mf t := by
-                rw [← Fin.sum_univ_eq_sum_range]
-                exact Finset.sum_congr rfl fun t _ => by simp [mf, t.isLt]
+              have hsum_mf : ∑ t : Fin m, min (Lv t) (Uy t) = ∑ t ∈ range m, mf t := by
+                rw [← sum_univ_eq_sum_range]
+                exact sum_congr rfl fun t _ => by simp [mf, t.isLt]
               have hJm : J.card ≤ m := le_trans hJc hKc
-              rw [hsum_mf, ← Finset.sum_range_add_sum_Ico mf hJm]
-              have hpref : ∑ t ∈ Finset.range J.card, mf t = J.card * w₂ := by
-                have hcongr : ∀ t ∈ Finset.range J.card, mf t = w₂ := fun t ht => by
+              rw [hsum_mf, ← sum_range_add_sum_Ico mf hJm]
+              have hpref : ∑ t ∈ range J.card, mf t = J.card * w₂ := by
+                have hcongr : ∀ t ∈ range J.card, mf t = w₂ := fun t ht => by
                   have htJ : t ∈ J := by rwa [hJe]
-                  have htk : t < K.card := Finset.mem_range.mp (Finset.mem_filter.mp htJ).1
-                  have hgt : c₂ < r₁ + d t := (Finset.mem_filter.mp htJ).2
-                  have htK : t ∈ K := by rw [hKe, Finset.mem_range]; exact htk
-                  have hdw : w₂ ≤ d t := (Finset.mem_filter.mp htK).2
+                  have htk : t < K.card := mem_range.mp (mem_filter.mp htJ).1
+                  have hgt : c₂ < r₁ + d t := (mem_filter.mp htJ).2
+                  have htK : t ∈ K := by rw [hKe, mem_range]; exact htk
+                  have hdw : w₂ ≤ d t := (mem_filter.mp htK).2
                   have htm : t < m := lt_of_lt_of_le htk hKc
                   dsimp only [mf, Lv, Uy, c₂] at hgt ⊢
                   rw [dif_pos htm]; omega
-                rw [Finset.sum_congr rfl hcongr, Finset.sum_const, Finset.card_range, smul_eq_mul]
+                rw [sum_congr rfl hcongr, sum_const, card_range, smul_eq_mul]
               have : r₂ * w₂ ≤ J.card * w₂ := Nat.mul_le_mul_right w₂ hJr2
               omega
             · -- Core subcase: r₁ < c₃, 1 ≤ J.card < r₂, w₂ < r₂
-              set P := (Finset.range m).filter (fun t => c₃ < r₁ + d t)
-              have hPe : P = Finset.range P.card :=
+              set P := (range m).filter (fun t => c₃ < r₁ + d t)
+              have hPe : P = range P.card :=
                 filter_range_eq_range_card _ fun u t hut htm hPt => by
                   have := hd_anti_le u t (by omega) htm; omega
               have hPc : P.card ≤ m := by
-                have : P.card ≤ (Finset.range m).card := Finset.card_le_card (Finset.filter_subset _ _)
+                have : P.card ≤ (range m).card := card_le_card (filter_subset _ _)
                 simpa using this
               have hJP : J.card ≤ P.card := by
                 have hsub : J ⊆ P := by
                   intro t ht
-                  have htk := Finset.mem_range.mp (Finset.mem_filter.mp ht).1
-                  have hgt := (Finset.mem_filter.mp ht).2
-                  exact Finset.mem_filter.mpr
-                    ⟨Finset.mem_range.mpr (lt_of_lt_of_le htk hKc), by dsimp only [c₂] at hgt; omega⟩
-                exact Finset.card_le_card hsub
+                  have htk := mem_range.mp (mem_filter.mp ht).1
+                  have hgt := (mem_filter.mp ht).2
+                  exact mem_filter.mpr
+                    ⟨mem_range.mpr (lt_of_lt_of_le htk hKc), by dsimp only [c₂] at hgt; omega⟩
+                exact card_le_card hsub
               let mf : ℕ → ℕ := fun t => if ht : t < m then min (Lv ⟨t, ht⟩) (Uy ⟨t, ht⟩) else 0
-              have hsum_mf : ∑ t : Fin m, min (Lv t) (Uy t) = ∑ t ∈ Finset.range m, mf t := by
-                rw [← Fin.sum_univ_eq_sum_range]
-                exact Finset.sum_congr rfl fun t _ => by simp [mf, t.isLt]
-              have hSmin_ge : J.card * w₂ + ∑ t ∈ Finset.Ico J.card P.card, (r₁ + d t - c₃) ≤
+              have hsum_mf : ∑ t : Fin m, min (Lv t) (Uy t) = ∑ t ∈ range m, mf t := by
+                rw [← sum_univ_eq_sum_range]
+                exact sum_congr rfl fun t _ => by simp [mf, t.isLt]
+              have hSmin_ge : J.card * w₂ + ∑ t ∈ Ico J.card P.card, (r₁ + d t - c₃) ≤
                   ∑ t : Fin m, min (Lv t) (Uy t) := by
-                rw [hsum_mf, ← Finset.sum_range_add_sum_Ico mf hPc,
-                  ← Finset.sum_range_add_sum_Ico mf hJP]
-                have h1 : ∑ t ∈ Finset.range J.card, mf t = J.card * w₂ := by
-                  have hcongr : ∀ t ∈ Finset.range J.card, mf t = w₂ := fun t ht => by
+                rw [hsum_mf, ← sum_range_add_sum_Ico mf hPc,
+                  ← sum_range_add_sum_Ico mf hJP]
+                have h1 : ∑ t ∈ range J.card, mf t = J.card * w₂ := by
+                  have hcongr : ∀ t ∈ range J.card, mf t = w₂ := fun t ht => by
                     have htJ : t ∈ J := by rwa [hJe]
-                    have htk := Finset.mem_range.mp (Finset.mem_filter.mp htJ).1
-                    have hgt := (Finset.mem_filter.mp htJ).2
-                    have htK : t ∈ K := by rw [hKe, Finset.mem_range]; exact htk
-                    have hdw := (Finset.mem_filter.mp htK).2
+                    have htk := mem_range.mp (mem_filter.mp htJ).1
+                    have hgt := (mem_filter.mp htJ).2
+                    have htK : t ∈ K := by rw [hKe, mem_range]; exact htk
+                    have hdw := (mem_filter.mp htK).2
                     have htm : t < m := lt_of_lt_of_le htk hKc
                     dsimp only [mf, Lv, Uy, c₂] at hgt ⊢
                     rw [dif_pos htm]; omega
-                  rw [Finset.sum_congr rfl hcongr, Finset.sum_const, Finset.card_range, smul_eq_mul]
-                have h2 : ∑ t ∈ Finset.Ico J.card P.card, mf t =
-                    ∑ t ∈ Finset.Ico J.card P.card, (r₁ + d t - c₃) := by
-                  refine Finset.sum_congr rfl fun t ht => ?_
-                  have hmem := Finset.mem_Ico.mp ht
+                  rw [sum_congr rfl hcongr, sum_const, card_range, smul_eq_mul]
+                have h2 : ∑ t ∈ Ico J.card P.card, mf t =
+                    ∑ t ∈ Ico J.card P.card, (r₁ + d t - c₃) := by
+                  refine sum_congr rfl fun t ht => ?_
+                  have hmem := mem_Ico.mp ht
                   have htm : t < m := lt_of_lt_of_le hmem.2 hPc
                   dsimp only [mf, Lv, Uy]
                   rw [dif_pos htm]
                   by_cases htk : t < K.card
-                  · have hnotJ : t ∉ J := by rw [hJe, Finset.mem_range]; omega
-                    simp only [J, Finset.mem_filter, Finset.mem_range] at hnotJ
+                  · have hnotJ : t ∉ J := by rw [hJe, mem_range]; omega
+                    simp only [J, mem_filter, mem_range] at hnotJ
                     push Not at hnotJ
                     have hle_c2 : r₁ + d t ≤ c₂ := hnotJ htk
-                    have htK : t ∈ K := by rw [hKe, Finset.mem_range]; exact htk
-                    have hdw := (Finset.mem_filter.mp htK).2
+                    have htK : t ∈ K := by rw [hKe, mem_range]; exact htk
+                    have hdw := (mem_filter.mp htK).2
                     dsimp only [c₂] at hle_c2; omega
-                  · have hnotK : t ∉ K := by rw [hKe, Finset.mem_range]; omega
-                    simp only [K, Finset.mem_filter, Finset.mem_range] at hnotK
+                  · have hnotK : t ∉ K := by rw [hKe, mem_range]; omega
+                    simp only [K, mem_filter, mem_range] at hnotK
                     push Not at hnotK
                     have hltw : d t < w₂ := hnotK htm
                     omega
@@ -1680,21 +1684,21 @@ private theorem exists_v_stage1
               -- Eliminate ℕ subtraction via exact telescoping identity:
               -- (J.card * w₂ + ∑_{J..P} (r₁ + d t - c₃)) + P.card * c₃ + F J.card = F P.card + J.card * c₂
               have htele :
-                  (J.card * w₂ + ∑ t ∈ Finset.Ico J.card P.card, (r₁ + d t - c₃)) +
+                  (J.card * w₂ + ∑ t ∈ Ico J.card P.card, (r₁ + d t - c₃)) +
                     P.card * c₃ + F J.card = F P.card + J.card * c₂ := by
-                have hadd_c3 : ∑ t ∈ Finset.Ico J.card P.card, (r₁ + d t - c₃) +
-                    (P.card - J.card) * c₃ = ∑ t ∈ Finset.Ico J.card P.card, (r₁ + d t) := by
-                  have hterm : ∑ t ∈ Finset.Ico J.card P.card, ((r₁ + d t - c₃) + c₃) =
-                      ∑ t ∈ Finset.Ico J.card P.card, (r₁ + d t) := by
-                    refine Finset.sum_congr rfl fun t ht => ?_
-                    have htP : t ∈ P := by rw [hPe, Finset.mem_range]; exact (Finset.mem_Ico.mp ht).2
-                    have hgt := (Finset.mem_filter.mp htP).2
+                have hadd_c3 : ∑ t ∈ Ico J.card P.card, (r₁ + d t - c₃) +
+                    (P.card - J.card) * c₃ = ∑ t ∈ Ico J.card P.card, (r₁ + d t) := by
+                  have hterm : ∑ t ∈ Ico J.card P.card, ((r₁ + d t - c₃) + c₃) =
+                      ∑ t ∈ Ico J.card P.card, (r₁ + d t) := by
+                    refine sum_congr rfl fun t ht => ?_
+                    have htP : t ∈ P := by rw [hPe, mem_range]; exact (mem_Ico.mp ht).2
+                    have hgt := (mem_filter.mp htP).2
                     omega
-                  rw [Finset.sum_add_distrib, Finset.sum_const, Nat.card_Ico, smul_eq_mul] at hterm
+                  rw [sum_add_distrib, sum_const, card_Ico, smul_eq_mul] at hterm
                   exact hterm
-                have hsum_Ico : F J.card + ∑ t ∈ Finset.Ico J.card P.card, (r₁ + d t) = F P.card := by
+                have hsum_Ico : F J.card + ∑ t ∈ Ico J.card P.card, (r₁ + d t) = F P.card := by
                   rw [← hsum_r1d J.card (le_trans hJP hPc), ← hsum_r1d P.card hPc,
-                    Finset.sum_range_add_sum_Ico _ hJP]
+                    sum_range_add_sum_Ico _ hJP]
                 have hmul1 : (P.card - J.card) * c₃ + J.card * c₃ = P.card * c₃ := by
                   rw [← Nat.add_mul, Nat.sub_add_cancel hJP]
                 have hmul2 : J.card * c₂ = J.card * c₃ + J.card * w₂ := by dsimp only [c₂]; ring
@@ -1704,43 +1708,43 @@ private theorem exists_v_stage1
               have hqm : q ≤ m := by dsimp only [q]; omega
               have hP_opt : F q + P.card * c₃ ≤ F P.card + q * c₃ := by
                 by_cases hqP : q ≤ P.card
-                · have hsum_ge : (P.card - q) * c₃ ≤ ∑ t ∈ Finset.Ico q P.card, (r₁ + d t) := by
+                · have hsum_ge : (P.card - q) * c₃ ≤ ∑ t ∈ Ico q P.card, (r₁ + d t) := by
                     calc
-                      (P.card - q) * c₃ = ∑ _t ∈ Finset.Ico q P.card, c₃ := by
-                        rw [Finset.sum_const, Nat.card_Ico, smul_eq_mul]
-                      _ ≤ ∑ t ∈ Finset.Ico q P.card, (r₁ + d t) := by
-                        refine Finset.sum_le_sum fun t ht => ?_
+                      (P.card - q) * c₃ = ∑ _t ∈ Ico q P.card, c₃ := by
+                        rw [sum_const, card_Ico, smul_eq_mul]
+                      _ ≤ ∑ t ∈ Ico q P.card, (r₁ + d t) := by
+                        refine sum_le_sum fun t ht => ?_
                         have htP : t ∈ P := by
-                          rw [hPe, Finset.mem_range]; exact (Finset.mem_Ico.mp ht).2
-                        have hgt := (Finset.mem_filter.mp htP).2
+                          rw [hPe, mem_range]; exact (mem_Ico.mp ht).2
+                        have hgt := (mem_filter.mp htP).2
                         omega
-                  have hsplit := Finset.sum_range_add_sum_Ico (fun t => r₁ + d t) hqP
+                  have hsplit := sum_range_add_sum_Ico (fun t => r₁ + d t) hqP
                   rw [hsum_r1d q hqm, hsum_r1d P.card hPc] at hsplit
                   have hmul : (P.card - q) * c₃ + q * c₃ = P.card * c₃ := by
                     rw [← Nat.add_mul, Nat.sub_add_cancel hqP]
                   omega
                 · have hPq : P.card ≤ q := by omega
-                  have hsum_le : ∑ t ∈ Finset.Ico P.card q, (r₁ + d t) ≤ (q - P.card) * c₃ := by
+                  have hsum_le : ∑ t ∈ Ico P.card q, (r₁ + d t) ≤ (q - P.card) * c₃ := by
                     calc
-                      ∑ t ∈ Finset.Ico P.card q, (r₁ + d t) ≤ ∑ _t ∈ Finset.Ico P.card q, c₃ := by
-                        refine Finset.sum_le_sum fun t ht => ?_
-                        have hmem := Finset.mem_Ico.mp ht
-                        have hnotP : t ∉ P := by rw [hPe, Finset.mem_range]; omega
-                        simp only [P, Finset.mem_filter, Finset.mem_range] at hnotP
+                      ∑ t ∈ Ico P.card q, (r₁ + d t) ≤ ∑ _t ∈ Ico P.card q, c₃ := by
+                        refine sum_le_sum fun t ht => ?_
+                        have hmem := mem_Ico.mp ht
+                        have hnotP : t ∉ P := by rw [hPe, mem_range]; omega
+                        simp only [P, mem_filter, mem_range] at hnotP
                         push Not at hnotP
                         exact hnotP (lt_of_lt_of_le hmem.2 hqm)
                       _ = (q - P.card) * c₃ := by
-                        rw [Finset.sum_const, Nat.card_Ico, smul_eq_mul]
-                  have hsplit := Finset.sum_range_add_sum_Ico (fun t => r₁ + d t) hPq
+                        rw [sum_const, card_Ico, smul_eq_mul]
+                  have hsplit := sum_range_add_sum_Ico (fun t => r₁ + d t) hPq
                   rw [hsum_r1d P.card hPc, hsum_r1d q hqm] at hsplit
                   have hmul : (q - P.card) * c₃ + P.card * c₃ = q * c₃ := by
                     rw [← Nat.add_mul, Nat.sub_add_cancel hPq]
                   omega
               -- 6-cut check at q = r₂ + r₃: r₂ * w₂ + F J.card + q * c₃ ≤ F q + J.card * c₂
               have hFq_ge : r₂ * w₂ + F J.card + q * c₃ ≤ F q + J.card * c₂ := by
-                have h0J : 0 ∈ J := by rw [hJe, Finset.mem_range]; omega
+                have h0J : 0 ∈ J := by rw [hJe, mem_range]; omega
                 have hR_gt_c2 : c₃ + w₂ < r₁ + r₂ + r₃ := by
-                  have hgt := (Finset.mem_filter.mp h0J).2
+                  have hgt := (mem_filter.mp h0J).2
                   have h0 := hd_le_r2r3 0 (by omega)
                   dsimp only [c₂] at hgt; omega
                 exact lemma4_Fq_ge r₁ r₂ r₃ c₃ w₂ w₁ J.card hr₁ hr₂ hr₃ hc₃ hw₂ hw₁
@@ -1750,7 +1754,7 @@ private theorem exists_v_stage1
         have hall : ∀ t : Fin m, Uy t ≤ v t := fun t =>
           le_trans (le_min (hUy_le_Uv t) (hUy_le_w2 t)) (hv_ge_min t)
         have heq : ∑ t : Fin m, min (v t) (Uy t) = ∑ t : Fin m, Uy t :=
-          Finset.sum_congr rfl fun t _ => min_eq_right (hall t)
+          sum_congr rfl fun t _ => min_eq_right (hall t)
         have := hsum_Uy_ge
         dsimp only [Sv] at hmin_add; omega
   exact ⟨v, hv_box, hv_sum, hv_le_r1_ex, hv_le_w2_ex, hv_le_Uy_ex⟩
@@ -1770,7 +1774,7 @@ private theorem exists_3step_allocation
                 (k * (r₁ + c₃) + r₂ * w₂)))))) :
     let m := c₃ + w₂ + w₁
     ∃ (d : ℕ → ℕ) (x₁ y₁ z₁ y₂ z₂ z₃ : Fin m → ℕ),
-      (∀ n, n ≤ m → ∑ t ∈ Finset.range n, (r₁ + d t) = F n) ∧
+      (∀ n, n ≤ m → ∑ t ∈ range n, (r₁ + d t) = F n) ∧
       (∀ t : Fin m, x₁ t + y₁ t + z₁ t = r₁) ∧
       (∀ t : Fin m, y₂ t + z₂ t ≤ r₂) ∧
       (∀ t : Fin m, z₃ t ≤ r₃) ∧
@@ -1793,7 +1797,7 @@ private theorem exists_3step_allocation
   have hd_le_r2r3 : ∀ t, t < m → d t ≤ r₂ + r₃ := fun t ht => by
     have := le_trans (hd_le_pmax t ht) (min_le_left _ _); omega
   have hsum_d_fin : ∑ t : Fin m, d t.val = r₂ * c₂ + r₃ * c₃ := by
-    rw [Fin.sum_univ_eq_sum_range d m, hsum_d m le_rfl, hD_m]
+    rw [sum_univ_eq_sum_range d m, hsum_d m le_rfl, hD_m]
   let Lv : Fin m → ℕ := fun t => r₁ + d t.val - c₃
   let Uy : Fin m → ℕ := fun t => min r₂ (min w₂ (d t.val))
   let Uv : Fin m → ℕ := fun t => min (w₁ + w₂) (r₁ + Uy t)
@@ -1813,9 +1817,9 @@ private theorem exists_3step_allocation
     dsimp only [Lu, Uu, Uy] at hvle ⊢; omega
   have hUu_ge : r₁ * (w₁ + w₂) ≤ ∑ t : Fin m, Uu t := by
     have hadd : ∑ t : Fin m, Uu t + ∑ t : Fin m, (v t - r₁) = Sv := by
-      rw [← Finset.sum_add_distrib]
+      rw [← sum_add_distrib]
       have : ∀ t : Fin m, Uu t + (v t - r₁) = v t := fun t => by dsimp only [Uu]; omega
-      rw [Finset.sum_congr rfl fun t _ => this t, hv_sum]
+      rw [sum_congr rfl fun t _ => this t, hv_sum]
     dsimp only [Sv, m] at hadd ⊢; omega
   obtain ⟨u, hu_box, hu_sum⟩ :=
     exists_top_up_between Lu Uu (r₁ * (w₁ + w₂)) hLu_le_Uu hv_le_Uy_ex hUu_ge
@@ -1830,7 +1834,7 @@ private theorem exists_3step_allocation
     le_trans (le_trans (hu_box t).2 (min_le_right _ _)) (le_trans (hv_box t).2 (min_le_left _ _))
   have hy2_sum : ∑ t : Fin m, y₂ t = r₂ * w₂ := by
     have hadd : ∑ t : Fin m, u t + ∑ t : Fin m, y₂ t = Sv := by
-      rw [← Finset.sum_add_distrib, Finset.sum_congr rfl fun t _ => hu_add_y2 t, hv_sum]
+      rw [← sum_add_distrib, sum_congr rfl fun t _ => hu_add_y2 t, hv_sum]
     rw [hu_sum] at hadd; dsimp only [Sv] at hadd; omega
   -- Lemma 5: ∑ (u t - w₁) ≤ r₁ * w₂ (one-line via sum_sub_le_of_cap)
   have hu_w1_ex : ∑ t : Fin m, (u t - w₁) ≤ r₁ * w₂ :=
@@ -1845,9 +1849,9 @@ private theorem exists_3step_allocation
     dsimp only [Lx₁, Ux₁]; omega
   have hUx1_ge : r₁ * w₁ ≤ ∑ t : Fin m, Ux₁ t := by
     have hadd : ∑ t : Fin m, Ux₁ t + ∑ t : Fin m, (u t - w₁) = r₁ * (w₁ + w₂) := by
-      rw [← Finset.sum_add_distrib]
+      rw [← sum_add_distrib]
       have : ∀ t : Fin m, Ux₁ t + (u t - w₁) = u t := fun t => by dsimp only [Ux₁]; omega
-      rw [Finset.sum_congr rfl fun t _ => this t, hu_sum]
+      rw [sum_congr rfl fun t _ => this t, hu_sum]
     have hmul : r₁ * (w₁ + w₂) = r₁ * w₁ + r₁ * w₂ := Nat.mul_add r₁ w₁ w₂
     omega
   obtain ⟨x₁, hx1_box, hx1_sum⟩ :=
@@ -1860,8 +1864,8 @@ private theorem exists_3step_allocation
     have := hd_le_r2r3 t.val t.isLt; dsimp only [rem_d]; omega
   have hrem_d_sum : ∑ t : Fin m, rem_d t = c₃ * (r₃ + r₂) := by
     have hadd : ∑ t : Fin m, rem_d t + ∑ t : Fin m, y₂ t = ∑ t : Fin m, d t.val := by
-      rw [← Finset.sum_add_distrib]
-      refine Finset.sum_congr rfl fun t _ => ?_
+      rw [← sum_add_distrib]
+      refine sum_congr rfl fun t _ => ?_
       have := le_trans (hy2_le_Uy t) (hUy_le_d t)
       dsimp only [rem_d]; omega
     rw [hy2_sum, hsum_d_fin] at hadd
@@ -1877,9 +1881,9 @@ private theorem exists_3step_allocation
     dsimp only [Lz₃, Uz₃, rem_d]; omega
   have hUz3_ge : r₃ * c₃ ≤ ∑ t : Fin m, Uz₃ t := by
     have hadd : ∑ t : Fin m, Uz₃ t + ∑ t : Fin m, (rem_d t - r₃) = c₃ * (r₃ + r₂) := by
-      rw [← Finset.sum_add_distrib]
+      rw [← sum_add_distrib]
       have : ∀ t : Fin m, Uz₃ t + (rem_d t - r₃) = rem_d t := fun t => by dsimp only [Uz₃]; omega
-      rw [Finset.sum_congr rfl fun t _ => this t, hrem_d_sum]
+      rw [sum_congr rfl fun t _ => this t, hrem_d_sum]
     have hmul : c₃ * (r₃ + r₂) = r₃ * c₃ + c₃ * r₂ := by ring
     omega
   obtain ⟨z₃, hz3_box, hz3_sum⟩ :=
@@ -1916,25 +1920,25 @@ private theorem exists_3step_allocation
     have h5 := le_trans (hy2_le_Uy t) (hUy_le_d t)
     dsimp only [Lv, z₁, z₂, rem_d] at h1 h4 ⊢; omega
   · have hadd : ∑ t : Fin m, x₁ t + ∑ t : Fin m, y₁ t = r₁ * (w₁ + w₂) := by
-      rw [← Finset.sum_add_distrib]
+      rw [← sum_add_distrib]
       have : ∀ t : Fin m, x₁ t + y₁ t = u t := fun t => by
         have := le_trans (hx1_box t).2 (min_le_left _ _); dsimp only [y₁]; omega
-      rw [Finset.sum_congr rfl fun t _ => this t, hu_sum]
+      rw [sum_congr rfl fun t _ => this t, hu_sum]
     rw [hx1_sum] at hadd; have hmul : r₁ * (w₁ + w₂) = r₁ * w₁ + r₁ * w₂ := Nat.mul_add _ _ _
     dsimp only [m] at hadd ⊢; omega
   · have hadd : ∑ t : Fin m, u t + ∑ t : Fin m, z₁ t = m * r₁ := by
-      rw [← Finset.sum_add_distrib]
+      rw [← sum_add_distrib]
       have : ∀ t : Fin m, u t + z₁ t = r₁ := fun t => by
         have := hu_le_r1 t; dsimp only [z₁]; omega
-      simp only [this, Finset.sum_const, Finset.card_univ, Fintype.card_fin, smul_eq_mul]
+      simp only [this, sum_const, card_univ, Fintype.card_fin, smul_eq_mul]
     rw [hu_sum] at hadd
     have hmul : m * r₁ = r₁ * (w₁ + w₂) + r₁ * c₃ := by dsimp only [m]; ring
     dsimp only [m] at hadd hmul ⊢; omega
   · have hadd : ∑ t : Fin m, z₂ t + ∑ t : Fin m, z₃ t = c₃ * (r₃ + r₂) := by
-      rw [← Finset.sum_add_distrib]
+      rw [← sum_add_distrib]
       have : ∀ t : Fin m, z₂ t + z₃ t = rem_d t := fun t => by
         have := le_trans (hz3_box t).2 (min_le_right _ _); dsimp only [z₂]; omega
-      rw [Finset.sum_congr rfl fun t _ => this t, hrem_d_sum]
+      rw [sum_congr rfl fun t _ => this t, hrem_d_sum]
     rw [hz3_sum] at hadd
     have hmul : c₃ * (r₃ + r₂) = r₂ * c₃ + r₃ * c₃ := by ring
     dsimp only [m] at hadd ⊢; omega
@@ -1979,8 +1983,8 @@ private theorem cdsColorable_of_3step_le (μ : YoungDiagram)
     have := hband2 t; dsimp only [e₂]; omega
   have he2_sum : ∑ t : Fin m, e₂ t = w₁ * r₂ := by
     have htot : ∑ t : Fin m, (e₂ t + y₂ t + z₂ t) = m * r₂ := by
-      simp only [he2_row, Finset.sum_const, Finset.card_univ, Fintype.card_fin, smul_eq_mul]
-    rw [Finset.sum_add_distrib, Finset.sum_add_distrib, hsy2, hsz2] at htot
+      simp only [he2_row, sum_const, card_univ, Fintype.card_fin, smul_eq_mul]
+    rw [sum_add_distrib, sum_add_distrib, hsy2, hsz2] at htot
     have hm_eq : m * r₂ = w₁ * r₂ + r₂ * w₂ + r₂ * c₃ := by dsimp only [m]; ring
     omega
   obtain ⟨B2_0, B2_2, B2_3, hB2_sum1, _, hB2_r2, hB2_r3, _, hB2_c2, hB2_c3⟩ :=
@@ -1989,34 +1993,34 @@ private theorem cdsColorable_of_3step_le (μ : YoungDiagram)
       e₂ y₂ z₂ he2_row he2_sum (by rw [hsy2, mul_comm]) (by rw [hsz2, mul_comm])
   -- Band I₃ (height r₃): cyclic weights for z₃
   let z3f : ℕ → ℕ := fun t => if ht : t < m then z₃ ⟨t, ht⟩ else 0
-  have hz3f_sum : ∑ t ∈ Finset.range m, z3f t = r₃ * c₃ := by
-    rw [← Fin.sum_univ_eq_sum_range]; simpa [z3f] using hsz3
+  have hz3f_sum : ∑ t ∈ range m, z3f t = r₃ * c₃ := by
+    rw [← sum_univ_eq_sum_range]; simpa [z3f] using hsz3
   obtain ⟨W_z3, hW_z3_le, hW_z3_row, hW_z3_col⟩ :=
     exists_cyclic_weight r₃ m c₃ (by omega) z3f hz3f_sum
   -- Dummy weights for Strip 1 (m - r₁ > 0), Strip 2 (m - R₁₂ > 0), Strip 3 (m - R ≥ 0)
   let dum1f : ℕ → ℕ := fun t => if ht : t < m then w₁ - x₁ ⟨t, ht⟩ else 0
-  have hdum1_sum : ∑ t ∈ Finset.range m, dum1f t = (m - r₁) * w₁ := by
-    rw [← Fin.sum_univ_eq_sum_range]
+  have hdum1_sum : ∑ t ∈ range m, dum1f t = (m - r₁) * w₁ := by
+    rw [← sum_univ_eq_sum_range]
     have h1 : ∑ t : Fin m, (w₁ - x₁ t + x₁ t) = m * w₁ := by
       have heq : ∀ t : Fin m, w₁ - x₁ t + x₁ t = w₁ := fun t => Nat.sub_add_cancel (hcap1 t)
-      simp only [heq, Finset.sum_const, Finset.card_univ, Fintype.card_fin, smul_eq_mul]
-    rw [Finset.sum_add_distrib, hsx1] at h1
+      simp only [heq, sum_const, card_univ, Fintype.card_fin, smul_eq_mul]
+    rw [sum_add_distrib, hsx1] at h1
     have hmul : (m - r₁) * w₁ + r₁ * w₁ = m * w₁ := by
       have : r₁ ≤ m := by omega
       rw [← Nat.add_mul, Nat.sub_add_cancel this]
     have hcongr : ∑ t : Fin m, dum1f t.val = ∑ t : Fin m, (w₁ - x₁ t) :=
-      Finset.sum_congr rfl fun t _ => by simp [dum1f, t.isLt]
+      sum_congr rfl fun t _ => by simp [dum1f, t.isLt]
     rw [hcongr]; omega
   obtain ⟨W_d1, _, hW_d1_row, hW_d1_col⟩ :=
     exists_cyclic_weight (m - r₁) m w₁ (by omega) dum1f hdum1_sum
   let dum2f : ℕ → ℕ := fun t => if ht : t < m then w₂ - (y₁ ⟨t, ht⟩ + y₂ ⟨t, ht⟩) else 0
-  have hdum2_sum : ∑ t ∈ Finset.range m, dum2f t = (m - R₁₂) * w₂ := by
-    rw [← Fin.sum_univ_eq_sum_range]
+  have hdum2_sum : ∑ t ∈ range m, dum2f t = (m - R₁₂) * w₂ := by
+    rw [← sum_univ_eq_sum_range]
     have h1 : ∑ t : Fin m, (w₂ - (y₁ t + y₂ t) + (y₁ t + y₂ t)) = m * w₂ := by
       have heq : ∀ t : Fin m, w₂ - (y₁ t + y₂ t) + (y₁ t + y₂ t) = w₂ :=
         fun t => Nat.sub_add_cancel (hcap2 t)
-      simp only [heq, Finset.sum_const, Finset.card_univ, Fintype.card_fin, smul_eq_mul]
-    rw [Finset.sum_add_distrib, Finset.sum_add_distrib, hsy1, hsy2] at h1
+      simp only [heq, sum_const, card_univ, Fintype.card_fin, smul_eq_mul]
+    rw [sum_add_distrib, sum_add_distrib, hsy1, hsy2] at h1
     have hmul : (m - R₁₂) * w₂ + (r₁ * w₂ + r₂ * w₂) = m * w₂ := by
       have hle : R₁₂ ≤ m := by dsimp only [R₁₂]; omega
       calc
@@ -2025,18 +2029,18 @@ private theorem cdsColorable_of_3step_le (μ : YoungDiagram)
         _ = (m - R₁₂ + R₁₂) * w₂ := (Nat.add_mul _ _ _).symm
         _ = m * w₂ := by rw [Nat.sub_add_cancel hle]
     have hcongr : ∑ t : Fin m, dum2f t.val = ∑ t : Fin m, (w₂ - (y₁ t + y₂ t)) :=
-      Finset.sum_congr rfl fun t _ => by simp [dum2f, t.isLt]
+      sum_congr rfl fun t _ => by simp [dum2f, t.isLt]
     rw [hcongr]; omega
   obtain ⟨W_d2, _, hW_d2_row, hW_d2_col⟩ :=
     exists_cyclic_weight (m - R₁₂) m w₂ (by dsimp only [R₁₂]; omega) dum2f hdum2_sum
   let dum3f : ℕ → ℕ := fun t => if ht : t < m then c₃ - (z₁ ⟨t, ht⟩ + z₂ ⟨t, ht⟩ + z₃ ⟨t, ht⟩) else 0
-  have hdum3_sum : ∑ t ∈ Finset.range m, dum3f t = (m - R) * c₃ := by
-    rw [← Fin.sum_univ_eq_sum_range]
+  have hdum3_sum : ∑ t ∈ range m, dum3f t = (m - R) * c₃ := by
+    rw [← sum_univ_eq_sum_range]
     have h1 : ∑ t : Fin m, (c₃ - (z₁ t + z₂ t + z₃ t) + (z₁ t + z₂ t + z₃ t)) = m * c₃ := by
       have heq : ∀ t : Fin m, c₃ - (z₁ t + z₂ t + z₃ t) + (z₁ t + z₂ t + z₃ t) = c₃ :=
         fun t => Nat.sub_add_cancel (hcap3 t)
-      simp only [heq, Finset.sum_const, Finset.card_univ, Fintype.card_fin, smul_eq_mul]
-    rw [Finset.sum_add_distrib, Finset.sum_add_distrib, Finset.sum_add_distrib, hsz1, hsz2, hsz3] at h1
+      simp only [heq, sum_const, card_univ, Fintype.card_fin, smul_eq_mul]
+    rw [sum_add_distrib, sum_add_distrib, sum_add_distrib, hsz1, hsz2, hsz3] at h1
     have hmul : (m - R) * c₃ + (r₁ * c₃ + r₂ * c₃ + r₃ * c₃) = m * c₃ := by
       have hle : R ≤ m := hRC
       calc
@@ -2045,11 +2049,11 @@ private theorem cdsColorable_of_3step_le (μ : YoungDiagram)
         _ = (m - R + R) * c₃ := (Nat.add_mul _ _ _).symm
         _ = m * c₃ := by rw [Nat.sub_add_cancel hle]
     have hcongr : ∑ t : Fin m, dum3f t.val = ∑ t : Fin m, (c₃ - (z₁ t + z₂ t + z₃ t)) :=
-      Finset.sum_congr rfl fun t _ => by simp [dum3f, t.isLt]
+      sum_congr rfl fun t _ => by simp [dum3f, t.isLt]
     rw [hcongr]; omega
   have hW_d3_ex : ∃ W_d3 : ℕ → ℕ → ℕ,
-      (R < m → ∀ t, ∑ r ∈ Finset.range (m - R), W_d3 t r = dum3f t) ∧
-      (∀ r, r < m - R → ∑ t ∈ Finset.range m, W_d3 t r = c₃) := by
+      (R < m → ∀ t, ∑ r ∈ range (m - R), W_d3 t r = dum3f t) ∧
+      (∀ r, r < m - R → ∑ t ∈ range m, W_d3 t r = c₃) := by
     by_cases hRm : R < m
     · obtain ⟨W, _, hr, hc⟩ := exists_cyclic_weight (m - R) m c₃ (by omega) dum3f hdum3_sum
       exact ⟨W, fun _ => hr, hc⟩
@@ -2084,109 +2088,109 @@ private theorem cdsColorable_of_3step_le (μ : YoungDiagram)
     exact hW_z3_le t.val (r.val - R₁₂) (by simp only [z3f, t.isLt, ↓reduceDIte]; exact hband3 t)
   -- Partial row sums of M₁, M₂, M₃
   have hM1_top : ∀ t : Fin m,
-      ∑ r ∈ Finset.univ.filter (fun r : Fin m => r.val < r₁), M₁ t r = x₁ t := by
+      ∑ r ∈ univ.filter (fun r : Fin m => r.val < r₁), M₁ t r = x₁ t := by
     intro t
-    have hbi : ∑ r ∈ Finset.univ.filter (fun r : Fin m => r.val < r₁), M₁ t r =
+    have hbi : ∑ r ∈ univ.filter (fun r : Fin m => r.val < r₁), M₁ t r =
         ∑ r : Fin r₁, B1_1 t r := by
-      refine Finset.sum_bij (fun r hr => (⟨r.val, (Finset.mem_filter.mp hr).2⟩ : Fin r₁)) ?_ ?_ ?_ ?_
-      · intro _ _; exact Finset.mem_univ _
+      refine sum_bij (fun r hr => (⟨r.val, (mem_filter.mp hr).2⟩ : Fin r₁)) ?_ ?_ ?_ ?_
+      · intro _ _; exact mem_univ _
       · intro x _ y _ hxy; exact Fin.ext (congrArg (Fin.val : Fin r₁ → ℕ) hxy)
       · intro r _
-        exact ⟨⟨r.val, by omega⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ _, r.isLt⟩, Fin.ext rfl⟩
+        exact ⟨⟨r.val, by omega⟩, mem_filter.mpr ⟨mem_univ _, r.isLt⟩, Fin.ext rfl⟩
       · intro r hr
-        have hlt : r.val < r₁ := (Finset.mem_filter.mp hr).2
+        have hlt : r.val < r₁ := (mem_filter.mp hr).2
         simp [M₁, hlt]
     rw [hbi, hB1_r1 t]
   have hM1_bot : ∀ t : Fin m,
-      ∑ r ∈ Finset.univ.filter (fun r : Fin m => ¬ r.val < r₁), M₁ t r = w₁ - x₁ t := by
+      ∑ r ∈ univ.filter (fun r : Fin m => ¬ r.val < r₁), M₁ t r = w₁ - x₁ t := by
     intro t
-    have hbi : ∑ r ∈ Finset.univ.filter (fun r : Fin m => ¬ r.val < r₁), M₁ t r =
-        ∑ r ∈ Finset.range (m - r₁), W_d1 t.val r := by
-      refine Finset.sum_nbij (fun r : Fin m => r.val - r₁) ?_ ?_ ?_ ?_
-      · intro r hr; have hge := (Finset.mem_filter.mp hr).2; exact Finset.mem_range.mpr (by omega)
+    have hbi : ∑ r ∈ univ.filter (fun r : Fin m => ¬ r.val < r₁), M₁ t r =
+        ∑ r ∈ range (m - r₁), W_d1 t.val r := by
+      refine sum_nbij (fun r : Fin m => r.val - r₁) ?_ ?_ ?_ ?_
+      · intro r hr; have hge := (mem_filter.mp hr).2; exact mem_range.mpr (by omega)
       · intro x hx y hy hxy
-        have hx' := (Finset.mem_filter.mp hx).2; have hy' := (Finset.mem_filter.mp hy).2
+        have hx' := (mem_filter.mp hx).2; have hy' := (mem_filter.mp hy).2
         dsimp only at hxy; exact Fin.ext (by omega)
-      · intro r hr; have hlt := Finset.mem_range.mp hr
-        exact ⟨⟨r₁ + r, by omega⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ _, by dsimp only; omega⟩,
+      · intro r hr; have hlt := mem_range.mp hr
+        exact ⟨⟨r₁ + r, by omega⟩, mem_filter.mpr ⟨mem_univ _, by dsimp only; omega⟩,
           by dsimp only; omega⟩
-      · intro r hr; have hge := (Finset.mem_filter.mp hr).2; simp [M₁, hge]
+      · intro r hr; have hge := (mem_filter.mp hr).2; simp [M₁, hge]
     rw [hbi, hW_d1_row t.val]; simp [dum1f, t.isLt]
   have hM1_row : ∀ t : Fin m, ∑ r : Fin m, M₁ t r = w₁ := by
     intro t
-    rw [← Finset.sum_filter_add_sum_filter_not Finset.univ (fun r : Fin m => r.val < r₁),
+    rw [← sum_filter_add_sum_filter_not univ (fun r : Fin m => r.val < r₁),
       hM1_top t, hM1_bot t, Nat.add_sub_of_le (hcap1 t)]
   have hM1_col : ∀ r : Fin m, ∑ t : Fin m, M₁ t r = w₁ := by
     intro r
     by_cases h1 : r.val < r₁
     · simp only [M₁, h1, ↓reduceDIte]; exact hB1_c1 ⟨r.val, h1⟩
-    · have heq : ∑ t : Fin m, M₁ t r = ∑ t ∈ Finset.range m, W_d1 t (r.val - r₁) := by
-        rw [← Fin.sum_univ_eq_sum_range (fun t => W_d1 t (r.val - r₁)) m]
-        exact Finset.sum_congr rfl fun t _ => by simp [M₁, h1]
+    · have heq : ∑ t : Fin m, M₁ t r = ∑ t ∈ range m, W_d1 t (r.val - r₁) := by
+        rw [← sum_univ_eq_sum_range (fun t => W_d1 t (r.val - r₁)) m]
+        exact sum_congr rfl fun t _ => by simp [M₁, h1]
       rw [heq]; exact hW_d1_col (r.val - r₁) (by omega)
   have hM2_b1 : ∀ t : Fin m,
-      ∑ r ∈ Finset.univ.filter (fun r : Fin m => r.val < r₁), M₂ t r = y₁ t := by
+      ∑ r ∈ univ.filter (fun r : Fin m => r.val < r₁), M₂ t r = y₁ t := by
     intro t
-    have hbi : ∑ r ∈ Finset.univ.filter (fun r : Fin m => r.val < r₁), M₂ t r =
+    have hbi : ∑ r ∈ univ.filter (fun r : Fin m => r.val < r₁), M₂ t r =
         ∑ r : Fin r₁, B1_2 t r := by
-      refine Finset.sum_bij (fun r hr => (⟨r.val, (Finset.mem_filter.mp hr).2⟩ : Fin r₁)) ?_ ?_ ?_ ?_
-      · intro _ _; exact Finset.mem_univ _
+      refine sum_bij (fun r hr => (⟨r.val, (mem_filter.mp hr).2⟩ : Fin r₁)) ?_ ?_ ?_ ?_
+      · intro _ _; exact mem_univ _
       · intro x _ y _ hxy; exact Fin.ext (congrArg (Fin.val : Fin r₁ → ℕ) hxy)
       · intro r _
-        exact ⟨⟨r.val, by omega⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ _, r.isLt⟩, Fin.ext rfl⟩
-      · intro r hr; have hlt := (Finset.mem_filter.mp hr).2; simp [M₂, hlt]
+        exact ⟨⟨r.val, by omega⟩, mem_filter.mpr ⟨mem_univ _, r.isLt⟩, Fin.ext rfl⟩
+      · intro r hr; have hlt := (mem_filter.mp hr).2; simp [M₂, hlt]
     rw [hbi, hB1_r2 t]
   have hM2_b2 : ∀ t : Fin m,
-      ∑ r ∈ Finset.univ.filter (fun r : Fin m => ¬ r.val < r₁ ∧ r.val < R₁₂), M₂ t r = y₂ t := by
+      ∑ r ∈ univ.filter (fun r : Fin m => ¬ r.val < r₁ ∧ r.val < R₁₂), M₂ t r = y₂ t := by
     intro t
-    have hbi : ∑ r ∈ Finset.univ.filter (fun r : Fin m => ¬ r.val < r₁ ∧ r.val < R₁₂), M₂ t r =
+    have hbi : ∑ r ∈ univ.filter (fun r : Fin m => ¬ r.val < r₁ ∧ r.val < R₁₂), M₂ t r =
         ∑ r : Fin r₂, B2_2 t r := by
-      refine Finset.sum_bij
-        (fun r hr => (⟨r.val - r₁, by have h := (Finset.mem_filter.mp hr).2; dsimp only [R₁₂] at h; omega⟩ : Fin r₂))
+      refine sum_bij
+        (fun r hr => (⟨r.val - r₁, by have h := (mem_filter.mp hr).2; dsimp only [R₁₂] at h; omega⟩ : Fin r₂))
         ?_ ?_ ?_ ?_
-      · intro _ _; exact Finset.mem_univ _
+      · intro _ _; exact mem_univ _
       · intro x hx y hy hxy
-        have hx' := (Finset.mem_filter.mp hx).2; have hy' := (Finset.mem_filter.mp hy).2
+        have hx' := (mem_filter.mp hx).2; have hy' := (mem_filter.mp hy).2
         have hv := congrArg Fin.val hxy; dsimp only at hv; exact Fin.ext (by omega)
       · intro r _
         exact ⟨⟨r₁ + r.val, by omega⟩,
-          Finset.mem_filter.mpr ⟨Finset.mem_univ _, by dsimp only [R₁₂]; omega⟩,
+          mem_filter.mpr ⟨mem_univ _, by dsimp only [R₁₂]; omega⟩,
           Fin.ext (by dsimp only; omega)⟩
-      · intro r hr; have h := (Finset.mem_filter.mp hr).2; simp [M₂, h.1, h.2]
+      · intro r hr; have h := (mem_filter.mp hr).2; simp [M₂, h.1, h.2]
     rw [hbi, hB2_r2 t]
   have hM2_real : ∀ t : Fin m,
-      ∑ r ∈ Finset.univ.filter (fun r : Fin m => r.val < R₁₂), M₂ t r = y₁ t + y₂ t := by
+      ∑ r ∈ univ.filter (fun r : Fin m => r.val < R₁₂), M₂ t r = y₁ t + y₂ t := by
     intro t
-    have hpart : Finset.univ.filter (fun r : Fin m => r.val < R₁₂) =
-        Finset.univ.filter (fun r : Fin m => r.val < r₁) ∪
-          Finset.univ.filter (fun r : Fin m => ¬ r.val < r₁ ∧ r.val < R₁₂) := by
-      ext r; simp only [Finset.mem_union, Finset.mem_filter, Finset.mem_univ, true_and]
+    have hpart : univ.filter (fun r : Fin m => r.val < R₁₂) =
+        univ.filter (fun r : Fin m => r.val < r₁) ∪
+          univ.filter (fun r : Fin m => ¬ r.val < r₁ ∧ r.val < R₁₂) := by
+      ext r; simp only [mem_union, mem_filter, mem_univ, true_and]
       dsimp only [R₁₂]; omega
-    have hdisj : Disjoint (Finset.univ.filter (fun r : Fin m => r.val < r₁))
-        (Finset.univ.filter (fun r : Fin m => ¬ r.val < r₁ ∧ r.val < R₁₂)) :=
-      Finset.disjoint_left.mpr fun r h1 h2 => (Finset.mem_filter.mp h2).2.1 (Finset.mem_filter.mp h1).2
-    rw [hpart, Finset.sum_union hdisj, hM2_b1 t, hM2_b2 t]
+    have hdisj : Disjoint (univ.filter (fun r : Fin m => r.val < r₁))
+        (univ.filter (fun r : Fin m => ¬ r.val < r₁ ∧ r.val < R₁₂)) :=
+      Finset.disjoint_left.mpr fun r h1 h2 => (mem_filter.mp h2).2.1 (mem_filter.mp h1).2
+    rw [hpart, sum_union hdisj, hM2_b1 t, hM2_b2 t]
   have hM2_bot : ∀ t : Fin m,
-      ∑ r ∈ Finset.univ.filter (fun r : Fin m => ¬ r.val < R₁₂), M₂ t r = w₂ - (y₁ t + y₂ t) := by
+      ∑ r ∈ univ.filter (fun r : Fin m => ¬ r.val < R₁₂), M₂ t r = w₂ - (y₁ t + y₂ t) := by
     intro t
-    have hbi : ∑ r ∈ Finset.univ.filter (fun r : Fin m => ¬ r.val < R₁₂), M₂ t r =
-        ∑ r ∈ Finset.range (m - R₁₂), W_d2 t.val r := by
-      refine Finset.sum_nbij (fun r : Fin m => r.val - R₁₂) ?_ ?_ ?_ ?_
-      · intro r hr; have hge := (Finset.mem_filter.mp hr).2; exact Finset.mem_range.mpr (by omega)
+    have hbi : ∑ r ∈ univ.filter (fun r : Fin m => ¬ r.val < R₁₂), M₂ t r =
+        ∑ r ∈ range (m - R₁₂), W_d2 t.val r := by
+      refine sum_nbij (fun r : Fin m => r.val - R₁₂) ?_ ?_ ?_ ?_
+      · intro r hr; have hge := (mem_filter.mp hr).2; exact mem_range.mpr (by omega)
       · intro x hx y hy hxy
-        have hx' := (Finset.mem_filter.mp hx).2; have hy' := (Finset.mem_filter.mp hy).2
+        have hx' := (mem_filter.mp hx).2; have hy' := (mem_filter.mp hy).2
         dsimp only at hxy; exact Fin.ext (by omega)
-      · intro r hr; have hlt := Finset.mem_range.mp hr
-        exact ⟨⟨R₁₂ + r, by omega⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ _, by dsimp only; omega⟩,
+      · intro r hr; have hlt := mem_range.mp hr
+        exact ⟨⟨R₁₂ + r, by omega⟩, mem_filter.mpr ⟨mem_univ _, by dsimp only; omega⟩,
           by dsimp only; omega⟩
       · intro r hr
-        have hge := (Finset.mem_filter.mp hr).2
+        have hge := (mem_filter.mp hr).2
         have h1 : ¬ r.val < r₁ := by dsimp only [R₁₂] at hge; omega
         simp [M₂, h1, hge]
     rw [hbi, hW_d2_row t.val]; simp [dum2f, t.isLt]
   have hM2_row : ∀ t : Fin m, ∑ r : Fin m, M₂ t r = w₂ := by
     intro t
-    rw [← Finset.sum_filter_add_sum_filter_not Finset.univ (fun r : Fin m => r.val < R₁₂),
+    rw [← sum_filter_add_sum_filter_not univ (fun r : Fin m => r.val < R₁₂),
       hM2_real t, hM2_bot t, Nat.add_sub_of_le (hcap2 t)]
   have hM2_col : ∀ r : Fin m, ∑ t : Fin m, M₂ t r = w₂ := by
     intro r
@@ -2195,115 +2199,115 @@ private theorem cdsColorable_of_3step_le (μ : YoungDiagram)
     · by_cases h2 : r.val < R₁₂
       · simp only [M₂, h1, h2, ↓reduceDIte]
         exact hB2_c2 ⟨r.val - r₁, by dsimp only [R₁₂] at h2; omega⟩
-      · have heq : ∑ t : Fin m, M₂ t r = ∑ t ∈ Finset.range m, W_d2 t (r.val - R₁₂) := by
-          rw [← Fin.sum_univ_eq_sum_range (fun t => W_d2 t (r.val - R₁₂)) m]
-          exact Finset.sum_congr rfl fun t _ => by simp [M₂, h1, h2]
+      · have heq : ∑ t : Fin m, M₂ t r = ∑ t ∈ range m, W_d2 t (r.val - R₁₂) := by
+          rw [← sum_univ_eq_sum_range (fun t => W_d2 t (r.val - R₁₂)) m]
+          exact sum_congr rfl fun t _ => by simp [M₂, h1, h2]
         rw [heq]; exact hW_d2_col (r.val - R₁₂) (by omega)
   have hM3_b1 : ∀ t : Fin m,
-      ∑ r ∈ Finset.univ.filter (fun r : Fin m => r.val < r₁), M₃ t r = z₁ t := by
+      ∑ r ∈ univ.filter (fun r : Fin m => r.val < r₁), M₃ t r = z₁ t := by
     intro t
-    have hbi : ∑ r ∈ Finset.univ.filter (fun r : Fin m => r.val < r₁), M₃ t r =
+    have hbi : ∑ r ∈ univ.filter (fun r : Fin m => r.val < r₁), M₃ t r =
         ∑ r : Fin r₁, B1_3 t r := by
-      refine Finset.sum_bij (fun r hr => (⟨r.val, (Finset.mem_filter.mp hr).2⟩ : Fin r₁)) ?_ ?_ ?_ ?_
-      · intro _ _; exact Finset.mem_univ _
+      refine sum_bij (fun r hr => (⟨r.val, (mem_filter.mp hr).2⟩ : Fin r₁)) ?_ ?_ ?_ ?_
+      · intro _ _; exact mem_univ _
       · intro x _ y _ hxy; exact Fin.ext (congrArg (Fin.val : Fin r₁ → ℕ) hxy)
       · intro r _
-        exact ⟨⟨r.val, by omega⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ _, r.isLt⟩, Fin.ext rfl⟩
-      · intro r hr; have hlt := (Finset.mem_filter.mp hr).2; simp [M₃, hlt]
+        exact ⟨⟨r.val, by omega⟩, mem_filter.mpr ⟨mem_univ _, r.isLt⟩, Fin.ext rfl⟩
+      · intro r hr; have hlt := (mem_filter.mp hr).2; simp [M₃, hlt]
     rw [hbi, hB1_r3 t]
   have hM3_b2 : ∀ t : Fin m,
-      ∑ r ∈ Finset.univ.filter (fun r : Fin m => ¬ r.val < r₁ ∧ r.val < R₁₂), M₃ t r = z₂ t := by
+      ∑ r ∈ univ.filter (fun r : Fin m => ¬ r.val < r₁ ∧ r.val < R₁₂), M₃ t r = z₂ t := by
     intro t
-    have hbi : ∑ r ∈ Finset.univ.filter (fun r : Fin m => ¬ r.val < r₁ ∧ r.val < R₁₂), M₃ t r =
+    have hbi : ∑ r ∈ univ.filter (fun r : Fin m => ¬ r.val < r₁ ∧ r.val < R₁₂), M₃ t r =
         ∑ r : Fin r₂, B2_3 t r := by
-      refine Finset.sum_bij
-        (fun r hr => (⟨r.val - r₁, by have h := (Finset.mem_filter.mp hr).2; dsimp only [R₁₂] at h; omega⟩ : Fin r₂))
+      refine sum_bij
+        (fun r hr => (⟨r.val - r₁, by have h := (mem_filter.mp hr).2; dsimp only [R₁₂] at h; omega⟩ : Fin r₂))
         ?_ ?_ ?_ ?_
-      · intro _ _; exact Finset.mem_univ _
+      · intro _ _; exact mem_univ _
       · intro x hx y hy hxy
-        have hx' := (Finset.mem_filter.mp hx).2; have hy' := (Finset.mem_filter.mp hy).2
+        have hx' := (mem_filter.mp hx).2; have hy' := (mem_filter.mp hy).2
         have hv := congrArg Fin.val hxy; dsimp only at hv; exact Fin.ext (by omega)
       · intro r _
         exact ⟨⟨r₁ + r.val, by omega⟩,
-          Finset.mem_filter.mpr ⟨Finset.mem_univ _, by dsimp only [R₁₂]; omega⟩,
+          mem_filter.mpr ⟨mem_univ _, by dsimp only [R₁₂]; omega⟩,
           Fin.ext (by dsimp only; omega)⟩
-      · intro r hr; have h := (Finset.mem_filter.mp hr).2; simp [M₃, h.1, h.2]
+      · intro r hr; have h := (mem_filter.mp hr).2; simp [M₃, h.1, h.2]
     rw [hbi, hB2_r3 t]
   have hM3_b3 : ∀ t : Fin m,
-      ∑ r ∈ Finset.univ.filter (fun r : Fin m => ¬ r.val < R₁₂ ∧ r.val < R), M₃ t r = z₃ t := by
+      ∑ r ∈ univ.filter (fun r : Fin m => ¬ r.val < R₁₂ ∧ r.val < R), M₃ t r = z₃ t := by
     intro t
-    have hbi : ∑ r ∈ Finset.univ.filter (fun r : Fin m => ¬ r.val < R₁₂ ∧ r.val < R), M₃ t r =
-        ∑ r ∈ Finset.range r₃, W_z3 t.val r := by
-      refine Finset.sum_nbij (fun r : Fin m => r.val - R₁₂) ?_ ?_ ?_ ?_
+    have hbi : ∑ r ∈ univ.filter (fun r : Fin m => ¬ r.val < R₁₂ ∧ r.val < R), M₃ t r =
+        ∑ r ∈ range r₃, W_z3 t.val r := by
+      refine sum_nbij (fun r : Fin m => r.val - R₁₂) ?_ ?_ ?_ ?_
       · intro r hr
-        have h := (Finset.mem_filter.mp hr).2
-        exact Finset.mem_range.mpr (by dsimp only [R₁₂, R] at h; omega)
+        have h := (mem_filter.mp hr).2
+        exact mem_range.mpr (by dsimp only [R₁₂, R] at h; omega)
       · intro x hx y hy hxy
-        have hx' := (Finset.mem_filter.mp hx).2; have hy' := (Finset.mem_filter.mp hy).2
+        have hx' := (mem_filter.mp hx).2; have hy' := (mem_filter.mp hy).2
         dsimp only at hxy; exact Fin.ext (by omega)
-      · intro r hr; have hlt := Finset.mem_range.mp hr
+      · intro r hr; have hlt := mem_range.mp hr
         exact ⟨⟨R₁₂ + r, by dsimp only [R₁₂, R, m] at hRC ⊢; omega⟩,
-          Finset.mem_filter.mpr ⟨Finset.mem_univ _, by dsimp only [R₁₂, R]; omega⟩,
+          mem_filter.mpr ⟨mem_univ _, by dsimp only [R₁₂, R]; omega⟩,
           by dsimp only; omega⟩
       · intro r hr
-        have h := (Finset.mem_filter.mp hr).2
+        have h := (mem_filter.mp hr).2
         have h1 : ¬ r.val < r₁ := by dsimp only [R₁₂] at h; omega
         simp [M₃, h1, h.1, h.2]
     rw [hbi, hW_z3_row t.val]; simp [z3f, t.isLt]
   have hM3_real : ∀ t : Fin m,
-      ∑ r ∈ Finset.univ.filter (fun r : Fin m => r.val < R), M₃ t r = z₁ t + z₂ t + z₃ t := by
+      ∑ r ∈ univ.filter (fun r : Fin m => r.val < R), M₃ t r = z₁ t + z₂ t + z₃ t := by
     intro t
-    have hpart1 : Finset.univ.filter (fun r : Fin m => r.val < R) =
-        Finset.univ.filter (fun r : Fin m => r.val < R₁₂) ∪
-          Finset.univ.filter (fun r : Fin m => ¬ r.val < R₁₂ ∧ r.val < R) := by
-      ext r; simp only [Finset.mem_union, Finset.mem_filter, Finset.mem_univ, true_and]
+    have hpart1 : univ.filter (fun r : Fin m => r.val < R) =
+        univ.filter (fun r : Fin m => r.val < R₁₂) ∪
+          univ.filter (fun r : Fin m => ¬ r.val < R₁₂ ∧ r.val < R) := by
+      ext r; simp only [mem_union, mem_filter, mem_univ, true_and]
       dsimp only [R₁₂, R]; omega
-    have hdisj1 : Disjoint (Finset.univ.filter (fun r : Fin m => r.val < R₁₂))
-        (Finset.univ.filter (fun r : Fin m => ¬ r.val < R₁₂ ∧ r.val < R)) :=
-      Finset.disjoint_left.mpr fun r h1 h2 => (Finset.mem_filter.mp h2).2.1 (Finset.mem_filter.mp h1).2
-    have hpart2 : Finset.univ.filter (fun r : Fin m => r.val < R₁₂) =
-        Finset.univ.filter (fun r : Fin m => r.val < r₁) ∪
-          Finset.univ.filter (fun r : Fin m => ¬ r.val < r₁ ∧ r.val < R₁₂) := by
-      ext r; simp only [Finset.mem_union, Finset.mem_filter, Finset.mem_univ, true_and]
+    have hdisj1 : Disjoint (univ.filter (fun r : Fin m => r.val < R₁₂))
+        (univ.filter (fun r : Fin m => ¬ r.val < R₁₂ ∧ r.val < R)) :=
+      Finset.disjoint_left.mpr fun r h1 h2 => (mem_filter.mp h2).2.1 (mem_filter.mp h1).2
+    have hpart2 : univ.filter (fun r : Fin m => r.val < R₁₂) =
+        univ.filter (fun r : Fin m => r.val < r₁) ∪
+          univ.filter (fun r : Fin m => ¬ r.val < r₁ ∧ r.val < R₁₂) := by
+      ext r; simp only [mem_union, mem_filter, mem_univ, true_and]
       dsimp only [R₁₂]; omega
-    have hdisj2 : Disjoint (Finset.univ.filter (fun r : Fin m => r.val < r₁))
-        (Finset.univ.filter (fun r : Fin m => ¬ r.val < r₁ ∧ r.val < R₁₂)) :=
-      Finset.disjoint_left.mpr fun r h1 h2 => (Finset.mem_filter.mp h2).2.1 (Finset.mem_filter.mp h1).2
-    rw [hpart1, Finset.sum_union hdisj1, hpart2, Finset.sum_union hdisj2,
+    have hdisj2 : Disjoint (univ.filter (fun r : Fin m => r.val < r₁))
+        (univ.filter (fun r : Fin m => ¬ r.val < r₁ ∧ r.val < R₁₂)) :=
+      Finset.disjoint_left.mpr fun r h1 h2 => (mem_filter.mp h2).2.1 (mem_filter.mp h1).2
+    rw [hpart1, sum_union hdisj1, hpart2, sum_union hdisj2,
       hM3_b1 t, hM3_b2 t, hM3_b3 t]
   have hM3_bot : ∀ t : Fin m,
-      ∑ r ∈ Finset.univ.filter (fun r : Fin m => ¬ r.val < R), M₃ t r =
+      ∑ r ∈ univ.filter (fun r : Fin m => ¬ r.val < R), M₃ t r =
         c₃ - (z₁ t + z₂ t + z₃ t) := by
     intro t
     by_cases hRm : R < m
-    · have hbi : ∑ r ∈ Finset.univ.filter (fun r : Fin m => ¬ r.val < R), M₃ t r =
-          ∑ r ∈ Finset.range (m - R), W_d3 t.val r := by
-        refine Finset.sum_nbij (fun r : Fin m => r.val - R) ?_ ?_ ?_ ?_
-        · intro r hr; have hge := (Finset.mem_filter.mp hr).2; exact Finset.mem_range.mpr (by omega)
+    · have hbi : ∑ r ∈ univ.filter (fun r : Fin m => ¬ r.val < R), M₃ t r =
+          ∑ r ∈ range (m - R), W_d3 t.val r := by
+        refine sum_nbij (fun r : Fin m => r.val - R) ?_ ?_ ?_ ?_
+        · intro r hr; have hge := (mem_filter.mp hr).2; exact mem_range.mpr (by omega)
         · intro x hx y hy hxy
-          have hx' := (Finset.mem_filter.mp hx).2; have hy' := (Finset.mem_filter.mp hy).2
+          have hx' := (mem_filter.mp hx).2; have hy' := (mem_filter.mp hy).2
           dsimp only at hxy; exact Fin.ext (by omega)
-        · intro r hr; have hlt := Finset.mem_range.mp hr
-          exact ⟨⟨R + r, by omega⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ _, by dsimp only; omega⟩,
+        · intro r hr; have hlt := mem_range.mp hr
+          exact ⟨⟨R + r, by omega⟩, mem_filter.mpr ⟨mem_univ _, by dsimp only; omega⟩,
             by dsimp only; omega⟩
         · intro r hr
-          have hge := (Finset.mem_filter.mp hr).2
+          have hge := (mem_filter.mp hr).2
           have h1 : ¬ r.val < r₁ := by dsimp only [R] at hge; omega
           have h2 : ¬ r.val < R₁₂ := by dsimp only [R₁₂, R] at hge; omega
           simp [M₃, h1, h2, hge]
       rw [hbi, hW_d3_row hRm t.val]; simp [dum3f, t.isLt]
     · have hReq : R = m := by omega
-      have hempty : Finset.univ.filter (fun r : Fin m => ¬ r.val < R) = ∅ := by
+      have hempty : univ.filter (fun r : Fin m => ¬ r.val < R) = ∅ := by
         ext r; simp [hReq]
       have hzero : c₃ - (z₁ t + z₂ t + z₃ t) = 0 := by
         have hsd : ∑ u : Fin m, dum3f u.val = 0 := by
-          rw [Fin.sum_univ_eq_sum_range dum3f m, hdum3_sum, hReq]; simp
-        have h0 := (Finset.sum_eq_zero_iff.mp hsd) t (Finset.mem_univ t)
+          rw [sum_univ_eq_sum_range dum3f m, hdum3_sum, hReq]; simp
+        have h0 := (Finset.sum_eq_zero_iff.mp hsd) t (mem_univ t)
         simpa [dum3f, t.isLt] using h0
       rw [hempty, Finset.sum_empty, hzero]
   have hM3_row : ∀ t : Fin m, ∑ r : Fin m, M₃ t r = c₃ := by
     intro t
-    rw [← Finset.sum_filter_add_sum_filter_not Finset.univ (fun r : Fin m => r.val < R),
+    rw [← sum_filter_add_sum_filter_not univ (fun r : Fin m => r.val < R),
       hM3_real t, hM3_bot t, Nat.add_sub_of_le (hcap3 t)]
   have hM3_col : ∀ r : Fin m, ∑ t : Fin m, M₃ t r = c₃ := by
     intro r
@@ -2313,13 +2317,13 @@ private theorem cdsColorable_of_3step_le (μ : YoungDiagram)
       · simp only [M₃, h1, h2, ↓reduceDIte]
         exact hB2_c3 ⟨r.val - r₁, by dsimp only [R₁₂] at h2; omega⟩
       · by_cases h3 : r.val < R
-        · have heq : ∑ t : Fin m, M₃ t r = ∑ t ∈ Finset.range m, W_z3 t (r.val - R₁₂) := by
-            rw [← Fin.sum_univ_eq_sum_range (fun t => W_z3 t (r.val - R₁₂)) m]
-            exact Finset.sum_congr rfl fun t _ => by simp [M₃, h1, h2, h3]
+        · have heq : ∑ t : Fin m, M₃ t r = ∑ t ∈ range m, W_z3 t (r.val - R₁₂) := by
+            rw [← sum_univ_eq_sum_range (fun t => W_z3 t (r.val - R₁₂)) m]
+            exact sum_congr rfl fun t _ => by simp [M₃, h1, h2, h3]
           rw [heq]; exact hW_z3_col (r.val - R₁₂) (by dsimp only [R₁₂, R] at h2 h3; omega)
-        · have heq : ∑ t : Fin m, M₃ t r = ∑ t ∈ Finset.range m, W_d3 t (r.val - R) := by
-            rw [← Fin.sum_univ_eq_sum_range (fun t => W_d3 t (r.val - R)) m]
-            exact Finset.sum_congr rfl fun t _ => by simp [M₃, h1, h2, h3]
+        · have heq : ∑ t : Fin m, M₃ t r = ∑ t ∈ range m, W_d3 t (r.val - R) := by
+            rw [← sum_univ_eq_sum_range (fun t => W_d3 t (r.val - R)) m]
+            exact sum_congr rfl fun t _ => by simp [M₃, h1, h2, h3]
           rw [heq]; exact hW_d3_col (r.val - R) (by omega)
   -- Decompose M₁, M₂, M₃ via König/Birkhoff
   obtain ⟨σ₁, hσ₁⟩ := exists_regular_matrix_decomp M₁ hM1_row hM1_col
@@ -2353,7 +2357,7 @@ private theorem cdsColorable_of_3step_le (μ : YoungDiagram)
     have ht : t = (σ₃ ⟨x.val.2, h3⟩).symm r := Fin.ext (by
       have hrf : (⟨x.val.1, lt_of_lt_of_le (hcell_row x) hRC⟩ : Fin m) = r := Fin.ext hxr
       simpa [colorFn, h3, hrf] using hct.symm)
-    rw [ht, Equiv.apply_symm_apply]
+    rw [ht, apply_symm_apply]
   have hC_s2_eq : ∀ (x : μ.Cell) (h3 : ¬ x.val.2 < c₃) (h2 : x.val.2 < c₂) (t r : Fin m),
       colorFn x = t.val → x.val.1 = r.val →
       σ₂ ⟨x.val.2 - c₃, by dsimp only [c₂] at h2; omega⟩ t = r := by
@@ -2361,7 +2365,7 @@ private theorem cdsColorable_of_3step_le (μ : YoungDiagram)
     have ht : t = (σ₂ ⟨x.val.2 - c₃, by dsimp only [c₂] at h2; omega⟩).symm r := Fin.ext (by
       have hrf : (⟨x.val.1, lt_of_lt_of_le (hcell_row x) hRC⟩ : Fin m) = r := Fin.ext hxr
       simpa [colorFn, h3, h2, hrf] using hct.symm)
-    rw [ht, Equiv.apply_symm_apply]
+    rw [ht, apply_symm_apply]
   have hC_s1_eq : ∀ (x : μ.Cell) (h3 : ¬ x.val.2 < c₃) (h2 : ¬ x.val.2 < c₂) (t r : Fin m),
       colorFn x = t.val → x.val.1 = r.val →
       σ₁ ⟨x.val.2 - c₂, by have := hcell_col x; dsimp only [c₂, m] at *; omega⟩ t = r := by
@@ -2370,7 +2374,7 @@ private theorem cdsColorable_of_3step_le (μ : YoungDiagram)
       Fin.ext (by
         have hrf : (⟨x.val.1, lt_of_lt_of_le (hcell_row x) hRC⟩ : Fin m) = r := Fin.ext hxr
         simpa [colorFn, h3, h2, hrf] using hct.symm)
-    rw [ht, Equiv.apply_symm_apply]
+    rw [ht, apply_symm_apply]
   have hM_sum_le1 : ∀ (t r : Fin m), r.val < R →
       (if r.val < r₁ then M₁ t r else 0) +
       (if r.val < R₁₂ then M₂ t r else 0) + M₃ t r ≤ 1 := by
@@ -2396,13 +2400,13 @@ private theorem cdsColorable_of_3step_le (μ : YoungDiagram)
       -- Helper to prove M_q t r ≥ 1 or ≥ 2
       have hpos3 : ∀ (j : Fin c₃), σ₃ j t = r → 1 ≤ M₃ t r := fun j hj => by
         rw [← hσ₃ t r]
-        exact Finset.card_pos.mpr ⟨j, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hj⟩⟩
+        exact card_pos.mpr ⟨j, mem_filter.mpr ⟨mem_univ _, hj⟩⟩
       have hpos2 : ∀ (j : Fin w₂), σ₂ j t = r → 1 ≤ M₂ t r := fun j hj => by
         rw [← hσ₂ t r]
-        exact Finset.card_pos.mpr ⟨j, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hj⟩⟩
+        exact card_pos.mpr ⟨j, mem_filter.mpr ⟨mem_univ _, hj⟩⟩
       have hpos1 : ∀ (j : Fin w₁), σ₁ j t = r → 1 ≤ M₁ t r := fun j hj => by
         rw [← hσ₁ t r]
-        exact Finset.card_pos.mpr ⟨j, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hj⟩⟩
+        exact card_pos.mpr ⟨j, mem_filter.mpr ⟨mem_univ _, hj⟩⟩
       by_cases hx3 : x.val.2 < c₃
       · have hsx := hC_s3_eq x hx3 t r hcx hrx
         have hp3 := hpos3 _ hsx
@@ -2413,12 +2417,12 @@ private theorem cdsColorable_of_3step_le (μ : YoungDiagram)
           have hcard : 2 ≤ M₃ t r := by
             rw [← hσ₃ t r]
             have hsub : ({⟨x.val.2, hx3⟩, ⟨y.val.2, hy3⟩} : Finset (Fin c₃)) ⊆
-                Finset.univ.filter (fun j => σ₃ j t = r) := by
-              intro j hj; simp only [Finset.mem_insert, Finset.mem_singleton] at hj
+                univ.filter (fun j => σ₃ j t = r) := by
+              intro j hj; simp only [mem_insert, mem_singleton] at hj
               rcases hj with rfl | rfl
-              · exact Finset.mem_filter.mpr ⟨Finset.mem_univ _, hsx⟩
-              · exact Finset.mem_filter.mpr ⟨Finset.mem_univ _, hsy⟩
-            simpa [Finset.card_pair hj_ne] using Finset.card_le_card hsub
+              · exact mem_filter.mpr ⟨mem_univ _, hsx⟩
+              · exact mem_filter.mpr ⟨mem_univ _, hsy⟩
+            simpa [card_pair hj_ne] using Finset.card_le_card hsub
           omega
         · by_cases hy2 : y.val.2 < c₂
           · have hp2 := hpos2 _ (hC_s2_eq y hy3 hy2 t r hcy hry)
@@ -2443,12 +2447,12 @@ private theorem cdsColorable_of_3step_le (μ : YoungDiagram)
                 rw [← hσ₂ t r]
                 have hsub : ({⟨x.val.2 - c₃, by dsimp only [c₂] at hx2; omega⟩,
                     ⟨y.val.2 - c₃, by dsimp only [c₂] at hy2; omega⟩} : Finset (Fin w₂)) ⊆
-                    Finset.univ.filter (fun j => σ₂ j t = r) := by
-                  intro j hj; simp only [Finset.mem_insert, Finset.mem_singleton] at hj
+                    univ.filter (fun j => σ₂ j t = r) := by
+                  intro j hj; simp only [mem_insert, mem_singleton] at hj
                   rcases hj with rfl | rfl
-                  · exact Finset.mem_filter.mpr ⟨Finset.mem_univ _, hsx⟩
-                  · exact Finset.mem_filter.mpr ⟨Finset.mem_univ _, hsy⟩
-                simpa [Finset.card_pair hj_ne] using Finset.card_le_card hsub
+                  · exact mem_filter.mpr ⟨mem_univ _, hsx⟩
+                  · exact mem_filter.mpr ⟨mem_univ _, hsy⟩
+                simpa [card_pair hj_ne] using Finset.card_le_card hsub
               omega
             · have hp1 := hpos1 _ (hC_s1_eq y hy3 hy2 t r hcy hry)
               have hr1 : r.val < r₁ := by simpa [hry] using hcell_s1 y hy2
@@ -2470,12 +2474,12 @@ private theorem cdsColorable_of_3step_le (μ : YoungDiagram)
                 rw [← hσ₁ t r]
                 have hsub : ({⟨x.val.2 - c₂, by have := hcell_col x; dsimp only [c₂, m] at *; omega⟩,
                     ⟨y.val.2 - c₂, by have := hcell_col y; dsimp only [c₂, m] at *; omega⟩} : Finset (Fin w₁)) ⊆
-                    Finset.univ.filter (fun j => σ₁ j t = r) := by
-                  intro j hj; simp only [Finset.mem_insert, Finset.mem_singleton] at hj
+                    univ.filter (fun j => σ₁ j t = r) := by
+                  intro j hj; simp only [mem_insert, mem_singleton] at hj
                   rcases hj with rfl | rfl
-                  · exact Finset.mem_filter.mpr ⟨Finset.mem_univ _, hsx⟩
-                  · exact Finset.mem_filter.mpr ⟨Finset.mem_univ _, hsy⟩
-                simpa [Finset.card_pair hj_ne] using Finset.card_le_card hsub
+                  · exact mem_filter.mpr ⟨mem_univ _, hsx⟩
+                  · exact mem_filter.mpr ⟨mem_univ _, hsy⟩
+                simpa [card_pair hj_ne] using Finset.card_le_card hsub
               omega
     · -- Same column
       have hrow_ne : x.val.1 ≠ y.val.1 := fun h => hne (Subtype.ext (Prod.ext h hcol_eq))
@@ -2512,7 +2516,7 @@ private theorem cdsColorable_of_3step_le (μ : YoungDiagram)
     let S₂ : Set μ.Cell := {x | C x = t.val ∧ ¬ x.val.2 < c₃ ∧ x.val.2 < c₂}
     let S₁ : Set μ.Cell := {x | C x = t.val ∧ ¬ x.val.2 < c₂}
     have hunion : C.colorClass t.val = (S₃ ∪ S₂) ∪ S₁ := by
-      ext x; simp only [Set.mem_union, Set.mem_ofPred_eq, S₃, S₂, S₁]
+      ext x; simp only [Set.mem_union, mem_ofPred_eq, S₃, S₂, S₁]
       change C x = t.val ↔ _
       by_cases h3 : x.val.2 < c₃
       · exact ⟨fun h => Or.inl (Or.inl ⟨h, h3⟩),
@@ -2529,20 +2533,20 @@ private theorem cdsColorable_of_3step_le (μ : YoungDiagram)
         exact h2.2 this
       · exact h2.2 h2'.2.2
     have hcard_S3 : S₃.ncard = z₁ t + z₂ t + z₃ t := by
-      let T₃ : Finset (Fin c₃) := Finset.univ.filter (fun j : Fin c₃ => (σ₃ j t).val < R)
+      let T₃ : Finset (Fin c₃) := univ.filter (fun j : Fin c₃ => (σ₃ j t).val < R)
       have hcard_T : T₃.card = z₁ t + z₂ t + z₃ t := by
-        rw [Finset.card_eq_sum_card_fiberwise
+        rw [card_eq_sum_card_fiberwise
           (f := fun j : Fin c₃ => σ₃ j t)
-          (t := Finset.univ.filter (fun r : Fin m => r.val < R))
-          (fun j hj => Finset.mem_filter.mpr ⟨Finset.mem_univ _, (Finset.mem_filter.mp hj).2⟩)]
-        have hcongr : ∀ r ∈ Finset.univ.filter (fun r : Fin m => r.val < R),
+          (t := univ.filter (fun r : Fin m => r.val < R))
+          (fun j hj => mem_filter.mpr ⟨mem_univ _, (mem_filter.mp hj).2⟩)]
+        have hcongr : ∀ r ∈ univ.filter (fun r : Fin m => r.val < R),
             (T₃.filter (fun j => σ₃ j t = r)).card = M₃ t r := fun r hr => by
-          have hrR : r.val < R := (Finset.mem_filter.mp hr).2
-          have hfeq : T₃.filter (fun j => σ₃ j t = r) = Finset.univ.filter (fun j => σ₃ j t = r) := by
-            ext j; simp only [T₃, Finset.mem_filter, Finset.mem_univ, true_and]
+          have hrR : r.val < R := (mem_filter.mp hr).2
+          have hfeq : T₃.filter (fun j => σ₃ j t = r) = univ.filter (fun j => σ₃ j t = r) := by
+            ext j; simp only [T₃, mem_filter, mem_univ, true_and]
             exact ⟨And.right, fun h => ⟨by rw [h]; exact hrR, h⟩⟩
           rw [hfeq, hσ₃ t r]
-        rw [Finset.sum_congr rfl hcongr, hM3_real t]
+        rw [sum_congr rfl hcongr, hM3_real t]
       rw [← hcard_T, ← Set.ncard_coe_finset T₃]
       let φ : Fin c₃ → ℕ × ℕ := fun j => ((σ₃ j t).val, j.val)
       have himg : valFn '' S₃ = φ '' (T₃ : Set (Fin c₃)) := by
@@ -2550,10 +2554,10 @@ private theorem cdsColorable_of_3step_le (μ : YoungDiagram)
         · rintro ⟨x, ⟨hxC, hx3⟩, rfl⟩
           have hsig := hC_s3_eq x hx3 t ⟨x.val.1, lt_of_lt_of_le (hcell_row x) hRC⟩ hxC rfl
           refine ⟨⟨x.val.2, hx3⟩, ?_, Prod.ext (congrArg Fin.val hsig) rfl⟩
-          simp only [Finset.mem_coe, T₃, Finset.mem_filter, Finset.mem_univ, true_and, hsig]
+          simp only [mem_coe, T₃, mem_filter, mem_univ, true_and, hsig]
           exact hcell_row x
         · rintro ⟨j, hj, rfl⟩
-          have hjR : (σ₃ j t).val < R := (Finset.mem_filter.mp hj).2
+          have hjR : (σ₃ j t).val < R := (mem_filter.mp hj).2
           have hqmem : φ j ∈ μ := by
             rw [hμ]; dsimp only [φ]
             by_cases h1 : (σ₃ j t).val < r₁
@@ -2565,24 +2569,24 @@ private theorem cdsColorable_of_3step_le (μ : YoungDiagram)
           have hfin : (⟨(σ₃ j t).val, lt_of_lt_of_le hjR hRC⟩ : Fin m) = σ₃ j t := Fin.ext rfl
           change colorFn ⟨φ j, hqmem⟩ = t.val
           simp only [colorFn, φ, j.isLt, ↓reduceDIte]
-          rw [show (⟨j.val, j.isLt⟩ : Fin c₃) = j from Fin.ext rfl, hfin, Equiv.symm_apply_apply]
+          rw [show (⟨j.val, j.isLt⟩ : Fin c₃) = j from Fin.ext rfl, hfin, symm_apply_apply]
       have hφ_inj : Function.Injective φ := fun _ _ h => Fin.ext (congrArg Prod.snd h)
-      rw [← Set.ncard_image_of_injective S₃ hval_inj, himg, Set.ncard_image_of_injective _ hφ_inj]
+      rw [← ncard_image_of_injective S₃ hval_inj, himg, ncard_image_of_injective _ hφ_inj]
     have hcard_S2 : S₂.ncard = y₁ t + y₂ t := by
-      let T₂ : Finset (Fin w₂) := Finset.univ.filter (fun j : Fin w₂ => (σ₂ j t).val < R₁₂)
+      let T₂ : Finset (Fin w₂) := univ.filter (fun j : Fin w₂ => (σ₂ j t).val < R₁₂)
       have hcard_T : T₂.card = y₁ t + y₂ t := by
-        rw [Finset.card_eq_sum_card_fiberwise
+        rw [card_eq_sum_card_fiberwise
           (f := fun j : Fin w₂ => σ₂ j t)
-          (t := Finset.univ.filter (fun r : Fin m => r.val < R₁₂))
-          (fun j hj => Finset.mem_filter.mpr ⟨Finset.mem_univ _, (Finset.mem_filter.mp hj).2⟩)]
-        have hcongr : ∀ r ∈ Finset.univ.filter (fun r : Fin m => r.val < R₁₂),
+          (t := univ.filter (fun r : Fin m => r.val < R₁₂))
+          (fun j hj => mem_filter.mpr ⟨mem_univ _, (mem_filter.mp hj).2⟩)]
+        have hcongr : ∀ r ∈ univ.filter (fun r : Fin m => r.val < R₁₂),
             (T₂.filter (fun j => σ₂ j t = r)).card = M₂ t r := fun r hr => by
-          have hr12 : r.val < R₁₂ := (Finset.mem_filter.mp hr).2
-          have hfeq : T₂.filter (fun j => σ₂ j t = r) = Finset.univ.filter (fun j => σ₂ j t = r) := by
-            ext j; simp only [T₂, Finset.mem_filter, Finset.mem_univ, true_and]
+          have hr12 : r.val < R₁₂ := (mem_filter.mp hr).2
+          have hfeq : T₂.filter (fun j => σ₂ j t = r) = univ.filter (fun j => σ₂ j t = r) := by
+            ext j; simp only [T₂, mem_filter, mem_univ, true_and]
             exact ⟨And.right, fun h => ⟨by rw [h]; exact hr12, h⟩⟩
           rw [hfeq, hσ₂ t r]
-        rw [Finset.sum_congr rfl hcongr, hM2_real t]
+        rw [sum_congr rfl hcongr, hM2_real t]
       rw [← hcard_T, ← Set.ncard_coe_finset T₂]
       let φ : Fin w₂ → ℕ × ℕ := fun j => ((σ₂ j t).val, c₃ + j.val)
       have himg : valFn '' S₂ = φ '' (T₂ : Set (Fin w₂)) := by
@@ -2592,10 +2596,10 @@ private theorem cdsColorable_of_3step_le (μ : YoungDiagram)
           have hsig : σ₂ j t = ⟨x.val.1, lt_of_lt_of_le (hcell_row x) hRC⟩ :=
             hC_s2_eq x hx3 hx2 t ⟨x.val.1, lt_of_lt_of_le (hcell_row x) hRC⟩ hxC rfl
           refine ⟨j, ?_, Prod.ext (congrArg Fin.val hsig) (by dsimp only [φ, j, valFn]; omega)⟩
-          simp only [Finset.mem_coe, T₂, Finset.mem_filter, Finset.mem_univ, true_and]
+          simp only [mem_coe, T₂, mem_filter, mem_univ, true_and]
           rw [hsig]; exact hcell_s2 x hx3
         · rintro ⟨j, hj, rfl⟩
-          have hj12 : (σ₂ j t).val < R₁₂ := (Finset.mem_filter.mp hj).2
+          have hj12 : (σ₂ j t).val < R₁₂ := (mem_filter.mp hj).2
           have hqmem : φ j ∈ μ := by
             rw [hμ]; dsimp only [φ]
             by_cases h1 : (σ₂ j t).val < r₁
@@ -2609,25 +2613,25 @@ private theorem cdsColorable_of_3step_le (μ : YoungDiagram)
           change colorFn ⟨φ j, hqmem⟩ = t.val
           simp only [colorFn, φ, hn3, hlt2, ↓reduceDIte]
           rw [show (⟨c₃ + j.val - c₃, by omega⟩ : Fin w₂) = j from Fin.ext (by dsimp only; omega),
-            hfin, Equiv.symm_apply_apply]
+            hfin, symm_apply_apply]
       have hφ_inj : Function.Injective φ := fun _ _ h => by
         have h2 := congrArg Prod.snd h; dsimp only [φ] at h2; exact Fin.ext (by omega)
-      rw [← Set.ncard_image_of_injective S₂ hval_inj, himg, Set.ncard_image_of_injective _ hφ_inj]
+      rw [← ncard_image_of_injective S₂ hval_inj, himg, ncard_image_of_injective _ hφ_inj]
     have hcard_S1 : S₁.ncard = x₁ t := by
-      let T₁ : Finset (Fin w₁) := Finset.univ.filter (fun j : Fin w₁ => (σ₁ j t).val < r₁)
+      let T₁ : Finset (Fin w₁) := univ.filter (fun j : Fin w₁ => (σ₁ j t).val < r₁)
       have hcard_T : T₁.card = x₁ t := by
-        rw [Finset.card_eq_sum_card_fiberwise
+        rw [card_eq_sum_card_fiberwise
           (f := fun j : Fin w₁ => σ₁ j t)
-          (t := Finset.univ.filter (fun r : Fin m => r.val < r₁))
-          (fun j hj => Finset.mem_filter.mpr ⟨Finset.mem_univ _, (Finset.mem_filter.mp hj).2⟩)]
-        have hcongr : ∀ r ∈ Finset.univ.filter (fun r : Fin m => r.val < r₁),
+          (t := univ.filter (fun r : Fin m => r.val < r₁))
+          (fun j hj => mem_filter.mpr ⟨mem_univ _, (mem_filter.mp hj).2⟩)]
+        have hcongr : ∀ r ∈ univ.filter (fun r : Fin m => r.val < r₁),
             (T₁.filter (fun j => σ₁ j t = r)).card = M₁ t r := fun r hr => by
-          have hrr1 : r.val < r₁ := (Finset.mem_filter.mp hr).2
-          have hfeq : T₁.filter (fun j => σ₁ j t = r) = Finset.univ.filter (fun j => σ₁ j t = r) := by
-            ext j; simp only [T₁, Finset.mem_filter, Finset.mem_univ, true_and]
+          have hrr1 : r.val < r₁ := (mem_filter.mp hr).2
+          have hfeq : T₁.filter (fun j => σ₁ j t = r) = univ.filter (fun j => σ₁ j t = r) := by
+            ext j; simp only [T₁, mem_filter, mem_univ, true_and]
             exact ⟨And.right, fun h => ⟨by rw [h]; exact hrr1, h⟩⟩
           rw [hfeq, hσ₁ t r]
-        rw [Finset.sum_congr rfl hcongr, hM1_top t]
+        rw [sum_congr rfl hcongr, hM1_top t]
       rw [← hcard_T, ← Set.ncard_coe_finset T₁]
       let φ : Fin w₁ → ℕ × ℕ := fun j => ((σ₁ j t).val, c₂ + j.val)
       have himg : valFn '' S₁ = φ '' (T₁ : Set (Fin w₁)) := by
@@ -2638,10 +2642,10 @@ private theorem cdsColorable_of_3step_le (μ : YoungDiagram)
           have hsig : σ₁ j t = ⟨x.val.1, lt_of_lt_of_le (hcell_row x) hRC⟩ :=
             hC_s1_eq x hx3 hx2 t ⟨x.val.1, lt_of_lt_of_le (hcell_row x) hRC⟩ hxC rfl
           refine ⟨j, ?_, Prod.ext (congrArg Fin.val hsig) (by dsimp only [φ, j, valFn]; omega)⟩
-          simp only [Finset.mem_coe, T₁, Finset.mem_filter, Finset.mem_univ, true_and]
+          simp only [mem_coe, T₁, mem_filter, mem_univ, true_and]
           rw [hsig]; exact hcell_s1 x hx2
         · rintro ⟨j, hj, rfl⟩
-          have hjr1 : (σ₁ j t).val < r₁ := (Finset.mem_filter.mp hj).2
+          have hjr1 : (σ₁ j t).val < r₁ := (mem_filter.mp hj).2
           have hqmem : φ j ∈ μ := by
             rw [hμ]; dsimp only [φ, c₂]; exact Or.inl ⟨hjr1, by omega⟩
           refine ⟨⟨φ j, hqmem⟩, ⟨?_, by dsimp only [φ]; omega⟩, rfl⟩
@@ -2653,12 +2657,12 @@ private theorem cdsColorable_of_3step_le (μ : YoungDiagram)
           change colorFn ⟨φ j, hqmem⟩ = t.val
           simp only [colorFn, φ, hn3, hn2, ↓reduceDIte]
           rw [show (⟨c₂ + j.val - c₂, by omega⟩ : Fin w₁) = j from Fin.ext (by dsimp only; omega),
-            hfin, Equiv.symm_apply_apply]
+            hfin, symm_apply_apply]
       have hφ_inj : Function.Injective φ := fun _ _ h => by
         have h2 := congrArg Prod.snd h; dsimp only [φ] at h2; exact Fin.ext (by omega)
-      rw [← Set.ncard_image_of_injective S₁ hval_inj, himg, Set.ncard_image_of_injective _ hφ_inj]
-    rw [hunion, Set.ncard_union_eq hd32_1 (Set.toFinite _) (Set.toFinite _),
-      Set.ncard_union_eq hd32 (Set.toFinite _) (Set.toFinite _), hcard_S3, hcard_S2, hcard_S1]
+      rw [← ncard_image_of_injective S₁ hval_inj, himg, ncard_image_of_injective _ hφ_inj]
+    rw [hunion, ncard_union_eq hd32_1 (toFinite _) (toFinite _),
+      ncard_union_eq hd32 (toFinite _) (toFinite _), hcard_S3, hcard_S2, hcard_S1]
     have h1 := hband1 t; have h2 := hdt_eq t; omega
   -- Cut cardinality helpers for the 9 corners of a 3-step Young diagram
   have hrect_card : ∀ (a₀ b₀ h w : ℕ) (S : Set μ.Cell),
@@ -2680,8 +2684,8 @@ private theorem cdsColorable_of_3step_le (μ : YoungDiagram)
         have hq : φ (i, j) ∈ μ := hmem i.val j.val i.isLt j.isLt
         exact ⟨⟨φ (i, j), hq⟩, (hS _).mpr ⟨by dsimp only [φ]; omega, by dsimp only [φ]; omega,
           by dsimp only [φ]; omega, by dsimp only [φ]; omega⟩, rfl⟩
-    rw [← Set.ncard_image_of_injective S hval_inj, himg,
-      Set.ncard_image_of_injective _ hφ_inj, Set.ncard_univ, Nat.card_prod, Nat.card_fin, Nat.card_fin]
+    rw [← ncard_image_of_injective S hval_inj, himg,
+      ncard_image_of_injective _ hφ_inj, Set.ncard_univ, Nat.card_prod, Nat.card_fin, Nat.card_fin]
   have hcut_empty : ∀ a b : ℕ, (∀ x : μ.Cell, ¬ (a ≤ x.val.1 ∧ b ≤ x.val.2)) →
       ({x : μ.Cell | a ≤ x.val.1 ∧ b ≤ x.val.2} : Set μ.Cell).ncard = 0 := by
     intro a b hne
@@ -2697,66 +2701,66 @@ private theorem cdsColorable_of_3step_le (μ : YoungDiagram)
   have hcut_R12_0 : ({x : μ.Cell | R₁₂ ≤ x.val.1 ∧ 0 ≤ x.val.2} : Set μ.Cell).ncard = r₃ * c₃ :=
     hrect_card R₁₂ 0 r₃ c₃ _
       (fun x => by
-        simp only [Set.mem_ofPred_eq]; have := (hμ x.val).mp x.property; dsimp only [R₁₂]; omega)
+        simp only [mem_ofPred_eq]; have := (hμ x.val).mp x.property; dsimp only [R₁₂]; omega)
       (fun i j hi hj => (hμ _).mpr (Or.inr (Or.inr ⟨by dsimp only [R₁₂]; omega,
         by dsimp only [R₁₂]; omega, by omega⟩)))
   have hcut_0_c2 : ({x : μ.Cell | 0 ≤ x.val.1 ∧ c₂ ≤ x.val.2} : Set μ.Cell).ncard = r₁ * w₁ :=
     hrect_card 0 c₂ r₁ w₁ _
       (fun x => by
-        simp only [Set.mem_ofPred_eq]; have := (hμ x.val).mp x.property; dsimp only [c₂]; omega)
+        simp only [mem_ofPred_eq]; have := (hμ x.val).mp x.property; dsimp only [c₂]; omega)
       (fun i j hi hj => (hμ _).mpr (Or.inl ⟨by omega, by dsimp only [c₂]; omega⟩))
   have hcut_r1_c3 : ({x : μ.Cell | r₁ ≤ x.val.1 ∧ c₃ ≤ x.val.2} : Set μ.Cell).ncard = r₂ * w₂ :=
     hrect_card r₁ c₃ r₂ w₂ _
       (fun x => by
-        simp only [Set.mem_ofPred_eq]; have := (hμ x.val).mp x.property; omega)
+        simp only [mem_ofPred_eq]; have := (hμ x.val).mp x.property; omega)
       (fun i j hi hj => (hμ _).mpr (Or.inr (Or.inl ⟨by omega, by omega, by omega⟩)))
   have hcut_r1_0 : ({x : μ.Cell | r₁ ≤ x.val.1 ∧ 0 ≤ x.val.2} : Set μ.Cell).ncard =
       r₂ * c₂ + r₃ * c₃ := by
     let T2 : Set μ.Cell := {x | r₁ ≤ x.val.1 ∧ x.val.1 < R₁₂}
     let T3 : Set μ.Cell := {x | R₁₂ ≤ x.val.1 ∧ 0 ≤ x.val.2}
     have hunion : ({x : μ.Cell | r₁ ≤ x.val.1 ∧ 0 ≤ x.val.2} : Set μ.Cell) = T2 ∪ T3 := by
-      ext x; simp only [Set.mem_ofPred_eq, Set.mem_union, T2, T3]; dsimp only [R₁₂]; omega
+      ext x; simp only [mem_ofPred_eq, Set.mem_union, T2, T3]; dsimp only [R₁₂]; omega
     have hdisj : Disjoint T2 T3 := Set.disjoint_left.mpr fun x h1 h2 => by
-      simp only [Set.mem_ofPred_eq, T2, T3] at h1 h2; omega
+      simp only [mem_ofPred_eq, T2, T3] at h1 h2; omega
     have hT2 : T2.ncard = r₂ * c₂ :=
       hrect_card r₁ 0 r₂ c₂ T2
-        (fun x => by simp only [Set.mem_ofPred_eq, T2]; have := (hμ x.val).mp x.property
+        (fun x => by simp only [mem_ofPred_eq, T2]; have := (hμ x.val).mp x.property
                      dsimp only [R₁₂, c₂]; omega)
         (fun i j hi hj => (hμ _).mpr (Or.inr (Or.inl ⟨by omega, by omega, by dsimp only [c₂] at hj; omega⟩)))
-    rw [hunion, Set.ncard_union_eq hdisj (Set.toFinite _) (Set.toFinite _), hT2, hcut_R12_0]
+    rw [hunion, ncard_union_eq hdisj (toFinite _) (toFinite _), hT2, hcut_R12_0]
   have hcut_0_c3 : ({x : μ.Cell | 0 ≤ x.val.1 ∧ c₃ ≤ x.val.2} : Set μ.Cell).ncard =
       r₁ * (w₁ + w₂) + r₂ * w₂ := by
     let T1 : Set μ.Cell := {x | x.val.1 < r₁ ∧ c₃ ≤ x.val.2}
     let T2 : Set μ.Cell := {x | r₁ ≤ x.val.1 ∧ c₃ ≤ x.val.2}
     have hunion : ({x : μ.Cell | 0 ≤ x.val.1 ∧ c₃ ≤ x.val.2} : Set μ.Cell) = T1 ∪ T2 := by
-      ext x; simp only [Set.mem_ofPred_eq, Set.mem_union, T1, T2]; omega
+      ext x; simp only [mem_ofPred_eq, Set.mem_union, T1, T2]; omega
     have hdisj : Disjoint T1 T2 := Set.disjoint_left.mpr fun x h1 h2 => by
-      simp only [Set.mem_ofPred_eq, T1, T2] at h1 h2; omega
+      simp only [mem_ofPred_eq, T1, T2] at h1 h2; omega
     have hT1 : T1.ncard = r₁ * (w₁ + w₂) :=
       hrect_card 0 c₃ r₁ (w₁ + w₂) T1
-        (fun x => by simp only [Set.mem_ofPred_eq, T1]; have := (hμ x.val).mp x.property; omega)
+        (fun x => by simp only [mem_ofPred_eq, T1]; have := (hμ x.val).mp x.property; omega)
         (fun i j hi hj => (hμ _).mpr (Or.inl ⟨by omega, by omega⟩))
-    rw [hunion, Set.ncard_union_eq hdisj (Set.toFinite _) (Set.toFinite _), hT1, hcut_r1_c3]
+    rw [hunion, ncard_union_eq hdisj (toFinite _) (toFinite _), hT1, hcut_r1_c3]
   have hcut_0_0 : ({x : μ.Cell | 0 ≤ x.val.1 ∧ 0 ≤ x.val.2} : Set μ.Cell).ncard =
       r₁ * m + r₂ * c₂ + r₃ * c₃ := by
     let T1 : Set μ.Cell := {x | x.val.1 < r₁}
     let T2 : Set μ.Cell := {x | r₁ ≤ x.val.1 ∧ 0 ≤ x.val.2}
     have hunion : ({x : μ.Cell | 0 ≤ x.val.1 ∧ 0 ≤ x.val.2} : Set μ.Cell) = T1 ∪ T2 := by
-      ext x; simp only [Set.mem_ofPred_eq, Set.mem_union, T1, T2]; omega
+      ext x; simp only [mem_ofPred_eq, Set.mem_union, T1, T2]; omega
     have hdisj : Disjoint T1 T2 := Set.disjoint_left.mpr fun x h1 h2 => by
-      simp only [Set.mem_ofPred_eq, T1, T2] at h1 h2; omega
+      simp only [mem_ofPred_eq, T1, T2] at h1 h2; omega
     have hT1 : T1.ncard = r₁ * m :=
       hrect_card 0 0 r₁ m T1
-        (fun x => by simp only [Set.mem_ofPred_eq, T1]; have := (hμ x.val).mp x.property; dsimp only [m]; omega)
+        (fun x => by simp only [mem_ofPred_eq, T1]; have := (hμ x.val).mp x.property; dsimp only [m]; omega)
         (fun i j hi hj => (hμ _).mpr (Or.inl ⟨by omega, by dsimp only [m] at hj; omega⟩))
-    rw [hunion, Set.ncard_union_eq hdisj (Set.toFinite _) (Set.toFinite _), hT1, hcut_r1_0, add_assoc]
+    rw [hunion, ncard_union_eq hdisj (toFinite _) (toFinite _), hT1, hcut_r1_0, add_assoc]
   -- Apply cdsColorable_of_coloring_bound
   refine cdsColorable_of_coloring_bound μ C fun k f hf => ?_
-  have hpref : ∀ n, n ≤ m → ∑ t ∈ Finset.range n, (C.colorClass t).ncard = F n := by
+  have hpref : ∀ n, n ≤ m → ∑ t ∈ range n, (C.colorClass t).ncard = F n := by
     intro n hn
-    have hcongr : ∑ t ∈ Finset.range n, (C.colorClass t).ncard =
-        ∑ t ∈ Finset.range n, (r₁ + d t) :=
-      Finset.sum_congr rfl fun t ht => hclass_card ⟨t, lt_of_lt_of_le (Finset.mem_range.mp ht) hn⟩
+    have hcongr : ∑ t ∈ range n, (C.colorClass t).ncard =
+        ∑ t ∈ range n, (r₁ + d t) :=
+      sum_congr rfl fun t ht => hclass_card ⟨t, lt_of_lt_of_le (mem_range.mp ht) hn⟩
     rw [hcongr, hsum_r1d n hn]
   by_cases hkm : k ≤ m
   · rw [Nat.Iio_eq_range, hpref k hkm]
@@ -2786,15 +2790,15 @@ private theorem cdsColorable_of_3step_le (μ : YoungDiagram)
     have hFm : F m = r₁ * m + r₂ * c₂ + r₃ * c₃ := by
       have htot : ∑ t : Fin m, d t.val = r₂ * c₂ + r₃ * c₃ := by
         have hdt_sum : ∑ t : Fin m, (y₂ t + z₂ t + z₃ t) = ∑ t : Fin m, d t.val :=
-          Finset.sum_congr rfl fun t _ => hdt_eq t
-        rw [Finset.sum_add_distrib, Finset.sum_add_distrib, hsy2, hsz2, hsz3] at hdt_sum
+          sum_congr rfl fun t _ => hdt_eq t
+        rw [sum_add_distrib, sum_add_distrib, hsy2, hsz2, hsz3] at hdt_sum
         rw [← hdt_sum]; dsimp only [c₂]; ring
-      rw [← hsum_r1d m le_rfl, Finset.sum_add_distrib, Finset.sum_const, Finset.card_range,
-        smul_eq_mul, ← Fin.sum_univ_eq_sum_range d m, htot, mul_comm m r₁, ← add_assoc]
+      rw [← hsum_r1d m le_rfl, sum_add_distrib, sum_const, card_range,
+        smul_eq_mul, ← sum_univ_eq_sum_range d m, htot, mul_comm m r₁, ← add_assoc]
     calc
       (⋃ i, f i).ncard ≤ F m := hFm ▸ hball
-      _ = ∑ t ∈ Finset.range m, (C.colorClass t).ncard := (hpref m le_rfl).symm
-      _ ≤ ∑ t ∈ Finset.range k, (C.colorClass t).ncard :=
+      _ = ∑ t ∈ range m, (C.colorClass t).ncard := (hpref m le_rfl).symm
+      _ ≤ ∑ t ∈ range k, (C.colorClass t).ncard :=
         Finset.sum_le_sum_of_subset_of_nonneg (Finset.range_mono hmk) fun _ _ _ => Nat.zero_le _
       _ = ∑ t < k, (C.colorClass t).ncard := by rw [Nat.Iio_eq_range]
 

@@ -2,6 +2,7 @@
 -- so the order-8 recurrence (1-x)^3 (1-x^5) is a third difference of a quadratic.
 import OMAReductions.R_oeis_a122047_R1
 import Mathlib
+open Int
 
 open OMA.S_oeis_a122047
 
@@ -9,17 +10,13 @@ namespace OMA.P_a122047
 
 theorem step5 (n : ℕ) : ∃ k : ℤ, a (n + 5) = a n + k ∧ 2 * k = ((n : ℤ) + 4) * ((n : ℤ) + 5) := by
   obtain ⟨k, hk⟩ : Even ((n + 4) * (n + 4 + 1)) := Nat.even_mul_succ_self (n + 4)
-  refine ⟨(k : ℤ), ?_, ?_⟩
-  · have hk' : ((n : ℤ) + 4) * ((n : ℤ) + 5) = 2 * (k : ℤ) := by
-      have := congrArg (fun x : ℕ => (x : ℤ)) hk
-      push_cast at this; linarith
-    unfold a
+  have hk' : ((n : ℤ) + 4) * ((n : ℤ) + 5) = 2 * (k : ℤ) := by zify at hk; linarith
+  refine ⟨(k : ℤ), ?_, hk'.symm⟩
+  · unfold a
     have hF : ((n + 5 : ℕ) : ℤ) ^ 3 + 6 * ((n + 5 : ℕ) : ℤ) ^ 2 + 5 * ((n + 5 : ℕ) : ℤ) =
         ((n : ℤ) ^ 3 + 6 * (n : ℤ) ^ 2 + 5 * (n : ℤ)) + 30 * (k : ℤ) := by
       push_cast; linear_combination 15 * hk'
-    rw [hF, Int.add_mul_ediv_left _ _ (by norm_num)]
-  · have := congrArg (fun x : ℕ => (x : ℤ)) hk
-    push_cast at this; linarith
+    rw [hF, add_mul_ediv_left _ _ (by norm_num)]
 
 theorem rec8 (n : ℕ) (hn : 8 ≤ n) : a n = 3 * a (n - 1) - 3 * a (n - 2) + a (n - 3) + a (n - 5) - 3 * a (n - 6) +
     3 * a (n - 7) - a (n - 8) := by

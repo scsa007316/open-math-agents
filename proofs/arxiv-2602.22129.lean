@@ -1,5 +1,11 @@
--- Credit: Daniel Whorlow (@draonbioetl)
 import OMAStatements.S_arxiv_2602_22129
+open Fintype (ofEquiv)
+open Fin (elim0 last lastCases le_last snoc snoc_castSucc snoc_last)
+open Nat (le_zero lt_succ_of_le sub_le)
+open Finset (add_sum_erase card_image_of_injective card_univ le_sup mem_biUnion mem_erase mem_filter mem_image mem_singleton mem_univ prod_congr prod_mul_distrib prod_pow_eq_pow_sum sum_add_distrib sum_biUnion sum_comm sum_congr sum_const sum_eq_single sum_eq_zero sum_filter univ)
+open Module (Basis finrank finrank_pi finrank_pi_fintype)
+open Submodule (finrank_mono mem_bot mem_map mem_mk smul_mem span span_le span_mono subset_span)
+open LinearMap (coe_mk finrank_range_add_finrank_ker finrank_range_le finrank_range_of_inj ker ker_eq_bot mem_ker range toMatrix)
 
 namespace OMA_A2602_Full
 
@@ -17,19 +23,19 @@ lemma q28 (m : ℕ) (c : Fin m → F) {k : ℕ} (hk : k < m) :
     (q14 m c).coeff k = c ⟨k, hk⟩ := by
   unfold q14
   rw [coeff_add, coeff_X_pow, if_neg (Nat.ne_of_lt hk), zero_add, finsetSum_coeff]
-  rw [Finset.sum_eq_single ⟨k, hk⟩]
+  rw [sum_eq_single ⟨k, hk⟩]
   · simp [coeff_C_mul, coeff_X_pow]
   · intro i _ hi
     have hne : k ≠ i.val := fun h => hi (Fin.ext h.symm)
     simp [coeff_C_mul, coeff_X_pow, hne]
-  · intro h; exact absurd (Finset.mem_univ _) h
+  · intro h; exact absurd (mem_univ _) h
 
 lemma q29 (m : ℕ) (c : Fin m → F) :
     (q14 m c).coeff m = 1 := by
   unfold q14
   rw [coeff_add, coeff_X_pow, if_pos rfl, finsetSum_coeff]
   have h0 : ∑ i : Fin m, (C (c i) * X ^ i.val).coeff m = 0 := by
-    apply Finset.sum_eq_zero
+    apply sum_eq_zero
     intro i _
     have hne : m ≠ i.val := Nat.ne_of_gt i.isLt
     simp [coeff_C_mul, coeff_X_pow, hne]
@@ -39,7 +45,7 @@ lemma q41 (m : ℕ) (c : Fin m → F) {k : ℕ} (hk : m < k) :
     (q14 m c).coeff k = 0 := by
   unfold q14
   rw [coeff_add, coeff_X_pow, if_neg (Nat.ne_of_gt hk), zero_add, finsetSum_coeff]
-  apply Finset.sum_eq_zero
+  apply sum_eq_zero
   intro i _
   have hne : k ≠ i.val := Nat.ne_of_gt (lt_trans i.isLt hk)
   simp [coeff_C_mul, coeff_X_pow, hne]
@@ -79,12 +85,12 @@ lemma q52 {g : F[X]} {m : ℕ} (hm : g.Monic) (hd : g.natDegree = m) :
 variable [Fintype F]
 
 noncomputable def q13 (m : ℕ) : Finset F[X] :=
-  Finset.univ.image (q14 (F := F) m)
+  univ.image (q14 (F := F) m)
 
 lemma q17 {m : ℕ} {g : F[X]} :
     g ∈ q13 (F := F) m ↔ g.Monic ∧ g.natDegree = m := by
   unfold q13
-  simp only [Finset.mem_image, Finset.mem_univ, true_and]
+  simp only [mem_image, mem_univ, true_and]
   constructor
   · rintro ⟨c, rfl⟩
     exact ⟨q64 m c, q38 m c⟩
@@ -93,15 +99,15 @@ lemma q17 {m : ℕ} {g : F[X]} :
 
 lemma q68 (m : ℕ) : (q13 (F := F) m).card = Fintype.card F ^ m := by
   unfold q13
-  rw [Finset.card_image_of_injective _ (q56 m)]
+  rw [card_image_of_injective _ (q56 m)]
   simp [Fintype.card_pi]
 
 lemma q69 : q13 (F := F) 0 = {1} := by
   ext g
-  rw [q17, Finset.mem_singleton]
+  rw [q17, mem_singleton]
   constructor
   · rintro ⟨hm, hd⟩
-    exact Polynomial.eq_one_of_monic_natDegree_zero hm hd
+    exact eq_one_of_monic_natDegree_zero hm hd
   · rintro rfl
     exact ⟨monic_one, natDegree_one⟩
 
@@ -111,12 +117,12 @@ noncomputable def q18 (H : F[X]) : Finset F[X] :=
 lemma q35 {H g : F[X]} (hH : H ≠ 0) :
     g ∈ q18 H ↔ g.Monic ∧ g ∣ H := by
   unfold q18
-  simp only [Finset.mem_biUnion, Finset.mem_range, Finset.mem_filter, q17]
+  simp only [mem_biUnion, Finset.mem_range, mem_filter, q17]
   constructor
   · rintro ⟨m, _, ⟨hm, _⟩, hdvd⟩
     exact ⟨hm, hdvd⟩
   · rintro ⟨hm, hdvd⟩
-    refine ⟨g.natDegree, Nat.lt_succ_of_le (Polynomial.natDegree_le_of_dvd hdvd hH), ⟨hm, rfl⟩, hdvd⟩
+    refine ⟨g.natDegree, lt_succ_of_le (natDegree_le_of_dvd hdvd hH), ⟨hm, rfl⟩, hdvd⟩
 
 noncomputable def q45 : ℕ → F[X] → ℤ
   | 0, _ => 1
@@ -128,7 +134,7 @@ noncomputable def q45 : ℕ → F[X] → ℤ
 lemma q53 : ∀ (n : ℕ) (H : F[X]), H.natDegree ≤ n →
     q45 n H = q45 H.natDegree H
   | 0, H, h => by
-    have h0 : H.natDegree = 0 := Nat.le_zero.mp h
+    have h0 : H.natDegree = 0 := le_zero.mp h
     rw [h0]
   | n + 1, H, h => by
     rcases Nat.eq_or_lt_of_le h with heq | hlt
@@ -148,30 +154,30 @@ lemma q25 {H : F[X]} (hH : H.Monic) :
   · subst h1
     have hset : q18 (1 : F[X]) = {1} := by
       ext g
-      rw [q35 one_ne_zero, Finset.mem_singleton]
+      rw [q35 one_ne_zero, mem_singleton]
       constructor
       · rintro ⟨hm, hdvd⟩
-        have hle := Polynomial.natDegree_le_of_dvd hdvd one_ne_zero
+        have hle := natDegree_le_of_dvd hdvd one_ne_zero
         rw [natDegree_one] at hle
-        exact Polynomial.eq_one_of_monic_natDegree_zero hm (Nat.le_zero.mp hle)
+        exact eq_one_of_monic_natDegree_zero hm (le_zero.mp hle)
       · rintro rfl; exact ⟨monic_one, dvd_refl 1⟩
     rw [hset, Finset.sum_singleton, q77, if_pos rfl]
   · rw [if_neg h1]
     have hd_pos : 0 < H.natDegree := by
       by_contra h0
       have hd0 : H.natDegree = 0 := Nat.eq_zero_of_not_pos h0
-      exact h1 (Polynomial.eq_one_of_monic_natDegree_zero hH hd0)
+      exact h1 (eq_one_of_monic_natDegree_zero hH hd0)
     obtain ⟨n, hn⟩ : ∃ n, H.natDegree = n + 1 := Nat.exists_eq_succ_of_ne_zero (Nat.ne_of_gt hd_pos)
     have hmemH : H ∈ q18 H := (q35 hH.ne_zero).mpr ⟨hH, dvd_refl H⟩
-    rw [← Finset.add_sum_erase _ _ hmemH]
+    rw [← add_sum_erase _ _ hmemH]
     have herase : (q18 H).erase H =
         (Finset.range (n + 1)).biUnion (fun m => (q13 (F := F) m).filter (· ∣ H)) := by
       ext g
-      simp only [Finset.mem_erase, q35 hH.ne_zero, Finset.mem_biUnion,
-        Finset.mem_range, Finset.mem_filter, q17]
+      simp only [mem_erase, q35 hH.ne_zero, mem_biUnion,
+        Finset.mem_range, mem_filter, q17]
       constructor
       · rintro ⟨hne, hm, hdvd⟩
-        have hle := Polynomial.natDegree_le_of_dvd hdvd hH.ne_zero
+        have hle := natDegree_le_of_dvd hdvd hH.ne_zero
         have hlt : g.natDegree < n + 1 := by
           rw [← hn]
           apply lt_of_le_of_ne hle
@@ -179,13 +185,13 @@ lemma q25 {H : F[X]} (hH : H.Monic) :
           obtain ⟨q, hq⟩ := hdvd
           have hq0 : q ≠ 0 := by rintro rfl; simp at hq; exact hH.ne_zero hq
           have hdegq : q.natDegree = 0 := by
-            have hsum := Polynomial.natDegree_mul hm.ne_zero hq0
+            have hsum := natDegree_mul hm.ne_zero hq0
             rw [← hq, heq] at hsum; omega
           have hqm : q.Monic := by
             have := congr_arg Polynomial.leadingCoeff hq
             rw [Polynomial.leadingCoeff_mul, hH.leadingCoeff, hm.leadingCoeff, one_mul] at this
             exact this.symm
-          have hq1 := Polynomial.eq_one_of_monic_natDegree_zero hqm hdegq
+          have hq1 := eq_one_of_monic_natDegree_zero hqm hdegq
           rw [hq1, mul_one] at hq
           exact hne hq.symm
         exact ⟨g.natDegree, hlt, ⟨hm, rfl⟩, hdvd⟩
@@ -199,9 +205,9 @@ lemma q25 {H : F[X]} (hH : H.Monic) :
       rw [hn]
       simp only [q45, hn, show ¬ (n + 1 ≤ n) by omega, ↓reduceIte]
       congr 1
-      apply Finset.sum_congr rfl
+      apply sum_congr rfl
       intro g hg
-      simp only [Finset.mem_biUnion, Finset.mem_range, Finset.mem_filter, q17] at hg
+      simp only [mem_biUnion, Finset.mem_range, mem_filter, q17] at hg
       rcases hg with ⟨m, hm_lt, ⟨_, hgd⟩, _⟩
       exact q53 n g (by omega)
     rw [hmob, neg_add_cancel]
@@ -218,7 +224,7 @@ lemma q60 (n : ℕ) :
       rw [q69, Finset.sum_singleton, q25 monic_one, if_pos rfl,
         if_pos rfl]
     · rw [if_neg hn0]
-      apply Finset.sum_eq_zero
+      apply sum_eq_zero
       intro H hH
       have ⟨hHm, hHd⟩ := q17.mp hH
       rw [q25 hHm, if_neg]
@@ -231,31 +237,31 @@ lemma q60 (n : ℕ) :
     intro H hH
     have ⟨_, hHd⟩ := q17.mp hH
     unfold q18
-    rw [hHd, Finset.sum_biUnion]
+    rw [hHd, sum_biUnion]
     intro m1 _ m2 _ hne
     exact Finset.disjoint_left.mpr fun g hg1 hg2 => by
-      simp only [Finset.mem_filter, q17] at hg1 hg2
+      simp only [mem_filter, q17] at hg1 hg2
       exact hne (hg1.1.2.symm.trans hg2.1.2)
-  rw [Finset.sum_congr rfl hstep1, Finset.sum_comm]
-  apply Finset.sum_congr rfl
+  rw [sum_congr rfl hstep1, sum_comm]
+  apply sum_congr rfl
   intro m hm
   have hmn : m ≤ n := Nat.lt_succ_iff.mp (Finset.mem_range.mp hm)
   -- Now swap ∑_{H ∈ q13 n} ∑_{g ∈ (q13 m).filter (· ∣ H)} q42 g
   have hswap : ∑ H ∈ q13 (F := F) n, ∑ g ∈ (q13 (F := F) m).filter (· ∣ H), q42 g =
       ∑ g ∈ q13 (F := F) m, ∑ H ∈ (q13 (F := F) n).filter (g ∣ ·), q42 g := by
-    simp only [Finset.sum_filter]
-    exact Finset.sum_comm
+    simp only [sum_filter]
+    exact sum_comm
   rw [hswap, Finset.mul_sum]
-  apply Finset.sum_congr rfl
+  apply sum_congr rfl
   intro g hg
   have ⟨hgm, hgd⟩ := q17.mp hg
-  rw [Finset.sum_const, nsmul_eq_mul]
+  rw [sum_const, nsmul_eq_mul]
   congr 1
   -- Count H ∈ q13 n with g ∣ H: bijection with Q ∈ q13 (n - m) via Q ↦ g * Q
   have hbij : (q13 (F := F) n).filter (g ∣ ·) =
       (q13 (F := F) (n - m)).image (g * ·) := by
     ext H
-    simp only [Finset.mem_filter, Finset.mem_image, q17]
+    simp only [mem_filter, mem_image, q17]
     constructor
     · rintro ⟨⟨hHm, hHd⟩, ⟨Q, hQ⟩⟩
       have hQ0 : Q ≠ 0 := by rintro rfl; simp at hQ; exact hHm.ne_zero hQ
@@ -264,13 +270,13 @@ lemma q60 (n : ℕ) :
         rw [Polynomial.leadingCoeff_mul, hHm.leadingCoeff, hgm.leadingCoeff, one_mul] at this
         exact this.symm
       have hQd : Q.natDegree = n - m := by
-        have hmul := Polynomial.natDegree_mul hgm.ne_zero hQ0
+        have hmul := natDegree_mul hgm.ne_zero hQ0
         rw [← hQ, hHd, hgd] at hmul; omega
       exact ⟨Q, ⟨hQm, hQd⟩, hQ.symm⟩
     · rintro ⟨Q, ⟨hQm, hQd⟩, rfl⟩
       refine ⟨⟨hgm.mul hQm, ?_⟩, dvd_mul_right g Q⟩
-      rw [Polynomial.natDegree_mul hgm.ne_zero hQm.ne_zero, hgd, hQd]; omega
-  rw [hbij, Finset.card_image_of_injective _ (mul_right_injective₀ hgm.ne_zero), q68]
+      rw [natDegree_mul hgm.ne_zero hQm.ne_zero, hgd, hQd]; omega
+  rw [hbij, card_image_of_injective _ (mul_right_injective₀ hgm.ne_zero), q68]
   norm_cast
 
 lemma q37 (m : ℕ) :
@@ -318,19 +324,19 @@ lemma q37 (m : ℕ) :
                 have hexp : (n - 2) + 2 - 1 + 1 = (n - 2) + 2 := by omega
                 rw [mul_neg, ← pow_succ, hexp]
               · simp [hk0, hk1]
-          rw [Finset.sum_congr rfl h01]
+          rw [sum_congr rfl h01]
           have hmem0 : (0 : ℕ) ∈ Finset.range ((n - 2) + 2) := Finset.mem_range.mpr (by omega)
           have hmem1 : (1 : ℕ) ∈ (Finset.range ((n - 2) + 2)).erase 0 := by
-            simp [Finset.mem_erase, Finset.mem_range]
-          rw [← Finset.add_sum_erase _ _ hmem0, ← Finset.add_sum_erase _ _ hmem1]
+            simp [mem_erase, Finset.mem_range]
+          rw [← add_sum_erase _ _ hmem0, ← add_sum_erase _ _ hmem1]
           simp only [↓reduceIte, show (1 : ℕ) ≠ 0 by omega]
           have hrest : ∑ x ∈ ((Finset.range ((n - 2) + 2)).erase 0).erase 1,
               (if x = 0 then (Fintype.card F : ℤ) ^ ((n - 2) + 2)
                else if x = 1 then -(Fintype.card F : ℤ) ^ ((n - 2) + 2)
                else 0) = 0 := by
-            apply Finset.sum_eq_zero
+            apply sum_eq_zero
             intro x hx
-            simp only [Finset.mem_erase] at hx
+            simp only [mem_erase] at hx
             simp [hx.1, hx.2.1]
           rw [hrest]; ring
         rw [hsplit, zero_add] at h
@@ -343,23 +349,23 @@ def q15 {r : ℕ} (P : Fin r → F[X]) : Prop :=
   ∀ g : F[X], g.Monic → (∀ s, g ∣ P s) → g = 1
 
 noncomputable def q36 {r : ℕ} (P : Fin r → F[X]) : F[X] :=
-  C (Finset.univ.gcd P).leadingCoeff⁻¹ * Finset.univ.gcd P
+  C (univ.gcd P).leadingCoeff⁻¹ * univ.gcd P
 
 lemma q67 {r : ℕ} {P : Fin r → F[X]} (hne : ∃ s, P s ≠ 0) :
     (q36 P).Monic ∧ (∀ g : F[X], g ∣ q36 P ↔ ∀ s, g ∣ P s) := by
-  have hgcd_ne : Finset.univ.gcd P ≠ 0 := by
+  have hgcd_ne : univ.gcd P ≠ 0 := by
     intro h0
     rcases hne with ⟨s, hs⟩
-    have hdvd : Finset.univ.gcd P ∣ P s := Finset.gcd_dvd (Finset.mem_univ s)
+    have hdvd : univ.gcd P ∣ P s := Finset.gcd_dvd (mem_univ s)
     rw [h0, zero_dvd_iff] at hdvd
     exact hs hdvd
-  have hlc : (Finset.univ.gcd P).leadingCoeff ≠ 0 := Polynomial.leadingCoeff_ne_zero.mpr hgcd_ne
+  have hlc : (univ.gcd P).leadingCoeff ≠ 0 := leadingCoeff_ne_zero.mpr hgcd_ne
   refine ⟨?_, ?_⟩
   · unfold q36
     rw [Monic, leadingCoeff_mul, leadingCoeff_C, inv_mul_cancel₀ hlc]
   · intro g
     unfold q36
-    have hu : IsUnit (C (Finset.univ.gcd P).leadingCoeff⁻¹) :=
+    have hu : IsUnit (C (univ.gcd P).leadingCoeff⁻¹) :=
       (isUnit_C.mpr (inv_ne_zero hlc).isUnit)
     rw [hu.dvd_mul_left, Finset.dvd_gcd_iff]
     simp
@@ -372,23 +378,23 @@ lemma q22 {r : ℕ} {P : Fin r → F[X]} (hne : ∃ s, P s ≠ 0) :
     exact hc (q36 P) hm ((hdvd (q36 P)).mp (dvd_refl _))
   · intro h1 g hgm hg
     have hg1 : g ∣ 1 := h1 ▸ (hdvd g).mpr hg
-    have hle := Polynomial.natDegree_le_of_dvd hg1 one_ne_zero
+    have hle := natDegree_le_of_dvd hg1 one_ne_zero
     rw [natDegree_one] at hle
-    exact Polynomial.eq_one_of_monic_natDegree_zero hgm (Nat.le_zero.mp hle)
+    exact eq_one_of_monic_natDegree_zero hgm (le_zero.mp hle)
 
 -- Single-coordinate count: #{r ∈ degreeLT F (d + 1) | g ∣ C α * X^(d + 1) + r}
 lemma q61 (d : ℕ) (α : F) {g : F[X]} {m : ℕ}
     (hgm : g.Monic) (hgd : g.natDegree = m) :
-    letI : Fintype (degreeLT F (d + 1)) := Fintype.ofEquiv (Fin (d + 1) → F) (degreeLTEquiv F (d + 1)).symm.toEquiv
-    (Finset.univ.filter (fun r : degreeLT F (d + 1) => g ∣ C α * X ^ (d + 1) + r.val)).card =
+    letI : Fintype (degreeLT F (d + 1)) := ofEquiv (Fin (d + 1) → F) (degreeLTEquiv F (d + 1)).symm.toEquiv
+    (univ.filter (fun r : degreeLT F (d + 1) => g ∣ C α * X ^ (d + 1) + r.val)).card =
       if m ≤ d + 1 then Fintype.card F ^ (d + 1 - m)
       else if α = 0 then 1 else 0 := by
-  letI : Fintype (degreeLT F (d + 1)) := Fintype.ofEquiv (Fin (d + 1) → F) (degreeLTEquiv F (d + 1)).symm.toEquiv
+  letI : Fintype (degreeLT F (d + 1)) := ofEquiv (Fin (d + 1) → F) (degreeLTEquiv F (d + 1)).symm.toEquiv
   by_cases hmd : m ≤ d + 1
   · rw [if_pos hmd]
     -- Bijection between degreeLT F (d + 1 - m) and the filtered finset!
     letI : Fintype (degreeLT F (d + 1 - m)) :=
-      Fintype.ofEquiv (Fin (d + 1 - m) → F) (degreeLTEquiv F (d + 1 - m)).symm.toEquiv
+      ofEquiv (Fin (d + 1 - m) → F) (degreeLTEquiv F (d + 1 - m)).symm.toEquiv
     have hdeg_lt : ∀ q : degreeLT F (d + 1 - m),
         g * (C α * X ^ (d + 1 - m) + q.val) - C α * X ^ (d + 1) ∈ degreeLT F (d + 1) := by
       intro q
@@ -437,10 +443,10 @@ lemma q61 (d : ℕ) (α : F) {g : F[X]} {m : ℕ}
         sub_left_inj.mp hv
       have hadd := mul_left_cancel₀ hgm.ne_zero hmul
       exact Subtype.ext (add_left_cancel hadd)
-    have hf_img : Finset.univ.filter (fun r : degreeLT F (d + 1) => g ∣ C α * X ^ (d + 1) + r.val) =
-        Finset.univ.image f := by
+    have hf_img : univ.filter (fun r : degreeLT F (d + 1) => g ∣ C α * X ^ (d + 1) + r.val) =
+        univ.image f := by
       ext r
-      simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_image]
+      simp only [mem_filter, mem_univ, true_and, mem_image]
       constructor
       · rintro ⟨Q, hQ⟩
         -- Show Q - C α * X^(d + 1 - m) ∈ degreeLT F (d + 1 - m)
@@ -494,23 +500,23 @@ lemma q61 (d : ℕ) (α : F) {g : F[X]} {m : ℕ}
       · rintro ⟨q, rfl⟩
         refine ⟨C α * X ^ (d + 1 - m) + q.val, ?_⟩
         simp only [f]; ring
-    rw [hf_img, Finset.card_image_of_injective _ hf_inj, Finset.card_univ]
+    rw [hf_img, card_image_of_injective _ hf_inj, card_univ]
     rw [Fintype.card_congr (degreeLTEquiv F (d + 1 - m)).toEquiv]
     simp [Fintype.card_pi]
   · rw [if_neg hmd]
     have hgt : d + 1 < m := Nat.lt_of_not_le hmd
     by_cases hα : α = 0
     · rw [if_pos hα]
-      have hset : Finset.univ.filter (fun r : degreeLT F (d + 1) => g ∣ C α * X ^ (d + 1) + r.val) =
+      have hset : univ.filter (fun r : degreeLT F (d + 1) => g ∣ C α * X ^ (d + 1) + r.val) =
           {0} := by
         ext r
-        simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_singleton, hα,
+        simp only [mem_filter, mem_univ, true_and, mem_singleton, hα,
           map_zero, zero_mul, zero_add]
         constructor
         · intro hdvd
           by_contra hr0
           have hval0 : r.val ≠ 0 := fun h => hr0 (Subtype.ext h)
-          have hle := Polynomial.natDegree_le_of_dvd hdvd hval0
+          have hle := natDegree_le_of_dvd hdvd hval0
           have hrlt : r.val.natDegree < d + 1 := by
             have := mem_degreeLT.mp r.2
             rw [degree_eq_natDegree hval0] at this
@@ -529,7 +535,7 @@ lemma q61 (d : ℕ) (α : F) {g : F[X]} {m : ℕ}
           exact (degree_lt_iff_coeff_zero _ _).mp this (d + 1) (le_refl _)
         simp [coeff_C_mul, coeff_X_pow, hr0] at hc
         exact hα hc
-      have hle := Polynomial.natDegree_le_of_dvd hdvd hne0
+      have hle := natDegree_le_of_dvd hdvd hne0
       have hdeg_le : (C α * X ^ (d + 1) + r.val).natDegree ≤ d + 1 := by
         apply natDegree_add_le_of_degree_le
         · exact natDegree_C_mul_X_pow_le α (d + 1)
@@ -539,12 +545,12 @@ lemma q61 (d : ℕ) (α : F) {g : F[X]} {m : ℕ}
 -- Main Mobius counting theorem for coprime affine polynomial tuples!
 theorem q66 {r : ℕ} (d : Fin r → ℕ) (α : Fin r → F) (hα : ∃ s, α s ≠ 0) :
     letI : ∀ s, Fintype (degreeLT F (d s + 1)) :=
-      fun s => Fintype.ofEquiv (Fin (d s + 1) → F) (degreeLTEquiv F (d s + 1)).symm.toEquiv
-    (Finset.univ.filter (fun R : ∀ s : Fin r, degreeLT F (d s + 1) =>
+      fun s => ofEquiv (Fin (d s + 1) → F) (degreeLTEquiv F (d s + 1)).symm.toEquiv
+    (univ.filter (fun R : ∀ s : Fin r, degreeLT F (d s + 1) =>
       q15 (fun s => C (α s) * X ^ (d s + 1) + (R s).val))).card =
       Fintype.card F ^ (∑ s : Fin r, (d s + 1)) - Fintype.card F ^ ((∑ s : Fin r, d s) + 1) := by
   letI : ∀ s, Fintype (degreeLT F (d s + 1)) :=
-    fun s => Fintype.ofEquiv (Fin (d s + 1) → F) (degreeLTEquiv F (d s + 1)).symm.toEquiv
+    fun s => ofEquiv (Fin (d s + 1) → F) (degreeLTEquiv F (d s + 1)).symm.toEquiv
   rcases hα with ⟨s0, hs0⟩
   set M := d s0 + 1
   have hP_ne : ∀ R : ∀ s : Fin r, degreeLT F (d s + 1),
@@ -578,45 +584,45 @@ theorem q66 {r : ℕ} (d : Fin r → ℕ) (α : Fin r → F) (hα : ∃ s, α s 
     rw [hite, ← q25 hmH]
     have hdegH : (q36 P).natDegree ≤ M := by
       have hdvd0 : q36 P ∣ P s0 := (hdvdH (q36 P)).mp (dvd_refl _) s0
-      exact le_trans (Polynomial.natDegree_le_of_dvd hdvd0 (hP_ne R)) (hP_deg R)
+      exact le_trans (natDegree_le_of_dvd hdvd0 (hP_ne R)) (hP_deg R)
     have hset : q18 (q36 P) =
         (Finset.range (M + 1)).biUnion
           (fun m => (q13 (F := F) m).filter (fun g => ∀ s, g ∣ P s)) := by
       ext g
       rw [q35 hmH.ne_zero, hdvdH]
-      simp only [Finset.mem_biUnion, Finset.mem_range, Finset.mem_filter, q17]
+      simp only [mem_biUnion, Finset.mem_range, mem_filter, q17]
       constructor
       · rintro ⟨hgm, hg⟩
-        have hg_le := le_trans (Polynomial.natDegree_le_of_dvd ((hdvdH g).mpr hg) hmH.ne_zero) hdegH
-        exact ⟨g.natDegree, Nat.lt_succ_of_le hg_le, ⟨hgm, rfl⟩, hg⟩
+        have hg_le := le_trans (natDegree_le_of_dvd ((hdvdH g).mpr hg) hmH.ne_zero) hdegH
+        exact ⟨g.natDegree, lt_succ_of_le hg_le, ⟨hgm, rfl⟩, hg⟩
       · rintro ⟨m, _, ⟨hgm, _⟩, hg⟩
         exact ⟨hgm, hg⟩
-    rw [hset, Finset.sum_biUnion]
-    · apply Finset.sum_congr rfl
+    rw [hset, sum_biUnion]
+    · apply sum_congr rfl
       intro m _
-      rw [Finset.sum_filter]
+      rw [sum_filter]
     · intro m1 _ m2 _ hne_m
       exact Finset.disjoint_left.mpr fun g hg1 hg2 => by
-        simp only [Finset.mem_filter, q17] at hg1 hg2
+        simp only [mem_filter, q17] at hg1 hg2
         exact hne_m (hg1.1.2.symm.trans hg2.1.2)
   -- Cast the target equality to ℤ and swap sums
   have hle_exp : (∑ s : Fin r, d s) + 1 ≤ ∑ s : Fin r, (d s + 1) := by
-    rw [Finset.sum_add_distrib, Finset.sum_const, Finset.card_univ, Fintype.card_fin, smul_eq_mul,
+    rw [sum_add_distrib, sum_const, card_univ, Fintype.card_fin, smul_eq_mul,
       mul_one]
-    have hr_pos : 1 ≤ r := Nat.pos_of_ne_zero (by rintro rfl; exact Fin.elim0 s0)
+    have hr_pos : 1 ≤ r := Nat.pos_of_ne_zero (by rintro rfl; exact elim0 s0)
     omega
   have hle_pow : Fintype.card F ^ ((∑ s : Fin r, d s) + 1) ≤
       Fintype.card F ^ (∑ s : Fin r, (d s + 1)) :=
     Nat.pow_le_pow_right Fintype.card_pos hle_exp
   zify [hle_pow]
-  have hcard_eq : ((Finset.univ.filter (fun R : ∀ s : Fin r, degreeLT F (d s + 1) =>
+  have hcard_eq : ((univ.filter (fun R : ∀ s : Fin r, degreeLT F (d s + 1) =>
       q15 (fun s => C (α s) * X ^ (d s + 1) + (R s).val))).card : ℤ) =
       ∑ R : ∀ s : Fin r, degreeLT F (d s + 1),
         if q15 (fun s => C (α s) * X ^ (d s + 1) + (R s).val) then (1 : ℤ) else 0 := by
     simp [Finset.sum_boole]
   rw [hcard_eq]
   simp_rw [hind]
-  rw [Finset.sum_comm]
+  rw [sum_comm]
   -- For each m ≤ M, evaluate ∑ g ∈ q13 m, ∑ R, (if ∀ s, g ∣ P R s then q42 g else 0)
   have hterm : ∀ m ∈ Finset.range (M + 1),
       ∑ R : ∀ s : Fin r, degreeLT F (d s + 1), ∑ g ∈ q13 (F := F) m,
@@ -624,46 +630,46 @@ theorem q66 {r : ℕ} (d : Fin r → ℕ) (α : Fin r → F) (hα : ∃ s, α s 
       (∏ s : Fin r, (if m ≤ d s + 1 then (Fintype.card F : ℤ) ^ (d s + 1 - m)
         else if α s = 0 then 1 else 0)) * (∑ g ∈ q13 (F := F) m, q42 g) := by
     intro m _
-    rw [Finset.sum_comm, Finset.mul_sum]
-    apply Finset.sum_congr rfl
+    rw [sum_comm, Finset.mul_sum]
+    apply sum_congr rfl
     intro g hg
     have ⟨hgm, hgd⟩ := q17.mp hg
-    rw [← Finset.sum_filter, Finset.sum_const, nsmul_eq_mul]
+    rw [← sum_filter, sum_const, nsmul_eq_mul]
     congr 1
     -- Factor the Pi filter into product of per-coordinate filters!
-    have hpi : Finset.univ.filter (fun R : ∀ s : Fin r, degreeLT F (d s + 1) =>
+    have hpi : univ.filter (fun R : ∀ s : Fin r, degreeLT F (d s + 1) =>
         ∀ s, g ∣ C (α s) * X ^ (d s + 1) + (R s).val) =
-        Fintype.piFinset (fun s => Finset.univ.filter
+        Fintype.piFinset (fun s => univ.filter
           (fun r : degreeLT F (d s + 1) => g ∣ C (α s) * X ^ (d s + 1) + r.val)) := by
       ext R
       simp [Fintype.mem_piFinset]
     rw [hpi, Fintype.card_piFinset]
     push_cast
-    apply Finset.prod_congr rfl
+    apply prod_congr rfl
     intro s _
     have hs := q61 (d s) (α s) hgm hgd
     rw [hs]
     split_ifs <;> norm_cast
-  rw [Finset.sum_congr rfl hterm]
+  rw [sum_congr rfl hterm]
   -- Evaluate the sum over m ∈ range (M + 1): only m = 0 and m = 1 contribute!
   have hM1 : 1 ≤ M := by omega
   have hmem0 : (0 : ℕ) ∈ Finset.range (M + 1) := Finset.mem_range.mpr (by omega)
   have hmem1 : (1 : ℕ) ∈ (Finset.range (M + 1)).erase 0 := by
-    simp [Finset.mem_erase, Finset.mem_range]; omega
-  rw [← Finset.add_sum_erase _ _ hmem0, ← Finset.add_sum_erase _ _ hmem1]
+    simp [mem_erase, Finset.mem_range]; omega
+  rw [← add_sum_erase _ _ hmem0, ← add_sum_erase _ _ hmem1]
   have hrest : ∑ m ∈ ((Finset.range (M + 1)).erase 0).erase 1,
       (∏ s : Fin r, (if m ≤ d s + 1 then (Fintype.card F : ℤ) ^ (d s + 1 - m)
         else if α s = 0 then 1 else 0)) * (∑ g ∈ q13 (F := F) m, q42 g) = 0 := by
-    apply Finset.sum_eq_zero
+    apply sum_eq_zero
     intro m hm
-    simp only [Finset.mem_erase] at hm
+    simp only [mem_erase] at hm
     rw [q37 m, if_neg hm.2.1, if_neg hm.1, mul_zero]
   rw [hrest, add_zero]
   rw [q37 0, q37 1]
   simp only [↓reduceIte, show (1 : ℕ) ≠ 0 by omega, Nat.zero_le, Nat.sub_zero,
     show ∀ s : Fin r, 1 ≤ d s + 1 from fun s => Nat.succ_le_succ (Nat.zero_le _),
     Nat.add_sub_cancel, mul_one, mul_neg]
-  rw [pow_succ, ← Finset.prod_pow_eq_pow_sum, ← Finset.prod_pow_eq_pow_sum]
+  rw [pow_succ, ← prod_pow_eq_pow_sum, ← prod_pow_eq_pow_sum]
   ring
 
 end Mobius
@@ -691,28 +697,28 @@ lemma q3 {D j : ℕ} (A B : Matrix (Fin D) (Fin j) F) :
   · intro h c₁ c₂ hc
     have hr := h c₁ c₂ hc
     rw [Matrix.rank] at hr
-    have hfin := LinearMap.finrank_range_add_finrank_ker
+    have hfin := finrank_range_add_finrank_ker
       (c₁ • A.map (algebraMap F (AC F)) + c₂ • B.map (algebraMap F (AC F))).mulVecLin
-    rw [Module.finrank_pi, Fintype.card_fin] at hfin
-    have hker : Module.finrank (AC F) (LinearMap.ker
+    rw [finrank_pi, Fintype.card_fin] at hfin
+    have hker : finrank (AC F) (ker
         (c₁ • A.map (algebraMap F (AC F)) + c₂ • B.map (algebraMap F (AC F))).mulVecLin) = 0 := by
       omega
-    rw [← LinearMap.ker_eq_bot]
+    rw [← ker_eq_bot]
     exact Submodule.finrank_eq_zero.mp hker
   · intro h c₁ c₂ hc
     have hinj := h c₁ c₂ hc
-    rw [Matrix.rank, LinearMap.finrank_range_of_inj hinj, Module.finrank_pi, Fintype.card_fin]
+    rw [Matrix.rank, finrank_range_of_inj hinj, finrank_pi, Fintype.card_fin]
 
 lemma q7 {D j : ℕ} (M : Matrix (Fin D) (Fin j) F)
     (h : Function.Injective (M.map (algebraMap F (AC F))).mulVecLin) :
     Function.Injective M.mulVecLin := by
-  rw [← LinearMap.ker_eq_bot, Submodule.eq_bot_iff]
+  rw [← ker_eq_bot, Submodule.eq_bot_iff]
   intro v hv
   have hv' : (M.map (algebraMap F (AC F))).mulVecLin (fun i => algebraMap F (AC F) (v i)) = 0 := by
     ext u
-    simp only [Matrix.mulVecLin_apply, Matrix.mulVec, dotProduct, Matrix.map_apply, Pi.zero_apply]
+    simp only [mulVecLin_apply, mulVec, dotProduct, map_apply, Pi.zero_apply]
     have h0 : (M *ᵥ v) u = 0 := congr_fun hv u
-    simp only [Matrix.mulVec, dotProduct] at h0
+    simp only [mulVec, dotProduct] at h0
     simp_rw [← map_mul]
     rw [← map_sum, h0, map_zero]
   have hzero : (fun i => algebraMap F (AC F) (v i)) = 0 := h (hv'.trans (map_zero _).symm)
@@ -726,22 +732,22 @@ lemma q20 {D j : ℕ} (M : Matrix (Fin D) (Fin j) F)
   -- Equivalently, M has a left inverse N : Matrix (Fin j) (Fin D) F with N * M = 1!
   have hsurj : Function.Surjective Mᵀ.mulVecLin := by
     have hrank : M.rank = j := by
-      rw [Matrix.rank, LinearMap.finrank_range_of_inj h, Module.finrank_pi, Fintype.card_fin]
-    have hrankT : Mᵀ.rank = j := by rw [Matrix.rank_transpose, hrank]
+      rw [Matrix.rank, finrank_range_of_inj h, finrank_pi, Fintype.card_fin]
+    have hrankT : Mᵀ.rank = j := by rw [rank_transpose, hrank]
     rw [← LinearMap.range_eq_top]
     apply Submodule.eq_top_of_finrank_eq
-    rw [← Matrix.rank, hrankT, Module.finrank_pi, Fintype.card_fin]
+    rw [← Matrix.rank, hrankT, finrank_pi, Fintype.card_fin]
   -- Pick a right inverse of Mᵀ, i.e., a left inverse N of M!
   choose col hcol using fun i : Fin j => hsurj (Pi.single i 1)
   let N : Matrix (Fin j) (Fin D) F := Matrix.of (fun i u => col i u)
   have hNM : N * M = 1 := by
     ext i l
     have hi := congr_fun (hcol i) l
-    simp only [Matrix.mulVecLin_apply, Matrix.mulVec, dotProduct, Matrix.transpose_apply,
+    simp only [mulVecLin_apply, mulVec, dotProduct, Matrix.transpose_apply,
       Pi.single_apply] at hi
-    simp only [Matrix.mul_apply, Matrix.one_apply, N, Matrix.of_apply]
+    simp only [Matrix.mul_apply, Matrix.one_apply, N, of_apply]
     convert hi using 1
-    · apply Finset.sum_congr rfl; intro u _; ring
+    · apply sum_congr rfl; intro u _; ring
     · simp [eq_comm]
   have hNM_map : N.map (algebraMap F (AC F)) * M.map (algebraMap F (AC F)) = 1 := by
     rw [← Matrix.map_mul, hNM, Matrix.map_one (algebraMap F (AC F)) (map_zero _) (map_one _)]
@@ -749,7 +755,7 @@ lemma q20 {D j : ℕ} (M : Matrix (Fin D) (Fin j) F)
   have h1 : (N.map (algebraMap F (AC F))) *ᵥ ((M.map (algebraMap F (AC F))) *ᵥ v1) =
       (N.map (algebraMap F (AC F))) *ᵥ ((M.map (algebraMap F (AC F))) *ᵥ v2) :=
     congr_arg _ hv
-  simpa [Matrix.mulVec_mulVec, hNM_map] using h1
+  simpa [mulVec_mulVec, hNM_map] using h1
 
 -- Linear map (X • A^T + B^T) : (Fin D → F[X]) →ₗ[F[X]] (Fin j → F[X])
 noncomputable def q12 {D j : ℕ} (A B : Matrix (Fin D) (Fin j) F) :
@@ -763,7 +769,7 @@ noncomputable def pencil {D j : ℕ} (A B : Matrix (Fin D) (Fin j) F) :
 
 -- Vector degree and coefficient vector
 noncomputable def q9 {D : ℕ} (p : Fin D → F[X]) : ℕ :=
-  Finset.univ.sup (fun u : Fin D => (p u).natDegree)
+  univ.sup (fun u : Fin D => (p u).natDegree)
 
 def q10 {D : ℕ} (p : Fin D → F[X]) (d : ℕ) : Fin D → F :=
   fun u => (p u).coeff d
@@ -773,7 +779,7 @@ noncomputable def q8 {D : ℕ} (p : Fin D → F[X]) : Fin D → F :=
 
 lemma q6 {D : ℕ} (p : Fin D → F[X]) (u : Fin D) :
     (p u).natDegree ≤ q9 p :=
-  Finset.le_sup (f := fun u : Fin D => (p u).natDegree) (Finset.mem_univ u)
+  le_sup (f := fun u : Fin D => (p u).natDegree) (mem_univ u)
 
 lemma q62 {D : ℕ} (p : Fin D → F[X]) {k : ℕ} (hk : q9 p < k) :
     q10 p k = 0 := by
@@ -794,14 +800,14 @@ lemma q48 {D : ℕ} {p : Fin D → F[X]} (hp : p ≠ 0) :
   · rcases hex with ⟨u, hu⟩
     intro hz
     have hcu : (p u).coeff 0 = 0 := by simpa [q8, q10, h0] using congr_fun hz u
-    have hdu : (p u).natDegree = 0 := Nat.le_zero.mp (h0 ▸ q6 p u)
+    have hdu : (p u).natDegree = 0 := le_zero.mp (h0 ▸ q6 p u)
     have hlc : (p u).leadingCoeff = 0 := by rw [leadingCoeff, hdu, hcu]
     exact hu (leadingCoeff_eq_zero.mp hlc)
   · have hpos : 0 < q9 p := Nat.pos_of_ne_zero h0
     have hex_max : ∃ u : Fin D, (p u).natDegree = q9 p := by
-      have hne_univ : (Finset.univ : Finset (Fin D)).Nonempty := by
-        rcases hex with ⟨u, _⟩; exact ⟨u, Finset.mem_univ u⟩
-      obtain ⟨u, _, hu⟩ := Finset.exists_mem_eq_sup Finset.univ hne_univ (fun u => (p u).natDegree)
+      have hne_univ : (univ : Finset (Fin D)).Nonempty := by
+        rcases hex with ⟨u, _⟩; exact ⟨u, mem_univ u⟩
+      obtain ⟨u, _, hu⟩ := Finset.exists_mem_eq_sup univ hne_univ (fun u => (p u).natDegree)
       exact ⟨u, hu.symm⟩
     rcases hex_max with ⟨u, hu⟩
     have hpu : p u ≠ 0 := by
@@ -812,19 +818,19 @@ lemma q48 {D : ℕ} {p : Fin D → F[X]} (hp : p ≠ 0) :
     exact leadingCoeff_ne_zero.mpr hpu hcu
 
 lemma q43 {D j : ℕ} {A B : Matrix (Fin D) (Fin j) F}
-    {p : Fin D → F[X]} (hp : p ∈ LinearMap.ker (q12 A B)) :
+    {p : Fin D → F[X]} (hp : p ∈ ker (q12 A B)) :
     Aᵀ *ᵥ q8 p = 0 := by
   ext i
   have hi : (q12 A B p i).coeff (q9 p + 1) = 0 := by
-    rw [LinearMap.mem_ker.mp hp]; simp
-  simp only [q12, Matrix.mulVecLin_apply, Matrix.mulVec, dotProduct, Matrix.add_apply,
-    Matrix.smul_apply, Matrix.map_apply, smul_eq_mul, finsetSum_coeff] at hi
-  simp only [Matrix.mulVec, dotProduct, Pi.zero_apply, q8, q10]
+    rw [mem_ker.mp hp]; simp
+  simp only [q12, mulVecLin_apply, mulVec, dotProduct, Matrix.add_apply,
+    Matrix.smul_apply, map_apply, smul_eq_mul, finsetSum_coeff] at hi
+  simp only [mulVec, dotProduct, Pi.zero_apply, q8, q10]
   convert hi using 1
-  apply Finset.sum_congr rfl
+  apply sum_congr rfl
   intro u _
   have h0 : (p u).coeff (q9 p + 1) = 0 :=
-    coeff_eq_zero_of_natDegree_lt (Nat.lt_succ_of_le (q6 p u))
+    coeff_eq_zero_of_natDegree_lt (lt_succ_of_le (q6 p u))
   rw [add_mul, mul_assoc, coeff_add, coeff_X_mul, coeff_C_mul, coeff_C_mul, h0, mul_zero, add_zero]
 
 lemma q79 {D : ℕ} (p q : Fin D → F[X]) (d : ℕ) :
@@ -858,7 +864,7 @@ lemma q72 {D : ℕ} {ι : Type*} (s : Finset ι) (g : ι → Fin D → F[X]) (N 
 lemma q49 {D s : ℕ} (p : Fin s → Fin D → F[X])
     (hind : LinearIndependent F (fun t : Fin s => q8 (p t)))
     (f : Fin s → F[X]) (hf : ∃ t, f t ≠ 0) :
-    let M := Finset.univ.sup (fun t : Fin s => if f t = 0 then 0 else (f t).natDegree + q9 (p t))
+    let M := univ.sup (fun t : Fin s => if f t = 0 then 0 else (f t).natDegree + q9 (p t))
     (∑ t : Fin s, f t • p t) ≠ 0 ∧ q9 (∑ t : Fin s, f t • p t) = M := by
   intro M
   have hle : q9 (∑ t : Fin s, f t • p t) ≤ M := by
@@ -868,8 +874,8 @@ lemma q49 {D s : ℕ} (p : Fin s → Fin D → F[X])
     · simp [hft, q9]
     · calc q9 (f t • p t) ≤ (f t).natDegree + q9 (p t) := q70 (f t) (p t)
         _ ≤ M := by
-          have := Finset.le_sup (f := fun t : Fin s =>
-            if f t = 0 then 0 else (f t).natDegree + q9 (p t)) (Finset.mem_univ t)
+          have := le_sup (f := fun t : Fin s =>
+            if f t = 0 then 0 else (f t).natDegree + q9 (p t)) (mem_univ t)
           dsimp only [M]
           simpa [hft] using this
   -- Compute q10 at M!
@@ -878,13 +884,13 @@ lemma q49 {D s : ℕ} (p : Fin s → Fin D → F[X])
         q8 (p t) := by
     ext u
     simp only [q10, Finset.sum_apply, finsetSum_coeff, Pi.smul_apply, smul_eq_mul]
-    apply Finset.sum_congr rfl
+    apply sum_congr rfl
     intro t _
     by_cases hft : f t = 0
     · simp [hft]
     · have hle_t : (f t).natDegree + q9 (p t) ≤ M := by
-        have := Finset.le_sup (f := fun t : Fin s =>
-          if f t = 0 then 0 else (f t).natDegree + q9 (p t)) (Finset.mem_univ t)
+        have := le_sup (f := fun t : Fin s =>
+          if f t = 0 then 0 else (f t).natDegree + q9 (p t)) (mem_univ t)
         dsimp only [M]
         simpa [hft] using this
       by_cases heq : (f t).natDegree + q9 (p t) = M
@@ -892,7 +898,7 @@ lemma q49 {D s : ℕ} (p : Fin s → Fin D → F[X])
         have hpu_le : (p t u).natDegree ≤ q9 (p t) := q6 (p t) u
         rw [Polynomial.coeff_mul]
         -- Only the term ((f t).natDegree, q9 (p t)) can be nonzero!
-        rw [Finset.sum_eq_single ((f t).natDegree, q9 (p t))]
+        rw [sum_eq_single ((f t).natDegree, q9 (p t))]
         · rfl
         · intro x hx hne
           rw [Finset.HasAntidiagonal.mem_antidiagonal] at hx
@@ -909,11 +915,11 @@ lemma q49 {D s : ℕ} (p : Fin s → Fin D → F[X])
   -- At least one t has f t ≠ 0 and (f t).natDegree + q9 (p t) = M!
   have hex_max : ∃ t : Fin s, f t ≠ 0 ∧ (f t).natDegree + q9 (p t) = M := by
     rcases hf with ⟨t0, ht0⟩
-    have hne_s : (Finset.univ.filter (fun t : Fin s => f t ≠ 0)).Nonempty :=
-      ⟨t0, Finset.mem_filter.mpr ⟨Finset.mem_univ t0, ht0⟩⟩
+    have hne_s : (univ.filter (fun t : Fin s => f t ≠ 0)).Nonempty :=
+      ⟨t0, mem_filter.mpr ⟨mem_univ t0, ht0⟩⟩
     obtain ⟨tm, htm, hmax⟩ := Finset.exists_mem_eq_sup _ hne_s
       (fun t : Fin s => (f t).natDegree + q9 (p t))
-    have htm_ne : f tm ≠ 0 := (Finset.mem_filter.mp htm).2
+    have htm_ne : f tm ≠ 0 := (mem_filter.mp htm).2
     have hM_eq : M = (f tm).natDegree + q9 (p tm) := by
       apply le_antisymm
       · apply Finset.sup_le
@@ -921,10 +927,10 @@ lemma q49 {D s : ℕ} (p : Fin s → Fin D → F[X])
         by_cases hft : f t = 0
         · rw [if_pos hft]; exact Nat.zero_le _
         · rw [if_neg hft, ← hmax]
-          exact Finset.le_sup (f := fun t : Fin s => (f t).natDegree + q9 (p t))
-            (Finset.mem_filter.mpr ⟨Finset.mem_univ t, hft⟩)
-      · have := Finset.le_sup (f := fun t : Fin s =>
-          if f t = 0 then 0 else (f t).natDegree + q9 (p t)) (Finset.mem_univ tm)
+          exact le_sup (f := fun t : Fin s => (f t).natDegree + q9 (p t))
+            (mem_filter.mpr ⟨mem_univ t, hft⟩)
+      · have := le_sup (f := fun t : Fin s =>
+          if f t = 0 then 0 else (f t).natDegree + q9 (p t)) (mem_univ tm)
         dsimp only [M]
         simpa [htm_ne] using this
     exact ⟨tm, htm_ne, hM_eq.symm⟩
@@ -949,11 +955,11 @@ noncomputable def q23 (D N : ℕ) : Submodule F (Fin D → F[X]) where
   carrier := {p | ∀ u : Fin D, p u ∈ degreeLT F (N + 1)}
   add_mem' ha hb u := Submodule.add_mem _ (ha u) (hb u)
   zero_mem' u := Submodule.zero_mem _
-  smul_mem' c a ha u := Submodule.smul_mem _ c (ha u)
+  smul_mem' c a ha u := smul_mem _ c (ha u)
 
 lemma q24 {D N : ℕ} {p : Fin D → F[X]} :
     p ∈ q23 (F := F) D N ↔ q9 p ≤ N := by
-  simp only [q23, Submodule.mem_mk, AddSubmonoid.mem_mk, AddSubsemigroup.mem_mk,
+  simp only [q23, mem_mk, AddSubmonoid.mem_mk, AddSubsemigroup.mem_mk,
     Set.mem_setOf_eq, mem_degreeLT, q33]
   constructor
   · intro h u
@@ -966,7 +972,7 @@ lemma q24 {D N : ℕ} {p : Fin D → F[X]} :
     by_cases h0 : p u = 0
     · simp [h0]
     · rw [degree_eq_natDegree h0]
-      exact WithBot.coe_lt_coe.mpr (Nat.lt_succ_of_le (h u))
+      exact WithBot.coe_lt_coe.mpr (lt_succ_of_le (h u))
 
 noncomputable def q57 (D N : ℕ) :
     q23 (F := F) D N ≃ₗ[F] (Fin D → Fin (N + 1) → F) where
@@ -997,9 +1003,9 @@ lemma q51 (D N : ℕ) : Module.Finite F (q23 (F := F) D N) :=
   Module.Finite.equiv (q57 (F := F) D N).symm
 
 lemma q46 (D N : ℕ) :
-    Module.finrank F (q23 (F := F) D N) = D * (N + 1) := by
-  rw [LinearEquiv.finrank_eq (q57 (F := F) D N), Module.finrank_pi_fintype]
-  simp [Module.finrank_pi]
+    finrank F (q23 (F := F) D N) = D * (N + 1) := by
+  rw [LinearEquiv.finrank_eq (q57 (F := F) D N), finrank_pi_fintype]
+  simp [finrank_pi]
 
 -- Restricted F-linear map T_N : q23 D N →ₗ[F] q23 j (N + 1)
 noncomputable def q21 {D j : ℕ} (A B : Matrix (Fin D) (Fin j) F) (N : ℕ) :
@@ -1007,8 +1013,8 @@ noncomputable def q21 {D j : ℕ} (A B : Matrix (Fin D) (Fin j) F) (N : ℕ) :
   toFun p := ⟨q12 A B p.val, by
     rw [q24, q33]
     intro i
-    simp only [q12, Matrix.mulVecLin_apply, Matrix.mulVec, dotProduct, Matrix.add_apply,
-      Matrix.smul_apply, Matrix.map_apply, smul_eq_mul]
+    simp only [q12, mulVecLin_apply, mulVec, dotProduct, Matrix.add_apply,
+      Matrix.smul_apply, map_apply, smul_eq_mul]
     apply natDegree_sum_le_of_forall_le
     intro u _
     have hpu : (p.val u).natDegree ≤ N := (q33 _ _).mp (q24.mp p.2) u
@@ -1021,20 +1027,20 @@ noncomputable def q21 {D j : ℕ} (A B : Matrix (Fin D) (Fin j) F) (N : ℕ) :
   map_add' p q := Subtype.ext (map_add (q12 A B) p.val q.val)
   map_smul' c p := Subtype.ext (by
     have h1 : (c • p).val = C c • p.val := by
-      funext u; simp [Polynomial.smul_eq_C_mul]
+      funext u; simp [smul_eq_C_mul]
     have h2 : c • q12 A B p.val = C c • q12 A B p.val := by
-      funext i; simp [Polynomial.smul_eq_C_mul]
+      funext i; simp [smul_eq_C_mul]
     change q12 A B (c • p).val = c • q12 A B p.val
     rw [h1, h2, map_smul])
 
 lemma q26 {D j : ℕ} (A B : Matrix (Fin D) (Fin j) F) (N : ℕ) :
-    (N + 1) * D ≤ Module.finrank F (LinearMap.ker (q21 A B N)) + (N + 2) * j := by
+    (N + 1) * D ≤ finrank F (ker (q21 A B N)) + (N + 2) * j := by
   haveI := q51 (F := F) D N
   haveI := q51 (F := F) j (N + 1)
-  have h1 := LinearMap.finrank_range_add_finrank_ker (q21 A B N)
+  have h1 := finrank_range_add_finrank_ker (q21 A B N)
   have hdom := q46 (F := F) D N
   have hcod := q46 (F := F) j (N + 1)
-  have hle : Module.finrank F (LinearMap.range (q21 A B N)) ≤ j * (N + 2) := by
+  have hle : finrank F (range (q21 A B N)) ≤ j * (N + 2) := by
     rw [← hcod]
     exact Submodule.finrank_le _
   rw [hdom] at h1
@@ -1049,52 +1055,51 @@ variable {F : Type*} [Field F]
 
 -- Helper: write an element of Submodule.span F[X] (Set.range p) as ∑ t : Fin s, f t • p t
 lemma q54 {D s : ℕ} (p : Fin s → Fin D → F[X]) {q : Fin D → F[X]}
-    (hq : q ∈ Submodule.span F[X] (Set.range p)) :
+    (hq : q ∈ span F[X] (Set.range p)) :
     ∃ f : Fin s → F[X], ∑ t : Fin s, f t • p t = q := by
-  rw [Submodule.mem_span_range_iff_exists_fun] at hq
-  exact hq
+  rwa [Submodule.mem_span_range_iff_exists_fun] at hq
 
 -- Existence of a greedy minimal-degree basis of ker (q12 A B) of length s ≤ D - j!
 lemma q58 {D j : ℕ} (A B : Matrix (Fin D) (Fin j) F)
     (s : ℕ) (hs : s ≤ D - j) :
     ∃ p : Fin s → (Fin D → F[X]),
-      (∀ t, p t ∈ LinearMap.ker (q12 A B)) ∧
+      (∀ t, p t ∈ ker (q12 A B)) ∧
       (∀ t, p t ≠ 0) ∧
       Monotone (fun t => q9 (p t)) ∧
-      (∀ t : Fin s, ∀ q ∈ LinearMap.ker (q12 A B),
-        q ∉ Submodule.span F[X] (Set.range (fun i : Fin t.val => p ⟨i.val, lt_trans i.isLt t.isLt⟩)) →
+      (∀ t : Fin s, ∀ q ∈ ker (q12 A B),
+        q ∉ span F[X] (Set.range (fun i : Fin t.val => p ⟨i.val, lt_trans i.isLt t.isLt⟩)) →
         q9 (p t) ≤ q9 q) ∧
       LinearIndependent F (fun t => q8 (p t)) := by
   classical
   induction s with
   | zero =>
-    refine ⟨Fin.elim0, fun t => t.elim0, fun t => t.elim0, fun a => a.elim0, fun t => t.elim0, ?_⟩
+    refine ⟨elim0, fun t => t.elim0, fun t => t.elim0, fun a => a.elim0, fun t => t.elim0, ?_⟩
     exact linearIndependent_empty_type
   | succ s ih =>
     obtain ⟨p, hp_ker, hp_ne, hp_mono, hp_min, hp_ind⟩ := ih (Nat.le_of_succ_le hs)
     have hjD : j < D := by omega
     -- Show there exists q ∈ ker (q12 A B) outside span_{F[X]} (range p)!
-    have hex_out : ∃ q : Fin D → F[X], q ∈ LinearMap.ker (q12 A B) ∧
-        q ∉ Submodule.span F[X] (Set.range p) := by
+    have hex_out : ∃ q : Fin D → F[X], q ∈ ker (q12 A B) ∧
+        q ∉ span F[X] (Set.range p) := by
       by_contra hall
       push Not at hall
       haveI : Module.Finite F (degreeLT F (j + 1)) := q50 (F := F) (j + 1)
       let Lspan : (Fin s → degreeLT F (j + 1)) →ₗ[F] (Fin D → F[X]) :=
         { toFun := fun f => ∑ t : Fin s, (f t).val • p t
           map_add' := fun f g => by
-            simp only [Pi.add_apply, Submodule.coe_add, add_smul, Finset.sum_add_distrib]
+            simp only [Pi.add_apply, Submodule.coe_add, add_smul, sum_add_distrib]
           map_smul' := fun c f => by
             simp only [Pi.smul_apply, SetLike.val_smul, RingHom.id_apply, Finset.smul_sum]
-            apply Finset.sum_congr rfl
+            apply sum_congr rfl
             intro t _
             exact smul_assoc c (f t).val (p t) }
       let Kj : Submodule F (Fin D → F[X]) :=
-        Submodule.map (q23 (F := F) D j).subtype (LinearMap.ker (q21 A B j))
-      have hsub : Kj ≤ LinearMap.range Lspan := by
+        Submodule.map (q23 (F := F) D j).subtype (ker (q21 A B j))
+      have hsub : Kj ≤ range Lspan := by
         intro q hq
-        rcases Submodule.mem_map.mp hq with ⟨⟨qval, hq_bnd⟩, hq_ker, rfl⟩
-        have hq_ker' : qval ∈ LinearMap.ker (q12 A B) := by
-          rw [LinearMap.mem_ker] at hq_ker ⊢
+        rcases mem_map.mp hq with ⟨⟨qval, hq_bnd⟩, hq_ker, rfl⟩
+        have hq_ker' : qval ∈ ker (q12 A B) := by
+          rw [mem_ker] at hq_ker ⊢
           exact congr_arg Subtype.val hq_ker
         have hq_span := hall qval hq_ker'
         rcases q54 p hq_span with ⟨f, hf⟩
@@ -1108,134 +1113,134 @@ lemma q58 {D j : ℕ} (A B : Matrix (Fin D) (Fin j) F)
             rw [hf] at hvdeg_eq
             have hle_M : (f t).natDegree + q9 (p t) ≤ q9 qval := by
               rw [hvdeg_eq]
-              have := Finset.le_sup (f := fun t : Fin s =>
-                if f t = 0 then 0 else (f t).natDegree + q9 (p t)) (Finset.mem_univ t)
+              have := le_sup (f := fun t : Fin s =>
+                if f t = 0 then 0 else (f t).natDegree + q9 (p t)) (mem_univ t)
               simpa [hft] using this
             rw [degree_eq_natDegree hft]
             exact Nat.cast_lt.mpr (by omega)
         exact ⟨fun t => ⟨f t, hf_deg t⟩, hf⟩
-      have hfin_dom : Module.finrank F (Fin s → degreeLT F (j + 1)) = s * (j + 1) := by
-        rw [Module.finrank_pi_fintype]
-        have h1 : Module.finrank F (degreeLT F (j + 1)) = j + 1 := by
-          rw [LinearEquiv.finrank_eq (degreeLTEquiv F (j + 1)), Module.finrank_pi, Fintype.card_fin]
-        rw [Finset.sum_const, Finset.card_univ, Fintype.card_fin, smul_eq_mul, h1]
-      have hfin_rng : Module.finrank F (LinearMap.range Lspan) ≤ s * (j + 1) := by
+      have hfin_dom : finrank F (Fin s → degreeLT F (j + 1)) = s * (j + 1) := by
+        rw [finrank_pi_fintype]
+        have h1 : finrank F (degreeLT F (j + 1)) = j + 1 := by
+          rw [LinearEquiv.finrank_eq (degreeLTEquiv F (j + 1)), finrank_pi, Fintype.card_fin]
+        rw [sum_const, card_univ, Fintype.card_fin, smul_eq_mul, h1]
+      have hfin_rng : finrank F (range Lspan) ≤ s * (j + 1) := by
         rw [← hfin_dom]
-        exact LinearMap.finrank_range_le Lspan
-      have hfin_Kj : Module.finrank F Kj =
-          Module.finrank F (LinearMap.ker (q21 A B j)) :=
+        exact finrank_range_le Lspan
+      have hfin_Kj : finrank F Kj =
+          finrank F (ker (q21 A B j)) :=
         Submodule.finrank_map_subtype_eq _ _
-      have hfin_le : Module.finrank F Kj ≤ Module.finrank F (LinearMap.range Lspan) :=
-        Submodule.finrank_mono hsub
+      have hfin_le : finrank F Kj ≤ finrank F (range Lspan) :=
+        finrank_mono hsub
       have hge := q26 A B j
       have hs1 : s + 1 ≤ D - j := hs
       have hcontra : (j + 1) * D ≤ s * (j + 1) + (j + 2) * j := by omega
       have hD : D ≥ j + s + 1 := by omega
       nlinarith
     -- Pick ps outside span(p) of minimal q9!
-    have hex_deg : ∃ d : ℕ, ∃ q ∈ LinearMap.ker (q12 A B),
-        q ∉ Submodule.span F[X] (Set.range p) ∧ q9 q = d := by
+    have hex_deg : ∃ d : ℕ, ∃ q ∈ ker (q12 A B),
+        q ∉ span F[X] (Set.range p) ∧ q9 q = d := by
       rcases hex_out with ⟨q, hq1, hq2⟩
       exact ⟨q9 q, q, hq1, hq2, rfl⟩
     let d_min := Nat.find hex_deg
     have hd_spec := Nat.find_spec hex_deg
     obtain ⟨ps, hps_ker, hps_out, hps_deg⟩ := hd_spec
-    have hps_min : ∀ q ∈ LinearMap.ker (q12 A B),
-        q ∉ Submodule.span F[X] (Set.range p) → q9 ps ≤ q9 q := by
+    have hps_min : ∀ q ∈ ker (q12 A B),
+        q ∉ span F[X] (Set.range p) → q9 ps ≤ q9 q := by
       intro q hq1 hq2
       rw [hps_deg]
       exact Nat.find_min' hex_deg ⟨q, hq1, hq2, rfl⟩
     have hps_ne : ps ≠ 0 := by
       intro h0; rw [h0] at hps_out; exact hps_out (Submodule.zero_mem _)
     -- Extend p to p' : Fin (s + 1) → (Fin D → F[X]) via Fin.snoc
-    let p' : Fin (s + 1) → (Fin D → F[X]) := Fin.snoc p ps
-    have hp'_ker : ∀ t, p' t ∈ LinearMap.ker (q12 A B) := by
+    let p' : Fin (s + 1) → (Fin D → F[X]) := snoc p ps
+    have hp'_ker : ∀ t, p' t ∈ ker (q12 A B) := by
       intro t
-      refine Fin.lastCases ?_ ?_ t
+      refine lastCases ?_ ?_ t
       · simpa [p'] using hps_ker
       · intro i; simpa [p'] using hp_ker i
     have hp'_ne : ∀ t, p' t ≠ 0 := by
       intro t
-      refine Fin.lastCases ?_ ?_ t
+      refine lastCases ?_ ?_ t
       · simpa [p'] using hps_ne
       · intro i; simpa [p'] using hp_ne i
     have hp'_mono_last : ∀ i : Fin s, q9 (p i) ≤ q9 ps := by
       intro i
-      have hnot : ps ∉ Submodule.span F[X]
+      have hnot : ps ∉ span F[X]
           (Set.range (fun k : Fin i.val => p ⟨k.val, lt_trans k.isLt i.isLt⟩)) := by
         intro hmem
         apply hps_out
-        refine Submodule.span_mono ?_ hmem
+        refine span_mono ?_ hmem
         rintro _ ⟨k, rfl⟩
         exact ⟨⟨k.val, lt_trans k.isLt i.isLt⟩, rfl⟩
       exact hp_min i ps hps_ker hnot
     have hp'_mono : Monotone (fun t => q9 (p' t)) := by
       intro a b
-      refine Fin.lastCases ?_ ?_ b
-      · refine Fin.lastCases ?_ ?_ a
+      refine lastCases ?_ ?_ b
+      · refine lastCases ?_ ?_ a
         · intro _; exact le_refl _
         · intro i _; simpa [p'] using hp'_mono_last i
       · intro jb
-        refine Fin.lastCases ?_ ?_ a
+        refine lastCases ?_ ?_ a
         · intro hle
           have := Fin.le_def.mp hle; simp at this; omega
         · intro ja hle
           simpa [p'] using hp_mono (Fin.castSucc_le_castSucc_iff.mp hle)
-    have hp'_min : ∀ t : Fin (s + 1), ∀ q ∈ LinearMap.ker (q12 A B),
-        q ∉ Submodule.span F[X] (Set.range (fun i : Fin t.val => p' ⟨i.val, lt_trans i.isLt t.isLt⟩)) →
+    have hp'_min : ∀ t : Fin (s + 1), ∀ q ∈ ker (q12 A B),
+        q ∉ span F[X] (Set.range (fun i : Fin t.val => p' ⟨i.val, lt_trans i.isLt t.isLt⟩)) →
         q9 (p' t) ≤ q9 q := by
       intro t
-      refine Fin.lastCases ?_ ?_ t
+      refine lastCases ?_ ?_ t
       · intro q hqk hqn
-        simp only [p', Fin.snoc_last]
+        simp only [p', snoc_last]
         apply hps_min q hqk
         intro hmem; apply hqn
-        refine Submodule.span_mono ?_ hmem
+        refine span_mono ?_ hmem
         rintro _ ⟨i, rfl⟩
         exact ⟨⟨i.val, i.isLt⟩, by
-          have hi : (⟨i.val, lt_trans i.isLt (Fin.last s).isLt⟩ : Fin (s + 1)) = i.castSucc := rfl
-          dsimp only [p']; rw [hi, Fin.snoc_castSucc]⟩
+          have hi : (⟨i.val, lt_trans i.isLt (last s).isLt⟩ : Fin (s + 1)) = i.castSucc := rfl
+          dsimp only [p']; rw [hi, snoc_castSucc]⟩
       · intro i q hqk hqn
-        simp only [p', Fin.snoc_castSucc]
+        simp only [p', snoc_castSucc]
         apply hp_min i q hqk
         intro hmem; apply hqn
-        refine Submodule.span_mono ?_ hmem
+        refine span_mono ?_ hmem
         rintro _ ⟨k, rfl⟩
         exact ⟨⟨k.val, k.isLt⟩, by
           have hk : (⟨k.val, lt_trans k.isLt i.castSucc.isLt⟩ : Fin (s + 1)) =
             (⟨k.val, lt_trans k.isLt i.isLt⟩ : Fin s).castSucc := rfl
-          dsimp only [p']; rw [hk, Fin.snoc_castSucc]⟩
+          dsimp only [p']; rw [hk, snoc_castSucc]⟩
     -- Prove q8 (p' t) are F-linearly independent!
     have hp'_ind : LinearIndependent F (fun t => q8 (p' t)) := by
       rw [Fintype.linearIndependent_iff]
       intro c hc
       rw [Fin.sum_univ_castSucc] at hc
-      simp only [p', Fin.snoc_castSucc, Fin.snoc_last] at hc
-      by_cases hcs : c (Fin.last s) = 0
+      simp only [p', snoc_castSucc, snoc_last] at hc
+      by_cases hcs : c (last s) = 0
       · rw [hcs, zero_smul, add_zero] at hc
         have hc_init := (Fintype.linearIndependent_iff.mp hp_ind) (fun i => c i.castSucc) hc
         intro t
-        refine Fin.lastCases hcs (fun i => hc_init i) t
+        refine lastCases hcs (fun i => hc_init i) t
       · -- Contradiction: build q ∈ ker \ span(p) with q9 q < q9 ps!
         exfalso
         let q : Fin D → F[X] :=
-          ps + ∑ i : Fin s, (C ((c (Fin.last s))⁻¹ * c i.castSucc) * X ^ (q9 ps - q9 (p i))) • p i
-        have hq_ker : q ∈ LinearMap.ker (q12 A B) := by
+          ps + ∑ i : Fin s, (C ((c (last s))⁻¹ * c i.castSucc) * X ^ (q9 ps - q9 (p i))) • p i
+        have hq_ker : q ∈ ker (q12 A B) := by
           apply Submodule.add_mem _ hps_ker
           apply Submodule.sum_mem
           intro i _
-          exact Submodule.smul_mem _ _ (hp_ker i)
-        have hq_out : q ∉ Submodule.span F[X] (Set.range p) := by
+          exact smul_mem _ _ (hp_ker i)
+        have hq_out : q ∉ span F[X] (Set.range p) := by
           intro hq_in
           apply hps_out
           have hsum_in : ∑ i : Fin s,
-              (C ((c (Fin.last s))⁻¹ * c i.castSucc) * X ^ (q9 ps - q9 (p i))) • p i ∈
-              Submodule.span F[X] (Set.range p) := by
+              (C ((c (last s))⁻¹ * c i.castSucc) * X ^ (q9 ps - q9 (p i))) • p i ∈
+              span F[X] (Set.range p) := by
             apply Submodule.sum_mem
             intro i _
-            exact Submodule.smul_mem _ _ (Submodule.subset_span ⟨i, rfl⟩)
+            exact smul_mem _ _ (subset_span ⟨i, rfl⟩)
           have hps_eq : ps = q - ∑ i : Fin s,
-              (C ((c (Fin.last s))⁻¹ * c i.castSucc) * X ^ (q9 ps - q9 (p i))) • p i := by
+              (C ((c (last s))⁻¹ * c i.castSucc) * X ^ (q9 ps - q9 (p i))) • p i := by
             simp [q]
           rw [hps_eq]
           exact Submodule.sub_mem _ hq_in hsum_in
@@ -1250,7 +1255,7 @@ lemma q58 {D j : ℕ} (A B : Matrix (Fin D) (Fin j) F)
             intro i _
             have hle_i := hp'_mono_last i
             apply le_trans natDegree_mul_le
-            have h1 : (C ((c (Fin.last s))⁻¹ * c i.castSucc) * X ^ (q9 ps - q9 (p i))).natDegree ≤ q9 ps - q9 (p i) :=
+            have h1 : (C ((c (last s))⁻¹ * c i.castSucc) * X ^ (q9 ps - q9 (p i))).natDegree ≤ q9 ps - q9 (p i) :=
               natDegree_C_mul_X_pow_le _ _
             have h2 := q6 (p i) u
             omega
@@ -1260,25 +1265,25 @@ lemma q58 {D j : ℕ} (A B : Matrix (Fin D) (Fin j) F)
           simp only [q, q10, Pi.add_apply, Finset.sum_apply, Pi.smul_apply, smul_eq_mul,
             coeff_add, finsetSum_coeff, Pi.zero_apply]
           have hterm : ∀ i : Fin s,
-              (C ((c (Fin.last s))⁻¹ * c i.castSucc) * X ^ (q9 ps - q9 (p i)) * p i u).coeff (q9 ps) =
-              (c (Fin.last s))⁻¹ * c i.castSucc * q8 (p i) u := by
+              (C ((c (last s))⁻¹ * c i.castSucc) * X ^ (q9 ps - q9 (p i)) * p i u).coeff (q9 ps) =
+              (c (last s))⁻¹ * c i.castSucc * q8 (p i) u := by
             intro i
             have hle_i := hp'_mono_last i
             rw [mul_assoc, coeff_C_mul, coeff_X_pow_mul']
             rw [if_pos (by omega)]
             simp only [q8, q10, show q9 ps - (q9 ps - q9 (p i)) = q9 (p i) by omega]
-          rw [Finset.sum_congr rfl (fun i _ => hterm i)]
+          rw [sum_congr rfl (fun i _ => hterm i)]
           have hcu := congr_fun hc u
           simp only [Pi.add_apply, Finset.sum_apply, Pi.smul_apply, smul_eq_mul, Pi.zero_apply] at hcu
           have hps_u : (ps u).coeff (q9 ps) = q8 ps u := rfl
           rw [hps_u]
-          have hmul : (c (Fin.last s))⁻¹ * (∑ i : Fin s, c i.castSucc * q8 (p i) u +
-              c (Fin.last s) * q8 ps u) = 0 := by rw [hcu, mul_zero]
+          have hmul : (c (last s))⁻¹ * (∑ i : Fin s, c i.castSucc * q8 (p i) u +
+              c (last s) * q8 ps u) = 0 := by rw [hcu, mul_zero]
           rw [mul_add, Finset.mul_sum, ← mul_assoc, inv_mul_cancel₀ hcs, one_mul] at hmul
           convert hmul using 1
           rw [add_comm]
           congr 1
-          apply Finset.sum_congr rfl
+          apply sum_congr rfl
           intro i _; ring
         -- If q9 ps = 0, then q9 q = 0 and q8 q = 0, contradicting q48 hq_ne!
         -- If q9 ps > 0, then q9 q < q9 ps, contradicting hps_min!
@@ -1296,37 +1301,37 @@ lemma q58 {D j : ℕ} (A B : Matrix (Fin D) (Fin j) F)
 lemma q63 {D j : ℕ} {A B : Matrix (Fin D) (Fin j) F}
     (hA : Function.Injective A.mulVecLin) (hjD : j < D)
     {p : Fin (D - j) → (Fin D → F[X])}
-    (hp_ker : ∀ t, p t ∈ LinearMap.ker (q12 A B))
+    (hp_ker : ∀ t, p t ∈ ker (q12 A B))
     (hp_ind : LinearIndependent F (fun t => q8 (p t))) :
-    Submodule.span F (Set.range (fun t => q8 (p t))) = LinearMap.ker Aᵀ.mulVecLin := by
-  have hsub : Submodule.span F (Set.range (fun t => q8 (p t))) ≤ LinearMap.ker Aᵀ.mulVecLin := by
-    rw [Submodule.span_le]
+    span F (Set.range (fun t => q8 (p t))) = ker Aᵀ.mulVecLin := by
+  have hsub : span F (Set.range (fun t => q8 (p t))) ≤ ker Aᵀ.mulVecLin := by
+    rw [span_le]
     rintro _ ⟨t, rfl⟩
     exact q43 (hp_ker t)
   apply Submodule.eq_of_le_of_finrank_eq hsub
   rw [finrank_span_eq_card hp_ind, Fintype.card_fin]
   have hrank : A.rank = j := by
-    rw [Matrix.rank, LinearMap.finrank_range_of_inj hA, Module.finrank_pi, Fintype.card_fin]
-  have hrankT : Aᵀ.rank = j := by rw [Matrix.rank_transpose, hrank]
-  have hfin := LinearMap.finrank_range_add_finrank_ker Aᵀ.mulVecLin
-  rw [← Matrix.rank, hrankT, Module.finrank_pi, Fintype.card_fin] at hfin
+    rw [Matrix.rank, finrank_range_of_inj hA, finrank_pi, Fintype.card_fin]
+  have hrankT : Aᵀ.rank = j := by rw [rank_transpose, hrank]
+  have hfin := finrank_range_add_finrank_ker Aᵀ.mulVecLin
+  rw [← Matrix.rank, hrankT, finrank_pi, Fintype.card_fin] at hfin
   omega
 
 lemma q55 {D j : ℕ} {A B : Matrix (Fin D) (Fin j) F}
     (hA : Function.Injective A.mulVecLin) (hjD : j < D)
     {p : Fin (D - j) → (Fin D → F[X])}
-    (hp_ker : ∀ t, p t ∈ LinearMap.ker (q12 A B))
+    (hp_ker : ∀ t, p t ∈ ker (q12 A B))
     (hp_mono : Monotone (fun t => q9 (p t)))
-    (hp_min : ∀ t : Fin (D - j), ∀ q ∈ LinearMap.ker (q12 A B),
-      q ∉ Submodule.span F[X] (Set.range (fun i : Fin t.val => p ⟨i.val, lt_trans i.isLt t.isLt⟩)) →
+    (hp_min : ∀ t : Fin (D - j), ∀ q ∈ ker (q12 A B),
+      q ∉ span F[X] (Set.range (fun i : Fin t.val => p ⟨i.val, lt_trans i.isLt t.isLt⟩)) →
       q9 (p t) ≤ q9 q)
     (hp_ind : LinearIndependent F (fun t => q8 (p t))) :
-    ∀ q ∈ LinearMap.ker (q12 A B), q ∈ Submodule.span F[X] (Set.range p) := by
+    ∀ q ∈ ker (q12 A B), q ∈ span F[X] (Set.range p) := by
   classical
   have hspan_lead := q63 hA hjD hp_ker hp_ind
   -- Prove by strong induction on d = q9 q!
-  suffices h : ∀ d : ℕ, ∀ q ∈ LinearMap.ker (q12 A B), q9 q = d →
-      q ∈ Submodule.span F[X] (Set.range p) by
+  suffices h : ∀ d : ℕ, ∀ q ∈ ker (q12 A B), q9 q = d →
+      q ∈ span F[X] (Set.range p) by
     intro q hq; exact h (q9 q) q hq rfl
   intro d
   induction d using Nat.strong_induction_on with
@@ -1334,7 +1339,7 @@ lemma q55 {D j : ℕ} {A B : Matrix (Fin D) (Fin j) F}
     intro q hq hd
     by_contra hq_out
     have hq_ne : q ≠ 0 := by intro h0; rw [h0] at hq_out; exact hq_out (Submodule.zero_mem _)
-    have hlead_mem : q8 q ∈ Submodule.span F (Set.range (fun t => q8 (p t))) := by
+    have hlead_mem : q8 q ∈ span F (Set.range (fun t => q8 (p t))) := by
       rw [hspan_lead]
       exact q43 hq
     rw [Submodule.mem_span_range_iff_exists_fun] at hlead_mem
@@ -1343,10 +1348,10 @@ lemma q55 {D j : ℕ} {A B : Matrix (Fin D) (Fin j) F}
     have hc_zero : ∀ t : Fin (D - j), d < q9 (p t) → c t = 0 := by
       intro t hlt
       exfalso
-      have hq_not_init : q ∉ Submodule.span F[X]
+      have hq_not_init : q ∉ span F[X]
           (Set.range (fun i : Fin t.val => p ⟨i.val, lt_trans i.isLt t.isLt⟩)) := by
         intro hmem; apply hq_out
-        refine Submodule.span_mono ?_ hmem
+        refine span_mono ?_ hmem
         rintro _ ⟨i, rfl⟩; exact ⟨⟨i.val, lt_trans i.isLt t.isLt⟩, rfl⟩
       have hge := hp_min t q hq hq_not_init
       omega
@@ -1355,16 +1360,16 @@ lemma q55 {D j : ℕ} {A B : Matrix (Fin D) (Fin j) F}
       q - ∑ t : Fin (D - j), (if q9 (p t) ≤ d then C (c t) * X ^ (d - q9 (p t)) else 0) • p t
     have hsum_mem : ∑ t : Fin (D - j),
         (if q9 (p t) ≤ d then C (c t) * X ^ (d - q9 (p t)) else 0) • p t ∈
-        Submodule.span F[X] (Set.range p) := by
+        span F[X] (Set.range p) := by
       apply Submodule.sum_mem
       intro t _
-      exact Submodule.smul_mem _ _ (Submodule.subset_span ⟨t, rfl⟩)
-    have hq'_ker : q' ∈ LinearMap.ker (q12 A B) := by
+      exact smul_mem _ _ (subset_span ⟨t, rfl⟩)
+    have hq'_ker : q' ∈ ker (q12 A B) := by
       apply Submodule.sub_mem _ hq
       apply Submodule.sum_mem
       intro t _
-      exact Submodule.smul_mem _ _ (hp_ker t)
-    have hq'_out : q' ∉ Submodule.span F[X] (Set.range p) := by
+      exact smul_mem _ _ (hp_ker t)
+    have hq'_out : q' ∉ span F[X] (Set.range p) := by
       intro hmem; apply hq_out
       have hq_eq : q = q' + ∑ t : Fin (D - j),
           (if q9 (p t) ≤ d then C (c t) * X ^ (d - q9 (p t)) else 0) • p t := by simp [q']
@@ -1398,7 +1403,7 @@ lemma q55 {D j : ℕ} {A B : Matrix (Fin D) (Fin j) F}
         · rw [if_pos htd, mul_assoc, coeff_C_mul, coeff_X_pow_mul', if_pos (by omega)]
           simp [q8, q10, show d - (d - q9 (p t)) = q9 (p t) by omega]
         · rw [if_neg htd, zero_mul, coeff_zero, hc_zero t (by omega), zero_mul]
-      rw [Finset.sum_congr rfl (fun t _ => hterm t)]
+      rw [sum_congr rfl (fun t _ => hterm t)]
       have hcu := congr_fun hc u
       simp only [Finset.sum_apply, Pi.smul_apply, smul_eq_mul] at hcu
       rw [hcu]
@@ -1413,36 +1418,36 @@ lemma q55 {D j : ℕ} {A B : Matrix (Fin D) (Fin j) F}
 lemma q73 {D j : ℕ} {A B : Matrix (Fin D) (Fin j) F}
     (hA : Function.Injective A.mulVecLin) (hjD : j < D)
     {p : Fin (D - j) → (Fin D → F[X])}
-    (hp_ker : ∀ t, p t ∈ LinearMap.ker (q12 A B))
+    (hp_ker : ∀ t, p t ∈ ker (q12 A B))
     (hp_mono : Monotone (fun t => q9 (p t)))
-    (hp_min : ∀ t : Fin (D - j), ∀ q ∈ LinearMap.ker (q12 A B),
-      q ∉ Submodule.span F[X] (Set.range (fun i : Fin t.val => p ⟨i.val, lt_trans i.isLt t.isLt⟩)) →
+    (hp_min : ∀ t : Fin (D - j), ∀ q ∈ ker (q12 A B),
+      q ∉ span F[X] (Set.range (fun i : Fin t.val => p ⟨i.val, lt_trans i.isLt t.isLt⟩)) →
       q9 (p t) ≤ q9 q)
     (hp_ind : LinearIndependent F (fun t => q8 (p t))) :
     ∑ t : Fin (D - j), q9 (p t) ≤ j := by
   classical
   have hspan := q55 hA hjD hp_ker hp_mono hp_min hp_ind
-  let N : ℕ := Finset.univ.sup (fun t : Fin (D - j) => q9 (p t))
+  let N : ℕ := univ.sup (fun t : Fin (D - j) => q9 (p t))
   have hleN : ∀ t : Fin (D - j), q9 (p t) ≤ N :=
-    fun t => Finset.le_sup (f := fun t : Fin (D - j) => q9 (p t)) (Finset.mem_univ t)
+    fun t => le_sup (f := fun t : Fin (D - j) => q9 (p t)) (mem_univ t)
   haveI : ∀ t : Fin (D - j), Module.Finite F (degreeLT F (N + 1 - q9 (p t))) :=
     fun t => q50 (F := F) (N + 1 - q9 (p t))
   let L : (∀ t : Fin (D - j), degreeLT F (N + 1 - q9 (p t))) →ₗ[F] (Fin D → F[X]) :=
     { toFun := fun f => ∑ t : Fin (D - j), (f t).val • p t
       map_add' := fun f g => by
-        simp only [Pi.add_apply, Submodule.coe_add, add_smul, Finset.sum_add_distrib]
+        simp only [Pi.add_apply, Submodule.coe_add, add_smul, sum_add_distrib]
       map_smul' := fun c f => by
         simp only [Pi.smul_apply, SetLike.val_smul, RingHom.id_apply, Finset.smul_sum]
-        apply Finset.sum_congr rfl
+        apply sum_congr rfl
         intro t _
         exact smul_assoc c (f t).val (p t) }
   let KN : Submodule F (Fin D → F[X]) :=
-    Submodule.map (q23 (F := F) D N).subtype (LinearMap.ker (q21 A B N))
-  have hsub : KN ≤ LinearMap.range L := by
+    Submodule.map (q23 (F := F) D N).subtype (ker (q21 A B N))
+  have hsub : KN ≤ range L := by
     intro q hq
-    rcases Submodule.mem_map.mp hq with ⟨⟨qval, hq_bnd⟩, hq_ker, rfl⟩
-    have hq_ker' : qval ∈ LinearMap.ker (q12 A B) := by
-      rw [LinearMap.mem_ker] at hq_ker ⊢; exact congr_arg Subtype.val hq_ker
+    rcases mem_map.mp hq with ⟨⟨qval, hq_bnd⟩, hq_ker, rfl⟩
+    have hq_ker' : qval ∈ ker (q12 A B) := by
+      rw [mem_ker] at hq_ker ⊢; exact congr_arg Subtype.val hq_ker
     rcases q54 p (hspan qval hq_ker') with ⟨f, hf⟩
     have hqvdeg : q9 qval ≤ N := q24.mp hq_bnd
     have hf_deg : ∀ t : Fin (D - j), f t ∈ degreeLT F (N + 1 - q9 (p t)) := by
@@ -1454,33 +1459,33 @@ lemma q73 {D j : ℕ} {A B : Matrix (Fin D) (Fin j) F}
         rw [hf] at hvdeg_eq
         have hle_M : (f t).natDegree + q9 (p t) ≤ q9 qval := by
           rw [hvdeg_eq]
-          have := Finset.le_sup (f := fun t : Fin (D - j) =>
-            if f t = 0 then 0 else (f t).natDegree + q9 (p t)) (Finset.mem_univ t)
+          have := le_sup (f := fun t : Fin (D - j) =>
+            if f t = 0 then 0 else (f t).natDegree + q9 (p t)) (mem_univ t)
           simpa [hft] using this
         have hlt := hleN t
         rw [degree_eq_natDegree hft]
         exact Nat.cast_lt.mpr (by omega)
     exact ⟨fun t => ⟨f t, hf_deg t⟩, hf⟩
-  have hfin_dom : Module.finrank F (∀ t : Fin (D - j), degreeLT F (N + 1 - q9 (p t))) =
+  have hfin_dom : finrank F (∀ t : Fin (D - j), degreeLT F (N + 1 - q9 (p t))) =
       ∑ t : Fin (D - j), (N + 1 - q9 (p t)) := by
-    rw [Module.finrank_pi_fintype]
-    apply Finset.sum_congr rfl
+    rw [finrank_pi_fintype]
+    apply sum_congr rfl
     intro t _
-    rw [LinearEquiv.finrank_eq (degreeLTEquiv F (N + 1 - q9 (p t))), Module.finrank_pi,
+    rw [LinearEquiv.finrank_eq (degreeLTEquiv F (N + 1 - q9 (p t))), finrank_pi,
       Fintype.card_fin]
-  have hfin_rng : Module.finrank F (LinearMap.range L) ≤ ∑ t : Fin (D - j), (N + 1 - q9 (p t)) := by
-    rw [← hfin_dom]; exact LinearMap.finrank_range_le L
-  have hfin_KN : Module.finrank F KN = Module.finrank F (LinearMap.ker (q21 A B N)) :=
+  have hfin_rng : finrank F (range L) ≤ ∑ t : Fin (D - j), (N + 1 - q9 (p t)) := by
+    rw [← hfin_dom]; exact finrank_range_le L
+  have hfin_KN : finrank F KN = finrank F (ker (q21 A B N)) :=
     Submodule.finrank_map_subtype_eq _ _
-  have hfin_le : Module.finrank F KN ≤ Module.finrank F (LinearMap.range L) :=
-    Submodule.finrank_mono hsub
+  have hfin_le : finrank F KN ≤ finrank F (range L) :=
+    finrank_mono hsub
   have hge := q26 A B N
   have hsum_sub : (∑ t : Fin (D - j), (N + 1 - q9 (p t))) + (∑ t : Fin (D - j), q9 (p t)) =
       (D - j) * (N + 1) := by
-    rw [← Finset.sum_add_distrib]
+    rw [← sum_add_distrib]
     have h1 : ∀ t : Fin (D - j), (N + 1 - q9 (p t)) + q9 (p t) = N + 1 :=
       fun t => by have := hleN t; omega
-    rw [Finset.sum_congr rfl (fun t _ => h1 t), Finset.sum_const, Finset.card_univ,
+    rw [sum_congr rfl (fun t _ => h1 t), sum_const, card_univ,
       Fintype.card_fin, smul_eq_mul]
   have hD : D = (D - j) + j := by omega
   nlinarith
@@ -1489,98 +1494,98 @@ lemma q73 {D j : ℕ} {A B : Matrix (Fin D) (Fin j) F}
 noncomputable def q11 {D r : ℕ} (p : Fin r → (Fin D → F[X])) :
     (Fin D → F[X]) →ₗ[F[X]] (Fin r → F[X]) where
   toFun v t := ∑ u : Fin D, p t u * v u
-  map_add' v w := by funext t; simp [mul_add, Finset.sum_add_distrib]
+  map_add' v w := by funext t; simp [mul_add, sum_add_distrib]
   map_smul' f v := by
     funext t
     simp only [Pi.smul_apply, smul_eq_mul, RingHom.id_apply, Finset.mul_sum]
-    apply Finset.sum_congr rfl
+    apply sum_congr rfl
     intro u _; ring
 
 lemma q59 {D j r : ℕ} {A B : Matrix (Fin D) (Fin j) F}
-    {p : Fin r → (Fin D → F[X])} (hp_ker : ∀ t, p t ∈ LinearMap.ker (q12 A B))
+    {p : Fin r → (Fin D → F[X])} (hp_ker : ∀ t, p t ∈ ker (q12 A B))
     (u : Fin j → F[X]) : q11 p (pencil A B u) = 0 := by
   funext t
-  simp only [q11, LinearMap.coe_mk, AddHom.coe_mk, pencil, Matrix.mulVecLin_apply,
-    Matrix.mulVec, dotProduct, Matrix.add_apply, Matrix.smul_apply, Matrix.map_apply,
+  simp only [q11, coe_mk, AddHom.coe_mk, pencil, mulVecLin_apply,
+    mulVec, dotProduct, Matrix.add_apply, Matrix.smul_apply, map_apply,
     smul_eq_mul, Pi.zero_apply, Finset.mul_sum]
-  rw [Finset.sum_comm]
-  apply Finset.sum_eq_zero
+  rw [sum_comm]
+  apply sum_eq_zero
   intro i _
-  have hi := congr_fun (LinearMap.mem_ker.mp (hp_ker t)) i
-  simp only [q12, Matrix.mulVecLin_apply, Matrix.mulVec, dotProduct, Matrix.add_apply,
-    Matrix.smul_apply, Matrix.map_apply, Matrix.transpose_apply, smul_eq_mul, Pi.zero_apply] at hi
+  have hi := congr_fun (mem_ker.mp (hp_ker t)) i
+  simp only [q12, mulVecLin_apply, mulVec, dotProduct, Matrix.add_apply,
+    Matrix.smul_apply, map_apply, Matrix.transpose_apply, smul_eq_mul, Pi.zero_apply] at hi
   have hmul : ∑ x : Fin D, p t x * ((X * C (A x i) + C (B x i)) * u i) =
       (∑ x : Fin D, (X * C (A x i) + C (B x i)) * p t x) * u i := by
     rw [Finset.sum_mul]
-    apply Finset.sum_congr rfl
+    apply sum_congr rfl
     intro x _; ring
   rw [hmul, hi, zero_mul]
 
 lemma q31 {D j : ℕ} {A B : Matrix (Fin D) (Fin j) F}
     (hA : Function.Injective A.mulVecLin) (hjD : j < D)
     {p : Fin (D - j) → (Fin D → F[X])}
-    (hp_ker : ∀ t, p t ∈ LinearMap.ker (q12 A B))
+    (hp_ker : ∀ t, p t ∈ ker (q12 A B))
     (hp_ind : LinearIndependent F (fun t => q8 (p t)))
     (v : Fin D → F) (hv : ∀ t : Fin (D - j), ∑ u : Fin D, q8 (p t) u * v u = 0) :
-    v ∈ LinearMap.range A.mulVecLin := by
+    v ∈ range A.mulVecLin := by
   let L : (Fin D → F) →ₗ[F] (Fin (D - j) → F) :=
     { toFun := fun w t => ∑ u : Fin D, q8 (p t) u * w u
-      map_add' := fun w1 w2 => by ext t; simp [mul_add, Finset.sum_add_distrib]
+      map_add' := fun w1 w2 => by ext t; simp [mul_add, sum_add_distrib]
       map_smul' := fun c w => by
         ext t; simp only [Pi.smul_apply, smul_eq_mul, RingHom.id_apply, Finset.mul_sum]
-        apply Finset.sum_congr rfl; intro u _; ring }
+        apply sum_congr rfl; intro u _; ring }
   -- L is surjective because its transpose matrix has columns q8 (p t) which are linearly independent!
   let M : Matrix (Fin (D - j)) (Fin D) F := Matrix.of (fun t u => q8 (p t) u)
   have hL_eq : L = M.mulVecLin := by
-    ext v t; simp [L, M, Matrix.mulVec, dotProduct]
+    ext v t; simp [L, M, mulVec, dotProduct]
   have hMT_inj : Function.Injective Mᵀ.mulVecLin := by
-    rw [← LinearMap.ker_eq_bot, Submodule.eq_bot_iff]
+    rw [← ker_eq_bot, Submodule.eq_bot_iff]
     intro c hc
     have hsum : ∑ t : Fin (D - j), c t • q8 (p t) = 0 := by
       ext u
       have hu := congr_fun hc u
-      simp only [Matrix.mulVecLin_apply, Matrix.mulVec, dotProduct, Matrix.transpose_apply,
-        M, Matrix.of_apply, Pi.zero_apply] at hu
+      simp only [mulVecLin_apply, mulVec, dotProduct, Matrix.transpose_apply,
+        M, of_apply, Pi.zero_apply] at hu
       simp only [Finset.sum_apply, Pi.smul_apply, smul_eq_mul, Pi.zero_apply]
       convert hu using 1
-      apply Finset.sum_congr rfl; intro t _; ring
+      apply sum_congr rfl; intro t _; ring
     ext t
     exact (Fintype.linearIndependent_iff.mp hp_ind) c hsum t
   have hM_rank : M.rank = D - j := by
-    rw [← Matrix.rank_transpose, Matrix.rank, LinearMap.finrank_range_of_inj hMT_inj,
-      Module.finrank_pi, Fintype.card_fin]
-  have hkerL_fin : Module.finrank F (LinearMap.ker L) = j := by
-    have hrange : Module.finrank F (LinearMap.range L) = D - j := by
+    rw [← rank_transpose, Matrix.rank, finrank_range_of_inj hMT_inj,
+      finrank_pi, Fintype.card_fin]
+  have hkerL_fin : finrank F (ker L) = j := by
+    have hrange : finrank F (range L) = D - j := by
       rw [hL_eq, ← Matrix.rank, hM_rank]
-    have hfin := LinearMap.finrank_range_add_finrank_ker L
-    rw [hrange, Module.finrank_pi, Fintype.card_fin] at hfin
+    have hfin := finrank_range_add_finrank_ker L
+    rw [hrange, finrank_pi, Fintype.card_fin] at hfin
     omega
-  have hsub : LinearMap.range A.mulVecLin ≤ LinearMap.ker L := by
+  have hsub : range A.mulVecLin ≤ ker L := by
     rintro _ ⟨u, rfl⟩
-    rw [LinearMap.mem_ker]
+    rw [mem_ker]
     ext t
-    simp only [L, LinearMap.coe_mk, AddHom.coe_mk, Matrix.mulVecLin_apply, Matrix.mulVec,
+    simp only [L, coe_mk, AddHom.coe_mk, mulVecLin_apply, mulVec,
       dotProduct, Pi.zero_apply, Finset.mul_sum]
-    rw [Finset.sum_comm]
-    apply Finset.sum_eq_zero
+    rw [sum_comm]
+    apply sum_eq_zero
     intro i _
     have hi := congr_fun (q43 (hp_ker t)) i
-    simp only [Matrix.mulVec, dotProduct, Matrix.transpose_apply, Pi.zero_apply] at hi
+    simp only [mulVec, dotProduct, Matrix.transpose_apply, Pi.zero_apply] at hi
     have : ∑ x : Fin D, q8 (p t) x * (A x i * u i) =
         (∑ x : Fin D, A x i * q8 (p t) x) * u i := by
-      rw [Finset.sum_mul]; apply Finset.sum_congr rfl; intro x _; ring
+      rw [Finset.sum_mul]; apply sum_congr rfl; intro x _; ring
     rw [this, hi, zero_mul]
-  have heq : LinearMap.range A.mulVecLin = LinearMap.ker L := by
+  have heq : range A.mulVecLin = ker L := by
     apply Submodule.eq_of_le_of_finrank_eq hsub
-    rw [LinearMap.finrank_range_of_inj hA, Module.finrank_pi, Fintype.card_fin, hkerL_fin]
-  rw [heq, LinearMap.mem_ker]
+    rw [finrank_range_of_inj hA, finrank_pi, Fintype.card_fin, hkerL_fin]
+  rw [heq, mem_ker]
   ext t; exact hv t
 
 -- Key lemma: no nonzero constant vector lies in ker (q11 p)!
 lemma q39 {D j : ℕ} {A B : Matrix (Fin D) (Fin j) F}
     (hnd : q4 A B) (hjD : j < D)
     {p : Fin (D - j) → (Fin D → F[X])}
-    (hp_ker : ∀ t, p t ∈ LinearMap.ker (q12 A B))
+    (hp_ker : ∀ t, p t ∈ ker (q12 A B))
     (hp_ind : LinearIndependent F (fun t => q8 (p t)))
     (v : Fin D → F) (hv : q11 p (fun u => C (v u)) = 0) : v = 0 := by
   have hA_map : Function.Injective (A.map (algebraMap F (AC F))).mulVecLin := by
@@ -1589,12 +1594,12 @@ lemma q39 {D j : ℕ} {A B : Matrix (Fin D) (Fin j) F}
   have hA : Function.Injective A.mulVecLin := q7 A hA_map
   -- Any constant w in ker (q11 p) lies in range A.mulVecLin!
   have hmemA : ∀ w : Fin D → F, q11 p (fun u => C (w u)) = 0 →
-      w ∈ LinearMap.range A.mulVecLin := by
+      w ∈ range A.mulVecLin := by
     intro w hw
     apply q31 hA hjD hp_ker hp_ind
     intro t
     have ht := congr_arg (fun f : F[X] => f.coeff (q9 (p t))) (congr_fun hw t)
-    simp only [q11, LinearMap.coe_mk, AddHom.coe_mk, Pi.zero_apply, finsetSum_coeff,
+    simp only [q11, coe_mk, AddHom.coe_mk, Pi.zero_apply, finsetSum_coeff,
       coeff_mul_C, coeff_zero] at ht
     exact ht
   -- Define U = {u : Fin j → F | q11 p (C ∘ (A *ᵥ u)) = 0}
@@ -1604,7 +1609,7 @@ lemma q39 {D j : ℕ} {A B : Matrix (Fin D) (Fin j) F}
         change q11 p (fun x => C ((A *ᵥ (u1 + u2)) x)) = 0
         have heq : (fun x => C ((A *ᵥ (u1 + u2)) x)) =
             (fun x => C ((A *ᵥ u1) x)) + (fun x => C ((A *ᵥ u2) x)) := by
-          funext x; simp [Matrix.mulVec_add, map_add]
+          funext x; simp [mulVec_add, map_add]
         rw [heq, map_add, h1, h2, add_zero]
       zero_mem' := by
         change q11 p (fun x => C ((A *ᵥ 0) x)) = 0
@@ -1613,7 +1618,7 @@ lemma q39 {D j : ℕ} {A B : Matrix (Fin D) (Fin j) F}
       smul_mem' := fun c {u} hu => by
         change q11 p (fun x => C ((A *ᵥ (c • u)) x)) = 0
         have heq : (fun x => C ((A *ᵥ (c • u)) x)) = C c • (fun x => C ((A *ᵥ u) x)) := by
-          funext x; simp [Matrix.mulVec_smul, map_mul]
+          funext x; simp [mulVec_smul, map_mul]
         rw [heq, map_smul, hu, smul_zero] }
   -- For u ∈ U, B *ᵥ u ∈ ker (q11 p) ⊆ range A!
   have hBU : ∀ u ∈ U, ∃ u' ∈ U, A *ᵥ u' = B *ᵥ u := by
@@ -1623,25 +1628,24 @@ lemma q39 {D j : ℕ} {A B : Matrix (Fin D) (Fin j) F}
       have hsplit : pencil A B (fun i => C (u i)) =
           (X : F[X]) • (fun x => C ((A *ᵥ u) x)) + (fun x => C ((B *ᵥ u) x)) := by
         funext x
-        simp only [pencil, Matrix.mulVecLin_apply, Matrix.mulVec, dotProduct, Matrix.add_apply,
-          Matrix.smul_apply, Matrix.map_apply, smul_eq_mul, Pi.add_apply, Pi.smul_apply,
+        simp only [pencil, mulVecLin_apply, mulVec, dotProduct, Matrix.add_apply,
+          Matrix.smul_apply, map_apply, smul_eq_mul, Pi.add_apply, Pi.smul_apply,
           map_sum, map_mul, Finset.mul_sum]
-        rw [← Finset.sum_add_distrib]
-        apply Finset.sum_congr rfl; intro i _; ring
-      rw [hsplit, map_add, map_smul, hu, smul_zero, zero_add] at hpenc
-      exact hpenc
+        rw [← sum_add_distrib]
+        apply sum_congr rfl; intro i _; ring
+      rwa [hsplit, map_add, map_smul, hu, smul_zero, zero_add] at hpenc
     rcases hmemA (B *ᵥ u) hphiB with ⟨u', hu'⟩
-    simp only [Matrix.mulVecLin_apply] at hu'
+    simp only [mulVecLin_apply] at hu'
     refine ⟨u', ?_, hu'⟩
     change q11 p (fun x => C ((A *ᵥ u') x)) = 0
     rw [hu']; exact hphiB
   -- Show U = ⊥ using eigenvalue over AC F!
   have hUbot : U = ⊥ := by
     by_contra hUne
-    have hpos : 0 < Module.finrank F U := by
+    have hpos : 0 < finrank F U := by
       by_contra h0
       exact hUne (Submodule.finrank_eq_zero.mp (Nat.eq_zero_of_not_pos h0))
-    set m := Module.finrank F U
+    set m := finrank F U
     haveI : NeZero m := ⟨Nat.ne_of_gt hpos⟩
     -- Build T : U →ₗ[F] U with A *ᵥ (T u).val = B *ᵥ u.val
     choose Tf hTfU hTfEq using fun u : U => hBU u.val u.2
@@ -1649,12 +1653,12 @@ lemma q39 {D j : ℕ} {A B : Matrix (Fin D) (Fin j) F}
       { toFun := fun u => ⟨Tf u, hTfU u⟩
         map_add' := fun u1 u2 => Subtype.ext (hA (by
           change A *ᵥ Tf (u1 + u2) = A *ᵥ (Tf u1 + Tf u2)
-          rw [hTfEq, Matrix.mulVec_add, hTfEq, hTfEq, Submodule.coe_add, Matrix.mulVec_add]))
+          rw [hTfEq, mulVec_add, hTfEq, hTfEq, Submodule.coe_add, mulVec_add]))
         map_smul' := fun c u => Subtype.ext (hA (by
           change A *ᵥ Tf (c • u) = A *ᵥ (c • Tf u)
-          rw [hTfEq, Matrix.mulVec_smul, hTfEq, SetLike.val_smul, Matrix.mulVec_smul])) }
-    let e : Module.Basis (Fin m) F U := Module.finBasis F U
-    let MT : Matrix (Fin m) (Fin m) F := LinearMap.toMatrix e e T
+          rw [hTfEq, mulVec_smul, hTfEq, SetLike.val_smul, mulVec_smul])) }
+    let e : Basis (Fin m) F U := Module.finBasis F U
+    let MT : Matrix (Fin m) (Fin m) F := toMatrix e e T
     let E : Matrix (Fin j) (Fin m) F := Matrix.of (fun i a => (e a).val i)
     have hEA : A * E * MT = B * E := by
       ext x a
@@ -1665,33 +1669,33 @@ lemma q39 {D j : ℕ} {A B : Matrix (Fin D) (Fin j) F}
         have h2 := congr_arg Subtype.val h1
         simp only [AddSubmonoidClass.coe_finset_sum, SetLike.val_smul] at h2
         rw [h2]
-        apply Finset.sum_congr rfl
+        apply sum_congr rfl
         intro b _
         congr 1
         simp [MT, LinearMap.toMatrix_apply]
       rw [hrepr] at hx
-      simp only [Matrix.mulVec, dotProduct, Finset.sum_apply, Pi.smul_apply, smul_eq_mul] at hx
-      simp only [Matrix.mul_apply, E, Matrix.of_apply]
+      simp only [mulVec, dotProduct, Finset.sum_apply, Pi.smul_apply, smul_eq_mul] at hx
+      simp only [Matrix.mul_apply, E, of_apply]
       rw [← hx]
       simp_rw [Finset.sum_mul, Finset.mul_sum]
-      rw [Finset.sum_comm]
-      apply Finset.sum_congr rfl
+      rw [sum_comm]
+      apply sum_congr rfl
       intro b _
-      apply Finset.sum_congr rfl
+      apply sum_congr rfl
       intro i _; ring
     have hE_inj : Function.Injective E.mulVecLin := by
-      rw [← LinearMap.ker_eq_bot, Submodule.eq_bot_iff]
+      rw [← ker_eq_bot, Submodule.eq_bot_iff]
       intro w hw
       have hlin : ∑ a : Fin m, w a • e a = 0 := by
         apply Subtype.ext
         ext i
         have hi := congr_fun hw i
-        simp only [Matrix.mulVecLin_apply, Matrix.mulVec, dotProduct, E, Matrix.of_apply,
+        simp only [mulVecLin_apply, mulVec, dotProduct, E, of_apply,
           Pi.zero_apply] at hi
         simp only [AddSubmonoidClass.coe_finset_sum, SetLike.val_smul, Finset.sum_apply,
           Pi.smul_apply, smul_eq_mul, Submodule.coe_zero, Pi.zero_apply]
         convert hi using 1
-        apply Finset.sum_congr rfl; intro a _; ring
+        apply sum_congr rfl; intro a _; ring
       ext a
       exact (Fintype.linearIndependent_iff.mp e.linearIndependent) w hlin a
     have hE_map_inj := q20 E hE_inj
@@ -1711,16 +1715,16 @@ lemma q39 {D j : ℕ} {A B : Matrix (Fin D) (Fin j) F}
       rw [← Matrix.map_mul, ← Matrix.map_mul, ← Matrix.map_mul, hEA]
     have hBv : (B.map φ) *ᵥ vbar = μ • ((A.map φ) *ᵥ vbar) := by
       dsimp only [vbar]
-      rw [Matrix.mulVec_mulVec, ← hEA_map, ← Matrix.mulVec_mulVec, hw_eq,
-        Matrix.mulVec_smul, Matrix.mulVec_mulVec]
+      rw [mulVec_mulVec, ← hEA_map, ← mulVec_mulVec, hw_eq,
+        mulVec_smul, mulVec_mulVec]
     have hzero : ((-μ) • (A.map φ) + (1 : AC F) • (B.map φ)) *ᵥ vbar = 0 := by
-      rw [Matrix.add_mulVec, Matrix.smul_mulVec, Matrix.smul_mulVec, one_smul, hBv, neg_smul,
+      rw [add_mulVec, smul_mulVec, smul_mulVec, one_smul, hBv, neg_smul,
         neg_add_cancel]
     have hinj := (q3 A B).mp hnd (-μ) 1 (by simp)
     exact hvbar_ne (hinj (hzero.trans (map_zero _).symm))
   rcases hmemA v hv with ⟨u, rfl⟩
   have hu : u ∈ U := hv
-  rw [hUbot, Submodule.mem_bot] at hu
+  rw [hUbot, mem_bot] at hu
   simp [hu]
 
 end MinimalBasis
@@ -1739,29 +1743,29 @@ variable {F : Type*} [Field F]
 -- Snoc a column onto a Matrix (Fin D) (Fin j) R
 def q5 {R : Type*} {D j : ℕ} (A : Matrix (Fin D) (Fin j) R) (a : Fin D → R) :
     Matrix (Fin D) (Fin (j + 1)) R :=
-  Matrix.of (fun r c => Fin.lastCases (a r) (fun i => A r i) c)
+  Matrix.of (fun r c => lastCases (a r) (fun i => A r i) c)
 
 lemma q32 {R : Type*} {D j : ℕ} (A : Matrix (Fin D) (Fin j) R) (a : Fin D → R)
     (r : Fin D) (i : Fin j) : q5 A a r i.castSucc = A r i := by
   simp [q5]
 
 lemma q44 {R : Type*} {D j : ℕ} (A : Matrix (Fin D) (Fin j) R) (a : Fin D → R)
-    (r : Fin D) : q5 A a r (Fin.last j) = a r := by
+    (r : Fin D) : q5 A a r (last j) = a r := by
   simp [q5]
 
 lemma q34 {R K : Type*} [CommRing R] [CommRing K] {D j : ℕ} (φ : R →+* K)
     (A : Matrix (Fin D) (Fin j) R) (a : Fin D → R) :
     (q5 A a).map φ = q5 (A.map φ) (fun r => φ (a r)) := by
   ext r c
-  refine Fin.lastCases ?_ ?_ c
+  refine lastCases ?_ ?_ c
   · simp [q5]
   · intro i; simp [q5]
 
 lemma q16 {D j : ℕ} {K : Type*} [CommRing K]
     (A : Matrix (Fin D) (Fin j) K) (a : Fin D → K) (v : Fin (j + 1) → K) :
-    q5 A a *ᵥ v = A *ᵥ (fun i => v i.castSucc) + v (Fin.last j) • a := by
+    q5 A a *ᵥ v = A *ᵥ (fun i => v i.castSucc) + v (last j) • a := by
   ext r
-  simp only [Matrix.mulVec, dotProduct, Fin.sum_univ_castSucc, q32,
+  simp only [mulVec, dotProduct, Fin.sum_univ_castSucc, q32,
     q44, Pi.add_apply, Pi.smul_apply, smul_eq_mul]
   ring
 
@@ -1769,12 +1773,12 @@ lemma q16 {D j : ℕ} {K : Type*} [CommRing K]
 lemma q65 {D j : ℕ} {A B : Matrix (Fin D) (Fin j) F}
     (hnd : q4 A B) (hjD : j < D) :
     ∃ (p : Fin (D - j) → (Fin D → F[X])),
-      (∀ t, p t ∈ LinearMap.ker (q12 A B)) ∧
+      (∀ t, p t ∈ ker (q12 A B)) ∧
       (∑ t : Fin (D - j), q9 (p t) = j) ∧
       (∀ t : Fin (D - j), ∀ v : Fin D → F, q11 p (fun u => C (v u)) t ∈ degreeLT F (q9 (p t) + 1)) ∧
       (Function.Bijective (fun (v : Fin D → F) (t : Fin (D - j)) =>
         (⟨q11 p (fun u => C (v u)) t, by
-          simp only [q11, LinearMap.coe_mk, AddHom.coe_mk, mem_degreeLT]
+          simp only [q11, coe_mk, AddHom.coe_mk, mem_degreeLT]
           apply lt_of_le_of_lt (degree_sum_le _ _)
           rw [Finset.sup_lt_iff (WithBot.bot_lt_coe _)]
           intro u _
@@ -1786,11 +1790,11 @@ lemma q65 {D j : ℕ} {A B : Matrix (Fin D) (Fin j) F}
             by_cases hp0 : p t u = 0
             · simp [hp0]
             · rw [degree_eq_natDegree hp0]
-              exact WithBot.coe_lt_coe.mpr (Nat.lt_succ_of_le (q6 (p t) u))
+              exact WithBot.coe_lt_coe.mpr (lt_succ_of_le (q6 (p t) u))
           exact lt_of_le_of_lt h1 h2⟩ : degreeLT F (q9 (p t) + 1)))) ∧
       (Function.Surjective (q11 p)) ∧
-      (∀ v : Fin D → F[X], q11 p v = 0 ↔ v ∈ LinearMap.range (pencil A B)) ∧
-      (∀ a : Fin D → F, a ∉ LinearMap.range A.mulVecLin →
+      (∀ v : Fin D → F[X], q11 p v = 0 ↔ v ∈ range (pencil A B)) ∧
+      (∀ a : Fin D → F, a ∉ range A.mulVecLin →
         ∃ t : Fin (D - j), (q11 p (fun u => C (a u)) t).coeff (q9 (p t)) ≠ 0) := by
   have hA_map : Function.Injective (A.map (algebraMap F (AC F))).mulVecLin := by
     simpa using (q3 A B).mp hnd 1 0 (by simp)
@@ -1802,7 +1806,7 @@ lemma q65 {D j : ℕ} {A B : Matrix (Fin D) (Fin j) F}
   have hdeg_mem : ∀ (t : Fin (D - j)) (v : Fin D → F),
       q11 p (fun u => C (v u)) t ∈ degreeLT F (q9 (p t) + 1) := by
     intro t v
-    simp only [q11, LinearMap.coe_mk, AddHom.coe_mk, mem_degreeLT]
+    simp only [q11, coe_mk, AddHom.coe_mk, mem_degreeLT]
     apply lt_of_le_of_lt (degree_sum_le _ _)
     rw [Finset.sup_lt_iff (WithBot.bot_lt_coe _)]
     intro u _
@@ -1814,7 +1818,7 @@ lemma q65 {D j : ℕ} {A B : Matrix (Fin D) (Fin j) F}
       by_cases hp0 : p t u = 0
       · simp [hp0]
       · rw [degree_eq_natDegree hp0]
-        exact WithBot.coe_lt_coe.mpr (Nat.lt_succ_of_le (q6 (p t) u))
+        exact WithBot.coe_lt_coe.mpr (lt_succ_of_le (q6 (p t) u))
     exact lt_of_le_of_lt h1 h2
   -- F-linear map phiConst : (Fin D → F) →ₗ[F] (∀ t, degreeLT F (q9 (p t) + 1))
   let phiConst : (Fin D → F) →ₗ[F] (∀ t : Fin (D - j), degreeLT F (q9 (p t) + 1)) :=
@@ -1833,9 +1837,9 @@ lemma q65 {D j : ℕ} {A B : Matrix (Fin D) (Fin j) F}
         have heq : (fun u => C ((c • v) u)) = C c • (fun u => C (v u)) := by
           funext u; simp [map_mul]
         change q11 p (fun u => C ((c • v) u)) t = c • q11 p (fun u => C (v u)) t
-        rw [heq, map_smul, Pi.smul_apply, smul_eq_mul, Polynomial.smul_eq_C_mul] }
+        rw [heq, map_smul, Pi.smul_apply, smul_eq_mul, smul_eq_C_mul] }
   have hphiConst_inj : Function.Injective phiConst := by
-    rw [← LinearMap.ker_eq_bot, Submodule.eq_bot_iff]
+    rw [← ker_eq_bot, Submodule.eq_bot_iff]
     intro v hv
     apply q39 hnd hjD hp_ker hp_ind
     funext t
@@ -1843,23 +1847,22 @@ lemma q65 {D j : ℕ} {A B : Matrix (Fin D) (Fin j) F}
     exact congr_arg Subtype.val ht
   haveI : ∀ t : Fin (D - j), Module.Finite F (degreeLT F (q9 (p t) + 1)) :=
     fun t => q50 (F := F) (q9 (p t) + 1)
-  have hfin_cod : Module.finrank F (∀ t : Fin (D - j), degreeLT F (q9 (p t) + 1)) =
+  have hfin_cod : finrank F (∀ t : Fin (D - j), degreeLT F (q9 (p t) + 1)) =
       ∑ t : Fin (D - j), (q9 (p t) + 1) := by
-    rw [Module.finrank_pi_fintype]
-    apply Finset.sum_congr rfl
+    rw [finrank_pi_fintype]
+    apply sum_congr rfl
     intro t _
-    rw [LinearEquiv.finrank_eq (degreeLTEquiv F (q9 (p t) + 1)), Module.finrank_pi, Fintype.card_fin]
+    rw [LinearEquiv.finrank_eq (degreeLTEquiv F (q9 (p t) + 1)), finrank_pi, Fintype.card_fin]
   have hD_le : D ≤ ∑ t : Fin (D - j), (q9 (p t) + 1) := by
     have h1 := LinearMap.finrank_le_finrank_of_injective hphiConst_inj
-    rw [Module.finrank_pi, Fintype.card_fin, hfin_cod] at h1
-    exact h1
+    rwa [finrank_pi, Fintype.card_fin, hfin_cod] at h1
   have hsum_add : ∑ t : Fin (D - j), (q9 (p t) + 1) = (∑ t : Fin (D - j), q9 (p t)) + (D - j) := by
-    rw [Finset.sum_add_distrib, Finset.sum_const, Finset.card_univ, Fintype.card_fin, smul_eq_mul,
+    rw [sum_add_distrib, sum_const, card_univ, Fintype.card_fin, smul_eq_mul,
       mul_one]
   have hsum_eq : ∑ t : Fin (D - j), q9 (p t) = j := by omega
-  have hfin_eq : Module.finrank F (Fin D → F) =
-      Module.finrank F (∀ t : Fin (D - j), degreeLT F (q9 (p t) + 1)) := by
-    rw [Module.finrank_pi, Fintype.card_fin, hfin_cod, hsum_add, hsum_eq]; omega
+  have hfin_eq : finrank F (Fin D → F) =
+      finrank F (∀ t : Fin (D - j), degreeLT F (q9 (p t) + 1)) := by
+    rw [finrank_pi, Fintype.card_fin, hfin_cod, hsum_add, hsum_eq]; omega
   have hphiConst_bij : Function.Bijective phiConst :=
     ⟨hphiConst_inj, (LinearMap.injective_iff_surjective_of_finrank_eq_finrank hfin_eq).mp hphiConst_inj⟩
   -- Surjectivity of q11 p over F[X]: every basis vector Pi.single t 1 is in range phiConst!
@@ -1883,16 +1886,16 @@ lemma q65 {D j : ℕ} {A B : Matrix (Fin D) (Fin j) F}
     rw [map_sum]
     funext t
     simp only [map_smul, Finset.sum_apply, Pi.smul_apply, smul_eq_mul, he]
-    rw [Finset.sum_eq_single t]
+    rw [sum_eq_single t]
     · simp
     · intro t0 _ hne; simp [Pi.single_eq_of_ne (Ne.symm hne)]
-    · intro h; exact absurd (Finset.mem_univ t) h
+    · intro h; exact absurd (mem_univ t) h
   -- ker (q11 p) = range (pencil A B) by strong induction on q9 v!
-  have hker_eq : ∀ v : Fin D → F[X], q11 p v = 0 ↔ v ∈ LinearMap.range (pencil A B) := by
+  have hker_eq : ∀ v : Fin D → F[X], q11 p v = 0 ↔ v ∈ range (pencil A B) := by
     intro v
     constructor
     · suffices h : ∀ d : ℕ, ∀ v : Fin D → F[X], q9 v = d → q11 p v = 0 →
-          v ∈ LinearMap.range (pencil A B) by
+          v ∈ range (pencil A B) by
         exact h (q9 v) v rfl
       intro d
       induction d using Nat.strong_induction_on with
@@ -1902,7 +1905,7 @@ lemma q65 {D j : ℕ} {A B : Matrix (Fin D) (Fin j) F}
         · -- q9 v = 0 => v is constant!
           have hv_const : v = fun u => C ((v u).coeff 0) := by
             funext u
-            exact Polynomial.eq_C_of_natDegree_eq_zero (Nat.le_zero.mp (hd ▸ q6 v u))
+            exact eq_C_of_natDegree_eq_zero (le_zero.mp (hd ▸ q6 v u))
           rw [hv_const] at hv0 ⊢
           have h0 := q39 hnd hjD hp_ker hp_ind (fun u => (v u).coeff 0) hv0
           refine ⟨0, ?_⟩
@@ -1911,13 +1914,13 @@ lemma q65 {D j : ℕ} {A B : Matrix (Fin D) (Fin j) F}
           have hdot : ∀ t : Fin (D - j), ∑ u : Fin D, q8 (p t) u * q8 v u = 0 := by
             intro t
             have ht := congr_arg (fun f : F[X] => f.coeff (q9 (p t) + (d' + 1))) (congr_fun hv0 t)
-            simp only [q11, LinearMap.coe_mk, AddHom.coe_mk, Pi.zero_apply, finsetSum_coeff,
+            simp only [q11, coe_mk, AddHom.coe_mk, Pi.zero_apply, finsetSum_coeff,
               coeff_zero] at ht
             rw [← ht]
-            apply Finset.sum_congr rfl
+            apply sum_congr rfl
             intro u _
             rw [Polynomial.coeff_mul]
-            rw [Finset.sum_eq_single (q9 (p t), d' + 1)]
+            rw [sum_eq_single (q9 (p t), d' + 1)]
             · simp [q8, q10, hd]
             · intro x hx hne
               rw [Finset.HasAntidiagonal.mem_antidiagonal] at hx
@@ -1937,8 +1940,8 @@ lemma q65 {D j : ℕ} {A B : Matrix (Fin D) (Fin j) F}
           have hv'_le : q9 v' ≤ d' + 1 := by
             rw [q33]
             intro u
-            simp only [v', sub_term, Pi.sub_apply, pencil, Matrix.mulVecLin_apply, Matrix.mulVec,
-              dotProduct, Matrix.add_apply, Matrix.smul_apply, Matrix.map_apply, smul_eq_mul]
+            simp only [v', sub_term, Pi.sub_apply, pencil, mulVecLin_apply, mulVec,
+              dotProduct, Matrix.add_apply, Matrix.smul_apply, map_apply, smul_eq_mul]
             apply le_trans (natDegree_sub_le _ _)
             apply max_le
             · exact hd ▸ q6 v u
@@ -1954,8 +1957,8 @@ lemma q65 {D j : ℕ} {A B : Matrix (Fin D) (Fin j) F}
           have hv'_coeff : q10 v' (d' + 1) = 0 := by
             ext u
             simp only [v', sub_term, q10, Pi.sub_apply, coeff_sub, Pi.zero_apply,
-              pencil, Matrix.mulVecLin_apply, Matrix.mulVec, dotProduct, Matrix.add_apply,
-              Matrix.smul_apply, Matrix.map_apply, smul_eq_mul, finsetSum_coeff]
+              pencil, mulVecLin_apply, mulVec, dotProduct, Matrix.add_apply,
+              Matrix.smul_apply, map_apply, smul_eq_mul, finsetSum_coeff]
             have hterm : ∀ i : Fin j,
                 ((X * C (A u i) + C (B u i)) * (C (w i) * X ^ d')).coeff (d' + 1) = A u i * w i := by
               intro i
@@ -1964,9 +1967,9 @@ lemma q65 {D j : ℕ} {A B : Matrix (Fin D) (Fin j) F}
                 rw [map_mul, map_mul, pow_succ]; ring
               rw [hexp, coeff_add, coeff_C_mul, coeff_X_pow, if_pos rfl, mul_one,
                 coeff_C_mul, coeff_X_pow, if_neg (by omega), mul_zero, add_zero]
-            rw [Finset.sum_congr rfl (fun i _ => hterm i)]
+            rw [sum_congr rfl (fun i _ => hterm i)]
             have hwu := congr_fun hw u
-            simp only [Matrix.mulVecLin_apply, Matrix.mulVec, dotProduct, q8, q10, hd] at hwu
+            simp only [mulVecLin_apply, mulVec, dotProduct, q8, q10, hd] at hwu
             rw [hwu, sub_self]
           have hv'_lt : q9 v' < d' + 1 := by
             by_cases h0 : v' = 0
@@ -1981,7 +1984,7 @@ lemma q65 {D j : ℕ} {A B : Matrix (Fin D) (Fin j) F}
     · rintro ⟨u, rfl⟩
       exact q59 hp_ker u
   -- Nonvanishing of top coeff for a ∉ range A!
-  have ha_ne : ∀ a : Fin D → F, a ∉ LinearMap.range A.mulVecLin →
+  have ha_ne : ∀ a : Fin D → F, a ∉ range A.mulVecLin →
       ∃ t : Fin (D - j), (q11 p (fun u => C (a u)) t).coeff (q9 (p t)) ≠ 0 := by
     intro a ha
     by_contra hall
@@ -1990,7 +1993,7 @@ lemma q65 {D j : ℕ} {A B : Matrix (Fin D) (Fin j) F}
     apply q31 hA hjD hp_ker hp_ind a
     intro t
     have ht := hall t
-    simp only [q11, LinearMap.coe_mk, AddHom.coe_mk, finsetSum_coeff, coeff_mul_C] at ht
+    simp only [q11, coe_mk, AddHom.coe_mk, finsetSum_coeff, coeff_mul_C] at ht
     exact ht
   exact ⟨p, hp_ker, hsum_eq, hdeg_mem, hphiConst_bij, hphi_surj, hker_eq, ha_ne⟩
 
@@ -1998,10 +2001,10 @@ lemma q65 {D j : ℕ} {A B : Matrix (Fin D) (Fin j) F}
 lemma q40 {D j : ℕ} {A B : Matrix (Fin D) (Fin j) F}
     (hnd : q4 A B) (hjD : j < D)
     {p : Fin (D - j) → (Fin D → F[X])}
-    (hp_ker : ∀ t, p t ∈ LinearMap.ker (q12 A B))
+    (hp_ker : ∀ t, p t ∈ ker (q12 A B))
     (hphi_surj : Function.Surjective (q11 p))
-    (hker_eq : ∀ v : Fin D → F[X], q11 p v = 0 ↔ v ∈ LinearMap.range (pencil A B))
-    {a : Fin D → F} (ha : a ∉ LinearMap.range A.mulVecLin) (b : Fin D → F) :
+    (hker_eq : ∀ v : Fin D → F[X], q11 p v = 0 ↔ v ∈ range (pencil A B))
+    {a : Fin D → F} (ha : a ∉ range A.mulVecLin) (b : Fin D → F) :
     q4 (q5 A a) (q5 B b) ↔
       q15 (q11 p (fun u => X * C (a u) + C (b u))) := by
   let φ := algebraMap F (AC F)
@@ -2009,21 +2012,21 @@ lemma q40 {D j : ℕ} {A B : Matrix (Fin D) (Fin j) F}
     simpa using (q3 A B).mp hnd 1 0 (by simp)
   have hA : Function.Injective A.mulVecLin := q7 A hA_map
   have hAa_inj : Function.Injective (q5 A a).mulVecLin := by
-    rw [← LinearMap.ker_eq_bot, Submodule.eq_bot_iff]
+    rw [← ker_eq_bot, Submodule.eq_bot_iff]
     intro v hv
-    rw [LinearMap.mem_ker, Matrix.mulVecLin_apply, q16] at hv
-    by_cases hlast : v (Fin.last j) = 0
+    rw [mem_ker, mulVecLin_apply, q16] at hv
+    by_cases hlast : v (last j) = 0
     · rw [hlast, zero_smul, add_zero] at hv
       have hinit : (fun i : Fin j => v i.castSucc) = 0 := hA (hv.trans (map_zero _).symm)
       ext c
-      exact Fin.lastCases hlast (fun i => congr_fun hinit i) c
+      exact lastCases hlast (fun i => congr_fun hinit i) c
     · exfalso
       apply ha
-      refine ⟨-(v (Fin.last j))⁻¹ • (fun i => v i.castSucc), ?_⟩
-      change A *ᵥ (-(v (Fin.last j))⁻¹ • (fun i => v i.castSucc)) = a
-      rw [Matrix.mulVec_smul]
-      have h1 : v (Fin.last j) • a = -(A *ᵥ (fun i => v i.castSucc)) := eq_neg_of_add_eq_zero_right hv
-      have h2 := congr_arg (fun x => (v (Fin.last j))⁻¹ • x) h1
+      refine ⟨-(v (last j))⁻¹ • (fun i => v i.castSucc), ?_⟩
+      change A *ᵥ (-(v (last j))⁻¹ • (fun i => v i.castSucc)) = a
+      rw [mulVec_smul]
+      have h1 : v (last j) • a = -(A *ᵥ (fun i => v i.castSucc)) := eq_neg_of_add_eq_zero_right hv
+      have h2 := congr_arg (fun x => (v (last j))⁻¹ • x) h1
       simp only [smul_smul, inv_mul_cancel₀ hlast, one_smul, smul_neg] at h2
       rw [neg_smul, h2]
   have hAa_map_inj := q20 (q5 A a) hAa_inj
@@ -2033,16 +2036,16 @@ lemma q40 {D j : ℕ} {A B : Matrix (Fin D) (Fin j) F}
     by_contra hg1
     have hdeg_pos : 0 < g.natDegree := by
       by_contra h0
-      exact hg1 (Polynomial.eq_one_of_monic_natDegree_zero hgm (Nat.eq_zero_of_not_pos h0))
+      exact hg1 (eq_one_of_monic_natDegree_zero hgm (Nat.eq_zero_of_not_pos h0))
     have hmap_deg : (g.map φ).degree ≠ 0 := by
-      rw [Polynomial.degree_map_eq_of_injective φ.injective,
-        Polynomial.degree_eq_natDegree hgm.ne_zero]
+      rw [degree_map_eq_of_injective φ.injective,
+        degree_eq_natDegree hgm.ne_zero]
       intro h0
       have : g.natDegree = 0 := WithBot.coe_eq_coe.mp h0
       omega
     obtain ⟨lam, hlam⟩ := IsAlgClosed.exists_root (g.map φ) hmap_deg
     have haeval_g : aeval lam g = 0 := by
-      rw [Polynomial.aeval_def, Polynomial.eval₂_eq_eval_map]
+      rw [aeval_def, eval₂_eq_eval_map]
       exact hlam
     choose q hq using hg
     obtain ⟨w, hw⟩ := hphi_surj q
@@ -2053,33 +2056,33 @@ lemma q40 {D j : ℕ} {A B : Matrix (Fin D) (Fin j) F}
     rcases (hker_eq _).mp hphi_sub with ⟨u, hu⟩
     -- Apply aeval lam to both sides of hu!
     let v_ac : Fin (j + 1) → AC F :=
-      Fin.snoc (fun i : Fin j => -(aeval lam (u i))) (1 : AC F)
+      snoc (fun i : Fin j => -(aeval lam (u i))) (1 : AC F)
     have hv_ne : v_ac ≠ 0 := by
       intro h0
-      have := congr_fun h0 (Fin.last j)
+      have := congr_fun h0 (last j)
       simp [v_ac] at this
     have hker_v : (lam • (q5 A a).map φ + (1 : AC F) • (q5 B b).map φ) *ᵥ v_ac = 0 := by
-      rw [Matrix.add_mulVec, Matrix.smul_mulVec, Matrix.smul_mulVec, one_smul,
+      rw [add_mulVec, smul_mulVec, smul_mulVec, one_smul,
         q34, q34, q16, q16]
       ext r
       have hr := congr_arg (aeval lam) (congr_fun hu r)
-      rw [pencil, Matrix.mulVecLin_apply] at hr
-      simp only [Matrix.mulVec, dotProduct, Matrix.add_apply,
-        Matrix.smul_apply, Matrix.map_apply, smul_eq_mul, Pi.sub_apply, Pi.smul_apply,
+      rw [pencil, mulVecLin_apply] at hr
+      simp only [mulVec, dotProduct, Matrix.add_apply,
+        Matrix.smul_apply, map_apply, smul_eq_mul, Pi.sub_apply, Pi.smul_apply,
         map_sum, map_add, map_sub, map_mul, aeval_X, aeval_C, haeval_g, zero_mul, sub_zero] at hr
-      simp only [Pi.add_apply, Pi.smul_apply, Matrix.mulVec, dotProduct, Matrix.map_apply,
-        smul_eq_mul, v_ac, Fin.snoc_castSucc, Fin.snoc_last, one_smul, Pi.zero_apply]
+      simp only [Pi.add_apply, Pi.smul_apply, mulVec, dotProduct, map_apply,
+        smul_eq_mul, v_ac, snoc_castSucc, snoc_last, one_smul, Pi.zero_apply]
       rw [mul_add, Finset.mul_sum]
       have hrearr : (∑ i : Fin j, lam * (φ (A r i) * -aeval lam (u i))) + lam * φ (a r) +
           ((∑ i : Fin j, φ (B r i) * -aeval lam (u i)) + φ (b r)) =
           (∑ i : Fin j, (lam * (φ (A r i) * -aeval lam (u i)) + φ (B r i) * -aeval lam (u i))) +
           (lam * φ (a r) + φ (b r)) := by
-        rw [Finset.sum_add_distrib]; ring
+        rw [sum_add_distrib]; ring
       rw [hrearr]
       have hsum_eq : ∑ i : Fin j, (lam * (φ (A r i) * -aeval lam (u i)) + φ (B r i) * -aeval lam (u i)) =
           -(∑ i : Fin j, (lam * φ (A r i) + φ (B r i)) * aeval lam (u i)) := by
         rw [← Finset.sum_neg_distrib]
-        apply Finset.sum_congr rfl; intro i _; ring
+        apply sum_congr rfl; intro i _; ring
       rw [hsum_eq, hr]
       ring
     have hinj := (q3 (q5 A a) (q5 B b)).mp hnd' lam 1 (by simp)
@@ -2088,21 +2091,21 @@ lemma q40 {D j : ℕ} {A B : Matrix (Fin D) (Fin j) F}
     intro hcop
     rw [q3]
     intro c₁ c₂ hc
-    rw [← LinearMap.ker_eq_bot, Submodule.eq_bot_iff]
+    rw [← ker_eq_bot, Submodule.eq_bot_iff]
     intro v hv
-    rw [LinearMap.mem_ker] at hv
-    by_cases hlast : v (Fin.last j) = 0
-    · rw [Matrix.mulVecLin_apply, Matrix.add_mulVec, Matrix.smul_mulVec, Matrix.smul_mulVec,
+    rw [mem_ker] at hv
+    by_cases hlast : v (last j) = 0
+    · rw [mulVecLin_apply, add_mulVec, smul_mulVec, smul_mulVec,
         q34, q34, q16, q16, hlast] at hv
       simp only [zero_smul, add_zero] at hv
-      rw [← Matrix.smul_mulVec, ← Matrix.smul_mulVec, ← Matrix.add_mulVec] at hv
+      rw [← smul_mulVec, ← smul_mulVec, ← add_mulVec] at hv
       have hinit : (fun i : Fin j => v i.castSucc) = 0 :=
         ((q3 A B).mp hnd c₁ c₂ hc) (hv.trans (map_zero _).symm)
       ext c
-      exact Fin.lastCases hlast (fun i => congr_fun hinit i) c
+      exact lastCases hlast (fun i => congr_fun hinit i) c
     · by_cases hc2 : c₂ = 0
       · have hc1 : c₁ ≠ 0 := by intro h1; exact hc (Prod.ext h1 hc2)
-        rw [hc2, zero_smul, add_zero, Matrix.mulVecLin_apply, Matrix.smul_mulVec] at hv
+        rw [hc2, zero_smul, add_zero, mulVecLin_apply, smul_mulVec] at hv
         have hv0 : (q5 A a).map φ *ᵥ v = 0 := by
           have := congr_arg (fun x => c₁⁻¹ • x) hv
           simpa [smul_smul, inv_mul_cancel₀ hc1] using this
@@ -2110,66 +2113,65 @@ lemma q40 {D j : ℕ} {A B : Matrix (Fin D) (Fin j) F}
       · -- Normalize c₂ = 1, lam = c₁ / c₂, and show minpoly F lam divides every coordinate of q11!
         exfalso
         let lam : AC F := c₁ / c₂
-        let uvec : Fin j → AC F := fun i => -(v (Fin.last j))⁻¹ * v i.castSucc
+        let uvec : Fin j → AC F := fun i => -(v (last j))⁻¹ * v i.castSucc
         have hrel : ∀ r : Fin D, lam * φ (a r) + φ (b r) =
             ∑ i : Fin j, (lam * φ (A r i) + φ (B r i)) * uvec i := by
           intro r
           have hr := congr_fun hv r
-          rw [Matrix.mulVecLin_apply, Matrix.add_mulVec, Matrix.smul_mulVec, Matrix.smul_mulVec,
+          rw [mulVecLin_apply, add_mulVec, smul_mulVec, smul_mulVec,
             q34, q34, q16, q16] at hr
-          simp only [Pi.add_apply, Pi.smul_apply, Matrix.mulVec, dotProduct, Matrix.map_apply,
+          simp only [Pi.add_apply, Pi.smul_apply, mulVec, dotProduct, map_apply,
             smul_eq_mul, Pi.zero_apply] at hr
-          have hdiv := congr_arg (fun x => (c₂ * v (Fin.last j))⁻¹ * x) hr
+          have hdiv := congr_arg (fun x => (c₂ * v (last j))⁻¹ * x) hr
           simp only [mul_zero] at hdiv
-          have hc2v : c₂ * v (Fin.last j) ≠ 0 := mul_ne_zero hc2 hlast
-          have hlhs : (c₂ * v (Fin.last j))⁻¹ * (c₁ * (∑ i : Fin j, φ (A r i) * v i.castSucc +
-              v (Fin.last j) * φ (a r)) + c₂ * (∑ i : Fin j, φ (B r i) * v i.castSucc +
-              v (Fin.last j) * φ (b r))) =
+          have hc2v : c₂ * v (last j) ≠ 0 := mul_ne_zero hc2 hlast
+          have hlhs : (c₂ * v (last j))⁻¹ * (c₁ * (∑ i : Fin j, φ (A r i) * v i.castSucc +
+              v (last j) * φ (a r)) + c₂ * (∑ i : Fin j, φ (B r i) * v i.castSucc +
+              v (last j) * φ (b r))) =
               (lam * φ (a r) + φ (b r)) - ∑ i : Fin j, (lam * φ (A r i) + φ (B r i)) * uvec i := by
             simp only [lam, uvec]
-            have h1 : (c₂ * v (Fin.last j))⁻¹ * (c₁ * (v (Fin.last j) * φ (a r)) +
-                c₂ * (v (Fin.last j) * φ (b r))) = c₁ / c₂ * φ (a r) + φ (b r) := by
+            have h1 : (c₂ * v (last j))⁻¹ * (c₁ * (v (last j) * φ (a r)) +
+                c₂ * (v (last j) * φ (b r))) = c₁ / c₂ * φ (a r) + φ (b r) := by
               field_simp [hc2, hlast]
-            have h2 : (c₂ * v (Fin.last j))⁻¹ * (∑ i : Fin j, (c₁ * (φ (A r i) * v i.castSucc) +
+            have h2 : (c₂ * v (last j))⁻¹ * (∑ i : Fin j, (c₁ * (φ (A r i) * v i.castSucc) +
                 c₂ * (φ (B r i) * v i.castSucc))) =
-                -(∑ i : Fin j, (c₁ / c₂ * φ (A r i) + φ (B r i)) * (-(v (Fin.last j))⁻¹ * v i.castSucc)) := by
+                -(∑ i : Fin j, (c₁ / c₂ * φ (A r i) + φ (B r i)) * (-(v (last j))⁻¹ * v i.castSucc)) := by
               rw [Finset.mul_sum, ← Finset.sum_neg_distrib]
-              apply Finset.sum_congr rfl
+              apply sum_congr rfl
               intro i _
               field_simp [hc2, hlast]
-            have hrearr : (c₂ * v (Fin.last j))⁻¹ * (c₁ * (∑ i : Fin j, φ (A r i) * v i.castSucc +
-                v (Fin.last j) * φ (a r)) + c₂ * (∑ i : Fin j, φ (B r i) * v i.castSucc +
-                v (Fin.last j) * φ (b r))) =
-                (c₂ * v (Fin.last j))⁻¹ * (c₁ * (v (Fin.last j) * φ (a r)) +
-                  c₂ * (v (Fin.last j) * φ (b r))) +
-                (c₂ * v (Fin.last j))⁻¹ * (∑ i : Fin j, (c₁ * (φ (A r i) * v i.castSucc) +
+            have hrearr : (c₂ * v (last j))⁻¹ * (c₁ * (∑ i : Fin j, φ (A r i) * v i.castSucc +
+                v (last j) * φ (a r)) + c₂ * (∑ i : Fin j, φ (B r i) * v i.castSucc +
+                v (last j) * φ (b r))) =
+                (c₂ * v (last j))⁻¹ * (c₁ * (v (last j) * φ (a r)) +
+                  c₂ * (v (last j) * φ (b r))) +
+                (c₂ * v (last j))⁻¹ * (∑ i : Fin j, (c₁ * (φ (A r i) * v i.castSucc) +
                   c₂ * (φ (B r i) * v i.castSucc))) := by
-              rw [Finset.sum_add_distrib, ← Finset.mul_sum, ← Finset.mul_sum]; ring
+              rw [sum_add_distrib, ← Finset.mul_sum, ← Finset.mul_sum]; ring
             rw [hrearr, h1, h2]; ring
-          rw [hlhs, sub_eq_zero] at hdiv
-          exact hdiv
+          rwa [hlhs, sub_eq_zero] at hdiv
         -- Show aeval lam (q11 p (X a + b) t) = 0 for all t!
         have haeval0 : ∀ t : Fin (D - j),
             aeval lam (q11 p (fun u => X * C (a u) + C (b u)) t) = 0 := by
           intro t
-          simp only [q11, LinearMap.coe_mk, AddHom.coe_mk, map_sum, map_add, map_mul,
+          simp only [q11, coe_mk, AddHom.coe_mk, map_sum, map_add, map_mul,
             aeval_X, aeval_C]
           have h1 : ∑ r : Fin D, aeval lam (p t r) * (lam * φ (a r) + φ (b r)) =
               ∑ r : Fin D, aeval lam (p t r) * ∑ i : Fin j, (lam * φ (A r i) + φ (B r i)) * uvec i := by
-            apply Finset.sum_congr rfl; intro r _; rw [hrel r]
+            apply sum_congr rfl; intro r _; rw [hrel r]
           rw [h1]
           simp_rw [Finset.mul_sum]
-          rw [Finset.sum_comm]
-          apply Finset.sum_eq_zero
+          rw [sum_comm]
+          apply sum_eq_zero
           intro i _
-          have hi := congr_arg (aeval lam) (congr_fun (LinearMap.mem_ker.mp (hp_ker t)) i)
-          rw [q12, Matrix.mulVecLin_apply] at hi
-          simp only [Matrix.mulVec, dotProduct, Matrix.add_apply,
-            Matrix.smul_apply, Matrix.map_apply, Matrix.transpose_apply, smul_eq_mul,
+          have hi := congr_arg (aeval lam) (congr_fun (mem_ker.mp (hp_ker t)) i)
+          rw [q12, mulVecLin_apply] at hi
+          simp only [mulVec, dotProduct, Matrix.add_apply,
+            Matrix.smul_apply, map_apply, Matrix.transpose_apply, smul_eq_mul,
             map_sum, map_add, map_mul, aeval_X, aeval_C, Pi.zero_apply, map_zero] at hi
           have hfac : ∑ r : Fin D, aeval lam (p t r) * ((lam * φ (A r i) + φ (B r i)) * uvec i) =
               (∑ r : Fin D, (lam * φ (A r i) + φ (B r i)) * aeval lam (p t r)) * uvec i := by
-            rw [Finset.sum_mul]; apply Finset.sum_congr rfl; intro r _; ring
+            rw [Finset.sum_mul]; apply sum_congr rfl; intro r _; ring
           rw [hfac, hi, zero_mul]
         have halg : IsIntegral F lam := (Algebra.IsAlgebraic.isAlgebraic lam).isIntegral
         have hmin_monic : (minpoly F lam).Monic := minpoly.monic halg
@@ -2195,8 +2197,8 @@ variable {F : Type*} [Field F] [Fintype F]
 -- the number of b : Fin D → F such that q4 (q5 A a) (q5 B b) is q^D - q^(j + 1)!
 lemma q74 {D j : ℕ} {A B : Matrix (Fin D) (Fin j) F}
     (hnd : q4 A B) (hjD : j < D)
-    {a : Fin D → F} (ha : a ∉ LinearMap.range A.mulVecLin) :
-    (Finset.univ.filter (fun b : Fin D → F => q4 (q5 A a) (q5 B b))).card =
+    {a : Fin D → F} (ha : a ∉ range A.mulVecLin) :
+    (univ.filter (fun b : Fin D → F => q4 (q5 A a) (q5 B b))).card =
       Fintype.card F ^ D - Fintype.card F ^ (j + 1) := by
   obtain ⟨p, hp_ker, hsum_eq, hdeg_mem, hphiConst_bij, hphi_surj, hker_eq, ha_ne⟩ :=
     q65 hnd hjD
@@ -2220,7 +2222,7 @@ lemma q74 {D j : ℕ} {A B : Matrix (Fin D) (Fin j) F}
   let shift : ∀ t : Fin (D - j), degreeLT F (d t + 1) :=
     fun t => ⟨X * q11 p (fun u => C (a u)) t - C (α t) * X ^ (d t + 1), hshift_mem t⟩
   letI : ∀ t : Fin (D - j), Fintype (degreeLT F (d t + 1)) :=
-    fun t => Fintype.ofEquiv (Fin (d t + 1) → F) (degreeLTEquiv F (d t + 1)).symm.toEquiv
+    fun t => ofEquiv (Fin (d t + 1) → F) (degreeLTEquiv F (d t + 1)).symm.toEquiv
   -- Build bijection (Fin D → F) ≃ (∀ t, degreeLT F (d t + 1)) sending b ↦ shift + phiConst b!
   let e_base : (Fin D → F) ≃ (∀ t : Fin (D - j), degreeLT F (d t + 1)) :=
     Equiv.ofBijective _ hphiConst_bij
@@ -2245,23 +2247,23 @@ lemma q74 {D j : ℕ} {A B : Matrix (Fin D) (Fin j) F}
         fun t => C (α t) * X ^ (d t + 1) + (e b t).val := funext (he_val b)
     rw [hfun]
   -- Transfer card via bijection e!
-  have hcard_eq : (Finset.univ.filter (fun b : Fin D → F =>
+  have hcard_eq : (univ.filter (fun b : Fin D → F =>
       q4 (q5 A a) (q5 B b))).card =
-      (Finset.univ.filter (fun R : ∀ t : Fin (D - j), degreeLT F (d t + 1) =>
+      (univ.filter (fun R : ∀ t : Fin (D - j), degreeLT F (d t + 1) =>
         q15 (fun t => C (α t) * X ^ (d t + 1) + (R t).val))).card := by
     apply Finset.card_bij (fun b _ => e b)
     · intro b hb
-      simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hb ⊢
+      simp only [mem_filter, mem_univ, true_and] at hb ⊢
       exact (hiff b).mp hb
     · intro b1 _ b2 _ h; exact e.injective h
     · intro R hR
-      simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hR
+      simp only [mem_filter, mem_univ, true_and] at hR
       refine ⟨e.symm R, ?_, e.apply_symm_apply R⟩
-      simp only [Finset.mem_filter, Finset.mem_univ, true_and]
+      simp only [mem_filter, mem_univ, true_and]
       rw [hiff, e.apply_symm_apply]; exact hR
   rw [hcard_eq, q66 d α hα]
   have hsum_d1 : ∑ t : Fin (D - j), (d t + 1) = D := by
-    rw [Finset.sum_add_distrib, Finset.sum_const, Finset.card_univ, Fintype.card_fin, smul_eq_mul,
+    rw [sum_add_distrib, sum_const, card_univ, Fintype.card_fin, smul_eq_mul,
       mul_one]
     change (∑ t : Fin (D - j), q9 (p t)) + (D - j) = D
     rw [hsum_eq]; omega
@@ -2291,26 +2293,26 @@ lemma q19 {n m D : ℕ} (hD : D ≤ n)
     · intro h
       ext r
       have hr := congr_fun h ⟨r.val, lt_of_lt_of_le r.isLt hD⟩
-      simpa [q30, Matrix.mulVec, dotProduct] using hr
+      simpa [q30, mulVec, dotProduct] using hr
     · intro h
       ext r
       by_cases hlt : r.val < D
       · have hr := congr_fun h ⟨r.val, hlt⟩
-        simpa [q30, Matrix.mulVec, dotProduct] using hr
+        simpa [q30, mulVec, dotProduct] using hr
       · push Not at hlt
-        simp only [Matrix.mulVec, dotProduct, Matrix.add_apply, Matrix.smul_apply,
-          Matrix.map_apply, smul_eq_mul, Pi.zero_apply]
-        apply Finset.sum_eq_zero
+        simp only [mulVec, dotProduct, Matrix.add_apply, Matrix.smul_apply,
+          map_apply, smul_eq_mul, Pi.zero_apply]
+        apply sum_eq_zero
         intro j _
         rw [hA0 r j hlt, hB0 r j hlt, map_zero, mul_zero, mul_zero, add_zero, zero_mul]
   constructor
   · intro h c₁ c₂ hc
-    rw [← LinearMap.ker_eq_bot, Submodule.eq_bot_iff]
+    rw [← ker_eq_bot, Submodule.eq_bot_iff]
     intro v hv
     have hv' : (c₁ • A.map φ + c₂ • B.map φ) *ᵥ v = 0 := (h_eq c₁ c₂ v).mpr hv
     exact h c₁ c₂ hc (hv'.trans (map_zero _).symm)
   · intro h c₁ c₂ hc
-    rw [← LinearMap.ker_eq_bot, Submodule.eq_bot_iff]
+    rw [← ker_eq_bot, Submodule.eq_bot_iff]
     intro v hv
     have hv' : (c₁ • (q30 D hD A).map φ + c₂ • (q30 D hD B).map φ) *ᵥ v = 0 :=
       (h_eq c₁ c₂ v).mp hv
@@ -2319,38 +2321,38 @@ lemma q19 {n m D : ℕ} (hD : D ≤ n)
 -- Deleting the last column preserves q4!
 lemma q47 {n m : ℕ} {A B : Matrix (Fin n) (Fin m) F}
     {a b : Fin n → F} (h : q4 (q5 A a) (q5 B b)) :
-    q4 A B ∧ a ∉ LinearMap.range A.mulVecLin := by
+    q4 A B ∧ a ∉ range A.mulVecLin := by
   let φ := algebraMap F (AC F)
   have hnd : q4 A B := by
     rw [q3] at h ⊢
     intro c₁ c₂ hc
-    rw [← LinearMap.ker_eq_bot, Submodule.eq_bot_iff]
+    rw [← ker_eq_bot, Submodule.eq_bot_iff]
     intro v hv
-    let v' : Fin (m + 1) → AC F := Fin.snoc v 0
+    let v' : Fin (m + 1) → AC F := snoc v 0
     have hv' : (c₁ • (q5 A a).map φ + c₂ • (q5 B b).map φ) *ᵥ v' = 0 := by
-      rw [Matrix.add_mulVec, Matrix.smul_mulVec, Matrix.smul_mulVec,
+      rw [add_mulVec, smul_mulVec, smul_mulVec,
         q34, q34, q16, q16]
-      simp only [v', Fin.snoc_castSucc, Fin.snoc_last, zero_smul, add_zero]
-      rw [← Matrix.smul_mulVec, ← Matrix.smul_mulVec, ← Matrix.add_mulVec]
+      simp only [v', snoc_castSucc, snoc_last, zero_smul, add_zero]
+      rw [← smul_mulVec, ← smul_mulVec, ← add_mulVec]
       exact hv
     have hv'0 : v' = 0 := h c₁ c₂ hc (hv'.trans (map_zero _).symm)
     ext i
     have := congr_fun hv'0 i.castSucc
     simpa [v'] using this
-  have ha : a ∉ LinearMap.range A.mulVecLin := by
+  have ha : a ∉ range A.mulVecLin := by
     rintro ⟨u, hu⟩
-    simp only [Matrix.mulVecLin_apply] at hu
+    simp only [mulVecLin_apply] at hu
     have hAa_inj : Function.Injective (q5 A a).mulVecLin :=
       q7 (q5 A a)
         (by simpa using (q3 _ _).mp h 1 0 (by simp))
-    let w : Fin (m + 1) → F := Fin.snoc u (-1)
+    let w : Fin (m + 1) → F := snoc u (-1)
     have hw0 : (q5 A a).mulVecLin w = 0 := by
-      rw [Matrix.mulVecLin_apply, q16]
-      simp only [w, Fin.snoc_castSucc, Fin.snoc_last, neg_smul, one_smul]
+      rw [mulVecLin_apply, q16]
+      simp only [w, snoc_castSucc, snoc_last, neg_smul, one_smul]
       change A *ᵥ u + -(a) = 0
       rw [hu, add_neg_cancel]
     have hw : w = 0 := hAa_inj (hw0.trans (map_zero _).symm)
-    have := congr_fun hw (Fin.last m)
+    have := congr_fun hw (last m)
     simp [w] at this
   exact ⟨hnd, ha⟩
 
@@ -2358,8 +2360,8 @@ lemma q47 {n m : ℕ} {A B : Matrix (Fin n) (Fin m) F}
 lemma q75 {n m D : ℕ} (hD : D ≤ n) (hmD : m ≤ D)
     {A : Matrix (Fin n) (Fin m) F} (hA : Function.Injective A.mulVecLin)
     (hA0 : ∀ (r : Fin n) (j : Fin m), D ≤ r.val → A r j = 0) :
-    (Finset.univ.filter (fun a : Fin n → F =>
-      (∀ r : Fin n, D ≤ r.val → a r = 0) ∧ a ∉ LinearMap.range A.mulVecLin)).card =
+    (univ.filter (fun a : Fin n → F =>
+      (∀ r : Fin n, D ≤ r.val → a r = 0) ∧ a ∉ range A.mulVecLin)).card =
       Fintype.card F ^ D - Fintype.card F ^ m := by
   -- Bijection between {a | ∀ r ≥ D, a r = 0} and (Fin D → F)
   let W : Submodule F (Fin n → F) :=
@@ -2367,10 +2369,10 @@ lemma q75 {n m D : ℕ} (hD : D ≤ n) (hmD : m ≤ D)
       add_mem' := fun {a1 a2} h1 h2 r hr => by simp [h1 r hr, h2 r hr]
       zero_mem' := fun r _ => rfl
       smul_mem' := fun c {a} ha r hr => by simp [ha r hr] }
-  have hsub : LinearMap.range A.mulVecLin ≤ W := by
+  have hsub : range A.mulVecLin ≤ W := by
     rintro _ ⟨u, rfl⟩ r hr
-    simp only [Matrix.mulVecLin_apply, Matrix.mulVec, dotProduct]
-    apply Finset.sum_eq_zero
+    simp only [mulVecLin_apply, mulVec, dotProduct]
+    apply sum_eq_zero
     intro j _
     rw [hA0 r j hr, zero_mul]
   let eW : W ≃ₗ[F] (Fin D → F) :=
@@ -2385,26 +2387,26 @@ lemma q75 {n m D : ℕ} (hD : D ≤ n) (hmD : m ≤ D)
         · simp [h]
         · simp [h, a.2 r (Nat.not_lt.mp h)]
       right_inv := fun v => by ext r; simp [r.isLt] }
-  have hcardW : (Finset.univ.filter (fun a : Fin n → F => a ∈ W)).card = Fintype.card F ^ D := by
+  have hcardW : (univ.filter (fun a : Fin n → F => a ∈ W)).card = Fintype.card F ^ D := by
     rw [← Fintype.card_subtype]
     rw [Fintype.card_congr eW.toEquiv]
     simp [Fintype.card_pi]
-  have hcardR : (Finset.univ.filter (fun a : Fin n → F => a ∈ LinearMap.range A.mulVecLin)).card =
+  have hcardR : (univ.filter (fun a : Fin n → F => a ∈ range A.mulVecLin)).card =
       Fintype.card F ^ m := by
-    have himg : Finset.univ.filter (fun a : Fin n → F => a ∈ LinearMap.range A.mulVecLin) =
-        Finset.univ.image A.mulVecLin := by
+    have himg : univ.filter (fun a : Fin n → F => a ∈ range A.mulVecLin) =
+        univ.image A.mulVecLin := by
       ext a; simp [LinearMap.mem_range]
-    rw [himg, Finset.card_image_of_injective _ hA, Finset.card_univ]
+    rw [himg, card_image_of_injective _ hA, card_univ]
     simp [Fintype.card_pi]
-  have hsdiff : Finset.univ.filter (fun a : Fin n → F =>
-      (∀ r : Fin n, D ≤ r.val → a r = 0) ∧ a ∉ LinearMap.range A.mulVecLin) =
-      (Finset.univ.filter (fun a : Fin n → F => a ∈ W)) \
-      (Finset.univ.filter (fun a : Fin n → F => a ∈ LinearMap.range A.mulVecLin)) := by
+  have hsdiff : univ.filter (fun a : Fin n → F =>
+      (∀ r : Fin n, D ≤ r.val → a r = 0) ∧ a ∉ range A.mulVecLin) =
+      (univ.filter (fun a : Fin n → F => a ∈ W)) \
+      (univ.filter (fun a : Fin n → F => a ∈ range A.mulVecLin)) := by
     ext a; simp [W]
-  have hsub_fin : Finset.univ.filter (fun a : Fin n → F => a ∈ LinearMap.range A.mulVecLin) ⊆
-      Finset.univ.filter (fun a : Fin n → F => a ∈ W) := by
+  have hsub_fin : univ.filter (fun a : Fin n → F => a ∈ range A.mulVecLin) ⊆
+      univ.filter (fun a : Fin n → F => a ∈ W) := by
     intro a ha
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and] at ha ⊢
+    simp only [mem_filter, mem_univ, true_and] at ha ⊢
     exact hsub ha
   rw [hsdiff, Finset.card_sdiff_of_subset hsub_fin, hcardW, hcardR]
 
@@ -2439,21 +2441,21 @@ theorem card_nondegenerate_rect (n m : ℕ) (lam mu : Fin m → ℕ)
     -- Split (M1, M2) into ((M1', M2'), a, b) via q5!
     let S_prev := {P : Matrix (Fin n) (Fin m) F × Matrix (Fin n) (Fin m) F //
       q27 lam' P.1 ∧ q27 mu' P.2 ∧ q4 P.1 P.2}
-    let D1 := n - lam (Fin.last m)
-    let D2 := n - mu (Fin.last m)
-    have hD1_le : D1 ≤ n := Nat.sub_le _ _
-    have hD2_le : D2 ≤ n := Nat.sub_le _ _
-    have hlam_last := hlam_bnd (Fin.last m)
-    have hmu_last := hmu_bnd (Fin.last m)
+    let D1 := n - lam (last m)
+    let D2 := n - mu (last m)
+    have hD1_le : D1 ≤ n := sub_le _ _
+    have hD2_le : D2 ≤ n := sub_le _ _
+    have hlam_last := hlam_bnd (last m)
+    have hmu_last := hmu_bnd (last m)
     simp only [Fin.val_last] at hlam_last hmu_last
     have hm_le_D1 : m ≤ D1 := by omega
     have hm_lt_D2 : m < D2 := by omega
-    have hD1_le_D2 : D1 ≤ D2 := by have := hle (Fin.last m); omega
+    have hD1_le_D2 : D1 ≤ D2 := by have := hle (last m); omega
     -- Rewrite LHS as sum over P ∈ S_prev, a ∈ good_a(P), b ∈ good_b(P, a)
     let S_cur := {M : Matrix (Fin n) (Fin (m + 1)) F × Matrix (Fin n) (Fin (m + 1)) F //
       q27 lam M.1 ∧ q27 mu M.2 ∧ q4 M.1 M.2}
     let FiberA (P : S_prev) :=
-      {a : Fin n → F // (∀ r : Fin n, D1 ≤ r.val → a r = 0) ∧ a ∉ LinearMap.range P.val.1.mulVecLin}
+      {a : Fin n → F // (∀ r : Fin n, D1 ≤ r.val → a r = 0) ∧ a ∉ range P.val.1.mulVecLin}
     let FiberB (P : S_prev) (a : FiberA P) :=
       {b : Fin n → F // (∀ r : Fin n, D2 ≤ r.val → b r = 0) ∧
         q4 (q5 P.val.1 a.val) (q5 P.val.2 b)}
@@ -2462,30 +2464,30 @@ theorem card_nondegenerate_rect (n m : ℕ) (lam mu : Fin m → ℕ)
       { toFun := fun M =>
           let M1' : Matrix (Fin n) (Fin m) F := Matrix.of (fun r i => M.val.1 r i.castSucc)
           let M2' : Matrix (Fin n) (Fin m) F := Matrix.of (fun r i => M.val.2 r i.castSucc)
-          let a : Fin n → F := fun r => M.val.1 r (Fin.last m)
-          let b : Fin n → F := fun r => M.val.2 r (Fin.last m)
+          let a : Fin n → F := fun r => M.val.1 r (last m)
+          let b : Fin n → F := fun r => M.val.2 r (last m)
           have hM1 : q5 M1' a = M.val.1 := by
-            ext r c; refine Fin.lastCases ?_ ?_ c <;> simp [q5, M1', a]
+            ext r c; refine lastCases ?_ ?_ c <;> simp [q5, M1', a]
           have hM2 : q5 M2' b = M.val.2 := by
-            ext r c; refine Fin.lastCases ?_ ?_ c <;> simp [q5, M2', b]
-          have hnd_split : q4 M1' M2' ∧ a ∉ LinearMap.range M1'.mulVecLin :=
+            ext r c; refine lastCases ?_ ?_ c <;> simp [q5, M2', b]
+          have hnd_split : q4 M1' M2' ∧ a ∉ range M1'.mulVecLin :=
             q47 (hM1.symm ▸ hM2.symm ▸ M.2.2.2)
           let P : S_prev := ⟨(M1', M2'),
             fun r i hr => M.2.1 r i.castSucc hr,
             fun r i hr => M.2.2.1 r i.castSucc hr,
             hnd_split.1⟩
           let a_sub : FiberA P := ⟨a,
-            fun r hr => M.2.1 r (Fin.last m) (by omega),
+            fun r hr => M.2.1 r (last m) (by omega),
             hnd_split.2⟩
           let b_sub : FiberB P a_sub := ⟨b,
-            fun r hr => M.2.2.1 r (Fin.last m) (by omega),
+            fun r hr => M.2.2.1 r (last m) (by omega),
             hM1.symm ▸ hM2.symm ▸ M.2.2.2⟩
           ⟨P, a_sub, b_sub⟩
         invFun := fun ⟨P, a, b⟩ =>
           ⟨(q5 P.val.1 a.val, q5 P.val.2 b.val),
             by
               intro r c
-              refine Fin.lastCases ?_ ?_ c
+              refine lastCases ?_ ?_ c
               · intro hr
                 simp only [q44]
                 exact a.2.1 r (by dsimp only [D1]; omega)
@@ -2494,7 +2496,7 @@ theorem card_nondegenerate_rect (n m : ℕ) (lam mu : Fin m → ℕ)
                 exact P.2.1 r i hr,
             by
               intro r c
-              refine Fin.lastCases ?_ ?_ c
+              refine lastCases ?_ ?_ c
               · intro hr
                 simp only [q44]
                 exact b.2.1 r (by dsimp only [D2]; omega)
@@ -2504,7 +2506,7 @@ theorem card_nondegenerate_rect (n m : ℕ) (lam mu : Fin m → ℕ)
             b.2.2⟩
         left_inv := fun M => by
           apply Subtype.ext; apply Prod.ext <;> ext r c <;>
-            refine Fin.lastCases ?_ ?_ c <;> simp [q5]
+            refine lastCases ?_ ?_ c <;> simp [q5]
         right_inv := fun ⟨P, a, b⟩ => by
           rcases P with ⟨⟨M1', M2'⟩, hP⟩
           rcases a with ⟨av, ha⟩
@@ -2513,7 +2515,7 @@ theorem card_nondegenerate_rect (n m : ℕ) (lam mu : Fin m → ℕ)
               (a1 a2 : Fin n → F)
               (h1 : A1 = M1') (h2 : A2 = M2') (h3 : a1 = av) (h4 : a2 = bv)
               (hP' : q27 lam' A1 ∧ q27 mu' A2 ∧ q4 A1 A2)
-              (ha' : (∀ r : Fin n, D1 ≤ r.val → a1 r = 0) ∧ a1 ∉ LinearMap.range A1.mulVecLin)
+              (ha' : (∀ r : Fin n, D1 ≤ r.val → a1 r = 0) ∧ a1 ∉ range A1.mulVecLin)
               (hb' : (∀ r : Fin n, D2 ≤ r.val → a2 r = 0) ∧
                 q4 (q5 A1 a1) (q5 A2 a2)),
               (⟨⟨(A1, A2), hP'⟩, ⟨⟨a1, ha'⟩, ⟨a2, hb'⟩⟩⟩ :
@@ -2531,14 +2533,14 @@ theorem card_nondegenerate_rect (n m : ℕ) (lam mu : Fin m → ℕ)
       have hP1_zero : ∀ (r : Fin n) (i : Fin m), D2 ≤ r.val → P.val.1 r i = 0 := by
         intro r i hr
         apply P.2.1 r i
-        have h1 : mu (Fin.last m) ≤ lam (Fin.last m) := hle (Fin.last m)
-        have h2 : lam (Fin.last m) ≤ lam i.castSucc := hlam_anti (Fin.le_last _)
+        have h1 : mu (last m) ≤ lam (last m) := hle (last m)
+        have h2 : lam (last m) ≤ lam i.castSucc := hlam_anti (le_last _)
         dsimp only [D2, lam'] at hr ⊢
         omega
       have hP2_zero : ∀ (r : Fin n) (i : Fin m), D2 ≤ r.val → P.val.2 r i = 0 := by
         intro r i hr
         apply P.2.2.1 r i
-        have h2 : mu (Fin.last m) ≤ mu i.castSucc := hmu_anti (Fin.le_last _)
+        have h2 : mu (last m) ≤ mu i.castSucc := hmu_anti (le_last _)
         dsimp only [D2, mu'] at hr ⊢
         omega
       have ha_zero : ∀ r : Fin n, D2 ≤ r.val → a.val r = 0 :=
@@ -2548,18 +2550,18 @@ theorem card_nondegenerate_rect (n m : ℕ) (lam mu : Fin m → ℕ)
       let a_top : Fin D2 → F := fun r => a.val ⟨r.val, lt_of_lt_of_le r.isLt hD2_le⟩
       have hnd_top : q4 A_top B_top :=
         (q19 hD2_le hP1_zero hP2_zero).mp P.2.2.2
-      have ha_top : a_top ∉ LinearMap.range A_top.mulVecLin := by
+      have ha_top : a_top ∉ range A_top.mulVecLin := by
         rintro ⟨u, hu⟩
         apply a.2.2
         refine ⟨u, ?_⟩
         ext r
         by_cases hlt : r.val < D2
         · have hr := congr_fun hu ⟨r.val, hlt⟩
-          simpa [A_top, a_top, q30, Matrix.mulVec, dotProduct] using hr
+          simpa [A_top, a_top, q30, mulVec, dotProduct] using hr
         · push Not at hlt
           rw [ha_zero r hlt]
-          simp only [Matrix.mulVecLin_apply, Matrix.mulVec, dotProduct]
-          apply Finset.sum_eq_zero
+          simp only [mulVecLin_apply, mulVec, dotProduct]
+          apply sum_eq_zero
           intro i _; rw [hP1_zero r i hlt, zero_mul]
       -- Equivalence between FiberB P a and {b_top : Fin D2 → F // q4 (q5 A_top a_top) (q5 B_top b_top)}!
       let eB : FiberB P a ≃
@@ -2567,16 +2569,16 @@ theorem card_nondegenerate_rect (n m : ℕ) (lam mu : Fin m → ℕ)
         { toFun := fun b =>
             ⟨fun r => b.val ⟨r.val, lt_of_lt_of_le r.isLt hD2_le⟩, by
               have hsnoc1 : q30 D2 hD2_le (q5 P.val.1 a.val) = q5 A_top a_top := by
-                ext r c; refine Fin.lastCases ?_ ?_ c <;> simp [q30, q5, A_top, a_top]
+                ext r c; refine lastCases ?_ ?_ c <;> simp [q30, q5, A_top, a_top]
               have hsnoc2 : q30 D2 hD2_le (q5 P.val.2 b.val) =
                   q5 B_top (fun r => b.val ⟨r.val, lt_of_lt_of_le r.isLt hD2_le⟩) := by
-                ext r c; refine Fin.lastCases ?_ ?_ c <;> simp [q30, q5, B_top]
+                ext r c; refine lastCases ?_ ?_ c <;> simp [q30, q5, B_top]
               rw [← hsnoc1, ← hsnoc2]
               refine (q19 hD2_le ?_ ?_).mp b.2.2
-              · intro r c hr; refine Fin.lastCases ?_ ?_ c
+              · intro r c hr; refine lastCases ?_ ?_ c
                 · simpa [q5] using ha_zero r hr
                 · intro i; simpa [q5] using hP1_zero r i hr
-              · intro r c hr; refine Fin.lastCases ?_ ?_ c
+              · intro r c hr; refine lastCases ?_ ?_ c
                 · simpa [q5] using b.2.1 r hr
                 · intro i; simpa [q5] using hP2_zero r i hr⟩
           invFun := fun b_top =>
@@ -2584,18 +2586,18 @@ theorem card_nondegenerate_rect (n m : ℕ) (lam mu : Fin m → ℕ)
               fun r hr => by simp [Nat.not_lt.mpr hr],
               by
                 refine (q19 hD2_le ?_ ?_).mpr ?_
-                · intro r c hr; refine Fin.lastCases ?_ ?_ c
+                · intro r c hr; refine lastCases ?_ ?_ c
                   · simpa [q5] using ha_zero r hr
                   · intro i; simpa [q5] using hP1_zero r i hr
-                · intro r c hr; refine Fin.lastCases ?_ ?_ c
+                · intro r c hr; refine lastCases ?_ ?_ c
                   · simp [q5, Nat.not_lt.mpr hr]
                   · intro i; simpa [q5] using hP2_zero r i hr
                 · have hsnoc1 : q30 D2 hD2_le (q5 P.val.1 a.val) = q5 A_top a_top := by
-                    ext r c; refine Fin.lastCases ?_ ?_ c <;> simp [q30, q5, A_top, a_top]
+                    ext r c; refine lastCases ?_ ?_ c <;> simp [q30, q5, A_top, a_top]
                   have hsnoc2 : q30 D2 hD2_le
                       (q5 P.val.2 (fun r => if h : r.val < D2 then b_top.val ⟨r.val, h⟩ else 0)) =
                       q5 B_top b_top.val := by
-                    ext r c; refine Fin.lastCases ?_ ?_ c <;> simp [q30, q5, B_top]
+                    ext r c; refine lastCases ?_ ?_ c <;> simp [q30, q5, B_top]
                   rw [hsnoc1, hsnoc2]; exact b_top.2⟩
           left_inv := fun b => by
             apply Subtype.ext; ext r
@@ -2614,7 +2616,7 @@ theorem card_nondegenerate_rect (n m : ℕ) (lam mu : Fin m → ℕ)
       have hP1_zero : ∀ (r : Fin n) (i : Fin m), D1 ≤ r.val → P.val.1 r i = 0 := by
         intro r i hr
         apply P.2.1 r i
-        have h2 : lam (Fin.last m) ≤ lam i.castSucc := hlam_anti (Fin.le_last _)
+        have h2 : lam (last m) ≤ lam i.castSucc := hlam_anti (le_last _)
         dsimp only [D1, lam'] at hr ⊢
         omega
       rw [Fintype.card_subtype]
@@ -2627,8 +2629,8 @@ theorem card_nondegenerate_rect (n m : ℕ) (lam mu : Fin m → ℕ)
           (Fintype.card F ^ D2 - Fintype.card F ^ (m + 1)) := by
       intro P
       rw [Fintype.card_sigma]
-      simp only [hcard_B P, Finset.sum_const, Finset.card_univ, smul_eq_mul, hcard_A P]
-    simp only [hinner, Finset.sum_const, Finset.card_univ, smul_eq_mul]
+      simp only [hcard_B P, sum_const, card_univ, smul_eq_mul, hcard_A P]
+    simp only [hinner, sum_const, card_univ, smul_eq_mul]
     rw [← Nat.card_eq_fintype_card, hih, Fin.prod_univ_castSucc]
     simp only [lam', mu', D1, D2, Fin.val_castSucc, Fin.val_last]
 
@@ -2665,11 +2667,11 @@ lemma rhs_rewrite (q k : ℕ) (hq : 1 ≤ q) (lam mu : Fin k → ℕ)
     | zero => simp
     | succ m ih =>
       rw [Finset.sum_range_succ, ih]; ring
-  rw [← hsum, ← Finset.prod_pow_eq_pow_sum]
+  rw [← hsum, ← prod_pow_eq_pow_sum]
   have h2k : (q - 1) ^ (2 * k) = ∏ _j : Fin k, ((q - 1) * (q - 1)) := by
-    rw [Finset.prod_const, Finset.card_univ, Fintype.card_fin, ← sq, ← pow_mul, mul_comm]
-  rw [h2k, ← Finset.prod_mul_distrib, ← Finset.prod_mul_distrib, ← Finset.prod_mul_distrib]
-  apply Finset.prod_congr rfl
+    rw [Finset.prod_const, card_univ, Fintype.card_fin, ← sq, ← pow_mul, mul_comm]
+  rw [h2k, ← prod_mul_distrib, ← prod_mul_distrib, ← prod_mul_distrib]
+  apply prod_congr rfl
   intro j _
   have hl := hlam j
   have hm := hmu j

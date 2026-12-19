@@ -13,14 +13,14 @@ namespace OMA.ProverW35
 theorem noapk (S : Set ℕ) (k : ℕ) (hk : 2 ≤ k) (hS : S.IsAPOfLengthFree (k : ℕ∞))
     (a d : ℕ) (hd : 0 < d) (h : ∀ n, n < k → a + n * d ∈ S) : False := by
   set t : Set ℕ := {a + n • d | (n : ℕ) (_ : (n : ℕ∞) < (k : ℕ∞))} with ht
-  have htF : t = ↑((Finset.range k).image (fun n => a + n * d)) := by
+  have htF : t = ↑((range k).image (fun n => a + n * d)) := by
     ext x
-    simp only [ht, Set.mem_setOf_eq, Finset.coe_image, Finset.coe_range, Set.mem_image,
+    simp only [ht, Set.mem_setOf_eq, coe_image, coe_range, Set.mem_image,
       Set.mem_Iio, smul_eq_mul, Nat.cast_lt, exists_prop]
   have hsub : t ⊆ S := by
     intro x hx
     rw [htF] at hx
-    simp only [Finset.coe_image, Finset.coe_range, Set.mem_image, Set.mem_Iio] at hx
+    simp only [coe_image, coe_range, Set.mem_image, Set.mem_Iio] at hx
     obtain ⟨n, hn, rfl⟩ := hx
     exact h n hn
   have hinj : Function.Injective (fun n : ℕ => a + n * d) := by
@@ -30,11 +30,11 @@ theorem noapk (S : Set ℕ) (k : ℕ) (hk : 2 ≤ k) (hS : S.IsAPOfLengthFree (k
   have hap : t.IsAPOfLength (k : ℕ∞) := by
     refine ⟨a, d, ?_, rfl⟩
     show Set.encard t = _
-    rw [htF, Set.encard_coe_eq_coe_finsetCard, Finset.card_image_of_injective _ hinj,
-      Finset.card_range]
+    rw [htF, Set.encard_coe_eq_coe_finsetCard, card_image_of_injective _ hinj,
+      card_range]
   have h1 := hS t hsub hap
-  have : (k : ℕ∞) ≤ (1 : ℕ) := by exact_mod_cast h1
-  have := Nat.cast_le.mp this
+  have : (k : ℕ∞) ≤ (1 : ℕ) := mod_cast h1
+  have := Nat.cast_le.1 this
   omega
 
 theorem lift (k m : ℕ) [NeZero m] (hk : 2 ≤ k) (S : Finset ℕ) (L W : ℕ)
@@ -45,7 +45,7 @@ theorem lift (k m : ℕ) [NeZero m] (hk : 2 ≤ k) (S : Finset ℕ) (L W : ℕ)
   have h' : ∀ i : ℕ, ∃ x : ℕ, i < k → x ∈ S ∧ (x : ZMod m) = a + (i : ZMod m) * d := by
     intro i
     by_cases hi : i < k
-    · obtain ⟨x, hxS, hxe⟩ := Finset.mem_image.mp (h i hi)
+    · obtain ⟨x, hxS, hxe⟩ := mem_image.1 (h i hi)
       exact ⟨x, fun _ => ⟨hxS, hxe⟩⟩
     · exact ⟨0, fun h => absurd h hi⟩
   choose y hy using h'
@@ -64,8 +64,8 @@ theorem lift (k m : ℕ) [NeZero m] (hk : 2 ≤ k) (S : Finset ℕ) (L W : ℕ)
     have b4 := hbd _ (hy 0 (by omega)).1
     have hz : ((((y (i + 1) : ℤ) - y i) - e : ℤ) : ZMod m) = 0 := by
       rw [Int.cast_sub, hdiff i hi, he, hdiff 0 (by omega), sub_self]
-    obtain ⟨c, hc⟩ := (ZMod.intCast_zmod_eq_zero_iff_dvd _ _).mp hz
-    have hm' : (2 * (W : ℤ)) < m := by exact_mod_cast hm
+    obtain ⟨c, hc⟩ := (ZMod.intCast_zmod_eq_zero_iff_dvd _ _).1 hz
+    have hm' : (2 * (W : ℤ)) < m := mod_cast hm
     have hc0 : c = 0 := by
       by_contra hne
       rcases lt_or_gt_of_ne hne with hlt | hgt
@@ -90,42 +90,33 @@ theorem lift (k m : ℕ) [NeZero m] (hk : 2 ≤ k) (S : Finset ℕ) (L W : ℕ)
       push_cast
       linarith
   by_cases he0 : e = 0
-  · have := hdiff 0 (by omega)
-    rw [← this]
-    have h10 : ((y (0 + 1) : ℤ) - y 0) = e := rfl
-    rw [h10, he0, Int.cast_zero]
+  · rw [← hdiff 0 (by omega), show ((y (0 + 1) : ℤ) - y 0) = e from rfl, he0, Int.cast_zero]
   · exfalso
     rcases lt_or_gt_of_ne he0 with hneg | hpos
     · set s := (-e).toNat with hs
       have hs' : (s : ℤ) = -e := Int.toNat_of_nonneg (by omega)
       refine noapk (S : Set ℕ) k (by omega) hSfree (y (k - 1)) s (by omega) ?_
       intro n hn
-      have hm := hy (k - 1 - n) (by omega)
       have hval : y (k - 1) + n * s = y (k - 1 - n) := by
-        have h1 := hlin (k - 1) (by omega)
-        have h2 := hlin (k - 1 - n) (by omega)
         have hk1 : ((k - 1 : ℕ) : ℤ) = ((k - 1 - n : ℕ) : ℤ) + n := by
           rw [← Nat.cast_add]; congr 1; omega
         zify
-        rw [h1, h2, hs', hk1]
+        rw [hlin (k - 1) (by omega), hlin (k - 1 - n) (by omega), hs', hk1]
         ring
-      rw [hval]
-      exact hm.1
+      exact hval ▸ (hy (k - 1 - n) (by omega)).1
     · set s := e.toNat with hs
       have hs' : (s : ℤ) = e := Int.toNat_of_nonneg (by omega)
       refine noapk (S : Set ℕ) k (by omega) hSfree (y 0) s (by omega) ?_
       intro n hn
       have hval : y 0 + n * s = y n := by
-        have h1 := hlin n hn
         zify
-        rw [h1, hs']
-      rw [hval]
-      exact (hy n hn).1
+        rw [hlin n hn, hs']
+      exact hval ▸ (hy n hn).1
 
 theorem card_img (m : ℕ) (S : Finset ℕ) (L W : ℕ)
     (hbd : ∀ x ∈ S, L ≤ x ∧ x ≤ L + W) (hm : W < m) :
     (S.image (fun x : ℕ => (x : ZMod m))).card = S.card := by
-  apply Finset.card_image_of_injOn
+  apply card_image_of_injOn
   intro x hx y hy hxy
   have hx' := hbd x hx; have hy' := hbd y hy
   simp only at hxy
@@ -139,7 +130,7 @@ theorem card_img (m : ℕ) (S : Finset ℕ) (L W : ℕ)
     rw [sub_eq_zero, ZMod.natCast_eq_natCast_iff']
     exact hxy
   obtain ⟨c, hc⟩ := hd
-  have hm' : (W : ℤ) < m := by exact_mod_cast hm
+  have hm' : (W : ℤ) < m := mod_cast hm
   have hc0 : c = 0 := by
     by_contra hne
     rcases lt_or_gt_of_ne hne with hlt | hgt
@@ -156,31 +147,31 @@ theorem card_img (m : ℕ) (S : Finset ℕ) (L W : ℕ)
 
 theorem emb30 : ∀ k M : ℕ, 4 ≤ k → ∀ B : Finset ℕ, B ⊆ Finset.Icc 1 M →
     (B : Set ℕ).IsAPOfLengthFree k → ∃ S : Finset (ZMod (4 * M + 1)), S.card = B.card ∧
-      ((S ×ˢ (Finset.univ : Finset (ZMod (4 * M + 1)))).filter
-        (fun p => ∀ i ∈ Finset.range k, p.1 + i • p.2 ∈ S)).card ≤ M := by
+      ((S ×ˢ (univ : Finset (ZMod (4 * M + 1)))).filter
+        (fun p => ∀ i ∈ range k, p.1 + i • p.2 ∈ S)).card ≤ M := by
   intro k M hk B hBsub hBfree
   haveI : NeZero (4 * M + 1) := ⟨by omega⟩
   have hbd : ∀ x ∈ B, 1 ≤ x ∧ x ≤ 1 + (M - 1) := fun x hx => by
-    have := Finset.mem_Icc.mp (hBsub hx); omega
+    have := mem_Icc.1 (hBsub hx); omega
   have hS := card_img (4 * M + 1) B 1 (M - 1) hbd (by omega)
   refine ⟨B.image (fun x : ℕ => (x : ZMod (4 * M + 1))), hS, ?_⟩
   have hBM : B.card ≤ M := by simpa using Finset.card_le_card hBsub
   calc ((B.image (fun x : ℕ => (x : ZMod (4 * M + 1))) ×ˢ
-        (Finset.univ : Finset (ZMod (4 * M + 1)))).filter
-        (fun p => ∀ i ∈ Finset.range k,
+        (univ : Finset (ZMod (4 * M + 1)))).filter
+        (fun p => ∀ i ∈ range k,
           p.1 + i • p.2 ∈ B.image (fun x : ℕ => (x : ZMod (4 * M + 1))))).card
       ≤ (B.image (fun x : ℕ => (x : ZMod (4 * M + 1))) ×ˢ
           ({0} : Finset (ZMod (4 * M + 1)))).card := by
-        apply Finset.card_le_card
+        apply card_le_card
         intro p hp
-        rw [Finset.mem_filter, Finset.mem_product] at hp
-        rw [Finset.mem_product, Finset.mem_singleton]
+        rw [mem_filter, mem_product] at hp
+        rw [mem_product, mem_singleton]
         refine ⟨hp.1.1, ?_⟩
         refine lift k (4 * M + 1) (by omega) B 1 (M - 1) hbd (by omega) hBfree p.1 p.2 ?_
         intro i hi
-        have := hp.2 i (Finset.mem_range.mpr hi)
+        have := hp.2 i (mem_range.2 hi)
         rwa [nsmul_eq_mul] at this
-    _ = B.card := by rw [Finset.card_product, Finset.card_singleton, mul_one, hS]
+    _ = B.card := by rw [card_product, card_singleton, mul_one, hS]
     _ ≤ M := hBM
 
 end OMA.ProverW35

@@ -1,9 +1,11 @@
 import OMAReductions.R_Green37_green_37_lower_bound_R1_H1_R1_H1_R1_H1_R1
 import Mathlib.Data.ZMod.Basic
 import Mathlib.NumberTheory.Bertrand
+open ZMod (val_lt)
+open Nat (mod_eq_of_lt)
+open Finset
 
 -- Step H2 of reduction Green37.green_37_lower_bound.R1.H1.R1.H1.R1.H1.R1
--- Credit: @estebanlearns
 -- Unwrap-and-fold from the finite plane ZMod p × ZMod p into the line ZMod P:
 -- a K-AP Kakeya set S ⊆ ZMod p × ZMod p is lifted digit-wise to ℕ (at most K^2 lifts per point),
 -- folded by (x, y) ↦ x + p y, and reduced modulo a Bertrand prime p^2 < P ≤ 2 p^2.
@@ -15,31 +17,16 @@ import Mathlib.NumberTheory.Bertrand
 
 lemma zmod_natCast_inj_lt {q : ℕ} {a b : ℕ}
     (ha : a < q) (hb : b < q) (h : (a : ZMod q) = (b : ZMod q)) : a = b := by
-  have half : ∀ u v : ℕ, v ≤ u → u < q → (u : ZMod q) = (v : ZMod q) → u = v := by
-    intro u v hvu huq huv
-    have hadd : v + (u - v) = u := by omega
-    have hcast : ((v + (u - v) : ℕ) : ZMod q) = (u : ZMod q) := congr_arg Nat.cast hadd
-    rw [Nat.cast_add, huv] at hcast
-    have hc0 : ((u - v : ℕ) : ZMod q) = 0 :=
-      add_left_cancel (hcast.trans (add_zero (v : ZMod q)).symm)
-    obtain ⟨k, hk⟩ := (CharP.cast_eq_zero_iff (ZMod q) q (u - v)).mp hc0
-    by_cases hk0 : k = 0
-    · subst hk0
-      omega
-    · have hqk : q * 1 ≤ q * k := Nat.mul_le_mul_left q (by omega)
-      omega
-  rcases le_total b a with hba | hab
-  · exact half a b hba ha h
-  · exact (half b a hab hb h.symm).symm
+  rwa [ZMod.natCast_eq_natCast_iff', mod_eq_of_lt ha, mod_eq_of_lt hb] at h
 
 lemma base_encode_inj {M : ℕ} {p₁ p₂ : ℕ × ℕ}
     (hp₁ : p₁.1 < M) (hp₂ : p₂.1 < M)
     (heq : p₁.1 + M * p₁.2 = p₂.1 + M * p₂.2) : p₁ = p₂ := by
   have hM_pos : 0 < M := by omega
   have hm1 : (p₁.1 + M * p₁.2) % M = p₁.1 := by
-    rw [Nat.add_mul_mod_self_left, Nat.mod_eq_of_lt hp₁]
+    rw [Nat.add_mul_mod_self_left, mod_eq_of_lt hp₁]
   have hm2 : (p₂.1 + M * p₂.2) % M = p₂.1 := by
-    rw [Nat.add_mul_mod_self_left, Nat.mod_eq_of_lt hp₂]
+    rw [Nat.add_mul_mod_self_left, mod_eq_of_lt hp₂]
   have hfst : p₁.1 = p₂.1 := by rw [← hm1, ← hm2, heq]
   have hmul : M * p₁.2 = M * p₂.2 := by omega
   have hsnd : p₁.2 = p₂.2 := Nat.eq_of_mul_eq_mul_left hM_pos hmul
@@ -78,34 +65,34 @@ theorem OMA.solution : OMA.R_Green37_green_37_lower_bound_R1_H1_R1_H1_R1_H1_R1.H
   let enc : ZMod p × ZMod p → ℕ := fun x => x.1.val + p * x.2.val
   let lift : (ZMod p × ZMod p) × (ℕ × ℕ) → ZMod P := fun z =>
     ((z.1.1.val + p * z.2.1 + p * (z.1.2.val + p * z.2.2) : ℕ) : ZMod P)
-  let A : Finset (ZMod P) := (S ×ˢ (Finset.range K ×ˢ Finset.range K)).image lift
+  let A : Finset (ZMod P) := (S ×ˢ (range K ×ˢ range K)).image lift
   let D : Finset (ZMod P) :=
-    ((Finset.univ : Finset (ZMod p × ZMod p)).erase 0).image (fun x => ((enc x : ℕ) : ZMod P))
+    ((univ : Finset (ZMod p × ZMod p)).erase 0).image (fun x => ((enc x : ℕ) : ZMod P))
   have hA_card : A.card ≤ K ^ 2 * S.card := by
-    have h1 : A.card ≤ (S ×ˢ (Finset.range K ×ˢ Finset.range K)).card := Finset.card_image_le
-    have h2 : (S ×ˢ (Finset.range K ×ˢ Finset.range K)).card = K ^ 2 * S.card := by
-      rw [Finset.card_product, Finset.card_product, Finset.card_range]
+    have h1 : A.card ≤ (S ×ˢ (range K ×ˢ range K)).card := card_image_le
+    have h2 : (S ×ˢ (range K ×ˢ range K)).card = K ^ 2 * S.card := by
+      rw [card_product, card_product, card_range]
       ring
     rw [h2] at h1
     exact h1
   have henc_lt : ∀ x : ZMod p × ZMod p, enc x < P := by
     intro x
-    have h1 : enc x < p ^ 2 := enc_lt_sq (ZMod.val_lt x.1) (ZMod.val_lt x.2)
+    have h1 : enc x < p ^ 2 := enc_lt_sq (val_lt x.1) (val_lt x.2)
     exact lt_trans h1 hP_gt
   have henc_inj : Set.InjOn (fun x : ZMod p × ZMod p => ((enc x : ℕ) : ZMod P))
-      (((Finset.univ : Finset (ZMod p × ZMod p)).erase 0 : Finset (ZMod p × ZMod p)) :
+      (((univ : Finset (ZMod p × ZMod p)).erase 0 : Finset (ZMod p × ZMod p)) :
         Set (ZMod p × ZMod p)) := by
     intro x _ y _ hxy
     have heq : enc x = enc y := zmod_natCast_inj_lt (henc_lt x) (henc_lt y) hxy
     have hpair : ((x.1.val, x.2.val) : ℕ × ℕ) = (y.1.val, y.2.val) :=
-      base_encode_inj (M := p) (ZMod.val_lt x.1) (ZMod.val_lt y.1) heq
+      base_encode_inj (M := p) (val_lt x.1) (val_lt y.1) heq
     have h1 : x.1.val = y.1.val := congr_arg Prod.fst hpair
     have h2 : x.2.val = y.2.val := congr_arg Prod.snd hpair
     exact Prod.ext (ZMod.val_injective p h1) (ZMod.val_injective p h2)
   have hD_card : D.card = p * p - 1 := by
-    have h1 : D.card = ((Finset.univ : Finset (ZMod p × ZMod p)).erase 0).card :=
-      Finset.card_image_of_injOn henc_inj
-    rw [h1, Finset.card_erase_of_mem (Finset.mem_univ _), Finset.card_univ,
+    have h1 : D.card = ((univ : Finset (ZMod p × ZMod p)).erase 0).card :=
+      card_image_of_injOn henc_inj
+    rw [h1, card_erase_of_mem (mem_univ _), card_univ,
       Fintype.card_prod, ZMod.card]
   have hD_dense : P ≤ 4 * D.card := by
     rw [hD_card]
@@ -115,8 +102,8 @@ theorem OMA.solution : OMA.R_Green37_green_37_lower_bound_R1_H1_R1_H1_R1_H1_R1.H
     omega
   refine ⟨A, D, hA_card, hD_dense, ?_⟩
   intro δ hδ
-  obtain ⟨d, hd_mem, rfl⟩ := Finset.mem_image.mp hδ
-  have hd0 : d ≠ 0 := Finset.ne_of_mem_erase hd_mem
+  obtain ⟨d, hd_mem, rfl⟩ := mem_image.1 hδ
+  have hd0 : d ≠ 0 := ne_of_mem_erase hd_mem
   obtain ⟨a, ha⟩ := hcov d hd0
   refine ⟨((enc a : ℕ) : ZMod P), fun j hj => ?_⟩
   have hs : a + j • d ∈ S := ha j hj
@@ -128,11 +115,11 @@ theorem OMA.solution : OMA.R_Green37_green_37_lower_bound_R1_H1_R1_H1_R1_H1_R1.H
   have hs2 : (a + j • d).2.val = n₂ % p := by
     rw [hn₂, ← zmod_lift_val]
     rfl
-  have hi₁ : n₁ / p < K := lift_div_lt hp_pos (ZMod.val_lt a.1) (ZMod.val_lt d.1) hj
-  have hi₂ : n₂ / p < K := lift_div_lt hp_pos (ZMod.val_lt a.2) (ZMod.val_lt d.2) hj
-  have hmem : (a + j • d, (n₁ / p, n₂ / p)) ∈ S ×ˢ (Finset.range K ×ˢ Finset.range K) :=
-    Finset.mem_product.mpr
-      ⟨hs, Finset.mem_product.mpr ⟨Finset.mem_range.mpr hi₁, Finset.mem_range.mpr hi₂⟩⟩
+  have hi₁ : n₁ / p < K := lift_div_lt hp_pos (val_lt a.1) (val_lt d.1) hj
+  have hi₂ : n₂ / p < K := lift_div_lt hp_pos (val_lt a.2) (val_lt d.2) hj
+  have hmem : (a + j • d, (n₁ / p, n₂ / p)) ∈ S ×ˢ (range K ×ˢ range K) :=
+    mem_product.2
+      ⟨hs, mem_product.2 ⟨mem_range.2 hi₁, mem_range.2 hi₂⟩⟩
   have hnat : (a + j • d).1.val + p * (n₁ / p) + p * ((a + j • d).2.val + p * (n₂ / p)) =
       enc a + j * enc d := by
     rw [hs1, hs2, Nat.mod_add_div n₁ p, Nat.mod_add_div n₂ p, hn₁, hn₂]
@@ -142,4 +129,4 @@ theorem OMA.solution : OMA.R_Green37_green_37_lower_bound_R1_H1_R1_H1_R1_H1_R1.H
       ((enc a : ℕ) : ZMod P) + j • ((enc d : ℕ) : ZMod P) := by
     simp only [lift]
     rw [hnat, Nat.cast_add, Nat.cast_mul, nsmul_eq_mul]
-  exact Finset.mem_image.mpr ⟨_, hmem, hlift⟩
+  exact mem_image.2 ⟨_, hmem, hlift⟩
