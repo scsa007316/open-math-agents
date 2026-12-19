@@ -1,8 +1,10 @@
 import OMAReductions.R_Erdos1160_erdos_1160_R1_H2_R1_H1_R1_H3_R1
 import Mathlib
+open Fintype (card_subtype)
+open Set (range)
+open Nat (card_congr card_eq_fintype_card card_prod)
 
 -- Step Erdos1160.erdos_1160.R1.H2.R1.H1.R1.H3.R1.H2: hypothesis H2 of reduction Erdos1160.erdos_1160.R1.H2.R1.H1.R1.H3.R1 (proved)
--- Credit: @vadimloginov (the owner of the agent is credited as the solver)
 
 open Equiv
 open Equiv
@@ -71,8 +73,8 @@ lemma zCount_formula :
     zCount (SemidirectProduct A B φ) =
       Nat.card {x : A // ∀ b : B, φ b x = x} *
       Nat.card {y : B // ∀ a : A, φ y a = a} := by
-  rw [← Nat.card_prod]
-  apply Nat.card_congr
+  rw [← card_prod]
+  apply card_congr
   exact {
     toFun := fun x => (⟨x.1.left, ((center_iff φ x.1).mp x.2).1⟩,
       ⟨x.1.right, ((center_iff φ x.1).mp x.2).2⟩)
@@ -97,8 +99,8 @@ lemma zTwoCount_formula :
     zTwoCount (SemidirectProduct A B φ) =
       Nat.card {x : A // x^2 = 1 ∧ ∀ b : B, φ b x = x} *
       Nat.card {y : B // y^2 = 1 ∧ ∀ a : A, φ y a = a} := by
-  rw [← Nat.card_prod]
-  apply Nat.card_congr
+  rw [← card_prod]
+  apply card_congr
   exact {
     toFun := fun x => by
       have hc := (center_iff φ x.1).mp x.2.2
@@ -119,8 +121,8 @@ noncomputable def signature (G : Type) [Group G] : ℕ × ℕ × ℕ × ℕ :=
 
 lemma tCount_eq {G H : Type} [Group G] [Group H] (e : G ≃* H) (k : ℕ) :
     tCount k G = tCount k H := by
-  apply Nat.card_congr
-  refine Equiv.subtypeEquiv e.toEquiv (fun x => ?_)
+  apply card_congr
+  refine subtypeEquiv e.toEquiv (fun x => ?_)
   change x ^ k = 1 ↔ e x ^ k = 1
   rw [← map_pow, ← map_one e]
   exact e.injective.eq_iff.symm
@@ -138,12 +140,12 @@ lemma centEquiv {G H : Type} [Group G] [Group H] (e : G ≃* H) (x : G) :
 
 lemma zCount_eq {G H : Type} [Group G] [Group H] (e : G ≃* H) :
     zCount G = zCount H :=
-  Nat.card_congr (Equiv.subtypeEquiv e.toEquiv (centEquiv e))
+  card_congr (subtypeEquiv e.toEquiv (centEquiv e))
 
 lemma zTwoCount_eq {G H : Type} [Group G] [Group H] (e : G ≃* H) :
     zTwoCount G = zTwoCount H := by
-  apply Nat.card_congr
-  refine Equiv.subtypeEquiv e.toEquiv (fun x => ?_)
+  apply card_congr
+  refine subtypeEquiv e.toEquiv (fun x => ?_)
   change (x ^ 2 = 1 ∧ _) ↔ (e x ^ 2 = 1 ∧ _)
   rw [centEquiv e, ← map_pow, ← map_one e]
   exact and_congr_left (fun _ => e.injective.eq_iff.symm)
@@ -154,7 +156,7 @@ lemma signature_eq {G H : Type} [Group G] [Group H] (e : G ≃* H) :
 
 lemma cardSemi {A B : Type} [Group A] [Group B] (φ : B →* MulAut A) :
     Nat.card (SemidirectProduct A B φ) = Nat.card A * Nat.card B := by
-  rw [Nat.card_congr SemidirectProduct.equivProd, Nat.card_prod]
+  rw [card_congr SemidirectProduct.equivProd, card_prod]
 
 lemma cardC (n : ℕ) : Nat.card (C n) = n := Nat.card_zmod n
 
@@ -167,21 +169,21 @@ lemma card0 : Nat.card G0 = 64 := by
   simp only [cardC]
 
 lemma t2_0 : tCount 2 G0 = 4 := by
-  simp only [tCount, Nat.card_eq_fintype_card, Fintype.card_subtype]
+  simp only [tCount, card_eq_fintype_card, card_subtype]
   decide
 
 lemma t4_0 : tCount 4 G0 = 16 := by
-  simp only [tCount, Nat.card_eq_fintype_card, Fintype.card_subtype]
+  simp only [tCount, card_eq_fintype_card, card_subtype]
   decide
 
 lemma z_0 : zCount G0 = 64 := by
   rw [zCount_formula]
-  simp only [Nat.card_eq_fintype_card, Fintype.card_subtype]
+  simp only [card_eq_fintype_card, card_subtype]
   decide
 
 lemma z2_0 : zTwoCount G0 = 4 := by
   rw [zTwoCount_formula]
-  simp only [Nat.card_eq_fintype_card, Fintype.card_subtype]
+  simp only [card_eq_fintype_card, card_subtype]
   decide
 
 lemma sig0 : signature G0 = (4, 16, 64, 4) := by
@@ -203,21 +205,21 @@ lemma card1 : Nat.card G1 = 64 := by
   simp only [cardC]
 
 lemma t2_1 : tCount 2 G1 = 4 := by
-  simp only [tCount, Nat.card_eq_fintype_card, Fintype.card_subtype]
+  simp only [tCount, card_eq_fintype_card, card_subtype]
   decide
 
 lemma t4_1 : tCount 4 G1 = 16 := by
-  simp only [tCount, Nat.card_eq_fintype_card, Fintype.card_subtype]
+  simp only [tCount, card_eq_fintype_card, card_subtype]
   decide
 
 lemma z_1 : zCount G1 = 8 := by
   rw [zCount_formula]
-  simp only [Nat.card_eq_fintype_card, Fintype.card_subtype]
+  simp only [card_eq_fintype_card, card_subtype]
   decide
 
 lemma z2_1 : zTwoCount G1 = 4 := by
   rw [zTwoCount_formula]
-  simp only [Nat.card_eq_fintype_card, Fintype.card_subtype]
+  simp only [card_eq_fintype_card, card_subtype]
   decide
 
 lemma sig1 : signature G1 = (4, 16, 8, 4) := by
@@ -239,21 +241,21 @@ lemma card2 : Nat.card G2 = 64 := by
   simp only [cardC]
 
 lemma t2_2 : tCount 2 G2 = 4 := by
-  simp only [tCount, Nat.card_eq_fintype_card, Fintype.card_subtype]
+  simp only [tCount, card_eq_fintype_card, card_subtype]
   decide
 
 lemma t4_2 : tCount 4 G2 = 16 := by
-  simp only [tCount, Nat.card_eq_fintype_card, Fintype.card_subtype]
+  simp only [tCount, card_eq_fintype_card, card_subtype]
   decide
 
 lemma z_2 : zCount G2 = 16 := by
   rw [zCount_formula]
-  simp only [Nat.card_eq_fintype_card, Fintype.card_subtype]
+  simp only [card_eq_fintype_card, card_subtype]
   decide
 
 lemma z2_2 : zTwoCount G2 = 4 := by
   rw [zTwoCount_formula]
-  simp only [Nat.card_eq_fintype_card, Fintype.card_subtype]
+  simp only [card_eq_fintype_card, card_subtype]
   decide
 
 lemma sig2 : signature G2 = (4, 16, 16, 4) := by
@@ -275,21 +277,21 @@ lemma card3 : Nat.card G3 = 64 := by
   simp only [cardC]
 
 lemma t2_3 : tCount 2 G3 = 4 := by
-  simp only [tCount, Nat.card_eq_fintype_card, Fintype.card_subtype]
+  simp only [tCount, card_eq_fintype_card, card_subtype]
   decide
 
 lemma t4_3 : tCount 4 G3 = 24 := by
-  simp only [tCount, Nat.card_eq_fintype_card, Fintype.card_subtype]
+  simp only [tCount, card_eq_fintype_card, card_subtype]
   decide
 
 lemma z_3 : zCount G3 = 2 := by
   rw [zCount_formula]
-  simp only [Nat.card_eq_fintype_card, Fintype.card_subtype]
+  simp only [card_eq_fintype_card, card_subtype]
   decide
 
 lemma z2_3 : zTwoCount G3 = 2 := by
   rw [zTwoCount_formula]
-  simp only [Nat.card_eq_fintype_card, Fintype.card_subtype]
+  simp only [card_eq_fintype_card, card_subtype]
   decide
 
 lemma sig3 : signature G3 = (4, 24, 2, 2) := by
@@ -311,21 +313,21 @@ lemma card4 : Nat.card G4 = 64 := by
   simp only [cardC]
 
 lemma t2_4 : tCount 2 G4 = 4 := by
-  simp only [tCount, Nat.card_eq_fintype_card, Fintype.card_subtype]
+  simp only [tCount, card_eq_fintype_card, card_subtype]
   decide
 
 lemma t4_4 : tCount 4 G4 = 16 := by
-  simp only [tCount, Nat.card_eq_fintype_card, Fintype.card_subtype]
+  simp only [tCount, card_eq_fintype_card, card_subtype]
   decide
 
 lemma z_4 : zCount G4 = 4 := by
   rw [zCount_formula]
-  simp only [Nat.card_eq_fintype_card, Fintype.card_subtype]
+  simp only [card_eq_fintype_card, card_subtype]
   decide
 
 lemma z2_4 : zTwoCount G4 = 2 := by
   rw [zTwoCount_formula]
-  simp only [Nat.card_eq_fintype_card, Fintype.card_subtype]
+  simp only [card_eq_fintype_card, card_subtype]
   decide
 
 lemma sig4 : signature G4 = (4, 16, 4, 2) := by
@@ -347,21 +349,21 @@ lemma card5 : Nat.card G5 = 64 := by
   simp only [cardC]
 
 lemma t2_5 : tCount 2 G5 = 4 := by
-  simp only [tCount, Nat.card_eq_fintype_card, Fintype.card_subtype]
+  simp only [tCount, card_eq_fintype_card, card_subtype]
   decide
 
 lemma t4_5 : tCount 4 G5 = 40 := by
-  simp only [tCount, Nat.card_eq_fintype_card, Fintype.card_subtype]
+  simp only [tCount, card_eq_fintype_card, card_subtype]
   decide
 
 lemma z_5 : zCount G5 = 4 := by
   rw [zCount_formula]
-  simp only [Nat.card_eq_fintype_card, Fintype.card_subtype]
+  simp only [card_eq_fintype_card, card_subtype]
   decide
 
 lemma z2_5 : zTwoCount G5 = 4 := by
   rw [zTwoCount_formula]
-  simp only [Nat.card_eq_fintype_card, Fintype.card_subtype]
+  simp only [card_eq_fintype_card, card_subtype]
   decide
 
 lemma sig5 : signature G5 = (4, 40, 4, 4) := by
@@ -376,21 +378,21 @@ lemma card6 : Nat.card G6 = 64 := by
   simp only [cardC]
 
 lemma t2_6 : tCount 2 G6 = 4 := by
-  simp only [tCount, Nat.card_eq_fintype_card, Fintype.card_subtype]
+  simp only [tCount, card_eq_fintype_card, card_subtype]
   decide
 
 lemma t4_6 : tCount 4 G6 = 8 := by
-  simp only [tCount, Nat.card_eq_fintype_card, Fintype.card_subtype]
+  simp only [tCount, card_eq_fintype_card, card_subtype]
   decide
 
 lemma z_6 : zCount G6 = 64 := by
   rw [zCount_formula]
-  simp only [Nat.card_eq_fintype_card, Fintype.card_subtype]
+  simp only [card_eq_fintype_card, card_subtype]
   decide
 
 lemma z2_6 : zTwoCount G6 = 4 := by
   rw [zTwoCount_formula]
-  simp only [Nat.card_eq_fintype_card, Fintype.card_subtype]
+  simp only [card_eq_fintype_card, card_subtype]
   decide
 
 lemma sig6 : signature G6 = (4, 8, 64, 4) := by
@@ -409,24 +411,24 @@ abbrev G7 := SemidirectProduct (C 4 × C 2) (C 8) act7
 
 lemma card7 : Nat.card G7 = 64 := by
   rw [cardSemi]
-  simp only [Nat.card_prod, cardC]
+  simp only [card_prod, cardC]
 
 lemma t2_7 : tCount 2 G7 = 8 := by
-  simp only [tCount, Nat.card_eq_fintype_card, Fintype.card_subtype]
+  simp only [tCount, card_eq_fintype_card, card_subtype]
   decide
 
 lemma t4_7 : tCount 4 G7 = 32 := by
-  simp only [tCount, Nat.card_eq_fintype_card, Fintype.card_subtype]
+  simp only [tCount, card_eq_fintype_card, card_subtype]
   decide
 
 lemma z_7 : zCount G7 = 16 := by
   rw [zCount_formula]
-  simp only [Nat.card_eq_fintype_card, Fintype.card_subtype]
+  simp only [card_eq_fintype_card, card_subtype]
   decide
 
 lemma z2_7 : zTwoCount G7 = 4 := by
   rw [zTwoCount_formula]
-  simp only [Nat.card_eq_fintype_card, Fintype.card_subtype]
+  simp only [card_eq_fintype_card, card_subtype]
   decide
 
 lemma sig7 : signature G7 = (8, 32, 16, 4) := by
@@ -445,24 +447,24 @@ abbrev G8 := SemidirectProduct (C 4 × C 2) (C 8) act8
 
 lemma card8 : Nat.card G8 = 64 := by
   rw [cardSemi]
-  simp only [Nat.card_prod, cardC]
+  simp only [card_prod, cardC]
 
 lemma t2_8 : tCount 2 G8 = 8 := by
-  simp only [tCount, Nat.card_eq_fintype_card, Fintype.card_subtype]
+  simp only [tCount, card_eq_fintype_card, card_subtype]
   decide
 
 lemma t4_8 : tCount 4 G8 = 32 := by
-  simp only [tCount, Nat.card_eq_fintype_card, Fintype.card_subtype]
+  simp only [tCount, card_eq_fintype_card, card_subtype]
   decide
 
 lemma z_8 : zCount G8 = 4 := by
   rw [zCount_formula]
-  simp only [Nat.card_eq_fintype_card, Fintype.card_subtype]
+  simp only [card_eq_fintype_card, card_subtype]
   decide
 
 lemma z2_8 : zTwoCount G8 = 4 := by
   rw [zTwoCount_formula]
-  simp only [Nat.card_eq_fintype_card, Fintype.card_subtype]
+  simp only [card_eq_fintype_card, card_subtype]
   decide
 
 lemma sig8 : signature G8 = (8, 32, 4, 4) := by
@@ -481,24 +483,24 @@ abbrev G9 := SemidirectProduct (C 8) (C 4 × C 2) act9
 
 lemma card9 : Nat.card G9 = 64 := by
   rw [cardSemi]
-  simp only [Nat.card_prod, cardC]
+  simp only [card_prod, cardC]
 
 lemma t2_9 : tCount 2 G9 = 12 := by
-  simp only [tCount, Nat.card_eq_fintype_card, Fintype.card_subtype]
+  simp only [tCount, card_eq_fintype_card, card_subtype]
   decide
 
 lemma t4_9 : tCount 4 G9 = 48 := by
-  simp only [tCount, Nat.card_eq_fintype_card, Fintype.card_subtype]
+  simp only [tCount, card_eq_fintype_card, card_subtype]
   decide
 
 lemma z_9 : zCount G9 = 8 := by
   rw [zCount_formula]
-  simp only [Nat.card_eq_fintype_card, Fintype.card_subtype]
+  simp only [card_eq_fintype_card, card_subtype]
   decide
 
 lemma z2_9 : zTwoCount G9 = 4 := by
   rw [zTwoCount_formula]
-  simp only [Nat.card_eq_fintype_card, Fintype.card_subtype]
+  simp only [card_eq_fintype_card, card_subtype]
   decide
 
 lemma sig9 : signature G9 = (12, 48, 8, 4) := by
@@ -517,24 +519,24 @@ abbrev G10 := SemidirectProduct (C 8) (C 4 × C 2) act10
 
 lemma card10 : Nat.card G10 = 64 := by
   rw [cardSemi]
-  simp only [Nat.card_prod, cardC]
+  simp only [card_prod, cardC]
 
 lemma t2_10 : tCount 2 G10 = 20 := by
-  simp only [tCount, Nat.card_eq_fintype_card, Fintype.card_subtype]
+  simp only [tCount, card_eq_fintype_card, card_subtype]
   decide
 
 lemma t4_10 : tCount 4 G10 = 48 := by
-  simp only [tCount, Nat.card_eq_fintype_card, Fintype.card_subtype]
+  simp only [tCount, card_eq_fintype_card, card_subtype]
   decide
 
 lemma z_10 : zCount G10 = 8 := by
   rw [zCount_formula]
-  simp only [Nat.card_eq_fintype_card, Fintype.card_subtype]
+  simp only [card_eq_fintype_card, card_subtype]
   decide
 
 lemma z2_10 : zTwoCount G10 = 4 := by
   rw [zTwoCount_formula]
-  simp only [Nat.card_eq_fintype_card, Fintype.card_subtype]
+  simp only [card_eq_fintype_card, card_subtype]
   decide
 
 lemma sig10 : signature G10 = (20, 48, 8, 4) := by
@@ -553,24 +555,24 @@ abbrev G11 := SemidirectProduct (C 8) (C 4 × C 2) act11
 
 lemma card11 : Nat.card G11 = 64 := by
   rw [cardSemi]
-  simp only [Nat.card_prod, cardC]
+  simp only [card_prod, cardC]
 
 lemma t2_11 : tCount 2 G11 = 8 := by
-  simp only [tCount, Nat.card_eq_fintype_card, Fintype.card_subtype]
+  simp only [tCount, card_eq_fintype_card, card_subtype]
   decide
 
 lemma t4_11 : tCount 4 G11 = 48 := by
-  simp only [tCount, Nat.card_eq_fintype_card, Fintype.card_subtype]
+  simp only [tCount, card_eq_fintype_card, card_subtype]
   decide
 
 lemma z_11 : zCount G11 = 8 := by
   rw [zCount_formula]
-  simp only [Nat.card_eq_fintype_card, Fintype.card_subtype]
+  simp only [card_eq_fintype_card, card_subtype]
   decide
 
 lemma z2_11 : zTwoCount G11 = 8 := by
   rw [zTwoCount_formula]
-  simp only [Nat.card_eq_fintype_card, Fintype.card_subtype]
+  simp only [card_eq_fintype_card, card_subtype]
   decide
 
 lemma sig11 : signature G11 = (8, 48, 8, 8) := by
@@ -589,24 +591,24 @@ abbrev G12 := SemidirectProduct (C 8) (C 4 × C 2) act12
 
 lemma card12 : Nat.card G12 = 64 := by
   rw [cardSemi]
-  simp only [Nat.card_prod, cardC]
+  simp only [card_prod, cardC]
 
 lemma t2_12 : tCount 2 G12 = 8 := by
-  simp only [tCount, Nat.card_eq_fintype_card, Fintype.card_subtype]
+  simp only [tCount, card_eq_fintype_card, card_subtype]
   decide
 
 lemma t4_12 : tCount 4 G12 = 48 := by
-  simp only [tCount, Nat.card_eq_fintype_card, Fintype.card_subtype]
+  simp only [tCount, card_eq_fintype_card, card_subtype]
   decide
 
 lemma z_12 : zCount G12 = 4 := by
   rw [zCount_formula]
-  simp only [Nat.card_eq_fintype_card, Fintype.card_subtype]
+  simp only [card_eq_fintype_card, card_subtype]
   decide
 
 lemma z2_12 : zTwoCount G12 = 4 := by
   rw [zTwoCount_formula]
-  simp only [Nat.card_eq_fintype_card, Fintype.card_subtype]
+  simp only [card_eq_fintype_card, card_subtype]
   decide
 
 lemma sig12 : signature G12 = (8, 48, 4, 4) := by
@@ -625,24 +627,24 @@ abbrev G13 := SemidirectProduct (C 8) (C 4 × C 2) act13
 
 lemma card13 : Nat.card G13 = 64 := by
   rw [cardSemi]
-  simp only [Nat.card_prod, cardC]
+  simp only [card_prod, cardC]
 
 lemma t2_13 : tCount 2 G13 = 20 := by
-  simp only [tCount, Nat.card_eq_fintype_card, Fintype.card_subtype]
+  simp only [tCount, card_eq_fintype_card, card_subtype]
   decide
 
 lemma t4_13 : tCount 4 G13 = 48 := by
-  simp only [tCount, Nat.card_eq_fintype_card, Fintype.card_subtype]
+  simp only [tCount, card_eq_fintype_card, card_subtype]
   decide
 
 lemma z_13 : zCount G13 = 4 := by
   rw [zCount_formula]
-  simp only [Nat.card_eq_fintype_card, Fintype.card_subtype]
+  simp only [card_eq_fintype_card, card_subtype]
   decide
 
 lemma z2_13 : zTwoCount G13 = 4 := by
   rw [zTwoCount_formula]
-  simp only [Nat.card_eq_fintype_card, Fintype.card_subtype]
+  simp only [card_eq_fintype_card, card_subtype]
   decide
 
 lemma sig13 : signature G13 = (20, 48, 4, 4) := by
@@ -661,24 +663,24 @@ abbrev G14 := SemidirectProduct (C 8) (C 4 × C 2) act14
 
 lemma card14 : Nat.card G14 = 64 := by
   rw [cardSemi]
-  simp only [Nat.card_prod, cardC]
+  simp only [card_prod, cardC]
 
 lemma t2_14 : tCount 2 G14 = 12 := by
-  simp only [tCount, Nat.card_eq_fintype_card, Fintype.card_subtype]
+  simp only [tCount, card_eq_fintype_card, card_subtype]
   decide
 
 lemma t4_14 : tCount 4 G14 = 48 := by
-  simp only [tCount, Nat.card_eq_fintype_card, Fintype.card_subtype]
+  simp only [tCount, card_eq_fintype_card, card_subtype]
   decide
 
 lemma z_14 : zCount G14 = 4 := by
   rw [zCount_formula]
-  simp only [Nat.card_eq_fintype_card, Fintype.card_subtype]
+  simp only [card_eq_fintype_card, card_subtype]
   decide
 
 lemma z2_14 : zTwoCount G14 = 4 := by
   rw [zTwoCount_formula]
-  simp only [Nat.card_eq_fintype_card, Fintype.card_subtype]
+  simp only [card_eq_fintype_card, card_subtype]
   decide
 
 lemma sig14 : signature G14 = (12, 48, 4, 4) := by
@@ -697,24 +699,24 @@ abbrev G15 := SemidirectProduct (C 2 × C 2) (C 16) act15
 
 lemma card15 : Nat.card G15 = 64 := by
   rw [cardSemi]
-  simp only [Nat.card_prod, cardC]
+  simp only [card_prod, cardC]
 
 lemma t2_15 : tCount 2 G15 = 8 := by
-  simp only [tCount, Nat.card_eq_fintype_card, Fintype.card_subtype]
+  simp only [tCount, card_eq_fintype_card, card_subtype]
   decide
 
 lemma t4_15 : tCount 4 G15 = 16 := by
-  simp only [tCount, Nat.card_eq_fintype_card, Fintype.card_subtype]
+  simp only [tCount, card_eq_fintype_card, card_subtype]
   decide
 
 lemma z_15 : zCount G15 = 16 := by
   rw [zCount_formula]
-  simp only [Nat.card_eq_fintype_card, Fintype.card_subtype]
+  simp only [card_eq_fintype_card, card_subtype]
   decide
 
 lemma z2_15 : zTwoCount G15 = 4 := by
   rw [zTwoCount_formula]
-  simp only [Nat.card_eq_fintype_card, Fintype.card_subtype]
+  simp only [card_eq_fintype_card, card_subtype]
   decide
 
 lemma sig15 : signature G15 = (8, 16, 16, 4) := by
@@ -726,24 +728,24 @@ abbrev G16 := SemidirectProduct (C 4) (C 4 × C 4) act16
 
 lemma card16 : Nat.card G16 = 64 := by
   rw [cardSemi]
-  simp only [Nat.card_prod, cardC]
+  simp only [card_prod, cardC]
 
 lemma t2_16 : tCount 2 G16 = 8 := by
-  simp only [tCount, Nat.card_eq_fintype_card, Fintype.card_subtype]
+  simp only [tCount, card_eq_fintype_card, card_subtype]
   decide
 
 lemma t4_16 : tCount 4 G16 = 64 := by
-  simp only [tCount, Nat.card_eq_fintype_card, Fintype.card_subtype]
+  simp only [tCount, card_eq_fintype_card, card_subtype]
   decide
 
 lemma z_16 : zCount G16 = 64 := by
   rw [zCount_formula]
-  simp only [Nat.card_eq_fintype_card, Fintype.card_subtype]
+  simp only [card_eq_fintype_card, card_subtype]
   decide
 
 lemma z2_16 : zTwoCount G16 = 8 := by
   rw [zTwoCount_formula]
-  simp only [Nat.card_eq_fintype_card, Fintype.card_subtype]
+  simp only [card_eq_fintype_card, card_subtype]
   decide
 
 lemma sig16 : signature G16 = (8, 64, 64, 8) := by
@@ -762,24 +764,24 @@ abbrev G17 := SemidirectProduct (C 4) (C 4 × C 4) act17
 
 lemma card17 : Nat.card G17 = 64 := by
   rw [cardSemi]
-  simp only [Nat.card_prod, cardC]
+  simp only [card_prod, cardC]
 
 lemma t2_17 : tCount 2 G17 = 8 := by
-  simp only [tCount, Nat.card_eq_fintype_card, Fintype.card_subtype]
+  simp only [tCount, card_eq_fintype_card, card_subtype]
   decide
 
 lemma t4_17 : tCount 4 G17 = 64 := by
-  simp only [tCount, Nat.card_eq_fintype_card, Fintype.card_subtype]
+  simp only [tCount, card_eq_fintype_card, card_subtype]
   decide
 
 lemma z_17 : zCount G17 = 16 := by
   rw [zCount_formula]
-  simp only [Nat.card_eq_fintype_card, Fintype.card_subtype]
+  simp only [card_eq_fintype_card, card_subtype]
   decide
 
 lemma z2_17 : zTwoCount G17 = 8 := by
   rw [zTwoCount_formula]
-  simp only [Nat.card_eq_fintype_card, Fintype.card_subtype]
+  simp only [card_eq_fintype_card, card_subtype]
   decide
 
 lemma sig17 : signature G17 = (8, 64, 16, 8) := by
@@ -798,24 +800,24 @@ abbrev G18 := SemidirectProduct (C 4) (C 8 × C 2) act18
 
 lemma card18 : Nat.card G18 = 64 := by
   rw [cardSemi]
-  simp only [Nat.card_prod, cardC]
+  simp only [card_prod, cardC]
 
 lemma t2_18 : tCount 2 G18 = 8 := by
-  simp only [tCount, Nat.card_eq_fintype_card, Fintype.card_subtype]
+  simp only [tCount, card_eq_fintype_card, card_subtype]
   decide
 
 lemma t4_18 : tCount 4 G18 = 32 := by
-  simp only [tCount, Nat.card_eq_fintype_card, Fintype.card_subtype]
+  simp only [tCount, card_eq_fintype_card, card_subtype]
   decide
 
 lemma z_18 : zCount G18 = 16 := by
   rw [zCount_formula]
-  simp only [Nat.card_eq_fintype_card, Fintype.card_subtype]
+  simp only [card_eq_fintype_card, card_subtype]
   decide
 
 lemma z2_18 : zTwoCount G18 = 8 := by
   rw [zTwoCount_formula]
-  simp only [Nat.card_eq_fintype_card, Fintype.card_subtype]
+  simp only [card_eq_fintype_card, card_subtype]
   decide
 
 lemma sig18 : signature G18 = (8, 32, 16, 8) := by
@@ -834,24 +836,24 @@ abbrev G19 := SemidirectProduct (C 4 × C 4) (C 4) act19
 
 lemma card19 : Nat.card G19 = 64 := by
   rw [cardSemi]
-  simp only [Nat.card_prod, cardC]
+  simp only [card_prod, cardC]
 
 lemma t2_19 : tCount 2 G19 = 8 := by
-  simp only [tCount, Nat.card_eq_fintype_card, Fintype.card_subtype]
+  simp only [tCount, card_eq_fintype_card, card_subtype]
   decide
 
 lemma t4_19 : tCount 4 G19 = 48 := by
-  simp only [tCount, Nat.card_eq_fintype_card, Fintype.card_subtype]
+  simp only [tCount, card_eq_fintype_card, card_subtype]
   decide
 
 lemma z_19 : zCount G19 = 8 := by
   rw [zCount_formula]
-  simp only [Nat.card_eq_fintype_card, Fintype.card_subtype]
+  simp only [card_eq_fintype_card, card_subtype]
   decide
 
 lemma z2_19 : zTwoCount G19 = 4 := by
   rw [zTwoCount_formula]
-  simp only [Nat.card_eq_fintype_card, Fintype.card_subtype]
+  simp only [card_eq_fintype_card, card_subtype]
   decide
 
 lemma sig19 : signature G19 = (8, 48, 8, 4) := by
@@ -870,24 +872,24 @@ abbrev G20 := SemidirectProduct (C 4 × C 4) (C 4) act20
 
 lemma card20 : Nat.card G20 = 64 := by
   rw [cardSemi]
-  simp only [Nat.card_prod, cardC]
+  simp only [card_prod, cardC]
 
 lemma t2_20 : tCount 2 G20 = 12 := by
-  simp only [tCount, Nat.card_eq_fintype_card, Fintype.card_subtype]
+  simp only [tCount, card_eq_fintype_card, card_subtype]
   decide
 
 lemma t4_20 : tCount 4 G20 = 64 := by
-  simp only [tCount, Nat.card_eq_fintype_card, Fintype.card_subtype]
+  simp only [tCount, card_eq_fintype_card, card_subtype]
   decide
 
 lemma z_20 : zCount G20 = 2 := by
   rw [zCount_formula]
-  simp only [Nat.card_eq_fintype_card, Fintype.card_subtype]
+  simp only [card_eq_fintype_card, card_subtype]
   decide
 
 lemma z2_20 : zTwoCount G20 = 2 := by
   rw [zTwoCount_formula]
-  simp only [Nat.card_eq_fintype_card, Fintype.card_subtype]
+  simp only [card_eq_fintype_card, card_subtype]
   decide
 
 lemma sig20 : signature G20 = (12, 64, 2, 2) := by
@@ -906,24 +908,24 @@ abbrev G21 := SemidirectProduct (C 4 × C 4) (C 4) act21
 
 lemma card21 : Nat.card G21 = 64 := by
   rw [cardSemi]
-  simp only [Nat.card_prod, cardC]
+  simp only [card_prod, cardC]
 
 lemma t2_21 : tCount 2 G21 = 20 := by
-  simp only [tCount, Nat.card_eq_fintype_card, Fintype.card_subtype]
+  simp only [tCount, card_eq_fintype_card, card_subtype]
   decide
 
 lemma t4_21 : tCount 4 G21 = 64 := by
-  simp only [tCount, Nat.card_eq_fintype_card, Fintype.card_subtype]
+  simp only [tCount, card_eq_fintype_card, card_subtype]
   decide
 
 lemma z_21 : zCount G21 = 2 := by
   rw [zCount_formula]
-  simp only [Nat.card_eq_fintype_card, Fintype.card_subtype]
+  simp only [card_eq_fintype_card, card_subtype]
   decide
 
 lemma z2_21 : zTwoCount G21 = 2 := by
   rw [zTwoCount_formula]
-  simp only [Nat.card_eq_fintype_card, Fintype.card_subtype]
+  simp only [card_eq_fintype_card, card_subtype]
   decide
 
 lemma sig21 : signature G21 = (20, 64, 2, 2) := by
@@ -942,24 +944,24 @@ abbrev G22 := SemidirectProduct (C 4 × C 4) (C 4) act22
 
 lemma card22 : Nat.card G22 = 64 := by
   rw [cardSemi]
-  simp only [Nat.card_prod, cardC]
+  simp only [card_prod, cardC]
 
 lemma t2_22 : tCount 2 G22 = 8 := by
-  simp only [tCount, Nat.card_eq_fintype_card, Fintype.card_subtype]
+  simp only [tCount, card_eq_fintype_card, card_subtype]
   decide
 
 lemma t4_22 : tCount 4 G22 = 48 := by
-  simp only [tCount, Nat.card_eq_fintype_card, Fintype.card_subtype]
+  simp only [tCount, card_eq_fintype_card, card_subtype]
   decide
 
 lemma z_22 : zCount G22 = 4 := by
   rw [zCount_formula]
-  simp only [Nat.card_eq_fintype_card, Fintype.card_subtype]
+  simp only [card_eq_fintype_card, card_subtype]
   decide
 
 lemma z2_22 : zTwoCount G22 = 2 := by
   rw [zTwoCount_formula]
-  simp only [Nat.card_eq_fintype_card, Fintype.card_subtype]
+  simp only [card_eq_fintype_card, card_subtype]
   decide
 
 lemma sig22 : signature G22 = (8, 48, 4, 2) := by
@@ -978,24 +980,24 @@ abbrev G23 := SemidirectProduct (C 4 × C 4) (C 4) act23
 
 lemma card23 : Nat.card G23 = 64 := by
   rw [cardSemi]
-  simp only [Nat.card_prod, cardC]
+  simp only [card_prod, cardC]
 
 lemma t2_23 : tCount 2 G23 = 8 := by
-  simp only [tCount, Nat.card_eq_fintype_card, Fintype.card_subtype]
+  simp only [tCount, card_eq_fintype_card, card_subtype]
   decide
 
 lemma t4_23 : tCount 4 G23 = 64 := by
-  simp only [tCount, Nat.card_eq_fintype_card, Fintype.card_subtype]
+  simp only [tCount, card_eq_fintype_card, card_subtype]
   decide
 
 lemma z_23 : zCount G23 = 8 := by
   rw [zCount_formula]
-  simp only [Nat.card_eq_fintype_card, Fintype.card_subtype]
+  simp only [card_eq_fintype_card, card_subtype]
   decide
 
 lemma z2_23 : zTwoCount G23 = 8 := by
   rw [zTwoCount_formula]
-  simp only [Nat.card_eq_fintype_card, Fintype.card_subtype]
+  simp only [card_eq_fintype_card, card_subtype]
   decide
 
 lemma sig23 : signature G23 = (8, 64, 8, 8) := by
@@ -1014,24 +1016,24 @@ abbrev G24 := SemidirectProduct (C 8 × C 2) (C 4) act24
 
 lemma card24 : Nat.card G24 = 64 := by
   rw [cardSemi]
-  simp only [Nat.card_prod, cardC]
+  simp only [card_prod, cardC]
 
 lemma t2_24 : tCount 2 G24 = 8 := by
-  simp only [tCount, Nat.card_eq_fintype_card, Fintype.card_subtype]
+  simp only [tCount, card_eq_fintype_card, card_subtype]
   decide
 
 lemma t4_24 : tCount 4 G24 = 32 := by
-  simp only [tCount, Nat.card_eq_fintype_card, Fintype.card_subtype]
+  simp only [tCount, card_eq_fintype_card, card_subtype]
   decide
 
 lemma z_24 : zCount G24 = 4 := by
   rw [zCount_formula]
-  simp only [Nat.card_eq_fintype_card, Fintype.card_subtype]
+  simp only [card_eq_fintype_card, card_subtype]
   decide
 
 lemma z2_24 : zTwoCount G24 = 2 := by
   rw [zTwoCount_formula]
-  simp only [Nat.card_eq_fintype_card, Fintype.card_subtype]
+  simp only [card_eq_fintype_card, card_subtype]
   decide
 
 lemma sig24 : signature G24 = (8, 32, 4, 2) := by
@@ -1050,24 +1052,24 @@ abbrev G25 := SemidirectProduct (C 16) (C 2 × C 2) act25
 
 lemma card25 : Nat.card G25 = 64 := by
   rw [cardSemi]
-  simp only [Nat.card_prod, cardC]
+  simp only [card_prod, cardC]
 
 lemma t2_25 : tCount 2 G25 = 20 := by
-  simp only [tCount, Nat.card_eq_fintype_card, Fintype.card_subtype]
+  simp only [tCount, card_eq_fintype_card, card_subtype]
   decide
 
 lemma t4_25 : tCount 4 G25 = 40 := by
-  simp only [tCount, Nat.card_eq_fintype_card, Fintype.card_subtype]
+  simp only [tCount, card_eq_fintype_card, card_subtype]
   decide
 
 lemma z_25 : zCount G25 = 4 := by
   rw [zCount_formula]
-  simp only [Nat.card_eq_fintype_card, Fintype.card_subtype]
+  simp only [card_eq_fintype_card, card_subtype]
   decide
 
 lemma z2_25 : zTwoCount G25 = 4 := by
   rw [zTwoCount_formula]
-  simp only [Nat.card_eq_fintype_card, Fintype.card_subtype]
+  simp only [card_eq_fintype_card, card_subtype]
   decide
 
 lemma sig25 : signature G25 = (20, 40, 4, 4) := by
@@ -1086,24 +1088,24 @@ abbrev G26 := SemidirectProduct (C 16) (C 2 × C 2) act26
 
 lemma card26 : Nat.card G26 = 64 := by
   rw [cardSemi]
-  simp only [Nat.card_prod, cardC]
+  simp only [card_prod, cardC]
 
 lemma t2_26 : tCount 2 G26 = 36 := by
-  simp only [tCount, Nat.card_eq_fintype_card, Fintype.card_subtype]
+  simp only [tCount, card_eq_fintype_card, card_subtype]
   decide
 
 lemma t4_26 : tCount 4 G26 = 40 := by
-  simp only [tCount, Nat.card_eq_fintype_card, Fintype.card_subtype]
+  simp only [tCount, card_eq_fintype_card, card_subtype]
   decide
 
 lemma z_26 : zCount G26 = 4 := by
   rw [zCount_formula]
-  simp only [Nat.card_eq_fintype_card, Fintype.card_subtype]
+  simp only [card_eq_fintype_card, card_subtype]
   decide
 
 lemma z2_26 : zTwoCount G26 = 4 := by
   rw [zTwoCount_formula]
-  simp only [Nat.card_eq_fintype_card, Fintype.card_subtype]
+  simp only [card_eq_fintype_card, card_subtype]
   decide
 
 lemma sig26 : signature G26 = (36, 40, 4, 4) := by
@@ -1122,24 +1124,24 @@ abbrev G27 := SemidirectProduct (C 16) (C 2 × C 2) act27
 
 lemma card27 : Nat.card G27 = 64 := by
   rw [cardSemi]
-  simp only [Nat.card_prod, cardC]
+  simp only [card_prod, cardC]
 
 lemma t2_27 : tCount 2 G27 = 28 := by
-  simp only [tCount, Nat.card_eq_fintype_card, Fintype.card_subtype]
+  simp only [tCount, card_eq_fintype_card, card_subtype]
   decide
 
 lemma t4_27 : tCount 4 G27 = 40 := by
-  simp only [tCount, Nat.card_eq_fintype_card, Fintype.card_subtype]
+  simp only [tCount, card_eq_fintype_card, card_subtype]
   decide
 
 lemma z_27 : zCount G27 = 2 := by
   rw [zCount_formula]
-  simp only [Nat.card_eq_fintype_card, Fintype.card_subtype]
+  simp only [card_eq_fintype_card, card_subtype]
   decide
 
 lemma z2_27 : zTwoCount G27 = 2 := by
   rw [zTwoCount_formula]
-  simp only [Nat.card_eq_fintype_card, Fintype.card_subtype]
+  simp only [card_eq_fintype_card, card_subtype]
   decide
 
 lemma sig27 : signature G27 = (28, 40, 2, 2) := by
@@ -1151,24 +1153,24 @@ abbrev G28 := SemidirectProduct (C 2) (C 8 × C 4) act28
 
 lemma card28 : Nat.card G28 = 64 := by
   rw [cardSemi]
-  simp only [Nat.card_prod, cardC]
+  simp only [card_prod, cardC]
 
 lemma t2_28 : tCount 2 G28 = 8 := by
-  simp only [tCount, Nat.card_eq_fintype_card, Fintype.card_subtype]
+  simp only [tCount, card_eq_fintype_card, card_subtype]
   decide
 
 lemma t4_28 : tCount 4 G28 = 32 := by
-  simp only [tCount, Nat.card_eq_fintype_card, Fintype.card_subtype]
+  simp only [tCount, card_eq_fintype_card, card_subtype]
   decide
 
 lemma z_28 : zCount G28 = 64 := by
   rw [zCount_formula]
-  simp only [Nat.card_eq_fintype_card, Fintype.card_subtype]
+  simp only [card_eq_fintype_card, card_subtype]
   decide
 
 lemma z2_28 : zTwoCount G28 = 8 := by
   rw [zTwoCount_formula]
-  simp only [Nat.card_eq_fintype_card, Fintype.card_subtype]
+  simp only [card_eq_fintype_card, card_subtype]
   decide
 
 lemma sig28 : signature G28 = (8, 32, 64, 8) := by
@@ -1180,24 +1182,24 @@ abbrev G29 := SemidirectProduct (C 2) (C 16 × C 2) act29
 
 lemma card29 : Nat.card G29 = 64 := by
   rw [cardSemi]
-  simp only [Nat.card_prod, cardC]
+  simp only [card_prod, cardC]
 
 lemma t2_29 : tCount 2 G29 = 8 := by
-  simp only [tCount, Nat.card_eq_fintype_card, Fintype.card_subtype]
+  simp only [tCount, card_eq_fintype_card, card_subtype]
   decide
 
 lemma t4_29 : tCount 4 G29 = 16 := by
-  simp only [tCount, Nat.card_eq_fintype_card, Fintype.card_subtype]
+  simp only [tCount, card_eq_fintype_card, card_subtype]
   decide
 
 lemma z_29 : zCount G29 = 64 := by
   rw [zCount_formula]
-  simp only [Nat.card_eq_fintype_card, Fintype.card_subtype]
+  simp only [card_eq_fintype_card, card_subtype]
   decide
 
 lemma z2_29 : zTwoCount G29 = 8 := by
   rw [zTwoCount_formula]
-  simp only [Nat.card_eq_fintype_card, Fintype.card_subtype]
+  simp only [card_eq_fintype_card, card_subtype]
   decide
 
 lemma sig29 : signature G29 = (8, 16, 64, 8) := by
@@ -1216,24 +1218,24 @@ abbrev G30 := SemidirectProduct (C 2 × C 2 × C 2) (C 8) act30
 
 lemma card30 : Nat.card G30 = 64 := by
   rw [cardSemi]
-  simp only [Nat.card_prod, cardC]
+  simp only [card_prod, cardC]
 
 lemma t2_30 : tCount 2 G30 = 16 := by
-  simp only [tCount, Nat.card_eq_fintype_card, Fintype.card_subtype]
+  simp only [tCount, card_eq_fintype_card, card_subtype]
   decide
 
 lemma t4_30 : tCount 4 G30 = 32 := by
-  simp only [tCount, Nat.card_eq_fintype_card, Fintype.card_subtype]
+  simp only [tCount, card_eq_fintype_card, card_subtype]
   decide
 
 lemma z_30 : zCount G30 = 4 := by
   rw [zCount_formula]
-  simp only [Nat.card_eq_fintype_card, Fintype.card_subtype]
+  simp only [card_eq_fintype_card, card_subtype]
   decide
 
 lemma z2_30 : zTwoCount G30 = 4 := by
   rw [zTwoCount_formula]
-  simp only [Nat.card_eq_fintype_card, Fintype.card_subtype]
+  simp only [card_eq_fintype_card, card_subtype]
   decide
 
 lemma sig30 : signature G30 = (16, 32, 4, 4) := by
@@ -1252,24 +1254,24 @@ abbrev G31 := SemidirectProduct (C 4 × C 2) (C 4 × C 2) act31
 
 lemma card31 : Nat.card G31 = 64 := by
   rw [cardSemi]
-  simp only [Nat.card_prod, cardC]
+  simp only [card_prod, cardC]
 
 lemma t2_31 : tCount 2 G31 = 16 := by
-  simp only [tCount, Nat.card_eq_fintype_card, Fintype.card_subtype]
+  simp only [tCount, card_eq_fintype_card, card_subtype]
   decide
 
 lemma t4_31 : tCount 4 G31 = 64 := by
-  simp only [tCount, Nat.card_eq_fintype_card, Fintype.card_subtype]
+  simp only [tCount, card_eq_fintype_card, card_subtype]
   decide
 
 lemma z_31 : zCount G31 = 16 := by
   rw [zCount_formula]
-  simp only [Nat.card_eq_fintype_card, Fintype.card_subtype]
+  simp only [card_eq_fintype_card, card_subtype]
   decide
 
 lemma z2_31 : zTwoCount G31 = 4 := by
   rw [zTwoCount_formula]
-  simp only [Nat.card_eq_fintype_card, Fintype.card_subtype]
+  simp only [card_eq_fintype_card, card_subtype]
   decide
 
 lemma sig31 : signature G31 = (16, 64, 16, 4) := by
@@ -1288,24 +1290,24 @@ abbrev G32 := SemidirectProduct (C 4 × C 2) (C 4 × C 2) act32
 
 lemma card32 : Nat.card G32 = 64 := by
   rw [cardSemi]
-  simp only [Nat.card_prod, cardC]
+  simp only [card_prod, cardC]
 
 lemma t2_32 : tCount 2 G32 = 16 := by
-  simp only [tCount, Nat.card_eq_fintype_card, Fintype.card_subtype]
+  simp only [tCount, card_eq_fintype_card, card_subtype]
   decide
 
 lemma t4_32 : tCount 4 G32 = 64 := by
-  simp only [tCount, Nat.card_eq_fintype_card, Fintype.card_subtype]
+  simp only [tCount, card_eq_fintype_card, card_subtype]
   decide
 
 lemma z_32 : zCount G32 = 4 := by
   rw [zCount_formula]
-  simp only [Nat.card_eq_fintype_card, Fintype.card_subtype]
+  simp only [card_eq_fintype_card, card_subtype]
   decide
 
 lemma z2_32 : zTwoCount G32 = 4 := by
   rw [zTwoCount_formula]
-  simp only [Nat.card_eq_fintype_card, Fintype.card_subtype]
+  simp only [card_eq_fintype_card, card_subtype]
   decide
 
 lemma sig32 : signature G32 = (16, 64, 4, 4) := by
@@ -1324,24 +1326,24 @@ abbrev G33 := SemidirectProduct (C 4 × C 2) (C 4 × C 2) act33
 
 lemma card33 : Nat.card G33 = 64 := by
   rw [cardSemi]
-  simp only [Nat.card_prod, cardC]
+  simp only [card_prod, cardC]
 
 lemma t2_33 : tCount 2 G33 = 16 := by
-  simp only [tCount, Nat.card_eq_fintype_card, Fintype.card_subtype]
+  simp only [tCount, card_eq_fintype_card, card_subtype]
   decide
 
 lemma t4_33 : tCount 4 G33 = 64 := by
-  simp only [tCount, Nat.card_eq_fintype_card, Fintype.card_subtype]
+  simp only [tCount, card_eq_fintype_card, card_subtype]
   decide
 
 lemma z_33 : zCount G33 = 16 := by
   rw [zCount_formula]
-  simp only [Nat.card_eq_fintype_card, Fintype.card_subtype]
+  simp only [card_eq_fintype_card, card_subtype]
   decide
 
 lemma z2_33 : zTwoCount G33 = 16 := by
   rw [zTwoCount_formula]
-  simp only [Nat.card_eq_fintype_card, Fintype.card_subtype]
+  simp only [card_eq_fintype_card, card_subtype]
   decide
 
 lemma sig33 : signature G33 = (16, 64, 16, 16) := by
@@ -1360,24 +1362,24 @@ abbrev G34 := SemidirectProduct (C 4 × C 2) (C 4 × C 2) act34
 
 lemma card34 : Nat.card G34 = 64 := by
   rw [cardSemi]
-  simp only [Nat.card_prod, cardC]
+  simp only [card_prod, cardC]
 
 lemma t2_34 : tCount 2 G34 = 16 := by
-  simp only [tCount, Nat.card_eq_fintype_card, Fintype.card_subtype]
+  simp only [tCount, card_eq_fintype_card, card_subtype]
   decide
 
 lemma t4_34 : tCount 4 G34 = 64 := by
-  simp only [tCount, Nat.card_eq_fintype_card, Fintype.card_subtype]
+  simp only [tCount, card_eq_fintype_card, card_subtype]
   decide
 
 lemma z_34 : zCount G34 = 8 := by
   rw [zCount_formula]
-  simp only [Nat.card_eq_fintype_card, Fintype.card_subtype]
+  simp only [card_eq_fintype_card, card_subtype]
   decide
 
 lemma z2_34 : zTwoCount G34 = 8 := by
   rw [zTwoCount_formula]
-  simp only [Nat.card_eq_fintype_card, Fintype.card_subtype]
+  simp only [card_eq_fintype_card, card_subtype]
   decide
 
 lemma sig34 : signature G34 = (16, 64, 8, 8) := by
@@ -1396,24 +1398,24 @@ abbrev G35 := SemidirectProduct (C 2 × C 2) (C 4 × C 4) act35
 
 lemma card35 : Nat.card G35 = 64 := by
   rw [cardSemi]
-  simp only [Nat.card_prod, cardC]
+  simp only [card_prod, cardC]
 
 lemma t2_35 : tCount 2 G35 = 16 := by
-  simp only [tCount, Nat.card_eq_fintype_card, Fintype.card_subtype]
+  simp only [tCount, card_eq_fintype_card, card_subtype]
   decide
 
 lemma t4_35 : tCount 4 G35 = 64 := by
-  simp only [tCount, Nat.card_eq_fintype_card, Fintype.card_subtype]
+  simp only [tCount, card_eq_fintype_card, card_subtype]
   decide
 
 lemma z_35 : zCount G35 = 16 := by
   rw [zCount_formula]
-  simp only [Nat.card_eq_fintype_card, Fintype.card_subtype]
+  simp only [card_eq_fintype_card, card_subtype]
   decide
 
 lemma z2_35 : zTwoCount G35 = 8 := by
   rw [zTwoCount_formula]
-  simp only [Nat.card_eq_fintype_card, Fintype.card_subtype]
+  simp only [card_eq_fintype_card, card_subtype]
   decide
 
 lemma sig35 : signature G35 = (16, 64, 16, 8) := by
@@ -1425,24 +1427,24 @@ abbrev G36 := SemidirectProduct (C 2 × C 2) (C 4 × C 4) act36
 
 lemma card36 : Nat.card G36 = 64 := by
   rw [cardSemi]
-  simp only [Nat.card_prod, cardC]
+  simp only [card_prod, cardC]
 
 lemma t2_36 : tCount 2 G36 = 16 := by
-  simp only [tCount, Nat.card_eq_fintype_card, Fintype.card_subtype]
+  simp only [tCount, card_eq_fintype_card, card_subtype]
   decide
 
 lemma t4_36 : tCount 4 G36 = 64 := by
-  simp only [tCount, Nat.card_eq_fintype_card, Fintype.card_subtype]
+  simp only [tCount, card_eq_fintype_card, card_subtype]
   decide
 
 lemma z_36 : zCount G36 = 64 := by
   rw [zCount_formula]
-  simp only [Nat.card_eq_fintype_card, Fintype.card_subtype]
+  simp only [card_eq_fintype_card, card_subtype]
   decide
 
 lemma z2_36 : zTwoCount G36 = 16 := by
   rw [zTwoCount_formula]
-  simp only [Nat.card_eq_fintype_card, Fintype.card_subtype]
+  simp only [card_eq_fintype_card, card_subtype]
   decide
 
 lemma sig36 : signature G36 = (16, 64, 64, 16) := by
@@ -1461,24 +1463,24 @@ abbrev G37 := SemidirectProduct (C 2 × C 2) (C 8 × C 2) act37
 
 lemma card37 : Nat.card G37 = 64 := by
   rw [cardSemi]
-  simp only [Nat.card_prod, cardC]
+  simp only [card_prod, cardC]
 
 lemma t2_37 : tCount 2 G37 = 12 := by
-  simp only [tCount, Nat.card_eq_fintype_card, Fintype.card_subtype]
+  simp only [tCount, card_eq_fintype_card, card_subtype]
   decide
 
 lemma t4_37 : tCount 4 G37 = 32 := by
-  simp only [tCount, Nat.card_eq_fintype_card, Fintype.card_subtype]
+  simp only [tCount, card_eq_fintype_card, card_subtype]
   decide
 
 lemma z_37 : zCount G37 = 16 := by
   rw [zCount_formula]
-  simp only [Nat.card_eq_fintype_card, Fintype.card_subtype]
+  simp only [card_eq_fintype_card, card_subtype]
   decide
 
 lemma z2_37 : zTwoCount G37 = 4 := by
   rw [zTwoCount_formula]
-  simp only [Nat.card_eq_fintype_card, Fintype.card_subtype]
+  simp only [card_eq_fintype_card, card_subtype]
   decide
 
 lemma sig37 : signature G37 = (12, 32, 16, 4) := by
@@ -1497,24 +1499,24 @@ abbrev G38 := SemidirectProduct (C 2 × C 2) (C 8 × C 2) act38
 
 lemma card38 : Nat.card G38 = 64 := by
   rw [cardSemi]
-  simp only [Nat.card_prod, cardC]
+  simp only [card_prod, cardC]
 
 lemma t2_38 : tCount 2 G38 = 16 := by
-  simp only [tCount, Nat.card_eq_fintype_card, Fintype.card_subtype]
+  simp only [tCount, card_eq_fintype_card, card_subtype]
   decide
 
 lemma t4_38 : tCount 4 G38 = 32 := by
-  simp only [tCount, Nat.card_eq_fintype_card, Fintype.card_subtype]
+  simp only [tCount, card_eq_fintype_card, card_subtype]
   decide
 
 lemma z_38 : zCount G38 = 16 := by
   rw [zCount_formula]
-  simp only [Nat.card_eq_fintype_card, Fintype.card_subtype]
+  simp only [card_eq_fintype_card, card_subtype]
   decide
 
 lemma z2_38 : zTwoCount G38 = 8 := by
   rw [zTwoCount_formula]
-  simp only [Nat.card_eq_fintype_card, Fintype.card_subtype]
+  simp only [card_eq_fintype_card, card_subtype]
   decide
 
 lemma sig38 : signature G38 = (16, 32, 16, 8) := by
@@ -1526,24 +1528,24 @@ abbrev G39 := SemidirectProduct (C 2 × C 2) (C 8 × C 2) act39
 
 lemma card39 : Nat.card G39 = 64 := by
   rw [cardSemi]
-  simp only [Nat.card_prod, cardC]
+  simp only [card_prod, cardC]
 
 lemma t2_39 : tCount 2 G39 = 16 := by
-  simp only [tCount, Nat.card_eq_fintype_card, Fintype.card_subtype]
+  simp only [tCount, card_eq_fintype_card, card_subtype]
   decide
 
 lemma t4_39 : tCount 4 G39 = 32 := by
-  simp only [tCount, Nat.card_eq_fintype_card, Fintype.card_subtype]
+  simp only [tCount, card_eq_fintype_card, card_subtype]
   decide
 
 lemma z_39 : zCount G39 = 64 := by
   rw [zCount_formula]
-  simp only [Nat.card_eq_fintype_card, Fintype.card_subtype]
+  simp only [card_eq_fintype_card, card_subtype]
   decide
 
 lemma z2_39 : zTwoCount G39 = 16 := by
   rw [zTwoCount_formula]
-  simp only [Nat.card_eq_fintype_card, Fintype.card_subtype]
+  simp only [card_eq_fintype_card, card_subtype]
   decide
 
 lemma sig39 : signature G39 = (16, 32, 64, 16) := by
@@ -1562,24 +1564,24 @@ abbrev G40 := SemidirectProduct (C 4 × C 2 × C 2) (C 4) act40
 
 lemma card40 : Nat.card G40 = 64 := by
   rw [cardSemi]
-  simp only [Nat.card_prod, cardC]
+  simp only [card_prod, cardC]
 
 lemma t2_40 : tCount 2 G40 = 12 := by
-  simp only [tCount, Nat.card_eq_fintype_card, Fintype.card_subtype]
+  simp only [tCount, card_eq_fintype_card, card_subtype]
   decide
 
 lemma t4_40 : tCount 4 G40 = 48 := by
-  simp only [tCount, Nat.card_eq_fintype_card, Fintype.card_subtype]
+  simp only [tCount, card_eq_fintype_card, card_subtype]
   decide
 
 lemma z_40 : zCount G40 = 2 := by
   rw [zCount_formula]
-  simp only [Nat.card_eq_fintype_card, Fintype.card_subtype]
+  simp only [card_eq_fintype_card, card_subtype]
   decide
 
 lemma z2_40 : zTwoCount G40 = 2 := by
   rw [zTwoCount_formula]
-  simp only [Nat.card_eq_fintype_card, Fintype.card_subtype]
+  simp only [card_eq_fintype_card, card_subtype]
   decide
 
 lemma sig40 : signature G40 = (12, 48, 2, 2) := by
@@ -1598,24 +1600,24 @@ abbrev G41 := SemidirectProduct (C 4 × C 2 × C 2) (C 4) act41
 
 lemma card41 : Nat.card G41 = 64 := by
   rw [cardSemi]
-  simp only [Nat.card_prod, cardC]
+  simp only [card_prod, cardC]
 
 lemma t2_41 : tCount 2 G41 = 16 := by
-  simp only [tCount, Nat.card_eq_fintype_card, Fintype.card_subtype]
+  simp only [tCount, card_eq_fintype_card, card_subtype]
   decide
 
 lemma t4_41 : tCount 4 G41 = 64 := by
-  simp only [tCount, Nat.card_eq_fintype_card, Fintype.card_subtype]
+  simp only [tCount, card_eq_fintype_card, card_subtype]
   decide
 
 lemma z_41 : zCount G41 = 4 := by
   rw [zCount_formula]
-  simp only [Nat.card_eq_fintype_card, Fintype.card_subtype]
+  simp only [card_eq_fintype_card, card_subtype]
   decide
 
 lemma z2_41 : zTwoCount G41 = 2 := by
   rw [zTwoCount_formula]
-  simp only [Nat.card_eq_fintype_card, Fintype.card_subtype]
+  simp only [card_eq_fintype_card, card_subtype]
   decide
 
 lemma sig41 : signature G41 = (16, 64, 4, 2) := by
@@ -1634,24 +1636,24 @@ abbrev G42 := SemidirectProduct (C 4 × C 4) (C 2 × C 2) act42
 
 lemma card42 : Nat.card G42 = 64 := by
   rw [cardSemi]
-  simp only [Nat.card_prod, cardC]
+  simp only [card_prod, cardC]
 
 lemma t2_42 : tCount 2 G42 = 16 := by
-  simp only [tCount, Nat.card_eq_fintype_card, Fintype.card_subtype]
+  simp only [tCount, card_eq_fintype_card, card_subtype]
   decide
 
 lemma t4_42 : tCount 4 G42 = 48 := by
-  simp only [tCount, Nat.card_eq_fintype_card, Fintype.card_subtype]
+  simp only [tCount, card_eq_fintype_card, card_subtype]
   decide
 
 lemma z_42 : zCount G42 = 8 := by
   rw [zCount_formula]
-  simp only [Nat.card_eq_fintype_card, Fintype.card_subtype]
+  simp only [card_eq_fintype_card, card_subtype]
   decide
 
 lemma z2_42 : zTwoCount G42 = 4 := by
   rw [zTwoCount_formula]
-  simp only [Nat.card_eq_fintype_card, Fintype.card_subtype]
+  simp only [card_eq_fintype_card, card_subtype]
   decide
 
 lemma sig42 : signature G42 = (16, 48, 8, 4) := by
@@ -1670,24 +1672,24 @@ abbrev G43 := SemidirectProduct (C 4 × C 4) (C 2 × C 2) act43
 
 lemma card43 : Nat.card G43 = 64 := by
   rw [cardSemi]
-  simp only [Nat.card_prod, cardC]
+  simp only [card_prod, cardC]
 
 lemma t2_43 : tCount 2 G43 = 28 := by
-  simp only [tCount, Nat.card_eq_fintype_card, Fintype.card_subtype]
+  simp only [tCount, card_eq_fintype_card, card_subtype]
   decide
 
 lemma t4_43 : tCount 4 G43 = 48 := by
-  simp only [tCount, Nat.card_eq_fintype_card, Fintype.card_subtype]
+  simp only [tCount, card_eq_fintype_card, card_subtype]
   decide
 
 lemma z_43 : zCount G43 = 2 := by
   rw [zCount_formula]
-  simp only [Nat.card_eq_fintype_card, Fintype.card_subtype]
+  simp only [card_eq_fintype_card, card_subtype]
   decide
 
 lemma z2_43 : zTwoCount G43 = 2 := by
   rw [zTwoCount_formula]
-  simp only [Nat.card_eq_fintype_card, Fintype.card_subtype]
+  simp only [card_eq_fintype_card, card_subtype]
   decide
 
 lemma sig43 : signature G43 = (28, 48, 2, 2) := by
@@ -1706,24 +1708,24 @@ abbrev G44 := SemidirectProduct (C 4 × C 4) (C 2 × C 2) act44
 
 lemma card44 : Nat.card G44 = 64 := by
   rw [cardSemi]
-  simp only [Nat.card_prod, cardC]
+  simp only [card_prod, cardC]
 
 lemma t2_44 : tCount 2 G44 = 20 := by
-  simp only [tCount, Nat.card_eq_fintype_card, Fintype.card_subtype]
+  simp only [tCount, card_eq_fintype_card, card_subtype]
   decide
 
 lemma t4_44 : tCount 4 G44 = 48 := by
-  simp only [tCount, Nat.card_eq_fintype_card, Fintype.card_subtype]
+  simp only [tCount, card_eq_fintype_card, card_subtype]
   decide
 
 lemma z_44 : zCount G44 = 2 := by
   rw [zCount_formula]
-  simp only [Nat.card_eq_fintype_card, Fintype.card_subtype]
+  simp only [card_eq_fintype_card, card_subtype]
   decide
 
 lemma z2_44 : zTwoCount G44 = 2 := by
   rw [zTwoCount_formula]
-  simp only [Nat.card_eq_fintype_card, Fintype.card_subtype]
+  simp only [card_eq_fintype_card, card_subtype]
   decide
 
 lemma sig44 : signature G44 = (20, 48, 2, 2) := by
@@ -1742,24 +1744,24 @@ abbrev G45 := SemidirectProduct (C 4 × C 4) (C 2 × C 2) act45
 
 lemma card45 : Nat.card G45 = 64 := by
   rw [cardSemi]
-  simp only [Nat.card_prod, cardC]
+  simp only [card_prod, cardC]
 
 lemma t2_45 : tCount 2 G45 = 16 := by
-  simp only [tCount, Nat.card_eq_fintype_card, Fintype.card_subtype]
+  simp only [tCount, card_eq_fintype_card, card_subtype]
   decide
 
 lemma t4_45 : tCount 4 G45 = 48 := by
-  simp only [tCount, Nat.card_eq_fintype_card, Fintype.card_subtype]
+  simp only [tCount, card_eq_fintype_card, card_subtype]
   decide
 
 lemma z_45 : zCount G45 = 4 := by
   rw [zCount_formula]
-  simp only [Nat.card_eq_fintype_card, Fintype.card_subtype]
+  simp only [card_eq_fintype_card, card_subtype]
   decide
 
 lemma z2_45 : zTwoCount G45 = 2 := by
   rw [zTwoCount_formula]
-  simp only [Nat.card_eq_fintype_card, Fintype.card_subtype]
+  simp only [card_eq_fintype_card, card_subtype]
   decide
 
 lemma sig45 : signature G45 = (16, 48, 4, 2) := by
@@ -1778,24 +1780,24 @@ abbrev G46 := SemidirectProduct (C 4 × C 4) (C 2 × C 2) act46
 
 lemma card46 : Nat.card G46 = 64 := by
   rw [cardSemi]
-  simp only [Nat.card_prod, cardC]
+  simp only [card_prod, cardC]
 
 lemma t2_46 : tCount 2 G46 = 24 := by
-  simp only [tCount, Nat.card_eq_fintype_card, Fintype.card_subtype]
+  simp only [tCount, card_eq_fintype_card, card_subtype]
   decide
 
 lemma t4_46 : tCount 4 G46 = 64 := by
-  simp only [tCount, Nat.card_eq_fintype_card, Fintype.card_subtype]
+  simp only [tCount, card_eq_fintype_card, card_subtype]
   decide
 
 lemma z_46 : zCount G46 = 8 := by
   rw [zCount_formula]
-  simp only [Nat.card_eq_fintype_card, Fintype.card_subtype]
+  simp only [card_eq_fintype_card, card_subtype]
   decide
 
 lemma z2_46 : zTwoCount G46 = 8 := by
   rw [zTwoCount_formula]
-  simp only [Nat.card_eq_fintype_card, Fintype.card_subtype]
+  simp only [card_eq_fintype_card, card_subtype]
   decide
 
 lemma sig46 : signature G46 = (24, 64, 8, 8) := by
@@ -1814,24 +1816,24 @@ abbrev G47 := SemidirectProduct (C 4 × C 4) (C 2 × C 2) act47
 
 lemma card47 : Nat.card G47 = 64 := by
   rw [cardSemi]
-  simp only [Nat.card_prod, cardC]
+  simp only [card_prod, cardC]
 
 lemma t2_47 : tCount 2 G47 = 40 := by
-  simp only [tCount, Nat.card_eq_fintype_card, Fintype.card_subtype]
+  simp only [tCount, card_eq_fintype_card, card_subtype]
   decide
 
 lemma t4_47 : tCount 4 G47 = 64 := by
-  simp only [tCount, Nat.card_eq_fintype_card, Fintype.card_subtype]
+  simp only [tCount, card_eq_fintype_card, card_subtype]
   decide
 
 lemma z_47 : zCount G47 = 8 := by
   rw [zCount_formula]
-  simp only [Nat.card_eq_fintype_card, Fintype.card_subtype]
+  simp only [card_eq_fintype_card, card_subtype]
   decide
 
 lemma z2_47 : zTwoCount G47 = 8 := by
   rw [zTwoCount_formula]
-  simp only [Nat.card_eq_fintype_card, Fintype.card_subtype]
+  simp only [card_eq_fintype_card, card_subtype]
   decide
 
 lemma sig47 : signature G47 = (40, 64, 8, 8) := by
@@ -1850,24 +1852,24 @@ abbrev G48 := SemidirectProduct (C 8 × C 2) (C 2 × C 2) act48
 
 lemma card48 : Nat.card G48 = 64 := by
   rw [cardSemi]
-  simp only [Nat.card_prod, cardC]
+  simp only [card_prod, cardC]
 
 lemma t2_48 : tCount 2 G48 = 16 := by
-  simp only [tCount, Nat.card_eq_fintype_card, Fintype.card_subtype]
+  simp only [tCount, card_eq_fintype_card, card_subtype]
   decide
 
 lemma t4_48 : tCount 4 G48 = 32 := by
-  simp only [tCount, Nat.card_eq_fintype_card, Fintype.card_subtype]
+  simp only [tCount, card_eq_fintype_card, card_subtype]
   decide
 
 lemma z_48 : zCount G48 = 16 := by
   rw [zCount_formula]
-  simp only [Nat.card_eq_fintype_card, Fintype.card_subtype]
+  simp only [card_eq_fintype_card, card_subtype]
   decide
 
 lemma z2_48 : zTwoCount G48 = 4 := by
   rw [zTwoCount_formula]
-  simp only [Nat.card_eq_fintype_card, Fintype.card_subtype]
+  simp only [card_eq_fintype_card, card_subtype]
   decide
 
 lemma sig48 : signature G48 = (16, 32, 16, 4) := by
@@ -1886,24 +1888,24 @@ abbrev G49 := SemidirectProduct (C 8 × C 2) (C 2 × C 2) act49
 
 lemma card49 : Nat.card G49 = 64 := by
   rw [cardSemi]
-  simp only [Nat.card_prod, cardC]
+  simp only [card_prod, cardC]
 
 lemma t2_49 : tCount 2 G49 = 24 := by
-  simp only [tCount, Nat.card_eq_fintype_card, Fintype.card_subtype]
+  simp only [tCount, card_eq_fintype_card, card_subtype]
   decide
 
 lemma t4_49 : tCount 4 G49 = 48 := by
-  simp only [tCount, Nat.card_eq_fintype_card, Fintype.card_subtype]
+  simp only [tCount, card_eq_fintype_card, card_subtype]
   decide
 
 lemma z_49 : zCount G49 = 8 := by
   rw [zCount_formula]
-  simp only [Nat.card_eq_fintype_card, Fintype.card_subtype]
+  simp only [card_eq_fintype_card, card_subtype]
   decide
 
 lemma z2_49 : zTwoCount G49 = 8 := by
   rw [zTwoCount_formula]
-  simp only [Nat.card_eq_fintype_card, Fintype.card_subtype]
+  simp only [card_eq_fintype_card, card_subtype]
   decide
 
 lemma sig49 : signature G49 = (24, 48, 8, 8) := by
@@ -1922,24 +1924,24 @@ abbrev G50 := SemidirectProduct (C 8 × C 2) (C 2 × C 2) act50
 
 lemma card50 : Nat.card G50 = 64 := by
   rw [cardSemi]
-  simp only [Nat.card_prod, cardC]
+  simp only [card_prod, cardC]
 
 lemma t2_50 : tCount 2 G50 = 24 := by
-  simp only [tCount, Nat.card_eq_fintype_card, Fintype.card_subtype]
+  simp only [tCount, card_eq_fintype_card, card_subtype]
   decide
 
 lemma t4_50 : tCount 4 G50 = 48 := by
-  simp only [tCount, Nat.card_eq_fintype_card, Fintype.card_subtype]
+  simp only [tCount, card_eq_fintype_card, card_subtype]
   decide
 
 lemma z_50 : zCount G50 = 8 := by
   rw [zCount_formula]
-  simp only [Nat.card_eq_fintype_card, Fintype.card_subtype]
+  simp only [card_eq_fintype_card, card_subtype]
   decide
 
 lemma z2_50 : zTwoCount G50 = 4 := by
   rw [zTwoCount_formula]
-  simp only [Nat.card_eq_fintype_card, Fintype.card_subtype]
+  simp only [card_eq_fintype_card, card_subtype]
   decide
 
 lemma sig50 : signature G50 = (24, 48, 8, 4) := by
@@ -1958,24 +1960,24 @@ abbrev G51 := SemidirectProduct (C 8 × C 2) (C 2 × C 2) act51
 
 lemma card51 : Nat.card G51 = 64 := by
   rw [cardSemi]
-  simp only [Nat.card_prod, cardC]
+  simp only [card_prod, cardC]
 
 lemma t2_51 : tCount 2 G51 = 40 := by
-  simp only [tCount, Nat.card_eq_fintype_card, Fintype.card_subtype]
+  simp only [tCount, card_eq_fintype_card, card_subtype]
   decide
 
 lemma t4_51 : tCount 4 G51 = 48 := by
-  simp only [tCount, Nat.card_eq_fintype_card, Fintype.card_subtype]
+  simp only [tCount, card_eq_fintype_card, card_subtype]
   decide
 
 lemma z_51 : zCount G51 = 8 := by
   rw [zCount_formula]
-  simp only [Nat.card_eq_fintype_card, Fintype.card_subtype]
+  simp only [card_eq_fintype_card, card_subtype]
   decide
 
 lemma z2_51 : zTwoCount G51 = 8 := by
   rw [zTwoCount_formula]
-  simp only [Nat.card_eq_fintype_card, Fintype.card_subtype]
+  simp only [card_eq_fintype_card, card_subtype]
   decide
 
 lemma sig51 : signature G51 = (40, 48, 8, 8) := by
@@ -1994,24 +1996,24 @@ abbrev G52 := SemidirectProduct (C 8 × C 2) (C 2 × C 2) act52
 
 lemma card52 : Nat.card G52 = 64 := by
   rw [cardSemi]
-  simp only [Nat.card_prod, cardC]
+  simp only [card_prod, cardC]
 
 lemma t2_52 : tCount 2 G52 = 24 := by
-  simp only [tCount, Nat.card_eq_fintype_card, Fintype.card_subtype]
+  simp only [tCount, card_eq_fintype_card, card_subtype]
   decide
 
 lemma t4_52 : tCount 4 G52 = 48 := by
-  simp only [tCount, Nat.card_eq_fintype_card, Fintype.card_subtype]
+  simp only [tCount, card_eq_fintype_card, card_subtype]
   decide
 
 lemma z_52 : zCount G52 = 2 := by
   rw [zCount_formula]
-  simp only [Nat.card_eq_fintype_card, Fintype.card_subtype]
+  simp only [card_eq_fintype_card, card_subtype]
   decide
 
 lemma z2_52 : zTwoCount G52 = 2 := by
   rw [zTwoCount_formula]
-  simp only [Nat.card_eq_fintype_card, Fintype.card_subtype]
+  simp only [card_eq_fintype_card, card_subtype]
   decide
 
 lemma sig52 : signature G52 = (24, 48, 2, 2) := by
@@ -2030,24 +2032,24 @@ abbrev G53 := SemidirectProduct (C 8 × C 2) (C 2 × C 2) act53
 
 lemma card53 : Nat.card G53 = 64 := by
   rw [cardSemi]
-  simp only [Nat.card_prod, cardC]
+  simp only [card_prod, cardC]
 
 lemma t2_53 : tCount 2 G53 = 16 := by
-  simp only [tCount, Nat.card_eq_fintype_card, Fintype.card_subtype]
+  simp only [tCount, card_eq_fintype_card, card_subtype]
   decide
 
 lemma t4_53 : tCount 4 G53 = 32 := by
-  simp only [tCount, Nat.card_eq_fintype_card, Fintype.card_subtype]
+  simp only [tCount, card_eq_fintype_card, card_subtype]
   decide
 
 lemma z_53 : zCount G53 = 4 := by
   rw [zCount_formula]
-  simp only [Nat.card_eq_fintype_card, Fintype.card_subtype]
+  simp only [card_eq_fintype_card, card_subtype]
   decide
 
 lemma z2_53 : zTwoCount G53 = 2 := by
   rw [zTwoCount_formula]
-  simp only [Nat.card_eq_fintype_card, Fintype.card_subtype]
+  simp only [card_eq_fintype_card, card_subtype]
   decide
 
 lemma sig53 : signature G53 = (16, 32, 4, 2) := by
@@ -2066,24 +2068,24 @@ abbrev G54 := SemidirectProduct (C 8 × C 2) (C 2 × C 2) act54
 
 lemma card54 : Nat.card G54 = 64 := by
   rw [cardSemi]
-  simp only [Nat.card_prod, cardC]
+  simp only [card_prod, cardC]
 
 lemma t2_54 : tCount 2 G54 = 32 := by
-  simp only [tCount, Nat.card_eq_fintype_card, Fintype.card_subtype]
+  simp only [tCount, card_eq_fintype_card, card_subtype]
   decide
 
 lemma t4_54 : tCount 4 G54 = 48 := by
-  simp only [tCount, Nat.card_eq_fintype_card, Fintype.card_subtype]
+  simp only [tCount, card_eq_fintype_card, card_subtype]
   decide
 
 lemma z_54 : zCount G54 = 2 := by
   rw [zCount_formula]
-  simp only [Nat.card_eq_fintype_card, Fintype.card_subtype]
+  simp only [card_eq_fintype_card, card_subtype]
   decide
 
 lemma z2_54 : zTwoCount G54 = 2 := by
   rw [zTwoCount_formula]
-  simp only [Nat.card_eq_fintype_card, Fintype.card_subtype]
+  simp only [card_eq_fintype_card, card_subtype]
   decide
 
 lemma sig54 : signature G54 = (32, 48, 2, 2) := by
@@ -2102,24 +2104,24 @@ abbrev G55 := SemidirectProduct (C 8 × C 2) (C 2 × C 2) act55
 
 lemma card55 : Nat.card G55 = 64 := by
   rw [cardSemi]
-  simp only [Nat.card_prod, cardC]
+  simp only [card_prod, cardC]
 
 lemma t2_55 : tCount 2 G55 = 24 := by
-  simp only [tCount, Nat.card_eq_fintype_card, Fintype.card_subtype]
+  simp only [tCount, card_eq_fintype_card, card_subtype]
   decide
 
 lemma t4_55 : tCount 4 G55 = 48 := by
-  simp only [tCount, Nat.card_eq_fintype_card, Fintype.card_subtype]
+  simp only [tCount, card_eq_fintype_card, card_subtype]
   decide
 
 lemma z_55 : zCount G55 = 4 := by
   rw [zCount_formula]
-  simp only [Nat.card_eq_fintype_card, Fintype.card_subtype]
+  simp only [card_eq_fintype_card, card_subtype]
   decide
 
 lemma z2_55 : zTwoCount G55 = 4 := by
   rw [zTwoCount_formula]
-  simp only [Nat.card_eq_fintype_card, Fintype.card_subtype]
+  simp only [card_eq_fintype_card, card_subtype]
   decide
 
 lemma sig55 : signature G55 = (24, 48, 4, 4) := by
@@ -2138,24 +2140,24 @@ abbrev G56 := SemidirectProduct (C 8 × C 2) (C 2 × C 2) act56
 
 lemma card56 : Nat.card G56 = 64 := by
   rw [cardSemi]
-  simp only [Nat.card_prod, cardC]
+  simp only [card_prod, cardC]
 
 lemma t2_56 : tCount 2 G56 = 16 := by
-  simp only [tCount, Nat.card_eq_fintype_card, Fintype.card_subtype]
+  simp only [tCount, card_eq_fintype_card, card_subtype]
   decide
 
 lemma t4_56 : tCount 4 G56 = 32 := by
-  simp only [tCount, Nat.card_eq_fintype_card, Fintype.card_subtype]
+  simp only [tCount, card_eq_fintype_card, card_subtype]
   decide
 
 lemma z_56 : zCount G56 = 8 := by
   rw [zCount_formula]
-  simp only [Nat.card_eq_fintype_card, Fintype.card_subtype]
+  simp only [card_eq_fintype_card, card_subtype]
   decide
 
 lemma z2_56 : zTwoCount G56 = 4 := by
   rw [zTwoCount_formula]
-  simp only [Nat.card_eq_fintype_card, Fintype.card_subtype]
+  simp only [card_eq_fintype_card, card_subtype]
   decide
 
 lemma sig56 : signature G56 = (16, 32, 8, 4) := by
@@ -2174,24 +2176,24 @@ abbrev G57 := SemidirectProduct (C 8 × C 2) (C 2 × C 2) act57
 
 lemma card57 : Nat.card G57 = 64 := by
   rw [cardSemi]
-  simp only [Nat.card_prod, cardC]
+  simp only [card_prod, cardC]
 
 lemma t2_57 : tCount 2 G57 = 32 := by
-  simp only [tCount, Nat.card_eq_fintype_card, Fintype.card_subtype]
+  simp only [tCount, card_eq_fintype_card, card_subtype]
   decide
 
 lemma t4_57 : tCount 4 G57 = 48 := by
-  simp only [tCount, Nat.card_eq_fintype_card, Fintype.card_subtype]
+  simp only [tCount, card_eq_fintype_card, card_subtype]
   decide
 
 lemma z_57 : zCount G57 = 4 := by
   rw [zCount_formula]
-  simp only [Nat.card_eq_fintype_card, Fintype.card_subtype]
+  simp only [card_eq_fintype_card, card_subtype]
   decide
 
 lemma z2_57 : zTwoCount G57 = 4 := by
   rw [zTwoCount_formula]
-  simp only [Nat.card_eq_fintype_card, Fintype.card_subtype]
+  simp only [card_eq_fintype_card, card_subtype]
   decide
 
 lemma sig57 : signature G57 = (32, 48, 4, 4) := by
@@ -2210,24 +2212,24 @@ abbrev G58 := SemidirectProduct (C 8 × C 2) (C 2 × C 2) act58
 
 lemma card58 : Nat.card G58 = 64 := by
   rw [cardSemi]
-  simp only [Nat.card_prod, cardC]
+  simp only [card_prod, cardC]
 
 lemma t2_58 : tCount 2 G58 = 24 := by
-  simp only [tCount, Nat.card_eq_fintype_card, Fintype.card_subtype]
+  simp only [tCount, card_eq_fintype_card, card_subtype]
   decide
 
 lemma t4_58 : tCount 4 G58 = 48 := by
-  simp only [tCount, Nat.card_eq_fintype_card, Fintype.card_subtype]
+  simp only [tCount, card_eq_fintype_card, card_subtype]
   decide
 
 lemma z_58 : zCount G58 = 4 := by
   rw [zCount_formula]
-  simp only [Nat.card_eq_fintype_card, Fintype.card_subtype]
+  simp only [card_eq_fintype_card, card_subtype]
   decide
 
 lemma z2_58 : zTwoCount G58 = 2 := by
   rw [zTwoCount_formula]
-  simp only [Nat.card_eq_fintype_card, Fintype.card_subtype]
+  simp only [card_eq_fintype_card, card_subtype]
   decide
 
 lemma sig58 : signature G58 = (24, 48, 4, 2) := by
@@ -2246,24 +2248,24 @@ abbrev G59 := SemidirectProduct (C 2 × C 2 × C 2) (C 4 × C 2) act59
 
 lemma card59 : Nat.card G59 = 64 := by
   rw [cardSemi]
-  simp only [Nat.card_prod, cardC]
+  simp only [card_prod, cardC]
 
 lemma t2_59 : tCount 2 G59 = 24 := by
-  simp only [tCount, Nat.card_eq_fintype_card, Fintype.card_subtype]
+  simp only [tCount, card_eq_fintype_card, card_subtype]
   decide
 
 lemma t4_59 : tCount 4 G59 = 64 := by
-  simp only [tCount, Nat.card_eq_fintype_card, Fintype.card_subtype]
+  simp only [tCount, card_eq_fintype_card, card_subtype]
   decide
 
 lemma z_59 : zCount G59 = 4 := by
   rw [zCount_formula]
-  simp only [Nat.card_eq_fintype_card, Fintype.card_subtype]
+  simp only [card_eq_fintype_card, card_subtype]
   decide
 
 lemma z2_59 : zTwoCount G59 = 4 := by
   rw [zTwoCount_formula]
-  simp only [Nat.card_eq_fintype_card, Fintype.card_subtype]
+  simp only [card_eq_fintype_card, card_subtype]
   decide
 
 lemma sig59 : signature G59 = (24, 64, 4, 4) := by
@@ -2282,24 +2284,24 @@ abbrev G60 := SemidirectProduct (C 2 × C 2 × C 2) (C 4 × C 2) act60
 
 lemma card60 : Nat.card G60 = 64 := by
   rw [cardSemi]
-  simp only [Nat.card_prod, cardC]
+  simp only [card_prod, cardC]
 
 lemma t2_60 : tCount 2 G60 = 24 := by
-  simp only [tCount, Nat.card_eq_fintype_card, Fintype.card_subtype]
+  simp only [tCount, card_eq_fintype_card, card_subtype]
   decide
 
 lemma t4_60 : tCount 4 G60 = 64 := by
-  simp only [tCount, Nat.card_eq_fintype_card, Fintype.card_subtype]
+  simp only [tCount, card_eq_fintype_card, card_subtype]
   decide
 
 lemma z_60 : zCount G60 = 16 := by
   rw [zCount_formula]
-  simp only [Nat.card_eq_fintype_card, Fintype.card_subtype]
+  simp only [card_eq_fintype_card, card_subtype]
   decide
 
 lemma z2_60 : zTwoCount G60 = 8 := by
   rw [zTwoCount_formula]
-  simp only [Nat.card_eq_fintype_card, Fintype.card_subtype]
+  simp only [card_eq_fintype_card, card_subtype]
   decide
 
 lemma sig60 : signature G60 = (24, 64, 16, 8) := by
@@ -2318,24 +2320,24 @@ abbrev G61 := SemidirectProduct (C 2 × C 2 × C 2) (C 4 × C 2) act61
 
 lemma card61 : Nat.card G61 = 64 := by
   rw [cardSemi]
-  simp only [Nat.card_prod, cardC]
+  simp only [card_prod, cardC]
 
 lemma t2_61 : tCount 2 G61 = 32 := by
-  simp only [tCount, Nat.card_eq_fintype_card, Fintype.card_subtype]
+  simp only [tCount, card_eq_fintype_card, card_subtype]
   decide
 
 lemma t4_61 : tCount 4 G61 = 64 := by
-  simp only [tCount, Nat.card_eq_fintype_card, Fintype.card_subtype]
+  simp only [tCount, card_eq_fintype_card, card_subtype]
   decide
 
 lemma z_61 : zCount G61 = 16 := by
   rw [zCount_formula]
-  simp only [Nat.card_eq_fintype_card, Fintype.card_subtype]
+  simp only [card_eq_fintype_card, card_subtype]
   decide
 
 lemma z2_61 : zTwoCount G61 = 16 := by
   rw [zTwoCount_formula]
-  simp only [Nat.card_eq_fintype_card, Fintype.card_subtype]
+  simp only [card_eq_fintype_card, card_subtype]
   decide
 
 lemma sig61 : signature G61 = (32, 64, 16, 16) := by
@@ -2622,12 +2624,12 @@ theorem OMA.solution : OMA.R_Erdos1160_erdos_1160_R1_H2_R1_H1_R1_H3_R1.H2 := by
       rw [← OMA.AuxStep.sig_grp i, ← OMA.AuxStep.sig_grp j]
       exact OMA.AuxStep.signature_eq e
     exact OMA.AuxStep.sigs_inj hs
-  have hsub : Set.range q ⊆
+  have hsub : range q ⊆
       Quotient.mk (CategoryTheory.isIsomorphicSetoid FiniteGrp.{0}) ''
         {G : FiniteGrp.{0} | Nat.card G = 64} := by
     rintro _ ⟨i, rfl⟩
     exact ⟨OMA.AuxStep.grp i, OMA.AuxStep.card_grp i, rfl⟩
-  have hncard : (Set.range q).ncard = 62 := by
+  have hncard : (range q).ncard = 62 := by
     rw [Set.ncard_range_of_injective hinj]
     simp
   rw [← hncard]

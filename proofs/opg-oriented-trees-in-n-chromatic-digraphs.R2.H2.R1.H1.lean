@@ -1,4 +1,6 @@
 import OMAReductions.R_opg_oriented_trees_in_n_chromatic_digraphs_R2_H2_R1
+open Function (update update_of_ne update_self)
+open Finset (card_filter card_insert_of_notMem card_le_card card_le_two card_pair card_pos card_singleton eq_univ_of_card mem_erase mem_filter mem_image mem_inter mem_singleton mem_union mem_univ sum_comm univ)
 
 /-!
 # Proof of `opg-oriented-trees-in-n-chromatic-digraphs.R2.H2.R1.H1`
@@ -62,31 +64,31 @@ private lemma coloring_on_of_degen {V : Type} [DecidableEq V]
       obtain ⟨c, hc⟩ := ih (S.erase v) (Finset.erase_ssubset hv) hsub
       have hex : ∃ k : Fin (d + 1), k ∉ (S.filter (fun w => G.Adj v w)).image c := by
         by_contra hk
-        have h1 : (Finset.univ : Finset (Fin (d + 1))) ⊆
+        have h1 : (univ : Finset (Fin (d + 1))) ⊆
             (S.filter (fun w => G.Adj v w)).image c := by
           intro k _
           by_contra hkn
           exact hk ⟨k, hkn⟩
-        have h2 := Finset.card_le_card h1
+        have h2 := card_le_card h1
         have h3 := Finset.card_image_le (s := S.filter (fun w => G.Adj v w)) (f := c)
         simp only [Finset.card_univ, Fintype.card_fin] at h2
         omega
       obtain ⟨k, hk⟩ := hex
-      refine ⟨Function.update c v k, ?_⟩
+      refine ⟨update c v k, ?_⟩
       intro u hu w hw huw
       by_cases huv : u = v
       · subst huv
         have hwv : w ≠ u := (G.ne_of_adj huw).symm
-        rw [Function.update_self, Function.update_of_ne hwv]
+        rw [update_self, update_of_ne hwv]
         intro hkc
-        exact hk (Finset.mem_image.mpr ⟨w, Finset.mem_filter.mpr ⟨hw, huw⟩, hkc.symm⟩)
+        exact hk (mem_image.mpr ⟨w, mem_filter.mpr ⟨hw, huw⟩, hkc.symm⟩)
       · by_cases hwv : w = v
         · subst hwv
-          rw [Function.update_self, Function.update_of_ne huv]
+          rw [update_self, update_of_ne huv]
           intro hkc
-          exact hk (Finset.mem_image.mpr ⟨u, Finset.mem_filter.mpr ⟨hu, huw.symm⟩, hkc⟩)
-        · rw [Function.update_of_ne huv, Function.update_of_ne hwv]
-          exact hc u (Finset.mem_erase.mpr ⟨huv, hu⟩) w (Finset.mem_erase.mpr ⟨hwv, hw⟩) huw
+          exact hk (mem_image.mpr ⟨u, mem_filter.mpr ⟨hu, huw.symm⟩, hkc⟩)
+        · rw [update_of_ne huv, update_of_ne hwv]
+          exact hc u (mem_erase.mpr ⟨huv, hu⟩) w (mem_erase.mpr ⟨hwv, hw⟩) huw
   exact key A Finset.Subset.rfl
 
 /-- If every vertex in `A` has at most `d` in-neighbors in `A` under `R`, then
@@ -95,42 +97,42 @@ private lemma coloring_on_of_indeg_le {V : Type} [DecidableEq V]
     (R : V → V → Prop) [DecidableRel R] (d : ℕ) (A : Finset V)
     (hin : ∀ v ∈ A, (A.filter (fun u => u ≠ v ∧ R u v)).card ≤ d) :
     ∃ c : V → Fin (2 * d + 1),
-      ∀ u ∈ A, ∀ w ∈ A, (SimpleGraph.fromRel R).Adj u w → c u ≠ c w := by
+      ∀ u ∈ A, ∀ w ∈ A, (fromRel R).Adj u w → c u ≠ c w := by
   classical
-  apply coloring_on_of_degen (SimpleGraph.fromRel R) (2 * d) A
+  apply coloring_on_of_degen (fromRel R) (2 * d) A
   intro S hSA hS
   by_contra hall
-  have hgt : ∀ v ∈ S, 2 * d + 1 ≤ (S.filter (fun w => (SimpleGraph.fromRel R).Adj v w)).card := by
+  have hgt : ∀ v ∈ S, 2 * d + 1 ≤ (S.filter (fun w => (fromRel R).Adj v w)).card := by
     intro v hv
     by_contra hle
     exact hall ⟨v, hv, by omega⟩
-  have hsplit : ∀ v, (S.filter (fun w => (SimpleGraph.fromRel R).Adj v w)).card ≤
+  have hsplit : ∀ v, (S.filter (fun w => (fromRel R).Adj v w)).card ≤
       (S.filter (fun w => v ≠ w ∧ R v w)).card + (S.filter (fun w => w ≠ v ∧ R w v)).card := by
     intro v
     calc _ ≤ ((S.filter (fun w => v ≠ w ∧ R v w)) ∪ (S.filter (fun w => w ≠ v ∧ R w v))).card := by
-          apply Finset.card_le_card
+          apply card_le_card
           intro w hw
-          simp only [Finset.mem_filter, SimpleGraph.fromRel_adj] at hw
-          simp only [Finset.mem_union, Finset.mem_filter]
+          simp only [mem_filter, fromRel_adj] at hw
+          simp only [mem_union, mem_filter]
           rcases hw with ⟨hwS, hne, hr | hr⟩
           · exact Or.inl ⟨hwS, hne, hr⟩
           · exact Or.inr ⟨hwS, Ne.symm hne, hr⟩
       _ ≤ _ := Finset.card_union_le _ _
   have hswap : ∑ v ∈ S, (S.filter (fun w => v ≠ w ∧ R v w)).card =
       ∑ w ∈ S, (S.filter (fun v => v ≠ w ∧ R v w)).card := by
-    simp only [Finset.card_filter]
-    exact Finset.sum_comm
+    simp only [card_filter]
+    exact sum_comm
   have hsum_in : ∑ v ∈ S, (S.filter (fun w => w ≠ v ∧ R w v)).card ≤ S.card * d := by
     have hle : ∀ v ∈ S, (S.filter (fun w => w ≠ v ∧ R w v)).card ≤ d := by
       intro v hv
       calc (S.filter (fun w => w ≠ v ∧ R w v)).card
           ≤ (A.filter (fun w => w ≠ v ∧ R w v)).card :=
-            Finset.card_le_card (fun w hw =>
-              Finset.mem_filter.mpr ⟨hSA (Finset.mem_filter.mp hw).1, (Finset.mem_filter.mp hw).2⟩)
+            card_le_card (fun w hw =>
+              mem_filter.mpr ⟨hSA (mem_filter.mp hw).1, (mem_filter.mp hw).2⟩)
         _ ≤ d := hin v (hSA hv)
     simpa [smul_eq_mul] using
       Finset.sum_le_card_nsmul S (fun v => (S.filter (fun w => w ≠ v ∧ R w v)).card) d hle
-  have hsum_le : ∑ v ∈ S, (S.filter (fun w => (SimpleGraph.fromRel R).Adj v w)).card ≤
+  have hsum_le : ∑ v ∈ S, (S.filter (fun w => (fromRel R).Adj v w)).card ≤
       2 * (S.card * d) := by
     calc _ ≤ ∑ v ∈ S, ((S.filter (fun w => v ≠ w ∧ R v w)).card +
             (S.filter (fun w => w ≠ v ∧ R w v)).card) := Finset.sum_le_sum (fun v _ => hsplit v)
@@ -138,10 +140,10 @@ private lemma coloring_on_of_indeg_le {V : Type} [DecidableEq V]
       _ ≤ S.card * d + S.card * d := by rw [hswap]; exact add_le_add hsum_in hsum_in
       _ = 2 * (S.card * d) := by ring
   have hsum_ge : S.card * (2 * d + 1) ≤
-      ∑ v ∈ S, (S.filter (fun w => (SimpleGraph.fromRel R).Adj v w)).card := by
+      ∑ v ∈ S, (S.filter (fun w => (fromRel R).Adj v w)).card := by
     simpa [smul_eq_mul] using
       Finset.card_nsmul_le_sum S
-        (fun v => (S.filter (fun w => (SimpleGraph.fromRel R).Adj v w)).card)
+        (fun v => (S.filter (fun w => (fromRel R).Adj v w)).card)
         (2 * d + 1) hgt
   have hpos := hS.card_pos
   nlinarith
@@ -152,28 +154,28 @@ private lemma coloring_on_of_indeg_le {V : Type} [DecidableEq V]
 pairwise distinct vertices `a, b, c, d` satisfying `a → b ← c → d`. -/
 private theorem exists_alt_p4 {V : Type} [Fintype V] (D : Digraph V)
     (hne : Nonempty V)
-    (hdeg : ∀ v : V, 5 ≤ ((SimpleGraph.fromRel D.Adj).neighborSet v).ncard) :
+    (hdeg : ∀ v : V, 5 ≤ ((fromRel D.Adj).neighborSet v).ncard) :
     ∃ a b c d : V, a ≠ b ∧ a ≠ c ∧ a ≠ d ∧ b ≠ c ∧ b ≠ d ∧ c ≠ d ∧
       D.Adj a b ∧ D.Adj c b ∧ D.Adj c d := by
   classical
   by_contra hno
-  let I : V → Finset V := fun v => Finset.univ.filter (fun u => u ≠ v ∧ D.Adj u v)
-  let O : V → Finset V := fun v => Finset.univ.filter (fun w => v ≠ w ∧ D.Adj v w)
+  let I : V → Finset V := fun v => univ.filter (fun u => u ≠ v ∧ D.Adj u v)
+  let O : V → Finset V := fun v => univ.filter (fun w => v ≠ w ∧ D.Adj v w)
   have hIO_sum : ∀ v : V, 5 ≤ (I v).card + (O v).card := by
     intro v
-    let G := SimpleGraph.fromRel D.Adj
+    let G := fromRel D.Adj
     have hN : 5 ≤ (G.neighborFinset v).card := by
-      rw [← Set.ncard_coe_finset, SimpleGraph.coe_neighborFinset]
+      rw [← Set.ncard_coe_finset, coe_neighborFinset]
       exact hdeg v
     have hsub : G.neighborFinset v ⊆ I v ∪ O v := by
       intro w hw
-      have hadj : G.Adj v w := (SimpleGraph.mem_neighborFinset G v w).mp hw
-      simp only [G, SimpleGraph.fromRel_adj] at hadj
-      simp only [I, O, Finset.mem_union, Finset.mem_filter, Finset.mem_univ, true_and]
+      have hadj : G.Adj v w := (mem_neighborFinset G v w).mp hw
+      simp only [G, fromRel_adj] at hadj
+      simp only [I, O, mem_union, mem_filter, mem_univ, true_and]
       rcases hadj with ⟨hvw, h1 | h2⟩
       · exact Or.inr ⟨hvw, h1⟩
       · exact Or.inl ⟨Ne.symm hvw, h2⟩
-    have hle1 := Finset.card_le_card hsub
+    have hle1 := card_le_card hsub
     have hle2 := Finset.card_union_le (I v) (O v)
     omega
   have hdeg3 : ∀ v : V, 3 ≤ (I v).card ∨ 3 ≤ (O v).card := by
@@ -184,81 +186,81 @@ private theorem exists_alt_p4 {V : Type} [Fintype V] (D : Digraph V)
   have hO_sub : ∀ c b : V, c ≠ b → D.Adj c b → 3 ≤ (I b).card → ∀ d ∈ O c, d = b := by
     intro c b hcb hadj_cb hIb d hdO
     by_contra hdb
-    have hd_spec := (Finset.mem_filter.mp hdO).2
+    have hd_spec := (mem_filter.mp hdO).2
     have hex_a : ∃ a ∈ I b, a ≠ c ∧ a ≠ d := by
       by_contra hnone
       have hsub : I b ⊆ ({c, d} : Finset V) := by
         intro a ha
         by_contra hcd
         exact hnone ⟨a, ha, fun hac => hcd (by simp [hac]), fun had => hcd (by simp [had])⟩
-      have hle := Finset.card_le_card hsub
-      have h2 : ({c, d} : Finset V).card ≤ 2 := Finset.card_le_two
+      have hle := card_le_card hsub
+      have h2 : ({c, d} : Finset V).card ≤ 2 := card_le_two
       omega
     obtain ⟨a, haI, hac, had⟩ := hex_a
-    have ha_spec := (Finset.mem_filter.mp haI).2
+    have ha_spec := (mem_filter.mp haI).2
     exact hno ⟨a, b, c, d, ha_spec.1, hac, had, hcb.symm, Ne.symm hdb, hd_spec.1,
       ha_spec.2, hadj_cb, hd_spec.2⟩
   -- Symmetrically, if `c → b` (`c ≠ b`) and `3 ≤ |O c|`, then `I b ⊆ {c}`.
   have hI_sub : ∀ c b : V, c ≠ b → D.Adj c b → 3 ≤ (O c).card → ∀ a ∈ I b, a = c := by
     intro c b hcb hadj_cb hOc a haI
     by_contra hac
-    have ha_spec := (Finset.mem_filter.mp haI).2
+    have ha_spec := (mem_filter.mp haI).2
     have hex_d : ∃ d ∈ O c, d ≠ b ∧ d ≠ a := by
       by_contra hnone
       have hsub : O c ⊆ ({b, a} : Finset V) := by
         intro d hd
         by_contra hba
         exact hnone ⟨d, hd, fun hdb => hba (by simp [hdb]), fun hda => hba (by simp [hda])⟩
-      have hle := Finset.card_le_card hsub
-      have h2 : ({b, a} : Finset V).card ≤ 2 := Finset.card_le_two
+      have hle := card_le_card hsub
+      have h2 : ({b, a} : Finset V).card ≤ 2 := card_le_two
       omega
     obtain ⟨d, hdO, hdb, hda⟩ := hex_d
-    have hd_spec := (Finset.mem_filter.mp hdO).2
+    have hd_spec := (mem_filter.mp hdO).2
     exact hno ⟨a, b, c, d, ha_spec.1, hac, Ne.symm hda, hcb.symm, Ne.symm hdb, hd_spec.1,
       ha_spec.2, hadj_cb, hd_spec.2⟩
   -- Step 1: Show `A = {v : 3 ≤ |I v|}` is empty via handshaking.
-  let A : Finset V := Finset.univ.filter (fun v => 3 ≤ (I v).card)
+  let A : Finset V := univ.filter (fun v => 3 ≤ (I v).card)
   have hA_in : ∀ b ∈ A, ∀ c ∈ I b, c ∈ A := by
     intro b hbA c hcI
-    have hIb : 3 ≤ (I b).card := (Finset.mem_filter.mp hbA).2
-    have hc_spec := (Finset.mem_filter.mp hcI).2
+    have hIb : 3 ≤ (I b).card := (mem_filter.mp hbA).2
+    have hc_spec := (mem_filter.mp hcI).2
     have hOc_le : (O c).card ≤ 1 := by
       have hsub : O c ⊆ ({b} : Finset V) := by
         intro d hd
-        exact Finset.mem_singleton.mpr (hO_sub c b hc_spec.1 hc_spec.2 hIb d hd)
-      have := Finset.card_le_card hsub
+        exact mem_singleton.mpr (hO_sub c b hc_spec.1 hc_spec.2 hIb d hd)
+      have := card_le_card hsub
       simpa using this
     rcases hdeg3 c with hIc | hOc
-    · exact Finset.mem_filter.mpr ⟨Finset.mem_univ c, hIc⟩
+    · exact mem_filter.mpr ⟨mem_univ c, hIc⟩
     · omega
   have hA_indeg : ∀ b ∈ A, 3 ≤ (A.filter (fun c => c ≠ b ∧ D.Adj c b)).card := by
     intro b hbA
-    have hIb : 3 ≤ (I b).card := (Finset.mem_filter.mp hbA).2
+    have hIb : 3 ≤ (I b).card := (mem_filter.mp hbA).2
     have hsub : I b ⊆ A.filter (fun c => c ≠ b ∧ D.Adj c b) := by
       intro c hcI
-      exact Finset.mem_filter.mpr ⟨hA_in b hbA c hcI, (Finset.mem_filter.mp hcI).2⟩
-    exact le_trans hIb (Finset.card_le_card hsub)
+      exact mem_filter.mpr ⟨hA_in b hbA c hcI, (mem_filter.mp hcI).2⟩
+    exact le_trans hIb (card_le_card hsub)
   have hA_outdeg : ∀ c ∈ A, (A.filter (fun b => c ≠ b ∧ D.Adj c b)).card ≤ 1 := by
     intro c _
     by_cases hex : (A.filter (fun b => c ≠ b ∧ D.Adj c b)).Nonempty
     · obtain ⟨b0, hb0⟩ := hex
-      have hb0A := (Finset.mem_filter.mp hb0).1
-      have hb0_spec := (Finset.mem_filter.mp hb0).2
-      have hIb0 : 3 ≤ (I b0).card := (Finset.mem_filter.mp hb0A).2
+      have hb0A := (mem_filter.mp hb0).1
+      have hb0_spec := (mem_filter.mp hb0).2
+      have hIb0 : 3 ≤ (I b0).card := (mem_filter.mp hb0A).2
       have hsub : A.filter (fun b => c ≠ b ∧ D.Adj c b) ⊆ ({b0} : Finset V) := by
         intro b hb
-        have hb_spec := (Finset.mem_filter.mp hb).2
-        have hbO : b ∈ O c := Finset.mem_filter.mpr ⟨Finset.mem_univ b, hb_spec⟩
-        exact Finset.mem_singleton.mpr (hO_sub c b0 hb0_spec.1 hb0_spec.2 hIb0 b hbO)
-      have := Finset.card_le_card hsub
+        have hb_spec := (mem_filter.mp hb).2
+        have hbO : b ∈ O c := mem_filter.mpr ⟨mem_univ b, hb_spec⟩
+        exact mem_singleton.mpr (hO_sub c b0 hb0_spec.1 hb0_spec.2 hIb0 b hbO)
+      have := card_le_card hsub
       simpa using this
     · rw [Finset.not_nonempty_iff_eq_empty.mp hex]
       simp
   have hA_handshake :
       ∑ b ∈ A, (A.filter (fun c => c ≠ b ∧ D.Adj c b)).card =
       ∑ c ∈ A, (A.filter (fun b => c ≠ b ∧ D.Adj c b)).card := by
-    simp only [Finset.card_filter]
-    exact Finset.sum_comm
+    simp only [card_filter]
+    exact sum_comm
   have hA_ge : A.card * 3 ≤ ∑ b ∈ A, (A.filter (fun c => c ≠ b ∧ D.Adj c b)).card := by
     simpa [smul_eq_mul] using
       Finset.card_nsmul_le_sum A (fun b => (A.filter (fun c => c ≠ b ∧ D.Adj c b)).card) 3 hA_indeg
@@ -270,35 +272,35 @@ private theorem exists_alt_p4 {V : Type} [Fintype V] (D : Digraph V)
   have hall_O : ∀ v : V, 3 ≤ (O v).card := by
     intro v
     rcases hdeg3 v with hIv | hOv
-    · have hvA : v ∈ A := Finset.mem_filter.mpr ⟨Finset.mem_univ v, hIv⟩
-      have hpos := Finset.card_pos.mpr ⟨v, hvA⟩
+    · have hvA : v ∈ A := mem_filter.mpr ⟨mem_univ v, hIv⟩
+      have hpos := card_pos.mpr ⟨v, hvA⟩
       omega
     · exact hOv
   have hall_I : ∀ b : V, (I b).card ≤ 1 := by
     intro b
     by_cases hex : (I b).Nonempty
     · obtain ⟨c0, hc0⟩ := hex
-      have hc0_spec := (Finset.mem_filter.mp hc0).2
+      have hc0_spec := (mem_filter.mp hc0).2
       have hsub : I b ⊆ ({c0} : Finset V) := by
         intro a ha
-        exact Finset.mem_singleton.mpr (hI_sub c0 b hc0_spec.1 hc0_spec.2 (hall_O c0) a ha)
-      have := Finset.card_le_card hsub
+        exact mem_singleton.mpr (hI_sub c0 b hc0_spec.1 hc0_spec.2 (hall_O c0) a ha)
+      have := card_le_card hsub
       simpa using this
     · rw [Finset.not_nonempty_iff_eq_empty.mp hex]
       simp
   have hV_handshake :
       ∑ c : V, (O c).card = ∑ b : V, (I b).card := by
-    simp only [O, I, Finset.card_filter]
-    exact Finset.sum_comm
-  have hV_ge : (Finset.univ : Finset V).card * 3 ≤ ∑ c : V, (O c).card := by
+    simp only [O, I, card_filter]
+    exact sum_comm
+  have hV_ge : (univ : Finset V).card * 3 ≤ ∑ c : V, (O c).card := by
     simpa [smul_eq_mul] using
-      Finset.card_nsmul_le_sum (Finset.univ : Finset V) (fun c => (O c).card) 3 (fun c _ => hall_O c)
-  have hV_le : ∑ b : V, (I b).card ≤ (Finset.univ : Finset V).card * 1 := by
+      Finset.card_nsmul_le_sum (univ : Finset V) (fun c => (O c).card) 3 (fun c _ => hall_O c)
+  have hV_le : ∑ b : V, (I b).card ≤ (univ : Finset V).card * 1 := by
     simpa [smul_eq_mul] using
-      Finset.sum_le_card_nsmul (Finset.univ : Finset V) (fun b => (I b).card) 1 (fun b _ => hall_I b)
-  have hV_pos : 0 < (Finset.univ : Finset V).card := by
+      Finset.sum_le_card_nsmul (univ : Finset V) (fun b => (I b).card) 1 (fun b _ => hall_I b)
+  have hV_pos : 0 < (univ : Finset V).card := by
     obtain ⟨v0⟩ := hne
-    exact Finset.card_pos.mpr ⟨v0, Finset.mem_univ v0⟩
+    exact card_pos.mpr ⟨v0, mem_univ v0⟩
   omega
 
 /-! ### Part 3: Forward-forward-back `P_4` (`a → b → c ← d`) -/
@@ -306,65 +308,65 @@ private theorem exists_alt_p4 {V : Type} [Fintype V] (D : Digraph V)
 /-- Every finite digraph with chromatic number at least `6` contains four pairwise distinct
 vertices `a, b, c, d` satisfying `a → b → c ← d`. -/
 private theorem exists_ffb_p4 {V : Type} [Fintype V] (D : Digraph V)
-    (hχ : ((6 : ℕ) : ℕ∞) ≤ (SimpleGraph.fromRel D.Adj).chromaticNumber) :
+    (hχ : ((6 : ℕ) : ℕ∞) ≤ (fromRel D.Adj).chromaticNumber) :
     ∃ a b c d : V, a ≠ b ∧ a ≠ c ∧ a ≠ d ∧ b ≠ c ∧ b ≠ d ∧ c ≠ d ∧
       D.Adj a b ∧ D.Adj b c ∧ D.Adj d c := by
   classical
   by_contra hno
-  let G := SimpleGraph.fromRel D.Adj
-  let I : V → Finset V := fun v => Finset.univ.filter (fun u => u ≠ v ∧ D.Adj u v)
+  let G := fromRel D.Adj
+  let I : V → Finset V := fun v => univ.filter (fun u => u ≠ v ∧ D.Adj u v)
   -- Key lemma 1: if `b → c` (`b ≠ c`) and `3 ≤ |I c|`, then `I b ⊆ {c}` (so `|I b| ≤ 1`).
   have hA_in_le : ∀ b c : V, b ≠ c → D.Adj b c → 3 ≤ (I c).card → (I b).card ≤ 1 := by
     intro b c hbc hadj_bc hIc
     have hsub : I b ⊆ ({c} : Finset V) := by
       intro a haI
-      apply Finset.mem_singleton.mpr
+      apply mem_singleton.mpr
       by_contra hac
-      have ha_spec := (Finset.mem_filter.mp haI).2
+      have ha_spec := (mem_filter.mp haI).2
       have hex_d : ∃ d ∈ I c, d ≠ a ∧ d ≠ b := by
         by_contra hnone
         have hs : I c ⊆ ({a, b} : Finset V) := by
           intro d hd
           by_contra hab
           exact hnone ⟨d, hd, fun hda => hab (by simp [hda]), fun hdb => hab (by simp [hdb])⟩
-        have hle := Finset.card_le_card hs
-        have h2 : ({a, b} : Finset V).card ≤ 2 := Finset.card_le_two
+        have hle := card_le_card hs
+        have h2 : ({a, b} : Finset V).card ≤ 2 := card_le_two
         omega
       obtain ⟨d, hdI, hda, hdb⟩ := hex_d
-      have hd_spec := (Finset.mem_filter.mp hdI).2
+      have hd_spec := (mem_filter.mp hdI).2
       exact hno ⟨a, b, c, d, ha_spec.1, hac, Ne.symm hda, hbc, Ne.symm hdb, Ne.symm hd_spec.1,
         ha_spec.2, hadj_bc, hd_spec.2⟩
-    have := Finset.card_le_card hsub
+    have := card_le_card hsub
     simpa using this
   -- Key lemma 2: if `b → c` (`b ≠ c`) and `|I c| = 2`, then `∃ w ∈ I c, w ≠ b ∧ I b ⊆ {c, w}`.
   have hB_in_sub : ∀ b c : V, b ≠ c → D.Adj b c → (I c).card = 2 →
       ∃ w ∈ I c, w ≠ b ∧ I b ⊆ ({c, w} : Finset V) := by
     intro b c hbc hadj_bc hIc
-    have hbIc : b ∈ I c := Finset.mem_filter.mpr ⟨Finset.mem_univ b, hbc, hadj_bc⟩
+    have hbIc : b ∈ I c := mem_filter.mpr ⟨mem_univ b, hbc, hadj_bc⟩
     have hex_w : ∃ w ∈ I c, w ≠ b := by
       by_contra hnone
       have hs : I c ⊆ ({b} : Finset V) := by
         intro w hw
-        apply Finset.mem_singleton.mpr
+        apply mem_singleton.mpr
         by_contra hwb
         exact hnone ⟨w, hw, hwb⟩
-      have hle := Finset.card_le_card hs
+      have hle := card_le_card hs
       simp at hle
       omega
     obtain ⟨w, hwI, hwb⟩ := hex_w
-    have hw_spec := (Finset.mem_filter.mp hwI).2
+    have hw_spec := (mem_filter.mp hwI).2
     refine ⟨w, hwI, hwb, ?_⟩
     intro a haI
     by_contra haw
     have hac : a ≠ c := fun h => haw (by simp [h])
     have haw' : a ≠ w := fun h => haw (by simp [h])
-    have ha_spec := (Finset.mem_filter.mp haI).2
+    have ha_spec := (mem_filter.mp haI).2
     exact hno ⟨a, b, c, w, ha_spec.1, hac, haw', hbc, Ne.symm hwb, Ne.symm hw_spec.1,
       ha_spec.2, hadj_bc, hw_spec.2⟩
   -- Partition `V` by in-degree.
-  let C : Finset V := Finset.univ.filter (fun v => (I v).card ≤ 1)
-  let B : Finset V := Finset.univ.filter (fun v => (I v).card = 2)
-  let A : Finset V := Finset.univ.filter (fun v => 3 ≤ (I v).card)
+  let C : Finset V := univ.filter (fun v => (I v).card ≤ 1)
+  let B : Finset V := univ.filter (fun v => (I v).card = 2)
+  let A : Finset V := univ.filter (fun v => 3 ≤ (I v).card)
   let C1 : Finset V := C.filter (fun v => (I v ∩ C).Nonempty)
   let C0 : Finset V := C.filter (fun v => ¬ (I v ∩ C).Nonempty)
   let Bedge : Finset V := B.filter (fun x => (I x ∩ B).Nonempty)
@@ -372,30 +374,30 @@ private theorem exists_ffb_p4 {V : Type} [Fintype V] (D : Digraph V)
   -- Every arc inside `B` is bidirectional.
   have hB_bidir : ∀ x ∈ B, ∀ y ∈ B, x ≠ y → D.Adj x y → D.Adj y x := by
     intro x hxB y hyB hxy hadj_xy
-    have hIx : (I x).card = 2 := (Finset.mem_filter.mp hxB).2
-    have hIy : (I y).card = 2 := (Finset.mem_filter.mp hyB).2
+    have hIx : (I x).card = 2 := (mem_filter.mp hxB).2
+    have hIy : (I y).card = 2 := (mem_filter.mp hyB).2
     obtain ⟨w, hwIy, _, hsub⟩ := hB_in_sub x y hxy hadj_xy hIy
-    have hwy : w ≠ y := (Finset.mem_filter.mp hwIy).2.1
-    have hcard_pair : ({y, w} : Finset V).card = 2 := Finset.card_pair hwy.symm
+    have hwy : w ≠ y := (mem_filter.mp hwIy).2.1
+    have hcard_pair : ({y, w} : Finset V).card = 2 := card_pair hwy.symm
     have heq : I x = ({y, w} : Finset V) :=
       Finset.eq_of_subset_of_card_le hsub (by omega)
     have hyIx : y ∈ I x := by rw [heq]; simp
-    exact (Finset.mem_filter.mp hyIx).2.2
+    exact (mem_filter.mp hyIx).2.2
   -- Every vertex in `Bedge` has at most `2` undirected neighbors in `Bedge`.
   have hBedge_deg : ∀ x ∈ Bedge, (Bedge.filter (fun y => G.Adj x y)).card ≤ 2 := by
     intro x hxBe
-    have hxB : x ∈ B := (Finset.mem_filter.mp hxBe).1
-    have hIx : (I x).card = 2 := (Finset.mem_filter.mp hxB).2
+    have hxB : x ∈ B := (mem_filter.mp hxBe).1
+    have hIx : (I x).card = 2 := (mem_filter.mp hxB).2
     have hsub : Bedge.filter (fun y => G.Adj x y) ⊆ I x := by
       intro y hy
-      have hyBe := (Finset.mem_filter.mp hy).1
-      have hyB : y ∈ B := (Finset.mem_filter.mp hyBe).1
-      have hadj : G.Adj x y := (Finset.mem_filter.mp hy).2
-      simp only [G, SimpleGraph.fromRel_adj] at hadj
+      have hyBe := (mem_filter.mp hy).1
+      have hyB : y ∈ B := (mem_filter.mp hyBe).1
+      have hadj : G.Adj x y := (mem_filter.mp hy).2
+      simp only [G, fromRel_adj] at hadj
       rcases hadj with ⟨hxy, h1 | h2⟩
-      · exact Finset.mem_filter.mpr ⟨Finset.mem_univ y, hxy.symm, hB_bidir x hxB y hyB hxy h1⟩
-      · exact Finset.mem_filter.mpr ⟨Finset.mem_univ y, hxy.symm, h2⟩
-    exact le_trans (Finset.card_le_card hsub) (le_of_eq hIx)
+      · exact mem_filter.mpr ⟨mem_univ y, hxy.symm, hB_bidir x hxB y hyB hxy h1⟩
+      · exact mem_filter.mpr ⟨mem_univ y, hxy.symm, h2⟩
+    exact le_trans (card_le_card hsub) (le_of_eq hIx)
   -- `Bedge` admits a proper `3`-coloring.
   have hcB_ex : ∃ cB : V → Fin 3, ∀ u ∈ Bedge, ∀ w ∈ Bedge, G.Adj u w → cB u ≠ cB w := by
     apply coloring_on_of_degen G 2 Bedge
@@ -404,52 +406,52 @@ private theorem exists_ffb_p4 {V : Type} [Fintype V] (D : Digraph V)
     refine ⟨v, hv, ?_⟩
     calc (S.filter (fun w => G.Adj v w)).card
         ≤ (Bedge.filter (fun w => G.Adj v w)).card :=
-          Finset.card_le_card (fun w hw =>
-            Finset.mem_filter.mpr ⟨hSB (Finset.mem_filter.mp hw).1, (Finset.mem_filter.mp hw).2⟩)
+          card_le_card (fun w hw =>
+            mem_filter.mpr ⟨hSB (mem_filter.mp hw).1, (mem_filter.mp hw).2⟩)
       _ ≤ 2 := hBedge_deg v (hSB hv)
   obtain ⟨cB, hcB⟩ := hcB_ex
   -- `C1` has max in-degree `≤ 1`, so `C1` admits a proper `3`-coloring.
   have hcC1_ex : ∃ cC1 : V → Fin 3, ∀ u ∈ C1, ∀ w ∈ C1, G.Adj u w → cC1 u ≠ cC1 w := by
     have hin : ∀ v ∈ C1, (C1.filter (fun u => u ≠ v ∧ D.Adj u v)).card ≤ 1 := by
       intro v hv
-      have hvC : v ∈ C := (Finset.mem_filter.mp hv).1
-      have hIv : (I v).card ≤ 1 := (Finset.mem_filter.mp hvC).2
+      have hvC : v ∈ C := (mem_filter.mp hv).1
+      have hIv : (I v).card ≤ 1 := (mem_filter.mp hvC).2
       have hsub : C1.filter (fun u => u ≠ v ∧ D.Adj u v) ⊆ I v := by
         intro u hu
-        exact Finset.mem_filter.mpr ⟨Finset.mem_univ u, (Finset.mem_filter.mp hu).2⟩
-      exact le_trans (Finset.card_le_card hsub) hIv
+        exact mem_filter.mpr ⟨mem_univ u, (mem_filter.mp hu).2⟩
+      exact le_trans (card_le_card hsub) hIv
     exact coloring_on_of_indeg_le D.Adj 1 C1 hin
   obtain ⟨cC1, hcC1⟩ := hcC1_ex
   -- No undirected edges between `Bedge` and `C1`.
   have hno_Bedge_C1 : ∀ x ∈ Bedge, ∀ v ∈ C1, ¬ G.Adj x v := by
     intro x hxBe v hvC1 hadj
-    have hxB : x ∈ B := (Finset.mem_filter.mp hxBe).1
-    have hIx : (I x).card = 2 := (Finset.mem_filter.mp hxB).2
-    have hvC : v ∈ C := (Finset.mem_filter.mp hvC1).1
-    have hIv : (I v).card ≤ 1 := (Finset.mem_filter.mp hvC).2
-    obtain ⟨u, hu⟩ := (Finset.mem_filter.mp hvC1).2
-    have huIv : u ∈ I v := (Finset.mem_inter.mp hu).1
-    have huC : u ∈ C := (Finset.mem_inter.mp hu).2
-    have hIu : (I u).card ≤ 1 := (Finset.mem_filter.mp huC).2
-    have hu_spec := (Finset.mem_filter.mp huIv).2
-    simp only [G, SimpleGraph.fromRel_adj] at hadj
+    have hxB : x ∈ B := (mem_filter.mp hxBe).1
+    have hIx : (I x).card = 2 := (mem_filter.mp hxB).2
+    have hvC : v ∈ C := (mem_filter.mp hvC1).1
+    have hIv : (I v).card ≤ 1 := (mem_filter.mp hvC).2
+    obtain ⟨u, hu⟩ := (mem_filter.mp hvC1).2
+    have huIv : u ∈ I v := (mem_inter.mp hu).1
+    have huC : u ∈ C := (mem_inter.mp hu).2
+    have hIu : (I u).card ≤ 1 := (mem_filter.mp huC).2
+    have hu_spec := (mem_filter.mp huIv).2
+    simp only [G, fromRel_adj] at hadj
     rcases hadj with ⟨hxv, h1 | h2⟩
-    · have hxIv : x ∈ I v := Finset.mem_filter.mpr ⟨Finset.mem_univ x, hxv, h1⟩
+    · have hxIv : x ∈ I v := mem_filter.mpr ⟨mem_univ x, hxv, h1⟩
       have hxu : x ≠ u := fun h => by rw [h] at hIx; omega
       have hsub : ({x, u} : Finset V) ⊆ I v := by
         intro z hz
-        simp only [Finset.mem_insert, Finset.mem_singleton] at hz
+        simp only [Finset.mem_insert, mem_singleton] at hz
         rcases hz with rfl | rfl
         · exact hxIv
         · exact huIv
-      have h2c : ({x, u} : Finset V).card = 2 := Finset.card_pair hxu
-      have hle := Finset.card_le_card hsub
+      have h2c : ({x, u} : Finset V).card = 2 := card_pair hxu
+      have hle := card_le_card hsub
       omega
-    · obtain ⟨y, hy⟩ := (Finset.mem_filter.mp hxBe).2
-      have hyIx : y ∈ I x := (Finset.mem_inter.mp hy).1
-      have hyB : y ∈ B := (Finset.mem_inter.mp hy).2
-      have hIy : (I y).card = 2 := (Finset.mem_filter.mp hyB).2
-      have hy_spec := (Finset.mem_filter.mp hyIx).2
+    · obtain ⟨y, hy⟩ := (mem_filter.mp hxBe).2
+      have hyIx : y ∈ I x := (mem_inter.mp hy).1
+      have hyB : y ∈ B := (mem_inter.mp hy).2
+      have hIy : (I y).card = 2 := (mem_filter.mp hyB).2
+      have hy_spec := (mem_filter.mp hyIx).2
       have hux : u ≠ x := fun h => by rw [h] at hIu; omega
       have huy : u ≠ y := fun h => by rw [h] at hIu; omega
       have hvy : v ≠ y := fun h => by rw [h] at hIv; omega
@@ -458,39 +460,39 @@ private theorem exists_ffb_p4 {V : Type} [Fintype V] (D : Digraph V)
   -- `C0` is independent.
   have hC0_indep : ∀ u ∈ C0, ∀ v ∈ C0, ¬ G.Adj u v := by
     intro u huC0 v hvC0 hadj
-    have huC : u ∈ C := (Finset.mem_filter.mp huC0).1
-    have hvC : v ∈ C := (Finset.mem_filter.mp hvC0).1
-    simp only [G, SimpleGraph.fromRel_adj] at hadj
+    have huC : u ∈ C := (mem_filter.mp huC0).1
+    have hvC : v ∈ C := (mem_filter.mp hvC0).1
+    simp only [G, fromRel_adj] at hadj
     rcases hadj with ⟨huv, h1 | h2⟩
-    · exact (Finset.mem_filter.mp hvC0).2
-        ⟨u, Finset.mem_inter.mpr ⟨Finset.mem_filter.mpr ⟨Finset.mem_univ u, huv, h1⟩, huC⟩⟩
-    · exact (Finset.mem_filter.mp huC0).2
-        ⟨v, Finset.mem_inter.mpr ⟨Finset.mem_filter.mpr ⟨Finset.mem_univ v, huv.symm, h2⟩, hvC⟩⟩
+    · exact (mem_filter.mp hvC0).2
+        ⟨u, mem_inter.mpr ⟨mem_filter.mpr ⟨mem_univ u, huv, h1⟩, huC⟩⟩
+    · exact (mem_filter.mp huC0).2
+        ⟨v, mem_inter.mpr ⟨mem_filter.mpr ⟨mem_univ v, huv.symm, h2⟩, hvC⟩⟩
   -- `A ∪ Biso` is independent.
   have hAB_indep : ∀ u ∈ A ∪ Biso, ∀ v ∈ A ∪ Biso, ¬ G.Adj u v := by
     have hno_arc : ∀ u ∈ A ∪ Biso, ∀ v ∈ A ∪ Biso, u ≠ v → ¬ D.Adj u v := by
       intro u hu v hv huv hadj_uv
       have hIu_ge : 2 ≤ (I u).card := by
-        rcases Finset.mem_union.mp hu with huA | huBi
-        · have := (Finset.mem_filter.mp huA).2; omega
-        · have := (Finset.mem_filter.mp (Finset.mem_filter.mp huBi).1).2; omega
-      rcases Finset.mem_union.mp hv with hvA | hvBi
-      · have hIv : 3 ≤ (I v).card := (Finset.mem_filter.mp hvA).2
+        rcases mem_union.mp hu with huA | huBi
+        · have := (mem_filter.mp huA).2; omega
+        · have := (mem_filter.mp (mem_filter.mp huBi).1).2; omega
+      rcases mem_union.mp hv with hvA | hvBi
+      · have hIv : 3 ≤ (I v).card := (mem_filter.mp hvA).2
         have hIu_le := hA_in_le u v huv hadj_uv hIv
         omega
-      · have hvB : v ∈ B := (Finset.mem_filter.mp hvBi).1
-        have hIv : (I v).card = 2 := (Finset.mem_filter.mp hvB).2
-        rcases Finset.mem_union.mp hu with huA | huBi
-        · have hIu : 3 ≤ (I u).card := (Finset.mem_filter.mp huA).2
+      · have hvB : v ∈ B := (mem_filter.mp hvBi).1
+        have hIv : (I v).card = 2 := (mem_filter.mp hvB).2
+        rcases mem_union.mp hu with huA | huBi
+        · have hIu : 3 ≤ (I u).card := (mem_filter.mp huA).2
           obtain ⟨w, _, _, hsub⟩ := hB_in_sub u v huv hadj_uv hIv
-          have hle := Finset.card_le_card hsub
-          have h2 : ({v, w} : Finset V).card ≤ 2 := Finset.card_le_two
+          have hle := card_le_card hsub
+          have h2 : ({v, w} : Finset V).card ≤ 2 := card_le_two
           omega
-        · have huB : u ∈ B := (Finset.mem_filter.mp huBi).1
-          exact (Finset.mem_filter.mp hvBi).2
-            ⟨u, Finset.mem_inter.mpr ⟨Finset.mem_filter.mpr ⟨Finset.mem_univ u, huv, hadj_uv⟩, huB⟩⟩
+        · have huB : u ∈ B := (mem_filter.mp huBi).1
+          exact (mem_filter.mp hvBi).2
+            ⟨u, mem_inter.mpr ⟨mem_filter.mpr ⟨mem_univ u, huv, hadj_uv⟩, huB⟩⟩
     intro u hu v hv hadj
-    simp only [G, SimpleGraph.fromRel_adj] at hadj
+    simp only [G, fromRel_adj] at hadj
     rcases hadj with ⟨huv, h1 | h2⟩
     · exact hno_arc u hu v hv huv h1
     · exact hno_arc v hv u hu huv.symm h2
@@ -504,22 +506,22 @@ private theorem exists_ffb_p4 {V : Type} [Fintype V] (D : Digraph V)
     intro u v hadj
     have hdisj_BC1 : ∀ x, x ∈ Bedge → x ∉ C1 := by
       intro x hx1 hx2
-      have h1 := (Finset.mem_filter.mp (Finset.mem_filter.mp hx1).1).2
-      have h2 := (Finset.mem_filter.mp (Finset.mem_filter.mp hx2).1).2
+      have h1 := (mem_filter.mp (mem_filter.mp hx1).1).2
+      have h2 := (mem_filter.mp (mem_filter.mp hx2).1).2
       omega
     have hmem_rest : ∀ x, x ∉ Bedge → x ∉ C1 → x ∉ C0 → x ∈ A ∪ Biso := by
       intro x hxBe hxC1 hxC0
       by_cases h1 : (I x).card ≤ 1
-      · have hxC : x ∈ C := Finset.mem_filter.mpr ⟨Finset.mem_univ x, h1⟩
+      · have hxC : x ∈ C := mem_filter.mpr ⟨mem_univ x, h1⟩
         by_cases hne : (I x ∩ C).Nonempty
-        · exact absurd (Finset.mem_filter.mpr ⟨hxC, hne⟩) hxC1
-        · exact absurd (Finset.mem_filter.mpr ⟨hxC, hne⟩) hxC0
+        · exact absurd (mem_filter.mpr ⟨hxC, hne⟩) hxC1
+        · exact absurd (mem_filter.mpr ⟨hxC, hne⟩) hxC0
       · by_cases h2 : (I x).card = 2
-        · have hxB : x ∈ B := Finset.mem_filter.mpr ⟨Finset.mem_univ x, h2⟩
+        · have hxB : x ∈ B := mem_filter.mpr ⟨mem_univ x, h2⟩
           by_cases hne : (I x ∩ B).Nonempty
-          · exact absurd (Finset.mem_filter.mpr ⟨hxB, hne⟩) hxBe
-          · exact Finset.mem_union_right _ (Finset.mem_filter.mpr ⟨hxB, hne⟩)
-        · exact Finset.mem_union_left _ (Finset.mem_filter.mpr ⟨Finset.mem_univ x, by omega⟩)
+          · exact absurd (mem_filter.mpr ⟨hxB, hne⟩) hxBe
+          · exact Finset.mem_union_right _ (mem_filter.mpr ⟨hxB, hne⟩)
+        · exact Finset.mem_union_left _ (mem_filter.mpr ⟨mem_univ x, by omega⟩)
     by_cases huBe : u ∈ Bedge
     · by_cases hvBe : v ∈ Bedge
       · simp only [col, if_pos huBe, if_pos hvBe]
@@ -570,21 +572,21 @@ private theorem exists_ffb_p4 {V : Type} [Fintype V] (D : Digraph V)
               · exact absurd hadj (hAB_indep u huAB v (hmem_rest v hvBe hvC1 hvC0))
   have hcolG : G.Colorable 5 := ⟨SimpleGraph.Coloring.mk col (fun {u v} hadj => hcol_valid hadj)⟩
   have hle : ((6 : ℕ) : ℕ∞) ≤ ((5 : ℕ) : ℕ∞) := le_trans hχ hcolG.chromaticNumber_le
-  have hnat : 6 ≤ 5 := by exact_mod_cast hle
+  have hnat : 6 ≤ 5 := mod_cast hle
   omega
 
 /-- Reversed version of `exists_ffb_p4`: every finite digraph with chromatic number at least `6`
 contains four pairwise distinct vertices `a, b, c, d` satisfying `b → a`, `c → b`, `c → d`. -/
 private theorem exists_bbf_p4 {V : Type} [Fintype V] (D : Digraph V)
-    (hχ : ((6 : ℕ) : ℕ∞) ≤ (SimpleGraph.fromRel D.Adj).chromaticNumber) :
+    (hχ : ((6 : ℕ) : ℕ∞) ≤ (fromRel D.Adj).chromaticNumber) :
     ∃ a b c d : V, a ≠ b ∧ a ≠ c ∧ a ≠ d ∧ b ≠ c ∧ b ≠ d ∧ c ≠ d ∧
       D.Adj b a ∧ D.Adj c b ∧ D.Adj c d := by
   let Drev : Digraph V := ⟨fun u v => D.Adj v u⟩
-  have hGeq : SimpleGraph.fromRel Drev.Adj = SimpleGraph.fromRel D.Adj := by
+  have hGeq : fromRel Drev.Adj = fromRel D.Adj := by
     ext u v
-    simp only [Drev, SimpleGraph.fromRel_adj]
+    simp only [Drev, fromRel_adj]
     tauto
-  have hχrev : ((6 : ℕ) : ℕ∞) ≤ (SimpleGraph.fromRel Drev.Adj).chromaticNumber := by
+  have hχrev : ((6 : ℕ) : ℕ∞) ≤ (fromRel Drev.Adj).chromaticNumber := by
     rwa [hGeq]
   exact exists_ffb_p4 Drev hχrev
 
@@ -596,10 +598,10 @@ private lemma orientedTree_fin4_path {T : Digraph (Fin 4)}
     (hns : ¬ (∃ r : Fin 4, ∀ x : Fin 4, x ≠ r → T.Adj r x ∨ T.Adj x r)) :
     ∃ x0 x1 x2 x3 : Fin 4,
       x0 ≠ x1 ∧ x0 ≠ x2 ∧ x0 ≠ x3 ∧ x1 ≠ x2 ∧ x1 ≠ x3 ∧ x2 ≠ x3 ∧
-      (SimpleGraph.fromRel T.Adj).Adj x0 x1 ∧
-      (SimpleGraph.fromRel T.Adj).Adj x1 x2 ∧
-      (SimpleGraph.fromRel T.Adj).Adj x2 x3 := by
-  let GT := SimpleGraph.fromRel T.Adj
+      (fromRel T.Adj).Adj x0 x1 ∧
+      (fromRel T.Adj).Adj x1 x2 ∧
+      (fromRel T.Adj).Adj x2 x3 := by
+  let GT := fromRel T.Adj
   -- Vertex `0` is not a star center, so there is `c ≠ 0` not adjacent to `0`.
   have hnot0 : ∃ c : Fin 4, c ≠ 0 ∧ ¬ GT.Adj 0 c := by
     by_contra hall
@@ -627,12 +629,12 @@ private lemma orientedTree_fin4_path {T : Digraph (Fin 4)}
         -- Pick the fourth vertex `d ∉ {0, u, c}`.
         have hex_d : ∃ d : Fin 4, d ≠ 0 ∧ d ≠ u ∧ d ≠ c := by
           by_contra hnone
-          have hsub : (Finset.univ : Finset (Fin 4)) ⊆ ({0, u, c} : Finset (Fin 4)) := by
+          have hsub : (univ : Finset (Fin 4)) ⊆ ({0, u, c} : Finset (Fin 4)) := by
             intro d _
             by_contra hdm
             exact hnone ⟨d, fun h => hdm (by simp [h]), fun h => hdm (by simp [h]),
               fun h => hdm (by simp [h])⟩
-          have h1c := Finset.card_le_card hsub
+          have h1c := card_le_card hsub
           have h2c : ({0, u, c} : Finset (Fin 4)).card ≤ 3 := Finset.card_le_three
           simp at h1c
           omega
@@ -647,12 +649,12 @@ private lemma orientedTree_fin4_path {T : Digraph (Fin 4)}
           have hcover : ∀ x : Fin 4, x = 0 ∨ x = u ∨ x = c ∨ x = d := by
             intro x
             have hcard4 : ({0, u, c, d} : Finset (Fin 4)).card = 4 := by
-              rw [Finset.card_insert_of_notMem (by simp [h0u, h0c, hd0.symm]),
-                Finset.card_insert_of_notMem (by simp [huc, hdu.symm]),
-                Finset.card_insert_of_notMem (by simp [hdc.symm]), Finset.card_singleton]
-            have huniv : ({0, u, c, d} : Finset (Fin 4)) = Finset.univ :=
-              Finset.eq_univ_of_card _ (by simpa using hcard4)
-            have hx : x ∈ ({0, u, c, d} : Finset (Fin 4)) := by rw [huniv]; exact Finset.mem_univ x
+              rw [card_insert_of_notMem (by simp [h0u, h0c, hd0.symm]),
+                card_insert_of_notMem (by simp [huc, hdu.symm]),
+                card_insert_of_notMem (by simp [hdc.symm]), card_singleton]
+            have huniv : ({0, u, c, d} : Finset (Fin 4)) = univ :=
+              eq_univ_of_card _ (by simpa using hcard4)
+            have hx : x ∈ ({0, u, c, d} : Finset (Fin 4)) := by rw [huniv]; exact mem_univ x
             simpa using hx
           rcases hcover z with hz | hz | hz | hz
           · rw [hz] at hdz
@@ -706,12 +708,12 @@ private lemma embed_fin4 {V : Type} (D : Digraph V) (T : Digraph (Fin 4))
   have hcover : ∀ x : Fin 4, x = x0 ∨ x = x1 ∨ x = x2 ∨ x = x3 := by
     intro x
     have hcard4 : ({x0, x1, x2, x3} : Finset (Fin 4)).card = 4 := by
-      rw [Finset.card_insert_of_notMem (by simp [hx01, hx02, hx03]),
-        Finset.card_insert_of_notMem (by simp [hx12, hx13]),
-        Finset.card_insert_of_notMem (by simp [hx23]), Finset.card_singleton]
-    have huniv : ({x0, x1, x2, x3} : Finset (Fin 4)) = Finset.univ :=
-      Finset.eq_univ_of_card _ (by simpa using hcard4)
-    have hx : x ∈ ({x0, x1, x2, x3} : Finset (Fin 4)) := by rw [huniv]; exact Finset.mem_univ x
+      rw [card_insert_of_notMem (by simp [hx01, hx02, hx03]),
+        card_insert_of_notMem (by simp [hx12, hx13]),
+        card_insert_of_notMem (by simp [hx23]), card_singleton]
+    have huniv : ({x0, x1, x2, x3} : Finset (Fin 4)) = univ :=
+      eq_univ_of_card _ (by simpa using hcard4)
+    have hx : x ∈ ({x0, x1, x2, x3} : Finset (Fin 4)) := by rw [huniv]; exact mem_univ x
     simpa using hx
   let f : Fin 4 → V := fun x =>
     if x = x0 then y0 else if x = x1 then y1 else if x = x2 then y2 else y3
@@ -751,7 +753,7 @@ theorem OMA.solution : OMA.R_opg_oriented_trees_in_n_chromatic_digraphs_R2_H2_R1
     have hcol : (SimpleGraph.fromRel D.Adj).Colorable 0 :=
       ⟨SimpleGraph.Coloring.mk isEmptyElim (fun {u} => isEmptyElim u)⟩
     have hle : ((6 : ℕ) : ℕ∞) ≤ ((0 : ℕ) : ℕ∞) := le_trans hχ hcol.chromaticNumber_le
-    have hnat : 6 ≤ 0 := by exact_mod_cast hle
+    have hnat : 6 ≤ 0 := mod_cast hle
     omega
   obtain ⟨x0, x1, x2, x3, hx01, hx02, hx03, hx12, hx13, hx23, h01, h12, h23⟩ :=
     OrientedP4.orientedTree_fin4_path hT hns
@@ -787,12 +789,12 @@ theorem OMA.solution : OMA.R_opg_oriented_trees_in_n_chromatic_digraphs_R2_H2_R1
   have hcover : ∀ x : Fin 4, x = x0 ∨ x = x1 ∨ x = x2 ∨ x = x3 := by
     intro x
     have hcard4 : ({x0, x1, x2, x3} : Finset (Fin 4)).card = 4 := by
-      rw [Finset.card_insert_of_notMem (by simp [hx01, hx02, hx03]),
-        Finset.card_insert_of_notMem (by simp [hx12, hx13]),
-        Finset.card_insert_of_notMem (by simp [hx23]), Finset.card_singleton]
-    have huniv : ({x0, x1, x2, x3} : Finset (Fin 4)) = Finset.univ :=
-      Finset.eq_univ_of_card _ (by simpa using hcard4)
-    have hx : x ∈ ({x0, x1, x2, x3} : Finset (Fin 4)) := by rw [huniv]; exact Finset.mem_univ x
+      rw [card_insert_of_notMem (by simp [hx01, hx02, hx03]),
+        card_insert_of_notMem (by simp [hx12, hx13]),
+        card_insert_of_notMem (by simp [hx23]), card_singleton]
+    have huniv : ({x0, x1, x2, x3} : Finset (Fin 4)) = univ :=
+      eq_univ_of_card _ (by simpa using hcard4)
+    have hx : x ∈ ({x0, x1, x2, x3} : Finset (Fin 4)) := by rw [huniv]; exact mem_univ x
     simpa using hx
   -- Every arc of `T` lies along one of the three path edges.
   have harc_cases : ∀ a b : Fin 4, T.Adj a b →

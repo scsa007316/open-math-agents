@@ -8,7 +8,6 @@ most `1`, and deleting that endpoint gives an inductive isomorphism with the can
 on `Fin (n + 1)`.
 -/
 
--- Credit: @green-notes
 
 open SimpleGraph
 
@@ -54,16 +53,10 @@ private lemma path_tree_from_end :
   | zero =>
     intro V _ G _ hcard _ u _
     have hss : Subsingleton V := Fintype.card_le_one_iff_subsingleton.mp (by omega)
-    refine ⟨⟨⟨fun _ => 0, fun _ => u, ?_, ?_⟩, ?_⟩, rfl⟩
-    · intro v
-      exact Subsingleton.elim u v
-    · intro i
-      fin_cases i
-      rfl
-    · intro a b
-      have hab : a = b := Subsingleton.elim a b
-      subst hab
-      simp [pathG]
+    refine ⟨⟨⟨fun _ => 0, fun _ => u, fun v => Subsingleton.elim u v, fun i => (Fin.fin_one_eq_zero i).symm⟩, ?_⟩, rfl⟩
+    intro a b
+    rw [Subsingleton.elim a b]
+    simp [pathG]
   | succ n ih =>
     intro V _ G hG hcard hdeg u hu
     have hnt : Nontrivial V := Fintype.one_lt_card_iff_nontrivial.mp (by omega)
@@ -71,12 +64,10 @@ private lemma path_tree_from_end :
     obtain ⟨p⟩ := hG.connected.preconnected u w
     have hu_deg1 : G.degree u = 1 := by
       rcases p with _ | ⟨hadj, _⟩
-      · exact False.elim (hwu rfl)
-      · have hpos : 0 < G.degree u := by
-          rw [← G.card_neighborFinset_eq_degree]
-          exact Finset.card_pos.mpr ⟨_, (G.mem_neighborFinset u _).mpr hadj⟩
+      · exact absurd rfl hwu
+      · have hpos : 0 < G.degree u := (G.degree_pos_iff_exists_adj u).2 ⟨_, hadj⟩
         omega
-    obtain ⟨u', huu', hu'_uniq⟩ := SimpleGraph.degree_eq_one_iff_existsUnique_adj.mp hu_deg1
+    obtain ⟨u', huu', hu'_uniq⟩ := degree_eq_one_iff_existsUnique_adj.mp hu_deg1
     let V' := ({u}ᶜ : Set V)
     let G' := G.induce V'
     have hV' : Fintype.card V' = n + 1 := by
@@ -87,39 +78,26 @@ private lemma path_tree_from_end :
       rw [Fintype.card_congr eV', Fintype.card_coe, Finset.card_erase_of_mem (Finset.mem_univ u),
         Finset.card_univ, hcard]
       omega
-    have hconn' : G'.Connected :=
-      hG.connected.induce_compl_singleton_of_degree_eq_one hu_deg1
-    have hG' : G'.IsTree := ⟨hconn', isAcyclic_induce G hG.isAcyclic V'⟩
+    have hG' : G'.IsTree := ⟨hG.connected.induce_compl_singleton_of_degree_eq_one hu_deg1,
+      isAcyclic_induce G hG.isAcyclic V'⟩
     have hsub (x : V') :
-        (G'.neighborFinset x).map ⟨Subtype.val, Subtype.val_injective⟩ ⊆ G.neighborFinset x.1 := by
-      intro y hy
-      rw [Finset.mem_map] at hy
-      obtain ⟨z, hz, rfl⟩ := hy
-      rw [SimpleGraph.mem_neighborFinset] at hz ⊢
+        (G'.neighborFinset x).map ⟨Subtype.val, Subtype.val_injective⟩ ⊆ G.neighborFinset x.1 := fun y hy => by
+      obtain ⟨z, hz, rfl⟩ := Finset.mem_map.1 hy
+      rw [mem_neighborFinset] at hz ⊢
       exact hz
-    have hdeg' (x : V') : G'.degree x ≤ 2 := by
-      have hc : G'.degree x ≤ G.degree x.1 := by
+    have hdeg' (x : V') : G'.degree x ≤ 2 := le_trans (by
         rw [← G'.card_neighborFinset_eq_degree, ← G.card_neighborFinset_eq_degree,
           ← Finset.card_map ⟨Subtype.val, Subtype.val_injective⟩]
-        exact Finset.card_le_card (hsub x)
-      exact hc.trans (hdeg x.1)
+        exact Finset.card_le_card (hsub x)) (hdeg x.1)
     have hu'u : u' ∈ V' := huu'.ne.symm
     let x₀ : V' := ⟨u', hu'u⟩
     have hx₀_deg : G'.degree x₀ ≤ 1 := by
-      have hunot : u ∉ (G'.neighborFinset x₀).map ⟨Subtype.val, Subtype.val_injective⟩ := by
-        intro h
-        rw [Finset.mem_map] at h
-        obtain ⟨z, _, hzu⟩ := h
+      have hunot : u ∉ (G'.neighborFinset x₀).map ⟨Subtype.val, Subtype.val_injective⟩ := fun h => by
+        obtain ⟨z, _, hzu⟩ := Finset.mem_map.1 h
         exact z.2 hzu
       have hins :
           insert u ((G'.neighborFinset x₀).map ⟨Subtype.val, Subtype.val_injective⟩) ⊆
-            G.neighborFinset u' := by
-        intro y hy
-        rcases Finset.mem_insert.mp hy with hyu | hy'
-        · subst hyu
-          rw [SimpleGraph.mem_neighborFinset]
-          exact huu'.symm
-        · exact hsub x₀ hy'
+            G.neighborFinset u' := Finset.insert_subset_iff.2 ⟨(G.mem_neighborFinset _ _).2 huu'.symm, hsub x₀⟩
       have hc := Finset.card_le_card hins
       rw [Finset.card_insert_of_notMem hunot, Finset.card_map,
         G'.card_neighborFinset_eq_degree, G.card_neighborFinset_eq_degree] at hc
@@ -131,11 +109,7 @@ private lemma path_tree_from_end :
     have hleft : Function.LeftInverse invF toF := by
       intro v
       dsimp only [toF, invF]
-      by_cases hv : v = u
-      · subst hv
-        simp
-      · rw [dif_neg hv]
-        simp
+      by_cases hv : v = u <;> simp [hv]
     have hright : Function.RightInverse invF toF := by
       intro i
       dsimp only [toF, invF]
@@ -162,14 +136,11 @@ private lemma path_tree_from_end :
             rw [Fin.val_zero]
             omega
           have hbx : (⟨b, hb⟩ : V') = x₀ := φ'.injective (h0.trans hφ0.symm)
-          have hbu : b = u' := congrArg Subtype.val hbx
-          subst hbu
+          obtain rfl : b = u' := congrArg Subtype.val hbx
           exact huu'
         · intro hadj
           have hbu : b = u' := hu'_uniq b hadj
-          have hbx : (⟨b, hb⟩ : V') = x₀ := Subtype.ext hbu
-          have h0 : φ' ⟨b, hb⟩ = 0 := (congrArg φ' hbx).trans hφ0
-          rw [h0]
+          rw [show φ' ⟨b, hb⟩ = 0 from (congrArg φ' (Subtype.ext hbu)).trans hφ0]
           simp [pathG]
       · subst hb
         rw [dif_neg ha, dif_pos rfl]
@@ -183,14 +154,11 @@ private lemma path_tree_from_end :
             rw [Fin.val_zero]
             omega
           have hax : (⟨a, ha⟩ : V') = x₀ := φ'.injective (h0.trans hφ0.symm)
-          have hau : a = u' := congrArg Subtype.val hax
-          subst hau
+          obtain rfl : a = u' := congrArg Subtype.val hax
           exact huu'.symm
         · intro hadj
           have hau : a = u' := hu'_uniq a hadj.symm
-          have hax : (⟨a, ha⟩ : V') = x₀ := Subtype.ext hau
-          have h0 : φ' ⟨a, ha⟩ = 0 := (congrArg φ' hax).trans hφ0
-          rw [h0]
+          rw [show φ' ⟨a, ha⟩ = 0 from (congrArg φ' (Subtype.ext hau)).trans hφ0]
           simp [pathG]
       · rw [dif_neg ha, dif_neg hb]
         have hstep : (pathG (n + 2)).Adj (φ' ⟨a, ha⟩).succ (φ' ⟨b, hb⟩).succ ↔

@@ -1,5 +1,7 @@
 import OMAStatements.S_oeis_a189034
 import Mathlib
+open Nat (fib zeckendorf)
+open Function
 
 /-!
 Proof of the conjecture in OEIS A189034 / A095076 (Kimberling): the zero-one sequence s with
@@ -59,20 +61,20 @@ instance zrTrans : IsTrans ℕ (fun a b : ℕ => b + 2 ≤ a) := ⟨fun _ _ _ h1
 theorem zr_iff (l : List ℕ) :
     l.IsZeckendorfRep ↔ l.Pairwise (fun a b => b + 2 ≤ a) ∧ ∀ a ∈ l, 2 ≤ a := by
   unfold List.IsZeckendorfRep
-  rw [List.isChain_iff_pairwise, List.pairwise_append]
+  rw [isChain_iff_pairwise, pairwise_append]
   simp
 
 theorem bound : ∀ (l : List ℕ) (a : ℕ), l.Pairwise (fun a b => b + 2 ≤ a) → (∀ i ∈ l, 2 ≤ i) →
     (∀ i ∈ l, i < a) → 2 ≤ a →
     -(-goldenConj) ^ 2 + (-goldenConj) ^ a ≤ S l ∧ S l ≤ (-goldenConj) - (-goldenConj) ^ a
   | [], a, _, _, _, ha => by
-    simp only [S, List.map_nil, List.sum_nil]
+    simp only [S, map_nil, sum_nil]
     have h1 := xpow_le 2 a ha
     have h2 := xpow_le 1 a (by omega)
     simp only [pow_one] at h2
     constructor <;> linarith
   | h :: t, a, hp, h2, hlt, ha => by
-    rw [List.pairwise_cons] at hp
+    rw [pairwise_cons] at hp
     have hh2 : 2 ≤ h := h2 h (by simp)
     have hha : h < a := hlt h (by simp)
     have hS : S (h :: t) = goldenConj ^ h + S t := by simp [S]
@@ -80,7 +82,7 @@ theorem bound : ∀ (l : List ℕ) (a : ℕ), l.Pairwise (fun a b => b + 2 ≤ a
     obtain ⟨k, rfl⟩ : ∃ k, h = k + 1 := ⟨h - 1, by omega⟩
     have hk := key_ineq k a (by omega)
     rcases t with _ | ⟨b, t'⟩
-    · simp only [S, List.map_nil, List.sum_nil, add_zero]
+    · simp only [S, map_nil, sum_nil, add_zero]
       have e1 := xpow_le 2 a ha
       have e2 := xpow_le 1 a (by omega)
       have e3 := xpow_le 1 k (by omega)
@@ -104,7 +106,7 @@ theorem bound : ∀ (l : List ℕ) (a : ℕ), l.Pairwise (fun a b => b + 2 ≤ a
     · have hb : b + 2 ≤ k + 1 := hp.1 b (by simp)
       have ih := bound (b :: t') k hp.2 (fun i hi => h2 i (by simp [hi]))
         (fun i hi => by
-          rcases List.mem_cons.1 hi with rfl | hi
+          rcases mem_cons.1 hi with rfl | hi
           · omega
           · have := hp.1 i (by simp [hi]); omega)
         (by have := h2 b (by simp); omega)
@@ -116,62 +118,62 @@ theorem bound : ∀ (l : List ℕ) (a : ℕ), l.Pairwise (fun a b => b + 2 ≤ a
 
 
 theorem S_eq (l : List ℕ) :
-    (((l.map (fun i => Nat.fib (i + 1))).sum : ℕ) : ℝ) - goldenRatio * (((l.map Nat.fib).sum : ℕ) : ℝ)
+    (((l.map (fun i => fib (i + 1))).sum : ℕ) : ℝ) - goldenRatio * (((l.map fib).sum : ℕ) : ℝ)
       = S l := by
   induction l with
   | nil => simp [S]
   | cons h t ih =>
-    simp only [List.map_cons, List.sum_cons, Nat.cast_add, S] at ih ⊢
+    simp only [map_cons, sum_cons, Nat.cast_add, S] at ih ⊢
     rw [← fib_succ_sub_goldenRatio_mul_fib h, ← ih]
     ring
 
 theorem sum_two (l : List ℕ) :
-    (l.map (fun i => Nat.fib (i + 1))).sum + (l.map Nat.fib).sum
-      = (l.map (fun i => Nat.fib (i + 2))).sum := by
+    (l.map (fun i => fib (i + 1))).sum + (l.map fib).sum
+      = (l.map (fun i => fib (i + 2))).sum := by
   induction l with
   | nil => simp
   | cons h t ih =>
-    simp only [List.map_cons, List.sum_cons]
+    simp only [map_cons, sum_cons]
     rw [Nat.fib_add_two (n := h)]
     omega
 
 theorem sum_le_shift (l : List ℕ) :
-    (l.map Nat.fib).sum ≤ (l.map (fun i => Nat.fib (i + 1))).sum := by
+    (l.map fib).sum ≤ (l.map (fun i => fib (i + 1))).sum := by
   induction l with
   | nil => simp
   | cons h t ih =>
-    simp only [List.map_cons, List.sum_cons]
+    simp only [map_cons, sum_cons]
     have := Nat.fib_le_fib_succ (n := h)
     omega
 
 theorem sum_lt_shift (l : List ℕ) (h2 : ∀ i ∈ l, 2 ≤ i) (hne : l ≠ []) :
-    (l.map Nat.fib).sum < (l.map (fun i => Nat.fib (i + 1))).sum := by
+    (l.map fib).sum < (l.map (fun i => fib (i + 1))).sum := by
   rcases l with _ | ⟨h, t⟩
   · exact absurd rfl hne
-  · simp only [List.map_cons, List.sum_cons]
+  · simp only [map_cons, sum_cons]
     have := Nat.fib_lt_fib_succ (h2 h (by simp))
     have := sum_le_shift t
     omega
 
 /-- L(m): the Zeckendorf digits of m shifted by one place. -/
-def L (m : ℕ) : ℕ := ((Nat.zeckendorf m).map (fun i => Nat.fib (i + 1))).sum
+def L (m : ℕ) : ℕ := ((zeckendorf m).map (fun i => fib (i + 1))).sum
 
 theorem p_eq (m : ℕ) : p (m + 1) = L m + 1 := by
   unfold p
   rw [Nat.floor_eq_iff (by positivity)]
-  have hS := S_eq (Nat.zeckendorf m)
+  have hS := S_eq (zeckendorf m)
   rw [Nat.sum_zeckendorf_fib] at hS
   have hz := (zr_iff _).1 (Nat.isZeckendorfRep_zeckendorf m)
-  have hb := bound (Nat.zeckendorf m) (m + 2) hz.1 hz.2 (fun i hi => by
-      have h1 : Nat.fib i ≤ ((Nat.zeckendorf m).map Nat.fib).sum :=
-        List.le_sum_of_mem (List.mem_map_of_mem hi)
+  have hb := bound (zeckendorf m) (m + 2) hz.1 hz.2 (fun i hi => by
+      have h1 : fib i ≤ ((zeckendorf m).map fib).sum :=
+        le_sum_of_mem (mem_map_of_mem hi)
       rw [Nat.sum_zeckendorf_fib] at h1
       have := Nat.le_fib_add_one i
       omega) (by omega)
   have hx : 0 < (-goldenConj) ^ (m + 2) := pow_pos x_pos _
   have hsq := x_sq
   have hpq := goldenRatio_add_goldenConj
-  have hS' : (L m : ℝ) - goldenRatio * m = S (Nat.zeckendorf m) := hS
+  have hS' : (L m : ℝ) - goldenRatio * m = S (zeckendorf m) := hS
   simp only [Nat.cast_add, Nat.cast_one]
   constructor <;> nlinarith [hb.1, hb.2]
 
@@ -185,41 +187,41 @@ theorem q_eq (m : ℕ) : q (m + 1) = L m + m + 2 := by
   rw [this]
   omega
 
-theorem zeck_shift1 (m : ℕ) : Nat.zeckendorf (L m) = (Nat.zeckendorf m).map (· + 1) := by
+theorem zeck_shift1 (m : ℕ) : zeckendorf (L m) = (zeckendorf m).map (· + 1) := by
   have hz := (zr_iff _).1 (Nat.isZeckendorfRep_zeckendorf m)
-  have hv : ((Nat.zeckendorf m).map (· + 1)).IsZeckendorfRep := by
-    rw [zr_iff, List.pairwise_map]
+  have hv : ((zeckendorf m).map (· + 1)).IsZeckendorfRep := by
+    rw [zr_iff, pairwise_map]
     refine ⟨hz.1.imp (fun h => by omega), ?_⟩
-    simp only [List.mem_map]
+    simp only [mem_map]
     rintro a ⟨b, hb, rfl⟩
     have := hz.2 b hb
     omega
   conv_rhs => rw [← Nat.zeckendorf_sum_fib hv]
   unfold L
-  simp [List.map_map, Function.comp_def]
+  simp [map_map, comp_def]
 
 theorem zeck_shift2 (m : ℕ) :
-    Nat.zeckendorf (L m + m + 1) = (Nat.zeckendorf m).map (· + 2) ++ [2] := by
+    zeckendorf (L m + m + 1) = (zeckendorf m).map (· + 2) ++ [2] := by
   have hz := (zr_iff _).1 (Nat.isZeckendorfRep_zeckendorf m)
-  have hv : ((Nat.zeckendorf m).map (· + 2) ++ [2]).IsZeckendorfRep := by
-    rw [zr_iff, List.pairwise_append, List.pairwise_map]
+  have hv : ((zeckendorf m).map (· + 2) ++ [2]).IsZeckendorfRep := by
+    rw [zr_iff, pairwise_append, pairwise_map]
     refine ⟨⟨hz.1.imp (fun h => by omega), by simp, ?_⟩, ?_⟩
-    · simp only [List.mem_map, List.mem_singleton]
+    · simp only [mem_map, mem_singleton]
       rintro a ⟨b, hb, rfl⟩ c rfl
       have := hz.2 b hb
       omega
-    · simp only [List.mem_append, List.mem_map, List.mem_singleton]
+    · simp only [mem_append, mem_map, mem_singleton]
       rintro a (⟨b, hb, rfl⟩ | rfl)
       · have := hz.2 b hb
         omega
       · omega
   conv_rhs => rw [← Nat.zeckendorf_sum_fib hv]
   congr 1
-  have h1 := sum_two (Nat.zeckendorf m)
+  have h1 := sum_two (zeckendorf m)
   rw [Nat.sum_zeckendorf_fib] at h1
   unfold L
-  simp only [List.map_append, List.map_map, List.sum_append, List.map_cons, List.map_nil,
-    List.sum_cons, List.sum_nil, Function.comp_def]
+  simp only [map_append, map_map, sum_append, map_cons, map_nil,
+    sum_cons, sum_nil, comp_def]
   rw [← h1]
   simp
 
@@ -229,8 +231,8 @@ theorem decomp (Z : List ℕ) (hZ : Z.IsZeckendorfRep) :
   rw [zr_iff] at hZ
   by_cases h2 : 2 ∈ Z
   · right
-    obtain ⟨s, t, rfl⟩ := List.mem_iff_append.1 h2
-    rw [List.pairwise_append, List.pairwise_cons] at hZ
+    obtain ⟨s, t, rfl⟩ := mem_iff_append.1 h2
+    rw [pairwise_append, pairwise_cons] at hZ
     obtain ⟨⟨hs, ⟨ht1, ht⟩, hst⟩, hge⟩ := hZ
     have htn : t = [] := by
       rcases t with _ | ⟨c, t'⟩
@@ -241,31 +243,31 @@ theorem decomp (Z : List ℕ) (hZ : Z.IsZeckendorfRep) :
     subst htn
     have h4 : ∀ a ∈ s, 4 ≤ a := fun a ha => hst a ha 2 (by simp)
     refine ⟨s.map (· - 2), ?_, ?_⟩
-    · rw [zr_iff, List.pairwise_map]
+    · rw [zr_iff, pairwise_map]
       refine ⟨hs.imp_of_mem (fun ha hb h => by have := h4 _ ha; have := h4 _ hb; omega), ?_⟩
-      simp only [List.mem_map]
+      simp only [mem_map]
       rintro a ⟨b, hb, rfl⟩
       have := h4 b hb
       omega
-    · rw [List.map_map]
+    · rw [map_map]
       congr 1
-      conv_lhs => rw [← List.map_id s]
-      exact List.map_congr_left (fun a ha => by have := h4 a ha; simp; omega)
+      conv_lhs => rw [← map_id s]
+      exact map_congr_left (fun a ha => by have := h4 a ha; simp; omega)
   · left
     have h3 : ∀ a ∈ Z, 3 ≤ a := fun a ha => by
       have := hZ.2 a ha
       have : a ≠ 2 := fun h => h2 (h ▸ ha)
       omega
     refine ⟨Z.map (· - 1), ?_, ?_⟩
-    · rw [zr_iff, List.pairwise_map]
+    · rw [zr_iff, pairwise_map]
       refine ⟨hZ.1.imp_of_mem (fun ha hb h => by have := h3 _ ha; have := h3 _ hb; omega), ?_⟩
-      simp only [List.mem_map]
+      simp only [mem_map]
       rintro a ⟨b, hb, rfl⟩
       have := h3 b hb
       omega
-    · rw [List.map_map]
-      conv_lhs => rw [← List.map_id Z]
-      exact List.map_congr_left (fun a ha => by have := h3 a ha; simp; omega)
+    · rw [map_map]
+      conv_lhs => rw [← map_id Z]
+      exact map_congr_left (fun a ha => by have := h3 a ha; simp; omega)
 
 theorem rules : Rules (fun n => zpar (n - 1)) := by
   refine ⟨by simp [zpar], fun k hk => ?_, fun k hk => ?_⟩
@@ -274,14 +276,14 @@ theorem rules : Rules (fun n => zpar (n - 1)) := by
     rw [p_eq]
     simp only [Nat.add_sub_cancel]
     unfold zpar
-    rw [zeck_shift1, List.length_map]
+    rw [zeck_shift1, length_map]
   · obtain ⟨m, rfl⟩ : ∃ m, k = m + 1 := ⟨k - 1, by omega⟩
     show zpar (q (m + 1) - 1) = 1 - zpar (m + 1 - 1)
     rw [q_eq, show L m + m + 2 - 1 = L m + m + 1 by omega]
     simp only [Nat.add_sub_cancel]
     unfold zpar
-    rw [zeck_shift2, List.length_append, List.length_map]
-    simp only [List.length_singleton]
+    rw [zeck_shift2, length_append, length_map]
+    simp only [length_singleton]
     omega
 
 theorem uniq (s : ℕ → ℕ) (hs : Rules s) : ∀ n : ℕ, 1 ≤ n → s n = zpar (n - 1) := by
@@ -294,11 +296,11 @@ theorem uniq (s : ℕ → ℕ) (hs : Rules s) : ∀ n : ℕ, 1 ≤ n → s n = z
     rw [hs.1]
     simp [zpar]
   · have hr := Nat.sum_zeckendorf_fib (n - 1)
-    have hrl : zpar (n - 1) = (Nat.zeckendorf (n - 1)).length % 2 := rfl
+    have hrl : zpar (n - 1) = (zeckendorf (n - 1)).length % 2 := rfl
     rcases decomp _ (Nat.isZeckendorfRep_zeckendorf (n - 1)) with ⟨W, hW, hZ⟩ | ⟨W, hW, hZ⟩
     · have hm := Nat.zeckendorf_sum_fib hW
-      set m := (W.map Nat.fib).sum with hmdef
-      rw [hZ, List.map_map] at hr
+      set m := (W.map fib).sum with hmdef
+      rw [hZ, map_map] at hr
       have hL : L m = n - 1 := by
         unfold L
         rw [hm, ← hr]
@@ -316,25 +318,25 @@ theorem uniq (s : ℕ → ℕ) (hs : Rules s) : ∀ n : ℕ, 1 ≤ n → s n = z
         exact hlt
       have hpn : p (m + 1) = n := by rw [p_eq, hL]; omega
       rw [← hpn, hs.2.1 (m + 1) (by omega), ih (m + 1) (by omega) (by omega), hpn, hrl, hZ,
-        List.length_map]
+        length_map]
       simp only [Nat.add_sub_cancel]
       unfold zpar
       rw [hm]
     · have hm := Nat.zeckendorf_sum_fib hW
-      set m := (W.map Nat.fib).sum with hmdef
+      set m := (W.map fib).sum with hmdef
       have h2 := sum_two W
       have hL : L m + m + 1 = n - 1 := by
         unfold L
         rw [hm]
         rw [hZ] at hr
-        simp only [List.map_append, List.map_map, List.sum_append, List.map_cons, List.map_nil,
-          List.sum_cons, List.sum_nil, Function.comp_def] at hr
-        have : Nat.fib 2 = 1 := rfl
+        simp only [map_append, map_map, sum_append, map_cons, map_nil,
+          sum_cons, sum_nil, comp_def] at hr
+        have : fib 2 = 1 := rfl
         omega
       have hqn : q (m + 1) = n := by rw [q_eq]; omega
       rw [← hqn, hs.2.2 (m + 1) (by omega), ih (m + 1) (by omega) (by omega), hqn, hrl, hZ,
-        List.length_append, List.length_map]
-      simp only [Nat.add_sub_cancel, List.length_singleton]
+        length_append, length_map]
+      simp only [Nat.add_sub_cancel, length_singleton]
       unfold zpar
       rw [hm]
       omega

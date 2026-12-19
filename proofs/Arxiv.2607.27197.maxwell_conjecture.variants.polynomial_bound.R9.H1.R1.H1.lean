@@ -1,8 +1,14 @@
 import OMAReductions.R_Arxiv_2607_27197_maxwell_conjecture_variants_polynomial_bound_R9_H1_R1
 import Mathlib
+open Function (comp_def)
+open Fin (addCases castAdd natAdd sum_univ_add)
+open Real (norm_of_nonneg sq_sqrt sqrt_pos sqrt_sq)
+open Finset (mem_erase smul_sum sum_congr)
+open Submodule (smul_mem span subset_span)
+open LinearMap (injective_iff_surjective ker_eq_bot ker_eq_bot' range_eq_top)
+open ContinuousLinearMap (comp_id id_apply inr isOpen_injective opNorm_le_bound proj)
 
 /- Combined proof assembled from the merged child components. Credits to the original authors. -/
-
 
 /-! Split the prescribed-anchor transfer into generic force-direction
 measurements on the old array and physical planting on a measured array. -/
@@ -42,7 +48,7 @@ def H2 : Prop :=
     (∀ x ∈ T, x ∈ nondegenerateEquilibria q a) → measured q a T →
     let m := n / 2
     ∃ (p : Fin (n + m) → ℝ) (b : Fin (n + m) → E) (S : Finset E),
-      Function.Injective b ∧ (∀ i, p i ≠ 0) ∧ (∀ j : Fin m, p (Fin.natAdd n j) = 1) ∧
+      Function.Injective b ∧ (∀ i, p i ≠ 0) ∧ (∀ j : Fin m, p (natAdd n j) = 1) ∧
       (∀ j, grid j ∈ nondegenerateEquilibria p b) ∧
       (∀ v : Fin (n + m) → ℝ, (∀ j, grid j ∈ equilibria v b) ↔ ∃ t : ℝ, v = t • p) ∧
       (∀ x ∈ S, x ∈ nondegenerateEquilibria p b) ∧ T.card + m ≤ S.card
@@ -55,9 +61,7 @@ theorem main : H1 → H2 → OMA.R_Arxiv_2607_27197_maxwell_conjecture_variants_
 
 end OMA.R_Arxiv_2607_27197_maxwell_conjecture_variants_polynomial_bound_R9_H1_R1_H1_R1
 
-
 namespace OMACombCase1
-
 
 /-! Generic force direction measurements preserving a finite Morse equilibrium sample. -/
 
@@ -71,23 +75,23 @@ noncomputable def undo (w : E) : E := (Real.sqrt ‖w‖ ^ 3)⁻¹ • w
 lemma norm_coulomb (v : E) : ‖coulomb v‖ = (‖v‖⁻¹)^2 := by
   by_cases h : v = 0
   · simp [h, coulomb]
-  rw [coulomb, norm_smul, Real.norm_of_nonneg (by positivity)]
+  rw [coulomb, norm_smul, norm_of_nonneg (by positivity)]
   field_simp [norm_ne_zero_iff.mpr h]
 
 lemma undo_coulomb (v : E) : undo (coulomb v) = v := by
   by_cases h : v = 0
   · simp [h, coulomb, undo]
-  rw [undo, norm_coulomb, Real.sqrt_sq (by positivity), coulomb, smul_smul]
+  rw [undo, norm_coulomb, sqrt_sq (by positivity), coulomb, smul_smul]
   simp [norm_ne_zero_iff.mpr h]
 
 lemma coulomb_undo (v : E) : coulomb (undo v) = v := by
   by_cases h : v = 0
   · simp [h, coulomb, undo]
-  have hs := Real.sqrt_pos.mpr (norm_pos_iff.mpr h)
+  have hs := sqrt_pos.mpr (norm_pos_iff.mpr h)
   have hn : ‖undo v‖ = (Real.sqrt ‖v‖)⁻¹ := by
-    rw [undo, norm_smul, Real.norm_of_nonneg (by positivity)]
+    rw [undo, norm_smul, norm_of_nonneg (by positivity)]
     field_simp
-    nlinarith [Real.sq_sqrt (norm_nonneg v)]
+    nlinarith [sq_sqrt (norm_nonneg v)]
   rw [coulomb, hn, undo, smul_smul]
   simp [hs.ne']
 
@@ -98,8 +102,7 @@ lemma coulomb_smooth {v : E} (h : v ≠ 0) : ContDiffAt ℝ 1 coulomb v := by
 lemma undo_smooth {v : E} (h : v ≠ 0) : ContDiffAt ℝ 1 undo v := by
   have hn : ContDiffAt ℝ 1 (fun z : E => ‖z‖) v := contDiffAt_id.norm ℝ h
   have hp := norm_pos_iff.mpr h
-  exact (((hn.sqrt hp.ne').pow 3).inv (pow_ne_zero 3 (Real.sqrt_pos.mpr hp).ne')).smul contDiffAt_id
-
+  exact (((hn.sqrt hp.ne').pow 3).inv (pow_ne_zero 3 (sqrt_pos.mpr hp).ne')).smul contDiffAt_id
 
 end OMA.MaxwellWeakProbe.Aux
 
@@ -129,7 +132,6 @@ lemma coulomb_derivative_homogeneous (r : ℝ) (hr : 0 < r) (z v : E) (hz : z �
   have he := h1.unique h2
   have hv := congrArg (fun L : E →L[ℝ] E => L v) he
   simpa using hv
-
 
 end OMA.MaxwellWeakProbe.Homogeneity
 
@@ -189,7 +191,7 @@ theorem probe_derivative (δ : ℝ) (hδ : 0 < δ) (b v : E) (hv : v ≠ 0) :
   apply ContinuousLinearMap.ext
   intro w
   simp only [ContinuousLinearMap.smul_apply, ContinuousLinearMap.comp_apply,
-    ContinuousLinearMap.sub_apply, ContinuousLinearMap.id_apply, ContinuousLinearMap.zero_apply, sub_zero]
+    ContinuousLinearMap.sub_apply, id_apply, ContinuousLinearMap.zero_apply, sub_zero]
   have hh := coulomb_derivative_homogeneous δ hδ v w hv
   rw [map_smul] at hh
   have he := congrArg (fun z : E => δ • z) hh
@@ -267,7 +269,6 @@ theorem exists_nonzero_minor {J I : Type*} [Fintype I] [DecidableEq I] (b : J �
   obtain ⟨ε, hne, hpos⟩ := he.exists
   exact ⟨ε, hpos, hne⟩
 
-
 /-- Assign consecutive pairs of old nonreference columns to the two
 transverse coordinates at consecutive anchors. -/
 def gridTag (n : ℕ) (i : Fin n) : Fin ((n + 1) / 2) × Fin 3 :=
@@ -285,7 +286,6 @@ theorem gridTag_injective (n : ℕ) : Function.Injective (gridTag n) := by
 theorem gridTag_transverse (n : ℕ) (i : Fin n) : (gridTag n i).2 ≠ 0 := by
   change (if i.val % 2 = 0 then (1 : Fin 3) else 2) ≠ 0
   split <;> decide
-
 
 /-- The fixed grid admits a witness with only one nonzero reference strength. -/
 theorem exists_grid_direction_witness (n : ℕ) :
@@ -366,7 +366,7 @@ theorem exists_grid_direction_witness (n : ℕ) :
         _ = ε ^ 2 * ∑ l : Fin n, v l.succ *
             coulomb (b (gridTag n i).1 - a l.succ) (gridTag n i).2 := by
           rw [Finset.mul_sum]
-          apply Finset.sum_congr rfl
+          apply sum_congr rfl
           intro l hl
           change (_ * _) * _ = _ * (_ * _)
           simp only [minor, a, Fin.cons_succ]
@@ -387,10 +387,10 @@ open Set
 abbrev E := EuclideanSpace ℝ (Fin 3)
 
 /-- Each span of two vectors is proper in three-space. -/
-lemma span_pair_ne_top (v w : E) : Submodule.span ℝ {v,w} ≠ ⊤ := by
+lemma span_pair_ne_top (v w : E) : span ℝ {v,w} ≠ ⊤ := by
   classical
   let S : Finset E := {v,w}
-  have hs : Module.finrank ℝ (Submodule.span ℝ (S : Set E)) ≤ 2 := by
+  have hs : Module.finrank ℝ (span ℝ (S : Set E)) ≤ 2 := by
     calc
       _ ≤ S.card := finrank_span_finset_le_card S
       _ ≤ 2 := by
@@ -398,7 +398,7 @@ lemma span_pair_ne_top (v w : E) : Submodule.span ℝ {v,w} ≠ ⊤ := by
           S.card ≤ ({w} : Finset E).card + 1 := Finset.card_insert_le v _
           _ = 2 := by simp
   intro h
-  have heq : Submodule.span ℝ (S : Set E) = ⊤ := by simpa [S] using h
+  have heq : span ℝ (S : Set E) = ⊤ := by simpa [S] using h
   rw [heq, finrank_top] at hs
   have hd : Module.finrank ℝ E ≤ 2 := hs
   have hdim : Module.finrank ℝ E = 3 := by simp [E]
@@ -412,7 +412,7 @@ theorem exists_common_bend {n m : ℕ} (a c : Fin n → E) (b : Fin m → E)
       a i + t • (c i - a i) + (t * (1-t)) • z ≠ b j := by
   classical
   let P : Fin n × Fin m → Submodule ℝ E := fun ij =>
-    Submodule.span ℝ {b ij.2 - a ij.1, c ij.1 - a ij.1}
+    span ℝ {b ij.2 - a ij.1, c ij.1 - a ij.1}
   obtain ⟨z,hz⟩ := Submodule.exists_forall_notMem_of_forall_ne_top P
     (fun ij => span_pair_ne_top _ _)
   refine ⟨z, ?_⟩
@@ -431,15 +431,15 @@ theorem exists_common_bend {n m : ℕ} (a c : Fin n → E) (b : Fin m → E)
   have hm : (t * (1-t)) • z ∈ P (i,j) := by
     rw [hv]
     apply Submodule.sub_mem
-    · exact Submodule.subset_span (by simp)
-    · exact Submodule.smul_mem _ _ (Submodule.subset_span (by simp))
+    · exact subset_span (by simp)
+    · exact smul_mem _ _ (subset_span (by simp))
   exact hz (i,j) ((P (i,j)).smul_mem_iff hco |>.mp hm)
 
 /-- Both site arrays are connected by an entire analytic path avoiding every anchor. -/
 theorem exists_analytic_path {n m : ℕ} (a c : Fin n → E) (b : Fin m → E)
     (ha : ∀ i j, a i ≠ b j) (hc : ∀ i j, c i ≠ b j) :
     ∃ A : ℝ → Fin n → E, A 0 = a ∧ A 1 = c ∧
-      (∀ t i j, A t i ≠ b j) ∧ AnalyticOnNhd ℝ A Set.univ := by
+      (∀ t i j, A t i ≠ b j) ∧ AnalyticOnNhd ℝ A univ := by
   obtain ⟨z, hz⟩ := exists_common_bend a c b ha hc
   let A : ℝ → Fin n → E := fun t i => a i + t • (c i - a i) + (t * (1-t)) • z
   refine ⟨A, ?_, ?_, ?_, ?_⟩
@@ -476,12 +476,12 @@ def augmented (D : J → Fin 3 → I → ℝ) (q : I → ℝ) (r : I) : Matrix (
 
 @[simp] theorem ref_row (D : J → Fin 3 → I → ℝ) (q v : I → ℝ) (r : I) :
     (augmented D q r).mulVec v (.inl ()) = v r := by
-  simp [Matrix.mulVec, dotProduct, augmented, ite_mul]
+  simp [mulVec, dotProduct, augmented, ite_mul]
 
 theorem direction_row (D : J → Fin 3 → I → ℝ) (q v : I → ℝ) (r : I) (j : J) (k l : Fin 3) :
     (augmented D q r).mulVec v (.inr (j,k,l)) =
       valAt D q j k * valAt D v j l - valAt D q j l * valAt D v j k := by
-  simp [Matrix.mulVec, dotProduct, augmented, valAt, sub_mul, Finset.sum_sub_distrib,
+  simp [mulVec, dotProduct, augmented, valAt, sub_mul, Finset.sum_sub_distrib,
     Finset.mul_sum, mul_assoc]
 
 def Determines (D : J → Fin 3 → I → ℝ) (q : I → ℝ) : Prop :=
@@ -493,7 +493,7 @@ theorem injective_of_determines (D : J → Fin 3 → I → ℝ) (q : I → ℝ) 
   intro u v huv
   let z := u - v
   have hz : (augmented D q r).mulVec z = 0 := by
-    simpa [z, Matrix.mulVec_sub, huv]
+    simpa [z, mulVec_sub, huv]
   obtain ⟨t, ht⟩ := h z (by
     intro j
     obtain ⟨k,hk⟩ := hf j
@@ -521,7 +521,7 @@ theorem determines_of_injective (D : J → Fin 3 → I → ℝ) (q : I → ℝ) 
   · obtain ⟨s,hs⟩ := hv j
     have hval (i : Fin 3) : valAt D (t • q) j i = t * valAt D q j i := by
       simp only [valAt, Pi.smul_apply, smul_eq_mul, Finset.mul_sum]
-      apply Finset.sum_congr rfl
+      apply sum_congr rfl
       intro k _
       ring
     simp only [direction_row, hs, hval]
@@ -556,27 +556,6 @@ theorem determinant_nonzero_near {ι : Type*} [Fintype ι] [DecidableEq ι]
     isPreconnected_univ (mem_univ t) (by simpa using h)
   exact hw (hz (mem_univ w))
 
-/-- A square minor of the direction constraints stays nonzero near any initial
-parameter once it is nonzero at a witness. The rows choose two scalar force
-components and the columns select original sites. -/
-theorem direction_minor_nonzero_near {ι κ E : Type*} [Fintype ι] [DecidableEq ι]
-    [Fintype κ] [NormedAddCommGroup E] [InnerProductSpace ℝ E] [CompleteSpace E]
-    (z : ι → κ → ℝ → E) (q : κ → ℝ → ℝ) (u v : ι → E →L[ℝ] ℝ) (col : ι → κ)
-    (hz : ∀ i j t, ContDiffAt ℝ ω (z i j) t) (havoid : ∀ i j t, z i j t ≠ 0)
-    (hq : ∀ j t, ContDiffAt ℝ ω (q j) t) :
-    let k (i : ι) (j : κ) (s : ℝ) := (‖z i j s‖ ^ 3)⁻¹ • z i j s
-    let A (s : ℝ) : Matrix ι ι ℝ := fun i l =>
-      u i (k i (col l) s) * (∑ j, q j s * v i (k i j s)) -
-      v i (k i (col l) s) * (∑ j, q j s * u i (k i j s))
-    ∀ w, (A w).det ≠ 0 → ∀ t, ∀ᶠ s in 𝓝[≠] t, (A s).det ≠ 0 := by
-  intro k A w hw t
-  apply determinant_nonzero_near (A := A) _ hw t
-  have hk (i j t) : ContDiffAt ℝ ω (k i j) t :=
-    (analytic_kernel_path (hz i j t) (havoid i j t)).contDiffAt
-  intro i j t
-  dsimp only [A]
-  fun_prop (disch := aesop)
-
 end OMA.MaxwellProbeAnalytic
 
 /-! A rectangular matrix of analytic direction measurements only needs one
@@ -588,14 +567,14 @@ open scoped Topology ContDiff
 theorem gram_iff {I J : Type*} [Fintype I] [DecidableEq I] [Fintype J]
     (B : Matrix J I ℝ) : (B.transpose * B).det ≠ 0 ↔ Function.Injective B.mulVec := by
   have hlin (A : Matrix J I ℝ) : Function.Injective A.mulVec ↔ A.mulVecLin.ker = ⊥ :=
-    by simpa only [Matrix.coe_mulVecLin] using (LinearMap.ker_eq_bot (f := A.mulVecLin)).symm
+    by simpa only [coe_mulVecLin] using (ker_eq_bot (f := A.mulVecLin)).symm
   calc
     _ ↔ IsUnit (B.transpose * B).det := isUnit_iff_ne_zero.symm
-    _ ↔ IsUnit (B.transpose * B) := (Matrix.isUnit_iff_isUnit_det _).symm
-    _ ↔ Function.Injective (B.transpose * B).mulVec := Matrix.mulVec_injective_iff_isUnit.symm
+    _ ↔ IsUnit (B.transpose * B) := (isUnit_iff_isUnit_det _).symm
+    _ ↔ Function.Injective (B.transpose * B).mulVec := mulVec_injective_iff_isUnit.symm
     _ ↔ (B.transpose * B).mulVecLin.ker = ⊥ := by
-      simpa only [Matrix.coe_mulVecLin] using
-        (LinearMap.ker_eq_bot (f := (B.transpose * B).mulVecLin)).symm
+      simpa only [coe_mulVecLin] using
+        (ker_eq_bot (f := (B.transpose * B).mulVecLin)).symm
     _ ↔ _ := by rw [B.ker_mulVecLin_transpose_mul_self, hlin]
 
 theorem analytic_measurements {I J : Type*} [Fintype I] [DecidableEq I] [Fintype J]
@@ -617,11 +596,11 @@ open scoped Topology ContDiff
 
 private theorem scalar_near (f : ℝ → ℝ) (ha : ∀ t, ContDiffAt ℝ ω f t)
     {w : ℝ} (hw : f w ≠ 0) (t : ℝ) : ∀ᶠ s in 𝓝[≠] t, f s ≠ 0 := by
-  have h : AnalyticOnNhd ℝ f Set.univ := fun s _ => (ha s).analyticAt
+  have h : AnalyticOnNhd ℝ f univ := fun s _ => (ha s).analyticAt
   by_contra hn
   have hall := h.eqOn_zero_of_preconnected_of_frequently_eq_zero
-    isPreconnected_univ (Set.mem_univ t) (by simpa using hn)
-  exact hw (hall (Set.mem_univ w))
+    isPreconnected_univ (mem_univ t) (by simpa using hn)
+  exact hw (hall (mem_univ w))
 
 theorem generic_directions {I J : Type*} [Fintype I] [DecidableEq I] [Fintype J]
     (D : ℝ → J → Fin 3 → I → ℝ) (q : ℝ → I → ℝ) (r : I)
@@ -673,8 +652,8 @@ theorem generic_grid (n : ℕ) (q0 : Fin (n+1) → ℝ) (a0 : Fin (n+1) → E)
       a0 i ≠ EuclideanSpace.single 0 (j.val + 1 : ℝ)) :
     let b : Fin ((n+1)/2) → E := fun j => EuclideanSpace.single 0 (j.val + 1 : ℝ)
     ∃ (Q : ℝ → Fin (n+1) → ℝ) (A : ℝ → Fin (n+1) → E),
-      Q 0 = q0 ∧ A 0 = a0 ∧ AnalyticOnNhd ℝ Q Set.univ ∧
-      AnalyticOnNhd ℝ A Set.univ ∧ (∀ t i j, A t i ≠ b j) ∧
+      Q 0 = q0 ∧ A 0 = a0 ∧ AnalyticOnNhd ℝ Q univ ∧
+      AnalyticOnNhd ℝ A univ ∧ (∀ t i j, A t i ≠ b j) ∧
       ∀ᶠ t in 𝓝[≠] (0 : ℝ),
         (∀ j, field (A t) (Q t) b j ≠ 0) ∧
         ∀ v : Fin (n+1) → ℝ, (∀ j, ∃ s : ℝ,
@@ -689,7 +668,7 @@ theorem generic_grid (n : ℕ) (q0 : Fin (n+1) → ℝ) (a0 : Fin (n+1) → E)
   let Q : ℝ → Fin (n+1) → ℝ := fun t i => q0 i + t * (qw i - q0 i)
   have hQ0 : Q 0 = q0 := by ext i; simp [Q]
   have hQ1 : Q 1 = qw := by ext i; simp [Q]
-  have hQa : AnalyticOnNhd ℝ Q Set.univ := by
+  have hQa : AnalyticOnNhd ℝ Q univ := by
     intro t _
     apply AnalyticAt.pi
     intro i
@@ -704,7 +683,7 @@ theorem generic_grid (n : ℕ) (q0 : Fin (n+1) → ℝ) (a0 : Fin (n+1) → E)
     have hk : ContDiffAt ℝ ω (fun s : ℝ => (‖b j - A s i‖ ^ 3)⁻¹ • (b j - A s i)) t :=
       (OMA.MaxwellProbeAnalytic.analytic_kernel_path hz hn).contDiffAt
     have hh := (EuclideanSpace.proj k : E →L[ℝ] ℝ).contDiff.contDiffAt.comp t hk
-    simpa [D, coords, coulomb, Function.comp_def] using hh
+    simpa [D, coords, coulomb, comp_def] using hh
   have hQ (i t) : ContDiffAt ℝ ω (fun s => Q s i) t := by
     exact (contDiffAt_pi.mp ((hQa t (mem_univ t)).contDiffAt)) i
   have hD1 : D 1 = coords aw b := by simp [D,hA1]
@@ -763,7 +742,7 @@ omit [CompleteSpace U] [CompleteSpace V] in
 private theorem spatial_derivative {G : U × V → V} {p : U × V}
     (h : DifferentiableAt ℝ G p) :
     fderiv ℝ (fun u => G (p.1, u)) p.2 =
-      (fderiv ℝ G p).comp (ContinuousLinearMap.inr ℝ U V) := by
+      (fderiv ℝ G p).comp (inr ℝ U V) := by
   rcases p with ⟨t, u⟩
   exact (h.hasFDerivAt.comp u (hasFDerivAt_prodMk_right (𝕜 := ℝ) t u)).fderiv
 
@@ -783,7 +762,7 @@ theorem implicit_branch (G : U × V → V) (t₀ : U) (u₀ : V)
   have hu₀ : u t₀ = u₀ := hs.implicitFunction_apply_self one_ne_zero hinv
   refine ⟨u, hu₀, hu, ?_⟩
   have hcont : ContinuousAt (fun z : U × V =>
-      (fderiv ℝ G z).comp (ContinuousLinearMap.inr ℝ U V)) p := by
+      (fderiv ℝ G z).comp (inr ℝ U V)) p := by
     have hdf := (hs.fderiv_right (m := 0) (by simp)).continuousAt
     fun_prop
   have hopen : IsOpen {L : V →L[ℝ] V | L.IsInvertible} := ContinuousLinearEquiv.isOpen
@@ -803,7 +782,7 @@ theorem simultaneous_probes {ι : Type*} [Fintype ι]
     (A : ι → V ≃L[ℝ] V)
     (hs : ContDiffAt ℝ 1 G (t₀, u₀)) (hz : ∀ i, G (t₀, u₀) i = 0)
     (hblocks : ∀ i, HasFDerivAt (fun u => G (t₀, u) i)
-      ((A i : V →L[ℝ] V).comp (ContinuousLinearMap.proj i)) u₀) :
+      ((A i : V →L[ℝ] V).comp (proj i)) u₀) :
     ∃ u : U → (ι → V), u t₀ = u₀ ∧ ContDiffAt ℝ 1 u t₀ ∧
       ∀ᶠ t in 𝓝 t₀, (∀ i, G (t, u t) i = 0) ∧
         (fderiv ℝ (fun v => G (t, v)) (u t)).IsInvertible := by
@@ -884,7 +863,7 @@ private lemma hessian_iff (V : E → ℝ) (x : E) :
   constructor
   · intro h
     have hk : L.ker = ⊥ := by
-      apply LinearMap.ker_eq_bot'.mpr
+      apply ker_eq_bot'.mpr
       intro v hv
       by_contra hn
       obtain ⟨w, hw⟩ := h v hn
@@ -892,8 +871,8 @@ private lemma hessian_iff (V : E → ℝ) (x : E) :
       exact hw (by rw [hv]; rfl)
     have hdim : Module.finrank ℝ E = Module.finrank ℝ Dual :=
       (toDual ℝ E).toLinearEquiv.finrank_eq
-    have hr : L.range = ⊤ := LinearMap.range_eq_top.mpr
-      ((LinearMap.injective_iff_surjective_of_finrank_eq_finrank hdim).mp (LinearMap.ker_eq_bot.mp hk))
+    have hr : L.range = ⊤ := range_eq_top.mpr
+      ((LinearMap.injective_iff_surjective_of_finrank_eq_finrank hdim).mp (ker_eq_bot.mp hk))
     exact ⟨ContinuousLinearEquiv.ofBijective L hk hr, rfl⟩
   · rintro ⟨A,hA⟩ v hv
     by_contra! h
@@ -911,8 +890,8 @@ private lemma dist_derivative (a x : E) (h : x ≠ a) :
     simpa using ((hasFDerivAt_id x).sub_const a).norm_sq
   convert! hs.sqrt (pow_ne_zero 2 hn) using 1
   · funext y
-    simp [dist_eq_norm, Real.sqrt_sq (norm_nonneg _)]
-  · simp only [dist_eq_norm, Real.sqrt_sq (norm_nonneg _), ← Nat.cast_smul_eq_nsmul ℝ, smul_smul]
+    simp [dist_eq_norm, sqrt_sq (norm_nonneg _)]
+  · simp only [dist_eq_norm, sqrt_sq (norm_nonneg _), ← Nat.cast_smul_eq_nsmul ℝ, smul_smul]
     congr 1
     field_simp
     norm_num
@@ -951,14 +930,14 @@ private lemma deriv_force {n : ℕ} (q : Fin n → ℝ) (a : Fin n → E) {x : E
     (hx : ∀ j, x ≠ a j) :
     fderiv ℝ (potential q a) x = (innerSL ℝ) (-force q a x) := by
   rw [potential_derivative _ _ _ hx, force, map_neg, map_sum, ← Finset.sum_neg_distrib]
-  apply Finset.sum_congr rfl
+  apply sum_congr rfl
   intro j _
   simp [dCharge, coulomb, map_smul, smul_smul, dist_eq_norm, div_eq_mul_inv]
 
 private lemma mem_eq {n : ℕ} (q : Fin n → ℝ) (a : Fin n → E) (x : E) :
     x ∈ equilibria q a ↔ (∀ j, x ≠ a j) ∧ force q a x = 0 := by
-  change (x ∉ Set.range a ∧ _) ↔ _
-  have haway : x ∉ Set.range a ↔ ∀ j, x ≠ a j := by simp [eq_comm]
+  change (x ∉ range a ∧ _) ↔ _
+  have haway : x ∉ range a ↔ ∀ j, x ≠ a j := by simp [eq_comm]
   rw [haway]
   apply and_congr_right
   intro hx
@@ -987,8 +966,8 @@ private lemma hessian_iff_inj {n : ℕ} (q : Fin n → ℝ) (a : Fin n → E) {x
   · intro h
     have hsur := (LinearMap.injective_iff_surjective_of_finrank_eq_finrank
       (f := L.toLinearMap) rfl).mp h
-    let B := ContinuousLinearEquiv.ofBijective L (LinearMap.ker_eq_bot.mpr h)
-      (LinearMap.range_eq_top.mpr hsur)
+    let B := ContinuousLinearEquiv.ofBijective L (ker_eq_bot.mpr h)
+      (range_eq_top.mpr hsur)
     refine ⟨(B.trans (ContinuousLinearEquiv.neg ℝ)).trans (toDual ℝ E).toContinuousLinearEquiv, ?_⟩
     rfl
 
@@ -999,7 +978,7 @@ theorem mem_equilibria_iff_force {n : ℕ} (q : Fin n → ℝ) (a : Fin n → E)
 
 private lemma force_scale {n : ℕ} (r : ℝ) (q : Fin n → ℝ) (a : Fin n → E) (x : E) :
     force (fun j => r * q j) a x = r • force q a x := by
-  simp only [force, Finset.smul_sum, mul_smul]
+  simp only [force, smul_sum, mul_smul]
 
 private lemma equilibria_scale {n : ℕ} (r : ℝ) (hr : r ≠ 0) (q : Fin n → ℝ) (a : Fin n → E) :
     equilibria (fun j => r * q j) a = equilibria q a := by
@@ -1055,8 +1034,8 @@ theorem persistent_physical_sample {ι : Type*} [Fintype ι] {n m : ℕ}
     (hv : ContDiffAt ℝ 1 v 0) (x₀ : ι → E) (hi : Function.Injective x₀)
     (hx : ∀ i, x₀ i ∈ nondegenerateEquilibria q a)
     (hb : ∀ i j, x₀ i ≠ b j) :
-    let Q := fun δ : ℝ => Fin.addCases q (fun _ : Fin m => δ ^ 2)
-    let A := fun δ : ℝ => Fin.addCases a (fun j : Fin m => b j + δ • v δ j)
+    let Q := fun δ : ℝ => addCases q (fun _ : Fin m => δ ^ 2)
+    let A := fun δ : ℝ => addCases a (fun j : Fin m => b j + δ • v δ j)
     ∃ x : ι → ℝ → E, (∀ i, x i 0 = x₀ i ∧ ContDiffAt ℝ 1 (x i) 0) ∧
       ∀ᶠ δ in 𝓝 (0 : ℝ), Function.Injective (fun i => x i δ) ∧
         (∀ i j, x i δ ≠ b j) ∧
@@ -1065,14 +1044,14 @@ theorem persistent_physical_sample {ι : Type*} [Fintype ι] {n m : ℕ}
   intro Q A
   let G : ℝ × E → E := fun z => ∑ j, Q z.1 j • coulomb (z.2 - A z.1 j)
   have hQ (j : Fin (n + m)) : ContDiffAt ℝ 1 (fun δ => Q δ j) 0 := by
-    refine Fin.addCases ?_ ?_ j
+    refine addCases ?_ ?_ j
     · intro i
       simpa [Q] using (contDiffAt_const : ContDiffAt ℝ 1 (fun _ : ℝ => q i) 0)
     · intro i
       simpa [Q] using (contDiffAt_id.pow 2 :
         ContDiffAt ℝ 1 (fun δ : ℝ => δ ^ 2) 0)
   have hA (j : Fin (n + m)) : ContDiffAt ℝ 1 (fun δ => A δ j) 0 := by
-    refine Fin.addCases ?_ ?_ j
+    refine addCases ?_ ?_ j
     · intro i
       simpa [A] using (contDiffAt_const : ContDiffAt ℝ 1 (fun _ : ℝ => a i) 0)
     · intro i
@@ -1080,7 +1059,7 @@ theorem persistent_physical_sample {ι : Type*} [Fintype ι] {n m : ℕ}
       simpa [A] using (contDiffAt_const (c := b i)).add (contDiffAt_id.smul hvi)
   have hbase (i : ι) := (mem_eq q a (x₀ i)).mp (hx i).1
   have haway (i : ι) (j : Fin (n + m)) : x₀ i ≠ A 0 j := by
-    refine Fin.addCases ?_ ?_ j
+    refine addCases ?_ ?_ j
     · intro k
       simpa [A] using (hbase i).1 k
     · intro k
@@ -1106,16 +1085,16 @@ theorem persistent_physical_sample {ι : Type*} [Fintype ι] {n m : ℕ}
   have hzero : (fun y => G (0, y)) = force q a := by
     funext y
     change (∑ j, Q 0 j • coulomb (y - A 0 j)) = force q a y
-    rw [Fin.sum_univ_add]
+    rw [sum_univ_add]
     simp [Q, A, force]
   have hinv (i : ι) : (fderiv ℝ (fun y => G (0, y)) (x₀ i)).IsInvertible := by
     rw [hzero]
     let L := fderiv ℝ (force q a) (x₀ i)
     have hj : Function.Injective L :=
       (hessian_iff_inj q a (hbase i).1).mp (hx i).2
-    have hsurj := (LinearMap.injective_iff_surjective (f := L.toLinearMap)).mp hj
-    exact ⟨ContinuousLinearEquiv.ofBijective L (LinearMap.ker_eq_bot.mpr hj)
-      (LinearMap.range_eq_top.mpr hsurj), rfl⟩
+    have hsurj := (injective_iff_surjective (f := L.toLinearMap)).mp hj
+    exact ⟨ContinuousLinearEquiv.ofBijective L (ker_eq_bot.mpr hj)
+      (range_eq_top.mpr hsurj), rfl⟩
   have hz (i : ι) : G (0, x₀ i) = 0 :=
     (congrFun hzero (x₀ i)).trans (hbase i).2
   obtain ⟨x, hinit, hnear⟩ := persistent_sample G 0 x₀ A hi
@@ -1145,8 +1124,8 @@ theorem persistent_sample_with_anchors {n m : ℕ}
     (hv : ContDiffAt ℝ 1 v 0) (T : Finset E)
     (hT : ∀ x ∈ T, x ∈ nondegenerateEquilibria q a)
     (hbi : Function.Injective b) (hb : ∀ x ∈ T, ∀ j, x ≠ b j) :
-    let Q := fun δ : ℝ => Fin.addCases q (fun _ : Fin m => δ ^ 2)
-    let A := fun δ : ℝ => Fin.addCases a (fun j : Fin m => b j + δ • v δ j)
+    let Q := fun δ : ℝ => addCases q (fun _ : Fin m => δ ^ 2)
+    let A := fun δ : ℝ => addCases a (fun j : Fin m => b j + δ • v δ j)
     (∀ᶠ δ in 𝓝[>] (0 : ℝ), ∀ j, b j ∈ nondegenerateEquilibria (Q δ) (A δ)) →
     ∀ᶠ δ in 𝓝[>] (0 : ℝ), ∃ S : Finset E, T.card + m = S.card ∧
       (∀ y ∈ S, y ∈ nondegenerateEquilibria (Q δ) (A δ)) ∧ ∀ j, b j ∈ S := by
@@ -1204,8 +1183,8 @@ theorem persistent_along_curve {n : ℕ} (q : ℝ → Fin n → ℝ) (a : ℝ �
     let L := fderiv ℝ (force (q 0) (a 0)) (i : E)
     have hj : Function.Injective L :=
       (hessian_iff_inj (q 0) (a 0) (hb i).1).mp (hT i i.property).2
-    exact ⟨ContinuousLinearEquiv.ofBijective L (LinearMap.ker_eq_bot.mpr hj)
-      (LinearMap.range_eq_top.mpr ((LinearMap.injective_iff_surjective
+    exact ⟨ContinuousLinearEquiv.ofBijective L (ker_eq_bot.mpr hj)
+      (range_eq_top.mpr ((injective_iff_surjective
         (f := L.toLinearMap)).mp hj)), rfl⟩
   obtain ⟨x, _, hnear⟩ := persistent_sample G 0 (fun i : T => (i : E)) a
     Subtype.val_injective (fun j => ((contDiffAt_pi.mp ha) j).continuousAt)
@@ -1219,18 +1198,6 @@ theorem persistent_along_curve {n : ℕ} (q : ℝ → Fin n → ℝ) (a : ℝ �
   exact mem_nondegenerate_of_force (q t) (a t) (x i t) (hsafe i)
     (hdata i).1 (hdata i).2
 
-/-- An analytic curve with an accumulating set of good parameters supplies nearby
-good configurations carrying the entire Morse sample. -/
-theorem frequent_sample_along_analytic_curve {n : ℕ}
-    (q : ℝ → Fin n → ℝ) (a : ℝ → Fin n → E)
-    (hq : AnalyticAt ℝ q 0) (ha : AnalyticAt ℝ a 0) (T : Finset E)
-    (hT : ∀ x ∈ T, x ∈ nondegenerateEquilibria (q 0) (a 0))
-    (good : ℝ → Prop) (hgood : ∃ᶠ t in 𝓝[≠] (0 : ℝ), good t) :
-    ∃ᶠ t in 𝓝[≠] (0 : ℝ), good t ∧ ∃ S : Finset E, S.card = T.card ∧
-      ∀ x ∈ S, x ∈ nondegenerateEquilibria (q t) (a t) := by
-  have hnear := persistent_along_curve q a hq.contDiffAt ha.contDiffAt T hT
-  exact hgood.and_eventually (hnear.filter_mono nhdsWithin_le_nhds)
-
 private theorem mem_translate {n : ℕ} (q : Fin n → ℝ) (a : Fin n → E) (x c : E)
     (hx : x ∈ nondegenerateEquilibria q a) :
     x + c ∈ nondegenerateEquilibria q (fun j => a j + c) := by
@@ -1238,7 +1205,7 @@ private theorem mem_translate {n : ℕ} (q : Fin n → ℝ) (a : Fin n → E) (x
   have hac (j : Fin n) : x + c ≠ a j + c := fun he => haway j (add_right_cancel he)
   have hforce : force q (fun j => a j + c) = fun y => force q a (y - c) := by
     funext y
-    apply Finset.sum_congr rfl
+    apply sum_congr rfl
     intro j _
     rw [sub_sub, add_comm c (a j)]
   have hdiff := ((force_smooth q a haway).differentiableAt one_ne_zero).hasFDerivAt
@@ -1248,7 +1215,7 @@ private theorem mem_translate {n : ℕ} (q : Fin n → ℝ) (a : Fin n → E) (x
   have hd' : HasFDerivAt (force q (fun j => a j + c))
       (fderiv ℝ (force q a) x) (x + c) := by
     rw [hforce]
-    simpa only [Function.comp_def, ContinuousLinearMap.comp_id, add_sub_cancel_right, id_eq] using hd
+    simpa only [comp_def, comp_id, add_sub_cancel_right, id_eq] using hd
   refine ⟨(mem_eq q (fun j => a j + c) (x + c)).mpr ⟨hac, ?_⟩, ?_⟩
   · simpa only [hforce, add_sub_cancel_right] using hz
   · apply (hessian_iff_inj q (fun j => a j + c) hac).mpr
@@ -1341,7 +1308,6 @@ theorem transfer {n m : ℕ} (b : Fin m → E) (q : Fin n → ℝ) (a : Fin n �
   subst x
   exact hn j ((mem_equilibria_iff_force _ _ _).1 (hU _ hx).1).2
 
-
 end OMA.MaxwellGenericFinish
 
 open OMA.MaxwellWeakProbe.Aux
@@ -1363,12 +1329,9 @@ theorem Arxiv_2607_27197_maxwell_conjecture_variants_polynomial_bound_R9_H1_R1_H
 
 end OMACombCase1
 
-
 namespace OMACombCase2
 
-
 /-! Plant rigid Morse equilibria near a direction-determining array and retain the old sample. -/
-
 
 namespace OMA.MaxwellWeakProbe.Aux
 open scoped RealInnerProductSpace
@@ -1380,23 +1343,23 @@ noncomputable def undo (w : E) : E := (Real.sqrt ‖w‖ ^ 3)⁻¹ • w
 lemma norm_coulomb (v : E) : ‖coulomb v‖ = (‖v‖⁻¹)^2 := by
   by_cases h : v = 0
   · simp [h, coulomb]
-  rw [coulomb, norm_smul, Real.norm_of_nonneg (by positivity)]
+  rw [coulomb, norm_smul, norm_of_nonneg (by positivity)]
   field_simp [norm_ne_zero_iff.mpr h]
 
 lemma undo_coulomb (v : E) : undo (coulomb v) = v := by
   by_cases h : v = 0
   · simp [h, coulomb, undo]
-  rw [undo, norm_coulomb, Real.sqrt_sq (by positivity), coulomb, smul_smul]
+  rw [undo, norm_coulomb, sqrt_sq (by positivity), coulomb, smul_smul]
   simp [norm_ne_zero_iff.mpr h]
 
 lemma coulomb_undo (v : E) : coulomb (undo v) = v := by
   by_cases h : v = 0
   · simp [h, coulomb, undo]
-  have hs := Real.sqrt_pos.mpr (norm_pos_iff.mpr h)
+  have hs := sqrt_pos.mpr (norm_pos_iff.mpr h)
   have hn : ‖undo v‖ = (Real.sqrt ‖v‖)⁻¹ := by
-    rw [undo, norm_smul, Real.norm_of_nonneg (by positivity)]
+    rw [undo, norm_smul, norm_of_nonneg (by positivity)]
     field_simp
-    nlinarith [Real.sq_sqrt (norm_nonneg v)]
+    nlinarith [sq_sqrt (norm_nonneg v)]
   rw [coulomb, hn, undo, smul_smul]
   simp [hs.ne']
 
@@ -1407,8 +1370,7 @@ lemma coulomb_smooth {v : E} (h : v ≠ 0) : ContDiffAt ℝ 1 coulomb v := by
 lemma undo_smooth {v : E} (h : v ≠ 0) : ContDiffAt ℝ 1 undo v := by
   have hn : ContDiffAt ℝ 1 (fun z : E => ‖z‖) v := contDiffAt_id.norm ℝ h
   have hp := norm_pos_iff.mpr h
-  exact (((hn.sqrt hp.ne').pow 3).inv (pow_ne_zero 3 (Real.sqrt_pos.mpr hp).ne')).smul contDiffAt_id
-
+  exact (((hn.sqrt hp.ne').pow 3).inv (pow_ne_zero 3 (sqrt_pos.mpr hp).ne')).smul contDiffAt_id
 
 end OMA.MaxwellWeakProbe.Aux
 
@@ -1438,7 +1400,6 @@ lemma coulomb_derivative_homogeneous (r : ℝ) (hr : 0 < r) (z v : E) (hz : z �
   have he := h1.unique h2
   have hv := congrArg (fun L : E →L[ℝ] E => L v) he
   simpa using hv
-
 
 end OMA.MaxwellWeakProbe.Homogeneity
 
@@ -1498,7 +1459,7 @@ theorem probe_derivative (δ : ℝ) (hδ : 0 < δ) (b v : E) (hv : v ≠ 0) :
   apply ContinuousLinearMap.ext
   intro w
   simp only [ContinuousLinearMap.smul_apply, ContinuousLinearMap.comp_apply,
-    ContinuousLinearMap.sub_apply, ContinuousLinearMap.id_apply, ContinuousLinearMap.zero_apply, sub_zero]
+    ContinuousLinearMap.sub_apply, id_apply, ContinuousLinearMap.zero_apply, sub_zero]
   have hh := coulomb_derivative_homogeneous δ hδ v w hv
   rw [map_smul] at hh
   have he := congrArg (fun z : E => δ • z) hh
@@ -1524,7 +1485,7 @@ def probeMap (L : J → V →L[ℝ] E) (q : V) :
     (V × (J → ℝ)) →L[ℝ] (J → E) :=
   ContinuousLinearMap.pi fun j =>
     (L j).comp (ContinuousLinearMap.fst ℝ V (J → ℝ)) -
-      ((ContinuousLinearMap.proj j).comp
+      ((proj j).comp
         (ContinuousLinearMap.snd ℝ V (J → ℝ))).smulRight (L j q)
 
 @[simp] theorem probeMap_apply (L : J → V →L[ℝ] E) (q : V)
@@ -1554,41 +1515,6 @@ theorem probeMap_zero_iff (L : J → V →L[ℝ] E) (q : V)
     ext j
     simp [map_smul]
 
-theorem probeMap_ker_eq_span (L : J → V →L[ℝ] E) (q : V)
-    (hne : ∀ j, L j q ≠ 0)
-    (hrank : ∀ v : V, (∀ j, ∃ t : ℝ, L j v = t • L j q) → ∃ t : ℝ, v = t • q) :
-    (probeMap L q).ker = Submodule.span ℝ {(q, (fun _ : J => (1 : ℝ)))} := by
-  ext z
-  change probeMap L q z = 0 ↔ _
-  rw [Submodule.mem_span_singleton]
-  exact (probeMap_zero_iff L q hne hrank z).trans
-    ⟨fun ⟨t, h⟩ => ⟨t, h.symm⟩, fun ⟨t, h⟩ => ⟨t, h.symm⟩⟩
-
-/-- A slice avoiding the distinguished kernel direction remains injective
-after applying any sufficiently close linear map. -/
-theorem eventually_injective_probeSlice [Fintype J] {X P : Type*} [NormedAddCommGroup X]
-    [NormedSpace ℝ X] [FiniteDimensional ℝ X]
-    (L : J → V →L[ℝ] E) (q : V) (hne : ∀ j, L j q ≠ 0)
-    (hrank : ∀ v : V, (∀ j, ∃ t : ℝ, L j v = t • L j q) → ∃ t : ℝ, v = t • q)
-    (S : X →L[ℝ] (V × (J → ℝ))) (hS : Function.Injective S)
-    (hslice : ∀ x : X, ∀ t : ℝ, S x = t • (q, (fun _ : J => (1 : ℝ))) → t = 0)
-    {l : Filter P} {M : P → (V × (J → ℝ)) →L[ℝ] (J → E)}
-    (hM : Tendsto M l (𝓝 (probeMap L q))) :
-    ∀ᶠ p in l, Function.Injective ((M p).comp S) := by
-  have hlim : Function.Injective ((probeMap L q).comp S) := by
-    intro x y hxy
-    have hzero : probeMap L q (S (x - y)) = 0 := by
-      simpa only [ContinuousLinearMap.comp_apply, map_sub, sub_eq_zero] using hxy
-    obtain ⟨t, ht⟩ := (probeMap_zero_iff L q hne hrank _).mp hzero
-    have ht0 := hslice _ _ ht
-    have hSzero : S (x - y) = S 0 := by simpa [ht0] using ht
-    exact sub_eq_zero.mp (hS hSzero)
-  have hc : Continuous (fun A : (V × (J → ℝ)) →L[ℝ] (J → E) => A.comp S) := by
-    exact ((ContinuousLinearMap.compL ℝ X (V × (J → ℝ)) (J → E)).flip S).continuous
-  have ht : Tendsto (fun p => (M p).comp S) l (𝓝 ((probeMap L q).comp S)) :=
-    (hc.continuousAt.tendsto (x := probeMap L q)).comp hM
-  exact ht (ContinuousLinearMap.isOpen_injective.mem_nhds hlim)
-
 end OMA.MaxwellProbeRank
 
 /-! Simultaneous implicit branches for probe equations with a block-diagonal
@@ -1607,7 +1533,7 @@ omit [CompleteSpace U] [CompleteSpace V] in
 private theorem spatial_derivative {G : U × V → V} {p : U × V}
     (h : DifferentiableAt ℝ G p) :
     fderiv ℝ (fun u => G (p.1, u)) p.2 =
-      (fderiv ℝ G p).comp (ContinuousLinearMap.inr ℝ U V) := by
+      (fderiv ℝ G p).comp (inr ℝ U V) := by
   rcases p with ⟨t, u⟩
   exact (h.hasFDerivAt.comp u (hasFDerivAt_prodMk_right (𝕜 := ℝ) t u)).fderiv
 
@@ -1627,7 +1553,7 @@ theorem implicit_branch (G : U × V → V) (t₀ : U) (u₀ : V)
   have hu₀ : u t₀ = u₀ := hs.implicitFunction_apply_self one_ne_zero hinv
   refine ⟨u, hu₀, hu, ?_⟩
   have hcont : ContinuousAt (fun z : U × V =>
-      (fderiv ℝ G z).comp (ContinuousLinearMap.inr ℝ U V)) p := by
+      (fderiv ℝ G z).comp (inr ℝ U V)) p := by
     have hdf := (hs.fderiv_right (m := 0) (by simp)).continuousAt
     fun_prop
   have hopen : IsOpen {L : V →L[ℝ] V | L.IsInvertible} := ContinuousLinearEquiv.isOpen
@@ -1647,7 +1573,7 @@ theorem simultaneous_probes {ι : Type*} [Fintype ι]
     (A : ι → V ≃L[ℝ] V)
     (hs : ContDiffAt ℝ 1 G (t₀, u₀)) (hz : ∀ i, G (t₀, u₀) i = 0)
     (hblocks : ∀ i, HasFDerivAt (fun u => G (t₀, u) i)
-      ((A i : V →L[ℝ] V).comp (ContinuousLinearMap.proj i)) u₀) :
+      ((A i : V →L[ℝ] V).comp (proj i)) u₀) :
     ∃ u : U → (ι → V), u t₀ = u₀ ∧ ContDiffAt ℝ 1 u t₀ ∧
       ∀ᶠ t in 𝓝 t₀, (∀ i, G (t, u t) i = 0) ∧
         (fderiv ℝ (fun v => G (t, v)) (u t)).IsInvertible := by
@@ -1710,50 +1636,13 @@ namespace OMA.MaxwellProbeRigidity
 open Filter OMA.MaxwellProbeRank
 open scoped Topology
 
-theorem eventually_rigid {V E J P : Type*} [Fintype J]
-    [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V]
-    [NormedAddCommGroup E] [NormedSpace ℝ E]
-    (L : J → V →L[ℝ] E) (q : V) (hne : ∀ j, L j q ≠ 0)
-    (hrank : ∀ v : V, (∀ j, ∃ t : ℝ, L j v = t • L j q) → ∃ t : ℝ, v = t • q)
-    (normCoord : (V × (J → ℝ)) →L[ℝ] ℝ)
-    (hnorm : normCoord (q, (fun _ : J => (1 : ℝ))) = 1)
-    {l : Filter P} (M : P → (V × (J → ℝ)) →L[ℝ] (J → E))
-    (hM : Tendsto M l (𝓝 (probeMap L q)))
-    (hzero : ∀ᶠ p in l, M p (q, (fun _ : J => (1 : ℝ))) = 0) :
-    ∀ᶠ p in l, ∀ z, M p z = 0 ↔ ∃ t : ℝ, z = t • (q, (fun _ : J => (1 : ℝ))) := by
-  let s := (q, (fun _ : J => (1 : ℝ)))
-  have hs : normCoord s = 1 := hnorm
-  have hslice (x : normCoord.ker) (t : ℝ) (he : normCoord.ker.subtypeL x = t • s) : t = 0 := by
-    have h := congrArg normCoord he
-    have hx : normCoord (x : V × (J → ℝ)) = 0 := x.property
-    change normCoord (x : V × (J → ℝ)) = normCoord (t • s) at h
-    rw [hx, map_smul, hs, smul_eq_mul, mul_one] at h
-    exact h.symm
-  have hi := eventually_injective_probeSlice L q hne hrank normCoord.ker.subtypeL
-    Subtype.val_injective hslice hM
-  filter_upwards [hi, hzero] with p hp hz
-  intro z
-  constructor
-  · intro h
-    let y : normCoord.ker := ⟨z - normCoord z • s, by
-      change normCoord (z - normCoord z • s) = 0
-      rw [map_sub, map_smul, hs, smul_eq_mul, mul_one, sub_self]⟩
-    have hy : (M p).comp normCoord.ker.subtypeL y = (M p).comp normCoord.ker.subtypeL 0 := by
-      change M p (z - normCoord z • s) = M p 0
-      change M p s = 0 at hz
-      rw [map_sub, map_smul, hz, smul_zero, h, map_zero, sub_zero]
-    have he := congrArg (fun u : normCoord.ker => (u : V × (J → ℝ))) (hp hy)
-    exact ⟨normCoord z, sub_eq_zero.mp he⟩
-  · rintro ⟨t, rfl⟩
-    rw [map_smul, hz, smul_zero]
-
 /-- Eliminating the diagonal force with the measured equilibrium equation
 leaves only differences of probe-strength multipliers. -/
 theorem eliminate_self {J E : Type*} [Fintype J] [NormedAddCommGroup E] [NormedSpace ℝ E]
     (j : J) (C : J → E) (w : J → ℝ) (f g : E) (h : f + ∑ k, C k = 0) :
     g + ∑ k, w k • C k = g - w j • f + ∑ k, (w k - w j) • C k := by
   have hf : ∑ k, C k = -f := by rw [← add_right_inj f]; simpa [add_comm] using h
-  simp only [sub_smul, Finset.sum_sub_distrib, ← Finset.smul_sum, hf, smul_neg]
+  simp only [sub_smul, Finset.sum_sub_distrib, ← smul_sum, hf, smul_neg]
   abel
 
 /-- Off-diagonal entries alone measure the error in one force row. -/
@@ -1799,7 +1688,7 @@ theorem interaction_bound {J V E : Type*} [Fintype J] [DecidableEq J]
     (hzero : ∀ j, L j q + ∑ k, C j k = 0)
     (ε : ℝ) (hε : 0 ≤ ε) (hs : ∀ j, ∑ k ∈ Finset.univ.erase j, ‖C j k‖ ≤ ε) :
     ‖probeMap L q - R‖ ≤ 2 * ε := by
-  apply ContinuousLinearMap.opNorm_le_bound _ (by positivity)
+  apply opNorm_le_bound _ (by positivity)
   intro z
   apply (pi_norm_le_iff_of_nonneg (by positivity)).2
   intro j
@@ -1892,7 +1781,7 @@ theorem weak_interactions {J E : Type*} [Fintype J] [DecidableEq J]
       Tendsto (fun δ : ℝ => ‖δ ^ 2 • ((‖b j - c δ k‖ ^ 3)⁻¹ • (b j - c δ k))‖)
         (𝓝 0) (𝓝 0) := by
     have hdiff := (tendsto_const_nhds (x := b j)).sub (hc k)
-    have hne : b j - b k ≠ 0 := sub_ne_zero.mpr (fun h => (Finset.mem_erase.mp hk).1 (hb h).symm)
+    have hne : b j - b k ≠ 0 := sub_ne_zero.mpr (fun h => (mem_erase.mp hk).1 (hb h).symm)
     have hK := ((hdiff.norm.pow 3).inv₀ (pow_ne_zero 3 (norm_ne_zero_iff.mpr hne))).smul hdiff
     have hid : Tendsto (fun δ : ℝ => δ) (𝓝 0) (𝓝 0) := tendsto_id
     simpa using ((hid.pow 2).smul hK).norm
@@ -1924,7 +1813,7 @@ theorem planted_strengths {J V E : Type*} [Fintype J] [DecidableEq J]
   filter_upwards [hs, hz] with δ hδ hzero
   let R : (V × (J → ℝ)) →L[ℝ] (J → E) := ContinuousLinearMap.pi fun j =>
     (L j).comp (ContinuousLinearMap.fst ℝ V (J → ℝ)) +
-    ∑ k : J, ((ContinuousLinearMap.proj k).comp
+    ∑ k : J, ((proj k).comp
       (ContinuousLinearMap.snd ℝ V (J → ℝ))).smulRight (C δ j k)
   have hR (z : V × (J → ℝ)) (j : J) : R z j = L j z.1 + ∑ k, z.2 k • C δ j k := by
     simp [R]
@@ -1944,19 +1833,19 @@ theorem distinct_probes {n m : ℕ} {E : Type*} [NormedAddCommGroup E] [NormedSp
     (a : Fin n → E) (b : Fin m → E) (v : ℝ → Fin m → E)
     (ha : Function.Injective a) (hb : Function.Injective b) (hab : ∀ j i, b j ≠ a i)
     (hc : ∀ j, ContinuousAt (fun δ => v δ j) 0) (hv : ∀ j, v 0 j ≠ 0) :
-    let sites := fun δ : ℝ => Fin.addCases a (fun j => b j + δ • v δ j)
+    let sites := fun δ : ℝ => addCases a (fun j => b j + δ • v δ j)
     ∀ᶠ δ in 𝓝[>] (0 : ℝ), Function.Injective (sites δ) ∧ ∀ j k, b j ≠ sites δ k := by
   intro sites
   have ht (k : Fin (n + m)) : ContinuousAt (fun δ => sites δ k) 0 := by
-    refine Fin.addCases (fun i => ?_) (fun j => ?_) k
+    refine addCases (fun i => ?_) (fun j => ?_) k
     · simpa [sites] using (continuousAt_const : ContinuousAt (fun _ : ℝ => a i) 0)
     · simp only [sites, Fin.addCases_right]
       fun_prop (disch := exact hc j)
   have hi : Function.Injective (sites 0) := by
     intro k l h
     revert h
-    refine Fin.addCases (fun i => ?_) (fun j => ?_) k <;>
-      refine Fin.addCases (fun t => ?_) (fun u => ?_) l
+    refine addCases (fun i => ?_) (fun j => ?_) k <;>
+      refine addCases (fun t => ?_) (fun u => ?_) l
     · simp [sites, ha.eq_iff]
     · simp [sites, Ne.symm (hab u i)]
     · simp [sites, hab j t]
@@ -1977,7 +1866,7 @@ theorem distinct_probes {n m : ℕ} {E : Type*} [NormedAddCommGroup E] [NormedSp
   intro j
   apply eventually_all.mpr
   intro k
-  refine Fin.addCases (fun i => ?_) (fun l => ?_) k
+  refine addCases (fun i => ?_) (fun l => ?_) k
   · exact Eventually.of_forall fun δ => by simpa [sites] using hab j i
   · by_cases hj : j = l
     · subst l
@@ -1985,7 +1874,7 @@ theorem distinct_probes {n m : ℕ} {E : Type*} [NormedAddCommGroup E] [NormedSp
       filter_upwards [hpos, ((hc j).eventually_ne (hv j)).filter_mono nhdsWithin_le_nhds]
         with δ hδ hne
       simpa [sites] using smul_ne_zero hδ.ne' hne
-    · have hne : sites 0 (Fin.natAdd n l) ≠ b j := by simpa [sites] using hb.ne (Ne.symm hj)
+    · have hne : sites 0 (natAdd n l) ≠ b j := by simpa [sites] using hb.ne (Ne.symm hj)
       exact (((ht _).eventually_ne hne).filter_mono nhdsWithin_le_nhds).mono fun _ h => h.symm
 
 end OMA.MaxwellProbeSites
@@ -1998,7 +1887,7 @@ open OMA.MaxwellWeakProbe.Aux
 criterion, even when no probe is needed. -/
 noncomputable def normalize {n m : ℕ} (q : Fin n → ℝ) (i : Fin n) :
     ((Fin n → ℝ) × (Fin m → ℝ)) →L[ℝ] ℝ :=
-  (q i)⁻¹ • ((ContinuousLinearMap.proj i).comp
+  (q i)⁻¹ • ((proj i).comp
     (ContinuousLinearMap.fst ℝ (Fin n → ℝ) (Fin m → ℝ)))
 
 theorem normalize_apply {n m : ℕ} (q : Fin n → ℝ) (i : Fin n) (hi : q i ≠ 0) :
@@ -2008,7 +1897,7 @@ theorem normalize_apply {n m : ℕ} (q : Fin n → ℝ) (i : Fin n) (hi : q i �
 
 /-- Force evaluation at one physical anchor is linear in the old strengths. -/
 noncomputable def measure {n : ℕ} (a : Fin n → E) (b : E) : (Fin n → ℝ) →L[ℝ] E :=
-  ∑ i : Fin n, (ContinuousLinearMap.proj i).smulRight (coulomb (b - a i))
+  ∑ i : Fin n, (proj i).smulRight (coulomb (b - a i))
 
 @[simp] theorem measure_apply {n : ℕ} (a : Fin n → E) (b : E) (q : Fin n → ℝ) :
     measure a b q = ∑ i, q i • coulomb (b - a i) := by simp [measure]
@@ -2021,26 +1910,26 @@ theorem normalize_physical_kernel {n m : ℕ} {J : Type*} (a : Fin n → E) (c :
     (hker : ∀ (z : (Fin n → ℝ) × (Fin m → ℝ)),
       (∀ j, measure a (b j) z.1 + ∑ k, z.2 k • (τ • coulomb (b j - c k)) = 0) ↔
         ∃ t : ℝ, z = t • (q, (fun _ : Fin m => (1 : ℝ)))) (u : Fin (n + m) → ℝ) :
-    (∀ j, ∑ k, u k • coulomb (b j - Fin.addCases a c k) = 0) ↔
-      ∃ s : ℝ, u = s • Fin.addCases (fun i => (q i) / τ) (fun _ => (1 : ℝ)) := by
+    (∀ j, ∑ k, u k • coulomb (b j - addCases a c k) = 0) ↔
+      ∃ s : ℝ, u = s • addCases (fun i => (q i) / τ) (fun _ => (1 : ℝ)) := by
   let z : (Fin n → ℝ) × (Fin m → ℝ) :=
-    (fun i => u (Fin.castAdd m i), fun k => u (Fin.natAdd n k) / τ)
-  have hsum (j : J) : (∑ k, u k • coulomb (b j - Fin.addCases a c k)) =
+    (fun i => u (castAdd m i), fun k => u (natAdd n k) / τ)
+  have hsum (j : J) : (∑ k, u k • coulomb (b j - addCases a c k)) =
       measure a (b j) z.1 + ∑ k, z.2 k • (τ • coulomb (b j - c k)) := by
-    rw [Fin.sum_univ_add, measure_apply]
+    rw [sum_univ_add, measure_apply]
     simp [z, smul_smul, hτ]
   constructor
   · intro hu
     obtain ⟨t, ht⟩ := (hker z).mp fun j => (hsum j).symm.trans (hu j)
     refine ⟨t * τ, funext fun k => ?_⟩
-    refine Fin.addCases (fun i => ?_) (fun j => ?_) k
+    refine addCases (fun i => ?_) (fun j => ?_) k
     · have h := congrArg (fun w : (Fin n → ℝ) × (Fin m → ℝ) => w.1 i) ht
       simp only [Pi.smul_apply, Fin.addCases_left, smul_eq_mul]
-      change u (Fin.castAdd m i) = t * q i at h
+      change u (castAdd m i) = t * q i at h
       rw [h]
       field_simp
     · have h := congrArg (fun w : (Fin n → ℝ) × (Fin m → ℝ) => w.2 j) ht
-      change u (Fin.natAdd n j) / τ = t * 1 at h
+      change u (natAdd n j) / τ = t * 1 at h
       simpa using (div_eq_iff hτ).mp h
   · rintro ⟨s, hs⟩
     have hz : z = (s / τ) • (q, (fun _ : Fin m => (1 : ℝ))) := by
@@ -2080,7 +1969,7 @@ noncomputable def kernelEquiv (v : E) (hv : v ≠ 0) : E ≃L[ℝ] E := by
     have h := congrArg (fun T : E →L[ℝ] E => T x) (kernel_derivative_right_inverse hv)
     simpa [L, M] using h
   exact ContinuousLinearEquiv.ofBijective L
-    (LinearMap.ker_eq_bot.mpr hl.injective) (LinearMap.range_eq_top.mpr hr.surjective)
+    (ker_eq_bot.mpr hl.injective) (range_eq_top.mpr hr.surjective)
 
 /-- The concrete, jointly regularized force equations admit simultaneous C¹
 branches of displacements at every finite set of distinct anchors carrying
@@ -2101,25 +1990,25 @@ theorem plant_regularized {m : ℕ} (b f : Fin m → E)
     unfold G equations
     have hv : ContDiffAt ℝ 1 (fun z : ℝ × (Fin m → E) => z.2 j) (0, v0) := by fun_prop
     have hc : ContDiffAt ℝ 1 (fun z : ℝ × (Fin m → E) => coulomb (z.2 j)) (0, v0) := by
-      simpa only [Function.comp_def] using (coulomb_smooth (hv0 j)).comp (0, v0) hv
+      simpa only [comp_def] using (coulomb_smooth (hv0 j)).comp (0, v0) hv
     have hsum : ContDiffAt ℝ 1 (fun z : ℝ × (Fin m → E) =>
         ∑ i ∈ Finset.univ.erase j, coulomb (b j - b i - z.1 • z.2 i)) (0,v0) := by
       apply ContDiffAt.sum
       intro i hi
-      have hij : i ≠ j := (Finset.mem_erase.mp hi).1
+      have hij : i ≠ j := (mem_erase.mp hi).1
       have hn : b j - b i ≠ 0 := sub_ne_zero.mpr (fun h => hij (hb h.symm))
       have hi' : ContDiffAt ℝ 1 (fun z : ℝ × (Fin m → E) => b j - b i - z.1 • z.2 i) (0,v0) := by fun_prop
       have hc' : ContDiffAt ℝ 1 coulomb ((fun z : ℝ × (Fin m → E) => b j - b i - z.1 • z.2 i) (0,v0)) := by
         simpa using (coulomb_smooth hn)
-      simpa only [Function.comp_def] using hc'.comp (0,v0) hi'
+      simpa only [comp_def] using hc'.comp (0,v0) hi'
     exact (hc.sub contDiffAt_const).sub ((by fun_prop : ContDiffAt ℝ 1 (fun z : ℝ × (Fin m → E) => z.1^2) (0,v0)).smul hsum)
   have hz (j : Fin m) : G (0, v0) j = 0 := by
     simp [G, equations, v0, coulomb_undo]
   let A : Fin m → E ≃L[ℝ] E := fun j => kernelEquiv (v0 j) (hv0 j)
   have hblocks (j : Fin m) : HasFDerivAt (fun w => G (0, w) j)
-      ((A j : E →L[ℝ] E).comp (ContinuousLinearMap.proj j)) v0 := by
+      ((A j : E →L[ℝ] E).comp (proj j)) v0 := by
     have hh := (((coulomb_smooth (hv0 j)).differentiableAt one_ne_zero).hasFDerivAt.comp v0
-      (ContinuousLinearMap.proj j : (Fin m → E) →L[ℝ] E).hasFDerivAt).sub_const (f j)
+      (proj j : (Fin m → E) →L[ℝ] E).hasFDerivAt).sub_const (f j)
     simpa [G, equations, A, kernelEquiv, ContinuousLinearEquiv.coe_ofBijective] using hh
   obtain ⟨v, hv, hcont, heq⟩ := simultaneous_probes G 0 v0 A hs hz hblocks
   exact ⟨v, fun j => congrFun hv j, hcont, heq⟩
@@ -2145,10 +2034,10 @@ theorem physical_eq_neg_equations {m : ℕ} (b f : Fin m → E)
     rw [he, coulomb_neg, smul_neg, hp]
   unfold physicalForce equations
   rw [← Finset.add_sum_erase Finset.univ (fun i => (δ^2) • coulomb (b j - (b i + δ • v i))) (Finset.mem_univ j)]
-  rw [hself, ← Finset.smul_sum]
+  rw [hself, ← smul_sum]
   have heq : (∑ i ∈ Finset.univ.erase j, coulomb (b j - (b i + δ • v i))) =
       ∑ i ∈ Finset.univ.erase j, coulomb (b j - b i - δ • v i) := by
-    apply Finset.sum_congr rfl
+    apply sum_congr rfl
     intro i hi
     congr 1
     abel
@@ -2179,9 +2068,9 @@ open scoped Topology BigOperators
 
 private theorem invertible_of_injective (A : E →L[ℝ] E) (hA : Function.Injective A) :
     A.IsInvertible := by
-  have hs := (LinearMap.injective_iff_surjective (f := A.toLinearMap)).mp hA
-  exact ⟨ContinuousLinearEquiv.ofBijective A (LinearMap.ker_eq_bot.mpr hA)
-    (LinearMap.range_eq_top.mpr hs), rfl⟩
+  have hs := (injective_iff_surjective (f := A.toLinearMap)).mp hA
+  exact ⟨ContinuousLinearEquiv.ofBijective A (ker_eq_bot.mpr hA)
+    (range_eq_top.mpr hs), rfl⟩
 
 /-- The scaled derivative of a single moving probe plus a bounded limiting
 background derivative converges to the derivative of the Coulomb kernel. -/
@@ -2237,9 +2126,8 @@ theorem scaled_probe_with_background (b : E) (v : ℝ → E) (G : ℝ → E → 
     rw [kernel_derivative_left_inverse (neg_ne_zero.mpr hv)] at h'
     exact h'
   refine ⟨hlim, ?_⟩
-  filter_upwards [hlim (ContinuousLinearMap.isOpen_injective.mem_nhds hi)] with δ hδ₀
+  filter_upwards [hlim (isOpen_injective.mem_nhds hi)] with δ hδ₀
   exact invertible_of_injective _ (fun x y h => hδ₀ (congrArg (fun z : E => δ • z) h))
-
 
 private theorem charge_hasFDerivAt (q : ℝ) (a b : E) (h : b ≠ a) :
     HasFDerivAt (fun x : E => q • coulomb (x - a))
@@ -2248,7 +2136,7 @@ private theorem charge_hasFDerivAt (q : ℝ) (a b : E) (h : b ≠ a) :
   have hd := ((coulomb_smooth (sub_ne_zero.mpr h)).differentiableAt one_ne_zero).hasFDerivAt
   have hh := (hd.comp b hsub).const_smul q
   change HasFDerivAt (fun x : E => q • coulomb (x-a)) _ b at hh
-  simpa only [ContinuousLinearMap.comp_id] using hh
+  simpa only [comp_id] using hh
 
 /-- Simultaneous weak probes have the same single-probe limit at every
 distinct anchor. The hypotheses concern the sites and the displacement
@@ -2280,7 +2168,7 @@ theorem weak_probe_derivative {ι κ : Type*} [Fintype ι] [Fintype κ]
     intro k
     by_cases hk : k ∈ Finset.univ.erase j
     · have hb' : b j - b k ≠ 0 :=
-        sub_ne_zero.mpr (fun he => (Finset.mem_erase.mp hk).1 (hb he).symm)
+        sub_ne_zero.mpr (fun he => (mem_erase.mp hk).1 (hb he).symm)
       filter_upwards [hm k (isOpen_compl_singleton.mem_nhds hb')] with δ hδ _
       exact sub_ne_zero.mp hδ
     · exact Eventually.of_forall fun _ h => (hk h).elim
@@ -2294,7 +2182,7 @@ theorem weak_probe_derivative {ι κ : Type*} [Fintype ι] [Fintype κ]
     have ht (k : κ) (hk : k ∈ Finset.univ.erase j) :
         Tendsto (fun δ => δ ^ 2 • fderiv ℝ coulomb (b j - c δ k)) l (𝓝 (0 : E →L[ℝ] E)) := by
       have hne : b j - b k ≠ 0 :=
-        sub_ne_zero.mpr (fun he => (Finset.mem_erase.mp hk).1 (hb he).symm)
+        sub_ne_zero.mpr (fun he => (mem_erase.mp hk).1 (hb he).symm)
       have hK := ((coulomb_smooth hne).fderiv_right (m := 0)
         (by norm_num)).continuousAt.tendsto.comp (hm k)
       have hδ : Tendsto (fun δ : ℝ => δ) l (𝓝 0) := nhdsWithin_le_nhds
@@ -2346,7 +2234,7 @@ private lemma hessian_iff (V : E → ℝ) (x : E) :
   constructor
   · intro h
     have hk : L.ker = ⊥ := by
-      apply LinearMap.ker_eq_bot'.mpr
+      apply ker_eq_bot'.mpr
       intro v hv
       by_contra hn
       obtain ⟨w, hw⟩ := h v hn
@@ -2354,8 +2242,8 @@ private lemma hessian_iff (V : E → ℝ) (x : E) :
       exact hw (by rw [hv]; rfl)
     have hdim : Module.finrank ℝ E = Module.finrank ℝ Dual :=
       (toDual ℝ E).toLinearEquiv.finrank_eq
-    have hr : L.range = ⊤ := LinearMap.range_eq_top.mpr
-      ((LinearMap.injective_iff_surjective_of_finrank_eq_finrank hdim).mp (LinearMap.ker_eq_bot.mp hk))
+    have hr : L.range = ⊤ := range_eq_top.mpr
+      ((LinearMap.injective_iff_surjective_of_finrank_eq_finrank hdim).mp (ker_eq_bot.mp hk))
     exact ⟨ContinuousLinearEquiv.ofBijective L hk hr, rfl⟩
   · rintro ⟨A,hA⟩ v hv
     by_contra! h
@@ -2373,8 +2261,8 @@ private lemma dist_derivative (a x : E) (h : x ≠ a) :
     simpa using ((hasFDerivAt_id x).sub_const a).norm_sq
   convert! hs.sqrt (pow_ne_zero 2 hn) using 1
   · funext y
-    simp [dist_eq_norm, Real.sqrt_sq (norm_nonneg _)]
-  · simp only [dist_eq_norm, Real.sqrt_sq (norm_nonneg _), ← Nat.cast_smul_eq_nsmul ℝ, smul_smul]
+    simp [dist_eq_norm, sqrt_sq (norm_nonneg _)]
+  · simp only [dist_eq_norm, sqrt_sq (norm_nonneg _), ← Nat.cast_smul_eq_nsmul ℝ, smul_smul]
     congr 1
     field_simp
     norm_num
@@ -2413,7 +2301,7 @@ private lemma deriv_force {n : ℕ} (q : Fin n → ℝ) (a : Fin n → E) {x : E
     (hx : ∀ j, x ≠ a j) :
     fderiv ℝ (potential q a) x = (innerSL ℝ) (-force q a x) := by
   rw [potential_derivative _ _ _ hx, force, map_neg, map_sum, ← Finset.sum_neg_distrib]
-  apply Finset.sum_congr rfl
+  apply sum_congr rfl
   intro j _
   simp [dCharge, coulomb, map_smul, smul_smul, dist_eq_norm, div_eq_mul_inv]
 
@@ -2449,8 +2337,8 @@ private lemma hessian_iff_inj {n : ℕ} (q : Fin n → ℝ) (a : Fin n → E) {x
   · intro h
     have hsur := (LinearMap.injective_iff_surjective_of_finrank_eq_finrank
       (f := L.toLinearMap) rfl).mp h
-    let B := ContinuousLinearEquiv.ofBijective L (LinearMap.ker_eq_bot.mpr h)
-      (LinearMap.range_eq_top.mpr hsur)
+    let B := ContinuousLinearEquiv.ofBijective L (ker_eq_bot.mpr h)
+      (range_eq_top.mpr hsur)
     refine ⟨(B.trans (ContinuousLinearEquiv.neg ℝ)).trans (toDual ℝ E).toContinuousLinearEquiv, ?_⟩
     rfl
 
@@ -2461,7 +2349,7 @@ theorem mem_equilibria_iff_force {n : ℕ} (q : Fin n → ℝ) (a : Fin n → E)
 
 private lemma force_scale {n : ℕ} (r : ℝ) (q : Fin n → ℝ) (a : Fin n → E) (x : E) :
     force (fun j => r * q j) a x = r • force q a x := by
-  simp only [force, Finset.smul_sum, mul_smul]
+  simp only [force, smul_sum, mul_smul]
 
 private lemma equilibria_scale {n : ℕ} (r : ℝ) (hr : r ≠ 0) (q : Fin n → ℝ) (a : Fin n → E) :
     equilibria (fun j => r * q j) a = equilibria q a := by
@@ -2517,8 +2405,8 @@ theorem persistent_physical_sample {ι : Type*} [Fintype ι] {n m : ℕ}
     (hv : ContDiffAt ℝ 1 v 0) (x₀ : ι → E) (hi : Function.Injective x₀)
     (hx : ∀ i, x₀ i ∈ nondegenerateEquilibria q a)
     (hb : ∀ i j, x₀ i ≠ b j) :
-    let Q := fun δ : ℝ => Fin.addCases q (fun _ : Fin m => δ ^ 2)
-    let A := fun δ : ℝ => Fin.addCases a (fun j : Fin m => b j + δ • v δ j)
+    let Q := fun δ : ℝ => addCases q (fun _ : Fin m => δ ^ 2)
+    let A := fun δ : ℝ => addCases a (fun j : Fin m => b j + δ • v δ j)
     ∃ x : ι → ℝ → E, (∀ i, x i 0 = x₀ i ∧ ContDiffAt ℝ 1 (x i) 0) ∧
       ∀ᶠ δ in 𝓝 (0 : ℝ), Function.Injective (fun i => x i δ) ∧
         (∀ i j, x i δ ≠ b j) ∧
@@ -2527,14 +2415,14 @@ theorem persistent_physical_sample {ι : Type*} [Fintype ι] {n m : ℕ}
   intro Q A
   let G : ℝ × E → E := fun z => ∑ j, Q z.1 j • coulomb (z.2 - A z.1 j)
   have hQ (j : Fin (n + m)) : ContDiffAt ℝ 1 (fun δ => Q δ j) 0 := by
-    refine Fin.addCases ?_ ?_ j
+    refine addCases ?_ ?_ j
     · intro i
       simpa [Q] using (contDiffAt_const : ContDiffAt ℝ 1 (fun _ : ℝ => q i) 0)
     · intro i
       simpa [Q] using (contDiffAt_id.pow 2 :
         ContDiffAt ℝ 1 (fun δ : ℝ => δ ^ 2) 0)
   have hA (j : Fin (n + m)) : ContDiffAt ℝ 1 (fun δ => A δ j) 0 := by
-    refine Fin.addCases ?_ ?_ j
+    refine addCases ?_ ?_ j
     · intro i
       simpa [A] using (contDiffAt_const : ContDiffAt ℝ 1 (fun _ : ℝ => a i) 0)
     · intro i
@@ -2542,7 +2430,7 @@ theorem persistent_physical_sample {ι : Type*} [Fintype ι] {n m : ℕ}
       simpa [A] using (contDiffAt_const (c := b i)).add (contDiffAt_id.smul hvi)
   have hbase (i : ι) := (mem_eq q a (x₀ i)).mp (hx i).1
   have haway (i : ι) (j : Fin (n + m)) : x₀ i ≠ A 0 j := by
-    refine Fin.addCases ?_ ?_ j
+    refine addCases ?_ ?_ j
     · intro k
       simpa [A] using (hbase i).1 k
     · intro k
@@ -2568,16 +2456,16 @@ theorem persistent_physical_sample {ι : Type*} [Fintype ι] {n m : ℕ}
   have hzero : (fun y => G (0, y)) = force q a := by
     funext y
     change (∑ j, Q 0 j • coulomb (y - A 0 j)) = force q a y
-    rw [Fin.sum_univ_add]
+    rw [sum_univ_add]
     simp [Q, A, force]
   have hinv (i : ι) : (fderiv ℝ (fun y => G (0, y)) (x₀ i)).IsInvertible := by
     rw [hzero]
     let L := fderiv ℝ (force q a) (x₀ i)
     have hj : Function.Injective L :=
       (hessian_iff_inj q a (hbase i).1).mp (hx i).2
-    have hsurj := (LinearMap.injective_iff_surjective (f := L.toLinearMap)).mp hj
-    exact ⟨ContinuousLinearEquiv.ofBijective L (LinearMap.ker_eq_bot.mpr hj)
-      (LinearMap.range_eq_top.mpr hsurj), rfl⟩
+    have hsurj := (injective_iff_surjective (f := L.toLinearMap)).mp hj
+    exact ⟨ContinuousLinearEquiv.ofBijective L (ker_eq_bot.mpr hj)
+      (range_eq_top.mpr hsurj), rfl⟩
   have hz (i : ι) : G (0, x₀ i) = 0 :=
     (congrFun hzero (x₀ i)).trans (hbase i).2
   obtain ⟨x, hinit, hnear⟩ := persistent_sample G 0 x₀ A hi
@@ -2607,8 +2495,8 @@ theorem persistent_sample_with_anchors {n m : ℕ}
     (hv : ContDiffAt ℝ 1 v 0) (T : Finset E)
     (hT : ∀ x ∈ T, x ∈ nondegenerateEquilibria q a)
     (hbi : Function.Injective b) (hb : ∀ x ∈ T, ∀ j, x ≠ b j) :
-    let Q := fun δ : ℝ => Fin.addCases q (fun _ : Fin m => δ ^ 2)
-    let A := fun δ : ℝ => Fin.addCases a (fun j : Fin m => b j + δ • v δ j)
+    let Q := fun δ : ℝ => addCases q (fun _ : Fin m => δ ^ 2)
+    let A := fun δ : ℝ => addCases a (fun j : Fin m => b j + δ • v δ j)
     (∀ᶠ δ in 𝓝[>] (0 : ℝ), ∀ j, b j ∈ nondegenerateEquilibria (Q δ) (A δ)) →
     ∀ᶠ δ in 𝓝[>] (0 : ℝ), ∃ S : Finset E, T.card + m = S.card ∧
       (∀ y ∈ S, y ∈ nondegenerateEquilibria (Q δ) (A δ)) ∧ ∀ j, b j ∈ S := by
@@ -2655,7 +2543,7 @@ theorem planted_anchors {n m : ℕ} (q : Fin n → ℝ) (a : Fin n → E) (b : F
       (∀ j, v 0 j = undo (∑ i, q i • coulomb (b j - a i))) ∧
       ContDiffAt ℝ 1 v 0 ∧
       ∀ᶠ δ in 𝓝[>] (0 : ℝ),
-        let sites := Fin.addCases a (fun j => b j + δ • v δ j)
+        let sites := addCases a (fun j => b j + δ • v δ j)
         let F := fun x : E => (∑ i, q i • coulomb (x-a i)) +
           ∑ k, δ^2 • coulomb (x - (b k + δ • v δ k))
         Function.Injective sites ∧ (∀ j k, b j ≠ sites k) ∧
@@ -2669,7 +2557,7 @@ theorem planted_anchors {n m : ℕ} (q : Fin n → ℝ) (a : Fin n → E) (b : F
   have hmorse : ∀ᶠ δ in 𝓝[>] (0 : ℝ), ∀ j,
       (fderiv ℝ (fun x : E => (∑ i, q i • coulomb (x-a i)) +
         ∑ k, δ^2 • coulomb (x - (b k + δ • v δ k))) (b j)).IsInvertible := by
-    apply Filter.eventually_all.mpr
+    apply eventually_all.mpr
     intro j
     exact (OMA.MaxwellProbeMorse.weak_probe_derivative q a b v hb hab hn hc j).2
   refine ⟨v,hv,hcont,?_⟩
@@ -2706,11 +2594,11 @@ theorem main : OMA.R_Arxiv_2607_27197_maxwell_conjecture_variants_polynomial_bou
   obtain ⟨v, _, hv, hp⟩ := OMA.MaxwellPlantedAnchors.planted_anchors q a b ha hb hab
     (fun j => by simpa only [L, measure_apply] using hne j)
   let c (δ : ℝ) (j : Fin m) := b j + δ • v δ j
-  let A (δ : ℝ) (k : Fin (n+m)) : E := Fin.addCases a (c δ) k
-  let Q (δ : ℝ) (k : Fin (n+m)) : ℝ := Fin.addCases q (fun _ : Fin m => δ ^ 2) k
+  let A (δ : ℝ) (k : Fin (n+m)) : E := addCases a (c δ) k
+  let Q (δ : ℝ) (k : Fin (n+m)) : ℝ := addCases q (fun _ : Fin m => δ ^ 2) k
   have hsum (δ : ℝ) (x : E) : (∑ k, Q δ k • coulomb (x - A δ k)) =
       (∑ i, q i • coulomb (x - a i)) + ∑ j, δ ^ 2 • coulomb (x - c δ j) := by
-    rw [Fin.sum_univ_add]
+    rw [sum_univ_add]
     simp [A, Q]
   have hanch : ∀ᶠ δ in 𝓝[>] (0 : ℝ), ∀ j, b j ∈ nondegenerateEquilibria (Q δ) (A δ) := by
     filter_upwards [hp] with δ hx j
@@ -2732,10 +2620,10 @@ theorem main : OMA.R_Arxiv_2607_27197_maxwell_conjecture_variants_polynomial_bou
   obtain ⟨S, hcard, hsamp, _⟩ := hS
   let τ := δ ^ 2
   have ht : τ ≠ 0 := pow_ne_zero _ hd.ne'
-  let p (k : Fin (n+m)) : ℝ := Fin.addCases (fun i => q i / τ) (fun _ : Fin m => (1 : ℝ)) k
+  let p (k : Fin (n+m)) : ℝ := addCases (fun i => q i / τ) (fun _ : Fin m => (1 : ℝ)) k
   have hnrm : (fun k => τ⁻¹ * Q δ k) = p := by
     funext k
-    refine Fin.addCases (fun i => ?_) (fun j => ?_) k
+    refine addCases (fun i => ?_) (fun j => ?_) k
     · simp [p, Q, div_eq_inv_mul]
     · simp [p, Q, τ, hd.ne']
   have hscale : nondegenerateEquilibria p (A δ) = nondegenerateEquilibria (Q δ) (A δ) := by
@@ -2743,8 +2631,8 @@ theorem main : OMA.R_Arxiv_2607_27197_maxwell_conjecture_variants_polynomial_bou
     exact nondegenerate_scale _ (inv_ne_zero ht) _ _
   refine ⟨p, A δ, S, hx.1, ?_, ?_, ?_, ?_, ?_, hcard.le⟩
   · intro k
-    refine Fin.addCases (fun i => ?_) (fun j => ?_) k
-    · change p (Fin.castAdd m i) ≠ 0
+    refine addCases (fun i => ?_) (fun j => ?_) k
+    · change p (castAdd m i) ≠ 0
       simpa only [p, Fin.addCases_left] using div_ne_zero (hq i) ht
     · simp [p]
   · intro j; simp [p]
@@ -2765,7 +2653,6 @@ theorem Arxiv_2607_27197_maxwell_conjecture_variants_polynomial_bound_R9_H1_R1_H
   OMA.P_Arxiv_2607_27197_maxwell_conjecture_variants_polynomial_bound_R9_H1_R1_H1_R1_H2.main
 
 end OMACombCase2
-
 
 theorem OMA.solution : OMA.R_Arxiv_2607_27197_maxwell_conjecture_variants_polynomial_bound_R9_H1_R1.H1 :=
   OMA.R_Arxiv_2607_27197_maxwell_conjecture_variants_polynomial_bound_R9_H1_R1_H1_R1.main OMACombCase1.Arxiv_2607_27197_maxwell_conjecture_variants_polynomial_bound_R9_H1_R1_H1_case1Proof OMACombCase2.Arxiv_2607_27197_maxwell_conjecture_variants_polynomial_bound_R9_H1_R1_H1_case2Proof

@@ -1,5 +1,7 @@
 import OMAReductions.R_Green69_green_69_R5
 import Mathlib
+open Set (mem_ofPred_eq mem_prod)
+open Finset (card_eq_sum_card_fiberwise card_le_card_of_injOn card_product coe_filter coe_product mem_coe mem_filter mem_product sum_congr)
 
 /-!
 Write T_c for the triples of T with third coordinate c ∈ A₃. Two distinct triples of T_c
@@ -31,19 +33,19 @@ lemma cs2 {α β : Type*} [DecidableEq β] (s : Finset α) (K : Finset β) (f : 
     s.card ^ 2 ≤ K.card * ((s ×ˢ s).filter (fun p => f p.1 = f p.2)).card := by
   have h1 : ((s ×ˢ s).filter (fun p => f p.1 = f p.2)).card =
       ∑ k ∈ K, (s.filter (fun x => f x = k)).card ^ 2 := by
-    rw [Finset.card_eq_sum_card_fiberwise (f := fun p : α × α => f p.1) (t := K)
-      (fun p hp => hf _ (Finset.mem_product.mp (Finset.mem_filter.mp hp).1).1)]
-    refine Finset.sum_congr rfl fun k _ => ?_
-    rw [sq, ← Finset.card_product]
+    rw [card_eq_sum_card_fiberwise (f := fun p : α × α => f p.1) (t := K)
+      (fun p hp => hf _ (mem_product.mp (mem_filter.mp hp).1).1)]
+    refine sum_congr rfl fun k _ => ?_
+    rw [sq, ← card_product]
     congr 1
     ext ⟨x, y⟩
-    simp only [Finset.mem_filter, Finset.mem_product]
+    simp only [mem_filter, mem_product]
     constructor
     · rintro ⟨⟨⟨hx, hy⟩, hxy⟩, hk⟩
       exact ⟨⟨hx, hk⟩, hy, hxy.symm.trans hk⟩
     · rintro ⟨⟨hx, hk⟩, hy, hk'⟩
       exact ⟨⟨⟨hx, hy⟩, hk.trans hk'.symm⟩, hk⟩
-  rw [Finset.card_eq_sum_card_fiberwise hf, h1]
+  rw [card_eq_sum_card_fiberwise hf, h1]
   exact sq_sum_le_card_mul_sum_sq
 
 lemma cs3 {α β : Type*} [DecidableEq β] (s : Finset α) (K : Finset β) (f : α → β)
@@ -52,21 +54,21 @@ lemma cs3 {α β : Type*} [DecidableEq β] (s : Finset α) (K : Finset β) (f : 
       ((s ×ˢ (s ×ˢ s)).filter (fun p => f p.1 = f p.2.1 ∧ f p.1 = f p.2.2)).card := by
   have h1 : ((s ×ˢ (s ×ˢ s)).filter (fun p => f p.1 = f p.2.1 ∧ f p.1 = f p.2.2)).card =
       ∑ k ∈ K, (s.filter (fun x => f x = k)).card ^ 3 := by
-    rw [Finset.card_eq_sum_card_fiberwise (f := fun p : α × α × α => f p.1) (t := K)
-      (fun p hp => hf _ (Finset.mem_product.mp (Finset.mem_filter.mp hp).1).1)]
-    refine Finset.sum_congr rfl fun k _ => ?_
+    rw [card_eq_sum_card_fiberwise (f := fun p : α × α × α => f p.1) (t := K)
+      (fun p hp => hf _ (mem_product.mp (mem_filter.mp hp).1).1)]
+    refine sum_congr rfl fun k _ => ?_
     rw [show (s.filter (fun x => f x = k)).card ^ 3 = ((s.filter (fun x => f x = k)) ×ˢ
       ((s.filter (fun x => f x = k)) ×ˢ (s.filter (fun x => f x = k)))).card by
-        rw [Finset.card_product, Finset.card_product]; ring]
+        rw [card_product, card_product]; ring]
     congr 1
     ext ⟨x, y, z⟩
-    simp only [Finset.mem_filter, Finset.mem_product]
+    simp only [mem_filter, mem_product]
     constructor
     · rintro ⟨⟨⟨hx, hy, hz⟩, hxy, hxz⟩, hk⟩
       exact ⟨⟨hx, hk⟩, ⟨hy, hxy.symm.trans hk⟩, hz, hxz.symm.trans hk⟩
     · rintro ⟨⟨hx, hk⟩, ⟨hy, hk'⟩, hz, hk''⟩
       exact ⟨⟨⟨hx, hy, hz⟩, hk.trans hk'.symm, hk.trans hk''.symm⟩, hk⟩
-  rw [Finset.card_eq_sum_card_fiberwise hf, h1]
+  rw [card_eq_sum_card_fiberwise hf, h1]
   exact pow_sum_le_card_mul_sum_pow (fun _ _ => Nat.zero_le _) 2
 
 lemma sq_split (s : ℕ) : s ^ 2 = s * (s - 1) + s := by
@@ -80,7 +82,7 @@ variable {A₁ A₂ A₃ : Finset Pt} {T : Finset Tr}
 lemma memT (hT : T ⊆ A₁ ×ˢ (A₂ ×ˢ A₃)) {a b c : Pt} (h : (a, b, c) ∈ T) :
     a ∈ A₁ ∧ b ∈ A₂ ∧ c ∈ A₃ := by
   have := hT h
-  simp only [Finset.mem_product] at this
+  simp only [mem_product] at this
   exact this
 
 lemma part1 (hT : T ⊆ A₁ ×ˢ (A₂ ×ˢ A₃))
@@ -96,35 +98,35 @@ lemma part1 (hT : T ⊆ A₁ ×ˢ (A₂ ×ˢ A₃))
   show ((T ×ˢ T).filter (fun p : Tr × Tr => p.1.2.2 = p.2.2.2)).card ≤ _
   rw [← Finset.card_filter_add_card_filter_not (fun p : Tr × Tr => p.1 = p.2), add_comm]
   apply add_le_add
-  · apply Finset.card_le_card_of_injOn (fun p : Tr × Tr => ((p.1.1, p.1.2.1), (p.2.1, p.2.2.1)))
+  · apply card_le_card_of_injOn (fun p : Tr × Tr => ((p.1.1, p.1.2.1), (p.2.1, p.2.2.1)))
     · rintro ⟨⟨a, b, c⟩, ⟨a', b', c'⟩⟩ hp
-      simp only [Finset.coe_filter, Finset.mem_filter, Finset.mem_product, Prod.mk.injEq,
-        Set.mem_ofPred_eq] at hp
+      simp only [coe_filter, mem_filter, mem_product, Prod.mk.injEq,
+        mem_ofPred_eq] at hp
       obtain ⟨⟨⟨h1, h2⟩, rfl⟩, hne⟩ := hp
       have m1 := memT hT h1
       have m2 := memT hT h2
-      simp only [Finset.coe_filter, Finset.mem_filter, Finset.mem_product, Set.mem_ofPred_eq]
+      simp only [coe_filter, mem_filter, mem_product, mem_ofPred_eq]
       refine ⟨⟨⟨m1.1, m1.2.1⟩, m2.1, m2.2.1⟩, ?_, ?_, c, m1.2.2, h1, h2⟩
       · rintro rfl
         exact hne ⟨rfl, u2 _ _ _ _ h1 h2, rfl⟩
       · rintro rfl
         exact hne ⟨u3 _ _ _ _ h1 h2, rfl, rfl⟩
     · rintro ⟨⟨a, b, c⟩, ⟨a', b', c'⟩⟩ hp ⟨⟨x, y, z⟩, ⟨x', y', z'⟩⟩ hq heq
-      simp only [Finset.coe_filter, Finset.mem_filter, Finset.mem_product, Prod.mk.injEq,
-        Set.mem_ofPred_eq] at hp hq heq
+      simp only [coe_filter, mem_filter, mem_product, Prod.mk.injEq,
+        mem_ofPred_eq] at hp hq heq
       obtain ⟨⟨⟨h1, h2⟩, rfl⟩, -⟩ := hp
       obtain ⟨⟨⟨k1, k2⟩, rfl⟩, -⟩ := hq
       obtain ⟨⟨rfl, rfl⟩, rfl, rfl⟩ := heq
       obtain rfl := u1 _ _ _ _ h1 k1
       rfl
-  · apply Finset.card_le_card_of_injOn Prod.fst
+  · apply card_le_card_of_injOn Prod.fst
     · rintro ⟨t, t'⟩ hp
-      simp only [Finset.coe_filter, Finset.mem_filter, Finset.mem_product,
-        Set.mem_ofPred_eq] at hp
+      simp only [coe_filter, mem_filter, mem_product,
+        mem_ofPred_eq] at hp
       exact hp.1.1.1
     · rintro ⟨t, t'⟩ hp ⟨s, s'⟩ hq heq
-      simp only [Finset.coe_filter, Finset.mem_filter, Finset.mem_product,
-        Set.mem_ofPred_eq] at hp hq heq
+      simp only [coe_filter, mem_filter, mem_product,
+        mem_ofPred_eq] at hp hq heq
       obtain ⟨-, rfl⟩ := hp
       obtain ⟨-, rfl⟩ := hq
       subst heq
@@ -149,16 +151,16 @@ lemma part2 (hT : T ⊆ A₁ ×ˢ (A₂ ×ˢ A₃))
   rw [← Finset.card_filter_add_card_filter_not
     (fun p : Tr × Tr × Tr => p.1 ≠ p.2.1 ∧ p.1 ≠ p.2.2 ∧ p.2.1 ≠ p.2.2)]
   apply add_le_add
-  · apply Finset.card_le_card_of_injOn (fun p : Tr × Tr × Tr =>
+  · apply card_le_card_of_injOn (fun p : Tr × Tr × Tr =>
       ((p.1.1, p.1.2.1), ((p.2.1.1, p.2.1.2.1), (p.2.2.1, p.2.2.2.1))))
     · rintro ⟨⟨a, b, c⟩, ⟨a', b', c'⟩, ⟨a'', b'', c''⟩⟩ hp
-      simp only [hD, Finset.coe_filter, Finset.mem_filter, Finset.mem_product, Prod.mk.injEq,
-        Set.mem_ofPred_eq, ne_eq] at hp
+      simp only [hD, coe_filter, mem_filter, mem_product, Prod.mk.injEq,
+        mem_ofPred_eq, ne_eq] at hp
       obtain ⟨⟨⟨h1, h2, h3⟩, rfl, rfl⟩, n12, n13, n23⟩ := hp
       have m1 := memT hT h1
       have m2 := memT hT h2
       have m3 := memT hT h3
-      simp only [Finset.coe_filter, Finset.mem_filter, Finset.mem_product, Set.mem_ofPred_eq]
+      simp only [coe_filter, mem_filter, mem_product, mem_ofPred_eq]
       refine ⟨⟨⟨m1.1, m1.2.1⟩, ⟨m2.1, m2.2.1⟩, m3.1, m3.2.1⟩, ?_, ?_, ?_, ?_, ?_, ?_,
         c, m1.2.2, h1, h2, h3⟩
       · rintro rfl; exact n12 ⟨rfl, u2 _ _ _ _ h1 h2, rfl⟩
@@ -169,8 +171,8 @@ lemma part2 (hT : T ⊆ A₁ ×ˢ (A₂ ×ˢ A₃))
       · rintro rfl; exact n23 ⟨u3 _ _ _ _ h2 h3, rfl, rfl⟩
     · rintro ⟨⟨a, b, c⟩, ⟨a', b', c'⟩, ⟨a'', b'', c''⟩⟩ hp
         ⟨⟨x, y, z⟩, ⟨x', y', z'⟩, ⟨x'', y'', z''⟩⟩ hq heq
-      simp only [hD, Finset.coe_filter, Finset.mem_filter, Finset.mem_product, Prod.mk.injEq,
-        Set.mem_ofPred_eq] at hp hq heq
+      simp only [hD, coe_filter, mem_filter, mem_product, Prod.mk.injEq,
+        mem_ofPred_eq] at hp hq heq
       obtain ⟨⟨⟨h1, h2, h3⟩, rfl, rfl⟩, -⟩ := hp
       obtain ⟨⟨⟨k1, k2, k3⟩, rfl, rfl⟩, -⟩ := hq
       obtain ⟨⟨rfl, rfl⟩, ⟨rfl, rfl⟩, rfl, rfl⟩ := heq
@@ -180,9 +182,9 @@ lemma part2 (hT : T ⊆ A₁ ×ˢ (A₂ ×ˢ A₃))
         (D.filter (fun p => p.1 = p.2.1) ∪ D.filter (fun p => p.1 = p.2.2)) ∪
           D.filter (fun p => p.2.1 = p.2.2) := by
       intro p hp
-      rw [Finset.mem_filter] at hp
+      rw [mem_filter] at hp
       obtain ⟨hpD, hnd⟩ := hp
-      simp only [Finset.mem_union, Finset.mem_filter]
+      simp only [Finset.mem_union, mem_filter]
       by_cases e1 : p.1 = p.2.1
       · exact Or.inl (Or.inl ⟨hpD, e1⟩)
       by_cases e2 : p.1 = p.2.2
@@ -191,51 +193,51 @@ lemma part2 (hT : T ⊆ A₁ ×ˢ (A₂ ×ˢ A₃))
       · exact Or.inr ⟨hpD, e3⟩
       exact absurd ⟨e1, e2, e3⟩ hnd
     have hN1 : (D.filter (fun p => p.1 = p.2.1)).card ≤ A₁.card * T.card := by
-      rw [← Finset.card_product]
-      apply Finset.card_le_card_of_injOn (fun p : Tr × Tr × Tr => (p.2.2.1, p.1))
+      rw [← card_product]
+      apply card_le_card_of_injOn (fun p : Tr × Tr × Tr => (p.2.2.1, p.1))
       · rintro ⟨⟨a, b, c⟩, ⟨a', b', c'⟩, ⟨a'', b'', c''⟩⟩ hp
-        simp only [hD, Finset.coe_filter, Finset.mem_filter, Finset.mem_product,
-          Set.mem_ofPred_eq] at hp
-        simp only [Finset.coe_product, Set.mem_prod, Finset.mem_coe]
+        simp only [hD, coe_filter, mem_filter, mem_product,
+          mem_ofPred_eq] at hp
+        simp only [coe_product, mem_prod, mem_coe]
         exact ⟨(memT hT hp.1.1.2.2).1, hp.1.1.1⟩
       · rintro ⟨⟨a, b, c⟩, ⟨a', b', c'⟩, ⟨a'', b'', c''⟩⟩ hp
           ⟨⟨x, y, z⟩, ⟨x', y', z'⟩, ⟨x'', y'', z''⟩⟩ hq heq
-        simp only [hD, Finset.coe_filter, Finset.mem_filter, Finset.mem_product, Prod.mk.injEq,
-          Set.mem_ofPred_eq] at hp hq heq
+        simp only [hD, coe_filter, mem_filter, mem_product, Prod.mk.injEq,
+          mem_ofPred_eq] at hp hq heq
         obtain ⟨⟨⟨h1, h2, h3⟩, rfl, rfl⟩, rfl, rfl, -⟩ := hp
         obtain ⟨⟨⟨k1, k2, k3⟩, rfl, rfl⟩, rfl, rfl, -⟩ := hq
         obtain ⟨rfl, rfl, rfl, rfl⟩ := heq
         obtain rfl := u2 _ _ _ _ h3 k3
         rfl
     have hN2 : (D.filter (fun p => p.1 = p.2.2)).card ≤ A₁.card * T.card := by
-      rw [← Finset.card_product]
-      apply Finset.card_le_card_of_injOn (fun p : Tr × Tr × Tr => (p.2.1.1, p.1))
+      rw [← card_product]
+      apply card_le_card_of_injOn (fun p : Tr × Tr × Tr => (p.2.1.1, p.1))
       · rintro ⟨⟨a, b, c⟩, ⟨a', b', c'⟩, ⟨a'', b'', c''⟩⟩ hp
-        simp only [hD, Finset.coe_filter, Finset.mem_filter, Finset.mem_product,
-          Set.mem_ofPred_eq] at hp
-        simp only [Finset.coe_product, Set.mem_prod, Finset.mem_coe]
+        simp only [hD, coe_filter, mem_filter, mem_product,
+          mem_ofPred_eq] at hp
+        simp only [coe_product, mem_prod, mem_coe]
         exact ⟨(memT hT hp.1.1.2.1).1, hp.1.1.1⟩
       · rintro ⟨⟨a, b, c⟩, ⟨a', b', c'⟩, ⟨a'', b'', c''⟩⟩ hp
           ⟨⟨x, y, z⟩, ⟨x', y', z'⟩, ⟨x'', y'', z''⟩⟩ hq heq
-        simp only [hD, Finset.coe_filter, Finset.mem_filter, Finset.mem_product, Prod.mk.injEq,
-          Set.mem_ofPred_eq] at hp hq heq
+        simp only [hD, coe_filter, mem_filter, mem_product, Prod.mk.injEq,
+          mem_ofPred_eq] at hp hq heq
         obtain ⟨⟨⟨h1, h2, h3⟩, rfl, rfl⟩, rfl, rfl, -⟩ := hp
         obtain ⟨⟨⟨k1, k2, k3⟩, rfl, rfl⟩, rfl, rfl, -⟩ := hq
         obtain ⟨rfl, rfl, rfl, rfl⟩ := heq
         obtain rfl := u2 _ _ _ _ h2 k2
         rfl
     have hN3 : (D.filter (fun p => p.2.1 = p.2.2)).card ≤ A₁.card * T.card := by
-      rw [← Finset.card_product]
-      apply Finset.card_le_card_of_injOn (fun p : Tr × Tr × Tr => (p.2.1.1, p.1))
+      rw [← card_product]
+      apply card_le_card_of_injOn (fun p : Tr × Tr × Tr => (p.2.1.1, p.1))
       · rintro ⟨⟨a, b, c⟩, ⟨a', b', c'⟩, ⟨a'', b'', c''⟩⟩ hp
-        simp only [hD, Finset.coe_filter, Finset.mem_filter, Finset.mem_product,
-          Set.mem_ofPred_eq] at hp
-        simp only [Finset.coe_product, Set.mem_prod, Finset.mem_coe]
+        simp only [hD, coe_filter, mem_filter, mem_product,
+          mem_ofPred_eq] at hp
+        simp only [coe_product, mem_prod, mem_coe]
         exact ⟨(memT hT hp.1.1.2.1).1, hp.1.1.1⟩
       · rintro ⟨⟨a, b, c⟩, ⟨a', b', c'⟩, ⟨a'', b'', c''⟩⟩ hp
           ⟨⟨x, y, z⟩, ⟨x', y', z'⟩, ⟨x'', y'', z''⟩⟩ hq heq
-        simp only [hD, Finset.coe_filter, Finset.mem_filter, Finset.mem_product, Prod.mk.injEq,
-          Set.mem_ofPred_eq] at hp hq heq
+        simp only [hD, coe_filter, mem_filter, mem_product, Prod.mk.injEq,
+          mem_ofPred_eq] at hp hq heq
         obtain ⟨⟨⟨h1, h2, h3⟩, rfl, rfl⟩, rfl, rfl, -⟩ := hp
         obtain ⟨⟨⟨k1, k2, k3⟩, rfl, rfl⟩, rfl, rfl, -⟩ := hq
         obtain ⟨rfl, rfl, rfl, rfl⟩ := heq
@@ -288,50 +290,50 @@ lemma part3 (A₁ A₂ A₃ : Finset Pt) (T : Finset Tr) :
     (Q2 A₁ A₂ A₃ T).card ^ 2 ≤ A₂.card ^ 2 * (W1 A₁ A₂ A₃ T + (Q2 A₁ A₂ A₃ T).card) := by
   let g : Pt × Pt → ℕ := fun β => if β.1 ≠ β.2 then (Sbb A₁ A₃ T β.1 β.2).card else 0
   have hQ : (Q2 A₁ A₂ A₃ T).card = ∑ β ∈ A₂ ×ˢ A₂, g β := by
-    rw [Finset.card_eq_sum_card_fiberwise (f := fun p : (Pt × Pt) × (Pt × Pt) => (p.1.2, p.2.2))
+    rw [card_eq_sum_card_fiberwise (f := fun p : (Pt × Pt) × (Pt × Pt) => (p.1.2, p.2.2))
       (t := A₂ ×ˢ A₂) ?_]
-    · refine Finset.sum_congr rfl fun β hβ => ?_
+    · refine sum_congr rfl fun β hβ => ?_
       obtain ⟨b₁, b₂⟩ := β
-      rw [Finset.mem_product] at hβ
+      rw [mem_product] at hβ
       by_cases he : b₁ = b₂
       · subst he
         have hg : g (b₁, b₁) = 0 := by simp [g]
         rw [hg, Finset.card_eq_zero, Finset.filter_eq_empty_iff]
         intro p hp heq
-        simp only [Q2, Finset.mem_filter, Prod.mk.injEq] at hp heq
+        simp only [Q2, mem_filter, Prod.mk.injEq] at hp heq
         exact hp.2.2.1 (heq.1.trans heq.2.symm)
       · have hg : g (b₁, b₂) = (Sbb A₁ A₃ T b₁ b₂).card := by simp [g, he]
         rw [hg]
         refine Finset.card_nbij' (fun p => (p.1.1, p.2.1)) (fun a => ((a.1, b₁), (a.2, b₂)))
           ?_ ?_ ?_ ?_
         · rintro ⟨⟨a, b⟩, ⟨a', b'⟩⟩ hp
-          simp only [Q2, Finset.coe_filter, Finset.mem_filter, Finset.mem_product, Prod.mk.injEq,
-            Set.mem_ofPred_eq] at hp
+          simp only [Q2, coe_filter, mem_filter, mem_product, Prod.mk.injEq,
+            mem_ofPred_eq] at hp
           obtain ⟨⟨⟨⟨ha, -⟩, ha', -⟩, hne, -, c, hc, h1, h2⟩, rfl, rfl⟩ := hp
-          simp only [Sbb, Finset.coe_filter, Finset.mem_filter, Finset.mem_product,
-            Set.mem_ofPred_eq]
+          simp only [Sbb, coe_filter, mem_filter, mem_product,
+            mem_ofPred_eq]
           exact ⟨⟨ha, ha'⟩, hne, c, hc, h1, h2⟩
         · rintro ⟨a, a'⟩ hp
-          simp only [Sbb, Finset.coe_filter, Finset.mem_filter, Finset.mem_product,
-            Set.mem_ofPred_eq] at hp
+          simp only [Sbb, coe_filter, mem_filter, mem_product,
+            mem_ofPred_eq] at hp
           obtain ⟨⟨ha, ha'⟩, hne, c, hc, h1, h2⟩ := hp
-          simp only [Q2, Finset.coe_filter, Finset.mem_filter, Finset.mem_product,
-            Set.mem_ofPred_eq]
+          simp only [Q2, coe_filter, mem_filter, mem_product,
+            mem_ofPred_eq]
           exact ⟨⟨⟨⟨ha, hβ.1⟩, ha', hβ.2⟩, hne, he, c, hc, h1, h2⟩, by simp⟩
         · rintro ⟨⟨a, b⟩, ⟨a', b'⟩⟩ hp
-          simp only [Q2, Finset.coe_filter, Finset.mem_filter, Prod.mk.injEq,
-            Set.mem_ofPred_eq] at hp
+          simp only [Q2, coe_filter, mem_filter, Prod.mk.injEq,
+            mem_ofPred_eq] at hp
           obtain ⟨-, rfl, rfl⟩ := hp
           rfl
         · rintro ⟨a, a'⟩ _
           rfl
     · intro p hp
-      have hp' := (Finset.mem_filter.mp hp).1
-      rw [Finset.mem_product, Finset.mem_product, Finset.mem_product] at hp'
-      exact Finset.mem_product.mpr ⟨hp'.1.2, hp'.2.2⟩
+      have hp' := (mem_filter.mp hp).1
+      rw [mem_product, mem_product, mem_product] at hp'
+      exact mem_product.mpr ⟨hp'.1.2, hp'.2.2⟩
   have hsq : ∑ β ∈ A₂ ×ˢ A₂, g β ^ 2 = W1 A₁ A₂ A₃ T + ∑ β ∈ A₂ ×ˢ A₂, g β := by
     rw [W1_eq, ← Finset.sum_add_distrib]
-    refine Finset.sum_congr rfl fun β _ => ?_
+    refine sum_congr rfl fun β _ => ?_
     by_cases he : β.1 = β.2
     · simp [g, he]
     · simp only [g, ne_eq, he, not_false_eq_true, if_true]
@@ -340,7 +342,7 @@ lemma part3 (A₁ A₂ A₃ : Finset Pt) (T : Finset Tr) :
   calc (∑ β ∈ A₂ ×ˢ A₂, g β) ^ 2 ≤ (A₂ ×ˢ A₂).card * ∑ β ∈ A₂ ×ˢ A₂, g β ^ 2 :=
         sq_sum_le_card_mul_sum_sq
     _ = A₂.card ^ 2 * (W1 A₁ A₂ A₃ T + ∑ β ∈ A₂ ×ˢ A₂, g β) := by
-        rw [hsq, Finset.card_product, sq]
+        rw [hsq, card_product, sq]
 
 lemma part4 (A₁ A₂ A₃ : Finset Pt) (T : Finset Tr) :
     (W1 A₁ A₂ A₃ T) ^ 2 ≤ (S4 A₁ A₂ A₃ T).card * (E4 A₁ A₂ A₃ T + W1 A₁ A₂ A₃ T) := by
@@ -352,17 +354,17 @@ lemma part4 (A₁ A₂ A₃ : Finset Pt) (T : Finset Tr) :
       simp only [wq, Finset.card_filter]
       exact Finset.sum_comm
     rw [h1, W1_eq]
-    refine Finset.sum_congr rfl fun β hβ => ?_
+    refine sum_congr rfl fun β hβ => ?_
     by_cases he : β.1 = β.2
     · simp [he]
     · rw [if_pos he, Nat.mul_sub_one, ← Finset.offDiag_card]
       congr 1
       ext q
-      simp only [S4, Finset.mem_filter, Finset.mem_offDiag]
+      simp only [S4, mem_filter, Finset.mem_offDiag]
       constructor
       · rintro ⟨h1, h2, hne⟩
-        refine ⟨⟨Finset.mem_product.mpr ⟨hS _ _ h1, hS _ _ h2⟩, hne, ?_⟩, he, h1, h2⟩
-        exact Finset.card_pos.mpr ⟨β, Finset.mem_filter.mpr ⟨hβ, he, h1, h2⟩⟩
+        refine ⟨⟨mem_product.mpr ⟨hS _ _ h1, hS _ _ h2⟩, hne, ?_⟩, he, h1, h2⟩
+        exact Finset.card_pos.mpr ⟨β, mem_filter.mpr ⟨hβ, he, h1, h2⟩⟩
       · rintro ⟨⟨-, hne, -⟩, -, h1, h2⟩
         exact ⟨h1, h2, hne⟩
   rw [hW]
@@ -372,7 +374,7 @@ lemma part4 (A₁ A₂ A₃ : Finset Pt) (T : Finset Tr) :
     _ = _ := by
         rw [E4, ← Finset.sum_add_distrib]
         congr 1
-        exact Finset.sum_congr rfl fun q _ => sq_split _
+        exact sum_congr rfl fun q _ => sq_split _
 
 lemma d1 (i j : Fin 12) : (X i - X j : MvPolynomial (Fin 12) ℝ).totalDegree ≤ 1 :=
   (totalDegree_sub _ _).trans (max_le (totalDegree_X _).le (totalDegree_X _).le)
@@ -384,7 +386,7 @@ lemma d2 (i j k l : Fin 12) :
     ((totalDegree_mul _ _).trans (le_of_eq (by rw [totalDegree_X, totalDegree_X]))))
 
 lemma t3 {a b c : MvPolynomial (Fin 12) ℝ} {p q r : ℕ} (ha : a.totalDegree ≤ p)
-    (hb : b.totalDegree ≤ q) (hc : c.totalDegree ≤ r) (h : p + q + r ≤ 4) :
+    (hb : b.totalDegree ≤ q) (hc : c.totalDegree ≤ r) (h : p + q + r ≤ 4 := by norm_num) :
     (a * b * c).totalDegree ≤ 4 :=
   ((totalDegree_mul _ _).trans (add_le_add ((totalDegree_mul _ _).trans (add_le_add ha hb)) hc)).trans h
 
@@ -401,12 +403,12 @@ lemma Pc_deg : Pc.totalDegree ≤ 4 := by
   refine (totalDegree_sub _ _).trans (max_le ((totalDegree_add _ _).trans (max_le
     ((totalDegree_add _ _).trans (max_le ((totalDegree_sub _ _).trans (max_le
     ((totalDegree_sub _ _).trans (max_le ?_ ?_)) ?_)) ?_)) ?_)) ?_)
-  · exact t3 (d1 _ _) (d1 _ _) (d2 _ _ _ _) (by norm_num)
-  · exact t3 (d1 _ _) (d2 _ _ _ _) (d1 _ _) (by norm_num)
-  · exact t3 (d1 _ _) (d1 _ _) (d2 _ _ _ _) (by norm_num)
-  · exact t3 (d1 _ _) (d2 _ _ _ _) (d1 _ _) (by norm_num)
-  · exact t3 (d2 _ _ _ _) (d1 _ _) (d1 _ _) (by norm_num)
-  · exact t3 (d2 _ _ _ _) (d1 _ _) (d1 _ _) (by norm_num)
+  · exact t3 (d1 _ _) (d1 _ _) (d2 _ _ _ _)
+  · exact t3 (d1 _ _) (d2 _ _ _ _) (d1 _ _)
+  · exact t3 (d1 _ _) (d1 _ _) (d2 _ _ _ _)
+  · exact t3 (d1 _ _) (d2 _ _ _ _) (d1 _ _)
+  · exact t3 (d2 _ _ _ _) (d1 _ _) (d1 _ _)
+  · exact t3 (d2 _ _ _ _) (d1 _ _) (d1 _ _)
 
 lemma coll {a b c : Pt} (h : c ∈ line[ℝ, a, b]) :
     (a.2 - b.2) * c.1 + (b.1 - a.1) * c.2 + (a.1 * b.2 - a.2 * b.1) = 0 := by
@@ -431,16 +433,16 @@ lemma part5 (A₁ A₂ A₃ : Finset Pt) (T : Finset Tr)
   refine ⟨Pc, ?_, Pc_deg, ?_⟩
   · intro h
     have := congrArg (MvPolynomial.eval (![0, 0, 0, 1, 0, 0, 1, 0, 1, 0, 0, 1] : Fin 12 → ℝ)) h
-    simp only [Pc, map_sub, map_add, map_mul, MvPolynomial.eval_X, map_zero,
+    simp only [Pc, map_sub, map_add, map_mul, eval_X, map_zero,
       Matrix.cons_val] at this
     norm_num at this
   · rintro ⟨⟨a1, b1⟩, ⟨a2, b2⟩, ⟨a3, b3⟩⟩ hp
-    simp only [Q3, Finset.mem_filter] at hp
+    simp only [Q3, mem_filter] at hp
     obtain ⟨-, -, -, -, -, -, -, c, -, h1, h2, h3⟩ := hp
     have k1 := coll (hline _ h1)
     have k2 := coll (hline _ h2)
     have k3 := coll (hline _ h3)
-    simp only [Pc, map_sub, map_add, map_mul, MvPolynomial.eval_X]
+    simp only [Pc, map_sub, map_add, map_mul, eval_X]
     simp only [Matrix.cons_val, Matrix.cons_val_zero, Matrix.cons_val_one]
     linear_combination ((a2.2 - b2.2) * (b3.1 - a3.1) - (b2.1 - a2.1) * (a3.2 - b3.2)) * k1
       - ((a1.2 - b1.2) * (b3.1 - a3.1) - (b1.1 - a1.1) * (a3.2 - b3.2)) * k2
