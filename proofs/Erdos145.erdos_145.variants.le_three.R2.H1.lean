@@ -1,10 +1,13 @@
 import OMAReductions.R_Erdos145_erdos_145_variants_le_three_R2
 import Mathlib
+open Function (Periodic)
+open List (dvd_prod)
+open Set (InjOn)
+open Real (norm_eq_abs sqrt_nonneg)
+open Nat (cast_add cast_mul cast_one count nth nth_count nth_mem_of_infinite nth_strictMono)
 
--- Port of proofs/Erdos145.erdos_145.variants.lt_eleven_thirds.R1.H1.lean by @marcusbuffett (PR #4209) onto the identical hypothesis statement of this step.
 
 /-! The finite-period sieve and truncated quadratic moment lemmas below are
-adapted from @marcusbuffett's merged proof of Erdos489.erdos_489.variants.squarefree,
 PR 2102. Its general sieve-gap argument is by Colin Snyder and contributors,
 williamjblair/lean-proofs, commit 4f915a323443bfb1709a6805a013812016dca88a.
 The conversion to squarefree gaps indexed by a real upper endpoint is new. -/
@@ -16,12 +19,12 @@ theorem q26
     Tendsto (fun R : ℕ => ∑' n : ℕ, f (n + R)) atTop (𝓝 0) := by
   have hpartial := hf.tendsto_sum_tsum_nat
   have hsub : Tendsto
-      (fun R : ℕ => (∑' n, f n) - ∑ n ∈ Finset.range R, f n)
+      (fun R : ℕ => (∑' n, f n) - ∑ n ∈ range R, f n)
       atTop (𝓝 ((∑' n, f n) - ∑' n, f n)) :=
     tendsto_const_nhds.sub hpartial
   have heq : ∀ R : ℕ,
       (∑' n : ℕ, f (n + R)) =
-        (∑' n, f n) - ∑ n ∈ Finset.range R, f n := by
+        (∑' n, f n) - ∑ n ∈ range R, f n := by
     intro R
     have h := hf.sum_add_tsum_nat_add R
     linarith
@@ -38,7 +41,7 @@ theorem q3
   filter_upwards [hev] with R hR
   intro T hTR
   let U := T.image fun r => r - R
-  have hinj : Set.InjOn (fun r => r - R) (T : Set ℕ) := by
+  have hinj : InjOn (fun r => r - R) (T : Set ℕ) := by
     intro r hr s hs hrs
     have hrR := hTR r hr
     have hsR := hTR s hs
@@ -47,8 +50,8 @@ theorem q3
       _ = (s - R) + R := congrArg (fun n => n + R) hrs
       _ = s := Nat.sub_add_cancel hsR
   have hsum : (∑ n ∈ U, f (n + R)) = ∑ r ∈ T, f r := by
-    rw [Finset.sum_image hinj]
-    apply Finset.sum_congr rfl
+    rw [sum_image hinj]
+    apply sum_congr rfl
     intro r hr
     rw [Nat.sub_add_cancel (hTR r hr)]
   have hshift : Summable (fun n => f (n + R)) :=
@@ -59,16 +62,16 @@ theorem q3
   exact hle.trans hR.le
 
 lemma q49 (l : List ℕ) :
-    Function.Periodic (fun n : ℕ => ∀ a ∈ l, ¬ a ∣ n) l.prod := by
+    Periodic (fun n : ℕ => ∀ a ∈ l, ¬ a ∣ n) l.prod := by
   intro n
   apply propext
   constructor
   · intro hn a ha han
     apply hn a ha
-    exact (Nat.dvd_add_iff_left (List.dvd_prod ha)).1 han
+    exact (Nat.dvd_add_iff_left (dvd_prod ha)).1 han
   · intro hn a ha han
     apply hn a ha
-    exact (Nat.dvd_add_iff_left (List.dvd_prod ha)).2 han
+    exact (Nat.dvd_add_iff_left (dvd_prod ha)).2 han
 
 noncomputable def q52 (p : ℕ → Prop) (n : ℕ) : ℕ := by
   classical
@@ -76,7 +79,7 @@ noncomputable def q52 (p : ℕ → Prop) (n : ℕ) : ℕ := by
 
 noncomputable def q48 (p : ℕ → Prop) [DecidablePred p]
     (n : ℕ) : ℕ :=
-  Nat.count p (q52 p n)
+  count p (q52 p n)
 
 theorem q44 (p : ℕ → Prop) (n : ℕ)
     (h : ∃ a, p a ∧ a ∣ n) :
@@ -86,23 +89,23 @@ theorem q44 (p : ℕ → Prop) (n : ℕ)
 
 theorem q39 (p : ℕ → Prop) [DecidablePred p]
     (n : ℕ) (h : ∃ a, p a ∧ a ∣ n) :
-    Nat.nth p (q48 p n) = q52 p n := by
-  exact Nat.nth_count (q44 p n h).1
+    nth p (q48 p n) = q52 p n := by
+  exact nth_count (q44 p n h).1
 
 theorem q25 (p : ℕ → Prop) [DecidablePred p]
     (n : ℕ) (h : ∃ a, p a ∧ a ∣ n) :
-    Nat.nth p (q48 p n) ∣ n := by
+    nth p (q48 p n) ∣ n := by
   rw [q39 p n h]
   exact (q44 p n h).2
 
 theorem q7
     (p : ℕ → Prop) [DecidablePred p] (n R : ℕ)
     (hcov : ∃ a, p a ∧ a ∣ n)
-    (havoid : ∀ a ∈ (List.range R).map (Nat.nth p), ¬a ∣ n) :
+    (havoid : ∀ a ∈ (List.range R).map (nth p), ¬a ∣ n) :
     R ≤ q48 p n := by
   by_contra hnot
   have hr : q48 p n < R := by omega
-  apply havoid (Nat.nth p (q48 p n))
+  apply havoid (nth p (q48 p n))
   · exact List.mem_map.mpr ⟨q48 p n,
       List.mem_range.mpr hr, rfl⟩
   · exact q25 p n hcov
@@ -116,12 +119,12 @@ theorem q18
     (q56 S p).card ≤ G / p + 1 := by
   let M := q56 S p
   let f : ℕ → ℕ := fun n => (n - L) / p
-  have hinj : Set.InjOn f (M : Set ℕ) := by
+  have hinj : InjOn f (M : Set ℕ) := by
     intro x hx y hy heq
-    have hxS : x ∈ S := (Finset.mem_filter.mp hx).1
-    have hyS : y ∈ S := (Finset.mem_filter.mp hy).1
-    have hpx : p ∣ x := (Finset.mem_filter.mp hx).2
-    have hpy : p ∣ y := (Finset.mem_filter.mp hy).2
+    have hxS : x ∈ S := (mem_filter.mp hx).1
+    have hyS : y ∈ S := (mem_filter.mp hy).1
+    have hpx : p ∣ x := (mem_filter.mp hx).2
+    have hpy : p ∣ y := (mem_filter.mp hy).2
     have hxL := (hinterval x hxS).1
     have hyL := (hinterval y hyS).1
     rcases le_total x y with hxy | hyx
@@ -152,21 +155,21 @@ theorem q18
           omega
         have hz : x - y = 0 := Nat.eq_zero_of_dvd_of_lt hpdiv hdiff
         omega)
-  have himage : M.image f ⊆ Finset.range (G / p + 1) := by
+  have himage : M.image f ⊆ range (G / p + 1) := by
     intro q hq
-    rcases Finset.mem_image.mp hq with ⟨n, hn, rfl⟩
-    have hnS : n ∈ S := (Finset.mem_filter.mp hn).1
+    rcases mem_image.mp hq with ⟨n, hn, rfl⟩
+    have hnS : n ∈ S := (mem_filter.mp hn).1
     have hnL := (hinterval n hnS).1
     have hnG := (hinterval n hnS).2
-    apply Finset.mem_range.mpr
+    apply mem_range.mpr
     dsimp [f]
     have hsub : n - L ≤ G := by omega
     have := (Nat.div_le_div_right hsub : (n - L) / p ≤ G / p)
     omega
   calc
-    M.card = (M.image f).card := (Finset.card_image_iff.mpr hinj).symm
-    _ ≤ (Finset.range (G / p + 1)).card := Finset.card_le_card himage
-    _ = G / p + 1 := Finset.card_range _
+    M.card = (M.image f).card := (card_image_iff.mpr hinj).symm
+    _ ≤ (range (G / p + 1)).card := card_le_card himage
+    _ = G / p + 1 := card_range _
 
 theorem q6
     (S : Finset ℕ) (L G : ℕ) (a label : ℕ → ℕ)
@@ -179,31 +182,31 @@ theorem q6
   let T := S.image label
   have hmaps : Set.MapsTo label (S : Set ℕ) (T : Set ℕ) := by
     intro n hn
-    exact Finset.mem_image.mpr ⟨n, hn, rfl⟩
+    exact mem_image.mpr ⟨n, hn, rfl⟩
   have hfiber : ∀ r ∈ T,
       ((S.filter fun n => label n = r).card : ℝ) ≤
         (G : ℝ) * (a r : ℝ)⁻¹ + 1 := by
     intro r hr
     have hsubset : (S.filter fun n => label n = r) ⊆ q56 S (a r) := by
       intro n hn
-      have hnS := (Finset.mem_filter.mp hn).1
-      have hnr := (Finset.mem_filter.mp hn).2
-      apply Finset.mem_filter.mpr
+      have hnS := (mem_filter.mp hn).1
+      have hnr := (mem_filter.mp hn).2
+      apply mem_filter.mpr
       exact ⟨hnS, hnr ▸ hdiv n hnS⟩
     have hnat : (S.filter fun n => label n = r).card ≤ G / a r + 1 :=
-      (Finset.card_le_card hsubset).trans
+      (card_le_card hsubset).trans
         (q18 S L G (a r) (ha r) hinterval)
     have hcast : (((S.filter fun n => label n = r).card : ℕ) : ℝ) ≤
-        ((G / a r + 1 : ℕ) : ℝ) := by exact_mod_cast hnat
+        ((G / a r + 1 : ℕ) : ℝ) := mod_cast hnat
     have hq : ((G / a r : ℕ) : ℝ) ≤ (G : ℝ) / (a r : ℝ) := Nat.cast_div_le
-    norm_num only [Nat.cast_add, Nat.cast_one] at hcast
+    norm_num only [cast_add, cast_one] at hcast
     calc
       ((S.filter fun n => label n = r).card : ℝ) ≤
           (G / a r : ℕ) + 1 := hcast
       _ ≤ (G : ℝ) / (a r : ℝ) + 1 := by linarith
       _ = (G : ℝ) * (a r : ℝ)⁻¹ + 1 := by rw [div_eq_mul_inv]
   have hcard : S.card = ∑ r ∈ T, (S.filter fun n => label n = r).card :=
-    Finset.card_eq_sum_card_fiberwise hmaps
+    card_eq_sum_card_fiberwise hmaps
   rw [hcard]
   norm_num only [Nat.cast_sum]
   calc
@@ -211,33 +214,33 @@ theorem q6
         ∑ r ∈ T, ((G : ℝ) * (a r : ℝ)⁻¹ + 1) :=
       Finset.sum_le_sum hfiber
     _ = (G : ℝ) * (∑ r ∈ T, (a r : ℝ)⁻¹) + (T.card : ℝ) := by
-      rw [Finset.sum_add_distrib]
-      simp [Finset.mul_sum, Finset.sum_const, nsmul_eq_mul]
+      rw [sum_add_distrib]
+      simp [mul_sum, sum_const, nsmul_eq_mul]
 
 theorem q2
     (p : ℕ → Prop) [DecidablePred p]
-    (h : (fun n : ℕ => (Nat.count p n : ℝ)) =o[atTop]
+    (h : (fun n : ℕ => (count p n : ℝ)) =o[atTop]
       (fun n : ℕ => Real.sqrt (n : ℝ)))
     (K : ℕ) (hK : 0 < K) :
-    ∀ᶠ n : ℕ in atTop, K * Nat.count p n ≤ n := by
-  have hKR : (0 : ℝ) < K := by exact_mod_cast hK
+    ∀ᶠ n : ℕ in atTop, K * count p n ≤ n := by
+  have hKR : (0 : ℝ) < K := mod_cast hK
   have hcpos : (0 : ℝ) < 1 / (2 * (K : ℝ)) := by positivity
   have hb := h.bound hcpos
   filter_upwards [hb, eventually_ge_atTop 1] with n hn hn1
-  have hncount : (Nat.count p n : ℝ) ≤
+  have hncount : (count p n : ℝ) ≤
       (1 / (2 * (K : ℝ))) * Real.sqrt (n : ℝ) := by
-    simpa only [Real.norm_natCast, Real.norm_eq_abs,
-      abs_of_nonneg (show (0 : ℝ) ≤ (Nat.count p n : ℝ) by positivity),
-      abs_of_nonneg (Real.sqrt_nonneg _)] using hn
+    simpa only [Real.norm_natCast, norm_eq_abs,
+      abs_of_nonneg (show (0 : ℝ) ≤ (count p n : ℝ) by positivity),
+      abs_of_nonneg (sqrt_nonneg _)] using hn
   have hsqrt : Real.sqrt (n : ℝ) ≤ (n : ℝ) := by
     rw [Real.sqrt_le_iff]
     constructor
     · positivity
-    · have hnR : (1 : ℝ) ≤ n := by exact_mod_cast hn1
+    · have hnR : (1 : ℝ) ≤ n := mod_cast hn1
       nlinarith
   have hmul := mul_le_mul_of_nonneg_left hncount hKR.le
-  have hcast : ((K * Nat.count p n : ℕ) : ℝ) ≤ (n : ℝ) := by
-    norm_num only [Nat.cast_mul]
+  have hcast : ((K * count p n : ℕ) : ℝ) ≤ (n : ℝ) := by
+    norm_num only [cast_mul]
     have hid : (K : ℝ) * (1 / (2 * (K : ℝ))) = 1 / 2 := by
       field_simp
     rw [← mul_assoc, hid] at hmul
@@ -256,62 +259,62 @@ noncomputable def q50 (q : ℕ → Prop) (H n : ℕ) : ℕ := by
 
 theorem q38
     (q : ℕ → Prop) (hq : Set.Infinite {n | q n})
-    (i n : ℕ) (hleft : Nat.nth q i < n)
-    (hright : n < Nat.nth q (i + 1)) : ¬q n := by
+    (i n : ℕ) (hleft : nth q i < n)
+    (hright : n < nth q (i + 1)) : ¬q n := by
   classical
   intro hn
-  have hicount : i < Nat.count q n := (Nat.lt_nth_iff_count_lt hq).2 hleft
-  have hidx : i + 1 ≤ Nat.count q n := by omega
-  have hmono : Nat.nth q (i + 1) ≤ Nat.nth q (Nat.count q n) :=
-    (Nat.nth_strictMono hq).monotone hidx
-  have hnth : Nat.nth q (Nat.count q n) = n := Nat.nth_count hn
+  have hicount : i < count q n := (Nat.lt_nth_iff_count_lt hq).2 hleft
+  have hidx : i + 1 ≤ count q n := by omega
+  have hmono : nth q (i + 1) ≤ nth q (count q n) :=
+    (nth_strictMono hq).monotone hidx
+  have hnth : nth q (count q n) = n := nth_count hn
   rw [hnth] at hmono
   exact (not_lt_of_ge hmono) hright
 
 theorem q30
     (q : ℕ → Prop) (hq : Set.Infinite {n | q n})
     (i d : ℕ) (hd : 0 < d) :
-    q57 q d (Nat.nth q i) ↔
-      Nat.nth q (i + 1) - Nat.nth q i = d := by
+    q57 q d (nth q i) ↔
+      nth q (i + 1) - nth q i = d := by
   classical
-  have hbmono : StrictMono (Nat.nth q) := Nat.nth_strictMono hq
-  have hbi : q (Nat.nth q i) := Nat.nth_mem_of_infinite hq i
-  have hbi1 : q (Nat.nth q (i + 1)) := Nat.nth_mem_of_infinite hq (i + 1)
+  have hbmono : StrictMono (nth q) := nth_strictMono hq
+  have hbi : q (nth q i) := nth_mem_of_infinite hq i
+  have hbi1 : q (nth q (i + 1)) := nth_mem_of_infinite hq (i + 1)
   constructor
   · rintro ⟨_, hend, hinterior⟩
-    have hilt : Nat.nth q i < Nat.nth q i + d := by omega
-    have hicount : i < Nat.count q (Nat.nth q i + d) :=
+    have hilt : nth q i < nth q i + d := by omega
+    have hicount : i < count q (nth q i + d) :=
       (Nat.lt_nth_iff_count_lt hq).2 hilt
-    have hidx : i + 1 ≤ Nat.count q (Nat.nth q i + d) := by omega
-    have hnextle : Nat.nth q (i + 1) ≤ Nat.nth q i + d := by
-      have hm : Nat.nth q (i + 1) ≤
-          Nat.nth q (Nat.count q (Nat.nth q i + d)) :=
+    have hidx : i + 1 ≤ count q (nth q i + d) := by omega
+    have hnextle : nth q (i + 1) ≤ nth q i + d := by
+      have hm : nth q (i + 1) ≤
+          nth q (count q (nth q i + d)) :=
         hbmono.monotone hidx
-      have hnth : Nat.nth q (Nat.count q (Nat.nth q i + d)) =
-          Nat.nth q i + d := Nat.nth_count hend
+      have hnth : nth q (count q (nth q i + d)) =
+          nth q i + d := nth_count hend
       rwa [hnth] at hm
-    have hnextge : Nat.nth q i + d ≤ Nat.nth q (i + 1) := by
+    have hnextge : nth q i + d ≤ nth q (i + 1) := by
       by_contra hnot
-      have hstrict : Nat.nth q (i + 1) < Nat.nth q i + d := by omega
-      let k := Nat.nth q (i + 1) - Nat.nth q i
+      have hstrict : nth q (i + 1) < nth q i + d := by omega
+      let k := nth q (i + 1) - nth q i
       have hstep := hbmono (by omega : i < i + 1)
       have hkpos : 0 < k := Nat.sub_pos_of_lt hstep
       have hklt : k < d := by dsimp [k]; omega
-      have hsum : Nat.nth q i + k = Nat.nth q (i + 1) := by
+      have hsum : nth q i + k = nth q (i + 1) := by
         dsimp [k]
         exact Nat.add_sub_of_le hstep.le
       exact hinterior k hkpos hklt (hsum ▸ hbi1)
-    have heq : Nat.nth q (i + 1) = Nat.nth q i + d :=
+    have heq : nth q (i + 1) = nth q i + d :=
       le_antisymm hnextle hnextge
     omega
   · intro hgap
     have hstep := hbmono (by omega : i < i + 1)
-    have heq : Nat.nth q (i + 1) = Nat.nth q i + d := by omega
+    have heq : nth q (i + 1) = nth q i + d := by omega
     refine ⟨hbi, ?_, ?_⟩
     · rw [← heq]
       exact hbi1
     · intro k hk0 hkd hkq
-      apply q38 q hq i (Nat.nth q i + k)
+      apply q38 q hq i (nth q i + k)
       · omega
       · rw [heq]
         omega
@@ -320,35 +323,35 @@ theorem q30
 theorem q43
     (q : ℕ → Prop) (hq : Set.Infinite {n | q n})
     (H i : ℕ) :
-    q50 q H (Nat.nth q i) =
-      if Nat.nth q (i + 1) - Nat.nth q i < H then
-        (Nat.nth q (i + 1) - Nat.nth q i) ^ 2 else 0 := by
+    q50 q H (nth q i) =
+      if nth q (i + 1) - nth q i < H then
+        (nth q (i + 1) - nth q i) ^ 2 else 0 := by
   classical
-  let g := Nat.nth q (i + 1) - Nat.nth q i
-  have hg : 0 < g := Nat.sub_pos_of_lt (Nat.nth_strictMono hq (by omega))
+  let g := nth q (i + 1) - nth q i
+  have hg : 0 < g := Nat.sub_pos_of_lt (nth_strictMono hq (by omega))
   by_cases hgH : g < H
   · rw [if_pos hgH]
     unfold q50
-    have hgmem : g ∈ Finset.Ico 1 H := Finset.mem_Ico.mpr ⟨hg, hgH⟩
-    rw [Finset.sum_eq_single g]
+    have hgmem : g ∈ Finset.Ico 1 H := mem_Ico.mpr ⟨hg, hgH⟩
+    rw [sum_eq_single g]
     · rw [if_pos]
       exact q30 q hq i g hg |>.2 rfl
     · intro d hdmem hdne
       rw [if_neg]
       intro hpat
       have heq := (q30 q hq i d
-        (by exact (Finset.mem_Ico.mp hdmem).1)).1 hpat
+        (by exact (mem_Ico.mp hdmem).1)).1 hpat
       exact hdne heq.symm
     · exact fun h => (h hgmem).elim
   · rw [if_neg hgH]
     unfold q50
-    apply Finset.sum_eq_zero
+    apply sum_eq_zero
     intro d hdmem
     rw [if_neg]
     intro hpat
     have heq := (q30 q hq i d
-      (Finset.mem_Ico.mp hdmem).1).1 hpat
-    have hdH := (Finset.mem_Ico.mp hdmem).2
+      (mem_Ico.mp hdmem).1).1 hpat
+    have hdH := (mem_Ico.mp hdmem).2
     omega
 
 theorem q15
@@ -356,14 +359,14 @@ theorem q15
     q50 q H n = 0 := by
   classical
   unfold q50
-  apply Finset.sum_eq_zero
+  apply sum_eq_zero
   intro d hd
   rw [if_neg]
   exact fun h => hn h.1
 
 theorem q45
-    (q : ℕ → Prop) (P d : ℕ) (hq : Function.Periodic q P) :
-    Function.Periodic (q57 q d) P := by
+    (q : ℕ → Prop) (P d : ℕ) (hq : Periodic q P) :
+    Periodic (q57 q d) P := by
   intro n
   apply propext
   constructor
@@ -390,11 +393,11 @@ theorem q45
       exact hp.symm ▸ hint k hk0 hkd
 
 theorem q27
-    (q : ℕ → Prop) (H P : ℕ) (hq : Function.Periodic q P) :
-    Function.Periodic (q50 q H) P := by
+    (q : ℕ → Prop) (H P : ℕ) (hq : Periodic q P) :
+    Periodic (q50 q H) P := by
   intro n
   unfold q50
-  apply Finset.sum_congr rfl
+  apply sum_congr rfl
   intro d hd
   have hp := q45 q P d hq n
   rw [hp]
@@ -405,9 +408,9 @@ theorem q10
     q50 q H n = q50 r H n := by
   classical
   unfold q50
-  apply Finset.sum_congr rfl
+  apply sum_congr rfl
   intro d hd
-  have hdH := (Finset.mem_Ico.mp hd).2
+  have hdH := (mem_Ico.mp hd).2
   congr 1
   apply propext
   constructor
@@ -432,7 +435,7 @@ theorem q33 (q : ℕ → Prop) (H n : ℕ) :
       apply Finset.sum_le_sum
       intro d hd
       split_ifs
-      · exact Nat.pow_le_pow_left (Finset.mem_Ico.mp hd).2.le 2
+      · exact Nat.pow_le_pow_left (mem_Ico.mp hd).2.le 2
       · exact Nat.zero_le _
     _ = (Finset.Ico 1 H).card * H ^ 2 := by simp
     _ ≤ H * H ^ 2 := by
@@ -442,58 +445,58 @@ theorem q33 (q : ℕ → Prop) (H n : ℕ) :
 
 theorem q41
     (q : ℕ → Prop) [DecidablePred q] (hq : Set.Infinite {n | q n}) (x : ℕ) :
-    (Finset.range (Nat.count q x)).image (Nat.nth q) =
-      (Finset.range x).filter q := by
+    (range (count q x)).image (nth q) =
+      (range x).filter q := by
   ext n
   constructor
   · intro hn
-    rcases Finset.mem_image.mp hn with ⟨i, hi, rfl⟩
-    apply Finset.mem_filter.mpr
-    exact ⟨Finset.mem_range.mpr
-      (Nat.nth_lt_of_lt_count (Finset.mem_range.mp hi)),
-      Nat.nth_mem_of_infinite hq i⟩
+    rcases mem_image.mp hn with ⟨i, hi, rfl⟩
+    apply mem_filter.mpr
+    exact ⟨mem_range.mpr
+      (Nat.nth_lt_of_lt_count (mem_range.mp hi)),
+      nth_mem_of_infinite hq i⟩
   · intro hn
-    have hnr := Finset.mem_range.mp (Finset.mem_filter.mp hn).1
-    have hnq := (Finset.mem_filter.mp hn).2
-    apply Finset.mem_image.mpr
-    refine ⟨Nat.count q n, Finset.mem_range.mpr ?_, Nat.nth_count hnq⟩
+    have hnr := mem_range.mp (mem_filter.mp hn).1
+    have hnq := (mem_filter.mp hn).2
+    apply mem_image.mpr
+    refine ⟨count q n, mem_range.mpr ?_, nth_count hnq⟩
     exact Nat.count_strict_mono hnq hnr
 
 theorem q16
     (q : ℕ → Prop) [DecidablePred q] (hq : Set.Infinite {n | q n})
     (H x : ℕ) :
-    ∑ n ∈ Finset.range x, q50 q H n =
-      ∑ i ∈ (Finset.range (Nat.count q x)).filter
-        (fun i => Nat.nth q (i + 1) - Nat.nth q i < H),
-        (Nat.nth q (i + 1) - Nat.nth q i) ^ 2 := by
+    ∑ n ∈ range x, q50 q H n =
+      ∑ i ∈ (range (count q x)).filter
+        (fun i => nth q (i + 1) - nth q i < H),
+        (nth q (i + 1) - nth q i) ^ 2 := by
   classical
-  let S := Finset.range (Nat.count q x)
-  let B := (Finset.range x).filter q
+  let S := range (count q x)
+  let B := (range x).filter q
   have hfilter : (∑ n ∈ B, q50 q H n) =
-      ∑ n ∈ Finset.range x, q50 q H n := by
-    apply Finset.sum_subset (Finset.filter_subset _ _)
+      ∑ n ∈ range x, q50 q H n := by
+    apply sum_subset (filter_subset _ _)
     intro n hnx hnB
     apply q15 q H n
     intro hnq
-    exact hnB (Finset.mem_filter.mpr ⟨hnx, hnq⟩)
-  have himage : S.image (Nat.nth q) = B := by
+    exact hnB (mem_filter.mpr ⟨hnx, hnq⟩)
+  have himage : S.image (nth q) = B := by
     simpa [S, B] using q41 q hq x
-  rw [← hfilter, ← himage, Finset.sum_image]
-  · rw [Finset.sum_filter]
-    change (∑ i ∈ S, q50 q H (Nat.nth q i)) =
-      ∑ i ∈ S, if Nat.nth q (i + 1) - Nat.nth q i < H then
-        (Nat.nth q (i + 1) - Nat.nth q i) ^ 2 else 0
-    apply Finset.sum_congr rfl
+  rw [← hfilter, ← himage, sum_image]
+  · rw [sum_filter]
+    change (∑ i ∈ S, q50 q H (nth q i)) =
+      ∑ i ∈ S, if nth q (i + 1) - nth q i < H then
+        (nth q (i + 1) - nth q i) ^ 2 else 0
+    apply sum_congr rfl
     intro i hi
     rw [q43 q hq]
   · exact (Nat.nth_injective hq).injOn
 
 def q47 (p : ℕ → Prop) (R n : ℕ) : Prop :=
-  ∀ a ∈ (List.range R).map (Nat.nth p), ¬a ∣ n
+  ∀ a ∈ (List.range R).map (nth p), ¬a ∣ n
 
 theorem q19 (p : ℕ → Prop) (R : ℕ) :
-    Function.Periodic (q47 p R)
-      ((List.range R).map (Nat.nth p)).prod :=
+    Periodic (q47 p R)
+      ((List.range R).map (nth p)).prod :=
   q49 _
 
 theorem q31 (p : ℕ → Prop)
@@ -501,7 +504,7 @@ theorem q31 (p : ℕ → Prop)
     q54 p n → q47 p R n := by
   intro hn a ha
   rcases List.mem_map.mp ha with ⟨r, hr, rfl⟩
-  exact hn.2 _ (Nat.nth_mem_of_infinite hp r)
+  exact hn.2 _ (nth_mem_of_infinite hp r)
 
 theorem q36
     (p : ℕ → Prop) (_hp : Set.Infinite {n | p n})
@@ -509,15 +512,15 @@ theorem q36
     (hn : q47 p R n) : 0 < n := by
   by_contra hn0
   have heq : n = 0 := by omega
-  have hmem : Nat.nth p 0 ∈ (List.range R).map (Nat.nth p) :=
+  have hmem : nth p 0 ∈ (List.range R).map (nth p) :=
     List.mem_map.mpr ⟨0, List.mem_range.mpr hR, rfl⟩
-  apply hn (Nat.nth p 0) hmem
+  apply hn (nth p 0) hmem
   rw [heq]
   exact dvd_zero _
 
 noncomputable def q53 (p : ℕ → Prop) (R M : ℕ) : Finset ℕ := by
   classical
-  exact (Finset.range M).filter fun n =>
+  exact (range M).filter fun n =>
     q47 p R n ∧ ¬q54 p n
 
 theorem q23
@@ -525,26 +528,26 @@ theorem q23
     (hp2 : ∀ n, p n → 2 ≤ n)
     (R M : ℕ) (hR : 0 < R) (ε : ℝ)
     (htail : ∀ T : Finset ℕ, (∀ r ∈ T, R ≤ r) →
-      (∑ r ∈ T, ((Nat.nth p r : ℝ)⁻¹)) ≤ ε) :
+      (∑ r ∈ T, ((nth p r : ℝ)⁻¹)) ≤ ε) :
     ((q53 p R M).card : ℝ) ≤
-      (M : ℝ) * ε + (Nat.count p M : ℝ) := by
+      (M : ℝ) * ε + (count p M : ℝ) := by
   classical
   let S := q53 p R M
   let rank := q48 p
-  let a := Nat.nth p
+  let a := nth p
   have hinterval : ∀ n ∈ S, 0 ≤ n ∧ n ≤ 0 + M := by
     intro n hn
     have hh : n ∈ q53 p R M := by simpa [S] using hn
-    have hnr := Finset.mem_range.mp (Finset.mem_filter.mp hh).1
+    have hnr := mem_range.mp (mem_filter.mp hh).1
     omega
   have hfinite : ∀ n ∈ S, q47 p R n := by
     intro n hn
     have hh : n ∈ q53 p R M := by simpa [S] using hn
-    exact (Finset.mem_filter.mp hh).2.1
+    exact (mem_filter.mp hh).2.1
   have hnotfull : ∀ n ∈ S, ¬q54 p n := by
     intro n hn
     have hh : n ∈ q53 p R M := by simpa [S] using hn
-    exact (Finset.mem_filter.mp hh).2.2
+    exact (mem_filter.mp hh).2.2
   have hpos : ∀ n ∈ S, 0 < n := by
     intro n hn
     exact q36 p hp hp2 R n hR (hfinite n hn)
@@ -564,12 +567,12 @@ theorem q23
   have hmass : (∑ r ∈ S.image rank, ((a r : ℝ)⁻¹)) ≤ ε := by
     apply htail
     intro r hr
-    rcases Finset.mem_image.mp hr with ⟨n, hn, rfl⟩
+    rcases mem_image.mp hr with ⟨n, hn, rfl⟩
     exact hrank n hn
   have ha : ∀ r, 0 < a r := by
     intro r
     dsimp [a]
-    have hh := hp2 _ (Nat.nth_mem_of_infinite hp r)
+    have hh := hp2 _ (nth_mem_of_infinite hp r)
     exact lt_of_lt_of_le (by omega : 0 < 2) hh
   have hcharge0 := q6
     S 0 M a rank ha hinterval hdvd
@@ -579,13 +582,13 @@ theorem q23
       (S.card : ℝ) ≤ (M : ℝ) *
           (∑ r ∈ S.image rank, ((a r : ℝ)⁻¹)) + (S.image rank).card := hcharge0
       _ ≤ (M : ℝ) * ε + (S.image rank).card := by gcongr
-  have himage : (S.image rank).card ≤ Nat.count p M := by
-    have hsubset : S.image rank ⊆ Finset.range (Nat.count p M) := by
+  have himage : (S.image rank).card ≤ count p M := by
+    have hsubset : S.image rank ⊆ range (count p M) := by
       intro r hr
-      apply Finset.mem_range.mpr
-      rcases Finset.mem_image.mp hr with ⟨n, hn, rfl⟩
+      apply mem_range.mpr
+      rcases mem_image.mp hr with ⟨n, hn, rfl⟩
       have hh : n ∈ q53 p R M := by simpa [S] using hn
-      have hnM := Finset.mem_range.mp (Finset.mem_filter.mp hh).1
+      have hnM := mem_range.mp (mem_filter.mp hh).1
       have hale : a (rank n) ≤ n := Nat.le_of_dvd (hpos n hn) (hdvd n hn)
       exact (Nat.lt_nth_iff_count_lt hp).2 (lt_of_le_of_lt hale hnM)
     simpa using Finset.card_le_card hsubset
@@ -594,47 +597,47 @@ theorem q23
     ((q53 p R M).card : ℝ) ≤
         (M : ℝ) * ε + ((q53 p R M).image rank).card := by
       simpa using hcharge
-    _ ≤ (M : ℝ) * ε + (Nat.count p M : ℝ) := by
+    _ ≤ (M : ℝ) * ε + (count p M : ℝ) := by
       gcongr
 
 noncomputable def q55 (p : ℕ → Prop) (R H x : ℕ) : Finset ℕ := by
   classical
-  exact (Finset.range (H + 1)).biUnion fun k =>
-    (Finset.range x).filter fun n => n + k ∈ q53 p R (x + H + 1)
+  exact (range (H + 1)).biUnion fun k =>
+    (range x).filter fun n => n + k ∈ q53 p R (x + H + 1)
 
 theorem q28 (p : ℕ → Prop) (R H x : ℕ) :
-    q55 p R H x ⊆ Finset.range x := by
+    q55 p R H x ⊆ range x := by
   classical
   intro n hn
-  rcases Finset.mem_biUnion.mp hn with ⟨k, hk, hnk⟩
-  exact (Finset.mem_filter.mp hnk).1
+  rcases mem_biUnion.mp hn with ⟨k, hk, hnk⟩
+  exact (mem_filter.mp hnk).1
 
 theorem q42 (p : ℕ → Prop) (R H x : ℕ) :
     (q55 p R H x).card ≤
       (H + 1) * (q53 p R (x + H + 1)).card := by
   classical
   unfold q55
-  have hfiber : ∀ k ∈ Finset.range (H + 1),
-      ((Finset.range x).filter fun n =>
+  have hfiber : ∀ k ∈ range (H + 1),
+      ((range x).filter fun n =>
         n + k ∈ q53 p R (x + H + 1)).card ≤
           (q53 p R (x + H + 1)).card := by
     intro k hk
-    let T := (Finset.range x).filter fun n =>
+    let T := (range x).filter fun n =>
       n + k ∈ q53 p R (x + H + 1)
     have himage : T.image (fun n => n + k) ⊆
         q53 p R (x + H + 1) := by
       intro m hm
-      rcases Finset.mem_image.mp hm with ⟨n, hn, rfl⟩
-      exact (Finset.mem_filter.mp hn).2
+      rcases mem_image.mp hm with ⟨n, hn, rfl⟩
+      exact (mem_filter.mp hn).2
     calc
-      ((Finset.range x).filter fun n =>
+      ((range x).filter fun n =>
           n + k ∈ q53 p R (x + H + 1)).card = T.card := rfl
       _ = (T.image (fun n => n + k)).card :=
-        (Finset.card_image_of_injective T (add_left_injective k)).symm
+        (card_image_of_injective T (add_left_injective k)).symm
       _ ≤ (q53 p R (x + H + 1)).card :=
-        Finset.card_le_card himage
-  have h := Finset.card_biUnion_le_card_mul (Finset.range (H + 1))
-    (fun k => (Finset.range x).filter fun n =>
+        card_le_card himage
+  have h := card_biUnion_le_card_mul (range (H + 1))
+    (fun k => (range x).filter fun n =>
       n + k ∈ q53 p R (x + H + 1))
     (q53 p R (x + H + 1)).card hfiber
   simpa using h
@@ -647,45 +650,45 @@ theorem q17
       (q54 p (n + k) ↔ q47 p R (n + k)) := by
   classical
   intro k hk
-  have hkRange : k ∈ Finset.range (H + 1) := Finset.mem_range.mpr (by omega)
+  have hkRange : k ∈ range (H + 1) := mem_range.mpr (by omega)
   constructor
   · exact q31 p hp R (n + k)
   · intro hfinite
     by_contra hfull
     have hm : n + k ∈ q53 p R (x + H + 1) := by
-      apply Finset.mem_filter.mpr
-      exact ⟨Finset.mem_range.mpr (by omega), hfinite, hfull⟩
+      apply mem_filter.mpr
+      exact ⟨mem_range.mpr (by omega), hfinite, hfull⟩
     apply hgood
-    apply Finset.mem_biUnion.mpr
-    exact ⟨k, hkRange, Finset.mem_filter.mpr ⟨Finset.mem_range.mpr hnx, hm⟩⟩
+    apply mem_biUnion.mpr
+    exact ⟨k, hkRange, mem_filter.mpr ⟨mem_range.mpr hnx, hm⟩⟩
 
 theorem q37
-    (f : ℕ → ℕ) (P : ℕ) (hf : Function.Periodic f P) (q : ℕ) :
-    ∑ n ∈ Finset.range (q * P), f n =
-      q * ∑ n ∈ Finset.range P, f n := by
+    (f : ℕ → ℕ) (P : ℕ) (hf : Periodic f P) (q : ℕ) :
+    ∑ n ∈ range (q * P), f n =
+      q * ∑ n ∈ range P, f n := by
   induction q with
   | zero => simp
   | succ q ih =>
-    rw [Nat.succ_mul, Finset.sum_range_add, ih, Nat.succ_mul]
+    rw [Nat.succ_mul, sum_range_add, ih, Nat.succ_mul]
     congr 1
-    apply Finset.sum_congr rfl
+    apply sum_congr rfl
     intro n hn
     simpa [Nat.add_comm, Nat.mul_comm] using (hf.nat_mul q n)
 
 theorem q24
-    (f : ℕ → ℕ) (P x : ℕ) (hf : Function.Periodic f P) :
-    ∑ n ∈ Finset.range x, f n =
-      (x / P) * (∑ n ∈ Finset.range P, f n) +
-        ∑ n ∈ Finset.range (x % P), f n := by
+    (f : ℕ → ℕ) (P x : ℕ) (hf : Periodic f P) :
+    ∑ n ∈ range x, f n =
+      (x / P) * (∑ n ∈ range P, f n) +
+        ∑ n ∈ range (x % P), f n := by
   by_cases hP : P = 0
   · subst P
     simp
   · have hx : x = (x / P) * P + x % P := by
       simpa [Nat.mul_comm, Nat.add_comm] using (Nat.mod_add_div x P).symm
     conv_lhs => rw [hx]
-    rw [Finset.sum_range_add, q37 f P hf]
+    rw [sum_range_add, q37 f P hf]
     congr 1
-    apply Finset.sum_congr rfl
+    apply sum_congr rfl
     intro n hn
     simpa [Nat.mul_comm, Nat.add_comm] using (hf.nat_mul (x / P) n)
 
@@ -702,28 +705,28 @@ theorem q32 (P : ℕ) (hP : 0 < P) :
       atTop (𝓝 (1 / (P : ℝ))) := by simpa using hbase
   apply hbase'.congr'
   filter_upwards [eventually_ge_atTop 1] with x hx
-  have hPR : (0 : ℝ) < P := by exact_mod_cast hP
-  have hxR : (0 : ℝ) < x := by exact_mod_cast hx
+  have hPR : (0 : ℝ) < P := mod_cast hP
+  have hxR : (0 : ℝ) < x := mod_cast hx
   have hdecomp := Nat.mod_add_div x P
   have hdecompR : ((x % P : ℕ) : ℝ) +
-      (P : ℝ) * ((x / P : ℕ) : ℝ) = (x : ℝ) := by exact_mod_cast hdecomp
+      (P : ℝ) * ((x / P : ℕ) : ℝ) = (x : ℝ) := mod_cast hdecomp
   field_simp
   nlinarith
 
 theorem q21
     (f : ℕ → ℕ) (P : ℕ) (hP : 0 < P)
-    (hf : Function.Periodic f P) :
+    (hf : Periodic f P) :
     Tendsto (fun x : ℕ =>
-      ((∑ n ∈ Finset.range x, f n : ℕ) : ℝ) / (x : ℝ))
-      atTop (𝓝 (((∑ n ∈ Finset.range P, f n : ℕ) : ℝ) / (P : ℝ))) := by
-  let S : ℕ := ∑ n ∈ Finset.range P, f n
-  let rem : ℕ → ℕ := fun x => ∑ n ∈ Finset.range (x % P), f n
+      ((∑ n ∈ range x, f n : ℕ) : ℝ) / (x : ℝ))
+      atTop (𝓝 (((∑ n ∈ range P, f n : ℕ) : ℝ) / (P : ℝ))) := by
+  let S : ℕ := ∑ n ∈ range P, f n
+  let rem : ℕ → ℕ := fun x => ∑ n ∈ range (x % P), f n
   have hrem0 : ∀ x, 0 ≤ rem x := fun _ => Nat.zero_le _
   have hremS : ∀ x, rem x ≤ S := by
     intro x
     dsimp [rem, S]
-    apply Finset.sum_le_sum_of_subset_of_nonneg
-    · exact Finset.range_mono (Nat.mod_lt x hP).le
+    apply sum_le_sum_of_subset_of_nonneg
+    · exact range_mono (Nat.mod_lt x hP).le
     · intro i hiP hir
       exact Nat.zero_le _
   have hremT : Tendsto (fun x : ℕ => (rem x : ℝ) / (x : ℝ))
@@ -738,32 +741,32 @@ theorem q21
   rw [hlim] at hsum
   apply hsum.congr'
   filter_upwards [eventually_ge_atTop 1] with x hx
-  have hxR : (0 : ℝ) < x := by exact_mod_cast hx
+  have hxR : (0 : ℝ) < x := mod_cast hx
   have hdecomp := q24 f P x hf
   dsimp [S, rem] at hdecomp ⊢
   rw [hdecomp]
-  norm_num only [Nat.cast_add, Nat.cast_mul]
+  norm_num only [cast_add, cast_mul]
   field_simp
 
 theorem q40
     (p : ℕ → Prop) [DecidablePred p]
-    (h : (fun n : ℕ => (Nat.count p n : ℝ)) =o[atTop]
+    (h : (fun n : ℕ => (count p n : ℝ)) =o[atTop]
       (fun n : ℕ => Real.sqrt (n : ℝ)))
     (c : ℕ) :
-    Tendsto (fun x : ℕ => (Nat.count p (x + c) : ℝ) / (x : ℝ))
+    Tendsto (fun x : ℕ => (count p (x + c) : ℝ) / (x : ℝ))
       atTop (𝓝 0) := by
   rw [tendsto_order]
   constructor
   · intro a ha
     exact Filter.Eventually.of_forall fun x => by
-      have hnonneg : (0 : ℝ) ≤ (Nat.count p (x + c) : ℝ) / (x : ℝ) := by positivity
+      have hnonneg : (0 : ℝ) ≤ (count p (x + c) : ℝ) / (x : ℝ) := by positivity
       linarith
   · intro b hb
     obtain ⟨N, hN⟩ := exists_nat_gt (2 / b)
     have hNpos : 0 < N := by
       have htwo : (0 : ℝ) < 2 / b := by positivity
       exact_mod_cast (lt_trans htwo hN)
-    obtain ⟨N0, hN0⟩ := Filter.eventually_atTop.mp
+    obtain ⟨N0, hN0⟩ := eventually_atTop.mp
       (q2 p h N hNpos)
     filter_upwards [eventually_ge_atTop (max N0 (max c 1))] with x hx
     have hxN0 : N0 ≤ x + c := le_trans (le_trans (le_max_left _ _) hx) (Nat.le_add_right x c)
@@ -771,12 +774,12 @@ theorem q40
     have hxc : x + c ≤ 2 * x := by
       have hcx : c ≤ x := le_trans (le_max_left c 1) (le_trans (le_max_right N0 _) hx)
       omega
-    have hlinR : (N : ℝ) * (Nat.count p (x + c) : ℝ) ≤ 2 * (x : ℝ) := by
+    have hlinR : (N : ℝ) * (count p (x + c) : ℝ) ≤ 2 * (x : ℝ) := by
       exact_mod_cast hlin.trans hxc
     have hxpos : (0 : ℝ) < x := by
       have : 1 ≤ x := le_trans (le_max_right c 1) (le_trans (le_max_right N0 _) hx)
       exact_mod_cast this
-    have hNreal : (0 : ℝ) < N := by exact_mod_cast hNpos
+    have hNreal : (0 : ℝ) < N := mod_cast hNpos
     have hNb : (2 : ℝ) < b * N := by
       have := hN
       rw [div_lt_iff₀ hb] at this
@@ -796,7 +799,7 @@ theorem q4
     obtain ⟨H, hH⟩ := hclose (ε / 4) (by positivity)
     obtain ⟨L, hL⟩ := hconv H
     have hLmetric := (Metric.tendsto_atTop.1 hL) (ε / 4) (by positivity)
-    obtain ⟨Nclose, hNclose⟩ := Filter.eventually_atTop.mp hH
+    obtain ⟨Nclose, hNclose⟩ := eventually_atTop.mp hH
     obtain ⟨Nlim, hNlim⟩ := hLmetric
     refine ⟨max Nclose Nlim, ?_⟩
     intro m hm n hn
@@ -828,11 +831,11 @@ theorem q12
     |((∑ n ∈ S, f n : ℕ) : ℝ) - ((∑ n ∈ S, g n : ℕ) : ℝ)| ≤
       (B.card : ℝ) * (K : ℝ) := by
   have hoff : (∑ n ∈ S \ B, f n) = ∑ n ∈ S \ B, g n := by
-    apply Finset.sum_congr rfl
+    apply sum_congr rfl
     intro n hn
     exact heq n (Finset.mem_sdiff.mp hn).1 (Finset.mem_sdiff.mp hn).2
-  have hfs := Finset.sum_sdiff hBS (f := f)
-  have hgs := Finset.sum_sdiff hBS (f := g)
+  have hfs := sum_sdiff hBS (f := f)
+  have hgs := sum_sdiff hBS (f := g)
   have hfb : ∑ n ∈ B, f n ≤ B.card * K := by
     calc
       ∑ n ∈ B, f n ≤ ∑ _n ∈ B, K := Finset.sum_le_sum hf
@@ -841,16 +844,16 @@ theorem q12
     calc
       ∑ n ∈ B, g n ≤ ∑ _n ∈ B, K := Finset.sum_le_sum hg
       _ = B.card * K := by simp
-  have hfbR : ((∑ n ∈ B, f n : ℕ) : ℝ) ≤ (B.card : ℝ) * K := by exact_mod_cast hfb
-  have hgbR : ((∑ n ∈ B, g n : ℕ) : ℝ) ≤ (B.card : ℝ) * K := by exact_mod_cast hgb
+  have hfbR : ((∑ n ∈ B, f n : ℕ) : ℝ) ≤ (B.card : ℝ) * K := mod_cast hfb
+  have hgbR : ((∑ n ∈ B, g n : ℕ) : ℝ) ≤ (B.card : ℝ) * K := mod_cast hgb
   have hfsR : ((∑ n ∈ S \ B, f n : ℕ) : ℝ) +
-      ((∑ n ∈ B, f n : ℕ) : ℝ) = ((∑ n ∈ S, f n : ℕ) : ℝ) := by
-    exact_mod_cast hfs
+      ((∑ n ∈ B, f n : ℕ) : ℝ) = ((∑ n ∈ S, f n : ℕ) : ℝ) :=
+    mod_cast hfs
   have hgsR : ((∑ n ∈ S \ B, g n : ℕ) : ℝ) +
-      ((∑ n ∈ B, g n : ℕ) : ℝ) = ((∑ n ∈ S, g n : ℕ) : ℝ) := by
-    exact_mod_cast hgs
+      ((∑ n ∈ B, g n : ℕ) : ℝ) = ((∑ n ∈ S, g n : ℕ) : ℝ) :=
+    mod_cast hgs
   have hoffR : ((∑ n ∈ S \ B, f n : ℕ) : ℝ) =
-      ((∑ n ∈ S \ B, g n : ℕ) : ℝ) := by exact_mod_cast hoff
+      ((∑ n ∈ S \ B, g n : ℕ) : ℝ) := mod_cast hoff
   have heqR : ((∑ n ∈ S, f n : ℕ) : ℝ) - ((∑ n ∈ S, g n : ℕ) : ℝ) =
       ((∑ n ∈ B, f n : ℕ) : ℝ) - ((∑ n ∈ B, g n : ℕ) : ℝ) := by
     linarith
@@ -861,18 +864,18 @@ theorem q12
 
 noncomputable def q35
     (p : ℕ → Prop) (H x : ℕ) : ℝ :=
-  ((∑ n ∈ Finset.range x, q50 (q54 p) H n : ℕ) : ℝ) /
+  ((∑ n ∈ range x, q50 (q54 p) H n : ℕ) : ℝ) /
     (x : ℝ)
 
 noncomputable def q29
     (p : ℕ → Prop) (R H x : ℕ) : ℝ :=
-  ((∑ n ∈ Finset.range x, q50 (q47 p R) H n : ℕ) : ℝ) /
+  ((∑ n ∈ range x, q50 (q47 p R) H n : ℕ) : ℝ) /
     (x : ℝ)
 
 noncomputable def q34
     (p : ℕ → Prop) (R H : ℕ) : ℝ :=
-  let P := ((List.range R).map (Nat.nth p)).prod
-  ((∑ n ∈ Finset.range P,
+  let P := ((List.range R).map (nth p)).prod
+  ((∑ n ∈ range P,
       q50 (q47 p R) H n : ℕ) : ℝ) / (P : ℝ)
 
 theorem q11
@@ -881,19 +884,19 @@ theorem q11
     (R H : ℕ) :
     Tendsto (q29 p R H) atTop
       (𝓝 (q34 p R H)) := by
-  let P := ((List.range R).map (Nat.nth p)).prod
+  let P := ((List.range R).map (nth p)).prod
   have hP : 0 < P := by
     apply List.prod_pos
     intro a ha
     rcases List.mem_map.mp ha with ⟨r, hr, rfl⟩
-    have hh := hp2 _ (Nat.nth_mem_of_infinite hp r)
+    have hh := hp2 _ (nth_mem_of_infinite hp r)
     exact lt_of_lt_of_le (by omega : 0 < 2) hh
   have hper := q27 (q47 p R) H P
     (q19 p R)
   change Tendsto (fun x : ℕ =>
-      ((∑ n ∈ Finset.range x,
+      ((∑ n ∈ range x,
         q50 (q47 p R) H n : ℕ) : ℝ) / (x : ℝ))
-    atTop (𝓝 (((∑ n ∈ Finset.range P,
+    atTop (𝓝 (((∑ n ∈ range P,
       q50 (q47 p R) H n : ℕ) : ℝ) / (P : ℝ)))
   simpa only [Nat.cast_sum] using
     q21
@@ -902,14 +905,14 @@ theorem q11
 theorem q9
     (p : ℕ → Prop)
     (hp : Set.Infinite {n | p n}) (R H x : ℕ) :
-    |((∑ n ∈ Finset.range x,
+    |((∑ n ∈ range x,
         q50 (q54 p) H n : ℕ) : ℝ) -
-      ((∑ n ∈ Finset.range x,
+      ((∑ n ∈ range x,
         q50 (q47 p R) H n : ℕ) : ℝ)| ≤
       ((q55 p R H x).card : ℝ) * (H ^ 3 : ℕ) := by
   classical
   apply q12
-    (Finset.range x) (q55 p R H x)
+    (range x) (q55 p R H x)
   · exact q28 p R H x
   · intro n hn
     exact q33 _ H n
@@ -918,14 +921,14 @@ theorem q9
   · intro n hnx hgood
     apply q10
     exact q17 p hp R H x n
-      (Finset.mem_range.mp hnx) hgood
+      (mem_range.mp hnx) hgood
 
 theorem q1
     (p : ℕ → Prop) [DecidablePred p]
     (hp : Set.Infinite {n | p n}) (hp2 : ∀ n, p n → 2 ≤ n)
-    (hcount : (fun n : ℕ => (Nat.count p n : ℝ)) =o[atTop]
+    (hcount : (fun n : ℕ => (count p n : ℝ)) =o[atTop]
       (fun n : ℕ => Real.sqrt (n : ℝ)))
-    (hsum : Summable fun r : ℕ => ((Nat.nth p r : ℝ)⁻¹))
+    (hsum : Summable fun r : ℕ => ((nth p r : ℝ)⁻¹))
     (H : ℕ) (ε : ℝ) (hε : 0 < ε) :
     ∃ R, ∀ᶠ x : ℕ in atTop,
       |q35 p H x - q29 p R H x| < ε := by
@@ -939,11 +942,11 @@ theorem q1
   · have hHpos : 0 < H := Nat.pos_of_ne_zero hH
     let K : ℕ := (H + 1) * H ^ 3
     have hK : 0 < K := by dsimp [K]; positivity
-    have hKR : (0 : ℝ) < K := by exact_mod_cast hK
+    have hKR : (0 : ℝ) < K := mod_cast hK
     let δ : ℝ := ε / (4 * (K : ℝ))
     have hδ : 0 < δ := by dsimp [δ]; positivity
     have htailEv := q3
-      (fun r : ℕ => ((Nat.nth p r : ℝ)⁻¹)) hsum
+      (fun r : ℕ => ((nth p r : ℝ)⁻¹)) hsum
       (fun r => inv_nonneg.mpr (by positivity)) δ hδ
     obtain ⟨R, htail, hR⟩ :=
       Filter.Eventually.exists (htailEv.and (eventually_ge_atTop 1))
@@ -953,19 +956,19 @@ theorem q1
         atTop (𝓝 1) := by
       have ht := tendsto_add_mul_div_add_mul_atTop_nhds (𝕜 := ℝ)
         ((H + 1 : ℕ) : ℝ) 0 1 (d := 1) (by norm_num)
-      simpa [Nat.cast_add, add_comm] using ht
+      simpa [cast_add, add_comm] using ht
     have hM2 : ∀ᶠ x : ℕ in atTop,
         (((x + (H + 1) : ℕ) : ℝ) / (x : ℝ)) < 2 :=
       (tendsto_order.1 hMlim).2 2 (by norm_num)
     have hClim := q40 p hcount (H + 1)
     have hsmallPos : 0 < ε / (2 * (K : ℝ)) := by positivity
     have hCsmall : ∀ᶠ x : ℕ in atTop,
-        (Nat.count p (x + (H + 1)) : ℝ) / (x : ℝ) <
+        (count p (x + (H + 1)) : ℝ) / (x : ℝ) <
           ε / (2 * (K : ℝ)) :=
       (tendsto_order.1 hClim).2 _ hsmallPos
     refine ⟨R, ?_⟩
     filter_upwards [hM2, hCsmall, eventually_ge_atTop 1] with x hxM hxC hx
-    have hxR : (0 : ℝ) < x := by exact_mod_cast hx
+    have hxR : (0 : ℝ) < x := mod_cast hx
     let M : ℕ := x + H + 1
     have hMeq : M = x + (H + 1) := by dsimp [M]; omega
     have hbad := q42 p R H x
@@ -975,35 +978,35 @@ theorem q1
         ((H + 1) : ℝ) * ((q53 p R M).card : ℝ) := by
       exact_mod_cast (by simpa [M] using hbad)
     have hnum :
-        |((∑ n ∈ Finset.range x,
+        |((∑ n ∈ range x,
             q50 (q54 p) H n : ℕ) : ℝ) -
-          ((∑ n ∈ Finset.range x,
+          ((∑ n ∈ range x,
             q50 (q47 p R) H n : ℕ) : ℝ)| ≤
-        (K : ℝ) * ((M : ℝ) * δ + (Nat.count p M : ℝ)) := by
+        (K : ℝ) * ((M : ℝ) * δ + (count p M : ℝ)) := by
       calc
         _ ≤ ((q55 p R H x).card : ℝ) * (H ^ 3 : ℕ) := hnum0
         _ ≤ (((H + 1) : ℝ) * ((q53 p R M).card : ℝ)) *
               (H ^ 3 : ℕ) := by gcongr
         _ = (K : ℝ) * ((q53 p R M).card : ℝ) := by
           dsimp [K]
-          norm_num only [Nat.cast_mul, Nat.cast_add, Nat.cast_one, Nat.cast_pow]
+          norm_num only [cast_mul, cast_add, cast_one, Nat.cast_pow]
           ring
-        _ ≤ (K : ℝ) * ((M : ℝ) * δ + (Nat.count p M : ℝ)) := by
+        _ ≤ (K : ℝ) * ((M : ℝ) * δ + (count p M : ℝ)) := by
           exact mul_le_mul_of_nonneg_left hmis hKR.le
-    change |(((∑ n ∈ Finset.range x,
+    change |(((∑ n ∈ range x,
         q50 (q54 p) H n : ℕ) : ℝ) / (x : ℝ)) -
-      (((∑ n ∈ Finset.range x,
+      (((∑ n ∈ range x,
         q50 (q47 p R) H n : ℕ) : ℝ) / (x : ℝ))| < ε
     rw [← sub_div, abs_div, abs_of_pos hxR]
     calc
-      _ ≤ ((K : ℝ) * ((M : ℝ) * δ + (Nat.count p M : ℝ))) / (x : ℝ) :=
+      _ ≤ ((K : ℝ) * ((M : ℝ) * δ + (count p M : ℝ))) / (x : ℝ) :=
         div_le_div_of_nonneg_right hnum hxR.le
       _ = (K : ℝ) *
           ((((M : ℝ) / (x : ℝ)) * δ) +
-            ((Nat.count p M : ℝ) / (x : ℝ))) := by field_simp
+            ((count p M : ℝ) / (x : ℝ))) := by field_simp
       _ < ε := by
         have hxM' : (M : ℝ) / (x : ℝ) < 2 := by simpa [hMeq] using hxM
-        have hxC' : (Nat.count p M : ℝ) / (x : ℝ) <
+        have hxC' : (count p M : ℝ) / (x : ℝ) <
             ε / (2 * (K : ℝ)) := by simpa [hMeq] using hxC
         have hpart1 : (K : ℝ) * (((M : ℝ) / (x : ℝ)) * δ) < ε / 2 := by
           have hm := mul_lt_mul_of_pos_right hxM' hδ
@@ -1014,7 +1017,7 @@ theorem q1
                 (K : ℝ) * (2 * (ε / (4 * K))) :=
               mul_lt_mul_of_pos_left hm hKR
             _ = ε / 2 := by field_simp; ring
-        have hpart2 : (K : ℝ) * ((Nat.count p M : ℝ) / (x : ℝ)) < ε / 2 := by
+        have hpart2 : (K : ℝ) * ((count p M : ℝ) / (x : ℝ)) < ε / 2 := by
           calc
             _ < (K : ℝ) * (ε / (2 * (K : ℝ))) :=
               mul_lt_mul_of_pos_left hxC' hKR
@@ -1024,9 +1027,9 @@ theorem q1
 theorem q8
     (p : ℕ → Prop) [DecidablePred p]
     (hp : Set.Infinite {n | p n}) (hp2 : ∀ n, p n → 2 ≤ n)
-    (hcount : (fun n : ℕ => (Nat.count p n : ℝ)) =o[atTop]
+    (hcount : (fun n : ℕ => (count p n : ℝ)) =o[atTop]
       (fun n : ℕ => Real.sqrt (n : ℝ)))
-    (hsum : Summable fun r : ℕ => ((Nat.nth p r : ℝ)⁻¹))
+    (hsum : Summable fun r : ℕ => ((nth p r : ℝ)⁻¹))
     (H : ℕ) :
     ∃ L : ℝ, Tendsto (q35 p H) atTop (𝓝 L) := by
   apply q4
@@ -1045,7 +1048,7 @@ theorem q13 (a : ℕ → ℕ)
   have hs : Summable (fun n : ℕ => ((((n + 1 : ℕ) : ℝ) ^ 2)⁻¹)) := by
     have hζ : Summable (fun n : ℕ => (((n : ℝ) ^ 2)⁻¹)) :=
       Real.summable_nat_pow_inv.mpr (by omega)
-    simpa [Function.comp_def, Nat.cast_add, Nat.cast_one] using
+    simpa [Function.comp_def, cast_add, cast_one] using
       hζ.comp_injective Nat.succ_injective
   apply Summable.of_norm_bounded_eventually_nat hs
   filter_upwards [h] with n hn
@@ -1058,31 +1061,31 @@ theorem q13 (a : ℕ → ℕ)
 
 theorem q5 (p : ℕ → Prop) [DecidablePred p]
     (hp : Set.Infinite {n | p n})
-    (hcount : (fun x : ℕ => (Nat.count p x : ℝ)) =o[atTop]
+    (hcount : (fun x : ℕ => (count p x : ℝ)) =o[atTop]
       (fun x : ℕ => Real.sqrt (x : ℝ))) :
-    Summable (fun n : ℕ => ((Nat.nth p n : ℝ)⁻¹)) := by
+    Summable (fun n : ℕ => ((nth p n : ℝ)⁻¹)) := by
   apply q13
-  have ht : Tendsto (Nat.nth p) atTop atTop :=
+  have ht : Tendsto (nth p) atTop atTop :=
     (Nat.nth_injective hp).nat_tendsto_atTop
   have hb := hcount.bound (by norm_num : (0 : ℝ) < 1 / 2)
   have hbc : ∀ᶠ n in atTop,
-      ‖(Nat.count p (Nat.nth p n) : ℝ)‖ ≤
-        (1 / 2 : ℝ) * ‖Real.sqrt (Nat.nth p n : ℝ)‖ := ht.eventually hb
+      ‖(count p (nth p n) : ℝ)‖ ≤
+        (1 / 2 : ℝ) * ‖Real.sqrt (nth p n : ℝ)‖ := ht.eventually hb
   filter_upwards [hbc, eventually_ge_atTop 1] with n hn hnpos
   rw [Nat.count_nth_of_infinite hp n] at hn
-  have hnreal : (n : ℝ) ≤ (1 / 2 : ℝ) * Real.sqrt (Nat.nth p n : ℝ) := by
-    simpa only [Real.norm_natCast, Real.norm_eq_abs,
+  have hnreal : (n : ℝ) ≤ (1 / 2 : ℝ) * Real.sqrt (nth p n : ℝ) := by
+    simpa only [Real.norm_natCast, norm_eq_abs,
       abs_of_nonneg (show (0 : ℝ) ≤ (n : ℝ) by positivity),
-      abs_of_nonneg (Real.sqrt_nonneg _)] using hn
-  have hsqrt : (2 : ℝ) * n ≤ Real.sqrt (Nat.nth p n : ℝ) := by
+      abs_of_nonneg (sqrt_nonneg _)] using hn
+  have hsqrt : (2 : ℝ) * n ≤ Real.sqrt (nth p n : ℝ) := by
     linarith
-  have hsquare : ((2 : ℝ) * n) ^ 2 ≤ (Nat.nth p n : ℝ) := by
+  have hsquare : ((2 : ℝ) * n) ^ 2 ≤ (nth p n : ℝ) := by
     calc
-      ((2 : ℝ) * n) ^ 2 ≤ (Real.sqrt (Nat.nth p n : ℝ)) ^ 2 :=
-        (sq_le_sq₀ (by positivity) (Real.sqrt_nonneg _)).2 hsqrt
-      _ = (Nat.nth p n : ℝ) := Real.sq_sqrt (Nat.cast_nonneg _)
-  have hcast : ((((n + 1) ^ 2 : ℕ) : ℝ)) ≤ (Nat.nth p n : ℝ) := by
-    have hncast : (1 : ℝ) ≤ n := by exact_mod_cast hnpos
+      ((2 : ℝ) * n) ^ 2 ≤ (Real.sqrt (nth p n : ℝ)) ^ 2 :=
+        (sq_le_sq₀ (by positivity) (sqrt_nonneg _)).2 hsqrt
+      _ = (nth p n : ℝ) := Real.sq_sqrt (Nat.cast_nonneg _)
+  have hcast : ((((n + 1) ^ 2 : ℕ) : ℝ)) ≤ (nth p n : ℝ) := by
+    have hncast : (1 : ℝ) ≤ n := mod_cast hnpos
     norm_num at hsquare ⊢
     nlinarith
   exact_mod_cast hcast
@@ -1090,38 +1093,38 @@ theorem q5 (p : ℕ → Prop) [DecidablePred p]
 def q46 (A : Set ℕ) (n : ℕ) : Prop := n ∈ A ∧ 2 ≤ n
 
 theorem q14 (A : Set ℕ) (x : ℕ) :
-    Nat.count (q46 A) x ≤
+    count (q46 A) x ≤
       ((Finset.Icc 1 x).filter (· ∈ A)).card := by
   rw [Nat.count_eq_card_filter_range]
-  apply Finset.card_le_card
+  apply card_le_card
   intro n hn
-  have hnr := Finset.mem_range.mp (Finset.mem_filter.mp hn).1
-  have hnp := (Finset.mem_filter.mp hn).2
-  apply Finset.mem_filter.mpr
+  have hnr := mem_range.mp (mem_filter.mp hn).1
+  have hnp := (mem_filter.mp hn).2
+  apply mem_filter.mpr
   exact ⟨Finset.mem_Icc.mpr ⟨le_trans (by omega : 1 ≤ 2) hnp.2, hnr.le⟩, hnp.1⟩
 
 theorem q22
     (A : Set ℕ)
     (hA : (fun x : ℕ => (((Finset.Icc 1 x).filter (· ∈ A)).card : ℝ))
       =o[atTop] (fun x : ℕ => Real.sqrt (x : ℝ))) :
-    (fun x : ℕ => (Nat.count (q46 A) x : ℝ))
+    (fun x : ℕ => (count (q46 A) x : ℝ))
       =o[atTop] (fun x : ℕ => Real.sqrt (x : ℝ)) := by
   apply Asymptotics.IsLittleO.of_bound
   intro c hc
   have hb := hA.bound hc
   filter_upwards [hb] with x hx
-  have hleR : (Nat.count (q46 A) x : ℝ) ≤
+  have hleR : (count (q46 A) x : ℝ) ≤
       (((Finset.Icc 1 x).filter (· ∈ A)).card : ℝ) := by
     exact_mod_cast q14 A x
   have hx' : (((Finset.Icc 1 x).filter (· ∈ A)).card : ℝ) ≤
       c * Real.sqrt (x : ℝ) := by
-    simpa only [Real.norm_natCast, Real.norm_eq_abs,
+    simpa only [Real.norm_natCast, norm_eq_abs,
       abs_of_nonneg (show (0 : ℝ) ≤
         (((Finset.Icc 1 x).filter (· ∈ A)).card : ℝ) by positivity),
-      abs_of_nonneg (Real.sqrt_nonneg _)] using hx
-  simpa only [Real.norm_natCast, Real.norm_eq_abs,
-    abs_of_nonneg (show (0 : ℝ) ≤ (Nat.count (q46 A) x : ℝ) by positivity),
-    abs_of_nonneg (Real.sqrt_nonneg _)] using hleR.trans hx'
+      abs_of_nonneg (sqrt_nonneg _)] using hx
+  simpa only [Real.norm_natCast, norm_eq_abs,
+    abs_of_nonneg (show (0 : ℝ) ≤ (count (q46 A) x : ℝ) by positivity),
+    abs_of_nonneg (sqrt_nonneg _)] using hleR.trans hx'
 
 theorem q20 (A : Set ℕ) (hA : A.Infinite) :
     Set.Infinite {n | q46 A n} := by
@@ -1160,13 +1163,13 @@ private theorem thin : (fun x : ℕ => (((Icc 1 x).filter (· ∈ A)).card : ℝ
     (Real.tendsto_log_atTop.comp htop).eventually_ge_atTop ((Real.log 4+1)/c),
     htop.eventually_gt_atTop 1] with N h hlog hpos
   simp only [Real.nat_floor_real_sqrt_eq_nat_sqrt] at h
-  simp only [Real.norm_eq_abs,Nat.abs_cast,
-    abs_of_nonneg (Real.sqrt_nonneg _)]
+  simp only [norm_eq_abs,Nat.abs_cast,
+    abs_of_nonneg (sqrt_nonneg _)]
   apply (show ((((Icc 1 N).filter (· ∈ A)).card : ℕ):ℝ) ≤ N.sqrt.primeCounting by exact_mod_cast q58 N).trans
   apply h.trans
   apply (div_le_iff₀ (Real.log_pos hpos)).mpr
   have h1 : Real.log 4+1 ≤ Real.log (Real.sqrt N) * c := (div_le_iff₀ hc).mp hlog
-  nlinarith [mul_nonneg (sub_nonneg.mpr h1) (Real.sqrt_nonneg (N:ℝ))]
+  nlinarith [mul_nonneg (sub_nonneg.mpr h1) (sqrt_nonneg (N:ℝ))]
 
 
 end PrimeSquareGaps
@@ -1199,7 +1202,7 @@ private lemma q51 (K : ℕ) : ∃ L : ℝ, Tendsto (fun x : ℝ => 1/x *
       rintro a ⟨⟨p,hp,rfl⟩,_⟩ hd
       exact Nat.squarefree_iff_prime_squarefree.mp hn p hp (by simpa [pow_two] using hd)
   let F (N : ℕ) : ℝ :=
-    (∑ i ∈ (range (Nat.count Squarefree N)).filter (fun i => s (i+1)-s i < K),
+    (∑ i ∈ (range (count Squarefree N)).filter (fun i => s (i+1)-s i < K),
       ((s (i+1)-s i : ℕ) : ℝ)^2) / N
   have hF : Tendsto F atTop (𝓝 L) := by
     apply hL.congr'
@@ -1216,7 +1219,7 @@ private lemma q51 (K : ℕ) : ∃ L : ℝ, Tendsto (fun x : ℝ => 1/x *
   rw [mul_one] at hh
   apply hh.congr'
   filter_upwards with x
-  have hr : A x = range (Nat.count Squarefree (b x)) := by
+  have hr : A x = range (count Squarefree (b x)) := by
     ext i
     simp only [A, mem_preimage, mem_Icc, Nat.zero_le, true_and, mem_range]
     rw [Nat.lt_nth_iff_count_lt Nat.squarefree_infinite]
@@ -1229,7 +1232,7 @@ private lemma frequencies (k : ℕ) :
     ∃ d : ℝ, Tendsto (fun x : ℝ => 1/x * ((A x).filter fun n => s (n+1) - s n = k).card) atTop (𝓝 d) := by
   classical
   let g (n : ℕ) := s (n+1) - s n
-  have hpos (n : ℕ) : 0 < g n := Nat.sub_pos_of_lt ((Nat.nth_strictMono Nat.squarefree_infinite) (Nat.lt_succ_self n))
+  have hpos (n : ℕ) : 0 < g n := Nat.sub_pos_of_lt ((nth_strictMono Nat.squarefree_infinite) (Nat.lt_succ_self n))
   rcases k.eq_zero_or_pos with rfl|hk
   · refine ⟨0, ?_⟩
     have he (x : ℝ) : ((A x).filter fun n => g n = 0) = ∅ := by
@@ -1247,7 +1250,7 @@ private lemma frequencies (k : ℕ) :
     ext n
     by_cases hn : n ∈ D <;> simp [hn] <;> omega
   have dis : Disjoint (D.filter (fun n => g n < k)) (D.filter (fun n => g n = k)) := by
-    apply Finset.disjoint_left.mpr
+    apply disjoint_left.mpr
     intro n hn hn'
     exact (mem_filter.mp hn).2.ne (mem_filter.mp hn').2
   have eqs : (∑ n ∈ D.filter (fun n => g n=k), (g n : ℝ)^2) =

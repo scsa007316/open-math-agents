@@ -1,4 +1,6 @@
 import OMAReductions.R_mo_253899_R1
+open Multiset (count_cons_of_ne count_cons_self count_eq_zero ext')
+open Real
 
 /-!
 # Step `mo-253899.R1.H3`: the four exceptional generators
@@ -19,49 +21,49 @@ open OMA.S_mo_253899
 
 /-- Peeling off one factor of the product. -/
 lemma prod_cons' (n : ℕ) (T : Multiset ℕ) :
-    prod (n ::ₘ T) = 2 * Real.cos (Real.pi / n) * prod T := by
+    prod (n ::ₘ T) = 2 * cos (Real.pi / n) * prod T := by
   unfold prod
   rw [Multiset.map_cons, Multiset.prod_cons]
 
 /-- `2cos(π/4) = √2`, so its fourth power is `4`. -/
-lemma v4 (n : ℕ) (hn : n = 4) : (2 * Real.cos (Real.pi / n)) ^ 4 = 4 := by
-  have hc : (n : ℝ) = 4 := by exact_mod_cast hn
-  have hs : Real.sqrt 2 ^ 2 = 2 := Real.sq_sqrt (by norm_num)
-  rw [hc, Real.cos_pi_div_four]
-  linear_combination (Real.sqrt 2 ^ 2 + 2) * hs
+lemma v4 (n : ℕ) (hn : n = 4) : (2 * cos (Real.pi / n)) ^ 4 = 4 := by
+  have hc : (n : ℝ) = 4 := mod_cast hn
+  have hs : sqrt 2 ^ 2 = 2 := sq_sqrt (by norm_num)
+  rw [hc, cos_pi_div_four]
+  linear_combination (sqrt 2 ^ 2 + 2) * hs
 
 /-- `2cos(π/6) = √3`, so its fourth power is `9`. -/
-lemma v6 (n : ℕ) (hn : n = 6) : (2 * Real.cos (Real.pi / n)) ^ 4 = 9 := by
-  have hc : (n : ℝ) = 6 := by exact_mod_cast hn
-  have hs : Real.sqrt 3 ^ 2 = 3 := Real.sq_sqrt (by norm_num)
-  rw [hc, Real.cos_pi_div_six]
-  linear_combination (Real.sqrt 3 ^ 2 + 3) * hs
+lemma v6 (n : ℕ) (hn : n = 6) : (2 * cos (Real.pi / n)) ^ 4 = 9 := by
+  have hc : (n : ℝ) = 6 := mod_cast hn
+  have hs : sqrt 3 ^ 2 = 3 := sq_sqrt (by norm_num)
+  rw [hc, cos_pi_div_six]
+  linear_combination (sqrt 3 ^ 2 + 3) * hs
 
 /-- `2cos(π/5) = φ`. -/
-lemma v5 (n : ℕ) (hn : n = 5) : (2 * Real.cos (Real.pi / n)) ^ 4 = Real.goldenRatio ^ 4 := by
-  have hc : (n : ℝ) = 5 := by exact_mod_cast hn
-  have hgr : Real.goldenRatio = (1 + Real.sqrt 5) / 2 := rfl
-  rw [hc, Real.cos_pi_div_five, hgr]
+lemma v5 (n : ℕ) (hn : n = 5) : (2 * cos (Real.pi / n)) ^ 4 = goldenRatio ^ 4 := by
+  have hc : (n : ℝ) = 5 := mod_cast hn
+  have hgr : goldenRatio = (1 + sqrt 5) / 2 := rfl
+  rw [hc, cos_pi_div_five, hgr]
   ring
 
 /-- `(2cos(π/10))² = 2 + φ`, so `(2cos(π/10))⁴ = 5φ²`. -/
 lemma v10 (n : ℕ) (hn : n = 10) :
-    (2 * Real.cos (Real.pi / n)) ^ 4 = 5 * Real.goldenRatio ^ 2 := by
-  have hc : (n : ℝ) = 10 := by exact_mod_cast hn
-  have hgr : Real.goldenRatio = (1 + Real.sqrt 5) / 2 := rfl
-  have hs : Real.sqrt 5 ^ 2 = 5 := Real.sq_sqrt (by norm_num)
+    (2 * cos (Real.pi / n)) ^ 4 = 5 * goldenRatio ^ 2 := by
+  have hc : (n : ℝ) = 10 := mod_cast hn
+  have hgr : goldenRatio = (1 + sqrt 5) / 2 := rfl
+  have hs : sqrt 5 ^ 2 = 5 := sq_sqrt (by norm_num)
   have h2 : 2 * (Real.pi / 10) = Real.pi / 5 := by ring
-  have hsq : Real.cos (Real.pi / 10) ^ 2 = 1 / 2 + Real.cos (Real.pi / 5) / 2 := by
-    rw [Real.cos_sq (Real.pi / 10), h2]
-  have e : (2 * Real.cos (Real.pi / 10)) ^ 4 = (4 * Real.cos (Real.pi / 10) ^ 2) ^ 2 := by ring
-  rw [hc, hgr, e, hsq, Real.cos_pi_div_five]
+  have hsq : cos (Real.pi / 10) ^ 2 = 1 / 2 + cos (Real.pi / 5) / 2 := by
+    rw [cos_sq (Real.pi / 10), h2]
+  have e : (2 * cos (Real.pi / 10)) ^ 4 = (4 * cos (Real.pi / 10) ^ 2) ^ 2 := by ring
+  rw [hc, hgr, e, hsq, cos_pi_div_five]
   linear_combination (-1 : ℝ) * hs
 
 /-- The fourth power of a product of exceptional generators. -/
 lemma pf (M : Multiset ℕ) (hM : ∀ n ∈ M, n = 4 ∨ n = 5 ∨ n = 6 ∨ n = 10) :
     prod M ^ 4 =
       ((2 ^ (2 * M.count 4) * 3 ^ (2 * M.count 6) * 5 ^ M.count 10 : ℕ) : ℝ) *
-        Real.goldenRatio ^ (4 * M.count 5 + 2 * M.count 10) := by
+        goldenRatio ^ (4 * M.count 5 + 2 * M.count 10) := by
   induction M using Multiset.induction_on with
   | empty => simp [prod]
   | cons n T ih =>
@@ -71,49 +73,49 @@ lemma pf (M : Multiset ℕ) (hM : ∀ n ∈ M, n = 4 ∨ n = 5 ∨ n = 6 ∨ n =
     rcases hn with h | h | h | h
     · rw [v4 n h]
       subst h
-      rw [Multiset.count_cons_self, Multiset.count_cons_of_ne (by norm_num : (5 : ℕ) ≠ 4),
-        Multiset.count_cons_of_ne (by norm_num : (6 : ℕ) ≠ 4),
-        Multiset.count_cons_of_ne (by norm_num : (10 : ℕ) ≠ 4)]
+      rw [count_cons_self, count_cons_of_ne (by norm_num : (5 : ℕ) ≠ 4),
+        count_cons_of_ne (by norm_num : (6 : ℕ) ≠ 4),
+        count_cons_of_ne (by norm_num : (10 : ℕ) ≠ 4)]
       push_cast
       ring
     · rw [v5 n h]
       subst h
-      rw [Multiset.count_cons_self, Multiset.count_cons_of_ne (by norm_num : (4 : ℕ) ≠ 5),
-        Multiset.count_cons_of_ne (by norm_num : (6 : ℕ) ≠ 5),
-        Multiset.count_cons_of_ne (by norm_num : (10 : ℕ) ≠ 5)]
+      rw [count_cons_self, count_cons_of_ne (by norm_num : (4 : ℕ) ≠ 5),
+        count_cons_of_ne (by norm_num : (6 : ℕ) ≠ 5),
+        count_cons_of_ne (by norm_num : (10 : ℕ) ≠ 5)]
       push_cast
       ring
     · rw [v6 n h]
       subst h
-      rw [Multiset.count_cons_self, Multiset.count_cons_of_ne (by norm_num : (4 : ℕ) ≠ 6),
-        Multiset.count_cons_of_ne (by norm_num : (5 : ℕ) ≠ 6),
-        Multiset.count_cons_of_ne (by norm_num : (10 : ℕ) ≠ 6)]
+      rw [count_cons_self, count_cons_of_ne (by norm_num : (4 : ℕ) ≠ 6),
+        count_cons_of_ne (by norm_num : (5 : ℕ) ≠ 6),
+        count_cons_of_ne (by norm_num : (10 : ℕ) ≠ 6)]
       push_cast
       ring
     · rw [v10 n h]
       subst h
-      rw [Multiset.count_cons_self, Multiset.count_cons_of_ne (by norm_num : (4 : ℕ) ≠ 10),
-        Multiset.count_cons_of_ne (by norm_num : (5 : ℕ) ≠ 10),
-        Multiset.count_cons_of_ne (by norm_num : (6 : ℕ) ≠ 10)]
+      rw [count_cons_self, count_cons_of_ne (by norm_num : (4 : ℕ) ≠ 10),
+        count_cons_of_ne (by norm_num : (5 : ℕ) ≠ 10),
+        count_cons_of_ne (by norm_num : (6 : ℕ) ≠ 10)]
       push_cast
       ring
 
 /-- Every positive power of the golden ratio is irrational. -/
-lemma ip (k : ℕ) (hk : 0 < k) : Irrational (Real.goldenRatio ^ k) := by
+lemma ip (k : ℕ) (hk : 0 < k) : Irrational (goldenRatio ^ k) := by
   obtain ⟨j, rfl⟩ : ∃ j, k = j + 1 := ⟨k - 1, by omega⟩
-  rw [← Real.goldenRatio_mul_fib_succ_add_fib j]
+  rw [← goldenRatio_mul_fib_succ_add_fib j]
   have hf : Nat.fib (j + 1) ≠ 0 := (Nat.fib_pos.mpr (by omega)).ne'
-  exact (Real.goldenRatio_irrational.mul_natCast hf).add_natCast _
+  exact (goldenRatio_irrational.mul_natCast hf).add_natCast _
 
 /-- Separating the power of the golden ratio from a positive integer factor. -/
 lemma sp (p q : ℕ) (hp : p ≠ 0) (hq : q ≠ 0) (m n : ℕ)
-    (h : (p : ℝ) * Real.goldenRatio ^ m = (q : ℝ) * Real.goldenRatio ^ n) : m = n ∧ p = q := by
-  have hgr : Real.goldenRatio ≠ 0 := Real.goldenRatio_ne_zero
+    (h : (p : ℝ) * goldenRatio ^ m = (q : ℝ) * goldenRatio ^ n) : m = n ∧ p = q := by
+  have hgr : goldenRatio ≠ 0 := goldenRatio_ne_zero
   rcases lt_trichotomy m n with hmn | hmn | hmn
   · exfalso
     obtain ⟨k, rfl⟩ : ∃ k, n = m + k := ⟨n - m, by omega⟩
     have hk : 0 < k := by omega
-    have h' : (p : ℝ) = (q : ℝ) * Real.goldenRatio ^ k := by
+    have h' : (p : ℝ) = (q : ℝ) * goldenRatio ^ k := by
       apply mul_right_cancel₀ (pow_ne_zero m hgr)
       rw [h]
       ring
@@ -125,7 +127,7 @@ lemma sp (p q : ℕ) (hp : p ≠ 0) (hq : q ≠ 0) (m n : ℕ)
   · exfalso
     obtain ⟨k, rfl⟩ : ∃ k, m = n + k := ⟨m - n, by omega⟩
     have hk : 0 < k := by omega
-    have h' : (q : ℝ) = (p : ℝ) * Real.goldenRatio ^ k := by
+    have h' : (q : ℝ) = (p : ℝ) * goldenRatio ^ k := by
       apply mul_right_cancel₀ (pow_ne_zero n hgr)
       rw [← h]
       ring
@@ -164,9 +166,9 @@ theorem OMA.solution : OMA.R_mo_253899_R1.H3 := by
   obtain ⟨he, hA⟩ :=
     OMA.P3.sp _ _ (by positivity) (by positivity) _ _ h4
   obtain ⟨h2, h3, h5⟩ := OMA.P3.fq hA
-  apply Multiset.ext'
+  apply ext'
   intro x
   by_cases hx : x = 4 ∨ x = 5 ∨ x = 6 ∨ x = 10
   · rcases hx with rfl | rfl | rfl | rfl <;> omega
-  · rw [Multiset.count_eq_zero.mpr (fun h => hx (hM x h)),
-      Multiset.count_eq_zero.mpr (fun h => hx (hN x h))]
+  · rw [count_eq_zero.mpr (fun h => hx (hM x h)),
+      count_eq_zero.mpr (fun h => hx (hN x h))]
