@@ -1,8 +1,13 @@
 import OMAReductions.R_KaplanskyUInvariant_u_invariant_values_variants_karpenko_R3
+open Function (comp_apply)
+open Fin (castSuccEmb castSucc_ne_last elim0 last lastCases snoc snoc_castSucc snoc_last)
+open Polynomial (coeff_C_mul coeff_eq_zero_of_natDegree_lt finsetSum_coeff)
+open Int (cast_neg)
+open Nat (mod_lt)
+open Finset (bot_eq_empty card_map inter_comm mem_filter mem_insert mem_inter mem_map mem_range mem_singleton mem_symmDiff mem_univ mul_sum notMem_empty prod_congr range sum_add_distrib sum_comm sum_congr sum_cons sum_eq_single sum_eq_zero sum_filter sum_insert sum_nbij' univ)
 
 /-!
 Step `KaplanskyUInvariant.u_invariant_values.variants.karpenko.R3.H1`.
-Credit: `@walterreade`.
 
 Constructs a countable characteristic-0 field `K = ℚ(t_0, ..., t_{2r-1})` and a
 `4^r`-dimensional division `K`-algebra `D` (explicit Clifford algebra over `Finset (Fin (2*r))`)
@@ -43,19 +48,19 @@ lemma invCount_eq_double_sum {m : ℕ} (S T : Finset (Fin m)) :
     invCount S T =
       ∑ i : Fin m, ∑ j : Fin m, if i ∈ S ∧ j ∈ T ∧ j < i then 1 else 0 := by
   unfold invCount
-  have hSf : Finset.univ.filter (· ∈ S) = S := by ext i; simp
-  rw [← hSf, Finset.sum_filter]
-  refine Finset.sum_congr rfl fun i _ => ?_
+  have hSf : univ.filter (· ∈ S) = S := by ext i; simp
+  rw [← hSf, sum_filter]
+  refine sum_congr rfl fun i _ => ?_
   by_cases hi : i ∈ S
   · rw [if_pos hi, Finset.card_eq_sum_ones]
-    have hTf : Finset.univ.filter (fun j => j ∈ T ∧ j < i) = T.filter (· < i) := by
+    have hTf : univ.filter (fun j => j ∈ T ∧ j < i) = T.filter (· < i) := by
       ext j; simp
-    rw [← hTf, Finset.sum_filter]
-    refine Finset.sum_congr rfl fun j _ => ?_
+    rw [← hTf, sum_filter]
+    refine sum_congr rfl fun j _ => ?_
     simp [hi]
   · rw [if_neg hi]
     symm
-    exact Finset.sum_eq_zero fun j _ => by simp [hi]
+    exact sum_eq_zero fun j _ => by simp [hi]
 
 lemma invCount_mod_two {m : ℕ} (S T : Finset (Fin m)) :
     (invCount S T : ZMod 2) =
@@ -64,9 +69,9 @@ lemma invCount_mod_two {m : ℕ} (S T : Finset (Fin m)) :
         (if j ∈ T then (1 : ZMod 2) else 0) *
         (if j < i then (1 : ZMod 2) else 0) := by
   rw [invCount_eq_double_sum, Nat.cast_sum]
-  refine Finset.sum_congr rfl fun i _ => ?_
+  refine sum_congr rfl fun i _ => ?_
   rw [Nat.cast_sum]
-  refine Finset.sum_congr rfl fun j _ => ?_
+  refine sum_congr rfl fun j _ => ?_
   by_cases hi : i ∈ S <;> by_cases hj : j ∈ T <;> by_cases hlt : j < i <;>
     simp [hi, hj, hlt]
 
@@ -74,7 +79,7 @@ lemma ind_symmDiff_zmod2 {m : ℕ} (A B : Finset (Fin m)) (i : Fin m) :
     (if i ∈ symmDiff A B then (1 : ZMod 2) else 0) =
       (if i ∈ A then (1 : ZMod 2) else 0) + (if i ∈ B then (1 : ZMod 2) else 0) := by
   by_cases hA : i ∈ A <;> by_cases hB : i ∈ B <;>
-    simp [Finset.mem_symmDiff, hA, hB]
+    simp [mem_symmDiff, hA, hB]
   decide
 
 lemma invCount_cocycle_zmod2 {m : ℕ} (S T U : Finset (Fin m)) :
@@ -82,18 +87,18 @@ lemma invCount_cocycle_zmod2 {m : ℕ} (S T U : Finset (Fin m)) :
       ((invCount T U + invCount S (symmDiff T U) : ℕ) : ZMod 2) := by
   push_cast
   simp only [invCount_mod_two, ind_symmDiff_zmod2]
-  rw [← Finset.sum_add_distrib, ← Finset.sum_add_distrib]
-  refine Finset.sum_congr rfl fun i _ => ?_
-  rw [← Finset.sum_add_distrib, ← Finset.sum_add_distrib]
-  refine Finset.sum_congr rfl fun j _ => by ring
+  rw [← sum_add_distrib, ← sum_add_distrib]
+  refine sum_congr rfl fun i _ => ?_
+  rw [← sum_add_distrib, ← sum_add_distrib]
+  refine sum_congr rfl fun j _ => by ring
 
 lemma neg_one_pow_eq_of_zmod2 {a b : ℕ} (h : (a : ZMod 2) = (b : ZMod 2)) :
     ((-1 : ℤ) ^ a) = (-1 : ℤ) ^ b := by
   have hmod : a % 2 = b % 2 := by
     have h1 : ((a % 2 : ℕ) : ZMod 2) = ((b % 2 : ℕ) : ZMod 2) := by
       simpa [ZMod.natCast_mod] using h
-    have ha : a % 2 < 2 := Nat.mod_lt a (by decide)
-    have hb : b % 2 < 2 := Nat.mod_lt b (by decide)
+    have ha : a % 2 < 2 := mod_lt a (by decide)
+    have hb : b % 2 < 2 := mod_lt b (by decide)
     interval_cases (a % 2) <;> interval_cases (b % 2) <;>
       first | rfl | (exfalso; revert h1; decide)
   rw [← Nat.div_add_mod a 2, ← Nat.div_add_mod b 2, hmod]
@@ -133,9 +138,9 @@ lemma cliffWeight_cocycle {K : Type} [CommRing K] {m : ℕ} (c : Fin m → K)
       rw [← Finset.prod_filter]
       congr 1; ext i; simp
     rw [hfilt, hfilt, hfilt, hfilt, ← Finset.prod_mul_distrib, ← Finset.prod_mul_distrib]
-    refine Finset.prod_congr rfl fun i _ => ?_
+    refine prod_congr rfl fun i _ => ?_
     by_cases hS : i ∈ S <;> by_cases hT : i ∈ T <;> by_cases hU : i ∈ U <;>
-      simp [Finset.mem_inter, Finset.mem_symmDiff, hS, hT, hU]
+      simp [mem_inter, mem_symmDiff, hS, hT, hU]
   calc ((((-1 : ℤ) ^ invCount S T : ℤ) : K) * ∏ i ∈ S ∩ T, c i) *
         ((((-1 : ℤ) ^ invCount (symmDiff S T) U : ℤ) : K) * ∏ i ∈ symmDiff S T ∩ U, c i)
       = ((((-1 : ℤ) ^ invCount S T : ℤ) : K) * (((-1 : ℤ) ^ invCount (symmDiff S T) U : ℤ) : K)) *
@@ -188,16 +193,16 @@ lemma symmDiff_cancel_left (S U : Finset (Fin m)) : symmDiff S (symmDiff S U) = 
   by_cases hS : i ∈ S <;> by_cases hU : i ∈ U <;> simp [hU]
 
 lemma symmDiff_empty_left (U : Finset (Fin m)) : symmDiff (∅ : Finset (Fin m)) U = U := by
-  rw [← Finset.bot_eq_empty, bot_symmDiff]
+  rw [← bot_eq_empty, bot_symmDiff]
 
 lemma symmDiff_empty_right (S : Finset (Fin m)) : symmDiff S (∅ : Finset (Fin m)) = S := by
-  rw [← Finset.bot_eq_empty, symmDiff_bot]
+  rw [← bot_eq_empty, symmDiff_bot]
 
 lemma symmDiff_assoc_finset (S T U : Finset (Fin m)) :
     symmDiff (symmDiff S T) U = symmDiff S (symmDiff T U) := by
   ext i
   by_cases hS : i ∈ S <;> by_cases hT : i ∈ T <;> by_cases hU : i ∈ U <;>
-    simp [Finset.mem_symmDiff, hS, hT, hU]
+    simp [mem_symmDiff, hS, hT, hU]
 
 lemma symmDiff_comm_finset (S T : Finset (Fin m)) : symmDiff S T = symmDiff T S :=
   symmDiff_comm S T
@@ -214,20 +219,20 @@ instance : AddCommGroup (CliffordAlg K m c) where
 
 instance : Ring (CliffordAlg K m c) where
   left_distrib a b d := ext fun U => by
-    simp only [mul_val, add_val, ← Finset.sum_add_distrib]
-    refine Finset.sum_congr rfl fun S _ => by ring
+    simp only [mul_val, add_val, ← sum_add_distrib]
+    refine sum_congr rfl fun S _ => by ring
   right_distrib a b d := ext fun U => by
-    simp only [mul_val, add_val, ← Finset.sum_add_distrib]
-    refine Finset.sum_congr rfl fun S _ => by ring
+    simp only [mul_val, add_val, ← sum_add_distrib]
+    refine sum_congr rfl fun S _ => by ring
   zero_mul a := ext fun U => by simp [mul_val]
   mul_zero a := ext fun U => by simp [mul_val]
   one_mul a := ext fun U => by
-    rw [mul_val, Finset.sum_eq_single ∅]
+    rw [mul_val, sum_eq_single ∅]
     · simp [cliffWeight_empty_left, symmDiff_empty_left]
     · intro S _ hS; simp [hS]
-    · intro h; exact absurd (Finset.mem_univ _) h
+    · intro h; exact absurd (mem_univ _) h
   mul_one a := ext fun U => by
-    rw [mul_val, Finset.sum_eq_single U]
+    rw [mul_val, sum_eq_single U]
     · simp [symmDiff_self, cliffWeight_empty_right]
     · intro S _ hSU
       have hne : symmDiff S U ≠ ∅ := by
@@ -236,7 +241,7 @@ instance : Ring (CliffordAlg K m c) where
         have := congrArg (symmDiff S) h
         simpa [symmDiff_cancel_left, symmDiff_empty_right] using this.symm
       simp [hne]
-    · intro h; exact absurd (Finset.mem_univ _) h
+    · intro h; exact absurd (mem_univ _) h
   mul_assoc x y z := ext fun W => by
     simp only [mul_val]
     have hL :
@@ -255,13 +260,13 @@ instance : Ring (CliffordAlg K m c) where
             cliffWeight c A (symmDiff A W) * cliffWeight c S (symmDiff S A) *
               x.val S * y.val (symmDiff S A) * z.val (symmDiff A W) := by
         intro A
-        rw [Finset.mul_sum, Finset.sum_mul]
-        refine Finset.sum_congr rfl fun S _ => by ring
+        rw [mul_sum, Finset.sum_mul]
+        refine sum_congr rfl fun S _ => by ring
       simp_rw [h1]
-      rw [Finset.sum_comm]
-      refine Finset.sum_congr rfl fun S _ => ?_
-      refine Finset.sum_nbij' (fun A => symmDiff S A) (fun T => symmDiff S T)
-        (fun _ _ => Finset.mem_univ _) (fun _ _ => Finset.mem_univ _)
+      rw [sum_comm]
+      refine sum_congr rfl fun S _ => ?_
+      refine sum_nbij' (fun A => symmDiff S A) (fun T => symmDiff S T)
+        (fun _ _ => mem_univ _) (fun _ _ => mem_univ _)
         (fun A _ => symmDiff_cancel_left S A) (fun T _ => symmDiff_cancel_left S T) ?_
       intro A _
       rw [symmDiff_cancel_left]
@@ -274,11 +279,11 @@ instance : Ring (CliffordAlg K m c) where
         ∑ S : Finset (Fin m), ∑ T : Finset (Fin m),
           cliffWeight c S (symmDiff S W) * cliffWeight c T (symmDiff T (symmDiff S W)) *
             x.val S * y.val T * z.val (symmDiff T (symmDiff S W)) := by
-      refine Finset.sum_congr rfl fun S _ => ?_
-      rw [Finset.mul_sum]
-      refine Finset.sum_congr rfl fun T _ => by ring
+      refine sum_congr rfl fun S _ => ?_
+      rw [mul_sum]
+      refine sum_congr rfl fun T _ => by ring
     rw [hL, hR]
-    refine Finset.sum_congr rfl fun S _ => Finset.sum_congr rfl fun T _ => ?_
+    refine sum_congr rfl fun S _ => sum_congr rfl fun T _ => ?_
     set U := symmDiff (symmDiff S T) W
     have hU1 : symmDiff T (symmDiff S W) = U := by
       dsimp only [U]
@@ -304,10 +309,10 @@ def algMap (K : Type) [CommRing K] (m : ℕ) (c : Fin m → K) : K →+* Cliffor
   toFun a := ⟨fun U => if U = ∅ then a else 0⟩
   map_one' := rfl
   map_mul' a b := ext fun U => by
-    rw [mul_val, Finset.sum_eq_single ∅]
+    rw [mul_val, sum_eq_single ∅]
     · simp [cliffWeight_empty_left, symmDiff_empty_left]
     · intro S _ hS; simp [hS]
-    · intro h; exact absurd (Finset.mem_univ _) h
+    · intro h; exact absurd (mem_univ _) h
   map_zero' := ext fun _ => by simp
   map_add' a b := ext fun U => by
     simp only [add_val]
@@ -316,7 +321,7 @@ def algMap (K : Type) [CommRing K] (m : ℕ) (c : Fin m → K) : K →+* Cliffor
 instance : Algebra K (CliffordAlg K m c) where
   algebraMap := algMap K m c
   commutes' a x := ext fun U => by
-    rw [mul_val, mul_val, Finset.sum_eq_single ∅, Finset.sum_eq_single U]
+    rw [mul_val, mul_val, sum_eq_single ∅, sum_eq_single U]
     · simp [algMap, cliffWeight_empty_left, cliffWeight_empty_right, symmDiff_empty_left,
         symmDiff_self, mul_comm]
     · intro S _ hSU
@@ -325,14 +330,14 @@ instance : Algebra K (CliffordAlg K m c) where
         have := congrArg (symmDiff S) h
         simpa [symmDiff_cancel_left, symmDiff_empty_right] using this.symm
       simp [algMap, hne]
-    · intro h; exact absurd (Finset.mem_univ _) h
+    · intro h; exact absurd (mem_univ _) h
     · intro S _ hS; simp [algMap, hS]
-    · intro h; exact absurd (Finset.mem_univ _) h
+    · intro h; exact absurd (mem_univ _) h
   smul_def' a x := ext fun U => by
-    rw [smul_val, mul_val, Finset.sum_eq_single ∅]
+    rw [smul_val, mul_val, sum_eq_single ∅]
     · simp [algMap, cliffWeight_empty_left, symmDiff_empty_left]
     · intro S _ hS; simp [algMap, hS]
-    · intro h; exact absurd (Finset.mem_univ _) h
+    · intro h; exact absurd (mem_univ _) h
 
 instance [Nontrivial K] : Nontrivial (CliffordAlg K m c) :=
   ⟨⟨1, 0, fun h => by
@@ -363,7 +368,7 @@ def basis (S : Finset (Fin m)) : CliffordAlg K m c :=
 lemma basis_mul (S T : Finset (Fin m)) :
     (basis S : CliffordAlg K m c) * basis T = cliffWeight c S T • basis (symmDiff S T) :=
   ext fun U => by
-    rw [mul_val, Finset.sum_eq_single S]
+    rw [mul_val, sum_eq_single S]
     · by_cases hU : U = symmDiff S T
       · subst hU
         simp [basis]
@@ -373,13 +378,13 @@ lemma basis_mul (S T : Finset (Fin m)) :
           simpa [symmDiff_cancel_left] using this
         simp [basis, hU, hne]
     · intro A _ hAS; simp [basis, hAS]
-    · intro h; exact absurd (Finset.mem_univ _) h
+    · intro h; exact absurd (mem_univ _) h
 
 lemma sum_val {ι : Type*} (s : Finset ι) (f : ι → CliffordAlg K m c) (U : Finset (Fin m)) :
     (∑ i ∈ s, f i).val U = ∑ i ∈ s, (f i).val U := by
   induction s using Finset.cons_induction with
   | empty => simp
-  | cons a t ha ih => rw [Finset.sum_cons, Finset.sum_cons, add_val, ih]
+  | cons a t ha ih => rw [sum_cons, sum_cons, add_val, ih]
 
 /-- Ring homomorphism induced by a ring homomorphism on scalars. -/
 def map {L : Type} [CommRing L] (φ : K →+* L) :
@@ -390,7 +395,7 @@ def map {L : Type} [CommRing L] (φ : K →+* L) :
     split_ifs <;> simp
   map_mul' x y := ext fun U => by
     simp only [mul_val, map_sum, map_mul]
-    refine Finset.sum_congr rfl fun S _ => ?_
+    refine sum_congr rfl fun S _ => ?_
     congr 2
     unfold cliffWeight cliffSign
     rw [map_mul, map_intCast, map_prod]
@@ -416,19 +421,19 @@ def signFlip {F : Type} [Field F] {m : ℕ} {c : Fin m → F}
     (signFlip a).val S = (-1 : F) ^ S.card * a.val S := rfl
 
 lemma sum_even_odd_odd_len {R : Type*} [CommRing R] (d : ℕ) (g : ℕ → R) :
-    (∑ a ∈ Finset.range (d + 1), g (2 * a)) + (∑ a ∈ Finset.range d, g (2 * a + 1)) =
-      ∑ k ∈ Finset.range (2 * d + 1), g k := by
+    (∑ a ∈ range (d + 1), g (2 * a)) + (∑ a ∈ range d, g (2 * a + 1)) =
+      ∑ k ∈ range (2 * d + 1), g k := by
   induction d with
   | zero => simp
   | succ d' ih =>
-    have hL1 : ∑ a ∈ Finset.range (d' + 2), g (2 * a) =
-        (∑ a ∈ Finset.range (d' + 1), g (2 * a)) + g (2 * (d' + 1)) :=
+    have hL1 : ∑ a ∈ range (d' + 2), g (2 * a) =
+        (∑ a ∈ range (d' + 1), g (2 * a)) + g (2 * (d' + 1)) :=
       Finset.sum_range_succ (fun a => g (2 * a)) (d' + 1)
-    have hL2 : ∑ a ∈ Finset.range (d' + 1), g (2 * a + 1) =
-        (∑ a ∈ Finset.range d', g (2 * a + 1)) + g (2 * d' + 1) :=
+    have hL2 : ∑ a ∈ range (d' + 1), g (2 * a + 1) =
+        (∑ a ∈ range d', g (2 * a + 1)) + g (2 * d' + 1) :=
       Finset.sum_range_succ (fun a => g (2 * a + 1)) d'
-    have hR : ∑ k ∈ Finset.range (2 * (d' + 1) + 1), g k =
-        (∑ k ∈ Finset.range (2 * d' + 1), g k) + g (2 * d' + 1) + g (2 * (d' + 1)) := by
+    have hR : ∑ k ∈ range (2 * (d' + 1) + 1), g k =
+        (∑ k ∈ range (2 * d' + 1), g k) + g (2 * d' + 1) + g (2 * (d' + 1)) := by
       rw [show 2 * (d' + 1) + 1 = (2 * d' + 1 + 1) + 1 by omega,
           Finset.sum_range_succ g (2 * d' + 1 + 1),
           Finset.sum_range_succ g (2 * d' + 1),
@@ -437,19 +442,19 @@ lemma sum_even_odd_odd_len {R : Type*} [CommRing R] (d : ℕ) (g : ℕ → R) :
     ring
 
 lemma sum_even_odd_even_len {R : Type*} [CommRing R] (d : ℕ) (g : ℕ → R) :
-    (∑ a ∈ Finset.range (d + 1), g (2 * a)) + (∑ a ∈ Finset.range (d + 1), g (2 * a + 1)) =
-      ∑ k ∈ Finset.range (2 * d + 2), g k := by
+    (∑ a ∈ range (d + 1), g (2 * a)) + (∑ a ∈ range (d + 1), g (2 * a + 1)) =
+      ∑ k ∈ range (2 * d + 2), g k := by
   induction d with
   | zero => simp [Finset.sum_range_succ]
   | succ d' ih =>
-    have hL1 : ∑ a ∈ Finset.range (d' + 2), g (2 * a) =
-        (∑ a ∈ Finset.range (d' + 1), g (2 * a)) + g (2 * (d' + 1)) :=
+    have hL1 : ∑ a ∈ range (d' + 2), g (2 * a) =
+        (∑ a ∈ range (d' + 1), g (2 * a)) + g (2 * (d' + 1)) :=
       Finset.sum_range_succ (fun a => g (2 * a)) (d' + 1)
-    have hL2 : ∑ a ∈ Finset.range (d' + 2), g (2 * a + 1) =
-        (∑ a ∈ Finset.range (d' + 1), g (2 * a + 1)) + g (2 * (d' + 1) + 1) :=
+    have hL2 : ∑ a ∈ range (d' + 2), g (2 * a + 1) =
+        (∑ a ∈ range (d' + 1), g (2 * a + 1)) + g (2 * (d' + 1) + 1) :=
       Finset.sum_range_succ (fun a => g (2 * a + 1)) (d' + 1)
-    have hR : ∑ k ∈ Finset.range (2 * (d' + 1) + 2), g k =
-        (∑ k ∈ Finset.range (2 * d' + 2), g k) + g (2 * (d' + 1)) + g (2 * (d' + 1) + 1) := by
+    have hR : ∑ k ∈ range (2 * (d' + 1) + 2), g k =
+        (∑ k ∈ range (2 * d' + 2), g k) + g (2 * (d' + 1)) + g (2 * (d' + 1) + 1) := by
       rw [show 2 * (d' + 1) + 2 = (2 * d' + 2 + 1) + 1 by omega,
           Finset.sum_range_succ g (2 * d' + 2 + 1),
           Finset.sum_range_succ g (2 * d' + 2),
@@ -469,471 +474,471 @@ lemma signFlip_eq_zero_iff {F : Type} [Field F] {m : ℕ} {c : Fin m → F}
   · intro h; subst h; exact CliffordAlg.ext fun S => by simp [signFlip]
 
 lemma invCount_castSucc {m : ℕ} (S T : Finset (Fin m)) :
-    invCount (S.map Fin.castSuccEmb) (T.map Fin.castSuccEmb) = invCount S T := by
+    invCount (S.map castSuccEmb) (T.map castSuccEmb) = invCount S T := by
   unfold invCount
   rw [Finset.sum_map]
-  refine Finset.sum_congr rfl fun i _ => ?_
-  have hfilt : (T.map Fin.castSuccEmb).filter (· < Fin.castSuccEmb i) =
-      (T.filter (· < i)).map Fin.castSuccEmb := by
+  refine sum_congr rfl fun i _ => ?_
+  have hfilt : (T.map castSuccEmb).filter (· < castSuccEmb i) =
+      (T.filter (· < i)).map castSuccEmb := by
     ext x
-    rw [Finset.mem_filter, Finset.mem_map, Finset.mem_map]
+    rw [mem_filter, mem_map, mem_map]
     constructor
     · rintro ⟨⟨j, hj, rfl⟩, hlt⟩
-      exact ⟨j, Finset.mem_filter.mpr ⟨hj, Fin.castSucc_lt_castSucc_iff.mp hlt⟩, rfl⟩
+      exact ⟨j, mem_filter.mpr ⟨hj, Fin.castSucc_lt_castSucc_iff.mp hlt⟩, rfl⟩
     · rintro ⟨j, hj, rfl⟩
-      obtain ⟨hjT, hlt⟩ := Finset.mem_filter.mp hj
+      obtain ⟨hjT, hlt⟩ := mem_filter.mp hj
       exact ⟨⟨j, hjT, rfl⟩, Fin.castSucc_lt_castSucc_iff.mpr hlt⟩
-  rw [hfilt, Finset.card_map]
+  rw [hfilt, card_map]
 
 lemma invCount_castSucc_insert_right {m : ℕ} (S T : Finset (Fin m)) :
-    invCount (S.map Fin.castSuccEmb) (insert (Fin.last m) (T.map Fin.castSuccEmb)) =
+    invCount (S.map castSuccEmb) (insert (last m) (T.map castSuccEmb)) =
       invCount S T := by
   rw [← invCount_castSucc S T]
   unfold invCount
-  refine Finset.sum_congr rfl fun x hx => ?_
-  obtain ⟨i, _, rfl⟩ := Finset.mem_map.mp hx
-  have hnotlt : ¬ (Fin.last m < Fin.castSuccEmb i) := not_lt.mpr (Fin.le_last _)
+  refine sum_congr rfl fun x hx => ?_
+  obtain ⟨i, _, rfl⟩ := mem_map.mp hx
+  have hnotlt : ¬ (last m < castSuccEmb i) := not_lt.mpr (Fin.le_last _)
   rw [Finset.filter_insert, if_neg hnotlt]
 
 lemma invCount_castSucc_insert_left {m : ℕ} (S T : Finset (Fin m)) :
-    invCount (insert (Fin.last m) (S.map Fin.castSuccEmb)) (T.map Fin.castSuccEmb) =
+    invCount (insert (last m) (S.map castSuccEmb)) (T.map castSuccEmb) =
       T.card + invCount S T := by
   unfold invCount
-  have hnotmem : Fin.last m ∉ S.map Fin.castSuccEmb := by
-    simp [Fin.castSucc_ne_last]
-  rw [Finset.sum_insert hnotmem]
-  have hfilt : (T.map Fin.castSuccEmb).filter (· < Fin.last m) = T.map Fin.castSuccEmb := by
+  have hnotmem : last m ∉ S.map castSuccEmb := by
+    simp [castSucc_ne_last]
+  rw [sum_insert hnotmem]
+  have hfilt : (T.map castSuccEmb).filter (· < last m) = T.map castSuccEmb := by
     rw [Finset.filter_eq_self]
     intro x hx
-    obtain ⟨j, _, rfl⟩ := Finset.mem_map.mp hx
+    obtain ⟨j, _, rfl⟩ := mem_map.mp hx
     exact Fin.castSucc_lt_last j
-  rw [hfilt, Finset.card_map]
+  rw [hfilt, card_map]
   congr 1
   exact invCount_castSucc S T
 
 lemma invCount_castSucc_insert_both {m : ℕ} (S T : Finset (Fin m)) :
-    invCount (insert (Fin.last m) (S.map Fin.castSuccEmb))
-      (insert (Fin.last m) (T.map Fin.castSuccEmb)) = T.card + invCount S T := by
+    invCount (insert (last m) (S.map castSuccEmb))
+      (insert (last m) (T.map castSuccEmb)) = T.card + invCount S T := by
   unfold invCount
-  have hnotmem : Fin.last m ∉ S.map Fin.castSuccEmb := by
-    simp [Fin.castSucc_ne_last]
-  rw [Finset.sum_insert hnotmem]
-  have hfilt : (insert (Fin.last m) (T.map Fin.castSuccEmb)).filter (· < Fin.last m) =
-      T.map Fin.castSuccEmb := by
+  have hnotmem : last m ∉ S.map castSuccEmb := by
+    simp [castSucc_ne_last]
+  rw [sum_insert hnotmem]
+  have hfilt : (insert (last m) (T.map castSuccEmb)).filter (· < last m) =
+      T.map castSuccEmb := by
     rw [Finset.filter_insert, if_neg (lt_irrefl _), Finset.filter_eq_self]
     intro x hx
-    obtain ⟨j, _, rfl⟩ := Finset.mem_map.mp hx
+    obtain ⟨j, _, rfl⟩ := mem_map.mp hx
     exact Fin.castSucc_lt_last j
-  rw [hfilt, Finset.card_map]
+  rw [hfilt, card_map]
   congr 1
   exact invCount_castSucc_insert_right S T
 
 lemma prod_snoc_map {K : Type} [CommRing K] {m : ℕ} (c : Fin m → K) (t : K)
     (A : Finset (Fin m)) :
-    (∏ x ∈ A.map Fin.castSuccEmb, Fin.snoc c t x) = ∏ i ∈ A, c i := by
+    (∏ x ∈ A.map castSuccEmb, snoc c t x) = ∏ i ∈ A, c i := by
   rw [Finset.prod_map]
-  refine Finset.prod_congr rfl fun i _ => ?_
-  simp [Fin.snoc_castSucc]
+  refine prod_congr rfl fun i _ => ?_
+  simp [snoc_castSucc]
 
 lemma inter_castSucc {m : ℕ} (S T : Finset (Fin m)) :
-    S.map Fin.castSuccEmb ∩ T.map Fin.castSuccEmb = (S ∩ T).map Fin.castSuccEmb := by
-  ext x; simp only [Finset.mem_inter, Finset.mem_map]
+    S.map castSuccEmb ∩ T.map castSuccEmb = (S ∩ T).map castSuccEmb := by
+  ext x; simp only [mem_inter, mem_map]
   constructor
   · rintro ⟨⟨i, hi, rfl⟩, ⟨j, hj, hij⟩⟩
-    have : j = i := Fin.castSuccEmb.injective hij
+    have : j = i := castSuccEmb.injective hij
     subst this; exact ⟨j, ⟨hi, hj⟩, rfl⟩
   · rintro ⟨i, ⟨hiS, hiT⟩, rfl⟩
     exact ⟨⟨i, hiS, rfl⟩, ⟨i, hiT, rfl⟩⟩
 
 lemma inter_castSucc_insert_right {m : ℕ} (S T : Finset (Fin m)) :
-    S.map Fin.castSuccEmb ∩ insert (Fin.last m) (T.map Fin.castSuccEmb) =
-      (S ∩ T).map Fin.castSuccEmb := by
+    S.map castSuccEmb ∩ insert (last m) (T.map castSuccEmb) =
+      (S ∩ T).map castSuccEmb := by
   rw [← inter_castSucc S T]
   ext x
-  simp only [Finset.mem_inter, Finset.mem_insert, Finset.mem_map]
+  simp only [mem_inter, mem_insert, mem_map]
   constructor
   · rintro ⟨⟨i, hi, rfl⟩, hlast | hT⟩
-    · exact absurd hlast (Fin.castSucc_ne_last i)
+    · exact absurd hlast (castSucc_ne_last i)
     · exact ⟨⟨i, hi, rfl⟩, hT⟩
   · rintro ⟨hS, hT⟩
     exact ⟨hS, Or.inr hT⟩
 
 lemma inter_castSucc_insert_left {m : ℕ} (S T : Finset (Fin m)) :
-    insert (Fin.last m) (S.map Fin.castSuccEmb) ∩ T.map Fin.castSuccEmb =
-      (S ∩ T).map Fin.castSuccEmb := by
-  rw [Finset.inter_comm, inter_castSucc_insert_right, Finset.inter_comm]
+    insert (last m) (S.map castSuccEmb) ∩ T.map castSuccEmb =
+      (S ∩ T).map castSuccEmb := by
+  rw [inter_comm, inter_castSucc_insert_right, inter_comm]
 
 lemma inter_castSucc_insert_both {m : ℕ} (S T : Finset (Fin m)) :
-    insert (Fin.last m) (S.map Fin.castSuccEmb) ∩ insert (Fin.last m) (T.map Fin.castSuccEmb) =
-      insert (Fin.last m) ((S ∩ T).map Fin.castSuccEmb) := by
+    insert (last m) (S.map castSuccEmb) ∩ insert (last m) (T.map castSuccEmb) =
+      insert (last m) ((S ∩ T).map castSuccEmb) := by
   ext x
-  simp only [Finset.mem_inter, Finset.mem_insert]
+  simp only [mem_inter, mem_insert]
   rw [← inter_castSucc S T]
-  simp only [Finset.mem_inter]
+  simp only [mem_inter]
   tauto
 
 lemma symmDiff_castSucc {m : ℕ} (S T : Finset (Fin m)) :
-    symmDiff (S.map Fin.castSuccEmb) (T.map Fin.castSuccEmb) =
-      (symmDiff S T).map Fin.castSuccEmb := by
+    symmDiff (S.map castSuccEmb) (T.map castSuccEmb) =
+      (symmDiff S T).map castSuccEmb := by
   ext x
-  simp only [Finset.mem_symmDiff, Finset.mem_map]
+  simp only [mem_symmDiff, mem_map]
   constructor
   · rintro (⟨⟨i, hi, rfl⟩, hT⟩ | ⟨⟨i, hi, rfl⟩, hS⟩)
     · refine ⟨i, Or.inl ⟨hi, fun h => hT ⟨i, h, rfl⟩⟩, rfl⟩
     · refine ⟨i, Or.inr ⟨hi, fun h => hS ⟨i, h, rfl⟩⟩, rfl⟩
   · rintro ⟨i, ⟨hiS, hiT⟩ | ⟨hiT, hiS⟩, rfl⟩
     · left; refine ⟨⟨i, hiS, rfl⟩, ?_⟩
-      rintro ⟨j, hj, hji⟩; exact hiT (Fin.castSuccEmb.injective hji ▸ hj)
+      rintro ⟨j, hj, hji⟩; exact hiT (castSuccEmb.injective hji ▸ hj)
     · right; refine ⟨⟨i, hiT, rfl⟩, ?_⟩
-      rintro ⟨j, hj, hji⟩; exact hiS (Fin.castSuccEmb.injective hji ▸ hj)
+      rintro ⟨j, hj, hji⟩; exact hiS (castSuccEmb.injective hji ▸ hj)
 
 lemma symmDiff_castSucc_insert_right {m : ℕ} (S T : Finset (Fin m)) :
-    symmDiff (S.map Fin.castSuccEmb) (insert (Fin.last m) (T.map Fin.castSuccEmb)) =
-      insert (Fin.last m) ((symmDiff S T).map Fin.castSuccEmb) := by
+    symmDiff (S.map castSuccEmb) (insert (last m) (T.map castSuccEmb)) =
+      insert (last m) ((symmDiff S T).map castSuccEmb) := by
   rw [← symmDiff_castSucc S T]
   ext x
-  have hnotS : Fin.last m ∉ S.map Fin.castSuccEmb := by simp [Fin.castSucc_ne_last]
-  by_cases hx : x = Fin.last m
-  · subst hx; simp [Finset.mem_symmDiff, hnotS]
-  · simp [Finset.mem_symmDiff, hx]
+  have hnotS : last m ∉ S.map castSuccEmb := by simp [castSucc_ne_last]
+  by_cases hx : x = last m
+  · subst hx; simp [mem_symmDiff, hnotS]
+  · simp [mem_symmDiff, hx]
 
 lemma symmDiff_castSucc_insert_left {m : ℕ} (S T : Finset (Fin m)) :
-    symmDiff (insert (Fin.last m) (S.map Fin.castSuccEmb)) (T.map Fin.castSuccEmb) =
-      insert (Fin.last m) ((symmDiff S T).map Fin.castSuccEmb) := by
+    symmDiff (insert (last m) (S.map castSuccEmb)) (T.map castSuccEmb) =
+      insert (last m) ((symmDiff S T).map castSuccEmb) := by
   rw [symmDiff_comm, symmDiff_castSucc_insert_right, symmDiff_comm]
 
 lemma symmDiff_castSucc_insert_both {m : ℕ} (S T : Finset (Fin m)) :
-    symmDiff (insert (Fin.last m) (S.map Fin.castSuccEmb))
-      (insert (Fin.last m) (T.map Fin.castSuccEmb)) = (symmDiff S T).map Fin.castSuccEmb := by
+    symmDiff (insert (last m) (S.map castSuccEmb))
+      (insert (last m) (T.map castSuccEmb)) = (symmDiff S T).map castSuccEmb := by
   rw [← symmDiff_castSucc S T]
   ext x
-  have hnotS : Fin.last m ∉ S.map Fin.castSuccEmb := by simp [Fin.castSucc_ne_last]
-  have hnotT : Fin.last m ∉ T.map Fin.castSuccEmb := by simp [Fin.castSucc_ne_last]
-  by_cases hx : x = Fin.last m
-  · subst hx; simp [Finset.mem_symmDiff, hnotS, hnotT]
-  · simp [Finset.mem_symmDiff, hx]
+  have hnotS : last m ∉ S.map castSuccEmb := by simp [castSucc_ne_last]
+  have hnotT : last m ∉ T.map castSuccEmb := by simp [castSucc_ne_last]
+  by_cases hx : x = last m
+  · subst hx; simp [mem_symmDiff, hnotS, hnotT]
+  · simp [mem_symmDiff, hx]
 
 /-- Sum over `Finset (Fin (m + 1))` splits into subsets without/with `Fin.last m`. -/
 lemma sum_finset_succ {M : Type*} [AddCommMonoid M] {m : ℕ} (f : Finset (Fin (m + 1)) → M) :
     ∑ U : Finset (Fin (m + 1)), f U =
-      (∑ S : Finset (Fin m), f (S.map Fin.castSuccEmb)) +
-      (∑ S : Finset (Fin m), f (insert (Fin.last m) (S.map Fin.castSuccEmb))) := by
-  have hpart : (Finset.univ : Finset (Finset (Fin (m + 1)))) =
-      (Finset.univ.filter (fun U => Fin.last m ∉ U)) ∪
-      (Finset.univ.filter (fun U => Fin.last m ∈ U)) := by
+      (∑ S : Finset (Fin m), f (S.map castSuccEmb)) +
+      (∑ S : Finset (Fin m), f (insert (last m) (S.map castSuccEmb))) := by
+  have hpart : (univ : Finset (Finset (Fin (m + 1)))) =
+      (univ.filter (fun U => last m ∉ U)) ∪
+      (univ.filter (fun U => last m ∈ U)) := by
     ext U; simp; tauto
   have hdisj : Disjoint
-      (Finset.univ.filter (fun U : Finset (Fin (m + 1)) => Fin.last m ∉ U))
-      (Finset.univ.filter (fun U : Finset (Fin (m + 1)) => Fin.last m ∈ U)) := by
+      (univ.filter (fun U : Finset (Fin (m + 1)) => last m ∉ U))
+      (univ.filter (fun U : Finset (Fin (m + 1)) => last m ∈ U)) := by
     rw [Finset.disjoint_filter]
     intro U _ h1 h2; exact h1 h2
   rw [hpart, Finset.sum_union hdisj]
   congr 1
-  · refine (Finset.sum_nbij'
-      (fun S : Finset (Fin m) => S.map Fin.castSuccEmb)
-      (fun U : Finset (Fin (m + 1)) => Finset.univ.filter (fun i : Fin m => i.castSucc ∈ U))
+  · refine (sum_nbij'
+      (fun S : Finset (Fin m) => S.map castSuccEmb)
+      (fun U : Finset (Fin (m + 1)) => univ.filter (fun i : Fin m => i.castSucc ∈ U))
       ?_ ?_ ?_ ?_ (fun _ _ => rfl)).symm
-    · intro S _; simp [Fin.castSucc_ne_last]
-    · intro U _; exact Finset.mem_univ _
+    · intro S _; simp [castSucc_ne_last]
+    · intro U _; exact mem_univ _
     · intro S _; ext i; simp
     · intro U hU
-      simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hU
+      simp only [mem_filter, mem_univ, true_and] at hU
       ext x
-      refine Fin.lastCases ?_ (fun i => ?_) x
-      · simp [hU, Fin.castSucc_ne_last]
+      refine lastCases ?_ (fun i => ?_) x
+      · simp [hU, castSucc_ne_last]
       · simp
-  · refine (Finset.sum_nbij'
-      (fun S : Finset (Fin m) => insert (Fin.last m) (S.map Fin.castSuccEmb))
-      (fun U : Finset (Fin (m + 1)) => Finset.univ.filter (fun i : Fin m => i.castSucc ∈ U))
+  · refine (sum_nbij'
+      (fun S : Finset (Fin m) => insert (last m) (S.map castSuccEmb))
+      (fun U : Finset (Fin (m + 1)) => univ.filter (fun i : Fin m => i.castSucc ∈ U))
       ?_ ?_ ?_ ?_ (fun _ _ => rfl)).symm
     · intro S _; simp
-    · intro U _; exact Finset.mem_univ _
-    · intro S _; ext i; simp [Fin.castSucc_ne_last]
+    · intro U _; exact mem_univ _
+    · intro S _; ext i; simp [castSucc_ne_last]
     · intro U hU
-      simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hU
+      simp only [mem_filter, mem_univ, true_and] at hU
       ext x
-      refine Fin.lastCases ?_ (fun i => ?_) x
+      refine lastCases ?_ (fun i => ?_) x
       · simp [hU]
-      · simp [Fin.castSucc_ne_last]
+      · simp [castSucc_ne_last]
 
 /-- Twisted-polynomial degree decomposition of `CliffordAlg (Polynomial F) (m + 1) c_poly`. -/
 def comp {F : Type} [Field F] {m : ℕ} {c : Fin m → F}
-    (z : CliffordAlg (Polynomial F) (m + 1) (Fin.snoc (Polynomial.C ∘ c) Polynomial.X))
+    (z : CliffordAlg (Polynomial F) (m + 1) (snoc (Polynomial.C ∘ c) Polynomial.X))
     (n : ℕ) : CliffordAlg F m c :=
   if Even n then
-    ⟨fun S => (z.val (S.map Fin.castSuccEmb)).coeff (n / 2)⟩
+    ⟨fun S => (z.val (S.map castSuccEmb)).coeff (n / 2)⟩
   else
-    ⟨fun S => (z.val (insert (Fin.last m) (S.map Fin.castSuccEmb))).coeff (n / 2)⟩
+    ⟨fun S => (z.val (insert (last m) (S.map castSuccEmb))).coeff (n / 2)⟩
 
 lemma comp_two_mul {F : Type} [Field F] {m : ℕ} {c : Fin m → F}
-    (z : CliffordAlg (Polynomial F) (m + 1) (Fin.snoc (Polynomial.C ∘ c) Polynomial.X))
+    (z : CliffordAlg (Polynomial F) (m + 1) (snoc (Polynomial.C ∘ c) Polynomial.X))
     (d : ℕ) (S : Finset (Fin m)) :
-    (comp z (2 * d)).val S = (z.val (S.map Fin.castSuccEmb)).coeff d := by
+    (comp z (2 * d)).val S = (z.val (S.map castSuccEmb)).coeff d := by
   have he : Even (2 * d) := ⟨d, by ring⟩
   simp [comp, he]
 
 lemma comp_two_mul_add_one {F : Type} [Field F] {m : ℕ} {c : Fin m → F}
-    (z : CliffordAlg (Polynomial F) (m + 1) (Fin.snoc (Polynomial.C ∘ c) Polynomial.X))
+    (z : CliffordAlg (Polynomial F) (m + 1) (snoc (Polynomial.C ∘ c) Polynomial.X))
     (d : ℕ) (S : Finset (Fin m)) :
     (comp z (2 * d + 1)).val S =
-      (z.val (insert (Fin.last m) (S.map Fin.castSuccEmb))).coeff d := by
+      (z.val (insert (last m) (S.map castSuccEmb))).coeff d := by
   have ho : ¬ Even (2 * d + 1) := by
     rw [Nat.not_even_iff_odd]; exact ⟨d, rfl⟩
   have hdiv : (2 * d + 1) / 2 = d := by omega
   simp [comp, ho, hdiv]
 
 lemma comp_mul {F : Type} [Field F] {m : ℕ} {c : Fin m → F}
-    (x y : CliffordAlg (Polynomial F) (m + 1) (Fin.snoc (Polynomial.C ∘ c) Polynomial.X))
+    (x y : CliffordAlg (Polynomial F) (m + 1) (snoc (Polynomial.C ∘ c) Polynomial.X))
     (n : ℕ) :
     comp (x * y) n =
-      ∑ k ∈ Finset.range (n + 1),
+      ∑ k ∈ range (n + 1),
         comp x k * (if Odd k then signFlip (comp y (n - k)) else comp y (n - k)) := by
-  let cP : Fin (m + 1) → Polynomial F := Fin.snoc (Polynomial.C ∘ c) Polynomial.X
+  let cP : Fin (m + 1) → Polynomial F := snoc (Polynomial.C ∘ c) Polynomial.X
   have hw00 : ∀ S T : Finset (Fin m),
-      cliffWeight cP (S.map Fin.castSuccEmb) (T.map Fin.castSuccEmb) =
+      cliffWeight cP (S.map castSuccEmb) (T.map castSuccEmb) =
         Polynomial.C (cliffWeight c S T) := by
     intro S T
     unfold cliffWeight cliffSign
     rw [invCount_castSucc, inter_castSucc, prod_snoc_map]
     simp [map_mul, map_prod]
   have hw01 : ∀ S T : Finset (Fin m),
-      cliffWeight cP (S.map Fin.castSuccEmb) (insert (Fin.last m) (T.map Fin.castSuccEmb)) =
+      cliffWeight cP (S.map castSuccEmb) (insert (last m) (T.map castSuccEmb)) =
         Polynomial.C (cliffWeight c S T) := by
     intro S T
     unfold cliffWeight cliffSign
     rw [invCount_castSucc_insert_right, inter_castSucc_insert_right, prod_snoc_map]
     simp [map_mul, map_prod]
   have hw10 : ∀ S T : Finset (Fin m),
-      cliffWeight cP (insert (Fin.last m) (S.map Fin.castSuccEmb)) (T.map Fin.castSuccEmb) =
+      cliffWeight cP (insert (last m) (S.map castSuccEmb)) (T.map castSuccEmb) =
         Polynomial.C (cliffWeight c S T * (-1 : F) ^ T.card) := by
     intro S T
     unfold cliffWeight cliffSign
     rw [invCount_castSucc_insert_left, inter_castSucc_insert_left, prod_snoc_map, pow_add]
-    simp only [Int.cast_mul, Int.cast_pow, Int.cast_neg, Int.cast_one, map_mul, map_pow,
-      map_neg, map_one, map_prod, Function.comp_apply]
+    simp only [Int.cast_mul, Int.cast_pow, cast_neg, Int.cast_one, map_mul, map_pow,
+      map_neg, map_one, map_prod, comp_apply]
     ring
   have hw11 : ∀ S T : Finset (Fin m),
-      cliffWeight cP (insert (Fin.last m) (S.map Fin.castSuccEmb))
-        (insert (Fin.last m) (T.map Fin.castSuccEmb)) =
+      cliffWeight cP (insert (last m) (S.map castSuccEmb))
+        (insert (last m) (T.map castSuccEmb)) =
         Polynomial.X * Polynomial.C (cliffWeight c S T * (-1 : F) ^ T.card) := by
     intro S T
     unfold cliffWeight cliffSign
     rw [invCount_castSucc_insert_both, inter_castSucc_insert_both, pow_add]
-    have hnotmem : Fin.last m ∉ (S ∩ T).map Fin.castSuccEmb := by simp [Fin.castSucc_ne_last]
+    have hnotmem : last m ∉ (S ∩ T).map castSuccEmb := by simp [castSucc_ne_last]
     rw [Finset.prod_insert hnotmem, prod_snoc_map]
-    have hlast : cP (Fin.last m) = Polynomial.X := by simp [cP]
+    have hlast : cP (last m) = Polynomial.X := by simp [cP]
     rw [hlast]
-    simp only [Int.cast_mul, Int.cast_pow, Int.cast_neg, Int.cast_one, map_mul, map_pow,
-      map_neg, map_one, map_prod, Function.comp_apply]
+    simp only [Int.cast_mul, Int.cast_pow, cast_neg, Int.cast_one, map_mul, map_pow,
+      map_neg, map_one, map_prod, comp_apply]
     ring
   refine CliffordAlg.ext fun U => ?_
   rw [CliffordAlg.sum_val]
   rcases Nat.even_or_odd n with ⟨d, rfl⟩ | ⟨d, rfl⟩
   · -- Case n = 2 * d (even)
     rw [show d + d = 2 * d by omega, comp_two_mul, CliffordAlg.mul_val, sum_finset_succ,
-        Polynomial.coeff_add, Polynomial.finsetSum_coeff, Polynomial.finsetSum_coeff]
+        Polynomial.coeff_add, finsetSum_coeff, finsetSum_coeff]
     have hL1 : ∑ S : Finset (Fin m),
-        (cliffWeight cP (S.map Fin.castSuccEmb) (symmDiff (S.map Fin.castSuccEmb) (U.map Fin.castSuccEmb)) *
-          x.val (S.map Fin.castSuccEmb) *
-          y.val (symmDiff (S.map Fin.castSuccEmb) (U.map Fin.castSuccEmb))).coeff d =
-        ∑ a ∈ Finset.range (d + 1), (comp x (2 * a) * comp y (2 * (d - a))).val U := by
+        (cliffWeight cP (S.map castSuccEmb) (symmDiff (S.map castSuccEmb) (U.map castSuccEmb)) *
+          x.val (S.map castSuccEmb) *
+          y.val (symmDiff (S.map castSuccEmb) (U.map castSuccEmb))).coeff d =
+        ∑ a ∈ range (d + 1), (comp x (2 * a) * comp y (2 * (d - a))).val U := by
       have hterm : ∀ S : Finset (Fin m),
-          (cliffWeight cP (S.map Fin.castSuccEmb) (symmDiff (S.map Fin.castSuccEmb) (U.map Fin.castSuccEmb)) *
-            x.val (S.map Fin.castSuccEmb) *
-            y.val (symmDiff (S.map Fin.castSuccEmb) (U.map Fin.castSuccEmb))).coeff d =
-          ∑ a ∈ Finset.range (d + 1),
+          (cliffWeight cP (S.map castSuccEmb) (symmDiff (S.map castSuccEmb) (U.map castSuccEmb)) *
+            x.val (S.map castSuccEmb) *
+            y.val (symmDiff (S.map castSuccEmb) (U.map castSuccEmb))).coeff d =
+          ∑ a ∈ range (d + 1),
             cliffWeight c S (symmDiff S U) * (comp x (2 * a)).val S *
               (comp y (2 * (d - a))).val (symmDiff S U) := by
         intro S
-        rw [symmDiff_castSucc, hw00, mul_assoc, Polynomial.coeff_C_mul, Polynomial.coeff_mul,
+        rw [symmDiff_castSucc, hw00, mul_assoc, coeff_C_mul, Polynomial.coeff_mul,
             Finset.Nat.sum_antidiagonal_eq_sum_range_succ
-              (fun i j => (x.val (S.map Fin.castSuccEmb)).coeff i *
-                (y.val ((symmDiff S U).map Fin.castSuccEmb)).coeff j) d,
-            Finset.mul_sum]
-        refine Finset.sum_congr rfl fun a _ => ?_
+              (fun i j => (x.val (S.map castSuccEmb)).coeff i *
+                (y.val ((symmDiff S U).map castSuccEmb)).coeff j) d,
+            mul_sum]
+        refine sum_congr rfl fun a _ => ?_
         rw [comp_two_mul, comp_two_mul]; ring
       simp_rw [hterm]
-      rw [Finset.sum_comm]
-      refine Finset.sum_congr rfl fun a _ => rfl
+      rw [sum_comm]
+      refine sum_congr rfl fun a _ => rfl
     have hL2 : ∑ S : Finset (Fin m),
-        (cliffWeight cP (insert (Fin.last m) (S.map Fin.castSuccEmb))
-            (symmDiff (insert (Fin.last m) (S.map Fin.castSuccEmb)) (U.map Fin.castSuccEmb)) *
-          x.val (insert (Fin.last m) (S.map Fin.castSuccEmb)) *
-          y.val (symmDiff (insert (Fin.last m) (S.map Fin.castSuccEmb)) (U.map Fin.castSuccEmb))).coeff d =
-        ∑ a ∈ Finset.range d, (comp x (2 * a + 1) * signFlip (comp y (2 * (d - 1 - a) + 1))).val U := by
+        (cliffWeight cP (insert (last m) (S.map castSuccEmb))
+            (symmDiff (insert (last m) (S.map castSuccEmb)) (U.map castSuccEmb)) *
+          x.val (insert (last m) (S.map castSuccEmb)) *
+          y.val (symmDiff (insert (last m) (S.map castSuccEmb)) (U.map castSuccEmb))).coeff d =
+        ∑ a ∈ range d, (comp x (2 * a + 1) * signFlip (comp y (2 * (d - 1 - a) + 1))).val U := by
       cases d with
       | zero =>
         simp only [Finset.range_zero, Finset.sum_empty]
-        refine Finset.sum_eq_zero fun S _ => ?_
+        refine sum_eq_zero fun S _ => ?_
         rw [symmDiff_castSucc_insert_left, hw11, mul_assoc, mul_assoc, Polynomial.coeff_X_mul_zero]
       | succ d' =>
         have hterm : ∀ S : Finset (Fin m),
-            (cliffWeight cP (insert (Fin.last m) (S.map Fin.castSuccEmb))
-                (symmDiff (insert (Fin.last m) (S.map Fin.castSuccEmb)) (U.map Fin.castSuccEmb)) *
-              x.val (insert (Fin.last m) (S.map Fin.castSuccEmb)) *
-              y.val (symmDiff (insert (Fin.last m) (S.map Fin.castSuccEmb)) (U.map Fin.castSuccEmb))).coeff (d' + 1) =
-            ∑ a ∈ Finset.range (d' + 1),
+            (cliffWeight cP (insert (last m) (S.map castSuccEmb))
+                (symmDiff (insert (last m) (S.map castSuccEmb)) (U.map castSuccEmb)) *
+              x.val (insert (last m) (S.map castSuccEmb)) *
+              y.val (symmDiff (insert (last m) (S.map castSuccEmb)) (U.map castSuccEmb))).coeff (d' + 1) =
+            ∑ a ∈ range (d' + 1),
               cliffWeight c S (symmDiff S U) * (comp x (2 * a + 1)).val S *
                 (signFlip (comp y (2 * (d' - a) + 1))).val (symmDiff S U) := by
           intro S
           rw [symmDiff_castSucc_insert_left, hw11, mul_assoc, mul_assoc, Polynomial.coeff_X_mul,
-              Polynomial.coeff_C_mul, Polynomial.coeff_mul,
+              coeff_C_mul, Polynomial.coeff_mul,
               Finset.Nat.sum_antidiagonal_eq_sum_range_succ
-                (fun i j => (x.val (insert (Fin.last m) (S.map Fin.castSuccEmb))).coeff i *
-                  (y.val (insert (Fin.last m) ((symmDiff S U).map Fin.castSuccEmb))).coeff j) d',
-              Finset.mul_sum]
-          refine Finset.sum_congr rfl fun a _ => ?_
+                (fun i j => (x.val (insert (last m) (S.map castSuccEmb))).coeff i *
+                  (y.val (insert (last m) ((symmDiff S U).map castSuccEmb))).coeff j) d',
+              mul_sum]
+          refine sum_congr rfl fun a _ => ?_
           rw [comp_two_mul_add_one, signFlip_val, comp_two_mul_add_one]
           ring
         simp_rw [hterm]
-        rw [Finset.sum_comm]
-        refine Finset.sum_congr rfl fun a _ => ?_
+        rw [sum_comm]
+        refine sum_congr rfl fun a _ => ?_
         simp [CliffordAlg.mul_val]
     rw [hL1, hL2]
     rw [← sum_even_odd_odd_len d (fun k => (comp x k * (if Odd k then signFlip (comp y (2 * d - k)) else comp y (2 * d - k))).val U)]
     congr 1
-    · refine Finset.sum_congr rfl fun a ha => ?_
-      have had : a ≤ d := Nat.lt_succ_iff.mp (Finset.mem_range.mp ha)
+    · refine sum_congr rfl fun a ha => ?_
+      have had : a ≤ d := Nat.lt_succ_iff.mp (mem_range.mp ha)
       have hnotodd : ¬ Odd (2 * a) := Nat.not_odd_iff_even.mpr ⟨a, by ring⟩
       have hsub : 2 * d - 2 * a = 2 * (d - a) := by omega
       simp [hnotodd, hsub]
-    · refine Finset.sum_congr rfl fun a ha => ?_
-      have had : a < d := Finset.mem_range.mp ha
+    · refine sum_congr rfl fun a ha => ?_
+      have had : a < d := mem_range.mp ha
       have hodd : Odd (2 * a + 1) := ⟨a, rfl⟩
       have hsub : 2 * d - (2 * a + 1) = 2 * (d - 1 - a) + 1 := by omega
       simp [hodd, hsub]
   · -- Case n = 2 * d + 1 (odd)
     rw [comp_two_mul_add_one, CliffordAlg.mul_val, sum_finset_succ,
-        Polynomial.coeff_add, Polynomial.finsetSum_coeff, Polynomial.finsetSum_coeff]
+        Polynomial.coeff_add, finsetSum_coeff, finsetSum_coeff]
     have hL1 : ∑ S : Finset (Fin m),
-        (cliffWeight cP (S.map Fin.castSuccEmb)
-            (symmDiff (S.map Fin.castSuccEmb) (insert (Fin.last m) (U.map Fin.castSuccEmb))) *
-          x.val (S.map Fin.castSuccEmb) *
-          y.val (symmDiff (S.map Fin.castSuccEmb) (insert (Fin.last m) (U.map Fin.castSuccEmb)))).coeff d =
-        ∑ a ∈ Finset.range (d + 1), (comp x (2 * a) * comp y (2 * (d - a) + 1)).val U := by
+        (cliffWeight cP (S.map castSuccEmb)
+            (symmDiff (S.map castSuccEmb) (insert (last m) (U.map castSuccEmb))) *
+          x.val (S.map castSuccEmb) *
+          y.val (symmDiff (S.map castSuccEmb) (insert (last m) (U.map castSuccEmb)))).coeff d =
+        ∑ a ∈ range (d + 1), (comp x (2 * a) * comp y (2 * (d - a) + 1)).val U := by
       have hterm : ∀ S : Finset (Fin m),
-          (cliffWeight cP (S.map Fin.castSuccEmb)
-              (symmDiff (S.map Fin.castSuccEmb) (insert (Fin.last m) (U.map Fin.castSuccEmb))) *
-            x.val (S.map Fin.castSuccEmb) *
-            y.val (symmDiff (S.map Fin.castSuccEmb) (insert (Fin.last m) (U.map Fin.castSuccEmb)))).coeff d =
-          ∑ a ∈ Finset.range (d + 1),
+          (cliffWeight cP (S.map castSuccEmb)
+              (symmDiff (S.map castSuccEmb) (insert (last m) (U.map castSuccEmb))) *
+            x.val (S.map castSuccEmb) *
+            y.val (symmDiff (S.map castSuccEmb) (insert (last m) (U.map castSuccEmb)))).coeff d =
+          ∑ a ∈ range (d + 1),
             cliffWeight c S (symmDiff S U) * (comp x (2 * a)).val S *
               (comp y (2 * (d - a) + 1)).val (symmDiff S U) := by
         intro S
-        rw [symmDiff_castSucc_insert_right, hw01, mul_assoc, Polynomial.coeff_C_mul,
+        rw [symmDiff_castSucc_insert_right, hw01, mul_assoc, coeff_C_mul,
             Polynomial.coeff_mul,
             Finset.Nat.sum_antidiagonal_eq_sum_range_succ
-              (fun i j => (x.val (S.map Fin.castSuccEmb)).coeff i *
-                (y.val (insert (Fin.last m) ((symmDiff S U).map Fin.castSuccEmb))).coeff j) d,
-            Finset.mul_sum]
-        refine Finset.sum_congr rfl fun a _ => ?_
+              (fun i j => (x.val (S.map castSuccEmb)).coeff i *
+                (y.val (insert (last m) ((symmDiff S U).map castSuccEmb))).coeff j) d,
+            mul_sum]
+        refine sum_congr rfl fun a _ => ?_
         rw [comp_two_mul, comp_two_mul_add_one]; ring
       simp_rw [hterm]
-      rw [Finset.sum_comm]
-      refine Finset.sum_congr rfl fun a _ => rfl
+      rw [sum_comm]
+      refine sum_congr rfl fun a _ => rfl
     have hL2 : ∑ S : Finset (Fin m),
-        (cliffWeight cP (insert (Fin.last m) (S.map Fin.castSuccEmb))
-            (symmDiff (insert (Fin.last m) (S.map Fin.castSuccEmb))
-              (insert (Fin.last m) (U.map Fin.castSuccEmb))) *
-          x.val (insert (Fin.last m) (S.map Fin.castSuccEmb)) *
-          y.val (symmDiff (insert (Fin.last m) (S.map Fin.castSuccEmb))
-            (insert (Fin.last m) (U.map Fin.castSuccEmb)))).coeff d =
-        ∑ a ∈ Finset.range (d + 1), (comp x (2 * a + 1) * signFlip (comp y (2 * (d - a)))).val U := by
+        (cliffWeight cP (insert (last m) (S.map castSuccEmb))
+            (symmDiff (insert (last m) (S.map castSuccEmb))
+              (insert (last m) (U.map castSuccEmb))) *
+          x.val (insert (last m) (S.map castSuccEmb)) *
+          y.val (symmDiff (insert (last m) (S.map castSuccEmb))
+            (insert (last m) (U.map castSuccEmb)))).coeff d =
+        ∑ a ∈ range (d + 1), (comp x (2 * a + 1) * signFlip (comp y (2 * (d - a)))).val U := by
       have hterm : ∀ S : Finset (Fin m),
-          (cliffWeight cP (insert (Fin.last m) (S.map Fin.castSuccEmb))
-              (symmDiff (insert (Fin.last m) (S.map Fin.castSuccEmb))
-                (insert (Fin.last m) (U.map Fin.castSuccEmb))) *
-            x.val (insert (Fin.last m) (S.map Fin.castSuccEmb)) *
-            y.val (symmDiff (insert (Fin.last m) (S.map Fin.castSuccEmb))
-              (insert (Fin.last m) (U.map Fin.castSuccEmb)))).coeff d =
-          ∑ a ∈ Finset.range (d + 1),
+          (cliffWeight cP (insert (last m) (S.map castSuccEmb))
+              (symmDiff (insert (last m) (S.map castSuccEmb))
+                (insert (last m) (U.map castSuccEmb))) *
+            x.val (insert (last m) (S.map castSuccEmb)) *
+            y.val (symmDiff (insert (last m) (S.map castSuccEmb))
+              (insert (last m) (U.map castSuccEmb)))).coeff d =
+          ∑ a ∈ range (d + 1),
             cliffWeight c S (symmDiff S U) * (comp x (2 * a + 1)).val S *
               (signFlip (comp y (2 * (d - a)))).val (symmDiff S U) := by
         intro S
-        rw [symmDiff_castSucc_insert_both, hw10, mul_assoc, Polynomial.coeff_C_mul,
+        rw [symmDiff_castSucc_insert_both, hw10, mul_assoc, coeff_C_mul,
             Polynomial.coeff_mul,
             Finset.Nat.sum_antidiagonal_eq_sum_range_succ
-              (fun i j => (x.val (insert (Fin.last m) (S.map Fin.castSuccEmb))).coeff i *
-                (y.val ((symmDiff S U).map Fin.castSuccEmb)).coeff j) d,
-            Finset.mul_sum]
-        refine Finset.sum_congr rfl fun a _ => ?_
+              (fun i j => (x.val (insert (last m) (S.map castSuccEmb))).coeff i *
+                (y.val ((symmDiff S U).map castSuccEmb)).coeff j) d,
+            mul_sum]
+        refine sum_congr rfl fun a _ => ?_
         rw [comp_two_mul_add_one, signFlip_val, comp_two_mul]
         ring
       simp_rw [hterm]
-      rw [Finset.sum_comm]
-      refine Finset.sum_congr rfl fun a _ => rfl
+      rw [sum_comm]
+      refine sum_congr rfl fun a _ => rfl
     rw [hL1, hL2]
     rw [← sum_even_odd_even_len d (fun k => (comp x k * (if Odd k then signFlip (comp y (2 * d + 1 - k)) else comp y (2 * d + 1 - k))).val U)]
     congr 1
-    · refine Finset.sum_congr rfl fun a ha => ?_
-      have had : a ≤ d := Nat.lt_succ_iff.mp (Finset.mem_range.mp ha)
+    · refine sum_congr rfl fun a ha => ?_
+      have had : a ≤ d := Nat.lt_succ_iff.mp (mem_range.mp ha)
       have hnotodd : ¬ Odd (2 * a) := Nat.not_odd_iff_even.mpr ⟨a, by ring⟩
       have hsub : 2 * d + 1 - 2 * a = 2 * (d - a) + 1 := by omega
       simp [hnotodd, hsub]
-    · refine Finset.sum_congr rfl fun a ha => ?_
-      have had : a ≤ d := Nat.lt_succ_iff.mp (Finset.mem_range.mp ha)
+    · refine sum_congr rfl fun a ha => ?_
+      have had : a ≤ d := Nat.lt_succ_iff.mp (mem_range.mp ha)
       have hodd : Odd (2 * a + 1) := ⟨a, rfl⟩
       have hsub : 2 * d + 1 - (2 * a + 1) = 2 * (d - a) := by omega
       simp [hodd, hsub]
 
 lemma exists_max_comp {F : Type} [Field F] {m : ℕ} {c : Fin m → F}
-    (z : CliffordAlg (Polynomial F) (m + 1) (Fin.snoc (Polynomial.C ∘ c) Polynomial.X))
+    (z : CliffordAlg (Polynomial F) (m + 1) (snoc (Polynomial.C ∘ c) Polynomial.X))
     (hz : z ≠ 0) :
     ∃ d : ℕ, comp z d ≠ 0 ∧ ∀ k : ℕ, d < k → comp z k = 0 := by
-  let B : ℕ := Finset.univ.sup (fun U => (z.val U).natDegree)
+  let B : ℕ := univ.sup (fun U => (z.val U).natDegree)
   have hvanish : ∀ k : ℕ, 2 * B + 1 < k → comp z k = 0 := by
     intro k hk
     have hgt : B < k / 2 := by omega
     unfold comp
     split_ifs <;>
     · refine CliffordAlg.ext fun S => ?_
-      apply Polynomial.coeff_eq_zero_of_natDegree_lt
-      exact lt_of_le_of_lt (Finset.le_sup (f := fun U => (z.val U).natDegree) (Finset.mem_univ _)) hgt
-  have hne : ∃ k ∈ Finset.range (2 * B + 2), comp z k ≠ 0 := by
+      apply coeff_eq_zero_of_natDegree_lt
+      exact lt_of_le_of_lt (Finset.le_sup (f := fun U => (z.val U).natDegree) (mem_univ _)) hgt
+  have hne : ∃ k ∈ range (2 * B + 2), comp z k ≠ 0 := by
     by_contra hall
     push Not at hall
     apply hz
     refine CliffordAlg.ext fun U => ?_
     have hU : ∀ d : ℕ, (z.val U).coeff d = 0 := by
       intro d
-      by_cases hlast : Fin.last m ∈ U
-      · let S := Finset.univ.filter (fun i : Fin m => i.castSucc ∈ U)
-        have hUeq : U = insert (Fin.last m) (S.map Fin.castSuccEmb) := by
+      by_cases hlast : last m ∈ U
+      · let S := univ.filter (fun i : Fin m => i.castSucc ∈ U)
+        have hUeq : U = insert (last m) (S.map castSuccEmb) := by
           ext x
-          refine Fin.lastCases ?_ (fun i => ?_) x
+          refine lastCases ?_ (fun i => ?_) x
           · simp [hlast]
-          · simp [S, Fin.castSucc_ne_last]
+          · simp [S, castSucc_ne_last]
         rw [hUeq, ← comp_two_mul_add_one]
         by_cases hle : 2 * d + 1 < 2 * B + 2
-        · rw [hall (2 * d + 1) (Finset.mem_range.mpr hle)]; rfl
+        · rw [hall (2 * d + 1) (mem_range.mpr hle)]; rfl
         · rw [hvanish (2 * d + 1) (by omega)]; rfl
-      · let S := Finset.univ.filter (fun i : Fin m => i.castSucc ∈ U)
-        have hUeq : U = S.map Fin.castSuccEmb := by
+      · let S := univ.filter (fun i : Fin m => i.castSucc ∈ U)
+        have hUeq : U = S.map castSuccEmb := by
           ext x
-          refine Fin.lastCases ?_ (fun i => ?_) x
-          · simp [hlast, Fin.castSucc_ne_last]
+          refine lastCases ?_ (fun i => ?_) x
+          · simp [hlast, castSucc_ne_last]
           · simp [S]
         rw [hUeq, ← comp_two_mul]
         by_cases hle : 2 * d < 2 * B + 2
-        · rw [hall (2 * d) (Finset.mem_range.mpr hle)]; rfl
+        · rw [hall (2 * d) (mem_range.mpr hle)]; rfl
         · rw [hvanish (2 * d) (by omega)]; rfl
     exact Polynomial.ext fun d => by simp [hU d]
   classical
-  let S := (Finset.range (2 * B + 2)).filter (fun k => comp z k ≠ 0)
+  let S := (range (2 * B + 2)).filter (fun k => comp z k ≠ 0)
   have hS : S.Nonempty := by
     obtain ⟨k, hk1, hk2⟩ := hne
-    exact ⟨k, Finset.mem_filter.mpr ⟨hk1, hk2⟩⟩
-  refine ⟨S.max' hS, (Finset.mem_filter.mp (Finset.max'_mem S hS)).2, ?_⟩
+    exact ⟨k, mem_filter.mpr ⟨hk1, hk2⟩⟩
+  refine ⟨S.max' hS, (mem_filter.mp (Finset.max'_mem S hS)).2, ?_⟩
   intro k hk
   by_contra hkz
   by_cases hlt : k < 2 * B + 2
-  · have hmem : k ∈ S := Finset.mem_filter.mpr ⟨Finset.mem_range.mpr hlt, hkz⟩
+  · have hmem : k ∈ S := mem_filter.mpr ⟨mem_range.mpr hlt, hkz⟩
     exact absurd (Finset.le_max' S k hmem) (not_le.mpr hk)
   · exact hkz (hvanish k (by omega))
 
 lemma noZeroDivisors_poly_step (F : Type) [Field F] (m : ℕ) (c : Fin m → F)
     [NoZeroDivisors (CliffordAlg F m c)] :
-    NoZeroDivisors (CliffordAlg (Polynomial F) (m + 1) (Fin.snoc (Polynomial.C ∘ c) Polynomial.X)) := by
+    NoZeroDivisors (CliffordAlg (Polynomial F) (m + 1) (snoc (Polynomial.C ∘ c) Polynomial.X)) := by
   constructor
   intro x y hxy
   by_contra hboth
@@ -945,7 +950,7 @@ lemma noZeroDivisors_poly_step (F : Type) [Field F] (m : ℕ) (c : Fin m → F)
     rw [hxy]
     unfold comp; split_ifs <;> (exact CliffordAlg.ext fun S => by simp)
   rw [comp_mul] at h0
-  rw [Finset.sum_eq_single dx] at h0
+  rw [sum_eq_single dx] at h0
   · rw [Nat.add_sub_cancel_left] at h0
     have hfac_ne : (if Odd dx then signFlip (comp y dy) else comp y dy) ≠ 0 := by
       split_ifs
@@ -955,7 +960,7 @@ lemma noZeroDivisors_poly_step (F : Type) [Field F] (m : ℕ) (c : Fin m → F)
     · exact hdx_ne h1
     · exact hfac_ne h2
   · intro k hk hne
-    have hle : k ≤ dx + dy := Nat.lt_succ_iff.mp (Finset.mem_range.mp hk)
+    have hle : k ≤ dx + dy := Nat.lt_succ_iff.mp (mem_range.mp hk)
     rcases lt_or_gt_of_ne hne with hlt | hgt
     · have hgt' : dy < dx + dy - k := by omega
       rw [hdy_max _ hgt']
@@ -963,36 +968,36 @@ lemma noZeroDivisors_poly_step (F : Type) [Field F] (m : ℕ) (c : Fin m → F)
       · rw [(signFlip_eq_zero_iff 0).mpr rfl, mul_zero]
       · rw [mul_zero]
     · rw [hdx_max _ hgt, zero_mul]
-  · intro h; exact absurd (Finset.mem_range.mpr (by omega)) h
+  · intro h; exact absurd (mem_range.mpr (by omega)) h
 
 lemma noZeroDivisors_ratFunc_step (F : Type) [Field F] (m : ℕ) (c : Fin m → F)
     [NoZeroDivisors (CliffordAlg F m c)] :
-    NoZeroDivisors (CliffordAlg (RatFunc F) (m + 1) (Fin.snoc (RatFunc.C ∘ c) RatFunc.X)) := by
+    NoZeroDivisors (CliffordAlg (RatFunc F) (m + 1) (snoc (RatFunc.C ∘ c) RatFunc.X)) := by
   have : NoZeroDivisors
-      (CliffordAlg (Polynomial F) (m + 1) (Fin.snoc (Polynomial.C ∘ c) Polynomial.X)) :=
+      (CliffordAlg (Polynomial F) (m + 1) (snoc (Polynomial.C ∘ c) Polynomial.X)) :=
     noZeroDivisors_poly_step F m c
   set φ : Polynomial F →+* RatFunc F := algebraMap (Polynomial F) (RatFunc F)
   have hφ_inj : Function.Injective φ := IsFractionRing.injective (Polynomial F) (RatFunc F)
-  have hc_eq : φ ∘ Fin.snoc (Polynomial.C ∘ c) Polynomial.X =
-      Fin.snoc (RatFunc.C ∘ c) RatFunc.X := by
+  have hc_eq : φ ∘ snoc (Polynomial.C ∘ c) Polynomial.X =
+      snoc (RatFunc.C ∘ c) RatFunc.X := by
     ext i
-    refine Fin.lastCases ?_ (fun j => ?_) i
+    refine lastCases ?_ (fun j => ?_) i
     · simp [φ, RatFunc.algebraMap_X]
     · simp [φ, RatFunc.algebraMap_C]
   constructor
   intro x y hxy
-  have hclear : ∀ z : CliffordAlg (RatFunc F) (m + 1) (Fin.snoc (RatFunc.C ∘ c) RatFunc.X),
-      ∃ (q : Polynomial F) (z' : CliffordAlg (Polynomial F) (m + 1) (Fin.snoc (Polynomial.C ∘ c) Polynomial.X)),
+  have hclear : ∀ z : CliffordAlg (RatFunc F) (m + 1) (snoc (RatFunc.C ∘ c) RatFunc.X),
+      ∃ (q : Polynomial F) (z' : CliffordAlg (Polynomial F) (m + 1) (snoc (Polynomial.C ∘ c) Polynomial.X)),
         q ≠ 0 ∧ ∀ U, φ (z'.val U) = φ q * z.val U := by
     intro z
     let q : Polynomial F := ∏ U : Finset (Fin (m + 1)), (z.val U).denom
     have hq_ne : q ≠ 0 :=
       Finset.prod_ne_zero_iff.mpr fun U _ => RatFunc.denom_ne_zero (z.val U)
-    refine ⟨q, ⟨fun U => (∏ V ∈ Finset.univ.erase U, (z.val V).denom) * (z.val U).num⟩, hq_ne, ?_⟩
+    refine ⟨q, ⟨fun U => (∏ V ∈ univ.erase U, (z.val V).denom) * (z.val U).num⟩, hq_ne, ?_⟩
     intro U
-    have hq_split : q = (∏ V ∈ Finset.univ.erase U, (z.val V).denom) * (z.val U).denom := by
+    have hq_split : q = (∏ V ∈ univ.erase U, (z.val V).denom) * (z.val U).denom := by
       dsimp only [q]
-      rw [mul_comm, Finset.mul_prod_erase Finset.univ (fun V => (z.val V).denom) (Finset.mem_univ U)]
+      rw [mul_comm, Finset.mul_prod_erase univ (fun V => (z.val V).denom) (mem_univ U)]
     have hden_ne : φ (z.val U).denom ≠ 0 := by
       intro h0
       exact RatFunc.denom_ne_zero (z.val U) (hφ_inj (h0.trans (map_zero φ).symm))
@@ -1013,16 +1018,16 @@ lemma noZeroDivisors_ratFunc_step (F : Type) [Field F] (m : ℕ) (c : Fin m → 
       have hy_eq : ∀ V, (CliffordAlg.map φ y').val V = φ qy * y.val V := hy'
       rw [CliffordAlg.mul_val, CliffordAlg.zero_val]
       have hcw : ∀ S : Finset (Fin (m + 1)),
-          cliffWeight (φ ∘ Fin.snoc (Polynomial.C ∘ c) Polynomial.X) S (symmDiff S U) =
-          cliffWeight (Fin.snoc (RatFunc.C ∘ c) RatFunc.X) S (symmDiff S U) := by
+          cliffWeight (φ ∘ snoc (Polynomial.C ∘ c) Polynomial.X) S (symmDiff S U) =
+          cliffWeight (snoc (RatFunc.C ∘ c) RatFunc.X) S (symmDiff S U) := by
         intro S; rw [hc_eq]
       have hLHS :
           ∑ S : Finset (Fin (m + 1)),
-            cliffWeight (φ ∘ Fin.snoc (Polynomial.C ∘ c) Polynomial.X) S (symmDiff S U) *
+            cliffWeight (φ ∘ snoc (Polynomial.C ∘ c) Polynomial.X) S (symmDiff S U) *
               (CliffordAlg.map φ x').val S * (CliffordAlg.map φ y').val (symmDiff S U) =
           φ qx * φ qy * (x * y).val U := by
-        rw [CliffordAlg.mul_val, Finset.mul_sum]
-        refine Finset.sum_congr rfl fun S _ => ?_
+        rw [CliffordAlg.mul_val, mul_sum]
+        refine sum_congr rfl fun S _ => ?_
         rw [hcw S, hx_eq, hy_eq]; ring
       rw [hLHS, hxy, CliffordAlg.zero_val, mul_zero]
     exact CliffordAlg.map_injective hφ_inj (hmap.trans (map_zero _).symm)
@@ -1058,8 +1063,8 @@ lemma countable_polynomial (F : Type) [CommSemiring F] [Countable F] : Countable
       simp only [List.getElem?_eq_getElem hdp, List.getElem?_eq_getElem hdq, Option.some.injEq,
         enc, List.getElem_ofFn] at hget
       exact hget
-    · rw [Polynomial.coeff_eq_zero_of_natDegree_lt (by omega),
-          Polynomial.coeff_eq_zero_of_natDegree_lt (by omega)]
+    · rw [coeff_eq_zero_of_natDegree_lt (by omega),
+          coeff_eq_zero_of_natDegree_lt (by omega)]
   exact henc.countable
 
 lemma countable_ratFunc (F : Type) [Field F] [Countable F] : Countable (RatFunc F) := by
@@ -1089,7 +1094,7 @@ noncomputable def buildTower : ∀ m : ℕ, TowerStage m
       instField := inferInstance
       instCharZero := inferInstance
       instCountable := inferInstance
-      c := Fin.elim0
+      c := elim0
       hc_ne := fun i => i.elim0
       instNZD := by
         constructor
@@ -1103,13 +1108,13 @@ noncomputable def buildTower : ∀ m : ℕ, TowerStage m
         have hy0 : y.val ∅ ≠ 0 := fun h => hy (CliffordAlg.ext fun U => by
           have hU : U = ∅ := by ext i; exact i.elim0
           subst hU; exact h)
-        have h0 := congrArg (fun z : CliffordAlg ℚ 0 Fin.elim0 => z.val ∅) hxy
-        rw [CliffordAlg.mul_val, Finset.sum_eq_single ∅] at h0
-        · simp only [symmDiff_self, Finset.bot_eq_empty, cliffWeight_empty_left, one_mul,
+        have h0 := congrArg (fun z : CliffordAlg ℚ 0 elim0 => z.val ∅) hxy
+        rw [CliffordAlg.mul_val, sum_eq_single ∅] at h0
+        · simp only [symmDiff_self, bot_eq_empty, cliffWeight_empty_left, one_mul,
             CliffordAlg.zero_val] at h0
           exact mul_ne_zero hx0 hy0 h0
         · intro S _ hS; exfalso; apply hS; ext i; exact i.elim0
-        · intro h; exact absurd (Finset.mem_univ _) h }
+        · intro h; exact absurd (mem_univ _) h }
   | m + 1 =>
     let prev := buildTower m
     letI : Field prev.K := prev.instField
@@ -1120,11 +1125,11 @@ noncomputable def buildTower : ∀ m : ℕ, TowerStage m
       instField := inferInstance
       instCharZero := inferInstance
       instCountable := countable_ratFunc prev.K
-      c := Fin.snoc (RatFunc.C ∘ prev.c) RatFunc.X
+      c := snoc (RatFunc.C ∘ prev.c) RatFunc.X
       hc_ne := fun i => by
-        refine Fin.lastCases ?_ (fun j => ?_) i
+        refine lastCases ?_ (fun j => ?_) i
         · simp [RatFunc.X_ne_zero]
-        · simp only [Fin.snoc_castSucc, Function.comp_apply]
+        · simp only [snoc_castSucc, comp_apply]
           exact (map_ne_zero (RatFunc.C : prev.K →+* RatFunc prev.K)).mpr (prev.hc_ne j)
       instNZD := noZeroDivisors_ratFunc_step prev.K m prev.c }
 
@@ -1139,50 +1144,50 @@ lemma invCount_singleton_pair {m : ℕ} {i j : Fin m} (hij : i ≠ j) :
   simp only [Finset.sum_singleton]
   rcases lt_or_gt_of_ne hij with hlt | hgt
   · have h1 : ({j} : Finset (Fin m)).filter (· < i) = ∅ := by
-      ext x; simp only [Finset.mem_filter, Finset.mem_singleton, Finset.notMem_empty, iff_false]
+      ext x; simp only [mem_filter, mem_singleton, notMem_empty, iff_false]
       rintro ⟨rfl, h⟩; exact not_lt.mpr hlt.le h
     have h2 : ({i} : Finset (Fin m)).filter (· < j) = {i} := by
-      ext x; simp only [Finset.mem_filter, Finset.mem_singleton]
+      ext x; simp only [mem_filter, mem_singleton]
       exact ⟨fun h => h.1, fun h => ⟨h, h ▸ hlt⟩⟩
     rw [h1, h2]; simp
   · have h1 : ({j} : Finset (Fin m)).filter (· < i) = {j} := by
-      ext x; simp only [Finset.mem_filter, Finset.mem_singleton]
+      ext x; simp only [mem_filter, mem_singleton]
       exact ⟨fun h => h.1, fun h => ⟨h, h ▸ hgt⟩⟩
     have h2 : ({i} : Finset (Fin m)).filter (· < j) = ∅ := by
-      ext x; simp only [Finset.mem_filter, Finset.mem_singleton, Finset.notMem_empty, iff_false]
+      ext x; simp only [mem_filter, mem_singleton, notMem_empty, iff_false]
       rintro ⟨rfl, h⟩; exact not_lt.mpr hgt.le h
     rw [h1, h2]; simp
 
 lemma invCount_singleton_univ {m : ℕ} (i : Fin m) :
-    invCount ({i} : Finset (Fin m)) Finset.univ + invCount Finset.univ ({i} : Finset (Fin m)) = m - 1 := by
+    invCount ({i} : Finset (Fin m)) univ + invCount univ ({i} : Finset (Fin m)) = m - 1 := by
   unfold invCount
   rw [Finset.sum_singleton]
   have h2 : ∑ j : Fin m, (({i} : Finset (Fin m)).filter (· < j)).card =
-      (Finset.univ.filter (fun j : Fin m => i < j)).card := by
-    rw [Finset.card_eq_sum_ones, Finset.sum_filter]
-    refine Finset.sum_congr rfl fun j _ => ?_
+      (univ.filter (fun j : Fin m => i < j)).card := by
+    rw [Finset.card_eq_sum_ones, sum_filter]
+    refine sum_congr rfl fun j _ => ?_
     by_cases h : i < j
     · have hf : ({i} : Finset (Fin m)).filter (· < j) = {i} := by
-        ext x; simp only [Finset.mem_filter, Finset.mem_singleton]
+        ext x; simp only [mem_filter, mem_singleton]
         exact ⟨fun hx => hx.1, fun hx => ⟨hx, hx ▸ h⟩⟩
       rw [hf]; simp [h]
     · have hf : ({i} : Finset (Fin m)).filter (· < j) = ∅ := by
-        ext x; simp only [Finset.mem_filter, Finset.mem_singleton, Finset.notMem_empty, iff_false]
+        ext x; simp only [mem_filter, mem_singleton, notMem_empty, iff_false]
         rintro ⟨rfl, hlt⟩; exact h hlt
       rw [hf]; simp [h]
   rw [h2]
-  have hdisj : Disjoint (Finset.univ.filter (fun j : Fin m => j < i))
-      (Finset.univ.filter (fun j : Fin m => i < j)) := by
+  have hdisj : Disjoint (univ.filter (fun j : Fin m => j < i))
+      (univ.filter (fun j : Fin m => i < j)) := by
     rw [Finset.disjoint_filter]
     intro j _ h1 h2; exact lt_asymm h1 h2
   rw [← Finset.card_union_of_disjoint hdisj]
-  have hunion : (Finset.univ.filter (fun j : Fin m => j < i)) ∪
-      (Finset.univ.filter (fun j : Fin m => i < j)) = Finset.univ.erase i := by
+  have hunion : (univ.filter (fun j : Fin m => j < i)) ∪
+      (univ.filter (fun j : Fin m => i < j)) = univ.erase i := by
     ext j
-    simp only [Finset.mem_union, Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_erase,
+    simp only [Finset.mem_union, mem_filter, mem_univ, true_and, Finset.mem_erase,
       and_true]
     exact (@ne_iff_lt_or_gt (Fin m) _ j i).symm
-  rw [hunion, Finset.card_erase_of_mem (Finset.mem_univ i), Finset.card_fin]
+  rw [hunion, Finset.card_erase_of_mem (mem_univ i), Finset.card_fin]
 
 lemma main_proof : OMA.R_KaplanskyUInvariant_u_invariant_values_variants_karpenko_R3.H1 := by
   intro r hr
@@ -1195,11 +1200,11 @@ lemma main_proof : OMA.R_KaplanskyUInvariant_u_invariant_values_variants_karpenk
   have : FiniteDimensional st.K (CliffordAlg st.K (2 * r) st.c) :=
     CliffordAlg.finiteDimensional_of_field st.K (2 * r) st.c
   let cFull : Fin (2 * r + 1) → st.K :=
-    Fin.snoc st.c
-      ((cliffSign (Finset.univ : Finset (Fin (2 * r))) Finset.univ : st.K) *
+    snoc st.c
+      ((cliffSign (univ : Finset (Fin (2 * r))) univ : st.K) *
         ∏ k : Fin (2 * r), st.c k)
   let gFull : Fin (2 * r + 1) → CliffordAlg st.K (2 * r) st.c :=
-    Fin.snoc (fun i : Fin (2 * r) => CliffordAlg.basis {i}) (CliffordAlg.basis Finset.univ)
+    snoc (fun i : Fin (2 * r) => CliffordAlg.basis {i}) (CliffordAlg.basis univ)
   refine ⟨st.K, inferInstance, inferInstance, inferInstance,
     CliffordAlg st.K (2 * r) st.c, inferInstance, inferInstance, inferInstance,
     inferInstance, inferInstance, cFull, gFull, ?_, ?_, ?_, ?_⟩
@@ -1208,27 +1213,27 @@ lemma main_proof : OMA.R_KaplanskyUInvariant_u_invariant_values_variants_karpenk
     norm_num
   · -- ∀ i, cFull i ≠ 0
     intro i
-    refine Fin.lastCases ?_ (fun j => ?_) i
+    refine lastCases ?_ (fun j => ?_) i
     · dsimp only [cFull]
-      rw [Fin.snoc_last]
+      rw [snoc_last]
       refine mul_ne_zero ?_ (Finset.prod_ne_zero_iff.mpr fun k _ => st.hc_ne k)
       unfold cliffSign
-      rw [Int.cast_pow, Int.cast_neg, Int.cast_one]
+      rw [Int.cast_pow, cast_neg, Int.cast_one]
       exact pow_ne_zero _ (neg_ne_zero.mpr one_ne_zero)
     · dsimp only [cFull]
-      rw [Fin.snoc_castSucc]
+      rw [snoc_castSucc]
       exact st.hc_ne j
   · -- ∀ i, gFull i ^ 2 = algebraMap K D (cFull i)
     intro i
-    refine Fin.lastCases ?_ (fun j => ?_) i
+    refine lastCases ?_ (fun j => ?_) i
     · dsimp only [gFull, cFull]
-      rw [Fin.snoc_last, Fin.snoc_last, sq, CliffordAlg.basis_mul, symmDiff_self]
+      rw [snoc_last, snoc_last, sq, CliffordAlg.basis_mul, symmDiff_self]
       have h1 : (CliffordAlg.basis (⊥ : Finset (Fin (2 * r))) : CliffordAlg st.K (2 * r) st.c) = 1 := rfl
       rw [h1, Algebra.smul_def, mul_one]
       congr 1
       simp [cliffWeight]
     · dsimp only [gFull, cFull]
-      rw [Fin.snoc_castSucc, Fin.snoc_castSucc, sq, CliffordAlg.basis_mul, symmDiff_self]
+      rw [snoc_castSucc, snoc_castSucc, sq, CliffordAlg.basis_mul, symmDiff_self]
       have h1 : (CliffordAlg.basis (⊥ : Finset (Fin (2 * r))) : CliffordAlg st.K (2 * r) st.c) = 1 := rfl
       rw [h1, Algebra.smul_def, mul_one]
       congr 1
@@ -1242,24 +1247,24 @@ lemma main_proof : OMA.R_KaplanskyUInvariant_u_invariant_values_variants_karpenk
       rw [CliffordAlg.basis_mul, CliffordAlg.basis_mul, symmDiff_comm S T, ← neg_smul]
       congr 1
       unfold cliffWeight cliffSign
-      rw [Finset.inter_comm T S, neg_one_pow_neg_of_odd_add hodd]
+      rw [inter_comm T S, neg_one_pow_neg_of_odd_add hodd]
       push_cast
       ring
     intro i j
-    refine Fin.lastCases ?_ (fun i' => ?_) i <;> refine Fin.lastCases ?_ (fun j' => ?_) j <;> intro hij
+    refine lastCases ?_ (fun i' => ?_) i <;> refine lastCases ?_ (fun j' => ?_) j <;> intro hij
     · exact (hij rfl).elim
     · dsimp only [gFull]
-      rw [Fin.snoc_last, Fin.snoc_castSucc]
+      rw [snoc_last, snoc_castSucc]
       apply hanti_basis
       rw [add_comm, invCount_singleton_univ]
       exact ⟨r - 1, by omega⟩
     · dsimp only [gFull]
-      rw [Fin.snoc_castSucc, Fin.snoc_last]
+      rw [snoc_castSucc, snoc_last]
       apply hanti_basis
       rw [invCount_singleton_univ]
       exact ⟨r - 1, by omega⟩
     · dsimp only [gFull]
-      rw [Fin.snoc_castSucc, Fin.snoc_castSucc]
+      rw [snoc_castSucc, snoc_castSucc]
       apply hanti_basis
       have hne : i' ≠ j' := fun h => hij (congrArg Fin.castSucc h)
       rw [invCount_singleton_pair hne]

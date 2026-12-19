@@ -1,5 +1,7 @@
 import OMAStatements.S_mo_215575
 import Mathlib
+open ContinuousLinearMap (comp_apply)
+open Complex
 
 /-!
 Chain rule: the real derivative of `f ∘ φ` at `z` is `L ∘ D` with `L = f'(φ z)`, `D = φ'(z)`.
@@ -14,11 +16,11 @@ theorem OMA.solution : type_of% @OMA.S_mo_215575.main := by
   have hL : ∀ (M : ℂ →L[ℝ] ℂ) (v : ℂ), M v = v.re * M 1 + v.im * M Complex.I := by
     intro M v
     have hv : v = v.re • (1 : ℂ) + v.im • Complex.I := by
-      simp only [Complex.real_smul, mul_one]
-      exact (Complex.re_add_im v).symm
+      simp only [real_smul, mul_one]
+      exact (re_add_im v).symm
     calc M v = M (v.re • (1 : ℂ) + v.im • Complex.I) := congrArg M hv
       _ = v.re * M 1 + v.im * M Complex.I := by
-        rw [map_add, map_smul, map_smul, Complex.real_smul, Complex.real_smul]
+        rw [map_add, map_smul, map_smul, real_smul, real_smul]
   have hchain : fderiv ℝ (f ∘ φ) z = (fderiv ℝ f (φ z)).comp (fderiv ℝ φ z) :=
     fderiv_comp z hf hφ
   have hI : fderiv ℝ φ z Complex.I = Complex.I * fderiv ℝ φ z 1 := by
@@ -26,19 +28,19 @@ theorem OMA.solution : type_of% @OMA.S_mo_215575.main := by
     rwa [mul_one] at h
   have hs : star (fderiv ℝ φ z 1) =
       ((fderiv ℝ φ z 1).re : ℂ) - (fderiv ℝ φ z 1).im * Complex.I :=
-    Complex.ext (by simp) (by simp)
+    ext (by simp) (by simp)
   have hfz : fz (f ∘ φ) z = fz f (φ z) * fderiv ℝ φ z 1 := by
     unfold fz
-    rw [hchain, ContinuousLinearMap.comp_apply, ContinuousLinearMap.comp_apply, hI,
+    rw [hchain, comp_apply, comp_apply, hI,
       hL (fderiv ℝ f (φ z)) (fderiv ℝ φ z 1),
       hL (fderiv ℝ f (φ z)) (Complex.I * fderiv ℝ φ z 1), Complex.I_mul_re, Complex.I_mul_im]
-    conv_rhs => rw [← Complex.re_add_im (fderiv ℝ φ z 1)]
+    conv_rhs => rw [← re_add_im (fderiv ℝ φ z 1)]
     push_cast
     linear_combination
       (1 / 2 * ((fderiv ℝ φ z 1).im : ℂ) * fderiv ℝ f (φ z) Complex.I) * Complex.I_mul_I
   have hfb : fbarz (f ∘ φ) z = fbarz f (φ z) * star (fderiv ℝ φ z 1) := by
     unfold fbarz
-    rw [hchain, ContinuousLinearMap.comp_apply, ContinuousLinearMap.comp_apply, hI,
+    rw [hchain, comp_apply, comp_apply, hI,
       hL (fderiv ℝ f (φ z)) (fderiv ℝ φ z 1),
       hL (fderiv ℝ f (φ z)) (Complex.I * fderiv ℝ φ z 1), Complex.I_mul_re, Complex.I_mul_im, hs]
     push_cast

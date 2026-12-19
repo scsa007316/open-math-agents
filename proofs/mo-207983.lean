@@ -1,4 +1,8 @@
 import OMAStatements.S_mo_207983
+open Fin (le_def lt_def mk_le_mk mk_lt_mk)
+open Polynomial (eval_C eval_X eval_finsetSum eval_mul eval_neg eval_prod eval_sub)
+open Finset (Iio Ioi card_univ image mem_Iio mem_Ioi mem_erase mem_image mem_univ notMem_empty prod_congr prod_eq_zero prod_neg prod_pos sum_congr sum_nonneg univ)
+open EuclideanSpace
 
 open scoped Matrix
 
@@ -36,7 +40,7 @@ private lemma charpoly_diag_add_vecMulVec {n : ℕ} (d c : Fin n → ℝ) :
     (Matrix.diagonal d + Matrix.vecMulVec c c).charpoly =
       (∏ i, (Polynomial.X - Polynomial.C (d i))) -
         ∑ i, Polynomial.C (c i ^ 2) *
-          ∏ j ∈ Finset.univ.erase i, (Polynomial.X - Polynomial.C (d j)) := by
+          ∏ j ∈ univ.erase i, (Polynomial.X - Polynomial.C (d j)) := by
   refine Polynomial.eq_of_infinite_eval_eq _ _ ?_
   have hfin : (Set.range d).Finite := Set.finite_range d
   refine hfin.infinite_compl.mono fun t ht => ?_
@@ -44,18 +48,18 @@ private lemma charpoly_diag_add_vecMulVec {n : ℕ} (d c : Fin n → ℝ) :
   show Polynomial.eval t (Matrix.diagonal d + Matrix.vecMulVec c c).charpoly =
     Polynomial.eval t ((∏ i, (Polynomial.X - Polynomial.C (d i))) -
       ∑ i, Polynomial.C (c i ^ 2) *
-        ∏ j ∈ Finset.univ.erase i, (Polynomial.X - Polynomial.C (d j)))
+        ∏ j ∈ univ.erase i, (Polynomial.X - Polynomial.C (d j)))
   rw [Matrix.eval_charpoly, show Matrix.scalar (Fin n) t = t • (1 : Matrix (Fin n) (Fin n) ℝ) by
     ext i j; simp [Matrix.scalar_apply, Matrix.one_apply, Matrix.diagonal_apply]]
   rw [det_diag_add_vecMulVec d c t ht']
-  simp only [Polynomial.eval_sub, Polynomial.eval_prod, Polynomial.eval_finsetSum,
-    Polynomial.eval_mul, Polynomial.eval_C, Polynomial.eval_X]
+  simp only [eval_sub, eval_prod, eval_finsetSum,
+    eval_mul, eval_C, eval_X]
   rw [mul_sub, mul_one, Finset.mul_sum]
   congr 1
-  refine Finset.sum_congr rfl fun i _ => ?_
+  refine sum_congr rfl fun i _ => ?_
   have hne : t - d i ≠ 0 := sub_ne_zero.mpr (ht' i)
-  have hprod : (∏ j, (t - d j)) = (t - d i) * ∏ j ∈ Finset.univ.erase i, (t - d j) :=
-    (Finset.mul_prod_erase Finset.univ (fun j => t - d j) (Finset.mem_univ i)).symm
+  have hprod : (∏ j, (t - d j)) = (t - d i) * ∏ j ∈ univ.erase i, (t - d j) :=
+    (Finset.mul_prod_erase univ (fun j => t - d j) (mem_univ i)).symm
   rw [hprod]
   field_simp
 
@@ -105,59 +109,59 @@ private lemma strictMono_eq_monotone_of_roots {n : ℕ} (r μ : Fin n → ℝ)
     (hr : StrictMono r) (hμ : Monotone μ)
     (hroots : ∀ k, (∏ i, (Polynomial.X - Polynomial.C (μ i))).eval (r k) = 0) :
     r = μ := by
-  have himg_sub : Finset.image r Finset.univ ⊆ Finset.image μ Finset.univ := by
+  have himg_sub : image r univ ⊆ image μ univ := by
     intro x hx
-    rw [Finset.mem_image] at hx ⊢
+    rw [mem_image] at hx ⊢
     rcases hx with ⟨k, _, rfl⟩
     have hk := hroots k
-    simp only [Polynomial.eval_prod, Polynomial.eval_sub, Polynomial.eval_X, Polynomial.eval_C,
-      Finset.prod_eq_zero_iff, Finset.mem_univ, true_and] at hk
+    simp only [eval_prod, eval_sub, eval_X, eval_C,
+      Finset.prod_eq_zero_iff, mem_univ, true_and] at hk
     rcases hk with ⟨i, hi⟩
-    exact ⟨i, Finset.mem_univ i, (sub_eq_zero.mp hi).symm⟩
-  have hcard : (Finset.image μ Finset.univ).card ≤ (Finset.image r Finset.univ).card := by
-    rw [Finset.card_image_of_injective _ hr.injective, Finset.card_univ, Fintype.card_fin]
+    exact ⟨i, mem_univ i, (sub_eq_zero.mp hi).symm⟩
+  have hcard : (image μ univ).card ≤ (image r univ).card := by
+    rw [Finset.card_image_of_injective _ hr.injective, card_univ, Fintype.card_fin]
     exact (Finset.card_image_le).trans (by simp)
-  have himg_eq : Finset.image r Finset.univ = Finset.image μ Finset.univ :=
+  have himg_eq : image r univ = image μ univ :=
     Finset.eq_of_subset_of_card_le himg_sub hcard
   have hμ_inj : Function.Injective μ := by
-    have hcard_μ : (Finset.image μ Finset.univ).card = (Finset.univ : Finset (Fin n)).card := by
+    have hcard_μ : (image μ univ).card = (univ : Finset (Fin n)).card := by
       rw [← himg_eq, Finset.card_image_of_injective _ hr.injective]
     intro x y hxy
-    exact Finset.card_image_iff.mp hcard_μ (Finset.mem_univ x) (Finset.mem_univ y) hxy
+    exact Finset.card_image_iff.mp hcard_μ (mem_univ x) (mem_univ y) hxy
   have hμ_strict : StrictMono μ := hμ.strictMono_of_injective hμ_inj
   have hnat : ∀ m (hm : m < n), r ⟨m, hm⟩ = μ ⟨m, hm⟩ := by
     intro m
     induction m using Nat.strong_induction_on with
     | h m ih =>
       intro hm
-      have hmem1 : r ⟨m, hm⟩ ∈ Finset.image μ Finset.univ := by
+      have hmem1 : r ⟨m, hm⟩ ∈ image μ univ := by
         rw [← himg_eq]
-        exact Finset.mem_image_of_mem r (Finset.mem_univ _)
-      rcases Finset.mem_image.mp hmem1 with ⟨j, _, hj⟩
+        exact Finset.mem_image_of_mem r (mem_univ _)
+      rcases mem_image.mp hmem1 with ⟨j, _, hj⟩
       have hmj : m ≤ j.1 := by
         by_contra hlt
         have hlt' : j.1 < m := Nat.lt_of_not_ge hlt
         have heq := ih j.1 hlt' j.2
-        have h1 : r ⟨j.1, j.2⟩ < r ⟨m, hm⟩ := hr (Fin.mk_lt_mk.mpr hlt')
+        have h1 : r ⟨j.1, j.2⟩ < r ⟨m, hm⟩ := hr (mk_lt_mk.mpr hlt')
         rw [heq, hj] at h1
         exact lt_irrefl _ h1
-      have hmem2 : μ ⟨m, hm⟩ ∈ Finset.image r Finset.univ := by
+      have hmem2 : μ ⟨m, hm⟩ ∈ image r univ := by
         rw [himg_eq]
-        exact Finset.mem_image_of_mem μ (Finset.mem_univ _)
-      rcases Finset.mem_image.mp hmem2 with ⟨i, _, hi⟩
+        exact Finset.mem_image_of_mem μ (mem_univ _)
+      rcases mem_image.mp hmem2 with ⟨i, _, hi⟩
       have hmi : m ≤ i.1 := by
         by_contra hlt
         have hlt' : i.1 < m := Nat.lt_of_not_ge hlt
         have heq := ih i.1 hlt' i.2
-        have h1 : μ ⟨i.1, i.2⟩ < μ ⟨m, hm⟩ := hμ_strict (Fin.mk_lt_mk.mpr hlt')
+        have h1 : μ ⟨i.1, i.2⟩ < μ ⟨m, hm⟩ := hμ_strict (mk_lt_mk.mpr hlt')
         rw [← heq, hi] at h1
         exact lt_irrefl _ h1
       have hrle : r ⟨m, hm⟩ ≤ μ ⟨m, hm⟩ := by
         rw [← hi]
-        exact hr.monotone (Fin.mk_le_mk.mpr hmi)
+        exact hr.monotone (mk_le_mk.mpr hmi)
       have hμle : μ ⟨m, hm⟩ ≤ r ⟨m, hm⟩ := by
         rw [← hj]
-        exact hμ_strict.monotone (Fin.mk_le_mk.mpr hmj)
+        exact hμ_strict.monotone (mk_le_mk.mpr hmj)
       exact le_antisymm hrle hμle
   ext k
   exact hnat k.1 k.2
@@ -170,104 +174,104 @@ private lemma exists_root_Ioo_of_mul_neg (p : Polynomial ℝ) {a b : ℝ} (hab :
     exact intermediate_value_Ioo hab.le p.continuous.continuousOn ⟨ha, hb⟩
   · have hb : p.eval b < 0 := by nlinarith
     have hmem : (0 : ℝ) ∈ Set.Ioo ((-p).eval a) ((-p).eval b) := by
-      simp only [Polynomial.eval_neg, Set.mem_Ioo]
+      simp only [eval_neg, Set.mem_Ioo]
       exact ⟨by linarith, by linarith⟩
     rcases intermediate_value_Ioo hab.le (-p).continuous.continuousOn hmem with ⟨r, hr, hpr⟩
     refine ⟨r, hr, ?_⟩
-    simpa [Polynomial.eval_neg] using hpr
+    simpa [eval_neg] using hpr
 
 private lemma interlacing_and_bounds {n : ℕ} (lam μ c : Fin n → ℝ)
     (hlam : StrictMono lam) (hc : ∀ i, c i ≠ 0) (hμ : Monotone μ)
     (hchar : (∏ i, (Polynomial.X - Polynomial.C (μ i))) =
       (∏ i, (Polynomial.X - Polynomial.C (lam i))) -
         ∑ i, Polynomial.C (c i ^ 2) *
-          ∏ j ∈ Finset.univ.erase i, (Polynomial.X - Polynomial.C (lam j))) :
+          ∏ j ∈ univ.erase i, (Polynomial.X - Polynomial.C (lam j))) :
     (∀ k : Fin n, lam k < μ k) ∧
     (∀ (k : Fin n) (hk : k.1 + 1 < n), μ k < lam ⟨k.1 + 1, hk⟩) ∧
     (∀ k : Fin n, ∑ j, c j ^ 2 / (μ k - lam j) = 1) ∧
     (∀ (k : Fin n) (hk : k.1 + 1 < n),
       min ((lam ⟨k.1 + 1, hk⟩ - lam k) / 2)
-        (c k ^ 2 / (1 + 2 * (∑ j ∈ Finset.Ioi k, c j ^ 2) /
+        (c k ^ 2 / (1 + 2 * (∑ j ∈ Ioi k, c j ^ 2) /
           (lam ⟨k.1 + 1, hk⟩ - lam k))) ≤ μ k - lam k) ∧
     (∀ k : Fin n, k.1 + 1 = n → c k ^ 2 ≤ μ k - lam k) := by
   set pB : Polynomial ℝ := ∏ i, (Polynomial.X - Polynomial.C (μ i))
   have hpB_eval : ∀ k : Fin n,
-      pB.eval (lam k) = -(c k ^ 2) * ∏ j ∈ Finset.univ.erase k, (lam k - lam j) := by
+      pB.eval (lam k) = -(c k ^ 2) * ∏ j ∈ univ.erase k, (lam k - lam j) := by
     intro k
     rw [hchar]
-    simp only [Polynomial.eval_sub, Polynomial.eval_prod, Polynomial.eval_finsetSum,
-      Polynomial.eval_mul, Polynomial.eval_C, Polynomial.eval_X]
+    simp only [eval_sub, eval_prod, eval_finsetSum,
+      eval_mul, eval_C, eval_X]
     have hprod0 : (∏ i, (lam k - lam i)) = 0 :=
-      Finset.prod_eq_zero (Finset.mem_univ k) (sub_self _)
+      prod_eq_zero (mem_univ k) (sub_self _)
     have hsum :
-        ∑ i, c i ^ 2 * ∏ j ∈ Finset.univ.erase i, (lam k - lam j) =
-          c k ^ 2 * ∏ j ∈ Finset.univ.erase k, (lam k - lam j) := by
-      refine Finset.sum_eq_single k (fun i _ hik => ?_) (fun hk => (hk (Finset.mem_univ k)).elim)
-      have h0 : ∏ j ∈ Finset.univ.erase i, (lam k - lam j) = 0 :=
-        Finset.prod_eq_zero (Finset.mem_erase.mpr ⟨hik.symm, Finset.mem_univ k⟩) (sub_self _)
+        ∑ i, c i ^ 2 * ∏ j ∈ univ.erase i, (lam k - lam j) =
+          c k ^ 2 * ∏ j ∈ univ.erase k, (lam k - lam j) := by
+      refine Finset.sum_eq_single k (fun i _ hik => ?_) (fun hk => (hk (mem_univ k)).elim)
+      have h0 : ∏ j ∈ univ.erase i, (lam k - lam j) = 0 :=
+        prod_eq_zero (mem_erase.mpr ⟨hik.symm, mem_univ k⟩) (sub_self _)
       rw [h0, mul_zero]
     rw [hprod0, hsum, zero_sub, neg_mul]
   have herase_split : ∀ k : Fin n,
-      Finset.univ.erase k = Finset.Iio k ∪ Finset.Ioi k := by
+      univ.erase k = Iio k ∪ Ioi k := by
     intro k
     ext j
-    simp only [Finset.mem_erase, Finset.mem_univ, and_true, Finset.mem_union,
-      Finset.mem_Iio, Finset.mem_Ioi, ne_iff_lt_or_gt]
-  have hdisj : ∀ k : Fin n, Disjoint (Finset.Iio k) (Finset.Ioi k) := by
+    simp only [mem_erase, mem_univ, and_true, Finset.mem_union,
+      mem_Iio, mem_Ioi, ne_iff_lt_or_gt]
+  have hdisj : ∀ k : Fin n, Disjoint (Iio k) (Ioi k) := by
     intro k
     rw [Finset.disjoint_left]
     intro j hj1 hj2
-    rw [Finset.mem_Iio] at hj1
-    rw [Finset.mem_Ioi] at hj2
+    rw [mem_Iio] at hj1
+    rw [mem_Ioi] at hj2
     exact lt_asymm hj1 hj2
   have hsign : ∀ k : Fin n,
-      ∃ pos : ℝ, 0 < pos ∧ pB.eval (lam k) = (-1 : ℝ) ^ ((Finset.Ioi k).card + 1) * pos := by
+      ∃ pos : ℝ, 0 < pos ∧ pB.eval (lam k) = (-1 : ℝ) ^ ((Ioi k).card + 1) * pos := by
     intro k
     rw [hpB_eval k, herase_split k, Finset.prod_union (hdisj k)]
-    have hIio : 0 < ∏ j ∈ Finset.Iio k, (lam k - lam j) := by
-      refine Finset.prod_pos fun j hj => ?_
-      exact sub_pos.mpr (hlam (Finset.mem_Iio.mp hj))
+    have hIio : 0 < ∏ j ∈ Iio k, (lam k - lam j) := by
+      refine prod_pos fun j hj => ?_
+      exact sub_pos.mpr (hlam (mem_Iio.mp hj))
     have hIoi_eq :
-        ∏ j ∈ Finset.Ioi k, (lam k - lam j) =
-          (-1 : ℝ) ^ (Finset.Ioi k).card * ∏ j ∈ Finset.Ioi k, (lam j - lam k) := by
+        ∏ j ∈ Ioi k, (lam k - lam j) =
+          (-1 : ℝ) ^ (Ioi k).card * ∏ j ∈ Ioi k, (lam j - lam k) := by
       calc
-        ∏ j ∈ Finset.Ioi k, (lam k - lam j)
-            = ∏ j ∈ Finset.Ioi k, -(lam j - lam k) := by
-              refine Finset.prod_congr rfl fun j _ => by ring
-        _ = (-1 : ℝ) ^ (Finset.Ioi k).card * ∏ j ∈ Finset.Ioi k, (lam j - lam k) := by
-              rw [Finset.prod_neg]
-    have hIoi : 0 < ∏ j ∈ Finset.Ioi k, (lam j - lam k) := by
-      refine Finset.prod_pos fun j hj => ?_
-      exact sub_pos.mpr (hlam (Finset.mem_Ioi.mp hj))
+        ∏ j ∈ Ioi k, (lam k - lam j)
+            = ∏ j ∈ Ioi k, -(lam j - lam k) := by
+              refine prod_congr rfl fun j _ => by ring
+        _ = (-1 : ℝ) ^ (Ioi k).card * ∏ j ∈ Ioi k, (lam j - lam k) := by
+              rw [prod_neg]
+    have hIoi : 0 < ∏ j ∈ Ioi k, (lam j - lam k) := by
+      refine prod_pos fun j hj => ?_
+      exact sub_pos.mpr (hlam (mem_Ioi.mp hj))
     have hc2 : 0 < c k ^ 2 := sq_pos_of_ne_zero (hc k)
-    refine ⟨c k ^ 2 * ((∏ j ∈ Finset.Iio k, (lam k - lam j)) *
-        (∏ j ∈ Finset.Ioi k, (lam j - lam k))), by positivity, ?_⟩
+    refine ⟨c k ^ 2 * ((∏ j ∈ Iio k, (lam k - lam j)) *
+        (∏ j ∈ Ioi k, (lam j - lam k))), by positivity, ?_⟩
     rw [hIoi_eq, pow_succ]
     ring
   have hroot_step : ∀ (k : Fin n) (hk : k.1 + 1 < n),
       ∃ r ∈ Set.Ioo (lam k) (lam ⟨k.1 + 1, hk⟩), pB.eval r = 0 := by
     intro k hk
     let k1 : Fin n := ⟨k.1 + 1, hk⟩
-    have hlt : lam k < lam k1 := hlam (Fin.mk_lt_mk.mpr (Nat.lt_succ_self k.1))
+    have hlt : lam k < lam k1 := hlam (mk_lt_mk.mpr (Nat.lt_succ_self k.1))
     rcases hsign k with ⟨p1, hp1, heq1⟩
     rcases hsign k1 with ⟨p2, hp2, heq2⟩
-    have hcard_Ioi : (Finset.Ioi k).card = (Finset.Ioi k1).card + 1 := by
-      have hins : Finset.Ioi k = insert k1 (Finset.Ioi k1) := by
+    have hcard_Ioi : (Ioi k).card = (Ioi k1).card + 1 := by
+      have hins : Ioi k = insert k1 (Ioi k1) := by
         ext j
-        simp only [Finset.mem_Ioi, Finset.mem_insert, Fin.lt_def, Fin.ext_iff, k1]
+        simp only [mem_Ioi, Finset.mem_insert, lt_def, Fin.ext_iff, k1]
         omega
       rw [hins, Finset.card_insert_of_notMem]
       simp [k1]
     have hmul_neg : pB.eval (lam k) * pB.eval (lam k1) < 0 := by
       rw [heq1, heq2, hcard_Ioi]
       have hpow :
-          ((-1 : ℝ) ^ ((Finset.Ioi k1).card + 1 + 1) * p1) *
-            ((-1 : ℝ) ^ ((Finset.Ioi k1).card + 1) * p2) =
-              -(((-1 : ℝ) ^ ((Finset.Ioi k1).card + 1)) ^ 2 * (p1 * p2)) := by
+          ((-1 : ℝ) ^ ((Ioi k1).card + 1 + 1) * p1) *
+            ((-1 : ℝ) ^ ((Ioi k1).card + 1) * p2) =
+              -(((-1 : ℝ) ^ ((Ioi k1).card + 1)) ^ 2 * (p1 * p2)) := by
         rw [pow_succ]
         ring
       rw [hpow]
-      have hsq1 : ((-1 : ℝ) ^ ((Finset.Ioi k1).card + 1)) ^ 2 = 1 := by
+      have hsq1 : ((-1 : ℝ) ^ ((Ioi k1).card + 1)) ^ 2 = 1 := by
         rw [← pow_mul, mul_comm, pow_mul]
         norm_num
       rw [hsq1, one_mul]
@@ -278,17 +282,17 @@ private lemma interlacing_and_bounds {n : ℕ} (lam μ c : Fin n → ℝ)
     intro k hk
     let M := max (lam k) (μ k) + 1
     have hlt : lam k < M := lt_of_le_of_lt (le_max_left _ _) (lt_add_one _)
-    have hIoi_empty : Finset.Ioi k = ∅ := by
+    have hIoi_empty : Ioi k = ∅ := by
       ext j
-      simp only [Finset.mem_Ioi, Finset.notMem_empty, iff_false, not_lt, Fin.le_def]
+      simp only [mem_Ioi, notMem_empty, iff_false, not_lt, le_def]
       omega
     rcases hsign k with ⟨p1, hp1, heq1⟩
     rw [hIoi_empty, Finset.card_empty, zero_add, pow_one] at heq1
     have hpa : pB.eval (lam k) < 0 := by linarith
     have hpM : 0 < pB.eval M := by
-      simp only [pB, Polynomial.eval_prod, Polynomial.eval_sub, Polynomial.eval_X, Polynomial.eval_C]
-      refine Finset.prod_pos fun i _ => ?_
-      have hi : μ i ≤ μ k := hμ (Fin.le_def.mpr (by omega))
+      simp only [pB, eval_prod, eval_sub, eval_X, eval_C]
+      refine prod_pos fun i _ => ?_
+      have hi : μ i ≤ μ k := hμ (le_def.mpr (by omega))
       have hkM : μ k < M := lt_of_le_of_lt (le_max_right _ _) (lt_add_one _)
       linarith
     exact exists_root_Ioo_of_mul_neg pB hlt (mul_neg_of_neg_of_pos hpa hpM)
@@ -306,7 +310,7 @@ private lemma interlacing_and_bounds {n : ℕ} (lam μ c : Fin n → ℝ)
     intro i j hij
     have hi_lt : i.1 + 1 < n := by omega
     have h1 := hr_lt i hi_lt
-    have h2 : lam ⟨i.1 + 1, hi_lt⟩ ≤ lam j := hlam.monotone (Fin.mk_le_mk.mpr (by omega))
+    have h2 : lam ⟨i.1 + 1, hi_lt⟩ ≤ lam j := hlam.monotone (mk_le_mk.mpr (by omega))
     exact lt_of_lt_of_le h1 (le_trans h2 (hr_gt j).le)
   have hr_eq_μ : r = μ := strictMono_eq_monotone_of_roots r μ hr_strict hμ hr0
   have hlt1 : ∀ k : Fin n, lam k < μ k := fun k => by rw [← hr_eq_μ]; exact hr_gt k
@@ -318,7 +322,7 @@ private lemma interlacing_and_bounds {n : ℕ} (lam μ c : Fin n → ℝ)
       intro j
       rcases lt_trichotomy k j with hkj | rfl | hjk
       · have hk1 : k.1 + 1 < n := by omega
-        have hlt_lam : lam ⟨k.1 + 1, hk1⟩ ≤ lam j := hlam.monotone (Fin.mk_le_mk.mpr (by omega))
+        have hlt_lam : lam ⟨k.1 + 1, hk1⟩ ≤ lam j := hlam.monotone (mk_le_mk.mpr (by omega))
         exact ne_of_lt (lt_of_lt_of_le (hlt2 k hk1) hlt_lam)
       · exact ne_of_gt (hlt1 k)
       · exact ne_of_gt (lt_trans (hlam hjk) (hlt1 k))
@@ -326,14 +330,14 @@ private lemma interlacing_and_bounds {n : ℕ} (lam μ c : Fin n → ℝ)
     have hev_prod : pB.eval (μ k) =
         (∏ j, (μ k - lam j)) * (1 - ∑ j, c j ^ 2 / (μ k - lam j)) := by
       rw [hchar]
-      simp only [Polynomial.eval_sub, Polynomial.eval_prod, Polynomial.eval_finsetSum,
-        Polynomial.eval_mul, Polynomial.eval_C, Polynomial.eval_X]
+      simp only [eval_sub, eval_prod, eval_finsetSum,
+        eval_mul, eval_C, eval_X]
       rw [mul_sub, mul_one, Finset.mul_sum]
       congr 1
-      refine Finset.sum_congr rfl fun i _ => ?_
+      refine sum_congr rfl fun i _ => ?_
       have hi0 : μ k - lam i ≠ 0 := sub_ne_zero.mpr (hne i)
-      have hprod : (∏ j, (μ k - lam j)) = (μ k - lam i) * ∏ j ∈ Finset.univ.erase i, (μ k - lam j) :=
-        (Finset.mul_prod_erase Finset.univ (fun j => μ k - lam j) (Finset.mem_univ i)).symm
+      have hprod : (∏ j, (μ k - lam j)) = (μ k - lam i) * ∏ j ∈ univ.erase i, (μ k - lam j) :=
+        (Finset.mul_prod_erase univ (fun j => μ k - lam j) (mem_univ i)).symm
       rw [hprod]
       field_simp
     rw [hev0] at hev_prod
@@ -344,30 +348,30 @@ private lemma interlacing_and_bounds {n : ℕ} (lam μ c : Fin n → ℝ)
     · linarith
   refine ⟨hlt1, hlt2, hsec, fun k hk => ?_, fun k hk => ?_⟩
   · let k1 : Fin n := ⟨k.1 + 1, hk⟩
-    have hgap : 0 < lam k1 - lam k := sub_pos.mpr (hlam (Fin.mk_lt_mk.mpr (Nat.lt_succ_self k.1)))
+    have hgap : 0 < lam k1 - lam k := sub_pos.mpr (hlam (mk_lt_mk.mpr (Nat.lt_succ_self k.1)))
     by_cases hmid : (lam k1 - lam k) / 2 ≤ μ k - lam k
     · exact le_trans (min_le_left _ _) hmid
     · refine le_trans (min_le_right _ _) ?_
       have hμ_le : μ k ≤ (lam k + lam k1) / 2 := by linarith
       have hsplit :
           ∑ j, c j ^ 2 / (μ k - lam j) =
-            (∑ j ∈ Finset.Iio k, c j ^ 2 / (μ k - lam j)) +
+            (∑ j ∈ Iio k, c j ^ 2 / (μ k - lam j)) +
               c k ^ 2 / (μ k - lam k) +
-              ∑ j ∈ Finset.Ioi k, c j ^ 2 / (μ k - lam j) := by
-        have h1 := Finset.add_sum_erase Finset.univ (fun j => c j ^ 2 / (μ k - lam j)) (Finset.mem_univ k)
+              ∑ j ∈ Ioi k, c j ^ 2 / (μ k - lam j) := by
+        have h1 := Finset.add_sum_erase univ (fun j => c j ^ 2 / (μ k - lam j)) (mem_univ k)
         rw [← h1, herase_split k, Finset.sum_union (hdisj k)]
         ring
-      have hIio_nonneg : 0 ≤ ∑ j ∈ Finset.Iio k, c j ^ 2 / (μ k - lam j) := by
-        refine Finset.sum_nonneg fun j hj => div_nonneg (sq_nonneg _) ?_
-        have hjlt : lam j < lam k := hlam (Finset.mem_Iio.mp hj)
+      have hIio_nonneg : 0 ≤ ∑ j ∈ Iio k, c j ^ 2 / (μ k - lam j) := by
+        refine sum_nonneg fun j hj => div_nonneg (sq_nonneg _) ?_
+        have hjlt : lam j < lam k := hlam (mem_Iio.mp hj)
         linarith [hlt1 k]
       have hIoi_bound :
-          ∑ j ∈ Finset.Ioi k, -(c j ^ 2 / (μ k - lam j)) ≤
-            2 * (∑ j ∈ Finset.Ioi k, c j ^ 2) / (lam k1 - lam k) := by
+          ∑ j ∈ Ioi k, -(c j ^ 2 / (μ k - lam j)) ≤
+            2 * (∑ j ∈ Ioi k, c j ^ 2) / (lam k1 - lam k) := by
         rw [Finset.mul_sum, Finset.sum_div]
         refine Finset.sum_le_sum fun j hj => ?_
         have hk1j : lam k1 ≤ lam j :=
-          hlam.monotone (Fin.mk_le_mk.mpr (Nat.succ_le_of_lt (Fin.lt_def.mp (Finset.mem_Ioi.mp hj))))
+          hlam.monotone (mk_le_mk.mpr (Nat.succ_le_of_lt (lt_def.mp (mem_Ioi.mp hj))))
         have hden : (lam k1 - lam k) / 2 ≤ lam j - μ k := by linarith
         have hneg : -(c j ^ 2 / (μ k - lam j)) = c j ^ 2 / (lam j - μ k) := by
           rw [← div_neg, neg_sub]
@@ -378,34 +382,34 @@ private lemma interlacing_and_bounds {n : ℕ} (lam μ c : Fin n → ℝ)
                 div_le_div_of_nonneg_left (sq_nonneg _) (by linarith) hden
           _ = 2 * c j ^ 2 / (lam k1 - lam k) := by field_simp
       have hkey : c k ^ 2 / (μ k - lam k) ≤
-          1 + 2 * (∑ j ∈ Finset.Ioi k, c j ^ 2) / (lam k1 - lam k) := by
+          1 + 2 * (∑ j ∈ Ioi k, c j ^ 2) / (lam k1 - lam k) := by
         have hsum1 := hsec k
         rw [hsplit] at hsum1
         have hsum_neg :
             c k ^ 2 / (μ k - lam k) =
-              1 - (∑ j ∈ Finset.Iio k, c j ^ 2 / (μ k - lam j)) +
-                ∑ j ∈ Finset.Ioi k, -(c j ^ 2 / (μ k - lam j)) := by
+              1 - (∑ j ∈ Iio k, c j ^ 2 / (μ k - lam j)) +
+                ∑ j ∈ Ioi k, -(c j ^ 2 / (μ k - lam j)) := by
           rw [Finset.sum_neg_distrib]; linarith
         linarith
-      have hden_pos : 0 < 1 + 2 * (∑ j ∈ Finset.Ioi k, c j ^ 2) / (lam k1 - lam k) := by
-        have hs_nonneg : 0 ≤ ∑ j ∈ Finset.Ioi k, c j ^ 2 := Finset.sum_nonneg fun _ _ => sq_nonneg _
+      have hden_pos : 0 < 1 + 2 * (∑ j ∈ Ioi k, c j ^ 2) / (lam k1 - lam k) := by
+        have hs_nonneg : 0 ≤ ∑ j ∈ Ioi k, c j ^ 2 := sum_nonneg fun _ _ => sq_nonneg _
         positivity
       have hμ_pos : 0 < μ k - lam k := sub_pos.mpr (hlt1 k)
       rw [div_le_iff₀ hden_pos]
       rwa [div_le_iff₀ hμ_pos, mul_comm] at hkey
-  · have hIoi_empty : Finset.Ioi k = ∅ := by
+  · have hIoi_empty : Ioi k = ∅ := by
       ext j
-      simp only [Finset.mem_Ioi, Finset.notMem_empty, iff_false, not_lt, Fin.le_def]
+      simp only [mem_Ioi, notMem_empty, iff_false, not_lt, le_def]
       omega
     have hsplit :
         ∑ j, c j ^ 2 / (μ k - lam j) =
-          (∑ j ∈ Finset.Iio k, c j ^ 2 / (μ k - lam j)) + c k ^ 2 / (μ k - lam k) := by
-      have h1 := Finset.add_sum_erase Finset.univ (fun j => c j ^ 2 / (μ k - lam j)) (Finset.mem_univ k)
+          (∑ j ∈ Iio k, c j ^ 2 / (μ k - lam j)) + c k ^ 2 / (μ k - lam k) := by
+      have h1 := Finset.add_sum_erase univ (fun j => c j ^ 2 / (μ k - lam j)) (mem_univ k)
       rw [← h1, herase_split k, hIoi_empty, Finset.union_empty]
       ring
-    have hIio_nonneg : 0 ≤ ∑ j ∈ Finset.Iio k, c j ^ 2 / (μ k - lam j) := by
-      refine Finset.sum_nonneg fun j hj => div_nonneg (sq_nonneg _) ?_
-      have hjlt : lam j < lam k := hlam (Finset.mem_Iio.mp hj)
+    have hIio_nonneg : 0 ≤ ∑ j ∈ Iio k, c j ^ 2 / (μ k - lam j) := by
+      refine sum_nonneg fun j hj => div_nonneg (sq_nonneg _) ?_
+      have hjlt : lam j < lam k := hlam (mem_Iio.mp hj)
       linarith [hlt1 k]
     have hle1 : c k ^ 2 / (μ k - lam k) ≤ 1 := by linarith [hsec k]
     have hμ_pos : 0 < μ k - lam k := sub_pos.mpr (hlt1 k)
@@ -442,7 +446,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_207983.main := by
   have hcharB :
       B.charpoly = (∏ i, (Polynomial.X - Polynomial.C (lam i))) -
         ∑ i, Polynomial.C (c i ^ 2) *
-          ∏ j ∈ Finset.univ.erase i, (Polynomial.X - Polynomial.C (lam j)) := by
+          ∏ j ∈ univ.erase i, (Polynomial.X - Polynomial.C (lam j)) := by
     rw [hchar_conj, charpoly_diag_add_vecMulVec]
   refine ⟨⟨hB, ?_⟩, hcharB, fun t ht => ?_, fun hB' i => ?_, fun lam' μ' u hlam hu hv hμ hchar_μ => ?_⟩
   · have htrB : B.trace = ∑ i, hB.eigenvalues i := by simpa using hB.trace_eq_sum_eigenvalues
@@ -452,37 +456,37 @@ theorem OMA.solution : type_of% @OMA.S_mo_207983.main := by
   · rw [hdet_conj t, det_diag_add_vecMulVec lam c t ht]
   · have hev1 : B.charpoly.eval (lam i) = ∏ j, (lam i - hB'.eigenvalues j) := by
       rw [hB'.charpoly_eq]
-      simp [Polynomial.eval_prod]
+      simp [eval_prod]
     have hev2 : B.charpoly.eval (lam i) =
-        -(c i ^ 2) * ∏ j ∈ Finset.univ.erase i, (lam i - lam j) := by
+        -(c i ^ 2) * ∏ j ∈ univ.erase i, (lam i - lam j) := by
       rw [hcharB]
-      simp only [Polynomial.eval_sub, Polynomial.eval_prod, Polynomial.eval_finsetSum,
-        Polynomial.eval_mul, Polynomial.eval_C, Polynomial.eval_X]
+      simp only [eval_sub, eval_prod, eval_finsetSum,
+        eval_mul, eval_C, eval_X]
       have h0 : (∏ j, (lam i - lam j)) = 0 :=
-        Finset.prod_eq_zero (Finset.mem_univ i) (sub_self _)
+        prod_eq_zero (mem_univ i) (sub_self _)
       have hs :
-          ∑ k, c k ^ 2 * ∏ j ∈ Finset.univ.erase k, (lam i - lam j) =
-            c i ^ 2 * ∏ j ∈ Finset.univ.erase i, (lam i - lam j) := by
-        refine Finset.sum_eq_single i (fun k _ hki => ?_) (fun hi => (hi (Finset.mem_univ i)).elim)
-        have hk0 : ∏ j ∈ Finset.univ.erase k, (lam i - lam j) = 0 :=
-          Finset.prod_eq_zero (Finset.mem_erase.mpr ⟨hki.symm, Finset.mem_univ i⟩) (sub_self _)
+          ∑ k, c k ^ 2 * ∏ j ∈ univ.erase k, (lam i - lam j) =
+            c i ^ 2 * ∏ j ∈ univ.erase i, (lam i - lam j) := by
+        refine Finset.sum_eq_single i (fun k _ hki => ?_) (fun hi => (hi (mem_univ i)).elim)
+        have hk0 : ∏ j ∈ univ.erase k, (lam i - lam j) = 0 :=
+          prod_eq_zero (mem_erase.mpr ⟨hki.symm, mem_univ i⟩) (sub_self _)
         rw [hk0, mul_zero]
       rw [h0, hs, zero_sub, neg_mul]
     have hneg1 : ∏ j, (lam i - hB'.eigenvalues j) =
         (-1 : ℝ) ^ n * ∏ j, (hB'.eigenvalues j - lam i) := by
       calc
         ∏ j, (lam i - hB'.eigenvalues j) = ∏ j, -(hB'.eigenvalues j - lam i) := by
-          refine Finset.prod_congr rfl fun j _ => by ring
+          refine prod_congr rfl fun j _ => by ring
         _ = (-1 : ℝ) ^ n * ∏ j, (hB'.eigenvalues j - lam i) := by
-          rw [Finset.prod_neg]; simp
-    have hneg2 : ∏ j ∈ Finset.univ.erase i, (lam i - lam j) =
-        (-1 : ℝ) ^ (n - 1) * ∏ j ∈ Finset.univ.erase i, (lam j - lam i) := by
+          rw [prod_neg]; simp
+    have hneg2 : ∏ j ∈ univ.erase i, (lam i - lam j) =
+        (-1 : ℝ) ^ (n - 1) * ∏ j ∈ univ.erase i, (lam j - lam i) := by
       calc
-        ∏ j ∈ Finset.univ.erase i, (lam i - lam j)
-            = ∏ j ∈ Finset.univ.erase i, -(lam j - lam i) := by
-              refine Finset.prod_congr rfl fun j _ => by ring
-        _ = (-1 : ℝ) ^ (n - 1) * ∏ j ∈ Finset.univ.erase i, (lam j - lam i) := by
-              rw [Finset.prod_neg, Finset.card_erase_of_mem (Finset.mem_univ i), Finset.card_univ,
+        ∏ j ∈ univ.erase i, (lam i - lam j)
+            = ∏ j ∈ univ.erase i, -(lam j - lam i) := by
+              refine prod_congr rfl fun j _ => by ring
+        _ = (-1 : ℝ) ^ (n - 1) * ∏ j ∈ univ.erase i, (lam j - lam i) := by
+              rw [prod_neg, Finset.card_erase_of_mem (mem_univ i), card_univ,
                 Fintype.card_fin]
     have hn_pos : 1 ≤ n := Nat.lt_of_le_of_lt (Nat.zero_le _) i.isLt
     have hpow_n : (-1 : ℝ) ^ n = -((-1 : ℝ) ^ (n - 1)) := by
@@ -494,7 +498,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_207983.main := by
     have hneg_pow_ne : (-1 : ℝ) ^ (n - 1) ≠ 0 := pow_ne_zero _ (by norm_num)
     have hcancel :
         (-1 : ℝ) ^ (n - 1) * (∏ j, (hB'.eigenvalues j - lam i)) =
-          (-1 : ℝ) ^ (n - 1) * (c i ^ 2 * ∏ j ∈ Finset.univ.erase i, (lam j - lam i)) := by
+          (-1 : ℝ) ^ (n - 1) * (c i ^ 2 * ∏ j ∈ univ.erase i, (lam j - lam i)) := by
       linarith
     exact mul_left_cancel₀ hneg_pow_ne hcancel
   · let U' : Matrix (Fin n) (Fin n) ℝ := Matrix.of fun i j => (u j).ofLp i
@@ -505,7 +509,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_207983.main := by
         by_cases hji : j = i
         · subst hji; simp [horth.1 j]
         · simp [hji, horth.2 hji]
-      rw [EuclideanSpace.inner_eq_star_dotProduct] at hinner
+      rw [inner_eq_star_dotProduct] at hinner
       simpa [U', Matrix.mul_apply, dotProduct, Matrix.one_apply, eq_comm] using hinner.symm
     have hU'AU' : U'ᵀ * A * U' = Matrix.diagonal lam' := by
       ext i j
@@ -518,10 +522,10 @@ theorem OMA.solution : type_of% @OMA.S_mo_207983.main := by
           rw [Matrix.mul_assoc]
           simp [Matrix.mul_apply]
         _ = ∑ k, U' k i * (lam' j * U' k j) := by
-          refine Finset.sum_congr rfl fun k _ => by rw [hAU' k]
+          refine sum_congr rfl fun k _ => by rw [hAU' k]
         _ = lam' j * ∑ k, U' k i * U' k j := by
           rw [Finset.mul_sum]
-          refine Finset.sum_congr rfl fun k _ => by ring
+          refine sum_congr rfl fun k _ => by ring
         _ = lam' j * (U'ᵀ * U') i j := by
           simp [Matrix.mul_apply]
         _ = Matrix.diagonal lam' i j := by

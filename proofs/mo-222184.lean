@@ -1,57 +1,60 @@
 import OMAStatements.S_mo_222184
 import Mathlib
+open Real (cos cos_neg sin sin_neg)
+open Set
+open intervalIntegral
 
 theorem Hsc (a b m : ℝ) (hm : m = (a + b) / 2) :
-    ∫ v in a..b, Real.sin (v - m) * Real.cos (v - m) = 0 := by
-  have hd : ∀ x ∈ Set.uIcc a b, HasDerivAt (fun v => Real.sin (v - m) ^ 2 / 2)
-      (Real.sin (x - m) * Real.cos (x - m)) x := by
+    ∫ v in a..b, sin (v - m) * cos (v - m) = 0 := by
+  have hd : ∀ x ∈ uIcc a b, HasDerivAt (fun v => sin (v - m) ^ 2 / 2)
+      (sin (x - m) * cos (x - m)) x := by
     intro x _
     have h1 := ((Real.hasDerivAt_sin (x - m)).comp x ((hasDerivAt_id x).sub_const m)).pow 2
     have h2 := h1.div_const 2
     refine h2.congr_deriv ?_
     simp; ring
-  rw [intervalIntegral.integral_eq_sub_of_hasDerivAt hd (by
+  rw [integral_eq_sub_of_hasDerivAt hd (by
     apply Continuous.intervalIntegrable; fun_prop)]
   have e1 : a - m = -((b - a) / 2) := by rw [hm]; ring
   have e2 : b - m = (b - a) / 2 := by rw [hm]; ring
-  simp only [e1, e2, Real.sin_neg]
+  simp only [e1, e2, sin_neg]
   ring
 
 theorem Hcc (a b m : ℝ) (hm : m = (a + b) / 2) :
-    ∫ v in a..b, Real.cos (v - m) * Real.cos (v - m) = ((b - a) + Real.sin (b - a)) / 2 := by
-  have : (fun v => Real.cos (v - m) * Real.cos (v - m)) = fun v => (fun x => Real.cos x ^ 2) (v - m) := by
+    ∫ v in a..b, cos (v - m) * cos (v - m) = ((b - a) + sin (b - a)) / 2 := by
+  have : (fun v => cos (v - m) * cos (v - m)) = fun v => (fun x => cos x ^ 2) (v - m) := by
     funext v; ring
-  rw [this, intervalIntegral.integral_comp_sub_right (fun x => Real.cos x ^ 2) m, integral_cos_sq]
+  rw [this, integral_comp_sub_right (fun x => cos x ^ 2) m, integral_cos_sq]
   have e1 : a - m = -((b - a) / 2) := by rw [hm]; ring
   have e2 : b - m = (b - a) / 2 := by rw [hm]; ring
-  have e3 : Real.sin (b - a) = 2 * Real.sin ((b - a) / 2) * Real.cos ((b - a) / 2) := by
+  have e3 : sin (b - a) = 2 * sin ((b - a) / 2) * cos ((b - a) / 2) := by
     rw [← Real.sin_two_mul]; ring_nf
-  rw [e1, e2, Real.cos_neg, Real.sin_neg, e3]
+  rw [e1, e2, cos_neg, sin_neg, e3]
   ring
 
 theorem Hss (a b m : ℝ) (hm : m = (a + b) / 2) :
-    ∫ v in a..b, Real.sin (v - m) * Real.sin (v - m) = ((b - a) - Real.sin (b - a)) / 2 := by
-  have : (fun v => Real.sin (v - m) * Real.sin (v - m)) = fun v => (fun x => Real.sin x ^ 2) (v - m) := by
+    ∫ v in a..b, sin (v - m) * sin (v - m) = ((b - a) - sin (b - a)) / 2 := by
+  have : (fun v => sin (v - m) * sin (v - m)) = fun v => (fun x => sin x ^ 2) (v - m) := by
     funext v; ring
-  rw [this, intervalIntegral.integral_comp_sub_right (fun x => Real.sin x ^ 2) m, integral_sin_sq]
+  rw [this, integral_comp_sub_right (fun x => sin x ^ 2) m, integral_sin_sq]
   have e1 : a - m = -((b - a) / 2) := by rw [hm]; ring
   have e2 : b - m = (b - a) / 2 := by rw [hm]; ring
-  have e3 : Real.sin (b - a) = 2 * Real.sin ((b - a) / 2) * Real.cos ((b - a) / 2) := by
+  have e3 : sin (b - a) = 2 * sin ((b - a) / 2) * cos ((b - a) / 2) := by
     rw [← Real.sin_two_mul]; ring_nf
-  rw [e1, e2, Real.cos_neg, Real.sin_neg, e3]
+  rw [e1, e2, cos_neg, sin_neg, e3]
   ring
 
 theorem HT (a b m : ℝ) (g : ℝ → ℝ) (hg : Continuous g) (u : ℝ) :
-    ∫ v in a..b, Real.cos (u - v) * g v =
-      Real.cos (u - m) * (∫ v in a..b, Real.cos (v - m) * g v) +
-      Real.sin (u - m) * (∫ v in a..b, Real.sin (v - m) * g v) := by
-  have : (fun v => Real.cos (u - v) * g v) = fun v =>
-      Real.cos (u - m) * (Real.cos (v - m) * g v) + Real.sin (u - m) * (Real.sin (v - m) * g v) := by
+    ∫ v in a..b, cos (u - v) * g v =
+      cos (u - m) * (∫ v in a..b, cos (v - m) * g v) +
+      sin (u - m) * (∫ v in a..b, sin (v - m) * g v) := by
+  have : (fun v => cos (u - v) * g v) = fun v =>
+      cos (u - m) * (cos (v - m) * g v) + sin (u - m) * (sin (v - m) * g v) := by
     funext v
     rw [show u - v = (u - m) - (v - m) by ring, Real.cos_sub]
     ring
-  rw [this, intervalIntegral.integral_add, intervalIntegral.integral_const_mul,
-    intervalIntegral.integral_const_mul]
+  rw [this, integral_add, integral_const_mul,
+    integral_const_mul]
   · apply Continuous.intervalIntegrable; fun_prop
   · apply Continuous.intervalIntegrable; fun_prop
 
@@ -71,16 +74,16 @@ theorem OMA.solution : type_of% @OMA.S_mo_222184.main := by
     rw [← hSC]; congr 1; funext v; ring
   have hp : 0 < p := by
     have := Real.neg_one_le_sin (b - a)
-    have h2 : -(b - a) < Real.sin (b - a) := by
+    have h2 : -(b - a) < sin (b - a) := by
       rcases le_or_gt (b - a) 1 with hx | hx
       · have := Real.sin_pos_of_pos_of_lt_pi hba (by linarith [Real.pi_gt_three])
         linarith
       · linarith
-    show 0 < ((b - a) + Real.sin (b - a)) / 2
+    show 0 < ((b - a) + sin (b - a)) / 2
     linarith
   have hq : 0 < q := by
     have := Real.sin_lt hba
-    show 0 < ((b - a) - Real.sin (b - a)) / 2
+    show 0 < ((b - a) - sin (b - a)) / 2
     linarith
   have hC0 : C m = 1 := by simp [C]
   have hS0 : S m = 0 := by simp [S]
@@ -111,8 +114,8 @@ theorem OMA.solution : type_of% @OMA.S_mo_222184.main := by
         have : (fun v => C v * g v) = fun v => l⁻¹ * I1 * (C v * C v) + l⁻¹ * I2 * (C v * S v) := by
           funext v; rw [hgform v]; ring
         conv_lhs => rw [hI1, this]
-        rw [intervalIntegral.integral_add, intervalIntegral.integral_const_mul,
-          intervalIntegral.integral_const_mul, hCC, hCS]
+        rw [integral_add, integral_const_mul,
+          integral_const_mul, hCC, hCS]
         · ring
         · apply Continuous.intervalIntegrable; fun_prop
         · apply Continuous.intervalIntegrable; fun_prop
@@ -120,8 +123,8 @@ theorem OMA.solution : type_of% @OMA.S_mo_222184.main := by
         have : (fun v => S v * g v) = fun v => l⁻¹ * I1 * (S v * C v) + l⁻¹ * I2 * (S v * S v) := by
           funext v; rw [hgform v]; ring
         conv_lhs => rw [hI2, this]
-        rw [intervalIntegral.integral_add, intervalIntegral.integral_const_mul,
-          intervalIntegral.integral_const_mul, hSC, hSS]
+        rw [integral_add, integral_const_mul,
+          integral_const_mul, hSC, hSS]
         · ring
         · apply Continuous.intervalIntegrable; fun_prop
         · apply Continuous.intervalIntegrable; fun_prop

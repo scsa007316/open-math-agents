@@ -1,5 +1,8 @@
 import OMAStatements.S_mo_453830
 import Mathlib
+open Set
+open Cardinal
+open Rat
 
 namespace OMA.MO453830
 
@@ -7,7 +10,7 @@ open OMA.S_mo_453830
 
 open OMA.S_mo_453830
 
-noncomputable abbrev Qsub : AddSubgroup ℝ := ((Rat.castHom ℝ : ℚ →+* ℝ) : ℚ →+ ℝ).range
+noncomputable abbrev Qsub : AddSubgroup ℝ := ((castHom ℝ : ℚ →+* ℝ) : ℚ →+ ℝ).range
 
 theorem mk_eq_iff (x y : ℝ) :
     (QuotientAddGroup.mk x : ℝ ⧸ Qsub) = QuotientAddGroup.mk y ↔ ∃ q : ℚ, y = x + q := by
@@ -26,30 +29,30 @@ theorem exists_strong_darboux :
     ∃ F : ℝ → ℝ, ∀ a b y : ℝ, a < b → ∃ x, a < x ∧ x < b ∧ F x = y := by
   classical
   have hfib : ∀ c : ℝ ⧸ Qsub,
-      Cardinal.mk ((QuotientAddGroup.mk : ℝ → ℝ ⧸ Qsub) ⁻¹' {c}) ≤ Cardinal.aleph0 := by
+      mk ((QuotientAddGroup.mk : ℝ → ℝ ⧸ Qsub) ⁻¹' {c}) ≤ aleph0 := by
     intro c
     obtain ⟨x, rfl⟩ := QuotientAddGroup.mk_surjective c
     have hsub : (QuotientAddGroup.mk : ℝ → ℝ ⧸ Qsub) ⁻¹' {QuotientAddGroup.mk x} ⊆
-        Set.range (fun q : ℚ => x + (q : ℝ)) := by
+        range (fun q : ℚ => x + (q : ℝ)) := by
       intro y hy
       have hy' : (QuotientAddGroup.mk x : ℝ ⧸ Qsub) = QuotientAddGroup.mk y :=
-        (Set.mem_singleton_iff.mp hy).symm
+        (mem_singleton_iff.mp hy).symm
       obtain ⟨q, hq⟩ := (mk_eq_iff x y).mp hy'
       exact ⟨q, hq.symm⟩
-    exact Cardinal.le_aleph0_iff_set_countable.mpr ((Set.countable_range _).mono hsub)
-  have h1 : Cardinal.mk ℝ ≤ Cardinal.mk (ℝ ⧸ Qsub) * Cardinal.aleph0 :=
-    Cardinal.mk_le_mk_mul_of_mk_preimage_le _ hfib
-  have h2 : Cardinal.mk ℝ ≤ Cardinal.mk (ℝ ⧸ Qsub) := by
-    rcases lt_or_ge (Cardinal.mk (ℝ ⧸ Qsub)) Cardinal.aleph0 with hlt | hge
+    exact le_aleph0_iff_set_countable.mpr ((countable_range _).mono hsub)
+  have h1 : mk ℝ ≤ mk (ℝ ⧸ Qsub) * aleph0 :=
+    mk_le_mk_mul_of_mk_preimage_le _ hfib
+  have h2 : mk ℝ ≤ mk (ℝ ⧸ Qsub) := by
+    rcases lt_or_ge (mk (ℝ ⧸ Qsub)) aleph0 with hlt | hge
     · exfalso
-      have h3 : Cardinal.mk (ℝ ⧸ Qsub) * Cardinal.aleph0 ≤ Cardinal.aleph0 * Cardinal.aleph0 :=
+      have h3 : mk (ℝ ⧸ Qsub) * aleph0 ≤ aleph0 * aleph0 :=
         mul_le_mul' hlt.le le_rfl
-      rw [Cardinal.aleph0_mul_aleph0] at h3
+      rw [aleph0_mul_aleph0] at h3
       have h4 := h1.trans h3
-      rw [Cardinal.mk_real] at h4
-      exact absurd h4 (not_le.mpr Cardinal.aleph0_lt_continuum)
-    · rwa [Cardinal.mul_aleph0_eq hge] at h1
-  obtain ⟨i⟩ := (Cardinal.le_def _ _).mp h2
+      rw [mk_real] at h4
+      exact absurd h4 (not_le.mpr aleph0_lt_continuum)
+    · rwa [mul_aleph0_eq hge] at h1
+  obtain ⟨i⟩ := (le_def _ _).mp h2
   refine ⟨fun x => Function.invFun i (QuotientAddGroup.mk x), ?_⟩
   intro a b y hab
   obtain ⟨x0, hx0⟩ := QuotientAddGroup.mk_surjective (i y)
@@ -64,7 +67,7 @@ theorem exists_strong_darboux :
 theorem main' :
     (∀ g : ℝ → ℝ, Continuous g → fixedPointSentence g) ∧
     ∃ f : ℝ → ℝ,
-      (∀ a b : ℝ, a ≤ b → ∀ y ∈ Set.uIcc (f a) (f b),
+      (∀ a b : ℝ, a ≤ b → ∀ y ∈ uIcc (f a) (f b),
         ∃ z ∈ Set.Icc a b, f z = y) ∧
       ¬ fixedPointSentence f := by
   classical
@@ -73,10 +76,10 @@ theorem main' :
     by_cases h : max a (g a) = g a ∧ max (g b) b = b
     · have ha : a ≤ g a := max_eq_right_iff.mp h.1
       have hb : g b ≤ b := max_eq_right_iff.mp h.2
-      have hcont : ContinuousOn (fun x => g x - x) (Set.uIcc a b) :=
+      have hcont : ContinuousOn (fun x => g x - x) (uIcc a b) :=
         (hg.sub continuous_id).continuousOn
-      have h0 : (0 : ℝ) ∈ Set.uIcc (g a - a) (g b - b) := by
-        rw [Set.mem_uIcc]
+      have h0 : (0 : ℝ) ∈ uIcc (g a - a) (g b - b) := by
+        rw [mem_uIcc]
         right
         constructor <;> linarith
       obtain ⟨z, _, hz0⟩ := intermediate_value_uIcc hcont h0
@@ -105,7 +108,7 @@ theorem main' :
     refine ⟨fun x => if F x = x then x + 1 else F x, ?_, ?_⟩
     · intro a b hab y hy
       rcases eq_or_lt_of_le hab with rfl | hlt
-      · rw [Set.uIcc_self, Set.mem_singleton_iff] at hy
+      · rw [uIcc_self, mem_singleton_iff] at hy
         exact ⟨a, ⟨le_rfl, le_rfl⟩, hy.symm⟩
       · obtain ⟨x, hx1, hx2, hx3⟩ := key a b y hlt
         exact ⟨x, ⟨hx1.le, hx2.le⟩, hx3⟩

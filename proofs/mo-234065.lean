@@ -1,5 +1,7 @@
 import OMAStatements.S_mo_234065
 import Mathlib.Tactic.Ring
+open Function (update update_comm update_idem update_of_ne update_self)
+open Finset (mem_erase mem_filter mem_insert mem_range mem_univ range sum_add_distrib sum_bij sum_comm sum_congr sum_eq_zero sum_insert sum_neg_distrib univ)
 
 /-!
 # Proof of mo-234065: Reduced simplicial homology of iterated finite joins
@@ -23,7 +25,7 @@ private lemma mul_sum_int {ι : Type*} (s : Finset ι) (a : ℤ) (f : ι → ℤ
   classical
   induction s using Finset.induction_on with
   | empty => simp
-  | insert x s hxs ih => rw [Finset.sum_insert hxs, mul_add, ih, Finset.sum_insert hxs]
+  | insert x s hxs ih => rw [sum_insert hxs, mul_add, ih, sum_insert hxs]
 
 variable {X : Type*} [Fintype X] [DecidableEq X] {k : ℕ}
 
@@ -34,116 +36,116 @@ private lemma signBefore_mul_self (σ : JoinCell X k) (i : Fin (k + 1)) :
   simp
 
 private lemma signBefore_update_same (σ : JoinCell X k) (i : Fin (k + 1)) (v : Option X) :
-    signBefore (Function.update σ i v) i = signBefore σ i := by
+    signBefore (update σ i v) i = signBefore σ i := by
   dsimp [signBefore]
   congr 2
   ext r
-  simp only [Finset.mem_filter, Finset.mem_univ, true_and]
+  simp only [mem_filter, mem_univ, true_and]
   constructor
   · rintro ⟨hr, hs⟩
     refine ⟨hr, ?_⟩
-    rwa [Function.update_of_ne (ne_of_lt hr)] at hs
+    rwa [update_of_ne (ne_of_lt hr)] at hs
   · rintro ⟨hr, hs⟩
     refine ⟨hr, ?_⟩
-    rwa [Function.update_of_ne (ne_of_lt hr)]
+    rwa [update_of_ne (ne_of_lt hr)]
 
 private lemma signBefore_update_gt (σ : JoinCell X k) {i j : Fin (k + 1)} (hij : i < j) (v : Option X) :
-    signBefore (Function.update σ j v) i = signBefore σ i := by
+    signBefore (update σ j v) i = signBefore σ i := by
   dsimp [signBefore]
   congr 2
   ext r
-  simp only [Finset.mem_filter, Finset.mem_univ, true_and]
+  simp only [mem_filter, mem_univ, true_and]
   constructor
   · rintro ⟨hr, hs⟩
     refine ⟨hr, ?_⟩
-    rwa [Function.update_of_ne (ne_of_lt (lt_trans hr hij))] at hs
+    rwa [update_of_ne (ne_of_lt (lt_trans hr hij))] at hs
   · rintro ⟨hr, hs⟩
     refine ⟨hr, ?_⟩
-    rwa [Function.update_of_ne (ne_of_lt (lt_trans hr hij))]
+    rwa [update_of_ne (ne_of_lt (lt_trans hr hij))]
 
 private lemma signBefore_update_lt_some (σ : JoinCell X k) {i j : Fin (k + 1)} (hij : i < j)
     (hnone : σ i = none) (x : X) :
-    signBefore (Function.update σ i (some x)) j = -signBefore σ j := by
+    signBefore (update σ i (some x)) j = -signBefore σ j := by
   dsimp [signBefore]
-  have hset : Finset.univ.filter (fun r : Fin (k + 1) => r < j ∧ (Function.update σ i (some x) r).isSome) =
-      insert i (Finset.univ.filter (fun r : Fin (k + 1) => r < j ∧ (σ r).isSome)) := by
+  have hset : univ.filter (fun r : Fin (k + 1) => r < j ∧ (update σ i (some x) r).isSome) =
+      insert i (univ.filter (fun r : Fin (k + 1) => r < j ∧ (σ r).isSome)) := by
     ext r
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_insert]
+    simp only [mem_filter, mem_univ, true_and, mem_insert]
     by_cases hri : r = i
     · subst hri
       simp [hij, hnone]
-    · simp [hri, Function.update_of_ne hri]
-  have hnotmem : i ∉ Finset.univ.filter (fun r : Fin (k + 1) => r < j ∧ (σ r).isSome) := by
+    · simp [hri, update_of_ne hri]
+  have hnotmem : i ∉ univ.filter (fun r : Fin (k + 1) => r < j ∧ (σ r).isSome) := by
     simp [hnone]
   rw [hset, Finset.card_insert_of_notMem hnotmem, pow_succ]
   ring
 
 private lemma signBefore_update_lt_none (σ : JoinCell X k) {i j : Fin (k + 1)} (hij : i < j)
     {x : X} (hsome : σ i = some x) :
-    signBefore (Function.update σ i none) j = -signBefore σ j := by
-  have h1 := signBefore_update_lt_some (Function.update σ i none) hij (Function.update_self i none σ) x
-  have hupd : Function.update (Function.update σ i none) i (some x) = σ := by
+    signBefore (update σ i none) j = -signBefore σ j := by
+  have h1 := signBefore_update_lt_some (update σ i none) hij (update_self i none σ) x
+  have hupd : update (update σ i none) i (some x) = σ := by
     ext r
     by_cases hri : r = i
     · subst hri; simp [hsome]
-    · simp [Function.update_of_ne hri]
+    · simp [update_of_ne hri]
   rw [hupd] at h1
   omega
 
 private lemma signBefore_update_some_of_some (σ : JoinCell X k) (i j : Fin (k + 1))
     {x y : X} (hsome : σ i = some x) :
-    signBefore (Function.update σ i (some y)) j = signBefore σ j := by
+    signBefore (update σ i (some y)) j = signBefore σ j := by
   dsimp [signBefore]
   congr 2
   ext r
-  simp only [Finset.mem_filter, Finset.mem_univ, true_and]
+  simp only [mem_filter, mem_univ, true_and]
   by_cases hri : r = i
   · subst hri; simp [hsome]
-  · simp [Function.update_of_ne hri]
+  · simp [update_of_ne hri]
 
 private lemma cellCard_update_none {σ : JoinCell X k} {i : Fin (k + 1)} {x : X} (h : σ i = some x) :
-    cellCard (Function.update σ i none) + 1 = cellCard σ := by
+    cellCard (update σ i none) + 1 = cellCard σ := by
   dsimp [cellCard]
-  have hset : Finset.univ.filter (fun r : Fin (k + 1) => (σ r).isSome) =
-      insert i (Finset.univ.filter (fun r : Fin (k + 1) => (Function.update σ i none r).isSome)) := by
+  have hset : univ.filter (fun r : Fin (k + 1) => (σ r).isSome) =
+      insert i (univ.filter (fun r : Fin (k + 1) => (update σ i none r).isSome)) := by
     ext r
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_insert]
+    simp only [mem_filter, mem_univ, true_and, mem_insert]
     by_cases hri : r = i
     · subst hri; simp [h]
-    · simp [hri, Function.update_of_ne hri]
-  have hnotmem : i ∉ Finset.univ.filter (fun r : Fin (k + 1) => (Function.update σ i none r).isSome) := by
+    · simp [hri, update_of_ne hri]
+  have hnotmem : i ∉ univ.filter (fun r : Fin (k + 1) => (update σ i none r).isSome) := by
     simp
   rw [hset, Finset.card_insert_of_notMem hnotmem]
 
 private lemma cellCard_update_some_of_some {σ : JoinCell X k} {i : Fin (k + 1)} {x y : X} (h : σ i = some x) :
-    cellCard (Function.update σ i (some y)) = cellCard σ := by
+    cellCard (update σ i (some y)) = cellCard σ := by
   dsimp [cellCard]
   congr 1
   ext r
-  simp only [Finset.mem_filter, Finset.mem_univ, true_and]
+  simp only [mem_filter, mem_univ, true_and]
   by_cases hri : r = i
   · subst hri; simp [h]
-  · simp [Function.update_of_ne hri]
+  · simp [update_of_ne hri]
 
 private lemma cellCard_eq_of_all_isSome {σ : JoinCell X k} (h : ∀ i, (σ i).isSome) :
     cellCard σ = k + 1 := by
   dsimp [cellCard]
-  have hset : Finset.univ.filter (fun i : Fin (k + 1) => (σ i).isSome) = Finset.univ := by
+  have hset : univ.filter (fun i : Fin (k + 1) => (σ i).isSome) = univ := by
     ext i; simp [h i]
   rw [hset, Finset.card_univ, Fintype.card_fin]
 
 private def dOp (i : Fin (k + 1)) (c : JoinChain X k) (τ : JoinCell X k) : ℤ :=
-  if τ i = none then signBefore τ i * ∑ x : X, c (Function.update τ i (some x)) else 0
+  if τ i = none then signBefore τ i * ∑ x : X, c (update τ i (some x)) else 0
 
 private def sOp (x₀ : X) (i : Fin (k + 1)) (c : JoinChain X k) (τ : JoinCell X k) : ℤ :=
-  if τ i = some x₀ then signBefore τ i * c (Function.update τ i none) else 0
+  if τ i = some x₀ then signBefore τ i * c (update τ i none) else 0
 
 private def piOp (x₀ : X) (i : Fin (k + 1)) (c : JoinChain X k) (τ : JoinCell X k) : ℤ :=
   match τ i with
   | none => 0
   | some y =>
     if y = x₀ then
-      -(∑ z : { x : X // x ≠ x₀ }, c (Function.update τ i (some z.1)))
+      -(∑ z : { x : X // x ≠ x₀ }, c (update τ i (some z.1)))
     else c τ
 
 private lemma joinBoundary_eq_sum_dOp (c : JoinChain X k) (τ : JoinCell X k) :
@@ -153,7 +155,7 @@ private lemma dOp_add (i : Fin (k + 1)) (c₁ c₂ : JoinChain X k) (τ : JoinCe
     dOp i (fun σ => c₁ σ + c₂ σ) τ = dOp i c₁ τ + dOp i c₂ τ := by
   dsimp [dOp]
   by_cases hi : τ i = none
-  · simp [hi, Finset.sum_add_distrib, mul_add]
+  · simp [hi, sum_add_distrib, mul_add]
   · simp [hi]
 
 private lemma dOp_sub (i : Fin (k + 1)) (c₁ c₂ : JoinChain X k) (τ : JoinCell X k) :
@@ -168,7 +170,7 @@ private lemma dOp_sum {ι : Type*} (s : Finset ι) (i : Fin (k + 1)) (f : ι →
   dsimp [dOp]
   by_cases hi : τ i = none
   · simp only [hi, ↓reduceIte]
-    rw [Finset.sum_comm, mul_sum_int]
+    rw [sum_comm, mul_sum_int]
   · simp [hi]
 
 private lemma sOp_add (x₀ : X) (i : Fin (k + 1)) (c₁ c₂ : JoinChain X k) (τ : JoinCell X k) :
@@ -192,7 +194,7 @@ private lemma piOp_add (x₀ : X) (i : Fin (k + 1)) (c₁ c₂ : JoinChain X k) 
   | none => simp
   | some y =>
     by_cases hy : y = x₀
-    · simp only [hy, ↓reduceIte, Finset.sum_add_distrib]; ring
+    · simp only [hy, ↓reduceIte, sum_add_distrib]; ring
     · simp [hy]
 
 private lemma piOp_sub (x₀ : X) (i : Fin (k + 1)) (c₁ c₂ : JoinChain X k) (τ : JoinCell X k) :
@@ -220,8 +222,8 @@ private lemma piOp_sum {ι : Type*} (s : Finset ι) (x₀ : X) (i : Fin (k + 1))
   | none => simp
   | some y =>
     by_cases hy : y = x₀
-    · simp only [hy, ↓reduceIte, ← Finset.sum_neg_distrib]
-      rw [Finset.sum_comm]
+    · simp only [hy, ↓reduceIte, ← sum_neg_distrib]
+      rw [sum_comm]
     · simp [hy]
 
 private lemma dOp_dOp_self (i : Fin (k + 1)) (c : JoinChain X k) (τ : JoinCell X k) :
@@ -237,33 +239,33 @@ private lemma dOp_dOp_lt {i j : Fin (k + 1)} (hij : i < j) (c : JoinChain X k) (
   dsimp [dOp]
   by_cases hi : τ i = none
   · by_cases hj : τ j = none
-    · simp only [hi, hj, ↓reduceIte, Function.update_of_ne hne, Function.update_of_ne hne.symm]
-      have h1 : ∑ x : X, signBefore (Function.update τ i (some x)) j *
-          ∑ y : X, c (Function.update (Function.update τ i (some x)) j (some y)) =
-          -(signBefore τ j * ∑ x : X, ∑ y : X, c (Function.update (Function.update τ i (some x)) j (some y))) := by
-        have hterm : ∀ x : X, signBefore (Function.update τ i (some x)) j *
-            ∑ y : X, c (Function.update (Function.update τ i (some x)) j (some y)) =
-            -(signBefore τ j * ∑ y : X, c (Function.update (Function.update τ i (some x)) j (some y))) := by
+    · simp only [hi, hj, ↓reduceIte, update_of_ne hne, update_of_ne hne.symm]
+      have h1 : ∑ x : X, signBefore (update τ i (some x)) j *
+          ∑ y : X, c (update (update τ i (some x)) j (some y)) =
+          -(signBefore τ j * ∑ x : X, ∑ y : X, c (update (update τ i (some x)) j (some y))) := by
+        have hterm : ∀ x : X, signBefore (update τ i (some x)) j *
+            ∑ y : X, c (update (update τ i (some x)) j (some y)) =
+            -(signBefore τ j * ∑ y : X, c (update (update τ i (some x)) j (some y))) := by
           intro x
           rw [signBefore_update_lt_some τ hij hi x]
           ring
-        rw [Finset.sum_congr rfl (fun x _ => hterm x), Finset.sum_neg_distrib, ← mul_sum_int]
-      have h2 : ∑ y : X, signBefore (Function.update τ j (some y)) i *
-          ∑ x : X, c (Function.update (Function.update τ j (some y)) i (some x)) =
-          signBefore τ i * ∑ x : X, ∑ y : X, c (Function.update (Function.update τ i (some x)) j (some y)) := by
-        have hterm : ∀ y : X, signBefore (Function.update τ j (some y)) i *
-            ∑ x : X, c (Function.update (Function.update τ j (some y)) i (some x)) =
-            signBefore τ i * ∑ x : X, c (Function.update (Function.update τ i (some x)) j (some y)) := by
+        rw [sum_congr rfl (fun x _ => hterm x), sum_neg_distrib, ← mul_sum_int]
+      have h2 : ∑ y : X, signBefore (update τ j (some y)) i *
+          ∑ x : X, c (update (update τ j (some y)) i (some x)) =
+          signBefore τ i * ∑ x : X, ∑ y : X, c (update (update τ i (some x)) j (some y)) := by
+        have hterm : ∀ y : X, signBefore (update τ j (some y)) i *
+            ∑ x : X, c (update (update τ j (some y)) i (some x)) =
+            signBefore τ i * ∑ x : X, c (update (update τ i (some x)) j (some y)) := by
           intro y
           rw [signBefore_update_gt τ hij (some y)]
           congr 1
-          refine Finset.sum_congr rfl (fun x _ => ?_)
-          rw [Function.update_comm hne.symm]
-        rw [Finset.sum_congr rfl (fun y _ => hterm y), ← mul_sum_int, Finset.sum_comm]
+          refine sum_congr rfl (fun x _ => ?_)
+          rw [update_comm hne.symm]
+        rw [sum_congr rfl (fun y _ => hterm y), ← mul_sum_int, sum_comm]
       rw [h1, h2]
       ring
-    · simp [hi, hj, Function.update_of_ne hne.symm]
-  · simp [hi, Function.update_of_ne hne]
+    · simp [hi, hj, update_of_ne hne.symm]
+  · simp [hi, update_of_ne hne]
 
 private lemma dOp_dOp_anticomm (i j : Fin (k + 1)) (c : JoinChain X k) (τ : JoinCell X k) :
     dOp i (dOp j c) τ + dOp j (dOp i c) τ = 0 := by
@@ -278,19 +280,19 @@ private lemma joinBoundary_joinBoundary (c : JoinChain X k) :
   funext τ
   have h1 : joinBoundary (joinBoundary c) τ = ∑ i : Fin (k + 1), ∑ j : Fin (k + 1), dOp i (dOp j c) τ := by
     rw [joinBoundary_eq_sum_dOp]
-    refine Finset.sum_congr rfl (fun i _ => ?_)
-    exact dOp_sum Finset.univ i (fun j => dOp j c) τ
+    refine sum_congr rfl (fun i _ => ?_)
+    exact dOp_sum univ i (fun j => dOp j c) τ
   have h2 : 2 * (∑ i : Fin (k + 1), ∑ j : Fin (k + 1), dOp i (dOp j c) τ) = 0 := by
     have hswap : (∑ i : Fin (k + 1), ∑ j : Fin (k + 1), dOp i (dOp j c) τ) =
         ∑ i : Fin (k + 1), ∑ j : Fin (k + 1), dOp j (dOp i c) τ := by
-      rw [Finset.sum_comm]
+      rw [sum_comm]
     calc
       2 * (∑ i : Fin (k + 1), ∑ j : Fin (k + 1), dOp i (dOp j c) τ)
           = (∑ i : Fin (k + 1), ∑ j : Fin (k + 1), dOp i (dOp j c) τ) +
             (∑ i : Fin (k + 1), ∑ j : Fin (k + 1), dOp j (dOp i c) τ) := by
               rw [← hswap]; ring
       _ = ∑ i : Fin (k + 1), ∑ j : Fin (k + 1), (dOp i (dOp j c) τ + dOp j (dOp i c) τ) := by
-            simp only [Finset.sum_add_distrib]
+            simp only [sum_add_distrib]
       _ = 0 := by
             simp [dOp_dOp_anticomm]
   rw [h1]
@@ -306,23 +308,23 @@ private lemma dOp_sOp_same (x₀ : X) (i : Fin (k + 1)) (c : JoinChain X k) (τ 
     rw [hs, hp, add_zero, sub_zero]
     dsimp [dOp]
     rw [if_pos hτ]
-    have hsum : ∑ x : X, sOp x₀ i c (Function.update τ i (some x)) = signBefore τ i * c τ := by
-      have hterm : ∀ x : X, sOp x₀ i c (Function.update τ i (some x)) =
+    have hsum : ∑ x : X, sOp x₀ i c (update τ i (some x)) = signBefore τ i * c τ := by
+      have hterm : ∀ x : X, sOp x₀ i c (update τ i (some x)) =
           if x = x₀ then signBefore τ i * c τ else 0 := by
         intro x
         dsimp [sOp]
-        rw [Function.update_self]
+        rw [update_self]
         by_cases hx : x = x₀
         · subst hx
           simp only [↓reduceIte, signBefore_update_same]
-          have hupd : Function.update (Function.update τ i (some x)) i none = τ := by
+          have hupd : update (update τ i (some x)) i none = τ := by
             ext r
             by_cases hri : r = i
             · subst hri; simp [hτ]
-            · simp [Function.update_of_ne hri]
+            · simp [update_of_ne hri]
           rw [hupd]
         · simp [hx]
-      rw [Finset.sum_congr rfl (fun x _ => hterm x)]
+      rw [sum_congr rfl (fun x _ => hterm x)]
       simp
     rw [hsum, ← mul_assoc, signBefore_mul_self, one_mul]
   | some y =>
@@ -332,24 +334,24 @@ private lemma dOp_sOp_same (x₀ : X) (i : Fin (k + 1)) (c : JoinChain X k) (τ 
     · subst hy
       dsimp [sOp, dOp, piOp]
       rw [hτ]
-      simp only [↓reduceIte, Function.update_self, signBefore_update_same, ← mul_assoc, signBefore_mul_self, one_mul]
-      have hsplit : ∑ x : X, c (Function.update (Function.update τ i none) i (some x)) =
-          c τ + ∑ z : { x : X // x ≠ y }, c (Function.update τ i (some z.1)) := by
-        have hupd : ∀ x : X, Function.update (Function.update τ i none) i (some x) =
-            Function.update τ i (some x) := fun x => Function.update_idem _ _ _
+      simp only [↓reduceIte, update_self, signBefore_update_same, ← mul_assoc, signBefore_mul_self, one_mul]
+      have hsplit : ∑ x : X, c (update (update τ i none) i (some x)) =
+          c τ + ∑ z : { x : X // x ≠ y }, c (update τ i (some z.1)) := by
+        have hupd : ∀ x : X, update (update τ i none) i (some x) =
+            update τ i (some x) := fun x => update_idem _ _ _
         simp only [hupd]
-        have hself : Function.update τ i (some y) = τ := by
+        have hself : update τ i (some y) = τ := by
           ext r
           by_cases hri : r = i
           · subst hri; simp [hτ]
-          · simp [Function.update_of_ne hri]
-        rw [← Finset.add_sum_erase Finset.univ (fun x : X => c (Function.update τ i (some x))) (Finset.mem_univ y)]
+          · simp [update_of_ne hri]
+        rw [← Finset.add_sum_erase univ (fun x : X => c (update τ i (some x))) (mem_univ y)]
         rw [hself]
         congr 1
-        refine Finset.sum_bij (fun x hx => (⟨x, (Finset.mem_erase.mp hx).1⟩ : { x : X // x ≠ y }))
-          (fun _ _ => Finset.mem_univ _)
+        refine sum_bij (fun x hx => (⟨x, (mem_erase.mp hx).1⟩ : { x : X // x ≠ y }))
+          (fun _ _ => mem_univ _)
           (fun _ _ _ _ h => congrArg Subtype.val h)
-          (fun z _ => ⟨z.1, Finset.mem_erase.mpr ⟨z.2, Finset.mem_univ _⟩, rfl⟩)
+          (fun z _ => ⟨z.1, mem_erase.mpr ⟨z.2, mem_univ _⟩, rfl⟩)
           (fun _ _ => rfl)
       rw [hsplit]
       ring
@@ -360,59 +362,59 @@ private lemma dOp_sOp_ne (x₀ : X) {i j : Fin (k + 1)} (hne : i ≠ j) (c : Joi
   dsimp [dOp, sOp]
   by_cases hi : τ i = none
   · by_cases hj : τ j = some x₀
-    · simp only [hi, hj, ↓reduceIte, Function.update_of_ne hne, Function.update_of_ne hne.symm]
-      have hcomm : ∀ x : X, Function.update (Function.update τ i (some x)) j none =
-          Function.update (Function.update τ j none) i (some x) :=
-        fun x => Function.update_comm hne _ _ τ
+    · simp only [hi, hj, ↓reduceIte, update_of_ne hne, update_of_ne hne.symm]
+      have hcomm : ∀ x : X, update (update τ i (some x)) j none =
+          update (update τ j none) i (some x) :=
+        fun x => update_comm hne _ _ τ
       rcases lt_or_gt_of_ne hne with hij | hji
-      · have h1 : ∑ x : X, signBefore (Function.update τ i (some x)) j *
-            c (Function.update (Function.update τ i (some x)) j none) =
-            -(signBefore τ j * ∑ x : X, c (Function.update (Function.update τ j none) i (some x))) := by
-          have hterm : ∀ x : X, signBefore (Function.update τ i (some x)) j *
-              c (Function.update (Function.update τ i (some x)) j none) =
-              -(signBefore τ j * c (Function.update (Function.update τ j none) i (some x))) := by
+      · have h1 : ∑ x : X, signBefore (update τ i (some x)) j *
+            c (update (update τ i (some x)) j none) =
+            -(signBefore τ j * ∑ x : X, c (update (update τ j none) i (some x))) := by
+          have hterm : ∀ x : X, signBefore (update τ i (some x)) j *
+              c (update (update τ i (some x)) j none) =
+              -(signBefore τ j * c (update (update τ j none) i (some x))) := by
             intro x
             rw [signBefore_update_lt_some τ hij hi x, hcomm x]
             ring
-          rw [Finset.sum_congr rfl (fun x _ => hterm x), Finset.sum_neg_distrib, ← mul_sum_int]
+          rw [sum_congr rfl (fun x _ => hterm x), sum_neg_distrib, ← mul_sum_int]
         rw [h1, signBefore_update_gt τ hij none]
         ring
-      · have h1 : ∑ x : X, signBefore (Function.update τ i (some x)) j *
-            c (Function.update (Function.update τ i (some x)) j none) =
-            signBefore τ j * ∑ x : X, c (Function.update (Function.update τ j none) i (some x)) := by
-          have hterm : ∀ x : X, signBefore (Function.update τ i (some x)) j *
-              c (Function.update (Function.update τ i (some x)) j none) =
-              signBefore τ j * c (Function.update (Function.update τ j none) i (some x)) := by
+      · have h1 : ∑ x : X, signBefore (update τ i (some x)) j *
+            c (update (update τ i (some x)) j none) =
+            signBefore τ j * ∑ x : X, c (update (update τ j none) i (some x)) := by
+          have hterm : ∀ x : X, signBefore (update τ i (some x)) j *
+              c (update (update τ i (some x)) j none) =
+              signBefore τ j * c (update (update τ j none) i (some x)) := by
             intro x
             rw [signBefore_update_gt τ hji (some x), hcomm x]
-          rw [Finset.sum_congr rfl (fun x _ => hterm x), ← mul_sum_int]
+          rw [sum_congr rfl (fun x _ => hterm x), ← mul_sum_int]
         rw [h1, signBefore_update_lt_none τ hji hj]
         ring
-    · simp [hi, hj, Function.update_of_ne hne.symm]
-  · simp [hi, Function.update_of_ne hne]
+    · simp [hi, hj, update_of_ne hne.symm]
+  · simp [hi, update_of_ne hne]
 
 private lemma dOp_piOp_same (x₀ : X) (i : Fin (k + 1)) (c : JoinChain X k) (τ : JoinCell X k) :
     dOp i (piOp x₀ i c) τ = 0 := by
   dsimp [dOp]
   by_cases hi : τ i = none
   · rw [if_pos hi]
-    have hsum : ∑ x : X, piOp x₀ i c (Function.update τ i (some x)) = 0 := by
-      rw [← Finset.add_sum_erase Finset.univ (fun x : X => piOp x₀ i c (Function.update τ i (some x))) (Finset.mem_univ x₀)]
-      have h0 : piOp x₀ i c (Function.update τ i (some x₀)) =
-          -(∑ z : { x : X // x ≠ x₀ }, c (Function.update τ i (some z.1))) := by
+    have hsum : ∑ x : X, piOp x₀ i c (update τ i (some x)) = 0 := by
+      rw [← Finset.add_sum_erase univ (fun x : X => piOp x₀ i c (update τ i (some x))) (mem_univ x₀)]
+      have h0 : piOp x₀ i c (update τ i (some x₀)) =
+          -(∑ z : { x : X // x ≠ x₀ }, c (update τ i (some z.1))) := by
         dsimp [piOp]
-        rw [Function.update_self]
-        simp only [↓reduceIte, Function.update_idem]
-      have hrest : ∑ x ∈ Finset.univ.erase x₀, piOp x₀ i c (Function.update τ i (some x)) =
-          ∑ z : { x : X // x ≠ x₀ }, c (Function.update τ i (some z.1)) := by
-        refine Finset.sum_bij (fun x hx => (⟨x, (Finset.mem_erase.mp hx).1⟩ : { x : X // x ≠ x₀ }))
-          (fun _ _ => Finset.mem_univ _)
+        rw [update_self]
+        simp only [↓reduceIte, update_idem]
+      have hrest : ∑ x ∈ univ.erase x₀, piOp x₀ i c (update τ i (some x)) =
+          ∑ z : { x : X // x ≠ x₀ }, c (update τ i (some z.1)) := by
+        refine sum_bij (fun x hx => (⟨x, (mem_erase.mp hx).1⟩ : { x : X // x ≠ x₀ }))
+          (fun _ _ => mem_univ _)
           (fun _ _ _ _ h => congrArg Subtype.val h)
-          (fun z _ => ⟨z.1, Finset.mem_erase.mpr ⟨z.2, Finset.mem_univ _⟩, rfl⟩)
+          (fun z _ => ⟨z.1, mem_erase.mpr ⟨z.2, mem_univ _⟩, rfl⟩)
           (fun x hx => by
-            have hxne : x ≠ x₀ := (Finset.mem_erase.mp hx).1
+            have hxne : x ≠ x₀ := (mem_erase.mp hx).1
             dsimp [piOp]
-            rw [Function.update_self]
+            rw [update_self]
             simp [hxne])
       rw [h0, hrest, neg_add_cancel]
     rw [hsum, mul_zero]
@@ -426,7 +428,7 @@ private lemma piOp_dOp_same (x₀ : X) (i : Fin (k + 1)) (c : JoinChain X k) (τ
   | some y =>
     by_cases hy : y = x₀
     · simp only [hy, ↓reduceIte]
-      have h0 : ∀ z : { x : X // x ≠ x₀ }, dOp i c (Function.update τ i (some z.1)) = 0 := by
+      have h0 : ∀ z : { x : X // x ≠ x₀ }, dOp i c (update τ i (some z.1)) = 0 := by
         intro z; simp [dOp]
       simp [h0]
     · simp [hy, dOp, hτ]
@@ -438,35 +440,35 @@ private lemma dOp_piOp_ne (x₀ : X) {i j : Fin (k + 1)} (hne : i ≠ j) (c : Jo
   · rw [if_pos hi]
     cases hj : τ j with
     | none =>
-      have h0 : ∀ x : X, (match Function.update τ i (some x) j with
+      have h0 : ∀ x : X, (match update τ i (some x) j with
           | none => 0
-          | some y => if y = x₀ then -(∑ z : { x_1 : X // x_1 ≠ x₀ }, c (Function.update (Function.update τ i (some x)) j (some z.1)))
-              else c (Function.update τ i (some x))) = 0 := by
+          | some y => if y = x₀ then -(∑ z : { x_1 : X // x_1 ≠ x₀ }, c (update (update τ i (some x)) j (some z.1)))
+              else c (update τ i (some x))) = 0 := by
         intro x
-        rw [Function.update_of_ne hne.symm, hj]
+        rw [update_of_ne hne.symm, hj]
       simp [h0]
     | some y =>
       by_cases hy : y = x₀
       · simp only [hy, ↓reduceIte]
-        have h1 : ∀ x : X, (match Function.update τ i (some x) j with
+        have h1 : ∀ x : X, (match update τ i (some x) j with
             | none => 0
-            | some w => if w = x₀ then -(∑ z : { x_1 : X // x_1 ≠ x₀ }, c (Function.update (Function.update τ i (some x)) j (some z.1)))
-                else c (Function.update τ i (some x))) =
-            -(∑ z : { x_1 : X // x_1 ≠ x₀ }, c (Function.update (Function.update τ j (some z.1)) i (some x))) := by
+            | some w => if w = x₀ then -(∑ z : { x_1 : X // x_1 ≠ x₀ }, c (update (update τ i (some x)) j (some z.1)))
+                else c (update τ i (some x))) =
+            -(∑ z : { x_1 : X // x_1 ≠ x₀ }, c (update (update τ j (some z.1)) i (some x))) := by
           intro x
-          rw [Function.update_of_ne hne.symm, hj, hy]
+          rw [update_of_ne hne.symm, hj, hy]
           simp only [↓reduceIte]
           congr 1
-          refine Finset.sum_congr rfl (fun z _ => ?_)
-          rw [Function.update_comm hne]
-        rw [Finset.sum_congr rfl (fun x _ => h1 x), Finset.sum_neg_distrib, Finset.sum_comm, mul_neg, mul_sum_int]
+          refine sum_congr rfl (fun z _ => ?_)
+          rw [update_comm hne]
+        rw [sum_congr rfl (fun x _ => h1 x), sum_neg_distrib, sum_comm, mul_neg, mul_sum_int]
         congr 1
-        refine Finset.sum_congr rfl (fun z _ => ?_)
-        rw [Function.update_of_ne hne, if_pos hi, signBefore_update_some_of_some τ j i hj]
+        refine sum_congr rfl (fun z _ => ?_)
+        rw [update_of_ne hne, if_pos hi, signBefore_update_some_of_some τ j i hj]
       · simp only [hy, ↓reduceIte, if_pos hi]
         congr 1
-        refine Finset.sum_congr rfl (fun x _ => ?_)
-        rw [Function.update_of_ne hne.symm, hj]
+        refine sum_congr rfl (fun x _ => ?_)
+        rw [update_of_ne hne.symm, hj]
         simp [hy]
   · rw [if_neg hi]
     cases hj : τ j with
@@ -475,11 +477,11 @@ private lemma dOp_piOp_ne (x₀ : X) {i j : Fin (k + 1)} (hne : i ≠ j) (c : Jo
       by_cases hy : y = x₀
       · simp only [hy, ↓reduceIte]
         have h0 : ∀ z : { x : X // x ≠ x₀ },
-            (if Function.update τ j (some z.1) i = none then
-              signBefore (Function.update τ j (some z.1)) i * ∑ x : X, c (Function.update (Function.update τ j (some z.1)) i (some x))
+            (if update τ j (some z.1) i = none then
+              signBefore (update τ j (some z.1)) i * ∑ x : X, c (update (update τ j (some z.1)) i (some x))
             else 0) = 0 := by
           intro z
-          rw [Function.update_of_ne hne, if_neg hi]
+          rw [update_of_ne hne, if_neg hi]
         simp [h0]
       · simp [hy, hi]
 
@@ -495,11 +497,11 @@ private lemma piOp_piOp_comm (x₀ : X) {i j : Fin (k + 1)} (hne : i ≠ j)
       by_cases hy : y = x₀
       · simp only [hy, ↓reduceIte]
         have h0 : ∀ z : { x : X // x ≠ x₀ },
-            (match Function.update σ j (some z.1) i with
+            (match update σ j (some z.1) i with
               | none => 0
-              | some w => if w = x₀ then -(∑ z' : { x : X // x ≠ x₀ }, c (Function.update (Function.update σ j (some z.1)) i (some z'.1)))
-                  else c (Function.update σ j (some z.1))) = 0 := by
-          intro z; rw [Function.update_of_ne hne, hσi]
+              | some w => if w = x₀ then -(∑ z' : { x : X // x ≠ x₀ }, c (update (update σ j (some z.1)) i (some z'.1)))
+                  else c (update σ j (some z.1))) = 0 := by
+          intro z; rw [update_of_ne hne, hσi]
         simp [h0]
       · simp [hy, hσi]
   | some w =>
@@ -508,40 +510,40 @@ private lemma piOp_piOp_comm (x₀ : X) {i j : Fin (k + 1)} (hne : i ≠ j)
       cases hσj : σ j with
       | none =>
         have h0 : ∀ z : { x : X // x ≠ x₀ },
-            (match Function.update σ i (some z.1) j with
+            (match update σ i (some z.1) j with
               | none => 0
-              | some y => if y = x₀ then -(∑ z' : { x : X // x ≠ x₀ }, c (Function.update (Function.update σ i (some z.1)) j (some z'.1)))
-                  else c (Function.update σ i (some z.1))) = 0 := by
-          intro z; rw [Function.update_of_ne hne.symm, hσj]
+              | some y => if y = x₀ then -(∑ z' : { x : X // x ≠ x₀ }, c (update (update σ i (some z.1)) j (some z'.1)))
+                  else c (update σ i (some z.1))) = 0 := by
+          intro z; rw [update_of_ne hne.symm, hσj]
         simp [h0]
       | some y =>
         by_cases hy : y = x₀
         · simp only [hy, ↓reduceIte]
           have hL : ∀ z : { x : X // x ≠ x₀ },
-              (match Function.update σ i (some z.1) j with
+              (match update σ i (some z.1) j with
                 | none => 0
-                | some y' => if y' = x₀ then -(∑ z' : { x : X // x ≠ x₀ }, c (Function.update (Function.update σ i (some z.1)) j (some z'.1)))
-                    else c (Function.update σ i (some z.1))) =
-              -(∑ z' : { x : X // x ≠ x₀ }, c (Function.update (Function.update σ i (some z.1)) j (some z'.1))) := by
-            intro z; rw [Function.update_of_ne hne.symm, hσj, hy]; simp
+                | some y' => if y' = x₀ then -(∑ z' : { x : X // x ≠ x₀ }, c (update (update σ i (some z.1)) j (some z'.1)))
+                    else c (update σ i (some z.1))) =
+              -(∑ z' : { x : X // x ≠ x₀ }, c (update (update σ i (some z.1)) j (some z'.1))) := by
+            intro z; rw [update_of_ne hne.symm, hσj, hy]; simp
           have hR : ∀ z' : { x : X // x ≠ x₀ },
-              (match Function.update σ j (some z'.1) i with
+              (match update σ j (some z'.1) i with
                 | none => 0
-                | some w' => if w' = x₀ then -(∑ z : { x : X // x ≠ x₀ }, c (Function.update (Function.update σ j (some z'.1)) i (some z.1)))
-                    else c (Function.update σ j (some z'.1))) =
-              -(∑ z : { x : X // x ≠ x₀ }, c (Function.update (Function.update σ i (some z.1)) j (some z'.1))) := by
+                | some w' => if w' = x₀ then -(∑ z : { x : X // x ≠ x₀ }, c (update (update σ j (some z'.1)) i (some z.1)))
+                    else c (update σ j (some z'.1))) =
+              -(∑ z : { x : X // x ≠ x₀ }, c (update (update σ i (some z.1)) j (some z'.1))) := by
             intro z'
-            rw [Function.update_of_ne hne, hσi, hw]
+            rw [update_of_ne hne, hσi, hw]
             simp only [↓reduceIte]
             congr 1
-            refine Finset.sum_congr rfl (fun z _ => ?_)
-            rw [Function.update_comm hne.symm]
-          rw [Finset.sum_congr rfl (fun z _ => hL z), Finset.sum_congr rfl (fun z' _ => hR z'),
-            Finset.sum_neg_distrib, Finset.sum_neg_distrib, Finset.sum_comm]
+            refine sum_congr rfl (fun z _ => ?_)
+            rw [update_comm hne.symm]
+          rw [sum_congr rfl (fun z _ => hL z), sum_congr rfl (fun z' _ => hR z'),
+            sum_neg_distrib, sum_neg_distrib, sum_comm]
         · simp only [hy, ↓reduceIte]
           congr 1
-          refine Finset.sum_congr rfl (fun z _ => ?_)
-          rw [Function.update_of_ne hne.symm, hσj]; simp [hy]
+          refine sum_congr rfl (fun z _ => ?_)
+          rw [update_of_ne hne.symm, hσj]; simp [hy]
     · simp only [hw, ↓reduceIte]
       cases hσj : σ j with
       | none => rfl
@@ -549,8 +551,8 @@ private lemma piOp_piOp_comm (x₀ : X) {i j : Fin (k + 1)} (hne : i ≠ j)
         by_cases hy : y = x₀
         · simp only [hy, ↓reduceIte]
           congr 1
-          refine Finset.sum_congr rfl (fun z _ => ?_)
-          rw [Function.update_of_ne hne, hσi]; simp [hw]
+          refine sum_congr rfl (fun z _ => ?_)
+          rw [update_of_ne hne, hσi]; simp [hw]
         · simp [hy, hσi, hw]
 
 private def prefPi (x₀ : X) : ℕ → JoinChain X k → JoinChain X k
@@ -667,7 +669,7 @@ private lemma joinBoundary_totalP (x₀ : X) (c : JoinChain X k) :
     joinBoundary (totalP x₀ c) = 0 := by
   funext τ
   rw [joinBoundary_eq_sum_dOp]
-  refine Finset.sum_eq_zero (fun j _ => ?_)
+  refine sum_eq_zero (fun j _ => ?_)
   exact dOp_prefPi_of_lt x₀ (k + 1) j.2 c τ
 
 private lemma homotopy_identity (x₀ : X) (c : JoinChain X k) (τ : JoinCell X k) :
@@ -678,23 +680,23 @@ private lemma homotopy_identity (x₀ : X) (c : JoinChain X k) (τ : JoinCell X 
     have hinner : ∀ j : Fin (k + 1), dOp j (totalH x₀ c) τ =
         ∑ i : Fin (k + 1), dOp j (prefPi x₀ i.1 (sOp x₀ i c)) τ := fun j => by
       change dOp j (fun σ => ∑ i : Fin (k + 1), prefPi x₀ i.1 (sOp x₀ i c) σ) τ = _
-      exact dOp_sum Finset.univ j (fun i : Fin (k + 1) => prefPi x₀ i.1 (sOp x₀ i c)) τ
-    rw [Finset.sum_congr rfl (fun j _ => hinner j), Finset.sum_comm]
+      exact dOp_sum univ j (fun i : Fin (k + 1) => prefPi x₀ i.1 (sOp x₀ i c)) τ
+    rw [sum_congr rfl (fun j _ => hinner j), sum_comm]
   have h2 : totalH x₀ (joinBoundary c) τ =
       ∑ i : Fin (k + 1), ∑ j : Fin (k + 1), prefPi x₀ i.1 (sOp x₀ i (dOp j c)) τ := by
     dsimp [totalH]
-    refine Finset.sum_congr rfl (fun i _ => ?_)
+    refine sum_congr rfl (fun i _ => ?_)
     have hs : sOp x₀ i (joinBoundary c) = fun σ => ∑ j : Fin (k + 1), sOp x₀ i (dOp j c) σ :=
-      funext (fun σ => sOp_sum Finset.univ x₀ i (fun j => dOp j c) σ)
+      funext (fun σ => sOp_sum univ x₀ i (fun j => dOp j c) σ)
     rw [hs]
-    exact prefPi_sum Finset.univ x₀ i.1 (fun j => sOp x₀ i (dOp j c)) τ
-  rw [h1, h2, ← Finset.sum_add_distrib]
+    exact prefPi_sum univ x₀ i.1 (fun j => sOp x₀ i (dOp j c)) τ
+  rw [h1, h2, ← sum_add_distrib]
   have hrow : ∀ i : Fin (k + 1),
       (∑ j : Fin (k + 1), dOp j (prefPi x₀ i.1 (sOp x₀ i c)) τ) +
       (∑ j : Fin (k + 1), prefPi x₀ i.1 (sOp x₀ i (dOp j c)) τ) =
       prefPi x₀ i.1 c τ - prefPi x₀ (i.1 + 1) c τ := by
     intro i
-    rw [← Finset.sum_add_distrib]
+    rw [← sum_add_distrib]
     have hterm : ∀ j : Fin (k + 1),
         dOp j (prefPi x₀ i.1 (sOp x₀ i c)) τ + prefPi x₀ i.1 (sOp x₀ i (dOp j c)) τ =
         if j = i then prefPi x₀ i.1 c τ - prefPi x₀ (i.1 + 1) c τ else 0 := by
@@ -748,19 +750,19 @@ private lemma homotopy_identity (x₀ : X) (c : JoinChain X k) (τ : JoinCell X 
           have hzero : (fun σ => dOp j (sOp x₀ i c) σ + sOp x₀ i (dOp j c) σ) = fun _ => 0 :=
             funext (dOp_sOp_ne x₀ hji c)
           rw [hzero, prefPi_zero]
-    rw [Finset.sum_congr rfl (fun j _ => hterm j)]
+    rw [sum_congr rfl (fun j _ => hterm j)]
     simp
-  rw [Finset.sum_congr rfl (fun i _ => hrow i)]
+  rw [sum_congr rfl (fun i _ => hrow i)]
   -- Telescope `∑ i : Fin (k + 1), (prefPi i c τ - prefPi (i + 1) c τ) = prefPi 0 c τ - prefPi (k + 1) c τ`
   have hrange : (∑ i : Fin (k + 1), (prefPi x₀ i.1 c τ - prefPi x₀ (i.1 + 1) c τ)) =
-      ∑ m ∈ Finset.range (k + 1), (prefPi x₀ m c τ - prefPi x₀ (m + 1) c τ) := by
-    refine Finset.sum_bij (fun (i : Fin (k + 1)) _ => i.1)
-      (fun i _ => Finset.mem_range.mpr i.2)
+      ∑ m ∈ range (k + 1), (prefPi x₀ m c τ - prefPi x₀ (m + 1) c τ) := by
+    refine sum_bij (fun (i : Fin (k + 1)) _ => i.1)
+      (fun i _ => mem_range.mpr i.2)
       (fun _ _ _ _ h => Fin.ext h)
-      (fun m hm => ⟨⟨m, Finset.mem_range.mp hm⟩, Finset.mem_univ _, rfl⟩)
+      (fun m hm => ⟨⟨m, mem_range.mp hm⟩, mem_univ _, rfl⟩)
       (fun _ _ => rfl)
   rw [hrange]
-  have htele : ∀ n : ℕ, (∑ m ∈ Finset.range n, (prefPi x₀ m c τ - prefPi x₀ (m + 1) c τ)) =
+  have htele : ∀ n : ℕ, (∑ m ∈ range n, (prefPi x₀ m c τ - prefPi x₀ (m + 1) c τ)) =
       prefPi x₀ 0 c τ - prefPi x₀ n c τ := by
     intro n
     induction n with
@@ -776,7 +778,7 @@ private lemma isHomog_sOp (x₀ : X) (i : Fin (k + 1)) {j : ℕ} {c : JoinChain 
   dsimp [sOp]
   by_cases hi : σ i = some x₀
   · rw [if_pos hi]
-    have hupd : cellCard (Function.update σ i none) ≠ j := by
+    have hupd : cellCard (update σ i none) ≠ j := by
       intro h
       apply hcard
       have := cellCard_update_none hi
@@ -793,7 +795,7 @@ private lemma isHomog_piOp (x₀ : X) (i : Fin (k + 1)) {j : ℕ} {c : JoinChain
   | some y =>
     by_cases hy : y = x₀
     · simp only [hy, ↓reduceIte]
-      have h0 : ∀ z : { x : X // x ≠ x₀ }, c (Function.update σ i (some z.1)) = 0 := by
+      have h0 : ∀ z : { x : X // x ≠ x₀ }, c (update σ i (some z.1)) = 0 := by
         intro z
         apply hc
         rwa [cellCard_update_some_of_some hi]
@@ -814,7 +816,7 @@ private lemma isHomog_totalH (x₀ : X) {j : ℕ} {c : JoinChain X k} (hc : IsHo
     IsHomog (j + 1) (totalH x₀ c) := by
   intro σ hcard
   dsimp [totalH]
-  refine Finset.sum_eq_zero (fun i _ => ?_)
+  refine sum_eq_zero (fun i _ => ?_)
   exact isHomog_prefPi x₀ i.1 (isHomog_sOp x₀ i hc) σ hcard
 
 private lemma prefPi_eq_zero_of_none (x₀ : X) (m : ℕ) (c : JoinChain X k) (σ : JoinCell X k)
@@ -836,9 +838,9 @@ private lemma prefPi_eq_zero_of_none (x₀ : X) (m : ℕ) (c : JoinChain X k) (�
         | some y =>
           by_cases hy : y = x₀
           · simp only [hy, ↓reduceIte]
-            have h0 : ∀ z : { x : X // x ≠ x₀ }, prefPi x₀ m c (Function.update σ ⟨m, hm⟩ (some z.1)) = 0 := by
+            have h0 : ∀ z : { x : X // x ≠ x₀ }, prefPi x₀ m c (update σ ⟨m, hm⟩ (some z.1)) = 0 := by
               intro z
-              exact ih _ (by omega) (by rw [Function.update_of_ne hne]; exact hnone)
+              exact ih _ (by omega) (by rw [update_of_ne hne]; exact hnone)
             simp [h0]
           · simp [hy, ih σ (by omega) hnone]
     · exact ih σ (by omega) hnone
@@ -875,7 +877,7 @@ private lemma lower_homology_vanishes [Nonempty X] {j : ℕ} (hj : j ≤ k) (c :
   have hH0 : totalH x₀ (joinBoundary c) τ = 0 := by
     rw [hcyc]
     dsimp [totalH]
-    refine Finset.sum_eq_zero (fun i _ => ?_)
+    refine sum_eq_zero (fun i _ => ?_)
     have hs0 : sOp x₀ i (0 : JoinChain X k) = fun _ => 0 := by
       funext σ; simp [sOp]
     rw [hs0, prefPi_zero]
@@ -886,13 +888,13 @@ private lemma totalH_eq_zero_of_top (x₀ : X) {c : JoinChain X k} (hc : IsHomog
     totalH x₀ c = 0 := by
   funext τ
   dsimp [totalH]
-  refine Finset.sum_eq_zero (fun i _ => ?_)
+  refine sum_eq_zero (fun i _ => ?_)
   have hs0 : sOp x₀ i c = fun _ => 0 := by
     funext σ
     dsimp [sOp]
     by_cases hi : σ i = some x₀
     · rw [if_pos hi]
-      have hcard : cellCard (Function.update σ i none) ≠ k + 1 := by
+      have hcard : cellCard (update σ i none) ≠ k + 1 := by
         have hle : cellCard σ ≤ k + 1 := by
           dsimp [cellCard]
           exact le_trans (Finset.card_filter_le _ _) (by simp)
@@ -971,15 +973,15 @@ private lemma totalP_eq_of_eq_on_all_ne (x₀ : X) (c₁ c₂ : JoinChain X k)
           by_cases hy : y = x₀
           · simp only [hy, ↓reduceIte]
             congr 1
-            refine Finset.sum_congr rfl (fun z _ => ?_)
+            refine sum_congr rfl (fun z _ => ?_)
             apply ih
             intro i hi
             by_cases him : i.1 = m
             · have hieq : i = ⟨m, hm⟩ := Fin.ext him
-              rw [hieq, Function.update_self]
+              rw [hieq, update_self]
               exact ⟨z.1, rfl, z.2⟩
             · have hne : i ≠ ⟨m, hm⟩ := fun h => him (congrArg Fin.val h)
-              rw [Function.update_of_ne hne]
+              rw [update_of_ne hne]
               exact hσ i (by omega)
           · simp only [hy, ↓reduceIte]
             apply ih
@@ -1013,7 +1015,7 @@ private def topHomologyIso (x₀ : X) :
       have hH2 : totalH x₀ (joinBoundary c.1) τ = 0 := by
         rw [c.2.2]
         dsimp [totalH]
-        refine Finset.sum_eq_zero (fun i _ => ?_)
+        refine sum_eq_zero (fun i _ => ?_)
         have hs0 : sOp x₀ i (0 : JoinChain X k) = fun _ => 0 := by funext σ; simp [sOp]
         rw [hs0, prefPi_zero]
       have hB0 : joinBoundary (totalH x₀ c.1) τ = 0 := by
