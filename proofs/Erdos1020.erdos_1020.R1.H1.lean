@@ -2,7 +2,6 @@ import OMAReductions.R_Erdos1020_erdos_1020_R1
 import Mathlib
 
 -- Step Erdos1020.erdos_1020.R1.H1: hypothesis H1 of reduction Erdos1020.erdos_1020.R1
--- Credit: @ivillar
 -- Prove EXACTLY this target. No sorry, no axiom, no native_decide.
 
 /-! The two classical constructions. All `r`-subsets of a fixed set of `r * k - 1` vertices
@@ -20,38 +19,31 @@ theorem le_f {n r k : ℕ} (H : Finset (Finset (Fin n)))
     (hH : H ⊆ (univ : Finset (Fin n)).powersetCard r)
     (hM : ¬ H.HasHypergraphMatching k) : H.card ≤ f n r k := by
   unfold f Hypergraph.extremalNumber
-  apply Finset.le_sup (f := Finset.card)
-  rw [@Finset.mem_filter _ (fun X : Finset (Finset (Fin n)) => ¬ X.HasHypergraphMatching k)
+  apply le_sup (f := card)
+  rw [@mem_filter _ (fun X : Finset (Finset (Fin n)) => ¬ X.HasHypergraphMatching k)
     (fun X => Classical.propDecidable (¬ X.HasHypergraphMatching k))]
   exact ⟨mem_powerset.mpr hH, hM⟩
 
 theorem part1 (n r k : ℕ) (hr : 1 ≤ r) (hk : 0 < k) (hn : r * k - 1 ≤ n) :
     (r * k - 1).choose r ≤ f n r k := by
   classical
-  obtain ⟨S, -, hS⟩ := Finset.exists_subset_card_eq (s := (univ : Finset (Fin n)))
+  obtain ⟨S, -, hS⟩ := exists_subset_card_eq (s := (univ : Finset (Fin n)))
     (n := r * k - 1) (by simpa using hn)
   have h := le_f (k := k) (S.powersetCard r) (powersetCard_mono (subset_univ S)) ?_
   · rwa [card_powersetCard, hS] at h
   · rintro ⟨M, hMH, hMc, hMd⟩
-    have hsub : M.biUnion id ⊆ S := by
-      intro x hx
-      obtain ⟨e, he, hxe⟩ := mem_biUnion.mp hx
-      exact (mem_powersetCard.mp (hMH he)).1 hxe
-    have hcard : (M.biUnion id).card = ∑ e ∈ M, e.card :=
-      card_biUnion (fun x hx y hy hxy => hMd hx hy hxy)
-    have hsum : ∑ e ∈ M, e.card = k * r := by
-      rw [sum_congr rfl (fun e he => (mem_powersetCard.mp (hMH he)).2), sum_const, hMc,
-        smul_eq_mul]
-    have h1 := card_le_card hsub
-    rw [hcard, hsum, hS] at h1
-    have h2 : 1 ≤ r * k := Nat.mul_pos hr hk
+    have h1 := card_le_card (biUnion_subset.2 fun e he => (mem_powersetCard.1 (hMH he)).1 : M.biUnion id ⊆ S)
+    rw [card_biUnion (t := id) (fun x hx y hy hxy => hMd hx hy hxy)] at h1
+    simp only [id_eq] at h1
+    rw [sum_congr rfl (fun e he => (mem_powersetCard.1 (hMH he)).2), sum_const, hMc, smul_eq_mul, hS] at h1
+    have h2 := Nat.mul_pos hr hk
     rw [mul_comm] at h1
     omega
 
 theorem part2 (n r k : ℕ) (hk : 0 < k) (hkn : k ≤ n) :
     n.choose r - (n - k + 1).choose r ≤ f n r k := by
   classical
-  obtain ⟨T, -, hT⟩ := Finset.exists_subset_card_eq (s := (univ : Finset (Fin n)))
+  obtain ⟨T, -, hT⟩ := exists_subset_card_eq (s := (univ : Finset (Fin n)))
     (n := k - 1) (by simp; omega)
   have h := le_f (k := k) ((univ : Finset (Fin n)).powersetCard r \ (Tᶜ).powersetCard r)
     sdiff_subset ?_

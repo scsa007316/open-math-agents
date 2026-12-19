@@ -1,4 +1,5 @@
 import OMAStatements.S_oeis_a204645
+open Fin
 
 namespace OMA.S_oeis_a204645
 
@@ -33,60 +34,49 @@ lemma valid_cons {n : ℕ} (r : S) (g : Fin (n + 1) → S) :
     Valid (Fin.cons r g : Fin (n + 2) → S) ↔ step r (g 0) ∧ Valid g := by
   constructor
   · intro h
-    refine ⟨?_, ?_⟩
-    · have := h 0 1 (by simp)
-      simpa using this
-    · intro i j hij
-      have := h i.succ j.succ (by simp [hij])
-      simpa using this
+    exact ⟨by simpa using h 0 1 (by simp), fun i j hij => by simpa using h i.succ j.succ (by simp [hij])⟩
   · rintro ⟨h0, hg⟩ i j hij
     induction i using Fin.cases with
     | zero =>
       induction j using Fin.cases with
       | zero => simp at hij
       | succ j =>
-        have hj : j = 0 := by ext; simp at hij; omega
-        subst hj
+        obtain rfl : j = 0 := by ext; simp at hij; omega
         simpa using h0
     | succ i =>
       induction j using Fin.cases with
       | zero => simp at hij
       | succ j =>
-        simp only [Fin.cons_succ]
+        simp only [cons_succ]
         exact hg i j (by simp at hij; omega)
 
 lemma a_sum (n : ℕ) : a n = ∑ r : S, W n r := by
   rw [a_eq]
   unfold W
-  rw [Finset.card_eq_sum_card_fiberwise (f := fun g => g 0) (t := univ) (by simp)]
-  refine Finset.sum_congr rfl (fun r _ => ?_)
+  rw [card_eq_sum_card_fiberwise (f := fun g => g 0) (t := univ) (by simp)]
+  refine sum_congr rfl (fun r _ => ?_)
   congr 1
   ext g
   simp
 
 lemma W_zero (r : S) : W 0 r = 1 := by
   unfold W
-  rw [Finset.card_eq_one]
+  rw [card_eq_one]
   refine ⟨fun _ => r, ?_⟩
   ext g
-  simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_singleton]
+  simp only [mem_filter, mem_univ, true_and, mem_singleton]
   constructor
   · rintro ⟨_, hg⟩
     funext i
-    rw [Fin.fin_one_eq_zero i, hg]
+    rw [fin_one_eq_zero i, hg]
   · rintro rfl
-    refine ⟨?_, rfl⟩
-    intro i j hij
-    have := j.isLt
-    omega
+    exact ⟨fun i j hij => by have := j.isLt; omega, rfl⟩
 
 /-- Prepending the row r. -/
 def consEmb (n : ℕ) (r : S) : (Fin (n + 1) → S) ↪ (Fin (n + 2) → S) where
   toFun g := Fin.cons r g
   inj' g g' h := by
-    funext i
-    have := congrFun h i.succ
-    simpa using this
+    exact funext fun i => by simpa using congrFun h i.succ
 
 lemma consEmb_apply (n : ℕ) (r : S) (g : Fin (n + 1) → S) :
     consEmb n r g = Fin.cons r g := rfl
@@ -97,33 +87,26 @@ lemma W_succ (n : ℕ) (r : S) :
       (((univ : Finset (Fin (n + 1) → S)).filter (fun g => step r (g 0) ∧ Valid g)).map
         (consEmb n r)) := by
     ext g
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_map, consEmb_apply]
+    simp only [mem_filter, mem_univ, true_and, mem_map, consEmb_apply]
     constructor
     · rintro ⟨hv, h0⟩
-      refine ⟨Fin.tail g, ?_, ?_⟩
-      · have hg : g = Fin.cons r (Fin.tail g) := by
-          rw [← h0]; exact (Fin.cons_self_tail g).symm
-        rw [hg, valid_cons] at hv
-        exact hv
-      · rw [← h0]; exact Fin.cons_self_tail g
+      refine ⟨tail g, ?_, ?_⟩
+      · rwa [← cons_self_tail g, valid_cons, h0] at hv
+      · rw [← h0]; exact cons_self_tail g
     · rintro ⟨g', hg', rfl⟩
       exact ⟨(valid_cons r g').2 hg', by simp⟩
   unfold W
-  rw [e, Finset.card_map]
-  rw [Finset.card_eq_sum_card_fiberwise (f := fun g => g 0) (t := univ) (by simp)]
-  refine Finset.sum_congr rfl (fun s _ => ?_)
+  rw [e, card_map]
+  rw [card_eq_sum_card_fiberwise (f := fun g => g 0) (t := univ) (by simp)]
+  refine sum_congr rfl (fun s _ => ?_)
   split_ifs with hrs
   · congr 1
     ext g
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and]
-    constructor
-    · rintro ⟨⟨_, hg⟩, h0⟩
-      exact ⟨hg, h0⟩
-    · rintro ⟨hg, h0⟩
-      exact ⟨⟨h0 ▸ hrs, hg⟩, h0⟩
-  · rw [Finset.card_eq_zero]
+    simp only [mem_filter, mem_univ, true_and]
+    exact ⟨fun ⟨⟨_, hg⟩, h0⟩ => ⟨hg, h0⟩, fun ⟨hg, h0⟩ => ⟨⟨h0 ▸ hrs, hg⟩, h0⟩⟩
+  · rw [card_eq_zero]
     ext g
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.notMem_empty, iff_false]
+    simp only [mem_filter, mem_univ, true_and, notMem_empty, iff_false]
     rintro ⟨⟨hst, _⟩, h0⟩
     exact hrs (h0 ▸ hst)
 
@@ -171,19 +154,19 @@ lemma W_rec (k : ℕ) (r : S) :
   | succ k ih =>
     rw [W_succ (k + 7), W_succ (k + 5), W_succ (k + 2), W_succ (k + 6), W_succ (k + 3),
       W_succ (k + 1)]
-    rw [Finset.mul_sum, Finset.mul_sum, Finset.mul_sum, Finset.mul_sum, ← Finset.sum_add_distrib,
-      ← Finset.sum_add_distrib, ← Finset.sum_add_distrib, ← Finset.sum_add_distrib]
-    refine Finset.sum_congr rfl (fun s _ => ?_)
+    rw [mul_sum, mul_sum, mul_sum, mul_sum, ← sum_add_distrib,
+      ← sum_add_distrib, ← sum_add_distrib, ← sum_add_distrib]
+    refine sum_congr rfl (fun s _ => ?_)
     split_ifs
     · exact ih s
     · simp
 
 lemma a_rec (k : ℕ) :
     a (k + 7) + 5 * a (k + 5) + 4 * a (k + 2) = 4 * a (k + 6) + 5 * a (k + 3) + a (k + 1) := by
-  rw [a_sum, a_sum, a_sum, a_sum, a_sum, a_sum, Finset.mul_sum, Finset.mul_sum, Finset.mul_sum,
-    Finset.mul_sum, ← Finset.sum_add_distrib, ← Finset.sum_add_distrib, ← Finset.sum_add_distrib,
-    ← Finset.sum_add_distrib]
-  exact Finset.sum_congr rfl (fun r _ => W_rec k r)
+  rw [a_sum, a_sum, a_sum, a_sum, a_sum, a_sum, mul_sum, mul_sum, mul_sum,
+    mul_sum, ← sum_add_distrib, ← sum_add_distrib, ← sum_add_distrib,
+    ← sum_add_distrib]
+  exact sum_congr rfl (fun r _ => W_rec k r)
 
 lemma a1 : a 1 = 16 := by rw [a_sum]; simp only [W1]; decide +kernel
 lemma a2 : a 2 = 32 := by rw [a_sum]; simp only [W2]; decide +kernel
@@ -217,7 +200,7 @@ lemma a_eq_Q (n : ℕ) (hn : 1 ≤ n) : (a n : ℚ) = Q n := by
     · obtain ⟨k, rfl⟩ : ∃ k, n = k + 7 := ⟨n - 7, by omega⟩
       have h := a_rec k
       have h' : (a (k + 7) : ℚ) + 5 * a (k + 5) + 4 * a (k + 2) =
-          4 * a (k + 6) + 5 * a (k + 3) + a (k + 1) := by exact_mod_cast h
+          4 * a (k + 6) + 5 * a (k + 3) + a (k + 1) := mod_cast h
       rw [ih (k + 5) (by omega) (by omega), ih (k + 2) (by omega) (by omega),
         ih (k + 6) (by omega) (by omega), ih (k + 3) (by omega) (by omega),
         ih (k + 1) (by omega) (by omega)] at h'

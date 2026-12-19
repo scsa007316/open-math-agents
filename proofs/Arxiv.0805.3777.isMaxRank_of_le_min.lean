@@ -1,5 +1,9 @@
 import FormalConjectures.Arxiv.«0805.3777».TensorRank
 import Mathlib
+open Finset (mem_univ sum_congr sum_eq_single sum_insert univ)
+open Module (Basis finrank finrank_matrix)
+open Submodule (finrank_map_le finrank_mono mem_span_singleton smul_mem span span_eq span_induction span_le span_mono subset_span)
+open LinearMap (coe_mk finrank_range_add_finrank_ker ker mem_ker pi range range_comp range_eq_bot range_eq_top)
 
 /-! # Maximal rank of m x n x (mn - u) tensors for u <= min 4 m -/
 
@@ -11,9 +15,9 @@ open Arxiv.«0805.3777»
 span of `mn - ⌈u/2⌉` rank-one matrices. -/
 def H1 : Prop :=
   ∀ (m n u : ℕ), 3 ≤ m → m ≤ n → u ≤ min 4 m →
-    ∀ S : Submodule ℂ (Matrix (Fin m) (Fin n) ℂ), Module.finrank ℂ S + u ≤ m * n →
+    ∀ S : Submodule ℂ (Matrix (Fin m) (Fin n) ℂ), finrank ℂ S + u ≤ m * n →
       ∃ (x : Fin (m * n - u ⌈/⌉ 2) → Fin m → ℂ) (y : Fin (m * n - u ⌈/⌉ 2) → Fin n → ℂ),
-        S ≤ Submodule.span ℂ (Set.range fun r => Matrix.vecMulVec (x r) (y r))
+        S ≤ span ℂ (Set.range fun r => Matrix.vecMulVec (x r) (y r))
 
 /-- Lower bound: some family of `mn - u` matrices of size `m × n` is not contained in the span of
 fewer than `mn - ⌈u/2⌉` rank-one matrices. -/
@@ -21,7 +25,7 @@ def H2 : Prop :=
   ∀ (m n u : ℕ), 3 ≤ m → m ≤ n → u ≤ min 4 m →
     ∃ M : Fin (m * n - u) → Matrix (Fin m) (Fin n) ℂ,
       ∀ (R : ℕ) (x : Fin R → Fin m → ℂ) (y : Fin R → Fin n → ℂ),
-        (∀ c, M c ∈ Submodule.span ℂ (Set.range fun r => Matrix.vecMulVec (x r) (y r))) →
+        (∀ c, M c ∈ span ℂ (Set.range fun r => Matrix.vecMulVec (x r) (y r))) →
           m * n - u ⌈/⌉ 2 ≤ R
 
 section Bridge
@@ -52,7 +56,7 @@ theorem holor_sum_apply {ds : List ℕ} {ι : Type} (s : Finset ι) (f : ι → 
   induction s using Finset.induction_on with
   | empty => rfl
   | insert a s ha ih =>
-    rw [Finset.sum_insert ha, Finset.sum_insert ha, ← ih]
+    rw [sum_insert ha, sum_insert ha, ← ih]
     rfl
 
 theorem headI_lt {d : ℕ} {ds : List ℕ} (t : HolorIndex (d :: ds)) : t.1.headI < d := by
@@ -120,8 +124,8 @@ theorem cprank_le_of_sum {ι : Type} [Fintype ι] (T : Holor ℂ [m, n, k]) (u :
   have hT : T = ∑ l, X l := by
     refine holor_ext fun i j c => ?_
     erw [holor_sum_apply, h]
-    exact Finset.sum_congr rfl fun l _ => (hX l i j c).symm
-  have hr := Holor.cprankMax_sum (n := 1) Finset.univ X fun l _ => Holor.cprankMax_1 (hX1 l)
+    exact sum_congr rfl fun l _ => (hX l i j c).symm
+  have hr := Holor.cprankMax_sum (n := 1) univ X fun l _ => Holor.cprankMax_1 (hX1 l)
   rw [Finset.card_univ, mul_one, ← hT] at hr
   exact cprank_le_of_cprankMax hr
 
@@ -134,13 +138,13 @@ theorem exists_sum_of_cprank (T : Holor ℂ [m, n, k]) :
   refine ⟨u, v, w, fun i j c => ?_⟩
   conv_lhs => rw [hT]
   erw [holor_sum_apply]
-  exact Finset.sum_congr rfl fun l _ => huvw l i j c
+  exact sum_congr rfl fun l _ => huvw l i j c
 
 /-- If every slice lies in the span of `R` rank-one matrices, the rank is at most `R`. -/
 theorem cprank_le_of_span (T : Holor ℂ [m, n, k]) {R : ℕ} (x : Fin R → Fin m → ℂ)
     (y : Fin R → Fin n → ℂ)
     (h : ∀ c : Fin k, (Matrix.of fun (i : Fin m) (j : Fin n) => T ⟨[i.1, j.1, c.1], .cons i.2 (.cons j.2 (.cons c.2 .nil))⟩) ∈
-      Submodule.span ℂ (Set.range fun r => Matrix.vecMulVec (x r) (y r))) :
+      span ℂ (Set.range fun r => Matrix.vecMulVec (x r) (y r))) :
     T.cprank ≤ R := by
   choose f hf using fun c => (Submodule.mem_span_range_iff_exists_fun ℂ).mp (h c)
   have := cprank_le_of_sum T x y (fun l c => f c l) fun i j c => by
@@ -148,20 +152,20 @@ theorem cprank_le_of_span (T : Holor ℂ [m, n, k]) {R : ℕ} (x : Fin R → Fin
     simp only [Matrix.of_apply, Matrix.sum_apply, Matrix.smul_apply,
       Matrix.vecMulVec_apply, smul_eq_mul] at hij
     rw [← hij]
-    exact Finset.sum_congr rfl fun l _ => by ring
+    exact sum_congr rfl fun l _ => by ring
   simpa using this
 
 /-- The slices of a holor lie in the span of `cprank` rank-one matrices. -/
 theorem exists_span_of_cprank (T : Holor ℂ [m, n, k]) :
     ∃ (x : Fin T.cprank → Fin m → ℂ) (y : Fin T.cprank → Fin n → ℂ), ∀ c : Fin k,
       (Matrix.of fun (i : Fin m) (j : Fin n) => T ⟨[i.1, j.1, c.1], .cons i.2 (.cons j.2 (.cons c.2 .nil))⟩) ∈
-        Submodule.span ℂ (Set.range fun r => Matrix.vecMulVec (x r) (y r)) := by
+        span ℂ (Set.range fun r => Matrix.vecMulVec (x r) (y r)) := by
   obtain ⟨u, v, w, h⟩ := exists_sum_of_cprank T
   refine ⟨u, v, fun c => (Submodule.mem_span_range_iff_exists_fun ℂ).mpr ⟨fun l => w l c, ?_⟩⟩
   ext i j
   simp only [Matrix.of_apply, Matrix.sum_apply, Matrix.smul_apply,
     Matrix.vecMulVec_apply, smul_eq_mul, h]
-  exact Finset.sum_congr rfl fun l _ => by ring
+  exact sum_congr rfl fun l _ => by ring
 
 /-- Any family of matrices is the family of slices of some holor. -/
 theorem exists_ofSlices (M : Fin k → Matrix (Fin m) (Fin n) ℂ) :
@@ -191,14 +195,14 @@ theorem main : H1 → H2 → type_of% @Arxiv.«0805.3777».isMaxRank_of_le_min :
     intro T
     let sl : Fin (m * n - u) → Matrix (Fin m) (Fin n) ℂ := fun c =>
       Matrix.of fun (i : Fin m) (j : Fin n) => T ⟨[i.1, j.1, c.1], .cons i.2 (.cons j.2 (.cons c.2 .nil))⟩
-    set S := Submodule.span ℂ (Set.range sl)
-    have hS : Module.finrank ℂ S + u ≤ m * n := by
-      have h0 : Module.finrank ℂ S ≤ m * n - u := by
+    set S := span ℂ (Set.range sl)
+    have hS : finrank ℂ S + u ≤ m * n := by
+      have h0 : finrank ℂ S ≤ m * n - u := by
         have := finrank_range_le_card (R := ℂ) (b := sl)
         simpa [Set.finrank, S] using this
       omega
     obtain ⟨x, y, hxy⟩ := h1 m n u hm hmn hu S hS
-    exact cprank_le_of_span T x y fun c => hxy (Submodule.subset_span ⟨c, rfl⟩)
+    exact cprank_le_of_span T x y fun c => hxy (subset_span ⟨c, rfl⟩)
   obtain ⟨M, hM⟩ := h2 m n u hm hmn hu
   obtain ⟨T₀, hT₀⟩ := exists_ofSlices M
   refine ⟨⟨T₀, le_antisymm (upper _) ?_⟩, ?_⟩
@@ -219,20 +223,20 @@ private def rk1Set {m n : ℕ} (W : Submodule ℂ (Mat m n)) : Set (Mat m n) :=
   {M | M ∈ W ∧ ∃ a : Fin m → ℂ, ∃ b : Fin n → ℂ, M = vecMulVec a b}
 
 private lemma coveredBy_of_spanned {m n r : ℕ} {S W : Submodule ℂ (Mat m n)}
-    (hSW : S ≤ W) (hW : W ≤ Submodule.span ℂ (rk1Set W)) (hr : Module.finrank ℂ W ≤ r) :
+    (hSW : S ≤ W) (hW : W ≤ span ℂ (rk1Set W)) (hr : finrank ℂ W ≤ r) :
     ∃ (x : Fin r → Fin m → ℂ) (y : Fin r → Fin n → ℂ),
-      S ≤ Submodule.span ℂ (Set.range fun i => vecMulVec (x i) (y i)) := by
+      S ≤ span ℂ (Set.range fun i => vecMulVec (x i) (y i)) := by
   classical
   obtain ⟨T, hTW, hspan, hli⟩ := exists_linearIndependent ℂ (rk1Set W)
   have hTfin : T.Finite := hli.setFinite
   letI : Fintype T := hTfin.fintype
-  have hspan_le : Submodule.span ℂ (rk1Set W) ≤ W :=
-    Submodule.span_le.mpr fun M hM => hM.1
+  have hspan_le : span ℂ (rk1Set W) ≤ W :=
+    span_le.mpr fun M hM => hM.1
   have hcard : Fintype.card T ≤ r := by
-    have h1 : Module.finrank ℂ (Submodule.span ℂ T) = Fintype.card T := by
+    have h1 : finrank ℂ (span ℂ T) = Fintype.card T := by
       rw [← finrank_span_eq_card hli, Subtype.range_coe]
     rw [← h1, hspan]
-    exact (Submodule.finrank_mono hspan_le).trans hr
+    exact (finrank_mono hspan_le).trans hr
   let e : Fin (Fintype.card T) ≃ T := (Fintype.equivFin T).symm
   have hab : ∀ k : Fin (Fintype.card T), ∃ a b, (e k).1 = vecMulVec a b := fun k =>
     (hTW (e k).2).2
@@ -241,7 +245,7 @@ private lemma coveredBy_of_spanned {m n r : ℕ} {S W : Submodule ℂ (Mat m n)}
   let y : Fin r → Fin n → ℂ := fun i => if hi : i.1 < Fintype.card T then b0 ⟨i.1, hi⟩ else 0
   refine ⟨x, y, hSW.trans (hW.trans ?_)⟩
   rw [← hspan]
-  refine Submodule.span_mono ?_
+  refine span_mono ?_
   intro M hM
   let k : Fin (Fintype.card T) := e.symm ⟨M, hM⟩
   refine ⟨⟨k.1, lt_of_lt_of_le k.2 hcard⟩, ?_⟩
@@ -250,25 +254,25 @@ private lemma coveredBy_of_spanned {m n r : ℕ} {S W : Submodule ℂ (Mat m n)}
   exact congrArg Subtype.val (e.apply_symm_apply ⟨M, hM⟩)
 
 private lemma top_spanned_rk1 (m n : ℕ) :
-    (⊤ : Submodule ℂ (Mat m n)) ≤ Submodule.span ℂ (rk1Set (⊤ : Submodule ℂ (Mat m n))) := by
+    (⊤ : Submodule ℂ (Mat m n)) ≤ span ℂ (rk1Set (⊤ : Submodule ℂ (Mat m n))) := by
   intro M _
   have hM : M = ∑ i : Fin m, ∑ j : Fin n,
       M i j • vecMulVec (Pi.single i (1 : ℂ)) (Pi.single j (1 : ℂ)) := by
     ext i j
     simp only [Matrix.sum_apply, Matrix.smul_apply, smul_eq_mul, vecMulVec_apply]
-    rw [Finset.sum_eq_single i]
-    · rw [Finset.sum_eq_single j]
+    rw [sum_eq_single i]
+    · rw [sum_eq_single j]
       · simp
       · intro j' _ hj'
         simp [Pi.single_eq_of_ne (M := fun _ : Fin n => ℂ) (Ne.symm hj')]
-      · intro hj; exact absurd (Finset.mem_univ j) hj
+      · intro hj; exact absurd (mem_univ j) hj
     · intro i' _ hi'
       refine Finset.sum_eq_zero fun j' _ => ?_
       simp [Pi.single_eq_of_ne (M := fun _ : Fin m => ℂ) (Ne.symm hi')]
-    · intro hi; exact absurd (Finset.mem_univ i) hi
+    · intro hi; exact absurd (mem_univ i) hi
   rw [hM]
   refine Submodule.sum_mem _ fun i _ => Submodule.sum_mem _ fun j _ => ?_
-  exact Submodule.smul_mem _ _ (Submodule.subset_span ⟨trivial, _, _, rfl⟩)
+  exact smul_mem _ _ (subset_span ⟨trivial, _, _, rfl⟩)
 
 private lemma vecMulVec_add_left {m n : ℕ} (x₁ x₂ : Fin m → ℂ) (y : Fin n → ℂ) :
     vecMulVec (x₁ + x₂) y = vecMulVec x₁ y + vecMulVec x₂ y := by
@@ -307,9 +311,9 @@ private def colMap {m n : ℕ} {D : Type*} [AddCommGroup D] [Module ℂ D]
   map_smul' c x := by rw [vecMulVec_smul_left, map_smul]; rfl
 
 private def stripRight {m n : ℕ} (F₀ : Submodule ℂ (Fin n → ℂ)) : Submodule ℂ (Mat m n) :=
-  Submodule.span ℂ {M | ∃ x : Fin m → ℂ, ∃ y ∈ F₀, M = vecMulVec x y}
+  span ℂ {M | ∃ x : Fin m → ℂ, ∃ y ∈ F₀, M = vecMulVec x y}
 
-private lemma exists_mat_decomp_basis {m n : ℕ} (b : Module.Basis (Fin m) ℂ (Fin m → ℂ)) (M : Mat m n) :
+private lemma exists_mat_decomp_basis {m n : ℕ} (b : Basis (Fin m) ℂ (Fin m → ℂ)) (M : Mat m n) :
     ∃ y : Fin m → Fin n → ℂ, M = ∑ k : Fin m, vecMulVec (b k) (y k) := by
   let y : Fin m → Fin n → ℂ := fun k j => ∑ i : Fin m, b.repr (Pi.single i (1 : ℂ)) k * M i j
   refine ⟨y, ?_⟩
@@ -327,36 +331,36 @@ private lemma exists_mat_decomp_basis {m n : ℕ} (b : Module.Basis (Fin m) ℂ 
     simpa [Finset.sum_apply, Pi.smul_apply, smul_eq_mul, h0] using h
   calc M i j = ∑ i' : Fin m, (if i' = i then 1 else 0) * M i' j := by simp
     _ = ∑ i' : Fin m, (∑ k : Fin m, b.repr (Pi.single i' (1 : ℂ)) k * b k i) * M i' j := by
-        refine Finset.sum_congr rfl fun i' _ => ?_
+        refine sum_congr rfl fun i' _ => ?_
         by_cases h : i' = i
         · subst h; simp [hi]
         · simp [h, hne i' h]
     _ = ∑ k : Fin m, b k i * ∑ i' : Fin m, b.repr (Pi.single i' (1 : ℂ)) k * M i' j := by
         simp_rw [Finset.sum_mul, Finset.mul_sum]
         rw [Finset.sum_comm]
-        refine Finset.sum_congr rfl fun k _ => Finset.sum_congr rfl fun i' _ => ?_
+        refine sum_congr rfl fun k _ => sum_congr rfl fun i' _ => ?_
         ring
 
 private lemma ker_spanned_of_lift_right {m n : ℕ} {D : Type*} [AddCommGroup D] [Module ℂ D]
     (C : Mat m n →ₗ[ℂ] D) (F₀ : Submodule ℂ (Fin n → ℂ))
-    (hspan : Submodule.span ℂ
+    (hspan : span ℂ
       {x : Fin m → ℂ | ∀ y : Fin n → ℂ, ∃ z ∈ F₀, C (vecMulVec x z) = C (vecMulVec x y)} = ⊤)
-    (hstrip : LinearMap.ker C ⊓ stripRight F₀ ≤ Submodule.span ℂ (rk1Set (LinearMap.ker C))) :
-    LinearMap.ker C ≤ Submodule.span ℂ (rk1Set (LinearMap.ker C)) := by
+    (hstrip : ker C ⊓ stripRight F₀ ≤ span ℂ (rk1Set (ker C))) :
+    ker C ≤ span ℂ (rk1Set (ker C)) := by
   classical
   let Xgood : Set (Fin m → ℂ) :=
     {x | ∀ y : Fin n → ℂ, ∃ z ∈ F₀, C (vecMulVec x z) = C (vecMulVec x y)}
   obtain ⟨T, hTX, hTspan, hTli⟩ := exists_linearIndependent ℂ Xgood
   have hTfin : T.Finite := hTli.setFinite
   letI : Fintype T := hTfin.fintype
-  have hTtop : Submodule.span ℂ T = ⊤ := hTspan.trans hspan
+  have hTtop : span ℂ T = ⊤ := hTspan.trans hspan
   have hcard : Fintype.card T = m := by
-    have h1 : Module.finrank ℂ (Submodule.span ℂ T) = Fintype.card T := by
+    have h1 : finrank ℂ (span ℂ T) = Fintype.card T := by
       rw [← finrank_span_eq_card hTli, Subtype.range_coe]
     rw [hTtop, finrank_top] at h1
     simpa using h1.symm
   let e : Fin m ≃ T := (Fintype.equivFinOfCardEq hcard).symm
-  let b : Module.Basis (Fin m) ℂ (Fin m → ℂ) :=
+  let b : Basis (Fin m) ℂ (Fin m → ℂ) :=
     Module.Basis.mk (hTli.comp e e.injective) (by
       rw [Set.range_comp, Equiv.range_eq_univ, Set.image_univ, Subtype.range_coe, hTtop])
   have hb_good : ∀ k : Fin m, b k ∈ Xgood := fun k => by
@@ -370,29 +374,29 @@ private lemma ker_spanned_of_lift_right {m n : ℕ} {D : Type*} [AddCommGroup D]
   let M2 : Mat m n := ∑ k : Fin m, vecMulVec (b k) (z k)
   have hdecomp : ∑ k : Fin m, vecMulVec (b k) (y k) = M1 + M2 := by
     simp only [M1, M2, ← Finset.sum_add_distrib]
-    refine Finset.sum_congr rfl fun k _ => ?_
+    refine sum_congr rfl fun k _ => ?_
     rw [← vecMulVec_add_right, sub_add_cancel]
-  have hM1 : M1 ∈ Submodule.span ℂ (rk1Set (LinearMap.ker C)) := by
-    refine Submodule.sum_mem _ fun k _ => Submodule.subset_span ?_
+  have hM1 : M1 ∈ span ℂ (rk1Set (ker C)) := by
+    refine Submodule.sum_mem _ fun k _ => subset_span ?_
     refine ⟨?_, b k, y k - z k, rfl⟩
-    rw [LinearMap.mem_ker, vecMulVec_sub_right, map_sub, hzC k, sub_self]
-  have hM2_ker : M2 ∈ LinearMap.ker C := by
-    rw [LinearMap.mem_ker]
-    have hCM : C (∑ k : Fin m, vecMulVec (b k) (y k)) = 0 := LinearMap.mem_ker.mp hM
+    rw [mem_ker, vecMulVec_sub_right, map_sub, hzC k, sub_self]
+  have hM2_ker : M2 ∈ ker C := by
+    rw [mem_ker]
+    have hCM : C (∑ k : Fin m, vecMulVec (b k) (y k)) = 0 := mem_ker.mp hM
     simpa only [M2, map_sum, hzC] using hCM
   have hM2_strip : M2 ∈ stripRight F₀ :=
-    Submodule.sum_mem _ fun k _ => Submodule.subset_span ⟨b k, z k, hzF k, rfl⟩
+    Submodule.sum_mem _ fun k _ => subset_span ⟨b k, z k, hzF k, rfl⟩
   rw [hdecomp]
   exact Submodule.add_mem _ hM1 (hstrip ⟨hM2_ker, hM2_strip⟩)
 
 private lemma ker_spanned_of_row_rank_le_one {m n : ℕ} {D : Type*} [AddCommGroup D] [Module ℂ D]
-    (C : Mat m n →ₗ[ℂ] D) (hrow : ∀ x : Fin m → ℂ, Module.finrank ℂ (LinearMap.range (rowMap C x)) ≤ 1) :
-    LinearMap.ker C ≤ Submodule.span ℂ (rk1Set (LinearMap.ker C)) := by
+    (C : Mat m n →ₗ[ℂ] D) (hrow : ∀ x : Fin m → ℂ, finrank ℂ (range (rowMap C x)) ≤ 1) :
+    ker C ≤ span ℂ (rk1Set (ker C)) := by
   by_cases hC0 : C = 0
   · subst hC0
     intro M _
     have htop := top_spanned_rk1 m n (by trivial : M ∈ (⊤ : Submodule ℂ (Mat m n)))
-    refine Submodule.span_mono ?_ htop
+    refine span_mono ?_ htop
     rintro N ⟨-, a, b, rfl⟩
     exact ⟨by simp, a, b, rfl⟩
   · have hex : ∃ x₀ y₀, C (vecMulVec x₀ y₀) ≠ 0 := by
@@ -400,48 +404,48 @@ private lemma ker_spanned_of_row_rank_le_one {m n : ℕ} {D : Type*} [AddCommGro
       push_neg at h
       apply hC0
       ext M
-      have hM : M ∈ Submodule.span ℂ (rk1Set (⊤ : Submodule ℂ (Mat m n))) :=
+      have hM : M ∈ span ℂ (rk1Set (⊤ : Submodule ℂ (Mat m n))) :=
         top_spanned_rk1 m n trivial
-      refine Submodule.span_induction ?_ (by simp) (fun _ _ _ _ ha hb => by simp [ha, hb])
+      refine span_induction ?_ (by simp) (fun _ _ _ _ ha hb => by simp [ha, hb])
         (fun c _ _ ha => by simp [ha]) hM
       rintro N ⟨-, a, b, rfl⟩
       exact h a b
     obtain ⟨x₀, y₀, hxy₀⟩ := hex
-    let F₀ : Submodule ℂ (Fin n → ℂ) := Submodule.span ℂ {y₀}
+    let F₀ : Submodule ℂ (Fin n → ℂ) := span ℂ {y₀}
     refine ker_spanned_of_lift_right C F₀ ?_ ?_
     · rw [eq_top_iff]
       intro v _
       have hmem_of_ne : ∀ x : Fin m → ℂ, C (vecMulVec x y₀) ≠ 0 →
           x ∈ {x | ∀ y : Fin n → ℂ, ∃ z ∈ F₀, C (vecMulVec x z) = C (vecMulVec x y)} := by
         intro x hx y
-        have h1 : Module.finrank ℂ (LinearMap.range (rowMap C x)) ≤ 1 := hrow x
-        have hle : Submodule.span ℂ ({C (vecMulVec x y₀)} : Set D) ≤ LinearMap.range (rowMap C x) :=
-          Submodule.span_le.mpr (Set.singleton_subset_iff.mpr ⟨y₀, rfl⟩)
-        have hpos : Module.finrank ℂ (Submodule.span ℂ ({C (vecMulVec x y₀)} : Set D)) = 1 :=
+        have h1 : finrank ℂ (range (rowMap C x)) ≤ 1 := hrow x
+        have hle : span ℂ ({C (vecMulVec x y₀)} : Set D) ≤ range (rowMap C x) :=
+          span_le.mpr (Set.singleton_subset_iff.mpr ⟨y₀, rfl⟩)
+        have hpos : finrank ℂ (span ℂ ({C (vecMulVec x y₀)} : Set D)) = 1 :=
           finrank_span_singleton hx
-        have heq : Submodule.span ℂ ({C (vecMulVec x y₀)} : Set D) = LinearMap.range (rowMap C x) :=
+        have heq : span ℂ ({C (vecMulVec x y₀)} : Set D) = range (rowMap C x) :=
           Submodule.eq_of_le_of_finrank_le hle (by omega)
-        have hy_mem : C (vecMulVec x y) ∈ Submodule.span ℂ ({C (vecMulVec x y₀)} : Set D) := by
+        have hy_mem : C (vecMulVec x y) ∈ span ℂ ({C (vecMulVec x y₀)} : Set D) := by
           rw [heq]; exact ⟨y, rfl⟩
-        rw [Submodule.mem_span_singleton] at hy_mem
+        rw [mem_span_singleton] at hy_mem
         obtain ⟨c, hc⟩ := hy_mem
-        refine ⟨c • y₀, Submodule.smul_mem F₀ c (Submodule.subset_span rfl), ?_⟩
+        refine ⟨c • y₀, smul_mem F₀ c (subset_span rfl), ?_⟩
         rw [vecMulVec_smul_right, map_smul, hc]
       by_cases hv : C (vecMulVec v y₀) ≠ 0
-      · exact Submodule.subset_span (hmem_of_ne v hv)
+      · exact subset_span (hmem_of_ne v hv)
       · push_neg at hv
         have hvx : C (vecMulVec (v + x₀) y₀) ≠ 0 := by
           rw [vecMulVec_add_left, map_add, hv, zero_add]
           exact hxy₀
-        have h1 := Submodule.subset_span (R := ℂ) (hmem_of_ne (v + x₀) hvx)
-        have h2 := Submodule.subset_span (R := ℂ) (hmem_of_ne x₀ hxy₀)
+        have h1 := subset_span (R := ℂ) (hmem_of_ne (v + x₀) hvx)
+        have h2 := subset_span (R := ℂ) (hmem_of_ne x₀ hxy₀)
         simpa using Submodule.sub_mem _ h1 h2
     · rintro M ⟨hMker, hMstrip⟩
       have hsingle : ∀ N ∈ stripRight F₀, ∃ u : Fin m → ℂ, N = vecMulVec u y₀ := by
         intro N hN
-        refine Submodule.span_induction ?_ ⟨0, by ext i j; simp [vecMulVec_apply]⟩ ?_ ?_ hN
+        refine span_induction ?_ ⟨0, by ext i j; simp [vecMulVec_apply]⟩ ?_ ?_ hN
         · rintro _ ⟨x, y, hy, rfl⟩
-          rw [Submodule.mem_span_singleton] at hy
+          rw [mem_span_singleton] at hy
           obtain ⟨c, rfl⟩ := hy
           exact ⟨c • x, by rw [vecMulVec_smul_left, vecMulVec_smul_right]⟩
         · rintro _ _ _ _ ⟨u₁, rfl⟩ ⟨u₂, rfl⟩
@@ -449,21 +453,21 @@ private lemma ker_spanned_of_row_rank_le_one {m n : ℕ} {D : Type*} [AddCommGro
         · rintro c _ _ ⟨u, rfl⟩
           exact ⟨c • u, (vecMulVec_smul_left c u y₀).symm⟩
       obtain ⟨u, rfl⟩ := hsingle M hMstrip
-      exact Submodule.subset_span ⟨hMker, u, y₀, rfl⟩
+      exact subset_span ⟨hMker, u, y₀, rfl⟩
 
 private lemma ker_spanned_of_col_rank_le_one {m n : ℕ} {D : Type*} [AddCommGroup D] [Module ℂ D]
-    (C : Mat m n →ₗ[ℂ] D) (hcol : ∀ y : Fin n → ℂ, Module.finrank ℂ (LinearMap.range (colMap C y)) ≤ 1) :
-    LinearMap.ker C ≤ Submodule.span ℂ (rk1Set (LinearMap.ker C)) := by
+    (C : Mat m n →ₗ[ℂ] D) (hcol : ∀ y : Fin n → ℂ, finrank ℂ (range (colMap C y)) ≤ 1) :
+    ker C ≤ span ℂ (rk1Set (ker C)) := by
   let tr : Mat n m →ₗ[ℂ] Mat m n :=
     { toFun := Matrix.transpose
-      map_add' := fun _ _ => Matrix.transpose_add _ _
-      map_smul' := fun _ _ => Matrix.transpose_smul _ _ }
+      map_add' := fun _ _ => transpose_add _ _
+      map_smul' := fun _ _ => transpose_smul _ _ }
   let C' : Mat n m →ₗ[ℂ] D := C.comp tr
-  have hrow' : ∀ y : Fin n → ℂ, Module.finrank ℂ (LinearMap.range (rowMap C' y)) ≤ 1 := by
+  have hrow' : ∀ y : Fin n → ℂ, finrank ℂ (range (rowMap C' y)) ≤ 1 := by
     intro y
     have hEq : rowMap C' y = colMap C y := by
       ext x
-      simp only [rowMap, colMap, C', tr, LinearMap.comp_apply, LinearMap.coe_mk, AddHom.coe_mk]
+      simp only [rowMap, colMap, C', tr, LinearMap.comp_apply, coe_mk, AddHom.coe_mk]
       congr 1
       ext i j
       simp [vecMulVec_apply, mul_comm]
@@ -471,31 +475,31 @@ private lemma ker_spanned_of_col_rank_le_one {m n : ℕ} {D : Type*} [AddCommGro
     exact hcol y
   have hspan' := ker_spanned_of_row_rank_le_one C' hrow'
   intro M hM
-  have hMt : Mᵀ ∈ LinearMap.ker C' := by
-    rw [LinearMap.mem_ker]
+  have hMt : Mᵀ ∈ ker C' := by
+    rw [mem_ker]
     simpa [C', tr] using LinearMap.mem_ker.mp hM
   have hMt_span := hspan' hMt
   have hback : M = tr Mᵀ := by ext i j; rfl
   rw [hback]
-  refine Submodule.span_induction ?_ (by simp) (fun _ _ _ _ ha hb => by rw [map_add]; exact Submodule.add_mem _ ha hb)
-    (fun c _ _ ha => by rw [map_smul]; exact Submodule.smul_mem _ c ha) hMt_span
+  refine span_induction ?_ (by simp) (fun _ _ _ _ ha hb => by rw [map_add]; exact Submodule.add_mem _ ha hb)
+    (fun c _ _ ha => by rw [map_smul]; exact smul_mem _ c ha) hMt_span
   rintro N ⟨hNker, a, b, rfl⟩
-  refine Submodule.subset_span ⟨?_, b, a, ?_⟩
-  · rw [LinearMap.mem_ker]
-    exact LinearMap.mem_ker.mp hNker
+  refine subset_span ⟨?_, b, a, ?_⟩
+  · rw [mem_ker]
+    exact mem_ker.mp hNker
   · ext i j
     simp [tr, vecMulVec_apply, mul_comm]
 
 private lemma exists_surj_vanishing {m n k : ℕ} (S : Submodule ℂ (Mat m n))
-    (hk : Module.finrank ℂ S + k ≤ m * n) :
-    ∃ B : Mat m n →ₗ[ℂ] (Fin k → ℂ), Function.Surjective B ∧ S ≤ LinearMap.ker B := by
+    (hk : finrank ℂ S + k ≤ m * n) :
+    ∃ B : Mat m n →ₗ[ℂ] (Fin k → ℂ), Function.Surjective B ∧ S ≤ ker B := by
   let Q := Mat m n ⧸ S
-  have hQ : Module.finrank ℂ Q + Module.finrank ℂ S = m * n := by
+  have hQ : finrank ℂ Q + finrank ℂ S = m * n := by
     have h := Submodule.finrank_quotient_add_finrank S
-    have hdom : Module.finrank ℂ (Mat m n) = m * n := by simp [Module.finrank_matrix]
+    have hdom : finrank ℂ (Mat m n) = m * n := by simp [finrank_matrix]
     rw [hdom] at h
     exact h
-  have hkQ : k ≤ Module.finrank ℂ Q := by omega
+  have hkQ : k ≤ finrank ℂ Q := by omega
   let bQ := Module.finBasis ℂ Q
   let proj : Q →ₗ[ℂ] (Fin k → ℂ) :=
     { toFun := fun q i => bQ.repr q ⟨i.1, lt_of_lt_of_le i.2 hkQ⟩
@@ -507,19 +511,19 @@ private lemma exists_surj_vanishing {m n k : ℕ} (S : Submodule ℂ (Mat m n))
     obtain ⟨M, hMq⟩ := Submodule.mkQ_surjective S q
     refine ⟨M, ?_⟩
     ext i
-    simp only [LinearMap.comp_apply, hMq, proj, LinearMap.coe_mk, AddHom.coe_mk, q, map_sum,
+    simp only [LinearMap.comp_apply, hMq, proj, coe_mk, AddHom.coe_mk, q, map_sum,
       map_smul, Finsupp.coe_finset_sum, Finsupp.coe_smul, Finset.sum_apply, Pi.smul_apply,
       smul_eq_mul, Module.Basis.repr_self]
-    rw [Finset.sum_eq_single i]
+    rw [sum_eq_single i]
     · simp
     · intro j _ hji
-      have hne : (⟨j.1, lt_of_lt_of_le j.2 hkQ⟩ : Fin (Module.finrank ℂ Q)) ≠
+      have hne : (⟨j.1, lt_of_lt_of_le j.2 hkQ⟩ : Fin (finrank ℂ Q)) ≠
           ⟨i.1, lt_of_lt_of_le i.2 hkQ⟩ :=
-        fun h => hji (Fin.ext (congrArg (fun x : Fin (Module.finrank ℂ Q) => x.val) h))
+        fun h => hji (Fin.ext (congrArg (fun x : Fin (finrank ℂ Q) => x.val) h))
       simp [Finsupp.single_eq_of_ne hne.symm]
-    · intro hi; exact absurd (Finset.mem_univ i) hi
+    · intro hi; exact absurd (mem_univ i) hi
   · intro M hM
-    rw [LinearMap.mem_ker, LinearMap.comp_apply, Submodule.mkQ_apply,
+    rw [mem_ker, LinearMap.comp_apply, Submodule.mkQ_apply,
       (Submodule.Quotient.mk_eq_zero S).mpr hM, map_zero]
 
 private lemma exists_not_mem_two_proper {V : Type*} [AddCommGroup V] [Module ℂ V]
@@ -576,24 +580,24 @@ private lemma exists_t_linear_quad_ne_zero (c₀ c₁ d₀ d₁ d₂ : ℂ) (hc�
       · exact hquad3 0 1 2 (by norm_num) (by norm_num) (by norm_num) (hq 0 h0) (hq 1 h1) (hq 2 h2)
 
 private lemma exists_corner {m n : ℕ} (B : Mat m n →ₗ[ℂ] (Fin 3 → ℂ)) (hB : Function.Surjective B)
-    (hrow : ¬ ∀ x : Fin m → ℂ, Module.finrank ℂ (LinearMap.range (rowMap B x)) ≤ 1)
-    (hcol : ¬ ∀ y : Fin n → ℂ, Module.finrank ℂ (LinearMap.range (colMap B y)) ≤ 1) :
+    (hrow : ¬ ∀ x : Fin m → ℂ, finrank ℂ (range (rowMap B x)) ≤ 1)
+    (hcol : ¬ ∀ y : Fin n → ℂ, finrank ℂ (range (colMap B y)) ≤ 1) :
     ∃ (e₁ e₂ : Fin m → ℂ) (f₁ f₂ : Fin n → ℂ),
       LinearIndependent ℂ ![B (vecMulVec e₁ f₁), B (vecMulVec e₁ f₂), B (vecMulVec e₂ f₁)] := by
   push_neg at hrow hcol
   obtain ⟨e₁, he₁⟩ := hrow
   obtain ⟨y₀, hy₀⟩ := hcol
-  let P : Submodule ℂ (Fin 3 → ℂ) := LinearMap.range (rowMap B e₁)
-  have he₁P : 1 < Module.finrank ℂ P := he₁
-  have hP_le : Module.finrank ℂ P ≤ 3 := by
+  let P : Submodule ℂ (Fin 3 → ℂ) := range (rowMap B e₁)
+  have he₁P : 1 < finrank ℂ P := he₁
+  have hP_le : finrank ℂ P ≤ 3 := by
     simpa using Submodule.finrank_le P
-  have hP_cases : Module.finrank ℂ P = 2 ∨ Module.finrank ℂ P = 3 := by omega
+  have hP_cases : finrank ℂ P = 2 ∨ finrank ℂ P = 3 := by omega
   rcases hP_cases with hP2 | hP3
   · have hP_ne_top : P ≠ ⊤ := by
       intro h
       rw [h, finrank_top] at hP2
       simp at hP2
-    let U₁ : Submodule ℂ (Fin n → ℂ) := LinearMap.ker (rowMap B e₁)
+    let U₁ : Submodule ℂ (Fin n → ℂ) := ker (rowMap B e₁)
     let U₂ : Submodule ℂ (Fin n → ℂ) :=
       { carrier := {y | ∀ x : Fin m → ℂ, B (vecMulVec x y) ∈ P}
         add_mem' := fun ha hb x => by rw [vecMulVec_add_right, map_add]; exact P.add_mem (ha x) (hb x)
@@ -604,11 +608,11 @@ private lemma exists_corner {m n : ℕ} (B : Mat m n →ₗ[ℂ] (Fin 3 → ℂ)
         smul_mem' := fun c _ ha x => by rw [vecMulVec_smul_right, map_smul]; exact P.smul_mem c (ha x) }
     have hU₁ : U₁ ≠ ⊤ := by
       intro h
-      have : LinearMap.range (rowMap B e₁) = ⊥ := by
-        rw [LinearMap.range_eq_bot]
+      have : range (rowMap B e₁) = ⊥ := by
+        rw [range_eq_bot]
         refine LinearMap.ext fun y => ?_
         have hy : y ∈ U₁ := by rw [h]; trivial
-        exact LinearMap.mem_ker.mp hy
+        exact mem_ker.mp hy
       change P = ⊥ at this
       rw [this, finrank_bot] at hP2
       omega
@@ -619,7 +623,7 @@ private lemma exists_corner {m n : ℕ} (B : Mat m n →ₗ[ℂ] (Fin 3 → ℂ)
       intro v _
       obtain ⟨M, rfl⟩ := hB v
       have hM := top_spanned_rk1 m n (by trivial : M ∈ (⊤ : Submodule ℂ (Mat m n)))
-      refine Submodule.span_induction ?_ (by simp)
+      refine span_induction ?_ (by simp)
         (fun _ _ _ _ ha hb => by rw [map_add]; exact P.add_mem ha hb)
         (fun c _ _ ha => by rw [map_smul]; exact P.smul_mem c ha) hM
       rintro N ⟨-, a, b, rfl⟩
@@ -630,12 +634,12 @@ private lemma exists_corner {m n : ℕ} (B : Mat m n →ₗ[ℂ] (Fin 3 → ℂ)
     have hex_e₂ : ∃ e₂ : Fin m → ℂ, B (vecMulVec e₂ f₁) ∉ P := by
       by_contra h; push_neg at h; exact hf₂ h
     obtain ⟨e₂, he₂⟩ := hex_e₂
-    have hex_f₂ : ∃ f₂ : Fin n → ℂ, B (vecMulVec e₁ f₂) ∉ Submodule.span ℂ ({B (vecMulVec e₁ f₁)} : Set (Fin 3 → ℂ)) := by
+    have hex_f₂ : ∃ f₂ : Fin n → ℂ, B (vecMulVec e₁ f₂) ∉ span ℂ ({B (vecMulVec e₁ f₁)} : Set (Fin 3 → ℂ)) := by
       by_contra h
       push_neg at h
-      have hle : P ≤ Submodule.span ℂ ({B (vecMulVec e₁ f₁)} : Set (Fin 3 → ℂ)) := by
+      have hle : P ≤ span ℂ ({B (vecMulVec e₁ f₁)} : Set (Fin 3 → ℂ)) := by
         rintro _ ⟨y, rfl⟩; exact h y
-      have h1 := Submodule.finrank_mono hle
+      have h1 := finrank_mono hle
       rw [finrank_span_singleton hq_ne] at h1
       omega
     obtain ⟨f₂, hf₂'⟩ := hex_f₂
@@ -661,7 +665,7 @@ private lemma exists_corner {m n : ℕ} (B : Mat m n →ₗ[ℂ] (Fin 3 → ℂ)
       by_contra h1
       rw [hc2, zero_smul, add_zero] at hsum
       apply hf₂'
-      rw [Submodule.mem_span_singleton]
+      rw [mem_span_singleton]
       refine ⟨-(c 0 / c 1), ?_⟩
       ext k
       have hk := congrFun hsum k
@@ -678,15 +682,15 @@ private lemma exists_corner {m n : ℕ} (B : Mat m n →ₗ[ℂ] (Fin 3 → ℂ)
     -- pick x₁, x₂ with B(x₁, y₀), B(x₂, y₀) linearly independent
     have hex_x₁ : ∃ x₁, B (vecMulVec x₁ y₀) ≠ 0 := by
       by_contra h; push_neg at h
-      have : LinearMap.range (colMap B y₀) = ⊥ := by
-        rw [LinearMap.range_eq_bot]; exact LinearMap.ext fun x => h x
+      have : range (colMap B y₀) = ⊥ := by
+        rw [range_eq_bot]; exact LinearMap.ext fun x => h x
       rw [this, finrank_bot] at hy₀; omega
     obtain ⟨x₁, hx₁⟩ := hex_x₁
-    have hex_x₂ : ∃ x₂, B (vecMulVec x₂ y₀) ∉ Submodule.span ℂ ({B (vecMulVec x₁ y₀)} : Set (Fin 3 → ℂ)) := by
+    have hex_x₂ : ∃ x₂, B (vecMulVec x₂ y₀) ∉ span ℂ ({B (vecMulVec x₁ y₀)} : Set (Fin 3 → ℂ)) := by
       by_contra h; push_neg at h
-      have hle : LinearMap.range (colMap B y₀) ≤ Submodule.span ℂ ({B (vecMulVec x₁ y₀)} : Set (Fin 3 → ℂ)) := by
+      have hle : range (colMap B y₀) ≤ span ℂ ({B (vecMulVec x₁ y₀)} : Set (Fin 3 → ℂ)) := by
         rintro _ ⟨x, rfl⟩; exact h x
-      have h1 := Submodule.finrank_mono hle
+      have h1 := finrank_mono hle
       rw [finrank_span_singleton hx₁] at h1
       omega
     obtain ⟨x₂, hx₂⟩ := hex_x₂
@@ -700,7 +704,7 @@ private lemma exists_corner {m n : ℕ} (B : Mat m n →ₗ[ℂ] (Fin 3 → ℂ)
         by_contra hk; push_neg at hk; exact hx₁ (funext hk)
       obtain ⟨k₁, hk₁⟩ := hex_k
       apply hx₂
-      rw [Submodule.mem_span_singleton]
+      rw [mem_span_singleton]
       refine ⟨B (vecMulVec x₂ y₀) k₁ / B (vecMulVec x₁ y₀) k₁, ?_⟩
       ext k₂
       have h0 := h k₁ k₂
@@ -746,17 +750,17 @@ private lemma exists_corner {m n : ℕ} (B : Mat m n →ₗ[ℂ] (Fin 3 → ℂ)
         ring
       rw [heq]
       exact ht2
-    have hex_e₂ : ∃ e₂ : Fin m → ℂ, B (vecMulVec e₂ f₁) ∉ Submodule.span ℂ ({B (vecMulVec e₁ f₁)} : Set (Fin 3 → ℂ)) := by
+    have hex_e₂ : ∃ e₂ : Fin m → ℂ, B (vecMulVec e₂ f₁) ∉ span ℂ ({B (vecMulVec e₁ f₁)} : Set (Fin 3 → ℂ)) := by
       by_contra h; push_neg at h
-      obtain ⟨c₁, hc₁⟩ := Submodule.mem_span_singleton.mp (h x₁)
-      obtain ⟨c₂, hc₂⟩ := Submodule.mem_span_singleton.mp (h x₂)
+      obtain ⟨c₁, hc₁⟩ := mem_span_singleton.mp (h x₁)
+      obtain ⟨c₂, hc₂⟩ := mem_span_singleton.mp (h x₂)
       apply hdet_t
       rw [← hc₁, ← hc₂]
       simp only [Pi.smul_apply, smul_eq_mul]
       ring
     obtain ⟨e₂, he₂⟩ := hex_e₂
-    let Q2 : Submodule ℂ (Fin 3 → ℂ) := Submodule.span ℂ {B (vecMulVec e₁ f₁), B (vecMulVec e₂ f₁)}
-    have hQ2_dim : Module.finrank ℂ Q2 ≤ 2 := by
+    let Q2 : Submodule ℂ (Fin 3 → ℂ) := span ℂ {B (vecMulVec e₁ f₁), B (vecMulVec e₂ f₁)}
+    have hQ2_dim : finrank ℂ Q2 ≤ 2 := by
       have h1 := finrank_span_le_card (R := ℂ) ({B (vecMulVec e₁ f₁), B (vecMulVec e₂ f₁)} : Set (Fin 3 → ℂ))
       have h2 : ({B (vecMulVec e₁ f₁), B (vecMulVec e₂ f₁)} : Set (Fin 3 → ℂ)).toFinset.card ≤ 2 := by
         calc ({B (vecMulVec e₁ f₁), B (vecMulVec e₂ f₁)} : Set (Fin 3 → ℂ)).toFinset.card
@@ -767,7 +771,7 @@ private lemma exists_corner {m n : ℕ} (B : Mat m n →ₗ[ℂ] (Fin 3 → ℂ)
     have hex_f₂ : ∃ f₂ : Fin n → ℂ, B (vecMulVec e₁ f₂) ∉ Q2 := by
       by_contra h; push_neg at h
       have hle : P ≤ Q2 := by rintro _ ⟨y, rfl⟩; exact h y
-      have h1 := Submodule.finrank_mono hle
+      have h1 := finrank_mono hle
       omega
     obtain ⟨f₂, hf₂⟩ := hex_f₂
     refine ⟨e₁, e₂, f₁, f₂, ?_⟩
@@ -786,13 +790,13 @@ private lemma exists_corner {m n : ℕ} (B : Mat m n →ₗ[ℂ] (Fin 3 → ℂ)
         field_simp [h1]
         linear_combination hk
       rw [heq]
-      exact Q2.add_mem (Q2.smul_mem _ (Submodule.subset_span (by simp)))
-        (Q2.smul_mem _ (Submodule.subset_span (by simp)))
+      exact Q2.add_mem (Q2.smul_mem _ (subset_span (by simp)))
+        (Q2.smul_mem _ (subset_span (by simp)))
     have hc2 : c 2 = 0 := by
       by_contra h2
       rw [hc1, zero_smul, add_zero] at hsum
       apply he₂
-      rw [Submodule.mem_span_singleton]
+      rw [mem_span_singleton]
       refine ⟨-(c 0 / c 2), ?_⟩
       ext k
       have hk := congrFun hsum k
@@ -811,8 +815,8 @@ private lemma ker_spanned_of_antidiag_block {m n : ℕ} (C : Mat m n →ₗ[ℂ]
     (h12 : C (vecMulVec e₁ f₂) = ![1, 0])
     (h21 : C (vecMulVec e₂ f₁) = ![0, 1])
     (h22 : C (vecMulVec e₂ f₂) = 0) :
-    LinearMap.ker C ≤ Submodule.span ℂ (rk1Set (LinearMap.ker C)) := by
-  let F₀ : Submodule ℂ (Fin n → ℂ) := Submodule.span ℂ {f₁, f₂}
+    ker C ≤ span ℂ (rk1Set (ker C)) := by
+  let F₀ : Submodule ℂ (Fin n → ℂ) := span ℂ {f₁, f₂}
   refine ker_spanned_of_lift_right C F₀ ?_ ?_
   · -- First lift: Xgood spans Fin m → ℂ via quadratic finite difference at w = e₁ + e₂
     let detX : (Fin m → ℂ) → ℂ := fun x =>
@@ -824,8 +828,8 @@ private lemma ker_spanned_of_antidiag_block {m n : ℕ} (C : Mat m n →ₗ[ℂ]
       let c₁ : ℂ := (d 0 * C (vecMulVec x f₂) 1 - d 1 * C (vecMulVec x f₂) 0) / detX x
       let c₂ : ℂ := (C (vecMulVec x f₁) 0 * d 1 - C (vecMulVec x f₁) 1 * d 0) / detX x
       refine ⟨c₁ • f₁ + c₂ • f₂,
-        F₀.add_mem (F₀.smul_mem c₁ (Submodule.subset_span (by simp)))
-          (F₀.smul_mem c₂ (Submodule.subset_span (by simp))), ?_⟩
+        F₀.add_mem (F₀.smul_mem c₁ (subset_span (by simp)))
+          (F₀.smul_mem c₂ (subset_span (by simp))), ?_⟩
       ext k
       simp only [vecMulVec_add_right, vecMulVec_smul_right, map_add, map_smul,
         Pi.add_apply, Pi.smul_apply, smul_eq_mul, c₁, c₂, d]
@@ -839,35 +843,35 @@ private lemma ker_spanned_of_antidiag_block {m n : ℕ} (C : Mat m n →ₗ[ℂ]
       simp [w, vecMulVec_add_left, map_add, h12, h22]
     have hdet_w : detX w = -1 := by
       simp [detX, hw1, hw2]
-    have hw_good : w ∈ Submodule.span ℂ
+    have hw_good : w ∈ span ℂ
         {x | ∀ y : Fin n → ℂ, ∃ z ∈ F₀, C (vecMulVec x z) = C (vecMulVec x y)} :=
-      Submodule.subset_span (hmem_of_det w (by rw [hdet_w]; norm_num))
+      subset_span (hmem_of_det w (by rw [hdet_w]; norm_num))
     rw [eq_top_iff]
     intro v _
     have hfd : detX v - 2 * detX (v + (1 : ℂ) • w) + detX (v + (2 : ℂ) • w) = -2 := by
       simp only [detX, vecMulVec_add_left, vecMulVec_smul_left, map_add, map_smul,
-        Pi.add_apply, Pi.smul_apply, smul_eq_mul, hw1, hw2, Matrix.cons_val_zero,
-        Matrix.cons_val_one, Matrix.head_cons]
+        Pi.add_apply, Pi.smul_apply, smul_eq_mul, hw1, hw2, cons_val_zero,
+        cons_val_one, head_cons]
       ring
     by_cases h0 : detX v ≠ 0
-    · exact Submodule.subset_span (hmem_of_det v h0)
+    · exact subset_span (hmem_of_det v h0)
     · by_cases h1 : detX (v + (1 : ℂ) • w) ≠ 0
-      · have hm1 := Submodule.subset_span (R := ℂ) (hmem_of_det (v + (1 : ℂ) • w) h1)
+      · have hm1 := subset_span (R := ℂ) (hmem_of_det (v + (1 : ℂ) • w) h1)
         simpa using Submodule.sub_mem _ hm1 hw_good
       · have h2 : detX (v + (2 : ℂ) • w) ≠ 0 := by
           push_neg at h0 h1
           intro h2
           rw [h0, h1, h2] at hfd
           norm_num at hfd
-        have hm2 := Submodule.subset_span (R := ℂ) (hmem_of_det (v + (2 : ℂ) • w) h2)
-        have hm2' := Submodule.sub_mem _ hm2 (Submodule.smul_mem _ (2 : ℂ) hw_good)
+        have hm2 := subset_span (R := ℂ) (hmem_of_det (v + (2 : ℂ) • w) h2)
+        have hm2' := Submodule.sub_mem _ hm2 (smul_mem _ (2 : ℂ) hw_good)
         simpa using hm2'
   · -- Second lift: within stripRight F₀, decompose via g₁ = f₁ + f₂ and g₂ = f₁ - f₂
     rintro M ⟨hMker, hMstrip⟩
     have hpair : ∀ N ∈ stripRight F₀, ∃ u₁ u₂ : Fin m → ℂ,
         N = vecMulVec u₁ f₁ + vecMulVec u₂ f₂ := by
       intro N hN
-      refine Submodule.span_induction ?_ ⟨0, 0, by ext i j; simp [vecMulVec_apply]⟩ ?_ ?_ hN
+      refine span_induction ?_ ⟨0, 0, by ext i j; simp [vecMulVec_apply]⟩ ?_ ?_ hN
       · rintro _ ⟨x, y, hy, rfl⟩
         rw [Submodule.mem_span_pair] at hy
         obtain ⟨c₁, c₂, rfl⟩ := hy
@@ -909,7 +913,7 @@ private lemma ker_spanned_of_antidiag_block {m n : ℕ} (C : Mat m n →ₗ[ℂ]
     have hd_sum : d₁ + d₂ = 0 := by
       have h0 : C (vecMulVec v₁ g₁ + vecMulVec v₂ g₂) = 0 := by
         rw [← hM_g]
-        exact LinearMap.mem_ker.mp hMker
+        exact mem_ker.mp hMker
       simpa [d₁, d₂, map_add] using h0
     have hrem : vecMulVec w₁ g₁ + vecMulVec w₂ g₂ =
         (d₁ 0 - d₂ 0) • vecMulVec e₁ f₁ + (d₁ 1 - d₂ 1) • vecMulVec e₂ f₂ := by
@@ -926,30 +930,30 @@ private lemma ker_spanned_of_antidiag_block {m n : ℕ} (C : Mat m n →ₗ[ℂ]
       abel
     rw [htotal]
     refine Submodule.add_mem _ (Submodule.add_mem _ ?_ ?_) (Submodule.add_mem _ ?_ ?_)
-    · exact Submodule.subset_span ⟨by rw [LinearMap.mem_ker, vecMulVec_sub_left, map_sub, hw₁C, sub_self], _, _, rfl⟩
-    · exact Submodule.subset_span ⟨by rw [LinearMap.mem_ker, vecMulVec_sub_left, map_sub, hw₂C, sub_self], _, _, rfl⟩
-    · exact Submodule.smul_mem _ _ (Submodule.subset_span ⟨h11, e₁, f₁, rfl⟩)
-    · exact Submodule.smul_mem _ _ (Submodule.subset_span ⟨h22, e₂, f₂, rfl⟩)
+    · exact subset_span ⟨by rw [mem_ker, vecMulVec_sub_left, map_sub, hw₁C, sub_self], _, _, rfl⟩
+    · exact subset_span ⟨by rw [mem_ker, vecMulVec_sub_left, map_sub, hw₂C, sub_self], _, _, rfl⟩
+    · exact smul_mem _ _ (subset_span ⟨h11, e₁, f₁, rfl⟩)
+    · exact smul_mem _ _ (subset_span ⟨h22, e₂, f₂, rfl⟩)
 
 private lemma upper_bound_codim1 {m n : ℕ} (S : Submodule ℂ (Mat m n))
-    (hS : Module.finrank ℂ S + 1 ≤ m * n) :
+    (hS : finrank ℂ S + 1 ≤ m * n) :
     ∃ (x : Fin (m * n - 1) → Fin m → ℂ) (y : Fin (m * n - 1) → Fin n → ℂ),
-      S ≤ Submodule.span ℂ (Set.range fun r => vecMulVec (x r) (y r)) := by
+      S ≤ span ℂ (Set.range fun r => vecMulVec (x r) (y r)) := by
   obtain ⟨C, hCsurj, hSC⟩ := exists_surj_vanishing S hS
-  have hker_dim : Module.finrank ℂ (LinearMap.ker C) = m * n - 1 := by
-    have hrn := LinearMap.finrank_range_add_finrank_ker C
-    rw [LinearMap.range_eq_top.mpr hCsurj, finrank_top] at hrn
-    have hdom : Module.finrank ℂ (Mat m n) = m * n := by simp [Module.finrank_matrix]
-    have hcod : Module.finrank ℂ (Fin 1 → ℂ) = 1 := by simp
+  have hker_dim : finrank ℂ (ker C) = m * n - 1 := by
+    have hrn := finrank_range_add_finrank_ker C
+    rw [range_eq_top.mpr hCsurj, finrank_top] at hrn
+    have hdom : finrank ℂ (Mat m n) = m * n := by simp [finrank_matrix]
+    have hcod : finrank ℂ (Fin 1 → ℂ) = 1 := by simp
     omega
-  have hrow : ∀ x : Fin m → ℂ, Module.finrank ℂ (LinearMap.range (rowMap C x)) ≤ 1 := fun x => by
-    simpa using Submodule.finrank_le (LinearMap.range (rowMap C x))
+  have hrow : ∀ x : Fin m → ℂ, finrank ℂ (range (rowMap C x)) ≤ 1 := fun x => by
+    simpa using Submodule.finrank_le (range (rowMap C x))
   exact coveredBy_of_spanned hSC (ker_spanned_of_row_rank_le_one C hrow) (le_of_eq hker_dim)
 
 private lemma upper_bound_codim3 {m n : ℕ} (S : Submodule ℂ (Mat m n))
-    (hS : Module.finrank ℂ S + 3 ≤ m * n) :
+    (hS : finrank ℂ S + 3 ≤ m * n) :
     ∃ (x : Fin (m * n - 2) → Fin m → ℂ) (y : Fin (m * n - 2) → Fin n → ℂ),
-      S ≤ Submodule.span ℂ (Set.range fun r => vecMulVec (x r) (y r)) := by
+      S ≤ span ℂ (Set.range fun r => vecMulVec (x r) (y r)) := by
   obtain ⟨B, hBsurj, hSB⟩ := exists_surj_vanishing S hS
   let proj2 : (Fin 3 → ℂ) →ₗ[ℂ] (Fin 2 → ℂ) :=
     { toFun := fun v i => v ⟨i.1, by omega⟩
@@ -957,41 +961,41 @@ private lemma upper_bound_codim3 {m n : ℕ} (S : Submodule ℂ (Mat m n))
       map_smul' := fun _ _ => by ext i; rfl }
   have hproj2_surj : Function.Surjective proj2 := fun v =>
     ⟨![v 0, v 1, 0], by ext i; fin_cases i <;> rfl⟩
-  by_cases hrow : ∀ x : Fin m → ℂ, Module.finrank ℂ (LinearMap.range (rowMap B x)) ≤ 1
+  by_cases hrow : ∀ x : Fin m → ℂ, finrank ℂ (range (rowMap B x)) ≤ 1
   · let C := proj2.comp B
     have hCsurj : Function.Surjective C := hproj2_surj.comp hBsurj
-    have hSC : S ≤ LinearMap.ker C := fun M hM => by
-      rw [LinearMap.mem_ker, LinearMap.comp_apply, LinearMap.mem_ker.mp (hSB hM), map_zero]
-    have hker_dim : Module.finrank ℂ (LinearMap.ker C) = m * n - 2 := by
-      have hrn := LinearMap.finrank_range_add_finrank_ker C
-      rw [LinearMap.range_eq_top.mpr hCsurj, finrank_top] at hrn
-      have hdom : Module.finrank ℂ (Mat m n) = m * n := by simp [Module.finrank_matrix]
-      have hcod : Module.finrank ℂ (Fin 2 → ℂ) = 2 := by simp
+    have hSC : S ≤ ker C := fun M hM => by
+      rw [mem_ker, LinearMap.comp_apply, mem_ker.mp (hSB hM), map_zero]
+    have hker_dim : finrank ℂ (ker C) = m * n - 2 := by
+      have hrn := finrank_range_add_finrank_ker C
+      rw [range_eq_top.mpr hCsurj, finrank_top] at hrn
+      have hdom : finrank ℂ (Mat m n) = m * n := by simp [finrank_matrix]
+      have hcod : finrank ℂ (Fin 2 → ℂ) = 2 := by simp
       omega
-    have hrowC : ∀ x : Fin m → ℂ, Module.finrank ℂ (LinearMap.range (rowMap C x)) ≤ 1 := fun x => by
+    have hrowC : ∀ x : Fin m → ℂ, finrank ℂ (range (rowMap C x)) ≤ 1 := fun x => by
       have hcomp : rowMap C x = proj2.comp (rowMap B x) := by ext y; rfl
-      rw [hcomp, LinearMap.range_comp]
-      exact (Submodule.finrank_map_le proj2 _).trans (hrow x)
+      rw [hcomp, range_comp]
+      exact (finrank_map_le proj2 _).trans (hrow x)
     exact coveredBy_of_spanned hSC (ker_spanned_of_row_rank_le_one C hrowC) (le_of_eq hker_dim)
-  · by_cases hcol : ∀ y : Fin n → ℂ, Module.finrank ℂ (LinearMap.range (colMap B y)) ≤ 1
+  · by_cases hcol : ∀ y : Fin n → ℂ, finrank ℂ (range (colMap B y)) ≤ 1
     · let C := proj2.comp B
       have hCsurj : Function.Surjective C := hproj2_surj.comp hBsurj
-      have hSC : S ≤ LinearMap.ker C := fun M hM => by
-        rw [LinearMap.mem_ker, LinearMap.comp_apply, LinearMap.mem_ker.mp (hSB hM), map_zero]
-      have hker_dim : Module.finrank ℂ (LinearMap.ker C) = m * n - 2 := by
-        have hrn := LinearMap.finrank_range_add_finrank_ker C
-        rw [LinearMap.range_eq_top.mpr hCsurj, finrank_top] at hrn
-        have hdom : Module.finrank ℂ (Mat m n) = m * n := by simp [Module.finrank_matrix]
-        have hcod : Module.finrank ℂ (Fin 2 → ℂ) = 2 := by simp
+      have hSC : S ≤ ker C := fun M hM => by
+        rw [mem_ker, LinearMap.comp_apply, mem_ker.mp (hSB hM), map_zero]
+      have hker_dim : finrank ℂ (ker C) = m * n - 2 := by
+        have hrn := finrank_range_add_finrank_ker C
+        rw [range_eq_top.mpr hCsurj, finrank_top] at hrn
+        have hdom : finrank ℂ (Mat m n) = m * n := by simp [finrank_matrix]
+        have hcod : finrank ℂ (Fin 2 → ℂ) = 2 := by simp
         omega
-      have hcolC : ∀ y : Fin n → ℂ, Module.finrank ℂ (LinearMap.range (colMap C y)) ≤ 1 := fun y => by
+      have hcolC : ∀ y : Fin n → ℂ, finrank ℂ (range (colMap C y)) ≤ 1 := fun y => by
         have hcomp : colMap C y = proj2.comp (colMap B y) := by ext x; rfl
-        rw [hcomp, LinearMap.range_comp]
-        exact (Submodule.finrank_map_le proj2 _).trans (hcol y)
+        rw [hcomp, range_comp]
+        exact (finrank_map_le proj2 _).trans (hcol y)
       exact coveredBy_of_spanned hSC (ker_spanned_of_col_rank_le_one C hcolC) (le_of_eq hker_dim)
     · obtain ⟨e₁, e₂, f₁, f₂, hli⟩ := exists_corner B hBsurj hrow hcol
       let v : Fin 3 → Fin 3 → ℂ := ![B (vecMulVec e₁ f₁), B (vecMulVec e₁ f₂), B (vecMulVec e₂ f₁)]
-      let b : Module.Basis (Fin 3) ℂ (Fin 3 → ℂ) := basisOfLinearIndependentOfCardEqFinrank hli (by simp)
+      let b : Basis (Fin 3) ℂ (Fin 3 → ℂ) := basisOfLinearIndependentOfCardEqFinrank hli (by simp)
       let π : (Fin 3 → ℂ) →ₗ[ℂ] (Fin 2 → ℂ) :=
         { toFun := fun w => ![b.repr w 1, b.repr w 2]
           map_add' := fun w₁ w₂ => by ext i; fin_cases i <;> simp
@@ -1001,13 +1005,13 @@ private lemma upper_bound_codim3 {m n : ℕ} (S : Submodule ℂ (Mat m n))
         ext i; fin_cases i <;> simp [π]
       let C := π.comp B
       have hCsurj : Function.Surjective C := hπ_surj.comp hBsurj
-      have hSC : S ≤ LinearMap.ker C := fun M hM => by
-        rw [LinearMap.mem_ker, LinearMap.comp_apply, LinearMap.mem_ker.mp (hSB hM), map_zero]
-      have hker_dim : Module.finrank ℂ (LinearMap.ker C) = m * n - 2 := by
-        have hrn := LinearMap.finrank_range_add_finrank_ker C
-        rw [LinearMap.range_eq_top.mpr hCsurj, finrank_top] at hrn
-        have hdom : Module.finrank ℂ (Mat m n) = m * n := by simp [Module.finrank_matrix]
-        have hcod : Module.finrank ℂ (Fin 2 → ℂ) = 2 := by simp
+      have hSC : S ≤ ker C := fun M hM => by
+        rw [mem_ker, LinearMap.comp_apply, mem_ker.mp (hSB hM), map_zero]
+      have hker_dim : finrank ℂ (ker C) = m * n - 2 := by
+        have hrn := finrank_range_add_finrank_ker C
+        rw [range_eq_top.mpr hCsurj, finrank_top] at hrn
+        have hdom : finrank ℂ (Mat m n) = m * n := by simp [finrank_matrix]
+        have hcod : finrank ℂ (Fin 2 → ℂ) = 2 := by simp
         omega
       have hC11 : C (vecMulVec e₁ f₁) = 0 := by
         have hb0 : b 0 = B (vecMulVec e₁ f₁) := by simp [b]
@@ -1042,8 +1046,8 @@ theorem upper_bound : OMA.R_Arxiv_0805_3777_isMaxRank_of_le_min_R1.H1 := by
   · -- u = 0
     have hceil : (0 : ℕ) ⌈/⌉ 2 = 0 := by decide
     rw [hceil, Nat.sub_zero]
-    have htop_dim : Module.finrank ℂ (⊤ : Submodule ℂ (Mat m n)) ≤ m * n := by
-      simp [Module.finrank_matrix]
+    have htop_dim : finrank ℂ (⊤ : Submodule ℂ (Mat m n)) ≤ m * n := by
+      simp [finrank_matrix]
     exact coveredBy_of_spanned le_top (top_spanned_rk1 m n) htop_dim
   · -- u = 1
     have hceil : (1 : ℕ) ⌈/⌉ 2 = 1 := by decide
@@ -1052,7 +1056,7 @@ theorem upper_bound : OMA.R_Arxiv_0805_3777_isMaxRank_of_le_min_R1.H1 := by
   · -- u = 2
     have hceil : (2 : ℕ) ⌈/⌉ 2 = 1 := by decide
     rw [hceil]
-    have hS' : Module.finrank ℂ S + 1 ≤ m * n := le_trans (Nat.add_le_add_left (by decide) _) hS
+    have hS' : finrank ℂ S + 1 ≤ m * n := le_trans (Nat.add_le_add_left (by decide) _) hS
     exact upper_bound_codim1 S hS'
   · -- u = 3
     have hceil : (3 : ℕ) ⌈/⌉ 2 = 2 := by decide
@@ -1061,7 +1065,7 @@ theorem upper_bound : OMA.R_Arxiv_0805_3777_isMaxRank_of_le_min_R1.H1 := by
   · -- u = 4
     have hceil : (4 : ℕ) ⌈/⌉ 2 = 2 := by decide
     rw [hceil]
-    have hS' : Module.finrank ℂ S + 3 ≤ m * n := le_trans (Nat.add_le_add_left (by decide) _) hS
+    have hS' : finrank ℂ S + 3 ≤ m * n := le_trans (Nat.add_le_add_left (by decide) _) hS
     exact upper_bound_codim3 S hS'
 
 end MaxRankLeMinH1
@@ -1074,11 +1078,11 @@ namespace LeMinLower
 open Matrix
 
 theorem finrank_matrix_eq (m n : ℕ) :
-    Module.finrank ℂ (Matrix (Fin m) (Fin n) ℂ) = m * n := by
-  simp [Module.finrank_matrix]
+    finrank ℂ (Matrix (Fin m) (Fin n) ℂ) = m * n := by
+  simp [finrank_matrix]
 
 theorem finrank_span_range_le {m n p : ℕ} (M : Fin p → Matrix (Fin m) (Fin n) ℂ) :
-    Module.finrank ℂ (Submodule.span ℂ (Set.range M)) ≤ p := by
+    finrank ℂ (span ℂ (Set.range M)) ≤ p := by
   have h := finrank_range_le_card (R := ℂ) M
   rwa [Fintype.card_fin] at h
 
@@ -1149,14 +1153,14 @@ theorem block {m n : ℕ} (hm : 2 ≤ m) (hn : 4 ≤ n)
     (f1 : ∀ A, f 1 A = A ⟨1, by omega⟩ ⟨1, by omega⟩)
     (f2 : ∀ A, f 2 A = A ⟨1, by omega⟩ ⟨2, by omega⟩ - A ⟨0, by omega⟩ ⟨3, by omega⟩)
     (f3 : ∀ A, f 3 A = A ⟨1, by omega⟩ ⟨3, by omega⟩) :
-    Module.finrank ℂ (LinearMap.ker (LinearMap.pi f)) + 4 = m * n ∧
+    finrank ℂ (ker (pi f)) + 4 = m * n ∧
     ∀ (x : Fin (m * n - 3) → Fin m → ℂ) (y : Fin (m * n - 3) → Fin n → ℂ),
-      ¬ LinearMap.ker (LinearMap.pi f) ≤
-        Submodule.span ℂ (Set.range fun l => vecMulVec (x l) (y l)) := by
-  have hfin : Module.finrank ℂ (LinearMap.ker (LinearMap.pi f)) + 4 = m * n := by
-    have h := LinearMap.finrank_range_add_finrank_ker (LinearMap.pi f)
-    have hs : LinearMap.range (LinearMap.pi f) = ⊤ := by
-      refine LinearMap.range_eq_top.mpr fun v => ?_
+      ¬ ker (pi f) ≤
+        span ℂ (Set.range fun l => vecMulVec (x l) (y l)) := by
+  have hfin : finrank ℂ (ker (pi f)) + 4 = m * n := by
+    have h := finrank_range_add_finrank_ker (pi f)
+    have hs : range (pi f) = ⊤ := by
+      refine range_eq_top.mpr fun v => ?_
       obtain ⟨B, hB⟩ : ∃ B : Matrix (Fin m) (Fin n) ℂ, B = Matrix.of fun i j =>
           if i.1 = 1 ∧ j.1 = 0 then v 0 else if i.1 = 1 ∧ j.1 = 1 then v 1
           else if i.1 = 1 ∧ j.1 = 2 then v 2 else if i.1 = 1 ∧ j.1 = 3 then v 3 else 0 :=
@@ -1164,31 +1168,31 @@ theorem block {m n : ℕ} (hm : 2 ≤ m) (hn : 4 ≤ n)
       refine ⟨B, fin4_ext ((f0 B).trans ?_) ((f1 B).trans ?_) ((f2 B).trans ?_)
         ((f3 B).trans ?_)⟩ <;> (rw [hB]; simp)
     rw [hs, finrank_top, finrank_matrix_eq] at h
-    have h1 : Module.finrank ℂ (Fin 4 → ℂ) = 4 := Module.finrank_fin_fun ℂ
+    have h1 : finrank ℂ (Fin 4 → ℂ) = 4 := Module.finrank_fin_fun ℂ
     omega
   refine ⟨hfin, fun x y hle => ?_⟩
   have hcard := finrank_span_range_le fun l => vecMulVec (x l) (y l)
   -- the image of the span under `θ` has dimension at most one
-  have hdim : Module.finrank ℂ ((Submodule.span ℂ
-      (Set.range fun l => vecMulVec (x l) (y l))).map (LinearMap.pi f)) ≤ 1 := by
-    have h := LinearMap.finrank_range_add_finrank_ker ((LinearMap.pi f).domRestrict
-      (Submodule.span ℂ (Set.range fun l => vecMulVec (x l) (y l))))
+  have hdim : finrank ℂ ((span ℂ
+      (Set.range fun l => vecMulVec (x l) (y l))).map (pi f)) ≤ 1 := by
+    have h := finrank_range_add_finrank_ker ((pi f).domRestrict
+      (span ℂ (Set.range fun l => vecMulVec (x l) (y l))))
     rw [LinearMap.range_domRestrict, LinearMap.ker_domRestrict,
       (Submodule.comapSubtypeEquivOfLe hle).finrank_eq] at h
     omega
   obtain ⟨⟨lam, _⟩, hlam⟩ := finrank_le_one_iff.mp hdim
   obtain ⟨α, β, hαβ, hkey⟩ := key lam
   -- the functional `A ↦ α A_01 + β A_03` vanishes on the span
-  have hC : Submodule.span ℂ (Set.range fun l => vecMulVec (x l) (y l)) ≤
-      LinearMap.ker (α • Matrix.entryLinearMap ℂ ℂ (⟨0, by omega⟩ : Fin m) (⟨1, by omega⟩ : Fin n)
-        + β • Matrix.entryLinearMap ℂ ℂ (⟨0, by omega⟩ : Fin m) (⟨3, by omega⟩ : Fin n)) := by
-    refine Submodule.span_le.mpr ?_
+  have hC : span ℂ (Set.range fun l => vecMulVec (x l) (y l)) ≤
+      ker (α • entryLinearMap ℂ ℂ (⟨0, by omega⟩ : Fin m) (⟨1, by omega⟩ : Fin n)
+        + β • entryLinearMap ℂ ℂ (⟨0, by omega⟩ : Fin m) (⟨3, by omega⟩ : Fin n)) := by
+    refine span_le.mpr ?_
     rintro _ ⟨l, rfl⟩
-    have hmem : LinearMap.pi f (vecMulVec (x l) (y l)) ∈ (Submodule.span ℂ
-        (Set.range fun l => vecMulVec (x l) (y l))).map (LinearMap.pi f) :=
-      Submodule.mem_map_of_mem (Submodule.subset_span ⟨l, rfl⟩)
+    have hmem : pi f (vecMulVec (x l) (y l)) ∈ (span ℂ
+        (Set.range fun l => vecMulVec (x l) (y l))).map (pi f) :=
+      Submodule.mem_map_of_mem (subset_span ⟨l, rfl⟩)
     obtain ⟨c, hc⟩ := hlam ⟨_, hmem⟩
-    have hc' : c • lam = LinearMap.pi f (vecMulVec (x l) (y l)) := congrArg Subtype.val hc
+    have hc' : c • lam = pi f (vecMulVec (x l) (y l)) := congrArg Subtype.val hc
     have e0 : c * lam 0 = f 0 (vecMulVec (x l) (y l)) := congrFun hc' 0
     have e1 : c * lam 1 = f 1 (vecMulVec (x l) (y l)) := congrFun hc' 1
     have e2 : c * lam 2 = f 2 (vecMulVec (x l) (y l)) := congrFun hc' 2
@@ -1198,8 +1202,8 @@ theorem block {m n : ℕ} (hm : 2 ≤ m) (hn : 4 ≤ n)
     rw [f2, vecMulVec_apply, vecMulVec_apply] at e2
     rw [f3, vecMulVec_apply] at e3
     have hk := hkey _ _ _ _ _ _ c e0.symm e1.symm e2.symm e3.symm
-    show vecMulVec (x l) (y l) ∈ LinearMap.ker _
-    refine LinearMap.mem_ker.mpr ?_
+    show vecMulVec (x l) (y l) ∈ ker _
+    refine mem_ker.mpr ?_
     show α * vecMulVec (x l) (y l) ⟨0, by omega⟩ ⟨1, by omega⟩
       + β * vecMulVec (x l) (y l) ⟨0, by omega⟩ ⟨3, by omega⟩ = 0
     rw [vecMulVec_apply, vecMulVec_apply]
@@ -1212,11 +1216,11 @@ theorem block {m n : ℕ} (hm : 2 ≤ m) (hn : 4 ≤ n)
   obtain ⟨A, hA⟩ : ∃ A : Matrix (Fin m) (Fin n) ℂ, A = Matrix.of fun i j =>
       if (i.1 = 0 ∧ j.1 = 1) ∨ (i.1 = 1 ∧ j.1 = 0) then a'
       else if (i.1 = 0 ∧ j.1 = 3) ∨ (i.1 = 1 ∧ j.1 = 2) then b' else 0 := ⟨_, rfl⟩
-  have hker : A ∈ LinearMap.ker (LinearMap.pi f) := by
-    refine LinearMap.mem_ker.mpr (fin4_ext ((f0 A).trans ?_) ((f1 A).trans ?_)
+  have hker : A ∈ ker (pi f) := by
+    refine mem_ker.mpr (fin4_ext ((f0 A).trans ?_) ((f1 A).trans ?_)
       ((f2 A).trans ?_) ((f3 A).trans ?_)) <;> (rw [hA]; simp)
   have h0 : α * A ⟨0, by omega⟩ ⟨1, by omega⟩ + β * A ⟨0, by omega⟩ ⟨3, by omega⟩ = 0 :=
-    LinearMap.mem_ker.mp (hC (hle hker))
+    mem_ker.mp (hC (hle hker))
   refine hab' ?_
   rw [hA] at h0
   simpa using h0
@@ -1224,51 +1228,51 @@ theorem block {m n : ℕ} (hm : 2 ≤ m) (hn : 4 ≤ n)
 /-- The statement of the hypothesis. -/
 theorem lower {m n : ℕ} (hm : 4 ≤ m) (hmn : m ≤ n) :
     ∃ S : Submodule ℂ (Matrix (Fin m) (Fin n) ℂ),
-      Module.finrank ℂ S + 4 ≤ m * n ∧
+      finrank ℂ S + 4 ≤ m * n ∧
       ∀ (x : Fin (m * n - 3) → Fin m → ℂ) (y : Fin (m * n - 3) → Fin n → ℂ),
-        ¬ S ≤ Submodule.span ℂ (Set.range fun l => Matrix.vecMulVec (x l) (y l)) := by
+        ¬ S ≤ span ℂ (Set.range fun l => vecMulVec (x l) (y l)) := by
   have h := block (m := m) (n := n) (by omega) (by omega)
-    ![Matrix.entryLinearMap ℂ ℂ (⟨1, by omega⟩ : Fin m) (⟨0, by omega⟩ : Fin n) -
-        Matrix.entryLinearMap ℂ ℂ (⟨0, by omega⟩ : Fin m) (⟨1, by omega⟩ : Fin n),
-      Matrix.entryLinearMap ℂ ℂ (⟨1, by omega⟩ : Fin m) (⟨1, by omega⟩ : Fin n),
-      Matrix.entryLinearMap ℂ ℂ (⟨1, by omega⟩ : Fin m) (⟨2, by omega⟩ : Fin n) -
-        Matrix.entryLinearMap ℂ ℂ (⟨0, by omega⟩ : Fin m) (⟨3, by omega⟩ : Fin n),
-      Matrix.entryLinearMap ℂ ℂ (⟨1, by omega⟩ : Fin m) (⟨3, by omega⟩ : Fin n)]
+    ![entryLinearMap ℂ ℂ (⟨1, by omega⟩ : Fin m) (⟨0, by omega⟩ : Fin n) -
+        entryLinearMap ℂ ℂ (⟨0, by omega⟩ : Fin m) (⟨1, by omega⟩ : Fin n),
+      entryLinearMap ℂ ℂ (⟨1, by omega⟩ : Fin m) (⟨1, by omega⟩ : Fin n),
+      entryLinearMap ℂ ℂ (⟨1, by omega⟩ : Fin m) (⟨2, by omega⟩ : Fin n) -
+        entryLinearMap ℂ ℂ (⟨0, by omega⟩ : Fin m) (⟨3, by omega⟩ : Fin n),
+      entryLinearMap ℂ ℂ (⟨1, by omega⟩ : Fin m) (⟨3, by omega⟩ : Fin n)]
     (fun _ => rfl) (fun _ => rfl) (fun _ => rfl) (fun _ => rfl)
   exact ⟨_, le_of_eq h.1, h.2⟩
 
 /-- Enlarging a family of rank-one matrices by zero matrices. -/
 theorem pad_cover {m n c r : ℕ} (hcr : c ≤ r) (x : Fin c → Fin m → ℂ) (y : Fin c → Fin n → ℂ) :
     ∃ (x' : Fin r → Fin m → ℂ) (y' : Fin r → Fin n → ℂ),
-      Submodule.span ℂ (Set.range fun l => vecMulVec (x l) (y l)) ≤
-        Submodule.span ℂ (Set.range fun l => vecMulVec (x' l) (y' l)) := by
+      span ℂ (Set.range fun l => vecMulVec (x l) (y l)) ≤
+        span ℂ (Set.range fun l => vecMulVec (x' l) (y' l)) := by
   refine ⟨fun l => if h : l.1 < c then x ⟨l.1, h⟩ else 0,
-    fun l => if h : l.1 < c then y ⟨l.1, h⟩ else 0, Submodule.span_mono ?_⟩
+    fun l => if h : l.1 < c then y ⟨l.1, h⟩ else 0, span_mono ?_⟩
   rintro _ ⟨i, rfl⟩
   refine ⟨⟨i.1, lt_of_lt_of_le i.2 hcr⟩, ?_⟩
   simp only [dif_pos i.2]
 
 /-- A subspace of dimension at most `p` is the span of `p` matrices. -/
 theorem exists_fin_span {m n p : ℕ} (S : Submodule ℂ (Matrix (Fin m) (Fin n) ℂ))
-    (hS : Module.finrank ℂ S ≤ p) :
-    ∃ f : Fin p → Matrix (Fin m) (Fin n) ℂ, Submodule.span ℂ (Set.range f) = S := by
+    (hS : finrank ℂ S ≤ p) :
+    ∃ f : Fin p → Matrix (Fin m) (Fin n) ℂ, span ℂ (Set.range f) = S := by
   obtain ⟨g, hg, hspan, -⟩ :=
     Submodule.exists_fun_fin_finrank_span_eq ℂ (S : Set (Matrix (Fin m) (Fin n) ℂ))
-  have hd : Module.finrank ℂ (Submodule.span ℂ (S : Set (Matrix (Fin m) (Fin n) ℂ))) ≤ p := by
-    rw [Submodule.span_eq]
+  have hd : finrank ℂ (span ℂ (S : Set (Matrix (Fin m) (Fin n) ℂ))) ≤ p := by
+    rw [span_eq]
     exact hS
-  refine ⟨fun l => if h : l.1 < Module.finrank ℂ
-      (Submodule.span ℂ (S : Set (Matrix (Fin m) (Fin n) ℂ))) then g ⟨l.1, h⟩ else 0, ?_⟩
+  refine ⟨fun l => if h : l.1 < finrank ℂ
+      (span ℂ (S : Set (Matrix (Fin m) (Fin n) ℂ))) then g ⟨l.1, h⟩ else 0, ?_⟩
   apply le_antisymm
-  · refine Submodule.span_le.mpr ?_
+  · refine span_le.mpr ?_
     rintro _ ⟨l, rfl⟩
-    by_cases h : l.1 < Module.finrank ℂ (Submodule.span ℂ (S : Set (Matrix (Fin m) (Fin n) ℂ)))
+    by_cases h : l.1 < finrank ℂ (span ℂ (S : Set (Matrix (Fin m) (Fin n) ℂ)))
     · simp only [dif_pos h]
       exact hg _
     · simp only [dif_neg h]
       exact S.zero_mem
-  · refine le_trans (le_of_eq ((Submodule.span_eq S).symm.trans hspan.symm))
-      (Submodule.span_mono ?_)
+  · refine le_trans (le_of_eq ((span_eq S).symm.trans hspan.symm))
+      (span_mono ?_)
     rintro _ ⟨i, rfl⟩
     refine ⟨⟨i.1, lt_of_lt_of_le i.2 hd⟩, ?_⟩
     simp only [dif_pos i.2]
@@ -1276,9 +1280,9 @@ theorem exists_fin_span {m n p : ℕ} (S : Submodule ℂ (Matrix (Fin m) (Fin n)
 theorem no_cover_top {m n r : ℕ} (hr : r < m * n) (x : Fin r → Fin m → ℂ)
     (y : Fin r → Fin n → ℂ) :
     ¬ (⊤ : Submodule ℂ (Matrix (Fin m) (Fin n) ℂ)) ≤
-      Submodule.span ℂ (Set.range fun l => vecMulVec (x l) (y l)) := by
+      span ℂ (Set.range fun l => vecMulVec (x l) (y l)) := by
   intro hle
-  have h1 := Submodule.finrank_mono hle
+  have h1 := finrank_mono hle
   have h2 := finrank_span_range_le fun l => vecMulVec (x l) (y l)
   rw [finrank_top, finrank_matrix_eq] at h1
   omega
@@ -1292,45 +1296,45 @@ theorem no_cover_ker {m n u : ℕ} (i₀ : Fin m) (j₀ : Fin n)
     (hr1 : ∀ (x : Fin m → ℂ) (y : Fin n → ℂ),
       (∀ k, f k (vecMulVec x y) = 0) → x i₀ * y j₀ = 0)
     (A : Matrix (Fin m) (Fin n) ℂ) (hA : ∀ k, f k A = 0) (hA0 : A i₀ j₀ ≠ 0) :
-    Module.finrank ℂ (LinearMap.ker (LinearMap.pi f)) + u = m * n ∧
+    finrank ℂ (ker (pi f)) + u = m * n ∧
     ∀ (x : Fin (m * n - u) → Fin m → ℂ) (y : Fin (m * n - u) → Fin n → ℂ),
-      ¬ LinearMap.ker (LinearMap.pi f) ≤
-        Submodule.span ℂ (Set.range fun l => vecMulVec (x l) (y l)) := by
-  have hfin : Module.finrank ℂ (LinearMap.ker (LinearMap.pi f)) + u = m * n := by
-    have h := LinearMap.finrank_range_add_finrank_ker (LinearMap.pi f)
-    have hs : LinearMap.range (LinearMap.pi f) = ⊤ := by
-      refine LinearMap.range_eq_top.mpr fun v => ?_
+      ¬ ker (pi f) ≤
+        span ℂ (Set.range fun l => vecMulVec (x l) (y l)) := by
+  have hfin : finrank ℂ (ker (pi f)) + u = m * n := by
+    have h := finrank_range_add_finrank_ker (pi f)
+    have hs : range (pi f) = ⊤ := by
+      refine range_eq_top.mpr fun v => ?_
       obtain ⟨B, hB⟩ := hsurj v
       exact ⟨B, funext hB⟩
     rw [hs, finrank_top, finrank_matrix_eq] at h
-    have h1 : Module.finrank ℂ (Fin u → ℂ) = u := Module.finrank_fin_fun ℂ
+    have h1 : finrank ℂ (Fin u → ℂ) = u := Module.finrank_fin_fun ℂ
     omega
   refine ⟨hfin, fun x y hle => ?_⟩
   have hcard := finrank_span_range_le fun l => vecMulVec (x l) (y l)
   have heq := Submodule.eq_of_le_of_finrank_le hle (by omega)
-  have hall : Submodule.span ℂ (Set.range fun l => vecMulVec (x l) (y l)) ≤
-      LinearMap.ker (Matrix.entryLinearMap ℂ ℂ i₀ j₀) := by
-    refine Submodule.span_le.mpr ?_
+  have hall : span ℂ (Set.range fun l => vecMulVec (x l) (y l)) ≤
+      ker (entryLinearMap ℂ ℂ i₀ j₀) := by
+    refine span_le.mpr ?_
     rintro _ ⟨l, rfl⟩
-    have hk : vecMulVec (x l) (y l) ∈ LinearMap.ker (LinearMap.pi f) := by
+    have hk : vecMulVec (x l) (y l) ∈ ker (pi f) := by
       rw [heq]
-      exact Submodule.subset_span ⟨l, rfl⟩
-    have h0 := LinearMap.mem_ker.mp hk
+      exact subset_span ⟨l, rfl⟩
+    have h0 := mem_ker.mp hk
     have h := hr1 (x l) (y l) fun k => congrFun h0 k
-    show vecMulVec (x l) (y l) ∈ LinearMap.ker (Matrix.entryLinearMap ℂ ℂ i₀ j₀)
-    refine LinearMap.mem_ker.mpr ?_
-    rw [Matrix.entryLinearMap_apply, vecMulVec_apply]
+    show vecMulVec (x l) (y l) ∈ ker (entryLinearMap ℂ ℂ i₀ j₀)
+    refine mem_ker.mpr ?_
+    rw [entryLinearMap_apply, vecMulVec_apply]
     exact h
-  exact hA0 (LinearMap.mem_ker.mp (hall (hle (LinearMap.mem_ker.mpr (funext hA)))))
+  exact hA0 (mem_ker.mp (hall (hle (mem_ker.mpr (funext hA)))))
 
 theorem no_cover_two {m n : ℕ} (hm : 2 ≤ m) (hn : 2 ≤ n) :
-    ∃ S : Submodule ℂ (Matrix (Fin m) (Fin n) ℂ), Module.finrank ℂ S + 2 = m * n ∧
+    ∃ S : Submodule ℂ (Matrix (Fin m) (Fin n) ℂ), finrank ℂ S + 2 = m * n ∧
       ∀ (x : Fin (m * n - 2) → Fin m → ℂ) (y : Fin (m * n - 2) → Fin n → ℂ),
-        ¬ S ≤ Submodule.span ℂ (Set.range fun l => vecMulVec (x l) (y l)) := by
+        ¬ S ≤ span ℂ (Set.range fun l => vecMulVec (x l) (y l)) := by
   have h := no_cover_ker (⟨0, by omega⟩ : Fin m) (⟨0, by omega⟩ : Fin n)
-    ![Matrix.entryLinearMap ℂ ℂ (⟨0, by omega⟩ : Fin m) (⟨0, by omega⟩ : Fin n) +
-        Matrix.entryLinearMap ℂ ℂ (⟨1, by omega⟩ : Fin m) (⟨1, by omega⟩ : Fin n),
-      Matrix.entryLinearMap ℂ ℂ (⟨0, by omega⟩ : Fin m) (⟨1, by omega⟩ : Fin n)]
+    ![entryLinearMap ℂ ℂ (⟨0, by omega⟩ : Fin m) (⟨0, by omega⟩ : Fin n) +
+        entryLinearMap ℂ ℂ (⟨1, by omega⟩ : Fin m) (⟨1, by omega⟩ : Fin n),
+      entryLinearMap ℂ ℂ (⟨0, by omega⟩ : Fin m) (⟨1, by omega⟩ : Fin n)]
     ?_ ?_
     (Matrix.of fun i j => if i.1 = 0 ∧ j.1 = 0 then 1 else if i.1 = 1 ∧ j.1 = 1 then -1 else 0)
     ?_ ?_
@@ -1350,14 +1354,14 @@ theorem no_cover_two {m n : ℕ} (hm : 2 ≤ m) (hn : 2 ≤ n) :
   · simp
 
 theorem no_cover_three {m n : ℕ} (hm : 3 ≤ m) (hn : 3 ≤ n) :
-    ∃ S : Submodule ℂ (Matrix (Fin m) (Fin n) ℂ), Module.finrank ℂ S + 3 = m * n ∧
+    ∃ S : Submodule ℂ (Matrix (Fin m) (Fin n) ℂ), finrank ℂ S + 3 = m * n ∧
       ∀ (x : Fin (m * n - 3) → Fin m → ℂ) (y : Fin (m * n - 3) → Fin n → ℂ),
-        ¬ S ≤ Submodule.span ℂ (Set.range fun l => vecMulVec (x l) (y l)) := by
+        ¬ S ≤ span ℂ (Set.range fun l => vecMulVec (x l) (y l)) := by
   have h := no_cover_ker (⟨0, by omega⟩ : Fin m) (⟨0, by omega⟩ : Fin n)
-    ![Matrix.entryLinearMap ℂ ℂ (⟨0, by omega⟩ : Fin m) (⟨0, by omega⟩ : Fin n) +
-        Matrix.entryLinearMap ℂ ℂ (⟨1, by omega⟩ : Fin m) (⟨1, by omega⟩ : Fin n),
-      Matrix.entryLinearMap ℂ ℂ (⟨0, by omega⟩ : Fin m) (⟨1, by omega⟩ : Fin n),
-      Matrix.entryLinearMap ℂ ℂ (⟨2, by omega⟩ : Fin m) (⟨2, by omega⟩ : Fin n)]
+    ![entryLinearMap ℂ ℂ (⟨0, by omega⟩ : Fin m) (⟨0, by omega⟩ : Fin n) +
+        entryLinearMap ℂ ℂ (⟨1, by omega⟩ : Fin m) (⟨1, by omega⟩ : Fin n),
+      entryLinearMap ℂ ℂ (⟨0, by omega⟩ : Fin m) (⟨1, by omega⟩ : Fin n),
+      entryLinearMap ℂ ℂ (⟨2, by omega⟩ : Fin m) (⟨2, by omega⟩ : Fin n)]
     ?_ ?_
     (Matrix.of fun i j => if i.1 = 0 ∧ j.1 = 0 then 1 else if i.1 = 1 ∧ j.1 = 1 then -1 else 0)
     ?_ ?_
@@ -1379,9 +1383,9 @@ theorem no_cover_three {m n : ℕ} (hm : 3 ≤ m) (hn : 3 ≤ n) :
 /-- The lower bounds on the level of slice spaces. -/
 theorem lower_nocover {m n u : ℕ} (hm : 3 ≤ m) (hmn : m ≤ n) (hu : u ≤ 4)
     (hum : u ≤ m) (r : ℕ) (hr : r + (u + 1) / 2 + 1 = m * n) :
-    ∃ S : Submodule ℂ (Matrix (Fin m) (Fin n) ℂ), Module.finrank ℂ S + u ≤ m * n ∧
+    ∃ S : Submodule ℂ (Matrix (Fin m) (Fin n) ℂ), finrank ℂ S + u ≤ m * n ∧
       ∀ (x : Fin r → Fin m → ℂ) (y : Fin r → Fin n → ℂ),
-        ¬ S ≤ Submodule.span ℂ (Set.range fun l => vecMulVec (x l) (y l)) := by
+        ¬ S ≤ span ℂ (Set.range fun l => vecMulVec (x l) (y l)) := by
   have hmn9 : 9 ≤ m * n := by nlinarith
   rcases Nat.lt_or_ge u 1 with h0 | h0
   · refine ⟨⊤, ?_, fun x y => no_cover_top (by omega) x y⟩
@@ -1403,7 +1407,7 @@ theorem lower_nocover {m n u : ℕ} (hm : 3 ≤ m) (hmn : m ≤ n) (hu : u ≤ 4
 theorem lower_all {m n u : ℕ} (hm : 3 ≤ m) (hmn : m ≤ n) (hu : u ≤ min 4 m) :
     ∃ M : Fin (m * n - u) → Matrix (Fin m) (Fin n) ℂ,
       ∀ (R : ℕ) (x : Fin R → Fin m → ℂ) (y : Fin R → Fin n → ℂ),
-        (∀ c, M c ∈ Submodule.span ℂ (Set.range fun r => Matrix.vecMulVec (x r) (y r))) →
+        (∀ c, M c ∈ span ℂ (Set.range fun r => vecMulVec (x r) (y r))) →
           m * n - u ⌈/⌉ 2 ≤ R := by
   have hu4 : u ≤ 4 := le_trans hu (min_le_left _ _)
   have hum : u ≤ m := le_trans hu (min_le_right _ _)
@@ -1416,7 +1420,7 @@ theorem lower_all {m n u : ℕ} (hm : 3 ≤ m) (hmn : m ≤ n) (hu : u ≤ min 4
   obtain ⟨x', y', hpad⟩ := pad_cover (r := m * n - u ⌈/⌉ 2 - 1) (by omega) x y
   refine hno x' y' (le_trans ?_ hpad)
   rw [← hf]
-  refine Submodule.span_le.mpr ?_
+  refine span_le.mpr ?_
   rintro _ ⟨c, rfl⟩
   exact hxy c
 

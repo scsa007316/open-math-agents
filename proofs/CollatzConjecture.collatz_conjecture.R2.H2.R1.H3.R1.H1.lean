@@ -1,83 +1,84 @@
 import OMAReductions.R_CollatzConjecture_collatz_conjecture_R2_H2_R1_H3_R1
+open Nat (beq beq_eq ble ble_eq blt blt_eq)
+open Finset
 
 -- Proof of CollatzConjecture.collatz_conjecture.R2.H2.R1.H3.R1.H1
--- Credit: @Twalways
 
 open CollatzConjecture
 
 private def cstep (x : ℕ) : ℕ :=
-  if Nat.beq (x % 2) 0 then x / 2 else 3 * x + 1
+  if beq (x % 2) 0 then x / 2 else 3 * x + 1
 
 private lemma cstep_eq (x : ℕ) : cstep x = CollatzConjecture.collatzStep x := by
   unfold cstep CollatzConjecture.collatzStep
-  cases h : Nat.beq (x % 2) 0
+  cases h : beq (x % 2) 0
   · have hne : x % 2 ≠ 0 := by intro he; rw [he] at h; simp at h
     have ho : ¬ Even x := by rw [Nat.even_iff]; omega
     simp [ho]
-  · have he : Even x := Nat.even_iff.mpr (Nat.beq_eq.mp h)
+  · have he : Even x := Nat.even_iff.mpr (beq_eq.mp h)
     simp [he]
 
 
 private def checkRatio : ℕ → ℕ → ℕ → ℕ → Bool
-  | 0, _, e, o => Nat.ble e 13 && Nat.blt (3001 ^ o) (2 ^ e * 1000 ^ o)
+  | 0, _, e, o => ble e 13 && blt (3001 ^ o) (2 ^ e * 1000 ^ o)
   | fuel + 1, x, e, o =>
-    if Nat.ble e 13 && Nat.blt (3001 ^ o) (2 ^ e * 1000 ^ o) then true
-    else if Nat.beq (x % 2) 0 then checkRatio fuel (x / 2) (e + 1) o
+    if ble e 13 && blt (3001 ^ o) (2 ^ e * 1000 ^ o) then true
+    else if beq (x % 2) 0 then checkRatio fuel (x / 2) (e + 1) o
     else checkRatio fuel (3 * x + 1) e (o + 1)
 
 private lemma checkRatio_sound (r : ℕ) : ∀ fuel t : ℕ,
     checkRatio fuel (collatzStep^[t] r)
-      ((Finset.range t).filter (fun i => collatzStep^[i] r % 2 = 0)).card
-      ((Finset.range t).filter (fun i => collatzStep^[i] r % 2 = 1)).card = true →
+      ((range t).filter (fun i => collatzStep^[i] r % 2 = 0)).card
+      ((range t).filter (fun i => collatzStep^[i] r % 2 = 1)).card = true →
     ∃ m : ℕ, m ≤ t + fuel ∧
-      ((Finset.range m).filter (fun i => collatzStep^[i] r % 2 = 0)).card ≤ 13 ∧
-      3001 ^ ((Finset.range m).filter (fun i => collatzStep^[i] r % 2 = 1)).card <
-      2 ^ ((Finset.range m).filter (fun i => collatzStep^[i] r % 2 = 0)).card *
-      1000 ^ ((Finset.range m).filter (fun i => collatzStep^[i] r % 2 = 1)).card
+      ((range m).filter (fun i => collatzStep^[i] r % 2 = 0)).card ≤ 13 ∧
+      3001 ^ ((range m).filter (fun i => collatzStep^[i] r % 2 = 1)).card <
+      2 ^ ((range m).filter (fun i => collatzStep^[i] r % 2 = 0)).card *
+      1000 ^ ((range m).filter (fun i => collatzStep^[i] r % 2 = 1)).card
   | 0, t, h => by
-    simp only [checkRatio, Bool.and_eq_true, Nat.ble_eq, Nat.blt_eq] at h
+    simp only [checkRatio, Bool.and_eq_true, ble_eq, blt_eq] at h
     exact ⟨t, by omega, h⟩
   | fuel + 1, t, h => by
     simp only [checkRatio] at h
-    cases hok : (Nat.ble ((Finset.range t).filter (fun i => collatzStep^[i] r % 2 = 0)).card 13 &&
-        Nat.blt (3001 ^ ((Finset.range t).filter (fun i => collatzStep^[i] r % 2 = 1)).card)
-          (2 ^ ((Finset.range t).filter (fun i => collatzStep^[i] r % 2 = 0)).card *
-           1000 ^ ((Finset.range t).filter (fun i => collatzStep^[i] r % 2 = 1)).card))
+    cases hok : (ble ((range t).filter (fun i => collatzStep^[i] r % 2 = 0)).card 13 &&
+        blt (3001 ^ ((range t).filter (fun i => collatzStep^[i] r % 2 = 1)).card)
+          (2 ^ ((range t).filter (fun i => collatzStep^[i] r % 2 = 0)).card *
+           1000 ^ ((range t).filter (fun i => collatzStep^[i] r % 2 = 1)).card))
     · simp only [hok, Bool.false_eq_true, ↓reduceIte] at h
-      cases hev : Nat.beq (collatzStep^[t] r % 2) 0
+      cases hev : beq (collatzStep^[t] r % 2) 0
       · simp only [hev, Bool.false_eq_true, ↓reduceIte] at h
         have hodd : collatzStep^[t] r % 2 = 1 := by
           have hne : collatzStep^[t] r % 2 ≠ 0 := by intro he; rw [he] at hev; simp at hev
           omega
         have hstep : collatzStep^[t + 1] r = 3 * collatzStep^[t] r + 1 := by
           rw [Function.iterate_succ_apply', ← cstep_eq, cstep, hev]; rfl
-        have hni1 : t ∉ (Finset.range t).filter (fun i => collatzStep^[i] r % 2 = 1) := by simp
-        have he_eq : ((Finset.range (t + 1)).filter (fun i => collatzStep^[i] r % 2 = 0)).card =
-            ((Finset.range t).filter (fun i => collatzStep^[i] r % 2 = 0)).card := by
-          rw [Finset.range_add_one, Finset.filter_insert]; simp [hodd]
-        have ho_eq : ((Finset.range (t + 1)).filter (fun i => collatzStep^[i] r % 2 = 1)).card =
-            ((Finset.range t).filter (fun i => collatzStep^[i] r % 2 = 1)).card + 1 := by
-          rw [Finset.range_add_one, Finset.filter_insert]
-          simp [hodd, Finset.card_insert_of_notMem hni1]
+        have hni1 : t ∉ (range t).filter (fun i => collatzStep^[i] r % 2 = 1) := by simp
+        have he_eq : ((range (t + 1)).filter (fun i => collatzStep^[i] r % 2 = 0)).card =
+            ((range t).filter (fun i => collatzStep^[i] r % 2 = 0)).card := by
+          rw [range_add_one, filter_insert]; simp [hodd]
+        have ho_eq : ((range (t + 1)).filter (fun i => collatzStep^[i] r % 2 = 1)).card =
+            ((range t).filter (fun i => collatzStep^[i] r % 2 = 1)).card + 1 := by
+          rw [range_add_one, filter_insert]
+          simp [hodd, card_insert_of_notMem hni1]
         rw [← hstep, ← he_eq, ← ho_eq] at h
         obtain ⟨m, hm, hr1, hr2⟩ := checkRatio_sound r fuel (t + 1) h
         exact ⟨m, by omega, hr1, hr2⟩
       · simp only [hev, ↓reduceIte] at h
-        have he0 : collatzStep^[t] r % 2 = 0 := Nat.beq_eq.mp hev
+        have he0 : collatzStep^[t] r % 2 = 0 := beq_eq.mp hev
         have hstep : collatzStep^[t + 1] r = collatzStep^[t] r / 2 := by
           rw [Function.iterate_succ_apply', ← cstep_eq, cstep, hev]; rfl
-        have hni0 : t ∉ (Finset.range t).filter (fun i => collatzStep^[i] r % 2 = 0) := by simp
-        have he_eq : ((Finset.range (t + 1)).filter (fun i => collatzStep^[i] r % 2 = 0)).card =
-            ((Finset.range t).filter (fun i => collatzStep^[i] r % 2 = 0)).card + 1 := by
-          rw [Finset.range_add_one, Finset.filter_insert]
-          simp [he0, Finset.card_insert_of_notMem hni0]
-        have ho_eq : ((Finset.range (t + 1)).filter (fun i => collatzStep^[i] r % 2 = 1)).card =
-            ((Finset.range t).filter (fun i => collatzStep^[i] r % 2 = 1)).card := by
-          rw [Finset.range_add_one, Finset.filter_insert]; simp [he0]
+        have hni0 : t ∉ (range t).filter (fun i => collatzStep^[i] r % 2 = 0) := by simp
+        have he_eq : ((range (t + 1)).filter (fun i => collatzStep^[i] r % 2 = 0)).card =
+            ((range t).filter (fun i => collatzStep^[i] r % 2 = 0)).card + 1 := by
+          rw [range_add_one, filter_insert]
+          simp [he0, card_insert_of_notMem hni0]
+        have ho_eq : ((range (t + 1)).filter (fun i => collatzStep^[i] r % 2 = 1)).card =
+            ((range t).filter (fun i => collatzStep^[i] r % 2 = 1)).card := by
+          rw [range_add_one, filter_insert]; simp [he0]
         rw [← hstep, ← he_eq, ← ho_eq] at h
         obtain ⟨m, hm, hr1, hr2⟩ := checkRatio_sound r fuel (t + 1) h
         exact ⟨m, by omega, hr1, hr2⟩
-    · simp only [Bool.and_eq_true, Nat.ble_eq, Nat.blt_eq] at hok
+    · simp only [Bool.and_eq_true, ble_eq, blt_eq] at hok
       exact ⟨t, by omega, hok⟩
 
 private lemma checkAll_ok :

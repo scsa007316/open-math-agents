@@ -1,4 +1,7 @@
 import OMAReductions.R_arxiv_2607_23004_R1
+open Set (InjOn)
+open Nat (card_Icc eq_of_mul_eq_mul_right)
+open Finset (Icc card_empty card_erase_of_mem card_image_le card_image_of_injOn card_le_card card_le_three card_pos card_powersetCard card_range card_union_le card_union_of_disjoint disjoint_left mem_Icc mem_coe mem_erase mem_filter mem_image mem_insert mem_inter mem_powerset mem_product mem_range mem_singleton mem_union mem_union_left mem_union_right range union_subset)
 
 /-!
 # Upper bound for starred families (arxiv-2607.23004.R1.H3)
@@ -51,7 +54,7 @@ theorem ap_props {I : Finset ℕ} (h : IsAP I) :
   obtain ⟨a, d, k, hk, hd, rfl⟩ := h
   refine ⟨d, hd, ?_, ?_⟩
   · intro p hp q hq hpq
-    simp only [Finset.mem_image, Finset.mem_range] at hp hq
+    simp only [mem_image, mem_range] at hp hq
     obtain ⟨i, hi, rfl⟩ := hp
     obtain ⟨j, hj, rfl⟩ := hq
     have hij : i * d ≤ j * d := by omega
@@ -59,7 +62,7 @@ theorem ap_props {I : Finset ℕ} (h : IsAP I) :
     obtain ⟨t, rfl⟩ := Nat.exists_eq_add_of_le hij'
     exact ⟨t, by rw [Nat.add_mul, Nat.mul_comm d t]; omega⟩
   · intro p hp q hq m hpm hmq hdm
-    simp only [Finset.mem_image, Finset.mem_range] at hp hq ⊢
+    simp only [mem_image, mem_range] at hp hq ⊢
     obtain ⟨i, hi, rfl⟩ := hp
     obtain ⟨j, hj, rfl⟩ := hq
     obtain ⟨t, ht⟩ := hdm
@@ -113,12 +116,12 @@ theorem private_pair (x : ℕ) (z : Finset ℕ) (hxz : x ∈ z) (hcard : 4 ≤ z
     by_contra hno
     exact hcon ⟨u, hu, v, hv, hux, hvx, huv, hno⟩
   have hne : (z.erase x).Nonempty := by
-    rw [← Finset.card_pos, Finset.card_erase_of_mem hxz]; omega
+    rw [← card_pos, card_erase_of_mem hxz]; omega
   obtain ⟨e, he, hmin⟩ := Finset.exists_min_image (z.erase x) (fun y => (y - x) + (x - y)) hne
-  rw [Finset.mem_erase] at he
+  rw [mem_erase] at he
   obtain ⟨hex, hez⟩ := he
   have hmin' : ∀ y ∈ z, y ≠ x → (e - x) + (x - e) ≤ (y - x) + (x - y) :=
-    fun y hy hyx => hmin y (Finset.mem_erase.mpr ⟨hyx, hy⟩)
+    fun y hy hyx => hmin y (mem_erase.mpr ⟨hyx, hy⟩)
   obtain ⟨g, hg⟩ : ∃ g, g = (e - x) + (x - e) := ⟨_, rfl⟩
   have hgpos : 0 < g := by omega
   have key : ∀ v ∈ z, v ≠ x → v ≠ e → ∃ P : Finset ℕ, P ⊆ z ∧ x ∈ P ∧ e ∈ P ∧ v ∈ P ∧
@@ -140,9 +143,9 @@ theorem private_pair (x : ℕ) (z : Finset ℕ) (hxz : x ∈ z) (hcard : 4 ≤ z
         have hsub : z ⊆ {x, e} := by
           intro y hy
           by_contra hy'
-          simp only [Finset.mem_insert, Finset.mem_singleton, not_or] at hy'
+          simp only [mem_insert, mem_singleton, not_or] at hy'
           exact hno ⟨y, hy, hy'.1, hy'.2⟩
-        have h1 := Finset.card_le_card hsub
+        have h1 := card_le_card hsub
         have h2 : ({x, e} : Finset ℕ).card ≤ 2 := Finset.card_le_two
         omega
       obtain ⟨P, hPz, hxP, heP, -, hD1, hD2⟩ := key v hv hvx hve
@@ -194,7 +197,7 @@ theorem private_pair (x : ℕ) (z : Finset ℕ) (hxz : x ∈ z) (hcard : 4 ≤ z
   refine ⟨lo, g, (hi - lo) / g + 1, Nat.succ_pos _, hgpos, ?_⟩
   ext y
   rw [hchar]
-  simp only [Finset.mem_image, Finset.mem_range]
+  simp only [mem_image, mem_range]
   constructor
   · rintro ⟨h1, h2, c, hc⟩
     refine ⟨c, ?_, ?_⟩
@@ -212,25 +215,25 @@ theorem private_pair (x : ℕ) (z : Finset ℕ) (hxz : x ∈ z) (hcard : 4 ≤ z
 
 /-- Coprime pairs `(p, q)` with `2 ≤ p < q ≤ n`. -/
 def PR (n : ℕ) : Finset (ℕ × ℕ) :=
-  ((Finset.Icc 2 n) ×ˢ (Finset.Icc 2 n)).filter (fun c => c.1 < c.2 ∧ Nat.Coprime c.1 c.2)
+  ((Icc 2 n) ×ˢ (Icc 2 n)).filter (fun c => c.1 < c.2 ∧ Nat.Coprime c.1 c.2)
 
 /-- Cells `(l, r)` with `1 ≤ l < r`, `l ≤ L`, `r ≤ R`, `gcd(l, r) > 1`. -/
 def NCu (L R : ℕ) : Finset (ℕ × ℕ) :=
-  ((Finset.Icc 1 L) ×ˢ (Finset.Icc 1 R)).filter (fun c => c.1 < c.2 ∧ ¬ Nat.Coprime c.1 c.2)
+  ((Icc 1 L) ×ˢ (Icc 1 R)).filter (fun c => c.1 < c.2 ∧ ¬ Nat.Coprime c.1 c.2)
 
 /-- Cells `(l, r)` with `1 ≤ l ≤ L`, `1 ≤ r ≤ R`, `gcd(l, r) > 1`. -/
 def NC (L R : ℕ) : Finset (ℕ × ℕ) :=
-  ((Finset.Icc 1 L) ×ˢ (Finset.Icc 1 R)).filter (fun c => ¬ Nat.Coprime c.1 c.2)
+  ((Icc 1 L) ×ˢ (Icc 1 R)).filter (fun c => ¬ Nat.Coprime c.1 c.2)
 
 def psi (c : ℕ × ℕ) : ℕ × ℕ := (c.2 / Nat.gcd c.1 c.2, c.2 - (c.2 - c.1) / Nat.gcd c.1 c.2)
 
 def chi (c : ℕ × ℕ) : ℕ × ℕ := ((c.2 / c.1 + 1) * (c.2 % c.1), (c.2 / c.1 + 1) * c.1)
 
 /-- The pairs `(q - 1, q)` with `n / 2 + 2 ≤ q ≤ n`. -/
-def Missed (n : ℕ) : Finset (ℕ × ℕ) := (Finset.Icc (n / 2 + 2) n).image (fun q => (q - 1, q))
+def Missed (n : ℕ) : Finset (ℕ × ℕ) := (Icc (n / 2 + 2) n).image (fun q => (q - 1, q))
 
 /-- The diagonal cells `(g, g)` with `2 ≤ g ≤ m`. -/
-def Dg (m : ℕ) : Finset (ℕ × ℕ) := (Finset.Icc 2 m).image (fun g => (g, g))
+def Dg (m : ℕ) : Finset (ℕ × ℕ) := (Icc 2 m).image (fun g => (g, g))
 
 theorem psi_spec {l r : ℕ} (hl : 1 ≤ l) (hlr : l < r) (hnc : ¬ Nat.Coprime l r) :
     ∃ g a k : ℕ, 1 ≤ g ∧ 1 ≤ a ∧ a < k ∧ Nat.Coprime a k ∧ l = (g + 1) * a ∧ r = (g + 1) * k ∧
@@ -280,7 +283,7 @@ theorem chi_psi {l r : ℕ} (hl : 1 ≤ l) (hlr : l < r) (hnc : ¬ Nat.Coprime l
 
 theorem psi_mem {L R : ℕ} {c : ℕ × ℕ} (hc : c ∈ NCu L R) : psi c ∈ PR R \ Missed R := by
   obtain ⟨l, r⟩ := c
-  simp only [NCu, Finset.mem_filter, Finset.mem_product, Finset.mem_Icc] at hc
+  simp only [NCu, mem_filter, mem_product, mem_Icc] at hc
   obtain ⟨⟨⟨hl1, hlL⟩, hr1, hrR⟩, hlr, hnc⟩ := hc
   obtain ⟨g, a, k, hg, ha, hak, hcop, hl', hr', hpsi⟩ := psi_spec hl1 hlr hnc
   rw [hpsi]
@@ -288,10 +291,10 @@ theorem psi_mem {L R : ℕ} {c : ℕ × ℕ} (hc : c ∈ NCu L R) : psi c ∈ PR
   have hkk : k ≤ g * k := Nat.le_mul_of_pos_left k (by omega)
   rw [Finset.mem_sdiff]
   constructor
-  · simp only [PR, Finset.mem_filter, Finset.mem_product, Finset.mem_Icc]
+  · simp only [PR, mem_filter, mem_product, mem_Icc]
     refine ⟨⟨⟨by omega, by omega⟩, by omega, by omega⟩, by omega, ?_⟩
     exact (Nat.coprime_mul_right_add_right k a g).mpr hcop.symm
-  · simp only [Missed, Finset.mem_image, Finset.mem_Icc, Prod.mk.injEq, not_exists, not_and]
+  · simp only [Missed, mem_image, mem_Icc, Prod.mk.injEq, not_exists, not_and]
     rintro q ⟨hq1, hq2⟩ hqk hqq
     have hg1 : g = 1 := by
       by_contra hne
@@ -302,27 +305,27 @@ theorem psi_mem {L R : ℕ} {c : ℕ × ℕ} (hc : c ∈ NCu L R) : psi c ∈ PR
 
 theorem missed_sub (n : ℕ) : Missed n ⊆ PR n := by
   intro c hc
-  simp only [Missed, Finset.mem_image, Finset.mem_Icc] at hc
+  simp only [Missed, mem_image, mem_Icc] at hc
   obtain ⟨q, ⟨hq1, hq2⟩, rfl⟩ := hc
-  simp only [PR, Finset.mem_filter, Finset.mem_product, Finset.mem_Icc]
+  simp only [PR, mem_filter, mem_product, mem_Icc]
   refine ⟨⟨⟨by omega, by omega⟩, by omega, by omega⟩, by omega, ?_⟩
   obtain ⟨j, rfl⟩ : ∃ j, q = j + 1 := ⟨q - 1, by omega⟩
   simp
 
 theorem missed_card (n : ℕ) : (Missed n).card = n - (n / 2 + 1) := by
-  rw [Missed, Finset.card_image_of_injective _ (fun a b h => (Prod.mk.inj h).2), Nat.card_Icc]
+  rw [Missed, Finset.card_image_of_injective _ (fun a b h => (Prod.mk.inj h).2), card_Icc]
   omega
 
 theorem ncu_le (L R : ℕ) : (NCu L R).card + (R - (R / 2 + 1)) ≤ (PR R).card := by
   have hleft : ∀ c ∈ NCu L R, chi (psi c) = c := by
     rintro ⟨l, r⟩ hc
-    simp only [NCu, Finset.mem_filter, Finset.mem_product, Finset.mem_Icc] at hc
+    simp only [NCu, mem_filter, mem_product, mem_Icc] at hc
     exact chi_psi hc.1.1.1 hc.2.1 hc.2.2
-  have hinj : Set.InjOn psi (NCu L R : Set (ℕ × ℕ)) := by
+  have hinj : InjOn psi (NCu L R : Set (ℕ × ℕ)) := by
     intro c hc c' hc' h
-    calc c = chi (psi c) := (hleft c (Finset.mem_coe.mp hc)).symm
+    calc c = chi (psi c) := (hleft c (mem_coe.mp hc)).symm
       _ = chi (psi c') := by rw [h]
-      _ = c' := hleft c' (Finset.mem_coe.mp hc')
+      _ = c' := hleft c' (mem_coe.mp hc')
   have h1 : (NCu L R).card ≤ (PR R \ Missed R).card :=
     Finset.card_le_card_of_injOn psi (fun c hc => psi_mem hc) hinj
   have h2 := Finset.card_sdiff_add_card_eq_card (missed_sub R)
@@ -334,34 +337,34 @@ theorem nc_le (L R : ℕ) :
     (NC L R).card ≤ (PR L).card + (PR R).card + (if 2 ≤ L ∧ 2 ≤ R then 1 else 0) := by
   have hsub : NC L R ⊆ NCu L R ∪ ((NCu R L).image Prod.swap ∪ Dg (min L R)) := by
     rintro ⟨l, r⟩ hc
-    simp only [NC, Finset.mem_filter, Finset.mem_product, Finset.mem_Icc] at hc
+    simp only [NC, mem_filter, mem_product, mem_Icc] at hc
     obtain ⟨⟨⟨hl1, hlL⟩, hr1, hrR⟩, hnc⟩ := hc
-    rw [Finset.mem_union, Finset.mem_union]
+    rw [mem_union, mem_union]
     rcases Nat.lt_trichotomy l r with h | h | h
     · left
-      simp only [NCu, Finset.mem_filter, Finset.mem_product, Finset.mem_Icc]
+      simp only [NCu, mem_filter, mem_product, mem_Icc]
       exact ⟨⟨⟨hl1, hlL⟩, hr1, hrR⟩, h, hnc⟩
     · right; right
       subst h
-      rw [Dg, Finset.mem_image]
+      rw [Dg, mem_image]
       refine ⟨l, ?_, rfl⟩
-      rw [Finset.mem_Icc]
+      rw [mem_Icc]
       have h1 : l ≠ 1 := by
         rintro rfl
         exact hnc (Nat.coprime_one_left 1)
       omega
     · right; left
-      rw [Finset.mem_image]
+      rw [mem_image]
       refine ⟨(r, l), ?_, rfl⟩
-      simp only [NCu, Finset.mem_filter, Finset.mem_product, Finset.mem_Icc]
+      simp only [NCu, mem_filter, mem_product, mem_Icc]
       exact ⟨⟨⟨hr1, hrR⟩, hl1, hlL⟩, h, fun hcop => hnc hcop.symm⟩
-  have h1 := Finset.card_le_card hsub
-  have h2 := Finset.card_union_le (NCu L R) ((NCu R L).image Prod.swap ∪ Dg (min L R))
-  have h3 := Finset.card_union_le ((NCu R L).image Prod.swap) (Dg (min L R))
-  have h4 : ((NCu R L).image Prod.swap).card ≤ (NCu R L).card := Finset.card_image_le
+  have h1 := card_le_card hsub
+  have h2 := card_union_le (NCu L R) ((NCu R L).image Prod.swap ∪ Dg (min L R))
+  have h3 := card_union_le ((NCu R L).image Prod.swap) (Dg (min L R))
+  have h4 : ((NCu R L).image Prod.swap).card ≤ (NCu R L).card := card_image_le
   have h5 : (Dg (min L R)).card ≤ min L R + 1 - 2 := by
-    have h := Finset.card_image_le (s := Finset.Icc 2 (min L R)) (f := fun g : ℕ => (g, g))
-    rw [Nat.card_Icc] at h
+    have h := card_image_le (s := Icc 2 (min L R)) (f := fun g : ℕ => (g, g))
+    rw [card_Icc] at h
     exact h
   have h6 := ncu_le L R
   have h7 := ncu_le R L
@@ -380,39 +383,39 @@ a cell of `C`. `lemmaB`: `|C| ≤ |IPall C L R| + [2 ≤ L and 2 ≤ R]`. -/
 
 /-- Coprime pairs `(p, q)` with `1 ≤ p < q ≤ n` and `3 ≤ q`. -/
 def PL (n : ℕ) : Finset (ℕ × ℕ) :=
-  ((Finset.Icc 1 n) ×ˢ (Finset.Icc 3 n)).filter (fun c => c.1 < c.2 ∧ Nat.Coprime c.1 c.2)
+  ((Icc 1 n) ×ˢ (Icc 3 n)).filter (fun c => c.1 < c.2 ∧ Nat.Coprime c.1 c.2)
 
-def OneQ (n : ℕ) : Finset (ℕ × ℕ) := (Finset.Icc 3 n).image (fun q => (1, q))
+def OneQ (n : ℕ) : Finset (ℕ × ℕ) := (Icc 3 n).image (fun q => (1, q))
 
 theorem pl_card (n : ℕ) : (PR n).card + (n - 2) ≤ (PL n).card := by
   have hsub : PR n ∪ OneQ n ⊆ PL n := by
     intro c hc
-    rw [Finset.mem_union] at hc
+    rw [mem_union] at hc
     rcases hc with hc | hc
-    · simp only [PR, Finset.mem_filter, Finset.mem_product, Finset.mem_Icc] at hc
-      simp only [PL, Finset.mem_filter, Finset.mem_product, Finset.mem_Icc]
+    · simp only [PR, mem_filter, mem_product, mem_Icc] at hc
+      simp only [PL, mem_filter, mem_product, mem_Icc]
       obtain ⟨⟨⟨h1, h2⟩, h3, h4⟩, h5, h6⟩ := hc
       exact ⟨⟨⟨by omega, h2⟩, by omega, h4⟩, h5, h6⟩
-    · rw [OneQ, Finset.mem_image] at hc
+    · rw [OneQ, mem_image] at hc
       obtain ⟨q, hq, rfl⟩ := hc
-      rw [Finset.mem_Icc] at hq
-      simp only [PL, Finset.mem_filter, Finset.mem_product, Finset.mem_Icc]
+      rw [mem_Icc] at hq
+      simp only [PL, mem_filter, mem_product, mem_Icc]
       exact ⟨⟨⟨le_refl 1, by omega⟩, hq.1, hq.2⟩, by omega, Nat.coprime_one_left q⟩
   have hdisj : Disjoint (PR n) (OneQ n) := by
-    rw [Finset.disjoint_left]
+    rw [disjoint_left]
     intro c hc hc'
-    rw [OneQ, Finset.mem_image] at hc'
+    rw [OneQ, mem_image] at hc'
     obtain ⟨q, hq, rfl⟩ := hc'
-    simp only [PR, Finset.mem_filter, Finset.mem_product, Finset.mem_Icc] at hc
+    simp only [PR, mem_filter, mem_product, mem_Icc] at hc
     omega
-  have h1 := Finset.card_le_card hsub
+  have h1 := card_le_card hsub
   have h2 : (OneQ n).card = n + 1 - 3 := by
-    rw [OneQ, Finset.card_image_of_injective _ (fun a b h => (Prod.mk.inj h).2), Nat.card_Icc]
-  rw [Finset.card_union_of_disjoint hdisj, h2] at h1
+    rw [OneQ, Finset.card_image_of_injective _ (fun a b h => (Prod.mk.inj h).2), card_Icc]
+  rw [card_union_of_disjoint hdisj, h2] at h1
   omega
 
 def IPall (C : Finset (ℕ × ℕ)) (L R : ℕ) : Finset (ℕ × ℕ) :=
-  ((Finset.range (L + R + 1)) ×ˢ (Finset.range (L + R + 1))).filter (fun p =>
+  ((range (L + R + 1)) ×ˢ (range (L + R + 1))).filter (fun p =>
     p.1 < p.2 ∧ p.1 ≠ L ∧ p.2 ≠ L ∧
     Nat.Coprime ((p.1 - L) + (L - p.1)) ((p.2 - L) + (L - p.2)) ∧
     ¬ (p.1 + p.2 = 2 * L ∨ p.1 + L = 2 * p.2 ∨ L + p.2 = 2 * p.1) ∧
@@ -429,9 +432,9 @@ def I2 (L : ℕ) : Finset (ℕ × ℕ) := (PL L).image (fun c => (L - c.2, L - c
 
 def I3 (L R : ℕ) : Finset (ℕ × ℕ) := (PL R).image (fun c => (L + c.1, L + c.2))
 
-def AxL (L : ℕ) : Finset (ℕ × ℕ) := (Finset.Icc 3 L).image (fun l => (l, 0))
+def AxL (L : ℕ) : Finset (ℕ × ℕ) := (Icc 3 L).image (fun l => (l, 0))
 
-def AxR (R : ℕ) : Finset (ℕ × ℕ) := (Finset.Icc 3 R).image (fun r => (0, r))
+def AxR (R : ℕ) : Finset (ℕ × ℕ) := (Icc 3 R).image (fun r => (0, r))
 
 theorem coprime_double {p q : ℕ} (h : Nat.Coprime p q) (hq : q = 2 * p) : q = 2 := by
   have h1 : p ∣ Nat.gcd p q := Nat.dvd_gcd (dvd_refl p) ⟨2, by omega⟩
@@ -443,26 +446,26 @@ theorem coprime_double {p q : ℕ} (h : Nat.Coprime p q) (hq : q = 2 * p) : q = 
 theorem i1_card (C : Finset (ℕ × ℕ)) (L : ℕ) (hL : ∀ c ∈ C, c.1 ≤ L) :
     (I1 C L).card = (Ccop C).card := by
   rw [I1]
-  apply Finset.card_image_of_injOn
+  apply card_image_of_injOn
   rintro ⟨l, r⟩ h ⟨l', r'⟩ h' heq
-  have h1 := hL _ (Finset.mem_filter.mp (Finset.mem_coe.mp h)).1
-  have h2 := hL _ (Finset.mem_filter.mp (Finset.mem_coe.mp h')).1
+  have h1 := hL _ (mem_filter.mp (mem_coe.mp h)).1
+  have h2 := hL _ (mem_filter.mp (mem_coe.mp h')).1
   simp only [Prod.mk.injEq] at heq h1 h2 ⊢
   omega
 
 theorem i2_card (L : ℕ) : (I2 L).card = (PL L).card := by
   rw [I2]
-  apply Finset.card_image_of_injOn
+  apply card_image_of_injOn
   rintro ⟨p, q⟩ h ⟨p', q'⟩ h' heq
-  have h1 := Finset.mem_coe.mp h
-  have h2 := Finset.mem_coe.mp h'
-  simp only [PL, Finset.mem_filter, Finset.mem_product, Finset.mem_Icc] at h1 h2
+  have h1 := mem_coe.mp h
+  have h2 := mem_coe.mp h'
+  simp only [PL, mem_filter, mem_product, mem_Icc] at h1 h2
   simp only [Prod.mk.injEq] at heq ⊢
   omega
 
 theorem i3_card (L R : ℕ) : (I3 L R).card = (PL R).card := by
   rw [I3]
-  apply Finset.card_image_of_injOn
+  apply card_image_of_injOn
   rintro ⟨p, q⟩ h ⟨p', q'⟩ h' heq
   simp only [Prod.mk.injEq] at heq ⊢
   omega
@@ -470,15 +473,15 @@ theorem i3_card (L R : ℕ) : (I3 L R).card = (PL R).card := by
 theorem i1_sub (C : Finset (ℕ × ℕ)) (L R : ℕ) (hC : ∀ c ∈ C, 3 ≤ c.1 + c.2)
     (hL : ∀ c ∈ C, c.1 ≤ L) (hR : ∀ c ∈ C, c.2 ≤ R) : I1 C L ⊆ IPall C L R := by
   intro p hp
-  rw [I1, Finset.mem_image] at hp
+  rw [I1, mem_image] at hp
   obtain ⟨⟨l, r⟩, hc, rfl⟩ := hp
-  rw [Ccop, Finset.mem_filter] at hc
+  rw [Ccop, mem_filter] at hc
   obtain ⟨hcC, hl1, hr1, hcop⟩ := hc
   have h3 := hC _ hcC
   have hlL := hL _ hcC
   have hrR := hR _ hcC
   simp only at hl1 hr1 hcop h3 hlL hrR
-  simp only [IPall, Finset.mem_filter, Finset.mem_product, Finset.mem_range]
+  simp only [IPall, mem_filter, mem_product, mem_range]
   refine ⟨⟨by omega, by omega⟩, by omega, by omega, by omega, ?_, ?_, ⟨(l, r), hcC, le_refl _, le_refl _⟩⟩
   · have e1 : L - l - L + (L - (L - l)) = l := by omega
     have e2 : L + r - L + (L - (L + r)) = r := by omega
@@ -493,13 +496,13 @@ theorem i1_sub (C : Finset (ℕ × ℕ)) (L R : ℕ) (hC : ∀ c ∈ C, 3 ≤ c.
 theorem i2_sub (C : Finset (ℕ × ℕ)) (L R : ℕ) (hLa : ∃ c ∈ C, c.1 = L) :
     I2 L ⊆ IPall C L R := by
   intro p hp
-  rw [I2, Finset.mem_image] at hp
+  rw [I2, mem_image] at hp
   obtain ⟨⟨p, q⟩, hc, rfl⟩ := hp
-  simp only [PL, Finset.mem_filter, Finset.mem_product, Finset.mem_Icc] at hc
+  simp only [PL, mem_filter, mem_product, mem_Icc] at hc
   obtain ⟨⟨⟨hp1, hpL⟩, hq3, hqL⟩, hpq, hcop⟩ := hc
   obtain ⟨⟨l₀, r₀⟩, hc₀, hl₀⟩ := hLa
   simp only at hl₀
-  simp only [IPall, Finset.mem_filter, Finset.mem_product, Finset.mem_range]
+  simp only [IPall, mem_filter, mem_product, mem_range]
   refine ⟨⟨by omega, by omega⟩, by omega, by omega, by omega, ?_, ?_, ⟨(l₀, r₀), hc₀, ?_, ?_⟩⟩
   · have e1 : L - q - L + (L - (L - q)) = q := by omega
     have e2 : L - p - L + (L - (L - p)) = p := by omega
@@ -517,13 +520,13 @@ theorem i2_sub (C : Finset (ℕ × ℕ)) (L R : ℕ) (hLa : ∃ c ∈ C, c.1 = L
 theorem i3_sub (C : Finset (ℕ × ℕ)) (L R : ℕ) (hRa : ∃ c ∈ C, c.2 = R) :
     I3 L R ⊆ IPall C L R := by
   intro p hp
-  rw [I3, Finset.mem_image] at hp
+  rw [I3, mem_image] at hp
   obtain ⟨⟨p, q⟩, hc, rfl⟩ := hp
-  simp only [PL, Finset.mem_filter, Finset.mem_product, Finset.mem_Icc] at hc
+  simp only [PL, mem_filter, mem_product, mem_Icc] at hc
   obtain ⟨⟨⟨hp1, hpL⟩, hq3, hqL⟩, hpq, hcop⟩ := hc
   obtain ⟨⟨l₁, r₁⟩, hc₁, hr₁⟩ := hRa
   simp only at hr₁
-  simp only [IPall, Finset.mem_filter, Finset.mem_product, Finset.mem_range]
+  simp only [IPall, mem_filter, mem_product, mem_range]
   refine ⟨⟨by omega, by omega⟩, by omega, by omega, by omega, ?_, ?_, ⟨(l₁, r₁), hc₁, ?_, ?_⟩⟩
   · have e1 : L + p - L + (L - (L + p)) = p := by omega
     have e2 : L + q - L + (L - (L + q)) = q := by omega
@@ -540,34 +543,34 @@ theorem i3_sub (C : Finset (ℕ × ℕ)) (L R : ℕ) (hRa : ∃ c ∈ C, c.2 = R
 
 theorem disj1 (C : Finset (ℕ × ℕ)) (L R : ℕ) (hL : ∀ c ∈ C, c.1 ≤ L) :
     Disjoint (I1 C L) (I2 L ∪ I3 L R) := by
-  rw [Finset.disjoint_left]
+  rw [disjoint_left]
   intro p hp hq
-  rw [I1, Finset.mem_image] at hp
+  rw [I1, mem_image] at hp
   obtain ⟨⟨l, r⟩, hc, rfl⟩ := hp
-  rw [Ccop, Finset.mem_filter] at hc
+  rw [Ccop, mem_filter] at hc
   have hlL := hL _ hc.1
   obtain ⟨-, hl1, hr1, -⟩ := hc
-  rw [Finset.mem_union] at hq
+  rw [mem_union] at hq
   rcases hq with hq | hq
-  · rw [I2, Finset.mem_image] at hq
+  · rw [I2, mem_image] at hq
     obtain ⟨⟨p', q'⟩, hpq, heq⟩ := hq
-    simp only [PL, Finset.mem_filter, Finset.mem_product, Finset.mem_Icc] at hpq
+    simp only [PL, mem_filter, mem_product, mem_Icc] at hpq
     simp only [Prod.mk.injEq] at heq hl1 hr1 hlL
     omega
-  · rw [I3, Finset.mem_image] at hq
+  · rw [I3, mem_image] at hq
     obtain ⟨⟨p', q'⟩, hpq, heq⟩ := hq
-    simp only [PL, Finset.mem_filter, Finset.mem_product, Finset.mem_Icc] at hpq
+    simp only [PL, mem_filter, mem_product, mem_Icc] at hpq
     simp only [Prod.mk.injEq] at heq hl1 hr1 hlL
     omega
 
 theorem disj2 (L R : ℕ) : Disjoint (I2 L) (I3 L R) := by
-  rw [Finset.disjoint_left]
+  rw [disjoint_left]
   intro p hp hq
-  rw [I2, Finset.mem_image] at hp
+  rw [I2, mem_image] at hp
   obtain ⟨⟨p₁, q₁⟩, h1, rfl⟩ := hp
-  rw [I3, Finset.mem_image] at hq
+  rw [I3, mem_image] at hq
   obtain ⟨⟨p₂, q₂⟩, h2, heq⟩ := hq
-  simp only [PL, Finset.mem_filter, Finset.mem_product, Finset.mem_Icc] at h1 h2
+  simp only [PL, mem_filter, mem_product, mem_Icc] at h1 h2
   simp only [Prod.mk.injEq] at heq
   omega
 
@@ -580,46 +583,46 @@ theorem cover (C : Finset (ℕ × ℕ)) (L R : ℕ) (hC : ∀ c ∈ C, 3 ≤ c.1
   have hr := hR _ hc
   simp only at h3 hl hr
   by_cases hl0 : l = 0
-  · apply Finset.mem_union_right
-    apply Finset.mem_union_right
-    apply Finset.mem_union_left
-    rw [AxR, Finset.mem_image]
-    exact ⟨r, Finset.mem_Icc.mpr ⟨by omega, hr⟩, by rw [hl0]⟩
+  · apply mem_union_right
+    apply mem_union_right
+    apply mem_union_left
+    rw [AxR, mem_image]
+    exact ⟨r, mem_Icc.mpr ⟨by omega, hr⟩, by rw [hl0]⟩
   · by_cases hr0 : r = 0
-    · apply Finset.mem_union_right
-      apply Finset.mem_union_left
-      rw [AxL, Finset.mem_image]
-      exact ⟨l, Finset.mem_Icc.mpr ⟨by omega, hl⟩, by rw [hr0]⟩
+    · apply mem_union_right
+      apply mem_union_left
+      rw [AxL, mem_image]
+      exact ⟨l, mem_Icc.mpr ⟨by omega, hl⟩, by rw [hr0]⟩
     · by_cases hcop : Nat.Coprime l r
-      · apply Finset.mem_union_left
-        rw [Ccop, Finset.mem_filter]
+      · apply mem_union_left
+        rw [Ccop, mem_filter]
         exact ⟨hc, by omega, by omega, hcop⟩
-      · apply Finset.mem_union_right
-        apply Finset.mem_union_right
-        apply Finset.mem_union_right
-        simp only [NC, Finset.mem_filter, Finset.mem_product, Finset.mem_Icc]
+      · apply mem_union_right
+        apply mem_union_right
+        apply mem_union_right
+        simp only [NC, mem_filter, mem_product, mem_Icc]
         exact ⟨⟨⟨by omega, hl⟩, by omega, hr⟩, hcop⟩
 
 theorem lemmaB (C : Finset (ℕ × ℕ)) (L R : ℕ) (hC : ∀ c ∈ C, 3 ≤ c.1 + c.2)
     (hL : ∀ c ∈ C, c.1 ≤ L) (hR : ∀ c ∈ C, c.2 ≤ R)
     (hLa : ∃ c ∈ C, c.1 = L) (hRa : ∃ c ∈ C, c.2 = R) :
     C.card ≤ (IPall C L R).card + (if 2 ≤ L ∧ 2 ≤ R then 1 else 0) := by
-  have h1 := Finset.card_le_card (cover C L R hC hL hR)
-  have h2 := Finset.card_union_le (Ccop C) (AxL L ∪ (AxR R ∪ NC L R))
-  have h3 := Finset.card_union_le (AxL L) (AxR R ∪ NC L R)
-  have h4 := Finset.card_union_le (AxR R) (NC L R)
+  have h1 := card_le_card (cover C L R hC hL hR)
+  have h2 := card_union_le (Ccop C) (AxL L ∪ (AxR R ∪ NC L R))
+  have h3 := card_union_le (AxL L) (AxR R ∪ NC L R)
+  have h4 := card_union_le (AxR R) (NC L R)
   have h5 : (AxL L).card ≤ L + 1 - 3 := by
-    have h := Finset.card_image_le (s := Finset.Icc 3 L) (f := fun l : ℕ => ((l, 0) : ℕ × ℕ))
-    rw [Nat.card_Icc] at h
+    have h := card_image_le (s := Icc 3 L) (f := fun l : ℕ => ((l, 0) : ℕ × ℕ))
+    rw [card_Icc] at h
     exact h
   have h6 : (AxR R).card ≤ R + 1 - 3 := by
-    have h := Finset.card_image_le (s := Finset.Icc 3 R) (f := fun r : ℕ => ((0, r) : ℕ × ℕ))
-    rw [Nat.card_Icc] at h
+    have h := card_image_le (s := Icc 3 R) (f := fun r : ℕ => ((0, r) : ℕ × ℕ))
+    rw [card_Icc] at h
     exact h
   have h7 : (I1 C L ∪ (I2 L ∪ I3 L R)).card ≤ (IPall C L R).card :=
-    Finset.card_le_card (Finset.union_subset (i1_sub C L R hC hL hR)
-      (Finset.union_subset (i2_sub C L R hLa) (i3_sub C L R hRa)))
-  rw [Finset.card_union_of_disjoint (disj1 C L R hL), Finset.card_union_of_disjoint (disj2 L R),
+    card_le_card (union_subset (i1_sub C L R hC hL hR)
+      (union_subset (i2_sub C L R hLa) (i3_sub C L R hRa)))
+  rw [card_union_of_disjoint (disj1 C L R hL), card_union_of_disjoint (disj2 L R),
     i1_card C L hL, i2_card, i3_card] at h7
   have h8 := nc_le L R
   have h9 := pl_card L
@@ -636,7 +639,7 @@ A member with at least 4 elements that is a progression has a step `d`, `l` term
 `d` give `|Par| ≤ |Gset| + ⌊(N-1)/4⌋`. -/
 
 /-- The progression with first term `a`, step `d` and `k` terms. -/
-def apw (a d k : ℕ) : Finset ℕ := (Finset.range k).image (fun i => a + i * d)
+def apw (a d k : ℕ) : Finset ℕ := (range k).image (fun i => a + i * d)
 
 /-- Three members of a progression with at most 3 elements: the middle one is the average. -/
 theorem ap3 {T : Finset ℕ} (h : IsAP T) (hc : T.card ≤ 3) {p q r : ℕ} (hp : p ∈ T) (hq : q ∈ T)
@@ -652,11 +655,11 @@ theorem ap3 {T : Finset ℕ} (h : IsAP T) (hc : T.card ≤ 3) {p q r : ℕ} (hp 
     rcases Nat.eq_zero_or_pos c₂ with h0 | h0
     · rw [h0] at h2; omega
     · exact h0
-  have hsub : (Finset.range (c₁ + c₂ + 1)).image (fun t => p + t * d) ⊆ T := by
+  have hsub : (range (c₁ + c₂ + 1)).image (fun t => p + t * d) ⊆ T := by
     intro m hm
-    rw [Finset.mem_image] at hm
+    rw [mem_image] at hm
     obtain ⟨t, ht, rfl⟩ := hm
-    rw [Finset.mem_range] at ht
+    rw [mem_range] at ht
     have h3 : t * d ≤ (c₁ + c₂) * d := Nat.mul_le_mul_right d (by omega)
     have h4 : (c₁ + c₂) * d = d * c₁ + d * c₂ := by ring
     exact hD2 p hp r hr (p + t * d) (by omega) (by omega)
@@ -664,9 +667,9 @@ theorem ap3 {T : Finset ℕ} (h : IsAP T) (hc : T.card ≤ 3) {p q r : ℕ} (hp 
   have hinj : Function.Injective (fun t => p + t * d) := by
     intro a b hab
     have hab' : p + a * d = p + b * d := hab
-    exact Nat.eq_of_mul_eq_mul_right hd (by omega)
-  have h5 := Finset.card_le_card hsub
-  rw [Finset.card_image_of_injective _ hinj, Finset.card_range] at h5
+    exact eq_of_mul_eq_mul_right hd (by omega)
+  have h5 := card_le_card hsub
+  rw [Finset.card_image_of_injective _ hinj, card_range] at h5
   have h6 : c₁ = 1 := by omega
   have h7 : c₂ = 1 := by omega
   rw [h6] at h1
@@ -684,8 +687,8 @@ theorem mul_lt_of_lt {d i j : ℕ} (hd : 0 < d) (h : i < j) : i * d < j * d := b
 
 theorem mem_apw_line {x d l r L i : ℕ} (hLd : L * d < x) (hl : l ≤ L) (h1 : L - l ≤ i)
     (h2 : i ≤ L + r) : (x - L * d) + i * d ∈ apw (x - l * d) d (l + r + 1) := by
-  rw [apw, Finset.mem_image]
-  refine ⟨i - (L - l), Finset.mem_range.mpr (by omega), ?_⟩
+  rw [apw, mem_image]
+  refine ⟨i - (L - l), mem_range.mpr (by omega), ?_⟩
   have e1 : (L - l) * d = L * d - l * d := Nat.sub_mul L l d
   have e2 : (i - (L - l)) * d = i * d - (L - l) * d := Nat.sub_mul i (L - l) d
   have e3 : l * d ≤ L * d := Nat.mul_le_mul_right d hl
@@ -695,14 +698,14 @@ theorem mem_apw_line {x d l r L i : ℕ} (hLd : L * d < x) (hl : l ≤ L) (h1 : 
 
 /-- Parameters `(d, (l, r))` of the members: step `d`, `l` terms below `x`, `r` terms above. -/
 def Par (N x : ℕ) (Z : Finset (Finset ℕ)) : Finset (ℕ × ℕ × ℕ) :=
-  ((Finset.range (N + 1)) ×ˢ ((Finset.range (N + 1)) ×ˢ (Finset.range (N + 1)))).filter (fun p =>
+  ((range (N + 1)) ×ˢ ((range (N + 1)) ×ˢ (range (N + 1)))).filter (fun p =>
     1 ≤ p.1 ∧ 3 ≤ p.2.1 + p.2.2 ∧ p.2.1 * p.1 < x ∧ x + p.2.2 * p.1 ≤ N ∧
       apw (x - p.2.1 * p.1) p.1 (p.2.1 + p.2.2 + 1) ∈ Z)
 
 open Classical in
 /-- Covered triples `{x, u, v}` that are not progressions, as `(g, (u, v))`. -/
 noncomputable def Gset (N x : ℕ) (Z : Finset (Finset ℕ)) : Finset (ℕ × ℕ × ℕ) :=
-  ((Finset.range (N + 1)) ×ˢ ((Finset.Icc 1 N) ×ˢ (Finset.Icc 1 N))).filter (fun g =>
+  ((range (N + 1)) ×ˢ ((Icc 1 N) ×ˢ (Icc 1 N))).filter (fun g =>
     g.2.1 < g.2.2 ∧ g.2.1 ≠ x ∧ g.2.2 ≠ x ∧
     Nat.gcd ((g.2.1 - x) + (x - g.2.1)) ((g.2.2 - x) + (x - g.2.2)) = g.1 ∧
     ¬ IsAP ({x, g.2.1, g.2.2} : Finset ℕ) ∧ ∃ z ∈ Z, g.2.1 ∈ z ∧ g.2.2 ∈ z)
@@ -713,10 +716,10 @@ def Cd (N x : ℕ) (Z : Finset (Finset ℕ)) (d : ℕ) : Finset (ℕ × ℕ) :=
 
 theorem mem_Cd {N x : ℕ} {Z : Finset (Finset ℕ)} {d l r : ℕ} :
     (l, r) ∈ Cd N x Z d ↔ (d, l, r) ∈ Par N x Z := by
-  rw [Cd, Finset.mem_image]
+  rw [Cd, mem_image]
   constructor
   · rintro ⟨⟨d', l', r'⟩, hp, heq⟩
-    rw [Finset.mem_filter] at hp
+    rw [mem_filter] at hp
     obtain ⟨hp, hd'⟩ := hp
     simp only [Prod.mk.injEq] at heq
     have hd'' : d' = d := hd'
@@ -724,16 +727,16 @@ theorem mem_Cd {N x : ℕ} {Z : Finset (Finset ℕ)} {d l r : ℕ} :
     rw [← hd'', ← h1, ← h2]
     exact hp
   · intro h
-    exact ⟨(d, l, r), Finset.mem_filter.mpr ⟨h, rfl⟩, rfl⟩
+    exact ⟨(d, l, r), mem_filter.mpr ⟨h, rfl⟩, rfl⟩
 
 theorem par_facts {N x : ℕ} {Z : Finset (Finset ℕ)} {d l r : ℕ} (h : (d, l, r) ∈ Par N x Z) :
     d < N + 1 ∧ 1 ≤ d ∧ 3 ≤ l + r ∧ l * d < x ∧ x + r * d ≤ N ∧
       apw (x - l * d) d (l + r + 1) ∈ Z := by
-  simp only [Par, Finset.mem_filter, Finset.mem_product, Finset.mem_range] at h
+  simp only [Par, mem_filter, mem_product, mem_range] at h
   exact ⟨h.1.1, h.2.1, h.2.2.1, h.2.2.2.1, h.2.2.2.2.1, h.2.2.2.2.2⟩
 
 theorem z_le_par (N x : ℕ) (Z : Finset (Finset ℕ))
-    (hZ : ∀ z ∈ Z, z ⊆ Finset.Icc 1 N ∧ x ∈ z ∧ 4 ≤ z.card ∧ IsAP z) :
+    (hZ : ∀ z ∈ Z, z ⊆ Icc 1 N ∧ x ∈ z ∧ 4 ≤ z.card ∧ IsAP z) :
     Z.card ≤ (Par N x Z).card := by
   have hsub : Z ⊆ (Par N x Z).image
       (fun p => apw (x - p.2.1 * p.1) p.1 (p.2.1 + p.2.2 + 1)) := by
@@ -742,21 +745,21 @@ theorem z_le_par (N x : ℕ) (Z : Finset (Finset ℕ))
     obtain ⟨a, d, k, hk, hd, hzeq⟩ := hap
     have hzeq' : z = apw a d k := hzeq
     have hk4 : 4 ≤ k := by
-      have h1 : z.card ≤ (Finset.range k).card := by
+      have h1 : z.card ≤ (range k).card := by
         rw [hzeq]
-        exact Finset.card_image_le
-      rw [Finset.card_range] at h1
+        exact card_image_le
+      rw [card_range] at h1
       omega
     have hmem : ∀ i, i < k → a + i * d ∈ z := by
       intro i hi
       rw [hzeq]
-      exact Finset.mem_image.mpr ⟨i, Finset.mem_range.mpr hi, rfl⟩
+      exact mem_image.mpr ⟨i, mem_range.mpr hi, rfl⟩
     have hbd : ∀ i, i < k → 1 ≤ a + i * d ∧ a + i * d ≤ N :=
-      fun i hi => Finset.mem_Icc.mp (hzs (hmem i hi))
+      fun i hi => mem_Icc.mp (hzs (hmem i hi))
     obtain ⟨l, hl, hlx⟩ : ∃ l, l < k ∧ a + l * d = x := by
       rw [hzeq] at hxz
-      obtain ⟨l, hl, hlx⟩ := Finset.mem_image.mp hxz
-      exact ⟨l, Finset.mem_range.mp hl, hlx⟩
+      obtain ⟨l, hl, hlx⟩ := mem_image.mp hxz
+      exact ⟨l, mem_range.mp hl, hlx⟩
     have h0 := hbd 0 (by omega)
     have h1 := hbd 1 (by omega)
     have hk1 := hbd (k - 1) (by omega)
@@ -767,16 +770,16 @@ theorem z_le_par (N x : ℕ) (Z : Finset (Finset ℕ))
     have e5 : k - 1 - l ≤ (k - 1 - l) * d := Nat.le_mul_of_pos_right (k - 1 - l) hd
     have ha : x - l * d = a := by omega
     have hk' : l + (k - 1 - l) + 1 = k := by omega
-    rw [Finset.mem_image]
+    rw [mem_image]
     refine ⟨(d, (l, k - 1 - l)), ?_, ?_⟩
-    · simp only [Par, Finset.mem_filter, Finset.mem_product, Finset.mem_range]
+    · simp only [Par, mem_filter, mem_product, mem_range]
       rw [ha, hk']
       refine ⟨⟨by omega, by omega, by omega⟩, by omega, by omega, by omega, by omega, ?_⟩
       rw [← hzeq']
       exact hz
     · show apw (x - l * d) d (l + (k - 1 - l) + 1) = z
       rw [ha, hk', hzeq']
-  exact (Finset.card_le_card hsub).trans Finset.card_image_le
+  exact (card_le_card hsub).trans card_image_le
 
 theorem line_le (N x : ℕ) (Z : Finset (Finset ℕ)) (d : ℕ) :
     ((Par N x Z).filter (fun p => p.1 = d)).card ≤
@@ -785,16 +788,16 @@ theorem line_le (N x : ℕ) (Z : Finset (Finset ℕ)) (d : ℕ) :
   have hfib : ((Par N x Z).filter (fun p => p.1 = d)).card = (Cd N x Z d).card := by
     rw [Cd]
     symm
-    apply Finset.card_image_of_injOn
+    apply card_image_of_injOn
     intro p hp p' hp' heq
-    have h1 := (Finset.mem_filter.mp (Finset.mem_coe.mp hp)).2
-    have h2 := (Finset.mem_filter.mp (Finset.mem_coe.mp hp')).2
+    have h1 := (mem_filter.mp (mem_coe.mp hp)).2
+    have h2 := (mem_filter.mp (mem_coe.mp hp')).2
     exact Prod.ext (h1.trans h2.symm) heq
   rw [hfib]
   by_cases hne : (Cd N x Z d).Nonempty
   swap
   · rw [Finset.not_nonempty_iff_eq_empty] at hne
-    rw [hne, Finset.card_empty]
+    rw [hne, card_empty]
     exact Nat.zero_le _
   obtain ⟨c₀, hc₀, hL⟩ := Finset.exists_max_image (Cd N x Z d) (fun c => c.1) hne
   obtain ⟨c₁, hc₁, hR⟩ := Finset.exists_max_image (Cd N x Z d) (fun c => c.2) hne
@@ -814,7 +817,7 @@ theorem line_le (N x : ℕ) (Z : Finset (Finset ℕ)) (d : ℕ) :
       (fun p => (d, ((x - L * d) + p.1 * d, (x - L * d) + p.2 * d))) ?_ ?_
     · rintro ⟨i, j⟩ hp0
       have hp : (i, j) ∈ IPall (Cd N x Z d) L R := hp0
-      simp only [IPall, Finset.mem_filter, Finset.mem_product, Finset.mem_range] at hp
+      simp only [IPall, mem_filter, mem_product, mem_range] at hp
       show (d, ((x - L * d) + i * d, (x - L * d) + j * d)) ∈
         (Gset N x Z).filter (fun g => g.1 = d)
       obtain ⟨⟨hi, hj⟩, hij, hiL, hjL, hcop, hbad, ⟨⟨l, r⟩, hc, hli, hjr⟩⟩ := hp
@@ -826,11 +829,11 @@ theorem line_le (N x : ℕ) (Z : Finset (Finset ℕ)) (d : ℕ) :
       have a2 : j * d ≤ (L + R) * d := Nat.mul_le_mul_right d (by omega)
       have a3 : (L + R) * d = L * d + R * d := Nat.add_mul L R d
       have hxe : x - L * d + L * d = x := by omega
-      have hiL' : i * d ≠ L * d := fun h => hiL (Nat.eq_of_mul_eq_mul_right hd1 h)
-      have hjL' : j * d ≠ L * d := fun h => hjL (Nat.eq_of_mul_eq_mul_right hd1 h)
-      rw [Finset.mem_filter]
+      have hiL' : i * d ≠ L * d := fun h => hiL (eq_of_mul_eq_mul_right hd1 h)
+      have hjL' : j * d ≠ L * d := fun h => hjL (eq_of_mul_eq_mul_right hd1 h)
+      rw [mem_filter]
       refine ⟨?_, rfl⟩
-      simp only [Gset, Finset.mem_filter, Finset.mem_product, Finset.mem_range, Finset.mem_Icc]
+      simp only [Gset, mem_filter, mem_product, mem_range, mem_Icc]
       refine ⟨⟨hdN, ⟨by omega, by omega⟩, by omega, by omega⟩, by omega, by omega, by omega,
         ?_, ?_, ?_⟩
       · have g1 := dist_mul (x - L * d) d i L
@@ -841,7 +844,7 @@ theorem line_le (N x : ℕ) (Z : Finset (Finset ℕ)) (d : ℕ) :
         rw [hc1, Nat.one_mul]
       · intro hap
         have hT : ({x, x - L * d + i * d, x - L * d + j * d} : Finset ℕ).card ≤ 3 :=
-          Finset.card_le_three
+          card_le_three
         have mx : x ∈ ({x, x - L * d + i * d, x - L * d + j * d} : Finset ℕ) := by simp
         have mu : x - L * d + i * d ∈
             ({x, x - L * d + i * d, x - L * d + j * d} : Finset ℕ) := by simp
@@ -860,15 +863,15 @@ theorem line_le (N x : ℕ) (Z : Finset (Finset ℕ)) (d : ℕ) :
           · have hj' := mul_lt_of_lt hd1 h'
             have e := ap3 hap hT mu mv mx (by omega) (by omega)
             right; left
-            exact Nat.eq_of_mul_eq_mul_right hd1 (by omega)
+            exact eq_of_mul_eq_mul_right hd1 (by omega)
           · have hj' := mul_lt_of_lt hd1 h'
             have e := ap3 hap hT mu mx mv (by omega) (by omega)
             left
-            exact Nat.eq_of_mul_eq_mul_right hd1 (by omega)
+            exact eq_of_mul_eq_mul_right hd1 (by omega)
         · have hi' := mul_lt_of_lt hd1 h
           have e := ap3 hap hT mx mu mv (by omega) (by omega)
           right; right
-          exact Nat.eq_of_mul_eq_mul_right hd1 (by omega)
+          exact eq_of_mul_eq_mul_right hd1 (by omega)
       · exact ⟨apw (x - l * d) d (l + r + 1), hzZ,
           mem_apw_line hLd hlL (by omega) (by omega),
           mem_apw_line hLd hlL (by omega) (by omega)⟩
@@ -877,7 +880,7 @@ theorem line_le (N x : ℕ) (Z : Finset (Finset ℕ)) (d : ℕ) :
       obtain ⟨h1, h2⟩ := heq
       have e1 : i * d = i' * d := by omega
       have e2 : j * d = j' * d := by omega
-      rw [Nat.eq_of_mul_eq_mul_right hd1 e1, Nat.eq_of_mul_eq_mul_right hd1 e2]
+      rw [eq_of_mul_eq_mul_right hd1 e1, eq_of_mul_eq_mul_right hd1 e2]
   have heps : (if 2 ≤ L ∧ 2 ≤ R then 1 else 0) ≤ (if 1 ≤ d ∧ 4 * d ≤ N - 1 then 1 else 0) := by
     by_cases h1 : 2 ≤ L ∧ 2 ≤ R
     · have h2 : 1 ≤ d ∧ 4 * d ≤ N - 1 := by
@@ -892,39 +895,39 @@ theorem line_le (N x : ℕ) (Z : Finset (Finset ℕ)) (d : ℕ) :
 theorem par_le_g (N x : ℕ) (Z : Finset (Finset ℕ)) :
     (Par N x Z).card ≤ (Gset N x Z).card + (N - 1) / 4 := by
   have h1 : (Par N x Z).card =
-      ∑ d ∈ Finset.range (N + 1), ((Par N x Z).filter (fun p => p.1 = d)).card := by
+      ∑ d ∈ range (N + 1), ((Par N x Z).filter (fun p => p.1 = d)).card := by
     apply Finset.card_eq_sum_card_fiberwise
     intro p hp
-    simp only [Par, Finset.mem_filter, Finset.mem_product, Finset.mem_coe] at hp
+    simp only [Par, mem_filter, mem_product, mem_coe] at hp
     exact hp.1.1
   have h2 : (Gset N x Z).card =
-      ∑ d ∈ Finset.range (N + 1), ((Gset N x Z).filter (fun g => g.1 = d)).card := by
+      ∑ d ∈ range (N + 1), ((Gset N x Z).filter (fun g => g.1 = d)).card := by
     apply Finset.card_eq_sum_card_fiberwise
     intro g hg
-    simp only [Gset, Finset.mem_filter, Finset.mem_product, Finset.mem_coe] at hg
+    simp only [Gset, mem_filter, mem_product, mem_coe] at hg
     exact hg.1.1
-  have h3 : ∑ d ∈ Finset.range (N + 1), (if 1 ≤ d ∧ 4 * d ≤ N - 1 then 1 else 0) ≤
+  have h3 : ∑ d ∈ range (N + 1), (if 1 ≤ d ∧ 4 * d ≤ N - 1 then 1 else 0) ≤
       (N - 1) / 4 := by
     rw [← Finset.card_filter]
-    have hsub : (Finset.range (N + 1)).filter (fun d => 1 ≤ d ∧ 4 * d ≤ N - 1) ⊆
-        Finset.Icc 1 ((N - 1) / 4) := by
+    have hsub : (range (N + 1)).filter (fun d => 1 ≤ d ∧ 4 * d ≤ N - 1) ⊆
+        Icc 1 ((N - 1) / 4) := by
       intro d hd
-      rw [Finset.mem_filter] at hd
+      rw [mem_filter] at hd
       obtain ⟨-, hd1, hd2⟩ := hd
-      rw [Finset.mem_Icc]
+      rw [mem_Icc]
       omega
-    have h4 := Finset.card_le_card hsub
-    rw [Nat.card_Icc] at h4
+    have h4 := card_le_card hsub
+    rw [card_Icc] at h4
     omega
   rw [h1, h2]
-  calc ∑ d ∈ Finset.range (N + 1), ((Par N x Z).filter (fun p => p.1 = d)).card
-      ≤ ∑ d ∈ Finset.range (N + 1), (((Gset N x Z).filter (fun g => g.1 = d)).card +
+  calc ∑ d ∈ range (N + 1), ((Par N x Z).filter (fun p => p.1 = d)).card
+      ≤ ∑ d ∈ range (N + 1), (((Gset N x Z).filter (fun g => g.1 = d)).card +
           (if 1 ≤ d ∧ 4 * d ≤ N - 1 then 1 else 0)) :=
         Finset.sum_le_sum (fun d _ => line_le N x Z d)
-    _ = ∑ d ∈ Finset.range (N + 1), ((Gset N x Z).filter (fun g => g.1 = d)).card +
-          ∑ d ∈ Finset.range (N + 1), (if 1 ≤ d ∧ 4 * d ≤ N - 1 then 1 else 0) :=
+    _ = ∑ d ∈ range (N + 1), ((Gset N x Z).filter (fun g => g.1 = d)).card +
+          ∑ d ∈ range (N + 1), (if 1 ≤ d ∧ 4 * d ≤ N - 1 then 1 else 0) :=
         Finset.sum_add_distrib
-    _ ≤ ∑ d ∈ Finset.range (N + 1), ((Gset N x Z).filter (fun g => g.1 = d)).card +
+    _ ≤ ∑ d ∈ range (N + 1), ((Gset N x Z).filter (fun g => g.1 = d)).card +
           (N - 1) / 4 := Nat.add_le_add_left h3 _
 
 
@@ -932,7 +935,7 @@ theorem par_le_g (N x : ℕ) (Z : Finset (Finset ℕ)) :
 
 /-- The sets through `x` inside `{1, …, N}` with at most 3 elements. -/
 def Uset (N x : ℕ) : Finset (Finset ℕ) :=
-  ((Finset.Icc 1 N).powerset).filter (fun T => x ∈ T ∧ T.card ≤ 3)
+  ((Icc 1 N).powerset).filter (fun T => x ∈ T ∧ T.card ≤ 3)
 
 open Classical in
 /-- The sets of `Uset` that are not progressions and lie inside a member of `Z`. None of them
@@ -940,43 +943,43 @@ can be a member of the family. -/
 noncomputable def Kset (N x : ℕ) (Z : Finset (Finset ℕ)) : Finset (Finset ℕ) :=
   (Uset N x).filter (fun T => ¬ IsAP T ∧ ∃ z ∈ Z, T ⊆ z)
 
-theorem card_U_le (N x : ℕ) (hx : x ∈ Finset.Icc 1 N) : (Uset N x).card ≤ N.choose 2 + 1 := by
-  obtain ⟨E, hE⟩ : ∃ E, E = (Finset.Icc 1 N).erase x := ⟨_, rfl⟩
+theorem card_U_le (N x : ℕ) (hx : x ∈ Icc 1 N) : (Uset N x).card ≤ N.choose 2 + 1 := by
+  obtain ⟨E, hE⟩ : ∃ E, E = (Icc 1 N).erase x := ⟨_, rfl⟩
   have hEc : E.card = N - 1 := by
-    rw [hE, Finset.card_erase_of_mem hx, Nat.card_Icc]
+    rw [hE, card_erase_of_mem hx, card_Icc]
     omega
   have hsub : Uset N x ⊆
       (E.powersetCard 0 ∪ (E.powersetCard 1 ∪ E.powersetCard 2)).image (insert x) := by
     intro T hT
-    rw [Uset, Finset.mem_filter, Finset.mem_powerset] at hT
+    rw [Uset, mem_filter, mem_powerset] at hT
     obtain ⟨hTs, hxT, hc⟩ := hT
-    rw [Finset.mem_image]
+    rw [mem_image]
     refine ⟨T.erase x, ?_, Finset.insert_erase hxT⟩
-    have hc' : (T.erase x).card = T.card - 1 := Finset.card_erase_of_mem hxT
-    have hpos : 0 < T.card := Finset.card_pos.mpr ⟨x, hxT⟩
+    have hc' : (T.erase x).card = T.card - 1 := card_erase_of_mem hxT
+    have hpos : 0 < T.card := card_pos.mpr ⟨x, hxT⟩
     have hsubE : T.erase x ⊆ E := by
       rw [hE]
       exact Finset.erase_subset_erase x hTs
-    simp only [Finset.mem_union, Finset.mem_powersetCard]
+    simp only [mem_union, Finset.mem_powersetCard]
     have h012 : (T.erase x).card = 0 ∨ (T.erase x).card = 1 ∨ (T.erase x).card = 2 := by omega
     rcases h012 with h | h | h
     · exact Or.inl ⟨hsubE, h⟩
     · exact Or.inr (Or.inl ⟨hsubE, h⟩)
     · exact Or.inr (Or.inr ⟨hsubE, h⟩)
-  have h1 := Finset.card_le_card hsub
+  have h1 := card_le_card hsub
   have h2 : ((E.powersetCard 0 ∪ (E.powersetCard 1 ∪ E.powersetCard 2)).image (insert x)).card ≤
-      (E.powersetCard 0 ∪ (E.powersetCard 1 ∪ E.powersetCard 2)).card := Finset.card_image_le
-  have h3 := Finset.card_union_le (E.powersetCard 0) (E.powersetCard 1 ∪ E.powersetCard 2)
-  have h4 := Finset.card_union_le (E.powersetCard 1) (E.powersetCard 2)
+      (E.powersetCard 0 ∪ (E.powersetCard 1 ∪ E.powersetCard 2)).card := card_image_le
+  have h3 := card_union_le (E.powersetCard 0) (E.powersetCard 1 ∪ E.powersetCard 2)
+  have h4 := card_union_le (E.powersetCard 1) (E.powersetCard 2)
   have c0 : (E.powersetCard 0).card = 1 := by
-    rw [Finset.card_powersetCard, Nat.choose_zero_right]
+    rw [card_powersetCard, Nat.choose_zero_right]
   have c1 : (E.powersetCard 1).card = N - 1 := by
-    rw [Finset.card_powersetCard, hEc, Nat.choose_one_right]
+    rw [card_powersetCard, hEc, Nat.choose_one_right]
   have c2 : (E.powersetCard 2).card = (N - 1).choose 2 := by
-    rw [Finset.card_powersetCard, hEc]
+    rw [card_powersetCard, hEc]
   have hch : N.choose 2 = (N - 1) + (N - 1).choose 2 := by
     have hN : 1 ≤ N := by
-      have h := Finset.mem_Icc.mp hx
+      have h := mem_Icc.mp hx
       omega
     obtain ⟨M, rfl⟩ : ∃ M, N = M + 1 := ⟨N - 1, by omega⟩
     have h := Nat.choose_succ_succ' M 1
@@ -985,41 +988,41 @@ theorem card_U_le (N x : ℕ) (hx : x ∈ Finset.Icc 1 N) : (Uset N x).card ≤ 
     exact h
   omega
 
-theorem g_le_k (N x : ℕ) (hx : x ∈ Finset.Icc 1 N) (Z : Finset (Finset ℕ))
+theorem g_le_k (N x : ℕ) (hx : x ∈ Icc 1 N) (Z : Finset (Finset ℕ))
     (hZ : ∀ z ∈ Z, x ∈ z) : (Gset N x Z).card ≤ (Kset N x Z).card := by
   apply Finset.card_le_card_of_injOn (fun g => ({x, g.2.1, g.2.2} : Finset ℕ))
   · rintro ⟨d, u, v⟩ hg0
     have hg : (d, u, v) ∈ Gset N x Z := hg0
-    simp only [Gset, Finset.mem_filter, Finset.mem_product, Finset.mem_range,
-      Finset.mem_Icc] at hg
+    simp only [Gset, mem_filter, mem_product, mem_range,
+      mem_Icc] at hg
     obtain ⟨⟨-, ⟨hu1, hu2⟩, hv1, hv2⟩, huv, hux, hvx, -, hnap, z, hz, huz, hvz⟩ := hg
     have hgoal : ({x, u, v} : Finset ℕ) ∈ Kset N x Z := by
-      simp only [Kset, Uset, Finset.mem_filter, Finset.mem_powerset]
-      refine ⟨⟨?_, by simp, Finset.card_le_three⟩, hnap, z, hz, ?_⟩
+      simp only [Kset, Uset, mem_filter, mem_powerset]
+      refine ⟨⟨?_, by simp, card_le_three⟩, hnap, z, hz, ?_⟩
       · intro y hy
-        simp only [Finset.mem_insert, Finset.mem_singleton] at hy
+        simp only [mem_insert, mem_singleton] at hy
         rcases hy with h | h | h
         · rw [h]; exact hx
-        · rw [h]; exact Finset.mem_Icc.mpr ⟨hu1, hu2⟩
-        · rw [h]; exact Finset.mem_Icc.mpr ⟨hv1, hv2⟩
+        · rw [h]; exact mem_Icc.mpr ⟨hu1, hu2⟩
+        · rw [h]; exact mem_Icc.mpr ⟨hv1, hv2⟩
       · intro y hy
-        simp only [Finset.mem_insert, Finset.mem_singleton] at hy
+        simp only [mem_insert, mem_singleton] at hy
         rcases hy with h | h | h
         · rw [h]; exact hZ z hz
         · rw [h]; exact huz
         · rw [h]; exact hvz
     exact hgoal
   · rintro ⟨d, u, v⟩ hg ⟨d', u', v'⟩ hg' heq
-    have hg1 := Finset.mem_coe.mp hg
-    have hg2 := Finset.mem_coe.mp hg'
-    simp only [Gset, Finset.mem_filter, Finset.mem_product, Finset.mem_range,
-      Finset.mem_Icc] at hg1 hg2
+    have hg1 := mem_coe.mp hg
+    have hg2 := mem_coe.mp hg'
+    simp only [Gset, mem_filter, mem_product, mem_range,
+      mem_Icc] at hg1 hg2
     obtain ⟨-, huv, hux, hvx, hgcd, -⟩ := hg1
     obtain ⟨-, huv', hux', hvx', hgcd', -⟩ := hg2
     have heq' : ({x, u, v} : Finset ℕ) = {x, u', v'} := heq
     have m1 : u ∈ ({x, u', v'} : Finset ℕ) := by rw [← heq']; simp
     have m2 : v ∈ ({x, u', v'} : Finset ℕ) := by rw [← heq']; simp
-    simp only [Finset.mem_insert, Finset.mem_singleton] at m1 m2
+    simp only [mem_insert, mem_singleton] at m1 m2
     have hu : u = u' := by omega
     have hv : v = v' := by omega
     rw [← hu, ← hv] at hgcd'
@@ -1033,35 +1036,35 @@ theorem ap_only (N : ℕ) (A : Finset (Finset ℕ)) (hA : IsArithInterFamily N A
   classical
   obtain ⟨hA1, hA2⟩ := hA
   rcases A.eq_empty_or_nonempty with hAe | ⟨S₀, hS₀⟩
-  · rw [hAe, Finset.card_empty]
+  · rw [hAe, card_empty]
     exact Nat.zero_le _
-  have hxN : x ∈ Finset.Icc 1 N := Finset.mem_powerset.mp (hA1 hS₀) (hx S₀ hS₀)
+  have hxN : x ∈ Icc 1 N := mem_powerset.mp (hA1 hS₀) (hx S₀ hS₀)
   obtain ⟨Z, hZdef⟩ : ∃ Z, Z = A.filter (fun S => 4 ≤ S.card) := ⟨_, rfl⟩
   obtain ⟨Sm, hSmdef⟩ : ∃ Sm, Sm = A.filter (fun S => ¬ 4 ≤ S.card) := ⟨_, rfl⟩
-  have hZ : ∀ z ∈ Z, z ⊆ Finset.Icc 1 N ∧ x ∈ z ∧ 4 ≤ z.card ∧ IsAP z := by
+  have hZ : ∀ z ∈ Z, z ⊆ Icc 1 N ∧ x ∈ z ∧ 4 ≤ z.card ∧ IsAP z := by
     intro z hz
-    rw [hZdef, Finset.mem_filter] at hz
-    exact ⟨Finset.mem_powerset.mp (hA1 hz.1), hx z hz.1, hz.2, hlarge z hz.1 hz.2⟩
+    rw [hZdef, mem_filter] at hz
+    exact ⟨mem_powerset.mp (hA1 hz.1), hx z hz.1, hz.2, hlarge z hz.1 hz.2⟩
   have hsplit : Z.card + Sm.card = A.card := by
     rw [hZdef, hSmdef]
     exact Finset.card_filter_add_card_filter_not _
   have hsmallU : Sm ∪ Kset N x Z ⊆ Uset N x := by
     intro T hT
-    rw [Finset.mem_union] at hT
+    rw [mem_union] at hT
     rcases hT with hT | hT
-    · rw [hSmdef, Finset.mem_filter] at hT
-      rw [Uset, Finset.mem_filter]
+    · rw [hSmdef, mem_filter] at hT
+      rw [Uset, mem_filter]
       have h3 := hT.2
       exact ⟨hA1 hT.1, hx T hT.1, by omega⟩
-    · rw [Kset, Finset.mem_filter] at hT
+    · rw [Kset, mem_filter] at hT
       exact hT.1
   have hdisj : Disjoint Sm (Kset N x Z) := by
-    rw [Finset.disjoint_left]
+    rw [disjoint_left]
     intro T hT hTK
-    rw [hSmdef, Finset.mem_filter] at hT
-    rw [Kset, Finset.mem_filter] at hTK
+    rw [hSmdef, mem_filter] at hT
+    rw [Kset, mem_filter] at hTK
     obtain ⟨-, hnap, z, hz, hTz⟩ := hTK
-    rw [hZdef, Finset.mem_filter] at hz
+    rw [hZdef, mem_filter] at hz
     have hne : T ≠ z := by
       intro h
       rw [h] at hT
@@ -1069,8 +1072,8 @@ theorem ap_only (N : ℕ) (A : Finset (Finset ℕ)) (hA : IsArithInterFamily N A
     have hap := hA2 T hT.1 z hz.1 hne
     rw [Finset.inter_eq_left.mpr hTz] at hap
     exact hnap hap
-  have h1 := Finset.card_le_card hsmallU
-  rw [Finset.card_union_of_disjoint hdisj] at h1
+  have h1 := card_le_card hsmallU
+  rw [card_union_of_disjoint hdisj] at h1
   have h2 := card_U_le N x hxN
   have h3 := z_le_par N x Z hZ
   have h4 := par_le_g N x Z
@@ -1082,7 +1085,7 @@ theorem ap_only (N : ℕ) (A : Finset (Finset ℕ)) (hA : IsArithInterFamily N A
 theorem isAP_pair {a b : ℕ} (hab : a < b) : IsAP ({a, b} : Finset ℕ) := by
   refine ⟨a, b - a, 2, by norm_num, by omega, ?_⟩
   ext y
-  simp only [Finset.mem_insert, Finset.mem_singleton, Finset.mem_image, Finset.mem_range]
+  simp only [mem_insert, mem_singleton, mem_image, mem_range]
   constructor
   · rintro (rfl | rfl)
     · exact ⟨0, by norm_num, by simp⟩
@@ -1094,7 +1097,7 @@ theorem isAP_pair {a b : ℕ} (hab : a < b) : IsAP ({a, b} : Finset ℕ) := by
     · right; omega
 
 theorem isAP_of_card_le_two {S : Finset ℕ} (hne : S.Nonempty) (h : S.card ≤ 2) : IsAP S := by
-  have hpos : 0 < S.card := Finset.card_pos.mpr hne
+  have hpos : 0 < S.card := card_pos.mpr hne
   have h12 : S.card = 1 ∨ S.card = 2 := by omega
   rcases h12 with h1 | h2
   · obtain ⟨a, rfl⟩ := Finset.card_eq_one.mp h1
@@ -1121,8 +1124,8 @@ theorem remove_crooked (N : ℕ) (A : Finset (Finset ℕ)) (hA : IsArithInterFam
     refine ⟨u, v, hu, hv, huv, ?_⟩
     rintro S hS hSz ⟨huS, hvS⟩
     exact hpriv ⟨z ∩ S, hA2 z hz S hS (Ne.symm hSz), Finset.inter_subset_left,
-      Finset.mem_inter.mpr ⟨hx z hz, hx S hS⟩, Finset.mem_inter.mpr ⟨hu, huS⟩,
-      Finset.mem_inter.mpr ⟨hv, hvS⟩⟩
+      mem_inter.mpr ⟨hx z hz, hx S hS⟩, mem_inter.mpr ⟨hu, huS⟩,
+      mem_inter.mpr ⟨hv, hvS⟩⟩
   choose! fu fv hf using hpp
   obtain ⟨T, hTpos, hTneg⟩ : ∃ T : Finset ℕ → Finset ℕ,
       (∀ z, (4 ≤ z.card ∧ ¬ IsAP z) → T z = {x, fu z, fv z}) ∧
@@ -1135,7 +1138,7 @@ theorem remove_crooked (N : ℕ) (A : Finset (Finset ℕ)) (hA : IsArithInterFam
     · rw [hTpos z hc]
       obtain ⟨hu, hv, -, -⟩ := hf z hz hc.1 hc.2
       intro y hy
-      simp only [Finset.mem_insert, Finset.mem_singleton] at hy
+      simp only [mem_insert, mem_singleton] at hy
       rcases hy with h | h | h
       · rw [h]; exact hx z hz
       · rw [h]; exact hu
@@ -1151,7 +1154,7 @@ theorem remove_crooked (N : ℕ) (A : Finset (Finset ℕ)) (hA : IsArithInterFam
   have F4 : ∀ z, (4 ≤ z.card ∧ ¬ IsAP z) → (T z).card ≤ 3 := by
     intro z hc
     rw [hTpos z hc]
-    exact Finset.card_le_three
+    exact card_le_three
   have memT : ∀ z, (4 ≤ z.card ∧ ¬ IsAP z) → fu z ∈ T z ∧ fv z ∈ T z := by
     intro z hc
     rw [hTpos z hc]
@@ -1165,10 +1168,10 @@ theorem remove_crooked (N : ℕ) (A : Finset (Finset ℕ)) (hA : IsArithInterFam
       have h4 := hc.1
       omega
     exact F3 z hz hc (T z) hTA hne (memT z hc)
-  have hinj : Set.InjOn T (A : Set (Finset ℕ)) := by
+  have hinj : InjOn T (A : Set (Finset ℕ)) := by
     intro S₁ h₁ S₂ h₂ hTT
-    have h₁' : S₁ ∈ A := Finset.mem_coe.mp h₁
-    have h₂' : S₂ ∈ A := Finset.mem_coe.mp h₂
+    have h₁' : S₁ ∈ A := mem_coe.mp h₁
+    have h₂' : S₂ ∈ A := mem_coe.mp h₂
     by_cases c1 : 4 ≤ S₁.card ∧ ¬ IsAP S₁
     · by_cases c2 : 4 ≤ S₂.card ∧ ¬ IsAP S₂
       · by_contra hne
@@ -1190,7 +1193,7 @@ theorem remove_crooked (N : ℕ) (A : Finset (Finset ℕ)) (hA : IsArithInterFam
       IsAP (T z₁ ∩ T z₂) := by
     intro z₁ hz₁ z₂ hz₂ hne c1
     apply isAP_of_card_le_two
-    · exact ⟨x, Finset.mem_inter.mpr ⟨F2 z₁ hz₁, F2 z₂ hz₂⟩⟩
+    · exact ⟨x, mem_inter.mpr ⟨F2 z₁ hz₁, F2 z₂ hz₂⟩⟩
     · have hm := memT z₁ c1
       have h3 := F4 z₁ c1
       have hnot : ¬ (fu z₁ ∈ T z₂ ∧ fv z₁ ∈ T z₂) := fun h =>
@@ -1199,33 +1202,33 @@ theorem remove_crooked (N : ℕ) (A : Finset (Finset ℕ)) (hA : IsArithInterFam
       · have hv : fv z₁ ∉ T z₂ := fun h => hnot ⟨hu, h⟩
         have hsub : T z₁ ∩ T z₂ ⊆ (T z₁).erase (fv z₁) := by
           intro y hy
-          rw [Finset.mem_inter] at hy
-          rw [Finset.mem_erase]
+          rw [mem_inter] at hy
+          rw [mem_erase]
           refine ⟨?_, hy.1⟩
           intro hyv
           rw [hyv] at hy
           exact hv hy.2
-        have hle := Finset.card_le_card hsub
-        rw [Finset.card_erase_of_mem hm.2] at hle
+        have hle := card_le_card hsub
+        rw [card_erase_of_mem hm.2] at hle
         omega
       · have hsub : T z₁ ∩ T z₂ ⊆ (T z₁).erase (fu z₁) := by
           intro y hy
-          rw [Finset.mem_inter] at hy
-          rw [Finset.mem_erase]
+          rw [mem_inter] at hy
+          rw [mem_erase]
           refine ⟨?_, hy.1⟩
           intro hyu
           rw [hyu] at hy
           exact hu hy.2
-        have hle := Finset.card_le_card hsub
-        rw [Finset.card_erase_of_mem hm.1] at hle
+        have hle := card_le_card hsub
+        rw [card_erase_of_mem hm.1] at hle
         omega
-  refine ⟨A.image T, Finset.card_image_of_injOn hinj, ⟨?_, ?_⟩, ?_, ?_⟩
+  refine ⟨A.image T, card_image_of_injOn hinj, ⟨?_, ?_⟩, ?_, ?_⟩
   · intro S' hS'
-    obtain ⟨z, hz, rfl⟩ := Finset.mem_image.mp hS'
-    exact Finset.mem_powerset.mpr ((F1 z hz).trans (Finset.mem_powerset.mp (hA1 hz)))
+    obtain ⟨z, hz, rfl⟩ := mem_image.mp hS'
+    exact mem_powerset.mpr ((F1 z hz).trans (mem_powerset.mp (hA1 hz)))
   · intro S' hS' T' hT' hne
-    obtain ⟨z₁, hz₁, rfl⟩ := Finset.mem_image.mp hS'
-    obtain ⟨z₂, hz₂, rfl⟩ := Finset.mem_image.mp hT'
+    obtain ⟨z₁, hz₁, rfl⟩ := mem_image.mp hS'
+    obtain ⟨z₂, hz₂, rfl⟩ := mem_image.mp hT'
     have hzne : z₁ ≠ z₂ := fun h => hne (by rw [h])
     by_cases c1 : 4 ≤ z₁.card ∧ ¬ IsAP z₁
     · exact hL z₁ hz₁ z₂ hz₂ hzne c1
@@ -1235,10 +1238,10 @@ theorem remove_crooked (N : ℕ) (A : Finset (Finset ℕ)) (hA : IsArithInterFam
       · rw [hTneg z₁ c1, hTneg z₂ c2]
         exact hA2 z₁ hz₁ z₂ hz₂ hzne
   · intro S' hS'
-    obtain ⟨z, hz, rfl⟩ := Finset.mem_image.mp hS'
+    obtain ⟨z, hz, rfl⟩ := mem_image.mp hS'
     exact F2 z hz
   · intro S' hS' h4
-    obtain ⟨z, hz, rfl⟩ := Finset.mem_image.mp hS'
+    obtain ⟨z, hz, rfl⟩ := mem_image.mp hS'
     by_cases c : 4 ≤ z.card ∧ ¬ IsAP z
     · have h3 := F4 z c
       omega

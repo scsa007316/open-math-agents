@@ -1,4 +1,9 @@
 import OMAStatements.S_arxiv_2201_00788
+open Filter (Tendsto atBot atTop tendsto_id)
+open Complex (I_im I_re I_sq add_im add_re conj_I conj_ofReal im im_sum mul_im mul_re ofReal_im ofReal_pow ofReal_re one_im one_re re sub_im sub_re)
+open Polynomial (IsRoot coeff_C coeff_X coeff_sub eval_C eval_X eval_add eval_mul eval_one eval_pow eval_sub natDegree_X_pow)
+open Real (arctan cos cos_add pi_pos sin sin_neg sq_sqrt sqrt sqrt_le_sqrt sqrt_pos)
+open Finset (mem_image range sum_congr univ univ_nonempty)
 namespace OMA.P_arxiv_2201_00788
 
 open OMA.S_arxiv_2201_00788
@@ -56,8 +61,8 @@ private lemma p12_natDegree (ε : ℝ) : (p12 ε).natDegree = 12 := by
       Polynomial.natDegree_C_mul_le _ _
     omega
   rw [Polynomial.natDegree_add_eq_left_of_natDegree_lt]
-  · exact Polynomial.natDegree_X_pow 12
-  · simpa [Polynomial.natDegree_X_pow] using hdeg_tail
+  · exact natDegree_X_pow 12
+  · simpa [natDegree_X_pow] using hdeg_tail
 
 private lemma q9_natDegree (ε : ℝ) : (q9 ε).natDegree = 9 := by
   have hle : (q9 ε).natDegree ≤ 9 := by
@@ -67,8 +72,8 @@ private lemma q9_natDegree (ε : ℝ) : (q9 ε).natDegree = 9 := by
     unfold q9 g9
     have h55 : ((55 : Polynomial ℂ)).coeff 9 = 0 := by
       change (Polynomial.C (55 : ℂ)).coeff 9 = 0; simp
-    simp only [Polynomial.coeff_C_mul, Polynomial.coeff_sub, Polynomial.coeff_add,
-      Polynomial.coeff_C, Polynomial.coeff_X_pow, Polynomial.coeff_X,
+    simp only [Polynomial.coeff_C_mul, coeff_sub, Polynomial.coeff_add,
+      coeff_C, Polynomial.coeff_X_pow, coeff_X,
       Polynomial.coeff_ofNat_mul, h55]
     norm_num
   have hge : 9 ≤ (q9 ε).natDegree := Polynomial.le_natDegree_of_ne_zero (by rw [hcoeff]; norm_num)
@@ -86,14 +91,14 @@ private lemma eval_harm (ε : ℝ) (z : ℂ) :
     unfold q9; simp [hgx]
   rw [hp, hq]
   apply Complex.ext
-  · simp only [map_mul, map_sub, map_inv₀, map_ofNat, Complex.conj_I, Complex.conj_ofReal,
-      Complex.add_re, Complex.mul_re, Complex.sub_re, Complex.I_re, Complex.I_im,
-      Complex.ofReal_re, Complex.ofReal_im, Complex.conj_re]
+  · simp only [map_mul, map_sub, map_inv₀, map_ofNat, conj_I, conj_ofReal,
+      add_re, mul_re, sub_re, I_re, I_im,
+      ofReal_re, ofReal_im, Complex.conj_re]
     norm_num
     ring
-  · simp only [map_mul, map_sub, map_inv₀, map_ofNat, Complex.conj_I, Complex.conj_ofReal,
-      Complex.add_im, Complex.mul_im, Complex.sub_im, Complex.I_re, Complex.I_im,
-      Complex.ofReal_re, Complex.ofReal_im, Complex.conj_im]
+  · simp only [map_mul, map_sub, map_inv₀, map_ofNat, conj_I, conj_ofReal,
+      add_im, mul_im, sub_im, I_re, I_im,
+      ofReal_re, ofReal_im, Complex.conj_im]
     norm_num
     ring
 
@@ -103,12 +108,12 @@ private lemma eval_harm_eq_zero_iff (ε : ℝ) (z : ℂ) :
   rw [eval_harm]
   constructor
   · intro h
-    have hre := congrArg Complex.re h
-    have him := congrArg Complex.im h
-    simp only [Complex.add_re, Complex.mul_re, Complex.ofReal_re, Complex.ofReal_im,
-      Complex.I_re, Complex.I_im, Complex.zero_re] at hre
-    simp only [Complex.add_im, Complex.mul_im, Complex.ofReal_re, Complex.ofReal_im,
-      Complex.I_re, Complex.I_im, Complex.zero_im] at him
+    have hre := congrArg re h
+    have him := congrArg im h
+    simp only [add_re, mul_re, ofReal_re, ofReal_im,
+      I_re, I_im, Complex.zero_re] at hre
+    simp only [add_im, mul_im, ofReal_re, ofReal_im,
+      I_re, I_im, Complex.zero_im] at him
     exact ⟨by linarith, by linarith⟩
   · rintro ⟨hre, him⟩
     simp [hre, him]
@@ -119,7 +124,7 @@ private noncomputable def θ (k : Fin 12) : ℝ :=
   ((2 * k.val + 1 : ℕ) : ℝ) * Real.pi / 24
 
 private lemma exp_I_mul (x : ℝ) :
-    Complex.exp (Complex.I * (x : ℂ)) = (Real.cos x : ℂ) + (Real.sin x : ℂ) * Complex.I := by
+    Complex.exp (Complex.I * (x : ℂ)) = (cos x : ℂ) + (sin x : ℂ) * Complex.I := by
   rw [mul_comm, Complex.exp_mul_I, Complex.ofReal_cos, Complex.ofReal_sin]
 
 private noncomputable def w (k : Fin 12) : ℂ :=
@@ -134,18 +139,18 @@ private lemma w_pow_12 (k : Fin 12) :
     push_cast
     ring
   rw [hexp, exp_I_mul]
-  have hcos : Real.cos ((k.val : ℝ) * Real.pi + Real.pi / 2) = 0 := by
+  have hcos : cos ((k.val : ℝ) * Real.pi + Real.pi / 2) = 0 := by
     rw [Real.cos_add_pi_div_two, Real.sin_nat_mul_pi, neg_zero]
-  have hsin : Real.sin ((k.val : ℝ) * Real.pi + Real.pi / 2) = (-1 : ℝ) ^ k.val := by
+  have hsin : sin ((k.val : ℝ) * Real.pi + Real.pi / 2) = (-1 : ℝ) ^ k.val := by
     rw [Real.sin_add_pi_div_two, Real.cos_nat_mul_pi]
   rw [hcos, hsin]
   simp [mul_comm]
 
 private lemma re_pow_12_on_line (k : Fin 12) (r : ℝ) :
     (((r : ℂ) * w k) ^ 12).re = 0 := by
-  rw [mul_pow, w_pow_12, ← Complex.ofReal_pow, ← Complex.ofReal_pow]
-  simp only [Complex.mul_re, Complex.ofReal_re, Complex.ofReal_im, Complex.I_re, Complex.I_im,
-    Complex.mul_im]
+  rw [mul_pow, w_pow_12, ← ofReal_pow, ← ofReal_pow]
+  simp only [mul_re, ofReal_re, ofReal_im, I_re, I_im,
+    mul_im]
   ring
 
 private lemma mem_lines_of_re_pow_12_eq_zero {z : ℂ} (h : (z ^ 12).re = 0) :
@@ -157,7 +162,7 @@ private lemma mem_lines_of_re_pow_12_eq_zero {z : ℂ} (h : (z ^ 12).re = 0) :
       have h1 := Complex.norm_mul_exp_arg_mul_I z
       rw [mul_comm Complex.I]
       exact h1.symm
-    have hcos : Real.cos (12 * z.arg) = 0 := by
+    have hcos : cos (12 * z.arg) = 0 := by
       have h12 : z ^ 12 = ((‖z‖ ^ 12 : ℝ) : ℂ) * Complex.exp (Complex.I * ((12 * z.arg : ℝ) : ℂ)) := by
         conv_lhs => rw [hz_pol]
         rw [mul_pow, ← Complex.exp_nat_mul]
@@ -165,10 +170,10 @@ private lemma mem_lines_of_re_pow_12_eq_zero {z : ℂ} (h : (z ^ 12).re = 0) :
         congr 2
         ring
       rw [h12, exp_I_mul] at h
-      have hre : (((‖z‖ ^ 12 : ℝ) : ℂ) * ((Real.cos (12 * z.arg) : ℂ) + (Real.sin (12 * z.arg) : ℂ) * Complex.I)).re =
-          ‖z‖ ^ 12 * Real.cos (12 * z.arg) := by
-        simp only [Complex.mul_re, Complex.add_re, Complex.ofReal_re, Complex.ofReal_im,
-          Complex.I_re, Complex.I_im, Complex.mul_im, Complex.add_im]
+      have hre : (((‖z‖ ^ 12 : ℝ) : ℂ) * ((cos (12 * z.arg) : ℂ) + (sin (12 * z.arg) : ℂ) * Complex.I)).re =
+          ‖z‖ ^ 12 * cos (12 * z.arg) := by
+        simp only [mul_re, add_re, ofReal_re, ofReal_im,
+          I_re, I_im, mul_im, add_im]
         ring
       rw [hre] at h
       have hpow_ne : ‖z‖ ^ 12 ≠ 0 := pow_ne_zero 12 hnorm
@@ -223,11 +228,11 @@ private lemma w_lines_disjoint {k₁ k₂ : Fin 12} {r₁ r₂ : ℝ} (hr₁ : r
     congr 1
     push_cast
     ring
-  have hsin : Real.sin (θ k₁ - θ k₂) = 0 := by
-    have him := congrArg Complex.im hratio
+  have hsin : sin (θ k₁ - θ k₂) = 0 := by
+    have him := congrArg im hratio
     rw [exp_I_mul] at him
-    simp only [Complex.add_im, Complex.mul_im, Complex.ofReal_re, Complex.ofReal_im,
-      Complex.I_re, Complex.I_im] at him
+    simp only [add_im, mul_im, ofReal_re, ofReal_im,
+      I_re, I_im] at him
     linarith
   have hk_eq : k₁ = k₂ := by
     by_contra hne
@@ -236,29 +241,29 @@ private lemma w_lines_disjoint {k₁ k₂ : Fin 12} {r₁ r₂ : ℝ} (hr₁ : r
     · have hpos : 0 < θ k₁ - θ k₂ := by
         unfold θ; push_cast
         have h1 : ((k₂.val : ℝ) + 1) ≤ (k₁.val : ℝ) := by exact_mod_cast hlt
-        have hpi := Real.pi_pos
+        have hpi := pi_pos
         nlinarith
       have hlt_pi : θ k₁ - θ k₂ < Real.pi := by
         unfold θ; push_cast
         have h1 : (k₁.val : ℝ) ≤ 11 := by exact_mod_cast Nat.lt_succ_iff.mp k₁.isLt
         have h2 : (0 : ℝ) ≤ (k₂.val : ℝ) := Nat.cast_nonneg _
-        have hpi := Real.pi_pos
+        have hpi := pi_pos
         nlinarith
       exact (Real.sin_pos_of_pos_of_lt_pi hpos hlt_pi).ne' hsin
     · have hgt : k₁.val < k₂.val := by omega
       have hpos : 0 < θ k₂ - θ k₁ := by
         unfold θ; push_cast
         have h1 : ((k₁.val : ℝ) + 1) ≤ (k₂.val : ℝ) := by exact_mod_cast hgt
-        have hpi := Real.pi_pos
+        have hpi := pi_pos
         nlinarith
       have hlt_pi : θ k₂ - θ k₁ < Real.pi := by
         unfold θ; push_cast
         have h1 : (k₂.val : ℝ) ≤ 11 := by exact_mod_cast Nat.lt_succ_iff.mp k₂.isLt
         have h2 : (0 : ℝ) ≤ (k₁.val : ℝ) := Nat.cast_nonneg _
-        have hpi := Real.pi_pos
+        have hpi := pi_pos
         nlinarith
-      have hsin' : Real.sin (θ k₂ - θ k₁) = 0 := by
-        rw [show θ k₂ - θ k₁ = -(θ k₁ - θ k₂) by ring, Real.sin_neg, hsin, neg_zero]
+      have hsin' : sin (θ k₂ - θ k₁) = 0 := by
+        rw [show θ k₂ - θ k₁ = -(θ k₁ - θ k₂) by ring, sin_neg, hsin, neg_zero]
       exact (Real.sin_pos_of_pos_of_lt_pi hpos hlt_pi).ne' hsin'
   subst hk_eq
   have hr_eq : r₁ = r₂ := by
@@ -282,33 +287,33 @@ private lemma zeroSet_finite (ε : ℝ) :
   refine Set.finite_iUnion fun k => Set.Finite.image _ ?_
   -- Build the real polynomial `P_k(r) = Im(f0(r * w k)) + ε` of degree 12!
   let Pk : Polynomial ℝ :=
-    Polynomial.C ε + ∑ j ∈ Finset.range 13,
+    Polynomial.C ε + ∑ j ∈ range 13,
       Polynomial.C ((f0.coeff j * w k ^ j).im) * Polynomial.X ^ j
   have hPk_eval : ∀ r : ℝ, Pk.eval r = (f0.eval ((r : ℂ) * w k)).im + ε := by
     intro r
     have hdeg_f0 : f0.natDegree ≤ 12 := by unfold f0; compute_degree!
     have hf0_eq : f0.eval ((r : ℂ) * w k) =
-        ∑ j ∈ Finset.range 13, f0.coeff j * ((r : ℂ) * w k) ^ j := by
+        ∑ j ∈ range 13, f0.coeff j * ((r : ℂ) * w k) ^ j := by
       rw [Polynomial.eval_eq_sum_range' (Nat.lt_succ_of_le hdeg_f0)]
     have him : (f0.eval ((r : ℂ) * w k)).im =
-        ∑ j ∈ Finset.range 13, (f0.coeff j * w k ^ j).im * r ^ j := by
-      rw [hf0_eq, Complex.im_sum]
-      apply Finset.sum_congr rfl
+        ∑ j ∈ range 13, (f0.coeff j * w k ^ j).im * r ^ j := by
+      rw [hf0_eq, im_sum]
+      apply sum_congr rfl
       intro j _
       rw [mul_pow, show f0.coeff j * ((r : ℂ) ^ j * w k ^ j) =
           (f0.coeff j * w k ^ j) * ((r ^ j : ℝ) : ℂ) by push_cast; ring]
-      simp only [Complex.mul_im, Complex.ofReal_re, Complex.ofReal_im]
+      simp only [mul_im, ofReal_re, ofReal_im]
       ring
-    simp only [Pk, Polynomial.eval_add, Polynomial.eval_C, Polynomial.eval_finsetSum,
-      Polynomial.eval_mul, Polynomial.eval_pow, Polynomial.eval_X, him]
+    simp only [Pk, eval_add, eval_C, Polynomial.eval_finsetSum,
+      eval_mul, eval_pow, eval_X, him]
     ring
   have hPk_ne : Pk ≠ 0 := by
     intro h0
     have hc12 : Pk.coeff 12 = 0 := by rw [h0]; simp
     have hcoeff12 : Pk.coeff 12 = (f0.coeff 12 * w k ^ 12).im := by
-      simp only [Pk, Polynomial.coeff_add, Polynomial.coeff_C, show (12 : ℕ) ≠ 0 by decide,
+      simp only [Pk, Polynomial.coeff_add, coeff_C, show (12 : ℕ) ≠ 0 by decide,
         if_false, zero_add, Polynomial.finsetSum_coeff, Polynomial.coeff_C_mul_X_pow]
-      rw [Finset.sum_ite_eq (Finset.range 13) 12]
+      rw [Finset.sum_ite_eq (range 13) 12]
       simp
     have hf0_12 : f0.coeff 12 = 1 := by
       have hf : f0 = Polynomial.X ^ 12 - g9 := by
@@ -318,55 +323,55 @@ private lemma zeroSet_finite (ε : ℝ) :
         apply Polynomial.coeff_eq_zero_of_natDegree_lt
         have : g9.natDegree ≤ 9 := by unfold g9; compute_degree!
         omega
-      rw [hf, Polynomial.coeff_sub, Polynomial.coeff_X_pow_self, hg9_12, sub_zero]
+      rw [hf, coeff_sub, Polynomial.coeff_X_pow_self, hg9_12, sub_zero]
     rw [hcoeff12, hf0_12, one_mul, w_pow_12] at hc12
     have him12 : (Complex.I * ((-1 : ℝ) ^ k.val : ℂ)).im = (-1 : ℝ) ^ k.val := by
-      rw [← Complex.ofReal_pow]
-      simp only [Complex.mul_im, Complex.I_re, Complex.I_im, Complex.ofReal_re, Complex.ofReal_im]
+      rw [← ofReal_pow]
+      simp only [mul_im, I_re, I_im, ofReal_re, ofReal_im]
       ring
     rw [him12] at hc12
     exact pow_ne_zero k.val (by norm_num : (-1 : ℝ) ≠ 0) hc12
   have hroots : {r : ℝ | (f0.eval ((r : ℂ) * w k)).im + ε = 0} = {r : ℝ | Pk.IsRoot r} := by
-    ext r; simp [Polynomial.IsRoot, hPk_eval]
+    ext r; simp [IsRoot, hPk_eval]
   rw [hroots]
   exact Polynomial.finite_setOfPred_isRoot hPk_ne
 
 /-! ### Polar factorization of `f0(r * w k)` via `Real.arctan` -/
 
 private noncomputable def z1 : ℂ := 1
-private noncomputable def zp : ℂ := -5 + Complex.I * (Real.sqrt 30 : ℂ)
-private noncomputable def zm : ℂ := -5 - Complex.I * (Real.sqrt 30 : ℂ)
+private noncomputable def zp : ℂ := -5 + Complex.I * (sqrt 30 : ℂ)
+private noncomputable def zm : ℂ := -5 - Complex.I * (sqrt 30 : ℂ)
 
 private lemma f0_eval_factor (z : ℂ) :
     f0.eval z = (z - z1) ^ 10 * (z - zp) * (z - zm) := by
-  have h30 : ((Real.sqrt 30 : ℝ) : ℂ) ^ 2 = 30 := by
-    rw [← Complex.ofReal_pow, Real.sq_sqrt (by norm_num)]
+  have h30 : ((sqrt 30 : ℝ) : ℂ) ^ 2 = 30 := by
+    rw [← ofReal_pow, sq_sqrt (by norm_num)]
     norm_num
   have hquad : (z - zp) * (z - zm) = z ^ 2 + 10 * z + 55 := by
     unfold zp zm
-    calc (z - (-5 + Complex.I * (Real.sqrt 30 : ℂ))) *
-          (z - (-5 - Complex.I * (Real.sqrt 30 : ℂ)))
-        = (z + 5) ^ 2 - Complex.I ^ 2 * ((Real.sqrt 30 : ℝ) : ℂ) ^ 2 := by ring
-      _ = (z + 5) ^ 2 - (-1) * 30 := by rw [Complex.I_sq, h30]
+    calc (z - (-5 + Complex.I * (sqrt 30 : ℂ))) *
+          (z - (-5 - Complex.I * (sqrt 30 : ℂ)))
+        = (z + 5) ^ 2 - Complex.I ^ 2 * ((sqrt 30 : ℝ) : ℂ) ^ 2 := by ring
+      _ = (z + 5) ^ 2 - (-1) * 30 := by rw [I_sq, h30]
       _ = z ^ 2 + 10 * z + 55 := by ring
   unfold f0 z1
-  simp only [Polynomial.eval_mul, Polynomial.eval_pow, Polynomial.eval_sub,
-    Polynomial.eval_add, Polynomial.eval_X, Polynomial.eval_one, Polynomial.eval_ofNat]
+  simp only [eval_mul, eval_pow, eval_sub,
+    eval_add, eval_X, eval_one, Polynomial.eval_ofNat]
   rw [mul_assoc, hquad]
 
 private noncomputable def rotRe (z0 : ℂ) (t : ℝ) : ℝ :=
-  z0.re * Real.cos t + z0.im * Real.sin t
+  z0.re * cos t + z0.im * sin t
 
 private noncomputable def rotIm (z0 : ℂ) (t : ℝ) : ℝ :=
-  -z0.re * Real.sin t + z0.im * Real.cos t
+  -z0.re * sin t + z0.im * cos t
 
 private lemma linear_polar (z0 : ℂ) (t r : ℝ) (hb : rotIm z0 t ≠ 0) :
     let a := rotRe z0 t
     let b := rotIm z0 t
     let s : ℝ := if 0 < b then 1 else -1
     (r : ℂ) * Complex.exp (Complex.I * (t : ℂ)) - z0 =
-      ((Real.sqrt ((r - a) ^ 2 + b ^ 2) : ℝ) : ℂ) *
-        Complex.exp (Complex.I * ((t + s * (Real.arctan ((r - a) / |b|) - Real.pi / 2) : ℝ) : ℂ)) := by
+      ((sqrt ((r - a) ^ 2 + b ^ 2) : ℝ) : ℂ) *
+        Complex.exp (Complex.I * ((t + s * (arctan ((r - a) / |b|) - Real.pi / 2) : ℝ) : ℂ)) := by
   intro a b s
   have hb_pos : 0 < |b| := abs_pos.mpr hb
   have hsb : s * |b| = b := by
@@ -379,13 +384,13 @@ private lemma linear_polar (z0 : ℂ) (t r : ℝ) (hb : rotIm z0 t ≠ 0) :
   have hz0_eq : z0 = ((a : ℂ) + Complex.I * (b : ℂ)) * Complex.exp (Complex.I * (t : ℂ)) := by
     rw [exp_I_mul]
     apply Complex.ext
-    · simp only [Complex.mul_re, Complex.add_re, Complex.I_re, Complex.I_im,
-        Complex.ofReal_re, Complex.ofReal_im, Complex.mul_im, Complex.add_im]
+    · simp only [mul_re, add_re, I_re, I_im,
+        ofReal_re, ofReal_im, mul_im, add_im]
       dsimp [a, b, rotRe, rotIm]
       have hc := Real.sin_sq_add_cos_sq t
       linear_combination -z0.re * hc
-    · simp only [Complex.mul_im, Complex.add_im, Complex.I_re, Complex.I_im,
-        Complex.ofReal_re, Complex.ofReal_im, Complex.mul_re, Complex.add_re]
+    · simp only [mul_im, add_im, I_re, I_im,
+        ofReal_re, ofReal_im, mul_re, add_re]
       dsimp [a, b, rotRe, rotIm]
       have hc := Real.sin_sq_add_cos_sq t
       linear_combination -z0.im * hc
@@ -395,8 +400,8 @@ private lemma linear_polar (z0 : ℂ) (t r : ℝ) (hb : rotIm z0 t ≠ 0) :
     push_cast; ring
   rw [hstep1]
   have hexp_split :
-      Complex.exp (Complex.I * ((t + s * (Real.arctan ((r - a) / |b|) - Real.pi / 2) : ℝ) : ℂ)) =
-      Complex.exp (Complex.I * ((s * (Real.arctan ((r - a) / |b|) - Real.pi / 2) : ℝ) : ℂ)) *
+      Complex.exp (Complex.I * ((t + s * (arctan ((r - a) / |b|) - Real.pi / 2) : ℝ) : ℂ)) =
+      Complex.exp (Complex.I * ((s * (arctan ((r - a) / |b|) - Real.pi / 2) : ℝ) : ℂ)) *
         Complex.exp (Complex.I * (t : ℂ)) := by
     rw [← Complex.exp_add]
     congr 1; push_cast; ring
@@ -404,7 +409,7 @@ private lemma linear_polar (z0 : ℂ) (t r : ℝ) (hb : rotIm z0 t ≠ 0) :
   congr 1
   -- Show `(r - a) - I * b = √((r-a)^2 + b^2) * exp(I * s * (arctan((r-a)/|b|) - π/2))`!
   let u : ℝ := (r - a) / |b|
-  have hsqrt_eq : Real.sqrt ((r - a) ^ 2 + b ^ 2) = |b| * Real.sqrt (1 + u ^ 2) := by
+  have hsqrt_eq : sqrt ((r - a) ^ 2 + b ^ 2) = |b| * sqrt (1 + u ^ 2) := by
     have hu : (r - a) ^ 2 + b ^ 2 = |b| ^ 2 * (1 + u ^ 2) := by
       dsimp [u]
       have hne : |b| ≠ 0 := hb_pos.ne'
@@ -412,79 +417,79 @@ private lemma linear_polar (z0 : ℂ) (t r : ℝ) (hb : rotIm z0 t ≠ 0) :
       rw [sq_abs]
       ring
     rw [hu, Real.sqrt_mul (sq_nonneg |b|), Real.sqrt_sq hb_pos.le]
-  have hden_pos : 0 < Real.sqrt (1 + u ^ 2) := Real.sqrt_pos.mpr (by positivity)
-  have hcos_val : Real.cos (s * (Real.arctan u - Real.pi / 2)) = u / Real.sqrt (1 + u ^ 2) := by
-    have h1 : Real.cos (s * (Real.arctan u - Real.pi / 2)) =
-        Real.cos (Real.arctan u - Real.pi / 2) := by
+  have hden_pos : 0 < sqrt (1 + u ^ 2) := sqrt_pos.mpr (by positivity)
+  have hcos_val : cos (s * (arctan u - Real.pi / 2)) = u / sqrt (1 + u ^ 2) := by
+    have h1 : cos (s * (arctan u - Real.pi / 2)) =
+        cos (arctan u - Real.pi / 2) := by
       dsimp [s]; split_ifs
       · rw [one_mul]
       · rw [neg_one_mul, Real.cos_neg]
     rw [h1, Real.cos_sub_pi_div_two, Real.sin_arctan]
-  have hsin_val : Real.sin (s * (Real.arctan u - Real.pi / 2)) =
-      -s / Real.sqrt (1 + u ^ 2) := by
-    have h1 : Real.sin (s * (Real.arctan u - Real.pi / 2)) =
-        s * Real.sin (Real.arctan u - Real.pi / 2) := by
+  have hsin_val : sin (s * (arctan u - Real.pi / 2)) =
+      -s / sqrt (1 + u ^ 2) := by
+    have h1 : sin (s * (arctan u - Real.pi / 2)) =
+        s * sin (arctan u - Real.pi / 2) := by
       dsimp [s]; split_ifs
       · rw [one_mul, one_mul]
-      · rw [neg_one_mul, Real.sin_neg, neg_one_mul]
+      · rw [neg_one_mul, sin_neg, neg_one_mul]
     rw [h1, Real.sin_sub_pi_div_two, Real.cos_arctan]
     ring
   rw [exp_I_mul, hcos_val, hsin_val, hsqrt_eq]
   apply Complex.ext
-  · simp only [Complex.sub_re, Complex.mul_re, Complex.I_re, Complex.I_im,
-      Complex.ofReal_re, Complex.ofReal_im, Complex.add_re]
+  · simp only [sub_re, mul_re, I_re, I_im,
+      ofReal_re, ofReal_im, add_re]
     dsimp [u]
     have hne1 : |b| ≠ 0 := hb_pos.ne'
-    have hne2 : Real.sqrt (1 + ((r - a) / |b|) ^ 2) ≠ 0 := hden_pos.ne'
+    have hne2 : sqrt (1 + ((r - a) / |b|) ^ 2) ≠ 0 := hden_pos.ne'
     field_simp [hne1, hne2]
     ring
-  · simp only [Complex.sub_im, Complex.mul_im, Complex.I_re, Complex.I_im,
-      Complex.ofReal_re, Complex.ofReal_im, Complex.add_im]
-    have hne2 : Real.sqrt (1 + u ^ 2) ≠ 0 := hden_pos.ne'
+  · simp only [sub_im, mul_im, I_re, I_im,
+      ofReal_re, ofReal_im, add_im]
+    have hne2 : sqrt (1 + u ^ 2) ≠ 0 := hden_pos.ne'
     field_simp [hne2]
     nlinarith [hsb]
 
 /-! ### Exact signs of `rotIm` on all 12 lines `L_k` -/
 
-private lemma sin_θ_pos (k : Fin 12) : 0 < Real.sin (θ k) := by
+private lemma sin_θ_pos (k : Fin 12) : 0 < sin (θ k) := by
   apply Real.sin_pos_of_pos_of_lt_pi
   · unfold θ; positivity
   · unfold θ
     have hk : ((2 * k.val + 1 : ℕ) : ℝ) < 24 := by
       have : 2 * k.val + 1 < 24 := by omega
       exact_mod_cast this
-    have hpi := Real.pi_pos
+    have hpi := pi_pos
     nlinarith
 
 private lemma rotIm_z1_neg (k : Fin 12) : rotIm z1 (θ k) < 0 := by
   unfold rotIm z1
-  simp only [Complex.one_re, Complex.one_im, zero_mul, add_zero]
+  simp only [one_re, one_im, zero_mul, add_zero]
   linarith [sin_θ_pos k]
 
-private lemma cos_7pi_div_12_lt : Real.cos (7 * Real.pi / 12) < -(1 : ℝ) / 11 := by
+private lemma cos_7pi_div_12_lt : cos (7 * Real.pi / 12) < -(1 : ℝ) / 11 := by
   have hsplit : 7 * Real.pi / 12 = Real.pi / 3 + Real.pi / 4 := by ring
-  rw [hsplit, Real.cos_add, Real.cos_pi_div_three, Real.cos_pi_div_four,
+  rw [hsplit, cos_add, Real.cos_pi_div_three, Real.cos_pi_div_four,
     Real.sin_pi_div_three, Real.sin_pi_div_four]
-  have h2 : (0 : ℝ) < Real.sqrt 2 := Real.sqrt_pos.mpr (by norm_num)
-  have h3 : (0 : ℝ) < Real.sqrt 3 := Real.sqrt_pos.mpr (by norm_num)
-  have h2sq : Real.sqrt 2 ^ 2 = 2 := Real.sq_sqrt (by norm_num)
-  have h3sq : Real.sqrt 3 ^ 2 = 3 := Real.sq_sqrt (by norm_num)
+  have h2 : (0 : ℝ) < sqrt 2 := sqrt_pos.mpr (by norm_num)
+  have h3 : (0 : ℝ) < sqrt 3 := sqrt_pos.mpr (by norm_num)
+  have h2sq : sqrt 2 ^ 2 = 2 := sq_sqrt (by norm_num)
+  have h3sq : sqrt 3 ^ 2 = 3 := sq_sqrt (by norm_num)
   -- Need `(1/2)*(√2/2) - (√3/2)*(√2/2) < -1/11`, i.e., `11 * √2 * (√3 - 1) > 4`!
   -- Square: `121 * 2 * (4 - 2√3) = 968 - 484√3 > 16 ↔ 484√3 < 952 ↔ 484^2 * 3 = 702768 < 906304 = 952^2`!
-  have h484 : 484 * Real.sqrt 3 < 952 := by nlinarith
-  have hsq : (11 * (Real.sqrt 3 - 1) * Real.sqrt 2) ^ 2 > 16 := by
-    have : (11 * (Real.sqrt 3 - 1) * Real.sqrt 2) ^ 2 = 968 - 484 * Real.sqrt 3 := by
+  have h484 : 484 * sqrt 3 < 952 := by nlinarith
+  have hsq : (11 * (sqrt 3 - 1) * sqrt 2) ^ 2 > 16 := by
+    have : (11 * (sqrt 3 - 1) * sqrt 2) ^ 2 = 968 - 484 * sqrt 3 := by
       nlinarith [h2sq, h3sq]
     linarith
-  have hpos : 0 < 11 * (Real.sqrt 3 - 1) * Real.sqrt 2 := by
-    have : (1 : ℝ) < Real.sqrt 3 := by nlinarith
+  have hpos : 0 < 11 * (sqrt 3 - 1) * sqrt 2 := by
+    have : (1 : ℝ) < sqrt 3 := by nlinarith
     positivity
-  have hgt4 : 4 < 11 * (Real.sqrt 3 - 1) * Real.sqrt 2 := by nlinarith
+  have hgt4 : 4 < 11 * (sqrt 3 - 1) * sqrt 2 := by nlinarith
   linarith
 
 private lemma outer_cos_2θ_pos (k : Fin 12) (hk : k.val ≤ 2 ∨ 9 ≤ k.val) :
-    0 < Real.cos (2 * θ k) := by
-  have hpi := Real.pi_pos
+    0 < cos (2 * θ k) := by
+  have hpi := pi_pos
   rcases hk with hle | hge
   · apply Real.cos_pos_of_mem_Ioo
     refine ⟨?_, ?_⟩
@@ -493,7 +498,7 @@ private lemma outer_cos_2θ_pos (k : Fin 12) (hk : k.val ≤ 2 ∨ 9 ≤ k.val) 
     · unfold θ
       have : ((2 * k.val + 1 : ℕ) : ℝ) ≤ 5 := by exact_mod_cast (show 2 * k.val + 1 ≤ 5 by omega)
       nlinarith
-  · have hsym : Real.cos (2 * θ k) = Real.cos (2 * Real.pi - 2 * θ k) := by
+  · have hsym : cos (2 * θ k) = cos (2 * Real.pi - 2 * θ k) := by
       rw [Real.cos_two_pi_sub]
     rw [hsym]
     apply Real.cos_pos_of_mem_Ioo
@@ -506,8 +511,8 @@ private lemma outer_cos_2θ_pos (k : Fin 12) (hk : k.val ≤ 2 ∨ 9 ≤ k.val) 
       nlinarith
 
 private lemma inner_cos_2θ_lt (k : Fin 12) (hk : 3 ≤ k.val ∧ k.val ≤ 8) :
-    Real.cos (2 * θ k) < -(1 : ℝ) / 11 := by
-  have hpi := Real.pi_pos
+    cos (2 * θ k) < -(1 : ℝ) / 11 := by
+  have hpi := pi_pos
   by_cases hle5 : k.val ≤ 5
   · -- `7π/12 ≤ 2θ k ≤ 11π/12 < π`, where `cos` is decreasing!
     have h1 : 7 * Real.pi / 12 ≤ 2 * θ k := by
@@ -518,12 +523,12 @@ private lemma inner_cos_2θ_lt (k : Fin 12) (hk : 3 ≤ k.val ∧ k.val ≤ 8) :
       unfold θ
       have : ((2 * k.val + 1 : ℕ) : ℝ) ≤ 11 := by exact_mod_cast (show 2 * k.val + 1 ≤ 11 by omega)
       nlinarith
-    have hdec : Real.cos (2 * θ k) ≤ Real.cos (7 * Real.pi / 12) :=
+    have hdec : cos (2 * θ k) ≤ cos (7 * Real.pi / 12) :=
       Real.strictAntiOn_cos.antitoneOn
         ⟨by linarith, by linarith⟩ ⟨by linarith, h2⟩ h1
     exact lt_of_le_of_lt hdec cos_7pi_div_12_lt
   · -- `13π/12 ≤ 2θ k ≤ 17π/12`: reflect via `cos(2π - x) = cos x` into `[7π/12, 11π/12]`!
-    have hsym : Real.cos (2 * θ k) = Real.cos (2 * Real.pi - 2 * θ k) := by
+    have hsym : cos (2 * θ k) = cos (2 * Real.pi - 2 * θ k) := by
       rw [Real.cos_two_pi_sub]
     rw [hsym]
     have h1 : 7 * Real.pi / 12 ≤ 2 * Real.pi - 2 * θ k := by
@@ -534,7 +539,7 @@ private lemma inner_cos_2θ_lt (k : Fin 12) (hk : 3 ≤ k.val ∧ k.val ≤ 8) :
       unfold θ
       have : (13 : ℝ) ≤ ((2 * k.val + 1 : ℕ) : ℝ) := by exact_mod_cast (show 13 ≤ 2 * k.val + 1 by omega)
       nlinarith
-    have hdec : Real.cos (2 * Real.pi - 2 * θ k) ≤ Real.cos (7 * Real.pi / 12) :=
+    have hdec : cos (2 * Real.pi - 2 * θ k) ≤ cos (7 * Real.pi / 12) :=
       Real.strictAntiOn_cos.antitoneOn
         ⟨by linarith, by linarith⟩ ⟨by linarith, h2⟩ h1
     exact lt_of_le_of_lt hdec cos_7pi_div_12_lt
@@ -542,20 +547,20 @@ private lemma inner_cos_2θ_lt (k : Fin 12) (hk : 3 ≤ k.val ∧ k.val ≤ 8) :
 private lemma rotIm_zp_zm_outer (k : Fin 12) (hk : k.val ≤ 2 ∨ 9 ≤ k.val) :
     (0 < rotIm zp (θ k) ∧ rotIm zm (θ k) < 0) ∨ (rotIm zp (θ k) < 0 ∧ 0 < rotIm zm (θ k)) := by
   have hcos2 := outer_cos_2θ_pos k hk
-  have h2 : Real.cos (2 * θ k) = Real.cos (θ k) ^ 2 - Real.sin (θ k) ^ 2 := Real.cos_two_mul' (θ k)
-  have hsc : Real.sin (θ k) ^ 2 < Real.cos (θ k) ^ 2 := by linarith
-  have h30 : Real.sqrt 30 ^ 2 = 30 := Real.sq_sqrt (by norm_num)
-  have h30_pos : 0 < Real.sqrt 30 := Real.sqrt_pos.mpr (by norm_num)
-  have hsin_pos : 0 < Real.sin (θ k) := sin_θ_pos k
-  have hbp : rotIm zp (θ k) = 5 * Real.sin (θ k) + Real.sqrt 30 * Real.cos (θ k) := by
+  have h2 : cos (2 * θ k) = cos (θ k) ^ 2 - sin (θ k) ^ 2 := Real.cos_two_mul' (θ k)
+  have hsc : sin (θ k) ^ 2 < cos (θ k) ^ 2 := by linarith
+  have h30 : sqrt 30 ^ 2 = 30 := sq_sqrt (by norm_num)
+  have h30_pos : 0 < sqrt 30 := sqrt_pos.mpr (by norm_num)
+  have hsin_pos : 0 < sin (θ k) := sin_θ_pos k
+  have hbp : rotIm zp (θ k) = 5 * sin (θ k) + sqrt 30 * cos (θ k) := by
     unfold rotIm zp; simp
-  have hbm : rotIm zm (θ k) = 5 * Real.sin (θ k) - Real.sqrt 30 * Real.cos (θ k) := by
+  have hbm : rotIm zm (θ k) = 5 * sin (θ k) - sqrt 30 * cos (θ k) := by
     unfold rotIm zm; simp; ring
   have hprod : rotIm zp (θ k) * rotIm zm (θ k) < 0 := by
     rw [hbp, hbm]
-    have : (5 * Real.sin (θ k) + Real.sqrt 30 * Real.cos (θ k)) *
-        (5 * Real.sin (θ k) - Real.sqrt 30 * Real.cos (θ k)) =
-        25 * Real.sin (θ k) ^ 2 - 30 * Real.cos (θ k) ^ 2 := by nlinarith [h30]
+    have : (5 * sin (θ k) + sqrt 30 * cos (θ k)) *
+        (5 * sin (θ k) - sqrt 30 * cos (θ k)) =
+        25 * sin (θ k) ^ 2 - 30 * cos (θ k) ^ 2 := by nlinarith [h30]
     nlinarith
   by_cases hp : 0 < rotIm zp (θ k)
   · left; exact ⟨hp, by nlinarith⟩
@@ -569,19 +574,19 @@ private lemma rotIm_zp_zm_outer (k : Fin 12) (hk : k.val ≤ 2 ∨ 9 ≤ k.val) 
 private lemma rotIm_zp_zm_inner (k : Fin 12) (hk : 3 ≤ k.val ∧ k.val ≤ 8) :
     0 < rotIm zp (θ k) ∧ 0 < rotIm zm (θ k) := by
   have hcos2 := inner_cos_2θ_lt k hk
-  have h2 : Real.cos (2 * θ k) = Real.cos (θ k) ^ 2 - Real.sin (θ k) ^ 2 := Real.cos_two_mul' (θ k)
-  have h1 : Real.sin (θ k) ^ 2 + Real.cos (θ k) ^ 2 = 1 := Real.sin_sq_add_cos_sq (θ k)
-  have h30 : Real.sqrt 30 ^ 2 = 30 := Real.sq_sqrt (by norm_num)
-  have hsin_pos : 0 < Real.sin (θ k) := sin_θ_pos k
-  have hbp : rotIm zp (θ k) = 5 * Real.sin (θ k) + Real.sqrt 30 * Real.cos (θ k) := by
+  have h2 : cos (2 * θ k) = cos (θ k) ^ 2 - sin (θ k) ^ 2 := Real.cos_two_mul' (θ k)
+  have h1 : sin (θ k) ^ 2 + cos (θ k) ^ 2 = 1 := Real.sin_sq_add_cos_sq (θ k)
+  have h30 : sqrt 30 ^ 2 = 30 := sq_sqrt (by norm_num)
+  have hsin_pos : 0 < sin (θ k) := sin_θ_pos k
+  have hbp : rotIm zp (θ k) = 5 * sin (θ k) + sqrt 30 * cos (θ k) := by
     unfold rotIm zp; simp
-  have hbm : rotIm zm (θ k) = 5 * Real.sin (θ k) - Real.sqrt 30 * Real.cos (θ k) := by
+  have hbm : rotIm zm (θ k) = 5 * sin (θ k) - sqrt 30 * cos (θ k) := by
     unfold rotIm zm; simp; ring
   have hprod : 0 < rotIm zp (θ k) * rotIm zm (θ k) := by
     rw [hbp, hbm]
-    have : (5 * Real.sin (θ k) + Real.sqrt 30 * Real.cos (θ k)) *
-        (5 * Real.sin (θ k) - Real.sqrt 30 * Real.cos (θ k)) =
-        25 * Real.sin (θ k) ^ 2 - 30 * Real.cos (θ k) ^ 2 := by nlinarith [h30]
+    have : (5 * sin (θ k) + sqrt 30 * cos (θ k)) *
+        (5 * sin (θ k) - sqrt 30 * cos (θ k)) =
+        25 * sin (θ k) ^ 2 - 30 * cos (θ k) ^ 2 := by nlinarith [h30]
     nlinarith
   have hsum : 0 < rotIm zp (θ k) + rotIm zm (θ k) := by
     rw [hbp, hbm]; linarith
@@ -605,17 +610,17 @@ private lemma exists_roots_of_angle_limits
     (hε : 0 < ε) (hN : 1 ≤ N)
     (hΘ_cont : Continuous Θ) (hR_cont : Continuous R)
     (hR_lb : ∀ r : ℝ, 4 * ε ≤ R r)
-    (hTop : Filter.Tendsto Θ Filter.atTop (nhds ((k : ℝ) * Real.pi + Real.pi / 2)))
-    (hBot : Filter.Tendsto Θ Filter.atBot (nhds (((k + N : ℕ) : ℝ) * Real.pi + Real.pi / 2))) :
-    ∃ S : Finset ℝ, S.card = N ∧ ∀ r ∈ S, R r * Real.sin (Θ r) + ε = 0 := by
-  have hpi : 0 < Real.pi := Real.pi_pos
+    (hTop : Tendsto Θ atTop (nhds ((k : ℝ) * Real.pi + Real.pi / 2)))
+    (hBot : Tendsto Θ atBot (nhds (((k + N : ℕ) : ℝ) * Real.pi + Real.pi / 2))) :
+    ∃ S : Finset ℝ, S.card = N ∧ ∀ r ∈ S, R r * sin (Θ r) + ε = 0 := by
+  have hpi : 0 < Real.pi := pi_pos
   -- Step 1: Pick `M_hi` with `|Θ M_hi - (k*π + π/2)| < π/3`, and `M_lo < M_hi` with `|Θ M_lo - ((k+N)*π + π/2)| < π/3`.
-  have hhi_ev : ∀ᶠ r in Filter.atTop,
+  have hhi_ev : ∀ᶠ r in atTop,
       Θ r ∈ Set.Ioo ((k : ℝ) * Real.pi + Real.pi / 2 - Real.pi / 3)
         ((k : ℝ) * Real.pi + Real.pi / 2 + Real.pi / 3) :=
     hTop.eventually (Ioo_mem_nhds (by linarith) (by linarith))
   obtain ⟨M_hi, hM_hi⟩ := hhi_ev.exists
-  have hlo_ev : ∀ᶠ r in Filter.atBot,
+  have hlo_ev : ∀ᶠ r in atBot,
       Θ r ∈ Set.Ioo (((k + N : ℕ) : ℝ) * Real.pi + Real.pi / 2 - Real.pi / 3)
         (((k + N : ℕ) : ℝ) * Real.pi + Real.pi / 2 + Real.pi / 3) ∧ r < M_hi :=
     (hBot.eventually (Ioo_mem_nhds (by linarith) (by linarith))).and (Filter.eventually_lt_atBot M_hi)
@@ -725,34 +730,34 @@ private lemma exists_roots_of_angle_limits
             exact ⟨fun h => by omega, fun _ _ => by rw [hj_eq]; exact hx_eq, fun h => by omega⟩
   rcases hchain N (le_refl N) with ⟨seq, _, hinc, _, hval⟩
   -- Step 3: At every `j : Fin (N + 1)`, `(-1)^(k + N - j) * (R (seq j) * sin (Θ (seq j)) + ε) > 0`!
-  let g : ℝ → ℝ := fun r => R r * Real.sin (Θ r) + ε
+  let g : ℝ → ℝ := fun r => R r * sin (Θ r) + ε
   have hg_cont : Continuous g := (hR_cont.mul (Real.continuous_sin.comp hΘ_cont)).add continuous_const
   have hsign : ∀ j : Fin (N + 1), 0 < (-1 : ℝ) ^ (k + N - j.val) * g (seq j) := by
     intro j
-    have hsin_lb : (1 : ℝ) / 2 ≤ (-1 : ℝ) ^ (k + N - j.val) * Real.sin (Θ (seq j)) := by
+    have hsin_lb : (1 : ℝ) / 2 ≤ (-1 : ℝ) ^ (k + N - j.val) * sin (Θ (seq j)) := by
       have hv := hval j
       have hcos_near : ∀ (m : ℕ) (x : ℝ),
           x ∈ Set.Ioo ((m : ℝ) * Real.pi + Real.pi / 2 - Real.pi / 3)
             ((m : ℝ) * Real.pi + Real.pi / 2 + Real.pi / 3) →
-          (1 : ℝ) / 2 ≤ (-1 : ℝ) ^ m * Real.sin x := by
+          (1 : ℝ) / 2 ≤ (-1 : ℝ) ^ m * sin x := by
         intro m x hx
         let δ := x - ((m : ℝ) * Real.pi + Real.pi / 2)
         have hδ_abs : |δ| ≤ Real.pi / 3 := by
           dsimp [δ]
           rw [abs_le]; constructor <;> linarith [hx.1, hx.2]
-        have hsin_x : Real.sin x = (-1 : ℝ) ^ m * Real.cos δ := by
+        have hsin_x : sin x = (-1 : ℝ) ^ m * cos δ := by
           have hx_eq : x = (δ + (m : ℝ) * Real.pi) + Real.pi / 2 := by dsimp [δ]; ring
-          rw [hx_eq, Real.sin_add_pi_div_two, Real.cos_add, Real.cos_nat_mul_pi,
+          rw [hx_eq, Real.sin_add_pi_div_two, cos_add, Real.cos_nat_mul_pi,
             Real.sin_nat_mul_pi, mul_zero, sub_zero, mul_comm]
-        have hcos_lb : (1 : ℝ) / 2 ≤ Real.cos δ := by
+        have hcos_lb : (1 : ℝ) / 2 ≤ cos δ := by
           rw [← Real.cos_pi_div_three, ← Real.cos_abs δ]
           exact Real.strictAntiOn_cos.antitoneOn
             ⟨abs_nonneg δ, by linarith⟩ ⟨by linarith, by linarith⟩ hδ_abs
         have hsq : (-1 : ℝ) ^ m * (-1 : ℝ) ^ m = 1 := by
           rw [← mul_pow]; norm_num
-        calc (1 : ℝ) / 2 ≤ Real.cos δ := hcos_lb
-          _ = (-1 : ℝ) ^ m * ((-1 : ℝ) ^ m * Real.cos δ) := by nlinarith [hsq]
-          _ = (-1 : ℝ) ^ m * Real.sin x := by rw [hsin_x]
+        calc (1 : ℝ) / 2 ≤ cos δ := hcos_lb
+          _ = (-1 : ℝ) ^ m * ((-1 : ℝ) ^ m * cos δ) := by nlinarith [hsq]
+          _ = (-1 : ℝ) ^ m * sin x := by rw [hsin_x]
       by_cases hj0 : j.val = 0
       · have hmem := hv.1 hj0
         have heq : k + N - j.val = k + N := by omega
@@ -769,7 +774,7 @@ private lemma exists_roots_of_angle_limits
     have hR := hR_lb (seq j)
     have hpm : |(-1 : ℝ) ^ (k + N - j.val)| = 1 := by simp
     have h1 : (-1 : ℝ) ^ (k + N - j.val) * g (seq j) =
-        R (seq j) * ((-1 : ℝ) ^ (k + N - j.val) * Real.sin (Θ (seq j))) +
+        R (seq j) * ((-1 : ℝ) ^ (k + N - j.val) * sin (Θ (seq j))) +
         (-1 : ℝ) ^ (k + N - j.val) * ε := by dsimp [g]; ring
     have h2 : -ε ≤ (-1 : ℝ) ^ (k + N - j.val) * ε := by
       have : -1 ≤ (-1 : ℝ) ^ (k + N - j.val) := by
@@ -843,10 +848,10 @@ private lemma exists_roots_of_angle_limits
       have h3 : seq ⟨j.val + 1, by omega⟩ ≤ seq ⟨i.val, by omega⟩ :=
         hseq_mono.monotone (show (⟨j.val + 1, by omega⟩ : Fin (N + 1)) ≤ ⟨i.val, by omega⟩ from hgt)
       linarith
-  refine ⟨Finset.univ.image root, ?_, ?_⟩
+  refine ⟨univ.image root, ?_, ?_⟩
   · rw [Finset.card_image_of_injective _ hroot_inj, Finset.card_univ, Fintype.card_fin]
   · intro r hr
-    rcases Finset.mem_image.mp hr with ⟨i, _, rfl⟩
+    rcases mem_image.mp hr with ⟨i, _, rfl⟩
     exact hroot_eq i
 
 /-! ### Putting all 12 lines together: 108 distinct zeros > 106 -/
@@ -863,12 +868,12 @@ private lemma lineRadLB_pos (k : Fin 12) : 0 < lineRadLB k := by
   positivity
 
 private noncomputable def eps0 : ℝ :=
-  (1 / 4 : ℝ) * (Finset.univ.inf' Finset.univ_nonempty lineRadLB)
+  (1 / 4 : ℝ) * (univ.inf' univ_nonempty lineRadLB)
 
 private lemma eps0_pos : 0 < eps0 := by
   unfold eps0
-  have hinf : 0 < Finset.univ.inf' Finset.univ_nonempty lineRadLB :=
-    (Finset.lt_inf'_iff Finset.univ_nonempty).mpr (fun k _ => lineRadLB_pos k)
+  have hinf : 0 < univ.inf' univ_nonempty lineRadLB :=
+    (Finset.lt_inf'_iff univ_nonempty).mpr (fun k _ => lineRadLB_pos k)
   linarith
 
 private lemma lineRadLB_ge_4eps (k : Fin 12) : 4 * eps0 ≤ lineRadLB k := by
@@ -893,15 +898,15 @@ private lemma line_roots_exists (k : Fin 12) :
   let sp : ℝ := if 0 < bp then 1 else -1
   let sm : ℝ := if 0 < bm then 1 else -1
   let R : ℝ → ℝ := fun r =>
-    Real.sqrt ((r - a1) ^ 2 + b1 ^ 2) ^ 10 *
-    Real.sqrt ((r - ap) ^ 2 + bp ^ 2) *
-    Real.sqrt ((r - am) ^ 2 + bm ^ 2)
+    sqrt ((r - a1) ^ 2 + b1 ^ 2) ^ 10 *
+    sqrt ((r - ap) ^ 2 + bp ^ 2) *
+    sqrt ((r - am) ^ 2 + bm ^ 2)
   let Θ : ℝ → ℝ := fun r =>
     12 * θ k +
-    10 * (s1 * (Real.arctan ((r - a1) / |b1|) - Real.pi / 2)) +
-    sp * (Real.arctan ((r - ap) / |bp|) - Real.pi / 2) +
-    sm * (Real.arctan ((r - am) / |bm|) - Real.pi / 2)
-  have hf_im : ∀ r : ℝ, (f0.eval ((r : ℂ) * w k)).im = R r * Real.sin (Θ r) := by
+    10 * (s1 * (arctan ((r - a1) / |b1|) - Real.pi / 2)) +
+    sp * (arctan ((r - ap) / |bp|) - Real.pi / 2) +
+    sm * (arctan ((r - am) / |bm|) - Real.pi / 2)
+  have hf_im : ∀ r : ℝ, (f0.eval ((r : ℂ) * w k)).im = R r * sin (Θ r) := by
     intro r
     rw [f0_eval_factor]
     have h1 := linear_polar z1 (θ k) r hb1
@@ -912,34 +917,34 @@ private lemma line_roots_exists (k : Fin 12) :
         ((r : ℂ) * Complex.exp (Complex.I * (θ k : ℂ)) - zm)).im = _
     rw [h1, hp, hm]
     have hprod :
-        (((Real.sqrt ((r - a1) ^ 2 + b1 ^ 2) : ℝ) : ℂ) *
-          Complex.exp (Complex.I * ((θ k + s1 * (Real.arctan ((r - a1) / |b1|) - Real.pi / 2) : ℝ) : ℂ))) ^ 10 *
-        (((Real.sqrt ((r - ap) ^ 2 + bp ^ 2) : ℝ) : ℂ) *
-          Complex.exp (Complex.I * ((θ k + sp * (Real.arctan ((r - ap) / |bp|) - Real.pi / 2) : ℝ) : ℂ))) *
-        (((Real.sqrt ((r - am) ^ 2 + bm ^ 2) : ℝ) : ℂ) *
-          Complex.exp (Complex.I * ((θ k + sm * (Real.arctan ((r - am) / |bm|) - Real.pi / 2) : ℝ) : ℂ))) =
+        (((sqrt ((r - a1) ^ 2 + b1 ^ 2) : ℝ) : ℂ) *
+          Complex.exp (Complex.I * ((θ k + s1 * (arctan ((r - a1) / |b1|) - Real.pi / 2) : ℝ) : ℂ))) ^ 10 *
+        (((sqrt ((r - ap) ^ 2 + bp ^ 2) : ℝ) : ℂ) *
+          Complex.exp (Complex.I * ((θ k + sp * (arctan ((r - ap) / |bp|) - Real.pi / 2) : ℝ) : ℂ))) *
+        (((sqrt ((r - am) ^ 2 + bm ^ 2) : ℝ) : ℂ) *
+          Complex.exp (Complex.I * ((θ k + sm * (arctan ((r - am) / |bm|) - Real.pi / 2) : ℝ) : ℂ))) =
         ((R r : ℝ) : ℂ) * Complex.exp (Complex.I * ((Θ r : ℝ) : ℂ)) := by
       rw [mul_pow, ← Complex.exp_nat_mul]
-      calc (((Real.sqrt ((r - a1) ^ 2 + b1 ^ 2) : ℝ) : ℂ) ^ 10 *
-              Complex.exp (↑(10 : ℕ) * (Complex.I * ↑(θ k + s1 * (Real.arctan ((r - a1) / |b1|) - Real.pi / 2))))) *
-            (((Real.sqrt ((r - ap) ^ 2 + bp ^ 2) : ℝ) : ℂ) *
-              Complex.exp (Complex.I * ↑(θ k + sp * (Real.arctan ((r - ap) / |bp|) - Real.pi / 2)))) *
-            (((Real.sqrt ((r - am) ^ 2 + bm ^ 2) : ℝ) : ℂ) *
-              Complex.exp (Complex.I * ↑(θ k + sm * (Real.arctan ((r - am) / |bm|) - Real.pi / 2))))
-          = (((Real.sqrt ((r - a1) ^ 2 + b1 ^ 2) : ℝ) : ℂ) ^ 10 *
-              ((Real.sqrt ((r - ap) ^ 2 + bp ^ 2) : ℝ) : ℂ) *
-              ((Real.sqrt ((r - am) ^ 2 + bm ^ 2) : ℝ) : ℂ)) *
-            (Complex.exp (↑(10 : ℕ) * (Complex.I * ↑(θ k + s1 * (Real.arctan ((r - a1) / |b1|) - Real.pi / 2)))) *
-              Complex.exp (Complex.I * ↑(θ k + sp * (Real.arctan ((r - ap) / |bp|) - Real.pi / 2))) *
-              Complex.exp (Complex.I * ↑(θ k + sm * (Real.arctan ((r - am) / |bm|) - Real.pi / 2)))) := by ring
+      calc (((sqrt ((r - a1) ^ 2 + b1 ^ 2) : ℝ) : ℂ) ^ 10 *
+              Complex.exp (↑(10 : ℕ) * (Complex.I * ↑(θ k + s1 * (arctan ((r - a1) / |b1|) - Real.pi / 2))))) *
+            (((sqrt ((r - ap) ^ 2 + bp ^ 2) : ℝ) : ℂ) *
+              Complex.exp (Complex.I * ↑(θ k + sp * (arctan ((r - ap) / |bp|) - Real.pi / 2)))) *
+            (((sqrt ((r - am) ^ 2 + bm ^ 2) : ℝ) : ℂ) *
+              Complex.exp (Complex.I * ↑(θ k + sm * (arctan ((r - am) / |bm|) - Real.pi / 2))))
+          = (((sqrt ((r - a1) ^ 2 + b1 ^ 2) : ℝ) : ℂ) ^ 10 *
+              ((sqrt ((r - ap) ^ 2 + bp ^ 2) : ℝ) : ℂ) *
+              ((sqrt ((r - am) ^ 2 + bm ^ 2) : ℝ) : ℂ)) *
+            (Complex.exp (↑(10 : ℕ) * (Complex.I * ↑(θ k + s1 * (arctan ((r - a1) / |b1|) - Real.pi / 2)))) *
+              Complex.exp (Complex.I * ↑(θ k + sp * (arctan ((r - ap) / |bp|) - Real.pi / 2))) *
+              Complex.exp (Complex.I * ↑(θ k + sm * (arctan ((r - am) / |bm|) - Real.pi / 2)))) := by ring
         _ = ((R r : ℝ) : ℂ) * Complex.exp (Complex.I * ((Θ r : ℝ) : ℂ)) := by
             rw [← Complex.exp_add, ← Complex.exp_add]
             congr 1
             · dsimp [R]; push_cast; rfl
             · congr 1; dsimp [Θ]; push_cast; ring
     rw [hprod, exp_I_mul]
-    simp only [Complex.mul_im, Complex.add_im, Complex.ofReal_re, Complex.ofReal_im,
-      Complex.I_re, Complex.I_im, Complex.mul_re, Complex.add_re]
+    simp only [mul_im, add_im, ofReal_re, ofReal_im,
+      I_re, I_im, mul_re, add_re]
     ring
   -- Continuity of `R` and `Θ`:
   have hR_cont : Continuous R := by
@@ -952,19 +957,19 @@ private lemma line_roots_exists (k : Fin 12) :
   have hR_lb : ∀ r : ℝ, 4 * eps0 ≤ R r := by
     intro r
     refine le_trans (lineRadLB_ge_4eps k) ?_
-    have hge1 : |b1| ≤ Real.sqrt ((r - a1) ^ 2 + b1 ^ 2) := by
+    have hge1 : |b1| ≤ sqrt ((r - a1) ^ 2 + b1 ^ 2) := by
       rw [← Real.sqrt_sq_eq_abs]
-      exact Real.sqrt_le_sqrt (by nlinarith)
-    have hgep : |bp| ≤ Real.sqrt ((r - ap) ^ 2 + bp ^ 2) := by
+      exact sqrt_le_sqrt (by nlinarith)
+    have hgep : |bp| ≤ sqrt ((r - ap) ^ 2 + bp ^ 2) := by
       rw [← Real.sqrt_sq_eq_abs]
-      exact Real.sqrt_le_sqrt (by nlinarith)
-    have hgem : |bm| ≤ Real.sqrt ((r - am) ^ 2 + bm ^ 2) := by
+      exact sqrt_le_sqrt (by nlinarith)
+    have hgem : |bm| ≤ sqrt ((r - am) ^ 2 + bm ^ 2) := by
       rw [← Real.sqrt_sq_eq_abs]
-      exact Real.sqrt_le_sqrt (by nlinarith)
-    have hpow1 : |b1| ^ 10 ≤ Real.sqrt ((r - a1) ^ 2 + b1 ^ 2) ^ 10 :=
+      exact sqrt_le_sqrt (by nlinarith)
+    have hpow1 : |b1| ^ 10 ≤ sqrt ((r - a1) ^ 2 + b1 ^ 2) ^ 10 :=
       pow_le_pow_left₀ (abs_nonneg _) hge1 10
     have hm1 : |b1| ^ 10 * |bp| ≤
-        Real.sqrt ((r - a1) ^ 2 + b1 ^ 2) ^ 10 * Real.sqrt ((r - ap) ^ 2 + bp ^ 2) :=
+        sqrt ((r - a1) ^ 2 + b1 ^ 2) ^ 10 * sqrt ((r - ap) ^ 2 + bp ^ 2) :=
       mul_le_mul hpow1 hgep (abs_nonneg _) (by positivity)
     exact mul_le_mul hm1 hgem (abs_nonneg _) (by positivity)
   -- Compute `-(10*s1 + sp + sm) = lineCount k`!
@@ -991,28 +996,28 @@ private lemma line_roots_exists (k : Fin 12) :
   have h12θ : 12 * θ k = (k.val : ℝ) * Real.pi + Real.pi / 2 := by
     unfold θ; push_cast; ring
   have harctan_top : ∀ (a b : ℝ), b ≠ 0 →
-      Filter.Tendsto (fun r : ℝ => Real.arctan ((r - a) / |b|) - Real.pi / 2)
-        Filter.atTop (nhds 0) := by
+      Tendsto (fun r : ℝ => arctan ((r - a) / |b|) - Real.pi / 2)
+        atTop (nhds 0) := by
     intro a b hb
-    have hdiv : Filter.Tendsto (fun r : ℝ => (r - a) / |b|) Filter.atTop Filter.atTop := by
-      have hsub : Filter.Tendsto (fun r : ℝ => r - a) Filter.atTop Filter.atTop :=
-        Filter.tendsto_atTop_add_const_right _ (-a) Filter.tendsto_id
+    have hdiv : Tendsto (fun r : ℝ => (r - a) / |b|) atTop atTop := by
+      have hsub : Tendsto (fun r : ℝ => r - a) atTop atTop :=
+        Filter.tendsto_atTop_add_const_right _ (-a) tendsto_id
       exact hsub.atTop_div_const (abs_pos.mpr hb)
     have h1 := (Real.tendsto_arctan_atTop.mono_right nhdsWithin_le_nhds).comp hdiv
     simpa using h1.sub_const (Real.pi / 2)
   have harctan_bot : ∀ (a b : ℝ), b ≠ 0 →
-      Filter.Tendsto (fun r : ℝ => Real.arctan ((r - a) / |b|) - Real.pi / 2)
-        Filter.atBot (nhds (-Real.pi)) := by
+      Tendsto (fun r : ℝ => arctan ((r - a) / |b|) - Real.pi / 2)
+        atBot (nhds (-Real.pi)) := by
     intro a b hb
-    have hdiv : Filter.Tendsto (fun r : ℝ => (r - a) / |b|) Filter.atBot Filter.atBot := by
-      have hsub : Filter.Tendsto (fun r : ℝ => r - a) Filter.atBot Filter.atBot :=
-        Filter.tendsto_atBot_add_const_right _ (-a) Filter.tendsto_id
+    have hdiv : Tendsto (fun r : ℝ => (r - a) / |b|) atBot atBot := by
+      have hsub : Tendsto (fun r : ℝ => r - a) atBot atBot :=
+        Filter.tendsto_atBot_add_const_right _ (-a) tendsto_id
       exact hsub.atBot_div_const (abs_pos.mpr hb)
     have h1 := (Real.tendsto_arctan_atBot.mono_right nhdsWithin_le_nhds).comp hdiv
     have h2 := h1.sub_const (Real.pi / 2)
     have hlim : -(Real.pi / 2) - Real.pi / 2 = -Real.pi := by ring
     rwa [hlim] at h2
-  have hTop : Filter.Tendsto Θ Filter.atTop (nhds ((k.val : ℝ) * Real.pi + Real.pi / 2)) := by
+  have hTop : Tendsto Θ atTop (nhds ((k.val : ℝ) * Real.pi + Real.pi / 2)) := by
     have h1 := ((harctan_top a1 b1 hb1).const_mul s1).const_mul 10
     have h2 := (harctan_top ap bp hbp).const_mul sp
     have h3 := (harctan_top am bm hbm).const_mul sm
@@ -1021,7 +1026,7 @@ private lemma line_roots_exists (k : Fin 12) :
       rw [h12θ]; ring
     rw [hlim] at hall
     exact hall
-  have hBot : Filter.Tendsto Θ Filter.atBot
+  have hBot : Tendsto Θ atBot
       (nhds (((k.val + lineCount k : ℕ) : ℝ) * Real.pi + Real.pi / 2)) := by
     have h1 := ((harctan_bot a1 b1 hb1).const_mul s1).const_mul 10
     have h2 := (harctan_bot ap bp hbp).const_mul sp
@@ -1057,11 +1062,11 @@ private lemma counterexample : ¬ (type_of% @OMA.S_arxiv_2201_00788.main) := by
     (p12_natDegree eps0) (q9_natDegree eps0) (zeroSet_finite eps0)
   choose Sk hSk_card hSk_prop using line_roots_exists
   let Zk : Fin 12 → Finset ℂ := fun k => (Sk k).image (fun r : ℝ => (r : ℂ) * w k)
-  let Z : Finset ℂ := Finset.univ.biUnion Zk
+  let Z : Finset ℂ := univ.biUnion Zk
   have hZ_zeros : ∀ z ∈ Z, (p12 eps0).eval z + starRingEnd ℂ ((q9 eps0).eval z) = 0 := by
     intro z hz
     rcases Finset.mem_biUnion.mp hz with ⟨k, _, hzk⟩
-    rcases Finset.mem_image.mp hzk with ⟨r, hr, rfl⟩
+    rcases mem_image.mp hzk with ⟨r, hr, rfl⟩
     rw [eval_harm_eq_zero_iff]
     exact ⟨re_pow_12_on_line k r, (hSk_prop k r hr).2⟩
   have hZk_card : ∀ k : Fin 12, (Zk k).card = lineCount k := by
@@ -1070,19 +1075,19 @@ private lemma counterexample : ¬ (type_of% @OMA.S_arxiv_2201_00788.main) := by
     · exact hSk_card k
     · intro r₁ r₂ h
       exact Complex.ofReal_injective (mul_right_cancel₀ (Complex.exp_ne_zero _) h)
-  have hdisj : Set.PairwiseDisjoint (Finset.univ : Finset (Fin 12)) Zk := by
+  have hdisj : Set.PairwiseDisjoint (univ : Finset (Fin 12)) Zk := by
     intro k₁ _ k₂ _ hne
     change Disjoint (Zk k₁) (Zk k₂)
     rw [Finset.disjoint_left]
     intro z hz1 hz2
-    rcases Finset.mem_image.mp hz1 with ⟨r₁, hr₁, rfl⟩
-    rcases Finset.mem_image.mp hz2 with ⟨r₂, hr₂, heq⟩
+    rcases mem_image.mp hz1 with ⟨r₁, hr₁, rfl⟩
+    rcases mem_image.mp hz2 with ⟨r₂, hr₂, heq⟩
     have h1 := (w_lines_disjoint (hSk_prop k₁ r₁ hr₁).1 heq.symm).1
     exact hne h1
   have hZ_card : Z.card = 108 := by
     rw [Finset.card_biUnion hdisj]
     have hsum : ∑ k : Fin 12, (Zk k).card = ∑ k : Fin 12, lineCount k :=
-      Finset.sum_congr rfl (fun k _ => hZk_card k)
+      sum_congr rfl (fun k _ => hZk_card k)
     rw [hsum, sum_lineCount]
   have hle := hspec Z hZ_zeros
   omega

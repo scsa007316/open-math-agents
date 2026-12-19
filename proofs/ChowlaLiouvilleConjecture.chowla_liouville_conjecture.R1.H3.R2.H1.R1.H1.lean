@@ -1,7 +1,9 @@
 import OMAReductions.R_ChowlaLiouvilleConjecture_chowla_liouville_conjecture_R1_H3_R2_H1_R1
+open Finset (Icc)
+open ArithmeticFunction (liouville)
+open Real
 
 -- Proof of ChowlaLiouvilleConjecture.chowla_liouville_conjecture.R1.H3.R2.H1.R1.H1
--- Credit: @Oceanswave
 
 /-!
 Proves `ChowlaLiouvilleConjecture.chowla_liouville_conjecture.R1.H3.R2.H1.R1.H1`: lifts the
@@ -39,47 +41,47 @@ theorem OMA.solution :
     have : (t + 1) ^ 2 = t ^ 2 + 2 * t + 1 := by ring
     omega
   let a : ℕ → ℝ := fun n =>
-    (ArithmeticFunction.liouville n : ℝ) *
-      ∏ i : Fin (2 * r + 3), (ArithmeticFunction.liouville (n + g i) : ℝ)
+    (liouville n : ℝ) *
+      ∏ i : Fin (2 * r + 3), (liouville (n + g i) : ℝ)
   have hsub := abs_sum_Icc_sub_le a (abs_term_le_one g) (t ^ 2) (N - t ^ 2)
   rw [Nat.add_sub_cancel' htsq_le] at hsub
-  have hsub_le : |∑ n ∈ Finset.Icc 1 N, a n - ∑ n ∈ Finset.Icc 1 (t ^ 2), a n| ≤
+  have hsub_le : |∑ n ∈ Icc 1 N, a n - ∑ n ∈ Icc 1 (t ^ 2), a n| ≤
       2 * (t : ℝ) := by
-    have hcast : ((N - t ^ 2 : ℕ) : ℝ) ≤ 2 * (t : ℝ) := by exact_mod_cast hdiff_le
+    have hcast : ((N - t ^ 2 : ℕ) : ℝ) ≤ 2 * (t : ℝ) := mod_cast hdiff_le
     exact le_trans hsub hcast
   have hbase_int := hT t htT
-  have hbase_real : (2 * M : ℝ) * |∑ n ∈ Finset.Icc 1 (t ^ 2), a n| ≤ (t ^ 2 : ℝ) := by
+  have hbase_real : (2 * M : ℝ) * |∑ n ∈ Icc 1 (t ^ 2), a n| ≤ (t ^ 2 : ℝ) := by
     have hcast : (((2 * M : ℕ) : ℤ) : ℝ) *
-        |((∑ n ∈ Finset.Icc 1 (t ^ 2),
-          ArithmeticFunction.liouville n *
-            ∏ i : Fin (2 * r + 3), ArithmeticFunction.liouville (n + g i) : ℤ) : ℝ)| ≤
+        |((∑ n ∈ Icc 1 (t ^ 2),
+          liouville n *
+            ∏ i : Fin (2 * r + 3), liouville (n + g i) : ℤ) : ℝ)| ≤
         (((t ^ 2 : ℕ) : ℤ) : ℝ) := by
-      have h : (((2 * M : ℕ) : ℤ) * |∑ n ∈ Finset.Icc 1 (t ^ 2),
-          ArithmeticFunction.liouville n *
-            ∏ i : Fin (2 * r + 3), ArithmeticFunction.liouville (n + g i)| : ℝ) ≤
-          (((t ^ 2 : ℕ) : ℤ) : ℝ) := by
-        exact_mod_cast hbase_int
+      have h : (((2 * M : ℕ) : ℤ) * |∑ n ∈ Icc 1 (t ^ 2),
+          liouville n *
+            ∏ i : Fin (2 * r + 3), liouville (n + g i)| : ℝ) ≤
+          (((t ^ 2 : ℕ) : ℤ) : ℝ) :=
+        mod_cast hbase_int
       simpa only [Int.cast_mul, Int.cast_abs] using h
-    have hsum_cast : ((∑ n ∈ Finset.Icc 1 (t ^ 2),
-        ArithmeticFunction.liouville n *
-          ∏ i : Fin (2 * r + 3), ArithmeticFunction.liouville (n + g i) : ℤ) : ℝ) =
-        ∑ n ∈ Finset.Icc 1 (t ^ 2), a n := by
+    have hsum_cast : ((∑ n ∈ Icc 1 (t ^ 2),
+        liouville n *
+          ∏ i : Fin (2 * r + 3), liouville (n + g i) : ℤ) : ℝ) =
+        ∑ n ∈ Icc 1 (t ^ 2), a n := by
       simp only [a, Int.cast_sum, Int.cast_mul, Int.cast_prod]
     rw [hsum_cast] at hcast
     push_cast at hcast ⊢
     exact hcast
-  have htri : |∑ n ∈ Finset.Icc 1 N, a n| ≤
-      |∑ n ∈ Finset.Icc 1 (t ^ 2), a n| + 2 * (t : ℝ) := by
-    have h1 := abs_add_le (∑ n ∈ Finset.Icc 1 (t ^ 2), a n)
-      (∑ n ∈ Finset.Icc 1 N, a n - ∑ n ∈ Finset.Icc 1 (t ^ 2), a n)
+  have htri : |∑ n ∈ Icc 1 N, a n| ≤
+      |∑ n ∈ Icc 1 (t ^ 2), a n| + 2 * (t : ℝ) := by
+    have h1 := abs_add_le (∑ n ∈ Icc 1 (t ^ 2), a n)
+      (∑ n ∈ Icc 1 N, a n - ∑ n ∈ Icc 1 (t ^ 2), a n)
     rw [add_sub_cancel] at h1
     linarith
-  have hM_mul : (M : ℝ) * |∑ n ∈ Finset.Icc 1 N, a n| ≤ (N : ℝ) := by
+  have hM_mul : (M : ℝ) * |∑ n ∈ Icc 1 N, a n| ≤ (N : ℝ) := by
     have h4Mt : (4 : ℝ) * (M : ℝ) * (t : ℝ) ≤ (t : ℝ) ^ 2 := by
-      have h1 : (4 * M : ℝ) ≤ (t : ℝ) := by exact_mod_cast ht4M
+      have h1 : (4 * M : ℝ) ≤ (t : ℝ) := mod_cast ht4M
       have ht0 : (0 : ℝ) ≤ (t : ℝ) := Nat.cast_nonneg t
       nlinarith
-    have htsq_N : (t : ℝ) ^ 2 ≤ (N : ℝ) := by exact_mod_cast htsq_le
+    have htsq_N : (t : ℝ) ^ 2 ≤ (N : ℝ) := mod_cast htsq_le
     have hM0 : (0 : ℝ) ≤ (M : ℝ) := Nat.cast_nonneg M
     nlinarith
   have hNpos : (0 : ℝ) < (N : ℝ) := by
@@ -88,8 +90,8 @@ theorem OMA.solution :
   have hMpos : (0 : ℝ) < (M : ℝ) := by
     have : 0 < M := by omega
     exact_mod_cast this
-  rw [Real.dist_eq, sub_zero, abs_div, abs_of_pos hNpos]
-  have hle_inv : |∑ n ∈ Finset.Icc 1 N, a n| / (N : ℝ) ≤ (1 : ℝ) / (M : ℝ) := by
+  rw [dist_eq, sub_zero, abs_div, abs_of_pos hNpos]
+  have hle_inv : |∑ n ∈ Icc 1 N, a n| / (N : ℝ) ≤ (1 : ℝ) / (M : ℝ) := by
     rw [div_le_div_iff₀ hNpos hMpos]
     linarith
   exact lt_of_le_of_lt hle_inv hM_inv

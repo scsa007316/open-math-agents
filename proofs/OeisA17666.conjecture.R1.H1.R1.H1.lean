@@ -2,12 +2,11 @@ import OMAReductions.R_OeisA17666_conjecture_R1_H1_R1
 import Mathlib
 
 -- Step OeisA17666.conjecture.R1.H1.R1.H1: hypothesis H1 of reduction OeisA17666.conjecture.R1.H1.R1
--- Credit: @ivillar. An odd b > 1 with at most two prime factors has sigma(b)/b < prod p/(p-1) <= (3/2)(5/4) < 2.
 
 /-! Odd perfect numbers have at least three prime factors. -/
 
 open ArithmeticFunction
-open scoped ArithmeticFunction.sigma
+open scoped sigma
 
 namespace P7A17666H1R1H1
 
@@ -72,7 +71,7 @@ lemma prod_le_c (S : Finset ℕ) (hS : ∀ x ∈ S, Odd x ∧ 3 ≤ x) :
     have hfac : ((2 * u + 1 : ℕ) : ℚ) / (((2 * u + 1 : ℕ) : ℚ) - 1) ≤
         (2 * s.card + 3 : ℚ) / (2 * s.card + 2) := by
       rw [div_le_div_iff₀ hpos (by positivity)]
-      have : (s.card : ℚ) + 1 ≤ u := by exact_mod_cast hr
+      have : (s.card : ℚ) + 1 ≤ u := mod_cast hr
       push_cast
       nlinarith
     have hprod_nonneg : 0 ≤ ∏ x ∈ s, ((x : ℚ) / ((x : ℚ) - 1)) := by
@@ -94,10 +93,8 @@ lemma sigma_pp_lt {p e : ℕ} (hp : p.Prime) :
   have hgeo : S * (p - 1) + 1 = p ^ (e + 1) := by
     have := geom_sum_mul_add (p - 1) (e + 1)
     rwa [Nat.sub_add_cancel hp.one_le] at this
-  have hq : (S : ℚ) * ((p : ℚ) - 1) + 1 = (p : ℚ) ^ e * p := by
-    have h := congrArg (Nat.cast : ℕ → ℚ) hgeo
-    rw [Nat.cast_add, Nat.cast_mul, Nat.cast_sub hp.one_le, Nat.cast_pow, Nat.cast_one, pow_succ] at h
-    exact h
+  have hq := congrArg (Nat.cast : ℕ → ℚ) hgeo
+  push_cast [Nat.cast_sub hp.one_le, pow_succ] at hq
   have hpe : (0 : ℚ) < (p : ℚ) ^ e := by positivity
   rw [Nat.cast_pow, div_lt_div_iff₀ hpe (by linarith)]
   nlinarith
@@ -121,13 +118,8 @@ lemma abundancy_lt (n : ℕ) (hn : 1 < n) :
   apply Finset.prod_lt_prod_of_nonempty
   · intro p hp
     have hpp := Nat.prime_of_mem_primeFactors hp
-    have h1 : 0 < σ 1 (p ^ n.factorization p) := by
-      rw [sigma_one_apply_prime_pow hpp]
-      exact Finset.sum_pos (fun i _ => pow_pos hpp.pos i) ⟨0, by simp⟩
-    have h2 : 0 < p ^ n.factorization p := pow_pos hpp.pos _
-    exact div_pos (by exact_mod_cast h1) (by exact_mod_cast h2)
-  · intro p hp
-    exact sigma_pp_lt (Nat.prime_of_mem_primeFactors hp)
+    exact div_pos (by exact_mod_cast sigma_pos 1 _ (pow_ne_zero _ hpp.ne_zero)) (by exact_mod_cast pow_pos hpp.pos _)
+  · exact fun p hp => sigma_pp_lt (Nat.prime_of_mem_primeFactors hp)
   · exact Nat.nonempty_primeFactors.mpr hn
 
 lemma odd_bound (b : ℕ) (hb : 1 < b) (hodd : Odd b) :

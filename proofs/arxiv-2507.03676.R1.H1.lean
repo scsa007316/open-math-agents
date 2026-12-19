@@ -1,8 +1,11 @@
 import OMAReductions.R_arxiv_2507_03676_R1
+open Equiv (swap swap_apply_of_ne_of_ne)
+open SimpleGraph (mem_neighborSet)
+open Set (mem_setOf_eq toFinite)
+open Finset
 
 /-!
 Step H1 of reduction R1 for arxiv-2507.03676: the extension threshold for Δ = 1 is 1/2.
-Credit: @bigdegenenergy.
 
 Upper bound: start from any injective extension of the partial embedding and repair bad
 matching edges one at a time by a swap; a counting argument (two degrees above n/2)
@@ -17,27 +20,27 @@ open Classical
 
 lemma card_pre {n : ℕ} (G : SimpleGraph (Fin n)) (g : Fin n → Fin n)
     (hg : Function.Injective g) (u : Fin n) :
-    (Finset.univ.filter (fun z => G.Adj u (g z))).card = (G.neighborSet u).ncard := by
+    (univ.filter (fun z => G.Adj u (g z))).card = (G.neighborSet u).ncard := by
   have hb : Function.Bijective g := Finite.injective_iff_bijective.mp hg
-  have h1 : G.neighborSet u = ↑((Finset.univ.filter (fun z => G.Adj u (g z))).image g) := by
+  have h1 : G.neighborSet u = ↑((univ.filter (fun z => G.Adj u (g z))).image g) := by
     ext w
-    simp only [SimpleGraph.mem_neighborSet, Finset.coe_image, Finset.coe_filter,
-      Finset.mem_univ, true_and, Set.mem_image, Set.mem_setOf_eq]
+    simp only [mem_neighborSet, coe_image, coe_filter,
+      mem_univ, true_and, Set.mem_image, mem_setOf_eq]
     constructor
     · intro h
       obtain ⟨z, rfl⟩ := hb.2 w
       exact ⟨z, h, rfl⟩
     · rintro ⟨z, hz, rfl⟩
       exact hz
-  rw [h1, Set.ncard_coe_finset, Finset.card_image_of_injective _ hg]
+  rw [h1, Set.ncard_coe_finset, card_image_of_injective _ hg]
 
 lemma uniq {n : ℕ} (H : SimpleGraph (Fin n)) (hH : ∀ v, (H.neighborSet v).ncard ≤ 1)
     {a b c : Fin n} (hb : H.Adj a b) (hc : H.Adj a c) : b = c :=
-  (Set.ncard_le_one_iff (Set.toFinite _)).mp (hH a) hb hc
+  (Set.ncard_le_one_iff (toFinite _)).mp (hH a) hb hc
 
 noncomputable def bad {n : ℕ} (G H : SimpleGraph (Fin n)) (g : Fin n → Fin n) :
     Finset (Fin n) :=
-  Finset.univ.filter (fun x => ∃ y, H.Adj x y ∧ ¬ G.Adj (g x) (g y))
+  univ.filter (fun x => ∃ y, H.Adj x y ∧ ¬ G.Adj (g x) (g y))
 
 lemma swap_step {n : ℕ} (G H : SimpleGraph (Fin n)) (hH : ∀ v, (H.neighborSet v).ncard ≤ 1)
     (S : Finset (Fin n)) (g : Fin n → Fin n) (hg : Function.Injective g)
@@ -46,16 +49,16 @@ lemma swap_step {n : ℕ} (G H : SimpleGraph (Fin n)) (hH : ∀ v, (H.neighborSe
       ((G.neighborSet (g x)).ncard : ℝ) + ((G.neighborSet (g y)).ncard : ℝ) - n) :
     ∃ g' : Fin n → Fin n, Function.Injective g' ∧ (∀ t ∈ S, g' t = g t) ∧
       bad G H g' ⊆ (bad G H g).erase x := by
-  let A := Finset.univ.filter (fun z => G.Adj (g x) (g z))
-  let Av := Finset.univ.filter (fun z => G.Adj (g y) (g z))
-  let C := Finset.univ.filter (fun z => ¬ G.Adj (g y) (g z))
-  let B := Finset.univ.filter (fun z => ∃ w, H.Adj z w ∧ ¬ G.Adj (g y) (g w))
+  let A := univ.filter (fun z => G.Adj (g x) (g z))
+  let Av := univ.filter (fun z => G.Adj (g y) (g z))
+  let C := univ.filter (fun z => ¬ G.Adj (g y) (g z))
+  let B := univ.filter (fun z => ∃ w, H.Adj z w ∧ ¬ G.Adj (g y) (g w))
   have hA : A.card = (G.neighborSet (g x)).ncard := card_pre G g hg (g x)
   have hAv : Av.card = (G.neighborSet (g y)).ncard := card_pre G g hg (g y)
   have hCAv : Av.card + C.card = n := by
-    have := Finset.card_filter_add_card_filter_not (s := (Finset.univ : Finset (Fin n)))
+    have := card_filter_add_card_filter_not (s := (univ : Finset (Fin n)))
       (p := fun z => G.Adj (g y) (g z))
-    rw [Finset.card_univ, Fintype.card_fin] at this
+    rw [card_univ, Fintype.card_fin] at this
     exact this
   let p : Fin n → Fin n := fun w => if h : ∃ z, H.Adj w z then h.choose else w
   have hp : ∀ w z, H.Adj w z → p w = z := by
@@ -65,64 +68,64 @@ lemma swap_step {n : ℕ} (G H : SimpleGraph (Fin n)) (hH : ∀ v, (H.neighborSe
     exact uniq H hH h.choose_spec hwz
   have hBC : B ⊆ C.image p := by
     intro z hz
-    simp only [B, Finset.mem_filter, Finset.mem_univ, true_and] at hz
+    simp only [B, mem_filter, mem_univ, true_and] at hz
     obtain ⟨w, hzw, hw⟩ := hz
-    rw [Finset.mem_image]
-    exact ⟨w, by simp only [C, Finset.mem_filter, Finset.mem_univ, true_and]; exact hw,
+    rw [mem_image]
+    exact ⟨w, by simp only [C, mem_filter, mem_univ, true_and]; exact hw,
       hp w z hzw.symm⟩
-  have hBcard : B.card ≤ C.card := (Finset.card_le_card hBC).trans Finset.card_image_le
+  have hBcard : B.card ≤ C.card := (card_le_card hBC).trans card_image_le
   have hex : ∃ z ∈ A, z ∉ S ∧ z ≠ x ∧ z ≠ y ∧ z ∉ B := by
     by_contra hne
     push_neg at hne
     have hsub : A ⊆ S ∪ ({x, y} ∪ B) := by
       intro z hz
       by_cases h1 : z ∈ S
-      · exact Finset.mem_union_left _ h1
+      · exact mem_union_left _ h1
       by_cases h2 : z = x
       · simp [h2]
       by_cases h3 : z = y
       · simp [h3]
       have := hne z hz h1 h2 h3
       simp [this]
-    have c1 := Finset.card_le_card hsub
-    have c2 := Finset.card_union_le S ({x, y} ∪ B)
-    have c3 := Finset.card_union_le ({x, y} : Finset (Fin n)) B
-    have c4 : ({x, y} : Finset (Fin n)).card ≤ 2 := Finset.card_le_two
+    have c1 := card_le_card hsub
+    have c2 := card_union_le S ({x, y} ∪ B)
+    have c3 := card_union_le ({x, y} : Finset (Fin n)) B
+    have c4 : ({x, y} : Finset (Fin n)).card ≤ 2 := card_le_two
     have h5 : (A.card : ℝ) ≤ S.card + 2 + C.card := by
       have : A.card ≤ S.card + 2 + C.card := by omega
       exact_mod_cast this
-    have hc : (Av.card : ℝ) + C.card = n := by exact_mod_cast hCAv
+    have hc : (Av.card : ℝ) + C.card = n := mod_cast hCAv
     rw [hA] at h5
     rw [hAv] at hc
     linarith
   obtain ⟨z, hzA, hzS, hzx, hzy, hzB⟩ := hex
   have hzA' : G.Adj (g x) (g z) := by
-    simp only [A, Finset.mem_filter, Finset.mem_univ, true_and] at hzA
+    simp only [A, mem_filter, mem_univ, true_and] at hzA
     exact hzA
   have hzB' : ∀ w, H.Adj z w → G.Adj (g y) (g w) := by
     intro w hw
     by_contra hc
-    exact hzB (by simp only [B, Finset.mem_filter, Finset.mem_univ, true_and]; exact ⟨w, hw, hc⟩)
+    exact hzB (by simp only [B, mem_filter, mem_univ, true_and]; exact ⟨w, hw, hc⟩)
   have hxy' : x ≠ y := H.ne_of_adj hxy
-  refine ⟨fun t => g (Equiv.swap y z t), hg.comp (Equiv.injective _), ?_, ?_⟩
+  refine ⟨fun t => g (swap y z t), hg.comp (Equiv.injective _), ?_, ?_⟩
   · intro t ht
     have h1 : t ≠ y := fun h => hy (h ▸ ht)
     have h2 : t ≠ z := fun h => hzS (h ▸ ht)
-    simp only [Equiv.swap_apply_of_ne_of_ne h1 h2]
+    simp only [swap_apply_of_ne_of_ne h1 h2]
   · intro t ht
-    simp only [bad, Finset.mem_filter, Finset.mem_univ, true_and] at ht
+    simp only [bad, mem_filter, mem_univ, true_and] at ht
     obtain ⟨w, htw, hbw⟩ := ht
     by_cases htx : t = x
     · subst htx
       have hw : w = y := uniq H hH htw hxy
       subst hw
-      rw [Equiv.swap_apply_of_ne_of_ne hxy' hzx.symm, Equiv.swap_apply_left] at hbw
+      rw [swap_apply_of_ne_of_ne hxy' hzx.symm, Equiv.swap_apply_left] at hbw
       exact absurd hzA' hbw
     by_cases hty : t = y
     · subst hty
       have hw : w = x := uniq H hH htw hxy.symm
       subst hw
-      rw [Equiv.swap_apply_of_ne_of_ne hxy' hzx.symm, Equiv.swap_apply_left] at hbw
+      rw [swap_apply_of_ne_of_ne hxy' hzx.symm, Equiv.swap_apply_left] at hbw
       exact absurd hzA'.symm hbw
     by_cases htz : t = z
     · subst htz
@@ -131,9 +134,9 @@ lemma swap_step {n : ℕ} (G H : SimpleGraph (Fin n)) (hH : ∀ v, (H.neighborSe
         subst h
         exact hzx (uniq H hH htw.symm hxy.symm)
       have hwz : w ≠ t := (H.ne_of_adj htw).symm
-      rw [Equiv.swap_apply_right, Equiv.swap_apply_of_ne_of_ne hwy hwz] at hbw
+      rw [Equiv.swap_apply_right, swap_apply_of_ne_of_ne hwy hwz] at hbw
       exact absurd (hzB' w htw) hbw
-    rw [Equiv.swap_apply_of_ne_of_ne hty htz] at hbw
+    rw [swap_apply_of_ne_of_ne hty htz] at hbw
     by_cases hwz : w = z
     · subst hwz
       rw [Equiv.swap_apply_right] at hbw
@@ -141,10 +144,10 @@ lemma swap_step {n : ℕ} (G H : SimpleGraph (Fin n)) (hH : ∀ v, (H.neighborSe
     by_cases hwy : w = y
     · subst hwy
       exact absurd (uniq H hH htw.symm hxy.symm) htx
-    rw [Equiv.swap_apply_of_ne_of_ne hwy hwz] at hbw
-    rw [Finset.mem_erase]
+    rw [swap_apply_of_ne_of_ne hwy hwz] at hbw
+    rw [mem_erase]
     refine ⟨htx, ?_⟩
-    simp only [bad, Finset.mem_filter, Finset.mem_univ, true_and]
+    simp only [bad, mem_filter, mem_univ, true_and]
     exact ⟨w, htw, hbw⟩
 
 theorem upper : OMA.S_arxiv_2507_03676.ExtensionAt 1 ((1 : ℝ) / 2) := by
@@ -153,18 +156,18 @@ theorem upper : OMA.S_arxiv_2507_03676.ExtensionAt 1 ((1 : ℝ) / 2) := by
   intro n hn G H hG hH S f hS hf
   have hn' : 2 < γ * n := by
     have h1 : (2 / γ) ≤ (⌈2 / γ⌉₊ : ℝ) := Nat.le_ceil _
-    have h2 : ((⌈2 / γ⌉₊ + 1 : ℕ) : ℝ) ≤ n := by exact_mod_cast hn
+    have h2 : ((⌈2 / γ⌉₊ + 1 : ℕ) : ℝ) ≤ n := mod_cast hn
     push_cast at h2
     have h3 : 2 / γ < n := by linarith
     rw [div_lt_iff₀ hγ] at h3
     linarith
   let f' : Fin n → Fin n := fun t => if h : t ∈ S then f ⟨t, h⟩ else t
-  obtain ⟨e, he⟩ := Finset.exists_equiv_extend_of_card_eq
-    (t := (Finset.univ : Finset (Fin n))) (s := S) (f := f') (by simp)
-    (Finset.subset_univ _) (by
+  obtain ⟨e, he⟩ := exists_equiv_extend_of_card_eq
+    (t := (univ : Finset (Fin n))) (s := S) (f := f') (by simp)
+    (subset_univ _) (by
       intro a ha b hb hab
-      have ha' : a ∈ S := Finset.mem_coe.mp ha
-      have hb' : b ∈ S := Finset.mem_coe.mp hb
+      have ha' : a ∈ S := mem_coe.mp ha
+      have hb' : b ∈ S := mem_coe.mp hb
       simp only [f', dif_pos ha', dif_pos hb'] at hab
       have := f.injective hab
       exact congrArg Subtype.val this)
@@ -180,7 +183,7 @@ theorem upper : OMA.S_arxiv_2507_03676.ExtensionAt 1 ((1 : ℝ) / 2) := by
         (bad G H g').card < (bad G H g).card := by
     intro g hg hgS x hx
     have hx' := hx
-    simp only [bad, Finset.mem_filter, Finset.mem_univ, true_and] at hx'
+    simp only [bad, mem_filter, mem_univ, true_and] at hx'
     obtain ⟨y, hxy, hb⟩ := hx'
     have big : ∀ a b : Fin n, (S.card : ℝ) + 2 <
         ((G.neighborSet (g a)).ncard : ℝ) + ((G.neighborSet (g b)).ncard : ℝ) - n := by
@@ -195,15 +198,15 @@ theorem upper : OMA.S_arxiv_2507_03676.ExtensionAt 1 ((1 : ℝ) / 2) := by
         rw [hgS x hxS, hgS y hy]
         exact hf ⟨x, hxS⟩ ⟨y, hy⟩ hxy
       · have hy' : y ∈ bad G H g := by
-          simp only [bad, Finset.mem_filter, Finset.mem_univ, true_and]
+          simp only [bad, mem_filter, mem_univ, true_and]
           exact ⟨x, hxy.symm, fun h => hb h.symm⟩
         obtain ⟨g', hg', hg'S, hsub⟩ := swap_step G H hH S g hg y x hxy.symm
           (fun h => hb h.symm) hxS (big y x)
         refine ⟨g', hg', fun t ht => (hg'S t ht).trans (hgS t ht), ?_⟩
-        exact (Finset.card_le_card hsub).trans_lt (Finset.card_erase_lt_of_mem hy')
+        exact (card_le_card hsub).trans_lt (card_erase_lt_of_mem hy')
     · obtain ⟨g', hg', hg'S, hsub⟩ := swap_step G H hH S g hg x y hxy hb hy (big x y)
       refine ⟨g', hg', fun t ht => (hg'S t ht).trans (hgS t ht), ?_⟩
-      exact (Finset.card_le_card hsub).trans_lt (Finset.card_erase_lt_of_mem hx)
+      exact (card_le_card hsub).trans_lt (card_erase_lt_of_mem hx)
   have key : ∀ m : ℕ, ∀ g : Fin n → Fin n, Function.Injective g →
       (∀ t (ht : t ∈ S), g t = f ⟨t, ht⟩) → (bad G H g).card ≤ m →
       ∃ g' : Fin n ↪ Fin n, (∀ x y, H.Adj x y → G.Adj (g' x) (g' y)) ∧
@@ -212,12 +215,12 @@ theorem upper : OMA.S_arxiv_2507_03676.ExtensionAt 1 ((1 : ℝ) / 2) := by
     induction m with
     | zero =>
       intro g hg hgS hm
-      have he : bad G H g = ∅ := Finset.card_eq_zero.mp (Nat.le_zero.mp hm)
+      have he : bad G H g = ∅ := card_eq_zero.mp (Nat.le_zero.mp hm)
       refine ⟨⟨g, hg⟩, ?_, ?_⟩
       · intro x y hxy
         by_contra hc
         have : x ∈ bad G H g := by
-          simp only [bad, Finset.mem_filter, Finset.mem_univ, true_and]
+          simp only [bad, mem_filter, mem_univ, true_and]
           exact ⟨y, hxy, hc⟩
         rw [he] at this
         simp at this
@@ -227,7 +230,7 @@ theorem upper : OMA.S_arxiv_2507_03676.ExtensionAt 1 ((1 : ℝ) / 2) := by
       intro g hg hgS hm
       by_cases he : bad G H g = ∅
       · exact ih g hg hgS (by rw [he]; simp)
-      · obtain ⟨x, hx⟩ := Finset.nonempty_iff_ne_empty.mpr he
+      · obtain ⟨x, hx⟩ := nonempty_iff_ne_empty.mpr he
         obtain ⟨g', hg', hg'S, hlt⟩ := step g hg hgS x hx
         exact ih g' hg' hg'S (by omega)
   exact key _ g0 hg0 hg0S le_rfl
@@ -257,9 +260,9 @@ theorem lower (d : ℝ) (hd : OMA.S_arxiv_2507_03676.ExtensionAt 1 d) : (1 : ℝ
       loopless := ⟨fun i h => by rcases h with h | h <;> omega⟩ }
   have hHdeg : ∀ v, (H.neighborSet v).ncard ≤ 1 := by
     intro v
-    rw [Set.ncard_le_one_iff (Set.toFinite _)]
+    rw [Set.ncard_le_one_iff (toFinite _)]
     intro a b ha hb
-    simp only [SimpleGraph.mem_neighborSet, H] at ha hb
+    simp only [mem_neighborSet, H] at ha hb
     have := a.isLt
     have := b.isLt
     have := v.isLt
@@ -274,9 +277,9 @@ theorem lower (d : ℝ) (hd : OMA.S_arxiv_2507_03676.ExtensionAt 1 d) : (1 : ℝ
       by_cases hv : v.val < k - 1
       · refine Set.ncard_le_ncard_of_injOn
           (fun i : Fin (k - 1) => (⟨i.val + k, by have := i.isLt; omega⟩ : Fin (2 * k)))
-          ?_ ?_ (Set.toFinite _)
+          ?_ ?_ (toFinite _)
         · intro i _
-          simp only [SimpleGraph.mem_neighborSet, G]
+          simp only [mem_neighborSet, G]
           have := i.isLt
           constructor
           · intro _; omega
@@ -286,9 +289,9 @@ theorem lower (d : ℝ) (hd : OMA.S_arxiv_2507_03676.ExtensionAt 1 d) : (1 : ℝ
           exact Fin.ext (by omega)
       · refine Set.ncard_le_ncard_of_injOn
           (fun i : Fin (k - 1) => (⟨i.val, by have := i.isLt; omega⟩ : Fin (2 * k)))
-          ?_ ?_ (Set.toFinite _)
+          ?_ ?_ (toFinite _)
         · intro i _
-          simp only [SimpleGraph.mem_neighborSet, G]
+          simp only [mem_neighborSet, G]
           have := i.isLt
           constructor
           · intro h; exact absurd h hv
@@ -296,7 +299,7 @@ theorem lower (d : ℝ) (hd : OMA.S_arxiv_2507_03676.ExtensionAt 1 d) : (1 : ℝ
         · intro i _ j _ hij
           simp only [Fin.mk.injEq] at hij
           exact Fin.ext hij
-    have hc' : ((k - 1 : ℕ) : ℝ) ≤ ((G.neighborSet v).ncard : ℝ) := by exact_mod_cast hc
+    have hc' : ((k - 1 : ℕ) : ℝ) ≤ ((G.neighborSet v).ncard : ℝ) := mod_cast hc
     have hk' : ((k - 1 : ℕ) : ℝ) = (k : ℝ) - 1 := by
       rw [Nat.cast_sub (by omega)]; simp
     rw [hk'] at hc'
@@ -308,14 +311,14 @@ theorem lower (d : ℝ) (hd : OMA.S_arxiv_2507_03676.ExtensionAt 1 d) : (1 : ℝ
     ⟨fun x => absurd x.2 (by simp), fun a _ _ => absurd a.2 (by simp)⟩
   obtain ⟨g, hgH, -⟩ := hN (2 * k) (by omega) G H hGdeg hHdeg ∅ f0
     (by simp; positivity) (fun x _ _ => absurd x.2 (by simp))
-  let Sm := Finset.univ.filter (fun i : Fin (2 * k) => (g i).val < k - 1)
-  let L := Finset.univ.filter (fun i : Fin (2 * k) => ¬ (g i).val < k - 1)
+  let Sm := univ.filter (fun i : Fin (2 * k) => (g i).val < k - 1)
+  let L := univ.filter (fun i : Fin (2 * k) => ¬ (g i).val < k - 1)
   have hSm : Sm.card ≤ k - 1 := by
-    have := Finset.card_le_card_of_injOn (s := Sm) (t := Finset.range (k - 1))
+    have := card_le_card_of_injOn (s := Sm) (t := range (k - 1))
       (fun i => (g i).val) (by
         intro i hi
-        simp only [Sm, Finset.coe_filter, Finset.mem_univ, true_and, Set.mem_setOf_eq] at hi
-        simp only [Finset.coe_range, Set.mem_Iio]
+        simp only [Sm, coe_filter, mem_univ, true_and, mem_setOf_eq] at hi
+        simp only [coe_range, Set.mem_Iio]
         exact hi) (by
         intro i _ j _ hij
         exact g.injective (Fin.ext hij))
@@ -329,10 +332,10 @@ theorem lower (d : ℝ) (hd : OMA.S_arxiv_2507_03676.ExtensionAt 1 d) : (1 : ℝ
     · left; rfl
     · right; simp only; omega
   have hL : L.card ≤ Sm.card := by
-    refine Finset.card_le_card_of_injOn p ?_ ?_
+    refine card_le_card_of_injOn p ?_ ?_
     · intro i hi
-      simp only [L, Finset.coe_filter, Finset.mem_univ, true_and, Set.mem_setOf_eq] at hi
-      simp only [Sm, Finset.coe_filter, Finset.mem_univ, true_and, Set.mem_setOf_eq]
+      simp only [L, coe_filter, mem_univ, true_and, mem_setOf_eq] at hi
+      simp only [Sm, coe_filter, mem_univ, true_and, mem_setOf_eq]
       have := hgH i (p i) (hp i)
       simp only [G] at this
       tauto
@@ -341,9 +344,9 @@ theorem lower (d : ℝ) (hd : OMA.S_arxiv_2507_03676.ExtensionAt 1 d) : (1 : ℝ
       rw [← hij] at hj
       exact uniq H hHdeg (hp i).symm hj
   have hsum : Sm.card + L.card = 2 * k := by
-    have := Finset.card_filter_add_card_filter_not (s := (Finset.univ : Finset (Fin (2 * k))))
+    have := card_filter_add_card_filter_not (s := (univ : Finset (Fin (2 * k))))
       (p := fun i : Fin (2 * k) => (g i).val < k - 1)
-    rw [Finset.card_univ, Fintype.card_fin] at this
+    rw [card_univ, Fintype.card_fin] at this
     exact this
   omega
 

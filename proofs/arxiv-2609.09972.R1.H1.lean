@@ -1,5 +1,7 @@
 import OMAReductions.R_arxiv_2609_09972_R1
 import Mathlib
+open Function (update update_of_ne)
+open Fin (last lastCases snoc snoc_castSucc snoc_last)
 
 /-!
 # Proof of step H1 of reduction R1 for arXiv:2609.09972
@@ -16,40 +18,40 @@ open OMA.S_arxiv_2609_09972 MeasureTheory Filter Topology Finset
 open scoped BigOperators ENNReal NNReal
 
 private def shift {d : ℕ} (x : Site d) (s : Fin d × Bool) : Site d :=
-  Function.update x s.1 (x s.1 + if s.2 then 1 else -1)
+  update x s.1 (x s.1 + if s.2 then 1 else -1)
 
 private lemma shift_nearest {d : ℕ} (x : Site d) (s : Fin d × Bool) :
     Nearest x (shift x s) := by
   unfold Nearest shift
-  rw [Finset.sum_eq_single s.1]
+  rw [sum_eq_single s.1]
   · simp only [Function.update_self]
     cases s.2 <;> simp
   · intro j _ hj
-    simp [Function.update_of_ne hj]
+    simp [update_of_ne hj]
   · intro h
-    exact absurd (Finset.mem_univ s.1) h
+    exact absurd (mem_univ s.1) h
 
 private lemma exists_shift_of_nearest {d : ℕ} {x y : Site d} (h : Nearest x y) :
     ∃ s : Fin d × Bool, y = shift x s := by
   unfold Nearest at h
   have hex : ∃ i : Fin d, (x i - y i).natAbs = 1 ∧ ∀ j : Fin d, j ≠ i → (x j - y j).natAbs = 0 := by
-    have hpos : ∃ i ∈ (Finset.univ : Finset (Fin d)), (x i - y i).natAbs ≠ 0 := by
+    have hpos : ∃ i ∈ (univ : Finset (Fin d)), (x i - y i).natAbs ≠ 0 := by
       by_contra hall
       push Not at hall
-      have hz : (∑ i : Fin d, (x i - y i).natAbs) = 0 := Finset.sum_eq_zero hall
+      have hz : (∑ i : Fin d, (x i - y i).natAbs) = 0 := sum_eq_zero hall
       omega
     obtain ⟨i, _, hi⟩ := hpos
     have hle : (x i - y i).natAbs ≤ 1 := by
-      have := Finset.single_le_sum (f := fun j : Fin d => (x j - y j).natAbs)
-        (fun _ _ => Nat.zero_le _) (Finset.mem_univ i)
+      have := single_le_sum (f := fun j : Fin d => (x j - y j).natAbs)
+        (fun _ _ => Nat.zero_le _) (mem_univ i)
       omega
     have hi1 : (x i - y i).natAbs = 1 := by omega
     refine ⟨i, hi1, ?_⟩
     intro j hj
     have hsum2 : (x i - y i).natAbs + (x j - y j).natAbs ≤ ∑ k : Fin d, (x k - y k).natAbs := by
-      have hpair : ({i, j} : Finset (Fin d)) ⊆ Finset.univ := Finset.subset_univ _
-      have hs := Finset.sum_le_sum_of_subset (f := fun k : Fin d => (x k - y k).natAbs) hpair
-      rw [Finset.sum_pair hj.symm] at hs
+      have hpair : ({i, j} : Finset (Fin d)) ⊆ univ := subset_univ _
+      have hs := sum_le_sum_of_subset (f := fun k : Fin d => (x k - y k).natAbs) hpair
+      rw [sum_pair hj.symm] at hs
       exact hs
     omega
   obtain ⟨i, hi1, hother⟩ := hex
@@ -60,20 +62,20 @@ private lemma exists_shift_of_nearest {d : ℕ} {x y : Site d} (h : Nearest x y)
     by_cases hji : j = i
     · subst hji; simp [shift, hplus]
     · have := hother j hji
-      simp [shift, Function.update_of_ne hji]
+      simp [shift, update_of_ne hji]
       omega
   · refine ⟨(i, false), ?_⟩
     ext j
     by_cases hji : j = i
     · subst hji; simp [shift, hminus]; ring
     · have := hother j hji
-      simp [shift, Function.update_of_ne hji]
+      simp [shift, update_of_ne hji]
       omega
 
 private lemma nearest_symm {d : ℕ} {x y : Site d} (h : Nearest x y) : Nearest y x := by
   unfold Nearest at h ⊢
   convert h using 1
-  refine Finset.sum_congr rfl fun i _ => ?_
+  refine sum_congr rfl fun i _ => ?_
   have : y i - x i = -(x i - y i) := by ring
   rw [this, Int.natAbs_neg]
 
@@ -85,53 +87,53 @@ private noncomputable def saw (d : ℕ) : (n : ℕ) → Finset (Fin (n + 1) → 
   | n + 1 => by
       classical
       exact (saw d n).biUnion fun p =>
-        ((Finset.univ : Finset (Fin d × Bool)).filter fun s =>
-          ∀ k : Fin (n + 1), shift (p (Fin.last n)) s ≠ p k).image fun s =>
-            Fin.snoc (α := fun _ => Site d) p (shift (p (Fin.last n)) s)
+        ((univ : Finset (Fin d × Bool)).filter fun s =>
+          ∀ k : Fin (n + 1), shift (p (last n)) s ≠ p k).image fun s =>
+            snoc (α := fun _ => Site d) p (shift (p (last n)) s)
 
 private lemma isSAW_of_mem_saw {d : ℕ} :
     ∀ {n : ℕ} {p : Fin (n + 1) → Site d}, p ∈ saw d n → IsSAW p
   | 0, p, hp => by
-      simp only [saw, Finset.mem_singleton] at hp
+      simp only [saw, mem_singleton] at hp
       subst hp
       refine ⟨rfl, fun i j _ => Fin.ext (by omega), fun i j hij => by omega⟩
   | n + 1, p, hp => by
       classical
-      simp only [saw, Finset.mem_biUnion, Finset.mem_image, Finset.mem_filter,
-        Finset.mem_univ, true_and] at hp
+      simp only [saw, mem_biUnion, mem_image, mem_filter,
+        mem_univ, true_and] at hp
       obtain ⟨q, hq_mem, s, hs_fresh, rfl⟩ := hp
       obtain ⟨hq0, hq_inj, hq_near⟩ := isSAW_of_mem_saw hq_mem
       refine ⟨?_, ?_, ?_⟩
-      · simpa [Fin.snoc_castSucc] using hq0
+      · simpa [snoc_castSucc] using hq0
       · intro i j
-        refine Fin.lastCases ?_ (fun i' => ?_) i
-        · refine Fin.lastCases (fun _ => rfl) (fun j' h => ?_) j
+        refine lastCases ?_ (fun i' => ?_) i
+        · refine lastCases (fun _ => rfl) (fun j' h => ?_) j
           exfalso
-          simp only [Fin.snoc_last, Fin.snoc_castSucc] at h
+          simp only [snoc_last, snoc_castSucc] at h
           exact hs_fresh j' h
-        · refine Fin.lastCases (fun h => ?_) (fun j' h => ?_) j
+        · refine lastCases (fun h => ?_) (fun j' h => ?_) j
           · exfalso
-            simp only [Fin.snoc_last, Fin.snoc_castSucc] at h
+            simp only [snoc_last, snoc_castSucc] at h
             exact hs_fresh i' h.symm
-          · simp only [Fin.snoc_castSucc] at h
+          · simp only [snoc_castSucc] at h
             exact congrArg Fin.castSucc (hq_inj h)
       · intro i j
-        refine Fin.lastCases ?_ (fun i' => ?_) i
+        refine lastCases ?_ (fun i' => ?_) i
         · intro hij
           have hj := j.isLt
           simp at hij
           omega
-        · refine Fin.lastCases (fun h => ?_) (fun j' h => ?_) j
-          · have hi'_last : i' = Fin.last n := Fin.ext (by simp at h ⊢; omega)
+        · refine lastCases (fun h => ?_) (fun j' h => ?_) j
+          · have hi'_last : i' = last n := Fin.ext (by simp at h ⊢; omega)
             subst hi'_last
-            simpa [Fin.snoc_castSucc, Fin.snoc_last] using shift_nearest (q (Fin.last n)) s
-          · simp only [Fin.snoc_castSucc]
+            simpa [snoc_castSucc, snoc_last] using shift_nearest (q (last n)) s
+          · simp only [snoc_castSucc]
             exact hq_near i' j' (by simpa using h)
 
 private lemma mem_saw_of_isSAW {d : ℕ} :
     ∀ {n : ℕ} {p : Fin (n + 1) → Site d}, IsSAW p → p ∈ saw d n
   | 0, p, ⟨hp0, _, _⟩ => by
-      simp only [saw, Finset.mem_singleton]
+      simp only [saw, mem_singleton]
       funext i
       have hi0 : i = 0 := Fin.ext (by omega)
       rw [hi0, hp0]
@@ -143,38 +145,38 @@ private lemma mem_saw_of_isSAW {d : ℕ} :
         intro i j hij
         exact hp_near i.castSucc j.castSucc hij
       have hq_mem : q ∈ saw d n := mem_saw_of_isSAW hq_saw
-      have hnear_last : Nearest (q (Fin.last n)) (p (Fin.last (n + 1))) :=
-        hp_near (Fin.last n).castSucc (Fin.last (n + 1)) (by simp)
+      have hnear_last : Nearest (q (last n)) (p (last (n + 1))) :=
+        hp_near (last n).castSucc (last (n + 1)) (by simp)
       obtain ⟨s, hs_eq⟩ := exists_shift_of_nearest hnear_last
-      simp only [saw, Finset.mem_biUnion, Finset.mem_image, Finset.mem_filter,
-        Finset.mem_univ, true_and]
+      simp only [saw, mem_biUnion, mem_image, mem_filter,
+        mem_univ, true_and]
       refine ⟨q, hq_mem, s, ?_, ?_⟩
       · intro k hk
         rw [← hs_eq] at hk
         have hidx := hp_inj hk
-        have : (Fin.last (n + 1)).val = k.castSucc.val := congrArg Fin.val hidx
+        have : (last (n + 1)).val = k.castSucc.val := congrArg Fin.val hidx
         simp at this
         omega
       · funext i
-        refine Fin.lastCases ?_ (fun i' => ?_) i
-        · simp [Fin.snoc_last, hs_eq]
-        · simp [Fin.snoc_castSucc, q]
+        refine lastCases ?_ (fun i' => ?_) i
+        · simp [snoc_last, hs_eq]
+        · simp [snoc_castSucc, q]
 
 private lemma card_saw_one_le (d : ℕ) : (saw d 1).card ≤ 2 * d := by
   classical
   have h1 : (saw d 1).card ≤ ∑ p ∈ saw d 0,
-      (((Finset.univ : Finset (Fin d × Bool)).filter fun s =>
-        ∀ k : Fin 1, shift (p (Fin.last 0)) s ≠ p k).image fun s =>
-          Fin.snoc (α := fun _ => Site d) p (shift (p (Fin.last 0)) s)).card :=
-    Finset.card_biUnion_le
+      (((univ : Finset (Fin d × Bool)).filter fun s =>
+        ∀ k : Fin 1, shift (p (last 0)) s ≠ p k).image fun s =>
+          snoc (α := fun _ => Site d) p (shift (p (last 0)) s)).card :=
+    card_biUnion_le
   have h2 : ∀ p ∈ saw d 0,
-      (((Finset.univ : Finset (Fin d × Bool)).filter fun s =>
-        ∀ k : Fin 1, shift (p (Fin.last 0)) s ≠ p k).image fun s =>
-          Fin.snoc (α := fun _ => Site d) p (shift (p (Fin.last 0)) s)).card ≤ 2 * d := by
+      (((univ : Finset (Fin d × Bool)).filter fun s =>
+        ∀ k : Fin 1, shift (p (last 0)) s ≠ p k).image fun s =>
+          snoc (α := fun _ => Site d) p (shift (p (last 0)) s)).card ≤ 2 * d := by
     intro p _
-    calc _ ≤ ((Finset.univ : Finset (Fin d × Bool)).filter fun s =>
-              ∀ k : Fin 1, shift (p (Fin.last 0)) s ≠ p k).card := Finset.card_image_le
-      _ ≤ (Finset.univ : Finset (Fin d × Bool)).card := Finset.card_filter_le _ _
+    calc _ ≤ ((univ : Finset (Fin d × Bool)).filter fun s =>
+              ∀ k : Fin 1, shift (p (last 0)) s ≠ p k).card := card_image_le
+      _ ≤ (univ : Finset (Fin d × Bool)).card := card_filter_le _ _
       _ = 2 * d := by simp [Fintype.card_prod, Nat.mul_comm]
   calc (saw d 1).card
       ≤ ∑ _p ∈ saw d 0, (2 * d) := le_trans h1 (Finset.sum_le_sum h2)
@@ -187,31 +189,31 @@ private lemma card_saw_succ_le (d n : ℕ) :
   | zero => simpa using card_saw_one_le d
   | succ m ih =>
       have h1 : (saw d (m + 2)).card ≤ ∑ p ∈ saw d (m + 1),
-          (((Finset.univ : Finset (Fin d × Bool)).filter fun s =>
-            ∀ k : Fin (m + 2), shift (p (Fin.last (m + 1))) s ≠ p k).image fun s =>
-              Fin.snoc (α := fun _ => Site d) p (shift (p (Fin.last (m + 1))) s)).card :=
-        Finset.card_biUnion_le
+          (((univ : Finset (Fin d × Bool)).filter fun s =>
+            ∀ k : Fin (m + 2), shift (p (last (m + 1))) s ≠ p k).image fun s =>
+              snoc (α := fun _ => Site d) p (shift (p (last (m + 1))) s)).card :=
+        card_biUnion_le
       have h2 : ∀ p ∈ saw d (m + 1),
-          (((Finset.univ : Finset (Fin d × Bool)).filter fun s =>
-            ∀ k : Fin (m + 2), shift (p (Fin.last (m + 1))) s ≠ p k).image fun s =>
-              Fin.snoc (α := fun _ => Site d) p (shift (p (Fin.last (m + 1))) s)).card ≤ 2 * d - 1 := by
+          (((univ : Finset (Fin d × Bool)).filter fun s =>
+            ∀ k : Fin (m + 2), shift (p (last (m + 1))) s ≠ p k).image fun s =>
+              snoc (α := fun _ => Site d) p (shift (p (last (m + 1))) s)).card ≤ 2 * d - 1 := by
         intro p hp
         obtain ⟨_, _, hp_near⟩ := isSAW_of_mem_saw hp
-        have hprev : Nearest (p (Fin.last (m + 1))) (p (Fin.last m).castSucc) :=
-          nearest_symm (hp_near (Fin.last m).castSucc (Fin.last (m + 1)) (by simp))
+        have hprev : Nearest (p (last (m + 1))) (p (last m).castSucc) :=
+          nearest_symm (hp_near (last m).castSucc (last (m + 1)) (by simp))
         obtain ⟨s_back, hs_back⟩ := exists_shift_of_nearest hprev
-        set filt := (Finset.univ : Finset (Fin d × Bool)).filter fun s =>
-          ∀ k : Fin (m + 2), shift (p (Fin.last (m + 1))) s ≠ p k
+        set filt := (univ : Finset (Fin d × Bool)).filter fun s =>
+          ∀ k : Fin (m + 2), shift (p (last (m + 1))) s ≠ p k
         have hnotmem : s_back ∉ filt := by
-          simp only [filt, Finset.mem_filter, Finset.mem_univ, true_and, not_forall, not_not]
-          exact ⟨(Fin.last m).castSucc, hs_back.symm⟩
-        have hsub : filt ⊆ Finset.univ.erase s_back := by
+          simp only [filt, mem_filter, mem_univ, true_and, not_forall, not_not]
+          exact ⟨(last m).castSucc, hs_back.symm⟩
+        have hsub : filt ⊆ univ.erase s_back := by
           intro s hs
-          exact Finset.mem_erase.mpr ⟨fun heq => hnotmem (heq ▸ hs), Finset.mem_univ s⟩
-        calc _ ≤ filt.card := Finset.card_image_le
-          _ ≤ (Finset.univ.erase s_back).card := Finset.card_le_card hsub
+          exact mem_erase.mpr ⟨fun heq => hnotmem (heq ▸ hs), mem_univ s⟩
+        calc _ ≤ filt.card := card_image_le
+          _ ≤ (univ.erase s_back).card := card_le_card hsub
           _ = 2 * d - 1 := by
-              rw [Finset.card_erase_of_mem (Finset.mem_univ s_back)]
+              rw [card_erase_of_mem (mem_univ s_back)]
               simp [Fintype.card_prod, Nat.mul_comm]
       calc (saw d (m + 2)).card
           ≤ ∑ _p ∈ saw d (m + 1), (2 * d - 1) := le_trans h1 (Finset.sum_le_sum h2)

@@ -1,4 +1,5 @@
 import OMAReductions.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H1_R1_H1_R1_H2_R1_H2_R1_H3_R1_H2_R1_H4_R3
+import Mathlib.Tactic.NormNum.Prime
 
 /-!
 Proof of hypothesis `H3` of reduction
@@ -143,33 +144,7 @@ private theorem prime_1162669968737 : Nat.Prime 1162669968737 := by
         push_cast; reduce_mod_char
       rw [h2]; exact zmod_ne_one (by norm_num)
 
-private theorem prime_221011613 : Nat.Prime 221011613 := by
-  refine lucas_primality 221011613 (2 : ZMod 221011613) ?_ (fun q hq hd => ?_)
-  · rw [show 221011613 - 1 = 221011612 from by norm_num]
-    reduce_mod_char
-  · have e : 221011613 - 1 = [2 ^ 2, 2179 ^ 1, 25357 ^ 1].prod := by norm_num
-    rw [e] at hd
-    obtain ⟨x, hx, hqx⟩ := (Prime.dvd_prod_iff hq.prime).mp hd
-    simp only [List.mem_cons, List.mem_nil_iff, or_false] at hx
-    rcases hx with rfl | rfl | rfl
-    · have h1 := (Nat.prime_dvd_prime_iff_eq hq (by norm_num)).mp (hq.dvd_of_dvd_pow hqx)
-      subst h1
-      rw [show (221011613 - 1) / 2 = 110505806 from by norm_num]
-      have h2 : (2 : ZMod 221011613) ^ 110505806 = ((221011612 : ℕ) : ZMod 221011613) := by
-        push_cast; reduce_mod_char
-      rw [h2]; exact zmod_ne_one (by norm_num)
-    · have h1 := (Nat.prime_dvd_prime_iff_eq hq (by norm_num)).mp (hq.dvd_of_dvd_pow hqx)
-      subst h1
-      rw [show (221011613 - 1) / 2179 = 101428 from by norm_num]
-      have h2 : (2 : ZMod 221011613) ^ 101428 = ((91500463 : ℕ) : ZMod 221011613) := by
-        push_cast; reduce_mod_char
-      rw [h2]; exact zmod_ne_one (by norm_num)
-    · have h1 := (Nat.prime_dvd_prime_iff_eq hq (by norm_num)).mp (hq.dvd_of_dvd_pow hqx)
-      subst h1
-      rw [show (221011613 - 1) / 25357 = 8716 from by norm_num]
-      have h2 : (2 : ZMod 221011613) ^ 8716 = ((153597548 : ℕ) : ZMod 221011613) := by
-        push_cast; reduce_mod_char
-      rw [h2]; exact zmod_ne_one (by norm_num)
+private theorem prime_221011613 : Nat.Prime 221011613 := by norm_num
 
 private theorem prime_9660859627457 : Nat.Prime 9660859627457 := by
   refine lucas_primality 9660859627457 (3 : ZMod 9660859627457) ?_ (fun q hq hd => ?_)

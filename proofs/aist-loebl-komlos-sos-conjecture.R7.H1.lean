@@ -1,4 +1,6 @@
 import OMAReductions.R_aist_loebl_komlos_sos_conjecture_R7
+open Finset (card_sdiff card_univ inter_univ mem_attach mem_erase mem_filter mem_image mem_sdiff mem_univ univ)
+open Fin
 
 -- Step aist-loebl-komlos-sos-conjecture.R7.H1: hypothesis H1 of reduction aist-loebl-komlos-sos-conjecture.R7
 -- H1: LKS for spanning trees (k + 1 = n): a vertex of degree n - 1 is universal; map the smaller colour class of the tree into the universal vertices.
@@ -10,46 +12,46 @@ open SimpleGraph
 
 lemma lks_spanning {n k : ℕ} (hn : n = k + 1)
     (G : SimpleGraph (Fin n)) [DecidableRel G.Adj]
-    (hS : n ≤ 2 * (Finset.univ.filter fun v : Fin n => k ≤ G.degree v).card)
+    (hS : n ≤ 2 * (univ.filter fun v : Fin n => k ≤ G.degree v).card)
     (T : SimpleGraph (Fin (k + 1))) (hT : T.IsTree) : Nonempty (T.Copy G) := by
   classical
-  let S : Finset (Fin n) := Finset.univ.filter fun v : Fin n => k ≤ G.degree v
+  let S : Finset (Fin n) := univ.filter fun v : Fin n => k ≤ G.degree v
   have hS_card : k + 1 ≤ 2 * S.card := by
     rw [← hn]
     exact hS
   have huniv : ∀ v ∈ S, ∀ w : Fin n, w ≠ v → G.Adj v w := by
     intro v hv w hwv
-    have hdv : k ≤ G.degree v := (Finset.mem_filter.mp hv).2
+    have hdv : k ≤ G.degree v := (mem_filter.mp hv).2
     change k ≤ (G.neighborFinset v).card at hdv
-    have hsub : G.neighborFinset v ⊆ Finset.univ.erase v := fun u hu =>
-      Finset.mem_erase.mpr ⟨(G.ne_of_adj ((G.mem_neighborFinset v u).mp hu)).symm, Finset.mem_univ u⟩
-    have heq : G.neighborFinset v = Finset.univ.erase v := by
+    have hsub : G.neighborFinset v ⊆ univ.erase v := fun u hu =>
+      mem_erase.mpr ⟨(G.ne_of_adj ((G.mem_neighborFinset v u).mp hu)).symm, mem_univ u⟩
+    have heq : G.neighborFinset v = univ.erase v := by
       refine Finset.eq_of_subset_of_card_le hsub ?_
-      rw [Finset.card_erase_of_mem (Finset.mem_univ v), Finset.card_univ, Fintype.card_fin]
+      rw [Finset.card_erase_of_mem (mem_univ v), card_univ, Fintype.card_fin]
       omega
     have hw_mem : w ∈ G.neighborFinset v := by
       rw [heq]
-      exact Finset.mem_erase.mpr ⟨hwv, Finset.mem_univ w⟩
+      exact mem_erase.mpr ⟨hwv, mem_univ w⟩
     exact (G.mem_neighborFinset v w).mp hw_mem
   let col : T.Coloring (Fin 2) := hT.coloringTwo
-  let A : Finset (Fin (k + 1)) := Finset.univ.filter fun x => col x = 0
-  let B : Finset (Fin (k + 1)) := Finset.univ.filter fun x => col x = 1
+  let A : Finset (Fin (k + 1)) := univ.filter fun x => col x = 0
+  let B : Finset (Fin (k + 1)) := univ.filter fun x => col x = 1
   have hAB_sum : A.card + B.card = k + 1 := by
     have hdisj : Disjoint A B := by
       rw [Finset.disjoint_left]
       intro x hxA hxB
-      have h0 : col x = 0 := (Finset.mem_filter.mp hxA).2
-      have h1 : col x = 1 := (Finset.mem_filter.mp hxB).2
+      have h0 : col x = 0 := (mem_filter.mp hxA).2
+      have h1 : col x = 1 := (mem_filter.mp hxB).2
       exact absurd (h0.symm.trans h1) (by decide)
-    have hunion : A ∪ B = Finset.univ := by
+    have hunion : A ∪ B = univ := by
       ext x
-      simp only [Finset.mem_union, Finset.mem_filter, Finset.mem_univ, true_and, iff_true, A, B]
+      simp only [Finset.mem_union, mem_filter, mem_univ, true_and, iff_true, A, B]
       have hx2 := (col x).isLt
       have : (col x).val = 0 ∨ (col x).val = 1 := by omega
       rcases this with h | h
       · exact Or.inl (Fin.ext h)
       · exact Or.inr (Fin.ext h)
-    rw [← Finset.card_union_of_disjoint hdisj, hunion, Finset.card_univ, Fintype.card_fin]
+    rw [← Finset.card_union_of_disjoint hdisj, hunion, card_univ, Fintype.card_fin]
   have hmin : ∃ P : Finset (Fin (k + 1)), P.card ≤ S.card ∧
       (∀ x y : Fin (k + 1), T.Adj x y → x ∈ P ∨ y ∈ P) := by
     by_cases hAB : A.card ≤ B.card
@@ -60,8 +62,8 @@ lemma lks_spanning {n k : ℕ} (hn : n = k + 1)
       have hne_val : (col x).val ≠ (col y).val := fun h => hne (Fin.ext h)
       have hx_or : (col x).val = 0 ∨ (col y).val = 0 := by omega
       rcases hx_or with h | h
-      · exact Or.inl (Finset.mem_filter.mpr ⟨Finset.mem_univ x, Fin.ext h⟩)
-      · exact Or.inr (Finset.mem_filter.mpr ⟨Finset.mem_univ y, Fin.ext h⟩)
+      · exact Or.inl (mem_filter.mpr ⟨mem_univ x, Fin.ext h⟩)
+      · exact Or.inr (mem_filter.mpr ⟨mem_univ y, Fin.ext h⟩)
     · refine ⟨B, by omega, fun x y hxy => ?_⟩
       have hne : col x ≠ col y := col.valid hxy
       have hx2 := (col x).isLt
@@ -69,36 +71,36 @@ lemma lks_spanning {n k : ℕ} (hn : n = k + 1)
       have hne_val : (col x).val ≠ (col y).val := fun h => hne (Fin.ext h)
       have hx_or : (col x).val = 1 ∨ (col y).val = 1 := by omega
       rcases hx_or with h | h
-      · exact Or.inl (Finset.mem_filter.mpr ⟨Finset.mem_univ x, Fin.ext h⟩)
-      · exact Or.inr (Finset.mem_filter.mpr ⟨Finset.mem_univ y, Fin.ext h⟩)
+      · exact Or.inl (mem_filter.mpr ⟨mem_univ x, Fin.ext h⟩)
+      · exact Or.inr (mem_filter.mpr ⟨mem_univ y, Fin.ext h⟩)
   rcases hmin with ⟨P, hPS, hP_cover⟩
   let eP : P ≃ Fin (Fintype.card ↥P) := Fintype.equivFin P
   let eS : Fin (Fintype.card ↥S) ≃ S := (Fintype.equivFin S).symm
   have hPS' : Fintype.card ↥P ≤ Fintype.card ↥S := by
     simpa only [Fintype.card_coe] using hPS
-  let g : P → S := fun x => eS (Fin.castLE hPS' (eP x))
+  let g : P → S := fun x => eS (castLE hPS' (eP x))
   have hg_inj : Function.Injective g := by
     intro a b hab
     have h1 := eS.injective hab
-    have h2 : eP a = eP b := Fin.ext (by simpa using congrArg Fin.val h1)
+    have h2 : eP a = eP b := Fin.ext (by simpa using congrArg val h1)
     exact eP.injective h2
   let img : Finset (Fin n) := P.attach.image fun x => (g x).1
   have himg_sub : img ⊆ S := by
     intro y hy
-    rcases Finset.mem_image.mp hy with ⟨x, _, rfl⟩
+    rcases mem_image.mp hy with ⟨x, _, rfl⟩
     exact (g x).2
   have himg_card : img.card = P.card := by
     dsimp only [img]
     rw [Finset.card_image_of_injective _ (fun a b hab => hg_inj (Subtype.ext hab)),
       Finset.card_attach]
-  have hcompl_card : Fintype.card (↥(Finset.univ \ P)) = Fintype.card (↥(Finset.univ \ img)) := by
+  have hcompl_card : Fintype.card (↥(univ \ P)) = Fintype.card (↥(univ \ img)) := by
     simp only [Fintype.card_coe]
-    rw [Finset.card_sdiff, Finset.inter_univ, Finset.card_sdiff, Finset.inter_univ,
-      Finset.card_univ, Finset.card_univ, Fintype.card_fin, Fintype.card_fin, himg_card, hn]
-  let hrem : ↥(Finset.univ \ P) ≃ ↥(Finset.univ \ img) := Fintype.equivOfCardEq hcompl_card
+    rw [card_sdiff, inter_univ, card_sdiff, inter_univ,
+      card_univ, card_univ, Fintype.card_fin, Fintype.card_fin, himg_card, hn]
+  let hrem : ↥(univ \ P) ≃ ↥(univ \ img) := Fintype.equivOfCardEq hcompl_card
   let f : Fin (k + 1) → Fin n := fun x =>
     if hx : x ∈ P then (g ⟨x, hx⟩).1
-    else (hrem ⟨x, Finset.mem_sdiff.mpr ⟨Finset.mem_univ x, hx⟩⟩).1
+    else (hrem ⟨x, mem_sdiff.mpr ⟨mem_univ x, hx⟩⟩).1
   have hf_inj : Function.Injective f := by
     intro x y hxy
     by_cases hx : x ∈ P <;> by_cases hy : y ∈ P
@@ -107,16 +109,16 @@ lemma lks_spanning {n k : ℕ} (hn : n = k + 1)
     · exfalso
       simp only [f, dif_pos hx, dif_neg hy] at hxy
       have h1 : (g ⟨x, hx⟩).1 ∈ img :=
-        Finset.mem_image.mpr ⟨⟨x, hx⟩, Finset.mem_attach _ _, rfl⟩
-      have h2 := (Finset.mem_sdiff.mp
-        (hrem ⟨y, Finset.mem_sdiff.mpr ⟨Finset.mem_univ y, hy⟩⟩).2).2
+        mem_image.mpr ⟨⟨x, hx⟩, mem_attach _ _, rfl⟩
+      have h2 := (mem_sdiff.mp
+        (hrem ⟨y, mem_sdiff.mpr ⟨mem_univ y, hy⟩⟩).2).2
       exact h2 (by rw [← hxy]; exact h1)
     · exfalso
       simp only [f, dif_neg hx, dif_pos hy] at hxy
       have h1 : (g ⟨y, hy⟩).1 ∈ img :=
-        Finset.mem_image.mpr ⟨⟨y, hy⟩, Finset.mem_attach _ _, rfl⟩
-      have h2 := (Finset.mem_sdiff.mp
-        (hrem ⟨x, Finset.mem_sdiff.mpr ⟨Finset.mem_univ x, hx⟩⟩).2).2
+        mem_image.mpr ⟨⟨y, hy⟩, mem_attach _ _, rfl⟩
+      have h2 := (mem_sdiff.mp
+        (hrem ⟨x, mem_sdiff.mpr ⟨mem_univ x, hx⟩⟩).2).2
       exact h2 (by rw [hxy]; exact h1)
     · simp only [f, dif_neg hx, dif_neg hy] at hxy
       have h1 := hrem.injective (Subtype.ext hxy)

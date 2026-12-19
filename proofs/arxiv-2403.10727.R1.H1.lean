@@ -1,9 +1,9 @@
 import OMAReductions.R_arxiv_2403_10727_R1
+open LinearMap (ker mem_ker mem_range_self range)
 
 /-!
 # Proof of H1 (Holm 2004, Prop. 2.27): Gorenstein Projective Modules of Finite Projective Dimension are Projective
 
-Credit: @bigdegenenergy
 
 Every Gorenstein projective left `R`-module of finite projective dimension is projective.
 -/
@@ -17,16 +17,16 @@ private noncomputable def resolutionShortComplex {R : Type} [Ring R]
     ShortComplex (ModuleCat.{0} R) :=
   letI := C.addCommGroup
   letI := C.module
-  { X₁ := ModuleCat.of R (LinearMap.ker (C.d (m + 1)))
+  { X₁ := ModuleCat.of R (ker (C.d (m + 1)))
     X₂ := ModuleCat.of R (C.P ((m + 1) + 1))
-    X₃ := ModuleCat.of R (LinearMap.ker (C.d m))
-    f := ModuleCat.ofHom (LinearMap.ker (C.d (m + 1))).subtype
-    g := ModuleCat.ofHom ((C.d (m + 1)).codRestrict (LinearMap.ker (C.d m)) (fun x => by
+    X₃ := ModuleCat.of R (ker (C.d m))
+    f := ModuleCat.ofHom (ker (C.d (m + 1))).subtype
+    g := ModuleCat.ofHom ((C.d (m + 1)).codRestrict (ker (C.d m)) (fun x => by
       rw [C.exact m]
-      exact LinearMap.mem_range_self _ x))
+      exact mem_range_self _ x))
     zero := by
       ext x
-      exact LinearMap.mem_ker.mp x.2 }
+      exact mem_ker.mp x.2 }
 
 private lemma resolutionShortComplex_shortExact {R : Type} [Ring R]
     (C : OMA.S_arxiv_2403_10727.CompleteProjectiveResolution R) (m : ℤ) :
@@ -41,7 +41,7 @@ private lemma resolutionShortComplex_shortExact {R : Type} [Ring R]
       have hx' : C.d (m + 1) x = 0 := congrArg Subtype.val hx
       exact ⟨⟨x, hx'⟩, rfl⟩
     · rintro ⟨y, rfl⟩
-      exact Subtype.ext (LinearMap.mem_ker.mp y.2)
+      exact Subtype.ext (mem_ker.mp y.2)
   · exact Subtype.coe_injective
   · rintro ⟨y, hy⟩
     rw [C.exact m] at hy
@@ -51,9 +51,9 @@ private lemma resolutionShortComplex_shortExact {R : Type} [Ring R]
 private lemma hasProjectiveDimensionLE_ker_succ {R : Type} [Ring R]
     (C : OMA.S_arxiv_2403_10727.CompleteProjectiveResolution R) (m : ℤ) (k : ℕ)
     (h : HasProjectiveDimensionLE
-      (ModuleCat.of R (letI := C.addCommGroup; letI := C.module; LinearMap.ker (C.d m))) (k + 1)) :
+      (ModuleCat.of R (letI := C.addCommGroup; letI := C.module; ker (C.d m))) (k + 1)) :
     HasProjectiveDimensionLE
-      (ModuleCat.of R (letI := C.addCommGroup; letI := C.module; LinearMap.ker (C.d (m + 1)))) k := by
+      (ModuleCat.of R (letI := C.addCommGroup; letI := C.module; ker (C.d (m + 1)))) k := by
   let _ := C.addCommGroup
   let _ := C.module
   let _ := C.projective
@@ -64,29 +64,29 @@ private lemma hasProjectiveDimensionLE_ker_succ {R : Type} [Ring R]
 
 private lemma projective_ker_of_projective_ker_succ {R : Type} [Ring R]
     (C : OMA.S_arxiv_2403_10727.CompleteProjectiveResolution R) (m : ℤ)
-    (hQ : Module.Projective R (letI := C.addCommGroup; letI := C.module; LinearMap.ker (C.d (m + 1)))) :
-    Module.Projective R (letI := C.addCommGroup; letI := C.module; LinearMap.ker (C.d m)) := by
+    (hQ : Module.Projective R (letI := C.addCommGroup; letI := C.module; ker (C.d (m + 1)))) :
+    Module.Projective R (letI := C.addCommGroup; letI := C.module; ker (C.d m)) := by
   let _ := C.addCommGroup
   let _ := C.module
   let _ := C.projective
-  let Q := LinearMap.ker (C.d (m + 1))
-  let K := LinearMap.ker (C.d m)
+  let Q := ker (C.d (m + 1))
+  let K := ker (C.d m)
   let π₁ : C.P (((m + 1) + 1) + 1) →ₗ[R] Q :=
     (C.d ((m + 1) + 1)).codRestrict Q (fun x => by
       dsimp only [Q]
       rw [C.exact (m + 1)]
-      exact LinearMap.mem_range_self _ x)
+      exact mem_range_self _ x)
   have hπ₁_comp : π₁.comp (C.d (((m + 1) + 1) + 1)) = 0 := by
     ext x
     change C.d ((m + 1) + 1) (C.d (((m + 1) + 1) + 1) x) = 0
-    have hx : C.d (((m + 1) + 1) + 1) x ∈ LinearMap.ker (C.d ((m + 1) + 1)) := by
+    have hx : C.d (((m + 1) + 1) + 1) x ∈ ker (C.d ((m + 1) + 1)) := by
       rw [C.exact ((m + 1) + 1)]
-      exact LinearMap.mem_range_self _ x
+      exact mem_range_self _ x
     exact hx
   obtain ⟨r, hr⟩ := C.hom_exact Q ((m + 1) + 1) π₁ hπ₁_comp
   have hr_sect : ∀ y : Q, r y.1 = y := by
     intro y
-    have hy : y.1 ∈ LinearMap.range (C.d ((m + 1) + 1)) := by
+    have hy : y.1 ∈ range (C.d ((m + 1) + 1)) := by
       rw [← C.exact (m + 1)]
       exact y.2
     rcases hy with ⟨z, hz⟩
@@ -98,23 +98,23 @@ private lemma projective_ker_of_projective_ker_succ {R : Type} [Ring R]
     (C.d (m + 1)).codRestrict K (fun x => by
       dsimp only [K]
       rw [C.exact m]
-      exact LinearMap.mem_range_self _ x)
+      exact mem_range_self _ x)
   have hπ₀_surj : Function.Surjective π₀ := by
     rintro ⟨y, hy⟩
-    change y ∈ LinearMap.ker (C.d m) at hy
+    change y ∈ ker (C.d m) at hy
     rw [C.exact m] at hy
     rcases hy with ⟨x, hx⟩
     exact ⟨x, Subtype.ext hx⟩
   let p : C.P ((m + 1) + 1) →ₗ[R] C.P ((m + 1) + 1) :=
     LinearMap.id - Q.subtype.comp r
-  have hp_ker : LinearMap.ker π₀ ≤ LinearMap.ker p := by
+  have hp_ker : ker π₀ ≤ ker p := by
     intro x hx
-    rw [LinearMap.mem_ker] at hx ⊢
+    rw [mem_ker] at hx ⊢
     have hx' : x ∈ Q := congrArg Subtype.val hx
     have hrx : r x = ⟨x, hx'⟩ := hr_sect ⟨x, hx'⟩
     simp [p, hrx]
   let s : K →ₗ[R] C.P ((m + 1) + 1) :=
-    ((LinearMap.ker π₀).liftQ p hp_ker).comp (π₀.quotKerEquivOfSurjective hπ₀_surj).symm.toLinearMap
+    ((ker π₀).liftQ p hp_ker).comp (π₀.quotKerEquivOfSurjective hπ₀_surj).symm.toLinearMap
   have hs_split : π₀.comp s = LinearMap.id := by
     ext ⟨y, hy⟩
     obtain ⟨x, hx⟩ := hπ₀_surj ⟨y, hy⟩
@@ -133,14 +133,14 @@ private lemma projective_ker_of_hasProjectiveDimensionLE {R : Type} [Ring R]
     (C : OMA.S_arxiv_2403_10727.CompleteProjectiveResolution R) :
     ∀ (n : ℕ) (m : ℤ),
       HasProjectiveDimensionLE
-        (ModuleCat.of R (letI := C.addCommGroup; letI := C.module; LinearMap.ker (C.d m))) n →
-      Module.Projective R (letI := C.addCommGroup; letI := C.module; LinearMap.ker (C.d m))
+        (ModuleCat.of R (letI := C.addCommGroup; letI := C.module; ker (C.d m))) n →
+      Module.Projective R (letI := C.addCommGroup; letI := C.module; ker (C.d m))
   | 0, m, h => by
     let _ := C.addCommGroup
     let _ := C.module
-    have hcat : Projective (ModuleCat.of R (LinearMap.ker (C.d m))) :=
-      (projective_iff_hasProjectiveDimensionLE_zero (ModuleCat.of R (LinearMap.ker (C.d m)))).mpr h
-    exact (IsProjective.iff_projective (LinearMap.ker (C.d m))).mpr hcat
+    have hcat : Projective (ModuleCat.of R (ker (C.d m))) :=
+      (projective_iff_hasProjectiveDimensionLE_zero (ModuleCat.of R (ker (C.d m)))).mpr h
+    exact (IsProjective.iff_projective (ker (C.d m))).mpr hcat
   | n + 1, m, h => by
     let _ := C.addCommGroup
     let _ := C.module
@@ -155,9 +155,9 @@ theorem OMA.solution : OMA.R_arxiv_2403_10727_R1.H1 := by
   rcases hG with ⟨C, ⟨e⟩⟩
   let _ := C.addCommGroup
   let _ := C.module
-  have hK0 : CategoryTheory.HasProjectiveDimensionLE (ModuleCat.of R (LinearMap.ker (C.d 0))) n :=
+  have hK0 : CategoryTheory.HasProjectiveDimensionLE (ModuleCat.of R (ker (C.d 0))) n :=
     ModuleCat.hasProjectiveDimensionLE_of_linearEquiv (M := ModuleCat.of R G)
-      (N := ModuleCat.of R (LinearMap.ker (C.d 0))) e n
-  have hproj : Module.Projective R (LinearMap.ker (C.d 0)) :=
+      (N := ModuleCat.of R (ker (C.d 0))) e n
+  have hproj : Module.Projective R (ker (C.d 0)) :=
     OMA.P_arxiv_2403_10727_R1_H1.projective_ker_of_hasProjectiveDimensionLE C n 0 hK0
   exact Module.Projective.of_equiv' e.symm
