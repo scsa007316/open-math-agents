@@ -1,10 +1,15 @@
 import OMAStatements.S_mo_500613
+open Int (floor)
+open Real (arctan cos cos_add cos_sub exp exp_pos pi_pos sin sin_add sin_sq_add_cos_sq sqrt sqrt_pos sqrt_sq)
+open MvPolynomial (eval_C eval_X)
+open ContinuousLinearMap (smulRight)
+open EuclideanSpace
 
 open scoped Manifold
 open Set Function Filter Topology OMA.S_mo_500613
 
 private noncomputable def mkPlane (a b : ℝ) : Plane :=
-  (EuclideanSpace.equiv (Fin 2) ℝ).symm (fun i => if i = 0 then a else b)
+  (equiv (Fin 2) ℝ).symm (fun i => if i = 0 then a else b)
 
 private lemma mkPlane_zero (a b : ℝ) : mkPlane a b 0 = a := rfl
 private lemma mkPlane_one (a b : ℝ) : mkPlane a b 1 = b := rfl
@@ -17,7 +22,7 @@ private lemma plane_ext {p q : Plane} (h0 : p 0 = q 0) (h1 : p 1 = q 1) : p = q 
 
 private lemma continuous_mkPlane {α : Type*} [TopologicalSpace α] {f g : α → ℝ}
     (hf : Continuous f) (hg : Continuous g) : Continuous (fun x => mkPlane (f x) (g x)) := by
-  refine (EuclideanSpace.equiv (Fin 2) ℝ).symm.continuous.comp ?_
+  refine (equiv (Fin 2) ℝ).symm.continuous.comp ?_
   refine continuous_pi fun i => ?_
   fin_cases i
   · simpa using hf
@@ -26,7 +31,7 @@ private lemma continuous_mkPlane {α : Type*} [TopologicalSpace α] {f g : α �
 private lemma hasDerivAt_mkPlane {f g : ℝ → ℝ} {f' g' t : ℝ}
     (hf : HasDerivAt f f' t) (hg : HasDerivAt g g' t) :
     HasDerivAt (fun s => mkPlane (f s) (g s)) (mkPlane f' g') t := by
-  let e := (EuclideanSpace.equiv (Fin 2) ℝ).symm.toContinuousLinearMap
+  let e := (equiv (Fin 2) ℝ).symm.toContinuousLinearMap
   have hpi : HasDerivAt (fun s (i : Fin 2) => if i = 0 then f s else g s)
       (fun i : Fin 2 => if i = 0 then f' else g') t := by
     rw [hasDerivAt_pi]
@@ -41,7 +46,7 @@ private lemma hasDerivAt_plane_coord {ξ : ℝ → Plane} {ξ' : Plane} {t : ℝ
     HasDerivAt (fun s => ξ s i) (ξ' i) t := by
   let L : Plane →L[ℝ] ℝ :=
     (ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin 2 => ℝ) i).comp
-      (EuclideanSpace.equiv (Fin 2) ℝ).toContinuousLinearMap
+      (equiv (Fin 2) ℝ).toContinuousLinearMap
   exact L.hasFDerivAt.comp_hasDerivAt t hξ
 
 universe v
@@ -60,7 +65,7 @@ private lemma hrOf (m : MyM.{v}) : 0 < rOf m := m.val.1.2
 private def θOf (m : MyM.{v}) : ℝ := m.val.2
 
 private noncomputable def cover (m : MyM.{v}) : Plane :=
-  mkPlane (rOf m * Real.cos (θOf m)) (rOf m * Real.sin (θOf m))
+  mkPlane (rOf m * cos (θOf m)) (rOf m * sin (θOf m))
 
 private lemma continuous_cover [TopologicalSpace MyM.{v}]
     (hval : Continuous (MyM.val : MyM.{v} → Set.Ioi (0 : ℝ) × ℝ)) :
@@ -75,36 +80,36 @@ private lemma continuous_cover [TopologicalSpace MyM.{v}]
 private noncomputable def invFunChart (θ₀ : ℝ) (z : Plane) : MyM.{v} :=
   let x := z 0
   let y := z 1
-  let u := x * Real.cos θ₀ + y * Real.sin θ₀
-  let v := -x * Real.sin θ₀ + y * Real.cos θ₀
-  let r := Real.sqrt (x ^ 2 + y ^ 2)
-  if h : 0 < r then ⟨(⟨r, h⟩, θ₀ + Real.arctan (v / u))⟩
+  let u := x * cos θ₀ + y * sin θ₀
+  let v := -x * sin θ₀ + y * cos θ₀
+  let r := sqrt (x ^ 2 + y ^ 2)
+  if h : 0 < r then ⟨(⟨r, h⟩, θ₀ + arctan (v / u))⟩
   else ⟨(⟨1, mem_Ioi.mpr one_pos⟩, θ₀)⟩
 
-private lemma invFunChart_pos (θ₀ : ℝ) (z : Plane) (h : 0 < Real.sqrt (z 0 ^ 2 + z 1 ^ 2)) :
+private lemma invFunChart_pos (θ₀ : ℝ) (z : Plane) (h : 0 < sqrt (z 0 ^ 2 + z 1 ^ 2)) :
     invFunChart θ₀ z =
-      ⟨(⟨Real.sqrt (z 0 ^ 2 + z 1 ^ 2), h⟩,
-        θ₀ + Real.arctan ((-z 0 * Real.sin θ₀ + z 1 * Real.cos θ₀) /
-          (z 0 * Real.cos θ₀ + z 1 * Real.sin θ₀)))⟩ := by
+      ⟨(⟨sqrt (z 0 ^ 2 + z 1 ^ 2), h⟩,
+        θ₀ + arctan ((-z 0 * sin θ₀ + z 1 * cos θ₀) /
+          (z 0 * cos θ₀ + z 1 * sin θ₀)))⟩ := by
   dsimp only [invFunChart]
   exact dif_pos h
 
 private lemma halfPlane_norm_sq (θ₀ x y : ℝ) :
-    (x * Real.cos θ₀ + y * Real.sin θ₀) ^ 2 + (-x * Real.sin θ₀ + y * Real.cos θ₀) ^ 2 =
+    (x * cos θ₀ + y * sin θ₀) ^ 2 + (-x * sin θ₀ + y * cos θ₀) ^ 2 =
       x ^ 2 + y ^ 2 := by
-  have h := Real.sin_sq_add_cos_sq θ₀
+  have h := sin_sq_add_cos_sq θ₀
   linear_combination (x ^ 2 + y ^ 2) * h
 
 private lemma halfPlane_trig_cos (θ₀ x y : ℝ) :
-    Real.cos θ₀ * (x * Real.cos θ₀ + y * Real.sin θ₀) -
-      Real.sin θ₀ * (-x * Real.sin θ₀ + y * Real.cos θ₀) = x := by
-  have h := Real.sin_sq_add_cos_sq θ₀
+    cos θ₀ * (x * cos θ₀ + y * sin θ₀) -
+      sin θ₀ * (-x * sin θ₀ + y * cos θ₀) = x := by
+  have h := sin_sq_add_cos_sq θ₀
   linear_combination x * h
 
 private lemma halfPlane_trig_sin (θ₀ x y : ℝ) :
-    Real.sin θ₀ * (x * Real.cos θ₀ + y * Real.sin θ₀) +
-      Real.cos θ₀ * (-x * Real.sin θ₀ + y * Real.cos θ₀) = y := by
-  have h := Real.sin_sq_add_cos_sq θ₀
+    sin θ₀ * (x * cos θ₀ + y * sin θ₀) +
+      cos θ₀ * (-x * sin θ₀ + y * cos θ₀) = y := by
+  have h := sin_sq_add_cos_sq θ₀
   linear_combination y * h
 
 private noncomputable def halfPlaneChart [TopologicalSpace MyM.{v}]
@@ -114,38 +119,38 @@ private noncomputable def halfPlaneChart [TopologicalSpace MyM.{v}]
   toFun := cover
   invFun := invFunChart θ₀
   source := { m : MyM.{v} | θ₀ - Real.pi / 2 < θOf m ∧ θOf m < θ₀ + Real.pi / 2 }
-  target := { z : Plane | 0 < z 0 * Real.cos θ₀ + z 1 * Real.sin θ₀ }
+  target := { z : Plane | 0 < z 0 * cos θ₀ + z 1 * sin θ₀ }
   map_source' m hm := by
     simp only [mem_ofPred_eq, cover, mkPlane_zero, mkPlane_one] at hm ⊢
-    have hcos : 0 < Real.cos (θOf m - θ₀) := by
+    have hcos : 0 < cos (θOf m - θ₀) := by
       refine Real.cos_pos_of_mem_Ioo ⟨?_, ?_⟩ <;> linarith
-    have htrig : rOf m * Real.cos (θOf m) * Real.cos θ₀ + rOf m * Real.sin (θOf m) * Real.sin θ₀ =
-        rOf m * Real.cos (θOf m - θ₀) := by
-      rw [Real.cos_sub]; ring
+    have htrig : rOf m * cos (θOf m) * cos θ₀ + rOf m * sin (θOf m) * sin θ₀ =
+        rOf m * cos (θOf m - θ₀) := by
+      rw [cos_sub]; ring
     rw [htrig]
     exact mul_pos (hrOf m) hcos
   map_target' z hz := by
     simp only [mem_ofPred_eq] at hz
-    have hrpos : 0 < Real.sqrt (z 0 ^ 2 + z 1 ^ 2) := by
-      refine Real.sqrt_pos.mpr ?_
+    have hrpos : 0 < sqrt (z 0 ^ 2 + z 1 ^ 2) := by
+      refine sqrt_pos.mpr ?_
       have hsq := halfPlane_norm_sq θ₀ (z 0) (z 1)
       nlinarith
     rw [invFunChart_pos θ₀ z hrpos]
     dsimp only [mem_ofPred_eq, θOf]
-    have ha := Real.neg_pi_div_two_lt_arctan ((-z 0 * Real.sin θ₀ + z 1 * Real.cos θ₀) /
-      (z 0 * Real.cos θ₀ + z 1 * Real.sin θ₀))
-    have hb := Real.arctan_lt_pi_div_two ((-z 0 * Real.sin θ₀ + z 1 * Real.cos θ₀) /
-      (z 0 * Real.cos θ₀ + z 1 * Real.sin θ₀))
+    have ha := Real.neg_pi_div_two_lt_arctan ((-z 0 * sin θ₀ + z 1 * cos θ₀) /
+      (z 0 * cos θ₀ + z 1 * sin θ₀))
+    have hb := Real.arctan_lt_pi_div_two ((-z 0 * sin θ₀ + z 1 * cos θ₀) /
+      (z 0 * cos θ₀ + z 1 * sin θ₀))
     constructor <;> linarith
   left_inv' m hm := by
     simp only [mem_ofPred_eq] at hm
-    have hsq : (rOf m * Real.cos (θOf m)) ^ 2 + (rOf m * Real.sin (θOf m)) ^ 2 = (rOf m) ^ 2 := by
-      have h := Real.sin_sq_add_cos_sq (θOf m)
+    have hsq : (rOf m * cos (θOf m)) ^ 2 + (rOf m * sin (θOf m)) ^ 2 = (rOf m) ^ 2 := by
+      have h := sin_sq_add_cos_sq (θOf m)
       linear_combination (rOf m) ^ 2 * h
-    have hr_eq : Real.sqrt ((cover m) 0 ^ 2 + (cover m) 1 ^ 2) = rOf m := by
-      change Real.sqrt ((rOf m * Real.cos (θOf m)) ^ 2 + (rOf m * Real.sin (θOf m)) ^ 2) = rOf m
-      rw [hsq, Real.sqrt_sq (hrOf m).le]
-    have hrpos : 0 < Real.sqrt ((cover m) 0 ^ 2 + (cover m) 1 ^ 2) := by
+    have hr_eq : sqrt ((cover m) 0 ^ 2 + (cover m) 1 ^ 2) = rOf m := by
+      change sqrt ((rOf m * cos (θOf m)) ^ 2 + (rOf m * sin (θOf m)) ^ 2) = rOf m
+      rw [hsq, sqrt_sq (hrOf m).le]
+    have hrpos : 0 < sqrt ((cover m) 0 ^ 2 + (cover m) 1 ^ 2) := by
       rw [hr_eq]; exact hrOf m
     rw [invFunChart_pos θ₀ (cover m) hrpos]
     cases m with | mk val =>
@@ -155,12 +160,12 @@ private noncomputable def halfPlaneChart [TopologicalSpace MyM.{v}]
     congr 1
     simp only [Prod.mk.injEq]
     refine ⟨Subtype.ext hr_eq, ?_⟩
-    have hu : r * Real.cos θ * Real.cos θ₀ + r * Real.sin θ * Real.sin θ₀ =
-        r * Real.cos (θ - θ₀) := by rw [Real.cos_sub]; ring
-    have hv : -(r * Real.cos θ) * Real.sin θ₀ + r * Real.sin θ * Real.cos θ₀ =
-        r * Real.sin (θ - θ₀) := by rw [Real.sin_sub]; ring
-    change θ₀ + Real.arctan ((-(r * Real.cos θ) * Real.sin θ₀ + r * Real.sin θ * Real.cos θ₀) /
-        (r * Real.cos θ * Real.cos θ₀ + r * Real.sin θ * Real.sin θ₀)) = θ
+    have hu : r * cos θ * cos θ₀ + r * sin θ * sin θ₀ =
+        r * cos (θ - θ₀) := by rw [cos_sub]; ring
+    have hv : -(r * cos θ) * sin θ₀ + r * sin θ * cos θ₀ =
+        r * sin (θ - θ₀) := by rw [Real.sin_sub]; ring
+    change θ₀ + arctan ((-(r * cos θ) * sin θ₀ + r * sin θ * cos θ₀) /
+        (r * cos θ * cos θ₀ + r * sin θ * sin θ₀)) = θ
     rw [hu, hv, mul_div_mul_left _ _ hr.ne', ← Real.tan_eq_sin_div_cos,
       Real.arctan_tan (by linarith [hm.1]) (by linarith [hm.2])]
     ring
@@ -168,53 +173,53 @@ private noncomputable def halfPlaneChart [TopologicalSpace MyM.{v}]
     simp only [mem_ofPred_eq] at hz
     set x := z 0
     set y := z 1
-    set u := x * Real.cos θ₀ + y * Real.sin θ₀
-    set v := -x * Real.sin θ₀ + y * Real.cos θ₀
-    set r := Real.sqrt (x ^ 2 + y ^ 2)
+    set u := x * cos θ₀ + y * sin θ₀
+    set v := -x * sin θ₀ + y * cos θ₀
+    set r := sqrt (x ^ 2 + y ^ 2)
     have hu : 0 < u := hz
-    have hrpos : 0 < r := Real.sqrt_pos.mpr (by nlinarith [halfPlane_norm_sq θ₀ x y])
-    have hr_eq : r = u * Real.sqrt (1 + (v / u) ^ 2) := by
+    have hrpos : 0 < r := sqrt_pos.mpr (by nlinarith [halfPlane_norm_sq θ₀ x y])
+    have hr_eq : r = u * sqrt (1 + (v / u) ^ 2) := by
       have h1 : 1 + (v / u) ^ 2 = (x ^ 2 + y ^ 2) / u ^ 2 := by
         rw [← halfPlane_norm_sq θ₀ x y]
         field_simp [hu.ne']
         dsimp only [u, v]
         ring
-      rw [h1, Real.sqrt_div (by positivity), Real.sqrt_sq hu.le]
+      rw [h1, Real.sqrt_div (by positivity), sqrt_sq hu.le]
       field_simp [hu.ne']
       rfl
-    have hcos_arc : r * Real.cos (Real.arctan (v / u)) = u := by
+    have hcos_arc : r * cos (arctan (v / u)) = u := by
       rw [Real.cos_arctan, hr_eq]
-      have hpos : 0 < Real.sqrt (1 + (v / u) ^ 2) := Real.sqrt_pos.mpr (by positivity)
+      have hpos : 0 < sqrt (1 + (v / u) ^ 2) := sqrt_pos.mpr (by positivity)
       field_simp [hpos.ne']
-    have hsin_arc : r * Real.sin (Real.arctan (v / u)) = v := by
+    have hsin_arc : r * sin (arctan (v / u)) = v := by
       rw [Real.sin_arctan, hr_eq]
-      have hpos : 0 < Real.sqrt (1 + (v / u) ^ 2) := Real.sqrt_pos.mpr (by positivity)
+      have hpos : 0 < sqrt (1 + (v / u) ^ 2) := sqrt_pos.mpr (by positivity)
       field_simp [hpos.ne', hu.ne']
     rw [invFunChart_pos θ₀ z hrpos]
     dsimp only [cover, rOf, θOf]
     refine plane_ext ?_ ?_
-    · rw [mkPlane_zero, Real.cos_add]
-      calc r * (Real.cos θ₀ * Real.cos (Real.arctan (v / u)) -
-            Real.sin θ₀ * Real.sin (Real.arctan (v / u)))
-          = Real.cos θ₀ * (r * Real.cos (Real.arctan (v / u))) -
-            Real.sin θ₀ * (r * Real.sin (Real.arctan (v / u))) := by ring
-        _ = Real.cos θ₀ * u - Real.sin θ₀ * v := by rw [hcos_arc, hsin_arc]
+    · rw [mkPlane_zero, cos_add]
+      calc r * (cos θ₀ * cos (arctan (v / u)) -
+            sin θ₀ * sin (arctan (v / u)))
+          = cos θ₀ * (r * cos (arctan (v / u))) -
+            sin θ₀ * (r * sin (arctan (v / u))) := by ring
+        _ = cos θ₀ * u - sin θ₀ * v := by rw [hcos_arc, hsin_arc]
         _ = x := halfPlane_trig_cos θ₀ x y
-    · rw [mkPlane_one, Real.sin_add]
-      calc r * (Real.sin θ₀ * Real.cos (Real.arctan (v / u)) +
-            Real.cos θ₀ * Real.sin (Real.arctan (v / u)))
-          = Real.sin θ₀ * (r * Real.cos (Real.arctan (v / u))) +
-            Real.cos θ₀ * (r * Real.sin (Real.arctan (v / u))) := by ring
-        _ = Real.sin θ₀ * u + Real.cos θ₀ * v := by rw [hcos_arc, hsin_arc]
+    · rw [mkPlane_one, sin_add]
+      calc r * (sin θ₀ * cos (arctan (v / u)) +
+            cos θ₀ * sin (arctan (v / u)))
+          = sin θ₀ * (r * cos (arctan (v / u))) +
+            cos θ₀ * (r * sin (arctan (v / u))) := by ring
+        _ = sin θ₀ * u + cos θ₀ * v := by rw [hcos_arc, hsin_arc]
         _ = y := halfPlane_trig_sin θ₀ x y
   open_source := by
     have hθ : Continuous (θOf : MyM.{v} → ℝ) := continuous_snd.comp hval
     exact isOpen_Ioo.preimage hθ
   open_target := by
     have hx : Continuous (fun z : Plane => z 0) :=
-      (continuous_apply (0 : Fin 2)).comp (EuclideanSpace.equiv (Fin 2) ℝ).continuous
+      (continuous_apply (0 : Fin 2)).comp (equiv (Fin 2) ℝ).continuous
     have hy : Continuous (fun z : Plane => z 1) :=
-      (continuous_apply (1 : Fin 2)).comp (EuclideanSpace.equiv (Fin 2) ℝ).continuous
+      (continuous_apply (1 : Fin 2)).comp (equiv (Fin 2) ℝ).continuous
     exact isOpen_lt continuous_const ((hx.mul continuous_const).add (hy.mul continuous_const))
   continuousOn_toFun := (continuous_cover hval).continuousOn
   continuousOn_invFun := by
@@ -222,50 +227,50 @@ private noncomputable def halfPlaneChart [TopologicalSpace MyM.{v}]
     refine hmk.comp ?_
     refine Continuous.prodMk ?_ ?_
     · refine Continuous.subtype_mk ?_ _
-      have hx : Continuous (fun z : { z : Plane // 0 < z 0 * Real.cos θ₀ + z 1 * Real.sin θ₀ } =>
+      have hx : Continuous (fun z : { z : Plane // 0 < z 0 * cos θ₀ + z 1 * sin θ₀ } =>
           z.1 0) :=
         (continuous_apply (0 : Fin 2)).comp
-          ((EuclideanSpace.equiv (Fin 2) ℝ).continuous.comp continuous_subtype_val)
-      have hy : Continuous (fun z : { z : Plane // 0 < z 0 * Real.cos θ₀ + z 1 * Real.sin θ₀ } =>
+          ((equiv (Fin 2) ℝ).continuous.comp continuous_subtype_val)
+      have hy : Continuous (fun z : { z : Plane // 0 < z 0 * cos θ₀ + z 1 * sin θ₀ } =>
           z.1 1) :=
         (continuous_apply (1 : Fin 2)).comp
-          ((EuclideanSpace.equiv (Fin 2) ℝ).continuous.comp continuous_subtype_val)
-      have hcont_r : Continuous (fun z : { z : Plane // 0 < z 0 * Real.cos θ₀ + z 1 * Real.sin θ₀ } =>
-          Real.sqrt (z.1 0 ^ 2 + z.1 1 ^ 2)) :=
+          ((equiv (Fin 2) ℝ).continuous.comp continuous_subtype_val)
+      have hcont_r : Continuous (fun z : { z : Plane // 0 < z 0 * cos θ₀ + z 1 * sin θ₀ } =>
+          sqrt (z.1 0 ^ 2 + z.1 1 ^ 2)) :=
         ((hx.pow 2).add (hy.pow 2)).sqrt
       refine hcont_r.congr fun z => ?_
-      have hrpos : 0 < Real.sqrt (z.1 0 ^ 2 + z.1 1 ^ 2) := by
-        refine Real.sqrt_pos.mpr ?_
+      have hrpos : 0 < sqrt (z.1 0 ^ 2 + z.1 1 ^ 2) := by
+        refine sqrt_pos.mpr ?_
         have hz := z.2
         nlinarith [halfPlane_norm_sq θ₀ (z.1 0) (z.1 1)]
-      change Real.sqrt (z.1 0 ^ 2 + z.1 1 ^ 2) = (myMEquiv (invFunChart θ₀ z.1)).1.1
+      change sqrt (z.1 0 ^ 2 + z.1 1 ^ 2) = (myMEquiv (invFunChart θ₀ z.1)).1.1
       rw [invFunChart_pos θ₀ z.1 hrpos]
       rfl
-    · have hx : Continuous (fun z : { z : Plane // 0 < z 0 * Real.cos θ₀ + z 1 * Real.sin θ₀ } =>
+    · have hx : Continuous (fun z : { z : Plane // 0 < z 0 * cos θ₀ + z 1 * sin θ₀ } =>
           z.1 0) :=
         (continuous_apply (0 : Fin 2)).comp
-          ((EuclideanSpace.equiv (Fin 2) ℝ).continuous.comp continuous_subtype_val)
-      have hy : Continuous (fun z : { z : Plane // 0 < z 0 * Real.cos θ₀ + z 1 * Real.sin θ₀ } =>
+          ((equiv (Fin 2) ℝ).continuous.comp continuous_subtype_val)
+      have hy : Continuous (fun z : { z : Plane // 0 < z 0 * cos θ₀ + z 1 * sin θ₀ } =>
           z.1 1) :=
         (continuous_apply (1 : Fin 2)).comp
-          ((EuclideanSpace.equiv (Fin 2) ℝ).continuous.comp continuous_subtype_val)
-      have hu : Continuous (fun z : { z : Plane // 0 < z 0 * Real.cos θ₀ + z 1 * Real.sin θ₀ } =>
-          z.1 0 * Real.cos θ₀ + z.1 1 * Real.sin θ₀) :=
+          ((equiv (Fin 2) ℝ).continuous.comp continuous_subtype_val)
+      have hu : Continuous (fun z : { z : Plane // 0 < z 0 * cos θ₀ + z 1 * sin θ₀ } =>
+          z.1 0 * cos θ₀ + z.1 1 * sin θ₀) :=
         (hx.mul continuous_const).add (hy.mul continuous_const)
-      have hv : Continuous (fun z : { z : Plane // 0 < z 0 * Real.cos θ₀ + z 1 * Real.sin θ₀ } =>
-          -z.1 0 * Real.sin θ₀ + z.1 1 * Real.cos θ₀) :=
+      have hv : Continuous (fun z : { z : Plane // 0 < z 0 * cos θ₀ + z 1 * sin θ₀ } =>
+          -z.1 0 * sin θ₀ + z.1 1 * cos θ₀) :=
         ((hx.neg.mul continuous_const).add (hy.mul continuous_const))
-      have hcont_θ : Continuous (fun z : { z : Plane // 0 < z 0 * Real.cos θ₀ + z 1 * Real.sin θ₀ } =>
-          θ₀ + Real.arctan ((-z.1 0 * Real.sin θ₀ + z.1 1 * Real.cos θ₀) /
-            (z.1 0 * Real.cos θ₀ + z.1 1 * Real.sin θ₀))) :=
+      have hcont_θ : Continuous (fun z : { z : Plane // 0 < z 0 * cos θ₀ + z 1 * sin θ₀ } =>
+          θ₀ + arctan ((-z.1 0 * sin θ₀ + z.1 1 * cos θ₀) /
+            (z.1 0 * cos θ₀ + z.1 1 * sin θ₀))) :=
         continuous_const.add (Real.continuous_arctan.comp (hv.div hu fun z => ne_of_gt z.2))
       refine hcont_θ.congr fun z => ?_
-      have hrpos : 0 < Real.sqrt (z.1 0 ^ 2 + z.1 1 ^ 2) := by
-        refine Real.sqrt_pos.mpr ?_
+      have hrpos : 0 < sqrt (z.1 0 ^ 2 + z.1 1 ^ 2) := by
+        refine sqrt_pos.mpr ?_
         have hz := z.2
         nlinarith [halfPlane_norm_sq θ₀ (z.1 0) (z.1 1)]
-      change θ₀ + Real.arctan ((-z.1 0 * Real.sin θ₀ + z.1 1 * Real.cos θ₀) /
-          (z.1 0 * Real.cos θ₀ + z.1 1 * Real.sin θ₀)) = (myMEquiv (invFunChart θ₀ z.1)).2
+      change θ₀ + arctan ((-z.1 0 * sin θ₀ + z.1 1 * cos θ₀) /
+          (z.1 0 * cos θ₀ + z.1 1 * sin θ₀)) = (myMEquiv (invFunChart θ₀ z.1)).2
       rw [invFunChart_pos θ₀ z.1 hrpos]
       rfl
 
@@ -286,7 +291,7 @@ private lemma periodic_orbit_circle_exists_extremum (R : ℝ → ℝ) {T : ℝ} 
   obtain ⟨tMin, _, htMin⟩ := hcomp.exists_isMinOn hne hcont.continuousOn
   have hglobMax : IsMaxOn R univ tMax := by
     intro x _
-    let k : ℤ := Int.floor (x / T)
+    let k : ℤ := floor (x / T)
     have hk1 : (k : ℝ) ≤ x / T := Int.floor_le (x / T)
     have hk2 : x / T < (k : ℝ) + 1 := Int.lt_floor_add_one (x / T)
     have hmem : x - (k : ℝ) * T ∈ Icc (0 : ℝ) T := by
@@ -305,7 +310,7 @@ private lemma periodic_orbit_circle_exists_extremum (R : ℝ → ℝ) {T : ℝ} 
     exact htMax hmem
   have hglobMin : IsMinOn R univ tMin := by
     intro x _
-    let k : ℤ := Int.floor (x / T)
+    let k : ℤ := floor (x / T)
     have hk1 : (k : ℝ) ≤ x / T := Int.floor_le (x / T)
     have hk2 : x / T < (k : ℝ) + 1 := Int.lt_floor_add_one (x / T)
     have hmem : x - (k : ℝ) * T ∈ Icc (0 : ℝ) T := by
@@ -322,33 +327,33 @@ private lemma periodic_orbit_circle_exists_extremum (R : ℝ → ℝ) {T : ℝ} 
     change R tMin ≤ R x
     rw [← heq]
     exact htMin hmem
-  refine ⟨⟨tMax, hglobMax.isLocalMax Filter.univ_mem⟩,
-    ⟨tMin, hglobMin.isLocalMin Filter.univ_mem⟩,
-    fun t => ⟨tMax, hglobMax.isLocalMax Filter.univ_mem, hglobMax (mem_univ t)⟩,
-    fun t => ⟨tMin, hglobMin.isLocalMin Filter.univ_mem, hglobMin (mem_univ t)⟩⟩
+  refine ⟨⟨tMax, hglobMax.isLocalMax univ_mem⟩,
+    ⟨tMin, hglobMin.isLocalMin univ_mem⟩,
+    fun t => ⟨tMax, hglobMax.isLocalMax univ_mem, hglobMax (mem_univ t)⟩,
+    fun t => ⟨tMin, hglobMin.isLocalMin univ_mem, hglobMin (mem_univ t)⟩⟩
 
 private lemma exists_angle_of_sq_sum {a b : ℝ} (hab : a ^ 2 + b ^ 2 = 1 / 4) :
-    ∃ φ : ℝ, a = (1 / 2) * Real.cos φ ∧ b = (1 / 2) * Real.sin φ := by
+    ∃ φ : ℝ, a = (1 / 2) * cos φ ∧ b = (1 / 2) * sin φ := by
   have ha_le : |2 * a| ≤ 1 := by
     rw [abs_le]
     constructor <;> nlinarith [sq_nonneg b]
   let θ := Real.arccos (2 * a)
-  have hcos : Real.cos θ = 2 * a := Real.cos_arccos (abs_le.mp ha_le).1 (abs_le.mp ha_le).2
-  have hsin_sq : Real.sin θ ^ 2 = (2 * b) ^ 2 := by
-    have h1 := Real.sin_sq_add_cos_sq θ
+  have hcos : cos θ = 2 * a := Real.cos_arccos (abs_le.mp ha_le).1 (abs_le.mp ha_le).2
+  have hsin_sq : sin θ ^ 2 = (2 * b) ^ 2 := by
+    have h1 := sin_sq_add_cos_sq θ
     rw [hcos] at h1
     linarith
-  have hsin_nonneg : 0 ≤ Real.sin θ := Real.sin_nonneg_of_mem_Icc
+  have hsin_nonneg : 0 ≤ sin θ := Real.sin_nonneg_of_mem_Icc
     ⟨Real.arccos_nonneg _, Real.arccos_le_pi _⟩
   by_cases hb : 0 ≤ b
   · refine ⟨θ, by linarith, ?_⟩
-    have hsin : Real.sin θ = 2 * b := by
-      have hsq : Real.sin θ ^ 2 = (2 * b) ^ 2 := hsin_sq
+    have hsin : sin θ = 2 * b := by
+      have hsq : sin θ ^ 2 = (2 * b) ^ 2 := hsin_sq
       nlinarith
     linarith
   · refine ⟨-θ, by rw [Real.cos_neg]; linarith, ?_⟩
-    have hsin : Real.sin θ = -(2 * b) := by
-      have hsq : Real.sin θ ^ 2 = (2 * b) ^ 2 := hsin_sq
+    have hsin : sin θ = -(2 * b) := by
+      have hsq : sin θ ^ 2 = (2 * b) ^ 2 := hsin_sq
       nlinarith
     rw [Real.sin_neg]
     linarith
@@ -372,11 +377,11 @@ private lemma disproof_of_univ :
       isConnected_iff_connectedSpace.mp (isConnected_Ioi (a := (0 : ℝ)))
     exact hhomeo.symm.surjective.connectedSpace hhomeo.symm.continuous
   let : ChartedSpace Plane MyM.{v} :=
-    { atlas := Set.range (halfPlaneChart hval hmk)
+    { atlas := range (halfPlaneChart hval hmk)
       chartAt := fun m => halfPlaneChart hval hmk (θOf m)
       mem_chart_source := fun m => by
         simp only [halfPlaneChart, mem_ofPred_eq]
-        constructor <;> linarith [Real.pi_pos]
+        constructor <;> linarith [pi_pos]
       chart_mem_atlas := fun m => ⟨θOf m, rfl⟩ }
   have haffine : HasAffineTransitions MyM.{v} := by
     rintro e ⟨θ₁, rfl⟩ e' ⟨θ₂, rfl⟩
@@ -420,29 +425,29 @@ private lemma disproof_of_univ :
     have h01 : i = 0 ∨ i = 1 := by omega
     rcases h01 with rfl | rfl
     · simp only [vecV, p, mkPlane_zero, Fin.isValue, ↓reduceIte, map_add, map_sub, map_mul,
-        map_pow, map_neg, MvPolynomial.eval_X, MvPolynomial.eval_C]
+        map_pow, map_neg, eval_X, eval_C]
       ring
     · simp only [vecV, p, mkPlane_one, Fin.isValue, one_ne_zero, ↓reduceIte, map_add, map_sub,
-        map_mul, map_pow, MvPolynomial.eval_X, MvPolynomial.eval_C]
+        map_mul, map_pow, eval_X, eval_C]
       ring
-  let η : ℝ → Plane := fun t => mkPlane (2 + (1 / 2) * Real.cos t) ((1 / 2) * Real.sin t)
+  let η : ℝ → Plane := fun t => mkPlane (2 + (1 / 2) * cos t) ((1 / 2) * sin t)
   have hη_cont : Continuous η :=
     continuous_mkPlane (continuous_const.add (continuous_const.mul Real.continuous_cos))
       (continuous_const.mul Real.continuous_sin)
   have hη_deriv : ∀ t : ℝ, HasDerivAt η (vecV (η t)) t := by
     intro t
-    have h0 : HasDerivAt (fun s => 2 + (1 / 2) * Real.cos s) (-(1 / 2) * Real.sin t) t := by
+    have h0 : HasDerivAt (fun s => 2 + (1 / 2) * cos s) (-(1 / 2) * sin t) t := by
       have h := (Real.hasDerivAt_cos t).const_mul (1 / 2 : ℝ)
       exact ((hasDerivAt_const t (2 : ℝ)).add h).congr_deriv (by ring)
-    have h1 : HasDerivAt (fun s => (1 / 2) * Real.sin s) ((1 / 2) * Real.cos t) t :=
+    have h1 : HasDerivAt (fun s => (1 / 2) * sin s) ((1 / 2) * cos t) t :=
       (Real.hasDerivAt_sin t).const_mul (1 / 2 : ℝ)
     refine (hasDerivAt_mkPlane h0 h1).congr_deriv ?_
-    have hsq : ((1 / 2 : ℝ) * Real.cos t) ^ 2 + ((1 / 2 : ℝ) * Real.sin t) ^ 2 = 1 / 4 := by
+    have hsq : ((1 / 2 : ℝ) * cos t) ^ 2 + ((1 / 2 : ℝ) * sin t) ^ 2 = 1 / 4 := by
       have h := Real.cos_sq_add_sin_sq t
       linear_combination (1 / 4 : ℝ) * h
     refine plane_ext ?_ ?_ <;>
       · simp only [vecV, η, mkPlane_zero, mkPlane_one]
-        rw [show (2 + 1 / 2 * Real.cos t - 2) ^ 2 + (1 / 2 * Real.sin t) ^ 2 = 1 / 4 by
+        rw [show (2 + 1 / 2 * cos t - 2) ^ 2 + (1 / 2 * sin t) ^ 2 = 1 / 4 by
           linear_combination hsq]
         ring
   let e_n : ℤ → OpenPartialHomeomorph MyM.{v} Plane := fun n =>
@@ -450,16 +455,16 @@ private lemma disproof_of_univ :
   have hη_target : ∀ (n : ℤ) (t : ℝ), η t ∈ (e_n n).target := by
     intro n t
     simp only [e_n, halfPlaneChart, mem_ofPred_eq, η, mkPlane_zero, mkPlane_one]
-    have hcos : Real.cos (2 * Real.pi * (n : ℝ)) = 1 := by
+    have hcos : cos (2 * Real.pi * (n : ℝ)) = 1 := by
       have h := Real.cos_int_mul_two_pi n
       simpa [mul_comm, mul_assoc] using h
-    have hsin : Real.sin (2 * Real.pi * (n : ℝ)) = 0 := by
+    have hsin : sin (2 * Real.pi * (n : ℝ)) = 0 := by
       have h := Real.sin_add_int_mul_two_pi 0 n
       simpa [mul_comm, mul_assoc] using h
     rw [hcos, hsin]
     linarith [Real.neg_one_le_cos t]
   let γ : ℤ → ℝ → MyM.{v} := fun n t => (e_n n).symm (η t)
-  let C : ℤ → Set MyM.{v} := fun n => Set.range (γ n)
+  let C : ℤ → Set MyM.{v} := fun n => range (γ n)
   have hC_lim : ∀ n : ℤ, IsLimitCycle X (C n) := by
     intro n
     have hper_γ : Function.Periodic (γ n) (2 * Real.pi) := by
@@ -510,15 +515,15 @@ private lemma disproof_of_univ :
         have hγd := (hic'.isMIntegralCurveAt t).hasMFDerivAt
         have hcomp0 : HasMFDerivAt 𝓘(ℝ, ℝ) 𝓘(ℝ, Plane) (e_n n ∘ γ') t
             ((ContinuousLinearMap.id ℝ Plane).comp
-              (ContinuousLinearMap.smulRight (1 : ℝ →L[ℝ] ℝ) (X (γ' t)))) :=
+              (smulRight (1 : ℝ →L[ℝ] ℝ) (X (γ' t)))) :=
           he.comp t hγd
         have hfd : HasFDerivAt (e_n n ∘ γ')
-            (ContinuousLinearMap.smulRight (1 : ℝ →L[ℝ] ℝ) (X (γ' t))) t := by
+            (smulRight (1 : ℝ →L[ℝ] ℝ) (X (γ' t))) t := by
           have h := hcomp0.2
           simp [writtenInExtChartAt, extChartAt, chartAt_self_eq] at h
           exact hasFDerivWithinAt_univ.mp h
         have hcomp : HasDerivAt (e_n n ∘ γ')
-            ((ContinuousLinearMap.smulRight (1 : ℝ →L[ℝ] ℝ) (X (γ' t))) 1) t :=
+            ((smulRight (1 : ℝ →L[ℝ] ℝ) (X (γ' t))) 1) t :=
           hfd.hasDerivAt
         have heq_f : (e_n n ∘ γ') = ξ := rfl
         rw [heq_f] at hcomp
@@ -537,24 +542,24 @@ private lemma disproof_of_univ :
         intro t₀
         by_contra hle
         have hR0 : R t₀ = 0 := le_antisymm (not_lt.mp hle) (by dsimp [R]; positivity)
-        let H : ℝ → ℝ := fun t => Real.exp (-(1 / 2) * t) * R t
-        have hH_deriv : ∀ t : ℝ, HasDerivAt H (-2 * Real.exp (-(1 / 2) * t) * R t ^ 2) t := by
+        let H : ℝ → ℝ := fun t => exp (-(1 / 2) * t) * R t
+        have hH_deriv : ∀ t : ℝ, HasDerivAt H (-2 * exp (-(1 / 2) * t) * R t ^ 2) t := by
           intro t
-          have hexp : HasDerivAt (fun s => Real.exp (-(1 / 2) * s))
-              (-(1 / 2) * Real.exp (-(1 / 2) * t)) t := by
+          have hexp : HasDerivAt (fun s => exp (-(1 / 2) * s))
+              (-(1 / 2) * exp (-(1 / 2) * t)) t := by
             simpa [mul_comm] using ((hasDerivAt_id t).const_mul (-(1 / 2 : ℝ))).exp
           refine (hexp.mul (hR_deriv t)).congr_deriv ?_
           ring
         have hH_anti : Antitone H := antitone_of_hasDerivAt_nonpos hH_deriv fun t =>
           mul_nonpos_of_nonpos_of_nonneg
-            (mul_nonpos_of_nonpos_of_nonneg (by norm_num) (Real.exp_pos _).le) (sq_nonneg _)
+            (mul_nonpos_of_nonpos_of_nonneg (by norm_num) (exp_pos _).le) (sq_nonneg _)
         have hR_zero_ge : ∀ t : ℝ, t₀ ≤ t → R t = 0 := by
           intro t ht
           have h1 : H t ≤ H t₀ := hH_anti ht
           have hHt0 : H t₀ = 0 := by simp [H, hR0]
-          have hHt_nonneg : 0 ≤ H t := mul_nonneg (Real.exp_pos _).le (by dsimp [R]; positivity)
+          have hHt_nonneg : 0 ≤ H t := mul_nonneg (exp_pos _).le (by dsimp [R]; positivity)
           have hHt0' : H t = 0 := le_antisymm (hHt0 ▸ h1) hHt_nonneg
-          exact (mul_eq_zero.mp hHt0').resolve_left (Real.exp_pos _).ne'
+          exact (mul_eq_zero.mp hHt0').resolve_left (exp_pos _).ne'
         have hR_per : Function.Periodic R T := fun t => by simp [R, ξ, hper' t]
         have hR_all_zero : ∀ t : ℝ, R t = 0 := by
           intro t
@@ -599,8 +604,8 @@ private lemma disproof_of_univ :
           · exact absurd (by linarith) (hR_pos tMin).ne'
           · linarith
         linarith
-      let a : ℝ → ℝ := fun t => (ξ t 0 - 2) * Real.cos t + ξ t 1 * Real.sin t
-      let b : ℝ → ℝ := fun t => -(ξ t 0 - 2) * Real.sin t + ξ t 1 * Real.cos t
+      let a : ℝ → ℝ := fun t => (ξ t 0 - 2) * cos t + ξ t 1 * sin t
+      let b : ℝ → ℝ := fun t => -(ξ t 0 - 2) * sin t + ξ t 1 * cos t
       have ha_deriv : ∀ t : ℝ, HasDerivAt a 0 t := by
         intro t
         have h0 := (hasDerivAt_plane_coord (hξ_deriv t) 0).sub_const 2
@@ -616,11 +621,11 @@ private lemma disproof_of_univ :
           ((hasDerivAt_plane_coord (hξ_deriv t) 0).sub_const 2).neg
         have h1 : HasDerivAt (fun s => ξ s 1) (vecV (ξ t) 1) t :=
           hasDerivAt_plane_coord (hξ_deriv t) 1
-        have hp1 : HasDerivAt (fun s => -(ξ s 0 - 2) * Real.sin s)
-            (-vecV (ξ t) 0 * Real.sin t + -(ξ t 0 - 2) * Real.cos t) t :=
+        have hp1 : HasDerivAt (fun s => -(ξ s 0 - 2) * sin s)
+            (-vecV (ξ t) 0 * sin t + -(ξ t 0 - 2) * cos t) t :=
           h0.mul (Real.hasDerivAt_sin t)
-        have hp2 : HasDerivAt (fun s => ξ s 1 * Real.cos s)
-            (vecV (ξ t) 1 * Real.cos t + ξ t 1 * -Real.sin t) t :=
+        have hp2 : HasDerivAt (fun s => ξ s 1 * cos s)
+            (vecV (ξ t) 1 * cos t + ξ t 1 * -sin t) t :=
           h1.mul (Real.hasDerivAt_cos t)
         refine (hp1.add hp2).congr_deriv ?_
         have hRt : (ξ t 0 - 2) ^ 2 + (ξ t 1) ^ 2 = 1 / 4 := hR_eq t
@@ -640,21 +645,21 @@ private lemma disproof_of_univ :
         intro t
         have ha_t := ha_const t
         have hb_t := hb_const t
-        have hc := Real.sin_sq_add_cos_sq t
+        have hc := sin_sq_add_cos_sq t
         refine plane_ext ?_ ?_
         · simp only [η, mkPlane_zero]
-          rw [Real.cos_add]
-          have h1 : ξ t 0 - 2 = a 0 * Real.cos t - b 0 * Real.sin t := by
-            linear_combination Real.cos t * ha_t - Real.sin t * hb_t - (ξ t 0 - 2) * hc
+          rw [cos_add]
+          have h1 : ξ t 0 - 2 = a 0 * cos t - b 0 * sin t := by
+            linear_combination cos t * ha_t - sin t * hb_t - (ξ t 0 - 2) * hc
           rw [ha0, hb0] at h1
           linarith
         · simp only [η, mkPlane_one]
-          rw [Real.sin_add]
-          have h1 : ξ t 1 = a 0 * Real.sin t + b 0 * Real.cos t := by
-            linear_combination Real.sin t * ha_t + Real.cos t * hb_t - ξ t 1 * hc
+          rw [sin_add]
+          have h1 : ξ t 1 = a 0 * sin t + b 0 * cos t := by
+            linear_combination sin t * ha_t + cos t * hb_t - ξ t 1 * hc
           rw [ha0, hb0] at h1
           linarith
-      have hrange_ξ : Set.range ξ = Set.range η := by
+      have hrange_ξ : range ξ = range η := by
         ext p
         constructor
         · rintro ⟨t, rfl⟩
@@ -662,7 +667,7 @@ private lemma disproof_of_univ :
         · rintro ⟨t, rfl⟩
           refine ⟨t - φ, ?_⟩
           rw [hξ_eq (t - φ), sub_add_cancel]
-      have hC'_eq : C' = (e_n n).symm '' Set.range ξ := by
+      have hC'_eq : C' = (e_n n).symm '' range ξ := by
         rw [← hrange']
         ext m
         constructor
@@ -674,7 +679,7 @@ private lemma disproof_of_univ :
           exact ((e_n n).left_inv (hγ'_in t)).symm
       rw [hC'_eq, hrange_ξ]
       ext m
-      simp [C, γ, Set.mem_image]
+      simp [C, γ, mem_image]
   have hC_inj : Function.Injective C := by
     intro n m hnm
     have hmem : γ n 0 ∈ C m := hnm ▸ ⟨0, rfl⟩
@@ -688,7 +693,7 @@ private lemma disproof_of_univ :
       rw [abs_lt]
       constructor <;> linarith
     have hnm_real : |(n : ℝ) - (m : ℝ)| < 1 / 2 := by
-      have hpi : (0 : ℝ) < Real.pi := Real.pi_pos
+      have hpi : (0 : ℝ) < Real.pi := pi_pos
       have heq : 2 * Real.pi * ((n : ℝ) - (m : ℝ)) = 2 * Real.pi * (n : ℝ) - 2 * Real.pi * (m : ℝ) := by
         ring
       rw [← heq, abs_mul, abs_of_pos (by positivity)] at hdist
@@ -701,7 +706,7 @@ private lemma disproof_of_univ :
     rw [abs_lt] at hnm_int
     omega
   have hinf : ({c : Set MyM.{v} | IsLimitCycle X c}).Infinite :=
-    Set.infinite_of_injective_forall_mem hC_inj hC_lim
+    infinite_of_injective_forall_mem hC_inj hC_lim
   exact hinf (hmain MyM.{v} haffine X hpoly)
 
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_500613.main) := disproof_of_univ

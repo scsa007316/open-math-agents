@@ -1,10 +1,12 @@
 import OMAStatements.S_oeis_a363410
 import Mathlib
+open Finset (Icc mem_Icc prod_congr)
+open Real
+open Zsqrtd
 
 /-!
 # OEIS A363410: every prime divides a(n) for some n >= 1
 
-Credit: @Squee451. The proof was found with Claude (claude-fable-5-2) and Codex; the Lean text was
 written by Codex.
 
 Outline. Write t = sqrt(-2), so t^2 = -2, and P(n) = Product_{k=1..n} (1 + k*t) = R(n) + B(n)*t with integers
@@ -20,30 +22,30 @@ open OMA.S_oeis_a363410
 namespace OMA.A363410Proof
 
 def P (n : ℕ) : Zsqrtd (-2) :=
-  ∏ k ∈ Finset.Icc 1 n, (⟨1, k⟩ : Zsqrtd (-2))
+  ∏ k ∈ Icc 1 n, (⟨1, k⟩ : Zsqrtd (-2))
 
 lemma complex_root :
-    ((Real.sqrt 2 : ℂ) * Complex.I) * ((Real.sqrt 2 : ℂ) * Complex.I) =
+    ((sqrt 2 : ℂ) * Complex.I) * ((sqrt 2 : ℂ) * Complex.I) =
       ((-2 : ℤ) : ℂ) := by
-  have hs : (Real.sqrt 2 : ℂ) * (Real.sqrt 2 : ℂ) = 2 := by
-    exact_mod_cast Real.mul_self_sqrt (show (0 : ℝ) ≤ 2 by norm_num)
+  have hs : (sqrt 2 : ℂ) * (sqrt 2 : ℂ) = 2 := by
+    exact_mod_cast mul_self_sqrt (show (0 : ℝ) ≤ 2 by norm_num)
   calc
-    _ = ((Real.sqrt 2 : ℂ) * (Real.sqrt 2 : ℂ)) *
+    _ = ((sqrt 2 : ℂ) * (sqrt 2 : ℂ)) *
         (Complex.I * Complex.I) := by ring
     _ = _ := by rw [hs, Complex.I_mul_I]; norm_num
 
 lemma a_eq_im (n : ℕ) : a n = ((P n).im : ℝ) := by
   let φ : Zsqrtd (-2) →+* ℂ :=
-    Zsqrtd.lift ⟨(Real.sqrt 2 : ℂ) * Complex.I, complex_root⟩
+    lift ⟨(sqrt 2 : ℂ) * Complex.I, complex_root⟩
   have hprod : φ (P n) =
-      ∏ k ∈ Finset.Icc 1 n, (1 + (k : ℂ) * (Real.sqrt 2 : ℂ) * Complex.I) := by
+      ∏ k ∈ Icc 1 n, (1 + (k : ℂ) * (sqrt 2 : ℂ) * Complex.I) := by
     simp only [P, map_prod]
-    apply Finset.prod_congr rfl
+    apply prod_congr rfl
     intro k hk
-    simp [φ, Zsqrtd.lift, mul_assoc]
-  have him : (φ (P n)).im = ((P n).im : ℝ) * Real.sqrt 2 := by
-    simp [φ, Zsqrtd.lift]
-  have hs : Real.sqrt 2 ≠ 0 := by positivity
+    simp [φ, lift, mul_assoc]
+  have him : (φ (P n)).im = ((P n).im : ℝ) * sqrt 2 := by
+    simp [φ, lift]
+  have hs : sqrt 2 ≠ 0 := by positivity
   unfold a
   rw [← hprod, him, mul_div_cancel_right₀ _ hs]
 
@@ -60,39 +62,39 @@ lemma prod_add_multiple {α A : Type*} [CommRing A]
     ring
 
 lemma reflected (p : ℕ) :
-    P (p - 1) = ∏ k ∈ Finset.Icc 1 (p - 1), (⟨1, (p - k : ℕ)⟩ : Zsqrtd (-2)) := by
+    P (p - 1) = ∏ k ∈ Icc 1 (p - 1), (⟨1, (p - k : ℕ)⟩ : Zsqrtd (-2)) := by
   unfold P
   refine Finset.prod_bij (fun k _ => p - k) ?_ ?_ ?_ ?_
   · intro k hk
-    simp only [Finset.mem_Icc] at hk ⊢
+    simp only [mem_Icc] at hk ⊢
     omega
   · intro k hk l hl h
-    simp only [Finset.mem_Icc] at hk hl
+    simp only [mem_Icc] at hk hl
     omega
   · intro k hk
     refine ⟨p - k, ?_, ?_⟩
-    · simp only [Finset.mem_Icc] at hk ⊢
+    · simp only [mem_Icc] at hk ⊢
       omega
-    · simp only [Finset.mem_Icc] at hk
+    · simp only [mem_Icc] at hk
       omega
   · intro k hk
-    simp only [Finset.mem_Icc] at hk
+    simp only [mem_Icc] at hk
     have h : p - (p - k) = k := by omega
     rw [h]
 
 lemma conjugate_multiple (p : ℕ) :
     ∃ z : Zsqrtd (-2), P (p - 1) = star (P (p - 1)) + (p : Zsqrtd (-2)) * z := by
-  obtain ⟨z, hz⟩ := prod_add_multiple (Finset.Icc 1 (p - 1))
+  obtain ⟨z, hz⟩ := prod_add_multiple (Icc 1 (p - 1))
     (fun k => (⟨1, -(k : ℤ)⟩ : Zsqrtd (-2)))
     (fun _ => (⟨0, 1⟩ : Zsqrtd (-2))) (p : Zsqrtd (-2))
   refine ⟨z, ?_⟩
   conv_lhs => rw [reflected]
-  have heq : (∏ k ∈ Finset.Icc 1 (p - 1), (⟨1, (p - k : ℕ)⟩ : Zsqrtd (-2))) =
-      ∏ k ∈ Finset.Icc 1 (p - 1),
+  have heq : (∏ k ∈ Icc 1 (p - 1), (⟨1, (p - k : ℕ)⟩ : Zsqrtd (-2))) =
+      ∏ k ∈ Icc 1 (p - 1),
         ((⟨1, -(k : ℤ)⟩ : Zsqrtd (-2)) + (p : Zsqrtd (-2)) * ⟨0, 1⟩) := by
-    apply Finset.prod_congr rfl
+    apply prod_congr rfl
     intro k hk
-    have hk' : k ≤ p := by simp only [Finset.mem_Icc] at hk; omega
+    have hk' : k ≤ p := by simp only [mem_Icc] at hk; omega
     ext <;> simp [Nat.cast_sub hk', sub_eq_add_neg, add_comm]
   rw [heq, hz]
   congr 1
@@ -101,13 +103,13 @@ lemma conjugate_multiple (p : ℕ) :
 lemma prime_dvd_im (p : ℕ) (hp : p.Prime) (hne : p ≠ 2) :
     (p : ℤ) ∣ (P (p - 1)).im := by
   obtain ⟨z, hz⟩ := conjugate_multiple p
-  have hi := congrArg Zsqrtd.im hz
-  simp only [Zsqrtd.im_add, Zsqrtd.im_star, Zsqrtd.im_mul,
-    Zsqrtd.re_natCast, Zsqrtd.im_natCast, zero_mul, add_zero] at hi
+  have hi := congrArg im hz
+  simp only [im_add, im_star, im_mul,
+    re_natCast, im_natCast, zero_mul, add_zero] at hi
   have hd : (p : ℤ) ∣ 2 * (P (p - 1)).im := ⟨z.im, by linarith⟩
   have hprime : Prime (p : ℤ) := Nat.prime_iff_prime_int.mp hp
   rcases hprime.dvd_mul.mp hd with htwo | hB
-  · have htwo' : p ∣ 2 := by exact_mod_cast htwo
+  · have htwo' : p ∣ 2 := mod_cast htwo
     have : p = 2 := (Nat.dvd_prime Nat.prime_two).mp htwo' |>.resolve_left hp.ne_one
     exact (hne this).elim
   · exact hB

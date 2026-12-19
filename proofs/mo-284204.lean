@@ -1,4 +1,6 @@
 import OMAStatements.S_mo_284204
+open Module (Dual)
+open LinearMap (add_comp coe_comp coe_mk comp_add comp_apply comp_assoc compr₂ dualMap dualMap_apply lTensor lTensor_comp lTensor_tmul mul' mulLeft mulLeft_apply mulRight mulRight_apply rTensor rTensor_add rTensor_comp rTensor_tmul)
 
 /-!
 # Proof of isomorphism of twisted convolution algebras for a quasitriangular Hopf algebra
@@ -41,16 +43,16 @@ private lemma comul_one_eq :
   (Bialgebra.comulAlgHom k H).map_one
 
 private lemma mul_S_lTensor_apply (h : H) :
-    (LinearMap.mul' k H) (LinearMap.lTensor H (S k H) (Coalgebra.comul (R := k) h)) =
+    (mul' k H) (lTensor H (S k H) (Coalgebra.comul (R := k) h)) =
       Coalgebra.counit (R := k) h • (1 : H) := by
   have h1 := LinearMap.ext_iff.mp (HopfAlgebra.mul_antipode_lTensor_comul (R := k) (A := H)) h
-  simpa only [LinearMap.comp_apply, Algebra.linearMap_apply, Algebra.algebraMap_eq_smul_one] using h1
+  simpa only [comp_apply, Algebra.linearMap_apply, Algebra.algebraMap_eq_smul_one] using h1
 
 private lemma mul_S_rTensor_apply (h : H) :
-    (LinearMap.mul' k H) (LinearMap.rTensor H (S k H) (Coalgebra.comul (R := k) h)) =
+    (mul' k H) (rTensor H (S k H) (Coalgebra.comul (R := k) h)) =
       Coalgebra.counit (R := k) h • (1 : H) := by
   have h1 := LinearMap.ext_iff.mp (HopfAlgebra.mul_antipode_rTensor_comul (R := k) (A := H)) h
-  simpa only [LinearMap.comp_apply, Algebra.linearMap_apply, Algebra.algebraMap_eq_smul_one] using h1
+  simpa only [comp_apply, Algebra.linearMap_apply, Algebra.algebraMap_eq_smul_one] using h1
 
 private lemma S_tensor_S_mul (x y : H ⊗[k] H) :
     TensorProduct.map (S k H) (S k H) (x * y) =
@@ -71,14 +73,14 @@ private lemma S_tensor_S_one :
   simp [HopfAlgebra.antipode_one]
 
 private noncomputable def conv2 (f g : H →ₗ[k] H ⊗[k] H) : H →ₗ[k] H ⊗[k] H :=
-  (LinearMap.mul' k (H ⊗[k] H)).comp ((TensorProduct.map f g).comp (Coalgebra.comul (R := k)))
+  (mul' k (H ⊗[k] H)).comp ((TensorProduct.map f g).comp (Coalgebra.comul (R := k)))
 
 private noncomputable def unit2 : H →ₗ[k] H ⊗[k] H :=
   (Algebra.linearMap k (H ⊗[k] H)).comp (Coalgebra.counit (R := k))
 
 private lemma mul'_assoc_tensor {A : Type} [Ring A] [Algebra k A] :
-    (LinearMap.mul' k A).comp (LinearMap.lTensor A (LinearMap.mul' k A)) =
-      ((LinearMap.mul' k A).comp (LinearMap.rTensor A (LinearMap.mul' k A))).comp
+    (mul' k A).comp (lTensor A (mul' k A)) =
+      ((mul' k A).comp (rTensor A (mul' k A))).comp
         (TensorProduct.assoc k A A A).symm.toLinearMap := by
   refine LinearMap.ext fun t => ?_
   induction t using TensorProduct.induction_on with
@@ -94,16 +96,16 @@ private lemma conv2_assoc (f g l : H →ₗ[k] H ⊗[k] H) :
     conv2 k H (conv2 k H f g) l = conv2 k H f (conv2 k H g l) := by
   unfold conv2
   have hco := Coalgebra.coassoc (R := k) (A := H)
-  have hmap1 : TensorProduct.map ((LinearMap.mul' k (H ⊗[k] H)).comp (TensorProduct.map f g ∘ₗ Coalgebra.comul)) l =
-      (LinearMap.rTensor (H ⊗[k] H) (LinearMap.mul' k (H ⊗[k] H))).comp
+  have hmap1 : TensorProduct.map ((mul' k (H ⊗[k] H)).comp (TensorProduct.map f g ∘ₗ Coalgebra.comul)) l =
+      (rTensor (H ⊗[k] H) (mul' k (H ⊗[k] H))).comp
         ((TensorProduct.map (TensorProduct.map f g) l).comp
-          (LinearMap.rTensor H (Coalgebra.comul (R := k)))) := by
+          (rTensor H (Coalgebra.comul (R := k)))) := by
     refine TensorProduct.ext' fun x y => ?_
     simp
-  have hmap2 : TensorProduct.map f ((LinearMap.mul' k (H ⊗[k] H)).comp (TensorProduct.map g l ∘ₗ Coalgebra.comul)) =
-      (LinearMap.lTensor (H ⊗[k] H) (LinearMap.mul' k (H ⊗[k] H))).comp
+  have hmap2 : TensorProduct.map f ((mul' k (H ⊗[k] H)).comp (TensorProduct.map g l ∘ₗ Coalgebra.comul)) =
+      (lTensor (H ⊗[k] H) (mul' k (H ⊗[k] H))).comp
         ((TensorProduct.map f (TensorProduct.map g l)).comp
-          (LinearMap.lTensor H (Coalgebra.comul (R := k)))) := by
+          (lTensor H (Coalgebra.comul (R := k)))) := by
     refine TensorProduct.ext' fun x y => ?_
     simp
   rw [hmap1, hmap2]
@@ -116,59 +118,59 @@ private lemma conv2_assoc (f g l : H →ₗ[k] H ⊗[k] H) :
     | zero => simp
     | tmul x y => simp
     | add a b ha hb => simp [TensorProduct.add_tmul, map_add, ha, hb]
-  have hmul : (LinearMap.mul' k (H ⊗[k] H)).comp
-      (LinearMap.lTensor (H ⊗[k] H) (LinearMap.mul' k (H ⊗[k] H))) =
-      ((LinearMap.mul' k (H ⊗[k] H)).comp
-        (LinearMap.rTensor (H ⊗[k] H) (LinearMap.mul' k (H ⊗[k] H)))).comp
+  have hmul : (mul' k (H ⊗[k] H)).comp
+      (lTensor (H ⊗[k] H) (mul' k (H ⊗[k] H))) =
+      ((mul' k (H ⊗[k] H)).comp
+        (rTensor (H ⊗[k] H) (mul' k (H ⊗[k] H)))).comp
         (TensorProduct.assoc k (H ⊗[k] H) (H ⊗[k] H) (H ⊗[k] H)).symm.toLinearMap :=
     mul'_assoc_tensor k
   calc
-    (LinearMap.mul' k (H ⊗[k] H)).comp
-        (((LinearMap.rTensor (H ⊗[k] H) (LinearMap.mul' k (H ⊗[k] H))).comp
+    (mul' k (H ⊗[k] H)).comp
+        (((rTensor (H ⊗[k] H) (mul' k (H ⊗[k] H))).comp
           ((TensorProduct.map (TensorProduct.map f g) l).comp
-            (LinearMap.rTensor H (Coalgebra.comul (R := k))))).comp (Coalgebra.comul (R := k)))
-        = ((LinearMap.mul' k (H ⊗[k] H)).comp
-            (LinearMap.rTensor (H ⊗[k] H) (LinearMap.mul' k (H ⊗[k] H)))).comp
+            (rTensor H (Coalgebra.comul (R := k))))).comp (Coalgebra.comul (R := k)))
+        = ((mul' k (H ⊗[k] H)).comp
+            (rTensor (H ⊗[k] H) (mul' k (H ⊗[k] H)))).comp
             ((TensorProduct.map (TensorProduct.map f g) l).comp
-              ((LinearMap.rTensor H (Coalgebra.comul (R := k))).comp (Coalgebra.comul (R := k)))) := by
-          simp only [LinearMap.comp_assoc]
-    _ = ((LinearMap.mul' k (H ⊗[k] H)).comp
-            (LinearMap.lTensor (H ⊗[k] H) (LinearMap.mul' k (H ⊗[k] H)))).comp
+              ((rTensor H (Coalgebra.comul (R := k))).comp (Coalgebra.comul (R := k)))) := by
+          simp only [comp_assoc]
+    _ = ((mul' k (H ⊗[k] H)).comp
+            (lTensor (H ⊗[k] H) (mul' k (H ⊗[k] H)))).comp
             (((TensorProduct.assoc k (H ⊗[k] H) (H ⊗[k] H) (H ⊗[k] H)).toLinearMap.comp
               (TensorProduct.map (TensorProduct.map f g) l)).comp
-              ((LinearMap.rTensor H (Coalgebra.comul (R := k))).comp (Coalgebra.comul (R := k)))) := by
+              ((rTensor H (Coalgebra.comul (R := k))).comp (Coalgebra.comul (R := k)))) := by
           rw [hmul]
           ext h
-          simp [LinearMap.comp_apply]
-    _ = ((LinearMap.mul' k (H ⊗[k] H)).comp
-            (LinearMap.lTensor (H ⊗[k] H) (LinearMap.mul' k (H ⊗[k] H)))).comp
+          simp [comp_apply]
+    _ = ((mul' k (H ⊗[k] H)).comp
+            (lTensor (H ⊗[k] H) (mul' k (H ⊗[k] H)))).comp
             ((TensorProduct.map f (TensorProduct.map g l)).comp
               ((TensorProduct.assoc k H H H).toLinearMap.comp
-                ((LinearMap.rTensor H (Coalgebra.comul (R := k))).comp (Coalgebra.comul (R := k))))) := by
+                ((rTensor H (Coalgebra.comul (R := k))).comp (Coalgebra.comul (R := k))))) := by
           rw [hassoc_map]
-          simp only [LinearMap.comp_assoc]
-    _ = (LinearMap.mul' k (H ⊗[k] H)).comp
-          (((LinearMap.lTensor (H ⊗[k] H) (LinearMap.mul' k (H ⊗[k] H))).comp
+          simp only [comp_assoc]
+    _ = (mul' k (H ⊗[k] H)).comp
+          (((lTensor (H ⊗[k] H) (mul' k (H ⊗[k] H))).comp
             ((TensorProduct.map f (TensorProduct.map g l)).comp
-              (LinearMap.lTensor H (Coalgebra.comul (R := k))))).comp (Coalgebra.comul (R := k))) := by
+              (lTensor H (Coalgebra.comul (R := k))))).comp (Coalgebra.comul (R := k))) := by
           rw [hco]
-          simp only [LinearMap.comp_assoc]
+          simp only [comp_assoc]
 
 private lemma conv2_unit2_left (f : H →ₗ[k] H ⊗[k] H) :
     conv2 k H (unit2 k H) f = f := by
   ext h
-  have hr : (LinearMap.rTensor H (Coalgebra.counit (R := k))) (Coalgebra.comul (R := k) h) = 1 ⊗ₜ[k] h :=
+  have hr : (rTensor H (Coalgebra.counit (R := k))) (Coalgebra.comul (R := k) h) = 1 ⊗ₜ[k] h :=
     Coalgebra.rTensor_counit_comul h
   have heq : conv2 k H (unit2 k H) f h =
-      ((LinearMap.mul' k (H ⊗[k] H)).comp
+      ((mul' k (H ⊗[k] H)).comp
         (TensorProduct.map (Algebra.linearMap k (H ⊗[k] H)) f))
-          ((LinearMap.rTensor H (Coalgebra.counit (R := k))) (Coalgebra.comul (R := k) h)) := by
+          ((rTensor H (Coalgebra.counit (R := k))) (Coalgebra.comul (R := k) h)) := by
     unfold conv2 unit2
-    simp only [LinearMap.comp_apply]
+    simp only [comp_apply]
     congr 1
     induction Coalgebra.comul (R := k) h using TensorProduct.induction_on with
     | zero => simp
-    | tmul a b => simp [LinearMap.rTensor_tmul]
+    | tmul a b => simp [rTensor_tmul]
     | add x y hx hy =>
       simp only [map_add]
       rw [hx, hy]
@@ -178,18 +180,18 @@ private lemma conv2_unit2_left (f : H →ₗ[k] H ⊗[k] H) :
 private lemma conv2_unit2_right (f : H →ₗ[k] H ⊗[k] H) :
     conv2 k H f (unit2 k H) = f := by
   ext h
-  have hl : (LinearMap.lTensor H (Coalgebra.counit (R := k))) (Coalgebra.comul (R := k) h) = h ⊗ₜ[k] 1 :=
+  have hl : (lTensor H (Coalgebra.counit (R := k))) (Coalgebra.comul (R := k) h) = h ⊗ₜ[k] 1 :=
     Coalgebra.lTensor_counit_comul h
   have heq : conv2 k H f (unit2 k H) h =
-      ((LinearMap.mul' k (H ⊗[k] H)).comp
+      ((mul' k (H ⊗[k] H)).comp
         (TensorProduct.map f (Algebra.linearMap k (H ⊗[k] H))))
-          ((LinearMap.lTensor H (Coalgebra.counit (R := k))) (Coalgebra.comul (R := k) h)) := by
+          ((lTensor H (Coalgebra.counit (R := k))) (Coalgebra.comul (R := k) h)) := by
     unfold conv2 unit2
-    simp only [LinearMap.comp_apply]
+    simp only [comp_apply]
     congr 1
     induction Coalgebra.comul (R := k) h using TensorProduct.induction_on with
     | zero => simp
-    | tmul a b => simp [LinearMap.lTensor_tmul]
+    | tmul a b => simp [lTensor_tmul]
     | add x y hx hy =>
       simp only [map_add]
       rw [hx, hy]
@@ -207,9 +209,9 @@ private lemma comul_antipode (h : H) :
     (TensorProduct.map (S k H) (S k H)).comp ((Algebra.TensorProduct.comm k H H).toLinearMap.comp c)
   have hck : conv2 k H c k0 = unit2 k H := by
     ext x
-    have hmul_comp : conv2 k H c k0 x = c ((LinearMap.mul' k H) (LinearMap.lTensor H (S k H) (c x))) := by
+    have hmul_comp : conv2 k H c k0 x = c ((mul' k H) (lTensor H (S k H) (c x))) := by
       unfold conv2 k0
-      simp only [LinearMap.comp_apply]
+      simp only [comp_apply]
       induction c x using TensorProduct.induction_on with
       | zero => simp
       | tmul a b => simp [c]
@@ -217,20 +219,20 @@ private lemma comul_antipode (h : H) :
     rw [hmul_comp, mul_S_lTensor_apply]
     simp [c, unit2, Algebra.algebraMap_eq_smul_one]
   have hgc : conv2 k H g c = unit2 k H := by
-    let mS : H ⊗[k] H →ₗ[k] H := (LinearMap.mul' k H).comp (LinearMap.rTensor H (S k H))
+    let mS : H ⊗[k] H →ₗ[k] H := (mul' k H).comp (rTensor H (S k H))
     let ϕ4 : (H ⊗[k] H) ⊗[k] (H ⊗[k] H) →ₗ[k] H ⊗[k] H :=
       ((TensorProduct.map mS mS).comp
         (TensorProduct.tensorTensorTensorComm k H H H H).toLinearMap).comp
-        (LinearMap.rTensor (H ⊗[k] H) (TensorProduct.comm k H H).toLinearMap)
+        (rTensor (H ⊗[k] H) (TensorProduct.comm k H H).toLinearMap)
     -- Reassociated form: H ⊗ ((H ⊗ H) ⊗ H) →ₗ[k] H ⊗ H sending a ⊗ ((b ⊗ c') ⊗ d) ↦ (S b * c') ⊗ (S a * d)
     let ψ4 : H ⊗[k] ((H ⊗[k] H) ⊗[k] H) →ₗ[k] H ⊗[k] H :=
       (TensorProduct.comm k H H).toLinearMap.comp
-        ((LinearMap.rTensor H mS).comp
+        ((rTensor H mS).comp
           ((TensorProduct.assoc k H H H).symm.toLinearMap.comp
-            ((LinearMap.lTensor H (TensorProduct.comm k H H).toLinearMap).comp
-              (LinearMap.lTensor H (LinearMap.rTensor H mS)))))
+            ((lTensor H (TensorProduct.comm k H H).toLinearMap).comp
+              (lTensor H (rTensor H mS)))))
     have hϕ_eq_ψ : ϕ4.comp ((TensorProduct.assoc k H H (H ⊗[k] H)).symm.toLinearMap.comp
-        (LinearMap.lTensor H (TensorProduct.assoc k H H H).toLinearMap)) = ψ4 := by
+        (lTensor H (TensorProduct.assoc k H H H).toLinearMap)) = ψ4 := by
       refine TensorProduct.ext' fun a bcd => ?_
       induction bcd using TensorProduct.induction_on with
       | zero => simp
@@ -238,7 +240,7 @@ private lemma comul_antipode (h : H) :
         induction bc using TensorProduct.induction_on with
         | zero => simp
         | tmul b c_ =>
-          simp [ϕ4, ψ4, mS, LinearMap.rTensor_tmul, LinearMap.lTensor_tmul]
+          simp [ϕ4, ψ4, mS, rTensor_tmul, lTensor_tmul]
         | add p q hp hq => simp [TensorProduct.add_tmul, TensorProduct.tmul_add, map_add, hp, hq]
       | add p q hp hq => simp [TensorProduct.tmul_add, map_add, hp, hq]
     -- Show conv2 g c x = unit2 x
@@ -252,7 +254,7 @@ private lemma comul_antipode (h : H) :
         induction v using TensorProduct.induction_on with
         | zero => simp
         | tmul c_ d =>
-          simp [ϕ4, mS, LinearMap.rTensor_tmul, Algebra.TensorProduct.tmul_mul_tmul]
+          simp [ϕ4, mS, rTensor_tmul, Algebra.TensorProduct.tmul_mul_tmul]
         | add p q hp hq =>
           simp only [TensorProduct.tmul_add, mul_add, map_add]
           rw [hp, hq]
@@ -261,7 +263,7 @@ private lemma comul_antipode (h : H) :
         rw [hp, hq]
     have hconv_eq : conv2 k H g c x = ϕ4 ((TensorProduct.map c c) (c x)) := by
       unfold conv2 g
-      simp only [LinearMap.comp_apply]
+      simp only [comp_apply]
       induction c x using TensorProduct.induction_on with
       | zero => simp
       | tmul p q =>
@@ -270,35 +272,35 @@ private lemma comul_antipode (h : H) :
         simp only [map_add]
         rw [hu, hv]
     have hreassoc1 : (TensorProduct.map c c) (c x) =
-        (LinearMap.lTensor (H ⊗[k] H) c)
-          ((TensorProduct.assoc k H H H).symm ((LinearMap.lTensor H c) (c x))) := by
+        (lTensor (H ⊗[k] H) c)
+          ((TensorProduct.assoc k H H H).symm ((lTensor H c) (c x))) := by
       have hmap_r : (TensorProduct.map c c) (c x) =
-          (LinearMap.lTensor (H ⊗[k] H) c) ((LinearMap.rTensor H c) (c x)) := by
+          (lTensor (H ⊗[k] H) c) ((rTensor H c) (c x)) := by
         induction c x using TensorProduct.induction_on with
         | zero => simp
-        | tmul a b => simp [LinearMap.lTensor_tmul, LinearMap.rTensor_tmul]
+        | tmul a b => simp [lTensor_tmul, rTensor_tmul]
         | add u v hu hv =>
           simp only [map_add]
           rw [hu, hv]
       rw [hmap_r]
       have hco := LinearMap.ext_iff.mp (Coalgebra.coassoc (R := k) (A := H)) x
-      have hco' : (LinearMap.rTensor H c) (c x) =
-          (TensorProduct.assoc k H H H).symm ((LinearMap.lTensor H c) (c x)) := by
-        have hco0 : (TensorProduct.assoc k H H H) ((LinearMap.rTensor H c) (c x)) =
-            (LinearMap.lTensor H c) (c x) := by
-          simp [c, LinearMap.comp_apply] at hco ⊢
+      have hco' : (rTensor H c) (c x) =
+          (TensorProduct.assoc k H H H).symm ((lTensor H c) (c x)) := by
+        have hco0 : (TensorProduct.assoc k H H H) ((rTensor H c) (c x)) =
+            (lTensor H c) (c x) := by
+          simp [c, comp_apply] at hco ⊢
         rw [← hco0]
         exact (LinearEquiv.symm_apply_apply _ _).symm
       rw [hco']
-    have hreassoc2 : (LinearMap.lTensor (H ⊗[k] H) c)
-        ((TensorProduct.assoc k H H H).symm ((LinearMap.lTensor H c) (c x))) =
+    have hreassoc2 : (lTensor (H ⊗[k] H) c)
+        ((TensorProduct.assoc k H H H).symm ((lTensor H c) (c x))) =
         (TensorProduct.assoc k H H (H ⊗[k] H)).symm
-          ((LinearMap.lTensor H (TensorProduct.assoc k H H H).toLinearMap)
-            ((LinearMap.lTensor H (LinearMap.rTensor H c)) ((LinearMap.lTensor H c) (c x)))) := by
+          ((lTensor H (TensorProduct.assoc k H H H).toLinearMap)
+            ((lTensor H (rTensor H c)) ((lTensor H c) (c x)))) := by
       have hl : ∀ t : H ⊗[k] (H ⊗[k] H),
-          (LinearMap.lTensor (H ⊗[k] H) c) ((TensorProduct.assoc k H H H).symm t) =
+          (lTensor (H ⊗[k] H) c) ((TensorProduct.assoc k H H H).symm t) =
             (TensorProduct.assoc k H H (H ⊗[k] H)).symm
-              ((LinearMap.lTensor H (LinearMap.lTensor H c)) t) := by
+              ((lTensor H (lTensor H c)) t) := by
         intro t
         induction t using TensorProduct.induction_on with
         | zero => simp
@@ -306,7 +308,7 @@ private lemma comul_antipode (h : H) :
           induction bc using TensorProduct.induction_on with
           | zero => simp
           | tmul b c_ =>
-            simp only [TensorProduct.assoc_symm_tmul, LinearMap.lTensor_tmul]
+            simp only [TensorProduct.assoc_symm_tmul, lTensor_tmul]
           | add u v hu hv => simp [TensorProduct.tmul_add, map_add, hu, hv]
         | add u v hu hv =>
         simp only [map_add]
@@ -316,53 +318,53 @@ private lemma comul_antipode (h : H) :
       induction c x using TensorProduct.induction_on with
       | zero => simp
       | tmul a y =>
-        simp only [LinearMap.lTensor_tmul]
+        simp only [lTensor_tmul]
         have hcy := LinearMap.ext_iff.mp (Coalgebra.coassoc (R := k) (A := H)) y
-        simp only [LinearMap.comp_apply] at hcy
+        simp only [comp_apply] at hcy
         rw [← hcy]
       | add u v hu hv =>
         simp only [map_add]
         rw [hu, hv]
     rw [hconv_eq, hreassoc1, hreassoc2]
     have hψ_eval := LinearMap.ext_iff.mp hϕ_eq_ψ
-      ((LinearMap.lTensor H (LinearMap.rTensor H c)) ((LinearMap.lTensor H c) (c x)))
-    simp only [LinearMap.comp_apply, LinearEquiv.coe_coe] at hψ_eval
+      ((lTensor H (rTensor H c)) ((lTensor H c) (c x)))
+    simp only [comp_apply, LinearEquiv.coe_coe] at hψ_eval
     rw [hψ_eval]
     -- Collapse inner mS (c y) = counit y • 1
-    have hinner : (LinearMap.lTensor H (LinearMap.rTensor H mS))
-        ((LinearMap.lTensor H (LinearMap.rTensor H c)) ((LinearMap.lTensor H c) (c x))) =
-        (LinearMap.lTensor H (LinearMap.rTensor H (Algebra.linearMap k H ∘ₗ Coalgebra.counit (R := k))))
-          ((LinearMap.lTensor H c) (c x)) := by
+    have hinner : (lTensor H (rTensor H mS))
+        ((lTensor H (rTensor H c)) ((lTensor H c) (c x))) =
+        (lTensor H (rTensor H (Algebra.linearMap k H ∘ₗ Coalgebra.counit (R := k))))
+          ((lTensor H c) (c x)) := by
       have hc_id : mS.comp c = (Algebra.linearMap k H).comp (Coalgebra.counit (R := k)) := by
         ext y
         simp [mS, c, Algebra.algebraMap_eq_smul_one]
-      have hsub : (LinearMap.lTensor H (LinearMap.rTensor H mS))
-          ((LinearMap.lTensor H (LinearMap.rTensor H c)) ((LinearMap.lTensor H c) (c x))) =
-          (LinearMap.lTensor H (LinearMap.rTensor H (mS.comp c))) ((LinearMap.lTensor H c) (c x)) := by
-        simp [LinearMap.lTensor_comp, LinearMap.rTensor_comp]
+      have hsub : (lTensor H (rTensor H mS))
+          ((lTensor H (rTensor H c)) ((lTensor H c) (c x))) =
+          (lTensor H (rTensor H (mS.comp c))) ((lTensor H c) (c x)) := by
+        simp [lTensor_comp, rTensor_comp]
       rw [hsub, hc_id]
     dsimp only [ψ4]
-    simp only [LinearMap.comp_apply]
+    simp only [comp_apply]
     rw [hinner]
     -- Collapse counit on first leg of c y
     have hinner2 : ∀ t : H ⊗[k] H,
-        (LinearMap.lTensor H (LinearMap.rTensor H ((Algebra.linearMap k H).comp (Coalgebra.counit (R := k)))))
-          ((LinearMap.lTensor H c) t) =
-        (LinearMap.lTensor H (LinearMap.rTensor H (Algebra.linearMap k H)))
-          ((LinearMap.lTensor H (LinearMap.rTensor H (Coalgebra.counit (R := k)))) ((LinearMap.lTensor H c) t)) := by
+        (lTensor H (rTensor H ((Algebra.linearMap k H).comp (Coalgebra.counit (R := k)))))
+          ((lTensor H c) t) =
+        (lTensor H (rTensor H (Algebra.linearMap k H)))
+          ((lTensor H (rTensor H (Coalgebra.counit (R := k)))) ((lTensor H c) t)) := by
       intro t
-      rw [LinearMap.rTensor_comp, LinearMap.lTensor_comp]
+      rw [rTensor_comp, lTensor_comp]
       rfl
     rw [hinner2 (c x)]
     -- Now (rTensor H counit) (c y) = 1 ⊗ₜ y
     have hc_y : ∀ t : H ⊗[k] H,
-        (LinearMap.lTensor H (LinearMap.rTensor H (Coalgebra.counit (R := k)))) ((LinearMap.lTensor H c) t) =
-          (LinearMap.lTensor H (TensorProduct.mk k k H 1)) t := by
+        (lTensor H (rTensor H (Coalgebra.counit (R := k)))) ((lTensor H c) t) =
+          (lTensor H (TensorProduct.mk k k H 1)) t := by
       intro t
       induction t using TensorProduct.induction_on with
       | zero => simp
       | tmul a y =>
-        simp only [LinearMap.lTensor_tmul, TensorProduct.mk_apply]
+        simp only [lTensor_tmul, TensorProduct.mk_apply]
         congr 1
         exact Coalgebra.rTensor_counit_comul y
       | add u v hu hv =>
@@ -370,25 +372,25 @@ private lemma comul_antipode (h : H) :
         rw [hu, hv]
     rw [hc_y (c x)]
     have hsimp : ∀ t : H ⊗[k] H,
-        (TensorProduct.comm k H H) ((LinearMap.rTensor H mS)
+        (TensorProduct.comm k H H) ((rTensor H mS)
           ((TensorProduct.assoc k H H H).symm
-            ((LinearMap.lTensor H (TensorProduct.comm k H H).toLinearMap)
-              ((LinearMap.lTensor H (LinearMap.rTensor H (Algebra.linearMap k H)))
-                ((LinearMap.lTensor H (TensorProduct.mk k k H 1)) t))))) =
+            ((lTensor H (TensorProduct.comm k H H).toLinearMap)
+              ((lTensor H (rTensor H (Algebra.linearMap k H)))
+                ((lTensor H (TensorProduct.mk k k H 1)) t))))) =
           1 ⊗ₜ[k] mS t := by
       intro t
       induction t using TensorProduct.induction_on with
       | zero => simp
-      | tmul a b => simp [mS, LinearMap.lTensor_tmul, LinearMap.rTensor_tmul]
+      | tmul a b => simp [mS, lTensor_tmul, rTensor_tmul]
       | add u v hu hv =>
         simp only [map_add]
         rw [hu, hv, TensorProduct.tmul_add]
     have hsimp_cx :
-        (TensorProduct.comm k H H).toLinearMap ((LinearMap.rTensor H mS)
+        (TensorProduct.comm k H H).toLinearMap ((rTensor H mS)
           ((TensorProduct.assoc k H H H).symm.toLinearMap
-            ((LinearMap.lTensor H (TensorProduct.comm k H H).toLinearMap)
-              ((LinearMap.lTensor H (LinearMap.rTensor H (Algebra.linearMap k H)))
-                ((LinearMap.lTensor H (TensorProduct.mk k k H 1)) (c x)))))) =
+            ((lTensor H (TensorProduct.comm k H H).toLinearMap)
+              ((lTensor H (rTensor H (Algebra.linearMap k H)))
+                ((lTensor H (TensorProduct.mk k k H 1)) (c x)))))) =
           1 ⊗ₜ[k] mS (c x) := hsimp (c x)
     rw [hsimp_cx]
     have hmsc : mS (c x) = Coalgebra.counit (R := k) x • (1 : H) := mul_S_rTensor_apply k H x
@@ -408,27 +410,27 @@ section MainProof
 
 variable (k H : Type) [Field k] [Ring H] [HopfAlgebra k H]
 
-private lemma dualDistrib_dualComul [Module.Finite k H] (α : Module.Dual k H) (x y : H) :
+private lemma dualDistrib_dualComul [Module.Finite k H] (α : Dual k H) (x y : H) :
     TensorProduct.dualDistrib k H H (dualComul k H α) (x ⊗ₜ[k] y) = α (x * y) := by
   unfold dualComul
   change (TensorProduct.dualDistribEquiv k H H
-    ((TensorProduct.dualDistribEquiv k H H).symm (LinearMap.dualMap (LinearMap.mul' k H) α)))
+    ((TensorProduct.dualDistribEquiv k H H).symm (dualMap (mul' k H) α)))
       (x ⊗ₜ[k] y) = α (x * y)
   rw [LinearEquiv.apply_symm_apply]
   rfl
 
 /-- Evaluation formula for `twistedMul Q α β`. -/
 private lemma twistedMul_apply [Module.Finite k H]
-    (Q : H ⊗[k] H) (α β : Module.Dual k H) (h : H) :
+    (Q : H ⊗[k] H) (α β : Dual k H) (h : H) :
     twistedMul k H Q α β h =
       TensorProduct.dualDistrib k H H (α ⊗ₜ[k] β) (Q * Coalgebra.comul (R := k) h) := by
-  let L_rhs : (Module.Dual k H ⊗[k] Module.Dual k H) →ₗ[k]
-      (Module.Dual k H ⊗[k] Module.Dual k H) →ₗ[k] H ⊗[k] H →ₗ[k] H ⊗[k] H →ₗ[k] k :=
+  let L_rhs : (Dual k H ⊗[k] Dual k H) →ₗ[k]
+      (Dual k H ⊗[k] Dual k H) →ₗ[k] H ⊗[k] H →ₗ[k] H ⊗[k] H →ₗ[k] k :=
     { toFun := fun t₁ =>
         { toFun := fun t₂ =>
             let f₁ := TensorProduct.dualDistrib k H H t₁
             let f₂ := TensorProduct.dualDistrib k H H t₂
-            LinearMap.compr₂ (TensorProduct.mk k (H ⊗[k] H) (H ⊗[k] H))
+            compr₂ (TensorProduct.mk k (H ⊗[k] H) (H ⊗[k] H))
               ((TensorProduct.dualDistrib k (H ⊗[k] H) (H ⊗[k] H) (f₁ ⊗ₜ[k] f₂)).comp
                 (TensorProduct.tensorTensorTensorComm k H H H H).toLinearMap)
           map_add' := fun t₂ t₂' => by
@@ -443,7 +445,7 @@ private lemma twistedMul_apply [Module.Finite k H]
       map_smul' := fun r t₁ => by
         ext t₂ Q' C'
         simp [map_smul, TensorProduct.smul_tmul] }
-  have h1 : ∀ (t₁ t₂ : Module.Dual k H ⊗[k] Module.Dual k H) (Q' : H ⊗[k] H) (x : H),
+  have h1 : ∀ (t₁ t₂ : Dual k H ⊗[k] Dual k H) (Q' : H ⊗[k] H) (x : H),
       twistedMulAux k H Q' t₁ t₂ x = L_rhs t₁ t₂ Q' (Coalgebra.comul (R := k) x) := by
     intro t₁ t₂ Q' x
     induction t₁ using TensorProduct.induction_on with
@@ -456,10 +458,10 @@ private lemma twistedMul_apply [Module.Finite k H]
         | zero => simp [twistedMulAux, convMulUncurried]
         | tmul q₁ q₂ =>
           unfold twistedMulAux convMulUncurried
-          simp only [LinearMap.compr₂_apply, TensorProduct.mk_apply, LinearMap.comp_apply,
+          simp only [LinearMap.compr₂_apply, TensorProduct.mk_apply, comp_apply,
             LinearEquiv.coe_coe, TensorProduct.tensorTensorTensorComm_tmul,
             TensorProduct.map_tmul, LinearMap.applyₗ_apply_apply, TensorProduct.lid_tmul,
-            LinearMap.smul_apply, smul_eq_mul, LinearMap.dualMap_apply, L_rhs, LinearMap.coe_mk,
+            LinearMap.smul_apply, smul_eq_mul, dualMap_apply, L_rhs, coe_mk,
             AddHom.coe_mk]
           induction Coalgebra.comul (R := k) x using TensorProduct.induction_on with
           | zero => simp
@@ -472,10 +474,10 @@ private lemma twistedMul_apply [Module.Finite k H]
           have hQ_add : twistedMulAux k H (p + q) (α₁ ⊗ₜ[k] α₂) (β₁ ⊗ₜ[k] β₂) x =
               twistedMulAux k H p (α₁ ⊗ₜ[k] α₂) (β₁ ⊗ₜ[k] β₂) x +
                 twistedMulAux k H q (α₁ ⊗ₜ[k] α₂) (β₁ ⊗ₜ[k] β₂) x := by
-            simp [twistedMulAux, convMulUncurried, map_add, LinearMap.add_comp, LinearMap.comp_add,
+            simp [twistedMulAux, convMulUncurried, map_add, add_comp, comp_add,
               TensorProduct.map_add_left]
           rw [hQ_add, hp, hq]
-          simp only [L_rhs, LinearMap.coe_mk, AddHom.coe_mk, LinearMap.add_apply, map_add]
+          simp only [L_rhs, coe_mk, AddHom.coe_mk, LinearMap.add_apply, map_add]
       | add u v hu hv =>
         simp only [map_add, LinearMap.add_apply, hu, hv]
     | add u v hu hv =>
@@ -551,20 +553,20 @@ private lemma counitLeft_R (q : Quasitriangular k H) : counitLeft k H q.R = 1 :=
     | tmul a b =>
       simp only [Algebra.TensorProduct.map_tmul, Bialgebra.comulAlgHom_apply, AlgHom.coe_id,
         id_eq]
-      have ha : (LinearMap.rTensor H (Coalgebra.counit (R := k))) (Coalgebra.comul (R := k) a) =
+      have ha : (rTensor H (Coalgebra.counit (R := k))) (Coalgebra.comul (R := k) a) =
           1 ⊗ₜ[k] a := Coalgebra.rTensor_counit_comul a
       have ha' : (TensorProduct.lid k H)
-          ((LinearMap.rTensor H (Coalgebra.counit (R := k))) (Coalgebra.comul (R := k) a)) = a := by
+          ((rTensor H (Coalgebra.counit (R := k))) (Coalgebra.comul (R := k) a)) = a := by
         rw [ha]; simp
       have hstep : ∀ t : H ⊗[k] H,
           f1 ((Algebra.TensorProduct.assoc k k k H H H :
             (H ⊗[k] H) ⊗[k] H →ₐ[k] H ⊗[k] (H ⊗[k] H)) (t ⊗ₜ[k] b)) =
-            ((TensorProduct.lid k H) ((LinearMap.rTensor H (Coalgebra.counit (R := k))) t)) ⊗ₜ[k] b := by
+            ((TensorProduct.lid k H) ((rTensor H (Coalgebra.counit (R := k))) t)) ⊗ₜ[k] b := by
         intro t
         induction t using TensorProduct.induction_on with
         | zero => simp
         | tmul a₁ a₂ =>
-          simpa [LinearMap.rTensor_tmul, Algebra.TensorProduct.assoc_tmul] using hf1_tmul a₁ a₂ b
+          simpa [rTensor_tmul, Algebra.TensorProduct.assoc_tmul] using hf1_tmul a₁ a₂ b
         | add u v hu hv =>
           simp only [TensorProduct.add_tmul, map_add] at hu hv ⊢
           rw [hu, hv]
@@ -614,19 +616,19 @@ private lemma counitRight_R (q : Quasitriangular k H) : counitRight k H q.R = 1 
     | zero => simp
     | tmul a b =>
       simp only [Algebra.TensorProduct.map_tmul, AlgHom.coe_id, id_eq, Bialgebra.comulAlgHom_apply]
-      have hb : (LinearMap.lTensor H (Coalgebra.counit (R := k))) (Coalgebra.comul (R := k) b) =
+      have hb : (lTensor H (Coalgebra.counit (R := k))) (Coalgebra.comul (R := k) b) =
           b ⊗ₜ[k] 1 := Coalgebra.lTensor_counit_comul b
       have hb' : (TensorProduct.rid k H)
-          ((LinearMap.lTensor H (Coalgebra.counit (R := k))) (Coalgebra.comul (R := k) b)) = b := by
+          ((lTensor H (Coalgebra.counit (R := k))) (Coalgebra.comul (R := k) b)) = b := by
         rw [hb]; simp
       have hstep : ∀ t : H ⊗[k] H,
           f3 (a ⊗ₜ[k] t) =
-            a ⊗ₜ[k] ((TensorProduct.rid k H) ((LinearMap.lTensor H (Coalgebra.counit (R := k))) t)) := by
+            a ⊗ₜ[k] ((TensorProduct.rid k H) ((lTensor H (Coalgebra.counit (R := k))) t)) := by
         intro t
         induction t using TensorProduct.induction_on with
         | zero => simp
         | tmul b₁ b₂ =>
-          simpa [LinearMap.lTensor_tmul] using hf3_tmul a b₁ b₂
+          simpa [lTensor_tmul] using hf3_tmul a b₁ b₂
         | add u v hu hv =>
           simp only [TensorProduct.tmul_add, map_add] at hu hv ⊢
           rw [hu, hv]
@@ -677,7 +679,7 @@ private lemma counitRight_RInv (q : Quasitriangular k H) : counitRight k H q.RIn
 private lemma S_lTensor_R (q : Quasitriangular k H) :
     TensorProduct.map (S k H) LinearMap.id q.R = q.RInv := by
   let mS12 : H ⊗[k] (H ⊗[k] H) →ₗ[k] H ⊗[k] H :=
-    (TensorProduct.map ((LinearMap.mul' k H).comp (LinearMap.rTensor H (S k H))) LinearMap.id).comp
+    (TensorProduct.map ((mul' k H).comp (rTensor H (S k H))) LinearMap.id).comp
       (TensorProduct.assoc k H H H).symm.toLinearMap
   have hmS_tmul (a b c : H) : mS12 (a ⊗ₜ[k] (b ⊗ₜ[k] c)) = (S k H a * b) ⊗ₜ[k] c := rfl
   have hlhs : ∀ x : H ⊗[k] H,
@@ -693,12 +695,12 @@ private lemma S_lTensor_R (q : Quasitriangular k H) :
       have hstep : ∀ t : H ⊗[k] H,
           mS12 ((Algebra.TensorProduct.assoc k k k H H H :
             (H ⊗[k] H) ⊗[k] H →ₐ[k] H ⊗[k] (H ⊗[k] H)) (t ⊗ₜ[k] b)) =
-            ((LinearMap.mul' k H) (LinearMap.rTensor H (S k H) t)) ⊗ₜ[k] b := by
+            ((mul' k H) (rTensor H (S k H) t)) ⊗ₜ[k] b := by
         intro t
         induction t using TensorProduct.induction_on with
         | zero => simp
         | tmul a₁ a₂ =>
-          simpa [LinearMap.rTensor_tmul, Algebra.TensorProduct.assoc_tmul] using hmS_tmul a₁ a₂ b
+          simpa [rTensor_tmul, Algebra.TensorProduct.assoc_tmul] using hmS_tmul a₁ a₂ b
         | add u v hu hv =>
           simp only [TensorProduct.add_tmul, map_add] at hu hv ⊢
           rw [hu, hv]
@@ -751,7 +753,7 @@ private lemma S_rTensor_RInv (q : Quasitriangular k H) :
       _ = (ι₁₂ k H q.RInv * ι₁₃ k H q.RInv) * 1 := by rw [hmul']
       _ = ι₁₂ k H q.RInv * ι₁₃ k H q.RInv := mul_one _
   let mS23 : H ⊗[k] (H ⊗[k] H) →ₗ[k] H ⊗[k] H :=
-    TensorProduct.map LinearMap.id ((LinearMap.mul' k H).comp (LinearMap.lTensor H (S k H)))
+    TensorProduct.map LinearMap.id ((mul' k H).comp (lTensor H (S k H)))
   have hmS_tmul (a b c : H) : mS23 (a ⊗ₜ[k] (b ⊗ₜ[k] c)) = a ⊗ₜ[k] (b * S k H c) := rfl
   have hlhs : ∀ x : H ⊗[k] H,
       mS23 ((Algebra.TensorProduct.map (AlgHom.id k H) (Bialgebra.comulAlgHom k H)) x) =
@@ -762,11 +764,11 @@ private lemma S_rTensor_RInv (q : Quasitriangular k H) :
     | tmul a b =>
       simp only [Algebra.TensorProduct.map_tmul, AlgHom.coe_id, id_eq, Bialgebra.comulAlgHom_apply]
       have hstep : ∀ t : H ⊗[k] H,
-          mS23 (a ⊗ₜ[k] t) = a ⊗ₜ[k] ((LinearMap.mul' k H) (LinearMap.lTensor H (S k H) t)) := by
+          mS23 (a ⊗ₜ[k] t) = a ⊗ₜ[k] ((mul' k H) (lTensor H (S k H) t)) := by
         intro t
         induction t using TensorProduct.induction_on with
         | zero => simp
-        | tmul b₁ b₂ => simpa [LinearMap.lTensor_tmul] using hmS_tmul a b₁ b₂
+        | tmul b₁ b₂ => simpa [lTensor_tmul] using hmS_tmul a b₁ b₂
         | add u v hu hv =>
           simp only [TensorProduct.tmul_add, map_add] at hu hv ⊢
           rw [hu, hv]
@@ -859,18 +861,18 @@ private lemma intertwine_R21Inv (q : Quasitriangular k H) (h : H) :
 
 /-- The Drinfeld element `u = ∑ S(R⁽²⁾) R⁽¹⁾`. -/
 private noncomputable def drinfeldU (q : Quasitriangular k H) : H :=
-  ((LinearMap.mul' k H).comp (TensorProduct.map (S k H) LinearMap.id))
+  ((mul' k H).comp (TensorProduct.map (S k H) LinearMap.id))
     (Algebra.TensorProduct.comm k H H q.R)
 
 /-- Candidate inverse `v = ∑ R⁽²⁾ S²(R⁽¹⁾)` of the Drinfeld element `u`. -/
 private noncomputable def drinfeldV (q : Quasitriangular k H) : H :=
-  ((LinearMap.mul' k H).comp (TensorProduct.map LinearMap.id ((S k H).comp (S k H))))
+  ((mul' k H).comp (TensorProduct.map LinearMap.id ((S k H).comp (S k H))))
     (Algebra.TensorProduct.comm k H H q.R)
 
 private lemma counit_drinfeldU (q : Quasitriangular k H) :
     Coalgebra.counit (R := k) (drinfeldU k H q) = 1 := by
   have hmap : Coalgebra.counit (R := k) ∘ₗ
-      ((LinearMap.mul' k H).comp (TensorProduct.map (S k H) LinearMap.id)) ∘ₗ
+      ((mul' k H).comp (TensorProduct.map (S k H) LinearMap.id)) ∘ₗ
         (Algebra.TensorProduct.comm k H H).toLinearMap =
       (Coalgebra.counit (R := k)).comp (counitRight k H).toLinearMap := by
     refine TensorProduct.ext' fun a b => ?_
@@ -883,39 +885,39 @@ private lemma counit_drinfeldU (q : Quasitriangular k H) :
 private lemma drinfeldU_mul_eq (q : Quasitriangular k H) (h : H) :
     drinfeldU k H q * h = S k H (S k H h) * drinfeldU k H q := by
   let swapMul : H ⊗[k] H →ₗ[k] H :=
-    (LinearMap.mul' k H).comp (TensorProduct.comm k H H).toLinearMap
+    (mul' k H).comp (TensorProduct.comm k H H).toLinearMap
   have hswapMul : ∀ a b : H, swapMul (a ⊗ₜ[k] b) = b * a := fun a b => rfl
   let F : (H ⊗[k] H) ⊗[k] H →ₗ[k] H :=
     swapMul.comp
-      ((LinearMap.lTensor H swapMul).comp
+      ((lTensor H swapMul).comp
         ((TensorProduct.assoc k H H H).toLinearMap.comp
           (TensorProduct.map (TensorProduct.map LinearMap.id (S k H)) ((S k H).comp (S k H)))))
   have hF : ∀ a b c : H, F ((a ⊗ₜ[k] b) ⊗ₜ[k] c) = S k H (S k H c) * S k H b * a := by
     intro a b c
     simp [F, swapMul, mul_assoc]
-  let L₁ : H →ₗ[k] H ⊗[k] H := (LinearMap.mulLeft k q.R).comp (Coalgebra.comul (R := k))
+  let L₁ : H →ₗ[k] H ⊗[k] H := (mulLeft k q.R).comp (Coalgebra.comul (R := k))
   let L₂ : H →ₗ[k] H ⊗[k] H :=
-    (LinearMap.mulRight k q.R).comp
+    (mulRight k q.R).comp
       ((Algebra.TensorProduct.comm k H H).toLinearMap.comp (Coalgebra.comul (R := k)))
   have hL : L₁ = L₂ := LinearMap.ext fun x => q.intertwine x
   have h_eq :
-      F (LinearMap.rTensor H L₁ (Coalgebra.comul (R := k) h)) =
-        F (LinearMap.rTensor H L₂ (Coalgebra.comul (R := k) h)) := by
+      F (rTensor H L₁ (Coalgebra.comul (R := k) h)) =
+        F (rTensor H L₂ (Coalgebra.comul (R := k) h)) := by
     rw [hL]
   -- Evaluate the LHS of `h_eq`: `F (rTensor H ((mulLeft r) ∘ comul) (comul h)) = u_r * h`
   let M_antipode : H ⊗[k] H →ₗ[k] H :=
-    (S k H).comp ((LinearMap.mul' k H).comp (LinearMap.lTensor H (S k H)))
+    (S k H).comp ((mul' k H).comp (lTensor H (S k H)))
   have hM_antipode : ∀ y z : H, M_antipode (y ⊗ₜ[k] z) = S k H (S k H z) * S k H y := by
     intro y z
     simp [M_antipode, HopfAlgebra.antipode_mul_antidistrib]
   let G_lhs : H → H ⊗[k] (H ⊗[k] H) →ₗ[k] H := fun u₀ =>
-    swapMul.comp ((LinearMap.lTensor H (LinearMap.mulRight k u₀)).comp (LinearMap.lTensor H M_antipode))
+    swapMul.comp ((lTensor H (mulRight k u₀)).comp (lTensor H M_antipode))
   have hG_lhs : ∀ (u₀ a b c : H),
       G_lhs u₀ (a ⊗ₜ[k] (b ⊗ₜ[k] c)) = (S k H (S k H c) * S k H b) * u₀ * a := by
     intro u₀ a b c
     simp [G_lhs, swapMul, hM_antipode, mul_assoc]
   have hlhs_factor : ∀ (r₁ r₂ : H) (x : (H ⊗[k] H) ⊗[k] H),
-      F (LinearMap.rTensor H (LinearMap.mulLeft k (r₁ ⊗ₜ[k] r₂)) x) =
+      F (rTensor H (mulLeft k (r₁ ⊗ₜ[k] r₂)) x) =
         G_lhs (S k H r₂ * r₁) ((TensorProduct.assoc k H H H) x) := by
     intro r₁ r₂ x
     induction x using TensorProduct.induction_on with
@@ -924,7 +926,7 @@ private lemma drinfeldU_mul_eq (q : Quasitriangular k H) (h : H) :
       induction ab using TensorProduct.induction_on with
       | zero => simp
       | tmul a b =>
-        simp [LinearMap.rTensor_tmul, LinearMap.mulLeft_apply, Algebra.TensorProduct.tmul_mul_tmul,
+        simp [rTensor_tmul, mulLeft_apply, Algebra.TensorProduct.tmul_mul_tmul,
           hF, hG_lhs, HopfAlgebra.antipode_mul_antidistrib, mul_assoc]
       | add u v hu hv =>
         simp only [TensorProduct.add_tmul, map_add]
@@ -935,69 +937,69 @@ private lemma drinfeldU_mul_eq (q : Quasitriangular k H) (h : H) :
   have hM_comul : M_antipode.comp (Coalgebra.comul (R := k)) =
       (Algebra.linearMap k H).comp (Coalgebra.counit (R := k)) := by
     ext x
-    simp only [LinearMap.coe_comp, Function.comp_apply, Algebra.linearMap_apply,
+    simp only [coe_comp, Function.comp_apply, Algebra.linearMap_apply,
       Algebra.algebraMap_eq_smul_one]
-    change S k H ((LinearMap.mul' k H) (LinearMap.lTensor H (S k H) (Coalgebra.comul (R := k) x))) =
+    change S k H ((mul' k H) (lTensor H (S k H) (Coalgebra.comul (R := k) x))) =
       Coalgebra.counit (R := k) x • (1 : H)
     rw [mul_S_lTensor_apply]
     simp [map_smul, HopfAlgebra.antipode_one]
   have hG_coassoc : ∀ u₀ : H,
       G_lhs u₀ ((TensorProduct.assoc k H H H)
-        (LinearMap.rTensor H (Coalgebra.comul (R := k)) (Coalgebra.comul (R := k) h))) = u₀ * h := by
+        (rTensor H (Coalgebra.comul (R := k)) (Coalgebra.comul (R := k) h))) = u₀ * h := by
     intro u₀
     have hco : (TensorProduct.assoc k H H H)
-        ((LinearMap.rTensor H (Coalgebra.comul (R := k))) (Coalgebra.comul (R := k) h)) =
-        (LinearMap.lTensor H (Coalgebra.comul (R := k))) (Coalgebra.comul (R := k) h) := by
-      simpa only [LinearMap.comp_apply, LinearEquiv.coe_coe] using
+        ((rTensor H (Coalgebra.comul (R := k))) (Coalgebra.comul (R := k) h)) =
+        (lTensor H (Coalgebra.comul (R := k))) (Coalgebra.comul (R := k) h) := by
+      simpa only [comp_apply, LinearEquiv.coe_coe] using
         LinearMap.ext_iff.mp (Coalgebra.coassoc (R := k) (A := H)) h
     rw [hco]
-    change swapMul (LinearMap.lTensor H (LinearMap.mulRight k u₀)
-      (LinearMap.lTensor H M_antipode (LinearMap.lTensor H (Coalgebra.comul (R := k))
+    change swapMul (lTensor H (mulRight k u₀)
+      (lTensor H M_antipode (lTensor H (Coalgebra.comul (R := k))
         (Coalgebra.comul (R := k) h)))) = u₀ * h
-    rw [← LinearMap.comp_apply (LinearMap.lTensor H M_antipode), ← LinearMap.lTensor_comp, hM_comul]
-    have hlt : (LinearMap.lTensor H ((Algebra.linearMap k H).comp (Coalgebra.counit (R := k))))
+    rw [← comp_apply (lTensor H M_antipode), ← lTensor_comp, hM_comul]
+    have hlt : (lTensor H ((Algebra.linearMap k H).comp (Coalgebra.counit (R := k))))
         (Coalgebra.comul (R := k) h) = h ⊗ₜ[k] (1 : H) := by
-      rw [LinearMap.lTensor_comp, LinearMap.comp_apply, Coalgebra.lTensor_counit_comul]
+      rw [lTensor_comp, comp_apply, Coalgebra.lTensor_counit_comul]
       simp
     rw [hlt]
     simp [swapMul]
   have hlhs_r : ∀ r : H ⊗[k] H,
-      F (LinearMap.rTensor H ((LinearMap.mulLeft k r).comp (Coalgebra.comul (R := k)))
+      F (rTensor H ((mulLeft k r).comp (Coalgebra.comul (R := k)))
         (Coalgebra.comul (R := k) h)) =
-      ((LinearMap.mul' k H).comp (TensorProduct.map (S k H) LinearMap.id))
+      ((mul' k H).comp (TensorProduct.map (S k H) LinearMap.id))
         (Algebra.TensorProduct.comm k H H r) * h := by
     intro r
     induction r using TensorProduct.induction_on with
     | zero => simp
     | tmul r₁ r₂ =>
-      have hsub : LinearMap.rTensor H ((LinearMap.mulLeft k (r₁ ⊗ₜ[k] r₂)).comp (Coalgebra.comul (R := k)))
+      have hsub : rTensor H ((mulLeft k (r₁ ⊗ₜ[k] r₂)).comp (Coalgebra.comul (R := k)))
           (Coalgebra.comul (R := k) h) =
-          LinearMap.rTensor H (LinearMap.mulLeft k (r₁ ⊗ₜ[k] r₂))
-            (LinearMap.rTensor H (Coalgebra.comul (R := k)) (Coalgebra.comul (R := k) h)) := by
-        simp [LinearMap.rTensor_comp]
+          rTensor H (mulLeft k (r₁ ⊗ₜ[k] r₂))
+            (rTensor H (Coalgebra.comul (R := k)) (Coalgebra.comul (R := k) h)) := by
+        simp [rTensor_comp]
       rw [hsub, hlhs_factor, hG_coassoc]
       simp
     | add u v hu hv =>
-      have hadd : LinearMap.mulLeft k (u + v) = LinearMap.mulLeft k u + LinearMap.mulLeft k v := by
+      have hadd : mulLeft k (u + v) = mulLeft k u + mulLeft k v := by
         ext z; simp [add_mul]
-      rw [hadd, LinearMap.add_comp, LinearMap.rTensor_add, LinearMap.add_apply, map_add]
+      rw [hadd, add_comp, rTensor_add, LinearMap.add_apply, map_add]
       rw [hu, hv]
       simp [map_add, add_mul]
   -- Evaluate the RHS of `h_eq`: `F (rTensor H ((mulRight r) ∘ comm ∘ comul) (comul h)) = S² h * u_r`
   let M_r_antipode : H ⊗[k] H →ₗ[k] H :=
-    (LinearMap.mul' k H).comp (LinearMap.rTensor H (S k H))
+    (mul' k H).comp (rTensor H (S k H))
   have hM_r_comul : M_r_antipode.comp (Coalgebra.comul (R := k)) =
       (Algebra.linearMap k H).comp (Coalgebra.counit (R := k)) := by
     ext x
-    simp only [M_r_antipode, LinearMap.coe_comp, Function.comp_apply, Algebra.linearMap_apply,
+    simp only [M_r_antipode, coe_comp, Function.comp_apply, Algebra.linearMap_apply,
       Algebra.algebraMap_eq_smul_one]
     exact mul_S_rTensor_apply k H x
   have hrhs_factor : ∀ (r₁ r₂ : H) (x : (H ⊗[k] H) ⊗[k] H),
-      F (LinearMap.rTensor H ((LinearMap.mulRight k (r₁ ⊗ₜ[k] r₂)).comp
+      F (rTensor H ((mulRight k (r₁ ⊗ₜ[k] r₂)).comp
         (Algebra.TensorProduct.comm k H H).toLinearMap) x) =
-      swapMul (TensorProduct.map (LinearMap.mulRight k r₁)
-        ((LinearMap.mulRight k (S k H r₂)).comp ((S k H).comp (S k H)))
-        (LinearMap.rTensor H M_r_antipode x)) := by
+      swapMul (TensorProduct.map (mulRight k r₁)
+        ((mulRight k (S k H r₂)).comp ((S k H).comp (S k H)))
+        (rTensor H M_r_antipode x)) := by
     intro r₁ r₂ x
     induction x using TensorProduct.induction_on with
     | zero => simp
@@ -1005,7 +1007,7 @@ private lemma drinfeldU_mul_eq (q : Quasitriangular k H) (h : H) :
       induction ab using TensorProduct.induction_on with
       | zero => simp
       | tmul a b =>
-        simp [LinearMap.rTensor_tmul, LinearMap.mulRight_apply, Algebra.TensorProduct.tmul_mul_tmul,
+        simp [rTensor_tmul, mulRight_apply, Algebra.TensorProduct.tmul_mul_tmul,
           hF, swapMul, M_r_antipode, HopfAlgebra.antipode_mul_antidistrib, mul_assoc]
       | add u v hu hv =>
         simp only [TensorProduct.add_tmul, map_add]
@@ -1014,49 +1016,49 @@ private lemma drinfeldU_mul_eq (q : Quasitriangular k H) (h : H) :
       simp only [map_add]
       rw [hu, hv]
   have hrhs_r : ∀ r : H ⊗[k] H,
-      F (LinearMap.rTensor H ((LinearMap.mulRight k r).comp
+      F (rTensor H ((mulRight k r).comp
         ((Algebra.TensorProduct.comm k H H).toLinearMap.comp (Coalgebra.comul (R := k))))
         (Coalgebra.comul (R := k) h)) =
       S k H (S k H h) *
-        ((LinearMap.mul' k H).comp (TensorProduct.map (S k H) LinearMap.id))
+        ((mul' k H).comp (TensorProduct.map (S k H) LinearMap.id))
           (Algebra.TensorProduct.comm k H H r) := by
     intro r
     induction r using TensorProduct.induction_on with
     | zero => simp
     | tmul r₁ r₂ =>
-      have hsub : LinearMap.rTensor H ((LinearMap.mulRight k (r₁ ⊗ₜ[k] r₂)).comp
+      have hsub : rTensor H ((mulRight k (r₁ ⊗ₜ[k] r₂)).comp
           ((Algebra.TensorProduct.comm k H H).toLinearMap.comp (Coalgebra.comul (R := k))))
           (Coalgebra.comul (R := k) h) =
-          LinearMap.rTensor H ((LinearMap.mulRight k (r₁ ⊗ₜ[k] r₂)).comp
+          rTensor H ((mulRight k (r₁ ⊗ₜ[k] r₂)).comp
             (Algebra.TensorProduct.comm k H H).toLinearMap)
-            (LinearMap.rTensor H (Coalgebra.comul (R := k)) (Coalgebra.comul (R := k) h)) := by
-        rw [← LinearMap.comp_assoc, LinearMap.rTensor_comp, LinearMap.comp_apply]
-      have hsub2 : LinearMap.rTensor H M_r_antipode
-          (LinearMap.rTensor H (Coalgebra.comul (R := k)) (Coalgebra.comul (R := k) h)) =
+            (rTensor H (Coalgebra.comul (R := k)) (Coalgebra.comul (R := k) h)) := by
+        rw [← comp_assoc, rTensor_comp, comp_apply]
+      have hsub2 : rTensor H M_r_antipode
+          (rTensor H (Coalgebra.comul (R := k)) (Coalgebra.comul (R := k) h)) =
           1 ⊗ₜ[k] h := by
-        rw [← LinearMap.comp_apply (LinearMap.rTensor H M_r_antipode), ← LinearMap.rTensor_comp,
-          hM_r_comul, LinearMap.rTensor_comp, LinearMap.comp_apply, Coalgebra.rTensor_counit_comul]
+        rw [← comp_apply (rTensor H M_r_antipode), ← rTensor_comp,
+          hM_r_comul, rTensor_comp, comp_apply, Coalgebra.rTensor_counit_comul]
         simp
       rw [hsub, hrhs_factor, hsub2]
       simp [swapMul, mul_assoc]
     | add u v hu hv =>
-      have hadd : LinearMap.mulRight k (u + v) = LinearMap.mulRight k u + LinearMap.mulRight k v := by
+      have hadd : mulRight k (u + v) = mulRight k u + mulRight k v := by
         ext z; simp [mul_add]
-      rw [hadd, LinearMap.add_comp, LinearMap.rTensor_add, LinearMap.add_apply, map_add]
+      rw [hadd, add_comp, rTensor_add, LinearMap.add_apply, map_add]
       rw [hu, hv]
       simp [map_add, mul_add]
   have hL_eq : drinfeldU k H q * h =
-      F (LinearMap.rTensor H L₁ (Coalgebra.comul (R := k) h)) :=
+      F (rTensor H L₁ (Coalgebra.comul (R := k) h)) :=
     (hlhs_r q.R).symm
   have hR_eq : S k H (S k H h) * drinfeldU k H q =
-      F (LinearMap.rTensor H L₂ (Coalgebra.comul (R := k) h)) :=
+      F (rTensor H L₂ (Coalgebra.comul (R := k) h)) :=
     (hrhs_r q.R).symm
   rw [hL_eq, hR_eq, h_eq]
 
 private lemma drinfeldV_mul_drinfeldU (q : Quasitriangular k H) :
     drinfeldV k H q * drinfeldU k H q = 1 := by
   let antiMul : H ⊗[k] H →ₗ[k] H :=
-    ((LinearMap.mul' k H).comp (TensorProduct.map (S k H) LinearMap.id)).comp
+    ((mul' k H).comp (TensorProduct.map (S k H) LinearMap.id)).comp
       (Algebra.TensorProduct.comm k H H).toLinearMap
   have hantiMul_one : antiMul 1 = 1 := by
     change antiMul (1 ⊗ₜ[k] 1) = 1
@@ -1077,28 +1079,28 @@ private lemma drinfeldV_mul_drinfeldU (q : Quasitriangular k H) :
         simp [add_mul, map_add, mul_add, hu, hv]
     rw [hr q.R, hantiMul_R, mul_assoc, drinfeldU_mul_eq k H q p₁, mul_assoc]
   let psiV : H ⊗[k] H →ₗ[k] H :=
-    (LinearMap.mulRight k (drinfeldU k H q)).comp
-      (((LinearMap.mul' k H).comp (TensorProduct.map (S k H) ((S k H).comp (S k H)))).comp
+    (mulRight k (drinfeldU k H q)).comp
+      (((mul' k H).comp (TensorProduct.map (S k H) ((S k H).comp (S k H)))).comp
         (Algebra.TensorProduct.comm k H H).toLinearMap)
-  have hmap_eq : antiMul.comp (LinearMap.mulLeft k q.R) = psiV := by
+  have hmap_eq : antiMul.comp (mulLeft k q.R) = psiV := by
     refine TensorProduct.ext' fun p₁ p₂ => ?_
-    simp only [LinearMap.coe_comp, Function.comp_apply, LinearMap.mulLeft_apply,
-      hstep p₁ p₂, psiV, LinearMap.mulRight_apply]
+    simp only [coe_comp, Function.comp_apply, mulLeft_apply,
+      hstep p₁ p₂, psiV, mulRight_apply]
     simp
   have h1 := LinearMap.ext_iff.mp hmap_eq q.RInv
-  simp only [LinearMap.coe_comp, Function.comp_apply, LinearMap.mulLeft_apply, q.R_mul_RInv,
+  simp only [coe_comp, Function.comp_apply, mulLeft_apply, q.R_mul_RInv,
     hantiMul_one] at h1
   have hpsi : psiV q.RInv = drinfeldV k H q * drinfeldU k H q := by
     have hcomp :
-        ((LinearMap.mul' k H).comp (TensorProduct.map (S k H) ((S k H).comp (S k H)))).comp
+        ((mul' k H).comp (TensorProduct.map (S k H) ((S k H).comp (S k H)))).comp
           (Algebra.TensorProduct.comm k H H).toLinearMap =
-        (((LinearMap.mul' k H).comp (TensorProduct.map LinearMap.id ((S k H).comp (S k H)))).comp
+        (((mul' k H).comp (TensorProduct.map LinearMap.id ((S k H).comp (S k H)))).comp
           (Algebra.TensorProduct.comm k H H).toLinearMap).comp
           (TensorProduct.map LinearMap.id (S k H)) := by
       refine TensorProduct.ext' fun a b => ?_
       simp
     have hpsi0 := congrArg (· q.RInv) hcomp
-    simp only [LinearMap.coe_comp, Function.comp_apply, S_rTensor_RInv] at hpsi0
+    simp only [coe_comp, Function.comp_apply, S_rTensor_RInv] at hpsi0
     have hpsi1 := congrArg (· * drinfeldU k H q) hpsi0
     exact hpsi1
   rw [hpsi] at h1
@@ -1109,14 +1111,14 @@ private lemma drinfeldU_mul_drinfeldV (q : Quasitriangular k H) [Module.Finite k
   let u := drinfeldU k H q
   let v := drinfeldV k H q
   have hvu : v * u = 1 := drinfeldV_mul_drinfeldU k H q
-  have hinj : Function.Injective (LinearMap.mulLeft k u) := by
+  have hinj : Function.Injective (mulLeft k u) := by
     intro x y hxy
     have h1 := congrArg (v * ·) hxy
     simpa [u, v, ← mul_assoc, hvu] using h1
-  have hsurj : Function.Surjective (LinearMap.mulLeft k u) :=
+  have hsurj : Function.Surjective (mulLeft k u) :=
     LinearMap.surjective_of_injective hinj
   obtain ⟨w, hw⟩ := hsurj 1
-  simp only [LinearMap.mulLeft_apply] at hw
+  simp only [mulLeft_apply] at hw
   have hvw : v = w := by
     calc v = v * 1 := (mul_one v).symm
       _ = v * (u * w) := by rw [← hw]
@@ -1140,8 +1142,8 @@ private lemma R_mul_comul_drinfeldU (q : Quasitriangular k H) :
     rfl
   -- Step 1: Φ₁(x ⊗ (y ⊗ z)) = swapS2(comul z) * (x ⊗ y)
   let Phi1 : H ⊗[k] (H ⊗[k] H) →ₗ[k] H ⊗[k] H :=
-    ((LinearMap.mul' k (H ⊗[k] H)).comp (TensorProduct.comm k (H ⊗[k] H) (H ⊗[k] H)).toLinearMap).comp
-      ((LinearMap.lTensor (H ⊗[k] H) (swapS2.comp (Coalgebra.comul (R := k)))).comp
+    ((mul' k (H ⊗[k] H)).comp (TensorProduct.comm k (H ⊗[k] H) (H ⊗[k] H)).toLinearMap).comp
+      ((lTensor (H ⊗[k] H) (swapS2.comp (Coalgebra.comul (R := k)))).comp
         (TensorProduct.assoc k H H H).symm.toLinearMap)
   have hPhi1_tmul : ∀ x y z : H,
       Phi1 (x ⊗ₜ[k] (y ⊗ₜ[k] z)) = Coalgebra.comul (R := k) (S k H z) * (x ⊗ₜ[k] y) := by
@@ -1157,7 +1159,7 @@ private lemma R_mul_comul_drinfeldU (q : Quasitriangular k H) :
             (H ⊗[k] H) ⊗[k] H →ₐ[k] H ⊗[k] (H ⊗[k] H))
             ((Algebra.TensorProduct.map (Bialgebra.comulAlgHom k H) (AlgHom.id k H)) r)) =
           Coalgebra.comul (R := k)
-            (((LinearMap.mul' k H).comp (TensorProduct.map (S k H) LinearMap.id))
+            (((mul' k H).comp (TensorProduct.map (S k H) LinearMap.id))
               (Algebra.TensorProduct.comm k H H r)) := by
       intro r
       induction r using TensorProduct.induction_on with
@@ -1185,7 +1187,7 @@ private lemma R_mul_comul_drinfeldU (q : Quasitriangular k H) :
     exact hgen q.R
   -- Define PsiA(a₁ ⊗ a₂) = swapS2(comul a₂) * (a₁ ⊗ 1)
   let PsiA : H ⊗[k] H →ₗ[k] H ⊗[k] H :=
-    (LinearMap.mul' k (H ⊗[k] H)).comp
+    (mul' k (H ⊗[k] H)).comp
       ((TensorProduct.map (swapS2.comp (Coalgebra.comul (R := k)))
           Algebra.TensorProduct.includeLeft.toLinearMap).comp
         (TensorProduct.comm k H H).toLinearMap)
@@ -1195,7 +1197,7 @@ private lemma R_mul_comul_drinfeldU (q : Quasitriangular k H) :
     simp [PsiA, hswapS2_comul]
   -- Evaluate PsiA q.R = q.RInv * (u ⊗ 1) using q.comul_right_R
   let Xi1 : H ⊗[k] (H ⊗[k] H) →ₗ[k] H ⊗[k] H :=
-    (TensorProduct.map (LinearMap.mul' k H) LinearMap.id).comp
+    (TensorProduct.map (mul' k H) LinearMap.id).comp
       ((TensorProduct.map (TensorProduct.map (S k H) LinearMap.id) (S k H)).comp
         ((TensorProduct.assoc k H H H).symm.toLinearMap.comp
           ((TensorProduct.comm k (H ⊗[k] H) H).toLinearMap.comp
@@ -1228,7 +1230,7 @@ private lemma R_mul_comul_drinfeldU (q : Quasitriangular k H) :
   have hXi1_rhs : Xi1 (ι₁₃ k H q.R * ι₁₂ k H q.R) = q.RInv * (u ⊗ₜ[k] (1 : H)) := by
     have hgen_c : ∀ (c : H ⊗[k] H) (d₁ d₂ : H),
         Xi1 (ι₁₃ k H c * ι₁₂ k H (d₁ ⊗ₜ[k] d₂)) =
-          ((((LinearMap.mul' k H).comp (TensorProduct.map (S k H) LinearMap.id))
+          ((((mul' k H).comp (TensorProduct.map (S k H) LinearMap.id))
             (Algebra.TensorProduct.comm k H H c)) * d₁) ⊗ₜ[k] S k H d₂ := by
       intro c d₁ d₂
       induction c using TensorProduct.induction_on with
@@ -1259,9 +1261,9 @@ private lemma R_mul_comul_drinfeldU (q : Quasitriangular k H) :
   have hPsiA_R : PsiA q.R = q.RInv * (u ⊗ₜ[k] (1 : H)) := by
     rw [← hXi1_lhs, q.comul_right_R, hXi1_rhs]
   let PsiB : H ⊗[k] H →ₗ[k] H ⊗[k] H :=
-    ((LinearMap.mul' k (H ⊗[k] H)).comp
+    ((mul' k (H ⊗[k] H)).comp
       ((TensorProduct.map (TensorProduct.map (S k H) (S k H))
-          (LinearMap.mulLeft k (u ⊗ₜ[k] (1 : H)))).comp
+          (mulLeft k (u ⊗ₜ[k] (1 : H)))).comp
         (TensorProduct.map (Coalgebra.comul (R := k)) Algebra.TensorProduct.includeRight.toLinearMap))).comp
       (TensorProduct.comm k H H).toLinearMap
   have hPsiB_tmul : ∀ b₁ b₂ : H,
@@ -1315,8 +1317,8 @@ private lemma R_mul_comul_drinfeldU (q : Quasitriangular k H) :
       simp only [map_add, mul_add]
       rw [hx, hy]
   let Xi2 : H ⊗[k] (H ⊗[k] H) →ₗ[k] H ⊗[k] H :=
-    (TensorProduct.map (LinearMap.mulRight k u)
-        ((LinearMap.mul' k H).comp (TensorProduct.comm k H H).toLinearMap)).comp
+    (TensorProduct.map (mulRight k u)
+        ((mul' k H).comp (TensorProduct.comm k H H).toLinearMap)).comp
       ((TensorProduct.comm k (H ⊗[k] H) H).toLinearMap.comp
         ((TensorProduct.assoc k H H H).symm.toLinearMap.comp
           ((TensorProduct.map LinearMap.id (TensorProduct.comm k H H).toLinearMap).comp
@@ -1354,7 +1356,7 @@ private lemma R_mul_comul_drinfeldU (q : Quasitriangular k H) :
     have hgen_e : ∀ (e : H ⊗[k] H) (f₁ f₂ : H),
         Xi2 (ι₁₃ k H e * ι₁₂ k H (f₁ ⊗ₜ[k] f₂)) =
           (S k H f₂ * u) ⊗ₜ[k]
-            ((((LinearMap.mul' k H).comp (TensorProduct.map (S k H) LinearMap.id))
+            ((((mul' k H).comp (TensorProduct.map (S k H) LinearMap.id))
               (Algebra.TensorProduct.comm k H H e)) * f₁) := by
       intro e f₁ f₂
       induction e using TensorProduct.induction_on with
@@ -1423,13 +1425,13 @@ theorem OMA.solution : type_of% @OMA.S_mo_284204.main := by
   let v := OMA.P_mo_284204.drinfeldV k H q
   have hvu : v * u = 1 := OMA.P_mo_284204.drinfeldV_mul_drinfeldU k H q
   have huv : u * v = 1 := OMA.P_mo_284204.drinfeldU_mul_drinfeldV k H q
-  let e : Module.Dual k H ≃ₗ[k] Module.Dual k H :=
-    LinearEquiv.ofLinearMap (LinearMap.mulRight k u).dualMap (LinearMap.mulRight k v).dualMap
+  let e : Dual k H ≃ₗ[k] Dual k H :=
+    LinearEquiv.ofLinearMap (mulRight k u).dualMap (mulRight k v).dualMap
       (LinearMap.ext fun α => LinearMap.ext fun h => by
-        simp [LinearMap.dualMap_apply, LinearMap.mulRight_apply, mul_assoc, huv])
+        simp [dualMap_apply, mulRight_apply, mul_assoc, huv])
       (LinearMap.ext fun α => LinearMap.ext fun h => by
-        simp [LinearMap.dualMap_apply, LinearMap.mulRight_apply, mul_assoc, hvu])
-  have he_apply : ∀ (α : Module.Dual k H) (h : H), e α h = α (h * u) := fun α h => rfl
+        simp [dualMap_apply, mulRight_apply, mul_assoc, hvu])
+  have he_apply : ∀ (α : Dual k H) (h : H), e α h = α (h * u) := fun α h => rfl
   refine ⟨e, ?_, ?_⟩
   · ext h
     rw [he_apply, OMA.P_mo_284204.counit_mul_eq, OMA.P_mo_284204.counit_drinfeldU, mul_one]
