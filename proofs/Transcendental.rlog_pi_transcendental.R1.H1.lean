@@ -1,5 +1,6 @@
 import OMAReductions.R_Transcendental_rlog_pi_transcendental_R1
 import Mathlib
+open Polynomial
 
 /-!
 Step `Transcendental.rlog_pi_transcendental.R1.H1`: `exp (log π) = π`. If `x` is algebraic over `ℚ` it is
@@ -10,26 +11,20 @@ vanishing at `x` makes `x` rational (or is zero), so a nonzero one has degree at
 namespace OMA.TranscOfNoLowDegree
 
 theorem transc (x : ℝ) (hq : ∀ q : ℚ, (q : ℝ) ≠ x)
-    (hP : ∀ P : Polynomial ℤ, P ≠ 0 → 2 ≤ P.natDegree → Polynomial.aeval x P ≠ 0) :
+    (hP : ∀ P : Polynomial ℤ, P ≠ 0 → 2 ≤ P.natDegree → aeval x P ≠ 0) :
     Transcendental ℚ x := by
   intro halg
-  have hZ : IsAlgebraic ℤ x := (IsFractionRing.isAlgebraic_iff ℤ ℚ ℝ).mpr halg
-  obtain ⟨p, hp0, hpx⟩ := hZ
+  obtain ⟨p, hp0, hpx⟩ := (IsFractionRing.isAlgebraic_iff ℤ ℚ ℝ).2 halg
   by_cases hd : 2 ≤ p.natDegree
   · exact hP p hp0 hd hpx
-  · have hle : p.natDegree ≤ 1 := by omega
-    have hpe := Polynomial.eq_X_add_C_of_natDegree_le_one hle
+  · have hpe := eq_X_add_C_of_natDegree_le_one (by omega : p.natDegree ≤ 1)
     rw [hpe] at hpx hp0
     have h' : (p.coeff 1 : ℝ) * x + (p.coeff 0 : ℝ) = 0 := by simpa using hpx
     by_cases ha : p.coeff 1 = 0
-    · rw [ha] at h' hp0
-      have hb : p.coeff 0 = 0 := by simpa using h'
-      apply hp0
-      simp [hb]
+    · exact hp0 (by simp [ha, (by simpa [ha] using h' : p.coeff 0 = 0)])
     · apply hq (-(p.coeff 0 : ℚ) / (p.coeff 1 : ℚ))
-      have hane : (p.coeff 1 : ℝ) ≠ 0 := by exact_mod_cast ha
       push_cast
-      field_simp
+      field_simp [show (p.coeff 1 : ℝ) ≠ 0 by exact_mod_cast ha]
       linarith
 
 end OMA.TranscOfNoLowDegree
