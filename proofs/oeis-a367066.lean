@@ -1,20 +1,23 @@
 import OMAStatements.S_oeis_a367066
 import Mathlib
+open Nat (cast_one cast_sub fib fib_add_two fib_mono fib_pos floor_eq_iff floor_le floor_lt le_floor mod_eq_of_lt)
+open Real
+open Finset
 
 namespace OMA.S_oeis_a367066.Proof
 
-private lemma sqrt5_sq : Real.sqrt 5 ^ 2 = 5 :=
-  Real.sq_sqrt (by norm_num)
+private lemma sqrt5_sq : sqrt 5 ^ 2 = 5 :=
+  sq_sqrt (by norm_num)
 
-private lemma sqrt5_gt_two : (2 : ℝ) < Real.sqrt 5 := by
+private lemma sqrt5_gt_two : (2 : ℝ) < sqrt 5 := by
   have h : (2 : ℝ) ^ 2 < 5 := by norm_num
-  have h2 : Real.sqrt ((2 : ℝ) ^ 2) < Real.sqrt 5 := Real.sqrt_lt_sqrt (by norm_num) h
-  rwa [Real.sqrt_sq (by norm_num : (0 : ℝ) ≤ 2)] at h2
+  have h2 : sqrt ((2 : ℝ) ^ 2) < sqrt 5 := sqrt_lt_sqrt (by norm_num) h
+  rwa [sqrt_sq (by norm_num : (0 : ℝ) ≤ 2)] at h2
 
-private lemma sqrt5_lt_three : Real.sqrt 5 < (3 : ℝ) := by
+private lemma sqrt5_lt_three : sqrt 5 < (3 : ℝ) := by
   have h : (5 : ℝ) < (3 : ℝ) ^ 2 := by norm_num
-  have h2 : Real.sqrt 5 < Real.sqrt ((3 : ℝ) ^ 2) := Real.sqrt_lt_sqrt (by norm_num) h
-  rwa [Real.sqrt_sq (by norm_num : (0 : ℝ) ≤ 3)] at h2
+  have h2 : sqrt 5 < sqrt ((3 : ℝ) ^ 2) := sqrt_lt_sqrt (by norm_num) h
+  rwa [sqrt_sq (by norm_num : (0 : ℝ) ≤ 3)] at h2
 
 private lemma phi_gt_one : (1 : ℝ) < phi := by
   unfold phi; linarith [sqrt5_gt_two]
@@ -65,30 +68,24 @@ private lemma nat_mul_phi_nonneg (k : ℕ) : (0 : ℝ) ≤ (k : ℝ) * phi :=
 
 private lemma phi_mul_ne_int (k : ℕ) (hk : 1 ≤ k) (m : ℤ) : (k : ℝ) * phi ≠ (m : ℝ) := by
   intro h
-  have hirr : Irrational (Real.sqrt 5) := Nat.Prime.irrational_sqrt (by decide : Nat.Prime 5)
+  have hirr : Irrational (sqrt 5) := Nat.Prime.irrational_sqrt (by decide : Nat.Prime 5)
   have hk_ne : (k : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (by omega)
-  have hsq : Real.sqrt 5 = (((2 * m - (k : ℤ) : ℚ) / (k : ℚ) : ℚ) : ℝ) := by
+  have hsq : sqrt 5 = (((2 * m - (k : ℤ) : ℚ) / (k : ℚ) : ℚ) : ℝ) := by
     push_cast
     unfold phi at h
     field_simp [hk_ne]
     linarith
   exact hirr ⟨(2 * m - (k : ℤ) : ℚ) / (k : ℚ), hsq.symm⟩
 
-private lemma phi_sq_mul_ne_int (k : ℕ) (hk : 1 ≤ k) (m : ℤ) : (k : ℝ) * phi ^ 2 ≠ (m : ℝ) := by
-  intro h
-  rw [phi_sq] at h
-  have h2 : (k : ℝ) * phi = ((m - (k : ℤ) : ℤ) : ℝ) := by push_cast; linarith
-  exact phi_mul_ne_int k hk (m - k) h2
-
 private lemma fib_mul_phi : ∀ k : ℕ,
-    (Nat.fib k : ℝ) * phi = (Nat.fib (k + 1) : ℝ) - (-phi⁻¹) ^ k
+    (fib k : ℝ) * phi = (fib (k + 1) : ℝ) - (-phi⁻¹) ^ k
   | 0 => by simp
   | 1 => by simp [phi_inv]
   | k + 2 => by
     have h1 := fib_mul_phi k
     have h2 := fib_mul_phi (k + 1)
-    have hf1 : Nat.fib (k + 2) = Nat.fib k + Nat.fib (k + 1) := Nat.fib_add_two
-    have hf2 : Nat.fib (k + 3) = Nat.fib (k + 1) + Nat.fib (k + 2) := Nat.fib_add_two
+    have hf1 : fib (k + 2) = fib k + fib (k + 1) := fib_add_two
+    have hf2 : fib (k + 3) = fib (k + 1) + fib (k + 2) := fib_add_two
     have hinv2 : (-phi⁻¹) ^ 2 = 1 - phi⁻¹ := by
       rw [neg_sq, inv_pow, show phi ^ 2 = phi + 1 from phi_sq]
       have h1' : (phi + 1) * (1 - phi⁻¹) = 1 := by
@@ -101,66 +98,49 @@ private lemma fib_mul_phi : ∀ k : ℕ,
     rw [hpow]
     linear_combination h1 + h2
 
-private lemma fib_even_mul_phi (j : ℕ) (hj : 1 ≤ j) :
-    ⌊(Nat.fib (2 * j) : ℝ) * phi⌋₊ = Nat.fib (2 * j + 1) - 1 := by
+private lemma fib_even_mul_phi (j : ℕ) (hj : 1 ≤ j := by omega) :
+    ⌊(fib (2 * j) : ℝ) * phi⌋₊ = fib (2 * j + 1) - 1 := by
   have h := fib_mul_phi (2 * j)
   have hev : (-phi⁻¹) ^ (2 * j) = (phi⁻¹) ^ (2 * j) := by
     rw [pow_mul, neg_sq, ← pow_mul]
   rw [hev] at h
   have hpos : (0 : ℝ) < (phi⁻¹) ^ (2 * j) := pow_pos phi_inv_pos _
   have hlt1 : (phi⁻¹) ^ (2 * j) < 1 := pow_lt_one₀ (le_of_lt phi_inv_pos) phi_inv_lt_one (by omega)
-  have hf_pos : 1 ≤ Nat.fib (2 * j + 1) := Nat.fib_pos.mpr (by omega)
-  rw [Nat.floor_eq_iff (nat_mul_phi_nonneg _)]
-  rw [h, Nat.cast_sub hf_pos, Nat.cast_one]
+  have hf_pos : 1 ≤ fib (2 * j + 1) := fib_pos.mpr (by omega)
+  rw [floor_eq_iff (nat_mul_phi_nonneg _)]
+  rw [h, cast_sub hf_pos, cast_one]
   constructor <;> linarith
 
-private lemma fib_even_mul_phi_sq (j : ℕ) (hj : 1 ≤ j) :
-    ⌊(Nat.fib (2 * j) : ℝ) * phi ^ 2⌋₊ = Nat.fib (2 * j + 2) - 1 := by
+private lemma fib_even_mul_phi_sq (j : ℕ) (hj : 1 ≤ j := by omega) :
+    ⌊(fib (2 * j) : ℝ) * phi ^ 2⌋₊ = fib (2 * j + 2) - 1 := by
   have h := fib_mul_phi (2 * j)
   have hev : (-phi⁻¹) ^ (2 * j) = (phi⁻¹) ^ (2 * j) := by
     rw [pow_mul, neg_sq, ← pow_mul]
   rw [hev] at h
-  have h2 : (Nat.fib (2 * j) : ℝ) * phi ^ 2 = (Nat.fib (2 * j + 2) : ℝ) - (phi⁻¹) ^ (2 * j) := by
-    have hf : Nat.fib (2 * j + 2) = Nat.fib (2 * j) + Nat.fib (2 * j + 1) := Nat.fib_add_two
+  have h2 : (fib (2 * j) : ℝ) * phi ^ 2 = (fib (2 * j + 2) : ℝ) - (phi⁻¹) ^ (2 * j) := by
+    have hf : fib (2 * j + 2) = fib (2 * j) + fib (2 * j + 1) := fib_add_two
     rw [phi_sq, hf]; push_cast; linarith
   have hpos : (0 : ℝ) < (phi⁻¹) ^ (2 * j) := pow_pos phi_inv_pos _
   have hlt1 : (phi⁻¹) ^ (2 * j) < 1 := pow_lt_one₀ (le_of_lt phi_inv_pos) phi_inv_lt_one (by omega)
-  have hf_pos : 1 ≤ Nat.fib (2 * j + 2) := Nat.fib_pos.mpr (by omega)
-  rw [Nat.floor_eq_iff (by positivity)]
-  rw [h2, Nat.cast_sub hf_pos, Nat.cast_one]
+  have hf_pos : 1 ≤ fib (2 * j + 2) := fib_pos.mpr (by omega)
+  rw [floor_eq_iff (by positivity)]
+  rw [h2, cast_sub hf_pos, cast_one]
   constructor <;> linarith
 
-private lemma fib_ge_of_ge : ∀ a b : ℕ, a ≤ b → Nat.fib a ≤ Nat.fib b :=
-  fun _ _ h => Nat.fib_mono h
-
-private lemma fib_strictMono_from_two {a b : ℕ} (ha : 2 ≤ a) (hab : a < b) :
-    Nat.fib a < Nat.fib b := by
-  have hstep : ∀ k : ℕ, 2 ≤ k → Nat.fib k < Nat.fib (k + 1) := by
-    intro k hk
-    cases k with
-    | zero => omega
-    | succ k =>
-      rw [Nat.fib_add_two]
-      have : 0 < Nat.fib k := Nat.fib_pos.mpr (by omega)
-      omega
-  have h1 := hstep a ha
-  have h2 := Nat.fib_mono (show a + 1 ≤ b by omega)
-  omega
-
 private lemma fib_even_gap {j1 j2 : ℕ} (h1 : 2 ≤ j1) (h12 : j1 < j2) :
-    Nat.fib (2 * j1) + 2 ≤ Nat.fib (2 * j2) := by
-  have h2 : Nat.fib (2 * j1 + 2) ≤ Nat.fib (2 * j2) := Nat.fib_mono (by omega)
-  have h3 : Nat.fib (2 * j1 + 2) = Nat.fib (2 * j1) + Nat.fib (2 * j1 + 1) := Nat.fib_add_two
-  have h4 : 2 ≤ Nat.fib (2 * j1 + 1) := by
-    have := Nat.fib_mono (show 3 ≤ 2 * j1 + 1 by omega)
-    simpa [Nat.fib] using this
+    fib (2 * j1) + 2 ≤ fib (2 * j2) := by
+  have h2 : fib (2 * j1 + 2) ≤ fib (2 * j2) := fib_mono (by omega)
+  have h3 : fib (2 * j1 + 2) = fib (2 * j1) + fib (2 * j1 + 1) := fib_add_two
+  have h4 : 2 ≤ fib (2 * j1 + 1) := by
+    have := fib_mono (show 3 ≤ 2 * j1 + 1 by omega)
+    simpa [fib] using this
   omega
 
 private def isFibEvenM1 (m : ℕ) : Prop :=
-  ∃ j : ℕ, 2 ≤ j ∧ m = Nat.fib (2 * j) - 1
+  ∃ j : ℕ, 2 ≤ j ∧ m = fib (2 * j) - 1
 
 private def isFibOdd (x : ℕ) : Prop :=
-  ∃ j : ℕ, x = Nat.fib (2 * j + 1)
+  ∃ j : ℕ, x = fib (2 * j + 1)
 
 private noncomputable def T0 (m : ℕ) : ℕ :=
   ⌊((m + 1 : ℕ) : ℝ) * phi⌋₊ + 1
@@ -172,7 +152,7 @@ private noncomputable def Tf (m : ℕ) : ℕ := by
 private lemma T0_step_cases (m : ℕ) : T0 (m + 1) = T0 m + 1 ∨ T0 (m + 1) = T0 m + 2 := by
   unfold T0
   set q := ⌊((m + 1 : ℕ) : ℝ) * phi⌋₊
-  have hlo : (q : ℝ) ≤ ((m + 1 : ℕ) : ℝ) * phi := Nat.floor_le (nat_mul_phi_nonneg _)
+  have hlo : (q : ℝ) ≤ ((m + 1 : ℕ) : ℝ) * phi := floor_le (nat_mul_phi_nonneg _)
   have hhi : ((m + 1 : ℕ) : ℝ) * phi < (q : ℝ) + 1 := Nat.lt_floor_add_one _
   have h1 : (q : ℝ) + 1 ≤ ((m + 2 : ℕ) : ℝ) * phi := by
     push_cast at hlo ⊢; linarith [phi_gt_one]
@@ -181,7 +161,7 @@ private lemma T0_step_cases (m : ℕ) : T0 (m + 1) = T0 m + 1 ∨ T0 (m + 1) = T
   have hge : q + 1 ≤ ⌊((m + 2 : ℕ) : ℝ) * phi⌋₊ := by
     rw [Nat.le_floor_iff (nat_mul_phi_nonneg _)]; push_cast at h1 ⊢; linarith
   have hle : ⌊((m + 2 : ℕ) : ℝ) * phi⌋₊ < q + 3 := by
-    rw [Nat.floor_lt (nat_mul_phi_nonneg _)]; push_cast at h2 ⊢; linarith
+    rw [floor_lt (nat_mul_phi_nonneg _)]; push_cast at h2 ⊢; linarith
   rw [show m + 1 + 1 = m + 2 from rfl]
   omega
 
@@ -190,7 +170,7 @@ private lemma T0_step_one_iff (m : ℕ) (hm : 1 ≤ m) :
   unfold T0
   set q := ⌊((m + 1 : ℕ) : ℝ) * phi⌋₊
   have hlo : (q : ℝ) < ((m + 1 : ℕ) : ℝ) * phi :=
-    lt_of_le_of_ne (Nat.floor_le (nat_mul_phi_nonneg _)) (Ne.symm (phi_mul_ne_int (m + 1) (by omega) q))
+    lt_of_le_of_ne (floor_le (nat_mul_phi_nonneg _)) (Ne.symm (phi_mul_ne_int (m + 1) (by omega) q))
   have hhi : ((m + 1 : ℕ) : ℝ) * phi < (q : ℝ) + 1 := Nat.lt_floor_add_one _
   have hiff_lt : ⌊((m + 2 : ℕ) : ℝ) * phi⌋₊ + 1 = q + 1 + 1 ↔ ((m + 2 : ℕ) : ℝ) * phi < (q : ℝ) + 2 := by
     constructor
@@ -203,7 +183,7 @@ private lemma T0_step_one_iff (m : ℕ) (hm : 1 ≤ m) :
       have hge : q + 1 ≤ ⌊((m + 2 : ℕ) : ℝ) * phi⌋₊ := by
         rw [Nat.le_floor_iff (nat_mul_phi_nonneg _)]; push_cast at h1 ⊢; linarith
       have hle : ⌊((m + 2 : ℕ) : ℝ) * phi⌋₊ < q + 2 := by
-        rw [Nat.floor_lt (nat_mul_phi_nonneg _)]; push_cast at hlt ⊢; linarith
+        rw [floor_lt (nat_mul_phi_nonneg _)]; push_cast at hlt ⊢; linarith
       omega
   rw [hiff_lt]
   have hphi2_inv : (2 - phi) * phi ^ 2 = 1 := by nlinarith [phi_sq]
@@ -213,13 +193,13 @@ private lemma T0_step_one_iff (m : ℕ) (hm : 1 ≤ m) :
     have hq_le : q ≤ 2 * (m + 1) - 1 := by
       have : (q : ℝ) < ((m + 1 : ℕ) : ℝ) * 2 := by nlinarith [phi_lt_two]
       have : (q : ℝ) < ((2 * (m + 1) : ℕ) : ℝ) := by push_cast at this ⊢; linarith
-      have : q < 2 * (m + 1) := by exact_mod_cast this
+      have : q < 2 * (m + 1) := mod_cast this
       omega
     refine ⟨2 * (m + 1) - q, by omega, ?_⟩
     symm
-    rw [Nat.floor_eq_iff (by positivity)]
+    rw [floor_eq_iff (by positivity)]
     have hk_cast : ((2 * (m + 1) - q : ℕ) : ℝ) = 2 * ((m + 1 : ℕ) : ℝ) - (q : ℝ) := by
-      rw [Nat.cast_sub (by omega)]; push_cast; ring
+      rw [cast_sub (by omega)]; push_cast; ring
     rw [hk_cast]
     constructor
     · have h1 : ((m + 1 : ℕ) : ℝ) * (2 - phi) < 2 * ((m + 1 : ℕ) : ℝ) - (q : ℝ) := by linarith
@@ -230,7 +210,7 @@ private lemma T0_step_one_iff (m : ℕ) (hm : 1 ≤ m) :
       rw [h3]; nlinarith [hphi2_inv, phi_sq]
   · rintro ⟨k, hk1, hkm⟩
     have hk_lo : ((m + 1 : ℕ) : ℝ) ≤ (k : ℝ) * phi ^ 2 := by
-      rw [hkm]; exact Nat.floor_le (by positivity)
+      rw [hkm]; exact floor_le (by positivity)
     have hk_hi : (k : ℝ) * phi ^ 2 < ((m + 1 : ℕ) : ℝ) + 1 := by
       rw [hkm]; exact Nat.lt_floor_add_one _
     have h1 : ((m + 1 : ℕ) : ℝ) * (2 - phi) ≤ (k : ℝ) := by nlinarith [hphi2_inv, h2mphi_pos]
@@ -251,10 +231,10 @@ private lemma T0_step_one_iff (m : ℕ) (hm : 1 ≤ m) :
           push_cast at hlt1 ⊢; linarith
         have hgtz : ((2 * ((m : ℤ) + 1) - 1 : ℤ) : ℝ) < (((k : ℤ) + (q : ℤ) : ℤ) : ℝ) := by
           push_cast at hgt1 ⊢; linarith
-        have hlti : (k : ℤ) + q < 2 * ((m : ℤ) + 1) + 1 := by exact_mod_cast hltz
-        have hgti : 2 * ((m : ℤ) + 1) - 1 < (k : ℤ) + q := by exact_mod_cast hgtz
+        have hlti : (k : ℤ) + q < 2 * ((m : ℤ) + 1) + 1 := mod_cast hltz
+        have hgti : 2 * ((m : ℤ) + 1) - 1 < (k : ℤ) + q := mod_cast hgtz
         omega
-      have hkq' : (k : ℝ) + (q : ℝ) = 2 * ((m + 1 : ℕ) : ℝ) := by exact_mod_cast hkq
+      have hkq' : (k : ℝ) + (q : ℝ) = 2 * ((m + 1 : ℕ) : ℝ) := mod_cast hkq
       linarith
     rw [hkeq] at h2
     push_cast at h2 ⊢
@@ -267,11 +247,11 @@ private lemma floor_mul_phi_sq (k : ℕ) :
 
 private lemma floor_phi_sq_step (k : ℕ) :
     ⌊(k : ℝ) * phi ^ 2⌋₊ + 2 ≤ ⌊((k + 1 : ℕ) : ℝ) * phi ^ 2⌋₊ := by
-  have h1 : (⌊(k : ℝ) * phi ^ 2⌋₊ : ℝ) ≤ (k : ℝ) * phi ^ 2 := Nat.floor_le (by positivity)
+  have h1 : (⌊(k : ℝ) * phi ^ 2⌋₊ : ℝ) ≤ (k : ℝ) * phi ^ 2 := floor_le (by positivity)
   have h2 : (2 : ℝ) < phi ^ 2 := by rw [phi_sq]; linarith [phi_gt_one]
   have h3 : ((⌊(k : ℝ) * phi ^ 2⌋₊ + 2 : ℕ) : ℝ) ≤ ((k + 1 : ℕ) : ℝ) * phi ^ 2 := by
     push_cast; linarith
-  exact Nat.le_floor h3
+  exact le_floor h3
 
 private lemma add_Tf_eq (r : ℕ) :
     r + Tf (r + 1) =
@@ -283,7 +263,7 @@ private lemma add_Tf_eq (r : ℕ) :
     have : ((1 : ℕ) : ℝ) ≤ ((r + 2 : ℕ) : ℝ) * phi ^ 2 := by
       have : (2 : ℝ) ≤ ((r + 2 : ℕ) : ℝ) := by exact_mod_cast (show 2 ≤ r + 2 by omega)
       push_cast; nlinarith [phi_gt_one, phi_sq]
-    exact Nat.le_floor this
+    exact le_floor this
   rw [show r + 1 + 1 = r + 2 from rfl]
   omega
 
@@ -300,8 +280,8 @@ private def Uset (m : ℕ) : Prop :=
 private lemma not_isFibEvenM1_consec {m : ℕ} (h1 : isFibEvenM1 m) (h2 : isFibEvenM1 (m + 1)) : False := by
   rcases h1 with ⟨j1, hj1, hm1⟩
   rcases h2 with ⟨j2, hj2, hm2⟩
-  have hf1 : 1 ≤ Nat.fib (2 * j1) := Nat.fib_pos.mpr (by omega)
-  have hf2 : 1 ≤ Nat.fib (2 * j2) := Nat.fib_pos.mpr (by omega)
+  have hf1 : 1 ≤ fib (2 * j1) := fib_pos.mpr (by omega)
+  have hf2 : 1 ≤ fib (2 * j2) := fib_pos.mpr (by omega)
   rcases lt_trichotomy j1 j2 with hlt | rfl | hgt
   · have := fib_even_gap hj1 hlt; omega
   · omega
@@ -312,71 +292,71 @@ private lemma Tf_step (m : ℕ) (hm : 1 ≤ m) :
   classical
   -- Helper: r = F_{2j} - 2 (j ≥ 2) gives r + Tf (r + 1) = F_{2j+2} - 1
   have hfib_emit : ∀ j : ℕ, 2 ≤ j →
-      (Nat.fib (2 * j) - 2) + Tf (Nat.fib (2 * j) - 1) = Nat.fib (2 * (j + 1)) - 1 := by
+      (fib (2 * j) - 2) + Tf (fib (2 * j) - 1) = fib (2 * (j + 1)) - 1 := by
     intro j hj
-    have hf3 : 3 ≤ Nat.fib (2 * j) := by
-      have := Nat.fib_mono (show 4 ≤ 2 * j by omega)
-      simpa [Nat.fib] using this
-    have hr1 : Nat.fib (2 * j) - 2 + 1 = Nat.fib (2 * j) - 1 := by omega
-    have hr2 : Nat.fib (2 * j) - 2 + 2 = Nat.fib (2 * j) := by omega
-    have hEq := add_Tf_eq (Nat.fib (2 * j) - 2)
+    have hf3 : 3 ≤ fib (2 * j) := by
+      have := fib_mono (show 4 ≤ 2 * j by omega)
+      simpa [fib] using this
+    have hr1 : fib (2 * j) - 2 + 1 = fib (2 * j) - 1 := by omega
+    have hr2 : fib (2 * j) - 2 + 2 = fib (2 * j) := by omega
+    have hEq := add_Tf_eq (fib (2 * j) - 2)
     rw [hr1, hr2] at hEq
-    have his : isFibEvenM1 (Nat.fib (2 * j) - 1) := ⟨j, hj, rfl⟩
-    rw [if_pos his, fib_even_mul_phi_sq j (by omega)] at hEq
-    have hf2 : 3 ≤ Nat.fib (2 * j + 2) := by
-      have := Nat.fib_mono (show 4 ≤ 2 * j + 2 by omega)
-      simpa [Nat.fib] using this
+    have his : isFibEvenM1 (fib (2 * j) - 1) := ⟨j, hj, rfl⟩
+    rw [if_pos his, fib_even_mul_phi_sq j] at hEq
+    have hf2 : 3 ≤ fib (2 * j + 2) := by
+      have := fib_mono (show 4 ≤ 2 * j + 2 by omega)
+      simpa [fib] using this
     have : 2 * (j + 1) = 2 * j + 2 := by omega
     rw [this]; omega
   by_cases hnext : isFibEvenM1 (m + 1)
   · -- Case 1: m + 1 = F_{2j} - 1 (j ≥ 2), so m = F_{2j} - 2
     have hnotm : ¬ isFibEvenM1 m := fun hm' => not_isFibEvenM1_consec hm' hnext
     rcases hnext with ⟨j, hj, hm1⟩
-    have hf3 : 3 ≤ Nat.fib (2 * j) := by
-      have := Nat.fib_mono (show 4 ≤ 2 * j by omega)
-      simpa [Nat.fib] using this
-    have hm_eq : m = Nat.fib (2 * j) - 2 := by omega
+    have hf3 : 3 ≤ fib (2 * j) := by
+      have := fib_mono (show 4 ≤ 2 * j by omega)
+      simpa [fib] using this
+    have hm_eq : m = fib (2 * j) - 2 := by omega
     -- Show T0 (m + 1) = T0 m + 1
     have hT0_1 : T0 (m + 1) = T0 m + 1 := by
       rw [T0_step_one_iff m hm]
       by_cases hj2 : j = 2
       · subst hj2
         refine ⟨1, le_rfl, ?_⟩
-        have hfl := fib_even_mul_phi_sq 1 (by omega)
-        have hf2 : Nat.fib (2 * 1) = 1 := rfl
-        have hf4 : Nat.fib (2 * 2) = 3 := rfl
-        have hf4' : Nat.fib (2 * 1 + 2) = 3 := rfl
+        have hfl := fib_even_mul_phi_sq 1
+        have hf2 : fib (2 * 1) = 1 := rfl
+        have hf4 : fib (2 * 2) = 3 := rfl
+        have hf4' : fib (2 * 1 + 2) = 3 := rfl
         rw [hf2, hf4'] at hfl
         rw [hf4] at hm1
         omega
-      · refine ⟨Nat.fib (2 * (j - 1)), Nat.fib_pos.mpr (by omega), ?_⟩
-        have hfl := fib_even_mul_phi_sq (j - 1) (by omega)
+      · refine ⟨fib (2 * (j - 1)), fib_pos.mpr (by omega), ?_⟩
+        have hfl := fib_even_mul_phi_sq (j - 1)
         have hidx : 2 * (j - 1) + 2 = 2 * j := by omega
         rw [hidx] at hfl
         rw [hm1, hfl]
     -- Show ¬ Uset m
     have hnotU : ¬ Uset m := by
       rintro (hm2 | ⟨r, hr⟩)
-      · have hf4 : Nat.fib (2 * 2) = 3 := rfl
+      · have hf4 : fib (2 * 2) = 3 := rfl
         by_cases hj2 : j = 2
         · subst hj2; omega
         · have := fib_even_gap (by omega : 2 ≤ 2) (by omega : 2 < j); omega
       · by_cases hj2 : j = 2
         · subst hj2
-          have hf4 : Nat.fib (2 * 2) = 3 := rfl
+          have hf4 : fib (2 * 2) = 3 := rfl
           have hm1' : m = 1 := by omega
           have hge4 : 4 ≤ r + Tf (r + 1) := by
             have h0 : 0 + Tf (0 + 1) = 4 := by
               unfold Tf T0
               have hnot1 : ¬ isFibEvenM1 1 := by
                 rintro ⟨j', hj', h1⟩
-                have : 3 ≤ Nat.fib (2 * j') := by
-                  have := Nat.fib_mono (show 4 ≤ 2 * j' by omega)
-                  exact (by decide : 3 ≤ Nat.fib 4).trans this
+                have : 3 ≤ fib (2 * j') := by
+                  have := fib_mono (show 4 ≤ 2 * j' by omega)
+                  exact (by decide : 3 ≤ fib 4).trans this
                 omega
               rw [zero_add, zero_add, if_neg hnot1, add_zero]
               have hfl : ⌊((1 + 1 : ℕ) : ℝ) * phi⌋₊ = 3 := by
-                rw [Nat.floor_eq_iff (nat_mul_phi_nonneg _)]
+                rw [floor_eq_iff (nat_mul_phi_nonneg _)]
                 unfold phi; push_cast
                 constructor <;> linarith [sqrt5_gt_two, sqrt5_lt_three]
               omega
@@ -384,13 +364,13 @@ private lemma Tf_step (m : ℕ) (hm : 1 ≤ m) :
             omega
           omega
         · -- j ≥ 3: r = F_{2(j-1)} - 2 gives F_{2j} - 1 = m + 1 > m, and r - 1 gives ≤ m - 2 < m!
-          set r0 := Nat.fib (2 * (j - 1)) - 2
-          have hf_prev : 3 ≤ Nat.fib (2 * (j - 1)) := by
-            have := Nat.fib_mono (show 4 ≤ 2 * (j - 1) by omega); simpa [Nat.fib] using this
+          set r0 := fib (2 * (j - 1)) - 2
+          have hf_prev : 3 ≤ fib (2 * (j - 1)) := by
+            have := fib_mono (show 4 ≤ 2 * (j - 1) by omega); simpa [fib] using this
           have hhi : r0 + Tf (r0 + 1) = m + 1 := by
             have := hfib_emit (j - 1) (by omega)
             have hidx : 2 * (j - 1 + 1) = 2 * j := by omega
-            have hidx2 : Nat.fib (2 * (j - 1)) - 2 + 1 = Nat.fib (2 * (j - 1)) - 1 := by omega
+            have hidx2 : fib (2 * (j - 1)) - 2 + 1 = fib (2 * (j - 1)) - 1 := by omega
             rw [hidx] at this
             dsimp only [r0]; rw [hidx2, this]; omega
           have hr_lt : r < r0 := by
@@ -400,15 +380,15 @@ private lemma Tf_step (m : ℕ) (hm : 1 ≤ m) :
           have hle_prev : r ≤ r0 - 1 := by omega
           have hprev_lt : (r0 - 1) + Tf (r0 - 1 + 1) < m := by
             have hnot_is : ¬ isFibEvenM1 (r0 - 1 + 1) := by
-              have : (r0 - 1 + 1) + 1 = Nat.fib (2 * (j - 1)) - 1 := by omega
+              have : (r0 - 1 + 1) + 1 = fib (2 * (j - 1)) - 1 := by omega
               exact fun h => not_isFibEvenM1_consec h ⟨j - 1, by omega, this⟩
             have hEq := add_Tf_eq (r0 - 1)
             rw [if_neg hnot_is, add_zero] at hEq
-            have hidx : r0 - 1 + 2 = Nat.fib (2 * (j - 1)) - 1 := by omega
+            have hidx : r0 - 1 + 2 = fib (2 * (j - 1)) - 1 := by omega
             rw [hidx] at hEq
-            have hstep2 := floor_phi_sq_step (Nat.fib (2 * (j - 1)) - 1)
-            rw [show Nat.fib (2 * (j - 1)) - 1 + 1 = Nat.fib (2 * (j - 1)) by omega,
-              fib_even_mul_phi_sq (j - 1) (by omega), show 2 * (j - 1) + 2 = 2 * j by omega] at hstep2
+            have hstep2 := floor_phi_sq_step (fib (2 * (j - 1)) - 1)
+            rw [show fib (2 * (j - 1)) - 1 + 1 = fib (2 * (j - 1)) by omega,
+              fib_even_mul_phi_sq (j - 1), show 2 * (j - 1) + 2 = 2 * j by omega] at hstep2
             omega
           have hmono := add_Tf_strictMono.monotone hle_prev
           omega
@@ -418,31 +398,31 @@ private lemma Tf_step (m : ℕ) (hm : 1 ≤ m) :
   · by_cases hm_is : isFibEvenM1 m
     · -- Case 2: m = F_{2j} - 1 (j ≥ 2)
       rcases hm_is with ⟨j, hj, hm_eq⟩
-      have hf3 : 3 ≤ Nat.fib (2 * j) := by
-        have := Nat.fib_mono (show 4 ≤ 2 * j by omega)
-        exact (by decide : 3 ≤ Nat.fib 4).trans this
+      have hf3 : 3 ≤ fib (2 * j) := by
+        have := fib_mono (show 4 ≤ 2 * j by omega)
+        exact (by decide : 3 ≤ fib 4).trans this
       -- Show m ∈ Uset
       have hU : Uset m := by
         by_cases hj2 : j = 2
-        · subst hj2; left; have : Nat.fib (2 * 2) = 3 := rfl; omega
+        · subst hj2; left; have : fib (2 * 2) = 3 := rfl; omega
         · right
-          refine ⟨Nat.fib (2 * (j - 1)) - 2, ?_⟩
-          have hf_prev : 3 ≤ Nat.fib (2 * (j - 1)) := by
-            have := Nat.fib_mono (show 4 ≤ 2 * (j - 1) by omega)
-            exact (by decide : 3 ≤ Nat.fib 4).trans this
+          refine ⟨fib (2 * (j - 1)) - 2, ?_⟩
+          have hf_prev : 3 ≤ fib (2 * (j - 1)) := by
+            have := fib_mono (show 4 ≤ 2 * (j - 1) by omega)
+            exact (by decide : 3 ≤ fib 4).trans this
           have := hfib_emit (j - 1) (by omega)
           have hidx : 2 * (j - 1 + 1) = 2 * j := by omega
-          have hidx2 : Nat.fib (2 * (j - 1)) - 2 + 1 = Nat.fib (2 * (j - 1)) - 1 := by omega
+          have hidx2 : fib (2 * (j - 1)) - 2 + 1 = fib (2 * (j - 1)) - 1 := by omega
           rw [hidx] at this; rw [hidx2, this, hm_eq]
       -- Show T0 (m + 1) = T0 m + 2 (i.e. m + 1 = F_{2j} is NOT ⌊k * phi^2⌋₊)
       have hT0_2 : T0 (m + 1) = T0 m + 2 := by
         rcases T0_step_cases m with h1 | h2
         · exfalso
           rcases (T0_step_one_iff m hm).mp h1 with ⟨k, hk1, hkm⟩
-          have hfl_prev := fib_even_mul_phi_sq (j - 1) (by omega)
+          have hfl_prev := fib_even_mul_phi_sq (j - 1)
           have hidx : 2 * (j - 1) + 2 = 2 * j := by omega
           rw [hidx] at hfl_prev
-          set k0 := Nat.fib (2 * (j - 1))
+          set k0 := fib (2 * (j - 1))
           have hstep2 := floor_phi_sq_step k0
           rcases lt_trichotomy k k0 with hlt | rfl | hgt
           · have hmono : ⌊(k : ℝ) * phi ^ 2⌋₊ ≤ ⌊(k0 : ℝ) * phi ^ 2⌋₊ :=
@@ -464,10 +444,10 @@ private lemma Tf_step (m : ℕ) (hm : 1 ≤ m) :
           · by_cases hr_is : isFibEvenM1 (r + 1)
             · exfalso
               rcases hr_is with ⟨j, hj, hr1⟩
-              have hf3 : 3 ≤ Nat.fib (2 * j) := by
-                have := Nat.fib_mono (show 4 ≤ 2 * j by omega)
-                exact (by decide : 3 ≤ Nat.fib 4).trans this
-              have hr_eq : r = Nat.fib (2 * j) - 2 := by omega
+              have hf3 : 3 ≤ fib (2 * j) := by
+                have := fib_mono (show 4 ≤ 2 * j by omega)
+                exact (by decide : 3 ≤ fib 4).trans this
+              have hr_eq : r = fib (2 * j) - 2 := by omega
               have hemit := hfib_emit j hj
               rw [← hr_eq, ← hr1] at hemit
               exact hm_is ⟨j + 1, by omega, hr.trans hemit⟩
@@ -478,26 +458,26 @@ private lemma Tf_step (m : ℕ) (hm : 1 ≤ m) :
                 have : ((1 : ℕ) : ℝ) ≤ ((r + 2 : ℕ) : ℝ) * phi ^ 2 := by
                   have : (2 : ℝ) ≤ ((r + 2 : ℕ) : ℝ) := by exact_mod_cast (show 2 ≤ r + 2 by omega)
                   push_cast; nlinarith [phi_gt_one, phi_sq]
-                exact Nat.le_floor this
+                exact le_floor this
               omega
         · rintro ⟨k, hk1, hkm⟩
           by_cases hk_eq1 : k = 1
           · subst hk_eq1
             exfalso
-            have hfl := fib_even_mul_phi_sq 1 (by omega)
-            have hf2 : Nat.fib (2 * 1) = 1 := rfl
-            have hf4 : Nat.fib (2 * 1 + 2) = 3 := rfl
+            have hfl := fib_even_mul_phi_sq 1
+            have hf2 : fib (2 * 1) = 1 := rfl
+            have hf4 : fib (2 * 1 + 2) = 3 := rfl
             rw [hf2, hf4] at hfl
             have : m + 1 = 2 := by rw [hkm, hfl]
-            exact hnext ⟨2, le_rfl, by have : Nat.fib (2 * 2) = 3 := rfl; omega⟩
+            exact hnext ⟨2, le_rfl, by have : fib (2 * 2) = 3 := rfl; omega⟩
           · right
             refine ⟨k - 2, ?_⟩
             have hnot_is : ¬ isFibEvenM1 (k - 2 + 1) := by
               rintro ⟨j, hj, hkj⟩
-              have hf3 : 3 ≤ Nat.fib (2 * j) := by
-                have := Nat.fib_mono (show 4 ≤ 2 * j by omega); simpa [Nat.fib] using this
-              have hk_eq : k = Nat.fib (2 * j) := by omega
-              rw [hk_eq, fib_even_mul_phi_sq j (by omega)] at hkm
+              have hf3 : 3 ≤ fib (2 * j) := by
+                have := fib_mono (show 4 ≤ 2 * j by omega); simpa [fib] using this
+              have hk_eq : k = fib (2 * j) := by omega
+              rw [hk_eq, fib_even_mul_phi_sq j] at hkm
               exact hnext ⟨j + 1, by omega, by rwa [show 2 * (j + 1) = 2 * j + 2 by omega]⟩
             have hEq := add_Tf_eq (k - 2)
             rw [if_neg hnot_is, add_zero, show k - 2 + 2 = k by omega] at hEq
@@ -521,13 +501,13 @@ private lemma aPred_one : aPred 1 = 0 := by
   unfold aPred
   have h1 : (1 : ℝ) / phi + 1 / phi ^ 3 < 1 := by
     have he := expr_eq 1
-    rw [Nat.cast_one] at he
+    rw [cast_one] at he
     rw [he, div_eq_mul_inv, phi_inv]; push_cast; unfold phi; nlinarith [sqrt5_sq, sqrt5_gt_two]
   have hfl : ⌊(1 : ℝ) / phi + 1 / phi ^ 3⌋₊ = 0 := by
     rw [Nat.floor_eq_zero]; exact h1
-  rw [Nat.cast_one, hfl]; simp
+  rw [cast_one, hfl]; simp
 
-private lemma T0_le_iff (n m : ℕ) (hn : 1 ≤ n) :
+private lemma T0_le_iff (n m : ℕ) (hn : 1 ≤ n := by omega) :
     T0 m ≤ n + 2 ↔ m ≤ ⌊(n : ℝ) / phi + 1 / phi ^ 3⌋₊ := by
   unfold T0
   rw [expr_eq n]
@@ -540,9 +520,9 @@ private lemma T0_le_iff (n m : ℕ) (hn : 1 ≤ n) :
     constructor
     · intro hle
       have h1 : ⌊((m + 1 : ℕ) : ℝ) * phi⌋₊ < n + 2 := by omega
-      exact (Nat.floor_lt hpos_m).mp h1
+      exact (floor_lt hpos_m).mp h1
     · intro hlt'
-      have h1 : ⌊((m + 1 : ℕ) : ℝ) * phi⌋₊ < n + 2 := (Nat.floor_lt hpos_m).mpr hlt'
+      have h1 : ⌊((m + 1 : ℕ) : ℝ) * phi⌋₊ < n + 2 := (floor_lt hpos_m).mpr hlt'
       omega
   rw [hlt]
   constructor
@@ -558,7 +538,7 @@ private lemma T0_le_iff (n m : ℕ) (hn : 1 ≤ n) :
       simpa using phi_mul_ne_int (m + 1) (by omega) ((n + 2 : ℕ) : ℤ)
     exact lt_of_le_of_ne h2 hne
 
-private lemma aPred_eq_iff (n m : ℕ) (hn : 1 ≤ n) (hm : 1 ≤ m) :
+private lemma aPred_eq_iff (n m : ℕ) (hm : 1 ≤ m) (hn : 1 ≤ n := by omega) :
     aPred n = m ↔ Tf m ≤ n + 2 ∧ n + 2 < Tf (m + 1) := by
   classical
   set m0 := ⌊(n : ℝ) / phi + 1 / phi ^ 3⌋₊
@@ -575,32 +555,32 @@ private lemma aPred_eq_iff (n m : ℕ) (hn : 1 ≤ n) (hm : 1 ≤ m) :
     · rintro ⟨j, hj_eq⟩
       have hj2 : 2 ≤ j := by
         by_contra hlt
-        interval_cases j <;> simp [Nat.fib] at hj_eq <;> omega
-      have hT0_val : T0 (Nat.fib (2 * j) - 1) = n + 2 := by
+        interval_cases j <;> simp [fib] at hj_eq <;> omega
+      have hT0_val : T0 (fib (2 * j) - 1) = n + 2 := by
         unfold T0
-        have hf3 : 3 ≤ Nat.fib (2 * j) := by
-          have := Nat.fib_mono (show 4 ≤ 2 * j by omega); simpa [Nat.fib] using this
-        rw [show Nat.fib (2 * j) - 1 + 1 = Nat.fib (2 * j) by omega,
-          fib_even_mul_phi j (by omega)]
-        have hf_pos : 1 ≤ Nat.fib (2 * j + 1) := Nat.fib_pos.mpr (by omega)
+        have hf3 : 3 ≤ fib (2 * j) := by
+          have := fib_mono (show 4 ≤ 2 * j by omega); simpa [fib] using this
+        rw [show fib (2 * j) - 1 + 1 = fib (2 * j) by omega,
+          fib_even_mul_phi j]
+        have hf_pos : 1 ≤ fib (2 * j + 1) := fib_pos.mpr (by omega)
         omega
-      have hm0_eq : m0 = Nat.fib (2 * j) - 1 := by
-        have hle1 : Nat.fib (2 * j) - 1 ≤ m0 := (T0_le_iff n _ hn).mp (le_of_eq hT0_val)
-        have hlt1 : m0 < Nat.fib (2 * j) - 1 + 1 := by
+      have hm0_eq : m0 = fib (2 * j) - 1 := by
+        have hle1 : fib (2 * j) - 1 ≤ m0 := (T0_le_iff n _ hn).mp (le_of_eq hT0_val)
+        have hlt1 : m0 < fib (2 * j) - 1 + 1 := by
           by_contra hge
-          have hTle := (T0_le_iff n (Nat.fib (2 * j) - 1 + 1) hn).mpr (by omega)
-          have hstep := T0_step_cases (Nat.fib (2 * j) - 1)
+          have hTle := (T0_le_iff n (fib (2 * j) - 1 + 1) hn).mpr (by omega)
+          have hstep := T0_step_cases (fib (2 * j) - 1)
           omega
         omega
       exact ⟨⟨j, hj2, hm0_eq⟩, by rw [hm0_eq]; exact hT0_val⟩
     · rintro ⟨⟨j, hj2, hm0_eq⟩, hT0_eq⟩
       refine ⟨j, ?_⟩
       unfold T0 at hT0_eq
-      have hf3 : 3 ≤ Nat.fib (2 * j) := by
-        have := Nat.fib_mono (show 4 ≤ 2 * j by omega); simpa [Nat.fib] using this
-      rw [hm0_eq, show Nat.fib (2 * j) - 1 + 1 = Nat.fib (2 * j) by omega,
-        fib_even_mul_phi j (by omega)] at hT0_eq
-      have hf_pos : 1 ≤ Nat.fib (2 * j + 1) := Nat.fib_pos.mpr (by omega)
+      have hf3 : 3 ≤ fib (2 * j) := by
+        have := fib_mono (show 4 ≤ 2 * j by omega); simpa [fib] using this
+      rw [hm0_eq, show fib (2 * j) - 1 + 1 = fib (2 * j) by omega,
+        fib_even_mul_phi j] at hT0_eq
+      have hf_pos : 1 ≤ fib (2 * j + 1) := fib_pos.mpr (by omega)
       omega
   -- Also Tf is strictly increasing on m ≥ 1 (in fact on all m)!
   have hTf_mono : StrictMono Tf := by
@@ -610,15 +590,15 @@ private lemma aPred_eq_iff (n m : ℕ) (hn : 1 ≤ n) (hm : 1 ≤ m) :
       unfold Tf
       have h0 : ¬ isFibEvenM1 0 := by
         rintro ⟨j, hj, h⟩
-        have : 3 ≤ Nat.fib (2 * j) := by
-          have := Nat.fib_mono (show 4 ≤ 2 * j by omega)
-          exact (by decide : 3 ≤ Nat.fib 4).trans this
+        have : 3 ≤ fib (2 * j) := by
+          have := fib_mono (show 4 ≤ 2 * j by omega)
+          exact (by decide : 3 ≤ fib 4).trans this
         omega
       have h1 : ¬ isFibEvenM1 1 := by
         rintro ⟨j, hj, h⟩
-        have : 3 ≤ Nat.fib (2 * j) := by
-          have := Nat.fib_mono (show 4 ≤ 2 * j by omega)
-          exact (by decide : 3 ≤ Nat.fib 4).trans this
+        have : 3 ≤ fib (2 * j) := by
+          have := fib_mono (show 4 ≤ 2 * j by omega)
+          exact (by decide : 3 ≤ fib 4).trans this
         omega
       rw [if_neg h0, if_neg h1]
       have := T0_step_cases 0; omega
@@ -632,9 +612,9 @@ private lemma aPred_eq_iff (n m : ℕ) (hn : 1 ≤ n) (hm : 1 ≤ m) :
     · rcases hfib_iff.mp hodd with ⟨hm0_is, hT0_eq⟩
       have hm0_ge2 : 2 ≤ m0 := by
         rcases hm0_is with ⟨j, hj, h⟩
-        have : 3 ≤ Nat.fib (2 * j) := by
-          have := Nat.fib_mono (show 4 ≤ 2 * j by omega)
-          exact (by decide : 3 ≤ Nat.fib 4).trans this
+        have : 3 ≤ fib (2 * j) := by
+          have := fib_mono (show 4 ≤ 2 * j by omega)
+          exact (by decide : 3 ≤ fib 4).trans this
         omega
       rw [ha_def, if_pos hodd]
       refine ⟨fun h => by omega, fun _ => ?_⟩
@@ -652,7 +632,7 @@ private lemma aPred_eq_iff (n m : ℕ) (hn : 1 ≤ n) (hm : 1 ≤ m) :
         have hT0_1 : T0 1 = 4 := by
           unfold T0
           have hfl : ⌊((1 + 1 : ℕ) : ℝ) * phi⌋₊ = 3 := by
-            rw [Nat.floor_eq_iff (mul_nonneg (Nat.cast_nonneg _) (le_of_lt phi_pos))]
+            rw [floor_eq_iff (mul_nonneg (Nat.cast_nonneg _) (le_of_lt phi_pos))]
             unfold phi; push_cast
             constructor <;> linarith [sqrt5_gt_two, sqrt5_lt_three]
           omega
@@ -660,9 +640,9 @@ private lemma aPred_eq_iff (n m : ℕ) (hn : 1 ≤ n) (hm : 1 ≤ m) :
           unfold Tf
           have hnot1 : ¬ isFibEvenM1 1 := by
             rintro ⟨j, hj, h⟩
-            have : 3 ≤ Nat.fib (2 * j) := by
-              have := Nat.fib_mono (show 4 ≤ 2 * j by omega)
-              exact (by decide : 3 ≤ Nat.fib 4).trans this
+            have : 3 ≤ fib (2 * j) := by
+              have := fib_mono (show 4 ≤ 2 * j by omega)
+              exact (by decide : 3 ≤ fib 4).trans this
             omega
           rw [if_neg hnot1, add_zero, hT0_1]
         rw [hm0_zero, zero_add] at hm0_lt
@@ -697,13 +677,13 @@ private lemma Tf_one : Tf 1 = 4 := by
   unfold Tf T0
   have hnot1 : ¬ isFibEvenM1 1 := by
     rintro ⟨j, hj, h⟩
-    have : 3 ≤ Nat.fib (2 * j) := by
-      have := Nat.fib_mono (show 4 ≤ 2 * j by omega)
-      exact (by decide : 3 ≤ Nat.fib 4).trans this
+    have : 3 ≤ fib (2 * j) := by
+      have := fib_mono (show 4 ≤ 2 * j by omega)
+      exact (by decide : 3 ≤ fib 4).trans this
     omega
   rw [if_neg hnot1, add_zero]
   have hfl : ⌊((1 + 1 : ℕ) : ℝ) * phi⌋₊ = 3 := by
-    rw [Nat.floor_eq_iff (mul_nonneg (by positivity) (le_of_lt phi_pos))]
+    rw [floor_eq_iff (mul_nonneg (by positivity) (le_of_lt phi_pos))]
     unfold phi; push_cast
     constructor <;> linarith [sqrt5_gt_two, sqrt5_lt_three]
   omega
@@ -730,17 +710,17 @@ private lemma aPred_two : aPred 2 = 1 := by
     classical
     rw [if_neg hnotU, Tf_one] at hstep
     exact hstep
-  exact (aPred_eq_iff 2 1 (by omega) le_rfl).mpr (by rw [Tf_one, hT2]; omega)
+  exact (aPred_eq_iff 2 1 le_rfl).mpr (by rw [Tf_one, hT2]; omega)
 
 private lemma aPred_pos_of_ge_two {n : ℕ} (hn : 2 ≤ n) : 1 ≤ aPred n := by
   classical
   by_contra h0
   have ha0 : aPred n = 0 := by omega
   have hfl_ge : 1 ≤ ⌊(n : ℝ) / phi + 1 / phi ^ 3⌋₊ := by
-    rw [← T0_le_iff n 1 (by omega)]
+    rw [← T0_le_iff n 1]
     unfold T0
     have hfl : ⌊((1 + 1 : ℕ) : ℝ) * phi⌋₊ = 3 := by
-      rw [Nat.floor_eq_iff (mul_nonneg (by positivity) (le_of_lt phi_pos))]
+      rw [floor_eq_iff (mul_nonneg (by positivity) (le_of_lt phi_pos))]
       unfold phi; push_cast
       constructor <;> linarith [sqrt5_gt_two, sqrt5_lt_three]
     omega
@@ -750,34 +730,34 @@ private lemma aPred_pos_of_ge_two {n : ℕ} (hn : 2 ≤ n) : 1 ≤ aPred n := by
     have hm0_eq1 : ⌊(n : ℝ) / phi + 1 / phi ^ 3⌋₊ = 1 := by omega
     rcases hodd with ⟨j, hj_eq⟩
     have hj2 : 2 ≤ j := by
-      by_contra hlt; interval_cases j <;> simp [Nat.fib] at hj_eq <;> omega
+      by_contra hlt; interval_cases j <;> simp [fib] at hj_eq <;> omega
     have hge5 : 5 ≤ n + 2 := by
       rw [hj_eq]
-      exact (by decide : 5 ≤ Nat.fib 5).trans (Nat.fib_mono (by omega))
+      exact (by decide : 5 ≤ fib 5).trans (fib_mono (by omega))
     have hT0_2 : T0 2 = 5 := by
       unfold T0
       have hfl : ⌊((2 + 1 : ℕ) : ℝ) * phi⌋₊ = 4 := by
-        rw [Nat.floor_eq_iff (mul_nonneg (by positivity) (le_of_lt phi_pos))]
+        rw [floor_eq_iff (mul_nonneg (by positivity) (le_of_lt phi_pos))]
         unfold phi; push_cast
         constructor <;> nlinarith [sqrt5_sq, sqrt5_gt_two, sqrt5_lt_three]
       omega
-    have := (T0_le_iff n 2 (by omega)).mp (by omega)
+    have := (T0_le_iff n 2).mp (by omega)
     omega
   · rw [if_neg hodd] at ha0; omega
 
-private lemma aPred_step (n : ℕ) (hn : 1 ≤ n) :
+private lemma aPred_step (n : ℕ) (hn : 1 ≤ n := by omega) :
     aPred (n + 1) = aPred n ∨ aPred (n + 1) = aPred n + 1 := by
   by_cases hn1 : n = 1
   · subst hn1; right; rw [aPred_one, aPred_two]
   · have hm : 1 ≤ aPred n := aPred_pos_of_ge_two (by omega)
-    rcases (aPred_eq_iff n (aPred n) hn hm).mp rfl with ⟨hle, hlt⟩
+    rcases (aPred_eq_iff n (aPred n) hm hn).mp rfl with ⟨hle, hlt⟩
     by_cases hlt' : n + 1 + 2 < Tf (aPred n + 1)
-    · left; exact (aPred_eq_iff (n + 1) (aPred n) (by omega) hm).mpr ⟨by omega, hlt'⟩
+    · left; exact (aPred_eq_iff (n + 1) (aPred n) hm).mpr ⟨by omega, hlt'⟩
     · right
       have hstep := Tf_step (aPred n + 1) (by omega)
       classical
       have hgt : Tf (aPred n + 1) < Tf (aPred n + 1 + 1) := by split_ifs at hstep <;> omega
-      exact (aPred_eq_iff (n + 1) (aPred n + 1) (by omega) (by omega)).mpr ⟨by omega, by omega⟩
+      exact (aPred_eq_iff (n + 1) (aPred n + 1) (by omega)).mpr ⟨by omega, by omega⟩
 
 private lemma aPred_mono {x y : ℕ} (hx : 1 ≤ x) (hxy : x ≤ y) : aPred x ≤ aPred y := by
   obtain ⟨d, rfl⟩ := Nat.exists_eq_add_of_le hxy
@@ -785,7 +765,7 @@ private lemma aPred_mono {x y : ℕ} (hx : 1 ≤ x) (hxy : x ≤ y) : aPred x �
   | zero => simp
   | succ d ih =>
     rw [← add_assoc]
-    rcases aPred_step (x + d) (by omega) with h | h <;> omega
+    rcases aPred_step (x + d) with h | h <;> omega
 
 private lemma aPred_le_self (n : ℕ) (hn : 1 ≤ n) : aPred n ≤ n := by
   induction n with
@@ -795,7 +775,7 @@ private lemma aPred_le_self (n : ℕ) (hn : 1 ≤ n) : aPred n ≤ n := by
     | zero => rw [aPred_one]; omega
     | succ n =>
       have := ih (by omega)
-      rcases aPred_step (n + 1) (by omega) with h | h <;> omega
+      rcases aPred_step (n + 1) with h | h <;> omega
 
 private noncomputable def bPred (n : ℕ) : ℕ :=
   if n = 1 then 2
@@ -815,21 +795,21 @@ private lemma aPred_mem_image_bPred_iff (n : ℕ) (hn : 2 ≤ n) :
     aPred n ∈ (Finset.Icc 1 n).image bPred ↔ aPred (n + 1) = aPred n + 1 := by
   set m := aPred n
   have hm : 1 ≤ m := aPred_pos_of_ge_two hn
-  rcases (aPred_eq_iff n m (by omega) hm).mp rfl with ⟨hle_m, hlt_m⟩
+  rcases (aPred_eq_iff n m hm).mp rfl with ⟨hle_m, hlt_m⟩
   by_cases hprev : aPred (n - 1) = m
   · have hmem : m ∈ (Finset.Icc 1 n).image bPred := by
-      rw [Finset.mem_image]
-      refine ⟨n, Finset.mem_Icc.mpr ⟨by omega, le_rfl⟩, ?_⟩
+      rw [mem_image]
+      refine ⟨n, mem_Icc.mpr ⟨by omega, le_rfl⟩, ?_⟩
       unfold bPred
       rw [if_neg (by omega), if_pos hprev.symm, hprev]
     have hnext : aPred (n + 1) = m + 1 := by
-      have hprev_le : Tf m ≤ n - 1 + 2 := ((aPred_eq_iff (n - 1) m (by omega) hm).mp hprev).1
+      have hprev_le : Tf m ≤ n - 1 + 2 := ((aPred_eq_iff (n - 1) m hm).mp hprev).1
       have hstep := Tf_step m hm
       classical
       have hTf_le : Tf (m + 1) ≤ Tf m + 2 := by split_ifs at hstep <;> omega
       have hstep2 := Tf_step (m + 1) (by omega)
       have hTf_lt : Tf (m + 1) < Tf (m + 1 + 1) := by split_ifs at hstep2 <;> omega
-      exact (aPred_eq_iff (n + 1) (m + 1) (by omega) (by omega)).mpr ⟨by omega, by omega⟩
+      exact (aPred_eq_iff (n + 1) (m + 1) (by omega)).mpr ⟨by omega, by omega⟩
     exact ⟨fun _ => hnext, fun _ => hmem⟩
   · have hprev_lt : aPred (n - 1) < m := by
       have := aPred_mono (show 1 ≤ n - 1 by omega) (show n - 1 ≤ n by omega); omega
@@ -842,9 +822,9 @@ private lemma aPred_mem_image_bPred_iff (n : ℕ) (hn : 2 ≤ n) :
         subst hn2
         have hm1 : m = 1 := aPred_two
         rw [hm1, Tf_one]
-      · have hprev_bounds := (aPred_eq_iff (n - 1) (aPred (n - 1)) (by omega) (by omega)).mp rfl
+      · have hprev_bounds := (aPred_eq_iff (n - 1) (aPred (n - 1)) (by omega)).mp rfl
         have hprev_eq : aPred (n - 1) + 1 = m := by
-          have hs := aPred_step (n - 1) (by omega)
+          have hs := aPred_step (n - 1)
           rw [show n - 1 + 1 = n by omega] at hs
           omega
         rw [hprev_eq] at hprev_bounds
@@ -852,9 +832,9 @@ private lemma aPred_mem_image_bPred_iff (n : ℕ) (hn : 2 ≤ n) :
     have hmem_iff_U : m ∈ (Finset.Icc 1 n).image bPred ↔ Uset m := by
       constructor
       · intro hmem
-        rcases Finset.mem_image.mp hmem with ⟨i, hi, hbi⟩
-        have hi1 : 1 ≤ i := (Finset.mem_Icc.mp hi).1
-        have hin : i ≤ n := (Finset.mem_Icc.mp hi).2
+        rcases mem_image.mp hmem with ⟨i, hi, hbi⟩
+        have hi1 : 1 ≤ i := (mem_Icc.mp hi).1
+        have hin : i ≤ n := (mem_Icc.mp hi).2
         unfold bPred at hbi
         by_cases hi_one : i = 1
         · rw [if_pos hi_one] at hbi; left; exact hbi.symm
@@ -866,22 +846,22 @@ private lemma aPred_mem_image_bPred_iff (n : ℕ) (hn : 2 ≤ n) :
           · rw [if_neg hsame] at hbi
             right
             refine ⟨aPred (i - 1), ?_⟩
-            have hstep_i := aPred_step (i - 1) (by omega)
+            have hstep_i := aPred_step (i - 1)
             rw [show i - 1 + 1 = i by omega] at hstep_i
             have hi_eq : aPred i = aPred (i - 1) + 1 := by omega
             have hi_Tf : i + 2 = Tf (aPred (i - 1) + 1) := by
-              have hb1 := (aPred_eq_iff i (aPred (i - 1) + 1) (by omega) (by omega)).mp hi_eq
+              have hb1 := (aPred_eq_iff i (aPred (i - 1) + 1) (by omega)).mp hi_eq
               by_cases h0 : aPred (i - 1) = 0
               · have hi2 : i = 2 := by
                   by_contra hne
                   have := aPred_pos_of_ge_two (show 2 ≤ i - 1 by omega); omega
                 subst hi2; rw [h0, zero_add, Tf_one]
-              · have hb0 := (aPred_eq_iff (i - 1) (aPred (i - 1)) (by omega) (by omega)).mp rfl
+              · have hb0 := (aPred_eq_iff (i - 1) (aPred (i - 1)) (by omega)).mp rfl
                 omega
             omega
       · rintro (hm2 | ⟨r, hr⟩)
-        · rw [Finset.mem_image]
-          exact ⟨1, Finset.mem_Icc.mpr ⟨le_rfl, by omega⟩, by unfold bPred; simp [hm2]⟩
+        · rw [mem_image]
+          exact ⟨1, mem_Icc.mpr ⟨le_rfl, by omega⟩, by unfold bPred; simp [hm2]⟩
         · have hTf_ge4 : 4 ≤ Tf (r + 1) := by
             have := Tf_mono le_rfl (show 1 ≤ r + 1 by omega)
             rw [Tf_one] at this; exact this
@@ -893,7 +873,7 @@ private lemma aPred_mem_image_bPred_iff (n : ℕ) (hn : 2 ≤ n) :
               classical
               unfold Tf T0
               have : (k : ℝ) < ((k + 1 : ℕ) : ℝ) * phi := by push_cast; nlinarith [phi_gt_one]
-              have : k ≤ ⌊((k + 1 : ℕ) : ℝ) * phi⌋₊ := Nat.le_floor (le_of_lt this)
+              have : k ≤ ⌊((k + 1 : ℕ) : ℝ) * phi⌋₊ := le_floor (le_of_lt this)
               split_ifs <;> omega
             have := hTf_lt_self m hm
             omega
@@ -902,7 +882,7 @@ private lemma aPred_mem_image_bPred_iff (n : ℕ) (hn : 2 ≤ n) :
             have hs := Tf_step (r + 1) (by omega)
             classical
             have hgt : Tf (r + 1) < Tf (r + 1 + 1) := by split_ifs at hs <;> omega
-            exact (aPred_eq_iff i (r + 1) (by omega) (by omega)).mpr ⟨by omega, by omega⟩
+            exact (aPred_eq_iff i (r + 1) (by omega)).mpr ⟨by omega, by omega⟩
           have hai_prev : aPred (i - 1) = r := by
             cases r with
             | zero =>
@@ -912,9 +892,9 @@ private lemma aPred_mem_image_bPred_iff (n : ℕ) (hn : 2 ≤ n) :
               have hs := Tf_step (r' + 1) (by omega)
               classical
               have hle' : Tf (r' + 1) ≤ i - 1 + 2 := by split_ifs at hs <;> omega
-              exact (aPred_eq_iff (i - 1) (r' + 1) (by omega) (by omega)).mpr ⟨hle', by omega⟩
-          rw [Finset.mem_image]
-          refine ⟨i, Finset.mem_Icc.mpr ⟨by omega, hin⟩, ?_⟩
+              exact (aPred_eq_iff (i - 1) (r' + 1) (by omega)).mpr ⟨hle', by omega⟩
+          rw [mem_image]
+          refine ⟨i, mem_Icc.mpr ⟨by omega, hin⟩, ?_⟩
           unfold bPred
           rw [if_neg (by omega), if_neg (by omega), hai_prev]
           omega
@@ -926,11 +906,11 @@ private lemma aPred_mem_image_bPred_iff (n : ℕ) (hn : 2 ≤ n) :
       have hstep2 := Tf_step (m + 1) (by omega)
       have hgt : Tf (m + 1) < Tf (m + 1 + 1) := by split_ifs at hstep2 <;> omega
       have hnext : aPred (n + 1) = m + 1 :=
-        (aPred_eq_iff (n + 1) (m + 1) (by omega) (by omega)).mpr ⟨by omega, by omega⟩
+        (aPred_eq_iff (n + 1) (m + 1) (by omega)).mpr ⟨by omega, by omega⟩
       exact ⟨fun _ => hnext, fun _ => hU⟩
     · rw [if_neg hU] at hstep
       have hnext : aPred (n + 1) = m :=
-        (aPred_eq_iff (n + 1) m (by omega) hm).mpr ⟨by omega, by omega⟩
+        (aPred_eq_iff (n + 1) m hm).mpr ⟨by omega, by omega⟩
       exact ⟨fun h => absurd h hU, fun h => by omega⟩
 
 private lemma az2State_eq : ∀ n : ℕ, 1 ≤ n →
@@ -959,7 +939,7 @@ private lemma az2State_eq : ∀ n : ℕ, 1 ≤ n →
         cases ha0 : aPred (n + 1) with
         | zero =>
           have hS2 : S = 2 := by dsimp only [S]; rw [ha0]; ring
-          rw [hS2, Nat.mod_eq_of_lt (by omega : 2 < n + 2 + 2)]
+          rw [hS2, mod_eq_of_lt (by omega : 2 < n + 2 + 2)]
           rw [show 2 + (n + 2 + 2) - 2 = n + 2 + 2 by omega, Nat.mod_self]
         | succ m' =>
           have hS_rew : S = m' * (n + 4) + (n + 4 - (m' + 1) + 2) := by
@@ -969,14 +949,14 @@ private lemma az2State_eq : ∀ n : ℕ, 1 ≤ n →
             rw [show n + 2 + 2 = n + 4 by omega, hS_rew, Nat.mul_add_mod_self_right]
             split_ifs with hle
             · have : n + 4 - (m' + 1) + 2 = (n + 4) + (2 - (m' + 1)) := by omega
-              rw [this, Nat.add_mod_left, Nat.mod_eq_of_lt (by omega)]
-            · exact Nat.mod_eq_of_lt (by omega)
+              rw [this, Nat.add_mod_left, mod_eq_of_lt (by omega)]
+            · exact mod_eq_of_lt (by omega)
           rw [hSmod]
           split_ifs with hle
           · have : 2 + (n + 2 + 2) - (2 - (m' + 1)) = (n + 2 + 2) + (m' + 1) := by omega
-            rw [this, Nat.add_mod_left, Nat.mod_eq_of_lt (by omega)]
+            rw [this, Nat.add_mod_left, mod_eq_of_lt (by omega)]
           · have : 2 + (n + 2 + 2) - (n + 4 - (m' + 1) + 2) = m' + 1 := by omega
-            rw [this, Nat.mod_eq_of_lt (by omega)]
+            rw [this, mod_eq_of_lt (by omega)]
       unfold nextAZ2
       dsimp only
       rw [hr_eq]
@@ -987,7 +967,7 @@ private lemma az2State_eq : ∀ n : ℕ, 1 ≤ n →
         have hused1 : used = {2} := by
           dsimp only [used]
           have : Finset.Icc 1 1 = {1} := rfl
-          rw [this, Finset.image_singleton]
+          rw [this, image_singleton]
           simp [bPred]
         rw [aPred_one, if_pos rfl, hb2, hused1]
         decide
@@ -997,8 +977,8 @@ private lemma az2State_eq : ∀ n : ℕ, 1 ≤ n →
         rw [if_neg (by omega : m ≠ 0)]
         have hmem_iff := aPred_mem_image_bPred_iff (n' + 2) (by omega)
         have hused_card_pos : 1 ≤ used.card := by
-          refine Finset.card_pos.mpr ⟨bPred 1, Finset.mem_image.mpr ⟨1, Finset.mem_Icc.mpr ⟨le_rfl, by omega⟩, rfl⟩⟩
-        rcases aPred_step (n' + 2) (by omega) with hsame | hinc
+          refine card_pos.mpr ⟨bPred 1, mem_image.mpr ⟨1, mem_Icc.mpr ⟨le_rfl, by omega⟩, rfl⟩⟩
+        rcases aPred_step (n' + 2) with hsame | hinc
         · have hb_eq : bPred (n' + 3) = m := by
             unfold bPred
             rw [if_neg (by omega), show n' + 3 - 1 = n' + 2 by omega, if_pos hsame]
@@ -1013,9 +993,9 @@ private lemma az2State_eq : ∀ n : ℕ, 1 ≤ n →
           have hmem : m ∈ used := hmem_iff.mpr hinc
           have hnotmem : m + (n' + 5) ∉ used := by
             intro hm_in
-            rcases Finset.mem_image.mp hm_in with ⟨i, hi, hbi⟩
-            have hi1 : 1 ≤ i := (Finset.mem_Icc.mp hi).1
-            have hin : i ≤ n' + 2 := (Finset.mem_Icc.mp hi).2
+            rcases mem_image.mp hm_in with ⟨i, hi, hbi⟩
+            have hi1 : 1 ≤ i := (mem_Icc.mp hi).1
+            have hin : i ≤ n' + 2 := (mem_Icc.mp hi).2
             have hlt := bPred_lt_next (n' + 2) i (by omega) hi1 hin
             omega
           rw [hb_eq, firstUnusedStep, if_pos hmem]
@@ -1025,15 +1005,15 @@ private lemma az2State_eq : ∀ n : ℕ, 1 ≤ n →
     have hsum : S + bPred (n + 2) = (n + 2 + 2) * aPred (n + 2) + 2 := by
       unfold bPred
       rw [if_neg (by omega), show n + 2 - 1 = n + 1 by omega]
-      rcases aPred_step (n + 1) (by omega) with h | h
+      rcases aPred_step (n + 1) with h | h
       · rw [if_pos h, h]; dsimp only [S]; ring
       · have hne_a : aPred (n + 2) ≠ aPred (n + 1) := by
           change aPred (n + 1 + 1) ≠ aPred (n + 1); rw [h]; omega
         rw [if_neg hne_a, h]; dsimp only [S]; ring
     have himg : insert (bPred (n + 2)) used = (Finset.Icc 1 (n + 2)).image bPred := by
       have hIcc : Finset.Icc 1 (n + 2) = insert (n + 2) (Finset.Icc 1 (n + 1)) := by
-        ext x; simp only [Finset.mem_Icc, Finset.mem_insert]; omega
-      rw [hIcc, Finset.image_insert]
+        ext x; simp only [mem_Icc, mem_insert]; omega
+      rw [hIcc, image_insert]
     rw [hsum, himg]
 
 private lemma sum_b_eq (n : ℕ) (hn : 1 ≤ n) :
@@ -1045,9 +1025,9 @@ private lemma sum_b_eq (n : ℕ) (hn : 1 ≤ n) :
     | zero => simp [b, az2State]
     | succ n =>
       have hIcc : Finset.Icc 1 (n + 2) = insert (n + 2) (Finset.Icc 1 (n + 1)) := by
-        ext x; simp only [Finset.mem_Icc, Finset.mem_insert]; omega
+        ext x; simp only [mem_Icc, mem_insert]; omega
       have hnot : n + 2 ∉ Finset.Icc 1 (n + 1) := by simp
-      rw [hIcc, Finset.sum_insert hnot, ih (by omega), add_comm]
+      rw [hIcc, sum_insert hnot, ih (by omega), add_comm]
       rfl
 
 open Classical in
@@ -1055,7 +1035,7 @@ private lemma main_proof :
     ∀ n : ℕ, 1 ≤ n →
       (a n : ℤ) =
         ⌊(n : ℝ) / phi + 1 / phi ^ 3⌋ -
-          if ∃ j : ℕ, n + 2 = Nat.fib (2 * j + 1) then 1 else 0 := by
+          if ∃ j : ℕ, n + 2 = fib (2 * j + 1) then 1 else 0 := by
   intro n hn
   unfold a
   rw [sum_b_eq n hn, az2State_eq n hn]
@@ -1074,20 +1054,20 @@ private lemma main_proof :
   · have hge1 : 1 ≤ ⌊(n : ℝ) / phi + 1 / phi ^ 3⌋₊ := by
       rcases hodd with ⟨j, hj⟩
       have hj2 : 2 ≤ j := by
-        by_contra hlt; interval_cases j <;> simp [Nat.fib] at hj <;> omega
+        by_contra hlt; interval_cases j <;> simp [fib] at hj <;> omega
       have hge5 : 5 ≤ n + 2 := by
         rw [hj]
-        exact (by decide : 5 ≤ Nat.fib 5).trans (Nat.fib_mono (by omega))
+        exact (by decide : 5 ≤ fib 5).trans (fib_mono (by omega))
       rw [← T0_le_iff n 1 hn]
       unfold T0
       have hfl : ⌊((1 + 1 : ℕ) : ℝ) * phi⌋₊ = 3 := by
-        rw [Nat.floor_eq_iff (mul_nonneg (by positivity) (le_of_lt phi_pos))]
+        rw [floor_eq_iff (mul_nonneg (by positivity) (le_of_lt phi_pos))]
         unfold phi; push_cast
         constructor <;> linarith [sqrt5_gt_two, sqrt5_lt_three]
       omega
-    rw [if_pos hodd, if_pos (show ∃ j : ℕ, n + 2 = Nat.fib (2 * j + 1) from hodd),
-      Nat.cast_sub hge1, hfl_cast, Nat.cast_one]
-  · rw [if_neg hodd, if_neg (show ¬ ∃ j : ℕ, n + 2 = Nat.fib (2 * j + 1) from hodd),
+    rw [if_pos hodd, if_pos (show ∃ j : ℕ, n + 2 = fib (2 * j + 1) from hodd),
+      cast_sub hge1, hfl_cast, cast_one]
+  · rw [if_neg hodd, if_neg (show ¬ ∃ j : ℕ, n + 2 = fib (2 * j + 1) from hodd),
       Nat.sub_zero, hfl_cast, sub_zero]
 
 end OMA.S_oeis_a367066.Proof

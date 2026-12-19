@@ -1,5 +1,8 @@
 import OMAStatements.S_mo_340219
 import Mathlib.Tactic.Ring
+open ZMod (natCast_zmod_val val_natCast val_zero)
+open Nat (add_mul_div_left add_mul_mod_self_left div_add_mod div_eq_of_lt mod_eq_of_lt mod_mod sub_le)
+open Finset (card_eq_zero card_erase_of_mem card_image_of_injective card_le_card card_pos card_univ erase_subset mem_erase mem_filter mem_image mem_product mem_sigma mem_union mem_univ sum_insert univ)
 
 namespace OMA.P_mo_340219
 
@@ -11,7 +14,7 @@ private theorem zmod_mul_eq_zero {p : ℕ} (hp : Nat.Prime p) {a b : ZMod p}
     (h : a * b = 0) : a = 0 ∨ b = 0 := by
   have : NeZero p := ⟨hp.ne_zero⟩
   have hdvd : p ∣ a.val * b.val := by
-    have hval : (a * b).val = 0 := by rw [h, ZMod.val_zero]
+    have hval : (a * b).val = 0 := by rw [h, val_zero]
     rw [ZMod.val_mul] at hval
     exact Nat.dvd_of_mod_eq_zero hval
   rcases hp.dvd_mul.1 hdvd with ha | hb
@@ -55,14 +58,14 @@ private theorem zmod_prod_ne_zero {p : ℕ} (hp : Nat.Prime p) (s : Finset (ZMod
 private theorem zmod_fermat {p : ℕ} (hp : Nat.Prime p) {x : ZMod p} (hx : x ≠ 0) :
     x ^ (p - 1) = 1 := by
   have : NeZero p := ⟨hp.ne_zero⟩
-  let S : Finset (ZMod p) := Finset.univ.erase 0
+  let S : Finset (ZMod p) := univ.erase 0
   have hScard : S.card = p - 1 := by
-    rw [Finset.card_erase_of_mem (Finset.mem_univ _), Finset.card_univ, ZMod.card]
+    rw [card_erase_of_mem (mem_univ _), card_univ, ZMod.card]
   have hprod_eq : ∏ y ∈ S, (x * y) = ∏ y ∈ S, y := by
     refine Finset.prod_bij (fun y _ => x * y) ?_ ?_ ?_ (fun _ _ => rfl)
     · intro y hy
-      rw [Finset.mem_erase] at hy ⊢
-      refine ⟨?_, Finset.mem_univ _⟩
+      rw [mem_erase] at hy ⊢
+      refine ⟨?_, mem_univ _⟩
       intro h0
       rcases zmod_mul_eq_zero hp h0 with hx0 | hy0
       · exact hx hx0
@@ -76,20 +79,20 @@ private theorem zmod_fermat {p : ℕ} (hp : Nat.Prime p) {x : ZMod p} (hx : x �
         exact zmod_mul_left_cancel hp hx h
       have hsub : S.image (fun y => x * y) ⊆ S := by
         intro w hw
-        rcases Finset.mem_image.1 hw with ⟨y, hy, rfl⟩
-        rw [Finset.mem_erase] at hy ⊢
-        refine ⟨?_, Finset.mem_univ _⟩
+        rcases mem_image.1 hw with ⟨y, hy, rfl⟩
+        rw [mem_erase] at hy ⊢
+        refine ⟨?_, mem_univ _⟩
         intro h0
         rcases zmod_mul_eq_zero hp h0 with hx0 | hy0
         · exact hx hx0
         · exact hy.1 hy0
       have heq : S.image (fun y => x * y) = S := Finset.eq_of_subset_of_card_le hsub (le_of_eq hcard_img.symm)
       rw [← heq] at hz
-      rcases Finset.mem_image.1 hz with ⟨y, hy, hyz⟩
+      rcases mem_image.1 hz with ⟨y, hy, hyz⟩
       exact ⟨y, hy, hyz⟩
   rw [Finset.prod_mul_distrib, Finset.prod_const, hScard] at hprod_eq
   have hPne : ∏ y ∈ S, y ≠ 0 :=
-    zmod_prod_ne_zero hp S (fun y hy => (Finset.mem_erase.1 hy).1)
+    zmod_prod_ne_zero hp S (fun y hy => (mem_erase.1 hy).1)
   have hmul : (∏ y ∈ S, y) * (x ^ (p - 1)) = (∏ y ∈ S, y) * 1 := by
     rw [mul_comm, hprod_eq, mul_one]
   exact zmod_mul_left_cancel hp hPne hmul
@@ -121,11 +124,11 @@ private theorem zmod_sum_sq_eq_zero {p : ℕ} (hp : Nat.Prime p) (hmod : p % 4 =
         calc (1 : ZMod p) + 1 = -1 + 1 := by rw [← hneg]
           _ = 0 := neg_add_cancel 1
       simpa [one_add_one_eq_two] using this
-    have hval2 : ((2 : ZMod p)).val = 0 := by rw [h2zero, ZMod.val_zero]
+    have hval2 : ((2 : ZMod p)).val = 0 := by rw [h2zero, val_zero]
     have h2lt : 2 < p := by omega
     have hval2' : ((2 : ZMod p)).val = 2 := by
       change ((2 : ℕ) : ZMod p).val = 2
-      rw [ZMod.val_natCast, Nat.mod_eq_of_lt h2lt]
+      rw [val_natCast, mod_eq_of_lt h2lt]
     omega
 
 /-! ### Part 1: Exact 3-Path Counting & Unbalanced Moore Upper Bound -/
@@ -133,8 +136,8 @@ private theorem zmod_sum_sq_eq_zero {p : ℕ} (hp : Nat.Prime p) (hmod : p % 4 =
 private def P3 {n m : ℕ} (G : BipartiteGraph n m) :
     Finset (Σ _ : Fin n × Fin m, Fin m × Fin n) :=
   G.edges.sigma (fun e =>
-    (Finset.univ.filter (fun v' : Fin m => G.adj e.1 v' = true ∧ v' ≠ e.2)) ×ˢ
-    (Finset.univ.filter (fun u' : Fin n => G.adj u' e.2 = true ∧ u' ≠ e.1)))
+    (univ.filter (fun v' : Fin m => G.adj e.1 v' = true ∧ v' ≠ e.2)) ×ˢ
+    (univ.filter (fun u' : Fin n => G.adj u' e.2 = true ∧ u' ≠ e.1)))
 
 private theorem card_P3 {n m : ℕ} (G : BipartiteGraph n m) :
     (P3 G).card = ∑ e ∈ G.edges, (G.leftDeg e.1 - 1) * (G.rightDeg e.2 - 1) := by
@@ -143,39 +146,39 @@ private theorem card_P3 {n m : ℕ} (G : BipartiteGraph n m) :
   refine Finset.sum_congr rfl ?_
   intro e he
   rw [Finset.card_product]
-  have hadj : G.adj e.1 e.2 = true := (Finset.mem_filter.1 he).2
-  have h1 : (Finset.univ.filter (fun v' : Fin m => G.adj e.1 v' = true ∧ v' ≠ e.2)) =
-      (Finset.univ.filter (fun v' : Fin m => G.adj e.1 v' = true)).erase e.2 := by
+  have hadj : G.adj e.1 e.2 = true := (mem_filter.1 he).2
+  have h1 : (univ.filter (fun v' : Fin m => G.adj e.1 v' = true ∧ v' ≠ e.2)) =
+      (univ.filter (fun v' : Fin m => G.adj e.1 v' = true)).erase e.2 := by
     ext v'
-    simp [Finset.mem_erase, Finset.mem_filter, and_comm]
-  have h2 : (Finset.univ.filter (fun u' : Fin n => G.adj u' e.2 = true ∧ u' ≠ e.1)) =
-      (Finset.univ.filter (fun u' : Fin n => G.adj u' e.2 = true)).erase e.1 := by
+    simp [mem_erase, mem_filter, and_comm]
+  have h2 : (univ.filter (fun u' : Fin n => G.adj u' e.2 = true ∧ u' ≠ e.1)) =
+      (univ.filter (fun u' : Fin n => G.adj u' e.2 = true)).erase e.1 := by
     ext u'
-    simp [Finset.mem_erase, Finset.mem_filter, and_comm]
+    simp [mem_erase, mem_filter, and_comm]
   rw [h1, h2]
-  have hm1 : e.2 ∈ Finset.univ.filter (fun v' : Fin m => G.adj e.1 v' = true) :=
-    Finset.mem_filter.2 ⟨Finset.mem_univ _, hadj⟩
-  have hm2 : e.1 ∈ Finset.univ.filter (fun u' : Fin n => G.adj u' e.2 = true) :=
-    Finset.mem_filter.2 ⟨Finset.mem_univ _, hadj⟩
-  rw [Finset.card_erase_of_mem hm1, Finset.card_erase_of_mem hm2]
+  have hm1 : e.2 ∈ univ.filter (fun v' : Fin m => G.adj e.1 v' = true) :=
+    mem_filter.2 ⟨mem_univ _, hadj⟩
+  have hm2 : e.1 ∈ univ.filter (fun u' : Fin n => G.adj u' e.2 = true) :=
+    mem_filter.2 ⟨mem_univ _, hadj⟩
+  rw [card_erase_of_mem hm1, card_erase_of_mem hm2]
   rfl
 
 private theorem three_path_bound {n m : ℕ} (G : BipartiteGraph n m) (hg : GirthGt6 G) :
     (∑ e ∈ G.edges, (G.leftDeg e.1 - 1) * (G.rightDeg e.2 - 1)) + G.edgeCount ≤ n * m := by
   rw [← card_P3 G]
   let endpt : (Σ _ : Fin n × Fin m, Fin m × Fin n) → Fin n × Fin m := fun x => (x.2.2, x.2.1)
-  have hmaps : ∀ x ∈ P3 G, endpt x ∈ (Finset.univ : Finset (Fin n × Fin m)) \ G.edges := by
+  have hmaps : ∀ x ∈ P3 G, endpt x ∈ (univ : Finset (Fin n × Fin m)) \ G.edges := by
     intro x hx
     rw [Finset.mem_sdiff]
-    refine ⟨Finset.mem_univ _, ?_⟩
+    refine ⟨mem_univ _, ?_⟩
     intro hmem
     unfold P3 at hx
-    rcases Finset.mem_sigma.1 hx with ⟨he, hp⟩
-    rcases Finset.mem_product.1 hp with ⟨hv', hu'⟩
-    have huv : G.adj x.1.1 x.1.2 = true := (Finset.mem_filter.1 he).2
-    have huv' : G.adj x.1.1 x.2.1 = true ∧ x.2.1 ≠ x.1.2 := (Finset.mem_filter.1 hv').2
-    have hu'v : G.adj x.2.2 x.1.2 = true ∧ x.2.2 ≠ x.1.1 := (Finset.mem_filter.1 hu').2
-    have hu'v' : G.adj x.2.2 x.2.1 = true := (Finset.mem_filter.1 hmem).2
+    rcases mem_sigma.1 hx with ⟨he, hp⟩
+    rcases mem_product.1 hp with ⟨hv', hu'⟩
+    have huv : G.adj x.1.1 x.1.2 = true := (mem_filter.1 he).2
+    have huv' : G.adj x.1.1 x.2.1 = true ∧ x.2.1 ≠ x.1.2 := (mem_filter.1 hv').2
+    have hu'v : G.adj x.2.2 x.1.2 = true ∧ x.2.2 ≠ x.1.1 := (mem_filter.1 hu').2
+    have hu'v' : G.adj x.2.2 x.2.1 = true := (mem_filter.1 hmem).2
     have hfalse := hg.1 x.1.1 x.2.2 x.1.2 x.2.1 hu'v.2.symm huv'.2.symm huv huv'.1 hu'v.1
     rw [hu'v'] at hfalse
     exact Bool.noConfusion hfalse
@@ -184,16 +187,16 @@ private theorem three_path_bound {n m : ℕ} (G : BipartiteGraph n m) (hg : Girt
     have hx' : x ∈ P3 G := hx
     have hy' : y ∈ P3 G := hy
     unfold P3 at hx' hy'
-    rcases Finset.mem_sigma.1 hx' with ⟨hex, hpx⟩
-    rcases Finset.mem_product.1 hpx with ⟨hv'x, hu'x⟩
-    rcases Finset.mem_sigma.1 hy' with ⟨hey, hpy⟩
-    rcases Finset.mem_product.1 hpy with ⟨hv'y, hu'y⟩
-    have hx_uv : G.adj x.1.1 x.1.2 = true := (Finset.mem_filter.1 hex).2
-    have hx_uv' : G.adj x.1.1 x.2.1 = true ∧ x.2.1 ≠ x.1.2 := (Finset.mem_filter.1 hv'x).2
-    have hx_u'v : G.adj x.2.2 x.1.2 = true ∧ x.2.2 ≠ x.1.1 := (Finset.mem_filter.1 hu'x).2
-    have hy_uv : G.adj y.1.1 y.1.2 = true := (Finset.mem_filter.1 hey).2
-    have hy_uv' : G.adj y.1.1 y.2.1 = true ∧ y.2.1 ≠ y.1.2 := (Finset.mem_filter.1 hv'y).2
-    have hy_u'v : G.adj y.2.2 y.1.2 = true ∧ y.2.2 ≠ y.1.1 := (Finset.mem_filter.1 hu'y).2
+    rcases mem_sigma.1 hx' with ⟨hex, hpx⟩
+    rcases mem_product.1 hpx with ⟨hv'x, hu'x⟩
+    rcases mem_sigma.1 hy' with ⟨hey, hpy⟩
+    rcases mem_product.1 hpy with ⟨hv'y, hu'y⟩
+    have hx_uv : G.adj x.1.1 x.1.2 = true := (mem_filter.1 hex).2
+    have hx_uv' : G.adj x.1.1 x.2.1 = true ∧ x.2.1 ≠ x.1.2 := (mem_filter.1 hv'x).2
+    have hx_u'v : G.adj x.2.2 x.1.2 = true ∧ x.2.2 ≠ x.1.1 := (mem_filter.1 hu'x).2
+    have hy_uv : G.adj y.1.1 y.1.2 = true := (mem_filter.1 hey).2
+    have hy_uv' : G.adj y.1.1 y.2.1 = true ∧ y.2.1 ≠ y.1.2 := (mem_filter.1 hv'y).2
+    have hy_u'v : G.adj y.2.2 y.1.2 = true ∧ y.2.2 ≠ y.1.1 := (mem_filter.1 hu'y).2
     have hu'eq : x.2.2 = y.2.2 := (Prod.mk.inj hxy).1
     have hv'eq : x.2.1 = y.2.1 := (Prod.mk.inj hxy).2
     have h1eq : x.1 = y.1 := by
@@ -223,10 +226,10 @@ private theorem three_path_bound {n m : ℕ} (G : BipartiteGraph n m) (hg : Girt
     dsimp at h1eq hu'eq hv'eq
     subst h1eq; subst hu'eq; subst hv'eq
     rfl
-  have hle : (P3 G).card ≤ ((Finset.univ : Finset (Fin n × Fin m)) \ G.edges).card :=
+  have hle : (P3 G).card ≤ ((univ : Finset (Fin n × Fin m)) \ G.edges).card :=
     Finset.card_le_card_of_injOn endpt hmaps hinj
-  have hsum : ((Finset.univ : Finset (Fin n × Fin m)) \ G.edges).card + G.edges.card = n * m := by
-    rw [Finset.card_sdiff_add_card_eq_card (Finset.subset_univ _), Finset.card_univ,
+  have hsum : ((univ : Finset (Fin n × Fin m)) \ G.edges).card + G.edges.card = n * m := by
+    rw [Finset.card_sdiff_add_card_eq_card (Finset.subset_univ _), card_univ,
       Fintype.card_prod, Fintype.card_fin, Fintype.card_fin]
   unfold BipartiteGraph.edgeCount
   omega
@@ -258,20 +261,20 @@ private theorem induced_erase_left {n m : ℕ} (G : BipartiteGraph n m)
     (induced G L R).edgeCount = (induced G (L.erase u) R).edgeCount + (induced G L R).leftDeg u := by
   unfold BipartiteGraph.edgeCount BipartiteGraph.edges BipartiteGraph.leftDeg
   have hdisj : Disjoint
-      (Finset.univ.filter (fun e : Fin n × Fin m => (induced G (L.erase u) R).adj e.1 e.2))
-      ((Finset.univ.filter (fun v : Fin m => (induced G L R).adj u v)).image (fun v => (u, v))) := by
+      (univ.filter (fun e : Fin n × Fin m => (induced G (L.erase u) R).adj e.1 e.2))
+      ((univ.filter (fun v : Fin m => (induced G L R).adj u v)).image (fun v => (u, v))) := by
     rw [Finset.disjoint_left]
     intro e he1 he2
-    rcases Finset.mem_image.1 he2 with ⟨v, _, rfl⟩
-    have h1 := (induced_adj_true G (L.erase u) R u v).1 (Finset.mem_filter.1 he1).2
-    exact (Finset.mem_erase.1 h1.1).1 rfl
+    rcases mem_image.1 he2 with ⟨v, _, rfl⟩
+    have h1 := (induced_adj_true G (L.erase u) R u v).1 (mem_filter.1 he1).2
+    exact (mem_erase.1 h1.1).1 rfl
   have hunion :
-      (Finset.univ.filter (fun e : Fin n × Fin m => (induced G L R).adj e.1 e.2)) =
-      (Finset.univ.filter (fun e : Fin n × Fin m => (induced G (L.erase u) R).adj e.1 e.2)) ∪
-      ((Finset.univ.filter (fun v : Fin m => (induced G L R).adj u v)).image (fun v => (u, v))) := by
+      (univ.filter (fun e : Fin n × Fin m => (induced G L R).adj e.1 e.2)) =
+      (univ.filter (fun e : Fin n × Fin m => (induced G (L.erase u) R).adj e.1 e.2)) ∪
+      ((univ.filter (fun v : Fin m => (induced G L R).adj u v)).image (fun v => (u, v))) := by
     ext ⟨a, b⟩
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_union, Finset.mem_image,
-      induced_adj_true, Finset.mem_erase, Prod.mk.injEq]
+    simp only [mem_filter, mem_univ, true_and, mem_union, mem_image,
+      induced_adj_true, mem_erase, Prod.mk.injEq]
     constructor
     · rintro ⟨haL, hbR, hab⟩
       by_cases hau : a = u
@@ -282,27 +285,27 @@ private theorem induced_erase_left {n m : ℕ} (G : BipartiteGraph n m)
       · exact ⟨hu, hvR, huv⟩
   rw [hunion, Finset.card_union_of_disjoint hdisj]
   congr 1
-  exact Finset.card_image_of_injective _ (fun _ _ h => (Prod.mk.inj h).2)
+  exact card_image_of_injective _ (fun _ _ h => (Prod.mk.inj h).2)
 
 private theorem induced_erase_right {n m : ℕ} (G : BipartiteGraph n m)
     (L : Finset (Fin n)) (R : Finset (Fin m)) {v : Fin m} (hv : v ∈ R) :
     (induced G L R).edgeCount = (induced G L (R.erase v)).edgeCount + (induced G L R).rightDeg v := by
   unfold BipartiteGraph.edgeCount BipartiteGraph.edges BipartiteGraph.rightDeg
   have hdisj : Disjoint
-      (Finset.univ.filter (fun e : Fin n × Fin m => (induced G L (R.erase v)).adj e.1 e.2))
-      ((Finset.univ.filter (fun u : Fin n => (induced G L R).adj u v)).image (fun u => (u, v))) := by
+      (univ.filter (fun e : Fin n × Fin m => (induced G L (R.erase v)).adj e.1 e.2))
+      ((univ.filter (fun u : Fin n => (induced G L R).adj u v)).image (fun u => (u, v))) := by
     rw [Finset.disjoint_left]
     intro e he1 he2
-    rcases Finset.mem_image.1 he2 with ⟨u, _, rfl⟩
-    have h1 := (induced_adj_true G L (R.erase v) u v).1 (Finset.mem_filter.1 he1).2
-    exact (Finset.mem_erase.1 h1.2.1).1 rfl
+    rcases mem_image.1 he2 with ⟨u, _, rfl⟩
+    have h1 := (induced_adj_true G L (R.erase v) u v).1 (mem_filter.1 he1).2
+    exact (mem_erase.1 h1.2.1).1 rfl
   have hunion :
-      (Finset.univ.filter (fun e : Fin n × Fin m => (induced G L R).adj e.1 e.2)) =
-      (Finset.univ.filter (fun e : Fin n × Fin m => (induced G L (R.erase v)).adj e.1 e.2)) ∪
-      ((Finset.univ.filter (fun u : Fin n => (induced G L R).adj u v)).image (fun u => (u, v))) := by
+      (univ.filter (fun e : Fin n × Fin m => (induced G L R).adj e.1 e.2)) =
+      (univ.filter (fun e : Fin n × Fin m => (induced G L (R.erase v)).adj e.1 e.2)) ∪
+      ((univ.filter (fun u : Fin n => (induced G L R).adj u v)).image (fun u => (u, v))) := by
     ext ⟨a, b⟩
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_union, Finset.mem_image,
-      induced_adj_true, Finset.mem_erase, Prod.mk.injEq]
+    simp only [mem_filter, mem_univ, true_and, mem_union, mem_image,
+      induced_adj_true, mem_erase, Prod.mk.injEq]
     constructor
     · rintro ⟨haL, hbR, hab⟩
       by_cases hbv : b = v
@@ -313,7 +316,7 @@ private theorem induced_erase_right {n m : ℕ} (G : BipartiteGraph n m)
       · exact ⟨huL, hv, huv⟩
   rw [hunion, Finset.card_union_of_disjoint hdisj]
   congr 1
-  exact Finset.card_image_of_injective _ (fun _ _ h => (Prod.mk.inj h).1)
+  exact card_image_of_injective _ (fun _ _ h => (Prod.mk.inj h).1)
 
 private theorem prune_exists {n m : ℕ} (G : BipartiteGraph n m) (e : ℕ) :
     ∀ k : ℕ, ∀ (L : Finset (Fin n)) (R : Finset (Fin m)), L.card + R.card = k →
@@ -327,8 +330,8 @@ private theorem prune_exists {n m : ℕ} (G : BipartiteGraph n m) (e : ℕ) :
   induction k with
   | zero =>
     intro L R hk
-    have hL : L = ∅ := Finset.card_eq_zero.1 (by omega)
-    have hR : R = ∅ := Finset.card_eq_zero.1 (by omega)
+    have hL : L = ∅ := card_eq_zero.1 (by omega)
+    have hR : R = ∅ := card_eq_zero.1 (by omega)
     subst hL; subst hR
     exact ⟨∅, Finset.Subset.refl _, ∅, Finset.Subset.refl _, by simp, by simp, by simp⟩
   | succ k ih =>
@@ -336,15 +339,15 @@ private theorem prune_exists {n m : ℕ} (G : BipartiteGraph n m) (e : ℕ) :
     by_cases hL : ∃ u ∈ L, 4 * n * (induced G L R).leftDeg u ≤ e
     · rcases hL with ⟨u, huL, hdu⟩
       have hcard : (L.erase u).card + R.card = k := by
-        rw [Finset.card_erase_of_mem huL]
-        have hpos : 0 < L.card := Finset.card_pos.2 ⟨u, huL⟩
+        rw [card_erase_of_mem huL]
+        have hpos : 0 < L.card := card_pos.2 ⟨u, huL⟩
         omega
       rcases ih (L.erase u) R hcard with ⟨L', hL'sub, R', hR'sub, hdegL, hdegR, hineq⟩
-      refine ⟨L', hL'sub.trans (Finset.erase_subset u L), R', hR'sub, hdegL, hdegR, ?_⟩
-      have hL'le : L'.card ≤ (L.erase u).card := Finset.card_le_card hL'sub
+      refine ⟨L', hL'sub.trans (erase_subset u L), R', hR'sub, hdegL, hdegR, ?_⟩
+      have hL'le : L'.card ≤ (L.erase u).card := card_le_card hL'sub
       have hLcard : L.card = (L.erase u).card + 1 := by
-        rw [Finset.card_erase_of_mem huL]
-        have hpos : 0 < L.card := Finset.card_pos.2 ⟨u, huL⟩
+        rw [card_erase_of_mem huL]
+        have hpos : 0 < L.card := card_pos.2 ⟨u, huL⟩
         omega
       have hdiff : L.card - L'.card = ((L.erase u).card - L'.card) + 1 := by omega
       have hedge := induced_erase_left G L R huL
@@ -357,15 +360,15 @@ private theorem prune_exists {n m : ℕ} (G : BipartiteGraph n m) (e : ℕ) :
     · by_cases hR : ∃ v ∈ R, 4 * m * (induced G L R).rightDeg v ≤ e
       · rcases hR with ⟨v, hvR, hdv⟩
         have hcard : L.card + (R.erase v).card = k := by
-          rw [Finset.card_erase_of_mem hvR]
-          have hpos : 0 < R.card := Finset.card_pos.2 ⟨v, hvR⟩
+          rw [card_erase_of_mem hvR]
+          have hpos : 0 < R.card := card_pos.2 ⟨v, hvR⟩
           omega
         rcases ih L (R.erase v) hcard with ⟨L', hL'sub, R', hR'sub, hdegL, hdegR, hineq⟩
-        refine ⟨L', hL'sub, R', hR'sub.trans (Finset.erase_subset v R), hdegL, hdegR, ?_⟩
-        have hR'le : R'.card ≤ (R.erase v).card := Finset.card_le_card hR'sub
+        refine ⟨L', hL'sub, R', hR'sub.trans (erase_subset v R), hdegL, hdegR, ?_⟩
+        have hR'le : R'.card ≤ (R.erase v).card := card_le_card hR'sub
         have hRcard : R.card = (R.erase v).card + 1 := by
-          rw [Finset.card_erase_of_mem hvR]
-          have hpos : 0 < R.card := Finset.card_pos.2 ⟨v, hvR⟩
+          rw [card_erase_of_mem hvR]
+          have hpos : 0 < R.card := card_pos.2 ⟨v, hvR⟩
           omega
         have hdiff : R.card - R'.card = ((R.erase v).card - R'.card) + 1 := by omega
         have hedge := induced_erase_right G L R hvR
@@ -385,7 +388,7 @@ private theorem nat_mul_sum {α : Type*} [DecidableEq α] (s : Finset α) (c : �
     c * ∑ x ∈ s, f x = ∑ x ∈ s, c * f x := by
   induction s using Finset.induction_on with
   | empty => simp
-  | insert a t ha ih => rw [Finset.sum_insert ha, Finset.sum_insert ha, mul_add, ih]
+  | insert a t ha ih => rw [sum_insert ha, sum_insert ha, mul_add, ih]
 
 private theorem moore_upper_bound {n m : ℕ} (G : BipartiteGraph n m) (hg : GirthGt6 G) :
     G.edgeCount ≤ 8 * n + 8 * m ∨ G.edgeCount ^ 3 ≤ 128 * (n * m) ^ 2 := by
@@ -399,17 +402,17 @@ private theorem moore_upper_bound {n m : ℕ} (G : BipartiteGraph n m) (hg : Gir
         have h := three_path_bound G hg
         omega
       omega
-    have hind_eq : (induced G Finset.univ Finset.univ).edgeCount = e := by
-      change (induced G Finset.univ Finset.univ).edgeCount = G.edgeCount
+    have hind_eq : (induced G univ univ).edgeCount = e := by
+      change (induced G univ univ).edgeCount = G.edgeCount
       unfold BipartiteGraph.edgeCount BipartiteGraph.edges induced
       congr 1; ext p; simp
-    rcases prune_exists G e (n + m) Finset.univ Finset.univ
-        (by simp [Finset.card_univ, Fintype.card_fin]) with
+    rcases prune_exists G e (n + m) univ univ
+        (by simp [card_univ, Fintype.card_fin]) with
       ⟨L', _, R', _, hdegL, hdegR, hineq⟩
-    rw [hind_eq, Finset.card_univ, Finset.card_univ, Fintype.card_fin, Fintype.card_fin] at hineq
+    rw [hind_eq, card_univ, card_univ, Fintype.card_fin, Fintype.card_fin] at hineq
     let H := induced G L' R'
-    have hcardL : n - L'.card ≤ n := Nat.sub_le n _
-    have hcardR : m - R'.card ≤ m := Nat.sub_le m _
+    have hcardL : n - L'.card ≤ n := sub_le n _
+    have hcardR : m - R'.card ≤ m := sub_le m _
     have hhalf_mul : 8 * (n * m) * e ≤ 16 * (n * m) * H.edgeCount := by
       have h1 : (n - L'.card) * (4 * m * e) ≤ n * (4 * m * e) :=
         Nat.mul_le_mul_right _ hcardL
@@ -434,7 +437,7 @@ private theorem moore_upper_bound {n m : ℕ} (G : BipartiteGraph n m) (hg : Gir
       omega
     have hterm : ∀ x ∈ H.edges, e * e ≤ 64 * (n * m) * ((H.leftDeg x.1 - 1) * (H.rightDeg x.2 - 1)) := by
       intro x hx
-      have hadj : H.adj x.1 x.2 = true := (Finset.mem_filter.1 hx).2
+      have hadj : H.adj x.1 x.2 = true := (mem_filter.1 hx).2
       have hmem := (induced_adj_true G L' R' x.1 x.2).1 hadj
       have hdL : e < 4 * n * H.leftDeg x.1 := hdegL x.1 hmem.1
       have hdR : e < 4 * m * H.rightDeg x.2 := hdegR x.2 hmem.2.1
@@ -507,37 +510,37 @@ private theorem part2_linear_tight (n m : ℕ) (hn : 1 ≤ n) (hm : 1 ≤ m) :
         · exact absurd h2' hu2
         · exact absurd (Fin.ext (hv1.trans hv2.symm)) hv12
   · unfold BipartiteGraph.edgeCount BipartiteGraph.edges starTree
-    let A : Finset (Fin n × Fin m) := Finset.univ.filter (fun e => e.1.1 = 0)
-    let B : Finset (Fin n × Fin m) := Finset.univ.filter (fun e => e.2.1 = 0)
-    have hunion : Finset.univ.filter (fun e : Fin n × Fin m => decide (e.1.1 = 0 ∨ e.2.1 = 0)) = A ∪ B := by
+    let A : Finset (Fin n × Fin m) := univ.filter (fun e => e.1.1 = 0)
+    let B : Finset (Fin n × Fin m) := univ.filter (fun e => e.2.1 = 0)
+    have hunion : univ.filter (fun e : Fin n × Fin m => decide (e.1.1 = 0 ∨ e.2.1 = 0)) = A ∪ B := by
       ext e; simp [A, B]
     have hinter : A ∩ B = {(⟨0, hn⟩, ⟨0, hm⟩)} := by
       ext ⟨u, v⟩
-      simp only [A, B, Finset.mem_inter, Finset.mem_filter, Finset.mem_univ, true_and,
+      simp only [A, B, Finset.mem_inter, mem_filter, mem_univ, true_and,
         Finset.mem_singleton, Prod.mk.injEq, Fin.ext_iff]
     have hAcard : A.card = m := by
-      have hbij : A = Finset.univ.image (fun v : Fin m => (⟨0, hn⟩, v)) := by
+      have hbij : A = univ.image (fun v : Fin m => (⟨0, hn⟩, v)) := by
         ext ⟨u, v⟩
-        simp only [A, Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_image,
+        simp only [A, mem_filter, mem_univ, true_and, mem_image,
           Prod.mk.injEq, Fin.ext_iff]
         constructor
         · intro hu; exact ⟨v, hu.symm, rfl⟩
         · rintro ⟨_, hu, _⟩; exact hu.symm
-      rw [hbij, Finset.card_image_of_injective _ (fun _ _ h => (Prod.mk.inj h).2),
-        Finset.card_univ, Fintype.card_fin]
+      rw [hbij, card_image_of_injective _ (fun _ _ h => (Prod.mk.inj h).2),
+        card_univ, Fintype.card_fin]
     have hBcard : B.card = n := by
-      have hbij : B = Finset.univ.image (fun u : Fin n => (u, ⟨0, hm⟩)) := by
+      have hbij : B = univ.image (fun u : Fin n => (u, ⟨0, hm⟩)) := by
         ext ⟨u, v⟩
-        simp only [B, Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_image,
+        simp only [B, mem_filter, mem_univ, true_and, mem_image,
           Prod.mk.injEq, Fin.ext_iff]
         constructor
         · intro hv; exact ⟨u, rfl, hv.symm⟩
         · rintro ⟨_, _, hv⟩; exact hv.symm
-      rw [hbij, Finset.card_image_of_injective _ (fun _ _ h => (Prod.mk.inj h).1),
-        Finset.card_univ, Fintype.card_fin]
+      rw [hbij, card_image_of_injective _ (fun _ _ h => (Prod.mk.inj h).1),
+        card_univ, Fintype.card_fin]
     have hci := Finset.card_union_add_card_inter A B
     rw [hinter, Finset.card_singleton, hAcard, hBcard] at hci
-    change (Finset.univ.filter (fun e : Fin n × Fin m => decide (e.1.1 = 0 ∨ e.2.1 = 0))).card = n + m - 1
+    change (univ.filter (fun e : Fin n × Fin m => decide (e.1.1 = 0 ∨ e.2.1 = 0))).card = n + m - 1
     rw [hunion]
     omega
 
@@ -567,18 +570,18 @@ private theorem dec2_enc2 (p : ℕ) (hp : 0 < p) (a : ZMod p × ZMod p) :
   have h1 : a1.val < p := a1.val_lt
   simp only [dec2, enc2, Prod.mk.injEq]
   constructor
-  · rw [Nat.add_mul_mod_self_left, Nat.mod_eq_of_lt h1, ZMod.natCast_zmod_val]
-  · rw [Nat.add_mul_div_left _ _ hp, Nat.div_eq_of_lt h1, zero_add, ZMod.natCast_zmod_val]
+  · rw [add_mul_mod_self_left, mod_eq_of_lt h1, natCast_zmod_val]
+  · rw [add_mul_div_left _ _ hp, div_eq_of_lt h1, zero_add, natCast_zmod_val]
 
 private theorem enc2_dec2 (p : ℕ) (hp : 0 < p) (x : Fin (p ^ 2)) :
     enc2 p hp (dec2 p x) = x := by
   have : NeZero p := ⟨Nat.ne_of_gt hp⟩
   apply Fin.ext
-  simp only [enc2, dec2, ZMod.val_natCast]
+  simp only [enc2, dec2, val_natCast]
   have hdiv : x.1 / p < p := by
     have hx : x.1 < p * p := by simpa [sq] using x.2
     exact Nat.div_lt_of_lt_mul hx
-  rw [Nat.mod_mod, Nat.mod_eq_of_lt hdiv, add_comm, Nat.div_add_mod]
+  rw [mod_mod, mod_eq_of_lt hdiv, add_comm, div_add_mod]
 
 private def dec3 (p : ℕ) (x : Fin (p ^ 3)) : ZMod p × ZMod p × ZMod p :=
   (((x.1 % p : ℕ) : ZMod p), (((x.1 / p) % p : ℕ) : ZMod p), ((x.1 / (p ^ 2) : ℕ) : ZMod p))
@@ -601,29 +604,29 @@ private theorem dec3_enc3 (p : ℕ) (hp : 0 < p) (a : ZMod p × ZMod p × ZMod p
   have h2 : a2.val < p := a2.val_lt
   simp only [dec3, enc3, Prod.mk.injEq]
   refine ⟨?_, ?_, ?_⟩
-  · rw [Nat.add_mul_mod_self_left, Nat.mod_eq_of_lt h1, ZMod.natCast_zmod_val]
-  · rw [Nat.add_mul_div_left _ _ hp, Nat.div_eq_of_lt h1, zero_add,
-      Nat.add_mul_mod_self_left, Nat.mod_eq_of_lt h2, ZMod.natCast_zmod_val]
-  · rw [sq, ← Nat.div_div_eq_div_mul, Nat.add_mul_div_left _ _ hp, Nat.div_eq_of_lt h1, zero_add,
-      Nat.add_mul_div_left _ _ hp, Nat.div_eq_of_lt h2, zero_add, ZMod.natCast_zmod_val]
+  · rw [add_mul_mod_self_left, mod_eq_of_lt h1, natCast_zmod_val]
+  · rw [add_mul_div_left _ _ hp, div_eq_of_lt h1, zero_add,
+      add_mul_mod_self_left, mod_eq_of_lt h2, natCast_zmod_val]
+  · rw [sq, ← Nat.div_div_eq_div_mul, add_mul_div_left _ _ hp, div_eq_of_lt h1, zero_add,
+      add_mul_div_left _ _ hp, div_eq_of_lt h2, zero_add, natCast_zmod_val]
 
 private theorem enc3_dec3 (p : ℕ) (hp : 0 < p) (x : Fin (p ^ 3)) :
     enc3 p hp (dec3 p x) = x := by
   have : NeZero p := ⟨Nat.ne_of_gt hp⟩
   apply Fin.ext
-  simp only [enc3, dec3, ZMod.val_natCast]
+  simp only [enc3, dec3, val_natCast]
   have hdiv2 : x.1 / p ^ 2 < p := by
     have hx : x.1 < p ^ 2 * p := by
       have h : p ^ 3 = p ^ 2 * p := by ring
       rw [← h]; exact x.2
     exact Nat.div_lt_of_lt_mul hx
-  rw [Nat.mod_mod, Nat.mod_mod, Nat.mod_eq_of_lt hdiv2]
+  rw [mod_mod, mod_mod, mod_eq_of_lt hdiv2]
   have hsq : x.1 / p ^ 2 = (x.1 / p) / p := by rw [sq, Nat.div_div_eq_div_mul]
   rw [hsq]
   have hinner : (x.1 / p) % p + p * ((x.1 / p) / p) = x.1 / p := by
-    rw [add_comm]; exact Nat.div_add_mod (x.1 / p) p
+    rw [add_comm]; exact div_add_mod (x.1 / p) p
   rw [hinner, add_comm]
-  exact Nat.div_add_mod x.1 p
+  exact div_add_mod x.1 p
 
 private def dec4 (p : ℕ) (x : Fin (p ^ 4)) : ZMod p × (ZMod p × ZMod p) × ZMod p :=
   (((x.1 % p : ℕ) : ZMod p),
@@ -652,43 +655,43 @@ private theorem dec4_enc4 (p : ℕ) (hp : 0 < p) (b : ZMod p × (ZMod p × ZMod 
   have h3 : v2.val < p := v2.val_lt
   have hd1 : (u.val + p * (v1.val + p * (v2.val + p * w.val))) / p =
       v1.val + p * (v2.val + p * w.val) := by
-    rw [Nat.add_mul_div_left _ _ hp, Nat.div_eq_of_lt h1, zero_add]
+    rw [add_mul_div_left _ _ hp, div_eq_of_lt h1, zero_add]
   have hd2 : (u.val + p * (v1.val + p * (v2.val + p * w.val))) / p ^ 2 =
       v2.val + p * w.val := by
-    rw [sq, ← Nat.div_div_eq_div_mul, hd1, Nat.add_mul_div_left _ _ hp, Nat.div_eq_of_lt h2, zero_add]
+    rw [sq, ← Nat.div_div_eq_div_mul, hd1, add_mul_div_left _ _ hp, div_eq_of_lt h2, zero_add]
   have hd3 : (u.val + p * (v1.val + p * (v2.val + p * w.val))) / p ^ 3 = w.val := by
     have h3eq : p ^ 3 = p ^ 2 * p := by ring
-    rw [h3eq, ← Nat.div_div_eq_div_mul, hd2, Nat.add_mul_div_left _ _ hp, Nat.div_eq_of_lt h3, zero_add]
+    rw [h3eq, ← Nat.div_div_eq_div_mul, hd2, add_mul_div_left _ _ hp, div_eq_of_lt h3, zero_add]
   simp only [dec4, enc4, Prod.mk.injEq]
   refine ⟨?_, ⟨?_, ?_⟩, ?_⟩
-  · rw [Nat.add_mul_mod_self_left, Nat.mod_eq_of_lt h1, ZMod.natCast_zmod_val]
-  · rw [hd1, Nat.add_mul_mod_self_left, Nat.mod_eq_of_lt h2, ZMod.natCast_zmod_val]
-  · rw [hd2, Nat.add_mul_mod_self_left, Nat.mod_eq_of_lt h3, ZMod.natCast_zmod_val]
-  · rw [hd3, ZMod.natCast_zmod_val]
+  · rw [add_mul_mod_self_left, mod_eq_of_lt h1, natCast_zmod_val]
+  · rw [hd1, add_mul_mod_self_left, mod_eq_of_lt h2, natCast_zmod_val]
+  · rw [hd2, add_mul_mod_self_left, mod_eq_of_lt h3, natCast_zmod_val]
+  · rw [hd3, natCast_zmod_val]
 
 private theorem enc4_dec4 (p : ℕ) (hp : 0 < p) (x : Fin (p ^ 4)) :
     enc4 p hp (dec4 p x) = x := by
   have : NeZero p := ⟨Nat.ne_of_gt hp⟩
   apply Fin.ext
-  simp only [enc4, dec4, ZMod.val_natCast]
+  simp only [enc4, dec4, val_natCast]
   have hdiv3 : x.1 / p ^ 3 < p := by
     have hx : x.1 < p ^ 3 * p := by
       have h : p ^ 4 = p ^ 3 * p := by ring
       rw [← h]; exact x.2
     exact Nat.div_lt_of_lt_mul hx
-  rw [Nat.mod_mod, Nat.mod_mod, Nat.mod_mod, Nat.mod_eq_of_lt hdiv3]
+  rw [mod_mod, mod_mod, mod_mod, mod_eq_of_lt hdiv3]
   have h3 : x.1 / p ^ 3 = (x.1 / p ^ 2) / p := by
     have : p ^ 3 = p ^ 2 * p := by ring
     rw [this, Nat.div_div_eq_div_mul]
   have h2 : x.1 / p ^ 2 = (x.1 / p) / p := by rw [sq, Nat.div_div_eq_div_mul]
   rw [h3]
   have s1 : (x.1 / p ^ 2) % p + p * ((x.1 / p ^ 2) / p) = x.1 / p ^ 2 := by
-    rw [add_comm]; exact Nat.div_add_mod _ p
+    rw [add_comm]; exact div_add_mod _ p
   rw [s1, h2]
   have s2 : (x.1 / p) % p + p * ((x.1 / p) / p) = x.1 / p := by
-    rw [add_comm]; exact Nat.div_add_mod _ p
+    rw [add_comm]; exact div_add_mod _ p
   rw [s2, add_comm]
-  exact Nat.div_add_mod x.1 p
+  exact div_add_mod x.1 p
 
 private def dec5 (p : ℕ) (x : Fin (p ^ 5)) : (ZMod p × ZMod p) × (ZMod p × ZMod p) × ZMod p :=
   ((((x.1 % p : ℕ) : ZMod p), (((x.1 / p) % p : ℕ) : ZMod p)),
@@ -712,46 +715,17 @@ private def enc5 (p : ℕ) (hp : 0 < p) (a : (ZMod p × ZMod p) × (ZMod p × ZM
     have hp5 : p ^ 5 = p * (p * (p * (p * p))) := by ring
     omega⟩
 
-private theorem dec5_enc5 (p : ℕ) (hp : 0 < p) (a : (ZMod p × ZMod p) × (ZMod p × ZMod p) × ZMod p) :
-    dec5 p (enc5 p hp a) = a := by
-  have : NeZero p := ⟨Nat.ne_of_gt hp⟩
-  rcases a with ⟨⟨x1, x2⟩, ⟨y1, y2⟩, z⟩
-  have h1 : x1.val < p := x1.val_lt
-  have h2 : x2.val < p := x2.val_lt
-  have h3 : y1.val < p := y1.val_lt
-  have h4 : y2.val < p := y2.val_lt
-  have hd1 : (x1.val + p * (x2.val + p * (y1.val + p * (y2.val + p * z.val)))) / p =
-      x2.val + p * (y1.val + p * (y2.val + p * z.val)) := by
-    rw [Nat.add_mul_div_left _ _ hp, Nat.div_eq_of_lt h1, zero_add]
-  have hd2 : (x1.val + p * (x2.val + p * (y1.val + p * (y2.val + p * z.val)))) / p ^ 2 =
-      y1.val + p * (y2.val + p * z.val) := by
-    rw [sq, ← Nat.div_div_eq_div_mul, hd1, Nat.add_mul_div_left _ _ hp, Nat.div_eq_of_lt h2, zero_add]
-  have hd3 : (x1.val + p * (x2.val + p * (y1.val + p * (y2.val + p * z.val)))) / p ^ 3 =
-      y2.val + p * z.val := by
-    have h3eq : p ^ 3 = p ^ 2 * p := by ring
-    rw [h3eq, ← Nat.div_div_eq_div_mul, hd2, Nat.add_mul_div_left _ _ hp, Nat.div_eq_of_lt h3, zero_add]
-  have hd4 : (x1.val + p * (x2.val + p * (y1.val + p * (y2.val + p * z.val)))) / p ^ 4 = z.val := by
-    have h4eq : p ^ 4 = p ^ 3 * p := by ring
-    rw [h4eq, ← Nat.div_div_eq_div_mul, hd3, Nat.add_mul_div_left _ _ hp, Nat.div_eq_of_lt h4, zero_add]
-  simp only [dec5, enc5, Prod.mk.injEq]
-  refine ⟨⟨?_, ?_⟩, ⟨?_, ?_⟩, ?_⟩
-  · rw [Nat.add_mul_mod_self_left, Nat.mod_eq_of_lt h1, ZMod.natCast_zmod_val]
-  · rw [hd1, Nat.add_mul_mod_self_left, Nat.mod_eq_of_lt h2, ZMod.natCast_zmod_val]
-  · rw [hd2, Nat.add_mul_mod_self_left, Nat.mod_eq_of_lt h3, ZMod.natCast_zmod_val]
-  · rw [hd3, Nat.add_mul_mod_self_left, Nat.mod_eq_of_lt h4, ZMod.natCast_zmod_val]
-  · rw [hd4, ZMod.natCast_zmod_val]
-
 private theorem enc5_dec5 (p : ℕ) (hp : 0 < p) (x : Fin (p ^ 5)) :
     enc5 p hp (dec5 p x) = x := by
   have : NeZero p := ⟨Nat.ne_of_gt hp⟩
   apply Fin.ext
-  simp only [enc5, dec5, ZMod.val_natCast]
+  simp only [enc5, dec5, val_natCast]
   have hdiv4 : x.1 / p ^ 4 < p := by
     have hx : x.1 < p ^ 4 * p := by
       have h : p ^ 5 = p ^ 4 * p := by ring
       rw [← h]; exact x.2
     exact Nat.div_lt_of_lt_mul hx
-  rw [Nat.mod_mod, Nat.mod_mod, Nat.mod_mod, Nat.mod_mod, Nat.mod_eq_of_lt hdiv4]
+  rw [mod_mod, mod_mod, mod_mod, mod_mod, mod_eq_of_lt hdiv4]
   have h4 : x.1 / p ^ 4 = (x.1 / p ^ 3) / p := by
     have : p ^ 4 = p ^ 3 * p := by ring
     rw [this, Nat.div_div_eq_div_mul]
@@ -761,15 +735,15 @@ private theorem enc5_dec5 (p : ℕ) (hp : 0 < p) (x : Fin (p ^ 5)) :
   have h2 : x.1 / p ^ 2 = (x.1 / p) / p := by rw [sq, Nat.div_div_eq_div_mul]
   rw [h4]
   have s1 : (x.1 / p ^ 3) % p + p * ((x.1 / p ^ 3) / p) = x.1 / p ^ 3 := by
-    rw [add_comm]; exact Nat.div_add_mod _ p
+    rw [add_comm]; exact div_add_mod _ p
   rw [s1, h3]
   have s2 : (x.1 / p ^ 2) % p + p * ((x.1 / p ^ 2) / p) = x.1 / p ^ 2 := by
-    rw [add_comm]; exact Nat.div_add_mod _ p
+    rw [add_comm]; exact div_add_mod _ p
   rw [s2, h2]
   have s3 : (x.1 / p) % p + p * ((x.1 / p) / p) = x.1 / p := by
-    rw [add_comm]; exact Nat.div_add_mod _ p
+    rw [add_comm]; exact div_add_mod _ p
   rw [s3, add_comm]
-  exact Nat.div_add_mod x.1 p
+  exact div_add_mod x.1 p
 
 /-! ### Part 3a: Balanced Tightness via Wenger Graph W_3(p) -/
 
@@ -905,10 +879,10 @@ private theorem part3a_balanced_tight (p : ℕ) (hp : Nat.Prime p) :
       let b2 := a.1 * b1 - a.2.1
       let b3 := a.1 * b2 - a.2.2
       (u, enc3 p hp_pos (b1, b2, b3))
-    have hbij : Finset.univ.filter (fun e : Fin (p ^ 3) × Fin (p ^ 3) => (wenger3 p).adj e.1 e.2) =
-        Finset.univ.image f := by
+    have hbij : univ.filter (fun e : Fin (p ^ 3) × Fin (p ^ 3) => (wenger3 p).adj e.1 e.2) =
+        univ.image f := by
       ext ⟨u, v⟩
-      simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_image, wenger3,
+      simp only [mem_filter, mem_univ, true_and, mem_image, wenger3,
         decide_eq_true_eq]
       constructor
       · rintro ⟨h1, h2⟩
@@ -934,7 +908,7 @@ private theorem part3a_balanced_tight (p : ℕ) (hp : Nat.Prime p) :
       have hdec := congrArg (dec3 p) hv
       simp only [dec3_enc3] at hdec
       exact Prod.ext rfl (Prod.mk.inj hdec).1
-    rw [hbij, Finset.card_image_of_injective _ hinj, Finset.card_univ, Fintype.card_prod,
+    rw [hbij, card_image_of_injective _ hinj, card_univ, Fintype.card_prod,
       Fintype.card_fin, ZMod.card]
     ring
 
@@ -1161,10 +1135,10 @@ private theorem part3b_unbalanced_tight (p : ℕ) (hp : Nat.Prime p) (hmod : p %
       let v2 := b1 * a.1.2 - a.2.1.2
       let w := a.1.1 * v1 + a.1.2 * v2 - a.2.2
       (u, enc4 p hp_pos (b1, (v1, v2), w))
-    have hbij : Finset.univ.filter (fun e : Fin (p ^ 5) × Fin (p ^ 4) => (hermGraph p).adj e.1 e.2) =
-        Finset.univ.image f := by
+    have hbij : univ.filter (fun e : Fin (p ^ 5) × Fin (p ^ 4) => (hermGraph p).adj e.1 e.2) =
+        univ.image f := by
       ext ⟨u, v⟩
-      simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_image, hermGraph,
+      simp only [mem_filter, mem_univ, true_and, mem_image, hermGraph,
         decide_eq_true_eq]
       constructor
       · rintro ⟨h1, h2, h3⟩
@@ -1196,7 +1170,7 @@ private theorem part3b_unbalanced_tight (p : ℕ) (hp : Nat.Prime p) (hmod : p %
       have hdec := congrArg (dec4 p) hv
       simp only [dec4_enc4] at hdec
       exact Prod.ext rfl (Prod.mk.inj hdec).1
-    rw [hbij, Finset.card_image_of_injective _ hinj, Finset.card_univ, Fintype.card_prod,
+    rw [hbij, card_image_of_injective _ hinj, card_univ, Fintype.card_prod,
       Fintype.card_fin, ZMod.card]
     ring
 
@@ -1220,10 +1194,10 @@ private theorem part4_c4_free_exceeds_moore (p : ℕ) (hp : Nat.Prime p) (h129 :
     let f : Fin (p ^ 2) × ZMod p → Fin (p ^ 2) × Fin (p ^ 2) := fun ⟨u, b1⟩ =>
       let a := dec2 p u
       (u, enc2 p hp_pos (b1, a.1 * b1 - a.2))
-    have hbij : Finset.univ.filter (fun e : Fin (p ^ 2) × Fin (p ^ 2) => (wenger2 p).adj e.1 e.2) =
-        Finset.univ.image f := by
+    have hbij : univ.filter (fun e : Fin (p ^ 2) × Fin (p ^ 2) => (wenger2 p).adj e.1 e.2) =
+        univ.image f := by
       ext ⟨u, v⟩
-      simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_image, wenger2,
+      simp only [mem_filter, mem_univ, true_and, mem_image, wenger2,
         decide_eq_true_eq]
       constructor
       · intro h1
@@ -1245,7 +1219,7 @@ private theorem part4_c4_free_exceeds_moore (p : ℕ) (hp : Nat.Prime p) (h129 :
       have hdec := congrArg (dec2 p) hv
       simp only [dec2_enc2] at hdec
       exact Prod.ext rfl (Prod.mk.inj hdec).1
-    rw [hbij, Finset.card_image_of_injective _ hinj, Finset.card_univ, Fintype.card_prod,
+    rw [hbij, card_image_of_injective _ hinj, card_univ, Fintype.card_prod,
       Fintype.card_fin, ZMod.card]
     ring
   refine ⟨wenger2 p, ?_, hedge, ?_, ?_⟩

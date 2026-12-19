@@ -3,6 +3,9 @@ import Mathlib.NumberTheory.Chebyshev
 import Mathlib.NumberTheory.Bertrand
 import Mathlib.Analysis.Complex.ExponentialBounds
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
+open Bool (and_eq_true false_eq_true)
+open Nat (cast_mul div_eq_of_lt le_floor minFac mod_lt primeCounting prime_two shiftLeft_eq shiftRight_eq_div_pow testBit testBit_and)
+open intervalIntegral
 
 /-!
 # Proof of OEIS A294509 (Sondow and Wilson Conjecture)
@@ -32,29 +35,29 @@ private abbrev a := OMA.S_oeis_a294509.a
 
 private lemma a_le_f_of_witness {n m k : ℕ} (hk1 : 1 ≤ k) (hkn : k ≤ n)
     (h : f n k ≤ f n m) : a n ≤ (f n m : WithTop ℤ) :=
-  le_trans (Finset.min_le (Finset.mem_image_of_mem _ (Finset.mem_Icc.mpr ⟨hk1, hkn⟩)))
+  le_trans (min_le (mem_image_of_mem _ (Finset.mem_Icc.mpr ⟨hk1, hkn⟩)))
     (WithTop.coe_le_coe.mpr h)
 
 private lemma a_le_f_of_pi_add_one {n m : ℕ} (hn : 1 ≤ n)
-    (h : Nat.primeCounting n * (Nat.primeCounting m + 1) ≤ Nat.primeCounting (n * m)) :
+    (h : primeCounting n * (primeCounting m + 1) ≤ primeCounting (n * m)) :
     a n ≤ (f n m : WithTop ℤ) := by
   apply a_le_f_of_witness le_rfl hn
   unfold f OMA.S_oeis_a294509.f
-  have h1 : Nat.primeCounting 1 = 0 := by decide
+  have h1 : primeCounting 1 = 0 := by decide
   rw [mul_one, h1, Nat.cast_zero]
-  have hZ : ((Nat.primeCounting n : ℤ) * ((Nat.primeCounting m : ℤ) + 1)) ≤
-      (Nat.primeCounting (n * m) : ℤ) := by exact_mod_cast h
+  have hZ : ((primeCounting n : ℤ) * ((primeCounting m : ℤ) + 1)) ≤
+      (primeCounting (n * m) : ℤ) := mod_cast h
   linarith
 
 private lemma a_le_f_of_nat_ineq {n m k : ℕ} (hk1 : 1 ≤ k) (hkn : k ≤ n)
-    (h : Nat.primeCounting (n * k) + Nat.primeCounting n * Nat.primeCounting m ≤
-      Nat.primeCounting (n * m) + Nat.primeCounting n * Nat.primeCounting k) :
+    (h : primeCounting (n * k) + primeCounting n * primeCounting m ≤
+      primeCounting (n * m) + primeCounting n * primeCounting k) :
     a n ≤ (f n m : WithTop ℤ) := by
   apply a_le_f_of_witness hk1 hkn
   unfold f OMA.S_oeis_a294509.f
-  have hZ : (Nat.primeCounting (n * k) : ℤ) + (Nat.primeCounting n : ℤ) * Nat.primeCounting m ≤
-      (Nat.primeCounting (n * m) : ℤ) + (Nat.primeCounting n : ℤ) * Nat.primeCounting k := by
-    exact_mod_cast h
+  have hZ : (primeCounting (n * k) : ℤ) + (primeCounting n : ℤ) * primeCounting m ≤
+      (primeCounting (n * m) : ℤ) + (primeCounting n : ℤ) * primeCounting k :=
+    mod_cast h
   linarith
 
 /-! ### Part 1: Chebyshev's period-30 identity and explicit ψ bounds -/
@@ -117,7 +120,7 @@ private lemma log_fact_upper' (n : ℕ) (hn : 1 ≤ n) :
     have hsub : ((n - 1 + 1 : ℕ) : ℝ) = (n : ℝ) := by exact_mod_cast (show n - 1 + 1 = n by omega)
     have hsub2 : ((n - 1 : ℕ) : ℝ) = (n : ℝ) - 1 := by
       have : (n - 1 : ℕ) + 1 = n := by omega
-      have hR : ((n - 1 : ℕ) : ℝ) + 1 = (n : ℝ) := by exact_mod_cast this
+      have hR : ((n - 1 : ℕ) : ℝ) + 1 = (n : ℝ) := mod_cast this
       linarith
     rw [hsub, hsub2] at hprev
     linarith
@@ -145,7 +148,7 @@ private lemma T_bounds {x : ℝ} (hx : 0 ≤ x) :
       constructor <;> linarith
   · push Not at hx1
     set n := ⌊x⌋₊
-    have hn1 : 1 ≤ n := Nat.le_floor (by norm_num; linarith)
+    have hn1 : 1 ≤ n := le_floor (by norm_num; linarith)
     have hnx : (n : ℝ) ≤ x := Nat.floor_le hx
     have hxn1 : x < (n : ℝ) + 1 := Nat.lt_floor_add_one x
     have hnpos : (0 : ℝ) < n := by positivity
@@ -188,7 +191,7 @@ private lemma floor_div_nat {x : ℝ} (hx : 0 ≤ x) {c : ℕ} (hc : 1 ≤ c) :
       have := Nat.lt_mul_div_succ ⌊x⌋₊ hc
       rw [mul_comm] at this; omega
     have h2 : x < (⌊x⌋₊ : ℝ) + 1 := Nat.lt_floor_add_one x
-    have h3 : ((⌊x⌋₊ : ℝ) + 1) ≤ ((⌊x⌋₊ / c : ℕ) + 1 : ℝ) * c := by exact_mod_cast h1
+    have h3 : ((⌊x⌋₊ : ℝ) + 1) ≤ ((⌊x⌋₊ / c : ℕ) + 1 : ℝ) * c := mod_cast h1
     linarith
 
 private lemma T_eq_sum_psi (x : ℝ) (hx : 0 ≤ x) :
@@ -203,12 +206,12 @@ private lemma T_eq_sum_psi (x : ℝ) (hx : 0 ≤ x) :
       ∑ m ∈ Icc 1 N, ∑ d ∈ Icc 1 (N / m), Λ d := by
     have hL : ∑ k ∈ Icc 1 N, ∑ d ∈ k.divisors, Λ d =
         ∑ p ∈ (Icc 1 N).sigma (fun k => k.divisors), Λ p.2 :=
-      Finset.sum_sigma' (Icc 1 N) (fun k => k.divisors) (fun _ d => Λ d)
+      sum_sigma' (Icc 1 N) (fun k => k.divisors) (fun _ d => Λ d)
     have hR : ∑ m ∈ Icc 1 N, ∑ d ∈ Icc 1 (N / m), Λ d =
         ∑ p ∈ (Icc 1 N).sigma (fun m => Icc 1 (N / m)), Λ p.2 :=
-      Finset.sum_sigma' (Icc 1 N) (fun m => Icc 1 (N / m)) (fun _ d => Λ d)
+      sum_sigma' (Icc 1 N) (fun m => Icc 1 (N / m)) (fun _ d => Λ d)
     rw [hL, hR]
-    refine Finset.sum_nbij (fun p => ⟨p.1 / p.2, p.2⟩) ?_ ?_ ?_ ?_
+    refine sum_nbij (fun p => ⟨p.1 / p.2, p.2⟩) ?_ ?_ ?_ ?_
     · intro p hp
       simp only [mem_sigma, mem_Icc, Nat.mem_divisors] at hp ⊢
       obtain ⟨⟨hk1, hkN⟩, ⟨hdvd, hk0⟩⟩ := hp
@@ -252,7 +255,7 @@ private lemma S30_bounds (m : ℕ) : 0 ≤ S30 m ∧ S30 m ≤ 1 := by
 private lemma S30_eq_one_of_le_five {m : ℕ} (h1 : 1 ≤ m) (h5 : m ≤ 5) : S30 m = 1 := by
   unfold S30; omega
 
-private lemma sum_psi_scaled (x : ℝ) (hx : 0 ≤ x) (c : ℕ) (hc : 1 ≤ c) :
+private lemma sum_psi_scaled (x : ℝ) (hx : 0 ≤ x) (c : ℕ) (hc : 1 ≤ c := by omega) :
     T (x / c) = ∑ m ∈ Icc 1 ⌊x⌋₊, (((m / c - (m - 1) / c : ℕ) : ℤ) : ℝ) * ψ (x / m) := by
   set N := ⌊x⌋₊
   have hfl : ⌊x / (c : ℝ)⌋₊ = N / c := floor_div_nat hx hc
@@ -269,23 +272,23 @@ private lemma sum_psi_scaled (x : ℝ) (hx : 0 ≤ x) (c : ℕ) (hc : 1 ≤ c) :
       have hdiv2 : (c * k - 1) / c = k - 1 := by
         have hck : c * (k - 1) + c = c * k := by rw [← mul_add_one, Nat.sub_add_cancel hk1]
         have heq : c * k - 1 = c * (k - 1) + (c - 1) := by omega
-        rw [heq, Nat.mul_add_div hc, Nat.div_eq_of_lt (by omega), add_zero]
+        rw [heq, Nat.mul_add_div hc, div_eq_of_lt (by omega), add_zero]
       rw [if_pos (dvd_mul_right c k), hdiv1, hdiv2, show k - (k - 1) = 1 by omega]
       simp
     · rw [if_neg hd]
       have heq : m / c = (m - 1) / c := by
         have hr : m % c ≠ 0 := fun h => hd (Nat.dvd_of_mod_eq_zero h)
         have hq := Nat.div_add_mod m c
-        have hlt := Nat.mod_lt m hc
+        have hlt := mod_lt m hc
         have hsub : m - 1 = c * (m / c) + (m % c - 1) := by omega
         have h2 : (m - 1) / c = m / c := by
           calc (m - 1) / c = (c * (m / c) + (m % c - 1)) / c := congrArg (· / c) hsub
             _ = m / c + (m % c - 1) / c := Nat.mul_add_div hc (m / c) (m % c - 1)
-            _ = m / c := by rw [Nat.div_eq_of_lt (show m % c - 1 < c by omega), add_zero]
+            _ = m / c := by rw [div_eq_of_lt (show m % c - 1 < c by omega), add_zero]
         exact h2.symm
       rw [heq, Nat.sub_self]; simp
   rw [sum_congr rfl hstep, ← sum_filter]
-  refine Finset.sum_nbij (fun k => c * k) ?_ ?_ ?_ ?_
+  refine sum_nbij (fun k => c * k) ?_ ?_ ?_ ?_
   · intro k hk
     simp only [mem_Icc, mem_filter] at hk ⊢
     exact ⟨⟨by nlinarith, by rw [mul_comm]; exact (Nat.le_div_iff_mul_le hc).mp hk.2⟩, dvd_mul_right c k⟩
@@ -297,7 +300,7 @@ private lemma sum_psi_scaled (x : ℝ) (hx : 0 ≤ x) (c : ℕ) (hc : 1 ≤ c) :
     simp only [mem_coe, mem_Icc]
     exact ⟨by nlinarith, (Nat.le_div_iff_mul_le hc).mpr (by rw [mul_comm]; exact hmN)⟩
   · intro k _
-    rw [div_div, Nat.cast_mul]
+    rw [div_div, cast_mul]
 
 private lemma A30_abel (x : ℝ) (hx : 0 ≤ x) :
     A30 x = ∑ m ∈ Icc 1 ⌊x⌋₊, (S30 m : ℝ) * (ψ (x / m) - ψ (x / (m + 1 : ℕ))) := by
@@ -310,13 +313,13 @@ private lemma A30_abel (x : ℝ) (hx : 0 ≤ x) :
   have hA : A30 x = ∑ m ∈ Icc 1 N, ((S30 m - S30 (m - 1) : ℤ) : ℝ) * ψ (x / m) := by
     unfold A30
     have hT2 : T (x / 2) = ∑ m ∈ Icc 1 N, (((m / 2 - (m - 1) / 2 : ℕ) : ℤ) : ℝ) * ψ (x / m) := by
-      simpa using sum_psi_scaled x hx 2 (by omega)
+      simpa using sum_psi_scaled x hx 2
     have hT3 : T (x / 3) = ∑ m ∈ Icc 1 N, (((m / 3 - (m - 1) / 3 : ℕ) : ℤ) : ℝ) * ψ (x / m) := by
-      simpa using sum_psi_scaled x hx 3 (by omega)
+      simpa using sum_psi_scaled x hx 3
     have hT5 : T (x / 5) = ∑ m ∈ Icc 1 N, (((m / 5 - (m - 1) / 5 : ℕ) : ℤ) : ℝ) * ψ (x / m) := by
-      simpa using sum_psi_scaled x hx 5 (by omega)
+      simpa using sum_psi_scaled x hx 5
     have hT30 : T (x / 30) = ∑ m ∈ Icc 1 N, (((m / 30 - (m - 1) / 30 : ℕ) : ℤ) : ℝ) * ψ (x / m) := by
-      simpa using sum_psi_scaled x hx 30 (by omega)
+      simpa using sum_psi_scaled x hx 30
     rw [T_eq_sum_psi x hx, hT2, hT3, hT5, hT30]
     rw [← sum_sub_distrib, ← sum_sub_distrib, ← sum_sub_distrib, ← sum_add_distrib]
     refine sum_congr rfl fun m hm => ?_
@@ -394,7 +397,7 @@ private lemma psi_sub_psi_div_six_le_A30 (x : ℝ) (hx : 6 ≤ x) :
     ψ x - ψ (x / 6) ≤ A30 x := by
   rw [A30_abel x (by linarith)]
   set N := ⌊x⌋₊
-  have hN5 : 5 ≤ N := Nat.le_floor (by norm_num; linarith)
+  have hN5 : 5 ≤ N := le_floor (by norm_num; linarith)
   have hsub : Icc 1 5 ⊆ Icc 1 N := fun m hm => mem_Icc.mpr ⟨(mem_Icc.mp hm).1, le_trans (mem_Icc.mp hm).2 hN5⟩
   have hnonneg : ∀ m ∈ Icc 1 N, 0 ≤ (S30 m : ℝ) * (ψ (x / m) - ψ (x / (m + 1 : ℕ))) := by
     intro m hm
@@ -501,11 +504,11 @@ private lemma psi_five_le : ψ 5 ≤ 4.1 := by
     Nat.reduceEqDiff, or_self, not_false_eq_true, sum_singleton]
   have h0 : Λ 0 = 0 := ArithmeticFunction.map_zero
   have h1 : Λ 1 = 0 := ArithmeticFunction.vonMangoldt_apply_one
-  have h2 : Λ 2 = log 2 := by simpa using ArithmeticFunction.vonMangoldt_apply_prime Nat.prime_two
+  have h2 : Λ 2 = log 2 := by simpa using ArithmeticFunction.vonMangoldt_apply_prime prime_two
   have h3 : Λ 3 = log 3 := by simpa using ArithmeticFunction.vonMangoldt_apply_prime Nat.prime_three
   have h4 : Λ 4 = log 2 := by
     rw [show (4 : ℕ) = 2 ^ 2 by norm_num, ArithmeticFunction.vonMangoldt_apply_pow (by omega),
-      ArithmeticFunction.vonMangoldt_apply_prime Nat.prime_two]; norm_cast
+      ArithmeticFunction.vonMangoldt_apply_prime prime_two]; norm_cast
   have h5 : Λ 5 = log 5 := by simpa using ArithmeticFunction.vonMangoldt_apply_prime Nat.prime_five
   rw [h0, h1, h2, h3, h4, h5]
   have := log_two_lt_d9; have := log_three_lt_d9; have := log_five_lt_d9; linarith
@@ -516,7 +519,7 @@ private lemma psi_three_le : ψ 3 ≤ 1.8 := by
     Nat.reduceEqDiff, or_self, not_false_eq_true, sum_singleton]
   have h0 : Λ 0 = 0 := ArithmeticFunction.map_zero
   have h1 : Λ 1 = 0 := ArithmeticFunction.vonMangoldt_apply_one
-  have h2 : Λ 2 = log 2 := by simpa using ArithmeticFunction.vonMangoldt_apply_prime Nat.prime_two
+  have h2 : Λ 2 = log 2 := by simpa using ArithmeticFunction.vonMangoldt_apply_prime prime_two
   have h3 : Λ 3 = log 3 := by simpa using ArithmeticFunction.vonMangoldt_apply_prime Nat.prime_three
   rw [h0, h1, h2, h3]
   have := log_two_lt_d9; have := log_three_lt_d9; linarith
@@ -551,7 +554,7 @@ private lemma psi_upper {x : ℝ} (hx : 1 ≤ x) :
         have h1 : ⌊y / (6 : ℕ)⌋₊ = ⌊y⌋₊ / 6 := floor_div_nat (by linarith) (by omega)
         norm_cast at h1
         rw [h1]
-        have hn6 : 6 ≤ ⌊y⌋₊ := Nat.le_floor hy6
+        have hn6 : 6 ≤ ⌊y⌋₊ := le_floor hy6
         omega
       have hih := ih ⌊y / 6⌋₊ hdiv_fl (y / 6) hdiv_ge rfl
       have hsub := psi_sub_psi_div_six_le_A30 y hy6
@@ -609,10 +612,10 @@ private lemma int_inv_log_sq_150 {x : ℝ} (hx : 150 ≤ x) :
       · intro t ht; exact ne_of_gt (by linarith [ht.1])
       · intro t ht; exact pow_ne_zero 4 (ne_of_gt (lt_trans (by norm_num)
           (lt_of_lt_of_le hlog150 (log_le_log (by norm_num) ht.1))))
-  have hftc := intervalIntegral.integral_eq_sub_of_hasDerivAt hderiv hcont.intervalIntegrable
+  have hftc := integral_eq_sub_of_hasDerivAt hderiv hcont.intervalIntegrable
   have hmono : ∫ t in (150 : ℝ)..x, 1 / (log t) ^ 2 ≤
       ∫ t in (150 : ℝ)..x, (1 / (log t) ^ 2 + 3 * (log t - 5) / (log t) ^ 4) := by
-    refine intervalIntegral.integral_mono_on hx
+    refine integral_mono_on hx
       (Chebyshev.intervalIntegrable_one_div_log_sq (by norm_num) (by linarith))
       hcont.intervalIntegrable fun t ht => ?_
     have hlt : 5 < log t := lt_of_lt_of_le hlog150 (log_le_log (by norm_num) ht.1)
@@ -622,15 +625,15 @@ private lemma int_inv_log_sq_150 {x : ℝ} (hx : 150 ≤ x) :
     dsimp [F]; positivity
   linarith
 
-private lemma theta_intervalIntegrable {a b : ℝ} (ha : 2 ≤ a) (hab : a ≤ b) :
+private lemma theta_intervalIntegrable {a b : ℝ} (hab : a ≤ b) (ha : 2 ≤ a := by norm_num) :
     IntervalIntegrable (fun t => θ t / (t * (log t) ^ 2)) MeasureTheory.volume a b :=
   (intervalIntegrable_iff_integrableOn_Icc_of_le hab).mpr
     ((Chebyshev.integrableOn_theta_div_id_mul_log_sq b).mono_set (Set.Icc_subset_Icc_left ha))
 
-private lemma pi_upper_150 {N : ℕ} (hN : 150 ≤ N) (hpi60 : Nat.primeCounting 60 = 17) :
-    (Nat.primeCounting N : ℝ) ≤
+private lemma pi_upper_150 {N : ℕ} (hN : 150 ≤ N) (hpi60 : primeCounting 60 = 17) :
+    (primeCounting N : ℝ) ≤
       8 + 1.106 * ((N : ℝ) / log N + N / (log N) ^ 2 + 5 * N / (log N) ^ 3) + 7 * log N := by
-  have hN150 : (150 : ℝ) ≤ N := by exact_mod_cast hN
+  have hN150 : (150 : ℝ) ≤ N := mod_cast hN
   have hlog60 : (4 : ℝ) < log 60 := by
     rw [show (60 : ℝ) = 2 * 2 * 3 * 5 by norm_num,
       log_mul (by norm_num) (by norm_num), log_mul (by norm_num) (by norm_num),
@@ -646,16 +649,16 @@ private lemma pi_upper_150 {N : ℕ} (hN : 150 ≤ N) (hpi60 : Nat.primeCounting
   have hpc60 := Chebyshev.primeCounting_eq_theta_div_log_add_integral (x := (60 : ℝ)) (by norm_num)
   rw [Nat.floor_natCast] at hpcN
   rw [show ⌊(60 : ℝ)⌋₊ = 60 by norm_num, hpi60] at hpc60
-  have hint_2_60 := theta_intervalIntegrable (a := 2) (b := 60) le_rfl (by norm_num)
-  have hint_60_150 := theta_intervalIntegrable (a := 60) (b := 150) (by norm_num) (by norm_num)
-  have hint_150_N := theta_intervalIntegrable (a := 150) (b := N) (by norm_num) hN150
-  have hint_60_N := theta_intervalIntegrable (a := 60) (b := N) (by norm_num) (by linarith)
-  have hsplit1 := intervalIntegral.integral_add_adjacent_intervals hint_2_60 hint_60_N
-  have hsplit2 := intervalIntegral.integral_add_adjacent_intervals hint_60_150 hint_150_N
+  have hint_2_60 := theta_intervalIntegrable (a := 2) (b := 60) (by norm_num) le_rfl
+  have hint_60_150 := theta_intervalIntegrable (a := 60) (b := 150) (by norm_num)
+  have hint_150_N := theta_intervalIntegrable (a := 150) (b := N) hN150
+  have hint_60_N := theta_intervalIntegrable (a := 60) (b := N) (by linarith)
+  have hsplit1 := integral_add_adjacent_intervals hint_2_60 hint_60_N
+  have hsplit2 := integral_add_adjacent_intervals hint_60_150 hint_150_N
   have hI1 : ∫ t in (60 : ℝ)..150, θ t / (t * (log t) ^ 2) ≤ 8 := by
     have hbound : ∫ t in (60 : ℝ)..150, θ t / (t * (log t) ^ 2) ≤
         ∫ _ in (60 : ℝ)..150, (log 4 / 16 : ℝ) := by
-      refine intervalIntegral.integral_mono_on (by norm_num) hint_60_150
+      refine integral_mono_on (by norm_num) hint_60_150
         intervalIntegrable_const fun t ht => ?_
       have htpos : (0 : ℝ) < t := by linarith [ht.1]
       have hth : θ t ≤ log 4 * t := Chebyshev.theta_le_log4_mul_x htpos.le
@@ -665,7 +668,7 @@ private lemma pi_upper_150 {N : ℕ} (hN : 150 ≤ N) (hpi60 : Nat.primeCounting
             div_le_div_of_nonneg_right hth (by positivity)
         _ = log 4 / (log t) ^ 2 := by field_simp
         _ ≤ log 4 / 16 := div_le_div_of_nonneg_left (log_nonneg (by norm_num)) (by norm_num) hsq
-    rw [intervalIntegral.integral_const, smul_eq_mul] at hbound
+    rw [integral_const, smul_eq_mul] at hbound
     have hl4 : log 4 < 1.387 := by
       rw [show (4 : ℝ) = 2 * 2 by norm_num, log_mul (by norm_num) (by norm_num)]
       linarith [log_two_lt_d9]
@@ -673,14 +676,14 @@ private lemma pi_upper_150 {N : ℕ} (hN : 150 ≤ N) (hpi60 : Nat.primeCounting
   have hI2 : ∫ t in (150 : ℝ)..N, θ t / (t * (log t) ^ 2) ≤
       1.106 * ((N : ℝ) / (log N) ^ 2 + 5 * N / (log N) ^ 3) + 3.5 * (log N - log 150) := by
     have hinv_int : IntervalIntegrable (fun t : ℝ => 3.5 * t⁻¹) MeasureTheory.volume 150 N :=
-      (intervalIntegral.intervalIntegrable_inv (fun t ht => by
+      (intervalIntegrable_inv (fun t ht => by
         rw [Set.uIcc_of_le hN150] at ht; simp only [id_eq]; linarith [ht.1]) continuousOn_id).const_mul 3.5
     have hlog_int : IntervalIntegrable (fun t : ℝ => 1.106 * (1 / (log t) ^ 2))
         MeasureTheory.volume 150 N :=
       (Chebyshev.intervalIntegrable_one_div_log_sq (by norm_num) (by linarith)).const_mul 1.106
     have hbound : ∫ t in (150 : ℝ)..N, θ t / (t * (log t) ^ 2) ≤
         ∫ t in (150 : ℝ)..N, (1.106 * (1 / (log t) ^ 2) + 3.5 * t⁻¹) := by
-      refine intervalIntegral.integral_mono_on hN150 hint_150_N (hlog_int.add hinv_int) fun t ht => ?_
+      refine integral_mono_on hN150 hint_150_N (hlog_int.add hinv_int) fun t ht => ?_
       have ht1 : 1 ≤ t := by linarith [ht.1]
       have ht0 : 0 < t := by linarith
       have hlt : 0 < log t := lt_trans (by norm_num) (lt_of_lt_of_le hlog150 (log_le_log (by norm_num) ht.1))
@@ -689,8 +692,8 @@ private lemma pi_upper_150 {N : ℕ} (hN : 150 ≤ N) (hpi60 : Nat.primeCounting
       calc θ t / (t * (log t) ^ 2) ≤ (1.106 * t + 3.5 * (log t) ^ 2) / (t * (log t) ^ 2) :=
             div_le_div_of_nonneg_right hth (by positivity)
         _ = 1.106 * (1 / (log t) ^ 2) + 3.5 * t⁻¹ := by field_simp
-    rw [intervalIntegral.integral_add hlog_int hinv_int, intervalIntegral.integral_const_mul,
-      intervalIntegral.integral_const_mul,
+    rw [integral_add hlog_int hinv_int, integral_const_mul,
+      integral_const_mul,
       integral_inv_of_pos (by norm_num) (by linarith), log_div (by linarith) (by norm_num)] at hbound
     have hF := mul_le_mul_of_nonneg_left (int_inv_log_sq_150 hN150) (by norm_num : (0 : ℝ) ≤ 1.106)
     exact le_trans hbound (add_le_add hF le_rfl)
@@ -710,13 +713,11 @@ private lemma pi_upper_150 {N : ℕ} (hN : 150 ≤ N) (hpi60 : Nat.primeCounting
       1.106 * (N : ℝ) / log N + 1.106 * ((N : ℝ) / (log N) ^ 2 + 5 * N / (log N) ^ 3) := by ring
   linarith only [hpcN, hpc60, hI1, hI2, hthN, hth60_nn, hlog150, hdist]
 
-private lemma log_pow_div_anti (p : ℕ) {a b : ℝ} (ha : exp p ≤ a) (hab : a ≤ b) :
+private lemma log_pow_div_anti (p : ℕ) {a b : ℝ} (hab : a ≤ b) (ha : exp p ≤ a := by simpa using he1) :
     (log b) ^ p / b ≤ (log a) ^ p / a := by
   have hanti : AntitoneOn (fun t => (log t) ^ p / t) (Set.Ici (exp p)) := by
     apply antitoneOn_of_deriv_nonpos (convex_Ici _)
-    · refine ((continuousOn_log.mono ?_).pow p).div continuousOn_id ?_
-      · intro t ht; exact ne_of_gt (lt_of_lt_of_le (exp_pos _) ht)
-      · intro t ht; exact ne_of_gt (lt_of_lt_of_le (exp_pos _) ht)
+    · refine ((continuousOn_log.mono ?_).pow p).div continuousOn_id ?_ <;> (intro t ht; exact ne_of_gt (lt_of_lt_of_le (exp_pos _) ht))
     · intro t ht
       have ht0 : 0 < t := lt_of_lt_of_le (exp_pos _) (le_of_lt (by simpa using ht))
       exact (((hasDerivAt_log ht0.ne').pow p).div (hasDerivAt_id t) ht0.ne').differentiableAt.differentiableWithinAt
@@ -744,19 +745,19 @@ private lemma theta_lower_30 {t : ℝ} (ht : 30 ≤ t) :
     0.9212 * t - 5 * log t - 3.318 * √t - 2.625 * (log t) ^ 2 ≤ θ t := by
   have ht0 : 0 < t := by linarith
   have hcp := Chebyshev.psi_sub_theta_le_psi_add_psi_add_psi t
-  have hsq1 : 1 ≤ √t := Real.one_le_sqrt.mpr (by linarith)
+  have hsq1 : 1 ≤ √t := one_le_sqrt.mpr (by linarith)
   have h13 : t ^ (3 : ℝ)⁻¹ ≤ t ^ (2 : ℝ)⁻¹ :=
-    Real.rpow_le_rpow_of_exponent_le (by linarith) (by norm_num)
+    rpow_le_rpow_of_exponent_le (by linarith) (by norm_num)
   have h15 : t ^ (5 : ℝ)⁻¹ ≤ t ^ (2 : ℝ)⁻¹ :=
-    Real.rpow_le_rpow_of_exponent_le (by linarith) (by norm_num)
+    rpow_le_rpow_of_exponent_le (by linarith) (by norm_num)
   have h3psi : ψ t - θ t ≤ 3 * ψ √t := by
     have h1 := psi_mono h13
     have h2 := psi_mono h15
-    have hsq : √t = t ^ (2 : ℝ)⁻¹ := by rw [Real.sqrt_eq_rpow, one_div]
+    have hsq : √t = t ^ (2 : ℝ)⁻¹ := by rw [sqrt_eq_rpow, one_div]
     rw [hsq]
     linarith
   have hup := psi_upper hsq1
-  rw [Real.log_sqrt ht0.le] at hup
+  rw [log_sqrt ht0.le] at hup
   have hlo := psi_lower ht
   linarith
 
@@ -767,14 +768,14 @@ private lemma theta_ge_065 {t : ℝ} (ht : 1000 ≤ t) : 0.65 * t ≤ θ t := by
       log_pow, log_pow]
     have := log_two_lt_d9; have := log_five_lt_d9; push_cast; linarith
   have he1 : exp 1 ≤ (1000 : ℝ) := by
-    have := Real.exp_one_lt_d9; linarith
+    have := exp_one_lt_d9; linarith
   have he2 : exp 2 ≤ (1000 : ℝ) := by
-    rw [show (2 : ℝ) = 1 + 1 by norm_num, Real.exp_add]
-    have := Real.exp_one_lt_d9; nlinarith [exp_pos 1]
+    rw [show (2 : ℝ) = 1 + 1 by norm_num, exp_add]
+    have := exp_one_lt_d9; nlinarith [exp_pos 1]
   have h1 : log t / t ≤ log 1000 / 1000 := by
-    simpa using log_pow_div_anti 1 (by simpa using he1) ht
+    simpa using log_pow_div_anti 1 ht
   have h2 : (log t) ^ 2 / t ≤ (log 1000) ^ 2 / 1000 := by
-    simpa using log_pow_div_anti 2 (by simpa using he2) ht
+    simpa using log_pow_div_anti 2 ht (by simpa using he2)
   have ht0 : 0 < t := by linarith
   have hlogt : log t ≤ 0.00691 * t := by
     have := (div_le_iff₀ ht0).mp h1; nlinarith
@@ -784,29 +785,29 @@ private lemma theta_ge_065 {t : ℝ} (ht : 1000 ≤ t) : 0.65 * t ≤ θ t := by
     nlinarith
   have hsqt : √t ≤ 0.032 * t := by
     have h31 : (31.25 : ℝ) ≤ √t := by
-      rw [Real.le_sqrt (by norm_num) ht0.le]; norm_num; linarith
-    have hsq : √t * √t = t := Real.mul_self_sqrt ht0.le
+      rw [le_sqrt (by norm_num) ht0.le]; norm_num; linarith
+    have hsq : √t * √t = t := mul_self_sqrt ht0.le
     nlinarith
   linarith
 
 private lemma pi_lower_1000 {N : ℕ} (hN : 1000 ≤ N) :
     (0.9212 * (N : ℝ) - 5 * log N - 3.318 * √N - 2.625 * (log N) ^ 2) / log N +
-      0.65 * ((N : ℝ) - 1000) / (log N) ^ 2 ≤ (Nat.primeCounting N : ℝ) := by
-  have hN1000 : (1000 : ℝ) ≤ N := by exact_mod_cast hN
+      0.65 * ((N : ℝ) - 1000) / (log N) ^ 2 ≤ (primeCounting N : ℝ) := by
+  have hN1000 : (1000 : ℝ) ≤ N := mod_cast hN
   have hlogN : 0 < log N := log_pos (by linarith)
   have hpc := Chebyshev.primeCounting_eq_theta_div_log_add_integral (x := (N : ℝ)) (by linarith)
   rw [Nat.floor_natCast] at hpc
-  have hint_2_1000 := theta_intervalIntegrable (a := 2) (b := 1000) le_rfl (by norm_num)
-  have hint_1000_N := theta_intervalIntegrable (a := 1000) (b := N) (by norm_num) hN1000
-  have hsplit := intervalIntegral.integral_add_adjacent_intervals hint_2_1000 hint_1000_N
+  have hint_2_1000 := theta_intervalIntegrable (a := 2) (b := 1000) (by norm_num) le_rfl
+  have hint_1000_N := theta_intervalIntegrable (a := 1000) (b := N) hN1000
+  have hsplit := integral_add_adjacent_intervals hint_2_1000 hint_1000_N
   have hI1_nn : 0 ≤ ∫ t in (2 : ℝ)..1000, θ t / (t * (log t) ^ 2) :=
-    intervalIntegral.integral_nonneg (by norm_num) fun t ht =>
+    integral_nonneg (by norm_num) fun t ht =>
       div_nonneg (Chebyshev.theta_nonneg t) (mul_nonneg (by linarith [ht.1]) (sq_nonneg _))
   have hI2 : 0.65 * ((N : ℝ) - 1000) / (log N) ^ 2 ≤
       ∫ t in (1000 : ℝ)..N, θ t / (t * (log t) ^ 2) := by
     have hbound : ∫ _ in (1000 : ℝ)..N, (0.65 / (log N) ^ 2 : ℝ) ≤
         ∫ t in (1000 : ℝ)..N, θ t / (t * (log t) ^ 2) := by
-      refine intervalIntegral.integral_mono_on hN1000 intervalIntegrable_const hint_1000_N fun t ht => ?_
+      refine integral_mono_on hN1000 intervalIntegrable_const hint_1000_N fun t ht => ?_
       have ht0 : 0 < t := by linarith [ht.1]
       have hlt_pos : 0 < log t := log_pos (by linarith [ht.1])
       have hlt_le : log t ≤ log N := log_le_log ht0 ht.2
@@ -816,7 +817,7 @@ private lemma pi_lower_1000 {N : ℕ} (hN : 1000 ≤ N) :
         _ = (0.65 * t) / (t * (log t) ^ 2) := by field_simp
         _ ≤ θ t / (t * (log t) ^ 2) :=
             div_le_div_of_nonneg_right (theta_ge_065 ht.1) (by positivity)
-    rw [intervalIntegral.integral_const, smul_eq_mul] at hbound
+    rw [integral_const, smul_eq_mul] at hbound
     exact le_trans (le_of_eq (by ring)) hbound
   have hth := div_le_div_of_nonneg_right (theta_lower_30 (by linarith : (30 : ℝ) ≤ N)) hlogN.le
   rw [← hsplit] at hpc
@@ -828,44 +829,44 @@ private lemma pi_lower_1000 {N : ℕ} (hN : 1000 ≤ N) :
 
 private lemma case_n_eq_1 {m : ℕ} : a 1 ≤ (f 1 m : WithTop ℤ) := by
   apply a_le_f_of_nat_ineq le_rfl le_rfl
-  have h1 : Nat.primeCounting 1 = 0 := by decide
+  have h1 : primeCounting 1 = 0 := by decide
   simp [h1]
 
 private lemma case_n_eq_2 {m : ℕ} (hm : 2 < m) : a 2 ≤ (f 2 m : WithTop ℤ) := by
   apply a_le_f_of_nat_ineq le_rfl (by omega : 1 ≤ 2)
-  have h2 : Nat.primeCounting 2 = 1 := by decide
-  have h1 : Nat.primeCounting 1 = 0 := by decide
+  have h2 : primeCounting 2 = 1 := by decide
+  have h1 : primeCounting 1 = 0 := by decide
   rw [mul_one, h2, h1, mul_zero, add_zero, one_mul]
   obtain ⟨p, hp, hmp, hp2m⟩ := Nat.exists_prime_lt_and_le_two_mul m (by omega)
-  have hpc : ∀ k, Nat.primeCounting k = ((Finset.range (k + 1)).filter Nat.Prime).card := fun k => by
-    unfold Nat.primeCounting Nat.primeCounting'; rw [Nat.count_eq_card_filter_range]
+  have hpc : ∀ k, primeCounting k = ((range (k + 1)).filter Nat.Prime).card := fun k => by
+    unfold primeCounting Nat.primeCounting'; rw [Nat.count_eq_card_filter_range]
   rw [hpc (2 * m), hpc m]
-  have hsub : insert p ((Finset.range (m + 1)).filter Nat.Prime) ⊆
-      (Finset.range (2 * m + 1)).filter Nat.Prime := by
+  have hsub : insert p ((range (m + 1)).filter Nat.Prime) ⊆
+      (range (2 * m + 1)).filter Nat.Prime := by
     intro q hq
     simp only [mem_insert, mem_filter, mem_range] at hq ⊢
     rcases hq with rfl | ⟨hq1, hq2⟩
     · exact ⟨by omega, hp⟩
     · exact ⟨by omega, hq2⟩
-  have hnotmem : p ∉ (Finset.range (m + 1)).filter Nat.Prime := by
+  have hnotmem : p ∉ (range (m + 1)).filter Nat.Prime := by
     simp only [mem_filter, mem_range, not_and]; intro h; omega
-  have := Finset.card_le_card hsub
-  rw [Finset.card_insert_of_notMem hnotmem] at this
+  have := card_le_card hsub
+  rw [card_insert_of_notMem hnotmem] at this
   omega
 
 private lemma exp_three_le_21 : exp 3 ≤ (21 : ℝ) := by
-  rw [show (3 : ℝ) = 1 + 1 + 1 by norm_num, Real.exp_add, Real.exp_add]
-  have := Real.exp_one_lt_d9; nlinarith [exp_pos 1]
+  rw [show (3 : ℝ) = 1 + 1 + 1 by norm_num, exp_add, exp_add]
+  have := exp_one_lt_d9; nlinarith [exp_pos 1]
 
 private lemma pi_upper_linear {m M : ℕ} (hM : 150 ≤ M) (hm : M ≤ m)
-    (hpi60 : Nat.primeCounting 60 = 17)
+    (hpi60 : primeCounting 60 = 17)
     {lM_lo lM_hi d2 : ℝ} (hlM_lo : lM_lo ≤ log M) (hlM_hi : log M ≤ lM_hi)
     (hlM_pos : 0 < lM_lo)
-    (hd2 : 1.106 + 5.53 / lM_lo + (9 * lM_hi ^ 2 + 7 * lM_hi ^ 3) / M ≤ d2) :
-    (Nat.primeCounting m : ℝ) + 1 ≤ (1.106 + d2 / log m) * (m : ℝ) / log m := by
+    (hd2 : 1.106 + 5.53 / lM_lo + (9 * lM_hi ^ 2 + 7 * lM_hi ^ 3) / M ≤ d2 := by norm_num) :
+    (primeCounting m : ℝ) + 1 ≤ (1.106 + d2 / log m) * (m : ℝ) / log m := by
   have hm150 : 150 ≤ m := le_trans hM hm
   have hup := pi_upper_150 hm150 hpi60
-  have hMm : (M : ℝ) ≤ m := by exact_mod_cast hm
+  have hMm : (M : ℝ) ≤ m := mod_cast hm
   have hm_pos : (0 : ℝ) < m := by positivity
   have hM_pos : (0 : ℝ) < M := by positivity
   have hlogm_ge : lM_lo ≤ log m := le_trans hlM_lo (log_le_log hM_pos hMm)
@@ -877,12 +878,12 @@ private lemma pi_upper_linear {m M : ℕ} (hM : 150 ≤ M) (hm : M ≤ m)
     linarith
   have he3 : exp 3 ≤ (M : ℝ) := le_trans exp_three_le_21 (by exact_mod_cast (show 21 ≤ M by omega))
   have hsq : (log m) ^ 2 / m ≤ lM_hi ^ 2 / M := by
-    have h1 := log_pow_div_anti 2 (by simpa using he2) hMm
+    have h1 := log_pow_div_anti 2 hMm (by simpa using he2)
     have hlogM_nn : 0 ≤ log M := log_nonneg (by exact_mod_cast (show 1 ≤ M by omega))
     have h2 : (log M) ^ 2 ≤ lM_hi ^ 2 := by nlinarith
     exact le_trans h1 (div_le_div_of_nonneg_right h2 hM_pos.le)
   have hcu : (log m) ^ 3 / m ≤ lM_hi ^ 3 / M := by
-    have h1 := log_pow_div_anti 3 (by simpa using he3) hMm
+    have h1 := log_pow_div_anti 3 hMm (by simpa using he3)
     have hlogM_nn : 0 ≤ log M := log_nonneg (by exact_mod_cast (show 1 ≤ M by omega))
     have h2 : (log M) ^ 3 ≤ lM_hi ^ 3 := pow_le_pow_left₀ hlogM_nn hlM_hi 3
     exact le_trans h1 (div_le_div_of_nonneg_right h2 hM_pos.le)
@@ -906,30 +907,30 @@ private lemma pi_lower_linear {N Nmin : ℕ} (hNmin : 1000 ≤ Nmin) (hN : Nmin 
     (hsN_pos : 0 < sN_lo)
     (hc1 : c1 ≤ 0.9212 - (5 * lN_hi + 2.625 * lN_hi ^ 2) / Nmin - 3.318 / sN_lo)
     (hc2 : c2 ≤ 0.65 * (1 - 1000 / (Nmin : ℝ))) :
-    (c1 + c2 / log N) * (N : ℝ) / log N ≤ (Nat.primeCounting N : ℝ) := by
+    (c1 + c2 / log N) * (N : ℝ) / log N ≤ (primeCounting N : ℝ) := by
   have hlo := pi_lower_1000 (le_trans hNmin hN)
-  have hNle : (Nmin : ℝ) ≤ N := by exact_mod_cast hN
+  have hNle : (Nmin : ℝ) ≤ N := mod_cast hN
   have hNmin_pos : (0 : ℝ) < Nmin := by exact_mod_cast (show 0 < Nmin by omega)
   have hN_pos : (0 : ℝ) < N := lt_of_lt_of_le hNmin_pos hNle
   have hlogN_pos : 0 < log N := log_pos (by linarith [show (1000 : ℝ) ≤ Nmin by exact_mod_cast hNmin])
   have he1 : exp 1 ≤ (Nmin : ℝ) := by
-    have := Real.exp_one_lt_d9
-    have : (1000 : ℝ) ≤ Nmin := by exact_mod_cast hNmin
+    have := exp_one_lt_d9
+    have : (1000 : ℝ) ≤ Nmin := mod_cast hNmin
     linarith
   have he2 : exp 2 ≤ (Nmin : ℝ) := by
     have := exp_three_le_21
     have h23 : exp 2 ≤ exp 3 := exp_le_exp.mpr (by norm_num)
-    have : (1000 : ℝ) ≤ Nmin := by exact_mod_cast hNmin
+    have : (1000 : ℝ) ≤ Nmin := mod_cast hNmin
     linarith
   have hlogMin_nn : 0 ≤ log Nmin := log_nonneg (by exact_mod_cast (show 1 ≤ Nmin by omega))
   have h1 : log N / N ≤ lN_hi / Nmin :=
-    le_trans (by simpa using log_pow_div_anti 1 (by simpa using he1) hNle)
+    le_trans (by simpa using log_pow_div_anti 1 hNle)
       (div_le_div_of_nonneg_right hlN_hi hNmin_pos.le)
   have h2 : (log N) ^ 2 / N ≤ lN_hi ^ 2 / Nmin :=
-    le_trans (by simpa using log_pow_div_anti 2 (by simpa using he2) hNle)
+    le_trans (by simpa using log_pow_div_anti 2 hNle (by simpa using he2))
       (div_le_div_of_nonneg_right (by nlinarith) hNmin_pos.le)
   have hsq : 1 / √N ≤ 1 / sN_lo :=
-    div_le_div_of_nonneg_left (by norm_num) hsN_pos (le_trans hsN_lo (Real.sqrt_le_sqrt hNle))
+    div_le_div_of_nonneg_left (by norm_num) hsN_pos (le_trans hsN_lo (sqrt_le_sqrt hNle))
   have h1000 : 1 - 1000 / (Nmin : ℝ) ≤ 1 - 1000 / (N : ℝ) := by
     have := div_le_div_of_nonneg_left (by norm_num : (0 : ℝ) ≤ 1000) hNmin_pos hNle
     linarith
@@ -943,8 +944,8 @@ private lemma pi_lower_linear {N Nmin : ℕ} (hNmin : 1000 ≤ Nmin) (hN : Nmin 
   have hc2' : c2 ≤ 0.65 * (1 - 1000 / (N : ℝ)) := by linarith only [hc2, h1000]
   have hmul1 := mul_le_mul_of_nonneg_right hc1' (show 0 ≤ (N : ℝ) / log N by positivity)
   have hmul2 := mul_le_mul_of_nonneg_right hc2' (show 0 ≤ (N : ℝ) / (log N) ^ 2 by positivity)
-  have hsqN : √N * √N = (N : ℝ) := Real.mul_self_sqrt hN_pos.le
-  have hsq_pos : 0 < √N := Real.sqrt_pos.mpr hN_pos
+  have hsqN : √N * √N = (N : ℝ) := mul_self_sqrt hN_pos.le
+  have hsq_pos : 0 < √N := sqrt_pos.mpr hN_pos
   have heq1 : (0.9212 - 5 * (log N / N) - 3.318 * (1 / √N) - 2.625 * ((log N) ^ 2 / N)) *
       ((N : ℝ) / log N) =
       (0.9212 * N - 5 * log N - 3.318 * √N - 2.625 * (log N) ^ 2) / log N := by
@@ -966,7 +967,7 @@ private lemma pi_lower_linear {N Nmin : ℕ} (hNmin : 1000 ≤ Nmin) (hN : Nmin 
   linarith only [hlo, hmul1, hmul2, heq1, heq2, heqL]
 
 private lemma case_n_ge_1200 {n m : ℕ} (hn : 1200 ≤ n) (hnm : n < m)
-    (hpi60 : Nat.primeCounting 60 = 17) : a n ≤ (f n m : WithTop ℤ) := by
+    (hpi60 : primeCounting 60 = 17) : a n ≤ (f n m : WithTop ℤ) := by
   apply a_le_f_of_pi_add_one (by omega)
   have hl1200_lo : (7.09 : ℝ) ≤ log (1200 : ℕ) := by
     rw [show ((1200 : ℕ) : ℝ) = 2 ^ 4 * 3 * 5 ^ 2 by norm_num,
@@ -978,10 +979,10 @@ private lemma case_n_ge_1200 {n m : ℕ} (hn : 1200 ≤ n) (hnm : n < m)
       log_mul (by norm_num) (by norm_num), log_mul (by norm_num) (by norm_num),
       log_pow, log_pow]
     have := log_two_lt_d9; have := log_three_lt_d9; have := log_five_lt_d9; push_cast; linarith
-  have hup_gen : ∀ k : ℕ, 1200 ≤ k → (Nat.primeCounting k : ℝ) + 1 ≤ 1.73 * (k : ℝ) / log k := by
+  have hup_gen : ∀ k : ℕ, 1200 ≤ k → (primeCounting k : ℝ) + 1 ≤ 1.73 * (k : ℝ) / log k := by
     intro k hk
     have h1 := pi_upper_linear (M := 1200) (by omega) hk hpi60 hl1200_lo hl1200_hi
-      (by norm_num) (d2 := 4.4) (by norm_num)
+      (by norm_num) (d2 := 4.4)
     have hlk : (7.09 : ℝ) ≤ log k := le_trans hl1200_lo (log_le_log (by norm_num) (by exact_mod_cast hk))
     have hcoeff : 1.106 + 4.4 / log k ≤ 1.73 := by
       have : 4.4 / log k ≤ 4.4 / 7.09 := div_le_div_of_nonneg_left (by norm_num) (by norm_num) hlk
@@ -993,17 +994,17 @@ private lemma case_n_ge_1200 {n m : ℕ} (hn : 1200 ≤ n) (hnm : n < m)
   have hpn := hup_gen n hn
   have hpm := hup_gen m (by omega)
   have hnm_ge : (1200 * 1200 : ℕ) ≤ n * m := Nat.mul_le_mul hn (by omega)
-  have hnm_lo : (0.92 : ℝ) * ((n * m : ℕ) : ℝ) / log ((n * m : ℕ) : ℝ) ≤ Nat.primeCounting (n * m) := by
+  have hnm_lo : (0.92 : ℝ) * ((n * m : ℕ) : ℝ) / log ((n * m : ℕ) : ℝ) ≤ primeCounting (n * m) := by
     have hpsi := psi_lower (x := ((n * m : ℕ) : ℝ)) (by exact_mod_cast (show 30 ≤ n * m by nlinarith))
     have hle := Chebyshev.psi_le_primeCounting_mul_log (n * m)
     have hlpos : 0 < log ((n * m : ℕ) : ℝ) := log_pos (by exact_mod_cast (show 1 < n * m by nlinarith))
     have he1 : exp 1 ≤ ((1200 * 1200 : ℕ) : ℝ) := by
-      have := Real.exp_one_lt_d9; norm_num; linarith
+      have := exp_one_lt_d9; norm_num; linarith
     have hlogdiv : log ((n * m : ℕ) : ℝ) / ((n * m : ℕ) : ℝ) ≤
         log ((1200 * 1200 : ℕ) : ℝ) / ((1200 * 1200 : ℕ) : ℝ) := by
-      simpa using log_pow_div_anti 1 (by simpa using he1) (by exact_mod_cast hnm_ge)
+      simpa using log_pow_div_anti 1 (by exact_mod_cast hnm_ge)
     have hlog144 : log ((1200 * 1200 : ℕ) : ℝ) ≤ 14.2 := by
-      rw [Nat.cast_mul, log_mul (by norm_num) (by norm_num)]; linarith
+      rw [cast_mul, log_mul (by norm_num) (by norm_num)]; linarith
     have h5log : 5 * log ((n * m : ℕ) : ℝ) ≤ 0.0012 * ((n * m : ℕ) : ℝ) := by
       have hnm_pos : (0 : ℝ) < ((n * m : ℕ) : ℝ) := by positivity
       have h := (div_le_iff₀ hnm_pos).mp hlogdiv
@@ -1013,16 +1014,16 @@ private lemma case_n_ge_1200 {n m : ℕ} (hn : 1200 ≤ n) (hnm : n < m)
     rw [div_le_iff₀ hlpos]; linarith
   have hln : (7.09 : ℝ) ≤ log n := le_trans hl1200_lo (log_le_log (by norm_num) (by exact_mod_cast hn))
   have hlm : (7.09 : ℝ) ≤ log m := le_trans hl1200_lo (log_le_log (by norm_num) (by exact_mod_cast (show 1200 ≤ m by omega)))
-  have hreal : (Nat.primeCounting n : ℝ) * ((Nat.primeCounting m : ℝ) + 1) ≤
-      (Nat.primeCounting (n * m) : ℝ) := by
-    have h1 : (Nat.primeCounting n : ℝ) * ((Nat.primeCounting m : ℝ) + 1) ≤
+  have hreal : (primeCounting n : ℝ) * ((primeCounting m : ℝ) + 1) ≤
+      (primeCounting (n * m) : ℝ) := by
+    have h1 : (primeCounting n : ℝ) * ((primeCounting m : ℝ) + 1) ≤
         (1.73 * (n : ℝ) / log n) * (1.73 * (m : ℝ) / log m) :=
       mul_le_mul (by linarith) hpm (by positivity) (by positivity)
     have h2 : (1.73 * (n : ℝ) / log n) * (1.73 * (m : ℝ) / log m) ≤
         0.92 * ((n * m : ℕ) : ℝ) / log ((n * m : ℕ) : ℝ) := by
       have hn_ne : (n : ℝ) ≠ 0 := by exact_mod_cast (show n ≠ 0 by omega)
       have hm_ne : (m : ℝ) ≠ 0 := by exact_mod_cast (show m ≠ 0 by omega)
-      rw [Nat.cast_mul, log_mul hn_ne hm_ne]
+      rw [cast_mul, log_mul hn_ne hm_ne]
       rw [div_mul_div_comm, div_le_div_iff₀ (by positivity) (by positivity)]
       have hquad : 1.73 * 1.73 * (log n + log m) ≤ 0.92 * (log n * log m) := by nlinarith only [hln, hlm]
       have hnm_nn : (0 : ℝ) ≤ (n : ℝ) * m := by positivity
@@ -1031,7 +1032,7 @@ private lemma case_n_ge_1200 {n m : ℕ} (hn : 1200 ≤ n) (hnm : n < m)
   exact_mod_cast hreal
 
 private lemma case_400_1199 {n m : ℕ} (hn400 : 400 ≤ n) (hnm : n < m)
-    (hpi60 : Nat.primeCounting 60 = 17) (hr : (Nat.primeCounting n : ℝ) ≤ 0.198 * n) :
+    (hpi60 : primeCounting 60 = 17) (hr : (primeCounting n : ℝ) ≤ 0.198 * n) :
     a n ≤ (f n m : WithTop ℤ) := by
   apply a_le_f_of_pi_add_one (by omega)
   have hl2 := log_two_gt_d9; have hl2' := log_two_lt_d9; have hl5 := log_five_gt_d9; have hl5' := log_five_lt_d9
@@ -1045,17 +1046,17 @@ private lemma case_400_1199 {n m : ℕ} (hn400 : 400 ≤ n) (hnm : n < m)
     rw [show ((160000 : ℕ) : ℝ) = 2 ^ 8 * 5 ^ 4 by norm_num, log_mul (by norm_num) (by norm_num),
       log_pow, log_pow]; push_cast; linarith
   have hup := pi_upper_linear (M := 400) (by omega) (by omega : 400 ≤ m) hpi60 hl400_lo hl400_hi
-    (by norm_num) (d2 := 6.7) (by norm_num)
+    (by norm_num) (d2 := 6.7)
   have hlo := pi_lower_linear (Nmin := 160000) (by omega) (by nlinarith : 160000 ≤ n * m)
-    hl160k (sN_lo := 400) (by rw [Real.le_sqrt (by norm_num) (by norm_num)]; norm_num) (by norm_num)
+    hl160k (sN_lo := 400) (by rw [le_sqrt (by norm_num) (by norm_num)]; norm_num) (by norm_num)
     (c1 := 0.91) (by norm_num) (c2 := 0) (by norm_num)
   have hlm_ge : (5.991 : ℝ) ≤ log m := le_trans hl400_lo (log_le_log (by norm_num) (by exact_mod_cast (show 400 ≤ m by omega)))
   have hln_le : log n ≤ log m := log_le_log (by positivity) (by exact_mod_cast hnm.le)
   have hn_ne : (n : ℝ) ≠ 0 := by exact_mod_cast (show n ≠ 0 by omega)
   have hm_ne : (m : ℝ) ≠ 0 := by exact_mod_cast (show m ≠ 0 by omega)
-  have hreal : (Nat.primeCounting n : ℝ) * ((Nat.primeCounting m : ℝ) + 1) ≤
-      (Nat.primeCounting (n * m) : ℝ) := by
-    have h1 : (Nat.primeCounting n : ℝ) * ((Nat.primeCounting m : ℝ) + 1) ≤
+  have hreal : (primeCounting n : ℝ) * ((primeCounting m : ℝ) + 1) ≤
+      (primeCounting (n * m) : ℝ) := by
+    have h1 : (primeCounting n : ℝ) * ((primeCounting m : ℝ) + 1) ≤
         (0.198 * n) * ((1.106 + 6.7 / log m) * m / log m) :=
       mul_le_mul hr hup (by positivity) (by positivity)
     have hcoeff : 0.198 * (1.106 + 6.7 / log m) * 2 ≤ 0.91 := by
@@ -1063,7 +1064,7 @@ private lemma case_400_1199 {n m : ℕ} (hn400 : 400 ≤ n) (hnm : n < m)
       linarith
     have h2 : (0.198 * n) * ((1.106 + 6.7 / log m) * m / log m) ≤
         0.91 * ((n * m : ℕ) : ℝ) / log ((n * m : ℕ) : ℝ) := by
-      rw [Nat.cast_mul, log_mul hn_ne hm_ne]
+      rw [cast_mul, log_mul hn_ne hm_ne]
       have hlnm_le : log n + log m ≤ 2 * log m := by linarith
       have hdiv : 1 / (2 * log m) ≤ 1 / (log n + log m) :=
         div_le_div_of_nonneg_left (by norm_num)
@@ -1080,26 +1081,26 @@ private lemma case_400_1199 {n m : ℕ} (hn400 : 400 ≤ n) (hnm : n < m)
     linarith only [h1, h2, hlo]
   exact_mod_cast hreal
 
-private lemma asymptotic_bucket {n m M Nmin : ℕ} (hn : 1 ≤ n)
-    (hM : 150 ≤ M) (hm : M ≤ m) (hNmin : 1000 ≤ Nmin) (hN : Nmin ≤ n * m)
-    (hpi60 : Nat.primeCounting 60 = 17)
+private lemma asymptotic_bucket {n m M Nmin : ℕ}
+    (hM : 150 ≤ M) (hm : M ≤ m) (hN : Nmin ≤ n * m)
+    (hpi60 : primeCounting 60 = 17)
     {r lN_hi lM_lo lM_hi lNmin_hi sN_lo c1 c2 d2 : ℝ}
-    (hr : (Nat.primeCounting n : ℝ) ≤ r * n) (hr_nn : 0 ≤ r)
-    (hlN_hi : log n ≤ lN_hi) (hlM_lo : lM_lo ≤ log M) (hlM_hi : log M ≤ lM_hi)
-    (hlM_pos : 0 < lM_lo)
-    (hlNmin_hi : log Nmin ≤ lNmin_hi) (hsN_lo : sN_lo ≤ √Nmin) (hsN_pos : 0 < sN_lo)
-    (hd2 : 1.106 + 5.53 / lM_lo + (9 * lM_hi ^ 2 + 7 * lM_hi ^ 3) / M ≤ d2)
-    (hc1 : c1 ≤ 0.9212 - (5 * lNmin_hi + 2.625 * lNmin_hi ^ 2) / Nmin - 3.318 / sN_lo)
-    (hc2 : c2 ≤ 0.65 * (1 - 1000 / (Nmin : ℝ)))
-    (hd2_nn : 0 ≤ d2) (hc2_nn : 0 ≤ c2)
-    (ha3 : 0 ≤ c1 - r * 1.106)
-    (hP2 : 0 ≤ 3 * (c1 - r * 1.106) * lM_lo + (c1 * lN_hi + c2 - r * (2 * 1.106 * lN_hi + d2)))
+    (hr : (primeCounting n : ℝ) ≤ r * n)
+    (hlN_hi : log n ≤ lN_hi := by push_cast at hN; linarith) (hn : 1 ≤ n := by omega) (hNmin : 1000 ≤ Nmin := by omega) (hr_nn : 0 ≤ r := by norm_num) (hlM_lo : lM_lo ≤ log M := by push_cast at hM; linarith) (hlM_hi : log M ≤ lM_hi := by push_cast at hM; linarith)
+    (hlM_pos : 0 < lM_lo := by norm_num)
+    (hlNmin_hi : log Nmin ≤ lNmin_hi := by push_cast at hNm; linarith) (hsN_lo : sN_lo ≤ √Nmin := by rw [le_sqrt (by norm_num) (by norm_num)]; norm_num) (hsN_pos : 0 < sN_lo := by norm_num)
+    (hd2 : 1.106 + 5.53 / lM_lo + (9 * lM_hi ^ 2 + 7 * lM_hi ^ 3) / M ≤ d2 := by norm_num)
+    (hc1 : c1 ≤ 0.9212 - (5 * lNmin_hi + 2.625 * lNmin_hi ^ 2) / Nmin - 3.318 / sN_lo := by norm_num)
+    (hc2 : c2 ≤ 0.65 * (1 - 1000 / (Nmin : ℝ)) := by norm_num)
+    (hd2_nn : 0 ≤ d2 := by norm_num) (hc2_nn : 0 ≤ c2 := by norm_num)
+    (ha3 : 0 ≤ c1 - r * 1.106 := by norm_num)
+    (hP2 : 0 ≤ 3 * (c1 - r * 1.106) * lM_lo + (c1 * lN_hi + c2 - r * (2 * 1.106 * lN_hi + d2)) := by norm_num)
     (hP1 : 0 ≤ 3 * (c1 - r * 1.106) * lM_lo ^ 2 +
       2 * (c1 * lN_hi + c2 - r * (2 * 1.106 * lN_hi + d2)) * lM_lo -
-      r * (1.106 * lN_hi ^ 2 + 2 * d2 * lN_hi))
+      r * (1.106 * lN_hi ^ 2 + 2 * d2 * lN_hi) := by norm_num)
     (hP0 : 0 ≤ (c1 - r * 1.106) * lM_lo ^ 3 +
       (c1 * lN_hi + c2 - r * (2 * 1.106 * lN_hi + d2)) * lM_lo ^ 2 -
-      r * (1.106 * lN_hi ^ 2 + 2 * d2 * lN_hi) * lM_lo - r * d2 * lN_hi ^ 2) :
+      r * (1.106 * lN_hi ^ 2 + 2 * d2 * lN_hi) * lM_lo - r * d2 * lN_hi ^ 2 := by norm_num) :
     a n ≤ (f n m : WithTop ℤ) := by
   apply a_le_f_of_pi_add_one hn
   have hup := pi_upper_linear hM hm hpi60 hlM_lo hlM_hi hlM_pos hd2
@@ -1109,14 +1110,14 @@ private lemma asymptotic_bucket {n m M Nmin : ℕ} (hn : 1 ≤ n)
   have hlm_pos : 0 < log m := lt_of_lt_of_le hlM_pos hlm_ge
   have hn_ne : (n : ℝ) ≠ 0 := by exact_mod_cast (show n ≠ 0 by omega)
   have hm_ne : (m : ℝ) ≠ 0 := by exact_mod_cast (show m ≠ 0 by omega)
-  have hreal : (Nat.primeCounting n : ℝ) * ((Nat.primeCounting m : ℝ) + 1) ≤
-      (Nat.primeCounting (n * m) : ℝ) := by
-    have h1 : (Nat.primeCounting n : ℝ) * ((Nat.primeCounting m : ℝ) + 1) ≤
+  have hreal : (primeCounting n : ℝ) * ((primeCounting m : ℝ) + 1) ≤
+      (primeCounting (n * m) : ℝ) := by
+    have h1 : (primeCounting n : ℝ) * ((primeCounting m : ℝ) + 1) ≤
         (r * n) * ((1.106 + d2 / log m) * m / log m) :=
       mul_le_mul hr hup (by positivity) (by positivity)
     have h2 : (r * n) * ((1.106 + d2 / log m) * m / log m) ≤
         (c1 + c2 / log ((n * m : ℕ) : ℝ)) * ((n * m : ℕ) : ℝ) / log ((n * m : ℕ) : ℝ) := by
-      rw [Nat.cast_mul, log_mul hn_ne hm_ne]
+      rw [cast_mul, log_mul hn_ne hm_ne]
       have hnm_nn : (0 : ℝ) ≤ (n : ℝ) * m := by positivity
       have hsum_pos : 0 < log n + log m := by linarith
       have hsum_hi_pos : 0 < lN_hi + log m := by linarith
@@ -1169,9 +1170,9 @@ private def repMask (step count : ℕ) : ℕ :=
   ((1 <<< (step * count)) - 1) / ((1 <<< step) - 1)
 
 private lemma repMask_eq_sum (step count : ℕ) (hs : 0 < step) :
-    repMask step count = ∑ j ∈ Finset.range count, 2 ^ (step * j) := by
+    repMask step count = ∑ j ∈ range count, 2 ^ (step * j) := by
   unfold repMask
-  rw [Nat.shiftLeft_eq, Nat.shiftLeft_eq, one_mul, one_mul]
+  rw [shiftLeft_eq, shiftLeft_eq, one_mul, one_mul]
   have hpos : 0 < 2 ^ step - 1 := by
     have : 2 ≤ 2 ^ step := le_trans (by norm_num) (Nat.pow_le_pow_right (by omega) hs)
     omega
@@ -1186,25 +1187,25 @@ private lemma repMask_eq_sum (step count : ℕ) (hs : 0 < step) :
       rw [← pow_add, mul_add, mul_one]
     zify [h1, h2, Nat.one_le_two_pow]
     have hmulZ : ((2 ^ (step * m) : ℕ) : ℤ) * ((2 ^ step : ℕ) : ℤ) =
-        ((2 ^ (step * (m + 1)) : ℕ) : ℤ) := by exact_mod_cast hmul
+        ((2 ^ (step * (m + 1)) : ℕ) : ℤ) := mod_cast hmul
     linarith
 
 private lemma testBit_add_mul_two_pow {a b M k : ℕ} (ha : a < 2 ^ M) :
     (a + b * 2 ^ M).testBit k = if k < M then a.testBit k else b.testBit (k - M) := by
   by_cases hk : k < M
-  · rw [if_pos hk, Nat.testBit, Nat.shiftRight_eq_div_pow]
+  · rw [if_pos hk, testBit, shiftRight_eq_div_pow]
     have hsplit : M = k + (M - k) := by omega
     have hd : (a + b * 2 ^ M) / 2 ^ k = a / 2 ^ k + b * 2 ^ (M - k) := by
       conv_lhs => rw [hsplit, pow_add, show b * (2 ^ k * 2 ^ (M - k)) = b * 2 ^ (M - k) * 2 ^ k by ring]
       rw [Nat.add_mul_div_right _ _ (Nat.two_pow_pos k)]
-    rw [hd, Nat.and_comm 1, Nat.and_one_is_mod, Nat.testBit, Nat.and_comm 1, Nat.and_one_is_mod,
-      Nat.shiftRight_eq_div_pow]
+    rw [hd, Nat.and_comm 1, Nat.and_one_is_mod, testBit, Nat.and_comm 1, Nat.and_one_is_mod,
+      shiftRight_eq_div_pow]
     have h2 : 2 ∣ b * 2 ^ (M - k) := dvd_mul_of_dvd_right (dvd_pow_self 2 (by omega)) b
     rw [Nat.add_mod, Nat.mod_eq_zero_of_dvd h2, add_zero, Nat.mod_mod]
-  · rw [if_neg hk, Nat.testBit, Nat.testBit, Nat.shiftRight_eq_div_pow, Nat.shiftRight_eq_div_pow]
+  · rw [if_neg hk, testBit, testBit, shiftRight_eq_div_pow, shiftRight_eq_div_pow]
     have hsplit : k = M + (k - M) := by omega
     conv_lhs => rw [hsplit, pow_add, ← Nat.div_div_eq_div_mul,
-      Nat.add_mul_div_right _ _ (Nat.two_pow_pos M), Nat.div_eq_of_lt ha, zero_add]
+      Nat.add_mul_div_right _ _ (Nat.two_pow_pos M), div_eq_of_lt ha, zero_add]
 
 private lemma testBit_repMask (step count k : ℕ) (hs : 0 < step) :
     (repMask step count).testBit k = decide (k < step * count ∧ step ∣ k) := by
@@ -1212,11 +1213,11 @@ private lemma testBit_repMask (step count k : ℕ) (hs : 0 < step) :
   induction count generalizing k with
   | zero => simp
   | succ m ih =>
-    rw [Finset.sum_range_succ', mul_zero, pow_zero, add_comm]
-    have hsum : ∑ j ∈ Finset.range m, 2 ^ (step * (j + 1)) =
-        (∑ j ∈ Finset.range m, 2 ^ (step * j)) * 2 ^ step := by
-      rw [Finset.sum_mul]
-      refine Finset.sum_congr rfl fun j _ => ?_
+    rw [sum_range_succ', mul_zero, pow_zero, add_comm]
+    have hsum : ∑ j ∈ range m, 2 ^ (step * (j + 1)) =
+        (∑ j ∈ range m, 2 ^ (step * j)) * 2 ^ step := by
+      rw [sum_mul]
+      refine sum_congr rfl fun j _ => ?_
       rw [← pow_add, mul_add, mul_one]
     rw [hsum, testBit_add_mul_two_pow (by
       have : 2 ≤ 2 ^ step := le_trans (by norm_num) (Nat.pow_le_pow_right (by omega) hs); omega)]
@@ -1228,7 +1229,7 @@ private lemma testBit_repMask (step count k : ℕ) (hs : 0 < step) :
         have hndvd : ¬ step ∣ r + 1 := fun h => by
           have := Nat.le_of_dvd (by omega) h; omega
         have htb1 : (1 : ℕ).testBit (r + 1) = false := by
-          rw [Nat.testBit, Nat.shiftRight_eq_div_pow, Nat.div_eq_of_lt (by
+          rw [testBit, shiftRight_eq_div_pow, div_eq_of_lt (by
             have : 2 ^ 1 ≤ 2 ^ (r + 1) := Nat.pow_le_pow_right (by omega) (by omega)
             omega)]
           rfl
@@ -1256,19 +1257,19 @@ private def swarPopcount : ℕ → ℕ → ℕ → ℕ
 private def popcount1024 (x : ℕ) : ℕ := swarPopcount 10 1 x
 
 private lemma nat_shiftRight_add (x a b : ℕ) : (x >>> a) >>> b = x >>> (a + b) := by
-  simp only [Nat.shiftRight_eq_div_pow, Nat.div_div_eq_div_mul, pow_add]
+  simp only [shiftRight_eq_div_pow, Nat.div_div_eq_div_mul, pow_add]
 
 private lemma and_add_mul_two_pow {a b c d M : ℕ} (ha : a < 2 ^ M) (hc : c < 2 ^ M) :
     (a + b * 2 ^ M) &&& (c + d * 2 ^ M) = (a &&& c) + (b &&& d) * 2 ^ M := by
   apply Nat.eq_of_testBit_eq
   intro k
   have hac : (a &&& c) < 2 ^ M := by rw [Nat.and_comm]; exact Nat.and_lt_two_pow c ha
-  rw [Nat.testBit_and, testBit_add_mul_two_pow ha, testBit_add_mul_two_pow hc,
+  rw [testBit_and, testBit_add_mul_two_pow ha, testBit_add_mul_two_pow hc,
     testBit_add_mul_two_pow hac]
-  by_cases hk : k < M <;> simp [hk, Nat.testBit_and]
+  by_cases hk : k < M <;> simp [hk, testBit_and]
 
 private lemma and_low_mask {a w : ℕ} : a &&& ((1 <<< w) - 1) = a % 2 ^ w := by
-  rw [Nat.shiftLeft_eq, one_mul, Nat.and_two_pow_sub_one_eq_mod]
+  rw [shiftLeft_eq, one_mul, Nat.and_two_pow_sub_one_eq_mod]
 
 private lemma swarStep_succ (w m x : ℕ) (hw : 0 < w) :
     swarStep w (m + 1) x =
@@ -1280,15 +1281,15 @@ private lemma swarStep_succ (w m x : ℕ) (hw : 0 < w) :
   have hmask : ((1 <<< w) - 1) * repMask (2 * w) (m + 1) =
       ((1 <<< w) - 1) + (((1 <<< w) - 1) * repMask (2 * w) m) * B := by
     rw [repMask_eq_sum (2 * w) (m + 1) (by omega), repMask_eq_sum (2 * w) m (by omega)]
-    have hsum : ∑ j ∈ Finset.range (m + 1), 2 ^ (2 * w * j) =
-        1 + (∑ j ∈ Finset.range m, 2 ^ (2 * w * j)) * B := by
-      rw [Finset.sum_range_succ', mul_zero, pow_zero, add_comm, Finset.sum_mul]
+    have hsum : ∑ j ∈ range (m + 1), 2 ^ (2 * w * j) =
+        1 + (∑ j ∈ range m, 2 ^ (2 * w * j)) * B := by
+      rw [sum_range_succ', mul_zero, pow_zero, add_comm, sum_mul]
       congr 1
-      refine Finset.sum_congr rfl fun j _ => ?_
+      refine sum_congr rfl fun j _ => ?_
       rw [← pow_add, mul_add, mul_one]
     rw [hsum]; ring
   have hm_lt : (1 <<< w) - 1 < B := by
-    rw [Nat.shiftLeft_eq, one_mul]
+    rw [shiftLeft_eq, one_mul]
     have h1 : 2 ^ w ≤ B := Nat.pow_le_pow_right (by omega) (by omega)
     have h2 : 1 ≤ 2 ^ w := Nat.one_le_two_pow
     omega
@@ -1296,16 +1297,16 @@ private lemma swarStep_succ (w m x : ℕ) (hw : 0 < w) :
       (y % H) + ((y >>> (2 * w)) &&& (((1 <<< w) - 1) * repMask (2 * w) m)) * B := by
     intro y
     have hy : y = y % B + (y >>> (2 * w)) * B := by
-      rw [Nat.shiftRight_eq_div_pow, mul_comm, Nat.mod_add_div]
+      rw [shiftRight_eq_div_pow, mul_comm, Nat.mod_add_div]
     conv_lhs => rw [hy]
-    rw [and_add_mul_two_pow (Nat.mod_lt y (Nat.two_pow_pos (2 * w))) hm_lt, and_low_mask,
+    rw [and_add_mul_two_pow (mod_lt y (Nat.two_pow_pos (2 * w))) hm_lt, and_low_mask,
       Nat.mod_mod_of_dvd y (show H ∣ B by rw [hB]; exact dvd_mul_right H H)]
   unfold swarStep; dsimp only
   rw [hmask, hpart x, hpart (x >>> w), nat_shiftRight_add, add_comm w (2 * w), ← nat_shiftRight_add]
   ring
 
 private def swarBlockSum (w n x : ℕ) : ℕ :=
-  ∑ i ∈ Finset.range n, (x >>> (i * w)) % 2 ^ w
+  ∑ i ∈ range n, (x >>> (i * w)) % 2 ^ w
 
 private def swarLaneBound (w n x : ℕ) : Prop :=
   x < 2 ^ (n * w) ∧ ∀ i < n, (x >>> (i * w)) % 2 ^ w ≤ w
@@ -1342,7 +1343,7 @@ private lemma swarStep_sound (w m x : ℕ) (hw : 1 ≤ w) (hb : swarLaneBound w 
     have hhi_bound : swarLaneBound w (2 * k) hi := by
       refine ⟨?_, fun i hi_lt => ?_⟩
       · dsimp only [hi]
-        rw [Nat.shiftRight_eq_div_pow, Nat.div_lt_iff_lt_mul (Nat.two_pow_pos (2 * w)),
+        rw [shiftRight_eq_div_pow, Nat.div_lt_iff_lt_mul (Nat.two_pow_pos (2 * w)),
           ← pow_add, show 2 * k * w + 2 * w = 2 * (k + 1) * w by ring]
         exact hb.1
       · dsimp only [hi]
@@ -1353,8 +1354,8 @@ private lemma swarStep_sound (w m x : ℕ) (hw : 1 ≤ w) (hb : swarLaneBound w 
     have hsr_succ : ∀ j, ((lo0 + lo1) + swarStep w k hi * B) >>> ((j + 1) * (2 * w)) =
         swarStep w k hi >>> (j * (2 * w)) := fun j => by
       rw [show (j + 1) * (2 * w) = 2 * w + j * (2 * w) by ring, ← nat_shiftRight_add,
-        Nat.shiftRight_eq_div_pow _ (2 * w), Nat.add_mul_div_right _ _ (Nat.two_pow_pos (2 * w)),
-        Nat.div_eq_of_lt hlo_sum_lt, zero_add]
+        shiftRight_eq_div_pow _ (2 * w), Nat.add_mul_div_right _ _ (Nat.two_pow_pos (2 * w)),
+        div_eq_of_lt hlo_sum_lt, zero_add]
     refine ⟨⟨?_, ?_⟩, ?_⟩
     · rw [hstep]
       have hmul := Nat.mul_le_mul_right B (show swarStep w k hi + 1 ≤ 2 ^ (k * (2 * w)) from hih_b.1)
@@ -1368,18 +1369,18 @@ private lemma swarStep_sound (w m x : ℕ) (hw : 1 ≤ w) (hb : swarLaneBound w 
         exact hlo_sum_le
       | succ j => rw [hsr_succ j]; exact hih_b.2 j (by omega)
     · unfold swarBlockSum
-      rw [Finset.sum_range_succ']
+      rw [sum_range_succ']
       have h0 : (swarStep w (k + 1) x >>> (0 * (2 * w))) % B = lo0 + lo1 := by
         rw [hstep, zero_mul, Nat.shiftRight_zero, Nat.add_mul_mod_self_right, Nat.mod_eq_of_lt hlo_sum_lt]
-      have hrest : ∑ i ∈ Finset.range k, (swarStep w (k + 1) x >>> ((i + 1) * (2 * w))) % B =
+      have hrest : ∑ i ∈ range k, (swarStep w (k + 1) x >>> ((i + 1) * (2 * w))) % B =
           swarBlockSum (2 * w) k (swarStep w k hi) := by
-        refine Finset.sum_congr rfl fun j _ => ?_; rw [hstep, hsr_succ j]
+        refine sum_congr rfl fun j _ => ?_; rw [hstep, hsr_succ j]
       rw [h0, hrest, hih_s]
       unfold swarBlockSum
-      rw [show 2 * (k + 1) = (2 * k + 1) + 1 by omega, Finset.sum_range_succ', Finset.sum_range_succ']
-      have hshift : ∑ i ∈ Finset.range (2 * k), (hi >>> (i * w)) % H =
-          ∑ i ∈ Finset.range (2 * k), (x >>> ((i + 1 + 1) * w)) % H := by
-        refine Finset.sum_congr rfl fun i _ => ?_
+      rw [show 2 * (k + 1) = (2 * k + 1) + 1 by omega, sum_range_succ', sum_range_succ']
+      have hshift : ∑ i ∈ range (2 * k), (hi >>> (i * w)) % H =
+          ∑ i ∈ range (2 * k), (x >>> ((i + 1 + 1) * w)) % H := by
+        refine sum_congr rfl fun i _ => ?_
         dsimp [hi]; rw [nat_shiftRight_add, show 2 * w + i * w = (i + 1 + 1) * w by ring]
       rw [hshift]
       simp only [zero_mul, zero_add, one_mul, Nat.shiftRight_zero, lo0, lo1, H]
@@ -1391,11 +1392,11 @@ private lemma swarPopcount_sound (k w x : ℕ) (hw : 1 ≤ w)
   induction k generalizing w x with
   | zero =>
     unfold swarPopcount swarBlockSum
-    simp only [pow_zero, Finset.range_one, Finset.sum_singleton, zero_mul, Nat.shiftRight_zero]
+    simp only [pow_zero, range_one, Finset.sum_singleton, zero_mul, Nat.shiftRight_zero]
     exact (Nat.mod_eq_of_lt (by simpa using hb.1)).symm
   | succ k ih =>
     unfold swarPopcount
-    have hshift : 1 <<< k = 2 ^ k := by rw [Nat.shiftLeft_eq, one_mul]
+    have hshift : 1 <<< k = 2 ^ k := by rw [shiftLeft_eq, one_mul]
     rw [hshift]
     have hb2 : swarLaneBound w (2 * 2 ^ k) x := by
       simpa [pow_succ, mul_comm] using hb
@@ -1404,20 +1405,20 @@ private lemma swarPopcount_sound (k w x : ℕ) (hw : 1 ≤ w)
     rw [pow_succ, mul_comm]
 
 private lemma popcount1024_eq (x : ℕ) (hx : x < 2 ^ 1024) :
-    popcount1024 x = ((Finset.range 1024).filter (fun i => x.testBit i)).card := by
+    popcount1024 x = ((range 1024).filter (fun i => x.testBit i)).card := by
   have h0 : swarLaneBound 1 (2 ^ 10) x := ⟨by rw [show 2 ^ 10 * 1 = 1024 by norm_num]; exact hx,
-    fun i _ => by have := Nat.mod_lt (x >>> (i * 1)) (by norm_num : 0 < 2 ^ 1); omega⟩
+    fun i _ => by have := mod_lt (x >>> (i * 1)) (by norm_num : 0 < 2 ^ 1); omega⟩
   have hpop := swarPopcount_sound 10 1 x le_rfl h0
   change popcount1024 x = swarBlockSum 1 (2 ^ 10) x at hpop
   rw [hpop]
   unfold swarBlockSum
-  rw [show (2 : ℕ) ^ 10 = 1024 by norm_num, Finset.card_filter]
-  refine Finset.sum_congr rfl fun i _ => ?_
-  rw [mul_one, pow_one, Nat.testBit, Nat.and_comm 1, Nat.and_one_is_mod]
+  rw [show (2 : ℕ) ^ 10 = 1024 by norm_num, card_filter]
+  refine sum_congr rfl fun i _ => ?_
+  rw [mul_one, pow_one, testBit, Nat.and_comm 1, Nat.and_one_is_mod]
   cases h : (x >>> i) % 2 with
   | zero => simp
   | succ r =>
-    have hr : r = 0 := by have := Nat.mod_lt (x >>> i) (by norm_num : 0 < 2); omega
+    have hr : r = 0 := by have := mod_lt (x >>> i) (by norm_num : 0 < 2); omega
     subst hr; simp
 
 private def smallPrimes443 : List ℕ :=
@@ -1436,19 +1437,19 @@ private def isPrime448 (p : ℕ) : Bool :=
 private lemma isPrime448_iff (p : ℕ) (hp : p ≤ 448) :
     isPrime448 p = true ↔ Nat.Prime p := by
   unfold isPrime448
-  simp only [Bool.and_eq_true, Bool.or_eq_true, decide_eq_true_eq, beq_iff_eq, bne_iff_ne, ne_eq]
+  simp only [and_eq_true, Bool.or_eq_true, decide_eq_true_eq, beq_iff_eq, bne_iff_ne, ne_eq]
   constructor
   · rintro ⟨⟨⟨⟨⟨⟨⟨⟨hp2, h2⟩, h3⟩, h5⟩, h7⟩, h11⟩, h13⟩, h17⟩, h19⟩
     by_contra hnp
-    have hmp : (Nat.minFac p).Prime := Nat.minFac_prime (by omega)
-    have hmd : Nat.minFac p ∣ p := Nat.minFac_dvd p
-    have hmsq : Nat.minFac p ^ 2 ≤ p := Nat.minFac_sq_le_self (by omega) hnp
-    have hmle : Nat.minFac p ≤ 21 := by nlinarith
-    have hmlt : Nat.minFac p < p := lt_of_le_of_ne (Nat.minFac_le (by omega)) (fun h => hnp (h ▸ hmp))
-    have h2ge : 2 ≤ Nat.minFac p := hmp.two_le
-    have hq : Nat.minFac p = 2 ∨ Nat.minFac p = 3 ∨ Nat.minFac p = 5 ∨ Nat.minFac p = 7 ∨
-        Nat.minFac p = 11 ∨ Nat.minFac p = 13 ∨ Nat.minFac p = 17 ∨ Nat.minFac p = 19 := by
-      have hne : ∀ c d, 2 ≤ d → d < c → d ∣ c → Nat.minFac p ≠ c := fun c d hd1 hd2 hdc heq => by
+    have hmp : (minFac p).Prime := Nat.minFac_prime (by omega)
+    have hmd : minFac p ∣ p := Nat.minFac_dvd p
+    have hmsq : minFac p ^ 2 ≤ p := Nat.minFac_sq_le_self (by omega) hnp
+    have hmle : minFac p ≤ 21 := by nlinarith
+    have hmlt : minFac p < p := lt_of_le_of_ne (Nat.minFac_le (by omega)) (fun h => hnp (h ▸ hmp))
+    have h2ge : 2 ≤ minFac p := hmp.two_le
+    have hq : minFac p = 2 ∨ minFac p = 3 ∨ minFac p = 5 ∨ minFac p = 7 ∨
+        minFac p = 11 ∨ minFac p = 13 ∨ minFac p = 17 ∨ minFac p = 19 := by
+      have hne : ∀ c d, 2 ≤ d → d < c → d ∣ c → minFac p ≠ c := fun c d hd1 hd2 hdc heq => by
         have := (heq ▸ hmp).eq_one_or_self_of_dvd d hdc; omega
       have := hne 4 2 (by omega) (by omega) (by omega)
       have := hne 6 2 (by omega) (by omega) (by omega)
@@ -1463,7 +1464,7 @@ private lemma isPrime448_iff (p : ℕ) (hp : p ≤ 448) :
       have := hne 20 2 (by omega) (by omega) (by omega)
       have := hne 21 3 (by omega) (by omega) (by omega)
       omega
-    have hmod : p % Nat.minFac p = 0 := Nat.mod_eq_zero_of_dvd hmd
+    have hmod : p % minFac p = 0 := Nat.mod_eq_zero_of_dvd hmd
     rcases hq with hq | hq | hq | hq | hq | hq | hq | hq <;> rw [hq] at hmod hmlt <;> omega
   · intro hpr
     have hchk : ∀ q, 2 ≤ q → p = q ∨ p % q ≠ 0 := fun q hq => by
@@ -1501,7 +1502,7 @@ private lemma checkPrimeListRange_sound (fuel lo hi : ℕ)
       have heq : p = lo := by omega
       subst heq
       rw [hok, List.contains_iff_mem]
-    · simp only [h, ↓reduceIte, Bool.and_eq_true] at hok
+    · simp only [h, ↓reduceIte, and_eq_true] at hok
       intro p h1 h2
       set mid := (lo + hi) / 2
       by_cases hpm : p ≤ mid
@@ -1529,13 +1530,13 @@ private lemma foldl_or_testBit (l : List ℕ) (f : ℕ → ℕ) (init k : ℕ) :
   | nil => simp
   | cons a rest ih => simp only [List.foldl_cons, ih, Nat.testBit_or, List.any_cons, Bool.or_assoc]
 
-private lemma testBit_primeMask (k : ℕ) (hk : k ≤ 200000) :
+private lemma testBit_primeMask (k : ℕ) (hk : k ≤ 200000 := by omega) :
     primeMask.testBit k = true ↔ Nat.Prime k := by
   unfold primeMask orMultiples
   dsimp only
-  rw [Nat.testBit_xor, Nat.testBit_and, Nat.testBit_or]
+  rw [Nat.testBit_xor, testBit_and, Nat.testBit_or]
   have hmask : (((1 <<< 200001) - 1 : ℕ)).testBit k = true := by
-    rw [Nat.shiftLeft_eq, one_mul, Nat.testBit_two_pow_sub_one]; exact decide_eq_true (by omega)
+    rw [shiftLeft_eq, one_mul, Nat.testBit_two_pow_sub_one]; exact decide_eq_true (by omega)
   rw [hmask, Bool.and_true, Bool.true_xor, Bool.not_eq_true', foldl_or_testBit, foldl_or_testBit]
   have hany : ((smallPrimes443.take 43).any (fun p => (repMask p (200000 / p + 1) <<< (2 * p)).testBit k) ||
       (smallPrimes443.drop 43).any (fun p => (repMask p (200000 / p + 1) <<< (2 * p)).testBit k)) =
@@ -1550,18 +1551,18 @@ private lemma testBit_primeMask (k : ℕ) (hk : k ≤ 200000) :
   constructor
   · rintro ⟨hk2, hno⟩
     by_contra hnp
-    have hp_prime : (Nat.minFac k).Prime := Nat.minFac_prime (by omega)
-    have hp_dvd : Nat.minFac k ∣ k := Nat.minFac_dvd k
-    have hp_sq : Nat.minFac k ^ 2 ≤ k := Nat.minFac_sq_le_self (by omega) hnp
-    have hp_le : Nat.minFac k ≤ 448 := by nlinarith
-    have hp_mem : Nat.minFac k ∈ smallPrimes443 := (smallPrimes443_spec _ hp_le).mp hp_prime
-    have hbit := hno (Nat.minFac k) hp_mem
-    have h2p : 2 * Nat.minFac k ≤ k := by have := hp_prime.two_le; nlinarith
+    have hp_prime : (minFac k).Prime := Nat.minFac_prime (by omega)
+    have hp_dvd : minFac k ∣ k := Nat.minFac_dvd k
+    have hp_sq : minFac k ^ 2 ≤ k := Nat.minFac_sq_le_self (by omega) hnp
+    have hp_le : minFac k ≤ 448 := by nlinarith
+    have hp_mem : minFac k ∈ smallPrimes443 := (smallPrimes443_spec _ hp_le).mp hp_prime
+    have hbit := hno (minFac k) hp_mem
+    have h2p : 2 * minFac k ≤ k := by have := hp_prime.two_le; nlinarith
     rw [Nat.testBit_shiftLeft, decide_eq_true h2p, Bool.true_and,
       testBit_repMask _ _ _ hp_prime.pos] at hbit
-    have hlt : k - 2 * Nat.minFac k < Nat.minFac k * (200000 / Nat.minFac k + 1) := by
+    have hlt : k - 2 * minFac k < minFac k * (200000 / minFac k + 1) := by
       have := Nat.lt_mul_div_succ 200000 hp_prime.pos; omega
-    have hdvd : Nat.minFac k ∣ k - 2 * Nat.minFac k :=
+    have hdvd : minFac k ∣ k - 2 * minFac k :=
       Nat.dvd_sub hp_dvd (dvd_mul_left _ 2)
     exact hbit (decide_eq_true ⟨hlt, hdvd⟩)
   · intro hk_prime
@@ -1573,7 +1574,7 @@ private lemma testBit_primeMask (k : ℕ) (hk : k ≤ 200000) :
     have hp_prime : p.Prime := (smallPrimes443_spec p hp_le).mpr hp_mem
     rw [Nat.testBit_shiftLeft, testBit_repMask _ _ _ hp_prime.pos]
     intro htrue
-    simp only [Bool.and_eq_true, decide_eq_true_eq] at htrue
+    simp only [and_eq_true, decide_eq_true_eq] at htrue
     obtain ⟨h2p, _, hdvd⟩ := htrue
     have hp_dvd_k : p ∣ k := by
       rw [← Nat.sub_add_cancel h2p]
@@ -1606,45 +1607,45 @@ private def queryTree : ℕ → SumTree → ℕ → ℕ
   | _, _, _ => 0
 
 private lemma card_filter_range_add (a b : ℕ) (P : ℕ → Bool) :
-    ((Finset.range (a + b)).filter (fun i => P i)).card =
-      ((Finset.range a).filter (fun i => P i)).card +
-      ((Finset.range b).filter (fun i => P (a + i))).card := by
-  have hsplit : Finset.range (a + b) = Finset.range a ∪ (Finset.range b).image (fun i => a + i) := by
+    ((range (a + b)).filter (fun i => P i)).card =
+      ((range a).filter (fun i => P i)).card +
+      ((range b).filter (fun i => P (a + i))).card := by
+  have hsplit : range (a + b) = range a ∪ (range b).image (fun i => a + i) := by
     ext x; simp only [mem_range, mem_union, mem_image]
     constructor
     · intro hx; by_cases h : x < a
       · left; exact h
       · right; exact ⟨x - a, by omega, by omega⟩
     · rintro (h | ⟨i, hi, rfl⟩) <;> omega
-  have hdisj : Disjoint ((Finset.range a).filter (fun i => P i))
-      (((Finset.range b).image (fun i => a + i)).filter (fun i => P i)) := by
-    rw [Finset.disjoint_left]
+  have hdisj : Disjoint ((range a).filter (fun i => P i))
+      (((range b).image (fun i => a + i)).filter (fun i => P i)) := by
+    rw [disjoint_left]
     intro x hx1 hx2
     simp only [mem_filter, mem_range, mem_image] at hx1 hx2
     obtain ⟨⟨i, _, rfl⟩, _⟩ := hx2; omega
-  rw [hsplit, Finset.filter_union, Finset.card_union_of_disjoint hdisj, Finset.filter_image,
-    Finset.card_image_of_injective _ (fun i j h => by omega)]
+  rw [hsplit, filter_union, card_union_of_disjoint hdisj, filter_image,
+    card_image_of_injective _ (fun i j h => by omega)]
 
 private lemma popcount1024_mask_chunk (mask r : ℕ) (hr : r ≤ 1024) :
     popcount1024 (mask &&& ((1 <<< r) - 1)) =
-      ((Finset.range r).filter (fun i => mask.testBit i)).card := by
+      ((range r).filter (fun i => mask.testBit i)).card := by
   have hlt : mask &&& ((1 <<< r) - 1) < 2 ^ 1024 := by
     have h1 : mask &&& ((1 <<< r) - 1) < 2 ^ r := by
-      rw [Nat.shiftLeft_eq, one_mul, Nat.and_two_pow_sub_one_eq_mod]
-      exact Nat.mod_lt _ (Nat.two_pow_pos r)
+      rw [shiftLeft_eq, one_mul, Nat.and_two_pow_sub_one_eq_mod]
+      exact mod_lt _ (Nat.two_pow_pos r)
     exact lt_of_lt_of_le h1 (Nat.pow_le_pow_right (by omega) hr)
   rw [popcount1024_eq _ hlt]
-  apply congrArg Finset.card
+  apply congrArg card
   ext i
-  simp only [mem_filter, mem_range, Nat.testBit_and, Nat.shiftLeft_eq, one_mul,
-    Nat.testBit_two_pow_sub_one, Bool.and_eq_true, decide_eq_true_eq]
+  simp only [mem_filter, mem_range, testBit_and, shiftLeft_eq, one_mul,
+    Nat.testBit_two_pow_sub_one, and_eq_true, decide_eq_true_eq]
   constructor
   · rintro ⟨_, h1, h2⟩; exact ⟨h2, h1⟩
   · rintro ⟨h1, h2⟩; exact ⟨by omega, h2, h1⟩
 
 private lemma buildTree_total (d mask : ℕ) :
     (buildTree d mask).total =
-      ((Finset.range (1024 * 2 ^ d)).filter (fun i => mask.testBit i)).card := by
+      ((range (1024 * 2 ^ d)).filter (fun i => mask.testBit i)).card := by
   induction d generalizing mask with
   | zero =>
     simp only [buildTree, SumTree.total, pow_zero, mul_one]
@@ -1652,24 +1653,24 @@ private lemma buildTree_total (d mask : ℕ) :
   | succ d ih =>
     change (buildTree d mask).total + (buildTree d (mask >>> (1024 <<< d))).total = _
     rw [ih mask, ih (mask >>> (1024 <<< d))]
-    have hsh : 1024 <<< d = 1024 * 2 ^ d := Nat.shiftLeft_eq 1024 d
+    have hsh : 1024 <<< d = 1024 * 2 ^ d := shiftLeft_eq 1024 d
     rw [hsh, show 1024 * 2 ^ (d + 1) = 1024 * 2 ^ d + 1024 * 2 ^ d by ring, card_filter_range_add]
     congr 1
-    apply congrArg Finset.card
+    apply congrArg card
     ext i
     simp [Nat.testBit_shiftRight]
 
 private lemma queryTree_eq (d mask blk : ℕ) (hblk : blk < 2 ^ d) :
     queryTree d (buildTree d mask) blk =
-      ((Finset.range (1024 * blk)).filter (fun i => mask.testBit i)).card := by
+      ((range (1024 * blk)).filter (fun i => mask.testBit i)).card := by
   induction d generalizing mask blk with
   | zero =>
     have hb : blk = 0 := by simp at hblk; omega
     subst hb; simp [queryTree]
   | succ d ih =>
     simp only [buildTree, queryTree]
-    have hhalf : 1 <<< d = 2 ^ d := by rw [Nat.shiftLeft_eq, one_mul]
-    have hsh : 1024 <<< d = 1024 * 2 ^ d := Nat.shiftLeft_eq 1024 d
+    have hhalf : 1 <<< d = 2 ^ d := by rw [shiftLeft_eq, one_mul]
+    have hsh : 1024 <<< d = 1024 * 2 ^ d := shiftLeft_eq 1024 d
     rw [hhalf, hsh]
     split_ifs with hlt
     · exact ih mask blk hlt
@@ -1677,7 +1678,7 @@ private lemma queryTree_eq (d mask blk : ℕ) (hblk : blk < 2 ^ d) :
       rw [show 1024 * blk = 1024 * 2 ^ d + 1024 * (blk - 2 ^ d) by
         rw [← mul_add, Nat.add_sub_cancel' (by omega)], card_filter_range_add]
       congr 1
-      apply congrArg Finset.card
+      apply congrArg card
       ext i
       simp [Nat.testBit_shiftRight]
 
@@ -1686,28 +1687,28 @@ private def piFast (tree : SumTree) (x : ℕ) : ℕ :=
   let rem := (x + 1) % 1024
   queryTree 8 tree blk + popcount1024 ((primeMask >>> (1024 * blk)) &&& ((1 <<< rem) - 1))
 
-private lemma piFast_eq (x : ℕ) (hx : x ≤ 200000) :
-    piFast (buildTree 8 primeMask) x = Nat.primeCounting x := by
+private lemma piFast_eq (x : ℕ) (hx : x ≤ 200000 := by omega) :
+    piFast (buildTree 8 primeMask) x = primeCounting x := by
   unfold piFast
   dsimp only
   set blk := (x + 1) / 1024
   set rem := (x + 1) % 1024
   have hblk : blk < 2 ^ 8 := by dsimp [blk]; omega
-  have hrem : rem ≤ 1024 := le_of_lt (Nat.mod_lt _ (by norm_num))
+  have hrem : rem ≤ 1024 := le_of_lt (mod_lt _ (by norm_num))
   rw [queryTree_eq 8 primeMask blk hblk, popcount1024_mask_chunk _ rem hrem]
-  have hr : ((Finset.range rem).filter (fun i => (primeMask >>> (1024 * blk)).testBit i)).card =
-      ((Finset.range rem).filter (fun i => primeMask.testBit (1024 * blk + i))).card := by
-    apply congrArg Finset.card; ext i; simp [Nat.testBit_shiftRight]
+  have hr : ((range rem).filter (fun i => (primeMask >>> (1024 * blk)).testBit i)).card =
+      ((range rem).filter (fun i => primeMask.testBit (1024 * blk + i))).card := by
+    apply congrArg card; ext i; simp [Nat.testBit_shiftRight]
   have hsplit : x + 1 = 1024 * blk + rem := (Nat.div_add_mod (x + 1) 1024).symm
-  have hpc : Nat.primeCounting x = ((Finset.range (x + 1)).filter Nat.Prime).card := by
-    unfold Nat.primeCounting Nat.primeCounting'; rw [Nat.count_eq_card_filter_range]
+  have hpc : primeCounting x = ((range (x + 1)).filter Nat.Prime).card := by
+    unfold primeCounting Nat.primeCounting'; rw [Nat.count_eq_card_filter_range]
   rw [hr, ← card_filter_range_add (1024 * blk) rem (fun i => primeMask.testBit i), ← hsplit, hpc]
-  apply congrArg Finset.card
+  apply congrArg card
   ext i
   simp only [mem_filter, mem_range]
   constructor
-  · rintro ⟨hi, hb⟩; exact ⟨hi, (testBit_primeMask i (by omega)).mp hb⟩
-  · rintro ⟨hi, hp⟩; exact ⟨hi, (testBit_primeMask i (by omega)).mpr hp⟩
+  · rintro ⟨hi, hb⟩; exact ⟨hi, (testBit_primeMask i).mp hb⟩
+  · rintro ⟨hi, hp⟩; exact ⟨hi, (testBit_primeMask i).mpr hp⟩
 
 private def finM (n : ℕ) : ℕ :=
   if n == 3 then 32000
@@ -1774,14 +1775,14 @@ private def checkAll : Bool :=
 private lemma checkAll_ok : checkAll = true := by rfl
 
 private lemma checkRange_sound (n pn pnk0 pk0 fuel lo hi : ℕ)
-    (hpn : pn = Nat.primeCounting n)
-    (hpnk0 : pnk0 = Nat.primeCounting (n * witnessK n))
-    (hpk0 : pk0 = Nat.primeCounting (witnessK n))
+    (hpn : pn = primeCounting n)
+    (hpnk0 : pnk0 = primeCounting (n * witnessK n))
+    (hpk0 : pk0 = primeCounting (witnessK n))
     (hlim : n * hi ≤ 200000) (hn1 : 1 ≤ n)
     (hok : checkRange (buildTree 8 primeMask) n pn pnk0 pk0 fuel lo hi = true) :
     ∀ m, lo ≤ m → m ≤ hi →
-      Nat.primeCounting (n * witnessK n) + Nat.primeCounting n * Nat.primeCounting m ≤
-        Nat.primeCounting (n * m) + Nat.primeCounting n * Nat.primeCounting (witnessK n) := by
+      primeCounting (n * witnessK n) + primeCounting n * primeCounting m ≤
+        primeCounting (n * m) + primeCounting n * primeCounting (witnessK n) := by
   induction fuel generalizing lo hi with
   | zero => simp [checkRange] at hok
   | succ f ih =>
@@ -1795,10 +1796,10 @@ private lemma checkRange_sound (n pn pnk0 pk0 fuel lo hi : ℕ)
         have hhi_le : hi ≤ 200000 := le_trans (Nat.le_mul_of_pos_left hi hn1) hlim
         have hnlo_le : n * lo ≤ 200000 := le_trans (Nat.mul_le_mul_left n (by omega)) hlim
         rw [piFast_eq hi hhi_le, piFast_eq (n * lo) hnlo_le, hpn, hpnk0, hpk0] at hpass
-        have hpm : Nat.primeCounting m ≤ Nat.primeCounting hi := Nat.monotone_primeCounting h2
-        have hpnm : Nat.primeCounting (n * lo) ≤ Nat.primeCounting (n * m) :=
+        have hpm : primeCounting m ≤ primeCounting hi := Nat.monotone_primeCounting h2
+        have hpnm : primeCounting (n * lo) ≤ primeCounting (n * m) :=
           Nat.monotone_primeCounting (Nat.mul_le_mul_left n h1)
-        have : Nat.primeCounting n * Nat.primeCounting m ≤ Nat.primeCounting n * Nat.primeCounting hi :=
+        have : primeCounting n * primeCounting m ≤ primeCounting n * primeCounting hi :=
           Nat.mul_le_mul_left _ hpm
         omega
       · simp only [hpass, ↓reduceIte] at hok
@@ -1806,7 +1807,7 @@ private lemma checkRange_sound (n pn pnk0 pk0 fuel lo hi : ℕ)
         · simp [heq] at hok
         · have hbeq : (lo == hi) = false := beq_false_of_ne heq
           rw [hbeq] at hok
-          simp only [Bool.false_eq_true, ↓reduceIte, Bool.and_eq_true] at hok
+          simp only [false_eq_true, ↓reduceIte, and_eq_true] at hok
           intro m h1 h2
           set mid := (lo + hi) / 2
           by_cases hmm : m ≤ mid
@@ -1826,7 +1827,7 @@ private lemma checkRangeN_sound (fuel lo hi : ℕ)
     · simp only [h, ↓reduceIte] at hok
       intro n h1 h2; have : n = lo := by omega
       subst this; exact hok
-    · simp only [h, ↓reduceIte, Bool.and_eq_true] at hok
+    · simp only [h, ↓reduceIte, and_eq_true] at hok
       intro n h1 h2
       set mid := (lo + hi) / 2
       by_cases hnm : n ≤ mid
@@ -1837,7 +1838,7 @@ private lemma checkRatioRange_sound (num den fuel lo hi : ℕ) (hden : 0 < den)
     (hok : checkRatioRange (buildTree 8 primeMask) num den fuel lo hi = true)
     (hfuel : hi - lo < 2 ^ fuel) (hhi : hi ≤ 200000) :
     ∀ n, lo ≤ n → n ≤ hi → n ≠ 5 → n ≠ 7 →
-      (Nat.primeCounting n : ℝ) ≤ ((num : ℝ) / (den : ℝ)) * n := by
+      (primeCounting n : ℝ) ≤ ((num : ℝ) / (den : ℝ)) * n := by
   induction fuel generalizing lo hi with
   | zero =>
     intro n h1 h2 h5 h7
@@ -1847,10 +1848,10 @@ private lemma checkRatioRange_sound (num den fuel lo hi : ℕ) (hden : 0 < den)
     have h5' : (n == 5) = false := beq_false_of_ne h5
     have h7' : (n == 7) = false := beq_false_of_ne h7
     rw [h5', h7'] at hok
-    simp only [Bool.false_or, Bool.false_eq_true, ↓reduceIte, decide_eq_true_eq] at hok
-    rw [piFast_eq n (by omega)] at hok
-    have hR : (Nat.primeCounting n : ℝ) * den ≤ (n : ℝ) * num := by exact_mod_cast hok
-    have hdpos : (0 : ℝ) < den := by exact_mod_cast hden
+    simp only [Bool.false_or, false_eq_true, ↓reduceIte, decide_eq_true_eq] at hok
+    rw [piFast_eq n] at hok
+    have hR : (primeCounting n : ℝ) * den ≤ (n : ℝ) * num := mod_cast hok
+    have hdpos : (0 : ℝ) < den := mod_cast hden
     rw [div_mul_eq_mul_div, le_div_iff₀ hdpos]; linarith
   | succ f ih =>
     unfold checkRatioRange at hok
@@ -1863,30 +1864,30 @@ private lemma checkRatioRange_sound (num den fuel lo hi : ℕ) (hden : 0 < den)
       have h5' : (n == 5) = false := beq_false_of_ne h5
       have h7' : (n == 7) = false := beq_false_of_ne h7
       rw [h5', h7'] at hok
-      simp only [Bool.false_or, Bool.false_eq_true, ↓reduceIte, decide_eq_true_eq] at hok
-      rw [piFast_eq n (by omega)] at hok
-      have hR : (Nat.primeCounting n : ℝ) * den ≤ (n : ℝ) * num := by exact_mod_cast hok
-      have hdpos : (0 : ℝ) < den := by exact_mod_cast hden
+      simp only [Bool.false_or, false_eq_true, ↓reduceIte, decide_eq_true_eq] at hok
+      rw [piFast_eq n] at hok
+      have hR : (primeCounting n : ℝ) * den ≤ (n : ℝ) * num := mod_cast hok
+      have hdpos : (0 : ℝ) < den := mod_cast hden
       rw [div_mul_eq_mul_div, le_div_iff₀ hdpos]; linarith
-    · simp only [h, ↓reduceIte, Bool.and_eq_true] at hok
+    · simp only [h, ↓reduceIte, and_eq_true] at hok
       intro n h1 h2 h5 h7
       set mid := (lo + hi) / 2
       by_cases hnm : n ≤ mid
       · exact ih lo mid hok.1 (by rw [pow_succ] at hfuel; omega) (by omega) n h1 hnm h5 h7
       · exact ih (mid + 1) hi hok.2 (by rw [pow_succ] at hfuel; omega) hhi n (by omega) h2 h5 h7
 
-private lemma pi60_eq : Nat.primeCounting 60 = 17 := by
+private lemma pi60_eq : primeCounting 60 = 17 := by
   have h := checkAll_ok
   unfold checkAll at h
-  simp only [Bool.and_eq_true, beq_iff_eq] at h
-  rw [piFast_eq 60 (by omega)] at h
+  simp only [and_eq_true, beq_iff_eq] at h
+  rw [piFast_eq 60] at h
   exact h.2
 
 private lemma case_finite {n m : ℕ} (hn3 : 3 ≤ n) (hn399 : n ≤ 399) (hn5 : n ≠ 5)
     (hnm : n < m) (hm : m < finM n) : a n ≤ (f n m : WithTop ℤ) := by
   have h := checkAll_ok
   unfold checkAll at h
-  simp only [Bool.and_eq_true] at h
+  simp only [and_eq_true] at h
   have hone := checkRangeN_sound 9 3 399 h.1.1.1.1.1.1.1.1 (by norm_num) n hn3 hn399
   unfold checkOneN at hone
   simp only [beq_iff_eq, hn5, ↓reduceIte] at hone
@@ -1898,18 +1899,18 @@ private lemma case_finite {n m : ℕ} (hn3 : 3 ≤ n) (hn399 : n ≤ 399) (hn5 :
     le_trans (Nat.mul_le_mul hn399 hk_bounds.2) (by omega)
   have hk_le : witnessK n ≤ 200000 := by omega
   have hineq := checkRange_sound n _ _ _ 16 (n + 1) (finM n - 1)
-    (piFast_eq n (by omega)) (piFast_eq _ hnk_le) (piFast_eq _ hk_le)
+    (piFast_eq n) (piFast_eq _ hnk_le) (piFast_eq _ hk_le)
     hlim (by omega) hone m (by omega) (by omega)
   exact a_le_f_of_nat_ineq hk_bounds.1 hk_bounds.2 hineq
 
-private lemma log_235 (N a b c : ℕ) (h : N = 2 ^ a * 3 ^ b * 5 ^ c) :
+private lemma log_235 (N a b c : ℕ) (h : N = 2 ^ a * 3 ^ b * 5 ^ c := by norm_num) :
     log (N : ℕ) = a * log 2 + b * log 3 + c * log 5 := by
   rw [h]; push_cast
   rw [log_mul (by positivity) (by positivity), log_mul (by positivity) (by positivity),
     log_pow, log_pow, log_pow]
 
-private lemma log_le_235 {n N : ℕ} (a b c : ℕ) (hn : 1 ≤ n) (hle : n ≤ N)
-    (h : N = 2 ^ a * 3 ^ b * 5 ^ c) :
+private lemma log_le_235 {n N : ℕ} (a b c : ℕ) (hn : 1 ≤ n := by omega) (hle : n ≤ N := by omega)
+    (h : N = 2 ^ a * 3 ^ b * 5 ^ c := by norm_num) :
     log (n : ℕ) ≤ a * log 2 + b * log 3 + c * log 5 :=
   (log_le_log (by positivity) (by exact_mod_cast hle)).trans_eq (log_235 N a b c h)
 
@@ -1923,7 +1924,7 @@ private lemma main_proved : type_of% @OMA.S_oeis_a294509.main := by
   · exact case_n_ge_1200 h1200 hnm pi60_eq
   have hall := checkAll_ok
   unfold checkAll at hall
-  simp only [Bool.and_eq_true] at hall
+  simp only [and_eq_true] at hall
   have hpi60 := pi60_eq
   have hl2 := log_two_gt_d9; have hl2' := log_two_lt_d9
   have hl3 := log_three_gt_d9; have hl3' := log_three_lt_d9
@@ -1938,68 +1939,64 @@ private lemma main_proved : type_of% @OMA.S_oeis_a294509.main := by
   by_cases h3 : n = 3
   · subst h3
     have hm : 32000 ≤ m := by simpa [finM] using hfin_ge
-    have hr : (Nat.primeCounting 3 : ℝ) ≤ (2 / 3 : ℝ) * (3 : ℕ) := by
-      have : Nat.primeCounting 3 = 2 := by decide
+    have hr : (primeCounting 3 : ℝ) ≤ (2 / 3 : ℝ) * (3 : ℕ) := by
+      have : primeCounting 3 = 2 := by decide
       rw [this]; norm_num
-    have hM := log_235 32000 8 0 3 (by norm_num)
-    have hNm := log_235 96000 8 1 3 (by norm_num)
-    exact asymptotic_bucket (M := 32000) (Nmin := 96000) (by omega) (by omega) hm
-      (by omega) (by omega) hpi60 hr (by norm_num) (lN_hi := 1.099) (by push_cast; linarith)
-      (lM_lo := 10.373) (by push_cast at hM; linarith) (lM_hi := 10.374) (by push_cast at hM; linarith)
-      (by norm_num) (lNmin_hi := 11.473) (by push_cast at hNm; linarith)
-      (sN_lo := 309) (by rw [Real.le_sqrt (by norm_num) (by norm_num)]; norm_num) (by norm_num)
-      (d2 := 1.92) (by norm_num) (c1 := 0.906) (by norm_num) (c2 := 0.643) (by norm_num)
-      (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
+    have hM := log_235 32000 8 0 3
+    have hNm := log_235 96000 8 1 3
+    exact asymptotic_bucket (M := 32000) (Nmin := 96000) (by omega) hm
+      (by omega) hpi60 hr (lN_hi := 1.099) (by push_cast; linarith)
+      (lM_lo := 10.373) (lM_hi := 10.374)
+      (lNmin_hi := 11.473)
+      (sN_lo := 309)
+      (d2 := 1.92) (c1 := 0.906) (c2 := 0.643)
   by_cases h7 : n = 7
   · subst h7
     have hm : 15000 ≤ m := by simpa [finM] using hfin_ge
-    have hr : (Nat.primeCounting 7 : ℝ) ≤ (4 / 7 : ℝ) * (7 : ℕ) := by
-      have : Nat.primeCounting 7 = 4 := by decide
+    have hr : (primeCounting 7 : ℝ) ≤ (4 / 7 : ℝ) * (7 : ℕ) := by
+      have : primeCounting 7 = 4 := by decide
       rw [this]; norm_num
-    have hN := log_le_235 (n := 7) (N := 8) 3 0 0 (by omega) (by omega) (by norm_num)
-    have hM := log_235 15000 3 1 4 (by norm_num)
-    have hNm := log_le_235 (n := 105000) (N := 120000) 6 1 4 (by omega) (by omega) (by norm_num)
-    exact asymptotic_bucket (M := 15000) (Nmin := 105000) (by omega) (by omega) hm
-      (by omega) (by omega) hpi60 hr (by norm_num) (lN_hi := 2.08) (by push_cast at hN; linarith)
-      (lM_lo := 9.615) (by push_cast at hM; linarith) (lM_hi := 9.616) (by push_cast at hM; linarith)
-      (by norm_num) (lNmin_hi := 11.696) (by push_cast at hNm; linarith)
-      (sN_lo := 324) (by rw [Real.le_sqrt (by norm_num) (by norm_num)]; norm_num) (by norm_num)
-      (d2 := 2.2) (by norm_num) (c1 := 0.906) (by norm_num) (c2 := 0.643) (by norm_num)
-      (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
+    have hN := log_le_235 (n := 7) (N := 8) 3 0 0
+    have hM := log_235 15000 3 1 4
+    have hNm := log_le_235 (n := 105000) (N := 120000) 6 1 4
+    exact asymptotic_bucket (M := 15000) (Nmin := 105000) (by omega) hm
+      (by omega) hpi60 hr (lN_hi := 2.08)
+      (lM_lo := 9.615) (lM_hi := 9.616)
+      (lNmin_hi := 11.696)
+      (sN_lo := 324)
+      (d2 := 2.2) (c1 := 0.906) (c2 := 0.643)
   by_cases h19 : n ≤ 19
   · have hm : 8000 ≤ m := by
       have : finM n = 8000 := by unfold finM; simp [h3, h7, h19]
       omega
     have hr := checkRatioRange_sound 1 2 5 4 19 (by omega) hall.1.1.1.1.1.1.1.2 (by norm_num) (by omega)
       n (by omega) h19 hn5 h7
-    have hN := log_le_235 (n := n) (N := 20) 2 0 1 (by omega) (by omega) (by norm_num)
-    have hM := log_235 8000 6 0 3 (by norm_num)
-    have hNm := log_235 32000 8 0 3 (by norm_num)
-    exact asymptotic_bucket (M := 8000) (Nmin := 32000) (by omega) (by omega) hm
-      (by omega) (Nat.mul_le_mul (by omega : 4 ≤ n) hm) hpi60 hr (by norm_num)
-      (lN_hi := 2.996) (by push_cast at hN; linarith)
-      (lM_lo := 8.987) (by push_cast at hM; linarith) (lM_hi := 8.988) (by push_cast at hM; linarith)
-      (by norm_num) (lNmin_hi := 10.374) (by push_cast at hNm; linarith)
-      (sN_lo := 178) (by rw [Real.le_sqrt (by norm_num) (by norm_num)]; norm_num) (by norm_num)
-      (d2 := 2.5) (by norm_num) (c1 := 0.892) (by norm_num) (c2 := 0.629) (by norm_num)
-      (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
+    have hN := log_le_235 (n := n) (N := 20) 2 0 1
+    have hM := log_235 8000 6 0 3
+    have hNm := log_235 32000 8 0 3
+    exact asymptotic_bucket (M := 8000) (Nmin := 32000) (by omega) hm
+      (Nat.mul_le_mul (by omega : 4 ≤ n) hm) hpi60 hr
+      (lN_hi := 2.996)
+      (lM_lo := 8.987) (lM_hi := 8.988)
+      (lNmin_hi := 10.374)
+      (sN_lo := 178)
+      (d2 := 2.5) (c1 := 0.892) (c2 := 0.629)
   by_cases h49 : n ≤ 49
   · have hm : 3000 ≤ m := by
       have : finM n = 3000 := by unfold finM; simp [h3, h7, show ¬ n ≤ 19 by omega, h49]
       omega
     have hr := checkRatioRange_sound 2 5 5 20 49 (by omega) hall.1.1.1.1.1.1.2 (by norm_num) (by omega)
       n (by omega) h49 hn5 h7
-    have hN := log_le_235 (n := n) (N := 50) 1 0 2 (by omega) (by omega) (by norm_num)
-    have hM := log_235 3000 3 1 3 (by norm_num)
-    have hNm := log_235 60000 5 1 4 (by norm_num)
-    exact asymptotic_bucket (M := 3000) (Nmin := 60000) (by omega) (by omega) hm
-      (by omega) (Nat.mul_le_mul (by omega : 20 ≤ n) hm) hpi60 hr (by norm_num)
-      (lN_hi := 3.913) (by push_cast at hN; linarith)
-      (lM_lo := 8.006) (by push_cast at hM; linarith) (lM_hi := 8.007) (by push_cast at hM; linarith)
-      (by norm_num) (lNmin_hi := 11.003) (by push_cast at hNm; linarith)
-      (sN_lo := 244) (by rw [Real.le_sqrt (by norm_num) (by norm_num)]; norm_num) (by norm_num)
-      (d2 := 3.25) (by norm_num) (c1 := 0.901) (by norm_num) (c2 := 0.639) (by norm_num)
-      (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
+    have hN := log_le_235 (n := n) (N := 50) 1 0 2
+    have hM := log_235 3000 3 1 3
+    have hNm := log_235 60000 5 1 4
+    exact asymptotic_bucket (M := 3000) (Nmin := 60000) (by omega) hm
+      (Nat.mul_le_mul (by omega : 20 ≤ n) hm) hpi60 hr
+      (lN_hi := 3.913)
+      (lM_lo := 8.006) (lM_hi := 8.007)
+      (lNmin_hi := 11.003)
+      (sN_lo := 244)
+      (d2 := 3.25) (c1 := 0.901) (c2 := 0.639)
   by_cases h99 : n ≤ 99
   · have hm : 1500 ≤ m := by
       have : finM n = 1500 := by
@@ -2007,17 +2004,16 @@ private lemma main_proved : type_of% @OMA.S_oeis_a294509.main := by
       omega
     have hr := checkRatioRange_sound 302 1000 6 50 99 (by omega) hall.1.1.1.1.1.2 (by norm_num) (by omega)
       n (by omega) h99 hn5 h7
-    have hN := log_le_235 (n := n) (N := 100) 2 0 2 (by omega) (by omega) (by norm_num)
-    have hM := log_235 1500 2 1 3 (by norm_num)
-    have hNm := log_235 75000 3 1 5 (by norm_num)
-    exact asymptotic_bucket (M := 1500) (Nmin := 75000) (by omega) (by omega) hm
-      (by omega) (Nat.mul_le_mul (by omega : 50 ≤ n) hm) hpi60 hr (by norm_num)
-      (lN_hi := 4.606) (by push_cast at hN; linarith)
-      (lM_lo := 7.313) (by push_cast at hM; linarith) (lM_hi := 7.314) (by push_cast at hM; linarith)
-      (by norm_num) (lNmin_hi := 11.226) (by push_cast at hNm; linarith)
-      (sN_lo := 273) (by rw [Real.le_sqrt (by norm_num) (by norm_num)]; norm_num) (by norm_num)
-      (d2 := 4.05) (by norm_num) (c1 := 0.903) (by norm_num) (c2 := 0.641) (by norm_num)
-      (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
+    have hN := log_le_235 (n := n) (N := 100) 2 0 2
+    have hM := log_235 1500 2 1 3
+    have hNm := log_235 75000 3 1 5
+    exact asymptotic_bucket (M := 1500) (Nmin := 75000) (by omega) hm
+      (Nat.mul_le_mul (by omega : 50 ≤ n) hm) hpi60 hr
+      (lN_hi := 4.606)
+      (lM_lo := 7.313) (lM_hi := 7.314)
+      (lNmin_hi := 11.226)
+      (sN_lo := 273)
+      (d2 := 4.05) (c1 := 0.903) (c2 := 0.641)
   by_cases h199 : n ≤ 199
   · have hm : 900 ≤ m := by
       have : finM n = 900 := by
@@ -2026,17 +2022,16 @@ private lemma main_proved : type_of% @OMA.S_oeis_a294509.main := by
       omega
     have hr := checkRatioRange_sound 267 1000 7 100 199 (by omega) hall.1.1.1.1.2 (by norm_num) (by omega)
       n (by omega) h199 hn5 h7
-    have hN := log_le_235 (n := n) (N := 200) 3 0 2 (by omega) (by omega) (by norm_num)
-    have hM := log_235 900 2 2 2 (by norm_num)
-    have hNm := log_235 90000 4 2 4 (by norm_num)
-    exact asymptotic_bucket (M := 900) (Nmin := 90000) (by omega) (by omega) hm
-      (by omega) (Nat.mul_le_mul (by omega : 100 ≤ n) hm) hpi60 hr (by norm_num)
-      (lN_hi := 5.299) (by push_cast at hN; linarith)
-      (lM_lo := 6.802) (by push_cast at hM; linarith) (lM_hi := 6.803) (by push_cast at hM; linarith)
-      (by norm_num) (lNmin_hi := 11.408) (by push_cast at hNm; linarith)
-      (sN_lo := 300) (by rw [Real.le_sqrt (by norm_num) (by norm_num)]; norm_num) (by norm_num)
-      (d2 := 4.9) (by norm_num) (c1 := 0.905) (by norm_num) (c2 := 0.642) (by norm_num)
-      (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
+    have hN := log_le_235 (n := n) (N := 200) 3 0 2
+    have hM := log_235 900 2 2 2
+    have hNm := log_235 90000 4 2 4
+    exact asymptotic_bucket (M := 900) (Nmin := 90000) (by omega) hm
+      (Nat.mul_le_mul (by omega : 100 ≤ n) hm) hpi60 hr
+      (lN_hi := 5.299)
+      (lM_lo := 6.802) (lM_hi := 6.803)
+      (lNmin_hi := 11.408)
+      (sN_lo := 300)
+      (d2 := 4.9) (c1 := 0.905) (c2 := 0.642)
   by_cases h299 : n ≤ 299
   · have hm : 600 ≤ m := by
       have : finM n = 600 := by
@@ -2045,17 +2040,16 @@ private lemma main_proved : type_of% @OMA.S_oeis_a294509.main := by
       omega
     have hr := checkRatioRange_sound 230 1000 7 200 299 (by omega) hall.1.1.1.2 (by norm_num) (by omega)
       n (by omega) h299 hn5 h7
-    have hN := log_le_235 (n := n) (N := 300) 2 1 2 (by omega) (by omega) (by norm_num)
-    have hM := log_235 600 3 1 2 (by norm_num)
-    have hNm := log_235 120000 6 1 4 (by norm_num)
-    exact asymptotic_bucket (M := 600) (Nmin := 120000) (by omega) (by omega) hm
-      (by omega) (Nat.mul_le_mul (by omega : 200 ≤ n) hm) hpi60 hr (by norm_num)
-      (lN_hi := 5.704) (by push_cast at hN; linarith)
-      (lM_lo := 6.396) (by push_cast at hM; linarith) (lM_hi := 6.397) (by push_cast at hM; linarith)
-      (by norm_num) (lNmin_hi := 11.696) (by push_cast at hNm; linarith)
-      (sN_lo := 346) (by rw [Real.le_sqrt (by norm_num) (by norm_num)]; norm_num) (by norm_num)
-      (d2 := 5.7) (by norm_num) (c1 := 0.908) (by norm_num) (c2 := 0.644) (by norm_num)
-      (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
+    have hN := log_le_235 (n := n) (N := 300) 2 1 2
+    have hM := log_235 600 3 1 2
+    have hNm := log_235 120000 6 1 4
+    exact asymptotic_bucket (M := 600) (Nmin := 120000) (by omega) hm
+      (Nat.mul_le_mul (by omega : 200 ≤ n) hm) hpi60 hr
+      (lN_hi := 5.704)
+      (lM_lo := 6.396) (lM_hi := 6.397)
+      (lNmin_hi := 11.696)
+      (sN_lo := 346)
+      (d2 := 5.7) (c1 := 0.908) (c2 := 0.644)
   · have hm : 480 ≤ m := by
       have : finM n = 480 := by
         unfold finM
@@ -2065,17 +2059,16 @@ private lemma main_proved : type_of% @OMA.S_oeis_a294509.main := by
       omega
     have hr := checkRatioRange_sound 209 1000 7 300 399 (by omega) hall.1.1.2 (by norm_num) (by omega)
       n (by omega) (by omega) hn5 h7
-    have hN := log_le_235 (n := n) (N := 400) 4 0 2 (by omega) (by omega) (by norm_num)
-    have hM := log_235 480 5 1 1 (by norm_num)
-    have hNm := log_235 144000 7 2 3 (by norm_num)
-    exact asymptotic_bucket (M := 480) (Nmin := 144000) (by omega) (by omega) hm
-      (by omega) (Nat.mul_le_mul (by omega : 300 ≤ n) hm) hpi60 hr (by norm_num)
-      (lN_hi := 5.992) (by push_cast at hN; linarith)
-      (lM_lo := 6.173) (by push_cast at hM; linarith) (lM_hi := 6.174) (by push_cast at hM; linarith)
-      (by norm_num) (lNmin_hi := 11.878) (by push_cast at hNm; linarith)
-      (sN_lo := 379) (by rw [Real.le_sqrt (by norm_num) (by norm_num)]; norm_num) (by norm_num)
-      (d2 := 6.2) (by norm_num) (c1 := 0.909) (by norm_num) (c2 := 0.645) (by norm_num)
-      (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
+    have hN := log_le_235 (n := n) (N := 400) 4 0 2
+    have hM := log_235 480 5 1 1
+    have hNm := log_235 144000 7 2 3
+    exact asymptotic_bucket (M := 480) (Nmin := 144000) (by omega) hm
+      (Nat.mul_le_mul (by omega : 300 ≤ n) hm) hpi60 hr
+      (lN_hi := 5.992)
+      (lM_lo := 6.173) (lM_hi := 6.174)
+      (lNmin_hi := 11.878)
+      (sN_lo := 379)
+      (d2 := 6.2) (c1 := 0.909) (c2 := 0.645)
 
 end OMA.P_oeis_a294509
 

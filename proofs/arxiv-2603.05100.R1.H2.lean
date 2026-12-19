@@ -1,4 +1,6 @@
 import OMAReductions.R_arxiv_2603_05100_R1
+open SimpleGraph (cycleGraph top_adj)
+open Finset
 
 namespace ChordalAux
 
@@ -13,12 +15,6 @@ lemma rtg_symm {X : Finset V} {u w : V} (h : Relation.ReflTransGen (RX G X) u w)
   induction h with
   | refl => exact Relation.ReflTransGen.refl
   | tail _ hst ih => exact Relation.ReflTransGen.head ⟨hst.1.symm, hst.2.2, hst.2.1⟩ ih
-
-lemma rtg_mem {X : Finset V} {u w : V} (h : Relation.ReflTransGen (RX G X) u w) (hu : u ∈ X) :
-    w ∈ X := by
-  induction h with
-  | refl => exact hu
-  | tail _ hst _ => exact hst.2.2
 
 lemma rtg_path {X : Finset V} {u w : V} (h : Relation.ReflTransGen (RX G X) u w) (hu : u ∈ X) :
     ∃ (r : ℕ) (p : ℕ → V), p 0 = u ∧ p r = w ∧ (∀ i ≤ r, p i ∈ X) ∧
@@ -102,12 +98,12 @@ lemma sub_val_eq {k a b : ℕ} (ha : a < k) (hb : b < k) :
   · rw [Nat.mod_eq_of_lt (by omega)]
 
 lemma no_cycle
-    (hG : ∀ k : ℕ, 4 ≤ k → IsEmpty (SimpleGraph.cycleGraph k ↪g G))
+    (hG : ∀ k : ℕ, 4 ≤ k → IsEmpty (cycleGraph k ↪g G))
     (k : ℕ) (hk : 4 ≤ k) (g : ℕ → V)
     (hinj : ∀ i j, i < k → j < k → g i = g j → i = j)
     (hadj : ∀ i j, i < k → j < k → (G.Adj (g i) (g j) ↔
       (j = i + 1 ∨ i = j + 1 ∨ (i = 0 ∧ j + 1 = k) ∨ (j = 0 ∧ i + 1 = k)))) : False := by
-  have e : SimpleGraph.cycleGraph k ↪g G :=
+  have e : cycleGraph k ↪g G :=
     { toFun := fun a => g a.val
       inj' := fun a b hab => Fin.ext (hinj a.val b.val a.isLt b.isLt hab)
       map_rel_iff' := by
@@ -136,22 +132,22 @@ lemma rtg_to_C {U : Finset V} {a b z : V} (ha : a ∈ Xs G U b)
   | refl => exact Relation.ReflTransGen.refl
   | @tail c d hac hst ih =>
     refine Relation.ReflTransGen.tail ih ⟨hst.1, ?_, ?_⟩
-    · exact Finset.mem_filter.mpr ⟨hst.2.1, hac⟩
-    · exact Finset.mem_filter.mpr ⟨hst.2.2, Relation.ReflTransGen.tail hac hst⟩
+    · exact mem_filter.mpr ⟨hst.2.1, hac⟩
+    · exact mem_filter.mpr ⟨hst.2.2, Relation.ReflTransGen.tail hac hst⟩
 
 lemma C_conn {U : Finset V} {a b x y : V} (ha : a ∈ Xs G U b) (hx : x ∈ Cs G U a b)
     (hy : y ∈ Cs G U a b) : Relation.ReflTransGen (RX G (Cs G U a b)) x y :=
-  (rtg_symm G (rtg_to_C G ha (Finset.mem_filter.mp hx).2)).trans
-    (rtg_to_C G ha (Finset.mem_filter.mp hy).2)
+  (rtg_symm G (rtg_to_C G ha (mem_filter.mp hx).2)).trans
+    (rtg_to_C G ha (mem_filter.mp hy).2)
 
 lemma S_clique
-    (hG : ∀ k : ℕ, 4 ≤ k → IsEmpty (SimpleGraph.cycleGraph k ↪g G))
+    (hG : ∀ k : ℕ, 4 ≤ k → IsEmpty (cycleGraph k ↪g G))
     {U : Finset V} {a b : V} (ha : a ∈ Xs G U b) :
     ∀ x ∈ Ss G U a b, ∀ y ∈ Ss G U a b, x ≠ y → G.Adj x y := by
   intro x hx y hy hne
   by_contra hxy
-  obtain ⟨-, hbx, x', hx'C, hxx'⟩ := Finset.mem_filter.mp hx
-  obtain ⟨-, hby, y', hy'C, hyy'⟩ := Finset.mem_filter.mp hy
+  obtain ⟨-, hbx, x', hx'C, hxx'⟩ := mem_filter.mp hx
+  obtain ⟨-, hby, y', hy'C, hyy'⟩ := mem_filter.mp hy
   obtain ⟨s, q, hq0, hqs, hqC, hqadj⟩ :=
     rtg_path G (C_conn G ha hx'C hy'C) hx'C
   have hex : ∃ r, ∃ p, IsPathIn G (Cs G U a b) x y r p := by
@@ -196,7 +192,7 @@ lemma S_clique
     omega
   have hinX : ∀ i, 0 < i → i < r → p i ≠ b ∧ ¬ G.Adj b (p i) := by
     intro i h1 h2
-    have := (Finset.mem_filter.mp (Finset.mem_filter.mp (hin i h1 h2)).1).2
+    have := (mem_filter.mp (mem_filter.mp (hin i h1 h2)).1).2
     exact this
   have hpb : ∀ i, i ≤ r → (G.Adj (p i) b ↔ (i = 0 ∨ i = r)) := by
     intro i hi
@@ -255,24 +251,24 @@ lemma pick {K S U : Finset V} {k0 : V} (hk0 : k0 ∈ K)
     (hD : Dirac G (K ∪ S)) : ∃ c ∈ K, Simp G U c := by
   have transfer : ∀ c ∈ K, Simp G (K ∪ S) c → Simp G U c := by
     intro c hc hs x hx y hy hcx hcy hxy
-    exact hs x (Finset.mem_union.mpr (hcl c hc x hx hcx)) y
-      (Finset.mem_union.mpr (hcl c hc y hy hcy)) hcx hcy hxy
+    exact hs x (mem_union.mpr (hcl c hc x hx hcx)) y
+      (mem_union.mpr (hcl c hc y hy hcy)) hcx hcy hxy
   rcases hD with hcomp | ⟨c, hc, d, hd, hcd, hnadj, hsc, hsd⟩
   · refine ⟨k0, hk0, ?_⟩
     intro x hx y hy hcx hcy hxy
-    exact hcomp x (Finset.mem_union.mpr (hcl k0 hk0 x hx hcx)) y
-      (Finset.mem_union.mpr (hcl k0 hk0 y hy hcy)) hxy
+    exact hcomp x (mem_union.mpr (hcl k0 hk0 x hx hcx)) y
+      (mem_union.mpr (hcl k0 hk0 y hy hcy)) hxy
   · by_cases hcK : c ∈ K
     · exact ⟨c, hcK, transfer c hcK hsc⟩
     · by_cases hdK : d ∈ K
       · exact ⟨d, hdK, transfer d hdK hsd⟩
       · exfalso
         have hcS : c ∈ S := by
-          rcases Finset.mem_union.mp hc with h | h
+          rcases mem_union.mp hc with h | h
           · exact absurd h hcK
           · exact h
         have hdS : d ∈ S := by
-          rcases Finset.mem_union.mp hd with h | h
+          rcases mem_union.mp hd with h | h
           · exact absurd h hdK
           · exact h
         exact hnadj (hS c hcS d hdS hcd)
@@ -280,7 +276,7 @@ lemma pick {K S U : Finset V} {k0 : V} (hk0 : k0 ∈ K)
 noncomputable def Ds (U : Finset V) (a b : V) : Finset V :=
   (U \ Ss G U a b).filter (fun z => Relation.ReflTransGen (RX G (U \ Ss G U a b)) b z)
 
-lemma dirac (hG : ∀ k : ℕ, 4 ≤ k → IsEmpty (SimpleGraph.cycleGraph k ↪g G)) (U : Finset V) :
+lemma dirac (hG : ∀ k : ℕ, 4 ≤ k → IsEmpty (cycleGraph k ↪g G)) (U : Finset V) :
     Dirac G U := by
   induction U using Finset.strongInduction with
   | H U ih =>
@@ -289,17 +285,17 @@ lemma dirac (hG : ∀ k : ℕ, 4 ≤ k → IsEmpty (SimpleGraph.cycleGraph k ↪
   right
   push Not at hcomp
   obtain ⟨a, haU, b, hbU, hab, hnab⟩ := hcomp
-  have haX : a ∈ Xs G U b := Finset.mem_filter.mpr ⟨haU, hab, fun h => hnab h.symm⟩
-  have haC : a ∈ Cs G U a b := Finset.mem_filter.mpr ⟨haX, Relation.ReflTransGen.refl⟩
-  have hXU : Xs G U b ⊆ U := Finset.filter_subset _ _
-  have hCX : Cs G U a b ⊆ Xs G U b := Finset.filter_subset _ _
-  have hSU : Ss G U a b ⊆ U := Finset.filter_subset _ _
+  have haX : a ∈ Xs G U b := mem_filter.mpr ⟨haU, hab, fun h => hnab h.symm⟩
+  have haC : a ∈ Cs G U a b := mem_filter.mpr ⟨haX, Relation.ReflTransGen.refl⟩
+  have hXU : Xs G U b ⊆ U := filter_subset _ _
+  have hCX : Cs G U a b ⊆ Xs G U b := filter_subset _ _
+  have hSU : Ss G U a b ⊆ U := filter_subset _ _
   have hDU : Ds G U a b ⊆ U := fun z hz =>
-    (Finset.mem_sdiff.mp (Finset.mem_filter.mp hz).1).1
+    (mem_sdiff.mp (mem_filter.mp hz).1).1
   have hbD : b ∈ Ds G U a b := by
-    refine Finset.mem_filter.mpr ⟨Finset.mem_sdiff.mpr ⟨hbU, ?_⟩, Relation.ReflTransGen.refl⟩
-    intro h; exact G.irrefl (Finset.mem_filter.mp h).2.1
-  have hbC : b ∉ Cs G U a b := fun h => (Finset.mem_filter.mp (hCX h)).2.1 rfl
+    refine mem_filter.mpr ⟨mem_sdiff.mpr ⟨hbU, ?_⟩, Relation.ReflTransGen.refl⟩
+    intro h; exact G.irrefl (mem_filter.mp h).2.1
+  have hbC : b ∉ Cs G U a b := fun h => (mem_filter.mp (hCX h)).2.1 rfl
   have hS := S_clique G hG haX
   -- closure of C
   have hclC : ∀ c ∈ Cs G U a b, ∀ w ∈ U, G.Adj c w → w ∈ Cs G U a b ∨ w ∈ Ss G U a b := by
@@ -307,50 +303,50 @@ lemma dirac (hG : ∀ k : ℕ, 4 ≤ k → IsEmpty (SimpleGraph.cycleGraph k ↪
     have hcX := hCX hc
     by_cases hwX : w ∈ Xs G U b
     · left
-      exact Finset.mem_filter.mpr ⟨hwX,
-        Relation.ReflTransGen.tail (Finset.mem_filter.mp hc).2 ⟨hcw, hcX, hwX⟩⟩
+      exact mem_filter.mpr ⟨hwX,
+        Relation.ReflTransGen.tail (mem_filter.mp hc).2 ⟨hcw, hcX, hwX⟩⟩
     · right
       have hwb : w ≠ b := by
-        rintro rfl; exact (Finset.mem_filter.mp hcX).2.2 hcw.symm
+        rintro rfl; exact (mem_filter.mp hcX).2.2 hcw.symm
       have hbw : G.Adj b w := by
-        by_contra h; exact hwX (Finset.mem_filter.mpr ⟨hw, hwb, h⟩)
-      exact Finset.mem_filter.mpr ⟨hw, hbw, c, hc, hcw.symm⟩
+        by_contra h; exact hwX (mem_filter.mpr ⟨hw, hwb, h⟩)
+      exact mem_filter.mpr ⟨hw, hbw, c, hc, hcw.symm⟩
   -- D avoids C
   have hDC : ∀ z ∈ Ds G U a b, z ∉ Cs G U a b := by
     intro z hz
-    have hr := (Finset.mem_filter.mp hz).2
+    have hr := (mem_filter.mp hz).2
     induction hr with
     | refl => exact hbC
     | @tail c d _ hst ih =>
       intro hdC
       apply ih
-      · exact Finset.mem_filter.mpr ⟨hst.2.1, by assumption⟩
-      · rcases hclC d hdC c (Finset.mem_sdiff.mp hst.2.1).1 hst.1.symm with h | h
+      · exact mem_filter.mpr ⟨hst.2.1, by assumption⟩
+      · rcases hclC d hdC c (mem_sdiff.mp hst.2.1).1 hst.1.symm with h | h
         · exact h
-        · exact absurd h (Finset.mem_sdiff.mp hst.2.1).2
+        · exact absurd h (mem_sdiff.mp hst.2.1).2
   have hclD : ∀ d ∈ Ds G U a b, ∀ w ∈ U, G.Adj d w → w ∈ Ds G U a b ∨ w ∈ Ss G U a b := by
     intro d hd w hw hdw
     by_cases hwS : w ∈ Ss G U a b
     · exact Or.inr hwS
     · left
-      have hdY := (Finset.mem_filter.mp hd).1
-      have hwY : w ∈ U \ Ss G U a b := Finset.mem_sdiff.mpr ⟨hw, hwS⟩
-      exact Finset.mem_filter.mpr ⟨hwY,
-        Relation.ReflTransGen.tail (Finset.mem_filter.mp hd).2 ⟨hdw, hdY, hwY⟩⟩
+      have hdY := (mem_filter.mp hd).1
+      have hwY : w ∈ U \ Ss G U a b := mem_sdiff.mpr ⟨hw, hwS⟩
+      exact mem_filter.mpr ⟨hwY,
+        Relation.ReflTransGen.tail (mem_filter.mp hd).2 ⟨hdw, hdY, hwY⟩⟩
   have hDS : ∀ z ∈ Ds G U a b, z ∉ Ss G U a b := fun z hz =>
-    (Finset.mem_sdiff.mp (Finset.mem_filter.mp hz).1).2
+    (mem_sdiff.mp (mem_filter.mp hz).1).2
   have hlt1 : Cs G U a b ∪ Ss G U a b ⊂ U := by
-    rw [Finset.ssubset_iff_of_subset (Finset.union_subset (hCX.trans hXU) hSU)]
+    rw [ssubset_iff_of_subset (union_subset (hCX.trans hXU) hSU)]
     refine ⟨b, hbU, ?_⟩
-    rw [Finset.mem_union]; rintro (h | h)
+    rw [mem_union]; rintro (h | h)
     · exact hbC h
-    · exact G.irrefl (Finset.mem_filter.mp h).2.1
+    · exact G.irrefl (mem_filter.mp h).2.1
   have hlt2 : Ds G U a b ∪ Ss G U a b ⊂ U := by
-    rw [Finset.ssubset_iff_of_subset (Finset.union_subset hDU hSU)]
+    rw [ssubset_iff_of_subset (union_subset hDU hSU)]
     refine ⟨a, haU, ?_⟩
-    rw [Finset.mem_union]; rintro (h | h)
+    rw [mem_union]; rintro (h | h)
     · exact hDC a h haC
-    · exact hnab (Finset.mem_filter.mp h).2.1.symm
+    · exact hnab (mem_filter.mp h).2.1.symm
   obtain ⟨c, hc, hsc⟩ := pick G haC hS hclC (ih _ hlt1)
   obtain ⟨d, hd, hsd⟩ := pick G hbD hS hclD (ih _ hlt2)
   refine ⟨c, hXU (hCX hc), d, hDU hd, ?_, ?_, hsc, hsd⟩
@@ -368,14 +364,14 @@ def Bags (U : Finset V) : Prop := ∃ (L : ℕ) (bag : ℕ → Finset V),
   (∀ i < L, ∀ j < L, i ≠ j → ¬ bag i ⊆ bag j) ∧
   (∀ i < L, 0 < i → ∃ j < i, ∀ k < i, bag i ∩ bag k ⊆ bag j)
 
-lemma simp_exists (hG : ∀ k : ℕ, 4 ≤ k → IsEmpty (SimpleGraph.cycleGraph k ↪g G))
+lemma simp_exists (hG : ∀ k : ℕ, 4 ≤ k → IsEmpty (cycleGraph k ↪g G))
     {U : Finset V} (hU : U.Nonempty) : ∃ v ∈ U, Simp G U v := by
   rcases dirac G hG U with h | ⟨c, hc, _, _, _, _, hsc, _⟩
   · obtain ⟨v, hv⟩ := hU
     exact ⟨v, hv, fun x hx y hy _ _ hxy => h x hx y hy hxy⟩
   · exact ⟨c, hc, hsc⟩
 
-lemma bags (hG : ∀ k : ℕ, 4 ≤ k → IsEmpty (SimpleGraph.cycleGraph k ↪g G)) (U : Finset V) :
+lemma bags (hG : ∀ k : ℕ, 4 ≤ k → IsEmpty (cycleGraph k ↪g G)) (U : Finset V) :
     Bags G U := by
   induction U using Finset.strongInduction with
   | H U ih =>
@@ -383,42 +379,42 @@ lemma bags (hG : ∀ k : ℕ, 4 ≤ k → IsEmpty (SimpleGraph.cycleGraph k ↪g
   · subst hU
     refine ⟨0, fun _ => ∅, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;> try (intros; omega)
     intro K hK hKne
-    exact absurd (Finset.subset_empty.mp hK) hKne.ne_empty
+    exact absurd (subset_empty.mp hK) hKne.ne_empty
   obtain ⟨v, hvU, hsv⟩ := simp_exists G hG hU
-  obtain ⟨L, bag, hsub, hne, hcl, hcov, hinc, hrip⟩ := ih (U.erase v) (Finset.erase_ssubset hvU)
+  obtain ⟨L, bag, hsub, hne, hcl, hcov, hinc, hrip⟩ := ih (U.erase v) (erase_ssubset hvU)
   let N := (U.erase v).filter (fun z => G.Adj v z)
-  have hvb : ∀ i < L, v ∉ bag i := fun i hi h => (Finset.mem_erase.mp (hsub i hi h)).1 rfl
-  have hNU : N ⊆ U.erase v := Finset.filter_subset _ _
-  have hvN : v ∉ N := fun h => (Finset.mem_erase.mp (hNU h)).1 rfl
+  have hvb : ∀ i < L, v ∉ bag i := fun i hi h => (mem_erase.mp (hsub i hi h)).1 rfl
+  have hNU : N ⊆ U.erase v := filter_subset _ _
+  have hvN : v ∉ N := fun h => (mem_erase.mp (hNU h)).1 rfl
   have hclN : Cl G (insert v N) := by
     intro x hx y hy hxy
-    rcases Finset.mem_insert.mp hx with rfl | hx
-    · rcases Finset.mem_insert.mp hy with rfl | hy
+    rcases mem_insert.mp hx with rfl | hx
+    · rcases mem_insert.mp hy with rfl | hy
       · exact absurd rfl hxy
-      · exact (Finset.mem_filter.mp hy).2
-    · rcases Finset.mem_insert.mp hy with rfl | hy
-      · exact (Finset.mem_filter.mp hx).2.symm
-      · exact hsv x (Finset.mem_erase.mp (hNU hx)).2 y (Finset.mem_erase.mp (hNU hy)).2
-          (Finset.mem_filter.mp hx).2 (Finset.mem_filter.mp hy).2 hxy
+      · exact (mem_filter.mp hy).2
+    · rcases mem_insert.mp hy with rfl | hy
+      · exact (mem_filter.mp hx).2.symm
+      · exact hsv x (mem_erase.mp (hNU hx)).2 y (mem_erase.mp (hNU hy)).2
+          (mem_filter.mp hx).2 (mem_filter.mp hy).2 hxy
   have hKv : ∀ K ⊆ U, Cl G K → v ∈ K → K ⊆ insert v N := by
     intro K hK hKc hvK z hz
     by_cases hzv : z = v
-    · rw [hzv]; exact Finset.mem_insert_self _ _
-    · exact Finset.mem_insert_of_mem (Finset.mem_filter.mpr
-        ⟨Finset.mem_erase.mpr ⟨hzv, hK hz⟩, hKc v hvK z hz (Ne.symm hzv)⟩)
+    · rw [hzv]; exact mem_insert_self _ _
+    · exact mem_insert_of_mem (mem_filter.mpr
+        ⟨mem_erase.mpr ⟨hzv, hK hz⟩, hKc v hvK z hz (Ne.symm hzv)⟩)
   have hKnv : ∀ K ⊆ U, K.Nonempty → Cl G K → v ∉ K → ∃ i < L, K ⊆ bag i := by
     intro K hK hKne hKc hvK
-    exact hcov K (fun z hz => Finset.mem_erase.mpr ⟨fun h => hvK (h ▸ hz), hK hz⟩) hKne hKc
+    exact hcov K (fun z hz => mem_erase.mpr ⟨fun h => hvK (h ▸ hz), hK hz⟩) hKne hKc
   by_cases hA : ∃ j < L, bag j = N
   · obtain ⟨j, hjL, hjN⟩ := hA
     refine ⟨L, fun i => if i = j then insert v (bag i) else bag i, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;> try dsimp only
     · intro i hi
       split_ifs
-      · exact Finset.insert_subset hvU ((hsub i hi).trans (Finset.erase_subset _ _))
-      · exact (hsub i hi).trans (Finset.erase_subset _ _)
+      · exact insert_subset hvU ((hsub i hi).trans (erase_subset _ _))
+      · exact (hsub i hi).trans (erase_subset _ _)
     · intro i hi
       split_ifs
-      · exact Finset.insert_nonempty _ _
+      · exact insert_nonempty _ _
       · exact hne i hi
     · intro i hi
       split_ifs with h
@@ -431,17 +427,17 @@ lemma bags (hG : ∀ k : ℕ, 4 ≤ k → IsEmpty (SimpleGraph.cycleGraph k ↪g
       · obtain ⟨i, hi, hKi⟩ := hKnv K hK hKne hKc hvK
         refine ⟨i, hi, ?_⟩
         split_ifs
-        · exact hKi.trans (Finset.subset_insert _ _)
+        · exact hKi.trans (subset_insert _ _)
         · exact hKi
     · intro i hi k hk hik
       have hb : ∀ t < L, bag t ⊆ (if t = j then insert v (bag t) else bag t) := by
         intro t _; split_ifs
-        · exact Finset.subset_insert _ _
+        · exact subset_insert _ _
         · exact le_refl _
       by_cases hij : i = j
       · subst hij
         simp only [if_true, show k ≠ i from Ne.symm hik, if_false]
-        intro h; exact hvb k hk (h (Finset.mem_insert_self _ _))
+        intro h; exact hvb k hk (h (mem_insert_self _ _))
       · simp only [hij, if_false]
         intro h
         by_cases hkj : k = j
@@ -449,7 +445,7 @@ lemma bags (hG : ∀ k : ℕ, 4 ≤ k → IsEmpty (SimpleGraph.cycleGraph k ↪g
           simp only [if_true] at h
           apply hinc i hi k hk hik
           intro z hz
-          rcases Finset.mem_insert.mp (h hz) with rfl | h'
+          rcases mem_insert.mp (h hz) with rfl | h'
           · exact absurd hz (hvb i hi)
           · exact h'
         · simp only [hkj, if_false] at h
@@ -459,22 +455,22 @@ lemma bags (hG : ∀ k : ℕ, 4 ≤ k → IsEmpty (SimpleGraph.cycleGraph k ↪g
       refine ⟨j', hj', ?_⟩
       intro k hk z hz
       have hz' : z ∈ bag i ∩ bag k := by
-        rcases Finset.mem_inter.mp hz with ⟨h1, h2⟩
+        rcases mem_inter.mp hz with ⟨h1, h2⟩
         have h1' : z ∈ bag i ∨ z = v := by
           split_ifs at h1
-          · rcases Finset.mem_insert.mp h1 with h | h
+          · rcases mem_insert.mp h1 with h | h
             · exact Or.inr h
             · exact Or.inl h
           · exact Or.inl h1
         have h2' : z ∈ bag k ∨ z = v := by
           split_ifs at h2
-          · rcases Finset.mem_insert.mp h2 with h | h
+          · rcases mem_insert.mp h2 with h | h
             · exact Or.inr h
             · exact Or.inl h
           · exact Or.inl h2
         rcases h1' with h1' | rfl
         · rcases h2' with h2' | rfl
-          · exact Finset.mem_inter.mpr ⟨h1', h2'⟩
+          · exact mem_inter.mpr ⟨h1', h2'⟩
           · exact absurd h1' (hvb i hi)
         · exfalso
           have hki : k ≠ i := by omega
@@ -486,17 +482,17 @@ lemma bags (hG : ∀ k : ℕ, 4 ≤ k → IsEmpty (SimpleGraph.cycleGraph k ↪g
             exact hvb i hi h1
       have := hrip' k hk hz'
       split_ifs
-      · exact Finset.mem_insert_of_mem this
+      · exact mem_insert_of_mem this
       · exact this
   · push Not at hA
     refine ⟨L + 1, fun i => if i = L then insert v N else bag i, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;> try dsimp only
     · intro i hi
       split_ifs
-      · exact Finset.insert_subset hvU (hNU.trans (Finset.erase_subset _ _))
-      · exact (hsub i (by omega)).trans (Finset.erase_subset _ _)
+      · exact insert_subset hvU (hNU.trans (erase_subset _ _))
+      · exact (hsub i (by omega)).trans (erase_subset _ _)
     · intro i hi
       split_ifs
-      · exact Finset.insert_nonempty _ _
+      · exact insert_nonempty _ _
       · exact hne i (by omega)
     · intro i hi
       split_ifs
@@ -511,7 +507,7 @@ lemma bags (hG : ∀ k : ℕ, 4 ≤ k → IsEmpty (SimpleGraph.cycleGraph k ↪g
       by_cases hiL : i = L
       · subst hiL
         simp only [if_true, show k ≠ i by omega, if_false]
-        intro h; exact hvb k (by omega) (h (Finset.mem_insert_self _ _))
+        intro h; exact hvb k (by omega) (h (mem_insert_self _ _))
       · simp only [hiL, if_false]
         by_cases hkL : k = L
         · subst hkL
@@ -519,12 +515,12 @@ lemma bags (hG : ∀ k : ℕ, 4 ≤ k → IsEmpty (SimpleGraph.cycleGraph k ↪g
           intro h
           have hiN : bag i ⊆ N := by
             intro z hz
-            rcases Finset.mem_insert.mp (h hz) with rfl | h'
+            rcases mem_insert.mp (h hz) with rfl | h'
             · exact absurd hz (hvb i (by omega))
             · exact h'
           obtain ⟨z, hz⟩ := hne i (by omega)
           obtain ⟨j', hj', hNj⟩ := hcov N (hNU) ⟨z, hiN hz⟩ (fun x hx y hy hxy =>
-            hclN x (Finset.mem_insert_of_mem hx) y (Finset.mem_insert_of_mem hy) hxy)
+            hclN x (mem_insert_of_mem hx) y (mem_insert_of_mem hy) hxy)
           by_cases hij' : i = j'
           · subst hij'
             exact hA i hj' (Finset.Subset.antisymm hiN hNj)
@@ -538,17 +534,17 @@ lemma bags (hG : ∀ k : ℕ, 4 ≤ k → IsEmpty (SimpleGraph.cycleGraph k ↪g
         · refine ⟨0, hi0, ?_⟩
           intro k hk z hz
           simp only [if_true, show k ≠ i by omega, if_false, hN0] at hz
-          rcases Finset.mem_inter.mp hz with ⟨h1, h2⟩
+          rcases mem_inter.mp hz with ⟨h1, h2⟩
           have hzv : z = v := by simpa using h1
           rw [hzv] at h2
           exact absurd h2 (hvb k (by omega))
         · obtain ⟨j', hj', hNj⟩ := hcov N (hNU) hN0 (fun x hx y hy hxy =>
-            hclN x (Finset.mem_insert_of_mem hx) y (Finset.mem_insert_of_mem hy) hxy)
+            hclN x (mem_insert_of_mem hx) y (mem_insert_of_mem hy) hxy)
           refine ⟨j', hj', ?_⟩
           intro k hk z hz
           simp only [if_true, show k ≠ i by omega, show j' ≠ i by omega, if_false] at hz ⊢
-          rcases Finset.mem_inter.mp hz with ⟨h1, h2⟩
-          rcases Finset.mem_insert.mp h1 with rfl | h1
+          rcases mem_inter.mp hz with ⟨h1, h2⟩
+          rcases mem_insert.mp h1 with rfl | h1
           · exact absurd h2 (hvb k (by omega))
           · exact hNj h1
       · obtain ⟨j', hj', hrip'⟩ := hrip i (by omega) hi0
@@ -558,27 +554,27 @@ lemma bags (hG : ∀ k : ℕ, 4 ≤ k → IsEmpty (SimpleGraph.cycleGraph k ↪g
         exact hrip' k hk
 
 theorem final {n : ℕ} (G : SimpleGraph (Fin n)) (hne : G ≠ ⊤)
-    (hG : ∀ k : ℕ, 4 ≤ k → IsEmpty (SimpleGraph.cycleGraph k ↪g G)) :
+    (hG : ∀ k : ℕ, 4 ≤ k → IsEmpty (cycleGraph k ↪g G)) :
     ∃ (m : ℕ) (bag : Fin (m+2) → Finset (Fin n)),
     (∀ i, G.IsClique (bag i : Set (Fin n))) ∧
     (∀ x y, G.Adj x y → ∃ i, x ∈ bag i ∧ y ∈ bag i) ∧
     (∀ x, ∃ i, x ∈ bag i) ∧
     (∀ i j, i ≠ j → ¬bag i ⊆ bag j) ∧
     (∀ i, 0 < i.val → ∃ j, j < i ∧ ∀ k, k < i → bag i ∩ bag k ⊆ bag j) := by
-  obtain ⟨L, bag, -, -, hcl, hcov, hinc, hrip⟩ := bags G hG Finset.univ
+  obtain ⟨L, bag, -, -, hcl, hcov, hinc, hrip⟩ := bags G hG univ
   have hxy : ∃ x y, x ≠ y ∧ ¬ G.Adj x y := by
     by_contra h
     push Not at h
     apply hne
     ext x y
-    simp only [SimpleGraph.top_adj]
+    simp only [top_adj]
     exact ⟨fun h' => G.ne_of_adj h', h x y⟩
   have hsing : ∀ x : Fin n, ∃ i < L, x ∈ bag i := by
     intro x
-    obtain ⟨i, hi, h⟩ := hcov {x} (Finset.subset_univ _) (Finset.singleton_nonempty _)
-      (by intro a ha b hb hab; rw [Finset.mem_singleton.mp ha, Finset.mem_singleton.mp hb] at hab
+    obtain ⟨i, hi, h⟩ := hcov {x} (subset_univ _) (singleton_nonempty _)
+      (by intro a ha b hb hab; rw [mem_singleton.mp ha, mem_singleton.mp hb] at hab
           exact absurd rfl hab)
-    exact ⟨i, hi, h (Finset.mem_singleton_self _)⟩
+    exact ⟨i, hi, h (mem_singleton_self _)⟩
   have hL : 2 ≤ L := by
     obtain ⟨x, y, hxy, hnadj⟩ := hxy
     obtain ⟨i, hi, hxi⟩ := hsing x
@@ -591,9 +587,9 @@ theorem final {n : ℕ} (G : SimpleGraph (Fin n)) (hne : G ≠ ⊤)
   · intro i x hx y hy hxy
     exact hcl i.val (by omega) x hx y hy hxy
   · intro x y hadj
-    obtain ⟨i, hi, h⟩ := hcov {x, y} (Finset.subset_univ _) (Finset.insert_nonempty _ _) (by
+    obtain ⟨i, hi, h⟩ := hcov {x, y} (subset_univ _) (insert_nonempty _ _) (by
       intro a ha b hb hab
-      simp only [Finset.mem_insert, Finset.mem_singleton] at ha hb
+      simp only [mem_insert, mem_singleton] at ha hb
       rcases ha with rfl | rfl <;> rcases hb with rfl | rfl
       · exact absurd rfl hab
       · exact hadj
@@ -610,7 +606,7 @@ theorem final {n : ℕ} (G : SimpleGraph (Fin n)) (hne : G ≠ ⊤)
     refine ⟨⟨j, by omega⟩, Fin.mk_lt_of_lt_val hj, ?_⟩
     intro k hk z hz
     have h2 := @h k.val hk z
-    simp only [Finset.mem_inter] at h2 hz
+    simp only [mem_inter] at h2 hz
     exact h2 hz
 
 end ChordalAux

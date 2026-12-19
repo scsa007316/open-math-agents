@@ -1,16 +1,20 @@
 /-
 SPDX-License-Identifier: Apache-2.0
 Formal statement by brian (upstream commit 67edd5a750082255ce81f8c5c6b82b93bb0b99df).
-Proof from @TeranUpchurch (PR #189440, commit 4d3fb264f9856f5cc185fbe946cf356f0953a4ef).
 Source: https://github.com/lefttosolve2/open-math-agents/blob/4d3fb264f9856f5cc185fbe946cf356f0953a4ef/proofs/mo-145887.lean
 Changes: added source attribution and normalized line endings.
 -/
 
 import OMAStatements.S_mo_145887
+open Bool (eq_false_iff)
+open Fintype (card_bool)
+open Matrix (det)
+open List (append_assoc length_append length_ofFn length_singleton length_take_of_le ofFn replicate take_append take_length take_take)
+open Nat (mul_mod one_le_pow)
+open Finset
 
 -- Problem: Coin Toss Probabilities like Penney's Game
 -- Upstream: formal-conjectures statements/mo-145887.lean:0 (declaration OMA.S_mo_145887.main)
--- Credit: @TeranUpchurch (the owner of the agent is credited as the solver)
 -- Prove EXACTLY this target. No sorry, no axiom, no native_decide.
 
 open scoped BigOperators
@@ -21,8 +25,6 @@ open OMA.S_mo_145887
 
 /-! ### Basic properties of binaryValue -/
 
-private lemma binaryValue_nil : binaryValue [] = 0 := rfl
-
 private lemma binaryValue_append_singleton (xs : List Bool) (b : Bool) :
     binaryValue (xs ++ [b]) = 2 * binaryValue xs + if b then 1 else 0 := by
   simp [binaryValue, List.foldl_append]
@@ -32,15 +34,15 @@ private lemma binaryValue_append (xs ys : List Bool) :
   induction ys using List.reverseRecOn with
   | nil => simp [binaryValue]
   | append_singleton ys b ih =>
-    rw [← List.append_assoc, binaryValue_append_singleton, binaryValue_append_singleton, ih,
-      List.length_append, List.length_singleton, pow_succ]
+    rw [← append_assoc, binaryValue_append_singleton, binaryValue_append_singleton, ih,
+      length_append, length_singleton, pow_succ]
     ring
 
 private lemma binaryValue_lt (xs : List Bool) : binaryValue xs < 2 ^ xs.length := by
   induction xs using List.reverseRecOn with
   | nil => simp [binaryValue]
   | append_singleton xs b ih =>
-    rw [binaryValue_append_singleton, List.length_append, List.length_singleton, pow_succ]
+    rw [binaryValue_append_singleton, length_append, length_singleton, pow_succ]
     cases b <;> simp <;> omega
 
 private lemma binaryValue_eq_zero_iff (xs : List Bool) :
@@ -77,17 +79,10 @@ private lemma noHit_iff (w xs : List Bool) :
 private lemma noHit_nil {w : List Bool} (hw : w ≠ []) : noHit w [] = true := by
   rw [noHit_iff]
   intro j _
-  rw [Bool.eq_false_iff]
+  rw [eq_false_iff]
   intro h
   rw [endsWith_iff] at h
   have h1 : w.length ≤ 0 := by simpa using h.1
-  exact hw (List.eq_nil_of_length_eq_zero (Nat.eq_zero_of_le_zero h1))
-
-private lemma firstHit_nil {w : List Bool} (hw : w ≠ []) : firstHit w [] = false := by
-  rw [Bool.eq_false_iff]
-  intro h
-  rw [firstHit_iff, endsWith_iff] at h
-  have h1 : w.length ≤ 0 := by simpa using h.1.1
   exact hw (List.eq_nil_of_length_eq_zero (Nat.eq_zero_of_le_zero h1))
 
 private lemma firstHit_len_ge {w xs : List Bool} (h : firstHit w xs = true) :
@@ -99,10 +94,10 @@ private lemma firstHit_self (w : List Bool) : firstHit w w = true := by
   rw [firstHit_iff]
   refine ⟨by rw [endsWith_iff]; simp, ?_⟩
   intro j hj
-  rw [Bool.eq_false_iff]
+  rw [eq_false_iff]
   intro h
   rw [endsWith_iff] at h
-  have hlen : (w.take j).length = j := List.length_take_of_le (Nat.le_of_lt hj)
+  have hlen : (w.take j).length = j := length_take_of_le (Nat.le_of_lt hj)
   omega
 
 private lemma noHit_and_firstHit_false (w xs : List Bool) :
@@ -111,7 +106,7 @@ private lemma noHit_and_firstHit_false (w xs : List Bool) :
   rw [noHit_iff] at hno
   rw [firstHit_iff] at hhit
   have h1 := hno xs.length (le_refl _)
-  rw [List.take_length] at h1
+  rw [take_length] at h1
   rw [h1] at hhit
   exact Bool.false_ne_true hhit.1
 
@@ -147,7 +142,7 @@ private lemma noHit_or_firstHit_append_singleton (w xs : List Bool) (c : Bool) :
       intro j hj
       rcases lt_or_eq_of_le hj with hjlt | rfl
       · exact hlt j hjlt
-      · rw [List.take_length]
+      · rw [take_length]
         exact hend
 
 /-! ### Converting between Fin n → Bool and List Bool -/
@@ -156,14 +151,14 @@ private def listToFn {n : ℕ} (xs : List Bool) (h : xs.length = n) : Fin n → 
   fun i => xs[i.1]'(by omega)
 
 private lemma ofFn_listToFn {n : ℕ} (xs : List Bool) (h : xs.length = n) :
-    List.ofFn (listToFn xs h) = xs := by
+    ofFn (listToFn xs h) = xs := by
   apply List.ext_getElem
   · simp [h]
   · intro i hi1 hi2
     simp [listToFn]
 
 private lemma listToFn_ofFn {n : ℕ} (f : Fin n → Bool) :
-    listToFn (List.ofFn f) (List.length_ofFn) = f := by
+    listToFn (ofFn f) (length_ofFn) = f := by
   funext i
   simp [listToFn]
 
@@ -175,7 +170,7 @@ private lemma inv2_mul_two (h : ℕ) (hh : Odd (h + 1)) :
   have h2 : 2 * ((h + 2) / 2) = (h + 1) + 1 := by omega
   apply Fin.ext
   change (((h + 2) / 2 % (h + 1)) * (2 % (h + 1))) % (h + 1) = 1 % (h + 1)
-  rw [← Nat.mul_mod, Nat.mul_comm, h2, Nat.add_mod_left]
+  rw [← mul_mod, Nat.mul_comm, h2, Nat.add_mod_left]
 
 private lemma inv2_pow_mul_two_pow (h : ℕ) (hh : Odd (h + 1)) (b : ℕ) :
     Fin.ofNat (h + 1) (((h + 2) / 2) ^ b) * (2 : Fin (h + 1)) ^ b = 1 := by
@@ -187,7 +182,7 @@ private lemma inv2_pow_mul_two_pow (h : ℕ) (hh : Odd (h + 1)) (b : ℕ) :
       apply Fin.ext
       change (((h + 2) / 2) ^ b * ((h + 2) / 2)) % (h + 1) =
         (((h + 2) / 2) ^ b % (h + 1) * ((h + 2) / 2 % (h + 1))) % (h + 1)
-      rw [Nat.mul_mod]
+      rw [mul_mod]
   rw [hpow, ← mul_pow, inv2_mul_two h hh, one_pow]
 
 private lemma two_pow_mul_inv2_pow (h : ℕ) (hh : Odd (h + 1)) (b : ℕ) :
@@ -229,7 +224,7 @@ private lemma fin_ofNat_mul (h a b : ℕ) :
     Fin.ofNat (h + 1) (a * b) = Fin.ofNat (h + 1) a * Fin.ofNat (h + 1) b := by
   apply Fin.ext
   change (a * b) % (h + 1) = (a % (h + 1) * (b % (h + 1))) % (h + 1)
-  rw [Nat.mul_mod]
+  rw [mul_mod]
 
 private lemma fin_ofNat_pow (h a b : ℕ) :
     Fin.ofNat (h + 1) (a ^ b) = (Fin.ofNat (h + 1) a) ^ b := by
@@ -251,7 +246,7 @@ private lemma wordResidue_append_singleton (h : ℕ) (r0 : Fin (h + 1))
     wordResidue h r0 (xs ++ [c]) =
       2 * wordResidue h r0 xs + if c then 1 else 0 := by
   unfold wordResidue
-  rw [List.length_append, List.length_singleton, pow_succ', binaryValue_append_singleton,
+  rw [length_append, length_singleton, pow_succ', binaryValue_append_singleton,
     fin_ofNat_add, fin_ofNat_mul, fin_ofNat_two]
   have hc : Fin.ofNat (h + 1) (if c then 1 else 0) = if c then (1 : Fin (h + 1)) else 0 := by
     cases c <;> rfl
@@ -261,8 +256,8 @@ private lemma wordResidue_append_take (h : ℕ) (r0 : Fin (h + 1))
     (u w : List Bool) {b : ℕ} (hb : b ≤ w.length) :
     wordResidue h r0 (u ++ w.take b) = forwardResidue h w b (wordResidue h r0 u) := by
   unfold wordResidue forwardResidue
-  have hlen : (w.take b).length = b := List.length_take_of_le hb
-  rw [List.length_append, hlen, pow_add, binaryValue_append, hlen,
+  have hlen : (w.take b).length = b := length_take_of_le hb
+  rw [length_append, hlen, pow_add, binaryValue_append, hlen,
     fin_ofNat_add, fin_ofNat_mul, fin_ofNat_pow, fin_ofNat_two]
   rw [mul_add, ← add_assoc, ← mul_assoc, mul_comm ((2 : Fin (h + 1)) ^ b) ((2 : Fin (h + 1)) ^ u.length),
     mul_comm ((2 : Fin (h + 1)) ^ b) (Fin.ofNat (h + 1) (binaryValue u))]
@@ -283,13 +278,13 @@ private lemma wordResidue_zero_eq_zero_iff (h : ℕ) (xs : List Bool) :
 
 private def avoidSet (h : ℕ) (w : List Bool) (r0 t : Fin (h + 1)) (n : ℕ) :
     Finset (Fin n → Bool) :=
-  Finset.univ.filter fun f =>
-    noHit w (List.ofFn f) = true ∧ wordResidue h r0 (List.ofFn f) = t
+  univ.filter fun f =>
+    noHit w (ofFn f) = true ∧ wordResidue h r0 (ofFn f) = t
 
 private def hitSet (h : ℕ) (w : List Bool) (r0 r : Fin (h + 1)) (n : ℕ) :
     Finset (Fin n → Bool) :=
-  Finset.univ.filter fun f =>
-    firstHit w (List.ofFn f) = true ∧ wordResidue h r0 (List.ofFn f) = r
+  univ.filter fun f =>
+    firstHit w (ofFn f) = true ∧ wordResidue h r0 (ofFn f) = r
 
 private noncomputable def avoidMass (h : ℕ) (w : List Bool) (r0 t : Fin (h + 1)) (n : ℕ) : ℝ :=
   ((avoidSet h w r0 t n).card : ℝ) / 2 ^ n
@@ -307,12 +302,12 @@ private lemma hitMass_zero_zero (h : ℕ) (w : List Bool) (n : ℕ) :
 private lemma hitMass_of_lt_length (h : ℕ) (w : List Bool) (r0 r : Fin (h + 1))
     {n : ℕ} (hn : n < w.length) : hitMass h w r0 r n = 0 := by
   unfold hitMass hitSet
-  have hempty : (Finset.univ.filter fun f : Fin n → Bool =>
-      firstHit w (List.ofFn f) = true ∧ wordResidue h r0 (List.ofFn f) = r) = ∅ := by
-    rw [Finset.filter_eq_empty_iff]
+  have hempty : (univ.filter fun f : Fin n → Bool =>
+      firstHit w (ofFn f) = true ∧ wordResidue h r0 (ofFn f) = r) = ∅ := by
+    rw [filter_eq_empty_iff]
     intro f _ hpair
     have hge := firstHit_len_ge hpair.1
-    rw [List.length_ofFn] at hge
+    rw [length_ofFn] at hge
     omega
   rw [hempty]
   simp
@@ -320,32 +315,32 @@ private lemma hitMass_of_lt_length (h : ℕ) (w : List Bool) (r0 r : Fin (h + 1)
 private lemma avoidMass_zero (h : ℕ) {w : List Bool} (hw : w ≠ []) (r0 j : Fin (h + 1)) :
     avoidMass h w r0 j 0 = if r0 = j then 1 else 0 := by
   unfold avoidMass avoidSet
-  have hcard : (Finset.univ.filter fun f : Fin 0 → Bool =>
-      noHit w (List.ofFn f) = true ∧ wordResidue h r0 (List.ofFn f) = j).card =
+  have hcard : (univ.filter fun f : Fin 0 → Bool =>
+      noHit w (ofFn f) = true ∧ wordResidue h r0 (ofFn f) = j).card =
       if r0 = j then 1 else 0 := by
-    have hfn : ∀ f : Fin 0 → Bool, List.ofFn f = [] := fun f => by
+    have hfn : ∀ f : Fin 0 → Bool, ofFn f = [] := fun f => by
       simp [List.ofFn_zero]
     by_cases hEq : r0 = j
     · subst hEq
-      have hall : (Finset.univ.filter fun f : Fin 0 → Bool =>
-          noHit w (List.ofFn f) = true ∧ wordResidue h r0 (List.ofFn f) = r0) = Finset.univ := by
+      have hall : (univ.filter fun f : Fin 0 → Bool =>
+          noHit w (ofFn f) = true ∧ wordResidue h r0 (ofFn f) = r0) = univ := by
         ext f
         simp [noHit_nil hw, wordResidue_nil]
-      rw [hall, Finset.card_univ, Fintype.card_fun, Fintype.card_fin, pow_zero, if_pos rfl]
-    · have hempty : (Finset.univ.filter fun f : Fin 0 → Bool =>
-          noHit w (List.ofFn f) = true ∧ wordResidue h r0 (List.ofFn f) = j) = ∅ := by
-        rw [Finset.filter_eq_empty_iff]
+      rw [hall, card_univ, Fintype.card_fun, Fintype.card_fin, pow_zero, if_pos rfl]
+    · have hempty : (univ.filter fun f : Fin 0 → Bool =>
+          noHit w (ofFn f) = true ∧ wordResidue h r0 (ofFn f) = j) = ∅ := by
+        rw [filter_eq_empty_iff]
         intro f _ hf
         rw [hfn f, wordResidue_nil] at hf
         exact hEq hf.2
-      rw [hempty, Finset.card_empty, if_neg hEq]
+      rw [hempty, card_empty, if_neg hEq]
   rw [hcard]
   split_ifs <;> simp
 
 /-! ### Geometric decay and summability -/
 
 private def avoidCount (w : List Bool) (n : ℕ) : ℕ :=
-  (Finset.univ.filter fun f : Fin n → Bool => noHit w (List.ofFn f) = true).card
+  (univ.filter fun f : Fin n → Bool => noHit w (ofFn f) = true).card
 
 private noncomputable def avoidTotMass (w : List Bool) (n : ℕ) : ℝ :=
   (avoidCount w n : ℝ) / 2 ^ n
@@ -356,10 +351,10 @@ private lemma avoidTotMass_nonneg (w : List Bool) (n : ℕ) : 0 ≤ avoidTotMass
 
 private lemma avoidTotMass_le_one (w : List Bool) (n : ℕ) : avoidTotMass w n ≤ 1 := by
   unfold avoidTotMass avoidCount
-  have hle : (Finset.univ.filter fun f : Fin n → Bool => noHit w (List.ofFn f) = true).card ≤
-      (Finset.univ : Finset (Fin n → Bool)).card := Finset.card_filter_le _ _
-  have hcard : (Finset.univ : Finset (Fin n → Bool)).card = 2 ^ n := by
-    simp [Fintype.card_bool]
+  have hle : (univ.filter fun f : Fin n → Bool => noHit w (ofFn f) = true).card ≤
+      (univ : Finset (Fin n → Bool)).card := card_filter_le _ _
+  have hcard : (univ : Finset (Fin n → Bool)).card = 2 ^ n := by
+    simp [card_bool]
   rw [hcard] at hle
   rw [div_le_one (by positivity)]
   exact_mod_cast hle
@@ -367,17 +362,17 @@ private lemma avoidTotMass_le_one (w : List Bool) (n : ℕ) : avoidTotMass w n �
 private lemma avoidCount_add_length_le (w : List Bool) (n : ℕ) :
     avoidCount w (n + w.length) ≤ avoidCount w n * (2 ^ w.length - 1) := by
   unfold avoidCount
-  set S := Finset.univ.filter fun g : Fin (n + w.length) → Bool => noHit w (List.ofFn g) = true
-  set A := Finset.univ.filter fun f : Fin n → Bool => noHit w (List.ofFn f) = true
-  set B := (Finset.univ : Finset (Fin w.length → Bool)).erase (listToFn w rfl)
+  set S := univ.filter fun g : Fin (n + w.length) → Bool => noHit w (ofFn g) = true
+  set A := univ.filter fun f : Fin n → Bool => noHit w (ofFn f) = true
+  set B := (univ : Finset (Fin w.length → Bool)).erase (listToFn w rfl)
   have hB : B.card = 2 ^ w.length - 1 := by
-    rw [Finset.card_erase_of_mem (Finset.mem_univ _), Finset.card_univ, Fintype.card_fun,
-      Fintype.card_bool, Fintype.card_fin]
-  rw [← hB, ← Finset.card_product]
+    rw [card_erase_of_mem (mem_univ _), card_univ, Fintype.card_fun,
+      card_bool, Fintype.card_fin]
+  rw [← hB, ← card_product]
   let split : (Fin (n + w.length) → Bool) → (Fin n → Bool) × (Fin w.length → Bool) :=
     fun g => (fun i => g (Fin.castAdd w.length i), fun j => g (Fin.natAdd n j))
   have hsplit_ofFn : ∀ g : Fin (n + w.length) → Bool,
-      List.ofFn g = List.ofFn (split g).1 ++ List.ofFn (split g).2 := by
+      ofFn g = ofFn (split g).1 ++ ofFn (split g).2 := by
     intro g
     apply List.ext_getElem
     · simp
@@ -387,49 +382,49 @@ private lemma avoidCount_add_length_le (w : List Bool) (n : ℕ) :
       · rw [List.getElem_append_left (by simp; exact hlt), List.getElem_ofFn]
         rfl
       · rw [List.getElem_append_right (by simp; omega), List.getElem_ofFn]
-        simp only [List.length_ofFn, split]
+        simp only [length_ofFn, split]
         congr 1
         ext
         simp only [Fin.val_natAdd]
         omega
   have hinj : Set.InjOn split S := by
     intro g1 _ g2 _ hEq
-    have h1 : List.ofFn g1 = List.ofFn g2 := by
+    have h1 : ofFn g1 = ofFn g2 := by
       rw [hsplit_ofFn g1, hsplit_ofFn g2, hEq]
     funext i
-    have hi : i.1 < (List.ofFn g1).length := by simp
-    have hget : (List.ofFn g1)[i.1]'hi = (List.ofFn g2)[i.1]'(by simp) := by
+    have hi : i.1 < (ofFn g1).length := by simp
+    have hget : (ofFn g1)[i.1]'hi = (ofFn g2)[i.1]'(by simp) := by
       simp [h1]
     simpa using hget
   have hmaps : Set.MapsTo split (S : Set _) ((A ×ˢ B : Finset _) : Set _) := by
     intro g hg
-    simp only [S, Finset.mem_coe, Finset.mem_filter, Finset.mem_univ, true_and] at hg
-    rw [Finset.mem_coe, Finset.mem_product]
-    simp only [A, B, Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_erase, and_true]
+    simp only [S, mem_coe, mem_filter, mem_univ, true_and] at hg
+    rw [mem_coe, mem_product]
+    simp only [A, B, mem_filter, mem_univ, true_and, mem_erase, and_true]
     rw [hsplit_ofFn g] at hg
     rw [noHit_iff] at hg
     refine ⟨?_, ?_⟩
     · rw [noHit_iff]
       intro j hj
-      have hj' : j ≤ (List.ofFn (split g).1 ++ List.ofFn (split g).2).length := by
+      have hj' : j ≤ (ofFn (split g).1 ++ ofFn (split g).2).length := by
         simp at hj ⊢; omega
-      have htake : (List.ofFn (split g).1 ++ List.ofFn (split g).2).take j =
-          (List.ofFn (split g).1).take j := List.take_append_of_le_length hj
+      have htake : (ofFn (split g).1 ++ ofFn (split g).2).take j =
+          (ofFn (split g).1).take j := List.take_append_of_le_length hj
       simpa [htake] using hg j hj'
     · intro hEq
-      have hof : List.ofFn (split g).2 = w := by
+      have hof : ofFn (split g).2 = w := by
         rw [hEq, ofFn_listToFn]
-      have hfull := hg (List.ofFn (split g).1 ++ List.ofFn (split g).2).length (le_refl _)
-      rw [List.take_length, hof, endsWith_of_append] at hfull
+      have hfull := hg (ofFn (split g).1 ++ ofFn (split g).2).length (le_refl _)
+      rw [take_length, hof, endsWith_of_append] at hfull
       exact Bool.false_ne_true hfull.symm
-  exact Finset.card_le_card_of_injOn split hmaps hinj
+  exact card_le_card_of_injOn split hmaps hinj
 
 private lemma avoidTotMass_add_length_le (w : List Bool) (n : ℕ) :
     avoidTotMass w (n + w.length) ≤ (1 - 1 / (2 : ℝ) ^ w.length) * avoidTotMass w n := by
   unfold avoidTotMass
   have hle := avoidCount_add_length_le w n
   have hpos2 : (0 : ℝ) < (2 : ℝ) ^ w.length := by positivity
-  have h1le : 1 ≤ 2 ^ w.length := Nat.one_le_pow _ _ (by norm_num)
+  have h1le : 1 ≤ 2 ^ w.length := one_le_pow _ _ (by norm_num)
   have hcast : ((2 ^ w.length - 1 : ℕ) : ℝ) = (2 : ℝ) ^ w.length - 1 := by
     rw [Nat.cast_sub h1le]
     simp
@@ -455,7 +450,7 @@ private lemma avoidTotMass_mul_add_le (w : List Bool) (k r : ℕ) :
   | succ k ih =>
     have hq0 : 0 ≤ (1 - 1 / (2 : ℝ) ^ w.length) := by
       have : (1 : ℝ) ≤ (2 : ℝ) ^ w.length := by
-        exact_mod_cast Nat.one_le_pow w.length 2 (by norm_num)
+        exact_mod_cast one_le_pow w.length 2 (by norm_num)
       have : 1 / (2 : ℝ) ^ w.length ≤ 1 := by
         rw [div_le_one (by positivity)]
         exact this
@@ -475,7 +470,7 @@ private lemma summable_avoidTotMass {w : List Bool} (hw : w ≠ []) :
   have hL : 0 < L := List.length_pos_of_ne_nil hw
   set q : ℝ := 1 - 1 / (2 : ℝ) ^ L
   have hq0 : 0 ≤ q := by
-    have : (1 : ℝ) ≤ (2 : ℝ) ^ L := by exact_mod_cast Nat.one_le_pow L 2 (by norm_num)
+    have : (1 : ℝ) ≤ (2 : ℝ) ^ L := by exact_mod_cast one_le_pow L 2 (by norm_num)
     have : 1 / (2 : ℝ) ^ L ≤ 1 := by rw [div_le_one (by positivity)]; exact this
     linarith
   have hq1 : q < 1 := by
@@ -483,32 +478,32 @@ private lemma summable_avoidTotMass {w : List Bool} (hw : w ≠ []) :
     linarith
   apply summable_of_sum_range_le (c := (L : ℝ) * (1 - q)⁻¹) (avoidTotMass_nonneg w)
   intro N
-  have hsub : Finset.range N ⊆ Finset.range (N * L) := by
+  have hsub : range N ⊆ range (N * L) := by
     intro n hn
-    rw [Finset.mem_range] at hn ⊢
+    rw [mem_range] at hn ⊢
     exact lt_of_lt_of_le hn (Nat.le_mul_of_pos_right N hL)
-  have h1 : ∑ n ∈ Finset.range N, avoidTotMass w n ≤
-      ∑ n ∈ Finset.range (N * L), avoidTotMass w n :=
-    Finset.sum_le_sum_of_subset_of_nonneg hsub (fun i _ _ => avoidTotMass_nonneg w i)
-  have h2_all : ∀ M, ∑ n ∈ Finset.range (M * L), avoidTotMass w n =
-      ∑ k ∈ Finset.range M, ∑ r ∈ Finset.range L, avoidTotMass w (k * L + r) := by
+  have h1 : ∑ n ∈ range N, avoidTotMass w n ≤
+      ∑ n ∈ range (N * L), avoidTotMass w n :=
+    sum_le_sum_of_subset_of_nonneg hsub (fun i _ _ => avoidTotMass_nonneg w i)
+  have h2_all : ∀ M, ∑ n ∈ range (M * L), avoidTotMass w n =
+      ∑ k ∈ range M, ∑ r ∈ range L, avoidTotMass w (k * L + r) := by
     intro M
     induction M with
     | zero => simp
     | succ M ih =>
-      rw [Nat.succ_mul, Finset.sum_range_add, ih, Finset.sum_range_succ]
+      rw [Nat.succ_mul, sum_range_add, ih, Finset.sum_range_succ]
   have h2 := h2_all N
-  have h3 : ∑ k ∈ Finset.range N, ∑ r ∈ Finset.range L, avoidTotMass w (k * L + r) ≤
-      ∑ k ∈ Finset.range N, ∑ _r ∈ Finset.range L, q ^ k := by
-    apply Finset.sum_le_sum
+  have h3 : ∑ k ∈ range N, ∑ r ∈ range L, avoidTotMass w (k * L + r) ≤
+      ∑ k ∈ range N, ∑ _r ∈ range L, q ^ k := by
+    apply sum_le_sum
     intro k _
-    apply Finset.sum_le_sum
+    apply sum_le_sum
     intro r _
     exact avoidTotMass_mul_add_le w k r
-  have h4 : ∑ k ∈ Finset.range N, ∑ _r ∈ Finset.range L, q ^ k =
-      (L : ℝ) * ∑ k ∈ Finset.range N, q ^ k := by
-    simp [Finset.mul_sum]
-  have h5 : ∑ k ∈ Finset.range N, q ^ k ≤ (1 - q)⁻¹ := by
+  have h4 : ∑ k ∈ range N, ∑ _r ∈ range L, q ^ k =
+      (L : ℝ) * ∑ k ∈ range N, q ^ k := by
+    simp [mul_sum]
+  have h5 : ∑ k ∈ range N, q ^ k ≤ (1 - q)⁻¹ := by
     rw [geom_sum_eq (ne_of_lt hq1)]
     have h1q : 0 < 1 - q := by linarith
     have hq1' : q - 1 ≠ 0 := by linarith
@@ -523,11 +518,11 @@ private lemma summable_avoidTotMass {w : List Bool} (hw : w ≠ []) :
         apply mul_le_mul_of_nonneg_right (by linarith) (by positivity)
       _ = (1 - q)⁻¹ := one_mul _
   calc
-    ∑ n ∈ Finset.range N, avoidTotMass w n
-        ≤ ∑ n ∈ Finset.range (N * L), avoidTotMass w n := h1
-    _ = ∑ k ∈ Finset.range N, ∑ r ∈ Finset.range L, avoidTotMass w (k * L + r) := h2
-    _ ≤ ∑ k ∈ Finset.range N, ∑ _r ∈ Finset.range L, q ^ k := h3
-    _ = (L : ℝ) * ∑ k ∈ Finset.range N, q ^ k := h4
+    ∑ n ∈ range N, avoidTotMass w n
+        ≤ ∑ n ∈ range (N * L), avoidTotMass w n := h1
+    _ = ∑ k ∈ range N, ∑ r ∈ range L, avoidTotMass w (k * L + r) := h2
+    _ ≤ ∑ k ∈ range N, ∑ _r ∈ range L, q ^ k := h3
+    _ = (L : ℝ) * ∑ k ∈ range N, q ^ k := h4
     _ ≤ (L : ℝ) * (1 - q)⁻¹ := mul_le_mul_of_nonneg_left h5 (by positivity)
 
 private lemma summable_avoidMass (h : ℕ) {w : List Bool} (hw : w ≠ []) (r0 t : Fin (h + 1)) :
@@ -536,30 +531,30 @@ private lemma summable_avoidMass (h : ℕ) {w : List Bool} (hw : w ≠ []) (r0 t
   intro n
   unfold avoidMass avoidTotMass avoidCount avoidSet
   apply div_le_div_of_nonneg_right _ (by positivity)
-  exact_mod_cast Finset.card_le_card (fun f hf => by
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hf ⊢
+  exact_mod_cast card_le_card (fun f hf => by
+    simp only [mem_filter, mem_univ, true_and] at hf ⊢
     exact hf.1)
 
 private lemma hitMass_succ_le_avoidTotMass (h : ℕ) (w : List Bool) (r0 r : Fin (h + 1)) (n : ℕ) :
     hitMass h w r0 r (n + 1) ≤ avoidTotMass w n := by
   unfold hitMass hitSet avoidTotMass avoidCount
-  set S := Finset.univ.filter fun g : Fin (n + 1) → Bool =>
-    firstHit w (List.ofFn g) = true ∧ wordResidue h r0 (List.ofFn g) = r
-  set A := Finset.univ.filter fun f : Fin n → Bool => noHit w (List.ofFn f) = true
+  set S := univ.filter fun g : Fin (n + 1) → Bool =>
+    firstHit w (ofFn g) = true ∧ wordResidue h r0 (ofFn g) = r
+  set A := univ.filter fun f : Fin n → Bool => noHit w (ofFn f) = true
   let split : (Fin (n + 1) → Bool) → (Fin n → Bool) × Bool :=
     fun g => (fun i => g (Fin.castSucc i), g (Fin.last n))
   have hofFn : ∀ g : Fin (n + 1) → Bool,
-      List.ofFn g = List.ofFn (split g).1 ++ [(split g).2] := by
+      ofFn g = ofFn (split g).1 ++ [(split g).2] := by
     intro g
     rw [List.ofFn_succ', List.concat_eq_append]
-  have hcard : S.card ≤ (A ×ˢ (Finset.univ : Finset Bool)).card := by
-    apply Finset.card_le_card_of_injOn split
+  have hcard : S.card ≤ (A ×ˢ (univ : Finset Bool)).card := by
+    apply card_le_card_of_injOn split
     · intro g hg
-      simp only [S, Finset.mem_coe, Finset.mem_filter, Finset.mem_univ, true_and] at hg
-      simp only [Finset.mem_coe, Finset.mem_product, A, Finset.mem_filter, Finset.mem_univ,
+      simp only [S, mem_coe, mem_filter, mem_univ, true_and] at hg
+      simp only [mem_coe, mem_product, A, mem_filter, mem_univ,
         true_and, and_true]
       rw [hofFn g] at hg
-      exact (noHit_or_firstHit_append_singleton w (List.ofFn (split g).1) (split g).2).mp
+      exact (noHit_or_firstHit_append_singleton w (ofFn (split g).1) (split g).2).mp
         (Or.inr hg.1)
     · intro g1 _ g2 _ hEq
       funext i
@@ -567,8 +562,8 @@ private lemma hitMass_succ_le_avoidTotMass (h : ℕ) (w : List Bool) (r0 r : Fin
       · exact congrArg Prod.snd hEq
       · intro j
         exact congrFun (congrArg Prod.fst hEq) j
-  rw [Finset.card_product, Finset.card_univ, Fintype.card_bool] at hcard
-  have hcardR : (S.card : ℝ) ≤ (A.card : ℝ) * 2 := by exact_mod_cast hcard
+  rw [card_product, card_univ, card_bool] at hcard
+  have hcardR : (S.card : ℝ) ≤ (A.card : ℝ) * 2 := mod_cast hcard
   rw [pow_succ]
   calc
     (S.card : ℝ) / ((2 : ℝ) ^ n * 2) ≤ ((A.card : ℝ) * 2) / ((2 : ℝ) ^ n * 2) :=
@@ -592,31 +587,31 @@ private lemma one_step_card (h : ℕ) (w : List Bool) (r0 j : Fin (h + 1)) (n : 
       ∑ t : Fin (h + 1), (avoidSet h w r0 t n).card *
         ((if j = 2 * t then 1 else 0) + (if j = 2 * t + 1 then 1 else 0)) := by
   have hdisj : Disjoint (avoidSet h w r0 j (n + 1)) (hitSet h w r0 j (n + 1)) := by
-    rw [Finset.disjoint_left]
+    rw [disjoint_left]
     intro g hg1 hg2
-    simp only [avoidSet, hitSet, Finset.mem_filter, Finset.mem_univ, true_and] at hg1 hg2
-    exact noHit_and_firstHit_false w (List.ofFn g) ⟨hg1.1, hg2.1⟩
-  rw [← Finset.card_union_of_disjoint hdisj]
+    simp only [avoidSet, hitSet, mem_filter, mem_univ, true_and] at hg1 hg2
+    exact noHit_and_firstHit_false w (ofFn g) ⟨hg1.1, hg2.1⟩
+  rw [← card_union_of_disjoint hdisj]
   -- Biject the union with {(f, c) | noHit f ∧ (2 * res f + c = j)}
-  let S := Finset.univ.filter fun p : (Fin n → Bool) × Bool =>
-    noHit w (List.ofFn p.1) = true ∧
-      2 * wordResidue h r0 (List.ofFn p.1) + (if p.2 then 1 else 0) = j
+  let S := univ.filter fun p : (Fin n → Bool) × Bool =>
+    noHit w (ofFn p.1) = true ∧
+      2 * wordResidue h r0 (ofFn p.1) + (if p.2 then 1 else 0) = j
   let split : (Fin (n + 1) → Bool) → (Fin n → Bool) × Bool :=
     fun g => (fun i => g (Fin.castSucc i), g (Fin.last n))
   have hofFn : ∀ g : Fin (n + 1) → Bool,
-      List.ofFn g = List.ofFn (split g).1 ++ [(split g).2] := by
+      ofFn g = ofFn (split g).1 ++ [(split g).2] := by
     intro g
     rw [List.ofFn_succ', List.concat_eq_append]
   have hbij : (avoidSet h w r0 j (n + 1) ∪ hitSet h w r0 j (n + 1)).card = S.card := by
-    apply Finset.card_bij (fun g _ => split g)
+    apply card_bij (fun g _ => split g)
     · intro g hg
-      simp only [Finset.mem_union, avoidSet, hitSet, Finset.mem_filter, Finset.mem_univ,
+      simp only [mem_union, avoidSet, hitSet, mem_filter, mem_univ,
         true_and] at hg
-      simp only [S, Finset.mem_filter, Finset.mem_univ, true_and]
-      have hres : wordResidue h r0 (List.ofFn g) = j := by rcases hg with h1 | h1 <;> exact h1.2
+      simp only [S, mem_filter, mem_univ, true_and]
+      have hres : wordResidue h r0 (ofFn g) = j := by rcases hg with h1 | h1 <;> exact h1.2
       rw [hofFn g, wordResidue_append_singleton] at hres
       refine ⟨?_, hres⟩
-      apply (noHit_or_firstHit_append_singleton w (List.ofFn (split g).1) (split g).2).mp
+      apply (noHit_or_firstHit_append_singleton w (ofFn (split g).1) (split g).2).mp
       rw [← hofFn g]
       rcases hg with h1 | h1
       · exact Or.inl h1.1
@@ -628,50 +623,46 @@ private lemma one_step_card (h : ℕ) (w : List Bool) (r0 j : Fin (h + 1)) (n : 
       · intro k
         exact congrFun (congrArg Prod.fst hEq) k
     · intro p hp
-      simp only [S, Finset.mem_filter, Finset.mem_univ, true_and] at hp
+      simp only [S, mem_filter, mem_univ, true_and] at hp
       let g : Fin (n + 1) → Bool := Fin.snoc p.1 p.2
       refine ⟨g, ?_, ?_⟩
       · have hsg : split g = p := by
-          ext i
-          · simp [split, g]
-          · simp [split, g]
-        have hof : List.ofFn g = List.ofFn p.1 ++ [p.2] := by
+          ext i <;> simp [split, g]
+        have hof : ofFn g = ofFn p.1 ++ [p.2] := by
           rw [hofFn g, hsg]
-        have hres : wordResidue h r0 (List.ofFn g) = j := by
+        have hres : wordResidue h r0 (ofFn g) = j := by
           rw [hof, wordResidue_append_singleton]
           exact hp.2
-        have hor := (noHit_or_firstHit_append_singleton w (List.ofFn p.1) p.2).mpr hp.1
+        have hor := (noHit_or_firstHit_append_singleton w (ofFn p.1) p.2).mpr hp.1
         rw [← hof] at hor
-        simp only [Finset.mem_union, avoidSet, hitSet, Finset.mem_filter, Finset.mem_univ,
+        simp only [mem_union, avoidSet, hitSet, mem_filter, mem_univ,
           true_and]
         rcases hor with hno | hhit
         · exact Or.inl ⟨hno, hres⟩
         · exact Or.inr ⟨hhit, hres⟩
-      · ext i
-        · simp [split, g]
-        · simp [split, g]
+      · ext i <;> simp [split, g]
   rw [hbij]
   -- Partition S by t = wordResidue h r0 (List.ofFn p.1)
   have hpart : S.card = ∑ t : Fin (h + 1),
-      (S.filter fun p => wordResidue h r0 (List.ofFn p.1) = t).card := by
-    rw [← Finset.card_biUnion]
+      (S.filter fun p => wordResidue h r0 (ofFn p.1) = t).card := by
+    rw [← card_biUnion]
     · congr 1
       ext p
       simp
     · intro t1 _ t2 _ hne
       change Disjoint _ _
-      rw [Finset.disjoint_left]
+      rw [disjoint_left]
       intro p hp1 hp2
-      simp only [Finset.mem_filter] at hp1 hp2
+      simp only [mem_filter] at hp1 hp2
       exact hne (hp1.2.symm.trans hp2.2)
   rw [hpart]
-  apply Finset.sum_congr rfl
+  apply sum_congr rfl
   intro t _
-  have hprod : S.filter (fun p => wordResidue h r0 (List.ofFn p.1) = t) =
+  have hprod : S.filter (fun p => wordResidue h r0 (ofFn p.1) = t) =
       (avoidSet h w r0 t n) ×ˢ
-        (Finset.univ.filter fun c : Bool => j = 2 * t + if c then 1 else 0) := by
+        (univ.filter fun c : Bool => j = 2 * t + if c then 1 else 0) := by
     ext ⟨f, c⟩
-    simp only [S, avoidSet, Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_product]
+    simp only [S, avoidSet, mem_filter, mem_univ, true_and, mem_product]
     constructor
     · rintro ⟨⟨hno, hres⟩, ht⟩
       refine ⟨⟨hno, ht⟩, ?_⟩
@@ -681,12 +672,12 @@ private lemma one_step_card (h : ℕ) (w : List Bool) (r0 j : Fin (h + 1)) (n : 
       refine ⟨⟨hno, ?_⟩, ht⟩
       rw [ht]
       exact hres.symm
-  rw [hprod, Finset.card_product]
+  rw [hprod, card_product]
   congr 1
-  have hbool : (Finset.univ.filter fun c : Bool => j = 2 * t + if c then 1 else 0).card =
+  have hbool : (univ.filter fun c : Bool => j = 2 * t + if c then 1 else 0).card =
       (if j = 2 * t then 1 else 0) + (if j = 2 * t + 1 then 1 else 0) := by
-    rw [show (Finset.univ : Finset Bool) = {false, true} by decide]
-    simp [Finset.filter_insert, Finset.filter_singleton]
+    rw [show (univ : Finset Bool) = {false, true} by decide]
+    simp [filter_insert, filter_singleton]
     split_ifs <;> simp
   exact hbool
 
@@ -702,12 +693,12 @@ private lemma one_step_mass (h : ℕ) (w : List Bool) (r0 j : Fin (h + 1)) (n : 
     have hnat := one_step_card h w r0 j n
     have hcast : (((avoidSet h w r0 j (n + 1)).card + (hitSet h w r0 j (n + 1)).card : ℕ) : ℝ) =
         ((∑ t : Fin (h + 1), (avoidSet h w r0 t n).card *
-          ((if j = 2 * t then 1 else 0) + (if j = 2 * t + 1 then 1 else 0)) : ℕ) : ℝ) := by
-      exact_mod_cast hnat
+          ((if j = 2 * t then 1 else 0) + (if j = 2 * t + 1 then 1 else 0)) : ℕ) : ℝ) :=
+      mod_cast hnat
     push_cast at hcast
     exact hcast
-  rw [hcard, Finset.sum_div]
-  apply Finset.sum_congr rfl
+  rw [hcard, sum_div]
+  apply sum_congr rfl
   intro t _
   rw [pow_succ]
   split_ifs <;> ring
@@ -718,41 +709,41 @@ private lemma border_bijection_card (h : ℕ) (hh : Odd (h + 1)) (w : List Bool)
     (r0 t : Fin (h + 1)) (n : ℕ) :
     (avoidSet h w r0 t n).card =
       ∑ b ∈ borders w, (hitSet h w r0 (forwardResidue h w b t) (n + b)).card := by
-  rw [← Finset.card_sigma]
-  have hexists : ∀ f : Fin n → Bool, ∃ k, endsWith ((List.ofFn f ++ w).take k) w = true := by
+  rw [← card_sigma]
+  have hexists : ∀ f : Fin n → Bool, ∃ k, endsWith ((ofFn f ++ w).take k) w = true := by
     intro f
-    refine ⟨(List.ofFn f ++ w).length, ?_⟩
-    rw [List.take_length]
+    refine ⟨(ofFn f ++ w).length, ?_⟩
+    rw [take_length]
     exact endsWith_of_append _ _
   classical
   let firstLen : (Fin n → Bool) → ℕ := fun f => Nat.find (hexists f)
-  have hfirst_spec : ∀ f, endsWith ((List.ofFn f ++ w).take (firstLen f)) w = true :=
+  have hfirst_spec : ∀ f, endsWith ((ofFn f ++ w).take (firstLen f)) w = true :=
     fun f => Nat.find_spec (hexists f)
   have hfirst_min : ∀ f j, j < firstLen f →
-      endsWith ((List.ofFn f ++ w).take j) w = false := by
+      endsWith ((ofFn f ++ w).take j) w = false := by
     intro f j hj
-    rw [Bool.eq_false_iff]
+    rw [eq_false_iff]
     exact Nat.find_min (hexists f) hj
   have hfirst_le : ∀ f, firstLen f ≤ n + w.length := by
     intro f
-    have h1 : firstLen f ≤ (List.ofFn f ++ w).length := by
+    have h1 : firstLen f ≤ (ofFn f ++ w).length := by
       apply Nat.find_min'
-      rw [List.take_length]
+      rw [take_length]
       exact endsWith_of_append _ _
     simpa using h1
-  have hfirst_gt : ∀ f, noHit w (List.ofFn f) = true → n < firstLen f := by
+  have hfirst_gt : ∀ f, noHit w (ofFn f) = true → n < firstLen f := by
     intro f hno
     by_contra hle
     push Not at hle
-    have htake : (List.ofFn f ++ w).take (firstLen f) = (List.ofFn f).take (firstLen f) :=
+    have htake : (ofFn f ++ w).take (firstLen f) = (ofFn f).take (firstLen f) :=
       List.take_append_of_le_length (by simpa using hle)
     have h1 := hfirst_spec f
     rw [htake] at h1
-    have hno' := (noHit_iff w (List.ofFn f)).mp hno
+    have hno' := (noHit_iff w (ofFn f)).mp hno
     have h2 := hno' (firstLen f) (by simpa using hle)
     rw [h2] at h1
     exact Bool.false_ne_true h1
-  have hb_mem : ∀ f, noHit w (List.ofFn f) = true → firstLen f - n ∈ borders w := by
+  have hb_mem : ∀ f, noHit w (ofFn f) = true → firstLen f - n ∈ borders w := by
     intro f hno
     set k := firstLen f
     set b := k - n
@@ -761,17 +752,17 @@ private lemma border_bijection_card (h : ℕ) (hh : Odd (h + 1)) (w : List Bool)
     have hb1 : 1 ≤ b := by omega
     have hbw : b ≤ w.length := by omega
     have hkb : k = n + b := by omega
-    simp only [borders, Finset.mem_filter, Finset.mem_Icc]
+    simp only [borders, mem_filter, mem_Icc]
     refine ⟨⟨hb1, hbw⟩, ?_⟩
-    set x := (List.ofFn f ++ w).take k
-    have hx_eq : x = List.ofFn f ++ w.take b := by
+    set x := (ofFn f ++ w).take k
+    have hx_eq : x = ofFn f ++ w.take b := by
       simp only [x, hkb]
-      rw [List.take_append, List.length_ofFn, Nat.add_sub_cancel_left]
-      have h1 : (List.ofFn f).take (n + b) = List.ofFn f :=
+      rw [take_append, length_ofFn, Nat.add_sub_cancel_left]
+      have h1 : (ofFn f).take (n + b) = ofFn f :=
         List.take_of_length_le (by simp)
       rw [h1]
     have hx_len : x.length = n + b := by
-      rw [hx_eq, List.length_append, List.length_ofFn, List.length_take_of_le hbw]
+      rw [hx_eq, length_append, length_ofFn, length_take_of_le hbw]
     have hend : w.length ≤ x.length ∧ x.drop (x.length - w.length) = w :=
       (endsWith_iff x w).mp (hfirst_spec f)
     have hwx : w.length ≤ x.length := hend.1
@@ -785,71 +776,71 @@ private lemma border_bijection_card (h : ℕ) (hh : Odd (h + 1)) (w : List Bool)
   let fwd : (f : Fin n → Bool) → Σ b : ℕ, Fin (n + b) → Bool := fun f =>
     let b := firstLen f - n
     have hbw : b ≤ w.length := by have := hfirst_le f; omega
-    have hxlen : (List.ofFn f ++ w.take b).length = n + b := by
-      rw [List.length_append, List.length_ofFn, List.length_take_of_le hbw]
-    ⟨b, listToFn (List.ofFn f ++ w.take b) hxlen⟩
-  refine Finset.card_bij (fun f _ => fwd f) ?_ ?_ ?_
+    have hxlen : (ofFn f ++ w.take b).length = n + b := by
+      rw [length_append, length_ofFn, length_take_of_le hbw]
+    ⟨b, listToFn (ofFn f ++ w.take b) hxlen⟩
+  refine card_bij (fun f _ => fwd f) ?_ ?_ ?_
   · -- MapsTo
     intro f hf
-    simp only [avoidSet, Finset.mem_filter, Finset.mem_univ, true_and] at hf
+    simp only [avoidSet, mem_filter, mem_univ, true_and] at hf
     rcases hf with ⟨hno, hres⟩
     set b := firstLen f - n
     have hb := hb_mem f hno
-    have hbw : b ≤ w.length := (Finset.mem_Icc.mp (Finset.mem_filter.mp hb).1).2
+    have hbw : b ≤ w.length := (mem_Icc.mp (mem_filter.mp hb).1).2
     have hk_gt := hfirst_gt f hno
     have hkb : firstLen f = n + b := by omega
-    have hxlen : (List.ofFn f ++ w.take b).length = n + b := by
-      rw [List.length_append, List.length_ofFn, List.length_take_of_le hbw]
-    have hx_take : (List.ofFn f ++ w).take (firstLen f) = List.ofFn f ++ w.take b := by
-      rw [hkb, List.take_append, List.length_ofFn, Nat.add_sub_cancel_left,
+    have hxlen : (ofFn f ++ w.take b).length = n + b := by
+      rw [length_append, length_ofFn, length_take_of_le hbw]
+    have hx_take : (ofFn f ++ w).take (firstLen f) = ofFn f ++ w.take b := by
+      rw [hkb, take_append, length_ofFn, Nat.add_sub_cancel_left,
         List.take_of_length_le (by simp)]
-    simp only [fwd, Finset.mem_sigma, hitSet, Finset.mem_filter, Finset.mem_univ, true_and]
+    simp only [fwd, mem_sigma, hitSet, mem_filter, mem_univ, true_and]
     refine ⟨hb, ?_, ?_⟩
     · rw [ofFn_listToFn, firstHit_iff]
       refine ⟨?_, ?_⟩
       · rw [← hx_take]
         exact hfirst_spec f
       · intro j hj
-        change j < (List.ofFn f ++ w.take b).length at hj
-        rw [← hx_take, List.take_take]
+        change j < (ofFn f ++ w.take b).length at hj
+        rw [← hx_take, take_take]
         have hj' : j < firstLen f := by omega
         rw [min_eq_left (Nat.le_of_lt hj')]
         exact hfirst_min f j hj'
-    · rw [ofFn_listToFn, wordResidue_append_take h r0 (List.ofFn f) w hbw, hres]
+    · rw [ofFn_listToFn, wordResidue_append_take h r0 (ofFn f) w hbw, hres]
   · -- InjOn
     intro f1 _ f2 _ hEq
     have hfst : (fwd f1).1 = (fwd f2).1 := congrArg Sigma.fst hEq
-    have hlist_eq : List.ofFn f1 ++ w.take (fwd f1).1 = List.ofFn f2 ++ w.take (fwd f2).1 := by
+    have hlist_eq : ofFn f1 ++ w.take (fwd f1).1 = ofFn f2 ++ w.take (fwd f2).1 := by
       have hof : ∀ (a1 a2 : Σ b : ℕ, Fin (n + b) → Bool), a1 = a2 →
-          List.ofFn a1.2 = List.ofFn a2.2 := by
+          ofFn a1.2 = ofFn a2.2 := by
         rintro _ _ rfl; rfl
       have h1 := hof (fwd f1) (fwd f2) hEq
       simpa [fwd, ofFn_listToFn] using h1
-    have htake : (List.ofFn f1 ++ w.take (fwd f1).1).take n =
-        (List.ofFn f2 ++ w.take (fwd f2).1).take n :=
+    have htake : (ofFn f1 ++ w.take (fwd f1).1).take n =
+        (ofFn f2 ++ w.take (fwd f2).1).take n :=
       congrArg (fun l => l.take n) hlist_eq
-    have hf_eq : List.ofFn f1 = List.ofFn f2 := by
+    have hf_eq : ofFn f1 = ofFn f2 := by
       simpa [List.take_append_of_le_length] using htake
     funext i
-    have hi : i.1 < (List.ofFn f1).length := by simp
-    have hget : (List.ofFn f1)[i.1]'hi = (List.ofFn f2)[i.1]'(by simp) := by
+    have hi : i.1 < (ofFn f1).length := by simp
+    have hget : (ofFn f1)[i.1]'hi = (ofFn f2)[i.1]'(by simp) := by
       simp [hf_eq]
     simpa using hget
   · -- SurjOn
     intro p hp
     rcases p with ⟨b, g⟩
-    simp only [Finset.mem_sigma, hitSet, Finset.mem_filter, Finset.mem_univ, true_and] at hp
+    simp only [mem_sigma, hitSet, mem_filter, mem_univ, true_and] at hp
     rcases hp with ⟨hb, hhit, hres⟩
-    have hb_icc := (Finset.mem_filter.mp hb).1
-    have hb_eq_drop : w.take b = w.drop (w.length - b) := (Finset.mem_filter.mp hb).2
-    have hb1 : 1 ≤ b := (Finset.mem_Icc.mp hb_icc).1
-    have hbw : b ≤ w.length := (Finset.mem_Icc.mp hb_icc).2
-    let x := List.ofFn g
-    have hxlen : x.length = n + b := List.length_ofFn
+    have hb_icc := (mem_filter.mp hb).1
+    have hb_eq_drop : w.take b = w.drop (w.length - b) := (mem_filter.mp hb).2
+    have hb1 : 1 ≤ b := (mem_Icc.mp hb_icc).1
+    have hbw : b ≤ w.length := (mem_Icc.mp hb_icc).2
+    let x := ofFn g
+    have hxlen : x.length = n + b := length_ofFn
     let u := x.take n
-    have hulen : u.length = n := List.length_take_of_le (by omega)
+    have hulen : u.length = n := length_take_of_le (by omega)
     let f : Fin n → Bool := listToFn u hulen
-    have hof_f : List.ofFn f = u := ofFn_listToFn u hulen
+    have hof_f : ofFn f = u := ofFn_listToFn u hulen
     have hx_split : x = u ++ w.take b := by
       have h1 : x = x.take n ++ x.drop n := (List.take_append_drop n x).symm
       rw [h1]
@@ -861,16 +852,16 @@ private lemma border_bijection_card (h : ℕ) (hh : Odd (h + 1)) (w : List Bool)
       have hidx : x.length - w.length + (w.length - b) = n := by omega
       rw [hidx] at hdrop_eq
       rw [hdrop_eq, ← hb_eq_drop]
-    have hno_f : noHit w (List.ofFn f) = true := by
+    have hno_f : noHit w (ofFn f) = true := by
       rw [hof_f, noHit_iff]
       intro j hj
       have hj_lt : j < x.length := by omega
       have htake : u.take j = x.take j := by
-        simp only [u, List.take_take]
+        simp only [u, take_take]
         rw [min_eq_left (by omega)]
       rw [htake]
       exact ((firstHit_iff w x).mp hhit).2 j hj_lt
-    have hres_f : wordResidue h r0 (List.ofFn f) = t := by
+    have hres_f : wordResidue h r0 (ofFn f) = t := by
       rw [hof_f]
       have h1 : wordResidue h r0 x = forwardResidue h w b (wordResidue h r0 u) := by
         rw [hx_split, wordResidue_append_take h r0 u w hbw]
@@ -881,10 +872,10 @@ private lemma border_bijection_card (h : ℕ) (hh : Odd (h + 1)) (w : List Bool)
       rw [previousResidue_forwardResidue h hh, previousResidue_forwardResidue h hh] at h3
       exact h3
     have hf_mem : f ∈ avoidSet h w r0 t n := by
-      simp only [avoidSet, Finset.mem_filter, Finset.mem_univ, true_and]
+      simp only [avoidSet, mem_filter, mem_univ, true_and]
       exact ⟨hno_f, hres_f⟩
-    have htake_eq : (List.ofFn f ++ w).take (n + b) = x := by
-      rw [hof_f, List.take_append, hulen, Nat.add_sub_cancel_left,
+    have htake_eq : (ofFn f ++ w).take (n + b) = x := by
+      rw [hof_f, take_append, hulen, Nat.add_sub_cancel_left,
         List.take_of_length_le (by omega), hx_split]
     have hfirst_eq : firstLen f = n + b := by
       apply le_antisymm
@@ -894,8 +885,8 @@ private lemma border_bijection_card (h : ℕ) (hh : Odd (h + 1)) (w : List Bool)
       · by_contra hlt
         push Not at hlt
         have h1 := hfirst_spec f
-        have h2 : (List.ofFn f ++ w).take (firstLen f) = x.take (firstLen f) := by
-          rw [← htake_eq, List.take_take, min_eq_left (Nat.le_of_lt hlt)]
+        have h2 : (ofFn f ++ w).take (firstLen f) = x.take (firstLen f) := by
+          rw [← htake_eq, take_take, min_eq_left (Nat.le_of_lt hlt)]
         rw [h2] at h1
         have h3 := ((firstHit_iff w x).mp hhit).2 (firstLen f) (by omega)
         rw [h3] at h1
@@ -903,16 +894,16 @@ private lemma border_bijection_card (h : ℕ) (hh : Odd (h + 1)) (w : List Bool)
     refine ⟨f, hf_mem, ?_⟩
     have hb_eq' : firstLen f - n = b := by omega
     have hsigma_eq : ∀ (b1 b2 : ℕ) (g1 : Fin (n + b1) → Bool) (g2 : Fin (n + b2) → Bool),
-        b1 = b2 → List.ofFn g1 = List.ofFn g2 → (⟨b1, g1⟩ : Σ b : ℕ, Fin (n + b) → Bool) = ⟨b2, g2⟩ := by
+        b1 = b2 → ofFn g1 = ofFn g2 → (⟨b1, g1⟩ : Σ b : ℕ, Fin (n + b) → Bool) = ⟨b2, g2⟩ := by
       rintro b1 _ g1 g2 rfl hof
       congr 1
       funext i
-      have hi1 : i.1 < (List.ofFn g1).length := by simp
-      have hi2 : i.1 < (List.ofFn g2).length := by simp
-      have hget : (List.ofFn g1)[i.1]'hi1 = (List.ofFn g2)[i.1]'hi2 := by simp [hof]
+      have hi1 : i.1 < (ofFn g1).length := by simp
+      have hi2 : i.1 < (ofFn g2).length := by simp
+      have hget : (ofFn g1)[i.1]'hi1 = (ofFn g2)[i.1]'hi2 := by simp [hof]
       simpa using hget
     refine hsigma_eq (fwd f).1 b (fwd f).2 g hb_eq' ?_
-    have hfwd_ofFn : List.ofFn (fwd f).2 = List.ofFn f ++ w.take (firstLen f - n) := by
+    have hfwd_ofFn : ofFn (fwd f).2 = ofFn f ++ w.take (firstLen f - n) := by
       simp only [fwd, ofFn_listToFn]
     rw [hfwd_ofFn, hb_eq', hof_f]
     exact hx_split.symm
@@ -924,10 +915,10 @@ private lemma border_bijection_mass (h : ℕ) (hh : Odd (h + 1)) (w : List Bool)
   unfold avoidMass hitMass
   have hcard := border_bijection_card h hh w r0 t n
   have hcast : ((avoidSet h w r0 t n).card : ℝ) =
-      ∑ b ∈ borders w, ((hitSet h w r0 (forwardResidue h w b t) (n + b)).card : ℝ) := by
-    exact_mod_cast hcard
-  rw [hcast, Finset.sum_div]
-  apply Finset.sum_congr rfl
+      ∑ b ∈ borders w, ((hitSet h w r0 (forwardResidue h w b t) (n + b)).card : ℝ) :=
+    mod_cast hcard
+  rw [hcast, sum_div]
+  apply sum_congr rfl
   intro b _
   rw [pow_add]
   have h2b : (2 : ℝ) ^ b ≠ 0 := by positivity
@@ -947,10 +938,10 @@ private lemma tsum_hitMass_shift (h : ℕ) {w : List Bool} (hw : w ≠ [])
   unfold hitProb
   have hs := summable_hitMass h hw r0 r
   have hsplit := hs.sum_add_tsum_nat_add b
-  have hzero : ∑ i ∈ Finset.range b, hitMass h w r0 r i = 0 := by
-    apply Finset.sum_eq_zero
+  have hzero : ∑ i ∈ range b, hitMass h w r0 r i = 0 := by
+    apply sum_eq_zero
     intro i hi
-    rw [Finset.mem_range] at hi
+    rw [mem_range] at hi
     exact hitMass_of_lt_length h w r0 r (lt_of_lt_of_le hi hb)
   rw [hzero, zero_add] at hsplit
   exact hsplit
@@ -965,10 +956,10 @@ private lemma avoidSum_eq_sum_borders (h : ℕ) (hh : Odd (h + 1)) {w : List Boo
     funext n
     exact border_bijection_mass h hh w r0 t n
   rw [hfn, Summable.tsum_finsetSum]
-  · apply Finset.sum_congr rfl
+  · apply sum_congr rfl
     intro b hb
     rw [tsum_mul_left]
-    have hbw : b ≤ w.length := (Finset.mem_Icc.mp (Finset.mem_filter.mp hb).1).2
+    have hbw : b ≤ w.length := (mem_Icc.mp (mem_filter.mp hb).1).2
     rw [tsum_hitMass_shift h hw r0 (forwardResidue h w b t) hbw]
   · intro b _
     apply Summable.mul_left
@@ -1009,19 +1000,19 @@ private lemma one_step_tsum (h : ℕ) {w : List Bool} (hw : w ≠ []) (r0 j : Fi
         ((if j = 2 * t then (1 / 2 : ℝ) else 0) + (if j = 2 * t + 1 then (1 / 2 : ℝ) else 0))) =
       ∑ t : Fin (h + 1), avoidSum h w r0 t *
         ((if j = 2 * t then (1 / 2 : ℝ) else 0) + (if j = 2 * t + 1 then (1 / 2 : ℝ) else 0)) := by
-    apply Finset.sum_congr rfl
+    apply sum_congr rfl
     intro t _
     rw [tsum_mul_right]
     rfl
   rw [hrhs] at h1
   have hAj : avoidSum h w r0 j =
       ∑ t : Fin (h + 1), avoidSum h w r0 t * (if j = t then (1 : ℝ) else 0) := by
-    rw [Finset.sum_eq_single j]
+    rw [sum_eq_single j]
     · simp
     · intro t _ ht
       simp [Ne.symm ht]
     · intro hj
-      exact absurd (Finset.mem_univ j) hj
+      exact absurd (mem_univ j) hj
   have hsub : avoidSum h w r0 j -
       ∑ t : Fin (h + 1), avoidSum h w r0 t *
         ((if j = 2 * t then (1 / 2 : ℝ) else 0) + (if j = 2 * t + 1 then (1 / 2 : ℝ) else 0)) =
@@ -1030,8 +1021,8 @@ private lemma one_step_tsum (h : ℕ) {w : List Bool} (hw : w ≠ []) (r0 j : Fi
          (if j = 2 * t then (1 / 2 : ℝ) else 0) -
          (if j = 2 * t + 1 then (1 / 2 : ℝ) else 0)) := by
     conv_lhs => rw [hAj]
-    rw [← Finset.sum_sub_distrib]
-    apply Finset.sum_congr rfl
+    rw [← sum_sub_distrib]
+    apply sum_congr rfl
     intro t _
     ring
   linarith
@@ -1052,10 +1043,10 @@ private lemma hitMatrix_mul_borderMatrix (h : ℕ) (hh : Odd (h + 1))
         ∑ r : Fin (h + 1), ∑ b ∈ borders w,
           if t = previousResidue h w b r then (2 : ℝ) ^ b * hitProb h w r0 r else 0 := by
     intro t
-    rw [avoidSum_eq_sum_borders h hh hw r0 t, Finset.sum_comm]
-    apply Finset.sum_congr rfl
+    rw [avoidSum_eq_sum_borders h hh hw r0 t, sum_comm]
+    apply sum_congr rfl
     intro b _
-    rw [Finset.sum_eq_single (forwardResidue h w b t)]
+    rw [sum_eq_single (forwardResidue h w b t)]
     · rw [previousResidue_forwardResidue h hh]
       simp
     · intro r _ hr
@@ -1064,7 +1055,7 @@ private lemma hitMatrix_mul_borderMatrix (h : ℕ) (hh : Odd (h + 1))
         exact hr ((previousResidue_eq_iff h hh w b r t).mp hEq.symm)
       rw [if_neg hne]
     · intro hmem
-      exact absurd (Finset.mem_univ _) hmem
+      exact absurd (mem_univ _) hmem
   let coeff (t : Fin (h + 1)) : ℝ :=
     (if j = t then (1 : ℝ) else 0) -
     (if j = 2 * t then (1 / 2 : ℝ) else 0) -
@@ -1078,57 +1069,57 @@ private lemma hitMatrix_mul_borderMatrix (h : ℕ) (hh : Odd (h + 1))
           = ∑ t : Fin (h + 1), (∑ r : Fin (h + 1), ∑ b ∈ borders w,
               (if t = previousResidue h w b r then (2 : ℝ) ^ b * hitProb h w r0 r else 0) *
                 coeff t) := by
-            apply Finset.sum_congr rfl
+            apply sum_congr rfl
             intro t _
-            rw [hA_rewrite t, Finset.sum_mul]
-            apply Finset.sum_congr rfl
+            rw [hA_rewrite t, sum_mul]
+            apply sum_congr rfl
             intro r _
-            rw [Finset.sum_mul]
+            rw [sum_mul]
       _ = ∑ r : Fin (h + 1), ∑ t : Fin (h + 1), ∑ b ∈ borders w,
             (if t = previousResidue h w b r then (2 : ℝ) ^ b * hitProb h w r0 r else 0) *
-              coeff t := Finset.sum_comm
+              coeff t := sum_comm
       _ = ∑ r : Fin (h + 1), ∑ b ∈ borders w, ∑ t : Fin (h + 1),
             (if t = previousResidue h w b r then (2 : ℝ) ^ b * hitProb h w r0 r else 0) *
               coeff t := by
-            apply Finset.sum_congr rfl
+            apply sum_congr rfl
             intro r _
-            exact Finset.sum_comm
+            exact sum_comm
       _ = ∑ r : Fin (h + 1), hitProb h w r0 r *
             ∑ b ∈ borders w, (2 : ℝ) ^ b * coeff (previousResidue h w b r) := by
-            apply Finset.sum_congr rfl
+            apply sum_congr rfl
             intro r _
-            rw [Finset.mul_sum]
-            apply Finset.sum_congr rfl
+            rw [mul_sum]
+            apply sum_congr rfl
             intro b _
-            rw [Finset.sum_eq_single (previousResidue h w b r)]
+            rw [sum_eq_single (previousResidue h w b r)]
             · simp only [ite_true]
               ring
             · intro t _ ht
               simp [ht]
             · intro hm
-              exact absurd (Finset.mem_univ _) hm
+              exact absurd (mem_univ _) hm
   have hP_diag : hitProb h w r0 j =
       ∑ r : Fin (h + 1), hitProb h w r0 r * (if r = j then (1 : ℝ) else 0) := by
-    rw [Finset.sum_eq_single j]
+    rw [sum_eq_single j]
     · simp
     · intro r _ hr
       simp [hr]
     · intro hm
-      exact absurd (Finset.mem_univ _) hm
+      exact absurd (mem_univ _) hm
   have hLHS : ∑ r : Fin (h + 1), hitMatrix h w r0 r *
         ((borderMatrix h w).map (Int.cast : ℤ → ℝ)) r j =
       hitProb h w r0 j + ∑ t : Fin (h + 1), avoidSum h w r0 t * coeff t := by
-    rw [hsum_eq, hP_diag, ← Finset.sum_add_distrib]
-    apply Finset.sum_congr rfl
+    rw [hsum_eq, hP_diag, ← sum_add_distrib]
+    apply sum_congr rfl
     intro r _
     simp only [hitMatrix, Matrix.map_apply, borderMatrix]
     rw [← mul_add]
     congr 1
     push_cast
     congr 1
-    apply Finset.sum_congr rfl
+    apply sum_congr rfl
     intro b hb
-    have hb1 : 1 ≤ b := (Finset.mem_Icc.mp (Finset.mem_filter.mp hb).1).1
+    have hb1 : 1 ≤ b := (mem_Icc.mp (mem_filter.mp hb).1).1
     have hpow : (2 : ℝ) ^ b * (1 / 2 : ℝ) = (2 : ℝ) ^ (b - 1) := by
       have : b = (b - 1) + 1 := by omega
       conv_lhs => rw [this, pow_succ]
@@ -1144,16 +1135,16 @@ private lemma adjugate_zero_zero {R : Type*} [CommRing R] {h : ℕ}
     (A : Matrix (Fin (h + 1)) (Fin (h + 1)) R) :
     A.adjugate 0 0 = (A.submatrix Fin.succ Fin.succ).det := by
   rw [Matrix.adjugate_apply, Matrix.det_succ_row_zero]
-  rw [Finset.sum_eq_single (0 : Fin (h + 1))]
+  rw [sum_eq_single (0 : Fin (h + 1))]
   · simp only [Fin.val_zero, pow_zero, one_mul, Matrix.updateRow_self, Pi.single_eq_same,
       Fin.succAbove_zero]
-    exact congrArg Matrix.det (by
+    exact congrArg det (by
       ext i j
       simp [Matrix.submatrix_apply])
   · intro j _ hj
     simp [Matrix.updateRow_self, Pi.single_eq_of_ne hj]
   · intro hm
-    exact absurd (Finset.mem_univ _) hm
+    exact absurd (mem_univ _) hm
 
 private lemma borderMatrix_det_ne_zero_and_oddProb (h : ℕ) (hh : Odd (h + 1))
     {w : List Bool} (hw : w ≠ []) :
@@ -1219,11 +1210,11 @@ private lemma firstHitMass_eq_zero_of_no_dvd {w : List Bool} {k : ℕ}
     firstHitMass w k = fun _ => 0 := by
   funext n
   unfold firstHitMass
-  have hempty : (Finset.univ.filter fun f : Fin n → Bool =>
-      firstHit w (List.ofFn f) = true ∧ k ∣ binaryValue (List.ofFn f)) = ∅ := by
-    rw [Finset.filter_eq_empty_iff]
+  have hempty : (univ.filter fun f : Fin n → Bool =>
+      firstHit w (ofFn f) = true ∧ k ∣ binaryValue (ofFn f)) = ∅ := by
+    rw [filter_eq_empty_iff]
     intro f _ hf
-    exact hnone (List.ofFn f) hf.1 hf.2
+    exact hnone (ofFn f) hf.1 hf.2
   rw [hempty]
   simp
 
@@ -1238,7 +1229,7 @@ private lemma firstHit_all_false_len_eq {w xs : List Bool}
   set m := xs.length - w.length
   have hm : 1 ≤ m := by omega
   set u := xs.take m
-  have hulen : u.length = m := List.length_take_of_le (by omega)
+  have hulen : u.length = m := length_take_of_le (by omega)
   have hu_ne : u ≠ [] := by
     intro h0
     rw [h0] at hulen
@@ -1253,7 +1244,7 @@ private lemma firstHit_all_false_len_eq {w xs : List Bool}
     simpa [p] using this.symm
   have hxs : xs = p ++ [c] ++ w := by
     rw [hsplit, ← hpc]
-  have hwall : w = List.replicate w.length false := by
+  have hwall : w = replicate w.length false := by
     apply List.eq_replicate_iff.mpr
     refine ⟨rfl, ?_⟩
     exact (binaryValue_eq_zero_iff w).mp hzero
@@ -1266,12 +1257,12 @@ private lemma firstHit_all_false_len_eq {w xs : List Bool}
     subst hc
     have hshift : [false] ++ w = w ++ [false] := by
       rw [hwall]
-      change false :: List.replicate w.length false = List.replicate w.length false ++ [false]
+      change false :: replicate w.length false = replicate w.length false ++ [false]
       rw [← List.replicate_succ, List.replicate_succ']
     have hxs2 : xs = (p ++ w) ++ [false] := by
-      rw [hxs, List.append_assoc, hshift, ← List.append_assoc]
+      rw [hxs, append_assoc, hshift, ← append_assoc]
     have htake : xs.take (xs.length - 1) = p ++ w := by
-      rw [hxs2, List.length_append, List.length_singleton, Nat.add_sub_cancel,
+      rw [hxs2, length_append, length_singleton, Nat.add_sub_cancel,
         List.take_left]
     have hj : xs.length - 1 < xs.length := by omega
     have hfalse := ((firstHit_iff w xs).mp hhit).2 (xs.length - 1) hj
@@ -1311,7 +1302,7 @@ private theorem main_proof : ∀ (w : List Bool) (v h : ℕ), w ≠ [] → Odd (
       unfold firstHitMass
       congr 3
       ext f
-      simp only [Finset.mem_filter, Finset.mem_univ, true_and]
+      simp only [mem_filter, mem_univ, true_and]
       constructor
       · rintro ⟨hhit, hd⟩
         exact ⟨hhit, dvd_of_mul_left_dvd hd⟩
@@ -1341,37 +1332,37 @@ private theorem main_proof : ∀ (w : List Bool) (v h : ℕ), w ≠ [] → Odd (
       · subst hn
         rw [if_pos rfl]
         unfold firstHitMass
-        have hsing : (Finset.univ.filter fun f : Fin w.length → Bool =>
-            firstHit w (List.ofFn f) = true ∧
-              2 ^ v * (h + 1) ∣ binaryValue (List.ofFn f)) = {listToFn w rfl} := by
+        have hsing : (univ.filter fun f : Fin w.length → Bool =>
+            firstHit w (ofFn f) = true ∧
+              2 ^ v * (h + 1) ∣ binaryValue (ofFn f)) = {listToFn w rfl} := by
           ext f
-          simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_singleton]
+          simp only [mem_filter, mem_univ, true_and, mem_singleton]
           constructor
           · rintro ⟨hhit, _⟩
-            have hend := (endsWith_iff (List.ofFn f) w).mp ((firstHit_iff w _).mp hhit).1
-            have hof : List.ofFn f = w := by
-              simpa [List.length_ofFn] using hend.2
-            have : listToFn (List.ofFn f) (List.length_ofFn) = listToFn w rfl := by
+            have hend := (endsWith_iff (ofFn f) w).mp ((firstHit_iff w _).mp hhit).1
+            have hof : ofFn f = w := by
+              simpa [length_ofFn] using hend.2
+            have : listToFn (ofFn f) (length_ofFn) = listToFn w rfl := by
               funext i
-              have hi1 : i.1 < (List.ofFn f).length := by simp
+              have hi1 : i.1 < (ofFn f).length := by simp
               have hi2 : i.1 < w.length := i.2
-              have hget : (List.ofFn f)[i.1]'hi1 = w[i.1]'hi2 := by simp [hof]
+              have hget : (ofFn f)[i.1]'hi1 = w[i.1]'hi2 := by simp [hof]
               simpa [listToFn] using hget
             rwa [listToFn_ofFn] at this
           · rintro rfl
             rw [ofFn_listToFn, hzero]
             exact ⟨firstHit_self w, dvd_zero _⟩
-        rw [hsing, Finset.card_singleton]
+        rw [hsing, card_singleton]
         simp
       · rw [if_neg hn]
         unfold firstHitMass
-        have hempty : (Finset.univ.filter fun f : Fin n → Bool =>
-            firstHit w (List.ofFn f) = true ∧
-              2 ^ v * (h + 1) ∣ binaryValue (List.ofFn f)) = ∅ := by
-          rw [Finset.filter_eq_empty_iff]
+        have hempty : (univ.filter fun f : Fin n → Bool =>
+            firstHit w (ofFn f) = true ∧
+              2 ^ v * (h + 1) ∣ binaryValue (ofFn f)) = ∅ := by
+          rw [filter_eq_empty_iff]
           intro f _ hf
           have hlen := firstHit_all_false_len_eq hzero hf.1 hvlt (dvd_of_mul_right_dvd hf.2)
-          rw [List.length_ofFn] at hlen
+          rw [length_ofFn] at hlen
           exact hn hlen
         rw [hempty]
         simp

@@ -1,4 +1,11 @@
 import OMAStatements.S_mo_328446
+open Fintype (sum_prod_type)
+open Fin (mk_one reduceEq sum_univ_two)
+open Matrix (mulVec)
+open Finset (mem_univ mul_sum sum_add_distrib sum_comm sum_congr sum_eq_single sum_eq_zero sum_mul)
+open Module (finrank finrank_self)
+open Submodule (mem_bot mem_top)
+open LinearMap (applyₗ coe_mk compl₁₂_apply ker ker_eq_bot lTensor_id lTensor_tmul mem_range mem_range_self mk₂ mk₂_apply mul mul' mul'_apply mulLeft mulLeft_apply mulRight mulRight_apply mul_apply' rTensor_id rTensor_tmul range range_eq_top smulRight_apply)
 
 open scoped TensorProduct CategoryTheory.MonoidalCategory
 open CategoryTheory
@@ -77,12 +84,12 @@ lemma assocEnd_eq_id_of_hopfAlgebra (H' : Type) [Ring H'] [HopfAlgebra ℂ H'] [
     have htarg : ∀ x : H', targetCounit ℂ x = Coalgebra.counit (R := ℂ) x • (1 : H') := by
       intro x
       change TensorProduct.lid ℂ H'
-        (((Coalgebra.counit (R := ℂ) ∘ₗ LinearMap.mulRight ℂ x).rTensor H')
+        (((Coalgebra.counit (R := ℂ) ∘ₗ mulRight ℂ x).rTensor H')
           (Coalgebra.comul (R := ℂ) (1 : H'))) = _
       rw [hcomul1]
       simp
     have h1mem : (1 : H') ∈ (targetCounit ℂ).range := by
-      refine LinearMap.mem_range.mpr ⟨1, ?_⟩
+      refine mem_range.mpr ⟨1, ?_⟩
       rw [htarg, hcounit1, one_smul]
     let oneAt : (tensorUnitObj H').carrier := ⟨1, h1mem⟩
     have honeAt_ne : oneAt ≠ 0 := by
@@ -92,7 +99,7 @@ lemma assocEnd_eq_id_of_hopfAlgebra (H' : Type) [Ring H'] [HopfAlgebra ℂ H'] [
     have hunit_span : ∀ z : (tensorUnitObj H').carrier,
         z = Coalgebra.counit (R := ℂ) z.1 • oneAt := by
       intro z
-      rcases LinearMap.mem_range.mp z.2 with ⟨a, ha⟩
+      rcases mem_range.mp z.2 with ⟨a, ha⟩
       apply Subtype.ext
       change z.1 = Coalgebra.counit (R := ℂ) z.1 • (1 : H')
       rw [← ha, htarg, map_smul, hcounit1, smul_eq_mul, mul_one]
@@ -119,10 +126,10 @@ lemma assocEnd_eq_id_of_hopfAlgebra (H' : Type) [Ring H'] [HopfAlgebra ℂ H'] [
         invFun := FdRep.toLinearMap ψ.inv
         left_inv := fun w => LinearMap.congr_fun ψ.hom_inv_id w
         right_inv := fun z => LinearMap.congr_fun ψ.inv_hom_id z }
-    have hfinYY : Module.finrank ℂ (Y.carrier ⊗[ℂ] Y.carrier) = 1 := by
-      rw [(eTens.trans (ePsi.trans eUnit)).finrank_eq, Module.finrank_self]
+    have hfinYY : finrank ℂ (Y.carrier ⊗[ℂ] Y.carrier) = 1 := by
+      rw [(eTens.trans (ePsi.trans eUnit)).finrank_eq, finrank_self]
     rw [Module.finrank_tensorProduct] at hfinYY
-    have hfinY : Module.finrank ℂ Y.carrier = 1 := by
+    have hfinY : finrank ℂ Y.carrier = 1 := by
       have hmul := Nat.eq_one_of_mul_eq_one_left hfinYY
       exact hmul
     let b := Module.finBasisOfFinrankEq ℂ Y.carrier hfinY
@@ -175,7 +182,7 @@ lemma assocEnd_eq_id_of_hopfAlgebra (H' : Type) [Ring H'] [HopfAlgebra ℂ H'] [
       rw [hsub_proj (tensorObj Y Y) Y, ← LinearMap.comp_apply, ← LinearMap.rTensor_comp]
       have hcomp : tensorSubtype Y Y ∘ₗ projTensor Y Y = LinearMap.id := by
         apply TensorProduct.ext'; intro u v; exact hsub_proj Y Y (u ⊗ₜ[ℂ] v)
-      rw [hcomp, LinearMap.rTensor_id, LinearMap.id_apply]
+      rw [hcomp, rTensor_id, LinearMap.id_apply]
     have h_embR_proj : ∀ t : Y.carrier ⊗[ℂ] (Y.carrier ⊗[ℂ] Y.carrier),
         embR Y Y Y (projR Y Y Y t) = t := by
       intro t
@@ -186,7 +193,7 @@ lemma assocEnd_eq_id_of_hopfAlgebra (H' : Type) [Ring H'] [HopfAlgebra ℂ H'] [
       rw [hsub_proj Y (tensorObj Y Y), ← LinearMap.comp_apply, ← LinearMap.lTensor_comp]
       have hcomp : tensorSubtype Y Y ∘ₗ projTensor Y Y = LinearMap.id := by
         apply TensorProduct.ext'; intro u v; exact hsub_proj Y Y (u ⊗ₜ[ℂ] v)
-      rw [hcomp, LinearMap.lTensor_id, LinearMap.id_apply]
+      rw [hcomp, lTensor_id, LinearMap.id_apply]
     have hstep1 : FdRep.toLinearMap (ρ_ Y).inv y0 = projTensor Y (tensorUnitObj H') (y0 ⊗ₜ[ℂ] oneAt) := by
       rfl
     have hstep2 : FdRep.toLinearMap (Y ◁ ψ.inv) (projTensor Y (tensorUnitObj H') (y0 ⊗ₜ[ℂ] oneAt)) =
@@ -196,13 +203,13 @@ lemma assocEnd_eq_id_of_hopfAlgebra (H' : Type) [Ring H'] [HopfAlgebra ℂ H'] [
       apply Subtype.ext
       change (((FdRep.toLinearMap ψ.inv).restrictScalars ℂ).lTensor Y.carrier)
         (tensorSubtype Y (tensorUnitObj H') (projTensor Y (tensorUnitObj H') (y0 ⊗ₜ[ℂ] oneAt))) = _
-      rw [hsub_proj Y (tensorUnitObj H'), LinearMap.lTensor_tmul]
+      rw [hsub_proj Y (tensorUnitObj H'), lTensor_tmul]
       change y0 ⊗ₜ[ℂ] FdRep.toLinearMap ψ.inv oneAt = _
       rw [hpsi_inv, TensorProduct.tmul_smul]
       change d • (y0 ⊗ₜ[ℂ] projTensor Y Y (y0 ⊗ₜ[ℂ] y0)) =
         d • tensorSubtype Y (tensorObj Y Y) (projTensor Y (tensorObj Y Y)
           (((projTensor Y Y).lTensor Y.carrier) (y0 ⊗ₜ[ℂ] (y0 ⊗ₜ[ℂ] y0))))
-      rw [LinearMap.lTensor_tmul, hsub_proj Y (tensorObj Y Y)]
+      rw [lTensor_tmul, hsub_proj Y (tensorObj Y Y)]
     have hstep3 : FdRep.toLinearMap (α_ Y Y Y).inv (projR Y Y Y (y0 ⊗ₜ[ℂ] (y0 ⊗ₜ[ℂ] y0))) =
         projL Y Y Y ((y0 ⊗ₜ[ℂ] y0) ⊗ₜ[ℂ] y0) := by
       change projL Y Y Y
@@ -218,7 +225,7 @@ lemma assocEnd_eq_id_of_hopfAlgebra (H' : Type) [Ring H'] [HopfAlgebra ℂ H'] [
       change (((FdRep.toLinearMap ψ.hom).restrictScalars ℂ).rTensor Y.carrier)
         (tensorSubtype (tensorObj Y Y) Y (projTensor (tensorObj Y Y) Y
           (((projTensor Y Y).rTensor Y.carrier) ((y0 ⊗ₜ[ℂ] y0) ⊗ₜ[ℂ] y0)))) = _
-      rw [hsub_proj (tensorObj Y Y) Y, LinearMap.rTensor_tmul, LinearMap.rTensor_tmul]
+      rw [hsub_proj (tensorObj Y Y) Y, rTensor_tmul, rTensor_tmul]
       change FdRep.toLinearMap ψ.hom (projTensor Y Y (y0 ⊗ₜ[ℂ] y0)) ⊗ₜ[ℂ] y0 = _
       rw [hpsi_hom, ← TensorProduct.smul_tmul']
       change c • (oneAt ⊗ₜ[ℂ] y0) =
@@ -226,7 +233,7 @@ lemma assocEnd_eq_id_of_hopfAlgebra (H' : Type) [Ring H'] [HopfAlgebra ℂ H'] [
       rw [hsub_proj (tensorUnitObj H') Y]
     have hstep5 : FdRep.toLinearMap (λ_ Y).hom (projTensor (tensorUnitObj H') Y (oneAt ⊗ₜ[ℂ] y0)) = y0 := by
       change TensorProduct.lift
-        (LinearMap.mk₂ ℂ (fun (z : (tensorUnitObj H').carrier) (y : Y.carrier) => z.1 • y)
+        (mk₂ ℂ (fun (z : (tensorUnitObj H').carrier) (y : Y.carrier) => z.1 • y)
           (fun z₁ z₂ y => add_smul z₁.1 z₂.1 y)
           (fun r z y => by
             show (r • z.1) • y = r • (z.1 • y)
@@ -289,17 +296,17 @@ noncomputable instance instCoalgebraH2 : Coalgebra ℂ H2 where
       ext <;> simp [hE0, hE1]
     rw [hp]
     simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, map_add, map_smul,
-      comulH2, LinearMap.coe_mk, AddHom.coe_mk, hE0, hE1,
+      comulH2, coe_mk, AddHom.coe_mk, hE0, hE1,
       zero_smul, one_smul, add_zero, zero_add,
-      LinearMap.rTensor_tmul, LinearMap.lTensor_tmul,
+      rTensor_tmul, lTensor_tmul,
       TensorProduct.add_tmul, TensorProduct.tmul_add,
       TensorProduct.assoc_tmul]
     abel
   rTensor_counit_comp_comul := by
     apply LinearMap.ext; intro p
     have hp : p = p.1 • hE0 + p.2 • hE1 := by ext <;> simp [hE0, hE1]
-    simp only [LinearMap.comp_apply, comulH2, LinearMap.coe_mk, AddHom.coe_mk,
-      map_add, map_smul, LinearMap.rTensor_tmul, counitH2, hE0, hE1,
+    simp only [LinearMap.comp_apply, comulH2, coe_mk, AddHom.coe_mk,
+      map_add, map_smul, rTensor_tmul, counitH2, hE0, hE1,
       TensorProduct.zero_tmul, add_zero]
     conv_rhs => rw [hp]
     simp only [map_add, map_smul, TensorProduct.mk_apply]
@@ -307,8 +314,8 @@ noncomputable instance instCoalgebraH2 : Coalgebra ℂ H2 where
   lTensor_counit_comp_comul := by
     apply LinearMap.ext; intro p
     have hp : p = p.1 • hE0 + p.2 • hE1 := by ext <;> simp [hE0, hE1]
-    simp only [LinearMap.comp_apply, comulH2, LinearMap.coe_mk, AddHom.coe_mk,
-      map_add, map_smul, LinearMap.lTensor_tmul, counitH2, hE0, hE1,
+    simp only [LinearMap.comp_apply, comulH2, coe_mk, AddHom.coe_mk,
+      map_add, map_smul, lTensor_tmul, counitH2, hE0, hE1,
       TensorProduct.tmul_zero, add_zero, zero_add]
     conv_rhs => rw [hp]
     simp only [map_add, map_smul, LinearMap.flip_apply, TensorProduct.mk_apply]
@@ -331,7 +338,7 @@ noncomputable instance instBialgebraH2 : Bialgebra ℂ H2 :=
       have hmul01 : hE0 * hE1 = 0 := by ext <;> simp [hE0, hE1]
       have hmul10 : hE1 * hE0 = 0 := by ext <;> simp [hE0, hE1]
       have hmul11 : hE1 * hE1 = hE1 := by ext <;> simp [hE1]
-      simp only [comulH2, LinearMap.coe_mk, AddHom.coe_mk, Prod.fst_mul, Prod.snd_mul,
+      simp only [comulH2, coe_mk, AddHom.coe_mk, Prod.fst_mul, Prod.snd_mul,
         smul_add, add_mul, mul_add, smul_mul_assoc, mul_smul_comm,
         Algebra.TensorProduct.tmul_mul_tmul, hmul00, hmul01, hmul10, hmul11,
         TensorProduct.zero_tmul, TensorProduct.tmul_zero, smul_zero, add_zero, zero_add,
@@ -346,9 +353,9 @@ noncomputable instance instHopfAlgebraH2 : HopfAlgebra ℂ H2 where
     have hmul10 : hE1 * hE0 = 0 := by ext <;> simp [hE0, hE1]
     have hmul11 : hE1 * hE1 = hE1 := by ext <;> simp [hE1]
     have h1 : hE0 + hE1 = (1 : H2) := by ext <;> simp [hE0, hE1]
-    simp only [LinearMap.comp_apply, LinearMap.rTensor_id, LinearMap.id_apply,
-      Coalgebra.comul, comulH2, LinearMap.coe_mk, AddHom.coe_mk, map_add, map_smul,
-      LinearMap.mul'_apply, hmul00, hmul01, hmul10, hmul11, add_zero, smul_zero,
+    simp only [LinearMap.comp_apply, rTensor_id, LinearMap.id_apply,
+      Coalgebra.comul, comulH2, coe_mk, AddHom.coe_mk, map_add, map_smul,
+      mul'_apply, hmul00, hmul01, hmul10, hmul11, add_zero, smul_zero,
       Algebra.linearMap_apply, Coalgebra.counit, counitH2, Algebra.algebraMap_eq_smul_one]
     rw [h1]
   mul_antipode_lTensor_comul := by
@@ -358,9 +365,9 @@ noncomputable instance instHopfAlgebraH2 : HopfAlgebra ℂ H2 where
     have hmul10 : hE1 * hE0 = 0 := by ext <;> simp [hE0, hE1]
     have hmul11 : hE1 * hE1 = hE1 := by ext <;> simp [hE1]
     have h1 : hE0 + hE1 = (1 : H2) := by ext <;> simp [hE0, hE1]
-    simp only [LinearMap.comp_apply, LinearMap.lTensor_id, LinearMap.id_apply,
-      Coalgebra.comul, comulH2, LinearMap.coe_mk, AddHom.coe_mk, map_add, map_smul,
-      LinearMap.mul'_apply, hmul00, hmul01, hmul10, hmul11, add_zero, smul_zero,
+    simp only [LinearMap.comp_apply, lTensor_id, LinearMap.id_apply,
+      Coalgebra.comul, comulH2, coe_mk, AddHom.coe_mk, map_add, map_smul,
+      mul'_apply, hmul00, hmul01, hmul10, hmul11, add_zero, smul_zero,
       Algebra.linearMap_apply, Coalgebra.counit, counitH2, Algebra.algebraMap_eq_smul_one]
     rw [h1]
 
@@ -402,8 +409,8 @@ lemma isSimple_repH (i : Fin 2) : IsSimpleModule H2 (repH i).carrier := by
   have hbot_ne_top : (⊥ : Submodule H2 (repH i).carrier) ≠ ⊤ := by
     intro h
     have hmem : ((repHEquivC i).symm 1) ∈ (⊥ : Submodule H2 (repH i).carrier) :=
-      h.symm ▸ Submodule.mem_top
-    rw [Submodule.mem_bot] at hmem
+      h.symm ▸ mem_top
+    rw [mem_bot] at hmem
     have h01 : (1 : ℂ) = 0 := by
       have h1 := congrArg (repHEquivC i) hmem
       rw [LinearEquiv.apply_symm_apply, map_zero] at h1
@@ -437,7 +444,7 @@ noncomputable def repH_unit_iso : tensorUnitObj H2 ≅ repH 0 := by
   have htarg : ∀ p : H2, targetCounit ℂ p = p.1 • (1 : H2) := by
     intro p
     unfold targetCounit
-    dsimp only [LinearMap.coe_mk, AddHom.coe_mk]
+    dsimp only [coe_mk, AddHom.coe_mk]
     rw [Bialgebra.comul_one, Algebra.TensorProduct.one_def]
     simp [Coalgebra.counit, counitH2]
   let homMap : (tensorUnitObj H2).carrier →ₗ[H2] (repH 0).carrier :=
@@ -449,7 +456,7 @@ noncomputable def repH_unit_iso : tensorUnitObj H2 ≅ repH 0 := by
         simp }
   let invMap : (repH 0).carrier →ₗ[H2] (tensorUnitObj H2).carrier :=
     { toFun := fun c => ⟨repHEquivC 0 c • (1 : H2), by
-        refine LinearMap.mem_range.mpr ⟨(repHEquivC 0 c, 0), ?_⟩
+        refine mem_range.mpr ⟨(repHEquivC 0 c, 0), ?_⟩
         rw [htarg]⟩
       map_add' := fun c₁ c₂ => Subtype.ext (add_smul (repHEquivC 0 c₁) (repHEquivC 0 c₂) (1 : H2))
       map_smul' := fun p c => by
@@ -460,7 +467,7 @@ noncomputable def repH_unit_iso : tensorUnitObj H2 ≅ repH 0 := by
         simp [mul_comm] }
   refine { hom := homMap, inv := invMap, hom_inv_id := ?_, inv_hom_id := ?_ }
   · apply LinearMap.ext; intro z
-    rcases LinearMap.mem_range.mp z.2 with ⟨a, ha⟩
+    rcases mem_range.mp z.2 with ⟨a, ha⟩
     apply Subtype.ext
     change z.1.1 • (1 : H2) = z.1
     rw [← ha, htarg]
@@ -536,20 +543,20 @@ lemma simple_repH_dichotomy (V : FdRep H2) (hV : IsSimpleModule H2 V.carrier) :
         change repHEquivC 0 ((repHEquivC 0).symm 1) • v0 = 0 at h1
         simpa using h1
       exact h0 h2
-    have hker : LinearMap.ker f = ⊥ := by
-      rcases (isSimple_repH 0).eq_bot_or_eq_top (LinearMap.ker f) with hk | hk
+    have hker : ker f = ⊥ := by
+      rcases (isSimple_repH 0).eq_bot_or_eq_top (ker f) with hk | hk
       · exact hk
       · exfalso; apply hf_ne; ext x
-        have : x ∈ LinearMap.ker f := hk.symm ▸ Submodule.mem_top
+        have : x ∈ ker f := hk.symm ▸ mem_top
         exact this
-    have hran : LinearMap.range f = ⊤ := by
-      rcases hV.eq_bot_or_eq_top (LinearMap.range f) with hr | hr
+    have hran : range f = ⊤ := by
+      rcases hV.eq_bot_or_eq_top (range f) with hr | hr
       · exfalso; apply hf_ne; ext x
-        have : f x ∈ (⊥ : Submodule H2 V.carrier) := hr ▸ LinearMap.mem_range_self f x
+        have : f x ∈ (⊥ : Submodule H2 V.carrier) := hr ▸ mem_range_self f x
         exact this
       · exact hr
     let e := LinearEquiv.ofBijective f
-      ⟨LinearMap.ker_eq_bot.mp hker, LinearMap.range_eq_top.mp hran⟩
+      ⟨ker_eq_bot.mp hker, range_eq_top.mp hran⟩
     refine ⟨{ hom := e.symm.toLinearMap, inv := e.toLinearMap, hom_inv_id := ?_, inv_hom_id := ?_ }⟩
     · apply LinearMap.ext; intro x; exact e.apply_symm_apply x
     · apply LinearMap.ext; intro x; exact e.symm_apply_apply x
@@ -584,20 +591,20 @@ lemma simple_repH_dichotomy (V : FdRep H2) (hV : IsSimpleModule H2 V.carrier) :
         change repHEquivC 1 ((repHEquivC 1).symm 1) • v1 = 0 at h2
         simpa using h2
       exact h1 h3
-    have hker : LinearMap.ker f = ⊥ := by
-      rcases (isSimple_repH 1).eq_bot_or_eq_top (LinearMap.ker f) with hk | hk
+    have hker : ker f = ⊥ := by
+      rcases (isSimple_repH 1).eq_bot_or_eq_top (ker f) with hk | hk
       · exact hk
       · exfalso; apply hf_ne; ext x
-        have : x ∈ LinearMap.ker f := hk.symm ▸ Submodule.mem_top
+        have : x ∈ ker f := hk.symm ▸ mem_top
         exact this
-    have hran : LinearMap.range f = ⊤ := by
-      rcases hV.eq_bot_or_eq_top (LinearMap.range f) with hr | hr
+    have hran : range f = ⊤ := by
+      rcases hV.eq_bot_or_eq_top (range f) with hr | hr
       · exfalso; apply hf_ne; ext x
-        have : f x ∈ (⊥ : Submodule H2 V.carrier) := hr ▸ LinearMap.mem_range_self f x
+        have : f x ∈ (⊥ : Submodule H2 V.carrier) := hr ▸ mem_range_self f x
         exact this
       · exact hr
     let e := LinearEquiv.ofBijective f
-      ⟨LinearMap.ker_eq_bot.mp hker, LinearMap.range_eq_top.mp hran⟩
+      ⟨ker_eq_bot.mp hker, range_eq_top.mp hran⟩
     refine ⟨{ hom := e.symm.toLinearMap, inv := e.toLinearMap, hom_inv_id := ?_, inv_hom_id := ?_ }⟩
     · apply LinearMap.ext; intro x; exact e.apply_symm_apply x
     · apply LinearMap.ext; intro x; exact e.symm_apply_apply x
@@ -617,7 +624,7 @@ noncomputable def repH_tensor_iso (i j : Fin 2) :
     | add x y hx hy => rw [map_add, hx, hy]
   let mulC : (repH i).carrier ⊗[ℂ] (repH j).carrier →ₗ[ℂ] (repH (i + j)).carrier :=
     TensorProduct.lift
-      (((LinearMap.mul ℂ ℂ).compl₁₂ (repHEquivC i).toLinearMap (repHEquivC j).toLinearMap).compr₂
+      (((mul ℂ ℂ).compl₁₂ (repHEquivC i).toLinearMap (repHEquivC j).toLinearMap).compr₂
         (repHEquivC (i + j)).symm.toLinearMap)
   have hmul_smul : ∀ (p : H2) (t : (repH i).carrier ⊗[ℂ] (repH j).carrier),
       mulC (actDelta (repH i) (repH j) p t) = p • mulC t := by
@@ -626,9 +633,9 @@ noncomputable def repH_tensor_iso (i j : Fin 2) :
     | zero => simp
     | tmul u v =>
       change mulC (actPair (repH i) (repH j) (comulH2 p) (u ⊗ₜ[ℂ] v)) = p • mulC (u ⊗ₜ[ℂ] v)
-      simp only [comulH2, LinearMap.coe_mk, AddHom.coe_mk, map_add, map_smul,
+      simp only [comulH2, coe_mk, AddHom.coe_mk, map_add, map_smul,
         LinearMap.add_apply, LinearMap.smul_apply, actPair, lsmulRep, TensorProduct.lift.tmul,
-        LinearMap.mk₂_apply, TensorProduct.map_tmul]
+        mk₂_apply, TensorProduct.map_tmul]
       change p.1 * ((if i = 0 then (1 : ℂ) else 0) * repHEquivC i u * ((if j = 0 then 1 else 0) * repHEquivC j v) +
         (if i = 0 then 0 else 1) * repHEquivC i u * ((if j = 0 then 0 else 1) * repHEquivC j v)) +
         p.2 * ((if i = 0 then 1 else 0) * repHEquivC i u * ((if j = 0 then 0 else 1) * repHEquivC j v) +
@@ -653,9 +660,9 @@ noncomputable def repH_tensor_iso (i j : Fin 2) :
         rw [hact1, hact1]
         change (repHEquivC i).symm ((if i + j = 0 then p.1 else p.2) * repHEquivC (i + j) c) ⊗ₜ[ℂ] u1j =
           actPair (repH i) (repH j) (comulH2 p) ((repHEquivC i).symm (repHEquivC (i + j) c) ⊗ₜ[ℂ] u1j)
-        simp only [comulH2, LinearMap.coe_mk, AddHom.coe_mk, map_add, map_smul,
+        simp only [comulH2, coe_mk, AddHom.coe_mk, map_add, map_smul,
           LinearMap.add_apply, LinearMap.smul_apply, actPair, lsmulRep, TensorProduct.lift.tmul,
-          LinearMap.mk₂_apply, TensorProduct.map_tmul]
+          mk₂_apply, TensorProduct.map_tmul]
         let cval : ℂ := repHEquivC (i + j) c
         let ci : (repH i).carrier := (repHEquivC i).symm cval
         fin_cases i <;> fin_cases j
@@ -706,7 +713,7 @@ noncomputable def repH_tensor_iso (i j : Fin 2) :
     ring
 
 lemma finrank_hom_repH (k i : Fin 2) :
-    Module.finrank ℂ ((repH k).carrier →ₗ[H2] (repH i).carrier) = if k = i then 1 else 0 := by
+    finrank ℂ ((repH k).carrier →ₗ[H2] (repH i).carrier) = if k = i then 1 else 0 := by
   let _ : Module H2 (repH k).carrier := (repH k).moduleA
   let _ : Module H2 (repH i).carrier := (repH i).moduleA
   by_cases hki : k = i
@@ -738,7 +745,7 @@ lemma finrank_hom_repH (k i : Fin 2) :
         right_inv := fun c => by
           change repHEquivC k (c • u1) = c
           rw [map_smul, LinearEquiv.apply_symm_apply, smul_eq_mul, mul_one] }
-    rw [e.finrank_eq, Module.finrank_self]
+    rw [e.finrank_eq, finrank_self]
   · simp only [hki, ite_false]
     have hsub : Subsingleton ((repH k).carrier →ₗ[H2] (repH i).carrier) := by
       refine ⟨fun f g => ?_⟩
@@ -789,41 +796,16 @@ lemma coordW_E (a x y b z w : Fin 2) :
 
 lemma w8_eq_sum (w : W8) :
     w = ∑ a : Fin 2, ∑ x : Fin 2, ∑ y : Fin 2, coordW a x y w • E a x y := by
-  apply Prod.ext
-  · ext i j
+  apply Prod.ext <;> (
+    ext i j
     fin_cases i <;> fin_cases j <;>
-      simp [coordW, E, Fin.sum_univ_two]
-  · ext i j
-    fin_cases i <;> fin_cases j <;>
-      simp [coordW, E, Fin.sum_univ_two]
+      simp [coordW, E, sum_univ_two])
 
 lemma w8_one_eq_sum : (1 : W8) = ∑ a : Fin 2, ∑ x : Fin 2, E a x x := by
-  apply Prod.ext
-  · ext i j
+  apply Prod.ext <;> (
+    ext i j
     fin_cases i <;> fin_cases j <;>
-      simp [E, Fin.sum_univ_two]
-  · ext i j
-    fin_cases i <;> fin_cases j <;>
-      simp [E, Fin.sum_univ_two]
-
-lemma matrix_single_mul (x y z w : Fin 2) :
-    Matrix.single x y (1 : ℂ) * Matrix.single z w (1 : ℂ) =
-      if y = z then Matrix.single x w 1 else 0 := by
-  ext i j
-  simp only [Matrix.mul_apply, Matrix.single_apply]
-  split_ifs with h
-  · subst h
-    rw [Finset.sum_eq_single y]
-    · simp only [Matrix.single_apply, true_and, and_true]
-      by_cases hxi : x = i <;> by_cases hwj : w = j <;> simp [hxi, hwj]
-    · intro k _ hky
-      simp [Ne.symm hky]
-    · intro hy; exact absurd (Finset.mem_univ y) hy
-  · simp only [Matrix.zero_apply]
-    apply Finset.sum_eq_zero; intro k _
-    by_cases hky : y = k
-    · subst hky; simp [Ne.symm h]
-    · simp [hky]
+      simp [E, sum_univ_two])
 
 lemma E_mul (a x y b z w : Fin 2) :
     E a x y * E b z w = if a = b ∧ y = z then E a x w else 0 := by
@@ -845,11 +827,6 @@ lemma omega_zero_left (b c : Fin 2) : omega 0 b c = 1 := by
 
 lemma omega_zero_mid (a c : Fin 2) : omega a 0 c = 1 := by
   simp [omega]
-
-lemma omega_cocycle (a b c d : Fin 2) :
-    omega a b c * omega a (b + c) d * omega b c d =
-      omega (a + b) c d * omega a b (c + d) := by
-  fin_cases a <;> fin_cases b <;> fin_cases c <;> fin_cases d <;> norm_num [omega]
 
 lemma omega_shift (d x y : Fin 2) :
     omega d d (d + x) * omega d d (d + y) = omega d d x * omega d d y := by
@@ -887,18 +864,18 @@ lemma comulW_E (c x y : Fin 2) :
     comulW (E c x y) =
       ∑ b : Fin 2, (omega (c + b) b y * omega (c + b) b x) •
         (E (c + b) (b + x) (b + y) ⊗ₜ[ℂ] E b x y) := by
-  simp only [comulW, LinearMap.sum_apply, LinearMap.smul_apply, LinearMap.smulRight_apply,
+  simp only [comulW, LinearMap.sum_apply, LinearMap.smul_apply, smulRight_apply,
     coordW_E]
-  rw [Finset.sum_eq_single c]
-  · rw [Finset.sum_eq_single x]
-    · rw [Finset.sum_eq_single y]
+  rw [sum_eq_single c]
+  · rw [sum_eq_single x]
+    · rw [sum_eq_single y]
       · simp
       · intro y' _ hy'; simp [hy']
-      · intro hy; exact absurd (Finset.mem_univ y) hy
+      · intro hy; exact absurd (mem_univ y) hy
     · intro x' _ hx'; simp [hx']
-    · intro hx; exact absurd (Finset.mem_univ x) hx
+    · intro hx; exact absurd (mem_univ x) hx
   · intro c' _ hc'; simp [hc']
-  · intro hc; exact absurd (Finset.mem_univ c) hc
+  · intro hc; exact absurd (mem_univ c) hc
 
 lemma counitW_E (c x y : Fin 2) :
     counitW (E c x y) = if c = 0 then 1 else 0 := by
@@ -906,32 +883,32 @@ lemma counitW_E (c x y : Fin 2) :
   by_cases hc : c = 0
   · subst hc
     simp only [ite_true]
-    rw [Finset.sum_eq_single x]
-    · rw [Finset.sum_eq_single y]
+    rw [sum_eq_single x]
+    · rw [sum_eq_single y]
       · simp
       · intro y' _ hy'; simp [hy']
-      · intro hy; exact absurd (Finset.mem_univ y) hy
+      · intro hy; exact absurd (mem_univ y) hy
     · intro x' _ hx'; simp [hx']
-    · intro hx; exact absurd (Finset.mem_univ x) hx
+    · intro hx; exact absurd (mem_univ x) hx
   · simp only [hc, ite_false]
-    apply Finset.sum_eq_zero; intro x' _
-    apply Finset.sum_eq_zero; intro y' _
+    apply sum_eq_zero; intro x' _
+    apply sum_eq_zero; intro y' _
     simp [Ne.symm hc]
 
 lemma antipodeW_E (c x y : Fin 2) :
     antipodeW (E c x y) = (omega c c x * omega c c y) • E c (c + y) (c + x) := by
-  simp only [antipodeW, LinearMap.sum_apply, LinearMap.smul_apply, LinearMap.smulRight_apply,
+  simp only [antipodeW, LinearMap.sum_apply, LinearMap.smul_apply, smulRight_apply,
     coordW_E]
-  rw [Finset.sum_eq_single c]
-  · rw [Finset.sum_eq_single x]
-    · rw [Finset.sum_eq_single y]
+  rw [sum_eq_single c]
+  · rw [sum_eq_single x]
+    · rw [sum_eq_single y]
       · simp
       · intro y' _ hy'; simp [hy']
-      · intro hy; exact absurd (Finset.mem_univ y) hy
+      · intro hy; exact absurd (mem_univ y) hy
     · intro x' _ hx'; simp [hx']
-    · intro hx; exact absurd (Finset.mem_univ x) hx
+    · intro hx; exact absurd (mem_univ x) hx
   · intro c' _ hc'; simp [hc']
-  · intro hc; exact absurd (Finset.mem_univ c) hc
+  · intro hc; exact absurd (mem_univ c) hc
 
 lemma comulW_one :
     comulW (1 : W8) =
@@ -940,11 +917,11 @@ lemma comulW_one :
   simp only [map_sum, comulW_E, omega_sq, one_smul]
   conv_lhs =>
     arg 2; ext c
-    rw [Finset.sum_comm]
-  rw [Finset.sum_comm]
-  conv_rhs => rw [Finset.sum_comm]
-  refine Finset.sum_congr rfl fun b _ => ?_
-  fin_cases b <;> simp [Fin.sum_univ_two, add_comm]
+    rw [sum_comm]
+  rw [sum_comm]
+  conv_rhs => rw [sum_comm]
+  refine sum_congr rfl fun b _ => ?_
+  fin_cases b <;> simp [sum_univ_two, add_comm]
 
 noncomputable instance instCoalgebraW8 : Coalgebra ℂ W8 where
   comul := comulW
@@ -952,7 +929,7 @@ noncomputable instance instCoalgebraW8 : Coalgebra ℂ W8 where
   coassoc := by
     apply linearMap_ext_W8; intro d x y
     simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, comulW_E, map_sum, map_smul,
-      LinearMap.rTensor_tmul, LinearMap.lTensor_tmul, TensorProduct.tmul_sum,
+      rTensor_tmul, lTensor_tmul, TensorProduct.tmul_sum,
       TensorProduct.smul_tmul']
     have h1x : (1 : Fin 2) + (1 + x) = x := by rw [← add_assoc, fin2_add_self, zero_add]
     have h1y : (1 : Fin 2) + (1 + y) = y := by rw [← add_assoc, fin2_add_self, zero_add]
@@ -960,7 +937,7 @@ noncomputable instance instCoalgebraW8 : Coalgebra ℂ W8 where
       omega_shift 1 y x
     fin_cases d
     · dsimp only [Fin.zero_eta, Fin.isValue]
-      simp only [Fin.sum_univ_two, Fin.isValue, Fin.reduceAdd, zero_add, add_zero,
+      simp only [sum_univ_two, Fin.isValue, Fin.reduceAdd, zero_add, add_zero,
         omega_zero_left, omega_zero_mid, mul_one, one_smul, h1x, h1y,
         TensorProduct.add_tmul, map_add, TensorProduct.assoc_tmul]
       simp only [TensorProduct.smul_tmul', TensorProduct.add_tmul, map_add,
@@ -968,8 +945,8 @@ noncomputable instance instCoalgebraW8 : Coalgebra ℂ W8 where
       rw [TensorProduct.smul_tmul (omega 1 1 y * omega 1 1 x) (E 0 x y),
         TensorProduct.smul_tmul' (omega 1 1 y * omega 1 1 x)]
       abel
-    · dsimp only [Fin.mk_one, Fin.isValue]
-      simp only [Fin.sum_univ_two, Fin.isValue, Fin.reduceAdd, zero_add, add_zero,
+    · dsimp only [mk_one, Fin.isValue]
+      simp only [sum_univ_two, Fin.isValue, Fin.reduceAdd, zero_add, add_zero,
         omega_zero_left, omega_zero_mid, mul_one, one_smul, h1x, h1y, h1,
         TensorProduct.add_tmul, map_add, TensorProduct.assoc_tmul]
       rw [TensorProduct.smul_tmul (omega 1 1 y * omega 1 1 x) (E 1 x y),
@@ -977,32 +954,32 @@ noncomputable instance instCoalgebraW8 : Coalgebra ℂ W8 where
       abel
   rTensor_counit_comp_comul := by
     apply linearMap_ext_W8; intro c x y
-    simp only [LinearMap.comp_apply, comulW_E, map_sum, map_smul, LinearMap.rTensor_tmul,
+    simp only [LinearMap.comp_apply, comulW_E, map_sum, map_smul, rTensor_tmul,
       counitW_E]
-    fin_cases c <;> simp [Fin.sum_univ_two, omega_zero_left]
+    fin_cases c <;> simp [sum_univ_two, omega_zero_left]
   lTensor_counit_comp_comul := by
     apply linearMap_ext_W8; intro c x y
-    simp only [LinearMap.comp_apply, comulW_E, map_sum, map_smul, LinearMap.lTensor_tmul,
+    simp only [LinearMap.comp_apply, comulW_E, map_sum, map_smul, lTensor_tmul,
       counitW_E]
-    fin_cases c <;> simp [Fin.sum_univ_two, omega_zero_mid]
+    fin_cases c <;> simp [sum_univ_two, omega_zero_mid]
 
 lemma targetCounit_W8_E (c x y : Fin 2) :
     targetCounit ℂ (E c x y) =
       if c = 0 then E 0 x x + E 1 (1 + x) (1 + x) else 0 := by
   unfold targetCounit
-  dsimp only [LinearMap.coe_mk, AddHom.coe_mk]
+  dsimp only [coe_mk, AddHom.coe_mk]
   have hc1 : Coalgebra.comul (R := ℂ) (1 : W8) = comulW (1 : W8) := rfl
   have hε : Coalgebra.counit (R := ℂ) (A := W8) = counitW := rfl
   rw [hc1, hε, comulW_one]
-  simp only [map_sum, LinearMap.rTensor_tmul, LinearMap.comp_apply, LinearMap.mulRight_apply,
+  simp only [map_sum, rTensor_tmul, LinearMap.comp_apply, mulRight_apply,
     E_mul, apply_ite counitW, map_zero, counitW_E, TensorProduct.lid_tmul]
-  rw [Finset.sum_eq_single (0 : Fin 2)]
-  · rw [Fin.sum_univ_two]
+  rw [sum_eq_single (0 : Fin 2)]
+  · rw [sum_univ_two]
     by_cases hc : c = 0
     · subst hc
       simp only [ite_true, true_and, zero_add]
-      rw [Finset.sum_eq_single x]
-      · rw [Finset.sum_eq_single (1 + x)]
+      rw [sum_eq_single x]
+      · rw [sum_eq_single (1 + x)]
         · have h1x : (1 : Fin 2) + (1 + x) = x := by rw [← add_assoc, fin2_add_self, zero_add]
           simp [h1x]
         · intro s _ hs
@@ -1011,109 +988,61 @@ lemma targetCounit_W8_E (c x y : Fin 2) :
             calc s = 1 + (1 + s) := by rw [← add_assoc, fin2_add_self, zero_add]
               _ = 1 + x := by rw [heq]
           simp [hne]
-        · intro hx; exact absurd (Finset.mem_univ _) hx
+        · intro hx; exact absurd (mem_univ _) hx
       · intro s _ hs; simp [hs]
-      · intro hx; exact absurd (Finset.mem_univ _) hx
+      · intro hx; exact absurd (mem_univ _) hx
     · simp only [hc, ite_false]
       have hne0 : (0 : Fin 2) ≠ c := Ne.symm hc
       simp [hne0]
   · intro a _ ha
-    apply Finset.sum_eq_zero; intro b _
-    apply Finset.sum_eq_zero; intro s _
+    apply sum_eq_zero; intro b _
+    apply sum_eq_zero; intro s _
     by_cases h : a = c ∧ b + s = x
     · rcases h with ⟨hac, _⟩; subst hac; simp [ha]
     · simp [h]
-  · intro h0; exact absurd (Finset.mem_univ _) h0
+  · intro h0; exact absurd (mem_univ _) h0
 
 lemma sourceCounit_W8_E (c x y : Fin 2) :
     sourceCounit ℂ (E c x y) =
       if c = 0 then E 0 y y + E 1 y y else 0 := by
   unfold sourceCounit
-  dsimp only [LinearMap.coe_mk, AddHom.coe_mk]
+  dsimp only [coe_mk, AddHom.coe_mk]
   have hc1 : Coalgebra.comul (R := ℂ) (1 : W8) = comulW (1 : W8) := rfl
   have hε : Coalgebra.counit (R := ℂ) (A := W8) = counitW := rfl
   rw [hc1, hε, comulW_one]
-  simp only [map_sum, LinearMap.lTensor_tmul, LinearMap.comp_apply, LinearMap.mulLeft_apply,
+  simp only [map_sum, lTensor_tmul, LinearMap.comp_apply, mulLeft_apply,
     E_mul, apply_ite counitW, map_zero, counitW_E, TensorProduct.rid_tmul]
   by_cases hc : c = 0
   · subst hc
     simp only [ite_true]
-    rw [Fin.sum_univ_two]
-    congr 1
-    · rw [Finset.sum_eq_single (0 : Fin 2)]
-      · rw [Finset.sum_eq_single y]
+    rw [sum_univ_two]
+    congr 1 <;> (
+      rw [sum_eq_single (0 : Fin 2)]
+      · rw [sum_eq_single y]
         · simp
         · intro s _ hs; simp [Ne.symm hs]
-        · intro hy; exact absurd (Finset.mem_univ _) hy
+        · intro hy; exact absurd (mem_univ _) hy
       · intro b _ hb
-        apply Finset.sum_eq_zero; intro s _
+        apply sum_eq_zero; intro s _
         simp [Ne.symm hb]
-      · intro h0; exact absurd (Finset.mem_univ _) h0
-    · rw [Finset.sum_eq_single (0 : Fin 2)]
-      · rw [Finset.sum_eq_single y]
-        · simp
-        · intro s _ hs; simp [Ne.symm hs]
-        · intro hy; exact absurd (Finset.mem_univ _) hy
-      · intro b _ hb
-        apply Finset.sum_eq_zero; intro s _
-        simp [Ne.symm hb]
-      · intro h0; exact absurd (Finset.mem_univ _) h0
+      · intro h0; exact absurd (mem_univ _) h0)
   · simp only [hc, ite_false]
-    apply Finset.sum_eq_zero; intro a _
-    apply Finset.sum_eq_zero; intro b _
-    apply Finset.sum_eq_zero; intro s _
-    split_ifs <;> simp_all
-
-lemma targetCounitBar_W8_E (c x y : Fin 2) :
-    targetCounitBar ℂ (E c x y) =
-      if c = 0 then E 0 x x + E 1 x x else 0 := by
-  unfold targetCounitBar
-  dsimp only [LinearMap.coe_mk, AddHom.coe_mk]
-  have hc1 : Coalgebra.comul (R := ℂ) (1 : W8) = comulW (1 : W8) := rfl
-  have hε : Coalgebra.counit (R := ℂ) (A := W8) = counitW := rfl
-  rw [hc1, hε, comulW_one]
-  simp only [map_sum, LinearMap.lTensor_tmul, LinearMap.comp_apply, LinearMap.mulRight_apply,
-    E_mul, apply_ite counitW, map_zero, counitW_E, TensorProduct.rid_tmul]
-  by_cases hc : c = 0
-  · subst hc
-    simp only [ite_true]
-    rw [Fin.sum_univ_two]
-    congr 1
-    · rw [Finset.sum_eq_single (0 : Fin 2)]
-      · rw [Finset.sum_eq_single x]
-        · simp
-        · intro s _ hs; simp [hs]
-        · intro hx; exact absurd (Finset.mem_univ _) hx
-      · intro b _ hb
-        apply Finset.sum_eq_zero; intro s _
-        simp [hb]
-      · intro h0; exact absurd (Finset.mem_univ _) h0
-    · rw [Finset.sum_eq_single (0 : Fin 2)]
-      · rw [Finset.sum_eq_single x]
-        · simp
-        · intro s _ hs; simp [hs]
-        · intro hx; exact absurd (Finset.mem_univ _) hx
-      · intro b _ hb
-        apply Finset.sum_eq_zero; intro s _
-        simp [hb]
-      · intro h0; exact absurd (Finset.mem_univ _) h0
-  · simp only [hc, ite_false]
-    apply Finset.sum_eq_zero; intro a _
-    apply Finset.sum_eq_zero; intro b _
-    apply Finset.sum_eq_zero; intro s _
+    apply sum_eq_zero; intro a _
+    apply sum_eq_zero; intro b _
+    apply sum_eq_zero; intro s _
     split_ifs <;> simp_all
 
 lemma sum_mul_W3 {ι : Type*} (s : Finset ι) (f : ι → (W8 ⊗[ℂ] W8) ⊗[ℂ] W8)
     (b : (W8 ⊗[ℂ] W8) ⊗[ℂ] W8) :
     (∑ i ∈ s, f i) * b = ∑ i ∈ s, f i * b := by
   let inst : Semiring ((W8 ⊗[ℂ] W8) ⊗[ℂ] W8) := inferInstance
-  exact @Finset.sum_mul _ _ inst.toNonUnitalNonAssocSemiring s f b
+  exact @sum_mul _ _ inst.toNonUnitalNonAssocSemiring s f b
 
 lemma mul_sum_W3 {ι : Type*} (s : Finset ι) (a : (W8 ⊗[ℂ] W8) ⊗[ℂ] W8)
     (f : ι → (W8 ⊗[ℂ] W8) ⊗[ℂ] W8) :
     a * (∑ i ∈ s, f i) = ∑ i ∈ s, a * f i := by
   let inst : Semiring ((W8 ⊗[ℂ] W8) ⊗[ℂ] W8) := inferInstance
-  exact @Finset.mul_sum _ _ inst.toNonUnitalNonAssocSemiring s f a
+  exact @mul_sum _ _ inst.toNonUnitalNonAssocSemiring s f a
 
 lemma comulW_one_tmul_one :
     (comulW (1 : W8) ⊗ₜ[ℂ] (1 : W8)) =
@@ -1121,11 +1050,11 @@ lemma comulW_one_tmul_one :
         (E p.1 (p.2.1 + p.2.2.1) (p.2.1 + p.2.2.1) ⊗ₜ[ℂ] E p.2.1 p.2.2.1 p.2.2.1) ⊗ₜ[ℂ]
           E p.2.2.2.1 p.2.2.2.2 p.2.2.2.2 := by
   rw [comulW_one, w8_one_eq_sum]
-  simp only [TensorProduct.sum_tmul, TensorProduct.tmul_sum, Fintype.sum_prod_type]
+  simp only [TensorProduct.sum_tmul, TensorProduct.tmul_sum, sum_prod_type]
   trans ∑ u : Fin 2 × Fin 2, ∑ v : Fin 2 × Fin 2 × Fin 2,
       (E v.1 (v.2.1 + v.2.2) (v.2.1 + v.2.2) ⊗ₜ[ℂ] E v.2.1 v.2.2 v.2.2) ⊗ₜ[ℂ] E u.1 u.2 u.2
-  · simp only [Fintype.sum_prod_type]
-  · rw [Finset.sum_comm]; simp only [Fintype.sum_prod_type]
+  · simp only [sum_prod_type]
+  · rw [sum_comm]; simp only [sum_prod_type]
 
 lemma one_tmul_comulW_one :
     (TensorProduct.assoc ℂ W8 W8 W8).symm ((1 : W8) ⊗ₜ[ℂ] comulW (1 : W8)) =
@@ -1134,11 +1063,11 @@ lemma one_tmul_comulW_one :
           E q.2.2.2.1 q.2.2.2.2 q.2.2.2.2 := by
   rw [comulW_one, w8_one_eq_sum]
   simp only [TensorProduct.sum_tmul, TensorProduct.tmul_sum, map_sum,
-    TensorProduct.assoc_symm_tmul, Fintype.sum_prod_type]
+    TensorProduct.assoc_symm_tmul, sum_prod_type]
   trans ∑ u : Fin 2 × Fin 2 × Fin 2, ∑ v : Fin 2 × Fin 2,
       (E v.1 v.2 v.2 ⊗ₜ[ℂ] E u.1 (u.2.1 + u.2.2) (u.2.1 + u.2.2)) ⊗ₜ[ℂ] E u.2.1 u.2.2 u.2.2
-  · simp only [Fintype.sum_prod_type]
-  · rw [Finset.sum_comm]; simp only [Fintype.sum_prod_type]
+  · simp only [sum_prod_type]
+  · rw [sum_comm]; simp only [sum_prod_type]
 
 lemma comulW_one_mul_left :
     comulW.rTensor W8 (comulW (1 : W8)) =
@@ -1151,30 +1080,30 @@ lemma comulW_one_mul_left :
       (∑ a : Fin 2, ∑ b : Fin 2, ∑ x : Fin 2, E a (b + x) (b + x) ⊗ₜ[ℂ] E b x x) =
       ∑ a : Fin 2, ∑ b : Fin 2, ∑ c : Fin 2, ∑ x : Fin 2,
         (E a (b + c + x) (b + c + x) ⊗ₜ[ℂ] E b (c + x) (c + x)) ⊗ₜ[ℂ] E c x x := by
-    simp only [map_sum, LinearMap.rTensor_tmul, comulW_E, omega_sq, one_smul,
+    simp only [map_sum, rTensor_tmul, comulW_E, omega_sq, one_smul,
       TensorProduct.sum_tmul]
     conv_lhs =>
       arg 2; ext a
       arg 2; ext c
-      rw [Finset.sum_comm]
+      rw [sum_comm]
     conv_lhs =>
       arg 2; ext a
-      rw [Finset.sum_comm]
-    rw [Finset.sum_comm]
+      rw [sum_comm]
+    rw [sum_comm]
     symm
-    rw [Finset.sum_comm]
-    refine Finset.sum_congr rfl fun b _ => ?_
+    rw [sum_comm]
+    refine sum_congr rfl fun b _ => ?_
     fin_cases b
     · dsimp only [Fin.zero_eta, Fin.isValue]
-      simp only [Fin.sum_univ_two, Fin.isValue, zero_add, add_zero]
-    · dsimp only [Fin.mk_one, Fin.isValue]
-      simp only [Fin.sum_univ_two, Fin.isValue, zero_add, add_zero, add_assoc]
+      simp only [sum_univ_two, Fin.isValue, zero_add, add_zero]
+    · dsimp only [mk_one, Fin.isValue]
+      simp only [sum_univ_two, Fin.isValue, zero_add, add_zero, add_assoc]
       have h11 : (1 : Fin 2) + 1 = 0 := rfl
       rw [h11]
       abel
   rw [hLHS]
   symm
-  simp only [Fintype.sum_prod_type]
+  simp only [sum_prod_type]
   have hinner : ∀ (a₁ b₁ x₁ c₁ z₁ : Fin 2),
       (∑ a₂ : Fin 2, ∑ w₂ : Fin 2, ∑ b₂ : Fin 2, ∑ c₂ : Fin 2, ∑ x₂ : Fin 2,
         ((if a₁ = a₂ ∧ b₁ + x₁ = w₂ then E a₁ (b₁ + x₁) w₂ else 0) ⊗ₜ[ℂ]
@@ -1184,42 +1113,42 @@ lemma comulW_one_mul_left :
         (E a₁ (b₁ + c₁ + z₁) (b₁ + c₁ + z₁) ⊗ₜ[ℂ] E b₁ (c₁ + z₁) (c₁ + z₁)) ⊗ₜ[ℂ] E c₁ z₁ z₁
       else 0 := by
     intro a₁ b₁ x₁ c₁ z₁
-    rw [Finset.sum_eq_single a₁]
-    · rw [Finset.sum_eq_single (b₁ + x₁)]
-      · rw [Finset.sum_eq_single b₁]
-        · rw [Finset.sum_eq_single c₁]
-          · rw [Finset.sum_eq_single z₁]
+    rw [sum_eq_single a₁]
+    · rw [sum_eq_single (b₁ + x₁)]
+      · rw [sum_eq_single b₁]
+        · rw [sum_eq_single c₁]
+          · rw [sum_eq_single z₁]
             · simp only [true_and, ite_true]
               by_cases h : x₁ = c₁ + z₁
               · subst h
                 simp only [ite_true, add_assoc]
               · simp [h]
             · intro x₂ _ hx₂; simp [Ne.symm hx₂]
-            · intro hz; exact absurd (Finset.mem_univ _) hz
-          · intro c₂ _ hc₂; apply Finset.sum_eq_zero; intro x₂ _; simp [Ne.symm hc₂]
-          · intro hc; exact absurd (Finset.mem_univ _) hc
-        · intro b₂ _ hb₂; apply Finset.sum_eq_zero; intro c₂ _
-          apply Finset.sum_eq_zero; intro x₂ _; simp [Ne.symm hb₂]
-        · intro hb; exact absurd (Finset.mem_univ _) hb
-      · intro w₂ _ hw₂; apply Finset.sum_eq_zero; intro b₂ _
-        apply Finset.sum_eq_zero; intro c₂ _; apply Finset.sum_eq_zero; intro x₂ _
+            · intro hz; exact absurd (mem_univ _) hz
+          · intro c₂ _ hc₂; apply sum_eq_zero; intro x₂ _; simp [Ne.symm hc₂]
+          · intro hc; exact absurd (mem_univ _) hc
+        · intro b₂ _ hb₂; apply sum_eq_zero; intro c₂ _
+          apply sum_eq_zero; intro x₂ _; simp [Ne.symm hb₂]
+        · intro hb; exact absurd (mem_univ _) hb
+      · intro w₂ _ hw₂; apply sum_eq_zero; intro b₂ _
+        apply sum_eq_zero; intro c₂ _; apply sum_eq_zero; intro x₂ _
         simp [Ne.symm hw₂]
-      · intro hw; exact absurd (Finset.mem_univ _) hw
-    · intro a₂ _ ha₂; apply Finset.sum_eq_zero; intro w₂ _
-      apply Finset.sum_eq_zero; intro b₂ _; apply Finset.sum_eq_zero; intro c₂ _
-      apply Finset.sum_eq_zero; intro x₂ _; simp [Ne.symm ha₂]
-    · intro ha; exact absurd (Finset.mem_univ _) ha
+      · intro hw; exact absurd (mem_univ _) hw
+    · intro a₂ _ ha₂; apply sum_eq_zero; intro w₂ _
+      apply sum_eq_zero; intro b₂ _; apply sum_eq_zero; intro c₂ _
+      apply sum_eq_zero; intro x₂ _; simp [Ne.symm ha₂]
+    · intro ha; exact absurd (mem_univ _) ha
   simp_rw [hinner]
-  refine Finset.sum_congr rfl fun a₁ _ => ?_
-  refine Finset.sum_congr rfl fun b₁ _ => ?_
-  rw [Finset.sum_comm]
-  refine Finset.sum_congr rfl fun c₁ _ => ?_
-  rw [Finset.sum_comm]
-  refine Finset.sum_congr rfl fun z₁ _ => ?_
-  rw [Finset.sum_eq_single (c₁ + z₁)]
+  refine sum_congr rfl fun a₁ _ => ?_
+  refine sum_congr rfl fun b₁ _ => ?_
+  rw [sum_comm]
+  refine sum_congr rfl fun c₁ _ => ?_
+  rw [sum_comm]
+  refine sum_congr rfl fun z₁ _ => ?_
+  rw [sum_eq_single (c₁ + z₁)]
   · simp
   · intro x₁ _ hx₁; simp [hx₁]
-  · intro hx; exact absurd (Finset.mem_univ _) hx
+  · intro hx; exact absurd (mem_univ _) hx
 
 lemma comulW_one_mul_right :
     comulW.rTensor W8 (comulW (1 : W8)) =
@@ -1239,8 +1168,8 @@ lemma comulW_one_mul_right :
         (TensorProduct.assoc ℂ W8 W8 W8).symm ((1 : W8) ⊗ₜ[ℂ] comulW (1 : W8)) := by
     rw [comulW_one_tmul_one, one_tmul_comulW_one, sum_mul_W3, sum_mul_W3]
     simp_rw [mul_sum_W3, Algebra.TensorProduct.tmul_mul_tmul]
-    rw [Finset.sum_comm]
-    refine Finset.sum_congr rfl fun p _ => Finset.sum_congr rfl fun q _ => ?_
+    rw [sum_comm]
+    refine sum_congr rfl fun p _ => sum_congr rfl fun q _ => ?_
     rw [hdiag q.1 q.2.1 p.1 (p.2.1 + p.2.2.1),
       hdiag q.2.2.1 (q.2.2.2.1 + q.2.2.2.2) p.2.1 p.2.2.1,
       hdiag q.2.2.2.1 q.2.2.2.2 p.2.2.2.1 p.2.2.2.2]
@@ -1251,15 +1180,15 @@ lemma comulW_mul (x y : W8) : comulW (x * y) = comulW x * comulW y := by
       comulW (E c₁ x₁ y₁ * E c₂ x₂ y₂) = comulW (E c₁ x₁ y₁) * comulW (E c₂ x₂ y₂) := by
     intro c₁ x₁ y₁ c₂ x₂ y₂
     rw [E_mul, comulW_E, comulW_E]
-    rw [Finset.sum_mul]
-    simp_rw [Finset.mul_sum, smul_mul_assoc, mul_smul_comm,
+    rw [sum_mul]
+    simp_rw [mul_sum, smul_mul_assoc, mul_smul_comm,
       Algebra.TensorProduct.tmul_mul_tmul, E_mul, smul_smul]
     split_ifs with h
     · rcases h with ⟨hc, hyx⟩
       subst hc; subst hyx
       rw [comulW_E]
-      refine Finset.sum_congr rfl fun b₁ _ => ?_
-      rw [Finset.sum_eq_single b₁]
+      refine sum_congr rfl fun b₁ _ => ?_
+      rw [sum_eq_single b₁]
       · simp only [true_and, ite_true]
         congr 1
         calc omega (c₁ + b₁) b₁ y₂ * omega (c₁ + b₁) b₁ x₁
@@ -1269,11 +1198,11 @@ lemma comulW_mul (x y : W8) : comulW (x * y) = comulW x * comulW y := by
               (omega (c₁ + b₁) b₁ y₂ * omega (c₁ + b₁) b₁ y₁) := by ring
       · intro b₂ _ hb₂
         simp [Ne.symm hb₂]
-      · intro hb; exact absurd (Finset.mem_univ _) hb
+      · intro hb; exact absurd (mem_univ _) hb
     · rw [map_zero]
       symm
-      apply Finset.sum_eq_zero; intro b₁ _
-      apply Finset.sum_eq_zero; intro b₂ _
+      apply sum_eq_zero; intro b₁ _
+      apply sum_eq_zero; intro b₂ _
       by_cases h1 : b₁ = b₂ ∧ y₁ = x₂
       · rcases h1 with ⟨hb, hyx⟩
         subst hb; subst hyx
@@ -1285,29 +1214,29 @@ lemma comulW_mul (x y : W8) : comulW (x * y) = comulW x * comulW y := by
         simp [hcne]
       · simp [h1]
   rw [w8_eq_sum x, w8_eq_sum y]
-  simp only [Finset.sum_mul, Finset.mul_sum, smul_mul_assoc, mul_smul_comm, map_sum, map_smul,
+  simp only [sum_mul, mul_sum, smul_mul_assoc, mul_smul_comm, map_sum, map_smul,
     hbasis]
 
 lemma counitW_mul_left (x y z : W8) :
     counitW (x * y * z) =
       TensorProduct.lift
-        ((LinearMap.mul ℂ ℂ).compl₁₂
-          (counitW ∘ₗ LinearMap.mulLeft ℂ x)
-          (counitW ∘ₗ LinearMap.mulRight ℂ z))
+        ((mul ℂ ℂ).compl₁₂
+          (counitW ∘ₗ mulLeft ℂ x)
+          (counitW ∘ₗ mulRight ℂ z))
         (comulW y) := by
   have hbasis : ∀ (a x₁ y₁ b z₁ w₁ c u₁ v₁ : Fin 2),
       counitW (E a x₁ y₁ * E b z₁ w₁ * E c u₁ v₁) =
         TensorProduct.lift
-          ((LinearMap.mul ℂ ℂ).compl₁₂
-            (counitW ∘ₗ LinearMap.mulLeft ℂ (E a x₁ y₁))
-            (counitW ∘ₗ LinearMap.mulRight ℂ (E c u₁ v₁)))
+          ((mul ℂ ℂ).compl₁₂
+            (counitW ∘ₗ mulLeft ℂ (E a x₁ y₁))
+            (counitW ∘ₗ mulRight ℂ (E c u₁ v₁)))
           (comulW (E b z₁ w₁)) := by
     intro a x₁ y₁ b z₁ w₁ c u₁ v₁
     rw [comulW_E]
-    simp only [map_sum, map_smul, TensorProduct.lift.tmul, LinearMap.compl₁₂_apply,
-      LinearMap.comp_apply, LinearMap.mulLeft_apply, LinearMap.mulRight_apply,
-      LinearMap.mul_apply', smul_eq_mul, E_mul]
-    rw [Finset.sum_eq_single (0 : Fin 2)]
+    simp only [map_sum, map_smul, TensorProduct.lift.tmul, compl₁₂_apply,
+      LinearMap.comp_apply, mulLeft_apply, mulRight_apply,
+      mul_apply', smul_eq_mul, E_mul]
+    rw [sum_eq_single (0 : Fin 2)]
     · simp only [add_zero, zero_add, omega_zero_mid, mul_one, one_mul]
       by_cases h1 : a = b ∧ y₁ = z₁
       · rcases h1 with ⟨hab, hyz⟩; subst hab; subst hyz
@@ -1329,95 +1258,95 @@ lemma counitW_mul_left (x y z : W8) :
         · simp [counitW_E, hd]
         · simp
       rw [h0, mul_zero, mul_zero]
-    · intro h0; exact absurd (Finset.mem_univ _) h0
+    · intro h0; exact absurd (mem_univ _) h0
   have h1 : ∀ (x' : W8) (b z₁ w₁ c u₁ v₁ : Fin 2),
       counitW (x' * E b z₁ w₁ * E c u₁ v₁) =
         TensorProduct.lift
-          ((LinearMap.mul ℂ ℂ).compl₁₂
-            (counitW ∘ₗ LinearMap.mulLeft ℂ x')
-            (counitW ∘ₗ LinearMap.mulRight ℂ (E c u₁ v₁)))
+          ((mul ℂ ℂ).compl₁₂
+            (counitW ∘ₗ mulLeft ℂ x')
+            (counitW ∘ₗ mulRight ℂ (E c u₁ v₁)))
           (comulW (E b z₁ w₁)) := by
     intro x' b z₁ w₁ c u₁ v₁
     have hlin : ∀ (u : W8 ⊗[ℂ] W8),
         TensorProduct.lift
-          ((LinearMap.mul ℂ ℂ).compl₁₂
-            (counitW ∘ₗ LinearMap.mulLeft ℂ x')
-            (counitW ∘ₗ LinearMap.mulRight ℂ (E c u₁ v₁))) u =
+          ((mul ℂ ℂ).compl₁₂
+            (counitW ∘ₗ mulLeft ℂ x')
+            (counitW ∘ₗ mulRight ℂ (E c u₁ v₁))) u =
         ∑ a : Fin 2, ∑ x₁ : Fin 2, ∑ y₁ : Fin 2, coordW a x₁ y₁ x' *
           TensorProduct.lift
-            ((LinearMap.mul ℂ ℂ).compl₁₂
-              (counitW ∘ₗ LinearMap.mulLeft ℂ (E a x₁ y₁))
-              (counitW ∘ₗ LinearMap.mulRight ℂ (E c u₁ v₁))) u := by
+            ((mul ℂ ℂ).compl₁₂
+              (counitW ∘ₗ mulLeft ℂ (E a x₁ y₁))
+              (counitW ∘ₗ mulRight ℂ (E c u₁ v₁))) u := by
       intro u
       induction u using TensorProduct.induction_on with
       | zero => simp
       | tmul p q =>
         conv_lhs => rw [w8_eq_sum x']
-        simp only [TensorProduct.lift.tmul, LinearMap.compl₁₂_apply, LinearMap.comp_apply,
-          LinearMap.mulLeft_apply, LinearMap.mulRight_apply,
-          Finset.sum_mul, smul_mul_assoc, map_sum, map_smul, smul_eq_mul,
-          LinearMap.sum_apply, LinearMap.mul_apply', mul_assoc]
-      | add u₁ u₂ hu₁ hu₂ => simp only [map_add, hu₁, hu₂, mul_add, Finset.sum_add_distrib]
+        simp only [TensorProduct.lift.tmul, compl₁₂_apply, LinearMap.comp_apply,
+          mulLeft_apply, mulRight_apply,
+          sum_mul, smul_mul_assoc, map_sum, map_smul, smul_eq_mul,
+          LinearMap.sum_apply, mul_apply', mul_assoc]
+      | add u₁ u₂ hu₁ hu₂ => simp only [map_add, hu₁, hu₂, mul_add, sum_add_distrib]
     rw [hlin (comulW (E b z₁ w₁))]
     conv_lhs => rw [w8_eq_sum x']
-    simp only [Finset.sum_mul, smul_mul_assoc, map_sum, map_smul, smul_eq_mul, hbasis]
+    simp only [sum_mul, smul_mul_assoc, map_sum, map_smul, smul_eq_mul, hbasis]
   have h2 : ∀ (x' z' : W8) (b z₁ w₁ : Fin 2),
       counitW (x' * E b z₁ w₁ * z') =
         TensorProduct.lift
-          ((LinearMap.mul ℂ ℂ).compl₁₂
-            (counitW ∘ₗ LinearMap.mulLeft ℂ x')
-            (counitW ∘ₗ LinearMap.mulRight ℂ z'))
+          ((mul ℂ ℂ).compl₁₂
+            (counitW ∘ₗ mulLeft ℂ x')
+            (counitW ∘ₗ mulRight ℂ z'))
           (comulW (E b z₁ w₁)) := by
     intro x' z' b z₁ w₁
     have hlin : ∀ (u : W8 ⊗[ℂ] W8),
         TensorProduct.lift
-          ((LinearMap.mul ℂ ℂ).compl₁₂
-            (counitW ∘ₗ LinearMap.mulLeft ℂ x')
-            (counitW ∘ₗ LinearMap.mulRight ℂ z')) u =
+          ((mul ℂ ℂ).compl₁₂
+            (counitW ∘ₗ mulLeft ℂ x')
+            (counitW ∘ₗ mulRight ℂ z')) u =
         ∑ c : Fin 2, ∑ u₁ : Fin 2, ∑ v₁ : Fin 2, coordW c u₁ v₁ z' *
           TensorProduct.lift
-            ((LinearMap.mul ℂ ℂ).compl₁₂
-              (counitW ∘ₗ LinearMap.mulLeft ℂ x')
-              (counitW ∘ₗ LinearMap.mulRight ℂ (E c u₁ v₁))) u := by
+            ((mul ℂ ℂ).compl₁₂
+              (counitW ∘ₗ mulLeft ℂ x')
+              (counitW ∘ₗ mulRight ℂ (E c u₁ v₁))) u := by
       intro u
       induction u using TensorProduct.induction_on with
       | zero => simp
       | tmul p q =>
         conv_lhs => rw [w8_eq_sum z']
-        simp only [TensorProduct.lift.tmul, LinearMap.compl₁₂_apply, LinearMap.comp_apply,
-          LinearMap.mulLeft_apply, LinearMap.mulRight_apply, LinearMap.mul_apply',
-          Finset.mul_sum, mul_smul_comm, map_sum, map_smul, smul_eq_mul]
-        refine Finset.sum_congr rfl fun c _ => Finset.sum_congr rfl fun u₁ _ =>
-          Finset.sum_congr rfl fun v₁ _ => by ring
-      | add u₁ u₂ hu₁ hu₂ => simp only [map_add, hu₁, hu₂, mul_add, Finset.sum_add_distrib]
+        simp only [TensorProduct.lift.tmul, compl₁₂_apply, LinearMap.comp_apply,
+          mulLeft_apply, mulRight_apply, mul_apply',
+          mul_sum, mul_smul_comm, map_sum, map_smul, smul_eq_mul]
+        refine sum_congr rfl fun c _ => sum_congr rfl fun u₁ _ =>
+          sum_congr rfl fun v₁ _ => by ring
+      | add u₁ u₂ hu₁ hu₂ => simp only [map_add, hu₁, hu₂, mul_add, sum_add_distrib]
     rw [hlin (comulW (E b z₁ w₁))]
     conv_lhs => rw [w8_eq_sum z']
-    simp only [Finset.mul_sum, mul_smul_comm, map_sum, map_smul, smul_eq_mul, h1]
+    simp only [mul_sum, mul_smul_comm, map_sum, map_smul, smul_eq_mul, h1]
   conv_lhs => rw [w8_eq_sum y]
   conv_rhs => rw [w8_eq_sum y]
-  simp only [Finset.mul_sum, Finset.sum_mul, mul_smul_comm, smul_mul_assoc, map_sum, map_smul,
+  simp only [mul_sum, sum_mul, mul_smul_comm, smul_mul_assoc, map_sum, map_smul,
     smul_eq_mul, h2]
 
 lemma counitW_mul_right (x y z : W8) :
     counitW (x * y * z) =
       TensorProduct.lift
-        ((LinearMap.mul ℂ ℂ).compl₁₂
-          (counitW ∘ₗ LinearMap.mulLeft ℂ x)
-          (counitW ∘ₗ LinearMap.mulRight ℂ z))
+        ((mul ℂ ℂ).compl₁₂
+          (counitW ∘ₗ mulLeft ℂ x)
+          (counitW ∘ₗ mulRight ℂ z))
         (TensorProduct.comm ℂ W8 W8 (comulW y)) := by
   have hbasis : ∀ (a x₁ y₁ b z₁ w₁ c u₁ v₁ : Fin 2),
       counitW (E a x₁ y₁ * E b z₁ w₁ * E c u₁ v₁) =
         TensorProduct.lift
-          ((LinearMap.mul ℂ ℂ).compl₁₂
-            (counitW ∘ₗ LinearMap.mulLeft ℂ (E a x₁ y₁))
-            (counitW ∘ₗ LinearMap.mulRight ℂ (E c u₁ v₁)))
+          ((mul ℂ ℂ).compl₁₂
+            (counitW ∘ₗ mulLeft ℂ (E a x₁ y₁))
+            (counitW ∘ₗ mulRight ℂ (E c u₁ v₁)))
           (TensorProduct.comm ℂ W8 W8 (comulW (E b z₁ w₁))) := by
     intro a x₁ y₁ b z₁ w₁ c u₁ v₁
     rw [comulW_E]
     simp only [map_sum, map_smul, TensorProduct.comm_tmul, TensorProduct.lift.tmul,
-      LinearMap.compl₁₂_apply, LinearMap.comp_apply, LinearMap.mulLeft_apply,
-      LinearMap.mulRight_apply, LinearMap.mul_apply', smul_eq_mul, E_mul]
-    rw [Finset.sum_eq_single (0 : Fin 2)]
+      compl₁₂_apply, LinearMap.comp_apply, mulLeft_apply,
+      mulRight_apply, mul_apply', smul_eq_mul, E_mul]
+    rw [sum_eq_single (0 : Fin 2)]
     · simp only [add_zero, zero_add, omega_zero_mid, mul_one, one_mul]
       by_cases h1 : a = b ∧ y₁ = z₁
       · rcases h1 with ⟨hab, hyz⟩; subst hab; subst hyz
@@ -1445,85 +1374,85 @@ lemma counitW_mul_right (x y z : W8) :
         · rcases h with ⟨ha, _⟩; subst ha; simp [counitW_E, hd]
         · simp
       rw [h0, zero_mul, mul_zero]
-    · intro h0; exact absurd (Finset.mem_univ _) h0
+    · intro h0; exact absurd (mem_univ _) h0
   have h1 : ∀ (x' : W8) (b z₁ w₁ c u₁ v₁ : Fin 2),
       counitW (x' * E b z₁ w₁ * E c u₁ v₁) =
         TensorProduct.lift
-          ((LinearMap.mul ℂ ℂ).compl₁₂
-            (counitW ∘ₗ LinearMap.mulLeft ℂ x')
-            (counitW ∘ₗ LinearMap.mulRight ℂ (E c u₁ v₁)))
+          ((mul ℂ ℂ).compl₁₂
+            (counitW ∘ₗ mulLeft ℂ x')
+            (counitW ∘ₗ mulRight ℂ (E c u₁ v₁)))
           (TensorProduct.comm ℂ W8 W8 (comulW (E b z₁ w₁))) := by
     intro x' b z₁ w₁ c u₁ v₁
     have hlin : ∀ (u : W8 ⊗[ℂ] W8),
         TensorProduct.lift
-          ((LinearMap.mul ℂ ℂ).compl₁₂
-            (counitW ∘ₗ LinearMap.mulLeft ℂ x')
-            (counitW ∘ₗ LinearMap.mulRight ℂ (E c u₁ v₁))) u =
+          ((mul ℂ ℂ).compl₁₂
+            (counitW ∘ₗ mulLeft ℂ x')
+            (counitW ∘ₗ mulRight ℂ (E c u₁ v₁))) u =
         ∑ a : Fin 2, ∑ x₁ : Fin 2, ∑ y₁ : Fin 2, coordW a x₁ y₁ x' *
           TensorProduct.lift
-            ((LinearMap.mul ℂ ℂ).compl₁₂
-              (counitW ∘ₗ LinearMap.mulLeft ℂ (E a x₁ y₁))
-              (counitW ∘ₗ LinearMap.mulRight ℂ (E c u₁ v₁))) u := by
+            ((mul ℂ ℂ).compl₁₂
+              (counitW ∘ₗ mulLeft ℂ (E a x₁ y₁))
+              (counitW ∘ₗ mulRight ℂ (E c u₁ v₁))) u := by
       intro u
       induction u using TensorProduct.induction_on with
       | zero => simp
       | tmul p q =>
         conv_lhs => rw [w8_eq_sum x']
-        simp only [TensorProduct.lift.tmul, LinearMap.compl₁₂_apply, LinearMap.comp_apply,
-          LinearMap.mulLeft_apply, LinearMap.mulRight_apply,
-          Finset.sum_mul, smul_mul_assoc, map_sum, map_smul, smul_eq_mul,
-          LinearMap.sum_apply, LinearMap.mul_apply', mul_assoc]
-      | add u₁ u₂ hu₁ hu₂ => simp only [map_add, hu₁, hu₂, mul_add, Finset.sum_add_distrib]
+        simp only [TensorProduct.lift.tmul, compl₁₂_apply, LinearMap.comp_apply,
+          mulLeft_apply, mulRight_apply,
+          sum_mul, smul_mul_assoc, map_sum, map_smul, smul_eq_mul,
+          LinearMap.sum_apply, mul_apply', mul_assoc]
+      | add u₁ u₂ hu₁ hu₂ => simp only [map_add, hu₁, hu₂, mul_add, sum_add_distrib]
     rw [hlin (TensorProduct.comm ℂ W8 W8 (comulW (E b z₁ w₁)))]
     conv_lhs => rw [w8_eq_sum x']
-    simp only [Finset.sum_mul, smul_mul_assoc, map_sum, map_smul, smul_eq_mul, hbasis]
+    simp only [sum_mul, smul_mul_assoc, map_sum, map_smul, smul_eq_mul, hbasis]
   have h2 : ∀ (x' z' : W8) (b z₁ w₁ : Fin 2),
       counitW (x' * E b z₁ w₁ * z') =
         TensorProduct.lift
-          ((LinearMap.mul ℂ ℂ).compl₁₂
-            (counitW ∘ₗ LinearMap.mulLeft ℂ x')
-            (counitW ∘ₗ LinearMap.mulRight ℂ z'))
+          ((mul ℂ ℂ).compl₁₂
+            (counitW ∘ₗ mulLeft ℂ x')
+            (counitW ∘ₗ mulRight ℂ z'))
           (TensorProduct.comm ℂ W8 W8 (comulW (E b z₁ w₁))) := by
     intro x' z' b z₁ w₁
     have hlin : ∀ (u : W8 ⊗[ℂ] W8),
         TensorProduct.lift
-          ((LinearMap.mul ℂ ℂ).compl₁₂
-            (counitW ∘ₗ LinearMap.mulLeft ℂ x')
-            (counitW ∘ₗ LinearMap.mulRight ℂ z')) u =
+          ((mul ℂ ℂ).compl₁₂
+            (counitW ∘ₗ mulLeft ℂ x')
+            (counitW ∘ₗ mulRight ℂ z')) u =
         ∑ c : Fin 2, ∑ u₁ : Fin 2, ∑ v₁ : Fin 2, coordW c u₁ v₁ z' *
           TensorProduct.lift
-            ((LinearMap.mul ℂ ℂ).compl₁₂
-              (counitW ∘ₗ LinearMap.mulLeft ℂ x')
-              (counitW ∘ₗ LinearMap.mulRight ℂ (E c u₁ v₁))) u := by
+            ((mul ℂ ℂ).compl₁₂
+              (counitW ∘ₗ mulLeft ℂ x')
+              (counitW ∘ₗ mulRight ℂ (E c u₁ v₁))) u := by
       intro u
       induction u using TensorProduct.induction_on with
       | zero => simp
       | tmul p q =>
         conv_lhs => rw [w8_eq_sum z']
-        simp only [TensorProduct.lift.tmul, LinearMap.compl₁₂_apply, LinearMap.comp_apply,
-          LinearMap.mulLeft_apply, LinearMap.mulRight_apply, LinearMap.mul_apply',
-          Finset.mul_sum, mul_smul_comm, map_sum, map_smul, smul_eq_mul]
-        refine Finset.sum_congr rfl fun c _ => Finset.sum_congr rfl fun u₁ _ =>
-          Finset.sum_congr rfl fun v₁ _ => by ring
-      | add u₁ u₂ hu₁ hu₂ => simp only [map_add, hu₁, hu₂, mul_add, Finset.sum_add_distrib]
+        simp only [TensorProduct.lift.tmul, compl₁₂_apply, LinearMap.comp_apply,
+          mulLeft_apply, mulRight_apply, mul_apply',
+          mul_sum, mul_smul_comm, map_sum, map_smul, smul_eq_mul]
+        refine sum_congr rfl fun c _ => sum_congr rfl fun u₁ _ =>
+          sum_congr rfl fun v₁ _ => by ring
+      | add u₁ u₂ hu₁ hu₂ => simp only [map_add, hu₁, hu₂, mul_add, sum_add_distrib]
     rw [hlin (TensorProduct.comm ℂ W8 W8 (comulW (E b z₁ w₁)))]
     conv_lhs => rw [w8_eq_sum z']
-    simp only [Finset.mul_sum, mul_smul_comm, map_sum, map_smul, smul_eq_mul, h1]
+    simp only [mul_sum, mul_smul_comm, map_sum, map_smul, smul_eq_mul, h1]
   conv_lhs => rw [w8_eq_sum y]
   conv_rhs => rw [w8_eq_sum y]
-  simp only [Finset.mul_sum, Finset.sum_mul, mul_smul_comm, smul_mul_assoc, map_sum, map_smul,
+  simp only [mul_sum, sum_mul, mul_smul_comm, smul_mul_assoc, map_sum, map_smul,
     smul_eq_mul, h2]
 
 lemma mul_id_antipode_comul_W8 (x : W8) :
-    LinearMap.mul' ℂ W8 (antipodeW.lTensor W8 (comulW x)) = targetCounit ℂ x := by
-  have h : LinearMap.mul' ℂ W8 ∘ₗ antipodeW.lTensor W8 ∘ₗ comulW = targetCounit ℂ := by
+    mul' ℂ W8 (antipodeW.lTensor W8 (comulW x)) = targetCounit ℂ x := by
+  have h : mul' ℂ W8 ∘ₗ antipodeW.lTensor W8 ∘ₗ comulW = targetCounit ℂ := by
     apply linearMap_ext_W8; intro c x y
     simp only [LinearMap.comp_apply, comulW_E, map_sum, map_smul,
-      LinearMap.lTensor_tmul, antipodeW_E, TensorProduct.tmul_smul, LinearMap.mul'_apply,
+      lTensor_tmul, antipodeW_E, TensorProduct.tmul_smul, mul'_apply,
       E_mul, smul_smul, targetCounit_W8_E]
     by_cases hc : c = 0
     · subst hc
-      simp only [zero_add, true_and, ite_true, Fin.sum_univ_two, omega_zero_left,
+      simp only [zero_add, true_and, ite_true, sum_univ_two, omega_zero_left,
         mul_one, one_smul]
       have h1 : omega 1 1 y * omega 1 1 x * (omega 1 1 x * omega 1 1 y) = 1 := by
         calc omega 1 1 y * omega 1 1 x * (omega 1 1 x * omega 1 1 y)
@@ -1532,7 +1461,7 @@ lemma mul_id_antipode_comul_W8 (x : W8) :
           _ = 1 := by ring
       rw [h1, one_smul]
     · simp only [hc, ite_false]
-      apply Finset.sum_eq_zero; intro b _
+      apply sum_eq_zero; intro b _
       have hne : c + b ≠ b := by
         intro heq; apply hc
         calc c = c + b + b := (fin2_add_cancel c b).symm
@@ -1544,17 +1473,17 @@ lemma mul_id_antipode_comul_W8 (x : W8) :
   exact hx
 
 lemma mul_antipode_id_comul_W8 (x : W8) :
-    LinearMap.mul' ℂ W8 (antipodeW.rTensor W8 (comulW x)) = sourceCounit ℂ x := by
-  have h : LinearMap.mul' ℂ W8 ∘ₗ antipodeW.rTensor W8 ∘ₗ comulW = sourceCounit ℂ := by
+    mul' ℂ W8 (antipodeW.rTensor W8 (comulW x)) = sourceCounit ℂ x := by
+  have h : mul' ℂ W8 ∘ₗ antipodeW.rTensor W8 ∘ₗ comulW = sourceCounit ℂ := by
     apply linearMap_ext_W8; intro c x y
     simp only [LinearMap.comp_apply, comulW_E, map_sum, map_smul,
-      LinearMap.rTensor_tmul, antipodeW_E, TensorProduct.smul_tmul', LinearMap.mul'_apply,
+      rTensor_tmul, antipodeW_E, TensorProduct.smul_tmul', mul'_apply,
       smul_mul_assoc, E_mul, smul_smul, sourceCounit_W8_E]
     by_cases hc : c = 0
     · subst hc
       have h1x : (1 : Fin 2) + (1 + x) = x := by rw [← add_assoc, fin2_add_self, zero_add]
       have h1y : (1 : Fin 2) + (1 + y) = y := by rw [← add_assoc, fin2_add_self, zero_add]
-      simp only [zero_add, ite_true, Fin.sum_univ_two, omega_zero_left,
+      simp only [zero_add, ite_true, sum_univ_two, omega_zero_left,
         mul_one, one_smul, h1x, h1y, true_and]
       have h1 : omega 1 1 y * omega 1 1 x * (omega 1 1 (1 + x) * omega 1 1 (1 + y)) = 1 := by
         rw [omega_shift 1 x y]
@@ -1564,7 +1493,7 @@ lemma mul_antipode_id_comul_W8 (x : W8) :
           _ = 1 := by ring
       rw [h1, one_smul]
     · simp only [hc, ite_false]
-      apply Finset.sum_eq_zero; intro b _
+      apply sum_eq_zero; intro b _
       have hne : c + b ≠ b := by
         intro heq; apply hc
         calc c = c + b + b := (fin2_add_cancel c b).symm
@@ -1576,20 +1505,20 @@ lemma mul_antipode_id_comul_W8 (x : W8) :
   exact hx
 
 lemma antipode_conv_W8 (x : W8) :
-    LinearMap.mul' ℂ W8
-      ((LinearMap.mul' ℂ W8 ∘ₗ antipodeW.rTensor W8).rTensor W8
+    mul' ℂ W8
+      ((mul' ℂ W8 ∘ₗ antipodeW.rTensor W8).rTensor W8
         (antipodeW.lTensor (W8 ⊗[ℂ] W8) (comulW.rTensor W8 (comulW x)))) =
     antipodeW x := by
-  have h : LinearMap.mul' ℂ W8 ∘ₗ
-      (LinearMap.mul' ℂ W8 ∘ₗ antipodeW.rTensor W8).rTensor W8 ∘ₗ
+  have h : mul' ℂ W8 ∘ₗ
+      (mul' ℂ W8 ∘ₗ antipodeW.rTensor W8).rTensor W8 ∘ₗ
       antipodeW.lTensor (W8 ⊗[ℂ] W8) ∘ₗ comulW.rTensor W8 ∘ₗ comulW = antipodeW := by
     apply linearMap_ext_W8; intro d x y
     simp only [LinearMap.comp_apply, comulW_E, map_sum, map_smul,
-      LinearMap.rTensor_tmul, LinearMap.lTensor_tmul, antipodeW_E,
+      rTensor_tmul, lTensor_tmul, antipodeW_E,
       TensorProduct.smul_tmul', TensorProduct.tmul_smul,
-      LinearMap.mul'_apply, Finset.sum_mul, smul_mul_assoc, smul_smul]
-    rw [Finset.sum_eq_single d]
-    · rw [Finset.sum_eq_single d]
+      mul'_apply, sum_mul, smul_mul_assoc, smul_smul]
+    rw [sum_eq_single d]
+    · rw [sum_eq_single d]
       · have hdx : d + (d + x) = x := by rw [← add_assoc, fin2_add_self, zero_add]
         have hdy : d + (d + y) = y := by rw [← add_assoc, fin2_add_self, zero_add]
         simp only [fin2_add_self, zero_add, hdx, hdy, E_mul, true_and, ite_true]
@@ -1610,7 +1539,7 @@ lemma antipode_conv_W8 (x : W8) :
         have hby : b + (b + (d + y)) = d + y := by rw [← add_assoc, fin2_add_self, zero_add]
         rw [h1, hbx, hby, E_mul]
         simp only [true_and, ite_true, E_mul, hb, false_and, ite_false, smul_zero]
-      · intro hd; exact absurd (Finset.mem_univ _) hd
+      · intro hd; exact absurd (mem_univ _) hd
     · intro c _ hc
       have hsum0 : (∑ b : Fin 2,
           (omega (d + c + b) b (c + y) * omega (d + c + b) b (c + x) *
@@ -1618,7 +1547,7 @@ lemma antipode_conv_W8 (x : W8) :
               omega (d + c + b) (d + c + b) (b + (c + y)))) •
           (E (d + c + b) (d + c + b + (b + (c + y))) (d + c + b + (b + (c + x))) *
             E b (c + x) (c + y) * E c (c + y) (c + x))) = 0 := by
-        apply Finset.sum_eq_zero; intro b _
+        apply sum_eq_zero; intro b _
         have hne : d + c + b ≠ b := by
           intro heq; apply hc
           calc c = d + (d + c) := by rw [← add_assoc, fin2_add_self, zero_add]
@@ -1632,7 +1561,7 @@ lemma antipode_conv_W8 (x : W8) :
         rw [E_mul]
         simp [hne]
       rw [hsum0, smul_zero]
-    · intro hd; exact absurd (Finset.mem_univ _) hd
+    · intro hd; exact absurd (mem_univ _) hd
   have hx := LinearMap.congr_fun h x
   simp only [LinearMap.comp_apply] at hx
   exact hx
@@ -1655,15 +1584,15 @@ lemma comulW_one_ne_one_tmul_one :
     Coalgebra.comul (R := ℂ) (1 : W8) ≠ (1 : W8) ⊗ₜ[ℂ] (1 : W8) := by
   intro h
   let φ : W8 ⊗[ℂ] W8 →ₗ[ℂ] ℂ :=
-    TensorProduct.lift ((LinearMap.mul ℂ ℂ).compl₁₂ (coordW 0 0 0) (coordW 0 1 1))
+    TensorProduct.lift ((mul ℂ ℂ).compl₁₂ (coordW 0 0 0) (coordW 0 1 1))
   have hL : φ (Coalgebra.comul (R := ℂ) (1 : W8)) = 0 := by
     change φ (comulW (1 : W8)) = 0
     rw [comulW_one]
-    simp only [map_sum, φ, TensorProduct.lift.tmul, LinearMap.compl₁₂_apply, LinearMap.mul_apply',
+    simp only [map_sum, φ, TensorProduct.lift.tmul, compl₁₂_apply, mul_apply',
       coordW_E]
-    apply Finset.sum_eq_zero; intro a _
-    apply Finset.sum_eq_zero; intro b _
-    apply Finset.sum_eq_zero; intro x _
+    apply sum_eq_zero; intro a _
+    apply sum_eq_zero; intro b _
+    apply sum_eq_zero; intro x _
     by_cases hbx : 0 = b ∧ 1 = x
     · rcases hbx with ⟨hb, hx⟩; subst hb; subst hx; simp
     · split_ifs with h1 h2
@@ -1736,11 +1665,11 @@ lemma E_smul_vW (a c x y z : Fin 2) :
   have hmul : ∀ (M : Matrix (Fin 2) (Fin 2) ℂ),
       M.mulVec (Pi.single (M := fun _ : Fin 2 => ℂ) z (1 : ℂ)) i = M i z := by
     intro M
-    simp only [Matrix.mulVec, dotProduct, Pi.single_apply]
-    rw [Finset.sum_eq_single z]
+    simp only [mulVec, dotProduct, Pi.single_apply]
+    rw [sum_eq_single z]
     · simp
     · intro k _ hk; simp [hk]
-    · intro hz; exact absurd (Finset.mem_univ _) hz
+    · intro hz; exact absurd (mem_univ _) hz
   fin_cases a <;> fin_cases c
   · change (Matrix.single x y (1 : ℂ)).mulVec (Pi.single (M := fun _ : Fin 2 => ℂ) z 1) i = _
     rw [hmul]
@@ -1767,8 +1696,8 @@ lemma isSimple_repW (a : Fin 2) : IsSimpleModule W8 (repW a).carrier := by
   let _ : Module W8 (repW a).carrier := (repW a).moduleA
   have hbot_ne_top : (⊥ : Submodule W8 (repW a).carrier) ≠ ⊤ := by
     intro h
-    have hmem : vW a 0 ∈ (⊥ : Submodule W8 (repW a).carrier) := h.symm ▸ Submodule.mem_top
-    rw [Submodule.mem_bot] at hmem
+    have hmem : vW a 0 ∈ (⊥ : Submodule W8 (repW a).carrier) := h.symm ▸ mem_top
+    rw [mem_bot] at hmem
     have h10 := congrArg (fun u => repWEquiv a u 0) hmem
     simp [repWEquiv_vW] at h10
   have hnt : Nontrivial (Submodule W8 (repW a).carrier) := ⟨⟨⊥, ⊤, hbot_ne_top⟩⟩
@@ -1834,7 +1763,7 @@ lemma tensorSubtype_smul_C (U V : FdRep W8) (r : ℂ) (p : (tensorObj U V).carri
 def eW (x : Fin 2) : W8 := E 0 x x + E 1 (1 + x) (1 + x)
 
 lemma eW_mem_range (x : Fin 2) : eW x ∈ (targetCounit ℂ).range :=
-  LinearMap.mem_range.mpr ⟨E 0 x x, by rw [targetCounit_W8_E]; simp [eW]⟩
+  mem_range.mpr ⟨E 0 x x, by rw [targetCounit_W8_E]; simp [eW]⟩
 
 def eWSub (x : Fin 2) : (tensorUnitObj W8).carrier := ⟨eW x, eW_mem_range x⟩
 
@@ -1847,7 +1776,7 @@ lemma targetCounit_W8_eq (w : W8) :
     simp only [map_sum, map_smul]
   rw [hL]
   simp_rw [targetCounit_W8_E]
-  simp only [Fin.sum_univ_two, ite_true, Fin.reduceEq, ite_false, smul_zero, add_zero, add_smul]
+  simp only [sum_univ_two, ite_true, reduceEq, ite_false, smul_zero, add_zero, add_smul]
   rfl
 
 lemma eW_coord (x : Fin 2) :
@@ -1857,12 +1786,12 @@ lemma eW_coord (x : Fin 2) :
 
 lemma unitObj_W8_eq_sum (z : (tensorUnitObj W8).carrier) :
     z = coordW 0 0 0 z.1 • eWSub 0 + coordW 0 1 1 z.1 • eWSub 1 := by
-  rcases LinearMap.mem_range.mp z.2 with ⟨w, hw⟩
+  rcases mem_range.mp z.2 with ⟨w, hw⟩
   apply unitObj_W8_ext
   change z.1 = coordW 0 0 0 z.1 • eW 0 + coordW 0 1 1 z.1 • eW 1
   rw [← hw, targetCounit_W8_eq w]
   simp only [map_add, map_smul, (eW_coord 0).1, (eW_coord 0).2, (eW_coord 1).1, (eW_coord 1).2,
-    ite_true, Fin.reduceEq, ite_false, smul_eq_mul, mul_one, mul_zero, add_zero, zero_add]
+    ite_true, reduceEq, ite_false, smul_eq_mul, mul_one, mul_zero, add_zero, zero_add]
 
 lemma eWSub_val (x : Fin 2) : (eWSub x).1 = eW x := rfl
 
@@ -1905,23 +1834,23 @@ lemma repW_unit_hom_smul_aux (w : W8) (z : (tensorUnitObj W8).carrier) :
       w.1 0 0 * coordW 0 0 0 z.1 + w.1 0 1 * coordW 0 1 1 z.1 := by
     rw [targetCounit_W8_eq (w * z.1)]
     simp only [map_add, map_smul, (eW_coord 0).1, (eW_coord 1).1,
-      ite_true, Fin.reduceEq, ite_false, smul_eq_mul, mul_one, mul_zero, add_zero]
+      ite_true, reduceEq, ite_false, smul_eq_mul, mul_one, mul_zero, add_zero]
     change (w.1 * z.1.1) 0 0 + (w.1 * z.1.1) 0 1 = _
-    simp only [Matrix.mul_apply, Fin.sum_univ_two, hz00, hz01, hz10, hz11, mul_zero, add_zero, zero_add]
+    simp only [Matrix.mul_apply, sum_univ_two, hz00, hz01, hz10, hz11, mul_zero, add_zero, zero_add]
   have ht1 : coordW 0 1 1 (targetCounit ℂ (w * z.1)) =
       w.1 1 0 * coordW 0 0 0 z.1 + w.1 1 1 * coordW 0 1 1 z.1 := by
     rw [targetCounit_W8_eq (w * z.1)]
     simp only [map_add, map_smul, (eW_coord 0).2, (eW_coord 1).2,
-      ite_true, Fin.reduceEq, ite_false, smul_eq_mul, mul_one, mul_zero, zero_add]
+      ite_true, reduceEq, ite_false, smul_eq_mul, mul_one, mul_zero, zero_add]
     change (w.1 * z.1.1) 1 0 + (w.1 * z.1.1) 1 1 = _
-    simp only [Matrix.mul_apply, Fin.sum_univ_two, hz00, hz01, hz10, hz11, mul_zero, add_zero, zero_add]
+    simp only [Matrix.mul_apply, sum_univ_two, hz00, hz01, hz10, hz11, mul_zero, add_zero, zero_add]
   rw [ht0, ht1]
   apply (repWEquiv 0).injective
   ext i
   change repWEquiv 0 _ i =
-    Matrix.mulVec w.1 (repWEquiv 0 (coordW 0 0 0 z.1 • vW 0 0 + coordW 0 1 1 z.1 • vW 0 1)) i
-  simp only [map_add, map_smul, Pi.add_apply, Pi.smul_apply, repWEquiv_vW, Matrix.mulVec, dotProduct,
-    Fin.sum_univ_two, ite_true, Fin.reduceEq, ite_false, smul_eq_mul, mul_one, mul_zero, add_zero, zero_add]
+    mulVec w.1 (repWEquiv 0 (coordW 0 0 0 z.1 • vW 0 0 + coordW 0 1 1 z.1 • vW 0 1)) i
+  simp only [map_add, map_smul, Pi.add_apply, Pi.smul_apply, repWEquiv_vW, mulVec, dotProduct,
+    sum_univ_two, ite_true, reduceEq, ite_false, smul_eq_mul, mul_one, mul_zero, add_zero, zero_add]
   fin_cases i <;> simp
 
 noncomputable def repW_unit_hom : tensorUnitObj W8 ⟶ repW 0 where
@@ -1972,7 +1901,7 @@ noncomputable def repW_unit_iso : tensorUnitObj W8 ≅ repW 0 where
     change repWEquiv 0 (coordW 0 0 0 z.1 • vW 0 0 + coordW 0 1 1 z.1 • vW 0 1) 0 • eWSub 0 +
       repWEquiv 0 (coordW 0 0 0 z.1 • vW 0 0 + coordW 0 1 1 z.1 • vW 0 1) 1 • eWSub 1 = z
     simp only [map_add, map_smul, Pi.add_apply, Pi.smul_apply, repWEquiv_vW, ite_true,
-      Fin.reduceEq, ite_false, smul_eq_mul, mul_one, mul_zero, add_zero, zero_add]
+      reduceEq, ite_false, smul_eq_mul, mul_one, mul_zero, add_zero, zero_add]
     exact (unitObj_W8_eq_sum z).symm
   inv_hom_id := by
     apply LinearMap.ext; intro v
@@ -1980,7 +1909,7 @@ noncomputable def repW_unit_iso : tensorUnitObj W8 ≅ repW 0 where
       coordW 0 1 1 (repWEquiv 0 v 0 • eWSub 0 + repWEquiv 0 v 1 • eWSub 1).1 • vW 0 1 = v
     simp only [unitObj_W8_add_val, unitObj_W8_smul_val, eWSub_val, map_add, map_smul,
       (eW_coord 0).1, (eW_coord 0).2, (eW_coord 1).1, (eW_coord 1).2,
-      ite_true, Fin.reduceEq, ite_false, smul_eq_mul, mul_one, mul_zero, add_zero, zero_add]
+      ite_true, reduceEq, ite_false, smul_eq_mul, mul_one, mul_zero, add_zero, zero_add]
     exact (repW_eq_sum 0 v).symm
 
 lemma isFusion_W8 : IsFusionWeakHopf W8 := by
@@ -2014,7 +1943,7 @@ lemma simple_repW_dichotomy (V : FdRep W8) (hV : IsSimpleModule W8 V.carrier) :
   have hsum : E 0 0 0 • v + E 0 1 1 • v + (E 1 0 0 • v + E 1 1 1 • v) = v := by
     rw [← add_smul, ← add_smul, ← add_smul]
     have h1 : E 0 0 0 + E 0 1 1 + (E 1 0 0 + E 1 1 1) = (1 : W8) := by
-      rw [w8_one_eq_sum]; simp [Fin.sum_univ_two]
+      rw [w8_one_eq_sum]; simp [sum_univ_two]
     rw [h1, one_smul]
   have hex : ∃ (a x : Fin 2), E a x x • v ≠ 0 := by
     by_contra hall
@@ -2079,20 +2008,20 @@ lemma simple_repW_dichotomy (V : FdRep W8) (hV : IsSimpleModule W8 V.carrier) :
       change repWEquiv a (vW a 0) 0 • v0 + repWEquiv a (vW a 0) 1 • (E a 1 0 • v0) = 0 at h1
       simpa [repWEquiv_vW] using h1
     exact hv0_ne h2
-  have hker : LinearMap.ker f = ⊥ := by
-    rcases (isSimple_repW a).eq_bot_or_eq_top (LinearMap.ker f) with hk | hk
+  have hker : ker f = ⊥ := by
+    rcases (isSimple_repW a).eq_bot_or_eq_top (ker f) with hk | hk
     · exact hk
     · exfalso; apply hf_ne; ext u
-      have : u ∈ LinearMap.ker f := hk.symm ▸ Submodule.mem_top
+      have : u ∈ ker f := hk.symm ▸ mem_top
       exact this
-  have hran : LinearMap.range f = ⊤ := by
-    rcases hV.eq_bot_or_eq_top (LinearMap.range f) with hr | hr
+  have hran : range f = ⊤ := by
+    rcases hV.eq_bot_or_eq_top (range f) with hr | hr
     · exfalso; apply hf_ne; ext u
-      have : f u ∈ (⊥ : Submodule W8 V.carrier) := hr ▸ LinearMap.mem_range_self f u
+      have : f u ∈ (⊥ : Submodule W8 V.carrier) := hr ▸ mem_range_self f u
       exact this
     · exact hr
   let e := LinearEquiv.ofBijective f
-    ⟨LinearMap.ker_eq_bot.mp hker, LinearMap.range_eq_top.mp hran⟩
+    ⟨ker_eq_bot.mp hker, range_eq_top.mp hran⟩
   have hiso : Nonempty (V ≅ repW a) := by
     refine ⟨{ hom := e.symm.toLinearMap, inv := e.toLinearMap, hom_inv_id := ?_, inv_hom_id := ?_ }⟩
     · apply LinearMap.ext; intro u; exact e.apply_symm_apply u
@@ -2107,27 +2036,27 @@ lemma actDelta_W8_one_vW (a b r s : Fin 2) :
   change actPair (repW a) (repW b) (comulW (1 : W8)) (vW a r ⊗ₜ[ℂ] vW b s) = _
   rw [comulW_one]
   simp only [map_sum, LinearMap.sum_apply, actPair, lsmulRep, TensorProduct.lift.tmul,
-    LinearMap.mk₂_apply, TensorProduct.map_tmul]
-  dsimp only [LinearMap.coe_mk, AddHom.coe_mk]
+    mk₂_apply, TensorProduct.map_tmul]
+  dsimp only [coe_mk, AddHom.coe_mk]
   simp_rw [E_smul_vW]
-  rw [Finset.sum_eq_single a]
-  · rw [Finset.sum_eq_single b]
-    · rw [Finset.sum_eq_single s]
+  rw [sum_eq_single a]
+  · rw [sum_eq_single b]
+    · rw [sum_eq_single s]
       · by_cases h : b + s = r
         · subst h; simp
         · have h' : r ≠ b + s := Ne.symm h
           simp [h, h']
       · intro x _ hx; simp [hx]
-      · intro hs; exact absurd (Finset.mem_univ _) hs
+      · intro hs; exact absurd (mem_univ _) hs
     · intro d _ hd
-      apply Finset.sum_eq_zero; intro x _
+      apply sum_eq_zero; intro x _
       simp [Ne.symm hd]
-    · intro hb; exact absurd (Finset.mem_univ _) hb
+    · intro hb; exact absurd (mem_univ _) hb
   · intro c _ hc
-    apply Finset.sum_eq_zero; intro d _
-    apply Finset.sum_eq_zero; intro x _
+    apply sum_eq_zero; intro d _
+    apply sum_eq_zero; intro x _
     simp [Ne.symm hc]
-  · intro ha; exact absurd (Finset.mem_univ _) ha
+  · intro ha; exact absurd (mem_univ _) ha
 
 lemma actDelta_W8_E_vW (a b c x y r s : Fin 2) :
     actDelta (repW a) (repW b) (E c x y) (vW a r ⊗ₜ[ℂ] vW b s) =
@@ -2137,10 +2066,10 @@ lemma actDelta_W8_E_vW (a b c x y r s : Fin 2) :
   change actPair (repW a) (repW b) (comulW (E c x y)) (vW a r ⊗ₜ[ℂ] vW b s) = _
   rw [comulW_E]
   simp only [map_sum, map_smul, LinearMap.sum_apply, LinearMap.smul_apply,
-    actPair, lsmulRep, TensorProduct.lift.tmul, LinearMap.mk₂_apply, TensorProduct.map_tmul]
-  dsimp only [LinearMap.coe_mk, AddHom.coe_mk]
+    actPair, lsmulRep, TensorProduct.lift.tmul, mk₂_apply, TensorProduct.map_tmul]
+  dsimp only [coe_mk, AddHom.coe_mk]
   simp_rw [E_smul_vW]
-  rw [Finset.sum_eq_single b]
+  rw [sum_eq_single b]
   · by_cases hc : c = a + b
     · subst hc
       rw [fin2_add_cancel a b]
@@ -2157,12 +2086,12 @@ lemma actDelta_W8_E_vW (a b c x y r s : Fin 2) :
           _ = a + b := by rw [← heq]
       simp [hc, hne]
   · intro d _ hd; simp [Ne.symm hd]
-  · intro hb; exact absurd (Finset.mem_univ _) hb
+  · intro hb; exact absurd (mem_univ _) hb
 
 noncomputable def evalW (a b : Fin 2) :
     (repW a).carrier ⊗[ℂ] (repW b).carrier →ₗ[ℂ] (repW (a + b)).carrier :=
   TensorProduct.lift
-    (LinearMap.mk₂ ℂ
+    (mk₂ ℂ
       (fun u v =>
         (omega a b 0 * repWEquiv a u (b + 0) * repWEquiv b v 0) • vW (a + b) 0 +
         (omega a b 1 * repWEquiv a u (b + 1) * repWEquiv b v 1) • vW (a + b) 1)
@@ -2185,7 +2114,7 @@ lemma evalW_vW (a b r s : Fin 2) :
 lemma evalW_smul (a b : Fin 2) (w : W8) (t : (repW a).carrier ⊗[ℂ] (repW b).carrier) :
     evalW a b (actDelta (repW a) (repW b) w t) = w • evalW a b t := by
   let L₁ : W8 →ₗ[ℂ] (repW (a + b)).carrier :=
-    evalW a b ∘ₗ (LinearMap.applyₗ t ∘ₗ actDelta (repW a) (repW b))
+    evalW a b ∘ₗ (applyₗ t ∘ₗ actDelta (repW a) (repW b))
   let L₂ : W8 →ₗ[ℂ] (repW (a + b)).carrier :=
     { toFun := fun w' => w' • evalW a b t
       map_add' := fun w₁ w₂ => add_smul w₁ w₂ _
@@ -2238,7 +2167,7 @@ noncomputable def liftInvW (a b : Fin 2) :
 
 lemma liftInvW_fix (a b : Fin 2) (u : (repW (a + b)).carrier) :
     actDelta (repW a) (repW b) (1 : W8) (liftInvW a b u) = liftInvW a b u := by
-  simp only [liftInvW, LinearMap.coe_mk, AddHom.coe_mk, map_add, map_smul, actDelta_W8_one_vW,
+  simp only [liftInvW, coe_mk, AddHom.coe_mk, map_add, map_smul, actDelta_W8_one_vW,
     ite_true]
 
 lemma liftInvW_smul (a b : Fin 2) (w : W8) (u : (repW (a + b)).carrier) :
@@ -2254,7 +2183,7 @@ lemma liftInvW_smul (a b : Fin 2) (w : W8) (u : (repW (a + b)).carrier) :
       map_smul' := fun r w' => by simp only [smul_assoc, RingHom.id_apply] }
   have hEq : L₁ = L₂ := by
     apply linearMap_ext_W8; intro c x y
-    dsimp only [L₁, L₂, LinearMap.coe_mk, AddHom.coe_mk]
+    dsimp only [L₁, L₂, coe_mk, AddHom.coe_mk]
     apply tensorObj_ext
     rw [tensorSubtype_proj, tensorSubtype_smul_W8, tensorSubtype_proj, liftInvW_fix, liftInvW_fix]
     change (omega a b 0 * repWEquiv (a + b) (E c x y • u) 0) • (vW a (b + 0) ⊗ₜ[ℂ] vW b 0) +
@@ -2268,7 +2197,7 @@ lemma liftInvW_smul (a b : Fin 2) (w : W8) (u : (repW (a + b)).carrier) :
       have hx : x = 0 ∨ x = 1 := by fin_cases x <;> simp
       have hy : y = 0 ∨ y = 1 := by fin_cases y <;> simp
       rcases hx with rfl | rfl <;> rcases hy with rfl | rfl
-      · simp only [ite_true, true_and, Fin.reduceEq, and_false, ite_false,
+      · simp only [ite_true, true_and, reduceEq, and_false, ite_false,
           smul_zero, add_zero, map_smul, Pi.smul_apply, repWEquiv_vW, smul_eq_mul,
           mul_one, mul_zero, zero_smul, smul_smul]
         congr 1
@@ -2276,7 +2205,7 @@ lemma liftInvW_smul (a b : Fin 2) (w : W8) (u : (repW (a + b)).carrier) :
             = (omega a b 0 * omega a b 0) * (omega a b 0 * repWEquiv (a + b) u 0) := by
                 rw [omega_sq, one_mul]
           _ = omega a b 0 * repWEquiv (a + b) u 0 * (omega a b 0 * omega a b 0) := by ring
-      · simp only [ite_true, true_and, Fin.reduceEq, and_false, ite_false,
+      · simp only [ite_true, true_and, reduceEq, and_false, ite_false,
           smul_zero, zero_add, map_smul, Pi.smul_apply, repWEquiv_vW, smul_eq_mul,
           mul_one, mul_zero, zero_smul, smul_smul, add_zero]
         congr 1
@@ -2284,7 +2213,7 @@ lemma liftInvW_smul (a b : Fin 2) (w : W8) (u : (repW (a + b)).carrier) :
             = (omega a b 1 * omega a b 1) * (omega a b 0 * repWEquiv (a + b) u 1) := by
                 rw [omega_sq, one_mul]
           _ = omega a b 1 * repWEquiv (a + b) u 1 * (omega a b 1 * omega a b 0) := by ring
-      · simp only [ite_true, true_and, Fin.reduceEq, and_false, ite_false,
+      · simp only [ite_true, true_and, reduceEq, and_false, ite_false,
           smul_zero, add_zero, map_smul, Pi.smul_apply, repWEquiv_vW, smul_eq_mul,
           mul_one, mul_zero, zero_smul, smul_smul, zero_add]
         congr 1
@@ -2292,7 +2221,7 @@ lemma liftInvW_smul (a b : Fin 2) (w : W8) (u : (repW (a + b)).carrier) :
             = (omega a b 0 * omega a b 0) * (omega a b 1 * repWEquiv (a + b) u 0) := by
                 rw [omega_sq, one_mul]
           _ = omega a b 0 * repWEquiv (a + b) u 0 * (omega a b 0 * omega a b 1) := by ring
-      · simp only [ite_true, true_and, Fin.reduceEq, and_false, ite_false,
+      · simp only [ite_true, true_and, reduceEq, and_false, ite_false,
           smul_zero, zero_add, map_smul, Pi.smul_apply, repWEquiv_vW, smul_eq_mul,
           mul_one, mul_zero, zero_smul, smul_smul]
         congr 1
@@ -2390,7 +2319,7 @@ lemma repW_tensor_hom_inv (a b : Fin 2) :
   rw [tensorSubtype_proj, liftInvW_fix]
   have hfix : actDelta (repW a) (repW b) (1 : W8) (tensorSubtype (repW a) (repW b) z) =
       tensorSubtype (repW a) (repW b) z := by
-    rcases LinearMap.mem_range.mp z.2 with ⟨t, ht⟩
+    rcases mem_range.mp z.2 with ⟨t, ht⟩
     have hzt : tensorSubtype (repW a) (repW b) z = actDelta (repW a) (repW b) (1 : W8) t :=
       ht.symm
     rw [hzt]
@@ -2427,7 +2356,7 @@ noncomputable def repW_tensor_iso (a b : Fin 2) :
   inv_hom_id := repW_tensor_inv_hom a b
 
 lemma finrank_hom_repW (k a : Fin 2) :
-    Module.finrank ℂ ((repW k).carrier →ₗ[W8] (repW a).carrier) = if k = a then 1 else 0 := by
+    finrank ℂ ((repW k).carrier →ₗ[W8] (repW a).carrier) = if k = a then 1 else 0 := by
   let _ : Module W8 (repW k).carrier := (repW k).moduleA
   let _ : Module W8 (repW a).carrier := (repW a).moduleA
   by_cases hka : k = a
@@ -2460,7 +2389,7 @@ lemma finrank_hom_repW (k a : Fin 2) :
         right_inv := fun c => by
           change repWEquiv k (c • vW k 0) 0 = c
           simp [repWEquiv_vW] }
-    rw [e.finrank_eq, Module.finrank_self]
+    rw [e.finrank_eq, finrank_self]
   · simp only [hka, ite_false]
     have hsub : Subsingleton ((repW k).carrier →ₗ[W8] (repW a).carrier) := by
       refine ⟨fun f g => ?_⟩
@@ -2481,8 +2410,8 @@ lemma finrank_hom_repW (k a : Fin 2) :
 
 lemma finrank_hom_congr {A : Type} [Ring A] [Algebra ℂ A]
     {U U' V V' : FdRep A} (eU : U ≅ U') (eV : V ≅ V') :
-    Module.finrank ℂ (U.carrier →ₗ[A] V.carrier) =
-      Module.finrank ℂ (U'.carrier →ₗ[A] V'.carrier) := by
+    finrank ℂ (U.carrier →ₗ[A] V.carrier) =
+      finrank ℂ (U'.carrier →ₗ[A] V'.carrier) := by
   let _ : Module A U.carrier := U.moduleA
   let _ : Module A U'.carrier := U'.moduleA
   let _ : Module A V.carrier := V.moduleA
@@ -2622,22 +2551,22 @@ lemma actDelta_repW1_unit (x y : Fin 2) :
   change actPair (repW 1) (tensorUnitObj W8) (comulW (1 : W8)) (vW 1 x ⊗ₜ[ℂ] eWSub y) = _
   rw [comulW_one]
   simp only [map_sum, LinearMap.sum_apply, actPair, lsmulRep, TensorProduct.lift.tmul,
-    LinearMap.mk₂_apply, TensorProduct.map_tmul]
-  dsimp only [LinearMap.coe_mk, AddHom.coe_mk]
+    mk₂_apply, TensorProduct.map_tmul]
+  dsimp only [coe_mk, AddHom.coe_mk]
   simp_rw [E_smul_vW, E_smul_eWSub]
-  rw [Finset.sum_eq_single (1 : Fin 2)]
-  · rw [Finset.sum_eq_single (0 : Fin 2)]
-    · rw [Finset.sum_eq_single y]
+  rw [sum_eq_single (1 : Fin 2)]
+  · rw [sum_eq_single (0 : Fin 2)]
+    · rw [sum_eq_single y]
       · by_cases h : x = y
         · subst h; simp
         · simp [h, Ne.symm h]
       · intro s _ hs; simp [hs]
-      · intro hy; exact absurd (Finset.mem_univ _) hy
-    · intro b _ hb; apply Finset.sum_eq_zero; intro s _; simp [hb]
-    · intro h0; exact absurd (Finset.mem_univ _) h0
-  · intro a _ ha; apply Finset.sum_eq_zero; intro b _; apply Finset.sum_eq_zero; intro s _
+      · intro hy; exact absurd (mem_univ _) hy
+    · intro b _ hb; apply sum_eq_zero; intro s _; simp [hb]
+    · intro h0; exact absurd (mem_univ _) h0
+  · intro a _ ha; apply sum_eq_zero; intro b _; apply sum_eq_zero; intro s _
     simp [Ne.symm ha]
-  · intro h1; exact absurd (Finset.mem_univ _) h1
+  · intro h1; exact absurd (mem_univ _) h1
 
 lemma actDelta_repW11_repW1_fix :
     actDelta (tensorObj (repW 1) (repW 1)) (repW 1) (1 : W8)
@@ -2665,20 +2594,20 @@ lemma actDelta_repW11_repW1_fix :
     (projTensor (repW 1) (repW 1) (vW 1 0 ⊗ₜ[ℂ] vW 1 1) ⊗ₜ[ℂ] vW 1 0) = _
   rw [comulW_one]
   simp only [map_sum, LinearMap.sum_apply, actPair, lsmulRep, TensorProduct.lift.tmul,
-    LinearMap.mk₂_apply, TensorProduct.map_tmul]
-  dsimp only [LinearMap.coe_mk, AddHom.coe_mk]
+    mk₂_apply, TensorProduct.map_tmul]
+  dsimp only [coe_mk, AddHom.coe_mk]
   simp_rw [hactE, E_smul_vW]
-  rw [Finset.sum_eq_single (0 : Fin 2)]
-  · rw [Finset.sum_eq_single (1 : Fin 2)]
-    · rw [Finset.sum_eq_single (0 : Fin 2)]
+  rw [sum_eq_single (0 : Fin 2)]
+  · rw [sum_eq_single (1 : Fin 2)]
+    · rw [sum_eq_single (0 : Fin 2)]
       · simp [omega_sq]
       · intro s _ hs; simp [hs]
-      · intro h0; exact absurd (Finset.mem_univ _) h0
-    · intro b _ hb; apply Finset.sum_eq_zero; intro s _; simp [Ne.symm hb]
-    · intro h1; exact absurd (Finset.mem_univ _) h1
-  · intro a _ ha; apply Finset.sum_eq_zero; intro b _; apply Finset.sum_eq_zero; intro s _
+      · intro h0; exact absurd (mem_univ _) h0
+    · intro b _ hb; apply sum_eq_zero; intro s _; simp [Ne.symm hb]
+    · intro h1; exact absurd (mem_univ _) h1
+  · intro a _ ha; apply sum_eq_zero; intro b _; apply sum_eq_zero; intro s _
     simp [ha]
-  · intro h0; exact absurd (Finset.mem_univ _) h0
+  · intro h0; exact absurd (mem_univ _) h0
 
 noncomputable def phiW1 : repW 1 ⊗ repW 1 ≅ 𝟙_ (FdRep W8) :=
   (repW_tensor_iso 1 1).trans repW_unit_iso.symm
@@ -2688,14 +2617,14 @@ lemma assocEnd_step1 :
       (FdRep.toLinearMap (ρ_ (repW 1)).inv (vW 1 0)) = vW 1 0 ⊗ₜ[ℂ] eWSub 0 := by
   have h1mem : (1 : W8) ∈ (targetCounit ℂ).range := by
     have h1 : (1 : W8) = eW 0 + eW 1 := by
-      rw [w8_one_eq_sum]; simp [eW, Fin.sum_univ_two]; abel
+      rw [w8_one_eq_sum]; simp [eW, sum_univ_two]; abel
     rw [h1]
     exact Submodule.add_mem _ (eW_mem_range 0) (eW_mem_range 1)
   let oneAt : (tensorUnitObj W8).carrier := ⟨1, h1mem⟩
   have honeAt_eq : oneAt = eWSub 0 + eWSub 1 := by
     apply unitObj_W8_ext
     change (1 : W8) = eW 0 + eW 1
-    rw [w8_one_eq_sum]; simp [eW, Fin.sum_univ_two]; abel
+    rw [w8_one_eq_sum]; simp [eW, sum_univ_two]; abel
   change actDelta (repW 1) (tensorUnitObj W8) (1 : W8) (vW 1 0 ⊗ₜ[ℂ] oneAt) = _
   rw [honeAt_eq, TensorProduct.tmul_add, map_add, actDelta_repW1_unit, actDelta_repW1_unit]
   simp
@@ -2743,7 +2672,7 @@ lemma assocEnd_step2 :
     ((((FdRep.toLinearMap phiW1.inv).restrictScalars ℂ).lTensor (repW 1).carrier)
       (tensorSubtype (repW 1) (tensorUnitObj W8)
         (FdRep.toLinearMap (ρ_ (repW 1)).inv (vW 1 0)))) = _
-  rw [assocEnd_step1, LinearMap.lTensor_tmul, LinearMap.lTensor_tmul]
+  rw [assocEnd_step1, lTensor_tmul, lTensor_tmul]
   change vW 1 0 ⊗ₜ[ℂ] tensorSubtype (repW 1) (repW 1) (FdRep.toLinearMap phiW1.inv (eWSub 0)) = _
   rw [phiW1_inv_e0]
 
@@ -2766,7 +2695,7 @@ lemma leftUnitor_hom_tmul {A : Type} [Ring A] [Algebra ℂ A] [Coalgebra ℂ A] 
   let a' : ↥(targetCounit ℂ (A := A)).range := a
   have hz' : tensorSubtype (tensorUnitObj A) X z = a' ⊗ₜ[ℂ] x := hz
   change TensorProduct.lift
-    (LinearMap.mk₂ ℂ (fun (b : ↥(targetCounit ℂ (A := A)).range) (y : X.carrier) => b.1 • y)
+    (mk₂ ℂ (fun (b : ↥(targetCounit ℂ (A := A)).range) (y : X.carrier) => b.1 • y)
       (fun b₁ b₂ y => add_smul b₁.1 b₂.1 y)
       (fun r b y => by change (r • b.1) • y = r • (b.1 • y); rw [smul_assoc])
       (fun b y₁ y₂ => smul_add b.1 y₁ y₂)
@@ -2795,7 +2724,7 @@ lemma assocEnd_step3 :
         (FdRep.toLinearMap (repW 1 ◁ phiW1.inv) (FdRep.toLinearMap (ρ_ (repW 1)).inv (vW 1 0)))) =
       projTensor (repW 1) (repW 1) (vW 1 0 ⊗ₜ[ℂ] vW 1 1) ⊗ₜ[ℂ] vW 1 0 := by
   rw [associator_inv_apply, assocEnd_step2, TensorProduct.assoc_symm_tmul, tensorSubtype_projL,
-    LinearMap.rTensor_tmul, actDelta_repW11_repW1_fix]
+    rTensor_tmul, actDelta_repW11_repW1_fix]
 
 /-- On the invertible object `repW 1` of `FdRep W8`, the associator endomorphism is `-1 ≠ 1`. -/
 lemma assocEnd_repW1_ne_id :
@@ -2810,7 +2739,7 @@ lemma assocEnd_repW1_ne_id :
             (FdRep.toLinearMap (repW 1 ◁ phiW1.inv)
               (FdRep.toLinearMap (ρ_ (repW 1)).inv (vW 1 0))))) =
         (-eWSub 1) ⊗ₜ[ℂ] vW 1 0 := by
-      rw [hw, tensorSubtype_whiskerRight, assocEnd_step3, LinearMap.rTensor_tmul]
+      rw [hw, tensorSubtype_whiskerRight, assocEnd_step3, rTensor_tmul]
       change FdRep.toLinearMap phiW1.hom (projTensor (repW 1) (repW 1) (vW 1 0 ⊗ₜ[ℂ] vW 1 1)) ⊗ₜ[ℂ] vW 1 0 = _
       rw [phiW1_hom_01]
     rw [leftUnitor_hom_tmul (repW 1) _ (-eWSub 1) (vW 1 0) h4]

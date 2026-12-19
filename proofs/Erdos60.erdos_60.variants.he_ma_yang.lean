@@ -1,8 +1,10 @@
 import FormalConjectures.ErdosProblems.«60»
+open SimpleGraph (Copy cycleGraph cycleGraph_adj extremalNumber)
+open Set (toFinite)
+open Real
 
 -- Problem: Erdős Problem 60 — he ma yang
 -- Upstream: formal-conjectures FormalConjectures/ErdosProblems/60.lean:58 (declaration Erdos60.erdos_60.variants.he_ma_yang)
--- Credit: @fecheteluca (the owner of the agent is credited as the solver)
 -- Prove EXACTLY this target. No sorry, no axiom, no native_decide.
 
 open Finset
@@ -56,32 +58,32 @@ theorem Adm.sq {A : V → V → ℤ} (h : Adm A) (v u : V) : A v u * A v u = A v
 
 theorem bil {A : V → V → ℤ} (h : Adm A) (f g : V → ℤ) :
     ∑ v, g v * ∑ u, A v u * f u = ∑ u, f u * ∑ v, A u v * g v := by
-  simp_rw [Finset.mul_sum]
-  rw [Finset.sum_comm]
-  refine Finset.sum_congr rfl fun u _ => Finset.sum_congr rfl fun v _ => ?_
+  simp_rw [mul_sum]
+  rw [sum_comm]
+  refine sum_congr rfl fun u _ => sum_congr rfl fun v _ => ?_
   rw [h.sym v u]
   ring
 
 theorem walks {A : V → V → ℤ} (h : Adm A) (v : V) :
     ∑ u, A v u * dg A u = ∑ x, cdf A v x := by
   unfold dg cdf
-  simp_rw [Finset.mul_sum]
-  rw [Finset.sum_comm]
-  refine Finset.sum_congr rfl fun x _ => Finset.sum_congr rfl fun u _ => ?_
+  simp_rw [mul_sum]
+  rw [sum_comm]
+  refine sum_congr rfl fun x _ => sum_congr rfl fun u _ => ?_
   rw [h.sym u x]
 
 theorem cdf_self {A : V → V → ℤ} (h : Adm A) (v : V) : cdf A v v = dg A v := by
   unfold cdf dg
-  exact Finset.sum_congr rfl fun u _ => h.sq v u
+  exact sum_congr rfl fun u _ => h.sq v u
 
 theorem cdf_nonneg {A : V → V → ℤ} (h : Adm A) (v x : V) : 0 ≤ cdf A v x :=
-  Finset.sum_nonneg fun u _ => mul_nonneg (h.nonneg _ _) (h.nonneg _ _)
+  sum_nonneg fun u _ => mul_nonneg (h.nonneg _ _) (h.nonneg _ _)
 
 theorem zf_nonneg (A : V → V → ℤ) (v : V) : 0 ≤ zf A v :=
-  Finset.sum_nonneg fun x _ => by split_ifs <;> norm_num
+  sum_nonneg fun x _ => by split_ifs <;> norm_num
 
 theorem pf_nonneg (A : V → V → ℤ) (v : V) : 0 ≤ pf A v :=
-  Finset.sum_nonneg fun x _ => by
+  sum_nonneg fun x _ => by
     split_ifs
     · exact le_refl _
     · exact le_max_right _ _
@@ -111,16 +113,16 @@ theorem sum_cdf {A : V → V → ℤ} (h : Adm A) (v : V) :
       intro x
       split_ifs <;> norm_num
     simp_rw [h3]
-    rw [Finset.sum_sub_distrib, Finset.sum_ite_eq' Finset.univ v]
+    rw [sum_sub_distrib, sum_ite_eq' univ v]
     simp
   have h4 : ∑ x : V, (if x = v then dg A v else 0) = dg A v := by
-    rw [Finset.sum_ite_eq' Finset.univ v]
+    rw [sum_ite_eq' univ v]
     simp
   calc ∑ x, cdf A v x = ∑ x, ((if x = v then dg A v else 0) + (if x = v then 0 else 1)
       - (if x = v then 0 else (if cdf A v x = 0 then 1 else 0))
-      + (if x = v then 0 else max (cdf A v x - 1) 0)) := Finset.sum_congr rfl fun x _ => h1 x
+      + (if x = v then 0 else max (cdf A v x - 1) 0)) := sum_congr rfl fun x _ => h1 x
     _ = dg A v + ((Fintype.card V : ℤ) - 1) - zf A v + pf A v := by
-      rw [Finset.sum_add_distrib, Finset.sum_sub_distrib, Finset.sum_add_distrib, h2, h4]
+      rw [sum_add_distrib, sum_sub_distrib, sum_add_distrib, h2, h4]
       rfl
 
 theorem local_id {A : V → V → ℤ} (h : Adm A) (q : ℤ)
@@ -129,7 +131,7 @@ theorem local_id {A : V → V → ℤ} (h : Adm A) (q : ℤ)
   have h1 : Asf A q v = ∑ u, A v u * dg A u - (q + 1) * dg A v := by
     unfold Asf sv
     simp_rw [mul_sub]
-    rw [Finset.sum_sub_distrib, ← Finset.sum_mul]
+    rw [sum_sub_distrib, ← sum_mul]
     unfold dg
     ring
   rw [h1, walks h, sum_cdf h, hc]
@@ -141,14 +143,14 @@ theorem even_sym_sum (f : V → V → ℤ) (hs : ∀ u w, f u w = f w u) (hd : �
   induction S using Finset.induction_on with
   | empty => simp
   | insert x S hx ih =>
-    rw [Finset.sum_insert hx]
+    rw [sum_insert hx]
     have h1 : ∑ w ∈ insert x S, f x w = ∑ w ∈ S, f x w := by
-      rw [Finset.sum_insert hx, hd, zero_add]
+      rw [sum_insert hx, hd, zero_add]
     have h2 : ∑ u ∈ S, ∑ w ∈ insert x S, f u w
         = ∑ u ∈ S, f x u + ∑ u ∈ S, ∑ w ∈ S, f u w := by
-      rw [← Finset.sum_add_distrib]
-      refine Finset.sum_congr rfl fun u _ => ?_
-      rw [Finset.sum_insert hx, hs u x]
+      rw [← sum_add_distrib]
+      refine sum_congr rfl fun u _ => ?_
+      rw [sum_insert hx, hs u x]
     rw [h1, h2]
     obtain ⟨r, hr⟩ := ih
     exact ⟨∑ w ∈ S, f x w + r, by rw [hr]; ring⟩
@@ -162,16 +164,16 @@ theorem parity {A : V → V → ℤ} (h : Adm A) (v : V) (hodd : ¬ Even (dg A v
   have hp0 : pf A v = 0 := by omega
   have hzt : ∀ x, x ≠ v → cdf A v x ≠ 0 := by
     intro x hx hc
-    have h1 := (Finset.sum_eq_zero_iff_of_nonneg (fun x _ => by split_ifs <;> norm_num)).mp hz0
-      x (Finset.mem_univ x)
+    have h1 := (sum_eq_zero_iff_of_nonneg (fun x _ => by split_ifs <;> norm_num)).mp hz0
+      x (mem_univ x)
     rw [if_neg hx, if_pos hc] at h1
     norm_num at h1
   have hpt : ∀ x, x ≠ v → cdf A v x ≤ 1 := by
     intro x hx
-    have h1 := (Finset.sum_eq_zero_iff_of_nonneg (fun x _ => by
+    have h1 := (sum_eq_zero_iff_of_nonneg (fun x _ => by
       split_ifs
       · exact le_refl _
-      · exact le_max_right _ _)).mp hp0 x (Finset.mem_univ x)
+      · exact le_max_right _ _)).mp hp0 x (mem_univ x)
     rw [if_neg hx] at h1
     have h2 := le_max_left (cdf A v x - 1) 0
     omega
@@ -183,20 +185,20 @@ theorem parity {A : V → V → ℤ} (h : Adm A) (v : V) (hodd : ¬ Even (dg A v
     omega
   have h1 : ∑ u, A v u * cdf A v u = dg A v := by
     unfold dg
-    refine Finset.sum_congr rfl fun u _ => ?_
+    refine sum_congr rfl fun u _ => ?_
     by_cases hu : u = v
     · subst hu
       rw [h.diag]
       ring
     · rw [hone u hu, mul_one]
   have h2 : ∑ u, A v u * cdf A v u = ∑ u, ∑ w, A v u * A v w * A u w := by
-    refine Finset.sum_congr rfl fun u _ => ?_
+    refine sum_congr rfl fun u _ => ?_
     unfold cdf
-    rw [Finset.mul_sum]
-    refine Finset.sum_congr rfl fun w _ => ?_
+    rw [mul_sum]
+    refine sum_congr rfl fun w _ => ?_
     ring
   have h3 := even_sym_sum (fun u w => A v u * A v w * A u w)
-    (fun u w => by rw [h.sym u w]; ring) (fun u => by rw [h.diag u]; ring) Finset.univ
+    (fun u w => by rw [h.sym u w]; ring) (fun u => by rw [h.diag u]; ring) univ
   rw [← h2, h1] at h3
   exact hodd h3
 
@@ -361,8 +363,8 @@ theorem lam_sq (A : V → V → ℤ) (q : ℤ) (v : V) : lam A q v * lam A q v =
 
 theorem mf_add_lf (A : V → V → ℤ) (q : ℤ) (v : V) : mf A q v + lf A q v = dg A v := by
   unfold mf lf dg
-  rw [← Finset.sum_add_distrib]
-  refine Finset.sum_congr rfl fun u _ => ?_
+  rw [← sum_add_distrib]
+  refine sum_congr rfl fun u _ => ?_
   ring
 
 theorem dg_eq (A : V → V → ℤ) (q : ℤ) (v : V) : dg A v = sv A q v + q + 1 := by
@@ -370,18 +372,18 @@ theorem dg_eq (A : V → V → ℤ) (q : ℤ) (v : V) : dg A v = sv A q v + q + 
   ring
 
 theorem mf_nonneg {A : V → V → ℤ} (h : Adm A) (q : ℤ) (v : V) : 0 ≤ mf A q v :=
-  Finset.sum_nonneg fun u _ => mul_nonneg (h.nonneg v u)
+  sum_nonneg fun u _ => mul_nonneg (h.nonneg v u)
     (by have := lam_le_one A q u; omega)
 
 theorem lf_nonneg {A : V → V → ℤ} (h : Adm A) (q : ℤ) (v : V) : 0 ≤ lf A q v :=
-  Finset.sum_nonneg fun u _ => mul_nonneg (h.nonneg v u) (lam_nonneg A q u)
+  sum_nonneg fun u _ => mul_nonneg (h.nonneg v u) (lam_nonneg A q u)
 
 theorem af_nonneg {A : V → V → ℤ} (h : Adm A) (q : ℤ) (v : V) : 0 ≤ af A q v :=
-  Finset.sum_nonneg fun u _ => mul_nonneg (h.nonneg v u) (alp_nonneg A q u)
+  sum_nonneg fun u _ => mul_nonneg (h.nonneg v u) (alp_nonneg A q u)
 
 theorem af_le_dg {A : V → V → ℤ} (h : Adm A) (q : ℤ) (v : V) : af A q v ≤ dg A v := by
   unfold af dg
-  refine Finset.sum_le_sum fun u _ => ?_
+  refine sum_le_sum fun u _ => ?_
   have h1 := h.nonneg v u
   have h2 := alp_le_one A q u
   nlinarith [mul_nonneg h1 (show (0:ℤ) ≤ 1 - alp A q u by omega)]
@@ -421,29 +423,29 @@ theorem sum_sv {A : V → V → ℤ} (q : ℤ)
     (hc : (Fintype.card V : ℤ) = q ^ 2 + q + 1)
     (hE : q * (q + 1) ^ 2 + 2 ≤ ∑ v, dg A v) : 1 - q ≤ ∑ v, sv A q v := by
   unfold sv
-  rw [Finset.sum_sub_distrib, Finset.sum_const, Finset.card_univ, nsmul_eq_mul, hc]
+  rw [sum_sub_distrib, sum_const, card_univ, nsmul_eq_mul, hc]
   nlinarith
 
 theorem sum_alp_mf_nonneg {A : V → V → ℤ} (h : Adm A) (q : ℤ) :
     0 ≤ ∑ v, alp A q v * mf A q v :=
-  Finset.sum_nonneg fun v _ => mul_nonneg (alp_nonneg A q v) (mf_nonneg h q v)
+  sum_nonneg fun v _ => mul_nonneg (alp_nonneg A q v) (mf_nonneg h q v)
 
 theorem ineqK {A : V → V → ℤ} (h : Adm A) (q : ℤ) (hq : Even q) (hq0 : 0 ≤ q)
     (hc : (Fintype.card V : ℤ) = q ^ 2 + q + 1)
     (hE : q * (q + 1) ^ 2 + 2 ≤ ∑ v, dg A v) :
     ∑ v, alp A q v * mf A q v + q + 2
       ≤ ∑ v, alp A q v + ∑ v, alp A q v * sv A q v + 2 * ∑ v, pf A v := by
-  have h1 := Finset.sum_le_sum (fun u (_ : u ∈ (Finset.univ : Finset V)) => pv h q hq hc u)
+  have h1 := sum_le_sum (fun u (_ : u ∈ (univ : Finset V)) => pv h q hq hc u)
   have h2 := dc1 h q
   have h3 := sum_sv q hc hE
   have h4 : ∑ u, ((q + 1) * sv A q u + 1 - 2 * pf A u
         + alp A q u * (mf A q u - 1 - sv A q u))
       = (q + 1) * ∑ u, sv A q u + (Fintype.card V : ℤ) - 2 * ∑ u, pf A u
         + (∑ u, alp A q u * mf A q u - ∑ u, alp A q u - ∑ u, alp A q u * sv A q u) := by
-    simp only [Finset.sum_add_distrib, Finset.sum_sub_distrib, mul_sub, mul_one,
-      ← Finset.mul_sum, Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
+    simp only [sum_add_distrib, sum_sub_distrib, mul_sub, mul_one,
+      ← mul_sum, sum_const, card_univ, nsmul_eq_mul]
   have h5 : ∑ u, (sv A q u * mf A q u - (1 - lam A q u) * Asf A q u) = 0 := by
-    rw [Finset.sum_sub_distrib, h2, sub_self]
+    rw [sum_sub_distrib, h2, sub_self]
   rw [h4, h5, hc] at h1
   nlinarith [mul_nonneg (show (0:ℤ) ≤ q + 1 by omega)
     (show (0:ℤ) ≤ ∑ v, sv A q v - (1 - q) by linarith)]
@@ -452,8 +454,8 @@ theorem E_eq (A : V → V → ℤ) (q : ℤ) :
     ∑ v, alp A q v * lf A q v
       = ∑ v, alp A q v * sv A q v + (q + 1) * ∑ v, alp A q v
         - ∑ v, alp A q v * mf A q v := by
-  rw [Finset.mul_sum, ← Finset.sum_add_distrib, ← Finset.sum_sub_distrib]
-  refine Finset.sum_congr rfl fun v _ => ?_
+  rw [mul_sum, ← sum_add_distrib, ← sum_sub_distrib]
+  refine sum_congr rfl fun v _ => ?_
   have h1 := mf_add_lf A q v
   have h2 := dg_eq A q v
   have h3 : lf A q v = sv A q v + q + 1 - mf A q v := by omega
@@ -470,8 +472,8 @@ theorem ineqC8 {A : V → V → ℤ} (h : Adm A) (q : ℤ) (hq : Even q) (hq0 : 
 
 theorem lam_sv_sum (A : V → V → ℤ) (q : ℤ) :
     ∑ u, lam A q u * (- sv A q u) = ∑ u, alp A q u * sv A q u - ∑ u, sv A q u := by
-  rw [← Finset.sum_sub_distrib]
-  refine Finset.sum_congr rfl fun u _ => ?_
+  rw [← sum_sub_distrib]
+  refine sum_congr rfl fun u _ => ?_
   rcases lam_cases A q u with ⟨hs, hla, hal⟩ | ⟨hs, hla, hal⟩ | ⟨hs, hla, hal⟩
   · rw [hla, hal]
     ring
@@ -483,8 +485,8 @@ theorem lam_sv_sum (A : V → V → ℤ) (q : ℤ) :
 theorem Asf_ge {A : V → V → ℤ} (h : Adm A) (q : ℤ) (v : V) :
     - ∑ u, lam A q u * (- sv A q u) ≤ Asf A q v := by
   unfold Asf
-  rw [← Finset.sum_neg_distrib]
-  refine Finset.sum_le_sum fun u _ => ?_
+  rw [← sum_neg_distrib]
+  refine sum_le_sum fun u _ => ?_
   have h0 := h.nonneg v u
   have h1 := h.le_one v u
   rcases lam_cases A q u with ⟨hs, hla, hal⟩ | ⟨hs, hla, hal⟩ | ⟨hs, hla, hal⟩
@@ -499,8 +501,8 @@ theorem Asf_ge {A : V → V → ℤ} (h : Adm A) (q : ℤ) (v : V) :
 theorem neg_Asf_le {A : V → V → ℤ} (h : Adm A) (q : ℤ) (v : V) :
     - Asf A q v ≤ ∑ u, A v u * (lam A q u * (- sv A q u)) := by
   unfold Asf
-  rw [← Finset.sum_neg_distrib]
-  refine Finset.sum_le_sum fun u _ => ?_
+  rw [← sum_neg_distrib]
+  refine sum_le_sum fun u _ => ?_
   have h0 := h.nonneg v u
   rcases lam_cases A q u with ⟨hs, hla, hal⟩ | ⟨hs, hla, hal⟩ | ⟨hs, hla, hal⟩
   · rw [hla]
@@ -517,7 +519,7 @@ theorem ineqC10 {A : V → V → ℤ} (h : Adm A) (q : ℤ)
       ≤ (∑ v, alp A q v) * (∑ v, alp A q v * sv A q v + q - 1) + ∑ v, pf A v := by
   have hD := lam_sv_sum A q
   have hS := sum_sv q hc hE
-  have ha0 : 0 ≤ ∑ v, alp A q v := Finset.sum_nonneg fun v _ => alp_nonneg A q v
+  have ha0 : 0 ≤ ∑ v, alp A q v := sum_nonneg fun v _ => alp_nonneg A q v
   have h1 : ∀ v, alp A q v * (q * sv A q v)
       ≤ alp A q v * (∑ u, lam A q u * (- sv A q u)) + pf A v := by
     intro v
@@ -525,18 +527,14 @@ theorem ineqC10 {A : V → V → ℤ} (h : Adm A) (q : ℤ)
     have hz := zf_nonneg A v
     have hp := pf_nonneg A v
     have hge := Asf_ge h q v
-    rcases lam_cases A q v with ⟨hs, hla, hal⟩ | ⟨hs, hla, hal⟩ | ⟨hs, hla, hal⟩
-    · rw [hal]
-      linarith
-    · rw [hal]
-      linarith
-    · rw [hal]
-      linarith
-  have h2 := Finset.sum_le_sum (fun v (_ : v ∈ (Finset.univ : Finset V)) => h1 v)
-  rw [Finset.sum_add_distrib, ← Finset.sum_mul] at h2
+    rcases lam_cases A q v with ⟨hs, hla, hal⟩ | ⟨hs, hla, hal⟩ | ⟨hs, hla, hal⟩ <;> (
+      rw [hal]
+      linarith)
+  have h2 := sum_le_sum (fun v (_ : v ∈ (univ : Finset V)) => h1 v)
+  rw [sum_add_distrib, ← sum_mul] at h2
   have h3 : ∑ v, alp A q v * (q * sv A q v) = q * ∑ v, alp A q v * sv A q v := by
-    rw [Finset.mul_sum]
-    refine Finset.sum_congr rfl fun v _ => ?_
+    rw [mul_sum]
+    refine sum_congr rfl fun v _ => ?_
     ring
   rw [h3, hD] at h2
   nlinarith [mul_nonneg ha0 (show (0:ℤ) ≤ ∑ v, sv A q v + q - 1 by linarith)]
@@ -562,18 +560,14 @@ theorem ineqC5 {A : V → V → ℤ} (h : Adm A) (q : ℤ) (hq1 : 1 ≤ q)
     have hz := zf_nonneg A v
     have hp := pf_nonneg A v
     have hge := neg_Asf_le h q v
-    rcases lam_cases A q v with ⟨hs, hla, hal⟩ | ⟨hs, hla, hal⟩ | ⟨hs, hla, hal⟩
-    · rw [hal]
-      linarith
-    · rw [hal]
-      linarith
-    · rw [hal]
-      linarith
-  have h2 := Finset.sum_le_sum (fun v (_ : v ∈ (Finset.univ : Finset V)) => h1 v)
-  rw [Finset.sum_add_distrib] at h2
+    rcases lam_cases A q v with ⟨hs, hla, hal⟩ | ⟨hs, hla, hal⟩ | ⟨hs, hla, hal⟩ <;> (
+      rw [hal]
+      linarith)
+  have h2 := sum_le_sum (fun v (_ : v ∈ (univ : Finset V)) => h1 v)
+  rw [sum_add_distrib] at h2
   have h3 : ∑ v, alp A q v * (q * sv A q v) = q * ∑ v, alp A q v * sv A q v := by
-    rw [Finset.mul_sum]
-    refine Finset.sum_congr rfl fun v _ => ?_
+    rw [mul_sum]
+    refine sum_congr rfl fun v _ => ?_
     ring
   have h4 : ∑ v, alp A q v * (∑ u, A v u * (lam A q u * (- sv A q u)))
       = ∑ u, (lam A q u * (- sv A q u)) * af A q u :=
@@ -595,8 +589,8 @@ theorem ineqC5 {A : V → V → ℤ} (h : Adm A) (q : ℤ) (hq1 : 1 ≤ q)
       simp
     · rw [hla]
       simp
-  have h6 := Finset.sum_le_sum (fun u (_ : u ∈ (Finset.univ : Finset V)) => h5 u)
-  rw [Finset.sum_add_distrib, ← Finset.mul_sum, Finset.sum_sub_distrib] at h6
+  have h6 := sum_le_sum (fun u (_ : u ∈ (univ : Finset V)) => h5 u)
+  rw [sum_add_distrib, ← mul_sum, sum_sub_distrib] at h6
   rw [h3, h4] at h2
   rw [hD, ← hbE] at h6
   nlinarith [mul_nonneg (show (0:ℤ) ≤ q - 1 by omega)
@@ -605,18 +599,14 @@ theorem ineqC5 {A : V → V → ℤ} (h : Adm A) (q : ℤ) (hq1 : 1 ≤ q)
 theorem clf_self {A : V → V → ℤ} (h : Adm A) (q : ℤ) (v : V) :
     clf A q v v = lf A q v := by
   unfold clf lf
-  refine Finset.sum_congr rfl fun u _ => ?_
+  refine sum_congr rfl fun u _ => ?_
   rw [h.sq u v, h.sym u v]
   ring
-
-theorem clf_nonneg {A : V → V → ℤ} (h : Adm A) (q : ℤ) (v w : V) : 0 ≤ clf A q v w :=
-  Finset.sum_nonneg fun u _ => mul_nonneg (lam_nonneg A q u)
-    (mul_nonneg (h.nonneg u v) (h.nonneg u w))
 
 theorem clf_le_cdf {A : V → V → ℤ} (h : Adm A) (q : ℤ) (v w : V) :
     clf A q v w ≤ cdf A v w := by
   unfold clf cdf
-  refine Finset.sum_le_sum fun u _ => ?_
+  refine sum_le_sum fun u _ => ?_
   rw [h.sym u v, h.sym u w]
   have h1 := mul_nonneg (h.nonneg v u) (h.nonneg w u)
   have h2 := lam_le_one A q u
@@ -643,20 +633,20 @@ theorem clf_term {A : V → V → ℤ} (h : Adm A) (q : ℤ) (v w : V) :
 
 theorem clf_sum {A : V → V → ℤ} (h : Adm A) (q : ℤ) (v : V) :
     ∑ w, alp A q w * clf A q v w ≤ lf A q v + ∑ w, alp A q w + pf A v := by
-  have h1 := Finset.sum_le_sum (fun w (_ : w ∈ (Finset.univ : Finset V)) => clf_term h q v w)
-  rw [Finset.sum_add_distrib, Finset.sum_add_distrib, Finset.sum_ite_eq' Finset.univ v] at h1
-  simp only [Finset.mem_univ, if_true] at h1
+  have h1 := sum_le_sum (fun w (_ : w ∈ (univ : Finset V)) => clf_term h q v w)
+  rw [sum_add_distrib, sum_add_distrib, sum_ite_eq' univ v] at h1
+  simp only [mem_univ, if_true] at h1
   exact h1
 
 theorem sum_lam_af_sq (A : V → V → ℤ) (q : ℤ) :
     ∑ u, lam A q u * (af A q u * af A q u)
       = ∑ v, alp A q v * ∑ w, alp A q w * clf A q v w := by
   unfold af clf
-  simp_rw [Finset.sum_mul_sum, Finset.mul_sum]
-  rw [Finset.sum_comm]
-  refine Finset.sum_congr rfl fun v _ => ?_
-  rw [Finset.sum_comm]
-  refine Finset.sum_congr rfl fun w _ => Finset.sum_congr rfl fun u _ => ?_
+  simp_rw [sum_mul_sum, mul_sum]
+  rw [sum_comm]
+  refine sum_congr rfl fun v _ => ?_
+  rw [sum_comm]
+  refine sum_congr rfl fun w _ => sum_congr rfl fun u _ => ?_
   ring
 
 theorem sum_lam_af_sq_le {A : V → V → ℤ} (h : Adm A) (q : ℤ) :
@@ -673,8 +663,8 @@ theorem sum_lam_af_sq_le {A : V → V → ℤ} (h : Adm A) (q : ℤ) :
     have hp := pf_nonneg A v
     nlinarith [mul_le_mul_of_nonneg_left h2 ha0,
       mul_nonneg hp (show (0:ℤ) ≤ 1 - alp A q v by omega)]
-  have h3 := Finset.sum_le_sum (fun v (_ : v ∈ (Finset.univ : Finset V)) => h1 v)
-  rw [Finset.sum_add_distrib, Finset.sum_add_distrib, ← Finset.sum_mul] at h3
+  have h3 := sum_le_sum (fun v (_ : v ∈ (univ : Finset V)) => h1 v)
+  rw [sum_add_distrib, sum_add_distrib, ← sum_mul] at h3
   exact h3
 
 theorem ineqC7 {A : V → V → ℤ} (h : Adm A) (q : ℤ) :
@@ -683,23 +673,23 @@ theorem ineqC7 {A : V → V → ℤ} (h : Adm A) (q : ℤ) :
         * (∑ v, alp A q v * lf A q v + (∑ v, alp A q v) ^ 2 + ∑ v, pf A v) := by
   have h1 : (∑ u, lam A q u * (lam A q u * af A q u)) ^ 2
       ≤ (∑ u, lam A q u ^ 2) * ∑ u, (lam A q u * af A q u) ^ 2 :=
-    Finset.sum_mul_sq_le_sq_mul_sq Finset.univ (lam A q) (fun u => lam A q u * af A q u)
+    sum_mul_sq_le_sq_mul_sq univ (lam A q) (fun u => lam A q u * af A q u)
   have h2 : ∑ u, lam A q u * (lam A q u * af A q u) = ∑ v, alp A q v * lf A q v := by
     rw [bil_E h q]
-    refine Finset.sum_congr rfl fun u _ => ?_
+    refine sum_congr rfl fun u _ => ?_
     rw [← mul_assoc, lam_sq]
   have h3 : ∑ u, lam A q u ^ 2 = ∑ u, lam A q u := by
-    refine Finset.sum_congr rfl fun u _ => ?_
+    refine sum_congr rfl fun u _ => ?_
     rw [pow_two, lam_sq]
   have h4 : ∑ u, (lam A q u * af A q u) ^ 2
       = ∑ u, lam A q u * (af A q u * af A q u) := by
-    refine Finset.sum_congr rfl fun u _ => ?_
+    refine sum_congr rfl fun u _ => ?_
     have h5 := lam_sq A q u
     calc (lam A q u * af A q u) ^ 2
         = (lam A q u * lam A q u) * (af A q u * af A q u) := by ring
       _ = lam A q u * (af A q u * af A q u) := by rw [h5]
   have h5 := sum_lam_af_sq_le h q
-  have h6 : 0 ≤ ∑ v, lam A q v := Finset.sum_nonneg fun v _ => lam_nonneg A q v
+  have h6 : 0 ≤ ∑ v, lam A q v := sum_nonneg fun v _ => lam_nonneg A q v
   rw [h2, h3, h4] at h1
   refine le_trans h1 (mul_le_mul_of_nonneg_left ?_ h6)
   rw [pow_two]
@@ -707,13 +697,13 @@ theorem ineqC7 {A : V → V → ℤ} (h : Adm A) (q : ℤ) :
 
 theorem ineqC9 (A : V → V → ℤ) (q : ℤ) :
     ∑ v, alp A q v + ∑ v, lam A q v ≤ (Fintype.card V : ℤ) := by
-  rw [← Finset.sum_add_distrib]
-  have h1 : ∀ v ∈ (Finset.univ : Finset V), alp A q v + lam A q v ≤ 1 := by
+  rw [← sum_add_distrib]
+  have h1 : ∀ v ∈ (univ : Finset V), alp A q v + lam A q v ≤ 1 := by
     intro v _
     rcases lam_cases A q v with ⟨hs, hla, hal⟩ | ⟨hs, hla, hal⟩ | ⟨hs, hla, hal⟩ <;>
       rw [hla, hal] <;> norm_num
-  have h2 := Finset.sum_le_sum h1
-  simp only [Finset.sum_const, Finset.card_univ, nsmul_eq_mul, mul_one] at h2
+  have h2 := sum_le_sum h1
+  simp only [sum_const, card_univ, nsmul_eq_mul, mul_one] at h2
   exact h2
 
 theorem supersat {A : V → V → ℤ} (h : Adm A) (q : ℤ) (hq : 32 ≤ q) (heven : Even q)
@@ -724,7 +714,7 @@ theorem supersat {A : V → V → ℤ} (h : Adm A) (q : ℤ) (hq : 32 ≤ q) (he
   have hK := ineqK h q heven (by omega) hc hE
   have hM := sum_alp_mf_nonneg h q
   have hσ : 0 ≤ ∑ v, alp A q v * sv A q v := by
-    refine Finset.sum_nonneg fun v _ => ?_
+    refine sum_nonneg fun v _ => ?_
     rcases lam_cases A q v with ⟨hs, hla, hal⟩ | ⟨hs, hla, hal⟩ | ⟨hs, hla, hal⟩
     · rw [hal]
       simp
@@ -736,9 +726,9 @@ theorem supersat {A : V → V → ℤ} (h : Adm A) (q : ℤ) (hq : 32 ≤ q) (he
   rw [hc] at h9
   exact arith q (∑ v, alp A q v) (∑ v, alp A q v * sv A q v) (∑ v, lam A q v)
     (∑ v, pf A v) (∑ v, alp A q v * lf A q v) hq
-    (Finset.sum_nonneg fun v _ => pf_nonneg A v) hcon
-    (Finset.sum_nonneg fun v _ => alp_nonneg A q v) hσ
-    (Finset.sum_nonneg fun v _ => lam_nonneg A q v)
+    (sum_nonneg fun v _ => pf_nonneg A v) hcon
+    (sum_nonneg fun v _ => alp_nonneg A q v) hσ
+    (sum_nonneg fun v _ => lam_nonneg A q v)
     (by linarith) (ineqC8 h q heven (by omega) hc hE) (ineqC10 h q hc hE)
     (ineqC5 h q (by omega) hc hE) (ineqC7 h q) h9
 
@@ -753,7 +743,7 @@ def adjM (G : SimpleGraph V) [DecidableRel G.Adj] (v u : V) : ℤ := if G.Adj v 
 
 /-- Common neighbours. -/
 def cn (G : SimpleGraph V) [DecidableRel G.Adj] (v x : V) : Finset V :=
-  Finset.univ.filter fun u => G.Adj v u ∧ G.Adj x u
+  univ.filter fun u => G.Adj v u ∧ G.Adj x u
 
 theorem adm_adjM (G : SimpleGraph V) [DecidableRel G.Adj] : Adm (adjM G) where
   h01 := fun v u => by
@@ -773,14 +763,14 @@ theorem adm_adjM (G : SimpleGraph V) [DecidableRel G.Adj] : Adm (adjM G) where
 theorem dg_adjM (G : SimpleGraph V) [DecidableRel G.Adj] (v : V) :
     dg (adjM G) v = (G.degree v : ℤ) := by
   unfold dg adjM
-  rw [Finset.sum_boole, ← SimpleGraph.card_neighborFinset_eq_degree,
+  rw [sum_boole, ← SimpleGraph.card_neighborFinset_eq_degree,
     SimpleGraph.neighborFinset_eq_filter]
 
 theorem sum_dg_adjM (G : SimpleGraph V) [DecidableRel G.Adj] :
     ∑ v, dg (adjM G) v = 2 * (G.edgeFinset.card : ℤ) := by
   have h1 : ∑ v, dg (adjM G) v = ((∑ v, G.degree v : ℕ) : ℤ) := by
     rw [Nat.cast_sum]
-    exact Finset.sum_congr rfl fun v _ => dg_adjM G v
+    exact sum_congr rfl fun v _ => dg_adjM G v
   rw [h1, SimpleGraph.sum_degrees_eq_twice_card_edges]
   push_cast
   rfl
@@ -788,8 +778,8 @@ theorem sum_dg_adjM (G : SimpleGraph V) [DecidableRel G.Adj] :
 theorem cdf_adjM (G : SimpleGraph V) [DecidableRel G.Adj] (v x : V) :
     cdf (adjM G) v x = ((cn G v x).card : ℤ) := by
   unfold cdf adjM cn
-  rw [← Finset.sum_boole]
-  refine Finset.sum_congr rfl fun u _ => ?_
+  rw [← sum_boole]
+  refine sum_congr rfl fun u _ => ?_
   by_cases h1 : G.Adj v u <;> by_cases h2 : G.Adj x u <;> simp [h1, h2]
 
 theorem aux_k (k : ℕ) : max ((k:ℤ) - 1) 0 ≤ ((k * k - k : ℕ) : ℤ) := by
@@ -824,30 +814,30 @@ theorem c4_inj {v c x c' : V} (h1 : v ≠ c) (h2 : v ≠ x) (h3 : v ≠ c') (h4 
 `256` times the number of four-cycles. -/
 theorem c4_count (G : SimpleGraph V) [DecidableRel G.Adj] :
     ∑ v, pf (adjM G) v ≤
-      256 * (({H' : G.Subgraph | Nonempty (H'.coe ≃g SimpleGraph.cycleGraph 4)}.ncard : ℕ) : ℤ) := by
+      256 * (({H' : G.Subgraph | Nonempty (H'.coe ≃g cycleGraph 4)}.ncard : ℕ) : ℤ) := by
   classical
-  obtain ⟨Q, hQ⟩ : ∃ Q : Finset (Σ _ : V × V, V × V), Q = (Finset.univ : Finset (V × V)).sigma
+  obtain ⟨Q, hQ⟩ : ∃ Q : Finset (Σ _ : V × V, V × V), Q = (univ : Finset (V × V)).sigma
       (fun p => if p.1 = p.2 then ∅ else (cn G p.1 p.2).offDiag) := ⟨_, rfl⟩
   have h1 : ∑ v, pf (adjM G) v ≤ (Q.card : ℤ) := by
-    rw [hQ, Finset.card_sigma]
+    rw [hQ, card_sigma]
     push_cast
     rw [Fintype.sum_prod_type]
-    refine Finset.sum_le_sum fun v _ => ?_
+    refine sum_le_sum fun v _ => ?_
     unfold pf
-    refine Finset.sum_le_sum fun x _ => ?_
+    refine sum_le_sum fun x _ => ?_
     dsimp only
     by_cases hx : x = v
     · subst hx
       simp
-    · rw [if_neg hx, if_neg (fun h => hx h.symm), cdf_adjM, Finset.offDiag_card]
+    · rw [if_neg hx, if_neg (fun h => hx h.symm), cdf_adjM, offDiag_card]
       exact aux_k _
-  obtain ⟨Cs, hCs⟩ : ∃ Cs : Finset G.Subgraph, Cs = (Set.toFinite
-      {H' : G.Subgraph | Nonempty (H'.coe ≃g SimpleGraph.cycleGraph 4)}).toFinset := ⟨_, rfl⟩
-  have hN : {H' : G.Subgraph | Nonempty (H'.coe ≃g SimpleGraph.cycleGraph 4)}.ncard = Cs.card := by
+  obtain ⟨Cs, hCs⟩ : ∃ Cs : Finset G.Subgraph, Cs = (toFinite
+      {H' : G.Subgraph | Nonempty (H'.coe ≃g cycleGraph 4)}).toFinset := ⟨_, rfl⟩
+  have hN : {H' : G.Subgraph | Nonempty (H'.coe ≃g cycleGraph 4)}.ncard = Cs.card := by
     rw [hCs]
     exact Set.ncard_eq_toFinset_card _ _
   obtain ⟨S, hS⟩ : ∃ S : G.Subgraph → Finset V,
-      S = fun H' => (Set.toFinite H'.verts).toFinset := ⟨_, rfl⟩
+      S = fun H' => (toFinite H'.verts).toFinset := ⟨_, rfl⟩
   obtain ⟨B, hB⟩ : ∃ B : G.Subgraph → Finset (Σ _ : V × V, V × V),
       B = fun H' => (S H' ×ˢ S H').sigma (fun _ => S H' ×ˢ S H') := ⟨_, rfl⟩
   have hScard : ∀ H' ∈ Cs, (S H').card = 4 := by
@@ -857,7 +847,7 @@ theorem c4_count (G : SimpleGraph V) [DecidableRel G.Adj] :
     have h4 : Nat.card H'.verts = 4 := by
       rw [Nat.card_congr e.toEquiv, Nat.card_fin]
     rw [hS]
-    show (Set.toFinite H'.verts).toFinset.card = 4
+    show (toFinite H'.verts).toFinset.card = 4
     rw [← Set.ncard_eq_toFinset_card, ← Nat.card_coe_set_eq]
     exact h4
   have hBcard : ∀ H' ∈ Cs, (B H').card ≤ 256 := by
@@ -865,36 +855,36 @@ theorem c4_count (G : SimpleGraph V) [DecidableRel G.Adj] :
     have h4 := hScard H' hH'
     rw [hB]
     show ((S H' ×ˢ S H').sigma (fun _ => S H' ×ˢ S H')).card ≤ 256
-    rw [Finset.card_sigma, Finset.sum_const, Finset.card_product, h4, smul_eq_mul]
+    rw [card_sigma, sum_const, card_product, h4, smul_eq_mul]
   have hsub : Q ⊆ Cs.biUnion B := by
     intro t ht
     obtain ⟨⟨v, x⟩, ⟨c, c'⟩⟩ := t
-    rw [hQ, Finset.mem_sigma] at ht
+    rw [hQ, mem_sigma] at ht
     obtain ⟨-, ht2⟩ := ht
     dsimp only at ht2
     by_cases hvx : v = x
     · rw [if_pos hvx] at ht2
-      exact absurd ht2 (Finset.notMem_empty _)
-    · rw [if_neg hvx, Finset.mem_offDiag] at ht2
+      exact absurd ht2 (notMem_empty _)
+    · rw [if_neg hvx, mem_offDiag] at ht2
       obtain ⟨hc, hc', hne⟩ := ht2
       dsimp only at hc hc' hne
       unfold cn at hc hc'
-      rw [Finset.mem_filter] at hc hc'
+      rw [mem_filter] at hc hc'
       obtain ⟨-, hvc, hxc⟩ := hc
       obtain ⟨-, hvc', hxc'⟩ := hc'
-      obtain ⟨f, hf⟩ : ∃ f : SimpleGraph.Copy (SimpleGraph.cycleGraph 4) G,
+      obtain ⟨f, hf⟩ : ∃ f : Copy (cycleGraph 4) G,
           ∀ a : Fin 4, f a = ![v, c, x, c'] a :=
         ⟨⟨⟨![v, c, x, c'], fun {a b} hab =>
-          c4_map_rel G hvc hxc.symm hxc' hvc'.symm a b (SimpleGraph.cycleGraph_adj.mp hab)⟩,
+          c4_map_rel G hvc hxc.symm hxc' hvc'.symm a b (cycleGraph_adj.mp hab)⟩,
           c4_inj (G.ne_of_adj hvc) hvx (G.ne_of_adj hvc') (G.ne_of_adj hxc).symm hne
             (G.ne_of_adj hxc')⟩, fun a => rfl⟩
-      rw [Finset.mem_biUnion]
+      rw [mem_biUnion]
       refine ⟨f.toSubgraph, ?_, ?_⟩
       · rw [hCs, Set.Finite.mem_toFinset]
         exact ⟨f.isoToSubgraph.symm⟩
       · have hm : ∀ a : Fin 4, f a ∈ S f.toSubgraph := fun a => by
           rw [hS]
-          show f a ∈ (Set.toFinite f.toSubgraph.verts).toFinset
+          show f a ∈ (toFinite f.toSubgraph.verts).toFinset
           rw [Set.Finite.mem_toFinset]
           exact ⟨a, trivial, rfl⟩
         have h0 := hm 0
@@ -905,15 +895,15 @@ theorem c4_count (G : SimpleGraph V) [DecidableRel G.Adj] :
         rw [hB]
         show (⟨(v, x), (c, c')⟩ : Σ _ : V × V, V × V) ∈
           (S f.toSubgraph ×ˢ S f.toSubgraph).sigma (fun _ => S f.toSubgraph ×ˢ S f.toSubgraph)
-        rw [Finset.mem_sigma, Finset.mem_product, Finset.mem_product]
+        rw [mem_sigma, mem_product, mem_product]
         exact ⟨⟨h0, h2'⟩, ⟨h1', h3'⟩⟩
   have h2 : Q.card ≤ Cs.card * 256 := by
-    calc Q.card ≤ (Cs.biUnion B).card := Finset.card_le_card hsub
-      _ ≤ ∑ H' ∈ Cs, (B H').card := Finset.card_biUnion_le
-      _ ≤ Cs.card • 256 := Finset.sum_le_card_nsmul _ _ _ hBcard
+    calc Q.card ≤ (Cs.biUnion B).card := card_le_card hsub
+      _ ≤ ∑ H' ∈ Cs, (B H').card := card_biUnion_le
+      _ ≤ Cs.card • 256 := sum_le_card_nsmul _ _ _ hBcard
       _ = Cs.card * 256 := smul_eq_mul _ _
   rw [hN]
-  have h3 : (Q.card : ℤ) ≤ (Cs.card : ℤ) * 256 := by exact_mod_cast h2
+  have h3 : (Q.card : ℤ) ≤ (Cs.card : ℤ) * 256 := mod_cast h2
   linarith
 
 end graph
@@ -929,17 +919,15 @@ def polG (F : Type*) [Field F] : SimpleGraph (Projectivization F (Fin 3 → F)) 
 theorem polG_adj (F : Type*) [Field F] (x y : Projectivization F (Fin 3 → F)) :
     (polG F).Adj x y ↔ x ≠ y ∧ Projectivization.orthogonal x y := Iff.rfl
 
-theorem polG_free (F : Type*) [Field F] : (SimpleGraph.cycleGraph 4).Free (polG F) := by
+theorem polG_free (F : Type*) [Field F] : (cycleGraph 4).Free (polG F) := by
   rintro ⟨f⟩
   have hadj : ∀ a b : Fin 4, (a - b = 1 ∨ b - a = 1) → (polG F).Adj (f a) (f b) :=
-    fun a b hab => f.toHom.map_rel (SimpleGraph.cycleGraph_adj.mpr hab)
+    fun a b hab => f.toHom.map_rel (cycleGraph_adj.mpr hab)
   have h01 := ((polG_adj F _ _).mp (hadj 0 1 (by decide))).2
   have h21 := ((polG_adj F _ _).mp (hadj 2 1 (by decide))).2
   have h03 := ((polG_adj F _ _).mp (hadj 0 3 (by decide))).2
   have h23 := ((polG_adj F _ _).mp (hadj 2 3 (by decide))).2
-  rcases Configuration.ofField.eq_or_eq_of_orthogonal h01 h21 h03 h23 with h | h
-  · exact absurd (f.injective h) (by decide)
-  · exact absurd (f.injective h) (by decide)
+  rcases Configuration.ofField.eq_or_eq_of_orthogonal h01 h21 h03 h23 with h | h <;> exact absurd (f.injective h) (by decide)
 
 /-- In characteristic two, the absolute points of the standard polarity lie on one line. -/
 theorem abs_point (F : Type*) [Field F] [CharP F 2] (hj : (![1, 1, 1] : Fin 3 → F) ≠ 0)
@@ -962,7 +950,7 @@ theorem abs_point (F : Type*) [Field F] [CharP F 2] (hj : (![1, 1, 1] : Fin 3 �
 
 theorem polG_count (F : Type*) [Field F] [Finite F] [CharP F 2] (q : ℕ) (hq : Nat.card F = q) :
     q * (q + 1) ^ 2 ≤
-      2 * SimpleGraph.extremalNumber (q ^ 2 + q + 1) (SimpleGraph.cycleGraph 4) := by
+      2 * extremalNumber (q ^ 2 + q + 1) (cycleGraph 4) := by
   classical
   haveI : Fintype (Projectivization F (Fin 3 → F)) := Fintype.ofFinite _
   have hcard : Fintype.card (Projectivization F (Fin 3 → F)) = q ^ 2 + q + 1 := by
@@ -985,7 +973,7 @@ theorem polG_count (F : Type*) [Field F] [Finite F] [CharP F 2] (q : ℕ) (hq : 
     · exfalso
       nlinarith [Nat.mul_le_mul h.le h.le]
   have hline : ∀ x : Projectivization F (Fin 3 → F),
-      (Finset.univ.filter fun y : Projectivization F (Fin 3 → F) =>
+      (univ.filter fun y : Projectivization F (Fin 3 → F) =>
         Projectivization.orthogonal y x).card = q + 1 := by
     intro x
     have h1 : Nat.card {p : Projectivization F (Fin 3 → F) // Projectivization.orthogonal p x}
@@ -995,14 +983,14 @@ theorem polG_count (F : Type*) [Field F] [Finite F] [CharP F 2] (q : ℕ) (hq : 
     rw [hord, Nat.card_eq_fintype_card, Fintype.card_subtype] at h1
     exact h1
   have hN : ∀ x : Projectivization F (Fin 3 → F), (polG F).neighborFinset x =
-      (Finset.univ.filter fun y : Projectivization F (Fin 3 → F) =>
+      (univ.filter fun y : Projectivization F (Fin 3 → F) =>
         Projectivization.orthogonal y x).erase x := by
     intro x
     ext y
-    rw [SimpleGraph.mem_neighborFinset, Finset.mem_erase, Finset.mem_filter, polG_adj]
+    rw [SimpleGraph.mem_neighborFinset, mem_erase, mem_filter, polG_adj]
     constructor
     · intro h
-      exact ⟨h.1.symm, Finset.mem_univ _, Projectivization.orthogonal_comm.mp h.2⟩
+      exact ⟨h.1.symm, mem_univ _, Projectivization.orthogonal_comm.mp h.2⟩
     · intro h
       exact ⟨h.1.symm, Projectivization.orthogonal_comm.mp h.2.2⟩
   have hdeg : ∀ x : Projectivization F (Fin 3 → F),
@@ -1011,15 +999,15 @@ theorem polG_count (F : Type*) [Field F] [Finite F] [CharP F 2] (q : ℕ) (hq : 
     have h0 := hline x
     rw [← SimpleGraph.card_neighborFinset_eq_degree, hN x]
     by_cases hxx : Projectivization.orthogonal x x
-    · have h3 := Finset.card_erase_of_mem (show x ∈ (Finset.univ.filter
+    · have h3 := card_erase_of_mem (show x ∈ (univ.filter
         fun y : Projectivization F (Fin 3 → F) => Projectivization.orthogonal y x) from by
-          rw [Finset.mem_filter]
-          exact ⟨Finset.mem_univ _, hxx⟩)
+          rw [mem_filter]
+          exact ⟨mem_univ _, hxx⟩)
       rw [if_pos hxx]
       omega
-    · have h3 := Finset.erase_eq_of_notMem (show x ∉ (Finset.univ.filter
+    · have h3 := erase_eq_of_notMem (show x ∉ (univ.filter
         fun y : Projectivization F (Fin 3 → F) => Projectivization.orthogonal y x) from by
-          rw [Finset.mem_filter]
+          rw [mem_filter]
           exact fun h => hxx h.2)
       rw [if_neg hxx, h3]
       omega
@@ -1027,18 +1015,18 @@ theorem polG_count (F : Type*) [Field F] [Finite F] [CharP F 2] (q : ℕ) (hq : 
     intro h
     have h1 := congrFun h 0
     simp at h1
-  have habs : (Finset.univ.filter fun x : Projectivization F (Fin 3 → F) =>
+  have habs : (univ.filter fun x : Projectivization F (Fin 3 → F) =>
       Projectivization.orthogonal x x).card ≤ q + 1 := by
     rw [← hline (Projectivization.mk F ![1, 1, 1] hj)]
-    apply Finset.card_le_card
+    apply card_le_card
     intro x hx
-    rw [Finset.mem_filter] at hx ⊢
+    rw [mem_filter] at hx ⊢
     exact ⟨hx.1, abs_point F hj x hx.2⟩
   have hsum : ∑ x : Projectivization F (Fin 3 → F), (polG F).degree x
-      + (Finset.univ.filter fun x : Projectivization F (Fin 3 → F) =>
+      + (univ.filter fun x : Projectivization F (Fin 3 → F) =>
           Projectivization.orthogonal x x).card = (q ^ 2 + q + 1) * (q + 1) := by
-    rw [Finset.card_filter, ← Finset.sum_add_distrib, Finset.sum_congr rfl (fun x _ => hdeg x),
-      Finset.sum_const, Finset.card_univ, hcard, smul_eq_mul]
+    rw [card_filter, ← sum_add_distrib, sum_congr rfl (fun x _ => hdeg x),
+      sum_const, card_univ, hcard, smul_eq_mul]
   have hedges := SimpleGraph.sum_degrees_eq_twice_card_edges (polG F)
   have hex := SimpleGraph.card_edgeFinset_le_extremalNumber (polG_free F)
   rw [hcard] at hex
@@ -1049,7 +1037,7 @@ theorem polG_count (F : Type*) [Field F] [Finite F] [CharP F 2] (q : ℕ) (hq : 
 /-- The polarity graph gives `ex(q² + q + 1, C₄) ≥ q (q + 1)² / 2` for `q = 2 ^ k`. -/
 theorem polarity_lower (k : ℕ) (hk : k ≠ 0) :
     2 ^ k * (2 ^ k + 1) ^ 2 ≤
-      2 * SimpleGraph.extremalNumber ((2 ^ k) ^ 2 + 2 ^ k + 1) (SimpleGraph.cycleGraph 4) :=
+      2 * extremalNumber ((2 ^ k) ^ 2 + 2 ^ k + 1) (cycleGraph 4) :=
   polG_count (GaloisField 2 k) (2 ^ k) (GaloisField.card 2 k hk)
 
 end polarity
@@ -1058,28 +1046,28 @@ section final
 
 theorem main_bound (q : ℕ) (hq : ∃ k, q = 2 ^ k) (G : SimpleGraph (Fin (q ^ 2 + q + 1)))
     [DecidableRel G.Adj]
-    (hG : SimpleGraph.extremalNumber (q ^ 2 + q + 1) (SimpleGraph.cycleGraph 4)
+    (hG : extremalNumber (q ^ 2 + q + 1) (cycleGraph 4)
       < G.edgeFinset.card) :
     (q : ℤ) + 1 ≤ 4096 *
-      (({H' : G.Subgraph | Nonempty (H'.coe ≃g SimpleGraph.cycleGraph 4)}.ncard : ℕ) : ℤ) := by
+      (({H' : G.Subgraph | Nonempty (H'.coe ≃g cycleGraph 4)}.ncard : ℕ) : ℤ) := by
   obtain ⟨k, rfl⟩ := hq
-  have hcont : SimpleGraph.IsContained (SimpleGraph.cycleGraph 4) G :=
+  have hcont : SimpleGraph.IsContained (cycleGraph 4) G :=
     SimpleGraph.IsContained.of_extremalNumber_lt_card_edgeFinset (by
       rw [Fintype.card_fin]
       exact hG)
   obtain ⟨f⟩ := hcont
-  have hpos : 0 < {H' : G.Subgraph | Nonempty (H'.coe ≃g SimpleGraph.cycleGraph 4)}.ncard :=
-    (Set.ncard_pos (Set.toFinite _)).mpr ⟨f.toSubgraph, ⟨f.isoToSubgraph.symm⟩⟩
+  have hpos : 0 < {H' : G.Subgraph | Nonempty (H'.coe ≃g cycleGraph 4)}.ncard :=
+    (Set.ncard_pos (toFinite _)).mpr ⟨f.toSubgraph, ⟨f.isoToSubgraph.symm⟩⟩
   obtain ⟨N, hN⟩ : ∃ N : ℕ,
-      N = {H' : G.Subgraph | Nonempty (H'.coe ≃g SimpleGraph.cycleGraph 4)}.ncard := ⟨_, rfl⟩
+      N = {H' : G.Subgraph | Nonempty (H'.coe ≃g cycleGraph 4)}.ncard := ⟨_, rfl⟩
   rw [← hN] at hpos ⊢
   rcases Nat.lt_or_ge k 5 with hk | hk
   · have h1 : 2 ^ k ≤ 2 ^ 4 := Nat.pow_le_pow_right (by norm_num) (by omega)
-    have h2 : ((2 ^ k : ℕ) : ℤ) ≤ 16 := by exact_mod_cast h1
-    have h3 : (1 : ℤ) ≤ N := by exact_mod_cast hpos
+    have h2 : ((2 ^ k : ℕ) : ℤ) ≤ 16 := mod_cast h1
+    have h3 : (1 : ℤ) ≤ N := mod_cast hpos
     linarith
   · have h1 : 2 ^ 5 ≤ 2 ^ k := Nat.pow_le_pow_right (by norm_num) hk
-    have h32 : (32 : ℤ) ≤ ((2 ^ k : ℕ) : ℤ) := by exact_mod_cast h1
+    have h32 : (32 : ℤ) ≤ ((2 ^ k : ℕ) : ℤ) := mod_cast h1
     have heven : Even ((2 ^ k : ℕ) : ℤ) := by
       obtain ⟨j, rfl⟩ : ∃ j, k = j + 1 := ⟨k - 1, by omega⟩
       exact ⟨((2 ^ j : ℕ) : ℤ), by push_cast; ring⟩
@@ -1106,13 +1094,13 @@ theorem OMA.solution : type_of% @Erdos60.erdos_60.variants.he_ma_yang := by
   refine ⟨1 / 4096, by norm_num, ?_⟩
   intro q hq G _ hG
   have h1 := HMY.main_bound q hq G hG
-  have h2 : Real.sqrt ((q : ℝ) ^ 2 + (q : ℝ) + 1) ≤ (q : ℝ) + 1 := by
+  have h2 : sqrt ((q : ℝ) ^ 2 + (q : ℝ) + 1) ≤ (q : ℝ) + 1 := by
     have h3 : (0 : ℝ) ≤ (q : ℝ) := Nat.cast_nonneg q
-    have h4 : Real.sqrt (((q : ℝ) + 1) ^ 2) = (q : ℝ) + 1 := Real.sqrt_sq (by linarith)
+    have h4 : sqrt (((q : ℝ) + 1) ^ 2) = (q : ℝ) + 1 := sqrt_sq (by linarith)
     rw [← h4]
-    apply Real.sqrt_le_sqrt
+    apply sqrt_le_sqrt
     nlinarith
   have h5 : ((q : ℝ) + 1) ≤ 4096 *
-      (({H' : G.Subgraph | Nonempty (H'.coe ≃g SimpleGraph.cycleGraph 4)}.ncard : ℕ) : ℝ) := by
-    exact_mod_cast h1
+      (({H' : G.Subgraph | Nonempty (H'.coe ≃g cycleGraph 4)}.ncard : ℕ) : ℝ) :=
+    mod_cast h1
   linarith
