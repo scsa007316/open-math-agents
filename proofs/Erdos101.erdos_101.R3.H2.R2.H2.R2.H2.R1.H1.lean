@@ -1,10 +1,9 @@
 import OMAReductions.R_Erdos101_erdos_101_R3_H2_R2_H2_R2_H2_R1
+open Finset
 
 -- Step Erdos101.erdos_101.R3.H2.R2.H2.R3.H2.R1.H1: hypothesis H1 of reduction Erdos101.erdos_101.R3.H2.R2.H2.R3.H2.R1
--- Credit: @rossallandahl
 -- Reuses the complete proof in PR #62280 at cdf1705a4fd39d7c3d8a6498c5d9e55ff960c574.
 -- Reparameterizing through the two equal-coordinate witnesses follows the line-determination
--- approach in the current proof by @DPS0340 (#49659). The ancestor's four_card and
 -- Finset.biUnion_subset replace duplicate cardinality and inclusion proofs.
 -- H1 := ∀ S : Finset ℝ², ∀ A : Finset (AffineSubspace ℝ ℝ²),     (∀ L ∈ A, L ∈ linesWithPointsFor 4 (S : Set ℝ²)) →     4 * (A.filter (fun L => ∃ p ∈ S, ∃ q ∈ S, p ∈ L ∧ q ∈ L ∧ p ≠ q ∧ p 0 = q 0)).card ≤ S.card
 
@@ -22,20 +21,13 @@ lemma OMA.axis_level (a b : ℝ²)
     intro r i
     simp [AffineMap.lineMap_apply]
     ring
-  have hd : q 0 - p 0 = 0 := sub_eq_zero.mpr hpq.symm
-  have hu : q 1 - p 1 ≠ 0 := by
-    intro h0
-    apply hne
-    ext i
-    fin_cases i
-    · exact hpq
-    · exact (sub_eq_zero.mp h0).symm
+  have hd : q 0 - p 0 = 0 := sub_eq_zero.2 hpq.symm
+  have hu : q 1 - p 1 ≠ 0 := fun h0 => hne (by ext i; fin_cases i; exacts [hpq, (sub_eq_zero.1 h0).symm])
   refine ⟨p 0, fun x => ?_⟩
   rw [mem_affineSpan_pair_iff_exists_lineMap_eq]
   constructor
   · rintro ⟨r, rfl⟩
-    simp only [hco]
-    rw [hd]
+    simp only [hco, hd]
     ring
   · intro hx
     refine ⟨(x 1 - p 1) / (q 1 - p 1), ?_⟩
@@ -62,26 +54,22 @@ theorem OMA.solution : OMA.R_Erdos101_erdos_101_R3_H2_R2_H2_R2_H2_R1.H1 := by
       obtain ⟨hLA, p, -, q, -, hrest⟩ := hB L hL
       obtain ⟨⟨a, -, b, -, -, rfl⟩, -⟩ := hA L hLA
       exact OMA.axis_level a b ⟨p, q, hrest⟩
-    have hfour : ∀ L ∈ B, (S.filter (fun x => x ∈ L)).card = 4 := by
-      intro L hL
-      exact OMA.R_Erdos101_erdos_101_R3_H2_R2.four_card (hA L (hB L hL).1)
+    have hfour : ∀ L ∈ B, (S.filter (fun x => x ∈ L)).card = 4 := fun L hL =>
+      OMA.R_Erdos101_erdos_101_R3_H2_R2.four_card (hA L (hB L hL).1)
     have hdisj : ∀ L ∈ B, ∀ L' ∈ B, L ≠ L' →
         Disjoint (S.filter (fun x => x ∈ L)) (S.filter (fun x => x ∈ L')) := by
       intro L hL L' hL' hne
-      rw [Finset.disjoint_left]
+      rw [disjoint_left]
       intro x hx hx'
       apply hne
       obtain ⟨c, hc⟩ := hlev L hL
       obtain ⟨c', hc'⟩ := hlev L' hL'
-      have h1 := (hc x).mp (Finset.mem_filter.mp hx).2
-      have h2 := (hc' x).mp (Finset.mem_filter.mp hx').2
-      have hcc : c = c' := h1.symm.trans h2
       ext y
-      rw [hc, hc', hcc]
-    have hsub : B.biUnion (fun L => S.filter (fun x => x ∈ L)) ⊆ S := by
-      exact Finset.biUnion_subset.mpr (fun _ _ => Finset.filter_subset _ _)
-    have hcard := Finset.card_le_card hsub
-    rw [Finset.card_biUnion hdisj, Finset.sum_congr rfl hfour, Finset.sum_const,
+      rw [hc, hc', ((hc x).1 (mem_filter.1 hx).2).symm.trans ((hc' x).1 (mem_filter.1 hx').2)]
+    have hsub : B.biUnion (fun L => S.filter (fun x => x ∈ L)) ⊆ S :=
+      biUnion_subset.2 (fun _ _ => filter_subset _ _)
+    have hcard := card_le_card hsub
+    rw [card_biUnion hdisj, sum_congr rfl hfour, sum_const,
       smul_eq_mul] at hcard
     omega
-  exact key _ (fun L hL => Finset.mem_filter.mp hL)
+  exact key _ (fun L hL => mem_filter.1 hL)

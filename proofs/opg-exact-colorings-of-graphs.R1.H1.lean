@@ -1,6 +1,6 @@
 import OMAReductions.R_opg_exact_colorings_of_graphs_R1
+open Set
 
--- Credit: @longvvy
 
 open Filter OMA.S_opg_exact_colorings_of_graphs
 
@@ -23,20 +23,13 @@ private lemma monochromatic {c : ℕ} (col : Sym2 ℕ → Fin c) (k : Fin c)
     Nat.rec ⟨A, Set.Subset.rfl, hA⟩ (fun _ B => next B) n
   let a (n : ℕ) := pick ⟨(chain n).val, (chain n).property.2⟩
   have hmem (n : ℕ) : a n ∈ (chain n).val := hpick ⟨(chain n).val, (chain n).property.2⟩
-  have hnxt (n : ℕ) :
-      (chain (n + 1)).val = (chain n).val ∩ {y | col s(a n, y) = k} ∩ Set.Ioi (a n) :=
-    rfl
   have hanti : Antitone (fun n => (chain n).val) :=
-    antitone_nat_of_succ_le fun n => by
-      change (chain (n + 1)).val ⊆ (chain n).val
-      rw [hnxt]
-      exact fun _ hx => hx.1.1
+    antitone_nat_of_succ_le fun n _ hx => hx.1.1
   have hpair {i j : ℕ} (hij : i < j) : col s(a i, a j) = k ∧ a i < a j := by
-    have hj : a j ∈ (chain (i + 1)).val := hanti (Nat.succ_le_of_lt hij) (hmem j)
-    rw [hnxt] at hj
+    have hj : a j ∈ (chain (i + 1)).val := hanti hij (hmem j)
     exact ⟨hj.1.2, hj.2⟩
   have hstrict : StrictMono a := fun _ _ hij => (hpair hij).2
-  refine ⟨Set.range a, ?_, Set.infinite_range_of_injective hstrict.injective, ?_⟩
+  refine ⟨range a, ?_, infinite_range_of_injective hstrict.injective, ?_⟩
   · rintro _ ⟨i, rfl⟩
     exact (chain i).property.1 (hmem i)
   · rintro _ ⟨i, rfl⟩ _ ⟨j, rfl⟩ hne
@@ -48,8 +41,8 @@ private lemma monochromatic {c : ℕ} (col : Sym2 ℕ → Fin c) (k : Fin c)
 private lemma dominantColor {c : ℕ} (col : Sym2 ℕ → Fin c) :
     ∃ k : Fin c, {x | {y | col s(x, y) = k} ∈ hyperfilter ℕ} ∈ hyperfilter ℕ := by
   have hr (x : ℕ) : ∃ k : Fin c, ∀ᶠ y in hyperfilter ℕ, col s(x, y) = k :=
-    Ultrafilter.eventually_exists_iff.mp (Eventually.of_forall fun y => ⟨col s(x, y), rfl⟩)
-  exact Ultrafilter.eventually_exists_iff.mp (Eventually.of_forall hr)
+    Ultrafilter.eventually_exists_iff.1 (Eventually.of_forall fun y => ⟨col s(x, y), rfl⟩)
+  exact Ultrafilter.eventually_exists_iff.1 (Eventually.of_forall hr)
 
 theorem OMA.solution : OMA.R_opg_exact_colorings_of_graphs_R1.H1 := by
   intro c _ col _
@@ -59,11 +52,9 @@ theorem OMA.solution : OMA.R_opg_exact_colorings_of_graphs_R1.H1 := by
   have hc : colorsOn col S = {k} := by
     ext l
     constructor
-    · rintro ⟨x, hx, y, hy, hxy, hcolor⟩
-      exact (hcolor.symm.trans (hmono x hx y hy hxy))
-    · intro hl
+    · exact fun ⟨x, hx, y, hy, hxy, h⟩ => h.symm.trans (hmono x hx y hy hxy)
+    · rintro (rfl : l = k)
       obtain ⟨x, hx⟩ := hS.nonempty
       obtain ⟨y, hy, hyx⟩ := hS.nontrivial.exists_ne x
-      have hlk : l = k := hl
-      exact ⟨x, hx, y, hy, hyx.symm, (hmono x hx y hy hyx.symm).trans hlk.symm⟩
+      exact ⟨x, hx, y, hy, hyx.symm, hmono x hx y hy hyx.symm⟩
   simp [hc]

@@ -1,5 +1,6 @@
 import OMAReductions.R_oeis_a266787_R1
 import Mathlib
+open Finset
 
 -- Step oeis-a266787.R1.H2: the g.f., from the explicit Rule 61 rows (recurrence for n > 10, values for n <= 10).
 
@@ -31,26 +32,22 @@ def O (j : ℤ) : Bool := !decide (j = -1 ∨ j = 1 ∨ j = 2 ∨ j = 3)
 lemma key1 (j : ℤ) : rule (E (j - 1)) (E j) (E (j + 1)) = O j := by
   by_cases hlo : j ≤ -3
   · simp only [E, O]
-    rw [decide_eq_false (by omega), decide_eq_false (by omega), decide_eq_false (by omega),
-      decide_eq_false (by omega)]
+    repeat rw [decide_eq_false (by omega)]
     decide
   by_cases hhi : 7 ≤ j
   · simp only [E, O]
-    rw [decide_eq_false (by omega), decide_eq_false (by omega), decide_eq_false (by omega),
-      decide_eq_false (by omega)]
+    repeat rw [decide_eq_false (by omega)]
     decide
   interval_cases j <;> decide
 
 lemma key2 (j : ℤ) : rule (O (j - 1)) (O j) (O (j + 1)) = E (j + 1) := by
   by_cases hlo : j ≤ -3
   · simp only [E, O]
-    rw [decide_eq_false (by omega), decide_eq_false (by omega), decide_eq_false (by omega),
-      decide_eq_false (by omega)]
+    repeat rw [decide_eq_false (by omega)]
     decide
   by_cases hhi : 6 ≤ j
   · simp only [E, O]
-    rw [decide_eq_false (by omega), decide_eq_false (by omega), decide_eq_false (by omega),
-      decide_eq_false (by omega)]
+    repeat rw [decide_eq_false (by omega)]
     decide
   interval_cases j <;> decide
 
@@ -65,18 +62,19 @@ lemma base5 (i : ℤ) : state 5 i = O (i + 2) := by
     obtain ⟨h1, h2⟩ := h
     interval_cases i <;> decide
 
+lemma even_of (m : ℕ) (ih : ∀ i : ℤ, state (2 * m + 5) i = O (i + (m + 2 : ℕ))) (i : ℤ) :
+    state (2 * m + 6) i = E (i + (m + 3 : ℕ)) := by
+  rw [show 2 * m + 6 = (2 * m + 5) + 1 by omega, state_succ, ih, ih, ih]
+  have := key2 (i + (m + 2 : ℕ))
+  push_cast at this ⊢
+  rw [show i - 1 + (m + 2) = i + (m + 2) - 1 by ring,
+    show i + 1 + (m + 2) = i + (m + 2) + 1 by ring, this]
+  congr 1; ring
+
 lemma odd_form : ∀ m : ℕ, ∀ i : ℤ, state (2 * m + 5) i = O (i + (m + 2 : ℕ))
   | 0, i => by simpa using base5 i
   | m + 1, i => by
-      have ih := odd_form m
-      have hev : ∀ i : ℤ, state (2 * m + 6) i = E (i + (m + 3 : ℕ)) := by
-        intro i
-        rw [show 2 * m + 6 = (2 * m + 5) + 1 by omega, state_succ, ih, ih, ih]
-        have := key2 (i + (m + 2 : ℕ))
-        push_cast at this ⊢
-        rw [show i - 1 + (m + 2) = i + (m + 2) - 1 by ring,
-          show i + 1 + (m + 2) = i + (m + 2) + 1 by ring, this]
-        congr 1; ring
+      have hev := even_of m (odd_form m)
       rw [show 2 * (m + 1) + 5 = (2 * m + 6) + 1 by omega, state_succ, hev, hev, hev]
       have := key1 (i + (m + 3 : ℕ))
       push_cast at this ⊢
@@ -85,33 +83,28 @@ lemma odd_form : ∀ m : ℕ, ∀ i : ℤ, state (2 * m + 5) i = O (i + (m + 2 :
       congr 1
       try ring
 
-lemma even_form (m : ℕ) (i : ℤ) : state (2 * m + 6) i = E (i + (m + 3 : ℕ)) := by
-  rw [show 2 * m + 6 = (2 * m + 5) + 1 by omega, state_succ, odd_form, odd_form, odd_form]
-  have := key2 (i + (m + 2 : ℕ))
-  push_cast at this ⊢
-  rw [show i - 1 + (m + 2) = i + (m + 2) - 1 by ring,
-    show i + 1 + (m + 2) = i + (m + 2) + 1 by ring, this]
-  congr 1; ring
+lemma even_form (m : ℕ) (i : ℤ) : state (2 * m + 6) i = E (i + (m + 3 : ℕ)) :=
+  even_of m (odd_form m) i
 
 
 lemma a_int (n : ℕ) : (a n : ℤ) =
-    ∑ k ∈ Finset.range (2 * n + 1), if state n ((k : ℤ) - n) then (10 : ℤ) ^ (2 * n - k) else 0 := by
+    ∑ k ∈ range (2 * n + 1), if state n ((k : ℤ) - n) then (10 : ℤ) ^ (2 * n - k) else 0 := by
   unfold a; push_cast; rfl
 
 lemma even_val (m : ℕ) : (a (2 * m + 6) : ℤ) =
     10 ^ (3 * m + 9) + 10 ^ (3 * m + 8) + 10 ^ (3 * m + 7) + 10 ^ (3 * m + 6) + 10 ^ (3 * m + 4) := by
-  rw [a_int, ← Finset.sum_filter]
-  have hf : (Finset.range (2 * (2 * m + 6) + 1)).filter
+  rw [a_int, ← sum_filter]
+  have hf : (range (2 * (2 * m + 6) + 1)).filter
       (fun k : ℕ => state (2 * m + 6) ((k : ℤ) - ((2 * m + 6 : ℕ) : ℤ)) = true) =
       {m + 3, m + 4, m + 5, m + 6, m + 8} := by
     ext k
-    simp only [Finset.mem_filter, Finset.mem_range, Finset.mem_insert, Finset.mem_singleton,
+    simp only [mem_filter, mem_range, mem_insert, mem_singleton,
       even_form, E, decide_eq_true_eq]
     push_cast
     omega
   rw [hf]
-  rw [Finset.sum_insert (by simp), Finset.sum_insert (by simp), Finset.sum_insert (by simp),
-    Finset.sum_insert (by simp), Finset.sum_singleton]
+  repeat rw [sum_insert (by simp)]
+  rw [sum_singleton]
   rw [show 2 * (2 * m + 6) - (m + 3) = 3 * m + 9 by omega,
     show 2 * (2 * m + 6) - (m + 4) = 3 * m + 8 by omega,
     show 2 * (2 * m + 6) - (m + 5) = 3 * m + 7 by omega,
@@ -124,38 +117,38 @@ lemma odd_val (m : ℕ) : 9 * (a (2 * m + 5) : ℤ) =
       10 ^ (3 * m + 4)) := by
   rw [a_int]
   set N := 2 * (2 * m + 5) + 1
-  have htot := Finset.sum_filter_add_sum_filter_not (Finset.range N)
+  have htot := sum_filter_add_sum_filter_not (range N)
       (fun k : ℕ => state (2 * m + 5) ((k : ℤ) - ((2 * m + 5 : ℕ) : ℤ)) = true)
       (fun k : ℕ => (10 : ℤ) ^ (2 * (2 * m + 5) - k))
-  rw [Finset.sum_filter, Finset.sum_filter] at htot
-  have hsplit : (∑ k ∈ Finset.range N,
+  rw [sum_filter, sum_filter] at htot
+  have hsplit : (∑ k ∈ range N,
       if state (2 * m + 5) ((k : ℤ) - ((2 * m + 5 : ℕ) : ℤ)) = true then
         (10 : ℤ) ^ (2 * (2 * m + 5) - k) else 0) =
-      (∑ k ∈ Finset.range N, (10 : ℤ) ^ (2 * (2 * m + 5) - k)) -
-      ∑ k ∈ Finset.range N, if ¬ state (2 * m + 5) ((k : ℤ) - ((2 * m + 5 : ℕ) : ℤ)) = true then
+      (∑ k ∈ range N, (10 : ℤ) ^ (2 * (2 * m + 5) - k)) -
+      ∑ k ∈ range N, if ¬ state (2 * m + 5) ((k : ℤ) - ((2 * m + 5 : ℕ) : ℤ)) = true then
         (10 : ℤ) ^ (2 * (2 * m + 5) - k) else 0 := by
     rw [← htot]; ring
-  rw [hsplit, ← Finset.sum_filter]
-  have hf : (Finset.range N).filter
+  rw [hsplit, ← sum_filter]
+  have hf : (range N).filter
       (fun k : ℕ => ¬ state (2 * m + 5) ((k : ℤ) - ((2 * m + 5 : ℕ) : ℤ)) = true) =
       {m + 2, m + 4, m + 5, m + 6} := by
     ext k
-    simp only [N, Finset.mem_filter, Finset.mem_range, Finset.mem_insert, Finset.mem_singleton,
+    simp only [N, mem_filter, mem_range, mem_insert, mem_singleton,
       odd_form, O, Bool.not_eq_true', decide_eq_false_iff_not, not_not]
     push_cast
     omega
   rw [hf]
-  rw [Finset.sum_insert (by simp), Finset.sum_insert (by simp), Finset.sum_insert (by simp),
-    Finset.sum_singleton]
+  repeat rw [sum_insert (by simp)]
+  rw [sum_singleton]
   rw [show 2 * (2 * m + 5) - (m + 2) = 3 * m + 8 by omega,
     show 2 * (2 * m + 5) - (m + 4) = 3 * m + 6 by omega,
     show 2 * (2 * m + 5) - (m + 5) = 3 * m + 5 by omega,
     show 2 * (2 * m + 5) - (m + 6) = 3 * m + 4 by omega]
-  have hrefl : (∑ k ∈ Finset.range N, (10 : ℤ) ^ (2 * (2 * m + 5) - k)) =
-      ∑ k ∈ Finset.range N, (10 : ℤ) ^ k := by
-    rw [← Finset.sum_range_reflect]
-    refine Finset.sum_congr rfl fun k hk => ?_
-    rw [Finset.mem_range] at hk
+  have hrefl : (∑ k ∈ range N, (10 : ℤ) ^ (2 * (2 * m + 5) - k)) =
+      ∑ k ∈ range N, (10 : ℤ) ^ k := by
+    rw [← sum_range_reflect]
+    refine sum_congr rfl fun k hk => ?_
+    rw [mem_range] at hk
     congr 1; simp only [N] at hk ⊢; omega
   have hgeom := geom_sum_mul (10 : ℤ) N
   rw [hrefl]
@@ -170,15 +163,11 @@ lemma recur : ∀ n : ℕ, 10 < n →
   rcases Nat.even_or_odd n with ⟨k, hk⟩ | ⟨k, hk⟩
   · obtain ⟨m, rfl⟩ : ∃ m, k = m + 6 := ⟨k - 6, by omega⟩
     subst hk
-    have e0 := even_val (m + 3)
-    have e1 := even_val (m + 2)
-    have e2 := even_val (m + 1)
-    have e3 := even_val m
     rw [show m + 6 + (m + 6) = 2 * (m + 3) + 6 by ring,
       show 2 * (m + 3) + 6 - 2 = 2 * (m + 2) + 6 by omega,
       show 2 * (m + 3) + 6 - 4 = 2 * (m + 1) + 6 by omega,
       show 2 * (m + 3) + 6 - 6 = 2 * m + 6 by omega]
-    rw [e0, e1, e2, e3]
+    rw [even_val, even_val, even_val, even_val]
     ring
   · obtain ⟨m, rfl⟩ : ∃ m, k = m + 5 := ⟨k - 5, by omega⟩
     subst hk
@@ -240,8 +229,8 @@ theorem OMA.solution : OMA.R_oeis_a266787_R1.H2 := by
   obtain ⟨v0, v1, v2, v3, v4⟩ := small_vals
   by_cases hn : 10 < n
   · have r := recur n hn
-    have r' : (a n : ℚ) = 11001 * a (n - 2) - 10011000 * a (n - 4) + 10000000 * a (n - 6) := by
-      exact_mod_cast r
+    have r' : (a n : ℚ) = 11001 * a (n - 2) - 10011000 * a (n - 4) + 10000000 * a (n - 6) :=
+      mod_cast r
     rw [if_pos (by omega), if_pos (by omega), if_pos (by omega)]
     simp only [show n ≠ 0 by omega, show n ≠ 1 by omega, show n ≠ 2 by omega, show n ≠ 3 by omega,
       show n ≠ 4 by omega, show n ≠ 5 by omega, show n ≠ 6 by omega, show n ≠ 7 by omega,

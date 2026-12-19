@@ -1,7 +1,9 @@
 import OMAReductions.R_Arxiv_2607_06396_alon_tarsi_short_cycle_cover_R1_H2_R1_H1_R1_H1_R1_H1_R1_H1_R1_H4_R1_H2_R1_H2_R1_H2_R1
+open Fintype (card_coe)
+open Fin (natAdd)
+open List (not_mem_nil)
 
 /-!
-The (5,11) case. Credit to @chaselario, PR #267359, for the matching,
 cycle indexing, local colour and gluing arguments for (5,9), adapted here.
 Source: https://github.com/lefttosolve2/open-math-agents/pull/267359
 
@@ -32,20 +34,20 @@ lemma fromMatchings [Fintype V] [DecidableEq V] (G : SimpleGraph V) [DecidableRe
   let R (k) := G.edgeFinset \ M k
   have incident (k) {e : Sym2 V} {x : V} (he : e ∈ M k) (hx : x ∈ e) :
       e = s(x,t k x) := by
-    obtain ⟨y, _, rfl⟩ := mem_image.mp he
-    rcases Sym2.mem_iff.mp hx with rfl | rfl
+    obtain ⟨y, _, rfl⟩ := mem_image.1 he
+    rcases Sym2.mem_iff.1 hx with rfl | rfl
     · rfl
     · rw [hinv k, Sym2.eq_swap]
   have even (k x) : Even ((R k).filter (x∈·)).card := by
     have he : s(x,t k x) ∈ G.incidenceFinset x := by
       rw [G.incidenceFinset_eq_filter]
-      exact mem_filter.mpr ⟨mem_edgeFinset.mpr (had k x), by simp⟩
+      exact mem_filter.2 ⟨mem_edgeFinset.2 (had k x), by simp⟩
     have eq : (R k).filter (x∈·) = (G.incidenceFinset x).erase s(x,t k x) := by
       ext e
       rw [G.incidenceFinset_eq_filter, mem_erase, mem_filter, mem_filter, mem_sdiff]
       constructor
       · rintro ⟨⟨ha, hn⟩, hx⟩
-        exact ⟨fun h => hn (mem_image.mpr ⟨x,mem_univ _,h.symm⟩),ha,hx⟩
+        exact ⟨fun h => hn (mem_image.2 ⟨x,mem_univ _,h.symm⟩),ha,hx⟩
       · rintro ⟨hne, ha, hx⟩
         exact ⟨⟨ha,fun h => hne (incident k h hx)⟩,hx⟩
     rw [eq, card_erase_of_mem he, G.card_incidenceFinset_eq_degree, hreg]
@@ -55,13 +57,13 @@ lemma fromMatchings [Fintype V] [DecidableEq V] (G : SimpleGraph V) [DecidableRe
   intro e he
   by_cases h : e ∈ M 0
   · apply mem_union_right
-    refine mem_sdiff.mpr ⟨he, fun hm => ?_⟩
-    obtain ⟨x,_,rfl⟩ := mem_image.mp h
+    refine mem_sdiff.2 ⟨he, fun hm => ?_⟩
+    obtain ⟨x,_,rfl⟩ := mem_image.1 h
     have eq := incident 1 hm (show x ∈ s(x,t 0 x) by simp)
-    rcases Sym2.eq_iff.mp eq with heq | heq
+    rcases Sym2.eq_iff.1 eq with heq | heq
     · exact hneq x heq.2
     · exact (had 1 x).ne heq.1
-  · exact mem_union_left _ (mem_sdiff.mpr ⟨he,h⟩)
+  · exact mem_union_left _ (mem_sdiff.2 ⟨he,h⟩)
 
 /-- A local colouring chooses one of the two cycle neighbours or the
 mate. Agreement across each edge makes each colour an involution. -/
@@ -170,17 +172,7 @@ private lemma pat_3_1_4_2_6 : good 3 1 4 2 6 ∨ trapped 3 1 4 2 6 := by
 
 private lemma pat_3_1_4_2_7 : good 3 1 4 2 7 ∨ trapped 3 1 4 2 7 := by
   left; left
-  refine ⟨8, 5, 9, 10, ?_, by decide, ?_, ?_, ?_⟩
-  · unfold free; decide
-  · refine ⟨?_, ![1,0,2,1,0,1,2,0,2,1,2], ![0,2,1,0,2,2,0,1,1,0,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
-  · refine ⟨?_, ![1,2,1,2,1,2,1,2,0,1,2], ![0,0,0,0,0,0,0,0,1,2,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
-  · refine ⟨?_, ![2,1,0,2,1,2,1,0,2,1,0], ![1,0,2,1,0,0,0,2,1,0,2], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
+  refine ⟨8, 5, 9, 10, ?_, by decide, ⟨?_, ![1,0,2,1,0,1,2,0,2,1,2], ![0,2,1,0,2,2,0,1,1,0,0], ?_⟩, ⟨?_, ![1,2,1,2,1,2,1,2,0,1,2], ![0,0,0,0,0,0,0,0,1,2,0], ?_⟩, ⟨?_, ![2,1,0,2,1,2,1,0,2,1,0], ![1,0,2,1,0,0,0,2,1,0,2], ?_⟩⟩ <;> (try unfold admissible) <;> unfold free <;> decide
 
 private lemma pat_3_1_5_2_6 : good 3 1 5 2 6 ∨ trapped 3 1 5 2 6 := by
   refine .inr ⟨0, 6, 4, 3, ?_⟩
@@ -188,17 +180,7 @@ private lemma pat_3_1_5_2_6 : good 3 1 5 2 6 ∨ trapped 3 1 5 2 6 := by
 
 private lemma pat_3_1_5_2_7 : good 3 1 5 2 7 ∨ trapped 3 1 5 2 7 := by
   left; left
-  refine ⟨4, 6, 8, 10, ?_, by decide, ?_, ?_, ?_⟩
-  · unfold free; decide
-  · refine ⟨?_, ![1,0,1,2,0,1,0,1,2,1,2], ![0,2,2,0,1,2,2,2,0,0,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
-  · refine ⟨?_, ![2,0,1,2,0,2,1,0,1,2,1], ![0,1,2,0,1,1,0,2,2,0,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
-  · refine ⟨?_, ![2,1,2,0,2,1,2,1,2,1,0], ![1,0,0,1,1,0,0,0,0,0,2], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
+  refine ⟨4, 6, 8, 10, ?_, by decide, ⟨?_, ![1,0,1,2,0,1,0,1,2,1,2], ![0,2,2,0,1,2,2,2,0,0,0], ?_⟩, ⟨?_, ![2,0,1,2,0,2,1,0,1,2,1], ![0,1,2,0,1,1,0,2,2,0,0], ?_⟩, ⟨?_, ![2,1,2,0,2,1,2,1,2,1,0], ![1,0,0,1,1,0,0,0,0,0,2], ?_⟩⟩ <;> (try unfold admissible) <;> unfold free <;> decide
 
 private lemma pat_3_1_6_2_5 : good 3 1 6 2 5 ∨ trapped 3 1 6 2 5 := by
   refine .inr ⟨0, 6, 4, 3, ?_⟩
@@ -206,129 +188,39 @@ private lemma pat_3_1_6_2_5 : good 3 1 6 2 5 ∨ trapped 3 1 6 2 5 := by
 
 private lemma pat_3_1_6_2_7 : good 3 1 6 2 7 ∨ trapped 3 1 6 2 7 := by
   left; left
-  refine ⟨8, 5, 9, 10, ?_, by decide, ?_, ?_, ?_⟩
-  · unfold free; decide
-  · refine ⟨?_, ![1,0,1,2,1,0,1,0,2,1,2], ![0,2,2,0,0,2,2,2,1,0,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
-  · refine ⟨?_, ![1,2,1,2,1,2,1,2,0,1,2], ![0,0,0,0,0,0,0,0,1,2,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
-  · refine ⟨?_, ![2,1,0,2,1,2,1,0,2,1,0], ![1,0,2,1,0,0,0,2,1,0,2], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
+  refine ⟨8, 5, 9, 10, ?_, by decide, ⟨?_, ![1,0,1,2,1,0,1,0,2,1,2], ![0,2,2,0,0,2,2,2,1,0,0], ?_⟩, ⟨?_, ![1,2,1,2,1,2,1,2,0,1,2], ![0,0,0,0,0,0,0,0,1,2,0], ?_⟩, ⟨?_, ![2,1,0,2,1,2,1,0,2,1,0], ![1,0,2,1,0,0,0,2,1,0,2], ?_⟩⟩ <;> (try unfold admissible) <;> unfold free <;> decide
 
 private lemma pat_3_1_5_4_7 : good 3 1 5 4 7 ∨ trapped 3 1 5 4 7 := by
   left; left
-  refine ⟨2, 6, 8, 10, ?_, by decide, ?_, ?_, ?_⟩
-  · unfold free; decide
-  · refine ⟨?_, ![2,0,2,1,2,0,1,2,1,2,1], ![0,1,1,0,0,1,2,0,0,0,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
-  · refine ⟨?_, ![2,0,2,1,0,2,1,0,1,2,1], ![0,1,1,0,2,1,0,2,2,0,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
-  · refine ⟨?_, ![1,2,0,1,2,1,2,1,2,1,0], ![2,0,1,2,0,0,0,0,0,0,2], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
+  refine ⟨2, 6, 8, 10, ?_, by decide, ⟨?_, ![2,0,2,1,2,0,1,2,1,2,1], ![0,1,1,0,0,1,2,0,0,0,0], ?_⟩, ⟨?_, ![2,0,2,1,0,2,1,0,1,2,1], ![0,1,1,0,2,1,0,2,2,0,0], ?_⟩, ⟨?_, ![1,2,0,1,2,1,2,1,2,1,0], ![2,0,1,2,0,0,0,0,0,0,2], ?_⟩⟩ <;> (try unfold admissible) <;> unfold free <;> decide
 
 private lemma pat_3_1_5_4_8 : good 3 1 5 4 8 ∨ trapped 3 1 5 4 8 := by
   left; left
-  refine ⟨2, 6, 7, 9, ?_, by decide, ?_, ?_, ?_⟩
-  · unfold free; decide
-  · refine ⟨?_, ![2,0,2,1,2,0,1,2,1,2,1], ![0,1,1,0,0,1,2,0,0,0,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
-  · refine ⟨?_, ![2,0,2,1,0,2,1,0,1,2,1], ![0,1,1,0,2,1,0,2,2,0,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
-  · refine ⟨?_, ![1,0,2,1,0,1,2,1,0,1,2], ![0,2,1,0,2,2,0,0,2,2,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
+  refine ⟨2, 6, 7, 9, ?_, by decide, ⟨?_, ![2,0,2,1,2,0,1,2,1,2,1], ![0,1,1,0,0,1,2,0,0,0,0], ?_⟩, ⟨?_, ![2,0,2,1,0,2,1,0,1,2,1], ![0,1,1,0,2,1,0,2,2,0,0], ?_⟩, ⟨?_, ![1,0,2,1,0,1,2,1,0,1,2], ![0,2,1,0,2,2,0,0,2,2,0], ?_⟩⟩ <;> (try unfold admissible) <;> unfold free <;> decide
 
 private lemma pat_3_1_5_4_9 : good 3 1 5 4 9 ∨ trapped 3 1 5 4 9 := by
   left; left
-  refine ⟨2, 6, 8, 10, ?_, by decide, ?_, ?_, ?_⟩
-  · unfold free; decide
-  · refine ⟨?_, ![2,0,2,1,2,0,1,2,1,2,1], ![0,1,1,0,0,1,2,0,0,0,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
-  · refine ⟨?_, ![1,0,2,1,0,1,2,1,0,1,2], ![0,2,1,0,2,2,0,0,2,2,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
-  · refine ⟨?_, ![2,0,2,1,0,2,1,2,1,0,1], ![0,1,1,0,2,1,0,0,0,2,2], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
+  refine ⟨2, 6, 8, 10, ?_, by decide, ⟨?_, ![2,0,2,1,2,0,1,2,1,2,1], ![0,1,1,0,0,1,2,0,0,0,0], ?_⟩, ⟨?_, ![1,0,2,1,0,1,2,1,0,1,2], ![0,2,1,0,2,2,0,0,2,2,0], ?_⟩, ⟨?_, ![2,0,2,1,0,2,1,2,1,0,1], ![0,1,1,0,2,1,0,0,0,2,2], ?_⟩⟩ <;> (try unfold admissible) <;> unfold free <;> decide
 
 private lemma pat_3_1_6_4_7 : good 3 1 6 4 7 ∨ trapped 3 1 6 4 7 := by
   left; left
-  refine ⟨8, 5, 9, 10, ?_, by decide, ?_, ?_, ?_⟩
-  · unfold free; decide
-  · refine ⟨?_, ![1,2,1,2,0,1,2,0,2,1,2], ![0,0,0,0,1,2,0,1,1,0,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
-  · refine ⟨?_, ![1,2,1,2,1,2,1,2,0,1,2], ![0,0,0,0,0,0,0,0,1,2,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
-  · refine ⟨?_, ![2,1,2,0,2,1,2,0,2,1,0], ![1,0,0,1,1,0,0,1,1,0,2], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
+  refine ⟨8, 5, 9, 10, ?_, by decide, ⟨?_, ![1,2,1,2,0,1,2,0,2,1,2], ![0,0,0,0,1,2,0,1,1,0,0], ?_⟩, ⟨?_, ![1,2,1,2,1,2,1,2,0,1,2], ![0,0,0,0,0,0,0,0,1,2,0], ?_⟩, ⟨?_, ![2,1,2,0,2,1,2,0,2,1,0], ![1,0,0,1,1,0,0,1,1,0,2], ?_⟩⟩ <;> (try unfold admissible) <;> unfold free <;> decide
 
 private lemma pat_3_1_6_4_8 : good 3 1 6 4 8 ∨ trapped 3 1 6 4 8 := by
   left; left
-  refine ⟨2, 5, 7, 10, ?_, by decide, ?_, ?_, ?_⟩
-  · unfold free; decide
-  · refine ⟨?_, ![0,2,0,2,1,0,2,1,2,1,2], ![1,1,1,1,0,2,1,0,0,0,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
-  · refine ⟨?_, ![1,0,2,1,2,1,0,1,2,1,2], ![0,2,1,0,0,0,2,2,0,0,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
-  · refine ⟨?_, ![1,2,0,1,2,1,2,1,2,1,0], ![2,0,1,2,0,0,0,0,0,0,2], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
+  refine ⟨2, 5, 7, 10, ?_, by decide, ⟨?_, ![0,2,0,2,1,0,2,1,2,1,2], ![1,1,1,1,0,2,1,0,0,0,0], ?_⟩, ⟨?_, ![1,0,2,1,2,1,0,1,2,1,2], ![0,2,1,0,0,0,2,2,0,0,0], ?_⟩, ⟨?_, ![1,2,0,1,2,1,2,1,2,1,0], ![2,0,1,2,0,0,0,0,0,0,2], ?_⟩⟩ <;> (try unfold admissible) <;> unfold free <;> decide
 
 private lemma pat_3_1_6_4_9 : good 3 1 6 4 9 ∨ trapped 3 1 6 4 9 := by
   left; left
-  refine ⟨2, 5, 7, 10, ?_, by decide, ?_, ?_, ?_⟩
-  · unfold free; decide
-  · refine ⟨?_, ![0,2,0,2,1,0,2,1,2,1,2], ![1,1,1,1,0,2,1,0,0,0,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
-  · refine ⟨?_, ![1,0,2,1,2,1,0,1,2,1,2], ![0,2,1,0,0,0,2,2,0,0,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
-  · refine ⟨?_, ![1,2,0,1,2,1,2,1,2,1,0], ![2,0,1,2,0,0,0,0,0,0,2], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
+  refine ⟨2, 5, 7, 10, ?_, by decide, ⟨?_, ![0,2,0,2,1,0,2,1,2,1,2], ![1,1,1,1,0,2,1,0,0,0,0], ?_⟩, ⟨?_, ![1,0,2,1,2,1,0,1,2,1,2], ![0,2,1,0,0,0,2,2,0,0,0], ?_⟩, ⟨?_, ![1,2,0,1,2,1,2,1,2,1,0], ![2,0,1,2,0,0,0,0,0,0,2], ?_⟩⟩ <;> (try unfold admissible) <;> unfold free <;> decide
 
 private lemma pat_3_1_4_5_8 : good 3 1 4 5 8 ∨ trapped 3 1 4 5 8 := by
   left; left
-  refine ⟨2, 7, 9, 10, ?_, by decide, ?_, ?_, ?_⟩
-  · unfold free; decide
-  · refine ⟨?_, ![1,0,2,1,0,2,1,0,2,1,2], ![0,2,1,0,2,1,0,2,1,0,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
-  · refine ⟨?_, ![1,0,2,1,0,2,1,2,0,1,2], ![0,2,1,0,2,1,0,0,1,2,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
-  · refine ⟨?_, ![2,0,2,0,2,1,2,1,2,1,0], ![1,1,1,1,1,0,0,0,0,0,2], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
+  refine ⟨2, 7, 9, 10, ?_, by decide, ⟨?_, ![1,0,2,1,0,2,1,0,2,1,2], ![0,2,1,0,2,1,0,2,1,0,0], ?_⟩, ⟨?_, ![1,0,2,1,0,2,1,2,0,1,2], ![0,2,1,0,2,1,0,0,1,2,0], ?_⟩, ⟨?_, ![2,0,2,0,2,1,2,1,2,1,0], ![1,1,1,1,1,0,0,0,0,0,2], ?_⟩⟩ <;> (try unfold admissible) <;> unfold free <;> decide
 
 private lemma pat_3_1_4_5_9 : good 3 1 4 5 9 ∨ trapped 3 1 4 5 9 := by
   left; left
-  refine ⟨6, 7, 8, 10, ?_, by decide, ?_, ?_, ?_⟩
-  · unfold free; decide
-  · refine ⟨?_, ![1,2,1,2,1,2,0,1,2,1,2], ![0,0,0,0,0,0,1,2,0,0,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
-  · refine ⟨?_, ![2,1,2,1,2,0,2,1,0,2,1], ![0,0,0,0,0,1,1,0,2,1,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
-  · refine ⟨?_, ![2,1,2,1,2,0,2,1,2,0,1], ![0,0,0,0,0,1,1,0,0,1,2], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
+  refine ⟨6, 7, 8, 10, ?_, by decide, ⟨?_, ![1,2,1,2,1,2,0,1,2,1,2], ![0,0,0,0,0,0,1,2,0,0,0], ?_⟩, ⟨?_, ![2,1,2,1,2,0,2,1,0,2,1], ![0,0,0,0,0,1,1,0,2,1,0], ?_⟩, ⟨?_, ![2,1,2,1,2,0,2,1,2,0,1], ![0,0,0,0,0,1,1,0,0,1,2], ?_⟩⟩ <;> (try unfold admissible) <;> unfold free <;> decide
 
 private lemma pat_3_1_4_5_10 : good 3 1 4 5 10 ∨ trapped 3 1 4 5 10 := by
   refine .inr ⟨0, 4, 2, 3, ?_⟩
@@ -336,185 +228,55 @@ private lemma pat_3_1_4_5_10 : good 3 1 4 5 10 ∨ trapped 3 1 4 5 10 := by
 
 private lemma pat_3_1_6_5_8 : good 3 1 6 5 8 ∨ trapped 3 1 6 5 8 := by
   left; left
-  refine ⟨2, 7, 9, 10, ?_, by decide, ?_, ?_, ?_⟩
-  · unfold free; decide
-  · refine ⟨?_, ![1,0,2,1,2,1,0,1,2,1,2], ![0,2,1,0,0,0,2,2,0,0,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
-  · refine ⟨?_, ![1,0,2,1,2,0,1,2,0,1,2], ![0,2,1,0,0,1,2,0,1,2,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
-  · refine ⟨?_, ![1,2,0,1,2,1,2,1,2,1,0], ![2,0,1,2,0,0,0,0,0,0,2], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
+  refine ⟨2, 7, 9, 10, ?_, by decide, ⟨?_, ![1,0,2,1,2,1,0,1,2,1,2], ![0,2,1,0,0,0,2,2,0,0,0], ?_⟩, ⟨?_, ![1,0,2,1,2,0,1,2,0,1,2], ![0,2,1,0,0,1,2,0,1,2,0], ?_⟩, ⟨?_, ![1,2,0,1,2,1,2,1,2,1,0], ![2,0,1,2,0,0,0,0,0,0,2], ?_⟩⟩ <;> (try unfold admissible) <;> unfold free <;> decide
 
 private lemma pat_3_1_6_5_9 : good 3 1 6 5 9 ∨ trapped 3 1 6 5 9 := by
   left; left
-  refine ⟨2, 7, 8, 10, ?_, by decide, ?_, ?_, ?_⟩
-  · unfold free; decide
-  · refine ⟨?_, ![1,0,2,1,2,1,0,1,2,1,2], ![0,2,1,0,0,0,2,2,0,0,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
-  · refine ⟨?_, ![2,0,2,1,2,0,2,1,0,2,1], ![0,1,1,0,0,1,1,0,2,1,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
-  · refine ⟨?_, ![2,0,2,1,2,0,2,1,2,0,1], ![0,1,1,0,0,1,1,0,0,1,2], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
+  refine ⟨2, 7, 8, 10, ?_, by decide, ⟨?_, ![1,0,2,1,2,1,0,1,2,1,2], ![0,2,1,0,0,0,2,2,0,0,0], ?_⟩, ⟨?_, ![2,0,2,1,2,0,2,1,0,2,1], ![0,1,1,0,0,1,1,0,2,1,0], ?_⟩, ⟨?_, ![2,0,2,1,2,0,2,1,2,0,1], ![0,1,1,0,0,1,1,0,0,1,2], ?_⟩⟩ <;> (try unfold admissible) <;> unfold free <;> decide
 
 private lemma pat_3_1_6_5_10 : good 3 1 6 5 10 ∨ trapped 3 1 6 5 10 := by
   left; left
-  refine ⟨2, 4, 7, 9, ?_, by decide, ?_, ?_, ?_⟩
-  · unfold free; decide
-  · refine ⟨?_, ![2,0,2,0,1,0,2,1,2,1,0], ![1,1,1,1,2,2,1,0,0,0,2], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
-  · refine ⟨?_, ![1,0,2,1,2,1,0,1,2,1,2], ![0,2,1,0,0,0,2,2,0,0,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
-  · refine ⟨?_, ![1,0,2,1,2,0,1,2,1,0,2], ![0,2,1,0,0,1,2,0,0,2,1], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
+  refine ⟨2, 4, 7, 9, ?_, by decide, ⟨?_, ![2,0,2,0,1,0,2,1,2,1,0], ![1,1,1,1,2,2,1,0,0,0,2], ?_⟩, ⟨?_, ![1,0,2,1,2,1,0,1,2,1,2], ![0,2,1,0,0,0,2,2,0,0,0], ?_⟩, ⟨?_, ![1,0,2,1,2,0,1,2,1,0,2], ![0,2,1,0,0,1,2,0,0,2,1], ?_⟩⟩ <;> (try unfold admissible) <;> unfold free <;> decide
 
 private lemma pat_3_1_4_6_9 : good 3 1 4 6 9 ∨ trapped 3 1 4 6 9 := by
   left; left
-  refine ⟨5, 2, 8, 10, ?_, by decide, ?_, ?_, ?_⟩
-  · unfold free; decide
-  · refine ⟨?_, ![2,0,1,2,0,2,1,2,1,2,1], ![0,1,2,0,1,1,0,0,0,0,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
-  · refine ⟨?_, ![2,1,2,1,2,0,2,1,0,2,1], ![0,0,0,0,0,1,1,0,2,1,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
-  · refine ⟨?_, ![2,1,2,1,2,0,2,1,2,0,1], ![0,0,0,0,0,1,1,0,0,1,2], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
+  refine ⟨5, 2, 8, 10, ?_, by decide, ⟨?_, ![2,0,1,2,0,2,1,2,1,2,1], ![0,1,2,0,1,1,0,0,0,0,0], ?_⟩, ⟨?_, ![2,1,2,1,2,0,2,1,0,2,1], ![0,0,0,0,0,1,1,0,2,1,0], ?_⟩, ⟨?_, ![2,1,2,1,2,0,2,1,2,0,1], ![0,0,0,0,0,1,1,0,0,1,2], ?_⟩⟩ <;> (try unfold admissible) <;> unfold free <;> decide
 
 private lemma pat_3_1_4_6_10 : good 3 1 4 6 10 ∨ trapped 3 1 4 6 10 := by
   left; left
-  refine ⟨7, 2, 8, 9, ?_, by decide, ?_, ?_, ?_⟩
-  · unfold free; decide
-  · refine ⟨?_, ![1,0,1,0,1,2,0,2,1,2,0], ![2,2,2,2,2,0,1,1,0,0,1], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
-  · refine ⟨?_, ![2,1,2,1,2,1,2,0,1,2,1], ![0,0,0,0,0,0,0,1,2,0,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
-  · refine ⟨?_, ![1,2,1,2,1,2,0,2,1,0,2], ![0,0,0,0,0,0,1,1,0,2,1], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
+  refine ⟨7, 2, 8, 9, ?_, by decide, ⟨?_, ![1,0,1,0,1,2,0,2,1,2,0], ![2,2,2,2,2,0,1,1,0,0,1], ?_⟩, ⟨?_, ![2,1,2,1,2,1,2,0,1,2,1], ![0,0,0,0,0,0,0,1,2,0,0], ?_⟩, ⟨?_, ![1,2,1,2,1,2,0,2,1,0,2], ![0,0,0,0,0,0,1,1,0,2,1], ?_⟩⟩ <;> (try unfold admissible) <;> unfold free <;> decide
 
 private lemma pat_3_1_5_6_9 : good 3 1 5 6 9 ∨ trapped 3 1 5 6 9 := by
   left; left
-  refine ⟨2, 4, 8, 10, ?_, by decide, ?_, ?_, ?_⟩
-  · unfold free; decide
-  · refine ⟨?_, ![2,0,2,1,0,2,1,2,1,2,1], ![0,1,1,0,2,1,0,0,0,0,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
-  · refine ⟨?_, ![2,0,2,1,2,0,2,1,0,2,1], ![0,1,1,0,0,1,1,0,2,1,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
-  · refine ⟨?_, ![2,0,2,1,2,0,2,1,2,0,1], ![0,1,1,0,0,1,1,0,0,1,2], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
+  refine ⟨2, 4, 8, 10, ?_, by decide, ⟨?_, ![2,0,2,1,0,2,1,2,1,2,1], ![0,1,1,0,2,1,0,0,0,0,0], ?_⟩, ⟨?_, ![2,0,2,1,2,0,2,1,0,2,1], ![0,1,1,0,0,1,1,0,2,1,0], ?_⟩, ⟨?_, ![2,0,2,1,2,0,2,1,2,0,1], ![0,1,1,0,0,1,1,0,0,1,2], ?_⟩⟩ <;> (try unfold admissible) <;> unfold free <;> decide
 
 private lemma pat_3_1_5_6_10 : good 3 1 5 6 10 ∨ trapped 3 1 5 6 10 := by
   left; left
-  refine ⟨2, 4, 7, 9, ?_, by decide, ?_, ?_, ?_⟩
-  · unfold free; decide
-  · refine ⟨?_, ![2,0,2,1,0,2,1,2,1,2,1], ![0,1,1,0,2,1,0,0,0,0,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
-  · refine ⟨?_, ![1,2,0,1,2,1,0,1,2,1,0], ![2,0,1,2,0,0,2,2,0,0,2], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
-  · refine ⟨?_, ![2,0,2,1,2,0,1,2,1,0,1], ![0,1,1,0,0,1,2,0,0,2,2], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
+  refine ⟨2, 4, 7, 9, ?_, by decide, ⟨?_, ![2,0,2,1,0,2,1,2,1,2,1], ![0,1,1,0,2,1,0,0,0,0,0], ?_⟩, ⟨?_, ![1,2,0,1,2,1,0,1,2,1,0], ![2,0,1,2,0,0,2,2,0,0,2], ?_⟩, ⟨?_, ![2,0,2,1,2,0,1,2,1,0,1], ![0,1,1,0,0,1,2,0,0,2,2], ?_⟩⟩ <;> (try unfold admissible) <;> unfold free <;> decide
 
 private lemma pat_3_1_4_7_10 : good 3 1 4 7 10 ∨ trapped 3 1 4 7 10 := by
   left; left
-  refine ⟨2, 5, 6, 8, ?_, by decide, ?_, ?_, ?_⟩
-  · unfold free; decide
-  · refine ⟨?_, ![1,0,2,1,0,1,2,1,2,1,2], ![0,2,1,0,2,2,0,0,0,0,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
-  · refine ⟨?_, ![2,0,2,0,2,1,0,2,1,2,0], ![1,1,1,1,1,0,2,1,0,0,1], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
-  · refine ⟨?_, ![2,0,2,0,2,1,2,0,1,2,0], ![1,1,1,1,1,0,0,1,2,0,1], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
+  refine ⟨2, 5, 6, 8, ?_, by decide, ⟨?_, ![1,0,2,1,0,1,2,1,2,1,2], ![0,2,1,0,2,2,0,0,0,0,0], ?_⟩, ⟨?_, ![2,0,2,0,2,1,0,2,1,2,0], ![1,1,1,1,1,0,2,1,0,0,1], ?_⟩, ⟨?_, ![2,0,2,0,2,1,2,0,1,2,0], ![1,1,1,1,1,0,0,1,2,0,1], ?_⟩⟩ <;> (try unfold admissible) <;> unfold free <;> decide
 
 private lemma pat_3_1_5_7_10 : good 3 1 5 7 10 ∨ trapped 3 1 5 7 10 := by
   left; left
-  refine ⟨2, 4, 6, 8, ?_, by decide, ?_, ?_, ?_⟩
-  · unfold free; decide
-  · refine ⟨?_, ![2,0,2,1,0,2,1,2,1,2,1], ![0,1,1,0,2,1,0,0,0,0,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
-  · refine ⟨?_, ![2,0,2,1,2,0,1,2,1,2,1], ![0,1,1,0,0,1,2,0,0,0,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
-  · refine ⟨?_, ![1,2,0,1,2,1,2,0,1,2,0], ![2,0,1,2,0,0,0,1,2,0,1], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
+  refine ⟨2, 4, 6, 8, ?_, by decide, ⟨?_, ![2,0,2,1,0,2,1,2,1,2,1], ![0,1,1,0,2,1,0,0,0,0,0], ?_⟩, ⟨?_, ![2,0,2,1,2,0,1,2,1,2,1], ![0,1,1,0,0,1,2,0,0,0,0], ?_⟩, ⟨?_, ![1,2,0,1,2,1,2,0,1,2,0], ![2,0,1,2,0,0,0,1,2,0,1], ?_⟩⟩ <;> (try unfold admissible) <;> unfold free <;> decide
 
 private lemma pat_3_1_6_7_10 : good 3 1 6 7 10 ∨ trapped 3 1 6 7 10 := by
   left; left
-  refine ⟨2, 4, 5, 8, ?_, by decide, ?_, ?_, ?_⟩
-  · unfold free; decide
-  · refine ⟨?_, ![2,0,2,0,1,2,0,2,1,2,0], ![1,1,1,1,2,0,1,1,0,0,1], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
-  · refine ⟨?_, ![0,2,0,2,1,0,2,1,2,1,2], ![1,1,1,1,0,2,1,0,0,0,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
-  · refine ⟨?_, ![1,2,0,1,2,1,2,0,1,2,0], ![2,0,1,2,0,0,0,1,2,0,1], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
+  refine ⟨2, 4, 5, 8, ?_, by decide, ⟨?_, ![2,0,2,0,1,2,0,2,1,2,0], ![1,1,1,1,2,0,1,1,0,0,1], ?_⟩, ⟨?_, ![0,2,0,2,1,0,2,1,2,1,2], ![1,1,1,1,0,2,1,0,0,0,0], ?_⟩, ⟨?_, ![1,2,0,1,2,1,2,0,1,2,0], ![2,0,1,2,0,0,0,1,2,0,1], ?_⟩⟩ <;> (try unfold admissible) <;> unfold free <;> decide
 
 private lemma pat_3_1_4_8_2 : good 3 1 4 8 2 ∨ trapped 3 1 4 8 2 := by
   left; left
-  refine ⟨5, 6, 7, 9, ?_, by decide, ?_, ?_, ?_⟩
-  · unfold free; decide
-  · refine ⟨?_, ![2,1,2,1,2,0,1,2,1,2,1], ![0,0,0,0,0,1,2,0,0,0,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
-  · refine ⟨?_, ![2,0,1,2,0,2,1,0,1,2,1], ![0,1,2,0,1,1,0,2,2,0,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
-  · refine ⟨?_, ![1,0,2,1,0,2,1,2,0,1,2], ![0,2,1,0,2,1,0,0,1,2,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
+  refine ⟨5, 6, 7, 9, ?_, by decide, ⟨?_, ![2,1,2,1,2,0,1,2,1,2,1], ![0,0,0,0,0,1,2,0,0,0,0], ?_⟩, ⟨?_, ![2,0,1,2,0,2,1,0,1,2,1], ![0,1,2,0,1,1,0,2,2,0,0], ?_⟩, ⟨?_, ![1,0,2,1,0,2,1,2,0,1,2], ![0,2,1,0,2,1,0,0,1,2,0], ?_⟩⟩ <;> (try unfold admissible) <;> unfold free <;> decide
 
 private lemma pat_3_1_5_8_2 : good 3 1 5 8 2 ∨ trapped 3 1 5 8 2 := by
   left; left
-  refine ⟨4, 6, 7, 9, ?_, by decide, ?_, ?_, ?_⟩
-  · unfold free; decide
-  · refine ⟨?_, ![0,2,1,0,2,0,1,2,1,2,1], ![2,1,0,2,1,1,2,0,0,0,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
-  · refine ⟨?_, ![2,0,1,2,0,2,1,0,1,2,1], ![0,1,2,0,1,1,0,2,2,0,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
-  · refine ⟨?_, ![1,0,1,2,0,1,2,1,0,1,2], ![0,2,2,0,1,2,0,0,2,2,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
+  refine ⟨4, 6, 7, 9, ?_, by decide, ⟨?_, ![0,2,1,0,2,0,1,2,1,2,1], ![2,1,0,2,1,1,2,0,0,0,0], ?_⟩, ⟨?_, ![2,0,1,2,0,2,1,0,1,2,1], ![0,1,2,0,1,1,0,2,2,0,0], ?_⟩, ⟨?_, ![1,0,1,2,0,1,2,1,0,1,2], ![0,2,2,0,1,2,0,0,2,2,0], ?_⟩⟩ <;> (try unfold admissible) <;> unfold free <;> decide
 
 private lemma pat_3_1_6_8_2 : good 3 1 6 8 2 ∨ trapped 3 1 6 8 2 := by
   left; left
-  refine ⟨4, 5, 7, 10, ?_, by decide, ?_, ?_, ?_⟩
-  · unfold free; decide
-  · refine ⟨?_, ![1,2,1,2,0,1,2,1,2,1,2], ![0,0,0,0,1,2,0,0,0,0,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
-  · refine ⟨?_, ![0,1,2,0,2,1,0,1,2,1,2], ![1,2,0,1,1,0,2,2,0,0,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
-  · refine ⟨?_, ![2,1,2,0,2,1,2,1,2,1,0], ![1,0,0,1,1,0,0,0,0,0,2], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
+  refine ⟨4, 5, 7, 10, ?_, by decide, ⟨?_, ![1,2,1,2,0,1,2,1,2,1,2], ![0,0,0,0,1,2,0,0,0,0,0], ?_⟩, ⟨?_, ![0,1,2,0,2,1,0,1,2,1,2], ![1,2,0,1,1,0,2,2,0,0,0], ?_⟩, ⟨?_, ![2,1,2,0,2,1,2,1,2,1,0], ![1,0,0,1,1,0,0,0,0,0,2], ?_⟩⟩ <;> (try unfold admissible) <;> unfold free <;> decide
 
 private lemma pat_3_1_4_9_2 : good 3 1 4 9 2 ∨ trapped 3 1 4 9 2 := by
   refine .inr ⟨0, 4, 2, 3, ?_⟩
@@ -522,31 +284,11 @@ private lemma pat_3_1_4_9_2 : good 3 1 4 9 2 ∨ trapped 3 1 4 9 2 := by
 
 private lemma pat_3_1_5_9_2 : good 3 1 5 9 2 ∨ trapped 3 1 5 9 2 := by
   left; left
-  refine ⟨4, 6, 8, 10, ?_, by decide, ?_, ?_, ?_⟩
-  · unfold free; decide
-  · refine ⟨?_, ![0,2,1,0,2,0,1,2,1,2,1], ![2,1,0,2,1,1,2,0,0,0,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
-  · refine ⟨?_, ![1,0,1,2,0,1,2,1,0,1,2], ![0,2,2,0,1,2,0,0,2,2,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
-  · refine ⟨?_, ![2,0,1,2,0,2,1,2,1,0,1], ![0,1,2,0,1,1,0,0,0,2,2], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
+  refine ⟨4, 6, 8, 10, ?_, by decide, ⟨?_, ![0,2,1,0,2,0,1,2,1,2,1], ![2,1,0,2,1,1,2,0,0,0,0], ?_⟩, ⟨?_, ![1,0,1,2,0,1,2,1,0,1,2], ![0,2,2,0,1,2,0,0,2,2,0], ?_⟩, ⟨?_, ![2,0,1,2,0,2,1,2,1,0,1], ![0,1,2,0,1,1,0,0,0,2,2], ?_⟩⟩ <;> (try unfold admissible) <;> unfold free <;> decide
 
 private lemma pat_3_1_6_9_2 : good 3 1 6 9 2 ∨ trapped 3 1 6 9 2 := by
   left; left
-  refine ⟨4, 5, 7, 10, ?_, by decide, ?_, ?_, ?_⟩
-  · unfold free; decide
-  · refine ⟨?_, ![1,2,1,2,0,1,2,1,2,1,2], ![0,0,0,0,1,2,0,0,0,0,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
-  · refine ⟨?_, ![0,1,2,0,2,1,0,1,2,1,2], ![1,2,0,1,1,0,2,2,0,0,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
-  · refine ⟨?_, ![2,1,2,0,2,1,2,1,2,1,0], ![1,0,0,1,1,0,0,0,0,0,2], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
+  refine ⟨4, 5, 7, 10, ?_, by decide, ⟨?_, ![1,2,1,2,0,1,2,1,2,1,2], ![0,0,0,0,1,2,0,0,0,0,0], ?_⟩, ⟨?_, ![0,1,2,0,2,1,0,1,2,1,2], ![1,2,0,1,1,0,2,2,0,0,0], ?_⟩, ⟨?_, ![2,1,2,0,2,1,2,1,2,1,0], ![1,0,0,1,1,0,0,0,0,0,2], ?_⟩⟩ <;> (try unfold admissible) <;> unfold free <;> decide
 
 private lemma pat_3_1_4_10_2 : good 3 1 4 10 2 ∨ trapped 3 1 4 10 2 := by
   refine .inr ⟨0, 4, 2, 3, ?_⟩
@@ -562,423 +304,123 @@ private lemma pat_3_1_5_10_4 : good 3 1 5 10 4 ∨ trapped 3 1 5 10 4 := by
 
 private lemma pat_3_1_6_10_2 : good 3 1 6 10 2 ∨ trapped 3 1 6 10 2 := by
   left; left
-  refine ⟨7, 4, 8, 9, ?_, by decide, ?_, ?_, ?_⟩
-  · unfold free; decide
-  · refine ⟨?_, ![0,2,1,0,1,2,0,2,1,2,1], ![2,1,0,2,2,0,1,1,0,0,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
-  · refine ⟨?_, ![2,1,2,1,2,1,2,0,1,2,1], ![0,0,0,0,0,0,0,1,2,0,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
-  · refine ⟨?_, ![2,0,1,2,1,2,0,2,1,0,1], ![0,1,2,0,0,0,1,1,0,2,2], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
+  refine ⟨7, 4, 8, 9, ?_, by decide, ⟨?_, ![0,2,1,0,1,2,0,2,1,2,1], ![2,1,0,2,2,0,1,1,0,0,0], ?_⟩, ⟨?_, ![2,1,2,1,2,1,2,0,1,2,1], ![0,0,0,0,0,0,0,1,2,0,0], ?_⟩, ⟨?_, ![2,0,1,2,1,2,0,2,1,0,1], ![0,1,2,0,0,0,1,1,0,2,2], ?_⟩⟩ <;> (try unfold admissible) <;> unfold free <;> decide
 
 private lemma pat_3_1_6_10_4 : good 3 1 6 10 4 ∨ trapped 3 1 6 10 4 := by
   left; left
-  refine ⟨7, 2, 8, 9, ?_, by decide, ?_, ?_, ?_⟩
-  · unfold free; decide
-  · refine ⟨?_, ![2,0,1,2,1,2,0,2,1,2,1], ![0,1,2,0,0,0,1,1,0,0,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
-  · refine ⟨?_, ![2,1,2,1,2,1,2,0,1,2,1], ![0,0,0,0,0,0,0,1,2,0,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
-  · refine ⟨?_, ![0,1,2,0,2,1,0,2,1,0,2], ![1,2,0,1,1,0,2,1,0,2,1], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
+  refine ⟨7, 2, 8, 9, ?_, by decide, ⟨?_, ![2,0,1,2,1,2,0,2,1,2,1], ![0,1,2,0,0,0,1,1,0,0,0], ?_⟩, ⟨?_, ![2,1,2,1,2,1,2,0,1,2,1], ![0,0,0,0,0,0,0,1,2,0,0], ?_⟩, ⟨?_, ![0,1,2,0,2,1,0,2,1,0,2], ![1,2,0,1,1,0,2,1,0,2,1], ?_⟩⟩ <;> (try unfold admissible) <;> unfold free <;> decide
 
 private lemma pat_3_2_5_4_7 : good 3 2 5 4 7 ∨ trapped 3 2 5 4 7 := by
   left; left
-  refine ⟨8, 1, 9, 10, ?_, by decide, ?_, ?_, ?_⟩
-  · unfold free; decide
-  · refine ⟨?_, ![1,0,1,2,0,1,2,0,2,1,2], ![0,2,2,0,1,2,0,1,1,0,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
-  · refine ⟨?_, ![1,2,1,2,1,2,1,2,0,1,2], ![0,0,0,0,0,0,0,0,1,2,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
-  · refine ⟨?_, ![2,1,2,0,2,1,2,0,2,1,0], ![1,0,0,1,1,0,0,1,1,0,2], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
+  refine ⟨8, 1, 9, 10, ?_, by decide, ⟨?_, ![1,0,1,2,0,1,2,0,2,1,2], ![0,2,2,0,1,2,0,1,1,0,0], ?_⟩, ⟨?_, ![1,2,1,2,1,2,1,2,0,1,2], ![0,0,0,0,0,0,0,0,1,2,0], ?_⟩, ⟨?_, ![2,1,2,0,2,1,2,0,2,1,0], ![1,0,0,1,1,0,0,1,1,0,2], ?_⟩⟩ <;> (try unfold admissible) <;> unfold free <;> decide
 
 private lemma pat_3_2_5_4_8 : good 3 2 5 4 8 ∨ trapped 3 2 5 4 8 := by
   left; left
-  refine ⟨1, 6, 7, 9, ?_, by decide, ?_, ?_, ?_⟩
-  · unfold free; decide
-  · refine ⟨?_, ![2,0,2,1,2,0,1,2,1,2,1], ![0,1,1,0,0,1,2,0,0,0,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
-  · refine ⟨?_, ![2,0,2,1,0,2,1,0,1,2,1], ![0,1,1,0,2,1,0,2,2,0,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
-  · refine ⟨?_, ![0,2,0,2,0,2,1,2,0,1,2], ![1,1,1,1,1,1,0,0,1,2,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
+  refine ⟨1, 6, 7, 9, ?_, by decide, ⟨?_, ![2,0,2,1,2,0,1,2,1,2,1], ![0,1,1,0,0,1,2,0,0,0,0], ?_⟩, ⟨?_, ![2,0,2,1,0,2,1,0,1,2,1], ![0,1,1,0,2,1,0,2,2,0,0], ?_⟩, ⟨?_, ![0,2,0,2,0,2,1,2,0,1,2], ![1,1,1,1,1,1,0,0,1,2,0], ?_⟩⟩ <;> (try unfold admissible) <;> unfold free <;> decide
 
 private lemma pat_3_2_5_4_9 : good 3 2 5 4 9 ∨ trapped 3 2 5 4 9 := by
   left; left
-  refine ⟨1, 6, 8, 10, ?_, by decide, ?_, ?_, ?_⟩
-  · unfold free; decide
-  · refine ⟨?_, ![2,0,2,1,2,0,1,2,1,2,1], ![0,1,1,0,0,1,2,0,0,0,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
-  · refine ⟨?_, ![2,0,1,2,0,1,2,1,0,2,1], ![0,1,2,0,1,2,0,0,2,1,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
-  · refine ⟨?_, ![2,0,2,1,0,2,1,2,1,0,1], ![0,1,1,0,2,1,0,0,0,2,2], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
+  refine ⟨1, 6, 8, 10, ?_, by decide, ⟨?_, ![2,0,2,1,2,0,1,2,1,2,1], ![0,1,1,0,0,1,2,0,0,0,0], ?_⟩, ⟨?_, ![2,0,1,2,0,1,2,1,0,2,1], ![0,1,2,0,1,2,0,0,2,1,0], ?_⟩, ⟨?_, ![2,0,2,1,0,2,1,2,1,0,1], ![0,1,1,0,2,1,0,0,0,2,2], ?_⟩⟩ <;> (try unfold admissible) <;> unfold free <;> decide
 
 private lemma pat_3_2_6_4_7 : good 3 2 6 4 7 ∨ trapped 3 2 6 4 7 := by
   left; left
-  refine ⟨1, 5, 8, 10, ?_, by decide, ?_, ?_, ?_⟩
-  · unfold free; decide
-  · refine ⟨?_, ![2,0,1,2,1,0,1,2,1,2,1], ![0,1,2,0,0,2,2,0,0,0,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
-  · refine ⟨?_, ![0,2,1,0,2,1,2,0,1,2,1], ![2,1,0,2,1,0,0,1,2,0,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
-  · refine ⟨?_, ![2,0,2,0,1,2,0,1,2,1,0], ![1,1,1,1,2,0,1,2,0,0,2], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
+  refine ⟨1, 5, 8, 10, ?_, by decide, ⟨?_, ![2,0,1,2,1,0,1,2,1,2,1], ![0,1,2,0,0,2,2,0,0,0,0], ?_⟩, ⟨?_, ![0,2,1,0,2,1,2,0,1,2,1], ![2,1,0,2,1,0,0,1,2,0,0], ?_⟩, ⟨?_, ![2,0,2,0,1,2,0,1,2,1,0], ![1,1,1,1,2,0,1,2,0,0,2], ?_⟩⟩ <;> (try unfold admissible) <;> unfold free <;> decide
 
 private lemma pat_3_2_6_4_8 : good 3 2 6 4 8 ∨ trapped 3 2 6 4 8 := by
   left; left
-  refine ⟨5, 1, 7, 9, ?_, by decide, ?_, ?_, ?_⟩
-  · unfold free; decide
-  · refine ⟨?_, ![1,0,2,1,2,0,2,1,2,1,2], ![0,2,1,0,0,1,1,0,0,0,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
-  · refine ⟨?_, ![1,2,1,2,0,2,1,0,2,1,2], ![0,0,0,0,1,1,0,2,1,0,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
-  · refine ⟨?_, ![1,2,1,2,0,2,1,2,0,1,2], ![0,0,0,0,1,1,0,0,1,2,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
+  refine ⟨5, 1, 7, 9, ?_, by decide, ⟨?_, ![1,0,2,1,2,0,2,1,2,1,2], ![0,2,1,0,0,1,1,0,0,0,0], ?_⟩, ⟨?_, ![1,2,1,2,0,2,1,0,2,1,2], ![0,0,0,0,1,1,0,2,1,0,0], ?_⟩, ⟨?_, ![1,2,1,2,0,2,1,2,0,1,2], ![0,0,0,0,1,1,0,0,1,2,0], ?_⟩⟩ <;> (try unfold admissible) <;> unfold free <;> decide
 
 private lemma pat_3_2_6_4_9 : good 3 2 6 4 9 ∨ trapped 3 2 6 4 9 := by
   left; left
-  refine ⟨1, 5, 7, 8, ?_, by decide, ?_, ?_, ?_⟩
-  · unfold free; decide
-  · refine ⟨?_, ![2,0,1,2,1,0,1,2,1,2,1], ![0,1,2,0,0,2,2,0,0,0,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
-  · refine ⟨?_, ![0,2,0,2,1,2,0,1,2,1,2], ![1,1,1,1,0,0,1,2,0,0,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
-  · refine ⟨?_, ![0,2,1,0,2,1,2,1,0,2,1], ![2,1,0,2,1,0,0,0,2,1,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
+  refine ⟨1, 5, 7, 8, ?_, by decide, ⟨?_, ![2,0,1,2,1,0,1,2,1,2,1], ![0,1,2,0,0,2,2,0,0,0,0], ?_⟩, ⟨?_, ![0,2,0,2,1,2,0,1,2,1,2], ![1,1,1,1,0,0,1,2,0,0,0], ?_⟩, ⟨?_, ![0,2,1,0,2,1,2,1,0,2,1], ![2,1,0,2,1,0,0,0,2,1,0], ?_⟩⟩ <;> (try unfold admissible) <;> unfold free <;> decide
 
 private lemma pat_3_2_7_4_8 : good 3 2 7 4 8 ∨ trapped 3 2 7 4 8 := by
   left; left
-  refine ⟨1, 5, 6, 10, ?_, by decide, ?_, ?_, ?_⟩
-  · unfold free; decide
-  · refine ⟨?_, ![2,0,2,1,0,1,2,0,1,2,1], ![0,1,1,0,2,2,0,1,2,0,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
-  · refine ⟨?_, ![2,0,2,1,2,1,0,2,1,2,1], ![0,1,1,0,0,0,2,1,0,0,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
-  · refine ⟨?_, ![2,0,2,0,2,1,2,0,2,1,0], ![1,1,1,1,1,0,0,1,1,0,2], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
+  refine ⟨1, 5, 6, 10, ?_, by decide, ⟨?_, ![2,0,2,1,0,1,2,0,1,2,1], ![0,1,1,0,2,2,0,1,2,0,0], ?_⟩, ⟨?_, ![2,0,2,1,2,1,0,2,1,2,1], ![0,1,1,0,0,0,2,1,0,0,0], ?_⟩, ⟨?_, ![2,0,2,0,2,1,2,0,2,1,0], ![1,1,1,1,1,0,0,1,1,0,2], ?_⟩⟩ <;> (try unfold admissible) <;> unfold free <;> decide
 
 private lemma pat_3_2_7_4_9 : good 3 2 7 4 9 ∨ trapped 3 2 7 4 9 := by
   left; left
-  refine ⟨1, 6, 8, 10, ?_, by decide, ?_, ?_, ?_⟩
-  · unfold free; decide
-  · refine ⟨?_, ![2,0,2,1,2,1,0,2,1,2,1], ![0,1,1,0,0,0,2,1,0,0,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
-  · refine ⟨?_, ![2,0,2,1,2,1,2,0,1,2,1], ![0,1,1,0,0,0,0,1,2,0,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
-  · refine ⟨?_, ![0,2,1,0,2,1,2,1,2,0,1], ![2,1,0,2,1,0,0,0,0,1,2], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
+  refine ⟨1, 6, 8, 10, ?_, by decide, ⟨?_, ![2,0,2,1,2,1,0,2,1,2,1], ![0,1,1,0,0,0,2,1,0,0,0], ?_⟩, ⟨?_, ![2,0,2,1,2,1,2,0,1,2,1], ![0,1,1,0,0,0,0,1,2,0,0], ?_⟩, ⟨?_, ![0,2,1,0,2,1,2,1,2,0,1], ![2,1,0,2,1,0,0,0,0,1,2], ?_⟩⟩ <;> (try unfold admissible) <;> unfold free <;> decide
 
 private lemma pat_3_2_6_5_8 : good 3 2 6 5 8 ∨ trapped 3 2 6 5 8 := by
   left; left
-  refine ⟨1, 4, 7, 9, ?_, by decide, ?_, ?_, ?_⟩
-  · unfold free; decide
-  · refine ⟨?_, ![0,2,1,0,1,2,1,2,1,2,1], ![2,1,0,2,2,0,0,0,0,0,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
-  · refine ⟨?_, ![2,0,1,2,1,0,1,0,1,2,1], ![0,1,2,0,0,2,2,2,2,0,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
-  · refine ⟨?_, ![0,2,0,2,1,0,2,1,0,1,2], ![1,1,1,1,0,2,1,0,2,2,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
+  refine ⟨1, 4, 7, 9, ?_, by decide, ⟨?_, ![0,2,1,0,1,2,1,2,1,2,1], ![2,1,0,2,2,0,0,0,0,0,0], ?_⟩, ⟨?_, ![2,0,1,2,1,0,1,0,1,2,1], ![0,1,2,0,0,2,2,2,2,0,0], ?_⟩, ⟨?_, ![0,2,0,2,1,0,2,1,0,1,2], ![1,1,1,1,0,2,1,0,2,2,0], ?_⟩⟩ <;> (try unfold admissible) <;> unfold free <;> decide
 
 private lemma pat_3_2_6_5_9 : good 3 2 6 5 9 ∨ trapped 3 2 6 5 9 := by
   left; left
-  refine ⟨1, 4, 7, 8, ?_, by decide, ?_, ?_, ?_⟩
-  · unfold free; decide
-  · refine ⟨?_, ![0,2,1,0,1,2,1,2,1,2,1], ![2,1,0,2,2,0,0,0,0,0,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
-  · refine ⟨?_, ![0,2,0,2,1,2,0,1,2,1,2], ![1,1,1,1,0,0,1,2,0,0,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
-  · refine ⟨?_, ![2,0,2,1,2,0,2,1,0,2,1], ![0,1,1,0,0,1,1,0,2,1,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
+  refine ⟨1, 4, 7, 8, ?_, by decide, ⟨?_, ![0,2,1,0,1,2,1,2,1,2,1], ![2,1,0,2,2,0,0,0,0,0,0], ?_⟩, ⟨?_, ![0,2,0,2,1,2,0,1,2,1,2], ![1,1,1,1,0,0,1,2,0,0,0], ?_⟩, ⟨?_, ![2,0,2,1,2,0,2,1,0,2,1], ![0,1,1,0,0,1,1,0,2,1,0], ?_⟩⟩ <;> (try unfold admissible) <;> unfold free <;> decide
 
 private lemma pat_3_2_6_5_10 : good 3 2 6 5 10 ∨ trapped 3 2 6 5 10 := by
   left; left
-  refine ⟨1, 4, 7, 9, ?_, by decide, ?_, ?_, ?_⟩
-  · unfold free; decide
-  · refine ⟨?_, ![2,0,2,0,1,0,2,1,2,1,0], ![1,1,1,1,2,2,1,0,0,0,2], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
-  · refine ⟨?_, ![0,2,0,2,1,2,0,1,2,1,2], ![1,1,1,1,0,0,1,2,0,0,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
-  · refine ⟨?_, ![2,0,1,2,1,0,1,2,1,0,1], ![0,1,2,0,0,2,2,0,0,2,2], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
+  refine ⟨1, 4, 7, 9, ?_, by decide, ⟨?_, ![2,0,2,0,1,0,2,1,2,1,0], ![1,1,1,1,2,2,1,0,0,0,2], ?_⟩, ⟨?_, ![0,2,0,2,1,2,0,1,2,1,2], ![1,1,1,1,0,0,1,2,0,0,0], ?_⟩, ⟨?_, ![2,0,1,2,1,0,1,2,1,0,1], ![0,1,2,0,0,2,2,0,0,2,2], ?_⟩⟩ <;> (try unfold admissible) <;> unfold free <;> decide
 
 private lemma pat_3_2_7_5_8 : good 3 2 7 5 8 ∨ trapped 3 2 7 5 8 := by
   left; left
-  refine ⟨4, 1, 9, 10, ?_, by decide, ?_, ?_, ?_⟩
-  · unfold free; decide
-  · refine ⟨?_, ![1,0,1,2,0,2,1,0,2,1,2], ![0,2,2,0,1,1,0,2,1,0,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
-  · refine ⟨?_, ![1,2,1,2,0,2,1,2,0,1,2], ![0,0,0,0,1,1,0,0,1,2,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
-  · refine ⟨?_, ![2,1,2,0,2,1,2,1,2,1,0], ![1,0,0,1,1,0,0,0,0,0,2], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
+  refine ⟨4, 1, 9, 10, ?_, by decide, ⟨?_, ![1,0,1,2,0,2,1,0,2,1,2], ![0,2,2,0,1,1,0,2,1,0,0], ?_⟩, ⟨?_, ![1,2,1,2,0,2,1,2,0,1,2], ![0,0,0,0,1,1,0,0,1,2,0], ?_⟩, ⟨?_, ![2,1,2,0,2,1,2,1,2,1,0], ![1,0,0,1,1,0,0,0,0,0,2], ?_⟩⟩ <;> (try unfold admissible) <;> unfold free <;> decide
 
 private lemma pat_3_2_7_5_9 : good 3 2 7 5 9 ∨ trapped 3 2 7 5 9 := by
   left; left
-  refine ⟨1, 4, 6, 8, ?_, by decide, ?_, ?_, ?_⟩
-  · unfold free; decide
-  · refine ⟨?_, ![0,2,1,0,1,2,1,2,1,2,1], ![2,1,0,2,2,0,0,0,0,0,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
-  · refine ⟨?_, ![2,0,2,1,2,1,0,2,1,2,1], ![0,1,1,0,0,0,2,1,0,0,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
-  · refine ⟨?_, ![2,0,2,1,2,1,2,0,1,2,1], ![0,1,1,0,0,0,0,1,2,0,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
+  refine ⟨1, 4, 6, 8, ?_, by decide, ⟨?_, ![0,2,1,0,1,2,1,2,1,2,1], ![2,1,0,2,2,0,0,0,0,0,0], ?_⟩, ⟨?_, ![2,0,2,1,2,1,0,2,1,2,1], ![0,1,1,0,0,0,2,1,0,0,0], ?_⟩, ⟨?_, ![2,0,2,1,2,1,2,0,1,2,1], ![0,1,1,0,0,0,0,1,2,0,0], ?_⟩⟩ <;> (try unfold admissible) <;> unfold free <;> decide
 
 private lemma pat_3_2_7_5_10 : good 3 2 7 5 10 ∨ trapped 3 2 7 5 10 := by
   left; left
-  refine ⟨1, 4, 6, 8, ?_, by decide, ?_, ?_, ?_⟩
-  · unfold free; decide
-  · refine ⟨?_, ![0,2,1,0,1,2,1,2,1,2,1], ![2,1,0,2,2,0,0,0,0,0,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
-  · refine ⟨?_, ![2,0,2,1,2,1,0,2,1,2,1], ![0,1,1,0,0,0,2,1,0,0,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
-  · refine ⟨?_, ![2,0,2,1,2,1,2,0,1,2,1], ![0,1,1,0,0,0,0,1,2,0,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
+  refine ⟨1, 4, 6, 8, ?_, by decide, ⟨?_, ![0,2,1,0,1,2,1,2,1,2,1], ![2,1,0,2,2,0,0,0,0,0,0], ?_⟩, ⟨?_, ![2,0,2,1,2,1,0,2,1,2,1], ![0,1,1,0,0,0,2,1,0,0,0], ?_⟩, ⟨?_, ![2,0,2,1,2,1,2,0,1,2,1], ![0,1,1,0,0,0,0,1,2,0,0], ?_⟩⟩ <;> (try unfold admissible) <;> unfold free <;> decide
 
 private lemma pat_3_2_5_6_9 : good 3 2 5 6 9 ∨ trapped 3 2 5 6 9 := by
   left; left
-  refine ⟨1, 4, 8, 10, ?_, by decide, ?_, ?_, ?_⟩
-  · unfold free; decide
-  · refine ⟨?_, ![2,0,2,1,0,2,1,2,1,2,1], ![0,1,1,0,2,1,0,0,0,0,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
-  · refine ⟨?_, ![2,0,2,1,2,0,2,1,0,2,1], ![0,1,1,0,0,1,1,0,2,1,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
-  · refine ⟨?_, ![2,0,2,1,2,0,2,1,2,0,1], ![0,1,1,0,0,1,1,0,0,1,2], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
+  refine ⟨1, 4, 8, 10, ?_, by decide, ⟨?_, ![2,0,2,1,0,2,1,2,1,2,1], ![0,1,1,0,2,1,0,0,0,0,0], ?_⟩, ⟨?_, ![2,0,2,1,2,0,2,1,0,2,1], ![0,1,1,0,0,1,1,0,2,1,0], ?_⟩, ⟨?_, ![2,0,2,1,2,0,2,1,2,0,1], ![0,1,1,0,0,1,1,0,0,1,2], ?_⟩⟩ <;> (try unfold admissible) <;> unfold free <;> decide
 
 private lemma pat_3_2_5_6_10 : good 3 2 5 6 10 ∨ trapped 3 2 5 6 10 := by
   left; left
-  refine ⟨7, 4, 8, 9, ?_, by decide, ?_, ?_, ?_⟩
-  · unfold free; decide
-  · refine ⟨?_, ![1,2,1,0,1,2,0,2,1,2,0], ![2,0,0,2,2,0,1,1,0,0,1], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
-  · refine ⟨?_, ![2,1,2,1,2,1,2,0,1,2,1], ![0,0,0,0,0,0,0,1,2,0,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
-  · refine ⟨?_, ![1,2,1,2,1,2,0,2,1,0,2], ![0,0,0,0,0,0,1,1,0,2,1], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
+  refine ⟨7, 4, 8, 9, ?_, by decide, ⟨?_, ![1,2,1,0,1,2,0,2,1,2,0], ![2,0,0,2,2,0,1,1,0,0,1], ?_⟩, ⟨?_, ![2,1,2,1,2,1,2,0,1,2,1], ![0,0,0,0,0,0,0,1,2,0,0], ?_⟩, ⟨?_, ![1,2,1,2,1,2,0,2,1,0,2], ![0,0,0,0,0,0,1,1,0,2,1], ?_⟩⟩ <;> (try unfold admissible) <;> unfold free <;> decide
 
 private lemma pat_3_2_7_6_9 : good 3 2 7 6 9 ∨ trapped 3 2 7 6 9 := by
   left; left
-  refine ⟨1, 4, 8, 10, ?_, by decide, ?_, ?_, ?_⟩
-  · unfold free; decide
-  · refine ⟨?_, ![0,2,1,0,1,2,1,2,1,2,1], ![2,1,0,2,2,0,0,0,0,0,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
-  · refine ⟨?_, ![2,0,2,1,2,1,2,0,1,2,1], ![0,1,1,0,0,0,0,1,2,0,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
-  · refine ⟨?_, ![2,0,2,1,2,1,0,2,1,0,1], ![0,1,1,0,0,0,2,1,0,2,2], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
+  refine ⟨1, 4, 8, 10, ?_, by decide, ⟨?_, ![0,2,1,0,1,2,1,2,1,2,1], ![2,1,0,2,2,0,0,0,0,0,0], ?_⟩, ⟨?_, ![2,0,2,1,2,1,2,0,1,2,1], ![0,1,1,0,0,0,0,1,2,0,0], ?_⟩, ⟨?_, ![2,0,2,1,2,1,0,2,1,0,1], ![0,1,1,0,0,0,2,1,0,2,2], ?_⟩⟩ <;> (try unfold admissible) <;> unfold free <;> decide
 
 private lemma pat_3_2_7_6_10 : good 3 2 7 6 10 ∨ trapped 3 2 7 6 10 := by
   left; left
-  refine ⟨1, 4, 8, 9, ?_, by decide, ?_, ?_, ?_⟩
-  · unfold free; decide
-  · refine ⟨?_, ![2,0,2,0,1,2,0,2,1,2,0], ![1,1,1,1,2,0,1,1,0,0,1], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
-  · refine ⟨?_, ![2,0,2,1,2,1,2,0,1,2,1], ![0,1,1,0,0,0,0,1,2,0,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
-  · refine ⟨?_, ![2,0,2,1,2,1,0,2,1,0,1], ![0,1,1,0,0,0,2,1,0,2,2], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
+  refine ⟨1, 4, 8, 9, ?_, by decide, ⟨?_, ![2,0,2,0,1,2,0,2,1,2,0], ![1,1,1,1,2,0,1,1,0,0,1], ?_⟩, ⟨?_, ![2,0,2,1,2,1,2,0,1,2,1], ![0,1,1,0,0,0,0,1,2,0,0], ?_⟩, ⟨?_, ![2,0,2,1,2,1,0,2,1,0,1], ![0,1,1,0,0,0,2,1,0,2,2], ?_⟩⟩ <;> (try unfold admissible) <;> unfold free <;> decide
 
 private lemma pat_3_2_5_7_10 : good 3 2 5 7 10 ∨ trapped 3 2 5 7 10 := by
   left; left
-  refine ⟨4, 1, 6, 8, ?_, by decide, ?_, ?_, ?_⟩
-  · unfold free; decide
-  · refine ⟨?_, ![1,0,1,2,0,1,2,1,2,1,2], ![0,2,2,0,1,2,0,0,0,0,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
-  · refine ⟨?_, ![2,1,2,0,2,1,0,2,1,2,0], ![1,0,0,1,1,0,2,1,0,0,1], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
-  · refine ⟨?_, ![2,1,2,0,2,1,2,0,1,2,0], ![1,0,0,1,1,0,0,1,2,0,1], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
+  refine ⟨4, 1, 6, 8, ?_, by decide, ⟨?_, ![1,0,1,2,0,1,2,1,2,1,2], ![0,2,2,0,1,2,0,0,0,0,0], ?_⟩, ⟨?_, ![2,1,2,0,2,1,0,2,1,2,0], ![1,0,0,1,1,0,2,1,0,0,1], ?_⟩, ⟨?_, ![2,1,2,0,2,1,2,0,1,2,0], ![1,0,0,1,1,0,0,1,2,0,1], ?_⟩⟩ <;> (try unfold admissible) <;> unfold free <;> decide
 
 private lemma pat_3_2_5_7_1 : good 3 2 5 7 1 ∨ trapped 3 2 5 7 1 := by
   left; left
-  refine ⟨4, 6, 8, 10, ?_, by decide, ?_, ?_, ?_⟩
-  · unfold free; decide
-  · refine ⟨?_, ![2,0,1,2,0,1,0,2,1,2,1], ![0,1,2,0,1,2,2,1,0,0,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
-  · refine ⟨?_, ![2,0,1,2,0,1,2,0,1,2,1], ![0,1,2,0,1,2,0,1,2,0,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
-  · refine ⟨?_, ![2,1,2,0,2,1,2,1,2,1,0], ![1,0,0,1,1,0,0,0,0,0,2], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
+  refine ⟨4, 6, 8, 10, ?_, by decide, ⟨?_, ![2,0,1,2,0,1,0,2,1,2,1], ![0,1,2,0,1,2,2,1,0,0,0], ?_⟩, ⟨?_, ![2,0,1,2,0,1,2,0,1,2,1], ![0,1,2,0,1,2,0,1,2,0,0], ?_⟩, ⟨?_, ![2,1,2,0,2,1,2,1,2,1,0], ![1,0,0,1,1,0,0,0,0,0,2], ?_⟩⟩ <;> (try unfold admissible) <;> unfold free <;> decide
 
 private lemma pat_3_2_6_7_10 : good 3 2 6 7 10 ∨ trapped 3 2 6 7 10 := by
   left; left
-  refine ⟨1, 4, 5, 9, ?_, by decide, ?_, ?_, ?_⟩
-  · unfold free; decide
-  · refine ⟨?_, ![2,0,2,0,1,2,0,2,1,2,0], ![1,1,1,1,2,0,1,1,0,0,1], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
-  · refine ⟨?_, ![2,0,1,2,1,0,1,2,1,2,1], ![0,1,2,0,0,2,2,0,0,0,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
-  · refine ⟨?_, ![0,2,0,2,1,2,0,2,1,0,2], ![1,1,1,1,0,0,1,1,0,2,1], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
+  refine ⟨1, 4, 5, 9, ?_, by decide, ⟨?_, ![2,0,2,0,1,2,0,2,1,2,0], ![1,1,1,1,2,0,1,1,0,0,1], ?_⟩, ⟨?_, ![2,0,1,2,1,0,1,2,1,2,1], ![0,1,2,0,0,2,2,0,0,0,0], ?_⟩, ⟨?_, ![0,2,0,2,1,2,0,2,1,0,2], ![1,1,1,1,0,0,1,1,0,2,1], ?_⟩⟩ <;> (try unfold admissible) <;> unfold free <;> decide
 
 private lemma pat_3_2_6_7_1 : good 3 2 6 7 1 ∨ trapped 3 2 6 7 1 := by
   left; left
-  refine ⟨4, 5, 8, 10, ?_, by decide, ?_, ?_, ?_⟩
-  · unfold free; decide
-  · refine ⟨?_, ![1,2,1,2,0,1,2,1,2,1,2], ![0,0,0,0,1,2,0,0,0,0,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
-  · refine ⟨?_, ![0,2,1,0,2,1,2,0,1,2,1], ![2,1,0,2,1,0,0,1,2,0,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
-  · refine ⟨?_, ![2,1,2,0,2,1,2,1,2,1,0], ![1,0,0,1,1,0,0,0,0,0,2], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
+  refine ⟨4, 5, 8, 10, ?_, by decide, ⟨?_, ![1,2,1,2,0,1,2,1,2,1,2], ![0,0,0,0,1,2,0,0,0,0,0], ?_⟩, ⟨?_, ![0,2,1,0,2,1,2,0,1,2,1], ![2,1,0,2,1,0,0,1,2,0,0], ?_⟩, ⟨?_, ![2,1,2,0,2,1,2,1,2,1,0], ![1,0,0,1,1,0,0,0,0,0,2], ?_⟩⟩ <;> (try unfold admissible) <;> unfold free <;> decide
 
 private lemma pat_3_2_5_8_1 : good 3 2 5 8 1 ∨ trapped 3 2 5 8 1 := by
   left; left
-  refine ⟨4, 7, 9, 10, ?_, by decide, ?_, ?_, ?_⟩
-  · unfold free; decide
-  · refine ⟨?_, ![0,2,0,2,0,2,1,0,2,1,2], ![1,1,1,1,1,1,0,2,1,0,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
-  · refine ⟨?_, ![1,0,1,2,0,1,2,1,0,1,2], ![0,2,2,0,1,2,0,0,2,2,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
-  · refine ⟨?_, ![2,1,2,0,2,1,2,1,2,1,0], ![1,0,0,1,1,0,0,0,0,0,2], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
+  refine ⟨4, 7, 9, 10, ?_, by decide, ⟨?_, ![0,2,0,2,0,2,1,0,2,1,2], ![1,1,1,1,1,1,0,2,1,0,0], ?_⟩, ⟨?_, ![1,0,1,2,0,1,2,1,0,1,2], ![0,2,2,0,1,2,0,0,2,2,0], ?_⟩, ⟨?_, ![2,1,2,0,2,1,2,1,2,1,0], ![1,0,0,1,1,0,0,0,0,0,2], ?_⟩⟩ <;> (try unfold admissible) <;> unfold free <;> decide
 
 private lemma pat_3_2_6_8_1 : good 3 2 6 8 1 ∨ trapped 3 2 6 8 1 := by
   left; left
-  refine ⟨4, 5, 9, 10, ?_, by decide, ?_, ?_, ?_⟩
-  · unfold free; decide
-  · refine ⟨?_, ![1,2,1,2,0,1,2,1,2,1,2], ![0,0,0,0,1,2,0,0,0,0,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
-  · refine ⟨?_, ![0,1,2,0,2,1,2,1,0,1,2], ![1,2,0,1,1,0,0,0,2,2,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
-  · refine ⟨?_, ![2,1,2,0,2,1,2,1,2,1,0], ![1,0,0,1,1,0,0,0,0,0,2], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
+  refine ⟨4, 5, 9, 10, ?_, by decide, ⟨?_, ![1,2,1,2,0,1,2,1,2,1,2], ![0,0,0,0,1,2,0,0,0,0,0], ?_⟩, ⟨?_, ![0,1,2,0,2,1,2,1,0,1,2], ![1,2,0,1,1,0,0,0,2,2,0], ?_⟩, ⟨?_, ![2,1,2,0,2,1,2,1,2,1,0], ![1,0,0,1,1,0,0,0,0,0,2], ?_⟩⟩ <;> (try unfold admissible) <;> unfold free <;> decide
 
 private lemma pat_3_2_7_8_1 : good 3 2 7 8 1 ∨ trapped 3 2 7 8 1 := by
   left; left
-  refine ⟨4, 5, 9, 10, ?_, by decide, ?_, ?_, ?_⟩
-  · unfold free; decide
-  · refine ⟨?_, ![1,2,1,2,0,1,2,1,2,1,2], ![0,0,0,0,1,2,0,0,0,0,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
-  · refine ⟨?_, ![0,1,2,0,2,1,2,1,0,1,2], ![1,2,0,1,1,0,0,0,2,2,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
-  · refine ⟨?_, ![2,1,2,0,2,1,2,1,2,1,0], ![1,0,0,1,1,0,0,0,0,0,2], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
+  refine ⟨4, 5, 9, 10, ?_, by decide, ⟨?_, ![1,2,1,2,0,1,2,1,2,1,2], ![0,0,0,0,1,2,0,0,0,0,0], ?_⟩, ⟨?_, ![0,1,2,0,2,1,2,1,0,1,2], ![1,2,0,1,1,0,0,0,2,2,0], ?_⟩, ⟨?_, ![2,1,2,0,2,1,2,1,2,1,0], ![1,0,0,1,1,0,0,0,0,0,2], ?_⟩⟩ <;> (try unfold admissible) <;> unfold free <;> decide
 
 private lemma pat_3_2_5_9_1 : good 3 2 5 9 1 ∨ trapped 3 2 5 9 1 := by
   left; left
-  refine ⟨6, 7, 8, 10, ?_, by decide, ?_, ?_, ?_⟩
-  · unfold free; decide
-  · refine ⟨?_, ![1,2,1,2,1,2,0,1,2,1,2], ![0,0,0,0,0,0,1,2,0,0,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
-  · refine ⟨?_, ![2,0,2,1,2,0,2,1,0,2,1], ![0,1,1,0,0,1,1,0,2,1,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
-  · refine ⟨?_, ![2,0,2,1,2,0,2,1,2,0,1], ![0,1,1,0,0,1,1,0,0,1,2], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
+  refine ⟨6, 7, 8, 10, ?_, by decide, ⟨?_, ![1,2,1,2,1,2,0,1,2,1,2], ![0,0,0,0,0,0,1,2,0,0,0], ?_⟩, ⟨?_, ![2,0,2,1,2,0,2,1,0,2,1], ![0,1,1,0,0,1,1,0,2,1,0], ?_⟩, ⟨?_, ![2,0,2,1,2,0,2,1,2,0,1], ![0,1,1,0,0,1,1,0,0,1,2], ?_⟩⟩ <;> (try unfold admissible) <;> unfold free <;> decide
 
 private lemma pat_3_2_6_9_1 : good 3 2 6 9 1 ∨ trapped 3 2 6 9 1 := by
   left; left
-  refine ⟨4, 5, 8, 10, ?_, by decide, ?_, ?_, ?_⟩
-  · unfold free; decide
-  · refine ⟨?_, ![1,2,1,2,0,1,2,1,2,1,2], ![0,0,0,0,1,2,0,0,0,0,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
-  · refine ⟨?_, ![0,1,2,0,2,1,2,1,0,1,2], ![1,2,0,1,1,0,0,0,2,2,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
-  · refine ⟨?_, ![2,1,2,0,2,1,2,1,2,1,0], ![1,0,0,1,1,0,0,0,0,0,2], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
+  refine ⟨4, 5, 8, 10, ?_, by decide, ⟨?_, ![1,2,1,2,0,1,2,1,2,1,2], ![0,0,0,0,1,2,0,0,0,0,0], ?_⟩, ⟨?_, ![0,1,2,0,2,1,2,1,0,1,2], ![1,2,0,1,1,0,0,0,2,2,0], ?_⟩, ⟨?_, ![2,1,2,0,2,1,2,1,2,1,0], ![1,0,0,1,1,0,0,0,0,0,2], ?_⟩⟩ <;> (try unfold admissible) <;> unfold free <;> decide
 
 private lemma pat_3_2_7_9_1 : good 3 2 7 9 1 ∨ trapped 3 2 7 9 1 := by
   left; left
-  refine ⟨4, 5, 8, 10, ?_, by decide, ?_, ?_, ?_⟩
-  · unfold free; decide
-  · refine ⟨?_, ![1,2,1,2,0,1,2,1,2,1,2], ![0,0,0,0,1,2,0,0,0,0,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
-  · refine ⟨?_, ![0,1,2,0,2,1,2,1,0,1,2], ![1,2,0,1,1,0,0,0,2,2,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
-  · refine ⟨?_, ![2,1,2,0,2,1,2,1,2,1,0], ![1,0,0,1,1,0,0,0,0,0,2], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
+  refine ⟨4, 5, 8, 10, ?_, by decide, ⟨?_, ![1,2,1,2,0,1,2,1,2,1,2], ![0,0,0,0,1,2,0,0,0,0,0], ?_⟩, ⟨?_, ![0,1,2,0,2,1,2,1,0,1,2], ![1,2,0,1,1,0,0,0,2,2,0], ?_⟩, ⟨?_, ![2,1,2,0,2,1,2,1,2,1,0], ![1,0,0,1,1,0,0,0,0,0,2], ?_⟩⟩ <;> (try unfold admissible) <;> unfold free <;> decide
 
 private lemma pat_4_1_5_2_6 : good 4 1 5 2 6 ∨ trapped 4 1 5 2 6 := by
   refine .inr ⟨0, 6, 3, 4, ?_⟩
@@ -986,17 +428,7 @@ private lemma pat_4_1_5_2_6 : good 4 1 5 2 6 ∨ trapped 4 1 5 2 6 := by
 
 private lemma pat_4_1_5_2_7 : good 4 1 5 2 7 ∨ trapped 4 1 5 2 7 := by
   left; left
-  refine ⟨3, 6, 8, 10, ?_, by decide, ?_, ?_, ?_⟩
-  · unfold free; decide
-  · refine ⟨?_, ![0,1,0,2,0,1,0,1,2,1,2], ![1,2,2,1,1,2,2,2,0,0,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
-  · refine ⟨?_, ![2,1,0,2,1,2,1,0,1,2,1], ![0,0,2,1,0,0,0,2,2,0,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
-  · refine ⟨?_, ![2,1,2,0,2,1,2,1,2,1,0], ![1,0,0,1,1,0,0,0,0,0,2], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
+  refine ⟨3, 6, 8, 10, ?_, by decide, ⟨?_, ![0,1,0,2,0,1,0,1,2,1,2], ![1,2,2,1,1,2,2,2,0,0,0], ?_⟩, ⟨?_, ![2,1,0,2,1,2,1,0,1,2,1], ![0,0,2,1,0,0,0,2,2,0,0], ?_⟩, ⟨?_, ![2,1,2,0,2,1,2,1,2,1,0], ![1,0,0,1,1,0,0,0,0,0,2], ?_⟩⟩ <;> (try unfold admissible) <;> unfold free <;> decide
 
 private lemma pat_4_1_6_2_5 : good 4 1 6 2 5 ∨ trapped 4 1 6 2 5 := by
   refine .inr ⟨0, 6, 3, 4, ?_⟩
@@ -1004,17 +436,7 @@ private lemma pat_4_1_6_2_5 : good 4 1 6 2 5 ∨ trapped 4 1 6 2 5 := by
 
 private lemma pat_4_1_6_2_7 : good 4 1 6 2 7 ∨ trapped 4 1 6 2 7 := by
   left; left
-  refine ⟨3, 5, 8, 10, ?_, by decide, ?_, ?_, ?_⟩
-  · unfold free; decide
-  · refine ⟨?_, ![0,1,0,2,0,1,0,1,2,1,2], ![1,2,2,1,1,2,2,2,0,0,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
-  · refine ⟨?_, ![2,1,0,2,1,2,1,0,1,2,1], ![0,0,2,1,0,0,0,2,2,0,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
-  · refine ⟨?_, ![2,1,2,0,2,1,2,1,2,1,0], ![1,0,0,1,1,0,0,0,0,0,2], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
+  refine ⟨3, 5, 8, 10, ?_, by decide, ⟨?_, ![0,1,0,2,0,1,0,1,2,1,2], ![1,2,2,1,1,2,2,2,0,0,0], ?_⟩, ⟨?_, ![2,1,0,2,1,2,1,0,1,2,1], ![0,0,2,1,0,0,0,2,2,0,0], ?_⟩, ⟨?_, ![2,1,2,0,2,1,2,1,2,1,0], ![1,0,0,1,1,0,0,0,0,0,2], ?_⟩⟩ <;> (try unfold admissible) <;> unfold free <;> decide
 
 private lemma pat_4_1_5_3_6 : good 4 1 5 3 6 ∨ trapped 4 1 5 3 6 := by
   refine .inr ⟨0, 6, 2, 4, ?_⟩
@@ -1022,241 +444,71 @@ private lemma pat_4_1_5_3_6 : good 4 1 5 3 6 ∨ trapped 4 1 5 3 6 := by
 
 private lemma pat_4_1_5_3_7 : good 4 1 5 3 7 ∨ trapped 4 1 5 3 7 := by
   left; left
-  refine ⟨2, 6, 8, 10, ?_, by decide, ?_, ?_, ?_⟩
-  · unfold free; decide
-  · refine ⟨?_, ![1,2,0,1,2,1,0,1,2,1,2], ![0,0,1,2,0,0,2,2,0,0,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
-  · refine ⟨?_, ![0,2,0,1,0,2,1,0,1,2,1], ![2,1,1,2,2,1,0,2,2,0,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
-  · refine ⟨?_, ![1,0,2,1,0,1,2,1,2,1,0], ![2,2,1,0,2,2,0,0,0,0,2], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
+  refine ⟨2, 6, 8, 10, ?_, by decide, ⟨?_, ![1,2,0,1,2,1,0,1,2,1,2], ![0,0,1,2,0,0,2,2,0,0,0], ?_⟩, ⟨?_, ![0,2,0,1,0,2,1,0,1,2,1], ![2,1,1,2,2,1,0,2,2,0,0], ?_⟩, ⟨?_, ![1,0,2,1,0,1,2,1,2,1,0], ![2,2,1,0,2,2,0,0,0,0,2], ?_⟩⟩ <;> (try unfold admissible) <;> unfold free <;> decide
 
 private lemma pat_4_1_5_3_8 : good 4 1 5 3 8 ∨ trapped 4 1 5 3 8 := by
   left; left
-  refine ⟨2, 6, 7, 9, ?_, by decide, ?_, ?_, ?_⟩
-  · unfold free; decide
-  · refine ⟨?_, ![2,0,2,1,2,0,1,2,1,2,1], ![0,1,1,0,0,1,2,0,0,0,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
-  · refine ⟨?_, ![1,2,0,2,1,2,1,0,2,1,2], ![0,0,1,1,0,0,0,2,1,0,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
-  · refine ⟨?_, ![1,2,0,2,1,2,1,2,0,1,2], ![0,0,1,1,0,0,0,0,1,2,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
+  refine ⟨2, 6, 7, 9, ?_, by decide, ⟨?_, ![2,0,2,1,2,0,1,2,1,2,1], ![0,1,1,0,0,1,2,0,0,0,0], ?_⟩, ⟨?_, ![1,2,0,2,1,2,1,0,2,1,2], ![0,0,1,1,0,0,0,2,1,0,0], ?_⟩, ⟨?_, ![1,2,0,2,1,2,1,2,0,1,2], ![0,0,1,1,0,0,0,0,1,2,0], ?_⟩⟩ <;> (try unfold admissible) <;> unfold free <;> decide
 
 private lemma pat_4_1_6_3_7 : good 4 1 6 3 7 ∨ trapped 4 1 6 3 7 := by
   left; right
-  refine ⟨8, 9, 10, ?_, by decide, ?_, ?_, ?_⟩
-  · unfold free; decide
-  · refine ⟨?_, ![1,2,1,2,1,2,1,2,0,1,2], ![0,0,0,0,0,0,0,0,1,2,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
-  · refine ⟨?_, ![2,1,2,0,2,1,2,0,2,1,0], ![1,0,0,1,1,0,0,1,1,0,2], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
-  · refine ⟨?_, ![2,1,2,1,2,1,2,1,2,0,1], ![0,0,0,0,0,0,0,0,0,1,2], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
+  refine ⟨8, 9, 10, ?_, by decide, ⟨?_, ![1,2,1,2,1,2,1,2,0,1,2], ![0,0,0,0,0,0,0,0,1,2,0], ?_⟩, ⟨?_, ![2,1,2,0,2,1,2,0,2,1,0], ![1,0,0,1,1,0,0,1,1,0,2], ?_⟩, ⟨?_, ![2,1,2,1,2,1,2,1,2,0,1], ![0,0,0,0,0,0,0,0,0,1,2], ?_⟩⟩ <;> (try unfold admissible) <;> unfold free <;> decide
 
 private lemma pat_4_1_6_3_8 : good 4 1 6 3 8 ∨ trapped 4 1 6 3 8 := by
   left; left
-  refine ⟨7, 2, 5, 9, ?_, by decide, ?_, ?_, ?_⟩
-  · unfold free; decide
-  · refine ⟨?_, ![2,1,0,1,2,1,2,0,1,2,1], ![0,0,2,2,0,0,0,1,2,0,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
-  · refine ⟨?_, ![0,1,2,1,0,1,0,2,1,2,1], ![2,2,0,0,2,2,2,1,0,0,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
-  · refine ⟨?_, ![0,1,2,0,2,1,0,2,0,1,2], ![1,2,0,1,1,0,2,1,1,2,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
+  refine ⟨7, 2, 5, 9, ?_, by decide, ⟨?_, ![2,1,0,1,2,1,2,0,1,2,1], ![0,0,2,2,0,0,0,1,2,0,0], ?_⟩, ⟨?_, ![0,1,2,1,0,1,0,2,1,2,1], ![2,2,0,0,2,2,2,1,0,0,0], ?_⟩, ⟨?_, ![0,1,2,0,2,1,0,2,0,1,2], ![1,2,0,1,1,0,2,1,1,2,0], ?_⟩⟩ <;> (try unfold admissible) <;> unfold free <;> decide
 
 private lemma pat_4_1_6_5_8 : good 4 1 6 5 8 ∨ trapped 4 1 6 5 8 := by
   left; left
-  refine ⟨2, 3, 7, 9, ?_, by decide, ?_, ?_, ?_⟩
-  · unfold free; decide
-  · refine ⟨?_, ![1,2,0,1,2,1,2,1,2,1,2], ![0,0,1,2,0,0,0,0,0,0,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
-  · refine ⟨?_, ![1,0,2,1,2,1,0,1,2,1,2], ![0,2,1,0,0,0,2,2,0,0,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
-  · refine ⟨?_, ![1,0,2,1,2,0,1,2,0,1,2], ![0,2,1,0,0,1,2,0,1,2,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
+  refine ⟨2, 3, 7, 9, ?_, by decide, ⟨?_, ![1,2,0,1,2,1,2,1,2,1,2], ![0,0,1,2,0,0,0,0,0,0,0], ?_⟩, ⟨?_, ![1,0,2,1,2,1,0,1,2,1,2], ![0,2,1,0,0,0,2,2,0,0,0], ?_⟩, ⟨?_, ![1,0,2,1,2,0,1,2,0,1,2], ![0,2,1,0,0,1,2,0,1,2,0], ?_⟩⟩ <;> (try unfold admissible) <;> unfold free <;> decide
 
 private lemma pat_4_1_6_5_9 : good 4 1 6 5 9 ∨ trapped 4 1 6 5 9 := by
   left; left
-  refine ⟨2, 3, 7, 8, ?_, by decide, ?_, ?_, ?_⟩
-  · unfold free; decide
-  · refine ⟨?_, ![1,2,0,1,2,1,2,1,2,1,2], ![0,0,1,2,0,0,0,0,0,0,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
-  · refine ⟨?_, ![1,0,2,1,2,1,0,1,2,1,2], ![0,2,1,0,0,0,2,2,0,0,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
-  · refine ⟨?_, ![2,0,2,1,2,0,2,1,0,2,1], ![0,1,1,0,0,1,1,0,2,1,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
+  refine ⟨2, 3, 7, 8, ?_, by decide, ⟨?_, ![1,2,0,1,2,1,2,1,2,1,2], ![0,0,1,2,0,0,0,0,0,0,0], ?_⟩, ⟨?_, ![1,0,2,1,2,1,0,1,2,1,2], ![0,2,1,0,0,0,2,2,0,0,0], ?_⟩, ⟨?_, ![2,0,2,1,2,0,2,1,0,2,1], ![0,1,1,0,0,1,1,0,2,1,0], ?_⟩⟩ <;> (try unfold admissible) <;> unfold free <;> decide
 
 private lemma pat_4_1_6_5_10 : good 4 1 6 5 10 ∨ trapped 4 1 6 5 10 := by
   left; left
-  refine ⟨2, 3, 7, 9, ?_, by decide, ?_, ?_, ?_⟩
-  · unfold free; decide
-  · refine ⟨?_, ![1,2,0,1,2,1,2,1,2,1,2], ![0,0,1,2,0,0,0,0,0,0,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
-  · refine ⟨?_, ![1,0,2,1,2,1,0,1,2,1,2], ![0,2,1,0,0,0,2,2,0,0,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
-  · refine ⟨?_, ![1,0,2,1,2,0,1,2,1,0,2], ![0,2,1,0,0,1,2,0,0,2,1], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
+  refine ⟨2, 3, 7, 9, ?_, by decide, ⟨?_, ![1,2,0,1,2,1,2,1,2,1,2], ![0,0,1,2,0,0,0,0,0,0,0], ?_⟩, ⟨?_, ![1,0,2,1,2,1,0,1,2,1,2], ![0,2,1,0,0,0,2,2,0,0,0], ?_⟩, ⟨?_, ![1,0,2,1,2,0,1,2,1,0,2], ![0,2,1,0,0,1,2,0,0,2,1], ?_⟩⟩ <;> (try unfold admissible) <;> unfold free <;> decide
 
 private lemma pat_4_1_5_6_9 : good 4 1 5 6 9 ∨ trapped 4 1 5 6 9 := by
   left; left
-  refine ⟨2, 3, 8, 10, ?_, by decide, ?_, ?_, ?_⟩
-  · unfold free; decide
-  · refine ⟨?_, ![1,2,0,1,2,1,2,1,2,1,2], ![0,0,1,2,0,0,0,0,0,0,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
-  · refine ⟨?_, ![2,0,2,1,2,0,2,1,0,2,1], ![0,1,1,0,0,1,1,0,2,1,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
-  · refine ⟨?_, ![2,0,2,1,2,0,2,1,2,0,1], ![0,1,1,0,0,1,1,0,0,1,2], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
+  refine ⟨2, 3, 8, 10, ?_, by decide, ⟨?_, ![1,2,0,1,2,1,2,1,2,1,2], ![0,0,1,2,0,0,0,0,0,0,0], ?_⟩, ⟨?_, ![2,0,2,1,2,0,2,1,0,2,1], ![0,1,1,0,0,1,1,0,2,1,0], ?_⟩, ⟨?_, ![2,0,2,1,2,0,2,1,2,0,1], ![0,1,1,0,0,1,1,0,0,1,2], ?_⟩⟩ <;> (try unfold admissible) <;> unfold free <;> decide
 
 private lemma pat_4_1_5_6_10 : good 4 1 5 6 10 ∨ trapped 4 1 5 6 10 := by
   left; left
-  refine ⟨2, 3, 7, 9, ?_, by decide, ?_, ?_, ?_⟩
-  · unfold free; decide
-  · refine ⟨?_, ![1,2,0,1,2,1,2,1,2,1,2], ![0,0,1,2,0,0,0,0,0,0,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
-  · refine ⟨?_, ![1,0,2,1,0,1,0,1,2,1,0], ![2,2,1,0,2,2,2,2,0,0,2], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
-  · refine ⟨?_, ![2,0,2,1,2,0,1,2,1,0,1], ![0,1,1,0,0,1,2,0,0,2,2], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
+  refine ⟨2, 3, 7, 9, ?_, by decide, ⟨?_, ![1,2,0,1,2,1,2,1,2,1,2], ![0,0,1,2,0,0,0,0,0,0,0], ?_⟩, ⟨?_, ![1,0,2,1,0,1,0,1,2,1,0], ![2,2,1,0,2,2,2,2,0,0,2], ?_⟩, ⟨?_, ![2,0,2,1,2,0,1,2,1,0,1], ![0,1,1,0,0,1,2,0,0,2,2], ?_⟩⟩ <;> (try unfold admissible) <;> unfold free <;> decide
 
 private lemma pat_4_1_5_7_10 : good 4 1 5 7 10 ∨ trapped 4 1 5 7 10 := by
   left; left
-  refine ⟨2, 3, 6, 8, ?_, by decide, ?_, ?_, ?_⟩
-  · unfold free; decide
-  · refine ⟨?_, ![1,2,0,1,2,1,2,1,2,1,2], ![0,0,1,2,0,0,0,0,0,0,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
-  · refine ⟨?_, ![2,0,2,1,2,0,1,2,1,2,1], ![0,1,1,0,0,1,2,0,0,0,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
-  · refine ⟨?_, ![1,0,2,1,0,1,2,0,1,2,0], ![2,2,1,0,2,2,0,1,2,0,1], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
+  refine ⟨2, 3, 6, 8, ?_, by decide, ⟨?_, ![1,2,0,1,2,1,2,1,2,1,2], ![0,0,1,2,0,0,0,0,0,0,0], ?_⟩, ⟨?_, ![2,0,2,1,2,0,1,2,1,2,1], ![0,1,1,0,0,1,2,0,0,0,0], ?_⟩, ⟨?_, ![1,0,2,1,0,1,2,0,1,2,0], ![2,2,1,0,2,2,0,1,2,0,1], ?_⟩⟩ <;> (try unfold admissible) <;> unfold free <;> decide
 
 private lemma pat_4_1_6_7_10 : good 4 1 6 7 10 ∨ trapped 4 1 6 7 10 := by
   left; left
-  refine ⟨2, 3, 5, 9, ?_, by decide, ?_, ?_, ?_⟩
-  · unfold free; decide
-  · refine ⟨?_, ![1,2,0,1,2,1,2,1,2,1,2], ![0,0,1,2,0,0,0,0,0,0,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
-  · refine ⟨?_, ![1,0,2,1,0,1,0,2,1,2,0], ![2,2,1,0,2,2,2,1,0,0,1], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
-  · refine ⟨?_, ![1,0,2,1,2,1,0,2,1,0,2], ![0,2,1,0,0,0,2,1,0,2,1], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
+  refine ⟨2, 3, 5, 9, ?_, by decide, ⟨?_, ![1,2,0,1,2,1,2,1,2,1,2], ![0,0,1,2,0,0,0,0,0,0,0], ?_⟩, ⟨?_, ![1,0,2,1,0,1,0,2,1,2,0], ![2,2,1,0,2,2,2,1,0,0,1], ?_⟩, ⟨?_, ![1,0,2,1,2,1,0,2,1,0,2], ![0,2,1,0,0,0,2,1,0,2,1], ?_⟩⟩ <;> (try unfold admissible) <;> unfold free <;> decide
 
 private lemma pat_4_1_5_8_2 : good 4 1 5 8 2 ∨ trapped 4 1 5 8 2 := by
   left; left
-  refine ⟨3, 6, 7, 9, ?_, by decide, ?_, ?_, ?_⟩
-  · unfold free; decide
-  · refine ⟨?_, ![0,1,2,0,1,0,1,2,1,2,1], ![2,2,0,1,2,2,2,0,0,0,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
-  · refine ⟨?_, ![1,2,0,2,1,2,1,0,2,1,2], ![0,0,1,1,0,0,0,2,1,0,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
-  · refine ⟨?_, ![1,2,0,2,1,2,1,2,0,1,2], ![0,0,1,1,0,0,0,0,1,2,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
+  refine ⟨3, 6, 7, 9, ?_, by decide, ⟨?_, ![0,1,2,0,1,0,1,2,1,2,1], ![2,2,0,1,2,2,2,0,0,0,0], ?_⟩, ⟨?_, ![1,2,0,2,1,2,1,0,2,1,2], ![0,0,1,1,0,0,0,2,1,0,0], ?_⟩, ⟨?_, ![1,2,0,2,1,2,1,2,0,1,2], ![0,0,1,1,0,0,0,0,1,2,0], ?_⟩⟩ <;> (try unfold admissible) <;> unfold free <;> decide
 
 private lemma pat_4_1_6_8_2 : good 4 1 6 8 2 ∨ trapped 4 1 6 8 2 := by
   left; left
-  refine ⟨3, 5, 7, 9, ?_, by decide, ?_, ?_, ?_⟩
-  · unfold free; decide
-  · refine ⟨?_, ![0,1,2,0,1,0,1,2,1,2,1], ![2,2,0,1,2,2,2,0,0,0,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
-  · refine ⟨?_, ![1,2,0,2,1,2,1,0,2,1,2], ![0,0,1,1,0,0,0,2,1,0,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
-  · refine ⟨?_, ![1,2,0,2,1,2,1,2,0,1,2], ![0,0,1,1,0,0,0,0,1,2,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
+  refine ⟨3, 5, 7, 9, ?_, by decide, ⟨?_, ![0,1,2,0,1,0,1,2,1,2,1], ![2,2,0,1,2,2,2,0,0,0,0], ?_⟩, ⟨?_, ![1,2,0,2,1,2,1,0,2,1,2], ![0,0,1,1,0,0,0,2,1,0,0], ?_⟩, ⟨?_, ![1,2,0,2,1,2,1,2,0,1,2], ![0,0,1,1,0,0,0,0,1,2,0], ?_⟩⟩ <;> (try unfold admissible) <;> unfold free <;> decide
 
 private lemma pat_4_1_5_9_2 : good 4 1 5 9 2 ∨ trapped 4 1 5 9 2 := by
   left; left
-  refine ⟨3, 6, 8, 10, ?_, by decide, ?_, ?_, ?_⟩
-  · unfold free; decide
-  · refine ⟨?_, ![0,1,2,0,1,0,1,2,1,2,1], ![2,2,0,1,2,2,2,0,0,0,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
-  · refine ⟨?_, ![0,1,0,2,0,1,2,1,0,1,2], ![1,2,2,1,1,2,0,0,2,2,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
-  · refine ⟨?_, ![2,1,0,2,1,2,1,2,1,0,1], ![0,0,2,1,0,0,0,0,0,2,2], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
+  refine ⟨3, 6, 8, 10, ?_, by decide, ⟨?_, ![0,1,2,0,1,0,1,2,1,2,1], ![2,2,0,1,2,2,2,0,0,0,0], ?_⟩, ⟨?_, ![0,1,0,2,0,1,2,1,0,1,2], ![1,2,2,1,1,2,0,0,2,2,0], ?_⟩, ⟨?_, ![2,1,0,2,1,2,1,2,1,0,1], ![0,0,2,1,0,0,0,0,0,2,2], ?_⟩⟩ <;> (try unfold admissible) <;> unfold free <;> decide
 
 private lemma pat_4_1_5_9_3 : good 4 1 5 9 3 ∨ trapped 4 1 5 9 3 := by
   left; left
-  refine ⟨2, 6, 8, 10, ?_, by decide, ?_, ?_, ?_⟩
-  · unfold free; decide
-  · refine ⟨?_, ![2,0,2,1,2,0,1,2,1,2,1], ![0,1,1,0,0,1,2,0,0,0,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
-  · refine ⟨?_, ![1,2,0,1,2,1,2,1,0,1,2], ![0,0,1,2,0,0,0,0,2,2,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
-  · refine ⟨?_, ![0,2,0,1,0,2,1,2,1,0,1], ![2,1,1,2,2,1,0,0,0,2,2], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
+  refine ⟨2, 6, 8, 10, ?_, by decide, ⟨?_, ![2,0,2,1,2,0,1,2,1,2,1], ![0,1,1,0,0,1,2,0,0,0,0], ?_⟩, ⟨?_, ![1,2,0,1,2,1,2,1,0,1,2], ![0,0,1,2,0,0,0,0,2,2,0], ?_⟩, ⟨?_, ![0,2,0,1,0,2,1,2,1,0,1], ![2,1,1,2,2,1,0,0,0,2,2], ?_⟩⟩ <;> (try unfold admissible) <;> unfold free <;> decide
 
 private lemma pat_4_1_6_9_2 : good 4 1 6 9 2 ∨ trapped 4 1 6 9 2 := by
   left; left
-  refine ⟨3, 5, 7, 10, ?_, by decide, ?_, ?_, ?_⟩
-  · unfold free; decide
-  · refine ⟨?_, ![0,1,2,0,1,0,1,2,1,2,1], ![2,2,0,1,2,2,2,0,0,0,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
-  · refine ⟨?_, ![0,1,2,0,2,1,0,1,2,1,2], ![1,2,0,1,1,0,2,2,0,0,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
-  · refine ⟨?_, ![2,1,0,2,1,2,1,2,1,0,1], ![0,0,2,1,0,0,0,0,0,2,2], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
+  refine ⟨3, 5, 7, 10, ?_, by decide, ⟨?_, ![0,1,2,0,1,0,1,2,1,2,1], ![2,2,0,1,2,2,2,0,0,0,0], ?_⟩, ⟨?_, ![0,1,2,0,2,1,0,1,2,1,2], ![1,2,0,1,1,0,2,2,0,0,0], ?_⟩, ⟨?_, ![2,1,0,2,1,2,1,2,1,0,1], ![0,0,2,1,0,0,0,0,0,2,2], ?_⟩⟩ <;> (try unfold admissible) <;> unfold free <;> decide
 
 private lemma pat_4_1_6_9_3 : good 4 1 6 9 3 ∨ trapped 4 1 6 9 3 := by
   left; left
-  refine ⟨7, 2, 5, 8, ?_, by decide, ?_, ?_, ?_⟩
-  · unfold free; decide
-  · refine ⟨?_, ![2,0,1,2,1,2,0,2,1,2,1], ![0,1,2,0,0,0,1,1,0,0,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
-  · refine ⟨?_, ![0,1,2,1,0,1,0,2,1,2,1], ![2,2,0,0,2,2,2,1,0,0,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
-  · refine ⟨?_, ![2,1,2,1,2,1,2,0,1,2,1], ![0,0,0,0,0,0,0,1,2,0,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
+  refine ⟨7, 2, 5, 8, ?_, by decide, ⟨?_, ![2,0,1,2,1,2,0,2,1,2,1], ![0,1,2,0,0,0,1,1,0,0,0], ?_⟩, ⟨?_, ![0,1,2,1,0,1,0,2,1,2,1], ![2,2,0,0,2,2,2,1,0,0,0], ?_⟩, ⟨?_, ![2,1,2,1,2,1,2,0,1,2,1], ![0,0,0,0,0,0,0,1,2,0,0], ?_⟩⟩ <;> (try unfold admissible) <;> unfold free <;> decide
 
 private lemma pat_4_1_5_10_2 : good 4 1 5 10 2 ∨ trapped 4 1 5 10 2 := by
   refine .inr ⟨10, 6, 4, 3, ?_⟩
@@ -1268,521 +520,151 @@ private lemma pat_4_1_5_10_3 : good 4 1 5 10 3 ∨ trapped 4 1 5 10 3 := by
 
 private lemma pat_4_1_6_10_2 : good 4 1 6 10 2 ∨ trapped 4 1 6 10 2 := by
   left; left
-  refine ⟨3, 5, 7, 9, ?_, by decide, ?_, ?_, ?_⟩
-  · unfold free; decide
-  · refine ⟨?_, ![2,1,0,2,0,1,2,1,2,1,0], ![1,0,2,1,1,2,0,0,0,0,2], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
-  · refine ⟨?_, ![0,1,2,0,2,1,0,1,2,1,2], ![1,2,0,1,1,0,2,2,0,0,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
-  · refine ⟨?_, ![1,2,0,2,1,2,1,2,1,0,2], ![0,0,1,1,0,0,0,0,0,2,1], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
+  refine ⟨3, 5, 7, 9, ?_, by decide, ⟨?_, ![2,1,0,2,0,1,2,1,2,1,0], ![1,0,2,1,1,2,0,0,0,0,2], ?_⟩, ⟨?_, ![0,1,2,0,2,1,0,1,2,1,2], ![1,2,0,1,1,0,2,2,0,0,0], ?_⟩, ⟨?_, ![1,2,0,2,1,2,1,2,1,0,2], ![0,0,1,1,0,0,0,0,0,2,1], ?_⟩⟩ <;> (try unfold admissible) <;> unfold free <;> decide
 
 private lemma pat_4_1_6_10_3 : good 4 1 6 10 3 ∨ trapped 4 1 6 10 3 := by
   left; left
-  refine ⟨2, 5, 7, 9, ?_, by decide, ?_, ?_, ?_⟩
-  · unfold free; decide
-  · refine ⟨?_, ![1,2,0,1,0,1,2,1,2,1,0], ![2,0,1,2,2,2,0,0,0,0,2], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
-  · refine ⟨?_, ![1,0,2,1,2,1,0,1,2,1,2], ![0,2,1,0,0,0,2,2,0,0,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
-  · refine ⟨?_, ![1,2,0,2,1,2,1,2,1,0,2], ![0,0,1,1,0,0,0,0,0,2,1], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
+  refine ⟨2, 5, 7, 9, ?_, by decide, ⟨?_, ![1,2,0,1,0,1,2,1,2,1,0], ![2,0,1,2,2,2,0,0,0,0,2], ?_⟩, ⟨?_, ![1,0,2,1,2,1,0,1,2,1,2], ![0,2,1,0,0,0,2,2,0,0,0], ?_⟩, ⟨?_, ![1,2,0,2,1,2,1,2,1,0,2], ![0,0,1,1,0,0,0,0,0,2,1], ?_⟩⟩ <;> (try unfold admissible) <;> unfold free <;> decide
 
 private lemma pat_4_2_6_5_8 : good 4 2 6 5 8 ∨ trapped 4 2 6 5 8 := by
   left; left
-  refine ⟨1, 3, 7, 9, ?_, by decide, ?_, ?_, ?_⟩
-  · unfold free; decide
-  · refine ⟨?_, ![0,2,1,0,2,1,2,1,2,1,2], ![1,1,0,2,1,0,0,0,0,0,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
-  · refine ⟨?_, ![2,0,1,2,1,0,1,0,1,2,1], ![0,1,2,0,0,2,2,2,2,0,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
-  · refine ⟨?_, ![0,2,1,2,0,2,1,2,0,1,2], ![1,1,0,0,1,1,0,0,1,2,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
+  refine ⟨1, 3, 7, 9, ?_, by decide, ⟨?_, ![0,2,1,0,2,1,2,1,2,1,2], ![1,1,0,2,1,0,0,0,0,0,0], ?_⟩, ⟨?_, ![2,0,1,2,1,0,1,0,1,2,1], ![0,1,2,0,0,2,2,2,2,0,0], ?_⟩, ⟨?_, ![0,2,1,2,0,2,1,2,0,1,2], ![1,1,0,0,1,1,0,0,1,2,0], ?_⟩⟩ <;> (try unfold admissible) <;> unfold free <;> decide
 
 private lemma pat_4_2_6_5_9 : good 4 2 6 5 9 ∨ trapped 4 2 6 5 9 := by
   left; left
-  refine ⟨1, 3, 8, 10, ?_, by decide, ?_, ?_, ?_⟩
-  · unfold free; decide
-  · refine ⟨?_, ![0,2,1,0,2,1,2,1,2,1,2], ![1,1,0,2,1,0,0,0,0,0,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
-  · refine ⟨?_, ![2,0,2,1,2,0,2,1,0,2,1], ![0,1,1,0,0,1,1,0,2,1,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
-  · refine ⟨?_, ![2,0,2,1,2,0,2,1,2,0,1], ![0,1,1,0,0,1,1,0,0,1,2], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
+  refine ⟨1, 3, 8, 10, ?_, by decide, ⟨?_, ![0,2,1,0,2,1,2,1,2,1,2], ![1,1,0,2,1,0,0,0,0,0,0], ?_⟩, ⟨?_, ![2,0,2,1,2,0,2,1,0,2,1], ![0,1,1,0,0,1,1,0,2,1,0], ?_⟩, ⟨?_, ![2,0,2,1,2,0,2,1,2,0,1], ![0,1,1,0,0,1,1,0,0,1,2], ?_⟩⟩ <;> (try unfold admissible) <;> unfold free <;> decide
 
 private lemma pat_4_2_6_5_10 : good 4 2 6 5 10 ∨ trapped 4 2 6 5 10 := by
   left; left
-  refine ⟨1, 3, 7, 9, ?_, by decide, ?_, ?_, ?_⟩
-  · unfold free; decide
-  · refine ⟨?_, ![0,2,1,0,2,1,2,1,2,1,2], ![1,1,0,2,1,0,0,0,0,0,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
-  · refine ⟨?_, ![2,0,1,2,0,1,0,1,2,1,0], ![1,1,2,0,1,2,2,2,0,0,2], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
-  · refine ⟨?_, ![2,0,1,2,1,0,1,2,1,0,1], ![0,1,2,0,0,2,2,0,0,2,2], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
+  refine ⟨1, 3, 7, 9, ?_, by decide, ⟨?_, ![0,2,1,0,2,1,2,1,2,1,2], ![1,1,0,2,1,0,0,0,0,0,0], ?_⟩, ⟨?_, ![2,0,1,2,0,1,0,1,2,1,0], ![1,1,2,0,1,2,2,2,0,0,2], ?_⟩, ⟨?_, ![2,0,1,2,1,0,1,2,1,0,1], ![0,1,2,0,0,2,2,0,0,2,2], ?_⟩⟩ <;> (try unfold admissible) <;> unfold free <;> decide
 
 private lemma pat_4_2_7_5_8 : good 4 2 7 5 8 ∨ trapped 4 2 7 5 8 := by
   left; left
-  refine ⟨1, 3, 6, 9, ?_, by decide, ?_, ?_, ?_⟩
-  · unfold free; decide
-  · refine ⟨?_, ![0,2,1,0,2,1,2,1,2,1,2], ![1,1,0,2,1,0,0,0,0,0,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
-  · refine ⟨?_, ![2,0,2,1,2,1,0,2,1,2,1], ![0,1,1,0,0,0,2,1,0,0,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
-  · refine ⟨?_, ![0,2,1,2,0,2,1,2,0,1,2], ![1,1,0,0,1,1,0,0,1,2,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
+  refine ⟨1, 3, 6, 9, ?_, by decide, ⟨?_, ![0,2,1,0,2,1,2,1,2,1,2], ![1,1,0,2,1,0,0,0,0,0,0], ?_⟩, ⟨?_, ![2,0,2,1,2,1,0,2,1,2,1], ![0,1,1,0,0,0,2,1,0,0,0], ?_⟩, ⟨?_, ![0,2,1,2,0,2,1,2,0,1,2], ![1,1,0,0,1,1,0,0,1,2,0], ?_⟩⟩ <;> (try unfold admissible) <;> unfold free <;> decide
 
 private lemma pat_4_2_7_5_9 : good 4 2 7 5 9 ∨ trapped 4 2 7 5 9 := by
   left; left
-  refine ⟨1, 3, 6, 8, ?_, by decide, ?_, ?_, ?_⟩
-  · unfold free; decide
-  · refine ⟨?_, ![0,2,1,0,2,1,2,1,2,1,2], ![1,1,0,2,1,0,0,0,0,0,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
-  · refine ⟨?_, ![2,0,2,1,2,1,0,2,1,2,1], ![0,1,1,0,0,0,2,1,0,0,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
-  · refine ⟨?_, ![2,0,2,1,2,1,2,0,1,2,1], ![0,1,1,0,0,0,0,1,2,0,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
+  refine ⟨1, 3, 6, 8, ?_, by decide, ⟨?_, ![0,2,1,0,2,1,2,1,2,1,2], ![1,1,0,2,1,0,0,0,0,0,0], ?_⟩, ⟨?_, ![2,0,2,1,2,1,0,2,1,2,1], ![0,1,1,0,0,0,2,1,0,0,0], ?_⟩, ⟨?_, ![2,0,2,1,2,1,2,0,1,2,1], ![0,1,1,0,0,0,0,1,2,0,0], ?_⟩⟩ <;> (try unfold admissible) <;> unfold free <;> decide
 
 private lemma pat_4_2_7_5_10 : good 4 2 7 5 10 ∨ trapped 4 2 7 5 10 := by
   left; left
-  refine ⟨1, 3, 6, 8, ?_, by decide, ?_, ?_, ?_⟩
-  · unfold free; decide
-  · refine ⟨?_, ![0,2,1,0,2,1,2,1,2,1,2], ![1,1,0,2,1,0,0,0,0,0,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
-  · refine ⟨?_, ![2,0,2,1,2,1,0,2,1,2,1], ![0,1,1,0,0,0,2,1,0,0,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
-  · refine ⟨?_, ![2,0,2,1,2,1,2,0,1,2,1], ![0,1,1,0,0,0,0,1,2,0,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
+  refine ⟨1, 3, 6, 8, ?_, by decide, ⟨?_, ![0,2,1,0,2,1,2,1,2,1,2], ![1,1,0,2,1,0,0,0,0,0,0], ?_⟩, ⟨?_, ![2,0,2,1,2,1,0,2,1,2,1], ![0,1,1,0,0,0,2,1,0,0,0], ?_⟩, ⟨?_, ![2,0,2,1,2,1,2,0,1,2,1], ![0,1,1,0,0,0,0,1,2,0,0], ?_⟩⟩ <;> (try unfold admissible) <;> unfold free <;> decide
 
 private lemma pat_4_2_5_6_9 : good 4 2 5 6 9 ∨ trapped 4 2 5 6 9 := by
   left; left
-  refine ⟨1, 3, 8, 10, ?_, by decide, ?_, ?_, ?_⟩
-  · unfold free; decide
-  · refine ⟨?_, ![0,2,1,0,2,1,2,1,2,1,2], ![1,1,0,2,1,0,0,0,0,0,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
-  · refine ⟨?_, ![2,0,2,1,2,0,2,1,0,2,1], ![0,1,1,0,0,1,1,0,2,1,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
-  · refine ⟨?_, ![2,0,2,1,2,0,2,1,2,0,1], ![0,1,1,0,0,1,1,0,0,1,2], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
+  refine ⟨1, 3, 8, 10, ?_, by decide, ⟨?_, ![0,2,1,0,2,1,2,1,2,1,2], ![1,1,0,2,1,0,0,0,0,0,0], ?_⟩, ⟨?_, ![2,0,2,1,2,0,2,1,0,2,1], ![0,1,1,0,0,1,1,0,2,1,0], ?_⟩, ⟨?_, ![2,0,2,1,2,0,2,1,2,0,1], ![0,1,1,0,0,1,1,0,0,1,2], ?_⟩⟩ <;> (try unfold admissible) <;> unfold free <;> decide
 
 private lemma pat_4_2_5_6_10 : good 4 2 5 6 10 ∨ trapped 4 2 5 6 10 := by
   left; left
-  refine ⟨1, 3, 7, 9, ?_, by decide, ?_, ?_, ?_⟩
-  · unfold free; decide
-  · refine ⟨?_, ![0,2,1,0,2,1,2,1,2,1,2], ![1,1,0,2,1,0,0,0,0,0,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
-  · refine ⟨?_, ![2,0,1,2,0,1,0,1,2,1,0], ![1,1,2,0,1,2,2,2,0,0,2], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
-  · refine ⟨?_, ![2,0,2,1,2,0,1,2,1,0,1], ![0,1,1,0,0,1,2,0,0,2,2], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
+  refine ⟨1, 3, 7, 9, ?_, by decide, ⟨?_, ![0,2,1,0,2,1,2,1,2,1,2], ![1,1,0,2,1,0,0,0,0,0,0], ?_⟩, ⟨?_, ![2,0,1,2,0,1,0,1,2,1,0], ![1,1,2,0,1,2,2,2,0,0,2], ?_⟩, ⟨?_, ![2,0,2,1,2,0,1,2,1,0,1], ![0,1,1,0,0,1,2,0,0,2,2], ?_⟩⟩ <;> (try unfold admissible) <;> unfold free <;> decide
 
 private lemma pat_4_2_7_6_9 : good 4 2 7 6 9 ∨ trapped 4 2 7 6 9 := by
   left; left
-  refine ⟨1, 3, 5, 8, ?_, by decide, ?_, ?_, ?_⟩
-  · unfold free; decide
-  · refine ⟨?_, ![0,2,1,0,2,1,2,1,2,1,2], ![1,1,0,2,1,0,0,0,0,0,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
-  · refine ⟨?_, ![0,2,1,2,0,1,2,1,2,1,2], ![1,1,0,0,1,2,0,0,0,0,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
-  · refine ⟨?_, ![2,0,2,1,2,1,2,0,1,2,1], ![0,1,1,0,0,0,0,1,2,0,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
+  refine ⟨1, 3, 5, 8, ?_, by decide, ⟨?_, ![0,2,1,0,2,1,2,1,2,1,2], ![1,1,0,2,1,0,0,0,0,0,0], ?_⟩, ⟨?_, ![0,2,1,2,0,1,2,1,2,1,2], ![1,1,0,0,1,2,0,0,0,0,0], ?_⟩, ⟨?_, ![2,0,2,1,2,1,2,0,1,2,1], ![0,1,1,0,0,0,0,1,2,0,0], ?_⟩⟩ <;> (try unfold admissible) <;> unfold free <;> decide
 
 private lemma pat_4_2_7_6_10 : good 4 2 7 6 10 ∨ trapped 4 2 7 6 10 := by
   left; left
-  refine ⟨1, 3, 5, 8, ?_, by decide, ?_, ?_, ?_⟩
-  · unfold free; decide
-  · refine ⟨?_, ![0,2,1,0,2,1,2,1,2,1,2], ![1,1,0,2,1,0,0,0,0,0,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
-  · refine ⟨?_, ![0,2,1,2,0,1,2,1,2,1,2], ![1,1,0,0,1,2,0,0,0,0,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
-  · refine ⟨?_, ![2,0,2,1,2,1,2,0,1,2,1], ![0,1,1,0,0,0,0,1,2,0,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
+  refine ⟨1, 3, 5, 8, ?_, by decide, ⟨?_, ![0,2,1,0,2,1,2,1,2,1,2], ![1,1,0,2,1,0,0,0,0,0,0], ?_⟩, ⟨?_, ![0,2,1,2,0,1,2,1,2,1,2], ![1,1,0,0,1,2,0,0,0,0,0], ?_⟩, ⟨?_, ![2,0,2,1,2,1,2,0,1,2,1], ![0,1,1,0,0,0,0,1,2,0,0], ?_⟩⟩ <;> (try unfold admissible) <;> unfold free <;> decide
 
 private lemma pat_4_2_5_7_10 : good 4 2 5 7 10 ∨ trapped 4 2 5 7 10 := by
   left; left
-  refine ⟨1, 3, 6, 8, ?_, by decide, ?_, ?_, ?_⟩
-  · unfold free; decide
-  · refine ⟨?_, ![0,2,1,0,2,1,2,1,2,1,2], ![1,1,0,2,1,0,0,0,0,0,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
-  · refine ⟨?_, ![2,0,2,1,2,0,1,2,1,2,1], ![0,1,1,0,0,1,2,0,0,0,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
-  · refine ⟨?_, ![2,0,1,2,0,1,2,0,1,2,0], ![1,1,2,0,1,2,0,1,2,0,1], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
+  refine ⟨1, 3, 6, 8, ?_, by decide, ⟨?_, ![0,2,1,0,2,1,2,1,2,1,2], ![1,1,0,2,1,0,0,0,0,0,0], ?_⟩, ⟨?_, ![2,0,2,1,2,0,1,2,1,2,1], ![0,1,1,0,0,1,2,0,0,0,0], ?_⟩, ⟨?_, ![2,0,1,2,0,1,2,0,1,2,0], ![1,1,2,0,1,2,0,1,2,0,1], ?_⟩⟩ <;> (try unfold admissible) <;> unfold free <;> decide
 
 private lemma pat_4_2_5_7_1 : good 4 2 5 7 1 ∨ trapped 4 2 5 7 1 := by
   left; left
-  refine ⟨3, 6, 8, 10, ?_, by decide, ?_, ?_, ?_⟩
-  · unfold free; decide
-  · refine ⟨?_, ![2,1,0,2,1,0,1,2,1,2,1], ![0,0,2,1,0,2,2,0,0,0,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
-  · refine ⟨?_, ![0,1,2,0,1,2,1,0,1,2,1], ![2,2,0,1,2,0,0,2,2,0,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
-  · refine ⟨?_, ![2,1,2,0,2,1,2,1,2,1,0], ![1,0,0,1,1,0,0,0,0,0,2], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
+  refine ⟨3, 6, 8, 10, ?_, by decide, ⟨?_, ![2,1,0,2,1,0,1,2,1,2,1], ![0,0,2,1,0,2,2,0,0,0,0], ?_⟩, ⟨?_, ![0,1,2,0,1,2,1,0,1,2,1], ![2,2,0,1,2,0,0,2,2,0,0], ?_⟩, ⟨?_, ![2,1,2,0,2,1,2,1,2,1,0], ![1,0,0,1,1,0,0,0,0,0,2], ?_⟩⟩ <;> (try unfold admissible) <;> unfold free <;> decide
 
 private lemma pat_4_2_6_7_10 : good 4 2 6 7 10 ∨ trapped 4 2 6 7 10 := by
   left; left
-  refine ⟨3, 1, 5, 8, ?_, by decide, ?_, ?_, ?_⟩
-  · unfold free; decide
-  · refine ⟨?_, ![0,1,2,0,1,2,1,2,1,2,1], ![2,2,0,1,2,0,0,0,0,0,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
-  · refine ⟨?_, ![1,2,0,2,1,0,2,1,2,1,2], ![0,0,1,1,0,2,1,0,0,0,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
-  · refine ⟨?_, ![2,1,2,0,2,1,2,0,1,2,0], ![1,0,0,1,1,0,0,1,2,0,1], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
+  refine ⟨3, 1, 5, 8, ?_, by decide, ⟨?_, ![0,1,2,0,1,2,1,2,1,2,1], ![2,2,0,1,2,0,0,0,0,0,0], ?_⟩, ⟨?_, ![1,2,0,2,1,0,2,1,2,1,2], ![0,0,1,1,0,2,1,0,0,0,0], ?_⟩, ⟨?_, ![2,1,2,0,2,1,2,0,1,2,0], ![1,0,0,1,1,0,0,1,2,0,1], ?_⟩⟩ <;> (try unfold admissible) <;> unfold free <;> decide
 
 private lemma pat_4_2_6_7_1 : good 4 2 6 7 1 ∨ trapped 4 2 6 7 1 := by
   left; left
-  refine ⟨3, 5, 8, 10, ?_, by decide, ?_, ?_, ?_⟩
-  · unfold free; decide
-  · refine ⟨?_, ![1,2,0,2,1,0,2,1,2,1,2], ![0,0,1,1,0,2,1,0,0,0,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
-  · refine ⟨?_, ![0,1,2,0,1,2,1,0,1,2,1], ![2,2,0,1,2,0,0,2,2,0,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
-  · refine ⟨?_, ![2,1,2,0,2,1,2,1,2,1,0], ![1,0,0,1,1,0,0,0,0,0,2], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
+  refine ⟨3, 5, 8, 10, ?_, by decide, ⟨?_, ![1,2,0,2,1,0,2,1,2,1,2], ![0,0,1,1,0,2,1,0,0,0,0], ?_⟩, ⟨?_, ![0,1,2,0,1,2,1,0,1,2,1], ![2,2,0,1,2,0,0,2,2,0,0], ?_⟩, ⟨?_, ![2,1,2,0,2,1,2,1,2,1,0], ![1,0,0,1,1,0,0,0,0,0,2], ?_⟩⟩ <;> (try unfold admissible) <;> unfold free <;> decide
 
 private lemma pat_4_2_5_8_1 : good 4 2 5 8 1 ∨ trapped 4 2 5 8 1 := by
   left; left
-  refine ⟨3, 6, 7, 9, ?_, by decide, ?_, ?_, ?_⟩
-  · unfold free; decide
-  · refine ⟨?_, ![2,1,0,2,1,0,1,2,1,2,1], ![0,0,2,1,0,2,2,0,0,0,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
-  · refine ⟨?_, ![0,2,0,2,0,2,1,0,2,1,2], ![1,1,1,1,1,1,0,2,1,0,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
-  · refine ⟨?_, ![0,1,2,0,2,1,2,1,0,1,2], ![1,2,0,1,1,0,0,0,2,2,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
+  refine ⟨3, 6, 7, 9, ?_, by decide, ⟨?_, ![2,1,0,2,1,0,1,2,1,2,1], ![0,0,2,1,0,2,2,0,0,0,0], ?_⟩, ⟨?_, ![0,2,0,2,0,2,1,0,2,1,2], ![1,1,1,1,1,1,0,2,1,0,0], ?_⟩, ⟨?_, ![0,1,2,0,2,1,2,1,0,1,2], ![1,2,0,1,1,0,0,0,2,2,0], ?_⟩⟩ <;> (try unfold admissible) <;> unfold free <;> decide
 
 private lemma pat_4_2_6_8_1 : good 4 2 6 8 1 ∨ trapped 4 2 6 8 1 := by
   left; left
-  refine ⟨3, 5, 7, 9, ?_, by decide, ?_, ?_, ?_⟩
-  · unfold free; decide
-  · refine ⟨?_, ![1,2,0,2,1,0,2,1,2,1,2], ![0,0,1,1,0,2,1,0,0,0,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
-  · refine ⟨?_, ![1,2,0,2,1,2,0,1,2,1,2], ![0,0,1,1,0,0,1,2,0,0,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
-  · refine ⟨?_, ![0,1,2,0,2,1,2,1,0,1,2], ![1,2,0,1,1,0,0,0,2,2,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
+  refine ⟨3, 5, 7, 9, ?_, by decide, ⟨?_, ![1,2,0,2,1,0,2,1,2,1,2], ![0,0,1,1,0,2,1,0,0,0,0], ?_⟩, ⟨?_, ![1,2,0,2,1,2,0,1,2,1,2], ![0,0,1,1,0,0,1,2,0,0,0], ?_⟩, ⟨?_, ![0,1,2,0,2,1,2,1,0,1,2], ![1,2,0,1,1,0,0,0,2,2,0], ?_⟩⟩ <;> (try unfold admissible) <;> unfold free <;> decide
 
 private lemma pat_4_2_7_8_1 : good 4 2 7 8 1 ∨ trapped 4 2 7 8 1 := by
   left; left
-  refine ⟨3, 5, 9, 10, ?_, by decide, ?_, ?_, ?_⟩
-  · unfold free; decide
-  · refine ⟨?_, ![0,2,0,2,0,1,2,0,2,1,2], ![1,1,1,1,1,2,0,1,1,0,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
-  · refine ⟨?_, ![0,1,2,0,2,1,2,1,0,1,2], ![1,2,0,1,1,0,0,0,2,2,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
-  · refine ⟨?_, ![2,1,2,0,2,1,2,1,2,1,0], ![1,0,0,1,1,0,0,0,0,0,2], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
+  refine ⟨3, 5, 9, 10, ?_, by decide, ⟨?_, ![0,2,0,2,0,1,2,0,2,1,2], ![1,1,1,1,1,2,0,1,1,0,0], ?_⟩, ⟨?_, ![0,1,2,0,2,1,2,1,0,1,2], ![1,2,0,1,1,0,0,0,2,2,0], ?_⟩, ⟨?_, ![2,1,2,0,2,1,2,1,2,1,0], ![1,0,0,1,1,0,0,0,0,0,2], ?_⟩⟩ <;> (try unfold admissible) <;> unfold free <;> decide
 
 private lemma pat_4_2_5_9_1 : good 4 2 5 9 1 ∨ trapped 4 2 5 9 1 := by
   left; left
-  refine ⟨3, 6, 8, 10, ?_, by decide, ?_, ?_, ?_⟩
-  · unfold free; decide
-  · refine ⟨?_, ![2,1,0,2,1,0,1,2,1,2,1], ![0,0,2,1,0,2,2,0,0,0,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
-  · refine ⟨?_, ![0,1,2,0,2,1,2,1,0,1,2], ![1,2,0,1,1,0,0,0,2,2,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
-  · refine ⟨?_, ![2,1,2,0,2,1,2,1,2,1,0], ![1,0,0,1,1,0,0,0,0,0,2], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
+  refine ⟨3, 6, 8, 10, ?_, by decide, ⟨?_, ![2,1,0,2,1,0,1,2,1,2,1], ![0,0,2,1,0,2,2,0,0,0,0], ?_⟩, ⟨?_, ![0,1,2,0,2,1,2,1,0,1,2], ![1,2,0,1,1,0,0,0,2,2,0], ?_⟩, ⟨?_, ![2,1,2,0,2,1,2,1,2,1,0], ![1,0,0,1,1,0,0,0,0,0,2], ?_⟩⟩ <;> (try unfold admissible) <;> unfold free <;> decide
 
 private lemma pat_4_2_5_9_3 : good 4 2 5 9 3 ∨ trapped 4 2 5 9 3 := by
   left; left
-  refine ⟨1, 6, 8, 10, ?_, by decide, ?_, ?_, ?_⟩
-  · unfold free; decide
-  · refine ⟨?_, ![2,0,2,1,2,0,1,2,1,2,1], ![0,1,1,0,0,1,2,0,0,0,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
-  · refine ⟨?_, ![0,2,1,0,2,1,2,1,0,1,2], ![1,1,0,2,1,0,0,0,2,2,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
-  · refine ⟨?_, ![2,0,1,2,0,1,2,1,2,1,0], ![1,1,2,0,1,2,0,0,0,0,2], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
+  refine ⟨1, 6, 8, 10, ?_, by decide, ⟨?_, ![2,0,2,1,2,0,1,2,1,2,1], ![0,1,1,0,0,1,2,0,0,0,0], ?_⟩, ⟨?_, ![0,2,1,0,2,1,2,1,0,1,2], ![1,1,0,2,1,0,0,0,2,2,0], ?_⟩, ⟨?_, ![2,0,1,2,0,1,2,1,2,1,0], ![1,1,2,0,1,2,0,0,0,0,2], ?_⟩⟩ <;> (try unfold admissible) <;> unfold free <;> decide
 
 private lemma pat_4_2_6_9_1 : good 4 2 6 9 1 ∨ trapped 4 2 6 9 1 := by
   left; left
-  refine ⟨3, 5, 7, 8, ?_, by decide, ?_, ?_, ?_⟩
-  · unfold free; decide
-  · refine ⟨?_, ![1,2,0,2,1,0,2,1,2,1,2], ![0,0,1,1,0,2,1,0,0,0,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
-  · refine ⟨?_, ![1,2,0,2,1,2,0,1,2,1,2], ![0,0,1,1,0,0,1,2,0,0,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
-  · refine ⟨?_, ![0,1,2,0,2,1,2,1,0,1,2], ![1,2,0,1,1,0,0,0,2,2,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
+  refine ⟨3, 5, 7, 8, ?_, by decide, ⟨?_, ![1,2,0,2,1,0,2,1,2,1,2], ![0,0,1,1,0,2,1,0,0,0,0], ?_⟩, ⟨?_, ![1,2,0,2,1,2,0,1,2,1,2], ![0,0,1,1,0,0,1,2,0,0,0], ?_⟩, ⟨?_, ![0,1,2,0,2,1,2,1,0,1,2], ![1,2,0,1,1,0,0,0,2,2,0], ?_⟩⟩ <;> (try unfold admissible) <;> unfold free <;> decide
 
 private lemma pat_4_2_6_9_3 : good 4 2 6 9 3 ∨ trapped 4 2 6 9 3 := by
   left; left
-  refine ⟨1, 5, 8, 10, ?_, by decide, ?_, ?_, ?_⟩
-  · unfold free; decide
-  · refine ⟨?_, ![2,0,1,2,1,0,1,2,1,2,1], ![0,1,2,0,0,2,2,0,0,0,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
-  · refine ⟨?_, ![0,2,1,0,2,1,2,1,0,1,2], ![1,1,0,2,1,0,0,0,2,2,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
-  · refine ⟨?_, ![0,2,1,0,1,2,1,2,1,0,1], ![2,1,0,2,2,0,0,0,0,2,2], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
+  refine ⟨1, 5, 8, 10, ?_, by decide, ⟨?_, ![2,0,1,2,1,0,1,2,1,2,1], ![0,1,2,0,0,2,2,0,0,0,0], ?_⟩, ⟨?_, ![0,2,1,0,2,1,2,1,0,1,2], ![1,1,0,2,1,0,0,0,2,2,0], ?_⟩, ⟨?_, ![0,2,1,0,1,2,1,2,1,0,1], ![2,1,0,2,2,0,0,0,0,2,2], ?_⟩⟩ <;> (try unfold admissible) <;> unfold free <;> decide
 
 private lemma pat_4_2_7_9_1 : good 4 2 7 9 1 ∨ trapped 4 2 7 9 1 := by
   left; left
-  refine ⟨6, 5, 8, 10, ?_, by decide, ?_, ?_, ?_⟩
-  · unfold free; decide
-  · refine ⟨?_, ![1,2,1,2,1,0,2,1,2,1,2], ![0,0,0,0,0,2,1,0,0,0,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
-  · refine ⟨?_, ![2,0,1,2,1,2,0,1,0,2,1], ![0,1,2,0,0,0,1,2,2,1,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
-  · refine ⟨?_, ![2,0,1,2,1,2,0,1,2,0,1], ![0,1,2,0,0,0,1,2,0,1,2], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
+  refine ⟨6, 5, 8, 10, ?_, by decide, ⟨?_, ![1,2,1,2,1,0,2,1,2,1,2], ![0,0,0,0,0,2,1,0,0,0,0], ?_⟩, ⟨?_, ![2,0,1,2,1,2,0,1,0,2,1], ![0,1,2,0,0,0,1,2,2,1,0], ?_⟩, ⟨?_, ![2,0,1,2,1,2,0,1,2,0,1], ![0,1,2,0,0,0,1,2,0,1,2], ?_⟩⟩ <;> (try unfold admissible) <;> unfold free <;> decide
 
 private lemma pat_4_2_7_9_3 : good 4 2 7 9 3 ∨ trapped 4 2 7 9 3 := by
   left; left
-  refine ⟨1, 5, 6, 8, ?_, by decide, ?_, ?_, ?_⟩
-  · unfold free; decide
-  · refine ⟨?_, ![0,2,1,2,0,1,2,1,2,1,2], ![1,1,0,0,1,2,0,0,0,0,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
-  · refine ⟨?_, ![2,0,2,1,2,1,0,2,1,2,1], ![0,1,1,0,0,0,2,1,0,0,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
-  · refine ⟨?_, ![2,0,2,1,2,1,2,0,1,2,1], ![0,1,1,0,0,0,0,1,2,0,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
+  refine ⟨1, 5, 6, 8, ?_, by decide, ⟨?_, ![0,2,1,2,0,1,2,1,2,1,2], ![1,1,0,0,1,2,0,0,0,0,0], ?_⟩, ⟨?_, ![2,0,2,1,2,1,0,2,1,2,1], ![0,1,1,0,0,0,2,1,0,0,0], ?_⟩, ⟨?_, ![2,0,2,1,2,1,2,0,1,2,1], ![0,1,1,0,0,0,0,1,2,0,0], ?_⟩⟩ <;> (try unfold admissible) <;> unfold free <;> decide
 
 private lemma pat_4_3_7_6_9 : good 4 3 7 6 9 ∨ trapped 4 3 7 6 9 := by
   left; left
-  refine ⟨1, 2, 5, 8, ?_, by decide, ?_, ?_, ?_⟩
-  · unfold free; decide
-  · refine ⟨?_, ![2,0,1,2,1,2,1,2,1,2,1], ![0,1,2,0,0,0,0,0,0,0,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
-  · refine ⟨?_, ![0,2,1,2,0,1,2,1,2,1,2], ![1,1,0,0,1,2,0,0,0,0,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
-  · refine ⟨?_, ![0,2,1,0,2,1,0,1,0,1,2], ![1,1,0,2,1,0,2,2,2,2,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
+  refine ⟨1, 2, 5, 8, ?_, by decide, ⟨?_, ![2,0,1,2,1,2,1,2,1,2,1], ![0,1,2,0,0,0,0,0,0,0,0], ?_⟩, ⟨?_, ![0,2,1,2,0,1,2,1,2,1,2], ![1,1,0,0,1,2,0,0,0,0,0], ?_⟩, ⟨?_, ![0,2,1,0,2,1,0,1,0,1,2], ![1,1,0,2,1,0,2,2,2,2,0], ?_⟩⟩ <;> (try unfold admissible) <;> unfold free <;> decide
 
 private lemma pat_4_3_7_6_10 : good 4 3 7 6 10 ∨ trapped 4 3 7 6 10 := by
   left; left
-  refine ⟨1, 2, 5, 8, ?_, by decide, ?_, ?_, ?_⟩
-  · unfold free; decide
-  · refine ⟨?_, ![2,0,1,2,1,2,1,2,1,2,1], ![0,1,2,0,0,0,0,0,0,0,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
-  · refine ⟨?_, ![0,2,1,2,0,1,2,1,2,1,2], ![1,1,0,0,1,2,0,0,0,0,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
-  · refine ⟨?_, ![0,2,1,0,1,2,1,0,1,2,1], ![2,1,0,2,2,0,0,2,2,0,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
+  refine ⟨1, 2, 5, 8, ?_, by decide, ⟨?_, ![2,0,1,2,1,2,1,2,1,2,1], ![0,1,2,0,0,0,0,0,0,0,0], ?_⟩, ⟨?_, ![0,2,1,2,0,1,2,1,2,1,2], ![1,1,0,0,1,2,0,0,0,0,0], ?_⟩, ⟨?_, ![0,2,1,0,1,2,1,0,1,2,1], ![2,1,0,2,2,0,0,2,2,0,0], ?_⟩⟩ <;> (try unfold admissible) <;> unfold free <;> decide
 
 private lemma pat_4_3_8_6_9 : good 4 3 8 6 9 ∨ trapped 4 3 8 6 9 := by
   left; left
-  refine ⟨1, 2, 5, 7, ?_, by decide, ?_, ?_, ?_⟩
-  · unfold free; decide
-  · refine ⟨?_, ![2,0,1,2,1,2,1,2,1,2,1], ![0,1,2,0,0,0,0,0,0,0,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
-  · refine ⟨?_, ![0,2,1,2,0,1,2,1,2,1,2], ![1,1,0,0,1,2,0,0,0,0,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
-  · refine ⟨?_, ![0,2,1,0,2,1,0,1,0,1,2], ![1,1,0,2,1,0,2,2,2,2,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
+  refine ⟨1, 2, 5, 7, ?_, by decide, ⟨?_, ![2,0,1,2,1,2,1,2,1,2,1], ![0,1,2,0,0,0,0,0,0,0,0], ?_⟩, ⟨?_, ![0,2,1,2,0,1,2,1,2,1,2], ![1,1,0,0,1,2,0,0,0,0,0], ?_⟩, ⟨?_, ![0,2,1,0,2,1,0,1,0,1,2], ![1,1,0,2,1,0,2,2,2,2,0], ?_⟩⟩ <;> (try unfold admissible) <;> unfold free <;> decide
 
 private lemma pat_4_3_8_6_10 : good 4 3 8 6 10 ∨ trapped 4 3 8 6 10 := by
   left; left
-  refine ⟨1, 2, 5, 7, ?_, by decide, ?_, ?_, ?_⟩
-  · unfold free; decide
-  · refine ⟨?_, ![2,0,1,2,1,2,1,2,1,2,1], ![0,1,2,0,0,0,0,0,0,0,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
-  · refine ⟨?_, ![0,2,1,2,0,1,2,1,2,1,2], ![1,1,0,0,1,2,0,0,0,0,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
-  · refine ⟨?_, ![0,2,1,0,1,2,1,0,1,2,1], ![2,1,0,2,2,0,0,2,2,0,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
+  refine ⟨1, 2, 5, 7, ?_, by decide, ⟨?_, ![2,0,1,2,1,2,1,2,1,2,1], ![0,1,2,0,0,0,0,0,0,0,0], ?_⟩, ⟨?_, ![0,2,1,2,0,1,2,1,2,1,2], ![1,1,0,0,1,2,0,0,0,0,0], ?_⟩, ⟨?_, ![0,2,1,0,1,2,1,0,1,2,1], ![2,1,0,2,2,0,0,2,2,0,0], ?_⟩⟩ <;> (try unfold admissible) <;> unfold free <;> decide
 
 private lemma pat_4_3_6_7_10 : good 4 3 6 7 10 ∨ trapped 4 3 6 7 10 := by
   left; left
-  refine ⟨1, 2, 5, 9, ?_, by decide, ?_, ?_, ?_⟩
-  · unfold free; decide
-  · refine ⟨?_, ![2,0,1,2,1,2,1,2,1,2,1], ![0,1,2,0,0,0,0,0,0,0,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
-  · refine ⟨?_, ![0,2,1,2,0,1,2,1,2,1,2], ![1,1,0,0,1,2,0,0,0,0,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
-  · refine ⟨?_, ![0,2,1,0,2,1,0,2,1,0,2], ![1,1,0,2,1,0,2,1,0,2,1], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
+  refine ⟨1, 2, 5, 9, ?_, by decide, ⟨?_, ![2,0,1,2,1,2,1,2,1,2,1], ![0,1,2,0,0,0,0,0,0,0,0], ?_⟩, ⟨?_, ![0,2,1,2,0,1,2,1,2,1,2], ![1,1,0,0,1,2,0,0,0,0,0], ?_⟩, ⟨?_, ![0,2,1,0,2,1,0,2,1,0,2], ![1,1,0,2,1,0,2,1,0,2,1], ?_⟩⟩ <;> (try unfold admissible) <;> unfold free <;> decide
 
 private lemma pat_4_3_6_7_1 : good 4 3 6 7 1 ∨ trapped 4 3 6 7 1 := by
   left; left
-  refine ⟨2, 5, 8, 10, ?_, by decide, ?_, ?_, ?_⟩
-  · unfold free; decide
-  · refine ⟨?_, ![1,2,0,2,1,0,2,1,2,1,2], ![0,0,1,1,0,2,1,0,0,0,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
-  · refine ⟨?_, ![2,0,2,1,2,1,2,0,1,2,1], ![0,1,1,0,0,0,0,1,2,0,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
-  · refine ⟨?_, ![1,0,2,0,1,2,0,1,2,1,0], ![2,2,1,1,2,0,1,2,0,0,2], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
+  refine ⟨2, 5, 8, 10, ?_, by decide, ⟨?_, ![1,2,0,2,1,0,2,1,2,1,2], ![0,0,1,1,0,2,1,0,0,0,0], ?_⟩, ⟨?_, ![2,0,2,1,2,1,2,0,1,2,1], ![0,1,1,0,0,0,0,1,2,0,0], ?_⟩, ⟨?_, ![1,0,2,0,1,2,0,1,2,1,0], ![2,2,1,1,2,0,1,2,0,0,2], ?_⟩⟩ <;> (try unfold admissible) <;> unfold free <;> decide
 
 private lemma pat_4_3_8_7_10 : good 4 3 8 7 10 ∨ trapped 4 3 8 7 10 := by
   left; left
-  refine ⟨1, 2, 5, 9, ?_, by decide, ?_, ?_, ?_⟩
-  · unfold free; decide
-  · refine ⟨?_, ![2,0,1,2,1,2,1,2,1,2,1], ![0,1,2,0,0,0,0,0,0,0,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
-  · refine ⟨?_, ![0,2,1,2,0,1,2,1,2,1,2], ![1,1,0,0,1,2,0,0,0,0,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
-  · refine ⟨?_, ![0,2,1,0,2,1,2,1,0,1,2], ![1,1,0,2,1,0,0,0,2,2,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
+  refine ⟨1, 2, 5, 9, ?_, by decide, ⟨?_, ![2,0,1,2,1,2,1,2,1,2,1], ![0,1,2,0,0,0,0,0,0,0,0], ?_⟩, ⟨?_, ![0,2,1,2,0,1,2,1,2,1,2], ![1,1,0,0,1,2,0,0,0,0,0], ?_⟩, ⟨?_, ![0,2,1,0,2,1,2,1,0,1,2], ![1,1,0,2,1,0,0,0,2,2,0], ?_⟩⟩ <;> (try unfold admissible) <;> unfold free <;> decide
 
 private lemma pat_4_3_8_7_1 : good 4 3 8 7 1 ∨ trapped 4 3 8 7 1 := by
   left; left
-  refine ⟨2, 5, 6, 9, ?_, by decide, ?_, ?_, ?_⟩
-  · unfold free; decide
-  · refine ⟨?_, ![0,2,0,2,0,1,2,0,2,1,2], ![1,1,1,1,1,2,0,1,1,0,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
-  · refine ⟨?_, ![2,0,2,1,2,1,0,2,1,2,1], ![0,1,1,0,0,0,2,1,0,0,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
-  · refine ⟨?_, ![1,2,0,2,1,2,1,2,0,1,2], ![0,0,1,1,0,0,0,0,1,2,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
+  refine ⟨2, 5, 6, 9, ?_, by decide, ⟨?_, ![0,2,0,2,0,1,2,0,2,1,2], ![1,1,1,1,1,2,0,1,1,0,0], ?_⟩, ⟨?_, ![2,0,2,1,2,1,0,2,1,2,1], ![0,1,1,0,0,0,2,1,0,0,0], ?_⟩, ⟨?_, ![1,2,0,2,1,2,1,2,0,1,2], ![0,0,1,1,0,0,0,0,1,2,0], ?_⟩⟩ <;> (try unfold admissible) <;> unfold free <;> decide
 
 private lemma pat_4_3_6_8_1 : good 4 3 6 8 1 ∨ trapped 4 3 6 8 1 := by
   left; left
-  refine ⟨2, 5, 7, 9, ?_, by decide, ?_, ?_, ?_⟩
-  · unfold free; decide
-  · refine ⟨?_, ![1,2,0,2,1,0,2,1,2,1,2], ![0,0,1,1,0,2,1,0,0,0,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
-  · refine ⟨?_, ![1,2,0,2,1,2,0,1,2,1,2], ![0,0,1,1,0,0,1,2,0,0,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
-  · refine ⟨?_, ![1,0,2,1,2,1,2,1,0,1,2], ![0,2,1,0,0,0,0,0,2,2,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
+  refine ⟨2, 5, 7, 9, ?_, by decide, ⟨?_, ![1,2,0,2,1,0,2,1,2,1,2], ![0,0,1,1,0,2,1,0,0,0,0], ?_⟩, ⟨?_, ![1,2,0,2,1,2,0,1,2,1,2], ![0,0,1,1,0,0,1,2,0,0,0], ?_⟩, ⟨?_, ![1,0,2,1,2,1,2,1,0,1,2], ![0,2,1,0,0,0,0,0,2,2,0], ?_⟩⟩ <;> (try unfold admissible) <;> unfold free <;> decide
 
 private lemma pat_4_3_6_8_2 : good 4 3 6 8 2 ∨ trapped 4 3 6 8 2 := by
   left; left
-  refine ⟨5, 1, 7, 9, ?_, by decide, ?_, ?_, ?_⟩
-  · unfold free; decide
-  · refine ⟨?_, ![0,1,2,1,0,2,1,2,1,2,1], ![2,2,0,0,2,1,0,0,0,0,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
-  · refine ⟨?_, ![1,2,0,1,2,0,1,0,2,1,2], ![0,0,1,2,0,1,2,2,1,0,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
-  · refine ⟨?_, ![1,2,0,1,2,0,1,2,0,1,2], ![0,0,1,2,0,1,2,0,1,2,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
+  refine ⟨5, 1, 7, 9, ?_, by decide, ⟨?_, ![0,1,2,1,0,2,1,2,1,2,1], ![2,2,0,0,2,1,0,0,0,0,0], ?_⟩, ⟨?_, ![1,2,0,1,2,0,1,0,2,1,2], ![0,0,1,2,0,1,2,2,1,0,0], ?_⟩, ⟨?_, ![1,2,0,1,2,0,1,2,0,1,2], ![0,0,1,2,0,1,2,0,1,2,0], ?_⟩⟩ <;> (try unfold admissible) <;> unfold free <;> decide
 
 private lemma pat_4_3_7_8_1 : good 4 3 7 8 1 ∨ trapped 4 3 7 8 1 := by
   left; left
-  refine ⟨2, 5, 6, 9, ?_, by decide, ?_, ?_, ?_⟩
-  · unfold free; decide
-  · refine ⟨?_, ![0,2,0,2,0,1,2,0,2,1,2], ![1,1,1,1,1,2,0,1,1,0,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
-  · refine ⟨?_, ![1,2,0,1,2,1,0,1,2,1,2], ![0,0,1,2,0,0,2,2,0,0,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
-  · refine ⟨?_, ![1,0,2,1,2,1,2,1,0,1,2], ![0,2,1,0,0,0,0,0,2,2,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
+  refine ⟨2, 5, 6, 9, ?_, by decide, ⟨?_, ![0,2,0,2,0,1,2,0,2,1,2], ![1,1,1,1,1,2,0,1,1,0,0], ?_⟩, ⟨?_, ![1,2,0,1,2,1,0,1,2,1,2], ![0,0,1,2,0,0,2,2,0,0,0], ?_⟩, ⟨?_, ![1,0,2,1,2,1,2,1,0,1,2], ![0,2,1,0,0,0,0,0,2,2,0], ?_⟩⟩ <;> (try unfold admissible) <;> unfold free <;> decide
 
 private lemma pat_4_3_7_8_2 : good 4 3 7 8 2 ∨ trapped 4 3 7 8 2 := by
   left; left
-  refine ⟨1, 5, 6, 10, ?_, by decide, ?_, ?_, ?_⟩
-  · unfold free; decide
-  · refine ⟨?_, ![0,2,1,2,0,1,2,1,2,1,2], ![1,1,0,0,1,2,0,0,0,0,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
-  · refine ⟨?_, ![0,2,1,0,2,1,0,1,2,1,2], ![1,1,0,2,1,0,2,2,0,0,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
-  · refine ⟨?_, ![2,0,2,0,2,1,2,0,2,1,0], ![1,1,1,1,1,0,0,1,1,0,2], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
+  refine ⟨1, 5, 6, 10, ?_, by decide, ⟨?_, ![0,2,1,2,0,1,2,1,2,1,2], ![1,1,0,0,1,2,0,0,0,0,0], ?_⟩, ⟨?_, ![0,2,1,0,2,1,0,1,2,1,2], ![1,1,0,2,1,0,2,2,0,0,0], ?_⟩, ⟨?_, ![2,0,2,0,2,1,2,0,2,1,0], ![1,1,1,1,1,0,0,1,1,0,2], ?_⟩⟩ <;> (try unfold admissible) <;> unfold free <;> decide
 
 private lemma pat_5_1_4_2_6 : good 5 1 4 2 6 ∨ trapped 5 1 4 2 6 := by
   refine .inr ⟨0, 6, 3, 5, ?_⟩
@@ -1790,31 +672,11 @@ private lemma pat_5_1_4_2_6 : good 5 1 4 2 6 ∨ trapped 5 1 4 2 6 := by
 
 private lemma pat_5_1_4_2_7 : good 5 1 4 2 7 ∨ trapped 5 1 4 2 7 := by
   left; left
-  refine ⟨8, 3, 9, 10, ?_, by decide, ?_, ?_, ?_⟩
-  · unfold free; decide
-  · refine ⟨?_, ![1,2,0,1,2,1,2,0,2,1,2], ![0,0,1,2,0,0,0,1,1,0,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
-  · refine ⟨?_, ![1,2,1,2,1,2,1,2,0,1,2], ![0,0,0,0,0,0,0,0,1,2,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
-  · refine ⟨?_, ![2,0,1,2,0,2,1,0,2,1,0], ![1,1,2,0,1,1,0,2,1,0,2], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
+  refine ⟨8, 3, 9, 10, ?_, by decide, ⟨?_, ![1,2,0,1,2,1,2,0,2,1,2], ![0,0,1,2,0,0,0,1,1,0,0], ?_⟩, ⟨?_, ![1,2,1,2,1,2,1,2,0,1,2], ![0,0,0,0,0,0,0,0,1,2,0], ?_⟩, ⟨?_, ![2,0,1,2,0,2,1,0,2,1,0], ![1,1,2,0,1,1,0,2,1,0,2], ?_⟩⟩ <;> (try unfold admissible) <;> unfold free <;> decide
 
 private lemma pat_5_1_6_2_7 : good 5 1 6 2 7 ∨ trapped 5 1 6 2 7 := by
   left; left
-  refine ⟨8, 3, 9, 10, ?_, by decide, ?_, ?_, ?_⟩
-  · unfold free; decide
-  · refine ⟨?_, ![1,2,0,1,2,1,2,0,2,1,2], ![0,0,1,2,0,0,0,1,1,0,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
-  · refine ⟨?_, ![1,2,1,2,1,2,1,2,0,1,2], ![0,0,0,0,0,0,0,0,1,2,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
-  · refine ⟨?_, ![2,0,2,1,2,0,2,0,2,1,0], ![1,1,1,0,0,1,1,1,1,0,2], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
+  refine ⟨8, 3, 9, 10, ?_, by decide, ⟨?_, ![1,2,0,1,2,1,2,0,2,1,2], ![0,0,1,2,0,0,0,1,1,0,0], ?_⟩, ⟨?_, ![1,2,1,2,1,2,1,2,0,1,2], ![0,0,0,0,0,0,0,0,1,2,0], ?_⟩, ⟨?_, ![2,0,2,1,2,0,2,0,2,1,0], ![1,1,1,0,0,1,1,1,1,0,2], ?_⟩⟩ <;> (try unfold admissible) <;> unfold free <;> decide
 
 private lemma pat_5_1_4_3_6 : good 5 1 4 3 6 ∨ trapped 5 1 4 3 6 := by
   refine .inr ⟨0, 6, 2, 5, ?_⟩
@@ -1822,241 +684,71 @@ private lemma pat_5_1_4_3_6 : good 5 1 4 3 6 ∨ trapped 5 1 4 3 6 := by
 
 private lemma pat_5_1_4_3_7 : good 5 1 4 3 7 ∨ trapped 5 1 4 3 7 := by
   left; left
-  refine ⟨2, 6, 8, 10, ?_, by decide, ?_, ?_, ?_⟩
-  · unfold free; decide
-  · refine ⟨?_, ![1,2,0,1,2,1,0,1,2,1,2], ![0,0,1,2,0,0,2,2,0,0,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
-  · refine ⟨?_, ![2,0,2,0,2,1,2,0,1,2,1], ![0,1,1,1,1,0,0,1,2,0,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
-  · refine ⟨?_, ![1,0,2,1,0,1,2,1,2,1,0], ![2,2,1,0,2,2,0,0,0,0,2], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
+  refine ⟨2, 6, 8, 10, ?_, by decide, ⟨?_, ![1,2,0,1,2,1,0,1,2,1,2], ![0,0,1,2,0,0,2,2,0,0,0], ?_⟩, ⟨?_, ![2,0,2,0,2,1,2,0,1,2,1], ![0,1,1,1,1,0,0,1,2,0,0], ?_⟩, ⟨?_, ![1,0,2,1,0,1,2,1,2,1,0], ![2,2,1,0,2,2,0,0,0,0,2], ?_⟩⟩ <;> (try unfold admissible) <;> unfold free <;> decide
 
 private lemma pat_5_1_4_3_8 : good 5 1 4 3 8 ∨ trapped 5 1 4 3 8 := by
   left; left
-  refine ⟨2, 7, 9, 10, ?_, by decide, ?_, ?_, ?_⟩
-  · unfold free; decide
-  · refine ⟨?_, ![1,2,0,2,1,2,1,0,2,1,2], ![0,0,1,1,0,0,0,2,1,0,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
-  · refine ⟨?_, ![1,2,0,2,1,2,1,2,0,1,2], ![0,0,1,1,0,0,0,0,1,2,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
-  · refine ⟨?_, ![1,0,2,1,0,1,2,1,2,1,0], ![2,2,1,0,2,2,0,0,0,0,2], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
+  refine ⟨2, 7, 9, 10, ?_, by decide, ⟨?_, ![1,2,0,2,1,2,1,0,2,1,2], ![0,0,1,1,0,0,0,2,1,0,0], ?_⟩, ⟨?_, ![1,2,0,2,1,2,1,2,0,1,2], ![0,0,1,1,0,0,0,0,1,2,0], ?_⟩, ⟨?_, ![1,0,2,1,0,1,2,1,2,1,0], ![2,2,1,0,2,2,0,0,0,0,2], ?_⟩⟩ <;> (try unfold admissible) <;> unfold free <;> decide
 
 private lemma pat_5_1_6_3_7 : good 5 1 6 3 7 ∨ trapped 5 1 6 3 7 := by
   left; left
-  refine ⟨2, 4, 8, 10, ?_, by decide, ?_, ?_, ?_⟩
-  · unfold free; decide
-  · refine ⟨?_, ![2,0,2,0,1,2,0,2,1,2,1], ![0,1,1,1,2,0,1,1,0,0,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
-  · refine ⟨?_, ![0,2,0,2,1,0,2,0,1,2,1], ![2,1,1,1,0,2,1,1,2,0,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
-  · refine ⟨?_, ![2,0,2,1,2,0,2,1,2,1,0], ![1,1,1,0,0,1,1,0,0,0,2], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
+  refine ⟨2, 4, 8, 10, ?_, by decide, ⟨?_, ![2,0,2,0,1,2,0,2,1,2,1], ![0,1,1,1,2,0,1,1,0,0,0], ?_⟩, ⟨?_, ![0,2,0,2,1,0,2,0,1,2,1], ![2,1,1,1,0,2,1,1,2,0,0], ?_⟩, ⟨?_, ![2,0,2,1,2,0,2,1,2,1,0], ![1,1,1,0,0,1,1,0,0,0,2], ?_⟩⟩ <;> (try unfold admissible) <;> unfold free <;> decide
 
 private lemma pat_5_1_6_3_8 : good 5 1 6 3 8 ∨ trapped 5 1 6 3 8 := by
   left; left
-  refine ⟨2, 7, 9, 10, ?_, by decide, ?_, ?_, ?_⟩
-  · unfold free; decide
-  · refine ⟨?_, ![1,2,0,2,1,2,1,0,2,1,2], ![0,0,1,1,0,0,0,2,1,0,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
-  · refine ⟨?_, ![1,2,0,2,1,2,1,2,0,1,2], ![0,0,1,1,0,0,0,0,1,2,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
-  · refine ⟨?_, ![2,0,2,1,2,0,2,1,2,1,0], ![1,1,1,0,0,1,1,0,0,0,2], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
+  refine ⟨2, 7, 9, 10, ?_, by decide, ⟨?_, ![1,2,0,2,1,2,1,0,2,1,2], ![0,0,1,1,0,0,0,2,1,0,0], ?_⟩, ⟨?_, ![1,2,0,2,1,2,1,2,0,1,2], ![0,0,1,1,0,0,0,0,1,2,0], ?_⟩, ⟨?_, ![2,0,2,1,2,0,2,1,2,1,0], ![1,1,1,0,0,1,1,0,0,0,2], ?_⟩⟩ <;> (try unfold admissible) <;> unfold free <;> decide
 
 private lemma pat_5_1_6_4_7 : good 5 1 6 4 7 ∨ trapped 5 1 6 4 7 := by
   left; left
-  refine ⟨8, 3, 9, 10, ?_, by decide, ?_, ?_, ?_⟩
-  · unfold free; decide
-  · refine ⟨?_, ![1,2,1,0,1,2,1,0,2,1,2], ![0,0,0,2,2,0,0,2,1,0,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
-  · refine ⟨?_, ![1,2,1,2,1,2,1,2,0,1,2], ![0,0,0,0,0,0,0,0,1,2,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
-  · refine ⟨?_, ![2,1,2,1,0,2,1,0,2,1,0], ![1,0,0,0,2,1,0,2,1,0,2], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
+  refine ⟨8, 3, 9, 10, ?_, by decide, ⟨?_, ![1,2,1,0,1,2,1,0,2,1,2], ![0,0,0,2,2,0,0,2,1,0,0], ?_⟩, ⟨?_, ![1,2,1,2,1,2,1,2,0,1,2], ![0,0,0,0,0,0,0,0,1,2,0], ?_⟩, ⟨?_, ![2,1,2,1,0,2,1,0,2,1,0], ![1,0,0,0,2,1,0,2,1,0,2], ?_⟩⟩ <;> (try unfold admissible) <;> unfold free <;> decide
 
 private lemma pat_5_1_6_4_8 : good 5 1 6 4 8 ∨ trapped 5 1 6 4 8 := by
   left; left
-  refine ⟨2, 3, 7, 10, ?_, by decide, ?_, ?_, ?_⟩
-  · unfold free; decide
-  · refine ⟨?_, ![1,2,0,1,2,1,2,1,2,1,2], ![0,0,1,2,0,0,0,0,0,0,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
-  · refine ⟨?_, ![1,0,2,1,2,1,0,1,2,1,2], ![0,2,1,0,0,0,2,2,0,0,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
-  · refine ⟨?_, ![2,0,2,1,2,0,2,1,2,1,0], ![1,1,1,0,0,1,1,0,0,0,2], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
+  refine ⟨2, 3, 7, 10, ?_, by decide, ⟨?_, ![1,2,0,1,2,1,2,1,2,1,2], ![0,0,1,2,0,0,0,0,0,0,0], ?_⟩, ⟨?_, ![1,0,2,1,2,1,0,1,2,1,2], ![0,2,1,0,0,0,2,2,0,0,0], ?_⟩, ⟨?_, ![2,0,2,1,2,0,2,1,2,1,0], ![1,1,1,0,0,1,1,0,0,0,2], ?_⟩⟩ <;> (try unfold admissible) <;> unfold free <;> decide
 
 private lemma pat_5_1_6_4_9 : good 5 1 6 4 9 ∨ trapped 5 1 6 4 9 := by
   left; left
-  refine ⟨2, 3, 7, 10, ?_, by decide, ?_, ?_, ?_⟩
-  · unfold free; decide
-  · refine ⟨?_, ![1,2,0,1,2,1,2,1,2,1,2], ![0,0,1,2,0,0,0,0,0,0,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
-  · refine ⟨?_, ![1,0,2,1,2,1,0,1,2,1,2], ![0,2,1,0,0,0,2,2,0,0,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
-  · refine ⟨?_, ![2,0,2,1,2,0,2,1,2,1,0], ![1,1,1,0,0,1,1,0,0,0,2], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
+  refine ⟨2, 3, 7, 10, ?_, by decide, ⟨?_, ![1,2,0,1,2,1,2,1,2,1,2], ![0,0,1,2,0,0,0,0,0,0,0], ?_⟩, ⟨?_, ![1,0,2,1,2,1,0,1,2,1,2], ![0,2,1,0,0,0,2,2,0,0,0], ?_⟩, ⟨?_, ![2,0,2,1,2,0,2,1,2,1,0], ![1,1,1,0,0,1,1,0,0,0,2], ?_⟩⟩ <;> (try unfold admissible) <;> unfold free <;> decide
 
 private lemma pat_5_1_4_6_9 : good 5 1 4 6 9 ∨ trapped 5 1 4 6 9 := by
   left; left
-  refine ⟨3, 2, 8, 10, ?_, by decide, ?_, ?_, ?_⟩
-  · unfold free; decide
-  · refine ⟨?_, ![2,1,0,2,1,2,1,2,1,2,1], ![0,0,2,1,0,0,0,0,0,0,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
-  · refine ⟨?_, ![0,1,2,0,1,0,2,1,0,2,1], ![2,2,0,1,2,2,1,0,2,1,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
-  · refine ⟨?_, ![0,1,2,0,1,0,2,1,2,0,1], ![2,2,0,1,2,2,1,0,0,1,2], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
+  refine ⟨3, 2, 8, 10, ?_, by decide, ⟨?_, ![2,1,0,2,1,2,1,2,1,2,1], ![0,0,2,1,0,0,0,0,0,0,0], ?_⟩, ⟨?_, ![0,1,2,0,1,0,2,1,0,2,1], ![2,2,0,1,2,2,1,0,2,1,0], ?_⟩, ⟨?_, ![0,1,2,0,1,0,2,1,2,0,1], ![2,2,0,1,2,2,1,0,0,1,2], ?_⟩⟩ <;> (try unfold admissible) <;> unfold free <;> decide
 
 private lemma pat_5_1_4_6_10 : good 5 1 4 6 10 ∨ trapped 5 1 4 6 10 := by
   left; left
-  refine ⟨7, 2, 8, 9, ?_, by decide, ?_, ?_, ?_⟩
-  · unfold free; decide
-  · refine ⟨?_, ![2,0,1,2,0,2,0,2,1,2,0], ![1,1,2,0,1,1,1,1,0,0,1], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
-  · refine ⟨?_, ![2,1,2,1,2,1,2,0,1,2,1], ![0,0,0,0,0,0,0,1,2,0,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
-  · refine ⟨?_, ![1,2,1,2,1,2,0,2,1,0,2], ![0,0,0,0,0,0,1,1,0,2,1], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
+  refine ⟨7, 2, 8, 9, ?_, by decide, ⟨?_, ![2,0,1,2,0,2,0,2,1,2,0], ![1,1,2,0,1,1,1,1,0,0,1], ?_⟩, ⟨?_, ![2,1,2,1,2,1,2,0,1,2,1], ![0,0,0,0,0,0,0,1,2,0,0], ?_⟩, ⟨?_, ![1,2,1,2,1,2,0,2,1,0,2], ![0,0,0,0,0,0,1,1,0,2,1], ?_⟩⟩ <;> (try unfold admissible) <;> unfold free <;> decide
 
 private lemma pat_5_1_4_7_10 : good 5 1 4 7 10 ∨ trapped 5 1 4 7 10 := by
   left; left
-  refine ⟨2, 3, 6, 8, ?_, by decide, ?_, ?_, ?_⟩
-  · unfold free; decide
-  · refine ⟨?_, ![1,2,0,1,2,1,2,1,2,1,2], ![0,0,1,2,0,0,0,0,0,0,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
-  · refine ⟨?_, ![1,0,2,1,0,1,0,2,1,2,0], ![2,2,1,0,2,2,2,1,0,0,1], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
-  · refine ⟨?_, ![1,0,2,1,0,1,2,0,1,2,0], ![2,2,1,0,2,2,0,1,2,0,1], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
+  refine ⟨2, 3, 6, 8, ?_, by decide, ⟨?_, ![1,2,0,1,2,1,2,1,2,1,2], ![0,0,1,2,0,0,0,0,0,0,0], ?_⟩, ⟨?_, ![1,0,2,1,0,1,0,2,1,2,0], ![2,2,1,0,2,2,2,1,0,0,1], ?_⟩, ⟨?_, ![1,0,2,1,0,1,2,0,1,2,0], ![2,2,1,0,2,2,0,1,2,0,1], ?_⟩⟩ <;> (try unfold admissible) <;> unfold free <;> decide
 
 private lemma pat_5_1_6_7_10 : good 5 1 6 7 10 ∨ trapped 5 1 6 7 10 := by
   left; left
-  refine ⟨2, 3, 4, 8, ?_, by decide, ?_, ?_, ?_⟩
-  · unfold free; decide
-  · refine ⟨?_, ![1,2,0,1,2,1,2,1,2,1,2], ![0,0,1,2,0,0,0,0,0,0,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
-  · refine ⟨?_, ![2,0,2,1,0,2,0,2,1,2,0], ![1,1,1,0,2,1,1,1,0,0,1], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
-  · refine ⟨?_, ![2,0,2,1,2,0,2,0,1,2,0], ![1,1,1,0,0,1,1,1,2,0,1], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
+  refine ⟨2, 3, 4, 8, ?_, by decide, ⟨?_, ![1,2,0,1,2,1,2,1,2,1,2], ![0,0,1,2,0,0,0,0,0,0,0], ?_⟩, ⟨?_, ![2,0,2,1,0,2,0,2,1,2,0], ![1,1,1,0,2,1,1,1,0,0,1], ?_⟩, ⟨?_, ![2,0,2,1,2,0,2,0,1,2,0], ![1,1,1,0,0,1,1,1,2,0,1], ?_⟩⟩ <;> (try unfold admissible) <;> unfold free <;> decide
 
 private lemma pat_5_1_4_8_2 : good 5 1 4 8 2 ∨ trapped 5 1 4 8 2 := by
   left; left
-  refine ⟨3, 6, 7, 9, ?_, by decide, ?_, ?_, ?_⟩
-  · unfold free; decide
-  · refine ⟨?_, ![0,1,2,0,1,0,1,2,1,2,1], ![2,2,0,1,2,2,2,0,0,0,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
-  · refine ⟨?_, ![1,2,0,2,1,2,1,0,2,1,2], ![0,0,1,1,0,0,0,2,1,0,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
-  · refine ⟨?_, ![1,2,0,2,1,2,1,2,0,1,2], ![0,0,1,1,0,0,0,0,1,2,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
+  refine ⟨3, 6, 7, 9, ?_, by decide, ⟨?_, ![0,1,2,0,1,0,1,2,1,2,1], ![2,2,0,1,2,2,2,0,0,0,0], ?_⟩, ⟨?_, ![1,2,0,2,1,2,1,0,2,1,2], ![0,0,1,1,0,0,0,2,1,0,0], ?_⟩, ⟨?_, ![1,2,0,2,1,2,1,2,0,1,2], ![0,0,1,1,0,0,0,0,1,2,0], ?_⟩⟩ <;> (try unfold admissible) <;> unfold free <;> decide
 
 private lemma pat_5_1_6_8_2 : good 5 1 6 8 2 ∨ trapped 5 1 6 8 2 := by
   left; left
-  refine ⟨3, 4, 7, 9, ?_, by decide, ?_, ?_, ?_⟩
-  · unfold free; decide
-  · refine ⟨?_, ![2,1,2,0,1,2,1,2,1,2,1], ![0,0,0,1,2,0,0,0,0,0,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
-  · refine ⟨?_, ![1,2,0,2,1,2,1,0,2,1,2], ![0,0,1,1,0,0,0,2,1,0,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
-  · refine ⟨?_, ![1,2,0,2,1,2,1,2,0,1,2], ![0,0,1,1,0,0,0,0,1,2,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
+  refine ⟨3, 4, 7, 9, ?_, by decide, ⟨?_, ![2,1,2,0,1,2,1,2,1,2,1], ![0,0,0,1,2,0,0,0,0,0,0], ?_⟩, ⟨?_, ![1,2,0,2,1,2,1,0,2,1,2], ![0,0,1,1,0,0,0,2,1,0,0], ?_⟩, ⟨?_, ![1,2,0,2,1,2,1,2,0,1,2], ![0,0,1,1,0,0,0,0,1,2,0], ?_⟩⟩ <;> (try unfold admissible) <;> unfold free <;> decide
 
 private lemma pat_5_1_4_9_2 : good 5 1 4 9 2 ∨ trapped 5 1 4 9 2 := by
   left; left
-  refine ⟨3, 6, 8, 10, ?_, by decide, ?_, ?_, ?_⟩
-  · unfold free; decide
-  · refine ⟨?_, ![0,1,2,0,1,0,1,2,1,2,1], ![2,2,0,1,2,2,2,0,0,0,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
-  · refine ⟨?_, ![2,0,2,0,2,1,2,1,0,2,1], ![0,1,1,1,1,0,0,0,2,1,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
-  · refine ⟨?_, ![2,1,0,2,1,2,1,2,1,0,1], ![0,0,2,1,0,0,0,0,0,2,2], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
+  refine ⟨3, 6, 8, 10, ?_, by decide, ⟨?_, ![0,1,2,0,1,0,1,2,1,2,1], ![2,2,0,1,2,2,2,0,0,0,0], ?_⟩, ⟨?_, ![2,0,2,0,2,1,2,1,0,2,1], ![0,1,1,1,1,0,0,0,2,1,0], ?_⟩, ⟨?_, ![2,1,0,2,1,2,1,2,1,0,1], ![0,0,2,1,0,0,0,0,0,2,2], ?_⟩⟩ <;> (try unfold admissible) <;> unfold free <;> decide
 
 private lemma pat_5_1_4_9_3 : good 5 1 4 9 3 ∨ trapped 5 1 4 9 3 := by
   left; left
-  refine ⟨6, 7, 8, 10, ?_, by decide, ?_, ?_, ?_⟩
-  · unfold free; decide
-  · refine ⟨?_, ![1,2,1,2,1,2,0,1,2,1,2], ![0,0,0,0,0,0,1,2,0,0,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
-  · refine ⟨?_, ![0,2,1,0,2,0,2,1,0,1,2], ![1,1,0,2,1,1,1,0,2,2,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
-  · refine ⟨?_, ![2,1,2,1,2,0,2,1,2,1,0], ![1,0,0,0,0,1,1,0,0,0,2], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
+  refine ⟨6, 7, 8, 10, ?_, by decide, ⟨?_, ![1,2,1,2,1,2,0,1,2,1,2], ![0,0,0,0,0,0,1,2,0,0,0], ?_⟩, ⟨?_, ![0,2,1,0,2,0,2,1,0,1,2], ![1,1,0,2,1,1,1,0,2,2,0], ?_⟩, ⟨?_, ![2,1,2,1,2,0,2,1,2,1,0], ![1,0,0,0,0,1,1,0,0,0,2], ?_⟩⟩ <;> (try unfold admissible) <;> unfold free <;> decide
 
 private lemma pat_5_1_6_9_2 : good 5 1 6 9 2 ∨ trapped 5 1 6 9 2 := by
   left; left
-  refine ⟨3, 4, 8, 10, ?_, by decide, ?_, ?_, ?_⟩
-  · unfold free; decide
-  · refine ⟨?_, ![2,1,2,0,1,2,1,2,1,2,1], ![0,0,0,1,2,0,0,0,0,0,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
-  · refine ⟨?_, ![0,2,0,2,1,0,2,1,0,2,1], ![2,1,1,1,0,2,1,0,2,1,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
-  · refine ⟨?_, ![2,1,0,2,1,2,1,2,1,0,1], ![0,0,2,1,0,0,0,0,0,2,2], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
+  refine ⟨3, 4, 8, 10, ?_, by decide, ⟨?_, ![2,1,2,0,1,2,1,2,1,2,1], ![0,0,0,1,2,0,0,0,0,0,0], ?_⟩, ⟨?_, ![0,2,0,2,1,0,2,1,0,2,1], ![2,1,1,1,0,2,1,0,2,1,0], ?_⟩, ⟨?_, ![2,1,0,2,1,2,1,2,1,0,1], ![0,0,2,1,0,0,0,0,0,2,2], ?_⟩⟩ <;> (try unfold admissible) <;> unfold free <;> decide
 
 private lemma pat_5_1_6_9_3 : good 5 1 6 9 3 ∨ trapped 5 1 6 9 3 := by
   left; left
-  refine ⟨2, 7, 8, 10, ?_, by decide, ?_, ?_, ?_⟩
-  · unfold free; decide
-  · refine ⟨?_, ![1,0,2,1,2,1,0,1,2,1,2], ![0,2,1,0,0,0,2,2,0,0,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
-  · refine ⟨?_, ![1,2,0,1,2,1,2,1,0,1,2], ![0,0,1,2,0,0,0,0,2,2,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
-  · refine ⟨?_, ![2,0,2,1,2,0,2,1,2,1,0], ![1,1,1,0,0,1,1,0,0,0,2], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
+  refine ⟨2, 7, 8, 10, ?_, by decide, ⟨?_, ![1,0,2,1,2,1,0,1,2,1,2], ![0,2,1,0,0,0,2,2,0,0,0], ?_⟩, ⟨?_, ![1,2,0,1,2,1,2,1,0,1,2], ![0,0,1,2,0,0,0,0,2,2,0], ?_⟩, ⟨?_, ![2,0,2,1,2,0,2,1,2,1,0], ![1,1,1,0,0,1,1,0,0,0,2], ?_⟩⟩ <;> (try unfold admissible) <;> unfold free <;> decide
 
 private lemma pat_5_1_4_10_2 : good 5 1 4 10 2 ∨ trapped 5 1 4 10 2 := by
   refine .inr ⟨10, 6, 4, 3, ?_⟩
@@ -2068,423 +760,123 @@ private lemma pat_5_1_4_10_3 : good 5 1 4 10 3 ∨ trapped 5 1 4 10 3 := by
 
 private lemma pat_5_1_6_10_2 : good 5 1 6 10 2 ∨ trapped 5 1 6 10 2 := by
   left; left
-  refine ⟨7, 4, 8, 9, ?_, by decide, ?_, ?_, ?_⟩
-  · unfold free; decide
-  · refine ⟨?_, ![0,1,2,1,0,1,0,2,1,2,1], ![2,2,0,0,2,2,2,1,0,0,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
-  · refine ⟨?_, ![2,1,2,1,2,1,2,0,1,2,1], ![0,0,0,0,0,0,0,1,2,0,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
-  · refine ⟨?_, ![2,0,1,2,1,2,0,2,1,0,1], ![0,1,2,0,0,0,1,1,0,2,2], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
+  refine ⟨7, 4, 8, 9, ?_, by decide, ⟨?_, ![0,1,2,1,0,1,0,2,1,2,1], ![2,2,0,0,2,2,2,1,0,0,0], ?_⟩, ⟨?_, ![2,1,2,1,2,1,2,0,1,2,1], ![0,0,0,0,0,0,0,1,2,0,0], ?_⟩, ⟨?_, ![2,0,1,2,1,2,0,2,1,0,1], ![0,1,2,0,0,0,1,1,0,2,2], ?_⟩⟩ <;> (try unfold admissible) <;> unfold free <;> decide
 
 private lemma pat_5_1_6_10_3 : good 5 1 6 10 3 ∨ trapped 5 1 6 10 3 := by
   left; left
-  refine ⟨2, 4, 7, 9, ?_, by decide, ?_, ?_, ?_⟩
-  · unfold free; decide
-  · refine ⟨?_, ![1,2,0,1,0,1,2,1,2,1,0], ![2,0,1,2,2,2,0,0,0,0,2], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
-  · refine ⟨?_, ![1,0,2,1,2,1,0,1,2,1,2], ![0,2,1,0,0,0,2,2,0,0,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
-  · refine ⟨?_, ![1,2,0,2,1,2,1,2,1,0,2], ![0,0,1,1,0,0,0,0,0,2,1], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
+  refine ⟨2, 4, 7, 9, ?_, by decide, ⟨?_, ![1,2,0,1,0,1,2,1,2,1,0], ![2,0,1,2,2,2,0,0,0,0,2], ?_⟩, ⟨?_, ![1,0,2,1,2,1,0,1,2,1,2], ![0,2,1,0,0,0,2,2,0,0,0], ?_⟩, ⟨?_, ![1,2,0,2,1,2,1,2,1,0,2], ![0,0,1,1,0,0,0,0,0,2,1], ?_⟩⟩ <;> (try unfold admissible) <;> unfold free <;> decide
 
 private lemma pat_5_1_6_10_4 : good 5 1 6 10 4 ∨ trapped 5 1 6 10 4 := by
   left; left
-  refine ⟨7, 2, 8, 9, ?_, by decide, ?_, ?_, ?_⟩
-  · unfold free; decide
-  · refine ⟨?_, ![2,0,1,2,1,2,0,2,1,2,1], ![0,1,2,0,0,0,1,1,0,0,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
-  · refine ⟨?_, ![2,1,2,1,2,1,2,0,1,2,1], ![0,0,0,0,0,0,0,1,2,0,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
-  · refine ⟨?_, ![0,2,1,2,0,2,0,2,1,0,2], ![1,1,0,0,1,1,1,1,0,2,1], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
+  refine ⟨7, 2, 8, 9, ?_, by decide, ⟨?_, ![2,0,1,2,1,2,0,2,1,2,1], ![0,1,2,0,0,0,1,1,0,0,0], ?_⟩, ⟨?_, ![2,1,2,1,2,1,2,0,1,2,1], ![0,0,0,0,0,0,0,1,2,0,0], ?_⟩, ⟨?_, ![0,2,1,2,0,2,0,2,1,0,2], ![1,1,0,0,1,1,1,1,0,2,1], ?_⟩⟩ <;> (try unfold admissible) <;> unfold free <;> decide
 
 private lemma pat_5_2_6_4_7 : good 5 2 6 4 7 ∨ trapped 5 2 6 4 7 := by
   left; left
-  refine ⟨1, 3, 8, 10, ?_, by decide, ?_, ?_, ?_⟩
-  · unfold free; decide
-  · refine ⟨?_, ![2,0,1,0,2,1,0,2,1,2,1], ![0,1,2,2,1,0,2,1,0,0,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
-  · refine ⟨?_, ![0,2,1,2,0,1,2,0,1,2,1], ![2,1,0,0,1,2,0,1,2,0,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
-  · refine ⟨?_, ![2,0,2,1,2,0,2,1,2,1,0], ![1,1,1,0,0,1,1,0,0,0,2], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
+  refine ⟨1, 3, 8, 10, ?_, by decide, ⟨?_, ![2,0,1,0,2,1,0,2,1,2,1], ![0,1,2,2,1,0,2,1,0,0,0], ?_⟩, ⟨?_, ![0,2,1,2,0,1,2,0,1,2,1], ![2,1,0,0,1,2,0,1,2,0,0], ?_⟩, ⟨?_, ![2,0,2,1,2,0,2,1,2,1,0], ![1,1,1,0,0,1,1,0,0,0,2], ?_⟩⟩ <;> (try unfold admissible) <;> unfold free <;> decide
 
 private lemma pat_5_2_6_4_8 : good 5 2 6 4 8 ∨ trapped 5 2 6 4 8 := by
   left; left
-  refine ⟨1, 3, 7, 9, ?_, by decide, ?_, ?_, ?_⟩
-  · unfold free; decide
-  · refine ⟨?_, ![0,2,0,1,2,0,2,1,2,1,2], ![1,1,1,2,0,1,1,0,0,0,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
-  · refine ⟨?_, ![0,2,1,2,0,2,1,0,2,1,2], ![1,1,0,0,1,1,0,2,1,0,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
-  · refine ⟨?_, ![0,2,1,2,0,2,1,2,0,1,2], ![1,1,0,0,1,1,0,0,1,2,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
+  refine ⟨1, 3, 7, 9, ?_, by decide, ⟨?_, ![0,2,0,1,2,0,2,1,2,1,2], ![1,1,1,2,0,1,1,0,0,0,0], ?_⟩, ⟨?_, ![0,2,1,2,0,2,1,0,2,1,2], ![1,1,0,0,1,1,0,2,1,0,0], ?_⟩, ⟨?_, ![0,2,1,2,0,2,1,2,0,1,2], ![1,1,0,0,1,1,0,0,1,2,0], ?_⟩⟩ <;> (try unfold admissible) <;> unfold free <;> decide
 
 private lemma pat_5_2_6_4_9 : good 5 2 6 4 9 ∨ trapped 5 2 6 4 9 := by
   left; left
-  refine ⟨1, 3, 8, 10, ?_, by decide, ?_, ?_, ?_⟩
-  · unfold free; decide
-  · refine ⟨?_, ![0,2,0,1,2,0,2,1,2,1,2], ![1,1,1,2,0,1,1,0,0,0,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
-  · refine ⟨?_, ![0,2,1,2,0,1,2,1,0,2,1], ![2,1,0,0,1,2,0,0,2,1,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
-  · refine ⟨?_, ![2,0,2,1,2,0,2,1,2,1,0], ![1,1,1,0,0,1,1,0,0,0,2], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
+  refine ⟨1, 3, 8, 10, ?_, by decide, ⟨?_, ![0,2,0,1,2,0,2,1,2,1,2], ![1,1,1,2,0,1,1,0,0,0,0], ?_⟩, ⟨?_, ![0,2,1,2,0,1,2,1,0,2,1], ![2,1,0,0,1,2,0,0,2,1,0], ?_⟩, ⟨?_, ![2,0,2,1,2,0,2,1,2,1,0], ![1,1,1,0,0,1,1,0,0,0,2], ?_⟩⟩ <;> (try unfold admissible) <;> unfold free <;> decide
 
 private lemma pat_5_2_7_4_8 : good 5 2 7 4 8 ∨ trapped 5 2 7 4 8 := by
   left; left
-  refine ⟨1, 3, 6, 9, ?_, by decide, ?_, ?_, ?_⟩
-  · unfold free; decide
-  · refine ⟨?_, ![2,0,1,0,1,2,1,0,1,2,1], ![0,1,2,2,2,0,0,2,2,0,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
-  · refine ⟨?_, ![2,0,2,1,2,1,0,2,1,2,1], ![0,1,1,0,0,0,2,1,0,0,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
-  · refine ⟨?_, ![0,2,1,2,0,2,1,2,0,1,2], ![1,1,0,0,1,1,0,0,1,2,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
+  refine ⟨1, 3, 6, 9, ?_, by decide, ⟨?_, ![2,0,1,0,1,2,1,0,1,2,1], ![0,1,2,2,2,0,0,2,2,0,0], ?_⟩, ⟨?_, ![2,0,2,1,2,1,0,2,1,2,1], ![0,1,1,0,0,0,2,1,0,0,0], ?_⟩, ⟨?_, ![0,2,1,2,0,2,1,2,0,1,2], ![1,1,0,0,1,1,0,0,1,2,0], ?_⟩⟩ <;> (try unfold admissible) <;> unfold free <;> decide
 
 private lemma pat_5_2_7_4_9 : good 5 2 7 4 9 ∨ trapped 5 2 7 4 9 := by
   left; left
-  refine ⟨1, 6, 8, 10, ?_, by decide, ?_, ?_, ?_⟩
-  · unfold free; decide
-  · refine ⟨?_, ![2,0,2,1,2,1,0,2,1,2,1], ![0,1,1,0,0,0,2,1,0,0,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
-  · refine ⟨?_, ![2,0,2,1,2,1,2,0,1,2,1], ![0,1,1,0,0,0,0,1,2,0,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
-  · refine ⟨?_, ![0,2,1,2,0,1,2,1,2,0,1], ![2,1,0,0,1,2,0,0,0,1,2], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
+  refine ⟨1, 6, 8, 10, ?_, by decide, ⟨?_, ![2,0,2,1,2,1,0,2,1,2,1], ![0,1,1,0,0,0,2,1,0,0,0], ?_⟩, ⟨?_, ![2,0,2,1,2,1,2,0,1,2,1], ![0,1,1,0,0,0,0,1,2,0,0], ?_⟩, ⟨?_, ![0,2,1,2,0,1,2,1,2,0,1], ![2,1,0,0,1,2,0,0,0,1,2], ?_⟩⟩ <;> (try unfold admissible) <;> unfold free <;> decide
 
 private lemma pat_5_2_7_6_9 : good 5 2 7 6 9 ∨ trapped 5 2 7 6 9 := by
   left; left
-  refine ⟨3, 4, 8, 10, ?_, by decide, ?_, ?_, ?_⟩
-  · unfold free; decide
-  · refine ⟨?_, ![2,1,2,0,1,2,1,2,1,2,1], ![0,0,0,1,2,0,0,0,0,0,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
-  · refine ⟨?_, ![2,1,0,2,1,2,1,0,1,2,1], ![0,0,2,1,0,0,0,2,2,0,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
-  · refine ⟨?_, ![2,1,0,2,1,2,0,1,2,0,1], ![0,0,2,1,0,0,1,2,0,1,2], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
+  refine ⟨3, 4, 8, 10, ?_, by decide, ⟨?_, ![2,1,2,0,1,2,1,2,1,2,1], ![0,0,0,1,2,0,0,0,0,0,0], ?_⟩, ⟨?_, ![2,1,0,2,1,2,1,0,1,2,1], ![0,0,2,1,0,0,0,2,2,0,0], ?_⟩, ⟨?_, ![2,1,0,2,1,2,0,1,2,0,1], ![0,0,2,1,0,0,1,2,0,1,2], ?_⟩⟩ <;> (try unfold admissible) <;> unfold free <;> decide
 
 private lemma pat_5_2_7_6_10 : good 5 2 7 6 10 ∨ trapped 5 2 7 6 10 := by
   left; left
-  refine ⟨1, 4, 8, 9, ?_, by decide, ?_, ?_, ?_⟩
-  · unfold free; decide
-  · refine ⟨?_, ![2,0,2,1,0,2,0,2,1,2,0], ![1,1,1,0,2,1,1,1,0,0,1], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
-  · refine ⟨?_, ![2,0,2,1,2,1,2,0,1,2,1], ![0,1,1,0,0,0,0,1,2,0,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
-  · refine ⟨?_, ![2,0,2,1,2,1,0,2,1,0,1], ![0,1,1,0,0,0,2,1,0,2,2], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
+  refine ⟨1, 4, 8, 9, ?_, by decide, ⟨?_, ![2,0,2,1,0,2,0,2,1,2,0], ![1,1,1,0,2,1,1,1,0,0,1], ?_⟩, ⟨?_, ![2,0,2,1,2,1,2,0,1,2,1], ![0,1,1,0,0,0,0,1,2,0,0], ?_⟩, ⟨?_, ![2,0,2,1,2,1,0,2,1,0,1], ![0,1,1,0,0,0,2,1,0,2,2], ?_⟩⟩ <;> (try unfold admissible) <;> unfold free <;> decide
 
 private lemma pat_5_2_6_7_10 : good 5 2 6 7 10 ∨ trapped 5 2 6 7 10 := by
   left; left
-  refine ⟨1, 3, 4, 8, ?_, by decide, ?_, ?_, ?_⟩
-  · unfold free; decide
-  · refine ⟨?_, ![0,2,0,1,2,0,2,1,2,1,2], ![1,1,1,2,0,1,1,0,0,0,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
-  · refine ⟨?_, ![2,0,2,1,0,2,0,2,1,2,0], ![1,1,1,0,2,1,1,1,0,0,1], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
-  · refine ⟨?_, ![2,0,2,1,2,0,2,0,1,2,0], ![1,1,1,0,0,1,1,1,2,0,1], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
+  refine ⟨1, 3, 4, 8, ?_, by decide, ⟨?_, ![0,2,0,1,2,0,2,1,2,1,2], ![1,1,1,2,0,1,1,0,0,0,0], ?_⟩, ⟨?_, ![2,0,2,1,0,2,0,2,1,2,0], ![1,1,1,0,2,1,1,1,0,0,1], ?_⟩, ⟨?_, ![2,0,2,1,2,0,2,0,1,2,0], ![1,1,1,0,0,1,1,1,2,0,1], ?_⟩⟩ <;> (try unfold admissible) <;> unfold free <;> decide
 
 private lemma pat_5_2_6_7_1 : good 5 2 6 7 1 ∨ trapped 5 2 6 7 1 := by
   left; left
-  refine ⟨3, 4, 8, 10, ?_, by decide, ?_, ?_, ?_⟩
-  · unfold free; decide
-  · refine ⟨?_, ![2,1,2,0,1,2,1,2,1,2,1], ![0,0,0,1,2,0,0,0,0,0,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
-  · refine ⟨?_, ![0,2,0,2,1,0,2,0,1,2,1], ![2,1,1,1,0,2,1,1,2,0,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
-  · refine ⟨?_, ![1,2,0,2,1,0,2,1,2,1,0], ![2,0,1,1,0,2,1,0,0,0,2], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
+  refine ⟨3, 4, 8, 10, ?_, by decide, ⟨?_, ![2,1,2,0,1,2,1,2,1,2,1], ![0,0,0,1,2,0,0,0,0,0,0], ?_⟩, ⟨?_, ![0,2,0,2,1,0,2,0,1,2,1], ![2,1,1,1,0,2,1,1,2,0,0], ?_⟩, ⟨?_, ![1,2,0,2,1,0,2,1,2,1,0], ![2,0,1,1,0,2,1,0,0,0,2], ?_⟩⟩ <;> (try unfold admissible) <;> unfold free <;> decide
 
 private lemma pat_5_2_6_8_1 : good 5 2 6 8 1 ∨ trapped 5 2 6 8 1 := by
   left; left
-  refine ⟨3, 4, 7, 10, ?_, by decide, ?_, ?_, ?_⟩
-  · unfold free; decide
-  · refine ⟨?_, ![2,1,2,0,1,2,1,2,1,2,1], ![0,0,0,1,2,0,0,0,0,0,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
-  · refine ⟨?_, ![1,2,0,2,1,2,0,1,2,1,2], ![0,0,1,1,0,0,1,2,0,0,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
-  · refine ⟨?_, ![1,2,0,2,1,0,2,1,2,1,0], ![2,0,1,1,0,2,1,0,0,0,2], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
+  refine ⟨3, 4, 7, 10, ?_, by decide, ⟨?_, ![2,1,2,0,1,2,1,2,1,2,1], ![0,0,0,1,2,0,0,0,0,0,0], ?_⟩, ⟨?_, ![1,2,0,2,1,2,0,1,2,1,2], ![0,0,1,1,0,0,1,2,0,0,0], ?_⟩, ⟨?_, ![1,2,0,2,1,0,2,1,2,1,0], ![2,0,1,1,0,2,1,0,0,0,2], ?_⟩⟩ <;> (try unfold admissible) <;> unfold free <;> decide
 
 private lemma pat_5_2_7_8_1 : good 5 2 7 8 1 ∨ trapped 5 2 7 8 1 := by
   left; left
-  refine ⟨4, 3, 9, 10, ?_, by decide, ?_, ?_, ?_⟩
-  · unfold free; decide
-  · refine ⟨?_, ![1,2,1,0,2,1,2,1,2,1,2], ![0,0,0,2,1,0,0,0,0,0,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
-  · refine ⟨?_, ![0,2,1,2,0,2,1,2,0,1,2], ![1,1,0,0,1,1,0,0,1,2,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
-  · refine ⟨?_, ![2,0,1,2,0,2,1,0,2,1,0], ![1,1,2,0,1,1,0,2,1,0,2], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
+  refine ⟨4, 3, 9, 10, ?_, by decide, ⟨?_, ![1,2,1,0,2,1,2,1,2,1,2], ![0,0,0,2,1,0,0,0,0,0,0], ?_⟩, ⟨?_, ![0,2,1,2,0,2,1,2,0,1,2], ![1,1,0,0,1,1,0,0,1,2,0], ?_⟩, ⟨?_, ![2,0,1,2,0,2,1,0,2,1,0], ![1,1,2,0,1,1,0,2,1,0,2], ?_⟩⟩ <;> (try unfold admissible) <;> unfold free <;> decide
 
 private lemma pat_5_2_6_9_1 : good 5 2 6 9 1 ∨ trapped 5 2 6 9 1 := by
   left; left
-  refine ⟨3, 4, 7, 8, ?_, by decide, ?_, ?_, ?_⟩
-  · unfold free; decide
-  · refine ⟨?_, ![2,1,2,0,1,2,1,2,1,2,1], ![0,0,0,1,2,0,0,0,0,0,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
-  · refine ⟨?_, ![1,2,0,2,1,2,0,1,2,1,2], ![0,0,1,1,0,0,1,2,0,0,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
-  · refine ⟨?_, ![0,2,0,2,1,0,2,1,0,2,1], ![2,1,1,1,0,2,1,0,2,1,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
+  refine ⟨3, 4, 7, 8, ?_, by decide, ⟨?_, ![2,1,2,0,1,2,1,2,1,2,1], ![0,0,0,1,2,0,0,0,0,0,0], ?_⟩, ⟨?_, ![1,2,0,2,1,2,0,1,2,1,2], ![0,0,1,1,0,0,1,2,0,0,0], ?_⟩, ⟨?_, ![0,2,0,2,1,0,2,1,0,2,1], ![2,1,1,1,0,2,1,0,2,1,0], ?_⟩⟩ <;> (try unfold admissible) <;> unfold free <;> decide
 
 private lemma pat_5_2_6_9_3 : good 5 2 6 9 3 ∨ trapped 5 2 6 9 3 := by
   left; left
-  refine ⟨8, 1, 4, 7, ?_, by decide, ?_, ?_, ?_⟩
-  · unfold free; decide
-  · refine ⟨?_, ![0,1,0,2,1,0,1,2,0,2,1], ![2,2,2,1,0,2,2,0,1,1,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
-  · refine ⟨?_, ![1,2,1,0,1,2,1,2,0,1,2], ![0,0,0,2,2,0,0,0,1,2,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
-  · refine ⟨?_, ![1,2,1,2,1,2,1,0,2,1,2], ![0,0,0,0,0,0,0,2,1,0,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
+  refine ⟨8, 1, 4, 7, ?_, by decide, ⟨?_, ![0,1,0,2,1,0,1,2,0,2,1], ![2,2,2,1,0,2,2,0,1,1,0], ?_⟩, ⟨?_, ![1,2,1,0,1,2,1,2,0,1,2], ![0,0,0,2,2,0,0,0,1,2,0], ?_⟩, ⟨?_, ![1,2,1,2,1,2,1,0,2,1,2], ![0,0,0,0,0,0,0,2,1,0,0], ?_⟩⟩ <;> (try unfold admissible) <;> unfold free <;> decide
 
 private lemma pat_5_2_7_9_1 : good 5 2 7 9 1 ∨ trapped 5 2 7 9 1 := by
   left; left
-  refine ⟨4, 3, 8, 10, ?_, by decide, ?_, ?_, ?_⟩
-  · unfold free; decide
-  · refine ⟨?_, ![1,2,1,0,2,1,2,1,2,1,2], ![0,0,0,2,1,0,0,0,0,0,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
-  · refine ⟨?_, ![0,2,1,2,0,1,2,1,0,2,1], ![2,1,0,0,1,2,0,0,2,1,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
-  · refine ⟨?_, ![1,2,1,2,0,1,2,1,2,1,0], ![2,0,0,0,1,2,0,0,0,0,2], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
+  refine ⟨4, 3, 8, 10, ?_, by decide, ⟨?_, ![1,2,1,0,2,1,2,1,2,1,2], ![0,0,0,2,1,0,0,0,0,0,0], ?_⟩, ⟨?_, ![0,2,1,2,0,1,2,1,0,2,1], ![2,1,0,0,1,2,0,0,2,1,0], ?_⟩, ⟨?_, ![1,2,1,2,0,1,2,1,2,1,0], ![2,0,0,0,1,2,0,0,0,0,2], ?_⟩⟩ <;> (try unfold admissible) <;> unfold free <;> decide
 
 private lemma pat_5_2_7_9_3 : good 5 2 7 9 3 ∨ trapped 5 2 7 9 3 := by
   left; left
-  refine ⟨6, 1, 8, 10, ?_, by decide, ?_, ?_, ?_⟩
-  · unfold free; decide
-  · refine ⟨?_, ![1,0,1,2,1,2,0,1,2,1,2], ![0,2,2,0,0,0,1,2,0,0,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
-  · refine ⟨?_, ![2,1,0,2,1,2,0,1,0,2,1], ![0,0,2,1,0,0,1,2,2,1,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
-  · refine ⟨?_, ![2,1,0,2,1,2,0,1,2,0,1], ![0,0,2,1,0,0,1,2,0,1,2], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
+  refine ⟨6, 1, 8, 10, ?_, by decide, ⟨?_, ![1,0,1,2,1,2,0,1,2,1,2], ![0,2,2,0,0,0,1,2,0,0,0], ?_⟩, ⟨?_, ![2,1,0,2,1,2,0,1,0,2,1], ![0,0,2,1,0,0,1,2,2,1,0], ?_⟩, ⟨?_, ![2,1,0,2,1,2,0,1,2,0,1], ![0,0,2,1,0,0,1,2,0,1,2], ?_⟩⟩ <;> (try unfold admissible) <;> unfold free <;> decide
 
 private lemma pat_5_3_7_6_9 : good 5 3 7 6 9 ∨ trapped 5 3 7 6 9 := by
   left; left
-  refine ⟨1, 2, 8, 10, ?_, by decide, ?_, ?_, ?_⟩
-  · unfold free; decide
-  · refine ⟨?_, ![2,0,1,2,1,2,1,2,1,2,1], ![0,1,2,0,0,0,0,0,0,0,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
-  · refine ⟨?_, ![0,2,1,2,1,0,2,1,0,2,1], ![2,1,0,0,0,2,1,0,2,1,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
-  · refine ⟨?_, ![0,2,1,2,1,0,2,1,2,0,1], ![2,1,0,0,0,2,1,0,0,1,2], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
+  refine ⟨1, 2, 8, 10, ?_, by decide, ⟨?_, ![2,0,1,2,1,2,1,2,1,2,1], ![0,1,2,0,0,0,0,0,0,0,0], ?_⟩, ⟨?_, ![0,2,1,2,1,0,2,1,0,2,1], ![2,1,0,0,0,2,1,0,2,1,0], ?_⟩, ⟨?_, ![0,2,1,2,1,0,2,1,2,0,1], ![2,1,0,0,0,2,1,0,0,1,2], ?_⟩⟩ <;> (try unfold admissible) <;> unfold free <;> decide
 
 private lemma pat_5_3_7_6_10 : good 5 3 7 6 10 ∨ trapped 5 3 7 6 10 := by
   left; left
-  refine ⟨2, 1, 4, 8, ?_, by decide, ?_, ?_, ?_⟩
-  · unfold free; decide
-  · refine ⟨?_, ![1,0,2,1,2,1,2,1,2,1,2], ![0,2,1,0,0,0,0,0,0,0,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
-  · refine ⟨?_, ![1,2,0,1,0,1,0,1,2,1,0], ![2,0,1,2,2,2,2,2,0,0,2], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
-  · refine ⟨?_, ![1,2,0,2,1,0,2,0,1,2,0], ![2,0,1,1,0,2,1,1,2,0,1], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
+  refine ⟨2, 1, 4, 8, ?_, by decide, ⟨?_, ![1,0,2,1,2,1,2,1,2,1,2], ![0,2,1,0,0,0,0,0,0,0,0], ?_⟩, ⟨?_, ![1,2,0,1,0,1,0,1,2,1,0], ![2,0,1,2,2,2,2,2,0,0,2], ?_⟩, ⟨?_, ![1,2,0,2,1,0,2,0,1,2,0], ![2,0,1,1,0,2,1,1,2,0,1], ?_⟩⟩ <;> (try unfold admissible) <;> unfold free <;> decide
 
 private lemma pat_5_3_8_6_9 : good 5 3 8 6 9 ∨ trapped 5 3 8 6 9 := by
   left; left
-  refine ⟨1, 2, 4, 10, ?_, by decide, ?_, ?_, ?_⟩
-  · unfold free; decide
-  · refine ⟨?_, ![2,0,1,2,1,2,1,2,1,2,1], ![0,1,2,0,0,0,0,0,0,0,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
-  · refine ⟨?_, ![0,2,1,0,1,0,2,1,0,2,1], ![2,1,0,2,2,2,1,0,2,1,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
-  · refine ⟨?_, ![0,2,1,2,1,0,2,1,2,0,1], ![2,1,0,0,0,2,1,0,0,1,2], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
+  refine ⟨1, 2, 4, 10, ?_, by decide, ⟨?_, ![2,0,1,2,1,2,1,2,1,2,1], ![0,1,2,0,0,0,0,0,0,0,0], ?_⟩, ⟨?_, ![0,2,1,0,1,0,2,1,0,2,1], ![2,1,0,2,2,2,1,0,2,1,0], ?_⟩, ⟨?_, ![0,2,1,2,1,0,2,1,2,0,1], ![2,1,0,0,0,2,1,0,0,1,2], ?_⟩⟩ <;> (try unfold admissible) <;> unfold free <;> decide
 
 private lemma pat_5_3_8_6_10 : good 5 3 8 6 10 ∨ trapped 5 3 8 6 10 := by
   left; left
-  refine ⟨2, 1, 7, 9, ?_, by decide, ?_, ?_, ?_⟩
-  · unfold free; decide
-  · refine ⟨?_, ![1,0,2,1,2,1,2,1,2,1,2], ![0,2,1,0,0,0,0,0,0,0,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
-  · refine ⟨?_, ![1,2,0,2,1,2,1,0,2,1,2], ![0,0,1,1,0,0,0,2,1,0,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
-  · refine ⟨?_, ![1,2,0,2,1,2,1,2,0,1,2], ![0,0,1,1,0,0,0,0,1,2,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
+  refine ⟨2, 1, 7, 9, ?_, by decide, ⟨?_, ![1,0,2,1,2,1,2,1,2,1,2], ![0,2,1,0,0,0,0,0,0,0,0], ?_⟩, ⟨?_, ![1,2,0,2,1,2,1,0,2,1,2], ![0,0,1,1,0,0,0,2,1,0,0], ?_⟩, ⟨?_, ![1,2,0,2,1,2,1,2,0,1,2], ![0,0,1,1,0,0,0,0,1,2,0], ?_⟩⟩ <;> (try unfold admissible) <;> unfold free <;> decide
 
 private lemma pat_5_3_6_7_10 : good 5 3 6 7 10 ∨ trapped 5 3 6 7 10 := by
   left; left
-  refine ⟨2, 1, 4, 8, ?_, by decide, ?_, ?_, ?_⟩
-  · unfold free; decide
-  · refine ⟨?_, ![1,0,2,1,2,1,2,1,2,1,2], ![0,2,1,0,0,0,0,0,0,0,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
-  · refine ⟨?_, ![1,2,0,1,0,1,0,2,1,2,0], ![2,0,1,2,2,2,2,1,0,0,1], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
-  · refine ⟨?_, ![1,2,0,2,1,0,2,0,1,2,0], ![2,0,1,1,0,2,1,1,2,0,1], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
+  refine ⟨2, 1, 4, 8, ?_, by decide, ⟨?_, ![1,0,2,1,2,1,2,1,2,1,2], ![0,2,1,0,0,0,0,0,0,0,0], ?_⟩, ⟨?_, ![1,2,0,1,0,1,0,2,1,2,0], ![2,0,1,2,2,2,2,1,0,0,1], ?_⟩, ⟨?_, ![1,2,0,2,1,0,2,0,1,2,0], ![2,0,1,1,0,2,1,1,2,0,1], ?_⟩⟩ <;> (try unfold admissible) <;> unfold free <;> decide
 
 private lemma pat_5_3_6_7_1 : good 5 3 6 7 1 ∨ trapped 5 3 6 7 1 := by
   left; left
-  refine ⟨2, 4, 8, 10, ?_, by decide, ?_, ?_, ?_⟩
-  · unfold free; decide
-  · refine ⟨?_, ![2,0,2,0,1,2,0,2,1,2,1], ![0,1,1,1,2,0,1,1,0,0,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
-  · refine ⟨?_, ![2,0,2,1,2,1,2,0,1,2,1], ![0,1,1,0,0,0,0,1,2,0,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
-  · refine ⟨?_, ![1,2,0,2,1,0,2,1,2,1,0], ![2,0,1,1,0,2,1,0,0,0,2], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
+  refine ⟨2, 4, 8, 10, ?_, by decide, ⟨?_, ![2,0,2,0,1,2,0,2,1,2,1], ![0,1,1,1,2,0,1,1,0,0,0], ?_⟩, ⟨?_, ![2,0,2,1,2,1,2,0,1,2,1], ![0,1,1,0,0,0,0,1,2,0,0], ?_⟩, ⟨?_, ![1,2,0,2,1,0,2,1,2,1,0], ![2,0,1,1,0,2,1,0,0,0,2], ?_⟩⟩ <;> (try unfold admissible) <;> unfold free <;> decide
 
 private lemma pat_5_3_8_7_10 : good 5 3 8 7 10 ∨ trapped 5 3 8 7 10 := by
   left; left
-  refine ⟨2, 1, 4, 6, ?_, by decide, ?_, ?_, ?_⟩
-  · unfold free; decide
-  · refine ⟨?_, ![1,0,2,1,2,1,2,1,2,1,2], ![0,2,1,0,0,0,0,0,0,0,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
-  · refine ⟨?_, ![1,2,0,1,0,1,2,0,1,2,0], ![2,0,1,2,2,2,0,1,2,0,1], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
-  · refine ⟨?_, ![1,2,0,2,1,0,1,0,2,1,0], ![2,0,1,1,0,2,2,2,1,0,2], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
+  refine ⟨2, 1, 4, 6, ?_, by decide, ⟨?_, ![1,0,2,1,2,1,2,1,2,1,2], ![0,2,1,0,0,0,0,0,0,0,0], ?_⟩, ⟨?_, ![1,2,0,1,0,1,2,0,1,2,0], ![2,0,1,2,2,2,0,1,2,0,1], ?_⟩, ⟨?_, ![1,2,0,2,1,0,1,0,2,1,0], ![2,0,1,1,0,2,2,2,1,0,2], ?_⟩⟩ <;> (try unfold admissible) <;> unfold free <;> decide
 
 private lemma pat_5_3_8_7_1 : good 5 3 8 7 1 ∨ trapped 5 3 8 7 1 := by
   left; left
-  refine ⟨2, 4, 6, 9, ?_, by decide, ?_, ?_, ?_⟩
-  · unfold free; decide
-  · refine ⟨?_, ![1,0,2,0,1,2,1,0,2,1,2], ![0,2,1,1,2,0,0,2,1,0,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
-  · refine ⟨?_, ![2,0,2,1,2,1,0,2,1,2,1], ![0,1,1,0,0,0,2,1,0,0,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
-  · refine ⟨?_, ![1,2,0,2,1,2,1,2,0,1,2], ![0,0,1,1,0,0,0,0,1,2,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
+  refine ⟨2, 4, 6, 9, ?_, by decide, ⟨?_, ![1,0,2,0,1,2,1,0,2,1,2], ![0,2,1,1,2,0,0,2,1,0,0], ?_⟩, ⟨?_, ![2,0,2,1,2,1,0,2,1,2,1], ![0,1,1,0,0,0,2,1,0,0,0], ?_⟩, ⟨?_, ![1,2,0,2,1,2,1,2,0,1,2], ![0,0,1,1,0,0,0,0,1,2,0], ?_⟩⟩ <;> (try unfold admissible) <;> unfold free <;> decide
 
 private lemma pat_5_3_6_8_1 : good 5 3 6 8 1 ∨ trapped 5 3 6 8 1 := by
   left; left
-  refine ⟨2, 7, 9, 10, ?_, by decide, ?_, ?_, ?_⟩
-  · unfold free; decide
-  · refine ⟨?_, ![1,2,0,2,1,2,0,1,2,1,2], ![0,0,1,1,0,0,1,2,0,0,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
-  · refine ⟨?_, ![1,0,2,1,2,1,2,1,0,1,2], ![0,2,1,0,0,0,0,0,2,2,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
-  · refine ⟨?_, ![1,2,0,2,1,0,2,1,2,1,0], ![2,0,1,1,0,2,1,0,0,0,2], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
+  refine ⟨2, 7, 9, 10, ?_, by decide, ⟨?_, ![1,2,0,2,1,2,0,1,2,1,2], ![0,0,1,1,0,0,1,2,0,0,0], ?_⟩, ⟨?_, ![1,0,2,1,2,1,2,1,0,1,2], ![0,2,1,0,0,0,0,0,2,2,0], ?_⟩, ⟨?_, ![1,2,0,2,1,0,2,1,2,1,0], ![2,0,1,1,0,2,1,0,0,0,2], ?_⟩⟩ <;> (try unfold admissible) <;> unfold free <;> decide
 
 private lemma pat_5_3_6_8_2 : good 5 3 6 8 2 ∨ trapped 5 3 6 8 2 := by
   left; left
-  refine ⟨1, 4, 7, 9, ?_, by decide, ?_, ?_, ?_⟩
-  · unfold free; decide
-  · refine ⟨?_, ![0,2,1,0,1,0,1,2,1,2,1], ![2,1,0,2,2,2,2,0,0,0,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
-  · refine ⟨?_, ![2,0,1,2,1,2,1,0,1,2,1], ![0,1,2,0,0,0,0,2,2,0,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
-  · refine ⟨?_, ![0,2,0,1,2,0,1,2,0,1,2], ![1,1,1,2,0,1,2,0,1,2,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
+  refine ⟨1, 4, 7, 9, ?_, by decide, ⟨?_, ![0,2,1,0,1,0,1,2,1,2,1], ![2,1,0,2,2,2,2,0,0,0,0], ?_⟩, ⟨?_, ![2,0,1,2,1,2,1,0,1,2,1], ![0,1,2,0,0,0,0,2,2,0,0], ?_⟩, ⟨?_, ![0,2,0,1,2,0,1,2,0,1,2], ![1,1,1,2,0,1,2,0,1,2,0], ?_⟩⟩ <;> (try unfold admissible) <;> unfold free <;> decide
 
 private lemma pat_5_3_7_8_1 : good 5 3 7 8 1 ∨ trapped 5 3 7 8 1 := by
   left; left
-  refine ⟨2, 4, 6, 9, ?_, by decide, ?_, ?_, ?_⟩
-  · unfold free; decide
-  · refine ⟨?_, ![0,2,0,1,0,2,1,0,2,1,2], ![1,1,1,2,2,1,0,2,1,0,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
-  · refine ⟨?_, ![1,2,0,1,2,1,0,1,2,1,2], ![0,0,1,2,0,0,2,2,0,0,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
-  · refine ⟨?_, ![1,0,2,1,2,1,2,1,0,1,2], ![0,2,1,0,0,0,0,0,2,2,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
+  refine ⟨2, 4, 6, 9, ?_, by decide, ⟨?_, ![0,2,0,1,0,2,1,0,2,1,2], ![1,1,1,2,2,1,0,2,1,0,0], ?_⟩, ⟨?_, ![1,2,0,1,2,1,0,1,2,1,2], ![0,0,1,2,0,0,2,2,0,0,0], ?_⟩, ⟨?_, ![1,0,2,1,2,1,2,1,0,1,2], ![0,2,1,0,0,0,0,0,2,2,0], ?_⟩⟩ <;> (try unfold admissible) <;> unfold free <;> decide
 
 private lemma pat_5_3_7_8_2 : good 5 3 7 8 2 ∨ trapped 5 3 7 8 2 := by
   left; left
-  refine ⟨4, 1, 6, 10, ?_, by decide, ?_, ?_, ?_⟩
-  · unfold free; decide
-  · refine ⟨?_, ![1,0,2,0,2,1,2,0,2,1,2], ![0,2,1,1,1,0,0,1,1,0,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
-  · refine ⟨?_, ![2,1,2,0,2,1,0,2,1,2,1], ![0,0,0,1,1,0,2,1,0,0,0], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
-  · refine ⟨?_, ![1,2,1,2,0,1,2,1,2,1,0], ![2,0,0,0,1,2,0,0,0,0,2], ?_⟩
-    · unfold free; decide
-    · unfold admissible free; decide
+  refine ⟨4, 1, 6, 10, ?_, by decide, ⟨?_, ![1,0,2,0,2,1,2,0,2,1,2], ![0,2,1,1,1,0,0,1,1,0,0], ?_⟩, ⟨?_, ![2,1,2,0,2,1,0,2,1,2,1], ![0,0,0,1,1,0,2,1,0,0,0], ?_⟩, ⟨?_, ![1,2,1,2,0,1,2,1,2,1,0], ![2,0,0,0,1,2,0,0,0,0,2], ?_⟩⟩ <;> (try unfold admissible) <;> unfold free <;> decide
 
 private lemma tail_3_1_4 (l z : Fin 11) (h : lastPair 3 1 4 l z) : good 3 1 4 l z ∨ trapped 3 1 4 l z := by
   have cases : ∀ l z : Fin 11, lastPair 3 1 4 l z → (l=2 ∧ z=5) ∨ (l=2 ∧ z=6) ∨ (l=2 ∧ z=7) ∨ (l=5 ∧ z=8) ∨ (l=5 ∧ z=9) ∨ (l=5 ∧ z=10) ∨ (l=6 ∧ z=9) ∨ (l=6 ∧ z=10) ∨ (l=7 ∧ z=10) ∨ (l=8 ∧ z=2) ∨ (l=9 ∧ z=2) ∨ (l=10 ∧ z=2) := by
@@ -2831,7 +1223,7 @@ lemma indexCycle {n : ℕ} [NeZero n] {x : V} {p : F.Walk x x}
     · rintro ⟨i, rfl⟩
       exact p.getVert_mem_support _
     · intro hv
-      obtain ⟨k, rfl, hk⟩ := Walk.mem_support_iff_exists_getVert.mp hv
+      obtain ⟨k, rfl, hk⟩ := Walk.mem_support_iff_exists_getVert.1 hv
       rcases hk.eq_or_lt with rfl | h
       · exact ⟨0, by simp [u]⟩
       · exact ⟨⟨k, by omega⟩, rfl⟩
@@ -2847,8 +1239,8 @@ lemma far [DecidableEq V] {G : SimpleGraph V} (htri : G.CliqueFree 3) (hFG : F �
   · exact hg.ne rfl
   · exact hf (ha i)
   · exact hf (ha j).symm
-  · exact htri _ (is3Clique_triple_iff.mpr ⟨hFG (ha i), hg, hFG (ha (i+1))⟩)
-  · exact htri _ (is3Clique_triple_iff.mpr ⟨hFG (ha j), hg.symm, hFG (ha (j+1))⟩)
+  · exact htri _ (is3Clique_triple_iff.2 ⟨hFG (ha i), hg, hFG (ha (i+1))⟩)
+  · exact htri _ (is3Clique_triple_iff.2 ⟨hFG (ha j), hg.symm, hFG (ha (j+1))⟩)
 
 def Inside (G : SimpleGraph V) (S : Set V) : Prop :=
   ∃ a, ∃ p : G.Walk a a, p.IsCycle ∧ p.toSubgraph.verts ⊆ S
@@ -2899,7 +1291,7 @@ lemma crossing [Fintype V] [DecidableEq V] {G : SimpleGraph V} [DecidableRel G.A
   have stays (x) (hx : x ≤ b) (he : x ≠ e) : ∃ y, y ≤ b ∧ m (w x) = w y := by
     obtain ⟨y,hy,hxy⟩ := inside x hx he
     exact ⟨y,hy,follows _ _ hxy⟩
-  have hFG : F ≤ G := fun _ _ h => (hG _ _).mpr (Or.inl h)
+  have hFG : F ≤ G := fun _ _ h => (hG _ _).2 (Or.inl h)
   have hw' (i : Fin 11) : F.Adj (w i) (w (i-1)) := by
     simpa only [sub_add_cancel] using (aw (i-1)).symm
   have localAdj (i : Fin 11) (y : V) (hy : G.Adj (w i) y) :
@@ -2908,7 +1300,7 @@ lemma crossing [Fintype V] [DecidableEq V] {G : SimpleGraph V} [DecidableRel G.A
     have n : w (i+1) ≠ m (w i) := fun h => hno _ (h ▸ aw i)
     have pn : w (i-1) ≠ w (i+1) := hw.ne ((by decide : ∀ j : Fin 11, j-1 ≠ j+1) i)
     have eq : ({w (i-1),w (i+1),m (w i)} : Finset V) = G.neighborFinset (w i) := by
-      apply Finset.eq_of_subset_of_card_le
+      apply eq_of_subset_of_card_le
       · intro z hz
         simp only [mem_insert,mem_singleton] at hz
         rw [mem_neighborFinset,hG]
@@ -2917,13 +1309,13 @@ lemma crossing [Fintype V] [DecidableEq V] {G : SimpleGraph V} [DecidableRel G.A
         · exact Or.inl (aw i)
         · exact Or.inr rfl
       · simp [hreg,p,n,pn]
-    have ht := (G.mem_neighborFinset (w i) y).mpr hy
+    have ht := (G.mem_neighborFinset (w i) y).2 hy
     rw [← eq] at ht
     simpa only [mem_insert,mem_singleton] using ht
 
   let S : Set V := {x | ∃ t : Fin 11, t ≤ b ∧ w t = x}
   have mem (t : Fin 11) (ht : t ≤ b) : w t ∈ S := ⟨t,ht,rfl⟩
-  have close : G.Adj (w r) (w 0) := ((hG _ _).mpr (Or.inr endEdge)).symm
+  have close : G.Adj (w r) (w 0) := ((hG _ _).2 (Or.inr endEdge)).symm
   have inn : Inside G S := by
     rcases hr with rfl|rfl|rfl
     · let path : G.Walk (w 0) (w 0) := .cons (hFG (aw 0)) (.cons (hFG (aw 1)) (.cons (hFG (aw 2)) (.cons close .nil)))
@@ -2931,21 +1323,21 @@ lemma crossing [Fintype V] [DecidableEq V] {G : SimpleGraph V} [DecidableRel G.A
       · simp [path,Walk.cons_isCycle_iff,Walk.isPath_def,hw.eq_iff]
       · intro x hx
         simp only [Walk.mem_verts_toSubgraph,path,Walk.support_cons,Walk.support_nil,List.mem_cons,
-          List.not_mem_nil,or_false] at hx
+          not_mem_nil,or_false] at hx
         rcases hx with rfl|rfl|rfl|rfl|rfl <;> apply mem <;> exact le_trans (by decide) hle
     · let path : G.Walk (w 0) (w 0) := .cons (hFG (aw 0)) (.cons (hFG (aw 1)) (.cons (hFG (aw 2)) (.cons (hFG (aw 3)) (.cons close .nil))))
       refine ⟨_,path,?_,?_⟩
       · simp [path,Walk.cons_isCycle_iff,Walk.isPath_def,hw.eq_iff]
       · intro x hx
         simp only [Walk.mem_verts_toSubgraph,path,Walk.support_cons,Walk.support_nil,List.mem_cons,
-          List.not_mem_nil,or_false] at hx
+          not_mem_nil,or_false] at hx
         rcases hx with rfl|rfl|rfl|rfl|rfl|rfl <;> apply mem <;> exact le_trans (by decide) hle
     · let path : G.Walk (w 0) (w 0) := .cons (hFG (aw 0)) (.cons (hFG (aw 1)) (.cons (hFG (aw 2)) (.cons (hFG (aw 3)) (.cons (hFG (aw 4)) (.cons close .nil)))))
       refine ⟨_,path,?_,?_⟩
       · simp [path,Walk.cons_isCycle_iff,Walk.isPath_def,hw.eq_iff]
       · intro x hx
         simp only [Walk.mem_verts_toSubgraph,path,Walk.support_cons,Walk.support_nil,List.mem_cons,
-          List.not_mem_nil,or_false] at hx
+          not_mem_nil,or_false] at hx
         rcases hx with rfl|rfl|rfl|rfl|rfl|rfl|rfl <;> apply mem <;> exact le_trans (by decide) hle
   have out : Inside G Sᶜ := by
     let path : G.Walk (u 0) (u 0) := .cons (hFG (au 0)) (.cons (hFG (au 1))
@@ -2953,9 +1345,9 @@ lemma crossing [Fintype V] [DecidableEq V] {G : SimpleGraph V} [DecidableRel G.A
     refine ⟨_,path,?_,?_⟩
     · simp [path,Walk.cons_isCycle_iff,Walk.isPath_def,hu.eq_iff]
     · intro x hx h
-      refine Set.disjoint_left.mp hd (show x ∈ Set.range u from ?_) (show x ∈ Set.range w from ?_)
+      refine Set.disjoint_left.1 hd (show x ∈ Set.range u from ?_) (show x ∈ Set.range w from ?_)
       · simp only [Walk.mem_verts_toSubgraph,path,Walk.support_cons,Walk.support_nil,List.mem_cons,
-          List.not_mem_nil,or_false] at hx
+          not_mem_nil,or_false] at hx
         rcases hx with rfl|rfl|rfl|rfl|rfl|rfl <;> exact ⟨_,rfl⟩
       · obtain ⟨t,_,ht⟩ := h
         exact ⟨t,ht⟩
@@ -2999,14 +1391,14 @@ lemma chord [DecidableEq V] {G : SimpleGraph V} (htri : G.CliqueFree 3)
     have h (i : T) : ∃ j, u j = m (v i) := by
       rcases parts (m (v i)) with hu|⟨j,hj⟩
       · exact hu
-      · exact (none _ j (mem_sdiff.mp i.property).2 hj.symm).elim
+      · exact (none _ j (mem_sdiff.1 i.property).2 hj.symm).elim
     choose f hf using h
     have hi : Function.Injective f := by
       intro i j eq
       apply Subtype.ext
       exact hv (hm.injective (by rw [← hf,← hf,eq]))
     have hcard := Fintype.card_le_of_injective f hi
-    rw [Fintype.card_coe, Fintype.card_fin] at hcard
+    rw [card_coe, Fintype.card_fin] at hcard
     unfold T at hcard
     rw [card_sdiff_of_subset (subset_univ B), card_univ, Fintype.card_fin] at hcard
     omega
@@ -3016,8 +1408,8 @@ lemma chord [DecidableEq V] {G : SimpleGraph V} (htri : G.CliqueFree 3)
     intro h
     obtain ⟨t,ht,he⟩ := closed j h
     exact hi (hv (he.symm.trans rev) ▸ ht)
-  have sep := far htri (show F ≤ G from fun _ _ h => (hG _ _).mpr (.inl h))
-    av ((hG _ _).mpr (.inr hij)) (by rw [← hij]; exact hno _)
+  have sep := far htri (show F ≤ G from fun _ _ h => (hG _ _).2 (.inl h))
+    av ((hG _ _).2 (.inr hij)) (by rw [← hij]; exact hno _)
   have dist : ∀ i j : Fin 11,
       ¬ (i = j ∨ i+1 = j ∨ j+1 = i ∨ i+1+1 = j ∨ j+1+1 = i) →
       (i+3 = j ∨ i+4 = j ∨ i+5 = j) ∨ (j+3 = i ∨ j+4 = i ∨ j+5 = i) := by decide
@@ -3169,13 +1561,13 @@ lemma spokes [DecidableEq V] {G : SimpleGraph V} (htri : G.CliqueFree 3)
     rcases parts (m (u t)) with ⟨k,hk⟩|⟨k,hk⟩
     · have hf := hno (u t)
       rw [← hk] at hf
-      have sep := far htri (show F ≤ G from fun _ _ h => (hG _ _).mpr (.inl h))
-        au ((hG _ _).mpr (.inr hk.symm)) hf
+      have sep := far htri (show F ≤ G from fun _ _ h => (hG _ _).2 (.inl h))
+        au ((hG _ _).2 (.inr hk.symm)) hf
       have small : ∀ x y : Fin 5, x = y ∨ x+1 = y ∨ y+1 = x ∨ x+1+1 = y ∨ y+1+1 = x := by decide
       exact (sep (small t k)).elim
     · have escape (r : Fin 11) (e : m (v r) = v k) : False :=
-        Set.disjoint_left.mp hd ⟨t,hm.injective (hk.symm.trans e.symm)⟩ ⟨r,rfl⟩
-      refine ⟨⟨k,(hT k).mpr ?_⟩,hk.symm⟩
+        Set.disjoint_left.1 hd ⟨t,hm.injective (hk.symm.trans e.symm)⟩ ⟨r,rfl⟩
+      refine ⟨⟨k,(hT k).2 ?_⟩,hk.symm⟩
       refine ⟨?_,?_,?_,?_,?_,?_⟩ <;> rintro rfl
       · exact escape d (by rw [← h0,hm])
       · exact escape 0 h0
@@ -3188,10 +1580,10 @@ lemma spokes [DecidableEq V] {G : SimpleGraph V} (htri : G.CliqueFree 3)
     intro a b e
     exact hu (hm.injective (by rw [hg,hg,e]))
   have sur : Function.Surjective g := by
-    exact ((Fintype.bijective_iff_injective_and_card g).mpr
-      ⟨inj, by rw [Fintype.card_fin,Fintype.card_coe,five]⟩).2
+    exact ((Fintype.bijective_iff_injective_and_card g).2
+      ⟨inj, by rw [Fintype.card_fin,card_coe,five]⟩).2
   have exist (k) (h : free d i j l z k) : ∃ t, m (v k) = u t := by
-    obtain ⟨t,ht⟩ := sur ⟨k,(hT k).mpr h⟩
+    obtain ⟨t,ht⟩ := sur ⟨k,(hT k).2 h⟩
     have e := hg t
     rw [ht] at e
     change m (u t) = v k at e
@@ -3245,13 +1637,13 @@ lemma combine {α : Type} (u : Fin 5 → V) (v : Fin 11 → V)
     (a : Fin 5 → α) (b : Fin 11 → α) :
     ∃ f : V → α, (∀ i, f (u i) = a i) ∧ ∀ i, f (v i) = b i := by
   have h : Function.Bijective (Fin.append u v) := by
-    refine ⟨Fin.append_injective_iff.mpr ⟨hu,hv,?_⟩,?_⟩
+    refine ⟨Fin.append_injective_iff.2 ⟨hu,hv,?_⟩,?_⟩
     · intro i j e
-      exact Set.disjoint_left.mp hd ⟨i,e⟩ ⟨j,rfl⟩
+      exact Set.disjoint_left.1 hd ⟨i,e⟩ ⟨j,rfl⟩
     · intro x
       rcases parts x with ⟨i,rfl⟩|⟨j,rfl⟩
       · exact ⟨Fin.castAdd 11 i,Fin.append_left ..⟩
-      · exact ⟨Fin.natAdd 5 j,Fin.append_right ..⟩
+      · exact ⟨natAdd 5 j,Fin.append_right ..⟩
   let e := Equiv.ofBijective (Fin.append u v) h
   refine ⟨fun x => Fin.append a b (e.symm x),?_,?_⟩
   · intro i
@@ -3259,7 +1651,7 @@ lemma combine {α : Type} (u : Fin 5 → V) (v : Fin 11 → V)
     dsimp only
     rw [← eq,e.symm_apply_apply,Fin.append_left]
   · intro i
-    have eq : e (Fin.natAdd 5 i) = v i := Fin.append_right ..
+    have eq : e (natAdd 5 i) = v i := Fin.append_right ..
     dsimp only
     rw [← eq,e.symm_apply_apply,Fin.append_right]
 
@@ -3311,8 +1703,8 @@ lemma realize [Fintype V] [DecidableEq V] {G : SimpleGraph V} [DecidableRel G.Ad
     rcases parts x with ⟨k,rfl⟩|⟨k,rfl⟩
     · rw [nu]; exact au k
     · rw [nv]; exact av k
-  apply paint G hreg m p n hm pn np (fun x => (hG _ _).mpr (.inr rfl))
-    (fun x => (hG _ _).mpr (.inl (ad x))) _ c b
+  apply paint G hreg m p n hm pn np (fun x => (hG _ _).2 (.inr rfl))
+    (fun x => (hG _ _).2 (.inl (ad x))) _ c b
   · intro x
     rcases parts x with ⟨k,rfl⟩|⟨k,rfl⟩
     · obtain ⟨l,hl⟩ := cross k
@@ -3344,13 +1736,13 @@ theorem OMA.solution : OMA.R_Arxiv_2607_06396_alon_tarsi_short_cycle_cover_R1_H2
   have parts (x : V) : x ∈ Set.range u ∨ x ∈ Set.range v := by
     rw [ru,rv]
     obtain ⟨r,hr,hx⟩ := hspan x
-    simp only [List.mem_cons,List.not_mem_nil,or_false] at hr
+    simp only [List.mem_cons,not_mem_nil,or_false] at hr
     rcases hr with rfl|rfl
     · exact .inl hx
     · exact .inr hx
   have hd : Disjoint (Set.range u) (Set.range v) := by
     rw [ru,rv]
-    exact (List.pairwise_cons.mp hdis).1 q (by simp)
+    exact (List.pairwise_cons.1 hdis).1 q (by simp)
   obtain ⟨w,d,i,j,l,z,hw,aw,rw',h0,h1,h2,s0,s1,s2,good⟩ :=
     Hendecagon.arrange hreg hcut htri m hm hno hG u v hu hv au av hd parts
   rw [← rw'] at parts hd
