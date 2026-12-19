@@ -1,4 +1,6 @@
 import OMAStatements.S_mo_430056
+open Metric
+open Module
 
 namespace OMA.S_mo_430056
 
@@ -76,21 +78,21 @@ theorem wind_int {k : ℕ} (z : ℂ) (P : Fin k → ℂ) (hP : ∀ i, P i ≠ z)
   have hexp : exp ((wind z P : ℂ) * I) = 1 := by
     unfold wind θ
     push_cast
-    rw [Finset.sum_mul, Complex.exp_sum]
+    rw [Finset.sum_mul, exp_sum]
     simp_rw [exp_arg_mul_I' (hq _)]
     rw [Finset.prod_div_distrib, hprod]
-    simp only [← Complex.ofReal_prod, ← norm_prod, hprod, norm_one, Complex.ofReal_one, div_one]
-  obtain ⟨n, hn⟩ := Complex.exp_eq_one_iff.mp hexp
+    simp only [← ofReal_prod, ← norm_prod, hprod, norm_one, ofReal_one, div_one]
+  obtain ⟨n, hn⟩ := exp_eq_one_iff.mp hexp
   refine ⟨n, ?_⟩
-  have := congrArg Complex.im hn
+  have := congrArg im hn
   simpa using this
 
 theorem arg_div_eq_sub {x y : ℂ} (hx : x ≠ 0) (hy : y ≠ 0)
     (h1 : -Real.pi < arg x - arg y) (h2 : arg x - arg y ≤ Real.pi) :
     arg (x / y) = arg x - arg y := by
-  have := Complex.arg_div_coe_angle hx hy
+  have := arg_div_coe_angle hx hy
   rw [← Real.Angle.coe_sub] at this
-  have e1 := Complex.arg_coe_angle_toReal_eq_arg (x / y)
+  have e1 := arg_coe_angle_toReal_eq_arg (x / y)
   rw [this, Real.Angle.toReal_coe_eq_self_iff.mpr ⟨h1, h2⟩] at e1
   exact e1.symm
 
@@ -101,7 +103,7 @@ theorem wind_halfplane {k : ℕ} (z c : ℂ) (P : Fin k → ℂ) (hP : ∀ i, 0 
     intro i
     have hc : c ≠ 0 := by rintro rfl; simpa using hP i
     have ha : ∀ j, |arg ((P j - z) * c)| < Real.pi / 2 := fun j =>
-      Complex.abs_arg_lt_pi_div_two_iff.mpr (Or.inl (hP j))
+      abs_arg_lt_pi_div_two_iff.mpr (Or.inl (hP j))
     have hn : ∀ j, (P j - z) * c ≠ 0 := fun j h => by simpa [h] using hP j
     unfold θ
     rw [show (P (finRotate k i) - z) / (P i - z)
@@ -121,7 +123,7 @@ theorem isCompact_seg (u w : ℂ) : IsCompact (segment ℝ u w) := by
 theorem slit_of_not_mem_seg {z u w : ℂ} (h : z ∉ segment ℝ u w) :
     (w - z) / (u - z) ∈ slitPlane := by
   have huz : u - z ≠ 0 := fun h' => h (by rw [sub_eq_zero.mp h']; exact left_mem_segment ℝ _ _)
-  rw [Complex.mem_slitPlane_iff]
+  rw [mem_slitPlane_iff]
   by_contra hc
   push Not at hc
   obtain ⟨hre, him⟩ := hc
@@ -134,8 +136,8 @@ theorem slit_of_not_mem_seg {z u w : ℂ} (h : z ∉ segment ℝ u w) :
       have : (1 - r) ≠ 0 := by linarith
       field_simp; ring, ?_⟩
   have h1r : (1 - r : ℝ) ≠ 0 := by linarith
-  have h1r' : (1 - (r : ℂ)) ≠ 0 := by exact_mod_cast h1r
-  simp only [Complex.real_smul]
+  have h1r' : (1 - (r : ℂ)) ≠ 0 := mod_cast h1r
+  simp only [real_smul]
   push_cast
   field_simp
   linear_combination hw
@@ -152,7 +154,7 @@ theorem theta_continuousAt (u w z₀ : ℂ) (hs : z₀ ∉ segment ℝ u w) :
   have hc : ContinuousAt (fun z : ℂ => (w - z) / (u - z)) z₀ :=
     (continuousAt_const.sub continuousAt_id).div (continuousAt_const.sub continuousAt_id) huz
   exact ContinuousAt.comp (g := arg) (f := fun z : ℂ => (w - z) / (u - z))
-    (Complex.continuousAt_arg (slit_of_not_mem_seg hs)) hc
+    (continuousAt_arg (slit_of_not_mem_seg hs)) hc
 
 theorem wind_continuousAt {k : ℕ} (P : Fin k → ℂ) (z₀ : ℂ) (h : z₀ ∉ polySet P) :
     ContinuousAt (fun z => wind z P) z₀ := by
@@ -168,7 +170,7 @@ theorem wind_eventually_eq {k : ℕ} (P : Fin k → ℂ) (z₀ : ℂ) (h : z₀ 
     hz (Set.mem_iUnion.mpr ⟨i, h' ▸ left_mem_segment ℝ _ _⟩)
   have h1 : ∀ᶠ z in nhds z₀, z ∉ polySet P := (isClosed_polySet P).isOpen_compl.mem_nhds h
   have h2 : ∀ᶠ z in nhds z₀, dist (wind z P) (wind z₀ P) < Real.pi :=
-    (wind_continuousAt P z₀ h).eventually (Metric.ball_mem_nhds _ Real.pi_pos)
+    (wind_continuousAt P z₀ h).eventually (ball_mem_nhds _ Real.pi_pos)
   filter_upwards [h1, h2] with z hz hd
   obtain ⟨n, hn⟩ := wind_int z P (hP z hz)
   obtain ⟨m, hm⟩ := wind_int z₀ P (hP z₀ h)
@@ -197,10 +199,10 @@ theorem region_of_wind {k : ℕ} (P : Fin k → ℂ) (z0 : ℂ) (hz0 : z0 ∉ po
       (isClosed_polySet P).isOpen_compl.mem_nhds hz1] with z' h1 h2
     exact ⟨h2, h1 ▸ hz2⟩
   refine ⟨V, hVo, ?_, ⟨hz0, hw⟩, ?_, ?_⟩
-  · rw [Metric.isBounded_iff_subset_closedBall 0]
+  · rw [isBounded_iff_subset_closedBall 0]
     refine ⟨∑ i, ‖P i‖, ?_⟩
     rintro z ⟨-, hz⟩
-    rw [Metric.mem_closedBall, dist_zero_right]
+    rw [mem_closedBall, dist_zero_right]
     by_contra hlt
     push Not at hlt
     apply hz
@@ -209,14 +211,14 @@ theorem region_of_wind {k : ℕ} (P : Fin k → ℂ) (z0 : ℂ) (hz0 : z0 ∉ po
     have hi : ‖P i‖ ≤ ∑ j, ‖P j‖ :=
       Finset.single_le_sum (f := fun j => ‖P j‖) (fun j _ => norm_nonneg _) (Finset.mem_univ i)
     have e : ((P i - z) * -(starRingEnd ℂ) z).re = ‖z‖ ^ 2 - (P i * (starRingEnd ℂ) z).re := by
-      rw [sub_mul, mul_neg, mul_neg, sub_neg_eq_add, Complex.add_re, Complex.neg_re,
-        Complex.mul_conj, Complex.normSq_eq_norm_sq]
-      simp only [Complex.mul_re, Complex.conj_re, Complex.conj_im]
+      rw [sub_mul, mul_neg, mul_neg, sub_neg_eq_add, add_re, neg_re,
+        mul_conj, normSq_eq_norm_sq]
+      simp only [mul_re, conj_re, conj_im]
       norm_cast; ring
     rw [e]
     have : (P i * (starRingEnd ℂ) z).re ≤ ‖P i‖ * ‖z‖ := by
-      calc (P i * (starRingEnd ℂ) z).re ≤ ‖P i * (starRingEnd ℂ) z‖ := Complex.re_le_norm _
-        _ = ‖P i‖ * ‖z‖ := by rw [norm_mul, Complex.norm_conj]
+      calc (P i * (starRingEnd ℂ) z).re ≤ ‖P i * (starRingEnd ℂ) z‖ := re_le_norm _
+        _ = ‖P i‖ * ‖z‖ := by rw [norm_mul, norm_conj]
     nlinarith [norm_nonneg z, norm_nonneg (P i)]
   · rw [Set.disjoint_left]; rintro z ⟨h, -⟩; exact h
   · intro z hz
@@ -279,7 +281,7 @@ theorem idx_succ (n j : ℕ) : Fin.ofNat (n + 1) (j + 1) = Fin.ofNat (n + 1) j +
   ext; simp [Fin.val_add, Nat.add_mod]
 
 theorem poly_eq {n : ℕ} (P : Fin (n + 1) → ℂ) (j : ℕ) (hj : j ≤ n) (s : ℝ)
-    (hs1 : (j : ℝ) ≤ s) (hs2 : s ≤ j + 1) :
+    (hs2 : s ≤ j + 1) (hs1 : (j : ℝ) ≤ s := by simp) :
     poly P s = P (Fin.ofNat (n + 1) j) + ((s - j : ℝ) : ℂ) * (P ((Fin.ofNat (n + 1) j) + 1) - P (Fin.ofNat (n + 1) j)) := by
   unfold poly
   rw [Finset.sum_eq_add_of_mem j (j + 1) (Finset.mem_range.mpr (by omega))
@@ -293,7 +295,7 @@ theorem poly_eq {n : ℕ} (P : Fin (n + 1) → ℂ) (j : ℕ) (hj : j ≤ n) (s 
   · intro c hc ⟨hc1, hc2⟩
     rw [hat_eq_zero, Complex.ofReal_zero, zero_mul]
     rcases Nat.lt_or_gt_of_ne hc1 with h | h
-    · have : (c : ℝ) + 1 ≤ j := by exact_mod_cast h
+    · have : (c : ℝ) + 1 ≤ j := mod_cast h
       rw [abs_of_nonneg (by linarith)]; linarith
     · have : (j : ℝ) + 2 ≤ c := by
         have : j + 2 ≤ c := by omega
@@ -301,8 +303,8 @@ theorem poly_eq {n : ℕ} (P : Fin (n + 1) → ℂ) (j : ℕ) (hj : j ≤ n) (s 
       rw [abs_of_nonpos (by linarith)]; linarith
 
 theorem poly_per {n : ℕ} (P : Fin (n + 1) → ℂ) : poly P 0 = poly P (n + 1) := by
-  rw [poly_eq P 0 (Nat.zero_le _) 0 (by simp) (by simp),
-    poly_eq P n le_rfl (n + 1) (by simp) le_rfl]
+  rw [poly_eq P 0 (Nat.zero_le _) 0 (by simp),
+    poly_eq P n le_rfl (n + 1) le_rfl]
   have : Fin.ofNat (n + 1) n + 1 = Fin.ofNat (n + 1) 0 := by
     rw [← idx_succ]; ext; simp
   rw [this]; push_cast; ring
@@ -321,9 +323,9 @@ theorem poly_image {n : ℕ} (P : Fin (n + 1) → ℂ) :
     have hsj : s < j + 1 := Nat.lt_floor_add_one s
     have hjn : j ≤ n := by
       have : (j : ℝ) < n + 1 := lt_of_le_of_lt hjs hs1
-      have : j < n + 1 := by exact_mod_cast this
+      have : j < n + 1 := mod_cast this
       omega
-    rw [poly_eq P j hjn s hjs hsj.le]
+    rw [poly_eq P j hjn s hsj.le hjs]
     refine Set.mem_iUnion.mpr ⟨Fin.ofNat (n + 1) j, ?_⟩
     rw [segment_eq_image]
     refine ⟨s - j, ⟨by linarith, by linarith⟩, ?_⟩
@@ -380,7 +382,7 @@ theorem floor_data {n : ℕ} (s : ℝ) (hs : s ∈ Set.Ico (0 : ℝ) (n + 1)) :
     ∃ j : ℕ, j ≤ n ∧ (j : ℝ) ≤ s ∧ s < j + 1 := by
   refine ⟨⌊s⌋₊, ?_, Nat.floor_le hs.1, Nat.lt_floor_add_one s⟩
   have : (⌊s⌋₊ : ℝ) < n + 1 := lt_of_le_of_lt (Nat.floor_le hs.1) hs.2
-  have : ⌊s⌋₊ < n + 1 := by exact_mod_cast this
+  have : ⌊s⌋₊ < n + 1 := mod_cast this
   omega
 
 theorem ofNat_val_of_le {n j : ℕ} (h : j ≤ n) : (Fin.ofNat (n + 1) j).val = j := by
@@ -392,7 +394,7 @@ theorem poly_injOn (n : ℕ) (hn : 2 ≤ n) (g : Fin (n + 1) → ℤ × ℤ) (hg
   intro s hs' t ht' hst
   obtain ⟨j, hjn, hj1, hj2⟩ := floor_data s hs'
   obtain ⟨l, hln, hl1, hl2⟩ := floor_data t ht'
-  rw [poly_eq _ j hjn s hj1 hj2.le, poly_eq _ l hln t hl1 hl2.le] at hst
+  rw [poly_eq _ j hjn s hj2.le hj1, poly_eq _ l hln t hl2.le hl1] at hst
   set i := Fin.ofNat (n + 1) j
   set i' := Fin.ofNat (n + 1) l
   have hre := congrArg Complex.re hst
@@ -614,7 +616,7 @@ end Grid
 section Grid2
 open Complex
 
-theorem lcv (a b c d x y : ℤ) (h1 : 2 * x = a + c - 1 - (d - b)) (h2 : 2 * y = b + d - 1 + (c - a)) :
+theorem lcv (a b c d x y : ℤ) (h1 : 2 * x = a + c - 1 - (d - b) := by ring) (h2 : 2 * y = b + d - 1 + (c - a) := by ring) :
     leftC ((a, b), (c, d)) = (x, y) := by
   simp only [leftC, Prod.mk.injEq]; constructor <;> omega
 
@@ -695,14 +697,14 @@ theorem bal_Eset (S : Finset (ℤ × ℤ)) : Bal (Eset S) := by
     Finset.card_image_of_injective _ (fun a b h => nb_inj v (congrArg Prod.fst h)),
     Finset.card_filter, Finset.card_filter, Fin.sum_univ_four, Fin.sum_univ_four]
   obtain ⟨a, b⟩ := v
-  have e1 := lcv a b (a+1) b a b (by ring) (by ring)
-  have e2 := lcv (a+1) b a b a (b-1) (by ring) (by ring)
-  have e3 := lcv a b (a-1) b (a-1) (b-1) (by ring) (by ring)
-  have e4 := lcv (a-1) b a b (a-1) b (by ring) (by ring)
-  have e5 := lcv a b a (b+1) (a-1) b (by ring) (by ring)
-  have e6 := lcv a (b+1) a b a b (by ring) (by ring)
-  have e7 := lcv a b a (b-1) a (b-1) (by ring) (by ring)
-  have e8 := lcv a (b-1) a b (a-1) (b-1) (by ring) (by ring)
+  have e1 := lcv a b (a+1) b a b
+  have e2 := lcv (a+1) b a b a (b-1)
+  have e3 := lcv a b (a-1) b (a-1) (b-1)
+  have e4 := lcv (a-1) b a b (a-1) b
+  have e5 := lcv a b a (b+1) (a-1) b
+  have e6 := lcv a (b+1) a b a b
+  have e7 := lcv a b a (b-1) a (b-1)
+  have e8 := lcv a (b-1) a b (a-1) (b-1)
   simp [nb, rightC, e1, e2, e3, e4, e5, e6, e7, e8]
   by_cases h1 : (a, b) ∈ S <;> by_cases h2 : (a - 1, b) ∈ S <;>
     by_cases h3 : (a - 1, b - 1) ∈ S <;> by_cases h4 : (a, b - 1) ∈ S <;> simp [h1, h2, h3, h4]
@@ -726,16 +728,16 @@ theorem seg_cells {u v : ℤ × ℤ} (h : IsStep u v) {z : ℂ} (hz : z ∈ segm
   obtain ⟨t, ⟨h0, h1⟩, rfl⟩ := hz
   simp only [rightC, Prod.swap]
   rcases dir_cases h with rfl | rfl | rfl | rfl
-  · rw [lcv a b (a+1) b a b (by ring) (by ring), lcv (a+1) b a b a (b-1) (by ring) (by ring)]
+  · rw [lcv a b (a+1) b a b, lcv (a+1) b a b a (b-1)]
     simp only [cellS, pt, Set.mem_ofPred_eq]; simp; push_cast
     refine ⟨⟨?_, ?_, ?_, ?_⟩, ⟨?_, ?_, ?_, ?_⟩⟩ <;> nlinarith
-  · rw [lcv a b (a-1) b (a-1) (b-1) (by ring) (by ring), lcv (a-1) b a b (a-1) b (by ring) (by ring)]
+  · rw [lcv a b (a-1) b (a-1) (b-1), lcv (a-1) b a b (a-1) b]
     simp only [cellS, pt, Set.mem_ofPred_eq]; simp; push_cast
     refine ⟨⟨?_, ?_, ?_, ?_⟩, ⟨?_, ?_, ?_, ?_⟩⟩ <;> nlinarith
-  · rw [lcv a b a (b+1) (a-1) b (by ring) (by ring), lcv a (b+1) a b a b (by ring) (by ring)]
+  · rw [lcv a b a (b+1) (a-1) b, lcv a (b+1) a b a b]
     simp only [cellS, pt, Set.mem_ofPred_eq]; simp; push_cast
     refine ⟨⟨?_, ?_, ?_, ?_⟩, ⟨?_, ?_, ?_, ?_⟩⟩ <;> nlinarith
-  · rw [lcv a b a (b-1) a (b-1) (by ring) (by ring), lcv a (b-1) a b (a-1) (b-1) (by ring) (by ring)]
+  · rw [lcv a b a (b-1) a (b-1), lcv a (b-1) a b (a-1) (b-1)]
     simp only [cellS, pt, Set.mem_ofPred_eq]; simp; push_cast
     refine ⟨⟨?_, ?_, ?_, ?_⟩, ⟨?_, ?_, ?_, ?_⟩⟩ <;> nlinarith
 
@@ -743,10 +745,10 @@ theorem left_ne_right {u v : ℤ × ℤ} (h : IsStep u v) : leftC (u, v) ≠ rig
   obtain ⟨a, b⟩ := u
   simp only [rightC, Prod.swap]
   rcases dir_cases h with rfl | rfl | rfl | rfl
-  · rw [lcv a b (a+1) b a b (by ring) (by ring), lcv (a+1) b a b a (b-1) (by ring) (by ring)]; simp <;> omega
-  · rw [lcv a b (a-1) b (a-1) (b-1) (by ring) (by ring), lcv (a-1) b a b (a-1) b (by ring) (by ring)]; simp <;> omega
-  · rw [lcv a b a (b+1) (a-1) b (by ring) (by ring), lcv a (b+1) a b a b (by ring) (by ring)]; simp <;> omega
-  · rw [lcv a b a (b-1) a (b-1) (by ring) (by ring), lcv a (b-1) a b (a-1) (b-1) (by ring) (by ring)]; simp <;> omega
+  · rw [lcv a b (a+1) b a b, lcv (a+1) b a b a (b-1)]; simp <;> omega
+  · rw [lcv a b (a-1) b (a-1) (b-1), lcv (a-1) b a b (a-1) b]; simp <;> omega
+  · rw [lcv a b a (b+1) (a-1) b, lcv a (b+1) a b a b]; simp <;> omega
+  · rw [lcv a b a (b-1) a (b-1), lcv a (b-1) a b (a-1) (b-1)]; simp <;> omega
 
 theorem p0_cell {m : ℤ × ℤ} (h : p0 ∈ cellS m) : m = (0, 0) := by
   simp only [cellS, p0, Set.mem_ofPred_eq] at h
@@ -774,14 +776,14 @@ theorem theta_swap {z u w : ℂ} (h : z ∉ segment ℝ u w) : θ z u w + θ z w
   have hs := slit_of_not_mem_seg h
   unfold θ
   rw [show (u - z) / (w - z) = ((w - z) / (u - z))⁻¹ from (inv_div _ _).symm,
-    Complex.arg_inv, if_neg (Complex.slitPlane_arg_ne_pi hs)]
+    arg_inv, if_neg (slitPlane_arg_ne_pi hs)]
   ring
 
 theorem cell_dist {m : ℤ × ℤ} {z w : ℂ} (hz : z ∈ cellS m) (hw : w ∈ cellS m) : dist z w ≤ 2 := by
   simp only [cellS, Set.mem_ofPred_eq] at hz hw
   rw [dist_eq_norm]
-  refine (Complex.norm_le_abs_re_add_abs_im _).trans ?_
-  simp only [Complex.sub_re, Complex.sub_im]
+  refine (norm_le_abs_re_add_abs_im _).trans ?_
+  simp only [sub_re, sub_im]
   have e1 : |z.re - w.re| ≤ 1 := abs_le.mpr ⟨by linarith, by linarith⟩
   have e2 : |z.im - w.im| ≤ 1 := abs_le.mpr ⟨by linarith, by linarith⟩
   linarith
@@ -798,7 +800,7 @@ theorem sq_wind (m : ℤ × ℤ) :
         Real.pi / 2 := by
       intro s
       unfold θ
-      rw [← Complex.arg_I]; congr 1
+      rw [← arg_I]; congr 1
       have hne : pt (corner (0, 0) s) - p0 ≠ 0 := by
         fin_cases s <;> simp [corner, pt, p0, Complex.ext_iff] <;> norm_num
       rw [div_eq_iff hne]
@@ -812,17 +814,17 @@ theorem sq_wind (m : ℤ × ℤ) :
     have hm' : m.1 ≠ 0 ∨ m.2 ≠ 0 := by
       by_contra h; push Not at h; exact hm (Prod.ext h.1 h.2)
     by_cases c1 : 1 ≤ m.1
-    · have : (1 : ℝ) ≤ m.1 := by exact_mod_cast c1
+    · have : (1 : ℝ) ≤ m.1 := mod_cast c1
       fin_cases s <;> simp [c1, corner, pt, p0] <;> linarith
     by_cases c2 : m.1 ≤ -1
-    · have : (m.1 : ℝ) ≤ -1 := by exact_mod_cast c2
+    · have : (m.1 : ℝ) ≤ -1 := mod_cast c2
       fin_cases s <;> simp [c1, c2, corner, pt, p0] <;> linarith
     have h0 : m.1 = 0 := by omega
     by_cases c3 : 1 ≤ m.2
-    · have : (1 : ℝ) ≤ m.2 := by exact_mod_cast c3
+    · have : (1 : ℝ) ≤ m.2 := mod_cast c3
       fin_cases s <;> simp [c1, c2, c3, corner, pt, p0] <;> linarith
     · have c4 : m.2 ≤ -1 := by omega
-      have : (m.2 : ℝ) ≤ -1 := by exact_mod_cast c4
+      have : (m.2 : ℝ) ≤ -1 := mod_cast c4
       fin_cases s <;> simp [c1, c2, c3, corner, pt, p0] <;> linarith
 
 noncomputable def fθ (e : (ℤ × ℤ) × (ℤ × ℤ)) : ℝ := θ p0 (pt e.1) (pt e.2)
@@ -886,18 +888,18 @@ theorem grid_core (A G : Set ℂ) (hA : IsCompact A) (hAG : ∀ a ∈ A, ∀ z, 
       refine ⟨?_, h⟩
       obtain ⟨z, ⟨h1, h2, h3, h4⟩, hzA⟩ := h
       have hz : ‖z‖ ≤ R := by simpa using hR hzA
-      have hre := Complex.abs_re_le_norm z
-      have him := Complex.abs_im_le_norm z
+      have hre := abs_re_le_norm z
+      have him := abs_im_le_norm z
       rw [abs_le] at hre him
       have hc := Int.le_ceil R
       have b1 : (m.1 : ℝ) ≤ ⌈R⌉ := by linarith
       have b2 : (-(⌈R⌉ : ℝ) - 1) ≤ m.1 := by linarith
       have b3 : (m.2 : ℝ) ≤ ⌈R⌉ := by linarith
       have b4 : (-(⌈R⌉ : ℝ) - 1) ≤ m.2 := by linarith
-      have c1 : m.1 ≤ ⌈R⌉ := by exact_mod_cast b1
-      have c2 : -⌈R⌉ - 1 ≤ m.1 := by exact_mod_cast b2
-      have c3 : m.2 ≤ ⌈R⌉ := by exact_mod_cast b3
-      have c4 : -⌈R⌉ - 1 ≤ m.2 := by exact_mod_cast b4
+      have c1 : m.1 ≤ ⌈R⌉ := mod_cast b1
+      have c2 : -⌈R⌉ - 1 ≤ m.1 := mod_cast b2
+      have c3 : m.2 ≤ ⌈R⌉ := mod_cast b3
+      have c4 : -⌈R⌉ - 1 ≤ m.2 := mod_cast b4
       omega
   have h0 : ((0 : ℤ), (0 : ℤ)) ∈ S := by
     rw [hS]; refine ⟨p0, ?_, hp⟩
@@ -937,42 +939,12 @@ end Grid5
 noncomputable def cplxE2 : ℂ ≃ₗᵢ[ℝ] E2 :=
   Complex.isometryOfOrthonormal (EuclideanSpace.basisFun (Fin 2) ℝ)
 
-theorem round_case (F : Set E2) (p : E2) (r : ℝ) (hr : 0 < r)
-    (hF : Disjoint (Metric.sphere p r) F) :
-    ∃ γ : Circle → E2, Continuous γ ∧ Function.Injective γ ∧ Disjoint (Set.range γ) F ∧
-      ∃ V : Set E2, IsOpen V ∧ Bornology.IsBounded V ∧ p ∈ V ∧ Disjoint V (Set.range γ) ∧
-        frontier V ⊆ Set.range γ := by
-  have hrange : Set.range (fun t : Circle => p + cplxE2 ((r : ℂ) * (t : ℂ))) = Metric.sphere p r := by
-    ext z; constructor
-    · rintro ⟨t, rfl⟩
-      simp [cplxE2, abs_of_pos hr, Circle.norm_coe]
-    · intro hz
-      have hz' : ‖z - p‖ = r := by simpa [dist_eq_norm] using hz
-      have hn : ‖cplxE2.symm (z - p) / r‖ = 1 := by
-        rw [norm_div, LinearIsometryEquiv.norm_map, hz']; simp [abs_of_pos hr, hr.ne']
-      refine ⟨⟨cplxE2.symm (z - p) / r, by
-        rw [Submonoid.unitSphere, Submonoid.mem_mk, Subsemigroup.mem_mk, mem_sphere_zero_iff_norm]
-        exact hn⟩, ?_⟩
-      simp only
-      rw [mul_div_cancel₀ _ (by exact_mod_cast hr.ne')]
-      simp
-  refine ⟨fun t => p + cplxE2 ((r : ℂ) * (t : ℂ)), by fun_prop, ?_, ?_, Metric.ball p r,
-    Metric.isOpen_ball, Metric.isBounded_ball, Metric.mem_ball_self hr, ?_, ?_⟩
-  · intro a b hab
-    simp only [add_right_inj, LinearIsometryEquiv.map_eq_iff (e := cplxE2)] at hab
-    have := mul_left_cancel₀ (by exact_mod_cast hr.ne' : (r : ℂ) ≠ 0) hab
-    exact Subtype.ext this
-  · rw [hrange]; exact hF
-  · rw [hrange, Set.disjoint_left]; intro z hz hz'
-    simp only [Metric.mem_ball, Metric.mem_sphere] at hz hz'; linarith
-  · rw [hrange, frontier_ball p hr.ne']
-
 theorem planar_core (A G : Set E2) (hA : IsCompact A) (hG : IsClosed G) (hAG : Disjoint A G)
     (p : E2) (hp : p ∈ A) :
     ∃ γ : Circle → E2, Continuous γ ∧ Function.Injective γ ∧ Disjoint (Set.range γ) (A ∪ G) ∧
       ∃ V : Set E2, IsOpen V ∧ Bornology.IsBounded V ∧ p ∈ V ∧ Disjoint V (Set.range γ) ∧
         frontier V ⊆ Set.range γ := by
-  obtain ⟨r, hr, hrd⟩ := Metric.exists_pos_forall_lt_edist hA hG hAG
+  obtain ⟨r, hr, hrd⟩ := exists_pos_forall_lt_edist hA hG hAG
   have hrd' : ∀ x ∈ A, ∀ y ∈ G, (r : ℝ) < dist x y := by
     intro x hx y hy
     have := hrd x hx y hy
@@ -1035,7 +1007,7 @@ theorem planar_core (A G : Set E2) (hA : IsCompact A) (hG : IsClosed G) (hAG : D
   · rw [← h.image_frontier, Set.range_comp, hγr]
     exact Set.image_mono hVf
 
-instance fact3 : Fact (Module.finrank ℝ (EuclideanSpace ℝ (Fin 3)) = 2 + 1) := ⟨by simp⟩
+instance fact3 : Fact (finrank ℝ (EuclideanSpace ℝ (Fin 3)) = 2 + 1) := ⟨by simp⟩
 
 theorem sphere_core (K A : Set S2) (hA : IsClosed A) (hB : IsClosed (K \ A)) (hAK : A ⊆ K)
     (x y : S2) (hx : x ∈ A) (hyK : y ∈ K) (hyA : y ∉ A) :

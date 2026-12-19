@@ -1,7 +1,9 @@
 import OMAReductions.R_OpenQuantumProblem35_ame_11_3_open_R1
+open Complex
+open Real
+open Finset
 
 -- Step OpenQuantumProblem35.ame_11_3_open.R1.H2: hypothesis H2 of reduction OpenQuantumProblem35.ame_11_3_open.R1
--- Credit: @58trgrgy2s-oss
 -- H2: the purity of a reduced density matrix of a normalized state is at least d^(-m), with
 -- equality only for the maximally mixed reduction.
 -- Proof: tr rho = |psi|^2 = 1 (combineFirst is a bijection); purity >= sum of squared diagonal
@@ -42,8 +44,8 @@ lemma diag_eq {n d : ℕ} (m : ℕ) (hm : m ≤ n) (ψ : StateVector n d) (x : C
     reducedDensityFirst (n := n) (d := d) m hm ψ x x = (w m hm ψ x : ℂ) := by
   unfold reducedDensityFirst w
   push_cast
-  refine Finset.sum_congr rfl (fun z _ => ?_)
-  rw [Complex.star_def, Complex.mul_conj']
+  refine sum_congr rfl (fun z _ => ?_)
+  rw [star_def, mul_conj']
 
 lemma sum_w {n d : ℕ} (m : ℕ) (hm : m ≤ n) (ψ : StateVector n d) (hψ : IsNormalized ψ) :
     ∑ x, w m hm ψ x = 1 := by
@@ -53,9 +55,6 @@ lemma sum_w {n d : ℕ} (m : ℕ) (hm : m ≤ n) (ψ : StateVector n d) (hψ : I
   unfold w
   rw [← Fintype.sum_prod_type']
   exact Function.Bijective.sum_comp (combine_bijective hm) (fun c => ‖ψ c‖ ^ 2)
-
-lemma w_nonneg {n d : ℕ} (m : ℕ) (hm : m ≤ n) (ψ : StateVector n d) (x : Config m d) :
-    0 ≤ w m hm ψ x := Finset.sum_nonneg (fun _ _ => by positivity)
 
 theorem main_H2 (n d m : ℕ) (hd : 1 ≤ d) (hm : m ≤ n) (ψ : StateVector n d)
     (hψ : IsNormalized ψ) :
@@ -70,22 +69,22 @@ theorem main_H2 (n d m : ℕ) (hd : 1 ≤ d) (hm : m ≤ n) (ψ : StateVector n 
   set D : ℝ := (d ^ m : ℝ) with hD
   have hcard : (Fintype.card (Config m d) : ℝ) = D := by
     rw [hD]; simp [Config]
-  have hDpos : 0 < D := by rw [hD]; have : (1 : ℝ) ≤ d := by exact_mod_cast hd
+  have hDpos : 0 < D := by rw [hD]; have : (1 : ℝ) ≤ d := mod_cast hd
                            positivity
   set a := w m hm ψ with ha
   have hsum : ∑ x, a x = 1 := sum_w m hm ψ hψ
   -- split the purity into diagonal and off-diagonal parts
-  set off : ℝ := ∑ x : Config m d, ∑ y ∈ Finset.univ.erase x, ‖ρ x y‖ ^ 2 with hoff
-  have hoff0 : 0 ≤ off := Finset.sum_nonneg (fun _ _ => Finset.sum_nonneg (fun _ _ => by positivity))
+  set off : ℝ := ∑ x : Config m d, ∑ y ∈ univ.erase x, ‖ρ x y‖ ^ 2 with hoff
+  have hoff0 : 0 ≤ off := sum_nonneg (fun _ _ => sum_nonneg (fun _ _ => by positivity))
   have hsplit : ∑ x : Config m d, ∑ y : Config m d, ‖ρ x y‖ ^ 2 = ∑ x, a x ^ 2 + off := by
-    rw [hoff, ← Finset.sum_add_distrib]
-    refine Finset.sum_congr rfl (fun x _ => ?_)
-    rw [← Finset.add_sum_erase _ _ (Finset.mem_univ x)]
+    rw [hoff, ← sum_add_distrib]
+    refine sum_congr rfl (fun x _ => ?_)
+    rw [← add_sum_erase _ _ (mem_univ x)]
     congr 1
-    rw [hρ, diag_eq, Complex.norm_real, Real.norm_eq_abs, sq_abs]
+    rw [hρ, diag_eq, norm_real, norm_eq_abs, sq_abs]
   have hcs : (∑ x, a x) ^ 2 ≤ D * ∑ x, a x ^ 2 := by
-    have := sq_sum_le_card_mul_sum_sq (s := (Finset.univ : Finset (Config m d))) (f := a)
-    rwa [Finset.card_univ, hcard] at this
+    have := sq_sum_le_card_mul_sum_sq (s := (univ : Finset (Config m d))) (f := a)
+    rwa [card_univ, hcard] at this
   rw [hsum, one_pow] at hcs
   have hlow : D⁻¹ ≤ ∑ x, a x ^ 2 := by
     rw [inv_le_iff_one_le_mul₀ hDpos]; linarith
@@ -96,10 +95,10 @@ theorem main_H2 (n d m : ℕ) (hd : 1 ≤ d) (hm : m ≤ n) (ψ : StateVector n 
   -- every off-diagonal entry vanishes
   have hzero : ∀ x y, x ≠ y → ρ x y = 0 := by
     intro x y hxy
-    have h1 := (Finset.sum_eq_zero_iff_of_nonneg (fun x _ => Finset.sum_nonneg
-      (fun y _ => by positivity))).1 hoffz x (Finset.mem_univ x)
-    have h2 := (Finset.sum_eq_zero_iff_of_nonneg (fun y _ => by positivity)).1 h1 y
-      (Finset.mem_erase.2 ⟨Ne.symm hxy, Finset.mem_univ y⟩)
+    have h1 := (sum_eq_zero_iff_of_nonneg (fun x _ => sum_nonneg
+      (fun y _ => by positivity))).1 hoffz x (mem_univ x)
+    have h2 := (sum_eq_zero_iff_of_nonneg (fun y _ => by positivity)).1 h1 y
+      (mem_erase.2 ⟨Ne.symm hxy, mem_univ y⟩)
     have : ‖ρ x y‖ = 0 := by
       have := pow_eq_zero_iff (n := 2) (by norm_num) |>.1 h2
       exact this
@@ -108,14 +107,14 @@ theorem main_H2 (n d m : ℕ) (hd : 1 ≤ d) (hm : m ≤ n) (ψ : StateVector n 
   have hvar : ∑ x, (a x - D⁻¹) ^ 2 = 0 := by
     have e : ∀ x, (a x - D⁻¹) ^ 2 = a x ^ 2 - 2 * D⁻¹ * a x + D⁻¹ ^ 2 := fun x => by ring
     simp_rw [e]
-    rw [Finset.sum_add_distrib, Finset.sum_sub_distrib, ← Finset.mul_sum, hsum, hdiag,
-      Finset.sum_const, Finset.card_univ, nsmul_eq_mul, hcard]
+    rw [sum_add_distrib, sum_sub_distrib, ← mul_sum, hsum, hdiag,
+      sum_const, card_univ, nsmul_eq_mul, hcard]
     field_simp
     ring
   have hax : ∀ x, a x = D⁻¹ := by
     intro x
-    have := (Finset.sum_eq_zero_iff_of_nonneg (fun x _ => by positivity)).1 hvar x
-      (Finset.mem_univ x)
+    have := (sum_eq_zero_iff_of_nonneg (fun x _ => by positivity)).1 hvar x
+      (mem_univ x)
     have := pow_eq_zero_iff (n := 2) (by norm_num) |>.1 this
     linarith
   show ρ = maximallyMixed m d

@@ -1,8 +1,11 @@
 import OMAReductions.R_RamanujanTau_lehmer_ramanujan_tau_R1_H4_R1_H2_R1_H2_R1_H2_R1
 import Mathlib
+open Set
+open Real
+open PowerSeries
+open Module
 
 -- Step RamanujanTau.lehmer_ramanujan_tau.R1.H4.R1.H2.R1.H2.R1.H2.R1.H1: Ramanujan congruences mod 5 and 7 via Serre derivatives of E4 and E6, the discriminant identity and the pentagonal product
--- Credit: @jacobtop-tcg
 
 namespace OMA.RTC
 
@@ -20,13 +23,13 @@ noncomputable def P4 : PowerSeries ℤ := PowerSeries.mk e4c
 noncomputable def P6 : PowerSeries ℤ := PowerSeries.mk e6c
 
 noncomputable def thZ (f : PowerSeries ℤ) : PowerSeries ℤ :=
-  PowerSeries.mk fun n => (n : ℤ) * PowerSeries.coeff n f
+  PowerSeries.mk fun n => (n : ℤ) * coeff n f
 
-theorem cP2 (n : ℕ) : PowerSeries.coeff n P2 = e2c n := PowerSeries.coeff_mk _ _
-theorem cP4 (n : ℕ) : PowerSeries.coeff n P4 = e4c n := PowerSeries.coeff_mk _ _
-theorem cP6 (n : ℕ) : PowerSeries.coeff n P6 = e6c n := PowerSeries.coeff_mk _ _
+theorem cP2 (n : ℕ) : coeff n P2 = e2c n := coeff_mk _ _
+theorem cP4 (n : ℕ) : coeff n P4 = e4c n := coeff_mk _ _
+theorem cP6 (n : ℕ) : coeff n P6 = e6c n := coeff_mk _ _
 theorem cthZ (P : PowerSeries ℤ) (n : ℕ) :
-    PowerSeries.coeff n (thZ P) = (n : ℤ) * PowerSeries.coeff n P := PowerSeries.coeff_mk _ _
+    coeff n (thZ P) = (n : ℤ) * coeff n P := coeff_mk _ _
 
 theorem e2c0 : e2c 0 = 1 := by unfold e2c; simp
 theorem e4c0 : e4c 0 = 1 := by unfold e4c; simp
@@ -59,21 +62,21 @@ theorem sig5 (n : ℕ) :
     rw [Int.cast_sub, h, sub_self]
   exact_mod_cast (ZMod.intCast_zmod_eq_zero_iff_dvd _ 5).mp h2
 
-theorem mapz {p : ℕ} [NeZero p] {P : PowerSeries ℤ} (h : ∀ n, (p : ℤ) ∣ PowerSeries.coeff n P) :
+theorem mapz {p : ℕ} [NeZero p] {P : PowerSeries ℤ} (h : ∀ n, (p : ℤ) ∣ coeff n P) :
     PowerSeries.map (Int.castRingHom (ZMod p)) P = 0 := by
   ext n
-  simp only [PowerSeries.coeff_map, map_zero, Int.coe_castRingHom]
+  simp only [coeff_map, map_zero, Int.coe_castRingHom]
   rw [ZMod.intCast_zmod_eq_zero_iff_dvd]
   exact h n
 
-theorem d5_P4 (n : ℕ) : (5 : ℤ) ∣ PowerSeries.coeff n (P4 - 1) := by
+theorem d5_P4 (n : ℕ) : (5 : ℤ) ∣ coeff n (P4 - 1) := by
   rw [map_sub, PowerSeries.coeff_one, cP4]
   unfold e4c
   split_ifs with h
   · simp
   · rw [sub_zero]; exact Dvd.dvd.mul_right (by norm_num) _
 
-theorem d5_D (n : ℕ) : (5 : ℤ) ∣ PowerSeries.coeff n (P2 - P6) := by
+theorem d5_D (n : ℕ) : (5 : ℤ) ∣ coeff n (P2 - P6) := by
   rw [map_sub, cP2, cP6]
   unfold e2c e6c
   split_ifs with h
@@ -82,14 +85,14 @@ theorem d5_D (n : ℕ) : (5 : ℤ) ∣ PowerSeries.coeff n (P2 - P6) := by
     exact Dvd.intro (504 * b + 96 * (ArithmeticFunction.sigma 1 n : ℤ))
       (by linear_combination (-504) * hb)
 
-theorem d7_P6 (n : ℕ) : (7 : ℤ) ∣ PowerSeries.coeff n (P6 - 1) := by
+theorem d7_P6 (n : ℕ) : (7 : ℤ) ∣ coeff n (P6 - 1) := by
   rw [map_sub, PowerSeries.coeff_one, cP6]
   unfold e6c
   split_ifs with h
   · simp
   · rw [sub_zero]; exact Dvd.dvd.mul_right (by norm_num) _
 
-theorem d7_th (n : ℕ) : (7 : ℤ) ∣ PowerSeries.coeff n (thZ P6) := by
+theorem d7_th (n : ℕ) : (7 : ℤ) ∣ coeff n (thZ P6) := by
   rw [cthZ, cP6, ne6]
   exact Dvd.dvd.mul_right (Dvd.dvd.mul_right (by norm_num) _) _
 
@@ -123,18 +126,18 @@ theorem mod5 (I1 : PowerSeries.C (1728 : ℤ) * RamanujanTau.Δ = P4 ^ 3 - P6 ^ 
     rw [e]
     simp only [map_add, map_mul, map_pow, map_sub, map_one, m5_P4, m5_D]
     ring
-  have c := congrArg (PowerSeries.coeff n) hm
-  rw [PowerSeries.coeff_map, map_zero, Int.coe_castRingHom, ZMod.intCast_zmod_eq_zero_iff_dvd,
-    map_add, PowerSeries.coeff_C_mul, PowerSeries.coeff_C_mul, cthZ, cP6, ne6] at c
+  have c := congrArg (coeff n) hm
+  rw [coeff_map, map_zero, Int.coe_castRingHom, ZMod.intCast_zmod_eq_zero_iff_dvd,
+    map_add, coeff_C_mul, coeff_C_mul, cthZ, cP6, ne6] at c
   obtain ⟨a, ha⟩ := c
   push_cast at ha
   obtain ⟨b, hb⟩ := sig5 n
-  have key : (5 : ℤ) ∣ PowerSeries.coeff n RamanujanTau.Δ -
+  have key : (5 : ℤ) ∣ coeff n RamanujanTau.Δ -
       (n : ℤ) * (ArithmeticFunction.sigma 1 n : ℤ) :=
-    Dvd.intro (2 * a - 691 * PowerSeries.coeff n RamanujanTau.Δ +
+    Dvd.intro (2 * a - 691 * coeff n RamanujanTau.Δ +
       403 * (n : ℤ) * (ArithmeticFunction.sigma 5 n : ℤ) + (n : ℤ) * b)
       (by linear_combination (-2) * ha - (n : ℤ) * hb)
-  have z := (ZMod.intCast_zmod_eq_zero_iff_dvd (PowerSeries.coeff n RamanujanTau.Δ -
+  have z := (ZMod.intCast_zmod_eq_zero_iff_dvd (coeff n RamanujanTau.Δ -
       (n : ℤ) * (ArithmeticFunction.sigma 1 n : ℤ)) 5).mpr (by exact_mod_cast key)
   push_cast at z
   exact sub_eq_zero.mp z
@@ -151,17 +154,17 @@ theorem mod7 (I1 : PowerSeries.C (1728 : ℤ) * RamanujanTau.Δ = P4 ^ 3 - P6 ^ 
     rw [e]
     simp only [map_sub, map_mul, map_one, m7_P6, m7_th]
     ring
-  have c := congrArg (PowerSeries.coeff n) hm
-  rw [PowerSeries.coeff_map, map_zero, Int.coe_castRingHom, ZMod.intCast_zmod_eq_zero_iff_dvd,
-    map_sub, PowerSeries.coeff_C_mul, PowerSeries.coeff_C_mul, cthZ, cP4, ne4] at c
+  have c := congrArg (coeff n) hm
+  rw [coeff_map, map_zero, Int.coe_castRingHom, ZMod.intCast_zmod_eq_zero_iff_dvd,
+    map_sub, coeff_C_mul, coeff_C_mul, cthZ, cP4, ne4] at c
   obtain ⟨a, ha⟩ := c
   push_cast at ha
-  have key : (7 : ℤ) ∣ PowerSeries.coeff n RamanujanTau.Δ -
+  have key : (7 : ℤ) ∣ coeff n RamanujanTau.Δ -
       (n : ℤ) * (ArithmeticFunction.sigma 3 n : ℤ) :=
-    Dvd.intro (6 * a - 1481 * PowerSeries.coeff n RamanujanTau.Δ +
+    Dvd.intro (6 * a - 1481 * coeff n RamanujanTau.Δ +
       617 * (n : ℤ) * (ArithmeticFunction.sigma 3 n : ℤ))
       (by linear_combination (-6) * ha)
-  have z := (ZMod.intCast_zmod_eq_zero_iff_dvd (PowerSeries.coeff n RamanujanTau.Δ -
+  have z := (ZMod.intCast_zmod_eq_zero_iff_dvd (coeff n RamanujanTau.Δ -
       (n : ℤ) * (ArithmeticFunction.sigma 3 n : ℤ)) 7).mpr (by exact_mod_cast key)
   push_cast at z
   exact sub_eq_zero.mp z
@@ -177,12 +180,12 @@ theorem qP_pow (z : ℂ) (n : ℕ) :
   simp [Function.Periodic.qParam]
 
 theorem R_mul {P Q : PowerSeries ℂ} {x a b : ℂ}
-    (hP : HasSum (fun m => PowerSeries.coeff m P * x ^ m) a)
-    (hQ : HasSum (fun m => PowerSeries.coeff m Q * x ^ m) b) :
-    HasSum (fun m => PowerSeries.coeff m (P * Q) * x ^ m) (a * b) := by
-  have e : (fun m => PowerSeries.coeff m (P * Q) * x ^ m) = fun m =>
+    (hP : HasSum (fun m => coeff m P * x ^ m) a)
+    (hQ : HasSum (fun m => coeff m Q * x ^ m) b) :
+    HasSum (fun m => coeff m (P * Q) * x ^ m) (a * b) := by
+  have e : (fun m => coeff m (P * Q) * x ^ m) = fun m =>
       ∑ kl ∈ Finset.HasAntidiagonal.antidiagonal m,
-        (PowerSeries.coeff kl.1 P * x ^ kl.1) * (PowerSeries.coeff kl.2 Q * x ^ kl.2) := by
+        (coeff kl.1 P * x ^ kl.1) * (coeff kl.2 Q * x ^ kl.2) := by
     funext m
     rw [PowerSeries.coeff_mul, Finset.sum_mul]
     refine Finset.sum_congr rfl fun kl hkl => ?_
@@ -190,14 +193,14 @@ theorem R_mul {P Q : PowerSeries ℂ} {x a b : ℂ}
     rw [← hkl, pow_add]
     ring
   rw [e]
-  have h1 : Summable fun m => ‖PowerSeries.coeff m P * x ^ m‖ := hP.summable.norm
-  have h2 : Summable fun m => ‖PowerSeries.coeff m Q * x ^ m‖ := hQ.summable.norm
+  have h1 : Summable fun m => ‖coeff m P * x ^ m‖ := hP.summable.norm
+  have h2 : Summable fun m => ‖coeff m Q * x ^ m‖ := hQ.summable.norm
   have h3 := tsum_mul_tsum_eq_tsum_sum_antidiagonal_of_summable_norm h1 h2
   rw [hP.tsum_eq, hQ.tsum_eq] at h3
   rw [h3]
   exact (summable_norm_sum_mul_antidiagonal_of_summable_norm h1 h2).of_norm.hasSum
 
-theorem R_one (x : ℂ) : HasSum (fun m => PowerSeries.coeff m (1 : PowerSeries ℂ) * x ^ m) 1 := by
+theorem R_one (x : ℂ) : HasSum (fun m => coeff m (1 : PowerSeries ℂ) * x ^ m) 1 := by
   convert hasSum_ite_eq 0 (1 : ℂ) using 1
   funext m
   rw [PowerSeries.coeff_one]
@@ -206,28 +209,28 @@ theorem R_one (x : ℂ) : HasSum (fun m => PowerSeries.coeff m (1 : PowerSeries 
   · simp
 
 theorem R_X (x : ℂ) :
-    HasSum (fun m => PowerSeries.coeff m (PowerSeries.X : PowerSeries ℂ) * x ^ m) x := by
+    HasSum (fun m => coeff m (PowerSeries.X : PowerSeries ℂ) * x ^ m) x := by
   convert hasSum_ite_eq 1 x using 1
   funext m
-  rw [PowerSeries.coeff_X]
+  rw [coeff_X]
   split_ifs with h
   · subst h; simp
   · simp
 
 theorem R_sub {P Q : PowerSeries ℂ} {x a b : ℂ}
-    (hP : HasSum (fun m => PowerSeries.coeff m P * x ^ m) a)
-    (hQ : HasSum (fun m => PowerSeries.coeff m Q * x ^ m) b) :
-    HasSum (fun m => PowerSeries.coeff m (P - Q) * x ^ m) (a - b) := by
+    (hP : HasSum (fun m => coeff m P * x ^ m) a)
+    (hQ : HasSum (fun m => coeff m Q * x ^ m) b) :
+    HasSum (fun m => coeff m (P - Q) * x ^ m) (a - b) := by
   simpa only [map_sub, sub_mul] using hP.sub hQ
 
 theorem R_Cmul (c : ℂ) {P : PowerSeries ℂ} {x s : ℂ}
-    (hP : HasSum (fun m => PowerSeries.coeff m P * x ^ m) s) :
-    HasSum (fun m => PowerSeries.coeff m (PowerSeries.C c * P) * x ^ m) (c * s) := by
-  simpa only [PowerSeries.coeff_C_mul, mul_assoc] using hP.mul_left c
+    (hP : HasSum (fun m => coeff m P * x ^ m) s) :
+    HasSum (fun m => coeff m (PowerSeries.C c * P) * x ^ m) (c * s) := by
+  simpa only [coeff_C_mul, mul_assoc] using hP.mul_left c
 
 theorem R_pow {P : PowerSeries ℂ} {x a : ℂ}
-    (hP : HasSum (fun m => PowerSeries.coeff m P * x ^ m) a) (k : ℕ) :
-    HasSum (fun m => PowerSeries.coeff m (P ^ k) * x ^ m) (a ^ k) := by
+    (hP : HasSum (fun m => coeff m P * x ^ m) a) (k : ℕ) :
+    HasSum (fun m => coeff m (P ^ k) * x ^ m) (a ^ k) := by
   induction k with
   | zero => simpa only [pow_zero] using R_one x
   | succ k ih => simpa only [pow_succ] using R_mul ih hP
@@ -265,10 +268,10 @@ theorem hasSum_D {f : ℍ → ℂ} {c : ℕ → ℂ} (hf : ∀ τ : ℍ, HasSum 
   obtain ⟨M, hM⟩ := bnd hf (τ.im / 2) (by linarith)
   obtain ⟨s, hs_def⟩ : ∃ s : ℝ, s = Real.exp (-π * (τ.im / 2)) := ⟨_, rfl⟩
   rw [← hs_def] at hM
-  have hs0 : 0 ≤ s := by rw [hs_def]; exact (Real.exp_pos _).le
+  have hs0 : 0 ≤ s := by rw [hs_def]; exact (exp_pos _).le
   have hs1 : s < 1 := by
-    rw [hs_def, ← Real.exp_zero]
-    exact Real.exp_lt_exp.mpr (by nlinarith [Real.pi_pos])
+    rw [hs_def, ← exp_zero]
+    exact exp_lt_exp.mpr (by nlinarith [pi_pos])
   have hM0 : 0 ≤ M := le_trans (mul_nonneg (norm_nonneg _) (pow_nonneg hs0 _)) (hM 0)
   let t : Set ℂ := {z : ℂ | τ.im / 2 < z.im}
   have ht : IsOpen t := isOpen_lt continuous_const Complex.continuous_im
@@ -288,12 +291,12 @@ theorem hasSum_D {f : ℍ → ℂ} {c : ℕ → ℂ} (hf : ∀ τ : ℍ, HasSum 
     intro n y hy
     have hy' : τ.im / 2 < y.im := hy
     have hq : ‖Function.Periodic.qParam 1 y‖ ≤ s * s := by
-      rw [Function.Periodic.norm_qParam, hs_def, ← Real.exp_add, Real.exp_le_exp, div_one]
-      nlinarith [mul_pos Real.pi_pos (sub_pos.mpr hy')]
+      rw [Function.Periodic.norm_qParam, hs_def, ← exp_add, exp_le_exp, div_one]
+      nlinarith [mul_pos pi_pos (sub_pos.mpr hy')]
     have e1 : ‖gg' c n y‖ =
         ‖c n‖ * (‖Function.Periodic.qParam 1 y‖ ^ n * ((n : ℝ) * (2 * π))) := by
       simp only [gg', qP_pow, norm_mul, norm_pow, Complex.norm_natCast, Complex.norm_I,
-        Complex.norm_real, Complex.norm_ofNat, Real.norm_eq_abs, abs_of_pos Real.pi_pos,
+        Complex.norm_real, Complex.norm_ofNat, norm_eq_abs, abs_of_pos pi_pos,
         mul_one] <;> ring
     rw [e1]
     have hqn : ‖Function.Periodic.qParam 1 y‖ ^ n ≤ (s * s) ^ n :=
@@ -310,7 +313,7 @@ theorem hasSum_D {f : ℍ → ℂ} {c : ℕ → ℂ} (hf : ∀ τ : ℍ, HasSum 
           exact mul_le_mul_of_nonneg_right hMn h2pi
   have hu : Summable fun n : ℕ => M * (2 * π) * ((n : ℝ) * s ^ n) := by
     have h := summable_pow_mul_geometric_of_norm_lt_one 1
-      (show ‖s‖ < 1 by rw [Real.norm_of_nonneg hs0]; exact hs1)
+      (show ‖s‖ < 1 by rw [norm_of_nonneg hs0]; exact hs1)
     simp only [pow_one] at h
     exact h.mul_left (M * (2 * π))
   have hg0 : Summable fun n : ℕ => gg c n (τ : ℂ) :=
@@ -332,26 +335,26 @@ theorem hasSum_D {f : ℍ → ℂ} {c : ℕ → ℂ} (hf : ∀ τ : ℍ, HasSum 
     inv_mul_cancel₀ Complex.two_pi_I_ne_zero
 
 noncomputable def thC (P : PowerSeries ℂ) : PowerSeries ℂ :=
-  PowerSeries.mk fun n => (n : ℂ) * PowerSeries.coeff n P
+  PowerSeries.mk fun n => (n : ℂ) * coeff n P
 
 theorem cth (P : PowerSeries ℂ) (n : ℕ) :
-    PowerSeries.coeff n (thC P) = (n : ℂ) * PowerSeries.coeff n P := PowerSeries.coeff_mk _ _
+    coeff n (thC P) = (n : ℂ) * coeff n P := coeff_mk _ _
 
 theorem hsD_ps {f : ℍ → ℂ} {P : PowerSeries ℂ}
-    (hf : ∀ τ : ℍ, HasSum (fun m => PowerSeries.coeff m P * qq τ ^ m) (f τ)) (τ : ℍ) :
-    HasSum (fun m => PowerSeries.coeff m (thC P) * qq τ ^ m)
+    (hf : ∀ τ : ℍ, HasSum (fun m => coeff m P * qq τ ^ m) (f τ)) (τ : ℍ) :
+    HasSum (fun m => coeff m (thC P) * qq τ ^ m)
       (Derivative.normalizedDerivOfComplex f τ) := by
-  simpa only [cth] using hasSum_D (c := fun m => PowerSeries.coeff m P) hf τ
+  simpa only [cth] using hasSum_D (c := fun m => coeff m P) hf τ
 
 theorem HS_uniq {F : Type*} [FunLike F ℍ ℂ] {k : ℤ} [ModularFormClass F 𝒮ℒ k] (f : F)
     {P Q : PowerSeries ℂ}
-    (hP : ∀ τ : ℍ, HasSum (fun m => PowerSeries.coeff m P * qq τ ^ m) (f τ))
-    (hQ : ∀ τ : ℍ, HasSum (fun m => PowerSeries.coeff m Q * qq τ ^ m) (f τ)) : P = Q := by
+    (hP : ∀ τ : ℍ, HasSum (fun m => coeff m P * qq τ ^ m) (f τ))
+    (hQ : ∀ τ : ℍ, HasSum (fun m => coeff m Q * qq τ ^ m) (f τ)) : P = Q := by
   ext m
-  have h1 := ModularFormClass.qExpansion_coeff_unique (c := fun m => PowerSeries.coeff m P)
+  have h1 := ModularFormClass.qExpansion_coeff_unique (c := fun m => coeff m P)
     one_pos one_mem_strictPeriods_SL (f := f)
     (fun τ => by simpa only [smul_eq_mul, qq] using hP τ) m
-  have h2 := ModularFormClass.qExpansion_coeff_unique (c := fun m => PowerSeries.coeff m Q)
+  have h2 := ModularFormClass.qExpansion_coeff_unique (c := fun m => coeff m Q)
     one_pos one_mem_strictPeriods_SL (f := f)
     (fun τ => by simpa only [smul_eq_mul, qq] using hQ τ) m
   exact h1.trans h2.symm
@@ -360,35 +363,35 @@ noncomputable def Q2 : PowerSeries ℂ := PowerSeries.map (Int.castRingHom ℂ) 
 noncomputable def Q4 : PowerSeries ℂ := PowerSeries.map (Int.castRingHom ℂ) P4
 noncomputable def Q6 : PowerSeries ℂ := PowerSeries.map (Int.castRingHom ℂ) P6
 
-theorem cQ2 (n : ℕ) : PowerSeries.coeff n Q2 = (e2c n : ℂ) := by
-  rw [Q2, PowerSeries.coeff_map, cP2, eq_intCast]
-theorem cQ4 (n : ℕ) : PowerSeries.coeff n Q4 = (e4c n : ℂ) := by
-  rw [Q4, PowerSeries.coeff_map, cP4, eq_intCast]
-theorem cQ6 (n : ℕ) : PowerSeries.coeff n Q6 = (e6c n : ℂ) := by
-  rw [Q6, PowerSeries.coeff_map, cP6, eq_intCast]
+theorem cQ2 (n : ℕ) : coeff n Q2 = (e2c n : ℂ) := by
+  rw [Q2, coeff_map, cP2, eq_intCast]
+theorem cQ4 (n : ℕ) : coeff n Q4 = (e4c n : ℂ) := by
+  rw [Q4, coeff_map, cP4, eq_intCast]
+theorem cQ6 (n : ℕ) : coeff n Q6 = (e6c n : ℂ) := by
+  rw [Q6, coeff_map, cP6, eq_intCast]
 theorem cQ24 (n : ℕ) :
-    PowerSeries.coeff n (Q2 * Q4) = ((PowerSeries.coeff n (P2 * P4) : ℤ) : ℂ) := by
-  rw [Q2, Q4, ← map_mul, PowerSeries.coeff_map, eq_intCast]
+    coeff n (Q2 * Q4) = ((coeff n (P2 * P4) : ℤ) : ℂ) := by
+  rw [Q2, Q4, ← map_mul, coeff_map, eq_intCast]
 theorem cQ26 (n : ℕ) :
-    PowerSeries.coeff n (Q2 * Q6) = ((PowerSeries.coeff n (P2 * P6) : ℤ) : ℂ) := by
-  rw [Q2, Q6, ← map_mul, PowerSeries.coeff_map, eq_intCast]
+    coeff n (Q2 * Q6) = ((coeff n (P2 * P6) : ℤ) : ℂ) := by
+  rw [Q2, Q6, ← map_mul, coeff_map, eq_intCast]
 theorem cQ44 (n : ℕ) :
-    PowerSeries.coeff n (Q4 * Q4) = ((PowerSeries.coeff n (P4 * P4) : ℤ) : ℂ) := by
-  rw [Q4, ← map_mul, PowerSeries.coeff_map, eq_intCast]
-theorem cQ46 (n : ℕ) : PowerSeries.coeff n (Q4 ^ 3 - Q6 ^ 2) =
-    ((PowerSeries.coeff n (P4 ^ 3 - P6 ^ 2) : ℤ) : ℂ) := by
-  rw [Q4, Q6, ← map_pow, ← map_pow, ← map_sub, PowerSeries.coeff_map, eq_intCast]
+    coeff n (Q4 * Q4) = ((coeff n (P4 * P4) : ℤ) : ℂ) := by
+  rw [Q4, ← map_mul, coeff_map, eq_intCast]
+theorem cQ46 (n : ℕ) : coeff n (Q4 ^ 3 - Q6 ^ 2) =
+    ((coeff n (P4 ^ 3 - P6 ^ 2) : ℤ) : ℂ) := by
+  rw [Q4, Q6, ← map_pow, ← map_pow, ← map_sub, coeff_map, eq_intCast]
 
 theorem c0m (f g : ℕ → ℤ) :
-    PowerSeries.coeff 0 (PowerSeries.mk f * PowerSeries.mk g) = f 0 * g 0 := by
-  rw [PowerSeries.coeff_zero_eq_constantCoeff_apply, map_mul, PowerSeries.constantCoeff_mk,
-    PowerSeries.constantCoeff_mk]
+    coeff 0 (PowerSeries.mk f * PowerSeries.mk g) = f 0 * g 0 := by
+  rw [coeff_zero_eq_constantCoeff_apply, map_mul, constantCoeff_mk,
+    constantCoeff_mk]
 
-theorem c0P24 : PowerSeries.coeff 0 (P2 * P4) = 1 := by
+theorem c0P24 : coeff 0 (P2 * P4) = 1 := by
   rw [P2, P4, c0m, e2c0, e4c0, one_mul]
-theorem c0P26 : PowerSeries.coeff 0 (P2 * P6) = 1 := by
+theorem c0P26 : coeff 0 (P2 * P6) = 1 := by
   rw [P2, P6, c0m, e2c0, e6c0, one_mul]
-theorem c0P44 : PowerSeries.coeff 0 (P4 * P4) = 1 := by
+theorem c0P44 : coeff 0 (P4 * P4) = 1 := by
   rw [P4, c0m, e4c0, one_mul]
 
 theorem cE4 (m : ℕ) : (UpperHalfPlane.qExpansion 1 ⇑ModularForm.E₄).coeff m = (e4c m : ℂ) := by
@@ -404,21 +407,21 @@ theorem cE6 (m : ℕ) : (UpperHalfPlane.qExpansion 1 ⇑ModularForm.E₆).coeff 
   split_ifs <;> norm_num [show bernoulli 6 = 1 / 42 by decide +kernel]
 
 theorem hsE4 (τ : ℍ) :
-    HasSum (fun m => PowerSeries.coeff m Q4 * qq τ ^ m) (ModularForm.E₄ τ) := by
+    HasSum (fun m => coeff m Q4 * qq τ ^ m) (ModularForm.E₄ τ) := by
   have h := ModularForm.hasSum_qExpansion ModularForm.E₄ one_pos one_mem_strictPeriods_SL τ
   simp only [cE4] at h
   simpa only [cQ4, qq] using h
 
 theorem hsE6 (τ : ℍ) :
-    HasSum (fun m => PowerSeries.coeff m Q6 * qq τ ^ m) (ModularForm.E₆ τ) := by
+    HasSum (fun m => coeff m Q6 * qq τ ^ m) (ModularForm.E₆ τ) := by
   have h := ModularForm.hasSum_qExpansion ModularForm.E₆ one_pos one_mem_strictPeriods_SL τ
   simp only [cE6] at h
   simpa only [cQ6, qq] using h
 
 theorem hsE2 (τ : ℍ) :
-    HasSum (fun m => PowerSeries.coeff m Q2 * qq τ ^ m) (EisensteinSeries.E2 τ) := by
+    HasSum (fun m => coeff m Q2 * qq τ ^ m) (EisensteinSeries.E2 τ) := by
   have h := EisensteinSeries.hasSum_qExpansion_E2 τ
-  have e : ∀ m : ℕ, PowerSeries.coeff m Q2 =
+  have e : ∀ m : ℕ, coeff m Q2 =
       (if m = 0 then 1 else -24 * (ArithmeticFunction.sigma 1 m : ℂ)) := by
     intro m
     rw [cQ2]
@@ -433,7 +436,7 @@ theorem pent_ge_neg (k : ℕ) : k ≤ pentagonal (-(k : ℤ)) := by
   rcases Nat.eq_zero_or_pos k with h0 | h0
   · subst h0; simp
   · have h := two_mul_natCast_pentagonal_neg (k : ℤ)
-    have hk : (1 : ℤ) ≤ k := by exact_mod_cast h0
+    have hk : (1 : ℤ) ≤ k := mod_cast h0
     have : (k : ℤ) ≤ (pentagonal (-(k : ℤ)) : ℤ) := by nlinarith
     exact_mod_cast this
 
@@ -454,10 +457,10 @@ theorem prod_bd {x : ℂ} (hx : ‖x‖ < 1) (k n : ℕ) :
         · intro i _
           calc ‖1 - x ^ (k + i + 1)‖ ≤ ‖(1 : ℂ)‖ + ‖x ^ (k + i + 1)‖ := norm_sub_le _ _
             _ = ‖x‖ ^ (k + i + 1) + 1 := by rw [norm_one, norm_pow]; ring
-            _ ≤ Real.exp (‖x‖ ^ (k + i + 1)) := Real.add_one_le_exp _
-    _ = Real.exp (∑ i ∈ Finset.range (n + 1), ‖x‖ ^ (k + i + 1)) := (Real.exp_sum _ _).symm
+            _ ≤ Real.exp (‖x‖ ^ (k + i + 1)) := add_one_le_exp _
+    _ = Real.exp (∑ i ∈ Finset.range (n + 1), ‖x‖ ^ (k + i + 1)) := (exp_sum _ _).symm
     _ ≤ Real.exp ((1 - ‖x‖)⁻¹) := by
-        apply Real.exp_le_exp.mpr
+        apply exp_le_exp.mpr
         calc ∑ i ∈ Finset.range (n + 1), ‖x‖ ^ (k + i + 1)
             ≤ ∑ i ∈ Finset.range (n + 1), ‖x‖ ^ i := by
               apply Finset.sum_le_sum
@@ -523,64 +526,64 @@ theorem pent_tprod {x : ℂ} (hx : ‖x‖ < 1) :
 
 set_option maxHeartbeats 1000000 in
 theorem pent_hasSum {x : ℂ} (hx : ‖x‖ < 1) :
-    HasSum (fun m : ℕ => PowerSeries.coeff m (PowerSeries.pentagonalSeries ℂ) * x ^ m)
+    HasSum (fun m : ℕ => coeff m (pentagonalSeries ℂ) * x ^ m)
       (∏' n : ℕ, (1 - x ^ (n + 1))) := by
   have h0 : 0 ≤ ‖x‖ := norm_nonneg x
-  have hc : ∀ m : ℕ, ‖PowerSeries.coeff m (PowerSeries.pentagonalSeries ℂ)‖ ≤ 1 := by
+  have hc : ∀ m : ℕ, ‖coeff m (pentagonalSeries ℂ)‖ ≤ 1 := by
     intro m
-    by_cases h : m ∈ Set.range pentagonal
+    by_cases h : m ∈ range pentagonal
     · obtain ⟨k, rfl⟩ := h
       simp [Int.coe_negOnePow]
-    · rw [PowerSeries.coeff_pentagonalSeries_eq_zero ℂ h, norm_zero]
+    · rw [coeff_pentagonalSeries_eq_zero ℂ h, norm_zero]
       exact zero_le_one
-  have hs : Summable fun m : ℕ => PowerSeries.coeff m (PowerSeries.pentagonalSeries ℂ) * x ^ m := by
+  have hs : Summable fun m : ℕ => coeff m (pentagonalSeries ℂ) * x ^ m := by
     refine Summable.of_norm_bounded (summable_geometric_of_lt_one h0 hx) fun m => ?_
     rw [norm_mul, norm_pow]
-    calc ‖PowerSeries.coeff m (PowerSeries.pentagonalSeries ℂ)‖ * ‖x‖ ^ m ≤ 1 * ‖x‖ ^ m :=
+    calc ‖coeff m (pentagonalSeries ℂ)‖ * ‖x‖ ^ m ≤ 1 * ‖x‖ ^ m :=
           mul_le_mul_of_nonneg_right (hc m) (pow_nonneg h0 m)
       _ = ‖x‖ ^ m := one_mul _
   have hZ := (pentagonal_injective.hasSum_iff
-    (f := fun m : ℕ => PowerSeries.coeff m (PowerSeries.pentagonalSeries ℂ) * x ^ m)
-    (fun m hm => by simp only [PowerSeries.coeff_pentagonalSeries_eq_zero ℂ hm, zero_mul])).mpr
+    (f := fun m : ℕ => coeff m (pentagonalSeries ℂ) * x ^ m)
+    (fun m hm => by simp only [coeff_pentagonalSeries_eq_zero ℂ hm, zero_mul])).mpr
     hs.hasSum
   have hZ' := (neg_injective.hasSum_iff
-    (f := (fun m : ℕ => PowerSeries.coeff m (PowerSeries.pentagonalSeries ℂ) * x ^ m) ∘ pentagonal)
+    (f := (fun m : ℕ => coeff m (pentagonalSeries ℂ) * x ^ m) ∘ pentagonal)
     (fun y hy => absurd ⟨-y, neg_neg y⟩ hy)).mpr hZ
   have hN : HasSum (fun k : ℕ => (-1 : ℂ) ^ k * (x ^ pentagonal (-(k : ℤ)) -
       x ^ pentagonal ((k : ℤ) + 1)))
-      (∑' m : ℕ, PowerSeries.coeff m (PowerSeries.pentagonalSeries ℂ) * x ^ m) := by
+      (∑' m : ℕ, coeff m (pentagonalSeries ℂ) * x ^ m) := by
     convert hZ'.nat_add_neg_add_one using 1
     funext n
     have e1 : (-(n : ℤ)).natAbs = n := by omega
     have e2 : ((n : ℤ) + 1).natAbs = n + 1 := by omega
-    simp only [Function.comp_apply, neg_neg, PowerSeries.coeff_pentagonalSeries_pentagonal,
+    simp only [Function.comp_apply, neg_neg, coeff_pentagonalSeries_pentagonal,
       Int.coe_negOnePow, e1, e2, pow_succ]
     ring
   rw [pent_tprod hx, hN.tsum_eq]
   exact hs.hasSum
 
-theorem Delta_eq : RamanujanTau.Δ = PowerSeries.X * (PowerSeries.pentagonalSeries ℤ) ^ 24 := by
+theorem Delta_eq : RamanujanTau.Δ = PowerSeries.X * (pentagonalSeries ℤ) ^ 24 := by
   have hm := PowerSeries.WithPiTopology.multipliable_one_sub_X_pow ℤ
   rw [RamanujanTau.Δ, tprod_pnat_eq_tprod_succ
     (f := fun n => ((1 : PowerSeries ℤ) - PowerSeries.X ^ n) ^ 24)]
   rw [hm.tprod_pow 24, PowerSeries.WithPiTopology.tprod_one_sub_X_pow ℤ]
 
-theorem map_pent : PowerSeries.map (Int.castRingHom ℂ) (PowerSeries.pentagonalSeries ℤ) =
-    PowerSeries.pentagonalSeries ℂ := by
+theorem map_pent : PowerSeries.map (Int.castRingHom ℂ) (pentagonalSeries ℤ) =
+    pentagonalSeries ℂ := by
   ext n
-  rw [PowerSeries.coeff_map]
-  by_cases h : n ∈ Set.range pentagonal
+  rw [coeff_map]
+  by_cases h : n ∈ range pentagonal
   · obtain ⟨k, rfl⟩ := h
     simp [Int.coe_negOnePow]
-  · rw [PowerSeries.coeff_pentagonalSeries_eq_zero ℤ h, PowerSeries.coeff_pentagonalSeries_eq_zero ℂ h,
+  · rw [coeff_pentagonalSeries_eq_zero ℤ h, coeff_pentagonalSeries_eq_zero ℂ h,
       map_zero]
 
 set_option maxHeartbeats 1000000 in
 theorem hsDelta (τ : ℍ) :
-    HasSum (fun m => PowerSeries.coeff m (PowerSeries.map (Int.castRingHom ℂ) RamanujanTau.Δ) *
+    HasSum (fun m => coeff m (PowerSeries.map (Int.castRingHom ℂ) RamanujanTau.Δ) *
       qq τ ^ m) (ModularForm.discriminant τ) := by
   have hx : ‖qq τ‖ < 1 := Function.Periodic.norm_qParam_lt_one one_pos τ.im_pos
-  rw [Delta_eq, map_mul, PowerSeries.map_X, map_pow, map_pent, ModularForm.discriminant_eq_q_prod]
+  rw [Delta_eq, map_mul, map_X, map_pow, map_pent, ModularForm.discriminant_eq_q_prod]
   have e : ∏' n : ℕ, (1 - ModularForm.eta_q n τ) ^ 24 = (∏' n : ℕ, (1 - qq τ ^ (n + 1))) ^ 24 :=
     (mult_shift hx 0).tprod_pow 24
   rw [e]
@@ -615,18 +618,18 @@ theorem sd6_slash (γ : SL(2, ℤ)) :
   exact h
 
 theorem hsS4 (τ : ℍ) :
-    HasSum (fun m => PowerSeries.coeff m (thC Q4 - PowerSeries.C (((4 : ℤ) : ℂ) * 12⁻¹) *
+    HasSum (fun m => coeff m (thC Q4 - PowerSeries.C (((4 : ℤ) : ℂ) * 12⁻¹) *
       (Q2 * Q4)) * qq τ ^ m) (Derivative.serreDerivative ((4 : ℤ) : ℂ) ModularForm.E₄ τ) := by
-  have hD : HasSum (fun m => PowerSeries.coeff m (thC Q4) * qq τ ^ m)
+  have hD : HasSum (fun m => coeff m (thC Q4) * qq τ ^ m)
       (Derivative.normalizedDerivOfComplex ModularForm.E₄ τ) := hsD_ps hsE4 τ
   convert R_sub hD (R_Cmul (((4 : ℤ) : ℂ) * 12⁻¹) (R_mul (hsE2 τ) (hsE4 τ))) using 1
   rw [Derivative.serreDerivative_apply]
   ring
 
 theorem hsS6 (τ : ℍ) :
-    HasSum (fun m => PowerSeries.coeff m (thC Q6 - PowerSeries.C (((6 : ℤ) : ℂ) * 12⁻¹) *
+    HasSum (fun m => coeff m (thC Q6 - PowerSeries.C (((6 : ℤ) : ℂ) * 12⁻¹) *
       (Q2 * Q6)) * qq τ ^ m) (Derivative.serreDerivative ((6 : ℤ) : ℂ) ModularForm.E₆ τ) := by
-  have hD : HasSum (fun m => PowerSeries.coeff m (thC Q6) * qq τ ^ m)
+  have hD : HasSum (fun m => coeff m (thC Q6) * qq τ ^ m)
       (Derivative.normalizedDerivOfComplex ModularForm.E₆ τ) := hsD_ps hsE6 τ
   convert R_sub hD (R_Cmul (((6 : ℤ) : ℂ) * 12⁻¹) (R_mul (hsE2 τ) (hsE6 τ))) using 1
   rw [Derivative.serreDerivative_apply]
@@ -635,13 +638,13 @@ theorem hsS6 (τ : ℍ) :
 theorem bdd4 : UpperHalfPlane.IsBoundedAtImInfty
     (Derivative.serreDerivative ((4 : ℤ) : ℂ) ModularForm.E₄) :=
   UpperHalfPlane.isBoundedAtImInfty_of_hasSum_qExpansion
-    (c := fun m => PowerSeries.coeff m (thC Q4 - PowerSeries.C (((4 : ℤ) : ℂ) * 12⁻¹) *
+    (c := fun m => coeff m (thC Q4 - PowerSeries.C (((4 : ℤ) : ℂ) * 12⁻¹) *
       (Q2 * Q4))) one_pos (fun τ => by simpa only [smul_eq_mul, qq] using hsS4 τ)
 
 theorem bdd6 : UpperHalfPlane.IsBoundedAtImInfty
     (Derivative.serreDerivative ((6 : ℤ) : ℂ) ModularForm.E₆) :=
   UpperHalfPlane.isBoundedAtImInfty_of_hasSum_qExpansion
-    (c := fun m => PowerSeries.coeff m (thC Q6 - PowerSeries.C (((6 : ℤ) : ℂ) * 12⁻¹) *
+    (c := fun m => coeff m (thC Q6 - PowerSeries.C (((6 : ℤ) : ℂ) * 12⁻¹) *
       (Q2 * Q6))) one_pos (fun τ => by simpa only [smul_eq_mul, qq] using hsS6 τ)
 
 noncomputable def F6 : ModularForm 𝒮ℒ 6 where
@@ -670,7 +673,7 @@ noncomputable def F8 : ModularForm 𝒮ℒ 8 where
 
 theorem F6_eq : ∃ a : ℂ, a • ModularForm.E₆ = F6 :=
   (finrank_eq_one_iff_of_nonzero' ModularForm.E₆ (EisensteinSeries.E_ne_zero _ ⟨3, rfl⟩)).mp
-    (Module.rank_eq_one_iff_finrank_eq_one.mp ModularForm.levelOne_weight_six_rank_one) F6
+    (rank_eq_one_iff_finrank_eq_one.mp ModularForm.levelOne_weight_six_rank_one) F6
 
 theorem rank8 : Module.rank ℂ (ModularForm 𝒮ℒ 8) = 1 :=
   (ModularForm.rank_eq_one_add_rank_cuspForm (by norm_num) ⟨4, rfl⟩).trans
@@ -681,7 +684,7 @@ theorem F8_eq : ∃ a : ℂ, a • (ModularForm.E₄.mul ModularForm.E₄) = F8 
   (finrank_eq_one_iff_of_nonzero' (ModularForm.E₄.mul ModularForm.E₄)
     (ModularForm.mul_ne_zero ⟨1, one_mem_strictPeriods_SL, one_pos⟩
       (EisensteinSeries.E_ne_zero _ ⟨2, rfl⟩) (EisensteinSeries.E_ne_zero _ ⟨2, rfl⟩))).mp
-    (Module.rank_eq_one_iff_finrank_eq_one.mp rank8) F8
+    (rank_eq_one_iff_finrank_eq_one.mp rank8) F8
 
 set_option maxHeartbeats 1000000 in
 theorem I3 : PowerSeries.C (3 : ℤ) * thZ P4 = P2 * P4 - P6 := by
@@ -695,10 +698,10 @@ theorem I3 : PowerSeries.C (3 : ℤ) * thZ P4 = P2 * P4 - P6 := by
     rw [e]
     exact R_Cmul a (hsE6 τ)
   have hc : ∀ n : ℕ, (n : ℂ) * (e4c n : ℂ) - ((4 : ℤ) : ℂ) * 12⁻¹ *
-      ((PowerSeries.coeff n (P2 * P4) : ℤ) : ℂ) = a * (e6c n : ℂ) := by
+      ((coeff n (P2 * P4) : ℤ) : ℂ) = a * (e6c n : ℂ) := by
     intro n
-    have h := congrArg (PowerSeries.coeff n) h1
-    rwa [map_sub, PowerSeries.coeff_C_mul, PowerSeries.coeff_C_mul, cth, cQ4, cQ24, cQ6] at h
+    have h := congrArg (coeff n) h1
+    rwa [map_sub, coeff_C_mul, coeff_C_mul, cth, cQ4, cQ24, cQ6] at h
   have ha3 : a = -(1 / 3) := by
     have h := hc 0
     rw [c0P24, e4c0, e6c0] at h
@@ -708,9 +711,9 @@ theorem I3 : PowerSeries.C (3 : ℤ) * thZ P4 = P2 * P4 - P6 := by
   have h := hc n
   rw [ha3] at h
   push_cast at h
-  rw [PowerSeries.coeff_C_mul, cthZ, map_sub, cP4, cP6]
+  rw [coeff_C_mul, cthZ, map_sub, cP4, cP6]
   have h' : (((3 : ℤ) * ((n : ℤ) * e4c n) : ℤ) : ℂ) =
-      ((PowerSeries.coeff n (P2 * P4) - e6c n : ℤ) : ℂ) := by
+      ((coeff n (P2 * P4) - e6c n : ℤ) : ℂ) := by
     push_cast
     linear_combination 3 * h
   exact_mod_cast h'
@@ -728,11 +731,11 @@ theorem I2 : PowerSeries.C (2 : ℤ) * thZ P6 = P2 * P6 - P4 * P4 := by
     rw [e]
     exact R_Cmul a (R_mul (hsE4 τ) (hsE4 τ))
   have hc : ∀ n : ℕ, (n : ℂ) * (e6c n : ℂ) - ((6 : ℤ) : ℂ) * 12⁻¹ *
-      ((PowerSeries.coeff n (P2 * P6) : ℤ) : ℂ) =
-      a * ((PowerSeries.coeff n (P4 * P4) : ℤ) : ℂ) := by
+      ((coeff n (P2 * P6) : ℤ) : ℂ) =
+      a * ((coeff n (P4 * P4) : ℤ) : ℂ) := by
     intro n
-    have h := congrArg (PowerSeries.coeff n) h1
-    rwa [map_sub, PowerSeries.coeff_C_mul, PowerSeries.coeff_C_mul, cth, cQ6, cQ26, cQ44] at h
+    have h := congrArg (coeff n) h1
+    rwa [map_sub, coeff_C_mul, coeff_C_mul, cth, cQ6, cQ26, cQ44] at h
   have ha2 : a = -(1 / 2) := by
     have h := hc 0
     rw [c0P26, c0P44, e6c0] at h
@@ -742,9 +745,9 @@ theorem I2 : PowerSeries.C (2 : ℤ) * thZ P6 = P2 * P6 - P4 * P4 := by
   have h := hc n
   rw [ha2] at h
   push_cast at h
-  rw [PowerSeries.coeff_C_mul, cthZ, map_sub, cP6]
+  rw [coeff_C_mul, cthZ, map_sub, cP6]
   have h' : (((2 : ℤ) * ((n : ℤ) * e6c n) : ℤ) : ℂ) =
-      ((PowerSeries.coeff n (P2 * P6) - PowerSeries.coeff n (P4 * P4) : ℤ) : ℂ) := by
+      ((coeff n (P2 * P6) - coeff n (P4 * P4) : ℤ) : ℂ) := by
     push_cast
     linear_combination 2 * h
   exact_mod_cast h'
@@ -761,11 +764,11 @@ theorem I1 : PowerSeries.C (1728 : ℤ) * RamanujanTau.Δ = P4 ^ 3 - P6 ^ 2 := b
     rw [e]
     exact R_Cmul _ (R_sub (R_pow (hsE4 τ) 3) (R_pow (hsE6 τ) 2))
   ext n
-  have h := congrArg (PowerSeries.coeff n) h1
-  rw [PowerSeries.coeff_C_mul, PowerSeries.coeff_map, eq_intCast, cQ46] at h
-  rw [PowerSeries.coeff_C_mul]
-  have h' : (((1728 : ℤ) * PowerSeries.coeff n RamanujanTau.Δ : ℤ) : ℂ) =
-      ((PowerSeries.coeff n (P4 ^ 3 - P6 ^ 2) : ℤ) : ℂ) := by
+  have h := congrArg (coeff n) h1
+  rw [coeff_C_mul, coeff_map, eq_intCast, cQ46] at h
+  rw [coeff_C_mul]
+  have h' : (((1728 : ℤ) * coeff n RamanujanTau.Δ : ℤ) : ℂ) =
+      ((coeff n (P4 ^ 3 - P6 ^ 2) : ℤ) : ℂ) := by
     rw [Int.cast_mul, h, Int.cast_ofNat, ← mul_assoc,
       mul_inv_cancel₀ (by norm_num : (1728 : ℂ) ≠ 0), one_mul]
   exact_mod_cast h'

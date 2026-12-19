@@ -1,6 +1,7 @@
 import OMAReductions.R_arxiv_2311_10069_R1
+open Real
+open Finset
 
--- Credit: @dynamicwebpaige
 
 /-!
 # Proof of H1 for Matolcsi–Ruzsa–Varga–Zsámboki Conjecture 1 (`arxiv-2311.10069.R1.H1`)
@@ -28,13 +29,13 @@ private noncomputable def pt (x y : ℝ) : P := WithLp.toLp 2 ![x, y]
 private lemma pt_zero (x y : ℝ) : pt x y 0 = x := rfl
 private lemma pt_one (x y : ℝ) : pt x y 1 = y := rfl
 
-private noncomputable def s3 : ℝ := Real.sqrt 3
-private noncomputable def s11 : ℝ := Real.sqrt 11
+private noncomputable def s3 : ℝ := sqrt 3
+private noncomputable def s11 : ℝ := sqrt 11
 
-private lemma s3_sq : s3 ^ 2 = 3 := Real.sq_sqrt (by norm_num)
-private lemma s11_sq : s11 ^ 2 = 11 := Real.sq_sqrt (by norm_num)
-private lemma s3_pos : 0 < s3 := Real.sqrt_pos.mpr (by norm_num)
-private lemma s11_pos : 0 < s11 := Real.sqrt_pos.mpr (by norm_num)
+private lemma s3_sq : s3 ^ 2 = 3 := sq_sqrt (by norm_num)
+private lemma s11_sq : s11 ^ 2 = 11 := sq_sqrt (by norm_num)
+private lemma s3_pos : 0 < s3 := sqrt_pos.mpr (by norm_num)
+private lemma s11_pos : 0 < s11 := sqrt_pos.mpr (by norm_num)
 
 private lemma s11_mul_s3_gt5 : 5 < s11 * s3 := by
   have hsq : (s11 * s3) ^ 2 = 33 := by
@@ -154,7 +155,7 @@ private lemma a2_y_lt_c2 : a2 1 < c2 1 := by
   simp only [a2, c2, rot, a1, c1, pt_zero, pt_one]
   linarith [s11_mul_s3_gt5]
 
-private lemma ne_of_y_lt {p q : P} (h : p 1 < q 1) : p ≠ q :=
+private lemma ne_of_y_lt {p q : P} (h : p 1 < q 1 := by linarith) : p ≠ q :=
   fun heq => by rw [heq] at h; exact lt_irrefl _ h
 
 private lemma ne_of_x_lt {p q : P} (h : p 0 < q 0) : p ≠ q :=
@@ -169,41 +170,41 @@ lemma spindle_card : spindle.card = 7 := by
   have hy4 : b2 1 < a1 1 := b2_y_lt_a1
   have hy5 : a1 1 < a2 1 := a1_y_lt_a2
   have hy6 : a2 1 < c2 1 := a2_y_lt_c2
-  have ho_a1 : o ≠ a1 := ne_of_y_lt (by linarith)
+  have ho_a1 : o ≠ a1 := ne_of_y_lt
   have ho_b1 : o ≠ b1 := (ne_of_y_lt hy1).symm
   have ho_c1 : o ≠ c1 := ne_of_x_lt o_x_lt_c1
-  have ho_a2 : o ≠ a2 := ne_of_y_lt (by linarith)
-  have ho_b2 : o ≠ b2 := ne_of_y_lt (by linarith)
-  have ho_c2 : o ≠ c2 := ne_of_y_lt (by linarith)
-  have ha1_b1 : a1 ≠ b1 := (ne_of_y_lt (by linarith)).symm
-  have ha1_c1 : a1 ≠ c1 := (ne_of_y_lt (by linarith)).symm
+  have ho_a2 : o ≠ a2 := ne_of_y_lt
+  have ho_b2 : o ≠ b2 := ne_of_y_lt
+  have ho_c2 : o ≠ c2 := ne_of_y_lt
+  have ha1_b1 : a1 ≠ b1 := (ne_of_y_lt).symm
+  have ha1_c1 : a1 ≠ c1 := (ne_of_y_lt).symm
   have ha1_a2 : a1 ≠ a2 := ne_of_y_lt hy5
   have ha1_b2 : a1 ≠ b2 := (ne_of_y_lt hy4).symm
-  have ha1_c2 : a1 ≠ c2 := ne_of_y_lt (by linarith)
-  have hb1_c1 : b1 ≠ c1 := ne_of_y_lt (by linarith)
-  have hb1_a2 : b1 ≠ a2 := ne_of_y_lt (by linarith)
-  have hb1_b2 : b1 ≠ b2 := ne_of_y_lt (by linarith)
-  have hb1_c2 : b1 ≠ c2 := ne_of_y_lt (by linarith)
-  have hc1_a2 : c1 ≠ a2 := ne_of_y_lt (by linarith)
+  have ha1_c2 : a1 ≠ c2 := ne_of_y_lt
+  have hb1_c1 : b1 ≠ c1 := ne_of_y_lt
+  have hb1_a2 : b1 ≠ a2 := ne_of_y_lt
+  have hb1_b2 : b1 ≠ b2 := ne_of_y_lt
+  have hb1_c2 : b1 ≠ c2 := ne_of_y_lt
+  have hc1_a2 : c1 ≠ a2 := ne_of_y_lt
   have hc1_b2 : c1 ≠ b2 := ne_of_y_lt hy3
-  have hc1_c2 : c1 ≠ c2 := ne_of_y_lt (by linarith)
-  have ha2_b2 : a2 ≠ b2 := (ne_of_y_lt (by linarith)).symm
+  have hc1_c2 : c1 ≠ c2 := ne_of_y_lt
+  have ha2_b2 : a2 ≠ b2 := (ne_of_y_lt).symm
   have ha2_c2 : a2 ≠ c2 := ne_of_y_lt hy6
-  have hb2_c2 : b2 ≠ c2 := ne_of_y_lt (by linarith)
+  have hb2_c2 : b2 ≠ c2 := ne_of_y_lt
   unfold spindle
-  rw [Finset.card_insert_of_notMem (by simp [ho_a1, ho_b1, ho_c1, ho_a2, ho_b2, ho_c2]),
-    Finset.card_insert_of_notMem (by simp [ha1_b1, ha1_c1, ha1_a2, ha1_b2, ha1_c2]),
-    Finset.card_insert_of_notMem (by simp [hb1_c1, hb1_a2, hb1_b2, hb1_c2]),
-    Finset.card_insert_of_notMem (by simp [hc1_a2, hc1_b2, hc1_c2]),
-    Finset.card_insert_of_notMem (by simp [ha2_b2, ha2_c2]),
-    Finset.card_pair hb2_c2]
+  rw [card_insert_of_notMem (by simp [ho_a1, ho_b1, ho_c1, ho_a2, ho_b2, ho_c2]),
+    card_insert_of_notMem (by simp [ha1_b1, ha1_c1, ha1_a2, ha1_b2, ha1_c2]),
+    card_insert_of_notMem (by simp [hb1_c1, hb1_a2, hb1_b2, hb1_c2]),
+    card_insert_of_notMem (by simp [hc1_a2, hc1_b2, hc1_c2]),
+    card_insert_of_notMem (by simp [ha2_b2, ha2_c2]),
+    card_pair hb2_c2]
 
 private lemma card_inter_pair_le_one {I : Finset P} (hI : Indep I) {x y : P}
     (hxy : dist x y = 1) : (I ∩ {x, y}).card ≤ 1 := by
   by_contra h
   have h1 : 1 < (I ∩ {x, y}).card := by omega
-  obtain ⟨u, hu, v, hv, huv⟩ := Finset.one_lt_card.mp h1
-  rw [Finset.mem_inter] at hu hv
+  obtain ⟨u, hu, v, hv, huv⟩ := one_lt_card.mp h1
+  rw [mem_inter] at hu hv
   have hu' : u = x ∨ u = y := by simpa using hu.2
   have hv' : v = x ∨ v = y := by simpa using hv.2
   rcases hu' with rfl | rfl <;> rcases hv' with rfl | rfl
@@ -217,8 +218,8 @@ private lemma card_inter_triple_le_one {I : Finset P} (hI : Indep I) {x y z : P}
     (I ∩ {x, y, z}).card ≤ 1 := by
   by_contra h
   have h1 : 1 < (I ∩ {x, y, z}).card := by omega
-  obtain ⟨u, hu, v, hv, huv⟩ := Finset.one_lt_card.mp h1
-  rw [Finset.mem_inter] at hu hv
+  obtain ⟨u, hu, v, hv, huv⟩ := one_lt_card.mp h1
+  rw [mem_inter] at hu hv
   have hu' : u = x ∨ u = y ∨ u = z := by simpa using hu.2
   have hv' : v = x ∨ v = y ∨ v = z := by simpa using hv.2
   rcases hu' with rfl | rfl | rfl <;> rcases hv' with rfl | rfl | rfl
@@ -234,43 +235,43 @@ private lemma card_inter_triple_le_one {I : Finset P} (hI : Indep I) {x y z : P}
 
 lemma spindle_indep_le_two : ∀ I ∈ spindle.powerset, Indep I → I.card ≤ 2 := by
   intro I hI_mem hI
-  have hsub : I ⊆ spindle := Finset.mem_powerset.mp hI_mem
+  have hsub : I ⊆ spindle := mem_powerset.mp hI_mem
   by_cases ho : o ∈ I
   · have hsub' : I ⊆ insert o (I ∩ {c1, c2}) := by
       intro x hx
       have hxS : x ∈ spindle := hsub hx
-      simp only [spindle, Finset.mem_insert, Finset.mem_singleton] at hxS
+      simp only [spindle, mem_insert, mem_singleton] at hxS
       rcases hxS with rfl | rfl | rfl | rfl | rfl | rfl | rfl
-      · exact Finset.mem_insert_self o _
+      · exact mem_insert_self o _
       · exact False.elim (hI o ho a1 hx dist_o_a1)
       · exact False.elim (hI o ho b1 hx dist_o_b1)
-      · exact Finset.mem_insert_of_mem (Finset.mem_inter.mpr ⟨hx, by simp⟩)
+      · exact mem_insert_of_mem (mem_inter.mpr ⟨hx, by simp⟩)
       · exact False.elim (hI o ho a2 hx dist_o_a2)
       · exact False.elim (hI o ho b2 hx dist_o_b2)
-      · exact Finset.mem_insert_of_mem (Finset.mem_inter.mpr ⟨hx, by simp⟩)
+      · exact mem_insert_of_mem (mem_inter.mpr ⟨hx, by simp⟩)
     have hpair := card_inter_pair_le_one hI dist_c1_c2
     calc I.card
-        ≤ (insert o (I ∩ {c1, c2})).card := Finset.card_le_card hsub'
-      _ ≤ (I ∩ {c1, c2}).card + 1 := Finset.card_insert_le _ _
+        ≤ (insert o (I ∩ {c1, c2})).card := card_le_card hsub'
+      _ ≤ (I ∩ {c1, c2}).card + 1 := card_insert_le _ _
       _ ≤ 1 + 1 := Nat.add_le_add_right hpair 1
       _ = 2 := rfl
   · have hsub' : I ⊆ (I ∩ {a1, b1, c1}) ∪ (I ∩ {a2, b2, c2}) := by
       intro x hx
       have hxS : x ∈ spindle := hsub hx
-      simp only [spindle, Finset.mem_insert, Finset.mem_singleton] at hxS
+      simp only [spindle, mem_insert, mem_singleton] at hxS
       rcases hxS with rfl | rfl | rfl | rfl | rfl | rfl | rfl
       · exact False.elim (ho hx)
-      · exact Finset.mem_union_left _ (Finset.mem_inter.mpr ⟨hx, by simp⟩)
-      · exact Finset.mem_union_left _ (Finset.mem_inter.mpr ⟨hx, by simp⟩)
-      · exact Finset.mem_union_left _ (Finset.mem_inter.mpr ⟨hx, by simp⟩)
-      · exact Finset.mem_union_right _ (Finset.mem_inter.mpr ⟨hx, by simp⟩)
-      · exact Finset.mem_union_right _ (Finset.mem_inter.mpr ⟨hx, by simp⟩)
-      · exact Finset.mem_union_right _ (Finset.mem_inter.mpr ⟨hx, by simp⟩)
+      · exact mem_union_left _ (mem_inter.mpr ⟨hx, by simp⟩)
+      · exact mem_union_left _ (mem_inter.mpr ⟨hx, by simp⟩)
+      · exact mem_union_left _ (mem_inter.mpr ⟨hx, by simp⟩)
+      · exact mem_union_right _ (mem_inter.mpr ⟨hx, by simp⟩)
+      · exact mem_union_right _ (mem_inter.mpr ⟨hx, by simp⟩)
+      · exact mem_union_right _ (mem_inter.mpr ⟨hx, by simp⟩)
     have ht1 := card_inter_triple_le_one hI dist_a1_b1 dist_a1_c1 dist_b1_c1
     have ht2 := card_inter_triple_le_one hI dist_a2_b2 dist_a2_c2 dist_b2_c2
     calc I.card
-        ≤ ((I ∩ {a1, b1, c1}) ∪ (I ∩ {a2, b2, c2})).card := Finset.card_le_card hsub'
-      _ ≤ (I ∩ {a1, b1, c1}).card + (I ∩ {a2, b2, c2}).card := Finset.card_union_le _ _
+        ≤ ((I ∩ {a1, b1, c1}) ∪ (I ∩ {a2, b2, c2})).card := card_le_card hsub'
+      _ ≤ (I ∩ {a1, b1, c1}).card + (I ∩ {a2, b2, c2}).card := card_union_le _ _
       _ ≤ 1 + 1 := Nat.add_le_add ht1 ht2
       _ = 2 := rfl
 

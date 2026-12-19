@@ -1,6 +1,8 @@
 import OMAReductions.R_mo_341476_R1
 import Mathlib
-
+open Metric
+set_option maxHeartbeats 3500000 in
+section
 
 namespace OMA.X_mo_341476
 
@@ -10,14 +12,14 @@ open scoped Topology ENNReal NNReal
 def rightHalf : Set ℂ := {z | 0 < z.re}
 
 theorem isOpen_rightHalf : IsOpen rightHalf :=
-  isOpen_lt continuous_const Complex.continuous_re
+  isOpen_lt continuous_const continuous_re
 
 theorem convex_rightHalf : Convex ℝ rightHalf := by
   intro x hx y hy a b ha hb hab
   change 0 < x.re at hx
   change 0 < y.re at hy
   change 0 < (a • x + b • y : ℂ).re
-  rw [Complex.add_re, Complex.smul_re, Complex.smul_re, smul_eq_mul]
+  rw [add_re, smul_re, smul_re, smul_eq_mul]
   by_cases h : a = 0
   · rw [h, zero_mul, zero_add]
     exact mul_pos (by linarith) hy
@@ -25,26 +27,26 @@ theorem convex_rightHalf : Convex ℝ rightHalf := by
       (mul_nonneg hb hy.le)
 
 theorem integrable_laplace_power (s z : ℂ) (hs : -1 < s.re) (hz : 0 < z.re) :
-    IntegrableOn (fun r : ℝ => (r : ℂ) ^ s * Complex.exp (-(z * r))) (Ioi 0) := by
+    IntegrableOn (fun r : ℝ => (r : ℂ) ^ s * exp (-(z * r))) (Ioi 0) := by
   apply (integrableOn_rpow_mul_exp_neg_mul_rpow (p := 1) hs one_pos hz).mono'
   · unfold AEStronglyMeasurable
     exact ⟨_, by fun_prop, Filter.EventuallyEq.rfl⟩
   · filter_upwards [ae_restrict_mem measurableSet_Ioi] with r hr
     rw [mem_Ioi] at hr
-    rw [norm_mul, Complex.norm_cpow_eq_rpow_re_of_pos hr, Complex.norm_exp]
+    rw [norm_mul, norm_cpow_eq_rpow_re_of_pos hr, norm_exp]
     simp [Complex.mul_re, mul_comm]
 
 theorem differentiable_laplace_power (s : ℂ) (hs : -1 < s.re) :
     DifferentiableOn ℂ (fun z : ℂ =>
-      ∫ r : ℝ in Ioi 0, (r : ℂ) ^ s * Complex.exp (-(z * r))) rightHalf := by
+      ∫ r : ℝ in Ioi 0, (r : ℂ) ^ s * exp (-(z * r))) rightHalf := by
   intro z hz
   change 0 < z.re at hz
   let U : Set ℂ := {w | z.re / 2 < w.re}
-  let F : ℂ → ℝ → ℂ := fun w r => (r : ℂ) ^ s * Complex.exp (-(w * r))
+  let F : ℂ → ℝ → ℂ := fun w r => (r : ℂ) ^ s * exp (-(w * r))
   let D : ℂ → ℝ → ℂ := fun w r => F w r * (-(r : ℂ))
   let B : ℝ → ℝ := fun r => r ^ (s.re + 1) * Real.exp (-(z.re / 2 * r))
   have hU : U ∈ 𝓝 z :=
-    (isOpen_lt continuous_const Complex.continuous_re).mem_nhds (by change z.re / 2 < z.re; linarith)
+    (isOpen_lt continuous_const continuous_re).mem_nhds (by change z.re / 2 < z.re; linarith)
   have hB : Integrable B (volume.restrict (Ioi 0)) := by
     change IntegrableOn B (Ioi 0)
     have hs' : -1 < s.re + 1 := by linarith
@@ -62,8 +64,8 @@ theorem differentiable_laplace_power (s : ℂ) (hs : -1 < s.re) :
     change 0 < r at hr
     change z.re / 2 < w.re at hw
     unfold B D F
-    rw [norm_mul, norm_mul, Complex.norm_cpow_eq_rpow_re_of_pos hr,
-      Complex.norm_exp, norm_neg, Complex.norm_real, Real.norm_of_nonneg hr.le,
+    rw [norm_mul, norm_mul, norm_cpow_eq_rpow_re_of_pos hr,
+      norm_exp, norm_neg, norm_real, Real.norm_of_nonneg hr.le,
       Real.rpow_add hr, Real.rpow_one]
     rw [mul_right_comm]
     gcongr
@@ -79,22 +81,22 @@ theorem differentiable_laplace_power (s : ℂ) (hs : -1 < s.re) :
     hdiff).2.differentiableAt.differentiableWithinAt
 
 theorem laplace_power (s z : ℂ) (hs : -1 < s.re) (hz : 0 < z.re) :
-    ∫ r : ℝ in Ioi 0, (r : ℂ) ^ s * Complex.exp (-(z * r)) =
+    ∫ r : ℝ in Ioi 0, (r : ℂ) ^ s * exp (-(z * r)) =
       z ^ (-(s + 1)) * Complex.Gamma (s + 1) := by
   let F : ℂ → ℂ := fun w =>
-    ∫ r : ℝ in Ioi 0, (r : ℂ) ^ s * Complex.exp (-(w * r))
+    ∫ r : ℝ in Ioi 0, (r : ℂ) ^ s * exp (-(w * r))
   let G : ℂ → ℂ := fun w => w ^ (-(s + 1)) * Complex.Gamma (s + 1)
   have hF : AnalyticOnNhd ℂ F rightHalf :=
     (differentiable_laplace_power s hs).analyticOnNhd isOpen_rightHalf
   have hG : AnalyticOnNhd ℂ G rightHalf := by
     intro w hw
     change 0 < w.re at hw
-    have hslit : w ∈ Complex.slitPlane := Or.inl hw
+    have hslit : w ∈ slitPlane := Or.inl hw
     exact (analyticAt_id.cpow analyticAt_const hslit).mul analyticAt_const
   have hreal (r : ℝ) (hr : 0 < r) : F r = G r := by
     have hsp : 0 < (s + 1).re := by simp; linarith
-    have h := Complex.integral_cpow_mul_exp_neg_mul_Ioi hsp hr
-    rw [one_div, Complex.inv_cpow_ofReal_nonneg hr.le, ← Complex.cpow_neg] at h
+    have h := integral_cpow_mul_exp_neg_mul_Ioi hsp hr
+    rw [one_div, inv_cpow_ofReal_nonneg hr.le, ← cpow_neg] at h
     simpa [F, G] using h
   have hclosure : (1 : ℂ) ∈ closure ({w | F w = G w} \ {1}) := by
     let : (𝓝[>] (0 : ℝ)).NeBot := nhdsWithin_Ioi_neBot le_rfl
@@ -109,14 +111,13 @@ theorem laplace_power (s z : ℂ) (hs : -1 < s.re) (hz : 0 < z.re) :
   exact hF.eqOn_of_preconnected_of_mem_closure hG convex_rightHalf.isPreconnected
     (by change 0 < (1 : ℂ).re; simp) hclosure hz
 
-
 abbrev E2 := EuclideanSpace ℝ (Fin 2)
 abbrev E3 := OMA.S_mo_341476.E
 
 theorem slice (g : ℝ → ℂ) (t : ℝ) :
     (∫ y : E2, g (Real.sqrt (t ^ 2 + ‖y‖ ^ 2))) =
       (2 * Real.pi : ℝ) • ∫ r in Ioi |t|, r • g r := by
-  rw [MeasureTheory.integral_fun_norm_addHaar (volume : Measure E2) (fun r => g (Real.sqrt (t ^ 2 + r ^ 2)))]
+  rw [integral_fun_norm_addHaar (volume : Measure E2) (fun r => g (Real.sqrt (t ^ 2 + r ^ 2)))]
   have hdim : Module.finrank ℝ E2 = 2 := by simp [E2]
   rw [hdim, measureReal_def, EuclideanSpace.volume_ball_fin_two]
   norm_num only [one_pow, pow_one, mul_one, ENNReal.toReal_ofReal Real.pi_nonneg, two_nsmul]
@@ -185,13 +186,13 @@ theorem slice (g : ℝ → ℂ) (t : ℝ) :
 theorem slice_swap (g : ℝ → ℂ) (hg : Measurable g)
     (hi : IntegrableOn (fun r : ℝ => (r ^ 2 : ℝ) • g r) (Ioi 0))
     (s : ℝ) :
-    (∫ t : ℝ, Complex.exp (-Complex.I * s * t) *
+    (∫ t : ℝ, exp (-Complex.I * s * t) *
         (∫ r in Ioi |t|, (r : ℂ) * g r)) =
       ∫ r in Ioi (0 : ℝ), (r : ℂ) * g r *
-        (∫ t in Ioo (-r) r, Complex.exp (-Complex.I * s * t)) := by
+        (∫ t in Ioo (-r) r, exp (-Complex.I * s * t)) := by
   let ν : Measure ℝ := volume.restrict (Ioi 0)
   let F : ℝ × ℝ → ℂ := fun p =>
-    if |p.1| < p.2 then Complex.exp (-Complex.I * s * p.1) * (p.2 : ℂ) * g p.2 else 0
+    if |p.1| < p.2 then exp (-Complex.I * s * p.1) * (p.2 : ℂ) * g p.2 else 0
   have hF : Measurable F := by
     apply Measurable.ite
     · exact measurableSet_lt (continuous_abs.measurable.comp measurable_fst) measurable_snd
@@ -202,8 +203,8 @@ theorem slice_swap (g : ℝ → ℂ) (hg : Measurable g)
     funext t
     have hcond : |t| < r ↔ t ∈ Ioo (-r) r := abs_lt
     by_cases h : |t| < r
-    · simp [F, h, hcond.mp h, Complex.norm_exp, Complex.mul_re,
-        Complex.mul_im, Complex.norm_real, abs_of_pos hr]
+    · simp [F, h, hcond.mp h, norm_exp, Complex.mul_re,
+        mul_im, norm_real, abs_of_pos hr]
     · simp [F, h, (not_congr hcond).mp h]
   have hFint : Integrable F (volume.prod ν) := by
     rw [integrable_prod_iff' hF.aestronglyMeasurable]
@@ -233,7 +234,7 @@ theorem slice_swap (g : ℝ → ℂ) (hg : Measurable g)
         ← integral_indicator measurableSet_Ioi]
       apply integral_congr_ae
       filter_upwards [] with r
-      by_cases h : |t| < r <;> simp [F, h, Set.indicator_of_mem, mul_assoc]
+      by_cases h : |t| < r <;> simp [F, h, indicator_of_mem, mul_assoc]
     _ = ∫ r : ℝ, (∫ t : ℝ, F (t,r)) ∂ν := integral_integral_swap hFint
     _ = _ := by
       apply setIntegral_congr_fun measurableSet_Ioi
@@ -292,8 +293,8 @@ theorem cylindrical_coordinates (ξ : E3) :
 
 theorem integral_cylinder (g : ℝ → ℂ) (hg : Measurable g)
     (h : Integrable (fun x : E3 => g ‖x‖)) (ξ : E3) (a : ℝ) :
-    (∫ x : E3, Complex.exp (-Complex.I * a * ⟪ξ, x⟫_ℝ) * g ‖x‖) =
-      (2 * Real.pi : ℝ) • ∫ t : ℝ, Complex.exp (-Complex.I * (a * ‖ξ‖) * t) *
+    (∫ x : E3, exp (-Complex.I * a * ⟪ξ, x⟫_ℝ) * g ‖x‖) =
+      (2 * Real.pi : ℝ) • ∫ t : ℝ, exp (-Complex.I * (a * ‖ξ‖) * t) *
          (∫ r in Ioi |t|, (r : ℂ) * g r) := by
   obtain ⟨e, he⟩ := cylindrical_coordinates ξ
   rw [← e.measurePreserving.integral_comp e.toMeasurableEquiv.measurableEmbedding]
@@ -306,29 +307,29 @@ theorem integral_cylinder (g : ℝ → ℂ) (hg : Measurable g)
     have hp : ‖p.1‖ ^ 2 = p.1 ^ 2 := by rw [Real.norm_eq_abs, sq_abs]
     simpa [q] using congrArg (fun x : ℝ => Real.sqrt (x + ‖p.2‖ ^ 2)) hp
   have hprod : Integrable (fun p : ℝ × E2 =>
-      Complex.exp (-Complex.I * (a * ‖ξ‖) * p.1) *
+      exp (-Complex.I * (a * ‖ξ‖) * p.1) *
       g (Real.sqrt (p.1 ^ 2 + ‖p.2‖ ^ 2))) := by
     have hg0 : Integrable (fun p : ℝ × E2 => g ‖e (q p)‖) := by
       exact hq.integrable_comp_of_integrable (e.measurePreserving.integrable_comp_of_integrable h)
     apply hg0.mono
     · exact (by fun_prop : Measurable (fun p : ℝ × E2 =>
-        Complex.exp (-Complex.I * (a * ‖ξ‖) * p.1) *
+        exp (-Complex.I * (a * ‖ξ‖) * p.1) *
           g (Real.sqrt (p.1 ^ 2 + ‖p.2‖ ^ 2)))).aestronglyMeasurable
     · filter_upwards [] with p
-      rw [LinearIsometryEquiv.norm_map, hnorm, norm_mul, Complex.norm_exp]
-      simp [Complex.mul_re, Complex.mul_im]
+      rw [LinearIsometryEquiv.norm_map, hnorm, norm_mul, norm_exp]
+      simp [Complex.mul_re, mul_im]
   have hL :
-      (∫ p : ℝ × E2, Complex.exp (-I * a * ↑(‖ξ‖ * (q p).fst)) * g ‖q p‖) =
-      ∫ p : ℝ × E2, Complex.exp (-I * ↑(a * ‖ξ‖) * p.1) *
+      (∫ p : ℝ × E2, exp (-I * a * ↑(‖ξ‖ * (q p).fst)) * g ‖q p‖) =
+      ∫ p : ℝ × E2, exp (-I * ↑(a * ‖ξ‖) * p.1) *
         g (Real.sqrt (p.1 ^ 2 + ‖p.2‖ ^ 2)) := by
     apply integral_congr_ae
     filter_upwards [] with p
     rw [hnorm]
     simp [q, mul_assoc, mul_left_comm, mul_comm]
   rw [hL]
-  change (∫ p : ℝ × E2, Complex.exp (-I * ↑(a * ‖ξ‖) * p.1) *
+  change (∫ p : ℝ × E2, exp (-I * ↑(a * ‖ξ‖) * p.1) *
         g (Real.sqrt (p.1 ^ 2 + ‖p.2‖ ^ 2)) ∂((volume : Measure ℝ).prod volume)) = _
-  simp only [Complex.ofReal_mul]
+  simp only [ofReal_mul]
   rw [integral_prod _ (show Integrable _ ((volume : Measure ℝ).prod volume) from hprod)]
   simp_rw [integral_const_mul, slice, real_smul, ← mul_assoc]
   rw [← integral_const_mul]
@@ -339,32 +340,32 @@ theorem integral_cylinder (g : ℝ → ℂ) (hg : Measurable g)
   ring
 
 theorem angular_scale (s r : ℝ) (hr : 0 < r) :
-    (∫ t in Ioo (-r) r, Complex.exp (-I * s * t)) =
-      r • ∫ u in Ioo (-1 : ℝ) 1, Complex.exp (-I * s * u * r) := by
+    (∫ t in Ioo (-r) r, exp (-I * s * t)) =
+      r • ∫ u in Ioo (-1 : ℝ) 1, exp (-I * s * u * r) := by
   simp only [← integral_Ioc_eq_integral_Ioo, ← intervalIntegral.integral_of_le
     (show -r ≤ r by linarith), ← intervalIntegral.integral_of_le (show (-1 : ℝ) ≤ 1 by norm_num)]
   have h := intervalIntegral.smul_integral_comp_mul_right
-    (fun t : ℝ => Complex.exp (-I * s * t)) r (a := -1) (b := 1)
+    (fun t : ℝ => exp (-I * s * t)) r (a := -1) (b := 1)
   simpa [mul_assoc] using h.symm
 
 theorem radial_spherical (g : ℝ → ℂ) (hg : Measurable g)
     (hi : IntegrableOn (fun r : ℝ => (r ^ 2 : ℝ) • g r) (Ioi 0))
     (h : Integrable (fun x : E3 => g ‖x‖)) (ξ : E3) (a : ℝ) :
-    (∫ x : E3, Complex.exp (-Complex.I * a * ⟪ξ, x⟫_ℝ) * g ‖x‖) =
+    (∫ x : E3, exp (-Complex.I * a * ⟪ξ, x⟫_ℝ) * g ‖x‖) =
       (2 * Real.pi : ℝ) • ∫ u in Ioo (-1 : ℝ) 1, ∫ r in Ioi (0 : ℝ),
-        (r ^ 2 : ℝ) • g r * Complex.exp (-I * (a * ‖ξ‖) * u * r) := by
+        (r ^ 2 : ℝ) • g r * exp (-I * (a * ‖ξ‖) * u * r) := by
   rw [integral_cylinder g hg h ξ a]
-  simp only [← Complex.ofReal_mul]
+  simp only [← ofReal_mul]
   rw [slice_swap g hg hi (a * ‖ξ‖)]
   congr 1
   set s := a * ‖ξ‖
   let F : ℝ × ℝ → ℂ := fun p =>
-    (p.1 ^ 2 : ℝ) • g p.1 * Complex.exp (-I * s * p.2 * p.1)
+    (p.1 ^ 2 : ℝ) • g p.1 * exp (-I * s * p.2 * p.1)
   have hF : Measurable F := by unfold F; fun_prop
   let μ : Measure ℝ := volume.restrict (Ioi 0)
   let ν : Measure ℝ := volume.restrict (Ioo (-1) 1)
   have hn (r u : ℝ) : ‖F (r,u)‖ = ‖(r ^ 2 : ℝ) • g r‖ := by
-    simp [F, Complex.norm_exp, Complex.mul_re, Complex.mul_im]
+    simp [F, norm_exp, Complex.mul_re, mul_im]
   have hFi : Integrable F (μ.prod ν) := by
     rw [integrable_prod_iff hF.aestronglyMeasurable]
     constructor
@@ -383,7 +384,7 @@ theorem radial_spherical (g : ℝ → ℂ) (hg : Measurable g)
       rw [angular_scale s r hr, real_smul, ← mul_assoc, ← integral_const_mul]
       apply setIntegral_congr_fun measurableSet_Ioo
       intro u _
-      simp [F, real_smul, pow_two, Complex.ofReal_mul, mul_assoc, mul_left_comm, mul_comm]
+      simp [F, real_smul, pow_two, ofReal_mul, mul_assoc, mul_left_comm, mul_comm]
     _ = ∫ u : ℝ, (∫ r : ℝ, F (r,u) ∂μ) ∂ν := integral_integral_swap hFi
     _ = _ := rfl
 
@@ -391,23 +392,23 @@ noncomputable def phaseDen (ε s u : ℝ) : ℂ :=
   (ε : ℂ) - I * (1 - (s : ℂ) * u)
 
 noncomputable def dampingFamily (ε : ℝ) (z : ℂ) (r : ℝ) : ℂ :=
-  (2 - z) * Complex.exp ((I - (ε : ℂ)) * r) * (r : ℂ) ^ (-z)
+  (2 - z) * exp ((I - (ε : ℂ)) * r) * (r : ℂ) ^ (-z)
 
 theorem measurable_dampingFamily (ε : ℝ) (z : ℂ) :
     Measurable (dampingFamily ε z) := by unfold dampingFamily; fun_prop
 
 theorem re_phaseDen (ε s u : ℝ) : (phaseDen ε s u).re = ε := by
-  simp [phaseDen, Complex.sub_re, Complex.mul_re, Complex.sub_im, Complex.mul_im]
+  simp [phaseDen, sub_re, Complex.mul_re, sub_im, mul_im]
 
 theorem dampingFamily_power (ε : ℝ) (z : ℂ) (s u r : ℝ) (hr : 0 < r) :
-    (r ^ 2 : ℝ) • dampingFamily ε z r * Complex.exp (-I * s * u * r) =
-      (2 - z) * ((r : ℂ) ^ ((2 : ℂ) - z) * Complex.exp (-(phaseDen ε s u * r))) := by
+    (r ^ 2 : ℝ) • dampingFamily ε z r * exp (-I * s * u * r) =
+      (2 - z) * ((r : ℂ) ^ ((2 : ℂ) - z) * exp (-(phaseDen ε s u * r))) := by
   unfold dampingFamily
-  rw [real_smul, Complex.ofReal_pow, sub_eq_add_neg (2 : ℂ), Complex.cpow_add _ _
-    (Complex.ofReal_ne_zero.mpr hr.ne'), Complex.cpow_two]
-  have he : Complex.exp (-(phaseDen ε s u * r)) =
-      Complex.exp ((I - (ε : ℂ)) * r) * Complex.exp (-I * s * u * r) := by
-    rw [← Complex.exp_add]
+  rw [real_smul, ofReal_pow, sub_eq_add_neg (2 : ℂ), cpow_add _ _
+    (ofReal_ne_zero.mpr hr.ne'), cpow_two]
+  have he : exp (-(phaseDen ε s u * r)) =
+      exp ((I - (ε : ℂ)) * r) * exp (-I * s * u * r) := by
+    rw [← exp_add]
     congr 1
     unfold phaseDen
     ring
@@ -424,15 +425,15 @@ theorem integrable_rsq_dampingFamily (ε : ℝ) (z : ℂ) (hε : 0 < ε) (hz : z
   have hp := dampingFamily_power ε z 0 0 r hr
   simpa using hp.symm
 
-theorem integrable_dampingFamily (ε : ℝ) (z : ℂ) (hε : 0 < ε) (hz : z.re < 3) :
+theorem integrable_dampingFamily (ε : ℝ) (z : ℂ) (hε : 0 < ε) (hz : z.re < 3 := by linarith) :
     Integrable (fun x : E3 => dampingFamily ε z ‖x‖) := by
-  rw [MeasureTheory.integrable_fun_norm_addHaar (volume : Measure E3)
+  rw [integrable_fun_norm_addHaar (volume : Measure E3)
     (f := dampingFamily ε z)]
   have hdim : Module.finrank ℝ E3 = 3 := by simp [E3, OMA.S_mo_341476.E]
   simpa [hdim] using integrable_rsq_dampingFamily ε z hε hz
 
 theorem dampingFourier (ε : ℝ) (z : ℂ) (hε : 0 < ε) (hz : z.re < 3) (ξ : E3) (a : ℝ) :
-    (∫ x : E3, Complex.exp (-Complex.I * a * ⟪ξ, x⟫_ℝ) * dampingFamily ε z ‖x‖) =
+    (∫ x : E3, exp (-Complex.I * a * ⟪ξ, x⟫_ℝ) * dampingFamily ε z ‖x‖) =
       (2 * Real.pi : ℝ) •
         ((2 - z) * Complex.Gamma (3 - z) *
           (∫ u in Ioo (-1 : ℝ) 1, phaseDen ε (a * ‖ξ‖) u ^ (z - 3))) := by
@@ -445,17 +446,17 @@ theorem dampingFourier (ε : ℝ) (z : ℂ) (hε : 0 < ε) (hz : z.re < 3) (ξ :
   dsimp only
   calc
     _ = (2 - z) * (∫ r in Ioi (0 : ℝ), (r : ℂ) ^ (2 - z) *
-          Complex.exp (-(phaseDen ε (a * ‖ξ‖) u * r))) := by
+          exp (-(phaseDen ε (a * ‖ξ‖) u * r))) := by
       rw [← integral_const_mul]
       apply setIntegral_congr_fun measurableSet_Ioi
       intro r hr
-      simpa only [Complex.ofReal_mul] using dampingFamily_power ε z (a * ‖ξ‖) u r hr
+      simpa only [ofReal_mul] using dampingFamily_power ε z (a * ‖ξ‖) u r hr
     _ = _ := by
       rw [laplace_power _ _ (by simp; linarith) (by rwa [re_phaseDen])]
       have he : (2 : ℂ) - z + 1 = 3 - z := by ring
       rw [he, neg_sub]; ring
 
-theorem phaseDen_slit (ε s u : ℝ) (hε : 0 < ε) : phaseDen ε s u ∈ Complex.slitPlane :=
+theorem phaseDen_slit (ε s u : ℝ) (hε : 0 < ε) : phaseDen ε s u ∈ slitPlane :=
   Or.inl (by rwa [re_phaseDen])
 
 theorem continuous_phasePow (ε s : ℝ) (z : ℂ) (hε : 0 < ε) :
@@ -477,27 +478,27 @@ theorem phase_deriv (ε s : ℝ) (z : ℂ) (hε : 0 < ε) (u : ℝ) :
 
 theorem norm_phasePow (ε s u : ℝ) (z : ℂ) (hε : 0 < ε) :
     ‖phaseDen ε s u ^ z‖ ≤ ‖phaseDen ε s u‖ ^ z.re * Real.exp (Real.pi * |z.im|) := by
-  have hn : phaseDen ε s u ≠ 0 := Complex.slitPlane_ne_zero (phaseDen_slit ε s u hε)
-  rw [Complex.norm_cpow_of_ne_zero hn z, div_eq_mul_inv, ← Real.exp_neg]
+  have hn : phaseDen ε s u ≠ 0 := slitPlane_ne_zero (phaseDen_slit ε s u hε)
+  rw [norm_cpow_of_ne_zero hn z, div_eq_mul_inv, ← Real.exp_neg]
   gcongr
   calc
     -((phaseDen ε s u).arg * z.im) ≤ |(phaseDen ε s u).arg * z.im| := neg_le_abs _
     _ = |(phaseDen ε s u).arg| * |z.im| := abs_mul _ _
-    _ ≤ _ := mul_le_mul_of_nonneg_right (Complex.abs_arg_le_pi _) (abs_nonneg _)
+    _ ≤ _ := mul_le_mul_of_nonneg_right (abs_arg_le_pi _) (abs_nonneg _)
 
 theorem norm_gamma_on_unit_vertical (t : ℝ) :
     ‖Complex.Gamma (1 - I * (t : ℂ))‖ ≤ 1 := by
   rw [Complex.Gamma_eq_integral (by simp [Complex.mul_re] : 0 < (1 - I * (t : ℂ)).re)]
   apply (norm_integral_le_integral_norm _).trans
   have hnorm : (∫ r in Ioi (0 : ℝ), ‖(r : ℂ) ^ (1 - I * (t : ℂ) - 1) *
-      Complex.exp (-(r : ℂ))‖) = ∫ r in Ioi (0 : ℝ), Real.exp (-r) := by
+      exp (-(r : ℂ))‖) = ∫ r in Ioi (0 : ℝ), Real.exp (-r) := by
     apply setIntegral_congr_fun measurableSet_Ioi
     intro r hr
     dsimp only
-    rw [norm_mul, Complex.norm_cpow_eq_rpow_re_of_pos hr, Complex.norm_exp]
+    rw [norm_mul, norm_cpow_eq_rpow_re_of_pos hr, norm_exp]
     simp [Complex.mul_re]
-  simp_rw [Complex.ofReal_exp, Complex.ofReal_neg,
-    mul_comm (Complex.exp _)]
+  simp_rw [ofReal_exp, ofReal_neg,
+    mul_comm (exp _)]
   rw [hnorm]
   simpa using (le_of_eq (integral_exp_neg_Ioi 0))
 
@@ -506,12 +507,12 @@ theorem phase_mean_bound (ε s t : ℝ) (hε : 0 < ε) (hs : 0 ≤ s) :
       (∫ u in Ioo (-1 : ℝ) 1, phaseDen ε s u ^ (I * (t : ℂ) - 1))‖ ≤
         4 * (1 + |t|) * Real.exp (Real.pi * |t|) := by
   by_cases hsmall : s ≤ 1 / 2
-  · rw [norm_mul, norm_neg, norm_mul, Complex.norm_I, one_mul, Complex.norm_real,
+  · rw [norm_mul, norm_neg, norm_mul, norm_I, one_mul, norm_real,
       Real.norm_eq_abs]
     have hp (u : ℝ) (hu : u ∈ Ioo (-1 : ℝ) 1) : (1 / 2 : ℝ) ≤ ‖phaseDen ε s u‖ := by
       have him : (phaseDen ε s u).im = -(1 - s * u) := by
-        simp [phaseDen, Complex.sub_re, Complex.mul_re, Complex.sub_im, Complex.mul_im]
-      apply le_trans _ (Complex.abs_im_le_norm _)
+        simp [phaseDen, sub_re, Complex.mul_re, sub_im, mul_im]
+      apply le_trans _ (abs_im_le_norm _)
       rw [him, abs_neg]
       have hu' := hu.2
       have huv : s * u ≤ s := by simpa using mul_le_mul_of_nonneg_left hu'.le hs
@@ -519,9 +520,9 @@ theorem phase_mean_bound (ε s t : ℝ) (hε : 0 < ε) (hs : 0 ≤ s) :
     have hn (u : ℝ) (hu : u ∈ Ioo (-1 : ℝ) 1) :
         ‖phaseDen ε s u ^ (I * (t : ℂ) - 1)‖ ≤ 2 * Real.exp (Real.pi * |t|) := by
       apply (norm_phasePow ε s u _ hε).trans
-      simp only [Complex.sub_re, Complex.sub_im, Complex.mul_re, Complex.mul_im,
-        Complex.I_re, Complex.I_im, Complex.ofReal_re, Complex.ofReal_im, Complex.one_re,
-        Complex.one_im, zero_mul, one_mul, mul_zero, sub_zero, zero_sub, zero_add]
+      simp only [sub_re, sub_im, Complex.mul_re, mul_im,
+        Complex.I_re, Complex.I_im, Complex.ofReal_re, Complex.ofReal_im, one_re,
+        one_im, zero_mul, one_mul, mul_zero, sub_zero, zero_sub, zero_add]
       rw [Real.rpow_neg_one]
       gcongr
       simpa using (inv_le_inv₀ (lt_of_lt_of_le (by norm_num : (0 : ℝ) < 1 / 2) (hp u hu))
@@ -554,18 +555,18 @@ theorem phase_mean_bound (ε s t : ℝ) (hε : 0 < ε) (hs : 0 ≤ s) :
         convert phase_deriv ε s p hε u using 1 <;> first | rfl | ring
       · exact (continuous_const.mul (continuous_phasePow ε s (p - 1) hε)).intervalIntegrable ..
     have ha (u : ℝ) : ‖phaseDen ε s u ^ p‖ ≤ Real.exp (Real.pi * |t|) := by
-      simpa [p, Complex.mul_re, Complex.mul_im] using norm_phasePow ε s u p hε
+      simpa [p, Complex.mul_re, mul_im] using norm_phasePow ε s u p hε
     have hd : ‖p * (I * (s : ℂ)) * V‖ ≤ 2 * Real.exp (Real.pi * |t|) := by
       rw [hFTC]
       exact (norm_sub_le _ _).trans (by linarith [ha 1, ha (-1)])
-    simp only [norm_mul, Complex.norm_I, Complex.norm_real, Real.norm_eq_abs,
+    simp only [norm_mul, norm_I, norm_real, Real.norm_eq_abs,
       abs_of_pos hs', one_mul] at hd
     change ‖-p * V‖ ≤ _
     rw [norm_mul, norm_neg]
     have he : ‖p‖ * ‖V‖ ≤ 4 * Real.exp (Real.pi * |t|) := by
       have hm : 0 ≤ ‖p‖ * ‖V‖ := by positivity
       dsimp only [p] at hd hm ⊢
-      simp only [norm_mul, Complex.norm_I, Complex.norm_real, Real.norm_eq_abs, one_mul] at hd hm ⊢
+      simp only [norm_mul, norm_I, norm_real, Real.norm_eq_abs, one_mul] at hd hm ⊢
       nlinarith [mul_nonneg (show 0 ≤ s - 1/2 by linarith) hm]
     exact he.trans (by nlinarith [Real.exp_pos (Real.pi * |t|), abs_nonneg t])
 
@@ -575,11 +576,11 @@ theorem damping_fourier_endpoint (ε : ℝ) (z : ℂ) (hε : 0 < ε) (hz : z.re 
     ‖𝓕 (fun x : E3 => dampingFamily ε z ‖x‖) ξ‖ ≤
       (8 * Real.pi) * (1 + |z.im|) * Real.exp (Real.pi * |z.im|) := by
   have ha : z = (2 : ℂ) + I * (z.im : ℂ) := by
-    apply Complex.ext <;> simp [hz, Complex.mul_re, Complex.mul_im]
+    apply Complex.ext <;> simp [hz, Complex.mul_re, mul_im]
   rw [Real.fourier_eq']
-  have he : (∫ v : E3, Complex.exp ((↑(-2 * Real.pi * ⟪v, ξ⟫_ℝ) * I)) •
+  have he : (∫ v : E3, exp ((↑(-2 * Real.pi * ⟪v, ξ⟫_ℝ) * I)) •
         dampingFamily ε z ‖v‖) =
-      ∫ v : E3, Complex.exp (-I * ↑(2 * Real.pi) * ⟪ξ, v⟫_ℝ) * dampingFamily ε z ‖v‖ := by
+      ∫ v : E3, exp (-I * ↑(2 * Real.pi) * ⟪ξ, v⟫_ℝ) * dampingFamily ε z ‖v‖ := by
     apply integral_congr_ae
     filter_upwards [] with v
     rw [smul_eq_mul, real_inner_comm v ξ]
@@ -607,8 +608,8 @@ theorem ae_fourier_L2 (f : E3 → ℂ) (hi : Integrable f) (h2 : MemLp f 2 volum
   refine ae_eq_of_integral_contDiff_smul_eq hA hF ?_
   intro g hg hs
   have hg' : ContDiff ℝ (↑(⊤ : ℕ∞)) (fun x => ((g x : ℝ) : ℂ)) :=
-    Complex.ofRealCLM.contDiff.comp hg
-  let G : 𝓢(E3, ℂ) := (hs.comp_left (g := Complex.ofReal) (by simp)).toSchwartzMap hg'
+    ofRealCLM.contDiff.comp hg
+  let G : 𝓢(E3, ℂ) := (hs.comp_left (g := ofReal) (by simp)).toSchwartzMap hg'
   have he := congrArg (fun T : 𝓢'(E3, ℂ) => T G)
     (MeasureTheory.Lp.fourier_toTemperedDistribution_eq (h2.toLp f))
   change (𝓕 (((h2.toLp f) : Lp ℂ 2 (volume : Measure E3)) : 𝓢'(E3, ℂ))) G =
@@ -645,7 +646,7 @@ noncomputable abbrev conv (K f : E3 → ℂ) : E3 → ℂ :=
 theorem pointwise_conv_le (K f : E3 → ℂ) (x : E3) (B : ℝ) (hB : 0 ≤ B)
     (hK : Integrable K) (hf : ∀ y, ‖f y‖ ≤ B) :
     ‖conv K f x‖ ≤ B * (∫ y, ‖K y‖) := by
-  rw [conv, MeasureTheory.convolution_def]
+  rw [conv, convolution_def]
   apply (norm_integral_le_integral_norm _).trans
   rw [← integral_const_mul]
   apply integral_mono_of_nonneg (Filter.Eventually.of_forall fun _ => norm_nonneg _)
@@ -692,28 +693,28 @@ theorem l2_conv_le (K f : E3 → ℂ) (hK : Integrable K) (hf : Integrable f)
 theorem exponential_integral_differentiable {X : Type} [MeasurableSpace X]
     (μ : Measure X) (b : X → ℂ) (c : X → ℝ) (hb : Measurable b) (hc : Measurable c)
     {l u : ℝ}
-    (hl : Integrable (fun x => b x * Complex.exp (c x * (l : ℂ))) μ)
-    (hu : Integrable (fun x => b x * Complex.exp (c x * (u : ℂ))) μ) :
-    DifferentiableOn ℂ (fun z : ℂ => ∫ x, b x * Complex.exp (c x * z) ∂μ)
+    (hl : Integrable (fun x => b x * exp (c x * (l : ℂ))) μ)
+    (hu : Integrable (fun x => b x * exp (c x * (u : ℂ))) μ) :
+    DifferentiableOn ℂ (fun z : ℂ => ∫ x, b x * exp (c x * z) ∂μ)
       {z : ℂ | l < z.re ∧ z.re < u} := by
   intro z hz
   obtain ⟨hzl, hzu⟩ : l < z.re ∧ z.re < u := hz
   let d := min (z.re - l) (u - z.re) / 2
   have hd : 0 < d := half_pos (lt_min (sub_pos.mpr hzl) (sub_pos.mpr hzu))
-  let F := fun (w : ℂ) (x : X) => b x * Complex.exp (c x * w)
+  let F := fun (w : ℂ) (x : X) => b x * exp (c x * w)
   let D := fun (w : ℂ) (x : X) => F w x * (c x : ℂ)
   let A := fun x => ‖F l x‖ + ‖F u x‖
   have hA : Integrable A μ := hl.norm.add hu.norm
   have hF (w : ℂ) : Measurable (F w) := by unfold F; fun_prop
   have hD (w : ℂ) : Measurable (D w) := by unfold D; fun_prop
   have hN (w : ℂ) (x : X) : ‖F w x‖ = ‖b x‖ * Real.exp (w.re * c x) := by
-    simp [F, Complex.norm_exp, Complex.mul_re, mul_comm]
-  have hmax (w : ℂ) (hw : w ∈ Metric.ball z d) :
+    simp [F, norm_exp, Complex.mul_re, mul_comm]
+  have hmax (w : ℂ) (hw : w ∈ ball z d) :
       ∀ x : X, Real.exp (w.re * c x + d * |c x|) ≤
         Real.exp (l * c x) + Real.exp (u * c x) := by
     have hw' : |(w - z).re| < d :=
-      (Complex.abs_re_le_norm _).trans_lt (by simpa [Metric.mem_ball, dist_eq_norm] using hw)
-    simp only [Complex.sub_re, abs_lt] at hw'
+      (abs_re_le_norm _).trans_lt (by simpa [mem_ball, dist_eq_norm] using hw)
+    simp only [sub_re, abs_lt] at hw'
     have hd1 : d + d ≤ z.re - l :=
       by dsimp only [d]; linarith [min_le_left (z.re - l) (u - z.re)]
     have hd2 : d + d ≤ u - z.re :=
@@ -727,9 +728,9 @@ theorem exponential_integral_differentiable {X : Type} [MeasurableSpace X]
       rw [abs_of_nonpos h', mul_neg, ← sub_eq_add_neg, ← sub_mul]
       exact (Real.exp_le_exp.mpr (mul_le_mul_of_nonpos_right (by linarith) h')).trans
         (le_add_of_nonneg_right (Real.exp_nonneg _))
-  have hbound (w : ℂ) (hw : w ∈ Metric.ball z d) (x : X) : ‖D w x‖ ≤ d⁻¹ * A x := by
+  have hbound (w : ℂ) (hw : w ∈ ball z d) (x : X) : ‖D w x‖ ≤ d⁻¹ * A x := by
     dsimp only [D]
-    rw [norm_mul, hN, Complex.norm_real, Real.norm_eq_abs]
+    rw [norm_mul, hN, norm_real, Real.norm_eq_abs]
     have hc0 : |c x| ≤ d⁻¹ * Real.exp (d * |c x|) := by
       rw [inv_mul_eq_div, le_div_iff₀ hd]
       linarith [Real.add_one_le_exp (d * |c x|)]
@@ -750,11 +751,11 @@ theorem exponential_integral_differentiable {X : Type} [MeasurableSpace X]
     rw [hN, hN, hN, Complex.ofReal_re, Complex.ofReal_re, ← mul_add]
     gcongr
     exact (Real.exp_le_exp.mpr (le_add_of_nonneg_right (mul_nonneg hd.le (abs_nonneg _)))).trans
-      (hmax z (Metric.mem_ball_self hd) x)
+      (hmax z (mem_ball_self hd) x)
   have hdiff (w : ℂ) (x : X) : HasDerivAt (F · x) (D w x) w := by
     simpa [D, F, mul_assoc] using
       ((((hasDerivAt_id w).const_mul (c x : ℂ)).cexp).const_mul (b x))
-  exact (hasDerivAt_integral_of_dominated_loc_of_deriv_le (Metric.ball_mem_nhds z hd)
+  exact (hasDerivAt_integral_of_dominated_loc_of_deriv_le (ball_mem_nhds z hd)
     (Filter.Eventually.of_forall fun w => (hF w).aestronglyMeasurable)
     hz_int (hD z).aestronglyMeasurable
     (Filter.Eventually.of_forall fun x w hw => hbound w hw x) (hA.const_mul d⁻¹)
@@ -763,14 +764,14 @@ theorem exponential_integral_differentiable {X : Type} [MeasurableSpace X]
 noncomputable def inputPower (z a : ℂ) : ℂ :=
   a * (‖a‖ : ℂ) ^ ((1 - z) / 3)
 
-theorem norm_inputPower (z a : ℂ) (hz : z.re < 4) :
+theorem norm_inputPower (z a : ℂ) (hz : z.re < 4 := by rw [hz]; norm_num) :
     ‖inputPower z a‖ = ‖a‖ ^ ((4 - z.re) / 3) := by
   by_cases ha : a = 0
   · simp [inputPower, ha, Real.zero_rpow (show (4 - z.re) / 3 ≠ 0 by linarith)]
   · have hp : 0 < ‖a‖ := norm_pos_iff.mpr ha
-    rw [inputPower, norm_mul, Complex.norm_cpow_eq_rpow_re_of_pos hp]
+    rw [inputPower, norm_mul, norm_cpow_eq_rpow_re_of_pos hp]
     have he : ((1 - z) / (3 : ℂ)).re = (1 - z.re) / 3 := by
-      rw [show (3 : ℂ) = ((3 : ℝ) : ℂ) by norm_num, Complex.div_ofReal_re]
+      rw [show (3 : ℂ) = ((3 : ℝ) : ℂ) by norm_num, div_ofReal_re]
       simp
     rw [he, mul_comm, ← Real.rpow_add_one hp.ne']
     congr 1
@@ -778,18 +779,18 @@ theorem norm_inputPower (z a : ℂ) (hz : z.re < 4) :
 
 theorem inputPower_one (a : ℂ) : inputPower 1 a = a := by simp [inputPower]
 
-theorem inputPower_norm_le {z a : ℂ} {B : ℝ} (hz₁ : -2 ≤ z.re) (hz₂ : z.re < 4)
-    (hB : 1 ≤ B) (ha : ‖a‖ ≤ B) : ‖inputPower z a‖ ≤ B ^ 2 := by
+theorem inputPower_norm_le {z a : ℂ} {B : ℝ} (hz₁ : -2 ≤ z.re)
+    (hB : 1 ≤ B) (ha : ‖a‖ ≤ B) (hz₂ : z.re < 4 := by linarith) : ‖inputPower z a‖ ≤ B ^ 2 := by
   rw [norm_inputPower z a hz₂, ← Real.rpow_natCast]
   exact (Real.rpow_le_rpow (norm_nonneg _) ha (by linarith)).trans
     (Real.rpow_le_rpow_of_exponent_le hB (by push_cast; linarith))
 
 noncomputable def rawKernel (ε : ℝ) (z : ℂ) (r : ℝ) : ℂ :=
-  Complex.exp ((I - (ε : ℂ)) * r) * (r : ℂ) ^ (-z)
+  exp ((I - (ε : ℂ)) * r) * (r : ℂ) ^ (-z)
 
 theorem integrable_rawKernel (ε : ℝ) (z : ℂ) (hε : 0 < ε) (hz : z.re < 3) :
     Integrable (fun x : E3 => rawKernel ε z ‖x‖) := by
-  rw [MeasureTheory.integrable_fun_norm_addHaar (volume : Measure E3) (f := rawKernel ε z)]
+  rw [integrable_fun_norm_addHaar (volume : Measure E3) (f := rawKernel ε z)]
   have hdim : Module.finrank ℝ E3 = 3 := by simp [E3, OMA.S_mo_341476.E]
   simp only [hdim, Nat.reduceSub]
   have hi := integrable_laplace_power (2 - z) (phaseDen ε 0 0)
@@ -797,10 +798,10 @@ theorem integrable_rawKernel (ε : ℝ) (z : ℂ) (hε : 0 < ε) (hz : z.re < 3)
   apply hi.congr
   filter_upwards [ae_restrict_mem measurableSet_Ioi] with r hr
   unfold rawKernel
-  rw [real_smul, Complex.ofReal_pow, sub_eq_add_neg (2 : ℂ),
-    Complex.cpow_add _ _ (Complex.ofReal_ne_zero.mpr (ne_of_gt hr)), Complex.cpow_two]
+  rw [real_smul, ofReal_pow, sub_eq_add_neg (2 : ℂ),
+    cpow_add _ _ (ofReal_ne_zero.mpr (ne_of_gt hr)), cpow_two]
   unfold phaseDen
-  simp only [Complex.ofReal_zero, zero_mul, sub_zero, mul_neg, ← neg_mul, neg_sub]
+  simp only [ofReal_zero, zero_mul, sub_zero, mul_neg, ← neg_mul, neg_sub]
   ring
 
 noncomputable abbrev volumePair : Measure (E3 × E3) :=
@@ -836,7 +837,7 @@ theorem pairing_eq_conv {K F G : E3 → ℂ} (hK : Integrable K) (hF : Integrabl
       · intro s hs
         have : φ '' s = (fun p : E3 × E3 => (p.1 + p.2, p.2)) ⁻¹' s := by
           ext p
-          simp [φ, Set.mem_image, Prod.ext_iff, sub_eq_iff_eq_add, and_left_comm, and_assoc]
+          simp [φ, mem_image, Prod.ext_iff, sub_eq_iff_eq_add, and_left_comm, and_assoc]
         rw [this]
         exact hs.preimage ((measurable_fst.add measurable_snd).prodMk measurable_snd))
       T).symm
@@ -845,7 +846,7 @@ theorem pairing_eq_conv {K F G : E3 → ℂ} (hK : Integrable K) (hF : Integrabl
     (∫ p, T (φ p) ∂volumePair) = ∫ x : E3, ∫ y : E3, T (φ (x, y)) :=
       integral_prod (T ∘ φ) (hφ.integrable_comp_of_integrable hI)
     _ = _ := by
-      simp_rw [T, φ, sub_add_cancel, integral_mul_const, conv, MeasureTheory.convolution_eq_swap,
+      simp_rw [T, φ, sub_add_cancel, integral_mul_const, conv, convolution_eq_swap,
         ContinuousLinearMap.mul_apply']
 
 def admissible (f : E3 → ℂ) : Prop :=
@@ -863,7 +864,7 @@ theorem inputPower_measurable (z : ℂ) {f : E3 → ℂ} (hf : Measurable f) :
   fun_prop
 
 theorem inputPower_integrable (z : ℂ) {f : E3 → ℂ} (hf : admissible f)
-    (hz : z.re ≤ 5 / 2) : Integrable (fun x => inputPower z (f x)) := by
+    (hz : z.re ≤ 5 / 2 := by rw [hz]; norm_num) : Integrable (fun x => inputPower z (f x)) := by
   apply (integrable_norm_iff (inputPower_measurable z hf.1).aestronglyMeasurable).mp
   have he : (4 - z.re) / 3 ≥ 1 / 2 := by linarith
   simpa only [norm_inputPower z _ (by linarith : z.re < 4)] using hf.2.2 _ he
@@ -897,19 +898,19 @@ theorem integrand_exponential (ε : ℝ) (z a b : ℂ) (r : ℝ) (hr : 0 < r) :
   by_cases hb : b = 0
   · simp [hb, inputPower]
   simp only [rawKernel, inputPower, neg_zero, cpow_zero, mul_one, sub_zero]
-  rw [cpow_def_of_ne_zero (Complex.ofReal_ne_zero.mpr hr.ne'),
-    cpow_def_of_ne_zero (Complex.ofReal_ne_zero.mpr (norm_ne_zero_iff.mpr ha)),
-    cpow_def_of_ne_zero (Complex.ofReal_ne_zero.mpr (norm_ne_zero_iff.mpr hb)),
-    cpow_def_of_ne_zero (Complex.ofReal_ne_zero.mpr (norm_ne_zero_iff.mpr ha)),
-    cpow_def_of_ne_zero (Complex.ofReal_ne_zero.mpr (norm_ne_zero_iff.mpr hb)),
-    ← Complex.ofReal_log hr.le, ← Complex.ofReal_log (norm_nonneg a),
-    ← Complex.ofReal_log (norm_nonneg b)]
+  rw [cpow_def_of_ne_zero (ofReal_ne_zero.mpr hr.ne'),
+    cpow_def_of_ne_zero (ofReal_ne_zero.mpr (norm_ne_zero_iff.mpr ha)),
+    cpow_def_of_ne_zero (ofReal_ne_zero.mpr (norm_ne_zero_iff.mpr hb)),
+    cpow_def_of_ne_zero (ofReal_ne_zero.mpr (norm_ne_zero_iff.mpr ha)),
+    cpow_def_of_ne_zero (ofReal_ne_zero.mpr (norm_ne_zero_iff.mpr hb)),
+    ← ofReal_log hr.le, ← ofReal_log (norm_nonneg a),
+    ← ofReal_log (norm_nonneg b)]
   push_cast
   simp only [← mul_assoc]
   have hex (x y w : ℂ) :
       cexp (x * -z) * cexp (y * ((1 - z) / 3)) * cexp (w * ((1 - z) / 3)) =
         cexp (y * (1 / 3)) * cexp (w * (1 / 3)) * cexp ((-x - (y + w) / 3) * z) := by
-    simp only [← Complex.exp_add]
+    simp only [← exp_add]
     congr 1
     ring
   calc
@@ -926,8 +927,8 @@ noncomputable def gauss (z : ℂ) : ℂ := cexp ((z - 1) ^ 2)
 
 theorem norm_gauss (z : ℂ) (hz : 0 ≤ z.re ∧ z.re ≤ 2) :
     ‖gauss z‖ ≤ Real.exp (1 - z.im ^ 2) := by
-  rw [gauss, Complex.norm_exp, pow_two, Complex.mul_re]
-  simp only [Complex.sub_re, Complex.one_re, Complex.sub_im, Complex.one_im, sub_zero]
+  rw [gauss, norm_exp, pow_two, Complex.mul_re]
+  simp only [sub_re, one_re, sub_im, one_im, sub_zero]
   apply Real.exp_le_exp.mpr
   nlinarith [mul_nonneg hz.1 (sub_nonneg.mpr hz.2)]
 
@@ -943,10 +944,8 @@ theorem gaussian_growth (t a : ℝ) (ha : 0 ≤ a) :
       apply Real.exp_le_exp.mpr
       nlinarith [sq_nonneg (|t| - (a + 1) / 2), sq_abs t, sq_nonneg (a + 1)]
 
-
-set_option maxHeartbeats 3500000 in
 theorem pairing_integrable (ε : ℝ) {f g : E3 → ℂ} (hε : 0 < ε) (hf : admissible f)
-    (hg : admissible g) {z : ℂ} (hlo : -2 ≤ z.re) (hhi : z.re ≤ 5 / 2) :
+    (hg : admissible g) {z : ℂ} (hlo : -2 ≤ z.re := by norm_num) (hhi : z.re ≤ 5 / 2 := by norm_num) :
     Integrable (fun p : E3 × E3 => rawKernel ε z ‖p.1‖ *
       inputPower z (f p.2) * inputPower z (g (p.1 + p.2))) volumePair := by
   obtain ⟨B, hB, hBg⟩ := hg.2.1
@@ -958,7 +957,7 @@ theorem pairing_integrable (ε : ℝ) {f g : E3 → ℂ} (hε : 0 < ε) (hf : ad
   have hK : Integrable K := integrable_rawKernel ε z hε hz3
   have hF : Integrable F := inputPower_integrable z hf hhi
   have hG : Measurable G := inputPower_measurable z hg.1
-  have hGB (x : E3) : ‖G x‖ ≤ B ^ 2 := inputPower_norm_le hlo hz4 hB (hBg x)
+  have hGB (x : E3) : ‖G x‖ ≤ B ^ 2 := inputPower_norm_le hlo hB (hBg x) hz4
   change Integrable (fun p : E3 × E3 => K p.1 * F p.2 * G (p.1 + p.2)) volumePair
   exact @integrable_pairing K F G hK hF hG (B ^ 2) (sq_nonneg B) hGB
 
@@ -966,7 +965,7 @@ theorem exponential_integrand_bound {X : Type} (b : X → ℂ) (c : X → ℝ)
     {l u : ℝ} {z : ℂ} (hl : l ≤ z.re) (hu : z.re ≤ u) (x : X) :
     ‖b x * cexp (c x * z)‖ ≤
       ‖b x * cexp (c x * (l : ℂ))‖ + ‖b x * cexp (c x * (u : ℂ))‖ := by
-  simp only [norm_mul, Complex.norm_exp, Complex.mul_re, Complex.ofReal_re, Complex.ofReal_im,
+  simp only [norm_mul, norm_exp, Complex.mul_re, Complex.ofReal_re, Complex.ofReal_im,
     zero_mul, sub_zero, ← mul_add]
   gcongr
   rcases le_or_gt 0 (c x) with h | h
@@ -1005,15 +1004,15 @@ theorem pairing_diff_bounded (ε : ℝ) {f g : E3 → ℂ} (hε : 0 < ε)
   have hEq (z : ℂ) : pairing ε f g z = ∫ p, F z p ∂volumePair :=
     integral_congr_ae (hF z)
   have hl : Integrable (F (-1 : ℂ)) volumePair :=
-    (pairing_integrable ε hε hf hg (by norm_num) (by norm_num)).congr (hF _)
+    (pairing_integrable ε hε hf hg).congr (hF _)
   have hu : Integrable (F ((5 / 2 : ℝ) : ℂ)) volumePair :=
-    (pairing_integrable ε hε hf hg (by norm_num) (by norm_num)).congr (hF _)
+    (pairing_integrable ε hε hf hg).congr (hF _)
   have hd : DifferentiableOn ℂ (pairing ε f g) {z | -1 < z.re ∧ z.re < 5 / 2} := by
     rw [funext hEq]
     exact exponential_integral_differentiable volumePair b c hb hc
       (l := -1) (u := 5/2) (by simpa [F] using hl) hu
   have hclosed : IsClosed (verticalClosedStrip 0 2) :=
-    isClosed_Icc.preimage Complex.continuous_re
+    isClosed_Icc.preimage continuous_re
   have hsub : closure (verticalStrip 0 2) ⊆ verticalClosedStrip 0 2 :=
     closure_minimal (fun _ hz => ⟨hz.1.le, hz.2.le⟩) hclosed
   refine ⟨⟨hd.mono (fun _ hz => ⟨by linarith [hz.1], by linarith [hz.2]⟩),
@@ -1035,16 +1034,16 @@ theorem pairing_diff_bounded (ε : ℝ) {f g : E3 → ℂ} (hε : 0 < ε)
 theorem norm_two_sub (z : ℂ) (hz : 0 ≤ z.re ∧ z.re ≤ 2) :
     ‖2 - z‖ ≤ 2 + |z.im| := by
   have he : 2 - z = ((2 - z.re : ℝ) : ℂ) + (-(z.im : ℂ)) * I := by
-    apply Complex.ext <;> simp [Complex.mul_re, Complex.mul_im]
+    apply Complex.ext <;> simp [Complex.mul_re, mul_im]
   rw [he]
   apply (norm_add_le _ _).trans
-  rw [norm_mul, Complex.norm_I, mul_one, norm_neg, Complex.norm_real, Complex.norm_real,
+  rw [norm_mul, norm_I, mul_one, norm_neg, norm_real, norm_real,
     Real.norm_eq_abs, Real.norm_eq_abs, abs_of_nonneg (by linarith [hz.2] : 0 ≤ 2 - z.re)]
   linarith [hz.1]
 
 theorem norm_rawKernel_left (ε : ℝ) (z : ℂ) (r : ℝ) (hε : 0 < ε)
     (hz : z.re = 0) (hr : 0 ≤ r) : ‖rawKernel ε z r‖ ≤ 1 := by
-  rw [rawKernel, norm_mul, Complex.norm_exp]
+  rw [rawKernel, norm_mul, norm_exp]
   have he : ((I - (ε : ℂ)) * (r : ℂ)).re = -ε * r := by
     simp [Complex.mul_re]
   rw [he]
@@ -1052,7 +1051,7 @@ theorem norm_rawKernel_left (ε : ℝ) (z : ℂ) (r : ℝ) (hε : 0 < ε)
     rcases hr.eq_or_lt with h | h
     · subst r
       by_cases hz' : z = 0 <;> simp [hz']
-    · rw [Complex.norm_cpow_eq_rpow_re_of_pos h, Complex.neg_re, hz, neg_zero, Real.rpow_zero]
+    · rw [norm_cpow_eq_rpow_re_of_pos h, neg_re, hz, neg_zero, Real.rpow_zero]
   exact mul_le_one₀ (Real.exp_le_one_iff.mpr (by nlinarith [mul_nonneg hε.le hr]))
     (norm_nonneg _) hp
 
@@ -1062,18 +1061,18 @@ theorem norm_pairing_left (ε : ℝ) {f g : E3 → ℂ} {z : ℂ} (hε : 0 < ε)
   obtain ⟨B, hB, hBg⟩ := hg.2.1
   let F := fun x => inputPower z (f x)
   let G := fun x => inputPower z (g x)
-  have hF : Integrable F := inputPower_integrable z hf (by rw [hz]; norm_num)
-  have hG : Integrable G := inputPower_integrable z hg (by rw [hz]; norm_num)
+  have hF : Integrable F := inputPower_integrable z hf
+  have hG : Integrable G := inputPower_integrable z hg
   change ‖∫ p : E3 × E3, rawKernel ε z ‖p.1‖ * F p.2 * G (p.1 + p.2) ∂volumePair‖ ≤ _
   rw [pairing_eq_conv (integrable_rawKernel ε z hε (by rw [hz]; norm_num)) hF
     (inputPower_measurable z hg.1) (sq_nonneg B)
-    (fun x => inputPower_norm_le (by rw [hz]; norm_num) (by rw [hz]; norm_num) hB (hBg x))]
+    (fun x => inputPower_norm_le (by rw [hz]; norm_num) hB (hBg x) (by rw [hz]; norm_num))]
   have hmF : (∫ x, ‖F x‖) = mass f := by
-    simp [F, mass, norm_inputPower z _ (by rw [hz]; norm_num), hz]
+    simp [F, mass, norm_inputPower z _, hz]
   have hmG : (∫ x, ‖G x‖) = mass g := by
-    simp [G, mass, norm_inputPower z _ (by rw [hz]; norm_num), hz]
+    simp [G, mass, norm_inputPower z _, hz]
   have hconv (x : E3) : ‖conv (fun u => rawKernel ε z ‖u‖) F x‖ ≤ mass f := by
-    rw [conv, MeasureTheory.convolution_eq_swap]
+    rw [conv, convolution_eq_swap]
     apply (norm_integral_le_integral_norm _).trans
     rw [← hmF]
     apply integral_mono_of_nonneg (Filter.Eventually.of_forall fun _ => norm_nonneg _) hF.norm
@@ -1088,7 +1087,6 @@ theorem norm_pairing_left (ε : ℝ) {f g : E3 → ℂ} {z : ℂ} (hε : 0 < ε)
   rw [norm_mul]
   exact mul_le_mul_of_nonneg_right (hconv x) (norm_nonneg _)
 
-
 theorem pairing_damping_eq (ε : ℝ) {f g : E3 → ℂ} (hε : 0 < ε)
     (hf : admissible f) (hg : admissible g) {z : ℂ} (hlo : -2 ≤ z.re)
     (hhi : z.re ≤ 5 / 2) :
@@ -1100,9 +1098,9 @@ theorem pairing_damping_eq (ε : ℝ) {f g : E3 → ℂ} (hε : 0 < ε)
   simp_rw [dampingFamily, rawKernel, ← mul_assoc]
   obtain ⟨B, hB, hBg⟩ := hg.2.1
   simpa only [dampingFamily, mul_assoc] using
-    pairing_eq_conv (integrable_dampingFamily ε z hε (by linarith))
+    pairing_eq_conv (integrable_dampingFamily ε z hε)
       (inputPower_integrable z hf hhi) (inputPower_measurable z hg.1) (sq_nonneg B)
-      (fun x => inputPower_norm_le hlo (by linarith) hB (hBg x))
+      (fun x => inputPower_norm_le hlo hB (hBg x))
 
 noncomputable def twoSize (f : E3 → ℂ) : ℝ := (∫ x, ‖f x‖ ^ (2 : ℝ)) ^ (1 / 2 : ℝ)
 
@@ -1125,15 +1123,15 @@ theorem norm_pairing_right (ε : ℝ) {f g : E3 → ℂ} {z : ℂ} (hε : 0 < ε
   let F := fun x => inputPower z (f x)
   let G := fun x => inputPower z (g x)
   let T := conv K F
-  have hK : Integrable K := integrable_dampingFamily ε z hε (by linarith)
+  have hK : Integrable K := integrable_dampingFamily ε z hε
   have hF : Integrable F := inputPower_integrable z hf (by linarith)
   have hG : Integrable G := inputPower_integrable z hg (by linarith)
   obtain ⟨B, hB, hfB⟩ := hf.2.1
   obtain ⟨D, hD, hgD⟩ := hg.2.1
   have hFB : ∀ x, ‖F x‖ ≤ B ^ 2 :=
-    fun x => inputPower_norm_le (by linarith) (by linarith) hB (hfB x)
+    fun x => inputPower_norm_le (by linarith) hB (hfB x)
   have hGB : ∀ x, ‖G x‖ ≤ D ^ 2 :=
-    fun x => inputPower_norm_le (by linarith) (by linarith) hD (hgD x)
+    fun x => inputPower_norm_le (by linarith) hD (hgD x)
   have hF2 := memLp_two_of_bounded_integrable F hF _ hFB
   have hG2 := memLp_two_of_bounded_integrable G hG _ hGB
   have hT : Integrable T := hK.integrable_convolution _ hF
@@ -1273,13 +1271,12 @@ theorem pairing_interpolation (ε : ℝ) {f g : E3 → ℂ} (hε : 0 < ε)
           (by norm_num : (0 : ℝ) < 1 / 4).le]
       norm_num
 
-
 noncomputable def cubicDual (T : E3 → ℂ) (x : E3) : ℂ :=
   star (T x) * ((‖T x‖ ^ 2 : ℝ) : ℂ)
 
 theorem norm_cubicDual (T : E3 → ℂ) (x : E3) :
     ‖cubicDual T x‖ = ‖T x‖ ^ 3 := by
-  rw [cubicDual, norm_mul, norm_star, Complex.norm_real, Real.norm_of_nonneg (sq_nonneg _)]
+  rw [cubicDual, norm_mul, norm_star, norm_real, Real.norm_of_nonneg (sq_nonneg _)]
   ring
 
 theorem integrable_norm_power {T : E3 → ℂ} (hT : Integrable T) {B : ℝ} (hB : 1 ≤ B)
@@ -1366,12 +1363,12 @@ theorem damped_kernel_bound (ε : ℝ) (hε : 0 < ε) {f : E3 → ℂ} (hf : Con
         filter_upwards [] with x
         change T x * (star (T x) * ((‖T x‖ ^ 2 : ℝ) : ℂ)) =
           ((‖T x‖ ^ (4 : ℝ) : ℝ) : ℂ)
-        have he : T x * star (T x) = (‖T x‖ : ℂ) ^ 2 := Complex.mul_conj' (T x)
+        have he : T x * star (T x) = (‖T x‖ : ℂ) ^ 2 := mul_conj' (T x)
         rw [← mul_assoc, he, show (4 : ℝ) = (4 : ℕ) by norm_num,
-          Real.rpow_natCast, Complex.ofReal_pow, Complex.ofReal_pow]
+          Real.rpow_natCast, ofReal_pow, ofReal_pow]
         ring
       _ = _ := integral_complex_ofReal
-  rw [hpeq, hAp, Complex.norm_real, Real.norm_of_nonneg hA, hmg] at hp
+  rw [hpeq, hAp, norm_real, Real.norm_of_nonneg hA, hmg] at hp
   have hest : A ^ (1 / 4 : ℝ) ≤ stripConstant * mass f ^ (3 / 4 : ℝ) := by
     rcases hA.eq_or_lt with hAz | hAp
     · rw [← hAz, Real.zero_rpow (by norm_num : (1 / 4 : ℝ) ≠ 0)]
@@ -1388,38 +1385,16 @@ theorem damped_kernel_bound (ε : ℝ) (hε : 0 < ε) {f : E3 → ℂ} (hf : Con
 noncomputable def normalizer : ℂ := (((4 * Real.pi : ℝ) : ℂ))⁻¹
 
 theorem norm_normalizer : ‖normalizer‖ ≤ 1 := by
-  rw [normalizer, norm_inv, Complex.norm_real,
+  rw [normalizer, norm_inv, norm_real,
     Real.norm_of_nonneg (by positivity : 0 ≤ 4 * Real.pi)]
   exact inv_le_one_of_one_le₀ (by linarith [Real.pi_gt_three])
-
-theorem outgoing_norm (x : E3) : ‖rawKernel 0 1 ‖x‖‖ = ‖x‖⁻¹ := by
-  rw [rawKernel, norm_mul, Complex.norm_exp, Complex.cpow_neg_one, norm_inv, Complex.norm_real,
-    Real.norm_of_nonneg (norm_nonneg _)]
-  simp [Complex.mul_re]
 
 theorem core_eq_kernel (f : E3 → ℂ) (x y : E3) :
     OMA.S_mo_341476.core f x y = (normalizer * rawKernel 0 1 ‖x - y‖) * f y := by
   unfold OMA.S_mo_341476.core normalizer rawKernel
-  rw [Complex.cpow_neg_one, Complex.ofReal_mul, div_eq_mul_inv, mul_inv]
-  simp only [Complex.ofReal_zero, sub_zero]
+  rw [cpow_neg_one, ofReal_mul, div_eq_mul_inv, mul_inv]
+  simp only [ofReal_zero, sub_zero]
   ring
-
-theorem core_integrable {f : E3 → ℂ} (hf : Continuous f) (hs : HasCompactSupport f) (x : E3) :
-    Integrable (OMA.S_mo_341476.core f x) := by
-  let K := fun y : E3 => normalizer * rawKernel 0 1 ‖y‖
-  have hm : Measurable K := by unfold K rawKernel; fun_prop
-  have hK : LocallyIntegrable K volume := by
-    have hd : Module.finrank ℝ E3 = 3 := by simp [E3, OMA.S_mo_341476.E]
-    refine locallyIntegrable_of_norm_le_rpow (μ := (volume : Measure E3))
-      (by rw [hd]; norm_num) (C := 1) (α := 1) (by rw [hd]; norm_num) ?_ hm.aestronglyMeasurable
-    filter_upwards [] with y
-    change ‖normalizer * rawKernel 0 1 ‖y‖‖ ≤ 1 * ‖y‖ ^ (-1 : ℝ)
-    rw [norm_mul, outgoing_norm, Real.rpow_neg_one, one_mul]
-    exact mul_le_of_le_one_left (by positivity) norm_normalizer
-  have h := (hs.convolutionExists_right (ContinuousLinearMap.mul ℂ ℂ) hK hf x).integrable_swap
-  have hEq : (fun t => K (x - t) * f t) = OMA.S_mo_341476.core f x :=
-    funext fun t => (core_eq_kernel f x t).symm
-  simpa only [ContinuousLinearMap.mul_apply', hEq] using h
 
 noncomputable def epsilon (n : ℕ) : ℝ := 1 / ((n : ℝ) + 1)
 
@@ -1429,43 +1404,19 @@ theorem reg_eq_scaled_conv (n : ℕ) (f : E3 → ℂ) :
   funext x
   change (∫ y : E3, (OMA.S_mo_341476.damp n x y : ℂ) * OMA.S_mo_341476.core f x y) =
     normalizer * conv (fun y => dampingFamily (epsilon n) 1 ‖y‖) f x
-  rw [conv, MeasureTheory.convolution_eq_swap, ← integral_const_mul]
+  rw [conv, convolution_eq_swap, ← integral_const_mul]
   congr 1
   funext y
   rw [core_eq_kernel, ContinuousLinearMap.mul_apply']
   simp only [dampingFamily, rawKernel, show (2 - 1 : ℂ) = 1 by norm_num, one_mul,
-    Complex.ofReal_zero, sub_zero, OMA.S_mo_341476.damp, epsilon, Complex.ofReal_exp]
+    ofReal_zero, sub_zero, OMA.S_mo_341476.damp, epsilon, ofReal_exp]
   push_cast
   rw [show (-‖x - y‖ : ℂ) * (1 / ((n : ℂ) + 1)) =
       -(1 / ((n : ℂ) + 1)) * (‖x - y‖ : ℂ) by ring,
     show (I - 1 / ((n : ℂ) + 1)) * (‖x - y‖ : ℂ) =
       I * (‖x - y‖ : ℂ) + (-(1 / ((n : ℂ) + 1))) * (‖x - y‖ : ℂ) by ring,
-    Complex.exp_add]
+    exp_add]
   ring
-
-theorem reg_tendsto_out {f : E3 → ℂ} (hf : Continuous f) (hs : HasCompactSupport f) (x : E3) :
-    Tendsto (fun n => OMA.S_mo_341476.reg n f x) atTop (𝓝 (OMA.S_mo_341476.out f x)) := by
-  unfold OMA.S_mo_341476.reg OMA.S_mo_341476.out
-  refine tendsto_integral_of_dominated_convergence (fun y => ‖OMA.S_mo_341476.core f x y‖)
-    (fun n => ?_) (core_integrable hf hs x).norm (fun n => ?_) ?_
-  · apply AEStronglyMeasurable.mul ?_ (core_integrable hf hs x).1
-    apply Measurable.aestronglyMeasurable
-    unfold OMA.S_mo_341476.damp
-    fun_prop
-  · filter_upwards [] with y
-    rw [norm_mul, Complex.norm_real, OMA.S_mo_341476.damp, Real.norm_of_nonneg (Real.exp_pos _).le]
-    apply mul_le_of_le_one_left (norm_nonneg _)
-    exact Real.exp_le_one_iff.mpr (mul_nonpos_of_nonpos_of_nonneg (neg_nonpos.mpr (norm_nonneg _))
-      (by positivity))
-  · filter_upwards [] with y
-    have hε : Tendsto (fun n : ℕ => 1 / ((n : ℝ) + 1)) atTop (𝓝 0) :=
-      tendsto_one_div_add_atTop_nhds_zero_nat
-    have h₁ : Tendsto (fun n : ℕ => -‖x - y‖ * (1 / ((n : ℝ) + 1))) atTop
-        (𝓝 (-‖x - y‖ * 0)) := tendsto_const_nhds.mul hε
-    have h₂ := (Real.continuous_exp.tendsto _).comp h₁
-    have h := (Complex.continuous_ofReal.tendsto _).comp h₂
-    simpa only [Function.comp_def, mul_zero, Real.exp_zero, Complex.ofReal_one, one_mul,
-      OMA.S_mo_341476.damp] using h.mul_const (OMA.S_mo_341476.core f x y)
 
 end OMA.X_mo_341476
 

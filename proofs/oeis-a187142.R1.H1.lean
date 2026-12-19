@@ -1,24 +1,25 @@
 import OMAReductions.R_oeis_a187142_R1
+open Set
+open Real
 
 -- Step oeis-a187142.R1.H1: hypothesis H1 of reduction oeis-a187142.R1
--- Credit: @pankajarm (maha1).
 
 open OMA.S_oeis_a187142 GenContFract
 
 private lemma cfTerms_sq (s : ℕ) : (cfTerms (s * s)).ncard = 1 := by
-  have hsqrt : Real.sqrt ((s * s : ℕ) : ℝ) = (s : ℝ) := by
-    rw [Nat.cast_mul, Real.sqrt_mul_self (Nat.cast_nonneg s)]
-  have hh : (GenContFract.of (Real.sqrt ((s * s : ℕ) : ℝ))).h = (s : ℝ) := by
+  have hsqrt : sqrt ((s * s : ℕ) : ℝ) = (s : ℝ) := by
+    rw [Nat.cast_mul, sqrt_mul_self (Nat.cast_nonneg s)]
+  have hh : (GenContFract.of (sqrt ((s * s : ℕ) : ℝ))).h = (s : ℝ) := by
     rw [hsqrt, of_h_eq_floor]
     exact_mod_cast Int.floor_natCast s
-  have hnone : ∀ i : ℕ, IntFractPair.stream (Real.sqrt ((s * s : ℕ) : ℝ)) (i + 1) = none := by
+  have hnone : ∀ i : ℕ, IntFractPair.stream (sqrt ((s * s : ℕ) : ℝ)) (i + 1) = none := by
     intro i
     rw [hsqrt]
     simpa using IntFractPair.stream_succ_of_int (K := ℝ) (s : ℤ) i
   have hset : cfTerms (s * s) = {(s : ℝ)} := by
     ext x
     unfold cfTerms
-    rw [hh, Set.mem_insert_iff, Set.mem_singleton_iff]
+    rw [hh, mem_insert_iff, mem_singleton_iff]
     constructor
     · rintro (rfl | ⟨i, p, hp, rfl⟩)
       · rfl
@@ -28,7 +29,7 @@ private lemma cfTerms_sq (s : ℕ) : (cfTerms (s * s)).ncard = 1 := by
         cases hst
     · rintro rfl
       exact Or.inl rfl
-  rw [hset, Set.ncard_singleton]
+  rw [hset, ncard_singleton]
 
 private def cfStepVal (a0 : ℕ) (st : ℕ × ℕ) : ℕ :=
   (a0 + st.1) / st.2
@@ -47,23 +48,23 @@ private def cfValidStep (k a0 : ℕ) (st : ℕ × ℕ) : Bool :=
   Nat.blt (m' * m') k && Nat.blt 0 d' && (st.2 * d' == k - m' * m')
 
 private lemma sqrt_bounds {k a0 : ℕ} (hlo : a0 * a0 < k) (hhi : k < (a0 + 1) * (a0 + 1)) :
-    (a0 : ℝ) < Real.sqrt (k : ℝ) ∧ Real.sqrt (k : ℝ) < (a0 : ℝ) + 1 := by
+    (a0 : ℝ) < sqrt (k : ℝ) ∧ sqrt (k : ℝ) < (a0 : ℝ) + 1 := by
   constructor
-  · apply Real.lt_sqrt_of_sq_lt
-    have : ((a0 * a0 : ℕ) : ℝ) < (k : ℝ) := by exact_mod_cast hlo
+  · apply lt_sqrt_of_sq_lt
+    have : ((a0 * a0 : ℕ) : ℝ) < (k : ℝ) := mod_cast hlo
     simpa [sq] using this
-  · rw [Real.sqrt_lt' (by positivity)]
-    have : (k : ℝ) < (((a0 + 1) * (a0 + 1) : ℕ) : ℝ) := by exact_mod_cast hhi
+  · rw [sqrt_lt' (by positivity)]
+    have : (k : ℝ) < (((a0 + 1) * (a0 + 1) : ℕ) : ℝ) := mod_cast hhi
     push_cast at this
     linarith [sq ((a0 : ℝ) + 1)]
 
 private lemma cfStep_eval {k a0 : ℕ} (hlo : a0 * a0 < k) (hhi : k < (a0 + 1) * (a0 + 1))
     (st : ℕ × ℕ) (hv : cfValidStep k a0 st = true) :
-    let x : ℝ := (Real.sqrt (k : ℝ) + (st.1 : ℝ)) / (st.2 : ℝ)
+    let x : ℝ := (sqrt (k : ℝ) + (st.1 : ℝ)) / (st.2 : ℝ)
     let st' := cfNext k a0 st
     (IntFractPair.of x).b = (cfStepVal a0 st : ℤ) ∧
     (IntFractPair.of x).fr ≠ 0 ∧
-    ((IntFractPair.of x).fr)⁻¹ = (Real.sqrt (k : ℝ) + (st'.1 : ℝ)) / (st'.2 : ℝ) := by
+    ((IntFractPair.of x).fr)⁻¹ = (sqrt (k : ℝ) + (st'.1 : ℝ)) / (st'.2 : ℝ) := by
   rcases st with ⟨m, d⟩
   unfold cfValidStep at hv
   dsimp only at hv
@@ -73,58 +74,58 @@ private lemma cfStep_eval {k a0 : ℕ} (hlo : a0 * a0 < k) (hhi : k < (a0 + 1) *
   set q := (a0 + m) / d
   set m' := q * d - m
   set d' := (k - m' * m') / d
-  have hdR : (0 : ℝ) < (d : ℝ) := by exact_mod_cast hd0
-  have hd'R : (0 : ℝ) < (d' : ℝ) := by exact_mod_cast hd'0
+  have hdR : (0 : ℝ) < (d : ℝ) := mod_cast hd0
+  have hd'R : (0 : ℝ) < (d' : ℝ) := mod_cast hd'0
   have hqlo : q * d ≤ a0 + m := Nat.div_mul_le_self (a0 + m) d
   have hqhi : a0 + m + 1 ≤ (q + 1) * d := by
     have hdm := Nat.div_add_mod (a0 + m) d
     have hmlt := Nat.mod_lt (a0 + m) hd0
     have : d * q + (a0 + m) % d = a0 + m := hdm
     nlinarith
-  have hxlo : ((q : ℤ) : ℝ) ≤ (Real.sqrt (k : ℝ) + (m : ℝ)) / (d : ℝ) := by
+  have hxlo : ((q : ℤ) : ℝ) ≤ (sqrt (k : ℝ) + (m : ℝ)) / (d : ℝ) := by
     rw [le_div_iff₀ hdR]
-    have hqloR : (q : ℝ) * (d : ℝ) ≤ (a0 : ℝ) + (m : ℝ) := by exact_mod_cast hqlo
+    have hqloR : (q : ℝ) * (d : ℝ) ≤ (a0 : ℝ) + (m : ℝ) := mod_cast hqlo
     push_cast
     linarith
-  have hxhi : (Real.sqrt (k : ℝ) + (m : ℝ)) / (d : ℝ) < ((q : ℤ) : ℝ) + 1 := by
+  have hxhi : (sqrt (k : ℝ) + (m : ℝ)) / (d : ℝ) < ((q : ℤ) : ℝ) + 1 := by
     rw [div_lt_iff₀ hdR]
-    have hqhiR : (a0 : ℝ) + (m : ℝ) + 1 ≤ ((q : ℝ) + 1) * (d : ℝ) := by exact_mod_cast hqhi
+    have hqhiR : (a0 : ℝ) + (m : ℝ) + 1 ≤ ((q : ℝ) + 1) * (d : ℝ) := mod_cast hqhi
     push_cast
     linarith
-  have hfloor : ⌊(Real.sqrt (k : ℝ) + (m : ℝ)) / (d : ℝ)⌋ = (q : ℤ) :=
+  have hfloor : ⌊(sqrt (k : ℝ) + (m : ℝ)) / (d : ℝ)⌋ = (q : ℤ) :=
     Int.floor_eq_iff.mpr ⟨hxlo, hxhi⟩
   have hm'R : (m' : ℝ) = (q : ℝ) * (d : ℝ) - (m : ℝ) := by
     have h1 : m' + m = q * d := Nat.sub_add_cancel hmqd
-    have h2 : (m' : ℝ) + (m : ℝ) = (q : ℝ) * (d : ℝ) := by exact_mod_cast h1
+    have h2 : (m' : ℝ) + (m : ℝ) = (q : ℝ) * (d : ℝ) := mod_cast h1
     linarith
-  have hfr : (IntFractPair.of ((Real.sqrt (k : ℝ) + (m : ℝ)) / (d : ℝ))).fr =
-      (Real.sqrt (k : ℝ) - (m' : ℝ)) / (d : ℝ) := by
+  have hfr : (IntFractPair.of ((sqrt (k : ℝ) + (m : ℝ)) / (d : ℝ))).fr =
+      (sqrt (k : ℝ) - (m' : ℝ)) / (d : ℝ) := by
     simp only [IntFractPair.of, Int.fract, hfloor]
     push_cast
     field_simp
     linarith
-  have hdiff_pos : 0 < Real.sqrt (k : ℝ) - (m' : ℝ) := by
-    have : (m' : ℝ) < Real.sqrt (k : ℝ) := by
-      apply Real.lt_sqrt_of_sq_lt
-      have : ((m' * m' : ℕ) : ℝ) < (k : ℝ) := by exact_mod_cast hm'k
+  have hdiff_pos : 0 < sqrt (k : ℝ) - (m' : ℝ) := by
+    have : (m' : ℝ) < sqrt (k : ℝ) := by
+      apply lt_sqrt_of_sq_lt
+      have : ((m' * m' : ℕ) : ℝ) < (k : ℝ) := mod_cast hm'k
       simpa [sq] using this
     linarith
-  have hfr_ne : (IntFractPair.of ((Real.sqrt (k : ℝ) + (m : ℝ)) / (d : ℝ))).fr ≠ 0 := by
+  have hfr_ne : (IntFractPair.of ((sqrt (k : ℝ) + (m : ℝ)) / (d : ℝ))).fr ≠ 0 := by
     rw [hfr]
     exact ne_of_gt (div_pos hdiff_pos hdR)
   refine ⟨?_, hfr_ne, ?_⟩
-  · change ⌊(Real.sqrt (k : ℝ) + (m : ℝ)) / (d : ℝ)⌋ = (q : ℤ)
+  · change ⌊(sqrt (k : ℝ) + (m : ℝ)) / (d : ℝ)⌋ = (q : ℤ)
     exact hfloor
   · rw [hfr]
-    change ((Real.sqrt (k : ℝ) - (m' : ℝ)) / (d : ℝ))⁻¹ =
-      (Real.sqrt (k : ℝ) + (m' : ℝ)) / (d' : ℝ)
+    change ((sqrt (k : ℝ) - (m' : ℝ)) / (d : ℝ))⁻¹ =
+      (sqrt (k : ℝ) + (m' : ℝ)) / (d' : ℝ)
     apply inv_eq_of_mul_eq_one_right
-    have hsq : Real.sqrt (k : ℝ) ^ 2 = (k : ℝ) := Real.sq_sqrt (Nat.cast_nonneg k)
+    have hsq : sqrt (k : ℝ) ^ 2 = (k : ℝ) := sq_sqrt (Nat.cast_nonneg k)
     have hdd' : (d : ℝ) * (d' : ℝ) = (k : ℝ) - (m' : ℝ) ^ 2 := by
       have h1 : d * d' + m' * m' = k := by omega
-      have h2 : (d : ℝ) * (d' : ℝ) + (m' : ℝ) * (m' : ℝ) = (k : ℝ) := by exact_mod_cast h1
+      have h2 : (d : ℝ) * (d' : ℝ) + (m' : ℝ) * (m' : ℝ) = (k : ℝ) := mod_cast h1
       linarith [sq (m' : ℝ)]
-    have hprod : (Real.sqrt (k : ℝ) - (m' : ℝ)) * (Real.sqrt (k : ℝ) + (m' : ℝ)) =
+    have hprod : (sqrt (k : ℝ) - (m' : ℝ)) * (sqrt (k : ℝ) + (m' : ℝ)) =
         (d : ℝ) * (d' : ℝ) := by
       linarith [hsq]
     rw [div_mul_div_comm, hprod, div_self (mul_pos hdR hd'R).ne']
@@ -241,10 +242,10 @@ private lemma cfTerms_ncard_of_cycle {k a0 fuel : ℕ} (hlo : a0 * a0 < k)
     intro n
     rw [iterate_periodic f start qs.length hlen hper n]
     exact (hall (n % qs.length) (Nat.mod_lt n hlen)).1
-  have hstream0 : (IntFractPair.of (Real.sqrt (k : ℝ))).b = (a0 : ℤ) ∧
-      (IntFractPair.of (Real.sqrt (k : ℝ))).fr ≠ 0 ∧
-      ((IntFractPair.of (Real.sqrt (k : ℝ))).fr)⁻¹ =
-        (Real.sqrt (k : ℝ) + (start.1 : ℝ)) / (start.2 : ℝ) := by
+  have hstream0 : (IntFractPair.of (sqrt (k : ℝ))).b = (a0 : ℤ) ∧
+      (IntFractPair.of (sqrt (k : ℝ))).fr ≠ 0 ∧
+      ((IntFractPair.of (sqrt (k : ℝ))).fr)⁻¹ =
+        (sqrt (k : ℝ) + (start.1 : ℝ)) / (start.2 : ℝ) := by
     have h1 : cfValidStep k a0 (0, 1) = true := by
       unfold cfValidStep
       dsimp only
@@ -254,8 +255,8 @@ private lemma cfTerms_ncard_of_cycle {k a0 fuel : ℕ} (hlo : a0 * a0 < k)
     have he := cfStep_eval hlo hhi (0, 1) h1
     simpa [cfStepVal, cfNext, start] using he
   have hstream_succ : ∀ n : ℕ,
-      IntFractPair.stream (Real.sqrt (k : ℝ)) (n + 1) =
-        some (IntFractPair.of ((Real.sqrt (k : ℝ) + ((f^[n] start).1 : ℝ)) /
+      IntFractPair.stream (sqrt (k : ℝ)) (n + 1) =
+        some (IntFractPair.of ((sqrt (k : ℝ) + ((f^[n] start).1 : ℝ)) /
           ((f^[n] start).2 : ℝ))) := by
     intro n
     induction n with
@@ -270,10 +271,10 @@ private lemma cfTerms_ncard_of_cycle {k a0 fuel : ℕ} (hlo : a0 * a0 < k)
   have hset : cfTerms k = (fun q : ℕ => (q : ℝ)) '' (dedupList (a0 :: qs)).toFinset := by
     ext x
     unfold cfTerms
-    rw [Set.mem_insert_iff, Set.mem_image]
-    have hh : (GenContFract.of (Real.sqrt (k : ℝ))).h = (a0 : ℝ) := by
+    rw [mem_insert_iff, mem_image]
+    have hh : (GenContFract.of (sqrt (k : ℝ))).h = (a0 : ℝ) := by
       rw [of_h_eq_floor]
-      have : ⌊Real.sqrt (k : ℝ)⌋ = (a0 : ℤ) := by
+      have : ⌊sqrt (k : ℝ)⌋ = (a0 : ℤ) := by
         simpa [IntFractPair.of] using hstream0.1
       rw [this]; norm_cast
     constructor
@@ -304,12 +305,12 @@ private lemma cfTerms_ncard_of_cycle {k a0 fuel : ℕ} (hlo : a0 * a0 < k)
           exact this.symm
         have hst := hstream_succ j
         have hget := get?_of_eq_some_of_succ_get?_intFractPair_stream hst
-        refine ⟨j, ⟨1, ((IntFractPair.of ((Real.sqrt (k : ℝ) + ((f^[j] start).1 : ℝ)) /
+        refine ⟨j, ⟨1, ((IntFractPair.of ((sqrt (k : ℝ) + ((f^[j] start).1 : ℝ)) /
             ((f^[j] start).2 : ℝ))).b : ℝ)⟩, hget, ?_⟩
         dsimp only
         have hstep := (cfStep_eval hlo hhi (f^[j] start) (hvalid_all j)).1
         rw [hstep, hvalq]; norm_cast
-  rw [hset, Set.ncard_image_of_injective _ Nat.cast_injective, Set.ncard_coe_finset,
+  rw [hset, ncard_image_of_injective _ Nat.cast_injective, ncard_coe_finset,
     List.toFinset_card_of_nodup (nodup_dedupList (a0 :: qs))]
 
 private def cfCardByA0 (a0 r : ℕ) : ℕ :=
@@ -443,10 +444,10 @@ private lemma lb_of_cfTerms {k n : ℕ} (hk0 : 0 < k) (hn2 : 2 ≤ n) (hn13 : n 
     simp only [h2, h13, and_self, ↓reduceIte, Nat.ble_eq] at hle
     exact hle
 
-private lemma a_eq_target {n a0 r : ℕ} (hn2 : 2 ≤ n) (hn13 : n ≤ 13)
-    (ha0 : 1 ≤ a0) (hr : r ≤ 2 * a0)
-    (ht : targets.getD (n - 2) 0 = a0 * a0 + r)
-    (hhit : cfCardByA0 a0 r = n) :
+private lemma a_eq_target {n a0 r : ℕ}
+    
+    
+    (hhit : cfCardByA0 a0 r = n) (hn2 : 2 ≤ n := by omega) (hn13 : n ≤ 13 := by omega) (ha0 : 1 ≤ a0 := by omega) (hr : r ≤ 2 * a0 := by omega) (ht : targets.getD (n - 2) 0 = a0 * a0 + r := by decide) :
     OMA.S_oeis_a187142.a n = a0 * a0 + r := by
   unfold OMA.S_oeis_a187142.a
   have hmem : a0 * a0 + r ∈ {k : ℕ | 0 < k ∧ (cfTerms k).ncard = n} := by
@@ -461,8 +462,8 @@ private lemma a_eq_target {n a0 r : ℕ} (hn2 : 2 ≤ n) (hn13 : n ≤ 13)
 
 private def primes31 : List ℕ := [2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31]
 
-private lemma prime_of_lt_1000 {p : ℕ} (hp2 : 2 ≤ p) (hp1000 : p < 1000)
-    (h : primes31.all (fun q => Nat.blt p (q * q) || !(p % q == 0)) = true) : p.Prime := by
+private lemma prime_of_lt_1000 {p : ℕ} (hp2 : 2 ≤ p := by omega) (hp1000 : p < 1000 := by omega)
+    (h : primes31.all (fun q => Nat.blt p (q * q) || !(p % q == 0)) = true := by decide) : p.Prime := by
   by_contra hnp
   let q := p.minFac
   have hq : q.Prime := Nat.minFac_prime (by omega)
@@ -483,26 +484,26 @@ theorem OMA.solution : OMA.R_oeis_a187142_R1.H1 := by
   obtain ⟨h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13⟩ := targets_hit
   interval_cases n
   · refine ⟨2, by decide, Or.inl ?_⟩
-    exact a_eq_target (by omega) (by omega) (by omega) (by omega) (by decide) h2
+    exact a_eq_target h2
   · refine ⟨7, by decide, Or.inl ?_⟩
-    exact a_eq_target (by omega) (by omega) (by omega) (by omega) (by decide) h3
+    exact a_eq_target h3
   · refine ⟨7, by decide, Or.inr (Or.inl ?_)⟩
-    exact a_eq_target (by omega) (by omega) (by omega) (by omega) (by decide) h4
+    exact a_eq_target h4
   · refine ⟨19, by decide, Or.inl ?_⟩
-    exact a_eq_target (by omega) (by omega) (by omega) (by omega) (by decide) h5
-  · refine ⟨61, prime_of_lt_1000 (by omega) (by omega) (by decide), Or.inl ?_⟩
-    exact a_eq_target (by omega) (by omega) (by omega) (by omega) (by decide) h6
-  · refine ⟨47, prime_of_lt_1000 (by omega) (by omega) (by decide), Or.inr (Or.inl ?_)⟩
-    exact a_eq_target (by omega) (by omega) (by omega) (by omega) (by decide) h7
-  · refine ⟨151, prime_of_lt_1000 (by omega) (by omega) (by decide), Or.inl ?_⟩
-    exact a_eq_target (by omega) (by omega) (by omega) (by omega) (by decide) h8
-  · refine ⟨211, prime_of_lt_1000 (by omega) (by omega) (by decide), Or.inl ?_⟩
-    exact a_eq_target (by omega) (by omega) (by omega) (by omega) (by decide) h9
-  · refine ⟨109, prime_of_lt_1000 (by omega) (by omega) (by decide), Or.inr (Or.inr ?_)⟩
-    exact a_eq_target (by omega) (by omega) (by omega) (by omega) (by decide) h10
-  · refine ⟨151, prime_of_lt_1000 (by omega) (by omega) (by decide), Or.inr (Or.inr ?_)⟩
-    exact a_eq_target (by omega) (by omega) (by omega) (by omega) (by decide) h11
-  · refine ⟨211, prime_of_lt_1000 (by omega) (by omega) (by decide), Or.inr (Or.inr ?_)⟩
-    exact a_eq_target (by omega) (by omega) (by omega) (by omega) (by decide) h12
-  · refine ⟨919, prime_of_lt_1000 (by omega) (by omega) (by decide), Or.inl ?_⟩
-    exact a_eq_target (by omega) (by omega) (by omega) (by omega) (by decide) h13
+    exact a_eq_target h5
+  · refine ⟨61, prime_of_lt_1000, Or.inl ?_⟩
+    exact a_eq_target h6
+  · refine ⟨47, prime_of_lt_1000, Or.inr (Or.inl ?_)⟩
+    exact a_eq_target h7
+  · refine ⟨151, prime_of_lt_1000, Or.inl ?_⟩
+    exact a_eq_target h8
+  · refine ⟨211, prime_of_lt_1000, Or.inl ?_⟩
+    exact a_eq_target h9
+  · refine ⟨109, prime_of_lt_1000, Or.inr (Or.inr ?_)⟩
+    exact a_eq_target h10
+  · refine ⟨151, prime_of_lt_1000, Or.inr (Or.inr ?_)⟩
+    exact a_eq_target h11
+  · refine ⟨211, prime_of_lt_1000, Or.inr (Or.inr ?_)⟩
+    exact a_eq_target h12
+  · refine ⟨919, prime_of_lt_1000, Or.inl ?_⟩
+    exact a_eq_target h13

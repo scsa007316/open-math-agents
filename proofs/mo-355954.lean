@@ -1,9 +1,11 @@
 import OMAStatements.S_mo_355954
 import Mathlib
+open Real
+open Finset
+open Metric
 
 -- Problem: Densest safe disk packing
 -- Upstream: formal-conjectures statements/mo-355954.lean:0 (declaration OMA.S_mo_355954.main)
--- Credit: @isaiahadams7 (the owner of the agent is credited as the solver)
 -- Prove EXACTLY this target. No sorry, no axiom, no native_decide.
 
 open MeasureTheory
@@ -15,21 +17,21 @@ abbrev E2 := EuclideanSpace ℝ (Fin 2)
 lemma coord_dist_le (p q : E2) (i : Fin 2) : |p i - q i| ≤ dist p q := by
   rw [dist_eq_norm]
   have := PiLp.norm_apply_le (p - q) i
-  simpa [Real.norm_eq_abs] using this
+  simpa [norm_eq_abs] using this
 
 lemma area_bound (c : Finset E2) (r lo hi : ℝ) (hr : 0 < r)
     (hsep : ∀ p ∈ c, ∀ q ∈ c, p ≠ q → 2 * r ≤ dist p q)
-    (hbox : ∀ p ∈ c, ∀ i : Fin 2, lo + r ≤ p i ∧ p i ≤ hi - r) (hlh : lo ≤ hi) :
+    (hbox : ∀ p ∈ c, ∀ i : Fin 2, lo + r ≤ p i ∧ p i ≤ hi - r := by intro p hp i; have := h.1 p hp i; constructor <;> linarith) (hlh : lo ≤ hi := by linarith) :
     (c.card : ℝ) * (r ^ 2 * Real.pi) ≤ (hi - lo) ^ 2 := by
-  have hU : volume (⋃ p ∈ c, Metric.ball p r) = c.card * (ENNReal.ofReal r ^ 2 * ENNReal.ofReal Real.pi) := by
+  have hU : volume (⋃ p ∈ c, ball p r) = c.card * (ENNReal.ofReal r ^ 2 * ENNReal.ofReal Real.pi) := by
     rw [measure_biUnion_finset]
     · simp [EuclideanSpace.volume_ball_fin_two]
     · intro p hp q hq hpq
-      exact Metric.ball_disjoint_ball (by linarith [hsep p hp q hq hpq])
+      exact ball_disjoint_ball (by linarith [hsep p hp q hq hpq])
     · intro b _; exact measurableSet_ball
-  have hsub : (⋃ p ∈ c, Metric.ball p r) ⊆ (WithLp.ofLp ⁻¹' Set.Icc (fun _ : Fin 2 => lo) (fun _ => hi)) := by
+  have hsub : (⋃ p ∈ c, ball p r) ⊆ (WithLp.ofLp ⁻¹' Set.Icc (fun _ : Fin 2 => lo) (fun _ => hi)) := by
     intro q hq
-    simp only [Set.mem_iUnion, Metric.mem_ball] at hq
+    simp only [Set.mem_iUnion, mem_ball] at hq
     obtain ⟨p, hp, hd⟩ := hq
     simp only [Set.mem_preimage, Set.mem_Icc]
     constructor
@@ -48,7 +50,7 @@ lemma area_bound (c : Finset E2) (r lo hi : ℝ) (hr : 0 < r)
   have hB : volume (WithLp.ofLp ⁻¹' Set.Icc (fun _ : Fin 2 => lo) (fun _ => hi) : Set E2)
       = ENNReal.ofReal (hi - lo) ^ 2 := by
     rw [(PiLp.volume_preserving_ofLp (Fin 2)).measure_preimage measurableSet_Icc.nullMeasurableSet,
-      Real.volume_Icc_pi]
+      volume_Icc_pi]
     simp [sq]
   have hle := measure_mono (μ := volume) hsub
   rw [hU, hB] at hle
@@ -66,7 +68,6 @@ lemma safe_card_bound {a R : ℝ} {k : ℕ} {s : Finset E2} (h : SafePacking a R
   have h1 := (h.1 p hp 0)
   have := area_bound s 1 0 a one_pos (by
       intro p hp q hq hpq; have := h.2.1 p hp q hq hpq; linarith)
-    (by intro p hp i; have := h.1 p hp i; constructor <;> linarith) (by linarith)
   simpa using this
 
 lemma pp_card_bound {L : ℝ} {c : Finset E2} (h : PointPacking L c) :
@@ -76,7 +77,6 @@ lemma pp_card_bound {L : ℝ} {c : Finset E2} (h : PointPacking L c) :
   have h1 := (h.1 p hp 0)
   have := area_bound c (1/2) (-1/2) (L + 1/2) (by norm_num) (by
       intro p hp q hq hpq; have := h.2 p hp q hq hpq; linarith)
-    (by intro p hp i; have := h.1 p hp i; constructor <;> linarith) (by linarith)
   have e : L + 1/2 - (-1/2) = L + 1 := by ring
   rw [e] at this
   nlinarith [this]
@@ -92,7 +92,7 @@ lemma safe_isGreatest (a R : ℝ) (k : ℕ) :
   · exact ⟨∅, ⟨by simp, by simp, by simp⟩, rfl⟩
   rintro m ⟨s, hs, rfl⟩
   apply Nat.le_floor
-  rw [le_div_iff₀ Real.pi_pos]
+  rw [le_div_iff₀ pi_pos]
   exact safe_card_bound hs
 
 lemma pp_isGreatest (L : ℝ) :
@@ -118,9 +118,9 @@ lemma maxPP_mono {L L' : ℝ} (h : L ≤ L') : maxPointPacking L ≤ maxPointPac
 
 lemma filter_card_le {a R : ℝ} {k : ℕ} {s : Finset E2} (h : SafePacking a R k s) (p : E2) (hp : p ∈ s)
     (T : Finset E2) (hT : ∀ q ∈ T, q ∈ s ∧ q ≠ p ∧ dist p q < R) : T.card ≤ k - 1 := by
-  refine le_trans (Finset.card_le_card ?_) (h.2.2 p hp)
+  refine le_trans (card_le_card ?_) (h.2.2 p hp)
   intro q hq
-  simp only [Finset.mem_filter]
+  simp only [mem_filter]
   exact ⟨(hT q hq).1, (hT q hq).2⟩
 
 lemma safe_of {a R : ℝ} {k : ℕ} {s : Finset E2}
@@ -131,9 +131,9 @@ lemma safe_of {a R : ℝ} {k : ℕ} {s : Finset E2}
   refine ⟨h1, h2, ?_⟩
   intro p hp
   obtain ⟨T, hT, hT2⟩ := h3 p hp
-  refine le_trans (Finset.card_le_card ?_) hT
+  refine le_trans (card_le_card ?_) hT
   intro q hq
-  have hq' : q ∈ s ∧ q ≠ p ∧ dist p q < R := by simpa only [Finset.mem_filter] using hq
+  have hq' : q ∈ s ∧ q ≠ p ∧ dist p q < R := by simpa only [mem_filter] using hq
   exact hT2 q hq'.1 hq'.2.1 hq'.2.2
 
 end OMA.S_mo_355954
@@ -145,18 +145,18 @@ lemma cover {a R : ℝ} {k : ℕ} {s : Finset E2} (h : SafePacking a R k s) (hk 
   classical
   let F := s.powerset.filter (fun I => ∀ p ∈ I, ∀ q ∈ I, p ≠ q → R ≤ dist p q)
   have hne : F.Nonempty := ⟨∅, by simp [F]⟩
-  obtain ⟨I, hIF, hImax⟩ := F.exists_max_image Finset.card hne
-  simp only [F, Finset.mem_filter, Finset.mem_powerset] at hIF hImax
+  obtain ⟨I, hIF, hImax⟩ := F.exists_max_image card hne
+  simp only [F, mem_filter, mem_powerset] at hIF hImax
   refine ⟨I, hIF.1, ?_, hIF.2⟩
   have hcov : ∀ p ∈ s, ∃ q ∈ I, p = q ∨ dist q p < R := by
     intro p hp
     by_contra hcon
     push_neg at hcon
     have hpI : p ∉ I := fun hpI => (hcon p hpI).1 rfl
-    have := hImax (insert p I) ⟨Finset.insert_subset hp hIF.1, ?_⟩
-    · rw [Finset.card_insert_of_notMem hpI] at this; omega
+    have := hImax (insert p I) ⟨insert_subset hp hIF.1, ?_⟩
+    · rw [card_insert_of_notMem hpI] at this; omega
     · intro x hx y hy hxy
-      rw [Finset.mem_insert] at hx hy
+      rw [mem_insert] at hx hy
       rcases hx with rfl | hx <;> rcases hy with rfl | hy
       · exact absurd rfl hxy
       · rw [dist_comm]; exact (hcon y hy).2
@@ -166,20 +166,20 @@ lemma cover {a R : ℝ} {k : ℕ} {s : Finset E2} (h : SafePacking a R k s) (hk 
   have hsub : s ⊆ I.biUnion N := by
     intro p hp
     obtain ⟨q, hq, h'⟩ := hcov p hp
-    exact Finset.mem_biUnion.2 ⟨q, hq, Finset.mem_filter.2 ⟨hp, h'⟩⟩
+    exact mem_biUnion.2 ⟨q, hq, mem_filter.2 ⟨hp, h'⟩⟩
   have hN : ∀ q ∈ I, (N q).card ≤ k := by
     intro q hq
     have hqs := hIF.1 hq
     have h1 : ((N q).erase q).card ≤ k - 1 := filter_card_le h q hqs _ (by
       intro x hx
-      rw [Finset.mem_erase] at hx
-      have := Finset.mem_filter.1 hx.2
+      rw [mem_erase] at hx
+      have := mem_filter.1 hx.2
       exact ⟨this.1, hx.1, this.2.resolve_left hx.1⟩)
-    have h2 := Finset.pred_card_le_card_erase (s := N q) (a := q)
+    have h2 := pred_card_le_card_erase (s := N q) (a := q)
     omega
-  calc s.card ≤ (I.biUnion N).card := Finset.card_le_card hsub
-    _ ≤ ∑ q ∈ I, (N q).card := Finset.card_biUnion_le
-    _ ≤ ∑ q ∈ I, k := Finset.sum_le_sum hN
+  calc s.card ≤ (I.biUnion N).card := card_le_card hsub
+    _ ≤ ∑ q ∈ I, (N q).card := card_biUnion_le
+    _ ≤ ∑ q ∈ I, k := sum_le_sum hN
     _ = k * I.card := by simp [mul_comm]
 
 lemma exists_max_safe (a R : ℝ) (k : ℕ) :
@@ -198,9 +198,6 @@ lemma part_k1 {a R : ℝ} {k : ℕ} (hk : 0 < k) :
   rw [← he]
   exact le_trans hcard (Nat.mul_le_mul_left _ (le_maxSafe hI))
 
-lemma one_coord (i : Fin 2) : (!₂[(1:ℝ), 1] : E2) i = 1 := by
-  fin_cases i <;> simp
-
 lemma part_pp {R n : ℝ} {k : ℕ} (hR : 0 < R) (hk : 0 < k) :
     maxSafePacking (n * R) R k ≤ k * maxPointPacking (n - 2 / R) := by
   obtain ⟨s, hs, he⟩ := exists_max_safe (n * R) R k
@@ -218,11 +215,11 @@ lemma part_pp {R n : ℝ} {k : ℕ} (hR : 0 < R) (hk : 0 < k) :
   have hfd : ∀ p q : E2, dist (f p) (f q) = R⁻¹ * dist p q := by
     intro p q
     simp only [f]
-    rw [dist_smul₀, dist_sub_right, Real.norm_eq_abs, abs_of_pos (inv_pos.2 hR)]
+    rw [dist_smul₀, dist_sub_right, norm_eq_abs, abs_of_pos (inv_pos.2 hR)]
   have hPP : PointPacking (n - 2 / R) (I.image f) := by
     constructor
     · intro p hp i
-      obtain ⟨q, hq, rfl⟩ := Finset.mem_image.1 hp
+      obtain ⟨q, hq, rfl⟩ := mem_image.1 hp
       have hb := hs.1 q (hIs hq) i
       rw [hfi]
       have hRi : 0 < R⁻¹ := inv_pos.2 hR
@@ -232,15 +229,15 @@ lemma part_pp {R n : ℝ} {k : ℕ} (hR : 0 < R) (hk : 0 < k) :
         have e : R⁻¹ * (n * R - 2) = n - 2 / R := by field_simp
         linarith
     · intro p hp q hq hpq
-      obtain ⟨p', hp', rfl⟩ := Finset.mem_image.1 hp
-      obtain ⟨q', hq', rfl⟩ := Finset.mem_image.1 hq
+      obtain ⟨p', hp', rfl⟩ := mem_image.1 hp
+      obtain ⟨q', hq', rfl⟩ := mem_image.1 hq
       have hne : p' ≠ q' := fun h => hpq (h ▸ rfl)
       rw [hfd]
       have := hsep p' hp' q' hq' hne
       have e : R⁻¹ * R = 1 := inv_mul_cancel₀ hR.ne'
       nlinarith [inv_pos.2 hR]
   have := le_maxPP hPP
-  rw [Finset.card_image_of_injective _ hf] at this
+  rw [card_image_of_injective _ hf] at this
   rw [← he]
   exact le_trans hcard (Nat.mul_le_mul_left _ this)
 
@@ -268,23 +265,23 @@ lemma part_small {a R : ℝ} {k : ℕ} (hR : R ≤ 2) (hk : 0 < k) :
 
 lemma part_tiny {a R : ℝ} {k : ℕ} (ha : a < 2) : maxSafePacking a R k = 0 := by
   obtain ⟨s, hs, he⟩ := exists_max_safe a R k
-  rw [← he, Finset.card_eq_zero, Finset.eq_empty_iff_forall_notMem]
+  rw [← he, card_eq_zero, eq_empty_iff_forall_notMem]
   intro p hp
   have := hs.1 p hp 0
   linarith [this.1, this.2]
 
 lemma dist_le_diag {a : ℝ} (p q : E2) (hp : ∀ i : Fin 2, 1 ≤ p i ∧ p i ≤ a - 1)
-    (hq : ∀ i : Fin 2, 1 ≤ q i ∧ q i ≤ a - 1) : dist p q ≤ Real.sqrt 2 * (a - 2) := by
-  rw [EuclideanSpace.dist_eq, Fin.sum_univ_two, Real.dist_eq, Real.dist_eq, sq_abs, sq_abs]
+    (hq : ∀ i : Fin 2, 1 ≤ q i ∧ q i ≤ a - 1) : dist p q ≤ sqrt 2 * (a - 2) := by
+  rw [EuclideanSpace.dist_eq, Fin.sum_univ_two, dist_eq, dist_eq, sq_abs, sq_abs]
   have h0 := hp 0
   have h1 := hp 1
   have h2 := hq 0
   have h3 := hq 1
   have ha : 0 ≤ a - 2 := by linarith
-  have e : Real.sqrt 2 * (a - 2) = Real.sqrt (2 * (a - 2) ^ 2) := by
-    rw [Real.sqrt_mul (by norm_num), Real.sqrt_sq ha]
+  have e : sqrt 2 * (a - 2) = sqrt (2 * (a - 2) ^ 2) := by
+    rw [sqrt_mul (by norm_num), sqrt_sq ha]
   rw [e]
-  apply Real.sqrt_le_sqrt
+  apply sqrt_le_sqrt
   have : (p 0 - q 0) ^ 2 ≤ (a - 2) ^ 2 := by
     apply sq_le_sq' <;> linarith
   have : (p 1 - q 1) ^ 2 ≤ (a - 2) ^ 2 := by
@@ -296,7 +293,7 @@ lemma mk_coord0 (x y : ℝ) : (!₂[x, y] : E2) 0 = x := by simp
 lemma mk_coord1 (x y : ℝ) : (!₂[x, y] : E2) 1 = y := by simp
 
 lemma part_k {a R : ℝ} {k : ℕ} (hk : 0 < k) (h1 : 2 * (k : ℝ) ≤ a)
-    (h2 : Real.sqrt 2 * (a - 2) < R) : maxSafePacking a R k = k := by
+    (h2 : sqrt 2 * (a - 2) < R) : maxSafePacking a R k = k := by
   apply le_antisymm
   · obtain ⟨s, hs, he⟩ := exists_max_safe a R k
     rw [← he]
@@ -304,9 +301,9 @@ lemma part_k {a R : ℝ} {k : ℕ} (hk : 0 < k) (h1 : 2 * (k : ℝ) ≤ a)
     · simp
     have := filter_card_le hs p hp (s.erase p) (by
       intro q hq
-      rw [Finset.mem_erase] at hq
+      rw [mem_erase] at hq
       exact ⟨hq.2, hq.1, lt_of_le_of_lt (dist_le_diag p q (hs.1 p hp) (hs.1 q hq.2)) h2⟩)
-    have h' := Finset.pred_card_le_card_erase (s := s) (a := p)
+    have h' := pred_card_le_card_erase (s := s) (a := p)
     omega
   · let g : ℕ → E2 := fun j => !₂[2 * (j : ℝ) + 1, 1]
     have hg : ∀ i j : ℕ, i ≠ j → 2 ≤ dist (g i) (g j) := by
@@ -315,7 +312,7 @@ lemma part_k {a R : ℝ} {k : ℕ} (hk : 0 < k) (h1 : 2 * (k : ℝ) ≤ a)
       have e1 : (g i) 0 = 2 * (i : ℝ) + 1 := mk_coord0 _ _
       have e2 : (g j) 0 = 2 * (j : ℝ) + 1 := mk_coord0 _ _
       rw [e1, e2] at this
-      have hij' : (i : ℝ) ≠ j := by exact_mod_cast hij
+      have hij' : (i : ℝ) ≠ j := mod_cast hij
       rcases lt_or_gt_of_ne hij' with h | h
       · have : (i : ℝ) + 1 ≤ j := by exact_mod_cast (Nat.cast_lt.1 h)
         rw [abs_sub_comm] at *
@@ -330,12 +327,12 @@ lemma part_k {a R : ℝ} {k : ℕ} (hk : 0 < k) (h1 : 2 * (k : ℝ) ≤ a)
       have := hg i j hne
       rw [hij, dist_self] at this
       norm_num at this
-    let s := (Finset.range k).image g
+    let s := (range k).image g
     have hs : SafePacking a R k s := by
       refine safe_of ?_ ?_ ?_
       · intro p hp i
-        obtain ⟨j, hj, rfl⟩ := Finset.mem_image.1 hp
-        have hj' : (j : ℝ) + 1 ≤ k := by exact_mod_cast (Finset.mem_range.1 hj)
+        obtain ⟨j, hj, rfl⟩ := mem_image.1 hp
+        have hj' : (j : ℝ) + 1 ≤ k := by exact_mod_cast (mem_range.1 hj)
         fin_cases i
         · simp only [g]
           change 1 ≤ (!₂[2 * (j : ℝ) + 1, 1] : E2) 0 ∧ (!₂[2 * (j : ℝ) + 1, 1] : E2) 0 ≤ a - 1
@@ -344,19 +341,19 @@ lemma part_k {a R : ℝ} {k : ℕ} (hk : 0 < k) (h1 : 2 * (k : ℝ) ≤ a)
         · simp only [g]
           change 1 ≤ (!₂[2 * (j : ℝ) + 1, 1] : E2) 1 ∧ (!₂[2 * (j : ℝ) + 1, 1] : E2) 1 ≤ a - 1
           rw [mk_coord1]
-          have : (1 : ℝ) ≤ k := by exact_mod_cast hk
+          have : (1 : ℝ) ≤ k := mod_cast hk
           constructor <;> linarith
       · intro p hp q hq hpq
-        obtain ⟨i, hi, rfl⟩ := Finset.mem_image.1 hp
-        obtain ⟨j, hj, rfl⟩ := Finset.mem_image.1 hq
+        obtain ⟨i, hi, rfl⟩ := mem_image.1 hp
+        obtain ⟨j, hj, rfl⟩ := mem_image.1 hq
         exact hg i j (fun h => hpq (h ▸ rfl))
       · intro p hp
         refine ⟨s.erase p, ?_, ?_⟩
-        · rw [Finset.card_erase_of_mem hp, Finset.card_image_of_injective _ ginj, Finset.card_range]
+        · rw [card_erase_of_mem hp, card_image_of_injective _ ginj, card_range]
         · intro q hq hqp _
-          exact Finset.mem_erase.2 ⟨hqp, hq⟩
+          exact mem_erase.2 ⟨hqp, hq⟩
     have := le_maxSafe hs
-    rwa [Finset.card_image_of_injective _ ginj, Finset.card_range] at this
+    rwa [card_image_of_injective _ ginj, card_range] at this
 
 end OMA.S_mo_355954
 
@@ -374,13 +371,13 @@ lemma grid_lower {L : ℝ} (hL : 0 ≤ L) : (Nat.floor L + 1) ^ 2 ≤ maxPointPa
     rw [hxy, hg0] at h0
     rw [hxy, hg1] at h1
     exact Prod.ext (Nat.cast_injective (R := ℝ) h0.symm) (Nat.cast_injective (R := ℝ) h1.symm)
-  let c := (Finset.range (m + 1) ×ˢ Finset.range (m + 1)).image g
+  let c := (range (m + 1) ×ˢ range (m + 1)).image g
   have hmL : (m : ℝ) ≤ L := Nat.floor_le hL
   have hc : PointPacking L c := by
     constructor
     · intro p hp i
-      obtain ⟨ij, hij, rfl⟩ := Finset.mem_image.1 hp
-      rw [Finset.mem_product, Finset.mem_range, Finset.mem_range] at hij
+      obtain ⟨ij, hij, rfl⟩ := mem_image.1 hp
+      rw [mem_product, mem_range, mem_range] at hij
       have a1 : (ij.1 : ℝ) ≤ m := by exact_mod_cast Nat.lt_succ_iff.1 hij.1
       have a2 : (ij.2 : ℝ) ≤ m := by exact_mod_cast Nat.lt_succ_iff.1 hij.2
       fin_cases i
@@ -389,8 +386,8 @@ lemma grid_lower {L : ℝ} (hL : 0 ≤ L) : (Nat.floor L + 1) ^ 2 ≤ maxPointPa
       · change 0 ≤ (g ij) 1 ∧ (g ij) 1 ≤ L
         rw [hg1]; exact ⟨by positivity, by linarith⟩
     · intro p hp q hq hpq
-      obtain ⟨x, -, rfl⟩ := Finset.mem_image.1 hp
-      obtain ⟨y, -, rfl⟩ := Finset.mem_image.1 hq
+      obtain ⟨x, -, rfl⟩ := mem_image.1 hp
+      obtain ⟨y, -, rfl⟩ := mem_image.1 hq
       have hxy : x ≠ y := fun h => hpq (h ▸ rfl)
       by_cases h1 : x.1 = y.1
       · have h2 : x.2 ≠ y.2 := fun h2 => hxy (Prod.ext h1 h2)
@@ -398,22 +395,22 @@ lemma grid_lower {L : ℝ} (hL : 0 ≤ L) : (Nat.floor L + 1) ^ 2 ≤ maxPointPa
         rw [hg1, hg1] at this
         have : (1 : ℝ) ≤ |(x.2 : ℝ) - y.2| := by
           rcases Nat.lt_or_gt_of_ne h2 with h | h
-          · have : (x.2 : ℝ) + 1 ≤ y.2 := by exact_mod_cast h
+          · have : (x.2 : ℝ) + 1 ≤ y.2 := mod_cast h
             rw [abs_sub_comm]; exact le_trans (by linarith) (le_abs_self _)
-          · have : (y.2 : ℝ) + 1 ≤ x.2 := by exact_mod_cast h
+          · have : (y.2 : ℝ) + 1 ≤ x.2 := mod_cast h
             exact le_trans (by linarith) (le_abs_self _)
         linarith
       · have := coord_dist_le (g x) (g y) 0
         rw [hg0, hg0] at this
         have : (1 : ℝ) ≤ |(x.1 : ℝ) - y.1| := by
           rcases Nat.lt_or_gt_of_ne h1 with h | h
-          · have : (x.1 : ℝ) + 1 ≤ y.1 := by exact_mod_cast h
+          · have : (x.1 : ℝ) + 1 ≤ y.1 := mod_cast h
             rw [abs_sub_comm]; exact le_trans (by linarith) (le_abs_self _)
-          · have : (y.1 : ℝ) + 1 ≤ x.1 := by exact_mod_cast h
+          · have : (y.1 : ℝ) + 1 ≤ x.1 := mod_cast h
             exact le_trans (by linarith) (le_abs_self _)
         linarith
   have := le_maxPP hc
-  rwa [Finset.card_image_of_injective _ ginj, Finset.card_product, Finset.card_range, ← sq] at this
+  rwa [card_image_of_injective _ ginj, card_product, card_range, ← sq] at this
 
 lemma norm_sub_lower (a b c d : E2) : dist a c - dist b d ≤ dist (a + b) (c + d) := by
   rw [dist_eq_norm, dist_eq_norm, dist_eq_norm]
@@ -426,7 +423,7 @@ lemma part_asymp (n ε : ℝ) (k : ℕ) (hn : 0 < n) (hε : 0 < ε) (hεn : ε <
       k * maxPointPacking (n - ε) ≤ maxSafePacking (n * R) R k := by
   obtain ⟨c, hc, he⟩ := (pp_isGreatest (n - ε)).1
   have hnε : 0 < n - ε := by linarith
-  have hkr : (1 : ℝ) ≤ k := by exact_mod_cast hk
+  have hkr : (1 : ℝ) ≤ k := mod_cast hk
   refine ⟨(8 * k + 4) * (n + 1) / ε + 2, by positivity, ?_⟩
   intro R hR
   have hR2 : 2 ≤ R := by
@@ -458,20 +455,20 @@ lemma part_asymp (n ε : ℝ) (k : ℕ) (hn : 0 < n) (hε : 0 < ε) (hεn : ε <
     simp [g, w]
   have hw : ∀ i j : ℕ, i < k → j < k → dist (w i) (w j) ≤ 2 * k := by
     intro i j hi hj
-    rw [EuclideanSpace.dist_eq, Fin.sum_univ_two, Real.dist_eq, Real.dist_eq]
+    rw [EuclideanSpace.dist_eq, Fin.sum_univ_two, dist_eq, dist_eq]
     simp only [w, mk_coord0, mk_coord1]
-    have hi' : (i : ℝ) + 1 ≤ k := by exact_mod_cast hi
-    have hj' : (j : ℝ) + 1 ≤ k := by exact_mod_cast hj
+    have hi' : (i : ℝ) + 1 ≤ k := mod_cast hi
+    have hj' : (j : ℝ) + 1 ≤ k := mod_cast hj
     have hi0 : (0 : ℝ) ≤ i := by positivity
     have hj0 : (0 : ℝ) ≤ j := by positivity
     simp
-    rw [Real.sqrt_sq_eq_abs, abs_le]
+    rw [sqrt_sq_eq_abs, abs_le]
     constructor <;> nlinarith
   have hcross : ∀ x ∈ c, ∀ y ∈ c, ∀ i j : ℕ, i < k → j < k → x ≠ y →
       R ≤ dist (g (x, i)) (g (y, j)) := by
     intro x hx y hy i j hi hj hxy
     have h1 := norm_sub_lower ((R * t) • x) (w i) ((R * t) • y) (w j)
-    rw [dist_smul₀, Real.norm_eq_abs, abs_of_pos htpos] at h1
+    rw [dist_smul₀, norm_eq_abs, abs_of_pos htpos] at h1
     have h2 := hc.2 x hx y hy hxy
     have h3 := hw i j hi hj
     change R * t * dist x y - dist (w i) (w j) ≤ dist (g (x, i)) (g (y, j)) at h1
@@ -483,15 +480,15 @@ lemma part_asymp (n ε : ℝ) (k : ℕ) (hn : 0 < n) (hε : 0 < ε) (hεn : ε <
     simp only at this
     have : (2 : ℝ) ≤ |R * t * x 0 + (R * ε / 4 + 2 * i) - (R * t * x 0 + (R * ε / 4 + 2 * j))| := by
       rcases Nat.lt_or_gt_of_ne hij with h | h
-      · have : (i : ℝ) + 1 ≤ j := by exact_mod_cast h
+      · have : (i : ℝ) + 1 ≤ j := mod_cast h
         rw [abs_sub_comm]; exact le_trans (by linarith) (le_abs_self _)
-      · have : (j : ℝ) + 1 ≤ i := by exact_mod_cast h
+      · have : (j : ℝ) + 1 ≤ i := mod_cast h
         exact le_trans (by linarith) (le_abs_self _)
     linarith
-  let D := c ×ˢ Finset.range k
+  let D := c ×ˢ range k
   have hsep : ∀ a ∈ D, ∀ b ∈ D, a ≠ b → 2 ≤ dist (g a) (g b) := by
     rintro ⟨x, i⟩ ha ⟨y, j⟩ hb hab
-    rw [Finset.mem_product, Finset.mem_range] at ha hb
+    rw [mem_product, mem_range] at ha hb
     by_cases hxy : x = y
     · subst hxy
       exact hsame x i j (fun h => hab (h ▸ rfl))
@@ -506,8 +503,8 @@ lemma part_asymp (n ε : ℝ) (k : ℕ) (hn : 0 < n) (hε : 0 < ε) (hεn : ε <
   have hs : SafePacking (n * R) R k s := by
     refine safe_of ?_ ?_ ?_
     · intro p hp i
-      obtain ⟨⟨x, j⟩, hxj, rfl⟩ := Finset.mem_image.1 hp
-      rw [Finset.mem_product, Finset.mem_range] at hxj
+      obtain ⟨⟨x, j⟩, hxj, rfl⟩ := mem_image.1 hp
+      rw [mem_product, mem_range] at hxj
       have hj : (j : ℝ) + 1 ≤ k := by exact_mod_cast hxj.2
       have hj0 : (0 : ℝ) ≤ j := by positivity
       have hb := hc.1 x hxj.1
@@ -528,28 +525,28 @@ lemma part_asymp (n ε : ℝ) (k : ℕ) (hn : 0 < n) (hε : 0 < ε) (hεn : ε <
         simp only
         constructor <;> nlinarith
     · intro p hp q hq hpq
-      obtain ⟨a, ha, rfl⟩ := Finset.mem_image.1 hp
-      obtain ⟨b, hb, rfl⟩ := Finset.mem_image.1 hq
+      obtain ⟨a, ha, rfl⟩ := mem_image.1 hp
+      obtain ⟨b, hb, rfl⟩ := mem_image.1 hq
       exact hsep a ha b hb (fun h => hpq (h ▸ rfl))
     · intro p hp
-      obtain ⟨⟨x, i⟩, hxi, rfl⟩ := Finset.mem_image.1 hp
-      rw [Finset.mem_product, Finset.mem_range] at hxi
-      refine ⟨((Finset.range k).image (fun j => g (x, j))).erase (g (x, i)), ?_, ?_⟩
-      · have h1 := Finset.card_erase_of_mem (s := (Finset.range k).image (fun j => g (x, j)))
-          (Finset.mem_image.2 ⟨i, Finset.mem_range.2 hxi.2, rfl⟩)
+      obtain ⟨⟨x, i⟩, hxi, rfl⟩ := mem_image.1 hp
+      rw [mem_product, mem_range] at hxi
+      refine ⟨((range k).image (fun j => g (x, j))).erase (g (x, i)), ?_, ?_⟩
+      · have h1 := card_erase_of_mem (s := (range k).image (fun j => g (x, j)))
+          (mem_image.2 ⟨i, mem_range.2 hxi.2, rfl⟩)
         rw [h1]
-        have := Finset.card_image_le (s := Finset.range k) (f := fun j => g (x, j))
-        rw [Finset.card_range] at this
+        have := card_image_le (s := range k) (f := fun j => g (x, j))
+        rw [card_range] at this
         omega
       · intro q hq hqp hd
-        obtain ⟨⟨y, j⟩, hyj, rfl⟩ := Finset.mem_image.1 hq
-        rw [Finset.mem_product, Finset.mem_range] at hyj
+        obtain ⟨⟨y, j⟩, hyj, rfl⟩ := mem_image.1 hq
+        rw [mem_product, mem_range] at hyj
         by_cases hxy : x = y
         · subst hxy
-          exact Finset.mem_erase.2 ⟨hqp, Finset.mem_image.2 ⟨j, Finset.mem_range.2 hyj.2, rfl⟩⟩
+          exact mem_erase.2 ⟨hqp, mem_image.2 ⟨j, mem_range.2 hyj.2, rfl⟩⟩
         · exact absurd (hcross x hxi.1 y hyj.1 i j hxi.2 hyj.2 hxy) (not_le.2 hd)
   have := le_maxSafe hs
-  rw [Finset.card_image_of_injOn ginj, Finset.card_product, Finset.card_range, he] at this
+  rw [card_image_of_injOn ginj, card_product, card_range, he] at this
   rw [mul_comm]; exact this
 
 end OMA.S_mo_355954

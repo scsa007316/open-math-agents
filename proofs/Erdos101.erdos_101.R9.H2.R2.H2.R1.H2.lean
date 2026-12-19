@@ -1,4 +1,5 @@
 import OMAReductions.R_Erdos101_erdos_101_R9_H2_R2_H2_R1
+open Finset
 
 /-!
 # Proof of `Erdos101.erdos_101.R9.H2.R2.H2.R1.H2`
@@ -31,17 +32,11 @@ lemma dot3_alpha_u (u v : Fin 3 → ℝ) :
 lemma dot3_alpha_v (u v : Fin 3 → ℝ) : dot3 (cross3 v (cross3 u v)) v = 0 := by
   simp [dot3, cross3]; ring
 
-lemma dot3_alpha_n (u v : Fin 3 → ℝ) : dot3 (cross3 v (cross3 u v)) (cross3 u v) = 0 := by
-  simp [dot3, cross3]; ring
-
 lemma dot3_beta_u (u v : Fin 3 → ℝ) : dot3 (cross3 (cross3 u v) u) u = 0 := by
   simp [dot3, cross3]; ring
 
 lemma dot3_beta_v (u v : Fin 3 → ℝ) :
     dot3 (cross3 (cross3 u v) u) v = dot3 (cross3 u v) (cross3 u v) := by
-  simp [dot3, cross3]; ring
-
-lemma dot3_beta_n (u v : Fin 3 → ℝ) : dot3 (cross3 (cross3 u v) u) (cross3 u v) = 0 := by
   simp [dot3, cross3]; ring
 
 lemma basis_expand (u v x : Fin 3 → ℝ) (i : Fin 3) :
@@ -166,13 +161,13 @@ theorem OMA.solution : OMA.R_Erdos101_erdos_101_R9_H2_R2_H2_R1.H2 := by
   have hD2 : 0 < D2 := dot3_self_pos hn_ne
   let Vinf : Finset (Fin 3 → ℝ) := V.filter (fun x => dot3 n x = 0)
   have hVinf_le4 : Vinf.card ≤ 4 := hV4 n hn_ne
-  have hu_inf : u ∈ Vinf := Finset.mem_filter.mpr ⟨huV, dot3_cross3_left u v⟩
-  have hv_inf : v ∈ Vinf := Finset.mem_filter.mpr ⟨hvV, dot3_cross3_right u v⟩
+  have hu_inf : u ∈ Vinf := mem_filter.mpr ⟨huV, dot3_cross3_left u v⟩
+  have hv_inf : v ∈ Vinf := mem_filter.mpr ⟨hvV, dot3_cross3_right u v⟩
   let Vaff : Finset (Fin 3 → ℝ) := V \ Vinf
   let Saff : Finset (Fin 3 → ℝ) := S \ Vinf
   have hVaff_nz : ∀ x ∈ Vaff, dot3 n x ≠ 0 := by
     intro x hx h0
-    exact (Finset.mem_sdiff.mp hx).2 (Finset.mem_filter.mpr ⟨(Finset.mem_sdiff.mp hx).1, h0⟩)
+    exact (mem_sdiff.mp hx).2 (mem_filter.mpr ⟨(mem_sdiff.mp hx).1, h0⟩)
   let φ : (Fin 3 → ℝ) → ℝ × ℝ := fun x => (dot3 α x / dot3 n x, dot3 β x / dot3 n x)
   have hφ_inj : Set.InjOn φ (Vaff : Set (Fin 3 → ℝ)) := by
     intro x hx y hy hxy
@@ -200,14 +195,14 @@ theorem OMA.solution : OMA.R_Erdos101_erdos_101_R9_H2_R2_H2_R1.H2 := by
           _ = D2 * (c * y i) := by ring
       exact mul_left_cancel₀ hD2.ne' hmul
     by_contra hne
-    exact hVproj x (Finset.mem_sdiff.mp hx).1 y (Finset.mem_sdiff.mp hy).1 hne c hscale
+    exact hVproj x (mem_sdiff.mp hx).1 y (mem_sdiff.mp hy).1 hne c hscale
   let P : Finset (ℝ × ℝ) := Vaff.image φ
   let T : Finset (ℝ × ℝ) := Saff.image φ
   let Wgood : Finset (Fin 3 → ℝ) := W.filter (fun w => ∀ z ∈ Vinf, dot3 w z ≠ 0)
   let ψ : (Fin 3 → ℝ) → ℝ × ℝ := fun w => (-(dot3 w u) / dot3 w v, -(dot3 w n) / dot3 w v)
   let L : Finset (ℝ × ℝ) := Wgood.image ψ
   have hWgood_wv : ∀ w ∈ Wgood, dot3 w v ≠ 0 :=
-    fun w hw => (Finset.mem_filter.mp hw).2 v hv_inf
+    fun w hw => (mem_filter.mp hw).2 v hv_inf
   have hWgood_eq : ∀ w ∈ Wgood, ∀ x ∈ Vaff,
       dot3 w x = 0 ↔ (φ x).2 = (ψ w).1 * (φ x).1 + (ψ w).2 := by
     intro w hw x hx
@@ -263,22 +258,22 @@ theorem OMA.solution : OMA.R_Erdos101_erdos_101_R9_H2_R2_H2_R1.H2 := by
           _ = D2 * (t * w2 i) := by ring
       exact mul_left_cancel₀ hD2.ne' hmul
     by_contra hne
-    exact hWproj w1 (Finset.mem_filter.mp hw1).1 w2 (Finset.mem_filter.mp hw2).1 hne t hscale
-  have hP_card : P.card = Vaff.card := Finset.card_image_of_injOn hφ_inj
-  have hSaff_sub : Saff ⊆ Vaff := Finset.sdiff_subset_sdiff hSV Finset.Subset.rfl
-  have hT_card : T.card = Saff.card := Finset.card_image_of_injOn (hφ_inj.mono hSaff_sub)
-  refine ⟨P, L, T, ?_, ?_, ?_, Finset.image_subset_image hSaff_sub, ?_, ?_, ?_, ?_, ?_⟩
+    exact hWproj w1 (mem_filter.mp hw1).1 w2 (mem_filter.mp hw2).1 hne t hscale
+  have hP_card : P.card = Vaff.card := card_image_of_injOn hφ_inj
+  have hSaff_sub : Saff ⊆ Vaff := sdiff_subset_sdiff hSV Finset.Subset.rfl
+  have hT_card : T.card = Saff.card := card_image_of_injOn (hφ_inj.mono hSaff_sub)
+  refine ⟨P, L, T, ?_, ?_, ?_, image_subset_image hSaff_sub, ?_, ?_, ?_, ?_, ?_⟩
   · rw [hP_card]
-    exact Finset.card_le_card Finset.sdiff_subset
+    exact card_le_card sdiff_subset
   · rw [hP_card]
     have hsum : Vaff.card + Vinf.card = V.card :=
-      Finset.card_sdiff_add_card_eq_card (Finset.filter_subset _ _)
+      card_sdiff_add_card_eq_card (filter_subset _ _)
     omega
   · rw [hT_card]
-    have hsub : S ∩ Vinf ⊆ Vinf := Finset.inter_subset_right
+    have hsub : S ∩ Vinf ⊆ Vinf := inter_subset_right
     have hsum : Saff.card + (S ∩ Vinf).card = S.card := by
-      rw [Finset.card_sdiff_add_card_inter]
-    have hle : (S ∩ Vinf).card ≤ 4 := (Finset.card_le_card hsub).trans hVinf_le4
+      rw [card_sdiff_add_card_inter]
+    have hle : (S ∩ Vinf).card ≤ 4 := (card_le_card hsub).trans hVinf_le4
     omega
   · -- Vertical lines: (P.filter (fun p => p.1 = a)).card ≤ 3
     intro a
@@ -290,28 +285,28 @@ theorem OMA.solution : OMA.R_Erdos101_erdos_101_R9_H2_R2_H2_R1.H2 := by
         dsimp [wa]; rw [dot3_sub, dot3_smul, dot3_alpha_u, dot3_cross3_left]; ring
       linarith
     have hv_in : v ∈ V.filter (fun x => dot3 wa x = 0) := by
-      refine Finset.mem_filter.mpr ⟨hvV, ?_⟩
+      refine mem_filter.mpr ⟨hvV, ?_⟩
       dsimp [wa]; rw [dot3_sub, dot3_smul, dot3_alpha_v, dot3_cross3_right]; ring
     have hcard_le : (P.filter (fun p => p.1 = a)).card ≤
         ((V.filter (fun x => dot3 wa x = 0)).erase v).card := by
       have himg : P.filter (fun p => p.1 = a) = (Vaff.filter (fun x => (φ x).1 = a)).image φ := by
         ext p
-        simp only [P, Finset.mem_filter, Finset.mem_image]
+        simp only [P, mem_filter, mem_image]
         constructor
         · rintro ⟨⟨x, hx, rfl⟩, hpa⟩; exact ⟨x, ⟨hx, hpa⟩, rfl⟩
         · rintro ⟨x, ⟨hx, hxa⟩, rfl⟩; exact ⟨⟨x, hx, rfl⟩, hxa⟩
-      rw [himg, Finset.card_image_of_injOn (hφ_inj.mono (Finset.filter_subset _ _))]
-      refine Finset.card_le_card fun x hx => ?_
-      obtain ⟨hxaff, hxa⟩ := Finset.mem_filter.mp hx
+      rw [himg, card_image_of_injOn (hφ_inj.mono (filter_subset _ _))]
+      refine card_le_card fun x hx => ?_
+      obtain ⟨hxaff, hxa⟩ := mem_filter.mp hx
       have hnx : dot3 n x ≠ 0 := hVaff_nz x hxaff
-      have hxv : x ≠ v := fun h => (Finset.mem_sdiff.mp hxaff).2 (h ▸ hv_inf)
-      refine Finset.mem_erase.mpr ⟨hxv, Finset.mem_filter.mpr ⟨(Finset.mem_sdiff.mp hxaff).1, ?_⟩⟩
+      have hxv : x ≠ v := fun h => (mem_sdiff.mp hxaff).2 (h ▸ hv_inf)
+      refine mem_erase.mpr ⟨hxv, mem_filter.mpr ⟨(mem_sdiff.mp hxaff).1, ?_⟩⟩
       dsimp [wa]; rw [dot3_sub, dot3_smul]
       dsimp [φ] at hxa
       have := (div_eq_iff hnx).mp hxa
       linarith
     have hle4 : (V.filter (fun x => dot3 wa x = 0)).card ≤ 4 := hV4 wa hwa_ne
-    rw [Finset.card_erase_of_mem hv_in] at hcard_le
+    rw [card_erase_of_mem hv_in] at hcard_le
     omega
   · -- Horizontal lines: (P.filter (fun p => p.2 = b)).card ≤ 3
     intro b
@@ -323,28 +318,28 @@ theorem OMA.solution : OMA.R_Erdos101_erdos_101_R9_H2_R2_H2_R1.H2 := by
         dsimp [wb]; rw [dot3_sub, dot3_smul, dot3_beta_v, dot3_cross3_right]; ring
       linarith
     have hu_in : u ∈ V.filter (fun x => dot3 wb x = 0) := by
-      refine Finset.mem_filter.mpr ⟨huV, ?_⟩
+      refine mem_filter.mpr ⟨huV, ?_⟩
       dsimp [wb]; rw [dot3_sub, dot3_smul, dot3_beta_u, dot3_cross3_left]; ring
     have hcard_le : (P.filter (fun p => p.2 = b)).card ≤
         ((V.filter (fun x => dot3 wb x = 0)).erase u).card := by
       have himg : P.filter (fun p => p.2 = b) = (Vaff.filter (fun x => (φ x).2 = b)).image φ := by
         ext p
-        simp only [P, Finset.mem_filter, Finset.mem_image]
+        simp only [P, mem_filter, mem_image]
         constructor
         · rintro ⟨⟨x, hx, rfl⟩, hpb⟩; exact ⟨x, ⟨hx, hpb⟩, rfl⟩
         · rintro ⟨x, ⟨hx, hxb⟩, rfl⟩; exact ⟨⟨x, hx, rfl⟩, hxb⟩
-      rw [himg, Finset.card_image_of_injOn (hφ_inj.mono (Finset.filter_subset _ _))]
-      refine Finset.card_le_card fun x hx => ?_
-      obtain ⟨hxaff, hxb⟩ := Finset.mem_filter.mp hx
+      rw [himg, card_image_of_injOn (hφ_inj.mono (filter_subset _ _))]
+      refine card_le_card fun x hx => ?_
+      obtain ⟨hxaff, hxb⟩ := mem_filter.mp hx
       have hnx : dot3 n x ≠ 0 := hVaff_nz x hxaff
-      have hxu : x ≠ u := fun h => (Finset.mem_sdiff.mp hxaff).2 (h ▸ hu_inf)
-      refine Finset.mem_erase.mpr ⟨hxu, Finset.mem_filter.mpr ⟨(Finset.mem_sdiff.mp hxaff).1, ?_⟩⟩
+      have hxu : x ≠ u := fun h => (mem_sdiff.mp hxaff).2 (h ▸ hu_inf)
+      refine mem_erase.mpr ⟨hxu, mem_filter.mpr ⟨(mem_sdiff.mp hxaff).1, ?_⟩⟩
       dsimp [wb]; rw [dot3_sub, dot3_smul]
       dsimp [φ] at hxb
       have := (div_eq_iff hnx).mp hxb
       linarith
     have hle4 : (V.filter (fun x => dot3 wb x = 0)).card ≤ 4 := hV4 wb hwb_ne
-    rw [Finset.card_erase_of_mem hu_in] at hcard_le
+    rw [card_erase_of_mem hu_in] at hcard_le
     omega
   · -- Affine lines: (P.filter (J l)).card ≤ 4
     intro l
@@ -360,17 +355,17 @@ theorem OMA.solution : OMA.R_Erdos101_erdos_101_R9_H2_R2_H2_R1.H2 := by
     have himg : P.filter (fun p => p.2 = l.1 * p.1 + l.2) =
         (Vaff.filter (fun x => (φ x).2 = l.1 * (φ x).1 + l.2)).image φ := by
       ext p
-      simp only [P, Finset.mem_filter, Finset.mem_image]
+      simp only [P, mem_filter, mem_image]
       constructor
       · rintro ⟨⟨x, hx, rfl⟩, hpl⟩; exact ⟨x, ⟨hx, hpl⟩, rfl⟩
       · rintro ⟨x, ⟨hx, hxl⟩, rfl⟩; exact ⟨⟨x, hx, rfl⟩, hxl⟩
-    rw [himg, Finset.card_image_of_injOn (hφ_inj.mono (Finset.filter_subset _ _))]
+    rw [himg, card_image_of_injOn (hφ_inj.mono (filter_subset _ _))]
     have hsub : Vaff.filter (fun x => (φ x).2 = l.1 * (φ x).1 + l.2) ⊆
         V.filter (fun x => dot3 wl x = 0) := by
       intro x hx
-      obtain ⟨hxaff, hxl⟩ := Finset.mem_filter.mp hx
+      obtain ⟨hxaff, hxl⟩ := mem_filter.mp hx
       have hnx : dot3 n x ≠ 0 := hVaff_nz x hxaff
-      refine Finset.mem_filter.mpr ⟨(Finset.mem_sdiff.mp hxaff).1, ?_⟩
+      refine mem_filter.mpr ⟨(mem_sdiff.mp hxaff).1, ?_⟩
       dsimp [wl]
       rw [dot3_add, dot3_sub, dot3_smul, dot3_smul]
       dsimp [φ] at hxl
@@ -379,32 +374,32 @@ theorem OMA.solution : OMA.R_Erdos101_erdos_101_R9_H2_R2_H2_R1.H2 := by
       have h2 : (l.1 * (dot3 α x / dot3 n x) + l.2) * dot3 n x =
           l.1 * dot3 α x + l.2 * dot3 n x := by field_simp [hnx]
       linarith
-    exact (Finset.card_le_card hsub).trans (hV4 wl hwl_ne)
+    exact (card_le_card hsub).trans (hV4 wl hwl_ne)
   · -- Good lines in L have exactly 4 points in P
     intro l hl
-    obtain ⟨w, hwgood, rfl⟩ := Finset.mem_image.mp hl
-    have hwW : w ∈ W := (Finset.mem_filter.mp hwgood).1
+    obtain ⟨w, hwgood, rfl⟩ := mem_image.mp hl
+    have hwW : w ∈ W := (mem_filter.mp hwgood).1
     have himg : P.filter (fun p => p.2 = (ψ w).1 * p.1 + (ψ w).2) =
         (V.filter (fun x => dot3 w x = 0)).image φ := by
       ext p
-      simp only [P, Finset.mem_filter, Finset.mem_image]
+      simp only [P, mem_filter, mem_image]
       constructor
       · rintro ⟨⟨x, hxaff, rfl⟩, hpl⟩
-        exact ⟨x, ⟨(Finset.mem_sdiff.mp hxaff).1, (hWgood_eq w hwgood x hxaff).mpr hpl⟩, rfl⟩
+        exact ⟨x, ⟨(mem_sdiff.mp hxaff).1, (hWgood_eq w hwgood x hxaff).mpr hpl⟩, rfl⟩
       · rintro ⟨x, ⟨hxV, hwx⟩, rfl⟩
         have hxaff : x ∈ Vaff := by
-          refine Finset.mem_sdiff.mpr ⟨hxV, fun hxinf => (Finset.mem_filter.mp hwgood).2 x hxinf hwx⟩
+          refine mem_sdiff.mpr ⟨hxV, fun hxinf => (mem_filter.mp hwgood).2 x hxinf hwx⟩
         exact ⟨⟨x, hxaff, rfl⟩, (hWgood_eq w hwgood x hxaff).mp hwx⟩
     have hsub_aff : V.filter (fun x => dot3 w x = 0) ⊆ Vaff := by
       intro x hx
-      obtain ⟨hxV, hwx⟩ := Finset.mem_filter.mp hx
-      exact Finset.mem_sdiff.mpr ⟨hxV, fun hxinf => (Finset.mem_filter.mp hwgood).2 x hxinf hwx⟩
-    rw [himg, Finset.card_image_of_injOn (hφ_inj.mono hsub_aff)]
+      obtain ⟨hxV, hwx⟩ := mem_filter.mp hx
+      exact mem_sdiff.mpr ⟨hxV, fun hxinf => (mem_filter.mp hwgood).2 x hxinf hwx⟩
+    rw [himg, card_image_of_injOn (hφ_inj.mono hsub_aff)]
     exact (hW4 w hwW).2
   · -- Every p ∈ T has 3 points in its column, 3 in its row, and degree loss ≤ 4
     intro p hp
-    obtain ⟨x, hxSaff, rfl⟩ := Finset.mem_image.mp hp
-    have hxS : x ∈ S := (Finset.mem_sdiff.mp hxSaff).1
+    obtain ⟨x, hxSaff, rfl⟩ := mem_image.mp hp
+    have hxS : x ∈ S := (mem_sdiff.mp hxSaff).1
     have hxaff : x ∈ Vaff := hSaff_sub hxSaff
     have hnx : dot3 n x ≠ 0 := hVaff_nz x hxaff
     obtain ⟨⟨wu, hwuW, hwuu, hwux⟩, ⟨wv, hwvW, hwvv, hwvx⟩⟩ := hSconn x hxS
@@ -449,10 +444,10 @@ theorem OMA.solution : OMA.R_Erdos101_erdos_101_R9_H2_R2_H2_R1.H2 := by
           exact (mul_eq_zero.mp h1).resolve_left hDnx
       have hsub_aff : (V.filter (fun z => dot3 wv z = 0)).erase v ⊆ Vaff := by
         intro z hz
-        obtain ⟨hzv, hzflt⟩ := Finset.mem_erase.mp hz
-        obtain ⟨hzV, hwvz⟩ := Finset.mem_filter.mp hzflt
-        refine Finset.mem_sdiff.mpr ⟨hzV, fun hzinf => ?_⟩
-        have hnz : dot3 n z = 0 := (Finset.mem_filter.mp hzinf).2
+        obtain ⟨hzv, hzflt⟩ := mem_erase.mp hz
+        obtain ⟨hzV, hwvz⟩ := mem_filter.mp hzflt
+        refine mem_sdiff.mpr ⟨hzV, fun hzinf => ?_⟩
+        have hnz : dot3 n z = 0 := (mem_filter.mp hzinf).2
         have ez := dual_expand u v wv z
         rw [hwvz, mul_zero, hwvv, zero_mul, add_zero, hnz, mul_zero, add_zero] at ez
         have hαz : dot3 α z = 0 := (mul_eq_zero.mp ez.symm).resolve_left hwvu
@@ -467,18 +462,18 @@ theorem OMA.solution : OMA.R_Erdos101_erdos_101_R9_H2_R2_H2_R1.H2 := by
       have himg : P.filter (fun q => q.1 = (φ x).1) =
           ((V.filter (fun z => dot3 wv z = 0)).erase v).image φ := by
         ext q
-        simp only [P, Finset.mem_filter, Finset.mem_image, Finset.mem_erase]
+        simp only [P, mem_filter, mem_image, mem_erase]
         constructor
         · rintro ⟨⟨z, hzaff, rfl⟩, hqz⟩
-          have hzv : z ≠ v := fun h => (Finset.mem_sdiff.mp hzaff).2 (h ▸ hv_inf)
-          exact ⟨z, ⟨hzv, (Finset.mem_sdiff.mp hzaff).1, (hcol_eq z hzaff).mpr hqz⟩, rfl⟩
+          have hzv : z ≠ v := fun h => (mem_sdiff.mp hzaff).2 (h ▸ hv_inf)
+          exact ⟨z, ⟨hzv, (mem_sdiff.mp hzaff).1, (hcol_eq z hzaff).mpr hqz⟩, rfl⟩
         · rintro ⟨z, ⟨hzv, hzV, hwvz⟩, rfl⟩
-          have hzaff : z ∈ Vaff := hsub_aff (Finset.mem_erase.mpr ⟨hzv, Finset.mem_filter.mpr ⟨hzV, hwvz⟩⟩)
+          have hzaff : z ∈ Vaff := hsub_aff (mem_erase.mpr ⟨hzv, mem_filter.mpr ⟨hzV, hwvz⟩⟩)
           exact ⟨⟨z, hzaff, rfl⟩, (hcol_eq z hzaff).mp hwvz⟩
-      have hv_mem : v ∈ V.filter (fun z => dot3 wv z = 0) := Finset.mem_filter.mpr ⟨hvV, hwvv⟩
+      have hv_mem : v ∈ V.filter (fun z => dot3 wv z = 0) := mem_filter.mpr ⟨hvV, hwvv⟩
       have hcard4 : (V.filter (fun z => dot3 wv z = 0)).card = 4 := (hW4 wv hwvW).2
-      rw [himg, Finset.card_image_of_injOn (hφ_inj.mono hsub_aff),
-        Finset.card_erase_of_mem hv_mem, hcard4]
+      rw [himg, card_image_of_injOn (hφ_inj.mono hsub_aff),
+        card_erase_of_mem hv_mem, hcard4]
     · -- Row count = 3 using wu ∈ W through u and x
       have hwuv : dot3 wu v ≠ 0 := by
         intro h0
@@ -515,10 +510,10 @@ theorem OMA.solution : OMA.R_Erdos101_erdos_101_R9_H2_R2_H2_R1.H2 := by
           exact (mul_eq_zero.mp h1).resolve_left hDnx
       have hsub_aff : (V.filter (fun z => dot3 wu z = 0)).erase u ⊆ Vaff := by
         intro z hz
-        obtain ⟨hzu, hzflt⟩ := Finset.mem_erase.mp hz
-        obtain ⟨hzV, hwuz⟩ := Finset.mem_filter.mp hzflt
-        refine Finset.mem_sdiff.mpr ⟨hzV, fun hzinf => ?_⟩
-        have hnz : dot3 n z = 0 := (Finset.mem_filter.mp hzinf).2
+        obtain ⟨hzu, hzflt⟩ := mem_erase.mp hz
+        obtain ⟨hzV, hwuz⟩ := mem_filter.mp hzflt
+        refine mem_sdiff.mpr ⟨hzV, fun hzinf => ?_⟩
+        have hnz : dot3 n z = 0 := (mem_filter.mp hzinf).2
         have ez := dual_expand u v wu z
         rw [hwuz, mul_zero, hwuu, zero_mul, zero_add, hnz, mul_zero, add_zero] at ez
         have hβz : dot3 β z = 0 := (mul_eq_zero.mp ez.symm).resolve_left hwuv
@@ -533,59 +528,59 @@ theorem OMA.solution : OMA.R_Erdos101_erdos_101_R9_H2_R2_H2_R1.H2 := by
       have himg : P.filter (fun q => q.2 = (φ x).2) =
           ((V.filter (fun z => dot3 wu z = 0)).erase u).image φ := by
         ext q
-        simp only [P, Finset.mem_filter, Finset.mem_image, Finset.mem_erase]
+        simp only [P, mem_filter, mem_image, mem_erase]
         constructor
         · rintro ⟨⟨z, hzaff, rfl⟩, hqz⟩
-          have hzu : z ≠ u := fun h => (Finset.mem_sdiff.mp hzaff).2 (h ▸ hu_inf)
-          exact ⟨z, ⟨hzu, (Finset.mem_sdiff.mp hzaff).1, (hrow_eq z hzaff).mpr hqz⟩, rfl⟩
+          have hzu : z ≠ u := fun h => (mem_sdiff.mp hzaff).2 (h ▸ hu_inf)
+          exact ⟨z, ⟨hzu, (mem_sdiff.mp hzaff).1, (hrow_eq z hzaff).mpr hqz⟩, rfl⟩
         · rintro ⟨z, ⟨hzu, hzV, hwuz⟩, rfl⟩
-          have hzaff : z ∈ Vaff := hsub_aff (Finset.mem_erase.mpr ⟨hzu, Finset.mem_filter.mpr ⟨hzV, hwuz⟩⟩)
+          have hzaff : z ∈ Vaff := hsub_aff (mem_erase.mpr ⟨hzu, mem_filter.mpr ⟨hzV, hwuz⟩⟩)
           exact ⟨⟨z, hzaff, rfl⟩, (hrow_eq z hzaff).mp hwuz⟩
-      have hu_mem : u ∈ V.filter (fun z => dot3 wu z = 0) := Finset.mem_filter.mpr ⟨huV, hwuu⟩
+      have hu_mem : u ∈ V.filter (fun z => dot3 wu z = 0) := mem_filter.mpr ⟨huV, hwuu⟩
       have hcard4 : (V.filter (fun z => dot3 wu z = 0)).card = 4 := (hW4 wu hwuW).2
-      rw [himg, Finset.card_image_of_injOn (hφ_inj.mono hsub_aff),
-        Finset.card_erase_of_mem hu_mem, hcard4]
+      rw [himg, card_image_of_injOn (hφ_inj.mono hsub_aff),
+        card_erase_of_mem hu_mem, hcard4]
     · -- Degree loss ≤ 4: lines through x missing Wgood inject into Vinf
       let Wx := W.filter (fun w => dot3 w x = 0)
       let Wx_good := Wx ∩ Wgood
       let Wx_bad := Wx \ Wgood
       have hsplit : Wx_bad.card + Wx_good.card = Wx.card :=
-        Finset.card_sdiff_add_card_inter Wx Wgood
+        card_sdiff_add_card_inter Wx Wgood
       have hgood_le : Wx_good.card ≤ (L.filter (fun l => (φ x).2 = l.1 * (φ x).1 + l.2)).card := by
         have hsub : Wx_good.image ψ ⊆ L.filter (fun l => (φ x).2 = l.1 * (φ x).1 + l.2) := by
           intro l hl
-          obtain ⟨w, hw, rfl⟩ := Finset.mem_image.mp hl
-          obtain ⟨hwx, hwgood⟩ := Finset.mem_inter.mp hw
-          refine Finset.mem_filter.mpr ⟨Finset.mem_image.mpr ⟨w, hwgood, rfl⟩, ?_⟩
-          exact (hWgood_eq w hwgood x hxaff).mp (Finset.mem_filter.mp hwx).2
-        have hsub_wg : Wx_good ⊆ Wgood := Finset.inter_subset_right
-        rw [← Finset.card_image_of_injOn (hψ_inj.mono hsub_wg)]
-        exact Finset.card_le_card hsub
+          obtain ⟨w, hw, rfl⟩ := mem_image.mp hl
+          obtain ⟨hwx, hwgood⟩ := mem_inter.mp hw
+          refine mem_filter.mpr ⟨mem_image.mpr ⟨w, hwgood, rfl⟩, ?_⟩
+          exact (hWgood_eq w hwgood x hxaff).mp (mem_filter.mp hwx).2
+        have hsub_wg : Wx_good ⊆ Wgood := inter_subset_right
+        rw [← card_image_of_injOn (hψ_inj.mono hsub_wg)]
+        exact card_le_card hsub
       have hbad_le : Wx_bad.card ≤ Vinf.card := by
         have hex : ∀ w : {y // y ∈ Wx_bad}, ∃ z ∈ Vinf, dot3 w.1 z = 0 := by
           intro w
-          have hw_not_good : w.1 ∉ Wgood := (Finset.mem_sdiff.mp w.2).2
-          have hwW : w.1 ∈ W := (Finset.mem_filter.mp (Finset.mem_sdiff.mp w.2).1).1
+          have hw_not_good : w.1 ∉ Wgood := (mem_sdiff.mp w.2).2
+          have hwW : w.1 ∈ W := (mem_filter.mp (mem_sdiff.mp w.2).1).1
           by_contra hall
           push Not at hall
-          exact hw_not_good (Finset.mem_filter.mpr ⟨hwW, hall⟩)
+          exact hw_not_good (mem_filter.mpr ⟨hwW, hall⟩)
         choose gz hgz_inf hgz_orth using hex
         have hle : Wx_bad.attach.card ≤ Vinf.card := by
-          refine Finset.card_le_card_of_injOn gz (fun w _ => hgz_inf w) ?_
+          refine card_le_card_of_injOn gz (fun w _ => hgz_inf w) ?_
           intro w1 _ w2 _ heq
-          have hw1x : dot3 w1.1 x = 0 := (Finset.mem_filter.mp (Finset.mem_sdiff.mp w1.2).1).2
-          have hw2x : dot3 w2.1 x = 0 := (Finset.mem_filter.mp (Finset.mem_sdiff.mp w2.2).1).2
-          have hw1W : w1.1 ∈ W := (Finset.mem_filter.mp (Finset.mem_sdiff.mp w1.2).1).1
-          have hw2W : w2.1 ∈ W := (Finset.mem_filter.mp (Finset.mem_sdiff.mp w2.2).1).1
-          have hzV : gz w1 ∈ V := (Finset.mem_filter.mp (hgz_inf w1)).1
-          have hxz_ne : x ≠ gz w1 := fun h => (Finset.mem_sdiff.mp hxaff).2 (h ▸ hgz_inf w1)
+          have hw1x : dot3 w1.1 x = 0 := (mem_filter.mp (mem_sdiff.mp w1.2).1).2
+          have hw2x : dot3 w2.1 x = 0 := (mem_filter.mp (mem_sdiff.mp w2.2).1).2
+          have hw1W : w1.1 ∈ W := (mem_filter.mp (mem_sdiff.mp w1.2).1).1
+          have hw2W : w2.1 ∈ W := (mem_filter.mp (mem_sdiff.mp w2.2).1).1
+          have hzV : gz w1 ∈ V := (mem_filter.mp (hgz_inf w1)).1
+          have hxz_ne : x ≠ gz w1 := fun h => (mem_sdiff.mp hxaff).2 (h ▸ hgz_inf w1)
           have h2z : dot3 w2.1 (gz w1) = 0 := heq ▸ hgz_orth w2
           obtain ⟨t, ht⟩ := colinear_of_two_orth (hVnz (gz w1) hzV)
             (hVproj x (hSV hxS) (gz w1) hzV hxz_ne) (hW4 w2.1 hw2W).1
             hw1x (hgz_orth w1) hw2x h2z
           by_contra hne
           exact hWproj w1.1 hw1W w2.1 hw2W (fun h => hne (Subtype.ext h)) t ht
-        rwa [Finset.card_attach] at hle
+        rwa [card_attach] at hle
       have hDx : D ≤ Wx.card := hSdeg x hxS
       change D ≤ (L.filter (fun l => (φ x).2 = l.1 * (φ x).1 + l.2)).card + 4
       omega

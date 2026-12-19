@@ -1,6 +1,8 @@
 import OMAReductions.R_TwinPrimes_twin_primes_R2_H2_R1
+open Filter
+open Real
+open Finset
 
--- Credit: @Oceanswave
 
 /-!
 # Proof of `TwinPrimes.twin_primes.R2.H2.R1.H1`
@@ -85,9 +87,7 @@ private lemma mem_triple_of_mem_S3 {p : ℕ} (hp_ge : 59049 ≤ p) (hp : p.Prime
     have hq₂_gt : p ^ 2 < q₂ ^ 5 := by
       by_contra h2'
       have h2 : q₂ ^ 5 ≤ p ^ 2 := by omega
-      by_cases h3 : q₃ ^ 5 ≤ p ^ 2
-      · simp [hq₁_le, h2, h3] at hfilt'
-      · simp [hq₁_le, h2, h3] at hfilt'
+      by_cases h3 : q₃ ^ 5 ≤ p ^ 2 <;> simp [hq₁_le, h2, h3] at hfilt'
     have hq₁_lt_q₂ : q₁ + 1 ≤ q₂ := by
       by_contra hge
       have heq : q₁ = q₂ := by omega
@@ -108,21 +108,21 @@ private lemma mem_triple_of_mem_S3 {p : ℕ} (hp_ge : 59049 ≤ p) (hp : p.Prime
       rw [hprod]
       calc q₃ ≤ q₃ * (q₁ * q₂) := Nat.le_mul_of_pos_right q₃ (Nat.mul_pos hq₁_pos hq₂_pos)
         _ = q₁ * q₂ * q₃ := by ring
-    refine ⟨q₁, Finset.mem_Icc.mpr ⟨hq₁_ge5, hq₁_ub⟩,
-      q₂, Finset.mem_Icc.mpr ⟨hq₁_lt_q₂, hq₂_ub⟩,
-      q₃, Finset.mem_Icc.mpr ⟨hq₂₃, hq₃_ub⟩,
+    refine ⟨q₁, mem_Icc.mpr ⟨hq₁_ge5, hq₁_ub⟩,
+      q₂, mem_Icc.mpr ⟨hq₁_lt_q₂, hq₂_ub⟩,
+      q₃, mem_Icc.mpr ⟨hq₂₃, hq₃_ub⟩,
       hq₁p, hq₂p, hq₃p, hprod, hq₁_rough, hq₁_le, hq₂_gt⟩
   · simp [hL] at hlen
 
 theorem OMA.solution : OMA.R_TwinPrimes_twin_primes_R2_H2_R1.H1 := by
   classical
   intro c hc hT
-  let M : ℝ := ∑ p ∈ Finset.Icc (32 : ℕ) 59048, Real.log (p : ℝ) / (p : ℝ)
-  have hll : Filter.Tendsto (fun X : ℕ => Real.log (Real.log (X : ℝ)))
-      Filter.atTop Filter.atTop :=
-    Real.tendsto_log_atTop.comp (Real.tendsto_log_atTop.comp tendsto_natCast_atTop_atTop)
-  have hM : ∀ᶠ X : ℕ in Filter.atTop,
-      M / (1 / 2 - c) ≤ Real.log (Real.log (X : ℝ)) :=
+  let M : ℝ := ∑ p ∈ Finset.Icc (32 : ℕ) 59048, log (p : ℝ) / (p : ℝ)
+  have hll : Filter.Tendsto (fun X : ℕ => log (log (X : ℝ)))
+      atTop atTop :=
+    tendsto_log_atTop.comp (tendsto_log_atTop.comp tendsto_natCast_atTop_atTop)
+  have hM : ∀ᶠ X : ℕ in atTop,
+      M / (1 / 2 - c) ≤ log (log (X : ℝ)) :=
     hll.eventually_ge_atTop (M / (1 / 2 - c))
   filter_upwards [hT, hM] with X hTX hMX
   dsimp only at hTX ⊢
@@ -139,46 +139,46 @@ theorem OMA.solution : OMA.R_TwinPrimes_twin_primes_R2_H2_R1.H1 := by
     ((p + 2).primeFactorsList.filter (fun q => decide (q ^ 5 ≤ p ^ 2))).length = 1)
   have hsub : S3 ⊆ P ∪ T := by
     intro p hpS
-    simp only [S3, Finset.mem_filter, Finset.mem_Icc] at hpS
+    simp only [S3, mem_filter, mem_Icc] at hpS
     rcases hpS with ⟨⟨hp32, hpX⟩, hpp, hrough, hlen, hfilt⟩
-    rw [Finset.mem_union]
+    rw [mem_union]
     by_cases hsmall : p ≤ 59048
     · left
-      exact Finset.mem_Icc.mpr ⟨hp32, hsmall⟩
+      exact mem_Icc.mpr ⟨hp32, hsmall⟩
     · right
       have hp59 : 59049 ≤ p := by omega
-      exact Finset.mem_filter.mpr ⟨Finset.mem_Icc.mpr ⟨hp59, hpX⟩, hpp,
+      exact mem_filter.mpr ⟨mem_Icc.mpr ⟨hp59, hpX⟩, hpp,
         mem_triple_of_mem_S3 hp59 hpp hrough hlen hfilt⟩
   have hdisj : Disjoint P T := by
-    rw [Finset.disjoint_left]
+    rw [disjoint_left]
     intro p hpP hpT
-    have h1 : p ≤ 59048 := (Finset.mem_Icc.mp hpP).2
-    have h2 : 59049 ≤ p := (Finset.mem_Icc.mp (Finset.mem_filter.mp hpT).1).1
+    have h1 : p ≤ 59048 := (mem_Icc.mp hpP).2
+    have h2 : 59049 ≤ p := (mem_Icc.mp (mem_filter.mp hpT).1).1
     omega
-  have hnonneg : ∀ p ∈ P ∪ T, 0 ≤ Real.log (p : ℝ) / (p : ℝ) := by
+  have hnonneg : ∀ p ∈ P ∪ T, 0 ≤ log (p : ℝ) / (p : ℝ) := by
     intro p hp
     have hp1 : (1 : ℝ) ≤ (p : ℝ) := by
-      rw [Finset.mem_union] at hp
+      rw [mem_union] at hp
       rcases hp with hpP | hpT
-      · have h32 : 32 ≤ p := (Finset.mem_Icc.mp hpP).1
+      · have h32 : 32 ≤ p := (mem_Icc.mp hpP).1
         exact_mod_cast (by omega : 1 ≤ p)
-      · have h59 : 59049 ≤ p := (Finset.mem_Icc.mp (Finset.mem_filter.mp hpT).1).1
+      · have h59 : 59049 ≤ p := (mem_Icc.mp (mem_filter.mp hpT).1).1
         exact_mod_cast (by omega : 1 ≤ p)
-    exact div_nonneg (Real.log_nonneg hp1) (by linarith)
-  have hsum_le : (∑ p ∈ S3, Real.log (p : ℝ) / (p : ℝ)) ≤
-      M + ∑ p ∈ T, Real.log (p : ℝ) / (p : ℝ) := by
-    calc (∑ p ∈ S3, Real.log (p : ℝ) / (p : ℝ))
-        ≤ ∑ p ∈ P ∪ T, Real.log (p : ℝ) / (p : ℝ) :=
-          Finset.sum_le_sum_of_subset_of_nonneg hsub (fun p hp _ => hnonneg p hp)
-      _ = M + ∑ p ∈ T, Real.log (p : ℝ) / (p : ℝ) := Finset.sum_union hdisj
+    exact div_nonneg (log_nonneg hp1) (by linarith)
+  have hsum_le : (∑ p ∈ S3, log (p : ℝ) / (p : ℝ)) ≤
+      M + ∑ p ∈ T, log (p : ℝ) / (p : ℝ) := by
+    calc (∑ p ∈ S3, log (p : ℝ) / (p : ℝ))
+        ≤ ∑ p ∈ P ∪ T, log (p : ℝ) / (p : ℝ) :=
+          sum_le_sum_of_subset_of_nonneg hsub (fun p hp _ => hnonneg p hp)
+      _ = M + ∑ p ∈ T, log (p : ℝ) / (p : ℝ) := sum_union hdisj
   have hdiff_pos : 0 < 1 / 2 - c := by linarith
-  have hM_le : M ≤ (1 / 2 - c) * Real.log (Real.log (X : ℝ)) := by
+  have hM_le : M ≤ (1 / 2 - c) * log (log (X : ℝ)) := by
     have h1 := (div_le_iff₀ hdiff_pos).mp hMX
     linarith
-  have hhalf : (∑ p ∈ S3, (Real.log (p : ℝ) / (p : ℝ)) * (1 / 2 : ℝ)) =
-      (∑ p ∈ S3, Real.log (p : ℝ) / (p : ℝ)) * (1 / 2 : ℝ) :=
-    (Finset.sum_mul S3 (fun p => Real.log (p : ℝ) / (p : ℝ)) (1 / 2 : ℝ)).symm
-  change (∑ p ∈ S3, (Real.log (p : ℝ) / (p : ℝ)) * (1 / 2 : ℝ)) ≤
-    (1 / 4 : ℝ) * Real.log (Real.log (X : ℝ))
+  have hhalf : (∑ p ∈ S3, (log (p : ℝ) / (p : ℝ)) * (1 / 2 : ℝ)) =
+      (∑ p ∈ S3, log (p : ℝ) / (p : ℝ)) * (1 / 2 : ℝ) :=
+    (sum_mul S3 (fun p => log (p : ℝ) / (p : ℝ)) (1 / 2 : ℝ)).symm
+  change (∑ p ∈ S3, (log (p : ℝ) / (p : ℝ)) * (1 / 2 : ℝ)) ≤
+    (1 / 4 : ℝ) * log (log (X : ℝ))
   rw [hhalf]
   linarith

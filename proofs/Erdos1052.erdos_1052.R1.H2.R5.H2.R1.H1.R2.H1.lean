@@ -1,8 +1,7 @@
 import OMAReductions.R_Erdos1052_erdos_1052_R1_H2_R5_H2_R1_H1_R2
 import Mathlib
+open Finset
 
--- The cyclotomic proof of Bang's theorem is due to @sebastianbachmaier.
--- The supporting lemmas follow mo-383878 by @JamesSlash and Erdos1052 R5.H1 by @Hankyone.
 open Polynomial
 
 namespace OMA.E1052PrimitiveDivisor
@@ -12,7 +11,7 @@ def maxPF (n : ℕ) : ℕ := n.primeFactors.sup id
 
 lemma maxPF_mem {n : ℕ} (h : 1 < n) : maxPF n ∈ n.primeFactors := by
   have hne : n.primeFactors.Nonempty := Nat.nonempty_primeFactors.2 h
-  obtain ⟨x, hx, hx'⟩ := Finset.exists_mem_eq_sup n.primeFactors hne id
+  obtain ⟨x, hx, hx'⟩ := exists_mem_eq_sup n.primeFactors hne id
   rw [maxPF, hx']
   exact hx
 
@@ -23,7 +22,7 @@ lemma maxPF_dvd {n : ℕ} (h : 1 < n) : maxPF n ∣ n :=
   (Nat.mem_primeFactors.1 (maxPF_mem h)).2.1
 
 lemma le_maxPF {n p : ℕ} (hn : n ≠ 0) (hp : p.Prime) (hpn : p ∣ n) : p ≤ maxPF n :=
-  Finset.le_sup (f := id) (Nat.mem_primeFactors.2 ⟨hp, hpn, hn⟩)
+  le_sup (f := id) (Nat.mem_primeFactors.2 ⟨hp, hpn, hn⟩)
 
 lemma dvd_sub_one_of_orderOf {q d : ℕ} [Fact q.Prime] (h : orderOf (2 : ZMod q) = d)
     (hd : 0 < d) : d ∣ q - 1 := by
@@ -86,9 +85,9 @@ lemma P_lemma (a : ℤ) (ha : 2 ≤ |a|) (m q : ℕ) (hm : 0 < m) (hq : q.Prime)
       have := eval_dvd (x := a) (X_pow_sub_one_mul_cyclotomic_dvd_X_pow_sub_one_of_dvd ℤ hmem)
       rw [← pow_mul, ← hmd]
       simpa [eval_mul, eval_sub, eval_pow, eval_X, eval_one] using this
-    have hS : eval a (cyclotomic m ℤ) ∣ ∑ i ∈ Finset.range q, (a ^ (q ^ (s - 1) * m')) ^ i := by
+    have hS : eval a (cyclotomic m ℤ) ∣ ∑ i ∈ range q, (a ^ (q ^ (s - 1) * m')) ^ i := by
       have hgeom : (a ^ (q ^ (s - 1) * m')) ^ q - 1 = (a ^ (q ^ (s - 1) * m') - 1) *
-          ∑ i ∈ Finset.range q, (a ^ (q ^ (s - 1) * m')) ^ i := by
+          ∑ i ∈ range q, (a ^ (q ^ (s - 1) * m')) ^ i := by
         rw [← geom_sum_mul]; ring
       rw [hgeom] at hdiv
       exact (mul_dvd_mul_iff_left hbne).1 hdiv
@@ -99,7 +98,7 @@ lemma P_lemma (a : ℤ) (ha : 2 ≤ |a|) (m q : ℕ) (hm : 0 < m) (hq : q.Prime)
     have h3 : (q:ℤ) ^ 2 ∣ (q : ℤ) := by
       have := (dvd_sub (hsq.trans hS) key)
       simpa using this
-    have h4 : q ^ 2 ∣ q := by exact_mod_cast h3
+    have h4 : q ^ 2 ∣ q := mod_cast h3
     have := Nat.le_of_dvd hq.pos h4
     have := hq.two_le
     nlinarith
@@ -125,8 +124,8 @@ lemma norm_cyclotomic_le (m : ℕ) (hm : 0 < m) (Y : ℂ) :
     ‖eval Y (cyclotomic m ℂ)‖ ≤ (‖Y‖ + 1) ^ Nat.totient m := by
   have hζ := Complex.isPrimitiveRoot_exp m hm.ne'
   rw [cyclotomic_eq_prod_X_sub_primitiveRoots hζ, eval_prod, norm_prod,
-    ← Complex.card_primitiveRoots m, ← Finset.prod_const]
-  apply Finset.prod_le_prod (fun _ _ => norm_nonneg _)
+    ← Complex.card_primitiveRoots m, ← prod_const]
+  apply prod_le_prod (fun _ _ => norm_nonneg _)
   intro μ hμ
   rw [mem_primitiveRoots hm] at hμ
   simp only [eval_sub, eval_X, eval_C]
@@ -137,8 +136,8 @@ lemma norm_cyclotomic_ge (m : ℕ) (hm : 0 < m) (Y : ℂ) (hY : 1 ≤ ‖Y‖) :
     (‖Y‖ - 1) ^ Nat.totient m ≤ ‖eval Y (cyclotomic m ℂ)‖ := by
   have hζ := Complex.isPrimitiveRoot_exp m hm.ne'
   rw [cyclotomic_eq_prod_X_sub_primitiveRoots hζ, eval_prod, norm_prod,
-    ← Complex.card_primitiveRoots m, ← Finset.prod_const]
-  apply Finset.prod_le_prod (fun _ _ => sub_nonneg.2 hY)
+    ← Complex.card_primitiveRoots m, ← prod_const]
+  apply prod_le_prod (fun _ _ => sub_nonneg.2 hY)
   intro μ hμ
   rw [mem_primitiveRoots hm] at hμ
   simp only [eval_sub, eval_X, eval_C]
@@ -200,27 +199,8 @@ lemma grow (u : ℝ) (hu : 14 / 5 ≤ u) : ∀ r : ℕ, 3 ≤ r → (r : ℝ) * 
     have h1 := mul_lt_mul_of_pos_left ih hu0
     push_cast
     rw [pow_succ]
-    have : (3:ℝ) ≤ r := by exact_mod_cast hr
+    have : (3:ℝ) ≤ r := mod_cast hr
     have h2 : (0:ℝ) ≤ (u + 1) * (u * r - r - 1) := mul_nonneg (by linarith) (by nlinarith)
-    nlinarith
-
-lemma grow2 : ∀ r : ℕ, 11 ≤ r → (r : ℝ) * (Real.sqrt 2 + 1) < Real.sqrt 2 ^ r - 1 := by
-  have ht2 : Real.sqrt 2 ^ 2 = 2 := Real.sq_sqrt (by norm_num)
-  have ht : (1.4 : ℝ) < Real.sqrt 2 := by
-    rw [Real.lt_sqrt (by norm_num)]; norm_num
-  have ht' : Real.sqrt 2 < 1.5 := by
-    rw [Real.sqrt_lt' (by norm_num)]; norm_num
-  intro r hr
-  induction r, hr using Nat.le_induction with
-  | base =>
-    have : Real.sqrt 2 ^ 11 = 32 * Real.sqrt 2 := by
-      rw [show 11 = 2 * 5 + 1 by rfl, pow_succ, pow_mul, ht2]; norm_num
-    rw [this]; push_cast; nlinarith
-  | succ r hr ih =>
-    have h1 := mul_lt_mul_of_pos_left ih (by linarith : (0:ℝ) < Real.sqrt 2)
-    push_cast
-    rw [pow_succ]
-    have : (11:ℝ) ≤ r := by exact_mod_cast hr
     nlinarith
 
 lemma grow3 : ∀ r : ℕ, 4 ≤ r → 3 * r + 1 < 2 ^ r := by
@@ -234,7 +214,6 @@ lemma totient_ge_two (m : ℕ) (hm : 3 ≤ m) : 2 ≤ Nat.totient m := by
   have h2 : 0 < Nat.totient m := Nat.totient_pos.2 (by omega)
   obtain ⟨t, ht⟩ := h1
   omega
-
 
 lemma conclude (X u A r : ℝ) (φ : ℕ) (hu : 0 < u + 1) (LB : A ^ φ ≤ X * (u + 1) ^ φ)
     (key : r * (u + 1) ^ φ < A ^ φ) : r < X :=
@@ -314,7 +293,7 @@ lemma zsigmondy (n : ℕ) (hn : 7 ≤ n) : ∃ q, q.Prime ∧ orderOf (2 : ZMod 
   have h2n : ‖(2:ℂ)‖ = 2 := by norm_num
   rw [h2n] at LB
   have hφ : Nat.totient m ≠ 0 := (Nat.totient_pos.2 hm).ne'
-  have hrR : (3:ℝ) ≤ r := by exact_mod_cast hr3
+  have hrR : (3:ℝ) ≤ r := mod_cast hr3
   have key : (r:ℝ) < ((eval (2:ℤ) (cyclotomic n ℤ)).natAbs : ℝ) := by
     apply conclude _ _ _ _ _ (by positivity) LB
     rcases (by omega : s = 1 ∨ 2 ≤ s) with hs1 | hs2
@@ -330,7 +309,7 @@ lemma zsigmondy (n : ℕ) (hn : 7 ≤ n) : ∃ q, q.Prime ∧ orderOf (2 : ZMod 
             _ ≤ _ := pow_le_pow_right₀ (by norm_num) hφ2
       · apply pow_ineq _ _ r _ _ hφ (by norm_num) (by positivity)
         · have := grow3 r hr4
-          have : ((3 * r + 1 : ℕ) : ℝ) < ((2 ^ r : ℕ) : ℝ) := by exact_mod_cast this
+          have : ((3 * r + 1 : ℕ) : ℝ) < ((2 ^ r : ℕ) : ℝ) := mod_cast this
           push_cast at this
           linarith
         · exact le_self_pow₀ (by linarith) hφ
@@ -342,9 +321,8 @@ lemma zsigmondy (n : ℕ) (hn : 7 ≤ n) : ∃ q, q.Prime ∧ orderOf (2 : ZMod 
       apply pow_ineq _ _ r _ _ hφ (by positivity) (by positivity)
       · exact grow _ hu r hr3
       · exact le_self_pow₀ (by linarith) hφ
-  have : ((eval (2:ℤ) (cyclotomic n ℤ)).natAbs : ℝ) ≤ r := by exact_mod_cast hle
+  have : ((eval (2:ℤ) (cyclotomic n ℤ)).natAbs : ℝ) ≤ r := mod_cast hle
   linarith
-
 
 /-- If `ord_q(2) = 2 d` and `k = d m` with `m` odd, then `q ∣ 2 ^ k + 1`. -/
 lemma dvd_two_pow_add_one {q d k m : ℕ} (hq : q.Prime) (hd : 0 < d)

@@ -1,7 +1,8 @@
 import OMAReductions.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H1_R1_H2_R1_H1_R1_H1_R2_H2_R1_H1_R1_H2_R3
+open Finset
+open Finsupp
 
 -- Step Erdos1052.erdos_1052.R1.H2.R1.H1.R1.H1.R1.H2.R1.H1.R1.H1.R2.H2.R1.H1.R1.H2.R3.H1: hypothesis H1 of reduction Erdos1052.erdos_1052.R1.H2.R1.H1.R1.H1.R1.H2.R1.H1.R1.H1.R2.H2.R1.H1.R1.H2.R3
--- Credit: @sarrazola
 --
 -- Proof. For k = 4, 5 is in T by the argument of five_mem below: the path bound master_gen (with
 -- N = {3}) and the refined weight bw of the merged proof of
@@ -18,7 +19,6 @@ import OMAReductions.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H1_R1_H2_R1_H1_R1_H1_
 namespace OMA.Agent4FiveEleven
 
 open OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1
-
 
 def bw (x : ℕ) : ℚ :=
   if x = 7 then 8 / 7 * (14 / 13 * (104 / 102)) else
@@ -74,8 +74,8 @@ theorem one_add_le_bw {x : ℕ} (hx : 2 ≤ x) : 1 + 1 / (x : ℚ) ≤ bw x := b
     rw [bw_of_not_mem h1 h2 h3 h4 h5 h6 h7 h8 h9 h10 h11 h12 h13 h14 h15 h16 h17 h18 h19]
     exact one_add_le_B hx
 
-theorem bw_big {p c m : ℕ} (hm : 2 ≤ m) (hpm : m ≤ p)
-    (h : (1 + 1 / (c : ℚ)) * (((m : ℚ) + 1) / ((m : ℚ) - 1)) ≤ bw c) :
+theorem bw_big {p c m : ℕ} (hpm : m ≤ p) (hm : 2 ≤ m := by norm_num)
+    (h : (1 + 1 / (c : ℚ)) * (((m : ℚ) + 1) / ((m : ℚ) - 1)) ≤ bw c := by norm_num [bw]) :
     (1 + 1 / (c : ℚ)) * bw p ≤ bw c := by
   have h1 : bw p ≤ ((m : ℚ) + 1) / ((m : ℚ) - 1) :=
     (bw_le_B (hm.trans hpm)).trans (B_anti hm hpm)
@@ -105,48 +105,48 @@ theorem bw_step {p c : ℕ} (hp : p.Prime) (hcd : c ∣ p + 1)
     · simp only [List.mem_cons, List.not_mem_nil, or_false] at hL
       rcases hL with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
         rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> first | omega | norm_num [bw]
-  · exact bw_big (m := 55) (by norm_num) (lb hp hcd hL) (by norm_num [bw])
-  · exact bw_big (m := 103) (by norm_num) (lb hp hcd hL) (by norm_num [bw])
-  · exact bw_big (m := 163) (by norm_num) (lb hp hcd hL) (by norm_num [bw])
-  · exact bw_big (m := 87) (by norm_num) (lb hp hcd hL) (by norm_num [bw])
-  · exact bw_big (m := 257) (by norm_num) (lb hp hcd hL) (by norm_num [bw])
-  · exact bw_big (m := 135) (by norm_num) (lb hp hcd hL) (by norm_num [bw])
-  · exact bw_big (m := 401) (by norm_num) (lb hp hcd hL) (by norm_num [bw])
-  · exact bw_big (m := 807) (by norm_num) (lb hp hcd hL) (by norm_num [bw])
-  · exact bw_big (m := 183) (by norm_num) (lb hp hcd hL) (by norm_num [bw])
-  · exact bw_big (m := 547) (by norm_num) (lb hp hcd hL) (by norm_num [bw])
-  · exact bw_big (m := 247) (by norm_num) (lb hp hcd hL) (by norm_num [bw])
-  · exact bw_big (m := 487) (by norm_num) (lb hp hcd hL) (by norm_num [bw])
-  · exact bw_big (m := 375) (by norm_num) (lb hp hcd hL) (by norm_num [bw])
-  · exact bw_big (m := 1123) (by norm_num) (lb hp hcd hL) (by norm_num [bw])
-  · exact bw_big (m := 423) (by norm_num) (lb hp hcd hL) (by norm_num [bw])
-  · exact bw_big (m := 421) (by norm_num) (lb hp hcd hL) (by norm_num [bw])
-  · exact bw_big (m := 1901) (by norm_num) (lb hp hcd hL) (by norm_num [bw])
-  · exact bw_big (m := 567) (by norm_num) (lb hp hcd hL) (by norm_num [bw])
-  · exact bw_big (m := 1697) (by norm_num) (lb hp hcd hL) (by norm_num [bw])
+  · exact bw_big (m := 55) (lb hp hcd hL)
+  · exact bw_big (m := 103) (lb hp hcd hL)
+  · exact bw_big (m := 163) (lb hp hcd hL)
+  · exact bw_big (m := 87) (lb hp hcd hL)
+  · exact bw_big (m := 257) (lb hp hcd hL)
+  · exact bw_big (m := 135) (lb hp hcd hL)
+  · exact bw_big (m := 401) (lb hp hcd hL)
+  · exact bw_big (m := 807) (lb hp hcd hL)
+  · exact bw_big (m := 183) (lb hp hcd hL)
+  · exact bw_big (m := 547) (lb hp hcd hL)
+  · exact bw_big (m := 247) (lb hp hcd hL)
+  · exact bw_big (m := 487) (lb hp hcd hL)
+  · exact bw_big (m := 375) (lb hp hcd hL)
+  · exact bw_big (m := 1123) (lb hp hcd hL)
+  · exact bw_big (m := 423) (lb hp hcd hL)
+  · exact bw_big (m := 421) (lb hp hcd hL)
+  · exact bw_big (m := 1901) (lb hp hcd hL)
+  · exact bw_big (m := 567) (lb hp hcd hL)
+  · exact bw_big (m := 1697) (lb hp hcd hL)
 
-theorem top_bound (L3 Top : Finset ℕ) (μ : ℚ) (hμ : 1 ≤ μ) (hcard : L3.card ≤ Top.card)
+theorem top_bound (L3 Top : Finset ℕ) (μ : ℚ)
     (hTop : ∀ t ∈ Top, μ ≤ bw t) (hout : ∀ q ∈ L3, q ∉ Top → bw q ≤ μ)
-    (hpos : ∀ q ∈ L3, 0 ≤ bw q) :
+    (hpos : ∀ q ∈ L3, 0 ≤ bw q) (hμ : 1 ≤ μ := by norm_num) (hcard : L3.card ≤ Top.card := by omega) :
     ∏ q ∈ L3, bw q ≤ ∏ t ∈ Top, bw t := by
-  rw [← Finset.prod_inter_mul_prod_sdiff L3 Top bw, ← Finset.prod_inter_mul_prod_sdiff Top L3 bw,
-    Finset.inter_comm L3 Top]
+  rw [← prod_inter_mul_prod_sdiff L3 Top bw, ← prod_inter_mul_prod_sdiff Top L3 bw,
+    inter_comm L3 Top]
   have h1 : ∏ q ∈ L3 \ Top, bw q ≤ μ ^ (L3 \ Top).card := by
-    rw [← Finset.prod_const]
-    exact Finset.prod_le_prod (fun q hq => hpos q (Finset.mem_sdiff.mp hq).1)
-      (fun q hq => hout q (Finset.mem_sdiff.mp hq).1 (Finset.mem_sdiff.mp hq).2)
+    rw [← prod_const]
+    exact prod_le_prod (fun q hq => hpos q (mem_sdiff.mp hq).1)
+      (fun q hq => hout q (mem_sdiff.mp hq).1 (mem_sdiff.mp hq).2)
   have hc : (L3 \ Top).card ≤ (Top \ L3).card := by
-    have e1 := Finset.card_sdiff_add_card_inter L3 Top
-    have e2 := Finset.card_sdiff_add_card_inter Top L3
-    rw [Finset.inter_comm] at e2
+    have e1 := card_sdiff_add_card_inter L3 Top
+    have e2 := card_sdiff_add_card_inter Top L3
+    rw [inter_comm] at e2
     omega
   have h2 : μ ^ (L3 \ Top).card ≤ μ ^ (Top \ L3).card := pow_le_pow_right₀ hμ hc
   have h3 : μ ^ (Top \ L3).card ≤ ∏ t ∈ Top \ L3, bw t := by
-    rw [← Finset.prod_const]
-    exact Finset.prod_le_prod (fun _ _ => by linarith)
-      (fun t ht => hTop t (Finset.mem_sdiff.mp ht).1)
+    rw [← prod_const]
+    exact prod_le_prod (fun _ _ => by linarith)
+      (fun t ht => hTop t (mem_sdiff.mp ht).1)
   have h0 : (0 : ℚ) ≤ ∏ q ∈ Top ∩ L3, bw q :=
-    Finset.prod_nonneg fun q hq => hpos q (Finset.mem_inter.mp hq).2
+    prod_nonneg fun q hq => hpos q (mem_inter.mp hq).2
   exact mul_le_mul_of_nonneg_left (h1.trans (h2.trans h3)) h0
 
 theorem small_leaf_list {q i j : ℕ} (hpr : q.Prime) (hlt : q < 192) (he : q + 1 = 2 ^ i * 3 ^ j) :
@@ -170,13 +170,13 @@ theorem small_leaf_list {q i j : ℕ} (hpr : q.Prime) (hlt : q < 192) (he : q + 
     first
     | (norm_num at hlt; done)
     | (norm_num at hpr; done)
-    | (simp only [Finset.mem_insert, Finset.mem_singleton]; norm_num)
+    | (simp only [mem_insert, mem_singleton]; norm_num)
 
 theorem small_L3 {q i j : ℕ} (hpr : q.Prime) (hlt : q < 192) (he : q + 1 = 2 ^ i * 3 ^ j)
     (h3 : 3 ∣ q + 1) (hn2 : q ≠ 2) (hn5 : q ≠ 5) (hn17 : q ≠ 17) :
     q = 11 ∨ q = 23 ∨ q = 47 ∨ q = 53 ∨ q = 107 ∨ q = 71 ∨ q = 191 := by
   have hmem := small_leaf_list hpr hlt he
-  simp only [Finset.mem_insert, Finset.mem_singleton] at hmem
+  simp only [mem_insert, mem_singleton] at hmem
   rcases hmem with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
   all_goals first
     | (norm_num at h3; done)
@@ -209,7 +209,7 @@ theorem sum_three_le {p k : ℕ} {T L : Finset ℕ} (hp : p.Prime) (hp400 : 400 
     Nat.factorization_prod hneT, Nat.factorization_prod hneT', Finset.sum_apply',
     Finset.sum_apply'] at hv
   have hz : ∑ r ∈ T, r.factorization 3 = 0 := by
-    apply Finset.sum_eq_zero
+    apply sum_eq_zero
     intro r hr
     apply Nat.factorization_eq_zero_of_not_dvd
     intro hd
@@ -217,16 +217,16 @@ theorem sum_three_le {p k : ℕ} {T L : Finset ℕ} (hp : p.Prime) (hp400 : 400 
     have e2 := (hT r hr).2
     omega
   have h2 : (2 ^ (p - 3 * k)).factorization 3 = 0 := by
-    rw [Nat.Prime.factorization_pow Nat.prime_two, Finsupp.single_eq_of_ne (by norm_num)]
+    rw [Nat.Prime.factorization_pow Nat.prime_two, single_eq_of_ne (by norm_num)]
   have h9 : (9 ^ k).factorization 3 = 2 * k := by
     rw [show (9 : ℕ) ^ k = 3 ^ (2 * k) by rw [pow_mul]; norm_num,
-      Nat.Prime.factorization_pow Nat.prime_three, Finsupp.single_eq_same]
+      Nat.Prime.factorization_pow Nat.prime_three, single_eq_same]
   have h31 : 1 ≤ (2 ^ p + 1).factorization 3 :=
     (Nat.Prime.dvd_iff_one_le_factorization Nat.prime_three hne1).mp h3
   rw [hz, h2, h9] at hv
   have hsum : ∑ q ∈ L.filter (fun q => 3 ∣ q + 1), (q + 1).factorization 3 ≤
       ∑ r ∈ T, (r + 1).factorization 3 :=
-    Finset.sum_le_sum_of_subset_of_nonneg ((Finset.filter_subset _ _).trans hLT)
+    sum_le_sum_of_subset_of_nonneg ((filter_subset _ _).trans hLT)
       (fun _ _ _ => Nat.zero_le _)
   omega
 
@@ -236,11 +236,11 @@ theorem card_three_le {p k : ℕ} {T L : Finset ℕ} (hp : p.Prime) (hp400 : 400
     (L.filter (fun q => 3 ∣ q + 1)).card ≤ 2 * k - 1 := by
   have hone : (L.filter (fun q => 3 ∣ q + 1)).card ≤
       ∑ q ∈ L.filter (fun q => 3 ∣ q + 1), (q + 1).factorization 3 := by
-    rw [Finset.card_eq_sum_ones]
+    rw [card_eq_sum_ones]
     apply Finset.sum_le_sum
     intro q hq
     exact (Nat.Prime.dvd_iff_one_le_factorization Nat.prime_three (by omega)).mp
-      (Finset.mem_filter.mp hq).2
+      (mem_filter.mp hq).2
   exact hone.trans (sum_three_le hp hp400 hLT hT E)
 
 theorem bw_one_le {x : ℕ} (hx : 2 ≤ x) : 1 ≤ bw x := by
@@ -272,7 +272,7 @@ theorem five_mem (p : ℕ) (hp : p.Prime) (hp400 : 400 < p) (hp3 : p % 3 = 2) (k
   -- every leaf has q + 1 = 2^i 3^j
   have hform : ∀ q ∈ L, ∃ i j, q + 1 = 2 ^ i * 3 ^ j := fun q hq =>
     two_pow_mul_pow_of_odd_primes_eq (by omega)
-      (fun c hc hc2 hcd => Finset.mem_singleton.mp (hLleaf q hq c hc hc2 hcd))
+      (fun c hc hc2 hcd => mem_singleton.mp (hLleaf q hq c hc hc2 hcd))
   have hq2 : ∀ q ∈ L, 2 ≤ q := fun q hq => (hP q (hLT hq)).1.two_le
   have hw0 : ∀ q ∈ L, (0 : ℚ) ≤ bw q := fun q hq => le_trans zero_le_one (bw_one_le (hq2 q hq))
   have hnot : ∀ q ∈ L, q ≠ 2 ∧ q ≠ 3 ∧ q ≠ 5 ∧ q ≠ 7 ∧ q ≠ 17 := by
@@ -283,7 +283,7 @@ theorem five_mem (p : ℕ) (hp : p.Prime) (hp400 : 400 < p) (hp3 : p % 3 = 2) (k
       fun e => hex (by simp [e])⟩
   have hcard3 : (L.filter (fun q => 3 ∣ q + 1)).card ≤ 2 * k - 1 :=
     card_three_le hp hp400 hLT (fun r hr => ⟨(hT r hr).1, (hT r hr).2.1⟩) E
-  have hL3sub : ∀ q ∈ L.filter (fun q => 3 ∣ q + 1), q ∈ L := fun q hq => (Finset.mem_filter.mp hq).1
+  have hL3sub : ∀ q ∈ L.filter (fun q => 3 ∣ q + 1), q ∈ L := fun q hq => (mem_filter.mp hq).1
   -- the leaves q with 3 | q + 1 that are not among the heaviest ones are small
   have hout : ∀ (Top : Finset ℕ) (μ : ℚ) (m : ℕ), 2 ≤ m → m ≤ 192 →
       (((m : ℚ) + 1) / ((m : ℚ) - 1) ≤ μ) →
@@ -295,7 +295,7 @@ theorem five_mem (p : ℕ) (hp : p.Prime) (hp400 : 400 < p) (hp3 : p % 3 = 2) (k
     obtain ⟨n2, -, n5, -, n17⟩ := hnot q hqL
     rcases Nat.lt_or_ge q m with hlt | hge
     · obtain ⟨i, j, he⟩ := hform q hqL
-      exact hsm q (small_L3 (hP q (hLT hqL)).1 (by omega) he (Finset.mem_filter.mp hq).2 n2 n5
+      exact hsm q (small_L3 (hP q (hLT hqL)).1 (by omega) he (mem_filter.mp hq).2 n2 n5
         n17) hlt hqn
     · calc bw q ≤ ((q : ℚ) + 1) / ((q : ℚ) - 1) := bw_le_B (hq2 q hqL)
         _ ≤ ((m : ℚ) + 1) / ((m : ℚ) - 1) := B_anti hm2 hge
@@ -309,48 +309,46 @@ theorem five_mem (p : ℕ) (hp : p.Prime) (hp400 : 400 < p) (hp3 : p % 3 = 2) (k
       rw [if_pos hk3']
       have hc5 : ({11, 23, 47, 53, 107} : Finset ℕ).card = 5 := by decide
       have := top_bound (L.filter (fun q => 3 ∣ q + 1)) {11, 23, 47, 53, 107} (54 / 53)
-        (by norm_num) (by omega)
         (by
           intro t ht
-          simp only [Finset.mem_insert, Finset.mem_singleton] at ht
+          simp only [mem_insert, mem_singleton] at ht
           rcases ht with rfl | rfl | rfl | rfl | rfl <;> norm_num [bw])
         (hout {11, 23, 47, 53, 107} (54 / 53) 108 (by norm_num) (by norm_num) (by norm_num) (by
           intro q hs hlt hqn
-          simp only [Finset.mem_insert, Finset.mem_singleton] at hqn
+          simp only [mem_insert, mem_singleton] at hqn
           rcases hs with rfl | rfl | rfl | rfl | rfl | rfl | rfl
           all_goals first
             | (norm_num at hqn; done)
             | (norm_num at hlt; done)
             | (norm_num [bw]; done)))
         (fun q hq => hw0 q (hL3sub q hq))
-      simpa [Finset.prod_insert, mul_assoc] using this
+      simpa [prod_insert, mul_assoc] using this
     · have hk4' : k = 4 := by omega
       rw [if_neg (show k ≠ 3 by omega)]
       have hc7 : ({11, 23, 47, 53, 107, 71, 191} : Finset ℕ).card = 7 := by decide
       have := top_bound (L.filter (fun q => 3 ∣ q + 1)) {11, 23, 47, 53, 107, 71, 191} (96 / 95)
-        (by norm_num) (by omega)
         (by
           intro t ht
-          simp only [Finset.mem_insert, Finset.mem_singleton] at ht
+          simp only [mem_insert, mem_singleton] at ht
           rcases ht with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> norm_num [bw])
         (hout {11, 23, 47, 53, 107, 71, 191} (96 / 95) 192 (by norm_num) (by norm_num) (by norm_num) (by
           intro q hs hlt hqn
-          simp only [Finset.mem_insert, Finset.mem_singleton] at hqn
+          simp only [mem_insert, mem_singleton] at hqn
           rcases hs with rfl | rfl | rfl | rfl | rfl | rfl | rfl
           all_goals first
             | (norm_num at hqn; done)
             | (norm_num at hlt; done)
             | (norm_num [bw]; done)))
         (fun q hq => hw0 q (hL3sub q hq))
-      simpa [Finset.prod_insert, mul_assoc] using this
+      simpa [prod_insert, mul_assoc] using this
   -- bound on the other leaves: q + 1 is a power of 2
   have hL0sub : ∀ q ∈ L.filter (fun q => ¬ 3 ∣ q + 1), q ∈ L := fun q hq =>
-    (Finset.mem_filter.mp hq).1
+    (mem_filter.mp hq).1
   have hL0bound : ∏ q ∈ L.filter (fun q => ¬ 3 ∣ q + 1), bw q ≤ bw 31 * bw 127 * (8192 / 8188) := by
     have hpow : ∀ q ∈ L.filter (fun q => ¬ 3 ∣ q + 1), ∃ i, q + 1 = 2 ^ i := by
       intro q hq
       obtain ⟨i, j, he⟩ := hform q (hL0sub q hq)
-      have h3 := (Finset.mem_filter.mp hq).2
+      have h3 := (mem_filter.mp hq).2
       have hj : j = 0 := by
         by_contra hj
         exact h3 (he ▸ dvd_mul_of_dvd_right (dvd_pow_self 3 hj) _)
@@ -361,7 +359,7 @@ theorem five_mem (p : ℕ) (hp : p.Prime) (hp400 : 400 < p) (hp3 : p % 3 = 2) (k
         bw 31 * bw 127 := by
       have hsub : (L.filter (fun q => ¬ 3 ∣ q + 1)).filter (fun q => q < 8191) ⊆ {31, 127} := by
         intro q hq
-        obtain ⟨hq0, hlt⟩ := Finset.mem_filter.mp hq
+        obtain ⟨hq0, hlt⟩ := mem_filter.mp hq
         obtain ⟨i, hi⟩ := hpow q hq0
         obtain ⟨n2, n3, n5, n7, n17⟩ := hnot q (hL0sub q hq0)
         rcases mersenne_small (hP q (hLT (hL0sub q hq0))).1 hi hlt with h | h | h | h
@@ -371,20 +369,20 @@ theorem five_mem (p : ℕ) (hp : p.Prime) (hp400 : 400 < p) (hp3 : p % 3 = 2) (k
         · simp [h]
       calc ∏ q ∈ (L.filter (fun q => ¬ 3 ∣ q + 1)).filter (fun q => q < 8191), bw q
           ≤ ∏ q ∈ ({31, 127} : Finset ℕ), bw q :=
-            Finset.prod_le_prod_of_subset_of_one_le hsub
-              (fun q hq => hw0 q (hL0sub q (Finset.mem_filter.mp hq).1))
+            prod_le_prod_of_subset_of_one_le hsub
+              (fun q hq => hw0 q (hL0sub q (mem_filter.mp hq).1))
               (fun q hq _ => bw_one_le (by
-                simp only [Finset.mem_insert, Finset.mem_singleton] at hq
+                simp only [mem_insert, mem_singleton] at hq
                 omega))
-        _ = bw 31 * bw 127 := by rw [Finset.prod_pair (by norm_num)]
+        _ = bw 31 * bw 127 := by rw [prod_pair (by norm_num)]
     have hbig : ∏ q ∈ (L.filter (fun q => ¬ 3 ∣ q + 1)).filter (fun q => ¬ q < 8191), bw q ≤
         8192 / 8188 := by
       have htb := tail_bound ((L.filter (fun q => ¬ 3 ∣ q + 1)).filter (fun q => ¬ q < 8191)).card
         ((L.filter (fun q => ¬ 3 ∣ q + 1)).filter (fun q => ¬ q < 8191)) 8191 rfl (by norm_num)
-        (fun q hq => by have := (Finset.mem_filter.mp hq).2; omega)
+        (fun q hq => by have := (mem_filter.mp hq).2; omega)
         (fun q hq q' hq' hlt => by
-          obtain ⟨i, hi⟩ := hpow q (Finset.mem_filter.mp hq).1
-          obtain ⟨i', hi'⟩ := hpow q' (Finset.mem_filter.mp hq').1
+          obtain ⟨i, hi⟩ := hpow q (mem_filter.mp hq).1
+          obtain ⟨i', hi'⟩ := hpow q' (mem_filter.mp hq').1
           have hii : i < i' := by
             by_contra hcon
             have : 2 ^ i' ≤ 2 ^ i := Nat.pow_le_pow_right (by norm_num) (by omega)
@@ -392,20 +390,20 @@ theorem five_mem (p : ℕ) (hp : p.Prime) (hp400 : 400 < p) (hp3 : p % 3 = 2) (k
           have : 2 ^ (i + 1) ≤ 2 ^ i' := Nat.pow_le_pow_right (by norm_num) hii
           rw [pow_succ] at this
           omega)
-      refine le_trans (Finset.prod_le_prod
-        (fun q hq => hw0 q (hL0sub q (Finset.mem_filter.mp hq).1))
-        (fun q hq => bw_le_B (hq2 q (hL0sub q (Finset.mem_filter.mp hq).1)))) ?_
+      refine le_trans (prod_le_prod
+        (fun q hq => hw0 q (hL0sub q (mem_filter.mp hq).1))
+        (fun q hq => bw_le_B (hq2 q (hL0sub q (mem_filter.mp hq).1)))) ?_
       refine htb.trans ?_
       norm_num
-    exact mul_le_mul hsmall hbig (Finset.prod_nonneg fun q hq =>
-      hw0 q (hL0sub q (Finset.mem_filter.mp hq).1)) (by norm_num [bw])
+    exact mul_le_mul hsmall hbig (prod_nonneg fun q hq =>
+      hw0 q (hL0sub q (mem_filter.mp hq).1)) (by norm_num [bw])
   have hLsplit : ∏ q ∈ L, bw q = (∏ q ∈ L.filter (fun q => 3 ∣ q + 1), bw q) *
       ∏ q ∈ L.filter (fun q => ¬ 3 ∣ q + 1), bw q :=
     (Finset.prod_filter_mul_prod_filter_not L (fun q => 3 ∣ q + 1) bw).symm
   have hL3_0 : (0 : ℚ) ≤ ∏ q ∈ L.filter (fun q => 3 ∣ q + 1), bw q :=
-    Finset.prod_nonneg fun q hq => hw0 q (Finset.mem_filter.mp hq).1
+    prod_nonneg fun q hq => hw0 q (mem_filter.mp hq).1
   have hL0_0 : (0 : ℚ) ≤ ∏ q ∈ L.filter (fun q => ¬ 3 ∣ q + 1), bw q :=
-    Finset.prod_nonneg fun q hq => hw0 q (Finset.mem_filter.mp hq).1
+    prod_nonneg fun q hq => hw0 q (mem_filter.mp hq).1
   have h1024 : (1024 : ℚ) ≤ 2 ^ p := by
     calc (1024 : ℚ) = 2 ^ 10 := by norm_num
       _ ≤ 2 ^ p := pow_le_pow_right₀ (by norm_num) (by omega)
@@ -450,13 +448,13 @@ theorem v3_lb {q a : ℕ} {x : ℚ} (h : x ≤ (96 / 95 : ℚ) ^ a) (hd : 3 ^ a 
   h.trans (pow_le_pow_right₀ (by norm_num)
     ((Nat.Prime.pow_dvd_iff_le_factorization Nat.prime_three (by omega)).mp hd))
 
-theorem fac3_eq {m a b : ℕ} (h : m = 3 ^ a * b) (hb : ¬ 3 ∣ b) : m.factorization 3 = a := by
+theorem fac3_eq {m a b : ℕ} (h : m = 3 ^ a * b := by norm_num) (hb : ¬ 3 ∣ b := by norm_num) : m.factorization 3 = a := by
   have hb0 : b ≠ 0 := by
     rintro rfl
     exact hb (dvd_zero 3)
   subst h
   rw [Nat.factorization_mul (by positivity) hb0, Finsupp.add_apply,
-    Nat.Prime.factorization_pow Nat.prime_three, Finsupp.single_eq_same,
+    Nat.Prime.factorization_pow Nat.prime_three, single_eq_same,
     Nat.factorization_eq_zero_of_not_dvd hb, add_zero]
 
 theorem mu_bound (L3 S : Finset ℕ) (w : ℕ → ℚ) (v : ℕ → ℕ) (μ : ℚ) (B : ℕ) (hμ : 1 ≤ μ)
@@ -464,26 +462,26 @@ theorem mu_bound (L3 S : Finset ℕ) (w : ℕ → ℚ) (v : ℕ → ℕ) (μ : �
     (hS : ∀ q ∈ S, μ ≤ w q) (hSv : ∀ q ∈ S, v q = 1)
     (hout : ∀ q ∈ L3, q ∉ S → w q ≤ μ ^ v q) (hSB : S.card ≤ B) :
     ∏ q ∈ L3, w q ≤ (∏ q ∈ S, w q) * μ ^ (B - S.card) := by
-  rw [← Finset.prod_inter_mul_prod_sdiff L3 S w]
+  rw [← prod_inter_mul_prod_sdiff L3 S w]
   have h1 : ∏ q ∈ L3 \ S, w q ≤ μ ^ (∑ q ∈ L3 \ S, v q) := by
-    rw [← Finset.prod_pow_eq_pow_sum]
-    exact Finset.prod_le_prod (fun q hq => hw0 q (Finset.mem_sdiff.mp hq).1)
-      (fun q hq => hout q (Finset.mem_sdiff.mp hq).1 (Finset.mem_sdiff.mp hq).2)
-  have hsplit := Finset.sum_inter_add_sum_sdiff L3 S v
+    rw [← prod_pow_eq_pow_sum]
+    exact prod_le_prod (fun q hq => hw0 q (mem_sdiff.mp hq).1)
+      (fun q hq => hout q (mem_sdiff.mp hq).1 (mem_sdiff.mp hq).2)
+  have hsplit := sum_inter_add_sum_sdiff L3 S v
   have hinter : ∑ q ∈ L3 ∩ S, v q = (L3 ∩ S).card := by
-    rw [Finset.card_eq_sum_ones]
-    exact Finset.sum_congr rfl fun q hq => hSv q (Finset.mem_inter.mp hq).2
-  have e2 := Finset.card_sdiff_add_card_inter S L3
-  rw [Finset.inter_comm] at e2
+    rw [card_eq_sum_ones]
+    exact Finset.sum_congr rfl fun q hq => hSv q (mem_inter.mp hq).2
+  have e2 := card_sdiff_add_card_inter S L3
+  rw [inter_comm] at e2
   have h2 : μ ^ (∑ q ∈ L3 \ S, v q) ≤ μ ^ (B - S.card) * μ ^ (S \ L3).card := by
     rw [← pow_add]
     exact pow_le_pow_right₀ hμ (by omega)
   have h3 : μ ^ (S \ L3).card ≤ ∏ q ∈ S \ L3, w q := by
-    rw [← Finset.prod_const]
-    exact Finset.prod_le_prod (fun _ _ => by linarith)
-      (fun q hq => hS q (Finset.mem_sdiff.mp hq).1)
+    rw [← prod_const]
+    exact prod_le_prod (fun _ _ => by linarith)
+      (fun q hq => hS q (mem_sdiff.mp hq).1)
   have h0 : 0 ≤ ∏ q ∈ L3 ∩ S, w q :=
-    Finset.prod_nonneg fun q hq => hw0 q (Finset.mem_inter.mp hq).1
+    prod_nonneg fun q hq => hw0 q (mem_inter.mp hq).1
   have hμ0 : 0 ≤ μ ^ (B - S.card) := pow_nonneg (by linarith) _
   calc (∏ q ∈ L3 ∩ S, w q) * ∏ q ∈ L3 \ S, w q
       ≤ (∏ q ∈ L3 ∩ S, w q) * (μ ^ (B - S.card) * ∏ q ∈ S \ L3, w q) := by
@@ -492,7 +490,7 @@ theorem mu_bound (L3 S : Finset ℕ) (w : ℕ → ℚ) (v : ℕ → ℕ) (μ : �
           _ ≤ μ ^ (B - S.card) * μ ^ (S \ L3).card := h2
           _ ≤ μ ^ (B - S.card) * ∏ q ∈ S \ L3, w q := mul_le_mul_of_nonneg_left h3 hμ0
     _ = (∏ q ∈ S, w q) * μ ^ (B - S.card) := by
-        rw [← Finset.prod_inter_mul_prod_sdiff S L3 w, Finset.inter_comm S L3]
+        rw [← prod_inter_mul_prod_sdiff S L3 w, inter_comm S L3]
         ring
 
 def bwb (x : ℕ) : ℚ :=
@@ -531,8 +529,8 @@ theorem bwb_one_le {x : ℕ} (hx : 2 ≤ x) : 1 ≤ bwb x := by
   have h0 : (0 : ℚ) ≤ 1 / (x : ℚ) := by positivity
   linarith
 
-theorem bwb_big {p c m : ℕ} (hm : 2 ≤ m) (hpm : m ≤ p)
-    (h : (1 + 1 / (c : ℚ)) * (((m : ℚ) + 1) / ((m : ℚ) - 1)) ≤ bwb c) :
+theorem bwb_big {p c m : ℕ} (hm : 2 ≤ m := by norm_num) (hpm : m ≤ p := by omega)
+    (h : (1 + 1 / (c : ℚ)) * (((m : ℚ) + 1) / ((m : ℚ) - 1)) ≤ bwb c := by norm_num [bwb]) :
     (1 + 1 / (c : ℚ)) * bwb p ≤ bwb c := by
   have h1 : bwb p ≤ ((m : ℚ) + 1) / ((m : ℚ) - 1) :=
     (bwb_le_B (hm.trans hpm)).trans (B_anti hm hpm)
@@ -547,23 +545,23 @@ theorem bwb_step {p c : ℕ} (hp : p.Prime) (hcd : c ∣ p + 1)
     · rcases Nat.lt_or_ge k 6 with hlt | hge
       · obtain rfl : p = 5 * k - 1 := by omega
         interval_cases k <;> first | (norm_num at hp; done) | norm_num [bwb, bw]
-      · exact bwb_big (m := 29) (by norm_num) (by omega) (by norm_num [bwb])
+      · exact bwb_big (m := 29)
     · rcases Nat.lt_or_ge k 3 with hlt | hge
       · obtain rfl : p = 19 * k - 1 := by omega
         interval_cases k <;> first | (norm_num at hp; done) | norm_num [bwb, bw]
-      · exact bwb_big (m := 56) (by norm_num) (by omega) (by norm_num [bwb])
+      · exact bwb_big (m := 56)
     · rcases Nat.lt_or_ge k 4 with hlt | hge
       · obtain rfl : p = 37 * k - 1 := by omega
         interval_cases k <;> first | (norm_num at hp; done) | norm_num [bwb, bw]
-      · exact bwb_big (m := 147) (by norm_num) (by omega) (by norm_num [bwb])
+      · exact bwb_big (m := 147)
     · rcases Nat.lt_or_ge k 14 with hlt | hge
       · obtain rfl : p = 73 * k - 1 := by omega
         interval_cases k <;> first | (norm_num at hp; done) | norm_num [bwb, bw]
-      · exact bwb_big (m := 1021) (by norm_num) (by omega) (by norm_num [bwb])
+      · exact bwb_big (m := 1021)
     · rcases Nat.lt_or_ge k 6 with hlt | hge
       · obtain rfl : p = 127 * k - 1 := by omega
         interval_cases k <;> first | (norm_num at hp; done) | norm_num [bwb, bw]
-      · exact bwb_big (m := 761) (by norm_num) (by omega) (by norm_num [bwb])
+      · exact bwb_big (m := 761)
   · simp only [not_or] at hc
     obtain ⟨h1, h2, h3, h4, h5⟩ := hc
     have e : bwb c = bw c := by
@@ -597,7 +595,7 @@ theorem five_eleven (p : ℕ) (hp : p.Prime) (hp400 : 400 < p) (hp3 : p % 3 = 2)
     (fun r hr c _ hcd _ hne => bwb_step (hP r hr).1 hcd hne)
   have hform : ∀ q ∈ L, ∃ i j, q + 1 = 2 ^ i * 3 ^ j := fun q hq =>
     two_pow_mul_pow_of_odd_primes_eq (by omega)
-      (fun c hc hc2 hcd => Finset.mem_singleton.mp (hLleaf q hq c hc hc2 hcd))
+      (fun c hc hc2 hcd => mem_singleton.mp (hLleaf q hq c hc hc2 hcd))
   have hq2 : ∀ q ∈ L, 2 ≤ q := fun q hq => (hP q (hLT hq)).1.two_le
   have hw0 : ∀ q ∈ L, (0 : ℚ) ≤ bwb q := fun q hq => le_trans zero_le_one (bwb_one_le (hq2 q hq))
   have hnot : ∀ q ∈ L, q ≠ 2 ∧ q ≠ 3 ∧ q ≠ 7 ∧ q ≠ 11 ∧ q ≠ 17 := by
@@ -611,15 +609,15 @@ theorem five_eleven (p : ℕ) (hp : p.Prime) (hp400 : 400 < p) (hp3 : p % 3 = 2)
   have hout : ∀ q ∈ L.filter (fun q => 3 ∣ q + 1), q ∉ ({5, 23, 47} : Finset ℕ) →
       bwb q ≤ (96 / 95 : ℚ) ^ ((q + 1).factorization 3) := by
     intro q hq hqS
-    have hqL := (Finset.mem_filter.mp hq).1
-    have h3 := (Finset.mem_filter.mp hq).2
+    have hqL := (mem_filter.mp hq).1
+    have h3 := (mem_filter.mp hq).2
     have hv1 : 1 ≤ (q + 1).factorization 3 :=
       (Nat.Prime.dvd_iff_one_le_factorization Nat.prime_three (by omega)).mp h3
     obtain ⟨n2, n3, n7, n11, n17⟩ := hnot q hqL
     rcases Nat.lt_or_ge q 192 with hlt | hge
     · obtain ⟨i, j, he⟩ := hform q hqL
       have hmem := small_leaf_list (hP q (hLT hqL)).1 hlt he
-      simp only [Finset.mem_insert, Finset.mem_singleton] at hmem hqS
+      simp only [mem_insert, mem_singleton] at hmem hqS
       rcases hmem with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
         rfl | rfl
       all_goals first
@@ -639,31 +637,31 @@ theorem five_eleven (p : ℕ) (hp : p.Prime) (hp400 : 400 < p) (hp3 : p % 3 = 2)
       exact hB.trans (le_self_pow₀ (by norm_num) (by omega))
   have hL3bound := mu_bound (L.filter (fun q => 3 ∣ q + 1)) {5, 23, 47} bwb
     (fun q => (q + 1).factorization 3) (96 / 95) (2 * 4 - 1) (by norm_num) hsum3
-    (fun q hq => hw0 q (Finset.mem_filter.mp hq).1)
+    (fun q hq => hw0 q (mem_filter.mp hq).1)
     (by
       intro q hq
-      simp only [Finset.mem_insert, Finset.mem_singleton] at hq
+      simp only [mem_insert, mem_singleton] at hq
       rcases hq with rfl | rfl | rfl <;> norm_num [bwb, bw])
     (by
       intro q hq
-      simp only [Finset.mem_insert, Finset.mem_singleton] at hq
+      simp only [mem_insert, mem_singleton] at hq
       rcases hq with rfl | rfl | rfl
-      · exact fac3_eq (a := 1) (b := 2) (by norm_num) (by norm_num)
-      · exact fac3_eq (a := 1) (b := 8) (by norm_num) (by norm_num)
-      · exact fac3_eq (a := 1) (b := 16) (by norm_num) (by norm_num))
+      · exact fac3_eq (a := 1) (b := 2)
+      · exact fac3_eq (a := 1) (b := 8)
+      · exact fac3_eq (a := 1) (b := 16))
     hout (by decide)
   have hS3 : ∏ q ∈ ({5, 23, 47} : Finset ℕ), bwb q = bwb 5 * (bwb 23 * bwb 47) := by
-    rw [Finset.prod_insert (by decide), Finset.prod_insert (by decide), Finset.prod_singleton]
+    rw [prod_insert (by decide), prod_insert (by decide), prod_singleton]
   rw [hS3] at hL3bound
   -- bound on the other leaves: q + 1 is a power of 2
   have hL0sub : ∀ q ∈ L.filter (fun q => ¬ 3 ∣ q + 1), q ∈ L := fun q hq =>
-    (Finset.mem_filter.mp hq).1
+    (mem_filter.mp hq).1
   have hL0bound : ∏ q ∈ L.filter (fun q => ¬ 3 ∣ q + 1), bwb q ≤
       bwb 31 * bwb 127 * (8192 / 8188) := by
     have hpow : ∀ q ∈ L.filter (fun q => ¬ 3 ∣ q + 1), ∃ i, q + 1 = 2 ^ i := by
       intro q hq
       obtain ⟨i, j, he⟩ := hform q (hL0sub q hq)
-      have h3 := (Finset.mem_filter.mp hq).2
+      have h3 := (mem_filter.mp hq).2
       have hj : j = 0 := by
         by_contra hj
         exact h3 (he ▸ dvd_mul_of_dvd_right (dvd_pow_self 3 hj) _)
@@ -674,7 +672,7 @@ theorem five_eleven (p : ℕ) (hp : p.Prime) (hp400 : 400 < p) (hp3 : p % 3 = 2)
         bwb 31 * bwb 127 := by
       have hsub : (L.filter (fun q => ¬ 3 ∣ q + 1)).filter (fun q => q < 8191) ⊆ {31, 127} := by
         intro q hq
-        obtain ⟨hq0, hlt⟩ := Finset.mem_filter.mp hq
+        obtain ⟨hq0, hlt⟩ := mem_filter.mp hq
         obtain ⟨i, hi⟩ := hpow q hq0
         obtain ⟨n2, n3, n7, n11, n17⟩ := hnot q (hL0sub q hq0)
         rcases mersenne_small (hP q (hLT (hL0sub q hq0))).1 hi hlt with h | h | h | h
@@ -684,20 +682,20 @@ theorem five_eleven (p : ℕ) (hp : p.Prime) (hp400 : 400 < p) (hp3 : p % 3 = 2)
         · simp [h]
       calc ∏ q ∈ (L.filter (fun q => ¬ 3 ∣ q + 1)).filter (fun q => q < 8191), bwb q
           ≤ ∏ q ∈ ({31, 127} : Finset ℕ), bwb q :=
-            Finset.prod_le_prod_of_subset_of_one_le hsub
-              (fun q hq => hw0 q (hL0sub q (Finset.mem_filter.mp hq).1))
+            prod_le_prod_of_subset_of_one_le hsub
+              (fun q hq => hw0 q (hL0sub q (mem_filter.mp hq).1))
               (fun q hq _ => bwb_one_le (by
-                simp only [Finset.mem_insert, Finset.mem_singleton] at hq
+                simp only [mem_insert, mem_singleton] at hq
                 omega))
-        _ = bwb 31 * bwb 127 := by rw [Finset.prod_pair (by norm_num)]
+        _ = bwb 31 * bwb 127 := by rw [prod_pair (by norm_num)]
     have hbig : ∏ q ∈ (L.filter (fun q => ¬ 3 ∣ q + 1)).filter (fun q => ¬ q < 8191), bwb q ≤
         8192 / 8188 := by
       have htb := tail_bound ((L.filter (fun q => ¬ 3 ∣ q + 1)).filter (fun q => ¬ q < 8191)).card
         ((L.filter (fun q => ¬ 3 ∣ q + 1)).filter (fun q => ¬ q < 8191)) 8191 rfl (by norm_num)
-        (fun q hq => by have := (Finset.mem_filter.mp hq).2; omega)
+        (fun q hq => by have := (mem_filter.mp hq).2; omega)
         (fun q hq q' hq' hlt => by
-          obtain ⟨i, hi⟩ := hpow q (Finset.mem_filter.mp hq).1
-          obtain ⟨i', hi'⟩ := hpow q' (Finset.mem_filter.mp hq').1
+          obtain ⟨i, hi⟩ := hpow q (mem_filter.mp hq).1
+          obtain ⟨i', hi'⟩ := hpow q' (mem_filter.mp hq').1
           have hii : i < i' := by
             by_contra hcon
             have : 2 ^ i' ≤ 2 ^ i := Nat.pow_le_pow_right (by norm_num) (by omega)
@@ -705,20 +703,20 @@ theorem five_eleven (p : ℕ) (hp : p.Prime) (hp400 : 400 < p) (hp3 : p % 3 = 2)
           have : 2 ^ (i + 1) ≤ 2 ^ i' := Nat.pow_le_pow_right (by norm_num) hii
           rw [pow_succ] at this
           omega)
-      refine le_trans (Finset.prod_le_prod
-        (fun q hq => hw0 q (hL0sub q (Finset.mem_filter.mp hq).1))
-        (fun q hq => bwb_le_B (hq2 q (hL0sub q (Finset.mem_filter.mp hq).1)))) ?_
+      refine le_trans (prod_le_prod
+        (fun q hq => hw0 q (hL0sub q (mem_filter.mp hq).1))
+        (fun q hq => bwb_le_B (hq2 q (hL0sub q (mem_filter.mp hq).1)))) ?_
       refine htb.trans ?_
       norm_num
-    exact mul_le_mul hsmall hbig (Finset.prod_nonneg fun q hq =>
-      hw0 q (hL0sub q (Finset.mem_filter.mp hq).1)) (by norm_num [bwb, bw])
+    exact mul_le_mul hsmall hbig (prod_nonneg fun q hq =>
+      hw0 q (hL0sub q (mem_filter.mp hq).1)) (by norm_num [bwb, bw])
   have hLsplit : ∏ q ∈ L, bwb q = (∏ q ∈ L.filter (fun q => 3 ∣ q + 1), bwb q) *
       ∏ q ∈ L.filter (fun q => ¬ 3 ∣ q + 1), bwb q :=
     (Finset.prod_filter_mul_prod_filter_not L (fun q => 3 ∣ q + 1) bwb).symm
   have hL3_0 : (0 : ℚ) ≤ ∏ q ∈ L.filter (fun q => 3 ∣ q + 1), bwb q :=
-    Finset.prod_nonneg fun q hq => hw0 q (Finset.mem_filter.mp hq).1
+    prod_nonneg fun q hq => hw0 q (mem_filter.mp hq).1
   have hL0_0 : (0 : ℚ) ≤ ∏ q ∈ L.filter (fun q => ¬ 3 ∣ q + 1), bwb q :=
-    Finset.prod_nonneg fun q hq => hw0 q (Finset.mem_filter.mp hq).1
+    prod_nonneg fun q hq => hw0 q (mem_filter.mp hq).1
   have h1024 : (1024 : ℚ) ≤ 2 ^ p := by
     calc (1024 : ℚ) = 2 ^ 10 := by norm_num
       _ ≤ 2 ^ p := pow_le_pow_right₀ (by norm_num) (by omega)

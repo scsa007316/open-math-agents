@@ -25,9 +25,7 @@ theorem gd_cons {n : ℕ} (p : Option α) (c : α) (y : Fin (n+1) → α) :
   · apply forall_congr'
     intro j
     have h1 : Lc p (Fin.cons (α := fun _ => α) c y : Fin (n+2) → α) j.succ = Lc (some c) y j := by
-      refine Fin.cases ?_ (fun k => ?_) j
-      · simp [Lc]
-      · simp [Lc]
+      refine Fin.cases ?_ (fun k => ?_) j <;> simp [Lc]
     have h2 : Rc (Fin.cons (α := fun _ => α) c y : Fin (n+2) → α) j.succ = Rc y j := by
       refine Fin.lastCases ?_ (fun k => ?_) j
       · simp [Rc]
@@ -49,68 +47,68 @@ theorem gd_zero (p : Option α) (x : Fin 1 → α) : Gd T p x ↔ T p (x 0) none
 
 open Classical in
 theorem cardW (n : ℕ) : ∀ (p : Option α) (c : α),
-    (Finset.univ.filter (fun x : Fin (n+1) → α => x 0 = c ∧ Gd T p x)).card = W T n p c := by
+    (univ.filter (fun x : Fin (n+1) → α => x 0 = c ∧ Gd T p x)).card = W T n p c := by
   induction n with
   | zero =>
     intro p c
     simp only [W]
     by_cases h : T p c none = true
-    · rw [if_pos h, Finset.card_eq_one]
+    · rw [if_pos h, card_eq_one]
       refine ⟨fun _ => c, ?_⟩
       ext x
-      simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_singleton, gd_zero]
+      simp only [mem_filter, mem_univ, true_and, mem_singleton, gd_zero]
       constructor
       · rintro ⟨h0, -⟩
         funext i
         rw [Fin.fin_one_eq_zero i]; exact h0
       · rintro rfl
         exact ⟨rfl, h⟩
-    · rw [if_neg h, Finset.card_eq_zero, Finset.filter_eq_empty_iff]
+    · rw [if_neg h, card_eq_zero, filter_eq_empty_iff]
       intro x _ hx
       apply h
       rw [← hx.1]
       exact (gd_zero T p x).1 hx.2
   | succ n ih =>
     intro p c
-    have e : (Finset.univ.filter (fun x : Fin (n+2) → α => x 0 = c ∧ Gd T p x)).card =
-        (Finset.univ.filter (fun y : Fin (n+1) → α => T p c (some (y 0)) = true ∧ Gd T (some c) y)).card := by
-      apply Finset.card_bij (fun x _ => Fin.tail x)
+    have e : (univ.filter (fun x : Fin (n+2) → α => x 0 = c ∧ Gd T p x)).card =
+        (univ.filter (fun y : Fin (n+1) → α => T p c (some (y 0)) = true ∧ Gd T (some c) y)).card := by
+      apply card_bij (fun x _ => Fin.tail x)
       · intro x hx
-        simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hx ⊢
+        simp only [mem_filter, mem_univ, true_and] at hx ⊢
         obtain ⟨h0, hg⟩ := hx
         have : x = Fin.cons c (Fin.tail x) := by rw [← h0]; exact (Fin.cons_self_tail x).symm
         rw [this, gd_cons] at hg
         exact hg
       · intro x hx x' hx' h
-        simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hx hx'
+        simp only [mem_filter, mem_univ, true_and] at hx hx'
         rw [← Fin.cons_self_tail x, ← Fin.cons_self_tail x', hx.1, hx'.1, h]
       · intro y hy
-        simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hy
+        simp only [mem_filter, mem_univ, true_and] at hy
         refine ⟨Fin.cons c y, ?_, by simp⟩
-        simp only [Finset.mem_filter, Finset.mem_univ, true_and]
+        simp only [mem_filter, mem_univ, true_and]
         exact ⟨by simp, (gd_cons T p c y).2 hy⟩
-    rw [e, Finset.card_eq_sum_card_fiberwise (f := fun y : Fin (n+1) → α => y 0) (t := Finset.univ)
-      (fun _ _ => Finset.mem_univ _)]
+    rw [e, card_eq_sum_card_fiberwise (f := fun y : Fin (n+1) → α => y 0) (t := univ)
+      (fun _ _ => mem_univ _)]
     simp only [W]
-    apply Finset.sum_congr rfl
+    apply sum_congr rfl
     intro d _
     by_cases h : T p c (some d) = true
     · rw [if_pos h, ← ih (some c) d]
       congr 1
       ext y
-      simp only [Finset.mem_filter, Finset.mem_univ, true_and]
+      simp only [mem_filter, mem_univ, true_and]
       constructor
       · rintro ⟨⟨h1, h2⟩, h3⟩; exact ⟨h3, h2⟩
       · rintro ⟨h1, h2⟩; exact ⟨⟨by rw [h1]; exact h, h2⟩, h1⟩
-    · rw [if_neg h, Finset.card_eq_zero, Finset.filter_eq_empty_iff]
+    · rw [if_neg h, card_eq_zero, filter_eq_empty_iff]
       intro y hyP hy0
-      simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hyP
+      simp only [mem_filter, mem_univ, true_and] at hyP
       apply h
       rw [← hy0]
       exact hyP.1
 theorem rec_gen (K s : ℕ) (cf : ℕ → ℤ)
-    (h0 : ∀ p c, ∑ j ∈ Finset.range (K+1), cf j * (W T (s + j) p c : ℤ) = 0) :
-    ∀ n p c, ∑ j ∈ Finset.range (K+1), cf j * (W T (s + n + j) p c : ℤ) = 0 := by
+    (h0 : ∀ p c, ∑ j ∈ range (K+1), cf j * (W T (s + j) p c : ℤ) = 0) :
+    ∀ n p c, ∑ j ∈ range (K+1), cf j * (W T (s + n + j) p c : ℤ) = 0 := by
   intro n
   induction n with
   | zero => simpa using h0
@@ -121,41 +119,41 @@ theorem rec_gen (K s : ℕ) (cf : ℕ → ℤ)
       intro j
       rw [show s + (n+1) + j = (s+n+j) + 1 by omega]
       simp [W]
-    simp only [this, Finset.mul_sum]
-    rw [Finset.sum_comm]
-    apply Finset.sum_eq_zero
+    simp only [this, mul_sum]
+    rw [sum_comm]
+    apply sum_eq_zero
     intro d _
     by_cases h : T p c (some d) = true
     · have := ih (some c) d
       simp only [h, if_true]
-      simpa [← Finset.mul_sum] using this
+      simpa [← mul_sum] using this
     · simp [h]
 end generic
 open PowerSeries in
 theorem gf_gen (b : ℕ → ℚ) (m q : ℕ) (d p : ℕ → ℚ) (D N : PowerSeries ℚ)
-    (hD : D = ∑ j ∈ Finset.range (m + 1), C (d j) * X ^ j)
-    (hN : N = ∑ j ∈ Finset.range (q + 1), C (p j) * X ^ j) (hD0 : d 0 ≠ 0) (hp : ∀ n, q < n → p n = 0)
-    (hb : ∀ n, ∑ j ∈ Finset.range (m + 1), d j * (if j ≤ n then b (n - j) else 0) =
+    (hD : D = ∑ j ∈ range (m + 1), C (d j) * X ^ j)
+    (hN : N = ∑ j ∈ range (q + 1), C (p j) * X ^ j) (hD0 : d 0 ≠ 0) (hp : ∀ n, q < n → p n = 0)
+    (hb : ∀ n, ∑ j ∈ range (m + 1), d j * (if j ≤ n then b (n - j) else 0) =
       if n ≤ q then p n else 0) :
     mk b = N * D⁻¹ := by
   have hc : constantCoeff D ≠ 0 := by
     rw [hD]
     simp only [map_sum, map_mul, map_pow, constantCoeff_C, constantCoeff_X]
-    rw [Finset.sum_eq_single 0]
+    rw [sum_eq_single 0]
     · simpa using hD0
     · intro j _ hj; simp [hj]
     · intro h; exfalso; exact h (by simp)
   rw [eq_mul_inv_iff_mul_eq hc, hD, hN]
   ext n
-  simp only [Finset.mul_sum, map_sum]
-  have : ∀ j ∈ Finset.range (m + 1), coeff n (mk b * (C (d j) * X ^ j)) =
+  simp only [mul_sum, map_sum]
+  have : ∀ j ∈ range (m + 1), coeff n (mk b * (C (d j) * X ^ j)) =
       d j * (if j ≤ n then b (n - j) else 0) := by
     intro j _
     rw [mul_left_comm, coeff_C_mul, coeff_mul_X_pow']
     simp
-  rw [Finset.sum_congr rfl this, hb n]
+  rw [sum_congr rfl this, hb n]
   simp only [coeff_C_mul, coeff_X_pow]
-  rw [Finset.sum_eq_single n]
+  rw [sum_eq_single n]
   · by_cases h : n ≤ q
     · simp [h]
     · simp [h, hp n (by omega)]
@@ -163,13 +161,13 @@ theorem gf_gen (b : ℕ → ℚ) (m q : ℕ) (d p : ℕ → ℚ) (D N : PowerSer
   · intro h; simp at h; simp [hp n (by omega)]
 theorem sum_single' {ι : Type} [Fintype ι] (P : ι → Prop) [DecidablePred P] (q : ι)
     (hq : ∀ p, P p → p = q) : (∑ p, if P p then (1:ℕ) else 0) = if P q then 1 else 0 := by
-  rw [Finset.sum_eq_single q]
+  rw [sum_eq_single q]
   · intro p _ hp; rw [if_neg]; intro h; exact hp (hq p h)
-  · intro h; exact absurd (Finset.mem_univ q) h
+  · intro h; exact absurd (mem_univ q) h
 
 theorem sum_none' {ι : Type} [Fintype ι] (P : ι → Prop) [DecidablePred P] (h : ∀ p, ¬ P p) :
     (∑ p, if P p then (1:ℕ) else 0) = 0 := by
-  apply Finset.sum_eq_zero; intro p _; rw [if_neg (h p)]
+  apply sum_eq_zero; intro p _; rw [if_neg (h p)]
 
 theorem eqNbrs_eq {R C K : ℕ} (x : Fin R → Fin C → Fin K) (i : Fin R) (j : Fin C) :
     eqNbrs x i j =
@@ -178,7 +176,7 @@ theorem eqNbrs_eq {R C K : ℕ} (x : Fin R → Fin C → Fin K) (i : Fin R) (j :
       (if h : 1 ≤ i.val ∧ j.val + 1 < C then
         (if x ⟨i.val - 1, by omega⟩ ⟨j.val + 1, h.2⟩ = x i j then 1 else 0) else 0) := by
   unfold eqNbrs
-  rw [Finset.card_filter]
+  rw [card_filter]
   have hsplit : ∀ p : Fin R × Fin C, (if (((p.1 = i ∧ p.2.val + 1 = j.val) ∨
       (p.1.val + 1 = i.val ∧ p.2 = j) ∨ (p.1.val + 1 = i.val ∧ p.2.val = j.val + 1)) ∧
       x p.1 p.2 = x i j) then 1 else 0 : ℕ) =
@@ -189,7 +187,7 @@ theorem eqNbrs_eq {R C K : ℕ} (x : Fin R → Fin C → Fin K) (i : Fin R) (j :
     obtain ⟨a, b⟩ := p
     simp only [Fin.ext_iff]
     split_ifs <;> first | rfl | omega | (exfalso; omega) | (simp_all; done) | skip
-  simp only [hsplit, Finset.sum_add_distrib]
+  simp only [hsplit, sum_add_distrib]
   congr 1
   congr 1
   · by_cases h : 1 ≤ j.val
@@ -231,7 +229,7 @@ def cntR (d : Option Col) (c : Col) (i : Fin 4) : ℕ :=
 def TT (p : Option Col) (c : Col) (d : Option Col) : Bool :=
   decide (∀ i, cntL p c i + cntU c i + cntR d c i ≤ 1)
 
-theorem cget_eq (c : Col) (r : ℕ) (h : r < 4) : cget c r = some (c ⟨r, h⟩) := by
+theorem cget_eq (c : Col) (r : ℕ) (h : r < 4 := by omega) : cget c r = some (c ⟨r, h⟩) := by
   simp [cget, h]
 
 theorem lemU {m : ℕ} (x : Fin 4 → Fin (m+1) → Fin 2) (j : Fin (m+1)) (i : Fin 4) :
@@ -239,7 +237,7 @@ theorem lemU {m : ℕ} (x : Fin 4 → Fin (m+1) → Fin 2) (j : Fin (m+1)) (i : 
       (if h : 1 ≤ i.val then (if x ⟨i.val - 1, by omega⟩ j = x i j then 1 else 0) else 0) := by
   unfold cntU
   by_cases h : 1 ≤ i.val
-  · rw [dif_pos h, cget_eq _ _ (by omega)]
+  · rw [dif_pos h, cget_eq _ _]
     simp [h]
   · rw [dif_neg h]; simp [h]
 
@@ -264,7 +262,7 @@ theorem lemR {m : ℕ} (x : Fin 4 → Fin (m+1) → Fin 2) (j : Fin (m+1)) (i : 
     have e : (⟨(k.castSucc : Fin (m+1)).val + 1, h2⟩ : Fin (m+1)) = k.succ := Fin.ext (by simp)
     simp only [Rc, Fin.snoc_castSucc, cntR]
     by_cases h : 1 ≤ i.val
-    · rw [dif_pos ⟨h, h2⟩, cget_eq _ _ (by omega)]
+    · rw [dif_pos ⟨h, h2⟩, cget_eq _ _]
       simp only [e, h, true_and]
       simp
     · rw [dif_neg (fun hh => h hh.1)]
@@ -295,9 +293,7 @@ theorem rmn_iff {m : ℕ} (x : Fin 4 → Fin (m+1) → Fin 2) : RowMajorNew x �
     by_contra hne
     have h1 : x 0 0 = 1 := by omega
     obtain ⟨i', j', hij, _⟩ := h 0 0 0 (by rw [h1]; exact Fin.zero_lt_one)
-    rcases hij with h | ⟨_, h⟩
-    · exact absurd h (by simp)
-    · exact absurd h (by simp)
+    rcases hij with h | ⟨_, h⟩ <;> exact absurd h (by simp)
   · intro h i j u hu
     have hx : x i j = 1 := by
       have := (x i j).2
@@ -319,54 +315,54 @@ def S (m : ℕ) : ℕ := ∑ c : Col, if c 0 = 0 then W TT m none c else 0
 open Classical in
 theorem a_eq (m : ℕ) : a (m + 1) = S m := by
   unfold a S
-  have e : ((Finset.univ : Finset (Fin 4 → Fin (m+1) → Fin 2)).filter (fun x => Cond x ∧ RowMajorNew x)).card =
-      ((Finset.univ : Finset (Fin (m+1) → Col)).filter (fun y => Gd TT none y ∧ y 0 0 = 0)).card := by
-    apply Finset.card_equiv (Equiv.piComm (fun (_ : Fin 4) (_ : Fin (m+1)) => Fin 2))
+  have e : ((univ : Finset (Fin 4 → Fin (m+1) → Fin 2)).filter (fun x => Cond x ∧ RowMajorNew x)).card =
+      ((univ : Finset (Fin (m+1) → Col)).filter (fun y => Gd TT none y ∧ y 0 0 = 0)).card := by
+    apply card_equiv (Equiv.piComm (fun (_ : Fin 4) (_ : Fin (m+1)) => Fin 2))
     intro x
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and, Equiv.piComm_apply]
+    simp only [mem_filter, mem_univ, true_and, Equiv.piComm_apply]
     rw [cond_iff, rmn_iff]; exact Iff.rfl
-  rw [e, Finset.card_eq_sum_card_fiberwise (f := fun y : Fin (m+1) → Col => y 0) (t := Finset.univ)
-    (fun _ _ => Finset.mem_univ _)]
-  apply Finset.sum_congr rfl
+  rw [e, card_eq_sum_card_fiberwise (f := fun y : Fin (m+1) → Col => y 0) (t := univ)
+    (fun _ _ => mem_univ _)]
+  apply sum_congr rfl
   intro c _
   by_cases h : c 0 = 0
   · rw [if_pos h, ← cardW TT m none c]
     congr 1
     ext y
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and]
+    simp only [mem_filter, mem_univ, true_and]
     constructor
     · rintro ⟨⟨h1, h2⟩, h3⟩; exact ⟨h3, h1⟩
     · rintro ⟨h1, h2⟩; exact ⟨⟨h2, by rw [h1]; exact h⟩, h1⟩
-  · rw [if_neg h, Finset.card_eq_zero, Finset.filter_eq_empty_iff]
+  · rw [if_neg h, card_eq_zero, filter_eq_empty_iff]
     intro y hyP hy0
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hyP
+    simp only [mem_filter, mem_univ, true_and] at hyP
     apply h
     rw [← hy0]
     exact hyP.2
 
 theorem rec_S (n : ℕ) (cf : ℕ → ℤ)
-    (h0 : ∀ p c, ∑ j ∈ Finset.range 5, cf j * (W TT (1 + j) p c : ℤ) = 0) :
-    ∑ j ∈ Finset.range 5, cf j * (S (1 + n + j) : ℤ) = 0 := by
+    (h0 : ∀ p c, ∑ j ∈ range 5, cf j * (W TT (1 + j) p c : ℤ) = 0) :
+    ∑ j ∈ range 5, cf j * (S (1 + n + j) : ℤ) = 0 := by
   have h := rec_gen TT 4 1 cf h0 n none
   have e : ∀ m, (S m : ℤ) = ∑ c : Col, if c 0 = 0 then (W TT m none c : ℤ) else 0 := by
-    intro m; unfold S; push_cast; apply Finset.sum_congr rfl; intro c _; split_ifs <;> simp
-  simp only [e, Finset.mul_sum]
-  rw [Finset.sum_comm]
-  apply Finset.sum_eq_zero
+    intro m; unfold S; push_cast; apply sum_congr rfl; intro c _; split_ifs <;> simp
+  simp only [e, mul_sum]
+  rw [sum_comm]
+  apply sum_eq_zero
   intro c _
   by_cases hc : c 0 = 0
   · simp only [hc, if_true]
-    simpa [← Finset.mul_sum] using h c
+    simpa [← mul_sum] using h c
   · simp [hc]
 
 def cf : ℕ → ℤ := fun j => [(2 : ℤ), -7, 9, -5, 1].getD j 0
 
-theorem h0 : ∀ p c, ∑ j ∈ Finset.range 5, cf j * (W TT (1 + j) p c : ℤ) = 0 := by
+theorem h0 : ∀ p c, ∑ j ∈ range 5, cf j * (W TT (1 + j) p c : ℤ) = 0 := by
   decide +kernel
 
 theorem hrecA (n : ℕ) : (a (n + 6) : ℚ) = 5 * a (n + 5) - 9 * a (n + 4) + 7 * a (n + 3) - 2 * a (n + 2) := by
   have h := rec_S n cf h0
-  simp only [Finset.sum_range_succ, Finset.sum_range_zero, cf, List.getD_cons_zero, List.getD_cons_succ,
+  simp only [Finset.sum_range_succ, sum_range_zero, cf, List.getD_cons_zero, List.getD_cons_succ,
     zero_add, Nat.add_zero] at h
   have e1 : a (n + 6) = S (1 + n + 4) := by rw [show n + 6 = (1 + n + 4) + 1 by omega]; exact a_eq _
   have e2 : a (n + 5) = S (1 + n + 3) := by rw [show n + 5 = (1 + n + 3) + 1 by omega]; exact a_eq _
@@ -412,15 +408,6 @@ theorem closed (n : ℕ) (hn : 1 < n) : (a n : ℚ) = (-42 + 35 * 2 ^ n - 13 * n
   push_cast at this ⊢
   exact this
 
-theorem hrQ (n : ℕ) (hn : 6 ≤ n) : (a n : ℚ) = 5 * a (n - 1) - 9 * a (n - 2) + 7 * a (n - 3) - 2 * a (n - 4) := by
-  obtain ⟨k, rfl⟩ : ∃ k, n = k + 6 := ⟨n - 6, by omega⟩
-  have f1 : k + 6 - 1 = k + 5 := by omega
-  have f2 : k + 6 - 2 = k + 4 := by omega
-  have f3 : k + 6 - 3 = k + 3 := by omega
-  have f4 : k + 6 - 4 = k + 2 := by omega
-  rw [f1, f2, f3, f4]
-  exact hrecA k
-
 theorem gfthm : PowerSeries.mk (fun n => if n = 0 then (0 : ℚ) else (a n : ℚ)) *
       ((1 - PowerSeries.X) ^ 3 * (1 - 2 * PowerSeries.X)) =
     PowerSeries.X * (8 - 6 * PowerSeries.X - 3 * PowerSeries.X ^ 2 + 2 * PowerSeries.X ^ 4) := by
@@ -444,7 +431,7 @@ theorem gfthm : PowerSeries.mk (fun n => if n = 0 then (0 : ℚ) else (a n : ℚ
       have g2 : k + 6 - 2 = k + 4 := by omega
       have g3 : k + 6 - 3 = k + 3 := by omega
       have g4 : k + 6 - 4 = k + 2 := by omega
-      simp only [Finset.sum_range_succ, Finset.sum_range_zero, g0, g1, g2, g3, g4]
+      simp only [Finset.sum_range_succ, sum_range_zero, g0, g1, g2, g3, g4]
       simp only [if_neg hn, if_pos (show 0 ≤ k + 6 by omega), if_pos (show 1 ≤ k + 6 by omega),
         if_pos (show 2 ≤ k + 6 by omega), if_pos (show 3 ≤ k + 6 by omega), if_pos (show 4 ≤ k + 6 by omega)]
       simp only [show k + 6 ≠ 0 by omega, show k + 5 ≠ 0 by omega, show k + 4 ≠ 0 by omega,

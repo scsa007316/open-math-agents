@@ -1,7 +1,6 @@
 import OMAReductions.R_oeis_a203533_R1
 
 -- Proof of oeis-a203533.R1.H1
--- Credit: @LanglandsLin
 
 open Finset OMA.S_oeis_a203533
 
@@ -40,7 +39,7 @@ private def s2 (n : ℕ) : ℕ := (Nat.digits 2 n).sum
 
 private lemma s2_zero : s2 0 = 0 := rfl
 
-private lemma s2_pos_step {n : ℕ} (hn : n ≠ 0) : s2 n = n % 2 + s2 (n / 2) := by
+private lemma s2_pos_step {n : ℕ} (hn : n ≠ 0 := by omega) : s2 n = n % 2 + s2 (n / 2) := by
   unfold s2
   rw [Nat.digits_def' (by decide) (Nat.pos_of_ne_zero hn), List.sum_cons]
 
@@ -53,11 +52,11 @@ private lemma s2_pos {n : ℕ} (hn : 0 < n) : 0 < s2 n := by
 private lemma s2_two_mul (n : ℕ) : s2 (2 * n) = s2 n := by
   by_cases hn : n = 0
   · subst hn; rfl
-  · rw [s2_pos_step (by omega)]
+  · rw [s2_pos_step]
     simp [Nat.mul_div_right _ (by decide : 0 < 2)]
 
 private lemma s2_two_mul_add_one (n : ℕ) : s2 (2 * n + 1) = 1 + s2 n := by
-  rw [s2_pos_step (by omega)]
+  rw [s2_pos_step]
   have hmod : (2 * n + 1) % 2 = 1 := by omega
   have hdiv : (2 * n + 1) / 2 = n := by omega
   rw [hmod, hdiv]
@@ -72,7 +71,7 @@ private lemma s2_le_log_add_one {n : ℕ} (hn : 0 < n) : s2 n ≤ Nat.log 2 n + 
       have hlog : Nat.log 2 n = Nat.log 2 (n / 2) + 1 :=
         Nat.log_of_one_lt_of_le (by decide) (by omega)
       have ih' := ih (n / 2) hlt hdiv
-      rw [s2_pos_step (by omega), hlog]
+      rw [s2_pos_step, hlog]
       omega
 
 private lemma v2_fact_add_s2 (n : ℕ) : n.factorial.factorization 2 + s2 n = n := by
@@ -107,11 +106,11 @@ private lemma s2_two_mul_sub_one {y : ℕ} (hy : 1 ≤ y) :
 
 private lemma Icc_one_succ (m : ℕ) : Icc 1 (m + 1) = insert (m + 1) (Icc 1 m) := by
   ext x
-  simp only [Finset.mem_Icc, Finset.mem_insert]
+  simp only [mem_Icc, mem_insert]
   omega
 
 private lemma notMem_Icc_one (m : ℕ) : m + 1 ∉ Icc 1 m := by
-  simp only [Finset.mem_Icc]
+  simp only [mem_Icc]
   omega
 
 -- =========================================================================
@@ -124,7 +123,7 @@ private lemma prod_Ico_add_mul_fact (y : ℕ) :
   induction k, hk using Nat.le_induction with
   | base => simp
   | succ k hk ih =>
-    rw [Finset.prod_Ico_succ_top hk]
+    rw [prod_Ico_succ_top hk]
     have hsub : y + (k + 1) - 1 = (y + k - 1) + 1 := by omega
     rw [hsub, Nat.factorial_succ]
     have hmul : (k + y) = (y + k - 1) + 1 := by omega
@@ -139,11 +138,11 @@ private lemma sum_Ico_v2_row {y : ℕ} (hy : 1 ≤ y) :
   have hprod : (∏ x ∈ Ico 1 y, (x + y)) * y.factorial = (2 * y - 1).factorial := by
     simpa [two_mul] using prod_Ico_add_mul_fact y y hy
   have hp1 : (∏ x ∈ Ico 1 y, (x + y)) ≠ 0 :=
-    Finset.prod_ne_zero_iff.mpr fun x hx => by have := (Finset.mem_Ico.mp hx).1; omega
+    prod_ne_zero_iff.mpr fun x hx => by have := (mem_Ico.mp hx).1; omega
   have hp2 : y.factorial ≠ 0 := Nat.factorial_ne_zero y
   have hfac := congrArg (fun z => z.factorization 2) hprod
   rw [Nat.factorization_mul hp1 hp2, Finsupp.add_apply,
-      Nat.factorization_prod_apply (fun x hx => by have := (Finset.mem_Ico.mp hx).1; omega)] at hfac
+      Nat.factorization_prod_apply (fun x hx => by have := (mem_Ico.mp hx).1; omega)] at hfac
   have hv1 := v2_fact_add_s2 (2 * y - 1)
   have hv2 := v2_fact_add_s2 y
   have hs := s2_two_mul_sub_one hy
@@ -153,13 +152,13 @@ private lemma prod_Icc_eq_fact (M : ℕ) : (∏ y ∈ Icc 1 M, y) = M.factorial 
   induction M with
   | zero => simp
   | succ M ih =>
-    rw [Icc_one_succ, Finset.prod_insert (notMem_Icc_one M), ih, Nat.factorial_succ]
+    rw [Icc_one_succ, prod_insert (notMem_Icc_one M), ih, Nat.factorial_succ]
 
 private lemma sum_Icc_sub_one (M : ℕ) : (∑ y ∈ Icc 1 M, (y - 1)) = M * (M - 1) / 2 := by
   induction M with
   | zero => simp
   | succ M ih =>
-    rw [Icc_one_succ, Finset.sum_insert (notMem_Icc_one M), ih]
+    rw [Icc_one_succ, sum_insert (notMem_Icc_one M), ih]
     have h2 : 2 * (M * (M - 1) / 2) = M * (M - 1) :=
       Nat.mul_div_cancel' (Nat.even_mul_pred_self M).two_dvd
     have h2' : 2 * ((M + 1) * M / 2) = (M + 1) * M := by
@@ -179,20 +178,20 @@ private lemma pairV2_Icc (M : ℕ) :
   have hfilt : ∀ y ∈ Icc 1 M, (Icc 1 M).filter (· < y) = Ico 1 y := by
     intro y hy
     ext x
-    simp only [Finset.mem_filter, Finset.mem_Icc, Finset.mem_Ico]
-    have hyM := (Finset.mem_Icc.mp hy).2
+    simp only [mem_filter, mem_Icc, mem_Ico]
+    have hyM := (mem_Icc.mp hy).2
     omega
   have hpv : pairV2 (Icc 1 M) = ∑ y ∈ Icc 1 M, ∑ x ∈ Ico 1 y, (x + y).factorization 2 := by
     unfold pairV2
-    exact Finset.sum_congr rfl fun y hy => by rw [hfilt y hy]
+    exact sum_congr rfl fun y hy => by rw [hfilt y hy]
   have hsum :
       (∑ y ∈ Icc 1 M, ∑ x ∈ Ico 1 y, (x + y).factorization 2) +
         (∑ y ∈ Icc 1 M, y.factorization 2) = ∑ y ∈ Icc 1 M, (y - 1) := by
-    rw [← Finset.sum_add_distrib]
-    exact Finset.sum_congr rfl fun y hy => sum_Ico_v2_row (Finset.mem_Icc.mp hy).1
+    rw [← sum_add_distrib]
+    exact sum_congr rfl fun y hy => sum_Ico_v2_row (mem_Icc.mp hy).1
   have hfact : (∑ y ∈ Icc 1 M, y.factorization 2) = M.factorial.factorization 2 := by
     rw [← prod_Icc_eq_fact M, Nat.factorization_prod_apply (fun y hy => by
-      have := (Finset.mem_Icc.mp hy).1; omega)]
+      have := (mem_Icc.mp hy).1; omega)]
   have hv := v2_fact_add_s2 M
   rw [hpv]
   rw [hfact, sum_Icc_sub_one] at hsum
@@ -203,7 +202,7 @@ private lemma prod_Icc_add_mul_fact (p M : ℕ) :
   induction M with
   | zero => simp
   | succ M ih =>
-    rw [Icc_one_succ, Finset.prod_insert (notMem_Icc_one M)]
+    rw [Icc_one_succ, prod_insert (notMem_Icc_one M)]
     have hadd : p + (M + 1) = (p + M) + 1 := by omega
     rw [hadd, Nat.factorial_succ]
     calc
@@ -214,17 +213,17 @@ private lemma prod_Icc_add_mul_fact (p M : ℕ) :
 private lemma sum_erase_v2_row {p M : ℕ} (hp : p ∈ Icc 1 M) :
     (∑ y ∈ (Icc 1 M).erase p, (p + y).factorization 2) + 1 + p.factorization 2 + s2 (p + M) =
       M + s2 p := by
-  have hp1 : 1 ≤ p := (Finset.mem_Icc.mp hp).1
+  have hp1 : 1 ≤ p := (mem_Icc.mp hp).1
   have hprod := prod_Icc_add_mul_fact p M
   have hne1 : (∏ y ∈ Icc 1 M, (p + y)) ≠ 0 :=
-    Finset.prod_ne_zero_iff.mpr fun y hy => by have := (Finset.mem_Icc.mp hy).1; omega
+    prod_ne_zero_iff.mpr fun y hy => by have := (mem_Icc.mp hy).1; omega
   have hfac := congrArg (fun z => z.factorization 2) hprod
   rw [Nat.factorization_mul hne1 (Nat.factorial_ne_zero p), Finsupp.add_apply,
-      Nat.factorization_prod_apply (fun y hy => by have := (Finset.mem_Icc.mp hy).1; omega)] at hfac
+      Nat.factorization_prod_apply (fun y hy => by have := (mem_Icc.mp hy).1; omega)] at hfac
   have herase :
       (∑ y ∈ Icc 1 M, (p + y).factorization 2) =
         (p + p).factorization 2 + ∑ y ∈ (Icc 1 M).erase p, (p + y).factorization 2 :=
-    (Finset.add_sum_erase (Icc 1 M) (fun y => (p + y).factorization 2) hp).symm
+    (add_sum_erase (Icc 1 M) (fun y => (p + y).factorization 2) hp).symm
   have h2p : (p + p).factorization 2 = 1 + p.factorization 2 := by
     rw [← two_mul, Nat.factorization_mul (by decide) (by omega), Finsupp.add_apply,
         Nat.Prime.factorization_self Nat.prime_two]
@@ -241,14 +240,14 @@ private lemma two_mul_pairV2 (T : Finset ℕ) :
         (∑ x ∈ T.filter (y < ·), (x + y).factorization 2) := by
     intro y _
     have hdisj : Disjoint (T.filter (· < y)) (T.filter (y < ·)) := by
-      rw [Finset.disjoint_left]
+      rw [disjoint_left]
       intro x hx1 hx2
-      have h1 := (Finset.mem_filter.mp hx1).2
-      have h2 := (Finset.mem_filter.mp hx2).2
+      have h1 := (mem_filter.mp hx1).2
+      have h2 := (mem_filter.mp hx2).2
       omega
     have hunion : T.erase y = T.filter (· < y) ∪ T.filter (y < ·) := by
       ext x
-      simp only [Finset.mem_erase, Finset.mem_union, Finset.mem_filter]
+      simp only [mem_erase, mem_union, mem_filter]
       constructor
       · rintro ⟨hne, hxT⟩
         rcases lt_or_gt_of_ne hne with h | h
@@ -257,13 +256,13 @@ private lemma two_mul_pairV2 (T : Finset ℕ) :
       · rintro (⟨hxT, h⟩ | ⟨hxT, h⟩)
         · exact ⟨ne_of_lt h, hxT⟩
         · exact ⟨ne_of_gt h, hxT⟩
-    rw [hunion, Finset.sum_union hdisj]
+    rw [hunion, sum_union hdisj]
   have hsym :
       (∑ y ∈ T, ∑ x ∈ T.filter (y < ·), (x + y).factorization 2) =
         (∑ x ∈ T, ∑ y ∈ T.filter (· < x), (y + x).factorization 2) := by
-    simp only [Finset.sum_filter]
-    rw [Finset.sum_comm]
-    refine Finset.sum_congr rfl fun x _ => Finset.sum_congr rfl fun y _ => ?_
+    simp only [sum_filter]
+    rw [sum_comm]
+    refine sum_congr rfl fun x _ => sum_congr rfl fun y _ => ?_
     by_cases h : y < x
     · simp [h, add_comm]
     · simp [h]
@@ -274,9 +273,9 @@ private lemma two_mul_pairV2 (T : Finset ℕ) :
         unfold pairV2; rw [hsym]
     _ = ∑ y ∈ T, ((∑ x ∈ T.filter (· < y), (x + y).factorization 2) +
           (∑ x ∈ T.filter (y < ·), (x + y).factorization 2)) := by
-        rw [← Finset.sum_add_distrib]
+        rw [← sum_add_distrib]
     _ = ∑ y ∈ T, ∑ x ∈ T.erase y, (x + y).factorization 2 :=
-        Finset.sum_congr rfl fun y hy => (hsplit y hy).symm
+        sum_congr rfl fun y hy => (hsplit y hy).symm
 
 private lemma pairV2_inclusion_exclusion {S D U : Finset ℕ}
     (hdisj : Disjoint S D) (hU : S ∪ D = U) :
@@ -291,7 +290,7 @@ private lemma pairV2_inclusion_exclusion {S D U : Finset ℕ}
       (∑ y ∈ U, ∑ x ∈ U.erase y, (x + y).factorization 2) =
         (∑ y ∈ S, ∑ x ∈ U.erase y, (x + y).factorization 2) +
         (∑ y ∈ D, ∑ x ∈ U.erase y, (x + y).factorization 2) := by
-    rw [← hU, Finset.sum_union hdisj]
+    rw [← hU, sum_union hdisj]
   have hSrow : ∀ y ∈ S,
       (∑ x ∈ U.erase y, (x + y).factorization 2) =
         (∑ x ∈ S.erase y, (x + y).factorization 2) + (∑ p ∈ D, (p + y).factorization 2) := by
@@ -299,8 +298,8 @@ private lemma pairV2_inclusion_exclusion {S D U : Finset ℕ}
     have hunion : U.erase y = S.erase y ∪ D := by
       rw [← hU]
       ext x
-      simp only [Finset.mem_erase, Finset.mem_union]
-      have hyD : y ∉ D := Finset.disjoint_left.mp hdisj hy
+      simp only [mem_erase, mem_union]
+      have hyD : y ∉ D := disjoint_left.mp hdisj hy
       constructor
       · rintro ⟨hne, hS | hD⟩
         · exact Or.inl ⟨hne, hS⟩
@@ -308,8 +307,8 @@ private lemma pairV2_inclusion_exclusion {S D U : Finset ℕ}
       · rintro (⟨hne, hS⟩ | hD)
         · exact ⟨hne, Or.inl hS⟩
         · exact ⟨fun hxy => hyD (hxy ▸ hD), Or.inr hD⟩
-    have hd : Disjoint (S.erase y) D := Disjoint.mono_left (Finset.erase_subset y S) hdisj
-    rw [hunion, Finset.sum_union hd]
+    have hd : Disjoint (S.erase y) D := Disjoint.mono_left (erase_subset y S) hdisj
+    rw [hunion, sum_union hd]
   have hDrow : ∀ p ∈ D,
       (∑ y ∈ U.erase p, (p + y).factorization 2) =
         (∑ y ∈ S, (p + y).factorization 2) + (∑ q ∈ D.erase p, (p + q).factorization 2) := by
@@ -317,8 +316,8 @@ private lemma pairV2_inclusion_exclusion {S D U : Finset ℕ}
     have hunion : U.erase p = S ∪ D.erase p := by
       rw [← hU]
       ext x
-      simp only [Finset.mem_erase, Finset.mem_union]
-      have hpS : p ∉ S := Finset.disjoint_right.mp hdisj hp
+      simp only [mem_erase, mem_union]
+      have hpS : p ∉ S := disjoint_right.mp hdisj hp
       constructor
       · rintro ⟨hne, hS | hD⟩
         · exact Or.inl hS
@@ -326,26 +325,26 @@ private lemma pairV2_inclusion_exclusion {S D U : Finset ℕ}
       · rintro (hS | ⟨hne, hD⟩)
         · exact ⟨fun hxp => hpS (hxp ▸ hS), Or.inl hS⟩
         · exact ⟨hne, Or.inr hD⟩
-    have hd : Disjoint S (D.erase p) := Disjoint.mono_right (Finset.erase_subset p D) hdisj
-    rw [hunion, Finset.sum_union hd]
+    have hd : Disjoint S (D.erase p) := Disjoint.mono_right (erase_subset p D) hdisj
+    rw [hunion, sum_union hd]
   have hcomm1 :
       (∑ y ∈ D, ∑ x ∈ U.erase y, (x + y).factorization 2) =
         ∑ p ∈ D, ∑ y ∈ U.erase p, (p + y).factorization 2 :=
-    Finset.sum_congr rfl fun p _ => Finset.sum_congr rfl fun y _ => by rw [add_comm]
+    sum_congr rfl fun p _ => sum_congr rfl fun y _ => by rw [add_comm]
   have hcomm2 :
       (∑ y ∈ D, ∑ x ∈ D.erase y, (x + y).factorization 2) =
         ∑ p ∈ D, ∑ q ∈ D.erase p, (p + q).factorization 2 :=
-    Finset.sum_congr rfl fun p _ => Finset.sum_congr rfl fun q _ => by rw [add_comm]
+    sum_congr rfl fun p _ => sum_congr rfl fun q _ => by rw [add_comm]
   have hcross :
       (∑ y ∈ S, ∑ p ∈ D, (p + y).factorization 2) =
-        ∑ p ∈ D, ∑ y ∈ S, (p + y).factorization 2 := Finset.sum_comm
-  rw [hsumU, Finset.sum_congr rfl hSrow, Finset.sum_add_distrib, hcomm1, hcomm2, hcross]
+        ∑ p ∈ D, ∑ y ∈ S, (p + y).factorization 2 := sum_comm
+  rw [hsumU, sum_congr rfl hSrow, sum_add_distrib, hcomm1, hcomm2, hcross]
   have hDsum :
       (∑ p ∈ D, ∑ y ∈ U.erase p, (p + y).factorization 2) =
         (∑ p ∈ D, ∑ y ∈ S, (p + y).factorization 2) +
         (∑ p ∈ D, ∑ q ∈ D.erase p, (p + q).factorization 2) := by
-    rw [← Finset.sum_add_distrib]
-    exact Finset.sum_congr rfl hDrow
+    rw [← sum_add_distrib]
+    exact sum_congr rfl hDrow
   omega
 
 private lemma pairV2_odd_ge {D : Finset ℕ} (h2 : 2 ∈ D)
@@ -353,26 +352,26 @@ private lemma pairV2_odd_ge {D : Finset ℕ} (h2 : 2 ∈ D)
     (D.card - 1) * (D.card - 2) / 2 ≤ pairV2 D := by
   classical
   let O := D.erase 2
-  have hcard : O.card = D.card - 1 := Finset.card_erase_of_mem h2
-  have hsub : O ⊆ D := Finset.erase_subset 2 D
+  have hcard : O.card = D.card - 1 := card_erase_of_mem h2
+  have hsub : O ⊆ D := erase_subset 2 D
   have hmono : pairV2 O ≤ pairV2 D := by
     unfold pairV2
-    refine le_trans ?_ (Finset.sum_le_sum_of_subset hsub)
-    refine Finset.sum_le_sum fun y _ => ?_
-    exact Finset.sum_le_sum_of_subset (Finset.filter_subset_filter _ hsub)
+    refine le_trans ?_ (sum_le_sum_of_subset hsub)
+    refine sum_le_sum fun y _ => ?_
+    exact sum_le_sum_of_subset (filter_subset_filter _ hsub)
   have hO : O.card * (O.card - 1) / 2 ≤ pairV2 O := by
     have h2O : 2 * pairV2 O = ∑ y ∈ O, ∑ x ∈ O.erase y, (x + y).factorization 2 := two_mul_pairV2 O
     have hge2 : ∑ y ∈ O, ∑ x ∈ O.erase y, (1 : ℕ) ≤ ∑ y ∈ O, ∑ x ∈ O.erase y, (x + y).factorization 2 := by
-      refine Finset.sum_le_sum fun y hy => Finset.sum_le_sum fun x hx => ?_
-      have hxO := Finset.mem_of_mem_erase hx
-      have hy1 := hodd y (Finset.mem_of_mem_erase hy) (Finset.ne_of_mem_erase hy)
-      have hx1 := hodd x (Finset.mem_of_mem_erase hxO) (Finset.ne_of_mem_erase hxO)
+      refine sum_le_sum fun y hy => sum_le_sum fun x hx => ?_
+      have hxO := mem_of_mem_erase hx
+      have hy1 := hodd y (mem_of_mem_erase hy) (ne_of_mem_erase hy)
+      have hx1 := hodd x (mem_of_mem_erase hxO) (ne_of_mem_erase hxO)
       have hdvd : 2 ∣ x + y := by omega
       exact Nat.Prime.factorization_pos_of_dvd Nat.prime_two (by omega) hdvd
     have hones : (∑ y ∈ O, ∑ _x ∈ O.erase y, (1 : ℕ)) = O.card * (O.card - 1) := by
       have : ∀ y ∈ O, (∑ _x ∈ O.erase y, (1 : ℕ)) = O.card - 1 := fun y hy => by
-        simp [Finset.card_erase_of_mem hy]
-      rw [Finset.sum_congr rfl this, Finset.sum_const, smul_eq_mul]
+        simp [card_erase_of_mem hy]
+      rw [sum_congr rfl this, sum_const, smul_eq_mul]
     omega
   rw [hcard] at hO
   have hsub2 : D.card - 1 - 1 = D.card - 2 := by omega
@@ -380,18 +379,18 @@ private lemma pairV2_odd_ge {D : Finset ℕ} (h2 : 2 ∈ D)
   exact le_trans hO hmono
 
 private def sumS2 (n : ℕ) : ℕ :=
-  ∑ j ∈ Finset.range n, s2 j
+  ∑ j ∈ range n, s2 j
 
 private lemma sf_v2_add_sumS2 {n : ℕ} (hn : 1 ≤ n) :
     (sf (n - 1)).factorization 2 + sumS2 n = n * (n - 1) / 2 := by
-  have hsf : (sf (n - 1)).factorization 2 = ∑ j ∈ Finset.range n, j.factorial.factorization 2 := by
+  have hsf : (sf (n - 1)).factorization 2 = ∑ j ∈ range n, j.factorial.factorization 2 := by
     rw [sf, Nat.sub_add_cancel hn,
         Nat.factorization_prod_apply (fun j _ => Nat.factorial_ne_zero j)]
-  rw [hsf, sumS2, ← Finset.sum_add_distrib]
-  have hcongr : (∑ j ∈ Finset.range n, (j.factorial.factorization 2 + s2 j)) =
-      ∑ j ∈ Finset.range n, j :=
-    Finset.sum_congr rfl fun j _ => v2_fact_add_s2 j
-  rw [hcongr, Finset.sum_range_id]
+  rw [hsf, sumS2, ← sum_add_distrib]
+  have hcongr : (∑ j ∈ range n, (j.factorial.factorization 2 + s2 j)) =
+      ∑ j ∈ range n, j :=
+    sum_congr rfl fun j _ => v2_fact_add_s2 j
+  rw [hcongr, sum_range_id]
 
 private lemma composite_infinite : Set.Infinite {m : ℕ | 1 < m ∧ ¬m.Prime} := by
   refine Set.infinite_of_forall_exists_gt fun k => ?_
@@ -420,8 +419,8 @@ private lemma c_strictMono_pos {i j : ℕ} (hi : 1 ≤ i) (hij : i < j) : c i < 
 
 private lemma c_injOn (n : ℕ) : Set.InjOn c (Icc 1 n : Set ℕ) := by
   intro a ha b hb hab
-  have ha1 := (Finset.mem_Icc.mp ha).1
-  have hb1 := (Finset.mem_Icc.mp hb).1
+  have ha1 := (mem_Icc.mp ha).1
+  have hb1 := (mem_Icc.mp hb).1
   by_contra hne
   rcases lt_or_gt_of_ne hne with h | h
   · exact ne_of_lt (c_strictMono_pos ha1 h) hab
@@ -431,7 +430,7 @@ private lemma c_image_eq_filter {n : ℕ} (hn : 1 ≤ n) :
     (Icc 1 n).image c = (Icc 1 (c n)).filter (fun m => 1 < m ∧ ¬m.Prime) := by
   classical
   ext m
-  simp only [Finset.mem_image, Finset.mem_Icc, Finset.mem_filter]
+  simp only [mem_image, mem_Icc, mem_filter]
   constructor
   · rintro ⟨i, ⟨hi1, hin⟩, rfl⟩
     refine ⟨⟨by have := c_four_le i; omega, ?_⟩, c_mem_composite⟩
@@ -460,16 +459,16 @@ private lemma partition_Icc_c {n : ℕ} (hn : 1 ≤ n) :
   classical
   have hS_eq := c_image_eq_filter hn
   have hdisj : Disjoint ((Icc 1 n).image c) ((Icc 1 (c n)).filter (fun m => m = 1 ∨ m.Prime)) := by
-    rw [hS_eq, Finset.disjoint_left]
+    rw [hS_eq, disjoint_left]
     intro x hx1 hx2
-    have h1 := (Finset.mem_filter.mp hx1).2
-    rcases (Finset.mem_filter.mp hx2).2 with rfl | hp
+    have h1 := (mem_filter.mp hx1).2
+    rcases (mem_filter.mp hx2).2 with rfl | hp
     · omega
     · exact h1.2 hp
   have hunion : ((Icc 1 n).image c) ∪ ((Icc 1 (c n)).filter (fun m => m = 1 ∨ m.Prime)) = Icc 1 (c n) := by
     rw [hS_eq]
     ext x
-    simp only [Finset.mem_union, Finset.mem_filter, Finset.mem_Icc]
+    simp only [mem_union, mem_filter, mem_Icc]
     constructor
     · rintro (⟨h, _⟩ | ⟨h, _⟩) <;> exact h
     · intro h
@@ -479,10 +478,10 @@ private lemma partition_Icc_c {n : ℕ} (hn : 1 ≤ n) :
         · exact Or.inr ⟨h, Or.inr hxp⟩
         · exact Or.inl ⟨h, ⟨by omega, hxp⟩⟩
   have hScard : ((Icc 1 n).image c).card = n := by
-    rw [Finset.card_image_of_injOn (c_injOn n)]
+    rw [card_image_of_injOn (c_injOn n)]
     simp
   have hcard : n + ((Icc 1 (c n)).filter (fun m => m = 1 ∨ m.Prime)).card = c n := by
-    have := Finset.card_union_of_disjoint hdisj
+    have := card_union_of_disjoint hdisj
     rw [hunion, hScard] at this
     simpa using this.symm
   exact ⟨hdisj, hunion, hcard⟩
@@ -491,21 +490,21 @@ private lemma v_v2_eq_pairV2 {n : ℕ} :
     (v n).factorization 2 = pairV2 ((Icc 1 n).image c) := by
   classical
   have hrow_ne : ∀ j ∈ Icc 1 n, (∏ i ∈ Ico 1 j, (c i + c j)) ≠ 0 := fun j _ =>
-    Finset.prod_ne_zero_iff.mpr fun i _ => by have := c_four_le i; omega
+    prod_ne_zero_iff.mpr fun i _ => by have := c_four_le i; omega
   rw [v, Nat.factorization_prod_apply hrow_ne]
   have hinner : ∀ j ∈ Icc 1 n,
       (∏ i ∈ Ico 1 j, (c i + c j)).factorization 2 =
         ∑ i ∈ Ico 1 j, (c i + c j).factorization 2 := fun j _ =>
     Nat.factorization_prod_apply fun i _ => by have := c_four_le i; omega
-  rw [Finset.sum_congr rfl hinner]
+  rw [sum_congr rfl hinner]
   unfold pairV2
-  rw [Finset.sum_image (c_injOn n)]
-  refine Finset.sum_congr rfl fun j hj => ?_
-  have hj1 := (Finset.mem_Icc.mp hj).1
-  have hjn := (Finset.mem_Icc.mp hj).2
+  rw [sum_image (c_injOn n)]
+  refine sum_congr rfl fun j hj => ?_
+  have hj1 := (mem_Icc.mp hj).1
+  have hjn := (mem_Icc.mp hj).2
   have hfilt : ((Icc 1 n).image c).filter (· < c j) = (Ico 1 j).image c := by
     ext x
-    simp only [Finset.mem_filter, Finset.mem_image, Finset.mem_Icc, Finset.mem_Ico]
+    simp only [mem_filter, mem_image, mem_Icc, mem_Ico]
     constructor
     · rintro ⟨⟨i, ⟨hi1, hin⟩, rfl⟩, hlt⟩
       refine ⟨i, ⟨hi1, ?_⟩, rfl⟩
@@ -516,8 +515,8 @@ private lemma v_v2_eq_pairV2 {n : ℕ} :
       · exact not_lt_of_ge (le_of_lt (c_strictMono_pos hj1 hji)) hlt
     · rintro ⟨i, ⟨hi1, hij⟩, rfl⟩
       exact ⟨⟨i, ⟨hi1, by omega⟩, rfl⟩, c_strictMono_pos hi1 hij⟩
-  rw [hfilt, Finset.sum_image ((c_injOn n).mono (fun x hx => by
-    have := Finset.mem_Ico.mp hx; exact Finset.mem_Icc.mpr ⟨this.1, by omega⟩))]
+  rw [hfilt, sum_image ((c_injOn n).mono (fun x hx => by
+    have := mem_Ico.mp hx; exact mem_Icc.mpr ⟨this.1, by omega⟩))]
 
 private lemma master_ie_ineq {n : ℕ} (hn : 1 ≤ n) :
     let M := c n
@@ -528,37 +527,37 @@ private lemma master_ie_ineq {n : ℕ} (hn : 1 ≤ n) :
   intro M D hcond
   obtain ⟨hdisj, hunion, hMcard⟩ := partition_Icc_c hn
   have hM4 : 4 ≤ M := c_four_le n
-  have h2D : 2 ∈ D := Finset.mem_filter.mpr ⟨Finset.mem_Icc.mpr ⟨by decide, by omega⟩, Or.inr Nat.prime_two⟩
+  have h2D : 2 ∈ D := mem_filter.mpr ⟨mem_Icc.mpr ⟨by decide, by omega⟩, Or.inr Nat.prime_two⟩
   have hoddD : ∀ p ∈ D, p ≠ 2 → p % 2 = 1 := by
     intro p hp hp2
-    rcases (Finset.mem_filter.mp hp).2 with rfl | hprime
+    rcases (mem_filter.mp hp).2 with rfl | hprime
     · rfl
     · rcases hprime.eq_two_or_odd with rfl | hodd
       · exact absurd rfl hp2
       · exact hodd
   have hD_card_ge : 2 ≤ D.card := by
-    have h1D : 1 ∈ D := Finset.mem_filter.mpr ⟨Finset.mem_Icc.mpr ⟨by decide, by omega⟩, Or.inl rfl⟩
+    have h1D : 1 ∈ D := mem_filter.mpr ⟨mem_Icc.mpr ⟨by decide, by omega⟩, Or.inl rfl⟩
     have hsub : ({1, 2} : Finset ℕ) ⊆ D := by
       intro x hx
-      rcases Finset.mem_insert.mp hx with rfl | hx
+      rcases mem_insert.mp hx with rfl | hx
       · exact h1D
-      · rw [Finset.mem_singleton.mp hx]; exact h2D
-    exact le_trans (by decide : 2 ≤ ({1, 2} : Finset ℕ).card) (Finset.card_le_card hsub)
+      · rw [mem_singleton.mp hx]; exact h2D
+    exact le_trans (by decide : 2 ≤ ({1, 2} : Finset ℕ).card) (card_le_card hsub)
   have hv2D_sum : (∑ p ∈ D, p.factorization 2) = 1 := by
-    rw [← Finset.add_sum_erase D (fun p => p.factorization 2) h2D]
+    rw [← add_sum_erase D (fun p => p.factorization 2) h2D]
     have hzero : (∑ p ∈ D.erase 2, p.factorization 2) = 0 :=
-      Finset.sum_eq_zero fun p hp =>
+      sum_eq_zero fun p hp =>
         Nat.factorization_eq_zero_of_not_dvd (by
-          have := hoddD p (Finset.mem_of_mem_erase hp) (Finset.ne_of_mem_erase hp); omega)
+          have := hoddD p (mem_of_mem_erase hp) (ne_of_mem_erase hp); omega)
     rw [hzero, Nat.Prime.factorization_self Nat.prime_two]
   have hrow_sum :
       (∑ p ∈ D, ∑ y ∈ (Icc 1 M).erase p, (p + y).factorization 2) +
         D.card + 1 + (∑ p ∈ D, s2 (p + M)) = D.card * M + (∑ p ∈ D, s2 p) := by
     have h1 : ∀ p ∈ D,
         (∑ y ∈ (Icc 1 M).erase p, (p + y).factorization 2) + 1 + p.factorization 2 + s2 (p + M) =
-          M + s2 p := fun p hp => sum_erase_v2_row (Finset.mem_filter.mp hp).1
-    have h2 := Finset.sum_congr rfl h1
-    simp only [Finset.sum_add_distrib, Finset.sum_const, smul_eq_mul, mul_one] at h2
+          M + s2 p := fun p hp => sum_erase_v2_row (mem_filter.mp hp).1
+    have h2 := sum_congr rfl h1
+    simp only [sum_add_distrib, sum_const, smul_eq_mul, mul_one] at h2
     rw [hv2D_sum] at h2
     omega
   have hie := pairV2_inclusion_exclusion hdisj hunion
@@ -597,8 +596,8 @@ private lemma master_simple_ineq {n : ℕ} (hn : 1 ≤ n) :
   have hD_s2_le : (∑ p ∈ D, s2 p) ≤ D.card * (Nat.log 2 M + 1) := by
     calc
       (∑ p ∈ D, s2 p) ≤ ∑ _p ∈ D, (Nat.log 2 M + 1) := by
-        refine Finset.sum_le_sum fun p hp => ?_
-        have hpIcc := Finset.mem_Icc.mp (Finset.mem_filter.mp hp).1
+        refine sum_le_sum fun p hp => ?_
+        have hpIcc := mem_Icc.mp (mem_filter.mp hp).1
         have hle := s2_le_log_add_one (by omega : 0 < p)
         have hlog := Nat.log_mono_right hpIcc.2 (b := 2)
         omega
@@ -606,8 +605,8 @@ private lemma master_simple_ineq {n : ℕ} (hn : 1 ≤ n) :
   have hD_s2_ge : D.card ≤ ∑ p ∈ D, s2 (p + M) := by
     calc
       D.card = ∑ _p ∈ D, 1 := by simp
-      _ ≤ ∑ p ∈ D, s2 (p + M) := Finset.sum_le_sum fun p hp =>
-        s2_pos (by have := (Finset.mem_Icc.mp (Finset.mem_filter.mp hp).1).1; omega)
+      _ ≤ ∑ p ∈ D, s2 (p + M) := sum_le_sum fun p hp =>
+        s2_pos (by have := (mem_Icc.mp (mem_filter.mp hp).1).1; omega)
   exact master_ie_ineq hn (by dsimp only [M, D] at *; omega)
 
 -- =========================================================================
@@ -616,7 +615,7 @@ private lemma master_simple_ineq {n : ℕ} (hn : 1 ≤ n) :
 
 private lemma sumS2_mono {a b : ℕ} (h : a ≤ b) : sumS2 a ≤ sumS2 b := by
   unfold sumS2
-  exact Finset.sum_le_sum_of_subset (Finset.range_mono h)
+  exact sum_le_sum_of_subset (range_mono h)
 
 private lemma sumS2_add_pow_two (k r : ℕ) (hr : r ≤ 2 ^ k) :
     sumS2 (2 ^ k + r) = sumS2 (2 ^ k) + r + sumS2 r := by
@@ -746,16 +745,16 @@ private lemma four_mul_sumS2_ge {n : ℕ} (hn : 2 ≤ n) :
 -- =========================================================================
 
 private lemma card_coprime_210 :
-    ((Finset.range 210).filter (fun r => Nat.Coprime r 210)).card = 48 := by
+    ((range 210).filter (fun r => Nat.Coprime r 210)).card = 48 := by
   decide
 
 private lemma card_coprime_210_Ico (q : ℕ) :
     ((Finset.Ico (210 * q) (210 * (q + 1))).filter (fun m => Nat.Coprime m 210)).card = 48 := by
   have hmap :
       (Finset.Ico (210 * q) (210 * (q + 1))).filter (fun m => Nat.Coprime m 210) =
-        ((Finset.range 210).filter (fun r => Nat.Coprime r 210)).image (fun r => 210 * q + r) := by
+        ((range 210).filter (fun r => Nat.Coprime r 210)).image (fun r => 210 * q + r) := by
     ext m
-    simp only [Finset.mem_filter, Finset.mem_Ico, Finset.mem_image, Finset.mem_range]
+    simp only [mem_filter, mem_Ico, mem_image, mem_range]
     constructor
     · rintro ⟨⟨hlo, hhi⟩, hcop⟩
       refine ⟨m - 210 * q, ⟨by omega, ?_⟩, by omega⟩
@@ -766,26 +765,26 @@ private lemma card_coprime_210_Ico (q : ℕ) :
       refine ⟨⟨by omega, by omega⟩, ?_⟩
       rw [Nat.coprime_comm, Nat.coprime_mul_left_add_right, Nat.coprime_comm]
       exact hcop
-  rw [hmap, Finset.card_image_of_injective _ (fun a b h => by omega), card_coprime_210]
+  rw [hmap, card_image_of_injective _ (fun a b h => by omega), card_coprime_210]
 
 private lemma card_coprime_210_range (Q : ℕ) :
-    ((Finset.range (210 * Q)).filter (fun m => Nat.Coprime m 210)).card = 48 * Q := by
+    ((range (210 * Q)).filter (fun m => Nat.Coprime m 210)).card = 48 * Q := by
   induction Q with
   | zero => simp
   | succ Q ih =>
-    have hunion : Finset.range (210 * (Q + 1)) =
-        Finset.range (210 * Q) ∪ Finset.Ico (210 * Q) (210 * (Q + 1)) := by
+    have hunion : range (210 * (Q + 1)) =
+        range (210 * Q) ∪ Finset.Ico (210 * Q) (210 * (Q + 1)) := by
       ext x
-      simp only [Finset.mem_range, Finset.mem_union, Finset.mem_Ico]
+      simp only [mem_range, mem_union, mem_Ico]
       omega
-    have hdisj : Disjoint (Finset.range (210 * Q)) (Finset.Ico (210 * Q) (210 * (Q + 1))) := by
-      rw [Finset.disjoint_left]
+    have hdisj : Disjoint (range (210 * Q)) (Finset.Ico (210 * Q) (210 * (Q + 1))) := by
+      rw [disjoint_left]
       intro x hx1 hx2
-      have := Finset.mem_range.mp hx1
-      have := (Finset.mem_Ico.mp hx2).1
+      have := mem_range.mp hx1
+      have := (mem_Ico.mp hx2).1
       omega
-    rw [hunion, Finset.filter_union,
-        Finset.card_union_of_disjoint (Disjoint.mono (Finset.filter_subset _ _) (Finset.filter_subset _ _) hdisj),
+    rw [hunion, filter_union,
+        card_union_of_disjoint (Disjoint.mono (filter_subset _ _) (filter_subset _ _) hdisj),
         ih, card_coprime_210_Ico]
     ring
 
@@ -793,11 +792,11 @@ private lemma D_card_le_mod210 (M : ℕ) :
     ((Icc 1 M).filter (fun m => m = 1 ∨ m.Prime)).card ≤ 48 * (M / 210 + 1) + 5 := by
   let D := (Icc 1 M).filter (fun m => m = 1 ∨ m.Prime)
   let small : Finset ℕ := {1, 2, 3, 5, 7}
-  let cop := (Finset.range (210 * (M / 210 + 1))).filter (fun m => Nat.Coprime m 210)
+  let cop := (range (210 * (M / 210 + 1))).filter (fun m => Nat.Coprime m 210)
   have hsub : D ⊆ small ∪ cop := by
     intro m hm
-    obtain ⟨hIcc, h1 | hp⟩ := Finset.mem_filter.mp hm
-    · exact Finset.mem_union_left _ (by simp [small, h1])
+    obtain ⟨hIcc, h1 | hp⟩ := mem_filter.mp hm
+    · exact mem_union_left _ (by simp [small, h1])
     · by_cases hle7 : m ≤ 7
       · have h2le : 2 ≤ m := hp.two_le
         have hcases : m = 2 ∨ m = 3 ∨ m = 5 ∨ m = 7 := by
@@ -810,9 +809,9 @@ private lemma D_card_le_mod210 (M : ℕ) :
           · exact absurd hp (by decide)
           · exact Or.inr (Or.inr (Or.inr rfl))
         rcases hcases with rfl | rfl | rfl | rfl <;>
-          exact Finset.mem_union_left _ (by simp [small])
-      · refine Finset.mem_union_right _ (Finset.mem_filter.mpr ⟨Finset.mem_range.mpr ?_, ?_⟩)
-        · have := (Finset.mem_Icc.mp hIcc).2; omega
+          exact mem_union_left _ (by simp [small])
+      · refine mem_union_right _ (mem_filter.mpr ⟨mem_range.mpr ?_, ?_⟩)
+        · have := (mem_Icc.mp hIcc).2; omega
         · rw [Nat.Prime.coprime_iff_not_dvd hp]
           intro hdvd
           have h210 : 210 = 2 * 3 * 5 * 7 := by norm_num
@@ -825,8 +824,8 @@ private lemma D_card_le_mod210 (M : ℕ) :
             · have := Nat.le_of_dvd (by decide) h5; omega
           · have := Nat.le_of_dvd (by decide) h7; omega
   calc
-    D.card ≤ (small ∪ cop).card := Finset.card_le_card hsub
-    _ ≤ small.card + cop.card := Finset.card_union_le _ _
+    D.card ≤ (small ∪ cop).card := card_le_card hsub
+    _ ≤ small.card + cop.card := card_union_le _ _
     _ = 5 + 48 * (M / 210 + 1) := by rw [card_coprime_210_range]; rfl
     _ = 48 * (M / 210 + 1) + 5 := by omega
 
@@ -874,8 +873,8 @@ private lemma solve_large {n : ℕ} (hn : 1 ≤ n) (hM : 8192 ≤ c n) :
       have hM_big : 11130 ≤ 162 * M := by omega
       have h2k3 : 3 ≤ 2 * k := by omega
       zify [h2k3, hM_big]
-      have hk_z : (13 : ℤ) ≤ (k : ℤ) := by exact_mod_cast hk13
-      have hM_z : 600 * (k : ℤ) + 100 ≤ (M : ℤ) := by exact_mod_cast hpow_lin
+      have hk_z : (13 : ℤ) ≤ (k : ℤ) := mod_cast hk13
+      have hM_z : 600 * (k : ℤ) + 100 ≤ (M : ℤ) := mod_cast hpow_lin
       nlinarith
     omega
   omega
@@ -940,19 +939,19 @@ private lemma candCount71Aux_eq (B acc : ℕ) :
   induction B generalizing acc with
   | zero => simp [candCount71Aux]
   | succ B ih =>
-    rw [candCount71Aux, ih, Icc_one_succ, Finset.filter_insert]
+    rw [candCount71Aux, ih, Icc_one_succ, filter_insert]
     by_cases h : isCand71 (B + 1) = true
     · have hnot : B + 1 ∉ (Icc 1 B).filter (fun x => isCand71 x = true) :=
-        fun hm => notMem_Icc_one B (Finset.mem_filter.mp hm).1
-      simp [h, Finset.card_insert_of_notMem hnot]; omega
+        fun hm => notMem_Icc_one B (mem_filter.mp hm).1
+      simp [h, card_insert_of_notMem hnot]; omega
     · simp [h]
 
 private lemma D_card_le_candCount71 (B : ℕ) :
     ((Icc 1 B).filter (fun m => m = 1 ∨ m.Prime)).card ≤ candCount71Aux B 0 := by
   rw [candCount71Aux_eq, zero_add]
-  refine Finset.card_le_card fun x hx => ?_
-  obtain ⟨hIcc, h1p⟩ := Finset.mem_filter.mp hx
-  exact Finset.mem_filter.mpr ⟨hIcc, prime_imp_isCand71 h1p⟩
+  refine card_le_card fun x hx => ?_
+  obtain ⟨hIcc, h1p⟩ := mem_filter.mp hx
+  exact mem_filter.mpr ⟨hIcc, prime_imp_isCand71 h1p⟩
 
 private def log2Fuel : ℕ → ℕ → ℕ
   | 0, _ => 0
@@ -1035,19 +1034,19 @@ private lemma sumS2FastFuel_eq :
       omega
 
 private lemma interval_step {n A B Dmax L : ℕ} (hn : 1 ≤ n)
-    (hA : A ≤ c n) (hB : c n ≤ B) (hB16 : B < 2 ^ 16)
-    (hDmax : candCount71Aux B 0 ≤ Dmax)
-    (hL : log2Fuel 16 B + 1 ≤ L)
-    (hDleA : Dmax < A)
-    (hineq : B + Dmax * L ≤ sumS2FastFuel 16 (A - Dmax)) :
+    (hB : c n ≤ B)
+    (hDmax : candCount71Aux B 0 ≤ Dmax) (hA : A ≤ c n := by omega) (hB16 : B < 2 ^ 16 := by decide)
+    (hL : log2Fuel 16 B + 1 ≤ L := by decide)
+    (hDleA : Dmax < A := by decide)
+    (hineq : B + Dmax * L ≤ sumS2FastFuel 16 (A - Dmax) := by decide) :
     (sf (n - 1)).factorization 2 ≤ (v n).factorization 2 := by
   apply master_simple_ineq hn
   set M := c n
   set D := (Icc 1 M).filter (fun m => m = 1 ∨ m.Prime)
   have hD_le : D.card ≤ Dmax := by
     have hsub : D ⊆ (Icc 1 B).filter (fun m => m = 1 ∨ m.Prime) :=
-      Finset.filter_subset_filter _ (Finset.Icc_subset_Icc_right hB)
-    exact le_trans (Finset.card_le_card hsub) (le_trans (D_card_le_candCount71 B) hDmax)
+      filter_subset_filter _ (Finset.Icc_subset_Icc_right hB)
+    exact le_trans (card_le_card hsub) (le_trans (D_card_le_candCount71 B) hDmax)
   have hM_eq : n + D.card = M := (partition_Icc_c hn).2.2
   have hn_ge : A - Dmax ≤ n := by omega
   rw [log2Fuel_eq 16 B hB16] at hL
@@ -1073,13 +1072,13 @@ private lemma countCandRange_eq (d a lo hi : ℕ) :
   | zero =>
     unfold countCandRange
     have hico : Ico a (a + 2 ^ 0) = {a} := by
-      ext x; simp only [Finset.mem_Ico, Finset.mem_singleton]; omega
+      ext x; simp only [mem_Ico, mem_singleton]; omega
     rw [hico]
     by_cases h : lo ≤ a ∧ a ≤ hi ∧ isCand71 a = true
     · have hcond : (lo ≤ a && a ≤ hi && isCand71 a) = true := by
         simp [h.1, h.2.1, h.2.2]
       have hfilt : ({a} : Finset ℕ).filter (fun x => lo ≤ x ∧ x ≤ hi ∧ isCand71 x = true) = {a} := by
-        simp [Finset.filter_singleton, h]
+        simp [filter_singleton, h]
       rw [hcond, hfilt]
       simp
     · have hcond : (lo ≤ a && a ≤ hi && isCand71 a) = false := by
@@ -1088,7 +1087,7 @@ private lemma countCandRange_eq (d a lo hi : ℕ) :
         · simp only [Bool.and_eq_true, decide_eq_true_eq] at hc
           exact absurd ⟨hc.1.1, hc.1.2, hc.2⟩ h
       have hfilt : ({a} : Finset ℕ).filter (fun x => lo ≤ x ∧ x ≤ hi ∧ isCand71 x = true) = ∅ := by
-        simp [Finset.filter_singleton, h]
+        simp [filter_singleton, h]
       rw [hcond, hfilt]
       simp
   | succ d ih =>
@@ -1098,9 +1097,9 @@ private lemma countCandRange_eq (d a lo hi : ℕ) :
         simp only [Bool.or_eq_true, decide_eq_true_eq]; exact hskip
       rw [hcond]; simp only [↓reduceIte]
       symm
-      rw [Finset.card_eq_zero, Finset.filter_eq_empty_iff]
+      rw [card_eq_zero, filter_eq_empty_iff]
       intro x hx
-      simp only [Finset.mem_Ico] at hx
+      simp only [mem_Ico] at hx
       omega
     · have hcond : (hi < a || a + 2 ^ (d + 1) ≤ lo) = false := by
         cases hc : (hi < a || a + 2 ^ (d + 1) ≤ lo)
@@ -1111,33 +1110,33 @@ private lemma countCandRange_eq (d a lo hi : ℕ) :
       rw [ih a, ih (a + 2 ^ d)]
       have hsplit : Ico a (a + 2 ^ (d + 1)) =
           Ico a (a + 2 ^ d) ∪ Ico (a + 2 ^ d) (a + 2 ^ d + 2 ^ d) := by
-        ext x; simp only [Finset.mem_Ico, Finset.mem_union]; rw [pow_succ]; omega
+        ext x; simp only [mem_Ico, mem_union]; rw [pow_succ]; omega
       have hdisj : Disjoint (Ico a (a + 2 ^ d)) (Ico (a + 2 ^ d) (a + 2 ^ d + 2 ^ d)) := by
-        rw [Finset.disjoint_left]
-        intro x hx1 hx2; simp only [Finset.mem_Ico] at hx1 hx2; omega
-      rw [hsplit, Finset.filter_union,
-          Finset.card_union_of_disjoint (Finset.disjoint_filter_filter hdisj)]
+        rw [disjoint_left]
+        intro x hx1 hx2; simp only [mem_Ico] at hx1 hx2; omega
+      rw [hsplit, filter_union,
+          card_union_of_disjoint (disjoint_filter_filter hdisj)]
 
-private lemma candCount_step {a b c d : ℕ} (hab : a ≤ b) (hb : b < 2 ^ 13)
+private lemma candCount_step {a b c d : ℕ}
     (hprev : candCount71Aux a 0 = c)
-    (hdiff : countCandRange 13 0 (a + 1) b = d) :
+    (hdiff : countCandRange 13 0 (a + 1) b = d) (hab : a ≤ b := by omega) (hb : b < 2 ^ 13 := by omega) :
     candCount71Aux b 0 = c + d := by
   rw [← hprev, ← hdiff, candCount71Aux_eq, candCount71Aux_eq, zero_add, zero_add, countCandRange_eq]
   have hset : (Ico 0 (0 + 2 ^ 13)).filter (fun x => a + 1 ≤ x ∧ x ≤ b ∧ isCand71 x = true) =
       (Icc (a + 1) b).filter (fun x => isCand71 x = true) := by
     ext x
-    simp only [Finset.mem_filter, Finset.mem_Ico, Finset.mem_Icc]
+    simp only [mem_filter, mem_Ico, mem_Icc]
     constructor
     · rintro ⟨_, hlo, hhi, hc⟩; exact ⟨⟨hlo, hhi⟩, hc⟩
     · rintro ⟨⟨hlo, hhi⟩, hc⟩; exact ⟨⟨by omega, by omega⟩, hlo, hhi, hc⟩
   rw [hset]
   have hunion : Icc 1 b = Icc 1 a ∪ Icc (a + 1) b := by
-    ext x; simp only [Finset.mem_Icc, Finset.mem_union]; omega
+    ext x; simp only [mem_Icc, mem_union]; omega
   have hdisj : Disjoint (Icc 1 a) (Icc (a + 1) b) := by
-    rw [Finset.disjoint_left]
-    intro x hx1 hx2; simp only [Finset.mem_Icc] at hx1 hx2; omega
-  rw [hunion, Finset.filter_union,
-      Finset.card_union_of_disjoint (Finset.disjoint_filter_filter hdisj)]
+    rw [disjoint_left]
+    intro x hx1 hx2; simp only [mem_Icc] at hx1 hx2; omega
+  rw [hunion, filter_union,
+      card_union_of_disjoint (disjoint_filter_filter hdisj)]
 
 private lemma cnt_01 : countCandRange 13 0 1 290 = 62 := by decide
 private lemma cnt_02 : countCandRange 13 0 291 297 = 1 := by decide
@@ -1176,72 +1175,72 @@ private lemma cnt_17g : countCandRange 13 0 7991 8191 = 24 := by decide
 private lemma solve_medium {n : ℕ} (hn : 1 ≤ n) (hlo : 286 ≤ c n) (hhi : c n ≤ 8191) :
     (sf (n - 1)).factorization 2 ≤ (v n).factorization 2 := by
   have hc0 : candCount71Aux 0 0 = 0 := rfl
-  have hc1 : candCount71Aux 290 0 = 62 := candCount_step (by omega) (by omega) hc0 cnt_01
-  have hc2 : candCount71Aux 297 0 = 63 := candCount_step (by omega) (by omega) hc1 cnt_02
-  have hc3 : candCount71Aux 310 0 = 64 := candCount_step (by omega) (by omega) hc2 cnt_03
-  have hc4 : candCount71Aux 330 0 = 67 := candCount_step (by omega) (by omega) hc3 cnt_04
-  have hc5 : candCount71Aux 366 0 = 73 := candCount_step (by omega) (by omega) hc4 cnt_05
-  have hc6 : candCount71Aux 408 0 = 80 := candCount_step (by omega) (by omega) hc5 cnt_06
-  have hc7 : candCount71Aux 462 0 = 90 := candCount_step (by omega) (by omega) hc6 cnt_07
-  have hc8 : candCount71Aux 511 0 = 98 := candCount_step (by omega) (by omega) hc7 cnt_08
-  have hc9 : candCount71Aux 592 0 = 108 := candCount_step (by omega) (by omega) hc8 cnt_09
-  have hc10 : candCount71Aux 718 0 = 128 := candCount_step (by omega) (by omega) hc9 cnt_10
-  have hc11 : candCount71Aux 917 0 = 157 := candCount_step (by omega) (by omega) hc10 cnt_11
-  have hc12 : candCount71Aux 1170 0 = 193 := candCount_step (by omega) (by omega) hc11 cnt_12
-  have hc13a : candCount71Aux 1570 0 = 248 := candCount_step (by omega) (by omega) hc12 cnt_13a
-  have hc13 : candCount71Aux 1606 0 = 253 := candCount_step (by omega) (by omega) hc13a cnt_13b
-  have hc14a : candCount71Aux 2006 0 = 305 := candCount_step (by omega) (by omega) hc13 cnt_14a
-  have hc14 : candCount71Aux 2268 0 = 337 := candCount_step (by omega) (by omega) hc14a cnt_14b
-  have hc15a : candCount71Aux 2668 0 = 387 := candCount_step (by omega) (by omega) hc14 cnt_15a
-  have hc15b : candCount71Aux 3068 0 = 440 := candCount_step (by omega) (by omega) hc15a cnt_15b
-  have hc15c : candCount71Aux 3468 0 = 487 := candCount_step (by omega) (by omega) hc15b cnt_15c
-  have hc15 : candCount71Aux 3498 0 = 489 := candCount_step (by omega) (by omega) hc15c cnt_15d
-  have hc16a : candCount71Aux 3898 0 = 540 := candCount_step (by omega) (by omega) hc15 cnt_16a
-  have hc16b : candCount71Aux 4298 0 = 591 := candCount_step (by omega) (by omega) hc16a cnt_16b
-  have hc16c : candCount71Aux 4698 0 = 635 := candCount_step (by omega) (by omega) hc16b cnt_16c
-  have hc16d : candCount71Aux 5098 0 = 681 := candCount_step (by omega) (by omega) hc16c cnt_16d
-  have hc16e : candCount71Aux 5498 0 = 727 := candCount_step (by omega) (by omega) hc16d cnt_16e
-  have hc16 : candCount71Aux 5590 0 = 739 := candCount_step (by omega) (by omega) hc16e cnt_16f
-  have hc17a : candCount71Aux 5990 0 = 786 := candCount_step (by omega) (by omega) hc16 cnt_17a
-  have hc17b : candCount71Aux 6390 0 = 838 := candCount_step (by omega) (by omega) hc17a cnt_17b
-  have hc17c : candCount71Aux 6790 0 = 880 := candCount_step (by omega) (by omega) hc17b cnt_17c
-  have hc17d : candCount71Aux 7190 0 = 928 := candCount_step (by omega) (by omega) hc17c cnt_17d
-  have hc17e : candCount71Aux 7590 0 = 977 := candCount_step (by omega) (by omega) hc17d cnt_17e
-  have hc17f : candCount71Aux 7990 0 = 1024 := candCount_step (by omega) (by omega) hc17e cnt_17f
-  have hc17 : candCount71Aux 8191 0 = 1048 := candCount_step (by omega) (by omega) hc17f cnt_17g
+  have hc1 : candCount71Aux 290 0 = 62 := candCount_step hc0 cnt_01
+  have hc2 : candCount71Aux 297 0 = 63 := candCount_step hc1 cnt_02
+  have hc3 : candCount71Aux 310 0 = 64 := candCount_step hc2 cnt_03
+  have hc4 : candCount71Aux 330 0 = 67 := candCount_step hc3 cnt_04
+  have hc5 : candCount71Aux 366 0 = 73 := candCount_step hc4 cnt_05
+  have hc6 : candCount71Aux 408 0 = 80 := candCount_step hc5 cnt_06
+  have hc7 : candCount71Aux 462 0 = 90 := candCount_step hc6 cnt_07
+  have hc8 : candCount71Aux 511 0 = 98 := candCount_step hc7 cnt_08
+  have hc9 : candCount71Aux 592 0 = 108 := candCount_step hc8 cnt_09
+  have hc10 : candCount71Aux 718 0 = 128 := candCount_step hc9 cnt_10
+  have hc11 : candCount71Aux 917 0 = 157 := candCount_step hc10 cnt_11
+  have hc12 : candCount71Aux 1170 0 = 193 := candCount_step hc11 cnt_12
+  have hc13a : candCount71Aux 1570 0 = 248 := candCount_step hc12 cnt_13a
+  have hc13 : candCount71Aux 1606 0 = 253 := candCount_step hc13a cnt_13b
+  have hc14a : candCount71Aux 2006 0 = 305 := candCount_step hc13 cnt_14a
+  have hc14 : candCount71Aux 2268 0 = 337 := candCount_step hc14a cnt_14b
+  have hc15a : candCount71Aux 2668 0 = 387 := candCount_step hc14 cnt_15a
+  have hc15b : candCount71Aux 3068 0 = 440 := candCount_step hc15a cnt_15b
+  have hc15c : candCount71Aux 3468 0 = 487 := candCount_step hc15b cnt_15c
+  have hc15 : candCount71Aux 3498 0 = 489 := candCount_step hc15c cnt_15d
+  have hc16a : candCount71Aux 3898 0 = 540 := candCount_step hc15 cnt_16a
+  have hc16b : candCount71Aux 4298 0 = 591 := candCount_step hc16a cnt_16b
+  have hc16c : candCount71Aux 4698 0 = 635 := candCount_step hc16b cnt_16c
+  have hc16d : candCount71Aux 5098 0 = 681 := candCount_step hc16c cnt_16d
+  have hc16e : candCount71Aux 5498 0 = 727 := candCount_step hc16d cnt_16e
+  have hc16 : candCount71Aux 5590 0 = 739 := candCount_step hc16e cnt_16f
+  have hc17a : candCount71Aux 5990 0 = 786 := candCount_step hc16 cnt_17a
+  have hc17b : candCount71Aux 6390 0 = 838 := candCount_step hc17a cnt_17b
+  have hc17c : candCount71Aux 6790 0 = 880 := candCount_step hc17b cnt_17c
+  have hc17d : candCount71Aux 7190 0 = 928 := candCount_step hc17c cnt_17d
+  have hc17e : candCount71Aux 7590 0 = 977 := candCount_step hc17d cnt_17e
+  have hc17f : candCount71Aux 7990 0 = 1024 := candCount_step hc17e cnt_17f
+  have hc17 : candCount71Aux 8191 0 = 1048 := candCount_step hc17f cnt_17g
   by_cases h1 : c n ≤ 290
-  · exact interval_step (A := 286) (L := 9) hn hlo h1 (by decide) (le_of_eq hc1) (by decide) (by decide) (by decide)
+  · exact interval_step (A := 286) (L := 9) hn h1 (le_of_eq hc1) hlo
   by_cases h2 : c n ≤ 297
-  · exact interval_step (A := 291) (L := 9) hn (by omega) h2 (by decide) (le_of_eq hc2) (by decide) (by decide) (by decide)
+  · exact interval_step (A := 291) (L := 9) hn h2 (le_of_eq hc2)
   by_cases h3 : c n ≤ 310
-  · exact interval_step (A := 298) (L := 9) hn (by omega) h3 (by decide) (le_of_eq hc3) (by decide) (by decide) (by decide)
+  · exact interval_step (A := 298) (L := 9) hn h3 (le_of_eq hc3)
   by_cases h4 : c n ≤ 330
-  · exact interval_step (A := 311) (L := 9) hn (by omega) h4 (by decide) (le_of_eq hc4) (by decide) (by decide) (by decide)
+  · exact interval_step (A := 311) (L := 9) hn h4 (le_of_eq hc4)
   by_cases h5 : c n ≤ 366
-  · exact interval_step (A := 331) (L := 9) hn (by omega) h5 (by decide) (le_of_eq hc5) (by decide) (by decide) (by decide)
+  · exact interval_step (A := 331) (L := 9) hn h5 (le_of_eq hc5)
   by_cases h6 : c n ≤ 408
-  · exact interval_step (A := 367) (L := 9) hn (by omega) h6 (by decide) (le_of_eq hc6) (by decide) (by decide) (by decide)
+  · exact interval_step (A := 367) (L := 9) hn h6 (le_of_eq hc6)
   by_cases h7 : c n ≤ 462
-  · exact interval_step (A := 409) (L := 9) hn (by omega) h7 (by decide) (le_of_eq hc7) (by decide) (by decide) (by decide)
+  · exact interval_step (A := 409) (L := 9) hn h7 (le_of_eq hc7)
   by_cases h8 : c n ≤ 511
-  · exact interval_step (A := 463) (L := 9) hn (by omega) h8 (by decide) (le_of_eq hc8) (by decide) (by decide) (by decide)
+  · exact interval_step (A := 463) (L := 9) hn h8 (le_of_eq hc8)
   by_cases h9 : c n ≤ 592
-  · exact interval_step (A := 512) (L := 10) hn (by omega) h9 (by decide) (le_of_eq hc9) (by decide) (by decide) (by decide)
+  · exact interval_step (A := 512) (L := 10) hn h9 (le_of_eq hc9)
   by_cases h10 : c n ≤ 718
-  · exact interval_step (A := 593) (L := 10) hn (by omega) h10 (by decide) (le_of_eq hc10) (by decide) (by decide) (by decide)
+  · exact interval_step (A := 593) (L := 10) hn h10 (le_of_eq hc10)
   by_cases h11 : c n ≤ 917
-  · exact interval_step (A := 719) (L := 10) hn (by omega) h11 (by decide) (le_of_eq hc11) (by decide) (by decide) (by decide)
+  · exact interval_step (A := 719) (L := 10) hn h11 (le_of_eq hc11)
   by_cases h12 : c n ≤ 1170
-  · exact interval_step (A := 918) (L := 11) hn (by omega) h12 (by decide) (le_of_eq hc12) (by decide) (by decide) (by decide)
+  · exact interval_step (A := 918) (L := 11) hn h12 (le_of_eq hc12)
   by_cases h13 : c n ≤ 1606
-  · exact interval_step (A := 1171) (L := 11) hn (by omega) h13 (by decide) (le_of_eq hc13) (by decide) (by decide) (by decide)
+  · exact interval_step (A := 1171) (L := 11) hn h13 (le_of_eq hc13)
   by_cases h14 : c n ≤ 2268
-  · exact interval_step (A := 1607) (L := 12) hn (by omega) h14 (by decide) (le_of_eq hc14) (by decide) (by decide) (by decide)
+  · exact interval_step (A := 1607) (L := 12) hn h14 (le_of_eq hc14)
   by_cases h15 : c n ≤ 3498
-  · exact interval_step (A := 2269) (L := 12) hn (by omega) h15 (by decide) (le_of_eq hc15) (by decide) (by decide) (by decide)
+  · exact interval_step (A := 2269) (L := 12) hn h15 (le_of_eq hc15)
   by_cases h16 : c n ≤ 5590
-  · exact interval_step (A := 3499) (L := 13) hn (by omega) h16 (by decide) (le_of_eq hc16) (by decide) (by decide) (by decide)
-  exact interval_step (A := 5591) (L := 13) hn (by omega) hhi (by decide) (le_of_eq hc17) (by decide) (by decide) (by decide)
+  · exact interval_step (A := 3499) (L := 13) hn h16 (le_of_eq hc16)
+  exact interval_step (A := 5591) (L := 13) hn hhi (le_of_eq hc17)
 
 -- =========================================================================
 -- Part 4B: Small range 22 <= M <= 285 via exact 6-prime trial division
@@ -1275,7 +1274,7 @@ private lemma prime_le_16_cases {q : ℕ} (hq : q.Prime) (hle : q ≤ 16) :
   · exact absurd hq (by decide)
   · exact absurd hq (by decide)
 
-private lemma isPrime285_iff {x : ℕ} (hx : x ≤ 285) : isPrime285 x = true ↔ x.Prime := by
+private lemma isPrime285_iff {x : ℕ} (hx : x ≤ 285 := by omega) : isPrime285 x = true ↔ x.Prime := by
   constructor
   · intro h
     unfold isPrime285 at h
@@ -1334,13 +1333,13 @@ private lemma ieTripleTree_eq (d a M : ℕ) :
     dsimp only
     unfold ieTripleTree
     have hico : Ico a (a + 2 ^ 0) = {a} := by
-      ext x; simp only [Finset.mem_Ico, Finset.mem_singleton]; omega
+      ext x; simp only [mem_Ico, mem_singleton]; omega
     rw [hico]
     by_cases h : 1 ≤ a ∧ a ≤ M ∧ isDel285 a = true
     · have hcond : (1 ≤ a && a ≤ M && isDel285 a) = true := by
         simp [h.1, h.2.1, h.2.2]
       have hfilt : ({a} : Finset ℕ).filter (fun p => 1 ≤ p ∧ p ≤ M ∧ isDel285 p = true) = {a} := by
-        simp [Finset.filter_singleton, h]
+        simp [filter_singleton, h]
       rw [hcond, hfilt]
       simp
     · have hcond : (1 ≤ a && a ≤ M && isDel285 a) = false := by
@@ -1349,7 +1348,7 @@ private lemma ieTripleTree_eq (d a M : ℕ) :
         · simp only [Bool.and_eq_true, decide_eq_true_eq] at hc
           exact absurd ⟨hc.1.1, hc.1.2, hc.2⟩ h
       have hfilt : ({a} : Finset ℕ).filter (fun p => 1 ≤ p ∧ p ≤ M ∧ isDel285 p = true) = ∅ := by
-        simp [Finset.filter_singleton, h]
+        simp [filter_singleton, h]
       rw [hcond, hfilt]
       simp
   | succ d ih =>
@@ -1358,8 +1357,8 @@ private lemma ieTripleTree_eq (d a M : ℕ) :
     by_cases hskip : M < a
     · simp only [hskip, ↓reduceIte]
       have hempty : (Ico a (a + 2 ^ (d + 1))).filter (fun p => 1 ≤ p ∧ p ≤ M ∧ isDel285 p = true) = ∅ := by
-        rw [Finset.filter_eq_empty_iff]
-        intro x hx; simp only [Finset.mem_Ico] at hx; omega
+        rw [filter_eq_empty_iff]
+        intro x hx; simp only [mem_Ico] at hx; omega
       rw [hempty]; simp
     · simp only [hskip, ↓reduceIte]
       have h1 := ih a
@@ -1368,16 +1367,16 @@ private lemma ieTripleTree_eq (d a M : ℕ) :
       rw [h1, h2]
       have hsplit : Ico a (a + 2 ^ (d + 1)) =
           Ico a (a + 2 ^ d) ∪ Ico (a + 2 ^ d) (a + 2 ^ d + 2 ^ d) := by
-        ext x; simp only [Finset.mem_Ico, Finset.mem_union]; rw [pow_succ]; omega
+        ext x; simp only [mem_Ico, mem_union]; rw [pow_succ]; omega
       have hdisj : Disjoint (Ico a (a + 2 ^ d)) (Ico (a + 2 ^ d) (a + 2 ^ d + 2 ^ d)) := by
-        rw [Finset.disjoint_left]
-        intro x hx1 hx2; simp only [Finset.mem_Ico] at hx1 hx2; omega
+        rw [disjoint_left]
+        intro x hx1 hx2; simp only [mem_Ico] at hx1 hx2; omega
       have hfd : Disjoint
           ((Ico a (a + 2 ^ d)).filter (fun p => 1 ≤ p ∧ p ≤ M ∧ isDel285 p = true))
           ((Ico (a + 2 ^ d) (a + 2 ^ d + 2 ^ d)).filter (fun p => 1 ≤ p ∧ p ≤ M ∧ isDel285 p = true)) :=
-        Finset.disjoint_filter_filter hdisj
-      rw [hsplit, Finset.filter_union, Finset.card_union_of_disjoint hfd,
-          Finset.sum_union hfd, Finset.sum_union hfd]
+        disjoint_filter_filter hdisj
+      rw [hsplit, filter_union, card_union_of_disjoint hfd,
+          sum_union hfd, sum_union hfd]
 
 private def allTree : ℕ → ℕ → (ℕ → Bool) → Bool
   | 0, a, f => f a
@@ -1481,27 +1480,27 @@ private lemma solve_small_ie {n : ℕ} (hn : 1 ≤ n) (hlo : 22 ≤ c n) (hhi : 
   simp only [hcondM, ↓reduceIte, checkIE285, decide_eq_true_eq] at hcheck_all
   have hT_eq : (Ico 0 (0 + 2 ^ 9)).filter (fun p => 1 ≤ p ∧ p ≤ M ∧ isDel285 p = true) = D := by
     ext x
-    simp only [D, Finset.mem_filter, Finset.mem_Ico, Finset.mem_Icc, isDel285,
+    simp only [D, mem_filter, mem_Ico, mem_Icc, isDel285,
       Bool.or_eq_true, beq_iff_eq]
     constructor
     · rintro ⟨_, h1, hle, h1p | hp⟩
       · exact ⟨⟨h1, hle⟩, Or.inl h1p⟩
-      · exact ⟨⟨h1, hle⟩, Or.inr ((isPrime285_iff (by omega)).mp hp)⟩
+      · exact ⟨⟨h1, hle⟩, Or.inr ((isPrime285_iff).mp hp)⟩
     · rintro ⟨⟨h1, hle⟩, rfl | hp⟩
       · exact ⟨⟨by omega, by omega⟩, h1, hle, Or.inl rfl⟩
-      · exact ⟨⟨by omega, by omega⟩, h1, hle, Or.inr ((isPrime285_iff (by omega)).mpr hp)⟩
+      · exact ⟨⟨by omega, by omega⟩, h1, hle, Or.inr ((isPrime285_iff).mpr hp)⟩
   have htriple := ieTripleTree_eq 9 0 M
   dsimp only at htriple
   rw [hT_eq] at htriple
   rw [htriple] at hcheck_all
   dsimp only at hcheck_all
   have hsum1 : (∑ p ∈ D, s2Fuel 10 p) = ∑ p ∈ D, s2 p := by
-    refine Finset.sum_congr rfl fun p hp => ?_
-    have hpM : p ≤ M := (Finset.mem_Icc.mp (Finset.mem_filter.mp hp).1).2
+    refine sum_congr rfl fun p hp => ?_
+    have hpM : p ≤ M := (mem_Icc.mp (mem_filter.mp hp).1).2
     exact s2Fuel_eq_digits_sum 10 p (by omega)
   have hsum2 : (∑ p ∈ D, s2Fuel 10 (p + M)) = ∑ p ∈ D, s2 (p + M) := by
-    refine Finset.sum_congr rfl fun p hp => ?_
-    have hpM : p ≤ M := (Finset.mem_Icc.mp (Finset.mem_filter.mp hp).1).2
+    refine sum_congr rfl fun p hp => ?_
+    have hpM : p ≤ M := (mem_Icc.mp (mem_filter.mp hp).1).2
     exact s2Fuel_eq_digits_sum 10 (p + M) (by omega)
   have hs2M : s2Fuel 10 M = s2 M := s2Fuel_eq_digits_sum 10 M (by omega)
   have hM_eq : n + D.card = M := (partition_Icc_c hn).2.2
@@ -1568,21 +1567,21 @@ private lemma pairV2List_eq_pairV2 :
     have hxs500 : ∀ y ∈ xs, y < 500 := fun y hy => hlt500 y (by simp [hy])
     rw [pairV2List, ih htail hxs500, hcons]
     unfold pairV2
-    rw [Finset.sum_insert hx_not]
+    rw [sum_insert hx_not]
     have hfilt_x : (insert x xs.toFinset).filter (· < x) = ∅ := by
       ext y
-      simp only [Finset.mem_filter, Finset.mem_insert, List.mem_toFinset, Finset.notMem_empty,
+      simp only [mem_filter, mem_insert, List.mem_toFinset, notMem_empty,
         iff_false, not_and, not_lt]
       rintro (rfl | hy)
       · exact le_rfl
       · exact le_of_lt (hhead y hy)
-    rw [hfilt_x, Finset.sum_empty, zero_add]
+    rw [hfilt_x, sum_empty, zero_add]
     have hfilt_y : ∀ y ∈ xs.toFinset,
         (insert x xs.toFinset).filter (· < y) = insert x (xs.toFinset.filter (· < y)) := by
       intro y hy
       have hxy : x < y := hhead y (List.mem_toFinset.mp hy)
       ext z
-      simp only [Finset.mem_filter, Finset.mem_insert]
+      simp only [mem_filter, mem_insert]
       constructor
       · rintro ⟨rfl | hz, hzy⟩
         · exact Or.inl rfl
@@ -1594,13 +1593,13 @@ private lemma pairV2List_eq_pairV2 :
         (∑ y ∈ xs.toFinset, ∑ z ∈ (insert x xs.toFinset).filter (· < y), (z + y).factorization 2) =
           (∑ y ∈ xs.toFinset, (x + y).factorization 2) +
             ∑ y ∈ xs.toFinset, ∑ z ∈ xs.toFinset.filter (· < y), (z + y).factorization 2 := by
-      rw [← Finset.sum_add_distrib]
-      refine Finset.sum_congr rfl fun y hy => ?_
-      rw [hfilt_y y hy, Finset.sum_insert (fun hm => hx_not (Finset.mem_filter.mp hm).1)]
+      rw [← sum_add_distrib]
+      refine sum_congr rfl fun y hy => ?_
+      rw [hfilt_y y hy, sum_insert (fun hm => hx_not (mem_filter.mp hm).1)]
     rw [hstep]
     have hmap : (xs.map (fun y => v2Fuel 10 (x + y))).sum = ∑ y ∈ xs.toFinset, (x + y).factorization 2 := by
       rw [← List.sum_toFinset _ hnodup_xs]
-      refine Finset.sum_congr rfl fun y hy => ?_
+      refine sum_congr rfl fun y hy => ?_
       have hy500 := hxs500 y (List.mem_toFinset.mp hy)
       exact v2Fuel_eq_factorization 10 (x + y) (by omega)
     rw [hmap]
@@ -1619,18 +1618,18 @@ private lemma compList21_toFinset {M : ℕ} (hM : M ≤ 285) :
     (compList21 M).toFinset = (Icc 1 M).filter (fun m => 1 < m ∧ ¬m.Prime) := by
   ext x
   simp only [List.mem_toFinset, compList21, List.mem_filter, List.mem_map, List.mem_range,
-    Finset.mem_filter, Finset.mem_Icc, Bool.and_eq_true, decide_eq_true_eq, Bool.not_eq_true']
+    mem_filter, mem_Icc, Bool.and_eq_true, decide_eq_true_eq, Bool.not_eq_true']
   constructor
   · rintro ⟨⟨k, hk, rfl⟩, h1, hnp⟩
     refine ⟨⟨by omega, by omega⟩, h1, ?_⟩
     intro hp
-    have := (isPrime285_iff (by omega)).mpr hp
+    have := (isPrime285_iff).mpr hp
     simp [this] at hnp
   · rintro ⟨⟨h1, hle⟩, hx1, hnp⟩
     refine ⟨⟨x - 1, by omega, by omega⟩, hx1, ?_⟩
     cases hp : isPrime285 x with
     | false => rfl
-    | true => exact absurd ((isPrime285_iff (by omega)).mp hp) hnp
+    | true => exact absurd ((isPrime285_iff).mp hp) hnp
 
 private def checkTiny21 : Bool :=
   ((List.range 22).filter (fun M => decide (4 ≤ M) && !isPrime285 M)).all fun M =>
@@ -1658,13 +1657,13 @@ private lemma solve_tiny {n : ℕ} (hn : 1 ≤ n) (hhi : c n ≤ 21) :
     rw [compList21_toFinset hM285, ← c_image_eq_filter hn]
   have hnodup : (compList21 M).Nodup := (compList21_sorted M).imp (fun h => ne_of_lt h)
   have hlen : (compList21 M).length = n := by
-    rw [← List.toFinset_card_of_nodup hnodup, htoF, Finset.card_image_of_injOn (c_injOn n)]
+    rw [← List.toFinset_card_of_nodup hnodup, htoF, card_image_of_injOn (c_injOn n)]
     simp
   have hlt500 : ∀ x ∈ compList21 M, x < 500 := by
     intro x hx
     have := List.mem_toFinset.mpr hx
     rw [compList21_toFinset hM285] at this
-    have := (Finset.mem_Icc.mp (Finset.mem_filter.mp this).1).2
+    have := (mem_Icc.mp (mem_filter.mp this).1).2
     omega
   have hpv : pairV2List (compList21 M) = (v n).factorization 2 := by
     rw [pairV2List_eq_pairV2 _ (compList21_sorted M) hlt500, htoF, ← v_v2_eq_pairV2]
