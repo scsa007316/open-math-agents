@@ -1,8 +1,8 @@
 import OMAReductions.R_mo_120027_R1
 import Mathlib
+open Finset
 
 -- Step mo-120027.R1.H2: Upper bound: if 2d > n the set reached in m - 1 steps and the in-neighbourhood of a vertex of indegree at least d intersect, closing a walk of length m. Lower bound: the complete bipartite digraph on the sides below and above n / 2 has outdegrees at least n / 2 and every closed walk has even length.
--- Credit: @jacobtop-tcg
 
 theorem OMA.solution : OMA.R_mo_120027_R1.H2 := by
   show ∀ (n m : ℕ), 0 < n → 3 ≤ m → Odd m → IsGreatest {d : ℕ | OMA.S_mo_120027.FeasibleOutdegree n m d} (n / 2)
@@ -33,50 +33,50 @@ theorem OMA.solution : OMA.R_mo_120027_R1.H2 := by
         exact OMA.S_mo_120027.Walk.step hstep (ih x hx)
     -- the set reached in exactly k ≥ 1 steps has at least d elements
     have hR : ∀ k, 1 ≤ k → ∀ v,
-        d ≤ (Finset.univ.filter (fun w => OMA.S_mo_120027.Walk adj v w k)).card := by
+        d ≤ (univ.filter (fun w => OMA.S_mo_120027.Walk adj v w k)).card := by
       intro k hk
       induction k, hk using Nat.le_induction with
       | base =>
         intro v
-        refine (hNcard v).trans (Finset.card_le_card ?_)
+        refine (hNcard v).trans (card_le_card ?_)
         intro w hw
-        exact Finset.mem_filter.mpr ⟨Finset.mem_univ _,
+        exact mem_filter.mpr ⟨mem_univ _,
           OMA.S_mo_120027.Walk.step ((hNmem v w).mp hw) (OMA.S_mo_120027.Walk.nil w)⟩
       | succ k hk ih =>
         intro v
-        obtain ⟨x, hx⟩ := Finset.card_pos.mp (lt_of_lt_of_le hd1 (hNcard v))
-        refine (ih x).trans (Finset.card_le_card ?_)
+        obtain ⟨x, hx⟩ := card_pos.mp (lt_of_lt_of_le hd1 (hNcard v))
+        refine (ih x).trans (card_le_card ?_)
         intro w hw
-        exact Finset.mem_filter.mpr ⟨Finset.mem_univ _,
-          OMA.S_mo_120027.Walk.step ((hNmem v x).mp hx) (Finset.mem_filter.mp hw).2⟩
+        exact mem_filter.mpr ⟨mem_univ _,
+          OMA.S_mo_120027.Walk.step ((hNmem v x).mp hx) (mem_filter.mp hw).2⟩
     -- some vertex has indegree at least d
-    have hin : ∃ v, d ≤ (Finset.univ.filter (fun u => adj u v)).card := by
+    have hin : ∃ v, d ≤ (univ.filter (fun u => adj u v)).card := by
       by_contra hno
-      have h1 : ∑ v : Fin n, (Finset.univ.filter (fun u => adj u v)).card
+      have h1 : ∑ v : Fin n, (univ.filter (fun u => adj u v)).card
           < ∑ _v : Fin n, d :=
-        Finset.sum_lt_sum_of_nonempty ⟨⟨0, hn⟩, Finset.mem_univ _⟩
+        sum_lt_sum_of_nonempty ⟨⟨0, hn⟩, mem_univ _⟩
           (fun v _ => lt_of_not_ge (fun h => hno ⟨v, h⟩))
       have h2 : ∑ _v : Fin n, d
-          ≤ ∑ u : Fin n, (Finset.univ.filter (fun w => adj u w)).card := by
-        refine Finset.sum_le_sum (fun u _ => (hNcard u).trans (Finset.card_le_card ?_))
+          ≤ ∑ u : Fin n, (univ.filter (fun w => adj u w)).card := by
+        refine sum_le_sum (fun u _ => (hNcard u).trans (card_le_card ?_))
         intro w hw
-        exact Finset.mem_filter.mpr ⟨Finset.mem_univ _, (hNmem u w).mp hw⟩
-      have h3 : ∑ v : Fin n, (Finset.univ.filter (fun u => adj u v)).card
-          = ∑ u : Fin n, (Finset.univ.filter (fun w => adj u w)).card := by
-        simp only [Finset.card_filter]
-        exact Finset.sum_comm
+        exact mem_filter.mpr ⟨mem_univ _, (hNmem u w).mp hw⟩
+      have h3 : ∑ v : Fin n, (univ.filter (fun u => adj u v)).card
+          = ∑ u : Fin n, (univ.filter (fun w => adj u w)).card := by
+        simp only [card_filter]
+        exact sum_comm
       omega
     obtain ⟨v, hv⟩ := hin
-    have hcard : (Finset.univ : Finset (Fin n)).card
-        < (Finset.univ.filter (fun w => OMA.S_mo_120027.Walk adj v w (m - 1))).card
-          + (Finset.univ.filter (fun u => adj u v)).card := by
-      rw [Finset.card_univ, Fintype.card_fin]
+    have hcard : (univ : Finset (Fin n)).card
+        < (univ.filter (fun w => OMA.S_mo_120027.Walk adj v w (m - 1))).card
+          + (univ.filter (fun u => adj u v)).card := by
+      rw [card_univ, Fintype.card_fin]
       have := hR (m - 1) (by omega) v
       omega
-    obtain ⟨w, hw⟩ := Finset.inter_nonempty_of_card_lt_card_add_card
-      (Finset.subset_univ _) (Finset.subset_univ _) hcard
-    have hw1 := (Finset.mem_filter.mp (Finset.mem_of_mem_inter_left hw)).2
-    have hw2 := (Finset.mem_filter.mp (Finset.mem_of_mem_inter_right hw)).2
+    obtain ⟨w, hw⟩ := inter_nonempty_of_card_lt_card_add_card
+      (subset_univ _) (subset_univ _) hcard
+    have hw1 := (mem_filter.mp (mem_of_mem_inter_left hw)).2
+    have hw2 := (mem_filter.mp (mem_of_mem_inter_right hw)).2
     have hwalk := app v w (m - 1) hw1 v hw2
     rw [Nat.sub_add_cancel (by omega : 1 ≤ m)] at hwalk
     exact hnw v hwalk
@@ -103,25 +103,25 @@ theorem OMA.solution : OMA.R_mo_120027_R1.H2 := by
       classical
       unfold OMA.S_mo_120027.outdegree
       by_cases hv : v.val < n / 2
-      · refine le_trans (le_of_eq (Finset.card_fin (n / 2)).symm)
-          (Finset.card_le_card_of_injOn
+      · refine le_trans (le_of_eq (card_fin (n / 2)).symm)
+          (card_le_card_of_injOn
             (fun i : Fin (n / 2) => (⟨i.val + n / 2, by have := i.isLt; omega⟩ : Fin n)) ?_ ?_)
         · intro i _
           have h2 : ¬ (i.val + n / 2 < n / 2) := by omega
-          refine Finset.mem_coe.mpr ?_
-          simp only [Finset.mem_filter, Finset.mem_univ, true_and]
+          refine mem_coe.mpr ?_
+          simp only [mem_filter, mem_univ, true_and]
           refine (hadj _ _).mpr ?_
           simp [hv, h2]
         · intro a _ b _ hab
           have h' : a.val + n / 2 = b.val + n / 2 := congrArg Fin.val hab
           exact Fin.ext (by omega)
-      · refine le_trans (le_of_eq (Finset.card_fin (n / 2)).symm)
-          (Finset.card_le_card_of_injOn
+      · refine le_trans (le_of_eq (card_fin (n / 2)).symm)
+          (card_le_card_of_injOn
             (fun i : Fin (n / 2) => (⟨i.val, by have := i.isLt; omega⟩ : Fin n)) ?_ ?_)
         · intro i _
           have h2 : i.val < n / 2 := i.isLt
-          refine Finset.mem_coe.mpr ?_
-          simp only [Finset.mem_filter, Finset.mem_univ, true_and]
+          refine mem_coe.mpr ?_
+          simp only [mem_filter, mem_univ, true_and]
           refine (hadj _ _).mpr ?_
           simp [hv, h2]
         · intro a _ b _ hab

@@ -1,7 +1,7 @@
 import OMAReductions.R_oeis_a093504_R1_H2_R1
+open Real
 
 -- Step oeis-a093504.R1.H2.R1.H2
--- Credit: @DTitovAI
 open OMA.S_oeis_a093504
 
 -- There are no primes between the threshold b k + (k + 1) and
@@ -37,16 +37,16 @@ private lemma one_le_b (k : ℕ) : 1 ≤ b k := by
 
 -- Use the tangent bound on log at 16, applied to the square root.
 private lemma cubic_log (x : ℝ) (hx : 500 ≤ x) :
-    Real.log (x ^ 3) ≤ Real.sqrt x := by
+    log (x ^ 3) ≤ sqrt x := by
   have hx0 : 0 < x := by linarith
-  have hs : 0 < Real.sqrt x := Real.sqrt_pos.2 hx0
-  have hs20 : 20 ≤ Real.sqrt x := by
-    nlinarith [Real.sq_sqrt hx0.le]
-  have ht := Real.log_le_sub_one_of_pos (show 0 < Real.sqrt x / (2 ^ 4) by positivity)
-  rw [Real.log_div hs.ne' (by norm_num), Real.log_sqrt hx0.le, Real.log_pow] at ht
-  rw [Real.log_pow]
+  have hs : 0 < sqrt x := sqrt_pos.2 hx0
+  have hs20 : 20 ≤ sqrt x := by
+    nlinarith [sq_sqrt hx0.le]
+  have ht := log_le_sub_one_of_pos (show 0 < sqrt x / (2 ^ 4) by positivity)
+  rw [log_div hs.ne' (by norm_num), log_sqrt hx0.le, log_pow] at ht
+  rw [log_pow]
   norm_num at ht ⊢
-  linarith [Real.log_two_lt_d9]
+  linarith [log_two_lt_d9]
 
 -- The two inequalities for Chebyshev's psi function imply that the
 -- interval up to k^3 already contains more than k^2 primes.
@@ -56,22 +56,22 @@ private lemma many_primes (k : ℕ) (hk : 500 < k) :
   have hc := (Chebyshev.psi_ge (k ^ 3)).trans
     (Chebyshev.psi_le_primeCounting_mul_log (k ^ 3))
   push_cast at hc
-  have hπ : (Nat.primeCounting (k ^ 3) : ℝ) ≤ (k : ℝ) ^ 2 := by exact_mod_cast h
+  have hπ : (Nat.primeCounting (k ^ 3) : ℝ) ≤ (k : ℝ) ^ 2 := mod_cast h
   have hk' : (500 : ℝ) ≤ k := by exact_mod_cast hk.le
   have hk0 : (0 : ℝ) < k := by linarith
   have he : 2 * (k : ℝ) ≤ (k : ℝ) ^ 3 := by
     nlinarith [mul_le_mul_of_nonneg_right (by nlinarith : (2 : ℝ) ≤ (k : ℝ)^2) hk0.le]
   have hlo : 1 ≤ (k : ℝ) ^ 3 := by linarith
-  have hlog : Real.log ((k : ℝ) ^ 3 + 1) ≤ Real.log 2 + Real.log ((k : ℝ) ^ 3) := by
-    rw [← Real.log_mul (by norm_num) (by positivity)]
-    exact Real.log_le_log (by positivity) (by linarith)
-  have h₁ := mul_le_mul_of_nonneg_right hπ (Real.log_nonneg hlo)
-  have h₂ : Real.sqrt (k : ℝ) ≤ (k : ℝ) / 4 := by
-    nlinarith [Real.sq_sqrt hk0.le, Real.sqrt_nonneg (k : ℝ)]
+  have hlog : log ((k : ℝ) ^ 3 + 1) ≤ log 2 + log ((k : ℝ) ^ 3) := by
+    rw [← log_mul (by norm_num) (by positivity)]
+    exact log_le_log (by positivity) (by linarith)
+  have h₁ := mul_le_mul_of_nonneg_right hπ (log_nonneg hlo)
+  have h₂ : sqrt (k : ℝ) ≤ (k : ℝ) / 4 := by
+    nlinarith [sq_sqrt hk0.le, sqrt_nonneg (k : ℝ)]
   have h₃ := mul_le_mul_of_nonneg_left ((cubic_log k hk').trans h₂)
     (show (0 : ℝ) ≤ (k : ℝ) ^ 2 + 1 by positivity)
-  have h₄ := mul_le_mul_of_nonneg_left (show (1 : ℝ) / 2 ≤ Real.log 2 by
-    linarith [Real.log_two_gt_d9]) (sub_nonneg.mpr hlo)
+  have h₄ := mul_le_mul_of_nonneg_left (show (1 : ℝ) / 2 ≤ log 2 by
+    linarith [log_two_gt_d9]) (sub_nonneg.mpr hlo)
   linarith
 
 private lemma cubic_bound (k : ℕ) (hk : 500 < k) : b k ≤ k ^ 3 := by
@@ -84,7 +84,7 @@ theorem OMA.solution : OMA.R_oeis_a093504_R1_H2_R1.H2 := by
   intro k hk
   have h1 : (1 : ℝ) ≤ b k := by exact_mod_cast one_le_b k
   have h2 : (b k : ℝ) ≤ (k : ℝ) ^ 3 := by exact_mod_cast cubic_bound k hk
-  have hl := (Real.log_le_log (by linarith : (0 : ℝ) < b k) h2).trans
+  have hl := (log_le_log (by linarith : (0 : ℝ) < b k) h2).trans
     (cubic_log k (by exact_mod_cast hk.le))
-  exact (pow_le_pow_left₀ (Real.log_nonneg h1) hl 2).trans_eq
-    (Real.sq_sqrt (Nat.cast_nonneg k))
+  exact (pow_le_pow_left₀ (log_nonneg h1) hl 2).trans_eq
+    (sq_sqrt (Nat.cast_nonneg k))
