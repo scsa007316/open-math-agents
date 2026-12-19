@@ -1,4 +1,5 @@
 import OMAReductions.R_Erdos101_erdos_101_R2_H1_R3_H2_R2_H2_R4_H2_R3
+open Finset (card_filter mem_attach mem_coe mem_filter sum_comm sum_congr sum_const sum_le_sum)
 
 /-!
 # Step Erdos101.erdos_101.R2.H1.R3.H2.R2.H2.R4.H2.R3.H1 (two first coordinates with many common neighbours)
@@ -12,7 +13,6 @@ off-diagonal codegree were below `c n` (`c = η₀² / 6000`) we would get `a² 
 -/
 
 -- Step Erdos101.erdos_101.R2.H1.R3.H2.R2.H2.R4.H2.R3.H1: hypothesis H1 of reduction Erdos101.erdos_101.R2.H1.R3.H2.R2.H2.R4.H2.R3
--- Credit: @SulkBash
 
 open SimpleGraph.TripartiteFromTriangles
 open scoped Classical
@@ -32,20 +32,17 @@ theorem codeg {α : Type*} (η₀ : ℝ) (hη : 0 < η₀) : ∃ N₁ : ℕ,
   set c : ℝ := η₀ ^ 2 / 6000 with hc
   have hgap : 0 < a ^ 2 - c := by
     rw [ha, hc]
-    have : 0 < η₀ ^ 2 := by positivity
-    nlinarith
+    nlinarith [pow_pos hη 2]
   refine ⟨⌈1 / (a ^ 2 - c)⌉₊ + 1, ?_⟩
   intro S T₁ hN hED hdense _
-  by_contra hcon
-  push Not at hcon
+  by_contra! hcon
   -- notation
   set n : ℝ := (S.card : ℝ) with hn
   have hn1 : 1 / (a ^ 2 - c) < n := by
-    have h1 := Nat.le_ceil (1 / (a ^ 2 - c))
     have h2 : ((⌈1 / (a ^ 2 - c)⌉₊ : ℕ) : ℝ) + 1 ≤ n := by
       rw [hn]
       exact_mod_cast hN
-    linarith
+    linarith [Nat.le_ceil (1 / (a ^ 2 - c))]
   have hnpos : 0 < n := lt_trans (by positivity) hn1
   let A : S → S → Prop := fun x y => ∃ w, (x, y, w) ∈ T₁
   let ind : S → S → ℝ := fun x y => if A x y then 1 else 0
@@ -54,22 +51,20 @@ theorem codeg {α : Type*} (η₀ : ℝ) (hη : 0 < η₀) : ∃ N₁ : ℕ,
     ((S.attach.filter (fun y => (∃ w, (x₁, y, w) ∈ T₁) ∧ (∃ w, (x₂, y, w) ∈ T₁))).card : ℝ)
   have hatt : (S.attach.card : ℝ) = n := by rw [Finset.card_attach]
   -- codegree as a sum of products of indicators
-  have hcod : ∀ x₁ x₂, cod x₁ x₂ = ∑ y ∈ S.attach, ind x₁ y * ind x₂ y := by
-    intro x₁ x₂
+  have hcod (x₁ x₂ : S) : cod x₁ x₂ = ∑ y ∈ S.attach, ind x₁ y * ind x₂ y := by
     simp only [cod, ind, A]
-    rw [Finset.card_filter]
+    rw [card_filter]
     push_cast
-    refine Finset.sum_congr rfl (fun y _ => ?_)
+    refine sum_congr rfl (fun y _ => ?_)
     by_cases h1 : ∃ w, (x₁, y, w) ∈ T₁ <;> by_cases h2 : ∃ w, (x₂, y, w) ∈ T₁ <;> simp [h1, h2]
   -- double counting: the codegree sum equals the sum of squared degrees
   have hdouble : ∑ x₁ ∈ S.attach, ∑ x₂ ∈ S.attach, cod x₁ x₂ = ∑ y ∈ S.attach, d y ^ 2 := by
     simp_rw [hcod]
-    rw [Finset.sum_congr rfl (fun x₁ _ => Finset.sum_comm), Finset.sum_comm]
-    refine Finset.sum_congr rfl (fun y _ => ?_)
+    rw [sum_congr rfl (fun x₁ _ => sum_comm), sum_comm]
+    refine sum_congr rfl (fun y _ => ?_)
     simp only [d, sq, Finset.sum_mul_sum]
   -- upper bound from the assumption (diagonal terms are at most `n`)
-  have hcodle : ∀ x₁ x₂, cod x₁ x₂ ≤ (if x₁ = x₂ then n else 0) + c * n := by
-    intro x₁ x₂
+  have hcodle (x₁ x₂ : S) : cod x₁ x₂ ≤ (if x₁ = x₂ then n else 0) + c * n := by
     by_cases h : x₁ = x₂
     · have : cod x₁ x₂ ≤ n := by
         simp only [cod]
@@ -85,68 +80,59 @@ theorem codeg {α : Type*} (η₀ : ℝ) (hη : 0 < η₀) : ∃ N₁ : ℕ,
     rw [← hdouble]
     calc ∑ x₁ ∈ S.attach, ∑ x₂ ∈ S.attach, cod x₁ x₂
         ≤ ∑ x₁ ∈ S.attach, ∑ x₂ ∈ S.attach, ((if x₁ = x₂ then n else 0) + c * n) :=
-          Finset.sum_le_sum (fun x₁ _ => Finset.sum_le_sum (fun x₂ _ => hcodle x₁ x₂))
+          sum_le_sum (fun x₁ _ => sum_le_sum (fun x₂ _ => hcodle x₁ x₂))
       _ = ∑ x₁ ∈ S.attach, (n + n * (c * n)) := by
-          refine Finset.sum_congr rfl (fun x₁ hx₁ => ?_)
-          rw [Finset.sum_add_distrib, Finset.sum_ite_eq, if_pos hx₁, Finset.sum_const, nsmul_eq_mul,
+          refine sum_congr rfl (fun x₁ hx₁ => ?_)
+          rw [Finset.sum_add_distrib, Finset.sum_ite_eq, if_pos hx₁, sum_const, nsmul_eq_mul,
             hatt]
       _ = n * n + n * (n * (c * n)) := by
-          rw [Finset.sum_const, nsmul_eq_mul, hatt]
+          rw [sum_const, nsmul_eq_mul, hatt]
           ring
   -- lower bound: the degrees sum to at least `|T₁|`
   have hsumd : (T₁.card : ℝ) ≤ ∑ y ∈ S.attach, d y := by
     have hfib := Finset.card_eq_sum_card_fiberwise (f := fun e : S × S × S => e.2.1)
-      (s := T₁) (t := S.attach) (fun e _ => Finset.mem_attach _ _)
+      (s := T₁) (t := S.attach) (fun e _ => mem_attach _ _)
     have hle : ∀ y ∈ S.attach, (T₁.filter (fun e => e.2.1 = y)).card ≤
         (S.attach.filter (fun x => A x y)).card := by
       intro y _
       apply Finset.card_le_card_of_injOn (fun e => e.1)
       · intro e he
-        rw [Finset.mem_coe, Finset.mem_filter] at he
-        rw [Finset.mem_coe, Finset.mem_filter]
-        refine ⟨Finset.mem_attach _ _, e.2.2, ?_⟩
-        have : e = (e.1, y, e.2.2) := by
-          rw [← he.2]
-        rw [← this]
+        rw [mem_coe, mem_filter] at he
+        rw [mem_coe, mem_filter]
+        refine ⟨mem_attach _ _, e.2.2, ?_⟩
+        rw [← he.2]
         exact he.1
       · intro e he e' he' hee'
-        rw [Finset.mem_coe, Finset.mem_filter] at he he'
+        rw [mem_coe, mem_filter] at he he'
         have h1 : (e.1, y, e.2.2) ∈ T₁ := by rw [← he.2]; exact he.1
         have h2 : (e.1, y, e'.2.2) ∈ T₁ := by
           have : (e'.1, y, e'.2.2) ∈ T₁ := by rw [← he'.2]; exact he'.1
           simpa [hee'] using this
         have h3 := hED.inj₂ h1 h2
         exact Prod.ext hee' (Prod.ext (he.2.trans he'.2.symm) h3)
-    have hd : ∀ y, d y = ((S.attach.filter (fun x => A x y)).card : ℝ) := by
-      intro y
+    have hd (y : S) : d y = ((S.attach.filter (fun x => A x y)).card : ℝ) := by
       simp only [d, ind]
-      rw [Finset.card_filter]
+      rw [card_filter]
       push_cast
       rfl
     calc (T₁.card : ℝ) = ∑ y ∈ S.attach, ((T₁.filter (fun e => e.2.1 = y)).card : ℝ) := by
           exact_mod_cast hfib
-      _ ≤ ∑ y ∈ S.attach, d y := by
-          refine Finset.sum_le_sum (fun y hy => ?_)
-          rw [hd y]
-          exact_mod_cast hle y hy
+      _ ≤ ∑ y ∈ S.attach, d y :=
+          sum_le_sum fun y hy => by rw [hd y]; exact_mod_cast hle y hy
   -- Cauchy–Schwarz
   have hcs : (∑ y ∈ S.attach, d y) ^ 2 ≤ n * ∑ y ∈ S.attach, d y ^ 2 := by
     have := sq_sum_le_card_mul_sum_sq (s := S.attach) (f := d)
     rwa [hatt] at this
   have hE : a * n ^ 2 ≤ ∑ y ∈ S.attach, d y := le_trans hdense hsumd
-  have hE0 : 0 ≤ a * n ^ 2 := by positivity
   have hsq : (a * n ^ 2) ^ 2 ≤ n * (n * n + n * (n * (c * n))) := by
-    calc (a * n ^ 2) ^ 2 ≤ (∑ y ∈ S.attach, d y) ^ 2 := pow_le_pow_left₀ hE0 hE 2
+    calc (a * n ^ 2) ^ 2 ≤ (∑ y ∈ S.attach, d y) ^ 2 := pow_le_pow_left₀ (by positivity) hE 2
       _ ≤ n * ∑ y ∈ S.attach, d y ^ 2 := hcs
       _ ≤ n * (n * n + n * (n * (c * n))) := mul_le_mul_of_nonneg_left hupper hnpos.le
   -- `(a² - c) n ≤ 1`, contradicting `n > 1 / (a² - c)`
   have hkey : (a ^ 2 - c) * n ≤ 1 := by
     have hn3 : 0 < n ^ 3 := by positivity
-    have : n ^ 3 * ((a ^ 2 - c) * n) ≤ n ^ 3 * 1 := by nlinarith
-    exact le_of_mul_le_mul_left this hn3
-  have : 1 < (a ^ 2 - c) * n := by
-    rw [div_lt_iff₀ hgap] at hn1
-    linarith
+    exact le_of_mul_le_mul_left (by nlinarith : n ^ 3 * ((a ^ 2 - c) * n) ≤ n ^ 3 * 1) hn3
+  rw [div_lt_iff₀ hgap] at hn1
   linarith
 
 end Erdos101Codeg
@@ -158,4 +144,4 @@ theorem OMA.solution : OMA.R_Erdos101_erdos_101_R2_H1_R3_H2_R2_H2_R4_H2_R3.H1 :=
   obtain ⟨x₁, x₂, hne, hge⟩ := h S T₁ hN hED hd hc
   refine ⟨x₁, x₂, hne, ?_⟩
   convert hge using 3
-  all_goals (ext y; simp only [Finset.mem_filter])
+  all_goals (ext y; simp only [mem_filter])

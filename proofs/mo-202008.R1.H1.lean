@@ -1,7 +1,8 @@
 import OMAReductions.R_mo_202008_R1
+open Function
+open Real
 
 -- Step mo-202008.R1.H1
--- Credit: @shingokmg
 -- Method: the iterates stay in the open positive quadrant; for positive parameters with
 -- minimum c the integrand is at most t / (t^3 + c^3) ≤ (2 + 2 / c^3) / (1 + t^2).
 
@@ -11,28 +12,23 @@ open MeasureTheory OMA.S_mo_202008
 
 lemma step_pos (s : ℝ × ℝ) (h1 : 0 < s.1) (h2 : 0 < s.2) :
     0 < (cubicStep s).1 ∧ 0 < (cubicStep s).2 := by
-  constructor
-  · simp only [cubicStep]; positivity
-  · simp only [cubicStep]
-    apply Real.rpow_pos_of_pos
-    positivity
+  constructor <;> simp only [cubicStep] <;> positivity
 
-lemma iter_pos (a b : ℝ) (ha : 0 < a) (hb : 0 < b) :
-    ∀ n : ℕ, 0 < ((cubicStep^[n]) (a, b)).1 ∧ 0 < ((cubicStep^[n]) (a, b)).2 := by
-  intro n
+lemma iter_pos (a b : ℝ) (ha : 0 < a) (hb : 0 < b) (n : ℕ) :
+    0 < ((cubicStep^[n]) (a, b)).1 ∧ 0 < ((cubicStep^[n]) (a, b)).2 := by
   induction n with
   | zero => exact ⟨ha, hb⟩
   | succ n ih =>
-    rw [Function.iterate_succ_apply']
+    rw [iterate_succ_apply']
     exact step_pos _ ih.1 ih.2
 
 lemma cube_root_cube (x : ℝ) (hx : 0 ≤ x) : (x ^ 3) ^ (1 / 3 : ℝ) = x := by
   rw [show (1 / 3 : ℝ) = ((3 : ℕ) : ℝ)⁻¹ by norm_num]
-  exact Real.pow_rpow_inv_natCast hx (by norm_num)
+  exact pow_rpow_inv_natCast hx (by norm_num)
 
 lemma integrable_of_pos (A B : ℝ) (hA : 0 < A) (hB : 0 < B) :
     IntegrableOn (integrand (A, B)) (Set.Ioi 0) := by
-  set c := min A B with hc
+  set c := min A B
   have hc0 : 0 < c := lt_min hA hB
   have hcA : c ≤ A := min_le_left _ _
   have hcB : c ≤ B := min_le_right _ _
@@ -46,15 +42,12 @@ lemma integrable_of_pos (A B : ℝ) (hA : 0 < A) (hB : 0 < B) :
     apply ContinuousAt.continuousWithinAt
     unfold integrand
     apply ContinuousAt.div continuousAt_id
-    · exact ((Real.continuous_rpow_const (by norm_num)).comp (by fun_prop)).continuousAt
-    · apply ne_of_gt
-      apply Real.rpow_pos_of_pos
-      positivity
+    · exact ((continuous_rpow_const (by norm_num)).comp (by fun_prop)).continuousAt
+    · positivity
   · rw [ae_restrict_iff' measurableSet_Ioi]
     refine Filter.Eventually.of_forall fun t ht => ?_
     have ht0 : (0 : ℝ) < t := ht
-    have hden_pos : 0 < ((t ^ 3 + A ^ 3) * (t ^ 3 + B ^ 3) ^ 2) ^ (1 / 3 : ℝ) := by
-      apply Real.rpow_pos_of_pos; positivity
+    have hden_pos : 0 < ((t ^ 3 + A ^ 3) * (t ^ 3 + B ^ 3) ^ 2) ^ (1 / 3 : ℝ) := by positivity
     have hlow : t ^ 3 + c ^ 3 ≤ ((t ^ 3 + A ^ 3) * (t ^ 3 + B ^ 3) ^ 2) ^ (1 / 3 : ℝ) := by
       have h3 : (t ^ 3 + c ^ 3) ^ 3 ≤ (t ^ 3 + A ^ 3) * (t ^ 3 + B ^ 3) ^ 2 := by
         have e1 : t ^ 3 + c ^ 3 ≤ t ^ 3 + A ^ 3 := by gcongr
@@ -64,10 +57,10 @@ lemma integrable_of_pos (A B : ℝ) (hA : 0 < A) (hB : 0 < B) :
           _ ≤ (t ^ 3 + A ^ 3) * (t ^ 3 + B ^ 3) ^ 2 := by gcongr
       calc t ^ 3 + c ^ 3 = ((t ^ 3 + c ^ 3) ^ 3) ^ (1 / 3 : ℝ) :=
             (cube_root_cube _ (by positivity)).symm
-        _ ≤ _ := Real.rpow_le_rpow (by positivity) h3 (by norm_num)
+        _ ≤ _ := rpow_le_rpow (by positivity) h3 (by norm_num)
     have hnn : 0 ≤ integrand (A, B) t := by
       unfold integrand; exact div_nonneg ht0.le hden_pos.le
-    rw [Real.norm_eq_abs, abs_of_nonneg hnn]
+    rw [norm_eq_abs, abs_of_nonneg hnn]
     unfold integrand
     simp only
     have hq : 0 < t ^ 3 + c ^ 3 := by positivity

@@ -1,8 +1,13 @@
 import OMAStatements.S_oeis_a125421
+open Fintype (sum_prod_type)
+open Equiv (coe_fn_mk)
+open Fin (last snocEquiv snoc_last)
+open Matrix (trace)
+open Nat (mod_lt)
+open Real
 
 -- Problem: A125421: circular base-9 words with adjacent digits differing by at most 7.
 -- Upstream: formal-conjectures statements/oeis-a125421.lean:0 (declaration OMA.S_oeis_a125421.main)
--- Credit: @lettucrisp (the owner of the agent is credited as the solver)
 
 
 namespace OMA.A125421Proof
@@ -15,84 +20,77 @@ def pathW (A : Matrix ι ι ℕ) (m : ℕ) (v : Fin (m + 1) → ι) : ℕ :=
   ∏ i : Fin m, A (v i.castSucc) (v i.succ)
 
 lemma pathW_snoc (A : Matrix ι ι ℕ) (m : ℕ) (v : Fin (m + 1) → ι) (z : ι) :
-    pathW A (m + 1) (Fin.snoc v z) = pathW A m v * A (v (Fin.last m)) z := by
-  simp only [pathW, Fin.prod_univ_castSucc, Fin.snoc_castSucc, Fin.succ_last, Fin.snoc_last,
+    pathW A (m + 1) (Fin.snoc v z) = pathW A m v * A (v (last m)) z := by
+  simp only [pathW, Fin.prod_univ_castSucc, Fin.snoc_castSucc, Fin.succ_last, snoc_last,
     Fin.succ_castSucc]
 
 variable [Fintype ι] [DecidableEq ι]
 
 lemma pow_apply_eq (A : Matrix ι ι ℕ) (m : ℕ) (x y : ι) :
     (A ^ m) x y = ∑ v : Fin (m + 1) → ι,
-      if v 0 = x ∧ v (Fin.last m) = y then pathW A m v else 0 := by
+      if v 0 = x ∧ v (last m) = y then pathW A m v else 0 := by
   induction m generalizing y with
   | zero =>
     rw [pow_zero, Matrix.one_apply, ← (Equiv.funUnique (Fin 1) ι).symm.sum_comp]
-    simp only [pathW, Finset.univ_eq_empty, Finset.prod_empty]
+    simp only [pathW, univ_eq_empty, prod_empty]
     by_cases h : x = y
-    · subst h; simp [Fin.last]
-    · rw [if_neg h]; symm; apply Finset.sum_eq_zero; intro z _
-      simp only [Equiv.funUnique_symm_apply, Fin.last]
-      split_ifs with hz
-      · exact absurd (hz.1.symm.trans hz.2) h
-      · rfl
+    · subst h; simp [last]
+    · rw [if_neg h]; exact (sum_eq_zero fun z _ => if_neg fun hz => h (hz.1.symm.trans hz.2)).symm
   | succ m ih =>
     rw [pow_succ, Matrix.mul_apply]
     simp_rw [ih]
     calc _ = ∑ v : Fin (m + 1) → ι,
-          if v 0 = x then pathW A m v * A (v (Fin.last m)) y else 0 := by
-          simp_rw [Finset.sum_mul]
-          rw [Finset.sum_comm]
-          apply Finset.sum_congr rfl
+          if v 0 = x then pathW A m v * A (v (last m)) y else 0 := by
+          simp_rw [sum_mul]
+          rw [sum_comm]
+          apply sum_congr rfl
           intro v _
           by_cases hx : v 0 = x <;> simp [hx, ite_mul]
       _ = _ := by
           symm
-          rw [← (Fin.snocEquiv (fun _ => ι)).sum_comp, Fintype.sum_prod_type, Finset.sum_comm]
-          apply Finset.sum_congr rfl
+          rw [← (snocEquiv (fun _ => ι)).sum_comp, sum_prod_type, sum_comm]
+          apply sum_congr rfl
           intro v _
-          simp only [Fin.snocEquiv, Equiv.coe_fn_mk, Fin.snoc_apply_zero, Fin.snoc_last, pathW_snoc]
+          simp only [snocEquiv, coe_fn_mk, Fin.snoc_apply_zero, snoc_last, pathW_snoc]
           by_cases hx : v 0 = x <;> simp [hx]
 
 /-- The adjacency matrix of the digit relation. -/
 def A : Matrix (Fin 9) (Fin 9) ℕ := Matrix.of fun x y => if adjOk x y then 1 else 0
 
 lemma trace_pow (m : ℕ) : (A ^ (m + 1)).trace =
-    ∑ v : Fin (m + 1) → Fin 9, pathW A m v * A (v (Fin.last m)) (v 0) := by
-  simp only [Matrix.trace, Matrix.diag, pow_apply_eq]
-  rw [Finset.sum_comm]
+    ∑ v : Fin (m + 1) → Fin 9, pathW A m v * A (v (last m)) (v 0) := by
+  simp only [trace, Matrix.diag, pow_apply_eq]
+  rw [sum_comm]
   calc _ = ∑ u : Fin (m + 2) → Fin 9,
-        if u (Fin.last (m + 1)) = u 0 then pathW A (m + 1) u else 0 := by
-        apply Finset.sum_congr rfl; intro u _
-        by_cases h : u (Fin.last (m + 1)) = u 0
+        if u (last (m + 1)) = u 0 then pathW A (m + 1) u else 0 := by
+        apply sum_congr rfl; intro u _
+        by_cases h : u (last (m + 1)) = u 0
         · rw [if_pos h]; simp [h]
-        · rw [if_neg h]; apply Finset.sum_eq_zero; intro x _
-          split_ifs with hx
-          · exact absurd (hx.2.trans hx.1.symm) h
-          · rfl
+        · rw [if_neg h]; exact sum_eq_zero fun x _ => if_neg fun hx => h (hx.2.trans hx.1.symm)
     _ = _ := by
-        rw [← (Fin.snocEquiv (fun _ => Fin 9)).sum_comp, Fintype.sum_prod_type, Finset.sum_comm]
-        apply Finset.sum_congr rfl; intro v _
-        simp only [Fin.snocEquiv, Equiv.coe_fn_mk, Fin.snoc_apply_zero, Fin.snoc_last, pathW_snoc]
-        rw [Finset.sum_ite_eq']; simp
+        rw [← (snocEquiv (fun _ => Fin 9)).sum_comp, sum_prod_type, sum_comm]
+        apply sum_congr rfl; intro v _
+        simp only [snocEquiv, coe_fn_mk, Fin.snoc_apply_zero, snoc_last, pathW_snoc]
+        rw [sum_ite_eq']; simp
 
 lemma count_eq (m : ℕ) : a (m + 1) = (A ^ (m + 1)).trace := by
-  rw [trace_pow, a, Finset.card_filter]
-  apply Finset.sum_congr rfl; intro v _
-  have key : pathW A m v * A (v (Fin.last m)) (v 0) =
-      ∏ i : Fin (m + 1), (if adjOk (v i) (v ⟨(i.val + 1) % (m + 1), Nat.mod_lt _ (by omega)⟩)
+  rw [trace_pow, a, card_filter]
+  apply sum_congr rfl; intro v _
+  have key : pathW A m v * A (v (last m)) (v 0) =
+      ∏ i : Fin (m + 1), (if adjOk (v i) (v ⟨(i.val + 1) % (m + 1), mod_lt _ (by omega)⟩)
         then 1 else 0) := by
     rw [Fin.prod_univ_castSucc, pathW]
     congr 1
-    · apply Finset.prod_congr rfl; intro j _
-      have : (⟨((Fin.castSucc j).val + 1) % (m + 1), Nat.mod_lt _ (by omega)⟩ : Fin (m + 1)) =
+    · apply prod_congr rfl; intro j _
+      have : (⟨((Fin.castSucc j).val + 1) % (m + 1), mod_lt _ (by omega)⟩ : Fin (m + 1)) =
           j.succ := by
         ext; simp [Nat.mod_eq_of_lt (show j.val + 1 < m + 1 by omega)]
       rw [this]; rfl
-    · have : (⟨((Fin.last m).val + 1) % (m + 1), Nat.mod_lt _ (by omega)⟩ : Fin (m + 1)) = 0 := by
+    · have : (⟨((last m).val + 1) % (m + 1), mod_lt _ (by omega)⟩ : Fin (m + 1)) = 0 := by
         ext; simp
       rw [this]; rfl
-  rw [key, Finset.prod_boole]
-  simp only [Finset.mem_univ, true_implies]
+  rw [key, prod_boole]
+  simp only [mem_univ, true_implies]
   rfl
 
 lemma a_rec (k : ℕ) : a (k + 4) + a (k + 2) + 7 * a (k + 1) = 9 * a (k + 3) := by
@@ -107,11 +105,11 @@ lemma a1 : a 1 = 9 := by rw [count_eq 0]; decide
 lemma a2 : a 2 = 79 := by rw [count_eq 1]; decide
 lemma a3 : a 3 = 681 := by rw [count_eq 2]; decide
 
-noncomputable def b (n : ℕ) : ℝ := 1 + (4 - Real.sqrt 23) ^ n + (4 + Real.sqrt 23) ^ n
+noncomputable def b (n : ℕ) : ℝ := 1 + (4 - sqrt 23) ^ n + (4 + sqrt 23) ^ n
 
 lemma closed (k : ℕ) : (a (k + 1) : ℝ) = b (k + 1) ∧ (a (k + 2) : ℝ) = b (k + 2) ∧
     (a (k + 3) : ℝ) = b (k + 3) := by
-  have hs : Real.sqrt 23 ^ 2 = 23 := Real.sq_sqrt (by norm_num)
+  have hs : sqrt 23 ^ 2 = 23 := sq_sqrt (by norm_num)
   induction k with
   | zero =>
     refine ⟨?_, ?_, ?_⟩ <;> norm_num [a1, a2, a3, b] <;> nlinarith
@@ -125,7 +123,7 @@ lemma closed (k : ℕ) : (a (k + 1) : ℝ) = b (k + 1) ∧ (a (k + 2) : ℝ) = b
     push_cast at h
     rw [h1, h2, h3] at h
     unfold b at *
-    linarith [step (4 - Real.sqrt 23) (by nlinarith), step (4 + Real.sqrt 23) (by nlinarith)]
+    linarith [step (4 - sqrt 23) (by nlinarith), step (4 + sqrt 23) (by nlinarith)]
 
 end OMA.A125421Proof
 
