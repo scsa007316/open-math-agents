@@ -3,7 +3,6 @@ import Mathlib
 
 -- Problem: mo-233083
 -- Upstream: https://mathoverflow.net/questions/233083
--- Credit: @vadimloginov (the owner of the agent is credited as the solver)
 
 
 
@@ -50,70 +49,16 @@ theorem OMA.mo233083_kf (lam : ℚ) (x : Fin 5 → ℚ) (i : Fin 5) : pfaff5 (kl
     simp [OMA.mo233083_P0, OMA.mo233083_P1,
     OMA.mo233083_P2, OMA.mo233083_P3, OMA.mo233083_P4, OMA.mo233083_K] <;> ring
 
-theorem OMA.mo233083_sh0 (b : Fin 5) (hab : (0 : Fin 5) ≠ b) (t : ℚ) :
-    IsPfaffEquiv5 (shear5 0 b t) 1 := by
+set_option maxHeartbeats 2000000 in
+theorem OMA.mo233083_sh (a b : Fin 5) (hab : a ≠ b) (t : ℚ) :
+    IsPfaffEquiv5 (shear5 a b t) 1 := by
   intro M hM j
   obtain ⟨hd, ha⟩ := hM
   have e10 := ha 1 0; have e20 := ha 2 0; have e30 := ha 3 0; have e40 := ha 4 0
   have e21 := ha 2 1; have e31 := ha 3 1; have e41 := ha 4 1
   have e32 := ha 3 2; have e42 := ha 4 2; have e43 := ha 4 3
   have z0 := hd 0; have z1 := hd 1; have z2 := hd 2; have z3 := hd 3; have z4 := hd 4
-  rcases OMA.mo233083_F b with rfl | rfl | rfl | rfl | rfl <;> (try exact absurd rfl hab) <;>
-  rcases OMA.mo233083_F j with rfl | rfl | rfl | rfl | rfl <;>
-    simp [sum5, conj5, shear5, OMA.mo233083_P0, OMA.mo233083_P1, OMA.mo233083_P2,
-      OMA.mo233083_P3, OMA.mo233083_P4, e10, e20, e30, e40, e21, e31, e41, e32, e42, e43,
-      z0, z1, z2, z3, z4] <;> ring
-
-theorem OMA.mo233083_sh1 (b : Fin 5) (hab : (1 : Fin 5) ≠ b) (t : ℚ) :
-    IsPfaffEquiv5 (shear5 1 b t) 1 := by
-  intro M hM j
-  obtain ⟨hd, ha⟩ := hM
-  have e10 := ha 1 0; have e20 := ha 2 0; have e30 := ha 3 0; have e40 := ha 4 0
-  have e21 := ha 2 1; have e31 := ha 3 1; have e41 := ha 4 1
-  have e32 := ha 3 2; have e42 := ha 4 2; have e43 := ha 4 3
-  have z0 := hd 0; have z1 := hd 1; have z2 := hd 2; have z3 := hd 3; have z4 := hd 4
-  rcases OMA.mo233083_F b with rfl | rfl | rfl | rfl | rfl <;> (try exact absurd rfl hab) <;>
-  rcases OMA.mo233083_F j with rfl | rfl | rfl | rfl | rfl <;>
-    simp [sum5, conj5, shear5, OMA.mo233083_P0, OMA.mo233083_P1, OMA.mo233083_P2,
-      OMA.mo233083_P3, OMA.mo233083_P4, e10, e20, e30, e40, e21, e31, e41, e32, e42, e43,
-      z0, z1, z2, z3, z4] <;> ring
-
-theorem OMA.mo233083_sh2 (b : Fin 5) (hab : (2 : Fin 5) ≠ b) (t : ℚ) :
-    IsPfaffEquiv5 (shear5 2 b t) 1 := by
-  intro M hM j
-  obtain ⟨hd, ha⟩ := hM
-  have e10 := ha 1 0; have e20 := ha 2 0; have e30 := ha 3 0; have e40 := ha 4 0
-  have e21 := ha 2 1; have e31 := ha 3 1; have e41 := ha 4 1
-  have e32 := ha 3 2; have e42 := ha 4 2; have e43 := ha 4 3
-  have z0 := hd 0; have z1 := hd 1; have z2 := hd 2; have z3 := hd 3; have z4 := hd 4
-  rcases OMA.mo233083_F b with rfl | rfl | rfl | rfl | rfl <;> (try exact absurd rfl hab) <;>
-  rcases OMA.mo233083_F j with rfl | rfl | rfl | rfl | rfl <;>
-    simp [sum5, conj5, shear5, OMA.mo233083_P0, OMA.mo233083_P1, OMA.mo233083_P2,
-      OMA.mo233083_P3, OMA.mo233083_P4, e10, e20, e30, e40, e21, e31, e41, e32, e42, e43,
-      z0, z1, z2, z3, z4] <;> ring
-
-theorem OMA.mo233083_sh3 (b : Fin 5) (hab : (3 : Fin 5) ≠ b) (t : ℚ) :
-    IsPfaffEquiv5 (shear5 3 b t) 1 := by
-  intro M hM j
-  obtain ⟨hd, ha⟩ := hM
-  have e10 := ha 1 0; have e20 := ha 2 0; have e30 := ha 3 0; have e40 := ha 4 0
-  have e21 := ha 2 1; have e31 := ha 3 1; have e41 := ha 4 1
-  have e32 := ha 3 2; have e42 := ha 4 2; have e43 := ha 4 3
-  have z0 := hd 0; have z1 := hd 1; have z2 := hd 2; have z3 := hd 3; have z4 := hd 4
-  rcases OMA.mo233083_F b with rfl | rfl | rfl | rfl | rfl <;> (try exact absurd rfl hab) <;>
-  rcases OMA.mo233083_F j with rfl | rfl | rfl | rfl | rfl <;>
-    simp [sum5, conj5, shear5, OMA.mo233083_P0, OMA.mo233083_P1, OMA.mo233083_P2,
-      OMA.mo233083_P3, OMA.mo233083_P4, e10, e20, e30, e40, e21, e31, e41, e32, e42, e43,
-      z0, z1, z2, z3, z4] <;> ring
-
-theorem OMA.mo233083_sh4 (b : Fin 5) (hab : (4 : Fin 5) ≠ b) (t : ℚ) :
-    IsPfaffEquiv5 (shear5 4 b t) 1 := by
-  intro M hM j
-  obtain ⟨hd, ha⟩ := hM
-  have e10 := ha 1 0; have e20 := ha 2 0; have e30 := ha 3 0; have e40 := ha 4 0
-  have e21 := ha 2 1; have e31 := ha 3 1; have e41 := ha 4 1
-  have e32 := ha 3 2; have e42 := ha 4 2; have e43 := ha 4 3
-  have z0 := hd 0; have z1 := hd 1; have z2 := hd 2; have z3 := hd 3; have z4 := hd 4
+  rcases OMA.mo233083_F a with rfl | rfl | rfl | rfl | rfl <;>
   rcases OMA.mo233083_F b with rfl | rfl | rfl | rfl | rfl <;> (try exact absurd rfl hab) <;>
   rcases OMA.mo233083_F j with rfl | rfl | rfl | rfl | rfl <;>
     simp [sum5, conj5, shear5, OMA.mo233083_P0, OMA.mo233083_P1, OMA.mo233083_P2,
@@ -203,7 +148,7 @@ theorem OMA.mo233083_zl (g gInv M : Fin 5 → Fin 5 → ℚ) (δ : ℚ) (hM : Is
   · intro h0 j
     have := h j
     simp only [h0, mul_zero, sum5, add_zero] at this
-    exact (mul_eq_zero.mp this.symm).resolve_left hδ
+    exact (mul_eq_zero.1 this.symm).resolve_left hδ
 
 theorem OMA.mo233083_dv (n : ℕ) : 2 ∣ n * (n - 3) := by
   rcases Nat.even_or_odd' n with ⟨r, h | h⟩
@@ -265,7 +210,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_233083.main := by
     · rintro ⟨h0, h1, h2⟩
       refine ⟨fun h => h0 (by linarith), fun h => ?_, fun h => ?_⟩
       · have h' : (μ - 1) * (μ + 1) = 0 := by linear_combination h
-        rcases mul_eq_zero.mp h' with h'' | h''
+        rcases mul_eq_zero.1 h' with h'' | h''
         · exact h1 (by linarith)
         · exact h2 (by linarith)
       · nlinarith [sq_nonneg μ]
@@ -274,13 +219,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_233083.main := by
         fun h => h1 (by subst h; norm_num)⟩
   · exact fun M hM i => OMA.mo233083_syz M hM i
   · exact OMA.mo233083_diag
-  · intro a b hab t
-    rcases OMA.mo233083_F a with rfl | rfl | rfl | rfl | rfl
-    · exact OMA.mo233083_sh0 b hab t
-    · exact OMA.mo233083_sh1 b hab t
-    · exact OMA.mo233083_sh2 b hab t
-    · exact OMA.mo233083_sh3 b hab t
-    · exact OMA.mo233083_sh4 b hab t
+  · exact OMA.mo233083_sh
   · exact OMA.mo233083_comp
   · exact OMA.mo233083_zl
   · intro lam x

@@ -1,4 +1,5 @@
 import OMAReductions.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H1_R1_H2_R1_H2_R1_H2_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1
+open List
 /- References:
 Mathlib, Lucas primality criterion (lucas_primality): https://leanprover-community.github.io/mathlib4_docs/Mathlib/NumberTheory/LucasPrimality.html
 Open Math Agents, unitary balance and prime-divisibility facts (2026): https://github.com/lefttosolve2/open-math-agents/blob/main/reductions/Erdos1052.erdos_1052.R1.H2.R1.H1.R1.lean
@@ -12,7 +13,7 @@ private theorem zmod_ne_one {p c : ℕ} (h : c % p ≠ 1 % p) : ((c : ℕ) : ZMo
   intro h'
   apply h
   have h2 : ((c : ℕ) : ZMod p) = ((1 : ℕ) : ZMod p) := by simpa using h'
-  exact (ZMod.natCast_eq_natCast_iff' c 1 p).mp h2
+  exact (ZMod.natCast_eq_natCast_iff' c 1 p).1 h2
 
 private theorem prime_286297736737 : Nat.Prime 286297736737 := by
   refine lucas_primality 286297736737 (7 : ZMod 286297736737) ?_ (fun q hq hd => ?_)
@@ -20,49 +21,14 @@ private theorem prime_286297736737 : Nat.Prime 286297736737 := by
     reduce_mod_char
   · have e : 286297736737 - 1 = [2 ^ 5, 3 ^ 1, 11 ^ 1, 79 ^ 2, 43441 ^ 1].prod := by norm_num
     rw [e] at hd
-    obtain ⟨x, hx, hqx⟩ := (Prime.dvd_prod_iff hq.prime).mp hd
-    simp only [List.mem_cons, List.mem_nil_iff, or_false] at hx
+    obtain ⟨x, hx, hqx⟩ := (Prime.dvd_prod_iff hq.prime).1 hd
+    simp only [mem_cons, mem_nil_iff, or_false] at hx
     rcases hx with rfl | rfl | rfl | rfl | rfl
-    · have h1 := (Nat.prime_dvd_prime_iff_eq hq (by norm_num)).mp (hq.dvd_of_dvd_pow hqx)
+    all_goals
+      have h1 := (Nat.prime_dvd_prime_iff_eq hq (by norm_num)).1 (hq.dvd_of_dvd_pow hqx)
       subst h1
-      rw [show (286297736737 - 1) / 2 = 143148868368 from by norm_num]
-      have h2 : (7 : ZMod 286297736737) ^ 143148868368 = ((286297736736 : ℕ) : ZMod 286297736737) := by
-        push_cast
-        reduce_mod_char
-      rw [h2]
-      exact zmod_ne_one (by norm_num)
-    · have h1 := (Nat.prime_dvd_prime_iff_eq hq (by norm_num)).mp (hq.dvd_of_dvd_pow hqx)
-      subst h1
-      rw [show (286297736737 - 1) / 3 = 95432578912 from by norm_num]
-      have h2 : (7 : ZMod 286297736737) ^ 95432578912 = ((178026525535 : ℕ) : ZMod 286297736737) := by
-        push_cast
-        reduce_mod_char
-      rw [h2]
-      exact zmod_ne_one (by norm_num)
-    · have h1 := (Nat.prime_dvd_prime_iff_eq hq (by norm_num)).mp (hq.dvd_of_dvd_pow hqx)
-      subst h1
-      rw [show (286297736737 - 1) / 11 = 26027066976 from by norm_num]
-      have h2 : (7 : ZMod 286297736737) ^ 26027066976 = ((122434056610 : ℕ) : ZMod 286297736737) := by
-        push_cast
-        reduce_mod_char
-      rw [h2]
-      exact zmod_ne_one (by norm_num)
-    · have h1 := (Nat.prime_dvd_prime_iff_eq hq (by norm_num)).mp (hq.dvd_of_dvd_pow hqx)
-      subst h1
-      rw [show (286297736737 - 1) / 79 = 3624021984 from by norm_num]
-      have h2 : (7 : ZMod 286297736737) ^ 3624021984 = ((217095428881 : ℕ) : ZMod 286297736737) := by
-        push_cast
-        reduce_mod_char
-      rw [h2]
-      exact zmod_ne_one (by norm_num)
-    · have h1 := (Nat.prime_dvd_prime_iff_eq hq (by norm_num)).mp (hq.dvd_of_dvd_pow hqx)
-      subst h1
-      rw [show (286297736737 - 1) / 43441 = 6590496 from by norm_num]
-      have h2 : (7 : ZMod 286297736737) ^ 6590496 = ((180568610765 : ℕ) : ZMod 286297736737) := by
-        push_cast
-        reduce_mod_char
-      rw [h2]
-      exact zmod_ne_one (by norm_num)
+      reduce_mod_char
+      decide
 
 open OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1
   (facts kernel_balance_one prime_dvd_prime_pow)
@@ -78,10 +44,10 @@ private theorem residue_impossible {n : ℕ} (h : Erdos1052.IsUnitaryPerfect n)
     have hrp := Nat.prime_of_mem_primeFactors hr
     have hpos := hrp.factorization_pos_of_dvd hn0 (Nat.dvd_of_mem_primeFactors hr)
     have hsmall : ¬ 2 ≤ n.factorization r := fun hlarge =>
-      hr3 ((hiff r).mp ⟨hrp, hr2, (hrp.pow_dvd_iff_le_factorization hn0).mpr hlarge⟩)
+      hr3 ((hiff r).1 ⟨hrp, hr2, (hrp.pow_dvd_iff_le_factorization hn0).2 hlarge⟩)
     omega
   have h3n : 3 ∣ n := Nat.dvd_of_factorization_pos (by simp [he])
-  have h3pf : 3 ∈ n.primeFactors := Nat.mem_primeFactors.mpr ⟨Nat.prime_three, h3n, hn0⟩
+  have h3pf : 3 ∈ n.primeFactors := Nat.mem_primeFactors.2 ⟨Nat.prime_three, h3n, hn0⟩
   obtain ⟨hP, E⟩ := kernel_balance_one h h3pf (by norm_num) hsimple
   rw [he, Nat.factorization_def n Nat.prime_two] at E
   have hK : ∀ c : ℕ, c.Prime → c ∣ 3 ^ 13 → c ∈ ({3} : Finset ℕ) :=

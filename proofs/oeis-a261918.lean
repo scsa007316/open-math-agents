@@ -1,5 +1,7 @@
 import OMAStatements.S_oeis_a261918
 import Mathlib
+open Int (emod_lt_of_pos emod_nonneg eq_ofNat_of_zero_le)
+open Nat (digits_ofDigits mod_add_div mod_lt ofDigits)
 
 /- Proof adapted from Green95.green_95.variants.three_palindromes.lean in this repository.
    Cilleruelo, Luca and Baxter's result implies the base-five statement. -/
@@ -52,28 +54,28 @@ private lemma one {g a : ℕ} (hg : 5 ≤ g) (hu : a < g) :
     IsPalindrome g (a) := by
   by_cases hz : a=0
   · simpa [hz] using zeroPal g
-  have eq : Nat.ofDigits g [a] = a := by simp [Nat.ofDigits]
-  rw [← eq, IsPalindrome, Nat.digits_ofDigits _ (by omega) _ (by simp_all) (by simp_all)]
+  have eq : ofDigits g [a] = a := by simp [ofDigits]
+  rw [← eq, IsPalindrome, digits_ofDigits _ (by omega) _ (by simp_all) (by simp_all)]
   rfl
 
 private lemma two {g a : ℕ} (hg : 5 ≤ g) (hu : a < g) :
     IsPalindrome g (a*(g+1)) := by
   by_cases hz : a=0
   · simpa [hz] using zeroPal g
-  have eq : Nat.ofDigits g [a,a] = a*(g+1) := by simp [Nat.ofDigits]; ring
-  rw [← eq, IsPalindrome, Nat.digits_ofDigits _ (by omega) _ (by simp_all) (by simp_all)]
+  have eq : ofDigits g [a,a] = a*(g+1) := by simp [ofDigits]; ring
+  rw [← eq, IsPalindrome, digits_ofDigits _ (by omega) _ (by simp_all) (by simp_all)]
   rfl
 
 private lemma three {g a b : ℕ} (hg : 5 ≤ g) (ha : 0 < a) (hu : a < g) (hb : b < g) :
     IsPalindrome g (a*(g^2+1)+b*g) := by
-  have eq : Nat.ofDigits g [a,b,a] = a*(g^2+1)+b*g := by simp [Nat.ofDigits]; ring
-  rw [← eq, IsPalindrome, Nat.digits_ofDigits _ (by omega) _ (by simp_all) (by simp_all; omega)]
+  have eq : ofDigits g [a,b,a] = a*(g^2+1)+b*g := by simp [ofDigits]; ring
+  rw [← eq, IsPalindrome, digits_ofDigits _ (by omega) _ (by simp_all) (by simp_all; omega)]
   rfl
 
 private lemma four {g a b : ℕ} (hg : 5 ≤ g) (ha : 0 < a) (hu : a < g) (hb : b < g) :
     IsPalindrome g (a*(g^3+1)+b*g*(g+1)) := by
-  have eq : Nat.ofDigits g [a,b,b,a] = a*(g^3+1)+b*g*(g+1) := by simp [Nat.ofDigits]; ring
-  rw [← eq, IsPalindrome, Nat.digits_ofDigits _ (by omega) _ (by simp_all) (by simp_all; omega)]
+  have eq : ofDigits g [a,b,b,a] = a*(g^3+1)+b*g*(g+1) := by simp [ofDigits]; ring
+  rw [← eq, IsPalindrome, digits_ofDigits _ (by omega) _ (by simp_all) (by simp_all; omega)]
   rfl
 
 private lemma shortClass {g a b c : ℕ} (hg : 5 ≤ g) (ha : a<g) (hb : b<g) (hc : c<g) :
@@ -135,11 +137,11 @@ private lemma classify {g n : ℕ} (hg : 5 ≤ g) (hn : n<g^3) :
   have ha : a<g := by
     dsimp [a]; rw [Nat.div_lt_iff_lt_mul (by omega),Nat.div_lt_iff_lt_mul (by omega)]
     simpa [pow_succ] using hn
-  have e1 : c+g*(n/g)=n := Nat.mod_add_div _ _
-  have e2 : b+g*a=n/g := Nat.mod_add_div _ _
+  have e1 : c+g*(n/g)=n := mod_add_div _ _
+  have e2 : b+g*a=n/g := mod_add_div _ _
   have e : a*g^2+b*g+c=n := by linear_combination e1 + g*e2
   rw [←e]
-  exact shortClass hg ha (Nat.mod_lt _ (by omega)) (Nat.mod_lt _ (by omega))
+  exact shortClass hg ha (mod_lt _ (by omega)) (mod_lt _ (by omega))
 
 private lemma remainder {g p t : ℕ} (hg : 5≤g) (hp : IsPalindrome g p) (ht : t ≤ g) :
     ∃ x y z, IsPalindrome g x ∧ IsPalindrome g y ∧ IsPalindrome g z ∧ x+y+z=p+t := by
@@ -152,8 +154,8 @@ private lemma short {g n : ℕ} (hg : 5≤g) (hn : n<g^4) :
   let a := n/g^3
   let z := n%g^3
   have ha : a<g := by dsimp [a]; rw [Nat.div_lt_iff_lt_mul (by positivity)]; simpa [pow_succ,mul_comm] using hn
-  have hz : z<g^3 := Nat.mod_lt _ (by positivity)
-  have eq : z+g^3*a=n := Nat.mod_add_div _ _
+  have hz : z<g^3 := mod_lt _ (by positivity)
+  have eq : z+g^3*a=n := mod_add_div _ _
   clear_value a z
   by_cases a0 : a=0
   · have nz : n=z := by simpa [a0] using eq.symm
@@ -212,108 +214,14 @@ end OMA.R_Green95_green_95_variants_three_palindromes_R1_H2_R1
 
 section
 namespace G95Med
+open OMA.R_Green95_green_95_variants_three_palindromes_R1_H2_R1
 open Green95
-
-private lemma zeroPal (g : ℕ) : IsPalindrome g 0 := by simp [IsPalindrome]
-
-private lemma one {g a : ℕ} (hg : 5 ≤ g) (hu : a < g) :
-    IsPalindrome g (a) := by
-  by_cases hz : a=0
-  · simpa [hz] using zeroPal g
-  have eq : Nat.ofDigits g [a] = a := by simp [Nat.ofDigits]
-  rw [← eq, IsPalindrome, Nat.digits_ofDigits _ (by omega) _ (by simp_all) (by simp_all)]
-  rfl
-
-private lemma two {g a : ℕ} (hg : 5 ≤ g) (hu : a < g) :
-    IsPalindrome g (a*(g+1)) := by
-  by_cases hz : a=0
-  · simpa [hz] using zeroPal g
-  have eq : Nat.ofDigits g [a,a] = a*(g+1) := by simp [Nat.ofDigits]; ring
-  rw [← eq, IsPalindrome, Nat.digits_ofDigits _ (by omega) _ (by simp_all) (by simp_all)]
-  rfl
-
-private lemma three {g a b : ℕ} (hg : 5 ≤ g) (ha : 0 < a) (hu : a < g) (hb : b < g) :
-    IsPalindrome g (a*(g^2+1)+b*g) := by
-  have eq : Nat.ofDigits g [a,b,a] = a*(g^2+1)+b*g := by simp [Nat.ofDigits]; ring
-  rw [← eq, IsPalindrome, Nat.digits_ofDigits _ (by omega) _ (by simp_all) (by simp_all; omega)]
-  rfl
-
-private lemma four {g a b : ℕ} (hg : 5 ≤ g) (ha : 0 < a) (hu : a < g) (hb : b < g) :
-    IsPalindrome g (a*(g^3+1)+b*g*(g+1)) := by
-  have eq : Nat.ofDigits g [a,b,b,a] = a*(g^3+1)+b*g*(g+1) := by simp [Nat.ofDigits]; ring
-  rw [← eq, IsPalindrome, Nat.digits_ofDigits _ (by omega) _ (by simp_all) (by simp_all; omega)]
-  rfl
-
-private lemma shortClass {g a b c : ℕ} (hg : 5 ≤ g) (ha : a<g) (hb : b<g) (hc : c<g) :
-    let n := a*g^2+b*g+c
-    (∃ p q, IsPalindrome g p ∧ IsPalindrome g q ∧ p+q=n) ∨
-    (∃ u, 1 ≤ u ∧ u < g ∧ n+1 = u*(g+1)) ∨ n=2*g^2+1 := by
-  dsimp only
-  by_cases h0 : a=0
-  · subst a
-    simp only [zero_mul,zero_add]
-    by_cases hbc : b ≤ c
-    · left
-      refine ⟨_,_,two hg hb,one hg (show c-b < g by omega),?_⟩
-      rw [Nat.mul_add, Nat.mul_one]; omega
-    · by_cases edge : c+1=b
-      · right; left; exact ⟨b,by omega,hb,by rw [Nat.mul_add,Nat.mul_one]; omega⟩
-      · left
-        obtain ⟨j,rfl⟩ := Nat.exists_eq_succ_of_ne_zero (by omega : b ≠ 0)
-        refine ⟨_,_,two hg (show j < g by omega),one hg (show g+c-j < g by omega),?_⟩
-        rw [Nat.succ_mul,Nat.mul_add,Nat.mul_one]; omega
-  by_cases ca : a ≤ c
-  · left
-    refine ⟨_,_,three hg (by omega) ha hb,one hg (show c-a < g by omega),?_⟩
-    rw [Nat.mul_add,Nat.mul_one]; omega
-  by_cases b0 : b=0
-  · subst b
-    simp only [zero_mul,add_zero]
-    obtain ⟨j,rfl⟩ := Nat.exists_eq_succ_of_ne_zero h0
-    by_cases j0 : j=0
-    · subst j; have : c=0 := by omega
-      subst c; left
-      refine ⟨_,_,two hg (show g-1<g by omega),one hg (show 1<g by omega),?_⟩
-      zify [show 1≤g by omega]; ring
-    by_cases edge : c=j
-    · subst c
-      by_cases j1 : j=1
-      · right; right; simp [j1]
-      · left
-        obtain ⟨u,rfl⟩ := Nat.exists_eq_succ_of_ne_zero j0
-        refine ⟨_,_,three hg (by decide : 0<1) (by omega) (by omega : 1<g),
-          three hg (by omega : 0<u) (by omega) (show g-1<g by omega),?_⟩
-        zify [show 1≤g by omega]; ring
-    · left
-      refine ⟨_,_,three hg (by omega : 0<j) (by omega) (show g-1<g by omega),
-        one hg (show g+c-j<g by omega),?_⟩
-      zify [show 1≤g by omega,show j≤g+c by omega]; ring
-  · left
-    obtain ⟨j,rfl⟩ := Nat.exists_eq_succ_of_ne_zero b0
-    refine ⟨_,_,three hg (by omega) ha (show j<g by omega),
-      one hg (show g+c-a<g by omega),?_⟩
-    zify [show a≤g+c by omega]; ring
-
-private lemma classify {g n : ℕ} (hg : 5 ≤ g) (hn : n<g^3) :
-    (∃ p q, IsPalindrome g p ∧ IsPalindrome g q ∧ p+q=n) ∨
-    (∃ u, 1 ≤ u ∧ u < g ∧ n+1 = u*(g+1)) ∨ n=2*g^2+1 := by
-  let a := n/g/g
-  let b := n/g%g
-  let c := n%g
-  have ha : a<g := by
-    dsimp [a]; rw [Nat.div_lt_iff_lt_mul (by omega),Nat.div_lt_iff_lt_mul (by omega)]
-    simpa [pow_succ] using hn
-  have e1 : c+g*(n/g)=n := Nat.mod_add_div _ _
-  have e2 : b+g*a=n/g := Nat.mod_add_div _ _
-  have e : a*g^2+b*g+c=n := by linear_combination e1 + g*e2
-  rw [←e]
-  exact shortClass hg ha (Nat.mod_lt _ (by omega)) (Nat.mod_lt _ (by omega))
 
 private lemma five {g a b c : ℕ} (hg : 5 ≤ g) (ha : 0 < a) (hu : a < g) (hb : b < g)
     (hc : c < g) : IsPalindrome g (a*(g^4+1)+b*(g^3+g)+c*g^2) := by
-  have eq : Nat.ofDigits g [a,b,c,b,a] = a*(g^4+1)+b*(g^3+g)+c*g^2 := by
-    simp [Nat.ofDigits]; ring
-  rw [← eq, IsPalindrome, Nat.digits_ofDigits _ (by omega) _ (by simp_all) (by simp_all; omega)]
+  have eq : ofDigits g [a,b,c,b,a] = a*(g^4+1)+b*(g^3+g)+c*g^2 := by
+    simp [ofDigits]; ring
+  rw [← eq, IsPalindrome, digits_ofDigits _ (by omega) _ (by simp_all) (by simp_all; omega)]
   rfl
 
 private abbrev SumThree (g n : ℕ) :=
@@ -340,9 +248,9 @@ private lemma fiveDigits {g n : ℕ} (hg : 5 ≤ g) (hn₁ : g^4 ≤ n) (hn₂ :
   have hb : b<g := by
     dsimp [b]; rw [Nat.div_lt_iff_lt_mul (by positivity)]
     simpa [pow_succ,mul_comm] using Nat.mod_lt n (show 0<g^4 by positivity)
-  have ht : t<g^3 := Nat.mod_lt _ (by positivity)
-  have e1 : n%g^4+g^4*a=n := Nat.mod_add_div _ _
-  have e2 : t+g^3*b=n%g^4 := Nat.mod_add_div _ _
+  have ht : t<g^3 := mod_lt _ (by positivity)
+  have e1 : n%g^4+g^4*a=n := mod_add_div _ _
+  have e2 : t+g^3*b=n%g^4 := mod_add_div _ _
   have en : n=a*g^4+b*g^3+t := by linear_combination -e1-e2
   clear_value a b t
   clear e1 e2 hn₁ hn₂
@@ -392,21 +300,21 @@ private abbrev ThreeI (g : ℕ) (v : ℤ) := ∃ n : ℕ, (n : ℤ)=v ∧ SumThr
 private lemma pal5I {g : ℕ} (hg : 5≤g) {a b c : ℤ} (ha : 0<a ∧ a<g)
     (hb : digit g b) (hc : digit g c) :
     ∃ n : ℕ, (n : ℤ)=p5 g a b c ∧ IsPalindrome g n := by
-  obtain ⟨a,rfl⟩ := Int.eq_ofNat_of_zero_le (show 0≤a by omega)
-  obtain ⟨b,rfl⟩ := Int.eq_ofNat_of_zero_le hb.1
-  obtain ⟨c,rfl⟩ := Int.eq_ofNat_of_zero_le hc.1
+  obtain ⟨a,rfl⟩ := eq_ofNat_of_zero_le (show 0≤a by omega)
+  obtain ⟨b,rfl⟩ := eq_ofNat_of_zero_le hb.1
+  obtain ⟨c,rfl⟩ := eq_ofNat_of_zero_le hc.1
   exact ⟨a*(g^4+1)+b*(g^3+g)+c*g^2,by simp [p5],five hg (by omega) (by omega) (by have := hb.2; omega) (by have := hc.2; omega)⟩
 
 private lemma pal6I {g : ℕ} (hg : 5≤g) {a b c : ℤ} (ha : 0<a ∧ a<g)
     (hb : digit g b) (hc : digit g c) :
     ∃ n : ℕ, (n : ℤ)=p6 g a b c ∧ IsPalindrome g n := by
-  obtain ⟨a,rfl⟩ := Int.eq_ofNat_of_zero_le (show 0≤a by omega)
-  obtain ⟨b,rfl⟩ := Int.eq_ofNat_of_zero_le hb.1
-  obtain ⟨c,rfl⟩ := Int.eq_ofNat_of_zero_le hc.1
-  have eq : Nat.ofDigits g [a,b,c,c,b,a] = a*(g^5+1)+b*(g^4+g)+c*(g^3+g^2) := by
-    simp [Nat.ofDigits]; ring
+  obtain ⟨a,rfl⟩ := eq_ofNat_of_zero_le (show 0≤a by omega)
+  obtain ⟨b,rfl⟩ := eq_ofNat_of_zero_le hb.1
+  obtain ⟨c,rfl⟩ := eq_ofNat_of_zero_le hc.1
+  have eq : ofDigits g [a,b,c,c,b,a] = a*(g^5+1)+b*(g^4+g)+c*(g^3+g^2) := by
+    simp [ofDigits]; ring
   refine ⟨a*(g^5+1)+b*(g^4+g)+c*(g^3+g^2),by simp [p6],?_⟩
-  rw [← eq, IsPalindrome, Nat.digits_ofDigits _ (by omega) _ (by simp_all [digit])
+  rw [← eq, IsPalindrome, digits_ofDigits _ (by omega) _ (by simp_all [digit])
     (by simp_all [digit]; omega)]
   rfl
 
@@ -423,8 +331,8 @@ private lemma twoFives {g : ℕ} (hg : 5≤g) {a b c : ℤ} (ha : 2≤a ∧ a≤
 private lemma residue {g : ℤ} (hg : 0<g) (lo x : ℤ) :
     ∃ y k : ℤ, lo ≤ y ∧ y < lo+g ∧ y=x+k*g := by
   refine ⟨lo+(x-lo)%g,-((x-lo)/g),?_,?_,?_⟩
-  · have := Int.emod_nonneg (x-lo) (by omega : g≠0); omega
-  · have := Int.emod_lt_of_pos (x-lo) hg; omega
+  · have := emod_nonneg (x-lo) (by omega : g≠0); omega
+  · have := emod_lt_of_pos (x-lo) hg; omega
   · linarith [Int.emod_add_mul_ediv (x-lo) g]
 
 private lemma boundsCarry {g s d k : ℤ} (hg : 0<g) (hs : 0 ≤ s ∧ s < 3*g)
@@ -472,8 +380,8 @@ private lemma finish655 {g : ℕ} (hg : 5≤g) {a b c d e f x y X k₁ k₅ : �
 
 private lemma pal3I {g : ℕ} (hg : 5≤g) {a b : ℤ} (ha : 0<a ∧ a<g) (hb : digit g b) :
     ∃ n : ℕ, (n : ℤ)=a*(g^2+1)+b*g ∧ IsPalindrome g n := by
-  obtain ⟨a,rfl⟩ := Int.eq_ofNat_of_zero_le (show 0≤a by omega)
-  obtain ⟨b,rfl⟩ := Int.eq_ofNat_of_zero_le hb.1
+  obtain ⟨a,rfl⟩ := eq_ofNat_of_zero_le (show 0≤a by omega)
+  obtain ⟨b,rfl⟩ := eq_ofNat_of_zero_le hb.1
   exact ⟨a*(g^2+1)+b*g,by simp,three hg (by omega) (by omega) (by have := hb.2; omega)⟩
 
 private lemma general553 {g : ℕ} (hg : 5≤g) {b c d e f z k₁ : ℤ}
@@ -543,8 +451,8 @@ private lemma leadingMany {g : ℕ} (hg : 5≤g) {a b c d e f : ℤ}
 
 private lemma pal4I {g : ℕ} (hg : 5≤g) {a b : ℤ} (ha : 0<a ∧ a<g) (hb : digit g b) :
     ∃ n : ℕ, (n : ℤ)=a*(g^3+1)+b*g*(g+1) ∧ IsPalindrome g n := by
-  obtain ⟨a,rfl⟩ := Int.eq_ofNat_of_zero_le (show 0≤a by omega)
-  obtain ⟨b,rfl⟩ := Int.eq_ofNat_of_zero_le hb.1
+  obtain ⟨a,rfl⟩ := eq_ofNat_of_zero_le (show 0≤a by omega)
+  obtain ⟨b,rfl⟩ := eq_ofNat_of_zero_le hb.1
   exact ⟨a*(g^3+1)+b*g*(g+1),by simp,four hg (by omega) (by omega) (by have := hb.2; omega)⟩
 
 private lemma form553 {g : ℕ} (hg : 5≤g) {v X Y Z z w : ℤ}
@@ -826,7 +734,7 @@ private lemma allSix {g : ℕ} (hg : 5≤g) {a b c d e f : ℤ}
   · subst a
     by_cases good : ¬edgeOne g b d f
     · exact leadingOne hg hb hc hd he hf good
-    · have h := Classical.not_not.mp good
+    · have h := Classical.not_not.1 good
       rcases h with ⟨hle,hlast⟩ | ⟨hle,rfl,hlast⟩
       · interval_cases b
         all_goals first
@@ -861,11 +769,11 @@ private lemma sixDigits {g n : ℕ} (hg : 5≤g) (lo : g^5≤n) (hi : n<g^6) : S
   let d := n₂%g
   let e := n₁%g
   let f := n%g
-  have r₀ : f+g*n₁=n := Nat.mod_add_div _ _
-  have r₁ : e+g*n₂=n₁ := Nat.mod_add_div _ _
-  have r₂ : d+g*n₃=n₂ := Nat.mod_add_div _ _
-  have r₃ : c+g*n₄=n₃ := Nat.mod_add_div _ _
-  have r₄ : b+g*a=n₄ := Nat.mod_add_div _ _
+  have r₀ : f+g*n₁=n := mod_add_div _ _
+  have r₁ : e+g*n₂=n₁ := mod_add_div _ _
+  have r₂ : d+g*n₃=n₂ := mod_add_div _ _
+  have r₃ : c+g*n₄=n₃ := mod_add_div _ _
+  have r₄ : b+g*a=n₄ := mod_add_div _ _
   have en : a*g^5+b*g^4+c*g^3+d*g^2+e*g+f=n := by
     linear_combination r₀ + g*r₁ + g^2*r₂ + g^3*r₃ + g^4*r₄
   have adiv : a=n/g^5 := by dsimp [a,n₁,n₂,n₃,n₄]; rw [Nat.div_div_eq_div_mul,Nat.div_div_eq_div_mul,Nat.div_div_eq_div_mul,Nat.div_div_eq_div_mul]; congr 1; ring
@@ -873,7 +781,7 @@ private lemma sixDigits {g n : ℕ} (hg : 5≤g) (lo : g^5≤n) (hi : n<g^6) : S
   have ha' : a<g := by
     rw [adiv,Nat.div_lt_iff_lt_mul (by positivity)]
     simpa [pow_succ,mul_comm] using hi
-  have digitMod (x : ℕ) : digit g (x%g : ℕ) := ⟨by positivity,by exact_mod_cast Nat.mod_lt x (show 0<g by omega)⟩
+  have digitMod (x : ℕ) : digit g (x%g : ℕ) := ⟨by positivity,by exact_mod_cast mod_lt x (show 0<g by omega)⟩
   obtain ⟨m,hm,hM⟩ := allSix hg (a:=(a:ℤ)) ⟨by exact_mod_cast ha,by exact_mod_cast ha'⟩
     (digitMod n₄) (digitMod n₃) (digitMod n₂) (digitMod n₁) (digitMod n)
   have hn : (n:ℤ)=num g a b c d e f := by dsimp [num]; exact_mod_cast en.symm
@@ -895,7 +803,7 @@ namespace G95Long
 open Green95
 
 def Pad (g l : ℕ) (v : ℤ) : Prop :=
-  ∃ w : List ℕ, w.length=l ∧ w.reverse=w ∧ (∀ d ∈ w, d<g) ∧ ((Nat.ofDigits g w : ℕ) : ℤ)=v
+  ∃ w : List ℕ, w.length=l ∧ w.reverse=w ∧ (∀ d ∈ w, d<g) ∧ ((ofDigits g w : ℕ) : ℤ)=v
 
 def actual (g : ℕ) (v : ℤ) := ∃ n : ℕ, (n:ℤ)=v ∧ IsPalindrome g n
 
@@ -905,7 +813,7 @@ def wt (g : ℕ) (i : ℕ) : ℤ := (g:ℤ)^(i+1)+1
 
 lemma wrap {g i : ℕ} (hg : 5≤g) {v x : ℤ} (h : Pad g i v) (hx : 0≤x ∧ x<g) :
     Pad g (i+2) (x*wt g i+g*v) ∧ (0<x → actual g (x*wt g i+g*v)) := by
-  obtain ⟨x,rfl⟩ := Int.eq_ofNat_of_zero_le hx.1
+  obtain ⟨x,rfl⟩ := eq_ofNat_of_zero_le hx.1
   obtain ⟨w,hw,rev,ds,rfl⟩ := h
   let W := x :: (w ++ [x])
   have len : W.length=i+2 := by simp [W,hw]
@@ -916,12 +824,12 @@ lemma wrap {g i : ℕ} (hg : 5≤g) {v x : ℤ} (h : Pad g i v) (hx : 0≤x ∧ 
     · omega
     · exact ds _ h
     · omega
-  have eq : ((Nat.ofDigits g W : ℕ) : ℤ)=(x:ℤ)*wt g i+g*Nat.ofDigits g w := by
+  have eq : ((ofDigits g W : ℕ) : ℤ)=(x:ℤ)*wt g i+g*ofDigits g w := by
     simp only [W,Nat.ofDigits_cons,Nat.ofDigits_append,List.length_cons,hw,Nat.ofDigits_nil,
       mul_zero,add_zero,Nat.cast_add,Nat.cast_mul,Nat.cast_pow,wt,pow_succ]
     ring
-  refine ⟨⟨W,len,symm,valid,eq⟩,fun pos => ⟨Nat.ofDigits g W,eq,?_⟩⟩
-  rw [IsPalindrome,Nat.digits_ofDigits _ (by omega) _ valid (by simp [W]; omega)]
+  refine ⟨⟨W,len,symm,valid,eq⟩,fun pos => ⟨ofDigits g W,eq,?_⟩⟩
+  rw [IsPalindrome,digits_ofDigits _ (by omega) _ valid (by simp [W]; omega)]
   exact symm
 
 def inside (g a b c : ℕ) := triple (Pad g a) (Pad g b) (Pad g c)
@@ -943,8 +851,8 @@ private lemma align {g m : ℤ} (hg : 5≤g) (hm : m=0 ∨ m=1) (n x y : ℤ) :
       m ≤ Z ∧ Z<g ∧ x+Y+Z=n+k*g := by
   let r := (n-x-y)%g
   let k := -((n-x-y)/g)
-  have hr₁ : 0≤r := Int.emod_nonneg _ (by omega)
-  have hr₂ : r<g := Int.emod_lt_of_pos _ (by omega)
+  have hr₁ : 0≤r := emod_nonneg _ (by omega)
+  have hr₂ : r<g := emod_lt_of_pos _ (by omega)
   have eq : x+y+r=n+k*g := by
     dsimp [r,k]; linarith [Int.emod_add_mul_ediv (n-x-y) g]
   by_cases h : m≤r
@@ -956,7 +864,7 @@ private lemma align {g m : ℤ} (hg : 5≤g) (hm : m=0 ∨ m=1) (n x y : ℤ) :
 
 private lemma walk {a b : ℤ} {P : ℤ → Prop} (h : a≤b) (base : P a)
     (step : ∀ j, a≤j → j<b → P j → P (j+1)) : P b := by
-  obtain ⟨k,hk⟩ := Int.eq_ofNat_of_zero_le (show 0≤b-a by omega)
+  obtain ⟨k,hk⟩ := eq_ofNat_of_zero_le (show 0≤b-a by omega)
   have aux : ∀ i : ℕ, i≤k → P (a+i) := by
     intro i; induction i with
     | zero => intro _; simpa using base
@@ -1058,31 +966,31 @@ theorem liftGrid {g a b c : ℕ} (hg : 5≤g) {m lo hi L U n : ℤ}
 integer and its common power as one plus a nonnegative integer. -/
 theorem stepA {g : ℕ} (hg : 5≤g) (j : ℕ) (old : A g (j+1)) : A g (j+3) := by
   intro n low high
-  obtain ⟨s,hs⟩ := Int.eq_ofNat_of_zero_le (show 0≤(g:ℤ)-5 by omega)
+  obtain ⟨s,hs⟩ := eq_ofNat_of_zero_le (show 0≤(g:ℤ)-5 by omega)
   have hbase : (g:ℤ)=5+s := by omega
   have hpos : 0<(g:ℤ)^j := by positivity
-  obtain ⟨t,ht⟩ := Int.eq_ofNat_of_zero_le (show 0≤(g:ℤ)^j-1 by omega)
+  obtain ⟨t,ht⟩ := eq_ofNat_of_zero_le (show 0≤(g:ℤ)^j-1 by omega)
   have hpw : (g:ℤ)^j=1+t := by omega
   apply (liftGrid hg (a:=j+1+2) (b:=j+1+1) (c:=j+1) (m:=0) (lo:=0) (hi:=(g:ℤ)-1) old
     (Or.inl rfl) ⟨by omega,by omega,by omega⟩ ?_ (Or.inr ?_) ?_ ?_).1
-  · (simp only [bottom,top,wt,LA,UA,LB,UB,pow_add]; (try norm_num1); try (apply sub_nonneg.mp; rw [hpw,hbase]; ring_nf; positivity))
-  · (simp only [bottom,top,wt,LA,UA,LB,UB,pow_add]; (try norm_num1); try (apply sub_nonneg.mp; rw [hpw,hbase]; ring_nf; positivity))
-  · apply le_trans _ low; (simp only [bottom,top,wt,LA,UA,LB,UB,pow_add]; (try norm_num1); try (apply sub_nonneg.mp; rw [hpw,hbase]; ring_nf; positivity))
-  · apply le_trans high; (simp only [bottom,top,wt,LA,UA,LB,UB,pow_add]; (try norm_num1); try (apply sub_nonneg.mp; rw [hpw,hbase]; ring_nf; positivity))
+  · (simp only [bottom,top,wt,LA,UA,LB,UB,pow_add]; (try norm_num1); try (apply sub_nonneg.1; rw [hpw,hbase]; ring_nf; positivity))
+  · (simp only [bottom,top,wt,LA,UA,LB,UB,pow_add]; (try norm_num1); try (apply sub_nonneg.1; rw [hpw,hbase]; ring_nf; positivity))
+  · apply le_trans _ low; (simp only [bottom,top,wt,LA,UA,LB,UB,pow_add]; (try norm_num1); try (apply sub_nonneg.1; rw [hpw,hbase]; ring_nf; positivity))
+  · apply le_trans high; (simp only [bottom,top,wt,LA,UA,LB,UB,pow_add]; (try norm_num1); try (apply sub_nonneg.1; rw [hpw,hbase]; ring_nf; positivity))
 
 theorem stepB {g : ℕ} (hg : 5≤g) (j : ℕ) (old : B g (j+2)) : B g (j+4) := by
   intro n low high
-  obtain ⟨s,hs⟩ := Int.eq_ofNat_of_zero_le (show 0≤(g:ℤ)-5 by omega)
+  obtain ⟨s,hs⟩ := eq_ofNat_of_zero_le (show 0≤(g:ℤ)-5 by omega)
   have hbase : (g:ℤ)=5+s := by omega
   have hpos : 0<(g:ℤ)^j := by positivity
-  obtain ⟨t,ht⟩ := Int.eq_ofNat_of_zero_le (show 0≤(g:ℤ)^j-1 by omega)
+  obtain ⟨t,ht⟩ := eq_ofNat_of_zero_le (show 0≤(g:ℤ)^j-1 by omega)
   have hpw : (g:ℤ)^j=1+t := by omega
   apply (liftGrid hg (a:=j+2+3) (b:=j+2+1) (c:=j+2) (m:=0) (lo:=0) (hi:=(g:ℤ)-1) old
     (Or.inl rfl) ⟨by omega,by omega,by omega⟩ ?_ (Or.inr ?_) ?_ ?_).1
-  · (simp only [bottom,top,wt,LA,UA,LB,UB,pow_add]; (try norm_num1); try (apply sub_nonneg.mp; rw [hpw,hbase]; ring_nf; positivity))
-  · (simp only [bottom,top,wt,LA,UA,LB,UB,pow_add]; (try norm_num1); try (apply sub_nonneg.mp; rw [hpw,hbase]; ring_nf; positivity))
-  · apply le_trans _ low; (simp only [bottom,top,wt,LA,UA,LB,UB,pow_add]; (try norm_num1); try (apply sub_nonneg.mp; rw [hpw,hbase]; ring_nf; positivity))
-  · apply le_trans high; (simp only [bottom,top,wt,LA,UA,LB,UB,pow_add]; (try norm_num1); try (apply sub_nonneg.mp; rw [hpw,hbase]; ring_nf; positivity))
+  · (simp only [bottom,top,wt,LA,UA,LB,UB,pow_add]; (try norm_num1); try (apply sub_nonneg.1; rw [hpw,hbase]; ring_nf; positivity))
+  · (simp only [bottom,top,wt,LA,UA,LB,UB,pow_add]; (try norm_num1); try (apply sub_nonneg.1; rw [hpw,hbase]; ring_nf; positivity))
+  · apply le_trans _ low; (simp only [bottom,top,wt,LA,UA,LB,UB,pow_add]; (try norm_num1); try (apply sub_nonneg.1; rw [hpw,hbase]; ring_nf; positivity))
+  · apply le_trans high; (simp only [bottom,top,wt,LA,UA,LB,UB,pow_add]; (try norm_num1); try (apply sub_nonneg.1; rw [hpw,hbase]; ring_nf; positivity))
 
 theorem allA {g : ℕ} (hg : 5≤g) (base1 : A g 1) (base2 : A g 2) : ∀ k, A g (k+1) := by
   intro k; induction k using Nat.twoStepInduction with
@@ -1099,38 +1007,38 @@ theorem allB {g : ℕ} (hg : 5≤g) (base2 : B g 2) (base3 : B g 3) : ∀ k, B g
 theorem longFromBases {g : ℕ} (hg : 5≤g) (hA₁ : A g 1) (hA₂ : A g 2)
     (hB₂ : B g 2) (hB₃ : B g 3) (j : ℕ) (n : ℤ) (lo : (g:ℤ)^(j+6)≤n)
     (hi : n<(g:ℤ)^(j+7)) : done g n := by
-  obtain ⟨s,hs⟩ := Int.eq_ofNat_of_zero_le (show 0≤(g:ℤ)-5 by omega)
+  obtain ⟨s,hs⟩ := eq_ofNat_of_zero_le (show 0≤(g:ℤ)-5 by omega)
   have hbase : (g:ℤ)=5+s := by omega
   have hpos : 0<(g:ℤ)^j := by positivity
-  obtain ⟨t,ht⟩ := Int.eq_ofNat_of_zero_le (show 0≤(g:ℤ)^j-1 by omega)
+  obtain ⟨t,ht⟩ := eq_ofNat_of_zero_le (show 0≤(g:ℤ)^j-1 by omega)
   have hpw : (g:ℤ)^j=1+t := by omega
   by_cases s₀ : n≤top g 1 ((g:ℤ)-1) (wt g (j+2+2)) (wt g (j+2+1)) (wt g (j+2)) (UA g (j+2))
   · apply (liftGrid hg (m:=1) (lo:=1) (hi:=(g:ℤ)-1) (allA hg hA₁ hA₂ (j+1))
       (Or.inr rfl) ⟨le_rfl,by omega,by omega⟩ ?_ (Or.inr ?_) ?_ s₀).2 rfl
-    · (simp only [bottom,top,wt,LA,UA,LB,UB,pow_add]; (try norm_num1); try (apply sub_nonneg.mp; rw [hpw,hbase]; ring_nf; positivity))
-    · (simp only [bottom,top,wt,LA,UA,LB,UB,pow_add]; (try norm_num1); try (apply sub_nonneg.mp; rw [hpw,hbase]; ring_nf; positivity))
-    · apply le_trans _ lo; (simp only [bottom,top,wt,LA,UA,LB,UB,pow_add]; (try norm_num1); try (apply sub_nonneg.mp; rw [hpw,hbase]; ring_nf; positivity))
+    · (simp only [bottom,top,wt,LA,UA,LB,UB,pow_add]; (try norm_num1); try (apply sub_nonneg.1; rw [hpw,hbase]; ring_nf; positivity))
+    · (simp only [bottom,top,wt,LA,UA,LB,UB,pow_add]; (try norm_num1); try (apply sub_nonneg.1; rw [hpw,hbase]; ring_nf; positivity))
+    · apply le_trans _ lo; (simp only [bottom,top,wt,LA,UA,LB,UB,pow_add]; (try norm_num1); try (apply sub_nonneg.1; rw [hpw,hbase]; ring_nf; positivity))
   by_cases s₁ : n≤top g 1 1 (wt g (j+2+3)) (wt g (j+2+1)) (wt g (j+2)) (UB g (j+2))
   · apply (liftGrid hg (m:=1) (lo:=1) (hi:=1) (allB hg hB₂ hB₃ j)
       (Or.inr rfl) ⟨le_rfl,le_rfl,by omega⟩ ?_ (Or.inl rfl) ?_ s₁).2 rfl
-    · (simp only [bottom,top,wt,LA,UA,LB,UB,pow_add]; (try norm_num1); try (apply sub_nonneg.mp; rw [hpw,hbase]; ring_nf; positivity))
-    · apply le_trans _ (le_of_not_ge s₀); (simp only [bottom,top,wt,LA,UA,LB,UB,pow_add]; (try norm_num1); try (apply sub_nonneg.mp; rw [hpw,hbase]; ring_nf; positivity))
+    · (simp only [bottom,top,wt,LA,UA,LB,UB,pow_add]; (try norm_num1); try (apply sub_nonneg.1; rw [hpw,hbase]; ring_nf; positivity))
+    · apply le_trans _ (le_of_not_ge s₀); (simp only [bottom,top,wt,LA,UA,LB,UB,pow_add]; (try norm_num1); try (apply sub_nonneg.1; rw [hpw,hbase]; ring_nf; positivity))
   apply (liftGrid hg (m:=1) (lo:=1) (hi:=(g:ℤ)-1) (allA hg hA₁ hA₂ (j+2))
     (Or.inr rfl) ⟨le_rfl,by omega,by omega⟩ ?_ (Or.inr ?_) ?_ ?_).2 rfl
-  · (simp only [bottom,top,wt,LA,UA,LB,UB,pow_add]; (try norm_num1); try (apply sub_nonneg.mp; rw [hpw,hbase]; ring_nf; positivity))
-  · (simp only [bottom,top,wt,LA,UA,LB,UB,pow_add]; (try norm_num1); try (apply sub_nonneg.mp; rw [hpw,hbase]; ring_nf; positivity))
-  · apply le_trans _ (le_of_not_ge s₁); (simp only [bottom,top,wt,LA,UA,LB,UB,pow_add]; (try norm_num1); try (apply sub_nonneg.mp; rw [hpw,hbase]; ring_nf; positivity))
-  · apply le_trans hi.le; (simp only [bottom,top,wt,LA,UA,LB,UB,pow_add]; (try norm_num1); try (apply sub_nonneg.mp; rw [hpw,hbase]; ring_nf; positivity))
+  · (simp only [bottom,top,wt,LA,UA,LB,UB,pow_add]; (try norm_num1); try (apply sub_nonneg.1; rw [hpw,hbase]; ring_nf; positivity))
+  · (simp only [bottom,top,wt,LA,UA,LB,UB,pow_add]; (try norm_num1); try (apply sub_nonneg.1; rw [hpw,hbase]; ring_nf; positivity))
+  · apply le_trans _ (le_of_not_ge s₁); (simp only [bottom,top,wt,LA,UA,LB,UB,pow_add]; (try norm_num1); try (apply sub_nonneg.1; rw [hpw,hbase]; ring_nf; positivity))
+  · apply le_trans hi.le; (simp only [bottom,top,wt,LA,UA,LB,UB,pow_add]; (try norm_num1); try (apply sub_nonneg.1; rw [hpw,hbase]; ring_nf; positivity))
 
 theorem fromBases (ba₁ : ∀ g, 5≤g → A g 1) (ba₂ : ∀ g, 5≤g → A g 2)
     (bb₂ : ∀ g, 5≤g → B g 2) (bb₃ : ∀ g, 5≤g → B g 3) :
     OMA.R_Green95_green_95_variants_three_palindromes_R1_H2_R1.H2 := by
   intro g hg n lo
   let l := (Nat.digits g n).length
-  have big : 6<l := (Nat.lt_digits_length_iff (by omega) n).mpr lo
+  have big : 6<l := (Nat.lt_digits_length_iff (by omega) n).2 lo
   obtain ⟨j,hj⟩ := Nat.exists_eq_add_of_le (show 7≤l by omega)
   have hj' : l=j+7 := by omega
-  have lb : g^(j+6)≤n := (Nat.lt_digits_length_iff (by omega) n).mp (by change j+6<l; omega)
+  have lb : g^(j+6)≤n := (Nat.lt_digits_length_iff (by omega) n).1 (by change j+6<l; omega)
   have ub : n<g^(j+7) := hj' ▸ Nat.lt_base_pow_length_digits (m:=n) (by omega : 1<g)
   obtain ⟨x,y,z,⟨p,hp,hP⟩,⟨q,hq,hQ⟩,⟨r,hr,hR⟩,eq⟩ :=
     longFromBases hg (ba₁ g hg) (ba₂ g hg) (bb₂ g hg) (bb₃ g hg) j n (by exact_mod_cast lb) (by exact_mod_cast ub)
@@ -1249,8 +1157,8 @@ theorem digitsC {g c d e f : ℤ} (hg : 5≤g) (hc : 2≤c ∧ c≤g+2)
 private lemma splitBlock {b n l u : ℤ} (hb : 0<b) (lo : l*b ≤ n) (hi : n<(u+1)*b) :
     ∃ q r : ℤ, l≤q ∧ q≤u ∧ 0≤r ∧ r<b ∧ n=q*b+r := by
   have eq := Int.emod_add_ediv_mul n b
-  have r₁ := Int.emod_nonneg n (by omega : b≠0)
-  have r₂ := Int.emod_lt_of_pos n hb
+  have r₁ := emod_nonneg n (by omega : b≠0)
+  have r₂ := emod_lt_of_pos n hb
   refine ⟨n/b,n%b,?_,?_,r₁,r₂,by linarith⟩
   · by_contra! h
     have := mul_le_mul_of_nonneg_right (show n/b≤l-1 by omega) hb.le
@@ -1305,8 +1213,8 @@ private lemma coin {g w l u n : ℤ} (hg : 5≤g) (hw : 0<w) (space : w≤u-l+1)
     (lo : l≤n) (hi : n≤u+(g-1)*w) : ∃ a q, dig g a ∧ l≤q ∧ q≤u ∧ n=a*w+q := by
   let a := (n-l)/w
   have ad : 0≤a := Int.ediv_nonneg (by omega) hw.le
-  have r₁ := Int.emod_nonneg (n-l) (by omega : w≠0)
-  have r₂ := Int.emod_lt_of_pos (n-l) hw
+  have r₁ := emod_nonneg (n-l) (by omega : w≠0)
+  have r₂ := emod_lt_of_pos (n-l) hw
   have eq : (n-l)%w+a*w=n-l := Int.emod_add_ediv_mul _ _
   by_cases h : a<g
   · exact ⟨a,l+(n-l)%w,⟨ad,h⟩,by omega,by omega,by linarith⟩
@@ -1315,78 +1223,78 @@ private lemma coin {g w l u n : ℤ} (hg : 5≤g) (hw : 0<w) (space : w≤u-l+1)
 
 private lemma pad1 {g : ℕ} {x : ℤ} (hx : dig g x) :
     Pad g 1 (x) := by
-  obtain ⟨x,rfl⟩ := Int.eq_ofNat_of_zero_le hx.1
+  obtain ⟨x,rfl⟩ := eq_ofNat_of_zero_le hx.1
   have hx' : x<g := by exact_mod_cast hx.2
-  exact ⟨[x],rfl,rfl,by simp_all,by simp [Nat.ofDigits]⟩
+  exact ⟨[x],rfl,rfl,by simp_all,by simp [ofDigits]⟩
 
 private lemma pad2 {g : ℕ} {x : ℤ} (hx : dig g x) :
     Pad g 2 (x*(g+1)) := by
-  obtain ⟨x,rfl⟩ := Int.eq_ofNat_of_zero_le hx.1
+  obtain ⟨x,rfl⟩ := eq_ofNat_of_zero_le hx.1
   have hx' : x<g := by exact_mod_cast hx.2
-  exact ⟨[x,x],rfl,rfl,by simp_all,by simp [Nat.ofDigits]; ring⟩
+  exact ⟨[x,x],rfl,rfl,by simp_all,by simp [ofDigits]; ring⟩
 
 private lemma pad3 {g : ℕ} {x y : ℤ} (hx : dig g x) (hy : dig g y) :
     Pad g 3 (x*(g^2+1)+y*g) := by
-  obtain ⟨x,rfl⟩ := Int.eq_ofNat_of_zero_le hx.1
+  obtain ⟨x,rfl⟩ := eq_ofNat_of_zero_le hx.1
   have hx' : x<g := by exact_mod_cast hx.2
-  obtain ⟨y,rfl⟩ := Int.eq_ofNat_of_zero_le hy.1
+  obtain ⟨y,rfl⟩ := eq_ofNat_of_zero_le hy.1
   have hy' : y<g := by exact_mod_cast hy.2
-  exact ⟨[x,y,x],rfl,rfl,by simp_all,by simp [Nat.ofDigits]; ring⟩
+  exact ⟨[x,y,x],rfl,rfl,by simp_all,by simp [ofDigits]; ring⟩
 
 private lemma pad4 {g : ℕ} {x y : ℤ} (hx : dig g x) (hy : dig g y) :
     Pad g 4 (x*(g^3+1)+y*(g^2+g)) := by
-  obtain ⟨x,rfl⟩ := Int.eq_ofNat_of_zero_le hx.1
+  obtain ⟨x,rfl⟩ := eq_ofNat_of_zero_le hx.1
   have hx' : x<g := by exact_mod_cast hx.2
-  obtain ⟨y,rfl⟩ := Int.eq_ofNat_of_zero_le hy.1
+  obtain ⟨y,rfl⟩ := eq_ofNat_of_zero_le hy.1
   have hy' : y<g := by exact_mod_cast hy.2
-  exact ⟨[x,y,y,x],rfl,rfl,by simp_all,by simp [Nat.ofDigits]; ring⟩
+  exact ⟨[x,y,y,x],rfl,rfl,by simp_all,by simp [ofDigits]; ring⟩
 
 private lemma pad5 {g : ℕ} {x y z : ℤ} (hx : dig g x) (hy : dig g y) (hz : dig g z) :
     Pad g 5 (x*(g^4+1)+y*(g^3+g)+z*g^2) := by
-  obtain ⟨x,rfl⟩ := Int.eq_ofNat_of_zero_le hx.1
+  obtain ⟨x,rfl⟩ := eq_ofNat_of_zero_le hx.1
   have hx' : x<g := by exact_mod_cast hx.2
-  obtain ⟨y,rfl⟩ := Int.eq_ofNat_of_zero_le hy.1
+  obtain ⟨y,rfl⟩ := eq_ofNat_of_zero_le hy.1
   have hy' : y<g := by exact_mod_cast hy.2
-  obtain ⟨z,rfl⟩ := Int.eq_ofNat_of_zero_le hz.1
+  obtain ⟨z,rfl⟩ := eq_ofNat_of_zero_le hz.1
   have hz' : z<g := by exact_mod_cast hz.2
-  exact ⟨[x,y,z,y,x],rfl,rfl,by simp_all,by simp [Nat.ofDigits]; ring⟩
+  exact ⟨[x,y,z,y,x],rfl,rfl,by simp_all,by simp [ofDigits]; ring⟩
 
 private lemma pad6 {g : ℕ} {x y z : ℤ} (hx : dig g x) (hy : dig g y) (hz : dig g z) :
     Pad g 6 (x*(g^5+1)+y*(g^4+g)+z*(g^3+g^2)) := by
-  obtain ⟨x,rfl⟩ := Int.eq_ofNat_of_zero_le hx.1
+  obtain ⟨x,rfl⟩ := eq_ofNat_of_zero_le hx.1
   have hx' : x<g := by exact_mod_cast hx.2
-  obtain ⟨y,rfl⟩ := Int.eq_ofNat_of_zero_le hy.1
+  obtain ⟨y,rfl⟩ := eq_ofNat_of_zero_le hy.1
   have hy' : y<g := by exact_mod_cast hy.2
-  obtain ⟨z,rfl⟩ := Int.eq_ofNat_of_zero_le hz.1
+  obtain ⟨z,rfl⟩ := eq_ofNat_of_zero_le hz.1
   have hz' : z<g := by exact_mod_cast hz.2
-  exact ⟨[x,y,z,z,y,x],rfl,rfl,by simp_all,by simp [Nat.ofDigits]; ring⟩
+  exact ⟨[x,y,z,z,y,x],rfl,rfl,by simp_all,by simp [ofDigits]; ring⟩
 
 theorem smallA1 (g : ℕ) (hg : 5≤g) : A g 1 := by
   intro n lo hi
   let G : ℤ := g
   have hg' : 5≤G := by dsimp [G]; exact_mod_cast hg
-  obtain ⟨j,hj⟩ := Int.eq_ofNat_of_zero_le (show 0≤G-5 by omega)
+  obtain ⟨j,hj⟩ := eq_ofNat_of_zero_le (show 0≤G-5 by omega)
   have H : G=5+j := by omega
   change LA G 1 ≤ n at lo
   change n ≤ UA G 1 at hi
   obtain ⟨a,s,ha,ls,hs,eq₁⟩ := coin (g:=G) (l:=0) (u:=2*G^2-2) (w:=G^2+1) hg'
-    (by positivity) (by ((try simp only [LA,UA,LB,UB,maxCoreA]); apply sub_nonneg.mp; rw [H]; ring_nf <;> positivity)) (le_trans (by dsimp [LA]; positivity) lo)
-    (le_trans hi (by ((try simp only [LA,UA,LB,UB,maxCoreA]); apply sub_nonneg.mp; rw [H]; ring_nf <;> positivity)))
+    (by positivity) (by ((try simp only [LA,UA,LB,UB,maxCoreA]); apply sub_nonneg.1; rw [H]; ring_nf <;> positivity)) (le_trans (by dsimp [LA]; positivity) lo)
+    (le_trans hi (by ((try simp only [LA,UA,LB,UB,maxCoreA]); apply sub_nonneg.1; rw [H]; ring_nf <;> positivity)))
   obtain ⟨c,t,hc,lt,ht,eq₂⟩ := coin (g:=G) (l:=0) (u:=G^2-1) (w:=G+1) hg'
-    (by omega) (by ((try simp only [LA,UA,LB,UB,maxCoreA]); apply sub_nonneg.mp; rw [H]; ring_nf <;> positivity)) ls (le_trans hs (by ((try simp only [LA,UA,LB,UB,maxCoreA]); apply sub_nonneg.mp; rw [H]; ring_nf <;> positivity)))
+    (by omega) (by ((try simp only [LA,UA,LB,UB,maxCoreA]); apply sub_nonneg.1; rw [H]; ring_nf <;> positivity)) ls (le_trans hs (by ((try simp only [LA,UA,LB,UB,maxCoreA]); apply sub_nonneg.1; rw [H]; ring_nf <;> positivity)))
   obtain ⟨b,d,hb,ld,hd,eq₃⟩ := coin (g:=G) (l:=0) (u:=G-1) (w:=G) hg'
-    (by omega) (by omega) lt (le_trans ht (by ((try simp only [LA,UA,LB,UB,maxCoreA]); apply sub_nonneg.mp; rw [H]; ring_nf <;> positivity)))
+    (by omega) (by omega) lt (le_trans ht (by ((try simp only [LA,UA,LB,UB,maxCoreA]); apply sub_nonneg.1; rw [H]; ring_nf <;> positivity)))
   exact ⟨_,_,_,pad3 (g:=g) ha hb,pad2 hc,pad1 ⟨ld,by omega⟩,by change a*(G^2+1)+b*G+c*(G+1)+d=n; linarith⟩
 
 theorem smallA2 (g : ℕ) (hg : 5≤g) : A g 2 := by
   intro n lo hi
   let G : ℤ := g
   have hg' : 5≤G := by dsimp [G]; exact_mod_cast hg
-  obtain ⟨j,hj⟩ := Int.eq_ofNat_of_zero_le (show 0≤G-5 by omega)
+  obtain ⟨j,hj⟩ := eq_ofNat_of_zero_le (show 0≤G-5 by omega)
   have H : G=5+j := by omega
   change n≤UA G 2 at hi
   obtain ⟨a,r,ha,lr,hr,eq⟩ := coin (g:=G) (l:=2*G^2) (u:=maxCoreA G-2*G^2) (w:=G^3+1) hg'
-    (by positivity) (by ((try simp only [LA,UA,LB,UB,maxCoreA]); apply sub_nonneg.mp; rw [H]; ring_nf <;> positivity)) lo (le_trans hi (by ((try simp only [LA,UA,LB,UB,maxCoreA]); apply sub_nonneg.mp; rw [H]; ring_nf <;> positivity)))
+    (by positivity) (by ((try simp only [LA,UA,LB,UB,maxCoreA]); apply sub_nonneg.1; rw [H]; ring_nf <;> positivity)) lo (le_trans hi (by ((try simp only [LA,UA,LB,UB,maxCoreA]); apply sub_nonneg.1; rw [H]; ring_nf <;> positivity)))
   obtain ⟨b,c,d,e,hb,hc,hd,he,h⟩ := coreAwide hg' lr hr
   exact ⟨_,_,_,pad4 (g:=g) ha hb,pad3 hc hd,pad2 he,
     by change a*(G^3+1)+b*(G^2+G)+(c*(G^2+1)+d*G)+e*(G+1)=n; linarith⟩
@@ -1395,14 +1303,14 @@ theorem smallB2 (g : ℕ) (hg : 5≤g) : B g 2 := by
   intro n lo hi
   let G : ℤ := g
   have hg' : 5≤G := by dsimp [G]; exact_mod_cast hg
-  obtain ⟨j,hj⟩ := Int.eq_ofNat_of_zero_le (show 0≤G-5 by omega)
+  obtain ⟨j,hj⟩ := eq_ofNat_of_zero_le (show 0≤G-5 by omega)
   have H : G=5+j := by omega
   change LB G 2 ≤ n at lo
   change n ≤ UB G 2 at hi
   obtain ⟨x,s,hx,ls,hs,eq₁⟩ := coin (g:=G) (l:=(G^2)) (u:=((G+2)*G^2-1+(G-1)*(G^3+G))) (w:=G^4+1) hg'
-    (by positivity) (by ((try simp only [LA,UA,LB,UB,maxCoreA]); apply sub_nonneg.mp; rw [H]; ring_nf <;> positivity)) (le_trans (by ((try simp only [LA,UA,LB,UB,maxCoreA]); apply sub_nonneg.mp; rw [H]; ring_nf <;> positivity)) lo) (le_trans hi (by ((try simp only [LA,UA,LB,UB,maxCoreA]); apply sub_nonneg.mp; rw [H]; ring_nf <;> positivity)))
+    (by positivity) (by ((try simp only [LA,UA,LB,UB,maxCoreA]); apply sub_nonneg.1; rw [H]; ring_nf <;> positivity)) (le_trans (by ((try simp only [LA,UA,LB,UB,maxCoreA]); apply sub_nonneg.1; rw [H]; ring_nf <;> positivity)) lo) (le_trans hi (by ((try simp only [LA,UA,LB,UB,maxCoreA]); apply sub_nonneg.1; rw [H]; ring_nf <;> positivity)))
   obtain ⟨y,r,hy,lr,hr,eq₂⟩ := coin (g:=G) (l:=(G^2)) (u:=(G+2)*G^2-1) (w:=(G^3+G)) hg'
-    (by positivity) (by ((try simp only [LA,UA,LB,UB,maxCoreA]); apply sub_nonneg.mp; rw [H]; ring_nf <;> positivity)) ls hs
+    (by positivity) (by ((try simp only [LA,UA,LB,UB,maxCoreA]); apply sub_nonneg.1; rw [H]; ring_nf <;> positivity)) ls hs
   obtain ⟨z,b,c,d,hz,hb,hc,hd,eq₃⟩ := coreBrange hg' lr (by omega)
   exact ⟨_,_,_,pad5 (g:=g) hx hy hz,pad3 hb hc,pad2 hd,
     by change x*(G^4+1)+y*(G^3+G)+z*G^2+(b*(G^2+1)+c*G)+d*(G+1)=n; linarith⟩
@@ -1411,14 +1319,14 @@ theorem smallB3 (g : ℕ) (hg : 5≤g) : B g 3 := by
   intro n lo hi
   let G : ℤ := g
   have hg' : 5≤G := by dsimp [G]; exact_mod_cast hg
-  obtain ⟨j,hj⟩ := Int.eq_ofNat_of_zero_le (show 0≤G-5 by omega)
+  obtain ⟨j,hj⟩ := eq_ofNat_of_zero_le (show 0≤G-5 by omega)
   have H : G=5+j := by omega
   change LB G 3 ≤ n at lo
   change n ≤ UB G 3 at hi
   obtain ⟨x,s,hx,ls,hs,eq₁⟩ := coin (g:=G) (l:=(2*G^3)) (u:=((G+3)*G^3-1+(G-1)*(G^4+G))) (w:=G^5+1) hg'
-    (by positivity) (by ((try simp only [LA,UA,LB,UB,maxCoreA]); apply sub_nonneg.mp; rw [H]; ring_nf <;> positivity)) (le_trans (by ((try simp only [LA,UA,LB,UB,maxCoreA]); apply sub_nonneg.mp; rw [H]; ring_nf <;> positivity)) lo) (le_trans hi (by ((try simp only [LA,UA,LB,UB,maxCoreA]); apply sub_nonneg.mp; rw [H]; ring_nf <;> positivity)))
+    (by positivity) (by ((try simp only [LA,UA,LB,UB,maxCoreA]); apply sub_nonneg.1; rw [H]; ring_nf <;> positivity)) (le_trans (by ((try simp only [LA,UA,LB,UB,maxCoreA]); apply sub_nonneg.1; rw [H]; ring_nf <;> positivity)) lo) (le_trans hi (by ((try simp only [LA,UA,LB,UB,maxCoreA]); apply sub_nonneg.1; rw [H]; ring_nf <;> positivity)))
   obtain ⟨y,r,hy,lr,hr,eq₂⟩ := coin (g:=G) (l:=(2*G^3)) (u:=(G+3)*G^3-1) (w:=(G^4+G)) hg'
-    (by positivity) (by ((try simp only [LA,UA,LB,UB,maxCoreA]); apply sub_nonneg.mp; rw [H]; ring_nf <;> positivity)) ls hs
+    (by positivity) (by ((try simp only [LA,UA,LB,UB,maxCoreA]); apply sub_nonneg.1; rw [H]; ring_nf <;> positivity)) ls hs
   obtain ⟨z,b,c,d,e,hz,hb,hc,hd,he,eq₃⟩ := coreCrange hg' lr (by omega)
   exact ⟨_,_,_,pad6 (g:=g) hx hy hz,pad4 hb hc,pad3 hd he,
     by change x*(G^5+1)+y*(G^4+G)+z*(G^3+G^2)+(b*(G^3+1)+c*(G^2+G))+(d*(G^2+1)+e*G)=n; linarith⟩

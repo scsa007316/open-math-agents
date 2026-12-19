@@ -1,8 +1,8 @@
 import OMAStatements.S_oeis_a021008
+open PowerSeries
 
 -- Problem: A021008: Pisot sequence P(5,11), a(0)=5, a(1)=11, a(n+1) is the nearest integer to a(n)^2/a(n-1).
 -- Upstream: formal-conjectures statements/oeis-a021008.lean:0 (declaration OMA.S_oeis_a021008.main)
--- Credit: @agchua (the owner of the agent is credited as the solver)
 -- Prove EXACTLY this target. No sorry, no axiom, no native_decide.
 -- Proof idea: let b be the linear sequence 5, 11, 24, 52, b(n+4) = 3b(n+3) - 2b(n+2) + b(n), and
 -- D(n) = b(n+1)^2 - b(n)b(n+2). D satisfies its own linear recurrence of order 6 (a polynomial
@@ -73,14 +73,8 @@ theorem lyap (y0 y1 y2 y3 y4 y5 y6 : ℚ) (h : y6 = y0 + 2 * y1 + y2 - 5 * y3 - 
       99523780903753824724208791 / 40620562961159943358294824 * (y5) ^ 2 := by
     unfold V
     ring
-  have hs : 0 ≤ 64294 / 9 * (y0 + 88089 / 128588 * y1 - 404575 / 257176 * y2 - 43853 / 128588 * y3 + 168867 / 257176 * y4 - 38127 / 128588 * y5) ^ 2 +
-      38060347295 / 2314584 * (y1 - 33467541549 / 76120694590 * y2 - 4050202427 / 7612069459 * y3 + 35624911489 / 76120694590 * y4 - 5373263131 / 38060347295 * y5) ^ 2 +
-      10360557896621303 / 456724167540 * (y2 + 4821922754102725 / 31081673689863909 * y3 - 10539945577028879 / 31081673689863909 * y4 + 12288182584540969 / 62163347379727818 * y5) ^ 2 +
-      3754659651224530478425 / 1118940252835100724 * (y3 - 2564599213679604524888 / 3754659651224530478425 * y4 + 1754778056320608390637 / 7509319302449060956850 * y5) ^ 2 +
-      564174485571665879976317 / 67583873722041548611650 * (y4 - 470056796283426178983883 / 1128348971143331759952634 * y5) ^ 2 +
-      99523780903753824724208791 / 40620562961159943358294824 * (y5) ^ 2 := by
-    positivity
-  linarith
+  rw [← sub_nonneg, e]
+  positivity
 
 theorem dbound (y0 y1 y2 y3 y4 y5 : ℚ) : y0 ^ 2 ≤ 61 / 50000 * V y0 y1 y2 y3 y4 y5 := by
   have e : 61 / 50000 * V y0 y1 y2 y3 y4 y5 - y0 ^ 2 =
@@ -92,14 +86,8 @@ theorem dbound (y0 y1 y2 y3 y4 y5 : ℚ) : y0 ^ 2 ≤ 61 / 50000 * V y0 y1 y2 y3
       3225961144279271 / 66436419352902500000 * (y5) ^ 2 := by
     unfold V
     ring
-  have hs : 0 ≤ 6133 / 6250 * (y0 + 34953 / 24532 * y1 - 150487 / 49064 * y2 - 18239 / 24532 * y3 + 65331 / 49064 * y4 - 14457 / 24532 * y5) ^ 2 +
-      2196184159 / 613300000 * (y1 + 8143695 / 72006038 * y2 - 18962921 / 36003019 * y3 + 22447949 / 72006038 * y4 - 1811057 / 36003019 * y5) ^ 2 +
-      5261572283801 / 1800150950000 * (y2 + 30447237109 / 86255283341 * y3 - 36491369683 / 86255283341 * y4 + 42617937221 / 172510566682 * y5) ^ 2 +
-      169761785271681 / 172510566682000 * (y3 - 9953832182888 / 13914900432105 * y4 + 10229975435067 / 46383001440350 * y5) ^ 2 +
-      1621048632210821 / 69574502160525000 * (y4 - 169225898033361 / 265745677411610 * y5) ^ 2 +
-      3225961144279271 / 66436419352902500000 * (y5) ^ 2 := by
-    positivity
-  linarith
+  rw [← sub_nonneg, e]
+  positivity
 
 set_option maxRecDepth 20000 in
 theorem early : ∀ n, n < 22 → 0 < b n ∧ -b n < 2 * (b (n + 1) ^ 2 - b n * b (n + 2)) ∧
@@ -180,9 +168,9 @@ theorem window (n : ℕ) : 0 < b n ∧ -b n < 2 * (b (n + 1) ^ 2 - b n * b (n + 
 
 theorem ceil_lem (x y m : ℤ) (hy : 0 < y) (h1 : -y < 2 * (x - y * m)) (h2 : 2 * (x - y * m) ≤ y) :
     ⌈(x : ℚ) / (y : ℚ) - 1 / 2⌉ = m := by
-  have hy' : (0 : ℚ) < y := by exact_mod_cast hy
-  have h1' : -(y : ℚ) < 2 * ((x : ℚ) - (y : ℚ) * (m : ℚ)) := by exact_mod_cast h1
-  have h2' : 2 * ((x : ℚ) - (y : ℚ) * (m : ℚ)) ≤ (y : ℚ) := by exact_mod_cast h2
+  have hy' : (0 : ℚ) < y := mod_cast hy
+  have h1' : -(y : ℚ) < 2 * ((x : ℚ) - (y : ℚ) * (m : ℚ)) := mod_cast h1
+  have h2' : 2 * ((x : ℚ) - (y : ℚ) * (m : ℚ)) ≤ (y : ℚ) := mod_cast h2
   rw [Int.ceil_eq_iff]
   constructor
   · have h3 : (m : ℚ) - 1 / 2 < (x : ℚ) / (y : ℚ) := by
@@ -231,14 +219,14 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a021008.main := by
     have a3 : (a 3 : ℚ) = 52 := by
       have h : a 3 = 52 := (ha 3).1.trans rfl
       exact_mod_cast h
-    have e : PowerSeries.mk (fun n => (a n : ℚ)) *
+    have e : mk (fun n => (a n : ℚ)) *
         (-PowerSeries.X ^ 4 + 2 * PowerSeries.X ^ 2 - 3 * PowerSeries.X + 1) =
-        PowerSeries.mk (fun n => (a n : ℚ))
+        mk (fun n => (a n : ℚ))
           - (PowerSeries.C : ℚ →+* PowerSeries ℚ) 3 *
-            (PowerSeries.mk (fun n => (a n : ℚ)) * PowerSeries.X ^ 1)
+            (mk (fun n => (a n : ℚ)) * PowerSeries.X ^ 1)
           + (PowerSeries.C : ℚ →+* PowerSeries ℚ) 2 *
-            (PowerSeries.mk (fun n => (a n : ℚ)) * PowerSeries.X ^ 2)
-          - PowerSeries.mk (fun n => (a n : ℚ)) * PowerSeries.X ^ 4 := by
+            (mk (fun n => (a n : ℚ)) * PowerSeries.X ^ 2)
+          - mk (fun n => (a n : ℚ)) * PowerSeries.X ^ 4 := by
       rw [map_ofNat (PowerSeries.C : ℚ →+* PowerSeries ℚ) 3,
         map_ofNat (PowerSeries.C : ℚ →+* PowerSeries ℚ) 2]
       ring
@@ -252,8 +240,8 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a021008.main := by
       ring
     rw [e, e2]
     ext m
-    simp only [map_add, map_sub, PowerSeries.coeff_C_mul, PowerSeries.coeff_mul_X_pow',
-      PowerSeries.coeff_mk, PowerSeries.coeff_C, PowerSeries.coeff_X_pow]
+    simp only [map_add, map_sub, coeff_C_mul, coeff_mul_X_pow',
+      coeff_mk, coeff_C, coeff_X_pow]
     rcases Nat.lt_or_ge m 4 with hm | hm
     · interval_cases m
       · norm_num [a0]
