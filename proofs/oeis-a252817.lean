@@ -1,10 +1,10 @@
 import OMAStatements.S_oeis_a252817
+set_option maxHeartbeats 4000000 in
+section
 
 namespace OMA.S_oeis_a252817
 
 open PowerSeries Finset
-
-
 
 /-! ## The arrays y = (city block distance) - x -/
 
@@ -65,10 +65,10 @@ lemma valid_cons {n : ℕ} (x : Fin 5 → Fin 3) (g : Fin (n + 1) → Fin 5 → 
 lemma W_zero (r : Fin 5 → Fin 3) : W 0 r = if hrow r then 1 else 0 := by
   unfold W
   split_ifs with hr
-  · rw [Finset.card_eq_one]
+  · rw [card_eq_one]
     refine ⟨fun _ => r, ?_⟩
     ext f
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_singleton]
+    simp only [mem_filter, Finset.mem_univ, true_and, mem_singleton]
     constructor
     · rintro ⟨_, hf⟩
       funext i
@@ -78,9 +78,9 @@ lemma W_zero (r : Fin 5 → Fin 3) : W 0 r = if hrow r then 1 else 0 := by
       intro i j hij
       have := j.isLt
       omega
-  · rw [Finset.card_eq_zero]
+  · rw [card_eq_zero]
     ext f
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.notMem_empty, iff_false]
+    simp only [mem_filter, Finset.mem_univ, true_and, notMem_empty, iff_false]
     rintro ⟨⟨h1, _⟩, h0⟩
     apply hr
     rw [← h0]
@@ -104,7 +104,7 @@ lemma W_succ (n : ℕ) (r : Fin 5 → Fin 3) :
       (((univ : Finset (Fin (n + 1) → Fin 5 → Fin 3)).filter
         (fun g => (hrow r ∧ ok r (g 0)) ∧ Valid g)).map (consEmb n r)) := by
     ext f
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_map, consEmb_apply]
+    simp only [mem_filter, Finset.mem_univ, true_and, mem_map, consEmb_apply]
     constructor
     · rintro ⟨hv, h0⟩
       refine ⟨Fin.tail f, ?_, ?_⟩
@@ -116,27 +116,27 @@ lemma W_succ (n : ℕ) (r : Fin 5 → Fin 3) :
     · rintro ⟨g, ⟨⟨h1, h2⟩, hg⟩, rfl⟩
       exact ⟨(valid_cons r g).2 ⟨h1, h2, hg⟩, by simp⟩
   unfold W
-  rw [e, Finset.card_map]
+  rw [e, card_map]
   split_ifs with hrc
-  · rw [Finset.card_eq_sum_card_fiberwise (f := fun g => g 0) (t := univ) (by simp)]
-    refine Finset.sum_congr rfl (fun s _ => ?_)
+  · rw [card_eq_sum_card_fiberwise (f := fun g => g 0) (t := univ) (by simp)]
+    refine sum_congr rfl (fun s _ => ?_)
     split_ifs with hrs
     · congr 1
       ext g
-      simp only [Finset.mem_filter, Finset.mem_univ, true_and]
+      simp only [mem_filter, Finset.mem_univ, true_and]
       constructor
       · rintro ⟨⟨_, hg⟩, h0⟩
         exact ⟨hg, h0⟩
       · rintro ⟨hg, h0⟩
         exact ⟨⟨⟨hrc, by rw [h0]; exact hrs⟩, hg⟩, h0⟩
-    · rw [Finset.card_eq_zero]
+    · rw [card_eq_zero]
       ext g
-      simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.notMem_empty, iff_false]
+      simp only [mem_filter, Finset.mem_univ, true_and, notMem_empty, iff_false]
       rintro ⟨⟨⟨_, h2⟩, _⟩, h0⟩
       exact hrs (by rw [← h0]; exact h2)
-  · rw [Finset.card_eq_zero]
+  · rw [card_eq_zero]
     ext g
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.notMem_empty, iff_false]
+    simp only [mem_filter, Finset.mem_univ, true_and, notMem_empty, iff_false]
     rintro ⟨⟨h1, _⟩, _⟩
     exact hrc h1
 
@@ -258,13 +258,13 @@ lemma card_eq (R : ℕ) : {x : Fin R → Fin 5 → ℕ | Cond x}.ncard =
 
 lemma a_eq (n : ℕ) : a (n + 1) = ∑ r : Fin 5 → Fin 3, if r 0 = 0 then W n r else 0 := by
   unfold a
-  rw [card_eq, Finset.card_eq_sum_card_fiberwise (f := fun g => g 0) (t := univ) (by simp)]
-  refine Finset.sum_congr rfl (fun r _ => ?_)
-  rw [Finset.filter_filter]
+  rw [card_eq, card_eq_sum_card_fiberwise (f := fun g => g 0) (t := univ) (by simp)]
+  refine sum_congr rfl (fun r _ => ?_)
+  rw [filter_filter]
   split_ifs with hr
   · unfold W
     congr 1
-    refine Finset.filter_congr (fun g _ => ?_)
+    refine filter_congr (fun g _ => ?_)
     unfold YCond
     constructor
     · rintro ⟨⟨hv, _⟩, h0⟩
@@ -274,7 +274,7 @@ lemma a_eq (n : ℕ) : a (n + 1) = ∑ r : Fin 5 → Fin 3, if r 0 = 0 then W n 
       obtain rfl : i = 0 := Fin.ext hi
       obtain rfl : j = 0 := Fin.ext hj
       rw [h0]; exact hr
-  · rw [Finset.card_eq_zero, Finset.filter_eq_empty_iff]
+  · rw [card_eq_zero, filter_eq_empty_iff]
     rintro g - ⟨⟨_, h00⟩, h0⟩
     exact hr (by rw [← h0]; exact h00 0 0 rfl rfl)
 
@@ -289,15 +289,15 @@ lemma sum_cons {m : ℕ} (f : (Fin (m + 1) → Fin 3) → ℕ) :
 lemma sum_row (f : (Fin 5 → Fin 3) → ℕ) :
     ∑ s : Fin 5 → Fin 3, f s = ∑ x : Fin 3, ∑ y : Fin 3, ∑ z : Fin 3, ∑ u : Fin 3, ∑ v : Fin 3, f ![x, y, z, u, v] := by
   rw [sum_cons]
-  refine Finset.sum_congr rfl (fun x _ => ?_)
+  refine sum_congr rfl (fun x _ => ?_)
   rw [sum_cons]
-  refine Finset.sum_congr rfl (fun y _ => ?_)
+  refine sum_congr rfl (fun y _ => ?_)
   rw [sum_cons]
-  refine Finset.sum_congr rfl (fun z _ => ?_)
+  refine sum_congr rfl (fun z _ => ?_)
   rw [sum_cons]
-  refine Finset.sum_congr rfl (fun u _ => ?_)
+  refine sum_congr rfl (fun u _ => ?_)
   rw [sum_cons]
-  refine Finset.sum_congr rfl (fun v _ => ?_)
+  refine sum_congr rfl (fun v _ => ?_)
   rw [Fintype.sum_unique]
   exact congrArg f (by funext j; fin_cases j <;> rfl)
 
@@ -382,19 +382,19 @@ lemma T_eq_Tp (g : (Fin 5 → Fin 3) → ℕ) (r : Fin 5 → Fin 3) : T g r = Tp
   unfold T Tp
   by_cases hr : hrowB r = true
   · rw [if_pos hr, if_pos hr]
-    refine Finset.sum_congr rfl (fun x _ => ?_)
+    refine sum_congr rfl (fun x _ => ?_)
     by_cases h0 : okC (r 0) x = true
     · rw [if_pos h0]
-      refine Finset.sum_congr rfl (fun y _ => ?_)
+      refine sum_congr rfl (fun y _ => ?_)
       by_cases h1 : okC (r 1) y = true
       · rw [if_pos h1]
-        refine Finset.sum_congr rfl (fun z _ => ?_)
+        refine sum_congr rfl (fun z _ => ?_)
         by_cases h2 : okC (r 2) z = true
         · rw [if_pos h2]
-          refine Finset.sum_congr rfl (fun u _ => ?_)
+          refine sum_congr rfl (fun u _ => ?_)
           by_cases h3 : okC (r 3) u = true
           · rw [if_pos h3]
-            refine Finset.sum_congr rfl (fun v _ => ?_)
+            refine sum_congr rfl (fun v _ => ?_)
             by_cases h4 : okC (r 4) v = true
             · rw [if_pos h4, if_pos (show okB r ![x, y, z, u, v] = true by simp [okB, h0, h1, h2, h3, h4])]
             · rw [if_neg h4, if_neg (show ¬ okB r ![x, y, z, u, v] = true by simp [okB, h4])]
@@ -486,7 +486,6 @@ def L10 : List (List (List (List (List ℕ)))) :=
 /-- W(10) as a table. -/
 def tab10 (r : Fin 5 → Fin 3) : ℕ := ((((L10.getD (r 0).val []).getD (r 1).val []).getD (r 2).val []).getD (r 3).val []).getD (r 4).val 0
 
-set_option maxHeartbeats 4000000 in
 /-- The tables `W(k)`, `k ≤ 10`. -/
 def tb (k : ℕ) : (Fin 5 → Fin 3) → ℕ := [W0f, tab1, tab2, tab3, tab4, tab5, tab6, tab7, tab8, tab9, tab10].getD k W0f
 
@@ -543,44 +542,44 @@ lemma W_rec (n : ℕ) : ∀ r : Fin 5 → Fin 3, W (n + 11) r + 55 * W (n + 9) r
     unfold T
     by_cases h : hrowB r = true
     · rw [if_pos h, if_pos h, if_pos h, if_pos h, if_pos h, if_pos h, if_pos h, if_pos h, if_pos h, if_pos h, if_pos h, if_pos h]
-      rw [Finset.mul_sum, Finset.mul_sum, Finset.mul_sum, Finset.mul_sum, Finset.mul_sum, Finset.mul_sum, Finset.mul_sum, Finset.mul_sum, Finset.mul_sum, Finset.mul_sum, ← Finset.sum_add_distrib, ← Finset.sum_add_distrib, ← Finset.sum_add_distrib, ← Finset.sum_add_distrib, ← Finset.sum_add_distrib, ← Finset.sum_add_distrib, ← Finset.sum_add_distrib, ← Finset.sum_add_distrib, ← Finset.sum_add_distrib, ← Finset.sum_add_distrib]
-      refine Finset.sum_congr rfl (fun x _ => ?_)
-      rw [Finset.mul_sum, Finset.mul_sum, Finset.mul_sum, Finset.mul_sum, Finset.mul_sum, Finset.mul_sum, Finset.mul_sum, Finset.mul_sum, Finset.mul_sum, Finset.mul_sum, ← Finset.sum_add_distrib, ← Finset.sum_add_distrib, ← Finset.sum_add_distrib, ← Finset.sum_add_distrib, ← Finset.sum_add_distrib, ← Finset.sum_add_distrib, ← Finset.sum_add_distrib, ← Finset.sum_add_distrib, ← Finset.sum_add_distrib, ← Finset.sum_add_distrib]
-      refine Finset.sum_congr rfl (fun y _ => ?_)
-      rw [Finset.mul_sum, Finset.mul_sum, Finset.mul_sum, Finset.mul_sum, Finset.mul_sum, Finset.mul_sum, Finset.mul_sum, Finset.mul_sum, Finset.mul_sum, Finset.mul_sum, ← Finset.sum_add_distrib, ← Finset.sum_add_distrib, ← Finset.sum_add_distrib, ← Finset.sum_add_distrib, ← Finset.sum_add_distrib, ← Finset.sum_add_distrib, ← Finset.sum_add_distrib, ← Finset.sum_add_distrib, ← Finset.sum_add_distrib, ← Finset.sum_add_distrib]
-      refine Finset.sum_congr rfl (fun z _ => ?_)
-      rw [Finset.mul_sum, Finset.mul_sum, Finset.mul_sum, Finset.mul_sum, Finset.mul_sum, Finset.mul_sum, Finset.mul_sum, Finset.mul_sum, Finset.mul_sum, Finset.mul_sum, ← Finset.sum_add_distrib, ← Finset.sum_add_distrib, ← Finset.sum_add_distrib, ← Finset.sum_add_distrib, ← Finset.sum_add_distrib, ← Finset.sum_add_distrib, ← Finset.sum_add_distrib, ← Finset.sum_add_distrib, ← Finset.sum_add_distrib, ← Finset.sum_add_distrib]
-      refine Finset.sum_congr rfl (fun u _ => ?_)
-      rw [Finset.mul_sum, Finset.mul_sum, Finset.mul_sum, Finset.mul_sum, Finset.mul_sum, Finset.mul_sum, Finset.mul_sum, Finset.mul_sum, Finset.mul_sum, Finset.mul_sum, ← Finset.sum_add_distrib, ← Finset.sum_add_distrib, ← Finset.sum_add_distrib, ← Finset.sum_add_distrib, ← Finset.sum_add_distrib, ← Finset.sum_add_distrib, ← Finset.sum_add_distrib, ← Finset.sum_add_distrib, ← Finset.sum_add_distrib, ← Finset.sum_add_distrib]
-      refine Finset.sum_congr rfl (fun v _ => ?_)
+      rw [mul_sum, mul_sum, mul_sum, mul_sum, mul_sum, mul_sum, mul_sum, mul_sum, mul_sum, mul_sum, ← sum_add_distrib, ← sum_add_distrib, ← sum_add_distrib, ← sum_add_distrib, ← sum_add_distrib, ← sum_add_distrib, ← sum_add_distrib, ← sum_add_distrib, ← sum_add_distrib, ← sum_add_distrib]
+      refine sum_congr rfl (fun x _ => ?_)
+      rw [mul_sum, mul_sum, mul_sum, mul_sum, mul_sum, mul_sum, mul_sum, mul_sum, mul_sum, mul_sum, ← sum_add_distrib, ← sum_add_distrib, ← sum_add_distrib, ← sum_add_distrib, ← sum_add_distrib, ← sum_add_distrib, ← sum_add_distrib, ← sum_add_distrib, ← sum_add_distrib, ← sum_add_distrib]
+      refine sum_congr rfl (fun y _ => ?_)
+      rw [mul_sum, mul_sum, mul_sum, mul_sum, mul_sum, mul_sum, mul_sum, mul_sum, mul_sum, mul_sum, ← sum_add_distrib, ← sum_add_distrib, ← sum_add_distrib, ← sum_add_distrib, ← sum_add_distrib, ← sum_add_distrib, ← sum_add_distrib, ← sum_add_distrib, ← sum_add_distrib, ← sum_add_distrib]
+      refine sum_congr rfl (fun z _ => ?_)
+      rw [mul_sum, mul_sum, mul_sum, mul_sum, mul_sum, mul_sum, mul_sum, mul_sum, mul_sum, mul_sum, ← sum_add_distrib, ← sum_add_distrib, ← sum_add_distrib, ← sum_add_distrib, ← sum_add_distrib, ← sum_add_distrib, ← sum_add_distrib, ← sum_add_distrib, ← sum_add_distrib, ← sum_add_distrib]
+      refine sum_congr rfl (fun u _ => ?_)
+      rw [mul_sum, mul_sum, mul_sum, mul_sum, mul_sum, mul_sum, mul_sum, mul_sum, mul_sum, mul_sum, ← sum_add_distrib, ← sum_add_distrib, ← sum_add_distrib, ← sum_add_distrib, ← sum_add_distrib, ← sum_add_distrib, ← sum_add_distrib, ← sum_add_distrib, ← sum_add_distrib, ← sum_add_distrib]
+      refine sum_congr rfl (fun v _ => ?_)
       split_ifs
       · exact ih _
       · simp
     · rw [if_neg h, if_neg h, if_neg h, if_neg h, if_neg h, if_neg h, if_neg h, if_neg h, if_neg h, if_neg h, if_neg h, if_neg h] <;> simp
 
 lemma a_rec (n : ℕ) : a (n + 12) + 55 * a (n + 10) + 330 * a (n + 8) + 462 * a (n + 6) + 165 * a (n + 4) + 11 * a (n + 2) = 11 * a (n + 11) + 165 * a (n + 9) + 462 * a (n + 7) + 330 * a (n + 5) + 55 * a (n + 3) + a (n + 1) := by
-  rw [a_eq, a_eq, a_eq, a_eq, a_eq, a_eq, a_eq, a_eq, a_eq, a_eq, a_eq, a_eq, Finset.mul_sum, Finset.mul_sum, Finset.mul_sum, Finset.mul_sum, Finset.mul_sum, Finset.mul_sum, Finset.mul_sum, Finset.mul_sum, Finset.mul_sum, Finset.mul_sum, ← Finset.sum_add_distrib, ← Finset.sum_add_distrib, ← Finset.sum_add_distrib, ← Finset.sum_add_distrib, ← Finset.sum_add_distrib, ← Finset.sum_add_distrib, ← Finset.sum_add_distrib, ← Finset.sum_add_distrib, ← Finset.sum_add_distrib, ← Finset.sum_add_distrib]
-  refine Finset.sum_congr rfl (fun r _ => ?_)
+  rw [a_eq, a_eq, a_eq, a_eq, a_eq, a_eq, a_eq, a_eq, a_eq, a_eq, a_eq, a_eq, mul_sum, mul_sum, mul_sum, mul_sum, mul_sum, mul_sum, mul_sum, mul_sum, mul_sum, mul_sum, ← sum_add_distrib, ← sum_add_distrib, ← sum_add_distrib, ← sum_add_distrib, ← sum_add_distrib, ← sum_add_distrib, ← sum_add_distrib, ← sum_add_distrib, ← sum_add_distrib, ← sum_add_distrib]
+  refine sum_congr rfl (fun r _ => ?_)
   split_ifs
   · exact W_rec n r
   · simp
 
-lemma a_tb (k : ℕ) (hk : k ≤ 10) : a (k + 1) = ∑ x : Fin 3, ∑ y : Fin 3, ∑ z : Fin 3, ∑ u : Fin 3,
+lemma a_tb (k : ℕ) (hk : k ≤ 10 := by norm_num) : a (k + 1) = ∑ x : Fin 3, ∑ y : Fin 3, ∑ z : Fin 3, ∑ u : Fin 3,
     ∑ v : Fin 3, (if ![x, y, z, u, v] 0 = 0 then tb k ![x, y, z, u, v] else 0) := by
   rw [a_eq, sum_row]
   simp only [W_tb k hk]
 
-lemma a_1 : a 1 = 11 := (a_tb 0 (by norm_num)).trans (by decide +kernel)
-lemma a_2 : a 2 = 81 := (a_tb 1 (by norm_num)).trans (by decide +kernel)
-lemma a_3 : a 3 = 468 := (a_tb 2 (by norm_num)).trans (by decide +kernel)
-lemma a_4 : a 4 = 2078 := (a_tb 3 (by norm_num)).trans (by decide +kernel)
-lemma a_5 : a 5 = 7564 := (a_tb 4 (by norm_num)).trans (by decide +kernel)
-lemma a_6 : a 6 = 23664 := (a_tb 5 (by norm_num)).trans (by decide +kernel)
-lemma a_7 : a 7 = 65711 := (a_tb 6 (by norm_num)).trans (by decide +kernel)
-lemma a_8 : a 8 = 165685 := (a_tb 7 (by norm_num)).trans (by decide +kernel)
-lemma a_9 : a 9 = 385736 := (a_tb 8 (by norm_num)).trans (by decide +kernel)
-lemma a_10 : a 10 = 839799 := (a_tb 9 (by norm_num)).trans (by decide +kernel)
-lemma a_11 : a 11 = 1726761 := (a_tb 10 (by norm_num)).trans (by decide +kernel)
+lemma a_1 : a 1 = 11 := (a_tb 0).trans (by decide +kernel)
+lemma a_2 : a 2 = 81 := (a_tb 1).trans (by decide +kernel)
+lemma a_3 : a 3 = 468 := (a_tb 2).trans (by decide +kernel)
+lemma a_4 : a 4 = 2078 := (a_tb 3).trans (by decide +kernel)
+lemma a_5 : a 5 = 7564 := (a_tb 4).trans (by decide +kernel)
+lemma a_6 : a 6 = 23664 := (a_tb 5).trans (by decide +kernel)
+lemma a_7 : a 7 = 65711 := (a_tb 6).trans (by decide +kernel)
+lemma a_8 : a 8 = 165685 := (a_tb 7).trans (by decide +kernel)
+lemma a_9 : a 9 = 385736 := (a_tb 8).trans (by decide +kernel)
+lemma a_10 : a 10 = 839799 := (a_tb 9).trans (by decide +kernel)
+lemma a_11 : a 11 = 1726761 := (a_tb 10).trans (by decide +kernel)
 
 /-- Barker's g.f. -/
 theorem gf : PowerSeries.mk (fun n => if n = 0 then (0 : ℚ) else (a n : ℚ)) * (1 - X) ^ 11 =
@@ -625,7 +624,7 @@ theorem gf : PowerSeries.mk (fun n => if n = 0 then (0 : ℚ) else (a n : ℚ)) 
   · simp [a_1, a_2, a_3, a_4, a_5, a_6, a_7, a_8, a_9, a_10, a_11] <;> norm_num
   · have h := a_rec n
     
-    have hq : (a (n + 12) : ℚ) + 55 * (a (n + 10) : ℚ) + 330 * (a (n + 8) : ℚ) + 462 * (a (n + 6) : ℚ) + 165 * (a (n + 4) : ℚ) + 11 * (a (n + 2) : ℚ) = 11 * (a (n + 11) : ℚ) + 165 * (a (n + 9) : ℚ) + 462 * (a (n + 7) : ℚ) + 330 * (a (n + 5) : ℚ) + 55 * (a (n + 3) : ℚ) + (a (n + 1) : ℚ) := by exact_mod_cast h
+    have hq : (a (n + 12) : ℚ) + 55 * (a (n + 10) : ℚ) + 330 * (a (n + 8) : ℚ) + 462 * (a (n + 6) : ℚ) + 165 * (a (n + 4) : ℚ) + 11 * (a (n + 2) : ℚ) = 11 * (a (n + 11) : ℚ) + 165 * (a (n + 9) : ℚ) + 462 * (a (n + 7) : ℚ) + 330 * (a (n + 5) : ℚ) + 55 * (a (n + 3) : ℚ) + (a (n + 1) : ℚ) := mod_cast h
     simp only [show ¬ (n + 12 = 0) by omega,
       if_false,
       if_true,
@@ -693,13 +692,6 @@ theorem conjecture :
     ∀ n : ℕ, 11 < n → (a n : ℤ) =
       11 * a (n - 1) - 55 * a (n - 2) + 165 * a (n - 3) - 330 * a (n - 4) + 462 * a (n - 5) - 462 * a (n - 6) + 330 * a (n - 7) - 165 * a (n - 8) + 55 * a (n - 9) - 11 * a (n - 10) + a (n - 11) :=
   ⟨gf, rec_int⟩
-
-/-- Controls: the entry's terms a(1..10). -/
-theorem controls : a 1 = 11 ∧ a 2 = 81 ∧ a 3 = 468 ∧ a 4 = 2078 ∧ a 5 = 7564 ∧ a 6 = 23664 ∧ a 7 = 65711 ∧ a 8 = 165685 ∧ a 9 = 385736 ∧ a 10 = 839799 := by
-  have h1 := a_1; have h2 := a_2; have h3 := a_3; have h4 := a_4; have h5 := a_5; have h6 := a_6; have h7 := a_7; have h8 := a_8; have h9 := a_9; have h10 := a_10
-  
-  
-  omega
 
 end OMA.S_oeis_a252817
 

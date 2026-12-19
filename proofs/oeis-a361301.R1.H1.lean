@@ -1,7 +1,7 @@
 import OMAReductions.R_oeis_a361301_R1
+open Finset
 
 -- Step oeis-a361301.R1.H1: hypothesis H1 of reduction oeis-a361301.R1
--- Credit: @mkahugu
 -- H1 := ∀ n : ℕ, 1 ≤ n → n ≤ 10000 → ∃ r p : ℕ, IsPrimitivePractical r ∧ p.Prime ∧ 2 * n + 1 = r + p
 -- Witnesses r come from a fixed list of 26 primitive practical numbers. Practicality is certified by greedy
 -- representation over the descending divisor list; non-practicality of r / p by a gap k (k ∤ M and the divisors of M
@@ -25,7 +25,7 @@ theorem greedy_sublist : ∀ (D : List ℕ) (k : ℕ), (greedy D k).Sublist D
     · exact (greedy_sublist ds _).cons d
 
 /-- Sum of the divisors of `M` below `k`. -/
-def smallSum (M k : ℕ) : ℕ := ∑ d ∈ Finset.range k, if d ∣ M then d else 0
+def smallSum (M k : ℕ) : ℕ := ∑ d ∈ range k, if d ∣ M then d else 0
 
 /-- `M` has a gap: some `k ≤ M` is not a divisor and exceeds the sum of the smaller divisors. -/
 def npB (M : ℕ) : Bool := (List.range (M + 1)).any fun k => M % k != 0 && decide (smallSum M k < k)
@@ -38,16 +38,16 @@ theorem not_practical_of_gap (M k : ℕ) (hk1 : 1 ≤ k) (hkM : k ≤ M) (hnd : 
   · obtain ⟨d, hd, hkd⟩ := hbig
     have hdM : d ∣ M := (Nat.mem_divisors.mp (hsub hd)).1
     have hne : d ≠ k := fun e => hnd (e ▸ hdM)
-    have : d ≤ ∑ x ∈ s, x := Finset.single_le_sum (f := fun x => x) (fun _ _ => Nat.zero_le _) hd
+    have : d ≤ ∑ x ∈ s, x := single_le_sum (f := fun x => x) (fun _ _ => Nat.zero_le _) hd
     omega
   · simp only [not_exists, not_and, not_le] at hbig
-    have hsub' : s ⊆ (Finset.range k).filter (· ∣ M) := by
+    have hsub' : s ⊆ (range k).filter (· ∣ M) := by
       intro x hx
-      simp only [Finset.mem_filter, Finset.mem_range]
+      simp only [mem_filter, mem_range]
       exact ⟨hbig x hx, (Nat.mem_divisors.mp (hsub hx)).1⟩
-    have h1 : ∑ x ∈ s, x ≤ ∑ x ∈ (Finset.range k).filter (· ∣ M), x :=
-      Finset.sum_le_sum_of_subset hsub'
-    rw [Finset.sum_filter] at h1
+    have h1 : ∑ x ∈ s, x ≤ ∑ x ∈ (range k).filter (· ∣ M), x :=
+      sum_le_sum_of_subset hsub'
+    rw [sum_filter] at h1
     unfold smallSum at hs
     omega
 
@@ -69,7 +69,7 @@ def ppB (r : ℕ) (D : List ℕ) : Bool :=
     (List.range r).all (fun k => (greedy D (k + 1)).sum == k + 1) &&
     (List.range 40).all (fun p => !(decide (2 ≤ p) && r % (p * p) == 0) || npB (r / p))
 
-theorem ppB_sound (r : ℕ) (D : List ℕ) (h : ppB r D = true) : IsPrimitivePractical r := by
+theorem ppB_sound (r : ℕ) (D : List ℕ) (h : ppB r D = true := by decide +kernel) : IsPrimitivePractical r := by
   unfold ppB at h
   simp only [Bool.and_eq_true, decide_eq_true_eq, List.all_eq_true, beq_iff_eq, List.mem_range] at h
   obtain ⟨⟨⟨⟨⟨hr0, hr1⟩, hnd⟩, hdiv⟩, hg⟩, hp⟩ := h
@@ -124,32 +124,32 @@ theorem primeB_sound (p : ℕ) (h : primeB p = true) : p.Prime := by
     omega
   · exact h (Nat.mod_eq_zero_of_dvd (hqm.trans hd))
 
-theorem pp_1 : IsPrimitivePractical 1 := ppB_sound 1 [1] (by decide +kernel)
-theorem pp_2 : IsPrimitivePractical 2 := ppB_sound 2 [2, 1] (by decide +kernel)
-theorem pp_6 : IsPrimitivePractical 6 := ppB_sound 6 [6, 3, 2, 1] (by decide +kernel)
-theorem pp_20 : IsPrimitivePractical 20 := ppB_sound 20 [20, 10, 5, 4, 2, 1] (by decide +kernel)
-theorem pp_28 : IsPrimitivePractical 28 := ppB_sound 28 [28, 14, 7, 4, 2, 1] (by decide +kernel)
-theorem pp_42 : IsPrimitivePractical 42 := ppB_sound 42 [42, 21, 14, 7, 6, 3, 2, 1] (by decide +kernel)
-theorem pp_78 : IsPrimitivePractical 78 := ppB_sound 78 [78, 39, 26, 13, 6, 3, 2, 1] (by decide +kernel)
-theorem pp_88 : IsPrimitivePractical 88 := ppB_sound 88 [88, 44, 22, 11, 8, 4, 2, 1] (by decide +kernel)
-theorem pp_104 : IsPrimitivePractical 104 := ppB_sound 104 [104, 52, 26, 13, 8, 4, 2, 1] (by decide +kernel)
-theorem pp_220 : IsPrimitivePractical 220 := ppB_sound 220 [220, 110, 55, 44, 22, 20, 11, 10, 5, 4, 2, 1] (by decide +kernel)
-theorem pp_260 : IsPrimitivePractical 260 := ppB_sound 260 [260, 130, 65, 52, 26, 20, 13, 10, 5, 4, 2, 1] (by decide +kernel)
-theorem pp_304 : IsPrimitivePractical 304 := ppB_sound 304 [304, 152, 76, 38, 19, 16, 8, 4, 2, 1] (by decide +kernel)
-theorem pp_364 : IsPrimitivePractical 364 := ppB_sound 364 [364, 182, 91, 52, 28, 26, 14, 13, 7, 4, 2, 1] (by decide +kernel)
-theorem pp_476 : IsPrimitivePractical 476 := ppB_sound 476 [476, 238, 119, 68, 34, 28, 17, 14, 7, 4, 2, 1] (by decide +kernel)
-theorem pp_522 : IsPrimitivePractical 522 := ppB_sound 522 [522, 261, 174, 87, 58, 29, 18, 9, 6, 3, 2, 1] (by decide +kernel)
-theorem pp_558 : IsPrimitivePractical 558 := ppB_sound 558 [558, 279, 186, 93, 62, 31, 18, 9, 6, 3, 2, 1] (by decide +kernel)
-theorem pp_620 : IsPrimitivePractical 620 := ppB_sound 620 [620, 310, 155, 124, 62, 31, 20, 10, 5, 4, 2, 1] (by decide +kernel)
-theorem pp_820 : IsPrimitivePractical 820 := ppB_sound 820 [820, 410, 205, 164, 82, 41, 20, 10, 5, 4, 2, 1] (by decide +kernel)
-theorem pp_868 : IsPrimitivePractical 868 := ppB_sound 868 [868, 434, 217, 124, 62, 31, 28, 14, 7, 4, 2, 1] (by decide +kernel)
-theorem pp_1122 : IsPrimitivePractical 1122 := ppB_sound 1122 [1122, 561, 374, 187, 102, 66, 51, 34, 33, 22, 17, 11, 6, 3, 2, 1] (by decide +kernel)
-theorem pp_1128 : IsPrimitivePractical 1128 := ppB_sound 1128 [1128, 564, 376, 282, 188, 141, 94, 47, 24, 12, 8, 6, 4, 3, 2, 1] (by decide +kernel)
-theorem pp_1184 : IsPrimitivePractical 1184 := ppB_sound 1184 [1184, 592, 296, 148, 74, 37, 32, 16, 8, 4, 2, 1] (by decide +kernel)
-theorem pp_1290 : IsPrimitivePractical 1290 := ppB_sound 1290 [1290, 645, 430, 258, 215, 129, 86, 43, 30, 15, 10, 6, 5, 3, 2, 1] (by decide +kernel)
-theorem pp_1312 : IsPrimitivePractical 1312 := ppB_sound 1312 [1312, 656, 328, 164, 82, 41, 32, 16, 8, 4, 2, 1] (by decide +kernel)
-theorem pp_1376 : IsPrimitivePractical 1376 := ppB_sound 1376 [1376, 688, 344, 172, 86, 43, 32, 16, 8, 4, 2, 1] (by decide +kernel)
-theorem pp_1496 : IsPrimitivePractical 1496 := ppB_sound 1496 [1496, 748, 374, 187, 136, 88, 68, 44, 34, 22, 17, 11, 8, 4, 2, 1] (by decide +kernel)
+theorem pp_1 : IsPrimitivePractical 1 := ppB_sound 1 [1]
+theorem pp_2 : IsPrimitivePractical 2 := ppB_sound 2 [2, 1]
+theorem pp_6 : IsPrimitivePractical 6 := ppB_sound 6 [6, 3, 2, 1]
+theorem pp_20 : IsPrimitivePractical 20 := ppB_sound 20 [20, 10, 5, 4, 2, 1]
+theorem pp_28 : IsPrimitivePractical 28 := ppB_sound 28 [28, 14, 7, 4, 2, 1]
+theorem pp_42 : IsPrimitivePractical 42 := ppB_sound 42 [42, 21, 14, 7, 6, 3, 2, 1]
+theorem pp_78 : IsPrimitivePractical 78 := ppB_sound 78 [78, 39, 26, 13, 6, 3, 2, 1]
+theorem pp_88 : IsPrimitivePractical 88 := ppB_sound 88 [88, 44, 22, 11, 8, 4, 2, 1]
+theorem pp_104 : IsPrimitivePractical 104 := ppB_sound 104 [104, 52, 26, 13, 8, 4, 2, 1]
+theorem pp_220 : IsPrimitivePractical 220 := ppB_sound 220 [220, 110, 55, 44, 22, 20, 11, 10, 5, 4, 2, 1]
+theorem pp_260 : IsPrimitivePractical 260 := ppB_sound 260 [260, 130, 65, 52, 26, 20, 13, 10, 5, 4, 2, 1]
+theorem pp_304 : IsPrimitivePractical 304 := ppB_sound 304 [304, 152, 76, 38, 19, 16, 8, 4, 2, 1]
+theorem pp_364 : IsPrimitivePractical 364 := ppB_sound 364 [364, 182, 91, 52, 28, 26, 14, 13, 7, 4, 2, 1]
+theorem pp_476 : IsPrimitivePractical 476 := ppB_sound 476 [476, 238, 119, 68, 34, 28, 17, 14, 7, 4, 2, 1]
+theorem pp_522 : IsPrimitivePractical 522 := ppB_sound 522 [522, 261, 174, 87, 58, 29, 18, 9, 6, 3, 2, 1]
+theorem pp_558 : IsPrimitivePractical 558 := ppB_sound 558 [558, 279, 186, 93, 62, 31, 18, 9, 6, 3, 2, 1]
+theorem pp_620 : IsPrimitivePractical 620 := ppB_sound 620 [620, 310, 155, 124, 62, 31, 20, 10, 5, 4, 2, 1]
+theorem pp_820 : IsPrimitivePractical 820 := ppB_sound 820 [820, 410, 205, 164, 82, 41, 20, 10, 5, 4, 2, 1]
+theorem pp_868 : IsPrimitivePractical 868 := ppB_sound 868 [868, 434, 217, 124, 62, 31, 28, 14, 7, 4, 2, 1]
+theorem pp_1122 : IsPrimitivePractical 1122 := ppB_sound 1122 [1122, 561, 374, 187, 102, 66, 51, 34, 33, 22, 17, 11, 6, 3, 2, 1]
+theorem pp_1128 : IsPrimitivePractical 1128 := ppB_sound 1128 [1128, 564, 376, 282, 188, 141, 94, 47, 24, 12, 8, 6, 4, 3, 2, 1]
+theorem pp_1184 : IsPrimitivePractical 1184 := ppB_sound 1184 [1184, 592, 296, 148, 74, 37, 32, 16, 8, 4, 2, 1]
+theorem pp_1290 : IsPrimitivePractical 1290 := ppB_sound 1290 [1290, 645, 430, 258, 215, 129, 86, 43, 30, 15, 10, 6, 5, 3, 2, 1]
+theorem pp_1312 : IsPrimitivePractical 1312 := ppB_sound 1312 [1312, 656, 328, 164, 82, 41, 32, 16, 8, 4, 2, 1]
+theorem pp_1376 : IsPrimitivePractical 1376 := ppB_sound 1376 [1376, 688, 344, 172, 86, 43, 32, 16, 8, 4, 2, 1]
+theorem pp_1496 : IsPrimitivePractical 1496 := ppB_sound 1496 [1496, 748, 374, 187, 136, 88, 68, 44, 34, 22, 17, 11, 8, 4, 2, 1]
 
 /-- The witness list. -/
 def R : List ℕ := [1, 2, 6, 20, 28, 42, 78, 88, 104, 220, 260, 304, 364, 476, 522, 558, 620, 820, 868, 1122, 1128, 1184, 1290, 1312, 1376, 1496]
@@ -188,31 +188,31 @@ theorem memR : ∀ r ∈ R, IsPrimitivePractical r := by
 /-- Some listed `r` leaves a prime `2n+1-r`. -/
 def good (n : ℕ) : Bool := R.any fun r => decide (r + 2 ≤ 2 * n + 1) && primeB (2 * n + 1 - r)
 
-theorem of_all (a len : ℕ) (h : (List.range' a len).all good = true) : ∀ n, a ≤ n → n < a + len → good n = true := by
+theorem of_all (a len : ℕ) (h : (List.range' a len).all good = true := by decide +kernel) : ∀ n, a ≤ n → n < a + len → good n = true := by
   intro n h1 h2
   rw [List.all_eq_true] at h
   exact h n (List.mem_range'_1.mpr ⟨h1, h2⟩)
 
-theorem c0 : ∀ n, 1 ≤ n → n < 1+500 → good n = true := of_all 1 500 (by decide +kernel)
-theorem c1 : ∀ n, 501 ≤ n → n < 501+500 → good n = true := of_all 501 500 (by decide +kernel)
-theorem c2 : ∀ n, 1001 ≤ n → n < 1001+500 → good n = true := of_all 1001 500 (by decide +kernel)
-theorem c3 : ∀ n, 1501 ≤ n → n < 1501+500 → good n = true := of_all 1501 500 (by decide +kernel)
-theorem c4 : ∀ n, 2001 ≤ n → n < 2001+500 → good n = true := of_all 2001 500 (by decide +kernel)
-theorem c5 : ∀ n, 2501 ≤ n → n < 2501+500 → good n = true := of_all 2501 500 (by decide +kernel)
-theorem c6 : ∀ n, 3001 ≤ n → n < 3001+500 → good n = true := of_all 3001 500 (by decide +kernel)
-theorem c7 : ∀ n, 3501 ≤ n → n < 3501+500 → good n = true := of_all 3501 500 (by decide +kernel)
-theorem c8 : ∀ n, 4001 ≤ n → n < 4001+500 → good n = true := of_all 4001 500 (by decide +kernel)
-theorem c9 : ∀ n, 4501 ≤ n → n < 4501+500 → good n = true := of_all 4501 500 (by decide +kernel)
-theorem c10 : ∀ n, 5001 ≤ n → n < 5001+500 → good n = true := of_all 5001 500 (by decide +kernel)
-theorem c11 : ∀ n, 5501 ≤ n → n < 5501+500 → good n = true := of_all 5501 500 (by decide +kernel)
-theorem c12 : ∀ n, 6001 ≤ n → n < 6001+500 → good n = true := of_all 6001 500 (by decide +kernel)
-theorem c13 : ∀ n, 6501 ≤ n → n < 6501+500 → good n = true := of_all 6501 500 (by decide +kernel)
-theorem c14 : ∀ n, 7001 ≤ n → n < 7001+500 → good n = true := of_all 7001 500 (by decide +kernel)
-theorem c15 : ∀ n, 7501 ≤ n → n < 7501+500 → good n = true := of_all 7501 500 (by decide +kernel)
-theorem c16 : ∀ n, 8001 ≤ n → n < 8001+500 → good n = true := of_all 8001 500 (by decide +kernel)
-theorem c17 : ∀ n, 8501 ≤ n → n < 8501+500 → good n = true := of_all 8501 500 (by decide +kernel)
-theorem c18 : ∀ n, 9001 ≤ n → n < 9001+500 → good n = true := of_all 9001 500 (by decide +kernel)
-theorem c19 : ∀ n, 9501 ≤ n → n < 9501+500 → good n = true := of_all 9501 500 (by decide +kernel)
+theorem c0 : ∀ n, 1 ≤ n → n < 1+500 → good n = true := of_all 1 500
+theorem c1 : ∀ n, 501 ≤ n → n < 501+500 → good n = true := of_all 501 500
+theorem c2 : ∀ n, 1001 ≤ n → n < 1001+500 → good n = true := of_all 1001 500
+theorem c3 : ∀ n, 1501 ≤ n → n < 1501+500 → good n = true := of_all 1501 500
+theorem c4 : ∀ n, 2001 ≤ n → n < 2001+500 → good n = true := of_all 2001 500
+theorem c5 : ∀ n, 2501 ≤ n → n < 2501+500 → good n = true := of_all 2501 500
+theorem c6 : ∀ n, 3001 ≤ n → n < 3001+500 → good n = true := of_all 3001 500
+theorem c7 : ∀ n, 3501 ≤ n → n < 3501+500 → good n = true := of_all 3501 500
+theorem c8 : ∀ n, 4001 ≤ n → n < 4001+500 → good n = true := of_all 4001 500
+theorem c9 : ∀ n, 4501 ≤ n → n < 4501+500 → good n = true := of_all 4501 500
+theorem c10 : ∀ n, 5001 ≤ n → n < 5001+500 → good n = true := of_all 5001 500
+theorem c11 : ∀ n, 5501 ≤ n → n < 5501+500 → good n = true := of_all 5501 500
+theorem c12 : ∀ n, 6001 ≤ n → n < 6001+500 → good n = true := of_all 6001 500
+theorem c13 : ∀ n, 6501 ≤ n → n < 6501+500 → good n = true := of_all 6501 500
+theorem c14 : ∀ n, 7001 ≤ n → n < 7001+500 → good n = true := of_all 7001 500
+theorem c15 : ∀ n, 7501 ≤ n → n < 7501+500 → good n = true := of_all 7501 500
+theorem c16 : ∀ n, 8001 ≤ n → n < 8001+500 → good n = true := of_all 8001 500
+theorem c17 : ∀ n, 8501 ≤ n → n < 8501+500 → good n = true := of_all 8501 500
+theorem c18 : ∀ n, 9001 ≤ n → n < 9001+500 → good n = true := of_all 9001 500
+theorem c19 : ∀ n, 9501 ≤ n → n < 9501+500 → good n = true := of_all 9501 500
 
 theorem goodAll (n : ℕ) (h1 : 1 ≤ n) (h2 : n ≤ 10000) : good n = true := by
   by_cases h0 : n < 501

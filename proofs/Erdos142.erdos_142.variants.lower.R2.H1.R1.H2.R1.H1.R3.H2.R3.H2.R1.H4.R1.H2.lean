@@ -40,25 +40,20 @@ def cn (A : Finset α) (R : α → α → Prop) [DecidableRel R] (a x : α) : Fi
 lemma mem_cn {A : Finset α} {R : α → α → Prop} [DecidableRel R] {a x b : α} :
     b ∈ cn A R a x ↔ b ∈ A ∧ R a b ∧ R x b := by
   unfold cn
-  exact Finset.mem_filter
-
-lemma mem_nb {A : Finset α} {R : α → α → Prop} [DecidableRel R] {v a : α} :
-    a ∈ nb A R v ↔ a ∈ A ∧ R a v := by
-  unfold nb
-  exact Finset.mem_filter
+  exact mem_filter
 
 lemma sum_card_filter_comm {β γ : Type*} (s : Finset β) (t : Finset γ) (P : β → γ → Prop)
     [∀ a b, Decidable (P a b)] :
     ∑ v ∈ s, (t.filter (fun q => P v q)).card = ∑ q ∈ t, (s.filter (fun v => P v q)).card := by
-  simp_rw [Finset.card_filter]
-  exact Finset.sum_comm
+  simp_rw [card_filter]
+  exact sum_comm
 
 lemma sum_card_nb (A : Finset α) (R : α → α → Prop) [DecidableRel R] :
     ∑ v ∈ A, (nb A R v).card = ((A ×ˢ A).filter (fun q => R q.1 q.2)).card := by
   unfold nb
-  simp_rw [Finset.card_filter]
-  rw [Finset.sum_product]
-  exact Finset.sum_comm
+  simp_rw [card_filter]
+  rw [sum_product]
+  exact sum_comm
 
 lemma sum_bad_le (A : Finset α) (R : α → α → Prop) [DecidableRel R] (θ : ℝ) (hθ : 0 ≤ θ) :
     ∑ v ∈ A, (((nb A R v ×ˢ nb A R v).filter
@@ -67,7 +62,7 @@ lemma sum_bad_le (A : Finset α) (R : α → α → Prop) [DecidableRel R] (θ :
       = (A ×ˢ A).filter (fun q => (R q.1 v ∧ R q.2 v) ∧ ((cn A R q.1 q.2).card : ℝ) < θ) := by
     intro v
     unfold nb
-    rw [← Finset.filter_product, Finset.filter_filter]
+    rw [← filter_product, filter_filter]
   have hswap : ∑ v ∈ A, ((A ×ˢ A).filter
         (fun q => (R q.1 v ∧ R q.2 v) ∧ ((cn A R q.1 q.2).card : ℝ) < θ)).card
       = ∑ q ∈ A ×ˢ A, (A.filter
@@ -79,20 +74,20 @@ lemma sum_bad_le (A : Finset α) (R : α → α → Prop) [DecidableRel R] (θ :
   calc ∑ q ∈ A ×ˢ A, ((A.filter
           (fun v => (R q.1 v ∧ R q.2 v) ∧ ((cn A R q.1 q.2).card : ℝ) < θ)).card : ℝ)
       ≤ ∑ _q ∈ A ×ˢ A, θ := by
-        refine Finset.sum_le_sum (fun q _ => ?_)
+        refine sum_le_sum (fun q _ => ?_)
         by_cases hB : ((cn A R q.1 q.2).card : ℝ) < θ
         · have h : A.filter (fun v => (R q.1 v ∧ R q.2 v) ∧ ((cn A R q.1 q.2).card : ℝ) < θ)
               = cn A R q.1 q.2 :=
-            Finset.filter_congr (fun v _ => ⟨fun h => h.1, fun h => ⟨h, hB⟩⟩)
+            filter_congr (fun v _ => ⟨fun h => h.1, fun h => ⟨h, hB⟩⟩)
           rw [h]
           exact hB.le
         · have h : A.filter (fun v => (R q.1 v ∧ R q.2 v) ∧ ((cn A R q.1 q.2).card : ℝ) < θ)
               = ∅ :=
-            Finset.filter_eq_empty_iff.mpr (fun v _ h => hB h.2)
-          rw [h, Finset.card_empty, Nat.cast_zero]
+            filter_eq_empty_iff.mpr (fun v _ h => hB h.2)
+          rw [h, card_empty, Nat.cast_zero]
           exact hθ
     _ = θ * (A.card : ℝ) ^ 2 := by
-        rw [Finset.sum_const, Finset.card_product, nsmul_eq_mul]
+        rw [sum_const, card_product, nsmul_eq_mul]
         push_cast
         ring
 
@@ -128,9 +123,9 @@ lemma graph_lemma (A : Finset α) (R : α → α → Prop) [DecidableRel R]
   have h4 : ∑ _v ∈ A, (δ ^ 2 * (A.card : ℝ) ^ 2 / 2) ≤
       ∑ v ∈ A, (((nb A R v).card : ℝ) ^ 2 - 8 * (((nb A R v ×ˢ nb A R v).filter
         (fun q => ((cn A R q.1 q.2).card : ℝ) < δ ^ 2 / 16 * (A.card : ℝ))).card : ℝ)) := by
-    rw [Finset.sum_sub_distrib, ← Finset.mul_sum, Finset.sum_const, nsmul_eq_mul]
+    rw [sum_sub_distrib, ← mul_sum, sum_const, nsmul_eq_mul]
     nlinarith [h2, h3]
-  obtain ⟨v, _, hv⟩ := Finset.exists_le_of_sum_le hA h4
+  obtain ⟨v, _, hv⟩ := exists_le_of_sum_le hA h4
   -- notation for the chosen neighbourhood
   have hm0 : (0 : ℝ) ≤ ((nb A R v).card : ℝ) := Nat.cast_nonneg _
   have hbad0 : (0 : ℝ) ≤ (((nb A R v ×ˢ nb A R v).filter
@@ -154,16 +149,16 @@ lemma graph_lemma (A : Finset α) (R : α → α → Prop) [DecidableRel R]
         (fun q => ((cn A R q.1 q.2).card : ℝ) < δ ^ 2 / 16 * (A.card : ℝ))).card : ℝ) := by
     rw [← Nat.cast_sum]
     congr 1
-    simp_rw [Finset.card_filter]
-    exact (Finset.sum_product' (nb A R v) (nb A R v)
+    simp_rw [card_filter]
+    exact (sum_product' (nb A R v) (nb A R v)
       (fun a x => if ((cn A R a x).card : ℝ) < δ ^ 2 / 16 * (A.card : ℝ) then 1 else 0)).symm
   -- the refined set
-  refine ⟨nb A R v, Finset.filter_subset _ _,
+  refine ⟨nb A R v, filter_subset _ _,
     (nb A R v).filter (fun a => (((nb A R v).filter
         (fun x => ((cn A R a x).card : ℝ) < δ ^ 2 / 16 * (A.card : ℝ))).card : ℝ)
-        ≤ ((nb A R v).card : ℝ) / 4), Finset.filter_subset _ _, ?_, ?_⟩
+        ≤ ((nb A R v).card : ℝ) / 4), filter_subset _ _, ?_, ?_⟩
   · -- size of A'
-    have hsplit := Finset.card_filter_add_card_filter_not (s := nb A R v)
+    have hsplit := card_filter_add_card_filter_not (s := nb A R v)
       (fun a => (((nb A R v).filter
         (fun x => ((cn A R a x).card : ℝ) < δ ^ 2 / 16 * (A.card : ℝ))).card : ℝ)
         ≤ ((nb A R v).card : ℝ) / 4)
@@ -172,8 +167,8 @@ lemma graph_lemma (A : Finset α) (R : α → α → Prop) [DecidableRel R]
         ≤ ((nb A R v).card : ℝ) / 4)).card : ℝ)
         + (((nb A R v).filter (fun a => ¬ (((nb A R v).filter
         (fun x => ((cn A R a x).card : ℝ) < δ ^ 2 / 16 * (A.card : ℝ))).card : ℝ)
-        ≤ ((nb A R v).card : ℝ) / 4)).card : ℝ) = ((nb A R v).card : ℝ) := by
-      exact_mod_cast hsplit
+        ≤ ((nb A R v).card : ℝ) / 4)).card : ℝ) = ((nb A R v).card : ℝ) :=
+      mod_cast hsplit
     have hK : (((nb A R v).filter (fun a => ¬ (((nb A R v).filter
         (fun x => ((cn A R a x).card : ℝ) < δ ^ 2 / 16 * (A.card : ℝ))).card : ℝ)
         ≤ ((nb A R v).card : ℝ) / 4)).card : ℝ) * (((nb A R v).card : ℝ) / 4)
@@ -184,16 +179,16 @@ lemma graph_lemma (A : Finset α) (R : α → α → Prop) [DecidableRel R]
           = ∑ _a ∈ (nb A R v).filter (fun a => ¬ (((nb A R v).filter
             (fun x => ((cn A R a x).card : ℝ) < δ ^ 2 / 16 * (A.card : ℝ))).card : ℝ)
             ≤ ((nb A R v).card : ℝ) / 4), (((nb A R v).card : ℝ) / 4) := by
-            rw [Finset.sum_const, nsmul_eq_mul]
+            rw [sum_const, nsmul_eq_mul]
         _ ≤ ∑ a ∈ (nb A R v).filter (fun a => ¬ (((nb A R v).filter
             (fun x => ((cn A R a x).card : ℝ) < δ ^ 2 / 16 * (A.card : ℝ))).card : ℝ)
             ≤ ((nb A R v).card : ℝ) / 4), (((nb A R v).filter
             (fun x => ((cn A R a x).card : ℝ) < δ ^ 2 / 16 * (A.card : ℝ))).card : ℝ) := by
-            refine Finset.sum_le_sum (fun a ha => ?_)
-            exact (not_le.mp (Finset.mem_filter.mp ha).2).le
+            refine sum_le_sum (fun a ha => ?_)
+            exact (not_le.mp (mem_filter.mp ha).2).le
         _ ≤ ∑ a ∈ nb A R v, (((nb A R v).filter
             (fun x => ((cn A R a x).card : ℝ) < δ ^ 2 / 16 * (A.card : ℝ))).card : ℝ) :=
-            Finset.sum_le_sum_of_subset_of_nonneg (Finset.filter_subset _ _)
+            sum_le_sum_of_subset_of_nonneg (filter_subset _ _)
               (fun a _ _ => Nat.cast_nonneg _)
         _ ≤ ((nb A R v).card : ℝ) ^ 2 / 8 := by
             rw [hsum]
@@ -207,8 +202,8 @@ lemma graph_lemma (A : Finset α) (R : α → α → Prop) [DecidableRel R]
     linarith
   · -- common middle points
     intro a₁ ha₁ a₂ ha₂
-    have hb₁ := (Finset.mem_filter.mp ha₁).2
-    have hb₂ := (Finset.mem_filter.mp ha₂).2
+    have hb₁ := (mem_filter.mp ha₁).2
+    have hb₂ := (mem_filter.mp ha₂).2
     have hcover : nb A R v ⊆
         ((nb A R v).filter (fun x =>
           δ ^ 2 / 16 * (A.card : ℝ) ≤ ((cn A R a₁ x).card : ℝ) ∧
@@ -219,13 +214,13 @@ lemma graph_lemma (A : Finset α) (R : α → α → Prop) [DecidableRel R]
             (fun x => ((cn A R a₂ x).card : ℝ) < δ ^ 2 / 16 * (A.card : ℝ))) := by
       intro x hx
       by_cases h₁ : ((cn A R a₁ x).card : ℝ) < δ ^ 2 / 16 * (A.card : ℝ)
-      · exact Finset.mem_union_left _ (Finset.mem_union_right _ (Finset.mem_filter.mpr ⟨hx, h₁⟩))
+      · exact mem_union_left _ (mem_union_right _ (mem_filter.mpr ⟨hx, h₁⟩))
       · by_cases h₂ : ((cn A R a₂ x).card : ℝ) < δ ^ 2 / 16 * (A.card : ℝ)
-        · exact Finset.mem_union_right _ (Finset.mem_filter.mpr ⟨hx, h₂⟩)
-        · exact Finset.mem_union_left _ (Finset.mem_union_left _
-            (Finset.mem_filter.mpr ⟨hx, not_lt.mp h₁, not_lt.mp h₂⟩))
-    have hcard := (Finset.card_le_card hcover).trans
-      ((Finset.card_union_le _ _).trans (Nat.add_le_add_right (Finset.card_union_le _ _) _))
+        · exact mem_union_right _ (mem_filter.mpr ⟨hx, h₂⟩)
+        · exact mem_union_left _ (mem_union_left _
+            (mem_filter.mpr ⟨hx, not_lt.mp h₁, not_lt.mp h₂⟩))
+    have hcard := (card_le_card hcover).trans
+      ((card_union_le _ _).trans (Nat.add_le_add_right (card_union_le _ _) _))
     have hcard' : ((nb A R v).card : ℝ) ≤
         (((nb A R v).filter (fun x =>
           δ ^ 2 / 16 * (A.card : ℝ) ≤ ((cn A R a₁ x).card : ℝ) ∧
@@ -233,8 +228,8 @@ lemma graph_lemma (A : Finset α) (R : α → α → Prop) [DecidableRel R]
         + (((nb A R v).filter
             (fun x => ((cn A R a₁ x).card : ℝ) < δ ^ 2 / 16 * (A.card : ℝ))).card : ℝ)
         + (((nb A R v).filter
-            (fun x => ((cn A R a₂ x).card : ℝ) < δ ^ 2 / 16 * (A.card : ℝ))).card : ℝ) := by
-      exact_mod_cast hcard
+            (fun x => ((cn A R a₂ x).card : ℝ) < δ ^ 2 / 16 * (A.card : ℝ))).card : ℝ) :=
+      mod_cast hcard
     linarith
 
 end Graph
@@ -258,12 +253,12 @@ abbrev popPred (A : Finset G) (c : ℝ) : G → G → Prop :=
 
 lemma rep_le_card (A : Finset G) (x : G) : rep A x ≤ A.card := by
   unfold rep
-  refine Finset.card_le_card_of_injOn (fun q => q.1) ?_ ?_
+  refine card_le_card_of_injOn (fun q => q.1) ?_ ?_
   · intro q hq
-    rw [Finset.mem_coe, Finset.mem_filter, Finset.mem_product] at hq
-    exact Finset.mem_coe.mpr hq.1.1
+    rw [mem_coe, mem_filter, mem_product] at hq
+    exact mem_coe.mpr hq.1.1
   · intro q hq q' hq' h
-    rw [Finset.mem_coe, Finset.mem_filter] at hq hq'
+    rw [mem_coe, mem_filter] at hq hq'
     have h1 : q.1 = q'.1 := h
     have h2 : q.1 - q.2 = q'.1 - q'.2 := hq.2.trans hq'.2.symm
     rw [h1] at h2
@@ -277,25 +272,25 @@ lemma energy_le_sum_rep (A : Finset G) :
         Set ((G × G) × (G × G))).MapsTo
       (fun q : (G × G) × (G × G) => (q.1.1, q.2.1)) (A ×ˢ A : Finset (G × G)) := by
     intro q hq
-    rw [Finset.mem_coe, Finset.mem_filter, Finset.mem_product, Finset.mem_product,
-      Finset.mem_product] at hq
-    exact Finset.mem_coe.mpr (Finset.mem_product.mpr ⟨hq.1.1.1, hq.1.2.1⟩)
-  rw [Finset.card_eq_sum_card_fiberwise hmaps]
-  refine Finset.sum_le_sum (fun u _ => ?_)
+    rw [mem_coe, mem_filter, mem_product, mem_product,
+      mem_product] at hq
+    exact mem_coe.mpr (mem_product.mpr ⟨hq.1.1.1, hq.1.2.1⟩)
+  rw [card_eq_sum_card_fiberwise hmaps]
+  refine sum_le_sum (fun u _ => ?_)
   unfold rep
-  refine Finset.card_le_card_of_injOn (fun q : (G × G) × (G × G) => (q.2.2, q.1.2)) ?_ ?_
+  refine card_le_card_of_injOn (fun q : (G × G) × (G × G) => (q.2.2, q.1.2)) ?_ ?_
   · intro q hq
-    rw [Finset.mem_coe, Finset.mem_filter, Finset.mem_filter, Finset.mem_product,
-      Finset.mem_product, Finset.mem_product] at hq
+    rw [mem_coe, mem_filter, mem_filter, mem_product,
+      mem_product, mem_product] at hq
     obtain ⟨⟨⟨⟨_, hb⟩, ⟨_, hd⟩⟩, hsum⟩, hu⟩ := hq
-    rw [Finset.mem_coe, Finset.mem_filter, Finset.mem_product]
+    rw [mem_coe, mem_filter, mem_product]
     refine ⟨⟨hd, hb⟩, ?_⟩
     rw [← hu]
     show q.2.2 - q.1.2 = q.1.1 - q.2.1
     rw [sub_eq_sub_iff_add_eq_add, add_comm q.2.2 q.2.1]
     exact hsum.symm
   · intro q hq q' hq' h
-    rw [Finset.mem_coe, Finset.mem_filter] at hq hq'
+    rw [mem_coe, mem_filter] at hq hq'
     have hu : (q.1.1, q.2.1) = (q'.1.1, q'.2.1) := hq.2.trans hq'.2.symm
     have h1 := (Prod.mk.injEq _ _ _ _).mp hu
     have h2 := (Prod.mk.injEq _ _ _ _).mp h
@@ -315,38 +310,38 @@ lemma pop_edges (A : Finset G) (c : ℝ) (hc : 0 < c) (hA : A.Nonempty)
       ≤ (A.card : ℝ) * (((A ×ˢ A).filter
           (popRel A c)).card : ℝ)
         + (A.card : ℝ) ^ 2 * (c * (A.card : ℝ) / 2) := by
-    rw [← Finset.sum_filter_add_sum_filter_not (A ×ˢ A)
+    rw [← sum_filter_add_sum_filter_not (A ×ˢ A)
       (popRel A c)]
     apply add_le_add
     · calc ∑ u ∈ (A ×ˢ A).filter (popRel A c),
             (rep A (u.1 - u.2) : ℝ)
           ≤ ∑ _u ∈ (A ×ˢ A).filter (popRel A c),
             (A.card : ℝ) := by
-            refine Finset.sum_le_sum (fun u _ => ?_)
+            refine sum_le_sum (fun u _ => ?_)
             exact_mod_cast rep_le_card A _
         _ = (A.card : ℝ) * (((A ×ˢ A).filter
             (popRel A c)).card : ℝ) := by
-            rw [Finset.sum_const, nsmul_eq_mul, mul_comm]
+            rw [sum_const, nsmul_eq_mul, mul_comm]
     · have hc0 : 0 ≤ c * (A.card : ℝ) / 2 := by positivity
       calc ∑ u ∈ (A ×ˢ A).filter (fun u => ¬ popRel A c u),
               (rep A (u.1 - u.2) : ℝ)
             ≤ ∑ _u ∈ (A ×ˢ A).filter
                 (fun u => ¬ popRel A c u),
               (c * (A.card : ℝ) / 2) := by
-              refine Finset.sum_le_sum (fun u hu => ?_)
-              exact (not_le.mp (Finset.mem_filter.mp hu).2).le
+              refine sum_le_sum (fun u hu => ?_)
+              exact (not_le.mp (mem_filter.mp hu).2).le
           _ = (((A ×ˢ A).filter
                 (fun u => ¬ popRel A c u)).card : ℝ)
               * (c * (A.card : ℝ) / 2) := by
-              rw [Finset.sum_const, nsmul_eq_mul]
+              rw [sum_const, nsmul_eq_mul]
           _ ≤ (A.card : ℝ) ^ 2 * (c * (A.card : ℝ) / 2) := by
               refine mul_le_mul_of_nonneg_right ?_ hc0
-              have h3 := Finset.card_le_card (Finset.filter_subset
+              have h3 := card_le_card (filter_subset
                 (fun u : G × G => ¬ popRel A c u) (A ×ˢ A))
-              rw [Finset.card_product] at h3
+              rw [card_product] at h3
               have h4 : (((A ×ˢ A).filter
                   (fun u => ¬ popRel A c u)).card : ℝ)
-                  ≤ ((A.card * A.card : ℕ) : ℝ) := by exact_mod_cast h3
+                  ≤ ((A.card * A.card : ℕ) : ℝ) := mod_cast h3
               rw [Nat.cast_mul] at h4
               nlinarith
   have h3 : (A.card : ℝ) * (c / 2 * (A.card : ℝ) ^ 2)
@@ -361,21 +356,21 @@ lemma card_pop_le (A : Finset G) (c : ℝ) :
       ≤ (A.card : ℝ) ^ 2 := by
   have h1 : ∑ x ∈ (diffImg A), rep A x = (A ×ˢ A).card := by
     unfold rep
-    exact (Finset.card_eq_sum_card_image (fun u : G × G => u.1 - u.2) (A ×ˢ A)).symm
+    exact (card_eq_sum_card_image (fun u : G × G => u.1 - u.2) (A ×ˢ A)).symm
   have h2 : ∑ x ∈ (diffImg A), (rep A x : ℝ) = (A.card : ℝ) ^ 2 := by
-    rw [← Nat.cast_sum, h1, Finset.card_product]
+    rw [← Nat.cast_sum, h1, card_product]
     push_cast
     ring
   calc (((diffImg A).filter
           (popVal A c)).card : ℝ) * (c * (A.card : ℝ) / 2)
       = ∑ _x ∈ (diffImg A).filter
           (popVal A c), (c * (A.card : ℝ) / 2) := by
-        rw [Finset.sum_const, nsmul_eq_mul]
+        rw [sum_const, nsmul_eq_mul]
     _ ≤ ∑ x ∈ (diffImg A).filter
           (popVal A c), (rep A x : ℝ) :=
-        Finset.sum_le_sum (fun x hx => (Finset.mem_filter.mp hx).2)
+        sum_le_sum (fun x hx => (mem_filter.mp hx).2)
     _ ≤ ∑ x ∈ (diffImg A), (rep A x : ℝ) :=
-        Finset.sum_le_sum_of_subset_of_nonneg (Finset.filter_subset _ _)
+        sum_le_sum_of_subset_of_nonneg (filter_subset _ _)
           (fun x _ _ => Nat.cast_nonneg _)
     _ = (A.card : ℝ) ^ 2 := h2
 
@@ -392,11 +387,11 @@ lemma quad_count (A P : Finset G) (R : G → G → Prop) [DecidableRel R]
       ((P ×ˢ P ×ˢ P ×ˢ P).filter
         (fun q => q.1 - q.2.1 + q.2.2.1 - q.2.2.2 = a₁ - a₂) : Finset (G × G × G × G)) := by
     rintro ⟨x, b, b'⟩ hw
-    rw [Finset.mem_coe, Finset.mem_sigma, Finset.mem_product, mem_cn, mem_cn] at hw
+    rw [mem_coe, mem_sigma, mem_product, mem_cn, mem_cn] at hw
     obtain ⟨hx, ⟨hb, hR1, hR2⟩, ⟨hb', hR3, hR4⟩⟩ := hw
-    rw [Finset.mem_coe, Finset.mem_filter]
+    rw [mem_coe, mem_filter]
     refine ⟨?_, ?_⟩
-    · simp only [Finset.mem_product]
+    · simp only [mem_product]
       exact ⟨hR a₁ ha₁ b hb hR1, hR x (hS hx) b hb hR2, hR x (hS hx) b' hb' hR4,
         hR a₂ ha₂ b' hb' hR3⟩
     · show a₁ - b - (x - b) + (x - b') - (a₂ - b') = a₁ - a₂
@@ -414,17 +409,17 @@ lemma quad_count (A P : Finset G) (R : G → G → Prop) [DecidableRel R]
     have hx : x = y := sub_left_injective h2
     subst hx
     rfl
-  have hcard := Finset.card_le_card_of_injOn _ hmaps hinj
-  rw [Finset.card_sigma] at hcard
+  have hcard := card_le_card_of_injOn _ hmaps hinj
+  rw [card_sigma] at hcard
   have hcard' : ∑ x ∈ S, (((cn A R a₁ x ×ˢ cn A R a₂ x).card : ℕ) : ℝ) ≤
       (((P ×ˢ P ×ˢ P ×ˢ P).filter
-        (fun q => q.1 - q.2.1 + q.2.2.1 - q.2.2.2 = a₁ - a₂)).card : ℝ) := by
-    exact_mod_cast hcard
+        (fun q => q.1 - q.2.1 + q.2.2.1 - q.2.2.2 = a₁ - a₂)).card : ℝ) :=
+    mod_cast hcard
   refine le_trans ?_ hcard'
-  calc (S.card : ℝ) * θ ^ 2 = ∑ _x ∈ S, θ ^ 2 := by rw [Finset.sum_const, nsmul_eq_mul]
+  calc (S.card : ℝ) * θ ^ 2 = ∑ _x ∈ S, θ ^ 2 := by rw [sum_const, nsmul_eq_mul]
     _ ≤ ∑ x ∈ S, (((cn A R a₁ x ×ˢ cn A R a₂ x).card : ℕ) : ℝ) := by
-        refine Finset.sum_le_sum (fun x hx => ?_)
-        rw [Finset.card_product, Nat.cast_mul, sq]
+        refine sum_le_sum (fun x hx => ?_)
+        rw [card_product, Nat.cast_mul, sq]
         exact mul_le_mul (hgood x hx).1 (hgood x hx).2 hθ (Nat.cast_nonneg _)
 
 lemma final_arith (n c m m' Dc Pc : ℝ) (hn : 0 < n) (hc : 0 < c) (hm' : c / 8 * n ≤ m')
@@ -501,8 +496,8 @@ theorem bsg (A : Finset G) (c : ℝ) (hA : A.Nonempty) (hc : 0 < c)
       a - b ∈ (diffImg A).filter
         (popVal A c) := by
     intro a ha b hb h
-    exact Finset.mem_filter.mpr
-      ⟨Finset.mem_image.mpr ⟨(a, b), Finset.mem_product.mpr ⟨ha, hb⟩, rfl⟩, h⟩
+    exact mem_filter.mpr
+      ⟨mem_image.mpr ⟨(a, b), mem_product.mpr ⟨ha, hb⟩, rfl⟩, h⟩
   -- every difference of A' has many representations by quadruples of popular differences
   have hfib : ∀ d ∈ (A' ×ˢ A').image (fun q : G × G => q.1 - q.2),
       (A''.card : ℝ) / 2 * ((c / 2) ^ 2 / 16 * (A.card : ℝ)) ^ 2 ≤
@@ -516,24 +511,24 @@ theorem bsg (A : Finset G) (c : ℝ) (hA : A.Nonempty) (hc : 0 < c)
           (popVal A c))).filter
         (fun q => q.1 - q.2.1 + q.2.2.1 - q.2.2.2 = d)).card : ℝ) := by
     intro d hd
-    obtain ⟨⟨a₁, a₂⟩, ha, rfl⟩ := Finset.mem_image.mp hd
-    obtain ⟨ha₁, ha₂⟩ := Finset.mem_product.mp ha
+    obtain ⟨⟨a₁, a₂⟩, ha, rfl⟩ := mem_image.mp hd
+    obtain ⟨ha₁, ha₂⟩ := mem_product.mp ha
     have hq := quad_count A _ (popPred A c) hR
       (A''.filter (fun x =>
           (c / 2) ^ 2 / 16 * (A.card : ℝ) ≤ ((cn A
             (popPred A c) a₁ x).card : ℝ) ∧
           (c / 2) ^ 2 / 16 * (A.card : ℝ) ≤ ((cn A
             (popPred A c) a₂ x).card : ℝ)))
-      ((Finset.filter_subset _ _).trans hA''A) a₁ a₂ (hA'A ha₁) (hA'A ha₂) _ hθ
-      (fun x hx => (Finset.mem_filter.mp hx).2)
+      ((filter_subset _ _).trans hA''A) a₁ a₂ (hA'A ha₁) (hA'A ha₂) _ hθ
+      (fun x hx => (mem_filter.mp hx).2)
     have hS := hgood a₁ ha₁ a₂ ha₂
     refine le_trans ?_ hq
     exact mul_le_mul_of_nonneg_right hS (by positivity)
   -- sum over the differences
-  have hsum := Finset.sum_le_sum hfib
-  rw [Finset.sum_const, nsmul_eq_mul, ← Nat.cast_sum,
-    Finset.sum_card_fiberwise_eq_card_filter] at hsum
-  have hle := Finset.card_le_card (Finset.filter_subset
+  have hsum := sum_le_sum hfib
+  rw [sum_const, nsmul_eq_mul, ← Nat.cast_sum,
+    sum_card_fiberwise_eq_card_filter] at hsum
+  have hle := card_le_card (filter_subset
     (fun q : G × G × G × G => q.1 - q.2.1 + q.2.2.1 - q.2.2.2 ∈
       (A' ×ˢ A').image (fun q : G × G => q.1 - q.2))
     (((diffImg A).filter
@@ -544,7 +539,7 @@ theorem bsg (A : Finset G) (c : ℝ) (hA : A.Nonempty) (hc : 0 < c)
           (popVal A c)) ×ˢ
         ((diffImg A).filter
           (popVal A c))))
-  rw [Finset.card_product, Finset.card_product, Finset.card_product] at hle
+  rw [card_product, card_product, card_product] at hle
   have hle' : (((((diffImg A).filter
           (popVal A c)) ×ˢ
         ((diffImg A).filter
@@ -562,7 +557,7 @@ theorem bsg (A : Finset G) (c : ℝ) (hA : A.Nonempty) (hc : 0 < c)
     calc _ ≤ _ := h
       _ = _ := by ring
   exact final_arith (A.card : ℝ) c (A''.card : ℝ) (A'.card : ℝ) _ _ hn hc hA'card'
-    (by exact_mod_cast Finset.card_le_card hA'A'') (Nat.cast_nonneg _) (Nat.cast_nonneg _)
+    (by exact_mod_cast card_le_card hA'A'') (Nat.cast_nonneg _) (Nat.cast_nonneg _)
     (le_trans hsum hle') (card_pop_le A c)
 
 end Additive

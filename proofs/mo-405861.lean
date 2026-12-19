@@ -3,6 +3,7 @@ import Mathlib.Tactic.Ring
 import Mathlib.Algebra.BigOperators.Ring.Finset
 import Mathlib.Tactic.Group
 import Mathlib.Tactic.FinCases
+open Finset
 
 namespace OMA.S_mo_405861
 
@@ -12,15 +13,6 @@ private lemma conj_one {G : Type*} [Group G] (g : G) : g⁻¹ * 1 * g = 1 := by 
 
 private lemma conj_mul {G : Type*} [Group G] (g x y : G) :
     g⁻¹ * (x * y) * g = (g⁻¹ * x * g) * (g⁻¹ * y * g) := by group
-
-private lemma conj_comp {G : Type*} [Group G] (g h x : G) :
-    (g * h)⁻¹ * x * (g * h) = h⁻¹ * (g⁻¹ * x * g) * h := by group
-
-private lemma conj_eq_iff {G : Type*} [Group G] (g x y : G) :
-    g⁻¹ * x * g = y ↔ x = g * y * g⁻¹ := by
-  constructor <;> intro h
-  · rw [← h]; group
-  · rw [h]; group
 
 private lemma dprTheta_one_left {G K : Type*} [Group G] [CommRing K]
     {ω : G → G → G → Kˣ} (hω : IsNormThreeCocycle ω) (x h : G) :
@@ -375,9 +367,9 @@ private lemma dprMul_assoc {G K : Type*} [Group G] [Fintype G] [DecidableEq G] [
     dprMul ω (dprMul ω f g) h = dprMul ω f (dprMul ω g h) := by
   funext ⟨k, x⟩
   unfold dprMul
-  simp only [Finset.sum_mul, Finset.mul_sum]
-  rw [Finset.sum_comm]
-  refine Finset.sum_congr rfl fun a _ => ?_
+  simp only [sum_mul, mul_sum]
+  rw [sum_comm]
+  refine sum_congr rfl fun a _ => ?_
   refine Fintype.sum_equiv (Equiv.mulLeft a⁻¹) _ _ fun b => ?_
   have he : (Equiv.mulLeft a⁻¹) b = a⁻¹ * b := rfl
   rw [he]
@@ -406,19 +398,19 @@ private lemma dprMul_one {G K : Type*} [Group G] [Fintype G] [DecidableEq G] [Co
   constructor
   · funext ⟨k, x⟩
     unfold dprMul dprOne
-    rw [Finset.sum_eq_single (1 : G)]
+    rw [sum_eq_single (1 : G)]
     · simp only [↓reduceIte, inv_one, one_mul, mul_one, dprTheta_one_left hω, Units.val_one]
     · intro g _ hg; simp [hg]
-    · intro hmem; exact absurd (Finset.mem_univ 1) hmem
+    · intro hmem; exact absurd (mem_univ 1) hmem
   · funext ⟨k, x⟩
     unfold dprMul dprOne
-    rw [Finset.sum_eq_single k]
+    rw [sum_eq_single k]
     · simp only [inv_mul_cancel, ↓reduceIte, mul_one, dprTheta_one_right hω, Units.val_one]
     · intro g _ hg
       have hne : g⁻¹ * k ≠ 1 := by
         intro h1; exact hg (by rw [← mul_one g, ← h1]; group)
       simp [hne]
-    · intro hmem; exact absurd (Finset.mem_univ k) hmem
+    · intro hmem; exact absurd (mem_univ k) hmem
 
 private lemma dprDelta_mul {G K : Type*} [Group G] [Fintype G] [DecidableEq G] [CommRing K]
     {ω : G → G → G → Kˣ} (hω : IsNormThreeCocycle ω) (f₁ f₂ : G × G → K) :
@@ -427,9 +419,9 @@ private lemma dprDelta_mul {G K : Type*} [Group G] [Fintype G] [DecidableEq G] [
   unfold dprDelta dprMul dprMul2
   by_cases hk : k₁ = k₂
   · subst hk
-    rw [if_pos rfl, Finset.sum_mul]
-    refine Finset.sum_congr rfl fun g _ => ?_
-    rw [Finset.sum_eq_single g]
+    rw [if_pos rfl, sum_mul]
+    refine sum_congr rfl fun g _ => ?_
+    rw [sum_eq_single g]
     · dsimp only
       have heq : g⁻¹ * k₁ = g⁻¹ * k₁ := rfl
       rw [if_pos rfl, if_pos heq, ← conj_mul g u v]
@@ -450,12 +442,12 @@ private lemma dprDelta_mul {G K : Type*} [Group G] [Fintype G] [DecidableEq G] [
               (dprTheta ω u g (g⁻¹ * k₁) : K) * (dprTheta ω v g (g⁻¹ * k₁) : K) := by ring
     · intro g₂ _ hg₂
       dsimp only; rw [if_neg (Ne.symm hg₂)]; simp
-    · intro hmem; exact absurd (Finset.mem_univ g) hmem
+    · intro hmem; exact absurd (mem_univ g) hmem
   · rw [if_neg hk]
     symm
-    apply Finset.sum_eq_zero
+    apply sum_eq_zero
     intro g₁ _
-    apply Finset.sum_eq_zero
+    apply sum_eq_zero
     intro g₂ _
     by_cases hg : g₁ = g₂
     · subst hg
@@ -478,20 +470,20 @@ private lemma dprEps_mul {G K : Type*} [Group G] [Fintype G] [DecidableEq G] [Co
     {ω : G → G → G → Kˣ} (hω : IsNormThreeCocycle ω) (f₁ f₂ : G × G → K) :
     dprEps (dprMul ω f₁ f₂) = dprEps f₁ * dprEps f₂ := by
   unfold dprEps dprMul
-  rw [Finset.sum_mul]
-  simp only [Finset.mul_sum, dprTheta_x_one hω, Units.val_one, mul_one]
-  rw [Finset.sum_comm]
-  refine Finset.sum_congr rfl fun g _ => ?_
+  rw [sum_mul]
+  simp only [mul_sum, dprTheta_x_one hω, Units.val_one, mul_one]
+  rw [sum_comm]
+  refine sum_congr rfl fun g _ => ?_
   refine Fintype.sum_equiv (Equiv.mulLeft g⁻¹) _ _ fun k => ?_
   simp
 
 private lemma dprEps_one {G K : Type*} [Group G] [Fintype G] [DecidableEq G] [CommRing K] :
     dprEps (dprOne : G × G → K) = 1 := by
   unfold dprEps dprOne
-  rw [Finset.sum_eq_single (1 : G)]
+  rw [sum_eq_single (1 : G)]
   · simp
   · intro g _ hg; simp [hg]
-  · intro hmem; exact absurd (Finset.mem_univ 1) hmem
+  · intro hmem; exact absurd (mem_univ 1) hmem
 
 private lemma dprEps_counital {G K : Type*} [Group G] [Fintype G] [DecidableEq G] [CommRing K]
     {ω : G → G → G → Kˣ} (hω : IsNormThreeCocycle ω) (f : G × G → K) :
@@ -499,16 +491,16 @@ private lemma dprEps_counital {G K : Type*} [Group G] [Fintype G] [DecidableEq G
   constructor
   · funext ⟨k, x⟩
     unfold dprEpsLeft dprDelta
-    rw [Finset.sum_eq_single k]
+    rw [sum_eq_single k]
     · simp [dprGamma_x_one hω]
     · intro g _ hg; simp [hg]
-    · intro hmem; exact absurd (Finset.mem_univ k) hmem
+    · intro hmem; exact absurd (mem_univ k) hmem
   · funext ⟨k, x⟩
     unfold dprEpsRight dprDelta
-    rw [Finset.sum_eq_single k]
+    rw [sum_eq_single k]
     · simp [dprGamma_y_one hω]
     · intro g _ hg; simp [Ne.symm hg]
-    · intro hmem; exact absurd (Finset.mem_univ k) hmem
+    · intro hmem; exact absurd (mem_univ k) hmem
 
 /-! ### Section 4: Tensor-Cube Helpers for `Φ`, `R`, Quasi-Coassociativity, Hexagons & qYBE -/
 
@@ -519,20 +511,20 @@ private lemma dprMul3_phiPerm_left {G K : Type*} [Group G] [Fintype G] [Decidabl
     dprMul3 ω (dprPhiPerm ω perm) T t =
       (let q := perm (t.1.2, t.2.1.2, t.2.2.2); ((ω q.1 q.2.1 q.2.2)⁻¹ : Kˣ) : K) * T t := by
   unfold dprMul3 dprPhiPerm
-  rw [Finset.sum_eq_single (1 : G)]
-  · rw [Finset.sum_eq_single (1 : G)]
-    · rw [Finset.sum_eq_single (1 : G)]
+  rw [sum_eq_single (1 : G)]
+  · rw [sum_eq_single (1 : G)]
+    · rw [sum_eq_single (1 : G)]
       · simp only [true_and, ↓reduceIte, inv_one, one_mul, mul_one,
           dprTheta_one_left hω, Units.val_one]
       · intro g₃ _ hg₃; simp [hg₃]
-      · intro h; exact absurd (Finset.mem_univ 1) h
+      · intro h; exact absurd (mem_univ 1) h
     · intro g₂ _ hg₂
-      apply Finset.sum_eq_zero; intro g₃ _; simp [hg₂]
-    · intro h; exact absurd (Finset.mem_univ 1) h
+      apply sum_eq_zero; intro g₃ _; simp [hg₂]
+    · intro h; exact absurd (mem_univ 1) h
   · intro g₁ _ hg₁
-    apply Finset.sum_eq_zero; intro g₂ _
-    apply Finset.sum_eq_zero; intro g₃ _; simp [hg₁]
-  · intro h; exact absurd (Finset.mem_univ 1) h
+    apply sum_eq_zero; intro g₂ _
+    apply sum_eq_zero; intro g₃ _; simp [hg₁]
+  · intro h; exact absurd (mem_univ 1) h
 
 private lemma dprMul3_phiInvPerm_left {G K : Type*} [Group G] [Fintype G] [DecidableEq G] [CommRing K]
     {ω : G → G → G → Kˣ} (hω : IsNormThreeCocycle ω)
@@ -541,20 +533,20 @@ private lemma dprMul3_phiInvPerm_left {G K : Type*} [Group G] [Fintype G] [Decid
     dprMul3 ω (dprPhiInvPerm ω perm) T t =
       (let q := perm (t.1.2, t.2.1.2, t.2.2.2); (ω q.1 q.2.1 q.2.2 : K)) * T t := by
   unfold dprMul3 dprPhiInvPerm
-  rw [Finset.sum_eq_single (1 : G)]
-  · rw [Finset.sum_eq_single (1 : G)]
-    · rw [Finset.sum_eq_single (1 : G)]
+  rw [sum_eq_single (1 : G)]
+  · rw [sum_eq_single (1 : G)]
+    · rw [sum_eq_single (1 : G)]
       · simp only [true_and, ↓reduceIte, inv_one, one_mul, mul_one,
           dprTheta_one_left hω, Units.val_one]
       · intro g₃ _ hg₃; simp [hg₃]
-      · intro h; exact absurd (Finset.mem_univ 1) h
+      · intro h; exact absurd (mem_univ 1) h
     · intro g₂ _ hg₂
-      apply Finset.sum_eq_zero; intro g₃ _; simp [hg₂]
-    · intro h; exact absurd (Finset.mem_univ 1) h
+      apply sum_eq_zero; intro g₃ _; simp [hg₂]
+    · intro h; exact absurd (mem_univ 1) h
   · intro g₁ _ hg₁
-    apply Finset.sum_eq_zero; intro g₂ _
-    apply Finset.sum_eq_zero; intro g₃ _; simp [hg₁]
-  · intro h; exact absurd (Finset.mem_univ 1) h
+    apply sum_eq_zero; intro g₂ _
+    apply sum_eq_zero; intro g₃ _; simp [hg₁]
+  · intro h; exact absurd (mem_univ 1) h
 
 private lemma dprMul3_phiPerm_right {G K : Type*} [Group G] [Fintype G] [DecidableEq G] [CommRing K]
     {ω : G → G → G → Kˣ} (hω : IsNormThreeCocycle ω)
@@ -564,55 +556,26 @@ private lemma dprMul3_phiPerm_right {G K : Type*} [Group G] [Fintype G] [Decidab
       T t * (let q := perm (t.1.1⁻¹ * t.1.2 * t.1.1, t.2.1.1⁻¹ * t.2.1.2 * t.2.1.1,
         t.2.2.1⁻¹ * t.2.2.2 * t.2.2.1); ((ω q.1 q.2.1 q.2.2)⁻¹ : Kˣ) : K) := by
   unfold dprMul3 dprPhiPerm
-  rw [Finset.sum_eq_single t.1.1]
-  · rw [Finset.sum_eq_single t.2.1.1]
-    · rw [Finset.sum_eq_single t.2.2.1]
+  rw [sum_eq_single t.1.1]
+  · rw [sum_eq_single t.2.1.1]
+    · rw [sum_eq_single t.2.2.1]
       · simp only [inv_mul_cancel, true_and, ↓reduceIte,
           dprTheta_one_right hω, Units.val_one, mul_one]
       · intro g₃ _ hg₃
         have hne : g₃⁻¹ * t.2.2.1 ≠ 1 := fun h => hg₃ (by rw [← mul_one g₃, ← h]; group)
         simp [hne]
-      · intro h; exact absurd (Finset.mem_univ t.2.2.1) h
+      · intro h; exact absurd (mem_univ t.2.2.1) h
     · intro g₂ _ hg₂
-      apply Finset.sum_eq_zero; intro g₃ _
+      apply sum_eq_zero; intro g₃ _
       have hne : g₂⁻¹ * t.2.1.1 ≠ 1 := fun h => hg₂ (by rw [← mul_one g₂, ← h]; group)
       simp [hne]
-    · intro h; exact absurd (Finset.mem_univ t.2.1.1) h
+    · intro h; exact absurd (mem_univ t.2.1.1) h
   · intro g₁ _ hg₁
-    apply Finset.sum_eq_zero; intro g₂ _
-    apply Finset.sum_eq_zero; intro g₃ _
+    apply sum_eq_zero; intro g₂ _
+    apply sum_eq_zero; intro g₃ _
     have hne : g₁⁻¹ * t.1.1 ≠ 1 := fun h => hg₁ (by rw [← mul_one g₁, ← h]; group)
     simp [hne]
-  · intro h; exact absurd (Finset.mem_univ t.1.1) h
-
-private lemma dprMul3_phiInvPerm_right {G K : Type*} [Group G] [Fintype G] [DecidableEq G] [CommRing K]
-    {ω : G → G → G → Kˣ} (hω : IsNormThreeCocycle ω)
-    (perm : G × G × G → G × G × G) (T : (G × G) × (G × G) × (G × G) → K)
-    (t : (G × G) × (G × G) × (G × G)) :
-    dprMul3 ω T (dprPhiInvPerm ω perm) t =
-      T t * (let q := perm (t.1.1⁻¹ * t.1.2 * t.1.1, t.2.1.1⁻¹ * t.2.1.2 * t.2.1.1,
-        t.2.2.1⁻¹ * t.2.2.2 * t.2.2.1); (ω q.1 q.2.1 q.2.2 : K)) := by
-  unfold dprMul3 dprPhiInvPerm
-  rw [Finset.sum_eq_single t.1.1]
-  · rw [Finset.sum_eq_single t.2.1.1]
-    · rw [Finset.sum_eq_single t.2.2.1]
-      · simp only [inv_mul_cancel, true_and, ↓reduceIte,
-          dprTheta_one_right hω, Units.val_one, mul_one]
-      · intro g₃ _ hg₃
-        have hne : g₃⁻¹ * t.2.2.1 ≠ 1 := fun h => hg₃ (by rw [← mul_one g₃, ← h]; group)
-        simp [hne]
-      · intro h; exact absurd (Finset.mem_univ t.2.2.1) h
-    · intro g₂ _ hg₂
-      apply Finset.sum_eq_zero; intro g₃ _
-      have hne : g₂⁻¹ * t.2.1.1 ≠ 1 := fun h => hg₂ (by rw [← mul_one g₂, ← h]; group)
-      simp [hne]
-    · intro h; exact absurd (Finset.mem_univ t.2.1.1) h
-  · intro g₁ _ hg₁
-    apply Finset.sum_eq_zero; intro g₂ _
-    apply Finset.sum_eq_zero; intro g₃ _
-    have hne : g₁⁻¹ * t.1.1 ≠ 1 := fun h => hg₁ (by rw [← mul_one g₁, ← h]; group)
-    simp [hne]
-  · intro h; exact absurd (Finset.mem_univ t.1.1) h
+  · intro h; exact absurd (mem_univ t.1.1) h
 
 private lemma dprMul3_R12_left {G K : Type*} [Group G] [Fintype G] [DecidableEq G] [CommRing K]
     {ω : G → G → G → Kˣ} (hω : IsNormThreeCocycle ω)
@@ -621,20 +584,20 @@ private lemma dprMul3_R12_left {G K : Type*} [Group G] [Fintype G] [DecidableEq 
       T (t.1, (t.1.2⁻¹ * t.2.1.1, t.1.2⁻¹ * t.2.1.2 * t.1.2), t.2.2) *
         (dprTheta ω t.2.1.2 t.1.2 (t.1.2⁻¹ * t.2.1.1) : K) := by
   unfold dprMul3 dprR12
-  rw [Finset.sum_eq_single (1 : G)]
-  · rw [Finset.sum_eq_single t.1.2]
-    · rw [Finset.sum_eq_single (1 : G)]
+  rw [sum_eq_single (1 : G)]
+  · rw [sum_eq_single t.1.2]
+    · rw [sum_eq_single (1 : G)]
       · simp only [true_and, ↓reduceIte, inv_one, one_mul, mul_one,
           dprTheta_one_left hω, Units.val_one]
       · intro g₃ _ hg₃; simp [hg₃]
-      · intro h; exact absurd (Finset.mem_univ 1) h
+      · intro h; exact absurd (mem_univ 1) h
     · intro g₂ _ hg₂
-      apply Finset.sum_eq_zero; intro g₃ _; simp [hg₂]
-    · intro h; exact absurd (Finset.mem_univ t.1.2) h
+      apply sum_eq_zero; intro g₃ _; simp [hg₂]
+    · intro h; exact absurd (mem_univ t.1.2) h
   · intro g₁ _ hg₁
-    apply Finset.sum_eq_zero; intro g₂ _
-    apply Finset.sum_eq_zero; intro g₃ _; simp [hg₁]
-  · intro h; exact absurd (Finset.mem_univ 1) h
+    apply sum_eq_zero; intro g₂ _
+    apply sum_eq_zero; intro g₃ _; simp [hg₁]
+  · intro h; exact absurd (mem_univ 1) h
 
 private lemma dprMul3_R13_left {G K : Type*} [Group G] [Fintype G] [DecidableEq G] [CommRing K]
     {ω : G → G → G → Kˣ} (hω : IsNormThreeCocycle ω)
@@ -643,20 +606,20 @@ private lemma dprMul3_R13_left {G K : Type*} [Group G] [Fintype G] [DecidableEq 
       T (t.1, t.2.1, (t.1.2⁻¹ * t.2.2.1, t.1.2⁻¹ * t.2.2.2 * t.1.2)) *
         (dprTheta ω t.2.2.2 t.1.2 (t.1.2⁻¹ * t.2.2.1) : K) := by
   unfold dprMul3 dprR13
-  rw [Finset.sum_eq_single (1 : G)]
-  · rw [Finset.sum_eq_single (1 : G)]
-    · rw [Finset.sum_eq_single t.1.2]
+  rw [sum_eq_single (1 : G)]
+  · rw [sum_eq_single (1 : G)]
+    · rw [sum_eq_single t.1.2]
       · simp only [true_and, ↓reduceIte, inv_one, one_mul, mul_one,
           dprTheta_one_left hω, Units.val_one]
       · intro g₃ _ hg₃; simp [hg₃]
-      · intro h; exact absurd (Finset.mem_univ t.1.2) h
+      · intro h; exact absurd (mem_univ t.1.2) h
     · intro g₂ _ hg₂
-      apply Finset.sum_eq_zero; intro g₃ _; simp [hg₂]
-    · intro h; exact absurd (Finset.mem_univ 1) h
+      apply sum_eq_zero; intro g₃ _; simp [hg₂]
+    · intro h; exact absurd (mem_univ 1) h
   · intro g₁ _ hg₁
-    apply Finset.sum_eq_zero; intro g₂ _
-    apply Finset.sum_eq_zero; intro g₃ _; simp [hg₁]
-  · intro h; exact absurd (Finset.mem_univ 1) h
+    apply sum_eq_zero; intro g₂ _
+    apply sum_eq_zero; intro g₃ _; simp [hg₁]
+  · intro h; exact absurd (mem_univ 1) h
 
 private lemma dprMul3_R23_left {G K : Type*} [Group G] [Fintype G] [DecidableEq G] [CommRing K]
     {ω : G → G → G → Kˣ} (hω : IsNormThreeCocycle ω)
@@ -665,20 +628,20 @@ private lemma dprMul3_R23_left {G K : Type*} [Group G] [Fintype G] [DecidableEq 
       T (t.1, t.2.1, (t.2.1.2⁻¹ * t.2.2.1, t.2.1.2⁻¹ * t.2.2.2 * t.2.1.2)) *
         (dprTheta ω t.2.2.2 t.2.1.2 (t.2.1.2⁻¹ * t.2.2.1) : K) := by
   unfold dprMul3 dprR23
-  rw [Finset.sum_eq_single (1 : G)]
-  · rw [Finset.sum_eq_single (1 : G)]
-    · rw [Finset.sum_eq_single t.2.1.2]
+  rw [sum_eq_single (1 : G)]
+  · rw [sum_eq_single (1 : G)]
+    · rw [sum_eq_single t.2.1.2]
       · simp only [true_and, ↓reduceIte, inv_one, one_mul, mul_one,
           dprTheta_one_left hω, Units.val_one]
       · intro g₃ _ hg₃; simp [hg₃]
-      · intro h; exact absurd (Finset.mem_univ t.2.1.2) h
+      · intro h; exact absurd (mem_univ t.2.1.2) h
     · intro g₂ _ hg₂
-      apply Finset.sum_eq_zero; intro g₃ _; simp [hg₂]
-    · intro h; exact absurd (Finset.mem_univ 1) h
+      apply sum_eq_zero; intro g₃ _; simp [hg₂]
+    · intro h; exact absurd (mem_univ 1) h
   · intro g₁ _ hg₁
-    apply Finset.sum_eq_zero; intro g₂ _
-    apply Finset.sum_eq_zero; intro g₃ _; simp [hg₁]
-  · intro h; exact absurd (Finset.mem_univ 1) h
+    apply sum_eq_zero; intro g₂ _
+    apply sum_eq_zero; intro g₃ _; simp [hg₁]
+  · intro h; exact absurd (mem_univ 1) h
 
 private lemma dprPhi_inverses {G K : Type*} [Group G] [Fintype G] [DecidableEq G] [CommRing K]
     {ω : G → G → G → Kˣ} (hω : IsNormThreeCocycle ω) :
@@ -748,16 +711,16 @@ private lemma dpr_quasi_cocomm {G K : Type*} [Group G] [Fintype G] [DecidableEq 
           (dprGamma ω g u (u⁻¹ * w * u) : K) *
           (dprTheta ω w u (u⁻¹ * h) : K)
       else 0 := by
-    rw [Finset.sum_eq_single (1 : G)]
-    · rw [Finset.sum_eq_single u]
+    rw [sum_eq_single (1 : G)]
+    · rw [sum_eq_single u]
       · simp only [true_and, ↓reduceIte, inv_one, one_mul, mul_one, dprTheta_one_left hω,
           Units.val_one]
         split_ifs <;> ring
       · intro g₂ _ hg₂; simp [hg₂]
-      · intro hm; exact absurd (Finset.mem_univ u) hm
+      · intro hm; exact absurd (mem_univ u) hm
     · intro g₁ _ hg₁
-      apply Finset.sum_eq_zero; intro g₂ _; simp [hg₁]
-    · intro hm; exact absurd (Finset.mem_univ 1) hm
+      apply sum_eq_zero; intro g₂ _; simp [hg₁]
+    · intro hm; exact absurd (mem_univ 1) hm
   -- RHS collapses at g₁ = g, g₂ = g
   have hRHS :
       (∑ g₁ : G, ∑ g₂ : G,
@@ -768,18 +731,18 @@ private lemma dpr_quasi_cocomm {G K : Type*} [Group G] [Fintype G] [DecidableEq 
       if g⁻¹ * h = g⁻¹ * u * g then
         f (g, w * u) * (dprGamma ω g w u : K) * (dprTheta ω w g (g⁻¹ * h) : K)
       else 0 := by
-    rw [Finset.sum_eq_single g]
-    · rw [Finset.sum_eq_single g]
+    rw [sum_eq_single g]
+    · rw [sum_eq_single g]
       · simp only [inv_mul_cancel, true_and, ↓reduceIte, dprTheta_one_right hω, Units.val_one,
           mul_one]
         split_ifs <;> ring
       · intro g₂ _ hg₂; simp [hg₂]
-      · intro hm; exact absurd (Finset.mem_univ g) hm
+      · intro hm; exact absurd (mem_univ g) hm
     · intro g₁ _ hg₁
-      apply Finset.sum_eq_zero; intro g₂ _
+      apply sum_eq_zero; intro g₂ _
       have hne : g₁⁻¹ * g ≠ 1 := fun h1 => hg₁ (by rw [← mul_one g₁, ← h1]; group)
       simp [hne]
-    · intro hm; exact absurd (Finset.mem_univ g) hm
+    · intro hm; exact absurd (mem_univ g) hm
   rw [hLHS, hRHS]
   have hcond : g = u⁻¹ * h ↔ g⁻¹ * h = g⁻¹ * u * g := by
     constructor <;> intro hc
