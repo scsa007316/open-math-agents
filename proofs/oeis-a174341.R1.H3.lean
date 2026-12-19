@@ -11,17 +11,14 @@ private theorem bernoulliDenDvdPrimorial (j : ℕ) :
     (bernoulli' j).den ∣ primorial (j + 1) := by
   obtain ⟨k, rfl | rfl⟩ := Nat.even_or_odd' j
   · rw [← bernoulli_eq_bernoulli'_of_ne_one (by omega)]
-    let primes := (range (2 * k + 2)).filter (fun q => q.Prime ∧ (q - 1) ∣ 2 * k)
-    let correction := ∑ q ∈ primes, (1 : ℚ) / q
     obtain ⟨z, hz⟩ := Bernoulli.vonStaudt_clausen k
-    change (z : ℚ) = bernoulli (2 * k) + correction at hz
     rw [eq_sub_of_add_eq hz.symm]
     refine (Rat.sub_den_dvd_lcm _ _).trans ?_
     simp only [Rat.den_intCast, Nat.lcm_one_left]
-    refine (Rat.den_sum_dvd_lcm_den primes _).trans (Finset.lcm_dvd fun q hq => ?_)
-    obtain ⟨hqRange, hqPrime, _⟩ := Finset.mem_filter.mp hq
+    refine (Rat.den_sum_dvd_lcm_den _ _).trans (Finset.lcm_dvd fun q hq => ?_)
+    obtain ⟨hqRange, hqPrime, _⟩ := mem_filter.1 hq
     rw [one_div, Rat.inv_natCast_den_of_pos hqPrime.pos]
-    exact hqPrime.dvd_primorial_iff.mpr (Nat.lt_succ_iff.mp (Finset.mem_range.mp hqRange))
+    exact hqPrime.dvd_primorial_iff.2 (Nat.lt_succ_iff.1 (mem_range.1 hqRange))
   · rcases k with _ | k
     · rw [show 2 * 0 + 1 = 1 by rfl, bernoulli'_one]
       change (1 / ((2 : ℕ) : ℚ)).den ∣ primorial 2
@@ -51,4 +48,4 @@ theorem OMA.solution : OMA.R_oeis_a174341_R1.H3 := by
   have denominatorSquarefree : Squarefree B.den :=
     (squarefree_primorial _).squarefree_of_dvd (bernoulliDenDvdPrimorial n)
   exact notSquarefree (denominatorSquarefree.squarefree_of_dvd
-    (Int.natCast_dvd_natCast.mp denominatorDivisible))
+    (Int.natCast_dvd_natCast.1 denominatorDivisible))

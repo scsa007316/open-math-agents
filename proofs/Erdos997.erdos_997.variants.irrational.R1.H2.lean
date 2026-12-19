@@ -1,7 +1,6 @@
 import OMAReductions.R_Erdos997_erdos_997_variants_irrational_R1
 
 open Finset
--- Adapted from @OrangeHeadz’s merged finite-run proof for Erdős 427, PR 2101.
 
 /-!
 A pigeonhole count. Scan `[l, l + n)` from the left, keeping the length `t` of the current run of
@@ -23,12 +22,7 @@ theorem run_aux (good : ℕ → Bool) (l k : ℕ) (hk : 1 ≤ k) : ∀ n : ℕ,
     exact ⟨0, Nat.zero_le _, le_refl 0, fun i h1 h2 => by omega, by simp⟩
   | succ n ih =>
     intro hno
-    have hno' : ¬ ∃ m : ℕ, l ≤ m ∧ m + k ≤ l + n ∧
-        ∀ i ∈ Ico m (m + k), good i = true := by
-      intro h
-      obtain ⟨m, h1, h2, h3⟩ := h
-      exact hno ⟨m, h1, by omega, h3⟩
-    obtain ⟨t, ht1, ht2, ht3, ht4⟩ := ih hno'
+    obtain ⟨t, ht1, ht2, ht3, ht4⟩ := ih fun ⟨m, h1, h2, h3⟩ => hno ⟨m, h1, by omega, h3⟩
     have e1 : (∑ i ∈ Ico l (l + (n + 1)), (if good i = true then 1 else 0)) =
         (∑ i ∈ Ico l (l + n), (if good i = true then 1 else 0)) +
           (if good (l + n) = true then 1 else 0) :=
@@ -42,9 +36,7 @@ theorem run_aux (good : ℕ → Bool) (l k : ℕ) (hk : 1 ≤ k) : ∀ n : ℕ,
     generalize (∑ i ∈ Ico l (l + n), (if good i = false then 1 else 0)) = B at ht4 ⊢
     cases hg : good (l + n) with
     | false =>
-      have a1 : (if false = true then 1 else 0 : ℕ) = 0 := by simp
-      have a2 : (if false = false then 1 else 0 : ℕ) = 1 := by simp
-      rw [a1, a2]
+      rw [if_neg Bool.false_ne_true, if_pos rfl]
       refine ⟨0, Nat.zero_le _, Nat.zero_le _, fun i h1 h2 => by omega, ?_⟩
       have e : (k - 1) * (B + 1) = (k - 1) * B + (k - 1) := by ring
       rw [e]
@@ -55,11 +47,9 @@ theorem run_aux (good : ℕ → Bool) (l k : ℕ) (hk : 1 ≤ k) : ∀ n : ℕ,
       have e0 : B + 0 = B := Nat.add_zero B
       rw [a1, a2, e0]
       by_cases htk : t + 1 ≤ k - 1
-      · refine ⟨t + 1, htk, by omega, ?_, by omega⟩
-        intro i h1 h2
+      · refine ⟨t + 1, htk, by omega, fun i h1 h2 => ?_, by omega⟩
         by_cases hi : i = l + n
-        · rw [hi]
-          exact hg
+        · exact hi ▸ hg
         · exact ht3 i (by omega) (by omega)
       · exfalso
         apply hno
@@ -67,8 +57,7 @@ theorem run_aux (good : ℕ → Bool) (l k : ℕ) (hk : 1 ≤ k) : ∀ n : ℕ,
         intro i hi
         rw [mem_Ico] at hi
         by_cases hin : i = l + n
-        · rw [hin]
-          exact hg
+        · exact hin ▸ hg
         · exact ht3 i (by omega) (by omega)
 
 end OMA

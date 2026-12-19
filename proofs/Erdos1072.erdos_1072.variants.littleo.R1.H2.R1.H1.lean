@@ -1,5 +1,9 @@
 import OMAReductions.R_Erdos1072_erdos_1072_variants_littleo_R1_H2_R1
 import Mathlib
+open Nat (factorial)
+open Filter
+open Real
+open Finset
 
 -- Step Erdos1072.erdos_1072.variants.littleo.R1.H2.R1.H1: hypothesis H1 of reduction Erdos1072.erdos_1072.variants.littleo.R1.H2.R1
 
@@ -25,37 +29,37 @@ theorem OMA.solution : OMA.R_Erdos1072_erdos_1072_variants_littleo_R1_H2_R1.H1 :
     rw [div_lt_iff₀ hc] at hm
     linarith
   obtain ⟨N, hN2, hN⟩ := h m (by omega)
-  rw [Filter.eventually_atTop]
+  rw [eventually_atTop]
   refine ⟨N, fun x hx => ?_⟩
   have h1 := hN x hx
-  have hx2 : (2 : ℝ) ≤ x := by exact_mod_cast (le_trans hN2 hx)
-  have hlog : 0 < Real.log x := Real.log_pos (by linarith)
+  have hx2 : (2 : ℝ) ≤ x := mod_cast (le_trans hN2 hx)
+  have hlog : 0 < log x := log_pos (by linarith)
   have hsub : ({p : ℕ | p.Prime ∧ p % 4 = 3 ∧
-        (∀ k : ℕ, 0 < k → 2 * k ≤ p - 1 → (Nat.factorial k : ZMod p) ≠ -1 ∧
-          (Nat.factorial k : ZMod p) ≠ (-1) ^ k)} ∩ Set.Icc 0 x) ⊆
-      ↑((Finset.range (x + 1)).filter (fun p : ℕ => p.Prime ∧ p % 4 = 3 ∧
-        ∀ k : ℕ, 0 < k → 2 * k ≤ p - 1 → (Nat.factorial k : ZMod p) ≠ -1 ∧
-          (Nat.factorial k : ZMod p) ≠ (-1) ^ k)) := by
+        (∀ k : ℕ, 0 < k → 2 * k ≤ p - 1 → (factorial k : ZMod p) ≠ -1 ∧
+          (factorial k : ZMod p) ≠ (-1) ^ k)} ∩ Set.Icc 0 x) ⊆
+      ↑((range (x + 1)).filter (fun p : ℕ => p.Prime ∧ p % 4 = 3 ∧
+        ∀ k : ℕ, 0 < k → 2 * k ≤ p - 1 → (factorial k : ZMod p) ≠ -1 ∧
+          (factorial k : ZMod p) ≠ (-1) ^ k)) := by
     intro p hp
-    simp only [Finset.coe_filter, Finset.mem_range, Set.mem_setOf_eq, Set.mem_inter_iff,
+    simp only [coe_filter, mem_range, Set.mem_setOf_eq, Set.mem_inter_iff,
       Set.mem_Icc] at hp ⊢
     exact ⟨by omega, hp.1⟩
-  have hcard := Set.ncard_le_ncard hsub (Finset.finite_toSet _)
+  have hcard := Set.ncard_le_ncard hsub (finite_toSet _)
   rw [Set.ncard_coe_finset] at hcard
   have hcardR : ((({p : ℕ | p.Prime ∧ p % 4 = 3 ∧
-        (∀ k : ℕ, 0 < k → 2 * k ≤ p - 1 → (Nat.factorial k : ZMod p) ≠ -1 ∧
-          (Nat.factorial k : ZMod p) ≠ (-1) ^ k)} ∩ Set.Icc 0 x).ncard : ℕ) : ℝ) ≤
-      (((Finset.range (x + 1)).filter (fun p : ℕ => p.Prime ∧ p % 4 = 3 ∧
-        ∀ k : ℕ, 0 < k → 2 * k ≤ p - 1 → (Nat.factorial k : ZMod p) ≠ -1 ∧
-          (Nat.factorial k : ZMod p) ≠ (-1) ^ k)).card : ℝ) := by
-    exact_mod_cast hcard
-  rw [Real.norm_of_nonneg (by positivity), Real.norm_of_nonneg (by positivity)]
-  have hb : (((Finset.range (x + 1)).filter (fun p : ℕ => p.Prime ∧ p % 4 = 3 ∧
-        ∀ k : ℕ, 0 < k → 2 * k ≤ p - 1 → (Nat.factorial k : ZMod p) ≠ -1 ∧
-          (Nat.factorial k : ZMod p) ≠ (-1) ^ k)).card : ℝ) ≤ c * ((x : ℝ) / Real.log x) := by
+        (∀ k : ℕ, 0 < k → 2 * k ≤ p - 1 → (factorial k : ZMod p) ≠ -1 ∧
+          (factorial k : ZMod p) ≠ (-1) ^ k)} ∩ Set.Icc 0 x).ncard : ℕ) : ℝ) ≤
+      (((range (x + 1)).filter (fun p : ℕ => p.Prime ∧ p % 4 = 3 ∧
+        ∀ k : ℕ, 0 < k → 2 * k ≤ p - 1 → (factorial k : ZMod p) ≠ -1 ∧
+          (factorial k : ZMod p) ≠ (-1) ^ k)).card : ℝ) :=
+    mod_cast hcard
+  rw [norm_of_nonneg (by positivity), norm_of_nonneg (by positivity)]
+  have hb : (((range (x + 1)).filter (fun p : ℕ => p.Prime ∧ p % 4 = 3 ∧
+        ∀ k : ℕ, 0 < k → 2 * k ≤ p - 1 → (factorial k : ZMod p) ≠ -1 ∧
+          (factorial k : ZMod p) ≠ (-1) ^ k)).card : ℝ) ≤ c * ((x : ℝ) / log x) := by
     rw [mul_div_assoc', le_div_iff₀ hlog]
     have hcm : 1 ≤ c * m := by rw [div_le_iff₀ hmpos] at hinv; linarith
-    nlinarith [Nat.cast_nonneg (α := ℝ) (((Finset.range (x + 1)).filter (fun p : ℕ => p.Prime ∧
-      p % 4 = 3 ∧ ∀ k : ℕ, 0 < k → 2 * k ≤ p - 1 → (Nat.factorial k : ZMod p) ≠ -1 ∧
-        (Nat.factorial k : ZMod p) ≠ (-1) ^ k)).card)]
+    nlinarith [Nat.cast_nonneg (α := ℝ) (((range (x + 1)).filter (fun p : ℕ => p.Prime ∧
+      p % 4 = 3 ∧ ∀ k : ℕ, 0 < k → 2 * k ≤ p - 1 → (factorial k : ZMod p) ≠ -1 ∧
+        (factorial k : ZMod p) ≠ (-1) ^ k)).card)]
   linarith

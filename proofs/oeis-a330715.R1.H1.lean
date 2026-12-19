@@ -1,6 +1,7 @@
 -- oeis-a330715.R1.H1: the recurrence for n > 9 follows from the closed form for n > 5,
 -- proved here by strong induction (for n >= 10 the mod step is a subtraction).
 import OMAReductions.R_oeis_a330715_R1
+open Nat
 
 open OMA.S_oeis_a330715
 
@@ -12,11 +13,7 @@ theorem closed : ∀ n : ℕ, 5 < n →
   induction n using Nat.strong_induction_on with
   | _ n ih =>
     intro hn
-    rcases (show n = 6 ∨ n = 7 ∨ n = 8 ∨ n = 9 ∨ 10 ≤ n by omega) with h | h | h | h | h
-    · subst h; decide
-    · subst h; decide
-    · subst h; decide
-    · subst h; decide
+    rcases (show n = 6 ∨ n = 7 ∨ n = 8 ∨ n = 9 ∨ 10 ≤ n by omega) with rfl | rfl | rfl | rfl | h <;> try decide
     · obtain ⟨m, rfl⟩ : ∃ m, n = m + 4 := ⟨n - 4, by omega⟩
       have h1 := ih (m + 1) (by omega) (by omega)
       have h2 := ih (m + 2) (by omega) (by omega)
@@ -32,14 +29,10 @@ theorem closed : ∀ n : ℕ, 5 < n →
       have hy : (m : ℤ) - 4 < a (m + 1) := by
         push_cast at h1
         nlinarith [sq_nonneg ((m : ℤ) - 7)]
-      have hxN : a (m + 3) = a (m + 1) + (m - 4) := by omega
-      have hyN : m - 4 < a (m + 1) := by omega
       have hmod : a (m + 3) % a (m + 1) = m - 4 := by
-        rw [hxN, Nat.add_mod_left, Nat.mod_eq_of_lt hyN]
-      have hrec : a (m + 4) = a (m + 3) % a (m + 1) + a (m + 2) + 1 := rfl
-      rw [hrec, hmod]
-      have : ((m - 4 : ℕ) : ℤ) = (m : ℤ) - 4 := by omega
-      push_cast [this]
+        rw [show a (m + 3) = a (m + 1) + (m - 4) by omega, add_mod_left, mod_eq_of_lt (by omega)]
+      rw [show a (m + 4) = a (m + 3) % a (m + 1) + a (m + 2) + 1 from rfl, hmod]
+      push_cast [show ((m - 4 : ℕ) : ℤ) = (m : ℤ) - 4 by omega]
       push_cast at h2
       linear_combination h2
 

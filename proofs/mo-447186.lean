@@ -2,6 +2,16 @@ import OMAStatements.S_mo_447186
 import Mathlib.Analysis.Calculus.ParametricIntervalIntegral
 import Mathlib.Analysis.Calculus.TaylorIntegral
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
+open Units (mk0)
+open Real (exp_add exp_pos sq_sqrt sqrt_pos)
+open Submodule (orthogonal_le range_starProjection)
+open LinearMap (finrank_range_of_inj ker_eq_bot ker_eq_bot' range_eq_top)
+open ContinuousLinearMap (adjoint bilinearComp_apply compL flipₗᵢ id_comp inl inr opNorm_add_le opNorm_comp_le opNorm_flip toNormedAddCommGroup toNormedSpace zero_comp)
+open Metric
+set_option maxHeartbeats 2000000 in
+section
+set_option synthInstance.maxHeartbeats 200000 in
+section
 
 /-
 Crux. For every compact smooth real manifold B, every smooth finite-rank real
@@ -35,7 +45,7 @@ private theorem squareRootGerm (A : Type*) [NormedRing A] [NormedAlgebra ℝ A]
       (∀ᶠ a in 𝓝 (1 : A), s a * s a = a) ∧
       ∀ᶠ a in 𝓝 (1 : A), ContDiffAt ℝ ∞ s a := by
   let L : A ≃L[ℝ] A := ContinuousLinearEquiv.smulLeft (R₁ := ℝ) (M₁ := A)
-    (Units.mk0 (2 : ℝ) (by norm_num))
+    (mk0 (2 : ℝ) (by norm_num))
   have hL (x : A) : L x = (2 : ℝ) • x := rfl
   have hd : HasFDerivAt (fun a : A => a * a) (L : A →L[ℝ] A) 1 := by
     refine ((hasFDerivAt_id (1 : A)).mul' (hasFDerivAt_id (1 : A))).congr_fderiv ?_
@@ -54,40 +64,6 @@ private theorem squareRootGerm (A : Type*) [NormedRing A] [NormedAlgebra ℝ A]
     exact e.right_inv ha
   · exact (hs'.eventually (by simp)).mono fun _ h => h.of_le le_top
 
-private theorem squareRootUnique {A : Type*} [NormedRing A] [NormedAlgebra ℝ A]
-    {p q : A} (hp : ‖p - 1‖ < 1) (hq : ‖q - 1‖ < 1)
-    (heq : p * p = q * q) : p = q := by
-  let d := p - q
-  have hmain : (2 : ℝ) • d = (1 - p) * d + d * (1 - q) := by
-    simp only [d, two_smul]
-    noncomm_ring [heq]
-  have hnorm : 2 * ‖d‖ ≤ (‖p - 1‖ + ‖q - 1‖) * ‖d‖ := by
-    calc
-      2 * ‖d‖ = ‖(2 : ℝ) • d‖ := by rw [norm_smul]; norm_num
-      _ = ‖(1 - p) * d + d * (1 - q)‖ := congrArg norm hmain
-      _ ≤ ‖(1 - p) * d‖ + ‖d * (1 - q)‖ := norm_add_le _ _
-      _ ≤ ‖1 - p‖ * ‖d‖ + ‖d‖ * ‖1 - q‖ := add_le_add (norm_mul_le _ _) (norm_mul_le _ _)
-      _ = (‖p - 1‖ + ‖q - 1‖) * ‖d‖ := by rw [norm_sub_rev 1 p, norm_sub_rev 1 q]; ring
-  by_contra hne
-  have hd : 0 < ‖d‖ := norm_pos_iff.mpr (sub_ne_zero.mpr hne)
-  have hlt : (‖p - 1‖ + ‖q - 1‖) * ‖d‖ < 2 * ‖d‖ := by
-    exact mul_lt_mul_of_pos_right (by linarith) hd
-  exact (not_lt_of_ge hnorm) hlt
-
-private theorem squareRootNaturality {A D P : Type*} [NormedRing A] [NormedRing D]
-    [NormedAlgebra ℝ D] [TopologicalSpace P] {x : P}
-    {a : P → A} {b : P → D} {p : P → A} {q : P → D} {T : P → A → D}
-    (hp : ∀ᶠ y in 𝓝 x, p y * p y = a y) (hq : ∀ᶠ y in 𝓝 x, q y * q y = b y)
-    (hT : ∀ᶠ y in 𝓝 x, T y (a y) = b y ∧ T y (p y * p y) = T y (p y) * T y (p y))
-    (hcp : Tendsto (fun y => T y (p y)) (𝓝 x) (𝓝 1))
-    (hcq : Tendsto q (𝓝 x) (𝓝 1)) :
-    ∀ᶠ y in 𝓝 x, T y (p y) = q y := by
-  have hb : Metric.ball (1 : D) 1 ∈ 𝓝 (1 : D) := Metric.ball_mem_nhds _ zero_lt_one
-  filter_upwards [hp, hq, hT, hcp.eventually hb, hcq.eventually hb] with y hpy hqy hTy hcpy hcqy
-  apply squareRootUnique (by simpa [Metric.mem_ball, dist_eq_norm] using hcpy)
-    (by simpa [Metric.mem_ball, dist_eq_norm] using hcqy)
-  rw [hqy, ← hTy.1, ← hpy, hTy.2]
-
 private theorem squareRootForm {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
     (B : E →L[ℝ] E →L[ℝ] ℝ) (P A : E →L[ℝ] E)
     (hP : ‖P - 1‖ < 1) (hA : P * P = A)
@@ -104,18 +80,18 @@ private theorem squareRootForm {E : Type*} [NormedAddCommGroup E] [NormedSpace �
     simp only [hQ, map_sub, ContinuousLinearMap.sub_apply]
     rw [hD (P v) w, hD v (P w), hAA, hAA, hs]
     ring
-  letI : NormedAddCommGroup (E →L[ℝ] E →L[ℝ] ℝ) := ContinuousLinearMap.toNormedAddCommGroup
-  letI : NormedSpace ℝ (E →L[ℝ] E →L[ℝ] ℝ) := ContinuousLinearMap.toNormedSpace
+  letI : NormedAddCommGroup (E →L[ℝ] E →L[ℝ] ℝ) := toNormedAddCommGroup
+  letI : NormedSpace ℝ (E →L[ℝ] E →L[ℝ] ℝ) := toNormedSpace
   have hnorm : 2 * ‖D‖ ≤ 2 * ‖Q‖ * ‖D‖ := by
     calc
       2 * ‖D‖ = ‖(2 : ℝ) • D‖ := by rw [norm_smul]; norm_num
       _ = ‖D.comp Q + (D.flip.comp Q).flip‖ := congrArg norm heq
-      _ ≤ ‖D.comp Q‖ + ‖(D.flip.comp Q).flip‖ := ContinuousLinearMap.opNorm_add_le _ _
+      _ ≤ ‖D.comp Q‖ + ‖(D.flip.comp Q).flip‖ := opNorm_add_le _ _
       _ ≤ ‖D‖ * ‖Q‖ + ‖D‖ * ‖Q‖ := by
-        rw [ContinuousLinearMap.opNorm_flip]
-        apply add_le_add (ContinuousLinearMap.opNorm_comp_le _ _)
-        rw [← ContinuousLinearMap.opNorm_flip D]
-        exact ContinuousLinearMap.opNorm_comp_le _ _
+        rw [opNorm_flip]
+        apply add_le_add (opNorm_comp_le _ _)
+        rw [← opNorm_flip D]
+        exact opNorm_comp_le _ _
       _ = 2 * ‖Q‖ * ‖D‖ := by ring
   have hz : D = 0 := by
     by_contra hn
@@ -134,50 +110,6 @@ open scoped ContDiff Manifold
 
 private noncomputable def nearIdentitySquareRoot (A : Type*) [NormedRing A] [NormedAlgebra ℝ A]
     [CompleteSpace A] : A → A := Classical.choose (squareRootGerm A)
-
-private theorem smoothCongruence {X E : Type*} [NormedAddCommGroup X] [NormedSpace ℝ X]
-    [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
-    (H A : X → E →L[ℝ] E →L[ℝ] ℝ) (x : X)
-    (hH : ContDiffAt ℝ ∞ H x) (hA : ContDiffAt ℝ ∞ A x)
-    (hInv : (H x).IsInvertible) (heq : A x = H x)
-    (hsym : ∀ᶠ z in 𝓝 x, ∀ v w, H z v w = H z w v ∧ A z v w = A z w v) :
-    let R := fun z => (H z).inverse.comp (A z)
-    let P := fun z => nearIdentitySquareRoot (E →L[ℝ] E) (R z)
-    ContDiffAt ℝ ∞ P x ∧ P x = 1 ∧
-      ∀ᶠ z in 𝓝 x, P z * P z = R z ∧ ∀ v w, H z (P z v) (P z w) = A z v w := by
-  let R := fun z => (H z).inverse.comp (A z)
-  let P := fun z => nearIdentitySquareRoot (E →L[ℝ] E) (R z)
-  change ContDiffAt ℝ ∞ P x ∧ P x = 1 ∧ _
-  obtain ⟨rootSmooth, rootOne, rootSquare, _⟩ := Classical.choose_spec (squareRootGerm (E →L[ℝ] E))
-  have hRs : ContDiffAt ℝ ∞ R x :=
-    (hInv.contDiffAt_map_inverse.comp x hH).clm_comp hA
-  have hRx : R x = 1 := by
-    dsimp [R]
-    rw [heq, hInv.inverse_comp_self]
-    rfl
-  have hPs : ContDiffAt ℝ ∞ P x := by
-    apply ContDiffAt.comp x _ hRs
-    rw [hRx]
-    exact rootSmooth
-  have hPx : P x = 1 := by
-    dsimp only [P]
-    rw [hRx]
-    exact rootOne
-  have ht : Tendsto R (𝓝 x) (𝓝 (1 : E →L[ℝ] E)) := hRx ▸ hRs.continuousAt
-  have hu : Tendsto P (𝓝 x) (𝓝 (1 : E →L[ℝ] E)) := hPx ▸ hPs.continuousAt
-  have hnear : ∀ᶠ z in 𝓝 x, ‖P z - 1‖ < 1 :=
-    (hu.eventually (Metric.ball_mem_nhds (1 : E →L[ℝ] E) zero_lt_one)).mono fun _ hz =>
-      by simpa [Metric.mem_ball, dist_eq_norm] using hz
-  have hinv : ∀ᶠ z in 𝓝 x, (H z).IsInvertible :=
-    hH.continuousAt.eventually (ContinuousLinearEquiv.isOpen.mem_nhds hInv)
-  refine ⟨hPs, hPx, ?_⟩
-  filter_upwards [ht.eventually rootSquare, hnear, hsym, hinv] with z hsq hz hS hI
-  have hAR (v w : E) : H z (R z v) w = A z v w := by
-    change H z ((H z).inverse (A z v)) w = A z v w
-    rw [hI.self_apply_inverse]
-  have hSR (v w : E) : H z (R z v) w = H z v (R z w) := by
-    rw [(hS v (R z w)).1, hAR, hAR, (hS v w).2]
-  exact ⟨hsq, fun v w => (squareRootForm (H z) (P z) (R z) hz hsq hSR v w).trans (hAR v w)⟩
 
 private theorem injectivePartialDiffeomorph
     {E F H G M N : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
@@ -335,7 +267,7 @@ private theorem manifoldLocalInverse
     have hr : range (𝓘(ℝ, E) : E → E) = univ := range_id
     rw [hr] at hD
     have hD' : HasFDerivAt g (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, F) f x : E →L[ℝ] F) (a x) :=
-      hD.hasFDerivAt Filter.univ_mem
+      hD.hasFDerivAt univ_mem
     have hEq : fderiv ℝ g (a x) = (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, F) f x : E →L[ℝ] F) :=
       HasFDerivAt.fderiv (E := E) (F := F) (f := g) hD'
     exact Eq.mpr (congrArg (fun L : E →L[ℝ] F => L.IsInvertible) hEq) hInv
@@ -369,24 +301,6 @@ private theorem manifoldLocalInverse
     rw [← hEq hye]
     change f y = b.symm (b (f (a.symm (a y))))
     rw [a.left_inv hya, b.left_inv hyb]
-
-private noncomputable def diffeomorphOfPartialDiffeomorph
-    {E F H G M N : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-    [NormedAddCommGroup F] [NormedSpace ℝ F] [TopologicalSpace H] [TopologicalSpace G]
-    [TopologicalSpace M] [ChartedSpace H M] [TopologicalSpace N] [ChartedSpace G N]
-    {I : ModelWithCorners ℝ E H} {J : ModelWithCorners ℝ F G}
-    [IsManifold I ∞ M] [IsManifold J ∞ N] (e : PartialDiffeomorph I J M N ∞) :
-    (⟨e.source, e.open_source⟩ : Opens M) ≃ₘ⟮I, J⟯
-      (⟨e.target, e.open_target⟩ : Opens N) := by
-  refine ⟨e.toPartialEquiv.toEquiv, ?_, ?_⟩
-  · apply (ContMDiff.subtypeVal_comp_iff _ _).mp
-    intro x
-    exact contMDiffAt_subtype_iff.mpr
-      (e.contMDiffOn_toFun.contMDiffAt (e.open_source.mem_nhds x.property))
-  · apply (ContMDiff.subtypeVal_comp_iff _ _).mp
-    intro y
-    exact contMDiffAt_subtype_iff.mpr
-      (e.contMDiffOn_invFun.contMDiffAt (e.open_target.mem_nhds y.property))
 
 private theorem immersionHasLeftInverse
     {E F M N : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
@@ -451,9 +365,9 @@ private theorem gramInvertible {E V : Type*} [NormedAddCommGroup E] [InnerProduc
     (L : E →L[ℝ] V) (hL : Function.Injective L) : (L† ∘L L).IsInvertible := by
   let G : E →L[ℝ] E := L† ∘L L
   have hi : Function.Injective G := L.adjoint_comp_self_injective_iff.mpr hL
-  have hk : G.ker = ⊥ := LinearMap.ker_eq_bot.mpr hi
+  have hk : G.ker = ⊥ := ker_eq_bot.mpr hi
   have hr : G.range = ⊤ :=
-    LinearMap.range_eq_top.mpr (LinearMap.injective_iff_surjective.mp hi)
+    range_eq_top.mpr (LinearMap.injective_iff_surjective.mp hi)
   exact ⟨ContinuousLinearEquiv.ofBijective G hk hr, ContinuousLinearEquiv.coe_ofBijective G hk hr⟩
 
 private theorem starProjection_range_eq_gram {E V : Type*}
@@ -480,7 +394,7 @@ private theorem contDiffOn_starProjection_range
     (hi : ∀ x ∈ s, Function.Injective (L x)) :
     ContDiffOn ℝ ∞ (fun x => (L x).range.starProjection) s := by
   have hA : ContDiffOn ℝ ∞ (fun x => (L x)†) s :=
-    (ContinuousLinearMap.adjoint (𝕜 := ℝ) (E := E) (F := V)).toContinuousLinearEquiv.contDiff
+    (adjoint (𝕜 := ℝ) (E := E) (F := V)).toContinuousLinearEquiv.contDiff
       |>.comp_contDiffOn hL
   have hG := hA.clm_comp hL
   have hI : ContDiffOn ℝ ∞ (fun x => ((L x)† ∘L L x).inverse) s := by
@@ -489,7 +403,6 @@ private theorem contDiffOn_starProjection_range
       (hG.contDiffAt (hs.mem_nhds hx))).contDiffWithinAt
   apply (hL.clm_comp (hI.clm_comp hA)).congr
   exact fun x hx => starProjection_range_eq_gram (L x) (hi x hx)
-
 
 open Bundle
 
@@ -532,7 +445,7 @@ private noncomputable def gram (x y : X) : F →L[ℝ] F :=
 include hQ in
 private theorem smoothAdjFrame (x : X) :
     ContMDiff I 𝓘(ℝ, V →L[ℝ] F) ∞ (fun y => (frame Q hrank x y)†) :=
-  (ContinuousLinearMap.adjoint (𝕜 := ℝ) (E := F) (F := V)).toContinuousLinearEquiv.contDiff
+  (adjoint (𝕜 := ℝ) (E := F) (F := V)).toContinuousLinearEquiv.contDiff
     |>.contMDiff.comp (smoothFrame Q hQ hrank x)
 
 include hQ in
@@ -576,7 +489,7 @@ private theorem frame_coordinates {x y : X} (hy : y ∈ frameDomain Q hrank x)
     apply Submodule.eq_of_le_of_finrank_le
     · rintro _ ⟨w, rfl⟩
       exact frame_mem Q hrank x y w
-    · rw [LinearMap.finrank_range_of_inj hi, hrank]
+    · rw [finrank_range_of_inj hi, hrank]
   have hv : (v : V) ∈ (frame Q hrank x y).range := heq.symm ▸ v.property
   obtain ⟨w, hw⟩ := hv
   rw [← show frame Q hrank x y w = (v : V) from hw, coordinates_frame Q hrank hy]
@@ -699,7 +612,7 @@ private theorem projectorTubularDiffeomorph
   letI := smoothProjectorPrebundle Q hQ hidem hrank
   letI := a.contMDiffVectorBundle (n := ∞) I
   let g : TotalSpace F (fun y => (Q y).range) → Y := fun p => h p.proj p.2
-  let K := Set.range (zeroSection F (fun y => (Q y).range))
+  let K := range (zeroSection F (fun y => (Q y).range))
   letI : Nonempty (TotalSpace F (fun y => (Q y).range)) :=
     ⟨⟨Classical.choice ‹Nonempty X›, 0⟩⟩
   have hc : IsCompact K := isCompact_range
@@ -800,8 +713,7 @@ private theorem exists_uniform_disk [CompactSpace X] :
     rw [← hw]
     exact hidem x w
   rw [← he]
-  exact hAB ⟨hXA trivial, hrB (by simpa [Metric.mem_ball, dist_zero_right] using hv)⟩
-
+  exact hAB ⟨hXA trivial, hrB (by simpa [mem_ball, dist_zero_right] using hv)⟩
 
 end ProjectorBundle
 
@@ -818,16 +730,16 @@ private theorem starProjection_inf_orthogonal {V : Type*} [NormedAddCommGroup V]
   · exact T.sub_mem (by simp) (h (by simp))
   · rw [sub_sub_eq_add_sub, add_sub_right_comm]
     exact (Sᗮ ⊓ T : Submodule ℝ V).orthogonal.add_mem
-      (Submodule.orthogonal_le inf_le_right (T.sub_starProjection_mem_orthogonal v))
-      (Submodule.orthogonal_le inf_le_left
+      (orthogonal_le inf_le_right (T.sub_starProjection_mem_orthogonal v))
+      (orthogonal_le inf_le_left
         (show S.starProjection v ∈ Sᗮᗮ from S.le_orthogonal_orthogonal (by simp)))
 
 private theorem continuousLinearMapInvertible_of_bijective {E F : Type*}
     [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
     [NormedAddCommGroup F] [NormedSpace ℝ F] [CompleteSpace F] (L : E →L[ℝ] F)
     (hL : Function.Bijective L) : L.IsInvertible := by
-  let e := ContinuousLinearEquiv.ofBijective L (LinearMap.ker_eq_bot.mpr hL.1)
-    (LinearMap.range_eq_top.mpr hL.2)
+  let e := ContinuousLinearEquiv.ofBijective L (ker_eq_bot.mpr hL.1)
+    (range_eq_top.mpr hL.2)
   exact ⟨e, rfl⟩
 
 open Filter Set Topology MeasureTheory
@@ -837,7 +749,7 @@ universe u
 
 private noncomputable def parameterDerivative {X Y : Type*} [NormedAddCommGroup X] [NormedSpace ℝ X]
     [NormedAddCommGroup Y] [NormedSpace ℝ Y] (F : X × ℝ → Y) (p : X × ℝ) : X →L[ℝ] Y :=
-  (fderiv ℝ F p).comp (ContinuousLinearMap.inl ℝ X ℝ)
+  (fderiv ℝ F p).comp (inl ℝ X ℝ)
 
 private theorem continuousParameterSlice {X Z : Type*} [TopologicalSpace X]
     [TopologicalSpace Z] {s : Set X} {z : X} (hz : z ∈ s) {g : X × ℝ → Z}
@@ -851,36 +763,35 @@ private theorem integralParameterDerivative {X Y : Type*} [NormedAddCommGroup X]
     HasFDerivAt (fun z => ∫ t in (0 : ℝ)..1, F (z, t))
       (∫ t in (0 : ℝ)..1, parameterDerivative F (x, t)) x := by
   have hcont : ContinuousOn (parameterDerivative F) (s ×ˢ univ) :=
-    (((ContinuousLinearMap.compL ℝ X (X × ℝ) Y).continuous.comp_continuousOn
+    (((compL ℝ X (X × ℝ) Y).continuous.comp_continuousOn
       (hF.continuousOn_fderiv_of_isOpen (hs.prod isOpen_univ) le_rfl)).clm_apply continuousOn_const)
   obtain ⟨ε, hε, hball⟩ := Metric.mem_nhds_iff.mp (hs.mem_nhds hx)
-  let U := Metric.ball x (ε / 2)
-  let K := Metric.closedBall x (ε / 2) ×ˢ Icc (0 : ℝ) 1
+  let U := ball x (ε / 2)
+  let K := closedBall x (ε / 2) ×ˢ Icc (0 : ℝ) 1
   have hKU : K ⊆ s ×ˢ univ := by
     rintro ⟨z, t⟩ ⟨hz, _⟩
-    exact ⟨hball (Metric.mem_ball.mpr ((Metric.mem_closedBall.mp hz).trans_lt (by linarith))), trivial⟩
-  have hUs : U ⊆ s := fun z hz => (hKU (a := (z, 0)) ⟨Metric.ball_subset_closedBall hz, left_mem_Icc.mpr zero_le_one⟩).1
+    exact ⟨hball (mem_ball.mpr ((mem_closedBall.mp hz).trans_lt (by linarith))), trivial⟩
+  have hUs : U ⊆ s := fun z hz => (hKU (a := (z, 0)) ⟨ball_subset_closedBall hz, left_mem_Icc.mpr zero_le_one⟩).1
   have hcompact : IsCompact K := (isCompact_closedBall _ _).prod isCompact_Icc
   obtain ⟨B, hB⟩ := (hcompact.image_of_continuousOn (hcont.mono hKU)).isBounded.exists_norm_le
   apply intervalIntegral.hasFDerivAt_integral_of_dominated_of_fderiv_le
     (F' := fun z t => parameterDerivative F (z, t)) (s := U) (bound := fun _ => B)
-  · exact Metric.ball_mem_nhds _ (half_pos hε)
+  · exact ball_mem_nhds _ (half_pos hε)
   · exact (hs.eventually_mem hx).mono fun z hz =>
       (continuousParameterSlice hz hF.continuousOn).aestronglyMeasurable
   · exact (continuousParameterSlice hx hF.continuousOn).intervalIntegrable _ _
   · exact (continuousParameterSlice hx hcont).aestronglyMeasurable
   · refine Filter.Eventually.of_forall fun t ht z hz => hB _ ?_
-    exact ⟨(z, t), ⟨Metric.ball_subset_closedBall hz,
+    exact ⟨(z, t), ⟨ball_subset_closedBall hz,
       Ioc_subset_Icc_self (by simpa [uIoc_of_le zero_le_one] using ht)⟩, rfl⟩
   · exact intervalIntegrable_const
   · refine Filter.Eventually.of_forall fun t _ z hz => ?_
     have h := ((hF.contDiffAt ((hs.prod isOpen_univ).mem_nhds (show (z, t) ∈ s ×ˢ univ from ⟨hUs hz, trivial⟩))).differentiableAt
       (by simp)).hasFDerivAt
-    have hprod : HasFDerivAt (fun y : X => (y, t)) (ContinuousLinearMap.inl ℝ X ℝ) z := by
-      simpa [ContinuousLinearMap.inl] using (hasFDerivAt_id z).prodMk (hasFDerivAt_const t z)
+    have hprod : HasFDerivAt (fun y : X => (y, t)) (inl ℝ X ℝ) z := by
+      simpa [inl] using (hasFDerivAt_id z).prodMk (hasFDerivAt_const t z)
     exact h.comp z hprod
 
-set_option synthInstance.maxHeartbeats 100000 in
 private theorem smoothParameterIntegral {X Y : Type u} [NormedAddCommGroup X] [NormedSpace ℝ X]
     [FiniteDimensional ℝ X] [NormedAddCommGroup Y] [NormedSpace ℝ Y]
     {s : Set X} (hs : IsOpen s) {F : X × ℝ → Y} (hF : ContDiffOn ℝ ∞ F (s ×ˢ univ)) :
@@ -897,7 +808,7 @@ private theorem smoothParameterIntegral {X Y : Type u} [NormedAddCommGroup X] [N
     refine ⟨fun x hx => (integralParameterDerivative hs (hF.of_le (by simp)) hx).differentiableAt.differentiableWithinAt,
       by simp, ?_⟩
     have hsmooth : ContDiffOn ℝ ∞ (parameterDerivative F) (s ×ˢ univ) := by
-      exact (((ContinuousLinearMap.compL ℝ X (X × ℝ) Y).contDiff.comp_contDiffOn
+      exact (((compL ℝ X (X × ℝ) Y).contDiff.comp_contDiffOn
         (hF.fderiv_of_isOpen (m := ∞) (hs.prod isOpen_univ) (by rw [ENat.coe_top_add_one]))).clm_apply contDiffOn_const)
     apply (ih hsmooth).congr
     intro x hx
@@ -907,17 +818,17 @@ private noncomputable def verticalHessian {B E : Type*}
     [NormedAddCommGroup B] [NormedSpace ℝ B] [NormedAddCommGroup E] [NormedSpace ℝ E]
     (F : B × E → ℝ) (p : B × E) : E →L[ℝ] E →L[ℝ] ℝ :=
   (fderiv ℝ (fderiv ℝ F) p).bilinearComp
-    (ContinuousLinearMap.inr ℝ B E) (ContinuousLinearMap.inr ℝ B E)
+    (inr ℝ B E) (inr ℝ B E)
 
 private theorem contDiffOn_verticalHessian {B E : Type*}
     [NormedAddCommGroup B] [NormedSpace ℝ B] [NormedAddCommGroup E] [NormedSpace ℝ E]
     {s : Set (B × E)} (hs : IsOpen s) {F : B × E → ℝ} (hF : ContDiffOn ℝ ∞ F s) :
     ContDiffOn ℝ ∞ (verticalHessian F) s := by
-  let J : E →L[ℝ] B × E := ContinuousLinearMap.inr ℝ B E
+  let J : E →L[ℝ] B × E := inr ℝ B E
   have h := (hF.fderiv_of_isOpen (m := ∞) hs (by rw [ENat.coe_top_add_one])).fderiv_of_isOpen
     (m := ∞) hs (by rw [ENat.coe_top_add_one])
   let L : ((B × E) →L[ℝ] ℝ) →L[ℝ] E →L[ℝ] ℝ :=
-    (ContinuousLinearMap.compL ℝ E (B × E) ℝ).flip J
+    (compL ℝ E (B × E) ℝ).flip J
   have hL : ContDiffOn ℝ ∞ (fun _ : B × E => L) s := contDiffOn_const
   have hJ : ContDiffOn ℝ ∞ (fun _ : B × E => J) s := contDiffOn_const
   convert (hL.clm_comp h).clm_comp hJ using 1
@@ -926,10 +837,10 @@ private theorem contDiffOn_verticalHessian {B E : Type*}
   rfl
 
 noncomputable local instance {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] :
-    NormedAddCommGroup (E →L[ℝ] E →L[ℝ] ℝ) := ContinuousLinearMap.toNormedAddCommGroup
+    NormedAddCommGroup (E →L[ℝ] E →L[ℝ] ℝ) := toNormedAddCommGroup
 
 noncomputable local instance {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] :
-    NormedSpace ℝ (E →L[ℝ] E →L[ℝ] ℝ) := ContinuousLinearMap.toNormedSpace
+    NormedSpace ℝ (E →L[ℝ] E →L[ℝ] ℝ) := toNormedSpace
 
 private noncomputable def taylorBilinear {B E : Type*}
     [NormedAddCommGroup B] [NormedSpace ℝ B] [NormedAddCommGroup E] [NormedSpace ℝ E]
@@ -947,7 +858,6 @@ private theorem continuous_taylorKernel {B E : Type*}
       (by fun_prop) (fun _ _ => ⟨hb, trivial⟩)
   exact (continuous_const.sub continuous_id).smul hc
 
-set_option maxHeartbeats 1000000 in
 private theorem contDiffOn_taylorBilinear {B E : Type}
     [NormedAddCommGroup B] [NormedSpace ℝ B] [FiniteDimensional ℝ B]
     [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
@@ -988,22 +898,6 @@ private theorem taylorBilinear_symm {B E : Type*}
     rw [minSmoothness_of_isRCLikeNormedField]
     exact WithTop.coe_le_coe.mpr le_top
   exact congrArg ((1 - t) • ·) (hAt.isSymmSndFDerivAt hn (0, u) (0, w))
-
-set_option maxHeartbeats 1000000 in
-private theorem taylorBilinear_zero {B E : Type*}
-    [NormedAddCommGroup B] [NormedSpace ℝ B] [NormedAddCommGroup E] [NormedSpace ℝ E]
-    (F : B × E → ℝ) (b : B) :
-    taylorBilinear F (b, (0 : E)) = (1 / 2 : ℝ) • verticalHessian F (b, 0) := by
-  have hhalf : (∫ t in (0 : ℝ)..1, 1 - t) = 1 / 2 := by
-    have hcont : Continuous (fun t : ℝ => t) := continuous_id
-    rw [intervalIntegral.integral_sub intervalIntegrable_const (hcont.intervalIntegrable _ _)]
-    norm_num
-  rw [taylorBilinear]
-  simp only [smul_zero]
-  calc
-    _ = (∫ t in (0 : ℝ)..1, 1 - t) • verticalHessian F (b, 0) :=
-      intervalIntegral.integral_smul_const (fun t : ℝ => 1 - t) _
-    _ = _ := congrArg (· • verticalHessian F (b, 0)) hhalf
 
 private theorem taylorBilinear_diagonal {B E : Type*}
     [NormedAddCommGroup B] [NormedSpace ℝ B] [NormedAddCommGroup E] [NormedSpace ℝ E]
@@ -1078,7 +972,7 @@ private theorem smoothTangentProjection
     obtain ⟨L, hL⟩ := hD y hy
     rw [hL]
     change LinearMap.range (_ : E →ₗ[ℝ] V) = _
-    exact LinearMap.range_comp_of_range_eq_top _ (LinearMap.range_eq_top.mpr L.surjective)
+    exact LinearMap.range_comp_of_range_eq_top _ (range_eq_top.mpr L.surjective)
   have hI (y : E) (hy : y ∈ a.target) : Function.Injective (fderiv ℝ F y) := by
     obtain ⟨L, hL⟩ := hD y hy
     rw [hL]
@@ -1147,9 +1041,9 @@ private theorem euclideanEmbeddingRetraction {E V X : Type*}
     Submodule.starProjection_eq_self_iff.mpr (by simp [Q])
   have hrank (x : X) : Module.finrank ℝ (Q x).range = Module.finrank ℝ F := by
     change Module.finrank ℝ ((S x)ᗮ.starProjection).range = _
-    rw [Submodule.range_starProjection]
+    rw [range_starProjection]
     have hd' : Module.finrank ℝ (S x) = Module.finrank ℝ E :=
-      LinearMap.finrank_range_of_inj (hd x)
+      finrank_range_of_inj (hd x)
     have he := (S x).finrank_add_finrank_orthogonal
     simpa [F, hd', ← he] using (Nat.add_sub_cancel_left (Module.finrank ℝ E)
       (Module.finrank ℝ ((S x)ᗮ : Submodule ℝ V))).symm
@@ -1161,8 +1055,8 @@ private theorem euclideanEmbeddingRetraction {E V X : Type*}
     have heq : L.range = S x := rfl
     let A : (E × (Q x).range) ≃L[ℝ] V :=
       L.coprodSubtypeLEquivOfIsCompl (by
-        rw [heq, show (Q x).range = (S x)ᗮ from Submodule.range_starProjection _]
-        exact (S x).isCompl_orthogonal) (LinearMap.ker_eq_bot.mpr (hd x))
+        rw [heq, show (Q x).range = (S x)ᗮ from range_starProjection _]
+        exact (S x).isCompl_orthogonal) (ker_eq_bot.mpr (hd x))
     let B : (E × F) ≃L[ℝ] V :=
       ((ContinuousLinearEquiv.refl ℝ E).prodCongr (fiberBasis Q hrank x)).trans A
     have hInv : (mfderiv (𝓘(ℝ, E).prod 𝓘(ℝ, F)) 𝓘(ℝ, V)
@@ -1198,7 +1092,6 @@ private theorem euclideanEmbeddingRetraction {E V X : Type*}
     exact congrArg (fun w : TotalSpace F (fun y => (Q y).range) => w.proj)
       (e.left_inv (he x).1)
 
-
 private noncomputable def fiberHessian {B E : Type*}
     [NormedAddCommGroup E] [NormedSpace ℝ E] (F : B × E → ℝ) (b : B) (v : E) :
     E →L[ℝ] E →L[ℝ] ℝ :=
@@ -1211,11 +1104,11 @@ private theorem verticalHessian_eq_fiberHessian {B E : Type*}
     verticalHessian F (b, v) = fiberHessian F b v := by
   have hAt (w : E) : ContDiffAt ℝ ∞ F (b, w) :=
     hF.contDiffAt ((hs.prod isOpen_univ).mem_nhds ⟨hb, trivial⟩)
-  have hslice (w : E) : HasFDerivAt (fun u : E => (b,u)) (ContinuousLinearMap.inr ℝ B E) w := by
+  have hslice (w : E) : HasFDerivAt (fun u : E => (b,u)) (inr ℝ B E) w := by
     apply ((hasFDerivAt_const b w).prodMk (hasFDerivAt_id w)).congr_fderiv
     ext u <;> rfl
   have he : (fun w : E => fderiv ℝ (fun u : E => F (b, u)) w) =
-      fun w => (fderiv ℝ F (b, w)).comp (ContinuousLinearMap.inr ℝ B E) := by
+      fun w => (fderiv ℝ F (b, w)).comp (inr ℝ B E) := by
     funext w
     exact (((hAt w).differentiableAt (by simp)).hasFDerivAt.comp w (hslice w)).fderiv
   ext u w
@@ -1225,8 +1118,8 @@ private theorem verticalHessian_eq_fiberHessian {B E : Type*}
     have h := (hAt v).fderiv_right (m := ∞) (by rw [ENat.coe_top_add_one])
     exact h.differentiableAt (by simp)
   have h' := (hd.hasFDerivAt.comp v (hslice v)).clm_comp
-    (hasFDerivAt_const (c := ContinuousLinearMap.inr ℝ B E) (x := v))
-  have hf : fderiv ℝ (fun w => (fderiv ℝ F (b, w)).comp (ContinuousLinearMap.inr ℝ B E)) v = _ :=
+    (hasFDerivAt_const (c := inr ℝ B E) (x := v))
+  have hf : fderiv ℝ (fun w => (fderiv ℝ F (b, w)).comp (inr ℝ B E)) v = _ :=
     h'.fderiv
   rw [hf]
   simp [verticalHessian]
@@ -1336,10 +1229,10 @@ private theorem tubularDiffeomorphOfEmbedding {E G F V X Y : Type*}
   have hidem (x : X) (v : V) : Q x (Q x v) = Q x v :=
     Submodule.starProjection_eq_self_iff.mpr (by simp [Q, submoduleProjection])
   have hrange (x : X) : (Q x).range = (S x)ᗮ ⊓ T x :=
-    Submodule.range_starProjection _
+    range_starProjection _
   have hrank (x : X) : Module.finrank ℝ (Q x).range = Module.finrank ℝ F := by
-    have hs : Module.finrank ℝ (S x) = Module.finrank ℝ E := LinearMap.finrank_range_of_inj (hci x)
-    have ht : Module.finrank ℝ (T x) = Module.finrank ℝ G := LinearMap.finrank_range_of_inj (hdj (i x))
+    have hs : Module.finrank ℝ (S x) = Module.finrank ℝ E := finrank_range_of_inj (hci x)
+    have ht : Module.finrank ℝ (T x) = Module.finrank ℝ G := finrank_range_of_inj (hdj (i x))
     have he := Submodule.finrank_add_inf_finrank_orthogonal (hST x)
     rw [hs, ht] at he
     rw [hrange, hf]
@@ -1377,8 +1270,8 @@ private theorem tubularDiffeomorphOfEmbedding {E G F V X Y : Type*}
       rw [hD]
       exact (T x).add_mem (hST x ⟨_, rfl⟩) (hvQ v.2).2
     have hDinj : Function.Injective D := by
-      apply (LinearMap.ker_eq_bot.mp ?_ : Function.Injective D)
-      rw [LinearMap.ker_eq_bot']
+      apply (ker_eq_bot.mp ?_ : Function.Injective D)
+      rw [ker_eq_bot']
       intro v hv
       change D v = 0 at hv
       rw [hD, add_eq_zero_iff_eq_neg] at hv
@@ -1435,7 +1328,6 @@ private theorem tubularDiffeomorphOfEmbedding {E G F V X Y : Type*}
     (fun x v => p (j (i x) + v)) i hii (by simpa using fun x => hpj (i x)) hl
   exact ⟨e, he, heq, hl⟩
 
-set_option synthInstance.maxHeartbeats 200000 in
 private theorem hessianAtCriticalComp {E F : Type*}
     [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedAddCommGroup F] [NormedSpace ℝ F]
     {f : F → ℝ} {g : E → F} {x : E}
@@ -1464,7 +1356,7 @@ private theorem hessianAtCriticalComp {E F : Type*}
       change fderiv ℝ (fun y => (fderiv ℝ f ∘ g) y ∘L fderiv ℝ g y) x = _
       rw [he]
       ext v w
-      simp [hc, ContinuousLinearMap.bilinearComp_apply]
+      simp [hc, bilinearComp_apply]
 
 private theorem hessianComplementInvertible {E F : Type*}
     [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
@@ -1475,7 +1367,7 @@ private theorem hessianComplementInvertible {E F : Type*}
     (H.bilinearComp L L).IsInvertible := by
   let A := H.bilinearComp L L
   have hk : A.ker = ⊥ := by
-    rw [LinearMap.ker_eq_bot']
+    rw [ker_eq_bot']
     intro x hx
     have h_orth (v : F) : H (L x) v = 0 := by
       obtain ⟨y, hy, z, ⟨w, rfl⟩, he⟩ := Submodule.mem_sup.mp
@@ -1490,9 +1382,9 @@ private theorem hessianComplementInvertible {E F : Type*}
     apply hL
     simpa using hm
   have hr : A.range = ⊤ := by
-    apply LinearMap.range_eq_top.mpr
+    apply range_eq_top.mpr
     apply (LinearMap.injective_iff_surjective_of_finrank_eq_finrank ?_).mp
-    · exact LinearMap.ker_eq_bot.mp hk
+    · exact ker_eq_bot.mp hk
     · rw [← Subspace.dual_finrank_eq (K := ℝ) (V := E)]
       exact (LinearMap.toContinuousLinearMap (𝕜 := ℝ) (E := E) (F' := ℝ)).finrank_eq
   exact ⟨ContinuousLinearEquiv.ofBijective A hk hr, rfl⟩
@@ -1535,7 +1427,6 @@ private theorem criticalChartHessian {n : ℕ} {M : Type*} [TopologicalSpace M]
   change H v = 0 ↔ v ∈ _
   rw [ContinuousLinearMap.ext_iff]
   exact hH c v
-
 
 private noncomputable def radialDenom (s : ℝ) : ℝ := 1 + s * expNegInvGlue (s - 1 / 2)
 
@@ -1600,12 +1491,12 @@ private theorem deriv_radialSquare_pos (s : ℝ) : 0 < deriv radialSquare s := b
         dsimp [d] at h
         linarith only [h]
       have hsq : (s * q) ^ 2 < Real.exp q := by
-        rw [hbase, ← show q / 2 + q / 2 = q by ring, Real.exp_add]
+        rw [hbase, ← show q / 2 + q / 2 = q by ring, exp_add]
         have hz : 0 < 1 + q / 2 := by positivity
-        nlinarith [mul_lt_mul hexp hexp.le hz (Real.exp_pos (q / 2)).le]
+        nlinarith [mul_lt_mul hexp hexp.le hz (exp_pos (q / 2)).le]
       rw [hg', ← mul_assoc, ← mul_pow]
-      have h := mul_lt_mul_of_pos_right hsq (Real.exp_pos (-q))
-      rwa [← Real.exp_add, add_neg_cancel, Real.exp_zero] at h
+      have h := mul_lt_mul_of_pos_right hsq (exp_pos (-q))
+      rwa [← exp_add, add_neg_cancel, Real.exp_zero] at h
   have hden : HasDerivAt radialDenom (g s + s * deriv g s) s := by
     have h : HasDerivAt (fun z => 1 + z * g z) (1 * g s + s * deriv g s) s := by
       exact ((hasDerivAt_id s).mul hg.hasDerivAt).const_add 1
@@ -1647,7 +1538,7 @@ private theorem radialSquareEquiv :
     apply euclideanLocalInverse isOpen_univ (mem_univ s) radialSquare_smooth.contDiffOn
     let a := deriv radialSquare s
     let L : ℝ ≃L[ℝ] ℝ := ContinuousLinearEquiv.smulLeft (R₁ := ℝ) (M₁ := ℝ)
-      (Units.mk0 a (deriv_radialSquare_pos s).ne')
+      (mk0 a (deriv_radialSquare_pos s).ne')
     refine ⟨L, ?_⟩
     apply ContinuousLinearMap.ext
     intro u
@@ -1674,7 +1565,7 @@ private theorem radialClamp_smooth {V : Type*} [NormedAddCommGroup V] [InnerProd
   apply ContDiff.smul _ contDiff_id
   apply ContDiff.inv
   · exact (radialDenom_smooth.comp (radialSize_smooth d)).sqrt fun v => (radialDenom_pos _).ne'
-  · exact fun v => (Real.sqrt_pos.mpr (radialDenom_pos _)).ne'
+  · exact fun v => (sqrt_pos.mpr (radialDenom_pos _)).ne'
 
 private theorem radialClamp_eq_id {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V]
     {d : ℝ} {v : V} (hv : radialSize d v ≤ 1 / 2) : radialClamp d v = v := by
@@ -1687,7 +1578,7 @@ private theorem radialSize_clamp {V : Type*} [NormedAddCommGroup V] [InnerProduc
   unfold radialClamp
   conv_lhs => unfold radialSize
   rw [norm_smul, Real.norm_of_nonneg (inv_nonneg.mpr (Real.sqrt_nonneg _)),
-    mul_pow, inv_pow, Real.sq_sqrt (radialDenom_pos _).le, radialSquare]
+    mul_pow, inv_pow, sq_sqrt (radialDenom_pos _).le, radialSquare]
   unfold radialSize
   ring
 
@@ -1697,7 +1588,7 @@ private theorem radialClamp_lt {V : Type*} [NormedAddCommGroup V] [InnerProductS
   let b := max (3 / 2 : ℝ) (expNegInvGlue 1)⁻¹
   have hb : 0 < b := lt_of_lt_of_le (by norm_num) (le_max_left _ _)
   let d := r / Real.sqrt b
-  have hd : 0 < d := div_pos hr (Real.sqrt_pos.mpr hb)
+  have hd : 0 < d := div_pos hr (sqrt_pos.mpr hb)
   refine ⟨d, hd, fun v => ?_⟩
   have h := radialSquare_lt_bound (radialSize d v) (by unfold radialSize; positivity)
   change radialSquare (radialSize d v) < b at h
@@ -1705,7 +1596,7 @@ private theorem radialClamp_lt {V : Type*} [NormedAddCommGroup V] [InnerProductS
   have h' : ‖radialClamp d v‖ ^ 2 < b * d ^ 2 := (div_lt_iff₀ (sq_pos_of_pos hd)).1 h
   have he : b * d ^ 2 = r ^ 2 := by
     dsimp [d]
-    rw [div_pow, Real.sq_sqrt hb.le]
+    rw [div_pow, sq_sqrt hb.le]
     field_simp
   rw [he] at h'
   nlinarith [norm_nonneg (radialClamp d v)]
@@ -1732,18 +1623,18 @@ private theorem radialProductDiffeomorph {E H X V : Type*} [NormedAddCommGroup E
       rw [← hRval]
       exact R.left_inv (hR.symm ▸ mem_univ _)
     rw [radialSize_clamp, he, radialClamp, smul_smul,
-      mul_inv_cancel₀ (Real.sqrt_pos.mpr (radialDenom_pos _)).ne', one_smul]
+      mul_inv_cancel₀ (sqrt_pos.mpr (radialDenom_pos _)).ne', one_smul]
   have hright (z : X × V) (hz : z ∈ T) : g (h z) = z := by
     let s := R.symm (radialSize d z.2)
     have hs : radialSquare s = radialSize d z.2 := (hRval s).symm.trans (R.right_inv hz)
     have hsize : radialSize d (Real.sqrt (radialDenom s) • z.2) = s := by
       unfold radialSize
       rw [norm_smul, Real.norm_of_nonneg (Real.sqrt_nonneg _), mul_pow,
-        Real.sq_sqrt (radialDenom_pos _).le, mul_div_assoc]
+        sq_sqrt (radialDenom_pos _).le, mul_div_assoc]
       change radialDenom s * radialSize d z.2 = s
       rw [← hs, radialSquare, mul_div_cancel₀ _ (radialDenom_pos _).ne']
     change (z.1, radialClamp d (Real.sqrt (radialDenom s) • z.2)) = z
-    rw [radialClamp, hsize, smul_smul, inv_mul_cancel₀ (Real.sqrt_pos.mpr (radialDenom_pos _)).ne',
+    rw [radialClamp, hsize, smul_smul, inv_mul_cancel₀ (sqrt_pos.mpr (radialDenom_pos _)).ne',
       one_smul]
   have hT : IsOpen T := R.open_target.preimage ((radialSize_smooth d).continuous.comp continuous_snd)
   let e : PartialEquiv (X × V) (X × V) :=
@@ -1762,8 +1653,8 @@ private theorem radialProductDiffeomorph {E H X V : Type*} [NormedAddCommGroup E
 private theorem isCompl_range_comp_inl_inr {E F G : Type*}
     [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedAddCommGroup F] [NormedSpace ℝ F]
     [NormedAddCommGroup G] [NormedSpace ℝ G] (L : (E × F) ≃L[ℝ] G) :
-    IsCompl (L.toContinuousLinearMap.comp (ContinuousLinearMap.inl ℝ E F)).range
-      (L.toContinuousLinearMap.comp (ContinuousLinearMap.inr ℝ E F)).range := by
+    IsCompl (L.toContinuousLinearMap.comp (inl ℝ E F)).range
+      (L.toContinuousLinearMap.comp (inr ℝ E F)).range := by
   constructor
   · rw [Submodule.disjoint_def]
     rintro x ⟨u, rfl⟩ ⟨v, hv⟩
@@ -1777,7 +1668,6 @@ private theorem isCompl_range_comp_inl_inr {E F G : Type*}
     refine ⟨L (u, 0), ⟨u, rfl⟩, L (0, v), ⟨v, rfl⟩, ?_⟩
     rw [← map_add]
     simp
-set_option maxHeartbeats 800000 in
 private theorem localDiffeomorphSliceHessian {n : ℕ} {M : Type*} [TopologicalSpace M]
     [ChartedSpace (Rn n) M] [IsManifold 𝓘(ℝ, Rn n) ∞ M]
     {C : CompactSubmanifold n M} {f : M → ℝ}
@@ -1813,7 +1703,7 @@ private theorem localDiffeomorphSliceHessian {n : ℕ} {M : Type*} [TopologicalS
   have hgs := hg.contMDiffAt.comp (0 : F) hright.contMDiffAt
   have hs : ContDiffAt ℝ ∞ s 0 := (hsa.comp (0 : F) hgs).contDiffAt
   have hD : fderiv ℝ s 0 = L.toContinuousLinearMap.comp
-      (ContinuousLinearMap.inr ℝ (Rn C.dim) F) := by
+      (inr ℝ (Rn C.dim) F) := by
     rw [← mfderiv_eq_fderiv]
     change mfderiv 𝓘(ℝ, F) 𝓘(ℝ, Rn n) (a ∘ (g ∘ fun v : F => (c, v))) 0 = _
     rw [mfderiv_comp (0 : F) (hsa.mdifferentiableAt (by simp)) (hgs.mdifferentiableAt (by simp))]
@@ -1826,10 +1716,10 @@ private theorem localDiffeomorphSliceHessian {n : ℕ} {M : Type*} [TopologicalS
     rw [mfderiv_prod_right] at hd
     rw [show (g ∘ fun v : F => (c,v)) 0 = g (c,0) from rfl, hId, hd]
     change (ContinuousLinearMap.id ℝ (Rn n)).comp
-      (L.toContinuousLinearMap.comp (ContinuousLinearMap.inr ℝ (Rn C.dim) F)) = _
-    exact ContinuousLinearMap.id_comp _
+      (L.toContinuousLinearMap.comp (inr ℝ (Rn C.dim) F)) = _
+    exact id_comp _
   have hT : mfderiv 𝓘(ℝ, Rn C.dim) 𝓘(ℝ, Rn n) C.incl c =
-      L.toContinuousLinearMap.comp (ContinuousLinearMap.inl ℝ (Rn C.dim) F) := by
+      L.toContinuousLinearMap.comp (inl ℝ (Rn C.dim) F) := by
     rw [← Filter.EventuallyEq.mfderiv_eq (I := 𝓘(ℝ, Rn C.dim)) (I' := 𝓘(ℝ, Rn n)) hi]
     change mfderiv 𝓘(ℝ, Rn C.dim) 𝓘(ℝ, Rn n) (g ∘ fun x : C.carrier => (x, (0 : F))) c = _
     rw [mfderiv_comp c (hg.mdifferentiableAt (by simp)) (hleft.mdifferentiableAt (by simp)),
@@ -1844,7 +1734,7 @@ private theorem localDiffeomorphSliceHessian {n : ℕ} {M : Type*} [TopologicalS
   constructor
   · rw [he.fderiv_eq, fderiv_comp _ (hp'.differentiableAt (by simp))
       (hs.differentiableAt (by simp)), hp0']
-    exact ContinuousLinearMap.zero_comp _
+    exact zero_comp _
   · rw [he.fderiv.fderiv_eq, hessianAtCriticalComp hp' hs hp0', hs0, hD]
     apply hessianComplementInvertible _ _ hsym
     · intro u v huv
@@ -1995,7 +1885,7 @@ private theorem smallRadialBundle [CompactSpace X] :
     change Q z.1 (radialClamp d (z.2 : V)) = radialClamp d z.2 ↔ _
     unfold radialClamp
     rw [map_smul]
-    exact (smul_right_injective V (inv_ne_zero (Real.sqrt_pos.mpr (radialDenom_pos _)).ne')).eq_iff
+    exact (smul_right_injective V (inv_ne_zero (sqrt_pos.mpr (radialDenom_pos _)).ne')).eq_iff
   let e := restrictToProjectorBundle Q hQ hidem hrank R hpres
   have hs : e.source = univ := by
     change bundleEmbed Q ⁻¹' R.source = univ
@@ -2103,7 +1993,7 @@ private theorem stabilizeForm_invertible {V F : Type*} [NormedAddCommGroup V]
     rw [← hy]
     exact hq y
   have hk : (stabilizeForm q A).ker = ⊥ := by
-    rw [LinearMap.ker_eq_bot']
+    rw [ker_eq_bot']
     intro u hu
     have hvan (w : V) : stabilizeForm q A u w = 0 :=
       congrArg (fun L : V →L[ℝ] ℝ => L w) hu
@@ -2116,15 +2006,15 @@ private theorem stabilizeForm_invertible {V F : Type*} [NormedAddCommGroup V]
       ext w
       have hw := hvan (S w : V)
       rw [stabilizeForm_apply, hfix, hd, innerSL_apply_apply, inner_zero_left, add_zero] at hw
-      simpa [ContinuousLinearMap.bilinearComp_apply, z] using hw
+      simpa [bilinearComp_apply, z] using hw
     have hz : S.symm z = 0 := hA.injective (he.trans (map_zero _).symm)
     have hzero : q u = 0 := by
       simpa [z] using congrArg (fun w : F => (S w : V)) hz
     rwa [hzero, sub_zero] at hd
   have hr : (stabilizeForm q A).range = ⊤ := by
-    apply LinearMap.range_eq_top.mpr
+    apply range_eq_top.mpr
     apply (LinearMap.injective_iff_surjective_of_finrank_eq_finrank ?_).mp
-    · exact LinearMap.ker_eq_bot.mp hk
+    · exact ker_eq_bot.mp hk
     · rw [← Subspace.dual_finrank_eq (K := ℝ) (V := V)]
       exact (LinearMap.toContinuousLinearMap (𝕜 := ℝ) (E := V) (F' := ℝ)).finrank_eq
   exact ⟨ContinuousLinearEquiv.ofBijective _ hk hr, rfl⟩
@@ -2141,7 +2031,7 @@ private theorem smoothStabilizeForm {E H X V : Type*} [NormedAddCommGroup E]
       (hq : ContMDiff I 𝓘(ℝ, V →L[ℝ] V) ∞ q) :
       ContMDiff I 𝓘(ℝ, V →L[ℝ] V →L[ℝ] ℝ) ∞ (fun x => (a x).bilinearComp (q x) (q x)) := by
     let F := V →L[ℝ] V →L[ℝ] ℝ
-    let fl : F →L[ℝ] F := ContinuousLinearMap.flipₗᵢ ℝ V V ℝ
+    let fl : F →L[ℝ] F := flipₗᵢ ℝ V V ℝ
     have hf : ContMDiff 𝓘(ℝ, F) 𝓘(ℝ, F) ∞ fl := fl.contDiff.contMDiff
     have h := hf.comp (((hf.comp (ha.clm_comp hq))).clm_comp hq)
     exact h
@@ -2182,8 +2072,8 @@ private theorem smoothCongruenceOnManifold {B U X E : Type*}
   have ht : Tendsto R (𝓝 x) (𝓝 (1 : E →L[ℝ] E)) := hRx ▸ hRs.continuousAt
   have hu : Tendsto P (𝓝 x) (𝓝 (1 : E →L[ℝ] E)) := hPx ▸ hPs.continuousAt
   have hnear : ∀ᶠ z in 𝓝 x, ‖P z - 1‖ < 1 :=
-    (hu.eventually (Metric.ball_mem_nhds (1 : E →L[ℝ] E) zero_lt_one)).mono fun _ hz =>
-      by simpa [Metric.mem_ball, dist_eq_norm] using hz
+    (hu.eventually (ball_mem_nhds (1 : E →L[ℝ] E) zero_lt_one)).mono fun _ hz =>
+      by simpa [mem_ball, dist_eq_norm] using hz
   have hinv : ∀ᶠ z in 𝓝 x, (H z).IsInvertible :=
     hH.continuousAt.eventually (ContinuousLinearEquiv.isOpen.mem_nhds hInv)
   refine ⟨hPs, hPx, ?_⟩
@@ -2372,10 +2262,8 @@ private theorem ambientMorseDiffeomorph {B X V : Type*} [NormedAddCommGroup B]
     rw [← he']
     exact ⟨rfl, interior_subset (s := S) hz'.2⟩
 
-
 open ProjectorBundle
 
-set_option maxHeartbeats 2000000 in
 theorem OMA.solution : type_of% @OMA.S_mo_447186.main := by
   intro n M ht hchart ht2 hcompact hsmooth f hf r C hdisjoint hcritical hessian i hconnected hzero
   letI := (C i).smooth
@@ -2449,7 +2337,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_447186.main := by
     change fderiv ℝ (f ∘ l) 0 = 0
     rw [← mfderiv_eq_fderiv, mfderiv_comp _ (hf.mdifferentiableAt (by simp))
       (hl.mdifferentiableAt (by simp)), hl0, hcrit]
-    exact ContinuousLinearMap.zero_comp _
+    exact zero_comp _
   have hnormal (x : X) :
       let S := frame Q hR x x
       ((fiberTaylor G x 0).bilinearComp S S).IsInvertible := by
@@ -2484,7 +2372,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_447186.main := by
     change ((fiberTaylor G x 0).bilinearComp S S).IsInvertible
     rw [fiberTaylor_zero]
     let c := ContinuousLinearEquiv.smulLeft (R₁ := ℝ) (M₁ := F →L[ℝ] ℝ)
-      (Units.mk0 (1 / 2 : ℝ) (by norm_num))
+      (mk0 (1 / 2 : ℝ) (by norm_num))
     refine ⟨L.trans c, ?_⟩
     apply ContinuousLinearMap.ext
     intro v

@@ -1,7 +1,6 @@
 import OMAReductions.R_Erdos142_erdos_142_variants_lower_R99_H1_R3_H1_R2_H1_R1
 
 -- Step Erdos142.erdos_142.variants.lower.R99.H1.R3.H1.R2.H1.R1.H2: hypothesis H2 of reduction Erdos142.erdos_142.variants.lower.R99.H1.R3.H1.R2.H1.R1
--- Credit: @MatEE404
 -- H2 := if every q-colouring of [0, M) has a monochromatic k-AP, then every q-colouring of Z/N
 -- (N large in terms of M) has at least N monochromatic k-APs (p1, p2), p2 != 0, mod N.
 -- Proof: for x < N and 1 <= y <= M^2, colour i -> c((x + i y) mod N) to get a, d; the pair
@@ -17,12 +16,12 @@ lemma count_copies (k M N q : ℕ) (hk : 3 ≤ k) (hM : 0 < M) (hN : 4 * M ^ 3 �
     (h : ∀ b : ℕ → Fin q, ∃ a d : ℕ, 0 < d ∧ a + (k - 1) * d < M ∧
       ∀ j : Fin k, b (a + j.val * d) = b a)
     (c : ℕ → Fin q) :
-    N ≤ (((Finset.range N) ×ˢ (Finset.range N)).filter fun p =>
+    N ≤ (((range N) ×ˢ (range N)).filter fun p =>
         p.2 ≠ 0 ∧ ∀ j : Fin k, c ((p.1 + j.val * p.2) % N) = c p.1).card := by
   choose A D hD hAD hmono using h
-  set T := ((Finset.range N) ×ˢ (Finset.range N)).filter fun p =>
+  set T := ((range N) ×ˢ (range N)).filter fun p =>
         p.2 ≠ 0 ∧ ∀ j : Fin k, c ((p.1 + j.val * p.2) % N) = c p.1 with hT
-  set s := (Finset.range N) ×ˢ (Finset.Icc 1 (M ^ 2)) with hs
+  set s := (range N) ×ˢ (Finset.Icc 1 (M ^ 2)) with hs
   have hN0 : 0 < N := by
     have : 0 < M ^ 3 := by positivity
     omega
@@ -40,9 +39,8 @@ lemma count_copies (k M N q : ℕ) (hk : 3 ≤ k) (hM : 0 < M) (hN : 4 * M ^ 3 �
     ((xy.1 + A (colAt c N xy) * xy.2) % N, D (colAt c N xy) * xy.2)
   have hmaps : ∀ xy ∈ s, Φ xy ∈ T := by
     rintro ⟨x, y⟩ hxy
-    obtain ⟨hx, hy⟩ := mem_product.mp hxy
-    have hy1 := (mem_Icc.mp hy).1
-    have hy2 := (mem_Icc.mp hy).2
+    obtain ⟨hx, hy⟩ := mem_product.1 hxy
+    obtain ⟨hy1, hy2⟩ := mem_Icc.1 hy
     have hd := hD (colAt c N (x, y))
     have hdm := hdM (x, y)
     rw [hT, mem_filter, mem_product, mem_range, mem_range]
@@ -53,8 +51,7 @@ lemma count_copies (k M N q : ℕ) (hk : 3 ≤ k) (hM : 0 < M) (hN : 4 * M ^ 3 �
       have h4 : (D (colAt c N (x, y)) + 1) * y = D (colAt c N (x, y)) * y + y := by ring
       show D (colAt c N (x, y)) * y < N
       omega
-    · show D (colAt c N (x, y)) * y ≠ 0
-      exact Nat.mul_ne_zero (by omega) (by omega)
+    · exact Nat.mul_ne_zero (by omega) (by omega)
     · intro j
       show c (((x + A (colAt c N (x, y)) * y) % N + j.val * (D (colAt c N (x, y)) * y)) % N)
         = c ((x + A (colAt c N (x, y)) * y) % N)
@@ -66,12 +63,11 @@ lemma count_copies (k M N q : ℕ) (hk : 3 ≤ k) (hM : 0 < M) (hN : 4 * M ^ 3 �
       ring
   have hfib : ∀ p ∈ s.image Φ, (s.filter fun xy => Φ xy = p).card ≤ M ^ 2 := by
     intro p _
-    calc (s.filter fun xy => Φ xy = p).card ≤ ((Finset.range M) ×ˢ (Finset.range M)).card := by
+    calc (s.filter fun xy => Φ xy = p).card ≤ ((range M) ×ˢ (range M)).card := by
           apply card_le_card_of_injOn (fun xy => (A (colAt c N xy), D (colAt c N xy)))
-          · intro xy _
-            exact mem_product.mpr ⟨mem_range.mpr (haM xy), mem_range.mpr (hdM xy)⟩
+          · exact fun xy _ => mem_product.2 ⟨mem_range.2 (haM xy), mem_range.2 (hdM xy)⟩
           · rintro ⟨x, y⟩ hxy ⟨x', y'⟩ hxy' he
-            simp only [Finset.mem_coe, mem_filter] at hxy hxy'
+            simp only [mem_coe, mem_filter] at hxy hxy'
             have hpp : Φ (x, y) = Φ (x', y') := hxy.2.trans hxy'.2.symm
             simp only [Prod.mk.injEq] at he
             have e1 : (x + A (colAt c N (x, y)) * y) % N
@@ -82,19 +78,15 @@ lemma count_copies (k M N q : ℕ) (hk : 3 ≤ k) (hM : 0 < M) (hN : 4 * M ^ 3 �
             have hyy : y = y' := Nat.eq_of_mul_eq_mul_left (hD _) e2
             rw [← he.1, ← hyy] at e1
             have hxx : x % N = x' % N := Nat.ModEq.add_right_cancel' _ e1
-            rw [Nat.mod_eq_of_lt (mem_range.mp (mem_product.mp hxy.1).1),
-              Nat.mod_eq_of_lt (mem_range.mp (mem_product.mp hxy'.1).1)] at hxx
+            rw [Nat.mod_eq_of_lt (mem_range.1 (mem_product.1 hxy.1).1),
+              Nat.mod_eq_of_lt (mem_range.1 (mem_product.1 hxy'.1).1)] at hxx
             exact Prod.ext hxx hyy
       _ = M ^ 2 := by simp [sq]
-  have hcard := card_le_mul_card_image s (M ^ 2) hfib
-  have himg : s.image Φ ⊆ T := by
-    intro p hp
-    obtain ⟨xy, hxy, rfl⟩ := mem_image.mp hp
-    exact hmaps xy hxy
+  have himg : s.image Φ ⊆ T := image_subset_iff.2 hmaps
   have hsc : s.card = N * M ^ 2 := by simp [hs, card_product]
   have hfin : M ^ 2 * N ≤ M ^ 2 * T.card := by
     rw [mul_comm, ← hsc]
-    exact hcard.trans (Nat.mul_le_mul_left _ (card_le_card himg))
+    exact (card_le_mul_card_image s (M ^ 2) hfib).trans (Nat.mul_le_mul_left _ (card_le_card himg))
   exact Nat.le_of_mul_le_mul_left hfin (by positivity)
 
 theorem OMA.solution : OMA.R_Erdos142_erdos_142_variants_lower_R99_H1_R3_H1_R2_H1_R1.H2 := by

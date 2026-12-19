@@ -1,21 +1,18 @@
 import OMAReductions.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H3_R1_H2_R1_H1_R3_H1_R1_H3_R2
 import Mathlib
+open Finset
 
 lemma OMA_pud_pow_two_subset (v : ℕ) : Erdos1052.properUnitaryDivisors (2 ^ v) ⊆ {1} := by
   intro d hd
-  simp only [Erdos1052.properUnitaryDivisors, Finset.mem_filter, Finset.mem_Ico] at hd
+  simp only [Erdos1052.properUnitaryDivisors, mem_filter, mem_Ico] at hd
   obtain ⟨⟨_, hlt⟩, hdvd, hcop⟩ := hd
   obtain ⟨i, hi, rfl⟩ := (Nat.dvd_prime_pow Nat.prime_two).1 hdvd
   have hiv : i < v := (Nat.pow_lt_pow_iff_right (by norm_num)).1 hlt
-  rw [Finset.mem_singleton]
-  rcases Nat.eq_zero_or_pos i with h0 | hpos
-  · subst h0
-    simp
+  rcases Nat.eq_zero_or_pos i with rfl | hpos
+  · simp
   · exfalso
     rw [Nat.pow_div hi (by norm_num)] at hcop
-    have h2a : 2 ∣ 2 ^ i := dvd_pow_self 2 hpos.ne'
-    have h2b : 2 ∣ 2 ^ (v - i) := dvd_pow_self 2 (by omega)
-    exact Nat.not_coprime_of_dvd_of_dvd (by norm_num) h2a h2b hcop
+    exact Nat.not_coprime_of_dvd_of_dvd (by norm_num) (dvd_pow_self 2 hpos.ne') (dvd_pow_self 2 (by omega)) hcop
 
 theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H3_R1_H2_R1_H1_R3_H1_R1_H3_R2.H3 := by
   intro n hn
@@ -36,8 +33,8 @@ theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H3_R1_H2_R1_H1_
     have hsub := OMA_pud_pow_two_subset (padicValNat 2 n)
     rw [← hm] at hsub
     have hle : ∑ i ∈ Erdos1052.properUnitaryDivisors n, i ≤ ∑ i ∈ ({1} : Finset ℕ), i :=
-      Finset.sum_le_sum_of_subset hsub
-    rw [hsum, Finset.sum_singleton] at hle
+      sum_le_sum_of_subset hsub
+    rw [hsum, sum_singleton] at hle
     have hn1 : n = 1 := by omega
     subst hn1
     simp [Erdos1052.properUnitaryDivisors] at hsum
