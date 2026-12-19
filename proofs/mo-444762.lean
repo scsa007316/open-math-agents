@@ -1,31 +1,33 @@
 import OMAStatements.S_mo_444762
 import Mathlib.Order.Interval.Finset.Nat
+open Nat (fib fib_add_two fib_mono fib_pos)
+open Finset (Ico image_congr image_image image_singleton image_union mem_Ico mem_image mem_image_of_mem mem_singleton mem_union)
 
 namespace MO444762
 
 open OMA.S_mo_444762
 
-private def B (k : ℕ) : Finset ℕ := Finset.Ico (Nat.fib (k + 1)) (Nat.fib (k + 2))
+private def B (k : ℕ) : Finset ℕ := Ico (fib (k + 1)) (fib (k + 2))
 
 private def f (n : ℕ) : ℕ := permutation n - auxiliary n
 
 private def D (k : ℕ) : Finset ℕ := (B k).image f
 
 private lemma fib_eq_add {m : ℕ} (hm : 2 ≤ m) :
-    Nat.fib m = Nat.fib (m - 2) + Nat.fib (m - 1) := by
-  have h : Nat.fib ((m - 2) + 2) = Nat.fib (m - 2) + Nat.fib ((m - 2) + 1) := Nat.fib_add_two
+    fib m = fib (m - 2) + fib (m - 1) := by
+  have h : fib ((m - 2) + 2) = fib (m - 2) + fib ((m - 2) + 1) := fib_add_two
   have h1 : (m - 2) + 2 = m := by omega
   have h2 : (m - 2) + 1 = m - 1 := by omega
   rwa [h1, h2] at h
 
-private lemma le_fib_succ : ∀ k : ℕ, k ≤ Nat.fib (k + 1)
+private lemma le_fib_succ : ∀ k : ℕ, k ≤ fib (k + 1)
   | 0 => by decide
   | 1 => by decide
   | k + 2 => by
-    have ih : k + 1 ≤ Nat.fib (k + 2) := le_fib_succ (k + 1)
-    have hpos : 0 < Nat.fib (k + 1) := Nat.fib_pos.mpr (by omega)
-    have hadd : Nat.fib (k + 3) = Nat.fib (k + 1) + Nat.fib (k + 2) := Nat.fib_add_two
-    change k + 2 ≤ Nat.fib (k + 3)
+    have ih : k + 1 ≤ fib (k + 2) := le_fib_succ (k + 1)
+    have hpos : 0 < fib (k + 1) := fib_pos.mpr (by omega)
+    have hadd : fib (k + 3) = fib (k + 1) + fib (k + 2) := fib_add_two
+    change k + 2 ≤ fib (k + 3)
     omega
 
 private lemma idx_zero : idx 0 = 0 := by
@@ -34,36 +36,36 @@ private lemma idx_zero : idx 0 = 0 := by
 private lemma idx_pos {n : ℕ} (hn : 1 ≤ n) : 1 ≤ idx n :=
   Nat.le_findGreatest (m := 1) hn (by simpa using hn)
 
-private lemma fib_idx_succ_le {n : ℕ} (hn : 1 ≤ n) : Nat.fib (idx n + 1) ≤ n :=
-  Nat.findGreatest_spec (P := fun k => Nat.fib (k + 1) ≤ n) (m := 1) hn (by simpa using hn)
+private lemma fib_idx_succ_le {n : ℕ} (hn : 1 ≤ n) : fib (idx n + 1) ≤ n :=
+  Nat.findGreatest_spec (P := fun k => fib (k + 1) ≤ n) (m := 1) hn (by simpa using hn)
 
-private lemma lt_fib_idx_add_two (n : ℕ) : n < Nat.fib (idx n + 2) := by
+private lemma lt_fib_idx_add_two (n : ℕ) : n < fib (idx n + 2) := by
   by_contra h
-  have h' : Nat.fib (idx n + 2) ≤ n := Nat.le_of_not_lt h
+  have h' : fib (idx n + 2) ≤ n := Nat.le_of_not_lt h
   have hle : idx n + 1 ≤ n := le_trans (le_fib_succ (idx n + 1)) h'
   have hge : idx n + 1 ≤ idx n := Nat.le_findGreatest (m := idx n + 1) hle h'
   omega
 
 private lemma mem_B_idx {n : ℕ} (hn : 1 ≤ n) : n ∈ B (idx n) :=
-  Finset.mem_Ico.mpr ⟨fib_idx_succ_le hn, lt_fib_idx_add_two n⟩
+  mem_Ico.mpr ⟨fib_idx_succ_le hn, lt_fib_idx_add_two n⟩
 
 private lemma idx_eq_of_bounds {k n : ℕ} (hk : 1 ≤ k)
-    (h1 : Nat.fib (k + 1) ≤ n) (h2 : n < Nat.fib (k + 2)) : idx n = k := by
+    (h1 : fib (k + 1) ≤ n) (h2 : n < fib (k + 2)) : idx n = k := by
   have hk_le_n : k ≤ n := le_trans (le_fib_succ k) h1
   have hge : k ≤ idx n := Nat.le_findGreatest (m := k) hk_le_n h1
   have hn : 1 ≤ n := by
-    have hp : 0 < Nat.fib (k + 1) := Nat.fib_pos.mpr (by omega)
+    have hp : 0 < fib (k + 1) := fib_pos.mpr (by omega)
     omega
   have hle : idx n ≤ k := by
     by_contra hlt
     have hm : k + 2 ≤ idx n + 1 := by omega
-    have hfm : Nat.fib (k + 2) ≤ Nat.fib (idx n + 1) := Nat.fib_mono hm
-    have hfn : Nat.fib (idx n + 1) ≤ n := fib_idx_succ_le hn
+    have hfm : fib (k + 2) ≤ fib (idx n + 1) := fib_mono hm
+    have hfn : fib (idx n + 1) ≤ n := fib_idx_succ_le hn
     omega
   omega
 
 private lemma idx_eq_of_mem_B {k n : ℕ} (hk : 1 ≤ k) (hn : n ∈ B k) : idx n = k := by
-  rw [B, Finset.mem_Ico] at hn
+  rw [B, mem_Ico] at hn
   exact idx_eq_of_bounds hk hn.1 hn.2
 
 private lemma auxiliary_zero : auxiliary 0 = 0 := by
@@ -80,8 +82,8 @@ private lemma idx_8 : idx 8 = 5 := idx_eq_of_bounds (by omega) (by decide) (by d
 private lemma idx_9 : idx 9 = 5 := idx_eq_of_bounds (by omega) (by decide) (by decide)
 
 private lemma fib_vals :
-    Nat.fib 0 = 0 ∧ Nat.fib 1 = 1 ∧ Nat.fib 2 = 1 ∧ Nat.fib 3 = 2 ∧
-    Nat.fib 4 = 3 ∧ Nat.fib 5 = 5 ∧ Nat.fib 6 = 8 ∧ Nat.fib 7 = 13 := by
+    fib 0 = 0 ∧ fib 1 = 1 ∧ fib 2 = 1 ∧ fib 3 = 2 ∧
+    fib 4 = 3 ∧ fib 5 = 5 ∧ fib 6 = 8 ∧ fib 7 = 13 := by
   decide
 
 private lemma aux_1 : auxiliary 1 = 0 := by
@@ -138,61 +140,61 @@ private lemma f_3 : f 3 = 2 := by simp [f, perm_3, aux_3]
 private lemma f_4 : f 4 = 4 := by simp [f, perm_4, aux_4]
 
 private lemma image_add_Ico (a b c : ℕ) :
-    (Finset.Ico a b).image (· + c) = Finset.Ico (a + c) (b + c) := by
+    (Ico a b).image (· + c) = Ico (a + c) (b + c) := by
   ext x
-  simp only [Finset.mem_image, Finset.mem_Ico]
+  simp only [mem_image, mem_Ico]
   constructor
   · rintro ⟨y, ⟨h1, h2⟩, rfl⟩; omega
   · rintro ⟨h1, h2⟩; exact ⟨x - c, ⟨by omega, by omega⟩, by omega⟩
 
 private lemma Ico_union_Ico {a b c : ℕ} (hab : a ≤ b) (hbc : b ≤ c) :
-    Finset.Ico a b ∪ Finset.Ico b c = Finset.Ico a c := by
+    Ico a b ∪ Ico b c = Ico a c := by
   ext x
-  simp only [Finset.mem_union, Finset.mem_Ico]
+  simp only [mem_union, mem_Ico]
   omega
 
 private lemma image_add_image_add (S : Finset ℕ) (a b : ℕ) :
     (S.image (· + a)).image (· + b) = S.image (· + (a + b)) := by
   ext x
-  simp only [Finset.mem_image]
+  simp only [mem_image]
   constructor
   · rintro ⟨_, ⟨y, hy, rfl⟩, rfl⟩; exact ⟨y, hy, by omega⟩
   · rintro ⟨y, hy, rfl⟩; exact ⟨y + a, ⟨y, hy, rfl⟩, by omega⟩
 
-private lemma step_case1 {k s : ℕ} (hk : 4 ≤ k) (hs : s < Nat.fib (k - 2)) :
-    auxiliary (s + Nat.fib (k + 1)) = Nat.fib (k - 1) ∧
-    permutation (s + Nat.fib (k + 1)) = permutation s + Nat.fib (k + 1) ∧
-    auxiliary (s + Nat.fib (k + 1)) ≤ permutation (s + Nat.fib (k + 1)) ∧
-    f (s + Nat.fib (k + 1)) = permutation s + Nat.fib k := by
-  have hf2 : Nat.fib (k + 2) = Nat.fib k + Nat.fib (k + 1) := Nat.fib_add_two
-  have hf1 : Nat.fib (k + 1) = Nat.fib (k - 1) + Nat.fib k := fib_eq_add (by omega)
-  have hf0 : Nat.fib k = Nat.fib (k - 2) + Nat.fib (k - 1) := fib_eq_add (by omega)
-  have hfm1 : Nat.fib (k - 1) = Nat.fib (k - 3) + Nat.fib (k - 2) := fib_eq_add (by omega)
-  have hp3 : 0 < Nat.fib (k - 3) := Nat.fib_pos.mpr (by omega)
-  have hpos1 : 0 < Nat.fib (k + 1) := Nat.fib_pos.mpr (by omega)
-  have hidx : idx (s + Nat.fib (k + 1)) = k :=
+private lemma step_case1 {k s : ℕ} (hk : 4 ≤ k) (hs : s < fib (k - 2)) :
+    auxiliary (s + fib (k + 1)) = fib (k - 1) ∧
+    permutation (s + fib (k + 1)) = permutation s + fib (k + 1) ∧
+    auxiliary (s + fib (k + 1)) ≤ permutation (s + fib (k + 1)) ∧
+    f (s + fib (k + 1)) = permutation s + fib k := by
+  have hf2 : fib (k + 2) = fib k + fib (k + 1) := fib_add_two
+  have hf1 : fib (k + 1) = fib (k - 1) + fib k := fib_eq_add (by omega)
+  have hf0 : fib k = fib (k - 2) + fib (k - 1) := fib_eq_add (by omega)
+  have hfm1 : fib (k - 1) = fib (k - 3) + fib (k - 2) := fib_eq_add (by omega)
+  have hp3 : 0 < fib (k - 3) := fib_pos.mpr (by omega)
+  have hpos1 : 0 < fib (k + 1) := fib_pos.mpr (by omega)
+  have hidx : idx (s + fib (k + 1)) = k :=
     idx_eq_of_bounds (by omega) (by omega) (by omega)
-  have hne : s + Nat.fib (k + 1) ≠ 0 := by omega
-  have haux : auxiliary (s + Nat.fib (k + 1)) = Nat.fib (k - 1) := by
+  have hne : s + fib (k + 1) ≠ 0 := by omega
+  have haux : auxiliary (s + fib (k + 1)) = fib (k - 1) := by
     rw [auxiliary]
     simp only [hne, ↓reduceDIte, hidx]
-    have hp_eq : s + Nat.fib (k + 1) - Nat.fib k = s + Nat.fib (k - 1) := by omega
+    have hp_eq : s + fib (k + 1) - fib k = s + fib (k - 1) := by omega
     rw [hp_eq]
-    have hlt1 : s + Nat.fib (k - 1) < 2 * Nat.fib (k - 1) := by omega
-    have hlt2 : s + Nat.fib (k - 1) < Nat.fib k := by omega
+    have hlt1 : s + fib (k - 1) < 2 * fib (k - 1) := by omega
+    have hlt2 : s + fib (k - 1) < fib k := by omega
     simp [hlt1, hlt2]
-  have hperm : permutation (s + Nat.fib (k + 1)) = permutation s + Nat.fib (k + 1) := by
+  have hperm : permutation (s + fib (k + 1)) = permutation s + fib (k + 1) := by
     rw [permutation]
     simp only [hne, ↓reduceDIte, hidx, Nat.add_sub_cancel]
     by_cases hs0 : s = 0
     · subst hs0
       simp [permutation_zero]
     · have hs_pos : 1 ≤ s := by omega
-      have hfs : Nat.fib (idx s + 1) ≤ s := fib_idx_succ_le hs_pos
+      have hfs : fib (idx s + 1) ≤ s := fib_idx_succ_le hs_pos
       have ht : idx s + 3 < k := by
         by_contra hge
         have hm : k - 2 ≤ idx s + 1 := by omega
-        have hfm : Nat.fib (k - 2) ≤ Nat.fib (idx s + 1) := Nat.fib_mono hm
+        have hfm : fib (k - 2) ≤ fib (idx s + 1) := fib_mono hm
         omega
       have ht2 : k ≠ idx s + 2 := by omega
       have ht3 : k ≠ idx s + 3 := by omega
@@ -203,20 +205,20 @@ private lemma step_case1 {k s : ℕ} (hk : 4 ≤ k) (hs : s < Nat.fib (k - 2)) :
   · simp only [f, haux, hperm]; omega
 
 private lemma step_case2 {k s : ℕ} (hk : 4 ≤ k)
-    (hs1 : Nat.fib (k - 2) ≤ s) (hs2 : s < Nat.fib (k - 1))
-    (haux_le : auxiliary s ≤ permutation s) (hperm_lt : permutation s < Nat.fib (k - 1)) :
-    auxiliary (s + Nat.fib (k + 1)) = Nat.fib k - auxiliary s ∧
-    permutation (s + Nat.fib (k + 1)) = f s + (Nat.fib (k - 2) + Nat.fib (k + 1)) ∧
-    auxiliary (s + Nat.fib (k + 1)) ≤ permutation (s + Nat.fib (k + 1)) ∧
-    f (s + Nat.fib (k + 1)) = permutation s + Nat.fib k := by
-  have hf2 : Nat.fib (k + 2) = Nat.fib k + Nat.fib (k + 1) := Nat.fib_add_two
-  have hf1 : Nat.fib (k + 1) = Nat.fib (k - 1) + Nat.fib k := fib_eq_add (by omega)
-  have hf0 : Nat.fib k = Nat.fib (k - 2) + Nat.fib (k - 1) := fib_eq_add (by omega)
-  have hp2 : 0 < Nat.fib (k - 2) := Nat.fib_pos.mpr (by omega)
-  have hpos1 : 0 < Nat.fib (k + 1) := Nat.fib_pos.mpr (by omega)
-  have hidx : idx (s + Nat.fib (k + 1)) = k :=
+    (hs1 : fib (k - 2) ≤ s) (hs2 : s < fib (k - 1))
+    (haux_le : auxiliary s ≤ permutation s) (hperm_lt : permutation s < fib (k - 1)) :
+    auxiliary (s + fib (k + 1)) = fib k - auxiliary s ∧
+    permutation (s + fib (k + 1)) = f s + (fib (k - 2) + fib (k + 1)) ∧
+    auxiliary (s + fib (k + 1)) ≤ permutation (s + fib (k + 1)) ∧
+    f (s + fib (k + 1)) = permutation s + fib k := by
+  have hf2 : fib (k + 2) = fib k + fib (k + 1) := fib_add_two
+  have hf1 : fib (k + 1) = fib (k - 1) + fib k := fib_eq_add (by omega)
+  have hf0 : fib k = fib (k - 2) + fib (k - 1) := fib_eq_add (by omega)
+  have hp2 : 0 < fib (k - 2) := fib_pos.mpr (by omega)
+  have hpos1 : 0 < fib (k + 1) := fib_pos.mpr (by omega)
+  have hidx : idx (s + fib (k + 1)) = k :=
     idx_eq_of_bounds (by omega) (by omega) (by omega)
-  have hne : s + Nat.fib (k + 1) ≠ 0 := by omega
+  have hne : s + fib (k + 1) ≠ 0 := by omega
   have hidxs : idx s = k - 3 := by
     apply idx_eq_of_bounds (by omega)
     · have : (k - 3) + 1 = k - 2 := by omega
@@ -224,16 +226,16 @@ private lemma step_case2 {k s : ℕ} (hk : 4 ≤ k)
     · have : (k - 3) + 2 = k - 1 := by omega
       rwa [this]
   have hs0 : s ≠ 0 := by omega
-  have haux : auxiliary (s + Nat.fib (k + 1)) = Nat.fib k - auxiliary s := by
+  have haux : auxiliary (s + fib (k + 1)) = fib k - auxiliary s := by
     rw [auxiliary]
     simp only [hne, ↓reduceDIte, hidx]
-    have hp_eq : s + Nat.fib (k + 1) - Nat.fib k = s + Nat.fib (k - 1) := by omega
+    have hp_eq : s + fib (k + 1) - fib k = s + fib (k - 1) := by omega
     rw [hp_eq]
-    have hlt1 : s + Nat.fib (k - 1) < 2 * Nat.fib (k - 1) := by omega
-    have hnlt2 : ¬ (s + Nat.fib (k - 1) < Nat.fib k) := by omega
-    have hsub : s + Nat.fib (k - 1) - Nat.fib (k - 1) = s := Nat.add_sub_cancel s _
+    have hlt1 : s + fib (k - 1) < 2 * fib (k - 1) := by omega
+    have hnlt2 : ¬ (s + fib (k - 1) < fib k) := by omega
+    have hsub : s + fib (k - 1) - fib (k - 1) = s := Nat.add_sub_cancel s _
     simp [hlt1, hnlt2, hsub]
-  have hperm : permutation (s + Nat.fib (k + 1)) = f s + (Nat.fib (k - 2) + Nat.fib (k + 1)) := by
+  have hperm : permutation (s + fib (k + 1)) = f s + (fib (k - 2) + fib (k + 1)) := by
     rw [permutation]
     simp only [hne, ↓reduceDIte, hidx, Nat.add_sub_cancel, hs0, ↓reduceIte, hidxs]
     have hk2 : k ≠ (k - 3) + 2 := by omega
@@ -249,18 +251,18 @@ private lemma step_case2 {k s : ℕ} (hk : 4 ≤ k)
     omega
 
 private lemma step_case3 {k s : ℕ} (hk : 4 ≤ k)
-    (hs1 : Nat.fib (k - 1) ≤ s) (hs2 : s < Nat.fib k) :
-    auxiliary (s + Nat.fib (k + 1)) = 0 ∧
-    permutation (s + Nat.fib (k + 1)) = f s + Nat.fib (k + 1) ∧
-    auxiliary (s + Nat.fib (k + 1)) ≤ permutation (s + Nat.fib (k + 1)) ∧
-    f (s + Nat.fib (k + 1)) = f s + Nat.fib (k + 1) := by
-  have hf2 : Nat.fib (k + 2) = Nat.fib k + Nat.fib (k + 1) := Nat.fib_add_two
-  have hf1 : Nat.fib (k + 1) = Nat.fib (k - 1) + Nat.fib k := fib_eq_add (by omega)
-  have hp1 : 0 < Nat.fib (k - 1) := Nat.fib_pos.mpr (by omega)
-  have hpos1 : 0 < Nat.fib (k + 1) := Nat.fib_pos.mpr (by omega)
-  have hidx : idx (s + Nat.fib (k + 1)) = k :=
+    (hs1 : fib (k - 1) ≤ s) (hs2 : s < fib k) :
+    auxiliary (s + fib (k + 1)) = 0 ∧
+    permutation (s + fib (k + 1)) = f s + fib (k + 1) ∧
+    auxiliary (s + fib (k + 1)) ≤ permutation (s + fib (k + 1)) ∧
+    f (s + fib (k + 1)) = f s + fib (k + 1) := by
+  have hf2 : fib (k + 2) = fib k + fib (k + 1) := fib_add_two
+  have hf1 : fib (k + 1) = fib (k - 1) + fib k := fib_eq_add (by omega)
+  have hp1 : 0 < fib (k - 1) := fib_pos.mpr (by omega)
+  have hpos1 : 0 < fib (k + 1) := fib_pos.mpr (by omega)
+  have hidx : idx (s + fib (k + 1)) = k :=
     idx_eq_of_bounds (by omega) (by omega) (by omega)
-  have hne : s + Nat.fib (k + 1) ≠ 0 := by omega
+  have hne : s + fib (k + 1) ≠ 0 := by omega
   have hidxs : idx s = k - 2 := by
     apply idx_eq_of_bounds (by omega)
     · have : (k - 2) + 1 = k - 1 := by omega
@@ -268,14 +270,14 @@ private lemma step_case3 {k s : ℕ} (hk : 4 ≤ k)
     · have : (k - 2) + 2 = k := by omega
       rwa [this]
   have hs0 : s ≠ 0 := by omega
-  have haux : auxiliary (s + Nat.fib (k + 1)) = 0 := by
+  have haux : auxiliary (s + fib (k + 1)) = 0 := by
     rw [auxiliary]
     simp only [hne, ↓reduceDIte, hidx]
-    have hp_eq : s + Nat.fib (k + 1) - Nat.fib k = s + Nat.fib (k - 1) := by omega
+    have hp_eq : s + fib (k + 1) - fib k = s + fib (k - 1) := by omega
     rw [hp_eq]
-    have hnlt : ¬ (s + Nat.fib (k - 1) < 2 * Nat.fib (k - 1)) := by omega
+    have hnlt : ¬ (s + fib (k - 1) < 2 * fib (k - 1)) := by omega
     simp [hnlt]
-  have hperm : permutation (s + Nat.fib (k + 1)) = f s + Nat.fib (k + 1) := by
+  have hperm : permutation (s + fib (k + 1)) = f s + fib (k + 1) := by
     rw [permutation]
     simp only [hne, ↓reduceDIte, hidx, Nat.add_sub_cancel, hs0, ↓reduceIte, hidxs]
     have hk2 : k = (k - 2) + 2 := by omega
@@ -289,27 +291,27 @@ private lemma step_case3 {k s : ℕ} (hk : 4 ≤ k)
 
 private lemma image_perm_Ico_zero : ∀ m : ℕ, 1 ≤ m →
     (∀ j, 1 ≤ j → j < m → (B j).image permutation = B j) →
-    (Finset.Ico 0 (Nat.fib (m + 1))).image permutation = Finset.Ico 0 (Nat.fib (m + 1))
+    (Ico 0 (fib (m + 1))).image permutation = Ico 0 (fib (m + 1))
   | 0, hm, _ => by omega
   | 1, _, _ => by
-    have h1 : Finset.Ico 0 (Nat.fib 2) = {0} := by decide
-    rw [h1, Finset.image_singleton, permutation_zero]
+    have h1 : Ico 0 (fib 2) = {0} := by decide
+    rw [h1, image_singleton, permutation_zero]
   | m + 2, _, hB => by
-    have hsplit : Finset.Ico 0 (Nat.fib (m + 3)) =
-        Finset.Ico 0 (Nat.fib (m + 2)) ∪ B (m + 1) := by
+    have hsplit : Ico 0 (fib (m + 3)) =
+        Ico 0 (fib (m + 2)) ∪ B (m + 1) := by
       rw [B]
-      exact (Ico_union_Ico (Nat.zero_le _) (Nat.fib_mono (by omega))).symm
-    rw [hsplit, Finset.image_union]
+      exact (Ico_union_Ico (Nat.zero_le _) (fib_mono (by omega))).symm
+    rw [hsplit, image_union]
     have ih := image_perm_Ico_zero (m + 1) (by omega) (fun j hj1 hj2 => hB j hj1 (by omega))
     rw [ih, hB (m + 1) (by omega) (by omega)]
 
 private def P (k : ℕ) : Prop :=
   (∀ n ∈ B k, auxiliary n ≤ permutation n) ∧
   ((B k).image permutation = B k) ∧
-  (3 ≤ k → D k = Finset.Ico (Nat.fib k) (Nat.fib (k + 1)) ∪
-      (D (k - 2)).image (· + Nat.fib (k + 1))) ∧
-  (2 ≤ k → D k ∪ (D (k - 1)).image (· + Nat.fib k) =
-      Finset.Ico (Nat.fib k) (Nat.fib (k + 2)))
+  (3 ≤ k → D k = Ico (fib k) (fib (k + 1)) ∪
+      (D (k - 2)).image (· + fib (k + 1))) ∧
+  (2 ≤ k → D k ∪ (D (k - 1)).image (· + fib k) =
+      Ico (fib k) (fib (k + 2)))
 
 private lemma B_1 : B 1 = {1} := by decide
 private lemma B_2 : B 2 = {2} := by decide
@@ -334,15 +336,15 @@ private lemma main_ind : ∀ k : ℕ, 1 ≤ k → P k := by
     | 1 =>
       refine ⟨?_, ?_, fun h => by omega, fun h => by omega⟩
       · intro n hn
-        rw [B_1, Finset.mem_singleton] at hn
+        rw [B_1, mem_singleton] at hn
         subst hn; simp [aux_1, perm_1]
-      · rw [B_1, Finset.image_singleton, perm_1]
+      · rw [B_1, image_singleton, perm_1]
     | 2 =>
       refine ⟨?_, ?_, fun h => by omega, ?_⟩
       · intro n hn
-        rw [B_2, Finset.mem_singleton] at hn
+        rw [B_2, mem_singleton] at hn
         subst hn; simp [aux_2, perm_2]
-      · rw [B_2, Finset.image_singleton, perm_2]
+      · rw [B_2, image_singleton, perm_2]
       · intro _
         rw [D_2, D_1, fib_vals.2.2.1, fib_vals.2.2.2.2.1]
         decide
@@ -350,7 +352,7 @@ private lemma main_ind : ∀ k : ℕ, 1 ≤ k → P k := by
       refine ⟨?_, ?_, ?_, ?_⟩
       · intro n hn
         rw [B_3] at hn
-        simp only [Finset.mem_insert, Finset.mem_singleton] at hn
+        simp only [Finset.mem_insert, mem_singleton] at hn
         rcases hn with rfl | rfl <;> simp [aux_3, perm_3, aux_4, perm_4]
       · rw [B_3]
         simp [perm_3, perm_4]
@@ -363,34 +365,34 @@ private lemma main_ind : ∀ k : ℕ, 1 ≤ k → P k := by
     | k + 4 =>
       set m := k + 4
       have hm4 : 4 ≤ m := by omega
-      have hf2 : Nat.fib (m + 2) = Nat.fib m + Nat.fib (m + 1) := Nat.fib_add_two
-      have hf1 : Nat.fib (m + 1) = Nat.fib (m - 1) + Nat.fib m := fib_eq_add (by omega)
-      have hf0 : Nat.fib m = Nat.fib (m - 2) + Nat.fib (m - 1) := fib_eq_add (by omega)
-      have hle_2_1 : Nat.fib (m - 2) ≤ Nat.fib (m - 1) := Nat.fib_mono (by omega)
-      have hle_1_0 : Nat.fib (m - 1) ≤ Nat.fib m := Nat.fib_mono (by omega)
-      have hBm3 : B (m - 3) = Finset.Ico (Nat.fib (m - 2)) (Nat.fib (m - 1)) := by
+      have hf2 : fib (m + 2) = fib m + fib (m + 1) := fib_add_two
+      have hf1 : fib (m + 1) = fib (m - 1) + fib m := fib_eq_add (by omega)
+      have hf0 : fib m = fib (m - 2) + fib (m - 1) := fib_eq_add (by omega)
+      have hle_2_1 : fib (m - 2) ≤ fib (m - 1) := fib_mono (by omega)
+      have hle_1_0 : fib (m - 1) ≤ fib m := fib_mono (by omega)
+      have hBm3 : B (m - 3) = Ico (fib (m - 2)) (fib (m - 1)) := by
         rw [B]
         have h1 : (m - 3) + 1 = m - 2 := by omega
         have h2 : (m - 3) + 2 = m - 1 := by omega
         rw [h1, h2]
-      have hBm2 : B (m - 2) = Finset.Ico (Nat.fib (m - 1)) (Nat.fib m) := by
+      have hBm2 : B (m - 2) = Ico (fib (m - 1)) (fib m) := by
         rw [B]
         have h1 : (m - 2) + 1 = m - 1 := by omega
         have h2 : (m - 2) + 2 = m := by omega
         rw [h1, h2]
-      let T1 := Finset.Ico 0 (Nat.fib (m - 2))
+      let T1 := Ico 0 (fib (m - 2))
       let T2 := B (m - 3)
       let T3 := B (m - 2)
-      let S1 := T1.image (· + Nat.fib (m + 1))
-      let S2 := T2.image (· + Nat.fib (m + 1))
-      let S3 := T3.image (· + Nat.fib (m + 1))
-      have hT_union : T1 ∪ T2 ∪ T3 = Finset.Ico 0 (Nat.fib m) := by
+      let S1 := T1.image (· + fib (m + 1))
+      let S2 := T2.image (· + fib (m + 1))
+      let S3 := T3.image (· + fib (m + 1))
+      have hT_union : T1 ∪ T2 ∪ T3 = Ico 0 (fib m) := by
         dsimp [T1, T2, T3]
         rw [hBm3, hBm2, Ico_union_Ico (Nat.zero_le _) hle_2_1,
           Ico_union_Ico (Nat.zero_le _) hle_1_0]
       have hB_split : B m = S1 ∪ S2 ∪ S3 := by
         dsimp [S1, S2, S3]
-        rw [← Finset.image_union, ← Finset.image_union, hT_union, image_add_Ico, B]
+        rw [← image_union, ← image_union, hT_union, image_add_Ico, B]
         simp [hf2]
       have hIH_m3 : P (m - 3) := ih (m - 3) (by omega) (by omega)
       have hIH_m2 : P (m - 2) := ih (m - 2) (by omega) (by omega)
@@ -401,72 +403,72 @@ private lemma main_ind : ∀ k : ℕ, 1 ≤ k → P k := by
         have hm31 : (m - 3) + 1 = m - 2 := by omega
         rwa [hm31] at h
       have hcase2_of_mem : ∀ s ∈ T2,
-          auxiliary (s + Nat.fib (m + 1)) = Nat.fib m - auxiliary s ∧
-          permutation (s + Nat.fib (m + 1)) = f s + (Nat.fib (m - 2) + Nat.fib (m + 1)) ∧
-          auxiliary (s + Nat.fib (m + 1)) ≤ permutation (s + Nat.fib (m + 1)) ∧
-          f (s + Nat.fib (m + 1)) = permutation s + Nat.fib m := by
+          auxiliary (s + fib (m + 1)) = fib m - auxiliary s ∧
+          permutation (s + fib (m + 1)) = f s + (fib (m - 2) + fib (m + 1)) ∧
+          auxiliary (s + fib (m + 1)) ≤ permutation (s + fib (m + 1)) ∧
+          f (s + fib (m + 1)) = permutation s + fib m := by
         intro s hs
-        have hs_ico : Nat.fib (m - 2) ≤ s ∧ s < Nat.fib (m - 1) := by
+        have hs_ico : fib (m - 2) ≤ s ∧ s < fib (m - 1) := by
           have := hs
           dsimp [T2] at this
-          rwa [hBm3, Finset.mem_Ico] at this
+          rwa [hBm3, mem_Ico] at this
         have hperm_mem : permutation s ∈ B (m - 3) := by
           rw [← hIH_m3.2.1]
-          exact Finset.mem_image_of_mem permutation hs
-        have hperm_lt : permutation s < Nat.fib (m - 1) := by
-          rw [hBm3, Finset.mem_Ico] at hperm_mem
+          exact mem_image_of_mem permutation hs
+        have hperm_lt : permutation s < fib (m - 1) := by
+          rw [hBm3, mem_Ico] at hperm_mem
           exact hperm_mem.2
         exact step_case2 hm4 hs_ico.1 hs_ico.2 (hIH_m3.1 s hs) hperm_lt
       have hPart1 : ∀ n ∈ B m, auxiliary n ≤ permutation n := by
         intro n hn
         rw [hB_split] at hn
-        simp only [Finset.mem_union] at hn
+        simp only [mem_union] at hn
         rcases hn with (hn | hn) | hn
-        · rcases Finset.mem_image.mp hn with ⟨s, hs, rfl⟩
-          exact (step_case1 hm4 (Finset.mem_Ico.mp hs).2).2.2.1
-        · rcases Finset.mem_image.mp hn with ⟨s, hs, rfl⟩
+        · rcases mem_image.mp hn with ⟨s, hs, rfl⟩
+          exact (step_case1 hm4 (mem_Ico.mp hs).2).2.2.1
+        · rcases mem_image.mp hn with ⟨s, hs, rfl⟩
           exact (hcase2_of_mem s hs).2.2.1
-        · rcases Finset.mem_image.mp hn with ⟨s, hs, rfl⟩
-          have hs_ico : Nat.fib (m - 1) ≤ s ∧ s < Nat.fib m := by
+        · rcases mem_image.mp hn with ⟨s, hs, rfl⟩
+          have hs_ico : fib (m - 1) ≤ s ∧ s < fib m := by
             dsimp [T3] at hs
-            rwa [hBm2, Finset.mem_Ico] at hs
+            rwa [hBm2, mem_Ico] at hs
           exact (step_case3 hm4 hs_ico.1 hs_ico.2).2.2.1
       have hS1_perm : S1.image permutation =
-          Finset.Ico (Nat.fib (m + 1)) (Nat.fib (m - 2) + Nat.fib (m + 1)) := by
+          Ico (fib (m + 1)) (fib (m - 2) + fib (m + 1)) := by
         dsimp [S1]
-        rw [Finset.image_image]
-        have hcongr : T1.image (permutation ∘ (· + Nat.fib (m + 1))) =
-            T1.image ((· + Nat.fib (m + 1)) ∘ permutation) := by
-          apply Finset.image_congr
+        rw [image_image]
+        have hcongr : T1.image (permutation ∘ (· + fib (m + 1))) =
+            T1.image ((· + fib (m + 1)) ∘ permutation) := by
+          apply image_congr
           intro s hs
-          exact (step_case1 hm4 (Finset.mem_Ico.mp hs).2).2.1
-        rw [hcongr, ← Finset.image_image, hT1_perm, image_add_Ico, Nat.zero_add]
+          exact (step_case1 hm4 (mem_Ico.mp hs).2).2.1
+        rw [hcongr, ← image_image, hT1_perm, image_add_Ico, Nat.zero_add]
       have hS2_perm : S2.image permutation =
-          ((D (m - 3)).image (· + Nat.fib (m - 2))).image (· + Nat.fib (m + 1)) := by
+          ((D (m - 3)).image (· + fib (m - 2))).image (· + fib (m + 1)) := by
         dsimp [S2]
-        rw [Finset.image_image]
-        have hcongr : T2.image (permutation ∘ (· + Nat.fib (m + 1))) =
-            T2.image ((· + (Nat.fib (m - 2) + Nat.fib (m + 1))) ∘ f) := by
-          apply Finset.image_congr
+        rw [image_image]
+        have hcongr : T2.image (permutation ∘ (· + fib (m + 1))) =
+            T2.image ((· + (fib (m - 2) + fib (m + 1))) ∘ f) := by
+          apply image_congr
           intro s hs
           exact (hcase2_of_mem s hs).2.1
-        rw [hcongr, ← Finset.image_image, ← image_add_image_add]
+        rw [hcongr, ← image_image, ← image_add_image_add]
         rfl
-      have hS3_perm : S3.image permutation = (D (m - 2)).image (· + Nat.fib (m + 1)) := by
+      have hS3_perm : S3.image permutation = (D (m - 2)).image (· + fib (m + 1)) := by
         dsimp [S3]
-        rw [Finset.image_image]
-        have hcongr : T3.image (permutation ∘ (· + Nat.fib (m + 1))) =
-            T3.image ((· + Nat.fib (m + 1)) ∘ f) := by
-          apply Finset.image_congr
+        rw [image_image]
+        have hcongr : T3.image (permutation ∘ (· + fib (m + 1))) =
+            T3.image ((· + fib (m + 1)) ∘ f) := by
+          apply image_congr
           intro s hs
-          have hs_ico : Nat.fib (m - 1) ≤ s ∧ s < Nat.fib m := by
+          have hs_ico : fib (m - 1) ≤ s ∧ s < fib m := by
             have hs' : s ∈ B (m - 2) := hs
-            rwa [hBm2, Finset.mem_Ico] at hs'
+            rwa [hBm2, mem_Ico] at hs'
           exact (step_case3 hm4 hs_ico.1 hs_ico.2).2.1
-        rw [hcongr, ← Finset.image_image]
+        rw [hcongr, ← image_image]
         rfl
-      have hD_pair : D (m - 2) ∪ (D (m - 3)).image (· + Nat.fib (m - 2)) =
-          Finset.Ico (Nat.fib (m - 2)) (Nat.fib m) := by
+      have hD_pair : D (m - 2) ∪ (D (m - 3)).image (· + fib (m - 2)) =
+          Ico (fib (m - 2)) (fib m) := by
         have h := hIH_m2.2.2.2 (by omega)
         have h1 : (m - 2) - 1 = m - 3 := by omega
         have h2 : (m - 2) + 2 = m := by omega
@@ -474,77 +476,77 @@ private lemma main_ind : ∀ k : ℕ, 1 ≤ k → P k := by
       have hPart2 : (B m).image permutation = B m := by
         calc
           (B m).image permutation = (S1 ∪ S2 ∪ S3).image permutation := by rw [hB_split]
-          _ = Finset.Ico (Nat.fib (m + 1)) (Nat.fib (m - 2) + Nat.fib (m + 1)) ∪
-              (D (m - 2) ∪ (D (m - 3)).image (· + Nat.fib (m - 2))).image
-                (· + Nat.fib (m + 1)) := by
-            rw [Finset.image_union, Finset.image_union, hS1_perm, hS2_perm, hS3_perm,
-              Finset.union_assoc, ← Finset.image_union, Finset.union_comm ((D (m - 3)).image _)]
+          _ = Ico (fib (m + 1)) (fib (m - 2) + fib (m + 1)) ∪
+              (D (m - 2) ∪ (D (m - 3)).image (· + fib (m - 2))).image
+                (· + fib (m + 1)) := by
+            rw [image_union, image_union, hS1_perm, hS2_perm, hS3_perm,
+              Finset.union_assoc, ← image_union, Finset.union_comm ((D (m - 3)).image _)]
           _ = B m := by
             rw [hD_pair, image_add_Ico, Ico_union_Ico (by omega) (by omega), B, hf2]
-      have hS1_f : S1.image f = Finset.Ico (Nat.fib m) (Nat.fib (m - 2) + Nat.fib m) := by
+      have hS1_f : S1.image f = Ico (fib m) (fib (m - 2) + fib m) := by
         dsimp [S1]
-        rw [Finset.image_image]
-        have hcongr : T1.image (f ∘ (· + Nat.fib (m + 1))) =
-            T1.image ((· + Nat.fib m) ∘ permutation) := by
-          apply Finset.image_congr
+        rw [image_image]
+        have hcongr : T1.image (f ∘ (· + fib (m + 1))) =
+            T1.image ((· + fib m) ∘ permutation) := by
+          apply image_congr
           intro s hs
-          exact (step_case1 hm4 (Finset.mem_Ico.mp hs).2).2.2.2
-        rw [hcongr, ← Finset.image_image, hT1_perm, image_add_Ico, Nat.zero_add]
-      have hS2_f : S2.image f = Finset.Ico (Nat.fib (m - 2) + Nat.fib m) (Nat.fib (m + 1)) := by
+          exact (step_case1 hm4 (mem_Ico.mp hs).2).2.2.2
+        rw [hcongr, ← image_image, hT1_perm, image_add_Ico, Nat.zero_add]
+      have hS2_f : S2.image f = Ico (fib (m - 2) + fib m) (fib (m + 1)) := by
         dsimp [S2]
-        rw [Finset.image_image]
-        have hcongr : T2.image (f ∘ (· + Nat.fib (m + 1))) =
-            T2.image ((· + Nat.fib m) ∘ permutation) := by
-          apply Finset.image_congr
+        rw [image_image]
+        have hcongr : T2.image (f ∘ (· + fib (m + 1))) =
+            T2.image ((· + fib m) ∘ permutation) := by
+          apply image_congr
           intro s hs
           exact (hcase2_of_mem s hs).2.2.2
-        rw [hcongr, ← Finset.image_image]
+        rw [hcongr, ← image_image]
         dsimp [T2]
         rw [hIH_m3.2.1, hBm3, image_add_Ico, hf1]
-      have hS3_f : S3.image f = (D (m - 2)).image (· + Nat.fib (m + 1)) := by
+      have hS3_f : S3.image f = (D (m - 2)).image (· + fib (m + 1)) := by
         dsimp [S3]
-        rw [Finset.image_image]
-        have hcongr : T3.image (f ∘ (· + Nat.fib (m + 1))) =
-            T3.image ((· + Nat.fib (m + 1)) ∘ f) := by
-          apply Finset.image_congr
+        rw [image_image]
+        have hcongr : T3.image (f ∘ (· + fib (m + 1))) =
+            T3.image ((· + fib (m + 1)) ∘ f) := by
+          apply image_congr
           intro s hs
-          have hs_ico : Nat.fib (m - 1) ≤ s ∧ s < Nat.fib m := by
+          have hs_ico : fib (m - 1) ≤ s ∧ s < fib m := by
             have hs' : s ∈ B (m - 2) := hs
-            rwa [hBm2, Finset.mem_Ico] at hs'
+            rwa [hBm2, mem_Ico] at hs'
           exact (step_case3 hm4 hs_ico.1 hs_ico.2).2.2.2
-        rw [hcongr, ← Finset.image_image]
+        rw [hcongr, ← image_image]
         rfl
-      have hPart3_eq : D m = Finset.Ico (Nat.fib m) (Nat.fib (m + 1)) ∪
-          (D (m - 2)).image (· + Nat.fib (m + 1)) := by
-        rw [D, hB_split, Finset.image_union, Finset.image_union,
+      have hPart3_eq : D m = Ico (fib m) (fib (m + 1)) ∪
+          (D (m - 2)).image (· + fib (m + 1)) := by
+        rw [D, hB_split, image_union, image_union,
           hS1_f, hS2_f, hS3_f, Ico_union_Ico (by omega) (by omega)]
-      have hPart4_eq : D m ∪ (D (m - 1)).image (· + Nat.fib m) =
-          Finset.Ico (Nat.fib m) (Nat.fib (m + 2)) := by
-        have hDm1 : D (m - 1) = Finset.Ico (Nat.fib (m - 1)) (Nat.fib m) ∪
-            (D (m - 3)).image (· + Nat.fib m) := by
+      have hPart4_eq : D m ∪ (D (m - 1)).image (· + fib m) =
+          Ico (fib m) (fib (m + 2)) := by
+        have hDm1 : D (m - 1) = Ico (fib (m - 1)) (fib m) ∪
+            (D (m - 3)).image (· + fib m) := by
           have h := hIH_m1.2.2.1 (by omega)
           have h1 : (m - 1) + 1 = m := by omega
           have h2 : (m - 1) - 2 = m - 3 := by omega
           rwa [h1, h2] at h
-        have hshift : (D (m - 1)).image (· + Nat.fib m) =
-            Finset.Ico (Nat.fib (m + 1)) (Nat.fib (m - 2) + Nat.fib (m + 1)) ∪
-            ((D (m - 3)).image (· + Nat.fib (m - 2))).image (· + Nat.fib (m + 1)) := by
-          rw [hDm1, Finset.image_union, image_add_Ico, image_add_image_add, image_add_image_add]
-          have heq : Nat.fib m + Nat.fib m = Nat.fib (m - 2) + Nat.fib (m + 1) := by omega
+        have hshift : (D (m - 1)).image (· + fib m) =
+            Ico (fib (m + 1)) (fib (m - 2) + fib (m + 1)) ∪
+            ((D (m - 3)).image (· + fib (m - 2))).image (· + fib (m + 1)) := by
+          rw [hDm1, image_union, image_add_Ico, image_add_image_add, image_add_image_add]
+          have heq : fib m + fib m = fib (m - 2) + fib (m + 1) := by omega
           rw [← hf1, heq]
         rw [hPart3_eq, hshift]
         have hrearr :
-            (Finset.Ico (Nat.fib m) (Nat.fib (m + 1)) ∪
-              (D (m - 2)).image (· + Nat.fib (m + 1))) ∪
-            (Finset.Ico (Nat.fib (m + 1)) (Nat.fib (m - 2) + Nat.fib (m + 1)) ∪
-              ((D (m - 3)).image (· + Nat.fib (m - 2))).image (· + Nat.fib (m + 1))) =
-            (Finset.Ico (Nat.fib m) (Nat.fib (m + 1)) ∪
-              Finset.Ico (Nat.fib (m + 1)) (Nat.fib (m - 2) + Nat.fib (m + 1))) ∪
-            ((D (m - 2)).image (· + Nat.fib (m + 1)) ∪
-              ((D (m - 3)).image (· + Nat.fib (m - 2))).image (· + Nat.fib (m + 1))) := by
+            (Ico (fib m) (fib (m + 1)) ∪
+              (D (m - 2)).image (· + fib (m + 1))) ∪
+            (Ico (fib (m + 1)) (fib (m - 2) + fib (m + 1)) ∪
+              ((D (m - 3)).image (· + fib (m - 2))).image (· + fib (m + 1))) =
+            (Ico (fib m) (fib (m + 1)) ∪
+              Ico (fib (m + 1)) (fib (m - 2) + fib (m + 1))) ∪
+            ((D (m - 2)).image (· + fib (m + 1)) ∪
+              ((D (m - 3)).image (· + fib (m - 2))).image (· + fib (m + 1))) := by
           ac_rfl
-        rw [hrearr, ← Finset.image_union, hD_pair, image_add_Ico,
-          Ico_union_Ico (Nat.fib_mono (by omega)) (by omega),
+        rw [hrearr, ← image_union, hD_pair, image_add_Ico,
+          Ico_union_Ico (fib_mono (by omega)) (by omega),
           Ico_union_Ico (by omega) (by omega), hf2]
       exact ⟨hPart1, hPart2, fun _ => hPart3_eq, fun _ => hPart4_eq⟩
 
@@ -562,27 +564,27 @@ private lemma perm_bijective : Function.Bijective permutation := by
       by_contra hy
       have hmem : permutation y ∈ B (idx y) := by
         rw [← (main_ind (idx y) (idx_pos (by omega))).2.1]
-        exact Finset.mem_image_of_mem permutation (mem_B_idx (by omega))
-      rw [← hxy, B, Finset.mem_Ico] at hmem
-      have hpos : 0 < Nat.fib (idx y + 1) := Nat.fib_pos.mpr (by omega)
+        exact mem_image_of_mem permutation (mem_B_idx (by omega))
+      rw [← hxy, B, mem_Ico] at hmem
+      have hpos : 0 < fib (idx y + 1) := fib_pos.mpr (by omega)
       omega
     · by_cases hy : y = 0
       · subst hy
         rw [permutation_zero] at hxy
         have hmem : permutation x ∈ B (idx x) := by
           rw [← (main_ind (idx x) (idx_pos (by omega))).2.1]
-          exact Finset.mem_image_of_mem permutation (mem_B_idx (by omega))
-        rw [hxy, B, Finset.mem_Ico] at hmem
-        have hpos : 0 < Nat.fib (idx x + 1) := Nat.fib_pos.mpr (by omega)
+          exact mem_image_of_mem permutation (mem_B_idx (by omega))
+        rw [hxy, B, mem_Ico] at hmem
+        have hpos : 0 < fib (idx x + 1) := fib_pos.mpr (by omega)
         omega
       · have hx1 : 1 ≤ x := by omega
         have hy1 : 1 ≤ y := by omega
         have hpx : permutation x ∈ B (idx x) := by
           rw [← (main_ind (idx x) (idx_pos hx1)).2.1]
-          exact Finset.mem_image_of_mem permutation (mem_B_idx hx1)
+          exact mem_image_of_mem permutation (mem_B_idx hx1)
         have hpy : permutation y ∈ B (idx y) := by
           rw [← (main_ind (idx y) (idx_pos hy1)).2.1]
-          exact Finset.mem_image_of_mem permutation (mem_B_idx hy1)
+          exact mem_image_of_mem permutation (mem_B_idx hy1)
         have hidx_eq : idx x = idx y := by
           have h1 := idx_eq_of_mem_B (idx_pos hx1) hpx
           have h2 := idx_eq_of_mem_B (idx_pos hy1) hpy
@@ -601,7 +603,7 @@ private lemma perm_bijective : Function.Bijective permutation := by
     · have hmem : y ∈ (B (idx y)).image permutation := by
         rw [(main_ind (idx y) (idx_pos (by omega))).2.1]
         exact mem_B_idx (by omega)
-      rcases Finset.mem_image.mp hmem with ⟨x, _, hxy⟩
+      rcases mem_image.mp hmem with ⟨x, _, hxy⟩
       exact ⟨x, hxy⟩
 
 private def swap89 (n : ℕ) : ℕ :=
@@ -636,19 +638,19 @@ private lemma aux_swap89 (n : ℕ) : auxiliary (swap89 n) = auxiliary n := by
 private def sigma (n : ℕ) : ℕ :=
   if n = 0 then 0 else
   let k := idx n
-  let r := Nat.fib (k + 1)
+  let r := fib (k + 1)
   r + swap89 (n - r)
 
-private lemma swap89_lt_fib {k s : ℕ} (hs : s < Nat.fib k) : swap89 s < Nat.fib k := by
+private lemma swap89_lt_fib {k s : ℕ} (hs : s < fib k) : swap89 s < fib k := by
   unfold swap89
   split_ifs with h8 h9
   · subst h8
     have hk7 : 7 ≤ k := by
       by_contra hlt
-      have hm : Nat.fib k ≤ Nat.fib 6 := Nat.fib_mono (by omega)
+      have hm : fib k ≤ fib 6 := fib_mono (by omega)
       rw [fib_vals.2.2.2.2.2.2.1] at hm
       omega
-    have hm : Nat.fib 7 ≤ Nat.fib k := Nat.fib_mono hk7
+    have hm : fib 7 ≤ fib k := fib_mono hk7
     rw [fib_vals.2.2.2.2.2.2.2] at hm
     omega
   · subst h9; omega
@@ -657,22 +659,22 @@ private lemma swap89_lt_fib {k s : ℕ} (hs : s < Nat.fib k) : swap89 s < Nat.fi
 private lemma sigma_props {n : ℕ} (hn : n ≠ 0) :
     sigma n ≠ 0 ∧
     idx (sigma n) = idx n ∧
-    sigma n - Nat.fib (idx n + 1) = swap89 (n - Nat.fib (idx n + 1)) := by
+    sigma n - fib (idx n + 1) = swap89 (n - fib (idx n + 1)) := by
   have hn1 : 1 ≤ n := by omega
   have hk1 : 1 ≤ idx n := idx_pos hn1
-  have hr_le : Nat.fib (idx n + 1) ≤ n := fib_idx_succ_le hn1
-  have hlt : n < Nat.fib (idx n + 2) := lt_fib_idx_add_two n
-  have hf2 : Nat.fib (idx n + 2) = Nat.fib (idx n) + Nat.fib (idx n + 1) := Nat.fib_add_two
-  have hs_lt : n - Nat.fib (idx n + 1) < Nat.fib (idx n) := by omega
-  have hsw_lt : swap89 (n - Nat.fib (idx n + 1)) < Nat.fib (idx n) := swap89_lt_fib hs_lt
-  have hsig : sigma n = Nat.fib (idx n + 1) + swap89 (n - Nat.fib (idx n + 1)) := by
+  have hr_le : fib (idx n + 1) ≤ n := fib_idx_succ_le hn1
+  have hlt : n < fib (idx n + 2) := lt_fib_idx_add_two n
+  have hf2 : fib (idx n + 2) = fib (idx n) + fib (idx n + 1) := fib_add_two
+  have hs_lt : n - fib (idx n + 1) < fib (idx n) := by omega
+  have hsw_lt : swap89 (n - fib (idx n + 1)) < fib (idx n) := swap89_lt_fib hs_lt
+  have hsig : sigma n = fib (idx n + 1) + swap89 (n - fib (idx n + 1)) := by
     simp [sigma, hn]
-  have hpos : 0 < Nat.fib (idx n + 1) := Nat.fib_pos.mpr (by omega)
+  have hpos : 0 < fib (idx n + 1) := fib_pos.mpr (by omega)
   have hne : sigma n ≠ 0 := by omega
   have hidx : idx (sigma n) = idx n := by
     rw [hsig]
     exact idx_eq_of_bounds hk1 (by omega) (by omega)
-  have hsub : sigma n - Nat.fib (idx n + 1) = swap89 (n - Nat.fib (idx n + 1)) := by
+  have hsub : sigma n - fib (idx n + 1) = swap89 (n - fib (idx n + 1)) := by
     rw [hsig]
     omega
   exact ⟨hne, hidx, hsub⟩
@@ -682,9 +684,9 @@ private lemma sigma_involutive : Function.Involutive sigma := by
   by_cases hn : n = 0
   · subst hn; simp [sigma]
   · obtain ⟨hne, hidx, hsub⟩ := sigma_props hn
-    have hr_le : Nat.fib (idx n + 1) ≤ n := fib_idx_succ_le (by omega)
+    have hr_le : fib (idx n + 1) ≤ n := fib_idx_succ_le (by omega)
     have h1 : sigma (sigma n) =
-        Nat.fib (idx (sigma n) + 1) + swap89 (sigma n - Nat.fib (idx (sigma n) + 1)) := by
+        fib (idx (sigma n) + 1) + swap89 (sigma n - fib (idx (sigma n) + 1)) := by
       conv_lhs => rw [sigma]
       simp only [hne, ↓reduceIte]
     rw [h1, hidx, hsub, swap89_involutive]
@@ -710,7 +712,7 @@ private lemma second_admissible :
       conv_rhs => rw [transform]
       simp only [hne, hn, ↓reduceDIte, ↓reduceIte, hidx, hsub]
       set k := idx n
-      set r := Nat.fib (k + 1)
+      set r := fib (k + 1)
       set s := n - r
       have hsw0 : (swap89 s = 0) ↔ (s = 0) := swap89_eq_zero_iff s
       have hsw_idx : idx (swap89 s) = idx s := idx_swap89 s

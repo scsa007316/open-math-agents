@@ -1,5 +1,10 @@
 import OMAStatements.S_oeis_a140934
--- Credit: @LordMike. Shortened from the proof by @VestigeClub.
+open Polynomial (eval_X eval_add eval_mul eval_one eval_pow)
+open Real (norm_eq_abs)
+open Nat (cast_ne_zero cast_nonneg cast_one factorial factorial_succ)
+open Finset (Icc card_bij card_le_card card_product card_univ mem_Icc mem_filter mem_range mem_union mem_univ mul_sum prod_congr prod_div_distrib prod_insert prod_ne_zero_iff prod_range_succ range sum_congr sum_eq_zero sum_range_succ' univ)
+open intervalIntegral
+open PowerSeries
 
 namespace OMA.Proof_oeis_a140934
 
@@ -8,10 +13,10 @@ open OMA.S_oeis_a140934 Filter Topology
 /-! ### Part 1: Lindström–Gessel–Viennot determinant for 2 × 11 nondecreasing matrices -/
 
 private def β {L : ℕ} (p : Fin L → Bool) (t : ℕ) : ℕ :=
-  (Finset.univ.filter (fun u : Fin L => u.val < t ∧ p u = true)).card
+  (univ.filter (fun u : Fin L => u.val < t ∧ p u = true)).card
 
 private def w {L : ℕ} (p : Fin L → Bool) (t : ℕ) : ℕ :=
-  (Finset.univ.filter (fun u : Fin L => u.val < t ∧ p u = false)).card
+  (univ.filter (fun u : Fin L => u.val < t ∧ p u = false)).card
 
 private def δ {L : ℕ} (i : ℕ) (p : Fin L → Bool) (t : ℕ) : ℕ :=
   i + β p t
@@ -27,10 +32,10 @@ private lemma W {L : ℕ} (p : Fin L → Bool) (t : ℕ) :
   · simp only [h, ↓reduceDIte]
     by_cases hp : p ⟨t, h⟩ = true
     · simp only [hp, ↓reduceIte]
-      have bf : Finset.univ.filter (fun u : Fin L => u.val < t + 1 ∧ p u = true) =
-          insert ⟨t, h⟩ (Finset.univ.filter (fun u : Fin L => u.val < t ∧ p u = true)) := by
+      have bf : univ.filter (fun u : Fin L => u.val < t + 1 ∧ p u = true) =
+          insert ⟨t, h⟩ (univ.filter (fun u : Fin L => u.val < t ∧ p u = true)) := by
         ext u
-        simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_insert, Fin.ext_iff]
+        simp only [mem_filter, mem_univ, true_and, Finset.mem_insert, Fin.ext_iff]
         constructor
         · rintro ⟨hlt, hpu⟩
           by_cases hu : u.val = t
@@ -44,7 +49,7 @@ private lemma W {L : ℕ} (p : Fin L → Bool) (t : ℕ) :
     · rw [if_neg hp, add_zero]
       congr 1
       ext u
-      simp only [Finset.mem_filter, Finset.mem_univ, true_and]
+      simp only [mem_filter, mem_univ, true_and]
       constructor
       · rintro ⟨hlt, hpu⟩
         refine ⟨?_, hpu⟩
@@ -57,71 +62,71 @@ private lemma W {L : ℕ} (p : Fin L → Bool) (t : ℕ) :
   · simp only [h, ↓reduceDIte, add_zero]
     congr 1
     ext u
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and]
+    simp only [mem_filter, mem_univ, true_and]
     constructor <;> rintro ⟨hlt, hpu⟩ <;> exact ⟨by omega, hpu⟩
 
 private lemma l {L : ℕ} (p : Fin L → Bool) (t : ℕ) (ht : t ≤ L) :
     β p t + w p t = t := by
   unfold β w
   have ar :
-      (Finset.univ.filter (fun u : Fin L => u.val < t ∧ p u = true)) ∪
-      (Finset.univ.filter (fun u : Fin L => u.val < t ∧ p u = false)) =
-      Finset.univ.filter (fun u : Fin L => u.val < t) := by
+      (univ.filter (fun u : Fin L => u.val < t ∧ p u = true)) ∪
+      (univ.filter (fun u : Fin L => u.val < t ∧ p u = false)) =
+      univ.filter (fun u : Fin L => u.val < t) := by
     ext u
-    simp only [Finset.mem_union, Finset.mem_filter, Finset.mem_univ, true_and]
+    simp only [mem_union, mem_filter, mem_univ, true_and]
     cases p u <;> simp
   have aδ :
-      Disjoint (Finset.univ.filter (fun u : Fin L => u.val < t ∧ p u = true))
-        (Finset.univ.filter (fun u : Fin L => u.val < t ∧ p u = false)) := by
+      Disjoint (univ.filter (fun u : Fin L => u.val < t ∧ p u = true))
+        (univ.filter (fun u : Fin L => u.val < t ∧ p u = false)) := by
     rw [Finset.disjoint_left]
     intro u h1 h2
-    simp only [Finset.mem_filter] at h1 h2
+    simp only [mem_filter] at h1 h2
     rw [h1.2.2] at h2
     exact Bool.noConfusion h2.2.2
   rw [← Finset.card_union_of_disjoint aδ, ar]
-  have ak : (Finset.univ.filter (fun u : Fin L => u.val < t)).card =
-      (Finset.univ : Finset (Fin t)).card := by
-    refine Finset.card_bij (fun u hu => ⟨u.val, (Finset.mem_filter.mp hu).2⟩) ?_ ?_ ?_
-    · intro _ _; exact Finset.mem_univ _
+  have ak : (univ.filter (fun u : Fin L => u.val < t)).card =
+      (univ : Finset (Fin t)).card := by
+    refine card_bij (fun u hu => ⟨u.val, (mem_filter.mp hu).2⟩) ?_ ?_ ?_
+    · intro _ _; exact mem_univ _
     · intro u₁ _ u₂ _ heq; exact Fin.ext (Fin.mk.inj heq)
     · intro v _
-      exact ⟨⟨v.val, by omega⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ _, v.isLt⟩, rfl⟩
-  rw [ak, Finset.card_univ, Fintype.card_fin]
+      exact ⟨⟨v.val, by omega⟩, mem_filter.mpr ⟨mem_univ _, v.isLt⟩, rfl⟩
+  rw [ak, card_univ, Fintype.card_fin]
 
 private lemma χ (L k : ℕ) :
-    (Finset.univ.filter (fun p : Fin L → Bool => w p L = k)).card = Nat.choose L k := by
-  have ak : (Finset.univ.filter (fun p : Fin L → Bool => w p L = k)).card =
-      (Finset.powersetCard k (Finset.univ : Finset (Fin L))).card := by
-    refine Finset.card_bij
-      (fun p _ => Finset.univ.filter (fun u : Fin L => p u = false)) ?_ ?_ ?_
+    (univ.filter (fun p : Fin L → Bool => w p L = k)).card = Nat.choose L k := by
+  have ak : (univ.filter (fun p : Fin L → Bool => w p L = k)).card =
+      (Finset.powersetCard k (univ : Finset (Fin L))).card := by
+    refine card_bij
+      (fun p _ => univ.filter (fun u : Fin L => p u = false)) ?_ ?_ ?_
     · intro p hp
-      rw [Finset.mem_filter] at hp
+      rw [mem_filter] at hp
       rw [Finset.mem_powersetCard]
       refine ⟨Finset.subset_univ _, ?_⟩
-      have heq : Finset.univ.filter (fun u : Fin L => u.val < L ∧ p u = false) =
-          Finset.univ.filter (fun u : Fin L => p u = false) := by
+      have heq : univ.filter (fun u : Fin L => u.val < L ∧ p u = false) =
+          univ.filter (fun u : Fin L => p u = false) := by
         ext u; simp [u.isLt]
       rw [← heq]
       exact hp.2
     · intro p₁ _ p₂ _ heq
       funext u
-      have hu : u ∈ Finset.univ.filter (fun v : Fin L => p₁ v = false) ↔
-          u ∈ Finset.univ.filter (fun v : Fin L => p₂ v = false) := by rw [heq]
-      simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hu
+      have hu : u ∈ univ.filter (fun v : Fin L => p₁ v = false) ↔
+          u ∈ univ.filter (fun v : Fin L => p₂ v = false) := by rw [heq]
+      simp only [mem_filter, mem_univ, true_and] at hu
       cases h1 : p₁ u <;> cases h2 : p₂ u <;> simp_all
     · intro S hS
       rw [Finset.mem_powersetCard] at hS
       refine ⟨fun u => decide (u ∉ S), ?_, ?_⟩
-      · rw [Finset.mem_filter]
-        refine ⟨Finset.mem_univ _, ?_⟩
+      · rw [mem_filter]
+        refine ⟨mem_univ _, ?_⟩
         unfold w
-        have heq : Finset.univ.filter (fun u : Fin L => u.val < L ∧ decide (u ∉ S) = false) = S := by
+        have heq : univ.filter (fun u : Fin L => u.val < L ∧ decide (u ∉ S) = false) = S := by
           ext u
           simp [u.isLt]
         rw [heq]
         exact hS.2
       · ext u; simp
-  rw [ak, Finset.card_powersetCard, Finset.card_univ, Fintype.card_fin]
+  rw [ak, Finset.card_powersetCard, card_univ, Fintype.card_fin]
 
 private def σ {L : ℕ} (p q : Fin L → Bool) (t₀ : ℕ) : Fin L → Bool :=
   fun u => if u.val < t₀ then p u else q u
@@ -131,7 +136,7 @@ private lemma ψ {L : ℕ} (p q : Fin L → Bool) (t₀ t : ℕ) (ht : t ≤ t�
   unfold β σ
   congr 1
   ext u
-  simp only [Finset.mem_filter, Finset.mem_univ, true_and]
+  simp only [mem_filter, mem_univ, true_and]
   constructor <;> rintro ⟨hlt, h⟩
   · have aφ : u.val < t₀ := by omega
     simp only [aφ, ↓reduceIte] at h
@@ -142,33 +147,33 @@ private lemma ψ {L : ℕ} (p q : Fin L → Bool) (t₀ t : ℕ) (ht : t ≤ t�
 
 private lemma T {L : ℕ} (p : Fin L → Bool) (t₀ : ℕ) :
     β p L = β p t₀ +
-      (Finset.univ.filter (fun u : Fin L => t₀ ≤ u.val ∧ p u = true)).card := by
+      (univ.filter (fun u : Fin L => t₀ ≤ u.val ∧ p u = true)).card := by
   unfold β
   have ar :
-      (Finset.univ.filter (fun u : Fin L => u.val < t₀ ∧ p u = true)) ∪
-      (Finset.univ.filter (fun u : Fin L => t₀ ≤ u.val ∧ p u = true)) =
-      Finset.univ.filter (fun u : Fin L => u.val < L ∧ p u = true) := by
+      (univ.filter (fun u : Fin L => u.val < t₀ ∧ p u = true)) ∪
+      (univ.filter (fun u : Fin L => t₀ ≤ u.val ∧ p u = true)) =
+      univ.filter (fun u : Fin L => u.val < L ∧ p u = true) := by
     ext u
-    simp only [Finset.mem_union, Finset.mem_filter, Finset.mem_univ, true_and]
+    simp only [mem_union, mem_filter, mem_univ, true_and]
     by_cases hlt : u.val < t₀
     · simp [hlt, u.isLt]
     · simp [hlt, u.isLt, show t₀ ≤ u.val by omega]
   have aδ :
-      Disjoint (Finset.univ.filter (fun u : Fin L => u.val < t₀ ∧ p u = true))
-        (Finset.univ.filter (fun u : Fin L => t₀ ≤ u.val ∧ p u = true)) := by
+      Disjoint (univ.filter (fun u : Fin L => u.val < t₀ ∧ p u = true))
+        (univ.filter (fun u : Fin L => t₀ ≤ u.val ∧ p u = true)) := by
     rw [Finset.disjoint_left]
     intro u h1 h2
-    simp only [Finset.mem_filter] at h1 h2
+    simp only [mem_filter] at h1 h2
     omega
   rw [← Finset.card_union_of_disjoint aδ, ar]
 
 private lemma ω {L : ℕ} (p q : Fin L → Bool) (t₀ : ℕ) :
     β (σ p q t₀) L + β q t₀ = β p t₀ + β q L := by
   rw [T (σ p q t₀) t₀, T q t₀, ψ p q t₀ t₀ le_rfl]
-  have hge : Finset.univ.filter (fun u : Fin L => t₀ ≤ u.val ∧ σ p q t₀ u = true) =
-      Finset.univ.filter (fun u : Fin L => t₀ ≤ u.val ∧ q u = true) := by
+  have hge : univ.filter (fun u : Fin L => t₀ ≤ u.val ∧ σ p q t₀ u = true) =
+      univ.filter (fun u : Fin L => t₀ ≤ u.val ∧ q u = true) := by
     ext u
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and]
+    simp only [mem_filter, mem_univ, true_and]
     unfold σ
     constructor <;> rintro ⟨hge, h⟩
     · have aC : ¬ u.val < t₀ := by omega
@@ -220,22 +225,22 @@ private lemma ñ (n : ℕ) (p q : Fin (n + 11) → Bool)
   omega
 
 private lemma ae (n : ℕ) :
-    ((Finset.univ : Finset ((Fin (n + 11) → Bool) × (Fin (n + 11) → Bool))).filter
+    ((univ : Finset ((Fin (n + 11) → Bool) × (Fin (n + 11) → Bool))).filter
       (fun pq => w pq.1 (n + 11) = 11 ∧ w pq.2 (n + 11) = 11 ∧
         μ n pq.1 pq.2)).card =
     Nat.choose (n + 11) 10 * Nat.choose (n + 11) 12 := by
-  let A := (Finset.univ : Finset ((Fin (n + 11) → Bool) × (Fin (n + 11) → Bool))).filter
+  let A := (univ : Finset ((Fin (n + 11) → Bool) × (Fin (n + 11) → Bool))).filter
     (fun pq => w pq.1 (n + 11) = 11 ∧ w pq.2 (n + 11) = 11 ∧
       μ n pq.1 pq.2)
-  let B := (Finset.univ : Finset ((Fin (n + 11) → Bool) × (Fin (n + 11) → Bool))).filter
+  let B := (univ : Finset ((Fin (n + 11) → Bool) × (Fin (n + 11) → Bool))).filter
     (fun pq => w pq.1 (n + 11) = 10 ∧ w pq.2 (n + 11) = 12)
   have hB : B.card = Nat.choose (n + 11) 10 * Nat.choose (n + 11) 12 := by
     have heq : B =
-        (Finset.univ.filter (fun p : Fin (n + 11) → Bool => w p (n + 11) = 10)) ×ˢ
-        (Finset.univ.filter (fun q : Fin (n + 11) → Bool => w q (n + 11) = 12)) := by
+        (univ.filter (fun p : Fin (n + 11) → Bool => w p (n + 11) = 10)) ×ˢ
+        (univ.filter (fun q : Fin (n + 11) → Bool => w q (n + 11) = 12)) := by
       ext ⟨p, q⟩
       simp [B]
-    rw [heq, Finset.card_product, χ, χ]
+    rw [heq, card_product, χ, χ]
   rw [← hB]
   classical
   let f : (Fin (n + 11) → Bool) × (Fin (n + 11) → Bool) →
@@ -288,11 +293,11 @@ private lemma ae (n : ℕ) :
     have aW : δ 1 q' (n + 11) = δ 0 p (n + 11) := by
       unfold δ at aa ⊢; omega
     exact ⟨hc', aJ, aö, aW⟩
-  refine Finset.card_bij (fun x _ => f x) ?_ ?_ ?_
+  refine card_bij (fun x _ => f x) ?_ ?_ ?_
   · intro ⟨p, q⟩ hx
-    simp only [A, Finset.mem_filter, Finset.mem_univ, true_and] at hx
+    simp only [A, mem_filter, mem_univ, true_and] at hx
     have hp := â p q hx.2.2
-    simp only [B, Finset.mem_filter, Finset.mem_univ, true_and]
+    simp only [B, mem_filter, mem_univ, true_and]
     have h1 := l p (n + 11) le_rfl
     have h2 := l q (n + 11) le_rfl
     have h3 := l (f (p, q)).1 (n + 11) le_rfl
@@ -301,16 +306,16 @@ private lemma ae (n : ℕ) :
     unfold δ at he1 he2
     omega
   · intro ⟨p₁, q₁⟩ hx₁ ⟨p₂, q₂⟩ hx₂ heq
-    simp only [A, Finset.mem_filter, Finset.mem_univ, true_and] at hx₁ hx₂
+    simp only [A, mem_filter, mem_univ, true_and] at hx₁ hx₂
     have h1 := (â p₁ q₁ hx₁.2.2).2.1
     have h2 := (â p₂ q₂ hx₂.2.2).2.1
     rw [← h1, ← h2, heq]
   · intro ⟨p, q⟩ hy
-    simp only [B, Finset.mem_filter, Finset.mem_univ, true_and] at hy
+    simp only [B, mem_filter, mem_univ, true_and] at hy
     have hc := ñ n p q hy.1 hy.2
     have hp := â p q hc
     refine ⟨f (p, q), ?_, hp.2.1⟩
-    simp only [A, Finset.mem_filter, Finset.mem_univ, true_and]
+    simp only [A, mem_filter, mem_univ, true_and]
     have h1 := l p (n + 11) le_rfl
     have h2 := l q (n + 11) le_rfl
     have h3 := l (f (p, q)).1 (n + 11) le_rfl
@@ -323,13 +328,13 @@ private def ε {n : ℕ} (r : Fin 11 → Fin (n + 1)) : Fin (n + 11) → Bool :=
   fun u => !decide (∃ j : Fin 11, j.val + (r j).val = u.val)
 
 private lemma θ {n : ℕ} (r : Fin 11 → Fin (n + 1)) (hr : Monotone r) (t : ℕ) :
-    w (ε r) t = (Finset.univ.filter (fun j : Fin 11 => j.val + (r j).val < t)).card := by
+    w (ε r) t = (univ.filter (fun j : Fin 11 => j.val + (r j).val < t)).card := by
   unfold w ε
   symm
-  refine Finset.card_bij (fun j _ => ⟨j.val + (r j).val, by have := j.isLt; have := (r j).isLt; omega⟩) ?_ ?_ ?_
+  refine card_bij (fun j _ => ⟨j.val + (r j).val, by have := j.isLt; have := (r j).isLt; omega⟩) ?_ ?_ ?_
   · intro j hj
-    rw [Finset.mem_filter] at hj ⊢
-    refine ⟨Finset.mem_univ _, hj.2, ?_⟩
+    rw [mem_filter] at hj ⊢
+    refine ⟨mem_univ _, hj.2, ?_⟩
     simp only [Bool.not_eq_false', decide_eq_true_eq]
     exact ⟨j, rfl⟩
   · intro j₁ _ j₂ _ heq
@@ -341,11 +346,11 @@ private lemma θ {n : ℕ} (r : Fin 11 → Fin (n + 1)) (hr : Monotone r) (t : �
     · have hle : (r j₂).val ≤ (r j₁).val := hr (le_of_lt hgt)
       omega
   · intro u hu
-    rw [Finset.mem_filter] at hu
+    rw [mem_filter] at hu
     have aε := hu.2.2
     simp only [Bool.not_eq_false', decide_eq_true_eq] at aε
     obtain ⟨j, hj⟩ := aε
-    exact ⟨j, Finset.mem_filter.mpr ⟨Finset.mem_univ _, by omega⟩, Fin.ext hj⟩
+    exact ⟨j, mem_filter.mpr ⟨mem_univ _, by omega⟩, Fin.ext hj⟩
 
 private lemma ρ {n : ℕ} {f g : Fin 11 → Fin (n + 1)}
     (hf : Monotone f) (hg : Monotone g)
@@ -355,57 +360,57 @@ private lemma ρ {n : ℕ} {f g : Fin 11 → Fin (n + 1)}
   have aU : j.val + (g j).val + 1 ≤ n + 11 := by have := j.isLt; have := (g j).isLt; omega
   have h1 := hcf (j.val + (g j).val + 1) aU
   rw [θ f hf, θ g hg] at h1
-  have F : Finset.univ.filter (fun k : Fin 11 => k ≤ j) ⊆
-      Finset.univ.filter (fun k : Fin 11 => k.val + (g k).val < j.val + (g j).val + 1) := by
+  have F : univ.filter (fun k : Fin 11 => k ≤ j) ⊆
+      univ.filter (fun k : Fin 11 => k.val + (g k).val < j.val + (g j).val + 1) := by
     intro k hk
-    rw [Finset.mem_filter] at hk ⊢
+    rw [mem_filter] at hk ⊢
     have hgk : (g k).val ≤ (g j).val := hg hk.2
-    exact ⟨Finset.mem_univ _, by have : k.val ≤ j.val := hk.2; omega⟩
-  have aθ : j.val + 1 ≤ (Finset.univ.filter (fun k : Fin 11 => k ≤ j)).card := by
-    have ak : (Finset.univ.filter (fun k : Fin 11 => k ≤ j)).card =
-        (Finset.univ : Finset (Fin (j.val + 1))).card := by
-      refine Finset.card_bij (fun k hk => ⟨k.val, by
-          have : k.val ≤ j.val := (Finset.mem_filter.mp hk).2; omega⟩) ?_ ?_ ?_
-      · intro _ _; exact Finset.mem_univ _
+    exact ⟨mem_univ _, by have : k.val ≤ j.val := hk.2; omega⟩
+  have aθ : j.val + 1 ≤ (univ.filter (fun k : Fin 11 => k ≤ j)).card := by
+    have ak : (univ.filter (fun k : Fin 11 => k ≤ j)).card =
+        (univ : Finset (Fin (j.val + 1))).card := by
+      refine card_bij (fun k hk => ⟨k.val, by
+          have : k.val ≤ j.val := (mem_filter.mp hk).2; omega⟩) ?_ ?_ ?_
+      · intro _ _; exact mem_univ _
       · intro k₁ _ k₂ _ h; exact Fin.ext (Fin.mk.inj h)
       · intro v _
         exact ⟨⟨v.val, by have := j.isLt; have := v.isLt; omega⟩,
-          Finset.mem_filter.mpr ⟨Finset.mem_univ _, by
+          mem_filter.mpr ⟨mem_univ _, by
             change v.val ≤ j.val; have := v.isLt; omega⟩, rfl⟩
-    rw [ak, Finset.card_univ, Fintype.card_fin]
-  have hcard_f : j.val + 1 ≤ (Finset.univ.filter (fun k : Fin 11 =>
+    rw [ak, card_univ, Fintype.card_fin]
+  have hcard_f : j.val + 1 ≤ (univ.filter (fun k : Fin 11 =>
       k.val + (f k).val < j.val + (g j).val + 1)).card :=
-    le_trans aθ (le_trans (Finset.card_le_card F) h1)
+    le_trans aθ (le_trans (card_le_card F) h1)
   by_contra hgt
   have hgt' : (g j).val < (f j).val := not_le.mp hgt
-  have aτ : Finset.univ.filter (fun k : Fin 11 =>
+  have aτ : univ.filter (fun k : Fin 11 =>
       k.val + (f k).val < j.val + (g j).val + 1) ⊆
-      Finset.univ.filter (fun k : Fin 11 => k.val < j.val) := by
+      univ.filter (fun k : Fin 11 => k.val < j.val) := by
     intro k hk
-    rw [Finset.mem_filter] at hk ⊢
-    refine ⟨Finset.mem_univ _, ?_⟩
+    rw [mem_filter] at hk ⊢
+    refine ⟨mem_univ _, ?_⟩
     by_contra hge
     have hjk : j ≤ k := by change j.val ≤ k.val; omega
     have hfk : (f j).val ≤ (f k).val := hf hjk
     omega
-  have hcard_lt : (Finset.univ.filter (fun k : Fin 11 => k.val < j.val)).card = j.val := by
-    have ak : (Finset.univ.filter (fun k : Fin 11 => k.val < j.val)).card =
-        (Finset.univ : Finset (Fin j.val)).card := by
-      refine Finset.card_bij (fun k hk => ⟨k.val, (Finset.mem_filter.mp hk).2⟩) ?_ ?_ ?_
-      · intro _ _; exact Finset.mem_univ _
+  have hcard_lt : (univ.filter (fun k : Fin 11 => k.val < j.val)).card = j.val := by
+    have ak : (univ.filter (fun k : Fin 11 => k.val < j.val)).card =
+        (univ : Finset (Fin j.val)).card := by
+      refine card_bij (fun k hk => ⟨k.val, (mem_filter.mp hk).2⟩) ?_ ?_ ?_
+      · intro _ _; exact mem_univ _
       · intro k₁ _ k₂ _ h; exact Fin.ext (Fin.mk.inj h)
       · intro v _
         exact ⟨⟨v.val, by have := j.isLt; have := v.isLt; omega⟩,
-          Finset.mem_filter.mpr ⟨Finset.mem_univ _, v.isLt⟩, rfl⟩
-    rw [ak, Finset.card_univ, Fintype.card_fin]
-  have := Finset.card_le_card aτ
+          mem_filter.mpr ⟨mem_univ _, v.isLt⟩, rfl⟩
+    rw [ak, card_univ, Fintype.card_fin]
+  have := card_le_card aτ
   omega
 
 private lemma ab {n : ℕ} (p : Fin (n + 11) → Bool) (hp : w p (n + 11) = 11) :
     ∃ r : Fin 11 → Fin (n + 1), Monotone r ∧ ε r = p := by
-  let S := Finset.univ.filter (fun u : Fin (n + 11) => p u = false)
+  let S := univ.filter (fun u : Fin (n + 11) => p u = false)
   have av : S.card = 11 := by
-    have heq : Finset.univ.filter (fun u : Fin (n + 11) => u.val < n + 11 ∧ p u = false) = S := by
+    have heq : univ.filter (fun u : Fin (n + 11) => u.val < n + 11 ∧ p u = false) = S := by
       ext u; simp [S, u.isLt]
     rw [← heq]
     exact hp
@@ -476,7 +481,7 @@ private lemma ab {n : ℕ} (p : Fin (n + 11) → Bool) (hp : w p (n + 11) = 11) 
         have hgj := as j
         have := congrArg Fin.val hj
         omega
-    simp only [S, Finset.mem_filter, Finset.mem_univ, true_and] at aν
+    simp only [S, mem_filter, mem_univ, true_and] at aν
     cases hpu : p u
     · simp only [Bool.not_eq_false', decide_eq_true_eq]
       exact aν.mpr hpu
@@ -489,39 +494,39 @@ private lemma ab {n : ℕ} (p : Fin (n + 11) → Bool) (hp : w p (n + 11) = 11) 
 private lemma ao (n : ℕ) :
     a n + Nat.choose (n + 11) 10 * Nat.choose (n + 11) 12 = (Nat.choose (n + 11) 11) ^ 2 := by
   have aF : a n =
-      ((Finset.univ : Finset ((Fin (n + 11) → Bool) × (Fin (n + 11) → Bool))).filter
+      ((univ : Finset ((Fin (n + 11) → Bool) × (Fin (n + 11) → Bool))).filter
         (fun pq => w pq.1 (n + 11) = 11 ∧ w pq.2 (n + 11) = 11 ∧
           ¬ μ n pq.1 pq.2)).card := by
     unfold a
-    refine Finset.card_bij (fun M _ => (ε (M 0), ε (M 1))) ?_ ?_ ?_
+    refine card_bij (fun M _ => (ε (M 0), ε (M 1))) ?_ ?_ ?_
     · intro M hM
-      rw [Finset.mem_filter] at hM ⊢
+      rw [mem_filter] at hM ⊢
       obtain ⟨aη, bu⟩ := hM.2
-      refine ⟨Finset.mem_univ _, ?_, ?_, ?_⟩
+      refine ⟨mem_univ _, ?_, ?_, ?_⟩
       · rw [θ (M 0) (aη 0)]
-        have aD : Finset.univ.filter (fun j : Fin 11 => j.val + (M 0 j).val < n + 11) = Finset.univ := by
-          ext j; simp only [Finset.mem_filter, Finset.mem_univ, true_and, iff_true]
+        have aD : univ.filter (fun j : Fin 11 => j.val + (M 0 j).val < n + 11) = univ := by
+          ext j; simp only [mem_filter, mem_univ, true_and, iff_true]
           have := j.isLt; have := (M 0 j).isLt; omega
-        rw [aD, Finset.card_univ, Fintype.card_fin]
+        rw [aD, card_univ, Fintype.card_fin]
       · rw [θ (M 1) (aη 1)]
-        have aD : Finset.univ.filter (fun j : Fin 11 => j.val + (M 1 j).val < n + 11) = Finset.univ := by
-          ext j; simp only [Finset.mem_filter, Finset.mem_univ, true_and, iff_true]
+        have aD : univ.filter (fun j : Fin 11 => j.val + (M 1 j).val < n + 11) = univ := by
+          ext j; simp only [mem_filter, mem_univ, true_and, iff_true]
           have := j.isLt; have := (M 1 j).isLt; omega
-        rw [aD, Finset.card_univ, Fintype.card_fin]
+        rw [aD, card_univ, Fintype.card_fin]
       · rintro ⟨t, heq⟩
         have hta := l (ε (M 0)) t.val (by have := t.isLt; omega)
         have htb := l (ε (M 1)) t.val (by have := t.isLt; omega)
         have hcf_le : w (ε (M 1)) t.val ≤ w (ε (M 0)) t.val := by
           rw [θ (M 1) (aη 1), θ (M 0) (aη 0)]
-          refine Finset.card_le_card fun j hj => ?_
-          rw [Finset.mem_filter] at hj ⊢
+          refine card_le_card fun j hj => ?_
+          rw [mem_filter] at hj ⊢
           have hle : (M 0 j).val ≤ (M 1 j).val := bu j (by decide)
-          exact ⟨Finset.mem_univ _, by omega⟩
+          exact ⟨mem_univ _, by omega⟩
         dsimp only at heq
         unfold δ at heq
         omega
     · intro M₁ hM₁ M₂ hM₂ heq
-      rw [Finset.mem_filter] at hM₁ hM₂
+      rw [mem_filter] at hM₁ hM₂
       have h0 : ε (M₁ 0) = ε (M₂ 0) := congrArg Prod.fst heq
       have h1 : ε (M₁ 1) = ε (M₂ 1) := congrArg Prod.snd heq
       funext i
@@ -535,13 +540,13 @@ private lemma ao (n : ℕ) :
         · exact ρ (hM₁.2.1 1) (hM₂.2.1 1) (fun t _ => by rw [h1]) j
         · exact ρ (hM₂.2.1 1) (hM₁.2.1 1) (fun t _ => by rw [h1]) j
     · intro ⟨p, q⟩ hS
-      simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hS
+      simp only [mem_filter, mem_univ, true_and] at hS
       obtain ⟨r₀, hr₀, hp₀⟩ := ab p hS.1
       obtain ⟨r₁, hr₁, hp₁⟩ := ab q hS.2.1
       let M : Fin 2 → Fin 11 → Fin (n + 1) := ![r₀, r₁]
       refine ⟨M, ?_, Prod.ext hp₀ hp₁⟩
-      rw [Finset.mem_filter]
-      refine ⟨Finset.mem_univ _, ?_, ?_⟩
+      rw [mem_filter]
+      refine ⟨mem_univ _, ?_, ?_⟩
       · intro i; fin_cases i <;> assumption
       · intro j a b hab
         have aê : r₀ j ≤ r₁ j := by
@@ -558,23 +563,23 @@ private lemma ao (n : ℕ) :
         · exact absurd hab (by decide)
         · exact le_rfl
   rw [aF, ← ae n]
-  let S := (Finset.univ : Finset ((Fin (n + 11) → Bool) × (Fin (n + 11) → Bool))).filter
+  let S := (univ : Finset ((Fin (n + 11) → Bool) × (Fin (n + 11) → Bool))).filter
     (fun pq => w pq.1 (n + 11) = 11 ∧ w pq.2 (n + 11) = 11)
   have hS : S.card = (Nat.choose (n + 11) 11) ^ 2 := by
     have heq : S =
-        (Finset.univ.filter (fun p : Fin (n + 11) → Bool => w p (n + 11) = 11)) ×ˢ
-        (Finset.univ.filter (fun q : Fin (n + 11) → Bool => w q (n + 11) = 11)) := by
+        (univ.filter (fun p : Fin (n + 11) → Bool => w p (n + 11) = 11)) ×ˢ
+        (univ.filter (fun q : Fin (n + 11) → Bool => w q (n + 11) = 11)) := by
       ext ⟨p, q⟩; simp [S]
-    rw [heq, Finset.card_product, χ, sq]
+    rw [heq, card_product, χ, sq]
   rw [← hS]
   have am := Finset.card_filter_add_card_filter_not (s := S) (fun pq => μ n pq.1 pq.2)
   have h1 : S.filter (fun pq => μ n pq.1 pq.2) =
-      (Finset.univ : Finset ((Fin (n + 11) → Bool) × (Fin (n + 11) → Bool))).filter
+      (univ : Finset ((Fin (n + 11) → Bool) × (Fin (n + 11) → Bool))).filter
         (fun pq => w pq.1 (n + 11) = 11 ∧ w pq.2 (n + 11) = 11 ∧
           μ n pq.1 pq.2) := by
     ext pq; simp [S, and_assoc]
   have h2 : S.filter (fun pq => ¬ μ n pq.1 pq.2) =
-      (Finset.univ : Finset ((Fin (n + 11) → Bool) × (Fin (n + 11) → Bool))).filter
+      (univ : Finset ((Fin (n + 11) → Bool) × (Fin (n + 11) → Bool))).filter
         (fun pq => w pq.1 (n + 11) = 11 ∧ w pq.2 (n + 11) = 11 ∧
           ¬ μ n pq.1 pq.2) := by
     ext pq; simp [S, and_assoc]
@@ -630,7 +635,7 @@ private lemma ac (n : ℕ) :
     rw [F] at h
     have bm : 12 * Nat.choose (n + 12) 12 = (n + 1) * Nat.choose (n + 12) 11 := by linarith
     have h12Q : 12 * (Nat.choose (n + 12) 12 : ℚ) =
-        ((n : ℚ) + 1) * (Nat.choose (n + 12) 11 : ℚ) := by exact_mod_cast bm
+        ((n : ℚ) + 1) * (Nat.choose (n + 12) 11 : ℚ) := mod_cast bm
     linarith
   have hne : (12 * (n : ℚ) + 12) ≠ 0 := by positivity
   have hQ : ((n : ℚ) + 12) * (a n : ℚ) =
@@ -691,53 +696,53 @@ private lemma au : (a 0 : ℚ) = 1 := by
   exact_mod_cast h
 
 private lemma ä (n : ℕ) :
-    (a n : ℚ) = ∏ i ∈ Finset.Icc 1 11,
+    (a n : ℚ) = ∏ i ∈ Icc 1 11,
       ((((n + i) * (n + i + 1) : ℕ) : ℚ) / (((i * (i + 1) : ℕ) : ℚ))) := by
   induction n with
   | zero =>
     rw [au]
     symm
     refine Finset.prod_eq_one fun i hi => ?_
-    rw [Finset.mem_Icc] at hi
+    rw [mem_Icc] at hi
     have hne : (((i * (i + 1) : ℕ) : ℚ)) ≠ 0 :=
-      Nat.cast_ne_zero.mpr (Nat.mul_ne_zero (by omega) (by omega))
+      cast_ne_zero.mpr (Nat.mul_ne_zero (by omega) (by omega))
     simp only [zero_add]
     exact div_self hne
   | succ n ih =>
     rw [ü n, ih]
     have V :
-        (∏ i ∈ Finset.Icc 1 11,
+        (∏ i ∈ Icc 1 11,
           ((((n + 1 + i) * (n + 1 + i + 1) : ℕ) : ℚ) / (((i * (i + 1) : ℕ) : ℚ)))) =
-        (∏ i ∈ Finset.Icc 1 11,
+        (∏ i ∈ Icc 1 11,
           ((((n + i) * (n + i + 1) : ℕ) : ℚ) / (((i * (i + 1) : ℕ) : ℚ)))) *
         ((((n : ℚ) + 12) * ((n : ℚ) + 13)) / (((n : ℚ) + 1) * ((n : ℚ) + 2))) := by
-      have h1 : (∏ i ∈ Finset.Icc 1 11, ((((n + 1 + i) * (n + 1 + i + 1) : ℕ) : ℚ))) =
-          (∏ i ∈ Finset.Icc 2 12, ((((n + i) * (n + i + 1) : ℕ) : ℚ))) := by
+      have h1 : (∏ i ∈ Icc 1 11, ((((n + 1 + i) * (n + 1 + i + 1) : ℕ) : ℚ))) =
+          (∏ i ∈ Icc 2 12, ((((n + i) * (n + i + 1) : ℕ) : ℚ))) := by
         refine Finset.prod_bij (fun i _ => i + 1) ?_ ?_ ?_ ?_
-        · intro i hi; rw [Finset.mem_Icc] at hi ⊢; omega
+        · intro i hi; rw [mem_Icc] at hi ⊢; omega
         · intro _ _ _ _ h; omega
-        · intro j hj; rw [Finset.mem_Icc] at hj; exact ⟨j - 1, Finset.mem_Icc.mpr (by omega), by omega⟩
+        · intro j hj; rw [mem_Icc] at hj; exact ⟨j - 1, mem_Icc.mpr (by omega), by omega⟩
         · intro i _; congr 1; ring_nf
-      rw [Finset.prod_div_distrib, Finset.prod_div_distrib, h1]
-      have aψ : (∏ i ∈ Finset.Icc 2 12, ((((n + i) * (n + i + 1) : ℕ) : ℚ))) *
+      rw [prod_div_distrib, prod_div_distrib, h1]
+      have aψ : (∏ i ∈ Icc 2 12, ((((n + i) * (n + i + 1) : ℕ) : ℚ))) *
           ((((n + 1) * (n + 1 + 1) : ℕ) : ℚ)) =
-          (∏ i ∈ Finset.Icc 1 12, ((((n + i) * (n + i + 1) : ℕ) : ℚ))) := by
-        have h : Finset.Icc 1 12 = insert 1 (Finset.Icc 2 12) := by decide
-        rw [h, Finset.prod_insert (by decide), mul_comm]
-      have aχ : (∏ i ∈ Finset.Icc 1 12, ((((n + i) * (n + i + 1) : ℕ) : ℚ))) =
-          (∏ i ∈ Finset.Icc 1 11, ((((n + i) * (n + i + 1) : ℕ) : ℚ))) *
+          (∏ i ∈ Icc 1 12, ((((n + i) * (n + i + 1) : ℕ) : ℚ))) := by
+        have h : Icc 1 12 = insert 1 (Icc 2 12) := by decide
+        rw [h, prod_insert (by decide), mul_comm]
+      have aχ : (∏ i ∈ Icc 1 12, ((((n + i) * (n + i + 1) : ℕ) : ℚ))) =
+          (∏ i ∈ Icc 1 11, ((((n + i) * (n + i + 1) : ℕ) : ℚ))) *
           ((((n + 12) * (n + 12 + 1) : ℕ) : ℚ)) := by
-        have h : Finset.Icc 1 12 = insert 12 (Finset.Icc 1 11) := by decide
-        rw [h, Finset.prod_insert (by decide), mul_comm]
+        have h : Icc 1 12 = insert 12 (Icc 1 11) := by decide
+        rw [h, prod_insert (by decide), mul_comm]
       have hne1 : ((n : ℚ) + 1) ≠ 0 := by positivity
       have hne2 : ((n : ℚ) + 2) ≠ 0 := by positivity
-      have hden : (∏ i ∈ Finset.Icc 1 11, (((i * (i + 1) : ℕ) : ℚ))) ≠ 0 := by
-        refine Finset.prod_ne_zero_iff.mpr fun i hi => ?_
-        rw [Finset.mem_Icc] at hi
-        exact Nat.cast_ne_zero.mpr (Nat.mul_ne_zero (by omega) (by omega))
-      have hrel : (∏ i ∈ Finset.Icc 2 12, ((((n + i) * (n + i + 1) : ℕ) : ℚ))) *
+      have hden : (∏ i ∈ Icc 1 11, (((i * (i + 1) : ℕ) : ℚ))) ≠ 0 := by
+        refine prod_ne_zero_iff.mpr fun i hi => ?_
+        rw [mem_Icc] at hi
+        exact cast_ne_zero.mpr (Nat.mul_ne_zero (by omega) (by omega))
+      have hrel : (∏ i ∈ Icc 2 12, ((((n + i) * (n + i + 1) : ℕ) : ℚ))) *
           (((n : ℚ) + 1) * ((n : ℚ) + 2)) =
-          (∏ i ∈ Finset.Icc 1 11, ((((n + i) * (n + i + 1) : ℕ) : ℚ))) *
+          (∏ i ∈ Icc 1 11, ((((n + i) * (n + i + 1) : ℕ) : ℚ))) *
           (((n : ℚ) + 12) * ((n : ℚ) + 13)) := by
         have h := aψ.trans aχ
         have hc1 : ((((n + 1) * (n + 1 + 1) : ℕ) : ℚ)) = ((n : ℚ) + 1) * ((n : ℚ) + 2) := by
@@ -757,9 +762,9 @@ private def D (x : ℚ) : ℚ :=
 
 private lemma E (n : ℕ) : (a n : ℚ) = D (n : ℚ) := by
   rw [ä n]
-  have bp : Finset.Icc 1 11 = {1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11} := by decide
+  have bp : Icc 1 11 = {1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11} := by decide
   rw [bp]
-  repeat rw [Finset.prod_insert (by decide)]
+  repeat rw [prod_insert (by decide)]
   rw [Finset.prod_singleton]
   unfold D
   push_cast
@@ -768,36 +773,36 @@ private lemma E (n : ℕ) : (a n : ℚ) = D (n : ℚ) := by
 private lemma U (p q r : ℕ) (hp : 1 ≤ p) (hq : 1 ≤ q) :
     empFormula p q (r + 1) =
       empFormula p q r *
-        ((Nat.factorial (p + q + r) * Nat.factorial r : ℚ) /
-          ((Nat.factorial (p + r) * Nat.factorial (q + r) : ℚ))) := by
+        ((factorial (p + q + r) * factorial r : ℚ) /
+          ((factorial (p + r) * factorial (q + r) : ℚ))) := by
   unfold empFormula
   have hs1 : p + q + (r + 1) - 1 = p + q + r := by omega
   simp only [hs1]
-  rw [Finset.prod_range_succ]
+  rw [prod_range_succ]
   have aα :
-      ((Nat.choose (p + q + r) (p + r) * Nat.factorial r : ℚ) /
+      ((Nat.choose (p + q + r) (p + r) * factorial r : ℚ) /
         (((p + q + r : ℕ) : ℚ) - (r : ℚ)) ^ (r + 1 - r - 1)) =
-      (Nat.factorial (p + q + r) * Nat.factorial r : ℚ) /
-        (Nat.factorial (p + r) * Nat.factorial q : ℚ) := by
+      (factorial (p + q + r) * factorial r : ℚ) /
+        (factorial (p + r) * factorial q : ℚ) := by
     have bx : r + 1 - r - 1 = 0 := by omega
     rw [bx, pow_zero, div_one]
     have hch := Nat.choose_mul_factorial_mul_factorial (show p + r ≤ p + q + r by omega)
     have F : p + q + r - (p + r) = q := by omega
     rw [F] at hch
     have hchQ : (Nat.choose (p + q + r) (p + r) : ℚ) *
-        (Nat.factorial (p + r) : ℚ) * (Nat.factorial q : ℚ) =
-        (Nat.factorial (p + q + r) : ℚ) := by exact_mod_cast hch
-    have hne1 : (Nat.factorial (p + r) : ℚ) ≠ 0 := by positivity
-    have hne2 : (Nat.factorial q : ℚ) ≠ 0 := by positivity
+        (factorial (p + r) : ℚ) * (factorial q : ℚ) =
+        (factorial (p + q + r) : ℚ) := mod_cast hch
+    have hne1 : (factorial (p + r) : ℚ) ≠ 0 := by positivity
+    have hne2 : (factorial q : ℚ) ≠ 0 := by positivity
     field_simp
     nlinarith
   rw [aα]
-  have ax : ∀ i ∈ Finset.range r,
+  have ax : ∀ i ∈ range r,
       (Nat.choose (p + q + r) (p + i) : ℚ) =
         (Nat.choose (p + q + r - 1) (p + i) : ℚ) *
           (((p + q + r : ℕ) : ℚ) / ((q + r - i : ℕ) : ℚ)) := by
     intro i hi
-    rw [Finset.mem_range] at hi
+    rw [mem_range] at hi
     have h1 := Nat.choose_mul_factorial_mul_factorial (show p + i ≤ p + q + r by omega)
     have h2 := Nat.choose_mul_factorial_mul_factorial (show p + i ≤ p + q + r - 1 by omega)
     have bb : p + q + r - (p + i) = q + r - i := by omega
@@ -806,11 +811,11 @@ private lemma U (p q r : ℕ) (hp : 1 ≤ p) (hq : 1 ≤ q) :
     rw [bj] at h2
     have hf1 : (p + q + r).factorial = (p + q + r) * (p + q + r - 1).factorial := by
       have : p + q + r = (p + q + r - 1) + 1 := by omega
-      conv_lhs => rw [this, Nat.factorial_succ]
+      conv_lhs => rw [this, factorial_succ]
       rw [← this]
     have hf2 : (q + r - i).factorial = (q + r - i) * (q + r - i - 1).factorial := by
       have : q + r - i = (q + r - i - 1) + 1 := by omega
-      conv_lhs => rw [this, Nat.factorial_succ]
+      conv_lhs => rw [this, factorial_succ]
       rw [← this]
     have h1Q : (Nat.choose (p + q + r) (p + i) : ℚ) * ((p + i).factorial : ℚ) *
         ((q + r - i : ℕ) : ℚ) * ((q + r - i - 1).factorial : ℚ) =
@@ -820,11 +825,11 @@ private lemma U (p q r : ℕ) (hp : 1 ≤ p) (hq : 1 ≤ q) :
           (q + r - i - 1).factorial = (p + q + r) * (p + q + r - 1).factorial := by linarith
       exact_mod_cast this
     have h2Q : (Nat.choose (p + q + r - 1) (p + i) : ℚ) * ((p + i).factorial : ℚ) *
-        ((q + r - i - 1).factorial : ℚ) = ((p + q + r - 1).factorial : ℚ) := by
-      exact_mod_cast h2
+        ((q + r - i - 1).factorial : ℚ) = ((p + q + r - 1).factorial : ℚ) :=
+      mod_cast h2
     have hne1 : ((p + i).factorial : ℚ) ≠ 0 := by positivity
     have hne2 : ((q + r - i - 1).factorial : ℚ) ≠ 0 := by positivity
-    have hne3 : ((q + r - i : ℕ) : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr (by omega)
+    have hne3 : ((q + r - i : ℕ) : ℚ) ≠ 0 := cast_ne_zero.mpr (by omega)
     have hne12 : ((p + i).factorial : ℚ) * ((q + r - i - 1).factorial : ℚ) ≠ 0 := mul_ne_zero hne1 hne2
     field_simp
     apply mul_right_cancel₀ hne12
@@ -838,175 +843,175 @@ private lemma U (p q r : ℕ) (hp : 1 ≤ p) (hq : 1 ≤ q) :
             ((p + i).factorial : ℚ) * ((q + r - i - 1).factorial : ℚ)) := by rw [← h2Q]
       _ = (Nat.choose (p + q + r - 1) (p + i) : ℚ) * ((p + q + r : ℕ) : ℚ) *
             (((p + i).factorial : ℚ) * ((q + r - i - 1).factorial : ℚ)) := by ring
-  rw [Finset.prod_div_distrib, Finset.prod_div_distrib]
+  rw [prod_div_distrib, prod_div_distrib]
   have aσ :
-      (∏ i ∈ Finset.range r, (Nat.choose (p + q + r) (p + i) * Nat.factorial i : ℚ)) =
-      (∏ i ∈ Finset.range r, (Nat.choose (p + q + r - 1) (p + i) * Nat.factorial i : ℚ)) *
-        ((((p + q + r : ℕ) : ℚ) ^ r) / (∏ i ∈ Finset.range r, ((q + r - i : ℕ) : ℚ))) := by
+      (∏ i ∈ range r, (Nat.choose (p + q + r) (p + i) * factorial i : ℚ)) =
+      (∏ i ∈ range r, (Nat.choose (p + q + r - 1) (p + i) * factorial i : ℚ)) *
+        ((((p + q + r : ℕ) : ℚ) ^ r) / (∏ i ∈ range r, ((q + r - i : ℕ) : ℚ))) := by
     have Q :
-        (∏ i ∈ Finset.range r, (Nat.choose (p + q + r) (p + i) * Nat.factorial i : ℚ)) =
-        ∏ i ∈ Finset.range r,
-          ((Nat.choose (p + q + r - 1) (p + i) * Nat.factorial i : ℚ) *
+        (∏ i ∈ range r, (Nat.choose (p + q + r) (p + i) * factorial i : ℚ)) =
+        ∏ i ∈ range r,
+          ((Nat.choose (p + q + r - 1) (p + i) * factorial i : ℚ) *
             (((p + q + r : ℕ) : ℚ) / ((q + r - i : ℕ) : ℚ))) := by
-      refine Finset.prod_congr rfl fun i hi => ?_
+      refine prod_congr rfl fun i hi => ?_
       rw [ax i hi]; ring
-    rw [Q, Finset.prod_mul_distrib, Finset.prod_div_distrib, Finset.prod_const,
+    rw [Q, Finset.prod_mul_distrib, prod_div_distrib, Finset.prod_const,
       Finset.card_range]
   have aA :
-      (∏ i ∈ Finset.range r, (((p + q + r : ℕ) : ℚ) - (i : ℚ)) ^ (r + 1 - i - 1)) =
-      (∏ i ∈ Finset.range r, (((p + q + r - 1 : ℕ) : ℚ) - (i : ℚ)) ^ (r - i - 1)) *
+      (∏ i ∈ range r, (((p + q + r : ℕ) : ℚ) - (i : ℚ)) ^ (r + 1 - i - 1)) =
+      (∏ i ∈ range r, (((p + q + r - 1 : ℕ) : ℚ) - (i : ℚ)) ^ (r - i - 1)) *
         (((p + q + r : ℕ) : ℚ) ^ r) := by
     have aà := Finset.prod_range_reflect
       (fun i => (((p + q + r : ℕ) : ℚ) - (i : ℚ)) ^ (r + 1 - i - 1)) r
     have aé := Finset.prod_range_reflect
       (fun i => (((p + q + r - 1 : ℕ) : ℚ) - (i : ℚ)) ^ (r - i - 1)) r
     rw [← aà, ← aé]
-    have h1 : (∏ j ∈ Finset.range r,
+    have h1 : (∏ j ∈ range r,
         (((p + q + r : ℕ) : ℚ) - ((r - 1 - j : ℕ) : ℚ)) ^ (r + 1 - (r - 1 - j) - 1)) =
-        ∏ j ∈ Finset.range r, (((p + q + j + 1 : ℕ) : ℚ) ^ (j + 1)) := by
-      refine Finset.prod_congr rfl fun j hj => ?_
-      rw [Finset.mem_range] at hj
+        ∏ j ∈ range r, (((p + q + j + 1 : ℕ) : ℚ) ^ (j + 1)) := by
+      refine prod_congr rfl fun j hj => ?_
+      rw [mem_range] at hj
       have F : ((p + q + r : ℕ) : ℚ) - ((r - 1 - j : ℕ) : ℚ) = ((p + q + j + 1 : ℕ) : ℚ) := by
         have : ((r - 1 - j : ℕ) : ℚ) + ((p + q + j + 1 : ℕ) : ℚ) = ((p + q + r : ℕ) : ℚ) := by
           exact_mod_cast (by omega : r - 1 - j + (p + q + j + 1) = p + q + r)
         linarith
       rw [F, show r + 1 - (r - 1 - j) - 1 = j + 1 by omega]
-    have h2 : (∏ j ∈ Finset.range r,
+    have h2 : (∏ j ∈ range r,
         (((p + q + r - 1 : ℕ) : ℚ) - ((r - 1 - j : ℕ) : ℚ)) ^ (r - (r - 1 - j) - 1)) =
-        ∏ j ∈ Finset.range r, (((p + q + j : ℕ) : ℚ) ^ j) := by
-      refine Finset.prod_congr rfl fun j hj => ?_
-      rw [Finset.mem_range] at hj
+        ∏ j ∈ range r, (((p + q + j : ℕ) : ℚ) ^ j) := by
+      refine prod_congr rfl fun j hj => ?_
+      rw [mem_range] at hj
       have F : ((p + q + r - 1 : ℕ) : ℚ) - ((r - 1 - j : ℕ) : ℚ) = ((p + q + j : ℕ) : ℚ) := by
         have : ((r - 1 - j : ℕ) : ℚ) + ((p + q + j : ℕ) : ℚ) = ((p + q + r - 1 : ℕ) : ℚ) := by
           exact_mod_cast (by omega : r - 1 - j + (p + q + j) = p + q + r - 1)
         linarith
       rw [F, show r - (r - 1 - j) - 1 = j by omega]
     rw [h1, h2]
-    have V : (∏ j ∈ Finset.range (r + 1), (((p + q + j : ℕ) : ℚ) ^ j)) =
-        ∏ j ∈ Finset.range r, (((p + q + j + 1 : ℕ) : ℚ) ^ (j + 1)) := by
+    have V : (∏ j ∈ range (r + 1), (((p + q + j : ℕ) : ℚ) ^ j)) =
+        ∏ j ∈ range r, (((p + q + j + 1 : ℕ) : ℚ) ^ (j + 1)) := by
       rw [Finset.prod_range_succ']
       simp only [pow_zero, mul_one]
-      refine Finset.prod_congr rfl fun j _ => ?_
+      refine prod_congr rfl fun j _ => ?_
       congr 1
-    rw [← V, Finset.prod_range_succ]
-  have aü : (∏ i ∈ Finset.range r, ((q + r - i : ℕ) : ℚ)) * (Nat.factorial q : ℚ) =
-      (Nat.factorial (q + r) : ℚ) := by
-    have aζ : ∀ k : ℕ, (∏ i ∈ Finset.range k, (q + k - i)) * Nat.factorial q =
-        Nat.factorial (q + k) := by
+    rw [← V, prod_range_succ]
+  have aü : (∏ i ∈ range r, ((q + r - i : ℕ) : ℚ)) * (factorial q : ℚ) =
+      (factorial (q + r) : ℚ) := by
+    have aζ : ∀ k : ℕ, (∏ i ∈ range k, (q + k - i)) * factorial q =
+        factorial (q + k) := by
       intro k
       induction k with
       | zero => simp
       | succ m ihm =>
         rw [Finset.prod_range_succ']
-        have Q : (∏ i ∈ Finset.range m, (q + (m + 1) - (i + 1))) =
-            ∏ i ∈ Finset.range m, (q + m - i) :=
-          Finset.prod_congr rfl fun i _ => by omega
+        have Q : (∏ i ∈ range m, (q + (m + 1) - (i + 1))) =
+            ∏ i ∈ range m, (q + m - i) :=
+          prod_congr rfl fun i _ => by omega
         rw [Q, show q + (m + 1) - 0 = q + m + 1 by omega]
         calc
-          ((∏ i ∈ Finset.range m, (q + m - i)) * (q + m + 1)) * q.factorial
-            = (q + m + 1) * ((∏ i ∈ Finset.range m, (q + m - i)) * q.factorial) := by ring
+          ((∏ i ∈ range m, (q + m - i)) * (q + m + 1)) * q.factorial
+            = (q + m + 1) * ((∏ i ∈ range m, (q + m - i)) * q.factorial) := by ring
           _ = (q + m + 1) * (q + m).factorial := by rw [ihm]
           _ = (q + (m + 1)).factorial := by
-              rw [show q + (m + 1) = (q + m) + 1 by omega, Nat.factorial_succ]
+              rw [show q + (m + 1) = (q + m) + 1 by omega, factorial_succ]
     exact_mod_cast aζ r
-  have hden0_ne : (∏ i ∈ Finset.range r, (((p + q + r - 1 : ℕ) : ℚ) - (i : ℚ)) ^ (r - i - 1)) ≠ 0 := by
-    refine Finset.prod_ne_zero_iff.mpr fun i hi => ?_
-    rw [Finset.mem_range] at hi
+  have hden0_ne : (∏ i ∈ range r, (((p + q + r - 1 : ℕ) : ℚ) - (i : ℚ)) ^ (r - i - 1)) ≠ 0 := by
+    refine prod_ne_zero_iff.mpr fun i hi => ?_
+    rw [mem_range] at hi
     refine pow_ne_zero _ ?_
     have : (i : ℚ) < ((p + q + r - 1 : ℕ) : ℚ) := by exact_mod_cast (by omega : i < p + q + r - 1)
     linarith
   have hpow_ne : (((p + q + r : ℕ) : ℚ) ^ r) ≠ 0 :=
-    pow_ne_zero _ (Nat.cast_ne_zero.mpr (by omega))
-  have hfall_ne : (∏ i ∈ Finset.range r, ((q + r - i : ℕ) : ℚ)) ≠ 0 := by
-    refine Finset.prod_ne_zero_iff.mpr fun i hi => ?_
-    rw [Finset.mem_range] at hi
-    exact Nat.cast_ne_zero.mpr (by omega)
-  have hfq_ne : (Nat.factorial q : ℚ) ≠ 0 := by positivity
-  have hfpn_ne : (Nat.factorial (p + r) : ℚ) ≠ 0 := by positivity
-  have hfqn_ne : (Nat.factorial (q + r) : ℚ) ≠ 0 := by positivity
+    pow_ne_zero _ (cast_ne_zero.mpr (by omega))
+  have hfall_ne : (∏ i ∈ range r, ((q + r - i : ℕ) : ℚ)) ≠ 0 := by
+    refine prod_ne_zero_iff.mpr fun i hi => ?_
+    rw [mem_range] at hi
+    exact cast_ne_zero.mpr (by omega)
+  have hfq_ne : (factorial q : ℚ) ≠ 0 := by positivity
+  have hfpn_ne : (factorial (p + r) : ℚ) ≠ 0 := by positivity
+  have hfqn_ne : (factorial (q + r) : ℚ) ≠ 0 := by positivity
   rw [aσ, aA]
   field_simp
   rw [← aü]
   ring
 
 private def ζ (p q r : ℕ) : ℚ :=
-  ∏ i ∈ Finset.range p, ∏ j ∈ Finset.range q, ∏ k ∈ Finset.range r,
+  ∏ i ∈ range p, ∏ j ∈ range q, ∏ k ∈ range r,
     (((i + j + k + 2 : ℕ) : ℚ) / ((i + j + k + 1 : ℕ) : ℚ))
 
 private lemma à (a m : ℕ) :
-    (∏ i ∈ Finset.range m, (((a + i + 2 : ℕ) : ℚ) / ((a + i + 1 : ℕ) : ℚ))) =
+    (∏ i ∈ range m, (((a + i + 2 : ℕ) : ℚ) / ((a + i + 1 : ℕ) : ℚ))) =
       ((a + m + 1 : ℕ) : ℚ) / ((a + 1 : ℕ) : ℚ) := by
   induction m with
   | zero =>
     simp only [Finset.prod_range_zero, add_zero]
-    exact (div_self (Nat.cast_ne_zero.mpr (by omega))).symm
+    exact (div_self (cast_ne_zero.mpr (by omega))).symm
   | succ m ih =>
-    rw [Finset.prod_range_succ, ih]
-    have h1 : ((a + m + 1 : ℕ) : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr (by omega)
-    have h2 : ((a + 1 : ℕ) : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr (by omega)
+    rw [prod_range_succ, ih]
+    have h1 : ((a + m + 1 : ℕ) : ℚ) ≠ 0 := cast_ne_zero.mpr (by omega)
+    have h2 : ((a + 1 : ℕ) : ℚ) ≠ 0 := cast_ne_zero.mpr (by omega)
     field_simp
     push_cast; ring
 
 private lemma G (a m : ℕ) :
-    (∏ i ∈ Finset.range m, ((a + i + 1 : ℕ) : ℚ)) * (Nat.factorial a : ℚ) =
-      (Nat.factorial (a + m) : ℚ) := by
-  have aζ : (∏ i ∈ Finset.range m, (a + i + 1)) * Nat.factorial a = Nat.factorial (a + m) := by
+    (∏ i ∈ range m, ((a + i + 1 : ℕ) : ℚ)) * (factorial a : ℚ) =
+      (factorial (a + m) : ℚ) := by
+  have aζ : (∏ i ∈ range m, (a + i + 1)) * factorial a = factorial (a + m) := by
     induction m with
     | zero => simp
     | succ m ih =>
-      rw [Finset.prod_range_succ, show a + (m + 1) = (a + m) + 1 by omega, Nat.factorial_succ]
+      rw [prod_range_succ, show a + (m + 1) = (a + m) + 1 by omega, factorial_succ]
       calc
-        (∏ i ∈ Finset.range m, (a + i + 1)) * (a + m + 1) * a.factorial
-          = (a + m + 1) * ((∏ i ∈ Finset.range m, (a + i + 1)) * a.factorial) := by ring
+        (∏ i ∈ range m, (a + i + 1)) * (a + m + 1) * a.factorial
+          = (a + m + 1) * ((∏ i ∈ range m, (a + i + 1)) * a.factorial) := by ring
         _ = (a + m + 1) * (a + m).factorial := by rw [ih]
   exact_mod_cast aζ
 
 private lemma K (p q r : ℕ) :
     ζ p q (r + 1) =
       ζ p q r *
-        ((Nat.factorial (p + q + r) * Nat.factorial r : ℚ) /
-          ((Nat.factorial (p + r) * Nat.factorial (q + r) : ℚ))) := by
+        ((factorial (p + q + r) * factorial r : ℚ) /
+          ((factorial (p + r) * factorial (q + r) : ℚ))) := by
   unfold ζ
   have é :
-      (∏ i ∈ Finset.range p, ∏ j ∈ Finset.range q, ∏ k ∈ Finset.range (r + 1),
+      (∏ i ∈ range p, ∏ j ∈ range q, ∏ k ∈ range (r + 1),
         (((i + j + k + 2 : ℕ) : ℚ) / ((i + j + k + 1 : ℕ) : ℚ))) =
-      (∏ i ∈ Finset.range p, ∏ j ∈ Finset.range q, ∏ k ∈ Finset.range r,
+      (∏ i ∈ range p, ∏ j ∈ range q, ∏ k ∈ range r,
         (((i + j + k + 2 : ℕ) : ℚ) / ((i + j + k + 1 : ℕ) : ℚ))) *
-      (∏ i ∈ Finset.range p, ∏ j ∈ Finset.range q,
+      (∏ i ∈ range p, ∏ j ∈ range q,
         (((i + j + r + 2 : ℕ) : ℚ) / ((i + j + r + 1 : ℕ) : ℚ))) := by
-    simp_rw [Finset.prod_range_succ, Finset.prod_mul_distrib]
+    simp_rw [prod_range_succ, Finset.prod_mul_distrib]
   rw [é]
   congr 1
   have aM : ∀ i : ℕ,
-      (∏ j ∈ Finset.range q, (((i + j + r + 2 : ℕ) : ℚ) / ((i + j + r + 1 : ℕ) : ℚ))) =
+      (∏ j ∈ range q, (((i + j + r + 2 : ℕ) : ℚ) / ((i + j + r + 1 : ℕ) : ℚ))) =
       ((q + r + i + 1 : ℕ) : ℚ) / ((r + i + 1 : ℕ) : ℚ) := fun i => by
     have h := à (i + r) q
-    have hc : (∏ j ∈ Finset.range q, (((i + j + r + 2 : ℕ) : ℚ) / ((i + j + r + 1 : ℕ) : ℚ))) =
-        ∏ j ∈ Finset.range q, (((i + r + j + 2 : ℕ) : ℚ) / ((i + r + j + 1 : ℕ) : ℚ)) := by
-      refine Finset.prod_congr rfl fun j _ => ?_
+    have hc : (∏ j ∈ range q, (((i + j + r + 2 : ℕ) : ℚ) / ((i + j + r + 1 : ℕ) : ℚ))) =
+        ∏ j ∈ range q, (((i + r + j + 2 : ℕ) : ℚ) / ((i + r + j + 1 : ℕ) : ℚ)) := by
+      refine prod_congr rfl fun j _ => ?_
       rw [show i + j + r = i + r + j by omega]
     rw [hc, h]
     rw [show i + r + q + 1 = q + r + i + 1 by omega, show i + r + 1 = r + i + 1 by omega]
   simp_rw [aM]
-  rw [Finset.prod_div_distrib]
+  rw [prod_div_distrib]
   have hf1 := G (q + r) p
   have hf2 := G r p
-  have hne1 : (Nat.factorial (q + r) : ℚ) ≠ 0 := by positivity
-  have hne2 : (Nat.factorial r : ℚ) ≠ 0 := by positivity
-  have hne3 : (Nat.factorial (p + r) : ℚ) ≠ 0 := by positivity
-  have hne4 : (∏ i ∈ Finset.range p, ((r + i + 1 : ℕ) : ℚ)) ≠ 0 := by
-    refine Finset.prod_ne_zero_iff.mpr fun i _ => Nat.cast_ne_zero.mpr (by omega)
+  have hne1 : (factorial (q + r) : ℚ) ≠ 0 := by positivity
+  have hne2 : (factorial r : ℚ) ≠ 0 := by positivity
+  have hne3 : (factorial (p + r) : ℚ) ≠ 0 := by positivity
+  have hne4 : (∏ i ∈ range p, ((r + i + 1 : ℕ) : ℚ)) ≠ 0 := by
+    refine prod_ne_zero_iff.mpr fun i _ => cast_ne_zero.mpr (by omega)
   rw [show q + r + p = p + q + r by omega] at hf1
   rw [show r + p = p + r by omega] at hf2
   field_simp
   calc
-    (∏ i ∈ Finset.range p, ((q + r + i + 1 : ℕ) : ℚ)) * ((p + r).factorial : ℚ) * ((q + r).factorial : ℚ)
-      = ((∏ i ∈ Finset.range p, ((q + r + i + 1 : ℕ) : ℚ)) * ((q + r).factorial : ℚ)) *
+    (∏ i ∈ range p, ((q + r + i + 1 : ℕ) : ℚ)) * ((p + r).factorial : ℚ) * ((q + r).factorial : ℚ)
+      = ((∏ i ∈ range p, ((q + r + i + 1 : ℕ) : ℚ)) * ((q + r).factorial : ℚ)) *
         ((p + r).factorial : ℚ) := by ring
     _ = ((p + q + r).factorial : ℚ) * ((p + r).factorial : ℚ) := by rw [hf1]
-    _ = ((p + q + r).factorial : ℚ) * ((∏ i ∈ Finset.range p, ((r + i + 1 : ℕ) : ℚ)) * (r.factorial : ℚ)) := by
+    _ = ((p + q + r).factorial : ℚ) * ((∏ i ∈ range p, ((r + i + 1 : ℕ) : ℚ)) * (r.factorial : ℚ)) := by
         rw [← hf2]
-    _ = (∏ i ∈ Finset.range p, ((r + i + 1 : ℕ) : ℚ)) * ((p + q + r).factorial : ℚ) * (r.factorial : ℚ) := by
+    _ = (∏ i ∈ range p, ((r + i + 1 : ℕ) : ℚ)) * ((p + q + r).factorial : ℚ) * (r.factorial : ℚ) := by
         ring
 
 private lemma η (p q r : ℕ) (hp : 1 ≤ p) (hq : 1 ≤ q) :
@@ -1021,14 +1026,14 @@ private lemma η (p q r : ℕ) (hp : 1 ≤ p) (hq : 1 ≤ q) :
 private lemma H (p q r : ℕ) : ζ p q r = ζ q p r := by
   unfold ζ
   rw [Finset.prod_comm]
-  refine Finset.prod_congr rfl fun j _ => Finset.prod_congr rfl fun i _ =>
-    Finset.prod_congr rfl fun k _ => by rw [show i + j = j + i by omega]
+  refine prod_congr rfl fun j _ => prod_congr rfl fun i _ =>
+    prod_congr rfl fun k _ => by rw [show i + j = j + i by omega]
 
 private lemma J (p q r : ℕ) : ζ p q r = ζ p r q := by
   unfold ζ
-  refine Finset.prod_congr rfl fun i _ => ?_
+  refine prod_congr rfl fun i _ => ?_
   rw [Finset.prod_comm]
-  refine Finset.prod_congr rfl fun k _ => Finset.prod_congr rfl fun j _ => by
+  refine prod_congr rfl fun k _ => prod_congr rfl fun j _ => by
     rw [show i + j + k = i + k + j by omega]
 
 private lemma è (n : ℕ) : ζ 11 2 n = (a n : ℚ) := by
@@ -1040,10 +1045,10 @@ private lemma è (n : ℕ) : ζ 11 2 n = (a n : ℚ) := by
     have hf1 : (11 + 2 + n).factorial = (n + 13) * (n + 12) * (11 + n).factorial := by
       have h1 : 11 + 2 + n = (n + 12) + 1 := by omega
       have h2 : n + 12 = (11 + n) + 1 := by omega
-      rw [h1, Nat.factorial_succ, h2, Nat.factorial_succ]; ring
+      rw [h1, factorial_succ, h2, factorial_succ]; ring
     have hf2 : (2 + n).factorial = (n + 2) * (n + 1) * n.factorial := by
       have h1 : 2 + n = (n + 1) + 1 := by omega
-      rw [h1, Nat.factorial_succ, Nat.factorial_succ]; ring
+      rw [h1, factorial_succ, factorial_succ]; ring
     rw [hf1, hf2]
     push_cast
     have h1 : ((11 + n).factorial : ℚ) ≠ 0 := by positivity
@@ -1062,7 +1067,7 @@ private lemma aω (n : ℕ) :
   cases n with
   | zero =>
     rw [au]
-    refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩ <;> (unfold empFormula; norm_num [Finset.prod_range_succ, Nat.choose, Nat.factorial])
+    refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩ <;> (unfold empFormula; norm_num [prod_range_succ, Nat.choose, factorial])
   | succ m =>
     have hm : 1 ≤ m + 1 := by omega
     have h1 := η (m + 1) 11 2 hm (by decide)
@@ -1110,52 +1115,52 @@ private lemma a_val_3 : a 3 = 41405 := by
   exact_mod_cast h
 
 private lemma ν : ∀ (d m : ℕ), m < d → ∀ x : ℚ,
-    ∑ j ∈ Finset.range (d + 1), (-1 : ℚ) ^ j * (Nat.choose d j : ℚ) * (x - (j : ℚ)) ^ m = 0
+    ∑ j ∈ range (d + 1), (-1 : ℚ) ^ j * (Nat.choose d j : ℚ) * (x - (j : ℚ)) ^ m = 0
   | 0, _, hm, _ => by omega
   | d + 1, m, hm, x => by
     have aH :
-        ∑ j ∈ Finset.range (d + 2), (-1 : ℚ) ^ j * (Nat.choose (d + 1) j : ℚ) * (x - (j : ℚ)) ^ m =
-        (∑ j ∈ Finset.range (d + 1), (-1 : ℚ) ^ j * (Nat.choose d j : ℚ) * (x - (j : ℚ)) ^ m) -
-        (∑ j ∈ Finset.range (d + 1), (-1 : ℚ) ^ j * (Nat.choose d j : ℚ) *
+        ∑ j ∈ range (d + 2), (-1 : ℚ) ^ j * (Nat.choose (d + 1) j : ℚ) * (x - (j : ℚ)) ^ m =
+        (∑ j ∈ range (d + 1), (-1 : ℚ) ^ j * (Nat.choose d j : ℚ) * (x - (j : ℚ)) ^ m) -
+        (∑ j ∈ range (d + 1), (-1 : ℚ) ^ j * (Nat.choose d j : ℚ) *
           ((x - 1) - (j : ℚ)) ^ m) := by
       have hl :
-          ∑ j ∈ Finset.range (d + 2), (-1 : ℚ) ^ j * (Nat.choose (d + 1) j : ℚ) * (x - (j : ℚ)) ^ m =
-          (∑ k ∈ Finset.range (d + 1),
+          ∑ j ∈ range (d + 2), (-1 : ℚ) ^ j * (Nat.choose (d + 1) j : ℚ) * (x - (j : ℚ)) ^ m =
+          (∑ k ∈ range (d + 1),
             (-1 : ℚ) ^ (k + 1) * ((Nat.choose d k : ℚ) + (Nat.choose d (k + 1) : ℚ)) *
               (x - ((k + 1 : ℕ) : ℚ)) ^ m) + x ^ m := by
-        rw [Finset.sum_range_succ']
-        simp only [Nat.choose_zero_right, Nat.cast_one, pow_zero, one_mul, Nat.cast_zero, sub_zero,
+        rw [sum_range_succ']
+        simp only [Nat.choose_zero_right, cast_one, pow_zero, one_mul, Nat.cast_zero, sub_zero,
           Nat.choose_succ_succ, Nat.cast_add]
       have hr :
-          ∑ j ∈ Finset.range (d + 1), (-1 : ℚ) ^ j * (Nat.choose d j : ℚ) * (x - (j : ℚ)) ^ m =
-          (∑ k ∈ Finset.range d,
+          ∑ j ∈ range (d + 1), (-1 : ℚ) ^ j * (Nat.choose d j : ℚ) * (x - (j : ℚ)) ^ m =
+          (∑ k ∈ range d,
             (-1 : ℚ) ^ (k + 1) * (Nat.choose d (k + 1) : ℚ) * (x - ((k + 1 : ℕ) : ℚ)) ^ m) + x ^ m := by
-        rw [Finset.sum_range_succ']
-        simp only [Nat.choose_zero_right, Nat.cast_one, pow_zero, one_mul, Nat.cast_zero, sub_zero]
+        rw [sum_range_succ']
+        simp only [Nat.choose_zero_right, cast_one, pow_zero, one_mul, Nat.cast_zero, sub_zero]
       have h1 :
-          ∑ k ∈ Finset.range (d + 1),
+          ∑ k ∈ range (d + 1),
             (-1 : ℚ) ^ (k + 1) * ((Nat.choose d k : ℚ) + (Nat.choose d (k + 1) : ℚ)) *
               (x - ((k + 1 : ℕ) : ℚ)) ^ m =
-          (∑ k ∈ Finset.range (d + 1),
+          (∑ k ∈ range (d + 1),
             (-1 : ℚ) ^ (k + 1) * (Nat.choose d k : ℚ) * (x - ((k + 1 : ℕ) : ℚ)) ^ m) +
-          (∑ k ∈ Finset.range (d + 1),
+          (∑ k ∈ range (d + 1),
             (-1 : ℚ) ^ (k + 1) * (Nat.choose d (k + 1) : ℚ) * (x - ((k + 1 : ℕ) : ℚ)) ^ m) := by
         rw [← Finset.sum_add_distrib]
-        refine Finset.sum_congr rfl fun k _ => by ring
+        refine sum_congr rfl fun k _ => by ring
       have aα :
-          ∑ k ∈ Finset.range (d + 1),
+          ∑ k ∈ range (d + 1),
             (-1 : ℚ) ^ (k + 1) * (Nat.choose d (k + 1) : ℚ) * (x - ((k + 1 : ℕ) : ℚ)) ^ m =
-          ∑ k ∈ Finset.range d,
+          ∑ k ∈ range d,
             (-1 : ℚ) ^ (k + 1) * (Nat.choose d (k + 1) : ℚ) * (x - ((k + 1 : ℕ) : ℚ)) ^ m := by
         rw [Finset.sum_range_succ, Nat.choose_eq_zero_of_lt (by omega : d < d + 1)]
         simp
       have hneg :
-          ∑ k ∈ Finset.range (d + 1),
+          ∑ k ∈ range (d + 1),
             (-1 : ℚ) ^ (k + 1) * (Nat.choose d k : ℚ) * (x - ((k + 1 : ℕ) : ℚ)) ^ m =
-          - ∑ k ∈ Finset.range (d + 1),
+          - ∑ k ∈ range (d + 1),
             (-1 : ℚ) ^ k * (Nat.choose d k : ℚ) * ((x - 1) - (k : ℚ)) ^ m := by
         rw [← Finset.sum_neg_distrib]
-        refine Finset.sum_congr rfl fun k _ => ?_
+        refine sum_congr rfl fun k _ => ?_
         rw [pow_succ]; push_cast; ring
       rw [hl, hr, h1, aα, hneg]
       ring
@@ -1169,43 +1174,43 @@ private lemma ν : ∀ (d m : ℕ), m < d → ∀ x : ℚ,
       have F : ∀ j : ℕ,
           (-1 : ℚ) ^ j * (Nat.choose m j : ℚ) * (x - (j : ℚ)) ^ m -
           (-1 : ℚ) ^ j * (Nat.choose m j : ℚ) * ((x - 1) - (j : ℚ)) ^ m =
-          ∑ r ∈ Finset.range m,
+          ∑ r ∈ range m,
             (- (Nat.choose m r : ℚ) * (-1 : ℚ) ^ (m - r)) *
               ((-1 : ℚ) ^ j * (Nat.choose m j : ℚ) * (x - (j : ℚ)) ^ r) := by
         intro j
         have bα : ((x - 1) - (j : ℚ)) ^ m =
-            ∑ r ∈ Finset.range (m + 1), (x - (j : ℚ)) ^ r * (-1 : ℚ) ^ (m - r) * (Nat.choose m r : ℚ) := by
+            ∑ r ∈ range (m + 1), (x - (j : ℚ)) ^ r * (-1 : ℚ) ^ (m - r) * (Nat.choose m r : ℚ) := by
           rw [show (x - 1) - (j : ℚ) = (x - (j : ℚ)) + (-1) by ring, add_pow]
         rw [bα, Finset.sum_range_succ, Nat.choose_self, Nat.sub_self, pow_zero]
-        simp only [Nat.cast_one, mul_one]
+        simp only [cast_one, mul_one]
         have é : (-1 : ℚ) ^ j * (Nat.choose m j : ℚ) * (x - (j : ℚ)) ^ m -
             (-1 : ℚ) ^ j * (Nat.choose m j : ℚ) *
-              ((∑ r ∈ Finset.range m, (x - (j : ℚ)) ^ r * (-1 : ℚ) ^ (m - r) * (Nat.choose m r : ℚ)) +
+              ((∑ r ∈ range m, (x - (j : ℚ)) ^ r * (-1 : ℚ) ^ (m - r) * (Nat.choose m r : ℚ)) +
                 (x - (j : ℚ)) ^ m) =
-            ∑ r ∈ Finset.range m,
+            ∑ r ∈ range m,
               - ((-1 : ℚ) ^ j * (Nat.choose m j : ℚ) *
                 ((x - (j : ℚ)) ^ r * (-1 : ℚ) ^ (m - r) * (Nat.choose m r : ℚ))) := by
           calc
             (-1 : ℚ) ^ j * (Nat.choose m j : ℚ) * (x - (j : ℚ)) ^ m -
                 (-1 : ℚ) ^ j * (Nat.choose m j : ℚ) *
-                  ((∑ r ∈ Finset.range m, (x - (j : ℚ)) ^ r * (-1 : ℚ) ^ (m - r) * (Nat.choose m r : ℚ)) +
+                  ((∑ r ∈ range m, (x - (j : ℚ)) ^ r * (-1 : ℚ) ^ (m - r) * (Nat.choose m r : ℚ)) +
                     (x - (j : ℚ)) ^ m)
               = - ((-1 : ℚ) ^ j * (Nat.choose m j : ℚ) *
-                  ∑ r ∈ Finset.range m, (x - (j : ℚ)) ^ r * (-1 : ℚ) ^ (m - r) * (Nat.choose m r : ℚ)) := by
+                  ∑ r ∈ range m, (x - (j : ℚ)) ^ r * (-1 : ℚ) ^ (m - r) * (Nat.choose m r : ℚ)) := by
                 ring
-            _ = ∑ r ∈ Finset.range m,
+            _ = ∑ r ∈ range m,
                   - ((-1 : ℚ) ^ j * (Nat.choose m j : ℚ) *
                     ((x - (j : ℚ)) ^ r * (-1 : ℚ) ^ (m - r) * (Nat.choose m r : ℚ))) := by
-                rw [Finset.mul_sum, ← Finset.sum_neg_distrib]
+                rw [mul_sum, ← Finset.sum_neg_distrib]
         rw [é]
-        refine Finset.sum_congr rfl fun r _ => by ring
+        refine sum_congr rfl fun r _ => by ring
       simp_rw [F]
       rw [Finset.sum_comm]
-      refine Finset.sum_eq_zero fun r hr => ?_
-      rw [← Finset.mul_sum, ν m r (Finset.mem_range.mp hr) x, mul_zero]
+      refine sum_eq_zero fun r hr => ?_
+      rw [← mul_sum, ν m r (mem_range.mp hr) x, mul_zero]
 
 private lemma an (n : ℕ) :
-    ∑ j ∈ Finset.range 24, (-1 : ℚ) ^ j * (Nat.choose 23 j : ℚ) * D ((n + 23 - j : ℕ) : ℚ) = 0 := by
+    ∑ j ∈ range 24, (-1 : ℚ) ^ j * (Nat.choose 23 j : ℚ) * D ((n + 23 - j : ℕ) : ℚ) = 0 := by
   let P : Polynomial ℚ :=
     (Polynomial.X + 1) * (Polynomial.X + 2) ^ 2 * (Polynomial.X + 3) ^ 2 *
     (Polynomial.X + 4) ^ 2 * (Polynomial.X + 5) ^ 2 * (Polynomial.X + 6) ^ 2 *
@@ -1214,35 +1219,35 @@ private lemma an (n : ℕ) :
   have bq : P.natDegree ≤ 22 := by
     simp only [P]
     compute_degree!
-  have aô : ∀ j ∈ Finset.range 24,
+  have aô : ∀ j ∈ range 24,
       (-1 : ℚ) ^ j * (Nat.choose 23 j : ℚ) * D ((n + 23 - j : ℕ) : ℚ) =
       (1 / 19120211066880000 : ℚ) *
-        (∑ m ∈ Finset.range 23,
+        (∑ m ∈ range 23,
           ((-1 : ℚ) ^ j * (Nat.choose 23 j : ℚ) * (((n + 23 : ℕ) : ℚ) - (j : ℚ)) ^ m) *
             P.coeff m) := by
     intro j hj
-    rw [Finset.mem_range] at hj
+    rw [mem_range] at hj
     have aä : P.eval (((n + 23 : ℕ) : ℚ) - (j : ℚ)) =
-        ∑ m ∈ Finset.range 23, P.coeff m * (((n + 23 : ℕ) : ℚ) - (j : ℚ)) ^ m :=
+        ∑ m ∈ range 23, P.coeff m * (((n + 23 : ℕ) : ℚ) - (j : ℚ)) ^ m :=
       Polynomial.eval_eq_sum_range' (lt_of_le_of_lt bq (by decide : 22 < 23)) _
     have F : ((n + 23 - j : ℕ) : ℚ) = ((n + 23 : ℕ) : ℚ) - (j : ℚ) := Nat.cast_sub (by omega)
     have aS : D ((n + 23 - j : ℕ) : ℚ) =
         (1 / 19120211066880000 : ℚ) * P.eval (((n + 23 : ℕ) : ℚ) - (j : ℚ)) := by
       unfold D
       rw [F]
-      simp only [P, Polynomial.eval_mul, Polynomial.eval_add, Polynomial.eval_pow,
-        Polynomial.eval_X, Polynomial.eval_one, Polynomial.eval_ofNat]
+      simp only [P, eval_mul, eval_add, eval_pow,
+        eval_X, eval_one, Polynomial.eval_ofNat]
       ring
-    rw [aS, aä, Finset.mul_sum, Finset.mul_sum, Finset.mul_sum]
-    refine Finset.sum_congr rfl fun m _ => by ring
-  rw [Finset.sum_congr rfl aô, ← Finset.mul_sum, Finset.sum_comm]
-  have aç : ∀ m ∈ Finset.range 23,
-      ∑ j ∈ Finset.range 24,
+    rw [aS, aä, mul_sum, mul_sum, mul_sum]
+    refine sum_congr rfl fun m _ => by ring
+  rw [sum_congr rfl aô, ← mul_sum, Finset.sum_comm]
+  have aç : ∀ m ∈ range 23,
+      ∑ j ∈ range 24,
         ((-1 : ℚ) ^ j * (Nat.choose 23 j : ℚ) * (((n + 23 : ℕ) : ℚ) - (j : ℚ)) ^ m) *
           P.coeff m = 0 := by
     intro m hm
-    rw [← Finset.sum_mul, ν 23 m (Finset.mem_range.mp hm), zero_mul]
-  rw [Finset.sum_eq_zero aç, mul_zero]
+    rw [← Finset.sum_mul, ν 23 m (mem_range.mp hm), zero_mul]
+  rw [sum_eq_zero aç, mul_zero]
 
 private lemma aX :
     gf * (1 - PowerSeries.X) ^ 23 =
@@ -1251,10 +1256,10 @@ private lemma aX :
         4950 * PowerSeries.X ^ 7 + 825 * PowerSeries.X ^ 8 + 55 * PowerSeries.X ^ 9 +
         PowerSeries.X ^ 10 := by
   have aE : (1 - PowerSeries.X : PowerSeries ℤ) ^ 23 =
-      ∑ j ∈ Finset.range 24,
+      ∑ j ∈ range 24,
         PowerSeries.C ((-1 : ℤ) ^ j * (Nat.choose 23 j : ℤ)) * PowerSeries.X ^ j := by
     rw [show (1 - PowerSeries.X : PowerSeries ℤ) = (-PowerSeries.X) + 1 by ring, add_pow]
-    refine Finset.sum_congr rfl fun j _ => ?_
+    refine sum_congr rfl fun j _ => ?_
     rw [one_pow, mul_one, neg_eq_neg_one_mul, mul_pow]
     simp only [map_mul, map_pow, map_neg, map_one, map_natCast]
     ring
@@ -1271,19 +1276,19 @@ private lemma aX :
     simp only [map_one, map_ofNat, pow_zero, pow_one, mul_one, one_mul]
   rw [aE, bv]
   ext n
-  have bt : PowerSeries.coeff n (gf * ∑ j ∈ Finset.range 24,
+  have bt : coeff n (gf * ∑ j ∈ range 24,
       PowerSeries.C ((-1 : ℤ) ^ j * (Nat.choose 23 j : ℤ)) * PowerSeries.X ^ j) =
-      ∑ j ∈ Finset.range 24,
+      ∑ j ∈ range 24,
         (-1 : ℤ) ^ j * (Nat.choose 23 j : ℤ) * (if j ≤ n then (a (n - j) : ℤ) else 0) := by
-    rw [Finset.mul_sum, map_sum]
-    refine Finset.sum_congr rfl fun j _ => ?_
-    rw [← mul_assoc, mul_comm gf, mul_assoc, PowerSeries.coeff_C_mul, mul_comm gf,
-      PowerSeries.coeff_X_pow_mul']
+    rw [mul_sum, map_sum]
+    refine sum_congr rfl fun j _ => ?_
+    rw [← mul_assoc, mul_comm gf, mul_assoc, coeff_C_mul, mul_comm gf,
+      coeff_X_pow_mul']
     simp [gf]
   have bk : ∀ c : ℤ, ∀ k : ℕ,
-      PowerSeries.coeff n (PowerSeries.C c * PowerSeries.X ^ k) = if n = k then c else 0 := by
+      coeff n (PowerSeries.C c * PowerSeries.X ^ k) = if n = k then c else 0 := by
     intro c k
-    rw [PowerSeries.coeff_C_mul, PowerSeries.coeff_X_pow]
+    rw [coeff_C_mul, coeff_X_pow]
     split_ifs <;> ring
   rw [bt]
   simp only [map_add, bk]
@@ -1310,13 +1315,13 @@ private lemma aX :
         show k + 23 ≠ 10 by omega]
     rw [hr0]
     have hq0 := an k
-    have aγ : ((∑ j ∈ Finset.range 24,
+    have aγ : ((∑ j ∈ range 24,
         (-1 : ℤ) ^ j * (Nat.choose 23 j : ℤ) *
           (if j ≤ k + 23 then (a (k + 23 - j) : ℤ) else 0) : ℤ) : ℚ) = 0 := by
       push_cast
       rw [← hq0]
-      refine Finset.sum_congr rfl fun j hj => ?_
-      rw [Finset.mem_range] at hj
+      refine sum_congr rfl fun j hj => ?_
+      rw [mem_range] at hj
       have bo : j ≤ k + 23 := by omega
       simp only [bo, ↓reduceIte, E]
     exact_mod_cast aγ
@@ -1366,7 +1371,7 @@ private lemma ö (n : ℕ) : (1 : ℝ) / (a n : ℝ) = pfR (n : ℝ) := by
     push_cast at h
     exact h
   set x : ℝ := (n : ℝ)
-  have hx : 0 ≤ x := Nat.cast_nonneg n
+  have hx : 0 ≤ x := cast_nonneg n
   set y : ℝ := (2 * x + 13) ^ 2
   have aq : y - 1 = 4 * (x + 6) * (x + 7) := by simp only [y]; ring
   have ap : y - 9 = 4 * (x + 5) * (x + 8) := by simp only [y]; ring
@@ -1416,38 +1421,38 @@ private lemma φ (c : ℝ) :
 
 private lemma ξ (k d : ℕ) (hk : 1 ≤ k) :
     HasSum (fun n : ℕ => (1 : ℝ) / ((n : ℝ) + (k : ℝ)) - 1 / ((n : ℝ) + (k : ℝ) + (d : ℝ)))
-      (∑ j ∈ Finset.range d, (1 : ℝ) / ((k : ℝ) + (j : ℝ))) := by
+      (∑ j ∈ range d, (1 : ℝ) / ((k : ℝ) + (j : ℝ))) := by
   rw [hasSum_iff_tendsto_nat_of_nonneg]
   · have am : ∀ N : ℕ,
-        ∑ n ∈ Finset.range N, ((1 : ℝ) / ((n : ℝ) + (k : ℝ)) - 1 / ((n : ℝ) + (k : ℝ) + (d : ℝ))) =
-        (∑ j ∈ Finset.range d, (1 : ℝ) / ((k : ℝ) + (j : ℝ))) -
-        (∑ j ∈ Finset.range d, (1 : ℝ) / ((N : ℝ) + (k : ℝ) + (j : ℝ))) := by
+        ∑ n ∈ range N, ((1 : ℝ) / ((n : ℝ) + (k : ℝ)) - 1 / ((n : ℝ) + (k : ℝ) + (d : ℝ))) =
+        (∑ j ∈ range d, (1 : ℝ) / ((k : ℝ) + (j : ℝ))) -
+        (∑ j ∈ range d, (1 : ℝ) / ((N : ℝ) + (k : ℝ) + (j : ℝ))) := by
       intro N
       induction N with
       | zero => simp
       | succ N ih =>
         rw [Finset.sum_range_succ, ih]
         have é :
-            (∑ j ∈ Finset.range d, (1 : ℝ) / ((N : ℝ) + (k : ℝ) + (j : ℝ))) -
-            (∑ j ∈ Finset.range d, (1 : ℝ) / (((N + 1 : ℕ) : ℝ) + (k : ℝ) + (j : ℝ))) =
+            (∑ j ∈ range d, (1 : ℝ) / ((N : ℝ) + (k : ℝ) + (j : ℝ))) -
+            (∑ j ∈ range d, (1 : ℝ) / (((N + 1 : ℕ) : ℝ) + (k : ℝ) + (j : ℝ))) =
             (1 : ℝ) / ((N : ℝ) + (k : ℝ)) - 1 / ((N : ℝ) + (k : ℝ) + (d : ℝ)) := by
           cases d with
           | zero => simp
           | succ d' =>
-            rw [Finset.sum_range_succ' (n := d'), Finset.sum_range_succ (n := d')]
+            rw [sum_range_succ' (n := d'), Finset.sum_range_succ (n := d')]
             have Q :
-                (∑ j ∈ Finset.range d', (1 : ℝ) / ((N : ℝ) + (k : ℝ) + ((j + 1 : ℕ) : ℝ))) =
-                ∑ j ∈ Finset.range d', (1 : ℝ) / (((N + 1 : ℕ) : ℝ) + (k : ℝ) + (j : ℝ)) := by
-              refine Finset.sum_congr rfl fun j _ => ?_
+                (∑ j ∈ range d', (1 : ℝ) / ((N : ℝ) + (k : ℝ) + ((j + 1 : ℕ) : ℝ))) =
+                ∑ j ∈ range d', (1 : ℝ) / (((N + 1 : ℕ) : ℝ) + (k : ℝ) + (j : ℝ)) := by
+              refine sum_congr rfl fun j _ => ?_
               congr 1; push_cast; ring
             rw [Q]
             push_cast
             ring
         linarith
     simp_rw [am]
-    have az : Tendsto (fun N : ℕ => ∑ j ∈ Finset.range d,
+    have az : Tendsto (fun N : ℕ => ∑ j ∈ range d,
         (1 : ℝ) / ((N : ℝ) + (k : ℝ) + (j : ℝ))) atTop (𝓝 0) := by
-      have h0 : (0 : ℝ) = ∑ _j ∈ Finset.range d, (0 : ℝ) := by simp
+      have h0 : (0 : ℝ) = ∑ _j ∈ range d, (0 : ℝ) := by simp
       rw [h0]
       refine tendsto_finset_sum _ fun j _ => ?_
       have := φ ((k : ℝ) + (j : ℝ))
@@ -1456,13 +1461,13 @@ private lemma ξ (k d : ℕ) (hk : 1 ≤ k) :
   · intro n
     have aY : (0 : ℝ) < (n : ℝ) + (k : ℝ) := by positivity
     have hle : (n : ℝ) + (k : ℝ) ≤ (n : ℝ) + (k : ℝ) + (d : ℝ) :=
-      le_add_of_nonneg_right (Nat.cast_nonneg d)
+      le_add_of_nonneg_right (cast_nonneg d)
     have := one_div_le_one_div_of_le aY hle
     linarith
 
 private lemma γ (k : ℕ) (hk : 1 ≤ k) :
     HasSum (fun n : ℕ => (1 : ℝ) / (((n : ℝ) + (k : ℝ)) ^ 2))
-      (Real.pi ^ 2 / 6 - ∑ j ∈ Finset.range k, (1 : ℝ) / ((j : ℝ) ^ 2)) := by
+      (Real.pi ^ 2 / 6 - ∑ j ∈ range k, (1 : ℝ) / ((j : ℝ) ^ 2)) := by
   have hz := hasSum_zeta_two
   have V := (hasSum_nat_add_iff' (f := fun n : ℕ => (1 : ℝ) / ((n : ℝ) ^ 2)) k).mpr hz
   simpa [Nat.cast_add] using V
@@ -1512,22 +1517,22 @@ private lemma Y :
     simp only [Nat.cast_ofNat, add_assoc]
     norm_num
   have hL :
-      132 * ∑ j ∈ Finset.range 11, (1 : ℝ) / (((1 : ℕ) : ℝ) + (j : ℝ)) +
-      (1450790 / 21 : ℝ) * ∑ j ∈ Finset.range 9, (1 : ℝ) / (((2 : ℕ) : ℝ) + (j : ℝ)) +
-      (13935570 / 7 : ℝ) * ∑ j ∈ Finset.range 7, (1 : ℝ) / (((3 : ℕ) : ℝ) + (j : ℝ)) +
-      (108529740 / 7 : ℝ) * ∑ j ∈ Finset.range 5, (1 : ℝ) / (((4 : ℕ) : ℝ) + (j : ℝ)) +
-      41207760 * ∑ j ∈ Finset.range 3, (1 : ℝ) / (((5 : ℕ) : ℝ) + (j : ℝ)) +
-      28174608 * ∑ j ∈ Finset.range 1, (1 : ℝ) / (((6 : ℕ) : ℝ) + (j : ℝ)) +
-      (-14520 : ℝ) * ((Real.pi ^ 2 / 6 - ∑ j ∈ Finset.range 2, (1 : ℝ) / ((j : ℝ) ^ 2)) +
-        (Real.pi ^ 2 / 6 - ∑ j ∈ Finset.range 11, (1 : ℝ) / ((j : ℝ) ^ 2))) +
-      (-653400 : ℝ) * ((Real.pi ^ 2 / 6 - ∑ j ∈ Finset.range 3, (1 : ℝ) / ((j : ℝ) ^ 2)) +
-        (Real.pi ^ 2 / 6 - ∑ j ∈ Finset.range 10, (1 : ℝ) / ((j : ℝ) ^ 2))) +
-      (-7840800 : ℝ) * ((Real.pi ^ 2 / 6 - ∑ j ∈ Finset.range 4, (1 : ℝ) / ((j : ℝ) ^ 2)) +
-        (Real.pi ^ 2 / 6 - ∑ j ∈ Finset.range 9, (1 : ℝ) / ((j : ℝ) ^ 2))) +
-      (-36590400 : ℝ) * ((Real.pi ^ 2 / 6 - ∑ j ∈ Finset.range 5, (1 : ℝ) / ((j : ℝ) ^ 2)) +
-        (Real.pi ^ 2 / 6 - ∑ j ∈ Finset.range 8, (1 : ℝ) / ((j : ℝ) ^ 2))) +
-      (-76839840 : ℝ) * ((Real.pi ^ 2 / 6 - ∑ j ∈ Finset.range 6, (1 : ℝ) / ((j : ℝ) ^ 2)) +
-        (Real.pi ^ 2 / 6 - ∑ j ∈ Finset.range 7, (1 : ℝ) / ((j : ℝ) ^ 2))) =
+      132 * ∑ j ∈ range 11, (1 : ℝ) / (((1 : ℕ) : ℝ) + (j : ℝ)) +
+      (1450790 / 21 : ℝ) * ∑ j ∈ range 9, (1 : ℝ) / (((2 : ℕ) : ℝ) + (j : ℝ)) +
+      (13935570 / 7 : ℝ) * ∑ j ∈ range 7, (1 : ℝ) / (((3 : ℕ) : ℝ) + (j : ℝ)) +
+      (108529740 / 7 : ℝ) * ∑ j ∈ range 5, (1 : ℝ) / (((4 : ℕ) : ℝ) + (j : ℝ)) +
+      41207760 * ∑ j ∈ range 3, (1 : ℝ) / (((5 : ℕ) : ℝ) + (j : ℝ)) +
+      28174608 * ∑ j ∈ range 1, (1 : ℝ) / (((6 : ℕ) : ℝ) + (j : ℝ)) +
+      (-14520 : ℝ) * ((Real.pi ^ 2 / 6 - ∑ j ∈ range 2, (1 : ℝ) / ((j : ℝ) ^ 2)) +
+        (Real.pi ^ 2 / 6 - ∑ j ∈ range 11, (1 : ℝ) / ((j : ℝ) ^ 2))) +
+      (-653400 : ℝ) * ((Real.pi ^ 2 / 6 - ∑ j ∈ range 3, (1 : ℝ) / ((j : ℝ) ^ 2)) +
+        (Real.pi ^ 2 / 6 - ∑ j ∈ range 10, (1 : ℝ) / ((j : ℝ) ^ 2))) +
+      (-7840800 : ℝ) * ((Real.pi ^ 2 / 6 - ∑ j ∈ range 4, (1 : ℝ) / ((j : ℝ) ^ 2)) +
+        (Real.pi ^ 2 / 6 - ∑ j ∈ range 9, (1 : ℝ) / ((j : ℝ) ^ 2))) +
+      (-36590400 : ℝ) * ((Real.pi ^ 2 / 6 - ∑ j ∈ range 5, (1 : ℝ) / ((j : ℝ) ^ 2)) +
+        (Real.pi ^ 2 / 6 - ∑ j ∈ range 8, (1 : ℝ) / ((j : ℝ) ^ 2))) +
+      (-76839840 : ℝ) * ((Real.pi ^ 2 / 6 - ∑ j ∈ range 6, (1 : ℝ) / ((j : ℝ) ^ 2)) +
+        (Real.pi ^ 2 / 6 - ∑ j ∈ range 7, (1 : ℝ) / ((j : ℝ) ^ 2))) =
       (3538258540001 : ℝ) / 8820 - 40646320 * Real.pi ^ 2 := by
     norm_num [Finset.sum_range_succ]
     ring
@@ -1535,27 +1540,27 @@ private lemma Y :
   exact aB
 
 private lemma Z :
-    Tendsto (fun N : ℕ => ∑ n ∈ Finset.range N, (-1 : ℝ) ^ n / ((n : ℝ) + 1))
+    Tendsto (fun N : ℕ => ∑ n ∈ range N, (-1 : ℝ) ^ n / ((n : ℝ) + 1))
       atTop (𝓝 (Real.log 2)) := by
   have bl : ∀ N : ℕ,
-      (∑ n ∈ Finset.range N, (-1 : ℝ) ^ n / ((n : ℝ) + 1)) =
+      (∑ n ∈ range N, (-1 : ℝ) ^ n / ((n : ℝ) + 1)) =
       Real.log 2 - ∫ x in (0 : ℝ)..1, (-x) ^ N / (1 + x) := by
     intro N
     have aμ : ∀ n : ℕ, ∫ x in (0 : ℝ)..1, (-x) ^ n = (-1 : ℝ) ^ n / ((n : ℝ) + 1) := by
       intro n
       have h1 : (fun x : ℝ => (-x) ^ n) = fun x : ℝ => (-1 : ℝ) ^ n * x ^ n := by
         funext x; rw [neg_eq_neg_one_mul, mul_pow]
-      rw [h1, intervalIntegral.integral_const_mul, integral_pow]
+      rw [h1, integral_const_mul, integral_pow]
       simp [div_eq_mul_inv]
     have aκ :
-        (∑ n ∈ Finset.range N, (-1 : ℝ) ^ n / ((n : ℝ) + 1)) =
-        ∫ x in (0 : ℝ)..1, ∑ n ∈ Finset.range N, (-x) ^ n := by
+        (∑ n ∈ range N, (-1 : ℝ) ^ n / ((n : ℝ) + 1)) =
+        ∫ x in (0 : ℝ)..1, ∑ n ∈ range N, (-x) ^ n := by
       simp_rw [← aμ]
-      rw [intervalIntegral.integral_finsetSum]
+      rw [integral_finsetSum]
       intro n _
       exact ((continuous_neg.pow n).intervalIntegrable 0 1)
     have aT : ∀ x : ℝ, (1 + x ≠ 0) →
-        ∑ n ∈ Finset.range N, (-x) ^ n = 1 / (1 + x) - (-x) ^ N / (1 + x) := by
+        ∑ n ∈ range N, (-x) ^ n = 1 / (1 + x) - (-x) ^ N / (1 + x) := by
       intro x hx
       have h := geom_sum_mul (-x) N
       have h1 : (-x) - 1 = -(1 + x) := by ring
@@ -1563,9 +1568,9 @@ private lemma Z :
       have hne : -(1 + x) ≠ 0 := neg_ne_zero.mpr hx
       field_simp
       linarith
-    have Q : ∫ x in (0 : ℝ)..1, (∑ n ∈ Finset.range N, (-x) ^ n) =
+    have Q : ∫ x in (0 : ℝ)..1, (∑ n ∈ range N, (-x) ^ n) =
         ∫ x in (0 : ℝ)..1, (1 / (1 + x) - (-x) ^ N / (1 + x)) := by
-      refine intervalIntegral.integral_congr fun x hx => ?_
+      refine integral_congr fun x hx => ?_
       rw [Set.uIcc_of_le (by norm_num : (0 : ℝ) ≤ 1)] at hx
       exact aT x (by linarith [hx.1])
     have aè : IntervalIntegrable (fun x : ℝ => 1 / (1 + x)) MeasureTheory.volume 0 1 := by
@@ -1579,7 +1584,7 @@ private lemma Z :
       exact (continuousOn_id.neg.pow N).div (continuousOn_const.add continuousOn_id)
         (fun x hx => by linarith [hx.1])
     have bg : ∫ x in (0 : ℝ)..1, (1 : ℝ) / (1 + x) = Real.log 2 := by
-      have ay := intervalIntegral.integral_comp_add_left (fun u : ℝ => u⁻¹) (1 : ℝ) (a := (0 : ℝ)) (b := 1)
+      have ay := integral_comp_add_left (fun u : ℝ => u⁻¹) (1 : ℝ) (a := (0 : ℝ)) (b := 1)
       have be : ∫ u in (1 : ℝ)..2, u⁻¹ = Real.log 2 := by
         rw [integral_inv_of_pos (by norm_num : (0 : ℝ) < 1) (by norm_num : (0 : ℝ) < 2)]
         simp
@@ -1587,22 +1592,22 @@ private lemma Z :
         funext x; rw [one_div]
       rw [heq, ay, show (1 : ℝ) + 0 = 1 by norm_num, show (1 : ℝ) + 1 = 2 by norm_num]
       exact be
-    rw [aκ, Q, intervalIntegral.integral_sub aè añ, bg]
+    rw [aκ, Q, integral_sub aè añ, bg]
   simp_rw [bl]
   have bn : Tendsto (fun N : ℕ => ∫ x in (0 : ℝ)..1, (-x) ^ N / (1 + x)) atTop (𝓝 0) := by
     have aK : ∀ N : ℕ, ‖∫ x in (0 : ℝ)..1, (-x) ^ N / (1 + x)‖ ≤ 1 / ((N : ℝ) + 1) := by
       intro N
       have h1 : ‖∫ x in (0 : ℝ)..1, (-x) ^ N / (1 + x)‖ ≤
           ∫ x in (0 : ℝ)..1, ‖(-x) ^ N / (1 + x)‖ :=
-        intervalIntegral.norm_integral_le_integral_norm (by norm_num)
+        norm_integral_le_integral_norm (by norm_num)
       have h2 : ∫ x in (0 : ℝ)..1, ‖(-x) ^ N / (1 + x)‖ ≤ ∫ x in (0 : ℝ)..1, x ^ N := by
-        refine intervalIntegral.integral_mono_on (by norm_num) ?_ ((continuous_pow N).intervalIntegrable 0 1) ?_
+        refine integral_mono_on (by norm_num) ?_ ((continuous_pow N).intervalIntegrable 0 1) ?_
         · refine ContinuousOn.intervalIntegrable ?_
           rw [Set.uIcc_of_le (by norm_num : (0 : ℝ) ≤ 1)]
           exact ((continuousOn_id.neg.pow N).div (continuousOn_const.add continuousOn_id)
             (fun x hx => by dsimp only [Pi.add_apply, id_eq]; linarith [hx.1])).norm
         · intro x hx
-          rw [Real.norm_eq_abs, abs_div, abs_pow, abs_neg, abs_of_nonneg hx.1,
+          rw [norm_eq_abs, abs_div, abs_pow, abs_neg, abs_of_nonneg hx.1,
             abs_of_pos (by linarith [hx.1] : 0 < 1 + x)]
           exact div_le_self (pow_nonneg hx.1 N) (by linarith [hx.1])
       have h3 : ∫ x in (0 : ℝ)..1, x ^ N = 1 / ((N : ℝ) + 1) := by
@@ -1613,60 +1618,60 @@ private lemma Z :
   simpa using tendsto_const_nhds.sub bn
 
 private lemma z (k : ℕ) (hk : 1 ≤ k) :
-    Tendsto (fun N : ℕ => ∑ n ∈ Finset.range N, (-1 : ℝ) ^ n / ((n : ℝ) + (k : ℝ)))
+    Tendsto (fun N : ℕ => ∑ n ∈ range N, (-1 : ℝ) ^ n / ((n : ℝ) + (k : ℝ)))
       atTop (𝓝 ((-1 : ℝ) ^ (k - 1) *
-        (Real.log 2 - ∑ j ∈ Finset.range (k - 1), (-1 : ℝ) ^ j / ((j : ℝ) + 1)))) := by
+        (Real.log 2 - ∑ j ∈ range (k - 1), (-1 : ℝ) ^ j / ((j : ℝ) + 1)))) := by
   have V : ∀ N : ℕ,
-      (∑ n ∈ Finset.range N, (-1 : ℝ) ^ n / ((n : ℝ) + (k : ℝ))) =
+      (∑ n ∈ range N, (-1 : ℝ) ^ n / ((n : ℝ) + (k : ℝ))) =
       (-1 : ℝ) ^ (k - 1) *
-        ((∑ m ∈ Finset.range (N + (k - 1)), (-1 : ℝ) ^ m / ((m : ℝ) + 1)) -
-         (∑ j ∈ Finset.range (k - 1), (-1 : ℝ) ^ j / ((j : ℝ) + 1))) := by
+        ((∑ m ∈ range (N + (k - 1)), (-1 : ℝ) ^ m / ((m : ℝ) + 1)) -
+         (∑ j ∈ range (k - 1), (-1 : ℝ) ^ j / ((j : ℝ) + 1))) := by
     intro N
-    rw [add_comm N (k - 1), Finset.sum_range_add, add_sub_cancel_left, Finset.mul_sum]
-    refine Finset.sum_congr rfl fun n _ => ?_
+    rw [add_comm N (k - 1), Finset.sum_range_add, add_sub_cancel_left, mul_sum]
+    refine sum_congr rfl fun n _ => ?_
     have hk1 : (k - 1 : ℕ) + n + 1 = n + k := by omega
     have aE : (-1 : ℝ) ^ (k - 1) * (-1 : ℝ) ^ (k - 1 + n) = (-1 : ℝ) ^ n := by
       rw [← pow_add, show (k - 1) + (k - 1 + n) = 2 * (k - 1) + n by omega, pow_add, pow_mul]
       norm_num
-    have aγ : ((k - 1 + n : ℕ) : ℝ) + 1 = (n : ℝ) + (k : ℝ) := by
-      exact_mod_cast hk1
+    have aγ : ((k - 1 + n : ℕ) : ℝ) + 1 = (n : ℝ) + (k : ℝ) :=
+      mod_cast hk1
     rw [mul_div_assoc', aE, aγ]
   simp_rw [V]
-  have ay : Tendsto (fun N : ℕ => ∑ m ∈ Finset.range (N + (k - 1)), (-1 : ℝ) ^ m / ((m : ℝ) + 1))
+  have ay : Tendsto (fun N : ℕ => ∑ m ∈ range (N + (k - 1)), (-1 : ℝ) ^ m / ((m : ℝ) + 1))
       atTop (𝓝 (Real.log 2)) :=
     Z.comp (tendsto_add_atTop_nat (k - 1))
   exact (ay.sub tendsto_const_nhds).const_mul _
 
 private lemma κ (k d : ℕ) (hk : 1 ≤ k) (aP : Odd d) :
-    Tendsto (fun N : ℕ => ∑ n ∈ Finset.range N,
+    Tendsto (fun N : ℕ => ∑ n ∈ range N,
         (-1 : ℝ) ^ n * (1 / (((n : ℝ) + (k : ℝ)) ^ 2) + 1 / (((n : ℝ) + (k : ℝ) + (d : ℝ)) ^ 2)))
-      atTop (𝓝 (∑ j ∈ Finset.range d, (-1 : ℝ) ^ j / (((k : ℝ) + (j : ℝ)) ^ 2))) := by
+      atTop (𝓝 (∑ j ∈ range d, (-1 : ℝ) ^ j / (((k : ℝ) + (j : ℝ)) ^ 2))) := by
   have aL : ∀ m : ℕ, (-1 : ℝ) ^ (m + d) = - (-1 : ℝ) ^ m := by
     intro m
     rw [pow_add, Odd.neg_one_pow aP]
     ring
   have am : ∀ N : ℕ,
-      (∑ n ∈ Finset.range N,
+      (∑ n ∈ range N,
         (-1 : ℝ) ^ n * (1 / (((n : ℝ) + (k : ℝ)) ^ 2) + 1 / (((n : ℝ) + (k : ℝ) + (d : ℝ)) ^ 2))) =
-      (∑ j ∈ Finset.range d, (-1 : ℝ) ^ j / (((k : ℝ) + (j : ℝ)) ^ 2)) -
-      (∑ j ∈ Finset.range d, (-1 : ℝ) ^ (N + j) / (((N : ℝ) + (k : ℝ) + (j : ℝ)) ^ 2)) := by
+      (∑ j ∈ range d, (-1 : ℝ) ^ j / (((k : ℝ) + (j : ℝ)) ^ 2)) -
+      (∑ j ∈ range d, (-1 : ℝ) ^ (N + j) / (((N : ℝ) + (k : ℝ) + (j : ℝ)) ^ 2)) := by
     intro N
     induction N with
     | zero => simp
     | succ N ih =>
       rw [Finset.sum_range_succ, ih]
       have é :
-          (∑ j ∈ Finset.range d, (-1 : ℝ) ^ (N + j) / (((N : ℝ) + (k : ℝ) + (j : ℝ)) ^ 2)) -
-          (∑ j ∈ Finset.range d, (-1 : ℝ) ^ (N + 1 + j) / ((((N + 1 : ℕ) : ℝ) + (k : ℝ) + (j : ℝ)) ^ 2)) =
+          (∑ j ∈ range d, (-1 : ℝ) ^ (N + j) / (((N : ℝ) + (k : ℝ) + (j : ℝ)) ^ 2)) -
+          (∑ j ∈ range d, (-1 : ℝ) ^ (N + 1 + j) / ((((N + 1 : ℕ) : ℝ) + (k : ℝ) + (j : ℝ)) ^ 2)) =
           (-1 : ℝ) ^ N * (1 / (((N : ℝ) + (k : ℝ)) ^ 2) + 1 / (((N : ℝ) + (k : ℝ) + (d : ℝ)) ^ 2)) := by
         obtain ⟨m, rfl⟩ := aP
-        rw [Finset.sum_range_succ' (n := 2 * m), Finset.sum_range_succ (n := 2 * m)]
+        rw [sum_range_succ' (n := 2 * m), Finset.sum_range_succ (n := 2 * m)]
         have Q :
-            (∑ j ∈ Finset.range (2 * m),
+            (∑ j ∈ range (2 * m),
               (-1 : ℝ) ^ (N + (j + 1)) / (((N : ℝ) + (k : ℝ) + ((j + 1 : ℕ) : ℝ)) ^ 2)) =
-            ∑ j ∈ Finset.range (2 * m),
+            ∑ j ∈ range (2 * m),
               (-1 : ℝ) ^ (N + 1 + j) / ((((N + 1 : ℕ) : ℝ) + (k : ℝ) + (j : ℝ)) ^ 2) := by
-          refine Finset.sum_congr rfl fun j _ => ?_
+          refine sum_congr rfl fun j _ => ?_
           rw [show N + (j + 1) = N + 1 + j by omega]
           congr 2; push_cast; ring
         rw [Q]
@@ -1678,16 +1683,16 @@ private lemma κ (k d : ℕ) (hk : 1 ≤ k) (aP : Odd d) :
         ring
       linarith
   simp_rw [am]
-  have az : Tendsto (fun N : ℕ => ∑ j ∈ Finset.range d,
+  have az : Tendsto (fun N : ℕ => ∑ j ∈ range d,
       (-1 : ℝ) ^ (N + j) / (((N : ℝ) + (k : ℝ) + (j : ℝ)) ^ 2)) atTop (𝓝 0) := by
-    have h0 : (0 : ℝ) = ∑ _j ∈ Finset.range d, (0 : ℝ) := by simp
+    have h0 : (0 : ℝ) = ∑ _j ∈ range d, (0 : ℝ) := by simp
     rw [h0]
     refine tendsto_finset_sum _ fun j _ => ?_
     refine squeeze_zero_norm (fun N => ?_) (φ ((k : ℝ) + (j : ℝ)))
-    rw [Real.norm_eq_abs, abs_div, abs_pow, abs_neg, abs_one, one_pow, abs_of_pos (by positivity)]
+    rw [norm_eq_abs, abs_div, abs_pow, abs_neg, abs_one, one_pow, abs_of_pos (by positivity)]
     have hge1 : (1 : ℝ) ≤ (N : ℝ) + (k : ℝ) + (j : ℝ) := by
-      have : (1 : ℝ) ≤ (k : ℝ) := by exact_mod_cast hk
-      linarith [Nat.cast_nonneg (α := ℝ) N, Nat.cast_nonneg (α := ℝ) j]
+      have : (1 : ℝ) ≤ (k : ℝ) := mod_cast hk
+      linarith [cast_nonneg (α := ℝ) N, cast_nonneg (α := ℝ) j]
     have hsq : (N : ℝ) + (k : ℝ) + (j : ℝ) ≤ ((N : ℝ) + (k : ℝ) + (j : ℝ)) ^ 2 := by nlinarith
     have hle := one_div_le_one_div_of_le (by linarith : (0 : ℝ) < (N : ℝ) + (k : ℝ) + (j : ℝ)) hsq
     simpa [add_assoc] using hle
@@ -1699,8 +1704,8 @@ private lemma af :
   have bd : Summable (fun n : ℕ => (-1 : ℝ) ^ n / (a n : ℝ)) := by
     refine Summable.of_norm_bounded (g := fun n : ℕ => (1 : ℝ) / (a n : ℝ))
       Y.summable fun n => ?_
-    rw [Real.norm_eq_abs, abs_div, abs_pow, abs_neg, abs_one, one_pow,
-      abs_of_nonneg (Nat.cast_nonneg (a n))]
+    rw [norm_eq_abs, abs_div, abs_pow, abs_neg, abs_one, one_pow,
+      abs_of_nonneg (cast_nonneg (a n))]
   rw [bd.hasSum_iff_tendsto_nat]
   have bz : ∀ n : ℕ, (-1 : ℝ) ^ n / (a n : ℝ) = (-1 : ℝ) ^ n * pfR (n : ℝ) := fun n => by
     rw [← ö n]; ring
@@ -1719,7 +1724,7 @@ private lemma af :
   have hq6 := (κ 6 1 (by decide) ⟨0, by omega⟩).const_mul (-76839840 : ℝ)
   have aB := (((((((((hp1.add hp2).add hp3).add hp4).add hp5).add hp6).add hq2).add hq3).add hq4).add hq5).add hq6
   have aρ : ∀ N : ℕ,
-      (∑ n ∈ Finset.range N, (-1 : ℝ) ^ n *
+      (∑ n ∈ range N, (-1 : ℝ) ^ n *
         (132 * (1 / ((n : ℝ) + 1) - 1 / ((n : ℝ) + 12)) +
         (1450790 / 21) * (1 / ((n : ℝ) + 2) - 1 / ((n : ℝ) + 11)) +
         (13935570 / 7) * (1 / ((n : ℝ) + 3) - 1 / ((n : ℝ) + 10)) +
@@ -1731,31 +1736,31 @@ private lemma af :
         (-7840800) * (1 / ((n : ℝ) + 4) ^ 2 + 1 / ((n : ℝ) + 9) ^ 2) +
         (-36590400) * (1 / ((n : ℝ) + 5) ^ 2 + 1 / ((n : ℝ) + 8) ^ 2) +
         (-76839840) * (1 / ((n : ℝ) + 6) ^ 2 + 1 / ((n : ℝ) + 7) ^ 2))) =
-      132 * ((∑ n ∈ Finset.range N, (-1 : ℝ) ^ n / ((n : ℝ) + (1 : ℕ))) -
-             (∑ n ∈ Finset.range N, (-1 : ℝ) ^ n / ((n : ℝ) + (12 : ℕ)))) +
-      (1450790 / 21) * ((∑ n ∈ Finset.range N, (-1 : ℝ) ^ n / ((n : ℝ) + (2 : ℕ))) -
-                        (∑ n ∈ Finset.range N, (-1 : ℝ) ^ n / ((n : ℝ) + (11 : ℕ)))) +
-      (13935570 / 7) * ((∑ n ∈ Finset.range N, (-1 : ℝ) ^ n / ((n : ℝ) + (3 : ℕ))) -
-                        (∑ n ∈ Finset.range N, (-1 : ℝ) ^ n / ((n : ℝ) + (10 : ℕ)))) +
-      (108529740 / 7) * ((∑ n ∈ Finset.range N, (-1 : ℝ) ^ n / ((n : ℝ) + (4 : ℕ))) -
-                         (∑ n ∈ Finset.range N, (-1 : ℝ) ^ n / ((n : ℝ) + (9 : ℕ)))) +
-      41207760 * ((∑ n ∈ Finset.range N, (-1 : ℝ) ^ n / ((n : ℝ) + (5 : ℕ))) -
-                  (∑ n ∈ Finset.range N, (-1 : ℝ) ^ n / ((n : ℝ) + (8 : ℕ)))) +
-      28174608 * ((∑ n ∈ Finset.range N, (-1 : ℝ) ^ n / ((n : ℝ) + (6 : ℕ))) -
-                  (∑ n ∈ Finset.range N, (-1 : ℝ) ^ n / ((n : ℝ) + (7 : ℕ)))) +
-      (-14520) * (∑ n ∈ Finset.range N, (-1 : ℝ) ^ n *
+      132 * ((∑ n ∈ range N, (-1 : ℝ) ^ n / ((n : ℝ) + (1 : ℕ))) -
+             (∑ n ∈ range N, (-1 : ℝ) ^ n / ((n : ℝ) + (12 : ℕ)))) +
+      (1450790 / 21) * ((∑ n ∈ range N, (-1 : ℝ) ^ n / ((n : ℝ) + (2 : ℕ))) -
+                        (∑ n ∈ range N, (-1 : ℝ) ^ n / ((n : ℝ) + (11 : ℕ)))) +
+      (13935570 / 7) * ((∑ n ∈ range N, (-1 : ℝ) ^ n / ((n : ℝ) + (3 : ℕ))) -
+                        (∑ n ∈ range N, (-1 : ℝ) ^ n / ((n : ℝ) + (10 : ℕ)))) +
+      (108529740 / 7) * ((∑ n ∈ range N, (-1 : ℝ) ^ n / ((n : ℝ) + (4 : ℕ))) -
+                         (∑ n ∈ range N, (-1 : ℝ) ^ n / ((n : ℝ) + (9 : ℕ)))) +
+      41207760 * ((∑ n ∈ range N, (-1 : ℝ) ^ n / ((n : ℝ) + (5 : ℕ))) -
+                  (∑ n ∈ range N, (-1 : ℝ) ^ n / ((n : ℝ) + (8 : ℕ)))) +
+      28174608 * ((∑ n ∈ range N, (-1 : ℝ) ^ n / ((n : ℝ) + (6 : ℕ))) -
+                  (∑ n ∈ range N, (-1 : ℝ) ^ n / ((n : ℝ) + (7 : ℕ)))) +
+      (-14520) * (∑ n ∈ range N, (-1 : ℝ) ^ n *
         (1 / (((n : ℝ) + (2 : ℕ)) ^ 2) + 1 / (((n : ℝ) + (2 : ℕ) + (9 : ℕ)) ^ 2))) +
-      (-653400) * (∑ n ∈ Finset.range N, (-1 : ℝ) ^ n *
+      (-653400) * (∑ n ∈ range N, (-1 : ℝ) ^ n *
         (1 / (((n : ℝ) + (3 : ℕ)) ^ 2) + 1 / (((n : ℝ) + (3 : ℕ) + (7 : ℕ)) ^ 2))) +
-      (-7840800) * (∑ n ∈ Finset.range N, (-1 : ℝ) ^ n *
+      (-7840800) * (∑ n ∈ range N, (-1 : ℝ) ^ n *
         (1 / (((n : ℝ) + (4 : ℕ)) ^ 2) + 1 / (((n : ℝ) + (4 : ℕ) + (5 : ℕ)) ^ 2))) +
-      (-36590400) * (∑ n ∈ Finset.range N, (-1 : ℝ) ^ n *
+      (-36590400) * (∑ n ∈ range N, (-1 : ℝ) ^ n *
         (1 / (((n : ℝ) + (5 : ℕ)) ^ 2) + 1 / (((n : ℝ) + (5 : ℕ) + (3 : ℕ)) ^ 2))) +
-      (-76839840) * (∑ n ∈ Finset.range N, (-1 : ℝ) ^ n *
+      (-76839840) * (∑ n ∈ range N, (-1 : ℝ) ^ n *
         (1 / (((n : ℝ) + (6 : ℕ)) ^ 2) + 1 / (((n : ℝ) + (6 : ℕ) + (1 : ℕ)) ^ 2))) := by
     intro N
-    simp only [← Finset.sum_sub_distrib, Finset.mul_sum, ← Finset.sum_add_distrib]
-    refine Finset.sum_congr rfl fun n _ => ?_
+    simp only [← Finset.sum_sub_distrib, mul_sum, ← Finset.sum_add_distrib]
+    refine sum_congr rfl fun n _ => ?_
     simp only [Nat.cast_ofNat, add_assoc]
     norm_num
     ring

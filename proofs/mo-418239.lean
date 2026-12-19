@@ -1,4 +1,7 @@
 import OMAStatements.S_mo_418239
+open Fin (succ)
+open Matrix (permanent submatrix_apply)
+open Complex
 
 /-!
 # MathOverflow 418239: a trace inequality for positive semidefinite matrices
@@ -32,14 +35,14 @@ lemma fock {k d : ℕ} (V W : Fin k → Fin d → ℂ) :
     intro σ
     have e : ∀ τ : Equiv.Perm (Fin k), ∑ K : Fin k → Fin d,
         ∏ i, (V (τ i) (K i) * star (W (σ i) (K i))) = ∏ i, mp V W (τ i) (σ i) := fun τ => by
-      simp only [mp]; rw [Finset.prod_univ_sum, Fintype.piFinset_univ]
+      simp only [mp]; rw [prod_univ_sum, Fintype.piFinset_univ]
     simp_rw [e]
     refine Fintype.sum_equiv (Equiv.mulRight σ⁻¹) _ _ fun τ => ?_
     simpa using Equiv.prod_comp σ fun j => mp V W ((τ * σ⁻¹) j) j
-  simp_rw [S, star_sum, star_prod, Finset.sum_mul_sum, ← Finset.prod_mul_distrib]
-  rw [Finset.sum_comm]
-  simp_rw [Finset.sum_comm (s := (univ : Finset (Fin k → Fin d)))]
-  rw [Finset.sum_comm]
+  simp_rw [S, star_sum, star_prod, sum_mul_sum, ← prod_mul_distrib]
+  rw [sum_comm]
+  simp_rw [sum_comm (s := (univ : Finset (Fin k → Fin d)))]
+  rw [sum_comm]
   simp_rw [h]
   simp [Fintype.card_perm]
 
@@ -49,18 +52,18 @@ lemma kernel_nonneg {k d : ℕ} {ι : Type*} [Fintype ι] (c : ι → ℂ) (V : 
       = ∑ K, (∑ a, c a * S (V a) K) * star (∑ a, c a * S (V a) K) := by
     have e : ∀ a b, (k.factorial : ℂ) * (c a * star (c b) * (mp (V a) (V b)).permanent)
         = ∑ K, c a * S (V a) K * (star (c b) * star (S (V b) K)) := fun a b => by
-      rw [mul_left_comm, ← fock, Finset.mul_sum]
-      exact Finset.sum_congr rfl fun K _ => by ring
-    simp_rw [star_sum, star_mul', Finset.sum_mul_sum, Finset.mul_sum, e]
-    rw [Finset.sum_comm (s := (univ : Finset (Fin k → Fin d)))]
-    exact Finset.sum_congr rfl fun a _ => Finset.sum_comm
+      rw [mul_left_comm, ← fock, mul_sum]
+      exact sum_congr rfl fun K _ => by ring
+    simp_rw [star_sum, star_mul', sum_mul_sum, mul_sum, e]
+    rw [sum_comm (s := (univ : Finset (Fin k → Fin d)))]
+    exact sum_congr rfl fun a _ => sum_comm
   have h3 : 0 ≤ (k.factorial : ℂ) * ∑ a, ∑ b, c a * star (c b) * (mp (V a) (V b)).permanent := by
-    rw [h2]; exact Finset.sum_nonneg fun K _ => mul_star_self_nonneg _
+    rw [h2]; exact sum_nonneg fun K _ => mul_star_self_nonneg _
   have h4 : ∀ X : ℂ, X = ((k.factorial : ℝ)⁻¹ : ℝ) * ((k.factorial : ℂ) * X) := fun X => by
     have := Nat.factorial_ne_zero k
     push_cast; field_simp
   rw [h4 (∑ a, ∑ b, c a * star (c b) * (mp (V a) (V b)).permanent)]
-  exact mul_nonneg (Complex.zero_le_real.2 (by positivity)) h3
+  exact mul_nonneg (zero_le_real.2 (by positivity)) h3
 
 /-- The indices other than `p`, listed as `x ↦ swap 0 p (x + 1)`. -/
 def r {n : ℕ} (p : Fin (n + 1)) (x : Fin n) : Fin (n + 1) := Equiv.swap 0 p x.succ
@@ -69,45 +72,45 @@ def r {n : ℕ} (p : Fin (n + 1)) (x : Fin n) : Fin (n + 1) := Equiv.swap 0 p x.
 def s {N : ℕ} (i : Fin (N + 1)) (x : Fin N) : Fin (N + 2) := (r i x).succ
 
 lemma per_col {n : ℕ} (M : Matrix (Fin (n + 1)) (Fin (n + 1)) ℂ) :
-    M.permanent = ∑ p, M p 0 * (M.submatrix (r p) Fin.succ).permanent := by
-  simp only [Matrix.permanent, Finset.univ_perm_fin_succ, ← Finset.univ_product_univ,
-    Finset.sum_map, Finset.sum_product, Fin.prod_univ_succ, Equiv.toEmbedding_apply,
+    M.permanent = ∑ p, M p 0 * (M.submatrix (r p) succ).permanent := by
+  simp only [permanent, univ_perm_fin_succ, ← univ_product_univ,
+    sum_map, sum_product, Fin.prod_univ_succ, Equiv.toEmbedding_apply,
     Equiv.Perm.decomposeFin_symm_apply_zero, Equiv.Perm.decomposeFin_symm_apply_succ,
-    Finset.mul_sum, Matrix.submatrix_apply, r]
+    mul_sum, submatrix_apply, r]
 
 lemma per_row {n : ℕ} (M : Matrix (Fin (n + 1)) (Fin (n + 1)) ℂ) :
-    M.permanent = ∑ q, M 0 q * (M.submatrix Fin.succ (r q)).permanent := by
+    M.permanent = ∑ q, M 0 q * (M.submatrix succ (r q)).permanent := by
   rw [← Matrix.permanent_transpose, per_col]
-  exact Finset.sum_congr rfl fun q _ => by rw [← Matrix.permanent_transpose]; rfl
+  exact sum_congr rfl fun q _ => by rw [← Matrix.permanent_transpose]; rfl
 
 lemma per_double {N : ℕ} (M : Matrix (Fin (N + 2)) (Fin (N + 2)) ℂ) :
-    M.permanent = M 0 0 * (M.submatrix Fin.succ Fin.succ).permanent
+    M.permanent = M 0 0 * (M.submatrix succ succ).permanent
       + ∑ i : Fin (N + 1), ∑ j : Fin (N + 1),
           M i.succ 0 * M 0 j.succ * (M.submatrix (s i) (s j)).permanent := by
   rw [per_col, Fin.sum_univ_succ]
   congr 1
-  refine Finset.sum_congr rfl fun i _ => ?_
+  refine sum_congr rfl fun i _ => ?_
   have h2 : ∀ x : Fin N, r i.succ (Equiv.swap 0 i x.succ) = s i x := fun x =>
     Equiv.swap_apply_of_ne_of_ne (Fin.succ_ne_zero _) fun h => Fin.succ_ne_zero x (by
       simpa using congrArg (Equiv.swap 0 i) (Fin.succ_injective _ h))
-  have h3 : ((M.submatrix (r i.succ) Fin.succ).submatrix (Equiv.swap 0 i) id).submatrix
-      Fin.succ = fun (c : Fin N → Fin (N + 1)) => M.submatrix (s i) (Fin.succ ∘ c) := by
-    funext c; ext p y; simp only [Matrix.submatrix_apply, id, h2]; rfl
-  rw [← Matrix.permanent_permute_cols (Equiv.swap 0 i), per_row, Finset.mul_sum]
-  refine Finset.sum_congr rfl fun j _ => ?_
+  have h3 : ((M.submatrix (r i.succ) succ).submatrix (Equiv.swap 0 i) id).submatrix
+      succ = fun (c : Fin N → Fin (N + 1)) => M.submatrix (s i) (succ ∘ c) := by
+    funext c; ext p y; simp only [submatrix_apply, id, h2]; rfl
+  rw [← Matrix.permanent_permute_cols (Equiv.swap 0 i), per_row, mul_sum]
+  refine sum_congr rfl fun j _ => ?_
   rw [h3]
   have h1 : r i.succ (Equiv.swap 0 i 0) = 0 := by simp [r]
-  simp only [Matrix.submatrix_apply, id, h1, mul_assoc]
+  simp only [submatrix_apply, id, h1, mul_assoc]
   rfl
 
 /-- Marcus's inequality: the permanent of a Gram matrix is at least the product of its
 diagonal entries. -/
 lemma marcus {d : ℕ} : ∀ (n : ℕ) (w : Fin n → Fin d → ℂ), ∏ i, mp w w i i ≤ (mp w w).permanent
-  | 0, w => by simp [Matrix.permanent]
+  | 0, w => by simp [permanent]
   | 1, w => by simp [Matrix.permanent_unique]
   | N + 2, w => by
     have ih := marcus (N + 1) fun i => w i.succ
-    have h00 : 0 ≤ mp w w 0 0 := Finset.sum_nonneg fun x _ => mul_star_self_nonneg _
+    have h00 : 0 ≤ mp w w 0 0 := sum_nonneg fun x _ => mul_star_self_nonneg _
     have hk := kernel_nonneg (fun i : Fin (N + 1) => mp w w i.succ 0) fun i p => w (s i p)
     have hs : ∀ j : Fin (N + 1), mp w w 0 j.succ = star (mp w w j.succ 0) := fun j => by
       simp [mp, mul_comm]
@@ -119,9 +122,9 @@ lemma marcus {d : ℕ} : ∀ (n : ℕ) (w : Fin n → Fin d → ℂ), ∏ i, mp 
 lemma cyc {n d : ℕ} (w : Fin n → Fin d → ℂ) (σ : Equiv.Perm (Fin n)) :
     ∑ K : Fin n → Fin d, ∏ i, (w i (K i) * star (w i (K (σ i)))) = ∏ j, mp w w (σ j) j := by
   simp only [mp]
-  rw [Finset.prod_univ_sum, Fintype.piFinset_univ]
+  rw [prod_univ_sum, Fintype.piFinset_univ]
   refine Fintype.sum_equiv (Equiv.arrowCongr σ.symm (Equiv.refl _)) _ _ fun K => ?_
-  simp only [Finset.prod_mul_distrib]
+  simp only [prod_mul_distrib]
   congr 1
   exact (Equiv.prod_comp σ fun i => w i (K i)).symm
 
@@ -136,14 +139,14 @@ theorem OMA.solution : type_of% @OMA.S_mo_418239.main := by
   have hE : ∀ σ, E A σ = ∑ a : (∀ i, Fin (r i)),
       ∏ j, mp (fun i => v i (a i)) (fun i => v i (a i)) (σ j) j := by
     intro σ
-    simp_rw [E, hAe, Finset.prod_univ_sum, Fintype.piFinset_univ]
-    rw [Finset.sum_comm]
-    exact Finset.sum_congr rfl fun a _ => cyc (fun i => v i (a i)) σ
+    simp_rw [E, hAe, prod_univ_sum, Fintype.piFinset_univ]
+    rw [sum_comm]
+    exact sum_congr rfl fun a _ => cyc (fun i => v i (a i)) σ
   have hle : E A 1 ≤ ∑ σ, E A σ := by
     simp_rw [hE]
-    rw [Finset.sum_comm]
-    exact Finset.sum_le_sum fun a _ => by
-      simpa [Matrix.permanent] using marcus n (fun i => v i (a i))
+    rw [sum_comm]
+    exact sum_le_sum fun a _ => by
+      simpa [permanent] using marcus n (fun i => v i (a i))
   have h0 := sub_nonneg.2 hle
-  rw [← Finset.sum_erase_eq_sub (mem_univ _), Complex.nonneg_iff] at h0
+  rw [← sum_erase_eq_sub (mem_univ _), nonneg_iff] at h0
   exact ⟨h0.1, h0.2.symm⟩
