@@ -1,4 +1,10 @@
 import OMAStatements.S_oeis_a273676
+open Bool (false_eq_true)
+open Function (comp_def)
+open List (map_append map_congr_left map_nil)
+open Nat (mod_lt)
+open Finset (Icc mem_Icc mem_range mul_sum range sum_add_distrib sum_congr sum_range_one sum_sub_distrib)
+open PowerSeries (coeff_mk mk)
 namespace Adapt273676
 
 
@@ -148,7 +154,7 @@ def window (i : Index) : Local := ((windows[i.val / 16]?.getD #[])[i.val % 16]?)
 
 def link (i : Index) (t x y : Bool) : Index :=
   ⟨((((links[i.val / 16]?.getD #[])[i.val % 16]?.getD #[])[code t x y]?).getD 0) % 35,
-    Nat.mod_lt _ (by decide)⟩
+    mod_lt _ (by decide)⟩
 
 set_option maxRecDepth 8000 in
 set_option maxHeartbeats 8000000 in
@@ -331,58 +337,58 @@ lemma stages (r t : ℕ) (hr : r = 833 ∨ r = 849) :
     rw [hg]
     refine Prod.ext rfl ?_
     simp only [List.bind_eq_flatMap, List.pure_def, flatMap_pure_map, gridRows]
-    apply List.map_congr_left; intro iy _
-    apply List.map_congr_left; intro ix _
+    apply map_congr_left; intro iy _
+    apply map_congr_left; intro ix _
     rw [plane_step r t _ _ hr]
     exact applyRule_eq_localRule r _ _ _ _ _
 
 lemma count_map_range (n : ℕ) (g : ℕ → Bool) :
-    (((List.range n).map g).count true : ℤ) = ∑ i ∈ Finset.range n, ((g i).toNat : ℤ) := by
+    (((List.range n).map g).count true : ℤ) = ∑ i ∈ range n, ((g i).toNat : ℤ) := by
   induction n with
   | zero => simp
   | succ n ih =>
-    rw [List.range_succ, List.map_append, List.count_append, Finset.sum_range_succ]
-    simp only [List.map_cons, List.map_nil]
+    rw [List.range_succ, map_append, List.count_append, Finset.sum_range_succ]
+    simp only [List.map_cons, map_nil]
     push_cast
     rw [ih]
     cases g n <;> simp
 
 lemma sum_map_range (n : ℕ) (g : ℕ → ℕ) :
-    (Nat.cast (((List.range n).map g).sum) : ℤ) = ∑ i ∈ Finset.range n, (g i : ℤ) := by
+    (Nat.cast (((List.range n).map g).sum) : ℤ) = ∑ i ∈ range n, (g i : ℤ) := by
   induction n with
   | zero => simp
   | succ n ih =>
-    rw [List.range_succ, List.map_append, List.sum_append, Finset.sum_range_succ, Nat.cast_add, ih]
+    rw [List.range_succ, map_append, List.sum_append, Finset.sum_range_succ, Nat.cast_add, ih]
     simp
 
 lemma sum_gridRows (t : ℕ) (f : ℤ → ℤ → Bool) :
     (Nat.cast (((gridRows t f).map fun row => row.count true).sum) : ℤ) =
-      ∑ j ∈ Finset.range (2 * t + 1), ∑ i ∈ Finset.range (2 * t + 1),
+      ∑ j ∈ range (2 * t + 1), ∑ i ∈ range (2 * t + 1),
         ((f ((i : ℤ) - ↑t) ((j : ℤ) - ↑t)).toNat : ℤ) := by
   unfold gridRows
-  simp only [List.map_map, Function.comp_def]
+  simp only [List.map_map, comp_def]
   rw [sum_map_range]
-  apply Finset.sum_congr rfl
+  apply sum_congr rfl
   intro j _
   exact count_map_range (2 * t + 1) (fun i => f ((i : ℤ) - ↑t) ((j : ℤ) - ↑t))
 
 lemma reflect_sum (t : ℕ) (f : ℕ → ℤ) :
-    ∑ i ∈ Finset.range (2 * t + 1), f (((i : ℤ) - ↑t).natAbs) =
-      2 * (∑ i ∈ Finset.range (t + 1), f i) - f 0 := by
+    ∑ i ∈ range (2 * t + 1), f (((i : ℤ) - ↑t).natAbs) =
+      2 * (∑ i ∈ range (t + 1), f i) - f 0 := by
   rw [show 2 * t + 1 = (t + 1) + t by omega, Finset.sum_range_add]
-  have h₁ : ∑ i ∈ Finset.range (t + 1), f (((i : ℤ) - ↑t).natAbs) =
-      ∑ i ∈ Finset.range (t + 1), f i := by
+  have h₁ : ∑ i ∈ range (t + 1), f (((i : ℤ) - ↑t).natAbs) =
+      ∑ i ∈ range (t + 1), f i := by
     rw [← Finset.sum_range_reflect f (t + 1)]
-    apply Finset.sum_congr rfl
+    apply sum_congr rfl
     intro i hi
-    simp only [Finset.mem_range] at hi
+    simp only [mem_range] at hi
     congr 1
     have := Int.ofNat_natAbs_of_nonpos (show (i : ℤ) - ↑t ≤ 0 by omega)
     omega
   rw [h₁]
-  have h₂ : ∑ i ∈ Finset.range t, f ((((t + 1 + i : ℕ) : ℤ) - ↑t).natAbs) =
-      ∑ i ∈ Finset.range t, f (i + 1) := by
-    apply Finset.sum_congr rfl
+  have h₂ : ∑ i ∈ range t, f ((((t + 1 + i : ℕ) : ℤ) - ↑t).natAbs) =
+      ∑ i ∈ range t, f (i + 1) := by
+    apply sum_congr rfl
     intro i _
     congr 1
     push_cast
@@ -400,7 +406,7 @@ def mix (u v : Bool) (f : ℕ → ℤ) (q : ℕ) :=
   pick v fun y => pick u fun x => f (go q true x y)
 
 def total (n : ℕ) (u v : Bool) (f : ℕ → ℤ) : ℤ :=
-  ∑ j ∈ Finset.range (span v n), ∑ i ∈ Finset.range (span u n),
+  ∑ j ∈ range (span v n), ∑ i ∈ range (span u n),
     f (address n (2 ^ n - 1) i j)
 
 def weight (q : ℕ) : ℤ := (lit q).toNat
@@ -408,8 +414,8 @@ def weight (q : ℕ) : ℤ := (lit q).toNat
 def count (n : ℕ) (u v : Bool) := total n u v weight
 
 lemma paired (k : ℕ) (f : ℕ → ℤ) :
-    ∑ i ∈ Finset.range (2 * k), f i =
-      ∑ i ∈ Finset.range k, (f (2 * i) + f (2 * i + 1)) := by
+    ∑ i ∈ range (2 * k), f i =
+      ∑ i ∈ range k, (f (2 * i) + f (2 * i + 1)) := by
   induction k with
   | zero => simp
   | succ k ih =>
@@ -418,8 +424,8 @@ lemma paired (k : ℕ) (f : ℕ → ℤ) :
     omega
 
 lemma span_split (b : Bool) (n : ℕ) (f : ℕ → ℤ) :
-    ∑ i ∈ Finset.range (span b (n + 1)), f i =
-      ∑ i ∈ Finset.range (span b n), pick b (fun bit => f (digit i bit)) := by
+    ∑ i ∈ range (span b (n + 1)), f i =
+      ∑ i ∈ range (span b n), pick b (fun bit => f (digit i bit)) := by
   cases b
   · simp [span, pick, digit]
   · simp only [span, ↓reduceIte, pick, digit, Bool.toNat_false,
@@ -433,11 +439,11 @@ lemma total_step (n : ℕ) (u v : Bool) (f : ℕ → ℤ) :
     simp [digit, pow_succ]; omega
   unfold total
   rw [span_split v n]
-  apply Finset.sum_congr rfl
+  apply sum_congr rfl
   intro j _
-  cases v <;> simp only [mix, pick, Bool.false_eq_true, ↓reduceIte, Finset.sum_add_distrib,
+  cases v <;> simp only [mix, pick, false_eq_true, ↓reduceIte, sum_add_distrib,
     span_split u n, ht, address_digit]
-  all_goals first | rfl | rw [Finset.sum_add_distrib]
+  all_goals first | rfl | rw [sum_add_distrib]
 
 lemma small_go : ∀ q : Fin 8, ∀ t x y : Bool, go q.val t x y < 8 := by decide +kernel
 
@@ -496,30 +502,30 @@ lemma iter_rec (u v : Bool) (q : Fin 8) :
 
 lemma count_rec (n : ℕ) (u v : Bool) :
     count (n + 5) u v = 7 * count (n + 4) u v - 14 * count (n + 3) u v + 8 * count (n + 2) u v := by
-  simp only [shift_total, total, Finset.mul_sum, ← Finset.sum_sub_distrib, ← Finset.sum_add_distrib]
-  apply Finset.sum_congr rfl; intro y _
-  apply Finset.sum_congr rfl; intro x _
+  simp only [shift_total, total, mul_sum, ← sum_sub_distrib, ← sum_add_distrib]
+  apply sum_congr rfl; intro y _
+  apply sum_congr rfl; intro x _
   exact iter_rec u v ⟨_, small_address n _ x y⟩
 
 lemma reflect_square (t : ℕ) (f : ℕ → ℕ → ℤ) :
-    ∑ j ∈ Finset.range (2 * t + 1), ∑ i ∈ Finset.range (2 * t + 1),
+    ∑ j ∈ range (2 * t + 1), ∑ i ∈ range (2 * t + 1),
       f (((i : ℤ) - ↑t).natAbs) (((j : ℤ) - ↑t).natAbs) =
-    4 * (∑ j ∈ Finset.range (t + 1), ∑ i ∈ Finset.range (t + 1), f i j) -
-      2 * (∑ j ∈ Finset.range (t + 1), f 0 j) - 2 * (∑ i ∈ Finset.range (t + 1), f i 0) + f 0 0 := by
-  rw [reflect_sum t (fun y => ∑ i ∈ Finset.range (2 * t + 1), f (((i : ℤ) - ↑t).natAbs) y)]
+    4 * (∑ j ∈ range (t + 1), ∑ i ∈ range (t + 1), f i j) -
+      2 * (∑ j ∈ range (t + 1), f 0 j) - 2 * (∑ i ∈ range (t + 1), f i 0) + f 0 0 := by
+  rw [reflect_sum t (fun y => ∑ i ∈ range (2 * t + 1), f (((i : ℤ) - ↑t).natAbs) y)]
   have inner (y : ℕ) := reflect_sum t (fun i => f i y)
   simp only [inner]
-  rw [Finset.sum_sub_distrib, ← Finset.mul_sum]
+  rw [sum_sub_distrib, ← mul_sum]
   ring
 
 lemma count_eq (n : ℕ) (u v : Bool) :
-    count n u v = ∑ j ∈ Finset.range (span v n), ∑ i ∈ Finset.range (span u n),
+    count n u v = ∑ j ∈ range (span v n), ∑ i ∈ range (span u n),
       ((value (2 ^ n - 1) i j).toNat : ℤ) := by
   have hpos : 0 < (2 : ℕ) ^ n := pow_pos (by decide) _
   unfold count total weight
-  apply Finset.sum_congr rfl; intro j hj
-  apply Finset.sum_congr rfl; intro i hi
-  simp only [Finset.mem_range] at hi hj
+  apply sum_congr rfl; intro j hj
+  apply sum_congr rfl; intro i hi
+  simp only [mem_range] at hi hj
   have hb (b : Bool) : span b n ≤ 2 ^ n := by cases b <;> simp [span, Nat.one_le_two_pow]
   rw [at_width n _ _ _ (by omega) (lt_of_lt_of_le hi (hb u)) (lt_of_lt_of_le hj (hb v))]
 
@@ -532,7 +538,7 @@ lemma count_eq_iterVec (k : ℕ) (u v : Bool) :
   have sv : span v 0 = 1 := by cases v <;> rfl
   unfold total
   rw [su, sv]
-  simp only [Finset.sum_range_one, address]
+  simp only [sum_range_one, address]
   exact (iterVec_eq k u v 0 (by decide)).symm
 
 lemma sampled_eq (n r : ℕ) (hr : r = 833 ∨ r = 849) : (countOn r (2 ^ n - 1) : ℤ) =
@@ -544,7 +550,7 @@ lemma sampled_eq (n r : ℕ) (hr : r = 833 ∨ r = 849) : (countOn r (2 ^ n - 1)
   rw [sum_gridRows]
   unfold plane
   rw [reflect_square (2 ^ n - 1) (fun i j => ((value (2 ^ n - 1) i j).toNat : ℤ))]
-  simp only [count_eq, span, ↓reduceIte, Bool.false_eq_true, Finset.sum_range_one,
+  simp only [count_eq, span, ↓reduceIte, false_eq_true, sum_range_one,
     show (2 : ℕ) ^ n - 1 + 1 = 2 ^ n by omega]
 
 lemma sampled_fast (n r : ℕ) (hr : r = 833 ∨ r = 849) : (countOn r (2 ^ n - 1) : ℤ) =
@@ -557,6 +563,7 @@ end Scale833
 
 
 namespace Scale131
+open Adapt273676.Scale833
 
 def transitions : Array (Array (Array ℕ)) := #[
   #[#[0, 1, 1, 1, 2, 3, 3, 4], #[1, 1, 1, 1, 4, 4, 4, 4], #[5, 6, 7, 1, 5, 8, 9, 10], #[0, 1, 1, 1, 2, 3, 3, 4], #[1, 1, 1, 1, 4, 4, 4, 4], #[5, 11, 11, 5, 5, 11, 11, 5], #[5, 6, 12, 1, 5, 8, 12, 13], #[5, 12, 7, 1, 5, 12, 9, 14], #[5, 11, 12, 15, 5, 11, 16, 17], #[5, 12, 11, 18, 5, 16, 11, 19], #[1, 20, 21, 1, 10, 22, 23, 10], #[5, 11, 11, 5, 5, 11, 11, 5], #[5, 12, 12, 1, 5, 12, 12, 4], #[1, 20, 1, 1, 13, 22, 4, 13], #[1, 1, 21, 1, 14, 4, 23, 14], #[24, 11, 1, 15, 25, 11, 26, 17]],
@@ -567,31 +574,8 @@ def outputs : Array Bool := #[true, false, true, false, true, true, false, false
 
 def lit (q : ℕ) := outputs[q]?.getD false
 
-def code (t x y : Bool) := 4 * t.toNat + 2 * x.toNat + y.toNat
-
 def go (q : ℕ) (t x y : Bool) : ℕ :=
   (((transitions[q / 16]?.getD #[])[q % 16]?.getD #[])[code t x y]?).getD 0
-
-def digit (n : ℕ) (b : Bool) : ℕ := 2 * n + b.toNat
-
-def prev (n : ℕ) : ℕ := if n = 0 then 1 else n - 1
-
-lemma digit_half (n : ℕ) (b : Bool) : digit n b / 2 = n := by
-  cases b <;> simp [digit] <;> omega
-
-lemma digit_parity (n : ℕ) (b : Bool) : (digit n b % 2 == 1) = b := by
-  cases b <;> simp [digit] <;> omega
-
-lemma digit_zero (n : ℕ) (b : Bool) : (digit n b == 0) = ((n == 0) && !b) := by
-  cases b <;> simp [digit]
-
-lemma digit_next (n : ℕ) (b : Bool) :
-    digit n b + 1 = digit (if b then n + 1 else n) (!b) := by
-  cases b <;> simp [digit] <;> omega
-
-lemma digit_prev (n : ℕ) (b : Bool) :
-    prev (digit n b) = digit (if b || (n == 0) then n else prev n) (!b) := by
-  cases n <;> cases b <;> simp [digit, prev] <;> omega
 
 def address : ℕ → ℕ → ℕ → ℕ → ℕ
   | 0, _, _, _ => 0
@@ -601,18 +585,6 @@ lemma address_digit (w t x y : ℕ) (bt bx by' : Bool) :
     address (w + 1) (digit t bt) (digit x bx) (digit y by') =
       go (address w t x y) bt bx by' := by
   simp only [address, digit_half, digit_parity]
-
-structure Local where
-  c : ℕ
-  next : ℕ
-  left : ℕ
-  right : ℕ
-  down : ℕ
-  up : ℕ
-  zx : Bool
-  zy : Bool
-  zt : Bool
-  deriving DecidableEq, Inhabited
 
 def position (w t x y : ℕ) : Local :=
   ⟨address (w + 1) t x y, address (w + 1) (t + 1) x y,
@@ -642,10 +614,6 @@ def valid (s : Local) : Prop :=
   lit s.next = localRule 131 (lit s.c) (lit s.left) (lit s.right) (lit s.down) (lit s.up)
 
 instance (s : Local) : Decidable (valid s) := by unfold valid; infer_instance
-
-def wk (n : ℕ) : Local :=
-  ⟨n &&& 63, n >>> 6 &&& 63, n >>> 12 &&& 63, n >>> 18 &&& 63, n >>> 24 &&& 63, n >>> 30 &&& 63,
-   n.testBit 36, n.testBit 37, n.testBit 38⟩
 
 def windows : Array (Array Local) := #[
   #[wk 0x7041041080, wk 0x50400410c1, wk 0x60410400c1, wk 0x4041041101, wk 0x30c30c3142, wk 0x1102104183, wk 0x21041021c3, wk 0x0103103044, wk 0x5041041101, wk 0x1103104004, wk 0x1104104044, wk 0x0104104044, wk 0x6041041101, wk 0x2104103004, wk 0x2104104044, wk 0x31861c7145],
@@ -717,7 +685,7 @@ def window (i : Index) : Local := ((windows[i.val / 16]?.getD #[])[i.val % 16]?)
 
 def link (i : Index) (t x y : Bool) : Index :=
   ⟨((((links[i.val / 16]?.getD #[])[i.val % 16]?.getD #[])[code t x y]?).getD 0) % 473,
-    Nat.mod_lt _ (by decide)⟩
+    mod_lt _ (by decide)⟩
 
 set_option maxRecDepth 8000 in
 set_option maxHeartbeats 8000000 in
@@ -726,9 +694,6 @@ lemma certificate : ∀ i : Index, valid (window i) ∧
   decide +kernel
 
 lemma at_origin : position 0 0 0 0 = window 0 := by decide
-
-lemma decomposes (n : ℕ) : digit (n / 2) (n % 2 == 1) = n := by
-  rcases (show n % 2 = 0 ∨ n % 2 = 1 by omega) with h | h <;> simp [digit, h] <;> omega
 
 lemma covered (w t x y : ℕ) (ht : t < 2 ^ w) (hx : x < 2 ^ w) (hy : y < 2 ^ w) :
     ∃ i, position w t x y = window i := by
@@ -810,22 +775,6 @@ def plane (t : ℕ) (x y : ℤ) := value t x.natAbs y.natAbs
 lemma plane_zero (x y : ℤ) : plane 0 x y = decide (x = 0 ∧ y = 0) := by
   simpa [plane] using (natural_law 131 0 x.natAbs y.natAbs (rfl : 131 = 131)).1 rfl
 
-lemma neighbors (x : ℤ) :
-    ((x - 1).natAbs = prev x.natAbs ∧ (x + 1).natAbs = x.natAbs + 1) ∨
-    ((x + 1).natAbs = prev x.natAbs ∧ (x - 1).natAbs = x.natAbs + 1) := by
-  rcases lt_trichotomy x 0 with h | rfl | h
-  · right
-    have a := Int.ofNat_natAbs_of_nonpos (show x ≤ 0 by omega)
-    have b := Int.ofNat_natAbs_of_nonpos (show x + 1 ≤ 0 by omega)
-    have c := Int.ofNat_natAbs_of_nonpos (show x - 1 ≤ 0 by omega)
-    unfold prev; split <;> omega
-  · decide
-  · left
-    have a := Int.natAbs_of_nonneg (show 0 ≤ x by omega)
-    have b := Int.natAbs_of_nonneg (show 0 ≤ x + 1 by omega)
-    have c := Int.natAbs_of_nonneg (show 0 ≤ x - 1 by omega)
-    unfold prev; split <;> omega
-
 lemma plane_step (r t : ℕ) (x y : ℤ) (hr : r = 131) :
     plane (t + 1) x y = localRule r (plane t x y) (plane t (x - 1) y) (plane t (x + 1) y)
       (plane t x (y - 1)) (plane t x (y + 1)) := by
@@ -834,15 +783,6 @@ lemma plane_step (r t : ℕ) (x y : ℤ) (hr : r = 131) :
   unfold localRule
   rcases neighbors x with ⟨h1, h2⟩ | ⟨h1, h2⟩ <;> rcases neighbors y with ⟨h3, h4⟩ | ⟨h3, h4⟩ <;>
     rw [h1, h2, h3, h4] <;> ac_rfl
-
-def gridRows (t : ℕ) (f : ℤ → ℤ → Bool) : List (List Bool) :=
-  (List.range (2 * t + 1)).map fun (j : ℕ) =>
-    (List.range (2 * t + 1)).map fun (i : ℕ) => f ((i : ℤ) - ↑t) ((j : ℤ) - ↑t)
-
-def background (r : ℕ) : ℕ → Bool
-  | 0 => false
-  | t + 1 => applyRule r (background r t) (background r t) (background r t)
-      (background r t) (background r t)
 
 lemma applyRule_eq_localRule (r : ℕ) (c n s w e : Bool) :
     applyRule r c n s w e = localRule r c w e n s := by
@@ -860,31 +800,6 @@ lemma outside (r t : ℕ) (hr : r = 131) (x y : ℤ)
     rw [background]
     exact (applyRule_eq_localRule r _ _ _ _ _).symm
 
-lemma getD_map_range {α : Type} (n : ℕ) (f : ℕ → α) (i : ℕ) (d : α) (hi : i < n) :
-    ((List.range n).map f).getD i d = f i := by
-  simp [List.getD, hi]
-
-lemma getCell_gridRows (t : ℕ) (bg : Bool) (f : ℤ → ℤ → Bool)
-    (hout : ∀ u v : ℤ, u < -(t : ℤ) ∨ (t : ℤ) < u ∨ v < -(t : ℤ) ∨ (t : ℤ) < v → f u v = bg)
-    (x y : ℤ) :
-    getCell t (bg, gridRows t f) x y = f x y := by
-  unfold getCell
-  split_ifs with h
-  · rcases h with ⟨hx1, hx2, hy1, hy2⟩
-    have hiy : (y + ↑t).toNat < 2 * t + 1 := by omega
-    have hix : (x + ↑t).toNat < 2 * t + 1 := by omega
-    have hiy_eq : (((y + ↑t).toNat : ℤ) - ↑t) = y := by omega
-    have hix_eq : (((x + ↑t).toNat : ℤ) - ↑t) = x := by omega
-    unfold gridRows
-    rw [getD_map_range _ _ _ _ hiy, getD_map_range _ _ _ _ hix, hix_eq, hiy_eq]
-  · symm; apply hout; omega
-
-lemma flatMap_pure_map {α β γ : Type} (xs : List α) (c : α → β) (f : β → γ) :
-    List.map f (List.flatMap (fun a => [c a]) xs) = List.map (fun a => f (c a)) xs := by
-  induction xs with
-  | nil => rfl
-  | cons x xs ih => simp [ih]
-
 lemma stages (r t : ℕ) (hr : r = 131) :
     stageCfg r t = (background r t, gridRows t (plane t)) := by
   induction t with
@@ -898,100 +813,43 @@ lemma stages (r t : ℕ) (hr : r = 131) :
     rw [hg]
     refine Prod.ext rfl ?_
     simp only [List.bind_eq_flatMap, List.pure_def, flatMap_pure_map, gridRows]
-    apply List.map_congr_left; intro iy _
-    apply List.map_congr_left; intro ix _
+    apply map_congr_left; intro iy _
+    apply map_congr_left; intro ix _
     rw [plane_step r t _ _ hr]
     exact applyRule_eq_localRule r _ _ _ _ _
 
 lemma count_map_range (n : ℕ) (g : ℕ → Bool) :
-    (((List.range n).map g).count true : ℤ) = ∑ i ∈ Finset.range n, ((g i).toNat : ℤ) := by
+    (((List.range n).map g).count true : ℤ) = ∑ i ∈ range n, ((g i).toNat : ℤ) := by
   induction n with
   | zero => simp
   | succ n ih =>
-    rw [List.range_succ, List.map_append, List.count_append, Finset.sum_range_succ]
-    simp only [List.map_cons, List.map_nil]
+    rw [List.range_succ, map_append, List.count_append, Finset.sum_range_succ]
+    simp only [List.map_cons, map_nil]
     push_cast
     rw [ih]
     cases g n <;> simp
 
-lemma sum_map_range (n : ℕ) (g : ℕ → ℕ) :
-    (Nat.cast (((List.range n).map g).sum) : ℤ) = ∑ i ∈ Finset.range n, (g i : ℤ) := by
-  induction n with
-  | zero => simp
-  | succ n ih =>
-    rw [List.range_succ, List.map_append, List.sum_append, Finset.sum_range_succ, Nat.cast_add, ih]
-    simp
-
 lemma sum_gridRows (t : ℕ) (f : ℤ → ℤ → Bool) :
     (Nat.cast (((gridRows t f).map fun row => row.count true).sum) : ℤ) =
-      ∑ j ∈ Finset.range (2 * t + 1), ∑ i ∈ Finset.range (2 * t + 1),
+      ∑ j ∈ range (2 * t + 1), ∑ i ∈ range (2 * t + 1),
         ((f ((i : ℤ) - ↑t) ((j : ℤ) - ↑t)).toNat : ℤ) := by
   unfold gridRows
-  simp only [List.map_map, Function.comp_def]
+  simp only [List.map_map, comp_def]
   rw [sum_map_range]
-  apply Finset.sum_congr rfl
+  apply sum_congr rfl
   intro j _
   exact count_map_range (2 * t + 1) (fun i => f ((i : ℤ) - ↑t) ((j : ℤ) - ↑t))
-
-lemma reflect_sum (t : ℕ) (f : ℕ → ℤ) :
-    ∑ i ∈ Finset.range (2 * t + 1), f (((i : ℤ) - ↑t).natAbs) =
-      2 * (∑ i ∈ Finset.range (t + 1), f i) - f 0 := by
-  rw [show 2 * t + 1 = (t + 1) + t by omega, Finset.sum_range_add]
-  have h₁ : ∑ i ∈ Finset.range (t + 1), f (((i : ℤ) - ↑t).natAbs) =
-      ∑ i ∈ Finset.range (t + 1), f i := by
-    rw [← Finset.sum_range_reflect f (t + 1)]
-    apply Finset.sum_congr rfl
-    intro i hi
-    simp only [Finset.mem_range] at hi
-    congr 1
-    have := Int.ofNat_natAbs_of_nonpos (show (i : ℤ) - ↑t ≤ 0 by omega)
-    omega
-  rw [h₁]
-  have h₂ : ∑ i ∈ Finset.range t, f ((((t + 1 + i : ℕ) : ℤ) - ↑t).natAbs) =
-      ∑ i ∈ Finset.range t, f (i + 1) := by
-    apply Finset.sum_congr rfl
-    intro i _
-    congr 1
-    push_cast
-    rw [show (t : ℤ) + 1 + i - ↑t = ↑(i + 1 : ℕ) by omega]
-    rfl
-  rw [h₂]
-  have := Finset.sum_range_succ' f t
-  omega
-
-def span (b : Bool) (n : ℕ) := if b then 2 ^ n else 1
-
-def pick (b : Bool) (f : Bool → ℤ) := if b then f false + f true else f false
 
 def mix (u v : Bool) (f : ℕ → ℤ) (q : ℕ) :=
   pick v fun y => pick u fun x => f (go q true x y)
 
 def total (n : ℕ) (u v : Bool) (f : ℕ → ℤ) : ℤ :=
-  ∑ j ∈ Finset.range (span v n), ∑ i ∈ Finset.range (span u n),
+  ∑ j ∈ range (span v n), ∑ i ∈ range (span u n),
     f (address n (2 ^ n - 1) i j)
 
 def weight (q : ℕ) : ℤ := (lit q).toNat
 
 def count (n : ℕ) (u v : Bool) := total n u v weight
-
-lemma paired (k : ℕ) (f : ℕ → ℤ) :
-    ∑ i ∈ Finset.range (2 * k), f i =
-      ∑ i ∈ Finset.range k, (f (2 * i) + f (2 * i + 1)) := by
-  induction k with
-  | zero => simp
-  | succ k ih =>
-    rw [show 2 * (k + 1) = (2 * k + 1) + 1 by omega, Finset.sum_range_succ,
-      Finset.sum_range_succ, ih, Finset.sum_range_succ]
-    omega
-
-lemma span_split (b : Bool) (n : ℕ) (f : ℕ → ℤ) :
-    ∑ i ∈ Finset.range (span b (n + 1)), f i =
-      ∑ i ∈ Finset.range (span b n), pick b (fun bit => f (digit i bit)) := by
-  cases b
-  · simp [span, pick, digit]
-  · simp only [span, ↓reduceIte, pick, digit, Bool.toNat_false,
-      Bool.toNat_true, Nat.add_zero, pow_succ]
-    rw [Nat.mul_comm, paired]
 
 lemma total_step (n : ℕ) (u v : Bool) (f : ℕ → ℤ) :
     total (n + 1) u v f = total n u v (mix u v f) := by
@@ -1000,11 +858,11 @@ lemma total_step (n : ℕ) (u v : Bool) (f : ℕ → ℤ) :
     simp [digit, pow_succ]; omega
   unfold total
   rw [span_split v n]
-  apply Finset.sum_congr rfl
+  apply sum_congr rfl
   intro j _
-  cases v <;> simp only [mix, pick, Bool.false_eq_true, ↓reduceIte, Finset.sum_add_distrib,
+  cases v <;> simp only [mix, pick, false_eq_true, ↓reduceIte, sum_add_distrib,
     span_split u n, ht, address_digit]
-  all_goals first | rfl | rw [Finset.sum_add_distrib]
+  all_goals first | rfl | rw [sum_add_distrib]
 
 lemma small_go : ∀ q : Fin 47, ∀ t x y : Bool, go q.val t x y < 47 := by decide +kernel
 
@@ -1063,30 +921,19 @@ lemma iter_rec (u v : Bool) (q : Fin 47) :
 
 lemma count_rec (n : ℕ) (u v : Bool) :
     count (n + 4) u v = 7 * count (n + 3) u v - 14 * count (n + 2) u v + 8 * count (n + 1) u v := by
-  simp only [shift_total, total, Finset.mul_sum, ← Finset.sum_sub_distrib, ← Finset.sum_add_distrib]
-  apply Finset.sum_congr rfl; intro y _
-  apply Finset.sum_congr rfl; intro x _
+  simp only [shift_total, total, mul_sum, ← sum_sub_distrib, ← sum_add_distrib]
+  apply sum_congr rfl; intro y _
+  apply sum_congr rfl; intro x _
   exact iter_rec u v ⟨_, small_address n _ x y⟩
 
-lemma reflect_square (t : ℕ) (f : ℕ → ℕ → ℤ) :
-    ∑ j ∈ Finset.range (2 * t + 1), ∑ i ∈ Finset.range (2 * t + 1),
-      f (((i : ℤ) - ↑t).natAbs) (((j : ℤ) - ↑t).natAbs) =
-    4 * (∑ j ∈ Finset.range (t + 1), ∑ i ∈ Finset.range (t + 1), f i j) -
-      2 * (∑ j ∈ Finset.range (t + 1), f 0 j) - 2 * (∑ i ∈ Finset.range (t + 1), f i 0) + f 0 0 := by
-  rw [reflect_sum t (fun y => ∑ i ∈ Finset.range (2 * t + 1), f (((i : ℤ) - ↑t).natAbs) y)]
-  have inner (y : ℕ) := reflect_sum t (fun i => f i y)
-  simp only [inner]
-  rw [Finset.sum_sub_distrib, ← Finset.mul_sum]
-  ring
-
 lemma count_eq (n : ℕ) (u v : Bool) :
-    count n u v = ∑ j ∈ Finset.range (span v n), ∑ i ∈ Finset.range (span u n),
+    count n u v = ∑ j ∈ range (span v n), ∑ i ∈ range (span u n),
       ((value (2 ^ n - 1) i j).toNat : ℤ) := by
   have hpos : 0 < (2 : ℕ) ^ n := pow_pos (by decide) _
   unfold count total weight
-  apply Finset.sum_congr rfl; intro j hj
-  apply Finset.sum_congr rfl; intro i hi
-  simp only [Finset.mem_range] at hi hj
+  apply sum_congr rfl; intro j hj
+  apply sum_congr rfl; intro i hi
+  simp only [mem_range] at hi hj
   have hb (b : Bool) : span b n ≤ 2 ^ n := by cases b <;> simp [span, Nat.one_le_two_pow]
   rw [at_width n _ _ _ (by omega) (lt_of_lt_of_le hi (hb u)) (lt_of_lt_of_le hj (hb v))]
 
@@ -1099,7 +946,7 @@ lemma count_eq_iterVec (k : ℕ) (u v : Bool) :
   have sv : span v 0 = 1 := by cases v <;> rfl
   unfold total
   rw [su, sv]
-  simp only [Finset.sum_range_one, address]
+  simp only [sum_range_one, address]
   exact (iterVec_eq k u v 0 (by decide)).symm
 
 lemma sampled_eq (n r : ℕ) (hr : r = 131) : (countOn r (2 ^ n - 1) : ℤ) =
@@ -1111,7 +958,7 @@ lemma sampled_eq (n r : ℕ) (hr : r = 131) : (countOn r (2 ^ n - 1) : ℤ) =
   rw [sum_gridRows]
   unfold plane
   rw [reflect_square (2 ^ n - 1) (fun i j => ((value (2 ^ n - 1) i j).toNat : ℤ))]
-  simp only [count_eq, span, ↓reduceIte, Bool.false_eq_true, Finset.sum_range_one,
+  simp only [count_eq, span, ↓reduceIte, false_eq_true, sum_range_one,
     show (2 : ℕ) ^ n - 1 + 1 = 2 ^ n by omega]
 
 lemma sampled_fast (n r : ℕ) (hr : r = 131) : (countOn r (2 ^ n - 1) : ℤ) =
@@ -1190,38 +1037,38 @@ end Proof_a273676
 
 
 lemma interval_range (t : ℕ) (f : ℤ → ℤ) :
-    ∑ x ∈ Finset.Icc (-(t:ℤ)) t, f x =
-      ∑ i ∈ Finset.range (2*t+1), f ((i:ℤ)-t) := by
+    ∑ x ∈ Icc (-(t:ℤ)) t, f x =
+      ∑ i ∈ range (2*t+1), f ((i:ℤ)-t) := by
   apply Finset.sum_bij' (fun (x : ℤ) _ => (x+t).toNat) (fun (i : ℕ) _ => (i:ℤ)-t)
   · intro x hx
-    simp only [Finset.mem_Icc] at hx
-    apply Finset.mem_range.mpr
+    simp only [mem_Icc] at hx
+    apply mem_range.2
     omega
   · intro i hi
-    simp only [Finset.mem_range] at hi
-    exact Finset.mem_Icc.mpr ⟨by omega, by omega⟩
+    simp only [mem_range] at hi
+    exact mem_Icc.2 ⟨by omega, by omega⟩
   · intro x hx
-    simp only [Finset.mem_Icc] at hx
+    simp only [mem_Icc] at hx
     omega
   · intro i hi
     omega
   · intro x hx
-    simp only [Finset.mem_Icc] at hx
+    simp only [mem_Icc] at hx
     congr 1
     omega
 
 lemma count_sum (r t : ℕ) :
-    (OMA.S_oeis_a273676.count r t : ℤ) = ∑ j ∈ Finset.range (2*t+1),
-      ∑ i ∈ Finset.range (2*t+1),
+    (OMA.S_oeis_a273676.count r t : ℤ) = ∑ j ∈ range (2*t+1),
+      ∑ i ∈ range (2*t+1),
         ((OMA.S_oeis_a273676.state r t ((i:ℤ)-t) ((j:ℤ)-t)).toNat : ℤ) := by
   unfold OMA.S_oeis_a273676.count
   rw [Finset.card_filter, Finset.sum_product_right]
   push_cast
   rw [interval_range]
-  apply Finset.sum_congr rfl
+  apply sum_congr rfl
   intro j _
   rw [interval_range]
-  apply Finset.sum_congr rfl
+  apply sum_congr rfl
   intro i _
   cases OMA.S_oeis_a273676.state r t ((i:ℤ)-t) ((j:ℤ)-t) <;> simp
 
@@ -1259,11 +1106,11 @@ lemma count_eq131 (r t : ℕ) (hr : r = 131) :
   rw [count_sum, Scale131.sum_gridRows]
   simp only [state_plane131 r t hr]
 
-lemma series : PowerSeries.mk (fun n => (a n : ℤ)) *
+lemma series : mk (fun n => (a n : ℤ)) *
     ((1 - PowerSeries.X) * (1 - 2 * PowerSeries.X) * (1 - 4 * PowerSeries.X)) =
     1 - 3 * PowerSeries.X + 19 * PowerSeries.X ^ 2 - 22 * PowerSeries.X ^ 3 +
       8 * PowerSeries.X ^ 4 := by
-  let F : PowerSeries ℤ := PowerSeries.mk (fun n => (a n : ℤ))
+  let F : PowerSeries ℤ := mk (fun n => (a n : ℤ))
   let X : PowerSeries ℤ := PowerSeries.X
   change F * ((1-X)*(1-2*X)*(1-4*X)) = _
   have h : F * ((1-X)*(1-2*X)*(1-4*X)) =
@@ -1275,7 +1122,7 @@ lemma series : PowerSeries.mk (fun n => (a n : ℤ)) *
   rw [h, p]
   ext n
   simp only [X, map_add, map_sub, map_zsmul, PowerSeries.coeff_mul_X_pow',
-    PowerSeries.coeff_X_pow, F, PowerSeries.coeff_mk]
+    PowerSeries.coeff_X_pow, F, coeff_mk]
   simp only [zsmul_eq_mul]
   by_cases hn : n < 5
   · have h0 : (a 0 : ℤ) = 1 := by decide

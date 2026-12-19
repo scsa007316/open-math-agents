@@ -6,6 +6,8 @@ import Mathlib.Tactic.Ring
 import Mathlib.Tactic.Tauto
 import Mathlib.Data.Fintype.Pi
 import Mathlib.Algebra.BigOperators.Ring.Finset
+open Fin (prod_univ_succ)
+open Finset (univ)
 
 namespace A268460Proof
 
@@ -140,10 +142,11 @@ private def fromLayout {n r : ℕ} (width : Fin r → ℕ) (layout : Fin 6 → F
 private theorem countLayout {n r : ℕ} {P : Word n → Prop}
     (width : Fin r → ℕ) (basePos topPos : Fin r → Fin 6) (layout : Fin 6 → Fin r × ℕ)
     (h : (∀ j, layout (basePos j) = (j, 0)) ∧ (∀ j, layout (topPos j) = (j, width j)) ∧
-      (∀ i, (layout i).2 ≤ width (layout i).1))
-    (sound : ∀ x, P (fromLayout width layout h.2.2 x))
+      (∀ i, (layout i).2 ≤ width (layout i).1) := by decide)
+    (sound : ∀ x, P (fromLayout width layout h.2.2 x) := by intro x; simp [fromLayout, translate, reversed])
     (complete : ∀ w, P w → ∀ i,
-      (w i).val = (w (basePos (layout i).1)).val + (layout i).2) :
+      (w i).val = (w (basePos (layout i).1)).val + (layout i).2 := by
+        intro w h i; simp [reversed, Fin.ext_iff] at h; fin_cases i <;> simp <;> zify at h ⊢ <;> omega) :
     Nat.card {w : Word n // P w} = ∏ j, (n + 1 - width j) := by
   let read (w : {w : Word n // P w}) (j : Fin r) : Fin (n + 1 - width j) :=
     ⟨(w.1 (basePos j)).val, by
@@ -168,302 +171,118 @@ private theorem countLayout {n r : ℕ} {P : Word n → Prop}
 
 private theorem count01 (n : ℕ) :
     Nat.card {w : Word n // reversed w 0 1} = n * (n + 1) * (n + 1) * (n + 1) := by
-  calc
-    _ = _ := by
-      refine countLayout ![1, 0, 0, 0] ![0, 3, 4, 5] ![1, 3, 4, 5]
-        ![(0, 0), (0, 1), (0, 0), (1, 0), (2, 0), (3, 0)] (by decide) ?_ ?_
-      · intro x
-        simp [fromLayout, translate, reversed]
-      · intro w h i
-        simp [reversed, Fin.ext_iff] at h
-        fin_cases i <;> simp <;> zify at h ⊢ <;> omega
-    _ = _ := by simp [Fin.prod_univ_succ, mul_assoc]
+  exact (countLayout ![1, 0, 0, 0] ![0, 3, 4, 5] ![1, 3, 4, 5]
+        ![(0, 0), (0, 1), (0, 0), (1, 0), (2, 0), (3, 0)]).trans (by simp [prod_univ_succ, mul_assoc])
 
 private theorem count02 (n : ℕ) :
     Nat.card {w : Word n // reversed w 0 2} = n * (n + 1) * (n + 1) := by
-  calc
-    _ = _ := by
-      refine countLayout ![1, 0, 0] ![0, 4, 5] ![1, 4, 5]
-        ![(0, 0), (0, 1), (0, 1), (0, 0), (1, 0), (2, 0)] (by decide) ?_ ?_
-      · intro x
-        simp [fromLayout, translate, reversed]
-      · intro w h i
-        simp [reversed, Fin.ext_iff] at h
-        fin_cases i <;> simp <;> zify at h ⊢ <;> omega
-    _ = _ := by simp [Fin.prod_univ_succ, mul_assoc]
+  exact (countLayout ![1, 0, 0] ![0, 4, 5] ![1, 4, 5]
+        ![(0, 0), (0, 1), (0, 1), (0, 0), (1, 0), (2, 0)]).trans (by simp [prod_univ_succ, mul_assoc])
 
 private theorem count03 (n : ℕ) :
     Nat.card {w : Word n // reversed w 0 3} = n * (n + 1) * (n + 1) := by
-  calc
-    _ = _ := by
-      refine countLayout ![1, 0, 0] ![0, 2, 5] ![1, 2, 5]
-        ![(0, 0), (0, 1), (1, 0), (0, 1), (0, 0), (2, 0)] (by decide) ?_ ?_
-      · intro x
-        simp [fromLayout, translate, reversed]
-      · intro w h i
-        simp [reversed, Fin.ext_iff] at h
-        fin_cases i <;> simp <;> zify at h ⊢ <;> omega
-    _ = _ := by simp [Fin.prod_univ_succ, mul_assoc]
+  exact (countLayout ![1, 0, 0] ![0, 2, 5] ![1, 2, 5]
+        ![(0, 0), (0, 1), (1, 0), (0, 1), (0, 0), (2, 0)]).trans (by simp [prod_univ_succ, mul_assoc])
 
 private theorem count04 (n : ℕ) :
     Nat.card {w : Word n // reversed w 0 4} = n * (n + 1) * (n + 1) := by
-  calc
-    _ = _ := by
-      refine countLayout ![1, 0, 0] ![0, 2, 3] ![1, 2, 3]
-        ![(0, 0), (0, 1), (1, 0), (2, 0), (0, 1), (0, 0)] (by decide) ?_ ?_
-      · intro x
-        simp [fromLayout, translate, reversed]
-      · intro w h i
-        simp [reversed, Fin.ext_iff] at h
-        fin_cases i <;> simp <;> zify at h ⊢ <;> omega
-    _ = _ := by simp [Fin.prod_univ_succ, mul_assoc]
+  exact (countLayout ![1, 0, 0] ![0, 2, 3] ![1, 2, 3]
+        ![(0, 0), (0, 1), (1, 0), (2, 0), (0, 1), (0, 0)]).trans (by simp [prod_univ_succ, mul_assoc])
 
 private theorem count12 (n : ℕ) :
     Nat.card {w : Word n // reversed w 1 2} = n * (n + 1) * (n + 1) * (n + 1) := by
-  calc
-    _ = _ := by
-      refine countLayout ![1, 0, 0, 0] ![1, 0, 4, 5] ![2, 0, 4, 5]
-        ![(1, 0), (0, 0), (0, 1), (0, 0), (2, 0), (3, 0)] (by decide) ?_ ?_
-      · intro x
-        simp [fromLayout, translate, reversed]
-      · intro w h i
-        simp [reversed, Fin.ext_iff] at h
-        fin_cases i <;> simp <;> zify at h ⊢ <;> omega
-    _ = _ := by simp [Fin.prod_univ_succ, mul_assoc]
+  exact (countLayout ![1, 0, 0, 0] ![1, 0, 4, 5] ![2, 0, 4, 5]
+        ![(1, 0), (0, 0), (0, 1), (0, 0), (2, 0), (3, 0)]).trans (by simp [prod_univ_succ, mul_assoc])
 
 private theorem count13 (n : ℕ) :
     Nat.card {w : Word n // reversed w 1 3} = n * (n + 1) * (n + 1) := by
-  calc
-    _ = _ := by
-      refine countLayout ![1, 0, 0] ![1, 0, 5] ![2, 0, 5]
-        ![(1, 0), (0, 0), (0, 1), (0, 1), (0, 0), (2, 0)] (by decide) ?_ ?_
-      · intro x
-        simp [fromLayout, translate, reversed]
-      · intro w h i
-        simp [reversed, Fin.ext_iff] at h
-        fin_cases i <;> simp <;> zify at h ⊢ <;> omega
-    _ = _ := by simp [Fin.prod_univ_succ, mul_assoc]
+  exact (countLayout ![1, 0, 0] ![1, 0, 5] ![2, 0, 5]
+        ![(1, 0), (0, 0), (0, 1), (0, 1), (0, 0), (2, 0)]).trans (by simp [prod_univ_succ, mul_assoc])
 
 private theorem count14 (n : ℕ) :
     Nat.card {w : Word n // reversed w 1 4} = n * (n + 1) * (n + 1) := by
-  calc
-    _ = _ := by
-      refine countLayout ![1, 0, 0] ![1, 0, 3] ![2, 0, 3]
-        ![(1, 0), (0, 0), (0, 1), (2, 0), (0, 1), (0, 0)] (by decide) ?_ ?_
-      · intro x
-        simp [fromLayout, translate, reversed]
-      · intro w h i
-        simp [reversed, Fin.ext_iff] at h
-        fin_cases i <;> simp <;> zify at h ⊢ <;> omega
-    _ = _ := by simp [Fin.prod_univ_succ, mul_assoc]
+  exact (countLayout ![1, 0, 0] ![1, 0, 3] ![2, 0, 3]
+        ![(1, 0), (0, 0), (0, 1), (2, 0), (0, 1), (0, 0)]).trans (by simp [prod_univ_succ, mul_assoc])
 
 private theorem count23 (n : ℕ) :
     Nat.card {w : Word n // reversed w 2 3} = n * (n + 1) * (n + 1) * (n + 1) := by
-  calc
-    _ = _ := by
-      refine countLayout ![1, 0, 0, 0] ![2, 0, 1, 5] ![3, 0, 1, 5]
-        ![(1, 0), (2, 0), (0, 0), (0, 1), (0, 0), (3, 0)] (by decide) ?_ ?_
-      · intro x
-        simp [fromLayout, translate, reversed]
-      · intro w h i
-        simp [reversed, Fin.ext_iff] at h
-        fin_cases i <;> simp <;> zify at h ⊢ <;> omega
-    _ = _ := by simp [Fin.prod_univ_succ, mul_assoc]
+  exact (countLayout ![1, 0, 0, 0] ![2, 0, 1, 5] ![3, 0, 1, 5]
+        ![(1, 0), (2, 0), (0, 0), (0, 1), (0, 0), (3, 0)]).trans (by simp [prod_univ_succ, mul_assoc])
 
 private theorem count24 (n : ℕ) :
     Nat.card {w : Word n // reversed w 2 4} = n * (n + 1) * (n + 1) := by
-  calc
-    _ = _ := by
-      refine countLayout ![1, 0, 0] ![2, 0, 1] ![3, 0, 1]
-        ![(1, 0), (2, 0), (0, 0), (0, 1), (0, 1), (0, 0)] (by decide) ?_ ?_
-      · intro x
-        simp [fromLayout, translate, reversed]
-      · intro w h i
-        simp [reversed, Fin.ext_iff] at h
-        fin_cases i <;> simp <;> zify at h ⊢ <;> omega
-    _ = _ := by simp [Fin.prod_univ_succ, mul_assoc]
+  exact (countLayout ![1, 0, 0] ![2, 0, 1] ![3, 0, 1]
+        ![(1, 0), (2, 0), (0, 0), (0, 1), (0, 1), (0, 0)]).trans (by simp [prod_univ_succ, mul_assoc])
 
 private theorem count34 (n : ℕ) :
     Nat.card {w : Word n // reversed w 3 4} = n * (n + 1) * (n + 1) * (n + 1) := by
-  calc
-    _ = _ := by
-      refine countLayout ![1, 0, 0, 0] ![3, 0, 1, 2] ![4, 0, 1, 2]
-        ![(1, 0), (2, 0), (3, 0), (0, 0), (0, 1), (0, 0)] (by decide) ?_ ?_
-      · intro x
-        simp [fromLayout, translate, reversed]
-      · intro w h i
-        simp [reversed, Fin.ext_iff] at h
-        fin_cases i <;> simp <;> zify at h ⊢ <;> omega
-    _ = _ := by simp [Fin.prod_univ_succ, mul_assoc]
+  exact (countLayout ![1, 0, 0, 0] ![3, 0, 1, 2] ![4, 0, 1, 2]
+        ![(1, 0), (2, 0), (3, 0), (0, 0), (0, 1), (0, 0)]).trans (by simp [prod_univ_succ, mul_assoc])
 
 private theorem count0104 (n : ℕ) :
     Nat.card {w : Word n // reversed w 0 1 ∧ reversed w 0 4} = n * (n + 1) := by
-  calc
-    _ = _ := by
-      refine countLayout ![1, 0] ![0, 3] ![1, 3]
-        ![(0, 0), (0, 1), (0, 0), (1, 0), (0, 1), (0, 0)] (by decide) ?_ ?_
-      · intro x
-        simp [fromLayout, translate, reversed]
-      · intro w h i
-        simp [reversed, Fin.ext_iff] at h
-        fin_cases i <;> simp <;> zify at h ⊢ <;> omega
-    _ = _ := by simp [Fin.prod_univ_succ]
+  exact (countLayout ![1, 0] ![0, 3] ![1, 3]
+        ![(0, 0), (0, 1), (0, 0), (1, 0), (0, 1), (0, 0)]).trans (by simp [prod_univ_succ])
 
 private theorem count0134 (n : ℕ) :
     Nat.card {w : Word n // reversed w 0 1 ∧ reversed w 3 4} = n * n := by
-  calc
-    _ = _ := by
-      refine countLayout ![1, 1] ![0, 3] ![1, 4]
-        ![(0, 0), (0, 1), (0, 0), (1, 0), (1, 1), (1, 0)] (by decide) ?_ ?_
-      · intro x
-        simp [fromLayout, translate, reversed]
-      · intro w h i
-        simp [reversed, Fin.ext_iff] at h
-        fin_cases i <;> simp <;> zify at h ⊢ <;> omega
-    _ = _ := by simp [Fin.prod_univ_succ]
+  exact (countLayout ![1, 1] ![0, 3] ![1, 4]
+        ![(0, 0), (0, 1), (0, 0), (1, 0), (1, 1), (1, 0)]).trans (by simp [prod_univ_succ])
 
 private theorem count0312 (n : ℕ) :
     Nat.card {w : Word n // reversed w 0 3 ∧ reversed w 1 2} = (n - 1) * (n + 1) := by
-  calc
-    _ = _ := by
-      refine countLayout ![2, 0] ![0, 5] ![2, 5]
-        ![(0, 0), (0, 1), (0, 2), (0, 1), (0, 0), (1, 0)] (by decide) ?_ ?_
-      · intro x
-        simp [fromLayout, translate, reversed]
-      · intro w h i
-        simp [reversed, Fin.ext_iff] at h
-        fin_cases i <;> simp <;> zify at h ⊢ <;> omega
-    _ = _ := by simp [Fin.prod_univ_succ]
+  exact (countLayout ![2, 0] ![0, 5] ![2, 5]
+        ![(0, 0), (0, 1), (0, 2), (0, 1), (0, 0), (1, 0)]).trans (by simp [prod_univ_succ])
 
 private theorem count0412 (n : ℕ) :
     Nat.card {w : Word n // reversed w 0 4 ∧ reversed w 1 2} = (n - 1) := by
-  calc
-    _ = _ := by
-      refine countLayout ![2] ![0] ![2]
-        ![(0, 0), (0, 1), (0, 2), (0, 1), (0, 1), (0, 0)] (by decide) ?_ ?_
-      · intro x
-        simp [fromLayout, translate, reversed]
-      · intro w h i
-        simp [reversed, Fin.ext_iff] at h
-        fin_cases i <;> simp <;> zify at h ⊢ <;> omega
-    _ = _ := by simp
+  exact (countLayout ![2] ![0] ![2]
+        ![(0, 0), (0, 1), (0, 2), (0, 1), (0, 1), (0, 0)]).trans (by simp)
 
 private theorem count0413 (n : ℕ) :
     Nat.card {w : Word n // reversed w 0 4 ∧ reversed w 1 3} = (n - 1) := by
-  calc
-    _ = _ := by
-      refine countLayout ![2] ![0] ![2]
-        ![(0, 0), (0, 1), (0, 2), (0, 2), (0, 1), (0, 0)] (by decide) ?_ ?_
-      · intro x
-        simp [fromLayout, translate, reversed]
-      · intro w h i
-        simp [reversed, Fin.ext_iff] at h
-        fin_cases i <;> simp <;> zify at h ⊢ <;> omega
-    _ = _ := by simp
+  exact (countLayout ![2] ![0] ![2]
+        ![(0, 0), (0, 1), (0, 2), (0, 2), (0, 1), (0, 0)]).trans (by simp)
 
 private theorem count0423 (n : ℕ) :
     Nat.card {w : Word n // reversed w 0 4 ∧ reversed w 2 3} = (n - 1) := by
-  calc
-    _ = _ := by
-      refine countLayout ![2] ![0] ![3]
-        ![(0, 0), (0, 1), (0, 1), (0, 2), (0, 1), (0, 0)] (by decide) ?_ ?_
-      · intro x
-        simp [fromLayout, translate, reversed]
-      · intro w h i
-        simp [reversed, Fin.ext_iff] at h
-        fin_cases i <;> simp <;> zify at h ⊢ <;> omega
-    _ = _ := by simp
+  exact (countLayout ![2] ![0] ![3]
+        ![(0, 0), (0, 1), (0, 1), (0, 2), (0, 1), (0, 0)]).trans (by simp)
 
 private theorem count0434 (n : ℕ) :
     Nat.card {w : Word n // reversed w 0 4 ∧ reversed w 3 4} = n * (n + 1) := by
-  calc
-    _ = _ := by
-      refine countLayout ![1, 0] ![0, 2] ![1, 2]
-        ![(0, 0), (0, 1), (1, 0), (0, 0), (0, 1), (0, 0)] (by decide) ?_ ?_
-      · intro x
-        simp [fromLayout, translate, reversed]
-      · intro w h i
-        simp [reversed, Fin.ext_iff] at h
-        fin_cases i <;> simp <;> zify at h ⊢ <;> omega
-    _ = _ := by simp [Fin.prod_univ_succ]
+  exact (countLayout ![1, 0] ![0, 2] ![1, 2]
+        ![(0, 0), (0, 1), (1, 0), (0, 0), (0, 1), (0, 0)]).trans (by simp [prod_univ_succ])
 
 private theorem count1423 (n : ℕ) :
     Nat.card {w : Word n // reversed w 1 4 ∧ reversed w 2 3} = (n - 1) * (n + 1) := by
-  calc
-    _ = _ := by
-      refine countLayout ![2, 0] ![1, 0] ![3, 0]
-        ![(1, 0), (0, 0), (0, 1), (0, 2), (0, 1), (0, 0)] (by decide) ?_ ?_
-      · intro x
-        simp [fromLayout, translate, reversed]
-      · intro w h i
-        simp [reversed, Fin.ext_iff] at h
-        fin_cases i <;> simp <;> zify at h ⊢ <;> omega
-    _ = _ := by simp [Fin.prod_univ_succ]
+  exact (countLayout ![2, 0] ![1, 0] ![3, 0]
+        ![(1, 0), (0, 0), (0, 1), (0, 2), (0, 1), (0, 0)]).trans (by simp [prod_univ_succ])
 
 private theorem count010323 (n : ℕ) :
     Nat.card {w : Word n // reversed w 0 1 ∧ reversed w 0 3 ∧ reversed w 2 3} = n * (n + 1) := by
-  calc
-    _ = _ := by
-      refine countLayout ![1, 0] ![0, 5] ![1, 5]
-        ![(0, 0), (0, 1), (0, 0), (0, 1), (0, 0), (1, 0)] (by decide) ?_ ?_
-      · intro x
-        simp [fromLayout, translate, reversed]
-      · intro w h i
-        simp [reversed, Fin.ext_iff] at h
-        fin_cases i <;> simp <;> zify at h ⊢ <;> omega
-    _ = _ := by simp [Fin.prod_univ_succ]
+  exact (countLayout ![1, 0] ![0, 5] ![1, 5]
+        ![(0, 0), (0, 1), (0, 0), (0, 1), (0, 0), (1, 0)]).trans (by simp [prod_univ_succ])
 
 private theorem count010424 (n : ℕ) :
     Nat.card {w : Word n // reversed w 0 1 ∧ reversed w 0 4 ∧ reversed w 2 4} = n := by
-  calc
-    _ = _ := by
-      refine countLayout ![1] ![0] ![1]
-        ![(0, 0), (0, 1), (0, 0), (0, 1), (0, 1), (0, 0)] (by decide) ?_ ?_
-      · intro x
-        simp [fromLayout, translate, reversed]
-      · intro w h i
-        simp [reversed, Fin.ext_iff] at h
-        fin_cases i <;> simp <;> zify at h ⊢ <;> omega
-    _ = _ := by simp
+  exact (countLayout ![1] ![0] ![1]
+        ![(0, 0), (0, 1), (0, 0), (0, 1), (0, 1), (0, 0)]).trans (by simp)
 
 private theorem count010434 (n : ℕ) :
     Nat.card {w : Word n // reversed w 0 1 ∧ reversed w 0 4 ∧ reversed w 3 4} = n := by
-  calc
-    _ = _ := by
-      refine countLayout ![1] ![0] ![1]
-        ![(0, 0), (0, 1), (0, 0), (0, 0), (0, 1), (0, 0)] (by decide) ?_ ?_
-      · intro x
-        simp [fromLayout, translate, reversed]
-      · intro w h i
-        simp [reversed, Fin.ext_iff] at h
-        fin_cases i <;> simp <;> zify at h ⊢ <;> omega
-    _ = _ := by simp
+  exact (countLayout ![1] ![0] ![1]
+        ![(0, 0), (0, 1), (0, 0), (0, 0), (0, 1), (0, 0)]).trans (by simp)
 
 private theorem count020434 (n : ℕ) :
     Nat.card {w : Word n // reversed w 0 2 ∧ reversed w 0 4 ∧ reversed w 3 4} = n := by
-  calc
-    _ = _ := by
-      refine countLayout ![1] ![0] ![1]
-        ![(0, 0), (0, 1), (0, 1), (0, 0), (0, 1), (0, 0)] (by decide) ?_ ?_
-      · intro x
-        simp [fromLayout, translate, reversed]
-      · intro w h i
-        simp [reversed, Fin.ext_iff] at h
-        fin_cases i <;> simp <;> zify at h ⊢ <;> omega
-    _ = _ := by simp
+  exact (countLayout ![1] ![0] ![1]
+        ![(0, 0), (0, 1), (0, 1), (0, 0), (0, 1), (0, 0)]).trans (by simp)
 
 private theorem count121434 (n : ℕ) :
     Nat.card {w : Word n // reversed w 1 2 ∧ reversed w 1 4 ∧ reversed w 3 4} = n * (n + 1) := by
-  calc
-    _ = _ := by
-      refine countLayout ![1, 0] ![1, 0] ![2, 0]
-        ![(1, 0), (0, 0), (0, 1), (0, 0), (0, 1), (0, 0)] (by decide) ?_ ?_
-      · intro x
-        simp [fromLayout, translate, reversed]
-      · intro w h i
-        simp [reversed, Fin.ext_iff] at h
-        fin_cases i <;> simp <;> zify at h ⊢ <;> omega
-    _ = _ := by simp [Fin.prod_univ_succ]
+  exact (countLayout ![1, 0] ![1, 0] ![2, 0]
+        ![(1, 0), (0, 0), (0, 1), (0, 0), (0, 1), (0, 0)]).trans (by simp [prod_univ_succ])
 
 private theorem sum_ind {ι : Type*} [Fintype ι] (p : ι → Prop) :
     (∑ x, ind (p x)) = (Nat.card {x // p x} : ℤ) := by
@@ -474,7 +293,7 @@ private def poly (x : ℤ) : ℤ :=
   x ^ 6 + 6 * x ^ 5 + 11 * x ^ 4 + 2 * x ^ 3 + 6 * x - 4
 
 private theorem a_poly (n : ℕ) (hn : 0 < n) : a n = poly n := by
-  have h := Finset.sum_congr (s₁ := (Finset.univ : Finset (Word n))) rfl
+  have h := Finset.sum_congr (s₁ := (univ : Finset (Word n))) rfl
     (fun w _ => indicators w)
   simp only [Finset.sum_add_distrib, Finset.sum_sub_distrib, ← Finset.mul_sum, sum_ind,
     count01, count02, count03, count04, count12, count13, count14,

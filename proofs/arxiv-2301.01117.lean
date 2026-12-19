@@ -53,284 +53,154 @@ private theorem curveModular : supersolvable 10 curve := by
       simp [derivative_add, derivative_mul, derivative_pow, hs, hc] at ht hd
       have hf : c*t^4+(a^3*c)*t+a^5=0 := by simpa [hs] using ht
       have hd' : 4*t^3+a^3=0 := by
-        apply (mul_eq_zero.mp (show c*(4*t^3+a^3)=0 from by linear_combination hd)).resolve_left hc
+        apply (mul_eq_zero.1 (show c*(4*t^3+a^3)=0 from by linear_combination hd)).resolve_left hc
       have hl : 3*c*t+4*a^2=0 := by
-        apply (mul_eq_zero.mp (show a^3*(3*c*t+4*a^2)=0 from by
+        apply (mul_eq_zero.1 (show a^3*(3*c*t+4*a^2)=0 from by
           linear_combination 4*hf-c*t*hd')).resolve_left (pow_ne_zero _ ha)
       have eq3 := congrArg (fun v : ℂ => v^3) (show 4*a^2 = -(3*c*t) by linear_combination hl)
       apply hg
-      apply (mul_eq_zero.mp (show a^3*(256*a^3-27*c^3)=0 from by
+      apply (mul_eq_zero.1 (show a^3*(256*a^3-27*c^3)=0 from by
         linear_combination 4*eq3-27*c^3*hd')).resolve_left (pow_ne_zero _ ha)
 
-private theorem row0 (A : Triple) (hb : bounded 4 A) (hr : ∀ i j, relation 10 curve A i j = 0) : (-27 : ℂ) * A 0 0 0 = 0 := by
-  calc
-    _ = relation 10 curve A 0 4 := by
-      norm_num [relation, curve, shifted, show ∀ r i j, 4 < i+j → A r i j = 0 from hb] <;> ring
-    _ = 0 := hr _ _
+private theorem row {A : Triple} (hb : bounded 4 A) (hr : ∀ i j, relation 10 curve A i j = 0) {x : ℂ} (i j : ℕ)
+    (h : x = relation 10 curve A i j := by
+      norm_num [relation, curve, shifted, show ∀ r i j, 4 < i+j → A r i j = 0 from hb] <;> ring) : x = 0 :=
+  h.trans (hr i j)
 
-private theorem row1 (A : Triple) (hb : bounded 4 A) (hr : ∀ i j, relation 10 curve A i j = 0) : (-27 : ℂ) * A 0 0 1 = 0 := by
-  calc
-    _ = relation 10 curve A 0 5 := by
-      norm_num [relation, curve, shifted, show ∀ r i j, 4 < i+j → A r i j = 0 from hb] <;> ring
-    _ = 0 := hr _ _
+private theorem row0 (A : Triple) (hb : bounded 4 A) (hr : ∀ i j, relation 10 curve A i j = 0) : (-27 : ℂ) * A 0 0 0 = 0 :=
+  row hb hr 0 4
 
-private theorem row2 (A : Triple) (hb : bounded 4 A) (hr : ∀ i j, relation 10 curve A i j = 0) : (-27 : ℂ) * A 0 0 2 = 0 := by
-  calc
-    _ = relation 10 curve A 0 6 := by
-      norm_num [relation, curve, shifted, show ∀ r i j, 4 < i+j → A r i j = 0 from hb] <;> ring
-    _ = 0 := hr _ _
+private theorem row1 (A : Triple) (hb : bounded 4 A) (hr : ∀ i j, relation 10 curve A i j = 0) : (-27 : ℂ) * A 0 0 1 = 0 :=
+  row hb hr 0 5
 
-private theorem row3 (A : Triple) (hb : bounded 4 A) (hr : ∀ i j, relation 10 curve A i j = 0) : (-27 : ℂ) * A 0 0 3 = 0 := by
-  calc
-    _ = relation 10 curve A 0 7 := by
-      norm_num [relation, curve, shifted, show ∀ r i j, 4 < i+j → A r i j = 0 from hb] <;> ring
-    _ = 0 := hr _ _
+private theorem row2 (A : Triple) (hb : bounded 4 A) (hr : ∀ i j, relation 10 curve A i j = 0) : (-27 : ℂ) * A 0 0 2 = 0 :=
+  row hb hr 0 6
 
-private theorem row4 (A : Triple) (hb : bounded 4 A) (hr : ∀ i j, relation 10 curve A i j = 0) : (-27 : ℂ) * A 0 0 4 = 0 := by
-  calc
-    _ = relation 10 curve A 0 8 := by
-      norm_num [relation, curve, shifted, show ∀ r i j, 4 < i+j → A r i j = 0 from hb] <;> ring
-    _ = 0 := hr _ _
+private theorem row3 (A : Triple) (hb : bounded 4 A) (hr : ∀ i j, relation 10 curve A i j = 0) : (-27 : ℂ) * A 0 0 3 = 0 :=
+  row hb hr 0 7
 
-private theorem row5 (A : Triple) (hb : bounded 4 A) (hr : ∀ i j, relation 10 curve A i j = 0) : (-108 : ℂ) * A 1 0 0 = 0 := by
-  calc
-    _ = relation 10 curve A 1 3 := by
-      norm_num [relation, curve, shifted, show ∀ r i j, 4 < i+j → A r i j = 0 from hb] <;> ring
-    _ = 0 := hr _ _
+private theorem row4 (A : Triple) (hb : bounded 4 A) (hr : ∀ i j, relation 10 curve A i j = 0) : (-27 : ℂ) * A 0 0 4 = 0 :=
+  row hb hr 0 8
 
-private theorem row6 (A : Triple) (hb : bounded 4 A) (hr : ∀ i j, relation 10 curve A i j = 0) : (-27 : ℂ) * A 0 1 0 + (-108 : ℂ) * A 1 0 1 + (-135 : ℂ) * A 2 0 0 = 0 := by
-  calc
-    _ = relation 10 curve A 1 4 := by
-      norm_num [relation, curve, shifted, show ∀ r i j, 4 < i+j → A r i j = 0 from hb] <;> ring
-    _ = 0 := hr _ _
+private theorem row5 (A : Triple) (hb : bounded 4 A) (hr : ∀ i j, relation 10 curve A i j = 0) : (-108 : ℂ) * A 1 0 0 = 0 :=
+  row hb hr 1 3
 
-private theorem row7 (A : Triple) (hb : bounded 4 A) (hr : ∀ i j, relation 10 curve A i j = 0) : (-27 : ℂ) * A 0 1 1 + (-108 : ℂ) * A 1 0 2 + (-135 : ℂ) * A 2 0 1 = 0 := by
-  calc
-    _ = relation 10 curve A 1 5 := by
-      norm_num [relation, curve, shifted, show ∀ r i j, 4 < i+j → A r i j = 0 from hb] <;> ring
-    _ = 0 := hr _ _
+private theorem row6 (A : Triple) (hb : bounded 4 A) (hr : ∀ i j, relation 10 curve A i j = 0) : (-27 : ℂ) * A 0 1 0 + (-108 : ℂ) * A 1 0 1 + (-135 : ℂ) * A 2 0 0 = 0 :=
+  row hb hr 1 4
 
-private theorem row8 (A : Triple) (hb : bounded 4 A) (hr : ∀ i j, relation 10 curve A i j = 0) : (-27 : ℂ) * A 0 1 2 + (-108 : ℂ) * A 1 0 3 + (-135 : ℂ) * A 2 0 2 = 0 := by
-  calc
-    _ = relation 10 curve A 1 6 := by
-      norm_num [relation, curve, shifted, show ∀ r i j, 4 < i+j → A r i j = 0 from hb] <;> ring
-    _ = 0 := hr _ _
+private theorem row7 (A : Triple) (hb : bounded 4 A) (hr : ∀ i j, relation 10 curve A i j = 0) : (-27 : ℂ) * A 0 1 1 + (-108 : ℂ) * A 1 0 2 + (-135 : ℂ) * A 2 0 1 = 0 :=
+  row hb hr 1 5
 
-private theorem row9 (A : Triple) (hb : bounded 4 A) (hr : ∀ i j, relation 10 curve A i j = 0) : (-27 : ℂ) * A 0 1 3 + (-108 : ℂ) * A 1 0 4 + (-135 : ℂ) * A 2 0 3 = 0 := by
-  calc
-    _ = relation 10 curve A 1 7 := by
-      norm_num [relation, curve, shifted, show ∀ r i j, 4 < i+j → A r i j = 0 from hb] <;> ring
-    _ = 0 := hr _ _
+private theorem row8 (A : Triple) (hb : bounded 4 A) (hr : ∀ i j, relation 10 curve A i j = 0) : (-27 : ℂ) * A 0 1 2 + (-108 : ℂ) * A 1 0 3 + (-135 : ℂ) * A 2 0 2 = 0 :=
+  row hb hr 1 6
 
-private theorem row10 (A : Triple) (hb : bounded 4 A) (hr : ∀ i j, relation 10 curve A i j = 0) : (-135 : ℂ) * A 2 0 4 = 0 := by
-  calc
-    _ = relation 10 curve A 1 8 := by
-      norm_num [relation, curve, shifted, show ∀ r i j, 4 < i+j → A r i j = 0 from hb] <;> ring
-    _ = 0 := hr _ _
+private theorem row9 (A : Triple) (hb : bounded 4 A) (hr : ∀ i j, relation 10 curve A i j = 0) : (-27 : ℂ) * A 0 1 3 + (-108 : ℂ) * A 1 0 4 + (-135 : ℂ) * A 2 0 3 = 0 :=
+  row hb hr 1 7
 
-private theorem row11 (A : Triple) (hb : bounded 4 A) (hr : ∀ i j, relation 10 curve A i j = 0) : (-108 : ℂ) * A 1 1 0 = 0 := by
-  calc
-    _ = relation 10 curve A 2 3 := by
-      norm_num [relation, curve, shifted, show ∀ r i j, 4 < i+j → A r i j = 0 from hb] <;> ring
-    _ = 0 := hr _ _
+private theorem row10 (A : Triple) (hb : bounded 4 A) (hr : ∀ i j, relation 10 curve A i j = 0) : (-135 : ℂ) * A 2 0 4 = 0 :=
+  row hb hr 1 8
 
-private theorem row12 (A : Triple) (hb : bounded 4 A) (hr : ∀ i j, relation 10 curve A i j = 0) : (-27 : ℂ) * A 0 2 0 + (-108 : ℂ) * A 1 1 1 + (-135 : ℂ) * A 2 1 0 = 0 := by
-  calc
-    _ = relation 10 curve A 2 4 := by
-      norm_num [relation, curve, shifted, show ∀ r i j, 4 < i+j → A r i j = 0 from hb] <;> ring
-    _ = 0 := hr _ _
+private theorem row11 (A : Triple) (hb : bounded 4 A) (hr : ∀ i j, relation 10 curve A i j = 0) : (-108 : ℂ) * A 1 1 0 = 0 :=
+  row hb hr 2 3
 
-private theorem row13 (A : Triple) (hb : bounded 4 A) (hr : ∀ i j, relation 10 curve A i j = 0) : (-27 : ℂ) * A 0 2 1 + (-108 : ℂ) * A 1 1 2 + (-135 : ℂ) * A 2 1 1 = 0 := by
-  calc
-    _ = relation 10 curve A 2 5 := by
-      norm_num [relation, curve, shifted, show ∀ r i j, 4 < i+j → A r i j = 0 from hb] <;> ring
-    _ = 0 := hr _ _
+private theorem row12 (A : Triple) (hb : bounded 4 A) (hr : ∀ i j, relation 10 curve A i j = 0) : (-27 : ℂ) * A 0 2 0 + (-108 : ℂ) * A 1 1 1 + (-135 : ℂ) * A 2 1 0 = 0 :=
+  row hb hr 2 4
 
-private theorem row14 (A : Triple) (hb : bounded 4 A) (hr : ∀ i j, relation 10 curve A i j = 0) : (-27 : ℂ) * A 0 2 2 + (-108 : ℂ) * A 1 1 3 + (-135 : ℂ) * A 2 1 2 = 0 := by
-  calc
-    _ = relation 10 curve A 2 6 := by
-      norm_num [relation, curve, shifted, show ∀ r i j, 4 < i+j → A r i j = 0 from hb] <;> ring
-    _ = 0 := hr _ _
+private theorem row13 (A : Triple) (hb : bounded 4 A) (hr : ∀ i j, relation 10 curve A i j = 0) : (-27 : ℂ) * A 0 2 1 + (-108 : ℂ) * A 1 1 2 + (-135 : ℂ) * A 2 1 1 = 0 :=
+  row hb hr 2 5
 
-private theorem row15 (A : Triple) (hb : bounded 4 A) (hr : ∀ i j, relation 10 curve A i j = 0) : (-135 : ℂ) * A 2 1 3 = 0 := by
-  calc
-    _ = relation 10 curve A 2 7 := by
-      norm_num [relation, curve, shifted, show ∀ r i j, 4 < i+j → A r i j = 0 from hb] <;> ring
-    _ = 0 := hr _ _
+private theorem row14 (A : Triple) (hb : bounded 4 A) (hr : ∀ i j, relation 10 curve A i j = 0) : (-27 : ℂ) * A 0 2 2 + (-108 : ℂ) * A 1 1 3 + (-135 : ℂ) * A 2 1 2 = 0 :=
+  row hb hr 2 6
 
-private theorem row16 (A : Triple) (hb : bounded 4 A) (hr : ∀ i j, relation 10 curve A i j = 0) : (-108 : ℂ) * A 0 0 2 + (-108 : ℂ) * A 1 2 0 = 0 := by
-  calc
-    _ = relation 10 curve A 3 3 := by
-      norm_num [relation, curve, shifted, show ∀ r i j, 4 < i+j → A r i j = 0 from hb] <;> ring
-    _ = 0 := hr _ _
+private theorem row15 (A : Triple) (hb : bounded 4 A) (hr : ∀ i j, relation 10 curve A i j = 0) : (-135 : ℂ) * A 2 1 3 = 0 :=
+  row hb hr 2 7
 
-private theorem row17 (A : Triple) (hb : bounded 4 A) (hr : ∀ i j, relation 10 curve A i j = 0) : (1024 : ℂ) * A 0 0 0 + (-108 : ℂ) * A 0 0 3 + (-27 : ℂ) * A 0 3 0 + (-108 : ℂ) * A 1 2 1 + (-135 : ℂ) * A 2 2 0 = 0 := by
-  calc
-    _ = relation 10 curve A 3 4 := by
-      norm_num [relation, curve, shifted, show ∀ r i j, 4 < i+j → A r i j = 0 from hb] <;> ring
-    _ = 0 := hr _ _
+private theorem row16 (A : Triple) (hb : bounded 4 A) (hr : ∀ i j, relation 10 curve A i j = 0) : (-108 : ℂ) * A 0 0 2 + (-108 : ℂ) * A 1 2 0 = 0 :=
+  row hb hr 3 3
 
-private theorem row18 (A : Triple) (hb : bounded 4 A) (hr : ∀ i j, relation 10 curve A i j = 0) : (1024 : ℂ) * A 0 0 1 + (-108 : ℂ) * A 0 0 4 + (-27 : ℂ) * A 0 3 1 + (-108 : ℂ) * A 1 2 2 + (-135 : ℂ) * A 2 2 1 = 0 := by
-  calc
-    _ = relation 10 curve A 3 5 := by
-      norm_num [relation, curve, shifted, show ∀ r i j, 4 < i+j → A r i j = 0 from hb] <;> ring
-    _ = 0 := hr _ _
+private theorem row17 (A : Triple) (hb : bounded 4 A) (hr : ∀ i j, relation 10 curve A i j = 0) : (1024 : ℂ) * A 0 0 0 + (-108 : ℂ) * A 0 0 3 + (-27 : ℂ) * A 0 3 0 + (-108 : ℂ) * A 1 2 1 + (-135 : ℂ) * A 2 2 0 = 0 :=
+  row hb hr 3 4
 
-private theorem row19 (A : Triple) (hb : bounded 4 A) (hr : ∀ i j, relation 10 curve A i j = 0) : (-108 : ℂ) * A 0 1 2 + (1024 : ℂ) * A 1 0 0 + (-27 : ℂ) * A 1 0 3 + (-108 : ℂ) * A 1 3 0 + (-135 : ℂ) * A 2 0 2 = 0 := by
-  calc
-    _ = relation 10 curve A 4 3 := by
-      norm_num [relation, curve, shifted, show ∀ r i j, 4 < i+j → A r i j = 0 from hb] <;> ring
-    _ = 0 := hr _ _
+private theorem row18 (A : Triple) (hb : bounded 4 A) (hr : ∀ i j, relation 10 curve A i j = 0) : (1024 : ℂ) * A 0 0 1 + (-108 : ℂ) * A 0 0 4 + (-27 : ℂ) * A 0 3 1 + (-108 : ℂ) * A 1 2 2 + (-135 : ℂ) * A 2 2 1 = 0 :=
+  row hb hr 3 5
 
-private theorem row20 (A : Triple) (hb : bounded 4 A) (hr : ∀ i j, relation 10 curve A i j = 0) : (-162 : ℂ) * A 0 0 2 + (-108 : ℂ) * A 0 2 1 + (-27 : ℂ) * A 1 1 2 + (-135 : ℂ) * A 2 1 1 = 0 := by
-  calc
-    _ = relation 10 curve A 5 2 := by
-      norm_num [relation, curve, shifted, show ∀ r i j, 4 < i+j → A r i j = 0 from hb] <;> ring
-    _ = 0 := hr _ _
+private theorem row19 (A : Triple) (hb : bounded 4 A) (hr : ∀ i j, relation 10 curve A i j = 0) : (-108 : ℂ) * A 0 1 2 + (1024 : ℂ) * A 1 0 0 + (-27 : ℂ) * A 1 0 3 + (-108 : ℂ) * A 1 3 0 + (-135 : ℂ) * A 2 0 2 = 0 :=
+  row hb hr 4 3
 
-private theorem row21 (A : Triple) (hb : bounded 4 A) (hr : ∀ i j, relation 10 curve A i j = 0) : (-162 : ℂ) * A 0 0 3 + (-108 : ℂ) * A 0 2 2 + (1024 : ℂ) * A 1 1 0 + (-27 : ℂ) * A 1 1 3 + (-108 : ℂ) * A 1 4 0 + (-135 : ℂ) * A 2 1 2 = 0 := by
-  calc
-    _ = relation 10 curve A 5 3 := by
-      norm_num [relation, curve, shifted, show ∀ r i j, 4 < i+j → A r i j = 0 from hb] <;> ring
-    _ = 0 := hr _ _
+private theorem row20 (A : Triple) (hb : bounded 4 A) (hr : ∀ i j, relation 10 curve A i j = 0) : (-162 : ℂ) * A 0 0 2 + (-108 : ℂ) * A 0 2 1 + (-27 : ℂ) * A 1 1 2 + (-135 : ℂ) * A 2 1 1 = 0 :=
+  row hb hr 5 2
 
-private theorem row22 (A : Triple) (hb : bounded 4 A) (hr : ∀ i j, relation 10 curve A i j = 0) : (1024 : ℂ) * A 0 2 1 + (1024 : ℂ) * A 1 1 2 + (512 : ℂ) * A 2 1 1 = 0 := by
-  calc
-    _ = relation 10 curve A 5 5 := by
-      norm_num [relation, curve, shifted, show ∀ r i j, 4 < i+j → A r i j = 0 from hb] <;> ring
-    _ = 0 := hr _ _
+private theorem row21 (A : Triple) (hb : bounded 4 A) (hr : ∀ i j, relation 10 curve A i j = 0) : (-162 : ℂ) * A 0 0 3 + (-108 : ℂ) * A 0 2 2 + (1024 : ℂ) * A 1 1 0 + (-27 : ℂ) * A 1 1 3 + (-108 : ℂ) * A 1 4 0 + (-135 : ℂ) * A 2 1 2 = 0 :=
+  row hb hr 5 3
 
-private theorem row23 (A : Triple) (hb : bounded 4 A) (hr : ∀ i j, relation 10 curve A i j = 0) : (1024 : ℂ) * A 0 2 2 + (1024 : ℂ) * A 1 1 3 + (512 : ℂ) * A 2 1 2 = 0 := by
-  calc
-    _ = relation 10 curve A 5 6 := by
-      norm_num [relation, curve, shifted, show ∀ r i j, 4 < i+j → A r i j = 0 from hb] <;> ring
-    _ = 0 := hr _ _
+private theorem row22 (A : Triple) (hb : bounded 4 A) (hr : ∀ i j, relation 10 curve A i j = 0) : (1024 : ℂ) * A 0 2 1 + (1024 : ℂ) * A 1 1 2 + (512 : ℂ) * A 2 1 1 = 0 :=
+  row hb hr 5 5
 
-private theorem row24 (A : Triple) (hb : bounded 4 A) (hr : ∀ i j, relation 10 curve A i j = 0) : (-162 : ℂ) * A 0 1 0 + (-27 : ℂ) * A 1 2 0 + (-108 : ℂ) * A 2 0 0 = 0 := by
-  calc
-    _ = relation 10 curve A 6 0 := by
-      norm_num [relation, curve, shifted, show ∀ r i j, 4 < i+j → A r i j = 0 from hb] <;> ring
-    _ = 0 := hr _ _
+private theorem row23 (A : Triple) (hb : bounded 4 A) (hr : ∀ i j, relation 10 curve A i j = 0) : (1024 : ℂ) * A 0 2 2 + (1024 : ℂ) * A 1 1 3 + (512 : ℂ) * A 2 1 2 = 0 :=
+  row hb hr 5 6
 
-private theorem row25 (A : Triple) (hb : bounded 4 A) (hr : ∀ i j, relation 10 curve A i j = 0) : (1792 : ℂ) * A 0 0 0 + (-162 : ℂ) * A 0 1 1 + (-108 : ℂ) * A 0 3 0 + (-27 : ℂ) * A 1 2 1 + (-108 : ℂ) * A 2 0 1 + (-135 : ℂ) * A 2 2 0 = 0 := by
-  calc
-    _ = relation 10 curve A 6 1 := by
-      norm_num [relation, curve, shifted, show ∀ r i j, 4 < i+j → A r i j = 0 from hb] <;> ring
-    _ = 0 := hr _ _
+private theorem row24 (A : Triple) (hb : bounded 4 A) (hr : ∀ i j, relation 10 curve A i j = 0) : (-162 : ℂ) * A 0 1 0 + (-27 : ℂ) * A 1 2 0 + (-108 : ℂ) * A 2 0 0 = 0 :=
+  row hb hr 6 0
 
-private theorem row26 (A : Triple) (hb : bounded 4 A) (hr : ∀ i j, relation 10 curve A i j = 0) : (1792 : ℂ) * A 0 0 1 + (-162 : ℂ) * A 0 1 2 + (-108 : ℂ) * A 0 3 1 + (-27 : ℂ) * A 1 2 2 + (-108 : ℂ) * A 2 0 2 + (-135 : ℂ) * A 2 2 1 = 0 := by
-  calc
-    _ = relation 10 curve A 6 2 := by
-      norm_num [relation, curve, shifted, show ∀ r i j, 4 < i+j → A r i j = 0 from hb] <;> ring
-    _ = 0 := hr _ _
+private theorem row25 (A : Triple) (hb : bounded 4 A) (hr : ∀ i j, relation 10 curve A i j = 0) : (1792 : ℂ) * A 0 0 0 + (-162 : ℂ) * A 0 1 1 + (-108 : ℂ) * A 0 3 0 + (-27 : ℂ) * A 1 2 1 + (-108 : ℂ) * A 2 0 1 + (-135 : ℂ) * A 2 2 0 = 0 :=
+  row hb hr 6 1
 
-private theorem row27 (A : Triple) (hb : bounded 4 A) (hr : ∀ i j, relation 10 curve A i j = 0) : (1792 : ℂ) * A 0 0 2 + (-162 : ℂ) * A 0 1 3 + (1024 : ℂ) * A 1 2 0 + (-108 : ℂ) * A 2 0 3 + (-135 : ℂ) * A 2 2 2 = 0 := by
-  calc
-    _ = relation 10 curve A 6 3 := by
-      norm_num [relation, curve, shifted, show ∀ r i j, 4 < i+j → A r i j = 0 from hb] <;> ring
-    _ = 0 := hr _ _
+private theorem row26 (A : Triple) (hb : bounded 4 A) (hr : ∀ i j, relation 10 curve A i j = 0) : (1792 : ℂ) * A 0 0 1 + (-162 : ℂ) * A 0 1 2 + (-108 : ℂ) * A 0 3 1 + (-27 : ℂ) * A 1 2 2 + (-108 : ℂ) * A 2 0 2 + (-135 : ℂ) * A 2 2 1 = 0 :=
+  row hb hr 6 2
 
-private theorem row28 (A : Triple) (hb : bounded 4 A) (hr : ∀ i j, relation 10 curve A i j = 0) : (1792 : ℂ) * A 0 0 4 + (1024 : ℂ) * A 0 3 1 + (1024 : ℂ) * A 1 2 2 + (512 : ℂ) * A 2 2 1 = 0 := by
-  calc
-    _ = relation 10 curve A 6 5 := by
-      norm_num [relation, curve, shifted, show ∀ r i j, 4 < i+j → A r i j = 0 from hb] <;> ring
-    _ = 0 := hr _ _
+private theorem row27 (A : Triple) (hb : bounded 4 A) (hr : ∀ i j, relation 10 curve A i j = 0) : (1792 : ℂ) * A 0 0 2 + (-162 : ℂ) * A 0 1 3 + (1024 : ℂ) * A 1 2 0 + (-108 : ℂ) * A 2 0 3 + (-135 : ℂ) * A 2 2 2 = 0 :=
+  row hb hr 6 3
 
-private theorem row29 (A : Triple) (hb : bounded 4 A) (hr : ∀ i j, relation 10 curve A i j = 0) : (512 : ℂ) * A 2 2 2 = 0 := by
-  calc
-    _ = relation 10 curve A 6 6 := by
-      norm_num [relation, curve, shifted, show ∀ r i j, 4 < i+j → A r i j = 0 from hb] <;> ring
-    _ = 0 := hr _ _
+private theorem row28 (A : Triple) (hb : bounded 4 A) (hr : ∀ i j, relation 10 curve A i j = 0) : (1792 : ℂ) * A 0 0 4 + (1024 : ℂ) * A 0 3 1 + (1024 : ℂ) * A 1 2 2 + (512 : ℂ) * A 2 2 1 = 0 :=
+  row hb hr 6 5
 
-private theorem row30 (A : Triple) (hb : bounded 4 A) (hr : ∀ i j, relation 10 curve A i j = 0) : (-162 : ℂ) * A 0 2 0 + (256 : ℂ) * A 1 0 0 + (-27 : ℂ) * A 1 3 0 + (-108 : ℂ) * A 2 1 0 = 0 := by
-  calc
-    _ = relation 10 curve A 7 0 := by
-      norm_num [relation, curve, shifted, show ∀ r i j, 4 < i+j → A r i j = 0 from hb] <;> ring
-    _ = 0 := hr _ _
+private theorem row29 (A : Triple) (hb : bounded 4 A) (hr : ∀ i j, relation 10 curve A i j = 0) : (512 : ℂ) * A 2 2 2 = 0 :=
+  row hb hr 6 6
 
-private theorem row31 (A : Triple) (hb : bounded 4 A) (hr : ∀ i j, relation 10 curve A i j = 0) : (1792 : ℂ) * A 0 1 3 + (1024 : ℂ) * A 0 4 0 + (256 : ℂ) * A 1 0 4 + (1024 : ℂ) * A 1 3 1 + (512 : ℂ) * A 2 0 3 + (512 : ℂ) * A 2 3 0 = 0 := by
-  calc
-    _ = relation 10 curve A 7 4 := by
-      norm_num [relation, curve, shifted, show ∀ r i j, 4 < i+j → A r i j = 0 from hb] <;> ring
-    _ = 0 := hr _ _
+private theorem row30 (A : Triple) (hb : bounded 4 A) (hr : ∀ i j, relation 10 curve A i j = 0) : (-162 : ℂ) * A 0 2 0 + (256 : ℂ) * A 1 0 0 + (-27 : ℂ) * A 1 3 0 + (-108 : ℂ) * A 2 1 0 = 0 :=
+  row hb hr 7 0
 
-private theorem row32 (A : Triple) (hb : bounded 4 A) (hr : ∀ i j, relation 10 curve A i j = 0) : (2304 : ℂ) * A 0 0 0 + (-162 : ℂ) * A 0 3 0 + (256 : ℂ) * A 1 1 0 + (-27 : ℂ) * A 1 4 0 + (-108 : ℂ) * A 2 2 0 = 0 := by
-  calc
-    _ = relation 10 curve A 8 0 := by
-      norm_num [relation, curve, shifted, show ∀ r i j, 4 < i+j → A r i j = 0 from hb] <;> ring
-    _ = 0 := hr _ _
+private theorem row31 (A : Triple) (hb : bounded 4 A) (hr : ∀ i j, relation 10 curve A i j = 0) : (1792 : ℂ) * A 0 1 3 + (1024 : ℂ) * A 0 4 0 + (256 : ℂ) * A 1 0 4 + (1024 : ℂ) * A 1 3 1 + (512 : ℂ) * A 2 0 3 + (512 : ℂ) * A 2 3 0 = 0 :=
+  row hb hr 7 4
 
-private theorem row33 (A : Triple) (hb : bounded 4 A) (hr : ∀ i j, relation 10 curve A i j = 0) : (2304 : ℂ) * A 0 1 0 + (-162 : ℂ) * A 0 4 0 + (256 : ℂ) * A 1 2 0 + (256 : ℂ) * A 2 0 0 + (-108 : ℂ) * A 2 3 0 = 0 := by
-  calc
-    _ = relation 10 curve A 9 0 := by
-      norm_num [relation, curve, shifted, show ∀ r i j, 4 < i+j → A r i j = 0 from hb] <;> ring
-    _ = 0 := hr _ _
+private theorem row32 (A : Triple) (hb : bounded 4 A) (hr : ∀ i j, relation 10 curve A i j = 0) : (2304 : ℂ) * A 0 0 0 + (-162 : ℂ) * A 0 3 0 + (256 : ℂ) * A 1 1 0 + (-27 : ℂ) * A 1 4 0 + (-108 : ℂ) * A 2 2 0 = 0 :=
+  row hb hr 8 0
 
-private theorem row34 (A : Triple) (hb : bounded 4 A) (hr : ∀ i j, relation 10 curve A i j = 0) : (2304 : ℂ) * A 0 1 1 + (1792 : ℂ) * A 0 3 0 + (256 : ℂ) * A 1 2 1 + (256 : ℂ) * A 2 0 1 + (512 : ℂ) * A 2 2 0 + (-108 : ℂ) * A 2 3 1 = 0 := by
-  calc
-    _ = relation 10 curve A 9 1 := by
-      norm_num [relation, curve, shifted, show ∀ r i j, 4 < i+j → A r i j = 0 from hb] <;> ring
-    _ = 0 := hr _ _
+private theorem row33 (A : Triple) (hb : bounded 4 A) (hr : ∀ i j, relation 10 curve A i j = 0) : (2304 : ℂ) * A 0 1 0 + (-162 : ℂ) * A 0 4 0 + (256 : ℂ) * A 1 2 0 + (256 : ℂ) * A 2 0 0 + (-108 : ℂ) * A 2 3 0 = 0 :=
+  row hb hr 9 0
 
-private theorem row35 (A : Triple) (hb : bounded 4 A) (hr : ∀ i j, relation 10 curve A i j = 0) : (2304 : ℂ) * A 0 1 2 + (1792 : ℂ) * A 0 3 1 + (256 : ℂ) * A 1 2 2 + (256 : ℂ) * A 2 0 2 + (512 : ℂ) * A 2 2 1 = 0 := by
-  calc
-    _ = relation 10 curve A 9 2 := by
-      norm_num [relation, curve, shifted, show ∀ r i j, 4 < i+j → A r i j = 0 from hb] <;> ring
-    _ = 0 := hr _ _
+private theorem row34 (A : Triple) (hb : bounded 4 A) (hr : ∀ i j, relation 10 curve A i j = 0) : (2304 : ℂ) * A 0 1 1 + (1792 : ℂ) * A 0 3 0 + (256 : ℂ) * A 1 2 1 + (256 : ℂ) * A 2 0 1 + (512 : ℂ) * A 2 2 0 + (-108 : ℂ) * A 2 3 1 = 0 :=
+  row hb hr 9 1
 
-private theorem row36 (A : Triple) (hb : bounded 4 A) (hr : ∀ i j, relation 10 curve A i j = 0) : (2304 : ℂ) * A 0 1 3 + (256 : ℂ) * A 2 0 3 + (512 : ℂ) * A 2 2 2 = 0 := by
-  calc
-    _ = relation 10 curve A 9 3 := by
-      norm_num [relation, curve, shifted, show ∀ r i j, 4 < i+j → A r i j = 0 from hb] <;> ring
-    _ = 0 := hr _ _
+private theorem row35 (A : Triple) (hb : bounded 4 A) (hr : ∀ i j, relation 10 curve A i j = 0) : (2304 : ℂ) * A 0 1 2 + (1792 : ℂ) * A 0 3 1 + (256 : ℂ) * A 1 2 2 + (256 : ℂ) * A 2 0 2 + (512 : ℂ) * A 2 2 1 = 0 :=
+  row hb hr 9 2
 
-private theorem row37 (A : Triple) (hb : bounded 4 A) (hr : ∀ i j, relation 10 curve A i j = 0) : (2304 : ℂ) * A 0 2 0 + (256 : ℂ) * A 1 3 0 + (256 : ℂ) * A 2 1 0 + (-108 : ℂ) * A 2 4 0 = 0 := by
-  calc
-    _ = relation 10 curve A 10 0 := by
-      norm_num [relation, curve, shifted, show ∀ r i j, 4 < i+j → A r i j = 0 from hb] <;> ring
-    _ = 0 := hr _ _
+private theorem row36 (A : Triple) (hb : bounded 4 A) (hr : ∀ i j, relation 10 curve A i j = 0) : (2304 : ℂ) * A 0 1 3 + (256 : ℂ) * A 2 0 3 + (512 : ℂ) * A 2 2 2 = 0 :=
+  row hb hr 9 3
 
-private theorem row38 (A : Triple) (hb : bounded 4 A) (hr : ∀ i j, relation 10 curve A i j = 0) : (2304 : ℂ) * A 0 2 1 + (1792 : ℂ) * A 0 4 0 + (256 : ℂ) * A 1 3 1 + (256 : ℂ) * A 2 1 1 + (512 : ℂ) * A 2 3 0 = 0 := by
-  calc
-    _ = relation 10 curve A 10 1 := by
-      norm_num [relation, curve, shifted, show ∀ r i j, 4 < i+j → A r i j = 0 from hb] <;> ring
-    _ = 0 := hr _ _
+private theorem row37 (A : Triple) (hb : bounded 4 A) (hr : ∀ i j, relation 10 curve A i j = 0) : (2304 : ℂ) * A 0 2 0 + (256 : ℂ) * A 1 3 0 + (256 : ℂ) * A 2 1 0 + (-108 : ℂ) * A 2 4 0 = 0 :=
+  row hb hr 10 0
 
-private theorem row39 (A : Triple) (hb : bounded 4 A) (hr : ∀ i j, relation 10 curve A i j = 0) : (2304 : ℂ) * A 0 2 2 + (256 : ℂ) * A 2 1 2 + (512 : ℂ) * A 2 3 1 = 0 := by
-  calc
-    _ = relation 10 curve A 10 2 := by
-      norm_num [relation, curve, shifted, show ∀ r i j, 4 < i+j → A r i j = 0 from hb] <;> ring
-    _ = 0 := hr _ _
+private theorem row38 (A : Triple) (hb : bounded 4 A) (hr : ∀ i j, relation 10 curve A i j = 0) : (2304 : ℂ) * A 0 2 1 + (1792 : ℂ) * A 0 4 0 + (256 : ℂ) * A 1 3 1 + (256 : ℂ) * A 2 1 1 + (512 : ℂ) * A 2 3 0 = 0 :=
+  row hb hr 10 1
 
-private theorem row40 (A : Triple) (hb : bounded 4 A) (hr : ∀ i j, relation 10 curve A i j = 0) : (2304 : ℂ) * A 0 3 0 + (256 : ℂ) * A 1 4 0 + (256 : ℂ) * A 2 2 0 = 0 := by
-  calc
-    _ = relation 10 curve A 11 0 := by
-      norm_num [relation, curve, shifted, show ∀ r i j, 4 < i+j → A r i j = 0 from hb] <;> ring
-    _ = 0 := hr _ _
+private theorem row39 (A : Triple) (hb : bounded 4 A) (hr : ∀ i j, relation 10 curve A i j = 0) : (2304 : ℂ) * A 0 2 2 + (256 : ℂ) * A 2 1 2 + (512 : ℂ) * A 2 3 1 = 0 :=
+  row hb hr 10 2
 
-private theorem row41 (A : Triple) (hb : bounded 4 A) (hr : ∀ i j, relation 10 curve A i j = 0) : (2304 : ℂ) * A 0 3 1 + (256 : ℂ) * A 2 2 1 + (512 : ℂ) * A 2 4 0 = 0 := by
-  calc
-    _ = relation 10 curve A 11 1 := by
-      norm_num [relation, curve, shifted, show ∀ r i j, 4 < i+j → A r i j = 0 from hb] <;> ring
-    _ = 0 := hr _ _
+private theorem row40 (A : Triple) (hb : bounded 4 A) (hr : ∀ i j, relation 10 curve A i j = 0) : (2304 : ℂ) * A 0 3 0 + (256 : ℂ) * A 1 4 0 + (256 : ℂ) * A 2 2 0 = 0 :=
+  row hb hr 11 0
 
-private theorem row42 (A : Triple) (hb : bounded 4 A) (hr : ∀ i j, relation 10 curve A i j = 0) : (2304 : ℂ) * A 0 4 0 + (256 : ℂ) * A 2 3 0 = 0 := by
-  calc
-    _ = relation 10 curve A 12 0 := by
-      norm_num [relation, curve, shifted, show ∀ r i j, 4 < i+j → A r i j = 0 from hb] <;> ring
-    _ = 0 := hr _ _
+private theorem row41 (A : Triple) (hb : bounded 4 A) (hr : ∀ i j, relation 10 curve A i j = 0) : (2304 : ℂ) * A 0 3 1 + (256 : ℂ) * A 2 2 1 + (512 : ℂ) * A 2 4 0 = 0 :=
+  row hb hr 11 1
 
-private theorem row43 (A : Triple) (hb : bounded 4 A) (hr : ∀ i j, relation 10 curve A i j = 0) : (256 : ℂ) * A 2 3 1 = 0 := by
-  calc
-    _ = relation 10 curve A 12 1 := by
-      norm_num [relation, curve, shifted, show ∀ r i j, 4 < i+j → A r i j = 0 from hb] <;> ring
-    _ = 0 := hr _ _
+private theorem row42 (A : Triple) (hb : bounded 4 A) (hr : ∀ i j, relation 10 curve A i j = 0) : (2304 : ℂ) * A 0 4 0 + (256 : ℂ) * A 2 3 0 = 0 :=
+  row hb hr 12 0
 
-private theorem row44 (A : Triple) (hb : bounded 4 A) (hr : ∀ i j, relation 10 curve A i j = 0) : (256 : ℂ) * A 2 4 0 = 0 := by
-  calc
-    _ = relation 10 curve A 13 0 := by
-      norm_num [relation, curve, shifted, show ∀ r i j, 4 < i+j → A r i j = 0 from hb] <;> ring
-    _ = 0 := hr _ _
+private theorem row43 (A : Triple) (hb : bounded 4 A) (hr : ∀ i j, relation 10 curve A i j = 0) : (256 : ℂ) * A 2 3 1 = 0 :=
+  row hb hr 12 1
+
+private theorem row44 (A : Triple) (hb : bounded 4 A) (hr : ∀ i j, relation 10 curve A i j = 0) : (256 : ℂ) * A 2 4 0 = 0 :=
+  row hb hr 13 0
 
 private theorem coord41 (A : Triple) (hb : bounded 4 A) (hr : ∀ i j, relation 10 curve A i j = 0) : A 2 2 2 = 0 := by
   linear_combination (1 / 512 : ℂ) * (row29 A hb hr)
