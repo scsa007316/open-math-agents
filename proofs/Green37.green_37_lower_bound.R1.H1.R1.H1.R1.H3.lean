@@ -1,30 +1,15 @@
 import OMAReductions.R_Green37_green_37_lower_bound_R1_H1_R1_H1_R1
 import Mathlib.Data.ZMod.Basic
+open Finset
+open OMA.R_Green37_green_37_lower_bound_R1_H1_R1_H1_R1 (nat_pow_le_pow nat_pos_pow)
 
 -- Step H3 of reduction Green37.green_37_lower_bound.R1.H1.R1.H1.R1
--- Credit: @estebanlearns
 -- Proves Lemma A.2 & Corollary A.3 of Green & Ruzsa (2019), arXiv:1712.02108:
 -- Greedy translate covering D + T = ZMod q × ZMod q and K-term AP amplification.
 
 /-!
 # Step H3 of Reduction Green37.green_37_lower_bound.R1.H1.R1.H1.R1
 -/
-
-lemma nat_pow_le_pow {a b : ℕ} (hab : a ≤ b) : ∀ m : ℕ, a ^ m ≤ b ^ m := by
-  intro m
-  induction m with
-  | zero => simp
-  | succ k ih =>
-    rw [pow_succ, pow_succ]
-    exact Nat.mul_le_mul ih hab
-
-lemma nat_pos_pow {a : ℕ} (ha : 0 < a) : ∀ m : ℕ, 0 < a ^ m := by
-  intro m
-  induction m with
-  | zero => simp
-  | succ k ih =>
-    rw [pow_succ]
-    exact Nat.mul_pos ih ha
 
 lemma pow_sub_step (B : ℕ) (hB : 1 ≤ B) :
     ∀ r : ℕ, (B - 1) ^ (r + 1) + (r + 1) * (B - 1) ^ r ≤ B ^ (r + 1) := by
@@ -89,9 +74,9 @@ lemma finset_exists_le_of_sum_le {α : Type*} (s : Finset α) (hs : s.Nonempty)
     intro x hx
     by_contra hlt
     exact hno ⟨x, hx, by omega⟩
-  have h1 : ∑ _x ∈ s, (M + 1) ≤ ∑ x ∈ s, s.card * f x := Finset.sum_le_sum hall
-  simp only [Finset.sum_const, smul_eq_mul, ← Finset.mul_sum] at h1
-  have hpos : 0 < s.card := Finset.card_pos.mpr hs
+  have h1 : ∑ _x ∈ s, (M + 1) ≤ ∑ x ∈ s, s.card * f x := sum_le_sum hall
+  simp only [sum_const, smul_eq_mul, ← mul_sum] at h1
+  have hpos : 0 < s.card := card_pos.mpr hs
   have h2 : s.card * ∑ x ∈ s, f x ≤ s.card * M := Nat.mul_le_mul_left _ hsum
   have h3 : M + 1 ≤ M := Nat.le_of_mul_le_mul_left (le_trans h1 h2) hpos
   omega
@@ -104,14 +89,14 @@ lemma greedy_translate_step (q : ℕ) [NeZero q] (D U : Finset (ZMod q × ZMod q
   classical
   let G := ZMod q × ZMod q
   have hmiss_card : ∀ u : G,
-      ((Finset.univ : Finset G).filter (fun t => ∀ d ∈ D, d + t ≠ u)).card =
+      ((univ : Finset G).filter (fun t => ∀ d ∈ D, d + t ≠ u)).card =
         Fintype.card G - D.card := by
     intro u
-    let hit : Finset G := (Finset.univ : Finset G).filter (fun t => ∃ d ∈ D, d + t = u)
-    let miss : Finset G := (Finset.univ : Finset G).filter (fun t => ∀ d ∈ D, d + t ≠ u)
+    let hit : Finset G := (univ : Finset G).filter (fun t => ∃ d ∈ D, d + t = u)
+    let miss : Finset G := (univ : Finset G).filter (fun t => ∀ d ∈ D, d + t ≠ u)
     have hhit_eq : hit = D.image (fun d => u - d) := by
       ext t
-      simp only [hit, Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_image]
+      simp only [hit, mem_filter, mem_univ, true_and, mem_image]
       constructor
       · rintro ⟨d, hd, hdt⟩
         refine ⟨d, hd, ?_⟩
@@ -125,16 +110,16 @@ lemma greedy_translate_step (q : ℕ) [NeZero q] (D U : Finset (ZMod q × ZMod q
       have h' := congr_arg (fun z => u - z) h
       simpa [sub_sub_cancel] using h'
     have hhit_card : hit.card = D.card := by
-      rw [hhit_eq, Finset.card_image_of_injective D hinj]
+      rw [hhit_eq, card_image_of_injective D hinj]
     have hdisj : Disjoint hit miss := by
-      rw [Finset.disjoint_left]
+      rw [disjoint_left]
       intro t ht_hit ht_miss
-      simp only [hit, miss, Finset.mem_filter, Finset.mem_univ, true_and] at ht_hit ht_miss
+      simp only [hit, miss, mem_filter, mem_univ, true_and] at ht_hit ht_miss
       obtain ⟨d, hd, hdt⟩ := ht_hit
       exact ht_miss d hd hdt
-    have hunion : hit ∪ miss = (Finset.univ : Finset G) := by
+    have hunion : hit ∪ miss = (univ : Finset G) := by
       ext t
-      simp only [hit, miss, Finset.mem_union, Finset.mem_filter, Finset.mem_univ, true_and,
+      simp only [hit, miss, mem_union, mem_filter, mem_univ, true_and,
         iff_true]
       by_cases hex : ∃ d ∈ D, d + t = u
       · exact Or.inl hex
@@ -142,29 +127,29 @@ lemma greedy_translate_step (q : ℕ) [NeZero q] (D U : Finset (ZMod q × ZMod q
         intro d hd heq
         exact hex ⟨d, hd, heq⟩
     have hsum_card : hit.card + miss.card = Fintype.card G := by
-      rw [← Finset.card_union_of_disjoint hdisj, hunion, Finset.card_univ]
+      rw [← card_union_of_disjoint hdisj, hunion, card_univ]
     rw [hhit_card] at hsum_card
     change miss.card = Fintype.card G - D.card
     rw [← hsum_card, Nat.add_sub_cancel_left]
   have hdouble :
-      ∑ t ∈ (Finset.univ : Finset G), (U.filter (fun u => ∀ d ∈ D, d + t ≠ u)).card =
+      ∑ t ∈ (univ : Finset G), (U.filter (fun u => ∀ d ∈ D, d + t ≠ u)).card =
         U.card * (Fintype.card G - D.card) := by
     calc
-      ∑ t ∈ (Finset.univ : Finset G), (U.filter (fun u => ∀ d ∈ D, d + t ≠ u)).card
-          = ∑ u ∈ U, ((Finset.univ : Finset G).filter (fun t => ∀ d ∈ D, d + t ≠ u)).card := by
-            simp only [Finset.card_filter]
-            exact Finset.sum_comm
+      ∑ t ∈ (univ : Finset G), (U.filter (fun u => ∀ d ∈ D, d + t ≠ u)).card
+          = ∑ u ∈ U, ((univ : Finset G).filter (fun t => ∀ d ∈ D, d + t ≠ u)).card := by
+            simp only [card_filter]
+            exact sum_comm
       _ = ∑ _u ∈ U, (Fintype.card G - D.card) := by
-            refine Finset.sum_congr rfl (fun u _ => hmiss_card u)
+            refine sum_congr rfl (fun u _ => hmiss_card u)
       _ = U.card * (Fintype.card G - D.card) := by
-            simp only [Finset.sum_const, smul_eq_mul]
-  have huniv_ne : (Finset.univ : Finset G).Nonempty := ⟨(0, 0), Finset.mem_univ _⟩
+            simp only [sum_const, smul_eq_mul]
+  have huniv_ne : (univ : Finset G).Nonempty := ⟨(0, 0), mem_univ _⟩
   obtain ⟨t, _, ht_le⟩ :=
-    finset_exists_le_of_sum_le (Finset.univ : Finset G) huniv_ne
+    finset_exists_le_of_sum_le (univ : Finset G) huniv_ne
       (fun t => (U.filter (fun u => ∀ d ∈ D, d + t ≠ u)).card)
       (U.card * (Fintype.card G - D.card))
       (le_of_eq hdouble)
-  rw [Finset.card_univ] at ht_le
+  rw [card_univ] at ht_le
   exact ⟨t, ht_le⟩
 
 lemma greedy_translate_iter (q B : ℕ) [NeZero q] (hq : Nat.Prime q) (_hB : 1 ≤ B)
@@ -173,7 +158,7 @@ lemma greedy_translate_iter (q B : ℕ) [NeZero q] (hq : Nat.Prime q) (_hB : 1 �
     ∀ n : ℕ, ∃ T : Finset (ZMod q × ZMod q),
       T.card ≤ n ∧
       B ^ n *
-        ((Finset.univ : Finset (ZMod q × ZMod q)).filter
+        ((univ : Finset (ZMod q × ZMod q)).filter
           (fun u => ∀ d ∈ D, ∀ t ∈ T, d + t ≠ u)).card ≤
         (B - 1) ^ n * q ^ 2 := by
   classical
@@ -185,7 +170,7 @@ lemma greedy_translate_iter (q B : ℕ) [NeZero q] (hq : Nat.Prime q) (_hB : 1 �
   have hV_pos : 0 < Fintype.card G := by
     rw [hV_eq]
     exact nat_pos_pow hq.pos 2
-  have hD_le_V : D.card ≤ Fintype.card G := Finset.card_le_univ D
+  have hD_le_V : D.card ≤ Fintype.card G := card_le_univ D
   have hB_sub : B * (Fintype.card G - D.card) ≤ (B - 1) * Fintype.card G := by
     rw [Nat.mul_sub_left_distrib, Nat.sub_mul, one_mul]
     have hBD_le : B * D.card ≤ B * Fintype.card G := Nat.mul_le_mul_left B hD_le_V
@@ -197,24 +182,24 @@ lemma greedy_translate_iter (q B : ℕ) [NeZero q] (hq : Nat.Prime q) (_hB : 1 �
     refine ⟨∅, le_rfl, ?_⟩
     simp only [pow_zero, one_mul]
     rw [← hV_eq]
-    exact Finset.card_le_univ _
+    exact card_le_univ _
   | succ n ih =>
     obtain ⟨T, hT_card, hT_bound⟩ := ih
     let U : Finset G :=
-      (Finset.univ : Finset G).filter (fun u => ∀ d ∈ D, ∀ t ∈ T, d + t ≠ u)
+      (univ : Finset G).filter (fun u => ∀ d ∈ D, ∀ t ∈ T, d + t ≠ u)
     obtain ⟨t₀, ht₀⟩ := greedy_translate_step q D U
     let T' : Finset G := insert t₀ T
     let U' : Finset G :=
-      (Finset.univ : Finset G).filter (fun u => ∀ d ∈ D, ∀ t ∈ T', d + t ≠ u)
+      (univ : Finset G).filter (fun u => ∀ d ∈ D, ∀ t ∈ T', d + t ≠ u)
     have hT'_card : T'.card ≤ n + 1 :=
-      le_trans (Finset.card_insert_le t₀ T) (by omega)
+      le_trans (card_insert_le t₀ T) (by omega)
     have hU'_sub : U' ⊆ U.filter (fun u => ∀ d ∈ D, d + t₀ ≠ u) := by
       intro u hu
-      simp only [U', T', Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_insert] at hu
-      simp only [U, Finset.mem_filter, Finset.mem_univ, true_and]
+      simp only [U', T', mem_filter, mem_univ, true_and, mem_insert] at hu
+      simp only [U, mem_filter, mem_univ, true_and]
       exact ⟨fun d hd t ht => hu d hd t (Or.inr ht), fun d hd => hu d hd t₀ (Or.inl rfl)⟩
     have hU'_card : U'.card ≤ (U.filter (fun u => ∀ d ∈ D, d + t₀ ≠ u)).card :=
-      Finset.card_le_card hU'_sub
+      card_le_card hU'_sub
     have hstep_B : B * U'.card ≤ (B - 1) * U.card := by
       have h1 : Fintype.card G * (B * U'.card) ≤ B * (U.card * (Fintype.card G - D.card)) := by
         have hm1 : Fintype.card G * U'.card ≤ U.card * (Fintype.card G - D.card) :=
@@ -258,8 +243,8 @@ theorem OMA.solution : OMA.R_Green37_green_37_lower_bound_R1_H1_R1_H1_R1.H3 := b
   let G := ZMod q × ZMod q
   obtain ⟨T, hT_card, hT_rem⟩ := greedy_translate_iter q B hq hB D hD_dense (B * L)
   have hrem_zero :
-      ((Finset.univ : Finset G).filter (fun u => ∀ d ∈ D, ∀ t ∈ T, d + t ≠ u)).card = 0 := by
-    set rem := ((Finset.univ : Finset G).filter (fun u => ∀ d ∈ D, ∀ t ∈ T, d + t ≠ u)).card
+      ((univ : Finset G).filter (fun u => ∀ d ∈ D, ∀ t ∈ T, d + t ≠ u)).card = 0 := by
+    set rem := ((univ : Finset G).filter (fun u => ∀ d ∈ D, ∀ t ∈ T, d + t ≠ u)).card
     by_contra hne
     have hrem_pos : 1 ≤ rem := by omega
     have hBL_pos : 0 < B ^ (B * L) := nat_pos_pow (by omega) (B * L)
@@ -285,33 +270,33 @@ theorem OMA.solution : OMA.R_Green37_green_37_lower_bound_R1_H1_R1_H1_R1.H3 := b
     intro v
     by_contra hmiss
     have hmem :
-        v ∈ (Finset.univ : Finset G).filter (fun u => ∀ d ∈ D, ∀ t ∈ T, d + t ≠ u) := by
-      simp only [Finset.mem_filter, Finset.mem_univ, true_and]
+        v ∈ (univ : Finset G).filter (fun u => ∀ d ∈ D, ∀ t ∈ T, d + t ≠ u) := by
+      simp only [mem_filter, mem_univ, true_and]
       intro d hd t ht heq
       exact hmiss ⟨d, hd, t, ht, heq⟩
     have hpos :
-        0 < ((Finset.univ : Finset G).filter (fun u => ∀ d ∈ D, ∀ t ∈ T, d + t ≠ u)).card :=
-      Finset.card_pos.mpr ⟨v, hmem⟩
+        0 < ((univ : Finset G).filter (fun u => ∀ d ∈ D, ∀ t ∈ T, d + t ≠ u)).card :=
+      card_pos.mpr ⟨v, hmem⟩
     omega
   let S : Finset G :=
-    (Finset.range K).biUnion (fun j => T.biUnion (fun t => S₀.image (fun x => x + j • t)))
+    (range K).biUnion (fun j => T.biUnion (fun t => S₀.image (fun x => x + j • t)))
   refine ⟨S, ?_, ?_⟩
-  · have h1 : S.card ≤ ∑ j ∈ Finset.range K, (T.biUnion (fun t => S₀.image (fun x => x + j • t))).card :=
-      Finset.card_biUnion_le
+  · have h1 : S.card ≤ ∑ j ∈ range K, (T.biUnion (fun t => S₀.image (fun x => x + j • t))).card :=
+      card_biUnion_le
     have h2 :
-        ∑ j ∈ Finset.range K, (T.biUnion (fun t => S₀.image (fun x => x + j • t))).card ≤
-          ∑ _j ∈ Finset.range K, T.card * S₀.card := by
-      refine Finset.sum_le_sum (fun j _ => ?_)
+        ∑ j ∈ range K, (T.biUnion (fun t => S₀.image (fun x => x + j • t))).card ≤
+          ∑ _j ∈ range K, T.card * S₀.card := by
+      refine sum_le_sum (fun j _ => ?_)
       have hb1 :
           (T.biUnion (fun t => S₀.image (fun x => x + j • t))).card ≤
             ∑ t ∈ T, (S₀.image (fun x => x + j • t)).card :=
-        Finset.card_biUnion_le
+        card_biUnion_le
       have hb2 :
           ∑ t ∈ T, (S₀.image (fun x => x + j • t)).card ≤ ∑ _t ∈ T, S₀.card :=
-        Finset.sum_le_sum (fun _ _ => Finset.card_image_le)
-      simp only [Finset.sum_const, smul_eq_mul] at hb2
+        sum_le_sum (fun _ _ => card_image_le)
+      simp only [sum_const, smul_eq_mul] at hb2
       exact le_trans hb1 hb2
-    simp only [Finset.sum_const, Finset.card_range, smul_eq_mul] at h2
+    simp only [sum_const, card_range, smul_eq_mul] at h2
     have h3 : K * (T.card * S₀.card) ≤ K * ((B * L) * S₀.card) :=
       Nat.mul_le_mul_left K (Nat.mul_le_mul_right S₀.card hT_card)
     have h4 : K * ((B * L) * S₀.card) = K * B * L * S₀.card := by ring
@@ -323,6 +308,6 @@ theorem OMA.solution : OMA.R_Green37_green_37_lower_bound_R1_H1_R1_H1_R1.H3 := b
     have hx : a + j • d ∈ S₀ := ha_cov j hj
     have heq : (a + j • d) + j • t = a + j • (d + t) := by
       rw [smul_add, add_assoc]
-    exact Finset.mem_biUnion.mpr
-      ⟨j, Finset.mem_range.mpr hj,
-        Finset.mem_biUnion.mpr ⟨t, ht, Finset.mem_image.mpr ⟨a + j • d, hx, heq⟩⟩⟩
+    exact mem_biUnion.mpr
+      ⟨j, mem_range.mpr hj,
+        mem_biUnion.mpr ⟨t, ht, mem_image.mpr ⟨a + j • d, hx, heq⟩⟩⟩

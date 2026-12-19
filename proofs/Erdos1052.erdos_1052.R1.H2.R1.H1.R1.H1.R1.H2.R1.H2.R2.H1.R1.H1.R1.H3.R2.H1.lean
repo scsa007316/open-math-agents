@@ -1,4 +1,5 @@
 import OMAReductions.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H1_R1_H2_R1_H2_R2_H1_R1_H1_R1_H3_R2
+import Mathlib.Tactic.NormNum.Prime
 import Mathlib.NumberTheory.LucasPrimality
 import Mathlib.NumberTheory.Fermat
 import Mathlib.NumberTheory.LegendreSymbol.QuadraticReciprocity
@@ -279,82 +280,22 @@ private theorem firstPrime41 : Nat.Prime 41 := by norm_num
 private theorem firstPrime463 : Nat.Prime 463 := by norm_num
 
 set_option maxRecDepth 32768 in
-private theorem firstPrime37967 : Nat.Prime 37967 := by
-  let fs : List ℕ := [2,41,463]
-  refine Pratt.certify (p:=37967) (g:=5) fs (by decide +kernel) ?_ ?_
-  · exact Pratt.binary_pow (p:=37967) (g:=5) (r:=1) 16 (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have which : ∀ q∈fs, q=2 ∨ q=41 ∨ q=463 := by decide +kernel
-    rcases which q hq with rfl|rfl|rfl
-    · refine ⟨firstPrime2,?_⟩
-      rw [Pratt.binary_pow (p:=37967) (g:=5) (r:=37966) 15 (by decide +kernel) (by decide +kernel)]
-      decide +kernel
-    · refine ⟨firstPrime41,?_⟩
-      rw [Pratt.binary_pow (p:=37967) (g:=5) (r:=14992) 10 (by decide +kernel) (by decide +kernel)]
-      decide +kernel
-    · refine ⟨firstPrime463,?_⟩
-      rw [Pratt.binary_pow (p:=37967) (g:=5) (r:=9084) 7 (by decide +kernel) (by decide +kernel)]
-      decide +kernel
+private theorem firstPrime37967 : Nat.Prime 37967 := by norm_num
 
 set_option maxRecDepth 32768 in
-private theorem firstPrime319489 : Nat.Prime 319489 := by
-  let fs : List ℕ := [2,2,2,2,2,2,2,2,2,2,2,2,2,3,13]
-  refine Pratt.certify (p:=319489) (g:=23) fs (by decide +kernel) ?_ ?_
-  · exact Pratt.binary_pow (p:=319489) (g:=23) (r:=1) 19 (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have which : ∀ q∈fs, q=2 ∨ q=3 ∨ q=13 := by decide +kernel
-    rcases which q hq with rfl|rfl|rfl
-    · refine ⟨firstPrime2,?_⟩
-      rw [Pratt.binary_pow (p:=319489) (g:=23) (r:=319488) 18 (by decide +kernel) (by decide +kernel)]
-      decide +kernel
-    · refine ⟨firstPrime3,?_⟩
-      rw [Pratt.binary_pow (p:=319489) (g:=23) (r:=288206) 17 (by decide +kernel) (by decide +kernel)]
-      decide +kernel
-    · refine ⟨firstPrime13,?_⟩
-      rw [Pratt.binary_pow (p:=319489) (g:=23) (r:=26620) 15 (by decide +kernel) (by decide +kernel)]
-      decide +kernel
+private theorem firstPrime319489 : Nat.Prime 319489 := by norm_num
 
 private theorem firstPrime37 : Nat.Prime 37 := by norm_num
 
 set_option maxRecDepth 32768 in
-private theorem firstPrime2424833 : Nat.Prime 2424833 := by
-  let fs : List ℕ := [2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,37]
-  refine Pratt.certify (p:=2424833) (g:=3) fs (by decide +kernel) ?_ ?_
-  · exact Pratt.binary_pow (p:=2424833) (g:=3) (r:=1) 22 (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have which : ∀ q∈fs, q=2 ∨ q=37 := by decide +kernel
-    rcases which q hq with rfl|rfl
-    · refine ⟨firstPrime2,?_⟩
-      rw [Pratt.binary_pow (p:=2424833) (g:=3) (r:=2424832) 21 (by decide +kernel) (by decide +kernel)]
-      decide +kernel
-    · refine ⟨firstPrime37,?_⟩
-      rw [Pratt.binary_pow (p:=2424833) (g:=3) (r:=2139377) 17 (by decide +kernel) (by decide +kernel)]
-      decide +kernel
+private theorem firstPrime2424833 : Nat.Prime 2424833 := by norm_num
 
 private theorem firstPrime503 : Nat.Prime 503 := by norm_num
 
 private theorem firstPrime15643 : Nat.Prime 15643 := by norm_num
 
 set_option maxRecDepth 32768 in
-private theorem firstPrime57457 : Nat.Prime 57457 := by
-  let fs : List ℕ := [2,2,2,2,3,3,3,7,19]
-  refine Pratt.certify (p:=57457) (g:=5) fs (by decide +kernel) ?_ ?_
-  · exact Pratt.binary_pow (p:=57457) (g:=5) (r:=1) 16 (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have which : ∀ q∈fs, q=2 ∨ q=3 ∨ q=7 ∨ q=19 := by decide +kernel
-    rcases which q hq with rfl|rfl|rfl|rfl
-    · refine ⟨firstPrime2,?_⟩
-      rw [Pratt.binary_pow (p:=57457) (g:=5) (r:=57456) 15 (by decide +kernel) (by decide +kernel)]
-      decide +kernel
-    · refine ⟨firstPrime3,?_⟩
-      rw [Pratt.binary_pow (p:=57457) (g:=5) (r:=15995) 15 (by decide +kernel) (by decide +kernel)]
-      decide +kernel
-    · refine ⟨firstPrime7,?_⟩
-      rw [Pratt.binary_pow (p:=57457) (g:=5) (r:=39640) 14 (by decide +kernel) (by decide +kernel)]
-      decide +kernel
-    · refine ⟨firstPrime19,?_⟩
-      rw [Pratt.binary_pow (p:=57457) (g:=5) (r:=13776) 12 (by decide +kernel) (by decide +kernel)]
-      decide +kernel
+private theorem firstPrime57457 : Nat.Prime 57457 := by norm_num
 
 set_option maxRecDepth 32768 in
 private theorem firstPrime13562889751591 : Nat.Prime 13562889751591 := by
@@ -388,22 +329,7 @@ private theorem firstPrime449 : Nat.Prime 449 := by norm_num
 private theorem firstPrime1571 : Nat.Prime 1571 := by norm_num
 
 set_option maxRecDepth 32768 in
-private theorem firstPrime2821517 : Nat.Prime 2821517 := by
-  let fs : List ℕ := [2,2,449,1571]
-  refine Pratt.certify (p:=2821517) (g:=2) fs (by decide +kernel) ?_ ?_
-  · exact Pratt.binary_pow (p:=2821517) (g:=2) (r:=1) 22 (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have which : ∀ q∈fs, q=2 ∨ q=449 ∨ q=1571 := by decide +kernel
-    rcases which q hq with rfl|rfl|rfl
-    · refine ⟨firstPrime2,?_⟩
-      rw [Pratt.binary_pow (p:=2821517) (g:=2) (r:=2821516) 21 (by decide +kernel) (by decide +kernel)]
-      decide +kernel
-    · refine ⟨firstPrime449,?_⟩
-      rw [Pratt.binary_pow (p:=2821517) (g:=2) (r:=2204251) 13 (by decide +kernel) (by decide +kernel)]
-      decide +kernel
-    · refine ⟨firstPrime1571,?_⟩
-      rw [Pratt.binary_pow (p:=2821517) (g:=2) (r:=2248667) 11 (by decide +kernel) (by decide +kernel)]
-      decide +kernel
+private theorem firstPrime2821517 : Nat.Prime 2821517 := by norm_num
 
 set_option maxRecDepth 32768 in
 private theorem firstPrime31065037602817 : Nat.Prime 31065037602817 := by
@@ -431,37 +357,10 @@ private theorem firstPrime181 : Nat.Prime 181 := by norm_num
 private theorem firstPrime823 : Nat.Prime 823 := by norm_num
 
 set_option maxRecDepth 32768 in
-private theorem firstPrime52673 : Nat.Prime 52673 := by
-  let fs : List ℕ := [2,2,2,2,2,2,823]
-  refine Pratt.certify (p:=52673) (g:=3) fs (by decide +kernel) ?_ ?_
-  · exact Pratt.binary_pow (p:=52673) (g:=3) (r:=1) 16 (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have which : ∀ q∈fs, q=2 ∨ q=823 := by decide +kernel
-    rcases which q hq with rfl|rfl
-    · refine ⟨firstPrime2,?_⟩
-      rw [Pratt.binary_pow (p:=52673) (g:=3) (r:=52672) 15 (by decide +kernel) (by decide +kernel)]
-      decide +kernel
-    · refine ⟨firstPrime823,?_⟩
-      rw [Pratt.binary_pow (p:=52673) (g:=3) (r:=26011) 7 (by decide +kernel) (by decide +kernel)]
-      decide +kernel
+private theorem firstPrime52673 : Nat.Prime 52673 := by norm_num
 
 set_option maxRecDepth 32768 in
-private theorem firstPrime1896229 : Nat.Prime 1896229 := by
-  let fs : List ℕ := [2,2,3,3,52673]
-  refine Pratt.certify (p:=1896229) (g:=2) fs (by decide +kernel) ?_ ?_
-  · exact Pratt.binary_pow (p:=1896229) (g:=2) (r:=1) 21 (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have which : ∀ q∈fs, q=2 ∨ q=3 ∨ q=52673 := by decide +kernel
-    rcases which q hq with rfl|rfl|rfl
-    · refine ⟨firstPrime2,?_⟩
-      rw [Pratt.binary_pow (p:=1896229) (g:=2) (r:=1896228) 20 (by decide +kernel) (by decide +kernel)]
-      decide +kernel
-    · refine ⟨firstPrime3,?_⟩
-      rw [Pratt.binary_pow (p:=1896229) (g:=2) (r:=1634291) 20 (by decide +kernel) (by decide +kernel)]
-      decide +kernel
-    · refine ⟨firstPrime52673,?_⟩
-      rw [Pratt.binary_pow (p:=1896229) (g:=2) (r:=137776) 6 (by decide +kernel) (by decide +kernel)]
-      decide +kernel
+private theorem firstPrime1896229 : Nat.Prime 1896229 := by norm_num
 
 set_option maxRecDepth 32768 in
 private theorem firstPrime18533742247 : Nat.Prime 18533742247 := by
@@ -2253,100 +2152,25 @@ private theorem sievePrime5419 : Nat.Prime 5419 := by norm_num
 private theorem sievePrime2 : Nat.Prime 2 := by norm_num
 
 set_option maxRecDepth 32768 in
-private theorem sievePrime65537 : Nat.Prime 65537 := by
-  let fs : List ℕ := [2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2]
-  refine OMA.Thirteen43.Pratt.certify (p:=65537) (g:=3) fs (by decide +kernel) ?_ ?_
-  · exact OMA.Thirteen43.Pratt.binary_pow (p:=65537) (g:=3) (r:=1) 17 (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have which : ∀ q∈fs, q=2 := by decide +kernel
-    rcases which q hq with rfl
-    · refine ⟨sievePrime2,?_⟩
-      rw [OMA.Thirteen43.Pratt.binary_pow (p:=65537) (g:=3) (r:=65536) 16 (by decide +kernel) (by decide +kernel)]
-      decide +kernel
+private theorem sievePrime65537 : Nat.Prime 65537 := by norm_num
 
 private theorem sievePrime3 : Nat.Prime 3 := by norm_num
 
 private theorem sievePrime7 : Nat.Prime 7 := by norm_num
 
 set_option maxRecDepth 32768 in
-private theorem sievePrime137089 : Nat.Prime 137089 := by
-  let fs : List ℕ := [2,2,2,2,2,2,2,3,3,7,17]
-  refine OMA.Thirteen43.Pratt.certify (p:=137089) (g:=11) fs (by decide +kernel) ?_ ?_
-  · exact OMA.Thirteen43.Pratt.binary_pow (p:=137089) (g:=11) (r:=1) 18 (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have which : ∀ q∈fs, q=2 ∨ q=3 ∨ q=7 ∨ q=17 := by decide +kernel
-    rcases which q hq with rfl|rfl|rfl|rfl
-    · refine ⟨sievePrime2,?_⟩
-      rw [OMA.Thirteen43.Pratt.binary_pow (p:=137089) (g:=11) (r:=137088) 17 (by decide +kernel) (by decide +kernel)]
-      decide +kernel
-    · refine ⟨sievePrime3,?_⟩
-      rw [OMA.Thirteen43.Pratt.binary_pow (p:=137089) (g:=11) (r:=96315) 16 (by decide +kernel) (by decide +kernel)]
-      decide +kernel
-    · refine ⟨sievePrime7,?_⟩
-      rw [OMA.Thirteen43.Pratt.binary_pow (p:=137089) (g:=11) (r:=132501) 15 (by decide +kernel) (by decide +kernel)]
-      decide +kernel
-    · refine ⟨sievePrime17,?_⟩
-      rw [OMA.Thirteen43.Pratt.binary_pow (p:=137089) (g:=11) (r:=27933) 13 (by decide +kernel) (by decide +kernel)]
-      decide +kernel
+private theorem sievePrime137089 : Nat.Prime 137089 := by norm_num
 
 set_option maxRecDepth 32768 in
-private theorem sievePrime274177 : Nat.Prime 274177 := by
-  let fs : List ℕ := [2,2,2,2,2,2,2,2,3,3,7,17]
-  refine OMA.Thirteen43.Pratt.certify (p:=274177) (g:=5) fs (by decide +kernel) ?_ ?_
-  · exact OMA.Thirteen43.Pratt.binary_pow (p:=274177) (g:=5) (r:=1) 19 (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have which : ∀ q∈fs, q=2 ∨ q=3 ∨ q=7 ∨ q=17 := by decide +kernel
-    rcases which q hq with rfl|rfl|rfl|rfl
-    · refine ⟨sievePrime2,?_⟩
-      rw [OMA.Thirteen43.Pratt.binary_pow (p:=274177) (g:=5) (r:=274176) 18 (by decide +kernel) (by decide +kernel)]
-      decide +kernel
-    · refine ⟨sievePrime3,?_⟩
-      rw [OMA.Thirteen43.Pratt.binary_pow (p:=274177) (g:=5) (r:=135453) 17 (by decide +kernel) (by decide +kernel)]
-      decide +kernel
-    · refine ⟨sievePrime7,?_⟩
-      rw [OMA.Thirteen43.Pratt.binary_pow (p:=274177) (g:=5) (r:=2009) 16 (by decide +kernel) (by decide +kernel)]
-      decide +kernel
-    · refine ⟨sievePrime17,?_⟩
-      rw [OMA.Thirteen43.Pratt.binary_pow (p:=274177) (g:=5) (r:=216812) 14 (by decide +kernel) (by decide +kernel)]
-      decide +kernel
+private theorem sievePrime274177 : Nat.Prime 274177 := by norm_num
 
 private theorem sievePrime17449 : Nat.Prime 17449 := by norm_num
 
 set_option maxRecDepth 32768 in
-private theorem sievePrime3350209 : Nat.Prime 3350209 := by
-  let fs : List ℕ := [2,2,2,2,2,2,3,17449]
-  refine OMA.Thirteen43.Pratt.certify (p:=3350209) (g:=13) fs (by decide +kernel) ?_ ?_
-  · exact OMA.Thirteen43.Pratt.binary_pow (p:=3350209) (g:=13) (r:=1) 22 (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have which : ∀ q∈fs, q=2 ∨ q=3 ∨ q=17449 := by decide +kernel
-    rcases which q hq with rfl|rfl|rfl
-    · refine ⟨sievePrime2,?_⟩
-      rw [OMA.Thirteen43.Pratt.binary_pow (p:=3350209) (g:=13) (r:=3350208) 21 (by decide +kernel) (by decide +kernel)]
-      decide +kernel
-    · refine ⟨sievePrime3,?_⟩
-      rw [OMA.Thirteen43.Pratt.binary_pow (p:=3350209) (g:=13) (r:=2566014) 21 (by decide +kernel) (by decide +kernel)]
-      decide +kernel
-    · refine ⟨sievePrime17449,?_⟩
-      rw [OMA.Thirteen43.Pratt.binary_pow (p:=3350209) (g:=13) (r:=2483110) 8 (by decide +kernel) (by decide +kernel)]
-      decide +kernel
+private theorem sievePrime3350209 : Nat.Prime 3350209 := by norm_num
 
 set_option maxRecDepth 32768 in
-private theorem sievePrime6700417 : Nat.Prime 6700417 := by
-  let fs : List ℕ := [2,2,2,2,2,2,2,3,17449]
-  refine OMA.Thirteen43.Pratt.certify (p:=6700417) (g:=5) fs (by decide +kernel) ?_ ?_
-  · exact OMA.Thirteen43.Pratt.binary_pow (p:=6700417) (g:=5) (r:=1) 23 (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have which : ∀ q∈fs, q=2 ∨ q=3 ∨ q=17449 := by decide +kernel
-    rcases which q hq with rfl|rfl|rfl
-    · refine ⟨sievePrime2,?_⟩
-      rw [OMA.Thirteen43.Pratt.binary_pow (p:=6700417) (g:=5) (r:=6700416) 22 (by decide +kernel) (by decide +kernel)]
-      decide +kernel
-    · refine ⟨sievePrime3,?_⟩
-      rw [OMA.Thirteen43.Pratt.binary_pow (p:=6700417) (g:=5) (r:=660974) 22 (by decide +kernel) (by decide +kernel)]
-      decide +kernel
-    · refine ⟨sievePrime17449,?_⟩
-      rw [OMA.Thirteen43.Pratt.binary_pow (p:=6700417) (g:=5) (r:=1909498) 9 (by decide +kernel) (by decide +kernel)]
-      decide +kernel
+private theorem sievePrime6700417 : Nat.Prime 6700417 := by norm_num
 
 
 set_option maxRecDepth 32768 in
@@ -2586,28 +2410,7 @@ section
 namespace OMA.Thirteen43Odd
 open Finset OMA.Thirteen43
 
-private theorem prime67254877 : Nat.Prime 67254877 := by
-  let fs : List ℕ := [2,2,3,3,13,131,1097]
-  refine Pratt.certify (p:=67254877) (g:=2) fs (by decide +kernel) ?_ ?_
-  · exact Pratt.binary_pow (p:=67254877) (g:=2) (r:=1) 27 (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have cases : ∀ z∈fs, z=2 ∨ z=3 ∨ z=13 ∨ z=131 ∨ z=1097 := by decide +kernel
-    rcases cases q hq with rfl|rfl|rfl|rfl|rfl
-    · refine ⟨(by decide +kernel),?_⟩
-      rw [Pratt.binary_pow (p:=67254877) (g:=2) (r:=67254876) 26 (by decide +kernel) (by decide +kernel)]
-      decide +kernel
-    · refine ⟨(by decide +kernel),?_⟩
-      rw [Pratt.binary_pow (p:=67254877) (g:=2) (r:=32183595) 25 (by decide +kernel) (by decide +kernel)]
-      decide +kernel
-    · refine ⟨(by decide +kernel),?_⟩
-      rw [Pratt.binary_pow (p:=67254877) (g:=2) (r:=19873645) 23 (by decide +kernel) (by decide +kernel)]
-      decide +kernel
-    · refine ⟨(by decide +kernel),?_⟩
-      rw [Pratt.binary_pow (p:=67254877) (g:=2) (r:=18959693) 19 (by decide +kernel) (by decide +kernel)]
-      decide +kernel
-    · refine ⟨(by decide +kernel),?_⟩
-      rw [Pratt.binary_pow (p:=67254877) (g:=2) (r:=36918246) 16 (by decide +kernel) (by decide +kernel)]
-      decide +kernel
+private theorem prime67254877 : Nat.Prime 67254877 := by norm_num
 
 private theorem prime28059810762433 : Nat.Prime 28059810762433 := by
   let fs : List ℕ := [2,2,2,2,2,2,3,41,53,67254877]
@@ -2920,42 +2723,9 @@ The Lucas certificates and the modular divisibility checks below verify it indep
 namespace OMA.Thirteen43Odd
 open Finset OMA.Thirteen43 Thirteen43ResidualPhases
 
-private theorem prime13913 : Nat.Prime 13913 := by
-  let fs : List ℕ := [2,2,2,37,47]
-  refine Pratt.certify (p:=13913) (g:=3) fs (by decide +kernel) ?_ ?_
-  · exact Pratt.binary_pow (p:=13913) (g:=3) (r:=1) 14 (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have cases : ∀ z∈fs, z=2 ∨ z=37 ∨ z=47 := by decide +kernel
-    rcases cases q hq with rfl|rfl|rfl
-    · refine ⟨(by decide +kernel),?_⟩
-      rw [Pratt.binary_pow (p:=13913) (g:=3) (r:=13912) 13 (by decide +kernel) (by decide +kernel)]
-      decide +kernel
-    · refine ⟨(by decide +kernel),?_⟩
-      rw [Pratt.binary_pow (p:=13913) (g:=3) (r:=12638) 9 (by decide +kernel) (by decide +kernel)]
-      decide +kernel
-    · refine ⟨(by decide +kernel),?_⟩
-      rw [Pratt.binary_pow (p:=13913) (g:=3) (r:=12845) 9 (by decide +kernel) (by decide +kernel)]
-      decide +kernel
+private theorem prime13913 : Nat.Prime 13913 := by norm_num
 
-private theorem prime407437 : Nat.Prime 407437 := by
-  let fs : List ℕ := [2,2,3,19,1787]
-  refine Pratt.certify (p:=407437) (g:=5) fs (by decide +kernel) ?_ ?_
-  · exact Pratt.binary_pow (p:=407437) (g:=5) (r:=1) 19 (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have cases : ∀ z∈fs, z=2 ∨ z=3 ∨ z=19 ∨ z=1787 := by decide +kernel
-    rcases cases q hq with rfl|rfl|rfl|rfl
-    · refine ⟨(by decide +kernel),?_⟩
-      rw [Pratt.binary_pow (p:=407437) (g:=5) (r:=407436) 18 (by decide +kernel) (by decide +kernel)]
-      decide +kernel
-    · refine ⟨(by decide +kernel),?_⟩
-      rw [Pratt.binary_pow (p:=407437) (g:=5) (r:=341320) 18 (by decide +kernel) (by decide +kernel)]
-      decide +kernel
-    · refine ⟨(by decide +kernel),?_⟩
-      rw [Pratt.binary_pow (p:=407437) (g:=5) (r:=257084) 15 (by decide +kernel) (by decide +kernel)]
-      decide +kernel
-    · refine ⟨(by decide +kernel),?_⟩
-      rw [Pratt.binary_pow (p:=407437) (g:=5) (r:=2479) 8 (by decide +kernel) (by decide +kernel)]
-      decide +kernel
+private theorem prime407437 : Nat.Prime 407437 := by norm_num
 
 private theorem prime1131859987 : Nat.Prime 1131859987 := by
   let fs : List ℕ := [2,3,463,407437]

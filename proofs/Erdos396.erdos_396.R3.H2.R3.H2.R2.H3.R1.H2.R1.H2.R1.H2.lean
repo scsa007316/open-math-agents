@@ -69,11 +69,9 @@ theorem sq_bound (k C B A T : ℕ) (hBA : B ≤ A) (hBk : 2*C*(k+1)+k+2 ≤ B)
     simp only [mem_biUnion, mem_filter, mem_range, mem_Ioc]
     refine ⟨i, by omega, p, ⟨⟨hBp, ?_⟩, hp⟩, huT, hdvd⟩
     have h1 : A ≤ A*(u+1) := Nat.le_mul_of_pos_right A (by omega)
-    have hm : 1 ≤ A*(u+1)-1-i := by omega
     have hle : p^2 ≤ A*(u+1)-1-i := Nat.le_of_dvd (by omega) hdvd
     have hle2 : A*(u+1) ≤ A*T := Nat.mul_le_mul_left _ huT
-    have hsq : p^2 = p*p := sq p
-    rw [hs, Nat.le_sqrt]
+    rw [hs, Nat.le_sqrt, ← sq]
     omega
   have hsum : ∑ p ∈ Ioc B s, (T / p^2) + (s - B) ≤ T / B + s := by
     by_cases hBs : B ≤ s
@@ -97,19 +95,12 @@ theorem sq_bound (k C B A T : ℕ) (hBA : B ≤ A) (hBk : 2*C*(k+1)+k+2 ≤ B)
           rw [sum_const, card_range, smul_eq_mul, sum_add_distrib, sum_const, Nat.card_Ioc,
             smul_eq_mul, mul_one]
       _ ≤ (k+1) * (T / B + s) := Nat.mul_le_mul_left _ hsum
-  have h1 : 2*C*(k+1)*(T/B) ≤ T := by
-    calc 2*C*(k+1)*(T/B) ≤ B*(T/B) := Nat.mul_le_mul_right _ (by omega)
-      _ ≤ T := by rw [mul_comm]; exact Nat.div_mul_le_self T B
+  have h1 : 2*C*(k+1)*(T/B) ≤ T := (Nat.mul_le_mul_right _ (by omega)).trans (Nat.mul_div_le T B)
   have h2 : 2*C*(k+1)*s ≤ T := by
     have hs2 : s*s ≤ A*T := hs ▸ Nat.sqrt_le (A*T)
-    have hsq : (2*C*(k+1)*s)*(2*C*(k+1)*s) ≤ T*T := by
-      calc (2*C*(k+1)*s)*(2*C*(k+1)*s) = 4*C^2*(k+1)^2*(s*s) := by ring
-        _ ≤ 4*C^2*(k+1)^2*(A*T) := Nat.mul_le_mul_left _ hs2
-        _ = (4*C^2*(k+1)^2*A)*T := by ring
-        _ ≤ T*T := Nat.mul_le_mul_right _ hT
-    exact Nat.mul_self_le_mul_self_iff.mp hsq
-  calc C * _ ≤ C * ((k+1) * (T / B + s)) := Nat.mul_le_mul_left _ hcard
-    _ ≤ T := by nlinarith [h1, h2]
+    refine Nat.mul_self_le_mul_self_iff.1 ?_
+    nlinarith [Nat.mul_le_mul_left (4*C^2*(k+1)^2) hs2, Nat.mul_le_mul_right T hT]
+  nlinarith [Nat.mul_le_mul_left C hcard, h1, h2]
 
 
 theorem f6 : ∀ k : ℕ, 2 ≤ k → ∀ C : ℕ, 2 ≤ C →

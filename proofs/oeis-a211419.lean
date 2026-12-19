@@ -24,8 +24,8 @@ private lemma denNat_cast (n : ℕ) :
     (denNat n : ℤ) = OMA.S_oeis_a211419.denominator n := by
   simp [denNat, OMA.S_oeis_a211419.denominator]
 
-private lemma nat_div_eq_of_bounds {a q k : ℕ} (hq : 0 < q) (h1 : k * q ≤ a)
-    (h2 : a < (k + 1) * q) : a / q = k :=
+private lemma nat_div_eq_of_bounds {a q k : ℕ} (hq : 0 < q) (h1 : k * q ≤ a := by omega)
+    (h2 : a < (k + 1) * q := by omega) : a / q = k :=
   le_antisymm (Nat.lt_succ_iff.mp ((Nat.div_lt_iff_lt_mul hq).mpr h2))
     ((Nat.le_div_iff_mul_le hq).mpr h1)
 
@@ -36,80 +36,80 @@ private lemma fStep_le_aux {r q : ℕ} (hrq : r < q) :
     4 * r / q + 3 * r / q ≤ 6 * r / q + 2 * r / q := by
   have hq : 0 < q := by omega
   by_cases h1 : 6 * r < q
-  · rw [nat_div_eq_of_bounds hq (k := 0) (by omega) (by omega),
-        nat_div_eq_of_bounds hq (k := 0) (by omega) (by omega),
-        nat_div_eq_of_bounds hq (k := 0) (by omega) (by omega),
-        nat_div_eq_of_bounds hq (k := 0) (by omega) (by omega)]
+  · rw [nat_div_eq_of_bounds hq (k := 0),
+        nat_div_eq_of_bounds hq (k := 0),
+        nat_div_eq_of_bounds hq (k := 0),
+        nat_div_eq_of_bounds hq (k := 0)]
   · by_cases h2 : 4 * r < q
-    · rw [nat_div_eq_of_bounds hq (k := 0) (by omega) (by omega),
-          nat_div_eq_of_bounds hq (k := 0) (by omega) (by omega),
-          nat_div_eq_of_bounds hq (k := 1) (by omega) (by omega),
-          nat_div_eq_of_bounds hq (k := 0) (by omega) (by omega)]
+    · rw [nat_div_eq_of_bounds hq (k := 0),
+          nat_div_eq_of_bounds hq (k := 0),
+          nat_div_eq_of_bounds hq (k := 1),
+          nat_div_eq_of_bounds hq (k := 0)]
       omega
     · by_cases h3 : 3 * r < q
-      · rw [nat_div_eq_of_bounds hq (k := 1) (by omega) (by omega),
-            nat_div_eq_of_bounds hq (k := 0) (by omega) (by omega),
-            nat_div_eq_of_bounds hq (k := 1) (by omega) (by omega),
-            nat_div_eq_of_bounds hq (k := 0) (by omega) (by omega)]
+      · rw [nat_div_eq_of_bounds hq (k := 1),
+            nat_div_eq_of_bounds hq (k := 0),
+            nat_div_eq_of_bounds hq (k := 1),
+            nat_div_eq_of_bounds hq (k := 0)]
       · by_cases h4 : 2 * r < q
-        · rw [nat_div_eq_of_bounds hq (k := 1) (by omega) (by omega),
-              nat_div_eq_of_bounds hq (k := 1) (by omega) (by omega),
-              nat_div_eq_of_bounds hq (k := 2) (by omega) (by omega),
-              nat_div_eq_of_bounds hq (k := 0) (by omega) (by omega)]
+        · rw [nat_div_eq_of_bounds hq (k := 1),
+              nat_div_eq_of_bounds hq (k := 1),
+              nat_div_eq_of_bounds hq (k := 2),
+              nat_div_eq_of_bounds hq (k := 0)]
         · by_cases h5 : 3 * r < 2 * q
-          · rw [nat_div_eq_of_bounds hq (k := 2) (by omega) (by omega),
-                nat_div_eq_of_bounds hq (k := 1) (by omega) (by omega),
-                nat_div_eq_of_bounds hq (k := 3) (by omega) (by omega),
-                nat_div_eq_of_bounds hq (k := 1) (by omega) (by omega)]
+          · rw [nat_div_eq_of_bounds hq (k := 2),
+                nat_div_eq_of_bounds hq (k := 1),
+                nat_div_eq_of_bounds hq (k := 3),
+                nat_div_eq_of_bounds hq (k := 1)]
             omega
           · by_cases h6 : 4 * r < 3 * q
-            · rw [nat_div_eq_of_bounds hq (k := 2) (by omega) (by omega),
-                  nat_div_eq_of_bounds hq (k := 2) (by omega) (by omega),
-                  nat_div_eq_of_bounds hq (k := 4) (by omega) (by omega),
-                  nat_div_eq_of_bounds hq (k := 1) (by omega) (by omega)]
+            · rw [nat_div_eq_of_bounds hq (k := 2),
+                  nat_div_eq_of_bounds hq (k := 2),
+                  nat_div_eq_of_bounds hq (k := 4),
+                  nat_div_eq_of_bounds hq (k := 1)]
               omega
             · by_cases h7 : 6 * r < 5 * q
-              · rw [nat_div_eq_of_bounds hq (k := 3) (by omega) (by omega),
-                    nat_div_eq_of_bounds hq (k := 2) (by omega) (by omega),
-                    nat_div_eq_of_bounds hq (k := 4) (by omega) (by omega),
-                    nat_div_eq_of_bounds hq (k := 1) (by omega) (by omega)]
-              · rw [nat_div_eq_of_bounds hq (k := 3) (by omega) (by omega),
-                    nat_div_eq_of_bounds hq (k := 2) (by omega) (by omega),
-                    nat_div_eq_of_bounds hq (k := 5) (by omega) (by omega),
-                    nat_div_eq_of_bounds hq (k := 1) (by omega) (by omega)]
+              · rw [nat_div_eq_of_bounds hq (k := 3),
+                    nat_div_eq_of_bounds hq (k := 2),
+                    nat_div_eq_of_bounds hq (k := 4),
+                    nat_div_eq_of_bounds hq (k := 1)]
+              · rw [nat_div_eq_of_bounds hq (k := 3),
+                    nat_div_eq_of_bounds hq (k := 2),
+                    nat_div_eq_of_bounds hq (k := 5),
+                    nat_div_eq_of_bounds hq (k := 1)]
                 omega
 
-private lemma fStep_eq_one_I1 {r q : ℕ} (h1 : q ≤ 6 * r) (h2 : 4 * r < q) :
+private lemma fStep_eq_one_I1 {r q : ℕ} (h1 : q ≤ 6 * r := by omega) (h2 : 4 * r < q := by omega) :
     fStep r q = 1 := by
   have hq : 0 < q := by omega
   dsimp only [fStep]
-  rw [nat_div_eq_of_bounds hq (k := 1) (by omega) (by omega),
-      nat_div_eq_of_bounds hq (k := 0) (by omega) (by omega),
-      nat_div_eq_of_bounds hq (k := 0) (by omega) (by omega),
-      nat_div_eq_of_bounds hq (k := 0) (by omega) (by omega)]
+  rw [nat_div_eq_of_bounds hq (k := 1),
+      nat_div_eq_of_bounds hq (k := 0),
+      nat_div_eq_of_bounds hq (k := 0),
+      nat_div_eq_of_bounds hq (k := 0)]
 
-private lemma fStep_eq_one_I2 {r q : ℕ} (h1 : q ≤ 2 * r) (h2 : 4 * r < 3 * q) :
+private lemma fStep_eq_one_I2 {r q : ℕ} (h1 : q ≤ 2 * r) (h2 : 4 * r < 3 * q := by omega) :
     fStep r q = 1 := by
   have hq : 0 < q := by omega
   dsimp only [fStep]
   by_cases h3 : 3 * r < 2 * q
-  · rw [nat_div_eq_of_bounds hq (k := 3) (by omega) (by omega),
-        nat_div_eq_of_bounds hq (k := 1) (by omega) (by omega),
-        nat_div_eq_of_bounds hq (k := 2) (by omega) (by omega),
-        nat_div_eq_of_bounds hq (k := 1) (by omega) (by omega)]
-  · rw [nat_div_eq_of_bounds hq (k := 4) (by omega) (by omega),
-        nat_div_eq_of_bounds hq (k := 1) (by omega) (by omega),
-        nat_div_eq_of_bounds hq (k := 2) (by omega) (by omega),
-        nat_div_eq_of_bounds hq (k := 2) (by omega) (by omega)]
+  · rw [nat_div_eq_of_bounds hq (k := 3),
+        nat_div_eq_of_bounds hq (k := 1),
+        nat_div_eq_of_bounds hq (k := 2),
+        nat_div_eq_of_bounds hq (k := 1)]
+  · rw [nat_div_eq_of_bounds hq (k := 4),
+        nat_div_eq_of_bounds hq (k := 1),
+        nat_div_eq_of_bounds hq (k := 2),
+        nat_div_eq_of_bounds hq (k := 2)]
 
-private lemma fStep_eq_one_I3 {r q : ℕ} (h1 : 5 * q ≤ 6 * r) (h2 : r < q) :
+private lemma fStep_eq_one_I3 {r q : ℕ} (h2 : r < q) (h1 : 5 * q ≤ 6 * r := by omega) :
     fStep r q = 1 := by
   have hq : 0 < q := by omega
   dsimp only [fStep]
-  rw [nat_div_eq_of_bounds hq (k := 5) (by omega) (by omega),
-      nat_div_eq_of_bounds hq (k := 1) (by omega) (by omega),
-      nat_div_eq_of_bounds hq (k := 3) (by omega) (by omega),
-      nat_div_eq_of_bounds hq (k := 2) (by omega) (by omega)]
+  rw [nat_div_eq_of_bounds hq (k := 5),
+      nat_div_eq_of_bounds hq (k := 1),
+      nat_div_eq_of_bounds hq (k := 3),
+      nat_div_eq_of_bounds hq (k := 2)]
 
 private lemma mul_div_decomp (c n q : ℕ) (hq : 0 < q) :
     c * n / q = c * (n / q) + c * (n % q) / q := by
@@ -135,7 +135,7 @@ private lemma legendre_excess {p : ℕ} [hp : Fact p.Prime] (n : ℕ) {b : ℕ}
   have hnum : padicValNat p (numNat n) =
       ∑ e ∈ Finset.Ico 1 b, (6 * n / p ^ e + 2 * n / p ^ e) := by
     rw [numNat, padicValNat.mul (Nat.factorial_ne_zero _) (Nat.factorial_ne_zero _),
-        padicValNat_factorial hb, padicValNat_factorial hb2, ← Finset.sum_add_distrib]
+        padicValNat_factorial hb, padicValNat_factorial hb2, ← sum_add_distrib]
   have hden : padicValNat p (denNat n) =
       ∑ e ∈ Finset.Ico 1 b, (4 * n / p ^ e + 3 * n / p ^ e + n / p ^ e) := by
     rw [denNat,
@@ -143,16 +143,16 @@ private lemma legendre_excess {p : ℕ} [hp : Fact p.Prime] (n : ℕ) {b : ℕ}
           (Nat.factorial_ne_zero _),
         padicValNat.mul (Nat.factorial_ne_zero _) (Nat.factorial_ne_zero _),
         padicValNat_factorial hb4, padicValNat_factorial hb3, padicValNat_factorial hb1,
-        ← Finset.sum_add_distrib, ← Finset.sum_add_distrib]
-  rw [hnum, hden, ← Finset.sum_add_distrib]
-  refine Finset.sum_congr rfl fun e _ => ?_
+        ← sum_add_distrib, ← sum_add_distrib]
+  rw [hnum, hden, ← sum_add_distrib]
+  refine sum_congr rfl fun e _ => ?_
   exact div_step_identity n (p ^ e) (pow_pos hp.out.pos e)
 
-private lemma int_dvd_of_padicValNat_le (n : ℕ) (A : ℤ) (M : ℕ) (hA : A ≠ 0) (hM : 0 < M)
+private lemma int_dvd_of_padicValNat_le (n : ℕ) (A : ℤ) (M : ℕ) (hA : A ≠ 0)
     (h : ∀ (p : ℕ), p.Prime →
       ∃ b : ℕ, Nat.log p (6 * n) < b ∧
         padicValNat p A.natAbs ≤
-          padicValNat p M + ∑ e ∈ Finset.Ico 1 b, fStep (n % p ^ e) (p ^ e)) :
+          padicValNat p M + ∑ e ∈ Finset.Ico 1 b, fStep (n % p ^ e) (p ^ e)) (hM : 0 < M := by norm_num) :
     OMA.S_oeis_a211419.denominator n * A ∣ (M : ℤ) * OMA.S_oeis_a211419.numerator n := by
   rw [← denNat_cast, ← numNat_cast, ← Int.natAbs_dvd_natAbs]
   rw [Int.natAbs_mul, Int.natAbs_natCast, Int.natAbs_mul, Int.natAbs_natCast, Int.natAbs_natCast]
@@ -180,9 +180,9 @@ private lemma sum_fStep_ge_of_subset {p n b : ℕ} {S : Finset ℕ}
   calc
     S.card = ∑ _e ∈ S, 1 := by simp
     _ = ∑ e ∈ S, fStep (n % p ^ e) (p ^ e) :=
-      Finset.sum_congr rfl fun e he => (hone e he).symm
+      sum_congr rfl fun e he => (hone e he).symm
     _ ≤ ∑ e ∈ Finset.Ico 1 b, fStep (n % p ^ e) (p ^ e) :=
-      Finset.sum_le_sum_of_subset_of_nonneg hsub fun _ _ _ => Nat.zero_le _
+      sum_le_sum_of_subset_of_nonneg hsub fun _ _ _ => Nat.zero_le _
 
 private lemma pow_dvd_int_of_le_padicValNat {p e : ℕ} [Fact p.Prime] {a : ℤ}
     (ha : a ≠ 0) (hle : e ≤ padicValNat p a.natAbs) :
@@ -217,7 +217,7 @@ private lemma extra_bit_p2 {n k : ℕ} (hk2 : 2 ≤ k) (hdvd : 2 ^ k ∣ n + 1) 
       rw [pow_succ]; omega
     rcases hcase.2 with hlt | hge
     · exact fStep_eq_one_I2 h2 hlt
-    · exact fStep_eq_one_I3 hge hL_lt
+    · exact fStep_eq_one_I3 hL_lt hge
   · refine ⟨L + 3, by omega, by omega, ?_⟩
     have hq_eq : 2 ^ (L + 3) = 4 * 2 ^ (L + 1) := by
       have : L + 3 = (L + 1) + 2 := by omega
@@ -231,18 +231,18 @@ private lemma extra_bit_p2 {n k : ℕ} (hk2 : 2 ≤ k) (hdvd : 2 ^ k ∣ n + 1) 
         rw [← heq]
         calc 4 = 2 ^ 2 := by norm_num
           _ ≤ 2 ^ k := Nat.pow_le_pow_right (by norm_num) hk2
-      exact fStep_eq_one_I1 (by omega) (by omega)
+      exact fStep_eq_one_I1
     · have hlt_k : k < L + 1 := by omega
       have hnot : ¬ (4 * n < 3 * 2 ^ (L + 1) ∨ 5 * 2 ^ (L + 1) ≤ 6 * n) :=
         fun h => hcase ⟨hlt_k, h⟩
-      exact fStep_eq_one_I1 (by omega) (by omega)
+      exact fStep_eq_one_I1
 
 private lemma fStep_pred_self {q : ℕ} (hq : q = 2 ∨ q = 3 ∨ 6 ≤ q) :
     fStep (q - 1) q = 1 := by
   rcases hq with rfl | rfl | h6
-  · exact fStep_eq_one_I2 (by omega) (by omega)
-  · exact fStep_eq_one_I2 (by omega) (by omega)
-  · exact fStep_eq_one_I3 (by omega) (by omega)
+  · exact fStep_eq_one_I2 (by omega)
+  · exact fStep_eq_one_I2 (by omega)
+  · exact fStep_eq_one_I3 (by omega)
 
 private lemma conj1 :
     ∀ n : ℕ, OMA.S_oeis_a211419.denominator n * ((n : ℤ) + 1) ∣
@@ -251,7 +251,7 @@ private lemma conj1 :
   have hA : ((n : ℤ) + 1) ≠ 0 := by omega
   have h5 : ((5 : ℕ) : ℤ) = 5 := rfl
   rw [← h5]
-  refine int_dvd_of_padicValNat_le n ((n : ℤ) + 1) 5 hA (by norm_num) ?_
+  refine int_dvd_of_padicValNat_le n ((n : ℤ) + 1) 5 hA ?_
   intro p hp
   have : Fact p.Prime := ⟨hp⟩
   have hnat : ((n : ℤ) + 1).natAbs = n + 1 := by omega
@@ -283,11 +283,11 @@ private lemma conj1 :
     · omega
     · have hsub : Finset.Ico 2 (k + 1) ⊆ Finset.Ico 1 (max (Nat.log 5 (6 * n) + 1) (k + 1)) := by
         intro e he
-        simp only [Finset.mem_Ico] at he ⊢
+        simp only [mem_Ico] at he ⊢
         omega
       have hone : ∀ e ∈ Finset.Ico 2 (k + 1), fStep (n % 5 ^ e) (5 ^ e) = 1 := by
         intro e he
-        simp only [Finset.mem_Ico] at he
+        simp only [mem_Ico] at he
         rw [hmod_pred e (by omega) (by omega)]
         have h25 : 6 ≤ 5 ^ e := by
           calc 6 ≤ 5 ^ 2 := by norm_num
@@ -318,13 +318,11 @@ private lemma conj1 :
           exact (Nat.pow_le_pow_iff_right (a := 2) (by norm_num)).mp hle
         have hsub : S ⊆ Finset.Ico 1 b := by
           intro e he
-          simp only [S, Finset.mem_insert, Finset.mem_erase, Finset.mem_Ico] at he ⊢
-          rcases he with rfl | ⟨_, he1, he2⟩
-          · omega
-          · omega
+          simp only [S, mem_insert, mem_erase, mem_Ico] at he ⊢
+          rcases he with rfl | ⟨_, he1, he2⟩ <;> omega
         have hone : ∀ e ∈ S, fStep (n % 2 ^ e) (2 ^ e) = 1 := by
           intro e he
-          simp only [S, Finset.mem_insert, Finset.mem_erase, Finset.mem_Ico] at he
+          simp only [S, mem_insert, mem_erase, mem_Ico] at he
           rcases he with rfl | ⟨hne2, he1, he2⟩
           · exact hf_star
           · rw [hmod_pred e he1 (by omega)]
@@ -336,12 +334,12 @@ private lemma conj1 :
                   _ ≤ 2 ^ e := Nat.pow_le_pow_right (by norm_num) (by omega)
               exact fStep_pred_self (Or.inr (Or.inr h8))
         have hnotmem : e_star ∉ (Finset.Ico 1 (k + 1)).erase 2 := by
-          simp only [Finset.mem_erase, Finset.mem_Ico]
+          simp only [mem_erase, mem_Ico]
           omega
         have h2mem : 2 ∈ Finset.Ico 1 (k + 1) := by
-          simp only [Finset.mem_Ico]; omega
+          simp only [mem_Ico]; omega
         have hcard_S : S.card = k := by
-          rw [Finset.card_insert_of_notMem hnotmem, Finset.card_erase_of_mem h2mem, Nat.card_Ico]
+          rw [card_insert_of_notMem hnotmem, card_erase_of_mem h2mem, Nat.card_Ico]
           omega
         have hsum := sum_fStep_ge_of_subset hsub hone
         omega
@@ -351,25 +349,25 @@ private lemma conj1 :
         · have hk1 : k = 1 := by omega
           have hsub : ({1} : Finset ℕ) ⊆ Finset.Ico 1 (max (Nat.log 2 (6 * n) + 1) (k + 1)) := by
             intro e he
-            simp only [Finset.mem_singleton, Finset.mem_Ico] at he ⊢
+            simp only [mem_singleton, mem_Ico] at he ⊢
             omega
           have hone : ∀ e ∈ ({1} : Finset ℕ), fStep (n % 2 ^ e) (2 ^ e) = 1 := by
             intro e he
-            simp only [Finset.mem_singleton] at he
+            simp only [mem_singleton] at he
             subst he
             rw [hmod_pred 1 le_rfl (by omega)]
             exact fStep_pred_self (Or.inl (by norm_num))
           have hsum := sum_fStep_ge_of_subset hsub hone
-          simp only [Finset.card_singleton] at hsum
+          simp only [card_singleton] at hsum
           omega
     · refine ⟨max (Nat.log p (6 * n) + 1) (k + 1), by omega, ?_⟩
       have hsub : Finset.Ico 1 (k + 1) ⊆ Finset.Ico 1 (max (Nat.log p (6 * n) + 1) (k + 1)) := by
         intro e he
-        simp only [Finset.mem_Ico] at he ⊢
+        simp only [mem_Ico] at he ⊢
         omega
       have hone : ∀ e ∈ Finset.Ico 1 (k + 1), fStep (n % p ^ e) (p ^ e) = 1 := by
         intro e he
-        simp only [Finset.mem_Ico] at he
+        simp only [mem_Ico] at he
         rw [hmod_pred e he.1 (by omega)]
         by_cases hp3 : p = 3
         · subst hp3
@@ -401,7 +399,7 @@ private lemma conj2 :
   have h1 : ((1 : ℕ) : ℤ) * OMA.S_oeis_a211419.numerator n = OMA.S_oeis_a211419.numerator n := by
     simp
   rw [← h1]
-  refine int_dvd_of_padicValNat_le n (4 * (n : ℤ) + 1) 1 (by omega) (by norm_num) ?_
+  refine int_dvd_of_padicValNat_le n (4 * (n : ℤ) + 1) 1 (by omega) ?_
   intro p hp
   have : Fact p.Prime := ⟨hp⟩
   have hnat : (4 * (n : ℤ) + 1).natAbs = 4 * n + 1 := by omega
@@ -421,11 +419,11 @@ private lemma conj2 :
       omega
     have hsub : Finset.Ico 1 (k + 1) ⊆ Finset.Ico 1 (max (Nat.log p (6 * n) + 1) (k + 1)) := by
       intro e he
-      simp only [Finset.mem_Ico] at he ⊢
+      simp only [mem_Ico] at he ⊢
       omega
     have hone : ∀ e ∈ Finset.Ico 1 (k + 1), fStep (n % p ^ e) (p ^ e) = 1 := by
       intro e he
-      simp only [Finset.mem_Ico] at he
+      simp only [mem_Ico] at he
       set q := p ^ e
       have hq_ge3 : 3 ≤ q := by
         have hp3 : 3 ≤ p := by have := hp.two_le; omega
@@ -454,8 +452,8 @@ private lemma conj2 :
         have hm_lt5 : m < 5 := (Nat.mul_lt_mul_left (by omega)).mp hlt
         omega
       rcases hm_cases with rfl | rfl
-      · exact fStep_eq_one_I1 (by omega) (by omega)
-      · exact fStep_eq_one_I2 (by omega) (by omega)
+      · exact fStep_eq_one_I1
+      · exact fStep_eq_one_I2 (by omega)
     have hsum := sum_fStep_ge_of_subset hsub hone
     rw [Nat.card_Ico] at hsum
     omega
@@ -472,7 +470,7 @@ private lemma conj3 :
     have h1 : ((1 : ℕ) : ℤ) * OMA.S_oeis_a211419.numerator n = OMA.S_oeis_a211419.numerator n := by
       simp
     rw [← h1]
-    refine int_dvd_of_padicValNat_le n (6 * (n : ℤ) - 1) 1 (by omega) (by norm_num) ?_
+    refine int_dvd_of_padicValNat_le n (6 * (n : ℤ) - 1) 1 (by omega) ?_
     intro p hp
     have : Fact p.Prime := ⟨hp⟩
     have hnat : (6 * (n : ℤ) - 1).natAbs = 6 * n - 1 := by omega
@@ -493,11 +491,11 @@ private lemma conj3 :
         omega
       have hsub : Finset.Ico 1 (k + 1) ⊆ Finset.Ico 1 (max (Nat.log p (6 * n) + 1) (k + 1)) := by
         intro e he
-        simp only [Finset.mem_Ico] at he ⊢
+        simp only [mem_Ico] at he ⊢
         omega
       have hone : ∀ e ∈ Finset.Ico 1 (k + 1), fStep (n % p ^ e) (p ^ e) = 1 := by
         intro e he
-        simp only [Finset.mem_Ico] at he
+        simp only [mem_Ico] at he
         set q := p ^ e
         have hq_ge5 : 5 ≤ q := by
           calc 5 ≤ p := hp_ge5
@@ -529,7 +527,7 @@ private lemma conj3 :
         rcases hd_r with ⟨t, ht⟩
         have hr_lt : n % q < q := Nat.mod_lt n (by omega)
         have hr_lt_z : ((n % q : ℕ) : ℤ) < (q : ℤ) := Int.ofNat_lt.mpr hr_lt
-        have hq_ge5_z : (5 : ℤ) ≤ (q : ℤ) := by exact_mod_cast hq_ge5
+        have hq_ge5_z : (5 : ℤ) ≤ (q : ℤ) := mod_cast hq_ge5
         have ht_ge0 : 0 ≤ t := by nlinarith
         have ht_ne0 : t ≠ 0 := by intro h; subst h; omega
         have ht_pos : 1 ≤ t := by omega
@@ -539,8 +537,8 @@ private lemma conj3 :
         have ht_ne4 : t ≠ 4 := by intro h; subst h; omega
         have ht_cases : t = 1 ∨ t = 5 := by omega
         rcases ht_cases with rfl | rfl
-        · exact fStep_eq_one_I1 (by omega) (by omega)
-        · exact fStep_eq_one_I3 (by omega) hr_lt
+        · exact fStep_eq_one_I1
+        · exact fStep_eq_one_I3 hr_lt
       have hsum := sum_fStep_ge_of_subset hsub hone
       rw [Nat.card_Ico] at hsum
       omega
@@ -552,61 +550,61 @@ private lemma padicValNat_prod_natAbs {p : ℕ} [Fact p.Prime] (S : Finset ℕ) 
   induction S using Finset.induction_on with
   | empty => simp
   | @insert a s ha ih =>
-    rw [Finset.prod_insert ha, Int.natAbs_mul, Finset.sum_insert ha]
-    have hfa : (f a).natAbs ≠ 0 := Int.natAbs_ne_zero.mpr (hf a (Finset.mem_insert_self a s))
+    rw [prod_insert ha, Int.natAbs_mul, sum_insert ha]
+    have hfa : (f a).natAbs ≠ 0 := Int.natAbs_ne_zero.mpr (hf a (mem_insert_self a s))
     have hfs : (∏ i ∈ s, f i).natAbs ≠ 0 := Int.natAbs_ne_zero.mpr
-      (Finset.prod_ne_zero_iff.mpr fun i hi => hf i (Finset.mem_insert_of_mem hi))
-    rw [padicValNat.mul hfa hfs, ih fun i hi => hf i (Finset.mem_insert_of_mem hi)]
+      (prod_ne_zero_iff.mpr fun i hi => hf i (mem_insert_of_mem hi))
+    rw [padicValNat.mul hfa hfs, ih fun i hi => hf i (mem_insert_of_mem hi)]
 
-private lemma uniform_prod_dvd (r B T0 : ℕ) (hr : 0 < r) (hBT : B ≤ T0)
+private lemma uniform_prod_dvd (r B T0 : ℕ) (hr : 0 < r)
     (s : ℕ → ℕ) (hs_le : ∀ p, s p ≤ 1) (hs_gt : ∀ p, T0 < p → s p = 0)
     (g : ℕ → ℕ → ℤ)
     (h_ne : ∀ n, ∀ i < r, g i n ≠ 0)
     (h_diff : ∀ n, ∀ i < r, ∀ j < r, i ≠ j →
       0 < (g i n - g j n).natAbs ∧ (g i n - g j n).natAbs ≤ B)
     (h_step : ∀ n p i e, p.Prime → i < r → s p < e → T0 < p ^ (e - s p) →
-      ((p ^ e : ℕ) : ℤ) ∣ g i n → fStep (n % p ^ (e - s p)) (p ^ (e - s p)) = 1) :
+      ((p ^ e : ℕ) : ℤ) ∣ g i n → fStep (n % p ^ (e - s p)) (p ^ (e - s p)) = 1) (hBT : B ≤ T0 := by omega) :
     ∃ M : ℤ, 0 < M ∧
-      ∀ n : ℕ, OMA.S_oeis_a211419.denominator n * (∏ i ∈ Finset.range r, g i n) ∣
+      ∀ n : ℕ, OMA.S_oeis_a211419.denominator n * (∏ i ∈ range r, g i n) ∣
         M * OMA.S_oeis_a211419.numerator n := by
   classical
   set E := r * B + T0 + 2
-  set Pset := (Finset.range (T0 + 1)).filter Nat.Prime
+  set Pset := (range (T0 + 1)).filter Nat.Prime
   set Mnat : ℕ := ∏ q ∈ Pset, q ^ E
   have hMpos : 0 < Mnat :=
-    Finset.prod_pos fun q hq => pow_pos (Finset.mem_filter.mp hq).2.pos E
+    prod_pos fun q hq => pow_pos (mem_filter.mp hq).2.pos E
   refine ⟨(Mnat : ℤ), Int.natCast_pos.mpr hMpos, ?_⟩
   intro n
-  have hPne : (∏ i ∈ Finset.range r, g i n) ≠ 0 :=
-    Finset.prod_ne_zero_iff.mpr fun i hi => h_ne n i (Finset.mem_range.mp hi)
-  refine int_dvd_of_padicValNat_le n (∏ i ∈ Finset.range r, g i n) Mnat hPne hMpos ?_
+  have hPne : (∏ i ∈ range r, g i n) ≠ 0 :=
+    prod_ne_zero_iff.mpr fun i hi => h_ne n i (mem_range.mp hi)
+  refine int_dvd_of_padicValNat_le n (∏ i ∈ range r, g i n) Mnat hPne ?_ hMpos
   intro p hp
   have : Fact p.Prime := ⟨hp⟩
-  rw [padicValNat_prod_natAbs (Finset.range r) (fun i => g i n)
-      fun i hi => h_ne n i (Finset.mem_range.mp hi)]
-  have hne_range : (Finset.range r).Nonempty := ⟨0, Finset.mem_range.mpr hr⟩
+  rw [padicValNat_prod_natAbs (range r) (fun i => g i n)
+      fun i hi => h_ne n i (mem_range.mp hi)]
+  have hne_range : (range r).Nonempty := ⟨0, mem_range.mpr hr⟩
   obtain ⟨i0, hi0_mem, hi0_max⟩ :=
-    Finset.exists_max_image (Finset.range r) (fun i => padicValNat p (g i n).natAbs) hne_range
-  have hi0_lt : i0 < r := Finset.mem_range.mp hi0_mem
+    exists_max_image (range r) (fun i => padicValNat p (g i n).natAbs) hne_range
+  have hi0_lt : i0 < r := mem_range.mp hi0_mem
   set kmax := padicValNat p (g i0 n).natAbs
   set b := max (Nat.log p (6 * n) + 1) (kmax + 2)
   refine ⟨b, by omega, ?_⟩
-  have h_other_dvd : ∀ i ∈ Finset.range r, i ≠ i0 →
+  have h_other_dvd : ∀ i ∈ range r, i ≠ i0 →
       p ^ padicValNat p (g i n).natAbs ∣ (g i n - g i0 n).natAbs := by
     intro i hi hne
     have hle : padicValNat p (g i n).natAbs ≤ kmax := hi0_max i hi
     have h1 : ((p ^ padicValNat p (g i n).natAbs : ℕ) : ℤ) ∣ g i n :=
-      pow_dvd_int_of_le_padicValNat (h_ne n i (Finset.mem_range.mp hi)) le_rfl
+      pow_dvd_int_of_le_padicValNat (h_ne n i (mem_range.mp hi)) le_rfl
     have h2 : ((p ^ padicValNat p (g i n).natAbs : ℕ) : ℤ) ∣ g i0 n :=
       pow_dvd_int_of_le_padicValNat (h_ne n i0 hi0_lt) hle
     exact Int.natCast_dvd.mp (dvd_sub h1 h2)
   by_cases hp_gt : T0 < p
   · have hsp0 : s p = 0 := hs_gt p hp_gt
-    have h_zero : ∀ i ∈ (Finset.range r).erase i0, padicValNat p (g i n).natAbs = 0 := by
+    have h_zero : ∀ i ∈ (range r).erase i0, padicValNat p (g i n).natAbs = 0 := by
       intro i hi
-      have hne : i ≠ i0 := (Finset.mem_erase.mp hi).1
-      have hi_mem : i ∈ Finset.range r := (Finset.mem_erase.mp hi).2
-      have hi_lt : i < r := Finset.mem_range.mp hi_mem
+      have hne : i ≠ i0 := (mem_erase.mp hi).1
+      have hi_mem : i ∈ range r := (mem_erase.mp hi).2
+      have hi_lt : i < r := mem_range.mp hi_mem
       have hd := h_other_dvd i hi_mem hne
       have hdiff := h_diff n i hi_lt i0 hi0_lt hne
       have hle_B : p ^ padicValNat p (g i n).natAbs ≤ B :=
@@ -617,17 +615,17 @@ private lemma uniform_prod_dvd (r B T0 : ℕ) (hr : 0 < r) (hBT : B ≤ T0)
         calc p = p ^ 1 := (pow_one p).symm
           _ ≤ p ^ padicValNat p (g i n).natAbs := Nat.pow_le_pow_right hp.pos hge1
       omega
-    have hsum_val : ∑ i ∈ Finset.range r, padicValNat p (g i n).natAbs = kmax := by
-      rw [← Finset.add_sum_erase _ _ hi0_mem]
-      rw [Finset.sum_eq_zero h_zero, add_zero]
+    have hsum_val : ∑ i ∈ range r, padicValNat p (g i n).natAbs = kmax := by
+      rw [← add_sum_erase _ _ hi0_mem]
+      rw [sum_eq_zero h_zero, add_zero]
     rw [hsum_val]
     have hsub : Finset.Ico 1 (kmax + 1) ⊆ Finset.Ico 1 b := by
       intro d hd
-      simp only [Finset.mem_Ico] at hd ⊢
+      simp only [mem_Ico] at hd ⊢
       omega
     have hone : ∀ d ∈ Finset.Ico 1 (kmax + 1), fStep (n % p ^ d) (p ^ d) = 1 := by
       intro d hd
-      simp only [Finset.mem_Ico] at hd
+      simp only [mem_Ico] at hd
       have hpow_gt : T0 < p ^ (d - s p) := by
         rw [hsp0, Nat.sub_zero]
         have : p ≤ p ^ d := by
@@ -642,15 +640,15 @@ private lemma uniform_prod_dvd (r B T0 : ℕ) (hr : 0 < r) (hBT : B ≤ T0)
     omega
   · have hp_le : p ≤ T0 := by omega
     have hp_mem : p ∈ Pset :=
-      Finset.mem_filter.mpr ⟨Finset.mem_range.mpr (by omega), hp⟩
-    have hdvd_M : p ^ E ∣ Mnat := Finset.dvd_prod_of_mem (fun q => q ^ E) hp_mem
+      mem_filter.mpr ⟨mem_range.mpr (by omega), hp⟩
+    have hdvd_M : p ^ E ∣ Mnat := dvd_prod_of_mem (fun q => q ^ E) hp_mem
     have hE_le : E ≤ padicValNat p Mnat :=
       (padicValNat_dvd_iff_le hMpos.ne').mp hdvd_M
-    have h_other_le : ∀ i ∈ (Finset.range r).erase i0, padicValNat p (g i n).natAbs ≤ B := by
+    have h_other_le : ∀ i ∈ (range r).erase i0, padicValNat p (g i n).natAbs ≤ B := by
       intro i hi
-      have hne : i ≠ i0 := (Finset.mem_erase.mp hi).1
-      have hi_mem : i ∈ Finset.range r := (Finset.mem_erase.mp hi).2
-      have hi_lt : i < r := Finset.mem_range.mp hi_mem
+      have hne : i ≠ i0 := (mem_erase.mp hi).1
+      have hi_mem : i ∈ range r := (mem_erase.mp hi).2
+      have hi_lt : i < r := mem_range.mp hi_mem
       have hd := h_other_dvd i hi_mem hne
       have hdiff := h_diff n i hi_lt i0 hi0_lt hne
       have hle_B : p ^ padicValNat p (g i n).natAbs ≤ B :=
@@ -660,24 +658,24 @@ private lemma uniform_prod_dvd (r B T0 : ℕ) (hr : 0 < r) (hBT : B ≤ T0)
       have h2p : 2 ^ padicValNat p (g i n).natAbs ≤ p ^ padicValNat p (g i n).natAbs :=
         Nat.pow_le_pow_left hp.two_le _
       omega
-    have hsum_val : ∑ i ∈ Finset.range r, padicValNat p (g i n).natAbs ≤ kmax + r * B := by
-      rw [← Finset.add_sum_erase _ _ hi0_mem]
-      have hle1 : ∑ i ∈ (Finset.range r).erase i0, padicValNat p (g i n).natAbs ≤
-          ∑ _i ∈ (Finset.range r).erase i0, B := Finset.sum_le_sum h_other_le
-      have hcard_er : ((Finset.range r).erase i0).card ≤ r := by
-        rw [Finset.card_erase_of_mem hi0_mem, Finset.card_range]; omega
-      simp only [Finset.sum_const, smul_eq_mul] at hle1
-      have hmul : ((Finset.range r).erase i0).card * B ≤ r * B :=
+    have hsum_val : ∑ i ∈ range r, padicValNat p (g i n).natAbs ≤ kmax + r * B := by
+      rw [← add_sum_erase _ _ hi0_mem]
+      have hle1 : ∑ i ∈ (range r).erase i0, padicValNat p (g i n).natAbs ≤
+          ∑ _i ∈ (range r).erase i0, B := sum_le_sum h_other_le
+      have hcard_er : ((range r).erase i0).card ≤ r := by
+        rw [card_erase_of_mem hi0_mem, card_range]; omega
+      simp only [sum_const, smul_eq_mul] at hle1
+      have hmul : ((range r).erase i0).card * B ≤ r * B :=
         Nat.mul_le_mul_right B hcard_er
       omega
     have hsub : Finset.Ico (T0 + 1) (kmax + 1 - s p) ⊆ Finset.Ico 1 b := by
       intro d hd
-      simp only [Finset.mem_Ico] at hd ⊢
+      simp only [mem_Ico] at hd ⊢
       omega
     have hone : ∀ d ∈ Finset.Ico (T0 + 1) (kmax + 1 - s p),
         fStep (n % p ^ d) (p ^ d) = 1 := by
       intro d hd
-      simp only [Finset.mem_Ico] at hd
+      simp only [mem_Ico] at hd
       set e := d + s p
       have he_sub : e - s p = d := Nat.add_sub_cancel d (s p)
       have hpow_gt : T0 < p ^ (e - s p) := by
@@ -700,7 +698,7 @@ private lemma conj4 :
         C * OMA.S_oeis_a211419.numerator n := by
   intro r hr
   simpa [OMA.S_oeis_a211419.factorsC] using
-    uniform_prod_dvd r (2 * r) (12 * r) hr (by omega)
+    uniform_prod_dvd r (2 * r) (12 * r) hr
       (fun _ => 0) (fun _ => by omega) (fun _ _ => rfl)
       (fun i n => (n : ℤ) + (i : ℤ) + 1)
       (fun n i _ => by omega)
@@ -721,13 +719,11 @@ private lemma conj4 :
           exact (Nat.dvd_add_right (dvd_mul_right q _)).mp hd_nat
         rcases hd_r with ⟨m, hm⟩
         have hm_pos : 1 ≤ m := by
-          rcases m with _ | m
-          · omega
-          · omega
+          rcases m with _ | m <;> omega
         have hm_lt2 : m < 2 := by nlinarith
         have hm1 : m = 1 := by omega
         subst hm1
-        exact fStep_eq_one_I3 (by omega) hr_lt)
+        exact fStep_eq_one_I3 hr_lt)
 
 private lemma conj5 :
     ∀ r : ℕ, 0 < r → ∃ D : ℤ, 0 < D ∧
@@ -735,7 +731,7 @@ private lemma conj5 :
         D * OMA.S_oeis_a211419.numerator n := by
   intro r hr
   simpa [OMA.S_oeis_a211419.factorsD] using
-    uniform_prod_dvd r (2 * r) (12 * r) hr (by omega)
+    uniform_prod_dvd r (2 * r) (12 * r) hr
       (fun _ => 0) (fun _ => by omega) (fun _ _ => rfl)
       (fun i n => 4 * (n : ℤ) + 2 * (i : ℤ) + 1)
       (fun n i _ => by omega)
@@ -767,8 +763,8 @@ private lemma conj5 :
         have hm_lt5 : m < 5 := by nlinarith
         have hm_cases : m = 1 ∨ m = 3 := by omega
         rcases hm_cases with rfl | rfl
-        · exact fStep_eq_one_I1 (by omega) (by omega)
-        · exact fStep_eq_one_I2 (by omega) (by omega))
+        · exact fStep_eq_one_I1
+        · exact fStep_eq_one_I2 (by omega))
 
 private lemma conj6 :
     ∀ r : ℕ, 0 < r → ∃ K : ℤ, 0 < K ∧
@@ -776,7 +772,7 @@ private lemma conj6 :
         K * OMA.S_oeis_a211419.numerator n := by
   intro r hr
   simpa [OMA.S_oeis_a211419.factorsK] using
-    uniform_prod_dvd r (2 * r) (12 * r) hr (by omega)
+    uniform_prod_dvd r (2 * r) (12 * r) hr
       (fun p => if p = 3 then 1 else 0)
       (fun p => by split_ifs <;> omega)
       (fun p hp => by split_ifs <;> omega)
@@ -825,7 +821,7 @@ private lemma conj6 :
           rcases hd_r with ⟨t, ht⟩
           have hr_lt : n % q < q := Nat.mod_lt n (by omega)
           have hr_lt_z : ((n % q : ℕ) : ℤ) < (q : ℤ) := Int.ofNat_lt.mpr hr_lt
-          have hq_gt_z : 12 * (r : ℤ) < (q : ℤ) := by exact_mod_cast hq_gt
+          have hq_gt_z : 12 * (r : ℤ) < (q : ℤ) := mod_cast hq_gt
           have hj_z : (j : ℤ) < (r : ℤ) := by omega
           have hr_z : (0 : ℤ) < (r : ℤ) := by omega
           have hq_odd : q % 2 = 1 :=
@@ -835,7 +831,7 @@ private lemma conj6 :
           have ht_ne0 : t ≠ 0 := by intro h; subst h; omega
           have ht1 : t = 1 := by omega
           subst ht1
-          exact fStep_eq_one_I2 (by omega) (by omega)
+          exact fStep_eq_one_I2 (by omega)
         · simp only [hp3, ↓reduceIte, Nat.sub_zero] at he_gt hq_gt ⊢
           set q := p ^ e
           have hq_odd : q % 2 = 1 :=
@@ -850,7 +846,7 @@ private lemma conj6 :
           rcases hd_r with ⟨t, ht⟩
           have hr_lt : n % q < q := Nat.mod_lt n (by omega)
           have hr_lt_z : ((n % q : ℕ) : ℤ) < (q : ℤ) := Int.ofNat_lt.mpr hr_lt
-          have hq_gt_z : 12 * (r : ℤ) < (q : ℤ) := by exact_mod_cast hq_gt
+          have hq_gt_z : 12 * (r : ℤ) < (q : ℤ) := mod_cast hq_gt
           have hi_z : (i : ℤ) < (r : ℤ) := by omega
           have hr_z : (0 : ℤ) < (r : ℤ) := by omega
           have ht_ge0 : 0 ≤ t := by nlinarith
@@ -862,9 +858,9 @@ private lemma conj6 :
             omega
           have ht_cases : t = 1 ∨ t = 3 ∨ t = 5 := by omega
           rcases ht_cases with rfl | rfl | rfl
-          · exact fStep_eq_one_I1 (by omega) (by omega)
-          · exact fStep_eq_one_I2 (by omega) (by omega)
-          · exact fStep_eq_one_I3 (by omega) hr_lt)
+          · exact fStep_eq_one_I1
+          · exact fStep_eq_one_I2 (by omega)
+          · exact fStep_eq_one_I3 hr_lt)
 
 end OeisA211419
 

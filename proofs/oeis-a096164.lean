@@ -1,4 +1,5 @@
 import OMAStatements.S_oeis_a096164
+open Finset
 
 namespace OMA.P096164
 
@@ -12,7 +13,7 @@ def d : ℕ → ℕ → ℚ
 lemma d_pascal (N j : ℕ) : d (N + 1) (j + 1) = d N (j + 1) + d N j := by
   cases j <;> simp only [d, Nat.choose_succ_succ' N, Nat.choose_zero_right] <;> push_cast <;> ring
 
-lemma c_zero_of (n k : ℕ) (h : n < k ∨ (n - k) % 2 = 1) : c n k = 0 := if_pos h
+lemma c_zero_of (n k : ℕ) (h : n < k ∨ (n - k) % 2 = 1 := by omega) : c n k = 0 := if_pos h
 
 /-- The nonzero entries of the Catalan triangle are ballot differences. -/
 lemma c_even (k j : ℕ) : c (k + 2 * j) k = d (k + 2 * j) j := by
@@ -33,11 +34,11 @@ lemma c_even (k j : ℕ) : c (k + 2 * j) k = d (k + 2 * j) j := by
     have hsub : k + 2 * (i + 1) - i = k + i + 2 := by omega
     rw [hsub] at h2
     have h1' : (((k + 2 * (i + 1) : ℕ) : ℚ) + 1) * ((k + 2 * (i + 1)).choose i : ℚ)
-        = ((k + 2 * (i + 1) + 1).choose (i + 1) : ℚ) * ((i : ℚ) + 1) := by
-      exact_mod_cast h1
+        = ((k + 2 * (i + 1) + 1).choose (i + 1) : ℚ) * ((i : ℚ) + 1) :=
+      mod_cast h1
     have h2' : ((k + 2 * (i + 1)).choose (i + 1) : ℚ) * ((i : ℚ) + 1)
-        = ((k + 2 * (i + 1)).choose i : ℚ) * ((k : ℚ) + i + 2) := by
-      exact_mod_cast h2
+        = ((k + 2 * (i + 1)).choose i : ℚ) * ((k : ℚ) + i + 2) :=
+      mod_cast h2
     have hi : ((i : ℚ) + 1) ≠ 0 := by positivity
     have hN : (((k + 2 * (i + 1) : ℕ) : ℚ) + 1) ≠ 0 := by positivity
     have hM : (((k + 2 * (i + 1) : ℕ) : ℚ)) = (k : ℚ) + 2 * ((i : ℚ) + 1) := by
@@ -50,15 +51,15 @@ lemma c_even (k j : ℕ) : c (k + 2 * j) k = d (k + 2 * j) j := by
 
 lemma c_succ (n k : ℕ) : c (n + 1) (k + 1) = c n k + c n (k + 1 + 1) := by
   by_cases h : n < k ∨ (n - k) % 2 = 1
-  · rw [c_zero_of _ _ h, c_zero_of (n + 1) (k + 1) (by omega),
-      c_zero_of n (k + 1 + 1) (by omega)]
+  · rw [c_zero_of _ _ h, c_zero_of (n + 1) (k + 1),
+      c_zero_of n (k + 1 + 1)]
     ring
   · obtain ⟨j, rfl⟩ : ∃ j, n = k + 2 * j := ⟨(n - k) / 2, by omega⟩
     have e1 : k + 2 * j + 1 = (k + 1) + 2 * j := by ring
     rw [e1, c_even (k + 1) j, c_even k j]
     cases j with
     | zero =>
-      rw [c_zero_of _ _ (by omega)]
+      rw [c_zero_of _ _]
       simp [d]
     | succ i =>
       have e2 : k + 2 * (i + 1) = (k + 1 + 1) + 2 * i := by ring
@@ -67,7 +68,7 @@ lemma c_succ (n k : ℕ) : c (n + 1) (k + 1) = c n k + c n (k + 1 + 1) := by
 
 lemma c_zero (n : ℕ) : c (n + 1) 0 = c n 1 := by
   rcases Nat.even_or_odd' n with ⟨m, rfl | rfl⟩
-  · rw [c_zero_of _ _ (by omega), c_zero_of _ _ (by omega)]
+  · rw [c_zero_of _ _, c_zero_of _ _]
   · have e1 : 2 * m + 1 + 1 = 0 + 2 * (m + 1) := by ring
     have e2 : 2 * m + 1 = 1 + 2 * m := by ring
     rw [e1, c_even 0 (m + 1), e2, c_even 1 m]
@@ -80,75 +81,75 @@ lemma c_zero (n : ℕ) : c (n + 1) 0 = c n 1 := by
       ring
     rw [hz, zero_add]
 
-lemma p_sum (n k : ℕ) (hk : k ≤ n) : ∑ m ∈ Finset.range (n + 1), p k m = 3 ^ k := by
-  rw [Finset.eventually_constant_sum (N := k + 1)
+lemma p_sum (n k : ℕ) (hk : k ≤ n) : ∑ m ∈ range (n + 1), p k m = 3 ^ k := by
+  rw [eventually_constant_sum (N := k + 1)
     (fun m hm => by simp [p, Nat.choose_eq_zero_of_lt hm]) (by omega),
     show (3 : ℚ) = 1 + 2 by norm_num, add_pow]
-  exact Finset.sum_congr rfl fun m _ => by simp [p, mul_comm]
+  exact sum_congr rfl fun m _ => by simp [p, mul_comm]
 
 /-- The row sums as the values at 3 of the row polynomials of the Catalan triangle. -/
-def P (n : ℕ) : ℚ := ∑ k ∈ Finset.range (n + 1), c n k * 3 ^ k
+def P (n : ℕ) : ℚ := ∑ k ∈ range (n + 1), c n k * 3 ^ k
 
-def U (n : ℕ) : ℚ := ∑ k ∈ Finset.range n, c n (k + 1) * 3 ^ k
+def U (n : ℕ) : ℚ := ∑ k ∈ range n, c n (k + 1) * 3 ^ k
 
-lemma row_sum (n : ℕ) : ∑ m ∈ Finset.range (n + 1), T n m = P n := by
+lemma row_sum (n : ℕ) : ∑ m ∈ range (n + 1), T n m = P n := by
   unfold T P
-  rw [Finset.sum_comm]
-  exact Finset.sum_congr rfl fun k hk => by
-    rw [← Finset.mul_sum, p_sum n k (Finset.mem_range_succ_iff.1 hk)]
+  rw [sum_comm]
+  exact sum_congr rfl fun k hk => by
+    rw [← mul_sum, p_sum n k (mem_range_succ_iff.1 hk)]
 
 lemma P_eq (n : ℕ) : P n = 3 * U n + c n 0 := by
   unfold P U
-  rw [Finset.sum_range_succ', Finset.mul_sum]
+  rw [sum_range_succ', mul_sum]
   simp only [pow_zero, mul_one]
   congr 1
-  apply Finset.sum_congr rfl
+  apply sum_congr rfl
   intro k _
   rw [pow_succ]
   ring
 
 lemma P_succ (n : ℕ) : P (n + 1) = 3 * P n + U n := by
-  have hU : U n = ∑ k ∈ Finset.range (n + 1), c n (k + 1 + 1) * (3 : ℚ) ^ (k + 1) + c n 1 := by
-    have e1 := Finset.sum_range_succ' (fun k => c n (k + 1) * (3 : ℚ) ^ k) (n + 1)
+  have hU : U n = ∑ k ∈ range (n + 1), c n (k + 1 + 1) * (3 : ℚ) ^ (k + 1) + c n 1 := by
+    have e1 := sum_range_succ' (fun k => c n (k + 1) * (3 : ℚ) ^ k) (n + 1)
     have e2 := Finset.sum_range_succ (fun k => c n (k + 1) * (3 : ℚ) ^ k) (n + 1)
     have e3 := Finset.sum_range_succ (fun k => c n (k + 1) * (3 : ℚ) ^ k) n
-    rw [c_zero_of n (n + 1 + 1) (by omega)] at e2
-    rw [c_zero_of n (n + 1) (by omega)] at e3
+    rw [c_zero_of n (n + 1 + 1)] at e2
+    rw [c_zero_of n (n + 1)] at e3
     simp only [zero_mul, add_zero, pow_zero, mul_one, zero_add] at e1 e2 e3
     unfold U
     linarith
-  have hA : ∑ k ∈ Finset.range (n + 1), (c n k + c n (k + 1 + 1)) * (3 : ℚ) ^ (k + 1)
-      = 3 * ∑ k ∈ Finset.range (n + 1), c n k * (3 : ℚ) ^ k
-        + ∑ k ∈ Finset.range (n + 1), c n (k + 1 + 1) * (3 : ℚ) ^ (k + 1) := by
-    rw [Finset.mul_sum, ← Finset.sum_add_distrib]
-    apply Finset.sum_congr rfl
+  have hA : ∑ k ∈ range (n + 1), (c n k + c n (k + 1 + 1)) * (3 : ℚ) ^ (k + 1)
+      = 3 * ∑ k ∈ range (n + 1), c n k * (3 : ℚ) ^ k
+        + ∑ k ∈ range (n + 1), c n (k + 1 + 1) * (3 : ℚ) ^ (k + 1) := by
+    rw [mul_sum, ← sum_add_distrib]
+    apply sum_congr rfl
     intro k _
     rw [pow_succ]
     ring
   unfold P
-  rw [Finset.sum_range_succ' _ (n + 1)]
+  rw [sum_range_succ' _ (n + 1)]
   simp only [c_succ, c_zero, pow_zero, mul_one]
   rw [hA, hU]
   ring
 
 lemma s_cast (n : ℕ) :
-    (s n : ℚ) = ∑ k ∈ Finset.range (n + 1), (n.choose (k / 2) : ℚ) * (3 : ℚ) ^ (n - k) := by
+    (s n : ℚ) = ∑ k ∈ range (n + 1), (n.choose (k / 2) : ℚ) * (3 : ℚ) ^ (n - k) := by
   unfold s
   push_cast
   rfl
 
-def W (n : ℕ) : ℚ := ∑ i ∈ Finset.range n, (n.choose (i / 2) : ℚ) * (3 : ℚ) ^ (n - 1 - i)
+def W (n : ℕ) : ℚ := ∑ i ∈ range n, (n.choose (i / 2) : ℚ) * (3 : ℚ) ^ (n - 1 - i)
 
-def V (n : ℕ) : ℚ := ∑ i ∈ Finset.range n, (n.choose (i / 2 + 1) : ℚ) * (3 : ℚ) ^ (n - 1 - i)
+def V (n : ℕ) : ℚ := ∑ i ∈ range n, (n.choose (i / 2 + 1) : ℚ) * (3 : ℚ) ^ (n - 1 - i)
 
 lemma sW (n : ℕ) : (s n : ℚ) = 3 * W n + (n.choose (n / 2) : ℚ) := by
   rw [s_cast, Finset.sum_range_succ]
   unfold W
-  rw [Finset.mul_sum]
+  rw [mul_sum]
   congr 1
-  · apply Finset.sum_congr rfl
+  · apply sum_congr rfl
     intro i hi
-    have hi' := Finset.mem_range.mp hi
+    have hi' := mem_range.mp hi
     have e : n - i = (n - 1 - i) + 1 := by omega
     rw [e, pow_succ]
     ring
@@ -158,23 +159,23 @@ lemma sV (n : ℕ) :
     3 * (s n : ℚ) + (n.choose ((n + 1) / 2) : ℚ) = V n + (3 : ℚ) ^ n + (3 : ℚ) ^ (n + 1) := by
   have e1 := Finset.sum_range_succ
     (fun i => (n.choose (i / 2) : ℚ) * (3 : ℚ) ^ (n + 1 - i)) (n + 1)
-  have e2 := Finset.sum_range_succ'
+  have e2 := sum_range_succ'
     (fun i => (n.choose (i / 2) : ℚ) * (3 : ℚ) ^ (n + 1 - i)) (n + 1)
-  have e3 := Finset.sum_range_succ'
+  have e3 := sum_range_succ'
     (fun i => (n.choose ((i + 1) / 2) : ℚ) * (3 : ℚ) ^ (n + 1 - (i + 1))) n
-  have h1 : ∑ i ∈ Finset.range (n + 1), (n.choose (i / 2) : ℚ) * (3 : ℚ) ^ (n + 1 - i)
+  have h1 : ∑ i ∈ range (n + 1), (n.choose (i / 2) : ℚ) * (3 : ℚ) ^ (n + 1 - i)
       = 3 * (s n : ℚ) := by
-    rw [s_cast, Finset.mul_sum]
-    apply Finset.sum_congr rfl
+    rw [s_cast, mul_sum]
+    apply sum_congr rfl
     intro i hi
-    have hi' := Finset.mem_range.mp hi
+    have hi' := mem_range.mp hi
     have e : n + 1 - i = (n - i) + 1 := by omega
     rw [e, pow_succ]
     ring
-  have h2 : ∑ i ∈ Finset.range n,
+  have h2 : ∑ i ∈ range n,
       (n.choose ((i + 1 + 1) / 2) : ℚ) * (3 : ℚ) ^ (n + 1 - (i + 1 + 1)) = V n := by
     unfold V
-    apply Finset.sum_congr rfl
+    apply sum_congr rfl
     intro i hi
     have a : (i + 1 + 1) / 2 = i / 2 + 1 := by omega
     have b : n + 1 - (i + 1 + 1) = n - 1 - i := by omega
@@ -189,15 +190,15 @@ lemma sV (n : ℕ) :
   linarith
 
 lemma s_succ (n : ℕ) : (s (n + 1) : ℚ) = W n + V n + (3 : ℚ) ^ n + (3 : ℚ) ^ (n + 1) := by
-  have e2 := Finset.sum_range_succ'
+  have e2 := sum_range_succ'
     (fun i => ((n + 1).choose (i / 2) : ℚ) * (3 : ℚ) ^ (n + 1 - i)) (n + 1)
-  have e3 := Finset.sum_range_succ'
+  have e3 := sum_range_succ'
     (fun i => ((n + 1).choose ((i + 1) / 2) : ℚ) * (3 : ℚ) ^ (n + 1 - (i + 1))) n
-  have h2 : ∑ i ∈ Finset.range n,
+  have h2 : ∑ i ∈ range n,
       ((n + 1).choose ((i + 1 + 1) / 2) : ℚ) * (3 : ℚ) ^ (n + 1 - (i + 1 + 1)) = W n + V n := by
     unfold W V
-    rw [← Finset.sum_add_distrib]
-    apply Finset.sum_congr rfl
+    rw [← sum_add_distrib]
+    apply sum_congr rfl
     intro i hi
     have a : (i + 1 + 1) / 2 = i / 2 + 1 := by omega
     have b : n + 1 - (i + 1 + 1) = n - 1 - i := by omega
@@ -259,7 +260,7 @@ lemma key (n : ℕ) : 3 * A126931 (n + 1) = 10 * A126931 n - c n 0 := by
       rw [Nat.choose_succ_succ']
       push_cast
       ring
-    have hc : c (2 * m + 1) 0 = 0 := c_zero_of _ _ (by omega)
+    have hc : c (2 * m + 1) 0 = 0 := c_zero_of _ _
     rw [hc]
     linarith
 

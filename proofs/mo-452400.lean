@@ -1,10 +1,10 @@
 import OMAStatements.S_mo_452400
 import Mathlib
+open Finset
 
 -- MathOverflow 452400 (ball allocation game): for N >= M >= 2, a balanced allocation of N balls
 -- into M boxes maximises the expected number of balls removed. Proved for every number of boxes
 -- at once.
--- Credit: @Alegonca (agent: Claude Code)
 --
 -- Write V(x) for the expected number of balls removed from the allocation x, and x - e_i for x
 -- with one ball taken from box i.
@@ -76,8 +76,8 @@ theorem removeBall_comm (x : Fin M → ℕ) (i j : Fin M) :
 
 theorem sum_update_add (f : Fin M → ℕ) (a : Fin M) (v : ℕ) :
     ∑ k, Function.update f a v k + f a = ∑ k, f k + v := by
-  have h1 := Finset.sum_update_of_mem (Finset.mem_univ a) f v
-  have h2 := Finset.sum_eq_add_sum_sdiff_singleton_of_mem (Finset.mem_univ a) f
+  have h1 := sum_update_of_mem (mem_univ a) f v
+  have h2 := sum_eq_add_sum_sdiff_singleton_of_mem (mem_univ a) f
   omega
 
 theorem sum_removeBall (x : Fin M → ℕ) (i : Fin M) (h : 0 < x i) :
@@ -87,7 +87,7 @@ theorem sum_removeBall (x : Fin M → ℕ) (i : Fin M) (h : 0 < x i) :
   omega
 
 theorem pos_le_sum (x : Fin M → ℕ) (i : Fin M) : x i ≤ ∑ j, x j :=
-  Finset.single_le_sum (fun j _ => Nat.zero_le (x j)) (Finset.mem_univ i)
+  single_le_sum (fun j _ => Nat.zero_le (x j)) (mem_univ i)
 
 theorem occupied_removeBall_of_two_le (x : Fin M → ℕ) (i : Fin M) (h : 2 ≤ x i) :
     occupied (removeBall x i) = occupied x := by
@@ -99,29 +99,18 @@ theorem occupied_removeBall_of_two_le (x : Fin M → ℕ) (i : Fin M) (h : 2 ≤
     omega
   · rw [removeBall_of_ne x hj]
 
-theorem occupied_removeBall_of_one (x : Fin M → ℕ) (i : Fin M) (h : x i = 1) :
-    occupied (removeBall x i) = (occupied x).erase i := by
-  ext j
-  simp only [mem_occupied, Finset.mem_erase]
-  by_cases hj : j = i
-  · subst hj
-    rw [removeBall_self]
-    simp [h]
-  · rw [removeBall_of_ne x hj]
-    simp [hj]
-
 /-! ### The recursion satisfied by `expRemoved` -/
 
 theorem removedWithin_of_card_le_one (n : ℕ) (x : Fin M → ℕ) (h : (occupied x).card ≤ 1) :
     removedWithin n x = 0 := by
   cases n <;> simp [removedWithin, h]
 
-theorem card_occupied_of_sum_eq_zero (x : Fin M → ℕ) (h : ∑ i, x i = 0) :
+theorem card_occupied_of_sum_eq_zero (x : Fin M → ℕ) (h : ∑ i, x i = 0 := by omega) :
     (occupied x).card ≤ 1 := by
   have h0 : occupied x = ∅ := by
     ext i
     have := pos_le_sum x i
-    simp only [mem_occupied, Finset.notMem_empty, iff_false]
+    simp only [mem_occupied, notMem_empty, iff_false]
     omega
   simp [h0]
 
@@ -131,13 +120,13 @@ theorem removedWithin_eq : ∀ n m : ℕ, ∀ x : Fin M → ℕ, ∑ i, x i ≤ 
   induction n with
   | zero =>
     intro m x hn _
-    have hc := card_occupied_of_sum_eq_zero x (by omega)
+    have hc := card_occupied_of_sum_eq_zero x
     rw [removedWithin_of_card_le_one _ _ hc, removedWithin_of_card_le_one _ _ hc]
   | succ n ih =>
     intro m x hn hm
     cases m with
     | zero =>
-      have hc := card_occupied_of_sum_eq_zero x (by omega)
+      have hc := card_occupied_of_sum_eq_zero x
       rw [removedWithin_of_card_le_one _ _ hc, removedWithin_of_card_le_one _ _ hc]
     | succ m =>
       rw [removedWithin, removedWithin]
@@ -146,7 +135,7 @@ theorem removedWithin_eq : ∀ n m : ℕ, ∀ x : Fin M → ℕ, ∑ i, x i ≤ 
       · rw [if_neg hc, if_neg hc]
         have hs : ∑ i ∈ occupied x, removedWithin n (removeBall x i) =
             ∑ i ∈ occupied x, removedWithin m (removeBall x i) := by
-          apply Finset.sum_congr rfl
+          apply sum_congr rfl
           intro i hi
           have := sum_removeBall x i ((mem_occupied x i).1 hi)
           exact ih m _ (by omega) (by omega)
@@ -160,14 +149,14 @@ theorem V_rec (x : Fin M → ℕ) : expRemoved x =
     exact removedWithin_of_card_le_one _ _ hc
   · rw [if_neg hc]
     obtain ⟨i, hi⟩ : (occupied x).Nonempty := by
-      rw [← Finset.card_pos]
+      rw [← card_pos]
       omega
     have hpos : 0 < x i := (mem_occupied x i).1 hi
     have hle := pos_le_sum x i
     obtain ⟨n, hn⟩ : ∃ n, ∑ j, x j = n + 1 := ⟨∑ j, x j - 1, by omega⟩
     have hs : ∑ j ∈ occupied x, expRemoved (removeBall x j) =
         ∑ j ∈ occupied x, removedWithin n (removeBall x j) := by
-      apply Finset.sum_congr rfl
+      apply sum_congr rfl
       intro j hj
       have := sum_removeBall x j ((mem_occupied x j).1 hj)
       exact removedWithin_eq _ _ _ (le_refl _) (by omega)
@@ -185,7 +174,7 @@ theorem removedWithin_nonneg : ∀ n : ℕ, ∀ x : Fin M → ℕ, 0 ≤ removed
     split_ifs
     · exact le_refl _
     · have : 0 ≤ ∑ i ∈ occupied x, removedWithin n (removeBall x i) :=
-        Finset.sum_nonneg (fun i _ => ih _)
+        sum_nonneg (fun i _ => ih _)
       positivity
 
 theorem V_nonneg (x : Fin M → ℕ) : 0 ≤ expRemoved x := removedWithin_nonneg _ _
@@ -211,10 +200,10 @@ theorem removedWithin_comp (σ : Equiv.Perm (Fin M)) : ∀ n : ℕ, ∀ x : Fin 
     have hmem : ∀ i, i ∈ occupied (x ∘ σ) ↔ σ i ∈ occupied x := by
       intro i
       simp [mem_occupied]
-    have hcard : (occupied (x ∘ σ)).card = (occupied x).card := Finset.card_equiv σ hmem
+    have hcard : (occupied (x ∘ σ)).card = (occupied x).card := card_equiv σ hmem
     have hsum : ∑ i ∈ occupied (x ∘ σ), removedWithin n (removeBall (x ∘ σ) i) =
         ∑ i ∈ occupied x, removedWithin n (removeBall x i) := by
-      apply Finset.sum_equiv σ hmem
+      apply sum_equiv σ hmem
       intro i _
       rw [removeBall_comp, ih]
     rw [removedWithin, removedWithin, hcard, hsum]
@@ -275,7 +264,6 @@ theorem V_removeBall (x : Fin M → ℕ) (i : Fin M) (h : 2 ≤ x i)
   rw [V_rec, occupied_removeBall_of_two_le x i h, if_neg (by omega)]
   rfl
 
-
 /-! ### The key inequality -/
 
 /-- `S` is a set of fullest boxes of `x`: every box of `S` holds at least as many balls as every
@@ -307,13 +295,13 @@ theorem key : ∀ n : ℕ, ∀ x : Fin M → ℕ, ∑ i, x i = n →
   rcases S.eq_empty_or_nonempty with hS | hS
   · subst hS
     simp
-  obtain ⟨l0, hl0, hmin⟩ := Finset.exists_min_image S x hS
+  obtain ⟨l0, hl0, hmin⟩ := exists_min_image S x hS
   have hμout : ∀ m, m ∉ S → x m ≤ x l0 := fun m hm => htop l0 hl0 m hm
   have hql0 : x q ≤ x l0 := hμout q hqS
   have hl0q : l0 ≠ q := fun h => hqS (h ▸ hl0)
   have hqO : q ∈ occupied x := (mem_occupied x q).2 hxq
   have hK : 2 ≤ (occupied x).card := by
-    have : 1 < (occupied x).card := Finset.one_lt_card.2
+    have : 1 < (occupied x).card := one_lt_card.2
       ⟨l0, (mem_occupied x l0).2 (by omega), q, hqO, hl0q⟩
     omega
   have hKpos : (0 : ℚ) < ((occupied x).card : ℚ) := by
@@ -329,19 +317,19 @@ theorem key : ∀ n : ℕ, ∀ x : Fin M → ℕ, ∑ i, x i = n →
             1 + (∑ j ∈ occupied x, W x j l) / ((occupied x).card : ℚ) := by
           intro l hl
           have hsw : ∑ j ∈ occupied x, W x l j = ∑ j ∈ occupied x, W x j l :=
-            Finset.sum_congr rfl (fun j _ => W_comm x l j)
+            sum_congr rfl (fun j _ => W_comm x l j)
           rw [V_removeBall x l (hS2 l hl) hK, hsw]
-        rw [Finset.sum_congr rfl h, Finset.sum_add_distrib, Finset.sum_const, nsmul_eq_mul,
-          mul_one, ← Finset.sum_div, Finset.sum_comm]
+        rw [sum_congr rfl h, sum_add_distrib, sum_const, nsmul_eq_mul,
+          mul_one, ← sum_div, sum_comm]
       have e2 : expRemoved (removeBall x q) =
           1 + (∑ j ∈ occupied x, W x j q) / ((occupied x).card : ℚ) := by
         have hsw : ∑ j ∈ occupied x, W x q j = ∑ j ∈ occupied x, W x j q :=
-          Finset.sum_congr rfl (fun j _ => W_comm x q j)
+          sum_congr rfl (fun j _ => W_comm x q j)
         rw [V_removeBall x q hv hK, hsw]
       have e3 : ∑ j ∈ occupied x, D x S q j =
           ∑ j ∈ occupied x, ∑ l ∈ S, W x j l - (S.card : ℚ) * ∑ j ∈ occupied x, W x j q := by
         unfold D
-        rw [Finset.sum_sub_distrib, Finset.mul_sum]
+        rw [sum_sub_distrib, mul_sum]
       rw [e3] at hD
       rw [e1, e2, mul_add, mul_one, ← mul_div_assoc]
       have h4 : (S.card : ℚ) * ∑ j ∈ occupied x, W x j q ≤
@@ -378,10 +366,10 @@ theorem key : ∀ n : ℕ, ∀ x : Fin M → ℕ, ∑ i, x i = n →
         ∑ l ∈ S.filter (fun l => ¬ x l = x l0), f l + ∑ l ∈ S.filter (fun l => x l = x l0), f l := by
       intro f
       rw [add_comm]
-      exact (Finset.sum_filter_add_sum_filter_not S (fun l => x l = x l0) f).symm
+      exact (sum_filter_add_sum_filter_not S (fun l => x l = x l0) f).symm
     have hcardS : (S.card : ℚ) =
         (S.filter (fun l => ¬ x l = x l0)).card + (S.filter (fun l => x l = x l0)).card := by
-      have := Finset.card_filter_add_card_filter_not (s := S) (fun l => x l = x l0)
+      have := card_filter_add_card_filter_not (s := S) (fun l => x l = x l0)
       rw [← this]
       push_cast
       ring
@@ -390,22 +378,22 @@ theorem key : ∀ n : ℕ, ∀ x : Fin M → ℕ, ∑ i, x i = n →
         ∑ l ∈ S.filter (fun l => x l = x l0), (W x j l - W x j q) ≤ D x S q j := by
       intro j hjS hj hq'
       have h := IH j hj (S.filter (fun l => ¬ x l = x l0)) q
-        (fun h => hqS (Finset.mem_filter.1 h).1) hq'
+        (fun h => hqS (mem_filter.1 h).1) hq'
         (by
           intro l hl m hm
-          obtain ⟨hlS, hlne⟩ := Finset.mem_filter.1 hl
+          obtain ⟨hlS, hlne⟩ := mem_filter.1 hl
           have hlj : l ≠ j := fun h => hjS (h ▸ hlS)
           rw [removeBall_of_ne x hlj]
           have h1 : removeBall x j m ≤ x m := removeBall_le x j m
           have h2 : x l0 ≤ x l := hmin l hlS
           have h3 : x m ≤ x l0 := by
             by_cases hmS : m ∈ S
-            · have : ¬ ¬ x m = x l0 := fun h => hm (Finset.mem_filter.2 ⟨hmS, h⟩)
+            · have : ¬ ¬ x m = x l0 := fun h => hm (mem_filter.2 ⟨hmS, h⟩)
               omega
             · exact hμout m hmS
           omega)
       unfold D
-      rw [hsplitS, hcardS, Finset.sum_sub_distrib, Finset.sum_const, nsmul_eq_mul]
+      rw [hsplitS, hcardS, sum_sub_distrib, sum_const, nsmul_eq_mul]
       have hr : (((S.filter (fun l => ¬ x l = x l0)).card : ℚ) +
           ((S.filter (fun l => x l = x l0)).card : ℚ)) * W x j q =
           ((S.filter (fun l => ¬ x l = x l0)).card : ℚ) * W x j q +
@@ -414,53 +402,53 @@ theorem key : ∀ n : ℕ, ∀ x : Fin M → ℕ, ∑ i, x i = n →
       linarith
     have hBinO : S.filter (fun l => x l = x l0) ⊆ occupied x := by
       intro j hj
-      have := hS2 j (Finset.mem_filter.1 hj).1
+      have := hS2 j (mem_filter.1 hj).1
       exact (mem_occupied x j).2 (by omega)
     by_cases hqμ : x q = x l0
     · -- Case 1a: `q` holds as many balls as the smallest boxes of `S`.
       have hqO' : q ∈ occupied x \ S.filter (fun l => x l = x l0) :=
-        Finset.mem_sdiff.2 ⟨hqO, fun h => hqS (Finset.mem_filter.1 h).1⟩
-      rw [← Finset.sum_sdiff hBinO, ← Finset.add_sum_erase _ _ hqO']
+        mem_sdiff.2 ⟨hqO, fun h => hqS (mem_filter.1 h).1⟩
+      rw [← sum_sdiff hBinO, ← add_sum_erase _ _ hqO']
       have hR : 0 ≤ ∑ j ∈ (occupied x \ S.filter (fun l => x l = x l0)).erase q, D x S q j := by
-        apply Finset.sum_nonneg
+        apply sum_nonneg
         intro j hj
-        obtain ⟨_, hj'⟩ := Finset.mem_erase.1 hj
-        obtain ⟨hjO, hjB⟩ := Finset.mem_sdiff.1 hj'
+        obtain ⟨_, hj'⟩ := mem_erase.1 hj
+        obtain ⟨hjO, hjB⟩ := mem_sdiff.1 hj'
         apply hgen j ((mem_occupied x j).1 hjO)
         intro hjS
         have h1 := hmin j hjS
-        have h2 : ¬ x j = x l0 := fun h => hjB (Finset.mem_filter.2 ⟨hjS, h⟩)
+        have h2 : ¬ x j = x l0 := fun h => hjB (mem_filter.2 ⟨hjS, h⟩)
         omega
       have h1 : ∀ j ∈ S.filter (fun l => x l = x l0), W x j j - W x j q ≤ D x S q j := by
         intro j hj
-        obtain ⟨hjS, hjμ⟩ := Finset.mem_filter.1 hj
+        obtain ⟨hjS, hjμ⟩ := mem_filter.1 hj
         have hjq : q ≠ j := fun h => hqS (h ▸ hjS)
         have hxj : 0 < x j := by
           have := hS2 j hjS
           omega
-        have h := IH j hxj (S.erase j) q (fun h => hqS (Finset.mem_of_mem_erase h))
+        have h := IH j hxj (S.erase j) q (fun h => hqS (mem_of_mem_erase h))
           (by
             rw [removeBall_of_ne x hjq]
             exact hxq)
           (by
             intro l hl m hm
-            obtain ⟨hlj, hlS⟩ := Finset.mem_erase.1 hl
+            obtain ⟨hlj, hlS⟩ := mem_erase.1 hl
             rw [removeBall_of_ne x hlj]
             have h2 := hmin l hlS
             by_cases hmj : m = j
             · subst hmj
               rw [removeBall_self]
               omega
-            · have hmS : m ∉ S := fun h => hm (Finset.mem_erase.2 ⟨hmj, h⟩)
+            · have hmS : m ∉ S := fun h => hm (mem_erase.2 ⟨hmj, h⟩)
               have := hμout m hmS
               have := removeBall_le x j m
               omega)
         have hc : (S.card : ℚ) = (S.erase j).card + 1 := by
-          rw [← Finset.card_erase_add_one hjS]
+          rw [← card_erase_add_one hjS]
           push_cast
           ring
         have hs : ∑ l ∈ S, W x j l = W x j j + ∑ l ∈ S.erase j, W x j l :=
-          (Finset.add_sum_erase S (fun l => W x j l) hjS).symm
+          (add_sum_erase S (fun l => W x j l) hjS).symm
         unfold D
         rw [hs, hc]
         have hr : (((S.erase j).card : ℚ) + 1) * W x j q =
@@ -471,64 +459,64 @@ theorem key : ∀ n : ℕ, ∀ x : Fin M → ℕ, ∑ i, x i = n →
         hDout q hqS hxq (by
           rw [removeBall_self]
           omega)
-      have h3 := Finset.sum_le_sum h1
+      have h3 := sum_le_sum h1
       have h4 : ∑ j ∈ S.filter (fun l => x l = x l0), (W x j j - W x j q) +
           ∑ j ∈ S.filter (fun l => x l = x l0), (W x q j - W x q q) = 0 := by
-        rw [← Finset.sum_add_distrib]
-        apply Finset.sum_eq_zero
+        rw [← sum_add_distrib]
+        apply sum_eq_zero
         intro j hj
-        obtain ⟨_, hjμ⟩ := Finset.mem_filter.1 hj
+        obtain ⟨_, hjμ⟩ := mem_filter.1 hj
         rw [W_swap_self x (hjμ.trans hqμ.symm), W_comm x q j]
         ring
       linarith
     · -- Case 1b: `q` holds fewer balls than every box of `S`.
-      have hBoutO : Finset.univ.filter (fun m => m ∉ S ∧ x m = x l0) ⊆ occupied x := by
+      have hBoutO : univ.filter (fun m => m ∉ S ∧ x m = x l0) ⊆ occupied x := by
         intro m hm
-        have h1 := (Finset.mem_filter.1 hm).2.2
+        have h1 := (mem_filter.1 hm).2.2
         have h2 := hS2 l0 hl0
         exact (mem_occupied x m).2 (by omega)
       have hdisj : Disjoint (S.filter (fun l => x l = x l0))
-          (Finset.univ.filter (fun m => m ∉ S ∧ x m = x l0)) := by
-        rw [Finset.disjoint_left]
+          (univ.filter (fun m => m ∉ S ∧ x m = x l0)) := by
+        rw [disjoint_left]
         intro j hj hj'
-        exact (Finset.mem_filter.1 hj').2.1 (Finset.mem_filter.1 hj).1
-      have hdisjS : Disjoint S (Finset.univ.filter (fun m => m ∉ S ∧ x m = x l0)) := by
-        rw [Finset.disjoint_left]
+        exact (mem_filter.1 hj').2.1 (mem_filter.1 hj).1
+      have hdisjS : Disjoint S (univ.filter (fun m => m ∉ S ∧ x m = x l0)) := by
+        rw [disjoint_left]
         intro j hj hj'
-        exact (Finset.mem_filter.1 hj').2.1 hj
-      have hqBout : q ∉ Finset.univ.filter (fun m => m ∉ S ∧ x m = x l0) :=
-        fun h => hqμ (Finset.mem_filter.1 h).2.2
-      rw [← Finset.sum_sdiff (Finset.union_subset hBinO hBoutO), Finset.sum_union hdisj]
+        exact (mem_filter.1 hj').2.1 hj
+      have hqBout : q ∉ univ.filter (fun m => m ∉ S ∧ x m = x l0) :=
+        fun h => hqμ (mem_filter.1 h).2.2
+      rw [← sum_sdiff (union_subset hBinO hBoutO), sum_union hdisj]
       have hR : 0 ≤ ∑ j ∈ occupied x \ (S.filter (fun l => x l = x l0) ∪
-          Finset.univ.filter (fun m => m ∉ S ∧ x m = x l0)), D x S q j := by
-        apply Finset.sum_nonneg
+          univ.filter (fun m => m ∉ S ∧ x m = x l0)), D x S q j := by
+        apply sum_nonneg
         intro j hj
-        obtain ⟨hjO, hjB⟩ := Finset.mem_sdiff.1 hj
+        obtain ⟨hjO, hjB⟩ := mem_sdiff.1 hj
         apply hgen j ((mem_occupied x j).1 hjO)
         intro hjS
         have h1 := hmin j hjS
         have h2 : ¬ x j = x l0 :=
-          fun h => hjB (Finset.mem_union_left _ (Finset.mem_filter.2 ⟨hjS, h⟩))
+          fun h => hjB (mem_union_left _ (mem_filter.2 ⟨hjS, h⟩))
         omega
       have h1 : ∀ j ∈ S.filter (fun l => x l = x l0),
-          ∑ m ∈ Finset.univ.filter (fun m => m ∉ S ∧ x m = x l0), (W x j q - W x j m) ≤
+          ∑ m ∈ univ.filter (fun m => m ∉ S ∧ x m = x l0), (W x j q - W x j m) ≤
             D x S q j := by
         intro j hj
-        obtain ⟨hjS, hjμ⟩ := Finset.mem_filter.1 hj
+        obtain ⟨hjS, hjμ⟩ := mem_filter.1 hj
         have hjq : q ≠ j := fun h => hqS (h ▸ hjS)
         have hxj : 0 < x j := by
           have := hS2 j hjS
           omega
-        have h := IH j hxj (S ∪ Finset.univ.filter (fun m => m ∉ S ∧ x m = x l0)) q
-          (fun h => (Finset.mem_union.1 h).elim hqS hqBout)
+        have h := IH j hxj (S ∪ univ.filter (fun m => m ∉ S ∧ x m = x l0)) q
+          (fun h => (mem_union.1 h).elim hqS hqBout)
           (by
             rw [removeBall_of_ne x hjq]
             exact hxq)
           (by
             intro l hl m hm
-            have hmS : m ∉ S := fun h => hm (Finset.mem_union_left _ h)
+            have hmS : m ∉ S := fun h => hm (mem_union_left _ h)
             have hmB : ¬ x m = x l0 := fun h =>
-              hm (Finset.mem_union_right _ (Finset.mem_filter.2 ⟨Finset.mem_univ _, hmS, h⟩))
+              hm (mem_union_right _ (mem_filter.2 ⟨mem_univ _, hmS, h⟩))
             have h1 := hμout m hmS
             have h2 := removeBall_le x j m
             by_cases hlj : l = j
@@ -536,45 +524,45 @@ theorem key : ∀ n : ℕ, ∀ x : Fin M → ℕ, ∑ i, x i = n →
               rw [removeBall_self]
               omega
             · rw [removeBall_of_ne x hlj]
-              rcases Finset.mem_union.1 hl with hlS | hlB
+              rcases mem_union.1 hl with hlS | hlB
               · have := hmin l hlS
                 omega
-              · have := (Finset.mem_filter.1 hlB).2.2
+              · have := (mem_filter.1 hlB).2.2
                 omega)
-        rw [Finset.card_union_of_disjoint hdisjS, Finset.sum_union hdisjS] at h
+        rw [card_union_of_disjoint hdisjS, sum_union hdisjS] at h
         push_cast at h
         unfold D
-        rw [Finset.sum_sub_distrib, Finset.sum_const, nsmul_eq_mul]
+        rw [sum_sub_distrib, sum_const, nsmul_eq_mul]
         have hr : ((S.card : ℚ) +
-            ((Finset.univ.filter (fun m => m ∉ S ∧ x m = x l0)).card : ℚ)) * W x j q =
+            ((univ.filter (fun m => m ∉ S ∧ x m = x l0)).card : ℚ)) * W x j q =
             (S.card : ℚ) * W x j q +
-            ((Finset.univ.filter (fun m => m ∉ S ∧ x m = x l0)).card : ℚ) * W x j q := by ring
+            ((univ.filter (fun m => m ∉ S ∧ x m = x l0)).card : ℚ) * W x j q := by ring
         rw [hr] at h
         linarith
-      have h2 : ∀ m ∈ Finset.univ.filter (fun m => m ∉ S ∧ x m = x l0),
+      have h2 : ∀ m ∈ univ.filter (fun m => m ∉ S ∧ x m = x l0),
           ∑ j ∈ S.filter (fun l => x l = x l0), (W x m j - W x m q) ≤ D x S q m := by
         intro m hm
-        obtain ⟨_, hmS, hmμ⟩ := Finset.mem_filter.1 hm
+        obtain ⟨_, hmS, hmμ⟩ := mem_filter.1 hm
         have hmq : q ≠ m := fun h => hqμ (h ▸ hmμ)
         have h2 := hS2 l0 hl0
         exact hDout m hmS (by omega) (by
           rw [removeBall_of_ne x hmq]
           exact hxq)
-      have h3 := Finset.sum_le_sum h1
-      have h4 := Finset.sum_le_sum h2
+      have h3 := sum_le_sum h1
+      have h4 := sum_le_sum h2
       have h5 : ∑ j ∈ S.filter (fun l => x l = x l0),
-            ∑ m ∈ Finset.univ.filter (fun m => m ∉ S ∧ x m = x l0), (W x j q - W x j m) +
-          ∑ m ∈ Finset.univ.filter (fun m => m ∉ S ∧ x m = x l0),
+            ∑ m ∈ univ.filter (fun m => m ∉ S ∧ x m = x l0), (W x j q - W x j m) +
+          ∑ m ∈ univ.filter (fun m => m ∉ S ∧ x m = x l0),
             ∑ j ∈ S.filter (fun l => x l = x l0), (W x m j - W x m q) = 0 := by
-        rw [Finset.sum_comm (s := Finset.univ.filter (fun m => m ∉ S ∧ x m = x l0)),
-          ← Finset.sum_add_distrib]
-        apply Finset.sum_eq_zero
+        rw [sum_comm (s := univ.filter (fun m => m ∉ S ∧ x m = x l0)),
+          ← sum_add_distrib]
+        apply sum_eq_zero
         intro j hj
-        rw [← Finset.sum_add_distrib]
-        apply Finset.sum_eq_zero
+        rw [← sum_add_distrib]
+        apply sum_eq_zero
         intro m hm
-        obtain ⟨hjS, hjμ⟩ := Finset.mem_filter.1 hj
-        obtain ⟨_, _, hmμ⟩ := Finset.mem_filter.1 hm
+        obtain ⟨hjS, hjμ⟩ := mem_filter.1 hj
+        obtain ⟨_, _, hmμ⟩ := mem_filter.1 hm
         have hqj : q ≠ j := fun h => hqS (h ▸ hjS)
         have hqm : q ≠ m := fun h => hqμ (h ▸ hmμ)
         rw [W_swap_other x (hjμ.trans hmμ.symm) hqj hqm, W_comm x m j]
@@ -592,13 +580,13 @@ theorem key : ∀ n : ℕ, ∀ x : Fin M → ℕ, ∑ i, x i = n →
     have htwo : ∀ l ∈ S, 2 ≤ x l → 1 + W x q l ≤ expRemoved (removeBall x l) := by
       intro l hl h2
       have hlq : l ≠ q := fun h => hqS (h ▸ hl)
-      have h := IH l (by omega) ((occupied x).erase q) q (Finset.notMem_erase q _)
+      have h := IH l (by omega) ((occupied x).erase q) q (notMem_erase q _)
         (by
           rw [removeBall_of_ne x (Ne.symm hlq)]
           exact hxq)
         (by
           intro l' hl' m hm
-          obtain ⟨_, hl'O⟩ := Finset.mem_erase.1 hl'
+          obtain ⟨_, hl'O⟩ := mem_erase.1 hl'
           have hl'pos : 0 < x l' := (mem_occupied x l').1 hl'O
           have h3 : 1 ≤ removeBall x l l' := by
             by_cases e : l' = l
@@ -612,16 +600,16 @@ theorem key : ∀ n : ℕ, ∀ x : Fin M → ℕ, ∑ i, x i = n →
             by_cases e : m = q
             · subst e
               omega
-            · have h6 : m ∉ occupied x := fun h => hm (Finset.mem_erase.2 ⟨e, h⟩)
+            · have h6 : m ∉ occupied x := fun h => hm (mem_erase.2 ⟨e, h⟩)
               have h7 : ¬ 0 < x m := fun h => h6 ((mem_occupied x m).2 h)
               omega
           omega)
       have hc : ((occupied x).card : ℚ) = ((occupied x).erase q).card + 1 := by
-        rw [← Finset.card_erase_add_one hqO]
+        rw [← card_erase_add_one hqO]
         push_cast
         ring
       have hs : ∑ j ∈ occupied x, W x l j = W x l q + ∑ j ∈ (occupied x).erase q, W x l j :=
-        (Finset.add_sum_erase _ (fun j => W x l j) hqO).symm
+        (add_sum_erase _ (fun j => W x l j) hqO).symm
       rw [V_removeBall x l h2 hK, W_comm x q l]
       have h8 : W x l q ≤ (∑ j ∈ occupied x, W x l j) / ((occupied x).card : ℚ) := by
         rw [le_div_iff₀ hKpos, hs, hc]
@@ -630,25 +618,25 @@ theorem key : ∀ n : ℕ, ∀ x : Fin M → ℕ, ∑ i, x i = n →
         rw [hr]
         linarith
       linarith
-    have hsplit := Finset.sum_filter_add_sum_filter_not S (fun l => 2 ≤ x l)
+    have hsplit := sum_filter_add_sum_filter_not S (fun l => 2 ≤ x l)
       (fun l => expRemoved (removeBall x l))
-    have hcard := Finset.card_filter_add_card_filter_not (s := S) (fun l => 2 ≤ x l)
+    have hcard := card_filter_add_card_filter_not (s := S) (fun l => 2 ≤ x l)
     have e1 : ∑ l ∈ S.filter (fun l => ¬ 2 ≤ x l), expRemoved (removeBall x l) =
         ((S.filter (fun l => ¬ 2 ≤ x l)).card : ℚ) * expRemoved (removeBall x q) := by
-      rw [Finset.sum_congr rfl (fun l hl =>
-        hone l (Finset.mem_filter.1 hl).1 (Finset.mem_filter.1 hl).2), Finset.sum_const,
+      rw [sum_congr rfl (fun l hl =>
+        hone l (mem_filter.1 hl).1 (mem_filter.1 hl).2), sum_const,
         nsmul_eq_mul]
     have e2 : ((S.filter (fun l => 2 ≤ x l)).card : ℚ) + ∑ l ∈ S.filter (fun l => 2 ≤ x l), W x q l ≤
         ∑ l ∈ S.filter (fun l => 2 ≤ x l), expRemoved (removeBall x l) := by
-      have h := Finset.sum_le_sum (s := S.filter (fun l => 2 ≤ x l)) (fun l hl =>
-        htwo l (Finset.mem_filter.1 hl).1 (Finset.mem_filter.1 hl).2)
-      rw [Finset.sum_add_distrib, Finset.sum_const, nsmul_eq_mul, mul_one] at h
+      have h := sum_le_sum (s := S.filter (fun l => 2 ≤ x l)) (fun l hl =>
+        htwo l (mem_filter.1 hl).1 (mem_filter.1 hl).2)
+      rw [sum_add_distrib, sum_const, nsmul_eq_mul, mul_one] at h
       exact h
     -- The allocation `removeBall x q`, where the box `q` is empty.
     have e3 : ((S.filter (fun l => 2 ≤ x l)).card : ℚ) * expRemoved (removeBall x q) ≤
         ((S.filter (fun l => 2 ≤ x l)).card : ℚ) + ∑ l ∈ S.filter (fun l => 2 ≤ x l), W x q l := by
       have hnn : 0 ≤ ∑ l ∈ S.filter (fun l => 2 ≤ x l), W x q l :=
-        Finset.sum_nonneg (fun l _ => V_nonneg _)
+        sum_nonneg (fun l _ => V_nonneg _)
       by_cases hcy : (occupied (removeBall x q)).card ≤ 1
       · have h0 : expRemoved (removeBall x q) = 0 := by rw [V_rec, if_pos hcy]
         rw [h0, mul_zero]
@@ -662,7 +650,7 @@ theorem key : ∀ n : ℕ, ∀ x : Fin M → ℕ, ∑ i, x i = n →
           exact_mod_cast (by omega : 0 < (occupied (removeBall x q)).card)
         have hsub : S.filter (fun l => 2 ≤ x l) ⊆ occupied (removeBall x q) := by
           intro l hl
-          obtain ⟨hlS, hl2⟩ := Finset.mem_filter.1 hl
+          obtain ⟨hlS, hl2⟩ := mem_filter.1 hl
           have hlq : l ≠ q := fun h => hqS (h ▸ hlS)
           rw [mem_occupied, removeBall_of_ne x hlq]
           omega
@@ -670,24 +658,24 @@ theorem key : ∀ n : ℕ, ∀ x : Fin M → ℕ, ∑ i, x i = n →
             ((S.filter (fun l => 2 ≤ x l)).card : ℚ) * W x q j ≤
               ∑ l ∈ S.filter (fun l => 2 ≤ x l), W x q l := by
           intro j hj
-          obtain ⟨hjO, hjS2⟩ := Finset.mem_sdiff.1 hj
+          obtain ⟨hjO, hjS2⟩ := mem_sdiff.1 hj
           refine IH q hxq _ j hjS2 ((mem_occupied _ j).1 hjO) ?_
           intro l hl m hm
-          obtain ⟨hlS, hl2⟩ := Finset.mem_filter.1 hl
+          obtain ⟨hlS, hl2⟩ := mem_filter.1 hl
           have hlq : l ≠ q := fun h => hqS (h ▸ hlS)
           rw [removeBall_of_ne x hlq]
           have h1 := removeBall_le x q m
           by_cases hmS : m ∈ S
-          · have : ¬ 2 ≤ x m := fun h => hm (Finset.mem_filter.2 ⟨hmS, h⟩)
+          · have : ¬ 2 ≤ x m := fun h => hm (mem_filter.2 ⟨hmS, h⟩)
             omega
           · have := htop l hlS m hmS
             omega
-        have hsum := Finset.sum_le_sum hj
-        rw [Finset.sum_const, nsmul_eq_mul, ← Finset.mul_sum] at hsum
-        have hsd := Finset.sum_sdiff hsub (f := fun j => W x q j)
+        have hsum := sum_le_sum hj
+        rw [sum_const, nsmul_eq_mul, ← mul_sum] at hsum
+        have hsd := sum_sdiff hsub (f := fun j => W x q j)
         have hcd : ((occupied (removeBall x q) \ S.filter (fun l => 2 ≤ x l)).card : ℚ) =
             ((occupied (removeBall x q)).card : ℚ) - ((S.filter (fun l => 2 ≤ x l)).card : ℚ) := by
-          rw [Finset.card_sdiff_of_subset hsub, Nat.cast_sub (Finset.card_le_card hsub)]
+          rw [card_sdiff_of_subset hsub, Nat.cast_sub (card_le_card hsub)]
         rw [hcd] at hsum
         rw [hVy, mul_add, mul_one, ← mul_div_assoc]
         have h9 : ((S.filter (fun l => 2 ≤ x l)).card : ℚ) *
@@ -737,7 +725,7 @@ theorem robin (x : Fin M → ℕ) (i j : Fin M) (hmax : ∀ m, x m ≤ x i) (hij
     (by simpa using Ne.symm hne) (by simp)
     (by
       intro l hl m hm
-      rw [Finset.mem_singleton] at hl
+      rw [mem_singleton] at hl
       subst hl
       rw [Function.update_of_ne hne]
       by_cases hmj : m = j
@@ -745,7 +733,7 @@ theorem robin (x : Fin M → ℕ) (i j : Fin M) (hmax : ∀ m, x m ≤ x i) (hij
         simpa using hij
       · rw [Function.update_of_ne hmj]
         exact hmax m)
-  rw [hwj, Finset.card_singleton, Finset.sum_singleton, hwi] at h
+  rw [hwj, card_singleton, sum_singleton, hwi] at h
   simpa using h
 
 /-- Every allocation is at most as good as a balanced allocation with the same number of balls.
@@ -766,36 +754,36 @@ theorem le_balanced (b : Fin M → ℕ) (hbal : Balanced b) : ∀ d : ℕ, ∀ x
         by_contra hcon
         exact hne (funext fun k => not_not.1 fun h => hcon ⟨k, h⟩)
       have : ∑ k, x k < ∑ k, b k :=
-        Finset.sum_lt_sum (fun k _ => hle k) ⟨i, Finset.mem_univ i, lt_of_le_of_ne (hle i) hi⟩
+        sum_lt_sum (fun k _ => hle k) ⟨i, mem_univ i, lt_of_le_of_ne (hle i) hi⟩
       omega
     rw [hxb]
   | succ d ih =>
     intro x hsum hd
     -- a box with too many balls exists
-    have hE : (Finset.univ.filter (fun k => b k < x k)).Nonempty := by
+    have hE : (univ.filter (fun k => b k < x k)).Nonempty := by
       by_contra hcon
-      rw [Finset.not_nonempty_iff_eq_empty] at hcon
+      rw [not_nonempty_iff_eq_empty] at hcon
       have hz : ∑ k, (x k - b k) = 0 := by
-        apply Finset.sum_eq_zero
+        apply sum_eq_zero
         intro k _
-        have : k ∉ Finset.univ.filter (fun k => b k < x k) := by
+        have : k ∉ univ.filter (fun k => b k < x k) := by
           rw [hcon]
-          exact Finset.notMem_empty k
-        have : ¬ b k < x k := fun h => this (Finset.mem_filter.2 ⟨Finset.mem_univ k, h⟩)
+          exact notMem_empty k
+        have : ¬ b k < x k := fun h => this (mem_filter.2 ⟨mem_univ k, h⟩)
         omega
       omega
-    obtain ⟨i, hiE, himax⟩ := Finset.exists_max_image _ x hE
-    have hi : b i < x i := (Finset.mem_filter.1 hiE).2
+    obtain ⟨i, hiE, himax⟩ := exists_max_image _ x hE
+    have hi : b i < x i := (mem_filter.1 hiE).2
     -- a box with too few balls exists
     obtain ⟨j, hj⟩ : ∃ j, x j < b j := by
       by_contra hcon
       have : ∑ k, b k < ∑ k, x k :=
-        Finset.sum_lt_sum (fun k _ => not_lt.1 fun h => hcon ⟨k, h⟩) ⟨i, Finset.mem_univ i, hi⟩
+        sum_lt_sum (fun k _ => not_lt.1 fun h => hcon ⟨k, h⟩) ⟨i, mem_univ i, hi⟩
       omega
     have hmax : ∀ m, x m ≤ x i := by
       intro m
       by_cases hm : b m < x m
-      · exact himax m (Finset.mem_filter.2 ⟨Finset.mem_univ m, hm⟩)
+      · exact himax m (mem_filter.2 ⟨mem_univ m, hm⟩)
       · have := hbal m i
         omega
     have hij : x j + 1 ≤ x i := by
@@ -830,7 +818,7 @@ theorem le_balanced (b : Fin M → ℕ) (hbal : Balanced b) : ∀ d : ℕ, ∀ x
       have h3 := sum_update_add (fun k => x k - b k) i (x i - b i - 1)
       have h4 : ∑ k, (Function.update (Function.update x i (x i - 1)) j (x j + 1) k - b k) =
           ∑ k, Function.update (fun k => x k - b k) i (x i - b i - 1) k :=
-        Finset.sum_congr rfl (fun k _ => congrFun hfun k)
+        sum_congr rfl (fun k _ => congrFun hfun k)
       rw [h4]
       omega
 

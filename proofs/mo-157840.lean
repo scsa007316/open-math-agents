@@ -1,21 +1,17 @@
 import OMAStatements.S_mo_157840
 import Mathlib
 
-
 namespace X157
 open SimpleGraph OMA.S_mo_157840
 
 theorem not_adj_34 (len : TreeEdge 2 → ℕ) :
     ¬ (subdivision 2 len).Adj (Sum.inl ⟨3, by decide⟩) (Sum.inl ⟨4, by decide⟩) := by
   intro h
-  simp only [subdivision, SimpleGraph.fromRel_adj, forward] at h
-  obtain ⟨_, h | h⟩ := h
-  · obtain ⟨e, _, h1, h2⟩ := h
+  simp only [subdivision, fromRel_adj, forward] at h
+  obtain ⟨_, h | h⟩ := h <;> (
+    obtain ⟨e, _, h1, h2⟩ := h
     have : e.val < 6 := Nat.lt_of_lt_of_le e.isLt (by norm_num)
-    omega
-  · obtain ⟨e, _, h1, h2⟩ := h
-    have : e.val < 6 := Nat.lt_of_lt_of_le e.isLt (by norm_num)
-    omega
+    omega)
 
 noncomputable def next (len : TreeEdge 2 → ℕ) (e : TreeEdge 2) (he : e.val + 1 < 7) :
     Vertex 2 len :=
@@ -25,9 +21,9 @@ theorem adj_next (len : TreeEdge 2 → ℕ) (e : TreeEdge 2) (he : e.val + 1 < 7
     (subdivision 2 len).Adj (Sum.inl ⟨e.val / 2, hp⟩) (next len e he) := by
   unfold next
   split_ifs with h
-  · simp only [subdivision, SimpleGraph.fromRel_adj, forward]
+  · simp only [subdivision, fromRel_adj, forward]
     refine ⟨by simp; omega, Or.inl ⟨e, h, rfl, rfl⟩⟩
-  · simp only [subdivision, SimpleGraph.fromRel_adj, forward]
+  · simp only [subdivision, fromRel_adj, forward]
     exact ⟨by simp, Or.inl (by simp)⟩
 
 end X157

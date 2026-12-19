@@ -1,4 +1,6 @@
 import OMAStatements.S_mo_327211
+open Set
+open Finsupp
 
 namespace OMA.P_mo_327211
 
@@ -8,7 +10,7 @@ noncomputable section
 abbrev P := MvPolynomial (Fin 4) ℤ
 
 def e (a b c d : ℕ) : Fin 4 →₀ ℕ :=
-  Finsupp.single 0 a + Finsupp.single 1 b + Finsupp.single 2 c + Finsupp.single 3 d
+  single 0 a + single 1 b + single 2 c + single 3 d
 
 def m (a b c d : ℕ) : P := monomial (e a b c d) 1
 
@@ -17,7 +19,7 @@ theorem m_eq (a b c d : ℕ) :
   simp only [m, X_pow_eq_monomial, monomial_mul, mul_one, e]
 
 theorem e_deg (a b c d : ℕ) : (e a b c d).degree = a + b + c + d := by
-  simp only [e, map_add, Finsupp.degree_single]
+  simp only [e, map_add, degree_single]
 
 def leftExp : Fin 3 → Fin 4 →₀ ℕ := ![e 0 0 3 0, e 0 0 3 0, e 0 0 1 2]
 def rightExp : Fin 3 → Fin 4 →₀ ℕ := ![e 0 1 2 0, e 3 0 0 0, e 1 2 0 0]
@@ -32,37 +34,37 @@ theorem componentSum_gen (p : P) (i : Fin 3) : componentSum (p * generator i) = 
   fin_cases i
   · change componentSum (p * (m 0 0 3 0 - m 0 1 2 0)) = 0
     simp only [componentSum, m, mul_sub, coeff_sub, coeff_mul_monomial', mul_one,
-      if_neg (show ¬ e 0 0 3 0 ≤ e 2 2 1 1 by intro h; have hi := h (2 : Fin 4); norm_num [e, Finsupp.single_apply, Fin.ext_iff] at hi),
-      if_neg (show ¬ e 0 1 2 0 ≤ e 2 2 1 1 by intro h; have hi := h (2 : Fin 4); norm_num [e, Finsupp.single_apply, Fin.ext_iff] at hi),
-      if_neg (show ¬ e 0 0 3 0 ≤ e 1 0 2 3 by intro h; have hi := h (2 : Fin 4); norm_num [e, Finsupp.single_apply, Fin.ext_iff] at hi),
-      if_neg (show ¬ e 0 1 2 0 ≤ e 1 0 2 3 by intro h; have hi := h (1 : Fin 4); norm_num [e, Finsupp.single_apply, Fin.ext_iff] at hi), sub_zero, add_zero, Int.reduceSub, Int.reduceAdd]
+      if_neg (show ¬ e 0 0 3 0 ≤ e 2 2 1 1 by intro h; have hi := h (2 : Fin 4); norm_num [e, single_apply, Fin.ext_iff] at hi),
+      if_neg (show ¬ e 0 1 2 0 ≤ e 2 2 1 1 by intro h; have hi := h (2 : Fin 4); norm_num [e, single_apply, Fin.ext_iff] at hi),
+      if_neg (show ¬ e 0 0 3 0 ≤ e 1 0 2 3 by intro h; have hi := h (2 : Fin 4); norm_num [e, single_apply, Fin.ext_iff] at hi),
+      if_neg (show ¬ e 0 1 2 0 ≤ e 1 0 2 3 by intro h; have hi := h (1 : Fin 4); norm_num [e, single_apply, Fin.ext_iff] at hi), sub_zero, add_zero, Int.reduceSub, Int.reduceAdd]
   · change componentSum (p * (m 0 0 3 0 - m 3 0 0 0)) = 0
     simp only [componentSum, m, mul_sub, coeff_sub, coeff_mul_monomial', mul_one,
-      if_neg (show ¬ e 0 0 3 0 ≤ e 2 2 1 1 by intro h; have hi := h (2 : Fin 4); norm_num [e, Finsupp.single_apply, Fin.ext_iff] at hi),
-      if_neg (show ¬ e 3 0 0 0 ≤ e 2 2 1 1 by intro h; have hi := h (0 : Fin 4); norm_num [e, Finsupp.single_apply, Fin.ext_iff] at hi),
-      if_neg (show ¬ e 0 0 3 0 ≤ e 1 0 2 3 by intro h; have hi := h (2 : Fin 4); norm_num [e, Finsupp.single_apply, Fin.ext_iff] at hi),
-      if_neg (show ¬ e 3 0 0 0 ≤ e 1 0 2 3 by intro h; have hi := h (0 : Fin 4); norm_num [e, Finsupp.single_apply, Fin.ext_iff] at hi), sub_zero, add_zero, Int.reduceSub, Int.reduceAdd]
+      if_neg (show ¬ e 0 0 3 0 ≤ e 2 2 1 1 by intro h; have hi := h (2 : Fin 4); norm_num [e, single_apply, Fin.ext_iff] at hi),
+      if_neg (show ¬ e 3 0 0 0 ≤ e 2 2 1 1 by intro h; have hi := h (0 : Fin 4); norm_num [e, single_apply, Fin.ext_iff] at hi),
+      if_neg (show ¬ e 0 0 3 0 ≤ e 1 0 2 3 by intro h; have hi := h (2 : Fin 4); norm_num [e, single_apply, Fin.ext_iff] at hi),
+      if_neg (show ¬ e 3 0 0 0 ≤ e 1 0 2 3 by intro h; have hi := h (0 : Fin 4); norm_num [e, single_apply, Fin.ext_iff] at hi), sub_zero, add_zero, Int.reduceSub, Int.reduceAdd]
   · change componentSum (p * (m 0 0 1 2 - m 1 2 0 0)) = 0
     simp only [componentSum, m, mul_sub, coeff_sub, coeff_mul_monomial', mul_one,
-      if_neg (show ¬ e 0 0 1 2 ≤ e 2 2 1 1 by intro h; have hi := h (3 : Fin 4); norm_num [e, Finsupp.single_apply, Fin.ext_iff] at hi),
-      if_pos (show e 1 2 0 0 ≤ e 2 2 1 1 by intro j; fin_cases j <;> norm_num [e, Finsupp.single_apply, Fin.ext_iff]),
-      if_pos (show e 0 0 1 2 ≤ e 1 0 2 3 by intro j; fin_cases j <;> norm_num [e, Finsupp.single_apply, Fin.ext_iff]),
-      if_neg (show ¬ e 1 2 0 0 ≤ e 1 0 2 3 by intro h; have hi := h (1 : Fin 4); norm_num [e, Finsupp.single_apply, Fin.ext_iff] at hi),
+      if_neg (show ¬ e 0 0 1 2 ≤ e 2 2 1 1 by intro h; have hi := h (3 : Fin 4); norm_num [e, single_apply, Fin.ext_iff] at hi),
+      if_pos (show e 1 2 0 0 ≤ e 2 2 1 1 by intro j; fin_cases j <;> norm_num [e, single_apply, Fin.ext_iff]),
+      if_pos (show e 0 0 1 2 ≤ e 1 0 2 3 by intro j; fin_cases j <;> norm_num [e, single_apply, Fin.ext_iff]),
+      if_neg (show ¬ e 1 2 0 0 ≤ e 1 0 2 3 by intro h; have hi := h (1 : Fin 4); norm_num [e, single_apply, Fin.ext_iff] at hi),
       show e 2 2 1 1 - e 1 2 0 0 = e 1 0 1 1 by
         ext j
-        fin_cases j <;> norm_num [e, Finsupp.single_apply, Fin.ext_iff, Finsupp.tsub_apply],
+        fin_cases j <;> norm_num [e, single_apply, Fin.ext_iff, tsub_apply],
       show e 1 0 2 3 - e 0 0 1 2 = e 1 0 1 1 by
         ext j
-        fin_cases j <;> norm_num [e, Finsupp.single_apply, Fin.ext_iff, Finsupp.tsub_apply],
+        fin_cases j <;> norm_num [e, single_apply, Fin.ext_iff, tsub_apply],
       zero_sub, sub_zero, neg_add_cancel]
 
 theorem componentSum_target : componentSum target = 1 := by
   simp only [componentSum, target, m, coeff_sub, coeff_monomial, if_true,
-    if_neg (show e 2 1 2 1 ≠ e 2 2 1 1 by intro h; have hi := congrArg (fun f : Fin 4 →₀ ℕ => f 1) h; norm_num [e, Finsupp.single_apply, Fin.ext_iff] at hi),
-    if_neg (show e 2 2 1 1 ≠ e 1 0 2 3 by intro h; have hi := congrArg (fun f : Fin 4 →₀ ℕ => f 0) h; norm_num [e, Finsupp.single_apply, Fin.ext_iff] at hi),
-    if_neg (show e 2 1 2 1 ≠ e 1 0 2 3 by intro h; have hi := congrArg (fun f : Fin 4 →₀ ℕ => f 0) h; norm_num [e, Finsupp.single_apply, Fin.ext_iff] at hi), sub_zero, add_zero, Int.reduceSub, Int.reduceAdd]
+    if_neg (show e 2 1 2 1 ≠ e 2 2 1 1 by intro h; have hi := congrArg (fun f : Fin 4 →₀ ℕ => f 1) h; norm_num [e, single_apply, Fin.ext_iff] at hi),
+    if_neg (show e 2 2 1 1 ≠ e 1 0 2 3 by intro h; have hi := congrArg (fun f : Fin 4 →₀ ℕ => f 0) h; norm_num [e, single_apply, Fin.ext_iff] at hi),
+    if_neg (show e 2 1 2 1 ≠ e 1 0 2 3 by intro h; have hi := congrArg (fun f : Fin 4 →₀ ℕ => f 0) h; norm_num [e, single_apply, Fin.ext_iff] at hi), sub_zero, add_zero, Int.reduceSub, Int.reduceAdd]
 
-theorem target_not_mem : target ∉ Ideal.span (Set.range generator) := by
+theorem target_not_mem : target ∉ Ideal.span (range generator) := by
   let K : Ideal P :=
     { carrier := {f | ∀ p : P, componentSum (p * f) = 0}
       zero_mem' := by intro p; simp [componentSum]
@@ -81,7 +83,7 @@ theorem target_not_mem : target ∉ Ideal.span (Set.range generator) := by
         change componentSum (p * (r * f)) = 0
         rw [← mul_assoc]
         exact hf (p * r) }
-  have leK : Ideal.span (Set.range generator) ≤ K := by
+  have leK : Ideal.span (range generator) ≤ K := by
     apply Ideal.span_le.mpr
     rintro _ ⟨i, rfl⟩ p
     exact componentSum_gen p i
@@ -92,8 +94,8 @@ theorem target_not_mem : target ∉ Ideal.span (Set.range generator) := by
   rw [one_mul, componentSum_target] at h1
   exact one_ne_zero h1
 
-theorem x_mul_target_mem (i : Fin 4) : X i * target ∈ Ideal.span (Set.range generator) := by
-  let I : Ideal P := Ideal.span (Set.range generator)
+theorem x_mul_target_mem (i : Fin 4) : X i * target ∈ Ideal.span (range generator) := by
+  let I : Ideal P := Ideal.span (range generator)
   have h0 : generator 0 ∈ I := Ideal.subset_span ⟨_, rfl⟩
   have h1 : generator 1 ∈ I := Ideal.subset_span ⟨_, rfl⟩
   have h2 : generator 2 ∈ I := Ideal.subset_span ⟨_, rfl⟩
@@ -127,15 +129,9 @@ theorem x_mul_target_mem (i : Fin 4) : X i * target ∈ Ideal.span (Set.range ge
         (I.mul_mem_left _ h0)) (I.mul_mem_left _ h1))
       (I.mul_mem_left _ h2)
 
-/-- The same witness belongs to the saturation by the product of all four variables. -/
-theorem product_mul_target_mem :
-    (∏ i : Fin 4, (X i : P)) * target ∈ Ideal.span (Set.range generator) := by
-  rw [Fin.prod_univ_succ, mul_comm (X (0 : Fin 4)), mul_assoc]
-  exact Ideal.mul_mem_left _ _ (x_mul_target_mem 0)
-
 theorem saturated_target :
-    ∀ s ∈ Ideal.span (Set.range (X : Fin 4 → P)), s * target ∈ Ideal.span (Set.range generator) := by
-  let I : Ideal P := Ideal.span (Set.range generator)
+    ∀ s ∈ Ideal.span (range (X : Fin 4 → P)), s * target ∈ Ideal.span (range generator) := by
+  let I : Ideal P := Ideal.span (range generator)
   let K : Ideal P :=
     { carrier := {s | s * target ∈ I}
       zero_mem' := by change (0 : P) * target ∈ I; simp
@@ -149,7 +145,7 @@ theorem saturated_target :
         change (r * s) * target ∈ I
         rw [mul_assoc]
         exact I.mul_mem_left r hs }
-  have h : Ideal.span (Set.range (X : Fin 4 → P)) ≤ K := by
+  have h : Ideal.span (range (X : Fin 4 → P)) ≤ K := by
     apply Ideal.span_le.mpr
     rintro _ ⟨i, rfl⟩
     exact x_mul_target_mem i
@@ -166,8 +162,8 @@ theorem counterexample : ¬ (type_of% @OMA.S_mo_327211.main) := by
     have hb : (m 2 1 2 1).IsHomogeneous 6 := isHomogeneous_monomial _ (by simp [e_deg])
     exact ha.sub hb
   · refine ⟨1, ?_⟩
-    change ∀ s ∈ (Ideal.span (Set.range (X : Fin 4 → P))) ^ 1,
-      s * target ∈ Ideal.span (Set.range generator)
+    change ∀ s ∈ (Ideal.span (range (X : Fin 4 → P))) ^ 1,
+      s * target ∈ Ideal.span (range generator)
     simpa only [pow_one] using saturated_target
 
 end

@@ -1,6 +1,5 @@
 import OMAReductions.R_arxiv_1905_02856_R2
 
--- Credit: @longvvy
 
 open Finset
 
@@ -19,15 +18,13 @@ private lemma update_quad_le {V : Type} [DecidableEq V] (E : Finset (V × V))
       ∑ e ∈ E, Function.update z v x e.1 * Function.update z v x e.2 = A * x + C := by
     intro x
     dsimp only [A, C]
-    rw [Finset.sum_mul, ← Finset.sum_add_distrib]
-    refine Finset.sum_congr rfl fun e he => ?_
+    rw [sum_mul, ← sum_add_distrib]
+    refine sum_congr rfl fun e he => ?_
     have hne : e.1 ≠ e.2 := hloop e he
     by_cases h1 : e.1 = v
     · have h2 : e.2 ≠ v := fun h => hne (h1.trans h.symm)
       simp [h1, h2, Function.update_of_ne, mul_comm]
-    · by_cases h2 : e.2 = v
-      · simp [h1, h2, Function.update_of_ne]
-      · simp [h1, h2, Function.update_of_ne]
+    · by_cases h2 : e.2 = v <;> simp [h1, h2, Function.update_of_ne]
   have hbase : ∑ e ∈ E, z e.1 * z e.2 = A * z v + C := by
     simpa [Function.update_eq_self] using heval (z v)
   have hbounds := abs_le.mp hv
@@ -58,7 +55,7 @@ theorem OMA.solution : OMA.R_arxiv_1905_02856_R2.H2 := by
       obtain ⟨c, hc, hcsum⟩ := update_quad_le E hloop w v (hwb v)
       refine ⟨Function.update w v c, ?_, ?_, hcsum.trans hwsum⟩
       · intro i hi
-        rcases Finset.mem_insert.mp hi with rfl | hiS
+        rcases mem_insert.mp hi with rfl | hiS
         · simpa using hc
         · have hne : i ≠ v := fun h => hvS (h ▸ hiS)
           simpa [Function.update_of_ne hne] using hwS i hiS
@@ -67,12 +64,12 @@ theorem OMA.solution : OMA.R_arxiv_1905_02856_R2.H2 := by
         · subst hiv
           rcases hc with rfl | rfl <;> norm_num
         · simpa [Function.update_of_ne hiv] using hwb i
-  obtain ⟨w, hw_corner, _, hw_le⟩ := hstep Finset.univ
+  obtain ⟨w, hw_corner, _, hw_le⟩ := hstep univ
   let side : V → Bool := fun i => decide (w i = 2)
   refine ⟨side, ?_⟩
   have hval : ∀ i, w i = if side i then (2 : ℝ) else -2 := by
     intro i
-    rcases hw_corner i (Finset.mem_univ i) with h2 | hm2
+    rcases hw_corner i (mem_univ i) with h2 | hm2
     · simp [side, h2]
     · simp [side, hm2]
   have hsum_eq : ∑ e ∈ E, w e.1 * w e.2 =
@@ -82,7 +79,7 @@ theorem OMA.solution : OMA.R_arxiv_1905_02856_R2.H2 := by
       intro e _
       rw [hval e.1, hval e.2]
       cases side e.1 <;> cases side e.2 <;> norm_num
-    rw [Finset.sum_congr rfl hterm, Finset.sum_sub_distrib, Finset.sum_const, nsmul_eq_mul,
-      Finset.sum_ite, Finset.sum_const_zero, add_zero, Finset.sum_const, nsmul_eq_mul]
+    rw [sum_congr rfl hterm, sum_sub_distrib, sum_const, nsmul_eq_mul,
+      sum_ite, sum_const_zero, add_zero, sum_const, nsmul_eq_mul]
     ring
   linarith
