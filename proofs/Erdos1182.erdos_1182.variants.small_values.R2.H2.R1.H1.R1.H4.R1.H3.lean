@@ -1,4 +1,11 @@
 import OMAReductions.R_Erdos1182_erdos_1182_variants_small_values_R2_H2_R1_H1_R1_H4_R1
+open Bool (and_eq_true not_eq_true' or_eq_true true_xor)
+open List (all_eq_true getD_eq_getElem getElem_mem mem_range range)
+open Nat (testBit_and testBit_lt_two_pow testBit_or testBit_shiftLeft testBit_two_pow testBit_xor)
+set_option maxHeartbeats 0 in
+section
+set_option maxRecDepth 100000 in
+section
 
 namespace E1182BP
 
@@ -36,13 +43,13 @@ theorem testBit_ind : ∀ k t s, s < 2 ^ k → t < k → (ind k t).testBit s = s
     by_cases hlow : s < 2 ^ k
     · split
       · subst t
-        rw [Nat.testBit_shiftLeft]
+        rw [testBit_shiftLeft]
         simp only [ge_iff_le]
         have : ¬ 2 ^ k ≤ s := by omega
         simp only [this, decide_false, Bool.false_and]
-        exact (Nat.testBit_lt_two_pow hlow).symm
+        exact (testBit_lt_two_pow hlow).symm
       · rename_i htk
-        rw [Nat.testBit_or, Nat.testBit_shiftLeft, testBit_ind k t s hlow (by omega)]
+        rw [testBit_or, testBit_shiftLeft, testBit_ind k t s hlow (by omega)]
         have : ¬ 2 ^ k ≤ s := by omega
         simp [this]
     · have hge : 2 ^ k ≤ s := by omega
@@ -50,12 +57,12 @@ theorem testBit_ind : ∀ k t s, s < 2 ^ k → t < k → (ind k t).testBit s = s
       have hr : r < 2 ^ k := by rw [pow_succ] at hs; omega
       split
       · subst t
-        rw [Nat.testBit_shiftLeft, Nat.testBit_two_pow_add_eq]
-        simp [testBit_full, hr, Nat.testBit_lt_two_pow hr]
+        rw [testBit_shiftLeft, Nat.testBit_two_pow_add_eq]
+        simp [testBit_full, hr, testBit_lt_two_pow hr]
       · rename_i htk
-        rw [Nat.testBit_or, Nat.testBit_shiftLeft, Nat.testBit_two_pow_add_gt (by omega)]
+        rw [testBit_or, testBit_shiftLeft, Nat.testBit_two_pow_add_gt (by omega)]
         have h1 : (ind k t).testBit (2 ^ k + r) = false := by
-          apply Nat.testBit_lt_two_pow
+          apply testBit_lt_two_pow
           calc ind k t < 2 ^ 2 ^ k := ind_lt k t
             _ ≤ 2 ^ (2 ^ k + r) := Nat.pow_le_pow_right (by norm_num) (by omega)
         simp [h1, testBit_ind k t r hr (by omega)]
@@ -74,7 +81,7 @@ def adjE (p k x y : ℕ) : ℕ :=
   if x = y then 0 else if x = 0 then ind k (y - 1) else if y = 0 then ind k (x - 1)
   else if edge p (x - 1) (y - 1) then full k ^^^ (ind k (x - 1) &&& ind k (y - 1)) else 0
 
-theorem testBit_adjE (p k x y s : ℕ) (hs : s < 2 ^ k) (hx : x ≤ k) (hy : y ≤ k) :
+theorem testBit_adjE (p k x y s : ℕ) (hs : s < 2 ^ k) (hx : x ≤ k) (hy : y ≤ k := by omega) :
     (adjE p k x y).testBit s = ebit p s x y := by
   unfold adjE ebit
   by_cases hxy : x = y
@@ -92,32 +99,32 @@ theorem testBit_adjE (p k x y s : ℕ) (hs : s < 2 ^ k) (hx : x ≤ k) (hy : y �
   simp only [hxy, hx0, hy0, if_false]
   cases he : edge p (x - 1) (y - 1)
   · simp
-  · simp [Nat.testBit_xor, Nat.testBit_and, testBit_full, hs, testBit_ind k _ s hs hx1,
+  · simp [testBit_xor, testBit_and, testBit_full, hs, testBit_ind k _ s hs hx1,
       testBit_ind k _ s hs hy1]
 
 theorem testBit_foldr_or {α : Type*} (l : List α) (f : α → ℕ) (s : ℕ) :
     (l.foldr (fun a acc => f a ||| acc) 0).testBit s = true ↔ ∃ a ∈ l, (f a).testBit s = true := by
   induction l with
   | nil => simp
-  | cons a l ih => simp [Nat.testBit_or, ih]
+  | cons a l ih => simp [testBit_or, ih]
 
 theorem testBit_foldr_and {α : Type*} (l : List α) (f : α → ℕ) (s m : ℕ) :
     (l.foldr (fun a acc => f a &&& acc) m).testBit s = true ↔
       (∀ a ∈ l, (f a).testBit s = true) ∧ m.testBit s = true := by
   induction l with
   | nil => simp
-  | cons a l ih => simp [Nat.testBit_and, ih, and_assoc]
+  | cons a l ih => simp [testBit_and, ih, and_assoc]
 
 /-- Case 0: some old vertex `v` outside `s` with no neighbour in `s`. -/
 def c0 (p k : ℕ) : ℕ :=
-  (List.range k).foldr (fun v acc =>
-    (full k ^^^ (ind k v ||| (List.range k).foldr (fun u a => (if edge p u v then ind k u else 0) ||| a) 0))
+  (range k).foldr (fun v acc =>
+    (full k ^^^ (ind k v ||| (range k).foldr (fun u a => (if edge p u v then ind k u else 0) ||| a) 0))
       ||| acc) 0
 
 /-- Case 1: two distinct non-adjacent vertices with no common neighbour. -/
 def c1pair (p k x y : ℕ) : ℕ :=
   if x < y ∧ y ≤ k then (full k ^^^ adjE p k x y) &&&
-    (List.range (k + 1)).foldr (fun z a => (full k ^^^ (adjE p k x z &&& adjE p k y z)) &&& a) (full k)
+    (range (k + 1)).foldr (fun z a => (full k ^^^ (adjE p k x z &&& adjE p k y z)) &&& a) (full k)
   else 0
 
 /-- Case 1 over the supplied pairs. -/
@@ -133,12 +140,9 @@ def okPlace (k n : ℕ) (f : List ℕ) : Bool := f.length == n && f.Nodup && f.a
 def c2 (p k n : ℕ) (es : List (ℕ × ℕ)) (fs : List (List ℕ)) : ℕ :=
   fs.foldr (fun f a => (if okPlace k n f then c2one p k es f else 0) ||| a) 0
 
-
-
-
 /-! ### Fast isomorphism check: adjacency matrices packed in one number -/
 
-def prow (p k i : ℕ) : ℕ := (List.range k).foldr (fun j a => (if edge p i j then 2 ^ j else 0) ||| a) 0
+def prow (p k i : ℕ) : ℕ := (range k).foldr (fun j a => (if edge p i j then 2 ^ j else 0) ||| a) 0
 
 theorem testBit_prow (p k i j : ℕ) : (prow p k i).testBit j = (decide (j < k) && edge p i j) := by
   unfold prow
@@ -146,11 +150,11 @@ theorem testBit_prow (p k i j : ℕ) : (prow p k i).testBit j = (decide (j < k) 
   · rw [Bool.eq_false_iff]; intro hb
     obtain ⟨j', hj', hb'⟩ := (testBit_foldr_or _ _ _).mp hb
     by_cases he : edge p i j' = true
-    · simp only [he, if_true, Nat.testBit_two_pow, decide_eq_true_eq] at hb'
-      subst hb'; simp [List.mem_range.mp hj', he] at h
+    · simp only [he, if_true, testBit_two_pow, decide_eq_true_eq] at hb'
+      subst hb'; simp [mem_range.mp hj', he] at h
     · simp [he] at hb'
-  · simp only [Bool.and_eq_true, decide_eq_true_eq] at h
-    exact (testBit_foldr_or _ _ _).mpr ⟨j, List.mem_range.mpr h.1, by simp [h.2]⟩
+  · simp only [and_eq_true, decide_eq_true_eq] at h
+    exact (testBit_foldr_or _ _ _).mpr ⟨j, mem_range.mpr h.1, by simp [h.2]⟩
 
 /-- Row `x` of the extension by `s`, as a bitmask over vertices `0..k`. -/
 def erow (p k s x : ℕ) : ℕ :=
@@ -164,26 +168,26 @@ theorem testBit_erow (p k s x y : ℕ) (hx : x ≤ k) (hy : y ≤ k) :
   by_cases hx0 : x = 0
   · subst hx0
     by_cases hy0 : y = 0
-    · subst hy0; simp [Nat.testBit_shiftLeft]
+    · subst hy0; simp [testBit_shiftLeft]
     · have h1 : y - 1 < k := by omega
-      simp [Nat.testBit_shiftLeft, hy0, Nat.testBit_mod_two_pow, h1, show 1 ≤ y by omega, Ne.symm hy0]
+      simp [testBit_shiftLeft, hy0, Nat.testBit_mod_two_pow, h1, show 1 ≤ y by omega, Ne.symm hy0]
   by_cases hy0 : y = 0
   · subst hy0
-    by_cases hs : s.testBit (x - 1) <;> simp [hx0, hs, Nat.testBit_shiftLeft]
+    by_cases hs : s.testBit (x - 1) <;> simp [hx0, hs, testBit_shiftLeft]
   have hy1 : y - 1 < k := by omega
   have h1y : (1 : ℕ).testBit y = false := by
-    have h : (2 ^ 0 : ℕ).testBit y = decide (0 = y) := Nat.testBit_two_pow
+    have h : (2 ^ 0 : ℕ).testBit y = decide (0 = y) := testBit_two_pow
     simpa [show (0 : ℕ) ≠ y by omega] using h
   by_cases hs : s.testBit (x - 1)
   · simp only [hx0, if_false, hs, if_true, hy0]
-    rw [Nat.testBit_or, Nat.testBit_shiftLeft, Nat.testBit_xor, Nat.testBit_and, testBit_prow, h1y]
+    rw [testBit_or, testBit_shiftLeft, testBit_xor, testBit_and, testBit_prow, h1y]
     by_cases hxy : x = y
     · subst hxy; simp [edge, show 1 ≤ x by omega]
     · simp [hxy, show 1 ≤ y by omega, hy1, hs]
       cases edge p (x - 1) (y - 1) <;> cases s.testBit (y - 1) <;> simp
   · have hs' : s.testBit (x - 1) = false := by simpa using hs
     simp only [hx0, if_false, hs', hy0, Bool.false_eq_true]
-    rw [Nat.testBit_shiftLeft, testBit_prow]
+    rw [testBit_shiftLeft, testBit_prow]
     by_cases hxy : x = y
     · subst hxy; simp [edge, show 1 ≤ x by omega]
     · simp [hxy, show 1 ≤ y by omega, hy1]
@@ -194,7 +198,7 @@ def rowsum (m : ℕ) (F h : ℕ → ℕ) (l : List ℕ) : ℕ :=
 
 theorem testBit_row_term (m : ℕ) (z r y c : ℕ) (hy : y < m) :
     ((z % 2 ^ m) <<< (m * r)).testBit (m * c + y) = (decide (r = c) && z.testBit y) := by
-  rw [Nat.testBit_shiftLeft]
+  rw [testBit_shiftLeft]
   by_cases hrc : r = c
   · subst hrc; simp [Nat.testBit_mod_two_pow, hy]
   · simp only [hrc, decide_false, Bool.false_and]
@@ -210,15 +214,15 @@ theorem testBit_rowsum (m : ℕ) (F h : ℕ → ℕ) (l : List ℕ) (y c : ℕ) 
     (rowsum m F h l).testBit (m * c + y) = true ↔ ∃ x ∈ l, h x = c ∧ (F x).testBit y = true := by
   unfold rowsum
   rw [testBit_foldr_or]
-  simp only [testBit_row_term m _ _ _ _ hy, Bool.and_eq_true, decide_eq_true_eq]
+  simp only [testBit_row_term m _ _ _ _ hy, and_eq_true, decide_eq_true_eq]
 
 /-- Column mask: bits `m * x + y` for `x < m`. -/
-def colm (m y : ℕ) : ℕ := (List.range m).foldr (fun x a => 2 ^ (m * x + y) ||| a) 0
+def colm (m y : ℕ) : ℕ := (range m).foldr (fun x a => 2 ^ (m * x + y) ||| a) 0
 
 theorem testBit_colm (m y q : ℕ) : (colm m y).testBit q = true ↔ ∃ x < m, q = m * x + y := by
   unfold colm
   rw [testBit_foldr_or]
-  simp only [List.mem_range, Nat.testBit_two_pow, decide_eq_true_eq]
+  simp only [mem_range, testBit_two_pow, decide_eq_true_eq]
   exact ⟨fun ⟨x, hx, e⟩ => ⟨x, hx, e.symm⟩, fun ⟨x, hx, e⟩ => ⟨x, hx, e.symm⟩⟩
 
 def mv (z a b : ℕ) : ℕ := if a ≤ b then z <<< (b - a) else z >>> (a - b)
@@ -235,11 +239,11 @@ theorem div_mod_eq {m x c x' c' : ℕ} (hc : c < m) (hc' : c' < m) (e : m * x + 
 theorem testBit_mvcol (m M y g x c : ℕ) (hx : x < m) (hy : y < m) (hg : g < m) (hc : c < m) :
     (mv (M &&& colm m y) y g).testBit (m * x + c) = true ↔ c = g ∧ M.testBit (m * x + y) = true := by
   have key : ∀ q, (M &&& colm m y).testBit q = true ↔ M.testBit q = true ∧ ∃ x' < m, q = m * x' + y := by
-    intro q; rw [Nat.testBit_and, Bool.and_eq_true, testBit_colm]
+    intro q; rw [testBit_and, and_eq_true, testBit_colm]
   unfold mv
   split
   · rename_i hle
-    rw [Nat.testBit_shiftLeft, Bool.and_eq_true, decide_eq_true_eq, key]
+    rw [testBit_shiftLeft, and_eq_true, decide_eq_true_eq, key]
     constructor
     · rintro ⟨hge, hM, x', hx', e⟩
       have e2 : m * x + c = m * x' + g := by omega
@@ -265,8 +269,8 @@ theorem testBit_mvcol (m M y g x c : ℕ) (hx : x < m) (hy : y < m) (hg : g < m)
 
 /-- Permute the columns, then the rows, of an `m × m` matrix by `gg`. -/
 def perm2 (m : ℕ) (gg : ℕ → ℕ) (M : ℕ) : ℕ :=
-  let M1 := (List.range m).foldr (fun y a => mv (M &&& colm m y) y (gg y) ||| a) 0
-  rowsum m (fun x => M1 >>> (m * x)) gg (List.range m)
+  let M1 := (range m).foldr (fun y a => mv (M &&& colm m y) y (gg y) ||| a) 0
+  rowsum m (fun x => M1 >>> (m * x)) gg (range m)
 
 theorem testBit_perm2 (m : ℕ) (gg : ℕ → ℕ) (M : ℕ) (hb : ∀ x < m, gg x < m)
     (hi : ∀ x < m, ∀ y < m, gg x = gg y → x = y) (x y : ℕ) (hx : x < m) (hy : y < m) :
@@ -277,47 +281,47 @@ theorem testBit_perm2 (m : ℕ) (gg : ℕ → ℕ) (M : ℕ) (hb : ∀ x < m, gg
   rw [testBit_rowsum m _ _ _ _ _ (hb y hy)]
   constructor
   · rintro ⟨x', hx', e, hbit⟩
-    have hx'm := List.mem_range.mp hx'
+    have hx'm := mem_range.mp hx'
     obtain rfl := hi x' hx'm x hx e
     rw [Nat.testBit_shiftRight, testBit_foldr_or] at hbit
     obtain ⟨y', hy', hbit⟩ := hbit
-    have hy'm := List.mem_range.mp hy'
+    have hy'm := mem_range.mp hy'
     rw [testBit_mvcol m M y' (gg y') x' (gg y) hx hy'm (hb y' hy'm) (hb y hy)] at hbit
     obtain ⟨e', hM⟩ := hbit
     obtain rfl := hi y hy y' hy'm e'
     exact hM
   · intro hM
-    refine ⟨x, List.mem_range.mpr hx, rfl, ?_⟩
+    refine ⟨x, mem_range.mpr hx, rfl, ?_⟩
     rw [Nat.testBit_shiftRight, testBit_foldr_or]
-    exact ⟨y, List.mem_range.mpr hy, (testBit_mvcol m M y (gg y) x (gg y) hx hy (hb y hy) (hb y hy)).mpr ⟨rfl, hM⟩⟩
+    exact ⟨y, mem_range.mpr hy, (testBit_mvcol m M y (gg y) x (gg y) hx hy (hb y hy) (hb y hy)).mpr ⟨rfl, hM⟩⟩
 
-def emat (p k s : ℕ) : ℕ := rowsum (k + 1) (erow p k s) id (List.range (k + 1))
-def bmat (b m : ℕ) : ℕ := rowsum m (prow b m) id (List.range m)
+def emat (p k s : ℕ) : ℕ := rowsum (k + 1) (erow p k s) id (range (k + 1))
+def bmat (b m : ℕ) : ℕ := rowsum m (prow b m) id (range m)
 def dig (c x : ℕ) : ℕ := (c >>> (4 * x)) % 16
 
 /-- `c` packs a permutation of `0..k` that maps the extension by `s` onto `b`. -/
 def iso3 (p s b k c : ℕ) : Bool :=
-  (List.range (k + 1)).foldr (fun x a => 2 ^ dig c x ||| a) 0 == 2 ^ (k + 1) - 1 &&
+  (range (k + 1)).foldr (fun x a => 2 ^ dig c x ||| a) 0 == 2 ^ (k + 1) - 1 &&
   perm2 (k + 1) (dig c) (emat p k s) == bmat b (k + 1)
 
 theorem iso3_sound {p s b k c : ℕ} (hs : s < 2 ^ k) (h : iso3 p s b k c = true) :
     (∀ x < k + 1, dig c x < k + 1) ∧ (∀ x < k + 1, ∀ y < k + 1, dig c x = dig c y → x = y) ∧
     ∀ x < k + 1, ∀ y < k + 1, ebit p s x y = edge b (dig c x) (dig c y) := by
   unfold iso3 at h
-  rw [Bool.and_eq_true, beq_iff_eq, beq_iff_eq] at h
+  rw [and_eq_true, beq_iff_eq, beq_iff_eq] at h
   obtain ⟨hmask, hperm⟩ := h
-  have hmb : ∀ q, ((List.range (k + 1)).foldr (fun x a => 2 ^ dig c x ||| a) 0).testBit q = true ↔ q < k + 1 := by
+  have hmb : ∀ q, ((range (k + 1)).foldr (fun x a => 2 ^ dig c x ||| a) 0).testBit q = true ↔ q < k + 1 := by
     intro q; rw [hmask, Nat.testBit_two_pow_sub_one]; simp
   have hb : ∀ x < k + 1, dig c x < k + 1 := by
     intro x hx
     apply (hmb _).mp
     rw [testBit_foldr_or]
-    exact ⟨x, List.mem_range.mpr hx, by simp⟩
+    exact ⟨x, mem_range.mpr hx, by simp⟩
   have hsurj : ∀ q < k + 1, ∃ x < k + 1, dig c x = q := by
     intro q hq
     obtain ⟨x, hx, hbit⟩ := (testBit_foldr_or _ _ _).mp ((hmb q).mpr hq)
-    simp only [Nat.testBit_two_pow, decide_eq_true_eq] at hbit
-    exact ⟨x, List.mem_range.mp hx, hbit⟩
+    simp only [testBit_two_pow, decide_eq_true_eq] at hbit
+    exact ⟨x, mem_range.mp hx, hbit⟩
   have hi : ∀ x < k + 1, ∀ y < k + 1, dig c x = dig c y → x = y := by
     let f : Fin (k + 1) → Fin (k + 1) := fun x => ⟨dig c x.val, hb x.val x.isLt⟩
     have fs : Function.Surjective f := by
@@ -337,7 +341,7 @@ theorem iso3_sound {p s b k c : ℕ} (hs : s < 2 ^ k) (h : iso3 p s b k c = true
     rw [testBit_rowsum _ _ _ _ _ _ hy, ← testBit_erow p k s x y (by omega) (by omega)]
     constructor
     · rintro ⟨x', hx', e, hbit⟩; simp only [id] at e; subst e; exact hbit
-    · intro hbit; exact ⟨x, List.mem_range.mpr hx, rfl, hbit⟩
+    · intro hbit; exact ⟨x, mem_range.mpr hx, rfl, hbit⟩
   have e2 : (bmat b (k + 1)).testBit ((k + 1) * dig c x + dig c y) = edge b (dig c x) (dig c y) := by
     apply Bool.eq_iff_iff.mpr
     unfold bmat
@@ -346,10 +350,10 @@ theorem iso3_sound {p s b k c : ℕ} (hs : s < 2 ^ k) (h : iso3 p s b k c = true
     · rintro ⟨x', _, e, hbit⟩
       simp only [id] at e; subst e
       rw [testBit_prow] at hbit
-      simp only [Bool.and_eq_true, decide_eq_true_eq] at hbit
+      simp only [and_eq_true, decide_eq_true_eq] at hbit
       exact hbit.2
     · intro hbit
-      exact ⟨dig c x, List.mem_range.mpr (hb x hx), rfl, by rw [testBit_prow]; simp [hb y hy, hbit]⟩
+      exact ⟨dig c x, mem_range.mpr (hb x hx), rfl, by rw [testBit_prow]; simp [hb y hy, hbit]⟩
   rw [← e1, ← e2, h1]
 
 /-- Case 3: listed neighbourhoods `s` with an index into the next row and a packed permutation. -/
@@ -360,11 +364,6 @@ def c3 (p k : ℕ) (B : List ℕ) (ents : List (ℕ × ℕ × ℕ)) : ℕ :=
 def allc (p k n : ℕ) (ps : List (ℕ × ℕ)) (es : List (ℕ × ℕ)) (fs : List (List ℕ)) (B : List ℕ)
     (ents : List (ℕ × ℕ × ℕ)) : ℕ :=
   c0 p k ||| c1 p k ps ||| c2 p k n es fs ||| c3 p k B ents
-
-/-- Every neighbourhood `s` with `lo ≤ s < hi` is covered. -/
-def okR (p k n : ℕ) (ps : List (ℕ × ℕ)) (es : List (ℕ × ℕ)) (fs : List (List ℕ)) (B : List ℕ)
-    (ents : List (ℕ × ℕ × ℕ)) (lo hi : ℕ) : Bool :=
-  (allc p k n ps es fs B ents >>> lo) % 2 ^ (hi - lo) == 2 ^ (hi - lo) - 1
 
 theorem edge_symm (p i j : ℕ) : edge p i j = edge p j i := by
   simp [edge, max_comm, min_comm, bne_comm]
@@ -411,26 +410,26 @@ theorem sound_bit {n k p : ℕ} (G : SimpleGraph (Fin n)) (es : List (ℕ × ℕ
     by_cases hy : y.val = 0
     · simp [hx, hy, hxy]
     have hne : x.val - 1 ≠ y.val - 1 := by omega
-    simp only [hx, hy, hxy, if_false, Bool.and_eq_true, edge_iff, Bool.not_eq_true', Bool.and_eq_false_iff]
+    simp only [hx, hy, hxy, if_false, and_eq_true, edge_iff, not_eq_true', Bool.and_eq_false_iff]
     by_cases a : (s.val).testBit (x.val - 1) <;> by_cases b : (s.val).testBit (y.val - 1) <;> simp_all
   have hbit := hX
   unfold allc at hbit
-  simp only [Nat.testBit_or, Bool.or_eq_true] at hbit
+  simp only [testBit_or, or_eq_true] at hbit
   rcases hbit with ((h0 | h1) | h2) | h3
   · -- case 0
     left
     obtain ⟨v, hv, hb⟩ := (testBit_foldr_or _ _ _).mp h0
-    have hvk : v < k := List.mem_range.mp hv
-    simp only [Nat.testBit_xor, testBit_full, hs, decide_true, Nat.testBit_or, Bool.true_xor,
-      Bool.not_eq_true', Bool.or_eq_false_iff] at hb
+    have hvk : v < k := mem_range.mp hv
+    simp only [testBit_xor, testBit_full, hs, decide_true, testBit_or, true_xor,
+      not_eq_true', Bool.or_eq_false_iff] at hb
     obtain ⟨hnv, hnu⟩ := hb
     refine ⟨⟨v, hvk⟩, ?_, ?_⟩
     · simp only [S]; rw [testBit_ind k v s.val hs hvk] at hnv; simp [hnv]
     · intro u hu he
-      have : Nat.testBit ((List.range k).foldr (fun u a => (if edge p u v then ind k u else 0) ||| a) 0)
+      have : Nat.testBit ((range k).foldr (fun u a => (if edge p u v then ind k u else 0) ||| a) 0)
           s.val = true := by
         apply (testBit_foldr_or _ _ _).mpr
-        refine ⟨u.val, List.mem_range.mpr u.isLt, ?_⟩
+        refine ⟨u.val, mem_range.mpr u.isLt, ?_⟩
         have he' : edge p u.val v = true := (edge_iff p u.val v).mpr he
         simp only [he', if_true]
         rw [testBit_ind k u.val s.val hs u.isLt]; exact hu
@@ -442,20 +441,20 @@ theorem sound_bit {n k p : ℕ} (G : SimpleGraph (Fin n)) (es : List (ℕ × ℕ
     split at hb
     · rename_i hxy
       obtain ⟨hlt, hyk⟩ := hxy
-      rw [Nat.testBit_and, Bool.and_eq_true] at hb
+      rw [testBit_and, and_eq_true] at hb
       obtain ⟨hn, hz⟩ := hb
       have hz' := (testBit_foldr_and _ _ _ _).mp hz
       refine ⟨⟨e.1, by omega⟩, ⟨e.2, by omega⟩, fun h => by simp [Fin.ext_iff] at h; omega, ?_, ?_⟩
       · rw [hE]
-        simp only [Nat.testBit_xor, testBit_full, hs, decide_true, Bool.true_xor, Bool.not_eq_true'] at hn
+        simp only [testBit_xor, testBit_full, hs, decide_true, true_xor, not_eq_true'] at hn
         rw [testBit_adjE p k _ _ s.val hs (by omega) hyk] at hn
         simp [hn]
       · intro z ⟨hz1, hz2⟩
-        have := hz'.1 z.val (List.mem_range.mpr z.isLt)
-        simp only [Nat.testBit_xor, testBit_full, hs, decide_true, Bool.true_xor, Bool.not_eq_true',
-          Nat.testBit_and] at this
-        rw [testBit_adjE p k _ z s.val hs (by omega) (by omega),
-          testBit_adjE p k _ z s.val hs hyk (by omega)] at this
+        have := hz'.1 z.val (mem_range.mpr z.isLt)
+        simp only [testBit_xor, testBit_full, hs, decide_true, true_xor, not_eq_true',
+          testBit_and] at this
+        rw [testBit_adjE p k _ z s.val hs (by omega),
+          testBit_adjE p k _ z s.val hs hyk] at this
         rw [hE] at hz1 hz2
         simp [hz1, hz2] at this
     · simp at hb
@@ -464,32 +463,32 @@ theorem sound_bit {n k p : ℕ} (G : SimpleGraph (Fin n)) (es : List (ℕ × ℕ
     obtain ⟨f, hf, hb⟩ := (testBit_foldr_or _ _ _).mp h2
     by_cases hok : okPlace k n f
     · simp only [hok, if_true] at hb
-      simp only [okPlace, Bool.and_eq_true, beq_iff_eq, List.all_eq_true, decide_eq_true_eq] at hok
+      simp only [okPlace, and_eq_true, beq_iff_eq, all_eq_true, decide_eq_true_eq] at hok
       obtain ⟨⟨hlen, hnd⟩, hall⟩ := hok
       have hget : ∀ i : Fin n, f.getD i.val 0 < k + 1 := by
         intro i
         have hi : i.val < f.length := by omega
-        rw [List.getD_eq_getElem _ _ hi]
-        exact hall _ (List.getElem_mem hi)
+        rw [getD_eq_getElem _ _ hi]
+        exact hall _ (getElem_mem hi)
       let F : Fin n → Fin (k+1) := fun i => ⟨f.getD i.val 0, hget i⟩
       have hinj : Function.Injective F := by
         intro i j hij
         simp only [F, Fin.mk.injEq] at hij
         have hi : i.val < f.length := by omega
         have hj : j.val < f.length := by omega
-        rw [List.getD_eq_getElem _ _ hi, List.getD_eq_getElem _ _ hj] at hij
+        rw [getD_eq_getElem _ _ hi, getD_eq_getElem _ _ hj] at hij
         exact Fin.ext ((List.Nodup.getElem_inj_iff hnd).mp hij)
       refine ⟨⟨F, hinj⟩, fun x y hxy => ?_⟩
       have hb' := (testBit_foldr_and _ _ _ _).mp hb
       have hgetAll : ∀ i : ℕ, f.getD i 0 < k + 1 := by
         intro i
         by_cases hi : i < f.length
-        · rw [List.getD_eq_getElem _ _ hi]; exact hall _ (List.getElem_mem hi)
+        · rw [getD_eq_getElem _ _ hi]; exact hall _ (getElem_mem hi)
         · rw [List.getD_eq_default _ _ (by omega)]; omega
       have key : ∀ e ∈ es, ebit p s.val (f.getD e.1 0) (f.getD e.2 0) = false := by
         intro e he
         have := hb'.1 e he
-        simp only [Nat.testBit_xor, testBit_full, hs, decide_true, Bool.true_xor, Bool.not_eq_true'] at this
+        simp only [testBit_xor, testBit_full, hs, decide_true, true_xor, not_eq_true'] at this
         rwa [testBit_adjE p k _ _ s.val hs (by have := hgetAll e.1; omega) (by have := hgetAll e.2; omega)] at this
       intro hEx
       rw [hE] at hEx
@@ -503,8 +502,8 @@ theorem sound_bit {n k p : ℕ} (G : SimpleGraph (Fin n)) (es : List (ℕ × ℕ
     obtain ⟨e, he, hb⟩ := (testBit_foldr_or _ _ _).mp h3
     split at hb
     · rename_i hc
-      simp only [Nat.testBit_two_pow, decide_eq_true_eq] at hb
-      simp only [Bool.and_eq_true, decide_eq_true_eq] at hc
+      simp only [testBit_two_pow, decide_eq_true_eq] at hb
+      simp only [and_eq_true, decide_eq_true_eq] at hc
       obtain ⟨⟨hlt, hbi⟩, hiso⟩ := hc
       rw [hb] at hiso hlt
       obtain ⟨hgb, hgi, hrel⟩ := iso3_sound hlt hiso
@@ -513,30 +512,11 @@ theorem sound_bit {n k p : ℕ} (G : SimpleGraph (Fin n)) (es : List (ℕ × ℕ
         intro i j hij
         simp only [g, Fin.mk.injEq] at hij
         exact Fin.ext (hgi i.val i.isLt j.val j.isLt hij)
-      refine ⟨B.getD e.2.1 0, by rw [List.getD_eq_getElem _ _ hbi]; exact List.getElem_mem hbi,
+      refine ⟨B.getD e.2.1 0, by rw [getD_eq_getElem _ _ hbi]; exact getElem_mem hbi,
         Equiv.ofBijective g (Finite.injective_iff_bijective.mp hinj), fun x y => ?_⟩
       rw [hE, hrel x.val x.isLt y.val y.isLt]
       exact edge_iff _ _ _
     · simp at hb
-
-theorem soundR {n k p : ℕ} (G : SimpleGraph (Fin n)) (es : List (ℕ × ℕ))
-    (hes : ∀ i j : Fin n, G.Adj i j → (i.val, j.val) ∈ es ∨ (j.val, i.val) ∈ es)
-    (ps : List (ℕ × ℕ)) (fs : List (List ℕ)) (B : List ℕ) (ents : List (ℕ × ℕ × ℕ)) (lo hi : ℕ)
-    (h : okR p k n ps es fs B ents lo hi = true) (s : Fin (2 ^ k)) (h1 : lo ≤ s.val) (h2 : s.val < hi) :
-    let edge := fun (p i j : ℕ) => i≠j ∧ p.testBit (max i j * (max i j-1)/2 + min i j) = true
-    let S := fun i : ℕ => s.val.testBit i = true
-    let E := fun i j : Fin (k+1) =>
-      if i.val=0 then j.val≠0 ∧ S (j.val-1) else if j.val=0 then S (i.val-1)
-      else edge p (i.val-1) (j.val-1) ∧ ¬(S (i.val-1) ∧ S (j.val-1))
-    (∃ v : Fin k, ¬S v.val ∧ ∀ u : Fin k, S u.val → ¬edge p u.val v.val) ∨
-    (∃ x y, x≠y ∧ ¬E x y ∧ ∀ z, ¬(E x z ∧ E y z)) ∨
-    (∃ f : Fin n ↪ Fin (k+1), ∀ x y, G.Adj x y → ¬E (f x) (f y)) ∨
-    ∃ b∈B, ∃ f : Fin (k+1) ≃ Fin (k+1), ∀ x y, E x y ↔ edge b (f x).val (f y).val := by
-  apply sound_bit G es hes fs B ents s ps
-  have h3 := congrArg (fun m => m.testBit (s.val - lo)) (beq_iff_eq.mp h)
-  simp only [Nat.testBit_mod_two_pow, Nat.testBit_shiftRight, Nat.testBit_two_pow_sub_one,
-    show s.val - lo < hi - lo by omega, decide_true, Bool.true_and] at h3
-  rwa [show lo + (s.val - lo) = s.val by omega] at h3
 
 end E1182BP
 
@@ -547,7 +527,7 @@ namespace E1182BP
 theorem add_two_pow_of_testBit_false {x a : ℕ} (h : x.testBit a = false) : x + 2 ^ a = x ||| 2 ^ a := by
   apply Nat.eq_of_testBit_eq
   intro j
-  rw [Nat.testBit_or, Nat.testBit_two_pow, Nat.add_comm]
+  rw [testBit_or, testBit_two_pow, Nat.add_comm]
   rcases Nat.lt_trichotomy j a with hj | rfl | hj
   · rw [Nat.testBit_two_pow_add_gt hj]; simp [Nat.ne_of_gt hj]
   · rw [Nat.testBit_two_pow_add_eq, h]; simp
@@ -567,11 +547,11 @@ theorem add_two_pow_of_testBit_false {x a : ℕ} (h : x.testBit a = false) : x +
     omega
 
 theorem xor_add_two_pow {t a : ℕ} (h : t.testBit a = true) : (t ^^^ 2 ^ a) + 2 ^ a = t := by
-  have h0 : (t ^^^ 2 ^ a).testBit a = false := by simp [Nat.testBit_xor, h]
+  have h0 : (t ^^^ 2 ^ a).testBit a = false := by simp [testBit_xor, h]
   rw [add_two_pow_of_testBit_false h0]
   apply Nat.eq_of_testBit_eq
   intro j
-  rw [Nat.testBit_or, Nat.testBit_xor, Nat.testBit_two_pow]
+  rw [testBit_or, testBit_xor, testBit_two_pow]
   by_cases hj : a = j
   · subst hj; simp [h]
   · simp [hj]
@@ -591,7 +571,7 @@ theorem testBit_swapBits (a b s i : ℕ) : (swapBits a b s).testBit i = s.testBi
       · subst hib; simp [hia, heq]
       · simp [hia, hib]
   · rename_i hne
-    rw [Nat.testBit_xor, Nat.testBit_or, Nat.testBit_two_pow, Nat.testBit_two_pow]
+    rw [testBit_xor, testBit_or, testBit_two_pow, testBit_two_pow]
     by_cases hia : i = a
     · subst hia
       by_cases hab : i = b
@@ -612,7 +592,7 @@ theorem swapBits_lt {a b k s : ℕ} (ha : a < k) (hb : b < k) (hs : s < 2 ^ k) :
   have : i ≠ a := by omega
   have : i ≠ b := by omega
   simp only [*, if_false]
-  exact Nat.testBit_lt_two_pow (lt_of_lt_of_le hs (Nat.pow_le_pow_right (by norm_num) hi))
+  exact testBit_lt_two_pow (lt_of_lt_of_le hs (Nat.pow_le_pow_right (by norm_num) hi))
 
 theorem swapBits_invol (a b s : ℕ) : swapBits a b (swapBits a b s) = s := by
   apply Nat.eq_of_testBit_eq; intro i
@@ -625,12 +605,12 @@ theorem up_eq_swap {a b t : ℕ} (hab : a < b) (ha : t.testBit a = true) (hb : t
     t + (2 ^ b - 2 ^ a) = swapBits a b t := by
   have hpow : 2 ^ a < 2 ^ b := Nat.pow_lt_pow_right (by norm_num) hab
   have e1 := xor_add_two_pow ha
-  have hub : (t ^^^ 2 ^ a).testBit b = false := by simp [Nat.testBit_xor, hb, Nat.ne_of_lt hab]
+  have hub : (t ^^^ 2 ^ a).testBit b = false := by simp [testBit_xor, hb, Nat.ne_of_lt hab]
   have e2 := add_two_pow_of_testBit_false hub
   have : swapBits a b t = (t ^^^ 2 ^ a) ||| 2 ^ b := by
     unfold swapBits; rw [ha, hb]; simp only [Bool.true_eq_false, if_false]
     apply Nat.eq_of_testBit_eq; intro i
-    simp only [Nat.testBit_xor, Nat.testBit_or, Nat.testBit_two_pow]
+    simp only [testBit_xor, testBit_or, testBit_two_pow]
     by_cases hib : b = i
     · subst hib; simp [hb, Nat.ne_of_lt hab]
     · simp [hib]
@@ -664,10 +644,10 @@ theorem swap_core {k a b M P Q s : ℕ} (hab : a < b) (hbk : b < k) (hs : s < 2 
   have hak : a < k := by omega
   have hpow : 2 ^ a < 2 ^ b := Nat.pow_lt_pow_right (by norm_num) hab
   apply Bool.eq_iff_iff.mpr
-  rw [Nat.testBit_or, Nat.testBit_or, Nat.testBit_and, Nat.testBit_xor, testBit_full, Nat.testBit_or,
-    Nat.testBit_shiftLeft, Nat.testBit_shiftRight, Nat.testBit_and, Nat.testBit_and]
-  simp only [hs, decide_true, Bool.true_xor, Bool.or_eq_true, Bool.and_eq_true, decide_eq_true_eq,
-    Bool.not_eq_true', Bool.or_eq_false_iff]
+  rw [testBit_or, testBit_or, testBit_and, testBit_xor, testBit_full, testBit_or,
+    testBit_shiftLeft, Nat.testBit_shiftRight, testBit_and, testBit_and]
+  simp only [hs, decide_true, true_xor, or_eq_true, and_eq_true, decide_eq_true_eq,
+    not_eq_true', Bool.or_eq_false_iff]
   -- the three parts
   have noP : ∀ t, P.testBit t = true → t + (2 ^ b - 2 ^ a) = swapBits a b t ∧
       (swapBits a b t).testBit a = false ∧ (swapBits a b t).testBit b = true := by
@@ -752,19 +732,19 @@ theorem testBit_swapIdx {k a b M s : ℕ} (hab : a < b) (hbk : b < k) (hs : s < 
   apply swap_core hab hbk hs
   · intro t
     by_cases ht : t < 2 ^ k
-    · simp [Nat.testBit_and, Nat.testBit_xor, testBit_full, ht, testBit_ind k _ t ht hak,
+    · simp [testBit_and, testBit_xor, testBit_full, ht, testBit_ind k _ t ht hak,
         testBit_ind k _ t ht hbk]
-    · simp only [Nat.testBit_and, Nat.testBit_xor, testBit_full, ht, decide_false, Bool.false_xor,
-        Bool.and_eq_true, Bool.not_eq_true', false_and, iff_false, not_and]
-      intro h; have := Nat.testBit_lt_two_pow (lt_of_lt_of_le (ind_lt k a)
+    · simp only [testBit_and, testBit_xor, testBit_full, ht, decide_false, Bool.false_xor,
+        and_eq_true, not_eq_true', false_and, iff_false, not_and]
+      intro h; have := testBit_lt_two_pow (lt_of_lt_of_le (ind_lt k a)
         (Nat.pow_le_pow_right (by norm_num) (show 2 ^ k ≤ t by omega))); rw [this] at h; simp at h
   · intro t
     by_cases ht : t < 2 ^ k
-    · simp [Nat.testBit_and, Nat.testBit_xor, testBit_full, ht, testBit_ind k _ t ht hak,
+    · simp [testBit_and, testBit_xor, testBit_full, ht, testBit_ind k _ t ht hak,
         testBit_ind k _ t ht hbk]
-    · simp only [Nat.testBit_and, Nat.testBit_xor, testBit_full, ht, decide_false, Bool.false_xor,
-        Bool.and_eq_true, Bool.not_eq_true', false_and, iff_false, not_and]
-      intro h; have := Nat.testBit_lt_two_pow (lt_of_lt_of_le (ind_lt k b)
+    · simp only [testBit_and, testBit_xor, testBit_full, ht, decide_false, Bool.false_xor,
+        and_eq_true, not_eq_true', false_and, iff_false, not_and]
+      intro h; have := testBit_lt_two_pow (lt_of_lt_of_le (ind_lt k b)
         (Nat.pow_le_pow_right (by norm_num) (show 2 ^ k ≤ t by omega))); rw [this] at h; simp at h
 
 end E1182BP
@@ -781,7 +761,7 @@ def validTs (k : ℕ) (ts : List (ℕ × ℕ)) : Bool := ts.all (fun t => t.1 < 
 theorem chainS_lt {k : ℕ} : ∀ (ts : List (ℕ × ℕ)), validTs k ts = true → ∀ s < 2 ^ k, chainS ts s < 2 ^ k
   | [], _, s, hs => hs
   | t :: ts, hv, s, hs => by
-    simp only [validTs, List.all_cons, Bool.and_eq_true, decide_eq_true_eq] at hv
+    simp only [validTs, List.all_cons, and_eq_true, decide_eq_true_eq] at hv
     exact swapBits_lt (by omega) hv.1.2 (chainS_lt ts hv.2 s hs)
 
 theorem testBit_applyTs {k : ℕ} : ∀ (ts : List (ℕ × ℕ)) (M : ℕ), validTs k ts = true → ∀ s < 2 ^ k,
@@ -789,7 +769,7 @@ theorem testBit_applyTs {k : ℕ} : ∀ (ts : List (ℕ × ℕ)) (M : ℕ), vali
   | [], M, _, s, _ => rfl
   | t :: ts, M, hv, s, hs => by
     have hv' := hv
-    simp only [validTs, List.all_cons, Bool.and_eq_true, decide_eq_true_eq] at hv
+    simp only [validTs, List.all_cons, and_eq_true, decide_eq_true_eq] at hv
     simp only [applyTs, List.foldl_cons] at *
     rw [show List.foldl (fun M t => swapIdx k t.1 t.2 M) (swapIdx k t.1 t.2 M) ts =
       applyTs k ts (swapIdx k t.1 t.2 M) from rfl]
@@ -806,7 +786,7 @@ theorem testBit_chainS : ∀ (ts : List (ℕ × ℕ)) (s i : ℕ), (chainS ts s)
 theorem vmap_lt {k : ℕ} : ∀ (ts : List (ℕ × ℕ)), validTs k ts = true → ∀ i < k, vmap ts i < k
   | [], _, i, hi => hi
   | t :: ts, hv, i, hi => by
-    simp only [validTs, List.all_cons, Bool.and_eq_true, decide_eq_true_eq] at hv
+    simp only [validTs, List.all_cons, and_eq_true, decide_eq_true_eq] at hv
     simp only [vmap, List.foldl_cons]
     apply vmap_lt ts hv.2
     unfold tsw; split_ifs <;> omega
@@ -820,7 +800,7 @@ theorem vmap_inj : ∀ (ts : List (ℕ × ℕ)) {i j : ℕ}, vmap ts i = vmap ts
 
 /-- `ts` (a list of transpositions) induces an automorphism of the graph `p` on `k` vertices. -/
 def isAut (p k : ℕ) (ts : List (ℕ × ℕ)) : Bool :=
-  validTs k ts && (List.range k).all (fun i => (List.range k).all (fun j =>
+  validTs k ts && (range k).all (fun i => (range k).all (fun j =>
     edge p i j == edge p (vmap ts i) (vmap ts j)))
 
 /-- The vertex map of the extension induced by `ts`: `0 ↦ 0`, `i + 1 ↦ vmap ts i + 1`. -/
@@ -828,7 +808,7 @@ def evmap (ts : List (ℕ × ℕ)) (x : ℕ) : ℕ := if x = 0 then 0 else vmap 
 
 theorem ebit_chain {p k : ℕ} {ts : List (ℕ × ℕ)} (ha : isAut p k ts = true) (s x y : ℕ)
     (hx : x ≤ k) (hy : y ≤ k) : ebit p (chainS ts s) x y = ebit p s (evmap ts x) (evmap ts y) := by
-  simp only [isAut, Bool.and_eq_true, List.all_eq_true, List.mem_range, beq_iff_eq] at ha
+  simp only [isAut, and_eq_true, all_eq_true, mem_range, beq_iff_eq] at ha
   obtain ⟨hv, he⟩ := ha
   unfold ebit evmap
   by_cases hxy : x = y
@@ -889,7 +869,7 @@ theorem E_iff (p k : ℕ) (s : ℕ) (x y : Fin (k+1)) :
   by_cases hy : y.val = 0
   · simp [hx, hy, hxy]
   have hne : x.val - 1 ≠ y.val - 1 := by omega
-  simp only [hx, hy, hxy, if_false, Bool.and_eq_true, edge_iff, Bool.not_eq_true', Bool.and_eq_false_iff]
+  simp only [hx, hy, hxy, if_false, and_eq_true, edge_iff, not_eq_true', Bool.and_eq_false_iff]
   by_cases a : s.testBit (x.val - 1) <;> by_cases b : s.testBit (y.val - 1) <;> simp_all
 
 def mask123 (p k n : ℕ) (ps es : List (ℕ × ℕ)) (fs : List (List ℕ)) (B : List ℕ) (ents : List (ℕ × ℕ × ℕ)) :
@@ -901,7 +881,7 @@ theorem goodBit {n k p : ℕ} (G : SimpleGraph (Fin n)) (es : List (ℕ × ℕ))
     (hX : (mask123 p k n ps es fs B ents).testBit s.val = true) : Good n k G B (Ep p k s.val) := by
   have hA : (allc p k n ps es fs B ents).testBit s.val = true := by
     unfold mask123 at hX; unfold allc
-    simp only [Nat.testBit_or, Bool.or_eq_true] at hX ⊢
+    simp only [testBit_or, or_eq_true] at hX ⊢
     rcases hX with (h | h) | h <;> simp [h]
   have d := sound_bit G es hes fs B ents s ps hA
   simp only at d
@@ -918,8 +898,8 @@ theorem goodBit {n k p : ℕ} (G : SimpleGraph (Fin n)) (es : List (ℕ × ℕ))
         exact h1'.2
       have hvz : v.val + 1 ≠ z.val := by
         intro e; rw [← e] at hzs; simp at hzs; exact hv hzs
-      simp only [hvz, if_false, Nat.add_one_ne_zero, hz0, Nat.add_sub_cancel, Bool.and_eq_true,
-        Bool.not_eq_true'] at h2
+      simp only [hvz, if_false, Nat.add_one_ne_zero, hz0, Nat.add_sub_cancel, and_eq_true,
+        not_eq_true'] at h2
       have := hu ⟨z.val - 1, by omega⟩ hzs
       rw [← edge_iff, edge_symm] at this
       exact this h2.1
@@ -949,12 +929,12 @@ theorem close_good {n k p : ℕ} (G : SimpleGraph (Fin n)) (B : List ℕ) (gens 
   | r + 1, M, hM => by
     apply close_good G B gens hg r
     intro s hs hbit
-    rw [Nat.testBit_or, Bool.or_eq_true] at hbit
+    rw [testBit_or, or_eq_true] at hbit
     rcases hbit with h | h
     · exact hM s hs h
     obtain ⟨ts, hts, hb⟩ := (testBit_foldr_or _ _ _).mp h
     have ha := hg ts hts
-    have hv : validTs k ts = true := by simp only [isAut, Bool.and_eq_true] at ha; exact ha.1
+    have hv : validTs k ts = true := by simp only [isAut, and_eq_true] at ha; exact ha.1
     rw [testBit_applyTs ts M hv s hs] at hb
     have g := hM _ (chainS_lt ts hv s hs) hb
     let φf : Fin (k+1) → Fin (k+1) := fun x => ⟨evmap ts x.val, evmap_bound hv x⟩
@@ -988,12 +968,12 @@ theorem soundC {n k p : ℕ} (G : SimpleGraph (Fin n)) (es : List (ℕ × ℕ))
     (∃ f : Fin n ↪ Fin (k+1), ∀ x y, G.Adj x y → ¬E (f x) (f y)) ∨
     ∃ b∈B, ∃ f : Fin (k+1) ≃ Fin (k+1), ∀ x y, E x y ↔ edge b (f x).val (f y).val := by
   intro edgeP S E
-  simp only [okC, Bool.and_eq_true, List.all_eq_true, beq_iff_eq] at h
+  simp only [okC, and_eq_true, all_eq_true, beq_iff_eq] at h
   obtain ⟨hg, hc⟩ := h
   have hs := s.isLt
   have hbit : (closeR k gens R (mask123 p k n ps es fs B ents)).testBit s.val = true := by
     have := congrArg (fun m => m.testBit s.val) hc
-    simp only [Nat.testBit_and, testBit_full, hs, decide_true, Bool.and_true] at this
+    simp only [testBit_and, testBit_full, hs, decide_true, Bool.and_true] at this
     exact this
   have g := close_good G B gens hg R _ (fun t ht hb => goodBit G es hes ps fs B ents ⟨t, ht⟩ hb) s.val hs hbit
   have hE : ∀ x y, E x y ↔ Ep p k s.val x y := fun x y => E_iff p k s.val x y
@@ -1008,22 +988,21 @@ end E1182BP
 namespace E1182BP
 
 /-- Placement or permutation packed with four bits per vertex. -/
-def dec (m c : ℕ) : List ℕ := (List.range m).map (fun i => (c >>> (4 * i)) % 16)
+def dec (m c : ℕ) : List ℕ := (range m).map (fun i => (c >>> (4 * i)) % 16)
 
 def unpackF (n cnt N : ℕ) : List (List ℕ) :=
-  (List.range cnt).map (fun t => dec n ((N >>> (4 * n * t)) % 2 ^ (4 * n)))
+  (range cnt).map (fun t => dec n ((N >>> (4 * n * t)) % 2 ^ (4 * n)))
 
 def unpackP (cnt N : ℕ) : List (ℕ × ℕ) :=
-  (List.range cnt).map (fun t => ((N >>> (8 * t)) % 16, (N >>> (8 * t + 4)) % 16))
+  (range cnt).map (fun t => ((N >>> (8 * t)) % 16, (N >>> (8 * t + 4)) % 16))
 
 def unpackR (k cnt N : ℕ) : List (ℕ × ℕ × ℕ) :=
-  (List.range cnt).map (fun t =>
+  (range cnt).map (fun t =>
     let w := k + 6 + 4 * (k + 1)
     let e := (N >>> (w * t)) % 2 ^ w
     (e % 2 ^ k, (e >>> k) % 64, e >>> (k + 6)))
 
 end E1182BP
-
 
 namespace E1182BP
 open SimpleGraph
@@ -1102,190 +1081,138 @@ private def tplEdges : List (ℕ × ℕ) := [(0, 1), (0, 2), (0, 3), (0, 4), (0,
 private def row_12 : List ℕ := [33755892377016452274, 4147471761690066962, 35199009202632972897, 2261451613499326467, 8937258935981836352, 1118798071741326336, 1128600999269311488, 3695839893608742987, 1678233858674409547, 35775470780109334291, 4255558151922778162, 29572478124437537907, 17599256458808676461, 2132722276630270240, 45001056138480742401, 11189698072728314371, 2127788630785921312, 4435878197141176326, 17418905149758140416, 4463321800130040096, 4508006366622777345, 9088140695503439947, 9088140695503440011, 4544070348011732993, 4580134398394892288, 4544070348013864011]
 private def row_13 : List ℕ := [43425662390537641527371, 37206812333855786342475, 9301703083428637835265, 18603406166994729339029, 18603406166994731468947, 9375526123842847113216]
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private theorem ok_12_0 : okC 33755892377016452274 12 8 (unpackP 9 0x539070109130b78341) tplEdges
     (unpackF 8 12 0x85964b37971ab86486957a0478bc5603865a970447a16850756c4830378c6b50c173520bc137520b12c4ba903b867c20) [43425662390537641527371, 37206812333855786342475, 9301703083428637835265, 18603406166994729339029, 18603406166994731468947, 9375526123842847113216] (unpackR 12 0 0x0)
     [(unpackP 1 0xba), (unpackP 1 0x98), (unpackP 3 0x534210), (unpackP 5 0xb9a8764352)] 4 = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private theorem ok_12_1 : okC 4147471761690066962 12 8 (unpackP 14 0xc0baa0c880535030b15110c34181) tplEdges
     (unpackF 8 9 0x62c43715127b69801297865062a43715624837157204351682cba910b8c4a910ca4b3980) [43425662390537641527371, 37206812333855786342475, 9301703083428637835265, 18603406166994729339029, 18603406166994731468947, 9375526123842847113216] (unpackR 12 0 0x0)
     [(unpackP 1 0x87), (unpackP 1 0x54), (unpackP 1 0x65), (unpackP 3 0xa93210)] 3 = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private theorem ok_12_2 : okC 35199009202632972897 12 8 (unpackP 11 0x98b050b1807010b5a5a191) tplEdges
     (unpackF 8 14 0x68cba975a74b695898036a57351c9720a18794068497ab25163c9a4096537a1064798a10c3462b101ba94c301ca96b30a564790816ab9c40) [43425662390537641527371, 37206812333855786342475, 9301703083428637835265, 18603406166994729339029, 18603406166994731468947, 9375526123842847113216] (unpackR 12 0 0x0)
     [(unpackP 3 0x872130), (unpackP 5 0xba96543120)] 2 = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private theorem ok_12_3 : okC 2261451613499326467 12 8 (unpackP 16 0x40c1c020a04110725080a162a4a79581) tplEdges
     (unpackF 8 17 0x453a26102476a5305946ac81c58b9a41169a8b4053a9460216cb85403487b62086793b1078c29b3068243915628b5403a9742c1079b3ca20158a9640c8ba791079b38a20) [43425662390537641527371, 37206812333855786342475, 9301703083428637835265, 18603406166994729339029, 18603406166994731468947, 9375526123842847113216] (unpackR 12 0 0x0)
     [(unpackP 4 0xa9875421)] 1 = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private theorem ok_12_4 : okC 8937258935981836352 12 8 (unpackP 12 0x80c040c1508490411098a161) tplEdges
     (unpackF 8 11 0x2487653161583704648a571017a36b20237bc401b28a9710137c642017cab460c2ba9310ab968c1086b9a750) [43425662390537641527371, 37206812333855786342475, 9301703083428637835265, 18603406166994729339029, 18603406166994731468947, 9375526123842847113216] (unpackR 12 0 0x0)
     [(unpackP 3 0xa96521), (unpackP 3 0x985410)] 2 = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private theorem ok_12_5 : okC 1118798071741326336 12 8 (unpackP 15 0xc6b8542080b410a0a14021a6827281) tplEdges
     (unpackF 8 11 0x1a329b80ca329b815614380242b97310b4c879107962cb4043b8952174c6b9301985ab4094ca7b10c897ba60) [43425662390537641527371, 37206812333855786342475, 9301703083428637835265, 18603406166994729339029, 18603406166994731468947, 9375526123842847113216] (unpackR 12 0 0x0)
     [(unpackP 5 0xa987654321)] 1 = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private theorem ok_12_6 : okC 1128600999269311488 12 8 (unpackP 9 0xc65474402110416071) tplEdges
     (unpackF 8 7 0x18a37b2024bc853152ba631017b5a8404398651274ca9810ca897b60) [43425662390537641527371, 37206812333855786342475, 9301703083428637835265, 18603406166994729339029, 18603406166994731468947, 9375526123842847113216] (unpackR 12 0 0x0)
     [(unpackP 3 0xa97621), (unpackP 3 0x869510), (unpackP 4 0xa7968543)] 3 = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private theorem ok_12_7 : okC 3695839893608742987 12 8 (unpackP 4 0x81c11061) tplEdges
     (unpackF 8 6 0x368579426983ba2487cba63119c7ab601acb97801987ab60) [43425662390537641527371, 37206812333855786342475, 9301703083428637835265, 18603406166994729339029, 18603406166994731468947, 9375526123842847113216] (unpackR 12 0 0x0)
     [(unpackP 3 0xa89721), (unpackP 3 0x6453b0), (unpackP 4 0x98a76543), (unpackP 4 0xb3729150), (unpackP 6 0x8695a473b210)] 4 = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private theorem ok_12_8 : okC 1678233858674409547 12 8 (unpackP 5 0xa120106181) tplEdges
     (unpackF 8 5 0x851bc430b648391096c8ba21c8a95b10197bca60) [43425662390537641527371, 37206812333855786342475, 9301703083428637835265, 18603406166994729339029, 18603406166994731468947, 9375526123842847113216] (unpackR 12 1 0x2de318924e94400069)
     [(unpackP 5 0xa7865432b0), (unpackP 6 0x97b68352a140)] 4 = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private theorem ok_12_9 : okC 35775470780109334291 12 8 (unpackP 6 0xb08660b11091) tplEdges
     (unpackF 8 5 0xa3896407b4253c1018cb5a4075834926189b5a40) [43425662390537641527371, 37206812333855786342475, 9301703083428637835265, 18603406166994729339029, 18603406166994731468947, 9375526123842847113216] (unpackR 12 0 0x0)
     [(unpackP 1 0xba), (unpackP 4 0x98654321), (unpackP 4 0x96753210)] 5 = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private theorem ok_12_10 : okC 4255558151922778162 12 8 (unpackP 9 0x8050b99030108353b1) tplEdges
     (unpackF 8 10 0x629437157204351663142705628437157254301614c2b76061374205a82c3b09b8a19c408a4cb390) [43425662390537641527371, 37206812333855786342475, 9301703083428637835265, 18603406166994729339029, 18603406166994731468947, 9375526123842847113216] (unpackR 12 0 0x0)
     [(unpackP 1 0x98), (unpackP 1 0x54), (unpackP 1 0x65), (unpackP 4 0xb9a83210)] 4 = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private theorem ok_12_11 : okC 29572478124437537907 12 8 (unpackP 4 0x50107191) tplEdges
     (unpackF 8 6 0x96b74a3578cab93163a4920514a89cb08123cb071b897c40) [43425662390537641527371, 37206812333855786342475, 9301703083428637835265, 18603406166994729339029, 18603406166994731468947, 9375526123842847113216] (unpackR 12 0 0x0)
     [(unpackP 1 0xba), (unpackP 1 0x76), (unpackP 1 0x54), (unpackP 1 0x98), (unpackP 6 0xb9a875642130), (unpackP 6 0xb7a695843210)] 4 = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private theorem ok_12_12 : okC 17599256458808676461 12 8 (unpackP 15 0x504020808460a03054a210628361a1) tplEdges
     (unpackF 8 11 0x8a796b31c213a50b74198206a32c5b105ac43b2078204916256c4ba0139c8ba09603471871429806187a6930) [43425662390537641527371, 37206812333855786342475, 9301703083428637835265, 18603406166994729339029, 18603406166994731468947, 9375526123842847113216] (unpackR 12 0 0x0)
     [(unpackP 1 0xa9), (unpackP 1 0xba), (unpackP 1 0x87), (unpackP 1 0x65)] 4 = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private theorem ok_12_13 : okC 2132722276630270240 12 8 (unpackP 8 0xb090c330c9109131) tplEdges
     (unpackF 8 3 0x12584730246857316409b215) [43425662390537641527371, 37206812333855786342475, 9301703083428637835265, 18603406166994729339029, 18603406166994731468947, 9375526123842847113216] (unpackR 12 0 0x0)
     [(unpackP 1 0x62), (unpackP 1 0x76), (unpackP 1 0x43), (unpackP 1 0x54), (unpackP 6 0xba9875643210)] 3 = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private theorem ok_12_14 : okC 45001056138480742401 12 8 (unpackP 6 0xa39010c93031) tplEdges
     (unpackF 8 6 0x41c2a5032c65943045762a13520ac314521a3c04782b1906) [43425662390537641527371, 37206812333855786342475, 9301703083428637835265, 18603406166994729339029, 18603406166994731468947, 9375526123842847113216] (unpackR 12 0 0x0)
     [(unpackP 1 0x32), (unpackP 1 0x43), (unpackP 1 0x65), (unpackP 1 0x76), (unpackP 3 0xb9a810), (unpackP 5 0xa9b8746352)] 4 = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private theorem ok_12_15 : okC 11189698072728314371 12 8 (unpackP 4 0x90a91041) tplEdges
     (unpackF 8 4 0x84b5c701186c5740c4ab78108c65b741) [43425662390537641527371, 37206812333855786342475, 9301703083428637835265, 18603406166994729339029, 18603406166994731468947, 9375526123842847113216] (unpackR 12 0 0x0)
     [(unpackP 1 0x63), (unpackP 1 0x21), (unpackP 4 0xb9a87210), (unpackP 5 0xa976524130)] 4 = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private theorem ok_12_16 : okC 2127788630785921312 12 8 (unpackP 6 0x309010b9b331) tplEdges
     (unpackF 8 3 0x125847302468573164201a95) [43425662390537641527371, 37206812333855786342475, 9301703083428637835265, 18603406166994729339029, 18603406166994731468947, 9375526123842847113216] (unpackR 12 0 0x0)
     [(unpackP 1 0x98), (unpackP 1 0x43), (unpackP 1 0x54), (unpackP 1 0x10), (unpackP 5 0xb9a8756432)] 4 = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private theorem ok_12_17 : okC 4435878197141176326 12 8 (unpackP 10 0xa04080a8301041a34381) tplEdges
     (unpackF 8 8 0x2786054126584701523a761412978650624317055627130424978651892c1ba0) [43425662390537641527371, 37206812333855786342475, 9301703083428637835265, 18603406166994729339029, 18603406166994731468947, 9375526123842847113216] (unpackR 12 1 0x21d90f2ea40854107b)
     [(unpackP 1 0xa9), (unpackP 1 0xba), (unpackP 1 0x87), (unpackP 1 0x10), (unpackP 1 0x43), (unpackP 1 0x54), (unpackP 1 0x65), (unpackP 2 0x6453)] 5 = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private theorem ok_12_18 : okC 17418905149758140416 12 8 (unpackP 10 0xb0a060b330a6ba106131) tplEdges
     (unpackF 8 6 0x206594311285743042bc1503452c1b0326493871782a1906) [43425662390537641527371, 37206812333855786342475, 9301703083428637835265, 18603406166994729339029, 18603406166994731468947, 9375526123842847113216] (unpackR 12 0 0x0)
     [(unpackP 1 0xba), (unpackP 1 0x32), (unpackP 1 0x43), (unpackP 1 0x76), (unpackP 1 0x87), (unpackP 2 0x8675), (unpackP 1 0x10)] 4 = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private theorem ok_12_19 : okC 4463321800130040096 12 8 (unpackP 4 0x30c31031) tplEdges
     (unpackF 8 3 0x13a49820892c1a0324873651) [43425662390537641527371, 37206812333855786342475, 9301703083428637835265, 18603406166994729339029, 18603406166994731468947, 9375526123842847113216] (unpackR 12 0 0x0)
     [(unpackP 1 0x98), (unpackP 2 0x9782), (unpackP 1 0x43), (unpackP 2 0x6453), (unpackP 1 0x10), (unpackP 5 0xba96857432)] 4 = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private theorem ok_12_20 : okC 4508006366622777345 12 8 (unpackP 10 0xb0b8803020321031b281) tplEdges
     (unpackF 8 4 0x45b72613512736044578261352173604) [43425662390537641527371, 37206812333855786342475, 9301703083428637835265, 18603406166994729339029, 18603406166994731468947, 9375526123842847113216] (unpackR 12 2 0x76543cba981020c1fa632e9950c841c207d)
     [(unpackP 1 0xba), (unpackP 1 0x87), (unpackP 1 0x98), (unpackP 1 0x54), (unpackP 1 0x65), (unpackP 2 0x5362)] 7 = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private theorem ok_12_21 : okC 9088140695503439947 12 8 (unpackP 6 0x906330109161) tplEdges
     (unpackF 8 3 0x462897535762380478150436) [43425662390537641527371, 37206812333855786342475, 9301703083428637835265, 18603406166994729339029, 18603406166994731468947, 9375526123842847113216] (unpackR 12 1 0x1950f2ea61c40820fc)
     [(unpackP 1 0xa9), (unpackP 1 0xba), (unpackP 2 0xb9a8), (unpackP 1 0x32), (unpackP 1 0x43), (unpackP 1 0x65), (unpackP 1 0x76), (unpackP 4 0x74635210)] 7 = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private theorem ok_12_22 : okC 9088140695503440011 12 8 (unpackP 10 0x30209092535010913251) tplEdges
     (unpackF 8 4 0x67493815713458064682570367483105) [43425662390537641527371, 37206812333855786342475, 9301703083428637835265, 18603406166994729339029, 18603406166994731468947, 9375526123842847113216] (unpackR 12 2 0xcba95432761080c3f32ea61d950c80410f1)
     [(unpackP 1 0xa9), (unpackP 1 0xba), (unpackP 2 0xb9a8), (unpackP 1 0x32), (unpackP 1 0x54), (unpackP 1 0x65), (unpackP 1 0x76), (unpackP 2 0x7564)] 4 = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private theorem ok_12_23 : okC 4544070348011732993 12 8 (unpackP 7 0x90983032109131) tplEdges
     (unpackF 8 3 0x457926135217360441276503) [43425662390537641527371, 37206812333855786342475, 9301703083428637835265, 18603406166994729339029, 18603406166994731468947, 9375526123842847113216] (unpackR 12 2 0x76542cba98103101f950c9f2ea60418307d)
     [(unpackP 1 0xba), (unpackP 2 0xb9a8), (unpackP 1 0x54), (unpackP 1 0x65), (unpackP 2 0x5362)] 8 = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private theorem ok_12_24 : okC 4580134398394892288 12 8 (unpackP 4 0x98802110) tplEdges
     (unpackF 8 2 0x2478653134761502) [43425662390537641527371, 37206812333855786342475, 9301703083428637835265, 18603406166994729339029, 18603406166994731468947, 9375526123842847113216] (unpackR 12 1 0x32ea61950c841c507f)
     [(unpackP 1 0xba), (unpackP 4 0x87b7a897), (unpackP 1 0x21), (unpackP 1 0x32), (unpackP 1 0x43), (unpackP 6 0x211060524130)] 8 = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private theorem ok_12_25 : okC 4544070348013864011 12 8 (unpackP 2 0x8110) tplEdges
     (unpackF 8 1 0x34871652) [43425662390537641527371, 37206812333855786342475, 9301703083428637835265, 18603406166994729339029, 18603406166994731468947, 9375526123842847113216] (unpackR 12 7 0x32ea4a1d950c40108765432cba98710141fb2ea609d950c04403fcba98765432010c07d950cb2ea61c40200fcba98543276100c01f2ea61d950c8404003)
     [(unpackP 1 0x21), (unpackP 1 0x32), (unpackP 1 0x43), (unpackP 1 0x54), (unpackP 1 0x65), (unpackP 3 0x435261), (unpackP 6 0xb6a594837210)] 11 = true := by
   decide +kernel
 
 private def tplG : SimpleGraph (Fin 8) :=
-  SimpleGraph.fromRel fun i j : Fin 8 => i < j ∧ (70781333153792 : ℕ).testBit (i.val*8+j.val) = false
+  fromRel fun i j : Fin 8 => i < j ∧ (70781333153792 : ℕ).testBit (i.val*8+j.val) = false
 
 private theorem tplG_hes : ∀ i j : Fin 8, tplG.Adj i j →
     (i.val, j.val) ∈ tplEdges ∨ (j.val, i.val) ∈ tplEdges := by
@@ -1294,7 +1221,7 @@ private theorem tplG_hes : ∀ i j : Fin 8, tplG.Adj i j →
         (j < i ∧ (70781333153792 : ℕ).testBit (j.val * 8 + i.val) = false))) →
       (i.val, j.val) ∈ tplEdges ∨ (j.val, i.val) ∈ tplEdges := by decide
   intro i j h
-  exact key i j (by simpa [tplG, SimpleGraph.fromRel_adj] using h)
+  exact key i j (by simpa [tplG, fromRel_adj] using h)
 
 private theorem step_12
     (hA : ∀ H : SimpleGraph (Fin 12), Maximal (fun D : SimpleGraph (Fin 12) => D.CliqueFree 3) H → ¬ tplG ⊑ Hᶜ →
@@ -1336,11 +1263,11 @@ private theorem step_12
   · exact soundC tplG tplEdges tplG_hes _ _ _ _ _ _ ok_12_25 s
 
 private theorem start_row_eq :
-    (List.range 26).map (fun t => (0xfc3f1f9fbf02112c3f8fe7f7ffe000000fc3f1f9fbe8000047e1f8fcfc041088b1f87e3f3f0104212c3e8fa7e7efc000010f7c39e1e3c084480f1bc61f1c38e70000f63d9edf3e0000181d876c7c771c112026d272c724360880e7083de21d38e700107663ce719c704480f43d1e81224a506d6699a30b09c7011cc3b0ec7979e6000327c1f0048303229c4c174a48cd8452404b0cd290b351511012c0fa998a11699240003e1b13aca62290007c0785a690e2084007d89290b0d72000de87c0060a0a4da610e63b1e5f3e000049d47505454061c4b2 >>> (66 * t)) % 2 ^ 66) = row_12 := by
+    (range 26).map (fun t => (0xfc3f1f9fbf02112c3f8fe7f7ffe000000fc3f1f9fbe8000047e1f8fcfc041088b1f87e3f3f0104212c3e8fa7e7efc000010f7c39e1e3c084480f1bc61f1c38e70000f63d9edf3e0000181d876c7c771c112026d272c724360880e7083de21d38e700107663ce719c704480f43d1e81224a506d6699a30b09c7011cc3b0ec7979e6000327c1f0048303229c4c174a48cd8452404b0cd290b351511012c0fa998a11699240003e1b13aca62290007c0785a690e2084007d89290b0d72000de87c0060a0a4da610e63b1e5f3e000049d47505454061c4b2 >>> (66 * t)) % 2 ^ 66) = row_12 := by
   decide +kernel
 
 private theorem end_row_eq :
-    row_13 = (List.range 6).map (fun t => (0x7f0fe3f9fdfff8000003f07e1f8fcfc04108930fc1f87e3f3f008222541f83f0fc7d7dfa000011f83f0fc7e01830c612c9321c20c92c8498084b >>> (78 * t)) % 2 ^ 78) := by
+    row_13 = (range 6).map (fun t => (0x7f0fe3f9fdfff8000003f07e1f8fcfc04108930fc1f87e3f3f008222541f83f0fc7d7dfa000011f83f0fc7e01830c612c9321c20c92c8498084b >>> (78 * t)) % 2 ^ 78) := by
   decide +kernel
 
 end E1182BP

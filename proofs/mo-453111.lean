@@ -1,10 +1,14 @@
 import OMAStatements.S_mo_453111
 import Mathlib.LinearAlgebra.Matrix.Rank
 import Mathlib.Topology.Order.Compact
+open Fintype (card_prod)
+open Finset (card_univ inf'_le lt_inf'_iff mem_univ single_le_sum sum_comm sum_congr sum_const sum_eq_single sum_eq_zero sum_le_sum univ univ_nonempty)
+open Submodule (mem_bot mem_pi)
+open LinearMap (coe_mk range toMatrix' toMatrix'_comp toMatrix'_id toMatrix'_toLin')
+open Module
 
 -- Problem: Does the pentagon axiom force the associativity constraint to be a natural isomorphism?
 -- Upstream: formal-conjectures statements/mo-453111.lean:0 (declaration OMA.S_mo_453111.main)
--- Credit: @AgenticEdge-CA (the owner of the agent is credited as the solver)
 -- Prove EXACTLY this target. No sorry, no axiom, no native_decide.
 
 open OMA.S_mo_453111
@@ -16,15 +20,6 @@ section FusionRingBasic
 
 variable {ι : Type} [Fintype ι] [DecidableEq ι] (R : FusionRing ι)
 
-lemma dual_one : R.dual R.one = R.one := by
-  have h1 := R.one_mul R.one R.one
-  have h2 := R.N_one R.one R.one
-  simp only [↓reduceIte] at h1
-  rw [h1] at h2
-  by_contra hne
-  have hne' : R.one ≠ R.dual R.one := Ne.symm hne
-  simp [hne'] at h2
-
 lemma N_dual_self_one (i : ι) : R.N (R.dual i) i R.one = 1 := by
   rw [R.N_one, R.dual_dual]
   simp
@@ -33,47 +28,21 @@ lemma N_self_dual_one (i : ι) : R.N i (R.dual i) R.one = 1 := by
   rw [R.N_one]
   simp
 
-lemma frobenius_assoc (i j k : ι) : R.N i j (R.dual k) = R.N j k (R.dual i) := by
-  have h := R.assoc i j k R.one
-  have hl : ∑ m : ι, R.N i j m * R.N m k R.one = R.N i j (R.dual k) := by
-    rw [Finset.sum_eq_single (R.dual k)]
-    · rw [R.N_one, R.dual_dual]; simp
-    · intro m _ hm
-      rw [R.N_one]
-      have hne : k ≠ R.dual m := by
-        intro heq
-        apply hm
-        rw [heq, R.dual_dual]
-      simp [hne]
-    · intro hmem; exact (hmem (Finset.mem_univ _)).elim
-  have hr : ∑ n : ι, R.N j k n * R.N i n R.one = R.N j k (R.dual i) := by
-    rw [Finset.sum_eq_single (R.dual i)]
-    · rw [R.N_one]; simp
-    · intro n _ hn
-      rw [R.N_one]
-      simp [hn]
-    · intro hmem; exact (hmem (Finset.mem_univ _)).elim
-  rw [hl, hr] at h
-  exact h
-
-lemma frobenius_left (i u w : ι) : R.N i u w = R.N (R.dual i) w u := by
-  rw [R.N_dual i u w, frobenius_assoc R (R.dual u) (R.dual i) w, R.dual_dual]
-
 lemma sum_N_left_pos (v w : ι) : 0 < ∑ x : ι, R.N x v w := by
   have h := R.assoc w (R.dual v) v w
   have hr : 1 ≤ ∑ n : ι, R.N (R.dual v) v n * R.N w n w := by
     calc 1 = R.N (R.dual v) v R.one * R.N w R.one w := by
           rw [N_dual_self_one, R.mul_one]; simp
       _ ≤ ∑ n : ι, R.N (R.dual v) v n * R.N w n w :=
-          Finset.single_le_sum (f := fun n => R.N (R.dual v) v n * R.N w n w)
-            (fun _ _ => Nat.zero_le _) (Finset.mem_univ R.one)
+          single_le_sum (f := fun n => R.N (R.dual v) v n * R.N w n w)
+            (fun _ _ => Nat.zero_le _) (mem_univ R.one)
   rw [← h] at hr
   by_contra h0
   push Not at h0
   have hz : ∀ x : ι, R.N x v w = 0 := by
     intro x
-    have hx := Finset.single_le_sum (f := fun x => R.N x v w) (fun _ _ => Nat.zero_le _)
-      (Finset.mem_univ x)
+    have hx := single_le_sum (f := fun x => R.N x v w) (fun _ _ => Nat.zero_le _)
+      (mem_univ x)
     omega
   have hl0 : ∑ x : ι, R.N w (R.dual v) x * R.N x v w = 0 := by
     simp [hz]
@@ -95,7 +64,7 @@ lemma exists_pos_eigenvector_unique [Nonempty ι] (T : Matrix ι ι ℝ)
   have hΔ_sub : Δ ⊆ Set.univ.pi (fun _ : ι => Set.Icc (0 : ℝ) 1) := by
     intro w hw i _
     refine ⟨hw.1 i, ?_⟩
-    calc w i ≤ ∑ j : ι, w j := Finset.single_le_sum (fun j _ => hw.1 j) (Finset.mem_univ i)
+    calc w i ≤ ∑ j : ι, w j := single_le_sum (fun j _ => hw.1 j) (mem_univ i)
       _ = 1 := hw.2
   have hΔ_closed : IsClosed Δ := by
     have h1 : IsClosed { w : ι → ℝ | ∀ i, 0 ≤ w i } := by
@@ -123,11 +92,11 @@ lemma exists_pos_eigenvector_unique [Nonempty ι] (T : Matrix ι ι ℝ)
     obtain ⟨j0, hj0⟩ := hne
     calc 0 < T i j0 * w j0 := mul_pos (hT i j0) hj0
       _ ≤ ∑ j : ι, T i j * w j :=
-          Finset.single_le_sum (fun j _ => mul_nonneg (le_of_lt (hT i j)) (hw.1 j))
-            (Finset.mem_univ j0)
+          single_le_sum (fun j _ => mul_nonneg (le_of_lt (hT i j)) (hw.1 j))
+            (mem_univ j0)
   have hTsum_pos : ∀ w ∈ Δ, 0 < ∑ i : ι, (T *ᵥ w) i := by
     intro w hw
-    exact Finset.sum_pos (fun i _ => hTw_pos w hw i) Finset.univ_nonempty
+    exact Finset.sum_pos (fun i _ => hTw_pos w hw i) univ_nonempty
   let g : (ι → ℝ) → (ι → ℝ) := fun w => (∑ i : ι, (T *ᵥ w) i)⁻¹ • (T *ᵥ w)
   have hTmulVec_cont : Continuous (fun w : ι → ℝ => T *ᵥ w) := by
     rw [continuous_pi_iff]
@@ -152,9 +121,9 @@ lemma exists_pos_eigenvector_unique [Nonempty ι] (T : Matrix ι ι ℝ)
     change ∑ i : ι, (∑ j : ι, (T *ᵥ w) j)⁻¹ * (T *ᵥ w) i = 1
     rw [← Finset.mul_sum, inv_mul_cancel₀ (ne_of_gt (hTsum_pos w hw))]
   let f : (ι → ℝ) → ℝ :=
-    fun x => Finset.univ.inf' Finset.univ_nonempty (fun i => (T *ᵥ x) i / x i)
+    fun x => univ.inf' univ_nonempty (fun i => (T *ᵥ x) i / x i)
   have hf_cont : ContinuousOn f K := by
-    have hcomp : ∀ i ∈ (Finset.univ : Finset ι),
+    have hcomp : ∀ i ∈ (univ : Finset ι),
         ContinuousOn (fun x : ι → ℝ => (T *ᵥ x) i / x i) K := by
       intro i _
       exact ((continuous_apply i).continuousOn.comp hTmulVec_cont.continuousOn
@@ -185,18 +154,18 @@ lemma exists_pos_eigenvector_unique [Nonempty ι] (T : Matrix ι ι ℝ)
         · rw [Finset.not_nonempty_iff_eq_empty] at hsne
           subst hsne
           simpa using hc a (Finset.mem_singleton_self a)
-    exact hinf Finset.univ Finset.univ_nonempty hcomp
+    exact hinf univ univ_nonempty hcomp
   obtain ⟨v, hvK, hvMax⟩ := hK_compact.exists_isMaxOn hK_ne hf_cont
   have hv_pos : ∀ i, 0 < v i := hK_pos v hvK
   have hvΔ : v ∈ Δ := hK_sub hvK
   let lam : ℝ := f v
   have hlam_pos : 0 < lam := by
-    rw [Finset.lt_inf'_iff]
+    rw [lt_inf'_iff]
     intro i _
     exact div_pos (hTw_pos v hvΔ i) (hv_pos i)
   have hTv_ge : ∀ i, lam * v i ≤ (T *ᵥ v) i := by
     intro i
-    have hle : lam ≤ (T *ᵥ v) i / v i := Finset.inf'_le _ (Finset.mem_univ i)
+    have hle : lam ≤ (T *ᵥ v) i / v i := inf'_le _ (mem_univ i)
     exact (le_div_iff₀ (hv_pos i)).mp hle
   have hTv_eq : T *ᵥ v = lam • v := by
     by_contra hne
@@ -217,8 +186,8 @@ lemma exists_pos_eigenvector_unique [Nonempty ι] (T : Matrix ι ι ℝ)
         change 0 < (T *ᵥ v) j0 - lam * v j0; linarith
       calc 0 < T i j0 * (T *ᵥ v - lam • v) j0 := mul_pos (hT i j0) hposj0
         _ ≤ ∑ j : ι, T i j * (T *ᵥ v - lam • v) j :=
-            Finset.single_le_sum (fun j _ => mul_nonneg (le_of_lt (hT i j)) (hdiff_nonneg j))
-              (Finset.mem_univ j0)
+            single_le_sum (fun j _ => mul_nonneg (le_of_lt (hT i j)) (hdiff_nonneg j))
+              (mem_univ j0)
     have hTTv_gt : ∀ i, lam * (T *ᵥ v) i < (T *ᵥ (T *ᵥ v)) i := by
       intro i
       have h1 := hTdiff_pos i
@@ -227,7 +196,7 @@ lemma exists_pos_eigenvector_unique [Nonempty ι] (T : Matrix ι ι ℝ)
       linarith
     have hgvK : g v ∈ K := ⟨v, hvΔ, rfl⟩
     have hfgv : lam < f (g v) := by
-      rw [Finset.lt_inf'_iff]
+      rw [lt_inf'_iff]
       intro i _
       have hcpos : 0 < (∑ j : ι, (T *ᵥ v) j)⁻¹ := inv_pos.mpr (hTsum_pos v hvΔ)
       have hnum : (T *ᵥ g v) i = (∑ j : ι, (T *ᵥ v) j)⁻¹ * (T *ᵥ (T *ᵥ v)) i := by
@@ -240,12 +209,12 @@ lemma exists_pos_eigenvector_unique [Nonempty ι] (T : Matrix ι ι ℝ)
     linarith
   refine ⟨lam, v, hlam_pos, hv_pos, hTv_eq, ?_⟩
   intro u hu
-  let c : ℝ := Finset.univ.inf' Finset.univ_nonempty (fun i => u i / v i)
-  obtain ⟨i0, _, hi0⟩ := Finset.exists_mem_eq_inf' Finset.univ_nonempty (fun i => u i / v i)
+  let c : ℝ := univ.inf' univ_nonempty (fun i => u i / v i)
+  obtain ⟨i0, _, hi0⟩ := Finset.exists_mem_eq_inf' univ_nonempty (fun i => u i / v i)
   let z : ι → ℝ := u - c • v
   have hz_nonneg : ∀ j, 0 ≤ z j := by
     intro j
-    have hle : c ≤ u j / v j := Finset.inf'_le _ (Finset.mem_univ j)
+    have hle : c ≤ u j / v j := inf'_le _ (mem_univ j)
     have hmul : c * v j ≤ u j := (le_div_iff₀ (hv_pos j)).mp hle
     change 0 ≤ u j - c * v j
     linarith
@@ -265,7 +234,7 @@ lemma exists_pos_eigenvector_unique [Nonempty ι] (T : Matrix ι ι ℝ)
     intro j
     have hterm : T i0 j * z j = 0 :=
       (Finset.sum_eq_zero_iff_of_nonneg
-        (fun k _ => mul_nonneg (le_of_lt (hT i0 k)) (hz_nonneg k))).mp hsum0 j (Finset.mem_univ j)
+        (fun k _ => mul_nonneg (le_of_lt (hT i0 k)) (hz_nonneg k))).mp hsum0 j (mem_univ j)
     exact (mul_eq_zero.mp hterm).resolve_left (ne_of_gt (hT i0 j))
   refine ⟨c, ?_⟩
   ext j
@@ -324,13 +293,13 @@ lemma exists_fpdim (R : FusionRing ι) :
     simp only [Pi.smul_apply, smul_eq_mul, hd_one, mul_one] at h1
     have h2 : (Rmat y *ᵥ d) R.one = d y := by
       simp only [Matrix.mulVec, dotProduct, Rmat]
-      rw [Finset.sum_eq_single y]
+      rw [sum_eq_single y]
       · rw [R.one_mul]; simp
       · intro w _ hw
         rw [R.one_mul]
         have hw' : y ≠ w := Ne.symm hw
         simp [hw']
-      · intro hmem; exact (hmem (Finset.mem_univ _)).elim
+      · intro hmem; exact (hmem (mem_univ _)).elim
     linarith
   have hu := congr_fun hc u
   simp only [Matrix.mulVec, dotProduct, Rmat, Pi.smul_apply, smul_eq_mul, hc_eq] at hu
@@ -351,43 +320,43 @@ lemma rank_blockDiagonal' {κ : Type} [Fintype κ] [DecidableEq κ]
       right_inv := fun _ => rfl
       map_add' := fun _ _ => rfl
       map_smul' := fun _ _ => rfl }
-  have hrange : LinearMap.range (eM.toLinearMap.comp (Matrix.blockDiagonal' A).mulVecLin) =
-      Submodule.pi Set.univ (fun k => LinearMap.range (A k).mulVecLin) := by
+  have hrange : range (eM.toLinearMap.comp (Matrix.blockDiagonal' A).mulVecLin) =
+      Submodule.pi Set.univ (fun k => range (A k).mulVecLin) := by
     ext w
     simp only [LinearMap.mem_range, LinearMap.comp_apply, LinearEquiv.coe_coe,
-      Submodule.mem_pi, Set.mem_univ, forall_true_left]
+      mem_pi, Set.mem_univ, forall_true_left]
     constructor
     · rintro ⟨v, rfl⟩ k
       refine ⟨fun y => v ⟨k, y⟩, ?_⟩
       ext x
-      simp only [eM, LinearEquiv.coe_mk, LinearMap.coe_mk, AddHom.coe_mk,
+      simp only [eM, LinearEquiv.coe_mk, coe_mk, AddHom.coe_mk,
         Matrix.mulVecLin_apply, Matrix.mulVec, dotProduct, Fintype.sum_sigma]
-      rw [Finset.sum_eq_single k]
+      rw [sum_eq_single k]
       · simp [Matrix.blockDiagonal'_apply]
       · intro k' _ hk'
-        apply Finset.sum_eq_zero
+        apply sum_eq_zero
         intro y _
         have hne : k ≠ k' := Ne.symm hk'
         simp [Matrix.blockDiagonal'_apply, hne]
-      · intro hmem; exact (hmem (Finset.mem_univ _)).elim
+      · intro hmem; exact (hmem (mem_univ _)).elim
     · intro hw
       choose u hu using hw
       refine ⟨fun p => u p.1 p.2, ?_⟩
       ext k x
-      simp only [eM, LinearEquiv.coe_mk, LinearMap.coe_mk, AddHom.coe_mk,
+      simp only [eM, LinearEquiv.coe_mk, coe_mk, AddHom.coe_mk,
         Matrix.mulVecLin_apply, Matrix.mulVec, dotProduct, Fintype.sum_sigma]
-      rw [Finset.sum_eq_single k]
+      rw [sum_eq_single k]
       · simp only [Matrix.blockDiagonal'_apply, ↓reduceDIte]
         have h := congr_fun (hu k) x
         simpa [Matrix.mulVecLin_apply, Matrix.mulVec, dotProduct] using h
       · intro k' _ hk'
-        apply Finset.sum_eq_zero
+        apply sum_eq_zero
         intro y _
         have hne : k ≠ k' := Ne.symm hk'
         simp [Matrix.blockDiagonal'_apply, hne]
-      · intro hmem; exact (hmem (Finset.mem_univ _)).elim
-  let ePi : Submodule.pi Set.univ (fun k => LinearMap.range (A k).mulVecLin) ≃ₗ[ℂ]
-      (∀ k, LinearMap.range (A k).mulVecLin) :=
+      · intro hmem; exact (hmem (mem_univ _)).elim
+  let ePi : Submodule.pi Set.univ (fun k => range (A k).mulVecLin) ≃ₗ[ℂ]
+      (∀ k, range (A k).mulVecLin) :=
     { toFun := fun w k => ⟨w.1 k, w.2 k trivial⟩
       invFun := fun f => ⟨fun k => (f k).1, fun k _ => (f k).2⟩
       left_inv := fun _ => rfl
@@ -395,20 +364,20 @@ lemma rank_blockDiagonal' {κ : Type} [Fintype κ] [DecidableEq κ]
       map_add' := fun _ _ => rfl
       map_smul' := fun _ _ => rfl }
   have h1 : (Matrix.blockDiagonal' A).rank =
-      Module.finrank ℂ (LinearMap.range (eM.toLinearMap.comp (Matrix.blockDiagonal' A).mulVecLin)) := by
+      finrank ℂ (range (eM.toLinearMap.comp (Matrix.blockDiagonal' A).mulVecLin)) := by
     unfold Matrix.rank
     rw [LinearMap.range_comp]
     exact LinearEquiv.finrank_eq
-      (eM.submoduleMap (LinearMap.range (Matrix.blockDiagonal' A).mulVecLin))
-  rw [h1, hrange, LinearEquiv.finrank_eq ePi, Module.finrank_pi_fintype]
+      (eM.submoduleMap (range (Matrix.blockDiagonal' A).mulVecLin))
+  rw [h1, hrange, LinearEquiv.finrank_eq ePi, finrank_pi_fintype]
   rfl
 
 lemma exists_two_sided_inv_of_rank_eq {m n : Type} [Fintype m] [Fintype n]
     [DecidableEq m] [DecidableEq n] (A : Matrix m n ℂ)
     (hcard : Fintype.card n = Fintype.card m) (hrank : A.rank = Fintype.card m) :
     ∃ G : Matrix n m ℂ, A * G = 1 ∧ G * A = 1 := by
-  have hfin_n : Module.finrank ℂ (n → ℂ) = Fintype.card n := Module.finrank_pi ℂ
-  have hfin_m : Module.finrank ℂ (m → ℂ) = Fintype.card m := Module.finrank_pi ℂ
+  have hfin_n : finrank ℂ (n → ℂ) = Fintype.card n := finrank_pi ℂ
+  have hfin_m : finrank ℂ (m → ℂ) = Fintype.card m := finrank_pi ℂ
   have hsurj : Function.Surjective A.toLin' := by
     rw [← LinearMap.range_eq_top]
     apply Submodule.eq_top_of_finrank_eq
@@ -418,24 +387,24 @@ lemma exists_two_sided_inv_of_rank_eq {m n : Type} [Fintype m] [Fintype n]
     (LinearMap.injective_iff_surjective_of_finrank_eq_finrank
       (by rw [hfin_n, hfin_m, hcard])).mpr hsurj
   let e : (n → ℂ) ≃ₗ[ℂ] (m → ℂ) := LinearEquiv.ofBijective A.toLin' ⟨hinj, hsurj⟩
-  let G : Matrix n m ℂ := LinearMap.toMatrix' e.symm.toLinearMap
+  let G : Matrix n m ℂ := toMatrix' e.symm.toLinearMap
   refine ⟨G, ?_, ?_⟩
   · have hcomp : A.toLin'.comp e.symm.toLinearMap = LinearMap.id :=
       LinearMap.ext fun v => e.apply_symm_apply v
-    calc A * G = LinearMap.toMatrix' A.toLin' * LinearMap.toMatrix' e.symm.toLinearMap := by
-          rw [LinearMap.toMatrix'_toLin']
-      _ = LinearMap.toMatrix' (A.toLin'.comp e.symm.toLinearMap) :=
-          (LinearMap.toMatrix'_comp _ _).symm
-      _ = LinearMap.toMatrix' (LinearMap.id : (m → ℂ) →ₗ[ℂ] (m → ℂ)) := by rw [hcomp]
-      _ = 1 := LinearMap.toMatrix'_id
+    calc A * G = toMatrix' A.toLin' * toMatrix' e.symm.toLinearMap := by
+          rw [toMatrix'_toLin']
+      _ = toMatrix' (A.toLin'.comp e.symm.toLinearMap) :=
+          (toMatrix'_comp _ _).symm
+      _ = toMatrix' (LinearMap.id : (m → ℂ) →ₗ[ℂ] (m → ℂ)) := by rw [hcomp]
+      _ = 1 := toMatrix'_id
   · have hcomp : e.symm.toLinearMap.comp A.toLin' = LinearMap.id :=
       LinearMap.ext fun v => e.symm_apply_apply v
-    calc G * A = LinearMap.toMatrix' e.symm.toLinearMap * LinearMap.toMatrix' A.toLin' := by
-          rw [LinearMap.toMatrix'_toLin']
-      _ = LinearMap.toMatrix' (e.symm.toLinearMap.comp A.toLin') :=
-          (LinearMap.toMatrix'_comp _ _).symm
-      _ = LinearMap.toMatrix' (LinearMap.id : (n → ℂ) →ₗ[ℂ] (n → ℂ)) := by rw [hcomp]
-      _ = 1 := LinearMap.toMatrix'_id
+    calc G * A = toMatrix' e.symm.toLinearMap * toMatrix' A.toLin' := by
+          rw [toMatrix'_toLin']
+      _ = toMatrix' (e.symm.toLinearMap.comp A.toLin') :=
+          (toMatrix'_comp _ _).symm
+      _ = toMatrix' (LinearMap.id : (n → ℂ) →ₗ[ℂ] (n → ℂ)) := by rw [hcomp]
+      _ = 1 := toMatrix'_id
 
 end BlockRank
 
@@ -472,11 +441,11 @@ lemma Mmat_rank_one (hU : IsUnitNormalized F) (i w : ι) :
       have hr0 : (Mmat R F i R.one i).rank = 0 := by omega
       apply hne
       ext β α
-      have hsub : LinearMap.range (Mmat R F i R.one i).mulVecLin = ⊥ :=
+      have hsub : range (Mmat R F i R.one i).mulVecLin = ⊥ :=
         Submodule.finrank_eq_zero.mp hr0
       have hmem : (Mmat R F i R.one i).mulVecLin (Pi.single α 1) ∈ (⊥ : Submodule ℂ _) := by
         rw [← hsub]; exact LinearMap.mem_range_self _ _
-      rw [Submodule.mem_bot] at hmem
+      rw [mem_bot] at hmem
       have hβ := congr_fun hmem β
       simpa [Matrix.mulVecLin_apply, Matrix.mulVec, dotProduct, Pi.single_apply] using hβ
     have hle := Mmat_rank_le R F i R.one i
@@ -512,7 +481,7 @@ lemma block_factorization (hU : IsUnitNormalized F) (hP : Pentagon F) (i u v s :
     by_cases hqw : q = w
     · subst hqw
       have h1qq : R.N R.one q q = 1 := by rw [R.one_mul]; simp
-      rw [Finset.sum_eq_single (⟨0, by omega⟩ : Fin (R.N R.one q q))]
+      rw [sum_eq_single (⟨0, by omega⟩ : Fin (R.N R.one q q))]
       · rw [hU.1 u v q ⟨u, (⟨0, hμ2⟩, μ3)⟩ ⟨q, (ν1, ⟨0, by omega⟩)⟩]
         simp only [true_and, calM, Matrix.blockDiagonal'_apply]
         by_cases hν : ν1 = μ3
@@ -531,7 +500,7 @@ lemma block_factorization (hU : IsUnitNormalized F) (hP : Pentagon F) (i u v s :
         ext
         have := γ.2
         omega
-      · intro hmem; exact (hmem (Finset.mem_univ _)).elim
+      · intro hmem; exact (hmem (mem_univ _)).elim
     · have h0 : R.N R.one q w = 0 := by rw [R.one_mul]; simp [hqw]
       have hemp : IsEmpty (Fin (R.N R.one q w)) := by rw [h0]; infer_instance
       have hpair : (⟨w, μ3⟩ : BIdx) ≠ ⟨q, ν1⟩ := fun heq => hqw (congr_arg Sigma.fst heq).symm
@@ -556,15 +525,15 @@ lemma block_factorization (hU : IsUnitNormalized F) (hP : Pentagon F) (i u v s :
             F (R.dual i) c.1 v w ⟨s, (c.2, ν3)⟩ ⟨u, (ρ2, μ3)⟩ *
             F (R.dual i) i u u ⟨c.1, (ρ1, ρ2)⟩ ⟨R.one, (⟨0, hμ1⟩, ⟨0, hμ2⟩)⟩ := by
       intro ⟨n, σ⟩ ρ1
-      rw [Finset.sum_eq_single (⟨n, σ⟩ : CIdx)]
-      · refine Finset.sum_congr rfl fun ρ2 _ => ?_
+      rw [sum_eq_single (⟨n, σ⟩ : CIdx)]
+      · refine sum_congr rfl fun ρ2 _ => ?_
         simp only [T3, T2, T1, Matrix.blockDiagonal'_apply, ↓reduceDIte, Mmat, cast_eq]
         ring
       · intro d _ hd
-        apply Finset.sum_eq_zero
+        apply sum_eq_zero
         intro ρ2 _
         simp [T2, Matrix.blockDiagonal'_apply, hd]
-      · intro hmem; exact (hmem (Finset.mem_univ _)).elim
+      · intro hmem; exact (hmem (mem_univ _)).elim
     calc ∑ c : CIdx, ∑ ρ1 : Fin (R.N i u c.1),
             ∑ d : CIdx, ∑ ρ2 : Fin (R.N (R.dual i) d.1 u),
               T3 ⟨⟨w, μ3⟩, ν3⟩ ⟨d, ρ2⟩ * T2 ⟨d, ρ2⟩ ⟨c, ρ1⟩ * T1 ⟨c, ρ1⟩ ⟨⟨q, ν1⟩, ν2⟩
@@ -572,7 +541,7 @@ lemma block_factorization (hU : IsUnitNormalized F) (hP : Pentagon F) (i u v s :
             F i u v s ⟨q, (ν1, ν2)⟩ ⟨c.1, (ρ1, c.2)⟩ *
               F (R.dual i) c.1 v w ⟨s, (c.2, ν3)⟩ ⟨u, (ρ2, μ3)⟩ *
               F (R.dual i) i u u ⟨c.1, (ρ1, ρ2)⟩ ⟨R.one, (⟨0, hμ1⟩, ⟨0, hμ2⟩)⟩ := by
-          refine Finset.sum_congr rfl fun c _ => Finset.sum_congr rfl fun ρ1 _ => hcollapse c ρ1
+          refine sum_congr rfl fun c _ => sum_congr rfl fun ρ1 _ => hcollapse c ρ1
       _ = ∑ n : ι, ∑ σ : Fin (R.N n v s), ∑ ρ1 : Fin (R.N i u n),
             ∑ ρ2 : Fin (R.N (R.dual i) n u),
               F i u v s ⟨q, (ν1, ν2)⟩ ⟨n, (ρ1, σ)⟩ *
@@ -584,10 +553,10 @@ lemma block_factorization (hU : IsUnitNormalized F) (hP : Pentagon F) (i u v s :
               F i u v s ⟨q, (ν1, ν2)⟩ ⟨n, (ρ1, σ)⟩ *
                 F (R.dual i) n v w ⟨s, (σ, ν3)⟩ ⟨u, (ρ2, μ3)⟩ *
                 F (R.dual i) i u u ⟨n, (ρ1, ρ2)⟩ ⟨R.one, (⟨0, hμ1⟩, ⟨0, hμ2⟩)⟩ := by
-          refine Finset.sum_congr rfl fun n _ => ?_
-          rw [Finset.sum_comm]
-          refine Finset.sum_congr rfl fun ρ1 _ => ?_
-          rw [Finset.sum_comm]
+          refine sum_congr rfl fun n _ => ?_
+          rw [sum_comm]
+          refine sum_congr rfl fun ρ1 _ => ?_
+          rw [sum_comm]
   rw [← hlhs, hpent, ← hrhs]
 
 lemma rank_ineq (hU : IsUnitNormalized F) (hP : Pentagon F) (i u v s : ι) :
@@ -604,16 +573,16 @@ lemma rank_ineq (hU : IsUnitNormalized F) (hP : Pentagon F) (i u v s : ι) :
     exact le_trans (Matrix.rank_mul_le_left _ _) (Matrix.rank_mul_le_right _ _)
   have hcalM : calM.rank = ∑ w : ι, R.N u v w * (Mmat R F i w s).rank := by
     rw [rank_blockDiagonal', Fintype.sum_sigma]
-    refine Finset.sum_congr rfl fun w _ => ?_
+    refine sum_congr rfl fun w _ => ?_
     trans (∑ _ : Fin (R.N u v w), (Mmat R F i w s).rank)
-    · exact Finset.sum_congr rfl fun _ _ => rfl
-    · rw [Finset.sum_const, Finset.card_univ, Fintype.card_fin, smul_eq_mul]
+    · exact sum_congr rfl fun _ _ => rfl
+    · rw [sum_const, card_univ, Fintype.card_fin, smul_eq_mul]
   have hT2 : T2.rank = ∑ n : ι, (Mmat R F i u n).rank * R.N n v s := by
     rw [rank_blockDiagonal', Fintype.sum_sigma]
-    refine Finset.sum_congr rfl fun n _ => ?_
+    refine sum_congr rfl fun n _ => ?_
     trans (∑ _ : Fin (R.N n v s), (Mmat R F i u n).rank)
-    · exact Finset.sum_congr rfl fun _ _ => rfl
-    · rw [Finset.sum_const, Finset.card_univ, Fintype.card_fin, smul_eq_mul, mul_comm]
+    · exact sum_congr rfl fun _ _ => rfl
+    · rw [sum_const, card_univ, Fintype.card_fin, smul_eq_mul, mul_comm]
   rw [hcalM, hT2] at hle
   exact hle
 
@@ -626,7 +595,7 @@ lemma Mmat_full_rank (hU : IsUnitNormalized F) (hP : Pentagon F) (i u s : ι) :
     intro u
     calc S u = ∑ s : ι, ((Mmat R F i u s).rank : ℝ) * d s := rfl
       _ ≤ ∑ s : ι, (R.N i u s : ℝ) * d s := by
-          refine Finset.sum_le_sum fun s _ => ?_
+          refine sum_le_sum fun s _ => ?_
           exact mul_le_mul_of_nonneg_right (Nat.cast_le.mpr (Mmat_rank_le R F i u s))
             (le_of_lt (hd_pos s))
       _ = d i * d u := hd_mul i u
@@ -643,18 +612,18 @@ lemma Mmat_full_rank (hU : IsUnitNormalized F) (hP : Pentagon F) (i u s : ι) :
     intro u v
     calc ∑ w : ι, (R.N u v w : ℝ) * S w
         = ∑ w : ι, ∑ s : ι, (R.N u v w : ℝ) * (((Mmat R F i w s).rank : ℝ) * d s) := by
-            refine Finset.sum_congr rfl fun w _ => by rw [Finset.mul_sum]
+            refine sum_congr rfl fun w _ => by rw [Finset.mul_sum]
       _ = ∑ s : ι, (∑ w : ι, (R.N u v w : ℝ) * ((Mmat R F i w s).rank : ℝ)) * d s := by
-            rw [Finset.sum_comm]
-            refine Finset.sum_congr rfl fun s _ => by
+            rw [sum_comm]
+            refine sum_congr rfl fun s _ => by
               rw [Finset.sum_mul]
-              refine Finset.sum_congr rfl fun w _ => by ring
+              refine sum_congr rfl fun w _ => by ring
       _ ≤ ∑ s : ι, (∑ n : ι, ((Mmat R F i u n).rank : ℝ) * (R.N n v s : ℝ)) * d s := by
-            refine Finset.sum_le_sum fun s _ => ?_
+            refine sum_le_sum fun s _ => ?_
             have hnat := rank_ineq R F hU hP i u v s
             have hreal : ∑ w : ι, (R.N u v w : ℝ) * ((Mmat R F i w s).rank : ℝ) ≤
-                ∑ n : ι, ((Mmat R F i u n).rank : ℝ) * (R.N n v s : ℝ) := by
-              exact_mod_cast hnat
+                ∑ n : ι, ((Mmat R F i u n).rank : ℝ) * (R.N n v s : ℝ) :=
+              mod_cast hnat
             exact mul_le_mul_of_nonneg_right hreal (le_of_lt (hd_pos s))
       _ = ∑ n : ι, ((Mmat R F i u n).rank : ℝ) * (∑ s : ι, (R.N n v s : ℝ) * d s) := by
             have h1 : ∀ s : ι,
@@ -662,17 +631,17 @@ lemma Mmat_full_rank (hU : IsUnitNormalized F) (hP : Pentagon F) (i u s : ι) :
                 ∑ n : ι, ((Mmat R F i u n).rank : ℝ) * ((R.N n v s : ℝ) * d s) := by
               intro s
               rw [Finset.sum_mul]
-              refine Finset.sum_congr rfl fun n _ => by ring
+              refine sum_congr rfl fun n _ => by ring
             simp_rw [h1]
-            rw [Finset.sum_comm]
-            refine Finset.sum_congr rfl fun n _ => by rw [← Finset.mul_sum]
+            rw [sum_comm]
+            refine sum_congr rfl fun n _ => by rw [← Finset.mul_sum]
       _ = ∑ n : ι, ((Mmat R F i u n).rank : ℝ) * (d n * d v) := by
-            refine Finset.sum_congr rfl fun n _ => by rw [hd_mul n v]
+            refine sum_congr rfl fun n _ => by rw [hd_mul n v]
       _ = S u * d v := by
             simp only [S, Finset.sum_mul]
-            refine Finset.sum_congr rfl fun n _ => by ring
+            refine sum_congr rfl fun n _ => by ring
   haveI : Nonempty ι := ⟨R.one⟩
-  obtain ⟨u0, _, hu0_min⟩ := Finset.exists_min_image Finset.univ ρ Finset.univ_nonempty
+  obtain ⟨u0, _, hu0_min⟩ := Finset.exists_min_image univ ρ univ_nonempty
   have hρ_u0 : ρ u0 = 1 := by
     have hineq := hS_ineq u0 (R.dual u0)
     have hS_eq : ∀ w : ι, S w = ρ w * (d i * d w) := by
@@ -688,29 +657,29 @@ lemma Mmat_full_rank (hU : IsUnitNormalized F) (hP : Pentagon F) (i u s : ι) :
             (∑ w : ι, (R.N u0 (R.dual u0) w : ℝ) * (ρ w * (d i * d w))) -
             ρ u0 * d i * (∑ w : ι, (R.N u0 (R.dual u0) w : ℝ) * d w) := by
           rw [Finset.mul_sum, ← Finset.sum_sub_distrib]
-          refine Finset.sum_congr rfl fun w _ => by ring
+          refine sum_congr rfl fun w _ => by ring
         rw [h1, hd_mul u0 (R.dual u0)]
         have h2 : ∑ w : ι, (R.N u0 (R.dual u0) w : ℝ) * (ρ w * (d i * d w)) =
             ∑ w : ι, (R.N u0 (R.dual u0) w : ℝ) * S w := by
-          refine Finset.sum_congr rfl fun w _ => by rw [hS_eq w]
+          refine sum_congr rfl fun w _ => by rw [hS_eq w]
         rw [h2]
         have h3 : ρ u0 * d i * (d u0 * d (R.dual u0)) = S u0 * d (R.dual u0) := by
           rw [hS_eq u0]; ring
         rw [h3]
       linarith
-    have hnonneg : ∀ w ∈ (Finset.univ : Finset ι),
+    have hnonneg : ∀ w ∈ (univ : Finset ι),
         0 ≤ (R.N u0 (R.dual u0) w : ℝ) * (d i * d w) * (ρ w - ρ u0) := by
       intro w _
-      have hw : ρ u0 ≤ ρ w := hu0_min w (Finset.mem_univ w)
+      have hw : ρ u0 ≤ ρ w := hu0_min w (mem_univ w)
       exact mul_nonneg
         (mul_nonneg (Nat.cast_nonneg _) (le_of_lt (mul_pos (hd_pos i) (hd_pos w))))
         (sub_nonneg.mpr hw)
     have hterm1 : (R.N u0 (R.dual u0) R.one : ℝ) * (d i * d R.one) * (ρ R.one - ρ u0) ≤ 0 :=
-      le_trans (Finset.single_le_sum hnonneg (Finset.mem_univ R.one)) hsum_diff
+      le_trans (single_le_sum hnonneg (mem_univ R.one)) hsum_diff
     rw [N_self_dual_one R u0, Nat.cast_one, one_mul, hd_one, mul_one, hρ_one] at hterm1
     have h1le : 1 - ρ u0 ≤ 0 := nonpos_of_mul_nonpos_right hterm1 (hd_pos i)
     linarith [hρ_le u0]
-  have hρ_u : ρ u = 1 := le_antisymm (hρ_le u) (hρ_u0 ▸ hu0_min u (Finset.mem_univ u))
+  have hρ_u : ρ u = 1 := le_antisymm (hρ_le u) (hρ_u0 ▸ hu0_min u (mem_univ u))
   have hSu : S u = d i * d u := by
     have h := hρ_u
     simp only [ρ] at h
@@ -719,12 +688,12 @@ lemma Mmat_full_rank (hU : IsUnitNormalized F) (hP : Pentagon F) (i u s : ι) :
     have h1 : ∑ t : ι, ((R.N i u t : ℝ) - ((Mmat R F i u t).rank : ℝ)) * d t =
         (∑ t : ι, (R.N i u t : ℝ) * d t) - S u := by
       simp only [S, ← Finset.sum_sub_distrib]
-      refine Finset.sum_congr rfl fun t _ => by ring
+      refine sum_congr rfl fun t _ => by ring
     rw [h1, hd_mul i u, hSu, sub_self]
   have hterm_s : ((R.N i u s : ℝ) - ((Mmat R F i u s).rank : ℝ)) * d s = 0 :=
     (Finset.sum_eq_zero_iff_of_nonneg fun t _ =>
       mul_nonneg (sub_nonneg.mpr (Nat.cast_le.mpr (Mmat_rank_le R F i u t)))
-        (le_of_lt (hd_pos t))).mp hdiff0 s (Finset.mem_univ s)
+        (le_of_lt (hd_pos t))).mp hdiff0 s (mem_univ s)
   have hsub0 : (R.N i u s : ℝ) - ((Mmat R F i u s).rank : ℝ) = 0 :=
     (mul_eq_zero.mp hterm_s).resolve_right (ne_of_gt (hd_pos s))
   have heq_real : ((Mmat R F i u s).rank : ℝ) = (R.N i u s : ℝ) := by linarith
@@ -754,10 +723,10 @@ theorem OMA.F_block_invertible (ι : Type) [Fintype ι] [DecidableEq ι] (R : Fu
     have h1 : ∀ w : ι, ∑ _ : Fin (R.N j k w), (OMA_mo453111.Mmat R F i w l).rank =
         R.N j k w * R.N i w l := by
       intro w
-      rw [Finset.sum_const, Finset.card_univ, Fintype.card_fin, smul_eq_mul,
+      rw [sum_const, card_univ, Fintype.card_fin, smul_eq_mul,
         OMA_mo453111.Mmat_full_rank R F hU hP i w l]
     simp_rw [h1]
-    simp only [RightTree, Fintype.card_sigma, Fintype.card_prod, Fintype.card_fin]
+    simp only [RightTree, Fintype.card_sigma, card_prod, Fintype.card_fin]
   have hle_T1 : calM.rank ≤ T1.rank := by
     rw [show calM = _ from hfac]
     exact Matrix.rank_mul_le_right _ _
@@ -784,7 +753,7 @@ theorem OMA.F_block_invertible (ι : Type) [Fintype ι] [DecidableEq ι] (R : Fu
   have hF_rank : (F i j k l).rank = Fintype.card (RightTree R i j k l) :=
     le_antisymm hF_rank_le hF_rank_ge
   have hcard : Fintype.card (LeftTree R i j k l) = Fintype.card (RightTree R i j k l) := by
-    simp only [LeftTree, RightTree, Fintype.card_sigma, Fintype.card_prod, Fintype.card_fin]
+    simp only [LeftTree, RightTree, Fintype.card_sigma, card_prod, Fintype.card_fin]
     exact R.assoc i j k l
   exact OMA_mo453111.exists_two_sided_inv_of_rank_eq (F i j k l) hcard hF_rank
 

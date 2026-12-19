@@ -1,4 +1,14 @@
 import OMAReductions.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H3_R1_H2_R3_H2_R1_H2_R1_H3_R1_H2_R1
+open Prod (eta)
+open Bool (and_eq_true)
+open Function (onFun)
+open List (all_eq_true mem_toFinset not_mem_nil prod_toFinset)
+open Nat (dvd_iff_mod_eq_zero dvd_of_mod_eq_zero mem_primeFactors mul_mod prime_of_mem_primeFactors prime_three prime_two)
+open Finsupp (single_eq_same)
+set_option maxHeartbeats 6000000 in
+section
+set_option maxRecDepth 16000 in
+section
 
 /-! Adapted from the merged Apache-2.0 proof in proofs/Erdos1052.erdos_1052.R1.H2.R1.H1.R1.H3.R1.H2.R3.H2.R1.H2.R1.H3.R1.H1.lean.
    Path weights and smooth cofactors bound the abundance of each five-prime support. -/
@@ -14,24 +24,6 @@ open OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H3_R1 (fact_pos fact2_eq)
 private def smallDivs : List ℕ :=
   [5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47, 53, 59, 61, 67, 71, 73, 79,
    83, 89, 97, 101, 103, 107, 109, 113, 127, 131, 137, 139, 149, 151, 157]
-
-private def prime400Divs : List ℕ := [2, 3, 5, 7, 11, 13, 17, 19]
-
-private def isPrime400 (p : ℕ) : Bool :=
-  decide (7 ≤ p) && prime400Divs.all (fun d => decide (p = d ∨ p % d ≠ 0))
-
-private theorem isPrime400_of_prime {p : ℕ} (hp : p.Prime) (h7 : 7 ≤ p) : isPrime400 p = true := by
-  simp only [isPrime400, Bool.and_eq_true, decide_eq_true_eq, List.all_eq_true]
-  refine ⟨h7, fun d hd => ?_⟩
-  have hd1 : 1 < d := by
-    simp only [prime400Divs, List.mem_cons, List.not_mem_nil, or_false] at hd
-    omega
-  by_cases h : p = d
-  · exact Or.inl h
-  · right
-    intro h0
-    have := (Nat.dvd_prime hp).mp (Nat.dvd_of_mod_eq_zero h0)
-    omega
 
 private theorem list_contains_true {l : List ℕ} {a : ℕ} : l.contains a = true ↔ a ∈ l := by
   induction l with
@@ -58,8 +50,8 @@ private theorem pseudoElig_of_prime {forbP : List ℕ} {ban7 ban13 : Bool} {p : 
     (hb7 : ban7 = true → p = 13 ∨ p % 7 ≠ 6)
     (hb13 : ban13 = true → p = 103 ∨ p % 13 ≠ 12) :
     pseudoElig forbP ban7 ban13 p = true := by
-  simp only [pseudoElig, Bool.and_eq_true, Bool.not_eq_true', Bool.or_eq_true,
-    decide_eq_true_eq, List.all_eq_true, list_contains_false]
+  simp only [pseudoElig, and_eq_true, Bool.not_eq_true', Bool.or_eq_true,
+    decide_eq_true_eq, all_eq_true, list_contains_false]
   refine ⟨⟨⟨⟨⟨h7, h6, h5⟩, hforb⟩, ?_⟩, ?_⟩, ?_⟩
   · cases ban7 with
     | false => exact Or.inl rfl
@@ -69,13 +61,13 @@ private theorem pseudoElig_of_prime {forbP : List ℕ} {ban7 ban13 : Bool} {p : 
     | true => exact Or.inr (hb13 rfl)
   · intro d hd
     have hd1 : 1 < d := by
-      simp only [smallDivs, List.mem_cons, List.not_mem_nil, or_false] at hd
+      simp only [smallDivs, List.mem_cons, not_mem_nil, or_false] at hd
       omega
     by_cases h : p = d
     · exact Or.inl h
     · right
       intro h0
-      have := (Nat.dvd_prime hp).mp (Nat.dvd_of_mod_eq_zero h0)
+      have := (Nat.dvd_prime hp).mp (dvd_of_mod_eq_zero h0)
       omega
 
 private def eMin (e11 e19 : Bool) (r : ℕ) : ℕ :=
@@ -140,12 +132,11 @@ private def checkTable (forbP : List ℕ) (ban7 ban13 leaf61 : Bool) (Pmax : ℕ
         if u % c = 0 ∨ Pmax < p ∨ !pseudoElig forbP ban7 ban13 p then true
         else decide ((1 + 1 / (c : ℚ)) * w p ≤ w c)
 
-
 private theorem nodup_of_isStrictAsc : ∀ l : List ℕ, isStrictAsc l = true → l.Pairwise (· < ·)
   | [], _ => List.Pairwise.nil
   | [_], _ => List.pairwise_singleton _ _
   | a :: b :: t, h => by
-    simp only [isStrictAsc, Bool.and_eq_true, decide_eq_true_eq] at h
+    simp only [isStrictAsc, and_eq_true, decide_eq_true_eq] at h
     have iht := nodup_of_isStrictAsc (b :: t) h.2
     refine List.Pairwise.cons (fun x hx => ?_) iht
     rcases List.mem_cons.mp hx with rfl | hxt
@@ -161,7 +152,7 @@ private theorem stripFactor_spec {r : ℕ} (hr : r.Prime) : ∀ (k m : ℕ),
     rw [if_neg hnot1]
     split_ifs with hdiv
     · apply stripFactor_spec hr k (m / r) q hqp _ hqr
-      have hrd : r ∣ m := Nat.dvd_of_mod_eq_zero hdiv
+      have hrd : r ∣ m := dvd_of_mod_eq_zero hdiv
       have hmul : m = r * (m / r) := (Nat.mul_div_cancel' hrd).symm
       rw [hmul] at hqm
       rcases hqp.dvd_mul.mp hqm with hqr' | hqdiv
@@ -171,12 +162,12 @@ private theorem stripFactor_spec {r : ℕ} (hr : r.Prime) : ∀ (k m : ℕ),
 
 private theorem primeFactors_of_isSmooth {fixed : List ℕ} (hf : ∀ r ∈ fixed, r.Prime) {M : ℕ}
     (hs : isSmooth fixed M = true) : 0 < M ∧ M.primeFactors ⊆ fixed.toFinset := by
-  simp only [isSmooth, Bool.and_eq_true, decide_eq_true_eq, beq_iff_eq] at hs
+  simp only [isSmooth, and_eq_true, decide_eq_true_eq, beq_iff_eq] at hs
   refine ⟨hs.1, fun q hq => ?_⟩
-  have hqp := Nat.prime_of_mem_primeFactors hq
+  have hqp := prime_of_mem_primeFactors hq
   have hqd := Nat.dvd_of_mem_primeFactors hq
   by_contra hnot
-  have hnotl : q ∉ fixed := by simpa [List.mem_toFinset] using hnot
+  have hnotl : q ∉ fixed := by simpa [mem_toFinset] using hnot
   have hfold : ∀ (l : List ℕ) (m : ℕ), (∀ r ∈ l, r.Prime) → q ∉ l → q ∣ m →
       q ∣ l.foldl (fun x r => stripFactor r 6 x) m := by
     intro l
@@ -193,10 +184,10 @@ private theorem primeFactors_of_isSmooth {fixed : List ℕ} (hf : ∀ r ∈ fixe
   rw [hs.2] at hd1
   exact hqp.not_dvd_one hd1
 
-private theorem geom_sum_odd_pos (x : ℚ) (hx0 : 0 ≤ x) (hx1 : x < 1) (m : ℕ) :
-    0 ≤ ∑ k ∈ Finset.range (2 * m + 2), x ^ k ∧
-    ∑ k ∈ Finset.range (2 * m + 2), x ^ k ≤ 1 / (1 - x) := by
-  refine ⟨Finset.sum_nonneg fun k _ => pow_nonneg hx0 k, ?_⟩
+private theorem geom_sum_odd_pos (x : ℚ) (m : ℕ) (hx0 : 0 ≤ x := by positivity) (hx1 : x < 1 := by rw [div_lt_one (by linarith)]; linarith) :
+    0 ≤ ∑ k ∈ range (2 * m + 2), x ^ k ∧
+    ∑ k ∈ range (2 * m + 2), x ^ k ≤ 1 / (1 - x) := by
+  refine ⟨sum_nonneg fun k _ => pow_nonneg hx0 k, ?_⟩
   have hgs := geom_sum_mul x (2 * m + 2)
   have hpos : 0 < 1 - x := by linarith
   have hpow : 0 ≤ x ^ (2 * m + 2) := pow_nonneg hx0 _
@@ -204,8 +195,8 @@ private theorem geom_sum_odd_pos (x : ℚ) (hx0 : 0 ≤ x) (hx1 : x < 1) (m : �
   nlinarith
 
 private theorem geom_sum_odd_neg (x : ℚ) (hx0 : 0 ≤ x) (hx1 : x ≤ 1) (m : ℕ) :
-    0 ≤ ∑ k ∈ Finset.range (2 * m + 2), (-x) ^ k ∧
-    ∑ k ∈ Finset.range (2 * m + 2), (-x) ^ k ≤ 1 / (1 + x) := by
+    0 ≤ ∑ k ∈ range (2 * m + 2), (-x) ^ k ∧
+    ∑ k ∈ range (2 * m + 2), (-x) ^ k ≤ 1 / (1 + x) := by
   have hgs := geom_sum_mul (-x) (2 * m + 2)
   have heven : (-x) ^ (2 * m + 2) = x ^ (2 * m + 2) := by
     rw [show 2 * m + 2 = 2 * (m + 1) by ring, pow_mul, neg_sq, ← pow_mul]
@@ -224,21 +215,21 @@ private theorem geom_sum_quarter (n : ℕ) :
   induction n with
   | zero =>
     intro s a hc _
-    rw [Finset.card_eq_zero.mp hc]
-    simp only [Finset.sum_empty]
+    rw [card_eq_zero.mp hc]
+    simp only [sum_empty]
     positivity
   | succ n ih =>
     intro s a hc ha
-    have hne : s.Nonempty := Finset.card_pos.mp (by omega)
+    have hne : s.Nonempty := card_pos.mp (by omega)
     let m := s.min' hne
     have hm := s.min'_mem hne
     have ham : a ≤ m := ha m hm
-    have rest := ih (s.erase m) (m + 1) (by rw [Finset.card_erase_of_mem hm, hc]; rfl) (by
+    have rest := ih (s.erase m) (m + 1) (by rw [card_erase_of_mem hm, hc]; rfl) (by
       intro i hi
-      have hl := s.min'_le _ (Finset.mem_of_mem_erase hi)
-      have hne' := Finset.ne_of_mem_erase hi
+      have hl := s.min'_le _ (mem_of_mem_erase hi)
+      have hne' := ne_of_mem_erase hi
       omega)
-    rw [← Finset.add_sum_erase _ _ hm]
+    rw [← add_sum_erase _ _ hm]
     have hpow : (1 / 4 : ℚ) ^ m ≤ (1 / 4 : ℚ) ^ a := pow_le_pow_of_le_one (by norm_num) (by norm_num) ham
     have hsucc : (1 / 4 : ℚ) ^ (m + 1) = (1 / 4 : ℚ) ^ m * (1 / 4 : ℚ) := pow_succ _ _
     linarith
@@ -253,7 +244,7 @@ private theorem sum_parity_tail {M ib : ℕ} (hM : 0 < M) (hM3 : M % 3 ≠ 0) (h
     intro k
     induction k with
     | zero => decide
-    | succ k ih => rw [show 2 * (k + 1) = 2 * k + 2 by ring, pow_add, Nat.mul_mod, ih]; decide
+    | succ k ih => rw [show 2 * (k + 1) = 2 * k + 2 by ring, pow_add, mul_mod, ih]; decide
   rcases (by omega : M % 3 = 1 ∨ M % 3 = 2) with h1 | h2
   · -- Only even i = 2*k work
     have heven : ∀ i ∈ I, i % 2 = 0 := by
@@ -261,20 +252,20 @@ private theorem sum_parity_tail {M ib : ℕ} (hM : 0 < M) (hM3 : M % 3 ≠ 0) (h
       have hm := (hI i hi).2
       by_contra hodd
       have hi1 : i = 2 * (i / 2) + 1 := by omega
-      rw [hi1, show 2 * (i / 2) + 1 + 1 = 2 * (i / 2 + 1) by ring, Nat.mul_mod, h2pow, h1] at hm
+      rw [hi1, show 2 * (i / 2) + 1 + 1 = 2 * (i / 2 + 1) by ring, mul_mod, h2pow, h1] at hm
       omega
     let K := I.image (· / 2)
     have hbij : ∑ i ∈ I, 2 / ((2 : ℚ) ^ (i + 1) * (M : ℚ)) =
         (1 / (M : ℚ)) * ∑ k ∈ K, (1 / 4 : ℚ) ^ k := by
-      rw [Finset.mul_sum]
+      rw [mul_sum]
       dsimp only [K]
-      rw [Finset.sum_image (by
+      rw [sum_image (by
         intro x hx y hy heq
         dsimp only at heq
         have ex := heven x hx
         have ey := heven y hy
         omega)]
-      apply Finset.sum_congr rfl
+      apply sum_congr rfl
       intro i hi
       have ex := heven i hi
       have hi2 : i = 2 * (i / 2) := by omega
@@ -284,7 +275,7 @@ private theorem sum_parity_tail {M ib : ℕ} (hM : 0 < M) (hM3 : M % 3 ≠ 0) (h
       field_simp [hMpos.ne']
     have hK := geom_sum_quarter K.card K h rfl (by
       intro k hk
-      obtain ⟨i, hi, rfl⟩ := Finset.mem_image.mp hk
+      obtain ⟨i, hi, rfl⟩ := mem_image.mp hk
       have := (hI i hi).1
       omega)
     rw [hbij]
@@ -300,20 +291,20 @@ private theorem sum_parity_tail {M ib : ℕ} (hM : 0 < M) (hM3 : M % 3 ≠ 0) (h
       have hm := (hI i hi).2
       by_contra hev
       have hi2 : i = 2 * (i / 2) := by omega
-      rw [hi2, pow_succ, Nat.mul_mod, Nat.mul_mod (2 ^ (2 * (i / 2))), h2pow, h2] at hm
+      rw [hi2, pow_succ, mul_mod, mul_mod (2 ^ (2 * (i / 2))), h2pow, h2] at hm
       omega
     let K := I.image (· / 2)
     have hbij : ∑ i ∈ I, 2 / ((2 : ℚ) ^ (i + 1) * (M : ℚ)) =
         (1 / (2 * (M : ℚ))) * ∑ k ∈ K, (1 / 4 : ℚ) ^ k := by
-      rw [Finset.mul_sum]
+      rw [mul_sum]
       dsimp only [K]
-      rw [Finset.sum_image (by
+      rw [sum_image (by
         intro x hx y hy heq
         dsimp only at heq
         have ox := hodd x hx
         have oy := hodd y hy
         omega)]
-      apply Finset.sum_congr rfl
+      apply sum_congr rfl
       intro i hi
       have ox := hodd i hi
       have hi2 : i = 2 * (i / 2) + 1 := by omega
@@ -324,7 +315,7 @@ private theorem sum_parity_tail {M ib : ℕ} (hM : 0 < M) (hM3 : M % 3 ≠ 0) (h
       ring
     have hK := geom_sum_quarter K.card K h rfl (by
       intro k hk
-      obtain ⟨i, hi, rfl⟩ := Finset.mem_image.mp hk
+      obtain ⟨i, hi, rfl⟩ := mem_image.mp hk
       have := (hI i hi).1
       omega)
     rw [hbij]
@@ -339,33 +330,33 @@ private theorem sum_parity_tail {M ib : ℕ} (hM : 0 < M) (hM3 : M % 3 ≠ 0) (h
 
 private def smoothBox (E : ℕ) : List ℕ → Finset ℕ
   | [] => {1}
-  | r :: l => ((Finset.range (E + 1)) ×ˢ smoothBox E l).image (fun p => r ^ p.1 * p.2)
+  | r :: l => ((range (E + 1)) ×ˢ smoothBox E l).image (fun p => r ^ p.1 * p.2)
 
 private theorem smoothBox_props (E : ℕ) : ∀ (l : List ℕ), (∀ r ∈ l, r.Prime ∧ 7 ≤ r) →
     ∀ M ∈ smoothBox E l, 0 < M ∧ M.primeFactors ⊆ l.toFinset ∧ M % 3 ≠ 0
   | [], _, M, hM => by
-    rw [smoothBox, Finset.mem_singleton] at hM
+    rw [smoothBox, mem_singleton] at hM
     subst hM
     exact ⟨by decide, by simp, by decide⟩
   | r :: l, hl, M, hM => by
-    simp only [smoothBox, Finset.mem_image, Finset.mem_product, Finset.mem_range] at hM
+    simp only [smoothBox, mem_image, mem_product, mem_range] at hM
     obtain ⟨⟨k, m⟩, ⟨_, hm⟩, rfl⟩ := hM
     have hr := hl r (List.mem_cons_self ..)
     have ih := smoothBox_props E l (fun x hx => hl x (List.mem_cons_of_mem _ hx)) m hm
     have hpos : 0 < r ^ k * m := Nat.mul_pos (pow_pos hr.1.pos k) ih.1
     refine ⟨hpos, fun q hq => ?_, ?_⟩
-    · have hqp := Nat.prime_of_mem_primeFactors hq
+    · have hqp := prime_of_mem_primeFactors hq
       have hqd := Nat.dvd_of_mem_primeFactors hq
       rcases hqp.dvd_mul.mp hqd with hqr | hqm
       · have heq := (Nat.prime_dvd_prime_iff_eq hqp hr.1).mp (hqp.dvd_of_dvd_pow hqr)
         simp [heq]
-      · have hmem := ih.2.1 (Nat.mem_primeFactors.mpr ⟨hqp, hqm, ih.1.ne'⟩)
-        simp only [List.toFinset_cons, Finset.mem_insert]
+      · have hmem := ih.2.1 (mem_primeFactors.mpr ⟨hqp, hqm, ih.1.ne'⟩)
+        simp only [List.toFinset_cons, mem_insert]
         exact Or.inr hmem
     · intro h0
-      have h3d := Nat.dvd_of_mod_eq_zero h0
-      rcases Nat.prime_three.dvd_mul.mp h3d with h3r | h3m
-      · have := (Nat.prime_dvd_prime_iff_eq Nat.prime_three hr.1).mp (Nat.prime_three.dvd_of_dvd_pow h3r)
+      have h3d := dvd_of_mod_eq_zero h0
+      rcases prime_three.dvd_mul.mp h3d with h3r | h3m
+      · have := (Nat.prime_dvd_prime_iff_eq prime_three hr.1).mp (prime_three.dvd_of_dvd_pow h3r)
         omega
       · exact ih.2.2 (Nat.mod_eq_zero_of_dvd h3m)
 
@@ -373,10 +364,10 @@ private theorem mem_smoothBox (E : ℕ) : ∀ (l : List ℕ), l.Nodup → (∀ r
     ∀ M : ℕ, 0 < M → M.primeFactors ⊆ l.toFinset → (∀ r ∈ l, M.factorization r ≤ E) →
       M ∈ smoothBox E l
   | [], _, _, M, hpos, hsub, _ => by
-    simp only [List.toFinset_nil, Finset.subset_empty] at hsub
+    simp only [List.toFinset_nil, subset_empty] at hsub
     have hM1 : M = 1 := by
       have := Nat.prod_primeFactors_pow_factorization hpos.ne'
-      rw [hsub, Finset.prod_empty] at this
+      rw [hsub, prod_empty] at this
       exact this
     simp [smoothBox, hM1]
   | r :: l, hnd, hl, M, hpos, hsub, hexp => by
@@ -390,12 +381,12 @@ private theorem mem_smoothBox (E : ℕ) : ∀ (l : List ℕ), l.Nodup → (∀ r
     have hmdvd : m ∣ M := ⟨r ^ k, by rw [mul_comm, hfac]⟩
     have hmsub : m.primeFactors ⊆ l.toFinset := by
       intro q hq
-      have hqp := Nat.prime_of_mem_primeFactors hq
+      have hqp := prime_of_mem_primeFactors hq
       have hqd := Nat.dvd_of_mem_primeFactors hq
-      have hqM : q ∈ M.primeFactors := Nat.mem_primeFactors.mpr ⟨hqp, hqd.trans hmdvd, hpos.ne'⟩
+      have hqM : q ∈ M.primeFactors := mem_primeFactors.mpr ⟨hqp, hqd.trans hmdvd, hpos.ne'⟩
       have hqr : q ≠ r := fun he => hndvd (he ▸ hqd)
       have hmem := hsub hqM
-      simp only [List.toFinset_cons, Finset.mem_insert] at hmem
+      simp only [List.toFinset_cons, mem_insert] at hmem
       exact hmem.resolve_left hqr
     have hmexp : ∀ x ∈ l, m.factorization x ≤ E := by
       intro x hx
@@ -404,14 +395,14 @@ private theorem mem_smoothBox (E : ℕ) : ∀ (l : List ℕ), l.Nodup → (∀ r
       exact hle.trans (hexp x (List.mem_cons_of_mem _ hx))
     have hm_in := mem_smoothBox E l hndl (fun x hx => hl x (List.mem_cons_of_mem _ hx)) m hmpos hmsub hmexp
     have hk_lt : k < E + 1 := Nat.lt_succ_of_le (hexp r (List.mem_cons_self ..))
-    simp only [smoothBox, Finset.mem_image, Finset.mem_product, Finset.mem_range]
+    simp only [smoothBox, mem_image, mem_product, mem_range]
     exact ⟨(k, m), ⟨hk_lt, hm_in⟩, hfac⟩
 
 private theorem sum_smoothBox_mult (E : ℕ) (f : ℕ → ℚ) (hf1 : f 1 = 1)
     (hfmul : ∀ a b : ℕ, 0 < a → 0 < b → a % 3 ≠ 0 → b % 3 ≠ 0 → f (a * b) = f a * f b) :
     ∀ (l : List ℕ), l.Nodup → (∀ r ∈ l, r.Prime ∧ 7 ≤ r) →
       ∑ M ∈ smoothBox E l, f M =
-        (l.map fun r => ∑ k ∈ Finset.range (E + 1), (f r) ^ k).prod
+        (l.map fun r => ∑ k ∈ range (E + 1), (f r) ^ k).prod
   | [], _, _ => by simp [smoothBox, hf1]
   | r :: l, hnd, hl => by
     obtain ⟨hrnl, hndl⟩ := List.nodup_cons.mp hnd
@@ -419,28 +410,28 @@ private theorem sum_smoothBox_mult (E : ℕ) (f : ℕ → ℚ) (hf1 : f 1 = 1)
     have hl' : ∀ x ∈ l, x.Prime ∧ 7 ≤ x := fun x hx => hl x (List.mem_cons_of_mem _ hx)
     have hr3 : r % 3 ≠ 0 := by
       intro h0
-      have := (Nat.prime_dvd_prime_iff_eq Nat.prime_three hr.1).mp (Nat.dvd_of_mod_eq_zero h0)
+      have := (Nat.prime_dvd_prime_iff_eq prime_three hr.1).mp (dvd_of_mod_eq_zero h0)
       omega
     have hnotdvd : ∀ m ∈ smoothBox E l, ¬ r ∣ m := by
       intro m hm hd
       have hm_p := smoothBox_props E l hl' m hm
-      have hmem := hm_p.2.1 (Nat.mem_primeFactors.mpr ⟨hr.1, hd, hm_p.1.ne'⟩)
-      exact hrnl (List.mem_toFinset.mp hmem)
+      have hmem := hm_p.2.1 (mem_primeFactors.mpr ⟨hr.1, hd, hm_p.1.ne'⟩)
+      exact hrnl (mem_toFinset.mp hmem)
     have hinj : Set.InjOn (fun p : ℕ × ℕ => r ^ p.1 * p.2)
-        (((Finset.range (E + 1)) ×ˢ smoothBox E l : Finset (ℕ × ℕ)) : Set (ℕ × ℕ)) := by
+        (((range (E + 1)) ×ˢ smoothBox E l : Finset (ℕ × ℕ)) : Set (ℕ × ℕ)) := by
       rintro ⟨k1, m1⟩ h1 ⟨k2, m2⟩ h2 heq
-      simp only [Finset.mem_coe, Finset.mem_product] at h1 h2
+      simp only [mem_coe, mem_product] at h1 h2
       have hm1 := smoothBox_props E l hl' m1 h1.2
       have hm2 := smoothBox_props E l hl' m2 h2.2
       have hnd1 := hnotdvd m1 h1.2
       have hnd2 := hnotdvd m2 h2.2
       have hv1 : (r ^ k1 * m1).factorization r = k1 := by
         rw [Nat.factorization_mul (pow_ne_zero k1 hr.1.ne_zero) hm1.1.ne', Finsupp.add_apply,
-            hr.1.factorization_pow, Finsupp.single_eq_same,
+            hr.1.factorization_pow, single_eq_same,
             Nat.factorization_eq_zero_of_not_dvd hnd1, add_zero]
       have hv2 : (r ^ k2 * m2).factorization r = k2 := by
         rw [Nat.factorization_mul (pow_ne_zero k2 hr.1.ne_zero) hm2.1.ne', Finsupp.add_apply,
-            hr.1.factorization_pow, Finsupp.single_eq_same,
+            hr.1.factorization_pow, single_eq_same,
             Nat.factorization_eq_zero_of_not_dvd hnd2, add_zero]
       dsimp only at heq
       have hk : k1 = k2 := by rw [← hv1, heq, hv2]
@@ -454,22 +445,22 @@ private theorem sum_smoothBox_mult (E : ℕ) (f : ℕ → ℚ) (hf1 : f 1 = 1)
       | succ k ih =>
         have hrk3 : r ^ k % 3 ≠ 0 := by
           intro h0
-          exact hr3 (Nat.mod_eq_zero_of_dvd (Nat.prime_three.dvd_of_dvd_pow (Nat.dvd_of_mod_eq_zero h0)))
+          exact hr3 (Nat.mod_eq_zero_of_dvd (prime_three.dvd_of_dvd_pow (dvd_of_mod_eq_zero h0)))
         rw [pow_succ, hfmul (r ^ k) r (pow_pos hr.1.pos k) hr.1.pos hrk3 hr3, ih, pow_succ]
     simp only [smoothBox, List.map_cons, List.prod_cons]
-    rw [Finset.sum_image hinj, Finset.sum_product]
-    have hinner : ∀ k ∈ Finset.range (E + 1),
+    rw [sum_image hinj, sum_product]
+    have hinner : ∀ k ∈ range (E + 1),
         ∑ m ∈ smoothBox E l, f (r ^ k * m) = (f r) ^ k * ∑ m ∈ smoothBox E l, f m := by
       intro k _
-      rw [Finset.mul_sum]
-      apply Finset.sum_congr rfl
+      rw [mul_sum]
+      apply sum_congr rfl
       intro m hm
       have hm_p := smoothBox_props E l hl' m hm
       have hrk3 : r ^ k % 3 ≠ 0 := by
         intro h0
-        exact hr3 (Nat.mod_eq_zero_of_dvd (Nat.prime_three.dvd_of_dvd_pow (Nat.dvd_of_mod_eq_zero h0)))
+        exact hr3 (Nat.mod_eq_zero_of_dvd (prime_three.dvd_of_dvd_pow (dvd_of_mod_eq_zero h0)))
       rw [hfmul (r ^ k) m (pow_pos hr.1.pos k) hm_p.1 hrk3 hm_p.2.2, hpowf k]
-    rw [Finset.sum_congr rfl hinner, ← Finset.sum_mul, sum_smoothBox_mult E f hf1 hfmul l hndl hl']
+    rw [sum_congr rfl hinner, ← sum_mul, sum_smoothBox_mult E f hf1 hfmul l hndl hl']
 
 private theorem smooth_char_bound (l : List ℕ) (hnd : l.Nodup) (hl : ∀ r ∈ l, r.Prime ∧ 7 ≤ r)
     (F : Finset ℕ) (hF : ∀ M ∈ F, 0 < M ∧ M.primeFactors ⊆ l.toFinset) :
@@ -483,19 +474,19 @@ private theorem smooth_char_bound (l : List ℕ) (hnd : l.Nodup) (hl : ∀ r ∈
     intro M hM
     refine mem_smoothBox E l hnd hl M (hF M hM).1 (hF M hM).2 (fun r hr => ?_)
     have h1 : M.factorization r ≤ l.toFinset.sup fun x => M.factorization x :=
-      Finset.le_sup (f := fun x => M.factorization x) (List.mem_toFinset.mpr hr)
+      le_sup (f := fun x => M.factorization x) (mem_toFinset.mpr hr)
     have h2 : (l.toFinset.sup fun x => M.factorization x) ≤ K :=
-      Finset.le_sup (f := fun M => l.toFinset.sup fun x => M.factorization x) hM
+      le_sup (f := fun M => l.toFinset.sup fun x => M.factorization x) hM
     omega
   have hle_box : ∑ M ∈ F, cM M / (M : ℚ) ≤ ∑ M ∈ smoothBox E l, cM M / (M : ℚ) := by
-    apply Finset.sum_le_sum_of_subset_of_nonneg hsub
+    apply sum_le_sum_of_subset_of_nonneg hsub
     intro M _ _
     dsimp only [cM]
     split_ifs <;> positivity
   have hsplit : ∑ M ∈ smoothBox E l, cM M / (M : ℚ) =
       (∑ M ∈ smoothBox E l, 1 / (M : ℚ)) + (1 / 3 : ℚ) * ∑ M ∈ smoothBox E l, chi M / (M : ℚ) := by
-    rw [Finset.mul_sum, ← Finset.sum_add_distrib]
-    apply Finset.sum_congr rfl
+    rw [mul_sum, ← sum_add_distrib]
+    apply sum_congr rfl
     intro M hM
     have hM3 := (smoothBox_props E l hl M hM).2.2
     rcases (by omega : M % 3 = 1 ∨ M % 3 = 2) with h1 | h2
@@ -503,17 +494,17 @@ private theorem smooth_char_bound (l : List ℕ) (hnd : l.Nodup) (hl : ∀ r ∈
     · have hne : M % 3 ≠ 1 := by omega
       simp only [cM, chi, hne, ↓reduceIte]; ring
   have hsum1 : ∑ M ∈ smoothBox E l, (1 / (M : ℚ)) =
-      (l.map fun (r : ℕ) => ∑ k ∈ Finset.range (E + 1), (1 / (r : ℚ)) ^ k).prod :=
+      (l.map fun (r : ℕ) => ∑ k ∈ range (E + 1), (1 / (r : ℚ)) ^ k).prod :=
     sum_smoothBox_mult E (fun M => 1 / (M : ℚ)) (by norm_num)
       (fun a b _ _ _ _ => by push_cast; ring) l hnd hl
   have hsum2 : ∑ M ∈ smoothBox E l, (chi M / (M : ℚ)) =
-      (l.map fun (r : ℕ) => ∑ k ∈ Finset.range (E + 1), (chi r / (r : ℚ)) ^ k).prod := by
+      (l.map fun (r : ℕ) => ∑ k ∈ range (E + 1), (chi r / (r : ℚ)) ^ k).prod := by
     apply sum_smoothBox_mult E (fun M => chi M / (M : ℚ)) (by simp [chi])
     · intro a b _ _ ha3 hb3
       have hchi : chi (a * b) = chi a * chi b := by
         rcases (by omega : a % 3 = 1 ∨ a % 3 = 2) with ha | ha <;>
           rcases (by omega : b % 3 = 1 ∨ b % 3 = 2) with hb | hb <;>
-          simp [chi, Nat.mul_mod, ha, hb]
+          simp [chi, mul_mod, ha, hb]
       rw [hchi]; push_cast; ring
     · exact hnd
     · exact hl
@@ -532,30 +523,30 @@ private theorem smooth_char_bound (l : List ℕ) (hnd : l.Nodup) (hl : ∀ r ∈
           exact (hgh x (List.mem_cons_of_mem _ hx)).1)
       have hnn2 : 0 ≤ h r := hrt.1.trans hrt.2
       exact mul_le_mul hrt.2 iht hnn hnn2
-  have hprod1 : (l.map fun (r : ℕ) => ∑ k ∈ Finset.range (E + 1), (1 / (r : ℚ)) ^ k).prod ≤
+  have hprod1 : (l.map fun (r : ℕ) => ∑ k ∈ range (E + 1), (1 / (r : ℚ)) ^ k).prod ≤
       (l.map fun (r : ℕ) => (r : ℚ) / ((r : ℚ) - 1)).prod := by
     apply hlist_le
     intro r hr
     have hr7 : (7 : ℚ) ≤ r := by exact_mod_cast (hl r hr).2
-    have hg := geom_sum_odd_pos (1 / (r : ℚ)) (by positivity) (by rw [div_lt_one (by linarith)]; linarith) K
+    have hg := geom_sum_odd_pos (1 / (r : ℚ)) K
     have hE : E + 1 = 2 * K + 2 := rfl
     rw [hE]
     refine ⟨hg.1, hg.2.trans (le_of_eq ?_)⟩
     field_simp [(show (0 : ℚ) < r by linarith).ne', (show (0 : ℚ) < r - 1 by linarith).ne']
-  have hprod2 : (l.map fun (r : ℕ) => ∑ k ∈ Finset.range (E + 1), (chi r / (r : ℚ)) ^ k).prod ≤
+  have hprod2 : (l.map fun (r : ℕ) => ∑ k ∈ range (E + 1), (chi r / (r : ℚ)) ^ k).prod ≤
       (l.map fun (r : ℕ) => (r : ℚ) / (if r % 3 = 1 then (r : ℚ) - 1 else (r : ℚ) + 1)).prod := by
     apply hlist_le
     intro r hr
     have hr7 : (7 : ℚ) ≤ r := by exact_mod_cast (hl r hr).2
     have hr3 : r % 3 ≠ 0 := by
       intro h0
-      have := (Nat.prime_dvd_prime_iff_eq Nat.prime_three (hl r hr).1).mp (Nat.dvd_of_mod_eq_zero h0)
+      have := (Nat.prime_dvd_prime_iff_eq prime_three (hl r hr).1).mp (dvd_of_mod_eq_zero h0)
       have := (hl r hr).2; omega
     have hE : E + 1 = 2 * K + 2 := rfl
     rw [hE]
     rcases (by omega : r % 3 = 1 ∨ r % 3 = 2) with h1 | h2
     · simp only [chi, h1, ↓reduceIte]
-      have hg := geom_sum_odd_pos (1 / (r : ℚ)) (by positivity) (by rw [div_lt_one (by linarith)]; linarith) K
+      have hg := geom_sum_odd_pos (1 / (r : ℚ)) K
       refine ⟨hg.1, hg.2.trans (le_of_eq ?_)⟩
       field_simp [(show (0 : ℚ) < r by linarith).ne', (show (0 : ℚ) < r - 1 by linarith).ne']
     · have hne : r % 3 ≠ 1 := by omega
@@ -574,12 +565,12 @@ private theorem loss_product_inv {ι : Type*} (T : Finset ι) (f : ι → ℚ)
   induction T using Finset.induction_on with
   | empty => simp
   | @insert a s ha ih =>
-    rw [Finset.sum_insert ha, Finset.prod_insert ha]
-    have ha0 := hf0 a (Finset.mem_insert_self _ _)
-    have ha1 := hf1 a (Finset.mem_insert_self _ _)
-    have ih' := ih (fun t ht => hf0 t (Finset.mem_insert_of_mem ht))
-      (fun t ht => hf1 t (Finset.mem_insert_of_mem ht))
-    have hsum : 0 ≤ ∑ t ∈ s, f t := Finset.sum_nonneg fun t ht => hf0 t (Finset.mem_insert_of_mem ht)
+    rw [sum_insert ha, prod_insert ha]
+    have ha0 := hf0 a (mem_insert_self _ _)
+    have ha1 := hf1 a (mem_insert_self _ _)
+    have ih' := ih (fun t ht => hf0 t (mem_insert_of_mem ht))
+      (fun t ht => hf1 t (mem_insert_of_mem ht))
+    have hsum : 0 ≤ ∑ t ∈ s, f t := sum_nonneg fun t ht => hf0 t (mem_insert_of_mem ht)
     have hmul := mul_le_mul_of_nonneg_left ih' (sub_nonneg.mpr ha1)
     nlinarith [mul_nonneg ha0 hsum]
 
@@ -616,13 +607,13 @@ private theorem checkLeaf_S_prod
     ∏ r ∈ S, (1 + 1 / (r : ℚ) ^ n.factorization r) ≤
       ((fixed.map fun (r : ℕ) => 1 + 1 / (r : ℚ) ^ eMin e11 e19 r).prod *
       (1 + 1 / (lo : ℚ) ^ 2) ^ (5 - fixed.length)) := by
-  have hfix_sub : fixed.toFinset ⊆ S := hunion ▸ Finset.subset_union_left
-  have hrest_sub : rest ⊆ S := hunion ▸ Finset.subset_union_right
-  rw [← hunion, Finset.prod_union hdisj]
+  have hfix_sub : fixed.toFinset ⊆ S := hunion ▸ subset_union_left
+  have hrest_sub : rest ⊆ S := hunion ▸ subset_union_right
+  rw [← hunion, prod_union hdisj]
   have h1 : ∏ r ∈ fixed.toFinset, (1 + 1 / (r : ℚ) ^ n.factorization r) ≤
       (fixed.map fun (r : ℕ) => 1 + 1 / (r : ℚ) ^ eMin e11 e19 r).prod := by
-    rw [← List.prod_toFinset _ hnd_fix]
-    apply Finset.prod_le_prod (fun _ _ => by positivity)
+    rw [← prod_toFinset _ hnd_fix]
+    apply prod_le_prod (fun _ _ => by positivity)
     intro r hr
     have hrS := hfix_sub hr
     have hge : (1 : ℚ) ≤ r := by exact_mod_cast (by have := (hS7 r hrS).2; omega : 1 ≤ r)
@@ -630,8 +621,8 @@ private theorem checkLeaf_S_prod
     gcongr
   have h2 : ∏ r ∈ rest, (1 + 1 / (r : ℚ) ^ n.factorization r) ≤
       (1 + 1 / (lo : ℚ) ^ 2) ^ (5 - fixed.length) := by
-    rw [← hrcard, ← Finset.prod_const]
-    apply Finset.prod_le_prod (fun _ _ => by positivity)
+    rw [← hrcard, ← prod_const]
+    apply prod_le_prod (fun _ _ => by positivity)
     intro r hr
     have hrS := hrest_sub hr
     have h2le : 2 ≤ n.factorization r := by
@@ -650,7 +641,7 @@ private theorem checkLeaf_S_prod
       (∏ r ∈ rest, (1 + 1 / (r : ℚ) ^ n.factorization r)) ≤
       (fixed.map fun (r : ℕ) => 1 + 1 / (r : ℚ) ^ eMin e11 e19 r).prod *
       (1 + 1 / (lo : ℚ) ^ 2) ^ (5 - fixed.length) :=
-    mul_le_mul h1 h2 (Finset.prod_nonneg fun _ _ => by positivity)
+    mul_le_mul h1 h2 (prod_nonneg fun _ _ => by positivity)
       (List.prod_nonneg fun y hy => by obtain ⟨r, _, rfl⟩ := List.mem_map.mp hy; positivity)
   exact hrest_le
 
@@ -669,52 +660,50 @@ private theorem smooth_char_bound_5
        (1 / 3 : ℚ) * (fixed.map fun (r : ℕ) => (r : ℚ) / (if r % 3 = 1 then (r : ℚ) - 1 else (r : ℚ) + 1)).prod) *
        ((lo : ℚ) / ((lo : ℚ) - 1)) ^ (5 - fixed.length) -
       (em.map fun (M : ℕ) => cM M / (M : ℚ)).sum := by
-  have hfix_sub' : fixed.toFinset ⊆ S := hunion ▸ Finset.subset_union_left
-  have hrest_sub' : rest ⊆ S := hunion ▸ Finset.subset_union_right
-  have hfix_p : ∀ r ∈ fixed, r.Prime ∧ 7 ≤ r := fun r hr => hS7 r (hfix_sub' (List.mem_toFinset.mpr hr))
+  have hfix_sub' : fixed.toFinset ⊆ S := hunion ▸ subset_union_left
+  have hrest_sub' : rest ⊆ S := hunion ▸ subset_union_right
+  have hfix_p : ∀ r ∈ fixed, r.Prime ∧ 7 ≤ r := fun r hr => hS7 r (hfix_sub' (mem_toFinset.mpr hr))
   have hrest_p : ∀ r ∈ rest, r.Prime ∧ 7 ≤ r := fun r hr => hS7 r (hrest_sub' hr)
   let rList := rest.toList
-  have hrnd : rList.Nodup := Finset.nodup_toList rest
-  have hrlen : rList.length = 5 - fixed.length := by rw [Finset.length_toList, hrcard]
+  have hrnd : rList.Nodup := nodup_toList rest
+  have hrlen : rList.length = 5 - fixed.length := by rw [length_toList, hrcard]
   let allL := fixed ++ rList
   have hall_nd : allL.Nodup := by
     rw [List.nodup_append]
     refine ⟨hnd_fix, hrnd, fun a haf b hbr hab => ?_⟩
     subst hab
-    exact Finset.disjoint_left.mp hdisj (List.mem_toFinset.mpr haf) (Finset.mem_toList.mp hbr)
+    exact disjoint_left.mp hdisj (mem_toFinset.mpr haf) (mem_toList.mp hbr)
   have hall_p : ∀ r ∈ allL, r.Prime ∧ 7 ≤ r := by
     intro r hr
     rcases List.mem_append.mp hr with hf | hrl
     · exact hfix_p r hf
-    · exact hrest_p r (Finset.mem_toList.mp hrl)
+    · exact hrest_p r (mem_toList.mp hrl)
   have hall_fin : allL.toFinset = S := by
-    rw [List.toFinset_append, Finset.toList_toFinset, hunion]
+    rw [List.toFinset_append, toList_toFinset, hunion]
   have hchar := smooth_char_bound allL hall_nd hall_p (Ms ∪ em.toFinset) (fun M hM => by rw [hall_fin]; exact hF_prop M hM)
-  rw [Finset.sum_union hdisj_M, List.sum_toFinset _ hem_nd] at hchar
+  rw [sum_union hdisj_M, List.sum_toFinset _ hem_nd] at hchar
   simp only [allL, List.map_append, List.prod_append] at hchar
-  have hlo_q : (7 : ℚ) ≤ lo := by exact_mod_cast hlo7
+  have hlo_q : (7 : ℚ) ≤ lo := mod_cast hlo7
   have hC_pos : (0 : ℚ) ≤ (lo : ℚ) / ((lo : ℚ) - 1) := div_nonneg (by linarith) (by linarith)
   have hr_sp : (rList.map fun (r : ℕ) => (r : ℚ) / ((r : ℚ) - 1)).prod ≤
       ((lo : ℚ) / ((lo : ℚ) - 1)) ^ (5 - fixed.length) := by
     rw [← hrlen]
     apply list_prod_le_pow
-    · intro r hr; have h7 : (7 : ℚ) ≤ r := by exact_mod_cast (hrest_p r (Finset.mem_toList.mp hr)).2
+    · intro r hr; have h7 : (7 : ℚ) ≤ r := by exact_mod_cast (hrest_p r (mem_toList.mp hr)).2
       exact div_nonneg (by linarith) (by linarith)
     · intro r hr
-      have hlr : (lo : ℚ) ≤ r := by exact_mod_cast hlo r (Finset.mem_toList.mp hr)
+      have hlr : (lo : ℚ) ≤ r := by exact_mod_cast hlo r (mem_toList.mp hr)
       rw [div_le_div_iff₀ (by linarith) (by linarith)]; nlinarith
     · exact hC_pos
   have hr_sm : (rList.map fun (r : ℕ) => (r : ℚ) / (if r % 3 = 1 then (r : ℚ) - 1 else (r : ℚ) + 1)).prod ≤
       ((lo : ℚ) / ((lo : ℚ) - 1)) ^ (5 - fixed.length) := by
     rw [← hrlen]
     apply list_prod_le_pow
-    · intro r hr; have h7 : (7 : ℚ) ≤ r := by exact_mod_cast (hrest_p r (Finset.mem_toList.mp hr)).2
+    · intro r hr; have h7 : (7 : ℚ) ≤ r := by exact_mod_cast (hrest_p r (mem_toList.mp hr)).2
       split_ifs <;> exact div_nonneg (by linarith) (by linarith)
     · intro r hr
-      have hlr : (lo : ℚ) ≤ r := by exact_mod_cast hlo r (Finset.mem_toList.mp hr)
-      split_ifs
-      · rw [div_le_div_iff₀ (by linarith) (by linarith)]; nlinarith
-      · rw [div_le_div_iff₀ (by linarith) (by linarith)]; nlinarith
+      have hlr : (lo : ℚ) ≤ r := by exact_mod_cast hlo r (mem_toList.mp hr)
+      split_ifs <;> (rw [div_le_div_iff₀ (by linarith) (by linarith)]; nlinarith)
     · exact hC_pos
   have hfix_sp_nn : 0 ≤ (fixed.map fun (r : ℕ) => (r : ℚ) / ((r : ℚ) - 1)).prod :=
     List.prod_nonneg fun y hy => by
@@ -753,14 +742,14 @@ private theorem checkLeaf_refutes
     (hlo : ∀ r ∈ rest, lo ≤ r)
     (hleaf : checkLeaf forbP ban7 ban13 w forbL e11 e19 fixed lo em = true) : False := by
   classical
-  simp only [checkLeaf, Bool.and_eq_true, decide_eq_true_eq, List.all_eq_true] at hleaf
+  simp only [checkLeaf, and_eq_true, decide_eq_true_eq, all_eq_true] at hleaf
   obtain ⟨⟨⟨⟨hlo7, hflen⟩, hasc⟩, hsmooth⟩, htail_lt, hstrict⟩ := hleaf
-  have hfix_sub : fixed.toFinset ⊆ S := hunion ▸ Finset.subset_union_left
-  have hrest_sub : rest ⊆ S := hunion ▸ Finset.subset_union_right
-  have hfix_p : ∀ r ∈ fixed, r.Prime ∧ 7 ≤ r := fun r hr => hS7 r (hfix_sub (List.mem_toFinset.mpr hr))
+  have hfix_sub : fixed.toFinset ⊆ S := hunion ▸ subset_union_left
+  have hrest_sub : rest ⊆ S := hunion ▸ subset_union_right
+  have hfix_p : ∀ r ∈ fixed, r.Prime ∧ 7 ≤ r := fun r hr => hS7 r (hfix_sub (mem_toFinset.mpr hr))
   have hrest_p : ∀ r ∈ rest, r.Prime ∧ 7 ≤ r := fun r hr => hS7 r (hrest_sub hr)
   have hrcard : rest.card = 5 - fixed.length := by
-    have hcu := Finset.card_union_of_disjoint hdisj
+    have hcu := card_union_of_disjoint hdisj
     rw [hunion, hScard, List.toFinset_card_of_nodup hnd_fix] at hcu
     omega
   -- 1. Bound ∏ r ∈ S, (1 + 1 / r ^ e_r)
@@ -775,7 +764,7 @@ private theorem checkLeaf_refutes
       obtain ⟨k, hk⟩ := hpr.odd_of_ne_two (by omega)
       exact ⟨k + 1, by omega⟩
     have hv1 : 1 ≤ (p + 1).factorization 2 :=
-      Nat.prime_two.factorization_pos_of_dvd (by omega) heven
+      prime_two.factorization_pos_of_dvd (by omega) heven
     have hfac : 2 ^ ((p + 1).factorization 2) * ordCompl[2] (p + 1) = p + 1 :=
       Nat.ordProj_mul_ordCompl_eq_self (p + 1) 2
     have hveq : valM (g p) = p + 1 := by
@@ -785,19 +774,19 @@ private theorem checkLeaf_refutes
       dsimp only [g] at h0; dsimp only [valM, g] at hveq; rw [h0, mul_zero] at hveq; omega)
     have hM3 : (g p).2 % 3 ≠ 0 := by
       intro h0
-      have h3d : 3 ∣ p + 1 := (Nat.dvd_of_mod_eq_zero h0).trans (Nat.ordCompl_dvd (p + 1) 2)
+      have h3d : 3 ∣ p + 1 := (dvd_of_mod_eq_zero h0).trans (Nat.ordCompl_dvd (p + 1) 2)
       omega
     exact ⟨hveq, hMpos, hM3, by rw [hveq]; omega⟩
   let T := L.image g
   have hbij : ∏ p ∈ L, w p = ∏ t ∈ T, w (valM t - 1) := by
     dsimp only [T]
-    rw [Finset.prod_image (by
+    rw [prod_image (by
       intro p hp q hq heq
       have ep := (hg_eq p hp).1
       have eq' := (hg_eq q hq).1
       rw [heq] at ep
       omega)]
-    apply Finset.prod_congr rfl
+    apply prod_congr rfl
     intro p hp
     have ep := (hg_eq p hp).1
     have : valM (g p) - 1 = p := by omega
@@ -818,65 +807,65 @@ private theorem checkLeaf_refutes
       intro t
       dsimp only [capT]
       split_ifs with hc
-      · simp only [Bool.and_eq_true] at hc
+      · simp only [and_eq_true] at hc
         exact hw_elig _ hc.2
       · exact le_rfl
     have hTin_le : ∀ t ∈ T_in, w (valM t - 1) ≤ capT t := by
       intro t ht
-      obtain ⟨htT, _⟩ := Finset.mem_filter.mp ht
-      obtain ⟨p, hpL, rfl⟩ := Finset.mem_image.mp htT
+      obtain ⟨htT, _⟩ := mem_filter.mp ht
+      obtain ⟨p, hpL, rfl⟩ := mem_image.mp htT
       have hpeq : valM (g p) - 1 = p := by have := (hg_eq p hpL).1; omega
       obtain ⟨_, _, _, _, hpS, hpFL, hpel, _⟩ := hL_mem p hpL
-      have hpfix : p ∉ fixed := fun hm => hpS (hfix_sub (List.mem_toFinset.mpr hm))
+      have hpfix : p ∉ fixed := fun hm => hpS (hfix_sub (mem_toFinset.mpr hm))
       have hcond : (!(fixed.contains p) && !(forbL.contains p) && pseudoElig forbP ban7 ban13 p) = true := by
-        simp only [Bool.and_eq_true, Bool.not_eq_true', list_contains_false]
+        simp only [and_eq_true, Bool.not_eq_true', list_contains_false]
         exact ⟨⟨hpfix, hpFL⟩, hpel⟩
       dsimp only [capT]
       rw [hpeq, if_pos hcond]
-    let Bbox : Finset (ℕ × ℕ) := emFin.biUnion fun M => (Finset.range (ibFn M)).image fun i => (i, M)
+    let Bbox : Finset (ℕ × ℕ) := emFin.biUnion fun M => (range (ibFn M)).image fun i => (i, M)
     have hsubB : T_in ⊆ Bbox := by
       intro t ht
-      obtain ⟨_, hMem, hlt⟩ := Finset.mem_filter.mp ht
-      simp only [Bbox, Finset.mem_biUnion, Finset.mem_image, Finset.mem_range]
-      exact ⟨t.2, hMem, t.1, hlt, Prod.eta t⟩
+      obtain ⟨_, hMem, hlt⟩ := mem_filter.mp ht
+      simp only [Bbox, mem_biUnion, mem_image, mem_range]
+      exact ⟨t.2, hMem, t.1, hlt, eta t⟩
     have hstep1 : ∏ t ∈ T_in, w (valM t - 1) ≤ ∏ t ∈ T_in, capT t :=
-      Finset.prod_le_prod (fun t ht => by
-        obtain ⟨p, hpL, rfl⟩ := Finset.mem_image.mp (Finset.mem_filter.mp ht).1
+      prod_le_prod (fun t ht => by
+        obtain ⟨p, hpL, rfl⟩ := mem_image.mp (mem_filter.mp ht).1
         have hpeq : valM (g p) - 1 = p := by have := (hg_eq p hpL).1; omega
         rw [hpeq]; exact zero_le_one.trans (hw_bnd p hpL).1) hTin_le
     have hstep2 : ∏ t ∈ T_in, capT t ≤ ∏ t ∈ Bbox, capT t := by
-      rw [← Finset.prod_sdiff hsubB]
+      rw [← prod_sdiff hsubB]
       have h1 : 1 ≤ ∏ t ∈ Bbox \ T_in, capT t := by
         induction (Bbox \ T_in) using Finset.induction_on with
         | empty => simp
         | @insert a s ha ih =>
-          rw [Finset.prod_insert ha]
+          rw [prod_insert ha]
           have := hcap1 a
           nlinarith
-      have h2 : 0 ≤ ∏ t ∈ T_in, capT t := Finset.prod_nonneg fun t _ => zero_le_one.trans (hcap1 t)
+      have h2 : 0 ≤ ∏ t ∈ T_in, capT t := prod_nonneg fun t _ => zero_le_one.trans (hcap1 t)
       nlinarith
     have hBbox_eq : ∏ t ∈ Bbox, capT t = (em.map (prodM forbP ban7 ban13 w fixed forbL)).prod := by
-      rw [← List.prod_toFinset _ hem_nd]
+      rw [← prod_toFinset _ hem_nd]
       dsimp only [Bbox]
-      rw [Finset.prod_biUnion (by
+      rw [prod_biUnion (by
         intro M1 _ M2 _ hne
-        simp only [Function.onFun, Finset.disjoint_left]
+        simp only [onFun, disjoint_left]
         intro x hx1 hx2
-        obtain ⟨_, _, rfl⟩ := Finset.mem_image.mp hx1
-        obtain ⟨_, _, heq⟩ := Finset.mem_image.mp hx2
+        obtain ⟨_, _, rfl⟩ := mem_image.mp hx1
+        obtain ⟨_, _, heq⟩ := mem_image.mp hx2
         exact hne (congrArg Prod.snd heq).symm)]
-      apply Finset.prod_congr rfl
+      apply prod_congr rfl
       intro M _
-      rw [Finset.prod_image (by intro i _ j _ h; exact congrArg Prod.fst h)]
+      rw [prod_image (by intro i _ j _ h; exact congrArg Prod.fst h)]
       dsimp only [prodM, ibFn, capT, valM]
-      rw [← List.prod_toFinset _ (List.nodup_range)]
+      rw [← prod_toFinset _ (List.nodup_range)]
       simp only [List.toFinset_range]
     exact (hstep1.trans hstep2).trans (le_of_eq hBbox_eq)
   -- 2b. Outside bound via loss_product_inv
   have hout_term : ∀ t ∈ T_out, (0 : ℚ) < valM t ∧ 2 ≤ (valM t : ℚ) ∧
       w (valM t - 1) ≤ (1 - 2 / (valM t : ℚ))⁻¹ := by
     intro t ht
-    obtain ⟨p, hpL, rfl⟩ := Finset.mem_image.mp (Finset.mem_filter.mp ht).1
+    obtain ⟨p, hpL, rfl⟩ := mem_image.mp (mem_filter.mp ht).1
     have hpeq := (hg_eq p hpL).1
     have hp7 := (hL_mem p hpL).2.1
     have hMpos : (0 : ℚ) < (valM (g p) : ℚ) := by exact_mod_cast (by omega : 0 < valM (g p))
@@ -897,10 +886,10 @@ private theorem checkLeaf_refutes
     apply le_of_eq
     congr 1 <;> ring
   have hprod_out_le : ∏ t ∈ T_out, w (valM t - 1) ≤ (∏ t ∈ T_out, (1 - 2 / (valM t : ℚ)))⁻¹ := by
-    rw [← Finset.prod_inv_distrib]
-    apply Finset.prod_le_prod
+    rw [← prod_inv_distrib]
+    apply prod_le_prod
     · intro t ht
-      obtain ⟨p, hpL, rfl⟩ := Finset.mem_image.mp (Finset.mem_filter.mp ht).1
+      obtain ⟨p, hpL, rfl⟩ := mem_image.mp (mem_filter.mp ht).1
       have : valM (g p) - 1 = p := by have := (hg_eq p hpL).1; omega
       rw [this]; exact zero_le_one.trans (hw_bnd p hpL).1
     · intro t ht; exact (hout_term t ht).2.2
@@ -912,40 +901,40 @@ private theorem checkLeaf_refutes
     rw [← List.sum_toFinset _ hem_nd]
     have hfiber : ∑ t ∈ T_out1, 2 / (valM t : ℚ) =
         ∑ M ∈ emFin, ∑ t ∈ T_out1.filter (fun t => t.2 = M), 2 / (valM t : ℚ) := by
-      rw [Finset.sum_fiberwise_of_maps_to (fun t ht => (Finset.mem_filter.mp ht).2)]
+      rw [sum_fiberwise_of_maps_to (fun t ht => (mem_filter.mp ht).2)]
     rw [hfiber]
-    apply Finset.sum_le_sum
+    apply sum_le_sum
     intro M hMem
     let fm := T_out1.filter (fun t => t.2 = M)
     change ∑ t ∈ fm, 2 / (valM t : ℚ) ≤ _
     by_cases hne : fm.Nonempty
     · obtain ⟨t0, ht0⟩ := hne
-      have ht0T := (Finset.mem_filter.mp (Finset.mem_filter.mp (Finset.mem_filter.mp ht0).1).1).1
-      obtain ⟨p0, hp0L, rfl⟩ := Finset.mem_image.mp ht0T
-      have hM_eq : (g p0).2 = M := (Finset.mem_filter.mp ht0).2
+      have ht0T := (mem_filter.mp (mem_filter.mp (mem_filter.mp ht0).1).1).1
+      obtain ⟨p0, hp0L, rfl⟩ := mem_image.mp ht0T
+      have hM_eq : (g p0).2 = M := (mem_filter.mp ht0).2
       have hMpos : 0 < M := hM_eq ▸ (hg_eq p0 hp0L).2.1
       have hM3 : M % 3 ≠ 0 := hM_eq ▸ (hg_eq p0 hp0L).2.2.1
       let I := fm.image Prod.fst
       have hrew : ∑ t ∈ fm, 2 / (valM t : ℚ) = ∑ i ∈ I, 2 / ((2 : ℚ) ^ (i + 1) * (M : ℚ)) := by
         dsimp only [I]
-        rw [Finset.sum_image (by
+        rw [sum_image (by
           intro x hx y hy heq
-          have ex := (Finset.mem_filter.mp hx).2
-          have ey := (Finset.mem_filter.mp hy).2
+          have ex := (mem_filter.mp hx).2
+          have ey := (mem_filter.mp hy).2
           exact Prod.ext heq (ex.trans ey.symm))]
-        apply Finset.sum_congr rfl
+        apply sum_congr rfl
         intro t ht
-        have hM' := (Finset.mem_filter.mp ht).2
+        have hM' := (mem_filter.mp ht).2
         dsimp only [valM]; rw [hM']; push_cast; rfl
       rw [hrew]
       apply sum_parity_tail hMpos hM3 (by split_ifs <;> decide) I
       intro i hi
-      obtain ⟨t, ht, rfl⟩ := Finset.mem_image.mp hi
-      have hM' := (Finset.mem_filter.mp ht).2
-      have ht_o1 := (Finset.mem_filter.mp ht).1
-      have ht_o := (Finset.mem_filter.mp ht_o1).1
-      have hnot_in := (Finset.mem_filter.mp ht_o).2
-      obtain ⟨p, hpL, rfl⟩ := Finset.mem_image.mp (Finset.mem_filter.mp ht_o).1
+      obtain ⟨t, ht, rfl⟩ := mem_image.mp hi
+      have hM' := (mem_filter.mp ht).2
+      have ht_o1 := (mem_filter.mp ht).1
+      have ht_o := (mem_filter.mp ht_o1).1
+      have hnot_in := (mem_filter.mp ht_o).2
+      obtain ⟨p, hpL, rfl⟩ := mem_image.mp (mem_filter.mp ht_o).1
       have hge : ibFn M ≤ (g p).1 := by
         have hMem' : (g p).2 ∈ emFin := hM'.symm ▸ hMem
         have : ¬ (g p).1 < ibFn (g p).2 := fun hlt => hnot_in ⟨hMem', hlt⟩
@@ -954,7 +943,7 @@ private theorem checkLeaf_refutes
       dsimp only [valM] at hmod
       rw [hM'] at hmod
       exact ⟨hge, hmod⟩
-    · rw [Finset.not_nonempty_iff_eq_empty.mp hne, Finset.sum_empty]
+    · rw [not_nonempty_iff_eq_empty.mp hne, sum_empty]
       dsimp only [cM]
       split_ifs <;> positivity
   have hsum_out2 : ∑ t ∈ T_out2, 2 / (valM t : ℚ) ≤
@@ -964,35 +953,35 @@ private theorem checkLeaf_refutes
       (em.map fun (M : ℕ) => cM M / (M : ℚ)).sum := by
     let Ms := T_out2.image Prod.snd
     have hdisj_M : Disjoint Ms emFin := by
-      rw [Finset.disjoint_left]
+      rw [disjoint_left]
       intro M hM1 hM2
-      obtain ⟨t, ht, rfl⟩ := Finset.mem_image.mp hM1
-      exact (Finset.mem_filter.mp ht).2 hM2
+      obtain ⟨t, ht, rfl⟩ := mem_image.mp hM1
+      exact (mem_filter.mp ht).2 hM2
     have hfiber : ∑ t ∈ T_out2, 2 / (valM t : ℚ) ≤ ∑ M ∈ Ms, cM M / (M : ℚ) := by
-      rw [← Finset.sum_fiberwise_of_maps_to (g := Prod.snd) (fun t ht => Finset.mem_image_of_mem _ ht)]
-      apply Finset.sum_le_sum
+      rw [← sum_fiberwise_of_maps_to (g := Prod.snd) (fun t ht => mem_image_of_mem _ ht)]
+      apply sum_le_sum
       intro M hM
-      obtain ⟨t0, ht0, rfl⟩ := Finset.mem_image.mp hM
-      have ht0T := (Finset.mem_filter.mp (Finset.mem_filter.mp ht0).1).1
-      obtain ⟨p0, hp0L, rfl⟩ := Finset.mem_image.mp ht0T
+      obtain ⟨t0, ht0, rfl⟩ := mem_image.mp hM
+      have ht0T := (mem_filter.mp (mem_filter.mp ht0).1).1
+      obtain ⟨p0, hp0L, rfl⟩ := mem_image.mp ht0T
       have hMpos := (hg_eq p0 hp0L).2.1
       have hM3 := (hg_eq p0 hp0L).2.2.1
       let fm := T_out2.filter fun t => t.2 = (g p0).2
       let I := fm.image Prod.fst
       have hrew : ∑ t ∈ fm, 2 / (valM t : ℚ) = ∑ i ∈ I, 2 / ((2 : ℚ) ^ (i + 1) * ((g p0).2 : ℚ)) := by
         dsimp only [I]
-        rw [Finset.sum_image (by
+        rw [sum_image (by
           intro x hx y hy heq
-          exact Prod.ext heq ((Finset.mem_filter.mp hx).2.trans (Finset.mem_filter.mp hy).2.symm))]
-        apply Finset.sum_congr rfl
+          exact Prod.ext heq ((mem_filter.mp hx).2.trans (mem_filter.mp hy).2.symm))]
+        apply sum_congr rfl
         intro t ht
-        dsimp only [valM]; rw [(Finset.mem_filter.mp ht).2]; push_cast; rfl
+        dsimp only [valM]; rw [(mem_filter.mp ht).2]; push_cast; rfl
       rw [hrew]
       have h0 := sum_parity_tail (ib := 0) hMpos hM3 (by decide) I (by
         intro i hi
-        obtain ⟨t, ht, rfl⟩ := Finset.mem_image.mp hi
-        have hM' := (Finset.mem_filter.mp ht).2
-        obtain ⟨p, hpL, rfl⟩ := Finset.mem_image.mp (Finset.mem_filter.mp (Finset.mem_filter.mp (Finset.mem_filter.mp ht).1).1).1
+        obtain ⟨t, ht, rfl⟩ := mem_image.mp hi
+        have hM' := (mem_filter.mp ht).2
+        obtain ⟨p, hpL, rfl⟩ := mem_image.mp (mem_filter.mp (mem_filter.mp (mem_filter.mp ht).1).1).1
         have hmod := (hg_eq p hpL).2.2.2
         dsimp only [valM] at hmod
         rw [hM'] at hmod
@@ -1000,11 +989,11 @@ private theorem checkLeaf_refutes
       simpa using h0
     have hF_prop : ∀ M ∈ Ms ∪ em.toFinset, 0 < M ∧ M.primeFactors ⊆ S := by
       intro M hM
-      rcases Finset.mem_union.mp hM with hM1 | hM2
-      · obtain ⟨t, ht, rfl⟩ := Finset.mem_image.mp hM1
-        obtain ⟨p, hpL, rfl⟩ := Finset.mem_image.mp (Finset.mem_filter.mp (Finset.mem_filter.mp ht).1).1
+      rcases mem_union.mp hM with hM1 | hM2
+      · obtain ⟨t, ht, rfl⟩ := mem_image.mp hM1
+        obtain ⟨p, hpL, rfl⟩ := mem_image.mp (mem_filter.mp (mem_filter.mp ht).1).1
         exact ⟨(hg_eq p hpL).2.1, (hL_mem p hpL).2.2.2.2.2.2.2⟩
-      · have hsm := primeFactors_of_isSmooth (fun r hr => (hfix_p r hr).1) (hsmooth M (List.mem_toFinset.mp hM2))
+      · have hsm := primeFactors_of_isSmooth (fun r hr => (hfix_p r hr).1) (hsmooth M (mem_toFinset.mp hM2))
         exact ⟨hsm.1, hsm.2.trans hfix_sub⟩
     exact hfiber.trans (smooth_char_bound_5 hS7 hnd_fix hem_nd hdisj hunion hlo hlo7 hrcard hdisj_M hF_prop)
   have hsum_out : ∑ t ∈ T_out, 2 / (valM t : ℚ) ≤
@@ -1013,7 +1002,7 @@ private theorem checkLeaf_refutes
        ((lo : ℚ) / ((lo : ℚ) - 1)) ^ (5 - fixed.length) -
        (em.map fun (M : ℕ) => cM M / (M : ℚ)).sum) +
       (em.map fun (M : ℕ) => cM M / ((2 : ℚ) ^ (if M == 1 then 16 else 10) * (M : ℚ))).sum := by
-    have hsp := (Finset.sum_filter_add_sum_filter_not T_out (fun t => t.2 ∈ emFin) (fun t => 2 / (valM t : ℚ))).symm
+    have hsp := (sum_filter_add_sum_filter_not T_out (fun t => t.2 ∈ emFin) (fun t => 2 / (valM t : ℚ))).symm
     change ∑ t ∈ T_out, 2 / (valM t : ℚ) = (∑ t ∈ T_out1, 2 / (valM t : ℚ)) + ∑ t ∈ T_out2, 2 / (valM t : ℚ) at hsp
     linarith only [hsp, hsum_out1, hsum_out2]
   set tailVal : ℚ := (((fixed.map fun (r : ℕ) => (r : ℚ) / ((r : ℚ) - 1)).prod +
@@ -1028,21 +1017,21 @@ private theorem checkLeaf_refutes
   have hprod_out : ∏ t ∈ T_out, w (valM t - 1) ≤ (1 - tailVal)⁻¹ :=
     hprod_out_le.trans (inv_anti₀ hpos1 (by linarith))
   have hL_le : ∏ p ∈ L, w p ≤ (em.map (prodM forbP ban7 ban13 w fixed forbL)).prod * (1 - tailVal)⁻¹ := by
-    rw [hbij, ← Finset.prod_filter_mul_prod_filter_not T (fun t => t.2 ∈ emFin ∧ t.1 < ibFn t.2) (fun t => w (valM t - 1))]
-    have hnn1 : 0 ≤ ∏ t ∈ T_in, w (valM t - 1) := Finset.prod_nonneg fun t ht => by
-      obtain ⟨p, hpL, rfl⟩ := Finset.mem_image.mp (Finset.mem_filter.mp ht).1
+    rw [hbij, ← prod_filter_mul_prod_filter_not T (fun t => t.2 ∈ emFin ∧ t.1 < ibFn t.2) (fun t => w (valM t - 1))]
+    have hnn1 : 0 ≤ ∏ t ∈ T_in, w (valM t - 1) := prod_nonneg fun t ht => by
+      obtain ⟨p, hpL, rfl⟩ := mem_image.mp (mem_filter.mp ht).1
       have : valM (g p) - 1 = p := by have := (hg_eq p hpL).1; omega
       rw [this]; exact zero_le_one.trans (hw_bnd p hpL).1
-    have hnn2 : 0 ≤ ∏ t ∈ T_out, w (valM t - 1) := Finset.prod_nonneg fun t ht => by
-      obtain ⟨p, hpL, rfl⟩ := Finset.mem_image.mp (Finset.mem_filter.mp ht).1
+    have hnn2 : 0 ≤ ∏ t ∈ T_out, w (valM t - 1) := prod_nonneg fun t ht => by
+      obtain ⟨p, hpL, rfl⟩ := mem_image.mp (mem_filter.mp ht).1
       have : valM (g p) - 1 = p := by have := (hg_eq p hpL).1; omega
       rw [this]; exact zero_le_one.trans (hw_bnd p hpL).1
     exact mul_le_mul hprod_in hprod_out hnn2 (hnn1.trans hprod_in)
   -- Combine with hprod_lb!
   have hbase_nn : 0 ≤ (1 + (1 : ℚ) / 2 ^ 23) * (4 / 3) := by positivity
   have hS_nn : 0 ≤ ∏ r ∈ S, (1 + 1 / (r : ℚ) ^ n.factorization r) :=
-    Finset.prod_nonneg fun _ _ => by positivity
-  have hL_nn : 0 ≤ ∏ p ∈ L, w p := Finset.prod_nonneg fun p hp => zero_le_one.trans (hw_bnd p hp).1
+    prod_nonneg fun _ _ => by positivity
+  have hL_nn : 0 ≤ ∏ p ∈ L, w p := prod_nonneg fun p hp => zero_le_one.trans (hw_bnd p hp).1
   have hcomb : (2 : ℚ) ≤
       ((4 / 3 : ℚ) * (1 + 1 / (2 : ℚ) ^ 23) *
         (fixed.map fun (r : ℕ) => 1 + 1 / (r : ℚ) ^ eMin e11 e19 r).prod *
@@ -1060,7 +1049,7 @@ private theorem checkLeaf_refutes
 private theorem refute_with_cert
     {n : ℕ} {S : Finset ℕ} {Pmax : ℕ} {keys forbP forbL : List ℕ}
     {ban7 ban13 leaf61 e11 e19 : Bool} {w : ℕ → ℚ}
-    (hPmax : 7 ≤ Pmax)
+    
     (hdef : ∀ p, p ∉ keys → w p = ((p : ℚ) + 1) / ((p : ℚ) - 1))
     (htab : checkTable forbP ban7 ban13 leaf61 Pmax keys w = true)
     (hn : Erdos1052.IsUnitaryPerfect n)
@@ -1072,7 +1061,7 @@ private theorem refute_with_cert
     (hS7 : ∀ r ∈ S, r.Prime ∧ 7 ≤ r)
     (hScard : S.card = 5)
     (hexp : ∀ r ∈ S, eMin e11 e19 r ≤ n.factorization r)
-    (hforbP : ∀ p ∈ (n.primeFactors.erase 2).filter (fun p => p ∉ insert 3 S), p ∉ forbP)
+    
     (hban7 : ban7 = true → ∀ p ∈ (n.primeFactors.erase 2).filter (fun p => p ∉ insert 3 S), p = 13 ∨ p % 7 ≠ 6)
     (hban13 : ban13 = true → ∀ p ∈ (n.primeFactors.erase 2).filter (fun p => p ∉ insert 3 S), p = 103 ∨ p % 13 ≠ 12)
     (hleaf61 : leaf61 = true → 61 ∈ (n.primeFactors.erase 2).filter (fun p => p ∉ insert 3 S) → ∀ p ∈ (n.primeFactors.erase 2).filter (fun p => p ∉ insert 3 S), ¬ 61 ∣ p + 1)
@@ -1081,7 +1070,7 @@ private theorem refute_with_cert
     (fixed : List ℕ) (rest : Finset ℕ) (lo : ℕ) (em : List ℕ)
     (hnd : fixed.Nodup) (hdisj : Disjoint fixed.toFinset rest) (hunion : fixed.toFinset ∪ rest = S)
     (hlo : ∀ r ∈ rest, lo ≤ r)
-    (htree : checkLeaf forbP ban7 ban13 w forbL e11 e19 fixed lo em = true) : False := by
+    (htree : checkLeaf forbP ban7 ban13 w forbL e11 e19 fixed lo em = true) (hPmax : 7 ≤ Pmax := by decide) (hforbP : ∀ p ∈ (n.primeFactors.erase 2).filter (fun p => p ∉ insert 3 S), p ∉ forbP := by simp) : False := by
   classical
   let N : Finset ℕ := insert 3 S
   let P := (n.primeFactors.erase 2).filter (fun p => p ∉ N)
@@ -1090,19 +1079,19 @@ private theorem refute_with_cert
     intro q hq hq2 hout
     have hpos := fact_pos hq
     by_contra he
-    have hp := Nat.prime_of_mem_primeFactors hq
+    have hp := prime_of_mem_primeFactors hq
     have hmem := (hS q).mpr ⟨hp, hq2, (hp.pow_dvd_iff_le_factorization hn0).mpr (by omega)⟩
-    exact hout (Finset.mem_insert_of_mem hmem)
+    exact hout (mem_insert_of_mem hmem)
   have hP : ∀ p ∈ P, p.Prime ∧ 7 ≤ p ∧ p % 6 = 1 ∧ p % 5 ≠ 4 ∧ p ∉ S := by
     intro p hp
-    obtain ⟨he, ho⟩ := Finset.mem_filter.mp hp
-    obtain ⟨h2, hm⟩ := Finset.mem_erase.mp he
-    have ⟨pp, pn, _⟩ := Nat.mem_primeFactors.mp hm
+    obtain ⟨he, ho⟩ := mem_filter.mp hp
+    obtain ⟨h2, hm⟩ := mem_erase.mp he
+    have ⟨pp, pn, _⟩ := mem_primeFactors.mp hm
     have pe := simp_exp p hm h2 ho
     have pm := hsimp p hm h2 pe
-    have h3ne : p ≠ 3 := fun h => ho (h ▸ Finset.mem_insert_self 3 S)
+    have h3ne : p ≠ 3 := fun h => ho (h ▸ mem_insert_self 3 S)
     have hmod : p % 3 ≠ 0 := fun h0 =>
-      h3ne ((Nat.prime_dvd_prime_iff_eq Nat.prime_three pp).mp (Nat.dvd_of_mod_eq_zero h0)).symm
+      h3ne ((Nat.prime_dvd_prime_iff_eq prime_three pp).mp (dvd_of_mod_eq_zero h0)).symm
     have hodd := Nat.odd_iff.mp (pp.odd_of_ne_two h2)
     have pbig := pp.two_le
     have h5ne : p ≠ 5 := fun h => hn5 (h ▸ pn)
@@ -1110,8 +1099,8 @@ private theorem refute_with_cert
       intro m
       apply hn5
       exact Erdos1052H2R3.factor_dvd_n (d := 1) hn pp pn (by decide) (by decide)
-        (by simp [pe]) (by rw [pow_one, Nat.dvd_iff_mod_eq_zero]; omega)
-    exact ⟨pp, by omega, by omega, pf, fun h => ho (Finset.mem_insert_of_mem h)⟩
+        (by simp [pe]) (by rw [pow_one, dvd_iff_mod_eq_zero]; omega)
+    exact ⟨pp, by omega, by omega, pf, fun h => ho (mem_insert_of_mem h)⟩
   have hPel : ∀ p ∈ P, pseudoElig forbP ban7 ban13 p = true := fun p hp => by
     obtain ⟨pp, h7, h6, h5, _⟩ := hP p hp
     exact pseudoElig_of_prime pp h7 h6 h5 (hforbP p hp) (fun hb => hban7 hb p hp) (fun hb => hban13 hb p hp)
@@ -1121,8 +1110,8 @@ private theorem refute_with_cert
       c ∣ (∏ v ∈ (n.primeFactors.erase 2).filter (fun v => v ∈ N), v ^ n.factorization v) → c ∈ N := by
     intro c hc hd
     obtain ⟨v, hv, hcv⟩ := (hc.prime.dvd_finsetProd_iff _).mp hd
-    obtain ⟨hv', hvn⟩ := Finset.mem_filter.mp hv
-    have vp := Nat.prime_of_mem_primeFactors (Finset.mem_of_mem_erase hv')
+    obtain ⟨hv', hvn⟩ := mem_filter.mp hv
+    have vp := prime_of_mem_primeFactors (mem_of_mem_erase hv')
     have eq := (Nat.prime_dvd_prime_iff_eq hc vp).mp (hc.dvd_of_dvd_pow hcv)
     exact eq.symm ▸ hvn
   have hf := facts hprime base E
@@ -1137,7 +1126,7 @@ private theorem refute_with_cert
           u % c ≠ 0 → p ≤ Pmax → pseudoElig forbP ban7 ban13 p = true →
           (1 + 1 / (c : ℚ)) * w p ≤ w c) := by
     intro c hc
-    have h1 := List.all_eq_true.mp htab c hc
+    have h1 := all_eq_true.mp htab c hc
     by_cases h61 : leaf61 = true ∧ c = 61
     · rcases h61 with ⟨hl61, rfl⟩
       have hc61 : (leaf61 && 61 == 61) = true := by simp [hl61]
@@ -1146,7 +1135,7 @@ private theorem refute_with_cert
       refine ⟨⟨h2.1, by norm_num at h2 ⊢; linarith [h2.2]⟩, fun h => (h ⟨hl61, rfl⟩).elim⟩
     · have hnc61 : ¬ (leaf61 && c == 61) = true := by simp [h61]
       rw [if_neg hnc61] at h1
-      simp only [Bool.and_eq_true, decide_eq_true_eq, List.all_eq_true, List.mem_range] at h1
+      simp only [and_eq_true, decide_eq_true_eq, all_eq_true, List.mem_range] at h1
       refine ⟨⟨h1.1.1, h1.1.2.1⟩, fun _ => ⟨h1.1.2.2, fun t ht huc hple hpel => ?_⟩⟩
       have h2 := h1.2 t ht
       split_ifs at h2 with hcond
@@ -1160,7 +1149,7 @@ private theorem refute_with_cert
       1 + 1 / (p : ℚ) ≤ w p ∧ w p ≤ ((p : ℚ) + 1) / ((p : ℚ) - 1) := by
     intro p hp
     have hp7 : 7 ≤ p := by
-      simp only [pseudoElig, Bool.and_eq_true, decide_eq_true_eq] at hp
+      simp only [pseudoElig, and_eq_true, decide_eq_true_eq] at hp
       exact hp.1.1.1.1.1
     by_cases hk : p ∈ keys
     · exact (hkey_spec p hk).1
@@ -1191,13 +1180,13 @@ private theorem refute_with_cert
           have um : u % 6 = 2 := by
             have eq := congrArg (fun x : ℕ => x % 6) hu
             change (p + 1) % 6 = (c * u) % 6 at eq
-            rw [Nat.add_mod, Nat.mul_mod, cm, pm] at eq
+            rw [Nat.add_mod, mul_mod, cm, pm] at eq
             simpa using eq.symm
           have hnsq : ¬ c * c ∣ p + 1 :=
-            hf.2.2.2.2.2.1 c cp (by omega) (Finset.mem_filter.mp hc).2 p hp
+            hf.2.2.2.2.2.1 c cp (by omega) (mem_filter.mp hc).2 p hp
           have huc : u % c ≠ 0 := by
             intro h0
-            obtain ⟨k, hk⟩ := Nat.dvd_of_mod_eq_zero h0
+            obtain ⟨k, hk⟩ := dvd_of_mod_eq_zero h0
             exact hnsq ⟨k, by rw [hu, hk]; ring⟩
           let t := u / 6
           have hut : 6 * t + 2 = u := by dsimp only [t]; omega
@@ -1237,20 +1226,20 @@ private theorem refute_with_cert
       pseudoElig forbP ban7 ban13 p = true ∧
       (ordCompl[2] (p + 1)).primeFactors ⊆ S := by
     intro p hpL
-    obtain ⟨hpP, hnot⟩ := Finset.mem_filter.mp hpL
+    obtain ⟨hpP, hnot⟩ := mem_filter.mp hpL
     obtain ⟨pp, h7, h6, h5, hpS⟩ := hP p hpP
     have hg1 : g p = 1 := by by_contra hne; exact hnot (ge hpP hne)
     have hall := (hg p).2.1 hg1
     refine ⟨pp, h7, h6, h5, hpS, hforbL p hpP hall, hPel p hpP, fun q hq => ?_⟩
-    have hqp := Nat.prime_of_mem_primeFactors hq
+    have hqp := prime_of_mem_primeFactors hq
     have hqd := Nat.dvd_of_mem_primeFactors hq
-    have hq2 : q ≠ 2 := fun h2 => Nat.not_dvd_ordCompl Nat.prime_two (by omega) (h2 ▸ hqd)
+    have hq2 : q ≠ 2 := fun h2 => Nat.not_dvd_ordCompl prime_two (by omega) (h2 ▸ hqd)
     have hqN := hall q hqp hq2 (hqd.trans (Nat.ordCompl_dvd (p + 1) 2))
     have hq3 : q ≠ 3 := by
       rintro rfl
       have : 3 ∣ p + 1 := hqd.trans (Nat.ordCompl_dvd (p + 1) 2)
       omega
-    exact (Finset.mem_insert.mp hqN).resolve_left hq3
+    exact (mem_insert.mp hqN).resolve_left hq3
   -- Abundance inequality for S and P
   have habund : 2 ≤ (1 + (1 : ℚ) / 2 ^ 23) * (4 / 3) *
       (∏ r ∈ S, (1 + 1 / (r : ℚ) ^ n.factorization r)) * (∏ p ∈ L, w p) := by
@@ -1261,30 +1250,30 @@ private theorem refute_with_cert
       obtain ⟨rp, r2, rsq⟩ := (hS r).mp hr
       have r3 : r ≠ 3 := by
         rintro rfl
-        have := (Nat.prime_three.pow_dvd_iff_le_factorization hn0).mp rsq
+        have := (prime_three.pow_dvd_iff_le_factorization hn0).mp rsq
         omega
-      exact Finset.mem_erase.mpr ⟨r3, Finset.mem_erase.mpr ⟨r2,
-        Nat.mem_primeFactors.mpr ⟨rp, (dvd_pow_self r (by decide : 2 ≠ 0)).trans rsq, hn0⟩⟩⟩
+      exact mem_erase.mpr ⟨r3, mem_erase.mpr ⟨r2,
+        mem_primeFactors.mpr ⟨rp, (dvd_pow_self r (by decide : 2 ≠ 0)).trans rsq, hn0⟩⟩⟩
     have hTsdiff : T \ S = P := by
       ext p
-      simp only [T, P, N, Finset.mem_sdiff, Finset.mem_erase, Finset.mem_filter,
-        Finset.mem_insert, not_or]
+      simp only [T, P, N, mem_sdiff, mem_erase, mem_filter,
+        mem_insert, not_or]
       tauto
     have hff : ∀ q : ℕ, 1 < q → f q = 1 + 1 / (q : ℚ) ^ n.factorization q := fun q hq => by
       have pq : (0 : ℚ) < q := by exact_mod_cast (by omega : 0 < q)
       dsimp only [f]; field_simp; ring
     have hsameP : ∏ p ∈ P, f p = ∏ p ∈ P, (1 + 1 / (p : ℚ)) := by
-      apply Finset.prod_congr rfl
+      apply prod_congr rfl
       intro p hp
-      obtain ⟨he, ho⟩ := Finset.mem_filter.mp hp
-      obtain ⟨h2, hm⟩ := Finset.mem_erase.mp he
+      obtain ⟨he, ho⟩ := mem_filter.mp hp
+      obtain ⟨h2, hm⟩ := mem_erase.mp he
       have pe := simp_exp p hm h2 ho
-      rw [hff p (Nat.prime_of_mem_primeFactors hm).one_lt, pe, pow_one]
+      rw [hff p (prime_of_mem_primeFactors hm).one_lt, pe, pow_one]
     have hsameS : ∏ r ∈ S, f r = ∏ r ∈ S, (1 + 1 / (r : ℚ) ^ n.factorization r) :=
-      Finset.prod_congr rfl fun r hr => hff r (hS7 r hr).1.one_lt
+      prod_congr rfl fun r hr => hff r (hS7 r hr).1.one_lt
     have hsplitT : ∏ p ∈ T, f p = (∏ r ∈ S, (1 + 1 / (r : ℚ) ^ n.factorization r)) *
         ∏ p ∈ P, (1 + 1 / (p : ℚ)) := by
-      rw [← Finset.prod_sdiff hST, hTsdiff, hsameP, hsameS, mul_comm]
+      rw [← prod_sdiff hST, hTsdiff, hsameP, hsameS, mul_comm]
     have hexact : (2 : ℚ) = (1 + (1 : ℚ) / 2 ^ a) * (4 / 3) * ∏ p ∈ T, f p := by
       change 2 = (1 + (1 : ℚ) / 2 ^ a) * (4 / 3) *
         ∏ p ∈ (n.primeFactors.erase 2).erase 3,
@@ -1300,9 +1289,9 @@ private theorem refute_with_cert
       have : 23 ≤ a := ha23
       gcongr <;> norm_num
     have hSnn : 0 ≤ ∏ r ∈ S, (1 + 1 / (r : ℚ) ^ n.factorization r) :=
-      Finset.prod_nonneg fun _ _ => by positivity
+      prod_nonneg fun _ _ => by positivity
     have hPnn : 0 ≤ ∏ p ∈ P, (1 + 1 / (p : ℚ)) :=
-      Finset.prod_nonneg fun _ _ => by positivity
+      prod_nonneg fun _ _ => by positivity
     calc (2 : ℚ) = (1 + (1 : ℚ) / 2 ^ a) * (4 / 3) * ∏ p ∈ T, f p := hexact
       _ = (1 + (1 : ℚ) / 2 ^ a) * (4 / 3) *
             (∏ r ∈ S, (1 + 1 / (r : ℚ) ^ n.factorization r)) *
@@ -1312,7 +1301,6 @@ private theorem refute_with_cert
     ⟨hw_elig1 p (hL_mem p hp).2.2.2.2.2.2.1, (hw_elig_bnd p (hL_mem p hp).2.2.2.2.2.2.1).2⟩
   exact checkLeaf_refutes hn h3 ha23 hS hS7 hScard hexp hL_mem hw_L hw_elig1 habund
     fixed rest lo em hnd hdisj hunion hlo htree
-
 
 private inductive Table where
   | tip
@@ -1456,8 +1444,6 @@ private def free : Table :=
     (.node 2917 25533959 25523750
     .tip .tip) .tip))))))
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 6000000 in
 private theorem ok_free : checkTable [] true false false 35000 free.keys free.weight = true :=
   by decide +kernel
 
@@ -1584,17 +1570,13 @@ private def terminal : Table :=
     (.node 2917 25533959 25523750
     .tip .tip) .tip))))))
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 6000000 in
 private theorem ok_terminal : checkTable [] true false true 35000 terminal.keys terminal.weight = true :=
   by decide +kernel
-
 
 private def Certified (fixed : List ℕ) (lo : ℕ) (e19 : Bool) : Prop :=
   (∃ em, checkLeaf [] true false free.weight [43] false e19 fixed lo em = true) ∧
   (∃ em, checkLeaf [] true false free.weight [] true e19 fixed lo em = true) ∧
   (∃ em, checkLeaf [] true false terminal.weight [241, 967] false e19 fixed lo em = true)
-
 
 private theorem eliminate (n : ℕ) (S : Finset ℕ) (hn : Erdos1052.IsUnitaryPerfect n)
     (h3 : n.factorization 3 = 1) (hn5 : ¬ 5 ∣ n) (haodd : padicValNat 2 n % 2 = 1)
@@ -1607,7 +1589,7 @@ private theorem eliminate (n : ℕ) (S : Finset ℕ) (hn : Erdos1052.IsUnitaryPe
   classical
   have hn0 : n ≠ 0 := hn.2.ne'
   have h2n : 2 ∣ n := two_dvd_of_isUnitaryPerfect hn
-  have h2pf : 2 ∈ n.primeFactors := Nat.mem_primeFactors.mpr ⟨Nat.prime_two, h2n, hn0⟩
+  have h2pf : 2 ∈ n.primeFactors := mem_primeFactors.mpr ⟨prime_two, h2n, hn0⟩
   have hprod := prod_eq_two_mul hn
   have hf2 : n.factorization 2 = padicValNat 2 n := fact2_eq n
   -- Prove 3 ∤ a
@@ -1616,9 +1598,9 @@ private theorem eliminate (n : ℕ) (S : Finset ℕ) (hn : Erdos1052.IsUnitaryPe
     have hmod : n.factorization 2 % (2 * 3) = 3 := by omega
     have h9 : 9 ∣ 1 + 2 ^ n.factorization 2 := by
       simpa using one_add_pow_dvd_of_odd_mul (z := 2) hmod
-    have h9n : 9 ∣ 2 * n := h9.trans (hprod ▸ Finset.dvd_prod_of_mem _ h2pf)
+    have h9n : 9 ∣ 2 * n := h9.trans (hprod ▸ dvd_prod_of_mem _ h2pf)
     have h9n' : 3 ^ 2 ∣ n := (by decide : Nat.Coprime 9 2).dvd_of_dvd_mul_left h9n
-    have := (Nat.prime_three.pow_dvd_iff_le_factorization hn0).mp h9n'
+    have := (prime_three.pow_dvd_iff_le_factorization hn0).mp h9n'
     omega
   -- Prove 3 ∣ 1 + 2^a and no other factor is divisible by 3
   have h3_2a : 3 ∣ 1 + 2 ^ n.factorization 2 := by
@@ -1626,32 +1608,32 @@ private theorem eliminate (n : ℕ) (S : Finset ℕ) (hn : Erdos1052.IsUnitaryPe
     exact three_dvd_two_pow_add_one haodd
   have hnot3 : ∀ p ∈ n.primeFactors, p ≠ 2 → ¬ 3 ∣ 1 + p ^ n.factorization p := by
     intro p hpf hp2 h3p
-    have hp_e2 : p ∈ n.primeFactors.erase 2 := Finset.mem_erase.mpr ⟨hp2, hpf⟩
+    have hp_e2 : p ∈ n.primeFactors.erase 2 := mem_erase.mpr ⟨hp2, hpf⟩
     have hprod2 : (1 + 2 ^ n.factorization 2) * (1 + p ^ n.factorization p) ∣ 2 * n := by
-      rw [← hprod, ← Finset.mul_prod_erase _ _ h2pf,
-          ← Finset.mul_prod_erase (n.primeFactors.erase 2) _ hp_e2, ← mul_assoc]
+      rw [← hprod, ← mul_prod_erase _ _ h2pf,
+          ← mul_prod_erase (n.primeFactors.erase 2) _ hp_e2, ← mul_assoc]
       exact dvd_mul_right _ _
     have h9 : 9 ∣ 2 * n := (mul_dvd_mul h3_2a h3p).trans hprod2
     have h9n : 3 ^ 2 ∣ n := (by decide : Nat.Coprime 9 2).dvd_of_dvd_mul_left h9
-    have := (Nat.prime_three.pow_dvd_iff_le_factorization hn0).mp h9n
+    have := (prime_three.pow_dvd_iff_le_factorization hn0).mp h9n
     omega
   have hsimp : ∀ q ∈ n.primeFactors, q ≠ 2 → n.factorization q = 1 → q % 3 ≠ 2 := by
     intro q hq hq2 he hm
     apply hnot3 q hq hq2
-    rw [he, pow_one, Nat.dvd_iff_mod_eq_zero]
+    rw [he, pow_one, dvd_iff_mod_eq_zero]
     omega
   have ha23 : 23 ≤ padicValNat 2 n :=
     Erdos1052H2R3.a_ge_23_of_not_five hn hS (by omega) h3 haodd ha3 hsimp hn5
   have hnot5 : ∀ p ∈ n.primeFactors, ¬ 5 ∣ 1 + p ^ n.factorization p := by
     intro p hpf h5p
-    have h5_2n : 5 ∣ 2 * n := h5p.trans (hprod ▸ Finset.dvd_prod_of_mem _ hpf)
+    have h5_2n : 5 ∣ 2 * n := h5p.trans (hprod ▸ dvd_prod_of_mem _ hpf)
     exact hn5 ((by decide : Nat.Coprime 5 2).dvd_of_dvd_mul_left h5_2n)
   have hS7 : ∀ r ∈ S, r.Prime ∧ 7 ≤ r := by
     intro r hr
     obtain ⟨rp, r2, rsq⟩ := (hS r).mp hr
     have r3 : r ≠ 3 := by
       rintro rfl
-      have := (Nat.prime_three.pow_dvd_iff_le_factorization hn0).mp rsq
+      have := (prime_three.pow_dvd_iff_le_factorization hn0).mp rsq
       omega
     have r5 : r ≠ 5 := by
       rintro rfl
@@ -1661,7 +1643,7 @@ private theorem eliminate (n : ℕ) (S : Finset ℕ) (hn : Erdos1052.IsUnitaryPe
     interval_cases r <;> first | omega | norm_num at rp
   have hS_pf : ∀ r ∈ S, r ∈ n.primeFactors ∧ 2 ≤ n.factorization r := fun r hr => by
     obtain ⟨rp, _, rsq⟩ := (hS r).mp hr
-    exact ⟨Nat.mem_primeFactors.mpr ⟨rp, (dvd_pow_self r (by decide : 2 ≠ 0)).trans rsq, hn0⟩,
+    exact ⟨mem_primeFactors.mpr ⟨rp, (dvd_pow_self r (by decide : 2 ≠ 0)).trans rsq, hn0⟩,
       (rp.pow_dvd_iff_le_factorization hn0).mp rsq⟩
   have hS_even : ∀ r ∈ S, (r % 3 = 2 ∨ r % 5 = 4) → n.factorization r % 2 = 0 := by
     intro r hr hmod
@@ -1671,8 +1653,8 @@ private theorem eliminate (n : ℕ) (S : Finset ℕ) (hn : Erdos1052.IsUnitaryPe
     have h1 : n.factorization r % (2 * 1) = 1 := by omega
     have hd := one_add_pow_dvd_of_odd_mul (z := r) h1
     rcases hmod with hm3 | hm5
-    · exact hnot3 r rpf (by omega) ((by rw [pow_one, Nat.dvd_iff_mod_eq_zero]; omega : 3 ∣ 1 + r ^ 1).trans hd)
-    · exact hnot5 r rpf ((by rw [pow_one, Nat.dvd_iff_mod_eq_zero]; omega : 5 ∣ 1 + r ^ 1).trans hd)
+    · exact hnot3 r rpf (by omega) ((by rw [pow_one, dvd_iff_mod_eq_zero]; omega : 3 ∣ 1 + r ^ 1).trans hd)
+    · exact hnot5 r rpf ((by rw [pow_one, dvd_iff_mod_eq_zero]; omega : 5 ∣ 1 + r ^ 1).trans hd)
   have hS_eMin : ∀ r ∈ S, eMin false false r ≤ n.factorization r := by
     intro r hr
     have ⟨rpf, h2le⟩ := hS_pf r hr
@@ -1680,7 +1662,7 @@ private theorem eliminate (n : ℕ) (S : Finset ℕ) (hn : Erdos1052.IsUnitaryPe
       intro h5m hmod
       have hd := one_add_pow_dvd_of_odd_mul (z := r) (e0 := 2) (by omega : n.factorization r % (2 * 2) = 2)
       have h5d : 5 ∣ 1 + r ^ 2 := by
-        rw [Nat.dvd_iff_mod_eq_zero, Nat.add_mod, Nat.pow_mod]
+        rw [dvd_iff_mod_eq_zero, Nat.add_mod, Nat.pow_mod]
         rcases h5m with h | h <;> rw [h] <;> decide
       exact hnot5 r rpf (h5d.trans hd)
     dsimp only [eMin]
@@ -1699,23 +1681,23 @@ private theorem eliminate (n : ℕ) (S : Finset ℕ) (hn : Erdos1052.IsUnitaryPe
     intro q hq hq2 hout
     have hpos := fact_pos hq
     by_contra he
-    have hp := Nat.prime_of_mem_primeFactors hq
-    exact hout (Finset.mem_insert_of_mem ((hS q).mpr ⟨hp, hq2, (hp.pow_dvd_iff_le_factorization hn0).mpr (by omega)⟩))
+    have hp := prime_of_mem_primeFactors hq
+    exact hout (mem_insert_of_mem ((hS q).mpr ⟨hp, hq2, (hp.pow_dvd_iff_le_factorization hn0).mpr (by omega)⟩))
   have hP_prime : ∀ p ∈ P, p.Prime ∧ p ≠ 2 := fun p hp => by
-    obtain ⟨he, _⟩ := Finset.mem_filter.mp hp
-    obtain ⟨h2, hm⟩ := Finset.mem_erase.mp he
-    exact ⟨Nat.prime_of_mem_primeFactors hm, h2⟩
+    obtain ⟨he, _⟩ := mem_filter.mp hp
+    obtain ⟨h2, hm⟩ := mem_erase.mp he
+    exact ⟨prime_of_mem_primeFactors hm, h2⟩
   have hbase : ∀ c : ℕ, c.Prime →
       c ∣ (∏ v ∈ (n.primeFactors.erase 2).filter (fun v => v ∈ N), v ^ n.factorization v) → c ∈ N := by
     intro c hc hd
     obtain ⟨v, hv, hcv⟩ := (hc.prime.dvd_finsetProd_iff _).mp hd
-    obtain ⟨hv', hvn⟩ := Finset.mem_filter.mp hv
-    have vp := Nat.prime_of_mem_primeFactors (Finset.mem_of_mem_erase hv')
+    obtain ⟨hv', hvn⟩ := mem_filter.mp hv
+    have vp := prime_of_mem_primeFactors (mem_of_mem_erase hv')
     exact ((Nat.prime_dvd_prime_iff_eq hc vp).mp (hc.dvd_of_dvd_pow hcv)).symm ▸ hvn
   have E := kernel_balance hn h2n simp_exp
   have hf := facts hP_prime hbase E
   have h13P : 13 ∈ P := mem_filter.mpr ⟨mem_erase.mpr ⟨by decide,
-    Nat.mem_primeFactors.mpr ⟨by decide, h13, hn0⟩⟩, by simp [N,h13S]⟩
+    mem_primeFactors.mpr ⟨by decide, h13, hn0⟩⟩, by simp [N,h13S]⟩
   have h7N : 7 ∉ N := by simp [N,h7S]
   have hban7_P : ∀ p ∈ P, p = 13 ∨ p % 7 ≠ 6 := by
     intro p hp
@@ -1723,7 +1705,7 @@ private theorem eliminate (n : ℕ) (S : Finset ℕ) (hn : Erdos1052.IsUnitaryPe
     · exact Or.inl h13
     · right
       intro hm
-      have h7d : 7 ∣ p + 1 := by rw [Nat.dvd_iff_mod_eq_zero]; omega
+      have h7d : 7 ∣ p + 1 := by rw [dvd_iff_mod_eq_zero]; omega
       have heq := hf.2.2.1 7 (by decide) (by decide) h7N p hp 13 h13P h7d (by decide)
       exact h13 heq
   -- Helper: if q ∈ S, e_q % 4 = 2, r.Prime, r ≠ 2, r ∣ 1 + q^2 → r ∣ n
@@ -1733,7 +1715,7 @@ private theorem eliminate (n : ℕ) (S : Finset ℕ) (hn : Erdos1052.IsUnitaryPe
     have ⟨hqpf, _⟩ := hS_pf q hqS
     have hrn := Erdos1052H2R3.factor_dvd_n (d := 2) hn (hS7 q hqS).1
       (Nat.dvd_of_mem_primeFactors hqpf) hr hr2 hmod hrd
-    exact Nat.mem_primeFactors.mpr ⟨hr, hrn, hn0⟩
+    exact mem_primeFactors.mpr ⟨hr, hrn, hn0⟩
 
   have expBound (e11 : Bool) (he11 : e11 = true → n.factorization 11 ≠ 2) :
       ∀ r ∈ S, eMin e11 e19 r ≤ n.factorization r := by
@@ -1758,37 +1740,37 @@ private theorem eliminate (n : ℕ) (S : Finset ℕ) (hn : Erdos1052.IsUnitaryPe
       omega
     simpa [eMin,k11,k19] using hS_eMin r hr
   let rest := S \ fixed.toFinset
-  have hu : fixed.toFinset ∪ rest = S := Finset.union_sdiff_of_subset hsub
-  have hdis : Disjoint fixed.toFinset rest := Finset.disjoint_sdiff
+  have hu : fixed.toFinset ∪ rest = S := union_sdiff_of_subset hsub
+  have hdis : Disjoint fixed.toFinset rest := disjoint_sdiff
   obtain ⟨⟨em0,hc0⟩,⟨em1,hc1⟩,⟨em2,hc2⟩⟩ := cert
   by_cases h43P : 43 ∈ P
   · by_cases he11 : n.factorization 11 = 2
     · have leaf : 61 ∈ P → ∀ p ∈ P, ¬ 61 ∣ p + 1 := by
         intro h61
-        have h61nN := (Finset.mem_filter.mp h61).2
+        have h61nN := (mem_filter.mp h61).2
         have h11_in : 11 ∈ (n.primeFactors.erase 2).filter (fun r => r ∈ N) :=
-          Finset.mem_filter.mpr ⟨Finset.mem_erase.mpr ⟨by decide, (hS_pf 11 h11S).1⟩,
-            Finset.mem_insert_of_mem h11S⟩
+          mem_filter.mpr ⟨mem_erase.mpr ⟨by decide, (hS_pf 11 h11S).1⟩,
+            mem_insert_of_mem h11S⟩
         have h61K' : 61 ∣ ∏ z ∈ (n.primeFactors.erase 2).filter (fun r => r ∈ N), (1 + z ^ n.factorization z) :=
-          (by rw [he11]; decide : 61 ∣ 1 + 11 ^ n.factorization 11).trans (Finset.dvd_prod_of_mem _ h11_in)
+          (by rw [he11]; decide : 61 ∣ 1 + 11 ^ n.factorization 11).trans (dvd_prod_of_mem _ h11_in)
         exact  hf.2.2.2.2.2.2.2 61 (by decide) (by decide) h61nN h61K'
       have hno121 : ∀ p ∈ P, p ∉ ([241, 967] : List ℕ) := by
         intro p hpP hm
         have h121 : 121 ∣ p + 1 := by
-          simp only [List.mem_cons, List.not_mem_nil, or_false] at hm
+          simp only [List.mem_cons, not_mem_nil, or_false] at hm
           rcases hm with rfl | rfl <;> decide
         have hne43 : p ≠ 43 := by
-          simp only [List.mem_cons, List.not_mem_nil, or_false] at hm
+          simp only [List.mem_cons, not_mem_nil, or_false] at hm
           rcases hm with rfl | rfl <;> decide
-        have h43pf := Finset.mem_of_mem_erase (Finset.mem_filter.mp h43P).1
-        have hppf := Finset.mem_of_mem_erase (Finset.mem_filter.mp hpP).1
+        have h43pf := mem_of_mem_erase (mem_filter.mp h43P).1
+        have hppf := mem_of_mem_erase (mem_filter.mp hpP).1
         have he43 : n.factorization 43 = 1 :=
-          simp_exp 43 h43pf (by decide) (Finset.mem_filter.mp h43P).2
+          simp_exp 43 h43pf (by decide) (mem_filter.mp h43P).2
         have hep : n.factorization p = 1 :=
-          simp_exp p hppf (hP_prime p hpP).2 (Finset.mem_filter.mp hpP).2
+          simp_exp p hppf (hP_prime p hpP).2 (mem_filter.mp hpP).2
         have hpair : (1 + 43 ^ n.factorization 43) * (1 + p ^ n.factorization p) ∣ 2 * n := by
-          rw [← hprod, ← Finset.mul_prod_erase _ _ h43pf,
-              ← Finset.mul_prod_erase (n.primeFactors.erase 43) _ (Finset.mem_erase.mpr ⟨hne43, hppf⟩),
+          rw [← hprod, ← mul_prod_erase _ _ h43pf,
+              ← mul_prod_erase (n.primeFactors.erase 43) _ (mem_erase.mpr ⟨hne43, hppf⟩),
               ← mul_assoc]
           exact dvd_mul_right _ _
         have h11_3 : 11 ^ 3 ∣ 2 * n := by
@@ -1799,133 +1781,93 @@ private theorem eliminate (n : ℕ) (S : Finset ℕ) (hn : Erdos1052.IsUnitaryPe
         have := ((by decide : Nat.Prime 11).pow_dvd_iff_le_factorization hn0).mp h11_3n
         omega
 
-      exact refute_with_cert (by decide) terminal.default ok_terminal hn h3 hn5 ha23 hsimp hS hS7
-        hcard (expBound false (fun h => Bool.noConfusion h)) (by simp) (fun _ => hban7_P) (fun h => Bool.noConfusion h)
+      exact refute_with_cert terminal.default ok_terminal hn h3 hn5 ha23 hsimp hS hS7
+        hcard (expBound false (fun h => Bool.noConfusion h)) (fun _ => hban7_P) (fun h => Bool.noConfusion h)
         (fun _ => leaf) (fun p hp _ => hno121 p hp) fixed rest lo em2 hnd hdis hu hlo hc2
-    · exact refute_with_cert (by decide) free.default ok_free hn h3 hn5 ha23 hsimp hS hS7
-        hcard (expBound true (fun _ => he11)) (by simp) (fun _ => hban7_P) (fun h => Bool.noConfusion h)
+    · exact refute_with_cert free.default ok_free hn h3 hn5 ha23 hsimp hS hS7
+        hcard (expBound true (fun _ => he11)) (fun _ => hban7_P) (fun h => Bool.noConfusion h)
         (fun h => Bool.noConfusion h) (by simp) fixed rest lo em1 hnd hdis hu hlo hc1
-  · exact refute_with_cert (by decide) free.default ok_free hn h3 hn5 ha23 hsimp hS hS7
-      hcard (expBound false (fun h => Bool.noConfusion h)) (by simp) (fun _ => hban7_P) (fun h => Bool.noConfusion h)
+  · exact refute_with_cert free.default ok_free hn h3 hn5 ha23 hsimp hS hS7
+      hcard (expBound false (fun h => Bool.noConfusion h)) (fun _ => hban7_P) (fun h => Bool.noConfusion h)
       (fun h => Bool.noConfusion h) (fun p hp _ hm => h43P ((show p = 43 from List.mem_singleton.mp hm) ▸ hp))
       fixed rest lo em0 hnd hdis hu hlo hc0
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 6000000 in
 private theorem cert11_17_19_23_29 : Certified [11, 17, 19, 23, 29] 7 true :=
   by
   refine ⟨⟨[1, 11, 17, 19, 23, 29, 121, 187, 209, 253, 289, 319, 323, 361, 391], ?_⟩, ⟨[1, 11, 17, 19, 23, 29, 121, 187, 209, 253, 289, 319, 323, 361, 391, 437, 493, 529, 551, 667, 841, 1331, 2057, 2299, 2783, 3179, 3509, 3553, 3971, 4301, 4807, 4913, 5423, 5491, 5819, 6061, 6137, 6647, 6859, 7337, 7429], ?_⟩, ⟨[1, 11, 17, 19, 23, 29, 121, 187, 209, 253, 289, 319, 323, 361, 391, 437, 493, 529, 551, 667, 841, 1331, 2057, 2299, 2783, 3179, 3509, 3553, 3971, 4301, 4807, 4913, 5423, 5491, 5819, 6061, 6137, 6647, 6859, 7337, 7429], ?_⟩⟩ <;> decide +kernel
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 6000000 in
 private theorem cert11_17_19_23_47 : Certified [11, 17, 19, 23, 47] 7 true :=
   by
   refine ⟨⟨[1, 11, 17, 19, 23, 47, 121, 187, 209, 253, 289, 323, 361, 391], ?_⟩, ⟨[1, 11, 17, 19, 23, 47, 121, 187, 209, 253, 289, 323, 361, 391, 437, 517, 529, 799, 893, 1081, 1331, 2057, 2209, 2299, 2783, 3179, 3553, 3971], ?_⟩, ⟨[1, 11, 17, 19, 23, 47, 121, 187, 209, 253, 289, 323, 361, 391, 437, 517, 529, 799, 893, 1081, 1331, 2057, 2209, 2299, 2783, 3179, 3553, 3971], ?_⟩⟩ <;> decide +kernel
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 6000000 in
 private theorem cert11_17_19_23_71 : Certified [11, 17, 19, 23, 71] 7 true :=
   by
   refine ⟨⟨[1, 11, 17, 19, 23, 71, 121, 187, 209, 253, 289, 323, 361, 391], ?_⟩, ⟨[1, 11, 17, 19, 23, 71, 121, 187, 209, 253, 289, 323, 361, 391, 437, 529, 781, 1207, 1331, 1349, 1633, 2057, 2299, 2783, 3179, 3553, 3971], ?_⟩, ⟨[1, 11, 17, 19, 23, 71, 121, 187, 209, 253, 289, 323, 361, 391, 437, 529, 781, 1207, 1331, 1349, 1633, 2057, 2299, 2783, 3179, 3553, 3971], ?_⟩⟩ <;> decide +kernel
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 6000000 in
 private theorem cert11_17_19_23_83 : Certified [11, 17, 19, 23, 83] 7 true :=
   by
   refine ⟨⟨[1, 11, 17, 19, 23, 83, 121, 187, 209, 253, 289, 323, 361, 391], ?_⟩, ⟨[1, 11, 17, 19, 23, 83, 121, 187, 209, 253, 289, 323, 361, 391, 437, 529, 913, 1331, 1411, 1577, 1909, 2057, 2299, 2783, 3179, 3553, 3971, 4301, 4807, 4913, 5491, 5819, 6137, 6647, 6859, 6889, 7429, 8303, 8993, 10043, 10051, 12167, 14641], ?_⟩, ⟨[1, 11, 17, 19, 23, 83, 121, 187, 209, 253, 289, 323, 361, 391, 437, 529, 913, 1331, 1411, 1577, 1909, 2057, 2299, 2783, 3179, 3553, 3971, 4301, 4807, 4913, 5491, 5819, 6137, 6647, 6859, 6889, 7429, 8303, 8993, 10043, 10051, 12167, 14641, 15521, 17347, 20999, 22627, 23987, 25289, 26809, 29963], ?_⟩⟩ <;> decide +kernel
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 6000000 in
 private theorem cert11_17_19_23_97 : Certified [11, 17, 19, 23, 97] 7 true :=
   by
   refine ⟨⟨[1, 11, 17, 19, 23, 97, 121, 187, 209, 253, 289, 323, 361, 391], ?_⟩, ⟨[1, 11, 17, 19, 23, 97, 121, 187, 209, 253, 289, 323, 361, 391, 437, 529, 1067, 1331, 1649, 1843, 2057, 2231, 2299, 2783, 3179, 3553, 3971, 4301, 4807, 4913, 5491, 5819, 6137, 6647, 6859, 7429], ?_⟩, ⟨[1, 11, 17, 19, 23, 97, 121, 187, 209, 253, 289, 323, 361, 391, 437, 529, 1067, 1331, 1649, 1843, 2057, 2231, 2299, 2783, 3179, 3553, 3971, 4301, 4807, 4913, 5491, 5819, 6137, 6647, 6859, 7429], ?_⟩⟩ <;> decide +kernel
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 6000000 in
 private theorem cert11_17_19_23_139 : Certified [11, 17, 19, 23, 139] 7 true :=
   by
   refine ⟨⟨[1, 11, 17, 19, 23, 121, 139, 187, 209, 253, 289, 323, 361, 391], ?_⟩, ⟨[1, 11, 17, 19, 23, 121, 139, 187, 209, 253, 289, 323, 361, 391, 437, 529, 1331, 1529, 2057, 2299, 2363, 2641, 2783, 3179, 3197, 3553, 3971], ?_⟩, ⟨[1, 11, 17, 19, 23, 121, 139, 187, 209, 253, 289, 323, 361, 391, 437, 529, 1331, 1529, 2057, 2299, 2363, 2641, 2783, 3179, 3197, 3553, 3971], ?_⟩⟩ <;> decide +kernel
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 6000000 in
 private theorem cert11_17_19_23_181 : Certified [11, 17, 19, 23, 181] 7 false :=
   by
   refine ⟨⟨[1, 11, 17, 19, 23, 121, 181, 187, 209, 253, 289, 323, 361, 391], ?_⟩, ⟨[1, 11, 17, 19, 23, 121, 181, 187, 209, 253, 289, 323, 361, 391, 437, 529, 1331, 1991, 2057, 2299, 2783, 3077, 3179, 3439, 3553, 3971], ?_⟩, ⟨[1, 11, 17, 19, 23, 121, 181, 187, 209, 253, 289, 323, 361, 391, 437, 529, 1331, 1991, 2057, 2299, 2783, 3077, 3179, 3439, 3553, 3971], ?_⟩⟩ <;> decide +kernel
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 6000000 in
 private theorem cert11_17_19_23_229 : Certified [11, 17, 19, 23, 229] 7 true :=
   by
   refine ⟨⟨[1, 11, 17, 19, 23, 121, 187, 209, 229], ?_⟩, ⟨[1, 11, 17, 19, 23, 121, 187, 209, 229, 253, 289, 323, 361, 391, 437, 529], ?_⟩, ⟨[1, 11, 17, 19, 23, 121, 187, 209, 229, 253, 289, 323, 361, 391, 437, 529], ?_⟩⟩ <;> decide +kernel
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 6000000 in
 private theorem cert11_17_19_29_47 : Certified [11, 17, 19, 29, 47] 7 true :=
   by
   refine ⟨⟨[1, 11, 17, 19, 29, 47, 121, 187, 209, 289, 319, 323, 361], ?_⟩, ⟨[1, 11, 17, 19, 29, 47, 121, 187, 209, 289, 319, 323, 361, 493, 517, 551, 799, 841, 893, 1331, 1363], ?_⟩, ⟨[1, 11, 17, 19, 29, 47, 121, 187, 209, 289, 319, 323, 361, 493, 517, 551, 799, 841, 893, 1331, 1363], ?_⟩⟩ <;> decide +kernel
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 6000000 in
 private theorem cert11_17_19_29_83 : Certified [11, 17, 19, 29, 83] 7 true :=
   by
   refine ⟨⟨[1, 11, 17, 19, 29, 83, 121, 187, 209, 289, 319, 323, 361], ?_⟩, ⟨[1, 11, 17, 19, 29, 83, 121, 187, 209, 289, 319, 323, 361, 493, 551, 841, 913, 1331, 1411, 1577, 2057, 2299, 2407, 3179, 3509, 3553, 3971], ?_⟩, ⟨[1, 11, 17, 19, 29, 83, 121, 187, 209, 289, 319, 323, 361, 493, 551, 841, 913, 1331, 1411, 1577, 2057, 2299, 2407, 3179, 3509, 3553, 3971], ?_⟩⟩ <;> decide +kernel
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 6000000 in
 private theorem cert11_17_19_29_97 : Certified [11, 17, 19, 29, 97] 7 true :=
   by
   refine ⟨⟨[1, 11, 17, 19, 29, 97, 121, 187, 209], ?_⟩, ⟨[1, 11, 17, 19, 29, 97, 121, 187, 209, 289, 319, 323, 361, 493, 551, 841, 1067, 1331, 1649, 1843, 2057, 2299, 2813, 3179, 3509, 3553, 3971], ?_⟩, ⟨[1, 11, 17, 19, 29, 97, 121, 187, 209, 289, 319, 323, 361, 493, 551, 841, 1067, 1331, 1649, 1843, 2057, 2299, 2813, 3179, 3509, 3553, 3971], ?_⟩⟩ <;> decide +kernel
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 6000000 in
 private theorem cert11_17_19_29_181 : Certified [11, 17, 19, 29, 181] 7 false :=
   by
   refine ⟨⟨[1, 11, 17, 19, 29, 121, 181, 187, 209], ?_⟩, ⟨[1, 11, 17, 19, 29, 121, 181, 187, 209, 289, 319, 323, 361, 493, 551, 841], ?_⟩, ⟨[1, 11, 17, 19, 29, 121, 181, 187, 209, 289, 319, 323, 361, 493, 551, 841], ?_⟩⟩ <;> decide +kernel
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 6000000 in
 private theorem cert11_17_19_29_229 : Certified [11, 17, 19, 29, 229] 7 true :=
   by
   refine ⟨⟨[1, 11, 17, 19, 29, 121, 187, 209, 229], ?_⟩, ⟨[1, 11, 17, 19, 29, 121, 187, 209, 229, 289, 319, 323, 361, 493, 551], ?_⟩, ⟨[1, 11, 17, 19, 29, 121, 187, 209, 229, 289, 319, 323, 361, 493, 551], ?_⟩⟩ <;> decide +kernel
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 6000000 in
 private theorem cert11_17_19_47_83 : Certified [11, 17, 19, 47, 83] 7 true :=
   by
   refine ⟨⟨[1, 11, 17, 19, 47, 83, 121, 187, 209], ?_⟩, ⟨[1, 11, 17, 19, 47, 83, 121, 187, 209, 289, 323, 361, 517, 799, 893, 913, 1331, 1411, 1577], ?_⟩, ⟨[1, 11, 17, 19, 47, 83, 121, 187, 209, 289, 323, 361, 517, 799, 893, 913, 1331, 1411, 1577], ?_⟩⟩ <;> decide +kernel
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 6000000 in
 private theorem cert11_17_19_47_97 : Certified [11, 17, 19, 47, 97] 7 true :=
   by
   refine ⟨⟨[1, 11, 17, 19, 47, 97, 121], ?_⟩, ⟨[1, 11, 17, 19, 47, 97, 121, 187, 209, 289, 323, 361, 517, 799, 893, 1067, 1331, 1649, 1843], ?_⟩, ⟨[1, 11, 17, 19, 47, 97, 121, 187, 209, 289, 323, 361, 517, 799, 893, 1067, 1331, 1649, 1843], ?_⟩⟩ <;> decide +kernel
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 6000000 in
 private theorem cert11_17_19_47_181 : Certified [11, 17, 19, 47, 181] 7 false :=
   by
   refine ⟨⟨[1, 11, 17, 19, 47, 121, 181, 187, 209], ?_⟩, ⟨[1, 11, 17, 19, 47, 121, 181, 187, 209, 289, 323, 361, 517], ?_⟩, ⟨[1, 11, 17, 19, 47, 121, 181, 187, 209, 289, 323, 361, 517], ?_⟩⟩ <;> decide +kernel
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 6000000 in
 private theorem cert11_17_19_83_97 : Certified [11, 17, 19, 83, 97] 7 true :=
   by
   refine ⟨⟨[1, 11, 17, 19, 83, 97, 121, 187, 209], ?_⟩, ⟨[1, 11, 17, 19, 83, 97, 121, 187, 209, 289, 323, 361, 913, 1067, 1331, 1411, 1577, 1649, 1843, 2057, 2299, 3179, 3553, 3971], ?_⟩, ⟨[1, 11, 17, 19, 83, 97, 121, 187, 209, 289, 323, 361, 913, 1067, 1331, 1411, 1577, 1649, 1843, 2057, 2299, 3179, 3553, 3971], ?_⟩⟩ <;> decide +kernel
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 6000000 in
 private theorem cert11_17_19_83_181 : Certified [11, 17, 19, 83, 181] 7 false :=
   by
   refine ⟨⟨[1, 11, 17, 19, 83, 121, 181, 187, 209], ?_⟩, ⟨[1, 11, 17, 19, 83, 121, 181, 187, 209, 289, 323, 361, 913, 1331, 1411, 1577, 1991], ?_⟩, ⟨[1, 11, 17, 19, 83, 121, 181, 187, 209, 289, 323, 361, 913, 1331, 1411, 1577, 1991], ?_⟩⟩ <;> decide +kernel
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 6000000 in
 private theorem cert11_17_19_83_229 : Certified [11, 17, 19, 83, 229] 7 true :=
   by
   refine ⟨⟨[1, 11, 17, 19, 83, 121, 187, 209, 229], ?_⟩, ⟨[1, 11, 17, 19, 83, 121, 187, 209, 229, 289, 323, 361, 913], ?_⟩, ⟨[1, 11, 17, 19, 83, 121, 187, 209, 229, 289, 323, 361, 913], ?_⟩⟩ <;> decide +kernel
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 6000000 in
 private theorem cert11_17_19_97_181 : Certified [11, 17, 19, 97, 181] 7 false :=
   by
   refine ⟨⟨[1, 11, 17, 19, 97, 121, 181, 187, 209], ?_⟩, ⟨[1, 11, 17, 19, 97, 121, 181, 187, 209, 289, 323, 361, 1067, 1331, 1649, 1843, 1991], ?_⟩, ⟨[1, 11, 17, 19, 97, 121, 181, 187, 209, 289, 323, 361, 1067, 1331, 1649, 1843, 1991], ?_⟩⟩ <;> decide +kernel
@@ -1945,7 +1887,7 @@ theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H3_R1_H2_R3_H2_
         (e = true → 181 ∉ ([11,17,19,x,y] : List ℕ).toFinset)) : False := by
     have sub : [11,17,19,x,y].toFinset ⊆ S := by
       intro q hq
-      simp only [List.mem_toFinset,List.mem_cons,List.not_mem_nil,or_false] at hq
+      simp only [mem_toFinset,List.mem_cons,not_mem_nil,or_false] at hq
       rcases hq with rfl | rfl | rfl | rfl | rfl <;> assumption
     have eq := Finset.eq_of_subset_of_card_le sub (le_of_eq (hc.trans card.symm))
     exact eliminate n S hn h3 hn5 ha hS hc h13 (eq ▸ small.1) (eq ▸ small.2.1) h11

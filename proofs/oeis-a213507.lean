@@ -1,4 +1,10 @@
 import OMAStatements.S_oeis_a213507
+open ZMod (natCast_eq_zero_iff)
+open List (getD_eq_getElem length_cons)
+open Finset (mem_range mul_sum range range_mono sum_congr sum_subset)
+open PowerSeries
+set_option maxRecDepth 2000 in
+section
 
 namespace OMA.S_oeis_a213507.Proof
 
@@ -7,22 +13,22 @@ open scoped BigOperators
 private def seq : ℕ → ℕ
   | 0 => 1
   | n + 1 =>
-    ∑ k ∈ Finset.range (n + 1),
+    ∑ k ∈ range (n + 1),
       n.choose k * k.factorial * catalan (k + 1) * seq (n - k)
 
 private lemma constantCoeff_L : MvPowerSeries.constantCoeff L = 0 := by
-  change PowerSeries.constantCoeff L = 0
-  rw [← PowerSeries.coeff_zero_eq_constantCoeff_apply]
+  change constantCoeff L = 0
+  rw [← coeff_zero_eq_constantCoeff_apply]
   simp [L]
 
 private lemma a_zero : a 0 = 1 := by
   unfold a
   have hsub : PowerSeries.HasSubst L :=
     PowerSeries.HasSubst.of_constantCoeff_zero constantCoeff_L
-  have h0 : PowerSeries.coeff 0 (PowerSeries.subst L (PowerSeries.exp ℚ)) = 1 := by
-    rw [PowerSeries.coeff_zero_eq_constantCoeff_apply]
-    change MvPowerSeries.constantCoeff (PowerSeries.subst L (PowerSeries.exp ℚ)) = 1
-    rw [PowerSeries.constantCoeff_subst hsub (PowerSeries.exp ℚ)]
+  have h0 : coeff 0 (subst L (exp ℚ)) = 1 := by
+    rw [coeff_zero_eq_constantCoeff_apply]
+    change MvPowerSeries.constantCoeff (subst L (exp ℚ)) = 1
+    rw [constantCoeff_subst hsub (exp ℚ)]
     rw [finsum_eq_single _ 0]
     · simp
     · intro d hd
@@ -30,33 +36,33 @@ private lemma a_zero : a 0 = 1 := by
   simp [h0]
 
 private lemma a_succ (n : ℕ) :
-    a (n + 1) = ∑ k ∈ Finset.range (n + 1),
+    a (n + 1) = ∑ k ∈ range (n + 1),
       (n.choose k : ℚ) * (k.factorial : ℚ) * (catalan (k + 1) : ℚ) * a (n - k) := by
   have hsub : PowerSeries.HasSubst L :=
     PowerSeries.HasSubst.of_constantCoeff_zero constantCoeff_L
-  have hderiv : PowerSeries.derivative ℚ (PowerSeries.subst L (PowerSeries.exp ℚ)) =
-      PowerSeries.derivative ℚ L * PowerSeries.subst L (PowerSeries.exp ℚ) := by
-    rw [PowerSeries.derivative_subst hsub, PowerSeries.derivative_exp, mul_comm]
-  have hcoeff := congr_arg (PowerSeries.coeff n) hderiv
-  rw [PowerSeries.coeff_derivative, PowerSeries.coeff_mul,
+  have hderiv : derivative ℚ (subst L (exp ℚ)) =
+      derivative ℚ L * subst L (exp ℚ) := by
+    rw [derivative_subst hsub, derivative_exp, mul_comm]
+  have hcoeff := congr_arg (coeff n) hderiv
+  rw [coeff_derivative, PowerSeries.coeff_mul,
     Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk] at hcoeff
-  have hL : ∀ k : ℕ, PowerSeries.coeff k (PowerSeries.derivative ℚ L) = (catalan (k + 1) : ℚ) := by
+  have hL : ∀ k : ℕ, coeff k (derivative ℚ L) = (catalan (k + 1) : ℚ) := by
     intro k
-    rw [PowerSeries.coeff_derivative]
-    simp only [L, PowerSeries.coeff_mk, Nat.add_eq_zero_iff, one_ne_zero, and_false, ↓reduceIte]
+    rw [coeff_derivative]
+    simp only [L, coeff_mk, Nat.add_eq_zero_iff, one_ne_zero, and_false, ↓reduceIte]
     have hne : ((k : ℚ) + 1) ≠ 0 := by positivity
     push_cast
     field_simp [hne]
   have ha_lhs : a (n + 1) =
-      (n.factorial : ℚ) * (PowerSeries.coeff (n + 1) (PowerSeries.subst L (PowerSeries.exp ℚ)) *
+      (n.factorial : ℚ) * (coeff (n + 1) (subst L (exp ℚ)) *
         ((n : ℚ) + 1)) := by
     unfold a
     rw [Nat.factorial_succ]
     push_cast
     ring
-  rw [ha_lhs, hcoeff, Finset.mul_sum]
-  refine Finset.sum_congr rfl (fun k hk => ?_)
-  have hkn : k ≤ n := Nat.le_of_lt_succ (Finset.mem_range.mp hk)
+  rw [ha_lhs, hcoeff, mul_sum]
+  refine sum_congr rfl (fun k hk => ?_)
+  have hkn : k ≤ n := Nat.le_of_lt_succ (mem_range.mp hk)
   have hfac : ((n.choose k * k.factorial * (n - k).factorial : ℕ) : ℚ) = (n.factorial : ℚ) := by
     exact_mod_cast Nat.choose_mul_factorial_mul_factorial hkn
   push_cast at hfac
@@ -73,14 +79,14 @@ private lemma a_eq_seq (n : ℕ) : a n = (seq n : ℚ) := by
     | succ m =>
       rw [a_succ, seq]
       push_cast
-      refine Finset.sum_congr rfl (fun k hk => ?_)
+      refine sum_congr rfl (fun k hk => ?_)
       have hlt : m - k < m + 1 := by
-        have := Finset.mem_range.mp hk
+        have := mem_range.mp hk
         omega
       rw [ih (m - k) hlt]
 
 private lemma choose_mul_p_add_zmod {p m r k : ℕ} [Fact (Nat.Prime p)]
-    (hr : r < p) (hk : k < p) :
+    (hk : k < p) (hr : r < p := by omega) :
     ((m * p + r).choose k : ZMod p) = (r.choose k : ZMod p) := by
   have hp : 0 < p := (Fact.out : Nat.Prime p).pos
   have hluc := Choose.choose_modEq_choose_mod_mul_choose_div_nat (n := m * p + r) (k := k) (p := p)
@@ -93,18 +99,18 @@ private lemma choose_mul_p_add_zmod {p m r k : ℕ} [Fact (Nat.Prime p)]
 
 private lemma seq_succ_zmod_trunc {p : ℕ} [Fact (Nat.Prime p)] {n : ℕ} (hn : p ≤ n + 1) :
     (seq (n + 1) : ZMod p) =
-      ∑ k ∈ Finset.range p,
+      ∑ k ∈ range p,
         (n.choose k : ZMod p) * (k.factorial : ZMod p) *
           (catalan (k + 1) : ZMod p) * (seq (n - k) : ZMod p) := by
   rw [seq]
   push_cast
   symm
-  refine Finset.sum_subset (Finset.range_mono hn) (fun k _ hkp => ?_)
+  refine sum_subset (range_mono hn) (fun k _ hkp => ?_)
   have hle : p ≤ k := by
-    simp only [Finset.mem_range] at hkp
+    simp only [mem_range] at hkp
     omega
   have hdvd : p ∣ k.factorial := Nat.dvd_factorial (Fact.out : Nat.Prime p).pos hle
-  have hzero : (k.factorial : ZMod p) = 0 := (ZMod.natCast_eq_zero_iff k.factorial p).mpr hdvd
+  have hzero : (k.factorial : ZMod p) = 0 := (natCast_eq_zero_iff k.factorial p).mpr hdvd
   simp [hzero]
 
 private lemma seq_period {p : ℕ} [Fact (Nat.Prime p)] (m : ℕ) :
@@ -124,27 +130,27 @@ private lemma seq_period {p : ℕ} [Fact (Nat.Prime p)] (m : ℕ) :
         have heq : (m + 1) * p + 0 = (m * p + (p - 1)) + 1 := by
           rw [Nat.add_mul, one_mul]; omega
         rw [heq, seq_succ_zmod_trunc (p := p) (by omega)]
-        have hterm : ∀ k ∈ Finset.range p,
+        have hterm : ∀ k ∈ range p,
             ((m * p + (p - 1)).choose k : ZMod p) * (k.factorial : ZMod p) *
               (catalan (k + 1) : ZMod p) * (seq (m * p + (p - 1) - k) : ZMod p) =
             (seq p : ZMod p) ^ m *
               (((p - 1).choose k : ZMod p) * (k.factorial : ZMod p) *
                 (catalan (k + 1) : ZMod p) * (seq (p - 1 - k) : ZMod p)) := by
           intro k hk
-          have hkp : k < p := Finset.mem_range.mp hk
-          rw [choose_mul_p_add_zmod (by omega) hkp]
+          have hkp : k < p := mem_range.mp hk
+          rw [choose_mul_p_add_zmod hkp]
           have hsub : m * p + (p - 1) - k = m * p + (p - 1 - k) := by omega
           rw [hsub, ihm (p - 1 - k) (by omega)]
           ring
-        rw [Finset.sum_congr rfl hterm, ← Finset.mul_sum]
+        rw [sum_congr rfl hterm, ← mul_sum]
         have hseqp_nat : seq p =
-            ∑ k ∈ Finset.range p,
+            ∑ k ∈ range p,
               (p - 1).choose k * k.factorial * catalan (k + 1) * seq (p - 1 - k) := by
           have hp1 : p = (p - 1) + 1 := by omega
           conv_lhs => rw [hp1, seq]
           rw [← hp1]
         have hseqp : (seq p : ZMod p) =
-            ∑ k ∈ Finset.range p,
+            ∑ k ∈ range p,
               ((p - 1).choose k : ZMod p) * (k.factorial : ZMod p) *
                 (catalan (k + 1) : ZMod p) * (seq (p - 1 - k) : ZMod p) := by
           have h := congrArg (Nat.cast : ℕ → ZMod p) hseqp_nat
@@ -156,39 +162,39 @@ private lemma seq_period {p : ℕ} [Fact (Nat.Prime p)] (m : ℕ) :
         have hge : p ≤ (m + 1) * p + r' + 1 := by nlinarith
         rw [heq, seq_succ_zmod_trunc (p := p) hge]
         have hshrink :
-            ∑ k ∈ Finset.range p,
+            ∑ k ∈ range p,
               (((m + 1) * p + r').choose k : ZMod p) * (k.factorial : ZMod p) *
                 (catalan (k + 1) : ZMod p) * (seq ((m + 1) * p + r' - k) : ZMod p) =
-            ∑ k ∈ Finset.range (r' + 1),
+            ∑ k ∈ range (r' + 1),
               (r'.choose k : ZMod p) * (k.factorial : ZMod p) *
                 (catalan (k + 1) : ZMod p) * (seq ((m + 1) * p + (r' - k)) : ZMod p) := by
-          rw [← Finset.sum_subset (Finset.range_mono (by omega : r' + 1 ≤ p))]
-          · refine Finset.sum_congr rfl (fun k hk => ?_)
-            have hkr : k < r' + 1 := Finset.mem_range.mp hk
-            rw [choose_mul_p_add_zmod (by omega) (by omega)]
+          rw [← sum_subset (range_mono (by omega : r' + 1 ≤ p))]
+          · refine sum_congr rfl (fun k hk => ?_)
+            have hkr : k < r' + 1 := mem_range.mp hk
+            rw [choose_mul_p_add_zmod (by omega)]
             have hsub : (m + 1) * p + r' - k = (m + 1) * p + (r' - k) := by omega
             rw [hsub]
           · intro k hk hkr
-            have hkp : k < p := Finset.mem_range.mp hk
+            have hkp : k < p := mem_range.mp hk
             have hgt : r' < k := by
-              simp only [Finset.mem_range] at hkr
+              simp only [mem_range] at hkr
               omega
-            rw [choose_mul_p_add_zmod (by omega) hkp, Nat.choose_eq_zero_of_lt hgt]
+            rw [choose_mul_p_add_zmod hkp, Nat.choose_eq_zero_of_lt hgt]
             simp
         rw [hshrink]
-        have hterm : ∀ k ∈ Finset.range (r' + 1),
+        have hterm : ∀ k ∈ range (r' + 1),
             (r'.choose k : ZMod p) * (k.factorial : ZMod p) *
               (catalan (k + 1) : ZMod p) * (seq ((m + 1) * p + (r' - k)) : ZMod p) =
             (seq p : ZMod p) ^ (m + 1) *
               ((r'.choose k : ZMod p) * (k.factorial : ZMod p) *
                 (catalan (k + 1) : ZMod p) * (seq (r' - k) : ZMod p)) := by
           intro k hk
-          have hkr : k < r' + 1 := Finset.mem_range.mp hk
+          have hkr : k < r' + 1 := mem_range.mp hk
           rw [ihr (r' - k) (by omega) (by omega)]
           ring
-        rw [Finset.sum_congr rfl hterm, ← Finset.mul_sum]
+        rw [sum_congr rfl hterm, ← mul_sum]
         have hseqr : (seq (r' + 1) : ZMod p) =
-            ∑ k ∈ Finset.range (r' + 1),
+            ∑ k ∈ range (r' + 1),
               (r'.choose k : ZMod p) * (k.factorial : ZMod p) *
                 (catalan (k + 1) : ZMod p) * (seq (r' - k) : ZMod p) := by
           rw [seq]; push_cast; rfl
@@ -216,7 +222,7 @@ private def dotSum : List ℕ → List ℕ → ℕ
   | x :: xs, y :: ys => x * y + dotSum xs ys
 
 private lemma dotSum_eq_sum_right (l₁ l₂ : List ℕ) (h : l₂.length ≤ l₁.length) :
-    dotSum l₁ l₂ = ∑ i ∈ Finset.range l₂.length, l₁.getD i 0 * l₂.getD i 0 := by
+    dotSum l₁ l₂ = ∑ i ∈ range l₂.length, l₁.getD i 0 * l₂.getD i 0 := by
   induction l₂ generalizing l₁ with
   | nil =>
     cases l₁ <;> simp [dotSum]
@@ -224,7 +230,7 @@ private lemma dotSum_eq_sum_right (l₁ l₂ : List ℕ) (h : l₂.length ≤ l�
     cases l₁ with
     | nil => simp at h
     | cons x xs =>
-      simp only [List.length_cons] at h ⊢
+      simp only [length_cons] at h ⊢
       rw [dotSum, ih xs (Nat.le_of_succ_le_succ h), Finset.sum_range_succ']
       simp [add_comm]
 
@@ -232,7 +238,7 @@ private lemma list_reverse_getD (l : List ℕ) {i : ℕ} (hi : i < l.length) :
     l.reverse.getD i 0 = l.getD (l.length - 1 - i) 0 := by
   have hi1 : i < l.reverse.length := by simpa using hi
   have hi2 : l.length - 1 - i < l.length := by omega
-  rw [List.getD_eq_getElem _ _ hi1, List.getD_eq_getElem _ _ hi2, List.getElem_reverse]
+  rw [getD_eq_getElem _ _ hi1, getD_eq_getElem _ _ hi2, List.getElem_reverse]
 
 private def checkCat (p : ℕ) (revPref : List ℕ) : List ℕ → Bool
   | [] => true
@@ -261,8 +267,8 @@ private lemma checkCat_sound (p : ℕ) (revPref rest : List ℕ)
       rcases hlen with ⟨m, hm⟩
       rw [hm, catalan_succ, Fin.sum_univ_eq_sum_range (fun i => catalan i * catalan (m - i))]
       push_cast
-      refine Finset.sum_congr rfl (fun i hi => ?_)
-      have him : i < m + 1 := Finset.mem_range.mp hi
+      refine sum_congr rfl (fun i hi => ?_)
+      have him : i < m + 1 := mem_range.mp hi
       have h1 : (revPref.reverse.getD i 0 : ZMod p) = (catalan i : ZMod p) :=
         hinv i (by omega)
       have h2 : (revPref.getD i 0 : ZMod p) = (catalan (m - i) : ZMod p) := by
@@ -275,17 +281,17 @@ private lemma checkCat_sound (p : ℕ) (revPref rest : List ℕ)
     have hinv' : ∀ i < (c :: revPref).length,
         ((c :: revPref).reverse.getD i 0 : ZMod p) = (catalan i : ZMod p) := by
       intro i hi
-      simp only [List.reverse_cons, List.length_cons] at hi ⊢
+      simp only [List.reverse_cons, length_cons] at hi ⊢
       by_cases hlt : i < revPref.length
       · have hi1 : i < revPref.reverse.length := by simpa using hlt
         have hi2 : i < (revPref.reverse ++ [c]).length := by simp; omega
-        rw [List.getD_eq_getElem _ _ hi2, List.getElem_append_left hi1,
-          ← List.getD_eq_getElem _ _ hi1]
+        rw [getD_eq_getElem _ _ hi2, List.getElem_append_left hi1,
+          ← getD_eq_getElem _ _ hi1]
         exact hinv i hlt
       · have heq : i = revPref.length := by omega
         subst heq
         have hi2 : revPref.length < (revPref.reverse ++ [c]).length := by simp
-        rw [List.getD_eq_getElem _ _ hi2, List.getElem_append_right (by simp)]
+        rw [getD_eq_getElem _ _ hi2, List.getElem_append_right (by simp)]
         simp [hc_eq]
     have hres := ih (c :: revPref) (by simp) hinv' hrest
     simpa [List.reverse_cons, List.append_assoc] using hres
@@ -299,15 +305,15 @@ private def checkB (p : ℕ) (csTail revB : List ℕ) (n : ℕ) : List ℕ → B
 
 private lemma seq_succ_eq_fac_mul_dot {p : ℕ} (csTail revB : List ℕ) (n : ℕ)
     (hlen : revB.length = n + 1)
-    (hcs_len : n + 1 ≤ csTail.length)
+    
     (hcs : ∀ k < csTail.length, (csTail.getD k 0 : ZMod p) = (catalan (k + 1) : ZMod p))
-    (hb : ∀ r ≤ n, (seq r : ZMod p) = (r.factorial : ZMod p) * (revB.getD (n - r) 0 : ZMod p)) :
+    (hb : ∀ r ≤ n, (seq r : ZMod p) = (r.factorial : ZMod p) * (revB.getD (n - r) 0 : ZMod p)) (hcs_len : n + 1 ≤ csTail.length := by omega) :
     (seq (n + 1) : ZMod p) = (n.factorial : ZMod p) * (dotSum csTail revB : ZMod p) := by
   rw [seq, dotSum_eq_sum_right csTail revB (by omega), hlen]
   push_cast
-  rw [Finset.mul_sum]
-  refine Finset.sum_congr rfl (fun k hk => ?_)
-  have hkn : k ≤ n := Nat.le_of_lt_succ (Finset.mem_range.mp hk)
+  rw [mul_sum]
+  refine sum_congr rfl (fun k hk => ?_)
+  have hkn : k ≤ n := Nat.le_of_lt_succ (mem_range.mp hk)
   have hfac : (n.choose k : ZMod p) * (k.factorial : ZMod p) * ((n - k).factorial : ZMod p) =
       (n.factorial : ZMod p) := by
     have h := congrArg (Nat.cast : ℕ → ZMod p) (Nat.choose_mul_factorial_mul_factorial hkn)
@@ -336,24 +342,24 @@ private lemma checkB_sound {p : ℕ} [Fact (Nat.Prime p)] (csTail revB rest : Li
     simp only [checkB, bne_iff_ne, ne_eq] at hchk
     have hdot_ne : (dotSum csTail revB : ZMod p) ≠ 0 := by
       intro hz
-      have hdvd : p ∣ dotSum csTail revB := (ZMod.natCast_eq_zero_iff _ p).mp hz
+      have hdvd : p ∣ dotSum csTail revB := (natCast_eq_zero_iff _ p).mp hz
       exact hchk (Nat.mod_eq_zero_of_dvd hdvd)
     have hfac_ne : (n.factorial : ZMod p) ≠ 0 := by
       intro hz
-      have hdvd : p ∣ n.factorial := (ZMod.natCast_eq_zero_iff _ p).mp hz
+      have hdvd : p ∣ n.factorial := (natCast_eq_zero_iff _ p).mp hz
       have hle : p ≤ n := (hp_prime.dvd_factorial).mp hdvd
       omega
     have hseqp : (seq p : ZMod p) ≠ 0 := by
       have hseqp_nat : seq p = seq (n + 1) := congrArg seq htot.symm
-      rw [hseqp_nat, seq_succ_eq_fac_mul_dot csTail revB n hlen (by omega) hcs hb]
+      rw [hseqp_nat, seq_succ_eq_fac_mul_dot csTail revB n hlen hcs hb]
       exact mul_ne_zero hfac_ne hdot_ne
     exact ⟨fun r hr => hne r (by omega), hseqp⟩
   | cons b rest ih =>
-    simp only [List.length_cons] at htot
+    simp only [length_cons] at htot
     simp only [checkB, Bool.and_eq_true, decide_eq_true_eq, beq_iff_eq] at hchk
     rcases hchk with ⟨⟨⟨hb0, hbp⟩, hmod⟩, hrest⟩
     have hseq_next : (seq (n + 1) : ZMod p) = ((n + 1).factorial : ZMod p) * (b : ZMod p) := by
-      rw [seq_succ_eq_fac_mul_dot csTail revB n hlen (by omega) hcs hb]
+      rw [seq_succ_eq_fac_mul_dot csTail revB n hlen hcs hb]
       have hzmod : (((n + 1) * b : ℕ) : ZMod p) = (dotSum csTail revB : ZMod p) :=
         (ZMod.natCast_eq_natCast_iff _ _ p).mpr hmod
       rw [← hzmod, Nat.factorial_succ]
@@ -363,12 +369,12 @@ private lemma checkB_sound {p : ℕ} [Fact (Nat.Prime p)] (csTail revB rest : Li
       rw [hseq_next]
       have hfac_ne : ((n + 1).factorial : ZMod p) ≠ 0 := by
         intro hz
-        have hdvd : p ∣ (n + 1).factorial := (ZMod.natCast_eq_zero_iff _ p).mp hz
+        have hdvd : p ∣ (n + 1).factorial := (natCast_eq_zero_iff _ p).mp hz
         have hle : p ≤ n + 1 := (hp_prime.dvd_factorial).mp hdvd
         omega
       have hb_ne : (b : ZMod p) ≠ 0 := by
         intro hz
-        have hdvd : p ∣ b := (ZMod.natCast_eq_zero_iff _ p).mp hz
+        have hdvd : p ∣ b := (natCast_eq_zero_iff _ p).mp hz
         have hle : p ≤ b := Nat.le_of_dvd hb0 hdvd
         omega
       exact mul_ne_zero hfac_ne hb_ne
@@ -389,11 +395,11 @@ private lemma checkB_sound {p : ℕ} [Fact (Nat.Prime p)] (csTail revB rest : Li
       · exact hne r (by omega)
     exact ih (b :: revB) (n + 1) (by simp [hlen]) (by omega) hb' hne' hrest
 
-private lemma cert_not_dvd {p : ℕ} (hp : Nat.Prime p) (csTail bsTail : List ℕ)
-    (hcs_len : csTail.length = p)
-    (hbs_len : bsTail.length + 1 = p)
-    (hcat : checkCat p [1] csTail = true)
-    (hbchk : checkB p csTail [1] 0 bsTail = true) (n : ℕ) :
+private lemma cert_not_dvd {p : ℕ} (csTail bsTail : List ℕ)
+    
+    
+    
+    (n : ℕ) (hp : Nat.Prime p := by decide) (hcs_len : csTail.length = p := by decide) (hbs_len : bsTail.length + 1 = p := by decide) (hcat : checkCat p [1] csTail = true := by decide) (hbchk : checkB p csTail [1] 0 bsTail = true := by decide) :
     ¬ (p : ℤ) ∣ (seq n : ℤ) := by
   have : Fact (Nat.Prime p) := ⟨hp⟩
   have hcat_all := checkCat_sound p [1] csTail (by simp) (by
@@ -434,7 +440,6 @@ private def bs_71 : List ℕ := [1, 37, 62, 21, 63, 7, 24, 60, 34, 3, 20, 4, 54,
 private def cs_97 : List ℕ := [1, 2, 5, 14, 42, 35, 41, 72, 12, 15, 4, 44, 74, 53, 83, 6, 22, 30, 14, 52, 88, 76, 91, 24, 83, 1, 80, 76, 56, 88, 93, 20, 8, 14, 86, 81, 10, 31, 66, 84, 33, 71, 23, 76, 79, 50, 24, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 96, 2]
 private def bs_97 : List ℕ := [1, 50, 19, 83, 66, 87, 93, 19, 53, 12, 50, 16, 41, 66, 55, 60, 37, 5, 57, 46, 27, 11, 52, 94, 12, 67, 84, 36, 23, 93, 23, 11, 36, 8, 13, 33, 88, 35, 68, 12, 45, 75, 24, 29, 59, 64, 60, 86, 1, 34, 27, 45, 90, 21, 28, 61, 17, 57, 91, 64, 13, 66, 68, 55, 89, 79, 14, 38, 86, 5, 17, 58, 15, 62, 54, 88, 34, 55, 43, 64, 64, 96, 85, 78, 49, 27, 18, 11, 44, 85, 11, 24, 59, 50, 93, 79]
 
-set_option maxRecDepth 2000 in
 private lemma main_proof : ∀ n : ℕ, ∃ z : ℤ, a n = (z : ℚ) ∧
     ∀ p ∈ ({2, 5, 13, 29, 31, 37, 41, 43, 53, 71, 97} : Finset ℤ), ¬ p ∣ z := by
   intro n
@@ -442,17 +447,17 @@ private lemma main_proof : ∀ n : ℕ, ∃ z : ℤ, a n = (z : ℚ) ∧
   intro p hp
   simp only [Finset.mem_insert, Finset.mem_singleton] at hp
   rcases hp with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-  · exact cert_not_dvd (by decide) cs_2 bs_2 (by decide) (by decide) (by decide) (by decide) n
-  · exact cert_not_dvd (by decide) cs_5 bs_5 (by decide) (by decide) (by decide) (by decide) n
-  · exact cert_not_dvd (by decide) cs_13 bs_13 (by decide) (by decide) (by decide) (by decide) n
-  · exact cert_not_dvd (by decide) cs_29 bs_29 (by decide) (by decide) (by decide) (by decide) n
-  · exact cert_not_dvd (by decide) cs_31 bs_31 (by decide) (by decide) (by decide) (by decide) n
-  · exact cert_not_dvd (by decide) cs_37 bs_37 (by decide) (by decide) (by decide) (by decide) n
-  · exact cert_not_dvd (by decide) cs_41 bs_41 (by decide) (by decide) (by decide) (by decide) n
-  · exact cert_not_dvd (by decide) cs_43 bs_43 (by decide) (by decide) (by decide) (by decide) n
-  · exact cert_not_dvd (by decide) cs_53 bs_53 (by decide) (by decide) (by decide) (by decide) n
-  · exact cert_not_dvd (by decide) cs_71 bs_71 (by decide) (by decide) (by decide) (by decide) n
-  · exact cert_not_dvd (by decide) cs_97 bs_97 (by decide) (by decide) (by decide) (by decide) n
+  · exact cert_not_dvd cs_2 bs_2 n
+  · exact cert_not_dvd cs_5 bs_5 n
+  · exact cert_not_dvd cs_13 bs_13 n
+  · exact cert_not_dvd cs_29 bs_29 n
+  · exact cert_not_dvd cs_31 bs_31 n
+  · exact cert_not_dvd cs_37 bs_37 n
+  · exact cert_not_dvd cs_41 bs_41 n
+  · exact cert_not_dvd cs_43 bs_43 n
+  · exact cert_not_dvd cs_53 bs_53 n
+  · exact cert_not_dvd cs_71 bs_71 n
+  · exact cert_not_dvd cs_97 bs_97 n
 
 end OMA.S_oeis_a213507.Proof
 

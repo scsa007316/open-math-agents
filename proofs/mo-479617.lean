@@ -1,4 +1,8 @@
 import OMAStatements.S_mo_479617
+open Function (update update_of_ne update_self)
+open Fin (sum_univ_four)
+open Nat (cast_mul dvd_of_mod_eq_zero mod_lt mul_mod)
+open Finset (add_sum_erase mem_erase mem_univ prod_congr prod_eq_zero sum_comm sum_congr sum_cons sum_eq_single sum_eq_zero univ)
 
 open OMA.S_mo_479617
 
@@ -57,26 +61,6 @@ private lemma biquad_sub_mul (x y z : Biquad) :
   cases x; cases y; cases z
   apply biquad_ext <;> dsimp only [Biquad.sub, Biquad.add, Biquad.neg, Biquad.mul] <;> ring
 
-private lemma biquad_sub_eq_zero {x y : Biquad} (h : Biquad.sub x y = Biquad.zero) : x = y := by
-  rcases x with ⟨a0, a1, a2, a3⟩; rcases y with ⟨b0, b1, b2, b3⟩
-  have h0 : a0 + -b0 = 0 := congrArg Biquad.c0 h
-  have h1 : a1 + -b1 = 0 := congrArg Biquad.c1 h
-  have h2 : a2 + -b2 = 0 := congrArg Biquad.c2 h
-  have h3 : a3 + -b3 = 0 := congrArg Biquad.c3 h
-  apply biquad_ext
-  · calc a0 = (a0 + -b0) + b0 := by ring
-      _ = 0 + b0 := by rw [h0]
-      _ = b0 := by ring
-  · calc a1 = (a1 + -b1) + b1 := by ring
-      _ = 0 + b1 := by rw [h1]
-      _ = b1 := by ring
-  · calc a2 = (a2 + -b2) + b2 := by ring
-      _ = 0 + b2 := by rw [h2]
-      _ = b2 := by ring
-  · calc a3 = (a3 + -b3) + b3 := by ring
-      _ = 0 + b3 := by rw [h3]
-      _ = b3 := by ring
-
 private lemma biquad_sub_add_cancel (x y : Biquad) : Biquad.sub (x + y) y = x := by
   cases x; cases y
   apply biquad_ext <;> dsimp only [biquad_add_eq, Biquad.sub, Biquad.add, Biquad.neg] <;> ring
@@ -113,52 +97,28 @@ private lemma biquad_mul_sum {ι : Type*} (s : Finset ι) (x : Biquad) (f : ι �
   induction s using Finset.cons_induction with
   | empty => exact biquad_mul_zero x
   | cons a s ha ih =>
-    rw [Finset.sum_cons, Finset.sum_cons, biquad_mul_add, ih]
+    rw [sum_cons, sum_cons, biquad_mul_add, ih]
 
 private lemma biquad_sum_mul {ι : Type*} (s : Finset ι) (f : ι → Biquad) (x : Biquad) :
     Biquad.mul (∑ i ∈ s, f i) x = ∑ i ∈ s, Biquad.mul (f i) x := by
   induction s using Finset.cons_induction with
   | empty => exact biquad_zero_mul x
   | cons a s ha ih =>
-    rw [Finset.sum_cons, Finset.sum_cons, biquad_add_mul, ih]
+    rw [sum_cons, sum_cons, biquad_add_mul, ih]
 
 private lemma biquad_smulQ_sum {ι : Type*} (s : Finset ι) (q : ℚ) (f : ι → Biquad) :
     Biquad.smulQ q (∑ i ∈ s, f i) = ∑ i ∈ s, Biquad.smulQ q (f i) := by
   induction s using Finset.cons_induction with
   | empty => exact biquad_smulQ_zero q
   | cons a s ha ih =>
-    rw [Finset.sum_cons, Finset.sum_cons, biquad_smulQ_add, ih]
+    rw [sum_cons, sum_cons, biquad_smulQ_add, ih]
 
 private lemma biquad_sub_sum {ι : Type*} (s : Finset ι) (f g : ι → Biquad) :
     Biquad.sub (∑ i ∈ s, f i) (∑ i ∈ s, g i) = ∑ i ∈ s, Biquad.sub (f i) (g i) := by
   induction s using Finset.cons_induction with
   | empty => exact biquad_sub_self Biquad.zero
   | cons a s ha ih =>
-    rw [Finset.sum_cons, Finset.sum_cons, Finset.sum_cons, biquad_sub_sub_eq, ih]
-
-private lemma biquad_sum_c0 {ι : Type*} (s : Finset ι) (f : ι → Biquad) :
-    (∑ i ∈ s, f i).c0 = ∑ i ∈ s, (f i).c0 := by
-  induction s using Finset.cons_induction with
-  | empty => rfl
-  | cons a s ha ih => rw [Finset.sum_cons, Finset.sum_cons]; exact congrArg ((f a).c0 + ·) ih
-
-private lemma biquad_sum_c1 {ι : Type*} (s : Finset ι) (f : ι → Biquad) :
-    (∑ i ∈ s, f i).c1 = ∑ i ∈ s, (f i).c1 := by
-  induction s using Finset.cons_induction with
-  | empty => rfl
-  | cons a s ha ih => rw [Finset.sum_cons, Finset.sum_cons]; exact congrArg ((f a).c1 + ·) ih
-
-private lemma biquad_sum_c2 {ι : Type*} (s : Finset ι) (f : ι → Biquad) :
-    (∑ i ∈ s, f i).c2 = ∑ i ∈ s, (f i).c2 := by
-  induction s using Finset.cons_induction with
-  | empty => rfl
-  | cons a s ha ih => rw [Finset.sum_cons, Finset.sum_cons]; exact congrArg ((f a).c2 + ·) ih
-
-private lemma biquad_sum_c3 {ι : Type*} (s : Finset ι) (f : ι → Biquad) :
-    (∑ i ∈ s, f i).c3 = ∑ i ∈ s, (f i).c3 := by
-  induction s using Finset.cons_induction with
-  | empty => rfl
-  | cons a s ha ih => rw [Finset.sum_cons, Finset.sum_cons]; exact congrArg ((f a).c3 + ·) ih
+    rw [sum_cons, sum_cons, sum_cons, biquad_sub_sub_eq, ih]
 
 /-! ### Galois group `(ℤ/2)²` properties -/
 
@@ -175,9 +135,6 @@ private lemma galMul_self (γ : Slot) : galMul γ γ = (0, 0) := by
   revert γ; decide
 
 private lemma galMul_zero_left (γ : Slot) : galMul (0, 0) γ = γ := by
-  revert γ; decide
-
-private lemma galMul_zero_right (γ : Slot) : galMul γ (0, 0) = γ := by
   revert γ; decide
 
 private lemma galMul_assoc (a b c : Slot) : galMul (galMul a b) c = galMul a (galMul b c) := by
@@ -232,7 +189,7 @@ private lemma galAct_sum {ι : Type*} (s : Finset ι) (γ : Slot) (f : ι → Bi
   induction s using Finset.cons_induction with
   | empty => exact galAct_zero γ
   | cons a s ha ih =>
-    rw [Finset.sum_cons, Finset.sum_cons, galAct_add, ih]
+    rw [sum_cons, sum_cons, galAct_add, ih]
 
 /-! ### Constructive irrationality of `√13`, `√17`, `√221` and invertibility in `Biquad` -/
 
@@ -251,15 +208,15 @@ private lemma nat_sq_eq_13_mul (a b : ℕ) (h : a * a = 13 * (b * b)) : a = 0 �
       exact ⟨rfl, (Nat.mul_eq_zero.mp hb).elim id id⟩
     · have ha13 : a % 13 = 0 := by
         have hmod : (a * a) % 13 = 0 := by omega
-        have h1 : (a % 13) * (a % 13) % 13 = 0 := by rw [← Nat.mul_mod]; exact hmod
-        exact mod13_sq_zero ⟨a % 13, Nat.mod_lt a (by omega)⟩ h1
-      rcases Nat.dvd_of_mod_eq_zero ha13 with ⟨a', rfl⟩
+        have h1 : (a % 13) * (a % 13) % 13 = 0 := by rw [← mul_mod]; exact hmod
+        exact mod13_sq_zero ⟨a % 13, mod_lt a (by omega)⟩ h1
+      rcases dvd_of_mod_eq_zero ha13 with ⟨a', rfl⟩
       have h2 : b * b = 13 * (a' * a') := Nat.eq_of_mul_eq_mul_left (by decide : 0 < 13) (by rw [← h]; ring)
       have hb13 : b % 13 = 0 := by
         have hmod : (b * b) % 13 = 0 := by omega
-        have h1 : (b % 13) * (b % 13) % 13 = 0 := by rw [← Nat.mul_mod]; exact hmod
-        exact mod13_sq_zero ⟨b % 13, Nat.mod_lt b (by omega)⟩ h1
-      rcases Nat.dvd_of_mod_eq_zero hb13 with ⟨b', rfl⟩
+        have h1 : (b % 13) * (b % 13) % 13 = 0 := by rw [← mul_mod]; exact hmod
+        exact mod13_sq_zero ⟨b % 13, mod_lt b (by omega)⟩ h1
+      rcases dvd_of_mod_eq_zero hb13 with ⟨b', rfl⟩
       have h3 : a' * a' = 13 * (b' * b') := Nat.eq_of_mul_eq_mul_left (by decide : 0 < 13) (by rw [← h2]; ring)
       have hlt' : a' < 13 * a' := by omega
       rcases ih a' hlt' b' h3 with ⟨rfl, rfl⟩
@@ -274,15 +231,15 @@ private lemma nat_sq_eq_17_mul (a b : ℕ) (h : a * a = 17 * (b * b)) : a = 0 �
       exact ⟨rfl, (Nat.mul_eq_zero.mp hb).elim id id⟩
     · have ha17 : a % 17 = 0 := by
         have hmod : (a * a) % 17 = 0 := by omega
-        have h1 : (a % 17) * (a % 17) % 17 = 0 := by rw [← Nat.mul_mod]; exact hmod
-        exact mod17_sq_zero ⟨a % 17, Nat.mod_lt a (by omega)⟩ h1
-      rcases Nat.dvd_of_mod_eq_zero ha17 with ⟨a', rfl⟩
+        have h1 : (a % 17) * (a % 17) % 17 = 0 := by rw [← mul_mod]; exact hmod
+        exact mod17_sq_zero ⟨a % 17, mod_lt a (by omega)⟩ h1
+      rcases dvd_of_mod_eq_zero ha17 with ⟨a', rfl⟩
       have h2 : b * b = 17 * (a' * a') := Nat.eq_of_mul_eq_mul_left (by decide : 0 < 17) (by rw [← h]; ring)
       have hb17 : b % 17 = 0 := by
         have hmod : (b * b) % 17 = 0 := by omega
-        have h1 : (b % 17) * (b % 17) % 17 = 0 := by rw [← Nat.mul_mod]; exact hmod
-        exact mod17_sq_zero ⟨b % 17, Nat.mod_lt b (by omega)⟩ h1
-      rcases Nat.dvd_of_mod_eq_zero hb17 with ⟨b', rfl⟩
+        have h1 : (b % 17) * (b % 17) % 17 = 0 := by rw [← mul_mod]; exact hmod
+        exact mod17_sq_zero ⟨b % 17, mod_lt b (by omega)⟩ h1
+      rcases dvd_of_mod_eq_zero hb17 with ⟨b', rfl⟩
       have h3 : a' * a' = 17 * (b' * b') := Nat.eq_of_mul_eq_mul_left (by decide : 0 < 17) (by rw [← h2]; ring)
       have hlt' : a' < 17 * a' := by omega
       rcases ih a' hlt' b' h3 with ⟨rfl, rfl⟩
@@ -299,18 +256,18 @@ private lemma nat_13_sq_eq_17_sq (a b : ℕ) (h : 13 * (a * a) = 17 * (b * b)) :
         have hmod : (17 * (b * b)) % 13 = 0 := by omega
         have h1 : (4 * ((b % 13) * (b % 13))) % 13 = 0 := by
           have h2 : (17 * (b * b)) % 13 = (4 * ((b % 13) * (b % 13))) % 13 := by
-            rw [Nat.mul_mod 17, Nat.mul_mod b b, show 17 % 13 = 4 % 13 by decide,
-              ← Nat.mul_mod 4 ((b % 13) * (b % 13)), Nat.mul_mod 4]
+            rw [mul_mod 17, mul_mod b b, show 17 % 13 = 4 % 13 by decide,
+              ← mul_mod 4 ((b % 13) * (b % 13)), mul_mod 4]
           rw [← h2]; exact hmod
-        exact mod13_4sq_zero ⟨b % 13, Nat.mod_lt b (by omega)⟩ h1
-      rcases Nat.dvd_of_mod_eq_zero hb13 with ⟨b', rfl⟩
+        exact mod13_4sq_zero ⟨b % 13, mod_lt b (by omega)⟩ h1
+      rcases dvd_of_mod_eq_zero hb13 with ⟨b', rfl⟩
       have h2 : a * a = 13 * (17 * (b' * b')) :=
         Nat.eq_of_mul_eq_mul_left (by decide : 0 < 13) (by rw [h]; ring)
       have ha13 : a % 13 = 0 := by
         have hmod : (a * a) % 13 = 0 := by omega
-        have h1 : (a % 13) * (a % 13) % 13 = 0 := by rw [← Nat.mul_mod]; exact hmod
-        exact mod13_sq_zero ⟨a % 13, Nat.mod_lt a (by omega)⟩ h1
-      rcases Nat.dvd_of_mod_eq_zero ha13 with ⟨a', rfl⟩
+        have h1 : (a % 13) * (a % 13) % 13 = 0 := by rw [← mul_mod]; exact hmod
+        exact mod13_sq_zero ⟨a % 13, mod_lt a (by omega)⟩ h1
+      rcases dvd_of_mod_eq_zero ha13 with ⟨a', rfl⟩
       have h3 : 13 * (a' * a') = 17 * (b' * b') :=
         Nat.eq_of_mul_eq_mul_left (by decide : 0 < 13) (by rw [← h2]; ring)
       have hlt' : a' < 13 * a' := by omega
@@ -351,7 +308,7 @@ private lemma rat_int_sq_eq (k : ℕ) (p q : ℚ) (h : p ^ 2 = (k : ℚ) * q ^ 2
     exact_mod_cast hQ
   have hN : (((p.num * (q.den : ℤ)).natAbs * (p.num * (q.den : ℤ)).natAbs : ℕ) : ℤ) =
       ((k * ((q.num * (p.den : ℤ)).natAbs * (q.num * (p.den : ℤ)).natAbs) : ℕ) : ℤ) := by
-    rw [Int.natAbs_mul_self, Nat.cast_mul, Int.natAbs_mul_self, ← sq, ← sq]
+    rw [Int.natAbs_mul_self, cast_mul, Int.natAbs_mul_self, ← sq, ← sq]
     exact hZ
   exact Int.ofNat.inj hN
 
@@ -395,7 +352,7 @@ private lemma rat_13_sq_ne_17 (v : ℚ) : 13 * v ^ 2 ≠ 17 := by
   have hN : 13 * (v.num.natAbs * v.num.natAbs) = 17 * (v.den * v.den) := by
     have hZ' : ((13 * (v.num.natAbs * v.num.natAbs) : ℕ) : ℤ) =
         ((17 * (v.den * v.den) : ℕ) : ℤ) := by
-      rw [Nat.cast_mul, Int.natAbs_mul_self, Nat.cast_mul, Nat.cast_mul, ← sq, ← sq]
+      rw [cast_mul, Int.natAbs_mul_self, cast_mul, cast_mul, ← sq, ← sq]
       exact hZ
     exact Int.ofNat.inj hZ'
   rcases nat_13_sq_eq_17_sq _ _ hN with ⟨_, hb⟩
@@ -489,7 +446,7 @@ private def biquadCoord : Fin 4 → Biquad → ℚ
 
 private lemma biquad_expand (x : Biquad) :
     x = ∑ α : Fin 4, Biquad.smulQ (biquadCoord α x) (biquadBasis α) := by
-  rw [Fin.sum_univ_four]
+  rw [sum_univ_four]
   cases x
   apply biquad_ext <;>
     dsimp only [biquad_add_eq, Biquad.add, Biquad.smulQ, biquadCoord, biquadBasis] <;> ring
@@ -506,12 +463,12 @@ private lemma w1LinComb_eval (c : Fin 4 × Idx4 → ℚ) (γ : Slot) (j : Idx4) 
     w1LinComb c γ j = ∑ α : Fin 4, Biquad.smulQ (c (α, j)) (galAct γ (biquadBasis α)) := by
   unfold w1LinComb
   rw [Fintype.sum_prod_type]
-  refine Finset.sum_congr rfl (fun α _ => ?_)
-  rw [Finset.sum_eq_single j]
+  refine sum_congr rfl (fun α _ => ?_)
+  rw [sum_eq_single j]
   · simp [w1Basis]
   · intro i _ hij
     simp [w1Basis, Ne.symm hij, biquad_smulQ_zero, biquad_zero_eq]
-  · intro hj; exact (hj (Finset.mem_univ j)).elim
+  · intro hj; exact (hj (mem_univ j)).elim
 
 private lemma w1Gamma_span (w : W1Space) (hw : IsInW1Gamma w) :
     ∃ c : Fin 4 × Idx4 → ℚ, w = w1LinComb c := by
@@ -526,7 +483,7 @@ private lemma w1Gamma_span (w : W1Space) (hw : IsInW1Gamma w) :
   rw [hγ]
   conv_lhs => rw [biquad_expand (w (0, 0) j)]
   rw [galAct_sum]
-  refine Finset.sum_congr rfl (fun α _ => ?_)
+  refine sum_congr rfl (fun α _ => ?_)
   exact galAct_smulQ γ _ _
 
 private lemma w1Gamma_linIndep (c : Fin 4 × Idx4 → ℚ)
@@ -536,7 +493,7 @@ private lemma w1Gamma_linIndep (c : Fin 4 × Idx4 → ℚ)
   rw [w1LinComb_eval] at h0
   have h1 : ∑ β : Fin 4, Biquad.smulQ (c (β, j)) (biquadBasis β) = Biquad.zero := by
     simpa only [galAct_id] using h0
-  rw [Fin.sum_univ_four] at h1
+  rw [sum_univ_four] at h1
   match α with
   | ⟨0, _⟩ =>
     have h := congrArg Biquad.c0 h1
@@ -575,17 +532,17 @@ private lemma prod_matOne_eq {A : Type*} [CommRing A] (i j : Idx4) :
       by_contra h
       exact hall ⟨δ, h⟩
     rcases hne with ⟨δ₀, hδ₀⟩
-    exact Finset.prod_eq_zero (Finset.mem_univ δ₀) (by simp [matOne, hδ₀])
+    exact prod_eq_zero (mem_univ δ₀) (by simp [matOne, hδ₀])
 
 private lemma groupActW0_one {A : Type*} [CommRing A] (w : W0Space A) :
     groupActW0 (fun _ => matOne) w = w := by
   funext i
   unfold groupActW0
-  rw [Finset.sum_eq_single i]
+  rw [sum_eq_single i]
   · rw [prod_matOne_eq, if_pos rfl, one_mul]
   · intro j _ hji
     rw [prod_matOne_eq, if_neg (Ne.symm hji), zero_mul]
-  · intro hi; exact (hi (Finset.mem_univ i)).elim
+  · intro hi; exact (hi (mem_univ i)).elim
 
 private lemma groupActW0_mul {A : Type*} [CommRing A]
     (g h : Slot → Mat4 A) (w : W0Space A) :
@@ -597,13 +554,13 @@ private lemma groupActW0_mul {A : Type*} [CommRing A]
       ∑ m : Idx4, (∏ δ : Slot, g δ (i δ) (m δ)) * (∏ δ : Slot, h δ (m δ) (j δ)) := by
     intro j
     rw [Fintype.prod_sum]
-    refine Finset.sum_congr rfl (fun m _ => ?_)
+    refine sum_congr rfl (fun m _ => ?_)
     rw [Finset.prod_mul_distrib]
   simp_rw [hExpand, Finset.sum_mul]
-  rw [Finset.sum_comm]
-  refine Finset.sum_congr rfl (fun m _ => ?_)
+  rw [sum_comm]
+  refine sum_congr rfl (fun m _ => ?_)
   rw [Finset.mul_sum]
-  refine Finset.sum_congr rfl (fun j _ => ?_)
+  refine sum_congr rfl (fun j _ => ?_)
   ring
 
 private lemma det4_scalar {A : Type*} [CommRing A] (lam : A) :
@@ -625,14 +582,14 @@ private lemma groupActW0_ker {A : Type*} [CommRing A]
       let ej : W0Space A := fun k => if k = j then 1 else 0
       have h1 := congrFun (hAct ej) i
       unfold groupActW0 at h1
-      rw [Finset.sum_eq_single j] at h1
+      rw [sum_eq_single j] at h1
       · simpa [ej] using h1
       · intro k _ hkj; simp [ej, hkj]
-      · intro hj; exact (hj (Finset.mem_univ j)).elim
+      · intro hj; exact (hj (mem_univ j)).elim
     have hOff : ∀ (δ₀ : Slot) (a b : Fin 4), a ≠ b → g δ₀ a b = 0 := by
       intro δ₀ a b hab
       let j : Idx4 := fun _ => b
-      let i : Idx4 := Function.update j δ₀ a
+      let i : Idx4 := update j δ₀ a
       have hij : i ≠ j := by
         intro hEq
         have := congrFun hEq δ₀
@@ -640,43 +597,43 @@ private lemma groupActW0_ker {A : Type*} [CommRing A]
         exact hab this
       have h0 : (∏ δ : Slot, g δ (i δ) (j δ)) = 0 := by rw [hProd i j, if_neg hij]
       have h1 : (∏ δ : Slot, g δ (j δ) (j δ)) = 1 := by rw [hProd j j, if_pos rfl]
-      rw [← Finset.mul_prod_erase _ _ (Finset.mem_univ δ₀)] at h0 h1
-      have hErase : (∏ δ ∈ Finset.univ.erase δ₀, g δ (i δ) (j δ)) =
-          ∏ δ ∈ Finset.univ.erase δ₀, g δ (j δ) (j δ) := by
-        refine Finset.prod_congr rfl (fun δ hδ => ?_)
-        have hne : δ ≠ δ₀ := (Finset.mem_erase.mp hδ).1
+      rw [← Finset.mul_prod_erase _ _ (mem_univ δ₀)] at h0 h1
+      have hErase : (∏ δ ∈ univ.erase δ₀, g δ (i δ) (j δ)) =
+          ∏ δ ∈ univ.erase δ₀, g δ (j δ) (j δ) := by
+        refine prod_congr rfl (fun δ hδ => ?_)
+        have hne : δ ≠ δ₀ := (mem_erase.mp hδ).1
         simp [i, hne]
       rw [hErase] at h0
-      have hiδ : i δ₀ = a := Function.update_self δ₀ a j
+      have hiδ : i δ₀ = a := update_self δ₀ a j
       rw [hiδ] at h0
       calc g δ₀ a b
           = g δ₀ a b * 1 := (mul_one _).symm
-        _ = g δ₀ a b * (g δ₀ (j δ₀) (j δ₀) * ∏ δ ∈ Finset.univ.erase δ₀, g δ (j δ) (j δ)) := by
+        _ = g δ₀ a b * (g δ₀ (j δ₀) (j δ₀) * ∏ δ ∈ univ.erase δ₀, g δ (j δ) (j δ)) := by
             rw [h1]
-        _ = g δ₀ (j δ₀) (j δ₀) * (g δ₀ a b * ∏ δ ∈ Finset.univ.erase δ₀, g δ (j δ) (j δ)) := by
+        _ = g δ₀ (j δ₀) (j δ₀) * (g δ₀ a b * ∏ δ ∈ univ.erase δ₀, g δ (j δ) (j δ)) := by
             ring
         _ = g δ₀ (j δ₀) (j δ₀) * 0 := by rw [h0]
         _ = 0 := mul_zero _
     have hDiag : ∀ (δ₀ : Slot) (a : Fin 4), g δ₀ a a = g δ₀ 0 0 := by
       intro δ₀ a
       let j : Idx4 := fun _ => 0
-      let i : Idx4 := Function.update j δ₀ a
+      let i : Idx4 := update j δ₀ a
       have h1 : (∏ δ : Slot, g δ (i δ) (i δ)) = 1 := by rw [hProd i i, if_pos rfl]
       have h2 : (∏ δ : Slot, g δ (j δ) (j δ)) = 1 := by rw [hProd j j, if_pos rfl]
-      rw [← Finset.mul_prod_erase _ _ (Finset.mem_univ δ₀)] at h1 h2
-      have hErase : (∏ δ ∈ Finset.univ.erase δ₀, g δ (i δ) (i δ)) =
-          ∏ δ ∈ Finset.univ.erase δ₀, g δ (j δ) (j δ) := by
-        refine Finset.prod_congr rfl (fun δ hδ => ?_)
-        have hne : δ ≠ δ₀ := (Finset.mem_erase.mp hδ).1
+      rw [← Finset.mul_prod_erase _ _ (mem_univ δ₀)] at h1 h2
+      have hErase : (∏ δ ∈ univ.erase δ₀, g δ (i δ) (i δ)) =
+          ∏ δ ∈ univ.erase δ₀, g δ (j δ) (j δ) := by
+        refine prod_congr rfl (fun δ hδ => ?_)
+        have hne : δ ≠ δ₀ := (mem_erase.mp hδ).1
         simp [i, hne]
       rw [hErase] at h1
-      have hiδ : i δ₀ = a := Function.update_self δ₀ a j
+      have hiδ : i δ₀ = a := update_self δ₀ a j
       rw [hiδ] at h1
       calc g δ₀ a a
           = g δ₀ a a * 1 := (mul_one _).symm
-        _ = g δ₀ a a * (g δ₀ 0 0 * ∏ δ ∈ Finset.univ.erase δ₀, g δ (j δ) (j δ)) := by
+        _ = g δ₀ a a * (g δ₀ 0 0 * ∏ δ ∈ univ.erase δ₀, g δ (j δ) (j δ)) := by
             rw [h2]
-        _ = (g δ₀ a a * ∏ δ ∈ Finset.univ.erase δ₀, g δ (j δ) (j δ)) * g δ₀ 0 0 := by
+        _ = (g δ₀ a a * ∏ δ ∈ univ.erase δ₀, g δ (j δ) (j δ)) * g δ₀ 0 0 := by
             ring
         _ = 1 * g δ₀ 0 0 := by rw [h1]
         _ = g δ₀ 0 0 := one_mul _
@@ -698,9 +655,9 @@ private lemma groupActW0_ker {A : Type*} [CommRing A]
   · rintro ⟨lam, hlam, _, hprod1⟩ w
     funext i
     unfold groupActW0
-    rw [Finset.sum_eq_single i]
+    rw [sum_eq_single i]
     · have h1 : (∏ δ : Slot, g δ (i δ) (i δ)) = ∏ δ : Slot, lam δ :=
-        Finset.prod_congr rfl (fun δ _ => by rw [hlam, if_pos rfl])
+        prod_congr rfl (fun δ _ => by rw [hlam, if_pos rfl])
       rw [h1, hprod1, one_mul]
     · intro j _ hji
       have hne : ∃ δ : Slot, i δ ≠ j δ := by
@@ -711,9 +668,9 @@ private lemma groupActW0_ker {A : Type*} [CommRing A]
         exact hall ⟨δ, Ne.symm h⟩
       rcases hne with ⟨δ₀, hδ₀⟩
       have hz : (∏ δ : Slot, g δ (i δ) (j δ)) = 0 :=
-        Finset.prod_eq_zero (Finset.mem_univ δ₀) (by rw [hlam, if_neg hδ₀])
+        prod_eq_zero (mem_univ δ₀) (by rw [hlam, if_neg hδ₀])
       rw [hz, zero_mul]
-    · intro hi; exact (hi (Finset.mem_univ i)).elim
+    · intro hi; exact (hi (mem_univ i)).elim
 
 /-! ### Section 4: Lie algebra representation `dRhoW0`, `dRhoW1`, and 60-element `ℚ`-basis -/
 
@@ -730,25 +687,20 @@ private lemma dRhoW0_preserves_W0Gamma (X : Mat4 Biquad) (w : W0Space Biquad)
       right_inv := fun δ => by rw [← galMul_assoc, galMul_self, galMul_zero_left] }
   refine Fintype.sum_equiv e _ _ (fun δ => ?_)
   rw [galAct_sum]
-  refine Finset.sum_congr rfl (fun k _ => ?_)
+  refine sum_congr rfl (fun k _ => ?_)
   rw [galAct_mul, ← galAct_comp]
   congr 1
-  have hwγ := congrFun (hw γ) (Function.update i (galMul γ δ) k)
+  have hwγ := congrFun (hw γ) (update i (galMul γ δ) k)
   dsimp only [galActW0] at hwγ
-  have hUpd : (fun δ' => Function.update i (galMul γ δ) k (galMul γ δ')) =
-      Function.update (fun δ' => i (galMul γ δ')) δ k := by
+  have hUpd : (fun δ' => update i (galMul γ δ) k (galMul γ δ')) =
+      update (fun δ' => i (galMul γ δ')) δ k := by
     funext δ'
     by_cases h : δ' = δ
-    · subst h; simp [Function.update]
+    · subst h; simp [update]
     · have hne : galMul γ δ' ≠ galMul γ δ := fun hEq => h (galMul_left_cancel hEq)
-      simp [Function.update, h, hne]
+      simp [update, h, hne]
   rw [hUpd] at hwγ
   exact hwγ
-
-private lemma matGalAct_comp (δ γ : Slot) (X : Mat4 Biquad) :
-    matGalAct (galMul δ γ) X = matGalAct δ (matGalAct γ X) := by
-  funext i j
-  exact galAct_comp δ γ (X i j)
 
 private lemma dRhoW1_preserves_W1Gamma (X : Mat4 Biquad) (w : W1Space)
     (hw : IsInW1Gamma w) : IsInW1Gamma (dRhoW1 X w) := by
@@ -756,9 +708,9 @@ private lemma dRhoW1_preserves_W1Gamma (X : Mat4 Biquad) (w : W1Space)
   funext γ i
   dsimp only [galActW1, dRhoW1, dRhoW0]
   rw [galAct_sum]
-  refine Finset.sum_congr rfl (fun σ _ => ?_)
+  refine sum_congr rfl (fun σ _ => ?_)
   rw [galAct_sum]
-  refine Finset.sum_congr rfl (fun k _ => ?_)
+  refine sum_congr rfl (fun k _ => ?_)
   rw [galAct_mul]
   have hM : galAct δ (galAct σ (matGalAct (galMul δ γ) X (i σ) k)) =
       galAct σ (matGalAct γ X (i σ) k) := by
@@ -767,8 +719,8 @@ private lemma dRhoW1_preserves_W1Gamma (X : Mat4 Biquad) (w : W1Space)
     have h1 : galMul (galMul δ σ) (galMul δ γ) = galMul σ γ := by
       rw [galMul_comm δ σ, galMul_assoc, ← galMul_assoc δ δ γ, galMul_self, galMul_zero_left]
     rw [h1]
-  have hwδ : galAct δ (w (galMul δ γ) (Function.update i σ k)) = w γ (Function.update i σ k) := by
-    have := congrFun (congrFun (hw δ) γ) (Function.update i σ k)
+  have hwδ : galAct δ (w (galMul δ γ) (update i σ k)) = w γ (update i σ k) := by
+    have := congrFun (congrFun (hw δ) γ) (update i σ k)
     exact this
   rw [hM, hwδ]
 
@@ -779,85 +731,85 @@ private lemma dRhoW0_bracket (X Y : Mat4 Biquad) (w : W0Space Biquad) (i : Idx4)
   have hExpand : ∀ (A B : Mat4 Biquad),
       dRhoW0 A (dRhoW0 B w) i =
         dRhoW0 (matMulL A B) w i +
-        ∑ δ₁ : Slot, ∑ δ₂ ∈ Finset.univ.erase δ₁,
+        ∑ δ₁ : Slot, ∑ δ₂ ∈ univ.erase δ₁,
           ∑ k₁ : Fin 4, ∑ k₂ : Fin 4,
             Biquad.mul (galAct δ₁ (A (i δ₁) k₁))
               (Biquad.mul (galAct δ₂ (B (i δ₂) k₂))
-                (w (Function.update (Function.update i δ₁ k₁) δ₂ k₂))) := by
+                (w (update (update i δ₁ k₁) δ₂ k₂))) := by
     intro A B
     unfold dRhoW0
     have hStep1 :
         ∑ δ₁ : Slot, ∑ k₁ : Fin 4,
           Biquad.mul (galAct δ₁ (A (i δ₁) k₁))
             (∑ δ₂ : Slot, ∑ k₂ : Fin 4,
-              Biquad.mul (galAct δ₂ (B (Function.update i δ₁ k₁ δ₂) k₂))
-                (w (Function.update (Function.update i δ₁ k₁) δ₂ k₂))) =
+              Biquad.mul (galAct δ₂ (B (update i δ₁ k₁ δ₂) k₂))
+                (w (update (update i δ₁ k₁) δ₂ k₂))) =
         ∑ δ₁ : Slot,
-          (∑ k₂ : Fin 4, Biquad.mul (galAct δ₁ (matMulL A B (i δ₁) k₂)) (w (Function.update i δ₁ k₂)) +
-           ∑ δ₂ ∈ Finset.univ.erase δ₁, ∑ k₁ : Fin 4, ∑ k₂ : Fin 4,
+          (∑ k₂ : Fin 4, Biquad.mul (galAct δ₁ (matMulL A B (i δ₁) k₂)) (w (update i δ₁ k₂)) +
+           ∑ δ₂ ∈ univ.erase δ₁, ∑ k₁ : Fin 4, ∑ k₂ : Fin 4,
              Biquad.mul (galAct δ₁ (A (i δ₁) k₁))
                (Biquad.mul (galAct δ₂ (B (i δ₂) k₂))
-                 (w (Function.update (Function.update i δ₁ k₁) δ₂ k₂)))) := by
-      refine Finset.sum_congr rfl (fun δ₁ _ => ?_)
+                 (w (update (update i δ₁ k₁) δ₂ k₂)))) := by
+      refine sum_congr rfl (fun δ₁ _ => ?_)
       simp_rw [biquad_mul_sum]
-      rw [Finset.sum_comm]
-      rw [← Finset.add_sum_erase _ _ (Finset.mem_univ δ₁)]
+      rw [sum_comm]
+      rw [← add_sum_erase _ _ (mem_univ δ₁)]
       congr 1
       · -- δ₂ = δ₁ term
-        rw [Finset.sum_comm]
-        refine Finset.sum_congr rfl (fun k₂ _ => ?_)
+        rw [sum_comm]
+        refine sum_congr rfl (fun k₂ _ => ?_)
         dsimp only [matMulL]
         rw [galAct_sum, biquad_sum_mul]
-        refine Finset.sum_congr rfl (fun k₁ _ => ?_)
-        rw [galAct_mul, biquad_mul_assoc, Function.update_self, Function.update_idem]
+        refine sum_congr rfl (fun k₁ _ => ?_)
+        rw [galAct_mul, biquad_mul_assoc, update_self, Function.update_idem]
       · -- δ₂ ≠ δ₁ term
-        refine Finset.sum_congr rfl (fun δ₂ hδ₂ => ?_)
-        have hne : δ₂ ≠ δ₁ := (Finset.mem_erase.mp hδ₂).1
-        refine Finset.sum_congr rfl (fun k₁ _ => ?_)
-        refine Finset.sum_congr rfl (fun k₂ _ => ?_)
-        rw [Function.update_of_ne hne]
+        refine sum_congr rfl (fun δ₂ hδ₂ => ?_)
+        have hne : δ₂ ≠ δ₁ := (mem_erase.mp hδ₂).1
+        refine sum_congr rfl (fun k₁ _ => ?_)
+        refine sum_congr rfl (fun k₂ _ => ?_)
+        rw [update_of_ne hne]
     rw [hStep1, Finset.sum_add_distrib]
   -- Off-diagonal sum is symmetric in (X, Y)
   have hOffSym :
-      (∑ δ₁ : Slot, ∑ δ₂ ∈ Finset.univ.erase δ₁,
+      (∑ δ₁ : Slot, ∑ δ₂ ∈ univ.erase δ₁,
         ∑ k₁ : Fin 4, ∑ k₂ : Fin 4,
           Biquad.mul (galAct δ₁ (X (i δ₁) k₁))
             (Biquad.mul (galAct δ₂ (Y (i δ₂) k₂))
-              (w (Function.update (Function.update i δ₁ k₁) δ₂ k₂)))) =
-      (∑ δ₁ : Slot, ∑ δ₂ ∈ Finset.univ.erase δ₁,
+              (w (update (update i δ₁ k₁) δ₂ k₂)))) =
+      (∑ δ₁ : Slot, ∑ δ₂ ∈ univ.erase δ₁,
         ∑ k₁ : Fin 4, ∑ k₂ : Fin 4,
           Biquad.mul (galAct δ₁ (Y (i δ₁) k₁))
             (Biquad.mul (galAct δ₂ (X (i δ₂) k₂))
-              (w (Function.update (Function.update i δ₁ k₁) δ₂ k₂)))) := by
+              (w (update (update i δ₁ k₁) δ₂ k₂)))) := by
     have hRewrite : ∀ (f : Slot → Slot → Biquad),
-        (∑ δ₁ : Slot, ∑ δ₂ ∈ Finset.univ.erase δ₁, f δ₁ δ₂) =
+        (∑ δ₁ : Slot, ∑ δ₂ ∈ univ.erase δ₁, f δ₁ δ₂) =
         ∑ δ₁ : Slot, ∑ δ₂ : Slot, if δ₂ = δ₁ then Biquad.zero else f δ₁ δ₂ := by
       intro f
-      refine Finset.sum_congr rfl (fun δ₁ _ => ?_)
+      refine sum_congr rfl (fun δ₁ _ => ?_)
       have h1 : (∑ δ₂ : Slot, if δ₂ = δ₁ then Biquad.zero else f δ₁ δ₂) =
           ∑ δ₂ : Slot, if δ₂ ≠ δ₁ then f δ₁ δ₂ else 0 := by
-        refine Finset.sum_congr rfl (fun δ₂ _ => ?_)
+        refine sum_congr rfl (fun δ₂ _ => ?_)
         by_cases h : δ₂ = δ₁
         · simp [h, biquad_zero_eq]
         · simp [h]
       rw [h1, ← Finset.sum_filter]
       congr 1
-      ext δ₂; simp [Finset.mem_erase]
-    rw [hRewrite, hRewrite, Finset.sum_comm]
-    refine Finset.sum_congr rfl (fun δ₂ _ => ?_)
-    refine Finset.sum_congr rfl (fun δ₁ _ => ?_)
+      ext δ₂; simp [mem_erase]
+    rw [hRewrite, hRewrite, sum_comm]
+    refine sum_congr rfl (fun δ₂ _ => ?_)
+    refine sum_congr rfl (fun δ₁ _ => ?_)
     by_cases h : δ₁ = δ₂
     · subst h; simp
-    · rw [if_neg h, if_neg (Ne.symm h), Finset.sum_comm]
-      refine Finset.sum_congr rfl (fun k₂ _ => ?_)
-      refine Finset.sum_congr rfl (fun k₁ _ => ?_)
+    · rw [if_neg h, if_neg (Ne.symm h), sum_comm]
+      refine sum_congr rfl (fun k₂ _ => ?_)
+      refine sum_congr rfl (fun k₁ _ => ?_)
       rw [Function.update_comm h, ← biquad_mul_assoc, biquad_mul_comm (galAct δ₁ _), biquad_mul_assoc]
   rw [hExpand X Y, hExpand Y X, hOffSym, biquad_sub_sub_eq, biquad_sub_self, ← biquad_zero_eq, add_zero]
   unfold dRhoW0 matBracketL
   rw [biquad_sub_sum]
-  refine Finset.sum_congr rfl (fun δ _ => ?_)
+  refine sum_congr rfl (fun δ _ => ?_)
   rw [biquad_sub_sum]
-  refine Finset.sum_congr rfl (fun k _ => ?_)
+  refine sum_congr rfl (fun k _ => ?_)
   rw [galAct_sub, biquad_sub_mul]
 
 private lemma matGalAct_bracket (γ : Slot) (X Y : Mat4 Biquad) :
@@ -865,7 +817,7 @@ private lemma matGalAct_bracket (γ : Slot) (X Y : Mat4 Biquad) :
   funext i j
   dsimp only [matGalAct, matBracketL, matMulL]
   rw [galAct_sub, galAct_sum, galAct_sum]
-  congr 1 <;> refine Finset.sum_congr rfl (fun k _ => galAct_mul γ _ _)
+  congr 1 <;> refine sum_congr rfl (fun k _ => galAct_mul γ _ _)
 
 private lemma dRhoW1_bracket (X Y : Mat4 Biquad) (w : W1Space) (γ : Slot) (i : Idx4) :
     dRhoW1 (matBracketL X Y) w γ i =
@@ -891,7 +843,7 @@ private lemma matTraceL_lieGBasis (p : Fin 4 × Fin 15) :
     · simp only [dif_pos hβ]
       have hne := offDiagPair_ne ⟨β.1, hβ⟩
       rw [← biquad_zero_eq]
-      refine Finset.sum_eq_zero (fun i _ => ?_)
+      refine sum_eq_zero (fun i _ => ?_)
       unfold elemMatL
       split_ifs with h
       · exact (hne (h.1.symm.trans h.2)).elim
@@ -901,15 +853,15 @@ private lemma matTraceL_lieGBasis (p : Fin 4 × Fin 15) :
       have hk3 : k ≠ 3 := by intro hk; have := congrArg Fin.val hk; dsimp only [k] at this; omega
       rw [← biquad_sub_sum]
       have h1 : (∑ i : Fin 4, elemMatL k k i i) = Biquad.one := by
-        rw [Finset.sum_eq_single k]
+        rw [sum_eq_single k]
         · simp [elemMatL]
         · intro i _ hik; simp [elemMatL, hik, biquad_zero_eq]
-        · intro h; exact (h (Finset.mem_univ k)).elim
+        · intro h; exact (h (mem_univ k)).elim
       have h2 : (∑ i : Fin 4, elemMatL 3 3 i i) = Biquad.one := by
-        rw [Finset.sum_eq_single 3]
+        rw [sum_eq_single 3]
         · simp [elemMatL]
         · intro i _ hi3; simp [elemMatL, hi3, biquad_zero_eq]
-        · intro h; exact (h (Finset.mem_univ 3)).elim
+        · intro h; exact (h (mem_univ 3)).elim
       change Biquad.sub (∑ i : Fin 4, elemMatL k k i i) (∑ i : Fin 4, elemMatL 3 3 i i) = Biquad.zero
       rw [h1, h2, biquad_sub_self]
   rw [hTr, biquad_mul_zero]
@@ -921,11 +873,11 @@ private lemma dRhoW0_linear_sum {ι : Type*} (s : Finset ι) (c : ι → ℚ) (M
   unfold dRhoW0
   simp_rw [galAct_sum, biquad_sum_mul, galAct_smulQ, biquad_smulQ_mul_left, biquad_smulQ_sum]
   have hSwap : ∀ δ : Slot,
-      (∑ k : Fin 4, ∑ p ∈ s, Biquad.smulQ (c p) (Biquad.mul (galAct δ (M p (i δ) k)) (w (Function.update i δ k)))) =
-      ∑ p ∈ s, ∑ k : Fin 4, Biquad.smulQ (c p) (Biquad.mul (galAct δ (M p (i δ) k)) (w (Function.update i δ k))) :=
-    fun _ => Finset.sum_comm
+      (∑ k : Fin 4, ∑ p ∈ s, Biquad.smulQ (c p) (Biquad.mul (galAct δ (M p (i δ) k)) (w (update i δ k)))) =
+      ∑ p ∈ s, ∑ k : Fin 4, Biquad.smulQ (c p) (Biquad.mul (galAct δ (M p (i δ) k)) (w (update i δ k))) :=
+    fun _ => sum_comm
   simp_rw [hSwap]
-  rw [Finset.sum_comm]
+  rw [sum_comm]
 
 private lemma dRhoW1_linear_sum {ι : Type*} (s : Finset ι) (c : ι → ℚ) (M : ι → Mat4 Biquad)
     (w : W1Space) (γ : Slot) (i : Idx4) :
@@ -937,7 +889,7 @@ private lemma dRhoW1_linear_sum {ι : Type*} (s : Finset ι) (c : ι → ℚ) (M
     funext a b
     dsimp only [matGalAct]
     rw [galAct_sum]
-    refine Finset.sum_congr rfl (fun p _ => galAct_smulQ γ _ _)
+    refine sum_congr rfl (fun p _ => galAct_smulQ γ _ _)
   rw [hM]
   exact dRhoW0_linear_sum s c (fun p => matGalAct γ (M p)) (w γ) i
 
@@ -962,7 +914,7 @@ private lemma sl4_expand (X : Mat4 Biquad) (hTr : matTraceL X = Biquad.zero) (a 
   simp_rw [hInner]
   have hTr0 : X 0 0 + X 1 1 + X 2 2 + X 3 3 = Biquad.zero := by
     unfold matTraceL at hTr
-    rw [Fin.sum_univ_four] at hTr
+    rw [sum_univ_four] at hTr
     exact hTr
   have hOffSurj : ∀ x y : Fin 4, x ≠ y → ∃ k : Fin 12, offDiagPair k = (x, y) := by decide
   by_cases hab : a = b
@@ -989,15 +941,15 @@ private lemma sl4_expand (X : Mat4 Biquad) (hTr : matTraceL X = Biquad.zero) (a 
           split_ifs with h
           · exact (hne (h.1.symm.trans h.2)).elim
           · rw [biquad_mul_zero, biquad_zero_eq]
-        rw [← Finset.add_sum_erase _ _ (Finset.mem_univ (⟨12, by omega⟩ : Fin 15))]
-        rw [← Finset.add_sum_erase _ _ (show (⟨13, by omega⟩ : Fin 15) ∈ Finset.univ.erase ⟨12, by omega⟩ by decide)]
-        rw [← Finset.add_sum_erase _ _ (show (⟨14, by omega⟩ : Fin 15) ∈ (Finset.univ.erase ⟨12, by omega⟩).erase ⟨13, by omega⟩ by decide)]
-        have hRest : (∑ β ∈ ((Finset.univ.erase (⟨12, by omega⟩ : Fin 15)).erase ⟨13, by omega⟩).erase ⟨14, by omega⟩,
+        rw [← add_sum_erase _ _ (mem_univ (⟨12, by omega⟩ : Fin 15))]
+        rw [← add_sum_erase _ _ (show (⟨13, by omega⟩ : Fin 15) ∈ univ.erase ⟨12, by omega⟩ by decide)]
+        rw [← add_sum_erase _ _ (show (⟨14, by omega⟩ : Fin 15) ∈ (univ.erase ⟨12, by omega⟩).erase ⟨13, by omega⟩ by decide)]
+        have hRest : (∑ β ∈ ((univ.erase (⟨12, by omega⟩ : Fin 15)).erase ⟨13, by omega⟩).erase ⟨14, by omega⟩,
             Biquad.mul (sl4Coord X β) (sl4Basis β 3 3)) = 0 := by
-          refine Finset.sum_eq_zero (fun β hβ => ?_)
-          have h14 : β ≠ ⟨14, by omega⟩ := (Finset.mem_erase.mp hβ).1
-          have h13 : β ≠ ⟨13, by omega⟩ := (Finset.mem_erase.mp (Finset.mem_erase.mp hβ).2).1
-          have h12 : β ≠ ⟨12, by omega⟩ := (Finset.mem_erase.mp (Finset.mem_erase.mp (Finset.mem_erase.mp hβ).2).2).1
+          refine sum_eq_zero (fun β hβ => ?_)
+          have h14 : β ≠ ⟨14, by omega⟩ := (mem_erase.mp hβ).1
+          have h13 : β ≠ ⟨13, by omega⟩ := (mem_erase.mp (mem_erase.mp hβ).2).1
+          have h12 : β ≠ ⟨12, by omega⟩ := (mem_erase.mp (mem_erase.mp (mem_erase.mp hβ).2).2).1
           exact hSub β h12 h13 h14
         rw [hRest, add_zero]
         have ht12 : Biquad.mul (sl4Coord X ⟨12, by omega⟩) (sl4Basis ⟨12, by omega⟩ 3 3) = Biquad.sub Biquad.zero (X 0 0) := by
@@ -1041,7 +993,7 @@ private lemma sl4_expand (X : Mat4 Biquad) (hTr : matTraceL X = Biquad.zero) (a 
           _ = (0 + -(X 0 0).c3) + (0 + -(X 1 1).c3) + (0 + -(X 2 2).c3) := by ring
     · have ha_lt3 : a.1 < 3 := by have := a.2; have : a.1 ≠ 3 := fun h => ha3 (Fin.ext h); omega
       let β₀ : Fin 15 := ⟨a.1 + 12, by omega⟩
-      rw [Finset.sum_eq_single β₀]
+      rw [sum_eq_single β₀]
       · unfold sl4Coord sl4Basis elemMatL
         have hge : ¬(β₀.1 < 12) := by dsimp only [β₀]; omega
         rw [dif_neg hge, dif_neg hge]
@@ -1066,10 +1018,10 @@ private lemma sl4_expand (X : Mat4 Biquad) (hTr : matTraceL X = Biquad.zero) (a 
             exact hβ (Fin.ext (by dsimp only [β₀]; omega))
           unfold elemMatL
           simp only [hk.symm, ha3, and_self, ↓reduceIte, biquad_sub_self, biquad_mul_zero, biquad_zero_eq]
-      · intro h; exact (h (Finset.mem_univ β₀)).elim
+      · intro h; exact (h (mem_univ β₀)).elim
   · rcases hOffSurj a b hab with ⟨k, hk⟩
     let β₀ : Fin 15 := ⟨k.1, by omega⟩
-    rw [Finset.sum_eq_single β₀]
+    rw [sum_eq_single β₀]
     · unfold sl4Coord sl4Basis
       have hlt : β₀.1 < 12 := k.2
       rw [dif_pos hlt, dif_pos hlt]
@@ -1094,7 +1046,7 @@ private lemma sl4_expand (X : Mat4 Biquad) (hTr : matTraceL X = Biquad.zero) (a 
           fun h => hab (h.1.trans h.2.symm)
         have h2 : ¬(a = 3 ∧ b = 3) := fun h => hab (h.1.trans h.2.symm)
         rw [if_neg h1, if_neg h2, biquad_sub_self, biquad_mul_zero, biquad_zero_eq]
-    · intro h; exact (h (Finset.mem_univ β₀)).elim
+    · intro h; exact (h (mem_univ β₀)).elim
 
 private lemma sl4_span_dRho (X : Mat4 Biquad) (hTr : matTraceL X = Biquad.zero) :
     ∃ c : Fin 4 × Fin 15 → ℚ,
@@ -1109,10 +1061,10 @@ private lemma sl4_span_dRho (X : Mat4 Biquad) (hTr : matTraceL X = Biquad.zero) 
   refine ⟨c, ?_, ?_⟩
   · intro w i
     conv_lhs => rw [hX]
-    exact dRhoW0_linear_sum Finset.univ c lieGBasis w i
+    exact dRhoW0_linear_sum univ c lieGBasis w i
   · intro w γ i
     conv_lhs => rw [hX]
-    exact dRhoW1_linear_sum Finset.univ c lieGBasis w γ i
+    exact dRhoW1_linear_sum univ c lieGBasis w γ i
 
 /-! ### Explicit Galois descent for `W_0^Γ` and injectivity of `dRhoW0` on `sl_4(L)` -/
 
@@ -1126,7 +1078,7 @@ private lemma galois_orthogonality (γ : Slot) :
     (∑ α : Fin 4, Biquad.mul (biquadDual α) (galAct γ (biquadBasis α))) =
       if γ = (0, 0) then Biquad.one else Biquad.zero := by
   revert γ; refine slot_cases ?_ ?_ ?_ ?_ <;>
-    rw [Fin.sum_univ_four] <;>
+    rw [sum_univ_four] <;>
     apply biquad_ext <;>
     simp [biquad_add_eq, Biquad.add, Biquad.mul, Biquad.smulQ, biquadDual, biquadBasis,
       galAct, Biquad.one, Biquad.zero] <;>
@@ -1160,7 +1112,7 @@ private lemma w0_galois_descent (v : W0Space Biquad) (i : Idx4) :
         (galTraceW0 (fun j => Biquad.mul (biquadBasis α) (v j)) i) := by
   unfold galTraceW0 galActW0
   simp_rw [biquad_mul_sum]
-  rw [Finset.sum_comm]
+  rw [sum_comm]
   have hTerm : ∀ γ : Slot,
       (∑ α : Fin 4, Biquad.mul (biquadDual α)
         (galAct γ (Biquad.mul (biquadBasis α) (v (fun δ => i (galMul γ δ)))))) =
@@ -1170,21 +1122,21 @@ private lemma w0_galois_descent (v : W0Space Biquad) (i : Idx4) :
     simp_rw [galAct_mul, ← biquad_mul_assoc]
     rw [← biquad_sum_mul, galois_orthogonality]
   simp_rw [hTerm]
-  rw [Finset.sum_eq_single (0, 0)]
+  rw [sum_eq_single (0, 0)]
   · rw [if_pos rfl, biquad_one_mul, galAct_id]
     congr 1
     funext δ
     rw [galMul_zero_left]
   · intro γ _ hγ; rw [if_neg hγ, biquad_zero_mul, biquad_zero_eq]
-  · intro h; exact (h (Finset.mem_univ _)).elim
+  · intro h; exact (h (mem_univ _)).elim
 
 private lemma dRhoW0_mul_left (X : Mat4 Biquad) (a : Biquad) (w : W0Space Biquad) (i : Idx4) :
     dRhoW0 X (fun j => Biquad.mul a (w j)) i = Biquad.mul a (dRhoW0 X w i) := by
   unfold dRhoW0
   rw [biquad_mul_sum]
-  refine Finset.sum_congr rfl (fun δ _ => ?_)
+  refine sum_congr rfl (fun δ _ => ?_)
   rw [biquad_mul_sum]
-  refine Finset.sum_congr rfl (fun k _ => ?_)
+  refine sum_congr rfl (fun k _ => ?_)
   rw [← biquad_mul_assoc, biquad_mul_comm _ a, biquad_mul_assoc]
 
 private lemma dRhoW0_sum_w {ι : Type*} (s : Finset ι) (X : Mat4 Biquad)
@@ -1193,11 +1145,11 @@ private lemma dRhoW0_sum_w {ι : Type*} (s : Finset ι) (X : Mat4 Biquad)
   unfold dRhoW0
   simp_rw [biquad_mul_sum]
   have hSwap : ∀ δ : Slot,
-      (∑ k : Fin 4, ∑ α ∈ s, Biquad.mul (galAct δ (X (i δ) k)) (W α (Function.update i δ k))) =
-      ∑ α ∈ s, ∑ k : Fin 4, Biquad.mul (galAct δ (X (i δ) k)) (W α (Function.update i δ k)) :=
-    fun _ => Finset.sum_comm
+      (∑ k : Fin 4, ∑ α ∈ s, Biquad.mul (galAct δ (X (i δ) k)) (W α (update i δ k))) =
+      ∑ α ∈ s, ∑ k : Fin 4, Biquad.mul (galAct δ (X (i δ) k)) (W α (update i δ k)) :=
+    fun _ => sum_comm
   simp_rw [hSwap]
-  rw [Finset.sum_comm]
+  rw [sum_comm]
 
 private lemma dRhoW0_eq_zero_of_W0Gamma (X : Mat4 Biquad)
     (h0 : ∀ w : W0Space Biquad, IsInW0Gamma w → ∀ i, dRhoW0 X w i = Biquad.zero) :
@@ -1208,7 +1160,7 @@ private lemma dRhoW0_eq_zero_of_W0Gamma (X : Mat4 Biquad)
         (galTraceW0 (fun k => Biquad.mul (biquadBasis α) (v k)) j) := by
     funext j; exact w0_galois_descent v j
   rw [hv, dRhoW0_sum_w]
-  refine Finset.sum_eq_zero (fun α _ => ?_)
+  refine sum_eq_zero (fun α _ => ?_)
   rw [dRhoW0_mul_left, h0 _ (galTraceW0_in_W0Gamma _) i, biquad_mul_zero]
   rfl
 
@@ -1218,81 +1170,81 @@ private lemma dRhoW0_injective_sl4 (X : Mat4 Biquad) (hTr : matTraceL X = Biquad
   have hOff : ∀ a b : Fin 4, a ≠ b → X a b = Biquad.zero := by
     intro a b hab
     let j : Idx4 := fun _ => b
-    let i : Idx4 := Function.update j (0, 0) a
+    let i : Idx4 := update j (0, 0) a
     let w : W0Space Biquad := fun k => if k = j then Biquad.one else Biquad.zero
     have h1 := h0 w i
     unfold dRhoW0 at h1
-    rw [Finset.sum_eq_single (0, 0)] at h1
-    · rw [Finset.sum_eq_single b] at h1
-      · have hUpd : Function.update i (0, 0) b = j := by
+    rw [sum_eq_single (0, 0)] at h1
+    · rw [sum_eq_single b] at h1
+      · have hUpd : update i (0, 0) b = j := by
           funext δ
           by_cases hδ : δ = (0, 0)
           · subst hδ; simp [j]
           · simp [i, j, hδ]
-        have hi0 : i (0, 0) = a := Function.update_self (0, 0) a j
+        have hi0 : i (0, 0) = a := update_self (0, 0) a j
         rw [hi0, hUpd] at h1
         simpa [w, galAct_id, biquad_mul_one] using h1
       · intro k _ hkb
-        have hne : Function.update i (0, 0) k ≠ j := by
+        have hne : update i (0, 0) k ≠ j := by
           intro hEq
           have := congrFun hEq (0, 0)
           simp [j] at this
           exact hkb this
         simp [w, hne, biquad_mul_zero, biquad_zero_eq]
-      · intro hb; exact (hb (Finset.mem_univ b)).elim
+      · intro hb; exact (hb (mem_univ b)).elim
     · intro δ _ hδ
-      refine Finset.sum_eq_zero (fun k _ => ?_)
-      have hne : Function.update i δ k ≠ j := by
+      refine sum_eq_zero (fun k _ => ?_)
+      have hne : update i δ k ≠ j := by
         intro hEq
         have := congrFun hEq (0, 0)
-        rw [Function.update_of_ne (Ne.symm hδ)] at this
-        have hi0 : i (0, 0) = a := Function.update_self (0, 0) a j
+        rw [update_of_ne (Ne.symm hδ)] at this
+        have hi0 : i (0, 0) = a := update_self (0, 0) a j
         rw [hi0] at this
         exact hab this
       simp [w, hne, biquad_mul_zero, biquad_zero_eq]
-    · intro h; exact (h (Finset.mem_univ _)).elim
+    · intro h; exact (h (mem_univ _)).elim
   have hDiagSum : ∀ j : Idx4, (∑ δ : Slot, galAct δ (X (j δ) (j δ))) = Biquad.zero := by
     intro j
     let w : W0Space Biquad := fun k => if k = j then Biquad.one else Biquad.zero
     have h1 := h0 w j
     unfold dRhoW0 at h1
     rw [← h1]
-    refine Finset.sum_congr rfl (fun δ _ => ?_)
-    rw [Finset.sum_eq_single (j δ)]
+    refine sum_congr rfl (fun δ _ => ?_)
+    rw [sum_eq_single (j δ)]
     · rw [Function.update_eq_self]
       simp [w, biquad_mul_one]
     · intro k _ hkj
-      have hne : Function.update j δ k ≠ j := by
+      have hne : update j δ k ≠ j := by
         intro hEq
         have := congrFun hEq δ
         simp at this
         exact hkj this
       simp [w, hne, biquad_mul_zero, biquad_zero_eq]
-    · intro hj; exact (hj (Finset.mem_univ _)).elim
+    · intro hj; exact (hj (mem_univ _)).elim
   have hDiagEq : ∀ a : Fin 4, X a a = X 0 0 := by
     intro a
     let j0 : Idx4 := fun _ => 0
-    let ja : Idx4 := Function.update j0 (0, 0) a
+    let ja : Idx4 := update j0 (0, 0) a
     have h0' := hDiagSum j0
     have ha' := hDiagSum ja
-    rw [← Finset.add_sum_erase _ _ (Finset.mem_univ (0, 0))] at h0' ha'
-    have hRest : (∑ δ ∈ Finset.univ.erase (0, 0), galAct δ (X (ja δ) (ja δ))) =
-        ∑ δ ∈ Finset.univ.erase (0, 0), galAct δ (X (j0 δ) (j0 δ)) := by
-      refine Finset.sum_congr rfl (fun δ hδ => ?_)
-      have hne : δ ≠ (0, 0) := (Finset.mem_erase.mp hδ).1
+    rw [← add_sum_erase _ _ (mem_univ (0, 0))] at h0' ha'
+    have hRest : (∑ δ ∈ univ.erase (0, 0), galAct δ (X (ja δ) (ja δ))) =
+        ∑ δ ∈ univ.erase (0, 0), galAct δ (X (j0 δ) (j0 δ)) := by
+      refine sum_congr rfl (fun δ hδ => ?_)
+      have hne : δ ≠ (0, 0) := (mem_erase.mp hδ).1
       simp [ja, hne]
-    have hja0 : ja (0, 0) = a := Function.update_self (0, 0) a j0
+    have hja0 : ja (0, 0) = a := update_self (0, 0) a j0
     have hj00 : j0 (0, 0) = 0 := rfl
     rw [hRest, hja0, galAct_id] at ha'
     rw [hj00, galAct_id] at h0'
-    have hEq : X a a + ∑ δ ∈ Finset.univ.erase (0, 0), galAct δ (X (j0 δ) (j0 δ)) =
-        X 0 0 + ∑ δ ∈ Finset.univ.erase (0, 0), galAct δ (X (j0 δ) (j0 δ)) :=
+    have hEq : X a a + ∑ δ ∈ univ.erase (0, 0), galAct δ (X (j0 δ) (j0 δ)) =
+        X 0 0 + ∑ δ ∈ univ.erase (0, 0), galAct δ (X (j0 δ) (j0 δ)) :=
       ha'.trans h0'.symm
-    have := congrArg (fun z => Biquad.sub z (∑ δ ∈ Finset.univ.erase (0, 0), galAct δ (X (j0 δ) (j0 δ)))) hEq
+    have := congrArg (fun z => Biquad.sub z (∑ δ ∈ univ.erase (0, 0), galAct δ (X (j0 δ) (j0 δ)))) hEq
     simpa only [biquad_sub_add_cancel] using this
   have hDiag0 : X 0 0 = Biquad.zero := by
     unfold matTraceL at hTr
-    rw [Fin.sum_univ_four, hDiagEq 1, hDiagEq 2, hDiagEq 3] at hTr
+    rw [sum_univ_four, hDiagEq 1, hDiagEq 2, hDiagEq 3] at hTr
     have hq4 : ∀ q : ℚ, q + q + q + q = 0 → q = 0 := by
       intro q hq
       have h4 : (4 : ℚ) * q = 0 := by calc (4 : ℚ) * q = q + q + q + q := by ring
@@ -1319,10 +1271,10 @@ private lemma lieGBasis_linIndep_mat (c : Fin 4 × Fin 15 → ℚ)
       ∑ β' : Fin 15, Biquad.mul (f β') (sl4Basis β' a b) := by
     intro a b
     rw [Fintype.sum_prod_type_right]
-    refine Finset.sum_congr rfl (fun β' _ => ?_)
+    refine sum_congr rfl (fun β' _ => ?_)
     unfold lieGBasis matSmulL f
     rw [biquad_sum_mul]
-    refine Finset.sum_congr rfl (fun α' _ => (biquad_smulQ_mul_left _ _ _).symm)
+    refine sum_congr rfl (fun α' _ => (biquad_smulQ_mul_left _ _ _).symm)
   have hf_zero : f β = Biquad.zero := by
     have hEval : ∀ a b : Fin 4, (∑ β' : Fin 15, Biquad.mul (f β') (sl4Basis β' a b)) = Biquad.zero := by
       intro a b; rw [← hRewrite a b]; exact hX a b
@@ -1330,7 +1282,7 @@ private lemma lieGBasis_linIndep_mat (c : Fin 4 × Fin 15 → ℚ)
     · let q := offDiagPair ⟨β.1, hβ⟩
       have hne : q.1 ≠ q.2 := offDiagPair_ne ⟨β.1, hβ⟩
       have h := hEval q.1 q.2
-      rw [Finset.sum_eq_single β] at h
+      rw [sum_eq_single β] at h
       · unfold sl4Basis at h
         rw [dif_pos hβ] at h
         simpa [q, elemMatL, biquad_mul_one] using h
@@ -1351,11 +1303,11 @@ private lemma lieGBasis_linIndep_mat (c : Fin 4 × Fin 15 → ℚ)
             fun hq => hne (hq.1.trans hq.2.symm)
           have h2 : ¬(q.1 = 3 ∧ q.2 = 3) := fun hq => hne (hq.1.trans hq.2.symm)
           rw [if_neg h1, if_neg h2, biquad_sub_self, biquad_mul_zero, biquad_zero_eq]
-      · intro h; exact (h (Finset.mem_univ β)).elim
+      · intro h; exact (h (mem_univ β)).elim
     · let k : Fin 4 := ⟨β.1 - 12, by omega⟩
       have hk3 : k ≠ 3 := by intro hk; have := congrArg Fin.val hk; dsimp only [k] at this; omega
       have h := hEval k k
-      rw [Finset.sum_eq_single β] at h
+      rw [sum_eq_single β] at h
       · unfold sl4Basis at h
         rw [dif_neg hβ] at h
         unfold elemMatL at h
@@ -1380,9 +1332,9 @@ private lemma lieGBasis_linIndep_mat (c : Fin 4 × Fin 15 → ℚ)
             exact hβ' (Fin.ext (by dsimp only [k] at hval; omega))
           unfold elemMatL
           simp only [hk'.symm, hk3, and_self, ↓reduceIte, biquad_sub_self, biquad_mul_zero, biquad_zero_eq]
-      · intro h; exact (h (Finset.mem_univ β)).elim
+      · intro h; exact (h (mem_univ β)).elim
   dsimp only [f] at hf_zero
-  rw [Fin.sum_univ_four] at hf_zero
+  rw [sum_univ_four] at hf_zero
   match α with
   | ⟨0, _⟩ =>
     have h := congrArg Biquad.c0 hf_zero
@@ -1412,8 +1364,8 @@ private lemma linIndep_W0Gamma (c : Fin 4 × Fin 15 → ℚ)
   let X : Mat4 Biquad := fun a b => ∑ p : Fin 4 × Fin 15, Biquad.smulQ (c p) (lieGBasis p a b)
   have hTr : matTraceL X = Biquad.zero := by
     unfold matTraceL X
-    rw [Finset.sum_comm]
-    refine Finset.sum_eq_zero (fun p _ => ?_)
+    rw [sum_comm]
+    refine sum_eq_zero (fun p _ => ?_)
     rw [← biquad_smulQ_sum]
     have h0 := matTraceL_lieGBasis p
     unfold matTraceL at h0
@@ -1433,8 +1385,8 @@ private lemma linIndep_W1Gamma (c : Fin 4 × Fin 15 → ℚ)
   let X : Mat4 Biquad := fun a b => ∑ p : Fin 4 × Fin 15, Biquad.smulQ (c p) (lieGBasis p a b)
   have hTr : matTraceL X = Biquad.zero := by
     unfold matTraceL X
-    rw [Finset.sum_comm]
-    refine Finset.sum_eq_zero (fun p _ => ?_)
+    rw [sum_comm]
+    refine sum_eq_zero (fun p _ => ?_)
     rw [← biquad_smulQ_sum]
     have h0 := matTraceL_lieGBasis p
     unfold matTraceL at h0
@@ -1443,12 +1395,12 @@ private lemma linIndep_W1Gamma (c : Fin 4 × Fin 15 → ℚ)
     intro w i
     have hw : w = fun k => ∑ j : Idx4, Biquad.mul (w j) (if k = j then Biquad.one else Biquad.zero) := by
       funext k
-      rw [Finset.sum_eq_single k]
+      rw [sum_eq_single k]
       · simp [biquad_mul_one]
       · intro j _ hjk; simp [Ne.symm hjk, biquad_mul_zero, biquad_zero_eq]
-      · intro hk; exact (hk (Finset.mem_univ k)).elim
+      · intro hk; exact (hk (mem_univ k)).elim
     rw [hw, dRhoW0_sum_w]
-    refine Finset.sum_eq_zero (fun j _ => ?_)
+    refine sum_eq_zero (fun j _ => ?_)
     rw [dRhoW0_mul_left]
     have hBasis : dRhoW0 X (fun k => if k = j then Biquad.one else Biquad.zero) i = Biquad.zero := by
       have h1 := hc (w1Basis (0, j)) (w1Basis_in_W1Gamma (0, j)) (0, 0) i

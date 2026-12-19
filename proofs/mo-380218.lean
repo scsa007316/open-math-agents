@@ -1,4 +1,10 @@
 import OMAStatements.S_mo_380218
+open Sym2 (map_mk mem_iff mem_iff_exists mem_map mem_mk_left mem_mk_right)
+open Subtype (val val_injective)
+open Fintype (equivFin ofFinite)
+open Equiv (ofBijective)
+open Set (ncard_pair range)
+open Nat (card_fin)
 
 /-!
 The size bound follows by suppressing subdivision vertices away from the split edge. The proof
@@ -9,7 +15,6 @@ underlying graph. Separate subcubic and claw-free hosts prove the degree and tri
 -/
 
 namespace Mo380218Degree
-
 
 open SimpleGraph hiding degree
 open OMA.S_mo_380218
@@ -22,7 +27,7 @@ theorem degree_le_of_copy {G H : FiniteGraph} (f : G.graph ↪g H.graph) (u : Fi
   exact Nat.card_le_card_of_injective
     (fun v : G.graph.neighborSet u => (⟨f v.val, f.map_adj_iff.2 v.property⟩ :
       H.graph.neighborSet (f u)))
-    (fun v w h => Subtype.ext (f.injective (congrArg Subtype.val h)))
+    (fun v w h => Subtype.ext (f.injective (congrArg val h)))
 
 theorem degree_le_of_iso {G H : FiniteGraph} (f : G.graph ≃g H.graph) (u : Fin G.order) :
     degree G u ≤ degree H (f u) :=
@@ -39,17 +44,17 @@ private def ClawFree {V : Type*} (G : SimpleGraph V) : Prop :=
 private theorem suppression_degree_eq {G H : FiniteGraph}
     {z x y : Fin G.order} (hxy : x ≠ y) (hnotxy : ¬ G.graph.Adj x y)
     (hz : ∀ w, G.graph.Adj z w ↔ w = x ∨ w = y)
-    (f : Fin H.order ↪ Fin G.order) (hrange : Set.range f = {w | w ≠ z})
+    (f : Fin H.order ↪ Fin G.order) (hrange : range f = {w | w ≠ z})
     (hAdj : ∀ a b, H.graph.Adj a b ↔ a ≠ b ∧
       (G.graph.Adj (f a) (f b) ∨ (G.graph.Adj (f a) z ∧ G.graph.Adj (f b) z)))
     (u : Fin H.order) : degree H u = degree G (f u) ∧
       (ClawFreeAt G.graph (f u) → ClawFreeAt H.graph u) := by
   classical
   have hnz (w : Fin H.order) : f w ≠ z := by
-    have hw : f w ∈ Set.range f := ⟨w, rfl⟩
+    have hw : f w ∈ range f := ⟨w, rfl⟩
     rwa [hrange] at hw
   have preimage (w : Fin G.order) (hw : w ≠ z) : ∃ v, f v = w := by
-    change w ∈ Set.range f
+    change w ∈ range f
     rw [hrange]
     exact hw
   let mapNbr : H.graph.neighborSet u → G.graph.neighborSet (f u) := fun v =>
@@ -78,7 +83,7 @@ private theorem suppression_degree_eq {G H : FiniteGraph}
     ((hAdj u a.val).1 a.property).2.resolve_left hn
   have hinj : Function.Injective mapNbr := by
     intro v w he
-    have he' := congrArg Subtype.val he
+    have he' := congrArg val he
     by_cases hv : G.graph.Adj (f u) (f v.val) <;>
       by_cases hw : G.graph.Adj (f u) (f w.val)
     · exact Subtype.ext (f.injective (by simpa [mapNbr, hv, hw] using he'))
@@ -134,7 +139,7 @@ private theorem suppression_degree_eq {G H : FiniteGraph}
   let c' : H.graph.neighborSet u := ⟨c, hc⟩
   have separate (v w : H.graph.neighborSet u) (h : v.val ≠ w.val) :
       (mapNbr v).val ≠ (mapNbr w).val :=
-    fun he => h (congrArg Subtype.val (hinj (Subtype.ext he)))
+    fun he => h (congrArg val (hinj (Subtype.ext he)))
   rcases hcl (mapNbr a').val (mapNbr b').val (mapNbr c').val
       (mapNbr a').property (mapNbr b').property (mapNbr c').property
       (separate _ _ hab) (separate _ _ hac) (separate _ _ hbc) with h | h | h
@@ -164,9 +169,9 @@ private theorem degree_bound_lifts_suppression {G H : FiniteGraph} (h : Suppress
       · exact ⟨0, rfl⟩
       · exact ⟨1, rfl⟩
     have hb : degree G z ≤ 2 := by
-      simpa only [degree, Nat.card_fin] using Nat.card_le_card_of_surjective g hg
+      simpa only [degree, card_fin] using Nat.card_le_card_of_surjective g hg
     exact hb.trans hd
-  · have hf : v ∈ Set.range f := by
+  · have hf : v ∈ range f := by
       rw [hrange]
       exact hv
     obtain ⟨a, rfl⟩ := hf
@@ -202,7 +207,6 @@ theorem degree_bound_of_topological_minor {G H : FiniteGraph}
     ∀ u, degree H u ≤ d := by
   obtain ⟨S, hS, ⟨f⟩⟩ := h
   exact degree_bound_of_subdivision hS d fun v => (degree_le_of_copy f v).trans (hd (f v))
-
 
 private def moves {n : ℕ} (p q : Fin n) (v : Fin n) : Prop := v = p ∨ v = q
 
@@ -317,7 +321,7 @@ private theorem split_degree_other {G : FiniteGraph} {u p q i : Fin G.order}
       (Or.inr ⟨rfl, ((split_succ_zero ..).1 hzero).resolve_left hi⟩)
   apply Nat.card_le_card_of_injective f
   intro x y hxy
-  rcases (finCases_fiber u x.val y.val).1 (congrArg Subtype.val hxy) with h | h | h
+  rcases (finCases_fiber u x.val y.val).1 (congrArg val hxy) with h | h | h
   · exact Subtype.ext h
   · exact (incompatible x y h.1 h.2).elim
   · exact (incompatible y x h.2 h.1).elim
@@ -340,19 +344,19 @@ private theorem split_degree_less {G : FiniteGraph} {u p q : Fin G.order}
     exact ((split_succ_succ ..).1 ha).2 (Or.inl ⟨rfl, hj⟩)
   have hinj : Function.Injective f := by
     intro x y hxy
-    rcases (finCases_fiber p x.val y.val).1 (congrArg Subtype.val hxy) with h | h | h
+    rcases (finCases_fiber p x.val y.val).1 (congrArg val hxy) with h | h | h
     · exact Subtype.ext h
     · exact (forbidden p (Or.inl rfl) (h.2 ▸ y.property)).elim
     · exact (forbidden p (Or.inl rfl) (h.1 ▸ x.property)).elim
   have hnotsurj : ¬ Function.Surjective f := by
     intro hs
     obtain ⟨⟨j, hj⟩, heq⟩ := hs ⟨q, hq⟩
-    have h : collapse j = q := congrArg Subtype.val heq
+    have h : collapse j = q := congrArg val heq
     cases j using Fin.cases with
     | zero => exact hpq h
     | succ j => exact forbidden q (Or.inr rfl) (h ▸ hj)
-  let _ := Fintype.ofFinite (S.graph.neighborSet u.succ)
-  let _ := Fintype.ofFinite (G.graph.neighborSet u)
+  let _ := ofFinite (S.graph.neighborSet u.succ)
+  let _ := ofFinite (G.graph.neighborSet u)
   simpa only [degree, Nat.card_eq_fintype_card] using
     Fintype.card_lt_of_injective_not_surjective f hinj hnotsurj
 
@@ -407,7 +411,6 @@ theorem universal_has_degree_le_three {H : FiniteGraph} (hH : HasUniversalImplic
   obtain ⟨G, hG, hdeg⟩ := exists_subcubic_induced_minor_host H
   exact degree_bound_of_topological_minor (hH G hG) 3 hdeg
 
-
 /-- A suppression is the contraction of either edge incident to the removed vertex. -/
 theorem contraction_of_suppression {G H : FiniteGraph} (hs : Suppression G H) :
     Contraction G H := by
@@ -417,10 +420,10 @@ theorem contraction_of_suppression {G H : FiniteGraph} (hs : Suppression G H) :
   have hzy : G.graph.Adj z y := (hz y).2 (Or.inr rfl)
   have hxz : x ≠ z := hzx.ne.symm
   have hfz (a : Fin H.order) : f a ≠ z := by
-    have hh : f a ∈ Set.range f := ⟨a, rfl⟩
+    have hh : f a ∈ range f := ⟨a, rfl⟩
     rwa [hRange] at hh
   have preimage (v : Fin G.order) (hv : v ≠ z) : ∃ a, f a = v := by
-    change v ∈ Set.range f
+    change v ∈ range f
     rw [hRange]
     exact hv
   let g (v : Fin G.order) (hv : v ≠ z) := (preimage v hv).choose
@@ -497,7 +500,6 @@ theorem bounded_test_necessary {H : FiniteGraph} (h : HasUniversalImplication H)
   h G ((show IsInducedMinor S G from Relation.ReflTransGen.single (Or.inl hc)).trans
     (induced_minor_of_subdivision hs))
 
-
 private theorem suppression_split_one {S : FiniteGraph} {s x : Fin S.order}
     (hsx : S.graph.Adj s x) : Suppression (splitGraph S s x x) S := by
   refine ⟨0, s.succ, x.succ, fun h => hsx.ne (Fin.succ_inj.1 h), ?_, ?_,
@@ -552,17 +554,17 @@ private theorem all_neighbors_of_two {S : FiniteGraph} {s x y : Fin S.order}
     intro i j h
     fin_cases i <;> fin_cases j
     · rfl
-    · exact (hxy (congrArg Subtype.val h)).elim
-    · exact (hxy.symm (congrArg Subtype.val h)).elim
+    · exact (hxy (congrArg val h)).elim
+    · exact (hxy.symm (congrArg val h)).elim
     · rfl
   have hc : Nat.card (S.graph.neighborSet s) ≤ Nat.card (Fin 2) := by
-    simpa only [degree, Nat.card_fin] using hbound
+    simpa only [degree, card_fin] using hbound
   have surj := (hinj.bijective_of_nat_card_le hc).2
   intro i hi
   obtain ⟨j, hj⟩ := surj ⟨i, hi⟩
   fin_cases j
-  · exact Or.inl (congrArg Subtype.val hj).symm
-  · exact Or.inr (congrArg Subtype.val hj).symm
+  · exact Or.inl (congrArg val hj).symm
+  · exact Or.inr (congrArg val hj).symm
 
 /-- A contraction can be lifted on an induced copy of maximum degree two. -/
 theorem lift_degree_two_copy {G K S : FiniteGraph} {u v : Fin G.order}
@@ -738,9 +740,8 @@ theorem degree_two_universal {H : FiniteGraph} (hd : ∀ i, degree H i ≤ 2) :
     · obtain ⟨g⟩ := hc
       exact ⟨S, hS, ⟨g.comp e⟩⟩
 
-
 private noncomputable abbrev packGraph {V : Type*} [Fintype V] (G : SimpleGraph V) : FiniteGraph :=
-  ⟨Fintype.card V, G.comap (Fintype.equivFin V).symm⟩
+  ⟨Fintype.card V, G.comap (equivFin V).symm⟩
 
 private def CliqueProjection (G H : FiniteGraph) (f : Fin G.order → Fin H.order) : Prop :=
   Function.Surjective f ∧
@@ -769,7 +770,7 @@ private theorem exists_contraction_of_edge {G : FiniteGraph} {u v : Fin G.order}
       rintro a ⟨hne, _⟩
       exact hne rfl }
   let K := packGraph L
-  let E : V ≃ Fin K.order := Fintype.equivFin V
+  let E : V ≃ Fin K.order := equivFin V
   let collapse : Fin G.order → Fin K.order := fun w => E (q w)
   let lift : Fin K.order → Fin G.order := fun a => (E.symm a).val
   have hsec (a : Fin K.order) : collapse (lift a) = a := by
@@ -790,7 +791,7 @@ private theorem exists_contraction_of_edge {G : FiniteGraph} {u v : Fin G.order}
     rw [show E.symm a ≠ E.symm b ↔ a ≠ b from not_congr E.symm.injective.eq_iff]
     simp only [eq_iff]
   have hlt : K.order < G.order := by
-    have hi : Function.Injective (fun x : V => x.val) := Subtype.val_injective
+    have hi : Function.Injective (fun x : V => x.val) := val_injective
     have hns : ¬ Function.Surjective (fun x : V => x.val) := by
       intro hs
       obtain ⟨w, hw⟩ := hs v
@@ -808,15 +809,15 @@ private theorem exists_contraction_of_edge {G : FiniteGraph} {u v : Fin G.order}
       simp
     · rw [hqv, show q b = ⟨b, hb⟩ from dif_neg hb]
       simp [hb, Ne.symm hb]
-      exact ⟨fun h => (congrArg Subtype.val h).symm, fun h => Subtype.ext h.symm⟩
+      exact ⟨fun h => (congrArg val h).symm, fun h => Subtype.ext h.symm⟩
   · by_cases hb : b = v
     · subst b
       rw [hqv, show q a = ⟨a, ha⟩ from dif_neg ha]
       simp [ha]
-      exact ⟨congrArg Subtype.val, fun h => by cases h; rfl⟩
+      exact ⟨congrArg val, fun h => by cases h; rfl⟩
     · rw [show q a = ⟨a, ha⟩ from dif_neg ha, show q b = ⟨b, hb⟩ from dif_neg hb]
       simp [ha, hb]
-      exact ⟨congrArg Subtype.val, fun h => by cases h; rfl⟩
+      exact ⟨congrArg val, fun h => by cases h; rfl⟩
 
 /-- A fiber of a clique projection can be shortened by one contraction. -/
 private theorem shorten_clique_projection {G H : FiniteGraph} {f : Fin G.order → Fin H.order}
@@ -868,7 +869,7 @@ private theorem induced_minor_of_clique_projection {G H : FiniteGraph}
   | h n ih =>
     intro J hn g hg
     by_cases hi : Function.Injective g
-    · let e : Fin J.order ≃ Fin H.order := Equiv.ofBijective g ⟨hi, hg.1⟩
+    · let e : Fin J.order ≃ Fin H.order := ofBijective g ⟨hi, hg.1⟩
       have he (a : Fin H.order) : g (e.symm a) = a := e.apply_symm_apply a
       have hcopy : H.graph ↪g J.graph := by
         refine ⟨e.symm.toEmbedding, ?_⟩
@@ -893,7 +894,6 @@ private theorem induced_minor_of_clique_projection {G H : FiniteGraph}
       obtain ⟨K, hlt, hK, g', hg'⟩ := shorten_clique_projection hg huv he
       have hlt' := hlt.trans_le hn.le
       exact (show IsInducedMinor H K from ih K.order hlt' K rfl g' hg').head (Or.inl ⟨u,v,hK⟩)
-
 
 private theorem claw_free_of_embedding {V W : Type*} {G : SimpleGraph V}
     {H : SimpleGraph W} (e : G ↪g H) (hH : ClawFree H) : ClawFree G := by
@@ -963,7 +963,7 @@ theorem exists_claw_free_induced_minor_host (H : FiniteGraph) :
     ∃ G : FiniteGraph, IsInducedMinor H G ∧ ClawFree G.graph := by
   classical
   let G := packGraph (portGraph H)
-  let E := Fintype.equivFin (Fin H.order × Fin H.order)
+  let E := equivFin (Fin H.order × Fin H.order)
   let f : Fin G.order → Fin H.order := fun a => (E.symm a).1
   have hp : CliqueProjection G H f := by
     refine ⟨fun a => ⟨E (a,a), ?_⟩, ?_, ?_⟩
@@ -994,7 +994,7 @@ theorem universal_degree_three_in_triangle {H : FiniteGraph} (hH : HasUniversalI
   obtain ⟨G, hG, hcf⟩ := exists_claw_free_induced_minor_host H
   obtain ⟨S, hS, ⟨e⟩⟩ := hH G hG
   have hfree := claw_free_of_subdivision hS (claw_free_of_embedding e hcf) u
-  let _ := Fintype.ofFinite (H.graph.neighborSet u)
+  let _ := ofFinite (H.graph.neighborSet u)
   have hu' : Fintype.card (H.graph.neighborSet u) = 3 := by
     simpa only [degree, Nat.card_eq_fintype_card] using hu
   let E := Fintype.equivFinOfCardEq hu'
@@ -1012,25 +1012,24 @@ theorem universal_degree_three_in_triangle {H : FiniteGraph} (hH : HasUniversalI
   · exact ⟨x.val, z.val, x.property, z.property, h⟩
   · exact ⟨y.val, z.val, y.property, z.property, h⟩
 
-
 private noncomputable def packGraphIso {V : Type*} [Fintype V] (G : SimpleGraph V) :
     (packGraph G).graph ≃g G :=
-  ⟨(Fintype.equivFin V).symm, fun {_ _} => Iff.rfl⟩
+  ⟨(equivFin V).symm, fun {_ _} => Iff.rfl⟩
 
 /-- Choosing vertices of a line graph is equivalent to choosing edges of its source graph. -/
 theorem line_graph_induced_copy_from_edges {V W : Type*} [Finite V]
     {G : SimpleGraph V} {S : SimpleGraph W} (e : S ↪g G.lineGraph) :
     ∃ F : FiniteGraph, Nonempty (SimpleGraph.Copy F.graph G) ∧ Nonempty (S ≃g F.graph.lineGraph) := by
   classical
-  let _ := Fintype.ofFinite V
-  let A : Set (Sym2 V) := Set.range (fun w : W => (e w).val)
-  let J : SimpleGraph V := SimpleGraph.fromEdgeSet A
+  let _ := ofFinite V
+  let A : Set (Sym2 V) := range (fun w : W => (e w).val)
+  let J : SimpleGraph V := fromEdgeSet A
   have hsubset : A ⊆ G.edgeSet := by
     rintro _ ⟨w, rfl⟩
     exact (e w).property
   have hJ : J.edgeSet = A := by
     ext a
-    rw [SimpleGraph.edgeSet_fromEdgeSet]
+    rw [edgeSet_fromEdgeSet]
     exact ⟨fun h => h.1, fun ha => ⟨ha, G.not_isDiag_of_mem_edgeSet (hsubset ha)⟩⟩
   let f : W → J.edgeSet := fun w => ⟨(e w).val, hJ.symm ▸ (show (e w).val ∈ A from ⟨w,rfl⟩)⟩
   have hinj : Function.Injective f := fun a b h =>
@@ -1040,7 +1039,7 @@ theorem line_graph_induced_copy_from_edges {V W : Type*} [Finite V]
     have ha' : a ∈ A := hJ ▸ ha
     obtain ⟨w, hw⟩ := ha'
     exact ⟨w, Subtype.ext hw⟩
-  let E := Equiv.ofBijective f ⟨hinj, hsurj⟩
+  let E := ofBijective f ⟨hinj, hsurj⟩
   have hE : S ≃g J.lineGraph := by
     refine ⟨E, ?_⟩
     intro a b
@@ -1051,7 +1050,7 @@ theorem line_graph_induced_copy_from_edges {V W : Type*} [Finite V]
       fun h => Subtype.ext (congrArg (fun t : J.edgeSet => t.val) h),
       fun h => Subtype.ext (congrArg (fun t : G.edgeSet => t.val) h)⟩) Iff.rfl
   let F := packGraph J
-  have jle : J ≤ G := SimpleGraph.edgeSet_subset_edgeSet.1 (hJ.symm ▸ hsubset)
+  have jle : J ≤ G := edgeSet_subset_edgeSet.1 (hJ.symm ▸ hsubset)
   have hCopy : SimpleGraph.Copy F.graph G :=
     ⟨⟨(packGraphIso J), fun h => jle ((packGraphIso J).map_adj_iff.2 h)⟩, (packGraphIso J).injective⟩
   exact ⟨F, ⟨hCopy⟩, ⟨hE.trans (packGraphIso J).lineGraph.symm⟩⟩
@@ -1073,7 +1072,7 @@ theorem line_graph_two_endpoints_of_suppressible {G : FiniteGraph} {e a b : G.gr
   have huv : u ≠ v := fun h => disjoint u hua (h.symm ▸ hvb)
   have he : e.val = s(u,v) := (Sym2.mem_and_mem_iff huv).1 ⟨hue,hve⟩
   have hEdge : G.graph.Adj u v := by
-    rw [← SimpleGraph.mem_edgeSet, ← he]
+    rw [← mem_edgeSet, ← he]
     exact e.property
   have hnor (w : Fin G.order) (hw : G.graph.Adj u w) :
       w = v ∨ (w ∈ a.val ∧ w ≠ u) := by
@@ -1083,14 +1082,14 @@ theorem line_graph_two_endpoints_of_suppressible {G : FiniteGraph} {e a b : G.gr
     have hde : e ≠ d := by
       intro h
       have hw' : w ∈ e.val := by
-        rw [show e.val = s(u,w) from congrArg Subtype.val h]
-        exact Sym2.mem_mk_right _ _
-      rw [he, Sym2.mem_iff] at hw'
+        rw [show e.val = s(u,w) from congrArg val h]
+        exact mem_mk_right _ _
+      rw [he, mem_iff] at hw'
       exact hw'.elim (fun hwu => hw.ne hwu.symm) hwv
     have hda : d = a := ((hE _).1 (lineGraph_adj_iff_exists.2
-      ⟨hde, u, hue, Sym2.mem_mk_left _ _⟩)).resolve_right (fun hb =>
-        disjoint u hua (hb ▸ (show u ∈ d.val from Sym2.mem_mk_left _ _)))
-    exact Or.inr ⟨hda ▸ (show w ∈ d.val from Sym2.mem_mk_right _ _), hw.ne.symm⟩
+      ⟨hde, u, hue, mem_mk_left _ _⟩)).resolve_right (fun hb =>
+        disjoint u hua (hb ▸ (show u ∈ d.val from mem_mk_left _ _)))
+    exact Or.inr ⟨hda ▸ (show w ∈ d.val from mem_mk_right _ _), hw.ne.symm⟩
   have hnor' (w : Fin G.order) (hw : G.graph.Adj v w) :
       w = u ∨ (w ∈ b.val ∧ w ≠ v) := by
     by_cases hwu : w = u
@@ -1099,14 +1098,14 @@ theorem line_graph_two_endpoints_of_suppressible {G : FiniteGraph} {e a b : G.gr
     have hde : e ≠ d := by
       intro h
       have hw' : w ∈ e.val := by
-        rw [show e.val = s(v,w) from congrArg Subtype.val h]
-        exact Sym2.mem_mk_right _ _
-      rw [he, Sym2.mem_iff] at hw'
+        rw [show e.val = s(v,w) from congrArg val h]
+        exact mem_mk_right _ _
+      rw [he, mem_iff] at hw'
       exact hw'.elim hwu (fun hwv => hw.ne hwv.symm)
     have hdb : d = b := ((hE _).1 (lineGraph_adj_iff_exists.2
-      ⟨hde, v, hve, Sym2.mem_mk_left _ _⟩)).resolve_left (fun ha =>
-        disjoint v (ha ▸ (show v ∈ d.val from Sym2.mem_mk_left _ _)) hvb)
-    exact Or.inr ⟨hdb ▸ (show w ∈ d.val from Sym2.mem_mk_right _ _), hw.ne.symm⟩
+      ⟨hde, v, hve, mem_mk_left _ _⟩)).resolve_left (fun ha =>
+        disjoint v (ha ▸ (show v ∈ d.val from mem_mk_left _ _)) hvb)
+    exact Or.inr ⟨hdb ▸ (show w ∈ d.val from mem_mk_right _ _), hw.ne.symm⟩
   let x := Sym2.Mem.other hua
   let y := Sym2.Mem.other hvb
   have ha : a.val = s(u,x) := (Sym2.other_spec hua).symm
@@ -1127,7 +1126,7 @@ theorem line_graph_two_endpoints_of_suppressible {G : FiniteGraph} {e a b : G.gr
     refine ⟨fun hw => ?_, fun h => h.elim (fun h => h.symm ▸ hEdge) (fun h => h.symm ▸ hux)⟩
     rcases hnor w hw with h | ⟨hm, hn⟩
     · exact Or.inl h
-    · rw [ha, Sym2.mem_iff] at hm
+    · rw [ha, mem_iff] at hm
       exact Or.inr (hm.resolve_left hn)
   have hset_v : G.graph.neighborSet v = {u, y} := by
     ext w
@@ -1135,11 +1134,11 @@ theorem line_graph_two_endpoints_of_suppressible {G : FiniteGraph} {e a b : G.gr
     refine ⟨fun hw => ?_, fun h => h.elim (fun h => h.symm ▸ hEdge.symm) (fun h => h.symm ▸ hvy)⟩
     rcases hnor' w hw with h | ⟨hm, hn⟩
     · exact Or.inl h
-    · rw [hb, Sym2.mem_iff] at hm
+    · rw [hb, mem_iff] at hm
       exact Or.inr (hm.resolve_left hn)
   have card_pair {p q : Fin G.order} (h : p ≠ q) : Nat.card ({p,q} : Set (Fin G.order)) = 2 := by
     change ({p,q} : Set (Fin G.order)).ncard = 2
-    exact Set.ncard_pair h
+    exact ncard_pair h
   refine ⟨u,v,he,hEdge,?_,?_,?_⟩
   · rw [degree, hset_u]
     exact card_pair hxv.symm
@@ -1149,7 +1148,6 @@ theorem line_graph_two_endpoints_of_suppressible {G : FiniteGraph} {e a b : G.gr
     have hn₁ : w ≠ v := fun h => hw'.ne h.symm
     have hn₂ : w ≠ u := fun h => hw.ne h.symm
     exact disjoint w ((hnor w hw).resolve_left hn₁).1 ((hnor' w hw').resolve_left hn₂).1
-
 
 private theorem sym2_endpoints {V : Type*} (e : Sym2 V) : ∃ a b, e = s(a,b) :=
   e.inductionOn (fun a b => ⟨a,b,rfl⟩)
@@ -1185,7 +1183,7 @@ theorem line_edges_after_contraction {G K : FiniteGraph} {u v : Fin G.order}
       rw [hxy] at h
       exact h
     have hz : s(x,y) ≠ z.val := fun h => a.property (Subtype.ext (hxy.trans h))
-    rw [hxy, Sym2.map_mk, SimpleGraph.mem_edgeSet]
+    rw [hxy, map_mk, mem_edgeSet]
     exact (hAdj _ _).2 ⟨hnotz ha hz, x,y,rfl,rfl,ha⟩
   let m (a : {e : G.graph.edgeSet // e ≠ z}) : K.graph.edgeSet := ⟨_, hmem a⟩
   have outside_exists (a : {e : G.graph.edgeSet // e ≠ z}) :
@@ -1195,8 +1193,8 @@ theorem line_edges_after_contraction {G K : FiniteGraph} {u v : Fin G.order}
       have h := a.val.property
       rw [hxy] at h
       exact h
-    have hx : x ∈ a.val.val := hxy.symm ▸ Sym2.mem_mk_left x y
-    have hy : y ∈ a.val.val := hxy.symm ▸ Sym2.mem_mk_right x y
+    have hx : x ∈ a.val.val := hxy.symm ▸ mem_mk_left x y
+    have hy : y ∈ a.val.val := hxy.symm ▸ mem_mk_right x y
     by_cases hex : x = u ∨ x = v
     · by_cases hey : y = u ∨ y = v
       · rcases hex with hx' | hx' <;> rcases hey with hy' | hy'
@@ -1208,16 +1206,16 @@ theorem line_edges_after_contraction {G K : FiniteGraph} {u v : Fin G.order}
     · exact ⟨x,hx,fun h => hex (Or.inl h),fun h => hex (Or.inr h)⟩
   have hinj : Function.Injective m := by
     intro a b he
-    have he' : Sym2.map f a.val.val = Sym2.map f b.val.val := congrArg Subtype.val he
+    have he' : Sym2.map f a.val.val = Sym2.map f b.val.val := congrArg val he
     obtain ⟨x,hx,hxu,hxv⟩ := outside_exists a
-    have hxf : f x ∈ Sym2.map f b.val.val := he' ▸ Sym2.mem_map.2 ⟨x,hx,rfl⟩
-    obtain ⟨y,hy,hyf⟩ := Sym2.mem_map.1 hxf
+    have hxf : f x ∈ Sym2.map f b.val.val := he' ▸ mem_map.2 ⟨x,hx,rfl⟩
+    obtain ⟨y,hy,hyf⟩ := mem_map.1 hxf
     have hyx := outside hxu hxv hyf.symm
     have hx' : x ∈ b.val.val := hyx ▸ hy
-    obtain ⟨r,hr⟩ := Sym2.mem_iff_exists.1 hx
-    obtain ⟨s,hs⟩ := Sym2.mem_iff_exists.1 hx'
+    obtain ⟨r,hr⟩ := mem_iff_exists.1 hx
+    obtain ⟨s,hs⟩ := mem_iff_exists.1 hx'
     have hfrs : f r = f s := by
-      rw [hr, hs, Sym2.map_mk, Sym2.map_mk, Sym2.eq_iff] at he'
+      rw [hr, hs, map_mk, map_mk, Sym2.eq_iff] at he'
       exact he'.elim And.right (fun h => h.2.trans h.1)
     have hrs : r = s := by
       have hrx : G.graph.Adj r x := by
@@ -1244,7 +1242,7 @@ theorem line_edges_after_contraction {G K : FiniteGraph} {u v : Fin G.order}
     let b : G.graph.edgeSet := ⟨s(x,y),hxy⟩
     have hbz : b ≠ z := by
       intro he
-      have ht := Sym2.eq_iff.1 (show s(x,y) = s(u,v) from congrArg Subtype.val he)
+      have ht := Sym2.eq_iff.1 (show s(x,y) = s(u,v) from congrArg val he)
       apply hne
       rcases ht with ⟨hr,hs⟩ | ⟨hr,hs⟩
       · exact hx.symm.trans ((congrArg f hr).trans (hfuv.trans ((congrArg f hs).symm.trans hy)))
@@ -1252,7 +1250,7 @@ theorem line_edges_after_contraction {G K : FiniteGraph} {u v : Fin G.order}
     exact ⟨⟨b,hbz⟩, Subtype.ext (by
       change s(f x,f y) = a.val
       rw [hij,hx,hy])⟩
-  let E := Equiv.ofBijective m ⟨hinj,hsurj⟩
+  let E := ofBijective m ⟨hinj,hsurj⟩
   refine ⟨z,rfl,E,?_⟩
   intro a b
   rw [lineGraph_adj_iff_exists]
@@ -1261,34 +1259,33 @@ theorem line_edges_after_contraction {G K : FiniteGraph} {u v : Fin G.order}
   · rintro ⟨hne,x,hxa,hxb⟩
     have hne' : a ≠ b := fun he => hne (congrArg m he)
     have hnab : a.val ≠ b.val := fun he => hne' (Subtype.ext he)
-    obtain ⟨i,hi,hif⟩ := Sym2.mem_map.1 hxa
-    obtain ⟨j,hj,hjf⟩ := Sym2.mem_map.1 hxb
+    obtain ⟨i,hi,hif⟩ := mem_map.1 hxa
+    obtain ⟨j,hj,hjf⟩ := mem_map.1 hxb
     refine ⟨hne',?_⟩
     have h := (hfiber i j).1 (hif.trans hjf.symm)
     rcases h with he | ⟨hiu,hjv⟩ | ⟨hiv,hju⟩
     · exact Or.inl (lineGraph_adj_iff_exists.2 ⟨hnab,i,hi,he.symm ▸ hj⟩)
-    · exact Or.inr ⟨lineGraph_adj_iff_exists.2 ⟨a.property,i,hi,hiu.symm ▸ Sym2.mem_mk_left u v⟩,
-        lineGraph_adj_iff_exists.2 ⟨b.property,j,hj,hjv.symm ▸ Sym2.mem_mk_right u v⟩⟩
-    · exact Or.inr ⟨lineGraph_adj_iff_exists.2 ⟨a.property,i,hi,hiv.symm ▸ Sym2.mem_mk_right u v⟩,
-        lineGraph_adj_iff_exists.2 ⟨b.property,j,hj,hju.symm ▸ Sym2.mem_mk_left u v⟩⟩
+    · exact Or.inr ⟨lineGraph_adj_iff_exists.2 ⟨a.property,i,hi,hiu.symm ▸ mem_mk_left u v⟩,
+        lineGraph_adj_iff_exists.2 ⟨b.property,j,hj,hjv.symm ▸ mem_mk_right u v⟩⟩
+    · exact Or.inr ⟨lineGraph_adj_iff_exists.2 ⟨a.property,i,hi,hiv.symm ▸ mem_mk_right u v⟩,
+        lineGraph_adj_iff_exists.2 ⟨b.property,j,hj,hju.symm ▸ mem_mk_left u v⟩⟩
   · rintro ⟨hne,ha | ⟨ha,hb⟩⟩
     · obtain ⟨_,i,h₁,h₂⟩ := lineGraph_adj_iff_exists.1 ha
-      exact ⟨fun he => hne (hinj he), f i, Sym2.mem_map.2 ⟨i,h₁,rfl⟩,
-        Sym2.mem_map.2 ⟨i,h₂,rfl⟩⟩
+      exact ⟨fun he => hne (hinj he), f i, mem_map.2 ⟨i,h₁,rfl⟩,
+        mem_map.2 ⟨i,h₂,rfl⟩⟩
     · obtain ⟨_,i,h₁,hi⟩ := lineGraph_adj_iff_exists.1 ha
       obtain ⟨_,j,h₂,hj⟩ := lineGraph_adj_iff_exists.1 hb
       have hf_eq : f i = f j := by
         change i ∈ s(u,v) at hi
         change j ∈ s(u,v) at hj
-        rw [Sym2.mem_iff] at hi hj
+        rw [mem_iff] at hi hj
         rcases hi with rfl | rfl <;> rcases hj with rfl | rfl
         · rfl
         · exact hfuv
         · exact hfuv.symm
         · rfl
-      exact ⟨fun he => hne (hinj he), f i, Sym2.mem_map.2 ⟨i,h₁,rfl⟩,
-        Sym2.mem_map.2 ⟨j,h₂,hf_eq.symm⟩⟩
-
+      exact ⟨fun he => hne (hinj he), f i, mem_map.2 ⟨i,h₁,rfl⟩,
+        mem_map.2 ⟨j,h₂,hf_eq.symm⟩⟩
 
 private theorem line_graph_suppressible_of_degree_two {G : FiniteGraph} {u v : Fin G.order}
     (huv : G.graph.Adj u v) (hu : degree G u = 2) (hv : degree G v = 2)
@@ -1311,17 +1308,17 @@ private theorem line_graph_suppressible_of_degree_two {G : FiniteGraph} {u v : F
   let b : G.graph.edgeSet := ⟨s(v,y.val),y.property⟩
   have hza : z ≠ a := by
     intro h
-    have he : s(u,v) = s(u,x.val) := congrArg Subtype.val h
+    have he : s(u,v) = s(u,x.val) := congrArg val h
     exact hxv ((Sym2.eq_iff.1 he).elim (fun h => h.2.symm)
       (fun h => h.1.symm.trans (h.2.symm)))
   have hzb : z ≠ b := by
     intro h
-    have he : s(u,v) = s(v,y.val) := congrArg Subtype.val h
+    have he : s(u,v) = s(v,y.val) := congrArg val h
     exact (Sym2.eq_iff.1 he).elim (fun h => huv.ne h.1) (fun h => hyu h.1.symm)
   have hd (w : Fin G.order) (ha : w ∈ a.val) (hb : w ∈ b.val) : False := by
     change w ∈ s(u,x.val) at ha
     change w ∈ s(v,y.val) at hb
-    rw [Sym2.mem_iff] at ha hb
+    rw [mem_iff] at ha hb
     rcases ha with h | h <;> rcases hb with h' | h'
     · exact huv.ne (h.symm.trans h')
     · exact hyu (h'.symm.trans h)
@@ -1329,9 +1326,9 @@ private theorem line_graph_suppressible_of_degree_two {G : FiniteGraph} {u v : F
     · exact hxy (h.symm.trans h')
   have hab : a ≠ b := by
     intro h
-    apply hd u (Sym2.mem_mk_left _ _)
+    apply hd u (mem_mk_left _ _)
     rw [← h]
-    exact Sym2.mem_mk_left _ _
+    exact mem_mk_left _ _
   refine ⟨z,a,b,rfl,hab,fun h => ?_,?_⟩
   · obtain ⟨_,w,hw,hw'⟩ := lineGraph_adj_iff_exists.1 h
     exact hd w hw hw'
@@ -1340,9 +1337,9 @@ private theorem line_graph_suppressible_of_degree_two {G : FiniteGraph} {u v : F
     · intro hw
       obtain ⟨hwz,i,hiZ,hiW⟩ := lineGraph_adj_iff_exists.1 hw
       change i ∈ s(u,v) at hiZ
-      rcases Sym2.mem_iff.1 hiZ with hiu | hiv
+      rcases mem_iff.1 hiZ with hiu | hiv
       · subst i
-        obtain ⟨t,ht⟩ := Sym2.mem_iff_exists.1 hiW
+        obtain ⟨t,ht⟩ := mem_iff_exists.1 hiW
         have htAdj : G.graph.Adj u t := by
           have hq := w.property
           rw [ht] at hq
@@ -1353,10 +1350,10 @@ private theorem line_graph_suppressible_of_degree_two {G : FiniteGraph} {u v : F
           apply Subtype.ext
           change s(u,v) = w.val
           rw [ht,h]
-        have eq : (⟨t, htAdj⟩ : Nu) = x := hxu _ (fun h => htv (congrArg Subtype.val h))
-        exact Or.inl (Subtype.ext (ht.trans (congrArg (fun p => s(u,p)) (congrArg Subtype.val eq))))
+        have eq : (⟨t, htAdj⟩ : Nu) = x := hxu _ (fun h => htv (congrArg val h))
+        exact Or.inl (Subtype.ext (ht.trans (congrArg (fun p => s(u,p)) (congrArg val eq))))
       · subst i
-        obtain ⟨t,ht⟩ := Sym2.mem_iff_exists.1 hiW
+        obtain ⟨t,ht⟩ := mem_iff_exists.1 hiW
         have htAdj : G.graph.Adj v t := by
           have hq := w.property
           rw [ht] at hq
@@ -1367,18 +1364,18 @@ private theorem line_graph_suppressible_of_degree_two {G : FiniteGraph} {u v : F
           apply Subtype.ext
           change s(u,v) = w.val
           rw [ht,h,Sym2.eq_swap]
-        have eq : (⟨t, htAdj⟩ : Nv) = y := hyv _ (fun h => htu (congrArg Subtype.val h))
-        exact Or.inr (Subtype.ext (ht.trans (congrArg (fun p => s(v,p)) (congrArg Subtype.val eq))))
+        have eq : (⟨t, htAdj⟩ : Nv) = y := hyv _ (fun h => htu (congrArg val h))
+        exact Or.inr (Subtype.ext (ht.trans (congrArg (fun p => s(v,p)) (congrArg val eq))))
     · rintro (rfl | rfl)
-      · exact lineGraph_adj_iff_exists.2 ⟨hza,u,Sym2.mem_mk_left _ _,Sym2.mem_mk_left _ _⟩
-      · exact lineGraph_adj_iff_exists.2 ⟨hzb,v,Sym2.mem_mk_right _ _,Sym2.mem_mk_left _ _⟩
+      · exact lineGraph_adj_iff_exists.2 ⟨hza,u,mem_mk_left _ _,mem_mk_left _ _⟩
+      · exact lineGraph_adj_iff_exists.2 ⟨hzb,v,mem_mk_right _ _,mem_mk_left _ _⟩
 
 private noncomputable abbrev linePack (G : FiniteGraph) : FiniteGraph :=
-  letI := Fintype.ofFinite G.graph.edgeSet
+  letI := ofFinite G.graph.edgeSet
   packGraph G.graph.lineGraph
 
 private noncomputable def linePackIso (G : FiniteGraph) : (linePack G).graph ≃g G.graph.lineGraph :=
-  letI := Fintype.ofFinite G.graph.edgeSet
+  letI := ofFinite G.graph.edgeSet
   packGraphIso G.graph.lineGraph
 
 private theorem line_suppression_of_degree_two_contraction {G K : FiniteGraph}
@@ -1433,7 +1430,6 @@ private theorem line_suppression_of_degree_two_contraction {G K : FiniteGraph}
       ← eG.map_adj_iff (v := lift b) (w := eG.symm z), hs, hs, eG.apply_symm_apply]
     exact and_congr hne Iff.rfl
 
-
 private theorem line_contraction_of_suppression {G S S' : FiniteGraph}
     (e : S.graph ≃g G.graph.lineGraph) (hs : Suppression S S') :
     ∃ K : FiniteGraph, DegreeTwoContraction G K ∧ Nonempty (S'.graph ≃g K.graph.lineGraph) := by
@@ -1455,20 +1451,20 @@ private theorem line_contraction_of_suppression {G S S' : FiniteGraph}
   have heq : z' = e z := Subtype.ext (hz'.trans hz.symm)
   subst z'
   have hf (i : Fin S'.order) : f i ≠ z := by
-    have hh : f i ∈ Set.range f := ⟨i,rfl⟩
+    have hh : f i ∈ range f := ⟨i,rfl⟩
     rwa [hrange] at hh
   let q (i : Fin S'.order) : {a : G.graph.edgeSet // a ≠ e z} :=
     ⟨e (f i),fun h => hf i (e.injective h)⟩
   have hi : Function.Injective q := fun i j h =>
-    f.injective (e.injective (congrArg Subtype.val h))
+    f.injective (e.injective (congrArg val h))
   have hsurj : Function.Surjective q := by
     intro a
     have hs' : e.symm a.val ≠ z :=
       fun h => a.property ((e.apply_symm_apply a.val).symm.trans (congrArg e h))
-    have hr : e.symm a.val ∈ Set.range f := by rw [hrange]; exact hs'
+    have hr : e.symm a.val ∈ range f := by rw [hrange]; exact hs'
     obtain ⟨i,hf⟩ := hr
     exact ⟨i,Subtype.ext ((congrArg e hf).trans (e.apply_symm_apply a.val))⟩
-  let iIso := (Equiv.ofBijective q ⟨hi,hsurj⟩).trans E
+  let iIso := (ofBijective q ⟨hi,hsurj⟩).trans E
   refine ⟨K,hStep,⟨⟨iIso,?_⟩⟩⟩
   intro i j
   change K.graph.lineGraph.Adj (E (q i)) (E (q j)) ↔ S'.graph.Adj i j
@@ -1515,7 +1511,6 @@ theorem line_graph_characterization (H : FiniteGraph) :
     have h' : IsSubdivision H (linePack F) := hS.tail (Or.inr ⟨(linePackIso T).trans i⟩)
     exact ⟨linePack F,h',⟨f.toLineGraphEmbedding.comp (linePackIso F).toEmbedding⟩⟩
 
-
 /-- An induced copy lifts through a suppression, subdividing at most one of its edges. -/
 private theorem lift_copy_through_suppression {G K S : FiniteGraph}
     (h : Suppression G K) (e : S.graph ↪g K.graph) :
@@ -1525,7 +1520,7 @@ private theorem lift_copy_through_suppression {G K S : FiniteGraph}
   let g (i : Fin S.order) : Fin G.order := f (e i)
   have hginj : Function.Injective g := f.injective.comp e.injective
   have hg (i : Fin S.order) : g i ≠ z := by
-    have hm : g i ∈ Set.range f := ⟨e i,rfl⟩
+    have hm : g i ∈ range f := ⟨e i,rfl⟩
     rwa [hrange] at hm
   have hS (i j : Fin S.order) : S.graph.Adj i j ↔
       i ≠ j ∧ (G.graph.Adj (g i) (g j) ∨ G.graph.Adj (g i) z ∧ G.graph.Adj (g j) z) := by
@@ -1546,7 +1541,7 @@ private theorem lift_copy_through_suppression {G K S : FiniteGraph}
     · rintro (⟨hi,hj⟩ | ⟨hi,hj⟩)
       · exact ⟨Or.inl hi,Or.inr hj⟩
       · exact ⟨Or.inr hi,Or.inl hj⟩
-  by_cases hboth : x ∈ Set.range g ∧ y ∈ Set.range g
+  by_cases hboth : x ∈ range g ∧ y ∈ range g
   · obtain ⟨⟨i,hi⟩,⟨j,hj⟩⟩ := hboth
     have hij : i ≠ j := fun h => hxy (hi.symm.trans ((congrArg g h).trans hj))
     have hadj : S.graph.Adj i j := (hS i j).2 ⟨hij,
@@ -1619,7 +1614,6 @@ theorem topological_minor_lifts_through_subdivision {G K H : FiniteGraph}
     · obtain ⟨e'⟩ := hi
       exact ⟨S,hS,⟨e'.symm.toEmbedding.comp e⟩⟩
 
-
 /-- Restrict a contraction to the full inverse image of an induced subgraph. -/
 theorem pullback_induced_copy_through_contraction {G K S : FiniteGraph}
     (hc : Contraction G K) (e : S.graph ↪g K.graph) :
@@ -1629,12 +1623,12 @@ theorem pullback_induced_copy_through_contraction {G K S : FiniteGraph}
   obtain ⟨u,v,huv,f,hf,hfiber,hAdj⟩ := hc
   let c := f u
   have hfv : f v = c := (hfiber v u).2 (Or.inr (Or.inr ⟨rfl,rfl⟩))
-  let A : Set (Fin G.order) := f ⁻¹' Set.range e
-  let _ := Fintype.ofFinite A
+  let A : Set (Fin G.order) := f ⁻¹' range e
+  let _ := ofFinite A
   let G' := packGraph (G.graph.induce A)
-  let E : A ≃ Fin G'.order := Fintype.equivFin A
+  let E : A ≃ Fin G'.order := equivFin A
   let go (a : Fin G'.order) : Fin G.order := (E.symm a).val
-  have hgo : Function.Injective go := Subtype.val_injective.comp E.symm.injective
+  have hgo : Function.Injective go := val_injective.comp E.symm.injective
   have hcopy : G'.graph ↪g G.graph := ⟨⟨go,hgo⟩,fun {_ _} => Iff.rfl⟩
   have hmap (a : Fin G'.order) : ∃ i, e i = f (go a) := (E.symm a).property
   choose p hp using hmap
@@ -1644,7 +1638,7 @@ theorem pullback_induced_copy_through_contraction {G K S : FiniteGraph}
   have lift (a : Fin G.order) (i : Fin S.order) (h : f a = e i) :
       ∃ b, go b = a ∧ p b = i := by
     let b := E ⟨a, ⟨i, h.symm⟩⟩
-    have hb : go b = a := congrArg Subtype.val (E.symm_apply_apply _)
+    have hb : go b = a := congrArg val (E.symm_apply_apply _)
     exact ⟨b,hb,e.injective ((hp b).trans (hb ▸ h))⟩
   have hsurj : Function.Surjective p := by
     intro i
@@ -1665,7 +1659,7 @@ theorem pullback_induced_copy_through_contraction {G K S : FiniteGraph}
       exact e.map_adj_iff.1 ((hAdj _ _).2
         ⟨fun h => hn (e.injective h), go a, go b,
           (hp a).symm.trans (congrArg e ha), (hp b).symm.trans (congrArg e hb), hab⟩)
-  by_cases hcenter : c ∈ Set.range e
+  by_cases hcenter : c ∈ range e
   · right
     obtain ⟨i,hi⟩ := hcenter
     obtain ⟨u',hu',_⟩ := lift u i hi.symm
@@ -1685,7 +1679,7 @@ theorem pullback_induced_copy_through_contraction {G K S : FiniteGraph}
       · exact hgo h
       · exact (hn a (congrArg f h.1)).elim
       · exact (hn a ((congrArg f h.1).trans hfv)).elim
-    let iso := Equiv.ofBijective p ⟨hpinj,hsurj⟩
+    let iso := ofBijective p ⟨hpinj,hsurj⟩
     have hiso (i : Fin S.order) : p (iso.symm i) = i := iso.apply_symm_apply i
     have hE : S.graph ↪g G'.graph := by
       refine ⟨iso.symm.toEmbedding,?_⟩
@@ -1739,7 +1733,6 @@ theorem main_of_shortening (hshort : ShortenSplit) : type_of% @OMA.S_mo_380218.m
   · rintro ⟨hd,htest⟩
     exact bounded_test_sufficient_of_shortening hshort hd htest
 
-
 theorem contraction_order {G S : FiniteGraph} (h : Contraction G S) :
     G.order = S.order + 1 := by
   classical
@@ -1762,60 +1755,10 @@ theorem contraction_order {G S : FiniteGraph} (h : Contraction G S) :
     · exact ⟨⟨x,h⟩,hx⟩
   have hcard : A.ncard = S.order := by
     change Nat.card A = S.order
-    rw [Nat.card_eq_of_bijective g ⟨hinj,hsurj⟩, Nat.card_fin]
+    rw [Nat.card_eq_of_bijective g ⟨hinj,hsurj⟩, card_fin]
   have hc := Set.ncard_compl_add_ncard ({v} : Set (Fin G.order))
-  rw [show ({v} : Set (Fin G.order))ᶜ = A from rfl, hcard, Set.ncard_singleton, Nat.card_fin] at hc
+  rw [show ({v} : Set (Fin G.order))ᶜ = A from rfl, hcard, Set.ncard_singleton, card_fin] at hc
   exact hc.symm
-
-/-- A subdivision retains one vertex for every original vertex, and all new
-vertices have degree two. -/
-theorem subdivision_has_branch_markers {H S : FiniteGraph} (hs : IsSubdivision H S) :
-    ∃ f : Fin H.order ↪ Fin S.order,
-      (∀ u, degree S (f u) = degree H u) ∧
-      ∀ v ∉ Set.range f, degree S v = 2 := by
-  induction hs using Relation.ReflTransGen.head_induction_on with
-  | refl =>
-    refine ⟨Function.Embedding.refl _,fun _ => rfl,?_⟩
-    intro v hv
-    exact (hv ⟨v,rfl⟩).elim
-  | @head G K step _ ih =>
-    obtain ⟨f,hf,hdeg⟩ := ih
-    rcases step with hs | he
-    · obtain ⟨z,x,y,hxy,hnxy,hz,e,hrange,hAdj⟩ := hs
-      refine ⟨f.trans e,fun u => ?_,?_⟩
-      · change degree G (e (f u)) = degree H u
-        rw [← (suppression_degree_eq hxy hnxy hz e hrange hAdj (f u)).1,hf]
-      · intro v hv
-        by_cases hvz : v = z
-        · subst v
-          have he : G.graph.neighborSet z = {x,y} := by
-            ext w
-            exact hz w
-          rw [degree,he]
-          change ({x,y} : Set (Fin G.order)).ncard = 2
-          exact Set.ncard_pair hxy
-        · have hr : v ∈ Set.range e := by rw [hrange]; exact hvz
-          obtain ⟨a,rfl⟩ := hr
-          have ha : a ∉ Set.range f := by
-            rintro ⟨u,rfl⟩
-            exact hv ⟨u,rfl⟩
-          rw [← (suppression_degree_eq hxy hnxy hz e hrange hAdj a).1, hdeg a ha]
-    · obtain ⟨e⟩ := he
-      refine ⟨f.trans e.symm.toEquiv.toEmbedding,fun u => ?_,?_⟩
-      · change degree G (e.symm (f u)) = degree H u
-        rw [← hf u]
-        exact le_antisymm
-          (by simpa only [e.apply_symm_apply] using degree_le_of_iso e (e.symm (f u)))
-          (degree_le_of_iso e.symm (f u))
-      · intro v hv
-        have hn : e v ∉ Set.range f := by
-          intro h
-          obtain ⟨u,hu⟩ := h
-          exact hv ⟨u,by change e.symm (f u) = v; rw [hu,e.symm_apply_apply]⟩
-        have heq : degree G v = degree K (e v) :=
-          le_antisymm (degree_le_of_iso e v)
-            (by simpa only [e.symm_apply_apply] using degree_le_of_iso e.symm (e v))
-        rw [heq,hdeg _ hn]
 
 /-- If all subdivision vertices lie at the split vertex or directly beside it,
 the original host is within the size bound of the target statement. -/
@@ -1823,15 +1766,15 @@ theorem order_bound_of_local_subdivision_vertices
     {H G S : FiniteGraph} (h : Contraction G S) (hd : ∀ u, degree H u ≤ 3)
     (f : Fin H.order ↪ Fin S.order) (p : Fin S.order)
     (hmark : ∀ u, degree S (f u) = degree H u)
-    (hnew : ∀ v ∉ Set.range f, degree S v = 2)
-    (hnear : ∀ v ∉ Set.range f, v = p ∨ S.graph.Adj p v) :
+    (hnew : ∀ v ∉ range f, degree S v = 2)
+    (hnear : ∀ v ∉ range f, v = p ∨ S.graph.Adj p v) :
     G.order ≤ H.order + 4 := by
   classical
-  let A := Set.range f
+  let A := range f
   have hmarkCard : A.ncard = H.order := by
-    rw [Set.ncard_range_of_injective f.injective,Nat.card_fin]
+    rw [Set.ncard_range_of_injective f.injective,card_fin]
   have htotal := Set.ncard_add_ncard_compl A
-  rw [hmarkCard,Nat.card_fin] at htotal
+  rw [hmarkCard,card_fin] at htotal
   suffices hextra : Aᶜ.ncard ≤ 3 by
     have hc := contraction_order h
     omega
@@ -1849,7 +1792,6 @@ theorem order_bound_of_local_subdivision_vertices
     have hcount := (Set.ncard_le_ncard hsubset).trans (Set.ncard_insert_le p (S.graph.neighborSet p))
     have hm : (S.graph.neighborSet p).ncard = 2 := hnew p hp
     linarith
-
 
 private def InTriangle (G : FiniteGraph) (v : Fin G.order) : Prop :=
   ∃ a b, G.graph.Adj v a ∧ G.graph.Adj v b ∧ G.graph.Adj a b
@@ -1874,69 +1816,6 @@ private theorem triangle_of_embedding {G H : FiniteGraph} (f : G.graph ↪g H.gr
   obtain ⟨a,b,ha,hb,hab⟩ := h
   exact ⟨f a,f b,f.map_adj_iff.2 ha,f.map_adj_iff.2 hb,f.map_adj_iff.2 hab⟩
 
-theorem subdivision_unmarked_vertices_avoid_triangles {H S : FiniteGraph}
-    (hs : IsSubdivision H S) :
-    ∃ f : Fin H.order ↪ Fin S.order,
-      (∀ u, degree S (f u) = degree H u) ∧
-      ∀ v ∉ Set.range f, degree S v = 2 ∧ ¬ InTriangle S v := by
-  induction hs using Relation.ReflTransGen.head_induction_on with
-  | refl =>
-    exact ⟨Function.Embedding.refl _,fun _ => rfl,
-      fun v hv => (hv ⟨v,rfl⟩).elim⟩
-  | @head G K step _ ih =>
-    obtain ⟨f, hf, hdeg⟩ := ih
-    rcases step with h | hi
-    · obtain ⟨z,x,y,hxy,hnxy,hz,e,hrange,hAdj⟩ := h
-      have hno := not_in_triangle_of_two_neighbors hnxy hz
-      have get (v : Fin G.order) (hv : v ≠ z) : ∃ a, e a = v := by
-        change v ∈ Set.range e
-        rw [hrange]
-        exact hv
-      refine ⟨f.trans e, fun u => ?_,?_⟩
-      · change degree G (e (f u)) = degree H u
-        rw [← (suppression_degree_eq hxy hnxy hz e hrange hAdj (f u)).1, hf]
-      · intro v hv
-        by_cases hvz : v = z
-        · subst v
-          refine ⟨?_,hno⟩
-          have he : G.graph.neighborSet z = {x,y} := by
-            ext w
-            exact hz w
-          rw [degree,he]
-          change ({x,y} : Set (Fin G.order)).ncard = 2
-          exact Set.ncard_pair hxy
-        · obtain ⟨i,rfl⟩ := get v hvz
-          have hn : i ∉ Set.range f := by
-            rintro ⟨j,rfl⟩
-            exact hv ⟨j,rfl⟩
-          have hQ := hdeg i hn
-          refine ⟨(suppression_degree_eq hxy hnxy hz e hrange hAdj i).1.symm.trans hQ.1,?_⟩
-          intro hT
-          apply hQ.2
-          obtain ⟨a,b,ha,hb,hab⟩ := hT
-          have haz : a ≠ z := fun he => hno ⟨e i,b,he ▸ ha.symm,he ▸ hab,hb⟩
-          have hbz : b ≠ z := fun he => hno ⟨e i,a,he ▸ hb.symm,he ▸ hab.symm,ha⟩
-          obtain ⟨j,hj⟩ := get a haz
-          obtain ⟨k,hk⟩ := get b hbz
-          have real_adj (a b : Fin K.order) (h : G.graph.Adj (e a) (e b)) :
-              K.graph.Adj a b := (hAdj a b).2 ⟨fun he => h.ne (congrArg e he),Or.inl h⟩
-          exact ⟨j,k,real_adj i j (hj.symm ▸ ha),real_adj i k (hk.symm ▸ hb),
-            real_adj j k (hj.symm ▸ hk.symm ▸ hab)⟩
-    · obtain ⟨e⟩ := hi
-      have heq (v : Fin G.order) : degree G v = degree K (e v) :=
-        le_antisymm (degree_le_of_iso e v)
-          (by simpa only [e.symm_apply_apply] using degree_le_of_iso e.symm (e v))
-      refine ⟨f.trans e.symm.toEquiv.toEmbedding,fun u => ?_,?_⟩
-      · change degree G (e.symm (f u)) = degree H u
-        rw [heq,e.apply_symm_apply,hf]
-      · intro v hv
-        have hn : e v ∉ Set.range f := by
-          rintro ⟨u,hu⟩
-          exact hv ⟨u,by change e.symm (f u) = v; rw [hu,e.symm_apply_apply]⟩
-        have hQ := hdeg _ hn
-        exact ⟨(heq v).trans hQ.1,
-          fun hT => hQ.2 (triangle_of_embedding e.toEmbedding hT)⟩
-
 private theorem two_nonadjacent_neighbors {G : FiniteGraph} {v : Fin G.order}
     (hd : degree G v = 2) (ht : ¬ InTriangle G v) :
     ∃ a b, a ≠ b ∧ ¬ G.graph.Adj a b ∧ ∀ w, G.graph.Adj v w ↔ w = a ∨ w = b := by
@@ -1951,21 +1830,11 @@ private theorem two_nonadjacent_neighbors {G : FiniteGraph} {v : Fin G.order}
       rw [hcover]
       exact Set.mem_univ _
     rcases h with h | h
-    · exact Or.inl (congrArg Subtype.val h)
-    · exact Or.inr (congrArg Subtype.val h)
+    · exact Or.inl (congrArg val h)
+    · exact Or.inr (congrArg val h)
   · rintro (rfl | rfl)
     · exact a.property
     · exact b.property
-
-theorem subdivision_unmarked_vertices_suppressible {H S : FiniteGraph}
-    (hs : IsSubdivision H S) :
-    ∃ f : Fin H.order ↪ Fin S.order,
-      (∀ u, degree S (f u) = degree H u) ∧
-      ∀ v ∉ Set.range f, ∃ a b,
-        a ≠ b ∧ ¬ S.graph.Adj a b ∧ ∀ w, S.graph.Adj v w ↔ w = a ∨ w = b := by
-  obtain ⟨f,hf,h⟩ := subdivision_unmarked_vertices_avoid_triangles hs
-  exact ⟨f,hf,fun v hv => two_nonadjacent_neighbors (h v hv).1 (h v hv).2⟩
-
 
 private def spliceAdj {V : Type*} (R : V → V → Prop) (z : V) (a b : V) : Prop :=
   a ≠ b ∧ (R a b ∨ R a z ∧ R b z)
@@ -1994,17 +1863,17 @@ private def spliceGraph {V : Type*} (G : SimpleGraph V) (z : V) :
     exact h.1 rfl
 
 private noncomputable abbrev splicedFiniteGraph (G : FiniteGraph) (z : Fin G.order) : FiniteGraph :=
-  letI := Fintype.ofFinite {v : Fin G.order // v ≠ z}
+  letI := ofFinite {v : Fin G.order // v ≠ z}
   packGraph (spliceGraph G.graph z)
 
 theorem suppression_at (G : FiniteGraph) (z x y : Fin G.order) (hxy : x ≠ y)
     (hnxy : ¬ G.graph.Adj x y) (hz : ∀ w, G.graph.Adj z w ↔ w = x ∨ w = y) :
     Suppression G (splicedFiniteGraph G z) := by
   classical
-  let _ := Fintype.ofFinite {v : Fin G.order // v ≠ z}
-  let E := Fintype.equivFin {v : Fin G.order // v ≠ z}
+  let _ := ofFinite {v : Fin G.order // v ≠ z}
+  let E := equivFin {v : Fin G.order // v ≠ z}
   let f : Fin (splicedFiniteGraph G z).order ↪ Fin G.order :=
-    ⟨fun a => (E.symm a).val,Subtype.val_injective.comp E.symm.injective⟩
+    ⟨fun a => (E.symm a).val,val_injective.comp E.symm.injective⟩
   refine ⟨z,x,y,hxy,hnxy,hz,f,?_,?_⟩
   · ext w
     constructor
@@ -2019,7 +1888,6 @@ theorem suppression_at (G : FiniteGraph) (z x y : Fin G.order) (hxy : x ≠ y)
       a ≠ b ∧ (G.graph.Adj (f a) (f b) ∨ G.graph.Adj (f a) z ∧ G.graph.Adj (f b) z)
     unfold spliceAdj
     exact and_congr (not_congr f.injective.eq_iff) Iff.rfl
-
 
 /-- A degree-two vertex away from a contracted edge can be suppressed on both
 sides of the contraction. -/
@@ -2100,12 +1968,12 @@ theorem prune_away_from_split {G S : FiniteGraph} {u v : Fin G.order}
     exact (hexact a b (ha.symm ▸ hx) (hb.symm ▸ hy)).2 h
   let P := {t : Fin G.order // t ≠ w}
   let Q := {t : Fin S.order // t ≠ z}
-  let _ := Fintype.ofFinite P
-  let _ := Fintype.ofFinite Q
+  let _ := ofFinite P
+  let _ := ofFinite Q
   let G' := splicedFiniteGraph G w
   let S' := splicedFiniteGraph S z
-  let EG : P ≃ Fin G'.order := Fintype.equivFin P
-  let ES : Q ≃ Fin S'.order := Fintype.equivFin Q
+  let EG : P ≃ Fin G'.order := equivFin P
+  let ES : Q ≃ Fin S'.order := equivFin Q
   let F (t : P) : Q := ⟨f t.val,fun h => t.property ((hunique _).1 h)⟩
   let φ (i : Fin G'.order) : Fin S'.order := ES (F (EG.symm i))
   have hφ : Function.Surjective φ := by
@@ -2118,18 +1986,18 @@ theorem prune_away_from_split {G S : FiniteGraph} {u v : Fin G.order}
     exact (congrArg ES (Subtype.ext ht)).trans (ES.apply_symm_apply k)
   let iu := EG ⟨u,hu⟩
   let iv := EG ⟨v,hv⟩
-  have hiu : (EG.symm iu).val = u := congrArg Subtype.val (EG.symm_apply_apply _)
-  have hiv : (EG.symm iv).val = v := congrArg Subtype.val (EG.symm_apply_apply _)
+  have hiu : (EG.symm iu).val = u := congrArg val (EG.symm_apply_apply _)
+  have hiv : (EG.symm iv).val = v := congrArg val (EG.symm_apply_apply _)
   refine ⟨G', suppression_at G w a b hab hnab hNbr, iu, iv, ?_, φ, hφ, ?_, ?_⟩
   · change spliceAdj G.graph.Adj w (EG.symm iu).val (EG.symm iv).val
     rw [hiu,hiv]
     exact ⟨huv.ne,Or.inl huv⟩
   · intro i j
     have hquot : φ i = φ j ↔ f (EG.symm i).val = f (EG.symm j).val :=
-      ⟨fun he => congrArg Subtype.val (ES.injective he),
+      ⟨fun he => congrArg val (ES.injective he),
         fun he => congrArg ES (Subtype.ext he)⟩
     have hi : Function.Injective (fun x => (EG.symm x).val) :=
-      Subtype.val_injective.comp EG.symm.injective
+      val_injective.comp EG.symm.injective
     rw [hquot,hfiber,← hiu,← hiv,hi.eq_iff,hi.eq_iff,hi.eq_iff,hi.eq_iff,hi.eq_iff]
   · intro i j
     let i' := ES.symm i
@@ -2137,7 +2005,7 @@ theorem prune_away_from_split {G S : FiniteGraph} {u v : Fin G.order}
     have lift (t : Fin G.order) (s : Q) (ht : f t = s.val) :
         ∃ r : Fin G'.order, (EG.symm r).val = t ∧ φ r = ES s := by
       have hw' : t ≠ w := fun he => s.property (ht.symm.trans ((congrArg f he).trans hw))
-      refine ⟨EG ⟨t,hw'⟩,congrArg Subtype.val (EG.symm_apply_apply _),?_⟩
+      refine ⟨EG ⟨t,hw'⟩,congrArg val (EG.symm_apply_apply _),?_⟩
       change ES (F (EG.symm (EG ⟨t,hw'⟩))) = ES s
       rw [EG.symm_apply_apply]
       exact congrArg ES (Subtype.ext ht)
@@ -2166,9 +2034,9 @@ theorem prune_away_from_split {G S : FiniteGraph} {u v : Fin G.order}
         exact ⟨fun he => hij (ha.symm.trans ((congrArg f he).trans hb)),
           Or.inr ⟨he₁ ▸ haa',he₂ ▸ hbb'⟩⟩
     · rintro ⟨hne,r,s,hr,hs,h⟩
-      have hr' : f (EG.symm r).val = i'.val := congrArg Subtype.val
+      have hr' : f (EG.symm r).val = i'.val := congrArg val
         (ES.injective (hr.trans (ES.apply_symm_apply i).symm))
-      have hs' : f (EG.symm s).val = j'.val := congrArg Subtype.val
+      have hs' : f (EG.symm s).val = j'.val := congrArg val
         (ES.injective (hs.trans (ES.apply_symm_apply j).symm))
       refine ⟨fun he => hne (ES.symm.injective (Subtype.ext he)),?_⟩
       have hn : i'.val ≠ j'.val := fun he => hne (ES.symm.injective (Subtype.ext he))
@@ -2178,7 +2046,6 @@ theorem prune_away_from_split {G S : FiniteGraph} {u v : Fin G.order}
       · have h₁' := hnowrap _ _ (hr'.symm ▸ hw.symm ▸ i'.property) h₁
         have h₂' := hnowrap _ _ (hs'.symm ▸ hw.symm ▸ j'.property) h₂
         exact Or.inr ⟨hr' ▸ hw ▸ h₁',hs' ▸ hw ▸ h₂'⟩
-
 
 /-- For two suppressible vertices, if suppressing one creates a triangle at
 the other, the reverse order creates the corresponding triangle as well. -/
@@ -2246,7 +2113,6 @@ theorem triangle_after_splice_is_symmetric {G : FiniteGraph} {w z : Fin G.order}
     exact ⟨a,b,hwa.ne.symm,hwb.ne.symm,⟨hza.ne,Or.inl hza⟩,⟨hzb.ne,Or.inl hzb⟩,
       ⟨hab,Or.inr ⟨hwa.symm,hwb.symm⟩⟩⟩
 
-
 /-- The canonical splice graphs for the two orders are isomorphic by keeping
 the labels of all retained vertices. -/
 theorem splice_graphs_commute {V : Type*} (G : SimpleGraph V) {z w : V} (hzw : z ≠ w) :
@@ -2257,10 +2123,10 @@ theorem splice_graphs_commute {V : Type*} (G : SimpleGraph V) {z w : V} (hzw : z
   let B := {a : {v : V // v ≠ w} // a ≠ ⟨z,hzw⟩}
   let move (a : A) : B :=
     ⟨⟨a.val.val,fun h => a.property (Subtype.ext h)⟩,
-      fun h => a.val.property (congrArg Subtype.val h)⟩
+      fun h => a.val.property (congrArg val h)⟩
   let back (b : B) : A :=
     ⟨⟨b.val.val,fun h => b.property (Subtype.ext h)⟩,
-      fun h => b.val.property (congrArg Subtype.val h)⟩
+      fun h => b.val.property (congrArg val h)⟩
   let E : A ≃ B :=
     ⟨move,back,fun a => Subtype.ext (Subtype.ext rfl),fun b => Subtype.ext (Subtype.ext rfl)⟩
   have labelAdj {z w : V} (h : z ≠ w)
@@ -2272,7 +2138,7 @@ theorem splice_graphs_commute {V : Type*} (G : SimpleGraph V) {z w : V} (hzw : z
         spliceAdj G.Adj z a.val.val w ∧ spliceAdj G.Adj z b.val.val w)) ↔ _
     unfold spliceAdj
     have hne : a.val ≠ b.val ↔ a.val.val ≠ b.val.val :=
-      ⟨fun h he => h (Subtype.ext he), fun h he => h (congrArg Subtype.val he)⟩
+      ⟨fun h he => h (Subtype.ext he), fun h he => h (congrArg val he)⟩
     rw [hne]
   refine ⟨⟨E,?_⟩⟩
   intro a b
@@ -2282,23 +2148,22 @@ theorem splice_graphs_commute {V : Type*} (G : SimpleGraph V) {z w : V} (hzw : z
   exact (splice_adjacency_commutes (fun a b => G.adj_comm a b) a.val.property b.val.property
     (fun h => a.property (Subtype.ext h)) (fun h => b.property (Subtype.ext h))).symm
 
-
 /-- The graph obtained by suppressing a vertex is determined up to isomorphism. -/
 theorem labeling_after_suppression {G H : FiniteGraph} {z : Fin G.order}
-    (f : Fin H.order ↪ Fin G.order) (hr : Set.range f = {w | w ≠ z})
+    (f : Fin H.order ↪ Fin G.order) (hr : range f = {w | w ≠ z})
     (hAdj : ∀ a b, H.graph.Adj a b ↔
       a ≠ b ∧ (G.graph.Adj (f a) (f b) ∨ G.graph.Adj (f a) z ∧ G.graph.Adj (f b) z)) :
     ∃ e : H.graph ≃g spliceGraph G.graph z, ∀ a, (e a).val = f a := by
   let g (a : Fin H.order) : {w : Fin G.order // w ≠ z} := ⟨f a,by
-    have h : f a ∈ Set.range f := ⟨a,rfl⟩
+    have h : f a ∈ range f := ⟨a,rfl⟩
     rwa [hr] at h⟩
-  have hi : Function.Injective g := fun i j h => f.injective (congrArg Subtype.val h)
+  have hi : Function.Injective g := fun i j h => f.injective (congrArg val h)
   have hsurj : Function.Surjective g := by
     intro v
-    have hh : v.val ∈ Set.range f := by rw [hr]; exact v.property
+    have hh : v.val ∈ range f := by rw [hr]; exact v.property
     obtain ⟨a,ha⟩ := hh
     exact ⟨a,Subtype.ext ha⟩
-  let E := Equiv.ofBijective g ⟨hi,hsurj⟩
+  let E := ofBijective g ⟨hi,hsurj⟩
   refine ⟨⟨E,?_⟩,fun _ => rfl⟩
   intro a b
   change spliceAdj G.graph.Adj z (f a) (f b) ↔ H.graph.Adj a b
@@ -2312,13 +2177,13 @@ theorem splice_preserves_iso {V W : Type*} {G : SimpleGraph V} {K : SimpleGraph 
   let g (v : {v : V // v ≠ z}) : {w : W // w ≠ e z} :=
     ⟨e v.val,fun h => v.property (e.injective h)⟩
   have hi : Function.Injective g := fun a b h =>
-    Subtype.ext (e.injective (congrArg Subtype.val h))
+    Subtype.ext (e.injective (congrArg val h))
   have hsurj : Function.Surjective g := by
     intro y
     have hne : e.symm y.val ≠ z := fun h => y.property
       ((e.apply_symm_apply y.val).symm.trans (congrArg e h))
     exact ⟨⟨e.symm y.val,hne⟩,Subtype.ext (e.apply_symm_apply y.val)⟩
-  refine ⟨⟨Equiv.ofBijective g ⟨hi,hsurj⟩,?_⟩⟩
+  refine ⟨⟨ofBijective g ⟨hi,hsurj⟩,?_⟩⟩
   intro a b
   change spliceAdj K.Adj (e z) (e a.val) (e b.val) ↔
     spliceAdj G.Adj z a.val b.val
@@ -2326,14 +2191,13 @@ theorem splice_preserves_iso {V W : Type*} {G : SimpleGraph V} {K : SimpleGraph 
   exact and_congr (not_congr e.injective.eq_iff)
     (or_congr e.map_adj_iff (and_congr e.map_adj_iff e.map_adj_iff))
 
-
 /-- A valid sequence of suppressions can start with any of its unmarked
 vertices. The embedding marks the vertices retained at the end. -/
 def ReorderSubdivision : Prop :=
   ∀ H S : FiniteGraph, IsSubdivision H S →
     ∃ f : Fin H.order ↪ Fin S.order,
       (∀ u, degree S (f u) = degree H u) ∧
-      ∀ v ∉ Set.range f, degree S v = 2 ∧ ¬ InTriangle S v ∧
+      ∀ v ∉ range f, degree S v = 2 ∧ ¬ InTriangle S v ∧
         IsSubdivision H (splicedFiniteGraph S v)
 
 theorem shorten_split_of_reordering (hreorder : ReorderSubdivision) : ShortenSplit := by
@@ -2352,7 +2216,7 @@ theorem shorten_split_of_reordering (hreorder : ReorderSubdivision) : ShortenSpl
     obtain ⟨u,v,huv,f,hsurj,hfib,hadj⟩ := hc
     have hc : Contraction A B := ⟨u,v,huv,f,hsurj,hfib,hadj⟩
     let p := f u
-    by_cases hnear : ∀ z ∉ Set.range mark, z = p ∨ B.graph.Adj p z
+    by_cases hnear : ∀ z ∉ range mark, z = p ∨ B.graph.Adj p z
     · have hsized := order_bound_of_local_subdivision_vertices hc hd mark p hmark
           (fun z hz => (hv z hz).1) hnear
       exact ⟨A,B,hsized,hc,hs,.refl⟩
@@ -2369,10 +2233,9 @@ theorem shorten_split_of_reordering (hreorder : ReorderSubdivision) : ShortenSpl
 theorem main_of_reordering (hreorder : ReorderSubdivision) : type_of% @OMA.S_mo_380218.main :=
   main_of_shortening (shorten_split_of_reordering hreorder)
 
-
 private noncomputable def spliceIso (G : FiniteGraph) (z : Fin G.order) :
     (splicedFiniteGraph G z).graph ≃g spliceGraph G.graph z :=
-  letI := Fintype.ofFinite {v : Fin G.order // v ≠ z}
+  letI := ofFinite {v : Fin G.order // v ≠ z}
   packGraphIso (spliceGraph G.graph z)
 
 private theorem degree_after_splice {G : FiniteGraph} {z x y v : Fin G.order}
@@ -2381,14 +2244,14 @@ private theorem degree_after_splice {G : FiniteGraph} {z x y v : Fin G.order}
     degree (splicedFiniteGraph G z) ((spliceIso G z).symm ⟨v,hv⟩) = degree G v := by
   let e := spliceIso G z
   let f : Fin (splicedFiniteGraph G z).order ↪ Fin G.order :=
-    ⟨fun i => (e i).val,Subtype.val_injective.comp e.injective⟩
-  have hr : Set.range f = {w | w ≠ z} := by
+    ⟨fun i => (e i).val,val_injective.comp e.injective⟩
+  have hr : range f = {w | w ≠ z} := by
     ext w
     constructor
     · rintro ⟨i,rfl⟩
       exact (e i).property
     · intro hw
-      exact ⟨e.symm ⟨w,hw⟩,congrArg Subtype.val (e.apply_symm_apply _)⟩
+      exact ⟨e.symm ⟨w,hw⟩,congrArg val (e.apply_symm_apply _)⟩
   have hAdj (a b : Fin (splicedFiniteGraph G z).order) :
       (splicedFiniteGraph G z).graph.Adj a b ↔
         a ≠ b ∧ (G.graph.Adj (f a) (f b) ∨ G.graph.Adj (f a) z ∧ G.graph.Adj (f b) z) := by
@@ -2397,7 +2260,7 @@ private theorem degree_after_splice {G : FiniteGraph} {z x y v : Fin G.order}
     unfold spliceAdj
     exact and_congr (not_congr f.injective.eq_iff) Iff.rfl
   have ht := (suppression_degree_eq hxy hnxy hz f hr hAdj (e.symm ⟨v,hv⟩)).1
-  rw [show f (e.symm ⟨v,hv⟩) = v from congrArg Subtype.val (e.apply_symm_apply _)] at ht
+  rw [show f (e.symm ⟨v,hv⟩) = v from congrArg val (e.apply_symm_apply _)] at ht
   exact ht
 
 private theorem triangle_after_splice {G : FiniteGraph} {z v : Fin G.order} (hv : v ≠ z) :
@@ -2414,7 +2277,6 @@ private theorem triangle_after_splice {G : FiniteGraph} {z v : Fin G.order} (hv 
   · rintro ⟨a,b,ha,hb,hva,hvb,hab⟩
     exact ⟨e.symm ⟨a,ha⟩,e.symm ⟨b,hb⟩,e.symm.map_adj_iff.2 hva,
       e.symm.map_adj_iff.2 hvb,e.symm.map_adj_iff.2 hab⟩
-
 
 private theorem reorder_one_suppression {H G K : FiniteGraph} {z x y v : Fin G.order}
     (hxy : x ≠ y) (hnxy : ¬ G.graph.Adj x y)
@@ -2435,7 +2297,7 @@ private theorem reorder_one_suppression {H G K : FiniteGraph} {z x y v : Fin G.o
       exact hz w
     rw [degree, he]
     change ({x,y} : Set (Fin G.order)).ncard = 2
-    exact Set.ncard_pair hxy
+    exact ncard_pair hxy
   have hd : degree (splicedFiniteGraph G v) z' = 2 :=
     (degree_after_splice hpq hnpq hvNbr hv.symm).trans hzDeg
   have hno' : ¬ InTriangle (splicedFiniteGraph G v) z' := by
@@ -2480,7 +2342,7 @@ theorem subdivision_reorders : ReorderSubdivision := by
       obtain ⟨L,hL⟩ := labeling_after_suppression e hrange hAdj
       have hno := not_in_triangle_of_two_neighbors hnxy hz
       have get (v : Fin G.order) (hv : v ≠ z) : ∃ a, e a = v := by
-        change v ∈ Set.range e
+        change v ∈ range e
         rw [hrange]
         exact hv
       refine ⟨f.trans e,fun u => ?_,?_⟩
@@ -2495,9 +2357,9 @@ theorem subdivision_reorders : ReorderSubdivision := by
             exact hz w
           rw [degree,he]
           change ({x,y} : Set (Fin G.order)).ncard = 2
-          exact Set.ncard_pair hxy
+          exact ncard_pair hxy
         · obtain ⟨a,rfl⟩ := get v hvz
-          have hn : a ∉ Set.range f := by
+          have hn : a ∉ range f := by
             rintro ⟨j,rfl⟩
             exact hv ⟨j,rfl⟩
           obtain ⟨ha,hno',hHa⟩ := hbranch a hn
@@ -2526,14 +2388,13 @@ theorem subdivision_reorders : ReorderSubdivision := by
       · change degree G (e.symm (f u)) = degree H u
         rw [heq,e.apply_symm_apply,hf]
       · intro v hv
-        have hn : e v ∉ Set.range f := by
+        have hn : e v ∉ range f := by
           rintro ⟨u,hu⟩
           exact hv ⟨u,by change e.symm (f u) = v; rw [hu,e.symm_apply_apply]⟩
         obtain ⟨hd,hno,hprev⟩ := hbranch _ hn
         obtain ⟨L⟩ := splice_preserves_iso e v
         exact ⟨(heq v).trans hd,fun h => hno (triangle_of_embedding e.toEmbedding h),
           hprev.head (Or.inr ⟨(spliceIso G v).trans (L.trans (spliceIso K (e v)).symm)⟩)⟩
-
 
 end Mo380218Degree
 

@@ -1,7 +1,9 @@
 import OMAStatements.S_oeis_a273389
+open List (all_eq_true)
+open Nat (testBit_shiftRight)
+open Finset (Icc mem_Icc mem_range range sum_bij sum_congr)
 
 -- Problem: A273389: Number of active (ON, black) cells at stage 2^n-1 of the two-dimensional cellular automaton defined by Rule 662
--- Credit: @Qwer2077 (the owner of the agent is credited as the solver)
 -- Shortening note (changes to the file credited above): removed abs_le_abs_add_one, abs_le_abs_sub_one,
 -- getRow_stepRows, rowsAt_ne_nil, hist, hist_head, hist_getD, countSq11_18, checkEverything, check_everything_ok,
 -- hDown_of_hUp, hLeft_of_hUp, rectSum_sq11_18_eq and base_counts; rewrote cell_zero_outside, cell_neg_y, cell_abs,
@@ -129,10 +131,10 @@ private lemma testBit_stepRow (b n s x : ℕ) :
         (if x = 0 then b.testBit 1 else b.testBit (x - 1)).toNat +
         (n.testBit x).toNat + (s.testBit x).toNat)) := by
   have he : (b >>> 1).testBit x = b.testBit (x + 1) := by
-    rw [Nat.testBit_shiftRight, Nat.add_comm]
+    rw [testBit_shiftRight, Nat.add_comm]
   have hw : ((b <<< 1) ||| ((b >>> 1) &&& 1)).testBit x =
       if x = 0 then b.testBit 1 else b.testBit (x - 1) := by
-    rw [Nat.testBit_or, Nat.testBit_and, Nat.testBit_shiftLeft, Nat.testBit_shiftRight]
+    rw [Nat.testBit_or, Nat.testBit_and, Nat.testBit_shiftLeft, testBit_shiftRight]
     cases x with
     | zero => simp
     | succ k => simp [Nat.testBit_succ]
@@ -233,7 +235,7 @@ private lemma checkInt_sound {t : ℕ} (ht : 22 ≤ t)
   rw [cell_eq_rowsAt, cell_eq_rowsAt]
   have hny_lt : ny ∈ List.range (t - 22 + 1) := by
     rw [List.mem_range]; omega
-  have hrow := List.all_eq_true.mp h ny hny_lt
+  have hrow := all_eq_true.mp h ny hny_lt
   simp only [beq_iff_eq] at hrow
   have hkx : nx < t - 22 - ny + 1 := by omega
   have h1 : (getRow (rowsAt (t + 8)) ny % 2 ^ (t - 22 - ny + 1)).testBit nx =
@@ -255,7 +257,7 @@ private lemma checkUp_sound {t : ℕ}
   lift y to ℕ using hy0 with ny hny
   by_cases hyt : ny ≤ t
   · have hmem : ny ∈ List.range (t + 1) := by rw [List.mem_range]; omega
-    have hrow := List.all_eq_true.mp h ny hmem
+    have hrow := all_eq_true.mp h ny hmem
     have hge : ¬ (ny < 11) := by omega
     simp only [hge, ↓reduceIte, beq_iff_eq] at hrow
     have hcast : ((ny : ℤ) + 8) = ((ny + 8 : ℕ) : ℤ) := by push_cast; ring
@@ -282,7 +284,7 @@ private lemma checkVper_sound {t : ℕ} (ht : 28 ≤ t)
   have hcast : ((ny : ℤ) + 8) = ((ny + 8 : ℕ) : ℤ) := by push_cast; ring
   rw [hcast, cell_eq_rowsAt, cell_eq_rowsAt]
   have hmem : ny ∈ List.range (t - 28 + 1) := by rw [List.mem_range]; omega
-  have hrow := List.all_eq_true.mp h ny hmem
+  have hrow := all_eq_true.mp h ny hmem
   have hge : ¬ (ny < 10) := by omega
   simp only [hge, ↓reduceIte, beq_iff_eq] at hrow
   have hkx : nx < t - 28 - ny + 1 := by omega
@@ -301,7 +303,7 @@ private lemma checkDper_sound {t : ℕ}
   lift y to ℕ using (by omega) with ny hny
   by_cases hyt : ny ≤ t
   · have hmem : ny ∈ List.range (t + 1) := by rw [List.mem_range]; omega
-    have hrow := List.all_eq_true.mp h ny hmem
+    have hrow := all_eq_true.mp h ny hmem
     have hge : ¬ (ny < 10) := by omega
     simp only [hge, ↓reduceIte, beq_iff_eq] at hrow
     obtain ⟨k, rfl⟩ : ∃ k, nx = k + 10 := ⟨nx - 10, by omega⟩
@@ -309,10 +311,10 @@ private lemma checkDper_sound {t : ℕ}
     have hc2 : (ny : ℤ) + 8 = ((ny + 8 : ℕ) : ℤ) := by push_cast; ring
     rw [hc1, hc2, cell_eq_rowsAt, cell_eq_rowsAt]
     have h1 : (getRow (rowsAt t) ny).testBit (k + 18) = (getRow (rowsAt t) ny >>> 18).testBit k := by
-      rw [Nat.testBit_shiftRight, Nat.add_comm 18 k]
+      rw [testBit_shiftRight, Nat.add_comm 18 k]
     have h2 : (getRow (rowsAt t) (ny + 8)).testBit (k + 10) =
         (getRow (rowsAt t) (ny + 8) >>> 10).testBit k := by
-      rw [Nat.testBit_shiftRight, Nat.add_comm 10 k]
+      rw [testBit_shiftRight, Nat.add_comm 10 k]
     rw [h1, h2, hrow]
   · have h1 : c t ((nx : ℤ) + 8) (ny : ℤ) = false := by
       apply cell_zero_outside
@@ -495,63 +497,63 @@ private lemma ind_neg_y (t : ℕ) (x y : ℤ) : ind t x (-y) = ind t x y := by
   simp [ind, cell_neg_y]
 
 private lemma sum_range_shift_eq_Icc (t : ℕ) (f : ℤ → ℕ) :
-    (∑ i ∈ Finset.range (2 * t + 1), f ((i : ℤ) - (t : ℤ))) =
-      ∑ x ∈ Finset.Icc (-(t : ℤ)) (t : ℤ), f x := by
-  refine Finset.sum_bij (fun i _ => (i : ℤ) - (t : ℤ)) ?_ ?_ ?_ ?_
+    (∑ i ∈ range (2 * t + 1), f ((i : ℤ) - (t : ℤ))) =
+      ∑ x ∈ Icc (-(t : ℤ)) (t : ℤ), f x := by
+  refine sum_bij (fun i _ => (i : ℤ) - (t : ℤ)) ?_ ?_ ?_ ?_
   · intro i hi
-    rw [Finset.mem_range] at hi
-    rw [Finset.mem_Icc]
+    rw [mem_range] at hi
+    rw [mem_Icc]
     omega
   · intro i1 _ i2 _ h
     omega
   · intro x hx
-    rw [Finset.mem_Icc] at hx
-    exact ⟨(x + t).toNat, by rw [Finset.mem_range]; omega, by omega⟩
+    rw [mem_Icc] at hx
+    exact ⟨(x + t).toNat, by rw [mem_range]; omega, by omega⟩
   · intro _ _; rfl
 
 private lemma onCount_eq_rectSum (t : ℕ) :
-    onCount 662 t = rectSum t (Finset.Icc (-(t : ℤ)) (t : ℤ)) (Finset.Icc (-(t : ℤ)) (t : ℤ)) := by
+    onCount 662 t = rectSum t (Icc (-(t : ℤ)) (t : ℤ)) (Icc (-(t : ℤ)) (t : ℤ)) := by
   unfold onCount rectSum ind c
   rw [sum_range_shift_eq_Icc t (fun x =>
-    ∑ j ∈ Finset.range (2 * t + 1), if cell 662 t x ((j : ℤ) - (t : ℤ)) then 1 else 0)]
-  refine Finset.sum_congr rfl fun x _ => ?_
+    ∑ j ∈ range (2 * t + 1), if cell 662 t x ((j : ℤ) - (t : ℤ)) then 1 else 0)]
+  refine sum_congr rfl fun x _ => ?_
   exact sum_range_shift_eq_Icc t (fun y => if cell 662 t x y then 1 else 0)
 
-private lemma sum_Icc_split {a b d : ℤ} (hab : a ≤ b) (hbd : b < d) (f : ℤ → ℕ) :
-    ∑ x ∈ Finset.Icc a d, f x =
-      (∑ x ∈ Finset.Icc a b, f x) + ∑ x ∈ Finset.Icc (b + 1) d, f x := by
-  have hunion : Finset.Icc a d = Finset.Icc a b ∪ Finset.Icc (b + 1) d := by
-    ext x; simp only [Finset.mem_Icc, Finset.mem_union]; omega
-  have hdisj : Disjoint (Finset.Icc a b) (Finset.Icc (b + 1) d) := by
-    rw [Finset.disjoint_left]; intro x hx1 hx2; simp only [Finset.mem_Icc] at hx1 hx2; omega
+private lemma sum_Icc_split {a b d : ℤ} (hab : a ≤ b) (f : ℤ → ℕ) (hbd : b < d := by omega) :
+    ∑ x ∈ Icc a d, f x =
+      (∑ x ∈ Icc a b, f x) + ∑ x ∈ Icc (b + 1) d, f x := by
+  have hunion : Icc a d = Icc a b ∪ Icc (b + 1) d := by
+    ext x; simp only [mem_Icc, Finset.mem_union]; omega
+  have hdisj : Disjoint (Icc a b) (Icc (b + 1) d) := by
+    rw [Finset.disjoint_left]; intro x hx1 hx2; simp only [mem_Icc] at hx1 hx2; omega
   rw [hunion, Finset.sum_union hdisj]
 
 private lemma sum_Icc_shift (a b k : ℤ) (f : ℤ → ℕ) :
-    ∑ x ∈ Finset.Icc (a + k) (b + k), f x = ∑ x ∈ Finset.Icc a b, f (x + k) := by
-  refine Finset.sum_bij (fun x _ => x - k) ?_ ?_ ?_ ?_
-  · intro x hx; simp only [Finset.mem_Icc] at hx ⊢; omega
+    ∑ x ∈ Icc (a + k) (b + k), f x = ∑ x ∈ Icc a b, f (x + k) := by
+  refine sum_bij (fun x _ => x - k) ?_ ?_ ?_ ?_
+  · intro x hx; simp only [mem_Icc] at hx ⊢; omega
   · intro x1 _ x2 _ h; omega
-  · intro y hy; simp only [Finset.mem_Icc] at hy
-    exact ⟨y + k, by simp [Finset.mem_Icc]; omega, by ring⟩
+  · intro y hy; simp only [mem_Icc] at hy
+    exact ⟨y + k, by simp [mem_Icc]; omega, by ring⟩
   · intro x _; congr 1; ring
 
 private lemma sum_Icc_neg (a b : ℤ) (f : ℤ → ℕ) :
-    ∑ x ∈ Finset.Icc (-b) (-a), f x = ∑ x ∈ Finset.Icc a b, f (-x) := by
-  refine Finset.sum_bij (fun x _ => -x) ?_ ?_ ?_ ?_
-  · intro x hx; simp only [Finset.mem_Icc] at hx ⊢; omega
+    ∑ x ∈ Icc (-b) (-a), f x = ∑ x ∈ Icc a b, f (-x) := by
+  refine sum_bij (fun x _ => -x) ?_ ?_ ?_ ?_
+  · intro x hx; simp only [mem_Icc] at hx ⊢; omega
   · intro x1 _ x2 _ h; omega
-  · intro y hy; simp only [Finset.mem_Icc] at hy
-    exact ⟨-y, by simp [Finset.mem_Icc]; omega, by ring⟩
+  · intro y hy; simp only [mem_Icc] at hy
+    exact ⟨-y, by simp [mem_Icc]; omega, by ring⟩
   · intro x _; congr 1; ring
 
 private lemma rectSum_extend_x {t M : ℕ} (htM : t ≤ M) (Y : Finset ℤ) :
-    rectSum t (Finset.Icc (-(M : ℤ)) (M : ℤ)) Y = rectSum t (Finset.Icc (-(t : ℤ)) (t : ℤ)) Y := by
+    rectSum t (Icc (-(M : ℤ)) (M : ℤ)) Y = rectSum t (Icc (-(t : ℤ)) (t : ℤ)) Y := by
   unfold rectSum
   symm
   refine Finset.sum_subset ?_ ?_
-  · intro x hx; simp only [Finset.mem_Icc] at hx ⊢; omega
+  · intro x hx; simp only [mem_Icc] at hx ⊢; omega
   · intro x hxM hxt
-    simp only [Finset.mem_Icc] at hxM hxt
+    simp only [mem_Icc] at hxM hxt
     refine Finset.sum_eq_zero fun y _ => ind_zero_outside ?_
     have hy0 : 0 ≤ |y| := abs_nonneg y
     have hax : (t : ℤ) < |x| := by
@@ -560,41 +562,41 @@ private lemma rectSum_extend_x {t M : ℕ} (htM : t ≤ M) (Y : Finset ℤ) :
     omega
 
 private lemma rectSum_symm_y (t : ℕ) (X : Finset ℤ) (a b : ℤ) :
-    rectSum t X (Finset.Icc (-b) (-a)) = rectSum t X (Finset.Icc a b) := by
+    rectSum t X (Icc (-b) (-a)) = rectSum t X (Icc a b) := by
   unfold rectSum
-  refine Finset.sum_congr rfl fun x _ => ?_
+  refine sum_congr rfl fun x _ => ?_
   rw [sum_Icc_neg]
-  refine Finset.sum_congr rfl fun y _ => ind_neg_y t x y
+  refine sum_congr rfl fun y _ => ind_neg_y t x y
 
 private lemma rectSum_symm_x (t : ℕ) (a b : ℤ) (Y : Finset ℤ) :
-    rectSum t (Finset.Icc (-b) (-a)) Y = rectSum t (Finset.Icc a b) Y := by
+    rectSum t (Icc (-b) (-a)) Y = rectSum t (Icc a b) Y := by
   unfold rectSum
   rw [sum_Icc_neg]
-  refine Finset.sum_congr rfl fun x _ => Finset.sum_congr rfl fun y _ => ind_neg_x t x y
+  refine sum_congr rfl fun x _ => sum_congr rfl fun y _ => ind_neg_x t x y
 
 private lemma rectSum_step_up {t : ℕ} (ht : 63 ≤ t) :
-    rectSum (t + 8) (Finset.Icc (-((t + 8 : ℕ) : ℤ)) ((t + 8 : ℕ) : ℤ))
-      (Finset.Icc 19 ((t + 8 : ℕ) : ℤ)) =
-    rectSum t (Finset.Icc (-(t : ℤ)) (t : ℤ)) (Finset.Icc 11 (t : ℤ)) := by
+    rectSum (t + 8) (Icc (-((t + 8 : ℕ) : ℤ)) ((t + 8 : ℕ) : ℤ))
+      (Icc 19 ((t + 8 : ℕ) : ℤ)) =
+    rectSum t (Icc (-(t : ℤ)) (t : ℤ)) (Icc 11 (t : ℤ)) := by
   have hUp := (all_invariants t ht).2.1
-  have h1 : rectSum (t + 8) (Finset.Icc (-((t + 8 : ℕ) : ℤ)) ((t + 8 : ℕ) : ℤ))
-      (Finset.Icc 19 ((t + 8 : ℕ) : ℤ)) =
-      rectSum t (Finset.Icc (-((t + 8 : ℕ) : ℤ)) ((t + 8 : ℕ) : ℤ)) (Finset.Icc 11 (t : ℤ)) := by
+  have h1 : rectSum (t + 8) (Icc (-((t + 8 : ℕ) : ℤ)) ((t + 8 : ℕ) : ℤ))
+      (Icc 19 ((t + 8 : ℕ) : ℤ)) =
+      rectSum t (Icc (-((t + 8 : ℕ) : ℤ)) ((t + 8 : ℕ) : ℤ)) (Icc 11 (t : ℤ)) := by
     unfold rectSum
-    refine Finset.sum_congr rfl fun x _ => ?_
+    refine sum_congr rfl fun x _ => ?_
     have hshift := sum_Icc_shift 11 (t : ℤ) 8 (fun y => ind (t + 8) x y)
     have heq1 : (11 : ℤ) + 8 = 19 := by norm_num
     have heq2 : (t : ℤ) + 8 = ((t + 8 : ℕ) : ℤ) := by push_cast; ring
     rw [heq1, heq2] at hshift
     rw [hshift]
-    refine Finset.sum_congr rfl fun y hy => ?_
-    simp only [Finset.mem_Icc] at hy
+    refine sum_congr rfl fun y hy => ?_
+    simp only [mem_Icc] at hy
     simp only [ind, hUp x y hy.1]
   rw [h1, rectSum_extend_x (by omega)]
 
 private lemma rectSum_step_right {t : ℕ} (ht : 63 ≤ t) (Y : Finset ℤ) :
-    rectSum (t + 8) (Finset.Icc 19 ((t + 8 : ℕ) : ℤ)) Y =
-      rectSum t (Finset.Icc 11 (t : ℤ)) Y := by
+    rectSum (t + 8) (Icc 19 ((t + 8 : ℕ) : ℤ)) Y =
+      rectSum t (Icc 11 (t : ℤ)) Y := by
   have hUp := (all_invariants t ht).2.1
   unfold rectSum
   have hshift := sum_Icc_shift 11 (t : ℤ) 8 (fun x => ∑ y ∈ Y, ind (t + 8) x y)
@@ -602,8 +604,8 @@ private lemma rectSum_step_right {t : ℕ} (ht : 63 ≤ t) (Y : Finset ℤ) :
   have heq2 : (t : ℤ) + 8 = ((t + 8 : ℕ) : ℤ) := by push_cast; ring
   rw [heq1, heq2] at hshift
   rw [hshift]
-  refine Finset.sum_congr rfl fun x hx => Finset.sum_congr rfl fun y _ => ?_
-  simp only [Finset.mem_Icc] at hx
+  refine sum_congr rfl fun x hx => sum_congr rfl fun y _ => ?_
+  simp only [mem_Icc] at hx
   simp only [ind, hRight_of_hUp hUp x y hx.1]
 
 private lemma rectSum_step_int {t : ℕ} (ht : 63 ≤ t) {X Y : Finset ℤ}
@@ -611,148 +613,148 @@ private lemma rectSum_step_int {t : ℕ} (ht : 63 ≤ t) {X Y : Finset ℤ}
     rectSum (t + 8) X Y = rectSum t X Y := by
   have hInt := (all_invariants t ht).1
   unfold rectSum
-  refine Finset.sum_congr rfl fun x hx => Finset.sum_congr rfl fun y hy => ?_
+  refine sum_congr rfl fun x hx => sum_congr rfl fun y hy => ?_
   have hx' := hX x hx
   have hy' := hY y hy
   simp only [ind, hInt x y (by omega)]
 
-private lemma rectSum_union_y (t : ℕ) (X : Finset ℤ) {a b d : ℤ} (hab : a ≤ b) (hbd : b < d) :
-    rectSum t X (Finset.Icc a d) =
-      rectSum t X (Finset.Icc a b) + rectSum t X (Finset.Icc (b + 1) d) := by
+private lemma rectSum_union_y (t : ℕ) (X : Finset ℤ) {a b d : ℤ} (hab : a ≤ b := by omega) (hbd : b < d := by omega) :
+    rectSum t X (Icc a d) =
+      rectSum t X (Icc a b) + rectSum t X (Icc (b + 1) d) := by
   unfold rectSum
   rw [← Finset.sum_add_distrib]
-  exact Finset.sum_congr rfl fun x _ => sum_Icc_split hab hbd (fun y => ind t x y)
+  exact sum_congr rfl fun x _ => sum_Icc_split hab (fun y => ind t x y) hbd
 
-private lemma rectSum_union_x (t : ℕ) {a b d : ℤ} (hab : a ≤ b) (hbd : b < d) (Y : Finset ℤ) :
-    rectSum t (Finset.Icc a d) Y =
-      rectSum t (Finset.Icc a b) Y + rectSum t (Finset.Icc (b + 1) d) Y := by
+private lemma rectSum_union_x (t : ℕ) {a b d : ℤ} (Y : Finset ℤ) (hab : a ≤ b := by omega) (hbd : b < d := by omega) :
+    rectSum t (Icc a d) Y =
+      rectSum t (Icc a b) Y + rectSum t (Icc (b + 1) d) Y := by
   unfold rectSum
-  exact sum_Icc_split hab hbd (fun x => ∑ y ∈ Y, ind t x y)
+  exact sum_Icc_split hab (fun x => ∑ y ∈ Y, ind t x y) hbd
 
 private lemma onCount_step8 {t : ℕ} (ht : 63 ≤ t) :
     onCount 662 (t + 8) = onCount 662 t +
-      2 * rectSum t (Finset.Icc (-(t : ℤ)) (t : ℤ)) (Finset.Icc 11 18) +
-      2 * rectSum t (Finset.Icc 11 18) (Finset.Icc (-18) 18) := by
+      2 * rectSum t (Icc (-(t : ℤ)) (t : ℤ)) (Icc 11 18) +
+      2 * rectSum t (Icc 11 18) (Icc (-18) 18) := by
   rw [onCount_eq_rectSum (t + 8), onCount_eq_rectSum t]
   set M : ℤ := ((t + 8 : ℕ) : ℤ)
   set T : ℤ := (t : ℤ)
-  have hyM1 := rectSum_union_y (t + 8) (Finset.Icc (-M) M) (a := -M) (b := -19) (d := M) (by omega) (by omega)
-  have hyM2 := rectSum_union_y (t + 8) (Finset.Icc (-M) M) (a := -18) (b := 18) (d := M) (by omega) (by omega)
-  have hxM1 := rectSum_union_x (t + 8) (a := -M) (b := -19) (d := M) (by omega) (by omega) (Finset.Icc (-18) 18)
-  have hxM2 := rectSum_union_x (t + 8) (a := -18) (b := 18) (d := M) (by omega) (by omega) (Finset.Icc (-18) 18)
-  have htop : rectSum (t + 8) (Finset.Icc (-M) M) (Finset.Icc 19 M) =
-      rectSum t (Finset.Icc (-T) T) (Finset.Icc 11 T) := rectSum_step_up ht
-  have hbot : rectSum (t + 8) (Finset.Icc (-M) M) (Finset.Icc (-M) (-19)) =
-      rectSum t (Finset.Icc (-T) T) (Finset.Icc 11 T) := by
+  have hyM1 := rectSum_union_y (t + 8) (Icc (-M) M) (a := -M) (b := -19) (d := M)
+  have hyM2 := rectSum_union_y (t + 8) (Icc (-M) M) (a := -18) (b := 18) (d := M)
+  have hxM1 := rectSum_union_x (t + 8) (a := -M) (b := -19) (d := M) (Icc (-18) 18)
+  have hxM2 := rectSum_union_x (t + 8) (a := -18) (b := 18) (d := M) (Icc (-18) 18)
+  have htop : rectSum (t + 8) (Icc (-M) M) (Icc 19 M) =
+      rectSum t (Icc (-T) T) (Icc 11 T) := rectSum_step_up ht
+  have hbot : rectSum (t + 8) (Icc (-M) M) (Icc (-M) (-19)) =
+      rectSum t (Icc (-T) T) (Icc 11 T) := by
     rw [rectSum_symm_y, htop]
-  have hright : rectSum (t + 8) (Finset.Icc 19 M) (Finset.Icc (-18) 18) =
-      rectSum t (Finset.Icc 11 T) (Finset.Icc (-18) 18) := rectSum_step_right ht _
-  have hleft : rectSum (t + 8) (Finset.Icc (-M) (-19)) (Finset.Icc (-18) 18) =
-      rectSum t (Finset.Icc 11 T) (Finset.Icc (-18) 18) := by
+  have hright : rectSum (t + 8) (Icc 19 M) (Icc (-18) 18) =
+      rectSum t (Icc 11 T) (Icc (-18) 18) := rectSum_step_right ht _
+  have hleft : rectSum (t + 8) (Icc (-M) (-19)) (Icc (-18) 18) =
+      rectSum t (Icc 11 T) (Icc (-18) 18) := by
     rw [rectSum_symm_x, hright]
-  have hmid : rectSum (t + 8) (Finset.Icc (-18) 18) (Finset.Icc (-18) 18) =
-      rectSum t (Finset.Icc (-18) 18) (Finset.Icc (-18) 18) := by
+  have hmid : rectSum (t + 8) (Icc (-18) 18) (Icc (-18) 18) =
+      rectSum t (Icc (-18) 18) (Icc (-18) 18) := by
     apply rectSum_step_int ht
-    · intro x hx; simp only [Finset.mem_Icc] at hx; rw [abs_le]; omega
-    · intro y hy; simp only [Finset.mem_Icc] at hy; rw [abs_le]; omega
-  have hyT1 := rectSum_union_y t (Finset.Icc (-T) T) (a := -T) (b := -19) (d := T) (by omega) (by omega)
-  have hyT2 := rectSum_union_y t (Finset.Icc (-T) T) (a := -18) (b := 18) (d := T) (by omega) (by omega)
-  have hxT1 := rectSum_union_x t (a := -T) (b := -19) (d := T) (by omega) (by omega) (Finset.Icc (-18) 18)
-  have hxT2 := rectSum_union_x t (a := -18) (b := 18) (d := T) (by omega) (by omega) (Finset.Icc (-18) 18)
-  have hyT_bot : rectSum t (Finset.Icc (-T) T) (Finset.Icc (-T) (-19)) =
-      rectSum t (Finset.Icc (-T) T) (Finset.Icc 19 T) := rectSum_symm_y t _ 19 T
-  have hxT_left : rectSum t (Finset.Icc (-T) (-19)) (Finset.Icc (-18) 18) =
-      rectSum t (Finset.Icc 19 T) (Finset.Icc (-18) 18) := rectSum_symm_x t 19 T _
-  have hsplit_y : rectSum t (Finset.Icc (-T) T) (Finset.Icc 11 T) =
-      rectSum t (Finset.Icc (-T) T) (Finset.Icc 11 18) +
-      rectSum t (Finset.Icc (-T) T) (Finset.Icc 19 T) :=
-    rectSum_union_y t _ (a := 11) (b := 18) (d := T) (by omega) (by omega)
-  have hsplit_x : rectSum t (Finset.Icc 11 T) (Finset.Icc (-18) 18) =
-      rectSum t (Finset.Icc 11 18) (Finset.Icc (-18) 18) +
-      rectSum t (Finset.Icc 19 T) (Finset.Icc (-18) 18) :=
-    rectSum_union_x t (a := 11) (b := 18) (d := T) (by omega) (by omega) _
+    · intro x hx; simp only [mem_Icc] at hx; rw [abs_le]; omega
+    · intro y hy; simp only [mem_Icc] at hy; rw [abs_le]; omega
+  have hyT1 := rectSum_union_y t (Icc (-T) T) (a := -T) (b := -19) (d := T)
+  have hyT2 := rectSum_union_y t (Icc (-T) T) (a := -18) (b := 18) (d := T)
+  have hxT1 := rectSum_union_x t (a := -T) (b := -19) (d := T) (Icc (-18) 18)
+  have hxT2 := rectSum_union_x t (a := -18) (b := 18) (d := T) (Icc (-18) 18)
+  have hyT_bot : rectSum t (Icc (-T) T) (Icc (-T) (-19)) =
+      rectSum t (Icc (-T) T) (Icc 19 T) := rectSum_symm_y t _ 19 T
+  have hxT_left : rectSum t (Icc (-T) (-19)) (Icc (-18) 18) =
+      rectSum t (Icc 19 T) (Icc (-18) 18) := rectSum_symm_x t 19 T _
+  have hsplit_y : rectSum t (Icc (-T) T) (Icc 11 T) =
+      rectSum t (Icc (-T) T) (Icc 11 18) +
+      rectSum t (Icc (-T) T) (Icc 19 T) :=
+    rectSum_union_y t _ (a := 11) (b := 18) (d := T)
+  have hsplit_x : rectSum t (Icc 11 T) (Icc (-18) 18) =
+      rectSum t (Icc 11 18) (Icc (-18) 18) +
+      rectSum t (Icc 19 T) (Icc (-18) 18) :=
+    rectSum_union_x t (a := 11) (b := 18) (d := T) _
   norm_num at hyM1 hyM2 hxM1 hxM2 hyT1 hyT2 hxT1 hxT2
   linarith
 
 private lemma strip_step8 {t : ℕ} (ht : 63 ≤ t) :
-    rectSum (t + 8) (Finset.Icc (-((t + 8 : ℕ) : ℤ)) ((t + 8 : ℕ) : ℤ)) (Finset.Icc 11 18) =
-      rectSum t (Finset.Icc (-(t : ℤ)) (t : ℤ)) (Finset.Icc 11 18) +
-      2 * rectSum t (Finset.Icc 11 18) (Finset.Icc 11 18) := by
+    rectSum (t + 8) (Icc (-((t + 8 : ℕ) : ℤ)) ((t + 8 : ℕ) : ℤ)) (Icc 11 18) =
+      rectSum t (Icc (-(t : ℤ)) (t : ℤ)) (Icc 11 18) +
+      2 * rectSum t (Icc 11 18) (Icc 11 18) := by
   set M : ℤ := ((t + 8 : ℕ) : ℤ)
   set T : ℤ := (t : ℤ)
-  set Y := Finset.Icc (11 : ℤ) 18
-  have hxM1 := rectSum_union_x (t + 8) (a := -M) (b := -19) (d := M) (by omega) (by omega) Y
-  have hxM2 := rectSum_union_x (t + 8) (a := -18) (b := 18) (d := M) (by omega) (by omega) Y
-  have hxT1 := rectSum_union_x t (a := -T) (b := -19) (d := T) (by omega) (by omega) Y
-  have hxT2 := rectSum_union_x t (a := -18) (b := 18) (d := T) (by omega) (by omega) Y
-  have hright : rectSum (t + 8) (Finset.Icc 19 M) Y = rectSum t (Finset.Icc 11 T) Y :=
+  set Y := Icc (11 : ℤ) 18
+  have hxM1 := rectSum_union_x (t + 8) (a := -M) (b := -19) (d := M) Y
+  have hxM2 := rectSum_union_x (t + 8) (a := -18) (b := 18) (d := M) Y
+  have hxT1 := rectSum_union_x t (a := -T) (b := -19) (d := T) Y
+  have hxT2 := rectSum_union_x t (a := -18) (b := 18) (d := T) Y
+  have hright : rectSum (t + 8) (Icc 19 M) Y = rectSum t (Icc 11 T) Y :=
     rectSum_step_right ht Y
-  have hleft : rectSum (t + 8) (Finset.Icc (-M) (-19)) Y = rectSum t (Finset.Icc 11 T) Y := by
+  have hleft : rectSum (t + 8) (Icc (-M) (-19)) Y = rectSum t (Icc 11 T) Y := by
     rw [rectSum_symm_x, hright]
-  have hmid : rectSum (t + 8) (Finset.Icc (-18) 18) Y = rectSum t (Finset.Icc (-18) 18) Y := by
+  have hmid : rectSum (t + 8) (Icc (-18) 18) Y = rectSum t (Icc (-18) 18) Y := by
     apply rectSum_step_int ht
-    · intro x hx; simp only [Finset.mem_Icc] at hx; rw [abs_le]; omega
-    · intro y hy; simp only [Y, Finset.mem_Icc] at hy; rw [abs_le]; omega
-  have hxT_left : rectSum t (Finset.Icc (-T) (-19)) Y = rectSum t (Finset.Icc 19 T) Y :=
+    · intro x hx; simp only [mem_Icc] at hx; rw [abs_le]; omega
+    · intro y hy; simp only [Y, mem_Icc] at hy; rw [abs_le]; omega
+  have hxT_left : rectSum t (Icc (-T) (-19)) Y = rectSum t (Icc 19 T) Y :=
     rectSum_symm_x t 19 T Y
-  have hsplit_x : rectSum t (Finset.Icc 11 T) Y =
-      rectSum t (Finset.Icc 11 18) Y + rectSum t (Finset.Icc 19 T) Y :=
-    rectSum_union_x t (a := 11) (b := 18) (d := T) (by omega) (by omega) Y
+  have hsplit_x : rectSum t (Icc 11 T) Y =
+      rectSum t (Icc 11 18) Y + rectSum t (Icc 19 T) Y :=
+    rectSum_union_x t (a := 11) (b := 18) (d := T) Y
   norm_num at hxM1 hxM2 hxT1 hxT2
   linarith
 
 private lemma onCount_second_diff {t : ℕ} (ht : 63 ≤ t) :
     onCount 662 (t + 16) + onCount 662 t =
-      2 * onCount 662 (t + 8) + 4 * rectSum t (Finset.Icc 11 18) (Finset.Icc 11 18) := by
+      2 * onCount 662 (t + 8) + 4 * rectSum t (Icc 11 18) (Icc 11 18) := by
   have h1 := onCount_step8 ht
   have h2 := onCount_step8 (t := t + 8) (by omega)
   have hstrip := strip_step8 ht
-  have hbox : rectSum (t + 8) (Finset.Icc 11 18) (Finset.Icc (-18) 18) =
-      rectSum t (Finset.Icc 11 18) (Finset.Icc (-18) 18) := by
+  have hbox : rectSum (t + 8) (Icc 11 18) (Icc (-18) 18) =
+      rectSum t (Icc 11 18) (Icc (-18) 18) := by
     apply rectSum_step_int ht
-    · intro x hx; simp only [Finset.mem_Icc] at hx; rw [abs_le]; omega
-    · intro y hy; simp only [Finset.mem_Icc] at hy; rw [abs_le]; omega
+    · intro x hx; simp only [mem_Icc] at hx; rw [abs_le]; omega
+    · intro y hy; simp only [mem_Icc] at hy; rw [abs_le]; omega
   have h16 : t + 8 + 8 = t + 16 := by omega
   rw [h16] at h2
   linarith
 
 private lemma sq_const (m : ℕ) :
-    rectSum (8 * m + 63) (Finset.Icc 11 18) (Finset.Icc 11 18) =
-      rectSum 63 (Finset.Icc 11 18) (Finset.Icc 11 18) := by
+    rectSum (8 * m + 63) (Icc 11 18) (Icc 11 18) =
+      rectSum 63 (Icc 11 18) (Icc 11 18) := by
   induction m with
   | zero => rfl
   | succ m ih =>
     rw [← ih, show 8 * (m + 1) + 63 = 8 * m + 63 + 8 by ring]
-    apply rectSum_step_int (by omega) <;> intro x hx <;> simp only [Finset.mem_Icc] at hx <;> rw [abs_le] <;> omega
+    apply rectSum_step_int (by omega) <;> intro x hx <;> simp only [mem_Icc] at hx <;> rw [abs_le] <;> omega
 
 -- Connect countBits / countQuad / countSq11_18 to onCount / rectSum
 -- Note: countSq11_18 and rectSum_sq11_18_eq are gone; only countBits / countQuad are connected below.
 private lemma countBits_eq_sum (r m : ℕ) :
-    countBits r m = ∑ k ∈ Finset.range m, if r.testBit k then 1 else 0 := by
+    countBits r m = ∑ k ∈ range m, if r.testBit k then 1 else 0 := by
   induction m with
   | zero => simp [countBits]
   | succ m ih => rw [countBits, Finset.sum_range_succ, ih]
 
 private lemma sum_Icc_even (t : ℕ) (f : ℤ → ℕ) (heven : ∀ x, f (-x) = f x) :
-    ∑ x ∈ Finset.Icc (-(t : ℤ)) (t : ℤ), f x =
-      f 0 + 2 * ∑ k ∈ Finset.range t, f ((k + 1 : ℕ) : ℤ) := by
+    ∑ x ∈ Icc (-(t : ℤ)) (t : ℤ), f x =
+      f 0 + 2 * ∑ k ∈ range t, f ((k + 1 : ℕ) : ℤ) := by
   cases t with
   | zero => simp
   | succ t =>
-    have h1 := sum_Icc_split (a := -((t + 1 : ℕ) : ℤ)) (b := -1) (d := ((t + 1 : ℕ) : ℤ)) (by omega) (by omega) f
-    have h2 := sum_Icc_split (a := (0 : ℤ)) (b := 0) (d := ((t + 1 : ℕ) : ℤ)) (by omega) (by omega) f
-    have hneg : ∑ x ∈ Finset.Icc (-((t + 1 : ℕ) : ℤ)) (-1), f x =
-        ∑ x ∈ Finset.Icc (1 : ℤ) ((t + 1 : ℕ) : ℤ), f x := by
+    have h1 := sum_Icc_split (a := -((t + 1 : ℕ) : ℤ)) (b := -1) (d := ((t + 1 : ℕ) : ℤ)) (by omega) f
+    have h2 := sum_Icc_split (a := (0 : ℤ)) (b := 0) (d := ((t + 1 : ℕ) : ℤ)) (by omega) f
+    have hneg : ∑ x ∈ Icc (-((t + 1 : ℕ) : ℤ)) (-1), f x =
+        ∑ x ∈ Icc (1 : ℤ) ((t + 1 : ℕ) : ℤ), f x := by
       rw [sum_Icc_neg]
-      exact Finset.sum_congr rfl fun x _ => heven x
-    have hpos : ∑ x ∈ Finset.Icc (1 : ℤ) ((t + 1 : ℕ) : ℤ), f x =
-        ∑ k ∈ Finset.range (t + 1), f ((k + 1 : ℕ) : ℤ) := by
-      refine Finset.sum_bij (fun x _ => (x - 1).toNat) ?_ ?_ ?_ ?_
-      · intro x hx; simp only [Finset.mem_Icc] at hx; rw [Finset.mem_range]; omega
-      · intro x1 hx1 x2 hx2 h; simp only [Finset.mem_Icc] at hx1 hx2; omega
-      · intro k hk; rw [Finset.mem_range] at hk
-        exact ⟨((k + 1 : ℕ) : ℤ), by simp [Finset.mem_Icc]; omega, by omega⟩
-      · intro x hx; simp only [Finset.mem_Icc] at hx; congr 1; omega
+      exact sum_congr rfl fun x _ => heven x
+    have hpos : ∑ x ∈ Icc (1 : ℤ) ((t + 1 : ℕ) : ℤ), f x =
+        ∑ k ∈ range (t + 1), f ((k + 1 : ℕ) : ℤ) := by
+      refine sum_bij (fun x _ => (x - 1).toNat) ?_ ?_ ?_ ?_
+      · intro x hx; simp only [mem_Icc] at hx; rw [mem_range]; omega
+      · intro x1 hx1 x2 hx2 h; simp only [mem_Icc] at hx1 hx2; omega
+      · intro k hk; rw [mem_range] at hk
+        exact ⟨((k + 1 : ℕ) : ℤ), by simp [mem_Icc]; omega, by omega⟩
+      · intro x hx; simp only [mem_Icc] at hx; congr 1; omega
     have hm0 : (-1 : ℤ) + 1 = 0 := by norm_num
     have hp1 : (0 : ℤ) + 1 = 1 := by norm_num
     rw [hm0] at h1
@@ -760,7 +762,7 @@ private lemma sum_Icc_even (t : ℕ) (f : ℤ → ℕ) (heven : ∀ x, f (-x) = 
     omega
 
 private lemma list_sum_map_range (n : ℕ) (f : ℕ → ℕ) :
-    ((List.range n).map f).sum = ∑ k ∈ Finset.range n, f k := by
+    ((List.range n).map f).sum = ∑ k ∈ range n, f k := by
   induction n with
   | zero => simp
   | succ n ih =>
@@ -772,10 +774,10 @@ private lemma onCount_eq_countQuad (t : ℕ) :
   rw [onCount_eq_rectSum]
   unfold rectSum
   rw [Finset.sum_comm]
-  rw [sum_Icc_even t (fun y => ∑ x ∈ Finset.Icc (-(t : ℤ)) (t : ℤ), ind t x y)
-    (fun y => Finset.sum_congr rfl fun x _ => ind_neg_y t x y)]
+  rw [sum_Icc_even t (fun y => ∑ x ∈ Icc (-(t : ℤ)) (t : ℤ), ind t x y)
+    (fun y => sum_congr rfl fun x _ => ind_neg_y t x y)]
   have hrow : ∀ y : ℕ,
-      (∑ x ∈ Finset.Icc (-(t : ℤ)) (t : ℤ), ind t x (y : ℤ)) =
+      (∑ x ∈ Icc (-(t : ℤ)) (t : ℤ), ind t x (y : ℤ)) =
         (if (getRow (rowsAt t) y).testBit 0 then 1 else 0) +
         2 * countBits (getRow (rowsAt t) y >>> 1) t := by
     intro y
@@ -786,15 +788,15 @@ private lemma onCount_eq_countQuad (t : ℕ) :
       rw [show (0 : ℤ) = ((0 : ℕ) : ℤ) from rfl, cell_eq_rowsAt t 0 y]
     rw [h0]
     congr 2
-    refine Finset.sum_congr rfl fun k _ => ?_
+    refine sum_congr rfl fun k _ => ?_
     simp only [ind]
-    rw [cell_eq_rowsAt t (k + 1) y, Nat.testBit_shiftRight, Nat.add_comm]
+    rw [cell_eq_rowsAt t (k + 1) y, testBit_shiftRight, Nat.add_comm]
   have hzero : (0 : ℤ) = ((0 : ℕ) : ℤ) := rfl
   rw [hzero, hrow 0]
   dsimp only [countQuad]
   rw [list_sum_map_range]
   congr 2
-  refine Finset.sum_congr rfl fun k _ => hrow (k + 1)
+  refine sum_congr rfl fun k _ => hrow (k + 1)
 
 private lemma onCount_8k_7 (m : ℕ) :
     onCount 662 (8 * m + 63) = 80 * m ^ 2 + 1276 * m + 5037 := by
@@ -802,7 +804,7 @@ private lemma onCount_8k_7 (m : ℕ) :
     refine ⟨?_, ?_, ?_⟩ <;> rw [onCount_eq_countQuad] <;> decide +kernel
   have hS := onCount_second_diff (t := 63) le_rfl
   simp only [Nat.reduceAdd, h3] at hS
-  replace hS : rectSum 63 (Finset.Icc 11 18) (Finset.Icc 11 18) = 40 := by linarith
+  replace hS : rectSum 63 (Icc 11 18) (Icc 11 18) = 40 := by linarith
   induction m using Nat.strong_induction_on with
   | h m ih =>
     match m with

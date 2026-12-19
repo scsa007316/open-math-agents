@@ -1,4 +1,7 @@
 import OMAStatements.S_oeis_a195806
+open Int (natCast_nonneg toNat_of_nonneg)
+open Nat (zero_lt_succ)
+open Finset (Icc card_univ disjoint_left mem_Icc mem_biUnion mem_image mem_product mem_union mem_univ sum_biUnion sum_congr sum_const sum_image sum_union univ)
 
 namespace OMA.P_oeis_a195806
 
@@ -92,24 +95,24 @@ private lemma card_interval_three (n : ℕ) (p q : ℤ) :
     ((n : ℤ) + 1 - span3 0 p q).toNat := by
   let lo : ℤ := max 0 (max (-p) (-q))
   let hi : ℤ := min (n : ℤ) (min ((n : ℤ) - p) ((n : ℤ) - q))
-  let S := Finset.Icc lo hi
+  let S := Icc lo hi
   have heq : Fintype.card {x : Fin (n + 1) //
       0 ≤ (x.val : ℤ) + p ∧ (x.val : ℤ) + p ≤ (n : ℤ) ∧
       0 ≤ (x.val : ℤ) + q ∧ (x.val : ℤ) + q ≤ (n : ℤ)} = S.card := by
     rw [← Fintype.card_coe S]
     refine Fintype.card_congr
-      { toFun := fun ⟨x, hx⟩ => ⟨(x.val : ℤ), Finset.mem_Icc.mpr (by
+      { toFun := fun ⟨x, hx⟩ => ⟨(x.val : ℤ), mem_Icc.mpr (by
           dsimp only [lo, hi]; omega)⟩
         invFun := fun ⟨z, hz⟩ =>
-          have hz' := Finset.mem_Icc.mp hz
+          have hz' := mem_Icc.mp hz
           have hz0 : 0 ≤ z := by dsimp only [lo] at hz'; omega
-          have hzn : (z.toNat : ℤ) = z := Int.toNat_of_nonneg hz0
+          have hzn : (z.toNat : ℤ) = z := toNat_of_nonneg hz0
           ⟨⟨z.toNat, by dsimp only [lo, hi] at hz'; omega⟩, by
             dsimp only [lo, hi] at hz' ⊢; omega⟩
         left_inv := fun ⟨⟨x, hx⟩, _⟩ => by ext; simp
         right_inv := fun ⟨z, hz⟩ => by
-          have hz' := Finset.mem_Icc.mp hz
-          ext; dsimp only; exact Int.toNat_of_nonneg (by dsimp only [lo] at hz'; omega) }
+          have hz' := mem_Icc.mp hz
+          ext; dsimp only; exact toNat_of_nonneg (by dsimp only [lo] at hz'; omega) }
   rw [heq, Int.card_Icc]
   congr 1
   dsimp only [lo, hi, span3]
@@ -187,7 +190,7 @@ private def buildTriArray5 {n : ℕ} (u v : ℤ)
     (g : FiberG n u v) (i : FiberI n u v) (k : FiberK n u v) (l : FiberL n u v) :
     TriArray5 n := fun ⟨(r, c), hcr⟩ =>
   match r.val, c.val with
-  | 0, 0 => ⟨0, Nat.zero_lt_succ n⟩
+  | 0, 0 => ⟨0, zero_lt_succ n⟩
   | 1, 0 => ⟨((i.1.val : ℤ) + v).toNat, by have := i.2; omega⟩
   | 1, 1 => ⟨((l.1.val : ℤ) + (-v)).toNat, by have := l.2; omega⟩
   | 2, 0 => ⟨((k.1.val : ℤ) + (-2 * u + v)).toNat, by have := k.2; omega⟩
@@ -197,12 +200,12 @@ private def buildTriArray5 {n : ℕ} (u v : ℤ)
   | 3, 1 => g.1
   | 3, 2 => ⟨((g.1.val : ℤ) + (-(u + v))).toNat, by have := g.2; omega⟩
   | 3, 3 => i.1
-  | 4, 0 => ⟨0, Nat.zero_lt_succ n⟩
+  | 4, 0 => ⟨0, zero_lt_succ n⟩
   | 4, 1 => ⟨((i.1.val : ℤ) + (-(u - v))).toNat, by have := i.2; omega⟩
   | 4, 2 => k.1
   | 4, 3 => l.1
-  | 4, 4 => ⟨0, Nat.zero_lt_succ n⟩
-  | _, _ => ⟨0, Nat.zero_lt_succ n⟩
+  | 4, 4 => ⟨0, zero_lt_succ n⟩
+  | _, _ => ⟨0, zero_lt_succ n⟩
 
 private lemma buildTriArray5_valid {n : ℕ} (u v : ℤ)
     (g : FiberG n u v) (i : FiberI n u v) (k : FiberK n u v) (l : FiberL n u v) :
@@ -213,14 +216,14 @@ private lemma buildTriArray5_valid {n : ℕ} (u v : ℤ)
   have hk := k.2
   have hl := l.2
   simp only [cell, buildTriArray5]
-  have e1 : ((((i.1.val : ℤ) + v).toNat : ℕ) : ℤ) = (i.1.val : ℤ) + v := Int.toNat_of_nonneg (by omega)
-  have e2 : ((((l.1.val : ℤ) + -v).toNat : ℕ) : ℤ) = (l.1.val : ℤ) + -v := Int.toNat_of_nonneg (by omega)
-  have e3 : ((((k.1.val : ℤ) + (-2 * u + v)).toNat : ℕ) : ℤ) = (k.1.val : ℤ) + (-2 * u + v) := Int.toNat_of_nonneg (by omega)
-  have e4 : ((((g.1.val : ℤ) + (u - 2 * v)).toNat : ℕ) : ℤ) = (g.1.val : ℤ) + (u - 2 * v) := Int.toNat_of_nonneg (by omega)
-  have e5 : ((((k.1.val : ℤ) + (2 * v - u)).toNat : ℕ) : ℤ) = (k.1.val : ℤ) + (2 * v - u) := Int.toNat_of_nonneg (by omega)
-  have e6 : ((((l.1.val : ℤ) + (u - v)).toNat : ℕ) : ℤ) = (l.1.val : ℤ) + (u - v) := Int.toNat_of_nonneg (by omega)
-  have e7 : ((((g.1.val : ℤ) + -(u + v)).toNat : ℕ) : ℤ) = (g.1.val : ℤ) + -(u + v) := Int.toNat_of_nonneg (by omega)
-  have e8 : ((((i.1.val : ℤ) + -(u - v)).toNat : ℕ) : ℤ) = (i.1.val : ℤ) + -(u - v) := Int.toNat_of_nonneg (by omega)
+  have e1 : ((((i.1.val : ℤ) + v).toNat : ℕ) : ℤ) = (i.1.val : ℤ) + v := toNat_of_nonneg (by omega)
+  have e2 : ((((l.1.val : ℤ) + -v).toNat : ℕ) : ℤ) = (l.1.val : ℤ) + -v := toNat_of_nonneg (by omega)
+  have e3 : ((((k.1.val : ℤ) + (-2 * u + v)).toNat : ℕ) : ℤ) = (k.1.val : ℤ) + (-2 * u + v) := toNat_of_nonneg (by omega)
+  have e4 : ((((g.1.val : ℤ) + (u - 2 * v)).toNat : ℕ) : ℤ) = (g.1.val : ℤ) + (u - 2 * v) := toNat_of_nonneg (by omega)
+  have e5 : ((((k.1.val : ℤ) + (2 * v - u)).toNat : ℕ) : ℤ) = (k.1.val : ℤ) + (2 * v - u) := toNat_of_nonneg (by omega)
+  have e6 : ((((l.1.val : ℤ) + (u - v)).toNat : ℕ) : ℤ) = (l.1.val : ℤ) + (u - v) := toNat_of_nonneg (by omega)
+  have e7 : ((((g.1.val : ℤ) + -(u + v)).toNat : ℕ) : ℤ) = (g.1.val : ℤ) + -(u + v) := toNat_of_nonneg (by omega)
+  have e8 : ((((i.1.val : ℤ) + -(u - v)).toNat : ℕ) : ℤ) = (i.1.val : ℤ) + -(u - v) := toNat_of_nonneg (by omega)
   simp only [true_and]
   repeat' constructor
   all_goals omega
@@ -303,9 +306,9 @@ private def triEquivParam (n : ℕ) :
   right_inv := fun ⟨⟨(u, v), hbox⟩, ⟨g, hg⟩, ⟨i, hi⟩, ⟨k, hk⟩, ⟨l, hl⟩⟩ => by
     dsimp only at hi
     have hu : (((((i.val : ℤ) + v).toNat : ℕ) : ℤ) - (((i.val : ℤ) + -(u - v)).toNat : ℤ)) = u := by
-      rw [Int.toNat_of_nonneg (by omega), Int.toNat_of_nonneg (by omega)]; ring
+      rw [toNat_of_nonneg (by omega), toNat_of_nonneg (by omega)]; ring
     have hv : (((((i.val : ℤ) + v).toNat : ℕ) : ℤ) - (i.val : ℤ)) = v := by
-      rw [Int.toNat_of_nonneg (by omega)]; ring
+      rw [toNat_of_nonneg (by omega)]; ring
     refine Sigma.ext (Subtype.ext (Prod.ext hu hv)) ?_
     exact fiber_heq (Subtype.ext (Prod.ext hu hv)) _ _ rfl rfl rfl rfl
 
@@ -314,17 +317,17 @@ private def term (n : ℕ) (u v : ℤ) : ℕ :=
 
 private lemma a195806_eq_box_sum (n : ℕ) :
     a195806 n =
-      ∑ p ∈ (Finset.Icc (-(n : ℤ)) (n : ℤ) ×ˢ Finset.Icc (-(n : ℤ)) (n : ℤ)),
+      ∑ p ∈ (Icc (-(n : ℤ)) (n : ℤ) ×ˢ Icc (-(n : ℤ)) (n : ℤ)),
         term n p.1 p.2 := by
   unfold a195806
-  let S : Finset (ℤ × ℤ) := Finset.Icc (-(n : ℤ)) (n : ℤ) ×ˢ Finset.Icc (-(n : ℤ)) (n : ℤ)
+  let S : Finset (ℤ × ℤ) := Icc (-(n : ℤ)) (n : ℤ) ×ˢ Icc (-(n : ℤ)) (n : ℤ)
   let hbox_eq : Box n ≃ S :=
-    { toFun := fun ⟨(u, v), h⟩ => ⟨(u, v), Finset.mem_product.mpr
-        ⟨Finset.mem_Icc.mpr ⟨h.1, h.2.1⟩, Finset.mem_Icc.mpr ⟨h.2.2.1, h.2.2.2⟩⟩⟩
+    { toFun := fun ⟨(u, v), h⟩ => ⟨(u, v), mem_product.mpr
+        ⟨mem_Icc.mpr ⟨h.1, h.2.1⟩, mem_Icc.mpr ⟨h.2.2.1, h.2.2.2⟩⟩⟩
       invFun := fun ⟨(u, v), h⟩ =>
-        have h' := Finset.mem_product.mp h
-        ⟨(u, v), ⟨(Finset.mem_Icc.mp h'.1).1, (Finset.mem_Icc.mp h'.1).2,
-          (Finset.mem_Icc.mp h'.2).1, (Finset.mem_Icc.mp h'.2).2⟩⟩
+        have h' := mem_product.mp h
+        ⟨(u, v), ⟨(mem_Icc.mp h'.1).1, (mem_Icc.mp h'.1).2,
+          (mem_Icc.mp h'.2).1, (mem_Icc.mp h'.2).2⟩⟩
       left_inv := fun ⟨(_, _), _⟩ => rfl
       right_inv := fun ⟨(_, _), _⟩ => rfl }
   let : Fintype (Box n) := Fintype.ofEquiv S hbox_eq.symm
@@ -354,13 +357,6 @@ private def d6 (i : Fin 12) (p : ℤ × ℤ) : ℤ × ℤ :=
   | ⟨9, _⟩ => (u, u - v)
   | ⟨10, _⟩ => (v - u, -u)
   | ⟨11, _⟩ => (u - v, u)
-
-private lemma s1_eq_of_perm {a b c x y z : ℤ}
-    (h : max (max |a| |b|) |c| = max (max |x| |y|) |z|) :
-    max (max |a| |b|) |c| = max (max |x| |y|) |z| := h
-
-private lemma max3_comm_12 (a b c : ℤ) : max (max a b) c = max (max b a) c := by
-  rw [max_comm a b]
 
 private lemma max3_rot (a b c : ℤ) : max (max a b) c = max (max b c) a := by
   rw [max_assoc, max_comm a]
@@ -445,19 +441,19 @@ private lemma ray2_s1_s2 (i : Fin 6) {v : ℤ} (hv : 0 ≤ v) :
     s1 (ray2 i v).1 (ray2 i v).2 = 2 * v ∧ s2 (ray2 i v).1 (ray2 i v).2 = 3 * v := by
   fin_cases i <;> simp only [ray2, s1, s2, abs_eq_max_neg] <;> omega
 
-private lemma wedge_s1_s2 {u v : ℤ} (hv : 0 < v) (huv : 2 * v < u) :
+private lemma wedge_s1_s2 {u v : ℤ} (hv : 0 < v := by omega) (huv : 2 * v < u := by omega) :
     s1 u v = u ∧ s2 u v = 2 * u - v := by
   simp only [s1, s2, abs_eq_max_neg]
   omega
 
 private def wedgeInt (n : ℕ) : Finset (ℕ × ℕ) :=
-  (Finset.Icc 1 (n / 3)).biUnion fun v =>
-    (Finset.Icc (2 * v + 1) ((n + v) / 2)).image fun u => (v, u)
+  (Icc 1 (n / 3)).biUnion fun v =>
+    (Icc (2 * v + 1) ((n + v) / 2)).image fun u => (v, u)
 
 private lemma mem_wedgeInt {n : ℕ} {p : ℕ × ℕ} :
     p ∈ wedgeInt n ↔ 1 ≤ p.1 ∧ 2 * p.1 < p.2 ∧ 2 * p.2 - p.1 ≤ n := by
   unfold wedgeInt
-  simp only [Finset.mem_biUnion, Finset.mem_Icc, Finset.mem_image]
+  simp only [mem_biUnion, mem_Icc, mem_image]
   constructor
   · rintro ⟨v, ⟨hv1, hv3⟩, u, ⟨hu1, hu2⟩, hEq⟩
     cases hEq
@@ -475,35 +471,35 @@ private lemma s2_le_iff {x y m : ℤ} :
 
 private def wedgeFormula (n : ℕ) : ℕ :=
   (n + 1) ^ 4
-  + 6 * ∑ u ∈ Finset.Icc 1 (n / 2), (n + 1 - u) ^ 2 * (n + 1 - 2 * u) ^ 2
-  + 6 * ∑ v ∈ Finset.Icc 1 (n / 3), (n + 1 - 2 * v) ^ 2 * (n + 1 - 3 * v) ^ 2
-  + 12 * ∑ v ∈ Finset.Icc 1 (n / 3),
-      ∑ u ∈ Finset.Icc (2 * v + 1) ((n + v) / 2),
+  + 6 * ∑ u ∈ Icc 1 (n / 2), (n + 1 - u) ^ 2 * (n + 1 - 2 * u) ^ 2
+  + 6 * ∑ v ∈ Icc 1 (n / 3), (n + 1 - 2 * v) ^ 2 * (n + 1 - 3 * v) ^ 2
+  + 12 * ∑ v ∈ Icc 1 (n / 3),
+      ∑ u ∈ Icc (2 * v + 1) ((n + v) / 2),
         (n + 1 - u) ^ 2 * (n + 1 + v - 2 * u) ^ 2
 
 private def S0_set : Finset (ℤ × ℤ) := {(0, 0)}
 
 private def S1_set (n : ℕ) : Finset (ℤ × ℤ) :=
-  (Finset.univ : Finset (Fin 6)).biUnion fun i =>
-    (Finset.Icc 1 (n / 2)).image fun (u : ℕ) => ray1 i (u : ℤ)
+  (univ : Finset (Fin 6)).biUnion fun i =>
+    (Icc 1 (n / 2)).image fun (u : ℕ) => ray1 i (u : ℤ)
 
 private def S2_set (n : ℕ) : Finset (ℤ × ℤ) :=
-  (Finset.univ : Finset (Fin 6)).biUnion fun i =>
-    (Finset.Icc 1 (n / 3)).image fun (v : ℕ) => ray2 i (v : ℤ)
+  (univ : Finset (Fin 6)).biUnion fun i =>
+    (Icc 1 (n / 3)).image fun (v : ℕ) => ray2 i (v : ℤ)
 
 private def S3_set (n : ℕ) : Finset (ℤ × ℤ) :=
-  (Finset.univ : Finset (Fin 12)).biUnion fun i =>
+  (univ : Finset (Fin 12)).biUnion fun i =>
     (wedgeInt n).image fun p => d6 i ((p.2 : ℤ), (p.1 : ℤ))
 
 private lemma mem_S1_set (n : ℕ) (p : ℤ × ℤ) :
     p ∈ S1_set n ↔
       s2 p.1 p.2 ≤ (n : ℤ) ∧ (p.1 = 0 ∨ p.2 = 0 ∨ p.1 = p.2) ∧ ¬(p.1 = 0 ∧ p.2 = 0) := by
   rcases p with ⟨x, y⟩
-  simp only [S1_set, Finset.mem_biUnion, Finset.mem_univ, true_and, Finset.mem_image]
+  simp only [S1_set, mem_biUnion, mem_univ, true_and, mem_image]
   constructor
   · rintro ⟨i, u, hu, hEq⟩
-    rw [Finset.mem_Icc] at hu
-    have hs := ray1_s1_s2 i (Int.natCast_nonneg u)
+    rw [mem_Icc] at hu
+    have hs := ray1_s1_s2 i (natCast_nonneg u)
     have hs2 : s2 x y = 2 * (u : ℤ) := by
       have h1 : (ray1 i (u : ℤ)).1 = x := congrArg Prod.fst hEq
       have h2 : (ray1 i (u : ℤ)).2 = y := congrArg Prod.snd hEq
@@ -514,24 +510,24 @@ private lemma mem_S1_set (n : ℕ) (p : ℤ × ℤ) :
     rw [s2_le_iff] at hs2
     rcases hline with hx0 | hy0 | hxy
     · by_cases hy : 0 < y
-      · exact ⟨2, y.toNat, Finset.mem_Icc.mpr ⟨by omega, by omega⟩, by simp [ray1]; omega⟩
-      · exact ⟨3, (-y).toNat, Finset.mem_Icc.mpr ⟨by omega, by omega⟩, by simp [ray1]; omega⟩
+      · exact ⟨2, y.toNat, mem_Icc.mpr ⟨by omega, by omega⟩, by simp [ray1]; omega⟩
+      · exact ⟨3, (-y).toNat, mem_Icc.mpr ⟨by omega, by omega⟩, by simp [ray1]; omega⟩
     · by_cases hx : 0 < x
-      · exact ⟨0, x.toNat, Finset.mem_Icc.mpr ⟨by omega, by omega⟩, by simp [ray1]; omega⟩
-      · exact ⟨1, (-x).toNat, Finset.mem_Icc.mpr ⟨by omega, by omega⟩, by simp [ray1]; omega⟩
+      · exact ⟨0, x.toNat, mem_Icc.mpr ⟨by omega, by omega⟩, by simp [ray1]; omega⟩
+      · exact ⟨1, (-x).toNat, mem_Icc.mpr ⟨by omega, by omega⟩, by simp [ray1]; omega⟩
     · by_cases hx : 0 < x
-      · exact ⟨4, x.toNat, Finset.mem_Icc.mpr ⟨by omega, by omega⟩, by simp [ray1]; omega⟩
-      · exact ⟨5, (-x).toNat, Finset.mem_Icc.mpr ⟨by omega, by omega⟩, by simp [ray1]; omega⟩
+      · exact ⟨4, x.toNat, mem_Icc.mpr ⟨by omega, by omega⟩, by simp [ray1]; omega⟩
+      · exact ⟨5, (-x).toNat, mem_Icc.mpr ⟨by omega, by omega⟩, by simp [ray1]; omega⟩
 
 private lemma mem_S2_set (n : ℕ) (p : ℤ × ℤ) :
     p ∈ S2_set n ↔
       s2 p.1 p.2 ≤ (n : ℤ) ∧ (p.1 = 2 * p.2 ∨ p.2 = 2 * p.1 ∨ p.1 = -p.2) ∧ ¬(p.1 = 0 ∧ p.2 = 0) := by
   rcases p with ⟨x, y⟩
-  simp only [S2_set, Finset.mem_biUnion, Finset.mem_univ, true_and, Finset.mem_image]
+  simp only [S2_set, mem_biUnion, mem_univ, true_and, mem_image]
   constructor
   · rintro ⟨i, v, hv, hEq⟩
-    rw [Finset.mem_Icc] at hv
-    have hs := ray2_s1_s2 i (Int.natCast_nonneg v)
+    rw [mem_Icc] at hv
+    have hs := ray2_s1_s2 i (natCast_nonneg v)
     have hs2 : s2 x y = 3 * (v : ℤ) := by
       have h1 : (ray2 i (v : ℤ)).1 = x := congrArg Prod.fst hEq
       have h2 : (ray2 i (v : ℤ)).2 = y := congrArg Prod.snd hEq
@@ -542,24 +538,24 @@ private lemma mem_S2_set (n : ℕ) (p : ℤ × ℤ) :
     rw [s2_le_iff] at hs2
     rcases hline with h1 | h2 | h3
     · by_cases hy : 0 < y
-      · exact ⟨0, y.toNat, Finset.mem_Icc.mpr ⟨by omega, by omega⟩, by simp [ray2]; omega⟩
-      · exact ⟨1, (-y).toNat, Finset.mem_Icc.mpr ⟨by omega, by omega⟩, by simp [ray2]; omega⟩
+      · exact ⟨0, y.toNat, mem_Icc.mpr ⟨by omega, by omega⟩, by simp [ray2]; omega⟩
+      · exact ⟨1, (-y).toNat, mem_Icc.mpr ⟨by omega, by omega⟩, by simp [ray2]; omega⟩
     · by_cases hx : 0 < x
-      · exact ⟨2, x.toNat, Finset.mem_Icc.mpr ⟨by omega, by omega⟩, by simp [ray2]; omega⟩
-      · exact ⟨3, (-x).toNat, Finset.mem_Icc.mpr ⟨by omega, by omega⟩, by simp [ray2]; omega⟩
+      · exact ⟨2, x.toNat, mem_Icc.mpr ⟨by omega, by omega⟩, by simp [ray2]; omega⟩
+      · exact ⟨3, (-x).toNat, mem_Icc.mpr ⟨by omega, by omega⟩, by simp [ray2]; omega⟩
     · by_cases hx : 0 < x
-      · exact ⟨4, x.toNat, Finset.mem_Icc.mpr ⟨by omega, by omega⟩, by simp [ray2]; omega⟩
-      · exact ⟨5, (-x).toNat, Finset.mem_Icc.mpr ⟨by omega, by omega⟩, by simp [ray2]; omega⟩
+      · exact ⟨4, x.toNat, mem_Icc.mpr ⟨by omega, by omega⟩, by simp [ray2]; omega⟩
+      · exact ⟨5, (-x).toNat, mem_Icc.mpr ⟨by omega, by omega⟩, by simp [ray2]; omega⟩
 
 private lemma mem_S3_set (n : ℕ) (p : ℤ × ℤ) :
     p ∈ S3_set n ↔
       s2 p.1 p.2 ≤ (n : ℤ) ∧
       p.1 ≠ 0 ∧ p.2 ≠ 0 ∧ p.1 ≠ p.2 ∧ p.1 ≠ 2 * p.2 ∧ p.2 ≠ 2 * p.1 ∧ p.1 ≠ -p.2 := by
   rcases p with ⟨x, y⟩
-  simp only [S3_set, Finset.mem_biUnion, Finset.mem_univ, true_and, Finset.mem_image, mem_wedgeInt]
+  simp only [S3_set, mem_biUnion, mem_univ, true_and, mem_image, mem_wedgeInt]
   constructor
   · rintro ⟨i, ⟨v, u⟩, ⟨hv1, huv, h2u⟩, hEq⟩
-    have hs := wedge_s1_s2 (u := (u : ℤ)) (v := (v : ℤ)) (by omega) (by omega)
+    have hs := wedge_s1_s2 (u := (u : ℤ)) (v := (v : ℤ))
     have hs2 := d6_s2 i ((u : ℤ), (v : ℤ))
     rw [hEq] at hs2
     have hle : s2 x y ≤ (n : ℤ) := by rw [hs2, hs.2]; omega
@@ -595,11 +591,11 @@ private lemma mem_S3_set (n : ℕ) (p : ℤ × ℤ) :
 private lemma a195806_eq_wedgeFormula (n : ℕ) : a195806 n = wedgeFormula n := by
   rw [a195806_eq_box_sum]
   let BoxF : Finset (ℤ × ℤ) :=
-    Finset.Icc (-(n : ℤ)) (n : ℤ) ×ˢ Finset.Icc (-(n : ℤ)) (n : ℤ)
+    Icc (-(n : ℤ)) (n : ℤ) ×ˢ Icc (-(n : ℤ)) (n : ℤ)
   let Active : Finset (ℤ × ℤ) := BoxF.filter (fun p => s2 p.1 p.2 ≤ (n : ℤ))
   have hActive_sum : ∑ p ∈ BoxF, term n p.1 p.2 = ∑ p ∈ Active, term n p.1 p.2 := by
     rw [Finset.sum_filter]
-    refine Finset.sum_congr rfl fun p _ => ?_
+    refine sum_congr rfl fun p _ => ?_
     split_ifs with h
     · rfl
     · have : ((n : ℤ) + 1 - s2 p.1 p.2).toNat = 0 := by omega
@@ -616,8 +612,8 @@ private lemma a195806_eq_wedgeFormula (n : ℕ) : a195806 n = wedgeFormula n := 
   have hmem_S3 := mem_S3_set n
   have hActive_eq : Active = ((S0 ∪ S1) ∪ S2) ∪ S3 := by
     ext ⟨x, y⟩
-    simp only [Active, BoxF, Finset.mem_filter, Finset.mem_product, Finset.mem_Icc,
-      Finset.mem_union, hmem_S0, S1, S2, S3, hmem_S1, hmem_S2, hmem_S3]
+    simp only [Active, BoxF, Finset.mem_filter, mem_product, mem_Icc,
+      mem_union, hmem_S0, S1, S2, S3, hmem_S1, hmem_S2, hmem_S3]
     have habs := abs_le_s2 x y
     simp only [abs_eq_max_neg] at habs
     have h00 : s2 0 0 = 0 := by simp [s2]
@@ -635,20 +631,20 @@ private lemma a195806_eq_wedgeFormula (n : ℕ) : a195806 n = wedgeFormula n := 
       · exact ⟨⟨⟨by omega, by omega⟩, ⟨by omega, by omega⟩⟩, h1.1⟩
       · exact ⟨⟨⟨by omega, by omega⟩, ⟨by omega, by omega⟩⟩, h2.1⟩
       · exact ⟨⟨⟨by omega, by omega⟩, ⟨by omega, by omega⟩⟩, h3.1⟩
-  have hd01 : Disjoint S0 S1 := Finset.disjoint_left.mpr fun p h0 h1 => by
+  have hd01 : Disjoint S0 S1 := disjoint_left.mpr fun p h0 h1 => by
     rw [hmem_S0] at h0; rw [show S1 = S1_set n from rfl, hmem_S1] at h1; exact h1.2.2 h0
-  have hd01_2 : Disjoint (S0 ∪ S1) S2 := Finset.disjoint_left.mpr fun p h01 h2 => by
-    rw [Finset.mem_union, hmem_S0, show S1 = S1_set n from rfl, hmem_S1] at h01
+  have hd01_2 : Disjoint (S0 ∪ S1) S2 := disjoint_left.mpr fun p h01 h2 => by
+    rw [mem_union, hmem_S0, show S1 = S1_set n from rfl, hmem_S1] at h01
     rw [show S2 = S2_set n from rfl, hmem_S2] at h2
     rcases h01 with h0 | h1
     · exact h2.2.2 h0
     · omega
-  have hd012_3 : Disjoint ((S0 ∪ S1) ∪ S2) S3 := Finset.disjoint_left.mpr fun p h012 h3 => by
-    rw [Finset.mem_union, Finset.mem_union, hmem_S0, show S1 = S1_set n from rfl, hmem_S1,
+  have hd012_3 : Disjoint ((S0 ∪ S1) ∪ S2) S3 := disjoint_left.mpr fun p h012 h3 => by
+    rw [mem_union, mem_union, hmem_S0, show S1 = S1_set n from rfl, hmem_S1,
       show S2 = S2_set n from rfl, hmem_S2] at h012
     rw [show S3 = S3_set n from rfl, hmem_S3] at h3
     omega
-  rw [hActive_eq, Finset.sum_union hd012_3, Finset.sum_union hd01_2, Finset.sum_union hd01]
+  rw [hActive_eq, sum_union hd012_3, sum_union hd01_2, sum_union hd01]
   -- Evaluate each of the 4 sums
   have hsum0 : ∑ p ∈ S0, term n p.1 p.2 = (n + 1) ^ 4 := by
     simp only [S0, S0_set, Finset.sum_singleton, term]
@@ -658,102 +654,102 @@ private lemma a195806_eq_wedgeFormula (n : ℕ) : a195806 n = wedgeFormula n := 
     have : ((n : ℤ) + 1 - 0).toNat = n + 1 := by omega
     rw [this]; ring
   have hsum1 : ∑ p ∈ S1, term n p.1 p.2 =
-      6 * ∑ u ∈ Finset.Icc 1 (n / 2), (n + 1 - u) ^ 2 * (n + 1 - 2 * u) ^ 2 := by
+      6 * ∑ u ∈ Icc 1 (n / 2), (n + 1 - u) ^ 2 * (n + 1 - 2 * u) ^ 2 := by
     dsimp only [S1, S1_set]
-    rw [Finset.sum_biUnion]
+    rw [sum_biUnion]
     · have hbranch : ∀ i : Fin 6,
-          ∑ p ∈ (Finset.Icc 1 (n / 2)).image (fun (u : ℕ) => ray1 i (u : ℤ)), term n p.1 p.2 =
-            ∑ u ∈ Finset.Icc 1 (n / 2), (n + 1 - u) ^ 2 * (n + 1 - 2 * u) ^ 2 := by
+          ∑ p ∈ (Icc 1 (n / 2)).image (fun (u : ℕ) => ray1 i (u : ℤ)), term n p.1 p.2 =
+            ∑ u ∈ Icc 1 (n / 2), (n + 1 - u) ^ 2 * (n + 1 - 2 * u) ^ 2 := by
         intro i
-        rw [Finset.sum_image (g := fun u : ℕ => ray1 i (u : ℤ))]
-        · refine Finset.sum_congr rfl fun u hu => ?_
-          have hu' := Finset.mem_Icc.mp hu
-          have hs := ray1_s1_s2 i (Int.natCast_nonneg u)
+        rw [sum_image (g := fun u : ℕ => ray1 i (u : ℤ))]
+        · refine sum_congr rfl fun u hu => ?_
+          have hu' := mem_Icc.mp hu
+          have hs := ray1_s1_s2 i (natCast_nonneg u)
           simp only [term, hs.1, hs.2]
           have e1 : ((n : ℤ) + 1 - (u : ℤ)).toNat = n + 1 - u := by omega
           have e2 : ((n : ℤ) + 1 - 2 * (u : ℤ)).toNat = n + 1 - 2 * u := by omega
           rw [e1, e2]
         · intro u1 _ u2 _ hEq
           fin_cases i <;> simp only [ray1, Prod.mk.injEq] at hEq <;> omega
-      simp_rw [hbranch, Finset.sum_const, Finset.card_univ, Fintype.card_fin, smul_eq_mul]
+      simp_rw [hbranch, sum_const, card_univ, Fintype.card_fin, smul_eq_mul]
     · intro i _ j _ hij
-      refine Finset.disjoint_left.mpr fun p h1 h2 => ?_
-      simp only [Finset.mem_image] at h1 h2
+      refine disjoint_left.mpr fun p h1 h2 => ?_
+      simp only [mem_image] at h1 h2
       rcases h1 with ⟨u1, hu1, rfl⟩
       rcases h2 with ⟨u2, hu2, hEq⟩
-      rw [Finset.mem_Icc] at hu1 hu2
+      rw [mem_Icc] at hu1 hu2
       apply hij
       fin_cases i <;> fin_cases j <;> simp only [ray1, Prod.mk.injEq] at hEq <;>
         first | rfl | omega
   have hsum2 : ∑ p ∈ S2, term n p.1 p.2 =
-      6 * ∑ v ∈ Finset.Icc 1 (n / 3), (n + 1 - 2 * v) ^ 2 * (n + 1 - 3 * v) ^ 2 := by
+      6 * ∑ v ∈ Icc 1 (n / 3), (n + 1 - 2 * v) ^ 2 * (n + 1 - 3 * v) ^ 2 := by
     dsimp only [S2, S2_set]
-    rw [Finset.sum_biUnion]
+    rw [sum_biUnion]
     · have hbranch : ∀ i : Fin 6,
-          ∑ p ∈ (Finset.Icc 1 (n / 3)).image (fun (v : ℕ) => ray2 i (v : ℤ)), term n p.1 p.2 =
-            ∑ v ∈ Finset.Icc 1 (n / 3), (n + 1 - 2 * v) ^ 2 * (n + 1 - 3 * v) ^ 2 := by
+          ∑ p ∈ (Icc 1 (n / 3)).image (fun (v : ℕ) => ray2 i (v : ℤ)), term n p.1 p.2 =
+            ∑ v ∈ Icc 1 (n / 3), (n + 1 - 2 * v) ^ 2 * (n + 1 - 3 * v) ^ 2 := by
         intro i
-        rw [Finset.sum_image (g := fun v : ℕ => ray2 i (v : ℤ))]
-        · refine Finset.sum_congr rfl fun v hv => ?_
-          have hv' := Finset.mem_Icc.mp hv
-          have hs := ray2_s1_s2 i (Int.natCast_nonneg v)
+        rw [sum_image (g := fun v : ℕ => ray2 i (v : ℤ))]
+        · refine sum_congr rfl fun v hv => ?_
+          have hv' := mem_Icc.mp hv
+          have hs := ray2_s1_s2 i (natCast_nonneg v)
           simp only [term, hs.1, hs.2]
           have e1 : ((n : ℤ) + 1 - 2 * (v : ℤ)).toNat = n + 1 - 2 * v := by omega
           have e2 : ((n : ℤ) + 1 - 3 * (v : ℤ)).toNat = n + 1 - 3 * v := by omega
           rw [e1, e2]
         · intro v1 _ v2 _ hEq
           fin_cases i <;> simp only [ray2, Prod.mk.injEq] at hEq <;> omega
-      simp_rw [hbranch, Finset.sum_const, Finset.card_univ, Fintype.card_fin, smul_eq_mul]
+      simp_rw [hbranch, sum_const, card_univ, Fintype.card_fin, smul_eq_mul]
     · intro i _ j _ hij
-      refine Finset.disjoint_left.mpr fun p h1 h2 => ?_
-      simp only [Finset.mem_image] at h1 h2
+      refine disjoint_left.mpr fun p h1 h2 => ?_
+      simp only [mem_image] at h1 h2
       rcases h1 with ⟨v1, hv1, rfl⟩
       rcases h2 with ⟨v2, hv2, hEq⟩
-      rw [Finset.mem_Icc] at hv1 hv2
+      rw [mem_Icc] at hv1 hv2
       apply hij
       fin_cases i <;> fin_cases j <;> simp only [ray2, Prod.mk.injEq] at hEq <;>
         first | rfl | omega
   have hsum3 : ∑ p ∈ S3, term n p.1 p.2 =
-      12 * ∑ v ∈ Finset.Icc 1 (n / 3),
-        ∑ u ∈ Finset.Icc (2 * v + 1) ((n + v) / 2),
+      12 * ∑ v ∈ Icc 1 (n / 3),
+        ∑ u ∈ Icc (2 * v + 1) ((n + v) / 2),
           (n + 1 - u) ^ 2 * (n + 1 + v - 2 * u) ^ 2 := by
     dsimp only [S3, S3_set]
-    rw [Finset.sum_biUnion]
+    rw [sum_biUnion]
     · have hbranch : ∀ i : Fin 12,
           ∑ p ∈ (wedgeInt n).image (fun q => d6 i ((q.2 : ℤ), (q.1 : ℤ))), term n p.1 p.2 =
-            ∑ v ∈ Finset.Icc 1 (n / 3),
-              ∑ u ∈ Finset.Icc (2 * v + 1) ((n + v) / 2),
+            ∑ v ∈ Icc 1 (n / 3),
+              ∑ u ∈ Icc (2 * v + 1) ((n + v) / 2),
                 (n + 1 - u) ^ 2 * (n + 1 + v - 2 * u) ^ 2 := by
         intro i
-        rw [Finset.sum_image (g := fun q : ℕ × ℕ => d6 i ((q.2 : ℤ), (q.1 : ℤ)))]
+        rw [sum_image (g := fun q : ℕ × ℕ => d6 i ((q.2 : ℤ), (q.1 : ℤ)))]
         · have hcongr : ∑ q ∈ wedgeInt n, term n (d6 i ((q.2 : ℤ), (q.1 : ℤ))).1
               (d6 i ((q.2 : ℤ), (q.1 : ℤ))).2 =
             ∑ q ∈ wedgeInt n, (n + 1 - q.2) ^ 2 * (n + 1 + q.1 - 2 * q.2) ^ 2 := by
-            refine Finset.sum_congr rfl fun ⟨v, u⟩ hvu => ?_
+            refine sum_congr rfl fun ⟨v, u⟩ hvu => ?_
             rw [mem_wedgeInt] at hvu
             rw [d6_term]
-            have hs := wedge_s1_s2 (u := (u : ℤ)) (v := (v : ℤ)) (by omega) (by omega)
+            have hs := wedge_s1_s2 (u := (u : ℤ)) (v := (v : ℤ))
             simp only [term, hs.1, hs.2]
             have e1 : ((n : ℤ) + 1 - (u : ℤ)).toNat = n + 1 - u := by omega
             have e2 : ((n : ℤ) + 1 - (2 * (u : ℤ) - (v : ℤ))).toNat = n + 1 + v - 2 * u := by omega
             rw [e1, e2]
           rw [hcongr]
           unfold wedgeInt
-          rw [Finset.sum_biUnion]
-          · refine Finset.sum_congr rfl fun v _ => ?_
-            rw [Finset.sum_image (fun u1 _ u2 _ h => (Prod.mk.inj h).2)]
+          rw [sum_biUnion]
+          · refine sum_congr rfl fun v _ => ?_
+            rw [sum_image (fun u1 _ u2 _ h => (Prod.mk.inj h).2)]
           · intro v1 _ v2 _ hne
-            exact Finset.disjoint_left.mpr fun p h1 h2 => by
-              simp only [Finset.mem_image] at h1 h2
+            exact disjoint_left.mpr fun p h1 h2 => by
+              simp only [mem_image] at h1 h2
               rcases h1 with ⟨_, _, rfl⟩
               rcases h2 with ⟨_, _, hEq⟩
               exact hne (Prod.mk.inj hEq).1.symm
         · intro ⟨v1, u1⟩ _ ⟨v2, u2⟩ _ hEq
           fin_cases i <;> simp only [d6, Prod.mk.injEq] at hEq <;> (ext <;> omega)
-      simp_rw [hbranch, Finset.sum_const, Finset.card_univ, Fintype.card_fin, smul_eq_mul]
+      simp_rw [hbranch, sum_const, card_univ, Fintype.card_fin, smul_eq_mul]
     · intro i _ j _ hij
-      refine Finset.disjoint_left.mpr fun p h1 h2 => ?_
-      simp only [Finset.mem_image] at h1 h2
+      refine disjoint_left.mpr fun p h1 h2 => ?_
+      simp only [mem_image] at h1 h2
       rcases h1 with ⟨⟨v1, u1⟩, hvu1, rfl⟩
       rcases h2 with ⟨⟨v2, u2⟩, hvu2, hEq⟩
       rw [mem_wedgeInt] at hvu1 hvu2
@@ -774,7 +770,7 @@ private def sumPoly5Closed (c0 c1 c2 c3 c4 c5 m : ℤ) : ℤ :=
   + 5 * c5 * m ^ 2 * (m + 1) ^ 2 * (2 * m ^ 2 + 2 * m - 1)
 
 private lemma sum_poly5 (c0 c1 c2 c3 c4 c5 : ℤ) (m : ℕ) :
-    60 * ∑ w ∈ Finset.Icc 1 m,
+    60 * ∑ w ∈ Icc 1 m,
       (c0 + c1 * (w : ℤ) + c2 * (w : ℤ) ^ 2 + c3 * (w : ℤ) ^ 3 +
         c4 * (w : ℤ) ^ 4 + c5 * (w : ℤ) ^ 5) =
     sumPoly5Closed c0 c1 c2 c3 c4 c5 (m : ℤ) := by
@@ -791,7 +787,7 @@ private def F_poly (a b m : ℤ) : ℤ :=
     (4 * a ^ 2 + 8 * a * b + b ^ 2) (-(8 * a + 4 * b)) 4 0 m
 
 private lemma sum_F_poly (a b : ℤ) (m : ℕ) :
-    60 * ∑ u ∈ Finset.Icc 1 m, (a - (u : ℤ)) ^ 2 * (b - 2 * (u : ℤ)) ^ 2 =
+    60 * ∑ u ∈ Icc 1 m, (a - (u : ℤ)) ^ 2 * (b - 2 * (u : ℤ)) ^ 2 =
     F_poly a b (m : ℤ) := by
   have hcongr : ∀ u : ℕ, (a - (u : ℤ)) ^ 2 * (b - 2 * (u : ℤ)) ^ 2 =
       a ^ 2 * b ^ 2 + (-(4 * a ^ 2 * b + 2 * a * b ^ 2)) * (u : ℤ) +
@@ -804,7 +800,7 @@ private def G_poly (a m : ℤ) : ℤ :=
   sumPoly5Closed (a ^ 4) (-10 * a ^ 3) (37 * a ^ 2) (-60 * a) 36 0 m
 
 private lemma sum_G_poly (a : ℤ) (m : ℕ) :
-    60 * ∑ v ∈ Finset.Icc 1 m, (a - 2 * (v : ℤ)) ^ 2 * (a - 3 * (v : ℤ)) ^ 2 =
+    60 * ∑ v ∈ Icc 1 m, (a - 2 * (v : ℤ)) ^ 2 * (a - 3 * (v : ℤ)) ^ 2 =
     G_poly a (m : ℤ) := by
   have hcongr : ∀ v : ℕ, (a - 2 * (v : ℤ)) ^ 2 * (a - 3 * (v : ℤ)) ^ 2 =
       a ^ 4 + (-10 * a ^ 3) * (v : ℤ) + (37 * a ^ 2) * (v : ℤ) ^ 2 +
@@ -856,7 +852,7 @@ private lemma F_poly_diff_eq_H (a U0 d w : ℤ) :
   ring
 
 private lemma sum_H_poly (a U0 d : ℤ) (m : ℕ) :
-    60 * ∑ w ∈ Finset.Icc 1 m,
+    60 * ∑ w ∈ Icc 1 m,
       (F_poly a (a + (2 * (w : ℤ) - d)) (U0 + (w : ℤ)) -
         F_poly a (a + (2 * (w : ℤ) - d)) (2 * (2 * (w : ℤ) - d))) =
     sumPoly5Closed (H_c0 a U0 d) (H_c1 a U0 d) (H_c2 a U0 d)
@@ -865,39 +861,39 @@ private lemma sum_H_poly (a U0 d : ℤ) (m : ℕ) :
   exact sum_poly5 _ _ _ _ _ _ m
 
 private lemma sum_Icc_split {f : ℕ → ℤ} {a b : ℕ} (hab : a ≤ b) :
-    ∑ u ∈ Finset.Icc (a + 1) b, f u =
-      (∑ u ∈ Finset.Icc 1 b, f u) - ∑ u ∈ Finset.Icc 1 a, f u := by
-  have hunion : Finset.Icc 1 b = Finset.Icc 1 a ∪ Finset.Icc (a + 1) b := by
-    ext x; simp only [Finset.mem_Icc, Finset.mem_union]; omega
-  have hdisj : Disjoint (Finset.Icc 1 a) (Finset.Icc (a + 1) b) :=
-    Finset.disjoint_left.mpr fun x h1 h2 => by
-      simp only [Finset.mem_Icc] at h1 h2; omega
-  rw [hunion, Finset.sum_union hdisj]
+    ∑ u ∈ Icc (a + 1) b, f u =
+      (∑ u ∈ Icc 1 b, f u) - ∑ u ∈ Icc 1 a, f u := by
+  have hunion : Icc 1 b = Icc 1 a ∪ Icc (a + 1) b := by
+    ext x; simp only [mem_Icc, mem_union]; omega
+  have hdisj : Disjoint (Icc 1 a) (Icc (a + 1) b) :=
+    disjoint_left.mpr fun x h1 h2 => by
+      simp only [mem_Icc] at h1 h2; omega
+  rw [hunion, sum_union hdisj]
   ring
 
 private lemma sum_Icc_even_odd (f : ℕ → ℤ) (M : ℕ) :
-    ∑ v ∈ Finset.Icc 1 M, f v =
-      (∑ w ∈ Finset.Icc 1 (M / 2), f (2 * w)) +
-      ∑ w ∈ Finset.Icc 1 ((M + 1) / 2), f (2 * w - 1) := by
-  let E : Finset ℕ := (Finset.Icc 1 (M / 2)).image (fun w => 2 * w)
-  let O : Finset ℕ := (Finset.Icc 1 ((M + 1) / 2)).image (fun w => 2 * w - 1)
-  have hunion : Finset.Icc 1 M = E ∪ O := by
+    ∑ v ∈ Icc 1 M, f v =
+      (∑ w ∈ Icc 1 (M / 2), f (2 * w)) +
+      ∑ w ∈ Icc 1 ((M + 1) / 2), f (2 * w - 1) := by
+  let E : Finset ℕ := (Icc 1 (M / 2)).image (fun w => 2 * w)
+  let O : Finset ℕ := (Icc 1 ((M + 1) / 2)).image (fun w => 2 * w - 1)
+  have hunion : Icc 1 M = E ∪ O := by
     ext v
-    simp only [E, O, Finset.mem_Icc, Finset.mem_union, Finset.mem_image]
+    simp only [E, O, mem_Icc, mem_union, mem_image]
     constructor
     · intro ⟨hv1, hvM⟩
       by_cases he : v % 2 = 0
       · exact Or.inl ⟨v / 2, ⟨by omega, by omega⟩, by omega⟩
       · exact Or.inr ⟨(v + 1) / 2, ⟨by omega, by omega⟩, by omega⟩
     · rintro (⟨w, hw, rfl⟩ | ⟨w, hw, rfl⟩) <;> omega
-  have hdisj : Disjoint E O := Finset.disjoint_left.mpr fun v h1 h2 => by
-    simp only [E, O, Finset.mem_image, Finset.mem_Icc] at h1 h2
+  have hdisj : Disjoint E O := disjoint_left.mpr fun v h1 h2 => by
+    simp only [E, O, mem_image, mem_Icc] at h1 h2
     rcases h1 with ⟨w1, hw1, rfl⟩
     rcases h2 with ⟨w2, hw2, hEq⟩
     omega
-  rw [hunion, Finset.sum_union hdisj, Finset.sum_image (fun w1 _ w2 _ h => by omega),
-    Finset.sum_image (fun w1 hw1 w2 hw2 h => by
-      simp only [Finset.mem_coe, Finset.mem_Icc] at hw1 hw2; omega)]
+  rw [hunion, sum_union hdisj, sum_image (fun w1 _ w2 _ h => by omega),
+    sum_image (fun w1 hw1 w2 hw2 h => by
+      simp only [Finset.mem_coe, mem_Icc] at hw1 hw2; omega)]
 
 private lemma wedgeFormula_int_eval (n : ℕ) :
     300 * (wedgeFormula n : ℤ) =
@@ -921,54 +917,54 @@ private lemma wedgeFormula_int_eval (n : ℕ) :
     have hn1 : 1 ≤ n := by omega
     have hW_cast : (wedgeFormula n : ℤ) =
         ((n : ℤ) + 1) ^ 4
-        + 6 * ∑ u ∈ Finset.Icc 1 (n / 2),
+        + 6 * ∑ u ∈ Icc 1 (n / 2),
             ((n + 1 - u : ℕ) : ℤ) ^ 2 * ((n + 1 - 2 * u : ℕ) : ℤ) ^ 2
-        + 6 * ∑ v ∈ Finset.Icc 1 (n / 3),
+        + 6 * ∑ v ∈ Icc 1 (n / 3),
             ((n + 1 - 2 * v : ℕ) : ℤ) ^ 2 * ((n + 1 - 3 * v : ℕ) : ℤ) ^ 2
-        + 12 * ∑ v ∈ Finset.Icc 1 (n / 3),
-            ∑ u ∈ Finset.Icc (2 * v + 1) ((n + v) / 2),
+        + 12 * ∑ v ∈ Icc 1 (n / 3),
+            ∑ u ∈ Icc (2 * v + 1) ((n + v) / 2),
               ((n + 1 - u : ℕ) : ℤ) ^ 2 * ((n + 1 + v - 2 * u : ℕ) : ℤ) ^ 2 := by
       unfold wedgeFormula; push_cast; rfl
     rw [hW_cast]
     -- Rewrite Nat subtractions inside the sums to Int subtractions
-    have hS1 : (∑ u ∈ Finset.Icc 1 (n / 2),
+    have hS1 : (∑ u ∈ Icc 1 (n / 2),
         ((n + 1 - u : ℕ) : ℤ) ^ 2 * ((n + 1 - 2 * u : ℕ) : ℤ) ^ 2) =
-      ∑ u ∈ Finset.Icc 1 (n / 2),
+      ∑ u ∈ Icc 1 (n / 2),
         (((n : ℤ) + 1) - (u : ℤ)) ^ 2 * (((n : ℤ) + 1) - 2 * (u : ℤ)) ^ 2 := by
-      refine Finset.sum_congr rfl fun u hu => ?_
-      have hu' := Finset.mem_Icc.mp hu
+      refine sum_congr rfl fun u hu => ?_
+      have hu' := mem_Icc.mp hu
       have e1 : ((n + 1 - u : ℕ) : ℤ) = (n : ℤ) + 1 - (u : ℤ) := by omega
       have e2 : ((n + 1 - 2 * u : ℕ) : ℤ) = (n : ℤ) + 1 - 2 * (u : ℤ) := by omega
       rw [e1, e2]
-    have hS2 : (∑ v ∈ Finset.Icc 1 (n / 3),
+    have hS2 : (∑ v ∈ Icc 1 (n / 3),
         ((n + 1 - 2 * v : ℕ) : ℤ) ^ 2 * ((n + 1 - 3 * v : ℕ) : ℤ) ^ 2) =
-      ∑ v ∈ Finset.Icc 1 (n / 3),
+      ∑ v ∈ Icc 1 (n / 3),
         (((n : ℤ) + 1) - 2 * (v : ℤ)) ^ 2 * (((n : ℤ) + 1) - 3 * (v : ℤ)) ^ 2 := by
-      refine Finset.sum_congr rfl fun v hv => ?_
-      have hv' := Finset.mem_Icc.mp hv
+      refine sum_congr rfl fun v hv => ?_
+      have hv' := mem_Icc.mp hv
       have e1 : ((n + 1 - 2 * v : ℕ) : ℤ) = (n : ℤ) + 1 - 2 * (v : ℤ) := by omega
       have e2 : ((n + 1 - 3 * v : ℕ) : ℤ) = (n : ℤ) + 1 - 3 * (v : ℤ) := by omega
       rw [e1, e2]
-    have hS3_inner : ∀ v ∈ Finset.Icc 1 (n / 3),
-        60 * (∑ u ∈ Finset.Icc (2 * v + 1) ((n + v) / 2),
+    have hS3_inner : ∀ v ∈ Icc 1 (n / 3),
+        60 * (∑ u ∈ Icc (2 * v + 1) ((n + v) / 2),
           ((n + 1 - u : ℕ) : ℤ) ^ 2 * ((n + 1 + v - 2 * u : ℕ) : ℤ) ^ 2) =
         F_poly ((n : ℤ) + 1) ((n : ℤ) + 1 + (v : ℤ)) (((n + v) / 2 : ℕ) : ℤ) -
         F_poly ((n : ℤ) + 1) ((n : ℤ) + 1 + (v : ℤ)) ((2 * v : ℕ) : ℤ) := by
       intro v hv
-      have hv' := Finset.mem_Icc.mp hv
-      have hcongr : (∑ u ∈ Finset.Icc (2 * v + 1) ((n + v) / 2),
+      have hv' := mem_Icc.mp hv
+      have hcongr : (∑ u ∈ Icc (2 * v + 1) ((n + v) / 2),
           ((n + 1 - u : ℕ) : ℤ) ^ 2 * ((n + 1 + v - 2 * u : ℕ) : ℤ) ^ 2) =
-        ∑ u ∈ Finset.Icc (2 * v + 1) ((n + v) / 2),
+        ∑ u ∈ Icc (2 * v + 1) ((n + v) / 2),
           (((n : ℤ) + 1) - (u : ℤ)) ^ 2 * ((((n : ℤ) + 1) + (v : ℤ)) - 2 * (u : ℤ)) ^ 2 := by
-        refine Finset.sum_congr rfl fun u hu => ?_
-        have hu' := Finset.mem_Icc.mp hu
+        refine sum_congr rfl fun u hu => ?_
+        have hu' := mem_Icc.mp hu
         have e1 : ((n + 1 - u : ℕ) : ℤ) = (n : ℤ) + 1 - (u : ℤ) := by omega
         have e2 : ((n + 1 + v - 2 * u : ℕ) : ℤ) = (n : ℤ) + 1 + (v : ℤ) - 2 * (u : ℤ) := by omega
         rw [e1, e2]
       rw [hcongr, sum_Icc_split (by omega : 2 * v ≤ (n + v) / 2), mul_sub,
         sum_F_poly, sum_F_poly]
-    have hS3 : 300 * (12 * ∑ v ∈ Finset.Icc 1 (n / 3),
-        ∑ u ∈ Finset.Icc (2 * v + 1) ((n + v) / 2),
+    have hS3 : 300 * (12 * ∑ v ∈ Icc 1 (n / 3),
+        ∑ u ∈ Icc (2 * v + 1) ((n + v) / 2),
           ((n + 1 - u : ℕ) : ℤ) ^ 2 * ((n + 1 + v - 2 * u : ℕ) : ℤ) ^ 2) =
       sumPoly5Closed (H_c0 ((n : ℤ) + 1) ((n / 2 : ℕ) : ℤ) 0)
           (H_c1 ((n : ℤ) + 1) ((n / 2 : ℕ) : ℤ) 0)
@@ -978,41 +974,41 @@ private lemma wedgeFormula_int_eval (n : ℕ) :
           (H_c1 ((n : ℤ) + 1) (((n - 1) / 2 : ℕ) : ℤ) 1)
           (H_c2 ((n : ℤ) + 1) (((n - 1) / 2 : ℕ) : ℤ) 1)
           (H_c3 ((n : ℤ) + 1) 1) (H_c4 ((n : ℤ) + 1) 1) (-23544) ((((n / 3) + 1) / 2 : ℕ) : ℤ) := by
-      have hfactor : 300 * (12 * ∑ v ∈ Finset.Icc 1 (n / 3),
-          ∑ u ∈ Finset.Icc (2 * v + 1) ((n + v) / 2),
+      have hfactor : 300 * (12 * ∑ v ∈ Icc 1 (n / 3),
+          ∑ u ∈ Icc (2 * v + 1) ((n + v) / 2),
             ((n + 1 - u : ℕ) : ℤ) ^ 2 * ((n + 1 + v - 2 * u : ℕ) : ℤ) ^ 2) =
-        60 * ∑ v ∈ Finset.Icc 1 (n / 3),
-          (60 * ∑ u ∈ Finset.Icc (2 * v + 1) ((n + v) / 2),
+        60 * ∑ v ∈ Icc 1 (n / 3),
+          (60 * ∑ u ∈ Icc (2 * v + 1) ((n + v) / 2),
             ((n + 1 - u : ℕ) : ℤ) ^ 2 * ((n + 1 + v - 2 * u : ℕ) : ℤ) ^ 2) := by
         rw [← Finset.mul_sum]; ring
       rw [hfactor]
-      have hinner_eq : (∑ v ∈ Finset.Icc 1 (n / 3),
-          (60 * ∑ u ∈ Finset.Icc (2 * v + 1) ((n + v) / 2),
+      have hinner_eq : (∑ v ∈ Icc 1 (n / 3),
+          (60 * ∑ u ∈ Icc (2 * v + 1) ((n + v) / 2),
             ((n + 1 - u : ℕ) : ℤ) ^ 2 * ((n + 1 + v - 2 * u : ℕ) : ℤ) ^ 2)) =
-        ∑ v ∈ Finset.Icc 1 (n / 3),
+        ∑ v ∈ Icc 1 (n / 3),
           (F_poly ((n : ℤ) + 1) ((n : ℤ) + 1 + (v : ℤ)) (((n + v) / 2 : ℕ) : ℤ) -
            F_poly ((n : ℤ) + 1) ((n : ℤ) + 1 + (v : ℤ)) ((2 * v : ℕ) : ℤ)) :=
-        Finset.sum_congr rfl hS3_inner
+        sum_congr rfl hS3_inner
       rw [hinner_eq, sum_Icc_even_odd, mul_add]
-      have hEven : (∑ w ∈ Finset.Icc 1 ((n / 3) / 2),
+      have hEven : (∑ w ∈ Icc 1 ((n / 3) / 2),
           (F_poly ((n : ℤ) + 1) ((n : ℤ) + 1 + ((2 * w : ℕ) : ℤ)) (((n + 2 * w) / 2 : ℕ) : ℤ) -
            F_poly ((n : ℤ) + 1) ((n : ℤ) + 1 + ((2 * w : ℕ) : ℤ)) ((2 * (2 * w) : ℕ) : ℤ))) =
-        ∑ w ∈ Finset.Icc 1 ((n / 3) / 2),
+        ∑ w ∈ Icc 1 ((n / 3) / 2),
           (F_poly ((n : ℤ) + 1) (((n : ℤ) + 1) + (2 * (w : ℤ) - 0)) (((n / 2 : ℕ) : ℤ) + (w : ℤ)) -
            F_poly ((n : ℤ) + 1) (((n : ℤ) + 1) + (2 * (w : ℤ) - 0)) (2 * (2 * (w : ℤ) - 0))) := by
-        refine Finset.sum_congr rfl fun w _ => ?_
+        refine sum_congr rfl fun w _ => ?_
         have hdiv : (((n + 2 * w) / 2 : ℕ) : ℤ) = ((n / 2 : ℕ) : ℤ) + (w : ℤ) := by omega
         have h2w : ((2 * w : ℕ) : ℤ) = 2 * (w : ℤ) - 0 := by omega
         have h4w : ((2 * (2 * w) : ℕ) : ℤ) = 2 * (2 * (w : ℤ) - 0) := by omega
         rw [hdiv, h2w, h4w]
-      have hOdd : (∑ w ∈ Finset.Icc 1 (((n / 3) + 1) / 2),
+      have hOdd : (∑ w ∈ Icc 1 (((n / 3) + 1) / 2),
           (F_poly ((n : ℤ) + 1) ((n : ℤ) + 1 + ((2 * w - 1 : ℕ) : ℤ)) (((n + (2 * w - 1)) / 2 : ℕ) : ℤ) -
            F_poly ((n : ℤ) + 1) ((n : ℤ) + 1 + ((2 * w - 1 : ℕ) : ℤ)) ((2 * (2 * w - 1) : ℕ) : ℤ))) =
-        ∑ w ∈ Finset.Icc 1 (((n / 3) + 1) / 2),
+        ∑ w ∈ Icc 1 (((n / 3) + 1) / 2),
           (F_poly ((n : ℤ) + 1) (((n : ℤ) + 1) + (2 * (w : ℤ) - 1)) ((((n - 1) / 2 : ℕ) : ℤ) + (w : ℤ)) -
            F_poly ((n : ℤ) + 1) (((n : ℤ) + 1) + (2 * (w : ℤ) - 1)) (2 * (2 * (w : ℤ) - 1))) := by
-        refine Finset.sum_congr rfl fun w hw => ?_
-        have hw' := Finset.mem_Icc.mp hw
+        refine sum_congr rfl fun w hw => ?_
+        have hw' := mem_Icc.mp hw
         have hdiv : (((n + (2 * w - 1)) / 2 : ℕ) : ℤ) = (((n - 1) / 2 : ℕ) : ℤ) + (w : ℤ) := by omega
         have h2w : ((2 * w - 1 : ℕ) : ℤ) = 2 * (w : ℤ) - 1 := by omega
         have h4w : ((2 * (2 * w - 1) : ℕ) : ℤ) = 2 * (2 * (w : ℤ) - 1) := by omega
@@ -1149,36 +1145,6 @@ private lemma closed_form_all (q : ℕ) :
     omega
 
 /-! ### Stage 4: Order-14 linear recurrence -/
-
-private lemma a195806_mod_eval (n : ℕ) :
-    let q := n / 6
-    (n % 6 = 0 → (a195806 n : ℤ) = 1 + 25 * q + 158 * q ^ 2 + 650 * q ^ 3 +
-      2275 * q ^ 4 + 4680 * q ^ 5 + 4680 * q ^ 6) ∧
-    (n % 6 = 1 → (a195806 n : ℤ) = 16 + 198 * q + 1133 * q ^ 2 + 3900 * q ^ 3 +
-      8125 * q ^ 4 + 9360 * q ^ 5 + 4680 * q ^ 6) ∧
-    (n % 6 = 2 → (a195806 n : ℤ) = 105 + 1087 * q + 4922 * q ^ 2 + 12350 * q ^ 3 +
-      17875 * q ^ 4 + 14040 * q ^ 5 + 4680 * q ^ 6) ∧
-    (n % 6 = 3 → (a195806 n : ℤ) = 496 + 4148 * q + 14783 * q ^ 2 + 28600 * q ^ 3 +
-      31525 * q ^ 4 + 18720 * q ^ 5 + 4680 * q ^ 6) ∧
-    (n % 6 = 4 → (a195806 n : ℤ) = 1759 + 12121 * q + 35258 * q ^ 2 + 55250 * q ^ 3 +
-      49075 * q ^ 4 + 23400 * q ^ 5 + 4680 * q ^ 6) ∧
-    (n % 6 = 5 → (a195806 n : ℤ) = (1 + q) ^ 2 * (5052 + 19370 * q + 28405 * q ^ 2 +
-      18720 * q ^ 3 + 4680 * q ^ 4)) := by
-  intro q
-  have h := closed_form_all q
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩ <;> intro hr
-  · have : n = 6 * q := by omega
-    rw [this, h.1]; push_cast; ring
-  · have : n = 6 * q + 1 := by omega
-    rw [this, h.2.1]; push_cast; ring
-  · have : n = 6 * q + 2 := by omega
-    rw [this, h.2.2.1]; push_cast; ring
-  · have : n = 6 * q + 3 := by omega
-    rw [this, h.2.2.2.1]; push_cast; ring
-  · have : n = 6 * q + 4 := by omega
-    rw [this, h.2.2.2.2.1]; push_cast; ring
-  · have : n = 6 * q + 5 := by omega
-    rw [this, h.2.2.2.2.2]; push_cast; ring
 
 private lemma recurrence_all (n : ℕ) :
     (a195806 n : ℤ) - 3 * (a195806 (n + 1) : ℤ) + 2 * (a195806 (n + 2) : ℤ)

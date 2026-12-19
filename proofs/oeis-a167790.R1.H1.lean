@@ -1,4 +1,10 @@
 import OMAReductions.R_oeis_a167790_R1
+open List (all_eq_true mem_range' range range')
+open Nat (count_succ)
+set_option maxHeartbeats 10000000 in
+section
+set_option maxRecDepth 20000 in
+section
 
 open OMA.S_oeis_a167790
 
@@ -95,12 +101,11 @@ private def witness (i : ℕ) : ℕ := (witnessBlocks[i / 32]!)[i % 32]!
 private def small : List ℕ := [2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47, 53, 59, 61, 67, 71, 73, 79, 83, 89, 97, 101, 103, 107, 109, 113, 127, 131, 137, 139, 149, 151, 157, 163, 167, 173, 179, 181, 191, 193, 197, 199, 211, 223, 227, 229, 233, 239, 241, 251, 257, 263, 269, 271, 277, 281, 283, 293, 307, 311, 313, 317, 331, 337, 347, 349, 353, 359, 367, 373, 379, 383, 389, 397]
 private def flag (n : ℕ) := decide (2 ≤ n) && small.all (fun d => decide (¬ (d < n ∧ n % d = 0)))
 
-set_option maxRecDepth 20000 in
-private theorem small_complete : (List.range 401).all
+private theorem small_complete : (range 401).all
     (fun n => !(decide n.Prime) || decide (n ∈ small)) = true := by decide
 
 private theorem flag_iff {n : ℕ} (hn : n ≤ 150000) : flag n = true ↔ n.Prime := by
-  simp only [flag, Bool.and_eq_true, decide_eq_true_eq, List.all_eq_true]
+  simp only [flag, Bool.and_eq_true, decide_eq_true_eq, all_eq_true]
   constructor
   · rintro ⟨h2,check⟩
     by_contra hp
@@ -108,7 +113,7 @@ private theorem flag_iff {n : ℕ} (hn : n ≤ 150000) : flag n = true ↔ n.Pri
     have hd : d.Prime := Nat.minFac_prime (by omega)
     have hs : d^2 ≤ n := Nat.minFac_sq_le_self (by omega) hp
     have hb : d < 401 := by by_contra! h; nlinarith [sq_nonneg (d-401:ℤ)]
-    have hc := List.all_eq_true.mp small_complete d (List.mem_range.mpr hb)
+    have hc := all_eq_true.mp small_complete d (List.mem_range.mpr hb)
     have hm : d ∈ small := by simpa [hd] using hc
     apply check d hm
     exact ⟨lt_of_le_of_ne (Nat.minFac_le (by omega)) (fun e => hp (e ▸ hd)),
@@ -138,12 +143,12 @@ private lemma advance_spec (a j : ℕ) (hj : a+j ≤ 150000) :
     by_cases h : (a+j).Prime
     · have hf := hp.mpr h
       have hh : total (a+j+1) = total (a+j) + (a+j) := by
-        simp [total, Nat.count_succ, h, primePrefixSum, Finset.sum_range_succ, prime, Nat.nth_count h]
-      simp only [Nat.add_succ, Nat.count_succ, h, if_true, advance, hf, hh]
+        simp [total, count_succ, h, primePrefixSum, Finset.sum_range_succ, prime, Nat.nth_count h]
+      simp only [Nat.add_succ, count_succ, h, if_true, advance, hf, hh]
       omega
     · have hf : flag (a+j) = false := Bool.eq_false_iff.mpr (fun e => h (hp.mp e))
-      have hh : total (a+j+1) = total (a+j) := by simp [total,Nat.count_succ,h]
-      simp only [Nat.add_succ, Nat.count_succ, h, if_false, advance, hf, hh, Nat.add_zero,
+      have hh : total (a+j+1) = total (a+j) := by simp [total,count_succ,h]
+      simp only [Nat.add_succ, count_succ, h, if_false, advance, hf, hh, Nat.add_zero,
         Bool.false_eq_true]
       exact ⟨hc,hs⟩
 
@@ -156,276 +161,142 @@ private def valid (i : ℕ) : Bool :=
   let d := advance a (b-a)
   decide (a ≤ b ∧ b ≤ 150000 ∧ count (i+1) = count i + d.1 ∧ value (i+1) = value i + d.2)
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 10000000 in
-private theorem block0 : (List.range' 0 32).all valid = true := by decide
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 10000000 in
-private theorem block1 : (List.range' 32 32).all valid = true := by decide
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 10000000 in
-private theorem block2 : (List.range' 64 32).all valid = true := by decide
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 10000000 in
-private theorem block3 : (List.range' 96 32).all valid = true := by decide
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 10000000 in
-private theorem block4 : (List.range' 128 32).all valid = true := by decide
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 10000000 in
-private theorem block5 : (List.range' 160 32).all valid = true := by decide
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 10000000 in
-private theorem block6 : (List.range' 192 32).all valid = true := by decide
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 10000000 in
-private theorem block7 : (List.range' 224 32).all valid = true := by decide
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 10000000 in
-private theorem block8 : (List.range' 256 32).all valid = true := by decide
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 10000000 in
-private theorem block9 : (List.range' 288 32).all valid = true := by decide
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 10000000 in
-private theorem block10 : (List.range' 320 32).all valid = true := by decide
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 10000000 in
-private theorem block11 : (List.range' 352 32).all valid = true := by decide
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 10000000 in
-private theorem block12 : (List.range' 384 32).all valid = true := by decide
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 10000000 in
-private theorem block13 : (List.range' 416 32).all valid = true := by decide
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 10000000 in
-private theorem block14 : (List.range' 448 32).all valid = true := by decide
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 10000000 in
-private theorem block15 : (List.range' 480 32).all valid = true := by decide
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 10000000 in
-private theorem block16 : (List.range' 512 32).all valid = true := by decide
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 10000000 in
-private theorem block17 : (List.range' 544 32).all valid = true := by decide
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 10000000 in
-private theorem block18 : (List.range' 576 32).all valid = true := by decide
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 10000000 in
-private theorem block19 : (List.range' 608 32).all valid = true := by decide
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 10000000 in
-private theorem block20 : (List.range' 640 32).all valid = true := by decide
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 10000000 in
-private theorem block21 : (List.range' 672 32).all valid = true := by decide
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 10000000 in
-private theorem block22 : (List.range' 704 32).all valid = true := by decide
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 10000000 in
-private theorem block23 : (List.range' 736 32).all valid = true := by decide
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 10000000 in
-private theorem block24 : (List.range' 768 32).all valid = true := by decide
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 10000000 in
-private theorem block25 : (List.range' 800 32).all valid = true := by decide
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 10000000 in
-private theorem block26 : (List.range' 832 32).all valid = true := by decide
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 10000000 in
-private theorem block27 : (List.range' 864 32).all valid = true := by decide
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 10000000 in
-private theorem block28 : (List.range' 896 32).all valid = true := by decide
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 10000000 in
-private theorem block29 : (List.range' 928 32).all valid = true := by decide
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 10000000 in
-private theorem block30 : (List.range' 960 32).all valid = true := by decide
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 10000000 in
-private theorem block31 : (List.range' 992 32).all valid = true := by decide
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 10000000 in
-private theorem block32 : (List.range' 1024 32).all valid = true := by decide
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 10000000 in
-private theorem block33 : (List.range' 1056 32).all valid = true := by decide
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 10000000 in
-private theorem block34 : (List.range' 1088 32).all valid = true := by decide
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 10000000 in
-private theorem block35 : (List.range' 1120 32).all valid = true := by decide
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 10000000 in
-private theorem block36 : (List.range' 1152 32).all valid = true := by decide
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 10000000 in
-private theorem block37 : (List.range' 1184 32).all valid = true := by decide
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 10000000 in
-private theorem block38 : (List.range' 1216 32).all valid = true := by decide
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 10000000 in
-private theorem block39 : (List.range' 1248 32).all valid = true := by decide
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 10000000 in
-private theorem block40 : (List.range' 1280 32).all valid = true := by decide
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 10000000 in
-private theorem block41 : (List.range' 1312 32).all valid = true := by decide
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 10000000 in
-private theorem block42 : (List.range' 1344 32).all valid = true := by decide
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 10000000 in
-private theorem block43 : (List.range' 1376 32).all valid = true := by decide
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 10000000 in
-private theorem block44 : (List.range' 1408 32).all valid = true := by decide
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 10000000 in
-private theorem block45 : (List.range' 1440 32).all valid = true := by decide
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 10000000 in
-private theorem block46 : (List.range' 1472 32).all valid = true := by decide
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 10000000 in
-private theorem block47 : (List.range' 1504 32).all valid = true := by decide
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 10000000 in
-private theorem block48 : (List.range' 1536 32).all valid = true := by decide
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 10000000 in
-private theorem block49 : (List.range' 1568 32).all valid = true := by decide
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 10000000 in
-private theorem block50 : (List.range' 1600 32).all valid = true := by decide
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 10000000 in
-private theorem block51 : (List.range' 1632 32).all valid = true := by decide
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 10000000 in
-private theorem block52 : (List.range' 1664 32).all valid = true := by decide
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 10000000 in
-private theorem block53 : (List.range' 1696 32).all valid = true := by decide
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 10000000 in
-private theorem block54 : (List.range' 1728 32).all valid = true := by decide
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 10000000 in
-private theorem block55 : (List.range' 1760 32).all valid = true := by decide
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 10000000 in
-private theorem block56 : (List.range' 1792 32).all valid = true := by decide
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 10000000 in
-private theorem block57 : (List.range' 1824 32).all valid = true := by decide
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 10000000 in
-private theorem block58 : (List.range' 1856 32).all valid = true := by decide
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 10000000 in
-private theorem block59 : (List.range' 1888 32).all valid = true := by decide
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 10000000 in
-private theorem block60 : (List.range' 1920 32).all valid = true := by decide
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 10000000 in
-private theorem block61 : (List.range' 1952 32).all valid = true := by decide
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 10000000 in
-private theorem block62 : (List.range' 1984 32).all valid = true := by decide
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 10000000 in
-private theorem block63 : (List.range' 2016 32).all valid = true := by decide
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 10000000 in
-private theorem block64 : (List.range' 2048 32).all valid = true := by decide
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 10000000 in
-private theorem block65 : (List.range' 2080 21).all valid = true := by decide
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 10000000 in
+private theorem block0 : (range' 0 32).all valid = true := by decide
+private theorem block1 : (range' 32 32).all valid = true := by decide
+private theorem block2 : (range' 64 32).all valid = true := by decide
+private theorem block3 : (range' 96 32).all valid = true := by decide
+private theorem block4 : (range' 128 32).all valid = true := by decide
+private theorem block5 : (range' 160 32).all valid = true := by decide
+private theorem block6 : (range' 192 32).all valid = true := by decide
+private theorem block7 : (range' 224 32).all valid = true := by decide
+private theorem block8 : (range' 256 32).all valid = true := by decide
+private theorem block9 : (range' 288 32).all valid = true := by decide
+private theorem block10 : (range' 320 32).all valid = true := by decide
+private theorem block11 : (range' 352 32).all valid = true := by decide
+private theorem block12 : (range' 384 32).all valid = true := by decide
+private theorem block13 : (range' 416 32).all valid = true := by decide
+private theorem block14 : (range' 448 32).all valid = true := by decide
+private theorem block15 : (range' 480 32).all valid = true := by decide
+private theorem block16 : (range' 512 32).all valid = true := by decide
+private theorem block17 : (range' 544 32).all valid = true := by decide
+private theorem block18 : (range' 576 32).all valid = true := by decide
+private theorem block19 : (range' 608 32).all valid = true := by decide
+private theorem block20 : (range' 640 32).all valid = true := by decide
+private theorem block21 : (range' 672 32).all valid = true := by decide
+private theorem block22 : (range' 704 32).all valid = true := by decide
+private theorem block23 : (range' 736 32).all valid = true := by decide
+private theorem block24 : (range' 768 32).all valid = true := by decide
+private theorem block25 : (range' 800 32).all valid = true := by decide
+private theorem block26 : (range' 832 32).all valid = true := by decide
+private theorem block27 : (range' 864 32).all valid = true := by decide
+private theorem block28 : (range' 896 32).all valid = true := by decide
+private theorem block29 : (range' 928 32).all valid = true := by decide
+private theorem block30 : (range' 960 32).all valid = true := by decide
+private theorem block31 : (range' 992 32).all valid = true := by decide
+private theorem block32 : (range' 1024 32).all valid = true := by decide
+private theorem block33 : (range' 1056 32).all valid = true := by decide
+private theorem block34 : (range' 1088 32).all valid = true := by decide
+private theorem block35 : (range' 1120 32).all valid = true := by decide
+private theorem block36 : (range' 1152 32).all valid = true := by decide
+private theorem block37 : (range' 1184 32).all valid = true := by decide
+private theorem block38 : (range' 1216 32).all valid = true := by decide
+private theorem block39 : (range' 1248 32).all valid = true := by decide
+private theorem block40 : (range' 1280 32).all valid = true := by decide
+private theorem block41 : (range' 1312 32).all valid = true := by decide
+private theorem block42 : (range' 1344 32).all valid = true := by decide
+private theorem block43 : (range' 1376 32).all valid = true := by decide
+private theorem block44 : (range' 1408 32).all valid = true := by decide
+private theorem block45 : (range' 1440 32).all valid = true := by decide
+private theorem block46 : (range' 1472 32).all valid = true := by decide
+private theorem block47 : (range' 1504 32).all valid = true := by decide
+private theorem block48 : (range' 1536 32).all valid = true := by decide
+private theorem block49 : (range' 1568 32).all valid = true := by decide
+private theorem block50 : (range' 1600 32).all valid = true := by decide
+private theorem block51 : (range' 1632 32).all valid = true := by decide
+private theorem block52 : (range' 1664 32).all valid = true := by decide
+private theorem block53 : (range' 1696 32).all valid = true := by decide
+private theorem block54 : (range' 1728 32).all valid = true := by decide
+private theorem block55 : (range' 1760 32).all valid = true := by decide
+private theorem block56 : (range' 1792 32).all valid = true := by decide
+private theorem block57 : (range' 1824 32).all valid = true := by decide
+private theorem block58 : (range' 1856 32).all valid = true := by decide
+private theorem block59 : (range' 1888 32).all valid = true := by decide
+private theorem block60 : (range' 1920 32).all valid = true := by decide
+private theorem block61 : (range' 1952 32).all valid = true := by decide
+private theorem block62 : (range' 1984 32).all valid = true := by decide
+private theorem block63 : (range' 2016 32).all valid = true := by decide
+private theorem block64 : (range' 2048 32).all valid = true := by decide
+private theorem block65 : (range' 2080 21).all valid = true := by decide
 private lemma all_valid (i : ℕ) (hi : i < 2101) : valid i = true := by
   generalize he : i / 32 = b
   have hb : b < 66 := by omega
   match b with
-  | 0 => exact List.all_eq_true.mp block0 i (List.mem_range'.mpr ⟨i-0, by omega, by omega⟩)
-  | 1 => exact List.all_eq_true.mp block1 i (List.mem_range'.mpr ⟨i-32, by omega, by omega⟩)
-  | 2 => exact List.all_eq_true.mp block2 i (List.mem_range'.mpr ⟨i-64, by omega, by omega⟩)
-  | 3 => exact List.all_eq_true.mp block3 i (List.mem_range'.mpr ⟨i-96, by omega, by omega⟩)
-  | 4 => exact List.all_eq_true.mp block4 i (List.mem_range'.mpr ⟨i-128, by omega, by omega⟩)
-  | 5 => exact List.all_eq_true.mp block5 i (List.mem_range'.mpr ⟨i-160, by omega, by omega⟩)
-  | 6 => exact List.all_eq_true.mp block6 i (List.mem_range'.mpr ⟨i-192, by omega, by omega⟩)
-  | 7 => exact List.all_eq_true.mp block7 i (List.mem_range'.mpr ⟨i-224, by omega, by omega⟩)
-  | 8 => exact List.all_eq_true.mp block8 i (List.mem_range'.mpr ⟨i-256, by omega, by omega⟩)
-  | 9 => exact List.all_eq_true.mp block9 i (List.mem_range'.mpr ⟨i-288, by omega, by omega⟩)
-  | 10 => exact List.all_eq_true.mp block10 i (List.mem_range'.mpr ⟨i-320, by omega, by omega⟩)
-  | 11 => exact List.all_eq_true.mp block11 i (List.mem_range'.mpr ⟨i-352, by omega, by omega⟩)
-  | 12 => exact List.all_eq_true.mp block12 i (List.mem_range'.mpr ⟨i-384, by omega, by omega⟩)
-  | 13 => exact List.all_eq_true.mp block13 i (List.mem_range'.mpr ⟨i-416, by omega, by omega⟩)
-  | 14 => exact List.all_eq_true.mp block14 i (List.mem_range'.mpr ⟨i-448, by omega, by omega⟩)
-  | 15 => exact List.all_eq_true.mp block15 i (List.mem_range'.mpr ⟨i-480, by omega, by omega⟩)
-  | 16 => exact List.all_eq_true.mp block16 i (List.mem_range'.mpr ⟨i-512, by omega, by omega⟩)
-  | 17 => exact List.all_eq_true.mp block17 i (List.mem_range'.mpr ⟨i-544, by omega, by omega⟩)
-  | 18 => exact List.all_eq_true.mp block18 i (List.mem_range'.mpr ⟨i-576, by omega, by omega⟩)
-  | 19 => exact List.all_eq_true.mp block19 i (List.mem_range'.mpr ⟨i-608, by omega, by omega⟩)
-  | 20 => exact List.all_eq_true.mp block20 i (List.mem_range'.mpr ⟨i-640, by omega, by omega⟩)
-  | 21 => exact List.all_eq_true.mp block21 i (List.mem_range'.mpr ⟨i-672, by omega, by omega⟩)
-  | 22 => exact List.all_eq_true.mp block22 i (List.mem_range'.mpr ⟨i-704, by omega, by omega⟩)
-  | 23 => exact List.all_eq_true.mp block23 i (List.mem_range'.mpr ⟨i-736, by omega, by omega⟩)
-  | 24 => exact List.all_eq_true.mp block24 i (List.mem_range'.mpr ⟨i-768, by omega, by omega⟩)
-  | 25 => exact List.all_eq_true.mp block25 i (List.mem_range'.mpr ⟨i-800, by omega, by omega⟩)
-  | 26 => exact List.all_eq_true.mp block26 i (List.mem_range'.mpr ⟨i-832, by omega, by omega⟩)
-  | 27 => exact List.all_eq_true.mp block27 i (List.mem_range'.mpr ⟨i-864, by omega, by omega⟩)
-  | 28 => exact List.all_eq_true.mp block28 i (List.mem_range'.mpr ⟨i-896, by omega, by omega⟩)
-  | 29 => exact List.all_eq_true.mp block29 i (List.mem_range'.mpr ⟨i-928, by omega, by omega⟩)
-  | 30 => exact List.all_eq_true.mp block30 i (List.mem_range'.mpr ⟨i-960, by omega, by omega⟩)
-  | 31 => exact List.all_eq_true.mp block31 i (List.mem_range'.mpr ⟨i-992, by omega, by omega⟩)
-  | 32 => exact List.all_eq_true.mp block32 i (List.mem_range'.mpr ⟨i-1024, by omega, by omega⟩)
-  | 33 => exact List.all_eq_true.mp block33 i (List.mem_range'.mpr ⟨i-1056, by omega, by omega⟩)
-  | 34 => exact List.all_eq_true.mp block34 i (List.mem_range'.mpr ⟨i-1088, by omega, by omega⟩)
-  | 35 => exact List.all_eq_true.mp block35 i (List.mem_range'.mpr ⟨i-1120, by omega, by omega⟩)
-  | 36 => exact List.all_eq_true.mp block36 i (List.mem_range'.mpr ⟨i-1152, by omega, by omega⟩)
-  | 37 => exact List.all_eq_true.mp block37 i (List.mem_range'.mpr ⟨i-1184, by omega, by omega⟩)
-  | 38 => exact List.all_eq_true.mp block38 i (List.mem_range'.mpr ⟨i-1216, by omega, by omega⟩)
-  | 39 => exact List.all_eq_true.mp block39 i (List.mem_range'.mpr ⟨i-1248, by omega, by omega⟩)
-  | 40 => exact List.all_eq_true.mp block40 i (List.mem_range'.mpr ⟨i-1280, by omega, by omega⟩)
-  | 41 => exact List.all_eq_true.mp block41 i (List.mem_range'.mpr ⟨i-1312, by omega, by omega⟩)
-  | 42 => exact List.all_eq_true.mp block42 i (List.mem_range'.mpr ⟨i-1344, by omega, by omega⟩)
-  | 43 => exact List.all_eq_true.mp block43 i (List.mem_range'.mpr ⟨i-1376, by omega, by omega⟩)
-  | 44 => exact List.all_eq_true.mp block44 i (List.mem_range'.mpr ⟨i-1408, by omega, by omega⟩)
-  | 45 => exact List.all_eq_true.mp block45 i (List.mem_range'.mpr ⟨i-1440, by omega, by omega⟩)
-  | 46 => exact List.all_eq_true.mp block46 i (List.mem_range'.mpr ⟨i-1472, by omega, by omega⟩)
-  | 47 => exact List.all_eq_true.mp block47 i (List.mem_range'.mpr ⟨i-1504, by omega, by omega⟩)
-  | 48 => exact List.all_eq_true.mp block48 i (List.mem_range'.mpr ⟨i-1536, by omega, by omega⟩)
-  | 49 => exact List.all_eq_true.mp block49 i (List.mem_range'.mpr ⟨i-1568, by omega, by omega⟩)
-  | 50 => exact List.all_eq_true.mp block50 i (List.mem_range'.mpr ⟨i-1600, by omega, by omega⟩)
-  | 51 => exact List.all_eq_true.mp block51 i (List.mem_range'.mpr ⟨i-1632, by omega, by omega⟩)
-  | 52 => exact List.all_eq_true.mp block52 i (List.mem_range'.mpr ⟨i-1664, by omega, by omega⟩)
-  | 53 => exact List.all_eq_true.mp block53 i (List.mem_range'.mpr ⟨i-1696, by omega, by omega⟩)
-  | 54 => exact List.all_eq_true.mp block54 i (List.mem_range'.mpr ⟨i-1728, by omega, by omega⟩)
-  | 55 => exact List.all_eq_true.mp block55 i (List.mem_range'.mpr ⟨i-1760, by omega, by omega⟩)
-  | 56 => exact List.all_eq_true.mp block56 i (List.mem_range'.mpr ⟨i-1792, by omega, by omega⟩)
-  | 57 => exact List.all_eq_true.mp block57 i (List.mem_range'.mpr ⟨i-1824, by omega, by omega⟩)
-  | 58 => exact List.all_eq_true.mp block58 i (List.mem_range'.mpr ⟨i-1856, by omega, by omega⟩)
-  | 59 => exact List.all_eq_true.mp block59 i (List.mem_range'.mpr ⟨i-1888, by omega, by omega⟩)
-  | 60 => exact List.all_eq_true.mp block60 i (List.mem_range'.mpr ⟨i-1920, by omega, by omega⟩)
-  | 61 => exact List.all_eq_true.mp block61 i (List.mem_range'.mpr ⟨i-1952, by omega, by omega⟩)
-  | 62 => exact List.all_eq_true.mp block62 i (List.mem_range'.mpr ⟨i-1984, by omega, by omega⟩)
-  | 63 => exact List.all_eq_true.mp block63 i (List.mem_range'.mpr ⟨i-2016, by omega, by omega⟩)
-  | 64 => exact List.all_eq_true.mp block64 i (List.mem_range'.mpr ⟨i-2048, by omega, by omega⟩)
-  | 65 => exact List.all_eq_true.mp block65 i (List.mem_range'.mpr ⟨i-2080, by omega, by omega⟩)
+  | 0 => exact all_eq_true.mp block0 i (mem_range'.mpr ⟨i-0, by omega, by omega⟩)
+  | 1 => exact all_eq_true.mp block1 i (mem_range'.mpr ⟨i-32, by omega, by omega⟩)
+  | 2 => exact all_eq_true.mp block2 i (mem_range'.mpr ⟨i-64, by omega, by omega⟩)
+  | 3 => exact all_eq_true.mp block3 i (mem_range'.mpr ⟨i-96, by omega, by omega⟩)
+  | 4 => exact all_eq_true.mp block4 i (mem_range'.mpr ⟨i-128, by omega, by omega⟩)
+  | 5 => exact all_eq_true.mp block5 i (mem_range'.mpr ⟨i-160, by omega, by omega⟩)
+  | 6 => exact all_eq_true.mp block6 i (mem_range'.mpr ⟨i-192, by omega, by omega⟩)
+  | 7 => exact all_eq_true.mp block7 i (mem_range'.mpr ⟨i-224, by omega, by omega⟩)
+  | 8 => exact all_eq_true.mp block8 i (mem_range'.mpr ⟨i-256, by omega, by omega⟩)
+  | 9 => exact all_eq_true.mp block9 i (mem_range'.mpr ⟨i-288, by omega, by omega⟩)
+  | 10 => exact all_eq_true.mp block10 i (mem_range'.mpr ⟨i-320, by omega, by omega⟩)
+  | 11 => exact all_eq_true.mp block11 i (mem_range'.mpr ⟨i-352, by omega, by omega⟩)
+  | 12 => exact all_eq_true.mp block12 i (mem_range'.mpr ⟨i-384, by omega, by omega⟩)
+  | 13 => exact all_eq_true.mp block13 i (mem_range'.mpr ⟨i-416, by omega, by omega⟩)
+  | 14 => exact all_eq_true.mp block14 i (mem_range'.mpr ⟨i-448, by omega, by omega⟩)
+  | 15 => exact all_eq_true.mp block15 i (mem_range'.mpr ⟨i-480, by omega, by omega⟩)
+  | 16 => exact all_eq_true.mp block16 i (mem_range'.mpr ⟨i-512, by omega, by omega⟩)
+  | 17 => exact all_eq_true.mp block17 i (mem_range'.mpr ⟨i-544, by omega, by omega⟩)
+  | 18 => exact all_eq_true.mp block18 i (mem_range'.mpr ⟨i-576, by omega, by omega⟩)
+  | 19 => exact all_eq_true.mp block19 i (mem_range'.mpr ⟨i-608, by omega, by omega⟩)
+  | 20 => exact all_eq_true.mp block20 i (mem_range'.mpr ⟨i-640, by omega, by omega⟩)
+  | 21 => exact all_eq_true.mp block21 i (mem_range'.mpr ⟨i-672, by omega, by omega⟩)
+  | 22 => exact all_eq_true.mp block22 i (mem_range'.mpr ⟨i-704, by omega, by omega⟩)
+  | 23 => exact all_eq_true.mp block23 i (mem_range'.mpr ⟨i-736, by omega, by omega⟩)
+  | 24 => exact all_eq_true.mp block24 i (mem_range'.mpr ⟨i-768, by omega, by omega⟩)
+  | 25 => exact all_eq_true.mp block25 i (mem_range'.mpr ⟨i-800, by omega, by omega⟩)
+  | 26 => exact all_eq_true.mp block26 i (mem_range'.mpr ⟨i-832, by omega, by omega⟩)
+  | 27 => exact all_eq_true.mp block27 i (mem_range'.mpr ⟨i-864, by omega, by omega⟩)
+  | 28 => exact all_eq_true.mp block28 i (mem_range'.mpr ⟨i-896, by omega, by omega⟩)
+  | 29 => exact all_eq_true.mp block29 i (mem_range'.mpr ⟨i-928, by omega, by omega⟩)
+  | 30 => exact all_eq_true.mp block30 i (mem_range'.mpr ⟨i-960, by omega, by omega⟩)
+  | 31 => exact all_eq_true.mp block31 i (mem_range'.mpr ⟨i-992, by omega, by omega⟩)
+  | 32 => exact all_eq_true.mp block32 i (mem_range'.mpr ⟨i-1024, by omega, by omega⟩)
+  | 33 => exact all_eq_true.mp block33 i (mem_range'.mpr ⟨i-1056, by omega, by omega⟩)
+  | 34 => exact all_eq_true.mp block34 i (mem_range'.mpr ⟨i-1088, by omega, by omega⟩)
+  | 35 => exact all_eq_true.mp block35 i (mem_range'.mpr ⟨i-1120, by omega, by omega⟩)
+  | 36 => exact all_eq_true.mp block36 i (mem_range'.mpr ⟨i-1152, by omega, by omega⟩)
+  | 37 => exact all_eq_true.mp block37 i (mem_range'.mpr ⟨i-1184, by omega, by omega⟩)
+  | 38 => exact all_eq_true.mp block38 i (mem_range'.mpr ⟨i-1216, by omega, by omega⟩)
+  | 39 => exact all_eq_true.mp block39 i (mem_range'.mpr ⟨i-1248, by omega, by omega⟩)
+  | 40 => exact all_eq_true.mp block40 i (mem_range'.mpr ⟨i-1280, by omega, by omega⟩)
+  | 41 => exact all_eq_true.mp block41 i (mem_range'.mpr ⟨i-1312, by omega, by omega⟩)
+  | 42 => exact all_eq_true.mp block42 i (mem_range'.mpr ⟨i-1344, by omega, by omega⟩)
+  | 43 => exact all_eq_true.mp block43 i (mem_range'.mpr ⟨i-1376, by omega, by omega⟩)
+  | 44 => exact all_eq_true.mp block44 i (mem_range'.mpr ⟨i-1408, by omega, by omega⟩)
+  | 45 => exact all_eq_true.mp block45 i (mem_range'.mpr ⟨i-1440, by omega, by omega⟩)
+  | 46 => exact all_eq_true.mp block46 i (mem_range'.mpr ⟨i-1472, by omega, by omega⟩)
+  | 47 => exact all_eq_true.mp block47 i (mem_range'.mpr ⟨i-1504, by omega, by omega⟩)
+  | 48 => exact all_eq_true.mp block48 i (mem_range'.mpr ⟨i-1536, by omega, by omega⟩)
+  | 49 => exact all_eq_true.mp block49 i (mem_range'.mpr ⟨i-1568, by omega, by omega⟩)
+  | 50 => exact all_eq_true.mp block50 i (mem_range'.mpr ⟨i-1600, by omega, by omega⟩)
+  | 51 => exact all_eq_true.mp block51 i (mem_range'.mpr ⟨i-1632, by omega, by omega⟩)
+  | 52 => exact all_eq_true.mp block52 i (mem_range'.mpr ⟨i-1664, by omega, by omega⟩)
+  | 53 => exact all_eq_true.mp block53 i (mem_range'.mpr ⟨i-1696, by omega, by omega⟩)
+  | 54 => exact all_eq_true.mp block54 i (mem_range'.mpr ⟨i-1728, by omega, by omega⟩)
+  | 55 => exact all_eq_true.mp block55 i (mem_range'.mpr ⟨i-1760, by omega, by omega⟩)
+  | 56 => exact all_eq_true.mp block56 i (mem_range'.mpr ⟨i-1792, by omega, by omega⟩)
+  | 57 => exact all_eq_true.mp block57 i (mem_range'.mpr ⟨i-1824, by omega, by omega⟩)
+  | 58 => exact all_eq_true.mp block58 i (mem_range'.mpr ⟨i-1856, by omega, by omega⟩)
+  | 59 => exact all_eq_true.mp block59 i (mem_range'.mpr ⟨i-1888, by omega, by omega⟩)
+  | 60 => exact all_eq_true.mp block60 i (mem_range'.mpr ⟨i-1920, by omega, by omega⟩)
+  | 61 => exact all_eq_true.mp block61 i (mem_range'.mpr ⟨i-1952, by omega, by omega⟩)
+  | 62 => exact all_eq_true.mp block62 i (mem_range'.mpr ⟨i-1984, by omega, by omega⟩)
+  | 63 => exact all_eq_true.mp block63 i (mem_range'.mpr ⟨i-2016, by omega, by omega⟩)
+  | 64 => exact all_eq_true.mp block64 i (mem_range'.mpr ⟨i-2048, by omega, by omega⟩)
+  | 65 => exact all_eq_true.mp block65 i (mem_range'.mpr ⟨i-2080, by omega, by omega⟩)
   | _+66 => omega
 private lemma records (i : ℕ) (hi : i ≤ 2101) :
     Nat.count Nat.Prime (cutoff i) = count i ∧ total (cutoff i) = value i := by
@@ -446,9 +317,7 @@ private def usable (j : ℕ) : Bool :=
   decide (i ≤ 2101 ∧ u ≤ 2101 ∧ cutoff i ≤ 150000 ∧ flag (cutoff i) = true ∧ count i = j ∧
     1 ≤ count u ∧ cutoff i ∣ value u ∧ cutoff i < value u)
 
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 20000 in
-private theorem cover : (List.range 500).all usable = true := by decide
+private theorem cover : (range 500).all usable = true := by decide
 
 theorem result : OMA.R_oeis_a167790_R1.H1 := by
   intro n hn hle
@@ -456,7 +325,7 @@ theorem result : OMA.R_oeis_a167790_R1.H1 := by
   let i := witness j % 4096
   let u := witness j / 4096
   obtain ⟨hi,hu,hb,hp,hj,hlen,hd,hlt⟩ := of_decide_eq_true
-    (List.all_eq_true.mp cover j (List.mem_range.mpr (by omega)))
+    (all_eq_true.mp cover j (List.mem_range.mpr (by omega)))
   have hprime : prime (j+1) = cutoff i := by
     change Nat.nth Nat.Prime j = cutoff i
     have hcount : Nat.count Nat.Prime (cutoff i) = j := (records i hi).1.trans hj

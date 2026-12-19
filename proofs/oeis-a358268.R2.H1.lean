@@ -1,6 +1,7 @@
--- Credit: @longvvy
 
 import OMAReductions.R_oeis_a358268_R2
+open Int (toNat_of_nonneg)
+open Nat (card_Ico choose_pos log mod_lt sub_le)
 
 open Polynomial Finset Filter OMA.S_oeis_a358268
 
@@ -43,9 +44,9 @@ private lemma binWeight_pow_mul_add :
       omega
     have hrewb : b = 2 * (b / 2) + b % 2 := by omega
     have hbstep : binWeight b = b % 2 + binWeight (b / 2) := by
-      have h := binWeight_two_mul_add (x := b / 2) (Nat.mod_lt b (by decide))
+      have h := binWeight_two_mul_add (x := b / 2) (mod_lt b (by decide))
       rwa [← hrewb] at h
-    rw [hrew, binWeight_two_mul_add (Nat.mod_lt b (by decide)), ih a (b / 2) hb2, hbstep]
+    rw [hrew, binWeight_two_mul_add (mod_lt b (by decide)), ih a (b / 2) hb2, hbstep]
     omega
 
 private lemma binWeight_compl_add :
@@ -68,7 +69,7 @@ private lemma binWeight_compl_add :
       omega
     have h2 : x = 2 * (x / 2) + x % 2 := by omega
     have hr1 : 1 - x % 2 < 2 := by omega
-    have hr2 : x % 2 < 2 := Nat.mod_lt x (by decide)
+    have hr2 : x % 2 < 2 := mod_lt x (by decide)
     have hbw1 : binWeight (2 ^ (t + 1) - 1 - x) = (1 - x % 2) + binWeight (2 ^ t - 1 - x / 2) := by
       have h := binWeight_two_mul_add (x := 2 ^ t - 1 - x / 2) hr1
       rwa [← h1] at h
@@ -93,7 +94,7 @@ private lemma one_le_binWeight {x : ℕ} (hx : 0 < x) : 1 ≤ binWeight x := by
   | h x ih =>
     have hrew : x = 2 * (x / 2) + x % 2 := by omega
     have hbw : binWeight x = x % 2 + binWeight (x / 2) := by
-      have h := binWeight_two_mul_add (x := x / 2) (Nat.mod_lt x (by decide))
+      have h := binWeight_two_mul_add (x := x / 2) (mod_lt x (by decide))
       rwa [← hrew] at h
     by_cases hm : x % 2 = 1
     · omega
@@ -111,8 +112,8 @@ private lemma two_le_binWeight_of_add {t a b : ℕ} (ha : 0 < a) (hb0 : 0 < b) (
 
 private lemma binWeight_base_pow_sum (R : ℕ) :
     ∀ (N : ℕ) (d : ℕ → ℕ), (∀ j < N, d j < 2 ^ R) →
-      binWeight (∑ j ∈ Finset.range (N + 1), d j * (2 ^ R) ^ j) =
-        ∑ j ∈ Finset.range (N + 1), binWeight (d j) := by
+      binWeight (∑ j ∈ range (N + 1), d j * (2 ^ R) ^ j) =
+        ∑ j ∈ range (N + 1), binWeight (d j) := by
   intro N
   induction N with
   | zero =>
@@ -120,13 +121,13 @@ private lemma binWeight_base_pow_sum (R : ℕ) :
     simp
   | succ N ih =>
     intro d hd
-    rw [Finset.sum_range_succ' (fun j => d j * (2 ^ R) ^ j) (N + 1),
-      Finset.sum_range_succ' (fun j => binWeight (d j)) (N + 1)]
+    rw [sum_range_succ' (fun j => d j * (2 ^ R) ^ j) (N + 1),
+      sum_range_succ' (fun j => binWeight (d j)) (N + 1)]
     have hmul :
-        ∑ j ∈ Finset.range (N + 1), d (j + 1) * (2 ^ R) ^ (j + 1) =
-          2 ^ R * ∑ j ∈ Finset.range (N + 1), d (j + 1) * (2 ^ R) ^ j := by
-      rw [Finset.mul_sum]
-      apply Finset.sum_congr rfl
+        ∑ j ∈ range (N + 1), d (j + 1) * (2 ^ R) ^ (j + 1) =
+          2 ^ R * ∑ j ∈ range (N + 1), d (j + 1) * (2 ^ R) ^ j := by
+      rw [mul_sum]
+      apply sum_congr rfl
       intro j _
       rw [pow_succ']
       ring
@@ -146,12 +147,12 @@ private lemma binWeight_signed_eval (R N : ℕ) (c : ℕ → ℤ) (neg : ℕ →
     (hsep : ∀ j ≤ N, neg j = true → neg (j + 1) = false)
     (hneg_bnd : ∀ j ≤ N, neg j = true → -((2 ^ R : ℕ) : ℤ) < c j ∧ c j < 0)
     (hpos_bnd : ∀ j ≤ N, neg j = false → 0 < c j ∧ c j < ((2 ^ R : ℕ) : ℤ)) :
-    0 < ∑ j ∈ Finset.range (N + 1), c j * ((2 ^ R : ℕ) : ℤ) ^ j ∧
-    (binWeight (∑ j ∈ Finset.range (N + 1), c j * ((2 ^ R : ℕ) : ℤ) ^ j).toNat : ℤ) =
-      (((Finset.range (N + 1)).filter (fun j => neg j = true)).card : ℤ) * (R : ℤ)
-      + ∑ j ∈ (Finset.range (N + 1)).filter (fun j => neg j = false),
+    0 < ∑ j ∈ range (N + 1), c j * ((2 ^ R : ℕ) : ℤ) ^ j ∧
+    (binWeight (∑ j ∈ range (N + 1), c j * ((2 ^ R : ℕ) : ℤ) ^ j).toNat : ℤ) =
+      (((range (N + 1)).filter (fun j => neg j = true)).card : ℤ) * (R : ℤ)
+      + ∑ j ∈ (range (N + 1)).filter (fun j => neg j = false),
           (binWeight (digitOf R c neg j) : ℤ)
-      - ∑ j ∈ (Finset.range (N + 1)).filter (fun j => neg j = true),
+      - ∑ j ∈ (range (N + 1)).filter (fun j => neg j = true),
           (binWeight ((-c j).toNat - 1) : ℤ) := by
   let d := digitOf R c neg
   let B : ℕ → ℤ := fun j => if neg j then 1 else 0
@@ -170,14 +171,14 @@ private lemma binWeight_signed_eval (R N : ℕ) (c : ℕ → ℤ) (neg : ℕ →
         · rfl
       have hlo := (hneg_bnd j hj hnj).1
       rw [if_pos hnj, if_pos hnj, hprev]
-      rw [Int.toNat_of_nonneg (by omega)]
+      rw [toNat_of_nonneg (by omega)]
       ring
     · have hnjf : neg j = false := Bool.eq_false_iff.mpr hnj
       have hpos := (hpos_bnd j hj hnjf).1
       rw [if_neg hnj, if_neg hnj]
       by_cases hprev : 0 < j ∧ neg (j - 1) = true
       · rw [if_pos hprev, if_pos hprev.1, if_pos hprev.2]
-        rw [Int.toNat_of_nonneg (by omega)]
+        rw [toNat_of_nonneg (by omega)]
         ring
       · rw [if_neg hprev]
         have hbz : (if 0 < j then if neg (j - 1) = true then (1 : ℤ) else 0 else 0) = 0 := by
@@ -185,7 +186,7 @@ private lemma binWeight_signed_eval (R N : ℕ) (c : ℕ → ℤ) (neg : ℕ →
           · exact absurd ⟨h1, h2⟩ hprev
           · rfl
           · rfl
-        rw [hbz, Int.toNat_of_nonneg (by omega)]
+        rw [hbz, toNat_of_nonneg (by omega)]
         ring
   have hd_lt : ∀ j ≤ N, d j < 2 ^ R := by
     intro j hj
@@ -199,45 +200,45 @@ private lemma binWeight_signed_eval (R N : ℕ) (c : ℕ → ℤ) (neg : ℕ →
       rw [if_neg hnj]
       split_ifs <;> omega
   have hsum_eq :
-      ((∑ j ∈ Finset.range (N + 1), d j * (2 ^ R) ^ j : ℕ) : ℤ) =
-        ∑ j ∈ Finset.range (N + 1), c j * ((2 ^ R : ℕ) : ℤ) ^ j := by
+      ((∑ j ∈ range (N + 1), d j * (2 ^ R) ^ j : ℕ) : ℤ) =
+        ∑ j ∈ range (N + 1), c j * ((2 ^ R : ℕ) : ℤ) ^ j := by
     have hcast_lhs :
-        ((∑ j ∈ Finset.range (N + 1), d j * (2 ^ R) ^ j : ℕ) : ℤ) =
-          ∑ j ∈ Finset.range (N + 1), (d j : ℤ) * ((2 ^ R : ℕ) : ℤ) ^ j := by
+        ((∑ j ∈ range (N + 1), d j * (2 ^ R) ^ j : ℕ) : ℤ) =
+          ∑ j ∈ range (N + 1), (d j : ℤ) * ((2 ^ R : ℕ) : ℤ) ^ j := by
       rw [Nat.cast_sum]
-      apply Finset.sum_congr rfl
+      apply sum_congr rfl
       intro j _
       rw [Nat.cast_mul, Nat.cast_pow]
     rw [hcast_lhs]
     have hstep :
-        ∑ j ∈ Finset.range (N + 1), (d j : ℤ) * ((2 ^ R : ℕ) : ℤ) ^ j =
-          ∑ j ∈ Finset.range (N + 1), c j * ((2 ^ R : ℕ) : ℤ) ^ j
-          + ∑ j ∈ Finset.range (N + 1),
+        ∑ j ∈ range (N + 1), (d j : ℤ) * ((2 ^ R : ℕ) : ℤ) ^ j =
+          ∑ j ∈ range (N + 1), c j * ((2 ^ R : ℕ) : ℤ) ^ j
+          + ∑ j ∈ range (N + 1),
               (B j * ((2 ^ R : ℕ) : ℤ) ^ (j + 1) -
                 (if 0 < j then B (j - 1) else 0) * ((2 ^ R : ℕ) : ℤ) ^ j) := by
-      rw [← Finset.sum_add_distrib]
-      apply Finset.sum_congr rfl
+      rw [← sum_add_distrib]
+      apply sum_congr rfl
       intro j hj
       have hjN : j ≤ N := by
-        rw [Finset.mem_range] at hj; omega
+        rw [mem_range] at hj; omega
       rw [hd_cast j hjN, pow_succ']
       ring
     rw [hstep]
     suffices htel :
-        ∑ j ∈ Finset.range (N + 1),
+        ∑ j ∈ range (N + 1),
           (B j * ((2 ^ R : ℕ) : ℤ) ^ (j + 1) -
             (if 0 < j then B (j - 1) else 0) * ((2 ^ R : ℕ) : ℤ) ^ j) = 0 by
       omega
-    rw [Finset.sum_sub_distrib]
+    rw [sum_sub_distrib]
     have hBN : B N = 0 := by simp [B, hnegN]
     have hlhs :
-        ∑ j ∈ Finset.range (N + 1), B j * ((2 ^ R : ℕ) : ℤ) ^ (j + 1) =
-          ∑ j ∈ Finset.range N, B j * ((2 ^ R : ℕ) : ℤ) ^ (j + 1) := by
+        ∑ j ∈ range (N + 1), B j * ((2 ^ R : ℕ) : ℤ) ^ (j + 1) =
+          ∑ j ∈ range N, B j * ((2 ^ R : ℕ) : ℤ) ^ (j + 1) := by
       rw [Finset.sum_range_succ, hBN, zero_mul, add_zero]
     have hrhs :
-        ∑ j ∈ Finset.range (N + 1), (if 0 < j then B (j - 1) else 0) * ((2 ^ R : ℕ) : ℤ) ^ j =
-          ∑ j ∈ Finset.range N, B j * ((2 ^ R : ℕ) : ℤ) ^ (j + 1) := by
-      rw [Finset.sum_range_succ']
+        ∑ j ∈ range (N + 1), (if 0 < j then B (j - 1) else 0) * ((2 ^ R : ℕ) : ℤ) ^ j =
+          ∑ j ∈ range N, B j * ((2 ^ R : ℕ) : ℤ) ^ (j + 1) := by
+      rw [sum_range_succ']
       simp
     rw [hlhs, hrhs, sub_self]
   have hd0_pos : 0 < d 0 := by
@@ -247,32 +248,32 @@ private lemma binWeight_signed_eval (R N : ℕ) (c : ℕ → ℤ) (neg : ℕ →
     rw [if_neg this]
     have := (hpos_bnd 0 (Nat.zero_le N) hneg0).1
     omega
-  have hnat_pos : 0 < ∑ j ∈ Finset.range (N + 1), d j * (2 ^ R) ^ j := by
-    have h0mem : 0 ∈ Finset.range (N + 1) := Finset.mem_range.mpr (by omega)
-    have hle := Finset.single_le_sum (f := fun j => d j * (2 ^ R) ^ j) (fun _ _ => Nat.zero_le _) h0mem
+  have hnat_pos : 0 < ∑ j ∈ range (N + 1), d j * (2 ^ R) ^ j := by
+    have h0mem : 0 ∈ range (N + 1) := mem_range.mpr (by omega)
+    have hle := single_le_sum (f := fun j => d j * (2 ^ R) ^ j) (fun _ _ => Nat.zero_le _) h0mem
     simp only [pow_zero, mul_one] at hle
     omega
   refine ⟨by rw [← hsum_eq]; exact_mod_cast hnat_pos, ?_⟩
   rw [← hsum_eq, Int.toNat_natCast]
   rw [binWeight_base_pow_sum R N d (fun j hj => hd_lt j (by omega))]
   have hpart :
-      ∑ j ∈ Finset.range (N + 1), (binWeight (d j) : ℤ) =
-        ∑ j ∈ (Finset.range (N + 1)).filter (fun j => neg j = true), (binWeight (d j) : ℤ) +
-        ∑ j ∈ (Finset.range (N + 1)).filter (fun j => neg j = false), (binWeight (d j) : ℤ) := by
-    have h := (Finset.sum_filter_add_sum_filter_not (Finset.range (N + 1)) (fun j => neg j = true)
+      ∑ j ∈ range (N + 1), (binWeight (d j) : ℤ) =
+        ∑ j ∈ (range (N + 1)).filter (fun j => neg j = true), (binWeight (d j) : ℤ) +
+        ∑ j ∈ (range (N + 1)).filter (fun j => neg j = false), (binWeight (d j) : ℤ) := by
+    have h := (sum_filter_add_sum_filter_not (range (N + 1)) (fun j => neg j = true)
       (fun j => (binWeight (d j) : ℤ))).symm
     simpa [Bool.not_eq_true] using h
   rw [Nat.cast_sum, hpart]
   have hneg_sum :
-      ∑ j ∈ (Finset.range (N + 1)).filter (fun j => neg j = true), (binWeight (d j) : ℤ) =
-        (((Finset.range (N + 1)).filter (fun j => neg j = true)).card : ℤ) * (R : ℤ) -
-        ∑ j ∈ (Finset.range (N + 1)).filter (fun j => neg j = true),
+      ∑ j ∈ (range (N + 1)).filter (fun j => neg j = true), (binWeight (d j) : ℤ) =
+        (((range (N + 1)).filter (fun j => neg j = true)).card : ℤ) * (R : ℤ) -
+        ∑ j ∈ (range (N + 1)).filter (fun j => neg j = true),
           (binWeight ((-c j).toNat - 1) : ℤ) := by
     have heach :
-        ∀ j ∈ (Finset.range (N + 1)).filter (fun j => neg j = true),
+        ∀ j ∈ (range (N + 1)).filter (fun j => neg j = true),
           (binWeight (d j) : ℤ) = (R : ℤ) - (binWeight ((-c j).toNat - 1) : ℤ) := by
       intro j hj
-      rw [Finset.mem_filter, Finset.mem_range] at hj
+      rw [mem_filter, mem_range] at hj
       have ⟨hlo, hhi⟩ := hneg_bnd j (by omega) hj.2
       have hd_eq : d j = 2 ^ R - (-c j).toNat := by
         dsimp only [d, digitOf]
@@ -283,7 +284,7 @@ private lemma binWeight_signed_eval (R N : ℕ) (c : ℕ → ℤ) (neg : ℕ →
       have hsub := binWeight_sub_pow hcpos hcle
       rw [hd_eq]
       omega
-    rw [Finset.sum_congr rfl heach, Finset.sum_sub_distrib, Finset.sum_const, nsmul_eq_mul]
+    rw [sum_congr rfl heach, sum_sub_distrib, sum_const, nsmul_eq_mul]
   rw [hneg_sum]
   dsimp only [d]
   ring
@@ -291,7 +292,7 @@ private lemma binWeight_signed_eval (R N : ℕ) (c : ℕ → ℤ) (neg : ℕ →
 /-! ### Part 3: Polynomial construction `P(Y) = 2^K Y^3 - (2n-3) Y^2 + 2 Y + 1 + ∑_{i<D} Y^{i+4}` -/
 
 private noncomputable def qPoly (D : ℕ) : ℤ[X] :=
-  ∑ i ∈ Finset.range D, (X : ℤ[X]) ^ (i + 4)
+  ∑ i ∈ range D, (X : ℤ[X]) ^ (i + 4)
 
 private noncomputable def lPoly (n : ℕ) : ℤ[X] :=
   1 + 2 * X - C ((2 * n - 3 : ℕ) : ℤ) * X ^ 2
@@ -305,18 +306,18 @@ private noncomputable def pPoly (n D K : ℕ) : ℤ[X] :=
 private lemma coeff_qPoly (D j : ℕ) :
     (qPoly D).coeff j = if 4 ≤ j ∧ j < D + 4 then 1 else 0 := by
   unfold qPoly
-  rw [Polynomial.finsetSum_coeff]
-  simp only [Polynomial.coeff_X_pow]
+  rw [finsetSum_coeff]
+  simp only [coeff_X_pow]
   split_ifs with h
-  · rw [Finset.sum_eq_single (j - 4)]
+  · rw [sum_eq_single (j - 4)]
     · rw [if_pos (by omega)]
     · intro b _ hne
       rw [if_neg (by omega)]
     · intro hmem
-      exact absurd (Finset.mem_range.mpr (by omega)) hmem
-  · apply Finset.sum_eq_zero
+      exact absurd (mem_range.mpr (by omega)) hmem
+  · apply sum_eq_zero
     intro b hb
-    rw [Finset.mem_range] at hb
+    rw [mem_range] at hb
     rw [if_neg (by omega)]
 
 private lemma coeff_lPoly (n j : ℕ) :
@@ -326,8 +327,8 @@ private lemma coeff_lPoly (n j : ℕ) :
       else if j = 2 then -((2 * n - 3 : ℕ) : ℤ)
       else 0 := by
   unfold lPoly
-  simp only [Polynomial.coeff_sub, Polynomial.coeff_add, Polynomial.coeff_one,
-    Polynomial.coeff_C_mul_X_pow, Polynomial.coeff_ofNat_mul, Polynomial.coeff_X]
+  simp only [coeff_sub, Polynomial.coeff_add, Polynomial.coeff_one,
+    coeff_C_mul_X_pow, coeff_ofNat_mul, coeff_X]
   match j with
   | 0 => simp
   | 1 => simp
@@ -361,7 +362,7 @@ private lemma coeff_pPoly (n D K j : ℕ) :
       else if 4 ≤ j ∧ j < D + 4 then 1
       else 0 := by
   unfold pPoly
-  rw [Polynomial.coeff_add, Polynomial.coeff_C_mul_X_pow, coeff_rPoly]
+  rw [Polynomial.coeff_add, coeff_C_mul_X_pow, coeff_rPoly]
   match j with
   | 0 => simp
   | 1 => simp
@@ -371,63 +372,63 @@ private lemma coeff_pPoly (n D K j : ℕ) :
     have h4 : 4 ≤ j + 4 := by omega
     simp [h4]
 
-private lemma coeff_rPoly_eq_zero_of_ge {n D j : ℕ} (hj : D + 4 ≤ j) :
+private lemma coeff_rPoly_eq_zero_of_ge {n D j : ℕ} (hj : D + 4 ≤ j := by omega) :
     (rPoly n D).coeff j = 0 := by
   rw [coeff_rPoly]
   split_ifs <;> omega
 
 private lemma natDegree_rPoly_le (n D : ℕ) : (rPoly n D).natDegree ≤ D + 3 := by
-  apply Polynomial.natDegree_le_iff_coeff_eq_zero.mpr
+  apply natDegree_le_iff_coeff_eq_zero.mpr
   intro j hj
-  exact coeff_rPoly_eq_zero_of_ge (by omega)
+  exact coeff_rPoly_eq_zero_of_ge
 
 private lemma natDegree_pPoly_le (n D K : ℕ) : (pPoly n D K).natDegree ≤ D + 3 := by
-  apply Polynomial.natDegree_le_iff_coeff_eq_zero.mpr
+  apply natDegree_le_iff_coeff_eq_zero.mpr
   intro j hj
   rw [coeff_pPoly]
   split_ifs <;> omega
 
 private lemma natDegree_lPoly_le (n : ℕ) : (lPoly n).natDegree ≤ 2 := by
-  apply Polynomial.natDegree_le_iff_coeff_eq_zero.mpr
+  apply natDegree_le_iff_coeff_eq_zero.mpr
   intro j hj
   rw [coeff_lPoly]
   split_ifs <;> omega
 
 private lemma natDegree_qPoly_le (D : ℕ) : (qPoly D).natDegree ≤ D + 3 := by
-  apply Polynomial.natDegree_le_iff_coeff_eq_zero.mpr
+  apply natDegree_le_iff_coeff_eq_zero.mpr
   intro j hj
   rw [coeff_qPoly]
   split_ifs <;> omega
 
 private lemma sum_abs_coeff_rPoly {n D : ℕ} (hn : 2 ≤ n) :
-    ∑ j ∈ Finset.range (D + 4), |(rPoly n D).coeff j| = ((2 * n + D : ℕ) : ℤ) := by
-  have hsplit : Finset.range (D + 4) = Finset.range 4 ∪ Finset.Ico 4 (D + 4) := by
-    ext j; simp only [Finset.mem_range, Finset.mem_union, Finset.mem_Ico]; omega
-  have hdisj : Disjoint (Finset.range 4) (Finset.Ico 4 (D + 4)) := by
-    rw [Finset.disjoint_left]
+    ∑ j ∈ range (D + 4), |(rPoly n D).coeff j| = ((2 * n + D : ℕ) : ℤ) := by
+  have hsplit : range (D + 4) = range 4 ∪ Finset.Ico 4 (D + 4) := by
+    ext j; simp only [mem_range, mem_union, mem_Ico]; omega
+  have hdisj : Disjoint (range 4) (Finset.Ico 4 (D + 4)) := by
+    rw [disjoint_left]
     intro j hj1 hj2
-    rw [Finset.mem_range] at hj1
-    rw [Finset.mem_Ico] at hj2
+    rw [mem_range] at hj1
+    rw [mem_Ico] at hj2
     omega
-  rw [hsplit, Finset.sum_union hdisj]
-  have h1 : ∑ j ∈ Finset.range 4, |(rPoly n D).coeff j| = (2 * n : ℤ) := by
-    simp only [Finset.sum_range_succ, Finset.sum_range_zero, zero_add, coeff_rPoly]
+  rw [hsplit, sum_union hdisj]
+  have h1 : ∑ j ∈ range 4, |(rPoly n D).coeff j| = (2 * n : ℤ) := by
+    simp only [Finset.sum_range_succ, sum_range_zero, zero_add, coeff_rPoly]
     norm_num
     omega
   have h2 : ∑ j ∈ Finset.Ico 4 (D + 4), |(rPoly n D).coeff j| = (D : ℤ) := by
     have heach : ∀ j ∈ Finset.Ico 4 (D + 4), |(rPoly n D).coeff j| = 1 := by
       intro j hj
-      rw [Finset.mem_Ico] at hj
+      rw [mem_Ico] at hj
       rw [coeff_rPoly]
       split_ifs <;> first | omega | norm_num
-    rw [Finset.sum_congr rfl heach, Finset.sum_const, Nat.card_Ico]
+    rw [sum_congr rfl heach, sum_const, card_Ico]
     simp
   rw [h1, h2]
   push_cast
   ring
 
 private lemma coeff_mul_range (f g : ℤ[X]) (j : ℕ) :
-    (f * g).coeff j = ∑ u ∈ Finset.range (j + 1), f.coeff u * g.coeff (j - u) := by
+    (f * g).coeff j = ∑ u ∈ range (j + 1), f.coeff u * g.coeff (j - u) := by
   rw [Polynomial.coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ (fun u v => f.coeff u * g.coeff v)]
 
 private lemma abs_coeff_rPoly_pow_le {n D : ℕ} (hn : 2 ≤ n) :
@@ -442,40 +443,40 @@ private lemma abs_coeff_rPoly_pow_le {n D : ℕ} (hn : 2 ≤ n) :
     intro j
     rw [pow_succ, coeff_mul_range]
     calc
-      |∑ u ∈ Finset.range (j + 1), ((rPoly n D) ^ m).coeff u * (rPoly n D).coeff (j - u)|
-        ≤ ∑ u ∈ Finset.range (j + 1), |((rPoly n D) ^ m).coeff u * (rPoly n D).coeff (j - u)| :=
-          Finset.abs_sum_le_sum_abs _ _
-      _ = ∑ u ∈ Finset.range (j + 1), |((rPoly n D) ^ m).coeff u| * |(rPoly n D).coeff (j - u)| := by
-          apply Finset.sum_congr rfl; intro u _; exact abs_mul _ _
-      _ ≤ ∑ u ∈ Finset.range (j + 1), ((2 * n + D : ℕ) : ℤ) ^ m * |(rPoly n D).coeff (j - u)| := by
+      |∑ u ∈ range (j + 1), ((rPoly n D) ^ m).coeff u * (rPoly n D).coeff (j - u)|
+        ≤ ∑ u ∈ range (j + 1), |((rPoly n D) ^ m).coeff u * (rPoly n D).coeff (j - u)| :=
+          abs_sum_le_sum_abs _ _
+      _ = ∑ u ∈ range (j + 1), |((rPoly n D) ^ m).coeff u| * |(rPoly n D).coeff (j - u)| := by
+          apply sum_congr rfl; intro u _; exact abs_mul _ _
+      _ ≤ ∑ u ∈ range (j + 1), ((2 * n + D : ℕ) : ℤ) ^ m * |(rPoly n D).coeff (j - u)| := by
           apply Finset.sum_le_sum
           intro u _
           exact mul_le_mul_of_nonneg_right (ih u) (abs_nonneg _)
-      _ = ((2 * n + D : ℕ) : ℤ) ^ m * ∑ u ∈ Finset.range (j + 1), |(rPoly n D).coeff (j - u)| := by
-          rw [Finset.mul_sum]
-      _ ≤ ((2 * n + D : ℕ) : ℤ) ^ m * ∑ i ∈ Finset.range (D + 4), |(rPoly n D).coeff i| := by
+      _ = ((2 * n + D : ℕ) : ℤ) ^ m * ∑ u ∈ range (j + 1), |(rPoly n D).coeff (j - u)| := by
+          rw [mul_sum]
+      _ ≤ ((2 * n + D : ℕ) : ℤ) ^ m * ∑ i ∈ range (D + 4), |(rPoly n D).coeff i| := by
           apply mul_le_mul_of_nonneg_left _ (by positivity)
           have hrev :
-              ∑ u ∈ Finset.range (j + 1), |(rPoly n D).coeff (j - u)| =
-                ∑ i ∈ Finset.range (j + 1), |(rPoly n D).coeff i| := by
-            rw [← Finset.sum_range_reflect (fun i => |(rPoly n D).coeff i|) (j + 1)]
-            apply Finset.sum_congr rfl
+              ∑ u ∈ range (j + 1), |(rPoly n D).coeff (j - u)| =
+                ∑ i ∈ range (j + 1), |(rPoly n D).coeff i| := by
+            rw [← sum_range_reflect (fun i => |(rPoly n D).coeff i|) (j + 1)]
+            apply sum_congr rfl
             intro u hu
-            rw [Finset.mem_range] at hu
+            rw [mem_range] at hu
             simp only [Nat.add_sub_cancel]
           rw [hrev]
           by_cases hle : j + 1 ≤ D + 4
-          · exact Finset.sum_le_sum_of_subset_of_nonneg (Finset.range_mono hle)
+          · exact sum_le_sum_of_subset_of_nonneg (range_mono hle)
               (fun _ _ _ => abs_nonneg _)
-          · have hsub : Finset.range (D + 4) ⊆ Finset.range (j + 1) := Finset.range_mono (by omega)
+          · have hsub : range (D + 4) ⊆ range (j + 1) := range_mono (by omega)
             have heq :
-                ∑ i ∈ Finset.range (j + 1), |(rPoly n D).coeff i| =
-                  ∑ i ∈ Finset.range (D + 4), |(rPoly n D).coeff i| := by
+                ∑ i ∈ range (j + 1), |(rPoly n D).coeff i| =
+                  ∑ i ∈ range (D + 4), |(rPoly n D).coeff i| := by
               symm
-              apply Finset.sum_subset hsub
+              apply sum_subset hsub
               intro i _ hnot
-              rw [Finset.mem_range] at hnot
-              rw [coeff_rPoly_eq_zero_of_ge (n := n) (D := D) (by omega), abs_zero]
+              rw [mem_range] at hnot
+              rw [coeff_rPoly_eq_zero_of_ge (n := n) (D := D), abs_zero]
             rw [heq]
       _ = ((2 * n + D : ℕ) : ℤ) ^ (m + 1) := by
           rw [sum_abs_coeff_rPoly hn, pow_succ]
@@ -500,13 +501,13 @@ private lemma coeff_rPoly_pow_small (n D : ℕ) (hn : 2 ≤ n) :
       norm_num
       omega
     refine ⟨?_, ?_, ?_⟩
-    · rw [pow_succ, Polynomial.mul_coeff_zero, h0, hr0, mul_one]
+    · rw [pow_succ, mul_coeff_zero, h0, hr0, mul_one]
     · rw [pow_succ, coeff_mul_range]
-      simp only [Finset.sum_range_succ, Finset.sum_range_zero, zero_add]
+      simp only [Finset.sum_range_succ, sum_range_zero, zero_add]
       rw [h0, h1, hr0, hr1]
       push_cast; ring
     · rw [pow_succ, coeff_mul_range]
-      simp only [Finset.sum_range_succ, Finset.sum_range_zero, zero_add]
+      simp only [Finset.sum_range_succ, sum_range_zero, zero_add]
       rw [h0, h1, h2, hr0, hr1, hr2]
       push_cast; ring
 
@@ -521,7 +522,7 @@ private lemma coeff_qPoly_pow_nonneg (D : ℕ) :
   | succ k ih =>
     intro j
     rw [pow_succ, coeff_mul_range]
-    apply Finset.sum_nonneg
+    apply sum_nonneg
     intro u _
     apply mul_nonneg (ih u)
     rw [coeff_qPoly]; split_ifs <;> norm_num
@@ -538,7 +539,7 @@ private lemma coeff_qPoly_pow_pos {D : ℕ} (hD : 1 ≤ D) :
   | succ k ih =>
     intro j hj1 hj2
     rw [pow_succ, coeff_mul_range]
-    have hnonneg : ∀ u ∈ Finset.range (j + 1),
+    have hnonneg : ∀ u ∈ range (j + 1),
         0 ≤ ((qPoly D) ^ k).coeff u * (qPoly D).coeff (j - u) := by
       intro u _
       apply mul_nonneg (coeff_qPoly_pow_nonneg D k u)
@@ -556,8 +557,8 @@ private lemma coeff_qPoly_pow_pos {D : ℕ} (hD : 1 ≤ D) :
       · have hb : b = j - 4 * k := min_eq_right (by omega)
         have h4k : 4 * k ≤ k * (D + 3) := by nlinarith
         dsimp only [a]; omega
-    have ha_mem : a ∈ Finset.range (j + 1) := Finset.mem_range.mpr (by dsimp only [a, b]; omega)
-    have hle := Finset.single_le_sum hnonneg ha_mem
+    have ha_mem : a ∈ range (j + 1) := mem_range.mpr (by dsimp only [a, b]; omega)
+    have hle := single_le_sum hnonneg ha_mem
     have hja : j - a = b := by dsimp only [a, b]; omega
     have hq_b : (qPoly D).coeff (j - a) = 1 := by
       rw [hja, coeff_qPoly, if_pos ⟨hb_lo, hb_hi⟩]
@@ -569,59 +570,59 @@ private lemma coeff_rPoly_pow_eq_qPoly_pow {n D k s : ℕ}
     (hk : 1 ≤ k) (hs : (k - 1) * D < s) :
     ((rPoly n D) ^ k).coeff (3 * k + s) = ((qPoly D) ^ k).coeff (3 * k + s) := by
   unfold rPoly
-  rw [add_pow, Polynomial.finsetSum_coeff]
-  rw [Finset.sum_eq_single 0]
+  rw [add_pow, finsetSum_coeff]
+  rw [sum_eq_single 0]
   · simp
   · intro t ht ht0
-    rw [Finset.mem_range] at ht
+    rw [mem_range] at ht
     have hdeg_l : (lPoly n ^ t).natDegree ≤ 2 * t :=
-      le_trans Polynomial.natDegree_pow_le
+      le_trans natDegree_pow_le
         ((Nat.mul_le_mul_left t (natDegree_lPoly_le n)).trans (by rw [Nat.mul_comm]))
     have hdeg_q : (qPoly D ^ (k - t)).natDegree ≤ (k - t) * (D + 3) :=
-      le_trans Polynomial.natDegree_pow_le (Nat.mul_le_mul_left (k - t) (natDegree_qPoly_le D))
+      le_trans natDegree_pow_le (Nat.mul_le_mul_left (k - t) (natDegree_qPoly_le D))
     have hdeg_prod : (lPoly n ^ t * qPoly D ^ (k - t) * (k.choose t : ℤ[X])).natDegree < 3 * k + s := by
-      have h1 := le_trans Polynomial.natDegree_mul_le (add_le_add hdeg_l hdeg_q)
+      have h1 := le_trans natDegree_mul_le (add_le_add hdeg_l hdeg_q)
       have h2 : (lPoly n ^ t * qPoly D ^ (k - t) * (k.choose t : ℤ[X])).natDegree ≤
           (lPoly n ^ t * qPoly D ^ (k - t)).natDegree := by
         rw [← Polynomial.C_eq_natCast]
-        exact Polynomial.natDegree_mul_C_le _ _
+        exact natDegree_mul_C_le _ _
       have hkt : k - t ≤ k - 1 := by omega
       have hmul : (k - t) * D ≤ (k - 1) * D := Nat.mul_le_mul_right D hkt
       have hcalc : 2 * t + (k - t) * (D + 3) = 3 * k + (k - t) * D - t := by
         have : (k - t) * (D + 3) = (k - t) * D + 3 * (k - t) := by ring
         omega
       omega
-    exact Polynomial.coeff_eq_zero_of_natDegree_lt hdeg_prod
+    exact coeff_eq_zero_of_natDegree_lt hdeg_prod
   · intro hmem
-    exact absurd (Finset.mem_range.mpr (by omega)) hmem
+    exact absurd (mem_range.mpr (by omega)) hmem
 
 private lemma coeff_rPoly_sq_mid {n D s : ℕ} (hn : 4 ≤ n) (hs1 : 4 * n ≤ s) (hs2 : s + 3 ≤ D) :
     ((rPoly n D) ^ 2).coeff (6 + s) = (s : ℤ) - 4 * (n : ℤ) + 11 := by
   rw [sq, coeff_mul_range]
   have hpart1 :
-      Finset.range (6 + s + 1) =
-        Finset.range 4 ∪ (Finset.Ico 4 (s + 3) ∪ Finset.Ico (s + 3) (s + 7)) := by
-    ext u; simp only [Finset.mem_range, Finset.mem_union, Finset.mem_Ico]; omega
-  have hd1 : Disjoint (Finset.range 4) (Finset.Ico 4 (s + 3) ∪ Finset.Ico (s + 3) (s + 7)) := by
-    rw [Finset.disjoint_left]
+      range (6 + s + 1) =
+        range 4 ∪ (Finset.Ico 4 (s + 3) ∪ Finset.Ico (s + 3) (s + 7)) := by
+    ext u; simp only [mem_range, mem_union, mem_Ico]; omega
+  have hd1 : Disjoint (range 4) (Finset.Ico 4 (s + 3) ∪ Finset.Ico (s + 3) (s + 7)) := by
+    rw [disjoint_left]
     intro u hu1 hu2
-    rw [Finset.mem_range] at hu1
-    rw [Finset.mem_union, Finset.mem_Ico, Finset.mem_Ico] at hu2
+    rw [mem_range] at hu1
+    rw [mem_union, mem_Ico, mem_Ico] at hu2
     omega
   have hd2 : Disjoint (Finset.Ico 4 (s + 3)) (Finset.Ico (s + 3) (s + 7)) := by
-    rw [Finset.disjoint_left]
+    rw [disjoint_left]
     intro u hu1 hu2
-    rw [Finset.mem_Ico] at hu1 hu2
+    rw [mem_Ico] at hu1 hu2
     omega
-  rw [hpart1, Finset.sum_union hd1, Finset.sum_union hd2]
+  rw [hpart1, sum_union hd1, sum_union hd2]
   have h0 : (rPoly n D).coeff 0 = 1 := by simp [coeff_rPoly]
   have h1 : (rPoly n D).coeff 1 = 2 := by simp [coeff_rPoly]
   have h2 : (rPoly n D).coeff 2 = -((2 * n - 3 : ℕ) : ℤ) := by simp [coeff_rPoly]
   have h3 : (rPoly n D).coeff 3 = 0 := by simp [coeff_rPoly]
   have hlow :
-      ∑ u ∈ Finset.range 4, (rPoly n D).coeff u * (rPoly n D).coeff (6 + s - u) =
+      ∑ u ∈ range 4, (rPoly n D).coeff u * (rPoly n D).coeff (6 + s - u) =
         3 - ((2 * n - 3 : ℕ) : ℤ) := by
-    simp only [Finset.sum_range_succ, Finset.sum_range_zero, zero_add]
+    simp only [Finset.sum_range_succ, sum_range_zero, zero_add]
     have h6 : (rPoly n D).coeff (6 + s - 0) = 1 := by rw [coeff_rPoly]; split_ifs <;> omega
     have h5 : (rPoly n D).coeff (6 + s - 1) = 1 := by rw [coeff_rPoly]; split_ifs <;> omega
     have h4 : (rPoly n D).coeff (6 + s - 2) = 1 := by rw [coeff_rPoly]; split_ifs <;> omega
@@ -631,9 +632,9 @@ private lemma coeff_rPoly_sq_mid {n D s : ℕ} (hn : 4 ≤ n) (hs1 : 4 * n ≤ s
       ∑ u ∈ Finset.Ico (s + 3) (s + 7), (rPoly n D).coeff u * (rPoly n D).coeff (6 + s - u) =
         3 - ((2 * n - 3 : ℕ) : ℤ) := by
     have hset : Finset.Ico (s + 3) (s + 7) = {s + 3, s + 4, s + 5, s + 6} := by
-      ext u; simp only [Finset.mem_Ico, Finset.mem_insert, Finset.mem_singleton]; omega
-    rw [hset, Finset.sum_insert (by simp), Finset.sum_insert (by simp),
-      Finset.sum_insert (by simp), Finset.sum_singleton]
+      ext u; simp only [mem_Ico, mem_insert, mem_singleton]; omega
+    rw [hset, sum_insert (by simp), sum_insert (by simp),
+      sum_insert (by simp), sum_singleton]
     have hu3 : (rPoly n D).coeff (s + 3) = 1 := by rw [coeff_rPoly]; split_ifs <;> omega
     have hu4 : (rPoly n D).coeff (s + 4) = 1 := by rw [coeff_rPoly]; split_ifs <;> omega
     have hu5 : (rPoly n D).coeff (s + 5) = 1 := by rw [coeff_rPoly]; split_ifs <;> omega
@@ -650,11 +651,11 @@ private lemma coeff_rPoly_sq_mid {n D s : ℕ} (hn : 4 ≤ n) (hs1 : 4 * n ≤ s
     have heach : ∀ u ∈ Finset.Ico 4 (s + 3),
         (rPoly n D).coeff u * (rPoly n D).coeff (6 + s - u) = 1 := by
       intro u hu
-      rw [Finset.mem_Ico] at hu
+      rw [mem_Ico] at hu
       have ha : (rPoly n D).coeff u = 1 := by rw [coeff_rPoly]; split_ifs <;> omega
       have hb : (rPoly n D).coeff (6 + s - u) = 1 := by rw [coeff_rPoly]; split_ifs <;> omega
       rw [ha, hb, mul_one]
-    rw [Finset.sum_congr rfl heach, Finset.sum_const, Nat.card_Ico, nsmul_eq_mul, mul_one,
+    rw [sum_congr rfl heach, sum_const, card_Ico, nsmul_eq_mul, mul_one,
       show s + 3 - 4 = s - 1 by omega]
   rw [hlow, hmid, hhigh]
   omega
@@ -666,10 +667,10 @@ private noncomputable def pTerm (n D K j q : ℕ) : ℤ :=
     (if 3 * q ≤ j then ((rPoly n D) ^ (n - q)).coeff (j - 3 * q) else 0)
 
 private lemma coeff_pPoly_pow (n D K j : ℕ) :
-    ((pPoly n D K) ^ n).coeff j = ∑ q ∈ Finset.range (n + 1), pTerm n D K j q := by
+    ((pPoly n D K) ^ n).coeff j = ∑ q ∈ range (n + 1), pTerm n D K j q := by
   unfold pPoly
-  rw [add_pow, Polynomial.finsetSum_coeff]
-  apply Finset.sum_congr rfl
+  rw [add_pow, finsetSum_coeff]
+  apply sum_congr rfl
   intro q _
   unfold pTerm
   have h1 : (C ((2 ^ K : ℕ) : ℤ) * X ^ 3) ^ q = C ((((2 ^ K : ℕ) : ℤ) ^ q)) * X ^ (3 * q) := by
@@ -680,22 +681,22 @@ private lemma coeff_pPoly_pow (n D K j : ℕ) :
         C (((n.choose q : ℕ) : ℤ) * ((2 ^ K : ℕ) : ℤ) ^ q) * (X ^ (3 * q) * rPoly n D ^ (n - q)) := by
     rw [C_mul]
     ring
-  rw [h2, Polynomial.coeff_C_mul, Polynomial.coeff_X_pow_mul']
+  rw [h2, coeff_C_mul, coeff_X_pow_mul']
 
-private lemma abs_sum_pTerm_lt {n D K j q0 : ℕ} (hn : 4 ≤ n) (hq0 : q0 ≤ n)
-    (hM : ((2 : ℕ) ^ n * (2 * n + D) ^ n : ℤ) < ((2 ^ K : ℕ) : ℤ)) :
-    |∑ q ∈ Finset.range q0, pTerm n D K j q| < (((2 ^ K : ℕ) : ℤ) ^ q0) := by
+private lemma abs_sum_pTerm_lt {n D K j q0 : ℕ} (hn : 4 ≤ n)
+    (hM : ((2 : ℕ) ^ n * (2 * n + D) ^ n : ℤ) < ((2 ^ K : ℕ) : ℤ)) (hq0 : q0 ≤ n := by omega) :
+    |∑ q ∈ range q0, pTerm n D K j q| < (((2 ^ K : ℕ) : ℤ) ^ q0) := by
   by_cases hq : q0 = 0
   · subst hq; simp
   have hMpos : (1 : ℤ) ≤ ((2 ^ K : ℕ) : ℤ) := by exact_mod_cast Nat.one_le_two_pow
   calc
-    |∑ q ∈ Finset.range q0, pTerm n D K j q|
-      ≤ ∑ q ∈ Finset.range q0, |pTerm n D K j q| := Finset.abs_sum_le_sum_abs _ _
-    _ ≤ ∑ q ∈ Finset.range q0,
+    |∑ q ∈ range q0, pTerm n D K j q|
+      ≤ ∑ q ∈ range q0, |pTerm n D K j q| := abs_sum_le_sum_abs _ _
+    _ ≤ ∑ q ∈ range q0,
           ((n.choose q : ℕ) : ℤ) * (((2 ^ K : ℕ) : ℤ) ^ (q0 - 1)) * ((2 * n + D : ℕ) : ℤ) ^ n := by
         apply Finset.sum_le_sum
         intro q hqmem
-        rw [Finset.mem_range] at hqmem
+        rw [mem_range] at hqmem
         unfold pTerm
         rw [abs_mul, abs_mul, abs_of_nonneg (by positivity), abs_of_nonneg (by positivity)]
         have hpow : (((2 ^ K : ℕ) : ℤ) ^ q) ≤ (((2 ^ K : ℕ) : ℤ) ^ (q0 - 1)) :=
@@ -705,27 +706,27 @@ private lemma abs_sum_pTerm_lt {n D K j q0 : ℕ} (hn : 4 ≤ n) (hq0 : q0 ≤ n
               ((2 * n + D : ℕ) : ℤ) ^ n := by
           split_ifs
           · exact le_trans (abs_coeff_rPoly_pow_le (by omega) (n - q) (j - 3 * q))
-              (pow_le_pow_right₀ (by omega) (Nat.sub_le n q))
+              (pow_le_pow_right₀ (by omega) (sub_le n q))
           · simp; positivity
         have hmul1 :
             ((n.choose q : ℕ) : ℤ) * (((2 ^ K : ℕ) : ℤ) ^ q) ≤
               ((n.choose q : ℕ) : ℤ) * (((2 ^ K : ℕ) : ℤ) ^ (q0 - 1)) :=
           mul_le_mul_of_nonneg_left hpow (by positivity)
         exact mul_le_mul hmul1 hcoef (abs_nonneg _) (by positivity)
-    _ = (∑ q ∈ Finset.range q0, ((n.choose q : ℕ) : ℤ)) *
+    _ = (∑ q ∈ range q0, ((n.choose q : ℕ) : ℤ)) *
           ((2 * n + D : ℕ) : ℤ) ^ n * (((2 ^ K : ℕ) : ℤ) ^ (q0 - 1)) := by
-        rw [Finset.sum_mul, Finset.sum_mul]
-        apply Finset.sum_congr rfl; intro q _; ring
+        rw [sum_mul, sum_mul]
+        apply sum_congr rfl; intro q _; ring
     _ ≤ ((2 : ℕ) ^ n : ℤ) * ((2 * n + D : ℕ) : ℤ) ^ n * (((2 ^ K : ℕ) : ℤ) ^ (q0 - 1)) := by
         apply mul_le_mul_of_nonneg_right _ (by positivity)
         apply mul_le_mul_of_nonneg_right _ (by positivity)
-        have hsub : Finset.range q0 ⊆ Finset.range (n + 1) :=
-          Finset.range_mono (by omega)
+        have hsub : range q0 ⊆ range (n + 1) :=
+          range_mono (by omega)
         calc
-          ∑ q ∈ Finset.range q0, ((n.choose q : ℕ) : ℤ)
-            ≤ ∑ q ∈ Finset.range (n + 1), ((n.choose q : ℕ) : ℤ) :=
-              Finset.sum_le_sum_of_subset_of_nonneg hsub (fun _ _ _ => by positivity)
-          _ = ((∑ q ∈ Finset.range (n + 1), n.choose q : ℕ) : ℤ) := by push_cast; rfl
+          ∑ q ∈ range q0, ((n.choose q : ℕ) : ℤ)
+            ≤ ∑ q ∈ range (n + 1), ((n.choose q : ℕ) : ℤ) :=
+              sum_le_sum_of_subset_of_nonneg hsub (fun _ _ _ => by positivity)
+          _ = ((∑ q ∈ range (n + 1), n.choose q : ℕ) : ℤ) := by push_cast; rfl
           _ = ((2 : ℕ) ^ n : ℤ) := by rw [Nat.sum_range_choose]; push_cast; rfl
     _ < (((2 ^ K : ℕ) : ℤ)) * (((2 ^ K : ℕ) : ℤ) ^ (q0 - 1)) := by
         have hpos : (0 : ℤ) < (((2 ^ K : ℕ) : ℤ) ^ (q0 - 1)) := by positivity
@@ -741,13 +742,13 @@ private lemma abs_coeff_pPoly_pow_lt {n D K j : ℕ} (hn : 4 ≤ n)
   rw [coeff_pPoly_pow]
   have hMpos : (1 : ℤ) ≤ ((2 ^ K : ℕ) : ℤ) := by exact_mod_cast Nat.one_le_two_pow
   calc
-    |∑ q ∈ Finset.range (n + 1), pTerm n D K j q|
-      ≤ ∑ q ∈ Finset.range (n + 1), |pTerm n D K j q| := Finset.abs_sum_le_sum_abs _ _
-    _ ≤ ∑ q ∈ Finset.range (n + 1),
+    |∑ q ∈ range (n + 1), pTerm n D K j q|
+      ≤ ∑ q ∈ range (n + 1), |pTerm n D K j q| := abs_sum_le_sum_abs _ _
+    _ ≤ ∑ q ∈ range (n + 1),
           ((n.choose q : ℕ) : ℤ) * (((2 ^ K : ℕ) : ℤ) ^ n) * ((2 * n + D : ℕ) : ℤ) ^ n := by
         apply Finset.sum_le_sum
         intro q hqmem
-        rw [Finset.mem_range] at hqmem
+        rw [mem_range] at hqmem
         unfold pTerm
         rw [abs_mul, abs_mul, abs_of_nonneg (by positivity), abs_of_nonneg (by positivity)]
         have hpow : (((2 ^ K : ℕ) : ℤ) ^ q) ≤ (((2 ^ K : ℕ) : ℤ) ^ n) :=
@@ -757,22 +758,22 @@ private lemma abs_coeff_pPoly_pow_lt {n D K j : ℕ} (hn : 4 ≤ n)
               ((2 * n + D : ℕ) : ℤ) ^ n := by
           split_ifs
           · exact le_trans (abs_coeff_rPoly_pow_le (by omega) (n - q) (j - 3 * q))
-              (pow_le_pow_right₀ (by omega) (Nat.sub_le n q))
+              (pow_le_pow_right₀ (by omega) (sub_le n q))
           · simp; positivity
         exact mul_le_mul (mul_le_mul_of_nonneg_left hpow (by positivity)) hcoef
           (abs_nonneg _) (by positivity)
     _ = ((2 : ℕ) ^ n : ℤ) * ((2 * n + D : ℕ) : ℤ) ^ n * (((2 ^ K : ℕ) : ℤ) ^ n) := by
         have hsum :
-            ∑ q ∈ Finset.range (n + 1),
+            ∑ q ∈ range (n + 1),
               ((n.choose q : ℕ) : ℤ) * (((2 ^ K : ℕ) : ℤ) ^ n) * ((2 * n + D : ℕ) : ℤ) ^ n =
-            (∑ q ∈ Finset.range (n + 1), ((n.choose q : ℕ) : ℤ)) *
+            (∑ q ∈ range (n + 1), ((n.choose q : ℕ) : ℤ)) *
               (((2 ^ K : ℕ) : ℤ) ^ n) * ((2 * n + D : ℕ) : ℤ) ^ n := by
-          rw [Finset.sum_mul, Finset.sum_mul]
+          rw [sum_mul, sum_mul]
         rw [hsum]
-        have hch : ∑ q ∈ Finset.range (n + 1), ((n.choose q : ℕ) : ℤ) = ((2 : ℕ) ^ n : ℤ) := by
+        have hch : ∑ q ∈ range (n + 1), ((n.choose q : ℕ) : ℤ) = ((2 : ℕ) ^ n : ℤ) := by
           have := Nat.sum_range_choose n
-          have h1 : ((∑ q ∈ Finset.range (n + 1), n.choose q : ℕ) : ℤ) = ((2 ^ n : ℕ) : ℤ) := by
-            exact_mod_cast this
+          have h1 : ((∑ q ∈ range (n + 1), n.choose q : ℕ) : ℤ) = ((2 ^ n : ℕ) : ℤ) :=
+            mod_cast this
           push_cast at h1 ⊢
           exact h1
         rw [hch]; ring
@@ -793,8 +794,8 @@ private lemma mul_three_ge {a b c : ℤ} (ha : 1 ≤ a) (hb : 0 < b) (hc : 1 ≤
 private def negPn (n j : ℕ) : Bool :=
   decide (j % 3 = 2 ∧ 3 ≤ j ∧ j < 3 * n)
 
-private lemma pPoly_pow_signs {n D K : ℕ} (hn : 4 ≤ n) (hD : 2 ≤ D)
-    (hM : ((2 : ℕ) ^ n * (2 * n + D) ^ n : ℤ) < ((2 ^ K : ℕ) : ℤ)) :
+private lemma pPoly_pow_signs {n D K : ℕ} (hn : 4 ≤ n)
+    (hM : ((2 : ℕ) ^ n * (2 * n + D) ^ n : ℤ) < ((2 ^ K : ℕ) : ℤ)) (hD : 2 ≤ D := by omega) :
     ∀ j ≤ n * (D + 3),
       (negPn n j = true → ((pPoly n D K) ^ n).coeff j < 0) ∧
       (negPn n j = false → 0 < ((pPoly n D K) ^ n).coeff j) := by
@@ -803,24 +804,24 @@ private lemma pPoly_pow_signs {n D K : ℕ} (hn : 4 ≤ n) (hD : 2 ≤ D)
   · let q0 := j / 3
     let r := j % 3
     have hq0_le : q0 ≤ n := by omega
-    have htop : ∀ q ∈ Finset.range (n + 1), q0 < q → pTerm n D K j q = 0 := by
+    have htop : ∀ q ∈ range (n + 1), q0 < q → pTerm n D K j q = 0 := by
       intro q _ hq
       unfold pTerm
       rw [if_neg (by omega)]
       ring
     have hc_eq : ((pPoly n D K) ^ n).coeff j =
-        pTerm n D K j q0 + ∑ q ∈ Finset.range q0, pTerm n D K j q := by
+        pTerm n D K j q0 + ∑ q ∈ range q0, pTerm n D K j q := by
       rw [coeff_pPoly_pow]
       have hsplit :
-          ∑ q ∈ Finset.range (n + 1), pTerm n D K j q =
-            ∑ q ∈ Finset.range (q0 + 1), pTerm n D K j q := by
+          ∑ q ∈ range (n + 1), pTerm n D K j q =
+            ∑ q ∈ range (q0 + 1), pTerm n D K j q := by
         symm
-        apply Finset.sum_subset (Finset.range_mono (by omega))
+        apply sum_subset (range_mono (by omega))
         intro q hq hnot
-        rw [Finset.mem_range] at hnot
+        rw [mem_range] at hnot
         exact htop q hq (by omega)
       rw [hsplit, Finset.sum_range_succ, add_comm]
-    have hrem := abs_sum_pTerm_lt (K := K) (j := j) hn hq0_le hM
+    have hrem := abs_sum_pTerm_lt (K := K) (j := j) hn hM hq0_le
     have hlead_eq :
         pTerm n D K j q0 =
           ((n.choose q0 : ℕ) : ℤ) * (((2 ^ K : ℕ) : ℤ) ^ q0) *
@@ -828,7 +829,7 @@ private lemma pPoly_pow_signs {n D K : ℕ} (hn : 4 ≤ n) (hD : 2 ≤ D)
       unfold pTerm
       rw [if_pos (by omega)]
       congr 2; omega
-    have hch_pos : (1 : ℤ) ≤ ((n.choose q0 : ℕ) : ℤ) := by exact_mod_cast Nat.choose_pos hq0_le
+    have hch_pos : (1 : ℤ) ≤ ((n.choose q0 : ℕ) : ℤ) := by exact_mod_cast choose_pos hq0_le
     have hMpow_pos : (0 : ℤ) < (((2 ^ K : ℕ) : ℤ) ^ q0) := by positivity
     have hsmall := coeff_rPoly_pow_small n D (by omega) (n - q0)
     have hr_cases : r = 0 ∨ r = 1 ∨ r = 2 := by omega
@@ -850,7 +851,7 @@ private lemma pPoly_pow_signs {n D K : ℕ} (hn : 4 ≤ n) (hD : 2 ≤ D)
         refine ⟨fun h => absurd h (by rw [hnegf]; decide), fun _ => ?_⟩
         rw [hc_eq, hlead_eq, hr2, hsmall.2.2, hq0_zero]
         simp only [Nat.sub_zero, Nat.choose_zero_right, Nat.cast_one, pow_zero, one_mul,
-          Finset.range_zero, Finset.sum_empty, add_zero]
+          range_zero, sum_empty, add_zero]
         omega
       · have hq0_lt : q0 < n := by omega
         have hnegt : negPn n j = true := by unfold negPn; simp; omega
@@ -887,34 +888,34 @@ private lemma pPoly_pow_signs {n D K : ℕ} (hn : 4 ≤ n) (hD : 2 ≤ D)
         linarith
       omega
     let q0 := n - k0
-    have hq0_le : q0 ≤ n := Nat.sub_le n k0
-    have htop : ∀ q ∈ Finset.range (n + 1), q0 < q → pTerm n D K j q = 0 := by
+    have hq0_le : q0 ≤ n := sub_le n k0
+    have htop : ∀ q ∈ range (n + 1), q0 < q → pTerm n D K j q = 0 := by
       intro q hq hqgt
-      rw [Finset.mem_range] at hq
+      rw [mem_range] at hq
       unfold pTerm
       split_ifs with h3q
       · have hdeg : ((rPoly n D) ^ (n - q)).natDegree < j - 3 * q := by
           have h1 : ((rPoly n D) ^ (n - q)).natDegree ≤ (n - q) * (D + 3) :=
-            le_trans Polynomial.natDegree_pow_le (Nat.mul_le_mul_left (n - q) (natDegree_rPoly_le n D))
+            le_trans natDegree_pow_le (Nat.mul_le_mul_left (n - q) (natDegree_rPoly_le n D))
           have hnq : n - q ≤ k0 - 1 := by omega
           have hmul : (n - q) * D ≤ (k0 - 1) * D := Nat.mul_le_mul_right D hnq
           have : (n - q) * (D + 3) = (n - q) * D + 3 * (n - q) := by ring
           omega
-        rw [Polynomial.coeff_eq_zero_of_natDegree_lt hdeg, mul_zero]
+        rw [coeff_eq_zero_of_natDegree_lt hdeg, mul_zero]
       · ring
     have hc_eq : ((pPoly n D K) ^ n).coeff j =
-        pTerm n D K j q0 + ∑ q ∈ Finset.range q0, pTerm n D K j q := by
+        pTerm n D K j q0 + ∑ q ∈ range q0, pTerm n D K j q := by
       rw [coeff_pPoly_pow]
       have hsplit :
-          ∑ q ∈ Finset.range (n + 1), pTerm n D K j q =
-            ∑ q ∈ Finset.range (q0 + 1), pTerm n D K j q := by
+          ∑ q ∈ range (n + 1), pTerm n D K j q =
+            ∑ q ∈ range (q0 + 1), pTerm n D K j q := by
         symm
-        apply Finset.sum_subset (Finset.range_mono (by omega))
+        apply sum_subset (range_mono (by omega))
         intro q hq hnot
-        rw [Finset.mem_range] at hnot
+        rw [mem_range] at hnot
         exact htop q hq (by omega)
       rw [hsplit, Finset.sum_range_succ, add_comm]
-    have hrem := abs_sum_pTerm_lt (K := K) (j := j) hn hq0_le hM
+    have hrem := abs_sum_pTerm_lt (K := K) (j := j) hn hM hq0_le
     have hsub_eq : j - 3 * q0 = 3 * k0 + s := by omega
     have hnq0 : n - q0 = k0 := by omega
     have hlead_eq :
@@ -931,7 +932,7 @@ private lemma pPoly_pow_signs {n D K : ℕ} (hn : 4 ≤ n) (hD : 2 ≤ D)
           omega
       · have : k0 * (D + 3) = 3 * k0 + k0 * D := by ring
         omega
-    have hch_pos : (1 : ℤ) ≤ ((n.choose q0 : ℕ) : ℤ) := by exact_mod_cast Nat.choose_pos hq0_le
+    have hch_pos : (1 : ℤ) ≤ ((n.choose q0 : ℕ) : ℤ) := by exact_mod_cast choose_pos hq0_le
     have hMpow_pos : (0 : ℤ) < (((2 ^ K : ℕ) : ℤ) ^ q0) := by positivity
     have h1 := mul_three_ge hch_pos hMpow_pos hq_pos
     rw [hc_eq, hlead_eq]
@@ -944,13 +945,13 @@ private lemma pPoly_pow_two_le {n D K s : ℕ} (hn : 4 ≤ n) (hs1 : 4 * n ≤ s
       ((pPoly n D K) ^ n).coeff (3 * n + s) =
         pTerm n D K (3 * n + s) (n - 1) +
         pTerm n D K (3 * n + s) (n - 2) +
-        ∑ q ∈ Finset.range (n - 2), pTerm n D K (3 * n + s) q := by
+        ∑ q ∈ range (n - 2), pTerm n D K (3 * n + s) q := by
     rw [coeff_pPoly_pow]
     have htop : pTerm n D K (3 * n + s) n = 0 := by
       unfold pTerm
       rw [if_pos (by omega), Nat.sub_self, pow_zero, Polynomial.coeff_one, if_neg (by omega), mul_zero]
     rw [Finset.sum_range_succ, htop, add_zero]
-    have hrange : Finset.range n = Finset.range (n - 2 + 2) := by congr 1; omega
+    have hrange : range n = range (n - 2 + 2) := by congr 1; omega
     rw [hrange, Finset.sum_range_succ, Finset.sum_range_succ]
     have h1 : n - 2 + 1 = n - 1 := by omega
     rw [h1]
@@ -970,18 +971,18 @@ private lemma pPoly_pow_two_le {n D K s : ℕ} (hn : 4 ≤ n) (hs1 : 4 * n ≤ s
     unfold pTerm
     rw [if_pos (by omega), show n - (n - 2) = 2 by omega,
       show 3 * n + s - 3 * (n - 2) = 6 + s by omega, coeff_rPoly_sq_mid hn hs1 hs2]
-  have hrem_lo := abs_sum_pTerm_lt (K := K) (j := 3 * n + s) (q0 := n - 2) hn (by omega) hM
-  have hrem_hi := abs_sum_pTerm_lt (K := K) (j := 3 * n + s) (q0 := n - 1) hn (by omega) hM
+  have hrem_lo := abs_sum_pTerm_lt (K := K) (j := 3 * n + s) (q0 := n - 2) hn hM
+  have hrem_hi := abs_sum_pTerm_lt (K := K) (j := 3 * n + s) (q0 := n - 1) hn hM
   have htail_eq :
-      pTerm n D K (3 * n + s) (n - 2) + ∑ q ∈ Finset.range (n - 2), pTerm n D K (3 * n + s) q =
-        ∑ q ∈ Finset.range (n - 1), pTerm n D K (3 * n + s) q := by
-    have hrange : Finset.range (n - 1) = Finset.range (n - 2 + 1) := by congr 1; omega
+      pTerm n D K (3 * n + s) (n - 2) + ∑ q ∈ range (n - 2), pTerm n D K (3 * n + s) q =
+        ∑ q ∈ range (n - 1), pTerm n D K (3 * n + s) q := by
+    have hrange : range (n - 1) = range (n - 2 + 1) := by congr 1; omega
     rw [hrange, Finset.sum_range_succ, add_comm]
-  let tail := ∑ q ∈ Finset.range (n - 1), pTerm n D K (3 * n + s) q
+  let tail := ∑ q ∈ range (n - 1), pTerm n D K (3 * n + s) q
   have htail_pos : 0 < tail := by
     dsimp only [tail]
     rw [← htail_eq, hlead2]
-    have hch : (1 : ℤ) ≤ ((n.choose (n - 2) : ℕ) : ℤ) := by exact_mod_cast Nat.choose_pos (by omega)
+    have hch : (1 : ℤ) ≤ ((n.choose (n - 2) : ℕ) : ℤ) := by exact_mod_cast choose_pos (by omega)
     have hMpow : (0 : ℤ) < (((2 ^ K : ℕ) : ℤ) ^ (n - 2)) := by positivity
     have hs11 : (1 : ℤ) ≤ (s : ℤ) - 4 * (n : ℤ) + 11 := by omega
     have h1 := mul_three_ge hch hMpow hs11
@@ -993,7 +994,7 @@ private lemma pPoly_pow_two_le {n D K s : ℕ} (hn : 4 ≤ n) (hs1 : 4 * n ≤ s
         (((2 ^ ((n - 1) * K) * n + tail.toNat : ℕ) : ℤ)) = ((pPoly n D K) ^ n).coeff (3 * n + s) := by
       rw [hj_eq, hlead1, add_assoc, htail_eq]
       push_cast
-      rw [Int.toNat_of_nonneg htail_pos.le, Nat.mul_comm (n - 1) K, pow_mul]
+      rw [toNat_of_nonneg htail_pos.le, Nat.mul_comm (n - 1) K, pow_mul]
       ring
     omega
   rw [hc_nat]
@@ -1003,12 +1004,12 @@ private lemma pPoly_pow_two_le {n D K s : ℕ} (hn : 4 ≤ n) (hs1 : 4 * n ≤ s
   omega
 
 private lemma negPn_card {n D : ℕ} :
-    ((Finset.range (n * (D + 3) + 1)).filter (fun j => negPn n j = true)).card = n - 1 := by
+    ((range (n * (D + 3) + 1)).filter (fun j => negPn n j = true)).card = n - 1 := by
   have hbij :
-      (Finset.range (n * (D + 3) + 1)).filter (fun j => negPn n j = true) =
+      (range (n * (D + 3) + 1)).filter (fun j => negPn n j = true) =
         (Finset.Ico 1 n).image (fun q => 3 * q + 2) := by
     ext j
-    simp only [negPn, Finset.mem_filter, Finset.mem_range, Finset.mem_image, Finset.mem_Ico,
+    simp only [negPn, mem_filter, mem_range, mem_image, mem_Ico,
       decide_eq_true_eq]
     constructor
     · rintro ⟨_, hm, h3, h3n⟩
@@ -1016,7 +1017,7 @@ private lemma negPn_card {n D : ℕ} :
     · rintro ⟨q, ⟨hq1, hqn⟩, rfl⟩
       have : 3 * n ≤ n * (D + 3) := by nlinarith
       exact ⟨by omega, by omega, by omega, by omega⟩
-  rw [hbij, Finset.card_image_of_injective _ (fun a b h => by omega), Nat.card_Ico]
+  rw [hbij, card_image_of_injective _ (fun a b h => by omega), card_Ico]
 
 private lemma binWeight_pPoly_eval {n D K R : ℕ} (hn : 4 ≤ n) (hD : 2 ≤ D)
     (h2K : 2 ^ K < 2 ^ R) (hA : 2 * n - 3 < 2 ^ R) :
@@ -1027,8 +1028,8 @@ private lemma binWeight_pPoly_eval {n D K R : ℕ} (hn : 4 ≤ n) (hD : 2 ≤ D)
   let p_neg : ℕ → Bool := fun j => decide (j = 2)
   have hP_eval :
       P.eval ((2 ^ R : ℕ) : ℤ) =
-        ∑ j ∈ Finset.range (D + 3 + 1), P.coeff j * ((2 ^ R : ℕ) : ℤ) ^ j := by
-    exact Polynomial.eval_eq_sum_range' (n := D + 3 + 1)
+        ∑ j ∈ range (D + 3 + 1), P.coeff j * ((2 ^ R : ℕ) : ℤ) ^ j := by
+    exact eval_eq_sum_range' (n := D + 3 + 1)
       (lt_of_le_of_lt (natDegree_pPoly_le n D K) (by omega)) ((2 ^ R : ℕ) : ℤ)
   have hP_signed :=
     binWeight_signed_eval R (D + 3) (fun j => P.coeff j) p_neg
@@ -1049,27 +1050,27 @@ private lemma binWeight_pPoly_eval {n D K R : ℕ} (hn : 4 ≤ n) (hD : 2 ≤ D)
         split_ifs <;> omega)
   refine ⟨by rw [hP_eval]; exact hP_signed.1, ?_⟩
   rw [hP_eval, hP_signed.2]
-  have hfilt_neg : (Finset.range (D + 3 + 1)).filter (fun j => p_neg j = true) = {2} := by
-    ext j; simp only [p_neg, Finset.mem_filter, Finset.mem_range, Finset.mem_singleton,
+  have hfilt_neg : (range (D + 3 + 1)).filter (fun j => p_neg j = true) = {2} := by
+    ext j; simp only [p_neg, mem_filter, mem_range, mem_singleton,
       decide_eq_true_eq]
     constructor
     · exact And.right
     · rintro rfl; exact ⟨by omega, rfl⟩
   have hfilt_pos :
-      (Finset.range (D + 3 + 1)).filter (fun j => p_neg j = false) =
+      (range (D + 3 + 1)).filter (fun j => p_neg j = false) =
         ({0, 1, 3} : Finset ℕ) ∪ Finset.Ico 4 (D + 4) := by
     ext j
-    simp only [p_neg, Finset.mem_filter, Finset.mem_range, Finset.mem_union,
-      Finset.mem_insert, Finset.mem_singleton, Finset.mem_Ico, decide_eq_false_iff_not]
+    simp only [p_neg, mem_filter, mem_range, mem_union,
+      mem_insert, mem_singleton, mem_Ico, decide_eq_false_iff_not]
     omega
   have hdisj : Disjoint ({0, 1, 3} : Finset ℕ) (Finset.Ico 4 (D + 4)) := by
-    rw [Finset.disjoint_left]
+    rw [disjoint_left]
     intro j hj1 hj2
-    simp only [Finset.mem_insert, Finset.mem_singleton] at hj1
-    rw [Finset.mem_Ico] at hj2
+    simp only [mem_insert, mem_singleton] at hj1
+    rw [mem_Ico] at hj2
     omega
-  rw [hfilt_neg, hfilt_pos, Finset.card_singleton, Nat.cast_one, one_mul,
-    Finset.sum_singleton, Finset.sum_union hdisj]
+  rw [hfilt_neg, hfilt_pos, card_singleton, Nat.cast_one, one_mul,
+    sum_singleton, sum_union hdisj]
   have hneg_val : (-P.coeff 2).toNat - 1 = 2 * n - 4 := by
     change (-(pPoly n D K).coeff 2).toNat - 1 = 2 * n - 4
     rw [coeff_pPoly]; simp only [OfNat.ofNat_ne_zero, OfNat.ofNat_ne_one, ↓reduceIte]; omega
@@ -1090,7 +1091,7 @@ private lemma binWeight_pPoly_eval {n D K R : ℕ} (hn : 4 ≤ n) (hD : 2 ≤ D)
   have h3sum :
       ∑ j ∈ ({0, 1, 3} : Finset ℕ), (binWeight (digitOf R (fun j => P.coeff j) p_neg j) : ℤ) =
         2 + (K : ℤ) := by
-    rw [Finset.sum_insert (by decide), Finset.sum_insert (by decide), Finset.sum_singleton,
+    rw [sum_insert (by decide), sum_insert (by decide), sum_singleton,
       hd0, hd1, hd3, binWeight_one, binWeight_two]
     have hbwM : binWeight (2 ^ K - 1) = K := by
       have := binWeight_sub_pow (t := K) (c := 1) (by decide) Nat.one_le_two_pow
@@ -1103,7 +1104,7 @@ private lemma binWeight_pPoly_eval {n D K R : ℕ} (hn : 4 ≤ n) (hD : 2 ≤ D)
     have heach : ∀ j ∈ Finset.Ico 4 (D + 4),
         (binWeight (digitOf R (fun j => P.coeff j) p_neg j) : ℤ) = 1 := by
       intro j hj
-      rw [Finset.mem_Ico] at hj
+      rw [mem_Ico] at hj
       have hdj : digitOf R (fun j => P.coeff j) p_neg j = 1 := by
         unfold digitOf
         have h1 : p_neg j = false := by dsimp only [p_neg]; simp; omega
@@ -1113,7 +1114,7 @@ private lemma binWeight_pPoly_eval {n D K R : ℕ} (hn : 4 ≤ n) (hD : 2 ≤ D)
         rw [coeff_pPoly]
         split_ifs <;> omega
       rw [hdj, binWeight_one]; rfl
-    rw [Finset.sum_congr rfl heach, Finset.sum_const, Nat.card_Ico, nsmul_eq_mul, mul_one,
+    rw [sum_congr rfl heach, sum_const, card_Ico, nsmul_eq_mul, mul_one,
       Nat.add_sub_cancel]
   rw [h3sum, hDsum]
   ring
@@ -1140,8 +1141,8 @@ private lemma constant_lower_bound {n D K : ℕ} (hn : 4 ≤ n) (hD_big : (n ^ 2
     (hM : ((2 : ℕ) ^ n * (2 * n + D) ^ n : ℤ) < ((2 ^ K : ℕ) : ℤ)) :
     let N := n * (D + 3)
     let c : ℕ → ℤ := fun j => ((pPoly n D K) ^ n).coeff j
-    let negSet := (Finset.range (N + 1)).filter (fun j => negPn n j = true)
-    let posSet := (Finset.range (N + 1)).filter (fun j => negPn n j = false)
+    let negSet := (range (N + 1)).filter (fun j => negPn n j = true)
+    let posSet := (range (N + 1)).filter (fun j => negPn n j = false)
     let posDigit : ℕ → ℕ := fun j =>
       if 0 < j ∧ negPn n (j - 1) = true then (c j - 1).toNat else (c j).toNat
     (((n + 1) * K : ℕ) : ℤ) ≤
@@ -1149,7 +1150,7 @@ private lemma constant_lower_bound {n D K : ℕ} (hn : 4 ≤ n) (hD_big : (n ^ 2
       - (∑ j ∈ negSet, (binWeight ((-c j).toNat - 1) : ℤ))
       - (n : ℤ) * ((K : ℤ) + 2 + (D : ℤ) - (binWeight (2 * n - 4) : ℤ)) := by
   intro N c negSet posSet posDigit
-  have hc_signs := pPoly_pow_signs (K := K) hn (by omega) hM
+  have hc_signs := pPoly_pow_signs (K := K) hn hM
   have hneg_card : negSet.card = n - 1 := negPn_card
   have hpos_lb :
       ((n * D + (D - 4 * n - 2) : ℕ) : ℤ) ≤ ∑ j ∈ posSet, (binWeight (posDigit j) : ℤ) := by
@@ -1157,18 +1158,18 @@ private lemma constant_lower_bound {n D K : ℕ} (hn : 4 ≤ n) (hD_big : (n ^ 2
     let S_mid := Finset.Ico (3 * n + 4 * n) (3 * n + D - 2)
     have hShi_sub : S_hi ⊆ posSet := by
       intro j hj
-      rw [Finset.mem_Ico] at hj
-      simp only [posSet, negPn, Finset.mem_filter, Finset.mem_range, decide_eq_false_iff_not]
+      rw [mem_Ico] at hj
+      simp only [posSet, negPn, mem_filter, mem_range, decide_eq_false_iff_not]
       exact ⟨by omega, by omega⟩
     have hSmid_sub : S_mid ⊆ S_hi := by
       intro j hj
-      rw [Finset.mem_Ico] at hj ⊢
+      rw [mem_Ico] at hj ⊢
       have hN_eq : N = 3 * n + n * D := by dsimp only [N]; ring
       have hDle : D ≤ n * D := Nat.le_mul_of_pos_left D (by omega)
       omega
     have hposDigit_hi : ∀ j ∈ S_hi, posDigit j = (c j).toNat := by
       intro j hj
-      rw [Finset.mem_Ico] at hj
+      rw [mem_Ico] at hj
       have hnot : ¬ (0 < j ∧ negPn n (j - 1) = true) := by
         unfold negPn; simp; omega
       dsimp only [posDigit]
@@ -1176,43 +1177,43 @@ private lemma constant_lower_bound {n D K : ℕ} (hn : 4 ≤ n) (hD_big : (n ^ 2
     have h1 : ∀ j ∈ S_hi, (1 : ℤ) ≤ (binWeight (posDigit j) : ℤ) := by
       intro j hj
       rw [hposDigit_hi j hj]
-      rw [Finset.mem_Ico] at hj
+      rw [mem_Ico] at hj
       have hpos : 0 < c j := (hc_signs j (by omega)).2 (by unfold negPn; simp; omega)
       exact_mod_cast one_le_binWeight (by omega : 0 < (c j).toNat)
     have h2 : ∀ j ∈ S_mid, (2 : ℤ) ≤ (binWeight (posDigit j) : ℤ) := by
       intro j hj
       rw [hposDigit_hi j (hSmid_sub hj)]
-      rw [Finset.mem_Ico] at hj
+      rw [mem_Ico] at hj
       have heq : j = 3 * n + (j - 3 * n) := by omega
       dsimp only [c]
       rw [heq]
       exact_mod_cast pPoly_pow_two_le hn (by omega) (by omega) hM
     have hstep1 :
         ∑ j ∈ S_hi, (binWeight (posDigit j) : ℤ) ≤ ∑ j ∈ posSet, (binWeight (posDigit j) : ℤ) :=
-      Finset.sum_le_sum_of_subset_of_nonneg hShi_sub (fun _ _ _ => by positivity)
+      sum_le_sum_of_subset_of_nonneg hShi_sub (fun _ _ _ => by positivity)
     have hstep2 :
         (S_hi.card : ℤ) + (S_mid.card : ℤ) ≤ ∑ j ∈ S_hi, (binWeight (posDigit j) : ℤ) := by
-      rw [← Finset.sum_sdiff hSmid_sub]
+      rw [← sum_sdiff hSmid_sub]
       have ha : ((S_hi \ S_mid).card : ℤ) ≤ ∑ j ∈ S_hi \ S_mid, (binWeight (posDigit j) : ℤ) := by
         calc
           ((S_hi \ S_mid).card : ℤ) = ∑ _j ∈ S_hi \ S_mid, (1 : ℤ) := by simp
           _ ≤ ∑ j ∈ S_hi \ S_mid, (binWeight (posDigit j) : ℤ) :=
-            Finset.sum_le_sum (fun j hj => h1 j (Finset.sdiff_subset hj))
+            Finset.sum_le_sum (fun j hj => h1 j (sdiff_subset hj))
       have hb : 2 * (S_mid.card : ℤ) ≤ ∑ j ∈ S_mid, (binWeight (posDigit j) : ℤ) := by
         calc
           2 * (S_mid.card : ℤ) = ∑ _j ∈ S_mid, (2 : ℤ) := by simp [mul_comm]
           _ ≤ ∑ j ∈ S_mid, (binWeight (posDigit j) : ℤ) := Finset.sum_le_sum h2
       have hcard_sd : (S_hi \ S_mid).card + S_mid.card = S_hi.card :=
-        Finset.card_sdiff_add_card_eq_card hSmid_sub
+        card_sdiff_add_card_eq_card hSmid_sub
       omega
     have hcard_hi : S_hi.card = n * D := by
       dsimp only [S_hi, N]
-      rw [Nat.card_Ico]
+      rw [card_Ico]
       have : n * (D + 3) = n * D + 3 * n := by ring
       omega
     have hcard_mid : S_mid.card = D - 4 * n - 2 := by
       dsimp only [S_mid]
-      rw [Nat.card_Ico]
+      rw [card_Ico]
       omega
     rw [hcard_hi, hcard_mid] at hstep2
     push_cast at hstep2 ⊢
@@ -1235,8 +1236,8 @@ private lemma constant_lower_bound {n D K : ℕ} (hn : 4 ≤ n) (hD_big : (n ^ 2
       _ = (negSet.card : ℤ) * (((n + 1) * K : ℕ) : ℤ) := by simp
       _ = ((n - 1 : ℕ) : ℤ) * (((n + 1) * K : ℕ) : ℤ) := by rw [hneg_card]
   have hbw_nn : (0 : ℤ) ≤ (binWeight (2 * n - 4) : ℤ) := by positivity
-  have hcast_big : (((n ^ 2 + 3 * n + 1) * K + 6 * n + 2 : ℕ) : ℤ) ≤ (D : ℤ) := by
-    exact_mod_cast hD_big
+  have hcast_big : (((n ^ 2 + 3 * n + 1) * K + 6 * n + 2 : ℕ) : ℤ) ≤ (D : ℤ) :=
+    mod_cast hD_big
   push_cast at hpos_lb hneg_ub hcast_big ⊢
   have hsub1 : ((D - 4 * n - 2 : ℕ) : ℤ) = (D : ℤ) - 4 * (n : ℤ) - 2 := by
     have : 4 * n + 2 ≤ D := by omega
@@ -1249,12 +1250,12 @@ private lemma constant_lower_bound {n D K : ℕ} (hn : 4 ≤ n) (hD_big : (n ^ 2
 private lemma exists_witness_of_ge_four {n : ℕ} (hn : 4 ≤ n) :
     ∃ k : ℕ, 0 < k ∧ binWeight (k ^ n) = n * binWeight k := by
   let D : ℕ := 2 ^ (4 * n)
-  let K : ℕ := n * (Nat.log 2 (4 * n + 2 * D) + 2)
+  let K : ℕ := n * (log 2 (4 * n + 2 * D) + 2)
   have hD_ge : 65536 ≤ D := by
     dsimp only [D]
     calc 65536 = 2 ^ (4 * 4) := by decide
       _ ≤ 2 ^ (4 * n) := Nat.pow_le_pow_right (by decide) (by omega)
-  have hlog_bnd : Nat.log 2 (4 * n + 2 * D) ≤ 4 * n + 1 := by
+  have hlog_bnd : log 2 (4 * n + 2 * D) ≤ 4 * n + 1 := by
     have hlt : 4 * n + 2 * D < 2 ^ (4 * n + 2) := by
       have h4n : 4 * n < 2 * D := by
         have h16 := sixteen_mul_pow_four_le n hn
@@ -1270,14 +1271,14 @@ private lemma exists_witness_of_ge_four {n : ℕ} (hn : 4 ≤ n) :
   have hK_pos : 0 < K := by dsimp only [K]; positivity
   have hM : ((2 : ℕ) ^ n * (2 * n + D) ^ n : ℤ) < ((2 ^ K : ℕ) : ℤ) := by
     have hnat : 2 ^ n * (2 * n + D) ^ n < 2 ^ K := by
-      have h1 : 4 * n + 2 * D < 2 ^ (Nat.log 2 (4 * n + 2 * D) + 1) :=
+      have h1 : 4 * n + 2 * D < 2 ^ (log 2 (4 * n + 2 * D) + 1) :=
         Nat.lt_pow_succ_log_self (by decide) _
       calc
         2 ^ n * (2 * n + D) ^ n = (4 * n + 2 * D) ^ n := by
           rw [← mul_pow]; congr 1; ring
-        _ < (2 ^ (Nat.log 2 (4 * n + 2 * D) + 1)) ^ n :=
+        _ < (2 ^ (log 2 (4 * n + 2 * D) + 1)) ^ n :=
           Nat.pow_lt_pow_left h1 (by omega)
-        _ = 2 ^ (n * (Nat.log 2 (4 * n + 2 * D) + 1)) := by
+        _ = 2 ^ (n * (log 2 (4 * n + 2 * D) + 1)) := by
           rw [← pow_mul, Nat.mul_comm]
         _ < 2 ^ K := Nat.pow_lt_pow_right (by decide) (by dsimp only [K]; nlinarith)
     exact_mod_cast hnat
@@ -1295,8 +1296,8 @@ private lemma exists_witness_of_ge_four {n : ℕ} (hn : 4 ≤ n) :
   let P := pPoly n D K
   let N := n * (D + 3)
   let c : ℕ → ℤ := fun j => (P ^ n).coeff j
-  let negSet := (Finset.range (N + 1)).filter (fun j => negPn n j = true)
-  let posSet := (Finset.range (N + 1)).filter (fun j => negPn n j = false)
+  let negSet := (range (N + 1)).filter (fun j => negPn n j = true)
+  let posSet := (range (N + 1)).filter (fun j => negPn n j = false)
   let posDigit : ℕ → ℕ := fun j =>
     if 0 < j ∧ negPn n (j - 1) = true then (c j - 1).toNat else (c j).toNat
   let C : ℤ :=
@@ -1305,7 +1306,7 @@ private lemma exists_witness_of_ge_four {n : ℕ} (hn : 4 ≤ n) :
     - (n : ℤ) * ((K : ℤ) + 2 + (D : ℤ) - (binWeight (2 * n - 4) : ℤ))
   have hC_ge : (((n + 1) * K : ℕ) : ℤ) ≤ C := constant_lower_bound hn hD_big hM
   let R : ℕ := C.toNat
-  have hR_eq : (R : ℤ) = C := Int.toNat_of_nonneg (le_trans (by positivity) hC_ge)
+  have hR_eq : (R : ℤ) = C := toNat_of_nonneg (le_trans (by positivity) hC_ge)
   have hR_ge : (n + 1) * K ≤ R := by omega
   have hpowR_ge : 2 ^ ((n + 1) * K) ≤ 2 ^ R := Nat.pow_le_pow_right (by decide) hR_ge
   have h2K_lt : 2 ^ K < 2 ^ R := Nat.pow_lt_pow_right (by decide) (by nlinarith)
@@ -1321,16 +1322,16 @@ private lemma exists_witness_of_ge_four {n : ℕ} (hn : 4 ≤ n) :
   have hP := binWeight_pPoly_eval (D := D) (K := K) (R := R) hn (by omega) h2K_lt hA_lt
   let k : ℕ := (P.eval ((2 ^ R : ℕ) : ℤ)).toNat
   have hk_pos : 0 < k := by dsimp only [k, P]; have := hP.1; omega
-  have hk_cast : (k : ℤ) = P.eval ((2 ^ R : ℕ) : ℤ) := Int.toNat_of_nonneg hP.1.le
+  have hk_cast : (k : ℤ) = P.eval ((2 ^ R : ℕ) : ℤ) := toNat_of_nonneg hP.1.le
   have hbw_k :
       (binWeight k : ℤ) = (R : ℤ) + (K : ℤ) + 2 + (D : ℤ) - (binWeight (2 * n - 4) : ℤ) := hP.2
-  have hc_signs := pPoly_pow_signs (K := K) hn (by omega) hM
+  have hc_signs := pPoly_pow_signs (K := K) hn hM
   have hPn_eval :
       (P ^ n).eval ((2 ^ R : ℕ) : ℤ) =
-        ∑ j ∈ Finset.range (N + 1), c j * ((2 ^ R : ℕ) : ℤ) ^ j := by
+        ∑ j ∈ range (N + 1), c j * ((2 ^ R : ℕ) : ℤ) ^ j := by
     have hdeg : (P ^ n).natDegree ≤ N :=
-      le_trans Polynomial.natDegree_pow_le (Nat.mul_le_mul_left n (natDegree_pPoly_le n D K))
-    exact Polynomial.eval_eq_sum_range' (n := N + 1) (lt_of_le_of_lt hdeg (by omega)) ((2 ^ R : ℕ) : ℤ)
+      le_trans natDegree_pow_le (Nat.mul_le_mul_left n (natDegree_pPoly_le n D K))
+    exact eval_eq_sum_range' (n := N + 1) (lt_of_le_of_lt hdeg (by omega)) ((2 ^ R : ℕ) : ℤ)
   have hPn_signed :=
     binWeight_signed_eval R N c (negPn n)
       (by unfold negPn; simp)
@@ -1343,28 +1344,28 @@ private lemma exists_witness_of_ge_four {n : ℕ} (hn : 4 ≤ n) :
         intro j hj hnj
         have hneg := (hc_signs j hj).1 hnj
         have hlt := abs_coeff_pPoly_pow_lt (K := K) (j := j) hn hM
-        have hpow_cast : ((2 ^ ((n + 1) * K) : ℕ) : ℤ) ≤ ((2 ^ R : ℕ) : ℤ) := by
-          exact_mod_cast hpowR_ge
+        have hpow_cast : ((2 ^ ((n + 1) * K) : ℕ) : ℤ) ≤ ((2 ^ R : ℕ) : ℤ) :=
+          mod_cast hpowR_ge
         exact ⟨by linarith [(abs_lt.mp hlt).1], hneg⟩)
       (by
         intro j hj hnf
         have hpos := (hc_signs j hj).2 hnf
         have hlt := abs_coeff_pPoly_pow_lt (K := K) (j := j) hn hM
-        have hpow_cast : ((2 ^ ((n + 1) * K) : ℕ) : ℤ) ≤ ((2 ^ R : ℕ) : ℤ) := by
-          exact_mod_cast hpowR_ge
+        have hpow_cast : ((2 ^ ((n + 1) * K) : ℕ) : ℤ) ≤ ((2 ^ R : ℕ) : ℤ) :=
+          mod_cast hpowR_ge
         exact ⟨hpos, by linarith [(abs_lt.mp hlt).2]⟩)
   have hkn_eq :
-      k ^ n = (∑ j ∈ Finset.range (N + 1), c j * ((2 ^ R : ℕ) : ℤ) ^ j).toNat := by
-    have hcast : ((k ^ n : ℕ) : ℤ) = ∑ j ∈ Finset.range (N + 1), c j * ((2 ^ R : ℕ) : ℤ) ^ j := by
-      rw [← hPn_eval, Polynomial.eval_pow, ← hk_cast]
+      k ^ n = (∑ j ∈ range (N + 1), c j * ((2 ^ R : ℕ) : ℤ) ^ j).toNat := by
+    have hcast : ((k ^ n : ℕ) : ℤ) = ∑ j ∈ range (N + 1), c j * ((2 ^ R : ℕ) : ℤ) ^ j := by
+      rw [← hPn_eval, eval_pow, ← hk_cast]
       push_cast; rfl
     omega
   have hpos_digits_eq :
       ∑ j ∈ posSet, (binWeight (digitOf R c (negPn n) j) : ℤ) =
         ∑ j ∈ posSet, (binWeight (posDigit j) : ℤ) := by
-    apply Finset.sum_congr rfl
+    apply sum_congr rfl
     intro j hj
-    rw [Finset.mem_filter] at hj
+    rw [mem_filter] at hj
     dsimp only [digitOf, posDigit]
     rw [if_neg (by rw [hj.2]; decide)]
   have hneg_card : negSet.card = n - 1 := negPn_card
@@ -1379,5 +1380,5 @@ private lemma exists_witness_of_ge_four {n : ℕ} (hn : 4 ≤ n) :
 end OMA_A358268_R2_H1
 
 theorem OMA.solution : OMA.R_oeis_a358268_R2.H1 := by
-  rw [OMA.R_oeis_a358268_R2.H1, Filter.eventually_atTop]
+  rw [OMA.R_oeis_a358268_R2.H1, eventually_atTop]
   exact ⟨4, fun _ hn => OMA_A358268_R2_H1.exists_witness_of_ge_four hn⟩

@@ -1,4 +1,8 @@
 import OMAStatements.S_mo_427559
+open Function (update)
+open Fin (elim0 init last tail val_castSucc val_succ)
+open LinearMap (coe_mk)
+open Finset
 
 /-!
 Proof of MathOverflow 427559 (Hochschild cohomology and outer automorphisms).
@@ -24,9 +28,9 @@ private lemma mergeAt_zero_apply {A : Type*} [Mul A] {n : ℕ} (a : Fin (n + 2) 
   simp [mergeAt]
 
 private lemma mergeAt_zero_tail {A : Type*} [Mul A] {n : ℕ} (a : Fin (n + 2) → A) :
-    Fin.tail (mergeAt 0 a) = Fin.tail (Fin.tail a) := by
+    tail (mergeAt 0 a) = tail (tail a) := by
   ext j
-  simp [Fin.tail, mergeAt]
+  simp [tail, mergeAt]
 
 private lemma mergeAt_succ_zero {A : Type*} [Mul A] {n : ℕ} (j : Fin n)
     (a : Fin (n + 2) → A) :
@@ -35,25 +39,25 @@ private lemma mergeAt_succ_zero {A : Type*} [Mul A] {n : ℕ} (j : Fin n)
 
 private lemma mergeAt_succ_tail {A : Type*} [Mul A] {n : ℕ} (j : Fin n)
     (a : Fin (n + 2) → A) :
-    Fin.tail (mergeAt j.succ a) = mergeAt j (Fin.tail a) := by
+    tail (mergeAt j.succ a) = mergeAt j (tail a) := by
   ext k
-  simp only [Fin.tail, mergeAt, Fin.val_succ, Nat.add_lt_add_iff_right, Nat.add_right_cancel_iff]
+  simp only [tail, mergeAt, val_succ, Nat.add_lt_add_iff_right, Nat.add_right_cancel_iff]
   split_ifs <;> rfl
 
 private lemma mergeAt_last_apply {A : Type*} [Mul A] {n : ℕ} (a : Fin (n + 2) → A) :
-    (mergeAt (Fin.last n) a) (Fin.last n) =
-      a (Fin.last n).castSucc * a (Fin.last (n + 1)) := by
+    (mergeAt (last n) a) (last n) =
+      a (last n).castSucc * a (last (n + 1)) := by
   simp [mergeAt]
 
 private lemma mergeAt_last_init {A : Type*} [Mul A] {n : ℕ} (a : Fin (n + 2) → A) :
-    Fin.init (mergeAt (Fin.last n) a) = Fin.init (Fin.init a) := by
+    init (mergeAt (last n) a) = init (init a) := by
   ext j
   have hj := j.isLt
-  simp [Fin.init, mergeAt, hj]
+  simp [init, mergeAt, hj]
 
 private lemma mergeAt_castSucc_last {A : Type*} [Mul A] {n : ℕ} (j : Fin n)
     (a : Fin (n + 2) → A) :
-    (mergeAt j.castSucc a) (Fin.last n) = a (Fin.last (n + 1)) := by
+    (mergeAt j.castSucc a) (last n) = a (last (n + 1)) := by
   have hj := j.isLt
   have h1 : ¬ n < (j : ℕ) := by omega
   have h2 : n ≠ (j : ℕ) := by omega
@@ -61,9 +65,9 @@ private lemma mergeAt_castSucc_last {A : Type*} [Mul A] {n : ℕ} (j : Fin n)
 
 private lemma mergeAt_castSucc_init {A : Type*} [Mul A] {n : ℕ} (j : Fin n)
     (a : Fin (n + 2) → A) :
-    Fin.init (mergeAt j.castSucc a) = mergeAt j (Fin.init a) := by
+    init (mergeAt j.castSucc a) = mergeAt j (init a) := by
   ext k
-  simp only [Fin.init, mergeAt, Fin.val_castSucc]
+  simp only [init, mergeAt, val_castSucc]
   split_ifs <;> rfl
 
 private lemma mergeAt_mergeAt_lt {A : Type*} [Semigroup A] {n : ℕ}
@@ -128,75 +132,75 @@ private lemma hochschild_diff_sq (k A : Type*) [CommRing k] [Ring A] [Algebra k 
     (n : ℕ) (f : Cochain k A n) :
     hochschildDiff k A (n + 1) (hochschildDiff k A n f) = 0 := by
   ext a
-  change a 0 * (hochschildDiff k A n f) (Fin.tail a) +
+  change a 0 * (hochschildDiff k A n f) (tail a) +
       ∑ i : Fin (n + 1), (-1 : ℤ) ^ ((i : ℕ) + 1) • (hochschildDiff k A n f) (mergeAt i a) +
-      (-1 : ℤ) ^ (n + 2) • ((hochschildDiff k A n f) (Fin.init a) * a (Fin.last (n + 1))) = 0
+      (-1 : ℤ) ^ (n + 2) • ((hochschildDiff k A n f) (init a) * a (last (n + 1))) = 0
   have hL :
-      a 0 * (a 1 * f (Fin.tail (Fin.tail a)) +
-        ∑ j : Fin n, (-1 : ℤ) ^ ((j : ℕ) + 1) • f (mergeAt j (Fin.tail a)) +
-        (-1 : ℤ) ^ (n + 1) • (f (Fin.init (Fin.tail a)) * (Fin.tail a) (Fin.last n))) =
-      a 0 * a 1 * f (Fin.tail (Fin.tail a)) +
-        ∑ j : Fin n, (-1 : ℤ) ^ ((j : ℕ) + 1) • (a 0 * f (mergeAt j (Fin.tail a))) +
-        (-1 : ℤ) ^ (n + 1) • (a 0 * (f (Fin.init (Fin.tail a)) * a (Fin.last (n + 1)))) := by
-    simp only [mul_add, Finset.mul_sum, Algebra.mul_smul_comm]
+      a 0 * (a 1 * f (tail (tail a)) +
+        ∑ j : Fin n, (-1 : ℤ) ^ ((j : ℕ) + 1) • f (mergeAt j (tail a)) +
+        (-1 : ℤ) ^ (n + 1) • (f (init (tail a)) * (tail a) (last n))) =
+      a 0 * a 1 * f (tail (tail a)) +
+        ∑ j : Fin n, (-1 : ℤ) ^ ((j : ℕ) + 1) • (a 0 * f (mergeAt j (tail a))) +
+        (-1 : ℤ) ^ (n + 1) • (a 0 * (f (init (tail a)) * a (last (n + 1)))) := by
+    simp only [mul_add, mul_sum, Algebra.mul_smul_comm]
     rw [mul_assoc]
     rfl
   have hM0 :
-      ∑ i : Fin (n + 1), (-1 : ℤ) ^ ((i : ℕ) + 1) • ((mergeAt i a) 0 * f (Fin.tail (mergeAt i a))) =
-        -(a 0 * a 1 * f (Fin.tail (Fin.tail a))) +
-        ∑ j : Fin n, (-1 : ℤ) ^ ((j : ℕ) + 2) • (a 0 * f (mergeAt j (Fin.tail a))) := by
+      ∑ i : Fin (n + 1), (-1 : ℤ) ^ ((i : ℕ) + 1) • ((mergeAt i a) 0 * f (tail (mergeAt i a))) =
+        -(a 0 * a 1 * f (tail (tail a))) +
+        ∑ j : Fin n, (-1 : ℤ) ^ ((j : ℕ) + 2) • (a 0 * f (mergeAt j (tail a))) := by
     rw [Fin.sum_univ_succ]
     simp only [Fin.val_zero, zero_add, pow_one, neg_one_zsmul, mergeAt_zero_apply,
-      mergeAt_zero_tail, Fin.val_succ, mergeAt_succ_zero, mergeAt_succ_tail]
+      mergeAt_zero_tail, val_succ, mergeAt_succ_zero, mergeAt_succ_tail]
   have hML :
       ∑ i : Fin (n + 1), (-1 : ℤ) ^ ((i : ℕ) + 1) •
-          ((-1 : ℤ) ^ (n + 1) • (f (Fin.init (mergeAt i a)) * (mergeAt i a) (Fin.last n))) =
+          ((-1 : ℤ) ^ (n + 1) • (f (init (mergeAt i a)) * (mergeAt i a) (last n))) =
         ∑ j : Fin n, (-1 : ℤ) ^ ((j : ℕ) + 1 + (n + 1)) •
-            (f (mergeAt j (Fin.init a)) * a (Fin.last (n + 1))) +
+            (f (mergeAt j (init a)) * a (last (n + 1))) +
           (-1 : ℤ) ^ (n + 1 + (n + 1)) •
-            (f (Fin.init (Fin.init a)) * (a (Fin.last n).castSucc * a (Fin.last (n + 1)))) := by
+            (f (init (init a)) * (a (last n).castSucc * a (last (n + 1)))) := by
     rw [Fin.sum_univ_castSucc]
-    simp only [Fin.val_castSucc, mergeAt_castSucc_init, mergeAt_castSucc_last,
+    simp only [val_castSucc, mergeAt_castSucc_init, mergeAt_castSucc_last,
       Fin.val_last, mergeAt_last_init, mergeAt_last_apply, smul_smul]
     congr 1
-    · refine Finset.sum_congr rfl fun j _ => ?_
+    · refine sum_congr rfl fun j _ => ?_
       rw [← pow_add]
     · rw [← pow_add]
   have hR :
       (-1 : ℤ) ^ (n + 2) •
-        (((Fin.init a) 0 * f (Fin.tail (Fin.init a)) +
-          ∑ j : Fin n, (-1 : ℤ) ^ ((j : ℕ) + 1) • f (mergeAt j (Fin.init a)) +
-          (-1 : ℤ) ^ (n + 1) • (f (Fin.init (Fin.init a)) * (Fin.init a) (Fin.last n))) *
-          a (Fin.last (n + 1))) =
-      (-1 : ℤ) ^ (n + 2) • (a 0 * (f (Fin.init (Fin.tail a)) * a (Fin.last (n + 1)))) +
+        (((init a) 0 * f (tail (init a)) +
+          ∑ j : Fin n, (-1 : ℤ) ^ ((j : ℕ) + 1) • f (mergeAt j (init a)) +
+          (-1 : ℤ) ^ (n + 1) • (f (init (init a)) * (init a) (last n))) *
+          a (last (n + 1))) =
+      (-1 : ℤ) ^ (n + 2) • (a 0 * (f (init (tail a)) * a (last (n + 1)))) +
         ∑ j : Fin n, (-1 : ℤ) ^ ((j : ℕ) + 1 + (n + 2)) •
-            (f (mergeAt j (Fin.init a)) * a (Fin.last (n + 1))) +
+            (f (mergeAt j (init a)) * a (last (n + 1))) +
         (-1 : ℤ) ^ (n + 1 + (n + 2)) •
-            (f (Fin.init (Fin.init a)) * (a (Fin.last n).castSucc * a (Fin.last (n + 1)))) := by
-    simp only [add_mul, Finset.sum_mul, zsmul_add, smul_smul, Finset.smul_sum, smul_mul_assoc]
-    have ht_init : Fin.tail (Fin.init a) = Fin.init (Fin.tail a) := by
+            (f (init (init a)) * (a (last n).castSucc * a (last (n + 1)))) := by
+    simp only [add_mul, sum_mul, zsmul_add, smul_smul, smul_sum, smul_mul_assoc]
+    have ht_init : tail (init a) = init (tail a) := by
       ext j
-      simp [Fin.tail, Fin.init, Fin.castSucc_succ]
-    have h0_init : (Fin.init a) 0 = a 0 := rfl
-    have hlast_init : (Fin.init a) (Fin.last n) = a (Fin.last n).castSucc := rfl
+      simp [tail, init, Fin.castSucc_succ]
+    have h0_init : (init a) 0 = a 0 := rfl
+    have hlast_init : (init a) (last n) = a (last n).castSucc := rfl
     rw [ht_init, h0_init, hlast_init]
     congr 1
     · congr 1
       · simp only [mul_assoc]
-      · refine Finset.sum_congr rfl fun j _ => ?_
+      · refine sum_congr rfl fun j _ => ?_
         rw [← pow_add, show (n + 2) + ((j : ℕ) + 1) = (j : ℕ) + 1 + (n + 2) from by omega]
     · rw [← pow_add, show (n + 2) + (n + 1) = n + 1 + (n + 2) from by omega, mul_assoc]
   have hMM :
       ∑ i : Fin (n + 1), (-1 : ℤ) ^ ((i : ℕ) + 1) •
           ∑ j : Fin n, (-1 : ℤ) ^ ((j : ℕ) + 1) • f (mergeAt j (mergeAt i a)) = 0 := by
-    simp_rw [Finset.smul_sum, smul_smul, ← pow_add]
-    rw [← Finset.sum_product']
+    simp_rw [smul_sum, smul_smul, ← pow_add]
+    rw [← sum_product']
     let swap : Fin (n + 1) × Fin n → Fin (n + 1) × Fin n := fun p =>
       if h : (p.2 : ℕ) < (p.1 : ℕ) then
         (p.2.castSucc, ⟨p.1.1 - 1, by have := p.1.isLt; have := p.2.isLt; omega⟩)
       else
         (p.2.succ, ⟨p.1.1, by have := p.1.isLt; have := p.2.isLt; omega⟩)
-    refine Finset.sum_involution (fun p _ => swap p) ?_ ?_ ?_ ?_
+    refine sum_involution (fun p _ => swap p) ?_ ?_ ?_ ?_
     · intro p _
       dsimp only [swap]
       split_ifs with h
@@ -224,16 +228,12 @@ private lemma hochschild_diff_sq (k A : Type*) [CommRing k] [Ring A] [Algebra k 
         rw [hexp, pow_succ, mul_neg_one, neg_zsmul, add_neg_cancel]
     · intro p _ _
       dsimp only [swap]
-      split_ifs with h
-      · intro heq
+      split_ifs with h <;> (
+        intro heq
         have := congrArg (fun x => (x.1 : ℕ)) heq
         simp at this
-        omega
-      · intro heq
-        have := congrArg (fun x => (x.1 : ℕ)) heq
-        simp at this
-        omega
-    · intro p _; exact Finset.mem_univ _
+        omega)
+    · intro p _; exact mem_univ _
     · intro p _
       dsimp only [swap]
       split_ifs with h1 h2 h3
@@ -242,91 +242,91 @@ private lemma hochschild_diff_sq (k A : Type*) [CommRing k] [Ring A] [Algebra k 
       · ext <;> simp
       · exfalso; simp at h3; omega
   have hsum_top :
-      (a 0 * (hochschildDiff k A n f) (Fin.tail a) +
+      (a 0 * (hochschildDiff k A n f) (tail a) +
         ∑ i : Fin (n + 1), (-1 : ℤ) ^ ((i : ℕ) + 1) • (hochschildDiff k A n f) (mergeAt i a) +
-        (-1 : ℤ) ^ (n + 2) • ((hochschildDiff k A n f) (Fin.init a) * a (Fin.last (n + 1)))) =
-      (a 0 * (a 1 * f (Fin.tail (Fin.tail a)) +
-          ∑ j : Fin n, (-1 : ℤ) ^ ((j : ℕ) + 1) • f (mergeAt j (Fin.tail a)) +
-          (-1 : ℤ) ^ (n + 1) • (f (Fin.init (Fin.tail a)) * (Fin.tail a) (Fin.last n)))) +
+        (-1 : ℤ) ^ (n + 2) • ((hochschildDiff k A n f) (init a) * a (last (n + 1)))) =
+      (a 0 * (a 1 * f (tail (tail a)) +
+          ∑ j : Fin n, (-1 : ℤ) ^ ((j : ℕ) + 1) • f (mergeAt j (tail a)) +
+          (-1 : ℤ) ^ (n + 1) • (f (init (tail a)) * (tail a) (last n)))) +
         (∑ i : Fin (n + 1), (-1 : ℤ) ^ ((i : ℕ) + 1) •
-            ((mergeAt i a) 0 * f (Fin.tail (mergeAt i a))) +
+            ((mergeAt i a) 0 * f (tail (mergeAt i a))) +
           ∑ i : Fin (n + 1), (-1 : ℤ) ^ ((i : ℕ) + 1) •
             ∑ j : Fin n, (-1 : ℤ) ^ ((j : ℕ) + 1) • f (mergeAt j (mergeAt i a)) +
           ∑ i : Fin (n + 1), (-1 : ℤ) ^ ((i : ℕ) + 1) •
             ((-1 : ℤ) ^ (n + 1) •
-              (f (Fin.init (mergeAt i a)) * (mergeAt i a) (Fin.last n)))) +
+              (f (init (mergeAt i a)) * (mergeAt i a) (last n)))) +
         (-1 : ℤ) ^ (n + 2) •
-          (((Fin.init a) 0 * f (Fin.tail (Fin.init a)) +
-            ∑ j : Fin n, (-1 : ℤ) ^ ((j : ℕ) + 1) • f (mergeAt j (Fin.init a)) +
-            (-1 : ℤ) ^ (n + 1) • (f (Fin.init (Fin.init a)) * (Fin.init a) (Fin.last n))) *
-            a (Fin.last (n + 1))) := by
-    simp only [hochschildDiff, LinearMap.coe_mk, AddHom.coe_mk, MultilinearMap.coe_mk,
-      smul_add, Finset.sum_add_distrib]
-    rw [show (Fin.tail a) 0 = a 1 from rfl]
+          (((init a) 0 * f (tail (init a)) +
+            ∑ j : Fin n, (-1 : ℤ) ^ ((j : ℕ) + 1) • f (mergeAt j (init a)) +
+            (-1 : ℤ) ^ (n + 1) • (f (init (init a)) * (init a) (last n))) *
+            a (last (n + 1))) := by
+    simp only [hochschildDiff, coe_mk, AddHom.coe_mk, MultilinearMap.coe_mk,
+      smul_add, sum_add_distrib]
+    rw [show (tail a) 0 = a 1 from rfl]
   rw [hsum_top, hL, hM0, hMM, hML, hR]
   have hpow : ∀ m : ℕ, (-1 : ℤ) ^ m + (-1 : ℤ) ^ (m + 1) = 0 := fun m => by
     rw [pow_succ]
     ring
   have hc1 :
-      ∑ j : Fin n, (-1 : ℤ) ^ ((j : ℕ) + 1) • (a 0 * f (mergeAt j (Fin.tail a))) +
-        ∑ j : Fin n, (-1 : ℤ) ^ ((j : ℕ) + 2) • (a 0 * f (mergeAt j (Fin.tail a))) = 0 := by
-    rw [← Finset.sum_add_distrib]
-    refine Finset.sum_eq_zero fun j _ => ?_
+      ∑ j : Fin n, (-1 : ℤ) ^ ((j : ℕ) + 1) • (a 0 * f (mergeAt j (tail a))) +
+        ∑ j : Fin n, (-1 : ℤ) ^ ((j : ℕ) + 2) • (a 0 * f (mergeAt j (tail a))) = 0 := by
+    rw [← sum_add_distrib]
+    refine sum_eq_zero fun j _ => ?_
     have h : (-1 : ℤ) ^ ((j : ℕ) + 1) + (-1 : ℤ) ^ ((j : ℕ) + 2) = 0 := hpow ((j : ℕ) + 1)
     rw [← add_zsmul, h, zero_zsmul]
   have hc2 :
-      (-1 : ℤ) ^ (n + 1) • (a 0 * (f (Fin.init (Fin.tail a)) * a (Fin.last (n + 1)))) +
-        (-1 : ℤ) ^ (n + 2) • (a 0 * (f (Fin.init (Fin.tail a)) * a (Fin.last (n + 1)))) = 0 := by
+      (-1 : ℤ) ^ (n + 1) • (a 0 * (f (init (tail a)) * a (last (n + 1)))) +
+        (-1 : ℤ) ^ (n + 2) • (a 0 * (f (init (tail a)) * a (last (n + 1)))) = 0 := by
     have h : (-1 : ℤ) ^ (n + 1) + (-1 : ℤ) ^ (n + 2) = 0 := hpow (n + 1)
     rw [← add_zsmul, h, zero_zsmul]
   have hc3 :
       ∑ j : Fin n, (-1 : ℤ) ^ ((j : ℕ) + 1 + (n + 1)) •
-          (f (mergeAt j (Fin.init a)) * a (Fin.last (n + 1))) +
+          (f (mergeAt j (init a)) * a (last (n + 1))) +
         ∑ j : Fin n, (-1 : ℤ) ^ ((j : ℕ) + 1 + (n + 2)) •
-          (f (mergeAt j (Fin.init a)) * a (Fin.last (n + 1))) = 0 := by
-    rw [← Finset.sum_add_distrib]
-    refine Finset.sum_eq_zero fun j _ => ?_
+          (f (mergeAt j (init a)) * a (last (n + 1))) = 0 := by
+    rw [← sum_add_distrib]
+    refine sum_eq_zero fun j _ => ?_
     have h : (-1 : ℤ) ^ ((j : ℕ) + 1 + (n + 1)) + (-1 : ℤ) ^ ((j : ℕ) + 1 + (n + 2)) = 0 := by
       rw [show (j : ℕ) + 1 + (n + 2) = ((j : ℕ) + 1 + (n + 1)) + 1 from by omega]
       exact hpow _
     rw [← add_zsmul, h, zero_zsmul]
   have hc4 :
       (-1 : ℤ) ^ (n + 1 + (n + 1)) •
-          (f (Fin.init (Fin.init a)) * (a (Fin.last n).castSucc * a (Fin.last (n + 1)))) +
+          (f (init (init a)) * (a (last n).castSucc * a (last (n + 1)))) +
         (-1 : ℤ) ^ (n + 1 + (n + 2)) •
-          (f (Fin.init (Fin.init a)) * (a (Fin.last n).castSucc * a (Fin.last (n + 1)))) = 0 := by
+          (f (init (init a)) * (a (last n).castSucc * a (last (n + 1)))) = 0 := by
     have h : (-1 : ℤ) ^ (n + 1 + (n + 1)) + (-1 : ℤ) ^ (n + 1 + (n + 2)) = 0 := by
       rw [show n + 1 + (n + 2) = (n + 1 + (n + 1)) + 1 from by omega]
       exact hpow _
     rw [← add_zsmul, h, zero_zsmul]
   calc
-    a 0 * a 1 * f (Fin.tail (Fin.tail a)) +
-          ∑ j : Fin n, (-1 : ℤ) ^ ((j : ℕ) + 1) • (a 0 * f (mergeAt j (Fin.tail a))) +
-        (-1 : ℤ) ^ (n + 1) • (a 0 * (f (Fin.init (Fin.tail a)) * a (Fin.last (n + 1)))) +
-      (-(a 0 * a 1 * f (Fin.tail (Fin.tail a))) +
-          ∑ j : Fin n, (-1 : ℤ) ^ ((j : ℕ) + 2) • (a 0 * f (mergeAt j (Fin.tail a))) +
+    a 0 * a 1 * f (tail (tail a)) +
+          ∑ j : Fin n, (-1 : ℤ) ^ ((j : ℕ) + 1) • (a 0 * f (mergeAt j (tail a))) +
+        (-1 : ℤ) ^ (n + 1) • (a 0 * (f (init (tail a)) * a (last (n + 1)))) +
+      (-(a 0 * a 1 * f (tail (tail a))) +
+          ∑ j : Fin n, (-1 : ℤ) ^ ((j : ℕ) + 2) • (a 0 * f (mergeAt j (tail a))) +
         0 +
         (∑ j : Fin n, (-1 : ℤ) ^ ((j : ℕ) + 1 + (n + 1)) •
-            (f (mergeAt j (Fin.init a)) * a (Fin.last (n + 1))) +
+            (f (mergeAt j (init a)) * a (last (n + 1))) +
           (-1 : ℤ) ^ (n + 1 + (n + 1)) •
-            (f (Fin.init (Fin.init a)) * (a (Fin.last n).castSucc * a (Fin.last (n + 1)))))) +
-      ((-1 : ℤ) ^ (n + 2) • (a 0 * (f (Fin.init (Fin.tail a)) * a (Fin.last (n + 1)))) +
+            (f (init (init a)) * (a (last n).castSucc * a (last (n + 1)))))) +
+      ((-1 : ℤ) ^ (n + 2) • (a 0 * (f (init (tail a)) * a (last (n + 1)))) +
           ∑ j : Fin n, (-1 : ℤ) ^ ((j : ℕ) + 1 + (n + 2)) •
-            (f (mergeAt j (Fin.init a)) * a (Fin.last (n + 1))) +
+            (f (mergeAt j (init a)) * a (last (n + 1))) +
         (-1 : ℤ) ^ (n + 1 + (n + 2)) •
-          (f (Fin.init (Fin.init a)) * (a (Fin.last n).castSucc * a (Fin.last (n + 1)))))
-      = (∑ j : Fin n, (-1 : ℤ) ^ ((j : ℕ) + 1) • (a 0 * f (mergeAt j (Fin.tail a))) +
-            ∑ j : Fin n, (-1 : ℤ) ^ ((j : ℕ) + 2) • (a 0 * f (mergeAt j (Fin.tail a)))) +
-          ((-1 : ℤ) ^ (n + 1) • (a 0 * (f (Fin.init (Fin.tail a)) * a (Fin.last (n + 1)))) +
-            (-1 : ℤ) ^ (n + 2) • (a 0 * (f (Fin.init (Fin.tail a)) * a (Fin.last (n + 1))))) +
+          (f (init (init a)) * (a (last n).castSucc * a (last (n + 1)))))
+      = (∑ j : Fin n, (-1 : ℤ) ^ ((j : ℕ) + 1) • (a 0 * f (mergeAt j (tail a))) +
+            ∑ j : Fin n, (-1 : ℤ) ^ ((j : ℕ) + 2) • (a 0 * f (mergeAt j (tail a)))) +
+          ((-1 : ℤ) ^ (n + 1) • (a 0 * (f (init (tail a)) * a (last (n + 1)))) +
+            (-1 : ℤ) ^ (n + 2) • (a 0 * (f (init (tail a)) * a (last (n + 1))))) +
           (∑ j : Fin n, (-1 : ℤ) ^ ((j : ℕ) + 1 + (n + 1)) •
-              (f (mergeAt j (Fin.init a)) * a (Fin.last (n + 1))) +
+              (f (mergeAt j (init a)) * a (last (n + 1))) +
             ∑ j : Fin n, (-1 : ℤ) ^ ((j : ℕ) + 1 + (n + 2)) •
-              (f (mergeAt j (Fin.init a)) * a (Fin.last (n + 1)))) +
+              (f (mergeAt j (init a)) * a (last (n + 1)))) +
           ((-1 : ℤ) ^ (n + 1 + (n + 1)) •
-              (f (Fin.init (Fin.init a)) * (a (Fin.last n).castSucc * a (Fin.last (n + 1)))) +
+              (f (init (init a)) * (a (last n).castSucc * a (last (n + 1)))) +
             (-1 : ℤ) ^ (n + 1 + (n + 2)) •
-              (f (Fin.init (Fin.init a)) * (a (Fin.last n).castSucc * a (Fin.last (n + 1))))) := by
+              (f (init (init a)) * (a (last n).castSucc * a (last (n + 1))))) := by
         abel
     _ = 0 := by rw [hc1, hc2, hc3, hc4]; simp
 
@@ -337,12 +337,12 @@ private lemma actCochain_diff (k A : Type*) [CommRing k] [Ring A] [Algebra k A]
     actCochain k A φ (hochschildDiff k A n f) =
       hochschildDiff k A n (actCochain k A φ f) := by
   ext a
-  simp only [actCochain, hochschildDiff, LinearMap.coe_mk, AddHom.coe_mk, MultilinearMap.coe_mk]
+  simp only [actCochain, hochschildDiff, coe_mk, AddHom.coe_mk, MultilinearMap.coe_mk]
   simp only [map_add, map_sum, map_zsmul, map_mul, φ.apply_symm_apply]
-  have htail : (fun j : Fin n => φ.symm (Fin.tail a j)) =
-      Fin.tail (fun i : Fin (n + 1) => φ.symm (a i)) := rfl
-  have hinit : (fun j : Fin n => φ.symm (Fin.init a j)) =
-      Fin.init (fun i : Fin (n + 1) => φ.symm (a i)) := rfl
+  have htail : (fun j : Fin n => φ.symm (tail a j)) =
+      tail (fun i : Fin (n + 1) => φ.symm (a i)) := rfl
+  have hinit : (fun j : Fin n => φ.symm (init a j)) =
+      init (fun i : Fin (n + 1) => φ.symm (a i)) := rfl
   have hmerge : ∀ i : Fin n,
       (fun j : Fin n => φ.symm (mergeAt i a j)) =
         mergeAt i (fun k : Fin (n + 1) => φ.symm (a k)) := by
@@ -363,8 +363,8 @@ private def insU {A : Type*} [Ring A] {m : ℕ} (u : Aˣ)
 
 private lemma insU_update_add {A : Type*} [Ring A] {m : ℕ} [DecidableEq (Fin m)] (u : Aˣ)
     (j : Fin (m + 1)) (a : Fin m → A) (r : Fin m) (z : A) :
-    insU u j (Function.update a r z) =
-      Function.update (insU u j a)
+    insU u j (update a r z) =
+      update (insU u j a)
         (if (r : ℕ) < (j : ℕ) then r.castSucc else r.succ)
         (if (r : ℕ) < (j : ℕ) then z else (u⁻¹ : Aˣ) * z * (u : A)) := by
   ext k
@@ -420,27 +420,27 @@ private def homotopyOp (k A : Type*) [CommRing k] [Ring A] [Algebra k A]
   map_update_add' := by
     intro instDec a r x y
     have hterm : ∀ j : Fin (m + 1),
-        f (insU u j (Function.update a r (x + y))) =
-          f (insU u j (Function.update a r x)) + f (insU u j (Function.update a r y)) := by
+        f (insU u j (update a r (x + y))) =
+          f (insU u j (update a r x)) + f (insU u j (update a r y)) := by
       intro j
       rw [@insU_update_add _ _ _ instDec, @insU_update_add _ _ _ instDec,
         @insU_update_add _ _ _ instDec]
       split_ifs
       · exact f.map_update_add _ _ x y
       · rw [mul_add, add_mul, f.map_update_add]
-    simp_rw [hterm, add_mul, smul_add, Finset.sum_add_distrib]
+    simp_rw [hterm, add_mul, smul_add, sum_add_distrib]
   map_update_smul' := by
     intro instDec a r c x
     have hterm : ∀ j : Fin (m + 1),
-        f (insU u j (Function.update a r (c • x))) =
-          c • f (insU u j (Function.update a r x)) := by
+        f (insU u j (update a r (c • x))) =
+          c • f (insU u j (update a r x)) := by
       intro j
       rw [@insU_update_add _ _ _ instDec, @insU_update_add _ _ _ instDec]
       split_ifs
       · exact f.map_update_smul _ _ c x
       · rw [mul_smul_comm, Algebra.smul_mul_assoc, f.map_update_smul]
-    rw [Finset.smul_sum]
-    refine Finset.sum_congr rfl fun j _ => ?_
+    rw [smul_sum]
+    refine sum_congr rfl fun j _ => ?_
     rw [hterm j, Algebra.smul_mul_assoc, smul_comm c]
 
 private lemma insU_zero_zero {A : Type*} [Ring A] {m : ℕ} (u : Aˣ) (a : Fin m → A) :
@@ -448,9 +448,9 @@ private lemma insU_zero_zero {A : Type*} [Ring A] {m : ℕ} (u : Aˣ) (a : Fin m
   simp [insU]
 
 private lemma insU_zero_tail {A : Type*} [Ring A] {m : ℕ} (u : Aˣ) (a : Fin (m + 1) → A) :
-    Fin.tail (insU u 0 a) = fun i => (u⁻¹ : Aˣ) * a i * (u : A) := by
+    tail (insU u 0 a) = fun i => (u⁻¹ : Aˣ) * a i * (u : A) := by
   ext i
-  simp [Fin.tail, insU]
+  simp [tail, insU]
 
 private lemma insU_succ_zero {A : Type*} [Ring A] {m : ℕ} (u : Aˣ) (j : Fin (m + 1))
     (a : Fin (m + 1) → A) :
@@ -459,9 +459,9 @@ private lemma insU_succ_zero {A : Type*} [Ring A] {m : ℕ} (u : Aˣ) (j : Fin (
 
 private lemma insU_succ_tail {A : Type*} [Ring A] {m : ℕ} (u : Aˣ) (j : Fin (m + 1))
     (a : Fin (m + 1) → A) :
-    Fin.tail (insU u j.succ a) = insU u j (Fin.tail a) := by
+    tail (insU u j.succ a) = insU u j (tail a) := by
   ext k
-  simp only [Fin.tail, insU, Fin.val_succ, Nat.add_lt_add_iff_right, Nat.add_right_cancel_iff]
+  simp only [tail, insU, val_succ, Nat.add_lt_add_iff_right, Nat.add_right_cancel_iff]
   split_ifs
   · rfl
   · rfl
@@ -471,18 +471,18 @@ private lemma insU_succ_tail {A : Type*} [Ring A] {m : ℕ} (u : Aˣ) (j : Fin (
     omega
 
 private lemma insU_last_last {A : Type*} [Ring A] {m : ℕ} (u : Aˣ) (a : Fin (m + 1) → A) :
-    insU u (Fin.last (m + 1)) a (Fin.last (m + 1)) = (u : A) := by
+    insU u (last (m + 1)) a (last (m + 1)) = (u : A) := by
   simp [insU]
 
 private lemma insU_last_init {A : Type*} [Ring A] {m : ℕ} (u : Aˣ) (a : Fin (m + 1) → A) :
-    Fin.init (insU u (Fin.last (m + 1)) a) = a := by
+    init (insU u (last (m + 1)) a) = a := by
   ext k
   have hk := k.isLt
-  simp [Fin.init, insU, hk]
+  simp [init, insU, hk]
 
 private lemma insU_castSucc_last {A : Type*} [Ring A] {m : ℕ} (u : Aˣ) (j : Fin (m + 1))
     (a : Fin (m + 1) → A) :
-    insU u j.castSucc a (Fin.last (m + 1)) = (u⁻¹ : Aˣ) * a (Fin.last m) * (u : A) := by
+    insU u j.castSucc a (last (m + 1)) = (u⁻¹ : Aˣ) * a (last m) * (u : A) := by
   have hj := j.isLt
   have h1 : ¬ m + 1 < (j : ℕ) := by omega
   have h2 : m + 1 ≠ (j : ℕ) := by omega
@@ -491,9 +491,9 @@ private lemma insU_castSucc_last {A : Type*} [Ring A] {m : ℕ} (u : Aˣ) (j : F
 
 private lemma insU_castSucc_init {A : Type*} [Ring A] {m : ℕ} (u : Aˣ) (j : Fin (m + 1))
     (a : Fin (m + 1) → A) :
-    Fin.init (insU u j.castSucc a) = insU u j (Fin.init a) := by
+    init (insU u j.castSucc a) = insU u j (init a) := by
   ext k
-  simp only [Fin.init, insU, Fin.val_castSucc]
+  simp only [init, insU, val_castSucc]
   split_ifs <;> rfl
 
 private lemma mergeAt_insU_diag {A : Type*} [Ring A] {m : ℕ} (u : Aˣ)
@@ -503,7 +503,7 @@ private lemma mergeAt_insU_diag {A : Type*} [Ring A] {m : ℕ} (u : Aˣ)
   have hk := k.isLt
   have hi := i.isLt
   dsimp only [mergeAt, insU]
-  simp only [Fin.val_castSucc, Fin.val_succ]
+  simp only [val_castSucc, val_succ]
   by_cases h1 : (k : ℕ) < (i : ℕ)
   · rw [if_pos h1, if_pos h1, dif_pos h1, dif_pos (by omega : (k : ℕ) < (i : ℕ) + 1)]
   · by_cases h2 : (k : ℕ) = (i : ℕ)
@@ -529,7 +529,7 @@ private lemma mergeAt_insU_lt {A : Type*} [Ring A] {m : ℕ} (u : Aˣ)
   have hi := i.isLt
   have hj := j.isLt
   dsimp only [mergeAt, insU]
-  simp only [Fin.val_castSucc, Fin.val_succ]
+  simp only [val_castSucc, val_succ]
   by_cases hkj : (k : ℕ) < (j : ℕ)
   · by_cases hki : (k : ℕ) < (i : ℕ)
     · rw [if_pos hki, dif_pos (by omega : (k : ℕ) < (j : ℕ) + 1), dif_pos hkj, if_pos hki]
@@ -562,7 +562,7 @@ private lemma mergeAt_insU_ge {A : Type*} [Ring A] {m : ℕ} (u : Aˣ)
   have hi := i.isLt
   have hj := j.isLt
   dsimp only [mergeAt, insU]
-  simp only [Fin.val_castSucc, Fin.val_succ]
+  simp only [val_castSucc, val_succ]
   by_cases hkj : (k : ℕ) < (j : ℕ)
   · rw [if_pos (by omega : (k : ℕ) < (i : ℕ) + 1), dif_pos hkj, dif_pos hkj,
       if_pos (by omega : (k : ℕ) < (i : ℕ))]
@@ -608,48 +608,48 @@ private lemma inner_homotopy_eq (k A : Type*) [CommRing k] [Ring A] [Algebra k A
       actCochain k A (innerAlgEquiv k A u) f - f := by
   ext a
   simp only [add_apply, sub_apply, hochschildDiff, homotopyOp, actCochain,
-    LinearMap.coe_mk, AddHom.coe_mk, MultilinearMap.coe_mk,
+    coe_mk, AddHom.coe_mk, MultilinearMap.coe_mk,
     innerAlgEquiv_apply, innerAlgEquiv_symm_apply]
   have hS_split :
       ∑ j : Fin (m + 2), (-1 : ℤ) ^ (j : ℕ) •
-          ((insU u j a 0 * f (Fin.tail (insU u j a)) +
+          ((insU u j a 0 * f (tail (insU u j a)) +
             ∑ i : Fin (m + 1), (-1 : ℤ) ^ ((i : ℕ) + 1) • f (mergeAt i (insU u j a)) +
-            (-1 : ℤ) ^ (m + 2) • (f (Fin.init (insU u j a)) * insU u j a (Fin.last (m + 1)))) *
+            (-1 : ℤ) ^ (m + 2) • (f (init (insU u j a)) * insU u j a (last (m + 1)))) *
             (u⁻¹ : Aˣ)) =
         (∑ j : Fin (m + 2), (-1 : ℤ) ^ (j : ℕ) •
-            (insU u j a 0 * f (Fin.tail (insU u j a)) * (u⁻¹ : Aˣ))) +
+            (insU u j a 0 * f (tail (insU u j a)) * (u⁻¹ : Aˣ))) +
           (∑ j : Fin (m + 2), ∑ i : Fin (m + 1),
             (-1 : ℤ) ^ ((j : ℕ) + (i : ℕ) + 1) • (f (mergeAt i (insU u j a)) * (u⁻¹ : Aˣ))) +
           (∑ j : Fin (m + 2), (-1 : ℤ) ^ ((j : ℕ) + (m + 2)) •
-            (f (Fin.init (insU u j a)) * insU u j a (Fin.last (m + 1)) * (u⁻¹ : Aˣ))) := by
-    simp only [add_mul, Finset.sum_mul, smul_add, Finset.sum_add_distrib, Finset.smul_sum]
+            (f (init (insU u j a)) * insU u j a (last (m + 1)) * (u⁻¹ : Aˣ))) := by
+    simp only [add_mul, sum_mul, smul_add, sum_add_distrib, smul_sum]
     congr 1
     congr 1
-    refine Finset.sum_congr rfl fun j _ => Finset.sum_congr rfl fun i _ => ?_
+    refine sum_congr rfl fun j _ => sum_congr rfl fun i _ => ?_
     rw [smul_mul_assoc, smul_smul, ← pow_add, add_assoc]
-    refine Finset.sum_congr rfl fun j _ => ?_
+    refine sum_congr rfl fun j _ => ?_
     rw [smul_mul_assoc, smul_smul, ← pow_add]
   have hS_left :
       ∑ j : Fin (m + 2), (-1 : ℤ) ^ (j : ℕ) •
-          (insU u j a 0 * f (Fin.tail (insU u j a)) * (u⁻¹ : Aˣ)) =
+          (insU u j a 0 * f (tail (insU u j a)) * (u⁻¹ : Aˣ)) =
         (u : A) * f (fun i => (u⁻¹ : Aˣ) * a i * (u : A)) * (u⁻¹ : Aˣ) -
           a 0 * ∑ j : Fin (m + 1), (-1 : ℤ) ^ (j : ℕ) •
-            (f (insU u j (Fin.tail a)) * (u⁻¹ : Aˣ)) := by
+            (f (insU u j (tail a)) * (u⁻¹ : Aˣ)) := by
     rw [Fin.sum_univ_succ]
     simp only [Fin.val_zero, pow_zero, one_zsmul, insU_zero_zero, insU_zero_tail,
-      Fin.val_succ, insU_succ_zero, insU_succ_tail, Finset.mul_sum, Algebra.mul_smul_comm]
-    rw [sub_eq_add_neg, ← Finset.sum_neg_distrib]
+      val_succ, insU_succ_zero, insU_succ_tail, mul_sum, Algebra.mul_smul_comm]
+    rw [sub_eq_add_neg, ← sum_neg_distrib]
     congr 1
-    refine Finset.sum_congr rfl fun j _ => ?_
+    refine sum_congr rfl fun j _ => ?_
     rw [pow_succ, mul_neg_one, neg_zsmul, mul_assoc]
   have hS_right :
       ∑ j : Fin (m + 2), (-1 : ℤ) ^ ((j : ℕ) + (m + 2)) •
-          (f (Fin.init (insU u j a)) * insU u j a (Fin.last (m + 1)) * (u⁻¹ : Aˣ)) =
+          (f (init (insU u j a)) * insU u j a (last (m + 1)) * (u⁻¹ : Aˣ)) =
         -f a - (-1 : ℤ) ^ (m + 1) •
           ((∑ j : Fin (m + 1), (-1 : ℤ) ^ (j : ℕ) •
-            (f (insU u j (Fin.init a)) * (u⁻¹ : Aˣ))) * a (Fin.last m)) := by
+            (f (insU u j (init a)) * (u⁻¹ : Aˣ))) * a (last m)) := by
     rw [Fin.sum_univ_castSucc]
-    simp only [Fin.val_castSucc, insU_castSucc_init, insU_castSucc_last, Fin.val_last,
+    simp only [val_castSucc, insU_castSucc_init, insU_castSucc_last, Fin.val_last,
       insU_last_init, insU_last_last]
     have hlast_term :
         (-1 : ℤ) ^ (m + 1 + (m + 2)) • (f a * (u : A) * (u⁻¹ : Aˣ)) = -f a := by
@@ -658,13 +658,13 @@ private lemma inner_homotopy_eq (k A : Type*) [CommRing k] [Ring A] [Algebra k A
         mul_assoc, Units.mul_inv, mul_one]
     have hsum_term :
         ∑ j : Fin (m + 1), (-1 : ℤ) ^ ((j : ℕ) + (m + 2)) •
-            (f (insU u j (Fin.init a)) * ((u⁻¹ : Aˣ) * a (Fin.last m) * (u : A)) * (u⁻¹ : Aˣ)) =
+            (f (insU u j (init a)) * ((u⁻¹ : Aˣ) * a (last m) * (u : A)) * (u⁻¹ : Aˣ)) =
           -((-1 : ℤ) ^ (m + 1) • ((∑ j : Fin (m + 1), (-1 : ℤ) ^ (j : ℕ) •
-            (f (insU u j (Fin.init a)) * (u⁻¹ : Aˣ))) * a (Fin.last m))) := by
-      simp only [Finset.sum_mul, smul_mul_assoc, Finset.smul_sum, smul_smul, ← Finset.sum_neg_distrib]
-      refine Finset.sum_congr rfl fun j _ => ?_
-      have hmul_u : f (insU u j (Fin.init a)) * ((u⁻¹ : Aˣ) * a (Fin.last m) * (u : A)) * (u⁻¹ : Aˣ) =
-          f (insU u j (Fin.init a)) * (u⁻¹ : Aˣ) * a (Fin.last m) := by
+            (f (insU u j (init a)) * (u⁻¹ : Aˣ))) * a (last m))) := by
+      simp only [sum_mul, smul_mul_assoc, smul_sum, smul_smul, ← sum_neg_distrib]
+      refine sum_congr rfl fun j _ => ?_
+      have hmul_u : f (insU u j (init a)) * ((u⁻¹ : Aˣ) * a (last m) * (u : A)) * (u⁻¹ : Aˣ) =
+          f (insU u j (init a)) * (u⁻¹ : Aˣ) * a (last m) := by
         simp only [mul_assoc, Units.mul_inv, mul_one]
       rw [hmul_u, show (j : ℕ) + (m + 2) = (m + 1 + (j : ℕ)) + 1 from by omega, pow_succ,
         mul_neg_one, neg_zsmul, pow_add]
@@ -675,24 +675,24 @@ private lemma inner_homotopy_eq (k A : Type*) [CommRing k] [Ring A] [Algebra k A
           (-1 : ℤ) ^ ((j : ℕ) + (i : ℕ) + 1) • (f (mergeAt i (insU u j a)) * (u⁻¹ : Aˣ))) +
         ∑ i : Fin m, (-1 : ℤ) ^ ((i : ℕ) + 1) •
           ∑ j : Fin (m + 1), (-1 : ℤ) ^ (j : ℕ) • (f (insU u j (mergeAt i a)) * (u⁻¹ : Aˣ)) = 0 := by
-    rw [← Finset.sum_product', Finset.univ_product_univ]
+    rw [← sum_product', univ_product_univ]
     let isDiag : Fin (m + 2) × Fin (m + 1) → Prop :=
       fun p => (p.1 : ℕ) = (p.2 : ℕ) ∨ (p.1 : ℕ) = (p.2 : ℕ) + 1
     classical
-    rw [← Finset.sum_filter_add_sum_filter_not (s := Finset.univ) (p := isDiag)]
+    rw [← sum_filter_add_sum_filter_not (s := univ) (p := isDiag)]
     have hdiag0 :
-        ∑ p ∈ Finset.univ.filter isDiag,
+        ∑ p ∈ univ.filter isDiag,
           (-1 : ℤ) ^ ((p.1 : ℕ) + (p.2 : ℕ) + 1) • (f (mergeAt p.2 (insU u p.1 a)) * (u⁻¹ : Aˣ)) = 0 := by
       let swapD : Fin (m + 2) × Fin (m + 1) → Fin (m + 2) × Fin (m + 1) :=
         fun p => if (p.1 : ℕ) = (p.2 : ℕ) then (p.2.succ, p.2) else (p.2.castSucc, p.2)
-      refine Finset.sum_involution (fun p _ => swapD p) ?_ ?_ ?_ ?_
+      refine sum_involution (fun p _ => swapD p) ?_ ?_ ?_ ?_
       · intro p hp
-        rw [Finset.mem_filter] at hp
+        rw [mem_filter] at hp
         rcases hp.2 with h | h
         · have hp1 : p.1 = p.2.castSucc := Fin.ext h
           simp only [swapD, h, ↓reduceIte]
           rw [hp1, mergeAt_insU_diag u p.2 a]
-          simp only [Fin.val_succ]
+          simp only [val_succ]
           have hexp1 : (-1 : ℤ) ^ ((p.2 : ℕ) + (p.2 : ℕ) + 1) = -1 := by
             rw [show (p.2 : ℕ) + (p.2 : ℕ) + 1 = 2 * (p.2 : ℕ) + 1 from by omega,
               pow_add, pow_mul, neg_one_pow_two, one_pow, one_mul, pow_one]
@@ -704,47 +704,45 @@ private lemma inner_homotopy_eq (k A : Type*) [CommRing k] [Ring A] [Algebra k A
           have hne : (p.1 : ℕ) ≠ (p.2 : ℕ) := by omega
           simp only [swapD, hne, ↓reduceIte]
           rw [hp1, ← mergeAt_insU_diag u p.2 a]
-          simp only [Fin.val_castSucc, Fin.val_succ]
+          simp only [val_castSucc, val_succ]
           have hexp : (p.2 : ℕ) + 1 + (p.2 : ℕ) + 1 = ((p.2 : ℕ) + (p.2 : ℕ) + 1) + 1 := by omega
           rw [hexp, pow_succ, mul_neg_one, neg_zsmul]
           abel
       · intro p _ _
         dsimp only [swapD]
-        split_ifs with h
-        · intro heq; have := congrArg (fun x => (x.1 : ℕ)) heq; simp at this; omega
-        · intro heq; have := congrArg (fun x => (x.1 : ℕ)) heq; simp at this; omega
+        split_ifs with h <;> (intro heq; have := congrArg (fun x => (x.1 : ℕ)) heq; simp at this; omega)
       · intro p hp
-        rw [Finset.mem_filter] at hp ⊢
-        refine ⟨Finset.mem_univ _, ?_⟩
+        rw [mem_filter] at hp ⊢
+        refine ⟨mem_univ _, ?_⟩
         dsimp only [swapD]
         split_ifs <;> simp [isDiag]
       · intro p hp
-        rw [Finset.mem_filter] at hp
+        rw [mem_filter] at hp
         rcases hp.2 with h | h
-        · simp only [swapD, h, ↓reduceIte, Fin.val_succ]
+        · simp only [swapD, h, ↓reduceIte, val_succ]
           rw [if_neg (by omega)]
           exact Prod.ext (Fin.ext h.symm) rfl
         · have hne : (p.1 : ℕ) ≠ (p.2 : ℕ) := by omega
           have h1 : p.1 = p.2.succ := Fin.ext h
-          simp only [swapD, hne, ↓reduceIte, Fin.val_castSucc]
+          simp only [swapD, hne, ↓reduceIte, val_castSucc]
           exact Prod.ext h1.symm rfl
     have hnon :
-        ∑ p ∈ Finset.univ.filter (fun p => ¬ isDiag p),
+        ∑ p ∈ univ.filter (fun p => ¬ isDiag p),
           (-1 : ℤ) ^ ((p.1 : ℕ) + (p.2 : ℕ) + 1) • (f (mergeAt p.2 (insU u p.1 a)) * (u⁻¹ : Aˣ)) =
         - ∑ i : Fin m, (-1 : ℤ) ^ ((i : ℕ) + 1) •
             ∑ j : Fin (m + 1), (-1 : ℤ) ^ (j : ℕ) • (f (insU u j (mergeAt i a)) * (u⁻¹ : Aˣ)) := by
-      simp_rw [Finset.smul_sum, smul_smul, ← pow_add]
-      rw [← Finset.sum_neg_distrib]
-      simp_rw [← Finset.sum_neg_distrib]
-      rw [← Finset.sum_product', Finset.univ_product_univ]
+      simp_rw [smul_sum, smul_smul, ← pow_add]
+      rw [← sum_neg_distrib]
+      simp_rw [← sum_neg_distrib]
+      rw [← sum_product', univ_product_univ]
       apply Eq.symm
-      refine Finset.sum_bij
+      refine sum_bij
         (fun (q : Fin m × Fin (m + 1)) _ =>
           if (q.1 : ℕ) < (q.2 : ℕ) then (q.2.succ, q.1.castSucc) else (q.2.castSucc, q.1.succ))
         ?_ ?_ ?_ ?_
       · intro q _
-        rw [Finset.mem_filter]
-        refine ⟨Finset.mem_univ _, ?_⟩
+        rw [mem_filter]
+        refine ⟨mem_univ _, ?_⟩
         dsimp only [isDiag]
         split_ifs with h <;> simp <;> omega
       · intro q₁ _ q₂ _ h
@@ -772,19 +770,19 @@ private lemma inner_homotopy_eq (k A : Type*) [CommRing k] [Ring A] [Algebra k A
             have := congrArg (fun x => (x.1 : ℕ)) h; simpa using this
           ext <;> [exact hq1; exact hq2]
       · intro p hp
-        rw [Finset.mem_filter] at hp
+        rw [mem_filter] at hp
         have hnd : ¬ isDiag p := hp.2
         dsimp only [isDiag] at hnd
         have hp1 := p.1.isLt
         have hp2 := p.2.isLt
         by_cases hlt : (p.2 : ℕ) + 1 < (p.1 : ℕ)
-        · refine ⟨(⟨p.2.1, by omega⟩, ⟨p.1.1 - 1, by omega⟩), Finset.mem_univ _, ?_⟩
+        · refine ⟨(⟨p.2.1, by omega⟩, ⟨p.1.1 - 1, by omega⟩), mem_univ _, ?_⟩
           have hq : (⟨p.2.1, by omega⟩ : Fin m).1 < (⟨p.1.1 - 1, by omega⟩ : Fin (m + 1)).1 := by
             simp; omega
           rw [if_pos hq]
           ext <;> (simp; try omega)
         · have hle : (p.1 : ℕ) < (p.2 : ℕ) := by omega
-          refine ⟨(⟨p.2.1 - 1, by omega⟩, ⟨p.1.1, by omega⟩), Finset.mem_univ _, ?_⟩
+          refine ⟨(⟨p.2.1 - 1, by omega⟩, ⟨p.1.1, by omega⟩), mem_univ _, ?_⟩
           have hq : ¬ (⟨p.2.1 - 1, by omega⟩ : Fin m).1 < (⟨p.1.1, by omega⟩ : Fin (m + 1)).1 := by
             simp; omega
           rw [if_neg hq]
@@ -792,12 +790,12 @@ private lemma inner_homotopy_eq (k A : Type*) [CommRing k] [Ring A] [Algebra k A
       · intro q _
         split_ifs with h
         · rw [mergeAt_insU_lt u q.1 q.2 h a]
-          simp only [Fin.val_succ, Fin.val_castSucc]
+          simp only [val_succ, val_castSucc]
           rw [show (q.2 : ℕ) + 1 + (q.1 : ℕ) + 1 = ((q.1 : ℕ) + 1 + (q.2 : ℕ)) + 1 from by omega,
             pow_succ, mul_neg_one, neg_zsmul]
         · have hle : (q.2 : ℕ) ≤ (q.1 : ℕ) := Nat.le_of_not_lt h
           rw [mergeAt_insU_ge u q.1 q.2 hle a]
-          simp only [Fin.val_castSucc, Fin.val_succ]
+          simp only [val_castSucc, val_succ]
           rw [show (q.2 : ℕ) + ((q.1 : ℕ) + 1) + 1 = ((q.1 : ℕ) + 1 + (q.2 : ℕ)) + 1 from by omega,
             pow_succ, mul_neg_one, neg_zsmul]
     rw [hdiag0, zero_add, hnon, neg_add_cancel]
@@ -816,19 +814,19 @@ private lemma inner_zero (k A : Type*) [CommRing k] [Ring A] [Algebra k A]
     (u : Aˣ) (f : Cochain k A 0) (hf : hochschildDiff k A 0 f = 0) :
     actCochain k A (innerAlgEquiv k A u) f = f := by
   ext a
-  have ha : a = Fin.elim0 := funext fun i => Fin.elim0 i
+  have ha : a = elim0 := funext fun i => elim0 i
   have h0 := congrArg (fun g : Cochain k A 1 => g (fun _ => (u : A))) hf
-  simp only [hochschildDiff, LinearMap.coe_mk, AddHom.coe_mk, MultilinearMap.coe_mk,
-    zero_apply, Finset.univ_eq_empty, Finset.sum_empty, add_zero] at h0
-  have htail : Fin.tail (fun _ : Fin 1 => (u : A)) = Fin.elim0 :=
-    funext fun i => Fin.elim0 i
-  have hinit : Fin.init (fun _ : Fin 1 => (u : A)) = Fin.elim0 :=
-    funext fun i => Fin.elim0 i
+  simp only [hochschildDiff, coe_mk, AddHom.coe_mk, MultilinearMap.coe_mk,
+    zero_apply, univ_eq_empty, sum_empty, add_zero] at h0
+  have htail : tail (fun _ : Fin 1 => (u : A)) = elim0 :=
+    funext fun i => elim0 i
+  have hinit : init (fun _ : Fin 1 => (u : A)) = elim0 :=
+    funext fun i => elim0 i
   rw [htail, hinit, zero_add, pow_one, neg_one_zsmul, ← sub_eq_add_neg] at h0
-  have hcomm : (u : A) * f Fin.elim0 = f Fin.elim0 * (u : A) := sub_eq_zero.mp h0
+  have hcomm : (u : A) * f elim0 = f elim0 * (u : A) := sub_eq_zero.mp h0
   simp only [actCochain, MultilinearMap.coe_mk, innerAlgEquiv_apply, innerAlgEquiv_symm_apply]
-  have hsub : (fun i : Fin 0 => (u⁻¹ : Aˣ) * a i * (u : A)) = Fin.elim0 :=
-    funext fun i => Fin.elim0 i
+  have hsub : (fun i : Fin 0 => (u⁻¹ : Aˣ) * a i * (u : A)) = elim0 :=
+    funext fun i => elim0 i
   rw [hsub, ha, hcomm, mul_assoc, Units.mul_inv, mul_one]
 
 end OMA.P427559

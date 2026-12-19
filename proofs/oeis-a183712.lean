@@ -1,13 +1,17 @@
 import OMAStatements.S_oeis_a183712
 import Mathlib
+open Fin (last snoc snocEquiv snoc_castSucc snoc_last)
+open Finset
+set_option maxHeartbeats 0 in
+section
+set_option maxRecDepth 100000 in
+section
 
 namespace OMA.Helpers_a183712
 open OMA.S_oeis_a183712
 
 /-! Four-class transfer quotient. The array-counting bridge and the analytic argument
-are adapted with credit from @ppleskov, upstream proof blob d7d4e2d147bf1799a280bd3567210b5d26f9e157,
 https://github.com/lefttosolve2/open-math-agents/pull/41470.
-For @follperson, OpenAI Codex (gpt-6.1-sol) constructed the four-class quotient
 and the simultaneous-translation proof. OpenAI Codex (gpt-6.2-astra) coordinated
 verification and submission. -/
 abbrev Row := Fin 3 → Fin 5
@@ -15,88 +19,87 @@ abbrev Row := Fin 3 → Fin 5
 abbrev Ok {n : ℕ} (x : Fin (n + 1) → Fin 3 → Fin 5) : Prop := ∀ i : Fin n, BlockOK (x i.castSucc) (x i.succ)
 
 def cntR (n : ℕ) (i : Row) : ℕ :=
-  (Finset.univ.filter fun x : Fin (n + 1) → Fin 3 → Fin 5 => Ok x ∧ x (Fin.last n) = i).card
+  (univ.filter fun x : Fin (n + 1) → Fin 3 → Fin 5 => Ok x ∧ x (last n) = i).card
 
 theorem collapse (r : Row) (g : Row → ℕ) :
     ∑ i : Row, (if r = i then g i else 0) = g r := by
-  simp only [Finset.sum_ite_eq, Finset.mem_univ, if_true]
+  simp only [sum_ite_eq, mem_univ, if_true]
 
 theorem N_cnt (n : ℕ) : N n = ∑ i, cntR n i := by
   unfold N cntR
-  simp only [Finset.card_filter]
+  simp only [card_filter]
   rw [Finset.sum_comm]
-  refine Finset.sum_congr rfl fun x _ => ?_
-  have := collapse (x (Fin.last n)) (fun _ => if Ok x then 1 else 0)
+  refine sum_congr rfl fun x _ => ?_
+  have := collapse (x (last n)) (fun _ => if Ok x then 1 else 0)
   rw [← this]
-  refine Finset.sum_congr rfl fun i _ => ?_
-  by_cases h1 : Ok x <;> by_cases h2 : x (Fin.last n) = i <;> simp [h1, h2]
+  refine sum_congr rfl fun i _ => ?_
+  by_cases h1 : Ok x <;> by_cases h2 : x (last n) = i <;> simp [h1, h2]
 
 theorem ok_snoc {n : ℕ} (x : Fin (n + 1) → Fin 3 → Fin 5) (r : Fin 3 → Fin 5) :
-    Ok (Fin.snoc x r : Fin (n + 2) → Fin 3 → Fin 5) ↔ Ok x ∧ BlockOK (x (Fin.last n)) r := by
+    Ok (snoc x r : Fin (n + 2) → Fin 3 → Fin 5) ↔ Ok x ∧ BlockOK (x (last n)) r := by
   constructor
   · intro h
     refine ⟨fun i => ?_, ?_⟩
     · have := h (Fin.castSucc i)
-      rwa [Fin.snoc_castSucc, Fin.succ_castSucc, Fin.snoc_castSucc] at this
-    · have := h (Fin.last n)
-      rwa [Fin.snoc_castSucc, Fin.succ_last, Fin.snoc_last] at this
+      rwa [snoc_castSucc, Fin.succ_castSucc, snoc_castSucc] at this
+    · have := h (last n)
+      rwa [snoc_castSucc, Fin.succ_last, snoc_last] at this
   · rintro ⟨h1, h2⟩ i
     rcases Fin.eq_castSucc_or_eq_last i with ⟨i', rfl⟩ | rfl
-    · rw [Fin.snoc_castSucc, Fin.succ_castSucc, Fin.snoc_castSucc]; exact h1 i'
-    · rw [Fin.snoc_castSucc, Fin.succ_last, Fin.snoc_last]; exact h2
+    · rw [snoc_castSucc, Fin.succ_castSucc, snoc_castSucc]; exact h1 i'
+    · rw [snoc_castSucc, Fin.succ_last, snoc_last]; exact h2
 
 def Mn (i j : Row) : ℕ := if BlockOK (i) (j) then 1 else 0
 
 theorem cntR_succ (n : ℕ) (j : Row) : cntR (n + 1) j = ∑ i, Mn i j * cntR n i := by
   unfold cntR
-  simp only [Finset.card_filter]
-  rw [← Fintype.sum_equiv (Fin.snocEquiv fun _ => Fin 3 → Fin 5) _ _ (fun _ => rfl), Fintype.sum_prod_type]
-  rw [Finset.sum_eq_single (j)]
+  simp only [card_filter]
+  rw [← Fintype.sum_equiv (snocEquiv fun _ => Fin 3 → Fin 5) _ _ (fun _ => rfl), Fintype.sum_prod_type]
+  rw [sum_eq_single (j)]
   · have e : ∀ x : Fin (n + 1) → Fin 3 → Fin 5,
-        (if Ok ((Fin.snocEquiv fun _ => Fin 3 → Fin 5) (j, x)) ∧
-            (Fin.snocEquiv fun _ => Fin 3 → Fin 5) (j, x) (Fin.last (n + 1)) = j then 1 else 0) =
-          ∑ i : Row, Mn i j * (if Ok x ∧ x (Fin.last n) = i then 1 else 0) := by
+        (if Ok ((snocEquiv fun _ => Fin 3 → Fin 5) (j, x)) ∧
+            (snocEquiv fun _ => Fin 3 → Fin 5) (j, x) (last (n + 1)) = j then 1 else 0) =
+          ∑ i : Row, Mn i j * (if Ok x ∧ x (last n) = i then 1 else 0) := by
       intro x
-      show (if Ok (Fin.snoc x (j) : Fin (n + 2) → Fin 3 → Fin 5) ∧
-          (Fin.snoc x (j) : Fin (n + 2) → Fin 3 → Fin 5) (Fin.last (n + 1)) = j then 1 else 0) = _
-      simp only [ok_snoc, Fin.snoc_last, and_true]
-      have := collapse (x (Fin.last n)) (fun i => Mn i j * (if Ok x then 1 else 0))
-      rw [show (∑ i : Row, Mn i j * (if Ok x ∧ x (Fin.last n) = i then 1 else 0)) =
-          ∑ i : Row, (if x (Fin.last n) = i then Mn i j * (if Ok x then 1 else 0) else 0) from
-        Finset.sum_congr rfl fun i _ => by
-          by_cases h1 : Ok x <;> by_cases h2 : x (Fin.last n) = i <;> simp [h1, h2]]
+      show (if Ok (snoc x (j) : Fin (n + 2) → Fin 3 → Fin 5) ∧
+          (snoc x (j) : Fin (n + 2) → Fin 3 → Fin 5) (last (n + 1)) = j then 1 else 0) = _
+      simp only [ok_snoc, snoc_last, and_true]
+      have := collapse (x (last n)) (fun i => Mn i j * (if Ok x then 1 else 0))
+      rw [show (∑ i : Row, Mn i j * (if Ok x ∧ x (last n) = i then 1 else 0)) =
+          ∑ i : Row, (if x (last n) = i then Mn i j * (if Ok x then 1 else 0) else 0) from
+        sum_congr rfl fun i _ => by
+          by_cases h1 : Ok x <;> by_cases h2 : x (last n) = i <;> simp [h1, h2]]
       rw [this]
       unfold Mn
       by_cases h1 : Ok x
-      · by_cases h3 : BlockOK (x (Fin.last n)) (j)
+      · by_cases h3 : BlockOK (x (last n)) (j)
         · rw [if_pos ⟨h1, h3⟩, if_pos h3, if_pos h1]
         · rw [if_neg (fun h => h3 h.2), if_neg h3, zero_mul]
       · rw [if_neg (fun h => h1 h.1), if_neg h1, mul_zero]
-    simp only [e, Finset.mul_sum]
+    simp only [e, mul_sum]
     rw [Finset.sum_comm]
   · intro r _ hr
-    apply Finset.sum_eq_zero
+    apply sum_eq_zero
     intro x _
     rw [if_neg]
-    show ¬ (Ok (Fin.snoc x r : Fin (n + 2) → Fin 3 → Fin 5) ∧
-      (Fin.snoc x r : Fin (n + 2) → Fin 3 → Fin 5) (Fin.last (n + 1)) = j)
-    rw [Fin.snoc_last]
+    show ¬ (Ok (snoc x r : Fin (n + 2) → Fin 3 → Fin 5) ∧
+      (snoc x r : Fin (n + 2) → Fin 3 → Fin 5) (last (n + 1)) = j)
+    rw [snoc_last]
     exact fun h => hr h.2
   · simp
 
 theorem cntR_zero (i : Row) : cntR 0 i = 1 := by
   unfold cntR
-  apply Finset.card_eq_one.mpr
+  apply card_eq_one.mpr
   refine ⟨fun _ => i, ?_⟩
   ext x
-  simp only [Finset.mem_filter,Finset.mem_univ,true_and,Finset.mem_singleton]
+  simp only [mem_filter,mem_univ,true_and,mem_singleton]
   constructor
   · rintro ⟨_,hx⟩
     funext j
     exact (congrArg x (Fin.eq_zero j)).trans hx
   · rintro rfl
     exact ⟨fun j => Fin.elim0 j,rfl⟩
-
 
 /-! Cyclic relabeling of the five values preserves admissibility. Normalize the
 first entry to zero; the two differences determine one of four equitable classes.
@@ -116,8 +119,6 @@ def shift (t : Fin 5) : Row ≃ Row where
 theorem color_shift (t : Fin 5) (r : Row) : color (shift t r) = color r := by
   simp [color,shift]
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem admissible_shift : ∀ t a b c d : Fin 5,
     Admissible (a+t) (b+t) (c+t) (d+t) ↔ Admissible a b c d := by decide +kernel
 
@@ -132,32 +133,22 @@ theorem profile_shift (t : Fin 5) (j : Row) (c : Fin 4) :
   intro i
   simp only [color_shift,Mn,block_shift]
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private theorem representative0 : ∀ b : Fin 5, ∀ c : Fin 4,
     (∑ i : Row, if color i = c then Mn i ![0,0,b] else 0) =
       Q (color ![0,0,b]) c := by decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private theorem representative1 : ∀ b : Fin 5, ∀ c : Fin 4,
     (∑ i : Row, if color i = c then Mn i ![0,1,b] else 0) =
       Q (color ![0,1,b]) c := by decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private theorem representative2 : ∀ b : Fin 5, ∀ c : Fin 4,
     (∑ i : Row, if color i = c then Mn i ![0,2,b] else 0) =
       Q (color ![0,2,b]) c := by decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private theorem representative3 : ∀ b : Fin 5, ∀ c : Fin 4,
     (∑ i : Row, if color i = c then Mn i ![0,3,b] else 0) =
       Q (color ![0,3,b]) c := by decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private theorem representative4 : ∀ b : Fin 5, ∀ c : Fin 4,
     (∑ i : Row, if color i = c then Mn i ![0,4,b] else 0) =
       Q (color ![0,4,b]) c := by decide +kernel
@@ -182,20 +173,16 @@ theorem profile (j : Row) (c : Fin 4) :
   rw [h]
   simpa [color] using representatives (j 1-j 0) (j 2-j 0) c
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem size_profile : ∀ c : Fin 4,
     (∑ i : Row, if color i = c then 1 else 0) = sizes c := by decide +kernel
 
 theorem group (j : Row) (g : Fin 4 → ℕ) :
     (∑ i : Row, Mn i j * g (color i)) = ∑ c : Fin 4, Q (color j) c * g c := by
-  simp_rw [← profile j, Finset.sum_mul]
+  simp_rw [← profile j, sum_mul]
   rw [Finset.sum_comm]
-  apply Finset.sum_congr rfl
+  apply sum_congr rfl
   intro i _
-  simp only [ite_mul, zero_mul, Finset.sum_ite_eq, Finset.mem_univ, if_true]
+  simp only [ite_mul, zero_mul, sum_ite_eq, mem_univ, if_true]
 
 def v : ℕ → Fin 4 → ℕ
   | 0 => fun _ => 1
@@ -211,11 +198,11 @@ theorem cntR_quot (n : ℕ) (i : Row) : cntR n i = v n (color i) := by
 
 theorem N_v_nat (n : ℕ) : N n = ∑ c : Fin 4, sizes c * v n c := by
   rw [N_cnt]
-  simp_rw [cntR_quot, ← size_profile, Finset.sum_mul]
+  simp_rw [cntR_quot, ← size_profile, sum_mul]
   rw [Finset.sum_comm]
-  apply Finset.sum_congr rfl
+  apply sum_congr rfl
   intro i _
-  simp only [ite_mul, zero_mul, one_mul, Finset.sum_ite_eq, Finset.mem_univ, if_true]
+  simp only [ite_mul, zero_mul, one_mul, sum_ite_eq, mem_univ, if_true]
 
 theorem N_v (n : ℕ) : (N n : ℤ) = 85*v n 0+10*v n 1+20*v n 2+10*v n 3 := by
   rw [N_v_nat]
@@ -239,7 +226,6 @@ theorem N2 : (N 2 : ℤ) = 340 := by rw [N_v]; decide +kernel
 theorem N3 : (N 3 : ℤ) = 1080 := by rw [N_v]; decide +kernel
 
 open Filter Topology in
-set_option maxHeartbeats 1000000 in
 theorem asym (b : ℕ → ℝ) (h0 : b 0 = 5) (h1 : b 1 = 17) (h2 : b 2 = 54)
     (hrec : ∀ t, b (t + 3) = 3 * b (t + 2) + b (t + 1) - b t) :
     ∃ k c : ℝ, IsGreatest {x : ℝ | x ^ 3 - 3 * x ^ 2 - x + 1 = 0} k ∧
@@ -369,7 +355,6 @@ theorem asym (b : ℕ → ℝ) (h0 : b 0 = 5) (h1 : b 1 = 17) (h2 : b 2 = 54)
     have := ((tendsto_const_nhds (x := A / r)).add ((tendsto_pow_atTop_nhds_zero_of_abs_lt_one hq2).const_mul (B / r))).add
       ((tendsto_pow_atTop_nhds_zero_of_abs_lt_one hq3).const_mul (C / r))
     simpa using this
-
 
 open Filter Topology in
 theorem sol : ∃ k c : ℝ, IsGreatest {x : ℝ | x ^ 3 - 3 * x ^ 2 - x + 1 = 0} k ∧

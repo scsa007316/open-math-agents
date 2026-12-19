@@ -1,5 +1,12 @@
--- Credit: @longvvy
 import OMAReductions.R_opg_chords_of_longest_cycles_R2_H2_R1_H1_R1
+open Bool (eq_false_or_eq_true false_eq_true)
+open Function (iterate_succ_apply iterate_succ_apply' update update_of_ne update_self)
+open Equiv (coe_fn_mk)
+open Fin (sum_univ_three)
+open List (append_assoc mem_toFinset)
+open Nat (add_mod_right mod_eq_of_lt mod_lt mod_self)
+open LinearMap (ker mem_ker)
+open Module
 
 open scoped BigOperators
 open SimpleGraph Finset
@@ -28,7 +35,7 @@ private lemma fd_monomial {n : ℕ} (e : Fin n → ℕ) (hsum : ∑ v : Fin n, e
       (∑ c : Fin n → Fin 3,
         (∏ v : Fin n, fdWeight (c v)) * ∏ v : Fin n, ((c v : ℕ) : ℤ) ^ e v) =
       ∏ v : Fin n, fdOneD (e v) := by
-    simp_rw [← Finset.prod_mul_distrib]
+    simp_rw [← prod_mul_distrib]
     exact (Fintype.prod_sum (fun v (r : Fin 3) => fdWeight r * ((r : ℕ) : ℤ) ^ e v)).symm
   rw [hfactor]
   by_cases hall : ∀ v : Fin n, e v = 2
@@ -44,11 +51,11 @@ private lemma fd_monomial {n : ℕ} (e : Fin n → ℕ) (hsum : ∑ v : Fin n, e
       obtain ⟨v₀, hv₀⟩ := hne
       have hgt : 2 < e v₀ := lt_of_le_of_ne (hge v₀) (Ne.symm hv₀)
       have hlt : ∑ v : Fin n, 2 < ∑ v : Fin n, e v :=
-        Finset.sum_lt_sum (fun v _ => hge v) ⟨v₀, Finset.mem_univ v₀, hgt⟩
+        sum_lt_sum (fun v _ => hge v) ⟨v₀, mem_univ v₀, hgt⟩
       simp at hlt
       omega
     obtain ⟨v₀, hv₀⟩ := hex
-    apply Finset.prod_eq_zero (Finset.mem_univ v₀)
+    apply prod_eq_zero (mem_univ v₀)
     interval_cases h : e v₀
     · exact fdOneD_zero
     · exact fdOneD_one
@@ -67,23 +74,23 @@ private lemma card_even_of_fixedPointFree_invol {α : Type*} [DecidableEq α] (S
       have hne_x : f x ≠ x := hne x hx
       let S' := (S.erase x).erase (f x)
       have hsub : S'.card + 2 = S.card := by
-        have hfx' : f x ∈ S.erase x := Finset.mem_erase.mpr ⟨hne_x, hfx⟩
-        have h1 : S'.card + 1 = (S.erase x).card := Finset.card_erase_add_one hfx'
-        have h2 : (S.erase x).card + 1 = S.card := Finset.card_erase_add_one hx
+        have hfx' : f x ∈ S.erase x := mem_erase.mpr ⟨hne_x, hfx⟩
+        have h1 : S'.card + 1 = (S.erase x).card := card_erase_add_one hfx'
+        have h2 : (S.erase x).card + 1 = S.card := card_erase_add_one hx
         omega
       have hS' : Even S'.card := by
         apply ih S'.card (by omega) S'
         · intro y hy
-          simp only [S', Finset.mem_erase] at hy ⊢
+          simp only [S', mem_erase] at hy ⊢
           refine ⟨?_, ?_, hmem y hy.2.2⟩
           · intro h; apply hy.2.1; have := congrArg f h; rwa [hinv y hy.2.2, hinv x hx] at this
           · intro h; apply hy.1; have := congrArg f h; rwa [hinv y hy.2.2] at this
-        · intro y hy; exact hinv y (Finset.mem_of_mem_erase (Finset.mem_of_mem_erase hy))
-        · intro y hy; exact hne y (Finset.mem_of_mem_erase (Finset.mem_of_mem_erase hy))
+        · intro y hy; exact hinv y (mem_of_mem_erase (mem_of_mem_erase hy))
+        · intro y hy; exact hne y (mem_of_mem_erase (mem_of_mem_erase hy))
         · rfl
       obtain ⟨k, hk⟩ := hS'
       exact ⟨k + 1, by omega⟩
-    · rw [← hcard, Finset.not_nonempty_iff_eq_empty.mp hneS, Finset.card_empty]
+    · rw [← hcard, not_nonempty_iff_eq_empty.mp hneS, card_empty]
       exact ⟨0, rfl⟩
 
 private def mTail {V E : Type*} (u v : E → V) (O : E → Bool) (e : E) : V :=
@@ -91,11 +98,11 @@ private def mTail {V E : Type*} (u v : E → V) (O : E → Bool) (e : E) : V :=
 
 private def mOutDeg {V E : Type*} [Fintype E] [DecidableEq V]
     (u v : E → V) (O : E → Bool) (x : V) : ℕ :=
-  (Finset.univ.filter fun e : E => mTail u v O e = x).card
+  (univ.filter fun e : E => mTail u v O e = x).card
 
 private def mCount {V E : Type*} [Fintype V] [Fintype E] [DecidableEq V] [DecidableEq E]
     (u v : E → V) (a : V → ℕ) : ℕ :=
-  (Finset.univ.filter fun O : E → Bool => ∀ x : V, mOutDeg u v O x = a x).card
+  (univ.filter fun O : E → Bool => ∀ x : V, mOutDeg u v O x = a x).card
 
 private lemma even_mCount_of_all_odd {V E : Type*} [Fintype V] [Fintype E]
     [DecidableEq V] [DecidableEq E] [Nonempty V]
@@ -103,43 +110,41 @@ private lemma even_mCount_of_all_odd {V E : Type*} [Fintype V] [Fintype E]
     Even (mCount u v a) := by
   classical
   obtain ⟨x₀⟩ := ‹Nonempty V›
-  let c : V → ℕ := Function.update a x₀ (a x₀ - 1)
+  let c : V → ℕ := update a x₀ (a x₀ - 1)
   let P : Finset ((E → Bool) × E) :=
-    Finset.univ.filter fun p =>
+    univ.filter fun p =>
       ∀ x : V, mOutDeg u v p.1 x = c x + if mTail u v p.1 p.2 = x then 1 else 0
   -- Fixed-point-free involution on P: flip bit at edge p.2
   have hP_even : Even P.card := by
-    let fl : (E → Bool) × E → (E → Bool) × E := fun p => (Function.update p.1 p.2 (!p.1 p.2), p.2)
+    let fl : (E → Bool) × E → (E → Bool) × E := fun p => (update p.1 p.2 (!p.1 p.2), p.2)
     apply card_even_of_fixedPointFree_invol P fl
     · intro p hp
-      simp only [P, Finset.mem_filter, Finset.mem_univ, true_and] at hp ⊢
+      simp only [P, mem_filter, mem_univ, true_and] at hp ⊢
       intro x
       have h1 := hp x
       -- Out-degree on E \ {p.2} is unchanged when updating p.1 at p.2
       have hrest : ∀ O : E → Bool,
           mOutDeg u v O x =
-            ((Finset.univ.erase p.2).filter fun e => mTail u v O e = x).card +
+            ((univ.erase p.2).filter fun e => mTail u v O e = x).card +
             if mTail u v O p.2 = x then 1 else 0 := by
         intro O
         unfold mOutDeg
-        have hsplit : Finset.univ.filter (fun e => mTail u v O e = x) =
-            (Finset.univ.erase p.2).filter (fun e => mTail u v O e = x) ∪
+        have hsplit : univ.filter (fun e => mTail u v O e = x) =
+            (univ.erase p.2).filter (fun e => mTail u v O e = x) ∪
             if mTail u v O p.2 = x then {p.2} else ∅ := by
           ext e
           by_cases he : e = p.2
           · subst he; by_cases ht : mTail u v O p.2 = x <;> simp [ht]
           · by_cases ht : mTail u v O p.2 = x <;> simp [he, ht]
-        rw [hsplit, Finset.card_union_of_disjoint]
-        · by_cases ht : mTail u v O p.2 = x <;> simp [ht]
-        · by_cases ht : mTail u v O p.2 = x <;> simp [ht]
+        rw [hsplit, card_union_of_disjoint] <;> (by_cases ht : mTail u v O p.2 = x <;> simp [ht])
       have hsame :
-          ((Finset.univ.erase p.2).filter fun e => mTail u v (Function.update p.1 p.2 (!p.1 p.2)) e = x) =
-          ((Finset.univ.erase p.2).filter fun e => mTail u v p.1 e = x) := by
-        refine Finset.filter_congr fun e he => ?_
-        have hne : e ≠ p.2 := (Finset.mem_erase.mp he).1
-        simp [mTail, Function.update_of_ne hne]
+          ((univ.erase p.2).filter fun e => mTail u v (update p.1 p.2 (!p.1 p.2)) e = x) =
+          ((univ.erase p.2).filter fun e => mTail u v p.1 e = x) := by
+        refine filter_congr fun e he => ?_
+        have hne : e ≠ p.2 := (mem_erase.mp he).1
+        simp [mTail, update_of_ne hne]
       have h2 := hrest p.1
-      have h3 := hrest (Function.update p.1 p.2 (!p.1 p.2))
+      have h3 := hrest (update p.1 p.2 (!p.1 p.2))
       rw [hsame] at h3
       simp only [fl]
       omega
@@ -150,7 +155,7 @@ private lemma even_mCount_of_all_odd {V E : Type*} [Fintype V] [Fintype E]
       funext e
       by_cases he : e = e₀
       · subst he; simp
-      · simp [Function.update_of_ne he]
+      · simp [update_of_ne he]
     · intro p _ h
       have h1 := congrFun (congrArg Prod.fst h) p.2
       simp [fl] at h1
@@ -158,23 +163,23 @@ private lemma even_mCount_of_all_odd {V E : Type*} [Fintype V] [Fintype E]
   have hP_sum : P.card =
       ∑ x : V, (c x + 1) * mCount u v (fun y => c y + if x = y then 1 else 0) := by
     have h1 : P.card = ∑ x : V, (P.filter fun p => mTail u v p.1 p.2 = x).card := by
-      rw [← Finset.card_biUnion]
+      rw [← card_biUnion]
       · congr 1; ext p; simp
       · intro x _ y _ hxy
         change Disjoint _ _
         rw [Finset.disjoint_left]
         intro p hp1 hp2
-        exact hxy ((Finset.mem_filter.mp hp1).2.symm.trans (Finset.mem_filter.mp hp2).2)
+        exact hxy ((mem_filter.mp hp1).2.symm.trans (mem_filter.mp hp2).2)
     rw [h1]
-    refine Finset.sum_congr rfl fun x _ => ?_
-    let Sx := Finset.univ.filter fun O : E → Bool =>
+    refine sum_congr rfl fun x _ => ?_
+    let Sx := univ.filter fun O : E → Bool =>
       ∀ y : V, mOutDeg u v O y = c y + if x = y then 1 else 0
     have hfib : (P.filter fun p => mTail u v p.1 p.2 = x).card =
-        ∑ O ∈ Sx, (Finset.univ.filter fun e : E => mTail u v O e = x).card := by
-      rw [← Finset.card_sigma]
-      refine Finset.card_bij (fun p _ => ⟨p.1, p.2⟩) ?_ ?_ ?_
+        ∑ O ∈ Sx, (univ.filter fun e : E => mTail u v O e = x).card := by
+      rw [← card_sigma]
+      refine card_bij (fun p _ => ⟨p.1, p.2⟩) ?_ ?_ ?_
       · intro p hp
-        simp only [P, Sx, Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_sigma] at hp ⊢
+        simp only [P, Sx, mem_filter, mem_univ, true_and, mem_sigma] at hp ⊢
         refine ⟨fun y => ?_, hp.2⟩
         have hy := hp.1 y
         rw [hp.2] at hy
@@ -185,32 +190,32 @@ private lemma even_mCount_of_all_odd {V E : Type*} [Fintype V] [Fintype E]
         simp only [Sigma.mk.injEq, heq_eq_eq] at h
         exact Prod.ext h.1 h.2
       · rintro ⟨O, e⟩ hmem
-        simp only [Sx, Finset.mem_sigma, Finset.mem_filter, Finset.mem_univ, true_and] at hmem
+        simp only [Sx, mem_sigma, mem_filter, mem_univ, true_and] at hmem
         refine ⟨(O, e), ?_, rfl⟩
-        simp only [P, Finset.mem_filter, Finset.mem_univ, true_and]
+        simp only [P, mem_filter, mem_univ, true_and]
         exact ⟨fun y => by rw [hmem.2]; exact hmem.1 y, hmem.2⟩
     rw [hfib]
-    have hconst : ∀ O ∈ Sx, (Finset.univ.filter fun e : E => mTail u v O e = x).card = c x + 1 := by
+    have hconst : ∀ O ∈ Sx, (univ.filter fun e : E => mTail u v O e = x).card = c x + 1 := by
       intro O hO
-      have := (Finset.mem_filter.mp hO).2 x
+      have := (mem_filter.mp hO).2 x
       simpa [mOutDeg] using this
-    rw [Finset.sum_congr rfl hconst, Finset.sum_const, smul_eq_mul, mul_comm]
+    rw [sum_congr rfl hconst, sum_const, smul_eq_mul, mul_comm]
     simp [mCount, Sx]
   -- Reduce hP_sum mod 2
   have hmod : P.card % 2 = mCount u v a % 2 := by
     rw [hP_sum]
     have hsplit : (∑ x : V, (c x + 1) * mCount u v (fun y => c y + if x = y then 1 else 0)) =
         (c x₀ + 1) * mCount u v (fun y => c y + if x₀ = y then 1 else 0) +
-        ∑ x ∈ Finset.univ.erase x₀,
+        ∑ x ∈ univ.erase x₀,
           (c x + 1) * mCount u v (fun y => c y + if x = y then 1 else 0) :=
-      (Finset.add_sum_erase _ _ (Finset.mem_univ x₀)).symm
+      (add_sum_erase _ _ (mem_univ x₀)).symm
     rw [hsplit]
-    have hrest_even : Even (∑ x ∈ Finset.univ.erase x₀,
+    have hrest_even : Even (∑ x ∈ univ.erase x₀,
         (c x + 1) * mCount u v (fun y => c y + if x = y then 1 else 0)) := by
-      apply Finset.even_sum
+      apply even_sum
       intro x hx
-      have hne : x ≠ x₀ := (Finset.mem_erase.mp hx).1
-      have hcx : c x = a x := Function.update_of_ne hne _ _
+      have hne : x ≠ x₀ := (mem_erase.mp hx).1
+      have hcx : c x = a x := update_of_ne hne _ _
       obtain ⟨k, hk⟩ := hodd x
       exact Even.mul_right ⟨k + 1, by omega⟩ _
     have hx0_eq : (fun y => c y + if x₀ = y then 1 else 0) = a := by
@@ -218,11 +223,11 @@ private lemma even_mCount_of_all_odd {V E : Type*} [Fintype V] [Fintype E]
       by_cases hy : y = x₀
       · subst hy
         obtain ⟨k, hk⟩ := hodd y
-        simp [c, Function.update_self]; omega
-      · simp [c, Function.update_of_ne hy, Ne.symm hy]
+        simp [c, update_self]; omega
+      · simp [c, update_of_ne hy, Ne.symm hy]
     have hcx0 : c x₀ + 1 = a x₀ := by
       obtain ⟨k, hk⟩ := hodd x₀
-      simp [c, Function.update_self]; omega
+      simp [c, update_self]; omega
     rw [hx0_eq, hcx0]
     obtain ⟨k, hk⟩ := hodd x₀
     obtain ⟨r, hr⟩ := hrest_even
@@ -244,29 +249,29 @@ private lemma four_dvd_mCount_three {V E : Type*} [Fintype V] [Fintype E]
     [DecidableEq V] [DecidableEq E]
     (u v : E → V) (hk : 1 ≤ Fintype.card V)
     (hdeg : ∀ x : V,
-      (Finset.univ.filter fun e : E => u e = x).card +
-      (Finset.univ.filter fun e : E => v e = x).card = 6) :
+      (univ.filter fun e : E => u e = x).card +
+      (univ.filter fun e : E => v e = x).card = 6) :
     4 ∣ mCount u v (fun _ => 3) := by
   classical
   have : Nonempty V := Fintype.card_pos_iff.mp (by omega)
-  let OddO : Finset (E → Bool) := Finset.univ.filter fun O => ∀ x : V, Odd (mOutDeg u v O x)
+  let OddO : Finset (E → Bool) := univ.filter fun O => ∀ x : V, Odd (mOutDeg u v O x)
   have hEcard : Fintype.card E = 3 * Fintype.card V := by
-    have h1 : ∑ x : V, (Finset.univ.filter fun e : E => u e = x).card = Fintype.card E := by
-      simpa using (Finset.card_eq_sum_card_fiberwise
-        (f := u) (s := Finset.univ) (t := Finset.univ) (fun _ _ => Finset.mem_univ _)).symm
-    have h2 : ∑ x : V, (Finset.univ.filter fun e : E => v e = x).card = Fintype.card E := by
-      simpa using (Finset.card_eq_sum_card_fiberwise
-        (f := v) (s := Finset.univ) (t := Finset.univ) (fun _ _ => Finset.mem_univ _)).symm
-    have hsum : ∑ x : V, ((Finset.univ.filter fun e : E => u e = x).card +
-        (Finset.univ.filter fun e : E => v e = x).card) = 6 * Fintype.card V := by
+    have h1 : ∑ x : V, (univ.filter fun e : E => u e = x).card = Fintype.card E := by
+      simpa using (card_eq_sum_card_fiberwise
+        (f := u) (s := univ) (t := univ) (fun _ _ => mem_univ _)).symm
+    have h2 : ∑ x : V, (univ.filter fun e : E => v e = x).card = Fintype.card E := by
+      simpa using (card_eq_sum_card_fiberwise
+        (f := v) (s := univ) (t := univ) (fun _ _ => mem_univ _)).symm
+    have hsum : ∑ x : V, ((univ.filter fun e : E => u e = x).card +
+        (univ.filter fun e : E => v e = x).card) = 6 * Fintype.card V := by
       simp [hdeg]; ring
-    rw [Finset.sum_add_distrib, h1, h2] at hsum
+    rw [sum_add_distrib, h1, h2] at hsum
     omega
   -- Step 1: 4 ∣ OddO.card
   have hOdd_dvd : 4 ∣ OddO.card := by
     by_cases hne : OddO.Nonempty
     · obtain ⟨O₀, hO₀⟩ := hne
-      simp only [OddO, Finset.mem_filter, Finset.mem_univ, true_and] at hO₀
+      simp only [OddO, mem_filter, mem_univ, true_and] at hO₀
       -- Incidence linear map incMap : (E → ZMod 2) →ₗ[ZMod 2] (V → ZMod 2)
       let incMap : (E → ZMod 2) →ₗ[ZMod 2] (V → ZMod 2) :=
         { toFun := fun f x =>
@@ -277,8 +282,8 @@ private lemma four_dvd_mCount_three {V E : Type*} [Fintype V] [Fintype E]
             have h1 : ∀ w : E → V, (∑ e : E, if w e = x then f e + g e else 0) =
                 (∑ e : E, if w e = x then f e else 0) + (∑ e : E, if w e = x then g e else 0) := by
               intro w
-              rw [← Finset.sum_add_distrib]
-              refine Finset.sum_congr rfl fun e _ => ?_
+              rw [← sum_add_distrib]
+              refine sum_congr rfl fun e _ => ?_
               split_ifs <;> simp
             rw [h1 u, h1 v]; ring
           map_smul' := fun r f => by
@@ -287,18 +292,18 @@ private lemma four_dvd_mCount_three {V E : Type*} [Fintype V] [Fintype E]
             have h1 : ∀ w : E → V, (∑ e : E, if w e = x then r * f e else 0) =
                 r * (∑ e : E, if w e = x then f e else 0) := by
               intro w
-              rw [Finset.mul_sum]
-              refine Finset.sum_congr rfl fun e _ => ?_
+              rw [mul_sum]
+              refine sum_congr rfl fun e _ => ?_
               split_ifs <;> simp
             rw [h1 u, h1 v]; ring }
       -- Bijection between OddO and ker incMap
-      have hcard_ker : OddO.card = Fintype.card (LinearMap.ker incMap) := by
-        rw [← Finset.card_univ]
-        refine Finset.card_bij
+      have hcard_ker : OddO.card = Fintype.card (ker incMap) := by
+        rw [← card_univ]
+        refine card_bij
           (fun O hO => ⟨fun e => if O e ≠ O₀ e then (1 : ZMod 2) else 0, ?_⟩)
-          (fun _ _ => Finset.mem_univ _) ?_ ?_
-        · simp only [OddO, Finset.mem_filter, Finset.mem_univ, true_and] at hO
-          rw [LinearMap.mem_ker]
+          (fun _ _ => mem_univ _) ?_ ?_
+        · simp only [OddO, mem_filter, mem_univ, true_and] at hO
+          rw [mem_ker]
           funext x
           have hmod2 : ∀ O : E → Bool,
               ((mOutDeg u v O x : ℕ) : ZMod 2) =
@@ -311,18 +316,18 @@ private lemma four_dvd_mCount_three {V E : Type*} [Fintype V] [Fintype E]
               (if v e = x then (if O e ≠ O₀ e then (1 : ZMod 2) else 0) else 0) := by
             intro e
             simp only [mTail]
-            rcases Bool.eq_false_or_eq_true (O e) with hOe | hOe <;>
-              rcases Bool.eq_false_or_eq_true (O₀ e) with hO0e | hO0e <;>
+            rcases eq_false_or_eq_true (O e) with hOe | hOe <;>
+              rcases eq_false_or_eq_true (O₀ e) with hO0e | hO0e <;>
               by_cases hu : u e = x <;> by_cases hv : v e = x <;>
               simp [hOe, hO0e, hu, hv] <;> decide
           have hsum_eq :
               incMap (fun e => if O e ≠ O₀ e then (1 : ZMod 2) else 0) x =
               ((mOutDeg u v O x : ℕ) : ZMod 2) + ((mOutDeg u v O₀ x : ℕ) : ZMod 2) := by
-            rw [hmod2 O, hmod2 O₀, ← Finset.sum_add_distrib]
+            rw [hmod2 O, hmod2 O₀, ← sum_add_distrib]
             change (∑ e : E, if u e = x then (if O e ≠ O₀ e then (1 : ZMod 2) else 0) else 0) +
                 (∑ e : E, if v e = x then (if O e ≠ O₀ e then (1 : ZMod 2) else 0) else 0) = _
-            rw [← Finset.sum_add_distrib]
-            refine Finset.sum_congr rfl fun e _ => (hdiff e).symm
+            rw [← sum_add_distrib]
+            refine sum_congr rfl fun e _ => (hdiff e).symm
           rw [hsum_eq]
           obtain ⟨k1, hk1⟩ := hO x
           obtain ⟨k2, hk2⟩ := hO₀ x
@@ -346,9 +351,9 @@ private lemma four_dvd_mCount_three {V E : Type*} [Fintype V] [Fintype E]
             · simp [O, h0]
             · simp [O, h1]
           refine ⟨O, ?_, Subtype.ext hf_eq⟩
-          simp only [OddO, Finset.mem_filter, Finset.mem_univ, true_and]
+          simp only [OddO, mem_filter, mem_univ, true_and]
           intro x
-          have hfx := congrFun (LinearMap.mem_ker.mp hf) x
+          have hfx := congrFun (mem_ker.mp hf) x
           rw [← hf_eq] at hfx
           have hmod2 : ∀ O' : E → Bool,
               ((mOutDeg u v O' x : ℕ) : ZMod 2) =
@@ -361,18 +366,18 @@ private lemma four_dvd_mCount_three {V E : Type*} [Fintype V] [Fintype E]
               (if v e = x then (if O e ≠ O₀ e then (1 : ZMod 2) else 0) else 0) := by
             intro e
             simp only [mTail]
-            rcases Bool.eq_false_or_eq_true (O e) with hOe | hOe <;>
-              rcases Bool.eq_false_or_eq_true (O₀ e) with hO0e | hO0e <;>
+            rcases eq_false_or_eq_true (O e) with hOe | hOe <;>
+              rcases eq_false_or_eq_true (O₀ e) with hO0e | hO0e <;>
               by_cases hu : u e = x <;> by_cases hv : v e = x <;>
               simp [hOe, hO0e, hu, hv] <;> decide
           have hsum_eq :
               ((mOutDeg u v O x : ℕ) : ZMod 2) + ((mOutDeg u v O₀ x : ℕ) : ZMod 2) = 0 := by
-            rw [hmod2 O, hmod2 O₀, ← Finset.sum_add_distrib]
+            rw [hmod2 O, hmod2 O₀, ← sum_add_distrib]
             have hstep : (∑ e : E, ((if mTail u v O e = x then (1 : ZMod 2) else 0) +
                 (if mTail u v O₀ e = x then (1 : ZMod 2) else 0))) =
                 incMap (fun e => if O e ≠ O₀ e then (1 : ZMod 2) else 0) x := by
-              have h1 := Finset.sum_congr rfl fun e (_ : e ∈ Finset.univ) => hdiff e
-              rw [h1, Finset.sum_add_distrib]
+              have h1 := sum_congr rfl fun e (_ : e ∈ univ) => hdiff e
+              rw [h1, sum_add_distrib]
               rfl
             rw [hstep, hfx]
             rfl
@@ -398,16 +403,16 @@ private lemma four_dvd_mCount_three {V E : Type*} [Fintype V] [Fintype E]
       -- Bound finrank (ker incMap) ≥ 2 via range incMap ≤ ker sumMap
       let sumMap : (V → ZMod 2) →ₗ[ZMod 2] ZMod 2 :=
         { toFun := fun g => ∑ x : V, g x
-          map_add' := fun g₁ g₂ => by simp [Finset.sum_add_distrib]
-          map_smul' := fun r g => by simp [Finset.mul_sum] }
-      have hrange_le : LinearMap.range incMap ≤ LinearMap.ker sumMap := by
+          map_add' := fun g₁ g₂ => by simp [sum_add_distrib]
+          map_smul' := fun r g => by simp [mul_sum] }
+      have hrange_le : LinearMap.range incMap ≤ ker sumMap := by
         rintro _ ⟨f, rfl⟩
-        rw [LinearMap.mem_ker]
+        rw [mem_ker]
         change ∑ x : V, ((∑ e : E, if u e = x then f e else 0) +
             (∑ e : E, if v e = x then f e else 0)) = 0
         have hswap : ∀ w : E → V, (∑ x : V, ∑ e : E, if w e = x then f e else 0) = ∑ e : E, f e := by
-          intro w; rw [Finset.sum_comm]; refine Finset.sum_congr rfl fun e _ => by simp
-        rw [Finset.sum_add_distrib, hswap u, hswap v, ← two_mul]
+          intro w; rw [sum_comm]; refine sum_congr rfl fun e _ => by simp
+        rw [sum_add_distrib, hswap u, hswap v, ← two_mul]
         have h2 : (2 : ZMod 2) = 0 := by decide
         rw [h2, zero_mul]
       have hsurj : LinearMap.range sumMap = ⊤ := by
@@ -417,36 +422,36 @@ private lemma four_dvd_mCount_three {V E : Type*} [Fintype V] [Fintype E]
         refine ⟨fun x => if x = x₀ then r else 0, ?_⟩
         change ∑ x : V, (if x = x₀ then r else 0) = r
         simp
-      have hker_sum : Module.finrank (ZMod 2) (LinearMap.ker sumMap) + 1 = Fintype.card V := by
+      have hker_sum : finrank (ZMod 2) (ker sumMap) + 1 = Fintype.card V := by
         have h := LinearMap.finrank_range_add_finrank_ker sumMap
-        rw [hsurj, finrank_top, Module.finrank_self, Module.finrank_pi] at h
+        rw [hsurj, finrank_top, finrank_self, finrank_pi] at h
         omega
-      have hrange_le_rk : Module.finrank (ZMod 2) (LinearMap.range incMap) ≤ Fintype.card V - 1 := by
+      have hrange_le_rk : finrank (ZMod 2) (LinearMap.range incMap) ≤ Fintype.card V - 1 := by
         have := Submodule.finrank_mono hrange_le
         omega
-      have hrk_ker : 2 ≤ Module.finrank (ZMod 2) (LinearMap.ker incMap) := by
+      have hrk_ker : 2 ≤ finrank (ZMod 2) (ker incMap) := by
         have h := LinearMap.finrank_range_add_finrank_ker incMap
-        rw [Module.finrank_pi] at h
+        rw [finrank_pi] at h
         omega
-      have hcard_pow : Fintype.card (LinearMap.ker incMap) =
-          2 ^ Module.finrank (ZMod 2) (LinearMap.ker incMap) := by
-        simpa [ZMod.card] using Module.card_eq_pow_finrank (K := ZMod 2) (V := LinearMap.ker incMap)
+      have hcard_pow : Fintype.card (ker incMap) =
+          2 ^ finrank (ZMod 2) (ker incMap) := by
+        simpa [ZMod.card] using Module.card_eq_pow_finrank (K := ZMod 2) (V := ker incMap)
       rw [hcard_ker, hcard_pow]
       have : 4 = 2 ^ 2 := by decide
       rw [this]
       exact Nat.pow_dvd_pow 2 hrk_ker
-    · rw [Finset.not_nonempty_iff_eq_empty.mp hne, Finset.card_empty]
+    · rw [not_nonempty_iff_eq_empty.mp hne, card_empty]
       exact dvd_zero 4
   -- Step 2: Partition OddO by out-degree sequence a : V → Fin 7
   have hle6 : ∀ (O : E → Bool) (x : V), mOutDeg u v O x ≤ 6 := by
     intro O x
-    have hsub : (Finset.univ.filter fun e : E => mTail u v O e = x) ⊆
-        (Finset.univ.filter fun e : E => u e = x) ∪ (Finset.univ.filter fun e : E => v e = x) := by
+    have hsub : (univ.filter fun e : E => mTail u v O e = x) ⊆
+        (univ.filter fun e : E => u e = x) ∪ (univ.filter fun e : E => v e = x) := by
       intro e he
-      simp only [Finset.mem_union, Finset.mem_filter, Finset.mem_univ, true_and] at he ⊢
+      simp only [mem_union, mem_filter, mem_univ, true_and] at he ⊢
       simp only [mTail] at he
-      rcases Bool.eq_false_or_eq_true (O e) with h | h <;> simp [h] at he <;> simp [he]
-    have := (Finset.card_le_card hsub).trans (Finset.card_union_le _ _)
+      rcases eq_false_or_eq_true (O e) with h | h <;> simp [h] at he <;> simp [he]
+    have := (card_le_card hsub).trans (card_union_le _ _)
     have hd := hdeg x
     unfold mOutDeg; omega
   have hrev_deg : ∀ (O : E → Bool) (x : V),
@@ -456,32 +461,32 @@ private lemma four_dvd_mCount_three {V E : Type*} [Fintype V] [Fintype E]
         (if mTail u v O e = x then 1 else 0) + (if mTail u v (fun e => !O e) e = x then 1 else 0) =
         (if u e = x then 1 else 0) + (if v e = x then 1 else 0) := by
       intro e; simp only [mTail]
-      rcases Bool.eq_false_or_eq_true (O e) with hOe | hOe <;>
+      rcases eq_false_or_eq_true (O e) with hOe | hOe <;>
         by_cases hu : u e = x <;> by_cases hv : v e = x <;> simp [hOe, hu, hv]
     have hsum : (∑ e : E, ((if mTail u v O e = x then 1 else 0) +
         (if mTail u v (fun e => !O e) e = x then 1 else 0))) =
         ∑ e : E, ((if u e = x then 1 else 0) + (if v e = x then 1 else 0)) :=
-      Finset.sum_congr rfl fun e _ => hsplit e
-    simp only [Finset.sum_add_distrib, ← Finset.card_filter] at hsum
+      sum_congr rfl fun e _ => hsplit e
+    simp only [sum_add_distrib, ← card_filter] at hsum
     have hd := hdeg x
     unfold mOutDeg; omega
-  let A : Finset (V → Fin 7) := Finset.univ.filter fun a => ∀ x : V, Odd (a x).val
+  let A : Finset (V → Fin 7) := univ.filter fun a => ∀ x : V, Odd (a x).val
   let a3 : V → Fin 7 := fun _ => ⟨3, by decide⟩
   have ha3 : a3 ∈ A := by
-    simp only [A, a3, Finset.mem_filter, Finset.mem_univ, true_and]
+    simp only [A, a3, mem_filter, mem_univ, true_and]
     intro _; exact ⟨1, rfl⟩
   have hOdd_sum : OddO.card = ∑ a ∈ A, mCount u v (fun x => (a x).val) := by
-    have h := Finset.card_eq_sum_card_fiberwise
+    have h := card_eq_sum_card_fiberwise
       (f := fun O : E → Bool => fun x : V => (⟨mOutDeg u v O x, by have := hle6 O x; omega⟩ : Fin 7))
       (s := OddO) (t := A) (fun O hO => by
         have hO' : O ∈ OddO := hO
-        simp only [OddO, A, Finset.mem_coe, Finset.mem_filter, Finset.mem_univ, true_and] at hO' ⊢
+        simp only [OddO, A, mem_coe, mem_filter, mem_univ, true_and] at hO' ⊢
         exact fun x => hO' x)
     rw [h]
-    refine Finset.sum_congr rfl fun a ha => ?_
+    refine sum_congr rfl fun a ha => ?_
     congr 1
     ext O
-    simp only [OddO, A, Finset.mem_filter, Finset.mem_univ, true_and] at ha ⊢
+    simp only [OddO, A, mem_filter, mem_univ, true_and] at ha ⊢
     constructor
     · rintro ⟨_, hEq⟩ x
       exact congrArg Fin.val (congrFun hEq x)
@@ -493,7 +498,7 @@ private lemma four_dvd_mCount_three {V E : Type*} [Fintype V] [Fintype E]
     let rev : (V → Fin 7) → (V → Fin 7) := fun a x => ⟨6 - (a x).val, by omega⟩
     have hrev_mem : ∀ a ∈ A.erase a3, rev a ∈ A.erase a3 := by
       intro a ha
-      simp only [A, Finset.mem_erase, Finset.mem_filter, Finset.mem_univ, true_and] at ha ⊢
+      simp only [A, mem_erase, mem_filter, mem_univ, true_and] at ha ⊢
       refine ⟨?_, fun x => ?_⟩
       · intro h; apply ha.1; funext x
         have hlt := (a x).isLt
@@ -507,7 +512,7 @@ private lemma four_dvd_mCount_three {V E : Type*} [Fintype V] [Fintype E]
       intro a _; funext x; ext; change 6 - (6 - (a x).val) = (a x).val; omega
     have hrev_ne : ∀ a ∈ A.erase a3, rev a ≠ a := by
       intro a ha h
-      apply (Finset.mem_erase.mp ha).1
+      apply (mem_erase.mp ha).1
       funext x
       have hx := congrArg Fin.val (congrFun h x)
       simp only [rev] at hx
@@ -515,9 +520,9 @@ private lemma four_dvd_mCount_three {V E : Type*} [Fintype V] [Fintype E]
     have hrev_cnt : ∀ a ∈ A.erase a3,
         mCount u v (fun x => (rev a x).val) = mCount u v (fun x => (a x).val) := by
       intro a _
-      refine Finset.card_bij (fun O _ => fun e => !O e) ?_ ?_ ?_
+      refine card_bij (fun O _ => fun e => !O e) ?_ ?_ ?_
       · intro O hO
-        simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hO ⊢
+        simp only [mem_filter, mem_univ, true_and] at hO ⊢
         intro x
         have h1 := hO x
         have h2 := hrev_deg O x
@@ -529,9 +534,9 @@ private lemma four_dvd_mCount_three {V E : Type*} [Fintype V] [Fintype E]
         have := congrFun h e
         cases h1 : O₁ e <;> cases h2 : O₂ e <;> simp_all
       · intro O hO
-        simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hO
+        simp only [mem_filter, mem_univ, true_and] at hO
         refine ⟨fun e => !O e, ?_, by funext e; simp⟩
-        simp only [Finset.mem_filter, Finset.mem_univ, true_and]
+        simp only [mem_filter, mem_univ, true_and]
         intro x
         have h1 := hO x
         have h2 := hrev_deg O x
@@ -554,14 +559,14 @@ private lemma four_dvd_mCount_three {V E : Type*} [Fintype V] [Fintype E]
           have hnea : rev a ≠ a := hne a ha
           have hsub : S'.card < n := by
             have h1 : S'.card + 1 = (S.erase a).card :=
-              Finset.card_erase_add_one (Finset.mem_erase.mpr ⟨hnea, hra⟩)
-            have h2 : (S.erase a).card + 1 = S.card := Finset.card_erase_add_one ha
+              card_erase_add_one (mem_erase.mpr ⟨hnea, hra⟩)
+            have h2 : (S.erase a).card + 1 = S.card := card_erase_add_one ha
             omega
           have hsum_split : (∑ x ∈ S, mCount u v (fun y => (x y).val)) =
               mCount u v (fun y => (a y).val) + mCount u v (fun y => (rev a y).val) +
               ∑ x ∈ S', mCount u v (fun y => (x y).val) := by
-            rw [← Finset.add_sum_erase _ _ ha,
-              ← Finset.add_sum_erase _ _ (Finset.mem_erase.mpr ⟨hnea, hra⟩)]
+            rw [← add_sum_erase _ _ ha,
+              ← add_sum_erase _ _ (mem_erase.mpr ⟨hnea, hra⟩)]
             ring
           rw [hsum_split, hcnt a ha]
           obtain ⟨k, hk⟩ := hev a ha
@@ -570,7 +575,7 @@ private lemma four_dvd_mCount_three {V E : Type*} [Fintype V] [Fintype E]
           have hrest : 4 ∣ ∑ x ∈ S', mCount u v (fun y => (x y).val) := by
             refine ih S'.card hsub S' rfl ?_ ?_ ?_ ?_
             · intro x hx
-              simp only [S', Finset.mem_erase] at hx ⊢
+              simp only [S', mem_erase] at hx ⊢
               refine ⟨?_, ?_, hmem x hx.2.2⟩
               · intro h; apply hx.2.1; funext z
                 have hlt1 := (x z).isLt; have hlt2 := (a z).isLt
@@ -581,16 +586,16 @@ private lemma four_dvd_mCount_three {V E : Type*} [Fintype V] [Fintype E]
                 have := congrArg (fun g => (g z).val) h
                 simp only [rev] at this
                 exact Fin.ext (by change (x z).val = 6 - (a z).val; omega)
-            · intro x hx; exact hne x (Finset.mem_of_mem_erase (Finset.mem_of_mem_erase hx))
-            · intro x hx; exact hev x (Finset.mem_of_mem_erase (Finset.mem_of_mem_erase hx))
-            · intro x hx; exact hcnt x (Finset.mem_of_mem_erase (Finset.mem_of_mem_erase hx))
+            · intro x hx; exact hne x (mem_of_mem_erase (mem_of_mem_erase hx))
+            · intro x hx; exact hev x (mem_of_mem_erase (mem_of_mem_erase hx))
+            · intro x hx; exact hcnt x (mem_of_mem_erase (mem_of_mem_erase hx))
           exact dvd_add hpair hrest
-        · rw [Finset.not_nonempty_iff_eq_empty.mp hS, Finset.sum_empty]
+        · rw [not_nonempty_iff_eq_empty.mp hS, sum_empty]
           exact dvd_zero 4
     apply h2sum (A.erase a3) hrev_mem hrev_ne _ hrev_cnt
     intro a ha
-    exact even_mCount_of_all_odd u v _ (Finset.mem_filter.mp (Finset.mem_of_mem_erase ha)).2
-  rw [← Finset.add_sum_erase _ _ ha3] at hOdd_sum
+    exact even_mCount_of_all_odd u v _ (mem_filter.mp (mem_of_mem_erase ha)).2
+  rw [← add_sum_erase _ _ ha3] at hOdd_sum
   have h4 : 4 ∣ mCount u v (fun x => (a3 x).val) +
       ∑ a ∈ A.erase a3, mCount u v (fun x => (a x).val) := hOdd_sum ▸ hOdd_dvd
   exact (Nat.dvd_add_left hnon_euler).mp h4
@@ -598,23 +603,23 @@ private lemma four_dvd_mCount_three {V E : Type*} [Fintype V] [Fintype E]
 /-! ### Part 3: Cycle-plus-triangles graph `D` has `#EO(D) ≡ 2 (mod 4)` and a proper 3-coloring -/
 
 private def nextFin {n : ℕ} (hn : 0 < n) (k : Fin n) : Fin n :=
-  ⟨(k.val + 1) % n, Nat.mod_lt _ hn⟩
+  ⟨(k.val + 1) % n, mod_lt _ hn⟩
 
 private def prevFin {n : ℕ} (hn : 0 < n) (k : Fin n) : Fin n :=
-  ⟨(k.val + n - 1) % n, Nat.mod_lt _ hn⟩
+  ⟨(k.val + n - 1) % n, mod_lt _ hn⟩
 
 private lemma prevFin_nextFin {n : ℕ} (hn : 0 < n) (k : Fin n) :
     prevFin hn (nextFin hn k) = k := by
   ext
   simp only [prevFin, nextFin]
   by_cases h : k.val + 1 < n
-  · rw [Nat.mod_eq_of_lt h]
+  · rw [mod_eq_of_lt h]
     have : k.val + 1 + n - 1 = k.val + n := by omega
-    rw [this, Nat.add_mod_right, Nat.mod_eq_of_lt k.isLt]
+    rw [this, add_mod_right, mod_eq_of_lt k.isLt]
   · have hk : k.val + 1 = n := by omega
-    rw [hk, Nat.mod_self]
+    rw [hk, mod_self]
     have : 0 + n - 1 = k.val := by omega
-    rw [this, Nat.mod_eq_of_lt k.isLt]
+    rw [this, mod_eq_of_lt k.isLt]
 
 private lemma nextFin_prevFin {n : ℕ} (hn : 0 < n) (k : Fin n) :
     nextFin hn (prevFin hn k) = k := by
@@ -623,15 +628,15 @@ private lemma nextFin_prevFin {n : ℕ} (hn : 0 < n) (k : Fin n) :
   have hklt := k.isLt
   by_cases h : k.val = 0
   · have h1 : k.val + n - 1 = n - 1 := by omega
-    have h2 : (n - 1) % n = n - 1 := Nat.mod_eq_of_lt (by omega)
-    rw [h1, h2, show n - 1 + 1 = n by omega, Nat.mod_self, h]
+    have h2 : (n - 1) % n = n - 1 := mod_eq_of_lt (by omega)
+    rw [h1, h2, show n - 1 + 1 = n by omega, mod_self, h]
   · have h1 : k.val + n - 1 = (k.val - 1) + n := by omega
-    have h2 : (k.val - 1) % n = k.val - 1 := Nat.mod_eq_of_lt (by omega)
-    rw [h1, Nat.add_mod_right, h2, show k.val - 1 + 1 = k.val by omega, Nat.mod_eq_of_lt hklt]
+    have h2 : (k.val - 1) % n = k.val - 1 := mod_eq_of_lt (by omega)
+    rw [h1, add_mod_right, h2, show k.val - 1 + 1 = k.val by omega, mod_eq_of_lt hklt]
 
 private def triEquiv (m : ℕ) : Fin m × Fin 3 ≃ Fin (3 * m) where
   toFun p := ⟨3 * p.1.val + p.2.val, by omega⟩
-  invFun k := (⟨k.val / 3, by omega⟩, ⟨k.val % 3, Nat.mod_lt _ (by decide)⟩)
+  invFun k := (⟨k.val / 3, by omega⟩, ⟨k.val % 3, mod_lt _ (by decide)⟩)
   left_inv p := by
     ext
     · change (3 * p.1.val + p.2.val) / 3 = p.1.val; omega
@@ -662,14 +667,14 @@ private def cptV {m : ℕ} (hm : 0 < m) (σ : Equiv.Perm (Fin (3 * m))) :
   | .inr (i, r) => T σ i (nextFin (by decide) r)
 
 private lemma cpt_deg {m : ℕ} (hm : 0 < m) (σ : Equiv.Perm (Fin (3 * m))) (x : Fin (3 * m)) :
-    (Finset.univ.filter fun e => cptU σ e = x).card +
-    (Finset.univ.filter fun e => cptV hm σ e = x).card = 4 := by
-  have hU : (Finset.univ.filter fun e => cptU σ e = x).card = 2 := by
-    have hset : (Finset.univ.filter fun e => cptU σ e = x) =
+    (univ.filter fun e => cptU σ e = x).card +
+    (univ.filter fun e => cptV hm σ e = x).card = 4 := by
+  have hU : (univ.filter fun e => cptU σ e = x).card = 2 := by
+    have hset : (univ.filter fun e => cptU σ e = x) =
         {Sum.inl x, Sum.inr (decode σ x)} := by
       ext e
-      simp only [Finset.mem_filter, Finset.mem_univ, true_and,
-        Finset.mem_insert, Finset.mem_singleton]
+      simp only [mem_filter, mem_univ, true_and,
+        mem_insert, mem_singleton]
       rcases e with k | ⟨i, r⟩
       · simp [cptU]
       · simp only [cptU, Sum.inr.injEq, reduceCtorEq, false_or]
@@ -678,14 +683,14 @@ private lemma cpt_deg {m : ℕ} (hm : 0 < m) (σ : Equiv.Perm (Fin (3 * m))) (x 
         · intro h
           have ht := congrArg (fun p => T σ p.1 p.2) h
           exact ht.trans (T_decode σ x)
-    rw [hset, Finset.card_pair (by simp)]
-  have hV : (Finset.univ.filter fun e => cptV hm σ e = x).card = 2 := by
-    have hset : (Finset.univ.filter fun e => cptV hm σ e = x) =
+    rw [hset, card_pair (by simp)]
+  have hV : (univ.filter fun e => cptV hm σ e = x).card = 2 := by
+    have hset : (univ.filter fun e => cptV hm σ e = x) =
         {Sum.inl (prevFin (by omega) x),
          Sum.inr ((decode σ x).1, prevFin (by decide) (decode σ x).2)} := by
       ext e
-      simp only [Finset.mem_filter, Finset.mem_univ, true_and,
-        Finset.mem_insert, Finset.mem_singleton]
+      simp only [mem_filter, mem_univ, true_and,
+        mem_insert, mem_singleton]
       rcases e with k | ⟨i, r⟩
       · simp only [cptV, Sum.inl.injEq, reduceCtorEq, or_false]
         constructor
@@ -703,14 +708,14 @@ private lemma cpt_deg {m : ℕ} (hm : 0 < m) (σ : Equiv.Perm (Fin (3 * m))) (x 
         · intro h
           rcases Prod.mk.inj h with ⟨hi, hr⟩
           rw [hi, hr, nextFin_prevFin, T_decode]
-    rw [hset, Finset.card_pair (by simp)]
+    rw [hset, card_pair (by simp)]
   omega
 
 private def cycOut {n : ℕ} (hn : 0 < n) (O : Fin n → Bool) (v : Fin n) : ℕ :=
   (if O v = false then 1 else 0) + (if O (prevFin hn v) = true then 1 else 0)
 
 private lemma tri_ext_count (a b c : Fin 3) :
-    (Finset.univ.filter fun t : Fin 3 → Bool =>
+    (univ.filter fun t : Fin 3 → Bool =>
       a.val + (if t 0 = false then 1 else 0) + (if t 2 = true then 1 else 0) = 2 ∧
       b.val + (if t 1 = false then 1 else 0) + (if t 0 = true then 1 else 0) = 2 ∧
       c.val + (if t 2 = false then 1 else 0) + (if t 1 = true then 1 else 0) = 2).card =
@@ -744,24 +749,24 @@ private lemma cpt_eo_mod_four {m : ℕ} (hm : 0 < m) (σ : Equiv.Perm (Fin (3 * 
       intro O i r
       unfold mOutDeg
       let x := T σ i r
-      have hset : (Finset.univ.filter fun e => mTail (cptU σ) (cptV hm σ) O e = x) =
-          ((Finset.univ.filter fun e => mTail (cptU σ) (cptV hm σ) O e = x) ∩
+      have hset : (univ.filter fun e => mTail (cptU σ) (cptV hm σ) O e = x) =
+          ((univ.filter fun e => mTail (cptU σ) (cptV hm σ) O e = x) ∩
             {Sum.inl x, Sum.inl (prevFin hn x), Sum.inr (i, r),
              Sum.inr (i, prevFin (by decide) r)}) := by
         ext e
-        simp only [Finset.mem_inter, Finset.mem_filter, Finset.mem_univ, true_and,
-          Finset.mem_insert, Finset.mem_singleton]
+        simp only [mem_inter, mem_filter, mem_univ, true_and,
+          mem_insert, mem_singleton]
         refine ⟨fun he => ⟨he, ?_⟩, fun h => h.1⟩
         rcases e with k | ⟨j, s⟩
         · simp only [mTail, cptU, cptV] at he
           cases hO : O (.inl k)
-          · simp only [hO, Bool.false_eq_true, ↓reduceIte] at he
+          · simp only [hO, false_eq_true, ↓reduceIte] at he
             exact Or.inl (congrArg Sum.inl he)
           · simp only [hO, ↓reduceIte] at he
             exact Or.inr (Or.inl (congrArg Sum.inl (by rw [← he, prevFin_nextFin])))
         · simp only [mTail, cptU, cptV] at he
           cases hO : O (.inr (j, s))
-          · simp only [hO, Bool.false_eq_true, ↓reduceIte] at he
+          · simp only [hO, false_eq_true, ↓reduceIte] at he
             have hd := congrArg (decode σ) he
             simp only [decode_T, x] at hd
             rcases Prod.mk.inj hd with ⟨rfl, rfl⟩
@@ -779,38 +784,38 @@ private lemma cpt_eo_mod_four {m : ℕ} (hm : 0 < m) (σ : Equiv.Perm (Fin (3 * 
         by_cases hx0 : x.val = 0
         · rw [hx0] at h2
           have : 0 + 3 * m - 1 = 3 * m - 1 := by omega
-          rw [this, Nat.mod_eq_of_lt (by omega)] at h2; omega
+          rw [this, mod_eq_of_lt (by omega)] at h2; omega
         · have : x.val + 3 * m - 1 = (x.val - 1) + 3 * m := by omega
-          rw [this, Nat.add_mod_right, Nat.mod_eq_of_lt (by omega)] at h2; omega
+          rw [this, add_mod_right, mod_eq_of_lt (by omega)] at h2; omega
       have hne_r : r ≠ prevFin (by decide) r := by fin_cases r <;> decide
       -- Count directly across the 4 distinct candidate edges
       let e1 : Fin (3 * m) ⊕ (Fin m × Fin 3) := Sum.inl x
       let e2 : Fin (3 * m) ⊕ (Fin m × Fin 3) := Sum.inl (prevFin hn x)
       let e3 : Fin (3 * m) ⊕ (Fin m × Fin 3) := Sum.inr (i, r)
       let e4 : Fin (3 * m) ⊕ (Fin m × Fin 3) := Sum.inr (i, prevFin (by decide) r)
-      have h4 : (Finset.univ.filter fun e => mTail (cptU σ) (cptV hm σ) O e = x).card =
+      have h4 : (univ.filter fun e => mTail (cptU σ) (cptV hm σ) O e = x).card =
           (if mTail (cptU σ) (cptV hm σ) O e1 = x then 1 else 0) +
           (if mTail (cptU σ) (cptV hm σ) O e2 = x then 1 else 0) +
           (if mTail (cptU σ) (cptV hm σ) O e3 = x then 1 else 0) +
           (if mTail (cptU σ) (cptV hm σ) O e4 = x then 1 else 0) := by
         rw [hset]
-        have hsub : ((Finset.univ.filter fun e => mTail (cptU σ) (cptV hm σ) O e = x) ∩
+        have hsub : ((univ.filter fun e => mTail (cptU σ) (cptV hm σ) O e = x) ∩
             ({e1, e2, e3, e4} : Finset _)) =
             ({e1, e2, e3, e4} : Finset _).filter (fun e => mTail (cptU σ) (cptV hm σ) O e = x) := by
           ext e; simp [and_comm]
-        rw [hsub, Finset.card_filter]
+        rw [hsub, card_filter]
         have d12 : e1 ≠ e2 := fun h => hne_c (Sum.inl.inj h)
         have d13 : e1 ≠ e3 := by simp [e1, e3]
         have d14 : e1 ≠ e4 := by simp [e1, e4]
         have d23 : e2 ≠ e3 := by simp [e2, e3]
         have d24 : e2 ≠ e4 := by simp [e2, e4]
         have d34 : e3 ≠ e4 := fun h => hne_r (Prod.mk.inj (Sum.inr.inj h)).2
-        simp only [Finset.sum_insert, Finset.mem_insert, Finset.mem_singleton,
-          Finset.sum_singleton, d12, d13, d14, d23, d24, d34, or_self, not_false_eq_true]
+        simp only [sum_insert, mem_insert, mem_singleton,
+          sum_singleton, d12, d13, d14, d23, d24, d34, or_self, not_false_eq_true]
         ring
       rw [h4]
       have hm1 : (mTail (cptU σ) (cptV hm σ) O e1 = x) ↔ (Φ O).1 x = false := by
-        simp only [mTail, cptU, cptV, e1, Φ, Equiv.coe_fn_mk]
+        simp only [mTail, cptU, cptV, e1, Φ, coe_fn_mk]
         cases O (.inl x)
         · simp
         · simp only [↓reduceIte, Bool.true_eq_false, iff_false]
@@ -819,12 +824,12 @@ private lemma cpt_eo_mod_four {m : ℕ} (hm : 0 < m) (σ : Equiv.Perm (Fin (3 * 
           rw [prevFin_nextFin] at h1
           exact hne_c h1
       have hm2 : (mTail (cptU σ) (cptV hm σ) O e2 = x) ↔ (Φ O).1 (prevFin hn x) = true := by
-        simp only [mTail, cptU, cptV, e2, Φ, Equiv.coe_fn_mk]
+        simp only [mTail, cptU, cptV, e2, Φ, coe_fn_mk]
         cases O (.inl (prevFin hn x))
         · simp [hne_c.symm]
         · simp [nextFin_prevFin]
       have hm3 : (mTail (cptU σ) (cptV hm σ) O e3 = x) ↔ (Φ O).2 i r = false := by
-        simp only [mTail, cptU, cptV, e3, Φ, Equiv.coe_fn_mk, x]
+        simp only [mTail, cptU, cptV, e3, Φ, coe_fn_mk, x]
         cases O (.inr (i, r))
         · simp
         · simp only [↓reduceIte, Bool.true_eq_false, iff_false]
@@ -837,9 +842,9 @@ private lemma cpt_eo_mod_four {m : ℕ} (hm : 0 < m) (σ : Equiv.Perm (Fin (3 * 
           exact hne_r h1
       have hm4 : (mTail (cptU σ) (cptV hm σ) O e4 = x) ↔
           (Φ O).2 i (prevFin (by decide) r) = true := by
-        simp only [mTail, cptU, cptV, e4, Φ, Equiv.coe_fn_mk, x]
+        simp only [mTail, cptU, cptV, e4, Φ, coe_fn_mk, x]
         cases O (.inr (i, prevFin (by decide) r))
-        · simp only [Bool.false_eq_true, ↓reduceIte, iff_false]
+        · simp only [false_eq_true, ↓reduceIte, iff_false]
           intro h
           have hd := congrArg (decode σ) h
           simp only [decode_T] at hd
@@ -848,29 +853,29 @@ private lemma cpt_eo_mod_four {m : ℕ} (hm : 0 < m) (σ : Equiv.Perm (Fin (3 * 
       simp only [hm1, hm2, hm3, hm4, cycOut, x]
     -- Now rewrite mCount via Φ and Fintype.prod_sum
     have hcard_Φ : mCount (cptU σ) (cptV hm σ) (fun _ => 2) =
-        (Finset.univ.filter fun p : (Fin (3 * m) → Bool) × (Fin m → Fin 3 → Bool) =>
+        (univ.filter fun p : (Fin (3 * m) → Bool) × (Fin m → Fin 3 → Bool) =>
           ∀ i : Fin m, ∀ r : Fin 3,
             cycOut hn p.1 (T σ i r) + (if p.2 i r = false then 1 else 0) +
               (if p.2 i (prevFin (by decide) r) = true then 1 else 0) = 2).card := by
       unfold mCount
-      refine Finset.card_bij (fun O _ => Φ O) ?_ ?_ ?_
+      refine card_bij (fun O _ => Φ O) ?_ ?_ ?_
       · intro O hO
-        simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hO ⊢
+        simp only [mem_filter, mem_univ, true_and] at hO ⊢
         intro i r
         rw [← hdeg_split O i r]
         exact hO (T σ i r)
       · intro O₁ _ O₂ _ h; exact Φ.injective h
       · intro p hp
-        simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hp
+        simp only [mem_filter, mem_univ, true_and] at hp
         refine ⟨Φ.symm p, ?_, Φ.apply_symm_apply p⟩
-        simp only [Finset.mem_filter, Finset.mem_univ, true_and]
+        simp only [mem_filter, mem_univ, true_and]
         intro v
         have h := hdeg_split (Φ.symm p) (decode σ v).1 (decode σ v).2
         rw [T_decode, Φ.apply_symm_apply] at h
         rw [h]
         simpa [T_decode] using hp (decode σ v).1 (decode σ v).2
-    rw [hcard_Φ, Finset.card_filter, Fintype.sum_prod_type]
-    refine Finset.sum_congr rfl fun OC _ => ?_
+    rw [hcard_Φ, card_filter, Fintype.sum_prod_type]
+    refine sum_congr rfl fun OC _ => ?_
     have hprod_ind :
         (∑ OT : Fin m → Fin 3 → Bool,
           if ∀ i : Fin m, ∀ r : Fin 3,
@@ -878,12 +883,12 @@ private lemma cpt_eo_mod_four {m : ℕ} (hm : 0 < m) (σ : Equiv.Perm (Fin (3 * 
                 (if OT i (prevFin (by decide) r) = true then 1 else 0) = 2
           then (1 : ℕ) else 0) =
         ∏ i : Fin m,
-          (Finset.univ.filter fun t : Fin 3 → Bool =>
+          (univ.filter fun t : Fin 3 → Bool =>
             ∀ r : Fin 3, cycOut hn OC (T σ i r) + (if t r = false then 1 else 0) +
               (if t (prevFin (by decide) r) = true then 1 else 0) = 2).card := by
-      simp_rw [Finset.card_filter]
+      simp_rw [card_filter]
       rw [Fintype.prod_sum]
-      refine Finset.sum_congr rfl fun OT _ => ?_
+      refine sum_congr rfl fun OT _ => ?_
       by_cases hall : ∀ i : Fin m, ∀ r : Fin 3,
           cycOut hn OC (T σ i r) + (if OT i r = false then 1 else 0) +
             (if OT i (prevFin (by decide) r) = true then 1 else 0) = 2
@@ -893,10 +898,10 @@ private lemma cpt_eo_mod_four {m : ℕ} (hm : 0 < m) (σ : Equiv.Perm (Fin (3 * 
         push Not at hall
         obtain ⟨i₀, r₀, hi₀⟩ := hall
         symm
-        apply Finset.prod_eq_zero (Finset.mem_univ i₀)
+        apply prod_eq_zero (mem_univ i₀)
         rw [if_neg]; push Not; exact ⟨r₀, hi₀⟩
     rw [hprod_ind]
-    refine Finset.prod_congr rfl fun i _ => ?_
+    refine prod_congr rfl fun i _ => ?_
     have hc_le : ∀ r : Fin 3, cycOut hn OC (T σ i r) < 3 := by
       intro r; unfold cycOut; split_ifs <;> omega
     have h3 := tri_ext_count
@@ -905,7 +910,7 @@ private lemma cpt_eo_mod_four {m : ℕ} (hm : 0 < m) (σ : Equiv.Perm (Fin (3 * 
       ⟨cycOut hn OC (T σ i 2), hc_le 2⟩
     convert h3 using 2
     ext t
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and]
+    simp only [mem_filter, mem_univ, true_and]
     constructor
     · intro h; exact ⟨h 0, h 1, h 2⟩
     · rintro ⟨h0, h1, h2⟩ r; fin_cases r <;> assumption
@@ -922,46 +927,46 @@ private lemma cpt_eo_mod_four {m : ℕ} (hm : 0 < m) (σ : Equiv.Perm (Fin (3 * 
            (∀ i ∉ I, cycOut hn OC (T σ i 0) = 1 ∧ cycOut hn OC (T σ i 1) = 1 ∧ cycOut hn OC (T σ i 2) = 1)
         then 1 else 0 := by
     intro OC
-    rw [Finset.prod_add]
-    refine Finset.sum_congr rfl fun I _ => ?_
+    rw [prod_add]
+    refine sum_congr rfl fun I _ => ?_
     by_cases hI :
         (∀ i ∈ I, cycOut hn OC (T σ i 0) + cycOut hn OC (T σ i 1) + cycOut hn OC (T σ i 2) = 3) ∧
         (∀ i ∉ I, cycOut hn OC (T σ i 0) = 1 ∧ cycOut hn OC (T σ i 1) = 1 ∧ cycOut hn OC (T σ i 2) = 1)
     · rw [if_pos hI]
       have h1 : ∀ i ∈ I, (if cycOut hn OC (T σ i 0) + cycOut hn OC (T σ i 1) + cycOut hn OC (T σ i 2) = 3 then 1 else 0) = 1 :=
         fun i hi => if_pos (hI.1 i hi)
-      have h2 : ∀ i ∈ Finset.univ \ I, (if cycOut hn OC (T σ i 0) = 1 ∧ cycOut hn OC (T σ i 1) = 1 ∧ cycOut hn OC (T σ i 2) = 1 then 1 else 0) = 1 :=
-        fun i hi => if_pos (hI.2 i (Finset.mem_sdiff.mp hi).2)
-      rw [Finset.prod_eq_one h1, Finset.prod_eq_one h2, one_mul]
+      have h2 : ∀ i ∈ univ \ I, (if cycOut hn OC (T σ i 0) = 1 ∧ cycOut hn OC (T σ i 1) = 1 ∧ cycOut hn OC (T σ i 2) = 1 then 1 else 0) = 1 :=
+        fun i hi => if_pos (hI.2 i (mem_sdiff.mp hi).2)
+      rw [prod_eq_one h1, prod_eq_one h2, one_mul]
     · rw [if_neg hI]
       rw [not_and_or] at hI
       rcases hI with h1 | h2
       · have hex : ∃ i₀ ∈ I, ¬ (cycOut hn OC (T σ i₀ 0) + cycOut hn OC (T σ i₀ 1) + cycOut hn OC (T σ i₀ 2) = 3) := by
           by_contra hall; apply h1; intro i hi; by_contra hne; exact hall ⟨i, hi, hne⟩
         obtain ⟨i₀, hi₀, hne⟩ := hex
-        rw [Finset.prod_eq_zero hi₀ (if_neg hne), zero_mul]
+        rw [prod_eq_zero hi₀ (if_neg hne), zero_mul]
       · have hex : ∃ i₀ ∉ I, ¬ (cycOut hn OC (T σ i₀ 0) = 1 ∧ cycOut hn OC (T σ i₀ 1) = 1 ∧ cycOut hn OC (T σ i₀ 2) = 1) := by
           by_contra hall; apply h2; intro i hi; by_contra hne; exact hall ⟨i, hi, hne⟩
         obtain ⟨i₀, hi₀, hne⟩ := hex
-        rw [Finset.prod_eq_zero (Finset.mem_sdiff.mpr ⟨Finset.mem_univ i₀, hi₀⟩) (if_neg hne), mul_zero]
+        rw [prod_eq_zero (mem_sdiff.mpr ⟨mem_univ i₀, hi₀⟩) (if_neg hne), mul_zero]
   simp_rw [hexp]
-  rw [Finset.sum_comm]
-  rw [← Finset.add_sum_erase _ _ (Finset.mem_univ (∅ : Finset (Fin m)))]
+  rw [sum_comm]
+  rw [← add_sum_erase _ _ (mem_univ (∅ : Finset (Fin m)))]
   -- I = ∅ gives 2
   have hempty :
       (∑ OC : Fin (3 * m) → Bool,
         if (∀ i ∈ (∅ : Finset (Fin m)), cycOut hn OC (T σ i 0) + cycOut hn OC (T σ i 1) + cycOut hn OC (T σ i 2) = 3) ∧
            (∀ i ∉ (∅ : Finset (Fin m)), cycOut hn OC (T σ i 0) = 1 ∧ cycOut hn OC (T σ i 1) = 1 ∧ cycOut hn OC (T σ i 2) = 1)
         then 1 else 0) = 2 := by
-    rw [← Finset.card_filter]
-    have hset : (Finset.univ.filter fun OC : Fin (3 * m) → Bool =>
+    rw [← card_filter]
+    have hset : (univ.filter fun OC : Fin (3 * m) → Bool =>
         (∀ i ∈ (∅ : Finset (Fin m)), cycOut hn OC (T σ i 0) + cycOut hn OC (T σ i 1) + cycOut hn OC (T σ i 2) = 3) ∧
         (∀ i ∉ (∅ : Finset (Fin m)), cycOut hn OC (T σ i 0) = 1 ∧ cycOut hn OC (T σ i 1) = 1 ∧ cycOut hn OC (T σ i 2) = 1)) =
         {fun _ => false, fun _ => true} := by
       ext OC
-      simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.notMem_empty,
-        IsEmpty.forall_iff, not_false_eq_true, forall_true_left, Finset.mem_insert,
-        Finset.mem_singleton]
+      simp only [mem_filter, mem_univ, true_and, notMem_empty,
+        IsEmpty.forall_iff, not_false_eq_true, forall_true_left, mem_insert,
+        mem_singleton]
       constructor
       · intro h
         have hall : ∀ v : Fin (3 * m), cycOut hn OC v = 1 := by
@@ -989,25 +994,25 @@ private lemma cpt_eo_mod_four {m : ℕ} (hm : 0 < m) (σ : Equiv.Perm (Fin (3 * 
             have hp : prevFin hn ⟨j + 1, hj⟩ = ⟨j, by omega⟩ := by
               ext; simp only [prevFin]
               have : j + 1 + 3 * m - 1 = j + 3 * m := by omega
-              rw [this, Nat.add_mod_right, Nat.mod_eq_of_lt (by omega)]
+              rw [this, add_mod_right, mod_eq_of_lt (by omega)]
             rw [hp, ih (by omega)] at h1
             exact h1
         cases h0 : OC ⟨0, hn⟩
         · left; funext v; rw [← h0]; exact hconst v.val v.isLt
         · right; funext v; rw [← h0]; exact hconst v.val v.isLt
       · rintro (rfl | rfl) <;> refine ⟨fun _ => trivial, fun i => by simp [cycOut]⟩
-    rw [hset, Finset.card_pair]
+    rw [hset, card_pair]
     intro h
     have := congrFun h ⟨0, hn⟩
     simp at this
   -- Every nonempty I gives a 6-regular multigraph H_I, so 4 divides its count!
-  have hnonempty : ∀ I ∈ Finset.univ.erase (∅ : Finset (Fin m)),
+  have hnonempty : ∀ I ∈ univ.erase (∅ : Finset (Fin m)),
       4 ∣ ∑ OC : Fin (3 * m) → Bool,
         if (∀ i ∈ I, cycOut hn OC (T σ i 0) + cycOut hn OC (T σ i 1) + cycOut hn OC (T σ i 2) = 3) ∧
            (∀ i ∉ I, cycOut hn OC (T σ i 0) = 1 ∧ cycOut hn OC (T σ i 1) = 1 ∧ cycOut hn OC (T σ i 2) = 1)
         then 1 else 0 := by
     intro I hI
-    have hIne : I.Nonempty := Finset.nonempty_iff_ne_empty.mpr (Finset.mem_erase.mp hI).1
+    have hIne : I.Nonempty := nonempty_iff_ne_empty.mpr (mem_erase.mp hI).1
     let VI := {i : Fin m // i ∈ I}
     let EI := {v : Fin (3 * m) // (decode σ v).1 ∈ I}
     -- Next vertex in EI walking forward around Fin (3*m)
@@ -1022,9 +1027,9 @@ private lemma cpt_eo_mod_four {m : ℕ} (hm : 0 < m) (σ : Equiv.Perm (Fin (3 * 
       have hiter : ∀ t : ℕ, ((nextFin hn)^[t] v).val = (v.val + t) % (3 * m) := by
         intro t
         induction t with
-        | zero => simp [Nat.mod_eq_of_lt v.isLt]
+        | zero => simp [mod_eq_of_lt v.isLt]
         | succ t ih =>
-          rw [Function.iterate_succ_apply']
+          rw [iterate_succ_apply']
           change (((nextFin hn)^[t] v).val + 1) % (3 * m) = (v.val + (t + 1)) % (3 * m)
           rw [ih, Nat.mod_add_mod, Nat.add_assoc]
       have hreach : (nextFin hn)^[d] v = w := by
@@ -1033,9 +1038,9 @@ private lemma cpt_eo_mod_four {m : ℕ} (hm : 0 < m) (σ : Equiv.Perm (Fin (3 * 
         dsimp [d]
         split_ifs with hlt
         · have : v.val + (w.val - v.val) = w.val := by omega
-          rw [this, Nat.mod_eq_of_lt w.isLt]
+          rw [this, mod_eq_of_lt w.isLt]
         · have : v.val + (3 * m - v.val + w.val) = w.val + 3 * m := by omega
-          rw [this, Nat.add_mod_right, Nat.mod_eq_of_lt w.isLt]
+          rw [this, add_mod_right, mod_eq_of_lt w.isLt]
       refine ⟨d, hd1, hd2, ?_⟩
       rw [hreach, decode_T]
       exact hi₀
@@ -1062,7 +1067,7 @@ private lemma cpt_eo_mod_four {m : ℕ} (hm : 0 < m) (σ : Equiv.Perm (Fin (3 * 
         | zero => intro x y h; exact h
         | succ t ih =>
           intro x y h
-          rw [Function.iterate_succ_apply', Function.iterate_succ_apply'] at h
+          rw [iterate_succ_apply', iterate_succ_apply'] at h
           have h1 : (nextFin hn)^[t] x = (nextFin hn)^[t] y := by
             have := congrArg (prevFin hn) h
             simpa [prevFin_nextFin] using this
@@ -1091,13 +1096,13 @@ private lemma cpt_eo_mod_four {m : ℕ} (hm : 0 < m) (σ : Equiv.Perm (Fin (3 * 
     let vI : EI → VI := fun e => ⟨(decode σ (nextEI e).1).1, (nextEI e).2⟩
     -- Every vertex i ∈ VI has degree 6 in (uI, vI)
     have hdegI : ∀ i : VI,
-        (Finset.univ.filter fun e : EI => uI e = i).card +
-        (Finset.univ.filter fun e : EI => vI e = i).card = 6 := by
+        (univ.filter fun e : EI => uI e = i).card +
+        (univ.filter fun e : EI => vI e = i).card = 6 := by
       intro i
-      have hU : (Finset.univ.filter fun e : EI => uI e = i).card = 3 := by
-        refine Finset.card_bij (fun e _ => (decode σ e.1).2) (fun _ _ => Finset.mem_univ _) ?_ ?_
+      have hU : (univ.filter fun e : EI => uI e = i).card = 3 := by
+        refine card_bij (fun e _ => (decode σ e.1).2) (fun _ _ => mem_univ _) ?_ ?_
         · intro e₁ he₁ e₂ he₂ hr
-          simp only [Finset.mem_filter, Finset.mem_univ, true_and, uI] at he₁ he₂
+          simp only [mem_filter, mem_univ, true_and, uI] at he₁ he₂
           apply Subtype.ext
           have hi1 : (decode σ e₁.1).1 = i.1 := congrArg Subtype.val he₁
           have hi2 : (decode σ e₂.1).1 = i.1 := congrArg Subtype.val he₂
@@ -1107,15 +1112,15 @@ private lemma cpt_eo_mod_four {m : ℕ} (hm : 0 < m) (σ : Equiv.Perm (Fin (3 * 
         · intro r _
           refine ⟨⟨T σ i.1 r, by simp [decode_T, i.2]⟩, ?_, by simp [decode_T]⟩
           simp [uI, decode_T]
-      have hV : (Finset.univ.filter fun e : EI => vI e = i).card = 3 := by
-        have hbij : (Finset.univ.filter fun e : EI => vI e = i).card =
-            (Finset.univ.filter fun e : EI => uI e = i).card := by
-          refine Finset.card_bij (fun e _ => nextEquiv e) ?_ ?_ ?_
+      have hV : (univ.filter fun e : EI => vI e = i).card = 3 := by
+        have hbij : (univ.filter fun e : EI => vI e = i).card =
+            (univ.filter fun e : EI => uI e = i).card := by
+          refine card_bij (fun e _ => nextEquiv e) ?_ ?_ ?_
           · intro e he; simpa [uI, vI, nextEquiv] using he
           · intro e₁ _ e₂ _ h; exact nextEquiv.injective h
           · intro e he
             refine ⟨nextEquiv.symm e, ?_, nextEquiv.apply_symm_apply e⟩
-            simp only [Finset.mem_filter, Finset.mem_univ, true_and] at he ⊢
+            simp only [mem_filter, mem_univ, true_and] at he ⊢
             have hne : nextEI (nextEquiv.symm e) = e := nextEquiv.apply_symm_apply e
             simpa [vI, uI, hne] using he
         rw [hbij, hU]
@@ -1131,7 +1136,7 @@ private lemma cpt_eo_mod_four {m : ℕ} (hm : 0 < m) (σ : Equiv.Perm (Fin (3 * 
              (∀ i ∉ I, cycOut hn OC (T σ i 0) = 1 ∧ cycOut hn OC (T σ i 1) = 1 ∧ cycOut hn OC (T σ i 2) = 1)
           then 1 else 0) =
         mCount uI vI (fun _ => 3) := by
-      rw [← Finset.card_filter]
+      rw [← card_filter]
       -- For each v : Fin (3*m), define its preceding EI vertex (last EI vertex ≤ v going backwards)
       have hback_ex : ∀ v : Fin (3 * m),
           ∃ d : ℕ, d < 3 * m ∧ (decode σ ((prevFin hn)^[d] v)).1 ∈ I := by
@@ -1140,13 +1145,13 @@ private lemma cpt_eo_mod_four {m : ℕ} (hm : 0 < m) (σ : Equiv.Perm (Fin (3 * 
         let w := T σ i₀ 0
         let d := if w.val ≤ v.val then v.val - w.val else v.val + 3 * m - w.val
         have hiter : ∀ t : ℕ, (prevFin hn)^[t] v =
-            ⟨(v.val + (3 * m) * t - t) % (3 * m), Nat.mod_lt _ hn⟩ := by
+            ⟨(v.val + (3 * m) * t - t) % (3 * m), mod_lt _ hn⟩ := by
           intro t
           induction t with
-          | zero => ext; simp [Nat.mod_eq_of_lt v.isLt]
+          | zero => ext; simp [mod_eq_of_lt v.isLt]
           | succ t ih =>
             ext
-            rw [Function.iterate_succ_apply', prevFin, ih]
+            rw [iterate_succ_apply', prevFin, ih]
             have hmod : ((v.val + 3 * m * t - t) % (3 * m) + 3 * m - 1) % (3 * m) =
                 (v.val + 3 * m * (t + 1) - (t + 1)) % (3 * m) := by
               have hle : t ≤ 3 * m * t := by
@@ -1173,7 +1178,7 @@ private lemma cpt_eo_mod_four {m : ℕ} (hm : 0 < m) (σ : Equiv.Perm (Fin (3 * 
           split_ifs with h1
           · have : v.val + 3 * m * (v.val - w.val) - (v.val - w.val) =
                 w.val + 3 * m * (v.val - w.val) := by omega
-            rw [this, Nat.add_mul_mod_self_left, Nat.mod_eq_of_lt w.isLt]
+            rw [this, Nat.add_mul_mod_self_left, mod_eq_of_lt w.isLt]
           · have hpos_d : 1 ≤ v.val + 3 * m - w.val := by omega
             have hmul : 3 * m * (v.val + 3 * m - w.val) =
                 3 * m * (v.val + 3 * m - w.val - 1) + 3 * m := by
@@ -1182,7 +1187,7 @@ private lemma cpt_eo_mod_four {m : ℕ} (hm : 0 < m) (σ : Equiv.Perm (Fin (3 * 
               ring
             have : v.val + 3 * m * (v.val + 3 * m - w.val) - (v.val + 3 * m - w.val) =
                 w.val + 3 * m * (v.val + 3 * m - w.val - 1) := by omega
-            rw [this, Nat.add_mul_mod_self_left, Nat.mod_eq_of_lt w.isLt]
+            rw [this, Nat.add_mul_mod_self_left, mod_eq_of_lt w.isLt]
         rw [hreach, decode_T]; exact hi₀
       let backDist : Fin (3 * m) → ℕ := fun v => Nat.find (hback_ex v)
       let owner : Fin (3 * m) → EI := fun v =>
@@ -1208,7 +1213,7 @@ private lemma cpt_eo_mod_four {m : ℕ} (hm : 0 < m) (σ : Equiv.Perm (Fin (3 * 
           · apply Nat.find_min'
             refine ⟨by omega, ?_⟩
             have h1 : (prevFin hn)^[backDist v - 1] (prevFin hn v) = (prevFin hn)^[backDist v] v := by
-              rw [← Function.iterate_succ_apply, Nat.succ_eq_add_one, Nat.sub_add_cancel hpos]
+              rw [← iterate_succ_apply, Nat.succ_eq_add_one, Nat.sub_add_cancel hpos]
             rw [h1]; exact hspec.2
           · by_contra hlt
             push Not at hlt
@@ -1217,9 +1222,9 @@ private lemma cpt_eo_mod_four {m : ℕ} (hm : 0 < m) (σ : Equiv.Perm (Fin (3 * 
             have hlt' : backDist (prevFin hn v) + 1 < backDist v := by omega
             apply Nat.find_min (hback_ex v) hlt'
             refine ⟨by omega, ?_⟩
-            rw [Function.iterate_succ_apply]; exact hsp.2
+            rw [iterate_succ_apply]; exact hsp.2
         simp only [owner, hbd]
-        rw [← Function.iterate_succ_apply, Nat.succ_eq_add_one, Nat.sub_add_cancel hpos]
+        rw [← iterate_succ_apply, Nat.succ_eq_add_one, Nat.sub_add_cancel hpos]
       have howner_prev_next : ∀ e : EI, owner (prevFin hn (nextEI e).1) = e := by
         intro e
         have haux : ∀ d : ℕ, d < stepDist e.1 → owner ((nextFin hn)^[d] e.1) = e := by
@@ -1230,18 +1235,18 @@ private lemma cpt_eo_mod_four {m : ℕ} (hm : 0 < m) (σ : Equiv.Perm (Fin (3 * 
             intro hd
             have hnot : (decode σ ((nextFin hn)^[d + 1] e.1)).1 ∉ I :=
               hstep_min e.1 (d + 1) (by omega) hd
-            rw [howner_step _ hnot, Function.iterate_succ_apply', prevFin_nextFin]
+            rw [howner_step _ hnot, iterate_succ_apply', prevFin_nextFin]
             exact ih (by omega)
         have hpos := hstep_pos e.1
         have h1 : prevFin hn (nextEI e).1 = (nextFin hn)^[stepDist e.1 - 1] e.1 := by
           change prevFin hn ((nextFin hn)^[stepDist e.1] e.1) = _
-          conv_lhs => rw [← Nat.sub_add_cancel hpos, Function.iterate_succ_apply', prevFin_nextFin]
+          conv_lhs => rw [← Nat.sub_add_cancel hpos, iterate_succ_apply', prevFin_nextFin]
         rw [h1]
         exact haux (stepDist e.1 - 1) (by omega)
       -- Now give the explicit bijection OC ↦ (fun e : EI => OC e.1)
-      refine Finset.card_bij (fun OC _ => fun e : EI => OC e.1) ?_ ?_ ?_
+      refine card_bij (fun OC _ => fun e : EI => OC e.1) ?_ ?_ ?_
       · intro OC hOC
-        simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hOC ⊢
+        simp only [mem_filter, mem_univ, true_and] at hOC ⊢
         have hOC_const : ∀ v : Fin (3 * m), OC v = OC (owner v).1 := by
           intro v
           have hiter : ∀ d : ℕ, (∀ t < d, (decode σ ((prevFin hn)^[t] v)).1 ∉ I) →
@@ -1251,7 +1256,7 @@ private lemma cpt_eo_mod_four {m : ℕ} (hm : 0 < m) (σ : Equiv.Perm (Fin (3 * 
             | zero => intro _; rfl
             | succ d ih =>
               intro hnot
-              rw [ih (fun t ht => hnot t (by omega)), Function.iterate_succ_apply']
+              rw [ih (fun t ht => hnot t (by omega)), iterate_succ_apply']
               have hnotd := hnot d (by omega)
               have hv1 : cycOut hn OC ((prevFin hn)^[d] v) = 1 := by
                 have h := hOC.2 _ hnotd
@@ -1272,31 +1277,31 @@ private lemma cpt_eo_mod_four {m : ℕ} (hm : 0 < m) (σ : Equiv.Perm (Fin (3 * 
         have hm : mOutDeg uI vI (fun e : EI => OC e.1) i =
             cycOut hn OC (T σ i.1 0) + cycOut hn OC (T σ i.1 1) + cycOut hn OC (T σ i.1 2) := by
           unfold mOutDeg
-          have hsum_e : (Finset.univ.filter fun e : EI => mTail uI vI (fun e => OC e.1) e = i).card =
-              (Finset.univ.filter fun e : EI => OC e.1 = false ∧ uI e = i).card +
-              (Finset.univ.filter fun e : EI => OC e.1 = true ∧ vI e = i).card := by
+          have hsum_e : (univ.filter fun e : EI => mTail uI vI (fun e => OC e.1) e = i).card =
+              (univ.filter fun e : EI => OC e.1 = false ∧ uI e = i).card +
+              (univ.filter fun e : EI => OC e.1 = true ∧ vI e = i).card := by
             have hdisj : Disjoint
-                (Finset.univ.filter fun e : EI => OC e.1 = false ∧ uI e = i)
-                (Finset.univ.filter fun e : EI => OC e.1 = true ∧ vI e = i) := by
+                (univ.filter fun e : EI => OC e.1 = false ∧ uI e = i)
+                (univ.filter fun e : EI => OC e.1 = true ∧ vI e = i) := by
               rw [Finset.disjoint_left]; intro e h1 h2
-              simp only [Finset.mem_filter, Finset.mem_univ, true_and] at h1 h2
+              simp only [mem_filter, mem_univ, true_and] at h1 h2
               rw [h1.1] at h2; exact absurd h2.1 (by decide)
-            rw [← Finset.card_union_of_disjoint hdisj]
+            rw [← card_union_of_disjoint hdisj]
             congr 1; ext e
-            simp only [Finset.mem_union, Finset.mem_filter, Finset.mem_univ, true_and]
+            simp only [mem_union, mem_filter, mem_univ, true_and]
             simp only [mTail]
-            rcases Bool.eq_false_or_eq_true (OC e.1) with h | h <;> simp [h]
+            rcases eq_false_or_eq_true (OC e.1) with h | h <;> simp [h]
           rw [hsum_e]
-          have hpart1 : (Finset.univ.filter fun e : EI => OC e.1 = false ∧ uI e = i).card =
+          have hpart1 : (univ.filter fun e : EI => OC e.1 = false ∧ uI e = i).card =
               ∑ r : Fin 3, if OC (T σ i.1 r) = false then 1 else 0 := by
-            rw [← Finset.card_filter]
-            refine Finset.card_bij (fun e _ => (decode σ e.1).2) ?_ ?_ ?_
+            rw [← card_filter]
+            refine card_bij (fun e _ => (decode σ e.1).2) ?_ ?_ ?_
             · intro e he
-              simp only [Finset.mem_filter, Finset.mem_univ, true_and] at he ⊢
+              simp only [mem_filter, mem_univ, true_and] at he ⊢
               have hi_eq : (decode σ e.1).1 = i.1 := congrArg Subtype.val he.2
               rw [← hi_eq, T_decode]; exact he.1
             · intro e₁ he₁ e₂ he₂ hr
-              simp only [Finset.mem_filter, Finset.mem_univ, true_and] at he₁ he₂
+              simp only [mem_filter, mem_univ, true_and] at he₁ he₂
               apply Subtype.ext
               have hi1 : (decode σ e₁.1).1 = i.1 := congrArg Subtype.val he₁.2
               have hi2 : (decode σ e₂.1).1 = i.1 := congrArg Subtype.val he₂.2
@@ -1304,20 +1309,20 @@ private lemma cpt_eo_mod_four {m : ℕ} (hm : 0 < m) (σ : Equiv.Perm (Fin (3 * 
               have := congrArg (fun p => T σ p.1 p.2) hd
               simpa [T_decode] using this
             · intro r hr
-              simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hr
+              simp only [mem_filter, mem_univ, true_and] at hr
               exact ⟨⟨T σ i.1 r, by simp [decode_T, i.2]⟩,
                 by simp [uI, decode_T, hr], by simp [decode_T]⟩
-          have hpart2 : (Finset.univ.filter fun e : EI => OC e.1 = true ∧ vI e = i).card =
+          have hpart2 : (univ.filter fun e : EI => OC e.1 = true ∧ vI e = i).card =
               ∑ r : Fin 3, if OC (prevFin hn (T σ i.1 r)) = true then 1 else 0 := by
-            rw [← Finset.card_filter]
-            refine Finset.card_bij (fun e _ => (decode σ (nextEI e).1).2) ?_ ?_ ?_
+            rw [← card_filter]
+            refine card_bij (fun e _ => (decode σ (nextEI e).1).2) ?_ ?_ ?_
             · intro e he
-              simp only [Finset.mem_filter, Finset.mem_univ, true_and] at he ⊢
+              simp only [mem_filter, mem_univ, true_and] at he ⊢
               have hi_eq : (decode σ (nextEI e).1).1 = i.1 := congrArg Subtype.val he.2
               rw [← hi_eq, T_decode, hOC_const (prevFin hn (nextEI e).1), howner_prev_next e]
               exact he.1
             · intro e₁ he₁ e₂ he₂ hr
-              simp only [Finset.mem_filter, Finset.mem_univ, true_and] at he₁ he₂
+              simp only [mem_filter, mem_univ, true_and] at he₁ he₂
               apply hnext_inj
               apply Subtype.ext
               have hi1 : (decode σ (nextEI e₁).1).1 = i.1 := congrArg Subtype.val he₁.2
@@ -1327,22 +1332,22 @@ private lemma cpt_eo_mod_four {m : ℕ} (hm : 0 < m) (σ : Equiv.Perm (Fin (3 * 
               have := congrArg (fun p => T σ p.1 p.2) hd
               simpa [T_decode] using this
             · intro r hr
-              simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hr
+              simp only [mem_filter, mem_univ, true_and] at hr
               let eTarget : EI := ⟨T σ i.1 r, by simp [decode_T, i.2]⟩
               let e := nextEquiv.symm eTarget
               have hne_eq : nextEI e = eTarget := nextEquiv.apply_symm_apply eTarget
               refine ⟨e, ?_, by simp [hne_eq, eTarget, decode_T]⟩
-              simp only [Finset.mem_filter, Finset.mem_univ, true_and, vI, hne_eq, eTarget,
+              simp only [mem_filter, mem_univ, true_and, vI, hne_eq, eTarget,
                 decode_T]
               refine ⟨?_, rfl⟩
               have h1 := hOC_const (prevFin hn (nextEI e).1)
               rw [howner_prev_next e, hne_eq] at h1
               exact h1.symm.trans hr
-          rw [hpart1, hpart2, Fin.sum_univ_three, Fin.sum_univ_three]
+          rw [hpart1, hpart2, sum_univ_three, sum_univ_three]
           unfold cycOut; omega
         rw [hm, hi]
       · intro OC₁ hOC₁ OC₂ hOC₂ hEq
-        simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hOC₁ hOC₂
+        simp only [mem_filter, mem_univ, true_and] at hOC₁ hOC₂
         have hconst : ∀ OC,
             (∀ i ∉ I, cycOut hn OC (T σ i 0) = 1 ∧ cycOut hn OC (T σ i 1) = 1 ∧ cycOut hn OC (T σ i 2) = 1) →
             ∀ v : Fin (3 * m), OC v = OC (owner v).1 := by
@@ -1354,7 +1359,7 @@ private lemma cpt_eo_mod_four {m : ℕ} (hm : 0 < m) (σ : Equiv.Perm (Fin (3 * 
             | zero => intro _; rfl
             | succ d ih =>
               intro hnot
-              rw [ih (fun t ht => hnot t (by omega)), Function.iterate_succ_apply']
+              rw [ih (fun t ht => hnot t (by omega)), iterate_succ_apply']
               have hnotd := hnot d (by omega)
               have hv1 : cycOut hn OC ((prevFin hn)^[d] v) = 1 := by
                 have h := hOC _ hnotd
@@ -1374,41 +1379,41 @@ private lemma cpt_eo_mod_four {m : ℕ} (hm : 0 < m) (σ : Equiv.Perm (Fin (3 * 
         rw [hconst OC₁ hOC₁.2 v, hconst OC₂ hOC₂.2 v]
         exact congrFun hEq (owner v)
       · intro OI hOI
-        simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hOI
+        simp only [mem_filter, mem_univ, true_and] at hOI
         let OC : Fin (3 * m) → Bool := fun v => OI (owner v)
         refine ⟨OC, ?_, by funext e; simp [OC, howner_self]⟩
-        simp only [Finset.mem_filter, Finset.mem_univ, true_and]
+        simp only [mem_filter, mem_univ, true_and]
         refine ⟨?_, ?_⟩
         · intro i hi
           have hi' := hOI ⟨i, hi⟩
           have hm : mOutDeg uI vI OI ⟨i, hi⟩ =
               cycOut hn OC (T σ i 0) + cycOut hn OC (T σ i 1) + cycOut hn OC (T σ i 2) := by
             unfold mOutDeg
-            have hsum_e : (Finset.univ.filter fun e : EI => mTail uI vI OI e = ⟨i, hi⟩).card =
-                (Finset.univ.filter fun e : EI => OI e = false ∧ uI e = ⟨i, hi⟩).card +
-                (Finset.univ.filter fun e : EI => OI e = true ∧ vI e = ⟨i, hi⟩).card := by
+            have hsum_e : (univ.filter fun e : EI => mTail uI vI OI e = ⟨i, hi⟩).card =
+                (univ.filter fun e : EI => OI e = false ∧ uI e = ⟨i, hi⟩).card +
+                (univ.filter fun e : EI => OI e = true ∧ vI e = ⟨i, hi⟩).card := by
               have hdisj : Disjoint
-                  (Finset.univ.filter fun e : EI => OI e = false ∧ uI e = ⟨i, hi⟩)
-                  (Finset.univ.filter fun e : EI => OI e = true ∧ vI e = ⟨i, hi⟩) := by
+                  (univ.filter fun e : EI => OI e = false ∧ uI e = ⟨i, hi⟩)
+                  (univ.filter fun e : EI => OI e = true ∧ vI e = ⟨i, hi⟩) := by
                 rw [Finset.disjoint_left]; intro e h1 h2
-                simp only [Finset.mem_filter, Finset.mem_univ, true_and] at h1 h2
+                simp only [mem_filter, mem_univ, true_and] at h1 h2
                 rw [h1.1] at h2; exact absurd h2.1 (by decide)
-              rw [← Finset.card_union_of_disjoint hdisj]
+              rw [← card_union_of_disjoint hdisj]
               congr 1; ext e
-              simp only [Finset.mem_union, Finset.mem_filter, Finset.mem_univ, true_and]
+              simp only [mem_union, mem_filter, mem_univ, true_and]
               simp only [mTail]
-              rcases Bool.eq_false_or_eq_true (OI e) with h | h <;> simp [h]
+              rcases eq_false_or_eq_true (OI e) with h | h <;> simp [h]
             rw [hsum_e]
-            have hpart1 : (Finset.univ.filter fun e : EI => OI e = false ∧ uI e = ⟨i, hi⟩).card =
+            have hpart1 : (univ.filter fun e : EI => OI e = false ∧ uI e = ⟨i, hi⟩).card =
                 ∑ r : Fin 3, if OC (T σ i r) = false then 1 else 0 := by
-              rw [← Finset.card_filter]
-              refine Finset.card_bij (fun e _ => (decode σ e.1).2) ?_ ?_ ?_
+              rw [← card_filter]
+              refine card_bij (fun e _ => (decode σ e.1).2) ?_ ?_ ?_
               · intro e he
-                simp only [Finset.mem_filter, Finset.mem_univ, true_and] at he ⊢
+                simp only [mem_filter, mem_univ, true_and] at he ⊢
                 have hi_eq : (decode σ e.1).1 = i := congrArg Subtype.val he.2
                 rw [← hi_eq, T_decode]; simp [OC, howner_self, he.1]
               · intro e₁ he₁ e₂ he₂ hr
-                simp only [Finset.mem_filter, Finset.mem_univ, true_and] at he₁ he₂
+                simp only [mem_filter, mem_univ, true_and] at he₁ he₂
                 apply Subtype.ext
                 have hi1 : (decode σ e₁.1).1 = i := congrArg Subtype.val he₁.2
                 have hi2 : (decode σ e₂.1).1 = i := congrArg Subtype.val he₂.2
@@ -1416,24 +1421,24 @@ private lemma cpt_eo_mod_four {m : ℕ} (hm : 0 < m) (σ : Equiv.Perm (Fin (3 * 
                 have := congrArg (fun p => T σ p.1 p.2) hd
                 simpa [T_decode] using this
               · intro r hr
-                simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hr
+                simp only [mem_filter, mem_univ, true_and] at hr
                 let e : EI := ⟨T σ i r, by simp [decode_T, hi]⟩
                 refine ⟨e, ?_, by simp [e, decode_T]⟩
-                simp only [Finset.mem_filter, Finset.mem_univ, true_and]
+                simp only [mem_filter, mem_univ, true_and]
                 refine ⟨?_, Subtype.ext (by simp [uI, e, decode_T])⟩
                 have hown : owner e.1 = e := howner_self e
                 simpa [OC, e, hown] using hr
-            have hpart2 : (Finset.univ.filter fun e : EI => OI e = true ∧ vI e = ⟨i, hi⟩).card =
+            have hpart2 : (univ.filter fun e : EI => OI e = true ∧ vI e = ⟨i, hi⟩).card =
                 ∑ r : Fin 3, if OC (prevFin hn (T σ i r)) = true then 1 else 0 := by
-              rw [← Finset.card_filter]
-              refine Finset.card_bij (fun e _ => (decode σ (nextEI e).1).2) ?_ ?_ ?_
+              rw [← card_filter]
+              refine card_bij (fun e _ => (decode σ (nextEI e).1).2) ?_ ?_ ?_
               · intro e he
-                simp only [Finset.mem_filter, Finset.mem_univ, true_and] at he ⊢
+                simp only [mem_filter, mem_univ, true_and] at he ⊢
                 have hi_eq : (decode σ (nextEI e).1).1 = i := congrArg Subtype.val he.2
                 rw [← hi_eq, T_decode]
                 simp [OC, howner_prev_next e, he.1]
               · intro e₁ he₁ e₂ he₂ hr
-                simp only [Finset.mem_filter, Finset.mem_univ, true_and] at he₁ he₂
+                simp only [mem_filter, mem_univ, true_and] at he₁ he₂
                 apply hnext_inj
                 apply Subtype.ext
                 have hi1 : (decode σ (nextEI e₁).1).1 = i := congrArg Subtype.val he₁.2
@@ -1443,18 +1448,18 @@ private lemma cpt_eo_mod_four {m : ℕ} (hm : 0 < m) (σ : Equiv.Perm (Fin (3 * 
                 have := congrArg (fun p => T σ p.1 p.2) hd
                 simpa [T_decode] using this
               · intro r hr
-                simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hr
+                simp only [mem_filter, mem_univ, true_and] at hr
                 let eTarget : EI := ⟨T σ i r, by simp [decode_T, hi]⟩
                 let e := nextEquiv.symm eTarget
                 have hne_eq : nextEI e = eTarget := nextEquiv.apply_symm_apply eTarget
                 refine ⟨e, ?_, by simp [hne_eq, eTarget, decode_T]⟩
-                simp only [Finset.mem_filter, Finset.mem_univ, true_and]
+                simp only [mem_filter, mem_univ, true_and]
                 refine ⟨?_, Subtype.ext (by simp [vI, hne_eq, eTarget, decode_T])⟩
                 have h1 : OC (prevFin hn (nextEI e).1) = OI e := by
                   simp [OC, howner_prev_next e]
                 rw [hne_eq] at h1
                 exact h1.symm.trans hr
-            rw [hpart1, hpart2, Fin.sum_univ_three, Fin.sum_univ_three]
+            rw [hpart1, hpart2, sum_univ_three, sum_univ_three]
             unfold cycOut; omega
           rw [← hm, hi']
         · intro i hi
@@ -1464,17 +1469,17 @@ private lemma cpt_eo_mod_four {m : ℕ} (hm : 0 < m) (σ : Equiv.Perm (Fin (3 * 
             have hown := howner_step (T σ i r) hnot
             unfold cycOut
             simp only [OC, hown]
-            rcases Bool.eq_false_or_eq_true (OI (owner (prevFin hn (T σ i r)))) with h | h <;> simp [h]
+            rcases eq_false_or_eq_true (OI (owner (prevFin hn (T σ i r)))) with h | h <;> simp [h]
           exact ⟨h1 0, h1 1, h1 2⟩
     rw [hcard_eq]
     exact h4I
   rw [hempty]
-  have hsum_dvd : 4 ∣ ∑ I ∈ Finset.univ.erase (∅ : Finset (Fin m)),
+  have hsum_dvd : 4 ∣ ∑ I ∈ univ.erase (∅ : Finset (Fin m)),
       ∑ OC : Fin (3 * m) → Bool,
         if (∀ i ∈ I, cycOut hn OC (T σ i 0) + cycOut hn OC (T σ i 1) + cycOut hn OC (T σ i 2) = 3) ∧
            (∀ i ∉ I, cycOut hn OC (T σ i 0) = 1 ∧ cycOut hn OC (T σ i 1) = 1 ∧ cycOut hn OC (T σ i 2) = 1)
         then 1 else 0 :=
-    Finset.dvd_sum hnonempty
+    dvd_sum hnonempty
   obtain ⟨q, hq⟩ := hsum_dvd
   rw [hq]
   omega
@@ -1503,29 +1508,29 @@ private lemma exists_proper_three_coloring {m : ℕ} (hm : 0 < m)
       intro e; simp; ring
     simp only [poly]
     simp_rw [hterm, Fintype.prod_sum]
-    refine Finset.sum_congr rfl fun O _ => ?_
-    rw [Finset.prod_mul_distrib]
+    refine sum_congr rfl fun O _ => ?_
+    rw [prod_mul_distrib]
     congr 1
-    have hfib := Finset.prod_fiberwise_of_maps_to
-      (s := (Finset.univ : Finset E)) (t := (Finset.univ : Finset (Fin (3 * m))))
-      (g := mTail (cptU σ) (cptV hm σ) O) (fun _ _ => Finset.mem_univ _)
+    have hfib := prod_fiberwise_of_maps_to
+      (s := (univ : Finset E)) (t := (univ : Finset (Fin (3 * m))))
+      (g := mTail (cptU σ) (cptV hm σ) O) (fun _ _ => mem_univ _)
       (fun e => ((col (mTail (cptU σ) (cptV hm σ) O e) : ℕ) : ℤ))
     change (∏ e : E, ((col (mTail (cptU σ) (cptV hm σ) O e) : ℕ) : ℤ)) = _
     rw [← hfib]
-    refine Finset.prod_congr rfl fun v _ => ?_
-    have hconst : ∀ e ∈ Finset.univ.filter (fun e => mTail (cptU σ) (cptV hm σ) O e = v),
+    refine prod_congr rfl fun v _ => ?_
+    have hconst : ∀ e ∈ univ.filter (fun e => mTail (cptU σ) (cptV hm σ) O e = v),
         ((col (mTail (cptU σ) (cptV hm σ) O e) : ℕ) : ℤ) = ((col v : ℕ) : ℤ) := by
-      intro e he; rw [(Finset.mem_filter.mp he).2]
-    rw [Finset.prod_congr rfl hconst, Finset.prod_const]
+      intro e he; rw [(mem_filter.mp he).2]
+    rw [prod_congr rfl hconst, prod_const]
     rfl
   -- Apply finite difference operator
   have hfd :
       (∑ col : Fin (3 * m) → Fin 3, (∏ v : Fin (3 * m), fdWeight (col v)) * poly col) =
       (2 : ℤ) ^ (3 * m) *
-        ∑ O ∈ Finset.univ.filter (fun O : E → Bool => ∀ v, mOutDeg (cptU σ) (cptV hm σ) O v = 2),
+        ∑ O ∈ univ.filter (fun O : E → Bool => ∀ v, mOutDeg (cptU σ) (cptV hm σ) O v = 2),
           ∏ e : E, if O e = true then (-1 : ℤ) else 1 := by
-    simp_rw [hexp, Finset.mul_sum]
-    rw [Finset.sum_comm]
+    simp_rw [hexp, mul_sum]
+    rw [sum_comm]
     have hinner : ∀ O : E → Bool,
         (∑ col : Fin (3 * m) → Fin 3,
           (∏ v : Fin (3 * m), fdWeight (col v)) *
@@ -1544,28 +1549,28 @@ private lemma exists_proper_three_coloring {m : ℕ} (hm : 0 < m)
             ∑ col : Fin (3 * m) → Fin 3,
               (∏ v : Fin (3 * m), fdWeight (col v)) *
                 ∏ v : Fin (3 * m), ((col v : ℕ) : ℤ) ^ mOutDeg (cptU σ) (cptV hm σ) O v := by
-        rw [Finset.mul_sum]
-        refine Finset.sum_congr rfl fun col _ => by ring
+        rw [mul_sum]
+        refine sum_congr rfl fun col _ => by ring
       rw [hrearr]
       have hsum : ∑ v : Fin (3 * m), mOutDeg (cptU σ) (cptV hm σ) O v = 2 * (3 * m) := by
-        have h := Finset.card_eq_sum_card_fiberwise
+        have h := card_eq_sum_card_fiberwise
           (f := mTail (cptU σ) (cptV hm σ) O)
-          (s := (Finset.univ : Finset E)) (t := (Finset.univ : Finset (Fin (3 * m))))
-          (fun _ _ => Finset.mem_univ _)
-        simp only [Finset.card_univ, Fintype.card_sum, Fintype.card_prod, Fintype.card_fin] at h
-        change ∑ v : Fin (3 * m), (Finset.univ.filter fun e => mTail (cptU σ) (cptV hm σ) O e = v).card = _
+          (s := (univ : Finset E)) (t := (univ : Finset (Fin (3 * m))))
+          (fun _ _ => mem_univ _)
+        simp only [card_univ, Fintype.card_sum, Fintype.card_prod, Fintype.card_fin] at h
+        change ∑ v : Fin (3 * m), (univ.filter fun e => mTail (cptU σ) (cptV hm σ) O e = v).card = _
         omega
       rw [fd_monomial _ hsum]
       split_ifs <;> ring
     simp_rw [hinner]
-    rw [← Finset.sum_filter, ← Finset.mul_sum]
+    rw [← sum_filter, ← mul_sum]
   -- Show the signed sum over EO_D is ≡ 2 (mod 4), hence ≠ 0!
-  let EO := Finset.univ.filter fun O : E → Bool => ∀ v, mOutDeg (cptU σ) (cptV hm σ) O v = 2
-  let EO_odd := EO.filter fun O => (Finset.univ.filter fun e : E => O e = true).card % 2 = 1
+  let EO := univ.filter fun O : E → Bool => ∀ v, mOutDeg (cptU σ) (cptV hm σ) O v = 2
+  let EO_odd := EO.filter fun O => (univ.filter fun e : E => O e = true).card % 2 = 1
   have hEO_odd_even : Even EO_odd.card := by
     apply card_even_of_fixedPointFree_invol EO_odd (fun O e => !O e)
     · intro O hO
-      simp only [EO_odd, EO, Finset.mem_filter, Finset.mem_univ, true_and] at hO ⊢
+      simp only [EO_odd, EO, mem_filter, mem_univ, true_and] at hO ⊢
       refine ⟨fun v => ?_, ?_⟩
       · have hrev : mOutDeg (cptU σ) (cptV hm σ) O v +
             mOutDeg (cptU σ) (cptV hm σ) (fun e => !O e) v = 4 := by
@@ -1575,31 +1580,31 @@ private lemma exists_proper_three_coloring {m : ℕ} (hm : 0 < m)
               (if cptU σ e = v then 1 else 0) + (if cptV hm σ e = v then 1 else 0) := by
             intro e
             simp only [mTail]
-            rcases Bool.eq_false_or_eq_true (O e) with hOe | hOe <;>
+            rcases eq_false_or_eq_true (O e) with hOe | hOe <;>
               by_cases hu : cptU σ e = v <;> by_cases hv : cptV hm σ e = v <;> simp [hOe, hu, hv]
           have hsum : (∑ e : E, ((if mTail (cptU σ) (cptV hm σ) O e = v then 1 else 0) +
               (if mTail (cptU σ) (cptV hm σ) (fun e => !O e) e = v then 1 else 0))) =
               ∑ e : E, ((if cptU σ e = v then 1 else 0) + (if cptV hm σ e = v then 1 else 0)) :=
-            Finset.sum_congr rfl fun e _ => hsp e
-          rw [Finset.sum_add_distrib, Finset.sum_add_distrib] at hsum
-          simp only [← Finset.card_filter] at hsum
+            sum_congr rfl fun e _ => hsp e
+          rw [sum_add_distrib, sum_add_distrib] at hsum
+          simp only [← card_filter] at hsum
           have hd := cpt_deg hm σ v
           change mOutDeg (cptU σ) (cptV hm σ) O v +
             mOutDeg (cptU σ) (cptV hm σ) (fun e => !O e) v =
-            (Finset.univ.filter fun e => cptU σ e = v).card +
-            (Finset.univ.filter fun e => cptV hm σ e = v).card at hsum
+            (univ.filter fun e => cptU σ e = v).card +
+            (univ.filter fun e => cptV hm σ e = v).card at hsum
           omega
         have h1 : mOutDeg (cptU σ) (cptV hm σ) O v = 2 := hO.1 v
         change mOutDeg (cptU σ) (cptV hm σ) (fun e => !O e) v = 2
         omega
-      · have htot := Finset.card_filter_add_card_filter_not
-          (s := (Finset.univ : Finset E)) (p := fun e => O e = true)
-        have hEcard : (Finset.univ : Finset E).card = 6 * m := by
-          simp only [Finset.card_univ, E, Fintype.card_sum, Fintype.card_prod, Fintype.card_fin]
+      · have htot := card_filter_add_card_filter_not
+          (s := (univ : Finset E)) (p := fun e => O e = true)
+        have hEcard : (univ : Finset E).card = 6 * m := by
+          simp only [card_univ, E, Fintype.card_sum, Fintype.card_prod, Fintype.card_fin]
           omega
         rw [hEcard] at htot
-        have hnot : (Finset.univ.filter fun e : E => (!O e) = true) =
-            Finset.univ.filter fun e : E => ¬ O e = true := by
+        have hnot : (univ.filter fun e : E => (!O e) = true) =
+            univ.filter fun e : E => ¬ O e = true := by
           ext e; cases O e <;> simp
         rw [hnot]; omega
     · intro O _; funext e; simp
@@ -1611,32 +1616,32 @@ private lemma exists_proper_three_coloring {m : ℕ} (hm : 0 < m)
       (EO.card : ℤ) - 2 * (EO_odd.card : ℤ) := by
     have hprod : ∀ O : E → Bool,
         (∏ e : E, if O e = true then (-1 : ℤ) else 1) =
-        if (Finset.univ.filter fun e : E => O e = true).card % 2 = 1 then -1 else 1 := by
+        if (univ.filter fun e : E => O e = true).card % 2 = 1 then -1 else 1 := by
       intro O
       have h1 : (∏ e : E, if O e = true then (-1 : ℤ) else 1) =
-          (-1 : ℤ) ^ (Finset.univ.filter fun e : E => O e = true).card := by
-        rw [← Finset.prod_filter, Finset.prod_const]
+          (-1 : ℤ) ^ (univ.filter fun e : E => O e = true).card := by
+        rw [← prod_filter, prod_const]
       rw [h1]
-      rcases Nat.even_or_odd (Finset.univ.filter fun e : E => O e = true).card with ⟨k, hk⟩ | ⟨k, hk⟩
+      rcases Nat.even_or_odd (univ.filter fun e : E => O e = true).card with ⟨k, hk⟩ | ⟨k, hk⟩
       · rw [hk, show k + k = 2 * k by omega, if_neg (by omega), pow_mul]; norm_num
       · rw [hk, if_pos (by omega), pow_add, pow_mul]; norm_num
     simp_rw [hprod]
-    have hpart := (Finset.sum_filter_add_sum_filter_not EO
-      (fun O => (Finset.univ.filter fun e : E => O e = true).card % 2 = 1)
-      (fun O => if (Finset.univ.filter fun e : E => O e = true).card % 2 = 1 then (-1 : ℤ) else 1)).symm
+    have hpart := (sum_filter_add_sum_filter_not EO
+      (fun O => (univ.filter fun e : E => O e = true).card % 2 = 1)
+      (fun O => if (univ.filter fun e : E => O e = true).card % 2 = 1 then (-1 : ℤ) else 1)).symm
     rw [hpart]
-    have h1 : (∑ O ∈ EO_odd, if (Finset.univ.filter fun e : E => O e = true).card % 2 = 1 then (-1 : ℤ) else 1) =
+    have h1 : (∑ O ∈ EO_odd, if (univ.filter fun e : E => O e = true).card % 2 = 1 then (-1 : ℤ) else 1) =
         -(EO_odd.card : ℤ) := by
-      rw [Finset.sum_congr rfl (fun O hO => if_pos (Finset.mem_filter.mp hO).2),
-        Finset.sum_const, nsmul_eq_mul]; ring
-    have h2 : (∑ O ∈ EO.filter (fun O => ¬ (Finset.univ.filter fun e : E => O e = true).card % 2 = 1),
-        if (Finset.univ.filter fun e : E => O e = true).card % 2 = 1 then (-1 : ℤ) else 1) =
-        ((EO.filter (fun O => ¬ (Finset.univ.filter fun e : E => O e = true).card % 2 = 1)).card : ℤ) := by
-      rw [Finset.sum_congr rfl (fun O hO => if_neg (Finset.mem_filter.mp hO).2),
-        Finset.sum_const, nsmul_eq_mul]; ring
-    have hcard_add := Finset.card_filter_add_card_filter_not
-      (s := EO) (p := fun O => (Finset.univ.filter fun e : E => O e = true).card % 2 = 1)
-    change EO_odd.card + (EO.filter (fun O => ¬ (Finset.univ.filter fun e : E => O e = true).card % 2 = 1)).card =
+      rw [sum_congr rfl (fun O hO => if_pos (mem_filter.mp hO).2),
+        sum_const, nsmul_eq_mul]; ring
+    have h2 : (∑ O ∈ EO.filter (fun O => ¬ (univ.filter fun e : E => O e = true).card % 2 = 1),
+        if (univ.filter fun e : E => O e = true).card % 2 = 1 then (-1 : ℤ) else 1) =
+        ((EO.filter (fun O => ¬ (univ.filter fun e : E => O e = true).card % 2 = 1)).card : ℤ) := by
+      rw [sum_congr rfl (fun O hO => if_neg (mem_filter.mp hO).2),
+        sum_const, nsmul_eq_mul]; ring
+    have hcard_add := card_filter_add_card_filter_not
+      (s := EO) (p := fun O => (univ.filter fun e : E => O e = true).card % 2 = 1)
+    change EO_odd.card + (EO.filter (fun O => ¬ (univ.filter fun e : E => O e = true).card % 2 = 1)).card =
       EO.card at hcard_add
     rw [h1, h2]
     omega
@@ -1658,7 +1663,7 @@ private lemma exists_proper_three_coloring {m : ℕ} (hm : 0 < m)
   refine ⟨col, ?_, ?_⟩
   · intro k heq
     apply hcol
-    apply Finset.prod_eq_zero (Finset.mem_univ (Sum.inl k))
+    apply prod_eq_zero (mem_univ (Sum.inl k))
     simp [cptU, cptV, heq]
   · intro i r₁ r₂ hne heq
     apply hcol
@@ -1666,29 +1671,29 @@ private lemma exists_proper_three_coloring {m : ℕ} (hm : 0 < m)
       revert hne
       fin_cases r₁ <;> fin_cases r₂ <;> decide
     rcases hcase with rfl | rfl
-    · apply Finset.prod_eq_zero (Finset.mem_univ (Sum.inr (i, r₁)))
+    · apply prod_eq_zero (mem_univ (Sum.inr (i, r₁)))
       simp [cptU, cptV, heq]
-    · apply Finset.prod_eq_zero (Finset.mem_univ (Sum.inr (i, r₂)))
+    · apply prod_eq_zero (mem_univ (Sum.inr (i, r₂)))
       simp [cptU, cptV, heq]
 
 /-! ### Part 4: Reducing a cycle with classes of size ≥ 3 to `Fin (3 * m)` -/
 
 private def cycAdj {V : Type*} (l : List V) (x y : V) : Prop :=
-  ∃ i : Fin l.length, l[i.val] = x ∧ l[(i.val + 1) % l.length]'(Nat.mod_lt _ (Nat.zero_lt_of_lt i.isLt)) = y
+  ∃ i : Fin l.length, l[i.val] = x ∧ l[(i.val + 1) % l.length]'(mod_lt _ (Nat.zero_lt_of_lt i.isLt)) = y
 
 private lemma cycAdj_filter {V : Type*} (l : List V) (p : V → Bool) {x y : V}
     (hne : x ≠ y) (hxy : cycAdj l x y) (hx : p x = true) (hy : p y = true) :
     cycAdj (l.filter p) x y := by
   obtain ⟨⟨i, hi⟩, hxi, hyi⟩ := hxy
   by_cases hlt : i + 1 < l.length
-  · simp only [Nat.mod_eq_of_lt hlt] at hyi
+  · simp only [mod_eq_of_lt hlt] at hyi
     have hl : l = l.take i ++ [x, y] ++ l.drop (i + 2) := by
       have h1 := (List.take_append_drop i l).symm
       have hdrop : l.drop i = x :: y :: l.drop (i + 2) := by
         rw [← hxi, ← hyi]
         rw [List.drop_eq_getElem_cons hi, List.drop_eq_getElem_cons hlt]
       rw [hdrop] at h1
-      simpa [List.append_assoc] using h1
+      simpa [append_assoc] using h1
     have hflt : l.filter p = (l.take i).filter p ++ [x, y] ++ (l.drop (i + 2)).filter p := by
       conv_lhs => rw [hl]
       simp [List.filter_append, hx, hy]
@@ -1697,12 +1702,12 @@ private lemma cycAdj_filter {V : Type*} (l : List V) (p : V → Bool) {x y : V}
     have hj2 : j + 1 < (l.filter p).length := by rw [hflt]; simp [j]
     refine ⟨⟨j, hj1⟩, ?_, ?_⟩
     · simp only [hflt, j]
-      simp [List.append_assoc]
-    · simp only [Nat.mod_eq_of_lt hj2]
+      simp [append_assoc]
+    · simp only [mod_eq_of_lt hj2]
       simp only [hflt, j]
-      simp [List.append_assoc]
+      simp [append_assoc]
   · have hi_last : i + 1 = l.length := by omega
-    simp only [hi_last, Nat.mod_self] at hyi
+    simp only [hi_last, mod_self] at hyi
     have hlen2 : 2 ≤ l.length := by
       by_contra hlt2
       have hi0 : i = 0 := by omega
@@ -1732,8 +1737,8 @@ private lemma cycAdj_filter {V : Type*} (l : List V) (p : V → Bool) {x y : V}
       simp
     · have hjmod : (j + 1) % (l.filter p).length = 0 := by
         have : j + 1 = (l.filter p).length := by omega
-        rw [this, Nat.mod_self]
-      have h0 : (l.filter p)[(j + 1) % (l.filter p).length]'(Nat.mod_lt _ (by omega)) =
+        rw [this, mod_self]
+      have h0 : (l.filter p)[(j + 1) % (l.filter p).length]'(mod_lt _ (by omega)) =
           (l.filter p)[0]'(by omega) := by
         congr 1
       rw [h0]
@@ -1795,8 +1800,8 @@ private lemma cycle_adj_imp_cycAdj_tail {V : Type*} {G : SimpleGraph V} {u : V}
       refine ⟨⟨c.support.tail.length - 1, by omega⟩, ?_, ?_⟩
       · rw [← List.getLast_eq_getElem hne_tail, hlast]
       · have hmod : (c.support.tail.length - 1 + 1) % c.support.tail.length = 0 := by
-          rw [Nat.sub_add_cancel hlen, Nat.mod_self]
-        have h0 : c.support.tail[(c.support.tail.length - 1 + 1) % c.support.tail.length]'(Nat.mod_lt _ (by omega)) =
+          rw [Nat.sub_add_cancel hlen, mod_self]
+        have h0 : c.support.tail[(c.support.tail.length - 1 + 1) % c.support.tail.length]'(mod_lt _ (by omega)) =
             c.support.tail[0]'(by omega) := by congr 1
         rw [h0]
         simp [htail]
@@ -1807,8 +1812,8 @@ private lemma cycle_adj_imp_cycAdj_tail {V : Type*} {G : SimpleGraph V} {u : V}
       have hj1 : l₁'.length < c.support.tail.length := by rw [htail]; simp
       have hj2 : l₁'.length + 1 < c.support.tail.length := by rw [htail]; simp
       refine ⟨⟨l₁'.length, hj1⟩, ?_, ?_⟩
-      · simp [htail, List.append_assoc]
-      · simp only [Nat.mod_eq_of_lt hj2]; simp [htail, List.append_assoc]
+      · simp [htail, append_assoc]
+      · simp only [mod_eq_of_lt hj2]; simp [htail, append_assoc]
   rcases hl with hl | hl
   · exact Or.inl (hpair x y hl)
   · exact Or.inr (hpair y x hl)
@@ -1824,51 +1829,51 @@ theorem OMA.solution : OMA.R_opg_chords_of_longest_cycles_R2_H2_R1_H1_R1.H1 := b
   have hL_nodup : L.Nodup := hc.support_nodup
   have hL_finset : L.toFinset = c.support.toFinset := by
     ext x
-    simp only [List.mem_toFinset, L]
+    simp only [mem_toFinset, L]
     rw [← c.cons_tail_support, List.mem_cons]
     exact ⟨Or.inr, fun h => h.elim (fun h => h ▸ c.end_mem_tail_support hc.not_nil) id⟩
   -- Distinct class labels appearing on the cycle
   let C : Finset ι := c.support.toFinset.image cls
   let m : ℕ := C.card
   have hm : 0 < m :=
-    Finset.card_pos.mpr ⟨cls u, Finset.mem_image_of_mem cls (List.mem_toFinset.mpr c.start_mem_support)⟩
+    card_pos.mpr ⟨cls u, mem_image_of_mem cls (mem_toFinset.mpr c.start_mem_support)⟩
   let eC : Fin m ≃ C := (Fintype.equivFinOfCardEq (by simp [m])).symm
   -- For each class i : Fin m, pick a 3-element subset of vertices in that class
   have h3sub : ∀ i : Fin m, ∃ S : Finset V,
       S ⊆ c.support.toFinset.filter (fun y => cls y = (eC i).1) ∧ S.card = 3 := by
     intro i
-    obtain ⟨x, hx, hxi⟩ := Finset.mem_image.mp (eC i).2
-    have hge := hcls x (List.mem_toFinset.mp hx)
+    obtain ⟨x, hx, hxi⟩ := mem_image.mp (eC i).2
+    have hge := hcls x (mem_toFinset.mp hx)
     rw [hxi] at hge
-    exact Finset.exists_subset_card_eq hge
+    exact exists_subset_card_eq hge
   choose sub hsub_le hsub_card using h3sub
   -- Pick a bijection Fin 3 ≃ sub i for each i
   let eSub : ∀ i : Fin m, Fin 3 ≃ sub i := fun i =>
     (Fintype.equivFinOfCardEq (by simp [hsub_card i])).symm
-  let U : Finset V := Finset.univ.biUnion sub
+  let U : Finset V := univ.biUnion sub
   have hsub_disj : Pairwise fun i j : Fin m => Disjoint (sub i) (sub j) := by
     intro i j hij
     rw [Finset.disjoint_left]
     intro x hxi hxj
-    have c1 := (Finset.mem_filter.mp (hsub_le i hxi)).2
-    have c2 := (Finset.mem_filter.mp (hsub_le j hxj)).2
+    have c1 := (mem_filter.mp (hsub_le i hxi)).2
+    have c2 := (mem_filter.mp (hsub_le j hxj)).2
     exact hij (eC.injective (Subtype.ext (c1.symm.trans c2)))
   have hU_card : U.card = 3 * m := by
-    rw [Finset.card_biUnion (fun i _ j _ hij => hsub_disj hij)]
+    rw [card_biUnion (fun i _ j _ hij => hsub_disj hij)]
     simp [hsub_card]
     ring
   have hU_sub : U ⊆ L.toFinset := by
     intro x hx
     rw [hL_finset]
-    obtain ⟨i, _, hxi⟩ := Finset.mem_biUnion.mp hx
-    exact (Finset.mem_filter.mp (hsub_le i hxi)).1
+    obtain ⟨i, _, hxi⟩ := mem_biUnion.mp hx
+    exact (mem_filter.mp (hsub_le i hxi)).1
   -- Filter L to U: L' is Nodup, has length 3*m, and preserves cyclic adjacency
   let L' : List V := L.filter (fun x => decide (x ∈ U))
   have hL'_nodup : L'.Nodup := hL_nodup.filter _
   have hL'_finset : L'.toFinset = U := by
     ext x
-    simp only [L', List.mem_toFinset, List.mem_filter, decide_eq_true_eq]
-    exact ⟨fun h => h.2, fun hx => ⟨List.mem_toFinset.mp (hU_sub hx), hx⟩⟩
+    simp only [L', mem_toFinset, List.mem_filter, decide_eq_true_eq]
+    exact ⟨fun h => h.2, fun hx => ⟨mem_toFinset.mp (hU_sub hx), hx⟩⟩
   have hL'_len : L'.length = 3 * m := by
     rw [← List.toFinset_card_of_nodup hL'_nodup, hL'_finset, hU_card]
   -- Index L' by Fin (3*m)
@@ -1879,22 +1884,22 @@ theorem OMA.solution : OMA.R_opg_chords_of_longest_cycles_R2_H2_R1_H1_R1.H1 := b
     exact Fin.ext this
   have hvert_mem : ∀ k : Fin (3 * m), vert k ∈ U := by
     intro k
-    rw [← hL'_finset, List.mem_toFinset]
+    rw [← hL'_finset, mem_toFinset]
     exact List.getElem_mem _
   have hvert_surj : ∀ x ∈ U, ∃ k : Fin (3 * m), vert k = x := by
     intro x hx
-    rw [← hL'_finset, List.mem_toFinset] at hx
+    rw [← hL'_finset, mem_toFinset] at hx
     obtain ⟨j, hj, rfl⟩ := List.getElem_of_mem hx
     exact ⟨⟨j, by omega⟩, rfl⟩
   -- Build permutation σ : Perm (Fin (3*m)) mapping triEquiv m (i, r) to the index of (eSub i r).1
   let fPos : Fin (3 * m) → Fin (3 * m) := fun t =>
     let p := (triEquiv m).symm t
     Classical.choose (hvert_surj (eSub p.1 p.2).1
-      (Finset.mem_biUnion.mpr ⟨p.1, Finset.mem_univ _, (eSub p.1 p.2).2⟩))
+      (mem_biUnion.mpr ⟨p.1, mem_univ _, (eSub p.1 p.2).2⟩))
   have hfPos_spec : ∀ t : Fin (3 * m),
       vert (fPos t) = (eSub ((triEquiv m).symm t).1 ((triEquiv m).symm t).2).1 :=
     fun t => Classical.choose_spec (hvert_surj (eSub ((triEquiv m).symm t).1 ((triEquiv m).symm t).2).1
-      (Finset.mem_biUnion.mpr ⟨((triEquiv m).symm t).1, Finset.mem_univ _,
+      (mem_biUnion.mpr ⟨((triEquiv m).symm t).1, mem_univ _,
         (eSub ((triEquiv m).symm t).1 ((triEquiv m).symm t).2).2⟩))
   have hfPos_inj : Function.Injective fPos := by
     intro t₁ t₂ h
@@ -1926,15 +1931,15 @@ theorem OMA.solution : OMA.R_opg_chords_of_longest_cycles_R2_H2_R1_H1_R1.H1 := b
   -- Obtain a proper 3-coloring of C_{3m} + m K_3!
   obtain ⟨col, hcol_cyc, hcol_tri⟩ := exists_proper_three_coloring hm σ
   -- Take A = {vert k | col k = 0}
-  let A : Finset V := (Finset.univ.filter fun k : Fin (3 * m) => col k = 0).image vert
+  let A : Finset V := (univ.filter fun k : Fin (3 * m) => col k = 0).image vert
   refine ⟨A, ?_, ?_, ?_⟩
   · -- 1. Every a ∈ A lies in c.support
     intro a ha
-    obtain ⟨k, _, rfl⟩ := Finset.mem_image.mp ha
-    exact List.mem_toFinset.mp (hL_finset ▸ hU_sub (hvert_mem k))
+    obtain ⟨k, _, rfl⟩ := mem_image.mp ha
+    exact mem_toFinset.mp (hL_finset ▸ hU_sub (hvert_mem k))
   · -- 2. Every x ∈ c.support has a unique representative a ∈ A with cls a = cls x
     intro x hx
-    have hxC : cls x ∈ C := Finset.mem_image_of_mem cls (List.mem_toFinset.mpr hx)
+    have hxC : cls x ∈ C := mem_image_of_mem cls (mem_toFinset.mpr hx)
     let i : Fin m := eC.symm ⟨cls x, hxC⟩
     -- On triple i, r ↦ col (T σ i r) is injective Fin 3 → Fin 3, hence surjective!
     have hinj_i : Function.Injective (fun r : Fin 3 => col (T σ i r)) := by
@@ -1945,18 +1950,18 @@ theorem OMA.solution : OMA.R_opg_chords_of_longest_cycles_R2_H2_R1_H1_R1.H1 := b
       (Finite.injective_iff_surjective).mp hinj_i
     obtain ⟨r₀, hr₀⟩ := hsurj_i 0
     refine ⟨vert (T σ i r₀), ⟨?_, ?_⟩, ?_⟩
-    · exact Finset.mem_image.mpr ⟨T σ i r₀, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hr₀⟩, rfl⟩
+    · exact mem_image.mpr ⟨T σ i r₀, mem_filter.mpr ⟨mem_univ _, hr₀⟩, rfl⟩
     · rw [hT_vert]
       have hmem := hsub_le i (eSub i r₀).2
-      have hci := (Finset.mem_filter.mp hmem).2
+      have hci := (mem_filter.mp hmem).2
       have : (eC i).1 = cls x := congrArg Subtype.val (eC.apply_symm_apply ⟨cls x, hxC⟩)
       exact hci.trans this
     · rintro a ⟨haA, hca⟩
-      obtain ⟨k, hk, rfl⟩ := Finset.mem_image.mp haA
-      have hk0 : col k = 0 := (Finset.mem_filter.mp hk).2
+      obtain ⟨k, hk, rfl⟩ := mem_image.mp haA
+      have hk0 : col k = 0 := (mem_filter.mp hk).2
       have hkd : vert k = vert (T σ (decode σ k).1 (decode σ k).2) := by rw [T_decode]
       rw [hkd, hT_vert] at hca
-      have hci := (Finset.mem_filter.mp (hsub_le (decode σ k).1 (eSub (decode σ k).1 (decode σ k).2).2)).2
+      have hci := (mem_filter.mp (hsub_le (decode σ k).1 (eSub (decode σ k).1 (decode σ k).2).2)).2
       have heq_i : (decode σ k).1 = i := by
         apply eC.injective
         apply Subtype.ext
@@ -1972,10 +1977,10 @@ theorem OMA.solution : OMA.R_opg_chords_of_longest_cycles_R2_H2_R1_H1_R1.H1 := b
       rw [hk_eq]
   · -- 3. A is independent in c.toSubgraph
     intro x y hxy hxA hyA
-    obtain ⟨kx, hkx, rfl⟩ := Finset.mem_image.mp hxA
-    obtain ⟨ky, hky, rfl⟩ := Finset.mem_image.mp hyA
-    have hkx0 : col kx = 0 := (Finset.mem_filter.mp hkx).2
-    have hky0 : col ky = 0 := (Finset.mem_filter.mp hky).2
+    obtain ⟨kx, hkx, rfl⟩ := mem_image.mp hxA
+    obtain ⟨ky, hky, rfl⟩ := mem_image.mp hyA
+    have hkx0 : col kx = 0 := (mem_filter.mp hkx).2
+    have hky0 : col ky = 0 := (mem_filter.mp hky).2
     have hne_xy : vert kx ≠ vert ky := hxy.ne
     have hcadj := cycle_adj_imp_cycAdj_tail c hc hxy
     have hfilt : cycAdj L' (vert kx) (vert ky) ∨ cycAdj L' (vert ky) (vert kx) := by
