@@ -1,7 +1,5 @@
 import OMAReductions.R_oeis_a320574_R1_H2_R1_H2_R1_H1_R1_H1_R1_H2_R1_H1_R1_H1_R1
 
-
--- Credit: @mathceo
 noncomputable section
 namespace H2SmallSwap
 
@@ -12,11 +10,6 @@ def colors {n : ℕ} (f : Fin n → Fin n) : Finset ℤ :=
 abbrev gain {n : ℕ} (f : Fin n → Fin n) (x y : Fin n) : Prop :=
   4 ≤ (colors (fun i => f (Equiv.swap x y i)) \ colors f).card
 
-def AtSize (n : ℕ) : Prop :=
-  ∀ σ : Equiv.Perm (Fin n), Fin.revPerm * σ * Fin.revPerm = σ →
-    ∃ x y : Fin n, x ≠ y ∧
-      (∀ i : Fin n, (i=x ∨ i=y) → ¬(i.rev=x ∨ i.rev=y)) ∧ gain σ x y
-
 theorem central {n : ℕ} {σ : Equiv.Perm (Fin n)}
     (h : Fin.revPerm * σ * Fin.revPerm = σ) (i : Fin n) :
     σ i.rev = (σ i).rev := by
@@ -24,18 +17,6 @@ theorem central {n : ℕ} {σ : Equiv.Perm (Fin n)}
   change (σ i.rev.rev).rev = σ i.rev at e
   rw [Fin.rev_rev] at e
   exact e.symm
-
-theorem central_mid {m : ℕ} (σ : Equiv.Perm (Fin (2*m+1)))
-    (h : Fin.revPerm*σ*Fin.revPerm=σ) (i : Fin (2*m+1)) (hi : i.val=m) :
-    σ i=i := by
-  have self : i.rev=i := by apply Fin.ext; rw [Fin.val_rev,hi]; omega
-  have eq := central h i
-  rw [self] at eq
-  have ev := congrArg Fin.val eq
-  rw [Fin.val_rev] at ev
-  apply Fin.ext
-  rw [hi]
-  omega
 
 end H2SmallSwap
 end
@@ -307,15 +288,6 @@ theorem shadow_forces {n : ℕ} {b : Partial n} {p : Equiv.Perm (Fin n)}
   apply (mem_sdiff.mp hq).2
   exact mem_image.mpr ⟨(a.val,d.val),allowed,eq.symm⟩
 
-theorem conflicting_row {n : ℕ} {b : Partial n} {p : Equiv.Perm (Fin n)}
-    (ext : Extends b p) (turn : Fin.revPerm*p*Fin.revPerm=p)
-    (r c y : Fin n) (rPair : r.rev≠r) (cPair : c.rev≠c)
-    (known : (r,y)∈b.known) (different : y≠c.rev)
-    (four : 4≤(measurements b r c \ shadow b).card) : Successful p := by
-  by_contra bad
-  have prev : p r=y := ext.correct (r,y) known
-  exact different (prev.symm.trans (shadow_forces ext turn bad r c rPair cPair four))
-
 end H2PartialCover
 end
 
@@ -394,21 +366,6 @@ def blank (n : ℕ) : Partial n where
   known := ∅
   freeRows := univ
   freeCols := univ
-
-theorem from_blank {n : ℕ} (done : Closes (blank n)) : AtSize n := by
-  intro p turn
-  apply done p turn
-  constructor
-  · simp [blank]
-  · intro i
-    right
-    simp [blank]
-
-theorem from_odd_center {m : ℕ} (i : Fin (2*m+1)) (mid : i.val=m)
-    (done : Closes (assign (blank (2*m+1)) i i)) : AtSize (2*m+1) := by
-  apply from_blank
-  intro p turn ext
-  exact done p turn (extends_assign ext turn i i (central_mid p turn i mid))
 
 end H2PartialCover
 end
@@ -751,7 +708,7 @@ theorem verifyMasks_implies {n : ℕ} (steps : Array (Step n)) (hints : Array (M
         exact H2MaskedReplay_swap_test hints idx b x y ok
 
 theorem verifyMasks_sound {n : ℕ} (steps : Array (Step n)) (hints : Array (MaskHint n))
-    (fuel : ℕ) (b : Partial n) (idx : ℕ) (ok : verifyMasks steps hints fuel b idx=true) : Closes b :=
+    (fuel : ℕ) (b : Partial n) (idx : ℕ) (ok : verifyMasks steps hints fuel b idx=true := by decide +kernel) : Closes b :=
   verify_sound steps fuel b idx (verifyMasks_implies steps hints fuel b idx ok)
 
 end H2PartialCover
@@ -760,7 +717,6 @@ end
 noncomputable section
 namespace H2PartialExample
 open H2SmallSwap H2PartialCover
-
 
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
@@ -795,7 +751,7 @@ private def H2Masked14Col0_evidence1 : Array (MaskHint 14) := #[
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
 private theorem H2Masked14Col0_closed1 : Closes (assign (assign (blank 14) 0 0) 1 1) :=
-  verifyMasks_sound H2Masked14Col0_nodes1 H2Masked14Col0_evidence1 2 (assign (assign (blank 14) 0 0) 1 1) 0 (by decide +kernel)
+  verifyMasks_sound H2Masked14Col0_nodes1 H2Masked14Col0_evidence1 2 (assign (assign (blank 14) 0 0) 1 1) 0
 
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
@@ -830,7 +786,7 @@ private def H2Masked14Col0_evidence12 : Array (MaskHint 14) := #[
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
 private theorem H2Masked14Col0_closed12 : Closes (assign (assign (blank 14) 0 0) 1 2) :=
-  verifyMasks_sound H2Masked14Col0_nodes12 H2Masked14Col0_evidence12 2 (assign (assign (blank 14) 0 0) 1 2) 0 (by decide +kernel)
+  verifyMasks_sound H2Masked14Col0_nodes12 H2Masked14Col0_evidence12 2 (assign (assign (blank 14) 0 0) 1 2) 0
 
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
@@ -845,7 +801,7 @@ private def H2Masked14Col0_evidence24 : Array (MaskHint 14) := #[
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
 private theorem H2Masked14Col0_closed24 : Closes (assign (assign (assign (blank 14) 0 0) 1 3) 2 1) :=
-  verifyMasks_sound H2Masked14Col0_nodes24 H2Masked14Col0_evidence24 1 (assign (assign (assign (blank 14) 0 0) 1 3) 2 1) 0 (by decide +kernel)
+  verifyMasks_sound H2Masked14Col0_nodes24 H2Masked14Col0_evidence24 1 (assign (assign (assign (blank 14) 0 0) 1 3) 2 1) 0
 
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
@@ -860,7 +816,7 @@ private def H2Masked14Col0_evidence25 : Array (MaskHint 14) := #[
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
 private theorem H2Masked14Col0_closed25 : Closes (assign (assign (assign (blank 14) 0 0) 1 3) 3 1) :=
-  verifyMasks_sound H2Masked14Col0_nodes25 H2Masked14Col0_evidence25 1 (assign (assign (assign (blank 14) 0 0) 1 3) 3 1) 0 (by decide +kernel)
+  verifyMasks_sound H2Masked14Col0_nodes25 H2Masked14Col0_evidence25 1 (assign (assign (assign (blank 14) 0 0) 1 3) 3 1) 0
 
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
@@ -875,7 +831,7 @@ private def H2Masked14Col0_evidence26 : Array (MaskHint 14) := #[
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
 private theorem H2Masked14Col0_closed26 : Closes (assign (assign (assign (blank 14) 0 0) 1 3) 4 1) :=
-  verifyMasks_sound H2Masked14Col0_nodes26 H2Masked14Col0_evidence26 1 (assign (assign (assign (blank 14) 0 0) 1 3) 4 1) 0 (by decide +kernel)
+  verifyMasks_sound H2Masked14Col0_nodes26 H2Masked14Col0_evidence26 1 (assign (assign (assign (blank 14) 0 0) 1 3) 4 1) 0
 
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
@@ -890,7 +846,7 @@ private def H2Masked14Col0_evidence27 : Array (MaskHint 14) := #[
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
 private theorem H2Masked14Col0_closed27 : Closes (assign (assign (assign (blank 14) 0 0) 1 3) 5 1) :=
-  verifyMasks_sound H2Masked14Col0_nodes27 H2Masked14Col0_evidence27 1 (assign (assign (assign (blank 14) 0 0) 1 3) 5 1) 0 (by decide +kernel)
+  verifyMasks_sound H2Masked14Col0_nodes27 H2Masked14Col0_evidence27 1 (assign (assign (assign (blank 14) 0 0) 1 3) 5 1) 0
 
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
@@ -921,7 +877,7 @@ private def H2Masked14Col0_evidence28 : Array (MaskHint 14) := #[
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
 private theorem H2Masked14Col0_closed28 : Closes (assign (assign (assign (blank 14) 0 0) 1 3) 6 1) :=
-  verifyMasks_sound H2Masked14Col0_nodes28 H2Masked14Col0_evidence28 2 (assign (assign (assign (blank 14) 0 0) 1 3) 6 1) 0 (by decide +kernel)
+  verifyMasks_sound H2Masked14Col0_nodes28 H2Masked14Col0_evidence28 2 (assign (assign (assign (blank 14) 0 0) 1 3) 6 1) 0
 
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
@@ -936,7 +892,7 @@ private def H2Masked14Col0_evidence37 : Array (MaskHint 14) := #[
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
 private theorem H2Masked14Col0_closed37 : Closes (assign (assign (assign (blank 14) 0 0) 1 3) 7 1) :=
-  verifyMasks_sound H2Masked14Col0_nodes37 H2Masked14Col0_evidence37 1 (assign (assign (assign (blank 14) 0 0) 1 3) 7 1) 0 (by decide +kernel)
+  verifyMasks_sound H2Masked14Col0_nodes37 H2Masked14Col0_evidence37 1 (assign (assign (assign (blank 14) 0 0) 1 3) 7 1) 0
 
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
@@ -951,7 +907,7 @@ private def H2Masked14Col0_evidence38 : Array (MaskHint 14) := #[
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
 private theorem H2Masked14Col0_closed38 : Closes (assign (assign (assign (blank 14) 0 0) 1 3) 8 1) :=
-  verifyMasks_sound H2Masked14Col0_nodes38 H2Masked14Col0_evidence38 1 (assign (assign (assign (blank 14) 0 0) 1 3) 8 1) 0 (by decide +kernel)
+  verifyMasks_sound H2Masked14Col0_nodes38 H2Masked14Col0_evidence38 1 (assign (assign (assign (blank 14) 0 0) 1 3) 8 1) 0
 
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
@@ -966,7 +922,7 @@ private def H2Masked14Col0_evidence39 : Array (MaskHint 14) := #[
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
 private theorem H2Masked14Col0_closed39 : Closes (assign (assign (assign (blank 14) 0 0) 1 3) 9 1) :=
-  verifyMasks_sound H2Masked14Col0_nodes39 H2Masked14Col0_evidence39 1 (assign (assign (assign (blank 14) 0 0) 1 3) 9 1) 0 (by decide +kernel)
+  verifyMasks_sound H2Masked14Col0_nodes39 H2Masked14Col0_evidence39 1 (assign (assign (assign (blank 14) 0 0) 1 3) 9 1) 0
 
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
@@ -981,7 +937,7 @@ private def H2Masked14Col0_evidence40 : Array (MaskHint 14) := #[
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
 private theorem H2Masked14Col0_closed40 : Closes (assign (assign (assign (blank 14) 0 0) 1 3) 10 1) :=
-  verifyMasks_sound H2Masked14Col0_nodes40 H2Masked14Col0_evidence40 1 (assign (assign (assign (blank 14) 0 0) 1 3) 10 1) 0 (by decide +kernel)
+  verifyMasks_sound H2Masked14Col0_nodes40 H2Masked14Col0_evidence40 1 (assign (assign (assign (blank 14) 0 0) 1 3) 10 1) 0
 
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
@@ -1012,7 +968,7 @@ private def H2Masked14Col0_evidence41 : Array (MaskHint 14) := #[
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
 private theorem H2Masked14Col0_closed41 : Closes (assign (assign (assign (blank 14) 0 0) 1 3) 11 1) :=
-  verifyMasks_sound H2Masked14Col0_nodes41 H2Masked14Col0_evidence41 2 (assign (assign (assign (blank 14) 0 0) 1 3) 11 1) 0 (by decide +kernel)
+  verifyMasks_sound H2Masked14Col0_nodes41 H2Masked14Col0_evidence41 2 (assign (assign (assign (blank 14) 0 0) 1 3) 11 1) 0
 
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
@@ -1045,7 +1001,7 @@ private def H2Masked14Col0_evidence51 : Array (MaskHint 14) := #[
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
 private theorem H2Masked14Col0_closed51 : Closes (assign (assign (assign (blank 14) 0 0) 1 4) 2 1) :=
-  verifyMasks_sound H2Masked14Col0_nodes51 H2Masked14Col0_evidence51 1 (assign (assign (assign (blank 14) 0 0) 1 4) 2 1) 0 (by decide +kernel)
+  verifyMasks_sound H2Masked14Col0_nodes51 H2Masked14Col0_evidence51 1 (assign (assign (assign (blank 14) 0 0) 1 4) 2 1) 0
 
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
@@ -1060,7 +1016,7 @@ private def H2Masked14Col0_evidence52 : Array (MaskHint 14) := #[
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
 private theorem H2Masked14Col0_closed52 : Closes (assign (assign (assign (blank 14) 0 0) 1 4) 3 1) :=
-  verifyMasks_sound H2Masked14Col0_nodes52 H2Masked14Col0_evidence52 1 (assign (assign (assign (blank 14) 0 0) 1 4) 3 1) 0 (by decide +kernel)
+  verifyMasks_sound H2Masked14Col0_nodes52 H2Masked14Col0_evidence52 1 (assign (assign (assign (blank 14) 0 0) 1 4) 3 1) 0
 
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
@@ -1075,7 +1031,7 @@ private def H2Masked14Col0_evidence53 : Array (MaskHint 14) := #[
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
 private theorem H2Masked14Col0_closed53 : Closes (assign (assign (assign (blank 14) 0 0) 1 4) 4 1) :=
-  verifyMasks_sound H2Masked14Col0_nodes53 H2Masked14Col0_evidence53 1 (assign (assign (assign (blank 14) 0 0) 1 4) 4 1) 0 (by decide +kernel)
+  verifyMasks_sound H2Masked14Col0_nodes53 H2Masked14Col0_evidence53 1 (assign (assign (assign (blank 14) 0 0) 1 4) 4 1) 0
 
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
@@ -1090,7 +1046,7 @@ private def H2Masked14Col0_evidence54 : Array (MaskHint 14) := #[
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
 private theorem H2Masked14Col0_closed54 : Closes (assign (assign (assign (blank 14) 0 0) 1 4) 5 1) :=
-  verifyMasks_sound H2Masked14Col0_nodes54 H2Masked14Col0_evidence54 1 (assign (assign (assign (blank 14) 0 0) 1 4) 5 1) 0 (by decide +kernel)
+  verifyMasks_sound H2Masked14Col0_nodes54 H2Masked14Col0_evidence54 1 (assign (assign (assign (blank 14) 0 0) 1 4) 5 1) 0
 
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
@@ -1105,7 +1061,7 @@ private def H2Masked14Col0_evidence55 : Array (MaskHint 14) := #[
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
 private theorem H2Masked14Col0_closed55 : Closes (assign (assign (assign (blank 14) 0 0) 1 4) 6 1) :=
-  verifyMasks_sound H2Masked14Col0_nodes55 H2Masked14Col0_evidence55 1 (assign (assign (assign (blank 14) 0 0) 1 4) 6 1) 0 (by decide +kernel)
+  verifyMasks_sound H2Masked14Col0_nodes55 H2Masked14Col0_evidence55 1 (assign (assign (assign (blank 14) 0 0) 1 4) 6 1) 0
 
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
@@ -1136,7 +1092,7 @@ private def H2Masked14Col0_evidence56 : Array (MaskHint 14) := #[
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
 private theorem H2Masked14Col0_closed56 : Closes (assign (assign (assign (blank 14) 0 0) 1 4) 7 1) :=
-  verifyMasks_sound H2Masked14Col0_nodes56 H2Masked14Col0_evidence56 2 (assign (assign (assign (blank 14) 0 0) 1 4) 7 1) 0 (by decide +kernel)
+  verifyMasks_sound H2Masked14Col0_nodes56 H2Masked14Col0_evidence56 2 (assign (assign (assign (blank 14) 0 0) 1 4) 7 1) 0
 
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
@@ -1151,7 +1107,7 @@ private def H2Masked14Col0_evidence65 : Array (MaskHint 14) := #[
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
 private theorem H2Masked14Col0_closed65 : Closes (assign (assign (assign (blank 14) 0 0) 1 4) 8 1) :=
-  verifyMasks_sound H2Masked14Col0_nodes65 H2Masked14Col0_evidence65 1 (assign (assign (assign (blank 14) 0 0) 1 4) 8 1) 0 (by decide +kernel)
+  verifyMasks_sound H2Masked14Col0_nodes65 H2Masked14Col0_evidence65 1 (assign (assign (assign (blank 14) 0 0) 1 4) 8 1) 0
 
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
@@ -1166,7 +1122,7 @@ private def H2Masked14Col0_evidence66 : Array (MaskHint 14) := #[
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
 private theorem H2Masked14Col0_closed66 : Closes (assign (assign (assign (blank 14) 0 0) 1 4) 9 1) :=
-  verifyMasks_sound H2Masked14Col0_nodes66 H2Masked14Col0_evidence66 1 (assign (assign (assign (blank 14) 0 0) 1 4) 9 1) 0 (by decide +kernel)
+  verifyMasks_sound H2Masked14Col0_nodes66 H2Masked14Col0_evidence66 1 (assign (assign (assign (blank 14) 0 0) 1 4) 9 1) 0
 
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
@@ -1181,7 +1137,7 @@ private def H2Masked14Col0_evidence67 : Array (MaskHint 14) := #[
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
 private theorem H2Masked14Col0_closed67 : Closes (assign (assign (assign (blank 14) 0 0) 1 4) 10 1) :=
-  verifyMasks_sound H2Masked14Col0_nodes67 H2Masked14Col0_evidence67 1 (assign (assign (assign (blank 14) 0 0) 1 4) 10 1) 0 (by decide +kernel)
+  verifyMasks_sound H2Masked14Col0_nodes67 H2Masked14Col0_evidence67 1 (assign (assign (assign (blank 14) 0 0) 1 4) 10 1) 0
 
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
@@ -1212,7 +1168,7 @@ private def H2Masked14Col0_evidence68 : Array (MaskHint 14) := #[
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
 private theorem H2Masked14Col0_closed68 : Closes (assign (assign (assign (blank 14) 0 0) 1 4) 11 1) :=
-  verifyMasks_sound H2Masked14Col0_nodes68 H2Masked14Col0_evidence68 2 (assign (assign (assign (blank 14) 0 0) 1 4) 11 1) 0 (by decide +kernel)
+  verifyMasks_sound H2Masked14Col0_nodes68 H2Masked14Col0_evidence68 2 (assign (assign (assign (blank 14) 0 0) 1 4) 11 1) 0
 
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
@@ -1245,7 +1201,7 @@ private def H2Masked14Col0_evidence78 : Array (MaskHint 14) := #[
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
 private theorem H2Masked14Col0_closed78 : Closes (assign (assign (assign (blank 14) 0 0) 1 5) 2 1) :=
-  verifyMasks_sound H2Masked14Col0_nodes78 H2Masked14Col0_evidence78 1 (assign (assign (assign (blank 14) 0 0) 1 5) 2 1) 0 (by decide +kernel)
+  verifyMasks_sound H2Masked14Col0_nodes78 H2Masked14Col0_evidence78 1 (assign (assign (assign (blank 14) 0 0) 1 5) 2 1) 0
 
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
@@ -1260,7 +1216,7 @@ private def H2Masked14Col0_evidence79 : Array (MaskHint 14) := #[
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
 private theorem H2Masked14Col0_closed79 : Closes (assign (assign (assign (blank 14) 0 0) 1 5) 3 1) :=
-  verifyMasks_sound H2Masked14Col0_nodes79 H2Masked14Col0_evidence79 1 (assign (assign (assign (blank 14) 0 0) 1 5) 3 1) 0 (by decide +kernel)
+  verifyMasks_sound H2Masked14Col0_nodes79 H2Masked14Col0_evidence79 1 (assign (assign (assign (blank 14) 0 0) 1 5) 3 1) 0
 
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
@@ -1275,7 +1231,7 @@ private def H2Masked14Col0_evidence80 : Array (MaskHint 14) := #[
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
 private theorem H2Masked14Col0_closed80 : Closes (assign (assign (assign (blank 14) 0 0) 1 5) 4 1) :=
-  verifyMasks_sound H2Masked14Col0_nodes80 H2Masked14Col0_evidence80 1 (assign (assign (assign (blank 14) 0 0) 1 5) 4 1) 0 (by decide +kernel)
+  verifyMasks_sound H2Masked14Col0_nodes80 H2Masked14Col0_evidence80 1 (assign (assign (assign (blank 14) 0 0) 1 5) 4 1) 0
 
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
@@ -1290,7 +1246,7 @@ private def H2Masked14Col0_evidence81 : Array (MaskHint 14) := #[
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
 private theorem H2Masked14Col0_closed81 : Closes (assign (assign (assign (blank 14) 0 0) 1 5) 5 1) :=
-  verifyMasks_sound H2Masked14Col0_nodes81 H2Masked14Col0_evidence81 1 (assign (assign (assign (blank 14) 0 0) 1 5) 5 1) 0 (by decide +kernel)
+  verifyMasks_sound H2Masked14Col0_nodes81 H2Masked14Col0_evidence81 1 (assign (assign (assign (blank 14) 0 0) 1 5) 5 1) 0
 
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
@@ -1305,7 +1261,7 @@ private def H2Masked14Col0_evidence82 : Array (MaskHint 14) := #[
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
 private theorem H2Masked14Col0_closed82 : Closes (assign (assign (assign (blank 14) 0 0) 1 5) 6 1) :=
-  verifyMasks_sound H2Masked14Col0_nodes82 H2Masked14Col0_evidence82 1 (assign (assign (assign (blank 14) 0 0) 1 5) 6 1) 0 (by decide +kernel)
+  verifyMasks_sound H2Masked14Col0_nodes82 H2Masked14Col0_evidence82 1 (assign (assign (assign (blank 14) 0 0) 1 5) 6 1) 0
 
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
@@ -1320,7 +1276,7 @@ private def H2Masked14Col0_evidence83 : Array (MaskHint 14) := #[
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
 private theorem H2Masked14Col0_closed83 : Closes (assign (assign (assign (blank 14) 0 0) 1 5) 7 1) :=
-  verifyMasks_sound H2Masked14Col0_nodes83 H2Masked14Col0_evidence83 1 (assign (assign (assign (blank 14) 0 0) 1 5) 7 1) 0 (by decide +kernel)
+  verifyMasks_sound H2Masked14Col0_nodes83 H2Masked14Col0_evidence83 1 (assign (assign (assign (blank 14) 0 0) 1 5) 7 1) 0
 
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
@@ -1335,7 +1291,7 @@ private def H2Masked14Col0_evidence84 : Array (MaskHint 14) := #[
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
 private theorem H2Masked14Col0_closed84 : Closes (assign (assign (assign (blank 14) 0 0) 1 5) 8 1) :=
-  verifyMasks_sound H2Masked14Col0_nodes84 H2Masked14Col0_evidence84 1 (assign (assign (assign (blank 14) 0 0) 1 5) 8 1) 0 (by decide +kernel)
+  verifyMasks_sound H2Masked14Col0_nodes84 H2Masked14Col0_evidence84 1 (assign (assign (assign (blank 14) 0 0) 1 5) 8 1) 0
 
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
@@ -1366,7 +1322,7 @@ private def H2Masked14Col0_evidence85 : Array (MaskHint 14) := #[
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
 private theorem H2Masked14Col0_closed85 : Closes (assign (assign (assign (blank 14) 0 0) 1 5) 9 1) :=
-  verifyMasks_sound H2Masked14Col0_nodes85 H2Masked14Col0_evidence85 2 (assign (assign (assign (blank 14) 0 0) 1 5) 9 1) 0 (by decide +kernel)
+  verifyMasks_sound H2Masked14Col0_nodes85 H2Masked14Col0_evidence85 2 (assign (assign (assign (blank 14) 0 0) 1 5) 9 1) 0
 
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
@@ -1397,7 +1353,7 @@ private def H2Masked14Col0_evidence94 : Array (MaskHint 14) := #[
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
 private theorem H2Masked14Col0_closed94 : Closes (assign (assign (assign (blank 14) 0 0) 1 5) 10 1) :=
-  verifyMasks_sound H2Masked14Col0_nodes94 H2Masked14Col0_evidence94 2 (assign (assign (assign (blank 14) 0 0) 1 5) 10 1) 0 (by decide +kernel)
+  verifyMasks_sound H2Masked14Col0_nodes94 H2Masked14Col0_evidence94 2 (assign (assign (assign (blank 14) 0 0) 1 5) 10 1) 0
 
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
@@ -1412,7 +1368,7 @@ private def H2Masked14Col0_evidence103 : Array (MaskHint 14) := #[
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
 private theorem H2Masked14Col0_closed103 : Closes (assign (assign (assign (blank 14) 0 0) 1 5) 11 1) :=
-  verifyMasks_sound H2Masked14Col0_nodes103 H2Masked14Col0_evidence103 1 (assign (assign (assign (blank 14) 0 0) 1 5) 11 1) 0 (by decide +kernel)
+  verifyMasks_sound H2Masked14Col0_nodes103 H2Masked14Col0_evidence103 1 (assign (assign (assign (blank 14) 0 0) 1 5) 11 1) 0
 
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
@@ -1445,7 +1401,7 @@ private def H2Masked14Col0_evidence105 : Array (MaskHint 14) := #[
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
 private theorem H2Masked14Col0_closed105 : Closes (assign (assign (assign (blank 14) 0 0) 1 6) 2 1) :=
-  verifyMasks_sound H2Masked14Col0_nodes105 H2Masked14Col0_evidence105 1 (assign (assign (assign (blank 14) 0 0) 1 6) 2 1) 0 (by decide +kernel)
+  verifyMasks_sound H2Masked14Col0_nodes105 H2Masked14Col0_evidence105 1 (assign (assign (assign (blank 14) 0 0) 1 6) 2 1) 0
 
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
@@ -1476,7 +1432,7 @@ private def H2Masked14Col0_evidence106 : Array (MaskHint 14) := #[
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
 private theorem H2Masked14Col0_closed106 : Closes (assign (assign (assign (blank 14) 0 0) 1 6) 3 1) :=
-  verifyMasks_sound H2Masked14Col0_nodes106 H2Masked14Col0_evidence106 2 (assign (assign (assign (blank 14) 0 0) 1 6) 3 1) 0 (by decide +kernel)
+  verifyMasks_sound H2Masked14Col0_nodes106 H2Masked14Col0_evidence106 2 (assign (assign (assign (blank 14) 0 0) 1 6) 3 1) 0
 
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
@@ -1491,7 +1447,7 @@ private def H2Masked14Col0_evidence115 : Array (MaskHint 14) := #[
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
 private theorem H2Masked14Col0_closed115 : Closes (assign (assign (assign (blank 14) 0 0) 1 6) 4 1) :=
-  verifyMasks_sound H2Masked14Col0_nodes115 H2Masked14Col0_evidence115 1 (assign (assign (assign (blank 14) 0 0) 1 6) 4 1) 0 (by decide +kernel)
+  verifyMasks_sound H2Masked14Col0_nodes115 H2Masked14Col0_evidence115 1 (assign (assign (assign (blank 14) 0 0) 1 6) 4 1) 0
 
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
@@ -1506,7 +1462,7 @@ private def H2Masked14Col0_evidence116 : Array (MaskHint 14) := #[
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
 private theorem H2Masked14Col0_closed116 : Closes (assign (assign (assign (blank 14) 0 0) 1 6) 5 1) :=
-  verifyMasks_sound H2Masked14Col0_nodes116 H2Masked14Col0_evidence116 1 (assign (assign (assign (blank 14) 0 0) 1 6) 5 1) 0 (by decide +kernel)
+  verifyMasks_sound H2Masked14Col0_nodes116 H2Masked14Col0_evidence116 1 (assign (assign (assign (blank 14) 0 0) 1 6) 5 1) 0
 
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
@@ -1521,7 +1477,7 @@ private def H2Masked14Col0_evidence117 : Array (MaskHint 14) := #[
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
 private theorem H2Masked14Col0_closed117 : Closes (assign (assign (assign (blank 14) 0 0) 1 6) 6 1) :=
-  verifyMasks_sound H2Masked14Col0_nodes117 H2Masked14Col0_evidence117 1 (assign (assign (assign (blank 14) 0 0) 1 6) 6 1) 0 (by decide +kernel)
+  verifyMasks_sound H2Masked14Col0_nodes117 H2Masked14Col0_evidence117 1 (assign (assign (assign (blank 14) 0 0) 1 6) 6 1) 0
 
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
@@ -1536,7 +1492,7 @@ private def H2Masked14Col0_evidence118 : Array (MaskHint 14) := #[
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
 private theorem H2Masked14Col0_closed118 : Closes (assign (assign (assign (blank 14) 0 0) 1 6) 7 1) :=
-  verifyMasks_sound H2Masked14Col0_nodes118 H2Masked14Col0_evidence118 1 (assign (assign (assign (blank 14) 0 0) 1 6) 7 1) 0 (by decide +kernel)
+  verifyMasks_sound H2Masked14Col0_nodes118 H2Masked14Col0_evidence118 1 (assign (assign (assign (blank 14) 0 0) 1 6) 7 1) 0
 
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
@@ -1551,7 +1507,7 @@ private def H2Masked14Col0_evidence119 : Array (MaskHint 14) := #[
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
 private theorem H2Masked14Col0_closed119 : Closes (assign (assign (assign (blank 14) 0 0) 1 6) 8 1) :=
-  verifyMasks_sound H2Masked14Col0_nodes119 H2Masked14Col0_evidence119 1 (assign (assign (assign (blank 14) 0 0) 1 6) 8 1) 0 (by decide +kernel)
+  verifyMasks_sound H2Masked14Col0_nodes119 H2Masked14Col0_evidence119 1 (assign (assign (assign (blank 14) 0 0) 1 6) 8 1) 0
 
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
@@ -1582,7 +1538,7 @@ private def H2Masked14Col0_evidence120 : Array (MaskHint 14) := #[
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
 private theorem H2Masked14Col0_closed120 : Closes (assign (assign (assign (blank 14) 0 0) 1 6) 9 1) :=
-  verifyMasks_sound H2Masked14Col0_nodes120 H2Masked14Col0_evidence120 2 (assign (assign (assign (blank 14) 0 0) 1 6) 9 1) 0 (by decide +kernel)
+  verifyMasks_sound H2Masked14Col0_nodes120 H2Masked14Col0_evidence120 2 (assign (assign (assign (blank 14) 0 0) 1 6) 9 1) 0
 
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
@@ -1613,7 +1569,7 @@ private def H2Masked14Col0_evidence129 : Array (MaskHint 14) := #[
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
 private theorem H2Masked14Col0_closed129 : Closes (assign (assign (assign (blank 14) 0 0) 1 6) 10 1) :=
-  verifyMasks_sound H2Masked14Col0_nodes129 H2Masked14Col0_evidence129 2 (assign (assign (assign (blank 14) 0 0) 1 6) 10 1) 0 (by decide +kernel)
+  verifyMasks_sound H2Masked14Col0_nodes129 H2Masked14Col0_evidence129 2 (assign (assign (assign (blank 14) 0 0) 1 6) 10 1) 0
 
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
@@ -1628,7 +1584,7 @@ private def H2Masked14Col0_evidence138 : Array (MaskHint 14) := #[
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
 private theorem H2Masked14Col0_closed138 : Closes (assign (assign (assign (blank 14) 0 0) 1 6) 11 1) :=
-  verifyMasks_sound H2Masked14Col0_nodes138 H2Masked14Col0_evidence138 1 (assign (assign (assign (blank 14) 0 0) 1 6) 11 1) 0 (by decide +kernel)
+  verifyMasks_sound H2Masked14Col0_nodes138 H2Masked14Col0_evidence138 1 (assign (assign (assign (blank 14) 0 0) 1 6) 11 1) 0
 
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
@@ -1661,7 +1617,7 @@ private def H2Masked14Col0_evidence140 : Array (MaskHint 14) := #[
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
 private theorem H2Masked14Col0_closed140 : Closes (assign (assign (assign (blank 14) 0 0) 1 7) 2 1) :=
-  verifyMasks_sound H2Masked14Col0_nodes140 H2Masked14Col0_evidence140 1 (assign (assign (assign (blank 14) 0 0) 1 7) 2 1) 0 (by decide +kernel)
+  verifyMasks_sound H2Masked14Col0_nodes140 H2Masked14Col0_evidence140 1 (assign (assign (assign (blank 14) 0 0) 1 7) 2 1) 0
 
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
@@ -1676,7 +1632,7 @@ private def H2Masked14Col0_evidence141 : Array (MaskHint 14) := #[
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
 private theorem H2Masked14Col0_closed141 : Closes (assign (assign (assign (blank 14) 0 0) 1 7) 3 1) :=
-  verifyMasks_sound H2Masked14Col0_nodes141 H2Masked14Col0_evidence141 1 (assign (assign (assign (blank 14) 0 0) 1 7) 3 1) 0 (by decide +kernel)
+  verifyMasks_sound H2Masked14Col0_nodes141 H2Masked14Col0_evidence141 1 (assign (assign (assign (blank 14) 0 0) 1 7) 3 1) 0
 
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
@@ -1707,7 +1663,7 @@ private def H2Masked14Col0_evidence142 : Array (MaskHint 14) := #[
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
 private theorem H2Masked14Col0_closed142 : Closes (assign (assign (assign (blank 14) 0 0) 1 7) 4 1) :=
-  verifyMasks_sound H2Masked14Col0_nodes142 H2Masked14Col0_evidence142 2 (assign (assign (assign (blank 14) 0 0) 1 7) 4 1) 0 (by decide +kernel)
+  verifyMasks_sound H2Masked14Col0_nodes142 H2Masked14Col0_evidence142 2 (assign (assign (assign (blank 14) 0 0) 1 7) 4 1) 0
 
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
@@ -1722,7 +1678,7 @@ private def H2Masked14Col0_evidence151 : Array (MaskHint 14) := #[
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
 private theorem H2Masked14Col0_closed151 : Closes (assign (assign (assign (blank 14) 0 0) 1 7) 5 1) :=
-  verifyMasks_sound H2Masked14Col0_nodes151 H2Masked14Col0_evidence151 1 (assign (assign (assign (blank 14) 0 0) 1 7) 5 1) 0 (by decide +kernel)
+  verifyMasks_sound H2Masked14Col0_nodes151 H2Masked14Col0_evidence151 1 (assign (assign (assign (blank 14) 0 0) 1 7) 5 1) 0
 
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
@@ -1737,7 +1693,7 @@ private def H2Masked14Col0_evidence152 : Array (MaskHint 14) := #[
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
 private theorem H2Masked14Col0_closed152 : Closes (assign (assign (assign (blank 14) 0 0) 1 7) 6 1) :=
-  verifyMasks_sound H2Masked14Col0_nodes152 H2Masked14Col0_evidence152 1 (assign (assign (assign (blank 14) 0 0) 1 7) 6 1) 0 (by decide +kernel)
+  verifyMasks_sound H2Masked14Col0_nodes152 H2Masked14Col0_evidence152 1 (assign (assign (assign (blank 14) 0 0) 1 7) 6 1) 0
 
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
@@ -1752,7 +1708,7 @@ private def H2Masked14Col0_evidence153 : Array (MaskHint 14) := #[
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
 private theorem H2Masked14Col0_closed153 : Closes (assign (assign (assign (blank 14) 0 0) 1 7) 7 1) :=
-  verifyMasks_sound H2Masked14Col0_nodes153 H2Masked14Col0_evidence153 1 (assign (assign (assign (blank 14) 0 0) 1 7) 7 1) 0 (by decide +kernel)
+  verifyMasks_sound H2Masked14Col0_nodes153 H2Masked14Col0_evidence153 1 (assign (assign (assign (blank 14) 0 0) 1 7) 7 1) 0
 
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
@@ -1783,7 +1739,7 @@ private def H2Masked14Col0_evidence154 : Array (MaskHint 14) := #[
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
 private theorem H2Masked14Col0_closed154 : Closes (assign (assign (assign (blank 14) 0 0) 1 7) 8 1) :=
-  verifyMasks_sound H2Masked14Col0_nodes154 H2Masked14Col0_evidence154 2 (assign (assign (assign (blank 14) 0 0) 1 7) 8 1) 0 (by decide +kernel)
+  verifyMasks_sound H2Masked14Col0_nodes154 H2Masked14Col0_evidence154 2 (assign (assign (assign (blank 14) 0 0) 1 7) 8 1) 0
 
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
@@ -1814,7 +1770,7 @@ private def H2Masked14Col0_evidence163 : Array (MaskHint 14) := #[
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
 private theorem H2Masked14Col0_closed163 : Closes (assign (assign (assign (blank 14) 0 0) 1 7) 9 1) :=
-  verifyMasks_sound H2Masked14Col0_nodes163 H2Masked14Col0_evidence163 2 (assign (assign (assign (blank 14) 0 0) 1 7) 9 1) 0 (by decide +kernel)
+  verifyMasks_sound H2Masked14Col0_nodes163 H2Masked14Col0_evidence163 2 (assign (assign (assign (blank 14) 0 0) 1 7) 9 1) 0
 
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
@@ -1829,7 +1785,7 @@ private def H2Masked14Col0_evidence172 : Array (MaskHint 14) := #[
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
 private theorem H2Masked14Col0_closed172 : Closes (assign (assign (assign (blank 14) 0 0) 1 7) 10 1) :=
-  verifyMasks_sound H2Masked14Col0_nodes172 H2Masked14Col0_evidence172 1 (assign (assign (assign (blank 14) 0 0) 1 7) 10 1) 0 (by decide +kernel)
+  verifyMasks_sound H2Masked14Col0_nodes172 H2Masked14Col0_evidence172 1 (assign (assign (assign (blank 14) 0 0) 1 7) 10 1) 0
 
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
@@ -1844,7 +1800,7 @@ private def H2Masked14Col0_evidence173 : Array (MaskHint 14) := #[
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
 private theorem H2Masked14Col0_closed173 : Closes (assign (assign (assign (blank 14) 0 0) 1 7) 11 1) :=
-  verifyMasks_sound H2Masked14Col0_nodes173 H2Masked14Col0_evidence173 1 (assign (assign (assign (blank 14) 0 0) 1 7) 11 1) 0 (by decide +kernel)
+  verifyMasks_sound H2Masked14Col0_nodes173 H2Masked14Col0_evidence173 1 (assign (assign (assign (blank 14) 0 0) 1 7) 11 1) 0
 
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
@@ -1877,7 +1833,7 @@ private def H2Masked14Col0_evidence175 : Array (MaskHint 14) := #[
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
 private theorem H2Masked14Col0_closed175 : Closes (assign (assign (assign (blank 14) 0 0) 1 8) 2 1) :=
-  verifyMasks_sound H2Masked14Col0_nodes175 H2Masked14Col0_evidence175 1 (assign (assign (assign (blank 14) 0 0) 1 8) 2 1) 0 (by decide +kernel)
+  verifyMasks_sound H2Masked14Col0_nodes175 H2Masked14Col0_evidence175 1 (assign (assign (assign (blank 14) 0 0) 1 8) 2 1) 0
 
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
@@ -1892,7 +1848,7 @@ private def H2Masked14Col0_evidence176 : Array (MaskHint 14) := #[
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
 private theorem H2Masked14Col0_closed176 : Closes (assign (assign (assign (blank 14) 0 0) 1 8) 3 1) :=
-  verifyMasks_sound H2Masked14Col0_nodes176 H2Masked14Col0_evidence176 1 (assign (assign (assign (blank 14) 0 0) 1 8) 3 1) 0 (by decide +kernel)
+  verifyMasks_sound H2Masked14Col0_nodes176 H2Masked14Col0_evidence176 1 (assign (assign (assign (blank 14) 0 0) 1 8) 3 1) 0
 
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
@@ -1907,7 +1863,7 @@ private def H2Masked14Col0_evidence177 : Array (MaskHint 14) := #[
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
 private theorem H2Masked14Col0_closed177 : Closes (assign (assign (assign (blank 14) 0 0) 1 8) 4 1) :=
-  verifyMasks_sound H2Masked14Col0_nodes177 H2Masked14Col0_evidence177 1 (assign (assign (assign (blank 14) 0 0) 1 8) 4 1) 0 (by decide +kernel)
+  verifyMasks_sound H2Masked14Col0_nodes177 H2Masked14Col0_evidence177 1 (assign (assign (assign (blank 14) 0 0) 1 8) 4 1) 0
 
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
@@ -1922,7 +1878,7 @@ private def H2Masked14Col0_evidence178 : Array (MaskHint 14) := #[
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
 private theorem H2Masked14Col0_closed178 : Closes (assign (assign (assign (blank 14) 0 0) 1 8) 5 1) :=
-  verifyMasks_sound H2Masked14Col0_nodes178 H2Masked14Col0_evidence178 1 (assign (assign (assign (blank 14) 0 0) 1 8) 5 1) 0 (by decide +kernel)
+  verifyMasks_sound H2Masked14Col0_nodes178 H2Masked14Col0_evidence178 1 (assign (assign (assign (blank 14) 0 0) 1 8) 5 1) 0
 
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
@@ -1937,7 +1893,7 @@ private def H2Masked14Col0_evidence179 : Array (MaskHint 14) := #[
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
 private theorem H2Masked14Col0_closed179 : Closes (assign (assign (assign (blank 14) 0 0) 1 8) 6 1) :=
-  verifyMasks_sound H2Masked14Col0_nodes179 H2Masked14Col0_evidence179 1 (assign (assign (assign (blank 14) 0 0) 1 8) 6 1) 0 (by decide +kernel)
+  verifyMasks_sound H2Masked14Col0_nodes179 H2Masked14Col0_evidence179 1 (assign (assign (assign (blank 14) 0 0) 1 8) 6 1) 0
 
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
@@ -1968,7 +1924,7 @@ private def H2Masked14Col0_evidence180 : Array (MaskHint 14) := #[
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
 private theorem H2Masked14Col0_closed180 : Closes (assign (assign (assign (blank 14) 0 0) 1 8) 7 1) :=
-  verifyMasks_sound H2Masked14Col0_nodes180 H2Masked14Col0_evidence180 2 (assign (assign (assign (blank 14) 0 0) 1 8) 7 1) 0 (by decide +kernel)
+  verifyMasks_sound H2Masked14Col0_nodes180 H2Masked14Col0_evidence180 2 (assign (assign (assign (blank 14) 0 0) 1 8) 7 1) 0
 
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
@@ -1983,7 +1939,7 @@ private def H2Masked14Col0_evidence189 : Array (MaskHint 14) := #[
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
 private theorem H2Masked14Col0_closed189 : Closes (assign (assign (assign (blank 14) 0 0) 1 8) 8 1) :=
-  verifyMasks_sound H2Masked14Col0_nodes189 H2Masked14Col0_evidence189 1 (assign (assign (assign (blank 14) 0 0) 1 8) 8 1) 0 (by decide +kernel)
+  verifyMasks_sound H2Masked14Col0_nodes189 H2Masked14Col0_evidence189 1 (assign (assign (assign (blank 14) 0 0) 1 8) 8 1) 0
 
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
@@ -2014,7 +1970,7 @@ private def H2Masked14Col0_evidence190 : Array (MaskHint 14) := #[
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
 private theorem H2Masked14Col0_closed190 : Closes (assign (assign (assign (blank 14) 0 0) 1 8) 9 1) :=
-  verifyMasks_sound H2Masked14Col0_nodes190 H2Masked14Col0_evidence190 2 (assign (assign (assign (blank 14) 0 0) 1 8) 9 1) 0 (by decide +kernel)
+  verifyMasks_sound H2Masked14Col0_nodes190 H2Masked14Col0_evidence190 2 (assign (assign (assign (blank 14) 0 0) 1 8) 9 1) 0
 
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
@@ -2029,7 +1985,7 @@ private def H2Masked14Col0_evidence199 : Array (MaskHint 14) := #[
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
 private theorem H2Masked14Col0_closed199 : Closes (assign (assign (assign (blank 14) 0 0) 1 8) 10 1) :=
-  verifyMasks_sound H2Masked14Col0_nodes199 H2Masked14Col0_evidence199 1 (assign (assign (assign (blank 14) 0 0) 1 8) 10 1) 0 (by decide +kernel)
+  verifyMasks_sound H2Masked14Col0_nodes199 H2Masked14Col0_evidence199 1 (assign (assign (assign (blank 14) 0 0) 1 8) 10 1) 0
 
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
@@ -2044,7 +2000,7 @@ private def H2Masked14Col0_evidence200 : Array (MaskHint 14) := #[
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
 private theorem H2Masked14Col0_closed200 : Closes (assign (assign (assign (blank 14) 0 0) 1 8) 11 1) :=
-  verifyMasks_sound H2Masked14Col0_nodes200 H2Masked14Col0_evidence200 1 (assign (assign (assign (blank 14) 0 0) 1 8) 11 1) 0 (by decide +kernel)
+  verifyMasks_sound H2Masked14Col0_nodes200 H2Masked14Col0_evidence200 1 (assign (assign (assign (blank 14) 0 0) 1 8) 11 1) 0
 
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
@@ -2077,7 +2033,7 @@ private def H2Masked14Col0_evidence202 : Array (MaskHint 14) := #[
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
 private theorem H2Masked14Col0_closed202 : Closes (assign (assign (assign (blank 14) 0 0) 1 9) 2 1) :=
-  verifyMasks_sound H2Masked14Col0_nodes202 H2Masked14Col0_evidence202 1 (assign (assign (assign (blank 14) 0 0) 1 9) 2 1) 0 (by decide +kernel)
+  verifyMasks_sound H2Masked14Col0_nodes202 H2Masked14Col0_evidence202 1 (assign (assign (assign (blank 14) 0 0) 1 9) 2 1) 0
 
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
@@ -2092,7 +2048,7 @@ private def H2Masked14Col0_evidence203 : Array (MaskHint 14) := #[
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
 private theorem H2Masked14Col0_closed203 : Closes (assign (assign (assign (blank 14) 0 0) 1 9) 3 1) :=
-  verifyMasks_sound H2Masked14Col0_nodes203 H2Masked14Col0_evidence203 1 (assign (assign (assign (blank 14) 0 0) 1 9) 3 1) 0 (by decide +kernel)
+  verifyMasks_sound H2Masked14Col0_nodes203 H2Masked14Col0_evidence203 1 (assign (assign (assign (blank 14) 0 0) 1 9) 3 1) 0
 
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
@@ -2107,7 +2063,7 @@ private def H2Masked14Col0_evidence204 : Array (MaskHint 14) := #[
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
 private theorem H2Masked14Col0_closed204 : Closes (assign (assign (assign (blank 14) 0 0) 1 9) 4 1) :=
-  verifyMasks_sound H2Masked14Col0_nodes204 H2Masked14Col0_evidence204 1 (assign (assign (assign (blank 14) 0 0) 1 9) 4 1) 0 (by decide +kernel)
+  verifyMasks_sound H2Masked14Col0_nodes204 H2Masked14Col0_evidence204 1 (assign (assign (assign (blank 14) 0 0) 1 9) 4 1) 0
 
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
@@ -2138,7 +2094,7 @@ private def H2Masked14Col0_evidence205 : Array (MaskHint 14) := #[
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
 private theorem H2Masked14Col0_closed205 : Closes (assign (assign (assign (blank 14) 0 0) 1 9) 5 1) :=
-  verifyMasks_sound H2Masked14Col0_nodes205 H2Masked14Col0_evidence205 2 (assign (assign (assign (blank 14) 0 0) 1 9) 5 1) 0 (by decide +kernel)
+  verifyMasks_sound H2Masked14Col0_nodes205 H2Masked14Col0_evidence205 2 (assign (assign (assign (blank 14) 0 0) 1 9) 5 1) 0
 
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
@@ -2169,7 +2125,7 @@ private def H2Masked14Col0_evidence214 : Array (MaskHint 14) := #[
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
 private theorem H2Masked14Col0_closed214 : Closes (assign (assign (assign (blank 14) 0 0) 1 9) 6 1) :=
-  verifyMasks_sound H2Masked14Col0_nodes214 H2Masked14Col0_evidence214 2 (assign (assign (assign (blank 14) 0 0) 1 9) 6 1) 0 (by decide +kernel)
+  verifyMasks_sound H2Masked14Col0_nodes214 H2Masked14Col0_evidence214 2 (assign (assign (assign (blank 14) 0 0) 1 9) 6 1) 0
 
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
@@ -2200,7 +2156,7 @@ private def H2Masked14Col0_evidence223 : Array (MaskHint 14) := #[
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
 private theorem H2Masked14Col0_closed223 : Closes (assign (assign (assign (blank 14) 0 0) 1 9) 7 1) :=
-  verifyMasks_sound H2Masked14Col0_nodes223 H2Masked14Col0_evidence223 2 (assign (assign (assign (blank 14) 0 0) 1 9) 7 1) 0 (by decide +kernel)
+  verifyMasks_sound H2Masked14Col0_nodes223 H2Masked14Col0_evidence223 2 (assign (assign (assign (blank 14) 0 0) 1 9) 7 1) 0
 
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
@@ -2231,7 +2187,7 @@ private def H2Masked14Col0_evidence232 : Array (MaskHint 14) := #[
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
 private theorem H2Masked14Col0_closed232 : Closes (assign (assign (assign (blank 14) 0 0) 1 9) 8 1) :=
-  verifyMasks_sound H2Masked14Col0_nodes232 H2Masked14Col0_evidence232 2 (assign (assign (assign (blank 14) 0 0) 1 9) 8 1) 0 (by decide +kernel)
+  verifyMasks_sound H2Masked14Col0_nodes232 H2Masked14Col0_evidence232 2 (assign (assign (assign (blank 14) 0 0) 1 9) 8 1) 0
 
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
@@ -2246,7 +2202,7 @@ private def H2Masked14Col0_evidence241 : Array (MaskHint 14) := #[
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
 private theorem H2Masked14Col0_closed241 : Closes (assign (assign (assign (blank 14) 0 0) 1 9) 9 1) :=
-  verifyMasks_sound H2Masked14Col0_nodes241 H2Masked14Col0_evidence241 1 (assign (assign (assign (blank 14) 0 0) 1 9) 9 1) 0 (by decide +kernel)
+  verifyMasks_sound H2Masked14Col0_nodes241 H2Masked14Col0_evidence241 1 (assign (assign (assign (blank 14) 0 0) 1 9) 9 1) 0
 
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
@@ -2277,7 +2233,7 @@ private def H2Masked14Col0_evidence242 : Array (MaskHint 14) := #[
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
 private theorem H2Masked14Col0_closed242 : Closes (assign (assign (assign (blank 14) 0 0) 1 9) 10 1) :=
-  verifyMasks_sound H2Masked14Col0_nodes242 H2Masked14Col0_evidence242 2 (assign (assign (assign (blank 14) 0 0) 1 9) 10 1) 0 (by decide +kernel)
+  verifyMasks_sound H2Masked14Col0_nodes242 H2Masked14Col0_evidence242 2 (assign (assign (assign (blank 14) 0 0) 1 9) 10 1) 0
 
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
@@ -2292,7 +2248,7 @@ private def H2Masked14Col0_evidence251 : Array (MaskHint 14) := #[
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
 private theorem H2Masked14Col0_closed251 : Closes (assign (assign (assign (blank 14) 0 0) 1 9) 11 1) :=
-  verifyMasks_sound H2Masked14Col0_nodes251 H2Masked14Col0_evidence251 1 (assign (assign (assign (blank 14) 0 0) 1 9) 11 1) 0 (by decide +kernel)
+  verifyMasks_sound H2Masked14Col0_nodes251 H2Masked14Col0_evidence251 1 (assign (assign (assign (blank 14) 0 0) 1 9) 11 1) 0
 
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
@@ -2325,7 +2281,7 @@ private def H2Masked14Col0_evidence253 : Array (MaskHint 14) := #[
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
 private theorem H2Masked14Col0_closed253 : Closes (assign (assign (assign (blank 14) 0 0) 1 10) 2 1) :=
-  verifyMasks_sound H2Masked14Col0_nodes253 H2Masked14Col0_evidence253 1 (assign (assign (assign (blank 14) 0 0) 1 10) 2 1) 0 (by decide +kernel)
+  verifyMasks_sound H2Masked14Col0_nodes253 H2Masked14Col0_evidence253 1 (assign (assign (assign (blank 14) 0 0) 1 10) 2 1) 0
 
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
@@ -2340,7 +2296,7 @@ private def H2Masked14Col0_evidence254 : Array (MaskHint 14) := #[
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
 private theorem H2Masked14Col0_closed254 : Closes (assign (assign (assign (blank 14) 0 0) 1 10) 3 1) :=
-  verifyMasks_sound H2Masked14Col0_nodes254 H2Masked14Col0_evidence254 1 (assign (assign (assign (blank 14) 0 0) 1 10) 3 1) 0 (by decide +kernel)
+  verifyMasks_sound H2Masked14Col0_nodes254 H2Masked14Col0_evidence254 1 (assign (assign (assign (blank 14) 0 0) 1 10) 3 1) 0
 
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
@@ -2355,7 +2311,7 @@ private def H2Masked14Col0_evidence255 : Array (MaskHint 14) := #[
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
 private theorem H2Masked14Col0_closed255 : Closes (assign (assign (assign (blank 14) 0 0) 1 10) 4 1) :=
-  verifyMasks_sound H2Masked14Col0_nodes255 H2Masked14Col0_evidence255 1 (assign (assign (assign (blank 14) 0 0) 1 10) 4 1) 0 (by decide +kernel)
+  verifyMasks_sound H2Masked14Col0_nodes255 H2Masked14Col0_evidence255 1 (assign (assign (assign (blank 14) 0 0) 1 10) 4 1) 0
 
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
@@ -2386,7 +2342,7 @@ private def H2Masked14Col0_evidence256 : Array (MaskHint 14) := #[
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
 private theorem H2Masked14Col0_closed256 : Closes (assign (assign (assign (blank 14) 0 0) 1 10) 5 1) :=
-  verifyMasks_sound H2Masked14Col0_nodes256 H2Masked14Col0_evidence256 2 (assign (assign (assign (blank 14) 0 0) 1 10) 5 1) 0 (by decide +kernel)
+  verifyMasks_sound H2Masked14Col0_nodes256 H2Masked14Col0_evidence256 2 (assign (assign (assign (blank 14) 0 0) 1 10) 5 1) 0
 
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
@@ -2417,7 +2373,7 @@ private def H2Masked14Col0_evidence265 : Array (MaskHint 14) := #[
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
 private theorem H2Masked14Col0_closed265 : Closes (assign (assign (assign (blank 14) 0 0) 1 10) 6 1) :=
-  verifyMasks_sound H2Masked14Col0_nodes265 H2Masked14Col0_evidence265 2 (assign (assign (assign (blank 14) 0 0) 1 10) 6 1) 0 (by decide +kernel)
+  verifyMasks_sound H2Masked14Col0_nodes265 H2Masked14Col0_evidence265 2 (assign (assign (assign (blank 14) 0 0) 1 10) 6 1) 0
 
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
@@ -2432,7 +2388,7 @@ private def H2Masked14Col0_evidence274 : Array (MaskHint 14) := #[
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
 private theorem H2Masked14Col0_closed274 : Closes (assign (assign (assign (blank 14) 0 0) 1 10) 7 1) :=
-  verifyMasks_sound H2Masked14Col0_nodes274 H2Masked14Col0_evidence274 1 (assign (assign (assign (blank 14) 0 0) 1 10) 7 1) 0 (by decide +kernel)
+  verifyMasks_sound H2Masked14Col0_nodes274 H2Masked14Col0_evidence274 1 (assign (assign (assign (blank 14) 0 0) 1 10) 7 1) 0
 
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
@@ -2447,7 +2403,7 @@ private def H2Masked14Col0_evidence275 : Array (MaskHint 14) := #[
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
 private theorem H2Masked14Col0_closed275 : Closes (assign (assign (assign (blank 14) 0 0) 1 10) 8 1) :=
-  verifyMasks_sound H2Masked14Col0_nodes275 H2Masked14Col0_evidence275 1 (assign (assign (assign (blank 14) 0 0) 1 10) 8 1) 0 (by decide +kernel)
+  verifyMasks_sound H2Masked14Col0_nodes275 H2Masked14Col0_evidence275 1 (assign (assign (assign (blank 14) 0 0) 1 10) 8 1) 0
 
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
@@ -2478,7 +2434,7 @@ private def H2Masked14Col0_evidence276 : Array (MaskHint 14) := #[
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
 private theorem H2Masked14Col0_closed276 : Closes (assign (assign (assign (blank 14) 0 0) 1 10) 9 1) :=
-  verifyMasks_sound H2Masked14Col0_nodes276 H2Masked14Col0_evidence276 2 (assign (assign (assign (blank 14) 0 0) 1 10) 9 1) 0 (by decide +kernel)
+  verifyMasks_sound H2Masked14Col0_nodes276 H2Masked14Col0_evidence276 2 (assign (assign (assign (blank 14) 0 0) 1 10) 9 1) 0
 
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
@@ -2493,7 +2449,7 @@ private def H2Masked14Col0_evidence285 : Array (MaskHint 14) := #[
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
 private theorem H2Masked14Col0_closed285 : Closes (assign (assign (assign (blank 14) 0 0) 1 10) 10 1) :=
-  verifyMasks_sound H2Masked14Col0_nodes285 H2Masked14Col0_evidence285 1 (assign (assign (assign (blank 14) 0 0) 1 10) 10 1) 0 (by decide +kernel)
+  verifyMasks_sound H2Masked14Col0_nodes285 H2Masked14Col0_evidence285 1 (assign (assign (assign (blank 14) 0 0) 1 10) 10 1) 0
 
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
@@ -2508,7 +2464,7 @@ private def H2Masked14Col0_evidence286 : Array (MaskHint 14) := #[
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
 private theorem H2Masked14Col0_closed286 : Closes (assign (assign (assign (blank 14) 0 0) 1 10) 11 1) :=
-  verifyMasks_sound H2Masked14Col0_nodes286 H2Masked14Col0_evidence286 1 (assign (assign (assign (blank 14) 0 0) 1 10) 11 1) 0 (by decide +kernel)
+  verifyMasks_sound H2Masked14Col0_nodes286 H2Masked14Col0_evidence286 1 (assign (assign (assign (blank 14) 0 0) 1 10) 11 1) 0
 
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
@@ -2541,7 +2497,7 @@ private def H2Masked14Col0_evidence288 : Array (MaskHint 14) := #[
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
 private theorem H2Masked14Col0_closed288 : Closes (assign (assign (assign (blank 14) 0 0) 1 11) 2 1) :=
-  verifyMasks_sound H2Masked14Col0_nodes288 H2Masked14Col0_evidence288 1 (assign (assign (assign (blank 14) 0 0) 1 11) 2 1) 0 (by decide +kernel)
+  verifyMasks_sound H2Masked14Col0_nodes288 H2Masked14Col0_evidence288 1 (assign (assign (assign (blank 14) 0 0) 1 11) 2 1) 0
 
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
@@ -2572,7 +2528,7 @@ private def H2Masked14Col0_evidence289 : Array (MaskHint 14) := #[
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
 private theorem H2Masked14Col0_closed289 : Closes (assign (assign (assign (blank 14) 0 0) 1 11) 3 1) :=
-  verifyMasks_sound H2Masked14Col0_nodes289 H2Masked14Col0_evidence289 2 (assign (assign (assign (blank 14) 0 0) 1 11) 3 1) 0 (by decide +kernel)
+  verifyMasks_sound H2Masked14Col0_nodes289 H2Masked14Col0_evidence289 2 (assign (assign (assign (blank 14) 0 0) 1 11) 3 1) 0
 
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
@@ -2603,7 +2559,7 @@ private def H2Masked14Col0_evidence298 : Array (MaskHint 14) := #[
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
 private theorem H2Masked14Col0_closed298 : Closes (assign (assign (assign (blank 14) 0 0) 1 11) 4 1) :=
-  verifyMasks_sound H2Masked14Col0_nodes298 H2Masked14Col0_evidence298 2 (assign (assign (assign (blank 14) 0 0) 1 11) 4 1) 0 (by decide +kernel)
+  verifyMasks_sound H2Masked14Col0_nodes298 H2Masked14Col0_evidence298 2 (assign (assign (assign (blank 14) 0 0) 1 11) 4 1) 0
 
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
@@ -2618,7 +2574,7 @@ private def H2Masked14Col0_evidence307 : Array (MaskHint 14) := #[
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
 private theorem H2Masked14Col0_closed307 : Closes (assign (assign (assign (blank 14) 0 0) 1 11) 5 1) :=
-  verifyMasks_sound H2Masked14Col0_nodes307 H2Masked14Col0_evidence307 1 (assign (assign (assign (blank 14) 0 0) 1 11) 5 1) 0 (by decide +kernel)
+  verifyMasks_sound H2Masked14Col0_nodes307 H2Masked14Col0_evidence307 1 (assign (assign (assign (blank 14) 0 0) 1 11) 5 1) 0
 
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
@@ -2633,7 +2589,7 @@ private def H2Masked14Col0_evidence308 : Array (MaskHint 14) := #[
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
 private theorem H2Masked14Col0_closed308 : Closes (assign (assign (assign (blank 14) 0 0) 1 11) 6 1) :=
-  verifyMasks_sound H2Masked14Col0_nodes308 H2Masked14Col0_evidence308 1 (assign (assign (assign (blank 14) 0 0) 1 11) 6 1) 0 (by decide +kernel)
+  verifyMasks_sound H2Masked14Col0_nodes308 H2Masked14Col0_evidence308 1 (assign (assign (assign (blank 14) 0 0) 1 11) 6 1) 0
 
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
@@ -2648,7 +2604,7 @@ private def H2Masked14Col0_evidence309 : Array (MaskHint 14) := #[
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
 private theorem H2Masked14Col0_closed309 : Closes (assign (assign (assign (blank 14) 0 0) 1 11) 7 1) :=
-  verifyMasks_sound H2Masked14Col0_nodes309 H2Masked14Col0_evidence309 1 (assign (assign (assign (blank 14) 0 0) 1 11) 7 1) 0 (by decide +kernel)
+  verifyMasks_sound H2Masked14Col0_nodes309 H2Masked14Col0_evidence309 1 (assign (assign (assign (blank 14) 0 0) 1 11) 7 1) 0
 
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
@@ -2663,7 +2619,7 @@ private def H2Masked14Col0_evidence310 : Array (MaskHint 14) := #[
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
 private theorem H2Masked14Col0_closed310 : Closes (assign (assign (assign (blank 14) 0 0) 1 11) 8 1) :=
-  verifyMasks_sound H2Masked14Col0_nodes310 H2Masked14Col0_evidence310 1 (assign (assign (assign (blank 14) 0 0) 1 11) 8 1) 0 (by decide +kernel)
+  verifyMasks_sound H2Masked14Col0_nodes310 H2Masked14Col0_evidence310 1 (assign (assign (assign (blank 14) 0 0) 1 11) 8 1) 0
 
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
@@ -2678,7 +2634,7 @@ private def H2Masked14Col0_evidence311 : Array (MaskHint 14) := #[
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
 private theorem H2Masked14Col0_closed311 : Closes (assign (assign (assign (blank 14) 0 0) 1 11) 9 1) :=
-  verifyMasks_sound H2Masked14Col0_nodes311 H2Masked14Col0_evidence311 1 (assign (assign (assign (blank 14) 0 0) 1 11) 9 1) 0 (by decide +kernel)
+  verifyMasks_sound H2Masked14Col0_nodes311 H2Masked14Col0_evidence311 1 (assign (assign (assign (blank 14) 0 0) 1 11) 9 1) 0
 
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
@@ -2693,7 +2649,7 @@ private def H2Masked14Col0_evidence312 : Array (MaskHint 14) := #[
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
 private theorem H2Masked14Col0_closed312 : Closes (assign (assign (assign (blank 14) 0 0) 1 11) 10 1) :=
-  verifyMasks_sound H2Masked14Col0_nodes312 H2Masked14Col0_evidence312 1 (assign (assign (assign (blank 14) 0 0) 1 11) 10 1) 0 (by decide +kernel)
+  verifyMasks_sound H2Masked14Col0_nodes312 H2Masked14Col0_evidence312 1 (assign (assign (assign (blank 14) 0 0) 1 11) 10 1) 0
 
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
@@ -2708,7 +2664,7 @@ private def H2Masked14Col0_evidence313 : Array (MaskHint 14) := #[
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
 private theorem H2Masked14Col0_closed313 : Closes (assign (assign (assign (blank 14) 0 0) 1 11) 11 1) :=
-  verifyMasks_sound H2Masked14Col0_nodes313 H2Masked14Col0_evidence313 1 (assign (assign (assign (blank 14) 0 0) 1 11) 11 1) 0 (by decide +kernel)
+  verifyMasks_sound H2Masked14Col0_nodes313 H2Masked14Col0_evidence313 1 (assign (assign (assign (blank 14) 0 0) 1 11) 11 1) 0
 
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
@@ -2761,7 +2717,7 @@ private def H2Masked14Col0_evidence314 : Array (MaskHint 14) := #[
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
 private theorem H2Masked14Col0_closed314 : Closes (assign (assign (blank 14) 0 0) 1 12) :=
-  verifyMasks_sound H2Masked14Col0_nodes314 H2Masked14Col0_evidence314 2 (assign (assign (blank 14) 0 0) 1 12) 0 (by decide +kernel)
+  verifyMasks_sound H2Masked14Col0_nodes314 H2Masked14Col0_evidence314 2 (assign (assign (blank 14) 0 0) 1 12) 0
 
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
@@ -2810,36 +2766,6 @@ theorem flip_colors {n : ℕ} (f : Fin n → Fin n) :
   intro q _
   dsimp only
   rw [rev_square]
-
-/-- Column reflection keeps the row pair and both entire color sets. A
-    certificate with half the first-column choices therefore suffices. -/
-theorem first_half {n : ℕ} (r : Fin n) (rPair : r.rev≠r)
-    (small : ∀ p : Equiv.Perm (Fin n), Fin.revPerm*p*Fin.revPerm=p →
-      (p r).val< n/2 → Successful p) : AtSize n := by
-  intro p turn
-  by_cases low : (p r).val< n/2
-  · exact small p turn low
-  let q := Fin.revPerm*p
-  have hq : Fin.revPerm*q*Fin.revPerm=q := by
-    apply Equiv.ext
-    intro i
-    change (p i.rev).rev.rev = (p i).rev
-    simpa using H2SmallSwap.central turn i
-  have distinct : (p r).rev≠p r := by
-    rw [←H2SmallSwap.central turn r]
-    exact p.injective.ne rPair
-  have different : (p r).rev.val ≠ (p r).val := by
-    intro e
-    exact distinct (Fin.ext e)
-  have bound := (p r).isLt
-  have little : (q r).val< n/2 := by
-    change (p r).rev.val< n/2
-    rw [Fin.val_rev] at different ⊢
-    omega
-  obtain ⟨x,y,xy,legal,g⟩ := small q hq little
-  refine ⟨x,y,xy,legal,?_⟩
-  change 4≤(colors (fun i => (p (Equiv.swap x y i)).rev) \ colors (fun i => (p i).rev)).card at g
-  rwa [flip_colors,flip_colors] at g
 
 theorem extends_blank {n : ℕ} (p : Equiv.Perm (Fin n)) : Extends (blank n) p := by
   constructor
@@ -2922,56 +2848,6 @@ private theorem low_depth {n : ℕ} (i : Fin n) (low : i.val< n/2) : edgeDepth i
   rw [Fin.val_rev]
   omega
 
-/-- Transposition orders the depths of the two edge rooks. Column reflection
-    then chooses the lower representative of the first image. -/
-theorem first_boundary {n : ℕ} (r : Fin n) (pair : r.rev≠r)
-    (check : ∀ p : Equiv.Perm (Fin n), Fin.revPerm*p*Fin.revPerm=p →
-     (p r).val< n/2 → (p r).val≤ edgeDepth (p.symm r) → Successful p) : AtSize n := by
-  have ordered (p : Equiv.Perm (Fin n)) (turn : Fin.revPerm*p*Fin.revPerm=p)
-      (le : edgeDepth (p r)≤ edgeDepth (p.symm r)) : Successful p := by
-    by_cases low : (p r).val< n/2
-    · exact check p turn low (by simpa only [low_depth (p r) low] using le)
-    let q := Fin.revPerm*p
-    have qt : Fin.revPerm*q*Fin.revPerm=q := by
-      apply Equiv.ext
-      intro i
-      change (p i.rev).rev.rev=(p i).rev
-      simpa using central turn i
-    have nofix : (p r).rev≠p r := by
-      rw [←central turn r]
-      exact p.injective.ne pair
-    have dn : (p r).rev.val≠(p r).val := fun e => nofix (Fin.ext e)
-    have qlow : (q r).val< n/2 := by
-      change (p r).rev.val< n/2
-      have bound:=(p r).isLt
-      rw [Fin.val_rev] at dn ⊢
-      omega
-    have first : edgeDepth (q r)=edgeDepth (p r) := edgeDepth_rev (p r)
-    have second : edgeDepth (q.symm r)=edgeDepth (p.symm r) := by
-      change edgeDepth (p.symm r.rev)=_
-      rw [central (inverse_central p turn),edgeDepth_rev]
-    have ord : (q r).val≤ edgeDepth (q.symm r) := by
-      rw [←low_depth _ qlow,first,second]
-      exact le
-    obtain ⟨x,y,ne,legal,hit⟩ := check q qt qlow ord
-    refine ⟨x,y,ne,legal,?_⟩
-    change 4≤(colors (fun i => (p (Equiv.swap x y i)).rev) \ colors (fun i => (p i).rev)).card at hit
-    rwa [flip_colors,flip_colors] at hit
-  intro p turn
-  rcases le_total (edgeDepth (p r)) (edgeDepth (p.symm r)) with le|le
-  · exact ordered p turn le
-  · exact successful_of_inverse p turn (ordered p.symm (inverse_central p turn) le)
-
-theorem first_boundary_cases {n : ℕ} (r : Fin n) (pair : r.rev≠r)
-    (check : ∀ (p : Equiv.Perm (Fin n)), Fin.revPerm*p*Fin.revPerm=p →
-      ∀ a : Fin n, p r=a → a.val< n/2 → ∀ v : Fin n, p v=r → v.rev≠v → a.val≤ edgeDepth v → Successful p) : AtSize n := by
-  apply first_boundary r pair
-  intro p turn low ordered
-  have separate : (p.symm r).rev≠p.symm r := by
-    rw [←central (inverse_central p turn) r]
-    exact p.symm.injective.ne pair
-  exact check p turn (p r) rfl low (p.symm r) (p.apply_symm_apply r) separate ordered
-
 end H2PartialCover
 end
 
@@ -3004,40 +2880,11 @@ private theorem containedBits.apply {a b i : ℕ} (inc : containedBits a b) (bit
   have h := congrArg (fun v : ℕ => v.testBit i) inc
   simpa only [Nat.testBit_and,bit,Bool.true_and] using h
 
-private theorem gap_below {n : ℕ} (x y : Fin n) : gap x y< n := by
-  have hx:=x.isLt
-  have hy:=y.isLt
-  unfold gap
-  omega
-
-private theorem delta_hit {n : ℕ} (f : ℕ) (x y : Fin n)
-    (bits : f.testBit y.val=true ∧ f.testBit y.rev.val=true) :
-    (deltaMask f x).testBit (gap x y)=true := by
-  simp only [deltaMask,Nat.testBit_or,Nat.testBit_shiftRight,Bool.or_eq_true]
-  by_cases xy : x.val≤ y.val
-  · left
-    simpa only [show x.val+gap x y=y.val by unfold gap;omega] using bits.1
-  · right
-    have h : x.rev.val+gap x y=y.rev.val := by
-      have hx:=x.isLt
-      have hy:=y.isLt
-      simp only [Fin.val_rev,gap]
-      omega
-    simpa only [h] using bits.2
-
 def CoordinatesCover {n : ℕ} (free : Finset (Fin n)) (f : ℕ) : Prop :=
   ∀ i∈free, f.testBit i.val=true ∧ f.testBit i.rev.val=true
 
 def BandsCover {n : ℕ} (free : Finset (Fin n)) (g : GapBands) : Prop :=
   ∀ i∈free, ∀ j∈free, i≠j → (g.select (decide (i.rev=j))).testBit (gap i j)=true
-
-private theorem in_band {n : ℕ} {free : Finset (Fin n)} {g : GapBands} (cover : BandsCover free g)
-    {op : Bool} {a : ℕ} (ha : a∈freeGaps free op) : (g.select op).testBit a=true ∧ a< n := by
-  obtain ⟨⟨i,j⟩,pair,eq⟩ := mem_image.mp ha
-  obtain ⟨p,ne,opEq⟩ := mem_filter.mp pair
-  obtain ⟨hi,hj⟩ := mem_product.mp p
-  cases eq
-  exact ⟨opEq ▸ cover i hi j hj ne,gap_below i j⟩
 
 def MatrixValid {n : ℕ} (b : Partial n) (old : ℕ) (t : LegMatrix) : Prop :=
   CoordinatesCover b.freeRows t.rows ∧ CoordinatesCover b.freeCols t.cols ∧
@@ -3054,23 +2901,6 @@ instance {n : ℕ} (b : Partial n) (old : ℕ) (t : LegMatrix) : Decidable (Matr
   unfold MatrixValid CoordinatesCover BandsCover containedBits
   infer_instance
 
-theorem matrix_covers {n : ℕ} {b : Partial n} {old : ℕ} {t : LegMatrix} (checked : MatrixValid b old t) :
-    MaskCovers b old := by
-  obtain ⟨rows,cols,rb,cb,fixed,one,zero,norm⟩ := checked
-  refine ⟨?_,?_,?_⟩
-  · intro x hx y hy
-    exact norm ⟨_,gap_below x.1 y.1⟩ ⟨_,gap_below x.2 y.2⟩ (fixed x hx y hy)
-  · intro x hx a ha d hd
-    obtain ⟨i,hi,rfl⟩ := mem_image.mp ha
-    obtain ⟨j,hj,rfl⟩ := mem_image.mp hd
-    apply norm ⟨_,gap_below x.1 i⟩ ⟨_,gap_below x.2 j⟩
-    exact (one x hx ⟨_,gap_below x.1 i⟩ (delta_hit t.rows x.1 i (rows i hi))).apply
-      (delta_hit t.cols x.2 j (cols j hj))
-  · intro op a ha d hd
-    obtain ⟨ar,boundA⟩ := in_band rb ha
-    obtain ⟨dc,boundD⟩ := in_band cb hd
-    exact norm ⟨a,boundA⟩ ⟨d,boundD⟩ ((zero op ⟨a,boundA⟩ ar).apply dc)
-
 end H2PartialCover
 end
 
@@ -3083,106 +2913,6 @@ structure MatrixHint (n : ℕ) where
   colX : Fin n
   colY : Fin n
   legs : LegMatrix
-
-def matrixFour {n : ℕ} (hints : Array (MatrixHint n)) (idx : ℕ) (b : Partial n) (r c : Fin n) : Bool :=
-  match hints[idx]? with
-  | none => false
-  | some h => decide (MatrixValid b h.old h.legs) && maskFour b h.old r c
-
-def matrixSwap {n : ℕ} (hints : Array (MatrixHint n)) (idx : ℕ) (b : Partial n) (x y : Fin n) : Bool :=
-  match hints[idx]? with
-  | none => false
-  | some h => decide (MatrixValid b h.old h.legs) && maskSwap b h.old x y h.colX h.colY
-
-private theorem H2MatrixReplay_four_test {n : ℕ} (hints : Array (MatrixHint n)) (idx : ℕ) (b : Partial n) (r c : Fin n)
-    (hit : matrixFour hints idx b r c=true) : testFour b r c=true := by
-  cases e : hints[idx]? with
-  | none => simp [matrixFour,e] at hit
-  | some h =>
-    simp only [matrixFour,e,Bool.and_eq_true,decide_eq_true_eq] at hit
-    exact maskFour_sound (matrix_covers hit.1) r c hit.2
-
-private theorem H2MatrixReplay_swap_test {n : ℕ} (hints : Array (MatrixHint n)) (idx : ℕ) (b : Partial n) (x y : Fin n)
-    (hit : matrixSwap hints idx b x y=true) : testSwap b x y=true := by
-  cases e : hints[idx]? with
-  | none => simp [matrixSwap,e] at hit
-  | some h =>
-    simp only [matrixSwap,e,Bool.and_eq_true,decide_eq_true_eq] at hit
-    exact maskSwap_sound (matrix_covers hit.1) x y h.colX h.colY hit.2
-
-def verifyMatrix {n : ℕ} (steps : Array (Step n)) (hints : Array (MatrixHint n)) : ℕ → Partial n → ℕ → Bool
-  | 0,_,_ => false
-  | fuel+1,b,idx =>
-    match steps[idx]? with
-    | none => false
-    | some (.row r children) =>
-      decide (∀ c : Fin n, (r,c)∉b.known) &&
-      (List.finRange n).all (fun c =>
-        if c∈b.freeCols then
-          match children[c.val]? with
-          | none => false
-          | some child => verifyMatrix steps hints fuel (assign b r c) child
-        else true)
-    | some (.col c children) =>
-      decide (∀ r : Fin n, (r,c)∉b.known) &&
-      (List.finRange n).all (fun r =>
-        if r∈b.freeRows then
-          match children[r.val]? with
-          | none => false
-          | some child => verifyMatrix steps hints fuel (assign b r c) child
-        else true)
-    | some (.force r c child) => matrixFour hints idx b r c && verifyMatrix steps hints fuel (assign b r c.rev) child
-    | some (.blocked r c) => matrixFour hints idx b r c && decide (blocked b r c.rev)
-    | some (.clash r c s t) => matrixFour hints idx b r c && matrixFour hints idx b s t &&
-      decide (blocked (assign b r c.rev) s t.rev)
-    | some (.swap x y) => matrixSwap hints idx b x y
-
-theorem verifyMatrix_implies {n : ℕ} (steps : Array (Step n)) (hints : Array (MatrixHint n))
-    (fuel : ℕ) (b : Partial n) (idx : ℕ) (ok : verifyMatrix steps hints fuel b idx=true) :
-    verify steps fuel b idx=true := by
-  induction fuel generalizing b idx with
-  | zero => simp [verifyMatrix] at ok
-  | succ fuel ih =>
-    cases node : steps[idx]? with
-    | none => simp [verifyMatrix,node] at ok
-    | some s =>
-      cases s with
-      | row r kids =>
-        simp only [verify,verifyMatrix,node,Bool.and_eq_true,List.all_eq_true] at ok ⊢
-        refine ⟨ok.1,fun c hc => ?_⟩
-        have pass := ok.2 c hc
-        by_cases free : c∈b.freeCols
-        · simp only [if_pos free] at pass ⊢
-          cases link : kids[c.val]? with
-          | none => simp [link] at pass
-          | some child => exact ih _ child (by simpa only [link] using pass)
-        · simp [free]
-      | col c kids =>
-        simp only [verify,verifyMatrix,node,Bool.and_eq_true,List.all_eq_true] at ok ⊢
-        refine ⟨ok.1,fun r hr => ?_⟩
-        have pass := ok.2 r hr
-        by_cases free : r∈b.freeRows
-        · simp only [if_pos free] at pass ⊢
-          cases link : kids[r.val]? with
-          | none => simp [link] at pass
-          | some child => exact ih _ child (by simpa only [link] using pass)
-        · simp [free]
-      | force r c child =>
-        simp only [verify,verifyMatrix,node,Bool.and_eq_true] at ok ⊢
-        exact ⟨H2MatrixReplay_four_test hints idx b r c ok.1,ih _ child ok.2⟩
-      | blocked r c =>
-        simp only [verify,verifyMatrix,node,Bool.and_eq_true] at ok ⊢
-        exact ⟨H2MatrixReplay_four_test hints idx b r c ok.1,ok.2⟩
-      | clash r c s t =>
-        simp only [verify,verifyMatrix,node,Bool.and_eq_true] at ok ⊢
-        exact ⟨⟨H2MatrixReplay_four_test hints idx b r c ok.1.1,H2MatrixReplay_four_test hints idx b s t ok.1.2⟩,ok.2⟩
-      | swap x y =>
-        simp only [verify,verifyMatrix,node] at ok ⊢
-        exact H2MatrixReplay_swap_test hints idx b x y ok
-
-theorem verifyMatrix_sound {n : ℕ} (steps : Array (Step n)) (hints : Array (MatrixHint n))
-    (fuel : ℕ) (b : Partial n) (idx : ℕ) (ok : verifyMatrix steps hints fuel b idx=true) : Closes b :=
-  verify_sound steps fuel b idx (verifyMatrix_implies steps hints fuel b idx ok)
 
 end H2PartialCover
 end
@@ -3205,7 +2935,6 @@ noncomputable section
 namespace H2PartialExample
 open H2SmallSwap H2PartialCover
 
-
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
 private def H2Masked14Col1_nodes2 : Array (Step 14) := #[
@@ -3219,7 +2948,7 @@ private def H2Masked14Col1_evidence2 : Array (MaskHint 14) := #[
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
 private theorem H2Masked14Col1_closed2 : Closes (assign (assign (assign (blank 14) 0 1) 1 0) 2 2) :=
-  verifyMasks_sound H2Masked14Col1_nodes2 H2Masked14Col1_evidence2 1 (assign (assign (assign (blank 14) 0 1) 1 0) 2 2) 0 (by decide +kernel)
+  verifyMasks_sound H2Masked14Col1_nodes2 H2Masked14Col1_evidence2 1 (assign (assign (assign (blank 14) 0 1) 1 0) 2 2) 0
 
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
@@ -3234,7 +2963,7 @@ private def H2Masked14Col1_evidence3 : Array (MaskHint 14) := #[
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
 private theorem H2Masked14Col1_closed3 : Closes (assign (assign (assign (blank 14) 0 1) 1 0) 2 3) :=
-  verifyMasks_sound H2Masked14Col1_nodes3 H2Masked14Col1_evidence3 1 (assign (assign (assign (blank 14) 0 1) 1 0) 2 3) 0 (by decide +kernel)
+  verifyMasks_sound H2Masked14Col1_nodes3 H2Masked14Col1_evidence3 1 (assign (assign (assign (blank 14) 0 1) 1 0) 2 3) 0
 
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
@@ -3249,7 +2978,7 @@ private def H2Masked14Col1_evidence4 : Array (MaskHint 14) := #[
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
 private theorem H2Masked14Col1_closed4 : Closes (assign (assign (assign (blank 14) 0 1) 1 0) 2 4) :=
-  verifyMasks_sound H2Masked14Col1_nodes4 H2Masked14Col1_evidence4 1 (assign (assign (assign (blank 14) 0 1) 1 0) 2 4) 0 (by decide +kernel)
+  verifyMasks_sound H2Masked14Col1_nodes4 H2Masked14Col1_evidence4 1 (assign (assign (assign (blank 14) 0 1) 1 0) 2 4) 0
 
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
@@ -3264,7 +2993,7 @@ private def H2Masked14Col1_evidence5 : Array (MaskHint 14) := #[
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
 private theorem H2Masked14Col1_closed5 : Closes (assign (assign (assign (blank 14) 0 1) 1 0) 2 5) :=
-  verifyMasks_sound H2Masked14Col1_nodes5 H2Masked14Col1_evidence5 1 (assign (assign (assign (blank 14) 0 1) 1 0) 2 5) 0 (by decide +kernel)
+  verifyMasks_sound H2Masked14Col1_nodes5 H2Masked14Col1_evidence5 1 (assign (assign (assign (blank 14) 0 1) 1 0) 2 5) 0
 
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
@@ -3279,7 +3008,7 @@ private def H2Masked14Col1_evidence6 : Array (MaskHint 14) := #[
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
 private theorem H2Masked14Col1_closed6 : Closes (assign (assign (assign (blank 14) 0 1) 1 0) 2 6) :=
-  verifyMasks_sound H2Masked14Col1_nodes6 H2Masked14Col1_evidence6 1 (assign (assign (assign (blank 14) 0 1) 1 0) 2 6) 0 (by decide +kernel)
+  verifyMasks_sound H2Masked14Col1_nodes6 H2Masked14Col1_evidence6 1 (assign (assign (assign (blank 14) 0 1) 1 0) 2 6) 0
 
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
@@ -3294,7 +3023,7 @@ private def H2Masked14Col1_evidence7 : Array (MaskHint 14) := #[
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
 private theorem H2Masked14Col1_closed7 : Closes (assign (assign (assign (blank 14) 0 1) 1 0) 2 7) :=
-  verifyMasks_sound H2Masked14Col1_nodes7 H2Masked14Col1_evidence7 1 (assign (assign (assign (blank 14) 0 1) 1 0) 2 7) 0 (by decide +kernel)
+  verifyMasks_sound H2Masked14Col1_nodes7 H2Masked14Col1_evidence7 1 (assign (assign (assign (blank 14) 0 1) 1 0) 2 7) 0
 
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
@@ -3325,7 +3054,7 @@ private def H2Masked14Col1_evidence8 : Array (MaskHint 14) := #[
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
 private theorem H2Masked14Col1_closed8 : Closes (assign (assign (assign (blank 14) 0 1) 1 0) 2 8) :=
-  verifyMasks_sound H2Masked14Col1_nodes8 H2Masked14Col1_evidence8 2 (assign (assign (assign (blank 14) 0 1) 1 0) 2 8) 0 (by decide +kernel)
+  verifyMasks_sound H2Masked14Col1_nodes8 H2Masked14Col1_evidence8 2 (assign (assign (assign (blank 14) 0 1) 1 0) 2 8) 0
 
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
@@ -3340,7 +3069,7 @@ private def H2Masked14Col1_evidence17 : Array (MaskHint 14) := #[
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
 private theorem H2Masked14Col1_closed17 : Closes (assign (assign (assign (blank 14) 0 1) 1 0) 2 9) :=
-  verifyMasks_sound H2Masked14Col1_nodes17 H2Masked14Col1_evidence17 1 (assign (assign (assign (blank 14) 0 1) 1 0) 2 9) 0 (by decide +kernel)
+  verifyMasks_sound H2Masked14Col1_nodes17 H2Masked14Col1_evidence17 1 (assign (assign (assign (blank 14) 0 1) 1 0) 2 9) 0
 
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
@@ -3355,7 +3084,7 @@ private def H2Masked14Col1_evidence18 : Array (MaskHint 14) := #[
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
 private theorem H2Masked14Col1_closed18 : Closes (assign (assign (assign (blank 14) 0 1) 1 0) 2 10) :=
-  verifyMasks_sound H2Masked14Col1_nodes18 H2Masked14Col1_evidence18 1 (assign (assign (assign (blank 14) 0 1) 1 0) 2 10) 0 (by decide +kernel)
+  verifyMasks_sound H2Masked14Col1_nodes18 H2Masked14Col1_evidence18 1 (assign (assign (assign (blank 14) 0 1) 1 0) 2 10) 0
 
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
@@ -3370,7 +3099,7 @@ private def H2Masked14Col1_evidence19 : Array (MaskHint 14) := #[
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
 private theorem H2Masked14Col1_closed19 : Closes (assign (assign (assign (blank 14) 0 1) 1 0) 2 11) :=
-  verifyMasks_sound H2Masked14Col1_nodes19 H2Masked14Col1_evidence19 1 (assign (assign (assign (blank 14) 0 1) 1 0) 2 11) 0 (by decide +kernel)
+  verifyMasks_sound H2Masked14Col1_nodes19 H2Masked14Col1_evidence19 1 (assign (assign (assign (blank 14) 0 1) 1 0) 2 11) 0
 
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
@@ -3423,7 +3152,7 @@ private def H2Masked14Col1_evidence20 : Array (MaskHint 14) := #[
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
 private theorem H2Masked14Col1_closed20 : Closes (assign (assign (blank 14) 0 1) 1 2) :=
-  verifyMasks_sound H2Masked14Col1_nodes20 H2Masked14Col1_evidence20 2 (assign (assign (blank 14) 0 1) 1 2) 0 (by decide +kernel)
+  verifyMasks_sound H2Masked14Col1_nodes20 H2Masked14Col1_evidence20 2 (assign (assign (blank 14) 0 1) 1 2) 0
 
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
@@ -3458,7 +3187,7 @@ private def H2Masked14Col1_evidence31 : Array (MaskHint 14) := #[
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
 private theorem H2Masked14Col1_closed31 : Closes (assign (assign (blank 14) 0 1) 1 3) :=
-  verifyMasks_sound H2Masked14Col1_nodes31 H2Masked14Col1_evidence31 2 (assign (assign (blank 14) 0 1) 1 3) 0 (by decide +kernel)
+  verifyMasks_sound H2Masked14Col1_nodes31 H2Masked14Col1_evidence31 2 (assign (assign (blank 14) 0 1) 1 3) 0
 
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
@@ -3473,7 +3202,7 @@ private def H2Masked14Col1_evidence43 : Array (MaskHint 14) := #[
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
 private theorem H2Masked14Col1_closed43 : Closes (assign (assign (assign (blank 14) 0 1) 1 4) 2 0) :=
-  verifyMasks_sound H2Masked14Col1_nodes43 H2Masked14Col1_evidence43 1 (assign (assign (assign (blank 14) 0 1) 1 4) 2 0) 0 (by decide +kernel)
+  verifyMasks_sound H2Masked14Col1_nodes43 H2Masked14Col1_evidence43 1 (assign (assign (assign (blank 14) 0 1) 1 4) 2 0) 0
 
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
@@ -3488,7 +3217,7 @@ private def H2Masked14Col1_evidence44 : Array (MaskHint 14) := #[
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
 private theorem H2Masked14Col1_closed44 : Closes (assign (assign (assign (blank 14) 0 1) 1 4) 3 0) :=
-  verifyMasks_sound H2Masked14Col1_nodes44 H2Masked14Col1_evidence44 1 (assign (assign (assign (blank 14) 0 1) 1 4) 3 0) 0 (by decide +kernel)
+  verifyMasks_sound H2Masked14Col1_nodes44 H2Masked14Col1_evidence44 1 (assign (assign (assign (blank 14) 0 1) 1 4) 3 0) 0
 
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
@@ -3503,7 +3232,7 @@ private def H2Masked14Col1_evidence45 : Array (MaskHint 14) := #[
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
 private theorem H2Masked14Col1_closed45 : Closes (assign (assign (assign (blank 14) 0 1) 1 4) 4 0) :=
-  verifyMasks_sound H2Masked14Col1_nodes45 H2Masked14Col1_evidence45 1 (assign (assign (assign (blank 14) 0 1) 1 4) 4 0) 0 (by decide +kernel)
+  verifyMasks_sound H2Masked14Col1_nodes45 H2Masked14Col1_evidence45 1 (assign (assign (assign (blank 14) 0 1) 1 4) 4 0) 0
 
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
@@ -3518,7 +3247,7 @@ private def H2Masked14Col1_evidence46 : Array (MaskHint 14) := #[
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
 private theorem H2Masked14Col1_closed46 : Closes (assign (assign (assign (blank 14) 0 1) 1 4) 5 0) :=
-  verifyMasks_sound H2Masked14Col1_nodes46 H2Masked14Col1_evidence46 1 (assign (assign (assign (blank 14) 0 1) 1 4) 5 0) 0 (by decide +kernel)
+  verifyMasks_sound H2Masked14Col1_nodes46 H2Masked14Col1_evidence46 1 (assign (assign (assign (blank 14) 0 1) 1 4) 5 0) 0
 
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
@@ -3533,7 +3262,7 @@ private def H2Masked14Col1_evidence47 : Array (MaskHint 14) := #[
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
 private theorem H2Masked14Col1_closed47 : Closes (assign (assign (assign (blank 14) 0 1) 1 4) 6 0) :=
-  verifyMasks_sound H2Masked14Col1_nodes47 H2Masked14Col1_evidence47 1 (assign (assign (assign (blank 14) 0 1) 1 4) 6 0) 0 (by decide +kernel)
+  verifyMasks_sound H2Masked14Col1_nodes47 H2Masked14Col1_evidence47 1 (assign (assign (assign (blank 14) 0 1) 1 4) 6 0) 0
 
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
@@ -3548,7 +3277,7 @@ private def H2Masked14Col1_evidence48 : Array (MaskHint 14) := #[
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
 private theorem H2Masked14Col1_closed48 : Closes (assign (assign (assign (blank 14) 0 1) 1 4) 7 0) :=
-  verifyMasks_sound H2Masked14Col1_nodes48 H2Masked14Col1_evidence48 1 (assign (assign (assign (blank 14) 0 1) 1 4) 7 0) 0 (by decide +kernel)
+  verifyMasks_sound H2Masked14Col1_nodes48 H2Masked14Col1_evidence48 1 (assign (assign (assign (blank 14) 0 1) 1 4) 7 0) 0
 
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
@@ -3563,7 +3292,7 @@ private def H2Masked14Col1_evidence49 : Array (MaskHint 14) := #[
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
 private theorem H2Masked14Col1_closed49 : Closes (assign (assign (assign (blank 14) 0 1) 1 4) 8 0) :=
-  verifyMasks_sound H2Masked14Col1_nodes49 H2Masked14Col1_evidence49 1 (assign (assign (assign (blank 14) 0 1) 1 4) 8 0) 0 (by decide +kernel)
+  verifyMasks_sound H2Masked14Col1_nodes49 H2Masked14Col1_evidence49 1 (assign (assign (assign (blank 14) 0 1) 1 4) 8 0) 0
 
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
@@ -3578,7 +3307,7 @@ private def H2Masked14Col1_evidence50 : Array (MaskHint 14) := #[
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
 private theorem H2Masked14Col1_closed50 : Closes (assign (assign (assign (blank 14) 0 1) 1 4) 9 0) :=
-  verifyMasks_sound H2Masked14Col1_nodes50 H2Masked14Col1_evidence50 1 (assign (assign (assign (blank 14) 0 1) 1 4) 9 0) 0 (by decide +kernel)
+  verifyMasks_sound H2Masked14Col1_nodes50 H2Masked14Col1_evidence50 1 (assign (assign (assign (blank 14) 0 1) 1 4) 9 0) 0
 
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
@@ -3593,7 +3322,7 @@ private def H2Masked14Col1_evidence51 : Array (MaskHint 14) := #[
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
 private theorem H2Masked14Col1_closed51 : Closes (assign (assign (assign (blank 14) 0 1) 1 4) 10 0) :=
-  verifyMasks_sound H2Masked14Col1_nodes51 H2Masked14Col1_evidence51 1 (assign (assign (assign (blank 14) 0 1) 1 4) 10 0) 0 (by decide +kernel)
+  verifyMasks_sound H2Masked14Col1_nodes51 H2Masked14Col1_evidence51 1 (assign (assign (assign (blank 14) 0 1) 1 4) 10 0) 0
 
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
@@ -3624,7 +3353,7 @@ private def H2Masked14Col1_evidence52 : Array (MaskHint 14) := #[
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
 private theorem H2Masked14Col1_closed52 : Closes (assign (assign (assign (blank 14) 0 1) 1 4) 11 0) :=
-  verifyMasks_sound H2Masked14Col1_nodes52 H2Masked14Col1_evidence52 2 (assign (assign (assign (blank 14) 0 1) 1 4) 11 0) 0 (by decide +kernel)
+  verifyMasks_sound H2Masked14Col1_nodes52 H2Masked14Col1_evidence52 2 (assign (assign (assign (blank 14) 0 1) 1 4) 11 0) 0
 
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
@@ -3657,7 +3386,7 @@ private def H2Masked14Col1_evidence62 : Array (MaskHint 14) := #[
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
 private theorem H2Masked14Col1_closed62 : Closes (assign (assign (assign (blank 14) 0 1) 1 5) 2 0) :=
-  verifyMasks_sound H2Masked14Col1_nodes62 H2Masked14Col1_evidence62 1 (assign (assign (assign (blank 14) 0 1) 1 5) 2 0) 0 (by decide +kernel)
+  verifyMasks_sound H2Masked14Col1_nodes62 H2Masked14Col1_evidence62 1 (assign (assign (assign (blank 14) 0 1) 1 5) 2 0) 0
 
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
@@ -3672,7 +3401,7 @@ private def H2Masked14Col1_evidence63 : Array (MaskHint 14) := #[
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
 private theorem H2Masked14Col1_closed63 : Closes (assign (assign (assign (blank 14) 0 1) 1 5) 3 0) :=
-  verifyMasks_sound H2Masked14Col1_nodes63 H2Masked14Col1_evidence63 1 (assign (assign (assign (blank 14) 0 1) 1 5) 3 0) 0 (by decide +kernel)
+  verifyMasks_sound H2Masked14Col1_nodes63 H2Masked14Col1_evidence63 1 (assign (assign (assign (blank 14) 0 1) 1 5) 3 0) 0
 
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
@@ -3687,7 +3416,7 @@ private def H2Masked14Col1_evidence64 : Array (MaskHint 14) := #[
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
 private theorem H2Masked14Col1_closed64 : Closes (assign (assign (assign (blank 14) 0 1) 1 5) 4 0) :=
-  verifyMasks_sound H2Masked14Col1_nodes64 H2Masked14Col1_evidence64 1 (assign (assign (assign (blank 14) 0 1) 1 5) 4 0) 0 (by decide +kernel)
+  verifyMasks_sound H2Masked14Col1_nodes64 H2Masked14Col1_evidence64 1 (assign (assign (assign (blank 14) 0 1) 1 5) 4 0) 0
 
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
@@ -3702,7 +3431,7 @@ private def H2Masked14Col1_evidence65 : Array (MaskHint 14) := #[
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
 private theorem H2Masked14Col1_closed65 : Closes (assign (assign (assign (blank 14) 0 1) 1 5) 5 0) :=
-  verifyMasks_sound H2Masked14Col1_nodes65 H2Masked14Col1_evidence65 1 (assign (assign (assign (blank 14) 0 1) 1 5) 5 0) 0 (by decide +kernel)
+  verifyMasks_sound H2Masked14Col1_nodes65 H2Masked14Col1_evidence65 1 (assign (assign (assign (blank 14) 0 1) 1 5) 5 0) 0
 
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
@@ -3717,7 +3446,7 @@ private def H2Masked14Col1_evidence66 : Array (MaskHint 14) := #[
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
 private theorem H2Masked14Col1_closed66 : Closes (assign (assign (assign (blank 14) 0 1) 1 5) 6 0) :=
-  verifyMasks_sound H2Masked14Col1_nodes66 H2Masked14Col1_evidence66 1 (assign (assign (assign (blank 14) 0 1) 1 5) 6 0) 0 (by decide +kernel)
+  verifyMasks_sound H2Masked14Col1_nodes66 H2Masked14Col1_evidence66 1 (assign (assign (assign (blank 14) 0 1) 1 5) 6 0) 0
 
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
@@ -3732,7 +3461,7 @@ private def H2Masked14Col1_evidence67 : Array (MaskHint 14) := #[
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
 private theorem H2Masked14Col1_closed67 : Closes (assign (assign (assign (blank 14) 0 1) 1 5) 7 0) :=
-  verifyMasks_sound H2Masked14Col1_nodes67 H2Masked14Col1_evidence67 1 (assign (assign (assign (blank 14) 0 1) 1 5) 7 0) 0 (by decide +kernel)
+  verifyMasks_sound H2Masked14Col1_nodes67 H2Masked14Col1_evidence67 1 (assign (assign (assign (blank 14) 0 1) 1 5) 7 0) 0
 
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
@@ -3747,7 +3476,7 @@ private def H2Masked14Col1_evidence68 : Array (MaskHint 14) := #[
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
 private theorem H2Masked14Col1_closed68 : Closes (assign (assign (assign (blank 14) 0 1) 1 5) 8 0) :=
-  verifyMasks_sound H2Masked14Col1_nodes68 H2Masked14Col1_evidence68 1 (assign (assign (assign (blank 14) 0 1) 1 5) 8 0) 0 (by decide +kernel)
+  verifyMasks_sound H2Masked14Col1_nodes68 H2Masked14Col1_evidence68 1 (assign (assign (assign (blank 14) 0 1) 1 5) 8 0) 0
 
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
@@ -3778,7 +3507,7 @@ private def H2Masked14Col1_evidence69 : Array (MaskHint 14) := #[
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
 private theorem H2Masked14Col1_closed69 : Closes (assign (assign (assign (blank 14) 0 1) 1 5) 9 0) :=
-  verifyMasks_sound H2Masked14Col1_nodes69 H2Masked14Col1_evidence69 2 (assign (assign (assign (blank 14) 0 1) 1 5) 9 0) 0 (by decide +kernel)
+  verifyMasks_sound H2Masked14Col1_nodes69 H2Masked14Col1_evidence69 2 (assign (assign (assign (blank 14) 0 1) 1 5) 9 0) 0
 
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
@@ -3809,7 +3538,7 @@ private def H2Masked14Col1_evidence78 : Array (MaskHint 14) := #[
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
 private theorem H2Masked14Col1_closed78 : Closes (assign (assign (assign (blank 14) 0 1) 1 5) 10 0) :=
-  verifyMasks_sound H2Masked14Col1_nodes78 H2Masked14Col1_evidence78 2 (assign (assign (assign (blank 14) 0 1) 1 5) 10 0) 0 (by decide +kernel)
+  verifyMasks_sound H2Masked14Col1_nodes78 H2Masked14Col1_evidence78 2 (assign (assign (assign (blank 14) 0 1) 1 5) 10 0) 0
 
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
@@ -3824,7 +3553,7 @@ private def H2Masked14Col1_evidence87 : Array (MaskHint 14) := #[
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
 private theorem H2Masked14Col1_closed87 : Closes (assign (assign (assign (blank 14) 0 1) 1 5) 11 0) :=
-  verifyMasks_sound H2Masked14Col1_nodes87 H2Masked14Col1_evidence87 1 (assign (assign (assign (blank 14) 0 1) 1 5) 11 0) 0 (by decide +kernel)
+  verifyMasks_sound H2Masked14Col1_nodes87 H2Masked14Col1_evidence87 1 (assign (assign (assign (blank 14) 0 1) 1 5) 11 0) 0
 
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
@@ -3857,7 +3586,7 @@ private def H2Masked14Col1_evidence89 : Array (MaskHint 14) := #[
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
 private theorem H2Masked14Col1_closed89 : Closes (assign (assign (assign (blank 14) 0 1) 1 6) 2 0) :=
-  verifyMasks_sound H2Masked14Col1_nodes89 H2Masked14Col1_evidence89 1 (assign (assign (assign (blank 14) 0 1) 1 6) 2 0) 0 (by decide +kernel)
+  verifyMasks_sound H2Masked14Col1_nodes89 H2Masked14Col1_evidence89 1 (assign (assign (assign (blank 14) 0 1) 1 6) 2 0) 0
 
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
@@ -3888,7 +3617,7 @@ private def H2Masked14Col1_evidence90 : Array (MaskHint 14) := #[
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
 private theorem H2Masked14Col1_closed90 : Closes (assign (assign (assign (blank 14) 0 1) 1 6) 3 0) :=
-  verifyMasks_sound H2Masked14Col1_nodes90 H2Masked14Col1_evidence90 2 (assign (assign (assign (blank 14) 0 1) 1 6) 3 0) 0 (by decide +kernel)
+  verifyMasks_sound H2Masked14Col1_nodes90 H2Masked14Col1_evidence90 2 (assign (assign (assign (blank 14) 0 1) 1 6) 3 0) 0
 
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
@@ -3903,7 +3632,7 @@ private def H2Masked14Col1_evidence99 : Array (MaskHint 14) := #[
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
 private theorem H2Masked14Col1_closed99 : Closes (assign (assign (assign (blank 14) 0 1) 1 6) 4 0) :=
-  verifyMasks_sound H2Masked14Col1_nodes99 H2Masked14Col1_evidence99 1 (assign (assign (assign (blank 14) 0 1) 1 6) 4 0) 0 (by decide +kernel)
+  verifyMasks_sound H2Masked14Col1_nodes99 H2Masked14Col1_evidence99 1 (assign (assign (assign (blank 14) 0 1) 1 6) 4 0) 0
 
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
@@ -3918,7 +3647,7 @@ private def H2Masked14Col1_evidence100 : Array (MaskHint 14) := #[
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
 private theorem H2Masked14Col1_closed100 : Closes (assign (assign (assign (blank 14) 0 1) 1 6) 5 0) :=
-  verifyMasks_sound H2Masked14Col1_nodes100 H2Masked14Col1_evidence100 1 (assign (assign (assign (blank 14) 0 1) 1 6) 5 0) 0 (by decide +kernel)
+  verifyMasks_sound H2Masked14Col1_nodes100 H2Masked14Col1_evidence100 1 (assign (assign (assign (blank 14) 0 1) 1 6) 5 0) 0
 
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
@@ -3949,7 +3678,7 @@ private def H2Masked14Col1_evidence101 : Array (MaskHint 14) := #[
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
 private theorem H2Masked14Col1_closed101 : Closes (assign (assign (assign (blank 14) 0 1) 1 6) 6 0) :=
-  verifyMasks_sound H2Masked14Col1_nodes101 H2Masked14Col1_evidence101 2 (assign (assign (assign (blank 14) 0 1) 1 6) 6 0) 0 (by decide +kernel)
+  verifyMasks_sound H2Masked14Col1_nodes101 H2Masked14Col1_evidence101 2 (assign (assign (assign (blank 14) 0 1) 1 6) 6 0) 0
 
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
@@ -3964,7 +3693,7 @@ private def H2Masked14Col1_evidence110 : Array (MaskHint 14) := #[
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
 private theorem H2Masked14Col1_closed110 : Closes (assign (assign (assign (blank 14) 0 1) 1 6) 7 0) :=
-  verifyMasks_sound H2Masked14Col1_nodes110 H2Masked14Col1_evidence110 1 (assign (assign (assign (blank 14) 0 1) 1 6) 7 0) 0 (by decide +kernel)
+  verifyMasks_sound H2Masked14Col1_nodes110 H2Masked14Col1_evidence110 1 (assign (assign (assign (blank 14) 0 1) 1 6) 7 0) 0
 
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
@@ -3979,7 +3708,7 @@ private def H2Masked14Col1_evidence111 : Array (MaskHint 14) := #[
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
 private theorem H2Masked14Col1_closed111 : Closes (assign (assign (assign (blank 14) 0 1) 1 6) 8 0) :=
-  verifyMasks_sound H2Masked14Col1_nodes111 H2Masked14Col1_evidence111 1 (assign (assign (assign (blank 14) 0 1) 1 6) 8 0) 0 (by decide +kernel)
+  verifyMasks_sound H2Masked14Col1_nodes111 H2Masked14Col1_evidence111 1 (assign (assign (assign (blank 14) 0 1) 1 6) 8 0) 0
 
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
@@ -4010,7 +3739,7 @@ private def H2Masked14Col1_evidence112 : Array (MaskHint 14) := #[
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
 private theorem H2Masked14Col1_closed112 : Closes (assign (assign (assign (blank 14) 0 1) 1 6) 9 0) :=
-  verifyMasks_sound H2Masked14Col1_nodes112 H2Masked14Col1_evidence112 2 (assign (assign (assign (blank 14) 0 1) 1 6) 9 0) 0 (by decide +kernel)
+  verifyMasks_sound H2Masked14Col1_nodes112 H2Masked14Col1_evidence112 2 (assign (assign (assign (blank 14) 0 1) 1 6) 9 0) 0
 
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
@@ -4041,7 +3770,7 @@ private def H2Masked14Col1_evidence121 : Array (MaskHint 14) := #[
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
 private theorem H2Masked14Col1_closed121 : Closes (assign (assign (assign (blank 14) 0 1) 1 6) 10 0) :=
-  verifyMasks_sound H2Masked14Col1_nodes121 H2Masked14Col1_evidence121 2 (assign (assign (assign (blank 14) 0 1) 1 6) 10 0) 0 (by decide +kernel)
+  verifyMasks_sound H2Masked14Col1_nodes121 H2Masked14Col1_evidence121 2 (assign (assign (assign (blank 14) 0 1) 1 6) 10 0) 0
 
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
@@ -4056,7 +3785,7 @@ private def H2Masked14Col1_evidence130 : Array (MaskHint 14) := #[
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
 private theorem H2Masked14Col1_closed130 : Closes (assign (assign (assign (blank 14) 0 1) 1 6) 11 0) :=
-  verifyMasks_sound H2Masked14Col1_nodes130 H2Masked14Col1_evidence130 1 (assign (assign (assign (blank 14) 0 1) 1 6) 11 0) 0 (by decide +kernel)
+  verifyMasks_sound H2Masked14Col1_nodes130 H2Masked14Col1_evidence130 1 (assign (assign (assign (blank 14) 0 1) 1 6) 11 0) 0
 
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
@@ -4089,7 +3818,7 @@ private def H2Masked14Col1_evidence132 : Array (MaskHint 14) := #[
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
 private theorem H2Masked14Col1_closed132 : Closes (assign (assign (assign (blank 14) 0 1) 1 7) 2 0) :=
-  verifyMasks_sound H2Masked14Col1_nodes132 H2Masked14Col1_evidence132 1 (assign (assign (assign (blank 14) 0 1) 1 7) 2 0) 0 (by decide +kernel)
+  verifyMasks_sound H2Masked14Col1_nodes132 H2Masked14Col1_evidence132 1 (assign (assign (assign (blank 14) 0 1) 1 7) 2 0) 0
 
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
@@ -4104,7 +3833,7 @@ private def H2Masked14Col1_evidence133 : Array (MaskHint 14) := #[
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
 private theorem H2Masked14Col1_closed133 : Closes (assign (assign (assign (blank 14) 0 1) 1 7) 3 0) :=
-  verifyMasks_sound H2Masked14Col1_nodes133 H2Masked14Col1_evidence133 1 (assign (assign (assign (blank 14) 0 1) 1 7) 3 0) 0 (by decide +kernel)
+  verifyMasks_sound H2Masked14Col1_nodes133 H2Masked14Col1_evidence133 1 (assign (assign (assign (blank 14) 0 1) 1 7) 3 0) 0
 
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
@@ -4135,7 +3864,7 @@ private def H2Masked14Col1_evidence134 : Array (MaskHint 14) := #[
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
 private theorem H2Masked14Col1_closed134 : Closes (assign (assign (assign (blank 14) 0 1) 1 7) 4 0) :=
-  verifyMasks_sound H2Masked14Col1_nodes134 H2Masked14Col1_evidence134 2 (assign (assign (assign (blank 14) 0 1) 1 7) 4 0) 0 (by decide +kernel)
+  verifyMasks_sound H2Masked14Col1_nodes134 H2Masked14Col1_evidence134 2 (assign (assign (assign (blank 14) 0 1) 1 7) 4 0) 0
 
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
@@ -4150,7 +3879,7 @@ private def H2Masked14Col1_evidence143 : Array (MaskHint 14) := #[
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
 private theorem H2Masked14Col1_closed143 : Closes (assign (assign (assign (blank 14) 0 1) 1 7) 5 0) :=
-  verifyMasks_sound H2Masked14Col1_nodes143 H2Masked14Col1_evidence143 1 (assign (assign (assign (blank 14) 0 1) 1 7) 5 0) 0 (by decide +kernel)
+  verifyMasks_sound H2Masked14Col1_nodes143 H2Masked14Col1_evidence143 1 (assign (assign (assign (blank 14) 0 1) 1 7) 5 0) 0
 
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
@@ -4181,7 +3910,7 @@ private def H2Masked14Col1_evidence144 : Array (MaskHint 14) := #[
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
 private theorem H2Masked14Col1_closed144 : Closes (assign (assign (assign (blank 14) 0 1) 1 7) 6 0) :=
-  verifyMasks_sound H2Masked14Col1_nodes144 H2Masked14Col1_evidence144 2 (assign (assign (assign (blank 14) 0 1) 1 7) 6 0) 0 (by decide +kernel)
+  verifyMasks_sound H2Masked14Col1_nodes144 H2Masked14Col1_evidence144 2 (assign (assign (assign (blank 14) 0 1) 1 7) 6 0) 0
 
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
@@ -4212,7 +3941,7 @@ private def H2Masked14Col1_evidence153 : Array (MaskHint 14) := #[
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
 private theorem H2Masked14Col1_closed153 : Closes (assign (assign (assign (blank 14) 0 1) 1 7) 7 0) :=
-  verifyMasks_sound H2Masked14Col1_nodes153 H2Masked14Col1_evidence153 2 (assign (assign (assign (blank 14) 0 1) 1 7) 7 0) 0 (by decide +kernel)
+  verifyMasks_sound H2Masked14Col1_nodes153 H2Masked14Col1_evidence153 2 (assign (assign (assign (blank 14) 0 1) 1 7) 7 0) 0
 
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
@@ -4227,7 +3956,7 @@ private def H2Masked14Col1_evidence162 : Array (MaskHint 14) := #[
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
 private theorem H2Masked14Col1_closed162 : Closes (assign (assign (assign (blank 14) 0 1) 1 7) 8 0) :=
-  verifyMasks_sound H2Masked14Col1_nodes162 H2Masked14Col1_evidence162 1 (assign (assign (assign (blank 14) 0 1) 1 7) 8 0) 0 (by decide +kernel)
+  verifyMasks_sound H2Masked14Col1_nodes162 H2Masked14Col1_evidence162 1 (assign (assign (assign (blank 14) 0 1) 1 7) 8 0) 0
 
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
@@ -4258,7 +3987,7 @@ private def H2Masked14Col1_evidence163 : Array (MaskHint 14) := #[
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
 private theorem H2Masked14Col1_closed163 : Closes (assign (assign (assign (blank 14) 0 1) 1 7) 9 0) :=
-  verifyMasks_sound H2Masked14Col1_nodes163 H2Masked14Col1_evidence163 2 (assign (assign (assign (blank 14) 0 1) 1 7) 9 0) 0 (by decide +kernel)
+  verifyMasks_sound H2Masked14Col1_nodes163 H2Masked14Col1_evidence163 2 (assign (assign (assign (blank 14) 0 1) 1 7) 9 0) 0
 
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
@@ -4273,7 +4002,7 @@ private def H2Masked14Col1_evidence172 : Array (MaskHint 14) := #[
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
 private theorem H2Masked14Col1_closed172 : Closes (assign (assign (assign (blank 14) 0 1) 1 7) 10 0) :=
-  verifyMasks_sound H2Masked14Col1_nodes172 H2Masked14Col1_evidence172 1 (assign (assign (assign (blank 14) 0 1) 1 7) 10 0) 0 (by decide +kernel)
+  verifyMasks_sound H2Masked14Col1_nodes172 H2Masked14Col1_evidence172 1 (assign (assign (assign (blank 14) 0 1) 1 7) 10 0) 0
 
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
@@ -4288,7 +4017,7 @@ private def H2Masked14Col1_evidence173 : Array (MaskHint 14) := #[
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
 private theorem H2Masked14Col1_closed173 : Closes (assign (assign (assign (blank 14) 0 1) 1 7) 11 0) :=
-  verifyMasks_sound H2Masked14Col1_nodes173 H2Masked14Col1_evidence173 1 (assign (assign (assign (blank 14) 0 1) 1 7) 11 0) 0 (by decide +kernel)
+  verifyMasks_sound H2Masked14Col1_nodes173 H2Masked14Col1_evidence173 1 (assign (assign (assign (blank 14) 0 1) 1 7) 11 0) 0
 
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
@@ -4321,7 +4050,7 @@ private def H2Masked14Col1_evidence175 : Array (MaskHint 14) := #[
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
 private theorem H2Masked14Col1_closed175 : Closes (assign (assign (assign (blank 14) 0 1) 1 8) 2 0) :=
-  verifyMasks_sound H2Masked14Col1_nodes175 H2Masked14Col1_evidence175 1 (assign (assign (assign (blank 14) 0 1) 1 8) 2 0) 0 (by decide +kernel)
+  verifyMasks_sound H2Masked14Col1_nodes175 H2Masked14Col1_evidence175 1 (assign (assign (assign (blank 14) 0 1) 1 8) 2 0) 0
 
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
@@ -4336,7 +4065,7 @@ private def H2Masked14Col1_evidence176 : Array (MaskHint 14) := #[
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
 private theorem H2Masked14Col1_closed176 : Closes (assign (assign (assign (blank 14) 0 1) 1 8) 3 0) :=
-  verifyMasks_sound H2Masked14Col1_nodes176 H2Masked14Col1_evidence176 1 (assign (assign (assign (blank 14) 0 1) 1 8) 3 0) 0 (by decide +kernel)
+  verifyMasks_sound H2Masked14Col1_nodes176 H2Masked14Col1_evidence176 1 (assign (assign (assign (blank 14) 0 1) 1 8) 3 0) 0
 
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
@@ -4367,7 +4096,7 @@ private def H2Masked14Col1_evidence177 : Array (MaskHint 14) := #[
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
 private theorem H2Masked14Col1_closed177 : Closes (assign (assign (assign (blank 14) 0 1) 1 8) 4 0) :=
-  verifyMasks_sound H2Masked14Col1_nodes177 H2Masked14Col1_evidence177 2 (assign (assign (assign (blank 14) 0 1) 1 8) 4 0) 0 (by decide +kernel)
+  verifyMasks_sound H2Masked14Col1_nodes177 H2Masked14Col1_evidence177 2 (assign (assign (assign (blank 14) 0 1) 1 8) 4 0) 0
 
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
@@ -4382,20 +4111,7 @@ private def H2Masked14Col1_evidence186 : Array (MaskHint 14) := #[
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
 private theorem H2Masked14Col1_closed186 : Closes (assign (assign (assign (blank 14) 0 1) 1 8) 5 0) :=
-  verifyMasks_sound H2Masked14Col1_nodes186 H2Masked14Col1_evidence186 1 (assign (assign (assign (blank 14) 0 1) 1 8) 5 0) 0 (by decide +kernel)
-
-set_option maxHeartbeats 30000000 in
-set_option maxRecDepth 50000 in
-private def H2Masked14Col1_nodes187 : Array (Step 14) := #[
-  .row 2 #[0,0,1,2,3,0,4,5,0,6,7,8,0,0],
-  .swap 0 1,
-  .swap 0 1,
-  .swap 0 2,
-  .swap 0 1,
-  .swap 0 1,
-  .swap 0 1,
-  .swap 0 1,
-  .swap 0 1]
+  verifyMasks_sound H2Masked14Col1_nodes186 H2Masked14Col1_evidence186 1 (assign (assign (assign (blank 14) 0 1) 1 8) 5 0) 0
 
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
@@ -4413,7 +4129,7 @@ private def H2Masked14Col1_evidence187 : Array (MaskHint 14) := #[
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
 private theorem H2Masked14Col1_closed187 : Closes (assign (assign (assign (blank 14) 0 1) 1 8) 6 0) :=
-  verifyMasks_sound H2Masked14Col1_nodes187 H2Masked14Col1_evidence187 2 (assign (assign (assign (blank 14) 0 1) 1 8) 6 0) 0 (by decide +kernel)
+  verifyMasks_sound H2Masked14Col1_nodes177 H2Masked14Col1_evidence187 2 (assign (assign (assign (blank 14) 0 1) 1 8) 6 0) 0
 
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
@@ -4444,7 +4160,7 @@ private def H2Masked14Col1_evidence196 : Array (MaskHint 14) := #[
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
 private theorem H2Masked14Col1_closed196 : Closes (assign (assign (assign (blank 14) 0 1) 1 8) 7 0) :=
-  verifyMasks_sound H2Masked14Col1_nodes196 H2Masked14Col1_evidence196 2 (assign (assign (assign (blank 14) 0 1) 1 8) 7 0) 0 (by decide +kernel)
+  verifyMasks_sound H2Masked14Col1_nodes196 H2Masked14Col1_evidence196 2 (assign (assign (assign (blank 14) 0 1) 1 8) 7 0) 0
 
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
@@ -4475,7 +4191,7 @@ private def H2Masked14Col1_evidence205 : Array (MaskHint 14) := #[
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
 private theorem H2Masked14Col1_closed205 : Closes (assign (assign (assign (blank 14) 0 1) 1 8) 8 0) :=
-  verifyMasks_sound H2Masked14Col1_nodes205 H2Masked14Col1_evidence205 2 (assign (assign (assign (blank 14) 0 1) 1 8) 8 0) 0 (by decide +kernel)
+  verifyMasks_sound H2Masked14Col1_nodes205 H2Masked14Col1_evidence205 2 (assign (assign (assign (blank 14) 0 1) 1 8) 8 0) 0
 
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
@@ -4506,7 +4222,7 @@ private def H2Masked14Col1_evidence214 : Array (MaskHint 14) := #[
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
 private theorem H2Masked14Col1_closed214 : Closes (assign (assign (assign (blank 14) 0 1) 1 8) 9 0) :=
-  verifyMasks_sound H2Masked14Col1_nodes214 H2Masked14Col1_evidence214 2 (assign (assign (assign (blank 14) 0 1) 1 8) 9 0) 0 (by decide +kernel)
+  verifyMasks_sound H2Masked14Col1_nodes214 H2Masked14Col1_evidence214 2 (assign (assign (assign (blank 14) 0 1) 1 8) 9 0) 0
 
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
@@ -4521,7 +4237,7 @@ private def H2Masked14Col1_evidence223 : Array (MaskHint 14) := #[
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
 private theorem H2Masked14Col1_closed223 : Closes (assign (assign (assign (blank 14) 0 1) 1 8) 10 0) :=
-  verifyMasks_sound H2Masked14Col1_nodes223 H2Masked14Col1_evidence223 1 (assign (assign (assign (blank 14) 0 1) 1 8) 10 0) 0 (by decide +kernel)
+  verifyMasks_sound H2Masked14Col1_nodes223 H2Masked14Col1_evidence223 1 (assign (assign (assign (blank 14) 0 1) 1 8) 10 0) 0
 
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
@@ -4536,7 +4252,7 @@ private def H2Masked14Col1_evidence224 : Array (MaskHint 14) := #[
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
 private theorem H2Masked14Col1_closed224 : Closes (assign (assign (assign (blank 14) 0 1) 1 8) 11 0) :=
-  verifyMasks_sound H2Masked14Col1_nodes224 H2Masked14Col1_evidence224 1 (assign (assign (assign (blank 14) 0 1) 1 8) 11 0) 0 (by decide +kernel)
+  verifyMasks_sound H2Masked14Col1_nodes224 H2Masked14Col1_evidence224 1 (assign (assign (assign (blank 14) 0 1) 1 8) 11 0) 0
 
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
@@ -4569,7 +4285,7 @@ private def H2Masked14Col1_evidence226 : Array (MaskHint 14) := #[
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
 private theorem H2Masked14Col1_closed226 : Closes (assign (assign (assign (blank 14) 0 1) 1 9) 2 0) :=
-  verifyMasks_sound H2Masked14Col1_nodes226 H2Masked14Col1_evidence226 1 (assign (assign (assign (blank 14) 0 1) 1 9) 2 0) 0 (by decide +kernel)
+  verifyMasks_sound H2Masked14Col1_nodes226 H2Masked14Col1_evidence226 1 (assign (assign (assign (blank 14) 0 1) 1 9) 2 0) 0
 
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
@@ -4584,7 +4300,7 @@ private def H2Masked14Col1_evidence227 : Array (MaskHint 14) := #[
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
 private theorem H2Masked14Col1_closed227 : Closes (assign (assign (assign (blank 14) 0 1) 1 9) 3 0) :=
-  verifyMasks_sound H2Masked14Col1_nodes227 H2Masked14Col1_evidence227 1 (assign (assign (assign (blank 14) 0 1) 1 9) 3 0) 0 (by decide +kernel)
+  verifyMasks_sound H2Masked14Col1_nodes227 H2Masked14Col1_evidence227 1 (assign (assign (assign (blank 14) 0 1) 1 9) 3 0) 0
 
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
@@ -4599,7 +4315,7 @@ private def H2Masked14Col1_evidence228 : Array (MaskHint 14) := #[
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
 private theorem H2Masked14Col1_closed228 : Closes (assign (assign (assign (blank 14) 0 1) 1 9) 4 0) :=
-  verifyMasks_sound H2Masked14Col1_nodes228 H2Masked14Col1_evidence228 1 (assign (assign (assign (blank 14) 0 1) 1 9) 4 0) 0 (by decide +kernel)
+  verifyMasks_sound H2Masked14Col1_nodes228 H2Masked14Col1_evidence228 1 (assign (assign (assign (blank 14) 0 1) 1 9) 4 0) 0
 
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
@@ -4614,7 +4330,7 @@ private def H2Masked14Col1_evidence229 : Array (MaskHint 14) := #[
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
 private theorem H2Masked14Col1_closed229 : Closes (assign (assign (assign (blank 14) 0 1) 1 9) 5 0) :=
-  verifyMasks_sound H2Masked14Col1_nodes229 H2Masked14Col1_evidence229 1 (assign (assign (assign (blank 14) 0 1) 1 9) 5 0) 0 (by decide +kernel)
+  verifyMasks_sound H2Masked14Col1_nodes229 H2Masked14Col1_evidence229 1 (assign (assign (assign (blank 14) 0 1) 1 9) 5 0) 0
 
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
@@ -4629,7 +4345,7 @@ private def H2Masked14Col1_evidence230 : Array (MaskHint 14) := #[
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
 private theorem H2Masked14Col1_closed230 : Closes (assign (assign (assign (blank 14) 0 1) 1 9) 6 0) :=
-  verifyMasks_sound H2Masked14Col1_nodes230 H2Masked14Col1_evidence230 1 (assign (assign (assign (blank 14) 0 1) 1 9) 6 0) 0 (by decide +kernel)
+  verifyMasks_sound H2Masked14Col1_nodes230 H2Masked14Col1_evidence230 1 (assign (assign (assign (blank 14) 0 1) 1 9) 6 0) 0
 
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
@@ -4660,7 +4376,7 @@ private def H2Masked14Col1_evidence231 : Array (MaskHint 14) := #[
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
 private theorem H2Masked14Col1_closed231 : Closes (assign (assign (assign (blank 14) 0 1) 1 9) 7 0) :=
-  verifyMasks_sound H2Masked14Col1_nodes231 H2Masked14Col1_evidence231 2 (assign (assign (assign (blank 14) 0 1) 1 9) 7 0) 0 (by decide +kernel)
+  verifyMasks_sound H2Masked14Col1_nodes231 H2Masked14Col1_evidence231 2 (assign (assign (assign (blank 14) 0 1) 1 9) 7 0) 0
 
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
@@ -4691,7 +4407,7 @@ private def H2Masked14Col1_evidence240 : Array (MaskHint 14) := #[
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
 private theorem H2Masked14Col1_closed240 : Closes (assign (assign (assign (blank 14) 0 1) 1 9) 8 0) :=
-  verifyMasks_sound H2Masked14Col1_nodes240 H2Masked14Col1_evidence240 2 (assign (assign (assign (blank 14) 0 1) 1 9) 8 0) 0 (by decide +kernel)
+  verifyMasks_sound H2Masked14Col1_nodes240 H2Masked14Col1_evidence240 2 (assign (assign (assign (blank 14) 0 1) 1 9) 8 0) 0
 
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
@@ -4722,7 +4438,7 @@ private def H2Masked14Col1_evidence249 : Array (MaskHint 14) := #[
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
 private theorem H2Masked14Col1_closed249 : Closes (assign (assign (assign (blank 14) 0 1) 1 9) 9 0) :=
-  verifyMasks_sound H2Masked14Col1_nodes249 H2Masked14Col1_evidence249 2 (assign (assign (assign (blank 14) 0 1) 1 9) 9 0) 0 (by decide +kernel)
+  verifyMasks_sound H2Masked14Col1_nodes249 H2Masked14Col1_evidence249 2 (assign (assign (assign (blank 14) 0 1) 1 9) 9 0) 0
 
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
@@ -4737,7 +4453,7 @@ private def H2Masked14Col1_evidence258 : Array (MaskHint 14) := #[
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
 private theorem H2Masked14Col1_closed258 : Closes (assign (assign (assign (blank 14) 0 1) 1 9) 10 0) :=
-  verifyMasks_sound H2Masked14Col1_nodes258 H2Masked14Col1_evidence258 1 (assign (assign (assign (blank 14) 0 1) 1 9) 10 0) 0 (by decide +kernel)
+  verifyMasks_sound H2Masked14Col1_nodes258 H2Masked14Col1_evidence258 1 (assign (assign (assign (blank 14) 0 1) 1 9) 10 0) 0
 
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
@@ -4752,7 +4468,7 @@ private def H2Masked14Col1_evidence259 : Array (MaskHint 14) := #[
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
 private theorem H2Masked14Col1_closed259 : Closes (assign (assign (assign (blank 14) 0 1) 1 9) 11 0) :=
-  verifyMasks_sound H2Masked14Col1_nodes259 H2Masked14Col1_evidence259 1 (assign (assign (assign (blank 14) 0 1) 1 9) 11 0) 0 (by decide +kernel)
+  verifyMasks_sound H2Masked14Col1_nodes259 H2Masked14Col1_evidence259 1 (assign (assign (assign (blank 14) 0 1) 1 9) 11 0) 0
 
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
@@ -4785,7 +4501,7 @@ private def H2Masked14Col1_evidence261 : Array (MaskHint 14) := #[
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
 private theorem H2Masked14Col1_closed261 : Closes (assign (assign (assign (blank 14) 0 1) 1 10) 2 0) :=
-  verifyMasks_sound H2Masked14Col1_nodes261 H2Masked14Col1_evidence261 1 (assign (assign (assign (blank 14) 0 1) 1 10) 2 0) 0 (by decide +kernel)
+  verifyMasks_sound H2Masked14Col1_nodes261 H2Masked14Col1_evidence261 1 (assign (assign (assign (blank 14) 0 1) 1 10) 2 0) 0
 
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
@@ -4800,7 +4516,7 @@ private def H2Masked14Col1_evidence262 : Array (MaskHint 14) := #[
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
 private theorem H2Masked14Col1_closed262 : Closes (assign (assign (assign (blank 14) 0 1) 1 10) 3 0) :=
-  verifyMasks_sound H2Masked14Col1_nodes262 H2Masked14Col1_evidence262 1 (assign (assign (assign (blank 14) 0 1) 1 10) 3 0) 0 (by decide +kernel)
+  verifyMasks_sound H2Masked14Col1_nodes262 H2Masked14Col1_evidence262 1 (assign (assign (assign (blank 14) 0 1) 1 10) 3 0) 0
 
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
@@ -4815,7 +4531,7 @@ private def H2Masked14Col1_evidence263 : Array (MaskHint 14) := #[
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
 private theorem H2Masked14Col1_closed263 : Closes (assign (assign (assign (blank 14) 0 1) 1 10) 4 0) :=
-  verifyMasks_sound H2Masked14Col1_nodes263 H2Masked14Col1_evidence263 1 (assign (assign (assign (blank 14) 0 1) 1 10) 4 0) 0 (by decide +kernel)
+  verifyMasks_sound H2Masked14Col1_nodes263 H2Masked14Col1_evidence263 1 (assign (assign (assign (blank 14) 0 1) 1 10) 4 0) 0
 
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
@@ -4846,7 +4562,7 @@ private def H2Masked14Col1_evidence264 : Array (MaskHint 14) := #[
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
 private theorem H2Masked14Col1_closed264 : Closes (assign (assign (assign (blank 14) 0 1) 1 10) 5 0) :=
-  verifyMasks_sound H2Masked14Col1_nodes264 H2Masked14Col1_evidence264 2 (assign (assign (assign (blank 14) 0 1) 1 10) 5 0) 0 (by decide +kernel)
+  verifyMasks_sound H2Masked14Col1_nodes264 H2Masked14Col1_evidence264 2 (assign (assign (assign (blank 14) 0 1) 1 10) 5 0) 0
 
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
@@ -4877,7 +4593,7 @@ private def H2Masked14Col1_evidence273 : Array (MaskHint 14) := #[
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
 private theorem H2Masked14Col1_closed273 : Closes (assign (assign (assign (blank 14) 0 1) 1 10) 6 0) :=
-  verifyMasks_sound H2Masked14Col1_nodes273 H2Masked14Col1_evidence273 2 (assign (assign (assign (blank 14) 0 1) 1 10) 6 0) 0 (by decide +kernel)
+  verifyMasks_sound H2Masked14Col1_nodes273 H2Masked14Col1_evidence273 2 (assign (assign (assign (blank 14) 0 1) 1 10) 6 0) 0
 
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
@@ -4892,7 +4608,7 @@ private def H2Masked14Col1_evidence282 : Array (MaskHint 14) := #[
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
 private theorem H2Masked14Col1_closed282 : Closes (assign (assign (assign (blank 14) 0 1) 1 10) 7 0) :=
-  verifyMasks_sound H2Masked14Col1_nodes282 H2Masked14Col1_evidence282 1 (assign (assign (assign (blank 14) 0 1) 1 10) 7 0) 0 (by decide +kernel)
+  verifyMasks_sound H2Masked14Col1_nodes282 H2Masked14Col1_evidence282 1 (assign (assign (assign (blank 14) 0 1) 1 10) 7 0) 0
 
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
@@ -4907,7 +4623,7 @@ private def H2Masked14Col1_evidence283 : Array (MaskHint 14) := #[
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
 private theorem H2Masked14Col1_closed283 : Closes (assign (assign (assign (blank 14) 0 1) 1 10) 8 0) :=
-  verifyMasks_sound H2Masked14Col1_nodes283 H2Masked14Col1_evidence283 1 (assign (assign (assign (blank 14) 0 1) 1 10) 8 0) 0 (by decide +kernel)
+  verifyMasks_sound H2Masked14Col1_nodes283 H2Masked14Col1_evidence283 1 (assign (assign (assign (blank 14) 0 1) 1 10) 8 0) 0
 
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
@@ -4922,7 +4638,7 @@ private def H2Masked14Col1_evidence284 : Array (MaskHint 14) := #[
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
 private theorem H2Masked14Col1_closed284 : Closes (assign (assign (assign (blank 14) 0 1) 1 10) 9 0) :=
-  verifyMasks_sound H2Masked14Col1_nodes284 H2Masked14Col1_evidence284 1 (assign (assign (assign (blank 14) 0 1) 1 10) 9 0) 0 (by decide +kernel)
+  verifyMasks_sound H2Masked14Col1_nodes284 H2Masked14Col1_evidence284 1 (assign (assign (assign (blank 14) 0 1) 1 10) 9 0) 0
 
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
@@ -4937,7 +4653,7 @@ private def H2Masked14Col1_evidence285 : Array (MaskHint 14) := #[
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
 private theorem H2Masked14Col1_closed285 : Closes (assign (assign (assign (blank 14) 0 1) 1 10) 10 0) :=
-  verifyMasks_sound H2Masked14Col1_nodes285 H2Masked14Col1_evidence285 1 (assign (assign (assign (blank 14) 0 1) 1 10) 10 0) 0 (by decide +kernel)
+  verifyMasks_sound H2Masked14Col1_nodes285 H2Masked14Col1_evidence285 1 (assign (assign (assign (blank 14) 0 1) 1 10) 10 0) 0
 
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
@@ -4952,7 +4668,7 @@ private def H2Masked14Col1_evidence286 : Array (MaskHint 14) := #[
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
 private theorem H2Masked14Col1_closed286 : Closes (assign (assign (assign (blank 14) 0 1) 1 10) 11 0) :=
-  verifyMasks_sound H2Masked14Col1_nodes286 H2Masked14Col1_evidence286 1 (assign (assign (assign (blank 14) 0 1) 1 10) 11 0) 0 (by decide +kernel)
+  verifyMasks_sound H2Masked14Col1_nodes286 H2Masked14Col1_evidence286 1 (assign (assign (assign (blank 14) 0 1) 1 10) 11 0) 0
 
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
@@ -5005,7 +4721,7 @@ private def H2Masked14Col1_evidence287 : Array (MaskHint 14) := #[
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
 private theorem H2Masked14Col1_closed287 : Closes (assign (assign (blank 14) 0 1) 1 11) :=
-  verifyMasks_sound H2Masked14Col1_nodes287 H2Masked14Col1_evidence287 2 (assign (assign (blank 14) 0 1) 1 11) 0 (by decide +kernel)
+  verifyMasks_sound H2Masked14Col1_nodes287 H2Masked14Col1_evidence287 2 (assign (assign (blank 14) 0 1) 1 11) 0
 
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
@@ -5040,7 +4756,7 @@ private def H2Masked14Col1_evidence298 : Array (MaskHint 14) := #[
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
 private theorem H2Masked14Col1_closed298 : Closes (assign (assign (blank 14) 0 1) 1 13) :=
-  verifyMasks_sound H2Masked14Col1_nodes298 H2Masked14Col1_evidence298 2 (assign (assign (blank 14) 0 1) 1 13) 0 (by decide +kernel)
+  verifyMasks_sound H2Masked14Col1_nodes298 H2Masked14Col1_evidence298 2 (assign (assign (blank 14) 0 1) 1 13) 0
 
 set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 50000 in
@@ -5122,7 +4838,6 @@ theorem oriented_for {n : ℕ} (r : Fin n) (pair : r.rev≠r) (P : ℕ → Prop)
   rcases le_total (edgeDepth (p r)) (edgeDepth (p.symm r)) with le|le
   · exact ordered p turn le (by simpa [min_eq_left le] using hp)
   · exact successful_of_inverse p turn (ordered p.symm (inverse_central p turn) le (by simpa [min_eq_right le] using hp))
-
 
 end H2PartialCover
 

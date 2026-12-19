@@ -193,9 +193,7 @@ theorem contact_graph_angular_rotations {V : Type*} [Fintype V]
   choose rotation orbit gaps using localOrder
   exact ⟨rotation, orbit, gaps⟩
 
-
 end Erdos99Local
-
 
 namespace Erdos99Local
 
@@ -239,32 +237,6 @@ theorem triangle_of_faceSuccessor_three (rotation : ∀ v, Equiv.Perm (G.neighbo
   have hend : f.snd = d.fst := by
     rw [← faceSuccessor_fst rotation f, h]
   exact ⟨d.fst, d.snd, e.snd, d.adj, he ▸ e.adj, hf ▸ hend ▸ f.adj⟩
-
-/-- A two-dart face walk runs along a single edge twice. When each local
-rotation has no fixed point at vertices of degree greater than one,
-neither endpoint has any other neighbor. -/
-theorem isolated_edge_of_faceSuccessor_two (rotation : ∀ v, Equiv.Perm (G.neighborSet v))
-    (hrotation : ∀ v (x : G.neighborSet v), rotation v x = x → ∀ y, y = x)
-    (d : G.Dart) (h : faceSuccessor rotation (faceSuccessor rotation d) = d) :
-    (∀ x, G.Adj d.fst x → x = d.snd) ∧ (∀ x, G.Adj d.snd x → x = d.fst) := by
-  let e := faceSuccessor rotation d
-  have he : e = d.symm := by
-    apply Dart.ext
-    apply Prod.ext
-    · exact faceSuccessor_fst rotation d
-    · exact (faceSuccessor_fst rotation e).symm.trans (congrArg (fun e : G.Dart => e.fst) h)
-  have he' : faceSuccessor rotation d.symm = d := by
-    change faceSuccessor rotation e = d at h
-    simpa only [he] using h
-  constructor
-  · intro x hx
-    have fixed : rotation d.fst ⟨d.snd, d.adj⟩ = ⟨d.snd, d.adj⟩ :=
-      Subtype.ext (congrArg (fun e : G.Dart => e.snd) he')
-    exact congrArg Subtype.val (hrotation d.fst _ fixed ⟨x, hx⟩)
-  · intro x hx
-    have fixed : rotation d.snd ⟨d.fst, d.adj.symm⟩ = ⟨d.fst, d.adj.symm⟩ :=
-      Subtype.ext (congrArg (fun e : G.Dart => e.snd) he)
-    exact congrArg Subtype.val (hrotation d.snd _ fixed ⟨x, hx⟩)
 
 /-- If a four-dart face walk returns to its first vertex after two
 steps, its three vertices form a set closed under adjacency. The local
@@ -388,68 +360,6 @@ theorem faceSuccessor_four_distinct_vertices [Fintype V]
           | exact e₁₃ he | exact e₁₃ he.symm
           | exact e₂₃ he | exact e₂₃ he.symm
 
-/-- The length recorded by a cycle factor really is a return time
-for the face walk at each dart in that cycle. -/
-theorem faceSuccessor_cycle_returns [Fintype V] [DecidableEq V] [DecidableRel G.Adj]
-    (rotation : ∀ v, Equiv.Perm (G.neighborSet v))
-    {c : Equiv.Perm G.Dart} (hc : c ∈ (faceSuccessor rotation).cycleFactorsFinset)
-    {d : G.Dart} (hd : d ∈ c.support) :
-    (faceSuccessor rotation)^[c.support.card] d = d := by
-  classical
-  let σ := faceSuccessor rotation
-  have hcycle := (Equiv.Perm.mem_cycleFactorsFinset_iff.mp hc).1
-  have he := (σ.eq_cycleOf_of_mem_cycleFactorsFinset_iff c hc d).mpr hd
-  calc
-    _ = (σ ^ c.support.card) d := by rw [Equiv.Perm.coe_pow]
-    _ = (c ^ c.support.card) d := by rw [he, Equiv.Perm.cycleOf_pow_apply_self]
-    _ = d := by rw [← hcycle.orderOf, pow_orderOf_eq_one, Equiv.Perm.one_apply]
-
-
-/-- Once an exterior cycle is identified, the sum of all face lengths
-counts the two darts of each edge. Euler's relation and the individual
-face-length lower bounds then force equality face by face. -/
-theorem faceSuccessor_count [Fintype V] [DecidableEq V] [DecidableRel G.Adj]
-    (rotation : ∀ v, Equiv.Perm (G.neighborSet v))
-    (outer : Equiv.Perm G.Dart) (m : ℕ)
-    (houter : outer ∈ (faceSuccessor rotation).cycleFactorsFinset)
-    (heuler : G.edgeFinset.card + 1 = Fintype.card V +
-      ((faceSuccessor rotation).cycleFactorsFinset.erase outer).card)
-    (hends : 2 * m ≤ outer.support.card)
-    (hbounded : ∀ c ∈ (faceSuccessor rotation).cycleFactorsFinset.erase outer,
-      4 ≤ c.support.card) :
-    G.edgeFinset.card + m + 2 ≤ 2 * Fintype.card V ∧
-      (G.edgeFinset.card + m + 2 = 2 * Fintype.card V →
-        outer.support.card = 2 * m ∧
-        ∀ c ∈ (faceSuccessor rotation).cycleFactorsFinset.erase outer, c.support.card = 4) := by
-  let σ := faceSuccessor rotation
-  let bounded := σ.cycleFactorsFinset.erase outer
-  let length (c : Equiv.Perm G.Dart) := c.support.card
-  have full : σ.support = Finset.univ := by
-    ext d
-    simp [σ, faceSuccessor_ne]
-  have total : ∑ c ∈ σ.cycleFactorsFinset, length c = 2 * G.edgeFinset.card := by
-    calc
-      _ = σ.cycleType.sum := rfl
-      _ = σ.support.card := σ.sum_cycleType
-      _ = _ := by rw [full, Finset.card_univ, G.dart_card_eq_twice_card_edges]
-  have split : (∑ c ∈ bounded, length c) + length outer = 2 * G.edgeFinset.card :=
-    (Finset.sum_erase_add _ _ houter).trans total
-  have floor : (∑ _c ∈ bounded, (4 : ℕ)) = 4 * bounded.card := by
-    simp [Nat.mul_comm]
-  have hmin : (∑ _c ∈ bounded, (4 : ℕ)) ≤ ∑ c ∈ bounded, length c :=
-    Finset.sum_le_sum hbounded
-  change G.edgeFinset.card + 1 = Fintype.card V + bounded.card at heuler
-  change 2 * m ≤ length outer at hends
-  constructor
-  · omega
-  · intro equality
-    have hexact : (∑ _c ∈ bounded, (4 : ℕ)) = ∑ c ∈ bounded, length c := by omega
-    refine ⟨?_, ?_⟩
-    · change length outer = 2 * m
-      omega
-    · intro c hc
-      exact ((Finset.sum_eq_sum_iff_of_le hbounded).mp hexact c hc).symm
-
 /-- Once the exterior walk visits all endpoints of the diameter
 matching, it has at least twice as many slots as diameter pairs.
 At equality every slot is a distinct diameter endpoint. -/
@@ -490,35 +400,7 @@ theorem exterior_slots_of_matching [Fintype V] [DecidableEq V]
         change visited.card = outer.card
         omega)⟩
 
-/-- The non-strict mixed bound and its equality structure follow
-from the Euler relation and the two face-incidence bounds. -/
-theorem mixed_count_of_face_cycles [Fintype V] [DecidableEq V] [DecidableRel G.Adj]
-    (diameter : SimpleGraph V) [DecidableRel diameter.Adj]
-    (matching : ∀ ⦃x y z⦄, diameter.Adj x y → diameter.Adj x z → y = z)
-    (rotation : ∀ v, Equiv.Perm (G.neighborSet v)) (outer : Equiv.Perm G.Dart)
-    (houter : outer ∈ (faceSuccessor rotation).cycleFactorsFinset)
-    (heuler : G.edgeFinset.card + 1 = Fintype.card V +
-      ((faceSuccessor rotation).cycleFactorsFinset.erase outer).card)
-    (covers : ∀ d : diameter.Dart, ∃ e ∈ outer.support, e.fst = d.fst)
-    (hbounded : ∀ c ∈ (faceSuccessor rotation).cycleFactorsFinset.erase outer,
-      4 ≤ c.support.card) :
-    G.edgeFinset.card + diameter.edgeFinset.card + 2 ≤ 2 * Fintype.card V ∧
-      (G.edgeFinset.card + diameter.edgeFinset.card + 2 = 2 * Fintype.card V →
-        outer.support.image (fun e => e.fst) =
-          Finset.univ.image (fun d : diameter.Dart => d.fst) ∧
-        Set.InjOn (fun e : G.Dart => e.fst) outer.support ∧
-        ∀ c ∈ (faceSuccessor rotation).cycleFactorsFinset.erase outer, c.support.card = 4) := by
-  obtain ⟨hb, hslots⟩ := exterior_slots_of_matching diameter matching outer.support covers
-  obtain ⟨hle, hfaces⟩ := faceSuccessor_count rotation outer diameter.edgeFinset.card
-    houter heuler hb hbounded
-  refine ⟨hle, fun he => ?_⟩
-  obtain ⟨houterEq, hinnerEq⟩ := hfaces he
-  obtain ⟨hverts, hinj⟩ := hslots houterEq
-  exact ⟨hverts, hinj, hinnerEq⟩
-
-
 end Erdos99Local
-
 
 namespace Erdos99Local
 
@@ -604,7 +486,6 @@ theorem contact_segment_vertex {a b c : E} (hab : dist a b = 1)
     norm_smul, ← dist_eq_norm, dist_comm b a, hab, Real.norm_eq_abs, abs_of_nonneg ht.1, mul_one] at hd
   exact (not_lt_of_ge hd hlt).elim
 
-
 /-- A common interior point of two unit contact edges forces the two
 unordered endpoint pairs to coincide. -/
 theorem contact_segments_no_crossing {a b c d q : E}
@@ -688,7 +569,6 @@ theorem contact_segments_meet_at_vertex {a b c d q : E}
   · exact ⟨fromSecond (Or.inr hd), Or.inr hd⟩
   exact (hne (contact_segments_no_crossing hab hcd hsep h₁ h₂)).elim
 
-
 /-- If both diagonals of a unit rhombus exceed one, its side directions
 have inner product strictly between minus one half and one half. -/
 theorem rhombus_direction_bound {u v : E} (hu : ‖u‖ = 1) (hv : ‖v‖ = 1)
@@ -771,43 +651,6 @@ theorem unit_quadrilateral_parallelogram
   have hcard := independent.fintype_card_le_finrank
   simp at hcard
 
-/-- The nonzero diagonals of a planar unit quadrilateral are each
-strictly shorter than two. -/
-theorem unit_quadrilateral_diagonals_lt_two
-    {a b c d : EuclideanSpace ℝ (Fin 2)} (hac : a ≠ c) (hbd : b ≠ d)
-    (hab : dist a b = 1) (hbc : dist b c = 1)
-    (hcd : dist c d = 1) (hda : dist d a = 1) :
-    dist a c < 2 ∧ dist b d < 2 := by
-  have hp := unit_quadrilateral_parallelogram hac hbd hab hbc hcd hda
-  let u := b - a
-  let v := d - a
-  have hu : ‖u‖ = 1 := by rw [show u = b - a from rfl, ← dist_eq_norm, dist_comm, hab]
-  have hv : ‖v‖ = 1 := by rw [show v = d - a from rfl, ← dist_eq_norm, hda]
-  have hplus : u + v = c - a := by
-    calc
-      u + v = (b + d) - a - a := by dsimp [u, v]; abel
-      _ = c - a := by rw [← hp]; abel
-  have hminus : u - v = b - d := by dsimp [u, v]; abel
-  have hs₁ := norm_add_sq_real u v
-  have hs₂ := norm_sub_sq_real u v
-  rw [hplus, ← dist_eq_norm, dist_comm c a, hu, hv] at hs₁
-  rw [hminus, ← dist_eq_norm, hu, hv] at hs₂
-  have h₁ := dist_pos.mpr hac
-  have h₂ := dist_pos.mpr hbd
-  constructor <;> nlinarith [sq_pos_of_pos h₁, sq_pos_of_pos h₂]
-
-
-/-- The arithmetic consequence of Euler's formula and the face-length
-count. Equality forces all slots on the exterior walk to account for
-diameter endpoints, with zero excess length on the bounded faces. -/
-theorem mixed_count {v e m b f innerLength : ℕ}
-    (he : e + 1 = v + f) (hwalk : b + innerLength = 2 * e)
-    (houter : 2 * m ≤ b) (hinner : 4 * f ≤ innerLength) :
-    e + m + 2 ≤ 2 * v ∧
-      (e + m + 2 = 2 * v → b = 2 * m ∧ innerLength = 4 * f) := by
-  omega
-
-
 open Set Metric
 open scoped InnerProductSpace
 
@@ -866,7 +709,6 @@ theorem supporting_point_in_exterior_closure
   have zero : (0 : ℝ) ∈ closure (Ioi 0) := by simp
   simpa [ray] using map_mem_closure hray zero rayIn
 
-
 /-- A diameter endpoint lies in the closure of the exterior component
 whenever the drawing stays inside the convex hull of its vertices. -/
 theorem diameter_endpoint_in_exterior_closure
@@ -894,7 +736,6 @@ theorem diameter_endpoint_in_exterior_closure
   rw [real_inner_comm z (p - q), real_inner_comm p (p - q)] at le
   rw [inner_sub_left]
   linarith
-
 
 /-- In a sufficiently small disk around a vertex, the contact
 drawing consists of the rays of its incident edges. Nonincident
@@ -955,7 +796,6 @@ theorem contact_drawing_local_rays {p : E} (edges : Finset (E × E))
       rw [segment_symm]
       exact h₂.symm ▸ inside ht (h₂ ▸ (dist_comm e.1 e.2 ▸ unitLength e he)) eq
 
-
 /-- A compact subsegment of the interior of a contact edge has a
 connected strip of free space on either chosen side. The strip
 belongs to one complement component along its full length. -/
@@ -1015,7 +855,6 @@ theorem contact_edge_side_strip {a b n : E} (edges : Finset (E × E))
         rw [dist_eq_norm, add_sub_cancel_left, norm_smul, Real.norm_eq_abs, abs_of_pos ht.1]
         exact (lt_div_iff₀ hnorm).mp ht.2
       exact hthick translated hq
-
 
 /-- An angular interval containing no incident ray gives a connected
 sector in the complement. Both bounding radial segments are in its
@@ -1090,7 +929,6 @@ theorem contact_vertex_sector {p : ℂ} (edges : Finset (ℂ × ℂ))
     · exact (gap θ hθ e he).1 h eq
     · exact (gap θ hθ e he).2 h eq
 
-
 /-- The component on a fixed side of a contact edge is independent of
 the point chosen along its interior and of the sufficiently small offset.
 Its closure contains the whole closed edge. -/
@@ -1147,26 +985,7 @@ theorem contact_edge_side_component {a b n : E} (edges : Finset (E × E))
     exact ⟨le_rfl, hε.le⟩
   simpa [offset] using map_mem_closure cont zero hs'
 
-/-- The component certified by small positive offsets is unique:
-two such components share an offset point at any fixed parameter. -/
-theorem contact_edge_side_component_unique {drawing : Set E} {a b n x y : E}
-    {s : ℝ} (hx : ∃ ε : ℝ, 0 < ε ∧ ∀ t ∈ Ioo 0 ε,
-      AffineMap.lineMap a b s + t • n ∈ connectedComponentIn drawingᶜ x)
-    (hy : ∃ ε : ℝ, 0 < ε ∧ ∀ t ∈ Ioo 0 ε,
-      AffineMap.lineMap a b s + t • n ∈ connectedComponentIn drawingᶜ y) :
-    connectedComponentIn drawingᶜ x = connectedComponentIn drawingᶜ y := by
-  obtain ⟨ε, hε, h₁⟩ := hx
-  obtain ⟨δ, hδ, h₂⟩ := hy
-  let t := min ε δ / 2
-  have ht : 0 < t := half_pos (lt_min hε hδ)
-  have htε : t < ε := by dsimp [t]; linarith [min_le_left ε δ]
-  have htδ : t < δ := by dsimp [t]; linarith [min_le_right ε δ]
-  exact (connectedComponentIn_eq (h₁ t ⟨ht, htε⟩)).trans
-    (connectedComponentIn_eq (h₂ t ⟨ht, htδ⟩)).symm
-
-
 end Erdos99Local
-
 
 namespace Erdos99Local
 
@@ -1187,49 +1006,6 @@ private theorem exp_signed_turn (α δ σ : ℝ) (sign : σ = 1 ∨ σ = -1) :
   rw [show ((α + σ * δ : ℝ) : ℂ) * Complex.I =
     (α : ℂ) * Complex.I + ((σ * δ : ℝ) : ℂ) * Complex.I by push_cast; ring,
     Complex.exp_add, turn]
-
-/-- A polar sector overlaps an arbitrarily thin inward-facing strip
-along either bounding ray, provided the radial intervals overlap
-in their interiors. -/
-theorem sector_meets_edge_strip (p : ℂ) {ρ ε l r lo hi α s σ : ℝ}
-    (hε : 0 < ε) (hangle : lo < hi) (side : (α = lo ∧ σ = 1) ∨ (α = hi ∧ σ = -1))
-    (hs : s ∈ Ioo 0 ρ) (hs' : s ∈ Ioo l r) :
-    let sector := (fun z : ℝ × ℝ => p + z.1 • Complex.exp (z.2 * Complex.I)) ''
-      (Ioo 0 ρ ×ˢ Ioo lo hi)
-    let strip := (fun z : ℝ × ℝ => p + z.1 • Complex.exp (α * Complex.I) +
-      z.2 • ((σ : ℂ) * Complex.I * Complex.exp (α * Complex.I))) '' (Icc l r ×ˢ Ioo 0 ε)
-    (sector ∩ strip).Nonempty := by
-  let δmax := min Real.pi (hi - lo)
-  have hmax : 0 < δmax := lt_min Real.pi_pos (sub_pos.mpr hangle)
-  let A (δ : ℝ) := s * Real.cos δ
-  let B (δ : ℝ) := s * Real.sin δ
-  have ha : Continuous A := by dsimp [A]; fun_prop
-  have hb : Continuous B := by dsimp [B]; fun_prop
-  have hA : {δ | A δ ∈ Ioo l r} ∈ 𝓝 (0 : ℝ) :=
-    ha.continuousAt.preimage_mem_nhds (Ioo_mem_nhds
-      (by simpa [A] using hs'.1) (by simpa [A] using hs'.2))
-  have hB : {δ | B δ ∈ Iio ε} ∈ 𝓝 (0 : ℝ) :=
-    hb.continuousAt.preimage_mem_nhds (Iio_mem_nhds (by simpa [B] using hε))
-  have hzero : (0 : ℝ) ∈ closure (Ioo 0 δmax) := by
-    rw [closure_Ioo hmax.ne]
-    exact ⟨le_rfl, hmax.le⟩
-  obtain ⟨δ, ⟨hδA, hδB⟩, hδ⟩ :=
-    mem_closure_iff_nhds.mp hzero _ (inter_mem hA hB)
-  have lengths : A δ ∈ Icc l r ∧ B δ ∈ Ioo 0 ε :=
-    ⟨⟨hδA.1.le, hδA.2.le⟩,
-      ⟨mul_pos hs.1 (Real.sin_pos_of_pos_of_lt_pi hδ.1
-        (hδ.2.trans_le (min_le_left _ _))), hδB⟩⟩
-  have δgap : δ < hi - lo := hδ.2.trans_le (min_le_right _ _)
-  have angle : α + σ * δ ∈ Ioo lo hi := by
-    rcases side with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;>
-      constructor <;> linarith [hδ.1]
-  refine ⟨p + s • Complex.exp ((↑(α + σ * δ) : ℂ) * Complex.I),
-    ⟨(s, α + σ * δ), ⟨hs, angle⟩, rfl⟩, ⟨(A δ, B δ), lengths, ?_⟩⟩
-  dsimp only
-  rw [exp_signed_turn α δ σ (side.imp And.right And.right)]
-  simp only [A, B, Complex.real_smul]
-  push_cast
-  ring
 
 /-- A fixed interior point of a bounding ray has arbitrarily
 small positive inward normal offsets lying in the sector. -/
@@ -1303,9 +1079,7 @@ theorem corner_side_components_eq {drawing : Set ℂ} {p x y : ℂ}
   exact (connectedComponentIn_eq (near₁ t₁ ht₁)).trans
     ((connectedComponentIn_eq same).trans (connectedComponentIn_eq (near₂ t₂ ht₂)).symm)
 
-
 end Erdos99Local
-
 
 namespace Erdos99Local
 
@@ -1559,9 +1333,7 @@ theorem polygon_edge_sides_separated {V : Type*} [Fintype V]
   have hneg := tendsto_nhds_unique neg lower
   linarith [Real.pi_pos]
 
-
 end Erdos99Local
-
 
 namespace Erdos99Local
 
@@ -1734,9 +1506,7 @@ theorem polygon_edge_insertion_increases_components {V : Type*} [Fintype V]
     isPreconnected_connectedComponentIn ((connectedComponentIn_subset _ _).trans polygonRemoved)
     hε ⟨fun _ ht => pos (mem_image_of_mem _ ht), fun _ ht => neg (mem_image_of_mem _ ht)⟩
 
-
 end Erdos99Local
-
 
 namespace Erdos99Local
 
@@ -1947,28 +1717,6 @@ theorem contact_graph_right_side_anchors {V : Type*} [Fintype V]
     exact result
   choose anchor property using one
   exact ⟨anchor, property⟩
-
-/-- Each face walk of a finite unit-contact drawing has a verified
-right-side complement component. The component closure contains
-every edge of the walk. -/
-theorem contact_face_component_labels {V : Type*} [Fintype V]
-    (G : SimpleGraph V) [DecidableRel G.Adj]
-    (point : V → ℂ) (injective : Function.Injective point)
-    (unit : ∀ ⦃v w⦄, G.Adj v w → dist (point v) (point w) = 1)
-    (separated : ∀ ⦃v w⦄, v ≠ w → 1 ≤ dist (point v) (point w)) :
-    let drawing := ⋃ e ∈ contactEdgePairs G point, segment ℝ e.1 e.2
-    ∃ (rotation : ∀ v, Equiv.Perm (G.neighborSet v)) (anchor : G.Dart → ℂ),
-      (∀ v (x y : G.neighborSet v), ∃ n : ℕ, (rotation v)^[n] x = y) ∧
-      (∀ d, anchor d ∈ drawingᶜ) ∧
-      ∀ d f, (faceSuccessor rotation).SameCycle d f →
-        segment ℝ (point f.fst) (point f.snd) ⊆ closure (connectedComponentIn drawingᶜ (anchor d)) := by
-  obtain ⟨anchor, ha⟩ := contact_graph_right_side_anchors G point unit separated
-  obtain ⟨rotation, orbit, same⟩ := contact_face_successor_preserves_component G point
-    injective unit separated anchor (fun d => (ha d).2.2)
-  refine ⟨rotation, anchor, orbit, (fun d => (ha d).1), ?_⟩
-  intro d f hf
-  rw [same d f hf]
-  exact (ha f).2.1
 
 /-- A complement component of a closed planar drawing has an
 accumulation point on the drawing outside any countable exception
@@ -2236,10 +1984,7 @@ theorem contact_face_components_surjective {V : Type*} [Fintype V]
   exact ⟨rotation, anchor, orbit, (fun d => (ha d).1), same,
     contact_component_has_dart G point unit separated incident edge anchor (fun d => (ha d).2.2)⟩
 
-
-
 end Erdos99Local
-
 
 namespace Erdos99Local
 
@@ -2422,7 +2167,6 @@ theorem contact_insertion_increases_components (H : SimpleGraph V) [DecidableRel
   · intro u v h z hz
     exact fun outside => outside ((mem_contactDrawing G point).mpr ⟨u,v,h,hz⟩)
 
-
 /-- Euler's lower bound for connected straight-line contact drawings.
 A maximal connected subgraph satisfying the bound contains every edge,
 since a missing edge increases both sides by at least the required amount. -/
@@ -2485,9 +2229,7 @@ theorem contact_component_lower_bound [Nontrivial V] (conn : G.Connected)
   subst K
   convert! bound
 
-
 end Erdos99Local
-
 
 namespace Erdos99Local
 
@@ -2564,7 +2306,6 @@ theorem dart_label_constant (conn : G.Connected)
       let e : G.Dart := ⟨(x,y),h⟩
       exact (same d e hd).trans ((rev e).trans (ih e.symm rfl hv))
   exact travel (conn a.fst b.fst).some a rfl rfl
-
 
 /-- The vertex and face differences, together with a symmetric edge
 value, embed into dart functions once two additive constants are fixed. -/
@@ -2651,7 +2392,6 @@ theorem rotation_euler_upper (conn : G.Connected)
   change p d.snd - p d.fst - (q (region d.symm) - q (region d)) + z (edge d) = -w d at flip
   linarith [eq d]
 
-
 /-- If two walks carry one label, assigning a fresh label to just one
 walk violates the upper bound. -/
 theorem one_walk_per_region (conn : G.Connected)
@@ -2678,7 +2418,6 @@ theorem one_walk_per_region (conn : G.Connected)
   have upper := (rotation_euler_upper conn rotation orbit split covers stable a).1
   rw [Fintype.card_option] at upper
   omega
-
 
 /-- A signed dart weight that cancels on opposite sides of every
 non-exterior quadrilateral integrates to a vertex potential. -/
@@ -2718,7 +2457,6 @@ theorem integrate_dart_weight (conn : G.Connected)
   exact ⟨p, fun d => sub_eq_zero.mp (zero_face_difference g Q flip h zero d)⟩
 
 end Erdos99Local
-
 
 namespace Erdos99Local
 
@@ -2768,7 +2506,6 @@ theorem region_four_darts (conn : G.Connected) (size : 4 ≤ Fintype.card V)
   simp [firstFour, one, two, three] at last
   exact ⟨last, faceSuccessor_four_distinct_vertices conn size rotation orbit
     d (f d) (f (f d)) (f (f (f d))) rfl rfl rfl last⟩
-
 
 /-- Count by components directly. This only uses a lower bound on
 the number of regions, and allows several walks per region. -/
@@ -2831,9 +2568,7 @@ theorem mixed_count_of_regions [DecidableEq V] [DecidableRel G.Adj]
     ((sum_eq_sum_iff_of_le small).mp sharp _ (by simp [inner, hd] : region d ∈ inner)).symm
   exact ⟨exactFour, (four _).2 exactFour d (by simp [darts])⟩
 
-
 end Erdos99Local
-
 
 namespace Erdos99Local
 
@@ -2921,9 +2656,7 @@ theorem vertex_boundary_edge {V : Type*} [Fintype V] (G : SimpleGraph V)
   rw [openSegment_eq_image_lineMap]
   exact ⟨t, tr.symm ▸ (show ρ ∈ Ioo (0 : ℝ) 1 from ⟨pos,near.2⟩), line⟩
 
-
 end Erdos99Local
-
 
 namespace Erdos99Local
 
@@ -3070,9 +2803,7 @@ theorem contact_diameter_bound {V : Type*} [Fintype V] [DecidableEq V]
   · intro d hd
     exact (quad d (fun h => hd (congrArg Subtype.val h))).2
 
-
 end Erdos99Local
-
 
 namespace Erdos99Local
 
@@ -3181,7 +2912,6 @@ theorem opposite_exterior_dart [Fintype V] [DecidableRel G.Adj]
 
 end Erdos99Local
 
-
 namespace Erdos99Local
 
 open SimpleGraph Set
@@ -3270,7 +3000,6 @@ theorem disjoint_edge_side (p : V → ℂ)
     obtain ⟨q,hq,eq⟩ := conn.intermediate_value (left_mem_segment ℝ _ _)
       (right_mem_segment ℝ _ _) cont.continuousOn (show 0 ∈ Icc _ _ from ⟨hn.le,hp⟩)
     exact miss q hq eq
-
 
 /-- The only vertices on the exposed chord line are its endpoints. -/
 theorem exposed_chord_vertex (p : V → ℂ)
@@ -3362,7 +3091,6 @@ theorem exterior_support [Fintype V] [DecidableRel G.Adj]
     exact propagate (· ≤ 0) le_rfl neg fun e away ne h =>
       ((disjoint_edge_side p unit separated d e away exposed).2 (lt_of_le_of_ne h ne)).le
 
-
 open scoped ComplexConjugate
 
 theorem transverse_eq_inner (a b z : ℂ) (unit : dist a b = 1) :
@@ -3406,7 +3134,6 @@ theorem exterior_support_all [Fintype V] (p : V → ℂ) (outer : G.Dart → Pro
   · exact Or.inr (bound N ne neg)
 
 end Erdos99Local
-
 
 namespace Erdos99Local
 
@@ -3501,7 +3228,6 @@ theorem tracks_of_mixed_equality {V : Type*} [Fintype V] [DecidableEq V]
 
 end Erdos99Local
 
-
 namespace Erdos99Local
 
 open SimpleGraph
@@ -3515,10 +3241,6 @@ noncomputable def directionWeight (u z : ℂ) : ℝ := by
 theorem directionWeight_neg (u z : ℂ) : directionWeight u (-z) = -directionWeight u z := by
   classical
   simp only [directionWeight, neg_eq_iff_eq_neg, neg_neg, neg_sub]
-
-theorem directionWeight_self {u : ℂ} (hu : u ≠ 0) : directionWeight u u = 1 := by
-  have ne : u ≠ -u := fun h => hu (by linear_combination h / 2)
-  simp [directionWeight, ne]
 
 variable {V : Type*} {G : SimpleGraph V}
 
@@ -3561,7 +3283,6 @@ theorem strip_level_change (p : V → ℂ) (rotation : ∀ v, Equiv.Perm (G.neig
   exact changeLevel (constant n le_rfl)
 
 end Erdos99Local
-
 
 namespace Erdos99Local
 
@@ -3646,7 +3367,6 @@ theorem turn_no_flip {s : ℝ} {u v w : ℂ} (corner : 0 < turn s v w)
     · linarith [mul_pos b h, mul_nonpos_of_nonpos_of_nonneg a.le hw]
     · linarith [mul_nonneg b.le hv, mul_neg_of_neg_of_pos a h]
 
-
 variable {V : Type*} {G : SimpleGraph V}
 
 /-- Choose the sign of the first supporting line. At each corner the
@@ -3708,7 +3428,6 @@ theorem orient_exterior [Fintype V] [DecidableRel G.Adj]
   exact ⟨h,strict d hd,corner d hd h⟩
 
 end Erdos99Local
-
 
 namespace Erdos99Local
 
@@ -3817,14 +3536,11 @@ theorem arcLevel_step {s : ℝ} (hs : s ≠ 0) {u v w : ℂ}
       · exact .inl pos
   simp [arcLevel,directionWeight,same,opp,iff]
 
-
 theorem arcLevel_opposite {s : ℝ} {u v : ℂ} (nz : turn s u v ≠ 0) :
     arcLevel s u v ≠ arcLevel s u (-v) := by
   have n₁ : v ≠ u := fun h => nz (by simp [h])
   have n₂ : v ≠ -u := fun h => nz (by simp [h])
-  rcases lt_or_gt_of_ne nz with h | h
-  · simp [arcLevel, n₁, n₂, h, not_lt.mpr h.le]
-  · simp [arcLevel, n₁, n₂, h, not_lt.mpr h.le]
+  rcases lt_or_gt_of_ne nz with h | h <;> simp [arcLevel, n₁, n₂, h, not_lt.mpr h.le]
 
 /-- On the exterior the potential plus the arc indicator is constant.
 Opposite edges in a transverse direction therefore have distinct levels. -/
@@ -3876,7 +3592,6 @@ theorem opposite_levels [Fintype V] [DecidableRel G.Adj]
   linarith
 
 end Erdos99Local
-
 
 namespace Erdos99Local
 
@@ -3963,7 +3678,6 @@ theorem outer_distance_lt_two [Fintype V] [DecidableRel G.Adj]
 
 end Erdos99Local
 
-
 namespace Erdos99Local
 
 open SimpleGraph
@@ -4024,7 +3738,6 @@ theorem strict_mixed_bound {V : Type*} [Fintype V] [DecidableEq V]
   exact (not_lt_of_ge large) short
 
 end Erdos99Local
-
 
 namespace Erdos99Local
 

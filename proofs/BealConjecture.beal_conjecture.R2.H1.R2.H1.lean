@@ -1,5 +1,7 @@
 import OMAReductions.R_BealConjecture_beal_conjecture_R2_H1_R2
 import Mathlib
+set_option maxHeartbeats 1500000 in
+section
 
 namespace BealLayers.QuinticCubes
 
@@ -100,206 +102,17 @@ theorem eis_unit_six (u : Eˣ) : (u:E)^6=1 := by
   obtain ⟨i0,i1⟩ := bz
   interval_cases r <;> interval_cases i <;> first | decide | norm_num at nn
 
-theorem eis_fifth_root {A B : E} (cop : IsRelPrime A B) {v : E} (eq : A*B=v^5) :
-    ∃ w : E, A=w^5 := by
-  letI := UniqueFactorizationMonoid.toGCDMonoid E
-  obtain ⟨w,e,he⟩ := exists_associated_pow_of_mul_eq_pow (gcd_isUnit_iff_isRelPrime.mpr cop) eq
-  refine ⟨w*(e:E)^5,?_⟩
-  have six := eis_unit_six e
-  have p25 : (e:E)^25=e := by
-    rw [show (25:ℕ)=6*4+1 by decide,pow_succ,pow_mul,six,one_pow,one_mul]
-  rw [mul_pow,←pow_mul,show (5*5:ℕ)=25 by decide,p25]
-  exact he.symm
-
 end BealLayers.QuinticCubes
 
 namespace BealLayers.QuinticCubes
 
 def quad (a d : ℕ) := 3*a^2+3*a*d+d^2
 
-private theorem split_coprime {U V b : ℕ} (h : U.Coprime V) (eq : U*V=b^5) :
-    ∃ u v : ℕ, U=u^5 ∧ V=v^5 ∧ b=u*v := by
-  obtain ⟨u,hu⟩ := exists_eq_pow_of_mul_eq_pow (Nat.isUnit_iff.mpr h.gcd_eq_one) eq
-  obtain ⟨v,hv⟩ := exists_eq_pow_of_mul_eq_pow (Nat.isUnit_iff.mpr h.symm.gcd_eq_one)
-    ((mul_comm ..).trans eq)
-  exact ⟨u,v,hu,hv,(Nat.pow_left_inj (by decide : (5:ℕ)≠0)).mp (by rw [mul_pow,←hu,←hv,eq])⟩
-
-theorem split_cube_fifth {a b c : ℕ} (hb : 0<b) (hac : a.Coprime c) (eqn : a^3+b^5=c^3) :
-    ∃ d u v : ℕ, 0<d ∧ 0<u ∧ 0<v ∧ c=a+d ∧ a.Coprime d ∧ u.Coprime v ∧
-     ((¬3∣d ∧ d=u^5 ∧ quad a d=v^5 ∧ d.Coprime (quad a d) ∧ b=u*v) ∨
-      (3∣d ∧ d=81*u^5 ∧ quad a d=3*v^5 ∧ ¬3∣v ∧ b=3*u*v)) := by
-  have lt : a<c := by
-    by_contra! he
-    have le := Nat.pow_le_pow_left he 3
-    have bp : 0<b^5 := by positivity
-    omega
-  let d := c-a
-  have hd : 0<d := Nat.sub_pos_of_lt lt
-  have ca : c=a+d := by dsimp [d]; omega
-  have ad : a.Coprime d := by
-    by_contra h
-    obtain ⟨p,hp,pa,pd⟩ := Nat.Prime.not_coprime_iff_dvd.mp h
-    exact (Nat.Prime.not_coprime_iff_dvd.mpr ⟨p,hp,pa,ca ▸ dvd_add pa pd⟩) hac
-  have Fpos : 0<quad a d := by dsimp [quad]; positivity
-  have hfac : d*quad a d=b^5 := by dsimp [quad]; rw [ca] at eqn; nlinarith
-  by_cases h : 3∣d
-  · obtain ⟨j,hj⟩ := h
-    let F := a^2+3*a*j+3*j^2
-    have F3 : quad a d=3*F := by dsimp [F,quad]; rw [hj]; ring
-    have no3a : ¬3∣a := fun e =>
-      (Nat.not_coprime_of_dvd_of_dvd (by decide : 1<3) e ⟨j,hj⟩) ad
-    have no3F : ¬3∣F := by
-      intro Fd
-      have rem : 3∣3*a*j+3*j^2 := ⟨a*j+j^2,by ring⟩
-      exact no3a (Nat.prime_three.dvd_of_dvd_pow
-        ((Nat.dvd_add_left rem).mp (by simpa [F,add_assoc] using Fd)))
-    have df : (3*d).Coprime F := by
-      by_contra! n
-      obtain ⟨p,hp,pd,pf⟩ := Nat.Prime.not_coprime_iff_dvd.mp n
-      rcases hp.dvd_mul.mp pd with p3 | pd
-      · exact no3F (((Nat.prime_dvd_prime_iff_eq hp Nat.prime_three).mp p3) ▸ pf)
-      rw [hj] at pd
-      rcases hp.dvd_mul.mp pd with p3 | pj
-      · exact no3F (((Nat.prime_dvd_prime_iff_eq hp Nat.prime_three).mp p3) ▸ pf)
-      have rem : p ∣ 3*a*j+3*j^2 :=
-        dvd_add (dvd_mul_of_dvd_right pj _) (dvd_mul_of_dvd_right (dvd_pow pj (by decide)) _)
-      have pa := hp.dvd_of_dvd_pow ((Nat.dvd_add_left rem).mp (by simpa [F,add_assoc] using pf))
-      exact (Nat.not_coprime_of_dvd_of_dvd hp.one_lt pa (hj ▸ dvd_mul_of_dvd_right pj _)) ad
-    have fac : (3*d)*F=b^5 := by rw [F3] at hfac; nlinarith only [hfac]
-    obtain ⟨U,v,hU,hv,bv⟩ := split_coprime df fac
-    have dU : 3 ∣ U := Nat.prime_three.dvd_of_dvd_pow
-      (show 3 ∣ U^5 by rw [←hU]; exact dvd_mul_right _ _)
-    obtain ⟨u,hu⟩ := dU
-    rw [hu] at hU bv
-    have dval : d=81*u^5 := by nlinarith only [hU]
-    have uv : u.Coprime v := by
-      by_contra hh
-      obtain ⟨p,hp,pu,pv⟩ := Nat.Prime.not_coprime_iff_dvd.mp hh
-      exact ((Nat.Prime.not_coprime_iff_dvd).mpr ⟨p,hp,
-          hU ▸ dvd_pow (dvd_mul_of_dvd_right pu 3) (by decide),
-          hv ▸ dvd_pow pv (by decide)⟩) df
-    exact ⟨d,u,v,hd,Nat.pos_of_ne_zero (by rintro rfl; simp at bv; omega),Nat.pos_of_ne_zero (by rintro rfl; simp at bv; omega),
-      ca,ad,uv,Or.inr ⟨⟨j,hj⟩,dval,F3.trans (by rw [hv]),fun e => no3F (hv ▸ dvd_pow e (by decide)),bv⟩⟩
-  · have df : d.Coprime (quad a d) := by
-      by_contra n
-      obtain ⟨p,hp,pd,pf⟩ := Nat.Prime.not_coprime_iff_dvd.mp n
-      have rem : p∣3*a*d+d^2 := dvd_add (dvd_mul_of_dvd_right pd _) (dvd_pow pd (by decide))
-      have pa := (Nat.dvd_add_left rem).mp (by simpa [quad,add_assoc] using pf)
-      rcases hp.dvd_mul.mp pa with p3|pa
-      · exact h (((Nat.prime_dvd_prime_iff_eq hp Nat.prime_three).mp p3) ▸ pd)
-      · exact (Nat.not_coprime_of_dvd_of_dvd hp.one_lt (hp.dvd_of_dvd_pow pa) pd) ad
-    obtain ⟨u,v,hu,hv,bv⟩ := split_coprime df hfac
-    have uv : u.Coprime v := by
-      by_contra n
-      obtain ⟨p,hp,pu,pv⟩ := Nat.Prime.not_coprime_iff_dvd.mp n
-      exact (Nat.Prime.not_coprime_iff_dvd.mpr ⟨p,hp,hu ▸ dvd_pow pu (by decide),hv ▸ dvd_pow pv (by decide)⟩) df
-    exact ⟨d,u,v,hd,Nat.pos_of_ne_zero (by rintro rfl; simp at bv; omega),Nat.pos_of_ne_zero (by rintro rfl; simp at bv; omega),
-      ca,ad,uv,Or.inl ⟨h,hu,hv,df,bv⟩⟩
-
 end BealLayers.QuinticCubes
 
 namespace BealLayers.QuinticCubes
 
 def tr (z : E) : ℤ := 2*z.re-z.im
-
-theorem trace_power_five (z : E) :
-    tr (z^5)=(tr z)^5-5*(tr z)^3*z.norm+5*(tr z)*z.norm^2 := by
-  simp only [tr,eis_norm,pow_succ,pow_zero,one_mul,QuadraticAlgebra.re_mul,
-    QuadraticAlgebra.im_mul]
-  ring
-
-/-- The symmetric quotient of the Fermat quintic and its cubic twist. -/
-theorem rational_quintic_quotient {t v u q : ℚ} (hu : u≠0) (hq : q≠0)
-    (e : t^5-5*t^3*v+5*t*v^2=q*u^5) :
-    t≠0 ∧ 5*((2*v-t^2)/t^2)^2=1+4*q*(u/t)^5 := by
-  have tn : t≠0 := by rintro rfl; simp_all
-  refine ⟨tn,?_⟩
-  field_simp [tn]
-  linear_combination 4*e
-
-/-- Five-fold contact with a quadratic graph on y²=5+20q x⁵ forces qx⁵=1. -/
-theorem quintic_five_contact {x q a b c : ℚ} (qx : q≠0) (xn : x≠0)
-    (h4 : a^2=100*q*x) (h3 : 2*a*b= -200*q*x^2)
-    (h2 : b^2+2*a*c=200*q*x^3) (h0 : c^2=5+20*q*x^5) : q*x^5=1 := by
-  have an : a≠0 := by rintro rfl; simp_all
-  have ba : b= -a*x := by
-    apply mul_left_cancel₀ an
-    linear_combination (1/2)*h3+x*h4
-  rw [ba] at h2
-  have ca : 2*c=a*x^2 := by
-    apply mul_left_cancel₀ an
-    linear_combination h2-2*x^2*h4
-  have final := congrArg (fun y : ℚ => y^2) ca
-  linear_combination -(1/20)*final+(1/5)*h0-(x^4/20)*h4
-
-def eisen (a d : ℕ) : E := ⟨-(a:ℤ),-(2*(a:ℤ)+d)⟩
-
-theorem eins (a d : ℕ) :
-    eisen a d+star (eisen a d)=(d:E) ∧ (eisen a d).norm=(quad a d:ℕ) ∧
-      tr (eisen a d)=(d:ℤ) := by
-  constructor
-  · ext <;> simp [eisen,QuadraticAlgebra.re_add,QuadraticAlgebra.re_star] <;> ring
-  · constructor
-    · simp [eis_norm,eisen,quad]; ring
-    · simp [tr,eisen]
-
-theorem unramified_quintic_trace {a d u v : ℕ} (cop : d.Coprime (quad a d))
-    (hd : d=u^5) (hf : quad a d=v^5) :
-    ∃ z : E, z^5=eisen a d ∧ z.norm=(v:ℤ) ∧ tr (z^5)=(u:ℤ)^5 := by
-  obtain ⟨st,norm,trace⟩ := eins a d
-  let A := eisen a d
-  have eq : A*star A=(v:E)^5 := by
-    rw [← QuadraticAlgebra.algebraMap_norm_eq_mul_star]
-    dsimp only [A]
-    rw [norm,hf]
-    push_cast
-    rfl
-  have hcop : IsRelPrime A (star A) := by
-    intro g g1 g2
-    have den : g∣(d:E) := st ▸ dvd_add g1 g2
-    have num : g∣(quad a d:E) := by
-      rw [hf]; push_cast
-      exact eq ▸ dvd_mul_of_dvd_left g1 (star A)
-    exact (cop.cast (R:=E)).isUnit_of_dvd' den num
-  obtain ⟨z,he⟩ := eis_fifth_root hcop eq
-  have hn := congrArg QuadraticAlgebra.norm he
-  have zn : z.norm=(v:ℤ) := by
-    dsimp only [A] at hn
-    rw [norm,hf,map_pow,Nat.cast_pow] at hn
-    exact (show Odd 5 by decide : Odd 5).pow_injective hn.symm
-  refine ⟨z,he.symm,zn,?_⟩
-  rw [←he]
-  exact trace.trans (by rw [hd,Nat.cast_pow])
-
-theorem unramified_quintic_point {a d u v : ℕ} (ha : 0<a) (hu : 0<u)
-    (cop : d.Coprime (quad a d)) (hd : d=u^5) (hf : quad a d=v^5) :
-    ∃ x y : ℚ, x≠0 ∧ x≠1 ∧ 5*y^2=1+4*x^5 := by
-  obtain ⟨z,_,nv,tv⟩ := unramified_quintic_trace cop hd hf
-  let t := tr z
-  have id : t^5-5*t^3*v+5*t*v^2=(u:ℤ)^5 := by
-    rw [←tv,trace_power_five,nv]
-  have e : (t:ℚ)^5-5*(t:ℚ)^3*v+5*(t:ℚ)*v^2=1*(u:ℚ)^5 := by
-    rw [one_mul]; exact_mod_cast id
-  have hp : (u:ℚ)≠0 := by exact_mod_cast hu.ne'
-  obtain ⟨tn,p⟩ := rational_quintic_quotient hp one_ne_zero e
-  refine ⟨(u:ℚ)/t,(2*(v:ℚ)-(t:ℚ)^2)/(t:ℚ)^2,div_ne_zero hp tn,?_,by simpa using p⟩
-  intro h1
-  have he := (div_eq_one_iff_eq tn).mp h1
-  have tv : (t:ℤ)=(u:ℤ) := by exact_mod_cast he.symm
-  rw [tv] at id
-  have vp : 0<v := by
-    by_contra! zo
-    have ho : v=0 := by omega
-    rw [ho] at hf
-    simp [quad] at hf
-    nlinarith [Nat.pow_pos ha (n:=2)]
-  have relation : (5:ℤ)*u*v*(v-(u:ℤ)^2)=0 := by linear_combination id
-  have vi : (v:ℤ)=(u:ℤ)^2 := sub_eq_zero.mp ((mul_eq_zero.mp relation).resolve_left (by positivity))
-  have v_eq : v=u^2 := by exact_mod_cast vi
-  rw [v_eq,←pow_mul] at hf
-  dsimp [quad] at hf
-  rw [hd] at hf
-  nlinarith [Nat.pow_pos ha (n:=2)]
 
 end BealLayers.QuinticCubes
 
@@ -370,28 +183,6 @@ theorem eis_root_of_coprime_six {n : ℕ} (cop6 : n.Coprime 6)
   have adjust : (e:E)^(n*n)=(e:E) := by
     simpa using pow_eq_pow_of_modEq ep (eis_unit_six e)
   exact ⟨z*(e:E)^n,by rw [mul_pow,←pow_mul,adjust,he]⟩
-
-theorem unramified_power_trace {n a d u v : ℕ} (cop6 : n.Coprime 6)
-    (hn : Odd n) (df : d.Coprime (quad a d)) (hd : d=u^n) (hf : quad a d=v^n) :
-    ∃ z : E, z.norm=(v:ℤ) ∧ tr (z^n)=(u:ℤ)^n := by
-  obtain ⟨st,norm,trace⟩ := eins a d
-  let A := eisen a d
-  have eq : A*star A=(v:E)^n := by
-    rw [←QuadraticAlgebra.algebraMap_norm_eq_mul_star]
-    dsimp only [A]; rw [norm,hf]; push_cast; rfl
-  have hcop : IsRelPrime A (star A) := by
-    intro g g1 g2
-    have den : g∣(d:E) := st ▸ dvd_add g1 g2
-    have num : g∣(quad a d:E) := by
-      rw [hf]; push_cast; exact eq ▸ dvd_mul_of_dvd_left g1 (star A)
-    exact (df.cast (R:=E)).isUnit_of_dvd' den num
-  obtain ⟨z,he⟩ := eis_root_of_coprime_six cop6 hcop eq
-  have zn : z.norm=(v:ℤ) := by
-    have h := congrArg QuadraticAlgebra.norm he
-    dsimp only [A] at h
-    rw [norm,hf,map_pow,Nat.cast_pow] at h
-    exact hn.pow_injective h
-  exact ⟨z,zn,he ▸ trace.trans (by rw [hd,Nat.cast_pow])⟩
 
 end BealLayers.QuinticCubes
 
@@ -514,565 +305,25 @@ theorem signed_power_layer {x y : ℤ} {b n : ℕ} (xn : x≠0) (yn : y≠0) (bb
     · rw [←di]; exact_mod_cast qd
     · rw [←fi]; exact_mod_cast qF
 
-theorem signed_power_size {x y : ℤ} {u v p : ℕ} (vp : 0<v) (pe : 3≤p)
-    (linear : x+y=(u:ℤ)^p) (quad : x^2-x*y+y^2=(v:ℤ)^p) : u^2<2*v := by
-  have bound : (u^2)^p≤4*v^p := by
-    exact_mod_cast (show ((u:ℤ)^2)^p≤4*(v:ℤ)^p by
-      rw [←pow_mul,Nat.mul_comm,pow_mul,←linear,←quad]
-      nlinarith [sq_nonneg (x-y)])
-  by_contra! h
-  have up := Nat.pow_le_pow_left h p
-  rw [mul_pow] at up
-  have two := Nat.pow_le_pow_right (by decide : 0<2) pe
-  have gm := Nat.mul_le_mul_right (v^p) two
-  norm_num at gm
-  have vn := Nat.pow_pos vp (n:=p)
-  omega
+end BealLayers.QuinticCubes
+
+namespace BealLayers.QuinticCubes
 
 end BealLayers.QuinticCubes
 
 namespace BealLayers.QuinticCubes
 
-def phi5 (U T : ℤ) := U^4+U^3*T+U^2*T^2+U*T^3+T^4
+end BealLayers.QuinticCubes
 
-theorem third_order_of_quad_prime {a d q : ℕ} (hq : q.Prime) (qf : q∣quad a d)
-    (df : d.Coprime (quad a d)) :
-    3 ∣ q-1 := by
-  letI : Fact q.Prime := ⟨hq⟩
-  have qd : (d : ZMod q)≠0 := by
-    intro h
-    exact (Nat.not_coprime_of_dvd_of_dvd hq.one_lt ((ZMod.natCast_eq_zero_iff _ _).mp h) qf) df
-  have Fzero := (ZMod.natCast_eq_zero_iff _ _).mpr qf
-  simp only [quad,Nat.cast_add,Nat.cast_mul,Nat.cast_pow,Nat.cast_ofNat] at Fzero
-  let x : ZMod q := a
-  let y : ZMod q := a+d
-  have e : y^2+y*x+x^2=0 := by dsimp [x,y]; linear_combination Fzero
-  have nx : x≠0 := by
-    intro hz
-    have e' : (d:ZMod q)^2=0 := by
-      change (a:ZMod q)=0 at hz
-      rw [hz] at Fzero
-      simpa using Fzero
-    exact pow_ne_zero _ qd e'
-  have neq : y/x≠1 := by
-    intro h
-    have h' := (div_eq_one_iff_eq nx).mp h
-    change x+(d:ZMod q)=x at h'
-    exact qd (by linear_combination h')
-  have pow3 : (y/x)^3=1 := by
-    rw [div_pow,div_eq_iff (pow_ne_zero _ nx),one_mul]
-    linear_combination (y-x)*e
-  have nratio : y/x≠0 := by intro h; rw [h] at pow3; norm_num at pow3
-  have ord := orderOf_eq_prime pow3 neq
-  exact ord ▸ orderOf_dvd_of_pow_eq_one (ZMod.pow_card_sub_one_eq_one nratio)
-
-private theorem fifth_order {u v q : ℕ} {t : ℤ} (hq : q.Prime) (qu : ¬q∣u)
-    (q5 : q≠5) (hp : (q:ℤ)∣phi5 u t) : 5∣q-1 := by
-  letI : Fact q.Prime := ⟨hq⟩
-  letI : Fact (Nat.Prime 5) := ⟨by decide⟩
-  have nu : (u:ZMod q) ≠ 0 := mt (ZMod.natCast_eq_zero_iff _ _).mp qu
-  have cast := (ZMod.intCast_zmod_eq_zero_iff_dvd _ _).mpr hp
-  simp only [phi5,Int.cast_add,Int.cast_mul,Int.cast_pow,Int.cast_natCast] at cast
-  have nt : (t:ZMod q)≠0 := by
-    intro h
-    rw [h] at cast
-    exact nu (by simpa using cast)
-  have n5 : (5:ZMod q) ≠ 0 := by
-    intro h
-    exact q5 ((Nat.prime_dvd_prime_iff_eq hq (by decide : Nat.Prime 5)).mp
-      ((ZMod.natCast_eq_zero_iff 5 q).mp h))
-  have diff : (u:ZMod q)/(t:ZMod q)≠1 := by
-    intro h
-    have eq := (div_eq_one_iff_eq nt).mp h
-    rw [←eq] at cast
-    exact mul_ne_zero n5 (pow_ne_zero 4 nu) (by linear_combination cast)
-  have pw : ((u:ZMod q)/(t:ZMod q))^5=1 := by
-    rw [div_pow,div_eq_iff (pow_ne_zero _ nt),one_mul]
-    linear_combination ((u:ZMod q)-(t:ZMod q))*cast
-  have ord := orderOf_eq_prime pw diff
-  exact ord ▸ orderOf_dvd_of_pow_eq_one (ZMod.pow_card_sub_one_eq_one (div_ne_zero nu nt))
-
-theorem trace_bounds {a d u v : ℕ} (ha : 0<a) (hu : 0<u)
-    (df : d.Coprime (quad a d)) (hd : d=u^5) (hf : quad a d=v^5) :
-    ∃ t : ℤ, t≠(u:ℤ) ∧ (u:ℤ)^2<v ∧ t^2≤4*v ∧
-      t^5-5*t^3*v+5*t*v^2=(u:ℤ)^5 := by
-  obtain ⟨z,_,zn,tz⟩ := unramified_quintic_trace df hd hf
-  let t := tr z
-  have e : t^5-5*t^3*v+5*t*v^2=(u:ℤ)^5 := by rw [←tz,trace_power_five,zn]
-  have lt : u^2<v := by
-    by_contra! h
-    have hle := Nat.pow_le_pow_left h 5
-    rw [←pow_mul,show 2*5=5*2 by decide,pow_mul] at hle
-    simp only [quad,hd] at hf
-    have pos : 0<3*a^2 := by positivity
-    omega
-  have vi : (u:ℤ)^2<v := by exact_mod_cast lt
-  have vp : 0<v := by omega
-  have wrong : t≠(u:ℤ) := by
-    intro h
-    rw [h] at e
-    have rel : (5:ℤ)*u*v*(v-(u:ℤ)^2)=0 := by linear_combination e
-    exact mul_ne_zero (by positivity) (sub_ne_zero.mpr vi.ne') rel
-  refine ⟨t,wrong,vi,?_,e⟩
-  rw [←zn,eis_norm]
-  dsimp [t,tr]
-  nlinarith [sq_nonneg z.im]
-
-private theorem minimum_norm {t : ℤ} {u v : ℕ} (hu : 0<u) (uv : (u:ℤ)^2<v)
-    (st : t^2≤4*v) (e : t^5-5*t^3*v+5*t*v^2=(u:ℤ)^5) : 9≤v := by
-  by_contra! low
-  have vl : (v:ℤ)≤8 := by exact_mod_cast (by omega : v≤8)
-  have ub : (u:ℤ)≤2 := by by_contra! h; nlinarith
-  have ub' : u≤2 := by exact_mod_cast ub
-  have th : t≤5 := by by_contra! h; nlinarith
-  have tl : -5≤t := by by_contra! h; nlinarith
-  interval_cases u <;> interval_cases v <;> interval_cases t <;> norm_num at *
-
-/-- Every divisor of the quadratic fifth root supported outside the class
-1 mod 15 divides the trace difference, and its square is strictly below 9v. -/
-theorem sparse_divisor_bound {a d u v : ℕ} (ha : 0<a) (hu : 0<u) (uv : u.Coprime v)
-    (df : d.Coprime (quad a d)) (hd : d=u^5) (hf : quad a d=v^5) :
-    ∃ t : ℤ, t≠(u:ℤ) ∧ 9≤v ∧ ∀ w : ℕ, w∣v →
-      (∀ q, q.Prime → q∣w → ¬15∣q-1) → (w:ℤ)∣(u:ℤ)-t ∧ w^2<9*v := by
-  obtain ⟨t,ne,lt,up,e⟩ := trace_bounds ha hu df hd hf
-  refine ⟨t,ne,minimum_norm hu lt up e,?_⟩
-  intro w wv avoids
-  have cop : IsCoprime (w:ℤ) (phi5 u t) := by
-    apply Int.isCoprime_iff_nat_coprime.mpr
-    rw [Int.natAbs_natCast]
-    by_contra n
-    obtain ⟨q,hq,qw,qp⟩ := Nat.Prime.not_coprime_iff_dvd.mp n
-    have qv := qw.trans wv
-    have q3 := third_order_of_quad_prime hq (hf ▸ dvd_pow qv (by decide : 5≠0)) df
-    have q5 : q≠5 := by rintro rfl; norm_num at q3
-    have qU := fun h => (Nat.not_coprime_of_dvd_of_dvd hq.one_lt h qv) uv
-    have pz : (q:ℤ)∣phi5 u t := Int.natAbs_dvd_natAbs.mp (by simpa using qp)
-    have q5ord := fifth_order (v:=v) hq qU q5 pz
-    exact avoids q hq qw ((by decide : Nat.Coprime 3 5).mul_dvd_of_dvd_of_dvd q3 q5ord)
-  have vf : (v:ℤ)∣((u:ℤ)-t)*phi5 u t := by
-    use 5*t*((v:ℤ)-t^2)
-    dsimp [phi5]
-    linear_combination -e
-  have wz : (w:ℤ)∣(u:ℤ)-t := cop.dvd_of_dvd_mul_right ((by exact_mod_cast wv : (w:ℤ)∣v).trans vf)
-  refine ⟨wz,?_⟩
-  have nabs : 0 < ((u:ℤ)-t).natAbs := Int.natAbs_pos.mpr (sub_ne_zero.mpr ne.symm)
-  have le := Nat.le_of_dvd nabs (Int.natAbs_dvd_natAbs.mpr wz)
-  rw [Int.natAbs_natCast] at le
-  have square := Nat.pow_le_pow_left le 2
-  have iz : (w:ℤ)^2 ≤ ((u:ℤ)-t)^2 := by
-    calc (w:ℤ)^2 ≤ (((u:ℤ)-t).natAbs:ℤ)^2 := by exact_mod_cast square
-         _ = _ := by rw [Int.natCast_natAbs,sq_abs]
-  have target : (w:ℤ)^2<9*v := by nlinarith [sq_nonneg (t+2*(u:ℤ))]
-  exact_mod_cast target
-
-theorem prime_fifteen_on_unramified_quintic {a b c : ℕ} (ha : 0<a) (hb : 0<b)
-    (ac : a.Coprime c) (he : a^3+b^5=c^3) (unram : ¬3∣c-a) :
-    ∃ q : ℕ, q.Prime ∧ q∣b ∧ 15∣q-1 := by
-  obtain ⟨d,u,v,_,hu,_,ca,_,uv,raw | raw⟩ := split_cube_fifth hb ac he
-  · obtain ⟨_,hd,hf,df,bv⟩ := raw
-    obtain ⟨t,_,bound,sparse⟩ := sparse_divisor_bound ha hu uv df hd hf
-    by_contra! noPrime
-    have allBad (q:ℕ) (hq:q.Prime) (qv:q∣v) : ¬15∣q-1 := noPrime q hq
-      (bv ▸ dvd_mul_of_dvd_right qv _)
-    have small := (sparse v dvd_rfl allBad).2
-    nlinarith [Nat.mul_le_mul_right v bound]
-  · exact (unram (by simpa [ca] using raw.1)).elim
+namespace BealLayers.QuinticCubes
 
 end BealLayers.QuinticCubes
 
 namespace BealLayers.QuinticCubes
 
-private theorem odd_trace {z : E} {n : ℕ} (no3 : ¬3∣n) (ht : (tr z:ZMod 2)=1)
-    (hn : (z.norm:ZMod 2)=1) : (tr (z^n):ZMod 2)=1 := by
-  let f (i : ℕ) : ZMod 2 := tr (z^i)
-  have base0 : f 0=0 := by change ((tr (z^0):ℤ):ZMod 2)=0; rw [pow_zero]; decide
-  have base1 : f 1=1 := by simpa [f] using ht
-  have step (i : ℕ) : f (i+2)=f (i+1)+f i := by
-    have e := congrArg (fun x:ℤ => (x:ZMod 2)) (trace_recurrence z i)
-    push_cast at e
-    rw [ht,hn,one_mul,one_mul] at e
-    change (tr (z^(i+2)):ZMod 2)=_
-    rw [e]
-    exact (by decide : ∀ a b : ZMod 2, a-b=a+b) _ _
-  have step3 (i : ℕ) : f (i+3)=f i := by
-    have a := step i
-    have b := step (i+1)
-    change f (i+3)=f (i+2)+f (i+1) at b
-    rw [b,a]
-    exact (by decide : ∀ a b : ZMod 2, a+b+a=b) _ _
-  have period (i k : ℕ) : f (i+3*k)=f i := by
-    induction k with
-    | zero => simp
-    | succ k ih =>
-      rw [Nat.mul_succ,←Nat.add_assoc,step3,ih]
-  have mod := (Nat.mod_add_div n 3) ▸ period (n%3) (n/3)
-  change f n=1
-  rw [mod]
-  have m : n%3=1 ∨ n%3=2 := by omega
-  rcases m with h|h
-  · rw [h,base1]
-  · rw [h]
-    simpa only [zero_add,base0,base1,add_zero] using step 0
-
-private theorem no_equal_trace {z : E} {u v p : ℕ} (pp : p.Prime) (uv : u.Coprime v)
-    (vp : 1<v) (pv : ¬p∣v) (norm : z.norm=(v:ℤ)) (trp : tr (z^p)=(u:ℤ)^p) :
-    tr z≠u := by
-  intro he
-  obtain ⟨j,h⟩ := trace_second_order z (p-2)
-  have pn := pp.two_le
-  have ki : ((p-2:ℕ):ℤ)+2=p := by omega
-  rw [Nat.sub_add_cancel pn,ki,he,norm,trp] at h
-  have v0 : (v:ℤ)≠0 := by positivity
-  have dv : (v:ℤ)∣(p:ℤ)*(u:ℤ)^(p-2) := by
-    refine ⟨j,?_⟩
-    apply mul_right_cancel₀ v0
-    linear_combination h
-  have dvc : (v:ℤ)∣(p:ℤ) := (uv.symm.cast (R:=ℤ)).pow_right.dvd_of_dvd_mul_right dv
-  have vdp : v∣p := by exact_mod_cast dvc
-  rcases (Nat.dvd_prime pp).mp vdp with h|h
-  · omega
-  · exact pv (h ▸ dvd_rfl)
-
-theorem no_wrap_trace_of_ne {z : E} {u v p : ℕ} (pp : p.Prime) (no3 : ¬3∣p)
-    (hu : 0<u) (arch : u^2<2*v) (v1 : 1<v) (u3 : ¬3∣u) (htne : tr z≠u)
-    (mark : ∀ q, q.Prime → q∣v → 3∣q-1)
-    (norm : z.norm=(v:ℤ)) (trp : tr (z^p)=(u:ℤ)^p) : ¬(v:ℤ)∣(u:ℤ)-tr z := by
-  let t := tr z
-  have tneq : t≠u := htne
-  have tb := trace_norm_bound z
-  rw [norm] at tb
-  change t^2 ≤ 4*(v:ℤ) at tb
-  have ub : (u:ℤ)^2<2*v := by exact_mod_cast arch
-  intro wrap
-  have le := Nat.le_of_dvd (Int.natAbs_pos.mpr (sub_ne_zero.mpr tneq.symm))
-    (Int.natAbs_dvd_natAbs.mpr wrap)
-  rw [Int.natAbs_natCast] at le
-  have sq : (v:ℤ)^2 ≤ ((u:ℤ)-t)^2 := by
-    calc (v:ℤ)^2 ≤ (((u:ℤ)-t).natAbs:ℤ)^2 := by exact_mod_cast Nat.pow_le_pow_left le 2
-         _ = _ := by rw [Int.natCast_natAbs,sq_abs]
-  have small : v ≤ 11 := by
-    by_contra! big
-    have lo : (12:ℤ)≤v := by exact_mod_cast big
-    nlinarith [sq_nonneg (t+(u:ℤ)),mul_nonneg (sub_nonneg.mpr lo) (by positivity : (0:ℤ)≤v)]
-  have V : v=7 := by
-    interval_cases v <;> first
-      | rfl
-      | omega
-      | exact False.elim ((by decide : ¬3∣2-1) (mark 2 Nat.prime_two (by decide)))
-      | exact False.elim ((by decide : ¬3∣3-1) (mark 3 Nat.prime_three (by decide)))
-      | exact False.elim ((by decide : ¬3∣5-1) (mark 5 (by decide) (by decide)))
-      | exact False.elim ((by decide : ¬3∣11-1) (mark 11 (by decide) (by decide)))
-  rw [V] at ub tb wrap norm
-  change (7:ℤ)∣(u:ℤ)-t at wrap
-  have ui : (u:ℤ)≤3 := by by_contra! h; nlinarith
-  norm_num at tb
-  have tupper : t≤5 := by
-    by_contra! h
-    have : 6≤t := by omega
-    nlinarith [sq_nonneg (t-6)]
-  have tlower : -5≤t := by
-    by_contra! h
-    have : t≤ -6 := by omega
-    nlinarith [sq_nonneg (t+6)]
-  have U : u=2 := by omega
-  have T : t= -5 := by omega
-  have tmod : (tr z:ZMod 2)=1 := by change (t:ZMod 2)=1; rw [T]; decide
-  have vmod : (z.norm:ZMod 2)=1 := by rw [norm]; decide
-  have odd := odd_trace no3 tmod vmod
-  rw [trp,U] at odd
-  push_cast at odd
-  have zero : (2:ZMod 2)=0 := by decide
-  rw [zero,zero_pow pp.ne_zero] at odd
-  exact zero_ne_one odd
-
-/-- An order-p prime in the norm of the Eisenstein root, valid for all
-primes away from three that do not divide the norm itself. -/
-theorem norm_prime_on_trace {z : E} {u v p : ℕ} (pp : p.Prime) (no3 : ¬3∣p)
-    (uv : u.Coprime v) (hu : 0<u) (arch : u^2<2*v) (v1 : 1<v) (u3 : ¬3∣u) (pv : ¬p∣v)
-    (mark : ∀ q, q.Prime → q∣v → 3∣q-1)
-    (norm : z.norm=(v:ℤ)) (trp : tr (z^p)=(u:ℤ)^p) :
-    ∃ q : ℕ, q.Prime ∧ q∣v ∧ ¬(q:ℤ)∣(u:ℤ)-tr z ∧
-      (q:ℤ)∣(u:ℤ)^p-(tr z)^p ∧ p∣q-1 := by
-  let t := tr z
-  let D := ∑ i ∈ Finset.range p, (u:ℤ)^i*t^(p-1-i)
-  have fact : D*((u:ℤ)-t)=(u:ℤ)^p-t^p := geom_sum₂_mul _ _ _
-  have vp := trace_mod_norm z pp.pos
-  rw [norm,trp,←fact] at vp
-  have ng := no_wrap_trace_of_ne pp no3 hu arch v1 u3 (no_equal_trace pp uv v1 pv norm trp) mark norm trp
-  have notCop : ¬ v.Coprime D.natAbs := by
-    intro h
-    have ic : IsCoprime (v:ℤ) D := Int.isCoprime_iff_nat_coprime.mpr (by simpa using h)
-    exact ng (ic.dvd_of_dvd_mul_left vp)
-  obtain ⟨q,hq,qv,qD⟩ := Nat.Prime.not_coprime_iff_dvd.mp notCop
-  have dD : (q:ℤ)∣D := Int.natAbs_dvd_natAbs.mp (by simpa using qD)
-  have qU : ¬q∣u := fun h => (Nat.not_coprime_of_dvd_of_dvd hq.one_lt h qv) uv
-  have qT : ¬(q:ℤ)∣(u:ℤ)-t := by
-    intro h
-    dsimp [D] at dD
-    exact (not_dvd_geom_sum₂ (Nat.prime_iff_prime_int.mp hq) h
-      (by exact_mod_cast qU) (by exact_mod_cast (show ¬q∣p from fun d =>
-        pv (((Nat.prime_dvd_prime_iff_eq hq pp).mp d) ▸ qv)))) dD
-  have qz : (q:ℤ)∣(u:ℤ)^p-t^p := fact ▸ dvd_mul_of_dvd_left dD _
-  letI : Fact q.Prime := ⟨hq⟩
-  letI : Fact p.Prime := ⟨pp⟩
-  have un : (u:ZMod q)≠0 := mt (ZMod.natCast_eq_zero_iff _ _).mp qU
-  have poweq := (ZMod.intCast_zmod_eq_zero_iff_dvd _ _).mpr qz
-  push_cast at poweq
-  have powe := sub_eq_zero.mp poweq
-  have tn : (t:ZMod q)≠0 := by intro h; rw [h,zero_pow pp.ne_zero] at powe; exact pow_ne_zero _ un powe
-  have neq : (u:ZMod q)≠(t:ZMod q) := by
-    intro h
-    apply qT
-    apply (ZMod.intCast_zmod_eq_zero_iff_dvd _ _).mp
-    push_cast; rw [h,sub_self]
-  have rp : ((u:ZMod q)/(t:ZMod q))^p=1 := by rw [div_pow,div_eq_iff (pow_ne_zero _ tn),one_mul,powe]
-  have ord := orderOf_eq_prime rp (mt (div_eq_one_iff_eq tn).mp neq)
-  exact ⟨q,hq,qv,qT,qz,ord ▸ orderOf_dvd_of_pow_eq_one (ZMod.pow_card_sub_one_eq_one (div_ne_zero un tn))⟩
-
 end BealLayers.QuinticCubes
 
 namespace BealLayers.QuinticCubes
-
-/-- The integral third-order trace expansion of a quadratic algebra element. -/
-theorem trace_third_order (z : E) (n : ℕ) : ∃ k : ℤ,
-    2*tr (z^(n+4))=2*(tr z)^(n+4)-2*(n+4:ℤ)*(tr z)^(n+2)*z.norm
-       +(n+4:ℤ)*(n+1)*(tr z)^n*z.norm^2+k*z.norm^3 := by
-  let P (n : ℕ) := ∃ k : ℤ,
-    2*tr (z^(n+4))=2*(tr z)^(n+4)-2*(n+4:ℤ)*(tr z)^(n+2)*z.norm
-       +(n+4:ℤ)*(n+1)*(tr z)^n*z.norm^2+k*z.norm^3
-  suffices ∀ k, P k ∧ P (k+1) from (this n).1
-  intro m
-  induction m with
-  | zero =>
-    constructor <;> refine ⟨0,?_⟩
-    · change 2*tr (z^4)=_
-      simp only [tr,eis_norm,pow_succ,pow_zero,one_mul,QuadraticAlgebra.re_mul,
-        QuadraticAlgebra.im_mul]
-      norm_num; ring
-    · change 2*tr (z^5)=_
-      rw [trace_power_five]; norm_num; ring
-  | succ m ih =>
-    refine ⟨ih.2,?_⟩
-    obtain ⟨k,hk⟩ := ih.1
-    obtain ⟨j,hj⟩ := ih.2
-    refine ⟨(tr z)*j-z.norm*k-(m+4:ℤ)*(m+1)*(tr z)^m,?_⟩
-    have hrec := trace_recurrence z (m+4)
-    change tr (z^(m+6))=_ at hrec
-    change 2*tr (z^(m+6))=_
-    change 2*tr (z^(m+5))=_ at hj
-    calc 2*tr (z^(m+6)) = tr z*(2*tr (z^(m+5)))-z.norm*(2*tr (z^(m+4))) := by rw [hrec]; ring
-         _ = _ := by rw [hj,hk]; push_cast; simp only [pow_succ]; ring
-
-theorem unequal_at_exponent {z : E} {u v p : ℕ} (pp : p.Prime)
-    (p5 : 5≤p) (uv : u.Coprime v) (v1 : 1<v) (pv : p∣v)
-    (norm : z.norm=(v:ℤ)) (trp : tr (z^p)=(u:ℤ)^p) : tr z≠u := by
-  intro h
-  let n := p-4
-  have ni : n+4=p := by dsimp [n]; omega
-  have ci : (n:ℤ)+4=p := by exact_mod_cast ni
-  obtain ⟨k,e⟩ := trace_third_order z n
-  rw [ni,ci,trp,h,norm] at e
-  obtain ⟨w,hw⟩ := pv
-  have vp : (v:ℤ)≠0 := by positivity
-  have pi : (p:ℤ)≠0 := by exact_mod_cast pp.ne_zero
-  have wv : (v:ℤ)=(p:ℤ)*w := by exact_mod_cast hw
-  have d : (p:ℤ)∣2*(u:ℤ)^(n+2) := by
-    refine ⟨(n+1:ℤ)*(u:ℤ)^n*w+k*(w:ℤ)^2,?_⟩
-    apply mul_right_cancel₀ (mul_ne_zero pi vp)
-    rw [wv] at e ⊢
-    linear_combination e
-  have pu : ¬p∣u := fun pu => (Nat.not_coprime_of_dvd_of_dvd pp.one_lt pu ⟨w,hw⟩) uv
-  have pri := Nat.prime_iff_prime_int.mp pp
-  rcases pri.dvd_mul.mp d with two|up
-  · have : p∣2 := by exact_mod_cast two
-    have := (Nat.prime_dvd_prime_iff_eq pp Nat.prime_two).mp this; omega
-  · have nz : ¬(p:ℤ)∣(u:ℤ) := by exact_mod_cast pu
-    exact nz (pri.dvd_of_dvd_pow up)
-
-end BealLayers.QuinticCubes
-
-namespace BealLayers.QuinticCubes
-
-theorem norm_prime_on_trace_all {z : E} {u v p : ℕ} (pp : p.Prime) (p5 : 5≤p)
-    (uv : u.Coprime v) (hu : 0<u) (arch : u^2<2*v) (v1 : 1<v) (u3 : ¬3∣u)
-    (mark : ∀ q, q.Prime → q∣v → 3∣q-1)
-    (norm : z.norm=(v:ℤ)) (trp : tr (z^p)=(u:ℤ)^p) :
-    ∃ q : ℕ, q.Prime ∧ q∣v ∧ ¬(q:ℤ)∣(u:ℤ)-tr z ∧ (q:ℤ)∣(u:ℤ)^p-(tr z)^p := by
-  have no3 : ¬3∣p := fun h => (by omega : p≠3)
-    (((Nat.prime_dvd_prime_iff_eq Nat.prime_three pp).mp h).symm)
-  by_cases pv : p∣v
-  swap
-  · obtain ⟨q,hq,qv,hn,hd,-⟩ := norm_prime_on_trace pp no3 uv hu arch v1 u3 pv mark norm trp
-    exact ⟨q,hq,qv,hn,hd⟩
-  let t := tr z
-  let D := ∑ i ∈ Finset.range p, (u:ℤ)^i*t^(p-1-i)
-  have fact : D*((u:ℤ)-t)=(u:ℤ)^p-t^p := geom_sum₂_mul _ _ _
-  have ng := no_wrap_trace_of_ne pp no3 hu arch v1 u3 (unequal_at_exponent pp p5 uv v1 pv norm trp)
-    mark norm trp
-  have pU : ¬p∣u := fun h => (Nat.not_coprime_of_dvd_of_dvd pp.one_lt h pv) uv
-  have nz : ¬(p:ℤ)∣(u:ℤ) := by exact_mod_cast pU
-  obtain ⟨w,hw⟩ : (p:ℤ)∣(v:ℤ) := by exact_mod_cast pv
-  obtain ⟨k,e⟩ := trace_second_order z (p-2)
-  have pp2 := pp.two_le
-  have ci : ((p-2:ℕ):ℤ)+2=p := by omega
-  rw [Nat.sub_add_cancel pp2,ci,trp,norm] at e
-  have div : (p:ℤ)*v∣(u:ℤ)^p-t^p := by
-    refine ⟨-t^(p-2)+k*w,?_⟩
-    rw [hw] at e ⊢
-    dsimp only [t]; linear_combination e
-  let : Fact p.Prime := ⟨pp⟩
-  have d0 := (ZMod.intCast_zmod_eq_zero_iff_dvd _ _).mpr ((dvd_mul_right (p:ℤ) (v:ℤ)).trans div)
-  push_cast at d0
-  rw [ZMod.pow_card, ZMod.pow_card] at d0
-  have gap : (p:ℤ)∣(u:ℤ)-t := by
-    apply (ZMod.intCast_zmod_eq_zero_iff_dvd _ _).mp
-    push_cast; exact d0
-  have valuation := emultiplicity_geom_sum₂_eq_one (Nat.prime_iff_prime_int.mp pp)
-    (pp.odd_of_ne_two (by omega)) gap nz
-  change emultiplicity (p:ℤ) D = 1 at valuation
-  rw [← Nat.cast_one] at valuation
-  obtain ⟨dD,nsq⟩ := emultiplicity_eq_coe.mp valuation
-  rw [pow_one] at dD
-  obtain ⟨W,hW⟩ := dD
-  have pW : ¬(p:ℤ)∣W := by
-    intro bad
-    apply nsq
-    change (p:ℤ)^2∣D
-    rw [hW,sq]
-    exact mul_dvd_mul_left _ bad
-  have product : (v:ℤ)∣W*((u:ℤ)-t) := by
-    rw [←fact,hW,mul_assoc] at div
-    exact (mul_dvd_mul_iff_left (by exact_mod_cast pp.ne_zero : (p:ℤ)≠0)).mp div
-  have nc : ¬v.Coprime W.natAbs := by
-    intro h
-    have e := Int.isCoprime_iff_nat_coprime.mpr (show (v:ℤ).natAbs.Coprime W.natAbs by simpa using h)
-    exact ng (e.dvd_of_dvd_mul_left product)
-  obtain ⟨q,hq,qv,qW⟩ := Nat.Prime.not_coprime_iff_dvd.mp nc
-  have dW : (q:ℤ)∣W := Int.natAbs_dvd_natAbs.mp (by simpa using qW)
-  have dD : (q:ℤ)∣D := hW ▸ dvd_mul_of_dvd_right dW (p:ℤ)
-  have qU : ¬q∣u := fun h => (Nat.not_coprime_of_dvd_of_dvd hq.one_lt h qv) uv
-  refine ⟨q,hq,qv,?_,fact ▸ dvd_mul_of_dvd_left dD _⟩
-  intro h
-  exact (not_dvd_geom_sum₂ (Nat.prime_iff_prime_int.mp hq) h
-    (by exact_mod_cast qU) (by exact_mod_cast (show ¬q∣p from fun d =>
-      pW (((Nat.prime_dvd_prime_iff_eq hq pp).mp d) ▸ dW)))) dD
-
-end BealLayers.QuinticCubes
-
-namespace BealLayers.QuinticCubes
-
-def quinticFactor (t v : ℤ) := t^4-5*t^2*v+5*v^2
-
-private theorem one_above_square {n x : ℕ} (hn : 0<n) : n^2+1 ≠ x^2 := by
-  intro h
-  by_cases lo : x≤n
-  · have := Nat.pow_le_pow_left lo 2
-    omega
-  have up := Nat.pow_le_pow_left (by omega : n+1≤x) 2
-  nlinarith
-
-private theorem at_least_one_square {A B S : ℕ} (cop : A.Coprime B) (eq : A*B=5*S^2) :
-    (∃ x : ℕ, A=x^2) ∨ ∃ x : ℕ, B=x^2 := by
-  have dvd5 : 5 ∣ A*B := eq ▸ dvd_mul_right _ _
-  rcases (by decide : Nat.Prime 5).dvd_mul.mp dvd5 with h | h
-  · obtain ⟨k,hk⟩ := h
-    have kb : k.Coprime B := cop.coprime_dvd_left (hk ▸ dvd_mul_left _ _)
-    have e : B*k=S^2 := by rw [hk] at eq; nlinarith only [eq]
-    exact Or.inr (exists_eq_pow_of_mul_eq_pow (Nat.isUnit_iff.mpr kb.symm.gcd_eq_one) e)
-  · obtain ⟨k,hk⟩ := h
-    have ak : A.Coprime k := cop.coprime_dvd_right (hk ▸ dvd_mul_left _ _)
-    have e : A*k=S^2 := by rw [hk] at eq; nlinarith only [eq]
-    exact Or.inl (exists_eq_pow_of_mul_eq_pow (Nat.isUnit_iff.mpr ak.gcd_eq_one) e)
-
-private theorem sophie_mod_two : ∀ j : ZMod 2, ((2*j+1)-1)^2+1≠0 := by decide
-
-private theorem sophie_factors_coprime {n : ℕ} (hn : Odd n) (hp : 0<n) :
-    ((n-1)^2+1).Coprime ((n+1)^2+1) := by
-  by_contra h
-  obtain ⟨q,hq,l,r⟩ := Nat.Prime.not_coprime_iff_dvd.mp h
-  letI : Fact q.Prime := ⟨hq⟩
-  have ll := (ZMod.natCast_eq_zero_iff _ _).mpr l
-  have rr := (ZMod.natCast_eq_zero_iff _ _).mpr r
-  rw [Nat.cast_add,Nat.cast_pow,Nat.cast_sub (by omega : 1≤n),Nat.cast_one] at ll
-  push_cast at rr
-  have q2 : q≠2 := by
-    rintro rfl
-    obtain ⟨j,hj⟩ := hn
-    rw [hj] at ll
-    push_cast at ll
-    revert ll
-    exact sophie_mod_two _
-  have n2 : (2:ZMod q)≠0 := by
-    intro zero
-    exact q2 ((Nat.prime_dvd_prime_iff_eq hq Nat.prime_two).mp ((ZMod.natCast_eq_zero_iff 2 q).mp zero))
-  have e : 4*(n:ZMod q)=0 := by linear_combination rr-ll
-  have n4 : (4:ZMod q)≠0 := by simpa only [show (4:ZMod q)=2*2 by norm_num] using mul_ne_zero n2 n2
-  rw [(mul_eq_zero.mp e).resolve_left n4] at ll
-  exact n2 (by linear_combination ll)
-
-/-- For fifth-power X>1 the equation X⁴+4=5Y² has no integer solution. -/
-theorem no_sophie_quintic_square {u : ℕ} (hu : 1<u) (Y : ℤ) :
-    ((u:ℤ)^5)^4+4 ≠ 5*Y^2 := by
-  intro e
-  rcases Nat.even_or_odd u with even | odd
-  · obtain ⟨k,hk⟩ := even_iff_two_dvd.mp even
-    have z := congrArg (fun m:ℤ => (m:ZMod 64)) e
-    rw [hk] at z
-    push_cast at z
-    have h : ∀ y : ZMod 64, (4:ZMod 64)≠5*y^2 := by decide
-    apply h (Y:ZMod 64)
-    simpa only [mul_pow,←pow_mul,show (5*4:ℕ)=20 by decide,show (2:ZMod 64)^20=0 by decide,zero_mul,zero_add] using z
-  · let n := u^5
-    have hp : 1<n := Nat.one_lt_pow (by decide) hu
-    have pos : 0<n := by omega
-    have hs : (n-1)^2+1≠0 := by omega
-    have eN : n^4+4=5*Y.natAbs^2 := by
-      exact_mod_cast (show (n:ℤ)^4+4=5*(Y.natAbs:ℤ)^2 by
-        rw [Int.natCast_natAbs,sq_abs]
-        dsimp [n]; exact_mod_cast e)
-    have split : ((n-1)^2+1)*((n+1)^2+1)=5*Y.natAbs^2 := by
-      rw [←eN]
-      obtain ⟨r,rr⟩ := Nat.exists_eq_add_of_le (by omega : 1≤n)
-      rw [rr]
-      simp
-      ring
-    rcases at_least_one_square (sophie_factors_coprime (odd.pow (n:=5)) pos) split with ⟨x,hx⟩|⟨x,hx⟩
-    · exact one_above_square (by omega : 0<n-1) hx
-    · exact one_above_square (by omega : 0<n+1) hx
-
-theorem large_quintic_factor_general {u v : ℕ} {t : ℤ} (hu : 0<u) (vp : 0<v) (uv : v≠u^2)
-    (eq : t^5-5*t^3*v+5*t*v^2=(u:ℤ)^5) : 1<(quinticFactor t v).natAbs := by
-  let B := quinticFactor t v
-  have fac : t*B=(u:ℤ)^5 := by dsimp [B,quinticFactor]; linear_combination eq
-  have nz : B≠0 := by intro h; rw [h,mul_zero] at fac; exact (by positivity : (0:ℤ)<(u:ℤ)^5).ne fac
-  change 1<B.natAbs
-  by_contra! sm
-  have one : B.natAbs=1 := by have := Int.natAbs_pos.mpr nz; omega
-  have pm := Int.natAbs_eq_natAbs_iff.mp (show B.natAbs=(1:ℤ).natAbs from one)
-  rcases pm with eh|eh
-  · rw [eh,mul_one] at fac
-    have eqS : ((u:ℤ)^5)^4+4=5*(2*(v:ℤ)-t^2)^2 := by
-      rw [←fac]
-      dsimp [B,quinticFactor] at eh
-      linear_combination -4*eh
-    by_cases un : u=1
-    · simp [un] at fac eqS uv
-      dsimp [B,quinticFactor] at eh
-      rw [fac] at eh
-      norm_num at eh
-      have v1 : (1:ℤ)<v := by omega
-      nlinarith [mul_pos (sub_pos.mpr v1) (by positivity : (0:ℤ)<v)]
-    · exact no_sophie_quintic_square (by omega) _ eqS
-  · dsimp [B,quinticFactor] at eh
-    have m := congrArg (fun a : ℤ => (a:ZMod 5)) eh
-    push_cast at m
-    exact (by decide : ∀ z n : ZMod 5, z^4-5*z^2*n+5*n^2≠ -1) _ _ m
-
-theorem large_quintic_factor {u v : ℕ} {t : ℤ} (hu : 0<u) (uv : (u:ℤ)^2<v)
-    (eq : t^5-5*t^3*v+5*t*v^2=(u:ℤ)^5) : 1<(quinticFactor t v).natAbs :=
-  by
-  have h : u^2<v := by exact_mod_cast uv
-  exact large_quintic_factor_general hu (by omega) h.ne' eq
 
 end BealLayers.QuinticCubes
 
@@ -1112,58 +363,6 @@ theorem quadratic_frobenius {q : ℕ} (hq : q.Prime) (z : EMod q) :
     rw [power,h,sqstar]
     ext <;> simp [c,w,QuadraticAlgebra.re_mul,QuadraticAlgebra.im_mul]
 
-/-- A primitive odd pth root in the norm-one subgroup of the reduced
-Eisenstein algebra has order dividing q−1 or q+1 according as q splits or is inert. -/
-theorem quadratic_ratio_order {p q : ℕ} (pp : p.Prime) (po : Odd p) (hq : q.Prime)
-    (q3 : q≠3) {z : EMod q} (zu : IsUnit z) (zero : z^p+(star z)^p=0)
-    (diff : z+star z≠0) :
-    (q%3=1 ∧ p∣q-1) ∨ (q%3=2 ∧ p∣q+1) := by
-  letI : Fact p.Prime := ⟨pp⟩
-  let U := zu.unit
-  let W : (EMod q)ˣ := -U / star U
-  have Uval : (U:EMod q)=z := zu.unit_spec
-  have scale : W * star U = -U := by simp [W]
-  have pw : W^p=1 := by
-    apply mul_right_cancel (b:=(star U)^p)
-    rw [←mul_pow,scale,one_mul,po.neg_pow]
-    apply Units.ext
-    change -((U:EMod q)^p)=(star (U:EMod q))^p
-    rw [Uval]
-    linear_combination -zero
-  have ne : W≠1 := by
-    intro e
-    rw [e,one_mul] at scale
-    apply diff
-    have h := congrArg (fun V : (EMod q)ˣ => (V:EMod q)) scale
-    change star (U:EMod q) = -(U:EMod q) at h
-    rw [Uval] at h
-    rw [h,add_neg_cancel]
-  have ord := orderOf_eq_prime pw ne
-  have sW : star W=W⁻¹ := by
-    have sn (V : (EMod q)ˣ) : star (-V)= -star V := by
-      apply Units.ext
-      change star (-(V:EMod q))= -star (V:EMod q)
-      rw [star_neg]
-    simp only [W,star_div,sn,star_star,neg_div,inv_neg,inv_div]
-  have nd : ¬3∣q := by
-    intro h
-    exact q3 (((Nat.prime_dvd_prime_iff_eq Nat.prime_three hq).mp h).symm)
-  have hmod : q%3=1 ∨ q%3=2 := by omega
-  have fr := quadratic_frobenius hq (W:EMod q)
-  rcases hmod with h|h
-  · left
-    refine ⟨h,?_⟩
-    have he : W^q=W := Units.ext (fr.1 h)
-    have ep : W^(q-1)=1 := by
-      apply mul_right_cancel (b:=W)
-      rw [one_mul,←pow_succ,Nat.sub_add_cancel (by have := hq.two_le; omega),he]
-    exact ord ▸ orderOf_dvd_of_pow_eq_one ep
-  · right
-    refine ⟨h,?_⟩
-    have he : W^q=star W := Units.ext (fr.2 h)
-    have ep : W^(q+1)=1 := by rw [pow_succ,he,sW,inv_mul_cancel]
-    exact ord ▸ orderOf_dvd_of_pow_eq_one ep
-
 end BealLayers.QuinticCubes
 
 namespace BealLayers.QuinticCubes
@@ -1175,185 +374,9 @@ theorem reduced_trace (q : ℕ) (z : E) :
 theorem reduced_norm (q : ℕ) (z : E) : (reduceE q z).norm=((z.norm:ℤ):ZMod q) := by
   simp [reduceE,QuadraticAlgebra.norm_def]
 
-theorem signed_fifth_prime {u v : ℕ} (uv : u.Coprime v) (unram : ¬3∣u)
-    (hu : 0<u) (vp : 0<v) (neq : v≠u^2) {z : E} (zn : z.norm=(v:ℤ)) (tz : tr (z^5)=(u:ℤ)^5) :
-    ∃ r : ℕ, r.Prime ∧ r∣u ∧ (r=5 ∨ 15∣r-1 ∨ 15∣r+1) := by
-  let t := tr z
-  have e : t^5-5*t^3*v+5*t*v^2=(u:ℤ)^5 := by rw [←tz,trace_power_five,zn]
-  let B := quinticFactor t v
-  have big := large_quintic_factor_general hu vp neq e
-  obtain ⟨r,hr,rd⟩ := Nat.exists_prime_and_dvd (by omega : B.natAbs ≠ 1)
-  have rB : (r:ℤ)∣B := Int.natAbs_dvd_natAbs.mp (by simpa using rd)
-  have fac : t*B=(u:ℤ)^5 := by dsimp [B,quinticFactor]; linear_combination e
-  have ruZ : (r:ℤ)∣(u:ℤ)^5 := fac ▸ dvd_mul_of_dvd_right rB _
-  have ru : r∣u := hr.dvd_of_dvd_pow (by exact_mod_cast ruZ : r∣u^5)
-  refine ⟨r,hr,ru,?_⟩
-  by_cases r5 : r=5
-  · exact Or.inl r5
-  right
-  have r3 : r≠3 := by rintro rfl; exact unram ru
-  letI : Fact r.Prime := ⟨hr⟩
-  have nv : (v:ZMod r)≠0 := by
-    intro h
-    exact (Nat.not_coprime_of_dvd_of_dvd hr.one_lt ru ((ZMod.natCast_eq_zero_iff _ _).mp h)) uv
-  have unit : IsUnit (reduceE r z) := by
-    apply QuadraticAlgebra.isUnit_iff_norm_isUnit.mpr
-    rw [reduced_norm,zn,Int.cast_natCast]
-    exact isUnit_iff_ne_zero.mpr nv
-  have sum : (reduceE r z)^5+(star (reduceE r z))^5=0 := by
-    have h := reduced_trace r (z^5)
-    rw [map_pow,star_pow,tz,Int.cast_pow,Int.cast_natCast,
-      (ZMod.natCast_eq_zero_iff _ _).mpr ru,zero_pow (by decide),map_zero] at h
-    exact h
-  have nt : reduceE r z + star (reduceE r z)≠0 := by
-    rw [reduced_trace]
-    intro h
-    have zero : (t:ZMod r)=0 := QuadraticAlgebra.algebraMap_inj.mp (h.trans (map_zero _).symm)
-    have pzero := (ZMod.intCast_zmod_eq_zero_iff_dvd _ _).mpr rB
-    dsimp [B,quinticFactor] at pzero
-    push_cast at pzero
-    rw [zero] at pzero
-    have five : (5:ZMod r)=0 := (mul_eq_zero.mp (by simpa using pzero :
-      (5:ZMod r)*(v:ZMod r)^2=0)).resolve_right (pow_ne_zero _ nv)
-    exact r5 ((Nat.prime_dvd_prime_iff_eq hr (by decide : Nat.Prime 5)).mp
-      ((ZMod.natCast_eq_zero_iff 5 r).mp five))
-  rcases quadratic_ratio_order (by decide : Nat.Prime 5) (by decide) hr r3 unit sum nt with
-    ⟨h,h5⟩ | ⟨h,h5⟩
-  · exact Or.inl ((by decide : Nat.Coprime 3 5).mul_dvd_of_dvd_of_dvd (by omega) h5)
-  · exact Or.inr ((by decide : Nat.Coprime 3 5).mul_dvd_of_dvd_of_dvd (by omega) h5)
-
-/-- Two distinct primes occur in the unramified quintic base. One occurs
-in the linear fifth root and the other in the quadratic fifth root. -/
-theorem two_primes_on_unramified_quintic {a b c : ℕ} (ha : 0<a) (hb : 0<b)
-    (ac : a.Coprime c) (he : a^3+b^5=c^3) (unram : ¬3∣c-a) :
-    ∃ u v r q : ℕ, b=u*v ∧ c-a=u^5 ∧ c^2+c*a+a^2=v^5 ∧ u.Coprime v ∧
-      r.Prime ∧ r∣u ∧ (r=5 ∨ 15∣r-1 ∨ 15∣r+1) ∧ q.Prime ∧ q∣v ∧ 15∣q-1 ∧ r≠q := by
-  obtain ⟨d,u,v,_,hu,_,ca,_,uv,raw | raw⟩ := split_cube_fifth hb ac he
-  · obtain ⟨dn,hd,hf,df,bv⟩ := raw
-    obtain ⟨z,_,zn,tz⟩ := unramified_quintic_trace df hd hf
-    obtain ⟨_,_,lt,_,_⟩ := trace_bounds ha hu df hd hf
-    have ltN : u^2<v := by exact_mod_cast lt
-    obtain ⟨r,hr,ru,rs⟩ := signed_fifth_prime uv (fun h => dn (hd ▸ dvd_pow h (by decide))) hu (by omega) ltN.ne' zn tz
-    obtain ⟨t,_,bound,sparse⟩ := sparse_divisor_bound ha hu uv df hd hf
-    have qm : ∃ q, Nat.Prime q ∧ q∣v ∧ 15∣q-1 := by
-      by_contra! no
-      have sm := (sparse v dvd_rfl no).2
-      nlinarith [Nat.mul_le_mul_right v bound]
-    obtain ⟨q,hq,qv,q15⟩ := qm
-    refine ⟨u,v,r,q,bv,by simpa [ca] using hd,?_,uv,hr,ru,rs,hq,qv,q15,?_⟩
-    · rw [ca,←hf,quad]; ring
-    · rintro rfl
-      exact (Nat.not_coprime_of_dvd_of_dvd hr.one_lt ru qv) uv
-  · exact (unram (by simpa [ca] using raw.1)).elim
-
 end BealLayers.QuinticCubes
 
 namespace BealLayers.QuinticCubes
-
-theorem order_on_signed_prime_power_layer {x y : ℤ} {b p k : ℕ} (L : SignedPowerLayer x y b (p^(k+1)))
-    (pp : p.Prime) (p5 : 5≤p) :
-    ∃ q : ℕ, q.Prime ∧ q∣L.v ∧ 6*p^(k+1)∣q-1 ∧
-      orderOf ((L.u:ZMod q)*(tr L.z:ZMod q)⁻¹)=p^(k+1) := by
-  let m := p^k
-  let U := L.u^m
-  let V := L.v^m
-  let Z := L.z^m
-  have mp : 0 < m := Nat.pow_pos pp.pos
-  have hp : p^(k+1)=m*p := pow_succ _ _
-  have expZ (a : ℤ) : a^(p^(k+1))=(a^m)^p :=
-    (congrArg (a^·) hp).trans (pow_mul _ _ _)
-  have expE (a : E) : a^(p^(k+1))=(a^m)^p :=
-    (congrArg (a^·) hp).trans (pow_mul _ _ _)
-  have norm : Z.norm=(V:ℤ) := by simp [Z,V,map_pow,L.norm]
-  have trp : tr (Z^p)=(U:ℤ)^p := by
-    calc tr (Z^p) = tr (L.z^(p^(k+1))) := congrArg tr (expE L.z).symm
-         _ = _ := L.power_trace.trans (by simpa [U] using expZ (L.u:ℤ))
-  have linear : x+y=(U:ℤ)^p := L.linear.trans (by simpa [U] using expZ (L.u:ℤ))
-  have quad : x^2-x*y+y^2=(V:ℤ)^p := L.quadratic.trans (by simpa [V] using expZ (L.v:ℤ))
-  have vp : 0<V := Nat.pow_pos L.v_pos
-  have arch : U^2<2*V := signed_power_size vp (by omega) linear quad
-  have v1 : 1<V := by
-    by_contra! low
-    have ev : V=1 := by omega
-    have vl : L.v=1 := (Nat.pow_left_inj mp.ne').mp (by simpa only [one_pow] using ev)
-    have uu : U=1 := by
-      have un := Nat.pow_pos (n:=m) L.u_pos
-      rw [ev] at arch
-      dsimp [U] at *
-      nlinarith
-    have ul : L.u=1 := (Nat.pow_left_inj mp.ne').mp (by simpa only [one_pow] using uu)
-    exact L.distinct (by rw [vl,ul]; norm_num)
-  have no3 : ¬3∣U := fun h => L.no_three (Nat.prime_three.dvd_of_dvd_pow h)
-  have cop : U.Coprime V := (L.cop.pow_left m).pow_right m
-  have mark (q : ℕ) (hq : q.Prime) (qV : q∣V) := L.split q hq (hq.dvd_of_dvd_pow qV)
-  obtain ⟨q,hq,qV,qno,qeq⟩ := norm_prime_on_trace_all pp p5 cop
-    (Nat.pow_pos L.u_pos) arch v1 no3 mark norm trp
-  have qv := hq.dvd_of_dvd_pow qV
-  have qui := fun h => (Nat.not_coprime_of_dvd_of_dvd hq.one_lt h qv) L.cop
-  let : Fact q.Prime := ⟨hq⟩
-  let : Fact p.Prime := ⟨pp⟩
-  have un : (L.u:ZMod q)≠0 := mt (ZMod.natCast_eq_zero_iff _ _).mp qui
-  have dm := trace_mod_norm L.z mp
-  rw [L.norm] at dm
-  have dmt := (ZMod.intCast_zmod_eq_zero_iff_dvd _ _).mpr
-    ((by exact_mod_cast qv : (q:ℤ)∣(L.v:ℤ)).trans dm)
-  push_cast at dmt
-  have same : (tr Z:ZMod q)=(tr L.z:ZMod q)^m := sub_eq_zero.mp dmt
-  have ecast := (ZMod.intCast_zmod_eq_zero_iff_dvd _ _).mpr qeq
-  have ncast := mt (ZMod.intCast_zmod_eq_zero_iff_dvd _ _).mp qno
-  dsimp only [U] at ecast ncast
-  push_cast at ecast ncast
-  rw [same] at ecast ncast
-  have e := sub_eq_zero.mp ecast
-  have tn : (tr L.z:ZMod q)≠0 := by
-    intro zero
-    rw [zero,zero_pow mp.ne',zero_pow pp.ne_zero] at e
-    exact pow_ne_zero _ (pow_ne_zero _ un) e
-  let r := (L.u:ZMod q)/(tr L.z:ZMod q)
-  have rp : r^(p^(k+1))=1 := by
-    rw [hp,pow_mul,show r=(L.u:ZMod q)/(tr L.z:ZMod q) from rfl,div_pow,div_pow,
-      div_eq_iff (pow_ne_zero _ (pow_ne_zero _ tn)),one_mul,e]
-  have neg : r^(p^k)≠1 := by
-    intro hh
-    apply ncast
-    apply sub_eq_zero.mpr
-    change ((L.u:ZMod q)/(tr L.z:ZMod q))^m=1 at hh
-    rw [div_pow,div_eq_iff (pow_ne_zero _ tn),one_mul] at hh
-    exact hh
-  have ord : orderOf r=p^(k+1) := orderOf_eq_prime_pow neg rp
-  have full := ord ▸ orderOf_dvd_of_pow_eq_one (ZMod.pow_card_sub_one_eq_one (div_ne_zero un tn))
-  have third := L.split q hq qv
-  have qo : Odd q := hq.odd_of_ne_two (by rintro rfl; norm_num at third)
-  have two : 2∣q-1 := by obtain ⟨j,hj⟩ := qo; omega
-  have six := (by decide : Nat.Coprime 2 3).mul_dvd_of_dvd_of_dvd two third
-  have c6 : (6:ℕ).Coprime p := (pp.coprime_iff_not_dvd.mpr (by
-    intro h
-    rcases pp.dvd_mul.mp (show p∣2*3 by simpa using h) with h|h
-    · have := (Nat.prime_dvd_prime_iff_eq pp Nat.prime_two).mp h; omega
-    · have := (Nat.prime_dvd_prime_iff_eq pp Nat.prime_three).mp h; omega)).symm
-  exact ⟨q,hq,qv,(c6.pow_right _).mul_dvd_of_dvd_of_dvd six full,by simpa [r,div_eq_mul_inv] using ord⟩
-
-/-- For each prime-power mark in the exponent of an unramified signed
-cubic sum, the quadratic root supplies a prime congruent to one modulo
-six times that entire prime power. -/
-theorem signed_cubic_all_prime_power_marks {x y : ℤ} {b N p k : ℕ}
-    (xn : x≠0) (yn : y≠0) (bb : 0<b) (xy : IsCoprime x y)
-    (eq : x^3+y^3=(b:ℤ)^N) (no3 : ¬(3:ℤ)∣x+y) (pp : p.Prime) (p5 : 5≤p)
-    (divide : p^(k+1)∣N) :
-    ∃ q : ℕ, q.Prime ∧ q∣b ∧ 6*p^(k+1)∣q-1 := by
-  obtain ⟨h,hh⟩ := divide
-  let B := b^h
-  have eq' : x^3+y^3=(B:ℤ)^(p^(k+1)) := by
-    rw [eq,hh,Nat.mul_comm,pow_mul]; dsimp [B]
-  have p6 : p.Coprime 6 := pp.coprime_iff_not_dvd.mpr (by
-    intro d
-    rcases pp.dvd_mul.mp (show p∣2*3 by simpa using d) with h|h
-    · have := (Nat.prime_dvd_prime_iff_eq pp Nat.prime_two).mp h; omega
-    · have := (Nat.prime_dvd_prime_iff_eq pp Nat.prime_three).mp h; omega)
-  obtain ⟨L⟩ := signed_power_layer xn yn (Nat.pow_pos bb (n:=h)) xy eq' no3
-    (p6.pow_left _) ((pp.odd_of_ne_two (by omega)).pow)
-  obtain ⟨q,qp,qv,qo,_⟩ := order_on_signed_prime_power_layer L pp p5
-  exact ⟨q,qp,qp.dvd_of_dvd_pow (show q∣b^h by rw [L.base]; exact dvd_mul_of_dvd_right qv _),qo⟩
 
 end BealLayers.QuinticCubes
 
@@ -1378,129 +401,9 @@ def SignedPowerLayer.project {x y : ℤ} {b n d h : ℕ}
   power_trace := by simpa only [Nat.cast_pow,←pow_mul,←nh] using L.power_trace
   split q hq dv := L.split q hq (hq.dvd_of_dvd_pow dv)
 
-private theorem collect_marks {d v : ℕ} (dc : d.Coprime 6) (d1 : 1<d)
-    (vp : 0<v) (marks : ∀ p k : ℕ, p.Prime → 5≤p → p^(k+1)∣d →
-      ∃ q : ℕ, q.Prime ∧ q∣v ∧ 6*p^(k+1)∣q-1) :
-    6*d∣v.primeFactors.lcm (fun q => q-1) ∧ 6*d < ∏ q ∈ v.primeFactors, q := by
-  let c := v.primeFactors.lcm (fun q => q-1)
-  have large (p : ℕ) (pp : p.Prime) (pd : p∣d) : 5≤p := by
-    by_contra! hi
-    have p2 := pp.two_le
-    interval_cases p
-    · exact (Nat.not_coprime_of_dvd_of_dvd (by decide : 1<2) pd (by decide)) dc
-    · exact (Nat.not_coprime_of_dvd_of_dvd (by decide : 1<3) pd (by decide)) dc
-    · norm_num at pp
-  have order (p k : ℕ) (pp : p.Prime) (pd : p^(k+1)∣d) :
-      ∃ q∈v.primeFactors, 6*p^(k+1)∣q-1 := by
-    have dp : p∣d := (dvd_pow_self p (by omega : k+1≠0)).trans pd
-    obtain ⟨q,hq,qv,qo⟩ := marks p k pp (large p pp dp) pd
-    exact ⟨q,hq.mem_primeFactors qv vp.ne',qo⟩
-  have dc' : d∣c := by
-    apply (Nat.dvd_iff_prime_pow_dvd_dvd _ _).mpr
-    intro p k pp pd
-    obtain _|k := k
-    · simp
-    obtain ⟨q,qv,qo⟩ := order p k pp pd
-    exact ((dvd_mul_left (p^(k+1)) 6).trans qo).trans (Finset.dvd_lcm qv)
-  obtain ⟨p,pp,pd⟩ := Nat.exists_prime_and_dvd (by omega : d≠1)
-  have pd1 : p^(0+1)∣d := by simpa using pd
-  obtain ⟨q,qv,qo⟩ := order p 0 pp pd1
-  have sc : 6∣c := ((dvd_mul_right 6 (p^(0+1))).trans qo).trans (Finset.dvd_lcm qv)
-  have full := dc.symm.mul_dvd_of_dvd_of_dvd sc dc'
-  have pos (r : ℕ) (hr : r∈v.primeFactors) : 0<r-1 := by
-    have := (Nat.prime_of_mem_primeFactors hr).one_lt
-    omega
-  refine ⟨full,?_⟩
-  apply lt_of_le_of_lt (Nat.le_of_dvd (Finset.prod_pos pos)
-    (full.trans (v.primeFactors.lcm_dvd_prod (fun r => r-1))))
-  exact Finset.prod_lt_prod_of_nonempty pos (fun r hr => Nat.sub_lt (Nat.pos_of_mem_primeFactors hr)
-    (by decide : 0<1)) ⟨q,qv⟩
-
-/-- All prime-power exponent marks collect in the least common multiple belonging
-to the single quadratic norm factor, even if one prime supplies several orders. -/
-theorem signed_layer_exponent_bound {x y : ℤ} {b n d : ℕ}
-    (L : SignedPowerLayer x y b n) (np : 0<n) (dc : d.Coprime 6) (d1 : 1<d) (dd : d∣n) :
-    6*d∣L.v.primeFactors.lcm (fun q => q-1) ∧ 6*d < ∏ q ∈ L.v.primeFactors, q := by
-  apply collect_marks dc d1 L.v_pos
-  intro p k pp p5 pk
-  obtain ⟨h,hh⟩ := pk.trans dd
-  have hp : 0<h := Nat.pos_of_ne_zero (fun eq0 => np.ne' (by simpa [eq0] using hh))
-  let S := L.project (hh.trans (Nat.mul_comm _ _)) hp
-  obtain ⟨q,qp,qv,qo,-⟩ := order_on_signed_prime_power_layer S pp p5
-  exact ⟨q,qp,qp.dvd_of_dvd_pow qv,qo⟩
-
-/-- A reduced signed cubic sum of exponent coprime to six forces its quadratic
-factor root to exceed six times that exponent already in its squarefree kernel. -/
-theorem signed_cubic_exponent_bound {x y : ℤ} {b n : ℕ}
-    (xn : x≠0) (yn : y≠0) (bb : 0<b) (xy : IsCoprime x y)
-    (eq : x^3+y^3=(b:ℤ)^n) (no3 : ¬(3:ℤ)∣x+y) (nc : n.Coprime 6) (n1 : 1<n) :
-    ∃ u v : ℕ, b=u*v ∧ x+y=(u:ℤ)^n ∧ x^2-x*y+y^2=(v:ℤ)^n ∧ u.Coprime v ∧
-      (6*n∣v.primeFactors.lcm (fun q => q-1)) ∧ 6*n < ∏ q ∈ v.primeFactors, q ∧
-      6*n<v := by
-  have no2 : ¬2∣n := fun d =>
-    (Nat.not_coprime_of_dvd_of_dvd (by decide : 1<2) d (by decide)) nc
-  obtain ⟨L⟩ := signed_power_layer xn yn bb xy eq no3 nc (by exact Nat.odd_iff.mpr (by omega))
-  obtain ⟨a,c⟩ := signed_layer_exponent_bound L (by omega) nc n1 dvd_rfl
-  exact ⟨L.u,L.v,L.base,L.linear,L.quadratic,L.cop,a,c,
-    c.trans_le (Nat.le_of_dvd L.v_pos L.v.prod_primeFactors_dvd)⟩
-
 end BealLayers.QuinticCubes
 
 namespace BealLayers.QuinticCubes
-
-theorem signed_layer_weighted_bound {x y : ℤ} {b n d : ℕ}
-    (L : SignedPowerLayer x y b n) (np : 0<n) (dc : d.Coprime 6) (d1 : 1<d) (dd : d∣n) :
-    d∣L.v.primeFactors.lcm (fun q => (q-1)/6) ∧
-      (6^L.v.primeFactors.card*d∣∏ q ∈ L.v.primeFactors, (q-1)) ∧
-      6^L.v.primeFactors.card*d < ∏ q ∈ L.v.primeFactors, q := by
-  let s := L.v.primeFactors
-  let c := s.lcm (fun q => (q-1)/6)
-  have split (q : ℕ) (hq : q∈s) : 6∣q-1 := by
-    have qp := Nat.prime_of_mem_primeFactors hq
-    have third := L.split q qp (Nat.dvd_of_mem_primeFactors hq)
-    have odd := qp.odd_of_ne_two (by rintro rfl; norm_num at third)
-    have two : 2∣q-1 := by obtain ⟨j,hj⟩ := odd; omega
-    exact (by decide : Nat.Coprime 2 3).mul_dvd_of_dvd_of_dvd two third
-  have eq (q : ℕ) (hq : q∈s) : 6*((q-1)/6)=q-1 := Nat.mul_div_cancel' (split q hq)
-  obtain ⟨full,rad⟩ := signed_layer_exponent_bound L np dc d1 dd
-  have big : s.lcm (fun q => q-1)∣6*c := by
-    apply Finset.lcm_dvd
-    intro q hq
-    rw [←eq q hq]
-    exact Nat.mul_dvd_mul_left 6 (Finset.dvd_lcm hq)
-  have use : d∣c := (Nat.mul_dvd_mul_iff_left (by decide : 0<6)).mp (full.trans big)
-  have transform : ∏ q ∈ s, (q-1) = 6^s.card*(∏ q ∈ s, (q-1)/6) := by
-    calc _ = ∏ q ∈ s, 6*((q-1)/6) := Finset.prod_congr rfl (fun q hq => (eq q hq).symm)
-         _ = _ := by rw [Finset.prod_mul_distrib]; simp
-  have dp : 6^s.card*d ∣ ∏ q ∈ s, (q-1) := by
-    rw [transform]
-    exact Nat.mul_dvd_mul_left _ (use.trans (s.lcm_dvd_prod _))
-  refine ⟨use,dp,?_⟩
-  have pos (q : ℕ) (hq : q∈s) : 0<q-1 := by
-    have := (Nat.prime_of_mem_primeFactors hq).one_lt
-    omega
-  have nonempty : s.Nonempty := by
-    by_contra! h
-    change 6*d<∏ q ∈ s, q at rad
-    rw [h,Finset.prod_empty] at rad
-    omega
-  apply lt_of_le_of_lt (Nat.le_of_dvd (Finset.prod_pos pos) dp)
-  exact Finset.prod_lt_prod_of_nonempty pos (fun q hq =>
-    Nat.sub_lt (Nat.pos_of_mem_primeFactors hq) (by decide : 0<1)) nonempty
-
-/-- In the unramified chamber, every distinct prime in the quadratic root contributes
-a factor of six to the necessary squarefree base height. -/
-theorem signed_cubic_weighted_exponent_bound {x y : ℤ} {b n : ℕ}
-    (xn : x≠0) (yn : y≠0) (bb : 0<b) (xy : IsCoprime x y)
-    (eq : x^3+y^3=(b:ℤ)^n) (no3 : ¬(3:ℤ)∣x+y) (nc : n.Coprime 6) (n1 : 1<n) :
-    ∃ u v : ℕ, b=u*v ∧ x+y=(u:ℤ)^n ∧ x^2-x*y+y^2=(v:ℤ)^n ∧ u.Coprime v ∧
-      (n∣v.primeFactors.lcm (fun q => (q-1)/6)) ∧
-      6^v.primeFactors.card*n < ∏ q ∈ v.primeFactors, q := by
-  have no2 : ¬2∣n := fun d =>
-    (Nat.not_coprime_of_dvd_of_dvd (by decide : 1<2) d (by decide)) nc
-  obtain ⟨L⟩ := signed_power_layer xn yn bb xy eq no3 nc (Nat.odd_iff.mpr (by omega))
-  obtain ⟨a,-,c⟩ := signed_layer_weighted_bound L (by omega) nc n1 dvd_rfl
-  exact ⟨L.u,L.v,L.base,L.linear,L.quadratic,L.cop,a,c⟩
 
 end BealLayers.QuinticCubes
 
@@ -1690,7 +593,7 @@ theorem positive_chamber {x y : ℤ} {b n : ℕ} (L : SignedPowerLayer x y b n)
 linear root of a primitive positive sum of two cubes. Its sign is determined
 by its splitting in the Eisenstein integers. -/
 theorem positive_linear_order_on_layer {x y : ℤ} {b p k : ℕ}
-    (L : SignedPowerLayer x y b (p^(k+1))) (xp : 0<x) (yp : 0<y) (pp : p.Prime) (p5 : 5≤p) :
+    (L : SignedPowerLayer x y b (p^(k+1))) (xp : 0<x) (pp : p.Prime) (p5 : 5≤p) (yp : 0<y := by exact_mod_cast yp) :
     ∃ r : ℕ, r.Prime ∧ r∣L.u ∧
       ((r%3=1 ∧ 6*p^(k+1)∣r-1) ∨ (r%3=2 ∧ 6*p^(k+1)∣r+1)) := by
   let m := p^k
@@ -1768,266 +671,6 @@ theorem rotated_formula (u : ℕ) (z : E) :
     QuadraticAlgebra.re_sub,QuadraticAlgebra.im_sub,QuadraticAlgebra.re_natCast,
     QuadraticAlgebra.im_natCast,QuadraticAlgebra.re_mul,QuadraticAlgebra.im_mul] <;> ring
 
-theorem rotated_product (u : ℕ) (z : E) :
-    rotatedTraceNorm u z 1*rotatedTraceNorm u z 2 =
-      ((u:ℤ)^2+z.norm)^2+u*tr z*((u:ℤ)^2+z.norm)+(u:ℤ)^2*((tr z)^2-3*z.norm) := by
-  rw [(rotated_formula u z).1,(rotated_formula u z).2,eis_norm]
-  dsimp only [tr]
-  ring
-
-/-- Neither rotated norm has a prime dividing the base of the primitive
-positive cubic power. At least one of them is nontrivial. -/
-theorem signed_layer_rotated_norms_off_base {x y : ℤ} {C p : ℕ} (L : SignedPowerLayer x y C p)
-    (xp : 0<x) (yp : 0<y) (pp : p.Prime) (pg : 5≤p) :
-    let R := rotatedTraceNorm L.u L.z 1
-    let S := rotatedTraceNorm L.u L.z 2
-    1<R*S ∧ C.Coprime (R*S).natAbs := by
-  let R := rotatedTraceNorm L.u L.z 1
-  let S := rotatedTraceNorm L.u L.z 2
-  obtain ⟨ug,sm⟩ := positive_chamber L xp yp
-  have u2 : (2:ℤ)≤L.u := by exact_mod_cast ug
-  have ns (i : ℕ) : 0<rotatedTraceNorm L.u L.z i := by
-    apply eis_norm_pos
-    intro zero
-    have eq := sub_eq_zero.mp zero
-    have no := congrArg QuadraticAlgebra.norm eq
-    have uN : (L.u:E).norm=(L.u:ℤ)^2 := by
-      simp
-    have om : eisensteinOmega.norm=1 := by decide
-    rw [uN,map_mul,map_pow,om,one_pow,one_mul,L.norm] at no
-    exact L.distinct (by exact_mod_cast no.symm)
-  have posR : 0<R := ns 1
-  have posS : 0<S := ns 2
-  have rs : R+S=2*(L.u:ℤ)^2+(L.u:ℤ)*tr L.z+2*L.z.norm := by
-    rw [show R=_ from (rotated_formula L.u L.z).1,show S=_ from (rotated_formula L.u L.z).2]
-    dsimp only [tr]
-    ring
-  have big : 1<R*S := by
-    have tb := trace_norm_bound L.z
-    have hsum : 2<R+S := by nlinarith only [tb,rs,sq_nonneg ((L.u:ℤ)+tr L.z),u2]
-    nlinarith only [mul_nonneg (by omega : 0≤R-1) (by omega : 0≤S-1),hsum]
-  refine ⟨big,?_⟩
-  by_contra no
-  obtain ⟨q,qq,qc,qd⟩ := Nat.Prime.not_coprime_iff_dvd.mp no
-  have zdiv : (q:ℤ)∣R*S := Int.natAbs_dvd_natAbs.mp (by simpa using qd)
-  let : Fact q.Prime := ⟨qq⟩
-  have hit := (ZMod.intCast_zmod_eq_zero_iff_dvd _ _).mpr zdiv
-  have prod := rotated_product L.u L.z
-  change R*S=_ at prod
-  rw [prod,L.norm] at hit
-  push_cast at hit
-  rw [L.base] at qc
-  rcases qq.dvd_mul.mp qc with qu|qv
-  · have xu := (ZMod.natCast_eq_zero_iff _ _).mpr qu
-    have vv : (L.v:ZMod q)≠0 := fun h =>
-      (Nat.not_coprime_of_dvd_of_dvd qq.one_lt qu ((ZMod.natCast_eq_zero_iff _ _).mp h)) L.cop
-    simp [xu,vv] at hit
-  · let X := (L.u:ZMod q)
-    let Y := (tr L.z:ZMod q)
-    have xu : X≠0 := fun h =>
-      (Nat.not_coprime_of_dvd_of_dvd qq.one_lt ((ZMod.natCast_eq_zero_iff _ _).mp h) qv) L.cop
-    have zv := (ZMod.natCast_eq_zero_iff _ _).mpr qv
-    simp only [zv,add_zero,mul_zero,sub_zero] at hit
-    change (X^2)^2+X*Y*X^2+X^2*Y^2=0 at hit
-    have rel : X^2+X*Y+Y^2=0 := (mul_eq_zero.mp
-      (show X^2*(X^2+X*Y+Y^2)=0 by linear_combination hit)).resolve_left (pow_ne_zero _ xu)
-    have trp := trace_mod_norm L.z pp.pos
-    rw [L.norm,L.power_trace] at trp
-    have d := (show (q:ℤ)∣(L.v:ℤ) by exact_mod_cast qv).trans trp
-    have mp := (ZMod.intCast_zmod_eq_zero_iff_dvd _ _).mpr d
-    push_cast at mp
-    have hp : X^p=Y^p := sub_eq_zero.mp mp
-    have yn : Y≠0 := by
-      intro zero
-      rw [zero,zero_pow pp.ne_zero] at hp
-      exact pow_ne_zero _ xu hp
-    have h3 : X^3=Y^3 := by linear_combination (X-Y)*rel
-    let t := X/Y
-    have t3 : t^3=1 := by dsimp only [t]; rw [div_pow,div_eq_one_iff_eq (pow_ne_zero _ yn),h3]
-    have tp : t^p=1 := by dsimp only [t]; rw [div_pow,div_eq_one_iff_eq (pow_ne_zero _ yn),hp]
-    have cp := pp.coprime_iff_not_dvd.mpr (show ¬p∣3 by
-      intro h; have := Nat.le_of_dvd (by decide : 0<3) h; omega)
-    have one := Nat.dvd_gcd (orderOf_dvd_iff_pow_eq_one.mpr tp) (orderOf_dvd_iff_pow_eq_one.mpr t3)
-    rw [cp.gcd_eq_one] at one
-    have same := (div_eq_one_iff_eq yn).mp (orderOf_eq_one_iff.mp (Nat.dvd_one.mp one) : t=1)
-    rw [←same] at rel
-    have zero3 : (3:ZMod q)=0 := (mul_eq_zero.mp
-      (show (3:ZMod q)*X^2=0 by linear_combination rel)).resolve_right (pow_ne_zero _ xu)
-    have q3 := (Nat.prime_dvd_prime_iff_eq qq Nat.prime_three).mp
-      ((ZMod.natCast_eq_zero_iff 3 q).mp zero3)
-    have split := L.split q qq qv
-    rw [q3] at split
-    exact (by decide : ¬3∣3-1) split
-
-private theorem rotation_lower_bounds (u : ℕ) (z : E) :
-    ((u:ℤ)+tr z)^2≤4*rotatedTraceNorm u z 1 ∧ ((u:ℤ)+tr z)^2≤4*rotatedTraceNorm u z 2 := by
-  have first := (rotated_formula u z).1
-  have next := (rotated_formula u z).2
-  constructor
-  ·
-    rw [first,eis_norm]
-    dsimp only [tr]
-    nlinarith only [sq_nonneg ((u:ℤ)+z.im)]
-  ·
-    rw [next,eis_norm]
-    dsimp only [tr]
-    nlinarith only [sq_nonneg ((u:ℤ)-z.im)]
-
-/-- When the initial trace is a unit and u is at least four, both
-rotations separately have nontrivial norm. -/
-theorem unit_trace_rotations_nontrivial {u : ℕ} (z : E) (ug : 4≤u) (unit : tr z=1 ∨ tr z= -1) :
-    1<rotatedTraceNorm u z 1 ∧ 1<rotatedTraceNorm u z 2 := by
-  obtain ⟨b1,b2⟩ := rotation_lower_bounds u z
-  have lo : (4:ℤ)≤u := by exact_mod_cast ug
-  rcases unit with h|h <;> rw [h] at b1 b2 <;> constructor <;> nlinarith
-
-private theorem trace_scalar_mod (m : ℕ) (z : E) (a : ZMod m)
-    (ht : (tr z:ZMod m)=2*a) (hn : (z.norm:ZMod m)=a^2) (n : ℕ) :
-    (tr (z^n):ZMod m)=2*a^n := by
-  let P (k : ℕ) := (tr (z^k):ZMod m)=2*a^k
-  suffices ∀ k, P k ∧ P (k+1) from (this n).1
-  intro k
-  induction k with
-  | zero =>
-    constructor
-    · simp [P,show tr (1:E)=2 from rfl]
-    · simpa [P] using ht
-  | succ k ih =>
-    refine ⟨ih.2,?_⟩
-    have recu := congrArg (fun t:ℤ => (t:ZMod m)) (trace_recurrence z k)
-    push_cast at recu
-    change (tr (z^(k+2)):ZMod m)=2*a^(k+2)
-    rw [recu,ht,hn,show (tr (z^(k+1)):ZMod m)=_ from ih.2,
-      show (tr (z^k):ZMod m)=_ from ih.1]
-    ring
-
-private theorem three_not_dvd_first_rotation {x y : ℤ} {C p : ℕ} (L : SignedPowerLayer x y C p) :
-    ¬3∣(rotatedTraceNorm L.u L.z 1).natAbs := by
-  intro dv
-  let a : ZMod 3 := L.z.re+L.z.im
-  let X : ZMod 3 := L.u
-  have c3 : (3:ZMod 3)=0 := by decide
-  have ht : (tr L.z:ZMod 3)=2*a := by
-    dsimp only [tr,a]; push_cast
-    linear_combination -(L.z.im:ZMod 3)*c3
-  have hn : (L.z.norm:ZMod 3)=a^2 := by
-    rw [eis_norm]; dsimp only [a]; push_cast
-    linear_combination -(L.z.re:ZMod 3)*L.z.im*c3
-  have hd : (3:ℤ)∣rotatedTraceNorm L.u L.z 1 := Int.natAbs_dvd_natAbs.mp dv
-  have hit := (ZMod.intCast_zmod_eq_zero_iff_dvd _ _).mpr hd
-  rw [(rotated_formula L.u L.z).1] at hit
-  push_cast at hit
-  rw [hn] at hit
-  change X^2+X*a+a^2=0 at hit
-  have same : X=a := sub_eq_zero.mp ((pow_eq_zero_iff (by decide : 2≠0)).mp
-    (show (X-a)^2=0 by linear_combination hit-X*a*c3))
-  have pw := trace_scalar_mod 3 L.z a ht hn p
-  rw [L.power_trace] at pw
-  push_cast at pw
-  change X^p=2*a^p at pw
-  rw [←same] at pw
-  have zero : X^p=0 := by linear_combination -pw
-  exact (pow_ne_zero p (fun h => L.no_three ((ZMod.natCast_eq_zero_iff _ _).mp h))) zero
-
-/-- All common prime-power precision of the two rotations is bounded by seven. -/
-theorem signed_layer_rotated_gcd_dvd_seven {x y : ℤ} {C p : ℕ} (L : SignedPowerLayer x y C p)
-    (xp : 0<x) (yp : 0<y) (pp : p.Prime) (pg : 5≤p) :
-    Nat.gcd (rotatedTraceNorm L.u L.z 1).natAbs (rotatedTraceNorm L.u L.z 2).natAbs∣7 := by
-  let R := rotatedTraceNorm L.u L.z 1
-  let S := rotatedTraceNorm L.u L.z 2
-  let m := Nat.gcd R.natAbs S.natAbs
-  have dr : m∣R.natAbs := Nat.gcd_dvd_left _ _
-  have ds : m∣S.natAbs := Nat.gcd_dvd_right _ _
-  have no3 : ¬3∣m := fun d => three_not_dvd_first_rotation L (d.trans dr)
-  have m3 := (Nat.prime_three.coprime_iff_not_dvd.mpr no3).symm
-  have off := (signed_layer_rotated_norms_off_base L xp yp pp pg).2
-  have mu : m.Coprime L.u := ((off.coprime_dvd_left
-    (show L.u∣C from ⟨L.v,L.base⟩)).coprime_dvd_right
-    (dr.trans (show R.natAbs∣(R*S).natAbs by rw [Int.natAbs_mul]; exact dvd_mul_right _ _))).symm
-  have drZ : (m:ℤ)∣R := Int.natAbs_dvd_natAbs.mp (by simpa using dr)
-  have dsZ : (m:ℤ)∣S := Int.natAbs_dvd_natAbs.mp (by simpa using ds)
-  have dif : R-S=3*(L.u:ℤ)*L.z.im := by
-    rw [show R=_ from (rotated_formula L.u L.z).1,show S=_ from (rotated_formula L.u L.z).2]
-    ring
-  have imd := (m3.mul_right mu).cast (R:=ℤ) |>.dvd_of_dvd_mul_left
-    (show (m:ℤ)∣((3*L.u:ℕ):ℤ)*L.z.im by rw [Nat.cast_mul]; exact dif ▸ dvd_sub drZ dsZ)
-  have zi := (ZMod.intCast_zmod_eq_zero_iff_dvd _ _).mpr imd
-  let a : ZMod m := L.z.re
-  let X : ZMod m := L.u
-  have ht : (tr L.z:ZMod m)=2*a := by simp [tr,a,zi]
-  have hn : (L.z.norm:ZMod m)=a^2 := by simp [eis_norm,a,zi]
-  have hit := (ZMod.intCast_zmod_eq_zero_iff_dvd _ _).mpr drZ
-  rw [show R=_ from (rotated_formula L.u L.z).1] at hit
-  push_cast at hit
-  rw [zi,add_zero,hn] at hit
-  change X^2+X*a+a^2=0 at hit
-  have cub : X^3=a^3 := by linear_combination (X-a)*hit
-  have cubp : (X^p)^3=(a^p)^3 := by
-    simpa only [←pow_mul,Nat.mul_comm p 3] using congrArg (·^p) cub
-  have pw := trace_scalar_mod m L.z a ht hn p
-  rw [L.power_trace] at pw
-  push_cast at pw
-  change X^p=2*a^p at pw
-  have seven : (7:ZMod m)*(X^p)^3=0 := by
-    rw [pw] at cubp ⊢
-    linear_combination 8*cubp
-  have div := (ZMod.natCast_eq_zero_iff (7*(L.u^p)^3) m).mp (by push_cast; exact seven)
-  exact ((mu.pow_right p).pow_right 3).dvd_of_dvd_mul_right div
-
-private theorem differing_prime_factors {A B : ℕ} (ap : 0<A) (bp : 0<B)
-    (nd : ¬A∣B) : ∃ q, q.Prime ∧ B.factorization q<A.factorization q ∧ q∣A := by
-  have no := mt (Nat.factorization_prime_le_iff_dvd ap.ne' bp.ne').mp nd
-  push Not at no
-  obtain ⟨q,hq,d⟩ := no
-  exact ⟨q,hq,d,by
-    by_contra bad
-    rw [Nat.factorization_eq_zero_of_not_dvd bad] at d
-    omega⟩
-
-/-- When the trace is a unit, the rotations exhibit two distinct auxiliary
-primes outside the original base, one from each rotation. -/
-theorem signed_layer_unit_trace_two_off_base_primes {x y : ℤ} {C p : ℕ}
-    (L : SignedPowerLayer x y C p) (xp : 0<x) (yp : 0<y) (pp : p.Prime) (pg : 5≤p)
-    (unit : tr L.z=1 ∨ tr L.z= -1) :
-    ∃ q s : ℕ, q.Prime ∧ s.Prime ∧ q≠s ∧ q∣(rotatedTraceNorm L.u L.z 1).natAbs ∧
-      s∣(rotatedTraceNorm L.u L.z 2).natAbs ∧ ¬q∣C ∧ ¬s∣C := by
-  have mark {n : ℕ} (eq : n=p^(0+1)) (M : SignedPowerLayer x y C n) :
-      ∃ r : ℕ, r.Prime ∧ r∣M.u ∧ (6*p∣r-1 ∨ 6*p∣r+1) := by
-    subst n
-    obtain ⟨r,rr,ru,hl|hr⟩ := positive_linear_order_on_layer (k:=0) M xp yp pp pg
-    · exact ⟨r,rr,ru,Or.inl (by simpa using hl.2)⟩
-    · exact ⟨r,rr,ru,Or.inr (by simpa using hr.2)⟩
-  obtain ⟨r,hr,ru,con⟩ := mark (by simp) L
-  have ug : 7≤L.u := by
-    have bound := Nat.le_of_dvd L.u_pos ru
-    rcases con with v|v
-    · have := Nat.le_of_dvd (by have := hr.two_le; omega : 0<r-1) v
-      omega
-    · have := Nat.le_of_dvd (by omega : 0<r+1) v
-      omega
-  let R := rotatedTraceNorm L.u L.z 1
-  let S := rotatedTraceNorm L.u L.z 2
-  obtain ⟨b1,b2⟩ := rotation_lower_bounds L.u L.z
-  change _≤4*R at b1
-  change _≤4*S at b2
-  have ui : (7:ℤ)≤L.u := by exact_mod_cast ug
-  have both : 7<R ∧ 7<S := by
-    rcases unit with h|h <;> rw [h] at b1 b2 <;> constructor <;> nlinarith
-  have br : 7<R.natAbs := by omega
-  have bs : 7<S.natAbs := by omega
-  have gd := Nat.le_of_dvd (by decide : 0<7) (signed_layer_rotated_gcd_dvd_seven L xp yp pp pg)
-  change Nat.gcd R.natAbs S.natAbs≤7 at gd
-  have nr : ¬R.natAbs∣S.natAbs := by intro h; rw [Nat.gcd_eq_left h] at gd; omega
-  have ns : ¬S.natAbs∣R.natAbs := by intro h; rw [Nat.gcd_eq_right h] at gd; omega
-  obtain ⟨q,qq,dq,qr⟩ := differing_prime_factors (by omega) (by omega) nr
-  obtain ⟨s,ss,ds,sd⟩ := differing_prime_factors (by omega) (by omega) ns
-  have off := (signed_layer_rotated_norms_off_base L xp yp pp pg).2
-  change C.Coprime (R*S).natAbs at off
-  rw [Int.natAbs_mul] at off
-  exact ⟨q,s,qq,ss,fun eq => by subst s; omega,qr,sd,
-    fun c => (Nat.not_coprime_of_dvd_of_dvd qq.one_lt c (dvd_mul_of_dvd_left qr _)) off,
-    fun c => (Nat.not_coprime_of_dvd_of_dvd ss.one_lt c (dvd_mul_of_dvd_right sd _)) off⟩
-
 end BealLayers.LocalGlobal
 
 namespace BealLayers.LocalGlobal
@@ -2048,16 +691,6 @@ theorem signed_layer_rotated_norm_lt_four {x y : ℤ} {C n : ℕ}
   have sm : (L.v:ℤ)<(L.u:ℤ)^2 := by exact_mod_cast (positive_chamber L xp yp).2
   change ((L.u:E)-a).norm<_
   linarith only [an,par,sm,eis_norm_nonneg ((L.u:E)+a)]
-
-theorem four_mul_root_sq_lt_power_sq {u p : ℕ} (hu : 2≤u) (hp : 5≤p) :
-    4*u^2 < (u^p)^2 := by
-  have ub : u^3≤u^p := Nat.pow_le_pow_right (by omega) (by omega)
-  have ge := Nat.pow_le_pow_left hu 2
-  have g : 2*u<u^3 := by
-    calc 2*u < u^2*u := Nat.mul_lt_mul_of_pos_right (by norm_num at ge; omega) (by omega)
-         _ = _ := (pow_succ _ _).symm
-  have sq := Nat.pow_lt_pow_left (lt_of_lt_of_le g ub) (by decide : 2≠0)
-  simpa only [mul_pow,show 2^2=4 from rfl] using sq
 
 end BealLayers.LocalGlobal
 
@@ -2178,11 +811,11 @@ theorem signed_layer_rotated_norm_size {x y : ℤ} {C p k : ℕ} (L : SignedPowe
 at least thirty-four, uniformly even at the smallest admissible exponent. -/
 theorem signed_layer_rotated_norm_ge_thirty_four {x y : ℤ} {C p k : ℕ}
     (L : SignedPowerLayer x y C p) (xp : 0<x) (yp : 0<y) (pp : p.Prime) (pg : 5≤p)
-    (kk : ¬3∣k) : 34≤rotatedTraceNorm L.u L.z k := by
+    (kk : ¬3∣k := by decide) : 34≤rotatedTraceNorm L.u L.z k := by
   have mark {n : ℕ} (eq : n=p^(0+1)) (M : SignedPowerLayer x y C n) :
       ∃ r : ℕ, r.Prime ∧ r∣M.u ∧ (6*p∣r-1 ∨ 6*p∣r+1) := by
     subst n
-    obtain ⟨r,rr,ru,hl|hr⟩ := positive_linear_order_on_layer (k:=0) M xp yp pp pg
+    obtain ⟨r,rr,ru,hl|hr⟩ := positive_linear_order_on_layer (k:=0) M xp pp pg yp
     · exact ⟨r,rr,ru,Or.inl (by simpa using hl.2)⟩
     · exact ⟨r,rr,ru,Or.inr (by simpa using hr.2)⟩
   obtain ⟨r,rr,ru,con⟩ := mark (by simp) L
@@ -2200,43 +833,6 @@ theorem signed_layer_rotated_norm_ge_thirty_four {x y : ℤ} {C p k : ℕ}
   have cutoff : rotatedTraceNorm L.u L.z k≤33 := by omega
   nlinarith only [a2,size,mul_le_mul_of_nonneg_left cutoff (sq_nonneg (p:ℤ)),
     sq_pos_of_pos (show 0<(p:ℤ) by exact_mod_cast pp.pos)]
-
-/-- Every positive unramified primitive layer supplies distinct auxiliary
-primes on its two rotations, both outside the original power base. -/
-theorem signed_layer_two_rotated_off_base_primes {x y : ℤ} {C p : ℕ}
-    (L : SignedPowerLayer x y C p) (xp : 0<x) (yp : 0<y) (pp : p.Prime) (pg : 5≤p) :
-    ∃ q s : ℕ, q.Prime ∧ s.Prime ∧ q≠s ∧ q∣(rotatedTraceNorm L.u L.z 1).natAbs ∧
-      s∣(rotatedTraceNorm L.u L.z 2).natAbs ∧ ¬q∣C ∧ ¬s∣C := by
-  let A := (rotatedTraceNorm L.u L.z 1).natAbs
-  let B := (rotatedTraceNorm L.u L.z 2).natAbs
-  let g := Nat.gcd A B
-  have gd : g≤7 := Nat.le_of_dvd (by decide) (signed_layer_rotated_gcd_dvd_seven L xp yp pp pg)
-  have hA : 34≤A := by
-    have h := signed_layer_rotated_norm_ge_thirty_four (k:=1) L xp yp pp pg (by decide)
-    dsimp only [A]; omega
-  have hB : 34≤B := by
-    have h := signed_layer_rotated_norm_ge_thirty_four (k:=2) L xp yp pp pg (by decide)
-    dsimp only [B]; omega
-  have aeq : A/g*g=A := Nat.div_mul_cancel (Nat.gcd_dvd_left _ _)
-  have beq : B/g*g=B := Nat.div_mul_cancel (Nat.gcd_dvd_right _ _)
-  have big {a : ℕ} (ha : 34≤a) (eq : a/g*g=a) : 1<a/g := by
-    by_contra! low
-    have bound := Nat.mul_le_mul_right g low
-    rw [eq,one_mul] at bound
-    omega
-  obtain ⟨q,qq,qd⟩ := Nat.exists_prime_and_dvd (by have := big hA aeq; omega : A/g≠1)
-  obtain ⟨s,ss,sd⟩ := Nat.exists_prime_and_dvd (by have := big hB beq; omega : B/g≠1)
-  have neq : q≠s := by
-    rintro rfl
-    have gp : 0<g := Nat.gcd_pos_of_pos_left _ (by omega)
-    exact (Nat.not_coprime_of_dvd_of_dvd qq.one_lt qd sd) (Nat.coprime_div_gcd_div_gcd gp)
-  have qA : q∣A := aeq ▸ dvd_mul_of_dvd_left qd g
-  have sB : s∣B := beq ▸ dvd_mul_of_dvd_left sd g
-  have off := (signed_layer_rotated_norms_off_base L xp yp pp pg).2
-  rw [Int.natAbs_mul] at off
-  exact ⟨q,s,qq,ss,neq,qA,sB,
-    fun h => (Nat.not_coprime_of_dvd_of_dvd qq.one_lt h (dvd_mul_of_dvd_left qA B)) off,
-    fun h => (Nat.not_coprime_of_dvd_of_dvd ss.one_lt h (dvd_mul_of_dvd_right sB A)) off⟩
 
 end BealLayers.LocalGlobal
 
@@ -2338,44 +934,6 @@ namespace BealLayers.LocalGlobal
 
 open BealLayers.QuinticCubes
 
-private theorem omega_prime_pow {p : ℕ} (pp : p.Prime) (pg : 5≤p) :
-    (eisensteinOmega^p=eisensteinOmega ∧ (eisensteinOmega^2)^p=eisensteinOmega^2) ∨
-    (eisensteinOmega^p=eisensteinOmega^2 ∧ (eisensteinOmega^2)^p=eisensteinOmega) := by
-  have third : eisensteinOmega^3=1 := by decide
-  have red : eisensteinOmega^p=eisensteinOmega^(p%3) := by
-    conv_lhs => rw [←Nat.mod_add_div p 3]
-    rw [pow_add,pow_mul,third,one_pow,mul_one]
-  have nd : ¬3∣p := fun h => (show 3≠p by omega) ((Nat.prime_dvd_prime_iff_eq Nat.prime_three pp).mp h)
-  rcases (show p%3=1 ∨ p%3=2 by omega) with h|h
-  · rw [h,pow_one] at red
-    exact Or.inl ⟨red,by rw [pow_right_comm,red]⟩
-  · rw [h] at red
-    exact Or.inr ⟨red,by rw [pow_right_comm,red,←pow_mul]; decide⟩
-
-/-- Divisibility under the power map keeps each rotated norm separate.
-The two branches exchange places precisely when the exponent is two modulo three. -/
-theorem rotated_norm_power_pair {p : ℕ} (u : ℕ) (z : E) (pp : p.Prime) (pg : 5≤p) :
-    let R := rotatedTraceNorm u z
-    let T := rotatedTraceNorm (u^p) (z^p)
-    (R 1∣T 1 ∧ R 2∣T 2) ∨ (R 1∣T 2 ∧ R 2∣T 1) := by
-  have power (k : ℕ) : rotatedTraceNorm u z k ∣
-      (((u^p:ℕ):E)-(eisensteinOmega^k)^p*z^p).norm := by
-    have d := sub_dvd_pow_sub_pow (u:E) (eisensteinOmega^k*z) p
-    simpa only [rotatedTraceNorm,mul_pow,Nat.cast_pow] using map_dvd QuadraticAlgebra.norm d
-  have r1 := power 1
-  have r2 := power 2
-  simp only [pow_one] at r1
-  dsimp only
-  rcases omega_prime_pow pp pg with ⟨a,b⟩|⟨a,b⟩
-  · left
-    rw [a] at r1
-    rw [b] at r2
-    exact ⟨by simpa only [rotatedTraceNorm,pow_one] using r1,r2⟩
-  · right
-    rw [a] at r1
-    rw [b] at r2
-    exact ⟨r1,by simpa only [rotatedTraceNorm,pow_one] using r2⟩
-
 /-- On the powered layer the rotated norms are explicit forms of the two
 original inputs. Conjugating the Eisenstein root interchanges the two forms. -/
 theorem cubic_powered_rotation_forms {x y : ℤ} {C p : ℕ} (L : SignedPowerLayer x y C p) :
@@ -2404,85 +962,13 @@ theorem cubic_powered_rotation_forms {x y : ℤ} {C p : ℕ} (L : SignedPowerLay
   · have re : Z.re=y := by omega
     left; rw [neg,re]; constructor <;> ring
 
-/-- Each of the two rotated norms divides its corresponding original
-chord factor, in one of the two conjugate orders. -/
-theorem cubic_rotated_norm_chord_pair {x y : ℤ} {C p : ℕ} (L : SignedPowerLayer x y C p)
-    (pp : p.Prime) (pg : 5≤p) :
-    let R := rotatedTraceNorm L.u L.z
-    let P := x^2+2*x*y+4*y^2
-    let Q := 4*x^2+2*x*y+y^2
-    (R 1∣P ∧ R 2∣Q) ∨ (R 1∣Q ∧ R 2∣P) := by
-  obtain h|h := cubic_powered_rotation_forms L <;> obtain ⟨first,second⟩ := h <;>
-    rcases rotated_norm_power_pair L.u L.z pp pg with ⟨a,b⟩|⟨a,b⟩ <;>
-    rw [first,second] at * <;> tauto
-
-end BealLayers.LocalGlobal
-
-namespace BealLayers.LocalGlobal
-open BealLayers.QuinticCubes
-
-/-- The two original chord forms have large proper divisors in the same height
-window. Their common divisor is controlled independently of the power base. -/
-theorem unramified_cubic_chord_window {U V C r p : ℕ}
-    (up : 0<U) (vp : 0<V) (co : U.Coprime V) (rg : 3≤r)
-    (eq : U^3+V^3=C^r) (nr : ¬3∣U+V) (pp : p.Prime) (pg : 5≤p) (pr : p∣r) :
-    let P := U^2+2*U*V+4*V^2
-    let Q := 4*U^2+2*U*V+V^2
-    ∃ u d e : ℕ, U+V=u^p ∧ 34≤d ∧ 34≤e ∧ d∣P ∧ e∣Q ∧
-      d<P ∧ e<Q ∧ d<4*u^2 ∧ e<4*u^2 ∧ Nat.gcd d e∣7 := by
-  have cp : 0<C := by
-    by_contra! zero
-    rw [Nat.le_zero.mp zero,zero_pow (by omega : r≠0)] at eq
-    have := pow_pos up 3
-    omega
-  have six : p.Coprime 6 := pp.coprime_iff_not_dvd.mpr (by
-    intro h
-    rcases pp.dvd_mul.mp (show p∣2*3 by simpa using h) with t|t
-    · have := Nat.le_of_dvd (by decide : 0<2) t; omega
-    · have := Nat.le_of_dvd (by decide : 0<3) t; omega)
-  have eqp : U^3+V^3=(C^(r/p))^p := by rwa [←pow_mul,Nat.div_mul_cancel pr]
-  obtain ⟨L⟩ := signed_power_layer (by exact_mod_cast up.ne' : (U:ℤ)≠0)
-    (by exact_mod_cast vp.ne' : (V:ℤ)≠0) (pow_pos cp (r/p)) (co.cast (R:=ℤ))
-    (by exact_mod_cast eqp) (by exact_mod_cast nr) six (pp.odd_of_ne_two (by omega))
-  have line : U+V=L.u^p := by exact_mod_cast L.linear
-  have ux : (0:ℤ)<U := by exact_mod_cast up
-  have vy : (0:ℤ)<V := by exact_mod_cast vp
-  let P := U^2+2*U*V+4*V^2
-  let Q := 4*U^2+2*U*V+V^2
-  change ∃ u d e : ℕ, U+V=u^p ∧ 34≤d ∧ 34≤e ∧ d∣P ∧ e∣Q ∧
-    d<P ∧ e<Q ∧ d<4*u^2 ∧ e<4*u^2 ∧ Nat.gcd d e ∣ 7
-  let R := fun k => (rotatedTraceNorm L.u L.z k).natAbs
-  have ht (k : ℕ) (hk : ¬3∣k) : 34≤R k ∧ R k<4*L.u^2 := by
-    have lb := signed_layer_rotated_norm_ge_thirty_four L ux vy pp pg hk
-    have ub := signed_layer_rotated_norm_lt_four L ux vy k
-    have c : ((R k:ℕ):ℤ)=rotatedTraceNorm L.u L.z k := Int.natAbs_of_nonneg (by omega)
-    constructor
-    · exact_mod_cast (by omega : (34:ℤ)≤(R k:ℤ))
-    · exact_mod_cast (by omega : (R k:ℤ)<4*(L.u:ℤ)^2)
-  obtain ⟨r1,r1u⟩ := ht 1 (by decide)
-  obtain ⟨r2,r2u⟩ := ht 2 (by decide)
-  have height := four_mul_root_sq_lt_power_sq (positive_chamber L ux vy).1 pg
-  rw [←line] at height
-  have plt : 4*L.u^2 < P := height.trans (by dsimp only [P]; nlinarith [sq_pos_of_pos vp])
-  have qlt : 4*L.u^2 < Q := height.trans (by dsimp only [Q]; nlinarith [sq_pos_of_pos up])
-  have bridge (a : ℤ) (b : ℕ) (d : a ∣ (b:ℤ)) : a.natAbs ∣ b := by
-    simpa using Int.natAbs_dvd_natAbs.mpr d
-  have g := signed_layer_rotated_gcd_dvd_seven L ux vy pp pg
-  change Nat.gcd (R 1) (R 2) ∣ 7 at g
-  rcases cubic_rotated_norm_chord_pair L pp pg with ⟨h1,h2⟩|⟨h1,h2⟩
-  · exact ⟨L.u,R 1,R 2,line,r1,r2,bridge _ P (by simpa [P] using h1),
-      bridge _ Q (by simpa [Q] using h2),r1u.trans plt,r2u.trans qlt,r1u,r2u,g⟩
-  · exact ⟨L.u,R 2,R 1,line,r2,r1,bridge _ P (by simpa [P] using h2),
-      bridge _ Q (by simpa [Q] using h1),r2u.trans plt,r1u.trans qlt,r2u,r1u,
-      (Nat.gcd_comm (R 1) (R 2)) ▸ g⟩
-
 end BealLayers.LocalGlobal
 
 namespace BealLayers.LocalGlobal
 
 private theorem quadratic_chord_root {q : ℕ} [Fact q.Prime] {a b : ZMod q}
     (three : (3:ZMod q)≠0) (primitive : ¬(a=0 ∧ b=0))
-    (poly : a^2+a*b+b^2=0) :
+    (poly : a^2+a*b+b^2=0 := by linear_combination poly) :
     a≠0 ∧ b≠0 ∧ orderOf (a/b)=3 ∧ 3∣q-1 := by
   have an : a≠0 := by
     intro h
@@ -2503,7 +989,7 @@ private theorem quadratic_chord_root {q : ℕ} [Fact q.Prime] {a b : ZMod q}
   have ord := orderOf_eq_prime (p:=3) cube neq
   exact ⟨an,bn,ord,ord ▸ ZMod.orderOf_dvd_card_sub_one (div_ne_zero an bn)⟩
 
-private theorem small_cast_nonzero {q n : ℕ} [Fact q.Prime] (hn : 0<n) (hnq : n<q) :
+private theorem small_cast_nonzero {q n : ℕ} [Fact q.Prime] (hn : 0<n := by decide) (hnq : n<q := by omega) :
     (n:ZMod q)≠0 := fun h => (Nat.not_dvd_of_pos_of_lt hn hnq)
       ((ZMod.natCast_eq_zero_iff _ _).mp h)
 
@@ -2516,8 +1002,8 @@ theorem cubic_chord_prime_orders {U V q : ℕ} (co : U.Coprime V) (qq : q.Prime)
       ((q∣U^2+2*U*V+4*V^2 ∧ orderOf ((U:ZMod q)/(2*(V:ZMod q)))=3) ∨
        (q∣4*U^2+2*U*V+V^2 ∧ orderOf ((2*(U:ZMod q))/(V:ZMod q))=3)) := by
   let : Fact q.Prime := ⟨qq⟩
-  have two : (2:ZMod q)≠0 := small_cast_nonzero (n:=2) (by decide) (by omega)
-  have three : (3:ZMod q)≠0 := small_cast_nonzero (n:=3) (by decide) (by omega)
+  have two : (2:ZMod q)≠0 := small_cast_nonzero (n:=2)
+  have three : (3:ZMod q)≠0 := small_cast_nonzero (n:=3)
   have no (h : (U:ZMod q)=0 ∧ (V:ZMod q)=0) : False :=
     (Nat.not_coprime_of_dvd_of_dvd qq.one_lt ((ZMod.natCast_eq_zero_iff _ _).mp h.1)
       ((ZMod.natCast_eq_zero_iff _ _).mp h.2)) co
@@ -2525,28 +1011,28 @@ theorem cubic_chord_prime_orders {U V q : ℕ} (co : U.Coprime V) (qq : q.Prime)
   · have poly := (ZMod.natCast_eq_zero_iff _ _).mpr h
     push_cast at poly
     obtain ⟨un,bn,ord,period⟩ := quadratic_chord_root (a:=(U:ZMod q)) (b:=2*(V:ZMod q))
-      three (fun ⟨s,t⟩ => no ⟨s,(mul_eq_zero.mp t).resolve_left two⟩) (by linear_combination poly)
+      three (fun ⟨s,t⟩ => no ⟨s,(mul_eq_zero.mp t).resolve_left two⟩)
     exact ⟨fun d => un ((ZMod.natCast_eq_zero_iff _ _).mpr d),
       fun d => bn (by rw [(ZMod.natCast_eq_zero_iff _ _).mpr d,mul_zero]),
       period,by omega,Or.inl ⟨h,ord⟩⟩
   · have poly := (ZMod.natCast_eq_zero_iff _ _).mpr h
     push_cast at poly
     obtain ⟨an,vn,ord,period⟩ := quadratic_chord_root (a:=2*(U:ZMod q)) (b:=(V:ZMod q))
-      three (fun ⟨s,t⟩ => no ⟨(mul_eq_zero.mp s).resolve_left two,t⟩) (by linear_combination poly)
+      three (fun ⟨s,t⟩ => no ⟨(mul_eq_zero.mp s).resolve_left two,t⟩)
     exact ⟨fun d => an (by rw [(ZMod.natCast_eq_zero_iff _ _).mpr d,mul_zero]),
       fun d => vn ((ZMod.natCast_eq_zero_iff _ _).mpr d),
       period,by omega,Or.inr ⟨h,ord⟩⟩
 
 /-- A common prime at least five requires modulus seven and equal input
 residues. Both conclusions follow by subtracting the two quadratic chords. -/
-theorem cubic_chord_common_prime {U V q : ℕ} (co : U.Coprime V) (qq : q.Prime) (qg : 5≤q)
-    (left : q∣U^2+2*U*V+4*V^2) (right : q∣4*U^2+2*U*V+V^2) :
+theorem cubic_chord_common_prime {U V q : ℕ} (co : U.Coprime V) (qq : q.Prime)
+    (left : q∣U^2+2*U*V+4*V^2) (right : q∣4*U^2+2*U*V+V^2) (qg : 5≤q := by omega) :
     q=7 ∧ U≡V [MOD q] := by
   let : Fact q.Prime := ⟨qq⟩
   obtain ⟨_,nv,_⟩ := cubic_chord_prime_orders co qq qg (dvd_mul_of_dvd_left left (4*U^2+2*U*V+V^2))
   have vn : (V:ZMod q)≠0 := fun e => nv ((ZMod.natCast_eq_zero_iff _ _).mp e)
   have v2 := pow_ne_zero 2 vn
-  have three : (3:ZMod q)≠0 := small_cast_nonzero (n:=3) (by decide) (by omega)
+  have three : (3:ZMod q)≠0 := small_cast_nonzero (n:=3)
   have a := (ZMod.natCast_eq_zero_iff _ _).mpr left
   have b := (ZMod.natCast_eq_zero_iff _ _).mpr right
   push_cast at a b
@@ -2564,92 +1050,6 @@ theorem cubic_chord_common_prime {U V q : ℕ} (co : U.Coprime V) (qq : q.Prime)
   exact ⟨(Nat.prime_dvd_prime_iff_eq qq (by decide : Nat.Prime 7)).mp div,
     (ZMod.natCast_eq_natCast_iff _ _ _).mp eq⟩
 
-/-- The full common prime-power precision of the two chords is determined
-by the sum modulo 3 and the difference modulo 7. -/
-theorem cubic_chord_exact_gcd {U V : ℕ} (co : U.Coprime V) :
-    Nat.gcd (U^2+2*U*V+4*V^2) (4*U^2+2*U*V+V^2) =
-      Nat.gcd 3 (U+V)*Nat.gcd 7 ((U:ℤ)-V).natAbs := by
-  let F := U^2+2*U*V+4*V^2
-  let G := 4*U^2+2*U*V+V^2
-  let g := Nat.gcd F G
-  change g=_
-  have f : F=(U+V)^2+3*V^2 := by dsimp [F]; ring
-  have g' : G=(U+V)^2+3*U^2 := by dsimp [G]; ring
-  have lr {n : ℕ} : n∣g ↔ n∣F ∧ n∣G := Nat.dvd_gcd_iff
-  have three : 3∣g ↔ 3∣U+V := by
-    constructor
-    · intro d
-      have dl := (lr.mp d).1
-      exact Nat.prime_three.dvd_of_dvd_pow (show 3∣(U+V)^2 by omega)
-    · intro d
-      have e := dvd_pow d (by decide : 2≠0)
-      exact lr.mpr ⟨by omega,by omega⟩
-  have castDiff : 7∣((U:ℤ)-V).natAbs ↔ (U:ZMod 7)=(V:ZMod 7) := by
-    rw [←sub_eq_zero,←Int.cast_natCast (R:=ZMod 7) U,←Int.cast_natCast (R:=ZMod 7) V,
-      ←Int.cast_sub,ZMod.intCast_zmod_eq_zero_iff_dvd]
-    exact Int.natAbs_dvd_natAbs (a:=(7:ℤ)) (b:=(U:ℤ)-V)
-  have seven : 7∣g ↔ 7∣((U:ℤ)-V).natAbs := by
-    constructor
-    · intro h
-      obtain ⟨d,e⟩ := lr.mp h
-      have s := (cubic_chord_common_prime co (by decide : Nat.Prime 7) (by decide) d e).2
-      exact castDiff.mpr ((ZMod.natCast_eq_natCast_iff _ _ _).mpr s)
-    · intro h
-      have x := castDiff.mp h
-      apply lr.mpr
-      constructor <;> apply (ZMod.natCast_eq_zero_iff _ _).mp <;> dsimp [F,G] <;>
-        push_cast <;> rw [x] <;> linear_combination (V:ZMod 7)^2*(by decide : (7:ZMod 7)=0)
-  have bound : g∣21 := by
-    apply (Nat.dvd_iff_prime_pow_dvd_dvd _ _).mpr
-    intro s k sp h
-    by_cases k0 : k=0
-    · simp [k0]
-    have sd := (dvd_pow_self s k0).trans h
-    obtain ⟨sf,sg⟩ := lr.mp sd
-    have options : s=3 ∨ s=7 := by
-      by_cases sm : 5 ≤ s
-      · exact Or.inr (cubic_chord_common_prime co sp sm sf sg).1
-      · have s2 := sp.two_le
-        interval_cases s <;> norm_num at *
-        · have lf : F=U^2+2*(U*V+2*V^2) := by dsimp [F]; ring
-          have rt : G=V^2+2*(U*V+2*U^2) := by dsimp [G]; ring
-          have hu : 2∣U := Nat.prime_two.dvd_of_dvd_pow (show 2∣U^2 by rw [lf] at sf; omega)
-          have hv : 2∣V := Nat.prime_two.dvd_of_dvd_pow (show 2∣V^2 by rw [rt] at sg; omega)
-          exact (Nat.not_coprime_of_dvd_of_dvd (by decide) hu hv co).elim
-    by_cases k1 : k=1
-    · rcases options with rfl|rfl <;> simp [k1]
-    have sq := (pow_dvd_pow s (by omega : 2≤k)).trans h
-    obtain ⟨a,b⟩ := lr.mp sq
-    exfalso
-    rcases options with rfl|rfl
-    · have sum := three.mp sd
-      have su : 3^2∣(U+V)^2 := pow_dvd_pow_of_dvd sum 2
-      have vv : 3∣V := Nat.prime_three.dvd_of_dvd_pow (show 3∣V^2 by omega)
-      exact Nat.not_coprime_of_dvd_of_dvd (by decide : 1<3) (by omega : 3∣U) vv co
-    · have eq := castDiff.mp (seven.mp sd)
-      have e : (7:ℤ)∣(U:ℤ)-V := (ZMod.intCast_zmod_eq_zero_iff_dvd _ _).mp
-        (by push_cast; exact sub_eq_zero.mpr eq)
-      have es := pow_dvd_pow_of_dvd e 2
-      have af : (49:ℤ)∣(F:ℤ) := by exact_mod_cast a
-      have bg : (49:ℤ)∣(G:ℤ) := by exact_mod_cast b
-      have sum := dvd_add (dvd_sub (dvd_mul_of_dvd_right af (5:ℤ)) (dvd_mul_of_dvd_right bg (2:ℤ)))
-        (dvd_mul_of_dvd_right es (3:ℤ))
-      have ident : 5*(F:ℤ)-2*(G:ℤ)+3*((U:ℤ)-V)^2=21*(V:ℤ)^2 := by dsimp [F,G]; ring
-      rw [ident] at sum
-      have div : (7:ℤ)∣(V:ℤ)^2 := by omega
-      have vv : 7∣V := (show Nat.Prime 7 by decide).dvd_of_dvd_pow (by exact_mod_cast div : 7∣V^2)
-      have uu : 7∣U := (ZMod.natCast_eq_zero_iff _ _).mp
-        (eq.trans ((ZMod.natCast_eq_zero_iff _ _).mpr vv))
-      exact Nat.not_coprime_of_dvd_of_dvd (by decide : 1<7) uu vv co
-  have gcdPrime {s a b : ℕ} (sp : s.Prime) (same : s∣a ↔ s∣b) :
-      Nat.gcd a s=Nat.gcd s b := by
-    by_cases sa : s∣a
-    · rw [Nat.gcd_eq_right sa,Nat.gcd_eq_left (same.mp sa)]
-    · exact ((sp.coprime_iff_not_dvd.mpr sa).symm.gcd_eq_one).trans
-        (sp.coprime_iff_not_dvd.mpr (mt same.mpr sa)).gcd_eq_one.symm
-  rw [←(Nat.gcd_mul_gcd_eq_iff_dvd_mul_of_coprime (by decide : Nat.Coprime 3 7)).mpr bound,
-    gcdPrime Nat.prime_three three,gcdPrime (by decide : Nat.Prime 7) seven]
-
 end BealLayers.LocalGlobal
 
 namespace BealLayers.LocalGlobal
@@ -2662,7 +1062,7 @@ private theorem cast_factor_coordinates {q : ℕ} {H : E} (h : (q:E)∣H) :
   exact ⟨⟨K.re,by simp [QuadraticAlgebra.re_mul]⟩,⟨K.im,by simp [QuadraticAlgebra.im_mul]⟩⟩
 
 private theorem powers_chord_coordinates {x y : ℤ} {q : ℕ} (co : IsCoprime x y)
-    (qq : q.Prime) (qg : 3≤q) (Z : E) (re : Z.re=x) (im : Z.im=x-y) :
+    (qq : q.Prime) (qg : 3≤q) (Z : E) (im : Z.im=x-y) (re : Z.re=x := by omega) :
     (¬(q:E)∣((x+y:ℤ):E)-eisensteinOmega*Z) ∧
       (¬(q:E)∣((x+y:ℤ):E)-eisensteinOmega^2*Z) := by
   have two : ¬(q:ℤ)∣2 := by
@@ -2706,9 +1106,9 @@ theorem cubic_no_odd_scalar_prime_on_powered_chord {x y : ℤ} {C p q k : ℕ}
   have chord : (¬(q:E)∣((x+y:ℤ):E)-eisensteinOmega*Z) ∧
       (¬(q:E)∣((x+y:ℤ):E)-eisensteinOmega^2*Z) := by
     rcases sq_eq_sq_iff_eq_or_eq_neg.mp sq with pos|neg
-    · exact powers_chord_coordinates co qq qg Z (by omega) pos
+    · exact powers_chord_coordinates co qq qg Z pos
     · rw [add_comm x y]
-      exact powers_chord_coordinates co.symm qq qg Z (by omega) (by omega)
+      exact powers_chord_coordinates co.symm qq qg Z (by omega)
   have third : eisensteinOmega^3=1 := by decide
   have red : (eisensteinOmega^k)^p=eisensteinOmega^((k*p)%3) := by
     rw [←pow_mul]
@@ -2737,19 +1137,6 @@ private theorem chord_geometric_linear_residue (u p : ℕ) (a : E) :
   intro i _
   rw [←mul_sub]
   exact dvd_mul_of_dvd_right (sub_dvd_pow_sub_pow (u:E) a _) _
-
-private theorem scalar_two_of_even_eisenstein_norm {z : E} (ev : (2:ℤ)∣z.norm) : (2:E)∣z := by
-  have e := (ZMod.intCast_zmod_eq_zero_iff_dvd _ 2).mpr ev
-  rw [eis_norm] at e
-  push_cast at e
-  have zero : ∀ r s : ZMod 2, r^2-r*s+s^2=0 → r=0 ∧ s=0 := by decide
-  obtain ⟨r,i⟩ := zero _ _ e
-  obtain ⟨a,ar⟩ := (ZMod.intCast_zmod_eq_zero_iff_dvd _ 2).mp r
-  obtain ⟨b,br⟩ := (ZMod.intCast_zmod_eq_zero_iff_dvd _ 2).mp i
-  refine ⟨⟨a,b⟩,?_⟩
-  have re : (2:E).re=2 := rfl
-  have im : (2:E).im=0 := rfl
-  ext <;> simp [QuadraticAlgebra.re_mul,QuadraticAlgebra.im_mul,ar,br,re,im]
 
 /-- A shared norm prime away from u and p divides the entire powered
 chord, including both Eisenstein coordinates. -/
@@ -2782,340 +1169,6 @@ theorem shared_chord_norm_prime_divides_power {u p q : ℕ} (a : E) (qq : q.Prim
   have ce : IsCoprime (q:E) (t:E) := by simpa only [map_natCast] using hz.map (algebraMap ℤ E)
   have hAB := ce.dvd_of_dvd_mul_left div
   rwa [show A*B=(u:E)^p-a^p from (Commute.all (u:E) a).mul_geom_sum₂ p] at hAB
-
-/-- For either surviving cubic rotation every common odd prime of the two
-norm factors divides u or the exponent. -/
-theorem cubic_rotated_geometric_prime_support {x y : ℤ} {C p q k : ℕ}
-    (L : SignedPowerLayer x y C p) (co : IsCoprime x y) (qq : q.Prime) (qg : 3≤q)
-    (survives : ¬3∣k*p) (left : (q:ℤ)∣rotatedTraceNorm L.u L.z k)
-    (geom : (q:ℤ)∣(chordGeometricFactor L.u (eisensteinOmega^k*L.z) p).norm) :
-    q∣L.u ∨ q∣p := by
-  by_contra! no
-  exact cubic_no_odd_scalar_prime_on_powered_chord L co qq qg survives
-    (shared_chord_norm_prime_divides_power _ qq no.1 no.2 left geom)
-
-/-- With primitive cubic inputs the exponent contains every common prime
-of the two norm factors, including the prime two. -/
-theorem cubic_common_chord_norm_prime_divides_exponent {x y : ℤ} {C p q k : ℕ}
-    (L : SignedPowerLayer x y C p) (co : IsCoprime x y) (qq : q.Prime)
-    (survives : ¬3∣k*p) (left : (q:ℤ)∣rotatedTraceNorm L.u L.z k)
-    (geom : (q:ℤ)∣(chordGeometricFactor L.u (eisensteinOmega^k*L.z) p).norm) :
-    q∣p := by
-  let a := eisensteinOmega^k*L.z
-  have norm : a.norm=(L.v:ℤ) := by
-    dsimp only [a]
-    rw [map_mul,map_pow,show eisensteinOmega.norm=1 by decide,one_pow,one_mul,L.norm]
-  have qu : ¬q∣L.u := by
-    intro du
-    have d : (q:ℤ)∣(L.u:ℤ) := by exact_mod_cast du
-    have ds := dvd_sub (dvd_pow d (by decide : 2≠0)) (dvd_mul_of_dvd_right d (tr a))
-    have e : rotatedTraceNorm L.u L.z k=(L.u:ℤ)^2-tr a*L.u+L.v := by
-      change ((L.u:E)-a).norm=_
-      rw [←norm]
-      simp only [eis_norm,tr,QuadraticAlgebra.re_sub,QuadraticAlgebra.im_sub,
-        QuadraticAlgebra.re_natCast,QuadraticAlgebra.im_natCast]
-      ring
-    have vd : (q:ℤ)∣(L.v:ℤ) := by simpa only [e,add_sub_cancel_left] using dvd_sub left ds
-    exact (Nat.not_coprime_of_dvd_of_dvd qq.one_lt du (by exact_mod_cast vd)) L.cop
-  by_cases odd : 3≤q
-  · exact (cubic_rotated_geometric_prime_support L co qq odd survives left geom).resolve_left qu
-  · obtain rfl : q=2 := by have := qq.two_le; omega
-    have a0 : (2:E)∣(L.u:E)-a := scalar_two_of_even_eisenstein_norm left
-    have b0 : (2:E)∣chordGeometricFactor L.u a p := scalar_two_of_even_eisenstein_norm geom
-    have t0 := dvd_add (a0.trans (chord_geometric_linear_residue L.u p a)) b0
-    rw [sub_add_cancel] at t0
-    have ti := (cast_factor_coordinates (q:=2) t0).1
-    rw [QuadraticAlgebra.re_natCast] at ti
-    have td : 2∣p*L.u^(p-1) := by exact_mod_cast ti
-    exact (Nat.prime_two.dvd_mul.mp td).resolve_right (fun uv => qu (Nat.prime_two.dvd_of_dvd_pow uv))
-
-private theorem powered_chord_factor_representation {u p j : ℕ} (z : E)
-    (jp : j=1 ∨ j=2) (nd : ¬3∣p) :
-    ∃ k : ℕ, (k=1 ∨ k=2) ∧
-      rotatedTraceNorm u z k * (chordGeometricFactor u (eisensteinOmega^k*z) p).norm =
-        rotatedTraceNorm (u^p) (z^p) j := by
-  have pp : p%3=1 ∨ p%3=2 := by omega
-  have pre : ∃ k : ℕ, (k=1 ∨ k=2) ∧ (k*p)%3=j := by
-    rcases jp with rfl|rfl <;> rcases pp with hp|hp
-    · exact ⟨1,Or.inl rfl,by simpa using hp⟩
-    · exact ⟨2,Or.inr rfl,by omega⟩
-    · exact ⟨2,Or.inr rfl,by omega⟩
-    · exact ⟨1,Or.inl rfl,by simpa using hp⟩
-  obtain ⟨k,hk,m⟩ := pre
-  have red : (eisensteinOmega^k)^p=eisensteinOmega^j := by
-    rw [←pow_mul,←m]
-    conv_lhs => rw [←Nat.mod_add_div (k*p) 3]
-    rw [pow_add,pow_mul,show eisensteinOmega^3=1 by decide,one_pow,mul_one]
-  have eq := congrArg QuadraticAlgebra.norm (chord_linear_times_geometric u (eisensteinOmega^k*z) p)
-  rw [map_mul,mul_pow,red,←Nat.cast_pow] at eq
-  exact ⟨k,hk,eq⟩
-
-/-- A chord with only one prime in its support must be a power of the
-exponent prime. That prime is necessarily one modulo three. -/
-theorem unramified_cubic_chord_prime_power_exponent {U V C r p : ℕ}
-    (up : 0<U) (vp : 0<V) (co : U.Coprime V) (rg : 3≤r)
-    (eq : U^3+V^3=C^r) (nr : ¬3∣U+V) (pp : p.Prime) (pg : 5≤p) (pr : p∣r) :
-    let P := U^2+2*U*V+4*V^2
-    let Q := 4*U^2+2*U*V+V^2
-    ∀ s b : ℕ, s.Prime → (P=s^b ∨ Q=s^b) → s=p ∧ p%3=1 := by
-  have cp : 0<C := by
-    by_contra! zero
-    rw [Nat.le_zero.mp zero,zero_pow (by omega : r≠0)] at eq
-    have := pow_pos up 3
-    omega
-  have six : p.Coprime 6 := pp.coprime_iff_not_dvd.mpr (by
-    intro h
-    have := Nat.le_of_dvd (by decide : 0<6) h
-    interval_cases p <;> norm_num at *)
-  have nd : ¬3∣p := fun d => (show 3≠p by omega) ((Nat.prime_dvd_prime_iff_eq Nat.prime_three pp).mp d)
-  have eqp : U^3+V^3=(C^(r/p))^p := by rwa [←pow_mul,Nat.div_mul_cancel pr]
-  obtain ⟨L⟩ := signed_power_layer (by exact_mod_cast up.ne' : (U:ℤ)≠0)
-    (by exact_mod_cast vp.ne' : (V:ℤ)≠0) (pow_pos cp (r/p)) (co.cast (R:=ℤ))
-    (by exact_mod_cast eqp) (by exact_mod_cast nr) six (pp.odd_of_ne_two (by omega))
-  have line : U+V=L.u^p := by exact_mod_cast L.linear
-  have ux : (0:ℤ)<U := by exact_mod_cast up
-  have vy : (0:ℤ)<V := by exact_mod_cast vp
-  let P := U^2+2*U*V+4*V^2
-  let Q := 4*U^2+2*U*V+V^2
-  let T := rotatedTraceNorm (L.u^p) (L.z^p)
-  have par : (T 1=(P:ℤ) ∧ T 2=(Q:ℤ)) ∨ (T 1=(Q:ℤ) ∧ T 2=(P:ℤ)) := by
-    simpa [T,P,Q] using cubic_powered_rotation_forms L
-  have height := four_mul_root_sq_lt_power_sq (positive_chamber L ux vy).1 pg
-  rw [←line] at height
-  have plt : 4*L.u^2 < P := height.trans (by dsimp only [P]; nlinarith [sq_pos_of_pos vp])
-  have qlt : 4*L.u^2 < Q := height.trans (by dsimp only [Q]; nlinarith [sq_pos_of_pos up])
-  change ∀ s b : ℕ, s.Prime → (P=s^b ∨ Q=s^b) → s=p ∧ p%3=1
-  intro s b sp hp
-  have pick : ∃ j : ℕ, (j=1 ∨ j=2) ∧ T j=((s^b:ℕ):ℤ) := by
-    rcases par with ⟨h1,h2⟩|⟨h1,h2⟩ <;> rcases hp with h|h
-    · exact ⟨1,Or.inl rfl,h ▸ h1⟩
-    · exact ⟨2,Or.inr rfl,h ▸ h2⟩
-    · exact ⟨2,Or.inr rfl,h ▸ h2⟩
-    · exact ⟨1,Or.inl rfl,h ▸ h1⟩
-  obtain ⟨j,jp,ht⟩ := pick
-  obtain ⟨k,kp,prod⟩ := powered_chord_factor_representation L.z jp nd (u:=L.u)
-  have ks : ¬3∣k := by rcases kp with rfl|rfl <;> decide
-  let A := (rotatedTraceNorm L.u L.z k).natAbs
-  let B := (chordGeometricFactor L.u (eisensteinOmega^k*L.z) p).norm.natAbs
-  have ab : A*B=s^b := by
-    simpa only [Int.natAbs_mul,Int.natAbs_natCast,A,B] using congrArg Int.natAbs (prod.trans ht)
-  have al := signed_layer_rotated_norm_ge_thirty_four L ux vy pp pg ks
-  have ah := signed_layer_rotated_norm_lt_four L ux vy k
-  have ac : (A:ℤ)=rotatedTraceNorm L.u L.z k := Int.natAbs_of_nonneg (by omega)
-  have big : 1<A := by exact_mod_cast (by omega : (1:ℤ)<(A:ℤ))
-  have small : A<s^b := by
-    have ax : A<4*L.u^2 := by exact_mod_cast (by omega : (A:ℤ)<4*(L.u:ℤ)^2)
-    rcases hp with h|h
-    · exact ax.trans (h ▸ plt)
-    · exact ax.trans (h ▸ qlt)
-  have bb : 1<B := by
-    by_contra! zero
-    have le := Nat.mul_le_mul_left A zero
-    rw [Nat.mul_one,ab] at le
-    exact (not_lt.mpr le) small
-  have both (n : ℕ) (large : 1<n) (d : n∣s^b) : s∣n := by
-    obtain ⟨h,_,hn⟩ := (Nat.dvd_prime_pow sp).mp d
-    have nz : h≠0 := by rintro rfl; simp_all
-    exact hn ▸ dvd_pow_self s nz
-  have dA := both A big (ab ▸ dvd_mul_right A B)
-  have dB := both B bb (ab ▸ dvd_mul_left B A)
-  have div := cubic_common_chord_norm_prime_divides_exponent L (co.cast (R:=ℤ)) sp
-    (fun d => (Nat.prime_three.dvd_mul.mp d).elim ks nd)
-    (Int.natAbs_dvd_natAbs.mp (by simpa [A] using dA))
-    (Int.natAbs_dvd_natAbs.mp (by simpa [B] using dB))
-  obtain rfl := (Nat.prime_dvd_prime_iff_eq sp pp).mp div
-  have d : s∣P*Q := by
-    have powd : s∣s^b := dA.trans (ab ▸ dvd_mul_right A B)
-    rcases hp with h|h
-    · exact dvd_mul_of_dvd_left (h ▸ powd) _
-    · exact dvd_mul_of_dvd_right (h ▸ powd) _
-  exact ⟨rfl,(cubic_chord_prime_orders co pp pg d).2.2.2.1⟩
-
-/-- At least one original chord has two distinct prime divisors. Both
-do when the exponent has residue two modulo three. -/
-theorem unramified_cubic_chord_distinct_prime_support {U V C r p : ℕ}
-    (up : 0<U) (vp : 0<V) (co : U.Coprime V) (rg : 3≤r)
-    (eq : U^3+V^3=C^r) (nr : ¬3∣U+V) (pp : p.Prime) (pg : 5≤p) (pr : p∣r) :
-    let P := U^2+2*U*V+4*V^2
-    let Q := 4*U^2+2*U*V+V^2
-    (2≤P.primeFactors.card ∨ 2≤Q.primeFactors.card) ∧
-      (p%3=2 → 2≤P.primeFactors.card ∧ 2≤Q.primeFactors.card) := by
-  let P := U^2+2*U*V+4*V^2
-  let Q := 4*U^2+2*U*V+V^2
-  change (2≤P.primeFactors.card ∨ 2≤Q.primeFactors.card) ∧ _
-  have pure := unramified_cubic_chord_prime_power_exponent up vp co rg eq nr pp pg pr
-  obtain ⟨_,d,e,_,dl,el,_,_,dh,eh,_⟩ := unramified_cubic_chord_window up vp co rg eq nr pp pg pr
-  change d<P at dh
-  change e<Q at eh
-  have only {n : ℕ} (two : 2≤n) (h : ¬2≤n.primeFactors.card) : ∃ s b : ℕ, s.Prime ∧ n=s^b := by
-    have yes : IsPrimePow n := by
-      by_contra nt
-      exact h (Finset.one_lt_card_iff_nontrivial.mpr ((Nat.not_isPrimePow_iff_nontrivial_of_two_le two).mp nt))
-    obtain ⟨s,b,sp,_,nq⟩ := (isPrimePow_nat_iff n).mp yes
-    exact ⟨s,b,sp,nq.symm⟩
-  have gd : Nat.gcd P Q ∣ 21 := by
-    rw [show Nat.gcd P Q=_ from cubic_chord_exact_gcd co]
-    exact Nat.mul_dvd_mul (Nat.gcd_dvd_left _ _) (Nat.gcd_dvd_left _ _)
-  constructor
-  · by_contra! bad
-    obtain ⟨s,b,sp,sb⟩ := only (n:=P) (by omega) (by omega)
-    obtain ⟨t,c,tp,tc⟩ := only (n:=Q) (by omega) (by omega)
-    obtain ⟨rfl,_⟩ := pure s b sp (Or.inl sb)
-    obtain ⟨rfl,_⟩ := pure t c tp (Or.inr tc)
-    have bg : b≠0 := by rintro rfl; simp_all
-    have cg : c≠0 := by rintro rfl; simp_all
-    have divP : t∣P := sb ▸ dvd_pow_self t bg
-    have divQ : t∣Q := tc ▸ dvd_pow_self t cg
-    obtain rfl := (cubic_chord_common_prime co tp pg divP divQ).1
-    have big {n m : ℕ} (hn : n=7^m) (hh : 7<n) : 49∣n := by
-      have mg : 2 ≤ m := by by_contra! sm; interval_cases m <;> simp_all
-      exact hn ▸ (pow_dvd_pow 7 mg)
-    have no := (Nat.dvd_gcd (big sb (by omega)) (big tc (by omega))).trans gd
-    exact (by decide : ¬49∣21) no
-  · intro mod
-    constructor
-    · by_contra h
-      obtain ⟨s,b,sp,hp⟩ := only (n:=P) (by omega) h
-      have := (pure s b sp (Or.inl hp)).2
-      omega
-    · by_contra h
-      obtain ⟨s,b,sp,hp⟩ := only (n:=Q) (by omega) h
-      have := (pure s b sp (Or.inr hp)).2
-      omega
-
-end BealLayers.LocalGlobal
-
-namespace BealLayers.LocalGlobal
-
-open BealLayers.QuinticCubes
-
-/-- The norm of the divided difference of the pth-power map at u and z. -/
-def traceNormCofactor (u p : ℕ) (z : E) : ℤ :=
-  (∑ i ∈ Finset.range p, (u:E)^i*z^(p-1-i)).norm
-
-private theorem int_trace_as_sum (z : E) : ((tr z:ℤ):E)=z+star z := by
-  simpa using trace_in_ring z
-
-private theorem int_norm_as_product (z : E) : ((z.norm:ℤ):E)=z*star z := by
-  simpa using QuadraticAlgebra.algebraMap_norm_eq_mul_star z
-
-private theorem eisenstein_char_two (z : E) : z^2=(tr z:E)*z-(z.norm:E) := by
-  rw [int_trace_as_sum,int_norm_as_product]
-  ring
-
-private theorem affine_norm (A B : ℤ) (z : E) :
-    ((A:E)+(B:E)*z).norm=A^2+A*B*tr z+B^2*z.norm := by
-  simp only [eis_norm,tr,QuadraticAlgebra.re_add,QuadraticAlgebra.im_add,
-    QuadraticAlgebra.re_mul,QuadraticAlgebra.im_mul,QuadraticAlgebra.re_intCast,
-    QuadraticAlgebra.im_intCast,Int.cast_id]
-  ring
-
-/-- When the trace of z^p equals u^p, the norm of u-z multiplied by the
-divided-difference norm is precisely v^p. -/
-theorem trace_norm_factorization {u v p : ℕ} (z : E) (zn : z.norm=(v:ℤ))
-    (trp : tr (z^p)=(u:ℤ)^p) :
-    ((u:ℤ)^2-tr z*u+v)*traceNormCofactor u p z=(v:ℤ)^p := by
-  have fac := geom_sum₂_mul (u:E) z p
-  have st := int_trace_as_sum (z^p)
-  rw [trp,Int.cast_pow,Int.cast_natCast] at st
-  have d : (u:E)^p-z^p=star (z^p) := by linear_combination st
-  rw [d] at fac
-  have norms := congrArg QuadraticAlgebra.norm fac
-  rw [map_mul,QuadraticAlgebra.norm_star,map_pow,zn] at norms
-  have lin : ((u:E)-z).norm=(u:ℤ)^2-tr z*u+v := by
-    have a := affine_norm (u:ℤ) (-1) z
-    simp only [Int.cast_natCast,Int.cast_neg,Int.cast_one,neg_one_mul,←sub_eq_add_neg,zn] at a
-    rw [a]
-    ring
-  rw [lin] at norms
-  exact (mul_comm ..).trans norms
-
-private theorem geom_residues {u q : ℕ} (z : E) (m : ℕ)
-    (nv : (z.norm:ZMod q)=0) (tu : (tr z:ZMod q)=(u:ZMod q)) :
-    ∃ A B : ℤ, (∑ i ∈ Finset.range (m+1), (u:E)^i*z^(m-i))=(A:E)+(B:E)*z ∧
-      (A:ZMod q)=(u:ZMod q)^m ∧
-      (A:ZMod q)+(u:ZMod q)*(B:ZMod q)=((m:ZMod q)+1)*(u:ZMod q)^m := by
-  induction m with
-  | zero => exact ⟨1,0,by simp,by simp,by simp⟩
-  | succ m ih =>
-    obtain ⟨A,B,hs,ha,hb⟩ := ih
-    refine ⟨(u:ℤ)^(m+1)-z.norm*B,A+tr z*B,?_,?_,?_⟩
-    · rw [geom_sum₂_succ_eq (u:E) z,show m+1-1=m by omega,hs]
-      push_cast
-      linear_combination (B:E)*eisenstein_char_two z
-    · push_cast
-      simp [nv]
-    · push_cast
-      rw [nv,tu,zero_mul,sub_zero,hb]
-      ring
-
-/-- At any divisor of v where u agrees with the original trace, the
-cofactor norm has residue p times the square of u^(p-1). -/
-theorem trace_norm_cofactor_residue {u v p q : ℕ} (z : E) (hp : 0<p) (zn : z.norm=(v:ℤ))
-    (qv : q∣v) (qt : (q:ℤ)∣(u:ℤ)-tr z) :
-    (traceNormCofactor u p z:ZMod q)=(p:ZMod q)*((u:ZMod q)^(p-1))^2 := by
-  have nv : (z.norm:ZMod q)=0 := by rw [zn,Int.cast_natCast]; exact (ZMod.natCast_eq_zero_iff _ _).mpr qv
-  have tu : (tr z:ZMod q)=(u:ZMod q) := by
-    have e := (ZMod.intCast_zmod_eq_zero_iff_dvd _ _).mpr qt
-    push_cast at e
-    exact (sub_eq_zero.mp e).symm
-  obtain ⟨m,rfl⟩ := Nat.exists_eq_succ_of_ne_zero hp.ne'
-  obtain ⟨A,B,hs,ha,hb⟩ := geom_residues z m nv tu
-  change (((∑ i ∈ Finset.range (m+1), (u:E)^i*z^(m-i)).norm : ℤ):ZMod q) =
-    ((m+1:ℕ):ZMod q)*((u:ZMod q)^m)^2
-  rw [hs,affine_norm]
-  push_cast
-  rw [nv,tu]
-  calc
-    _ = (A:ZMod q)*((A:ZMod q)+(u:ZMod q)*(B:ZMod q)) := by ring
-    _ = _ := by rw [hb,ha]; ring
-
-/-- The divided-difference norm is a unit at every matching prime
-coprime to the exponent and to the scalar base. -/
-theorem trace_norm_cofactor_not_dvd {u v p q : ℕ} (z : E) (hp : 0<p) (zn : z.norm=(v:ℤ))
-    (hq : q.Prime) (qv : q∣v) (qt : (q:ℤ)∣(u:ℤ)-tr z)
-    (qu : ¬q∣u) (qp : ¬q∣p) : ¬(q:ℤ)∣traceNormCofactor u p z := by
-  let : Fact q.Prime := ⟨hq⟩
-  have rez := trace_norm_cofactor_residue z hp zn qv qt
-  have np : (p:ZMod q)≠0 := mt (ZMod.natCast_eq_zero_iff _ _).mp qp
-  have nu : (u:ZMod q)≠0 := mt (ZMod.natCast_eq_zero_iff _ _).mp qu
-  intro d
-  rw [(ZMod.intCast_zmod_eq_zero_iff_dvd _ _).mpr d] at rez
-  exact (mul_ne_zero np (pow_ne_zero _ (pow_ne_zero _ nu))) rez.symm
-
-/-- If q is prime to u and p and the two linear residues match at q,
-the norm of u-z receives the entire p-fold valuation of v. -/
-theorem trace_norm_full_prime_power {u v p q k : ℕ} (z : E) (hp : 0<p) (zn : z.norm=(v:ℤ))
-    (trp : tr (z^p)=(u:ℤ)^p) (hq : q.Prime) (qv : q∣v)
-    (qt : (q:ℤ)∣(u:ℤ)-tr z) (qu : ¬q∣u) (qp : ¬q∣p) (vk : q^k∣v) :
-    (q:ℤ)^(p*k)∣(u:ℤ)^2-tr z*u+v := by
-  have nd : ¬q∣(traceNormCofactor u p z).natAbs := fun h =>
-    trace_norm_cofactor_not_dvd z hp zn hq qv qt qu qp
-      (Int.natAbs_dvd_natAbs.mp (by simpa using h))
-  have e := congrArg Int.natAbs (trace_norm_factorization z zn trp)
-  rw [Int.natAbs_mul,Int.natAbs_pow,Int.natAbs_natCast] at e
-  have d : q^(p*k)∣v^p := by rw [mul_comm p k,pow_mul]; exact pow_dvd_pow_of_dvd vk p
-  have cop := (hq.coprime_iff_not_dvd.mpr nd).pow_left (p*k)
-  apply Int.natAbs_dvd_natAbs.mp
-  rw [Int.natAbs_pow,Int.natAbs_natCast]
-  exact cop.dvd_of_dvd_mul_right (e ▸ d)
-
-/-- For nonzero norm, the full exponent of q in the first norm factor
-is exactly p times the exponent in v. -/
-theorem trace_norm_matching_prime_order {u v p q : ℕ} (z : E) (hp : 0<p) (vp : 0<v)
-    (zn : z.norm=(v:ℤ)) (trp : tr (z^p)=(u:ℤ)^p) (hq : q.Prime) (qv : q∣v)
-    (qt : (q:ℤ)∣(u:ℤ)-tr z) (qu : ¬q∣u) (qp : ¬q∣p) :
-    ((u:ℤ)^2-tr z*u+v).natAbs.factorization q=p*v.factorization q := by
-  have nd : ¬q∣(traceNormCofactor u p z).natAbs := fun h =>
-    trace_norm_cofactor_not_dvd z hp zn hq qv qt qu qp
-      (Int.natAbs_dvd_natAbs.mp (by simpa using h))
-  have e := congrArg Int.natAbs (trace_norm_factorization z zn trp)
-  rw [Int.natAbs_mul,Int.natAbs_pow,Int.natAbs_natCast] at e
-  have nn := mul_ne_zero_iff.mp (e ▸ pow_ne_zero p vp.ne')
-  have h := congrArg (fun a : ℕ => a.factorization q) e
-  simpa only [Nat.factorization_mul nn.1 nn.2,Finsupp.add_apply,
-    Nat.factorization_eq_zero_of_not_dvd nd,add_zero,Nat.factorization_pow,
-    Finsupp.smul_apply,smul_eq_mul] using h
 
 end BealLayers.LocalGlobal
 
@@ -3444,36 +1497,6 @@ theorem chord_geometric_height {u p A B M : ℕ} (pg : 5≤p) (pu : p≤u)
   rw [fac,show 4*u^2*(4*u^2)=16*u^4 by ring] at h
   omega
 
-/-- Removing the possible dyadic and index contributions leaves an odd
-prime whenever the cofactor exceeds their combined height. -/
-theorem chord_large_cofactor_odd_prime {B p : ℕ} (pp : p.Prime) (pg : 5≤p)
-    (big : 4*p^2<B) (dyadic : ¬8∣B) (index : ¬p^3∣B) :
-    ∃ q : ℕ, q.Prime ∧ q≠2 ∧ q≠p ∧ q∣B := by
-  have pos : 0<B := by omega
-  have maxpos : 0<4*p^2 := by positivity
-  by_contra! no
-  have bound : B∣4*p^2 := (Nat.factorization_le_iff_dvd pos.ne' maxpos.ne').mp (by
-    intro q
-    by_cases supported : q∈B.primeFactors
-    · have qq := Nat.prime_of_mem_primeFactors supported
-      have qb := Nat.dvd_of_mem_primeFactors supported
-      by_cases q2 : q=2
-      · subst q
-        have small : B.factorization 2≤2 := by
-          by_contra! high
-          exact dyadic ((Nat.prime_two.pow_dvd_iff_le_factorization pos.ne').mpr high)
-        exact small.trans ((Nat.prime_two.pow_dvd_iff_le_factorization maxpos.ne').mp
-          (show 2^2∣4*p^2 from dvd_mul_right _ _))
-      · have same : q=p := by by_contra miss; exact no q qq q2 miss qb
-        subst q
-        have small : B.factorization p≤2 := by
-          by_contra! high
-          exact index ((pp.pow_dvd_iff_le_factorization pos.ne').mpr high)
-        exact small.trans ((pp.pow_dvd_iff_le_factorization maxpos.ne').mp (dvd_mul_left _ _))
-    · have zero : B.factorization q=0 := Finsupp.notMem_support_iff.mp (by simpa using supported)
-      simp [zero])
-  exact big.not_ge (Nat.le_of_dvd maxpos bound)
-
 end BealLayers.LocalGlobal
 
 namespace BealLayers.LocalGlobal
@@ -3484,7 +1507,7 @@ private theorem projected_chord_index_bound {x y : ℤ} {C p : ℕ} (L : SignedP
   have gen {n : ℕ} (h : n=p^(0+1)) (M : SignedPowerLayer x y C n) :
       ∃ t : ℕ, t.Prime ∧ t∣M.u ∧ (6*p∣t-1 ∨ 6*p∣t+1) := by
     subst n
-    obtain ⟨t,tt,tu,h|h⟩ := positive_linear_order_on_layer (k:=0) M xp yp pp pg
+    obtain ⟨t,tt,tu,h|h⟩ := positive_linear_order_on_layer (k:=0) M xp pp pg yp
     · exact ⟨t,tt,tu,Or.inl (by simpa using h.2)⟩
     · exact ⟨t,tt,tu,Or.inr (by simpa using h.2)⟩
   obtain ⟨t,tt,tu,h|h⟩ := gen (by simp) L <;> have := Nat.le_of_dvd L.u_pos tu
@@ -3714,142 +1737,7 @@ theorem unramified_cubic_prime_power_chord_pair {U V C r p k : ℕ}
     have pn := Nat.le_of_dvd (pow_pos pp.pos (k+1)) (dvd_pow_self p (Nat.succ_ne_zero k))
     have q2 := qq.two_le
     have big := Nat.le_of_dvd (by omega : 0<q-1) qp
-    have q7 := (cubic_chord_common_prime co qq (by omega) qP sQ).1
-    omega
-  exact ⟨q,s,qq,ss,differ,qP,sQ,away qq (dvd_mul_of_dvd_left qP Q),
-    away ss (dvd_mul_of_dvd_right sQ P),qp,sp⟩
-
-end BealLayers.LocalGlobal
-
-namespace BealLayers.LocalGlobal
-open BealLayers.QuinticCubes
-
-private theorem chord_index_le_linear {x y : ℤ} {C p : ℕ} (L : SignedPowerLayer x y C p)
-    (xp:0<x) (yp:0<y) (pp:p.Prime) (pg:5≤p) : p≤L.u := by
-  have gen {n : ℕ} (h : n=p^(0+1)) (M : SignedPowerLayer x y C n) :
-      ∃ t : ℕ, t.Prime ∧ t∣M.u ∧ (6*p∣t-1 ∨ 6*p∣t+1) := by
-    subst n
-    obtain ⟨t,tt,tu,h|h⟩ := positive_linear_order_on_layer (k:=0) M xp yp pp pg
-    · exact ⟨t,tt,tu,Or.inl (by simpa using h.2)⟩
-    · exact ⟨t,tt,tu,Or.inr (by simpa using h.2)⟩
-  obtain ⟨t,tt,tu,h|h⟩ := gen (by simp) L <;> have := Nat.le_of_dvd L.u_pos tu
-  · have tt2 := tt.two_le
-    have := Nat.le_of_dvd (by omega : 0<t-1) h
-    omega
-  · have := Nat.le_of_dvd (by omega : 0<t+1) h
-    omega
-
-private theorem oriented_chord_factors {u p j : ℕ} (z : E) (j12 : j=1 ∨ j=2)
-    (survives : ¬3∣p) : ∃ k : ℕ, (k=1 ∨ k=2) ∧
-      rotatedTraceNorm u z k*(chordGeometricFactor u (eisensteinOmega^k*z) p).norm =
-      rotatedTraceNorm (u^p) (z^p) j := by
-  have m : p%3=1 ∨ p%3=2 := by omega
-  obtain ⟨k,k12,h⟩ : ∃ k : ℕ, (k=1 ∨ k=2) ∧ (k*p)%3=j := by
-    rcases j12 with rfl|rfl <;> rcases m with hm|hm
-    · exact ⟨1,Or.inl rfl,by simpa using hm⟩
-    · exact ⟨2,Or.inr rfl,by omega⟩
-    · exact ⟨2,Or.inr rfl,by omega⟩
-    · exact ⟨1,Or.inl rfl,by simpa using hm⟩
-  have root : (eisensteinOmega^k)^p=eisensteinOmega^j := by
-    rw [←pow_mul,←h]
-    conv_lhs => rw [←Nat.mod_add_div (k*p) 3]
-    rw [pow_add,pow_mul,show eisensteinOmega^3=1 by decide,one_pow,mul_one]
-  have fac := congrArg QuadraticAlgebra.norm (chord_linear_times_geometric u (eisensteinOmega^k*z) p)
-  rw [map_mul,mul_pow,root,←Nat.cast_pow] at fac
-  exact ⟨k,k12,fac⟩
-
-/-- Every powered chord has a prime in its geometric cofactor, different
-from the exponent prime, and hence congruent to one modulo six times p. -/
-theorem signed_large_chord_period {x y : ℤ} {C p M j : ℕ} (L : SignedPowerLayer x y C p)
-    (xp : 0<x) (yp : 0<y) (co : IsCoprime x y) (pp : p.Prime) (pg : 5≤p)
-    (j12 : j=1 ∨ j=2) (mark : rotatedTraceNorm (L.u^p) (L.z^p) j=(M:ℤ))
-    (lower : (L.u^p)^2<M) : ∃ q : ℕ, q.Prime ∧ q∣M ∧ 6*p∣q-1 := by
-  have np : ¬3∣p := fun d => (show 3≠p by omega) ((Nat.prime_dvd_prime_iff_eq Nat.prime_three pp).mp d)
-  obtain ⟨k,k12,fac⟩ := oriented_chord_factors (u:=L.u) L.z j12 np
-  let A := (rotatedTraceNorm L.u L.z k).natAbs
-  let B := (chordGeometricFactor L.u (eisensteinOmega^k*L.z) p).norm.natAbs
-  have prod : A*B=M := by
-    simpa only [A,B,Int.natAbs_mul,Int.natAbs_natCast] using congrArg Int.natAbs (fac.trans mark)
-  have kk : ¬3∣k := by rcases k12 with rfl|rfl <;> decide
-  have kp := Nat.prime_three.not_dvd_mul kk np
-  have ap := signed_layer_rotated_norm_ge_thirty_four L xp yp pp pg kk
-  have hi := signed_layer_rotated_norm_lt_four L xp yp k
-  have cast : (A:ℤ)=rotatedTraceNorm L.u L.z k := Int.natAbs_of_nonneg (by omega)
-  have au : A<4*L.u^2 := by exact_mod_cast (by omega : (A:ℤ)<4*(L.u:ℤ)^2)
-  have big := chord_geometric_height pg (chord_index_le_linear L xp yp pp pg) au lower prod
-  have bp : p<B := by nlinarith [sq_nonneg (p-1:ℤ),show (p:ℤ)≤(p:ℤ)^2 by nlinarith [sq_nonneg ((p:ℤ)-1)]]
-  have tame : ¬p^2∣B := by
-    intro hit
-    apply cubic_chord_geometric_norm_tame L co pp pg kp
-    exact Int.natAbs_dvd_natAbs.mp (by simpa [B] using hit)
-  obtain ⟨q,qq,ne,hit⟩ : ∃ q : ℕ, q.Prime ∧ q≠p ∧ q∣B := by
-    by_cases pb : p∣B
-    · obtain ⟨c,e⟩ := pb
-      have ch : 1<c := by
-        by_contra! small
-        have := Nat.mul_le_mul_left p small
-        rw [←e,mul_one] at this
-        omega
-      obtain ⟨q,qq,qc⟩ := Nat.exists_prime_and_dvd (by omega : c≠1)
-      have ne : q≠p := by
-        rintro rfl
-        exact tame (by simpa only [e,pow_two] using Nat.mul_dvd_mul_left q qc)
-      exact ⟨q,qq,ne,e ▸ dvd_mul_of_dvd_right qc p⟩
-    · obtain ⟨q,qq,h⟩ := Nat.exists_prime_and_dvd (by omega : B≠1)
-      exact ⟨q,qq,fun e => pb (e ▸ h),h⟩
-  exact ⟨q,qq,prod ▸ dvd_mul_of_dvd_right hit A,cubic_chord_geometric_period_six L co pp pg qq ne kp
-    (Int.natAbs_dvd_natAbs.mp (by simpa [B] using hit))⟩
-
-end BealLayers.LocalGlobal
-
-namespace BealLayers.LocalGlobal
-open BealLayers.QuinticCubes
-
-/-- Each original chord of an unramified cubic power contains a prime
-one modulo 6p outside C. The exact gcd bound forces two different primes. -/
-theorem unramified_cubic_marked_chord_pair {U V C r p : ℕ}
-    (up : 0<U) (vp : 0<V) (co : U.Coprime V) (rg : 3≤r)
-    (eq : U^3+V^3=C^r) (nr : ¬3∣U+V) (pp : p.Prime) (pg : 5≤p) (pr : p∣r) :
-    ∃ q s : ℕ, q.Prime ∧ s.Prime ∧ q≠s ∧ q∣U^2+2*U*V+4*V^2 ∧
-      s∣4*U^2+2*U*V+V^2 ∧ ¬q∣C ∧ ¬s∣C ∧ 6*p∣q-1 ∧ 6*p∣s-1 := by
-  have cp : 0<C := by
-    by_contra! zero
-    rw [Nat.le_zero.mp zero,zero_pow (by omega : r≠0)] at eq
-    have := pow_pos up 3
-    omega
-  have six : p.Coprime 6 := pp.coprime_iff_not_dvd.mpr (by
-    intro h
-    have := Nat.le_of_dvd (by decide : 0<6) h
-    interval_cases p <;> norm_num at *)
-  have eqp : U^3+V^3=(C^(r/p))^p := by rwa [←pow_mul,Nat.div_mul_cancel pr]
-  obtain ⟨L⟩ := signed_power_layer (by exact_mod_cast up.ne' : (U:ℤ)≠0)
-    (by exact_mod_cast vp.ne' : (V:ℤ)≠0) (pow_pos cp (r/p)) (co.cast (R:=ℤ))
-    (by exact_mod_cast eqp) (by exact_mod_cast nr) six (pp.odd_of_ne_two (by omega))
-  have line : U+V=L.u^p := by exact_mod_cast L.linear
-  have ux : (0:ℤ)<U := by exact_mod_cast up
-  have vy : (0:ℤ)<V := by exact_mod_cast vp
-  let P := U^2+2*U*V+4*V^2
-  let Q := 4*U^2+2*U*V+V^2
-  let T := rotatedTraceNorm (L.u^p) (L.z^p)
-  have par : (T 1=(P:ℤ) ∧ T 2=(Q:ℤ)) ∨ (T 1=(Q:ℤ) ∧ T 2=(P:ℤ)) := by
-    simpa [T,P,Q] using cubic_powered_rotation_forms L
-  have pbound : (L.u^p)^2<P := by rw [←line]; dsimp only [P]; nlinarith [sq_pos_of_pos vp]
-  have qbound : (L.u^p)^2<Q := by rw [←line]; dsimp only [Q]; nlinarith [sq_pos_of_pos up]
-  have both : (∃ q : ℕ, q.Prime ∧ q∣P ∧ 6*p∣q-1) ∧ (∃ s : ℕ, s.Prime ∧ s∣Q ∧ 6*p∣s-1) := by
-    rcases par with ⟨a,b⟩|⟨a,b⟩
-    · exact ⟨signed_large_chord_period L ux vy (co.cast (R:=ℤ)) pp pg (Or.inl rfl) a pbound,
-        signed_large_chord_period L ux vy (co.cast (R:=ℤ)) pp pg (Or.inr rfl) b qbound⟩
-    · exact ⟨signed_large_chord_period L ux vy (co.cast (R:=ℤ)) pp pg (Or.inr rfl) b pbound,
-        signed_large_chord_period L ux vy (co.cast (R:=ℤ)) pp pg (Or.inl rfl) a qbound⟩
-  obtain ⟨⟨q,qq,qP,qp⟩,⟨s,ss,sQ,sp⟩⟩ := both
-  have off : (P*Q).Coprime (C^r) := eq ▸ cubic_chords_coprime_output co nr
-  have away {t : ℕ} (tt : t.Prime) (d : t∣P*Q) : ¬t∣C := fun h =>
-    (Nat.not_coprime_of_dvd_of_dvd tt.one_lt d (h.trans (dvd_pow_self C (by omega : r≠0)))) off
-  have differ : q≠s := by
-    rintro rfl
-    have q2 := qq.two_le
-    have big := Nat.le_of_dvd (by omega : 0<q-1) qp
-    have q7 := (cubic_chord_common_prime co qq (by omega) qP sQ).1
+    have q7 := (cubic_chord_common_prime co qq qP sQ).1
     omega
   exact ⟨q,s,qq,ss,differ,qP,sQ,away qq (dvd_mul_of_dvd_left qP Q),
     away ss (dvd_mul_of_dvd_right sQ P),qp,sp⟩
@@ -3862,123 +1750,6 @@ namespace BealLayers.RootGluing
 
 local instance (p : Nat.Primes) : Fact p.val.Prime := ⟨p.property⟩
 local instance (p : Nat.Primes) : NeZero p.val := ⟨p.property.ne_zero⟩
-
-abbrev Branches := (p : Nat.Primes) → ℤ_[p.val]
-
-def modulus (L : List Nat.Primes) (k : Nat.Primes → ℕ) : ℕ :=
-  (L.map fun p => p.val ^ k p).prod
-
-private theorem prime_powers_pairwise (L : List Nat.Primes) (hL : L.Nodup)
-    (k : Nat.Primes → ℕ) :
-    L.Pairwise (fun p q => (p.val ^ k p).Coprime (q.val ^ k q)) := by
-  apply hL.pairwise_of_forall_ne
-  intro p _ q _ hpq
-  exact ((Nat.coprime_primes p.property q.property).mpr
-    (fun e => hpq (Subtype.ext e))).pow (k p) (k q)
-
-private noncomputable def residue (z : Branches) (k : Nat.Primes → ℕ) (p : Nat.Primes) : ℕ :=
-  (PadicInt.toZModPow (k p) (z p)).val
-
-/-- The least nonnegative CRT representative for the chosen local roots
-at independently assigned prime-power precisions. -/
-noncomputable def representative (L : List Nat.Primes) (hL : L.Nodup)
-    (z : Branches) (k : Nat.Primes → ℕ) : ℕ :=
-  (Nat.chineseRemainderOfList (residue z k) (fun p => p.val ^ k p) L
-    (prime_powers_pairwise L hL k)).val
-
-theorem representative_spec (L : List Nat.Primes) (hL : L.Nodup)
-    (z : Branches) (k : Nat.Primes → ℕ) :
-    representative L hL z k < modulus L k ∧
-    ∀ p ∈ L, ((representative L hL z k : ℕ) : ZMod (p.val ^ k p)) =
-      PadicInt.toZModPow (k p) (z p) := by
-  constructor
-  · exact Nat.chineseRemainderOfList_lt_prod _ _ _ _ fun p _ => pow_ne_zero _ p.property.ne_zero
-  · intro p hp
-    have e := (Nat.chineseRemainderOfList (residue z k) (fun q => q.val ^ k q) L
-        (prime_powers_pairwise L hL k)).prop p hp
-    calc
-      _ = ((residue z k p : ℕ) : ZMod (p.val ^ k p)) :=
-        (ZMod.natCast_eq_natCast_iff _ _ _).mpr e
-      _ = _ := ZMod.natCast_zmod_val _
-
-/-- The full product divides the exact integer error of the reconstructed root. -/
-theorem modulus_dvd_power_error (L : List Nat.Primes) (hL : L.Nodup)
-    (z : Branches) (k : Nat.Primes → ℕ) {N r : ℕ}
-    (roots : ∀ p ∈ L, (z p)^r = (N : ℤ_[p.val])) :
-    (modulus L k : ℤ) ∣ (N : ℤ) - (representative L hL z k : ℤ)^r := by
-  have congruence : (representative L hL z k)^r ≡ N [MOD modulus L k] := by
-    apply (Nat.modEq_list_map_prod_iff (s := fun p : Nat.Primes => p.val ^ k p)
-      (prime_powers_pairwise L hL k)).mpr
-    intro p hp
-    apply (ZMod.natCast_eq_natCast_iff _ _ _).mp
-    rw [Nat.cast_pow, (representative_spec L hL z k).2 p hp,
-      ← map_pow, roots p hp, map_natCast]
-  exact_mod_cast Nat.modEq_iff_dvd.mp congruence
-
-/-- An Archimedean error smaller than the CRT modulus turns the finite
-precisions into a unique positive natural root. -/
-theorem crt_height_gluing (L : List Nat.Primes) (hL : L.Nodup)
-    (z : Branches) (k : Nat.Primes → ℕ) {N r : ℕ} (hN : 0 < N) (hr : 0 < r)
-    (roots : ∀ p ∈ L, (z p)^r = (N : ℤ_[p.val]))
-    (gap : |(N : ℤ) - (representative L hL z k : ℤ)^r| < (modulus L k : ℤ)) :
-    (representative L hL z k)^r = N ∧ ∃! c : ℕ, 0 < c ∧ c^r = N := by
-  have zero := Int.eq_zero_of_abs_lt_dvd (modulus_dvd_power_error L hL z k roots) gap
-  have e : (representative L hL z k)^r = N := by
-    exact_mod_cast (sub_eq_zero.mp zero).symm
-  refine ⟨e, representative L hL z k, ⟨?_, e⟩, ?_⟩
-  · by_contra! h
-    have hz : representative L hL z k = 0 := by omega
-    rw [hz, zero_pow hr.ne'] at e
-    omega
-  · intro c hc
-    exact Nat.pow_left_injective hr.ne' (hc.2.trans e.symm)
-
-def agreesAt (S : Set Nat.Primes) (z : Branches) (b n : ℕ) : Prop :=
-  ∀ p ∈ S, PadicInt.toZModPow n (z p) = PadicInt.toZModPow n (b : ℤ_[p.val])
-
-private theorem agreesAt_mono {S : Set Nat.Primes} {z : Branches} {b n m : ℕ}
-    (h : m ≤ n) (hn : agreesAt S z b n) : agreesAt S z b m := by
-  intro p hp
-  have e := congrArg (ZMod.cast : ZMod (p.val ^ n) → ZMod (p.val ^ m)) (hn p hp)
-  simpa only [PadicInt.cast_toZModPow m n h] using e
-
-/-- Bounded representatives at every precision are equivalent to one natural
-number realizing all the chosen p-adic branches exactly. -/
-theorem bounded_approximants_iff (S : Set Nat.Primes) (z : Branches) (B : ℕ) :
-    (∀ n : ℕ, ∃ b ≤ B, agreesAt S z b n) ↔
-      ∃ b ≤ B, ∀ p ∈ S, z p = (b : ℤ_[p.val]) := by
-  classical
-  constructor
-  · intro H
-    by_contra none
-    have excludes (b : Fin (B+1)) : ∃ n, ¬ agreesAt S z b.val n := by
-      by_contra! all
-      apply none
-      refine ⟨b.val, by omega, fun p hp => PadicInt.ext_of_toZModPow.mp ?_⟩
-      exact fun n => all n p hp
-    choose n hn using excludes
-    let maxN := Finset.univ.sup n
-    obtain ⟨b, hb, hmax⟩ := H maxN
-    let t : Fin (B+1) := ⟨b, by omega⟩
-    exact hn t (agreesAt_mono (Finset.le_sup (s := Finset.univ) (f := n)
-      (Finset.mem_univ t)) hmax)
-  · rintro ⟨b, hb, h⟩ n
-    exact ⟨b, hb, fun p hp => congrArg (PadicInt.toZModPow n) (h p hp)⟩
-
-private theorem representative_smallest (L : List Nat.Primes) (hL : L.Nodup)
-    (z : Branches) (k : Nat.Primes → ℕ) {b : ℕ}
-    (hmatch : ∀ p ∈ L, PadicInt.toZModPow (k p) (z p) = (b : ZMod (p.val ^ k p))) :
-    representative L hL z k ≤ b := by
-  have all : b ≡ representative L hL z k [MOD modulus L k] := by
-    apply (Nat.modEq_list_map_prod_iff (s := fun p : Nat.Primes => p.val ^ k p)
-      (prime_powers_pairwise L hL k)).mpr
-    intro p hp
-    apply (ZMod.natCast_eq_natCast_iff _ _ _).mp
-    exact ((representative_spec L hL z k).2 p hp |>.trans (hmatch p hp)).symm
-  have eq : b % modulus L k = representative L hL z k % modulus L k := all
-  rw [Nat.mod_eq_of_lt (representative_spec L hL z k).1] at eq
-  rw [← eq]
-  exact Nat.mod_le _ _
 
 /-- Once the derivative is nonzero at the selected precision, the residue
 of an integral power root distinguishes its exact p-adic branch. -/
@@ -4008,84 +1779,6 @@ theorem local_branch_of_derivative {p : ℕ} [Fact p.Prime] (k : ℕ)
     (by rw [rb, norm_zero, db]; exact sq_pos_of_pos normD)
   exact (unique z (by rw [root, zp, sub_self]) (by rw [db]; exact distance.trans_lt size)).trans
     (unique _ rb (by rw [sub_self, norm_zero, db]; exact normD)).symm
-
-/-- With one sufficiently large collection of prime-power precisions, checking
-the size of the *computed* CRT representative decides whether all the given
-local roots are the same natural power root of height at most H. -/
-theorem finite_exact_branch_gluing (L : List Nat.Primes) (hL : L.Nodup)
-    (z : Branches) (k : Nat.Primes → ℕ) {N r H : ℕ} (hN : 0 < N) (hr : 0 < r)
-    (roots : ∀ p ∈ L, (z p)^r = (N : ℤ_[p.val]))
-    (outsize : N < modulus L k) (boxsize : H^r < modulus L k)
-    (separate : ∀ p ∈ L, r*H^(r-1) < p.val^(k p)) :
-    representative L hL z k ≤ H ↔
-      ∃ b ≤ H, b^r = N ∧ ∀ p ∈ L, z p = (b : ℤ_[p.val]) := by
-  constructor
-  · intro inside
-    let c := representative L hL z k
-    have cp : c^r < modulus L k := (Nat.pow_le_pow_left inside r).trans_lt boxsize
-    have g : |(N : ℤ) - (c : ℤ)^r| < (modulus L k : ℤ) := by
-      have h1 : (N : ℤ) < (modulus L k : ℤ) := by exact_mod_cast outsize
-      have h2 : (c : ℤ)^r < (modulus L k : ℤ) := by exact_mod_cast cp
-      have h3 : 0 ≤ (c : ℤ)^r := by positivity
-      rw [abs_lt]
-      omega
-    have e : c^r = N := (crt_height_gluing L hL z k hN hr roots g).1
-    have hc : 0 < c := by
-      by_contra! h
-      have hz : c = 0 := by omega
-      rw [hz, zero_pow hr.ne'] at e
-      omega
-    refine ⟨c, inside, e, ?_⟩
-    intro p hp
-    apply local_branch_of_derivative (k p) (roots p hp) e ((representative_spec L hL z k).2 p hp).symm
-    exact Nat.not_dvd_of_pos_of_lt (Nat.mul_pos hr (pow_pos hc _))
-      ((Nat.mul_le_mul_left r (Nat.pow_le_pow_left inside _)).trans_lt (separate p hp))
-  · rintro ⟨b, hb, _, branches⟩
-    apply (representative_smallest L hL z k (b := b) ?_).trans hb
-    intro p hp
-    rw [branches p hp, map_natCast]
-
-/-- A sufficient number of base-p digits, computed from integer input alone. -/
-def separatingPrecision (N r H : ℕ) (p : Nat.Primes) : ℕ :=
-  Nat.log p.val (max N (max (H^r) (r*H^(r-1)))) + 1
-
-theorem logarithmic_branch_test (L : List Nat.Primes) (nonempty : L ≠ [])
-    (hL : L.Nodup) (z : Branches) {N r H : ℕ} (hN : 0 < N) (hr : 0 < r)
-    (roots : ∀ p ∈ L, (z p)^r = (N : ℤ_[p.val])) :
-    representative L hL z (separatingPrecision N r H) ≤ H ↔
-      ∃ b ≤ H, b^r = N ∧ ∀ p ∈ L, z p = (b : ℤ_[p.val]) := by
-  let k := separatingPrecision N r H
-  let T := max N (max (H^r) (r*H^(r-1)))
-  have digits (p : Nat.Primes) : T < p.val ^ k p :=
-    Nat.lt_pow_succ_log_self p.property.one_lt T
-  have total : T < modulus L k := by
-    obtain ⟨p, hp⟩ := List.exists_mem_of_ne_nil L nonempty
-    apply (digits p).trans_le
-    apply List.single_le_prod ?_ _ (List.mem_map.mpr ⟨p, hp, rfl⟩)
-    intro x hx
-    obtain ⟨q, _, rfl⟩ := List.mem_map.mp hx
-    exact Nat.one_le_pow _ _ q.property.pos
-  exact finite_exact_branch_gluing L hL z k hN hr roots
-    ((le_max_left ..).trans_lt total)
-    (((le_max_left ..).trans (le_max_right ..)).trans_lt total)
-    (fun p _ => ((le_max_right ..).trans (le_max_right ..)).trans_lt (digits p))
-
-/-- Even for an actual integer power, the plus branch at one place and the
-minus branch at another cannot be the same signed integer when a is positive. -/
-theorem mixed_sign_branches (p q : Nat.Primes) {a : ℕ} (ha : 0 < a) (d : ℕ) :
-    (a : ℤ_[p.val])^(2*d) = ((a^(2*d) : ℕ) : ℤ_[p.val]) ∧
-    (-(a : ℤ_[q.val]))^(2*d) = ((a^(2*d) : ℕ) : ℤ_[q.val]) ∧
-    ¬ ∃ c : ℤ, (c : ℤ_[p.val]) = (a : ℤ_[p.val]) ∧
-      (c : ℤ_[q.val]) = -(a : ℤ_[q.val]) := by
-  refine ⟨by push_cast; rfl, ?_, ?_⟩
-  · push_cast
-    simp [pow_mul]
-  · rintro ⟨c, hp, hq⟩
-    have plus : c = (a : ℤ) := by exact_mod_cast hp
-    have minus : c = -(a : ℤ) := by
-      apply Int.cast_injective (α := ℤ_[q.val])
-      simpa only [Int.cast_neg, Int.cast_natCast] using hq
-    omega
 
 end BealLayers.RootGluing
 
@@ -4423,112 +2116,6 @@ end BealLayers.RootGluing
 
 /- Positive integer powers detected on the finite prime support of their value. -/
 
-namespace BealLayers.LocalGlobal
-
-/-- The candidate root obtained by dividing every prime exponent by the target exponent. -/
-def rootCandidate (N r : ℕ) : ℕ := ∏ p ∈ N.primeFactors, p ^ (N.factorization p / r)
-
-theorem candidate_pow {N r : ℕ} (hN : 0 < N)
-    (marks : ∀ p ∈ N.primeFactors, r ∣ N.factorization p) :
-    N = (rootCandidate N r)^r := by
-  calc
-    N = ∏ p ∈ N.primeFactors, p ^ N.factorization p := Nat.prod_primeFactors_pow_factorization hN.ne'
-    _ = ∏ p ∈ N.primeFactors, (p ^ (N.factorization p / r))^r := by
-      apply Finset.prod_congr rfl
-      intro p hp
-      rw [← pow_mul, Nat.div_mul_cancel (marks p hp)]
-    _ = _ := Finset.prod_pow .. 
-
-theorem power_iff_factorization {N r : ℕ} (hN : 0 < N) :
-    (∃ c : ℕ, N = c^r) ↔ ∀ p ∈ N.primeFactors, r ∣ N.factorization p := by
-  constructor
-  · rintro ⟨c, rfl⟩ p _
-    simp [Nat.factorization_pow, Finsupp.smul_apply, smul_eq_mul]
-  · exact fun marks => ⟨_, candidate_pow hN marks⟩
-
-theorem multiplicity_of_local_root {N r p : ℕ} [hp : Fact p.Prime]
-    {z : ℤ_[p]} (eq : (N : ℤ_[p]) = z^r) : N.factorization p = r * z.valuation := by
-  rw [Nat.factorization_def N hp.out]
-  have ord : ((N : ℤ_[p])).valuation = padicValNat p N := by
-    apply Int.ofNat_inj.mp
-    rw [← PadicInt.valuation_coe, PadicInt.coe_natCast, Padic.valuation_natCast]
-  rw [← ord, eq, PadicInt.valuation_pow]
-
-theorem power_iff_support_roots {N r : ℕ} (hN : 0 < N) :
-    (∃ c : ℕ, N = c^r) ↔ ∀ p ∈ N.primeFactors, ∀ _hp : Fact p.Prime,
-      ∃ z : ℤ_[p], (N : ℤ_[p]) = z^r := by
-  constructor
-  · rintro ⟨c, rfl⟩ p _ _
-    exact ⟨c, Nat.cast_pow ..⟩
-  · intro roots
-    apply (power_iff_factorization hN).2
-    intro p hp
-    let : Fact p.Prime := ⟨Nat.prime_of_mem_primeFactors hp⟩
-    obtain ⟨z, hz⟩ := roots p hp inferInstance
-    exact ⟨z.valuation, multiplicity_of_local_root hz⟩
-
-theorem unique_root_on_support {N r : ℕ} (hN : 0 < N) (hr : 0 < r)
-    (roots : ∀ p ∈ N.primeFactors, ∀ _hp : Fact p.Prime, ∃ z : ℤ_[p], (N : ℤ_[p]) = z^r) :
-    ∃! c : ℕ, N = c^r := by
-  obtain ⟨c, hc⟩ := (power_iff_support_roots hN).2 roots
-  exact ⟨c, hc, fun d hd => (pow_left_inj₀ (Nat.zero_le _) (Nat.zero_le _) hr.ne').mp (hd.symm.trans hc)⟩
-
-theorem power_sum_iff_support_roots {A B i j r : ℕ} (hA : 0 < A) :
-    (∃ C : ℕ, A^i+B^j = C^r) ↔ ∀ p ∈ (A^i+B^j).primeFactors, ∀ _hp : Fact p.Prime,
-      ∃ z : ℤ_[p], (A : ℤ_[p])^i + (B : ℤ_[p])^j = z^r := by
-  simpa only [Nat.cast_add, Nat.cast_pow] using
-    (power_iff_support_roots (r := r) (show 0 < A^i+B^j by positivity))
-
-end BealLayers.LocalGlobal
-
-namespace BealLayers.LocalGlobal
-
-/-- One digit beyond the order of the output determines the exact order of any
-integer representative of a local power root. -/
-theorem multiplicity_of_root_congruence {N p r x : ℕ} (hN : 0 < N) (hp : p.Prime)
-    (hx : x^r ≡ N [MOD p^(N.factorization p + 1)]) :
-    N.factorization p = r * x.factorization p := by
-  let e := N.factorization p
-  have cut : ¬ p^(e+1) ∣ x^r := fun dv => Nat.pow_succ_factorization_not_dvd hN.ne' hp ((hx.dvd_iff dvd_rfl).mp dv)
-  have xnz : x^r ≠ 0 := fun hz => cut (hz ▸ dvd_zero _)
-  have low : e ≤ (x^r).factorization p :=
-    (hp.pow_dvd_iff_le_factorization xnz).mp ((hx.dvd_iff (pow_dvd_pow p (Nat.le_succ e))).mpr
-      ((hp.pow_dvd_iff_le_factorization hN.ne').mpr le_rfl))
-  have high : ¬ e+1 ≤ (x^r).factorization p :=
-    fun h => cut ((hp.pow_dvd_iff_le_factorization xnz).mpr h)
-  have eq : e = (x^r).factorization p := by omega
-  simpa only [e, Nat.factorization_pow, Finsupp.smul_apply, smul_eq_mul] using eq
-
-theorem power_iff_precision_roots {N r : ℕ} (hN : 0 < N) :
-    (∃ c : ℕ, N = c^r) ↔ ∀ p ∈ N.primeFactors,
-       ∃ x : ℕ, x^r ≡ N [MOD p^(N.factorization p + 1)] := by
-  constructor
-  · rintro ⟨c, rfl⟩ p _
-    exact ⟨c, Nat.ModEq.refl _⟩
-  · intro roots
-    apply (power_iff_factorization hN).2
-    intro p hp
-    obtain ⟨x,hx⟩ := roots p hp
-    exact ⟨x.factorization p, multiplicity_of_root_congruence hN (Nat.prime_of_mem_primeFactors hp) hx⟩
-
-/-- At every lower precision the zero residue passes, even at a prime whose
-order rules out an integer root. -/
-theorem zero_root_below_output_order {N p r k : ℕ} (hN : 0 < N) (hp : p.Prime)
-    (hr : 0 < r) (hk : k ≤ N.factorization p) : 0^r ≡ N [MOD p^k] := by
-  rw [zero_pow hr.ne']
-  exact ((hp.pow_dvd_iff_le_factorization hN.ne').mpr hk).zero_modEq_nat
-
-theorem nonpower_has_precision_witness {N r : ℕ} (hN : 0 < N) (no : ¬∃ c : ℕ, N = c^r) :
-    ∃ p ∈ N.primeFactors, ¬ r ∣ N.factorization p ∧
-      ∀ x : ℕ, ¬ x^r ≡ N [MOD p^(N.factorization p+1)] := by
-  have hm := mt (power_iff_factorization hN).2 no
-  push_neg at hm
-  obtain ⟨p,hp,mark⟩ := hm
-  exact ⟨p,hp,mark,fun x hx => mark ⟨x.factorization p,
-    multiplicity_of_root_congruence hN (Nat.prime_of_mem_primeFactors hp) hx⟩⟩
-
-end BealLayers.LocalGlobal
-
 namespace BealLayers.RootGluing
 
 local instance (p : Nat.Primes) : Fact p.val.Prime := ⟨p.property⟩
@@ -4554,97 +2141,11 @@ theorem optimal_output_branch_depth_iff {q b N r k : ℕ} [Fact q.Prime]
   rw [depth_at_power hr bp]
   exact optimal_branch_depth_iff hr hb bp
 
-/-- Finite congruences on the prime support determine the unique positive
-integer root. A prescribed family on any set of primes matches it exactly
-when every member passes its least universally separating depth. -/
-theorem sharp_support_branch_gluing {N r : ℕ} (np : 0<N) (rp : 0<r)
-    (support : ∀ q∈N.primeFactors, ∃ x : ℕ, x^r≡N [MOD q^(N.factorization q+1)])
-    (S : Set Nat.Primes) (z : Branches) (roots : ∀ q∈S, (z q)^r=(N:ℤ_[q.val])) :
-    ∃! b : ℕ, 0<b ∧ b^r=N ∧
-      ((∀ q∈S, z q=(b:ℤ_[q.val])) ↔ ∀ q∈S,
-       PadicInt.toZModPow (outputBranchDepth q.val N r) (z q)=(b:ZMod (q.val^outputBranchDepth q.val N r))) := by
-  obtain ⟨b,eq⟩ := (LocalGlobal.power_iff_precision_roots np).mpr support
-  have bp : 0<b := by by_contra! low; rw [Nat.le_zero.mp low,zero_pow rp.ne'] at eq; omega
-  refine ⟨b,⟨bp,eq.symm,?_,?_⟩,fun a h => Nat.pow_left_injective rp.ne' (h.2.1.trans eq)⟩
-  · intro common q hq
-    rw [common q hq,map_natCast]
-  · intro tests q hq
-    exact (optimal_output_branch_depth_iff rp bp eq.symm).mp le_rfl (z q) (roots q hq) (tests q hq)
-
-/-- The height gap certifies the ordinary root, and the sharp, target-based
-precision at each prime certifies the chosen branches simultaneously. -/
-theorem sharp_crt_branch_gluing (L : List Nat.Primes) (hL : L.Nodup)
-    (z : Branches) (k : Nat.Primes → ℕ) {N r : ℕ} (np : 0<N) (rp : 0<r)
-    (roots : ∀ q∈L, (z q)^r=(N:ℤ_[q.val]))
-    (gap : |(N:ℤ)-(representative L hL z k:ℤ)^r|<(modulus L k:ℤ))
-    (depth : ∀ q∈L, outputBranchDepth q.val N r≤k q) :
-    (representative L hL z k)^r=N ∧ ∀ q∈L, z q=(representative L hL z k:ℤ_[q.val]) := by
-  have eq := (crt_height_gluing L hL z k np rp roots gap).1
-  have bp : 0<representative L hL z k := by
-    by_contra! low
-    rw [Nat.le_zero.mp low,zero_pow rp.ne'] at eq
-    omega
-  exact ⟨eq,fun q hq => (optimal_output_branch_depth_iff rp bp eq).mp
-    (depth q hq) _ (roots q hq) ((representative_spec L hL z k).2 q hq).symm⟩
-
-/-- A finite family has a common ordinary root of the prescribed height
-exactly when its least CRT representative fits the height bound. -/
-theorem sharp_crt_bounded_gluing (L : List Nat.Primes) (hL : L.Nodup)
-    (z : Branches) (k : Nat.Primes → ℕ) {N r H : ℕ} (np : 0<N) (rp : 0<r)
-    (roots : ∀ q∈L, (z q)^r=(N:ℤ_[q.val]))
-    (out : N < modulus L k) (box : H^r < modulus L k)
-    (depth : ∀ q∈L, outputBranchDepth q.val N r≤k q) :
-    representative L hL z k≤H ↔ ∃ b≤H, b^r=N ∧ ∀ q∈L, z q=(b:ℤ_[q.val]) := by
-  let a := representative L hL z k
-  obtain ⟨small,spec⟩ := representative_spec L hL z k
-  constructor
-  · intro fit
-    have high : (a:ℤ)^r<(modulus L k:ℤ) := by exact_mod_cast (Nat.pow_le_pow_left fit r).trans_lt box
-    have highN : (N:ℤ)<(modulus L k:ℤ) := by exact_mod_cast out
-    have low : 0≤(a:ℤ)^r := by positivity
-    have gap : |(N:ℤ)-(a:ℤ)^r|<(modulus L k:ℤ) := by rw [abs_lt]; omega
-    exact ⟨a,fit,sharp_crt_branch_gluing L hL z k np rp roots gap depth⟩
-  · rintro ⟨b,bh,_,eq⟩
-    have pw : L.Pairwise (fun p q : Nat.Primes => (p.val^k p).Coprime (q.val^k q)) :=
-      hL.pairwise_of_forall_ne fun p _ q _ ne =>
-        ((Nat.coprime_primes p.property q.property).mpr (fun h => ne (Subtype.ext h))).pow _ _
-    have rem : b≡a [MOD modulus L k] := by
-      apply (Nat.modEq_list_map_prod_iff (s:=fun p : Nat.Primes => p.val^k p) pw).mpr
-      intro q hq
-      apply (ZMod.natCast_eq_natCast_iff _ _ _).mp
-      simpa only [eq q hq,map_natCast] using (spec q hq).symm
-    change b%modulus L k = a%modulus L k at rem
-    have sm : a < modulus L k := small
-    rw [Nat.mod_eq_of_lt sm] at rem
-    change a≤H
-    rw [←rem]
-    exact (Nat.mod_le b _).trans bh
-
 end BealLayers.RootGluing
 
 namespace BealLayers.LocalGlobal
 
 open BealLayers.RootGluing
-
-private theorem marked_prime_depth {q p C r : ℕ} (qq : q.Prime) (pp : p.Prime)
-    (pr : p∣r) (qc : ¬q∣C) (mark : 6*p∣q-1) : outputBranchDepth q (C^r) r=1 := by
-  have pd : p∣q-1 := (dvd_mul_left p 6).trans mark
-  have nc := Nat.not_coprime_of_dvd_of_dvd pp.one_lt pr pd
-  have qg := Nat.le_of_dvd (by have := qq.two_le; omega : 0<q-1) mark
-  have q2 : q≠2 := by have := pp.two_le; omega
-  simp [outputBranchDepth,nc,q2,Nat.factorization_pow,Finsupp.smul_apply,
-    Nat.factorization_eq_zero_of_not_dvd qc]
-
-private theorem alternate_marked_branch {q p C r : ℕ} [Fact q.Prime] (pp : p.Prime)
-    (pr : p∣r) (cp : 0<C) (mark : 6*p∣q-1) :
-    ∃ w : ℤ_[q], orderOf w=p ∧ (w*C)^r=((C^r:ℕ):ℤ_[q]) ∧ w*C≠(C:ℤ_[q]) := by
-  obtain ⟨w,ow⟩ := exists_padic_exact_order (p:=q) ((dvd_mul_left p 6).trans mark)
-  have power := orderOf_dvd_iff_pow_eq_one.mp (ow ▸ pr : orderOf w∣r)
-  refine ⟨w,ow,by rw [mul_pow,power,one_mul,Nat.cast_pow],?_⟩
-  intro coll
-  have one := mul_right_cancel₀ (by exact_mod_cast cp.ne' : (C:ℤ_[q])≠0) (coll.trans (one_mul _).symm)
-  rw [one,orderOf_one] at ow
-  exact pp.ne_one ow.symm
 
 /-- Two exact-order units give an explicit grid of separate pairs of
 local roots. The origin is the only pair induced by a positive integer. -/
@@ -4686,43 +2187,6 @@ theorem independent_local_root_grid {q s p C r : ℕ} [Fact q.Prime] [Fact s.Pri
     exact ⟨zq i.1 h1,zs i.2 h2⟩
   · rintro ⟨e1,e2⟩
     exact ⟨C,cp,by simp [e1],by simp [e2]⟩
-
-/-- The same marked primes on the two original chords have genuinely
-different exact local roots. One residue digit distinguishes the ordinary
-root at each, and both optimal depths are exactly one. -/
-theorem unramified_cubic_chord_ambiguous_pair {U V C r p : ℕ}
-    (up : 0<U) (vp : 0<V) (co : U.Coprime V) (rg : 3≤r)
-    (eq : U^3+V^3=C^r) (nr : ¬3∣U+V) (pp : p.Prime) (pg : 5≤p) (pr : p∣r) :
-    ∃ q s : ℕ, q.Prime ∧ s.Prime ∧ q≠s ∧
-      q∣U^2+2*U*V+4*V^2 ∧ s∣4*U^2+2*U*V+V^2 ∧ ¬q∣C ∧ ¬s∣C ∧
-      6*p∣q-1 ∧ 6*p∣s-1 ∧ outputBranchDepth q (C^r) r=1 ∧ outputBranchDepth s (C^r) r=1 ∧
-      ∀ (_hq : Fact q.Prime) (_hs : Fact s.Prime),
-        (∃ (wq : ℤ_[q]) (ws : ℤ_[s]), orderOf wq=p ∧ orderOf ws=p ∧
-          (wq*C)^r=((C^r:ℕ):ℤ_[q]) ∧ (ws*C)^r=((C^r:ℕ):ℤ_[s]) ∧
-          wq*C≠(C:ℤ_[q]) ∧ ws*C≠(C:ℤ_[s])) ∧
-        (∀ (zq : ℤ_[q]) (zs : ℤ_[s]), zq^r=((C^r:ℕ):ℤ_[q]) → zs^r=((C^r:ℕ):ℤ_[s]) →
-          ((zq=(C:ℤ_[q]) ∧ zs=(C:ℤ_[s])) ↔
-           (PadicInt.toZModPow 1 zq=(C:ZMod (q^1)) ∧ PadicInt.toZModPow 1 zs=(C:ZMod (s^1))))) := by
-  obtain ⟨q,s,qq,ss,ne,qP,sQ,qc,sc,mq,ms⟩ :=
-    unramified_cubic_marked_chord_pair up vp co rg eq nr pp pg pr
-  have cp : 0<C := by
-    by_contra! zero
-    rw [Nat.le_zero.mp zero,zero_pow (by omega : r≠0)] at eq
-    have hu : 0<U^3 := by positivity
-    omega
-  have dq := marked_prime_depth qq pp pr qc mq
-  have ds := marked_prime_depth ss pp pr sc ms
-  refine ⟨q,s,qq,ss,ne,qP,sQ,qc,sc,mq,ms,dq,ds,?_⟩
-  intro hq hs
-  obtain ⟨wq,oq,pwq,nq⟩ := alternate_marked_branch pp pr cp mq
-  obtain ⟨ws,os,pws,ns⟩ := alternate_marked_branch pp pr cp ms
-  refine ⟨⟨wq,ws,oq,os,pwq,pws,nq,ns⟩,?_⟩
-  intro zq zs zp sp
-  constructor
-  · rintro ⟨rfl,rfl⟩; exact ⟨map_natCast _ _,map_natCast _ _⟩
-  · rintro ⟨rq,rs⟩
-    exact ⟨(optimal_output_branch_depth_iff (q:=q) (by omega : 0<r) cp rfl).mp dq.le zq zp rq,
-      (optimal_output_branch_depth_iff (q:=s) (by omega : 0<r) cp rfl).mp ds.le zs sp rs⟩
 
 end BealLayers.LocalGlobal
 
@@ -5078,126 +2542,9 @@ theorem packed_linear_product (s : Finset ℕ) (large : ∀ r∈s, 5≤r) (ne : 
     · rw [Finset.not_nonempty_iff_eq_empty.mp ns,Finset.prod_empty,Finset.prod_empty,mul_one,mul_one]
       exact frac
 
-/-- The exponent divides an lcm built solely from primes in the linear root.
-The quotient (r+1)/6 accounts for both signs on primes congruent to ±1 mod 6. -/
-theorem positive_linear_exponent_bound {x y : ℤ} {b n d : ℕ}
-    (L : SignedPowerLayer x y b n) (xp : 0<x) (yp : 0<y) (np : 0<n)
-    (dc : d.Coprime 6) (d1 : 1<d) (dd : d∣n) :
-    d∣(largePrimeFactors L.u).lcm (fun r => (r+1)/6) ∧
-      6*d ≤ (∏ r∈largePrimeFactors L.u, r)+1 := by
-  let s := largePrimeFactors L.u
-  let f (r : ℕ) := (r+1)/6
-  have marks (p k : ℕ) (pp : p.Prime) (pk : p^(k+1)∣d) : ∃ r∈s, p^(k+1)∣f r := by
-    have pd := (dvd_pow_self p (by omega : k+1≠0)).trans pk
-    have p5 : 5≤p := by
-      by_contra! small
-      have := pp.two_le
-      interval_cases p
-      · exact (Nat.not_coprime_of_dvd_of_dvd (by decide : 1<2) pd (by decide)) dc
-      · exact (Nat.not_coprime_of_dvd_of_dvd (by decide : 1<3) pd (by decide)) dc
-      · norm_num at pp
-    obtain ⟨h,hh⟩ := pk.trans dd
-    have hp : 0<h := Nat.pos_of_ne_zero (fun eq0 => np.ne' (by simpa [eq0] using hh))
-    let S := L.project (hh.trans (Nat.mul_comm _ _)) hp
-    obtain ⟨r,hr,ru,rm⟩ := positive_linear_order_on_layer S xp yp pp p5
-    have rl := hr.dvd_of_dvd_pow ru
-    have pl : 5≤p^(k+1) := p5.trans (Nat.le_of_dvd (Nat.pow_pos pp.pos)
-      (dvd_pow_self _ (by omega : k+1≠0)))
-    have rp := hr.two_le
-    have mark : 5≤r ∧ p^(k+1)∣f r := by
-      rcases rm with ⟨_,h⟩|⟨_,h⟩
-      · have bound := Nat.le_of_dvd (by omega : 0<r-1) h
-        obtain ⟨j,hj⟩ := h
-        rw [Nat.mul_assoc] at hj
-        exact ⟨by omega,j,by dsimp [f]; omega⟩
-      · have bound := Nat.le_of_dvd (by omega : 0<r+1) h
-        obtain ⟨j,hj⟩ := h
-        rw [Nat.mul_assoc] at hj
-        exact ⟨by omega,j,by dsimp [f]; omega⟩
-    exact ⟨r,Finset.mem_filter.mpr ⟨hr.mem_primeFactors rl L.u_pos.ne',mark.1⟩,mark.2⟩
-  have lcm : d∣s.lcm f := by
-    apply (Nat.dvd_iff_prime_pow_dvd_dvd _ _).mpr
-    intro p k pp pd
-    obtain _|k := k
-    · simp
-    obtain ⟨r,hr,rd⟩ := marks p k pp pd
-    exact rd.trans (Finset.dvd_lcm hr)
-  obtain ⟨p,pp,pd⟩ := Nat.exists_prime_and_dvd (by omega : d≠1)
-  obtain ⟨r,hr,_⟩ := marks p 0 pp (by simpa using pd)
-  have high (r : ℕ) (hr : r∈s) : 5≤r := (Finset.mem_filter.mp hr).2
-  have positive (r : ℕ) (hr : r∈s) : 0<f r := by dsimp [f]; have := high r hr; omega
-  have le := Nat.le_of_dvd (Finset.prod_pos positive) (lcm.trans (s.lcm_dvd_prod _))
-  exact ⟨lcm,(Nat.mul_le_mul_left 6 le).trans (packed_linear_product s high ⟨r,hr⟩)⟩
-
-/-- Two independent prime factors of full prime-power order in the public
-positive sum-of-cubes entry point. -/
-theorem positive_cubic_two_prime_marks {x y b N p k : ℕ} (xp : 0<x) (yp : 0<y)
-    (bp : 0<b) (xy : x.Coprime y) (eq : x^3+y^3=b^N) (no3 : ¬3∣x+y)
-    (pp : p.Prime) (p5 : 5≤p) (pk : p^(k+1)∣N) :
-    ∃ r q : ℕ, r.Prime ∧ r∣b ∧ (6*p^(k+1)∣r-1 ∨ 6*p^(k+1)∣r+1) ∧
-      q.Prime ∧ q∣b ∧ 6*p^(k+1)∣q-1 ∧ r≠q := by
-  obtain ⟨h,hh⟩ := pk
-  let B := b^h
-  have pose : x^3+y^3=B^(p^(k+1)) := by rw [eq,hh,Nat.mul_comm,pow_mul]
-  have p6 : p.Coprime 6 := pp.coprime_iff_not_dvd.mpr (by
-    intro d
-    rcases pp.dvd_mul.mp (show p∣2*3 by simpa using d) with h|h
-    · have := (Nat.prime_dvd_prime_iff_eq pp Nat.prime_two).mp h; omega
-    · have := (Nat.prime_dvd_prime_iff_eq pp Nat.prime_three).mp h; omega)
-  obtain ⟨L⟩ := signed_power_layer (by exact_mod_cast xp.ne') (by exact_mod_cast yp.ne')
-    (Nat.pow_pos bp (n:=h)) (xy.cast (R:=ℤ)) (by exact_mod_cast pose) (by exact_mod_cast no3)
-    (p6.pow_left _) ((pp.odd_of_ne_two (by omega)).pow)
-  obtain ⟨r,hr,ru,rm⟩ := positive_linear_order_on_layer L (by exact_mod_cast xp) (by exact_mod_cast yp) pp p5
-  obtain ⟨q,hq,qv,qm,-⟩ := order_on_signed_prime_power_layer L pp p5
-  refine ⟨r,q,hr,hr.dvd_of_dvd_pow (show r∣b^h by rw [L.base]; exact dvd_mul_of_dvd_left ru _),
-    rm.imp And.right And.right,hq,
-    hq.dvd_of_dvd_pow (show q∣b^h by rw [L.base]; exact dvd_mul_of_dvd_right qv _),qm,?_⟩
-  rintro rfl
-  exact (Nat.not_coprime_of_dvd_of_dvd hr.one_lt ru qv) L.cop
-
 end BealLayers.QuinticCubes
 
 namespace BealLayers.QuinticCubes
-
-/-- Explicit simultaneous lower bounds for the squarefree base and for the
-size of the perfect power in the positive unramified cubic chamber. -/
-theorem positive_cubic_global_bounds {x y b n : ℕ} (xp : 0<x) (yp : 0<y) (bp : 0<b)
-    (xy : x.Coprime y) (eq : x^3+y^3=b^n) (no3 : ¬3∣x+y) (dc : n.Coprime 6) (n1 : 1<n) :
-    36*n^2 ≤ (∏ q∈b.primeFactors, q)+1 ∧ (6*n-1)^(3*n)≤4*b^n := by
-  have no2 : ¬2∣n := fun d =>
-    (Nat.not_coprime_of_dvd_of_dvd (by decide : 1<2) d (by decide)) dc
-  obtain ⟨L⟩ := signed_power_layer (by exact_mod_cast xp.ne') (by exact_mod_cast yp.ne')
-    bp (xy.cast (R:=ℤ)) (by exact_mod_cast eq) (by exact_mod_cast no3) dc
-    (Nat.odd_iff.mpr (by omega))
-  obtain ⟨-,lb⟩ := positive_linear_exponent_bound L (by exact_mod_cast xp)
-    (by exact_mod_cast yp) (by omega) dc n1 dvd_rfl
-  obtain ⟨-,vb⟩ := signed_layer_exponent_bound L (by omega) dc n1 dvd_rfl
-  let Ru := ∏ r∈L.u.primeFactors, r
-  let Rv := ∏ r∈L.v.primeFactors, r
-  have ru_pos : 0<Ru := Finset.prod_pos (fun r hr => Nat.pos_of_mem_primeFactors hr)
-  have lu := Nat.le_of_dvd ru_pos (Finset.prod_dvd_prod_of_subset (largePrimeFactors L.u)
-    L.u.primeFactors id (Finset.filter_subset _ _))
-  change (∏ r∈largePrimeFactors L.u, r)≤Ru at lu
-  have urad : 6*n-1≤Ru := by omega
-  have uu := urad.trans (Nat.le_of_dvd L.u_pos L.u.prod_primeFactors_dvd)
-  have rad : (∏ r∈b.primeFactors, r)=Ru*Rv := by
-    calc _ = ∏ r∈(L.u*L.v).primeFactors, r := congrArg (fun w:ℕ => ∏ r∈w.primeFactors, r) L.base
-         _ = _ := by rw [Nat.primeFactors_mul L.u_pos.ne' L.v_pos.ne',Finset.prod_union L.cop.disjoint_primeFactors]
-  constructor
-  · rw [rad]
-    change 6*n<Rv at vb
-    have lower := Nat.mul_le_mul urad (show 6*n+1≤Rv by omega)
-    have off : 6*n-1+1=6*n := by omega
-    nlinarith [congrArg (fun t:ℕ => t*t) off]
-  · have l := L.linear
-    have lin : x+y=L.u^n := by exact_mod_cast l
-    have geo : (x+y)^3≤4*b^n := by
-      have eqZ : (x:ℤ)^3+(y:ℤ)^3=(b:ℤ)^n := by exact_mod_cast eq
-      have G : ((x:ℤ)+y)^3≤4*(b:ℤ)^n := by
-        nlinarith [mul_nonneg (show 0≤(x:ℤ)+y by positivity) (sq_nonneg ((x:ℤ)-y))]
-      exact_mod_cast G
-    rw [lin,←pow_mul,Nat.mul_comm] at geo
-    exact (Nat.pow_le_pow_left uu _).trans geo
 
 end BealLayers.QuinticCubes
 
@@ -5234,7 +2581,7 @@ theorem positive_cubic_global_linear_mark {x y b N p k : ℕ} (xp : 0<x) (yp : 0
       (fun d => r3 ((Nat.prime_dvd_prime_iff_eq hr Nat.prime_three).mp d)),rm⟩
   · obtain ⟨L⟩ := signed_power_layer (by exact_mod_cast xp.ne') (by exact_mod_cast yp.ne')
       (Nat.pow_pos bp (n:=h)) (xy.cast (R:=ℤ)) (by exact_mod_cast pose) (by exact_mod_cast ram) cp po
-    obtain ⟨r,hr,ru,rm⟩ := positive_linear_order_on_layer L (by exact_mod_cast xp) (by exact_mod_cast yp) pp p5
+    obtain ⟨r,hr,ru,rm⟩ := positive_linear_order_on_layer L (by exact_mod_cast xp) pp p5
     have rb : r∣b := hr.dvd_of_dvd_pow
       (show r∣b^h by rw [L.base]; exact dvd_mul_of_dvd_left ru _)
     have l : x+y=L.u^(p^(k+1)) := by exact_mod_cast L.linear
@@ -5308,26 +2655,6 @@ namespace FermatTriangle
 def IsSqAreaTriangle (x y z s : ℤ) : Prop :=
   0 < x ∧ 0 < y ∧ 0 < s ∧ x ^ 2 + y ^ 2 = z ^ 2 ∧ x * y = 2 * s ^ 2
 
-namespace IsSqAreaTriangle
-
-variable {x y z s : ℤ}
-
-theorem swap (h : IsSqAreaTriangle x y z s) : IsSqAreaTriangle y x z s := by
-  obtain ⟨hx, hy, hs, h1, h2⟩ := h
-  exact ⟨hy, hx, hs, by linear_combination h1, by linear_combination h2⟩
-
-theorem abs_hyp (h : IsSqAreaTriangle x y z s) : IsSqAreaTriangle x y |z| s := by
-  obtain ⟨hx, hy, hs, h1, h2⟩ := h
-  exact ⟨hx, hy, hs, by rw [sq_abs]; exact h1, h2⟩
-
-theorem hyp_pos (h : IsSqAreaTriangle x y z s) (hz : 0 ≤ z) : 0 < z := by
-  obtain ⟨hx, hy, -, h1, -⟩ := h
-  rcases hz.lt_or_eq with hz | rfl
-  · exact hz
-  · nlinarith
-
-end IsSqAreaTriangle
-
 /- ### Coprime factors of a square are squares -/
 
 /-- If `a b = c²` with `a, b` coprime and `a > 0`, then `a` is the square of a positive integer. -/
@@ -5380,188 +2707,9 @@ theorem isCoprime_of_isCoprime_add_sub {u v : ℤ} (h : IsCoprime (u + v) (u - v
 
 /- ### The descent step -/
 
-/-- One step of Fermat's descent, for a primitive triangle whose odd leg is `x`. -/
-theorem descent_of_odd {x y z s : ℤ} (h : IsSqAreaTriangle x y z s) (hz : 0 < z)
-    (hc : IsCoprime x y) (hx : x % 2 = 1) :
-    ∃ x' y' z' s', IsSqAreaTriangle x' y' z' s' ∧ 0 < z' ∧ IsCoprime x' y' ∧ z' < z := by
-  obtain ⟨hx0, hy0, hs0, h1, h2⟩ := h
-  have hpt : PythagoreanTriple x y z := by unfold PythagoreanTriple; linear_combination h1
-  obtain ⟨m, n, rfl, rfl, rfl, hmn, hpar, hm0⟩ :=
-    hpt.coprime_classification' (Int.isCoprime_iff_gcd_eq_one.mp hc) hx hz
-  have hm : 0 < m := by
-    rcases hm0.lt_or_eq with hm | rfl
-    · exact hm
-    · simp at hy0
-  have hn : 0 < n := by
-    by_contra hn
-    rw [not_lt] at hn
-    nlinarith
-  have hnm : n < m := by
-    by_contra hnm
-    rw [not_lt] at hnm
-    nlinarith
-  have hcop : IsCoprime m n := Int.isCoprime_iff_gcd_eq_one.mpr hmn
-  have hodd : Odd (m - n) := by
-    rw [Int.odd_iff]
-    rcases hpar with ⟨h1, h2⟩ | ⟨h1, h2⟩ <;> omega
-  have hprod : m * (n * ((m - n) * (m + n))) = s ^ 2 := by
-    have : 2 * (m * (n * ((m - n) * (m + n)))) = 2 * s ^ 2 := by linear_combination h2
-    exact mul_left_cancel₀ two_ne_zero this
-  have hsub : 0 < m - n := by omega
-  have hadd : 0 < m + n := by omega
-  -- the four pairwise coprime factors are squares
-  have hc1 : IsCoprime m (n * ((m - n) * (m + n))) :=
-    hcop.mul_right ((isCoprime_left_sub hcop).mul_right (isCoprime_left_add hcop))
-  obtain ⟨a, e, ha, -, ham, hen⟩ := exists_sq_sq_eq_of_isCoprime hc1 hprod hm (by positivity)
-  have hc2 : IsCoprime n ((m - n) * (m + n)) :=
-    (isCoprime_right_sub hcop).mul_right (isCoprime_right_add hcop)
-  obtain ⟨b, f, hb, -, hbn, hf⟩ := exists_sq_sq_eq_of_isCoprime hc2 hen hn (by positivity)
-  have hc3 : IsCoprime (m - n) (m + n) := isCoprime_sub_add_of_odd hcop hodd
-  obtain ⟨d, c, hd, hc, hdmn, hcmn⟩ := exists_sq_sq_eq_of_isCoprime hc3 hf hsub hadd
-  -- `c` and `d` have the same parity, so `u = (c + d)/2` and `v = (c - d)/2` are integers
-  have hcd : Even (c + d) := by
-    have h2m : Even (c ^ 2 + d ^ 2) := ⟨m, by linear_combination -hcmn - hdmn⟩
-    rw [Int.even_add, Int.even_pow' two_ne_zero, Int.even_pow' two_ne_zero] at h2m
-    exact Int.even_add.mpr h2m
-  obtain ⟨u, hu⟩ := hcd
-  obtain ⟨v, rfl⟩ : ∃ v, c = u + v := ⟨c - u, by ring⟩
-  obtain rfl : d = u - v := by omega
-  have hv : 0 < v := by nlinarith
-  have hu0 : 0 < u := by omega
-  -- the new triangle
-  have hsq : u ^ 2 + v ^ 2 = a ^ 2 := by
-    have : 2 * (u ^ 2 + v ^ 2) = 2 * a ^ 2 := by linear_combination -hcmn - hdmn + 2 * ham
-    exact mul_left_cancel₀ two_ne_zero this
-  have h2uv : 2 * (u * v) = b ^ 2 := by
-    have : 2 * (2 * (u * v)) = 2 * b ^ 2 := by linear_combination hdmn - hcmn + 2 * hbn
-    exact mul_left_cancel₀ two_ne_zero this
-  have hbe : Even b := by
-    rw [← Int.even_pow' two_ne_zero, ← h2uv]
-    exact even_two_mul _
-  obtain ⟨b', rfl⟩ := hbe
-  have hb' : 0 < b' := by omega
-  have huv : u * v = 2 * b' ^ 2 := by
-    have : 2 * (u * v) = 2 * (2 * b' ^ 2) := by linear_combination h2uv
-    exact mul_left_cancel₀ two_ne_zero this
-  have hcop' : IsCoprime u v := by
-    apply isCoprime_of_isCoprime_add_sub
-    have := hc3.symm
-    rw [hcmn, hdmn] at this
-    exact (this.of_isCoprime_of_dvd_left (dvd_pow_self _ two_ne_zero)).of_isCoprime_of_dvd_right
-      (dvd_pow_self _ two_ne_zero)
-  have hlt : a < m ^ 2 + n ^ 2 := by
-    have h1 : a ≤ a ^ 2 := by rw [sq]; exact le_mul_of_one_le_left ha.le (by omega)
-    have h2 : m ≤ m ^ 2 := by rw [sq]; exact le_mul_of_one_le_left hm.le (by omega)
-    have h3 : 1 ≤ n ^ 2 := by rw [sq]; exact one_le_mul_of_one_le_of_one_le (by omega) (by omega)
-    linarith
-  exact ⟨u, v, a, b', ⟨hu0, hv, hb', hsq, huv⟩, ha, hcop', hlt⟩
-
-/-- One step of Fermat's descent: a primitive triangle with square area and hypotenuse `z`
-gives one with hypotenuse `z' < z`. -/
-theorem descent {x y z s : ℤ} (h : IsSqAreaTriangle x y z s) (hz : 0 < z) (hc : IsCoprime x y) :
-    ∃ x' y' z' s', IsSqAreaTriangle x' y' z' s' ∧ 0 < z' ∧ IsCoprime x' y' ∧ z' < z := by
-  rcases Int.emod_two_eq_zero_or_one x with hx | hx
-  · rcases Int.emod_two_eq_zero_or_one y with hy | hy
-    · exfalso
-      have : IsUnit (2 : ℤ) :=
-        hc.isUnit_of_dvd' (Int.dvd_of_emod_eq_zero hx) (Int.dvd_of_emod_eq_zero hy)
-      rw [Int.isUnit_iff] at this
-      omega
-    · exact descent_of_odd h.swap hz hc.symm hy
-  · exact descent_of_odd h hz hc hx
-
-/-- No primitive triangle with square area: the descent cannot go on forever. -/
-theorem not_isSqAreaTriangle_of_isCoprime :
-    ∀ (k : ℕ) {x y z s : ℤ}, 0 < z → z ≤ k → IsSqAreaTriangle x y z s → IsCoprime x y → False := by
-  intro k
-  induction k using Nat.strong_induction_on with
-  | _ k ih =>
-    intro x y z s hz hzk h hc
-    obtain ⟨x', y', z', s', h', hz', hc', hlt⟩ := descent h hz hc
-    refine ih z'.toNat ?_ hz' (Int.self_le_toNat z') h' hc'
-    omega
-
 /- ### Removing a common factor -/
 
-/-- Dividing a triangle with square area by `gcd (x, y)` gives a primitive one. -/
-theorem IsSqAreaTriangle.exists_isCoprime {x y z s : ℤ} (h : IsSqAreaTriangle x y z s) :
-    ∃ x' y' z' s', IsSqAreaTriangle x' y' z' s' ∧ IsCoprime x' y' := by
-  obtain ⟨hx, hy, hs, h1, h2⟩ := h
-  obtain ⟨g, x', y', hg0, hcop, rfl, rfl⟩ :=
-    Int.exists_gcd_one' (Int.gcd_pos_of_ne_zero_left y hx.ne')
-  have hg : (0 : ℤ) < g := by exact_mod_cast hg0
-  have hg2 : (g : ℤ) ^ 2 ≠ 0 := pow_ne_zero 2 hg.ne'
-  have hx' : 0 < x' := by
-    by_contra hx'
-    rw [not_lt] at hx'
-    nlinarith
-  have hy' : 0 < y' := by
-    by_contra hy'
-    rw [not_lt] at hy'
-    nlinarith
-  -- `g ∣ z`
-  obtain ⟨z', rfl⟩ : (g : ℤ) ∣ z := by
-    rw [← Int.pow_dvd_pow_iff two_ne_zero]
-    exact ⟨x' ^ 2 + y' ^ 2, by linear_combination -h1⟩
-  have h1' : x' ^ 2 + y' ^ 2 = z' ^ 2 := by
-    have : (g : ℤ) ^ 2 * (x' ^ 2 + y' ^ 2) = (g : ℤ) ^ 2 * z' ^ 2 := by linear_combination h1
-    exact mul_left_cancel₀ hg2 this
-  -- `g ∣ s`, in two steps: `g ∣ 2 s`, and the quotient is even
-  obtain ⟨t, ht⟩ : (g : ℤ) ∣ 2 * s := by
-    rw [← Int.pow_dvd_pow_iff two_ne_zero]
-    exact ⟨2 * (x' * y'), by linear_combination -2 * h2⟩
-  have ht2 : t ^ 2 = 2 * (x' * y') := by
-    have : (g : ℤ) ^ 2 * t ^ 2 = (g : ℤ) ^ 2 * (2 * (x' * y')) := by
-      linear_combination -(2 * s + g * t) * ht - 2 * h2
-    exact mul_left_cancel₀ hg2 this
-  have hte : Even t := by
-    rw [← Int.even_pow' two_ne_zero, ht2]
-    exact even_two_mul _
-  obtain ⟨t', rfl⟩ := hte
-  have hs' : s = g * t' := by
-    have : 2 * s = 2 * (g * t') := by linear_combination ht
-    exact mul_left_cancel₀ two_ne_zero this
-  have hxy : x' * y' = 2 * t' ^ 2 := by
-    have : 2 * (x' * y') = 2 * (2 * t' ^ 2) := by linear_combination -ht2
-    exact mul_left_cancel₀ two_ne_zero this
-  have ht' : 0 < t' := by
-    by_contra ht'
-    rw [not_lt] at ht'
-    nlinarith
-  exact ⟨x', y', z', t', ⟨hx', hy', ht', h1', hxy⟩, Int.isCoprime_iff_gcd_eq_one.mpr hcop⟩
-
 /- ### Fermat's theorem -/
-
-/-- **Fermat's right triangle theorem.** No Pythagorean triangle with integer sides has an area
-that is a perfect square. -/
-theorem not_isSqAreaTriangle (x y z s : ℤ) : ¬ IsSqAreaTriangle x y z s := by
-  intro h
-  obtain ⟨x', y', z', s', h', hc⟩ := h.exists_isCoprime
-  have h'' := h'.abs_hyp
-  exact not_isSqAreaTriangle_of_isCoprime |z'|.toNat (h''.hyp_pos (abs_nonneg _))
-    (Int.self_le_toNat _) h'' hc
-
-/-- The area `m n (m² − n²)` of the Pythagorean triangle `(m² − n², 2mn, m² + n²)` is never a
-square. This is the form used in the fiber-by-fiber attacks on the perfect cuboid problem. -/
-theorem not_isSquare_mul_mul_sq_sub_sq {m n : ℕ} (hn : 0 < n) (hnm : n < m) :
-    ¬ IsSquare (m * n * (m ^ 2 - n ^ 2)) := by
-  rintro ⟨s, hs⟩
-  have hle : n ^ 2 ≤ m ^ 2 := Nat.pow_le_pow_left hnm.le 2
-  have hlt : n ^ 2 < m ^ 2 := Nat.pow_lt_pow_left hnm two_ne_zero
-  apply not_isSqAreaTriangle ((m : ℤ) ^ 2 - n ^ 2) (2 * m * n) (m ^ 2 + n ^ 2) s
-  have hs' : (m : ℤ) * n * (m ^ 2 - n ^ 2) = s * s := by
-    rw [← Nat.cast_pow, ← Nat.cast_pow, ← Nat.cast_sub hle]
-    exact_mod_cast hs
-  have hm0 : (0 : ℤ) < m := by exact_mod_cast hn.trans hnm
-  have hn0 : (0 : ℤ) < n := by exact_mod_cast hn
-  have hsub : (0 : ℤ) < m ^ 2 - n ^ 2 := by
-    have : (n : ℤ) ^ 2 < m ^ 2 := by exact_mod_cast hlt
-    linarith
-  have hs0 : (0 : ℤ) < s := by
-    have : (0 : ℤ) < m * n * (m ^ 2 - n ^ 2) := mul_pos (mul_pos hm0 hn0) hsub
-    rw [hs'] at this
-    nlinarith
-  exact ⟨hsub, mul_pos (mul_pos two_pos hm0) hn0, hs0, by ring, by linear_combination 2 * hs'⟩
 
 end FermatTriangle
 
@@ -5583,7 +2731,7 @@ namespace FermatTriangle
 /-- If `a b = p w²` with `a, b` coprime and positive and `p > 0` prime, then one of `a, b` is
 `p` times a square and the other is a square. -/
 theorem sq_split {p a b w : ℤ} (hp : Prime p) (hp0 : 0 < p) (hab : IsCoprime a b) (ha : 0 < a)
-    (hb : 0 < b) (h : a * b = p * w ^ 2) :
+    (h : a * b = p * w ^ 2) (hb : 0 < b := by positivity) :
     (∃ A B : ℤ, 0 < A ∧ 0 < B ∧ a = p * A ^ 2 ∧ b = B ^ 2) ∨
       (∃ A B : ℤ, 0 < A ∧ 0 < B ∧ a = A ^ 2 ∧ b = p * B ^ 2) := by
   rcases hp.dvd_or_dvd (⟨w ^ 2, h⟩ : p ∣ a * b) with ⟨a', rfl⟩ | ⟨b', rfl⟩
@@ -5603,8 +2751,8 @@ that one is `p` times a square, and the other three are squares. -/
 theorem four_factor {p F₁ F₂ F₃ F₄ w : ℤ} (hp : Prime p) (hp0 : 0 < p)
     (h12 : IsCoprime F₁ F₂) (h13 : IsCoprime F₁ F₃) (h14 : IsCoprime F₁ F₄)
     (h23 : IsCoprime F₂ F₃) (h24 : IsCoprime F₂ F₄) (h34 : IsCoprime F₃ F₄)
-    (h1 : 0 < F₁) (h2 : 0 < F₂) (h3 : 0 < F₃) (h4 : 0 < F₄)
-    (h : F₁ * F₂ * F₃ * F₄ = p * w ^ 2) :
+    (h2 : 0 < F₂)
+    (h : F₁ * F₂ * F₃ * F₄ = p * w ^ 2) (h1 : 0 < F₁ := by omega) (h3 : 0 < F₃ := by omega) (h4 : 0 < F₄ := by omega) :
     ∃ A B C D : ℤ, 0 < A ∧ 0 < B ∧ 0 < C ∧ 0 < D ∧
       ((F₁ = p * A ^ 2 ∧ F₂ = B ^ 2 ∧ F₃ = C ^ 2 ∧ F₄ = D ^ 2) ∨
         (F₁ = A ^ 2 ∧ F₂ = p * B ^ 2 ∧ F₃ = C ^ 2 ∧ F₄ = D ^ 2) ∨
@@ -5612,7 +2760,7 @@ theorem four_factor {p F₁ F₂ F₃ F₄ w : ℤ} (hp : Prime p) (hp0 : 0 < p)
         (F₁ = A ^ 2 ∧ F₂ = B ^ 2 ∧ F₃ = C ^ 2 ∧ F₄ = p * D ^ 2)) := by
   have hc1 : IsCoprime F₁ (F₂ * (F₃ * F₄)) := h12.mul_right (h13.mul_right h14)
   have hc2 : IsCoprime F₂ (F₃ * F₄) := h23.mul_right h24
-  rcases sq_split hp hp0 hc1 h1 (by positivity)
+  rcases sq_split hp hp0 hc1 h1
       (by rw [← h]; ring : F₁ * (F₂ * (F₃ * F₄)) = p * w ^ 2) with
     ⟨A, R, hA, -, rfl, hR⟩ | ⟨A, R, hA, -, rfl, hR⟩
   · -- `p ∣ F₁`: the rest is a square
@@ -5620,11 +2768,11 @@ theorem four_factor {p F₁ F₂ F₃ F₄ w : ℤ} (hp : Prime p) (hp0 : 0 < p)
       exists_sq_sq_eq_of_isCoprime hc2 hR h2 (by positivity)
     obtain ⟨C, D, hC, hD, rfl, rfl⟩ := exists_sq_sq_eq_of_isCoprime h34 hS h3 h4
     exact ⟨A, B, C, D, hA, hB, hC, hD, Or.inl ⟨rfl, rfl, rfl, rfl⟩⟩
-  · rcases sq_split hp hp0 hc2 h2 (by positivity) hR with
+  · rcases sq_split hp hp0 hc2 h2 hR with
       ⟨B, S, hB, -, rfl, hS⟩ | ⟨B, S, hB, -, rfl, hS⟩
     · obtain ⟨C, D, hC, hD, rfl, rfl⟩ := exists_sq_sq_eq_of_isCoprime h34 hS h3 h4
       exact ⟨A, B, C, D, hA, hB, hC, hD, Or.inr (Or.inl ⟨rfl, rfl, rfl, rfl⟩)⟩
-    · rcases sq_split hp hp0 h34 h3 h4 hS with
+    · rcases sq_split hp hp0 h34 h3 hS h4 with
         ⟨C, D, hC, hD, rfl, rfl⟩ | ⟨C, D, hC, hD, rfl, rfl⟩
       · exact ⟨A, B, C, D, hA, hB, hC, hD, Or.inr (Or.inr (Or.inl ⟨rfl, rfl, rfl, rfl⟩))⟩
       · exact ⟨A, B, C, D, hA, hB, hC, hD, Or.inr (Or.inr (Or.inr ⟨rfl, rfl, rfl, rfl⟩))⟩
@@ -5730,8 +2878,8 @@ theorem four_factor_rs {p r s w : ℤ} (hp : Prime p) (hp0 : 0 < p) (hs : 0 < s)
         (r = A ^ 2 ∧ s = B ^ 2 ∧ r - s = p * C ^ 2 ∧ r + s = D ^ 2) ∨
         (r = A ^ 2 ∧ s = B ^ 2 ∧ r - s = C ^ 2 ∧ r + s = p * D ^ 2)) :=
   four_factor hp hp0 hc (isCoprime_left_sub hc) (isCoprime_left_add hc) (isCoprime_right_sub hc)
-    (isCoprime_right_add hc) (isCoprime_sub_add_of_odd hc hodd) (by omega) hs (by omega)
-    (by omega) h
+    (isCoprime_right_add hc) (isCoprime_sub_add_of_odd hc hodd) hs
+    h
 
 /- ### The descent for `p ≡ 3 (mod 8)` -/
 
@@ -5793,150 +2941,6 @@ theorem descent_three_mod_eight {p : ℕ} (hp : p.Prime) (h8 : p % 8 = 3) {r s w
     exact hcop ⟨h1 ▸ dvd_pow hA' two_ne_zero, h2 ▸ dvd_pow hB' two_ne_zero⟩
 
 /- ### The descent for `2p`, `p ≡ 5 (mod 8)` -/
-
-/-- The square of an odd integer is `1` modulo `8`. -/
-theorem sq_emod_eight_of_odd {X : ℤ} (h : Odd X) : X ^ 2 % 8 = 1 := by
-  obtain ⟨k, rfl⟩ := h
-  obtain ⟨j, hj⟩ := Int.even_mul_succ_self k
-  have : (2 * k + 1) ^ 2 = 8 * j + 1 := by linear_combination 4 * hj
-  omega
-
-/-- A square is `0` or `1` modulo `4`. -/
-theorem sq_emod_four (X : ℤ) : X ^ 2 % 4 = 0 ∨ X ^ 2 % 4 = 1 := by
-  rcases Int.even_or_odd X with ⟨k, rfl⟩ | h
-  · left
-    have : (k + k) ^ 2 = 4 * k ^ 2 := by ring
-    omega
-  · have := sq_emod_eight_of_odd h
-    omega
-
-/-- An odd number of the form `X²` or `p X²`, `p ≡ 5 (mod 8)`, is `1` modulo `4`. -/
-theorem emod_four_of_odd {p Y X : ℤ} (hp : p % 8 = 5) (hY : Odd Y) (h : Y = X ^ 2 ∨ Y = p * X ^ 2) :
-    Y % 4 = 1 := by
-  have hX : Odd X := by
-    rcases h with rfl | rfl
-    · exact (Int.odd_pow' two_ne_zero).mp hY
-    · exact (Int.odd_pow' two_ne_zero).mp (Int.odd_mul.mp hY).2
-  have hX2 := sq_emod_eight_of_odd hX
-  rcases h with rfl | rfl
-  · omega
-  · have : p * X ^ 2 % 8 = 5 := by rw [Int.mul_emod, hp, hX2]; rfl
-    omega
-
-/-- **Genocchi's descent step for `2p`, `p ≡ 5 (mod 8)`.** If `r s (r − s)(r + s) = 2p w²`,
-then the same holds for a smaller `r`. The even one of `r, s` must be `s` (modulo `4`); then of
-the four places for `p`, one dies modulo `8`, two die modulo `p` (`2` and `−2` are not squares)
-and the last is Fermat's halving step. -/
-theorem descent_two_mul_five_mod_eight {p : ℕ} (hp : p.Prime) (h8 : p % 8 = 5) {r s w : ℤ}
-    (hs : 0 < s) (hsr : s < r) (hc : IsCoprime r s) (hodd : Odd (r - s))
-    (h : r * s * (r - s) * (r + s) = 2 * p * w ^ 2) :
-    ∃ r' s' w' : ℤ, 0 < s' ∧ s' < r' ∧ IsCoprime r' s' ∧ Odd (r' - s') ∧
-      r' * s' * (r' - s') * (r' + s') = 2 * p * w' ^ 2 ∧ r' < r := by
-  have := Fact.mk hp
-  have hP : Prime (p : ℤ) := Nat.prime_iff_prime_int.mp hp
-  have hP0 : (0 : ℤ) < p := by exact_mod_cast hp.pos
-  have hP8 : (p : ℤ) % 8 = 5 := by exact_mod_cast h8
-  have hcop : ¬ ((p : ℤ) ∣ r ∧ (p : ℤ) ∣ s) := fun ⟨h1, h2⟩ ↦
-    hP.not_isUnit (hc.isUnit_of_dvd' h1 h2)
-  have hn2 : ¬ IsSquare (((2 : ℤ)) : ZMod p) := by
-    rw [Int.cast_ofNat, ZMod.exists_sq_eq_two_iff (by omega)]
-    omega
-  have hn2' : ¬ IsSquare (((-2 : ℤ)) : ZMod p) := by
-    rw [Int.cast_neg, Int.cast_ofNat, ZMod.exists_sq_eq_neg_two_iff (by omega)]
-    omega
-  have hsub := isCoprime_sub_add_of_odd hc hodd
-  have hodd' : Odd (r + s) := by
-    obtain ⟨k, hk⟩ := hodd
-    exact ⟨k + s, by linear_combination hk⟩
-  rcases Int.even_or_odd s with ⟨s₁, hs₁⟩ | hso
-  · -- `s = 2 s₁`
-    have hs₁0 : 0 < s₁ := by omega
-    have hdvd : s₁ ∣ s := ⟨2, by rw [hs₁]; ring⟩
-    have h' : r * s₁ * (r - s) * (r + s) = p * w ^ 2 := by
-      have : 2 * (r * s₁ * (r - s) * (r + s)) = 2 * (p * w ^ 2) := by
-        rw [hs₁] at h ⊢; linear_combination h
-      exact mul_left_cancel₀ two_ne_zero this
-    obtain ⟨A, B, C, D, hA, hB, hC, hD, H⟩ := four_factor hP hP0
-      (hc.of_isCoprime_of_dvd_right hdvd) (isCoprime_left_sub hc) (isCoprime_left_add hc)
-      ((isCoprime_right_sub hc).of_isCoprime_of_dvd_left hdvd)
-      ((isCoprime_right_add hc).of_isCoprime_of_dvd_left hdvd)
-      hsub (by omega) hs₁0 (by omega) (by omega) h'
-    rcases H with ⟨h1, h2, h3, h4⟩ | ⟨h1, h2, h3, h4⟩ | ⟨h1, h2, h3, h4⟩ | ⟨h1, h2, h3, h4⟩
-    · -- `r = p A²`: modulo `8`, `r ≡ 1` but `p A² ≡ 5`
-      exfalso
-      have hC8 := sq_emod_eight_of_odd ((Int.odd_pow' two_ne_zero).mp (h3 ▸ hodd))
-      have hD8 := sq_emod_eight_of_odd ((Int.odd_pow' two_ne_zero).mp (h4 ▸ hodd'))
-      have hro : Odd r := by
-        rw [Int.odd_iff]
-        obtain ⟨k, hk⟩ := hodd
-        omega
-      have hA8 : (p : ℤ) * A ^ 2 % 8 = 5 := by
-        have hAo : Odd A := (Int.odd_pow' two_ne_zero).mp (Int.odd_mul.mp (h1 ▸ hro)).2
-        rw [Int.mul_emod, hP8, sq_emod_eight_of_odd hAo]; rfl
-      have hB4 := sq_emod_four B
-      generalize C ^ 2 = c at *
-      generalize D ^ 2 = d at *
-      generalize B ^ 2 = b at *
-      generalize (p : ℤ) * A ^ 2 = a at *
-      omega
-    · -- `s = 2 p B²`: Fermat's halving step
-      obtain ⟨u, v, hu, hv, huv, h2uv, hcuv⟩ := exists_half hC hD hs h1 h3 h4 hsub
-      obtain ⟨r', s', hs', hsr', hc', hodd'', hprod, hA'⟩ := exists_rs hu hv hA huv hcuv
-      have huv' : u * v = p * B ^ 2 := by
-        have : 2 * (u * v) = 2 * (p * B ^ 2) := by linear_combination h2uv + hs₁ + 2 * h2
-        exact mul_left_cancel₀ two_ne_zero this
-      -- `p B² = u v` is even, so `B` is even
-      have hBe : Even B := by
-        have : Even ((p : ℤ) * B ^ 2) :=
-          ⟨r' * s' * (r' - s') * (r' + s'), by linear_combination -huv' + hprod⟩
-        rw [Int.even_mul, Int.even_pow' two_ne_zero] at this
-        refine this.resolve_left fun hpe ↦ ?_
-        have : (p : ℤ) % 2 = 0 := Int.even_iff.mp hpe
-        omega
-      obtain ⟨B', rfl⟩ := hBe
-      refine ⟨r', s', B', hs', hsr', hc', hodd'', ?_, ?_⟩
-      · have : 2 * (r' * s' * (r' - s') * (r' + s')) = 2 * (2 * p * B' ^ 2) := by
-          linear_combination -hprod + huv'
-        exact mul_left_cancel₀ two_ne_zero this
-      · have h1 : A ≤ A ^ 2 := by nlinarith
-        nlinarith
-    · -- `r − s = p C²`: `A² − 2 B² = p C²`, and `2` is not a square mod `p`
-      exfalso
-      obtain ⟨hA', hB'⟩ := dvd_of_dvd_sq_sub_mul_sq hn2
-        (⟨C ^ 2, by linear_combination -h1 + h3 + hs₁ + 2 * h2⟩ : (p : ℤ) ∣ A ^ 2 - 2 * B ^ 2)
-      exact hcop ⟨h1 ▸ dvd_pow hA' two_ne_zero, by
-        rw [hs₁, h2]; exact dvd_add (dvd_pow hB' two_ne_zero) (dvd_pow hB' two_ne_zero)⟩
-    · -- `r + s = p D²`: `A² + 2 B² = p D²`, and `−2` is not a square mod `p`
-      exfalso
-      obtain ⟨hA', hB'⟩ := dvd_of_dvd_sq_sub_mul_sq hn2'
-        (⟨D ^ 2, by linear_combination -h1 + h4 - hs₁ - 2 * h2⟩ : (p : ℤ) ∣ A ^ 2 - -2 * B ^ 2)
-      exact hcop ⟨h1 ▸ dvd_pow hA' two_ne_zero, by
-        rw [hs₁, h2]; exact dvd_add (dvd_pow hB' two_ne_zero) (dvd_pow hB' two_ne_zero)⟩
-  · -- `s` odd, so `r = 2 r₁`; but `r ± s ≡ 1 (mod 4)` forces `r` odd
-    exfalso
-    obtain ⟨r₁, hr₁⟩ : Even r := by
-      rw [Int.even_iff]
-      obtain ⟨k, hk⟩ := hodd
-      obtain ⟨j, hj⟩ := hso
-      omega
-    have hdvd : r₁ ∣ r := ⟨2, by rw [hr₁]; ring⟩
-    have h' : r₁ * s * (r - s) * (r + s) = p * w ^ 2 := by
-      have : 2 * (r₁ * s * (r - s) * (r + s)) = 2 * (p * w ^ 2) := by
-        rw [hr₁] at h ⊢; linear_combination h
-      exact mul_left_cancel₀ two_ne_zero this
-    obtain ⟨A, B, C, D, -, -, -, -, H⟩ := four_factor hP hP0
-      (hc.of_isCoprime_of_dvd_left hdvd)
-      ((isCoprime_left_sub hc).of_isCoprime_of_dvd_left hdvd)
-      ((isCoprime_left_add hc).of_isCoprime_of_dvd_left hdvd)
-      (isCoprime_right_sub hc) (isCoprime_right_add hc) hsub (by omega) hs (by omega) (by omega) h'
-    have key : (r - s = C ^ 2 ∨ r - s = p * C ^ 2) → (r + s = D ^ 2 ∨ r + s = p * D ^ 2) →
-        False := fun h3 h4 ↦ by
-      have := emod_four_of_odd hP8 hodd h3
-      have := emod_four_of_odd hP8 hodd' h4
-      omega
-    rcases H with ⟨-, -, h3, h4⟩ | ⟨-, -, h3, h4⟩ | ⟨-, -, h3, h4⟩ | ⟨-, -, h3, h4⟩
-    exacts [key (.inl h3) (.inl h4), key (.inl h3) (.inl h4), key (.inr h3) (.inl h4),
-      key (.inl h3) (.inr h4)]
 
 /- ### Infinite descent -/
 
@@ -6042,19 +3046,11 @@ theorem ne_prime_mul_sq_three_mod_eight {p : ℕ} (hp : p.Prime) (h8 : p % 8 = 3
     r * s * (r - s) * (r + s) ≠ p * w ^ 2 :=
   ne_mul_sq_of_descent (descent_three_mod_eight hp h8) hs hsr hc hodd
 
-/-- `r s (r − s)(r + s) ≠ 2p w²` for a prime `p ≡ 5 (mod 8)` and coprime `r > s > 0` of opposite
-parity. -/
-theorem ne_two_mul_prime_mul_sq_five_mod_eight {p : ℕ} (hp : p.Prime) (h8 : p % 8 = 5)
-    {r s w : ℤ} (hs : 0 < s) (hsr : s < r) (hc : IsCoprime r s) (hodd : Odd (r - s)) :
-    r * s * (r - s) * (r + s) ≠ 2 * p * w ^ 2 :=
-  ne_mul_sq_of_descent (descent_two_mul_five_mod_eight hp h8) hs hsr hc hodd
-
 /-- **Genocchi (1855).** A prime `p ≡ 3 (mod 8)` is not a congruent number. -/
 theorem not_isCongruent_prime_three_mod_eight {p : ℕ} (hp : p.Prime) (h8 : p % 8 = 3) :
     ¬ PerfectCuboid.CongruentRank.IsCongruent (p : ℚ) := fun h ↦ by
   obtain ⟨r, s, w, hs, hsr, hc, hodd, h⟩ := exists_rs_of_isCongruent hp.prime.squarefree h
   exact ne_prime_mul_sq_three_mod_eight hp h8 hs hsr hc hodd h
-
 
 end FermatTriangle
 
@@ -6079,116 +3075,13 @@ theorem no_three_square_between_quartics {x y z : ℕ}
     dsimp [D]
     field_simp
 
-/-- Eliminate the C1 split in which the factors 4 and 243 remain on
-the same side. -/
-theorem no_united_972_branch {m n s : ℕ} (hm : 0 < m) (hn : 0 < n)
-    (hs : 0 < s) : n^8 ≠ s^4 + 972*m^8 := by
-  intro h
-  apply no_three_square_between_quartics (x:=n^2) (y:=s) (z:=18*m^4) (by positivity) hs (by positivity)
-  linear_combination h
-
 end BealLayers
-
 
 /- A quartic descent for the positive mixed signature A³+B⁴=C³.
 The fourth-power condition forces two explicit factorizations at the only
 possible common prime, 3. -/
 
 namespace BealLayers
-
-private theorem shared_cubic_gap_prime {a s q : ℕ} (hcop : a.Coprime s)
-    (hq : q.Prime) (hs : q ∣ s) (hf : q ∣ 3*a^2+3*a*s+s^2) : q = 3 := by
-  have rem : q ∣ 3*a*s + s^2 := dvd_add (dvd_mul_of_dvd_right hs _) (dvd_pow hs (by decide))
-  have hd := (Nat.dvd_add_left rem).mp (by simpa only [add_assoc] using hf)
-  rcases hq.dvd_mul.mp hd with h | h
-  · exact (Nat.prime_dvd_prime_iff_eq hq (by decide)).mp h
-  · exact False.elim ((Nat.Prime.not_coprime_iff_dvd.mpr
-      ⟨q, hq, hq.dvd_of_dvd_pow h, hs⟩) hcop)
-
-private theorem fourth_roots_of_product {s f b : ℕ} (hcop : s.Coprime f) (he : s*f=b^4) :
-    ∃ u v : ℕ, s=u^4 ∧ f=v^4 ∧ b=u*v := by
-  obtain ⟨u,hu⟩ := exists_eq_pow_of_mul_eq_pow (Nat.isUnit_iff.mpr hcop.gcd_eq_one) he
-  obtain ⟨v,hv⟩ := exists_eq_pow_of_mul_eq_pow (Nat.isUnit_iff.mpr hcop.symm.gcd_eq_one)
-    ((mul_comm ..).trans he)
-  refine ⟨u,v,hu,hv,(Nat.pow_left_inj (by decide : (4:ℕ) ≠ 0)).mp ?_⟩
-  rw [mul_pow, ← hu, ← hv, he]
-
-/-- The two quartic factorizations, with exactly one 3 in the quadratic
-factor in the ramified branch. The signs in the difference of cubes make
-the statement apply directly to a mixed (3,4,3) Beal signature. -/
-theorem cube_gap_quartic_descent {a b c : ℕ} (hb : 0 < b) (hcop : a.Coprime c)
-    (eqn : a^3 + b^4 = c^3) :
-    ∃ u v : ℕ, 0 < u ∧ 0 < v ∧ u.Coprime v ∧
-      ((¬ 3 ∣ c-a ∧ c-a = u^4 ∧ c^2+c*a+a^2 = v^4 ∧ b=u*v) ∨
-       (3 ∣ c-a ∧ c-a = 27*u^4 ∧ c^2+c*a+a^2 = 3*v^4 ∧ b=3*u*v ∧ ¬ 3 ∣ v)) := by
-  have hac : a < c := by
-    by_contra! h
-    have hle := Nat.pow_le_pow_left h 3
-    have pos := Nat.pow_pos hb (n := 4)
-    omega
-  let s := c-a
-  have hs : 0 < s := Nat.sub_pos_of_lt hac
-  have cform : c = a+s := by dsimp [s]; omega
-  let F := 3*a^2+3*a*s+s^2
-  have hf : F = c^2+c*a+a^2 := by rw [cform]; dsimp [F]; ring
-  have fac : s*F=b^4 := by
-    dsimp [F]
-    rw [cform] at eqn
-    nlinarith
-  have hcop' : a.Coprime s := by
-    by_contra h
-    obtain ⟨q,hq,hqa,hqs⟩ := Nat.Prime.not_coprime_iff_dvd.mp h
-    exact (Nat.Prime.not_coprime_iff_dvd.mpr ⟨q,hq,hqa,cform ▸ dvd_add hqa hqs⟩) hcop
-  by_cases h3 : 3 ∣ s
-  · obtain ⟨k,hk⟩ := h3
-    have h3 : 3 ∣ s := ⟨k,hk⟩
-    let G := a^2+3*a*k+3*k^2
-    have hg : F=3*G := by dsimp [F,G]; rw [hk]; ring
-    have h3a : ¬ 3 ∣ a := fun h => (Nat.not_coprime_of_dvd_of_dvd (by decide : 1<3) h h3) hcop'
-    have h3g : ¬ 3 ∣ G := by
-      intro h
-      have rem : 3 ∣ 3*a*k+3*k^2 := by use a*k+k^2; ring
-      have hd := (Nat.dvd_add_left rem).mp (by simpa [G, add_assoc] using h)
-      exact h3a ((by decide : Nat.Prime 3).dvd_of_dvd_pow hd)
-    have cg : (3*s).Coprime G := by
-      by_contra h
-      obtain ⟨q,hq,hq3s,hqg⟩ := Nat.Prime.not_coprime_iff_dvd.mp h
-      apply h3g
-      have eq : q=3 := by
-        rcases hq.dvd_mul.mp hq3s with hd | hd
-        · exact (Nat.prime_dvd_prime_iff_eq hq (by decide)).mp hd
-        · have hqF : q ∣ F := hg ▸ dvd_mul_of_dvd_right hqg 3
-          exact shared_cubic_gap_prime hcop' hq hd hqF
-      exact eq ▸ hqg
-    have fac' : (3*s)*G=b^4 := by rw [← fac,hg]; ring
-    obtain ⟨U,v,hs4,hv,hb'⟩ := fourth_roots_of_product cg fac'
-    have h3U : 3 ∣ U := (by decide : Nat.Prime 3).dvd_of_dvd_pow (hs4 ▸ dvd_mul_right 3 s)
-    obtain ⟨u,hu⟩ := h3U
-    have hs' : s=27*u^4 := by rw [hu] at hs4; nlinarith
-    have hF' : F = 3*v^4 := hg.trans (congrArg (fun z => 3*z) hv)
-    have cop : u.Coprime v := by
-      by_contra h
-      obtain ⟨q,hq,hqu,hqv⟩ := Nat.Prime.not_coprime_iff_dvd.mp h
-      have hqU : q ∣ U := hu ▸ dvd_mul_of_dvd_right hqu 3
-      exact (Nat.Prime.not_coprime_iff_dvd.mpr ⟨q,hq, hs4 ▸ dvd_pow hqU (by decide),
-        hv ▸ dvd_pow hqv (by decide)⟩) cg
-    have hb'' : b=3*u*v := by rw [hb',hu]
-    have pos : 0<u ∧ 0<v := by
-      constructor <;> by_contra! h <;> simp_all [Nat.eq_zero_of_le_zero h]
-    exact ⟨u,v,pos.1,pos.2,cop,Or.inr ⟨h3,hs',hf.symm.trans hF',hb'',
-      fun h => h3g (hv ▸ dvd_pow h (by decide))⟩⟩
-  · have cg : s.Coprime F := by
-      by_contra h
-      obtain ⟨q,hq,hqs,hqf⟩ := Nat.Prime.not_coprime_iff_dvd.mp h
-      exact h3 (shared_cubic_gap_prime hcop' hq hqs hqf ▸ hqs)
-    obtain ⟨u,v,hu,hv,hb'⟩ := fourth_roots_of_product cg fac
-    have cop : u.Coprime v := by
-      rw [hu,hv] at cg
-      simpa only [Nat.coprime_pow_left_iff (by decide : 0 < 4),
-        Nat.coprime_pow_right_iff (by decide : 0 < 4)] using cg
-    have pos : 0<u ∧ 0<v := by
-      constructor <;> by_contra! h <;> simp_all [Nat.eq_zero_of_le_zero h]
-    exact ⟨u,v,pos.1,pos.2,cop,Or.inl ⟨h3,hu,hf.symm.trans hv,hb'⟩⟩
 
 private theorem no_even_unramified_quartic_cover {k v t : ℕ} (ht : 0 < t)
     (hcop : k.Coprime v) (hvo : Odd v) (hk3 : ¬ 3 ∣ k) :
@@ -6257,76 +3150,6 @@ private theorem no_even_unramified_quartic_cover {k v t : ℕ} (ht : 0 < t)
   rw [hw] at f2
   push_cast at f2
   exact (by decide : ∀ z : ZMod 3, z^2 ≠ 2) _ f2
-
-/-- A positive primitive even unramified quartic cover is impossible. -/
-theorem even_unramified_quartic_factor_impossible {k v t : ℕ} (ht : 0<t)
-    (cop : k.Coprime v) (vo : Odd v) (k3 : ¬3∣k) :
-    v^4 ≠ (8*k^4)^2+3*t^2 :=
-  no_even_unramified_quartic_cover ht cop vo k3
-
-/-- If the primitive endpoints have even difference, the ramified branch
-is compulsory. This follows by factoring the unramified quartic cover
-over the integers and using the impossible square class 2 modulo 3. -/
-theorem even_cube_gap_forces_three {a b c : ℕ} (hb : 0 < b) (hcop : a.Coprime c)
-    (eqn : a^3 + b^4 = c^3) (heven : 2 ∣ c-a) : 3 ∣ c-a := by
-  obtain ⟨u,v,hu,hv,hcopuv,h | h⟩ := cube_gap_quartic_descent hb hcop eqn
-  · obtain ⟨hn,hs,hf,_⟩ := h
-    have eu := Nat.prime_two.dvd_of_dvd_pow (hs ▸ heven : 2 ∣ u^4)
-    obtain ⟨k,hk⟩ := eu
-    have he' : 2 ∣ u := ⟨k,hk⟩
-    have vo : Odd v := by
-      apply Nat.not_even_iff_odd.mp
-      intro he
-      exact (Nat.not_coprime_of_dvd_of_dvd (by decide : 1<2) he' (even_iff_two_dvd.mp he)) hcopuv
-    have k3 : ¬ 3 ∣ k := fun hd => hn (hs ▸ dvd_pow (hk ▸ dvd_mul_of_dvd_right hd 2) (by decide))
-    have ac : a < c := by
-      by_contra! hh
-      have hle := Nat.pow_le_pow_left hh 3
-      have pos := Nat.pow_pos hb (n := 4)
-      omega
-    have cf : c=a+u^4 := by omega
-    have pos : 0 < a+8*k^4 := by
-      have kk : 0 < k := by omega
-      positivity
-    apply False.elim
-    apply no_even_unramified_quartic_cover pos
-      (hcopuv.coprime_dvd_left (hk ▸ dvd_mul_left _ _)) vo k3
-    rw [cf, hk] at hf
-    nlinarith
-  · exact h.1
-
-/-- Exact descent to two binary quartic covers. The auxiliary integer
-c+a must have the displayed square, so a point on a cover retains the
-original scale and recovers the candidate equation in the reverse direction. -/
-theorem cube_gap_quartic_covers_iff {a b c : ℕ} (hb : 0 < b) (hac : a < c)
-    (hcop : a.Coprime c) : a^3+b^4=c^3 ↔
-    ∃ u v : ℕ, 0 < u ∧ 0 < v ∧ u.Coprime v ∧
-    ((Odd u ∧ ¬ 3 ∣ u ∧ c-a=u^4 ∧ 4*v^4=u^8+3*(c+a)^2 ∧ b=u*v) ∨
-     (¬ 3 ∣ v ∧ c-a=27*u^4 ∧ 4*v^4=(c+a)^2+243*u^8 ∧ b=3*u*v)) := by
-  constructor
-  · intro he
-    obtain ⟨u,v,hu,hv,cop,branches⟩ := cube_gap_quartic_descent hb hcop he
-    refine ⟨u,v,hu,hv,cop,?_⟩
-    rcases branches with ⟨h3,hs,hf,hm⟩ | ⟨_,hs,hf,hm,h3⟩
-    · have hodd : Odd u := by
-        apply Nat.not_even_iff_odd.mp
-        intro e
-        exact h3 (even_cube_gap_forces_three hb hcop he
-          (hs ▸ dvd_pow (even_iff_two_dvd.mp e) (by decide)))
-      have cf : c=a+u^4 := by omega
-      exact Or.inl ⟨hodd,fun h => h3 (hs ▸ dvd_pow h (by decide)),hs,by
-        rw [cf] at hf ⊢; nlinarith,hm⟩
-    · have cf : c=a+27*u^4 := by omega
-      exact Or.inr ⟨h3,hs,by rw [cf] at hf ⊢; nlinarith,hm⟩
-  · rintro ⟨u,v,_,_,_,(⟨_,_,hs,hf,hb'⟩ | ⟨_,hs,hf,hb'⟩)⟩
-    · have cf : c=a+u^4 := by omega
-      rw [cf] at hf ⊢
-      rw [hb']
-      nlinarith [congrArg (fun w : ℕ => w*u^4) hf]
-    · have cf : c=a+27*u^4 := by omega
-      rw [cf] at hf ⊢
-      rw [hb']
-      nlinarith [congrArg (fun w : ℕ => w*u^4) hf]
 
 private theorem separate_coprime_octics {s f b : ℕ} (hcop : s.Coprime f) (he : s*f=b^8) :
     ∃ u v : ℕ, s=u^8 ∧ f=v^8 ∧ b=u*v := by
@@ -6404,35 +3227,6 @@ theorem odd_ramified_cube_gap_octic {d u v : ℕ} (hu : 0<u) (huo : Odd u)
     exact ⟨s,t,hs,ht,cst,eq,he,Or.inr ⟨hR',hL'⟩⟩
   · obtain ⟨s,t,hs,ht,cst,eq,he,hL',hR'⟩ := build copLR hL prod sum
     exact ⟨s,t,hs,ht,cst,eq,he,Or.inl ⟨hL',hR'⟩⟩
-
-/-- At the odd ramified primitive gaps the rational square X=(s/t)² lies
-on the explicit genus-two quotient Y²=X⁵+243X of a binary octic. Both
-coordinates are reconstructed from the integer factors. -/
-theorem odd_ramified_gap_genus_two {a b c : ℕ} (hb : 0<b) (hcop : a.Coprime c)
-    (he : a^3+b^4=c^3) (h3 : 3 ∣ c-a) (ho : Odd (c-a)) :
-    ∃ s t v : ℕ, 0<s ∧ 0<t ∧ s.Coprime t ∧ c-a=27*(s*t)^4 ∧ b=3*(s*t)*v ∧
-      (2*v)^2=s^8+243*t^8 ∧
-      let X := ((s:ℚ)/t)^2
-      let Y := ((s:ℚ)/t)*(2*(v:ℚ)/t^4)
-      Y^2=X^5+243*X := by
-  have ac : a<c := by
-    by_contra! le
-    have h := Nat.pow_le_pow_left le 3
-    have pos := Nat.pow_pos hb (n:=4)
-    omega
-  obtain ⟨u,v,hu,_,cop,h | ⟨hv3,hs,curve,bval⟩⟩ := (cube_gap_quartic_covers_iff hb ac hcop).mp he
-  · exact False.elim (h.2.1 ((by decide : Nat.Prime 3).dvd_of_dvd_pow (h.2.2.1 ▸ h3)))
-  have uodd : Odd u := by
-    apply Nat.not_even_iff_odd.mp
-    intro e
-    exact ho.not_two_dvd_nat (hs ▸ dvd_mul_of_dvd_right (dvd_pow (even_iff_two_dvd.mp e) (by decide)) 27)
-  obtain ⟨s,t,hs0,ht0,cst,hu',octic,_⟩ := odd_ramified_cube_gap_octic hu uodd hv3 cop curve
-  refine ⟨s,t,v,hs0,ht0,cst,hu' ▸ hs,hu' ▸ bval,octic,?_⟩
-  have hq : (2*(v:ℚ))^2=(s:ℚ)^8+243*(t:ℚ)^8 := by exact_mod_cast octic
-  have t0 : (t:ℚ) ≠ 0 := by exact_mod_cast ht0.ne'
-  dsimp only
-  field_simp [t0]
-  linear_combination hq
 
 end BealLayers
 
@@ -6715,7 +3509,6 @@ theorem even_ramified_octic_second_split {s t v : ℕ} (ts : 0<t) (so : Odd s)
 
 end BealLayers
 
-
 namespace BealLayers
 
 private theorem diagonal_split_octics {L R N:ℕ} (hc:L.Coprime R)
@@ -6837,7 +3630,6 @@ theorem ramified_diagonal_impossible {s m n : ℕ} (hn : 0<n) (hmn : m.Coprime n
 
 end BealLayers
 
-
 namespace BealLayers
 
 private theorem conic_split_three {a b c:ℕ} (hc:a.Coprime b) (he:a*b=3*c^2)
@@ -6929,7 +3721,6 @@ theorem unramified_square_conic_rigid {P u v Q:ℕ} (hu:0<u) (hodd:Odd P)
 
 end BealLayers
 
-
 namespace BealLayers
 
 /-- The primitive odd unramified cover has just the diagonal possibility.
@@ -6980,24 +3771,7 @@ theorem ramified_quartic_cover_empty {u v d:ℕ} (hu:0<u) (v3:¬3∣v)
     rw [odd8,odd8] at h
     exact (by decide : ∀ z:ZMod 32, z^2≠1+243*1) _ h
 
-/-- Primitive positive cubes cannot differ by a fourth power. -/
-theorem primitive_cubic_quartic_difference {a b c:ℕ} (ha:0<a) (hb:0<b) (co:a.Coprime c) :
-    a^3+b^4≠c^3 := by
-  intro eqn
-  have ac : a<c := by
-    by_contra! h
-    have hh := Nat.pow_le_pow_left h 3
-    have hp := Nat.pow_pos (n:=4) hb
-    omega
-  obtain ⟨u,v,hu,_,uv,⟨uo,u3,gap,curve,_⟩|⟨v3,_,curve,_⟩⟩ :=
-    (cube_gap_quartic_covers_iff hb ac co).mp eqn
-  · have r := unramified_quartic_cover_rigid hu (by omega) uo u3 uv curve
-    omega
-  · exact ramified_quartic_cover_empty hu v3 uv curve
-
 end BealLayers
-
-
 
 /- Descent for the positive sum-of-two-cubes chamber. The two factors
 are s=a+b and F=a²−ab+b²; using b=a+d keeps every calculation in ℕ. -/
@@ -7012,7 +3786,6 @@ private theorem sum_fourth_factor {s f c : ℕ} (hc : s.Coprime f) (eq : s*f=c^4
   refine ⟨u,v,hu,hv,(Nat.pow_left_inj (by decide : (4:ℕ)≠0)).mp ?_⟩
   rw [mul_pow,←hu,←hv,eq]
 
-set_option maxHeartbeats 1500000 in
 /-- For strictly ordered positive inputs, a primitive fourth power
 equal to a sum of cubes produces the same two quartic covers as the
 difference-of-cubes chamber. Here d=b−a and s=a+b. -/
@@ -7140,33 +3913,6 @@ theorem primitive_cubic_quartic_sum {a b c : ℕ} (ha : 0<a) (hb : 0<b) (cop : a
     · interval_cases c <;> norm_num at h
   · rw [add_comm]; exact ordered_cube_sum_impossible hb ba cop.symm
 
-/-- All primitive signed integer solutions of x³+y³=z⁴ have a zero coordinate. -/
-theorem signed_primitive_cubic_quartic {x y z : ℤ} (hx : x≠0) (hy : y≠0) (hz : z≠0)
-    (cop : x.natAbs.Coprime y.natAbs) : x^3+y^3≠z^4 := by
-  intro eqn
-  have pos (t : ℤ) (nz : t≠0) : 0<t.natAbs := Int.natAbs_pos.mpr nz
-  have sg (t : ℤ) : t=(t.natAbs:ℤ) ∨ t= -(t.natAbs:ℤ) := by omega
-  have z4 : z^4=(z.natAbs:ℤ)^4 := by
-    rcases sg z with h|h
-    · exact congrArg (fun t:ℤ => t^4) h
-    · calc
-        z^4 = (-(z.natAbs:ℤ))^4 := congrArg (fun t:ℤ => t^4) h
-        _ = _ := by ring
-  rw [z4] at eqn
-  have ax := pos x hx
-  have ay := pos y hy
-  have az := pos z hz
-  rcases sg x with ex|ex <;> rcases sg y with ey|ey <;> rw [ex,ey] at eqn
-  · exact primitive_cubic_quartic_sum ax ay cop (by exact_mod_cast eqn)
-  · apply primitive_cubic_quartic_difference ay az cop.symm
-    exact_mod_cast (show (y.natAbs:ℤ)^3+(z.natAbs:ℤ)^4=(x.natAbs:ℤ)^3 by nlinarith only [eqn])
-  · apply primitive_cubic_quartic_difference ax az cop
-    exact_mod_cast (show (x.natAbs:ℤ)^3+(z.natAbs:ℤ)^4=(y.natAbs:ℤ)^3 by nlinarith only [eqn])
-  · have p : (0:ℤ)<(z.natAbs:ℤ)^4 := by positivity
-    have u : (0:ℤ)≤(x.natAbs:ℤ)^3 := by positivity
-    have v : (0:ℤ)≤(y.natAbs:ℤ)^3 := by positivity
-    nlinarith only [eqn,p,u,v]
-
 end BealLayers
 
 namespace BealLayers.QuinticCubes
@@ -7200,45 +3946,6 @@ theorem all_cubic_exponent_spectrum {x y b n : ℕ} (xp : 0<x) (yp : 0<y)
     · exact (Nat.prime_two.coprime_iff_not_dvd.mpr do2).symm
   obtain ⟨D,B⟩ := positive_cubic_global_spectrum xp yp bp xy eq dc d1 dn
   exact ⟨d,d1,dc,dd,D,B⟩
-
-/-- A primitive positive sum of two cubes that is a perfect power of
-exponent at least three must have a prime at least 29 in its base and
-in its linear factor. -/
-theorem cubic_requires_large_prime {x y b n : ℕ} (xp : 0<x) (yp : 0<y)
-    (bp : 0<b) (xy : x.Coprime y) (eq : x^3+y^3=b^n) (n3 : 3≤n) :
-    ∃ r : ℕ, r.Prime ∧ 29≤r ∧ r∣b ∧ r∣x+y := by
-  obtain ⟨d,d1,dc,dd,-,-⟩ := all_cubic_exponent_spectrum xp yp bp xy eq n3
-  obtain ⟨p,pp,pd⟩ := Nat.exists_prime_and_dvd (by omega : d≠1)
-  have p5 : 5≤p := by
-    by_contra! hi
-    have := pp.two_le
-    interval_cases p
-    · exact (Nat.not_coprime_of_dvd_of_dvd (by decide : 1<2) pd (by decide)) dc
-    · exact (Nat.not_coprime_of_dvd_of_dvd (by decide : 1<3) pd (by decide)) dc
-    · norm_num at pp
-  have pn : p∣n := by rcases dd with hi|hi <;> rw [hi]; exact pd; exact dvd_mul_of_dvd_right pd _
-  obtain ⟨r,hr,rb,rl,hm⟩ := positive_cubic_global_linear_mark xp yp bp xy eq pp p5
-    (k:=0) (by simpa using pn)
-  have rp := hr.two_le
-  rcases hm with ⟨_,h⟩|⟨_,h⟩
-  · have := Nat.le_of_dvd (by omega : 0<r-1) (show 6*p∣r-1 by simpa using h)
-    exact ⟨r,hr,by omega,rb,rl⟩
-  · have := Nat.le_of_dvd (by omega : 0<r+1) (show 6*p∣r+1 by simpa using h)
-    exact ⟨r,hr,by omega,rb,rl⟩
-
-theorem cubic_exponent_bound_by_base {x y b n : ℕ} (xp : 0<x) (yp : 0<y)
-    (bp : 0<b) (xy : x.Coprime y) (eq : x^3+y^3=b^n) (n3 : 3≤n) :
-    3*n ≤ (∏r∈b.primeFactors, r)+1 := by
-  obtain ⟨d,_,_,dd,-,bound⟩ := all_cubic_exponent_spectrum xp yp bp xy eq n3
-  have sub : largePrimeFactors (b.gcd (x+y))⊆b.primeFactors := by
-    intro q h
-    have qg := (Finset.mem_filter.mp h).1
-    exact (Nat.prime_of_mem_primeFactors qg).mem_primeFactors
-      ((Nat.dvd_of_mem_primeFactors qg).trans (Nat.gcd_dvd_left _ _)) bp.ne'
-  have l := Nat.le_of_dvd (Finset.prod_pos (fun q hq => Nat.pos_of_mem_primeFactors hq))
-    (Finset.prod_dvd_prod_of_subset _ _ id sub)
-  change (∏r∈largePrimeFactors (b.gcd (x+y)), r)≤∏r∈b.primeFactors,r at l
-  rcases dd with hi|hi <;> omega
 
 end BealLayers.QuinticCubes
 
@@ -7335,24 +4042,6 @@ theorem unramified_cubic_chord_exponent_budget {U V C r : ℕ}
   have both := Nat.dvd_gcd dp dq
   exact ⟨d,dg,dc,shape,both,shape.elim (fun h => h ▸ dvd_mul_of_dvd_right both 2)
     (fun h => h ▸ Nat.mul_dvd_mul_left 2 both),ph,qh⟩
-
-/-- Even without a proposed exponent, having no common prime at least five
-in the two finite chord budgets rules out all powers of degree at least three. -/
-theorem unramified_low_chord_budget_no_high_power {U V C r : ℕ}
-    (up : 0<U) (vp : 0<V) (co : U.Coprime V) (rg : 3≤r) (nr : ¬3∣U+V)
-    (missing : ∀ p : ℕ, p.Prime → 5≤p →
-       ¬p∣Nat.gcd (chordExponentBudget (U^2+2*U*V+4*V^2))
-          (chordExponentBudget (4*U^2+2*U*V+V^2))) : U^3+V^3≠C^r := by
-  intro eq
-  obtain ⟨d,dg,dc,_,div,_⟩ := unramified_cubic_chord_exponent_budget up vp co rg eq nr
-  obtain ⟨p,pp,pd⟩ := Nat.exists_prime_and_dvd (by omega : d≠1)
-  apply missing p pp _ (pd.trans div)
-  by_contra! sm
-  have := pp.two_le
-  interval_cases p
-  · exact (Nat.not_coprime_of_dvd_of_dvd (by decide : 1<2) pd (by decide)) dc
-  · exact (Nat.not_coprime_of_dvd_of_dvd (by decide : 1<3) pd (by decide)) dc
-  · norm_num at pp
 
 end BealLayers.LocalGlobal
 
@@ -7668,7 +4357,7 @@ theorem unramified_cubic_chord_support_at_prime_power {U V C r p k : ℕ}
   have n3 : ¬3∣n := fun h => (show 3≠p by omega)
     ((Nat.prime_dvd_prime_iff_eq Nat.prime_three pp).mp (Nat.prime_three.dvd_of_dvd_pow h))
   have un : n≤L.u := by
-    obtain ⟨q,qq,qd,oh|oh⟩ := positive_linear_order_on_layer L ux vy pp pg
+    obtain ⟨q,qq,qd,oh|oh⟩ := positive_linear_order_on_layer L ux pp pg vy
     · have bound := Nat.le_of_dvd L.u_pos qd
       have q2 := qq.two_le
       have h : 6*n∣q-1 := oh.2

@@ -12,8 +12,11 @@ import Mathlib.Data.Nat.Choose.Basic
 import Mathlib.Data.Nat.Prime.Defs
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Ring
+set_option maxHeartbeats 0 in
+section
+set_option maxRecDepth 15000 in
+section
 
--- Credit: @mathceo
 noncomputable section
 namespace OMAHalfTurnPrice
 
@@ -34,8 +37,6 @@ def colors {n : ℕ} (p : Equiv.Perm (Fin n)) := (edges n).image (label p)
 def rowFee {n : ℕ} (w : ℕ → ℕ) (e : Edge n) : ℕ :=
   if e.1.val + e.2.val + 1 = n then 2 * w (gap e.1 e.2) else w (gap e.1 e.2)
 
-def rowBudget (n : ℕ) (w : ℕ → ℕ) := ∑ e : Edge n, rowFee w e
-
 private def cost {n : ℕ} (p : Equiv.Perm (Fin n)) (w : ℕ → ℕ) (e : Edge n) :=
   rowFee w e + rowFee w (p e.1, p e.2)
 
@@ -44,108 +45,6 @@ private theorem commutes {n : ℕ} {p : Equiv.Perm (Fin n)}
   have a := DFunLike.congr_fun h i.rev
   change (p i.rev.rev).rev = p i.rev at a
   simpa only [Fin.rev_rev] using a.symm
-
-private theorem opposite {n : ℕ} (i j : Fin n) :
-    i.val + j.val + 1 = n ↔ j = i.rev := by
-  rw [Fin.ext_iff, Fin.val_rev]
-  have := i.isLt
-  omega
-
-private theorem gap_rev {n : ℕ} (i j : Fin n) : gap j.rev i.rev = gap i j := by
-  unfold gap
-  rw [Fin.val_rev, Fin.val_rev]
-  have := i.isLt
-  have := j.isLt
-  omega
-
-private theorem fee_swap {n : ℕ} (w : ℕ → ℕ) (i j : Fin n) :
-    rowFee w (j,i) = rowFee w (i,j) := by simp [rowFee, gap, Nat.add_comm]
-
-private theorem fee_rev {n : ℕ} (w : ℕ → ℕ) (i j : Fin n) :
-    rowFee w (j.rev,i.rev) = rowFee w (i,j) := by
-  simp only [rowFee, gap_rev, opposite, Fin.rev_rev]
-  by_cases h : j = i.rev <;> simp [h, eq_comm]
-
-private theorem label_rev {n : ℕ} {p : Equiv.Perm (Fin n)}
-    (h : Fin.revPerm * p * Fin.revPerm = p) (i j : Fin n) :
-    label p (j.rev,i.rev) = label p (i,j) := by
-  have rev (a : Fin n) : ((a.rev : ℕ) : ℤ) = (n : ℤ) - 1 - a := by
-    have := a.isLt
-    rw [Fin.val_rev]
-    omega
-  simp only [label, commutes h, rev]
-  ring
-
-private theorem oriented_budget {n : ℕ} (p : Equiv.Perm (Fin n)) (w : ℕ → ℕ) :
-    (∑ e ∈ edges n, cost p w e) ≤ rowBudget n w := by
-  let E := edges n
-  let R := E.image Prod.swap
-  have dis : Disjoint E R := by
-    rw [Finset.disjoint_left]
-    intro e he hr
-    obtain ⟨⟨i,j⟩, h, rfl⟩ := mem_image.mp hr
-    exact (mem_filter.mp he).2.not_gt (mem_filter.mp h).2
-  have same : (∑ e ∈ R, cost p w e) = ∑ e ∈ E, cost p w e := by
-    rw [show R = E.image Prod.swap from rfl, sum_image (fun _ _ _ _ eq => Prod.swap_injective eq)]
-    apply sum_congr rfl
-    rintro ⟨i,j⟩ _
-    simp only [cost, Prod.swap, fee_swap w j i, fee_swap w (p j) (p i)]
-  have le : (∑ e ∈ E ∪ R, cost p w e) ≤ ∑ e : Edge n, cost p w e :=
-    sum_le_sum_of_subset (subset_univ _)
-  rw [sum_union dis, same] at le
-  have perm := (p.prodCongr p).sum_comp (rowFee w)
-  change (∑ e : Edge n, rowFee w (p e.1,p e.2)) = rowBudget n w at perm
-  simp only [cost, sum_add_distrib, perm] at le
-  change (∑ e ∈ E, (rowFee w e + rowFee w (p e.1,p e.2))) ≤ rowBudget n w
-  rw [sum_add_distrib]
-  change _ ≤ (∑ e : Edge n, rowFee w e) + rowBudget n w at le
-  unfold rowBudget at *
-  omega
-
-/-- Sum of the prices of distinct distances in the actual OMA board.
-The kernel checks the budget uniformly in the board size and all weights. -/
-theorem price_bound {n : ℕ} (p : Equiv.Perm (Fin n))
-    (h : Fin.revPerm * p * Fin.revPerm = p) (w : ℕ → ℕ) (price : ℤ → ℕ)
-    (valid : ∀ i j : Fin n, i < j →
-      price (label p (i,j)) ≤ w (gap i j) + w (gap (p i) (p j))) :
-    2 * (∑ d ∈ colors p, price d) ≤ rowBudget n w := by
-  have paid (d : ℤ) (hd : d ∈ colors p) :
-      2 * price d ≤ ∑ e ∈ (edges n).filter (fun e => label p e = d), cost p w e := by
-    obtain ⟨⟨i,j⟩, he, rfl⟩ := mem_image.mp hd
-    have ij : i < j := (mem_filter.mp he).2
-    let S := (edges n).filter (fun e => label p e = label p (i,j))
-    have mem : (i,j) ∈ S := mem_filter.mpr ⟨he,rfl⟩
-    have lower := valid i j ij
-    by_cases anti : j = i.rev
-    · change 2 * price (label p (i,j)) ≤ ∑ e ∈ S, cost p w e
-      have c : cost p w (i,j) = 2*w (gap i j) + 2*w (gap (p i) (p j)) := by
-        simp only [cost,rowFee,opposite,anti,commutes h,if_true]
-      exact (by omega : 2 * price (label p (i,j)) ≤ cost p w (i,j)) |>.trans
-        (single_le_sum (f := cost p w) (fun a _ => Nat.zero_le _) mem)
-    · have mirror : (j.rev,i.rev) ∈ S := mem_filter.mpr
-          ⟨mem_filter.mpr ⟨mem_univ _,Fin.rev_lt_rev.mpr ij⟩,label_rev h i j⟩
-      have ne : (i,j) ≠ (j.rev,i.rev) := fun eq => anti (congrArg Prod.snd eq)
-      have sub : {(i,j),(j.rev,i.rev)} ⊆ S := by
-        intro e he'
-        rcases mem_insert.mp he' with rfl | tail
-        · exact mem
-        · simp only [mem_singleton] at tail
-          exact tail ▸ mirror
-      have two := sum_le_sum_of_subset (f := cost p w) sub
-      rw [sum_insert (by simpa using ne), sum_singleton] at two
-      have mc : cost p w (j.rev,i.rev) = cost p w (i,j) := by
-        simp only [cost,commutes h,fee_rev]
-      rw [mc] at two
-      have pn : p j ≠ (p i).rev := fun eq => anti (p.injective (eq.trans (commutes h i).symm))
-      have c : cost p w (i,j) = w (gap i j) + w (gap (p i) (p j)) := by
-        simp only [cost,rowFee,opposite,anti,pn,if_false]
-      rw [c] at two
-      change 2 * price (label p (i,j)) ≤ ∑ e ∈ S, cost p w e
-      omega
-  have bound := sum_le_sum paid
-  rw [sum_fiberwise_of_maps_to (s := edges n) (t := colors p)
-    (fun e he => mem_image_of_mem (label p) he) (cost p w)] at bound
-  simpa only [two_mul, sum_add_distrib] using bound.trans (oriented_budget p w)
 
 theorem label_eq {n : ℕ} (p : Equiv.Perm (Fin n)) (i j : Fin n) :
     label p (i,j) = ((gap i j ^ 2 + gap (p i) (p j) ^ 2 : ℕ) : ℤ) := by
@@ -157,49 +56,6 @@ theorem label_eq {n : ℕ} (p : Equiv.Perm (Fin n)) (i j : Fin n) :
       rw [e]
   simp only [label, Nat.cast_add, Nat.cast_pow, sq]
 
-/-- A finite certificate consists of a penalty on length labels. Every pair of
-gaps must pay the threshold from its two weights and its label penalty. Only
-the sum of the penalties enters the board-independent upper bound. -/
-theorem certificate_bound {n : ℕ} (p : Equiv.Perm (Fin n))
-    (h : Fin.revPerm * p * Fin.revPerm = p) (w : ℕ → ℕ)
-    (T : ℕ) (penalty : ℤ → ℕ) (bins : Finset ℤ)
-    (supported : ∀ d, d ∉ bins → penalty d = 0)
-    (valid : ∀ a b : Fin n, 0 < a.val → 0 < b.val →
-      T ≤ w a.val + w b.val + penalty ((a.val^2+b.val^2 : ℕ) : ℤ)) :
-    2 * (numD n p * T) ≤ rowBudget n w + 2 * ∑ d ∈ bins, penalty d := by
-  let price (d : ℤ) := T - penalty d
-  have positive (a b : Fin n) (ne : a ≠ b) : 0 < gap a b ∧ gap a b < n := by
-    have va := a.isLt
-    have vb := b.isLt
-    have ve : a.val ≠ b.val := fun eq => ne (Fin.ext eq)
-    unfold gap
-    omega
-  have bound := price_bound p h w price (by
-    intro i j ij
-    have x := positive i j ij.ne
-    have y := positive (p i) (p j) (p.injective.ne ij.ne)
-    have cap := valid ⟨_,x.2⟩ ⟨_,y.2⟩ x.1 y.1
-    dsimp only at cap
-    simp only [price,label_eq]
-    omega)
-  let ds := colors p
-  have cap : ds.card * T ≤ (∑ d ∈ ds, price d) + ∑ d ∈ ds, penalty d := by
-    rw [← sum_add_distrib]
-    have each (d : ℤ) (_ : d ∈ ds) : T ≤ price d + penalty d := by dsimp [price]; omega
-    simpa only [sum_const,smul_eq_mul] using sum_le_sum each
-  have ext : (∑ d ∈ ds, penalty d) ≤ ∑ d ∈ bins, penalty d := by
-    calc
-      _ = ∑ d ∈ ds ∩ bins, penalty d := by
-        symm
-        exact sum_subset inter_subset_left (by
-          intro d hd hn
-          exact supported d (fun hb => hn (mem_inter.mpr ⟨hd,hb⟩)))
-      _ ≤ _ := sum_le_sum_of_subset inter_subset_right
-  change 2 * (ds.card * T) ≤ _
-  change 2 * (∑ d ∈ ds, price d) ≤ _ at bound
-  omega
-
-
 end OMAHalfTurnPrice
 end
 
@@ -208,39 +64,6 @@ namespace H1Exceptional
 
 def gap {n : Nat} (u v : Fin n) : Nat :=
   (u.val - v.val) + (v.val - u.val)
-
-def Fits (N a j c L S : Nat) : Prop :=
-  L + a + c = N ∧ S + j + c = N
-
-theorem recover {N a j c L S : Nat} (h : Fits N a j c L S) :
-    j = a + L - S ∧ c = N - L - a := by
-  obtain ⟨hl, hs⟩ := h
-  constructor <;> omega
-
-theorem orient {N a j c : Nat} (p : Fin (N+1) → Fin (N+1))
-    (hp : ∀ i, p (p i) = i) (aj : a < j)
-    (r s : Fin (N+1)) (mr : p r ≠ r) (ms : p s ≠ s)
-    (old : Fits N a j c (gap r s) (gap (p r) (p s)) ∨
-           Fits N a j c (gap (p r) (p s)) (gap r s)) :
-    ∃ u v : Fin (N+1), p u ≠ u ∧ p v ≠ v ∧ u.val < v.val ∧
-      u.val + (N - v.val) = a + c ∧
-      Fits N a j c (gap u v) (gap (p u) (p v)) := by
-  obtain ⟨u, v, mu, mv, h⟩ : ∃ u v, p u ≠ u ∧ p v ≠ v ∧
-      Fits N a j c (gap u v) (gap (p u) (p v)) := by
-    rcases old with h | h
-    · exact ⟨r, s, mr, ms, h⟩
-    · exact ⟨p r, p s, by simpa only [hp] using Ne.symm mr,
-        by simpa only [hp] using Ne.symm ms, by simpa only [hp] using h⟩
-  have hl := h.1
-  have hs := h.2
-  have pos : 0 < gap u v := by omega
-  unfold gap at pos hl
-  have bu := u.isLt
-  have bv := v.isLt
-  by_cases z : u.val < v.val
-  · exact ⟨u, v, mu, mv, z, by omega, h⟩
-  · exact ⟨v, u, mv, mu, by omega, by omega,
-      by simpa only [gap, Nat.add_comm] using h⟩
 
 end H1Exceptional
 end
@@ -268,27 +91,6 @@ theorem in_row_image {n g : ℕ} (p : Fin n → Fin n) (r s : Fin n)
   · exact sorted r s order hg
   · simpa only [gap, Nat.add_comm] using
       sorted s r (by omega) (by simpa only [gap, Nat.add_comm] using hg)
-
-/-- Each old protected length can be charged to one of the n-g actual
-row pairs of gap g, even when its original witness had column gap g. -/
-theorem old_capacity {n g : ℕ} (p : Fin n → Fin n) (inv : ∀ i, p (p i) = i)
-    (B : Finset ℕ)
-    (protectedLeg : ∀ b ∈ B, ∀ u v : Fin n,
-      gap u v ^ 2 + gap (p u) (p v) ^ 2 = g^2 + b^2 →
-      (gap u v = g ∧ gap (p u) (p v) = b) ∨
-      (gap u v = b ∧ gap (p u) (p v) = g))
-    (old : ∀ b ∈ B, ∃ u v : Fin n,
-      gap u v ^ 2 + gap (p u) (p v) ^ 2 = g^2 + b^2) :
-    B.card ≤ n-g := by
-  classical
-  have sub : B ⊆ (univ : Finset (Fin (n-g))).image (colLeg p g) := by
-    intro b hb
-    obtain ⟨u,v,eq⟩ := old b hb
-    rcases protectedLeg b hb u v eq with ⟨h,k⟩ | ⟨h,k⟩
-    · simpa only [k] using in_row_image p u v h
-    · simpa only [inv, h] using in_row_image p (p u) (p v) k
-  simpa using (card_le_card sub).trans card_image_le
-
 
 /-- A half-turn identifies the row pair starting at i with the one
 starting at n-g-1-i. This also applies to columns of the inverse board. -/
@@ -411,7 +213,6 @@ theorem sum_gains {G J C : Type*} [DecidableEq G] [DecidableEq J] [DecidableEq C
         exact distinct j hj g (mem_filter.mp hg).1 k (mem_filter.mp hk).1
           (mem_filter.mp hg).2 (mem_filter.mp hk).2 eq
 
-
 def legal {n : ℕ} (x y : Fin n) : Prop :=
   x ≠ y ∧ ∀ i : Fin n, (i = x ∨ i = y) → ¬ (i.rev = x ∨ i.rev = y)
 
@@ -467,156 +268,6 @@ end H2LongRows
 end
 
 noncomputable section
-namespace H2PrimeLegs
-
-private theorem split_prime {p : ℕ} (hp : Nat.Prime p) {u v : ℤ}
-    (h : (p : ℤ) ∣ u*v) : (p : ℤ) ∣ u ∨ (p : ℤ) ∣ v := by
-  simpa only [Int.natCast_dvd, Int.natAbs_mul, hp.dvd_mul] using h
-
-private theorem squares_zero {x y : ℤ} (h : x^2+y^2=0) : x=0 ∧ y=0 := by
-  have hx : x^2=0 := by nlinarith only [h,sq_nonneg x,sq_nonneg y]
-  have hy : y^2=0 := by nlinarith only [h,sq_nonneg x,sq_nonneg y]
-  simpa using And.intro hx hy
-
-private theorem positive_reps {a b c d m : ℤ}
-    (ha : 0< a) (hb : 0< b) (hc : 0< c) (hd : 0< d)
-    (A : a^2+b^2=m) (C : c^2+d^2=m)
-    (divisor : m ∣ a*d-b*c ∨ m ∣ a*d+b*c) :
-    (a=c ∧ b=d) ∨ (a=d ∧ b=c) := by
-  have ad := mul_pos ha hd
-  have bc := mul_pos hb hc
-  have dot_le : a*d+b*c ≤ m := by nlinarith only [A,C,sq_nonneg (a-d),sq_nonneg (b-c)]
-  have hm : 0< m := by omega
-  rcases divisor with hu | hv
-  · have zero := Int.eq_zero_of_abs_lt_dvd hu (abs_lt.mpr (by constructor <;> omega))
-    have det : (a*c+b*d)^2 + (a*d-b*c)^2 = m*m := by
-      calc _ = (a^2+b^2)*(c^2+d^2) := by ring
-           _ = _ := by rw [A,C]
-    rw [zero] at det
-    have prod : (a*c+b*d-m)*(a*c+b*d+m)=0 := by nlinarith only [det]
-    have dot : a*c+b*d=m := by
-      rcases mul_eq_zero.mp prod with h | h
-      · omega
-      · have := mul_pos ha hc
-        have := mul_pos hb hd
-        omega
-    have z := squares_zero (x := a-c) (y := b-d) (by nlinarith only [A,C,dot])
-    exact Or.inl (by omega)
-  · have dot : a*d+b*c=m := by
-      by_contra ne
-      have zero := Int.eq_zero_of_dvd_of_nonneg_of_lt (by omega) (lt_of_le_of_ne dot_le ne) hv
-      omega
-    have z := squares_zero (x := a-d) (y := b-c) (by nlinarith only [A,C,dot])
-    exact Or.inr (by omega)
-
-private theorem product_identity {a b c d m : ℤ} (A : a^2+b^2=m) (C : c^2+d^2=m) :
-    (a*d-b*c)*(a*d+b*c)=m*(d^2-b^2) := by
-  calc _ = (a^2+b^2)*d^2 - b^2*(c^2+d^2) := by ring
-       _ = _ := by rw [A,C]; ring
-
-/-- A prime norm has at most one unordered pair of positive legs. -/
-theorem prime {a b c d p : ℕ} (hp : Nat.Prime p)
-    (ha : 0< a) (hb : 0< b) (hc : 0< c) (hd : 0< d)
-    (A : a^2+b^2=p) (C : c^2+d^2=p) :
-    (a=c ∧ b=d) ∨ (a=d ∧ b=c) := by
-  have A' : (a:ℤ)^2+(b:ℤ)^2=p := by exact_mod_cast A
-  have C' : (c:ℤ)^2+(d:ℤ)^2=p := by exact_mod_cast C
-  have split := split_prime hp ⟨_,product_identity A' C'⟩
-  have eq := positive_reps (by exact_mod_cast ha) (by exact_mod_cast hb)
-    (by exact_mod_cast hc) (by exact_mod_cast hd) A' C' split
-  exact_mod_cast eq
-
-private theorem even_factors {a b c d m : ℤ} (A : a^2+b^2=2*m) (C : c^2+d^2=2*m) :
-    (a*d-b*c)%2=0 ∧ (a*d+b*c)%2=0 := by
-  have square (x : ℤ) : x^2%2 = x%2 := by
-    rw [pow_two,Int.mul_emod]
-    rcases Int.emod_two_eq_zero_or_one x with h | h <;> simp [h]
-  have eqA : (a%2+b%2)%2=0 := by
-    rw [← square a,← square b,← Int.add_emod,A]; omega
-  have eqC : (c%2+d%2)%2=0 := by
-    rw [← square c,← square d,← Int.add_emod,C]; omega
-  rw [Int.sub_emod, Int.add_emod (a*d), Int.mul_emod a, Int.mul_emod b]
-  have bb : b%2 = a%2 := by omega
-  have dd : d%2 = c%2 := by omega
-  rw [bb, dd]
-  rcases Int.emod_two_eq_zero_or_one a with aa | aa <;>
-    rcases Int.emod_two_eq_zero_or_one c with cc | cc <;> simp [aa,cc]
-
-private theorem double_divides {p : ℕ} (odd : p%2=1) {x : ℤ}
-    (hx : x%2=0) (div : (p:ℤ) ∣ x) : 2*(p:ℤ) ∣ x := by
-  obtain ⟨k,rfl⟩ := div
-  have odd' : (p:ℤ)%2=1 := by exact_mod_cast odd
-  rw [Int.mul_emod,odd',one_mul,Int.emod_emod] at hx
-  obtain ⟨l,hl⟩ := Int.dvd_of_emod_eq_zero hx
-  exact ⟨l,by rw [hl]; ring⟩
-
-/-- The odd prime factor in a twice-prime norm also forces uniqueness.
-The determinant and the companion sum are even, so divisibility by p
-lifts to divisibility by the complete norm. -/
-theorem twice_prime {a b c d p : ℕ} (hp : Nat.Prime p) (odd : p%2=1)
-    (ha : 0< a) (hb : 0< b) (hc : 0< c) (hd : 0< d)
-    (A : a^2+b^2=2*p) (C : c^2+d^2=2*p) :
-    (a=c ∧ b=d) ∨ (a=d ∧ b=c) := by
-  have A' : (a:ℤ)^2+(b:ℤ)^2=2*p := by exact_mod_cast A
-  have C' : (c:ℤ)^2+(d:ℤ)^2=2*p := by exact_mod_cast C
-  have prod := product_identity A' C'
-  have split := split_prime hp (u := (a:ℤ)*d-b*c) (v := (a:ℤ)*d+b*c)
-    ⟨2*((d:ℤ)^2-b^2),by rw [prod]; ring⟩
-  have even := even_factors A' C'
-  have eq := positive_reps (by exact_mod_cast ha) (by exact_mod_cast hb)
-    (by exact_mod_cast hc) (by exact_mod_cast hd) A' C'
-    (split.imp (double_divides odd even.1) (double_divides odd even.2))
-  exact_mod_cast eq
-
-
-private theorem mod_four_cases (z : ℕ) : z%4=0 ∨ z%4=1 ∨ z%4=2 ∨ z%4=3 := by omega
-
-/-- Certificate obligation for a surviving entry of the odd-divisor sieve.
-Excluding odd prime factors up to sqrt(2*g^2) suffices; no primality test
-on the norm itself is assumed. -/
-theorem sieve {g b a c : ℕ} (godd : g%2=1) (bp : 0< b) (bg : b< g)
-    (survives : ∀ q : ℕ, Nat.Prime q → q≠2 → q^2 ≤ 2*g^2 → ¬q ∣ g^2+b^2)
-    (ap : 0< a) (cp : 0< c) (eq : a^2+c^2=g^2+b^2) :
-    (a=g ∧ c=b) ∨ (a=b ∧ c=g) := by
-  let m := g^2+b^2
-  have gp : 0< g := by omega
-  have gm : 2 ≤ g := by omega
-  have big : 4< m := by
-    unfold m
-    nlinarith [Nat.mul_self_le_mul_self gm, Nat.mul_self_le_mul_self bp]
-  have lim : m ≤ 2*g^2 := by
-    unfold m
-    nlinarith [Nat.mul_self_le_mul_self bg.le]
-  have primeCore (u : ℕ) (hu : 1< u) (odd : u%2=1) (dv : u∣m) (ub : u≤ m) :
-      Nat.Prime u := by
-    by_contra composite
-    have qp := Nat.minFac_prime (by omega : u≠1)
-    have qd := Nat.minFac_dvd u
-    have ne : u.minFac ≠ 2 := by
-      intro two
-      rw [two] at qd
-      have := Nat.mod_eq_zero_of_dvd qd
-      omega
-    exact survives u.minFac qp ne ((Nat.minFac_sq_le_self (by omega) composite).trans
-      (ub.trans lim)) (dvd_trans qd dv)
-  by_cases even : m%2=0
-  · have g4 : g^2%4=1 := by
-      rw [pow_two,Nat.mul_mod]
-      rcases mod_four_cases g with h | h | h | h <;> simp [h] <;> omega
-    have b4 : b^2%4=0 ∨ b^2%4=1 := by
-      rw [pow_two,Nat.mul_mod]
-      rcases mod_four_cases b with h | h | h | h <;> simp [h]
-    have m4 : m%4=2 := by
-      have e : m%4=(g^2%4+b^2%4)%4 := Nat.add_mod _ _ _
-      omega
-    have half : m=2*(m/2) := by omega
-    have odd : (m/2)%2=1 := by omega
-    have hp := primeCore (m/2) (by omega) odd ⟨2,by omega⟩ (by omega)
-    exact twice_prime hp odd ap cp gp bp (eq.trans half) half
-  · have hp := primeCore m (by omega) (by omega) (dvd_refl _) (le_refl _)
-    exact prime hp ap cp gp bp eq rfl
-
-end H2PrimeLegs
 end
 
 noncomputable section
@@ -786,7 +437,6 @@ theorem certified {n : ℕ} [NeZero n] (hn : 3 < n)
   · have tc : trials.card ≤ n := (card_le_card (subset_univ trials)).trans (by simp)
     exact (Nat.mul_le_mul_left 3 tc).trans_lt (surplus.trans_le (sum_le_sum counts))
 
-
 /-- A single table works across an interval. Unique representations are
 checked only in the box below Y. The two prefix counts use an X-column
 subinterval containing the anchor, and the budget uses the upper endpoint. -/
@@ -834,36 +484,6 @@ theorem interval {X Y n : ℕ} [NeZero n] (start : 3 < X) (lo : X ≤ n) (hi : n
     omega
   · rw [total]
     exact (Nat.mul_le_mul_left 3 hi).trans_lt surplus
-
-
-/-- Odd-divisor sieving certifies the uniqueness premise independently of the
-upper coordinate bound. The remaining interval inputs are integer counts. -/
-theorem sieved_interval {X Y n : ℕ} [NeZero n] (start : 3 < X) (lo : X ≤ n) (hi : n ≤ Y)
-    (G : Finset ℕ) (B : ℕ → Finset ℕ) (floor : ℕ → ℕ)
-    (gsmall : ∀ g ∈ G, g < X) (odd : ∀ g ∈ G, g%2=1)
-    (legs : ∀ g ∈ G, ∀ b ∈ B g, 0 < b ∧ b < g)
-    (sieved : ∀ g ∈ G, ∀ b ∈ B g, ∀ q : ℕ, Nat.Prime q → q≠2 →
-      q^2 ≤ 2*g^2 → ¬q ∣ g^2+b^2)
-    (lower : ∀ g ∈ G, ∀ k < X, floor g ≤
-      (((B g).filter (fun b => b ≤ k)).card - 2*((Y-g+1)/2)
-       + (((B g).filter (fun b => b ≤ X-1-k)).card - 2*((Y-g+1)/2))) - 3)
-    (surplus : 3*Y < ∑ g ∈ G, floor g)
-    (p : Equiv.Perm (Fin n)) (turn : Fin.revPerm * p * Fin.revPerm = p) :
-    ∃ x : Fin n, ∃ s : Finset (Fin n), (∀ y ∈ s, legal x y) ∧
-      3*s.card < ∑ y ∈ s, (colors (p * Equiv.swap x y) \ colors p).card := by
-  apply interval start lo hi G B floor gsmall legs _ lower surplus p turn
-  intro g hg b hb a c ap _ cp _ eq
-  obtain ⟨bp,bg⟩ := legs g hg b hb
-  exact H2PrimeLegs.sieve (odd g hg) bp bg (sieved g hg b hb) ap cp eq
-
-
-/-- The conservative floor used in the 201–1,000,000 interval certificate
-fits the half-turn floor even when rounding adds one old length per side. -/
-theorem old_floor_le {L R mid both q excluded : ℕ}
-    (oneSide : mid ≤ max L R) (twoSides : both ≤ L+R) (reserve : 4 ≤ excluded) :
-    max (mid-q) (both-2*q) - (excluded+1) ≤
-      ((L-2*((q+1)/2)) + (R-2*((q+1)/2))) - 3 := by
-  omega
 
 end H2IntervalCertificate
 end
@@ -1617,7 +1237,6 @@ theorem trials {n : ℕ} [NeZero n] (hn : 3< n) (p : Equiv.Perm (Fin n))
   · have sz : T.card=(allowed a).card := card_image_of_injective _ p.symm.injective
     rw [sz]
     exact enough.trans_le (sum_le_sum (fun g _ => count g))
-
 
 end H2MidUnion
 end
@@ -2550,7 +2169,7 @@ private theorem view_zero {n : ℕ} [NeZero n] (p : Equiv.Perm (Fin n)) (y g : F
 theorem trials_of_loss {n : ℕ} [NeZero n] (hn : 3< n) (p : Equiv.Perm (Fin n))
     (turn : Fin.revPerm*p*Fin.revPerm=p) (B : Fin n → Finset ℕ)
     (legs : ∀ g, ∀ b∈B g, 0< b ∧ b≤ g.val) (sep : Separated B)
-    (enough : 3*(allowed (p 0)).card+loss p B < ∑ g, gross (p 0) (p g) (B g)) :
+    (enough : 3*(allowed (p 0)).card+loss p B < ∑ g, gross (p 0) (p g) (B g) := by omega) :
     ∃ x : Fin n, ∃ s : Finset (Fin n), (∀ y ∈ s, legal x y) ∧
       3*s.card < ∑ y ∈ s, (colors (p * Equiv.swap x y) \ colors p).card := by
   classical
@@ -2626,7 +2245,6 @@ theorem trials_of_loss {n : ℕ} [NeZero n] (hn : 3< n) (p : Equiv.Perm (Fin n))
     change (∑ g,gross a (p g) (B g)) ≤ (∑ g,(G g).card)+loss p B at h
     change 3*(allowed a).card+loss p B < ∑ g,gross a (p g) (B g) at enough
     omega
-
 
 end H2MidPool
 end
@@ -2903,7 +2521,7 @@ theorem trials {n : ℕ} [NeZero n] (hn : 3< n) (p : Equiv.Perm (Fin n))
   have subset:=in_pool p T B large
   have cap:=(card_le_card subset).trans (H2PoolOld.pool_card p turn T)
   have bound:=loss_le p B sep
-  exact trials_of_loss hn p turn B legs sep (by omega)
+  exact trials_of_loss hn p turn B legs sep
 
 theorem trials_corner {n : ℕ} [NeZero n] (hn : 3< n) (p : Equiv.Perm (Fin n))
     (turn : Fin.revPerm*p*Fin.revPerm=p) (T : ℕ) (inside : T≤ n-1) (B : Fin n → Finset ℕ)
@@ -2915,7 +2533,7 @@ theorem trials_corner {n : ℕ} [NeZero n] (hn : 3< n) (p : Equiv.Perm (Fin n))
   have subset:=insert_subset (corner_pool hn p T inside) (in_pool p T B large)
   have cap:=(card_le_card subset).trans (H2PoolOld.pool_card p turn T)
   have bound:=loss_plus_one p B sep _ canonical cap
-  exact trials_of_loss hn p turn B legs sep (by omega)
+  exact trials_of_loss hn p turn B legs sep
 
 end H2MidPool
 end
@@ -3148,65 +2766,25 @@ end
 noncomputable section
 namespace H2Pooled49
 open H2MidPackFast H2MidCondFast H2PoolDual
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 0 in
 def m : Array Nat := #[0x1fffffffffffe00000000000000000000ffffffffefbe000000000000000000007ffffffdbefc000000000000000000003ffffdeffbde000000000000000000001ffff779bf7a000000000000000000000fedfe567dae0000000000000000000007fefaf777bc0000000000000000000003dfef3cd2f00000000000000000000001ff35c37b5e0000000000000000000000ffe13b8f6200000000000000000000007952dabcac00000000000000000000000b5a06a1a400000000000000000000001c693dd67200000000000000000000000cbde75b8e0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000]
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 0 in
 def owners : Nat := 0x31000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000c40000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000031030000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000c40000c0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000003100000003002f000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000c40000000000c00000bc000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000003100000000000003000000002f02e000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000c40000000000000000c00000000000bc0000b8000000000000000000000000000000000000000000000000000000000000000000000000000000000003100000000000000000003000000000000002f00000002e02d000000000000000000000000000000000000000000000000000000000000000000000c40000000000000000000000c00000000000000000bc0000000000b80000b4000000000000000000000000000000000000000000000000000003100000000000000000000000003000000000000000000002f00000000000002e00000002d02c000000000000000000000000000000000000c40000000000000000000000000000c00000000000000000000000bc0000000000000000b80000000000b40000b0000000000000000003100000000000000000000000000000003000000000000000000000000002f00000000000000000002e00000000000002d00000002cc6b000000000000000000000000000000000c00000000000000000000000000000bc0000000000000000000000b80000000000031000b40000000000b00000ac000000000000003000000000000000000000000000000002f00000000000000000000000002ec4000000000000000002d00000000000002c000000c2b02a000000000000000000000000000000bc0000000000000000031000000000b80000000000000000000000b40000000030000000b00000000000ac0000a8000000000002f000000000c4000000000000000000002e000000000000000000000000c2d00000000000000000002c00000000000002b000bf102a029000000000000000000000000000b80000000000000030000000000000b40000000000000000000000c4000002f000000000ac0000000000a80000a4000000002e000000c0000000000000000000000002d000031000000000000000bc002c00000000000000000002b000000000000030b80000029028000000000000c40000000000b4000000000002f000000000000000b00000000000000000c00000ac002e000000031000a80000000000a40000a0000002d000bc0000000000000000000000000030000000000000c40000b8000002b00000000000000000002a00000002f000b69000000028027000c00000031000000000b0000000002e000000000000000000ac0000000000bc0000000000aad030c40000000000a40000000000a000009c002cb8000000000000000000000002f000031000c00000000000b4000000002a00000000000000000002902e000000b00028c40000be7030000000000000000000ac000002d000000000000000000000ab1000b80000000000c2f02ca40000000000000000a000000000009c0000c6b000000000000000000030000000bc002a000000000000b0000003100002900000000000000002d028c00000ac0000baf000000026c65000000000000000a8002c000000000030000000000000b71000bc002e00000002b000a00000000000000000c00000c40000b0002a94000002f00002d000b80000000000031030000000ac0000000000000028000000bc002cc4000002702ec00000000026000000025024031000000000a6f000000030000000000000c40000a2d00000000000002a000000c31000000000000000980000ac002ec69000900030b4000002f000031000000028000000a80000c40000b80000027000bf100002d000b00030c4000000000003100000002ec40000c3102ac40000000000b40000ac0030000000bc0000b80000029000c0000098000000000002f030a8000000002eb2b000000000000000bc0030000000027000c00000b8003002f000c00030000000ac0000000000be502e02d000000024000000000000029000b00000b80000beb000b400000000009af00000002e000000bc002c94000002f000a40000bc002a02f00000000000000000002eb40000000026a00000000000bab000029000aad00000002e0000009c0024000000b80000b40000ac0000000000b0002ab8000002d02e000000b8002e94000002b02cb40000000000900000a8000002d000000026b000000000000000000000000000009ed02c000000000028b6b00000002402d000b00000b40000000000b40000ac0000027000000000a00000000000b0000002b02a00000090002c000000000000a40000000028000000a8002c02500000000002b00000002c029000b0002c000000ae700000000000000000000002b000a80000000000000000ac00280000009c0000900000029000000000ac000000000002b000a00000ac0000a6b00000002a0000000000240000000000280290000000009400009c002a000000000000a40000a8000000000090002a000000000000aa5000980000000000000000a400000000000000009c0024029000000026940000000000000000000028000000029000000000000000000000a250000290009c0000a40000029028a40000000026000000027000a000000000000000000000000000009c0000000000a000000250009000280270000000260000000000000000000000289400000000240000000000000000000000000000009e50000000000000009000000000000000009c00000000000000000000009c0000027000000000025000000000980000000000000000900026000000000000000000000000000000025026000000000000000000000000940000980000900000000000000000000000000000000024000000000000000000025000000000000000940000000000025000000024000000000000940000000000900000000000000000000024000000000000000000000000000000000000000000000000000000000024000000900024000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 0 in
 def table : Nat := 0x8776766576656554766565546554544376656554655454436554544354434332766565546554544365545443544343326554544354434332544343324332322176656554655454436554544354434332655454435443433254434332433232216554544354434332544343324332322154434332433232214332322132212110
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 0 in
 def u : Nat := 0xaea9a6a7a29da2999d989690959880808080808080808080808080808080808080808098959096989d99a29da2a7a6a9aeaea9a5a7a29ea1999c97968f959780808080808080808080808080808080808080808097958f96979c99a19ea2a7a5a9aeaea9a5a6a19ea1989d989790949880808080808080808080808080808080808080808098949097989d98a19ea1a6a5a9aeaea9a5a6a19ca1989c989690959780808080808080808080808080808080808080808097959096989c98a19ca1a6a5a9aeaea9a5a6a19da0989b98958f949780808080808080808080808080808080808080808097948f95989b98a09da1a6a5a9aeaea9a5a6a19ca0989b97968f959880808080808080808080808080808080808080808098958f96979b98a09ca1a6a5a9aeaea9a5a6a19da1989c989690959880808080808080808080808080808080808080808098959096989c98a19da1a6a5a9aeaea9a5a6a19da0999a98958f949680808080808080808080808080808080808080808096948f95989a99a09da1a6a5a9aeaea9a5a6a19da0989b97958f949780808080808080808080808080808080808080808097948f95979b98a09da1a6a5a9aeaea9a5a6a19da1989c97958e939880808080808080808080808080808080808080808098938e95979c98a19da1a6a5a9aeaea9a5a6a19da0989b97958e949780808080808080808080808080808080808080808097948e95979b98a09da1a6a5a9aeaea9a5a6a19ca1989b98958e959780808080808080808080808080808080808080808097958e95989b98a19ca1a6a5a9aeaea9a5a6a19ca1989c98968f959880808080808080808080808080808080808080808098958f96989c98a19ca1a6a5a9aeaea9a5a6a19ca1989b97958f949780808080808080808080808080808080808080808097948f95979b98a19ca1a6a5a9aeaea9a5a6a19da1989c97958e949780808080808080808080808080808080808080808097948e95979c98a19da1a6a5a9aeaea9a5a6a19ca0989b97958e939780808080808080808080808080808080808080808097938e95979b98a09ca1a6a5a9aeaea9a5a6a19da1989c989690959880808080808080808080808080808080808080808098959096989c98a19da1a6a5a9aeaea9a5a6a19da0999c98958e949680808080808080808080808080808080808080808096948e95989c99a09da1a6a5a9aeaea9a5a6a29ea19a9c98968f949780808080808080808080808080808080808080808097948f96989c9aa19ea2a6a5a9aeaea9a5a7a29ea1999c98968f949780808080808080808080808080808080808080808097948f96989c99a19ea2a7a5a9aeaea9a5a6a29da19a9c98958e959680808080808080808080808080808080808080808096958e95989c9aa19da2a6a5a9aeaea9a5a6a19da1999c98948f939580808080808080808080808080808080808080808095938f94989c99a19da1a6a5a9aeaea9a5a6a19ca0989c98958f949780808080808080808080808080808080808080808097948f95989c98a09ca1a6a5a9aeaea9a5a7a19ea1989c97968f949780808080808080808080808080808080808080808097948f96979c98a19ea1a7a5a9ae80808080808080808080808080808080808080808080808080808080808080808080808080808080808080808080808080aea9a5a7a19ea1989c97968f949780808080808080808080808080808080808080808097948f96979c98a19ea1a7a5a9aeaea9a5a6a19ca0989c98958f949780808080808080808080808080808080808080808097948f95989c98a09ca1a6a5a9aeaea9a5a6a19da1999c98948f939580808080808080808080808080808080808080808095938f94989c99a19da1a6a5a9aeaea9a5a6a29da19a9c98958e959680808080808080808080808080808080808080808096958e95989c9aa19da2a6a5a9aeaea9a5a7a29ea1999c98968f949780808080808080808080808080808080808080808097948f96989c99a19ea2a7a5a9aeaea9a5a6a29ea19a9c98968f949780808080808080808080808080808080808080808097948f96989c9aa19ea2a6a5a9aeaea9a5a6a19da0999c98958e949680808080808080808080808080808080808080808096948e95989c99a09da1a6a5a9aeaea9a5a6a19da1989c989690959880808080808080808080808080808080808080808098959096989c98a19da1a6a5a9aeaea9a5a6a19ca0989b97958e939780808080808080808080808080808080808080808097938e95979b98a09ca1a6a5a9aeaea9a5a6a19da1989c97958e949780808080808080808080808080808080808080808097948e95979c98a19da1a6a5a9aeaea9a5a6a19ca1989b97958f949780808080808080808080808080808080808080808097948f95979b98a19ca1a6a5a9aeaea9a5a6a19ca1989c98968f959880808080808080808080808080808080808080808098958f96989c98a19ca1a6a5a9aeaea9a5a6a19ca1989b98958e959780808080808080808080808080808080808080808097958e95989b98a19ca1a6a5a9aeaea9a5a6a19da0989b97958e949780808080808080808080808080808080808080808097948e95979b98a09da1a6a5a9aeaea9a5a6a19da1989c97958e939880808080808080808080808080808080808080808098938e95979c98a19da1a6a5a9aeaea9a5a6a19da0989b97958f949780808080808080808080808080808080808080808097948f95979b98a09da1a6a5a9aeaea9a5a6a19da0999a98958f949680808080808080808080808080808080808080808096948f95989a99a09da1a6a5a9aeaea9a5a6a19da1989c989690959880808080808080808080808080808080808080808098959096989c98a19da1a6a5a9aeaea9a5a6a19ca0989b97968f959880808080808080808080808080808080808080808098958f96979b98a09ca1a6a5a9aeaea9a5a6a19da0989b98958f949780808080808080808080808080808080808080808097948f95989b98a09da1a6a5a9aeaea9a5a6a19ca1989c989690959780808080808080808080808080808080808080808097959096989c98a19ca1a6a5a9aeaea9a5a6a19ea1989d989790949880808080808080808080808080808080808080808098949097989d98a19ea1a6a5a9aeaea9a5a7a29ea1999c97968f959780808080808080808080808080808080808080808097958f96979c99a19ea2a7a5a9aeaea9a6a7a29da2999d989690959880808080808080808080808080808080808080808098959096989d99a29da2a7a6a9ae
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 0 in
 def v : Nat := 0x807e7f8080808080808080808080808080807f7f7f7f7f8080807f7f7f7f7f8080808080808080808080808080807f7e807e808080808080808080808080808080808080807f7f807f807f807f7f808080808080808080808080808080808080807e7d7e80807f8080808080808080808080808080808080808080808080808080808080808080808080808080807f80807e7d7e7e8080808080808080808080808080808080808080808080808080808080808080808080808080808080808080807e7e7f7f8080808080808080808080808080808080808080808080808080808080808080808080808080808080808080807f7f7e7f7f808080808080808080808080808080808080808080808080808080808080808080808080808080808080807f7f7e7e7e7f807f8080808080808080808080808080808080808080808080808080808080808080808080808080807f807f7e7e7f80808080808080808080808080808080808080808080808080808080808080808080808080808080808080808080807f7e7f8080808080808080808080808080808080808080808080808080808080808080808080808080808080808080807f7e7d7e7f808080808080808080808080808080808080808080808080808080808080808080808080808080808080807f7e7d7f7f8080808080808080808080808080808080808080808080808080808080808080808080808080808080808080807f7f7e7e7f7f80808080808080808080808080808080808080808080808080808080808080808080808080808080807f7f7e7e7d7d7f7f7f8080808080808080808080808080808080808080808080808080808080808080808080808080807f7f7f7d7d7e7e8080808080808080808080808080808080808080808080808080808080808080808080808080808080808080807e7e7d7e7f808080808080808080808080808080808080808080808080808080808080808080808080808080808080807f7e7d7f7f8080808080808080808080808080808080808080808080808080808080808080808080808080808080808080807f7f7d7e7f7f7f8080808080808080808080808080808080808080808080808080808080808080808080808080807f7f7f7e7d7e7f8080808080808080808080808080808080808080808080808080808080808080808080808080808080808080807f7e7e7e7f7f8080808080808080808080808080807f807f807e807e807f807f8080808080808080808080808080807f7f7e7e7e7e7f807f808080808080808080808080807f807f7f7f7f807f7f7f7f807f808080808080808080808080807f807f7e7e7e7f80807f80808080808080808080808080807f8080807f807f8080807f80808080808080808080808080807f80807f7e7f7f8080808080808080808080808080808080808080808080808080808080808080808080808080808080808080807f7f7d7f8080808080808080808080808080808080808080808080808080808080808080808080808080808080808080807f7d7e7e7f8080808080808080808080808080808080807f7f8080807f7f8080808080808080808080808080808080807f7e7e808080808080808080808080808080808080808080808080808080808080808080808080808080808080808080808080807e7e7f8080808080808080808080808080808080807f7f8080807f7f8080808080808080808080808080808080807f7e7e7d7f8080808080808080808080808080808080808080808080808080808080808080808080808080808080808080807f7d7f7f8080808080808080808080808080808080808080808080808080808080808080808080808080808080808080807f7f7e7f80807f80808080808080808080808080807f8080807f807f8080807f80808080808080808080808080807f80807f7e7e7e7f807f808080808080808080808080807f807f7f7f7f807f7f7f7f807f808080808080808080808080807f807f7e7e7e7e7f7f8080808080808080808080808080807f807f807e807e807f807f8080808080808080808080808080807f7f7e7e7e7f8080808080808080808080808080808080808080808080808080808080808080808080808080808080808080807f7e7d7e7f7f7f8080808080808080808080808080808080808080808080808080808080808080808080808080807f7f7f7e7d7f7f8080808080808080808080808080808080808080808080808080808080808080808080808080808080808080807f7f7d7e7f808080808080808080808080808080808080808080808080808080808080808080808080808080808080807f7e7d7e7e8080808080808080808080808080808080808080808080808080808080808080808080808080808080808080807e7e7d7d7f7f7f8080808080808080808080808080808080808080808080808080808080808080808080808080807f7f7f7d7d7e7e7f7f80808080808080808080808080808080808080808080808080808080808080808080808080808080807f7f7e7e7f7f8080808080808080808080808080808080808080808080808080808080808080808080808080808080808080807f7f7d7e7f808080808080808080808080808080808080808080808080808080808080808080808080808080808080807f7e7d7e7f8080808080808080808080808080808080808080808080808080808080808080808080808080808080808080807f7e7f80808080808080808080808080808080808080808080808080808080808080808080808080808080808080808080807f7e7e7f807f8080808080808080808080808080808080808080808080808080808080808080808080808080807f807f7e7e7e7f7f808080808080808080808080808080808080808080808080808080808080808080808080808080808080807f7f7e7f7f8080808080808080808080808080808080808080808080808080808080808080808080808080808080808080807f7f7e7e8080808080808080808080808080808080808080808080808080808080808080808080808080808080808080807e7e7d7e80807f8080808080808080808080808080808080808080808080808080808080808080808080808080807f80807e7d7e808080808080808080808080808080808080807f7f807f807f807f7f808080808080808080808080808080808080807e807e7f8080808080808080808080808080807f7f7f7f7f8080807f7f7f7f7f8080808080808080808080808080807f7e80
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 0 in
 def good (a : Nat) := (2*a==49-1) || H2PoolDual.rowBound 49 a table m u v
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 0 in
 theorem checked0 : every 4 (fun k => good (0+k))=true := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 0 in
 theorem checked4 : every 4 (fun k => good (4+k))=true := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 0 in
 theorem checked8 : every 4 (fun k => good (8+k))=true := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 0 in
 theorem checked12 : every 4 (fun k => good (12+k))=true := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 0 in
 theorem checked16 : every 4 (fun k => good (16+k))=true := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 0 in
 theorem checked20 : every 4 (fun k => good (20+k))=true := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 0 in
 theorem checked24 : every 4 (fun k => good (24+k))=true := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 0 in
 theorem checked28 : every 4 (fun k => good (28+k))=true := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 0 in
 theorem checked32 : every 4 (fun k => good (32+k))=true := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 0 in
 theorem checked36 : every 4 (fun k => good (36+k))=true := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 0 in
 theorem checked40 : every 4 (fun k => good (40+k))=true := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 0 in
 theorem checked44 : every 4 (fun k => good (44+k))=true := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 0 in
 theorem checked48 : every 1 (fun k => good (48+k))=true := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 0 in
 theorem all_rows (a : Fin 49) : good a.val=true := by
   by_cases h0 : a.val < 4
   · have step := List.all_eq_true.mp checked0 (a.val-0) (List.mem_range.mpr (by omega))
@@ -3248,8 +2826,6 @@ theorem all_rows (a : Fin 49) : good a.val=true := by
   · have step := List.all_eq_true.mp checked48 (a.val-48) (List.mem_range.mpr (by omega))
     simpa only [show 48+(a.val-48)=a.val by omega] using step
   exact False.elim (by have := a.isLt; omega)
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 0 in
 theorem trials (p : Equiv.Perm (Fin 49)) (turn : Fin.revPerm*p*Fin.revPerm=p) :
     ∃ x : Fin 49, ∃ s : Finset (Fin 49), (∀ y∈s, H2LongRows.legal x y) ∧
       3*s.card < ∑ y∈s,(OMAHalfTurnPrice.colors (p*Equiv.swap x y) \ OMAHalfTurnPrice.colors p).card := by
@@ -3262,66 +2838,26 @@ end
 
 noncomputable section
 namespace H2Pooled51
+export H2Pooled49 (table)
 open H2MidPackFast H2MidCondFast H2PoolDual
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 0 in
 def m : Array Nat := #[0x7fffffffffffe00000000000000000003fffffffbfbfe00000000000000000001fffffffffffe00000000000000000000fffffbf6afbe000000000000000000007ff76fadbefc000000000000000000003ffffdaffbde000000000000000000001ffff779bf7a000000000000000000000fedda567dae0000000000000000000007fe7af777bc00000000000000000000018f873cd2f00000000000000000000001fb35c37b5e0000000000000000000000fe613b8f6200000000000000000000007152dabcac00000000000000000000000b5a06a1a400000000000000000000001c693dd672000000000000000000000004bde75b8e0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000]
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 0 in
 def owners : Nat := 0x33000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000cc0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000033032000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000cc0000c80000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000033000000032031000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000cc0000000000c80000c40000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000033000000000000032000000031030000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000cc0000000000000000c80000000000c40000c0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000003300000000000000000003200000000000003100000003002f000000000000000000000000000000000000000000000000000000000000000000000000000cc0000000000000000000000c80000000000000000c40000000000c00000bc000000000000000000000000000000000000000000000000000000000003300000000000000000000000003200000000000000000003100000000000003000000002f02e000000000000000000000000000000000000000000cc0000000000000000000000000000c80000000000000000000000c40000000000000000c00000000000bc0000b8000000000000000000000003300000000000000000000000000000003200000000000000000000000003100000000000000000003000000000000002f00000002e02d000cc0000000000000000000000000000000000c80000000000000000000000000000c40000000000000000000000c00000000000000000bf3000000000b80000b40000000000000000000032000000000000000000000000000000031000000000000000000000000030000000cc000000000002f00000000000002e00000002d02cc80000000000000000000000000000000000c40000000000000000000000033000c00000000000000000000000bc0000000000000032b80000000000b40000b00000000000000000031000000000000000cc000000000000003000000000000000000000000002f000c8000000000000002e00000000000002d00000002cc6b000033000000000000000000000000000c00000000000000000000032000000bc0000000000000000000000b80000000000cf1000b40000000000b00000ac0000000000000030000000000000c8000000000000000002f00000000000000003300000002ec4000000000000000002d00000000000002c000000c2b032000000000000000000000000000000cc0000000000000000031000000000b80000000000000000000000b40000c80030000000b00000000000af3000a8000000000002f000000000c4000000000000000000002e000000000032000000000000c2d000cc000000000000002c00000000000002b000bf102a029000000000000000000000c80000b80000033000000030000000000000b40000000000000000000000c4000002f000000000ac0032000000cc0000a4000000002e000000c0000000000000000000000002d000031000000000000000cb302c00000000000000000002b000000000000030b80000029028000000000000c40000cc0032b4000000000002f000000000000000b00000000000000000c00000ac002e033000031000c80000000000a40000a0000002d000bc0000000000000000000000cc0030000000000032c40000b8000002b00000000000000000002a000000033000b69000000028027000c80000031000000000b0000000002e000000cc0000000000ac0000000000bc0032000000aad030c40000000000a73000000000a000009c002cb80000000000c8000000000002f000cf1000c00000000000b4000000002a00000000003200000003302e000000b00028c40000be7030000000000000000000cc000002d000000000000000000000ab1000b80000033000c2f032a40000000000000000a00000000000cc0000c6b000000000c80000000030000000bf302a000000000000b00000031032029000cc000000000002d028c00000ac0000bb3000c80026c65000000000000000cc002c000000000032000000033000b71000bc002e000000ceb000c80000000000033000c00000c40000cc003294000003300002d000cc0000033000cf1030000000ac0000000000000032000000bc002cc4000002702ec80000000026000000025032031000000000a6f000c80030000000000032c40000a2d000c80000000032000000cb1032000000000000980000ac002ec69000900030b4000002f000031000000028000000a80000c40000b80000027000bf100002d000b00030c4000000000003100000002ec40000c3102ac40000000000b40000ac0030000000bc0000b80000029000c0000098000000000002f030a8000000002eb2b000000000000000bc0030000000027000c00000b8003002f000c00030000000ac0000000000be502e02d000000024000000000000029000b00000b80000beb000b400000000009af00000002e000000bc002c94000002f000a40000bc002a02f00000000000000000002eb40000000026a00000000000bab000029000aad00000002e0000009c0024000000b80000b40000ac0000000000b0002ab8000002d02e000000b8002e94000002b02cb40000000000900000a8000002d000000026b000000000000000000000000000009ed02c000000000028b6b00000002402d000b00000b40000000000b40000ac0000027000000000a00000000000b0000002b02a00000090002c000000000000a40000000028000000a8002c02500000000002b00000002c029000b0002c000000ae700000000000000000000002b000a80000000000000000ac00280000009c0000900000029000000000ac000000000002b000a00000ac0000a6b00000002a0000000000240000000000280290000000009400009c002a000000000000a40000a8000000000090002a000000000000aa5000980000000000000000a400000000000000009c0024029000000026940000000000000000000028000000029000000000000000000000a250000290009c0000a40000029028a40000000026000000027000a000000000000000000000000000009c0000000000a000000250009000280270000000260000000000000000000000289400000000240000000000000000000000000000009e50000000000000009000000000000000009c00000000000000000000009c0000027000000000025000000000980000000000000000900026000000000000000000000000000000025026000000000000000000000000940000980000900000000000000000000000000000000024000000000000000000025000000000000000940000000000025000000024000000000000940000000000900000000000000000000024000000000000000000000000000000000000000000000000000000000024000000900024000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 0 in
-def table : Nat := 0x8776766576656554766565546554544376656554655454436554544354434332766565546554544365545443544343326554544354434332544343324332322176656554655454436554544354434332655454435443433254434332433232216554544354434332544343324332322154434332433232214332322132212110
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 0 in
 def u : Nat := 0xb0abafa4a3a6a39ea2979d98969097988080808080808080808080808080808080808098979096989d97a29ea3a6a3a4afabb0b0abafa4a3a7a39da2979d98969097988080808080808080808080808080808080808098979096989d97a29da3a7a3a4afabb0b0abafa4a3a7a39da2979d98969096988080808080808080808080808080808080808098969096989d97a29da3a7a3a4afabb0b0abafa4a2a6a39ea2979d98969097988080808080808080808080808080808080808098979096989d97a29ea3a6a2a4afabb0b0abafa4a2a6a39ca2979d97969096988080808080808080808080808080808080808098969096979d97a29ca3a6a2a4afabb0b0abafa4a3a6a39da1979d97969096988080808080808080808080808080808080808098969096979d97a19da3a6a3a4afabb0b0abafa4a3a7a39da1979d97969197988080808080808080808080808080808080808098979196979d97a19da3a7a3a4afabb0b0abafa4a3a7a39ea1969d97959097988080808080808080808080808080808080808098979095979d96a19ea3a7a3a4afabb0b0abafa4a3a6a39da1959b97959096978080808080808080808080808080808080808097969095979b95a19da3a6a3a4afabb0b0abafa4a3a7a39ea0959b96959095978080808080808080808080808080808080808097959095969b95a09ea3a7a3a4afabb0b0abafa4a3a7a39ea1969c97959096988080808080808080808080808080808080808098969095979c96a19ea3a7a3a4afabb0b0abafa4a3a6a39da1959c97958f96988080808080808080808080808080808080808098968f95979c95a19da3a6a3a4afabb0b0abafa4a3a7a49da1969c97959096988080808080808080808080808080808080808098969095979c96a19da4a7a3a4afabb0b0abafa4a3a7a39da2979c98969096988080808080808080808080808080808080808098969096989c97a29da3a7a3a4afabb0b0abafa4a3a6a39ca1959b97968f96978080808080808080808080808080808080808097968f96979b95a19ca3a6a3a4afabb0b0abafa4a2a6a39da2969d97968f96978080808080808080808080808080808080808097968f96979d96a29da3a6a2a4afabb0b0abafa4a2a6a39ca1959b96958f94978080808080808080808080808080808080808097948f95969b95a19ca3a6a2a4afabb0b0abafa4a2a7a39ea2959b97959096978080808080808080808080808080808080808097969095979b95a29ea3a7a2a4afabb0b0abafa4a2a7a39ea1969d98968f96978080808080808080808080808080808080808097968f96989d96a19ea3a7a2a4afabb0b0abafa4a2a6a39ca1959c97958f95978080808080808080808080808080808080808097958f95979c95a19ca3a6a2a4afabb0b0abafa4a3a6a39da1959d97958f96978080808080808080808080808080808080808097968f95979d95a19da3a6a3a4afabb0b0abafa4a3a6a39ca1959c96958e95978080808080808080808080808080808080808097958e95969c95a19ca3a6a3a4afabb0b0abafa4a3a6a39da2969d98969096978080808080808080808080808080808080808097969096989d96a29da3a6a3a4afabb0b0abafa4a3a7a39da1969c97969096978080808080808080808080808080808080808097969096979c96a19da3a7a3a4afabb0b0abafa4a3a7a39ea1969c97959096978080808080808080808080808080808080808097969095979c96a19ea3a7a3a4afabb0808080808080808080808080808080808080808080808080808080808080808080808080808080808080808080808080808080b0abafa4a3a7a39ea1969c97959096978080808080808080808080808080808080808097969095979c96a19ea3a7a3a4afabb0b0abafa4a3a7a39da1969c97969096978080808080808080808080808080808080808097969096979c96a19da3a7a3a4afabb0b0abafa4a3a6a39da2969d98969096978080808080808080808080808080808080808097969096989d96a29da3a6a3a4afabb0b0abafa4a3a6a39ca1959c96958e95978080808080808080808080808080808080808097958e95969c95a19ca3a6a3a4afabb0b0abafa4a3a6a39da1959d97958f96978080808080808080808080808080808080808097968f95979d95a19da3a6a3a4afabb0b0abafa4a2a6a39ca1959c97958f95978080808080808080808080808080808080808097958f95979c95a19ca3a6a2a4afabb0b0abafa4a2a7a39ea1969d98968f96978080808080808080808080808080808080808097968f96989d96a19ea3a7a2a4afabb0b0abafa4a2a7a39ea2959b97959096978080808080808080808080808080808080808097969095979b95a29ea3a7a2a4afabb0b0abafa4a2a6a39ca1959b96958f94978080808080808080808080808080808080808097948f95969b95a19ca3a6a2a4afabb0b0abafa4a2a6a39da2969d97968f96978080808080808080808080808080808080808097968f96979d96a29da3a6a2a4afabb0b0abafa4a3a6a39ca1959b97968f96978080808080808080808080808080808080808097968f96979b95a19ca3a6a3a4afabb0b0abafa4a3a7a39da2979c98969096988080808080808080808080808080808080808098969096989c97a29da3a7a3a4afabb0b0abafa4a3a7a49da1969c97959096988080808080808080808080808080808080808098969095979c96a19da4a7a3a4afabb0b0abafa4a3a6a39da1959c97958f96988080808080808080808080808080808080808098968f95979c95a19da3a6a3a4afabb0b0abafa4a3a7a39ea1969c97959096988080808080808080808080808080808080808098969095979c96a19ea3a7a3a4afabb0b0abafa4a3a7a39ea0959b96959095978080808080808080808080808080808080808097959095969b95a09ea3a7a3a4afabb0b0abafa4a3a6a39da1959b97959096978080808080808080808080808080808080808097969095979b95a19da3a6a3a4afabb0b0abafa4a3a7a39ea1969d97959097988080808080808080808080808080808080808098979095979d96a19ea3a7a3a4afabb0b0abafa4a3a7a39da1979d97969197988080808080808080808080808080808080808098979196979d97a19da3a7a3a4afabb0b0abafa4a3a6a39da1979d97969096988080808080808080808080808080808080808098969096979d97a19da3a6a3a4afabb0b0abafa4a2a6a39ca2979d97969096988080808080808080808080808080808080808098969096979d97a29ca3a6a2a4afabb0b0abafa4a2a6a39ea2979d98969097988080808080808080808080808080808080808098979096989d97a29ea3a6a2a4afabb0b0abafa4a3a7a39da2979d98969096988080808080808080808080808080808080808098969096989d97a29da3a7a3a4afabb0b0abafa4a3a7a39da2979d98969097988080808080808080808080808080808080808098979096989d97a29da3a7a3a4afabb0b0abafa4a3a6a39ea2979d98969097988080808080808080808080808080808080808098979096989d97a29ea3a6a3a4afabb0
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 0 in
 def v : Nat := 0x807d7e7f7e7f8080808080808080808080808080808080808080808080808080808080808080808080808080807f7e7f7e7d807d807e7f7f7f808080808080808080808080808080807f80808080807f808080808080808080808080808080807f7f7f7e807d7d7d807f7f80808080808080808080808080808080808080808080808080808080808080808080808080808080807f7f807d7d7d7d7e807e80808080808080808080808080808080808080808080808080808080808080808080808080808080807e807e7d7d7d7d7e7f808080808080808080808080808080808080808080808080808080808080808080808080808080808080807f7e7d7d7d7d7e7f7f80808080808080808080808080808080808080808080808080808080808080808080808080808080807f7f7e7d7d7d7d7e7f7e7f80808080808080808080808080808080807f7f807f7f80808080808080808080808080808080807f7e7f7e7d7d7d7d7e7e7f80808080808080808080808080808080807f807f807f807f80808080808080808080808080808080807f7e7e7d7d7d7e7f7f7f80808080808080808080808080808080808080808080808080808080808080808080808080808080807f7f7f7e7d7e7e7f807f80808080808080808080808080808080807f7f7f807f7f7f80808080808080808080808080808080807f807f7e7e7d7d7e7f7e7f808080808080808080808080808080807f7f7f807f7f7f808080808080808080808080808080807f7e7f7e7d7d7d7e7e7f7f7f8080808080808080808080808080808080808080808080808080808080808080808080808080807f7f7f7e7e7d7d7d7e7e7e7f808080808080808080808080808080807f7f7f807f7f7f808080808080808080808080808080807f7e7e7e7d7d7c7d7e7e7d7f7f8080808080808080808080808080807f807f807f807f8080808080808080808080808080807f7f7d7e7e7d7c7d7e7e7f7f80808080808080808080808080808080808080808080808080808080808080808080808080808080807f7f7e7e7d7d7d7d7e7f7f8080808080808080808080808080808080808080808080808080808080808080808080808080807f7f7e7d7d7d7d7e7f8080808080808080808080808080808080808080808080808080808080808080808080808080808080808080807f7e7d7c7e7f7e7f808080808080808080808080808080808080807f807f808080808080808080808080808080808080807f7e7f7e7c7d7d7e7e7f808080808080808080808080808080808080807f807f808080808080808080808080808080808080807f7e7e7d7d7e7e7e7f7f80808080808080808080808080808080808080808080808080808080808080808080808080808080807f7f7e7e7e7d7d7e7f7f80808080808080808080808080808080808080808080808080808080808080808080808080808080807f7f7e7d7d7d7e7f7f808080808080808080808080808080808080808080808080808080808080808080808080808080808080807f7f7e7d7c7d7e7e7e7f8080808080808080808080808080808080808080808080808080808080808080808080808080807f7e7e7e7d7c7d7d7e7e7f808080808080808080808080808080808080807f807f808080808080808080808080808080808080807f7e7e7d7d7d7e7e7f7f7f808080808080808080808080808080807f7f8080807f7f808080808080808080808080808080807f7f7f7e7e7d8080808080808080808080808080808080808080808080808080808080808080808080808080808080808080808080808080807d7e7e7f7f7f808080808080808080808080808080807f7f8080807f7f808080808080808080808080808080807f7f7f7e7e7d7d7d7e7e7f808080808080808080808080808080808080807f807f808080808080808080808080808080808080807f7e7e7d7d7c7d7e7e7e7f8080808080808080808080808080808080808080808080808080808080808080808080808080807f7e7e7e7d7c7d7e7f7f808080808080808080808080808080808080808080808080808080808080808080808080808080808080807f7f7e7d7d7d7e7f7f80808080808080808080808080808080808080808080808080808080808080808080808080808080807f7f7e7d7d7e7e7e7f7f80808080808080808080808080808080808080808080808080808080808080808080808080808080807f7f7e7e7e7d7d7e7e7f808080808080808080808080808080808080807f807f808080808080808080808080808080808080807f7e7e7d7d7c7e7f7e7f808080808080808080808080808080808080807f807f808080808080808080808080808080808080807f7e7f7e7c7d7e7f8080808080808080808080808080808080808080808080808080808080808080808080808080808080808080807f7e7d7d7d7d7e7f7f8080808080808080808080808080808080808080808080808080808080808080808080808080807f7f7e7d7d7d7d7e7e7f7f80808080808080808080808080808080808080808080808080808080808080808080808080808080807f7f7e7e7d7c7d7e7e7d7f7f8080808080808080808080808080807f807f807f807f8080808080808080808080808080807f7f7d7e7e7d7c7d7d7e7e7e7f808080808080808080808080808080807f7f7f807f7f7f808080808080808080808080808080807f7e7e7e7d7d7d7e7e7f7f7f8080808080808080808080808080808080808080808080808080808080808080808080808080807f7f7f7e7e7d7d7d7e7f7e7f808080808080808080808080808080807f7f7f807f7f7f808080808080808080808080808080807f7e7f7e7d7d7e7e7f807f80808080808080808080808080808080807f7f7f807f7f7f80808080808080808080808080808080807f807f7e7e7d7e7f7f7f80808080808080808080808080808080808080808080808080808080808080808080808080808080807f7f7f7e7d7d7d7e7e7f80808080808080808080808080808080807f807f807f807f80808080808080808080808080808080807f7e7e7d7d7d7d7e7f7e7f80808080808080808080808080808080807f7f807f7f80808080808080808080808080808080807f7e7f7e7d7d7d7d7e7f7f80808080808080808080808080808080808080808080808080808080808080808080808080808080807f7f7e7d7d7d7d7e7f808080808080808080808080808080808080808080808080808080808080808080808080808080808080807f7e7d7d7d7d7e807e80808080808080808080808080808080808080808080808080808080808080808080808080808080807e807e7d7d7d7d807f7f80808080808080808080808080808080808080808080808080808080808080808080808080808080807f7f807d7d7d807e7f7f7f808080808080808080808080808080807f80808080807f808080808080808080808080808080807f7f7f7e807d807d7e7f7e7f8080808080808080808080808080808080808080808080808080808080808080808080808080807f7e7f7e7d80
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 0 in
 def good (a : Nat) := (2*a==51-1) || H2PoolDual.rowBound 51 a table m u v
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 0 in
 theorem checked0 : every 4 (fun k => good (0+k))=true := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 0 in
 theorem checked4 : every 4 (fun k => good (4+k))=true := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 0 in
 theorem checked8 : every 4 (fun k => good (8+k))=true := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 0 in
 theorem checked12 : every 4 (fun k => good (12+k))=true := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 0 in
 theorem checked16 : every 4 (fun k => good (16+k))=true := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 0 in
 theorem checked20 : every 4 (fun k => good (20+k))=true := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 0 in
 theorem checked24 : every 4 (fun k => good (24+k))=true := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 0 in
 theorem checked28 : every 4 (fun k => good (28+k))=true := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 0 in
 theorem checked32 : every 4 (fun k => good (32+k))=true := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 0 in
 theorem checked36 : every 4 (fun k => good (36+k))=true := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 0 in
 theorem checked40 : every 4 (fun k => good (40+k))=true := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 0 in
 theorem checked44 : every 4 (fun k => good (44+k))=true := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 0 in
 theorem checked48 : every 3 (fun k => good (48+k))=true := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 0 in
 theorem all_rows (a : Fin 51) : good a.val=true := by
   by_cases h0 : a.val < 4
   · have step := List.all_eq_true.mp checked0 (a.val-0) (List.mem_range.mpr (by omega))
@@ -3363,8 +2899,6 @@ theorem all_rows (a : Fin 51) : good a.val=true := by
   · have step := List.all_eq_true.mp checked48 (a.val-48) (List.mem_range.mpr (by omega))
     simpa only [show 48+(a.val-48)=a.val by omega] using step
   exact False.elim (by have := a.isLt; omega)
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 0 in
 theorem trials (p : Equiv.Perm (Fin 51)) (turn : Fin.revPerm*p*Fin.revPerm=p) :
     ∃ x : Fin 51, ∃ s : Finset (Fin 51), (∀ y∈s, H2LongRows.legal x y) ∧
       3*s.card < ∑ y∈s,(OMAHalfTurnPrice.colors (p*Equiv.swap x y) \ OMAHalfTurnPrice.colors p).card := by
@@ -3378,68 +2912,26 @@ end
 noncomputable section
 namespace H2MidUnion53
 open H2MidUnionFast H2MidPackFast
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 0 in
 def m : Array Nat := #[0x1ffffffb5c15ac0000000000000000000ffffeff59ca5200000000000000000007ffffddee59c400000000000000000003ffff72b9407200000000000000000001ffffdd97b50c00000000000000000000fffec25285ac000000000000000000007ff76fa98c60000000000000000000003effb9ad734e000000000000000000001fbee5798e10000000000000000000000fecda4235280000000000000000000007fe5af675a800000000000000000000018c8638c2300000000000000000000001f335c35b5e00000000000000000000005c61298e6200000000000000000000006152dab48c00000000000000000000000b5a06a18400000000000000000000001c693dd672000000000000000000000004bde75b8e00000000000000000000000065318e700000000000000000000000031ad499ac0000000000000000000000011995b52c000000000000000000000000c4398e500000000000000000000000003de57b5c000000000000000000000000022906720000000000000000000000001274f1a40000000000000000000000000a56b68c00000000000000000000000003314e7200000000000000000000000001c37ada000000000000000000000000013dd77200000000000000000000000000d631280000000000000000000000000046bd240000000000000000000000000038cef0000000000000000000000000000d79de0000000000000000000000000009cc62000000000000000000000000000697ec0000000000000000000000000000b52c0000000000000000000000000001577200000000000000000000000000007bde00000000000000000000000000004ed2000000000000000000000000000015ac000000000000000000000000000017fc00000000000000000000000000000a72000000000000000000000000000003de0000000000000000000000000000027a000000000000000000000000000001fc000000000000000000000000000000ac0000000000000000000000000000007e0000000000000000000000000000001e0000000000000000000000000000001e0000000000000000000000000000000e000000000000000000000000000000060000000000000000000000000000000200000000000000000000000000000000]
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 0 in
 def table : Nat := 0x8776766576656554766565546554544376656554655454436554544354434332766565546554544365545443544343326554544354434332544343324332322176656554655454436554544354434332655454435443433254434332433232216554544354434332544343324332322154434332433232214332322132212110
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 0 in
 def u : Nat := 0xa59a978f928c89918684888185828180828380808080808080808080808080808080808382808182858188848691898c928f979aa5a39a9791928b89918784898186828180828380808080808080808080808080808080808382808182868189848791898b9291979aa3a2999790928a89918684888186828180828380808080808080808080808080808080808382808182868188848691898a92909799a2a39a9690928b89908684878186828180828380808080808080808080808080808080808382808182868187848690898b9290969aa3a19a9790928c8b9186868981878180808283808080808080808080808080808080808083828080818781898686918b8c9290979aa1a29a9791918d8a9187858981878280808283808080808080808080808080808080808083828080828781898587918a8d9191979aa2a09a9791928c8a9187858981878180808183808080808080808080808080808080808083818080818781898587918a8c9291979aa0a09a9791938c8a9287858881868281808183808080808080808080808080808080808083818081828681888587928a8c9391979aa0a09a9791928c8a9186858881878280808282808080808080808080808080808080808082828080828781888586918a8c9291979aa0a09a9691928b89918585888186828080818280808080808080808080808080808080808281808082868188858591898b9291969aa0a09b9792938c8b9287858882878281808182808080808080808080808080808080808082818081828782888587928b8c9392979ba09f9a9791928b8a9187858981878180808182808080808080808080808080808080808082818080818781898587918a8b9291979a9f9f9a978f918b89918683878186818080818280808080808080808080808080808080808281808081868187838691898b918f979a9f9f9a9790928c8a9286858981878280808282808080808080808080808080808080808082828080828781898586928a8c9290979a9f9c9a9790938b8b9087858982878280808182808080808080808080808080808080808082818080828782898587908b8b9390979a9c9c9b9890938c8a9187858981878181808182808080808080808080808080808080808082818081818781898587918a8c9390989b9c9a9a9790938a89918785898187818080818280808080808080808080808080808080808281808081878189858791898a9390979a9a9a9a978f928a89918684888186818080818280808080808080808080808080808080808281808081868188848691898a928f979a9a9a9a9791928b89918684888085828080828280808080808080808080808080808080808282808082858088848691898b9291979a9a9a9a9891938c8a9087858980878281808282808080808080808080808080808080808082828081828780898587908a8c9391989a9a999a9790928c8a9187838881878180808182808080808080808080808080808080808082818080818781888387918a8c9290979a9997999790928b8a9086858981868180808182808080808080808080808080808080808082818080818681898586908a8b9290979997989b9791928b8b9188848982868180808182808080808080808080808080808080808082818080818682898488918b8b9291979b98989b9791928b8b9188858981878280808182808080808080808080808080808080808082818080828781898588918b8b9291979b98989a9791928b8a9188848981858280808182808080808080808080808080808080808082818080828581898488918a8b9291979a98979b9891938c8b9287868981888281808182808080808080808080808080808080808082818081828881898687928b8c9391989b978080808080808080808080808080808080808080808080808080808080808080808080808080808080808080808080808080808080979b9891938c8b9287868981888281808182808080808080808080808080808080808082818081828881898687928b8c9391989b97989a9791928b8a9188848981858280808182808080808080808080808080808080808082818080828581898488918a8b9291979a98989b9791928b8b9188858981878280808182808080808080808080808080808080808082818080828781898588918b8b9291979b98989b9791928b8b9188848982868180808182808080808080808080808080808080808082818080818682898488918b8b9291979b9897999790928b8a9086858981868180808182808080808080808080808080808080808082818080818681898586908a8b9290979997999a9790928c8a9187838881878180808182808080808080808080808080808080808082818080818781888387918a8c9290979a999a9a9891938c8a9087858980878281808282808080808080808080808080808080808082828081828780898587908a8c9391989a9a9a9a9791928b89918684888085828080828280808080808080808080808080808080808282808082858088848691898b9291979a9a9a9a978f928a89918684888186818080818280808080808080808080808080808080808281808081868188848691898a928f979a9a9a9a9790938a89918785898187818080818280808080808080808080808080808080808281808081878189858791898a9390979a9a9c9b9890938c8a9187858981878181808182808080808080808080808080808080808082818081818781898587918a8c9390989b9c9c9a9790938b8b9087858982878280808182808080808080808080808080808080808082818080828782898587908b8b9390979a9c9f9a9790928c8a9286858981878280808282808080808080808080808080808080808082828080828781898586928a8c9290979a9f9f9a978f918b89918683878186818080818280808080808080808080808080808080808281808081868187838691898b918f979a9f9f9a9791928b8a9187858981878180808182808080808080808080808080808080808082818080818781898587918a8b9291979a9fa09b9792938c8b9287858882878281808182808080808080808080808080808080808082818081828782888587928b8c9392979ba0a09a9691928b89918585888186828080818280808080808080808080808080808080808281808082868188858591898b9291969aa0a09a9791928c8a9186858881878280808282808080808080808080808080808080808082828080828781888586918a8c9291979aa0a09a9791938c8a9287858881868281808183808080808080808080808080808080808083818081828681888587928a8c9391979aa0a09a9791928c8a9187858981878180808183808080808080808080808080808080808083818080818781898587918a8c9291979aa0a29a9791918d8a9187858981878280808283808080808080808080808080808080808083828080828781898587918a8d9191979aa2a19a9790928c8b9186868981878180808283808080808080808080808080808080808083828080818781898686918b8c9290979aa1a39a9690928b89908684878186828180828380808080808080808080808080808080808382808182868187848690898b9290969aa3a2999790928a89918684888186828180828380808080808080808080808080808080808382808182868188848691898a92909799a2a39a9791928b89918784898186828180828380808080808080808080808080808080808382808182868189848791898b9291979aa3a59a978f928c89918684888185828180828380808080808080808080808080808080808382808182858188848691898c928f979aa5
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 0 in
 def v : Nat := 0x8080808080808080808080808080807f7f7f7e7e7e7e7d7d7d7c807c7d7d7d7e7e7e7e7f7f7f8080808080808080808080808080808080808080808080808080808080807f7f7e7e7e7d7c7c7c7d7b807b7d7c7c7c7d7e7e7e7f7f808080808080808080808080808080808080808080808080808080808080807f7f7e7e7d7d7d7d7c7c807c7c7d7d7d7d7e7e7f7f80808080808080808080808080808080808080808080808080808080808080807f7f7e7e7e7e7d7c7d7c807c7d7c7d7e7e7e7e7f7f80808080808080808080808080808080808080808080808080808080808080807f7e7e7d7d7c7d7b7c7b807b7c7b7d7c7d7d7e7e7f8080808080808080808080808080808080808080808080808080807f808080807f7f7e7d7d7c7c7d7c7b807b7c7d7c7c7d7d7e7f7f808080807f80808080808080808080808080808080808080808080808080807f7f7e7e7d7d7c7c7c7c7b807b7c7c7c7c7d7d7e7e7f7f8080808080808080808080808080808080808080808080808080808080807f7f7f7e7e7d7d7c7c7c7c807c7c7c7c7d7d7e7e7f7f7f808080808080808080808080808080808080808080808080808080808080807f7f7e7e7d7d7d7c7c7b807b7c7c7d7d7d7e7e7f7f808080808080808080808080808080808080808080808080808080808080807f807f7e7e7e7d7d7d7d7c807c7d7d7d7d7e7e7e7f807f80808080808080808080808080808080808080808080808080808080807f7f7f7f7e7e7d7c7c7c7c7b807b7c7c7c7c7d7e7e7f7f7f7f80808080808080808080808080808080808080808080808080808080807f7f7e7e7d7d7d7d7c7c7b807b7c7c7d7d7d7d7e7e7f7f8080808080808080808080808080808080808080808080808080808080808080807e7f7e7e7e7d7d7d807d7d7d7e7e7e7f7e8080808080808080808080808080808080808080808080808080808080807f80807f7f7e7e7e7d7d7d7c7c7b807b7c7c7d7d7d7e7e7e7f7f80807f808080808080808080808080808080808080808080808080808080807f7f7e7e7d7d7c7c7c7b807b7c7c7c7d7d7e7e7f7f8080808080808080808080808080808080808080808080808080808080808080807f7e7e7d7d7d7c7c7b807b7c7c7d7d7d7e7e7f808080808080808080808080808080808080808080808080808080808080808080807e7e7e7d7d7d7c7c7b807b7c7c7d7d7d7e7e7e80808080808080808080808080808080808080808080808080808080808080808080807f7f7e7e7e7d7d7c807c7d7d7e7e7e7f7f808080808080808080808080808080808080808080808080808080808080808080807f7f807e7d7e7e7d7d7d807d7d7d7e7e7d7e807f7f80808080808080808080808080808080808080808080808080808080808080807e7f7e807d7d7d7c7c7b807b7c7c7d7d7d807e7f7e8080808080808080808080808080808080808080808080808080808080808080807f7e7f807d7d7c7c7d807d7c7c7d7d807f7e7f808080808080808080808080808080808080808080808080808080808080808080807f7f7e7e807e7c7c7c807c7c7c7e807e7e7f7f80808080808080808080808080808080808080808080808080808080808080807f7f7f7e7e7d7d807d7c7c807c7c7d807d7d7e7e7f7f7f80808080808080808080808080808080808080808080808080808080807f7f807e7e7e7d7d7d807c7b807b7c807d7d7d7e7e7e807f7f8080808080808080808080808080808080808080808080808080808080807f7f7e7e7d7d7d7d807c807c807d7d7d7d7e7e7f7f808080808080808080808080808080808080808080808080808080808080807f7f7e7e7d7d7c7c7c7b8080807b7c7c7c7d7d7e7e7f7f80808080808080808080808080808080808080808080808080808080808080808080808080808080808080808080808080808080808080808080808080808080808080808080808080808080808080808080807f7f7e7e7d7d7c7c7c7b8080807b7c7c7c7d7d7e7e7f7f808080808080808080808080808080808080808080808080808080808080807f7f7e7e7d7d7d7d807c807c807d7d7d7d7e7e7f7f8080808080808080808080808080808080808080808080808080808080807f7f807e7e7e7d7d7d807c7b807b7c807d7d7d7e7e7e807f7f80808080808080808080808080808080808080808080808080808080807f7f7f7e7e7d7d807d7c7c807c7c7d807d7d7e7e7f7f7f80808080808080808080808080808080808080808080808080808080808080807f7f7e7e807e7c7c7c807c7c7c7e807e7e7f7f808080808080808080808080808080808080808080808080808080808080808080807f7e7f807d7d7c7c7d807d7c7c7d7d807f7e7f8080808080808080808080808080808080808080808080808080808080808080807e7f7e807d7d7d7c7c7b807b7c7c7d7d7d807e7f7e80808080808080808080808080808080808080808080808080808080808080807f7f807e7d7e7e7d7d7d807d7d7d7e7e7d7e807f7f808080808080808080808080808080808080808080808080808080808080808080807f7f7e7e7e7d7d7c807c7d7d7e7e7e7f7f80808080808080808080808080808080808080808080808080808080808080808080807e7e7e7d7d7d7c7c7b807b7c7c7d7d7d7e7e7e808080808080808080808080808080808080808080808080808080808080808080807f7e7e7d7d7d7c7c7b807b7c7c7d7d7d7e7e7f8080808080808080808080808080808080808080808080808080808080808080807f7f7e7e7d7d7c7c7c7b807b7c7c7c7d7d7e7e7f7f808080808080808080808080808080808080808080808080808080807f80807f7f7e7e7e7d7d7d7c7c7b807b7c7c7d7d7d7e7e7e7f7f80807f8080808080808080808080808080808080808080808080808080808080807e7f7e7e7e7d7d7d807d7d7d7e7e7e7f7e8080808080808080808080808080808080808080808080808080808080808080807f7f7e7e7d7d7d7d7c7c7b807b7c7c7d7d7d7d7e7e7f7f80808080808080808080808080808080808080808080808080808080807f7f7f7f7e7e7d7c7c7c7c7b807b7c7c7c7c7d7e7e7f7f7f7f80808080808080808080808080808080808080808080808080808080807f807f7e7e7e7d7d7d7d7c807c7d7d7d7d7e7e7e7f807f808080808080808080808080808080808080808080808080808080808080807f7f7e7e7d7d7d7c7c7b807b7c7c7d7d7d7e7e7f7f808080808080808080808080808080808080808080808080808080808080807f7f7f7e7e7d7d7c7c7c7c807c7c7c7c7d7d7e7e7f7f7f8080808080808080808080808080808080808080808080808080808080807f7f7e7e7d7d7c7c7c7c7b807b7c7c7c7c7d7d7e7e7f7f80808080808080808080808080808080808080808080808080807f808080807f7f7e7d7d7c7c7d7c7b807b7c7d7c7c7d7d7e7f7f808080807f8080808080808080808080808080808080808080808080808080807f7e7e7d7d7c7d7b7c7b807b7c7b7d7c7d7d7e7e7f80808080808080808080808080808080808080808080808080808080808080807f7f7e7e7e7e7d7c7d7c807c7d7c7d7e7e7e7e7f7f80808080808080808080808080808080808080808080808080808080808080807f7f7e7e7d7d7d7d7c7c807c7c7d7d7d7d7e7e7f7f808080808080808080808080808080808080808080808080808080808080807f7f7e7e7e7d7c7c7c7d7b807b7d7c7c7c7d7e7e7e7f7f8080808080808080808080808080808080808080808080808080808080807f7f7f7e7e7e7e7d7d7d7c807c7d7d7d7e7e7e7e7f7f7f808080808080808080808080808080
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 0 in
 def collisions : Nat := 0x2000000000000000000000000000000000000000000000000000000000000100004000020000000000000000000000000020000000000000000000002000420000000000020000004040000000000020002000100000402200000100420020000000000020000000012000400100214002100022004000022000400000400042100002004020002002024102030000400020004010002000420000204000002001006010502000420000012062000020004002000102020000400102120020000010400000422000010002100220014020002120412000004002000020024200002000405000030032000020004002000100424000200020100020000000006000420000002042022100004010022100420000002002004020404010102000020020210002000002404020000100020002000042120020004200002000400020410000120020004010006000424002000002000022004100002000420000010000102020000200402100420000002022100000004000022000400000214002000020024010002102022000000042400020004000000020420000014002000020004000002100400000020002100020004000002000420000000002000020004000000000000
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 0 in
 def good (a : Nat) := (2*a==53-1) || bound 53 a table m u v
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 0 in
 theorem checked0 : every 4 (fun k=> good (0+k))=true := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 0 in
 theorem checked4 : every 4 (fun k=> good (4+k))=true := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 0 in
 theorem checked8 : every 4 (fun k=> good (8+k))=true := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 0 in
 theorem checked12 : every 4 (fun k=> good (12+k))=true := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 0 in
 theorem checked16 : every 4 (fun k=> good (16+k))=true := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 0 in
 theorem checked20 : every 4 (fun k=> good (20+k))=true := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 0 in
 theorem checked24 : every 4 (fun k=> good (24+k))=true := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 0 in
 theorem checked28 : every 4 (fun k=> good (28+k))=true := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 0 in
 theorem checked32 : every 4 (fun k=> good (32+k))=true := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 0 in
 theorem checked36 : every 4 (fun k=> good (36+k))=true := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 0 in
 theorem checked40 : every 4 (fun k=> good (40+k))=true := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 0 in
 theorem checked44 : every 4 (fun k=> good (44+k))=true := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 0 in
 theorem checked48 : every 4 (fun k=> good (48+k))=true := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 0 in
 theorem checked52 : every 1 (fun k=> good (52+k))=true := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 0 in
 theorem all_rows (a : Fin 53) : good a.val=true := by
   by_cases h0 : a.val < 4
   · have step := List.all_eq_true.mp checked0 (a.val-0) (List.mem_range.mpr (by omega))
@@ -3484,8 +2976,6 @@ theorem all_rows (a : Fin 53) : good a.val=true := by
   · have step := List.all_eq_true.mp checked52 (a.val-52) (List.mem_range.mpr (by omega))
     simpa only [show 52+(a.val-52)=a.val by omega] using step
   exact False.elim (by have :=a.isLt; omega)
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 0 in
 theorem trials (p : Equiv.Perm (Fin 53)) (turn : Fin.revPerm*p*Fin.revPerm=p) :
     ∃ x : Fin 53, ∃ s : Finset (Fin 53), (∀ y∈s, H2LongRows.legal x y) ∧
       3*s.card < ∑ y∈s,(OMAHalfTurnPrice.colors (p*Equiv.swap x y) \ OMAHalfTurnPrice.colors p).card := by
@@ -3498,69 +2988,27 @@ end
 
 noncomputable section
 namespace H2Pooled55
+export H2Pooled49 (table)
 open H2MidPackFast H2MidCondFast H2PoolDual
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 0 in
 def m : Array Nat := #[0x7ffffffffffffe0000000000000000003ffffffffffffa0000000000000000001ffffffff7d7be0000000000000000000ffffbebb9fefe00000000000000000007ffffbfcfdbde00000000000000000003ffdff77b7b7a00000000000000000001ffffd9d7fdee00000000000000000000fff66852a7bc0000000000000000000057d527ad9ef0000000000000000000003ef7b9adfbde000000000000000000001bbee779af32000000000000000000000fa85a423d280000000000000000000005ca5af677a800000000000000000000018c863cc2700000000000000000000001f335c35b5e00000000000000000000001c61298e62000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000]
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 0 in
 def owners : Nat := 0x37000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000dc0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000037036000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000dc0000d80000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000037000000036035000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000dc0000000000d80000d40000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000037000000000000036000000035034000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000dc0000000000000000d80000000000d40000d00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000037000000000000000000036000000000000035000000034033000000000000000000000000000000000000000000000000000000000000000000000000000000000000000dc0000000000000000000000d80000000000000000d40000000000d00000cc0000000000000000000000000000000000000000000000000000000000000000000000037000000000000000000000000036000000000000000000035000000000000034000000033032000000000000000000000000000000000000000000000000000000dc0000000000000000000000000000d80000000000000000000000d40000000000000000d00000000000cc0000c80000000000000000000000000000000000037000000000000000000000000000000036000000000000000000000000035000000000000000000034000000000000033000000032031000000000000000dc0000000000000000000000000000000000d80000000000000000000000000000d40000000000000000000000d00000000000000000cc0000000000cb7000c40000000000000000000000000000000036000000000000000000000000000000035000000000000000000000000034000000000000000000df3000000000000032000000031030000000000000d80000000000000000000000000000000000d40000000000000000000000000000d00000037000000000000000cc0000000000000000c80000000036c40000c00000000000000000000000000000035000000000000000000000000000dc0034000000000000000000000000033000000000000000d8003200000000000003100000003002f000000000d40000000000000000037000000000000000d00000000000000000000000000000cc0036000000000000000000c80000000000000000c40000035000c00000dc0000000000000000000000000034000000000000000000000000d80000033000000000000000000000000032000000000000d7700003100000000000003000000002f02e000000d00000000000000036000000000000000000cc0000000000000000000000dc0000cb5000000000000000000000c40000000000000000c00034000000d80000b80000000000000000000000033000037000000000000000d40000000032000000000000000000000000031000000036d0000000003000000000000002f000dc002e02d000cc0000000000035000000000000000000000c80000000000000000d80000000034c40000000000037000000000c00000000000000000bf3000d40000b80000b40000000000000000000036000000000000000000dc0000000000031000000000000000000000000030035000cc000000000002f000000000d8002e00000003702cc80000000034000000000000000000000000c40000000000d40000000000033000c00036000000dc0000000000bc0000000000000032d00000000000b40000b00000000000035000031000000000db7000cc000000000000003000000000000000000000003402f000c8000000000000002ed40000dc003602d00000002cc6b000033000000000000000000000000000c00000d00000000000037032035000d80000000000000000000000b80000000000cf1000b40000000000b00000dc0034000000000036d40000000000c8000000000000000002f00000000000000003700000002ec40000000000d8000003500000000000002c000000c2b032000000dc0000000000000000000000cc0036000000000034d71000000000b80000037000000000000000b40000c80030000000d80000000000af3000ab5000dc000002f000000000c40000000000000000000036000000000032037000000000d6d000cc003400000000002c000000000000dab000df102a029000000000000000035000c80000b80000d33000037036000000000000b40000000000000000000000d40000def000000000d80034000000cc0000a4000000002e037000c0000003500000003600000002d000031000dc0000000000cb302c000000000000d80000037000000000000030b80000029034000000dc0036c40000cf5032b40000000000037000000000000000d80000d00000dc0000d40000ac002e033000037036c80000000000a40000dc0034035000bc0000db7000000000000000dc0030000000037036d40000dc0000037000dc0000000000d8002a000000035000b69000000036000000c80000031000000000d8000000002e000000cc0036d00000ac0000035000d80032000000aad036c40000000034db3000000036a00000000036b80000035000c80000d0000002f000cf1000d40000000000b4000000003403500000003200000003302ed40000b00028d00000bc0000000000000000d40000cc0034035000000000d40000035000d71000d00000033000c2f032a40000000034000000a0000000000000000002b000000000c80000000034000000bf302a000000d00000b00000031034029000cc0000d0000002d034c00000d00034b80000c80000c40000000000000000cc002c000000000032000000033000b71000bc002e000000ceb000c80000000000033000000000c4000000003200000003300002d000cc0000033000cf1030000000ac0000000000000032000000bc002cc4000000002ec80000000000000000000000031000000000a6f000c80030000000000032c40000a2d000c80000000032000000031032000000000000000000ac002e029000000030b4000002f000031000000028000000a80000c40000b80000000000bf100002d000b00000c40000000000000000000000c40000c3102ac40000000000b40000ac0030000000000000b80000029000c0000000000000000002f03000000000002e02b000000000000000bc0030000000000000c00000b8003002f000c00000000000ac0000000000bc002e02d000000000000000000000029000000000b80000beb000b4000000000002f00000002e000000bc002c00000002f000a4000000002a00000000000000000000002eb40000000000a00000000000bab000029000a8000000002e000000000000000000b80000b40000ac000000000000002ab8000002d02e000000b8002e00000000002cb40000000000000000a8000002d000000000b0000000000000000000000000000000002c000000000028b6b00000000002d000b00000000000000000b40000ac0000000000000000000000000000b0000002b02a000000000000000000000000a40000000028000000a8002c00000000000002b00000002c029000000000000000ac000000000000000000000002b000000000000000000000ac0000000000000000000000029000000000ac0000000000000000a00000ac000000000000002a000000000000000000000028029000000000000000000000000000000000a40000a8000000000000002a000000000000a80000000000000000000000a40000000000000000000000029000000000000000000000000000000028000000029000000000000000000000a00000029000000000a40000029028a40000000000000000000000000000000000000000000000000000000000000000a00000000000000028000000000000000000000000000000000028000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 0 in
-def table : Nat := 0x8776766576656554766565546554544376656554655454436554544354434332766565546554544365545443544343326554544354434332544343324332322176656554655454436554544354434332655454435443433254434332433232216554544354434332544343324332322154434332433232214332322132212110
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 0 in
 def u : Nat := 0xb4b1aba9a8a6a89a9ba59f9499919a918080808080808080808080808080808080808080808080919a9199949fa59b9aa8a6a8a9abb1b4b4b1aba9a8a7a79b9ca49f9498929b918080808080808080808080808080808080808080808080919b9298949fa49c9ba7a7a8a9abb1b4b4b1aba9a8a6a79a9ca39f9399929a918080808080808080808080808080808080808080808080919a9299939fa39c9aa7a6a8a9abb1b4b4b1aba8a9a6a89a9da39e9399929a918080808080808080808080808080808080808080808080919a9299939ea39d9aa8a6a9a8abb1b4b4b1aba9a8a6a89b9da39f949a929a918080808080808080808080808080808080808080808080919a929a949fa39d9ba8a6a8a9abb1b4b4b1aba8a8a6a89b9ba49e9499929b908080808080808080808080808080808080808080808080909b9299949ea49b9ba8a6a8a8abb1b4b4b1aba9a8a6a89a9ba49e9499919b918080808080808080808080808080808080808080808080919b9199949ea49b9aa8a6a8a9abb1b4b4b1aba8a8a6a89b9ba39e9398909a918080808080808080808080808080808080808080808080919a9098939ea39b9ba8a6a8a8abb1b4b4b1aba9a8a6a79a9ba39e9399919a918080808080808080808080808080808080808080808080919a9199939ea39b9aa7a6a8a9abb1b4b4b1aba9a8a6a79a9aa29e9398919a908080808080808080808080808080808080808080808080909a9198939ea29a9aa7a6a8a9abb1b4b4b1aba9a8a6a79a9aa39e9398919a918080808080808080808080808080808080808080808080919a9198939ea39a9aa7a6a8a9abb1b4b4b1aba9a9a6a7999aa29d9397909a918080808080808080808080808080808080808080808080919a9097939da29a99a7a6a9a9abb1b4b4b1aba9a8a6a89a9ba29e9397919a908080808080808080808080808080808080808080808080909a9197939ea29b9aa8a6a8a9abb1b4b4b1aba9a9a7a79a9aa29e9398919990808080808080808080808080808080808080808080808090999198939ea29a9aa7a7a9a9abb1b4b4b1aba9a8a7a89b9ca59e9499929b918080808080808080808080808080808080808080808080919b9299949ea59c9ba8a7a8a9abb1b4b4b1aba8a8a6a79a9aa39e9398929a908080808080808080808080808080808080808080808080909a9298939ea39a9aa7a6a8a8abb1b4b4b1aba9a8a6a8999ba39e9399919a918080808080808080808080808080808080808080808080919a9199939ea39b99a8a6a8a9abb1b4b4b1aba8a8a6a79a9ba39e9397909990808080808080808080808080808080808080808080808090999097939ea39b9aa7a6a8a8abb1b4b4b1aba9a8a6a7999ba29e9498919a918080808080808080808080808080808080808080808080919a9198949ea29b99a7a6a8a9abb1b4b4b1aba9a8a6a79a9ba39e9398909b908080808080808080808080808080808080808080808080909b9098939ea39b9aa7a6a8a9abb1b4b4b1aba9a9a7a8999ba39e9498919a8f80808080808080808080808080808080808080808080808f9a9198949ea39b99a8a7a9a9abb1b4b4b1aba9a9a7a8999ca39f9399919a918080808080808080808080808080808080808080808080919a9199939fa39c99a8a7a9a9abb1b4b4b1aba8a8a6a89a9ca59e9398919b918080808080808080808080808080808080808080808080919b9198939ea59c9aa8a6a8a8abb1b4b4b1aba9a8a7a79a9ba29e9398919a908080808080808080808080808080808080808080808080909a9198939ea29b9aa7a7a8a9abb1b4b4b1aba9a8a7a79a9ca49e9398919a918080808080808080808080808080808080808080808080919a9198939ea49c9aa7a7a8a9abb1b4b4b1aba9a8a6a89a9ca39e9498929991808080808080808080808080808080808080808080808091999298949ea39c9aa8a6a8a9abb1b4b4b1aca9a9a7a89b9aa59e9398919b918080808080808080808080808080808080808080808080919b9198939ea59a9ba8a7a9a9acb1b480808080808080808080808080808080808080808080808080808080808080808080808080808080808080808080808080808080808080b4b1aca9a9a7a89b9aa59e9398919b918080808080808080808080808080808080808080808080919b9198939ea59a9ba8a7a9a9acb1b4b4b1aba9a8a6a89a9ca39e9498929991808080808080808080808080808080808080808080808091999298949ea39c9aa8a6a8a9abb1b4b4b1aba9a8a7a79a9ca49e9398919a918080808080808080808080808080808080808080808080919a9198939ea49c9aa7a7a8a9abb1b4b4b1aba9a8a7a79a9ba29e9398919a908080808080808080808080808080808080808080808080909a9198939ea29b9aa7a7a8a9abb1b4b4b1aba8a8a6a89a9ca59e9398919b918080808080808080808080808080808080808080808080919b9198939ea59c9aa8a6a8a8abb1b4b4b1aba9a9a7a8999ca39f9399919a918080808080808080808080808080808080808080808080919a9199939fa39c99a8a7a9a9abb1b4b4b1aba9a9a7a8999ba39e9498919a8f80808080808080808080808080808080808080808080808f9a9198949ea39b99a8a7a9a9abb1b4b4b1aba9a8a6a79a9ba39e9398909b908080808080808080808080808080808080808080808080909b9098939ea39b9aa7a6a8a9abb1b4b4b1aba9a8a6a7999ba29e9498919a918080808080808080808080808080808080808080808080919a9198949ea29b99a7a6a8a9abb1b4b4b1aba8a8a6a79a9ba39e9397909990808080808080808080808080808080808080808080808090999097939ea39b9aa7a6a8a8abb1b4b4b1aba9a8a6a8999ba39e9399919a918080808080808080808080808080808080808080808080919a9199939ea39b99a8a6a8a9abb1b4b4b1aba8a8a6a79a9aa39e9398929a908080808080808080808080808080808080808080808080909a9298939ea39a9aa7a6a8a8abb1b4b4b1aba9a8a7a89b9ca59e9499929b918080808080808080808080808080808080808080808080919b9299949ea59c9ba8a7a8a9abb1b4b4b1aba9a9a7a79a9aa29e9398919990808080808080808080808080808080808080808080808090999198939ea29a9aa7a7a9a9abb1b4b4b1aba9a8a6a89a9ba29e9397919a908080808080808080808080808080808080808080808080909a9197939ea29b9aa8a6a8a9abb1b4b4b1aba9a9a6a7999aa29d9397909a918080808080808080808080808080808080808080808080919a9097939da29a99a7a6a9a9abb1b4b4b1aba9a8a6a79a9aa39e9398919a918080808080808080808080808080808080808080808080919a9198939ea39a9aa7a6a8a9abb1b4b4b1aba9a8a6a79a9aa29e9398919a908080808080808080808080808080808080808080808080909a9198939ea29a9aa7a6a8a9abb1b4b4b1aba9a8a6a79a9ba39e9399919a918080808080808080808080808080808080808080808080919a9199939ea39b9aa7a6a8a9abb1b4b4b1aba8a8a6a89b9ba39e9398909a918080808080808080808080808080808080808080808080919a9098939ea39b9ba8a6a8a8abb1b4b4b1aba9a8a6a89a9ba49e9499919b918080808080808080808080808080808080808080808080919b9199949ea49b9aa8a6a8a9abb1b4b4b1aba8a8a6a89b9ba49e9499929b908080808080808080808080808080808080808080808080909b9299949ea49b9ba8a6a8a8abb1b4b4b1aba9a8a6a89b9da39f949a929a918080808080808080808080808080808080808080808080919a929a949fa39d9ba8a6a8a9abb1b4b4b1aba8a9a6a89a9da39e9399929a918080808080808080808080808080808080808080808080919a9299939ea39d9aa8a6a9a8abb1b4b4b1aba9a8a6a79a9ca39f9399929a918080808080808080808080808080808080808080808080919a9299939fa39c9aa7a6a8a9abb1b4b4b1aba9a8a7a79b9ca49f9498929b918080808080808080808080808080808080808080808080919b9298949fa49c9ba7a7a8a9abb1b4b4b1aba9a8a6a89a9ba59f9499919a918080808080808080808080808080808080808080808080919a9199949fa59b9aa8a6a8a9abb1b4
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 0 in
 def v : Nat := 0x807e7f7f80808080808080808080808080808080808080808080808080808080808080808080808080808080808080808080807f7f7e807d807e7f808080808080808080808080808080808080807f80807f807f80807f808080808080808080808080808080808080807f7e807d7e7e807e80808080808080808080808080808080808080808080808080808080808080808080808080808080808080808080807e807e7e7e7e7e807f8080808080808080808080808080808080808080808080808080808080808080808080808080808080808080807f807e7e7e7e7e7e7e808080808080808080808080808080808080808080807f807f808080808080808080808080808080808080808080807e7e7e7e7e7d7e7f8080808080808080808080808080808080807f80807f8080807f80807f8080808080808080808080808080808080807f7e7d7e7d7e7e7f808080808080808080808080808080808080808080807f807f808080808080808080808080808080808080808080807f7e7e7d7e7e7f7e8080808080808080808080808080808080808080807f8080807f8080808080808080808080808080808080808080807e7f7e7e7e7f7e7e7f8080808080808080808080808080808080808080808080808080808080808080808080808080808080808080807f7e7e7f7e7e7e7f7f80808080808080808080808080808080808080808080808080808080808080808080808080808080808080808080807f7f7e7e7e7e7e7f7f8080808080808080808080808080808080808080808080808080808080808080808080808080808080808080807f7f7e7e7e7e7f7f7f80808080808080808080808080808080808080808080808080808080808080808080808080808080808080808080807f7f7f7e7e7e7e7e8080808080808080808080808080808080808080807f7f807f7f8080808080808080808080808080808080808080807e7e7e7e7e7e7e7f80808080808080808080808080808080808080807f807f807f807f80808080808080808080808080808080808080807f7e7e7e7c7d7d7e7e7f80808080808080808080808080808080807f807f7f807f7f807f80808080808080808080808080808080807f7e7e7d7d7c7d7d7e7f7f8080808080808080808080808080808080808080808080808080808080808080808080808080808080808080807f7f7e7d7d7d7e7e7e7f8080808080808080808080808080808080808080807f807f8080808080808080808080808080808080808080807f7e7e7e7d7e7e7e7f80808080808080808080808080808080808080808080808080808080808080808080808080808080808080808080807f7e7e7e7e7e7e7e80808080808080808080808080808080808080808080808080808080808080808080808080808080808080808080807e7e7e7e7e7e7e7e808080808080808080808080808080808080808080807f807f808080808080808080808080808080808080808080807e7e7e7e7e7e7e7f808080808080808080808080808080808080807f80807f807f80807f808080808080808080808080808080808080807f7e7e7e7d7e7d7e7f808080808080808080808080808080808080807f807f807f807f808080808080808080808080808080808080807f7e7d7e7d7c7d7e7d7f80808080808080808080808080808080808080807f8080807f80808080808080808080808080808080808080807f7d7e7d7c7e7e7e7f808080808080808080808080808080808080808080807f807f808080808080808080808080808080808080808080807f7e7e7e7d7d7e7e7f8080808080808080808080808080808080808080807f807f8080808080808080808080808080808080808080807f7e7e7d7d7e7e7e7e7e8080808080808080808080808080808080808080807f807f8080808080808080808080808080808080808080807e7e7e7e7e7c7e7e7f7f80808080808080808080808080807f8080807f7f7f8080807f7f7f8080807f80808080808080808080808080807f7f7e7e7c808080808080808080808080808080808080808080808080808080808080808080808080808080808080808080808080808080808080807c7e7e7f7f80808080808080808080808080807f8080807f7f7f8080807f7f7f8080807f80808080808080808080808080807f7f7e7e7c7e7e7e7e7e8080808080808080808080808080808080808080807f807f8080808080808080808080808080808080808080807e7e7e7e7e7d7d7e7e7f8080808080808080808080808080808080808080807f807f8080808080808080808080808080808080808080807f7e7e7d7d7e7e7e7f808080808080808080808080808080808080808080807f807f808080808080808080808080808080808080808080807f7e7e7e7c7d7e7d7f80808080808080808080808080808080808080807f8080807f80808080808080808080808080808080808080807f7d7e7d7c7d7e7d7e7f808080808080808080808080808080808080807f807f807f807f808080808080808080808080808080808080807f7e7d7e7d7e7e7e7f808080808080808080808080808080808080807f80807f807f80807f808080808080808080808080808080808080807f7e7e7e7e7e7e7e808080808080808080808080808080808080808080807f807f808080808080808080808080808080808080808080807e7e7e7e7e7e7e7e80808080808080808080808080808080808080808080808080808080808080808080808080808080808080808080807e7e7e7e7e7e7e7f80808080808080808080808080808080808080808080808080808080808080808080808080808080808080808080807f7e7e7e7d7e7e7e7f8080808080808080808080808080808080808080807f807f8080808080808080808080808080808080808080807f7e7e7e7d7d7d7e7f7f8080808080808080808080808080808080808080808080808080808080808080808080808080808080808080807f7f7e7d7d7c7d7d7e7e7f80808080808080808080808080808080807f807f7f807f7f807f80808080808080808080808080808080807f7e7e7d7d7c7e7e7e7f80808080808080808080808080808080808080807f807f807f807f80808080808080808080808080808080808080807f7e7e7e7e7e7e7e8080808080808080808080808080808080808080807f7f807f7f8080808080808080808080808080808080808080807e7e7e7e7e7f7f7f80808080808080808080808080808080808080808080808080808080808080808080808080808080808080808080807f7f7f7e7e7e7e7f7f8080808080808080808080808080808080808080808080808080808080808080808080808080808080808080807f7f7e7e7e7e7e7f7f80808080808080808080808080808080808080808080808080808080808080808080808080808080808080808080807f7f7e7e7e7f7e7e7f8080808080808080808080808080808080808080808080808080808080808080808080808080808080808080807f7e7e7f7e7e7e7f7e8080808080808080808080808080808080808080807f8080807f8080808080808080808080808080808080808080807e7f7e7e7d7e7e7f808080808080808080808080808080808080808080807f807f808080808080808080808080808080808080808080807f7e7e7d7e7d7e7f8080808080808080808080808080808080807f80807f8080807f80807f8080808080808080808080808080808080807f7e7d7e7e7e7e7e808080808080808080808080808080808080808080807f807f808080808080808080808080808080808080808080807e7e7e7e7e7e7e807f8080808080808080808080808080808080808080808080808080808080808080808080808080808080808080807f807e7e7e7e7e807e80808080808080808080808080808080808080808080808080808080808080808080808080808080808080808080807e807e7e7d807e7f808080808080808080808080808080808080807f80807f807f80807f808080808080808080808080808080808080807f7e807d807e7f7f80808080808080808080808080808080808080808080808080808080808080808080808080808080808080808080807f7f7e80
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 0 in
 def good (a : Nat) := (2*a==55-1) || H2PoolDual.rowBound 55 a table m u v
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 0 in
 theorem checked0 : every 4 (fun k => good (0+k))=true := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 0 in
 theorem checked4 : every 4 (fun k => good (4+k))=true := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 0 in
 theorem checked8 : every 4 (fun k => good (8+k))=true := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 0 in
 theorem checked12 : every 4 (fun k => good (12+k))=true := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 0 in
 theorem checked16 : every 4 (fun k => good (16+k))=true := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 0 in
 theorem checked20 : every 4 (fun k => good (20+k))=true := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 0 in
 theorem checked24 : every 4 (fun k => good (24+k))=true := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 0 in
 theorem checked28 : every 4 (fun k => good (28+k))=true := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 0 in
 theorem checked32 : every 4 (fun k => good (32+k))=true := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 0 in
 theorem checked36 : every 4 (fun k => good (36+k))=true := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 0 in
 theorem checked40 : every 4 (fun k => good (40+k))=true := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 0 in
 theorem checked44 : every 4 (fun k => good (44+k))=true := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 0 in
 theorem checked48 : every 4 (fun k => good (48+k))=true := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 0 in
 theorem checked52 : every 3 (fun k => good (52+k))=true := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 0 in
 theorem all_rows (a : Fin 55) : good a.val=true := by
   by_cases h0 : a.val < 4
   · have step := List.all_eq_true.mp checked0 (a.val-0) (List.mem_range.mpr (by omega))
@@ -3605,8 +3053,6 @@ theorem all_rows (a : Fin 55) : good a.val=true := by
   · have step := List.all_eq_true.mp checked52 (a.val-52) (List.mem_range.mpr (by omega))
     simpa only [show 52+(a.val-52)=a.val by omega] using step
   exact False.elim (by have := a.isLt; omega)
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 0 in
 theorem trials (p : Equiv.Perm (Fin 55)) (turn : Fin.revPerm*p*Fin.revPerm=p) :
     ∃ x : Fin 55, ∃ s : Finset (Fin 55), (∀ y∈s, H2LongRows.legal x y) ∧
       3*s.card < ∑ y∈s,(OMAHalfTurnPrice.colors (p*Equiv.swap x y) \ OMAHalfTurnPrice.colors p).card := by
@@ -3626,85 +3072,6 @@ open Finset
 
 variable {X A C : Type*} [LinearOrder A] [DecidableEq C]
 
-def pairs (a : Finset A) := (a ×ˢ a).filter (fun p => p.1 < p.2)
-
-def ties (a : Finset A) (f : A → C) :=
-  (pairs a).filter (fun p => f p.1 = f p.2)
-
-theorem distinct_plus_ties (a : Finset A) (f : A → C) :
-    a.card ≤ (a.image f).card + (ties a f).card := by
-  induction a using Finset.induction_on with
-  | empty => simp
-  | @insert x a hx ih =>
-    have mono : ties a f ⊆ ties (insert x a) f := by
-      intro p h
-      simp only [ties, pairs, mem_filter, mem_product, mem_insert] at *
-      exact ⟨⟨⟨Or.inr h.1.1.1, Or.inr h.1.1.2⟩, h.1.2⟩, h.2⟩
-    rw [card_insert_of_notMem hx, image_insert]
-    by_cases ex : f x ∈ a.image f
-    · rw [insert_eq_of_mem ex]
-      obtain ⟨y, hy, eq⟩ := mem_image.mp ex
-      have hxy : x ≠ y := fun e => hx (e.symm ▸ hy)
-      have strict : ties a f ⊂ ties (insert x a) f := by
-        refine ⟨mono, ?_⟩
-        intro sub
-        rcases lt_or_gt_of_ne hxy with lt | gt
-        · have h := sub (show (x,y) ∈ ties (insert x a) f by simp [ties, pairs, lt, hy, eq])
-          exact hx (mem_product.mp (mem_filter.mp (mem_filter.mp h).1).1).1
-        · have h := sub (show (y,x) ∈ ties (insert x a) f by simp [ties, pairs, gt, hy, eq])
-          exact hx (mem_product.mp (mem_filter.mp (mem_filter.mp h).1).1).2
-      have := card_lt_card strict
-      omega
-    · rw [card_insert_of_notMem ex]
-      have := card_le_card mono
-      omega
-
-private theorem count_by_columns {Y : Type*} (s : Finset X) (t : Finset Y)
-    (p : X → Y → Prop) [DecidableRel' : ∀ x y, Decidable (p x y)]
-    (b : ℕ) (cap : ∀ y ∈ t, (s.filter (fun x => p x y)).card ≤ b) :
-    ∑ x ∈ s, (t.filter (p x)).card ≤ t.card * b := by
-  calc
-    _ = ∑ x ∈ s, ∑ y ∈ t, if p x y then 1 else 0 := by simp
-    _ = ∑ y ∈ t, (s.filter (fun x => p x y)).card := by rw [sum_comm]; simp
-    _ ≤ ∑ _y ∈ t, b := sum_le_sum cap
-    _ = _ := by simp
-
-/-- At a candidate cell x, f x gives the color of each anchor.
-    A fixed anchor sees any one old color at most B times. A fixed pair
-    of anchors ties at most L times. The budget forces four fresh colors. -/
-theorem exists_four (s : Finset X) (a : Finset A) (old : Finset C)
-    (f : X → A → C) (B L : ℕ)
-    (circle : ∀ i ∈ a, ∀ c ∈ old, (s.filter (fun x => f x i = c)).card ≤ B)
-    (line : ∀ p ∈ pairs a, (s.filter (fun x => f x p.1 = f x p.2)).card ≤ L)
-    (budget : 3 * s.card + a.card * (old.card * B) + a.card.choose 2 * L < a.card * s.card) :
-    ∃ x ∈ s, 4 ≤ (a.image (f x) \ old).card := by
-  have oldCap (i : A) (hi : i ∈ a) :
-      (s.filter (fun x => f x i ∈ old)).card ≤ old.card * B := by
-    rw [← sum_card_fiberwise_eq_card_filter s old (fun x => f x i)]
-    exact (sum_le_sum (circle i hi)).trans (by simp)
-  have totalOld := count_by_columns s a (fun x i => f x i ∈ old) (old.card * B) oldCap
-  have totalTies : ∑ x ∈ s, (ties a (f x)).card ≤ a.card.choose 2 * L := by
-    have h := count_by_columns s (pairs a) (fun x p => f x p.1 = f x p.2) L line
-    rw [show (pairs a).card = a.card.choose 2 from card_product_filter_lt] at h
-    exact h
-  by_contra! bad
-  have one (x : X) (hx : x ∈ s) :
-      a.card ≤ 3 + (a.filter (fun i => f x i ∈ old)).card + (ties a (f x)).card := by
-    have hsub : a.image (f x) ∩ old ⊆ (a.filter (fun i => f x i ∈ old)).image (f x) := by
-      intro c hc
-      obtain ⟨hmem, hold⟩ := mem_inter.mp hc
-      obtain ⟨i, hi, eq⟩ := mem_image.mp hmem
-      exact mem_image.mpr ⟨i, mem_filter.mpr ⟨hi, eq.symm ▸ hold⟩, eq⟩
-    have hm := (card_le_card hsub).trans card_image_le
-    have he := card_sdiff_add_card_inter (a.image (f x)) old
-    have hd := distinct_plus_ties a (f x)
-    have hb := bad x hx
-    omega
-  have tot := sum_le_sum one
-  rw [sum_const, smul_eq_mul, sum_add_distrib, sum_add_distrib, sum_const, smul_eq_mul,
-    Nat.mul_comm s.card a.card, Nat.mul_comm s.card 3] at tot
-  omega
-
 end H2Counting
 end
 
@@ -3719,46 +3086,6 @@ def colors {n : ℕ} (σ : Equiv.Perm (Fin n)) : Finset ℤ :=
 
 def view {n : ℕ} (σ : Equiv.Perm (Fin n)) (p : Fin n × Fin n) (i : Fin n) : ℤ :=
   ((p.1 : ℤ) - i)^2 + ((σ p.2 : ℤ) - σ i)^2
-
-/-- Two different anchors can tie at most once in each candidate row. -/
-theorem bisector_unique {n : ℕ} (σ : Equiv.Perm (Fin n)) {x y z i j : Fin n}
-    (hne : i ≠ j) (h : view σ (x,y) i = view σ (x,y) j)
-    (h' : view σ (x,z) i = view σ (x,z) j) : y = z := by
-  dsimp only [view] at h h'
-  have eq : ((σ y : ℤ) - σ z) * ((σ i : ℤ) - σ j) = 0 := by
-    nlinarith only [h, h']
-  rcases mul_eq_zero.mp eq with e | e
-  · apply σ.injective
-    apply Fin.ext
-    exact_mod_cast (sub_eq_zero.mp e)
-  · apply False.elim
-    apply hne
-    apply σ.injective
-    apply Fin.ext
-    exact_mod_cast (sub_eq_zero.mp e)
-
-theorem bisector_bound {n : ℕ} (σ : Equiv.Perm (Fin n))
-    (s : Finset (Fin n × Fin n)) {i j : Fin n} (hne : i ≠ j) :
-    (s.filter (fun p => view σ p i = view σ p j)).card ≤ (s.image Prod.fst).card := by
-  apply card_le_card_of_injOn Prod.fst
-  · intro p hp
-    exact mem_image_of_mem _ (mem_filter.mp hp).1
-  · rintro ⟨x,y⟩ hp ⟨x',z⟩ hq he
-    change x = x' at he
-    subst x'
-    exact Prod.ext rfl (bisector_unique σ hne (mem_filter.mp hp).2 (mem_filter.mp hq).2)
-
-/-- The hypotheses still to be instantiated by the geometry. A cell (x,σ y)
-    is encoded by (x,y). Only old colors seen from the candidate cells matter. -/
-def certificate {n : ℕ} (σ : Equiv.Perm (Fin n)) : Prop :=
-  ∃ (s : Finset (Fin n × Fin n)) (a : Finset (Fin n)) (old : Finset ℤ) (B L : ℕ),
-    (∀ p ∈ s, p.1 ≠ p.2 ∧
-      (∀ i : Fin n, (i = p.1 ∨ i = p.2) → ¬ (i.rev = p.1 ∨ i.rev = p.2))) ∧
-    (∀ p ∈ s, ∀ i ∈ a, i ≠ p.1 ∧ i ≠ p.2) ∧
-    (∀ p ∈ s, ∀ i ∈ a, view σ p i ∈ colors σ → view σ p i ∈ old) ∧
-    (∀ i ∈ a, ∀ c ∈ old, (s.filter (fun p => view σ p i = c)).card ≤ B) ∧
-    (s.image Prod.fst).card ≤ L ∧
-    3 * s.card + a.card * (old.card * B) + a.card.choose 2 * L < a.card * s.card
 
 theorem visible {n : ℕ} (σ : Equiv.Perm (Fin n)) (x y i : Fin n)
     (hx : i ≠ x) (hy : i ≠ y) :
@@ -3776,30 +3103,6 @@ theorem visible {n : ℕ} (σ : Equiv.Perm (Fin n)) (x y i : Fin n)
   · refine ⟨(x,i), by simp [h], ?_⟩
     dsimp only [view]
     rw [ex, e]
-
-theorem certified_swap {n : ℕ} (σ : Equiv.Perm (Fin n)) (h : certificate σ) :
-    ∃ x y : Fin n, x ≠ y ∧
-      (∀ i : Fin n, (i = x ∨ i = y) → ¬ (i.rev = x ∨ i.rev = y)) ∧
-      4 ≤ (colors (σ * Equiv.swap x y) \ colors σ).card := by
-  obtain ⟨s, a, old, B, L, good, fixed, cover, circle, line, budget⟩ := h
-  have tiesCap (ij : Fin n × Fin n) (hij : ij ∈ pairs a) :
-      (s.filter (fun p => view σ p ij.1 = view σ p ij.2)).card ≤ L :=
-    (bisector_bound σ s (mem_filter.mp hij).2.ne).trans line
-  obtain ⟨⟨x,y⟩, hv, gain⟩ := exists_four s a old (view σ) B L circle tiesCap budget
-  refine ⟨x, y, (good _ hv).1, (good _ hv).2, gain.trans (card_le_card ?_)⟩
-  intro c hc
-  obtain ⟨hm, hn⟩ := mem_sdiff.mp hc
-  obtain ⟨i, hi, rfl⟩ := mem_image.mp hm
-  obtain ⟨hx, hy⟩ := fixed _ hv i hi
-  exact mem_sdiff.mpr ⟨visible σ x y i hx hy, fun hold => hn (cover _ hv i hi hold)⟩
-
-/-- This is an implication, not an unconditional proof of the target. -/
-theorem to_submitted_step
-    (geometry : ∀ n : ℕ, 6 ≤ n → ∀ σ : Equiv.Perm (Fin n),
-      Fin.revPerm * σ * Fin.revPerm = σ → certificate σ) :
-    OMA.R_oeis_a320574_R1_H2_R1.H2 := by
-  intro n hn σ hσ
-  exact certified_swap σ (geometry n hn σ hσ)
 
 end H2Bridge
 end
@@ -3829,7 +3132,6 @@ theorem of_average {n : ℕ} (σ : Equiv.Perm (Fin n))
     omega
   obtain ⟨y, hy, gain⟩ := hit
   exact ⟨x, y, (legal y hy).1, (legal y hy).2, gain⟩
-
 
 end H2SwapTailCore
 

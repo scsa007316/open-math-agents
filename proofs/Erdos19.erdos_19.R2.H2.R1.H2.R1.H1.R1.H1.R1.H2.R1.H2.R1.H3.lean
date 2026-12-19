@@ -1,6 +1,10 @@
 import OMAReductions.R_Erdos19_erdos_19_R2_H2_R1_H2_R1_H1_R1_H1_R1_H2_R1_H2_R1
 import Mathlib
 import Mathlib.Data.List.Sort
+set_option maxHeartbeats 0 in
+section
+set_option maxRecDepth 200000 in
+section
 
 /-!
 # Eleven-coloring on eleven points
@@ -53,8 +57,8 @@ def available (L : Finset Block) (lab : Point → Point) (e : Block) (c : Point)
 
 theorem available_avoids_pairs (L : Finset Block)
     (linear : ∀ P ∈ L, ∀ Q ∈ L, P ≠ Q → (P ∩ Q).card ≤ 1)
-    (lab : Point → Point) {T P : Block} {c : Point} (hpL : P ∈ L) (hp : P.card = 2)
-    (hA : available L lab T c) (meet : (T ∩ P).Nonempty) :
+    (lab : Point → Point) {T P : Block} {c : Point} (hpL : P ∈ L)
+    (hA : available L lab T c) (meet : (T ∩ P).Nonempty) (hp : P.card = 2 := by omega) :
     c ≠ pairColor lab P := by
   obtain ⟨v,hv⟩ := meet
   obtain ⟨w,hvw,he⟩ := partner hp (Finset.mem_inter.mp hv).2
@@ -93,10 +97,10 @@ theorem extend (L : Finset Block)
   have hb := low B.val B.property
   by_cases tA : 3 ≤ A.val.card <;> by_cases tB : 3 ≤ B.val.card
   · simpa [tA,tB] using proper _ A.property _ B.property tA tB ne meet
-  · simpa [tA,tB] using available_avoids_pairs L linear lab B.property (by omega)
+  · simpa [tA,tB] using available_avoids_pairs L linear lab B.property
       (uses _ A.property tA) meet
   · have rev : (B.val ∩ A.val).Nonempty := by simpa [Finset.inter_comm] using meet
-    simpa [tA,tB] using (available_avoids_pairs L linear lab A.property (by omega)
+    simpa [tA,tB] using (available_avoids_pairs L linear lab A.property
       (uses _ B.property tB) rev).symm
   · simpa [tA,tB] using pairs_proper lab hinj (by omega) (by omega) ne meet
 
@@ -185,8 +189,6 @@ end
 section
 namespace EFL11.Cyclic
 
-theorem rename_refl (E : Block) : rename (Equiv.refl _) E = E := by simp [rename]
-
 theorem rename_trans (p q : Point ≃ Point) (E : Block) :
     rename (p.trans q) E = rename q (rename p E) := by
   ext v
@@ -200,11 +202,6 @@ theorem relabel_trans (p q : Point ≃ Point) (P : Finset Block) :
   classical
   simp only [relabel, Finset.image_image, Function.comp_def]
   exact congrArg (fun f : Block → Block => P.image f) (funext (rename_trans p q))
-
-theorem relabel_insert (p : Point ≃ Point) (E : Block) (P : Finset Block) :
-    relabel p (insert E P) = insert (rename p E) (relabel p P) := by
-  classical
-  simp [relabel]
 
 theorem packing_mono {P Q : Finset Block} (sub : P ⊆ Q) (ok : packing Q) : packing P :=
   ⟨fun E hE => ok.1 E (sub hE),fun E hE F hF => ok.2 E (sub hE) F (sub hF)⟩
@@ -224,38 +221,6 @@ theorem packing_relabel (p : Point ≃ Point) {P : Finset Block} (h : packing P)
       obtain ⟨u,rfl⟩ := p.surjective v
       simp only [mem_rename, Finset.mem_inter]
     simpa only [← comm, card_rename] using old
-
-/-- The finite table has to cover only the possible additions to each listed
-representative. A separate isomorphism maps each allowed addition to its listed
-child. No assumption of uniqueness of representatives is required. -/
-theorem orbit_cover (classes : Finset Block → Prop) (empty : classes ∅)
-    (step : ∀ P, classes P → ∀ E, E ∉ P → packing (insert E P) →
-      ∃ q : Point ≃ Point, classes (relabel q (insert E P))) :
-    ∀ P, packing P → ∃ p : Point ≃ Point, classes (relabel p P) := by
-  intro P
-  induction P using Finset.induction_on with
-  | empty =>
-    intro _
-    exact ⟨Equiv.refl _,by simpa [relabel] using empty⟩
-  | @insert E P hEP ih =>
-    intro ok
-    obtain ⟨p,hP⟩ := ih (packing_mono (Finset.subset_insert E P) ok)
-    have absent : rename p E ∉ relabel p P := by
-      intro h
-      obtain ⟨F,hF,eq⟩ := Finset.mem_image.mp h
-      exact hEP ((rename_injective p eq) ▸ hF)
-    have valid : packing (insert (rename p E) (relabel p P)) := by
-      simpa only [relabel_insert] using packing_relabel p ok
-    obtain ⟨q,hq⟩ := step _ hP _ absent valid
-    exact ⟨p.trans q,by simpa only [relabel_trans,relabel_insert,rename_trans] using hq⟩
-
-theorem all_packed_palettes (classes : Finset Block → Prop) (empty : classes ∅)
-    (step : ∀ P, classes P → ∀ E, E ∉ P → packing (insert E P) →
-      ∃ q : Point ≃ Point, classes (relabel q (insert E P)))
-    (colored : ∀ P, classes P → hasPalette P) (P : Finset Block) (ok : packing P) :
-    hasPalette P := by
-  obtain ⟨p,hp⟩ := orbit_cover classes empty step P ok
-  exact palette_pullback p P (colored _ hp)
 
 end EFL11.Cyclic
 end
@@ -466,13 +431,9 @@ def allowed (s : State) (i : Nat) : Bool := i < 165 && (occupied s &&& pairMask 
 def orderedImage (p : List Nat) (s : State) : State :=
   (s.map (imageId p)).mergeSort
 
-set_option maxRecDepth 100000 in
 theorem all_codes_roundtrip : (List.range 165).all (fun i =>
     let (a,b,c) := fastDecode i
     a < b && b < c && c < 11 && idOf a b c == i) = true := by decide
-
-set_option maxRecDepth 100000 in
-theorem triple_count : triples.length = 165 := by decide
 
 end E19Enum
 end
@@ -642,88 +603,14 @@ section
 namespace EFL11.PaletteCheck
 open EFL11.Cyclic
 
-abbrev Entry := Block × Point
-
 def pointOf (n : Nat) : Point := ⟨n % 11, Nat.mod_lt _ (by decide)⟩
 
 def lab (labels : List Nat) (v : Point) : Point := pointOf (labels[v.val]?.getD 0)
 
 def unlab (labels : List Nat) (v : Point) : Point := pointOf (labels.idxOf v.val)
 
-def entries (blockOf : Nat → Block) : List Nat → List Nat → List Entry
-  | [], _ => []
-  | i :: is, cs => (blockOf i, pointOf (cs.headD 0)) :: entries blockOf is cs.tail
-
 def system (blockOf : Nat → Block) (state : List Nat) : Finset Block :=
   (state.map blockOf).toFinset
-
-theorem entry_blocks (blockOf : Nat → Block) (state colors : List Nat) :
-    (entries blockOf state colors).map Prod.fst = state.map blockOf := by
-  induction state generalizing colors with
-  | nil => rfl
-  | cons i rest ih => simp [entries, ih]
-
-def partners (rows : List Entry) (labels : List Nat) (p : Entry) : Bool :=
-  decide (∀ v : Point, v ∈ p.1 →
-    let w := unlab labels (p.2 - lab labels v)
-    v = w ∨ (rows.any fun q => decide (v ∈ q.1 ∧ w ∈ q.1)) = true)
-
-def compatible (p q : Entry) : Bool :=
-  decide (p.2 ≠ q.2 ∨ p.1 = q.1 ∨ ¬ (p.1 ∩ q.1).Nonempty)
-
-def checkEntries (rows : List Entry) (labels : List Nat) : Bool :=
-  decide (∀ v : Point, unlab labels (lab labels v) = v) &&
-    (rows.all fun p => decide (p.1.card = 3)) &&
-    (rows.all fun p => partners rows labels p) &&
-    (rows.all fun p => rows.all (compatible p))
-
-def codePalette (blockOf : Nat → Block) (state labels colors : List Nat) : Bool :=
-  decide (state.length = colors.length ∧ labels.length = 11) &&
-    checkEntries (entries blockOf state colors) labels
-
-theorem codePalette_sound (blockOf : Nat → Block) (state labels colors : List Nat)
-    (hc : codePalette blockOf state labels colors = true) :
-    hasPalette (system blockOf state) := by
-  let rows := entries blockOf state colors
-  simp only [codePalette, Bool.and_eq_true] at hc
-  have check : checkEntries rows labels = true := hc.2
-  simp only [checkEntries, Bool.and_eq_true, decide_eq_true_eq,
-    List.all_eq_true] at check
-  obtain ⟨⟨⟨hinv, hcard⟩, hpartners⟩, hcompatible⟩ := check
-  have inSystem {p : Entry} (hp : p ∈ rows) : p.1 ∈ system blockOf state := by
-    apply List.mem_toFinset.mpr
-    rw [← entry_blocks blockOf state colors]
-    exact List.mem_map.mpr ⟨p, hp, rfl⟩
-  have represented (E : system blockOf state) : ∃ c : Point, (E.val, c) ∈ rows := by
-    have h := List.mem_toFinset.mp E.property
-    change E.val ∈ state.map blockOf at h
-    rw [← entry_blocks blockOf state colors] at h
-    obtain ⟨⟨K,c⟩, hk, e⟩ := List.mem_map.mp h
-    change K = E.val at e
-    exact ⟨c, by simpa only [e] using hk⟩
-  classical
-  let g : Block → Point := fun E => if h : E ∈ system blockOf state then
-    Classical.choose (represented ⟨E,h⟩) else 0
-  have selected (E : Block) (h : E ∈ system blockOf state) : (E,g E) ∈ rows := by
-    simpa only [g, dif_pos h] using Classical.choose_spec (represented ⟨E,h⟩)
-  refine ⟨lab labels, ?_, g, ?_, ?_⟩
-  · intro v w eqn
-    exact (hinv v).symm.trans ((congrArg (unlab labels) eqn).trans (hinv w))
-  · intro E hE v hv w hw
-    have h := hpartners (E,g E) (selected E hE)
-    simp only [partners, decide_eq_true_eq, List.any_eq_true] at h
-    have arg : g E - lab labels v = lab labels w := by rw [← hw]; abel
-    have localH := h v hv
-    change v = unlab labels (g E - lab labels v) ∨
-      ∃ q ∈ rows, v ∈ q.1 ∧ unlab labels (g E - lab labels v) ∈ q.1 at localH
-    rw [arg, hinv] at localH
-    rcases localH with e | ⟨q,hq,hvw⟩
-    · exact Or.inl e
-    · exact Or.inr ⟨q.1, inSystem hq, (hcard q hq).ge, hvw.1, hvw.2⟩
-  · intro E hE F hF ne meet
-    have h := hcompatible (E,g E) (selected E hE) (F,g F) (selected F hF)
-    change decide (g E ≠ g F ∨ E = F ∨ ¬ (E ∩ F).Nonempty) = true at h
-    exact ((of_decide_eq_true h).resolve_right fun h' => h'.elim ne (fun hn => hn meet))
 
 end EFL11.PaletteCheck
 end
@@ -740,13 +627,6 @@ def decodeBlock (i : Nat) : Block :=
 
 def decodeState (s : E19Enum.State) : Finset Block := system decodeBlock s
 
-def paletteOK (s : E19Enum.State) (labels colors : List Nat) : Bool :=
-  codePalette decodeBlock s labels colors
-
-theorem paletteOK_sound (s : E19Enum.State) (labels colors : List Nat)
-    (h : paletteOK s labels colors = true) : hasPalette (decodeState s) :=
-  codePalette_sound decodeBlock s labels colors h
-
 end EFL11.PaletteCheck
 end
 
@@ -756,36 +636,24 @@ section
 namespace EFL11.Cyclic.Vertex
 open E19Star E19Enum EFL11.PaletteCheck
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 def starBlock (n i : Nat) : Block :=
   {pointOf (edge i).1,pointOf (edge i).2,pointOf n}
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem edge_order : ∀ i : Fin 45, (edge i.val).1 < (edge i.val).2 ∧ (edge i.val).2 < 10 := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem edge_covers : ∀ x y : Fin 10, x < y → ∃ i : Fin 45, edge i.val = (x.val,y.val) := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem star_decode : ∀ n : Fin 11, ∀ i : Fin 45, (edge i.val).2 < n.val →
     sortedId (edge i.val).1 (edge i.val).2 n.val < 165 ∧
     decodeBlock (sortedId (edge i.val).1 (edge i.val).2 n.val) = starBlock n.val i.val := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem edge_injective : ∀ i j : Fin 45, edge i.val = edge j.val → i = j := by decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem two_points (x y : Point) (h : x ≠ y) (b c : Block)
-    (xb : x ∈ b) (yb : y ∈ b) (xc : x ∈ c) (yc : y ∈ c) : 2 ≤ (b∩c).card := by
+    (xb : x ∈ b) (yb : y ∈ b) (xc : x ∈ c) (yc : y ∈ c := by simp [starBlock]) : 2 ≤ (b∩c).card := by
   have sub : ({x,y} : Block) ⊆ b ∩ c := by
     intro z hz
     rcases Finset.mem_insert.mp hz with eq | hz
@@ -794,12 +662,8 @@ theorem two_points (x y : Point) (h : x ≠ y) (b c : Block)
       exact Finset.mem_inter.mpr ⟨yb,yc⟩
   simpa [h] using Finset.card_le_card sub
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem point_value (x : Nat) (h : x < 11) : (pointOf x).val = x := Nat.mod_eq_of_lt h
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem star_injective {n i j : Nat} (nlt : n<11) (il : i<45) (jl : j<45)
     (ih : (edge i).2 < n) (jh : (edge j).2 < n)
     (eqn : starBlock n i = starBlock n j) : i=j := by
@@ -821,19 +685,13 @@ theorem star_injective {n i j : Nat} (nlt : n<11) (il : i<45) (jl : j<45)
   have ee : edge i = edge j := Prod.ext (by omega) (by omega)
   exact congrArg Fin.val (edge_injective ⟨i,il⟩ ⟨j,jl⟩ ee)
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 def includesVertex (t x : Nat) : Bool :=
   let (a,b,c) := fastDecode t
   x == a || x == b || x == c
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem includes_correct : ∀ t : Fin 165, ∀ x : Point,
     includesVertex t.val x.val = true ↔ x ∈ decodeBlock t.val := by decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem pair_bit_correct : ∀ t : Fin 165, ∀ i : Fin 45,
     (pairMask t.val).testBit (pairId (edge i.val).1 (edge i.val).2) = true ↔
     pointOf (edge i.val).1 ∈ decodeBlock t.val ∧ pointOf (edge i.val).2 ∈ decodeBlock t.val := by
@@ -847,12 +705,10 @@ section
 namespace EFL11.Cyclic.Vertex
 open E19Star E19Enum EFL11.PaletteCheck
 
-set_option maxRecDepth 10000 in
 def assembleBits : List Nat → Nat
   | [] => 0
   | i :: rest => 2^i ||| assembleBits rest
 
-set_option maxRecDepth 10000 in
 theorem assembled (xs : List Nat) (i : Nat) :
     (assembleBits xs).testBit i = true ↔ i ∈ xs := by
   induction xs with
@@ -862,7 +718,6 @@ theorem assembled (xs : List Nat) (i : Nat) :
       beq_iff_eq,decide_eq_true_eq,ih,List.mem_cons]
     aesop
 
-set_option maxRecDepth 10000 in
 theorem bits_bounded (xs : List Nat) (bound : ∀ i ∈ xs, i < 45) :
     assembleBits xs < 2^45 := by
   induction xs with
@@ -872,19 +727,15 @@ theorem bits_bounded (xs : List Nat) (bound : ∀ i ∈ xs, i < 45) :
     · exact Nat.pow_lt_pow_right (by decide) (bound a (by simp))
     · exact ih (fun i hi => bound i (List.mem_cons_of_mem a hi))
 
-set_option maxRecDepth 10000 in
 def linkIndices (n : Nat) (P : Family) := (List.range 45).filter fun i =>
   decide ((edge i).2<n ∧ starBlock n i ∈ P)
 
-set_option maxRecDepth 10000 in
 def linkMask (n : Nat) (P : Family) := assembleBits (linkIndices n P)
 
-set_option maxRecDepth 10000 in
 theorem link_spec (n : Nat) (P : Family) (i : Nat) :
     i ∈ pairsOf (linkMask n P) ↔ i<45 ∧ (edge i).2<n ∧ starBlock n i ∈ P := by
   simp [pairsOf,linkMask,assembled,linkIndices,and_assoc]
 
-set_option maxRecDepth 10000 in
 theorem link_matching (n : Nat) (nt : n<11) (P : Family) (ok : packing P) :
     IsMatching (linkMask n P) := by
   refine ⟨bits_bounded _ (fun _ hi => List.mem_range.mp (List.mem_filter.mp hi).1),?_⟩
@@ -905,14 +756,13 @@ theorem link_matching (n : Nat) (nt : n<11) (P : Family) (ok : packing P) :
       have same := congrArg Fin.val eqn
       simp only [point_value a (by omega),point_value n nt] at same
       omega
-    have two := two_points _ _ ne _ _ ai (by simp [starBlock]) bj (by simp [starBlock])
+    have two := two_points _ _ ne _ _ ai (by simp [starBlock]) bj
     omega
   exact ⟨dis _ _ (by omega) (by simp [starBlock]) (by simp [starBlock]),
     dis _ _ (by omega) (by simp [starBlock]) (by simp [starBlock]),
     dis _ _ ib (by simp [starBlock]) (by simp [starBlock]),
     dis _ _ ib (by simp [starBlock]) (by simp [starBlock])⟩
 
-set_option maxRecDepth 10000 in
 theorem star_representation (n : Nat) (nt : n < 11) (P : Family) (active : on (n+1) P)
     (pack : packing P) (e : Block) (he : e ∈ P) (inc : pointOf n ∈ e) :
     ∃ i ∈ pairsOf (linkMask n P), starBlock n i = e := by
@@ -948,7 +798,6 @@ theorem star_representation (n : Nat) (nt : n < 11) (P : Family) (active : on (n
     apply find b a bl al (by omega)
     simpa only [Finset.pair_comm b a] using restore
 
-set_option maxRecDepth 10000 in
 theorem decode_extension (n : Nat) (hn : n<11) (P : Family) (active : on (n+1) P)
     (pack : packing P) (B : State) (par : decodeState B = avoid (pointOf n) P) :
     decodeState (E19Star.extend n B (linkMask n P)) = P := by
@@ -986,7 +835,6 @@ section
 namespace EFL11.Cyclic.Vertex
 open E19Star E19Enum EFL11.PaletteCheck
 
-set_option maxRecDepth 100000 in
 theorem old_degree_le (B : State) (valid : ∀ t ∈ B, t < 165) (x : Point) :
     degree (decodeState B) x ≤ oldDegree B x.val := by
   classical
@@ -1006,7 +854,6 @@ theorem old_degree_le (B : State) (valid : ∀ t ∈ B, t < 165) (x : Point) :
     _ ≤ ((B.filter (fun t => includesVertex t x.val)).map decodeBlock).length := List.toFinset_card_le _
     _ = _ := by simp [oldDegree,includesVertex]
 
-set_option maxRecDepth 100000 in
 theorem degree_split (P : Family) (v x : Point) :
     degree P x = degree (avoid v P) x +
       ((P.filter (fun e => v ∈ e)).filter fun e => x ∈ e).card := by
@@ -1018,7 +865,6 @@ theorem degree_split (P : Family) (v x : Point) :
   unfold degree
   rw [eq1,eq2,Nat.add_comm,Finset.card_filter_add_card_filter_not]
 
-set_option maxRecDepth 100000 in
 theorem link_card_degree (n : Nat) (hn : n<11) (P : Family) (pack : packing P) :
     (pairsOf (linkMask n P)).length ≤ degree P (pointOf n) := by
   classical
@@ -1037,7 +883,6 @@ theorem link_card_degree (n : Nat) (hn : n<11) (P : Family) (pack : packing P) :
   rw [Finset.card_image_of_injOn inj,List.toFinset_card_of_nodup nd] at le
   exact le
 
-set_option maxRecDepth 100000 in
 theorem overlap_le_one (P : Family) (pack : packing P) (u v : Point) (ne : u ≠ v) :
     ((P.filter fun e => v ∈ e).filter fun e => u ∈ e).card ≤ 1 := by
   apply Finset.card_le_one.mpr
@@ -1051,7 +896,6 @@ theorem overlap_le_one (P : Family) (pack : packing P) (u v : Point) (ne : u ≠
   have both := two_points _ _ ne _ _ eu ev fu fv
   omega
 
-set_option maxRecDepth 100000 in
 theorem new_degree_le (n : Nat) (hn:n<11) (P : Family) (active : on (n+1) P) (pack : packing P)
     (x : Point) (hx : x.val<n) :
     ((P.filter fun e => pointOf n ∈ e).filter fun e => x ∈ e).card ≤
@@ -1090,7 +934,6 @@ section
 namespace EFL11.Cyclic.Vertex
 open E19Star E19Enum EFL11.PaletteCheck
 
-set_option maxRecDepth 100000 in
 private theorem fold_pair_absent (B : State) (k seed : Nat) (hz : seed.testBit k = false)
     (clean : ∀ t ∈ B, (pairMask t).testBit k = false) :
     (B.foldl (fun m t => m ||| pairMask t) seed).testBit k = false := by
@@ -1101,7 +944,6 @@ private theorem fold_pair_absent (B : State) (k seed : Nat) (hz : seed.testBit k
     · simp only [Nat.testBit_or,hz,clean t (by simp),Bool.false_or]
     · exact fun a ha => clean a (List.mem_cons_of_mem _ ha)
 
-set_option maxRecDepth 100000 in
 /-- The pair bit is clear whenever no decoded base block contains both endpoints. -/
 theorem pair_not_occupied {B : State} (valid : ∀ t ∈ B, t < 165) {i : Nat} (range : i < 45)
     (separate : ∀ b ∈ decodeState B, pointOf (edge i).1 ∈ b → pointOf (edge i).2 ∉ b) :
@@ -1128,7 +970,6 @@ consequences of the packing. -/
 namespace EFL11.Cyclic.Vertex
 open E19Star E19Enum EFL11.PaletteCheck
 
-set_option maxRecDepth 100000 in
 theorem admissible_link (n : Nat) (hn : n < 11) (P : Family) (active : on (n+1) P)
     (pack : packing P) (minimal : least (n+1) P (pointOf n)) (B : State)
     (valid : ∀ t ∈ B, t < 165) (par : decodeState B = avoid (pointOf n) P) :
@@ -1155,7 +996,7 @@ theorem admissible_link (n : Nat) (hn : n < 11) (P : Family) (active : on (n+1) 
         have same := congrArg Fin.val eq
         simp only [point_value _ (show (edge i).1 < 11 by omega), point_value _ (show (edge i).2 < 11 by omega)] at same
         omega
-      have two := two_points _ _ endpoints b (starBlock n i) x y (by simp [starBlock]) (by simp [starBlock])
+      have two := two_points _ _ endpoints b (starBlock n i) x y (by simp [starBlock])
       omega
     simp [fitsEdge,ib,noPair]
   · intro x inRange
@@ -1171,10 +1012,9 @@ theorem admissible_link (n : Nat) (hn : n < 11) (P : Family) (active : on (n+1) 
     simp only [vd] at old star
     omega
 
-set_option maxRecDepth 100000 in
 theorem matching_and_extension (n : Nat) (hn : n < 11) (P : Family) (active : on (n+1) P)
-    (pack : packing P) (minimal : least (n+1) P (pointOf n)) (B : State)
-    (valid : ∀ t ∈ B, t < 165) (par : decodeState B = avoid (pointOf n) P) :
+    (pack : packing P) (B : State)
+    (valid : ∀ t ∈ B, t < 165) (minimal : least (n+1) P (pointOf n) := by simpa only [point] using leastS) (par : decodeState B = avoid (pointOf n) P := by simpa only [point] using decoded) :
     ∃ q : Nat, IsMatching q ∧ admissible n B q = true ∧ decodeState (E19Star.extend n B q) = P :=
   ⟨linkMask n P,link_matching n hn P pack,admissible_link n hn P active pack minimal B valid par,
     decode_extension n hn P active pack B par⟩
@@ -1259,24 +1099,11 @@ section
 namespace EFL11.CodeBridge
 open EFL11.Cyclic EFL11.PaletteCheck E19Enum
 
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 /-- Finite verification of the closed-form index in all six orderings. -/
 theorem index_three : ∀ a b c : Point, a ≠ b → a ≠ c → b ≠ c →
     idOf a.val b.val c.val < 165 ∧ decodeBlock (idOf a.val b.val c.val) = {a,b,c} := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem encode_block {E : Block} (h : E.card = 3) :
-    ∃ i, i < 165 ∧ decodeBlock i = E := by
-  obtain ⟨a,b,c,hab,hac,hbc,eqn⟩ := Finset.card_eq_three.mp h
-  exact ⟨_,(index_three a b c hab hac hbc).1,
-    (index_three a b c hab hac hbc).2.trans eqn.symm⟩
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem decoded_components (i : Nat) (hi : i < 165) :
     let (a,b,c) := fastDecode i
     a < b ∧ b < c ∧ c < 11 := by
@@ -1293,13 +1120,9 @@ section
 namespace EFL11.CodeBridge
 open EFL11.Cyclic EFL11.PaletteCheck E19Enum
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000 in
 theorem rename_triangle (e : Point ≃ Point) (a b c : Point) :
     rename e {a,b,c} = {e a,e b,e c} := by simp [rename]
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000 in
 theorem image_code (p : List Nat) (e : Point ≃ Point)
     (he : ∀ x : Point, (e x).val = E19Enum.label p x.val) (i : Nat) (hi : i < 165) :
     imageId p i < 165 ∧ decodeBlock (imageId p i) = rename e (decodeBlock i) := by
@@ -1325,8 +1148,6 @@ theorem image_code (p : List Nat) (e : Point ≃ Point)
     (e.injective.ne neqAB) (e.injective.ne neqAC) (e.injective.ne neqBC)
   rw [idx,src,rename_triangle];exact ⟨bound,dec⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000 in
 theorem decode_list_image (p : List Nat) (e : Point ≃ Point)
     (he : ∀ x : Point, (e x).val = E19Enum.label p x.val) (s : State)
     (hs : ∀ i ∈ s, i < 165) :
@@ -1395,7 +1216,7 @@ theorem finite_vertex_atlas (row : Nat → Nat → State → Prop)
     have nlt : n<11 := by omega
     have point : pointOf n = (⟨n,nlt⟩ : Point) := Fin.ext (Nat.mod_eq_of_lt nlt)
     obtain ⟨q,matchQ,qualify,recon⟩ := matching_and_extension n nlt S onS ok
-      (by simpa only [point] using leastS) B valid (by simpa only [point] using decoded)
+      B valid
     obtain ⟨labels,k,perm,tail,rowNext⟩ := stepTable n small a B listed q matchQ qualify
     obtain ⟨p,values⟩ := permutation_exists labels perm
     have tr := decode_list_image labels p values _ (extend_valid n nlt B valid q qualify)
@@ -1406,7 +1227,7 @@ theorem finite_vertex_atlas (row : Nat → Nat → State → Prop)
     have onS : on 11 S := fun _ _ x _ => x.isLt
     have point : pointOf 10 = (10 : Point) := rfl
     obtain ⟨q,matchQ,qualify,recon⟩ := matching_and_extension 10 (by decide) S onS ok
-      (by simpa only [point] using leastS) B valid (by simpa only [point] using decoded)
+      B valid
     simpa only [recon] using lastTable a B listed q matchQ qualify
 
 end EFL11.Cyclic.Vertex
@@ -1890,34 +1711,23 @@ end
 section
 namespace E19Star.Raw
 
-
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
 private theorem tripleList : (List.range 165).map xyz = E19Enum.triples := by decide +kernel
 
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
 private theorem pointBounds : (List.range 165).all (fun i =>
     let t := xyz i
     decide (t.1 < 11 ∧ t.2.1 < 11 ∧ t.2.2 < 11)) = true := by decide +kernel
 
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
 theorem xyz_link {i : Nat} (hi : i < 165) : xyz i = E19Enum.fastDecode i ∧
     (xyz i).1 < 11 ∧ (xyz i).2.1 < 11 ∧ (xyz i).2.2 < 11 := by
   refine ⟨?_, of_decide_eq_true (List.all_eq_true.mp pointBounds i (List.mem_range.mpr hi))⟩
   rw [E19Enum.fastDecode_eq,E19Enum.decode,← tripleList]
   simp [hi]
 
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
 private theorem armsCheck : (List.range 45).all (fun i =>
     decide (arm i = ((edge i).1,(edge i).2,starId i))) = true := by
   set_option maxRecDepth 200000 in
   set_option maxHeartbeats 0 in decide +kernel
 
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
 theorem arm_link {i : Nat} (hi : i < 45) :
     arm i = ((edge i).1,(edge i).2,starId i) :=
   of_decide_eq_true (List.all_eq_true.mp armsCheck i (List.mem_range.mpr hi))
@@ -1930,38 +1740,19 @@ section
 namespace E19Star.Fast
 open E19Enum
 
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000 in
 def pword : Nat := 0x7000000000000098000000000000a8000000000000b000000000000418000000000004280000000000043000000000000490000000000004a0000000000004c000000000010060000000000100a0000000000100c00000000001024000000000010280000000000103000000000001110000000000011200000000000114000000000001180000000004000c0000000004001400000000040018000000000400480000000004005000000000040060000000000402200000000004024000000000040280000000000403000000000004210000000000042200000000000424000000000004280000000000043000000002000018000000020000280000000200003000000002000090000000020000a0000000020000c000000002000440000000020004800000000200050000000002000600000000020042000000000200440000000002004800000000020050000000000200600000000002082000000000020840000000000208800000000002090000000000020a0000000000020c000000400000060000004000000a0000004000000c000000400000240000004000002800000040000030000000400001100000004000012000000040000140000000400001800000004000108000000040001100000000400012000000004000140000000040001800000000400208000000004002100000000040022000000000400240000000004002800000000040030000000000408100000000004082000000000040840000000000408800000000004090000000000040a0000000000040c000040000000060000400000000a0000400000000c000040000000240000400000002800004000000030000040000001100000400000012000004000000140000040000001800000400000108000004000001100000040000012000000400000140000004000001800000040000208000000400002100000004000022000000040000240000000400002800000004000030000000040008100000000400082000000004000840000000040008800000000400090000000004000a0000000004000c000000000404040000000004040800000000040410000000000404200000000004044000000000040480000000000405000000000004060040000000000300400000000005004000000000060040000000001200400000000014004000000000180040000000008800400000000090004000000000a0004000000000c000400000000840004000000008800040000000090000400000000a0000400000000c00004000000104000040000001080000400000011000004000000120000040000001400000400000018000004000004080000040000041000000400000420000004000004400000040000048000000400000500000004000006000000040002020000000400020400000004000208000000040002100000000400022000000004000240000000040002800000000400030000000004020100000000040202000000000402040000000004020800000000040210000000000402200000000004024000000000040280000000000403
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000 in
 def vword : Nat := 0x700d01601c0640a80d02602c038188290320940a80d04604c058070610a20c4248290321141281501a10c1181301601c30450861122144188890920a40c88508a0940a80d10610c1181301601c604a08c124228430911122144189091121241481920a2142282502a0348188308608c0980b00e602a04c0a41282305109211421850891112214418a09212224248290328148288508a0940a80d40640c4184304604c05807601a02c0640a81303105209411830851092114218608a1122224428831812824848890920a40cc0540a4144284504a05406c0340640c4184304604c05807
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000 in
 def eword : Nat := 0x34cb1beeb6baa9a269648e281f79d71b6585d65544d140f38d30b2881c61440c2040
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000 in
 def pbits (i : Nat) : Nat := (pword >>> (55*i)) &&& 0x7fffffffffffff
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000 in
 def vbits (i : Nat) : Nat := (vword >>> (11*i)) &&& 2047
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000 in
 def epair (i : Nat) : Nat := (eword >>> (6*i)) &&& 63
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000 in
 def occupiedPart (i : Nat) : Nat := if i<165 then pbits i else pairMask i
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000 in
 private theorem table : (List.range 165).all (fun i =>
     let (a,b,c) := Raw.xyz i
     decide (pbits i = ((1 <<< pairId a b) ||| (1 <<< pairId a c) ||| (1 <<< pairId b c)) ∧
       vbits i = (2^a ||| 2^b ||| 2^c))) = true := by decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000 in
 theorem row {i : Nat} (h : i<165) :
     let (a,b,c) := Raw.xyz i
     pbits i = ((1 <<< pairId a b) ||| (1 <<< pairId a c) ||| (1 <<< pairId b c)) ∧
@@ -1972,8 +1763,6 @@ theorem row {i : Nat} (h : i<165) :
       simp only [eq,decide_eq_true_eq] at got
       exact got
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000 in
 theorem parts (i : Nat) : occupiedPart i = pairMask i := by
   by_cases h : i<165
   · obtain ⟨data,_⟩ := Raw.xyz_link h
@@ -1992,25 +1781,16 @@ section
 namespace E19Star.Fast
 open E19Enum
 
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000 in
 def occupiedFast (B : State) : Nat := B.foldl (fun m i => m ||| occupiedPart i) 0
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000 in
 theorem occupied_eq (B : State) : occupiedFast B = occupied B := by
   simp only [occupiedFast,occupied,parts]
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000 in
 def hits (i x : Nat) : Bool :=
   if i<165 then (vbits i).testBit x else
     let (a,b,c) := fastDecode i
     x == a || x == b || x == c
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000 in
 theorem hits_eq (i x : Nat) : hits i x =
     (let (a,b,c) := fastDecode i; x == a || x == b || x == c) := by
   by_cases h : i<165
@@ -2023,29 +1803,19 @@ theorem hits_eq (i x : Nat) : hits i x =
     simp only [Bool.beq_eq_decide_eq, eq_comm]
   · simp [hits,h]
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000 in
 def degree (B : State) (x : Nat) : Nat := B.countP (fun i => hits i x)
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000 in
 theorem degree_eq (B : State) (x : Nat) : degree B x = oldDegree B x := by
   simp only [degree,hits_eq,List.countP_eq_length_filter,oldDegree]
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000 in
 private theorem edgeIds : (List.range 45).all (fun i =>
     let (a,b,_) := Raw.arm i
     decide (epair i = pairId a b)) = true := by decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000 in
 def fit (n occ i : Nat) : Bool :=
   if i<45 then (Raw.arm i).2.1 < n && !occ.testBit (epair i)
   else (edge i).2 < n && !occ.testBit (pairId (edge i).1 (edge i).2)
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000 in
 theorem fit_eq (n : Nat) (B : State) (i : Nat) :
     fit n (occupiedFast B) i = fitsEdge n B i := by
   rw [occupied_eq]
@@ -2055,26 +1825,18 @@ theorem fit_eq (n : Nat) (B : State) (i : Nat) :
     simp only [fit,if_pos hi,Raw.arm_link hi,eq,fitsEdge]
   · simp only [fit,if_neg hi,fitsEdge]
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000 in
 def holes (B : State) : List Nat :=
   let m := occupiedFast B
   (List.range 45).filter (fit 10 m)
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000 in
 theorem holes_eq (B : State) : holes B = (List.range 45).filter (fitsEdge 10 B) := by
   exact congrArg (fun f => (List.range 45).filter f) (funext (fit_eq 10 B))
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000 in
 def fastEligibleWord (col : Nat → Nat) (n : Nat) (B : State) : Nat :=
   let occ := occupiedFast B
   allRows ^^^ (barred col (fit n occ) |||
     foldOr (fun x => badDegree col (degree B x) x) (List.range n))
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000 in
 theorem fastEligibleWord_eq (col : Nat → Nat) (n : Nat) (B : State) :
     fastEligibleWord col n B = eligibleWord col n B := by
   have fitFun : fit n (occupiedFast B) = fitsEdge n B := funext (fit_eq n B)
@@ -2316,9 +2078,6 @@ def assign : List Nat → Nat → List Nat × Nat
     let (rest,remaining) := assign is (free ^^^ occupied)
     (first.log2 :: rest,remaining)
 
-def synthColors (B : List Nat) (labels : Nat) : List Nat :=
-  (assign B (baseMask B labels)).1
-
 /-- The endpoint color of a new arm is already available at the opposite endpoint.
 The color twice the pivot label can also become available through the new endpoint pair. -/
 def orient (labels base free : Nat) (holes : List Nat) : Nat × Nat × Nat :=
@@ -2421,31 +2180,6 @@ end
 /- StarBitPacking -/
 section
 namespace E19Star
-
-def pack48 (word : Nat → Nat) : Nat → Nat
-  | 0 => 0
-  | n+1 => pack48 word n ||| (word n <<< (48*n))
-
-theorem pack48_bit (word : Nat → Nat) (bounded : ∀ n, word n < 2^48) (n j : Nat) :
-    (pack48 word n).testBit j =
-      if j < 48*n then (word (j/48)).testBit (j%48) else false := by
-  induction n with
-  | zero => simp [pack48]
-  | succ n ih =>
-    rw [pack48,Nat.testBit_or,ih,Nat.testBit_shiftLeft]
-    by_cases old : j < 48*n
-    · have left : ¬ j ≥ 48*n := by omega
-      have within : j < 48*(n+1) := by omega
-      simp [old,left,within]
-    · have left : j ≥ 48*n := by omega
-      by_cases within : j < 48*(n+1)
-      · have quo : j/48 = n := by omega
-        have rem : j%48 = j-48*n := by omega
-        simp [old,left,within,quo,rem]
-      · have large : 48 ≤ j-48*n := by omega
-        have small : word n < 2^(j-48*n) := Nat.lt_of_lt_of_le (bounded n)
-            (Nat.pow_le_pow_right (by decide : 0 < 2) large)
-        simp [old,left,within,Nat.testBit_lt_two_pow small]
 
 end E19Star
 end
@@ -2567,7 +2301,6 @@ theorem quickExtend_eq (n : Nat) (B : State) (q : Nat) :
   have hi := List.mem_range.mp (List.mem_filter.mp h).1
   rw [Raw.arm_link hi]
 
-
 def quickArc (n : Nat) (B : State) (w : Nat) : Bool :=
   let target := arcTarget n w
   let p := arcPerm n w
@@ -2660,13 +2393,9 @@ end
 section
 namespace E19Star.Data.V2
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private theorem low0all : windows (lowerGuard 0) 12 1 0 := by
   have low0w0 : window (lowerGuard 0) 0 12 = true := by apply window12_of_twelve <;> decide +kernel
   exact ⟨low0w0, trivial⟩
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem low0_verified (i : Nat) (h : i < stateCount 0) : lowerChecker column 0 i = true := by
   have cardinal : stateCount 0=1 := by decide +kernel
   have short : i < 1 := cardinal ▸ h
@@ -2675,13 +2404,9 @@ theorem low0_verified (i : Nat) (h : i < stateCount 0) : lowerChecker column 0 i
     simpa only [lowerGuard,decide_eq_false (Nat.not_le_of_gt h),Bool.false_or] using k
   exact (fastLower_eq 0 i) ▸ checked
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private theorem low1all : windows (lowerGuard 1) 12 1 0 := by
   have low1w0 : window (lowerGuard 1) 0 12 = true := by apply window12_of_twelve <;> decide +kernel
   exact ⟨low1w0, trivial⟩
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem low1_verified (i : Nat) (h : i < stateCount 1) : lowerChecker column 1 i = true := by
   have cardinal : stateCount 1=1 := by decide +kernel
   have short : i < 1 := cardinal ▸ h
@@ -2690,13 +2415,9 @@ theorem low1_verified (i : Nat) (h : i < stateCount 1) : lowerChecker column 1 i
     simpa only [lowerGuard,decide_eq_false (Nat.not_le_of_gt h),Bool.false_or] using k
   exact (fastLower_eq 1 i) ▸ checked
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private theorem low2all : windows (lowerGuard 2) 12 1 0 := by
   have low2w0 : window (lowerGuard 2) 0 12 = true := by apply window12_of_twelve <;> decide +kernel
   exact ⟨low2w0, trivial⟩
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem low2_verified (i : Nat) (h : i < stateCount 2) : lowerChecker column 2 i = true := by
   have cardinal : stateCount 2=1 := by decide +kernel
   have short : i < 1 := cardinal ▸ h
@@ -2705,13 +2426,9 @@ theorem low2_verified (i : Nat) (h : i < stateCount 2) : lowerChecker column 2 i
     simpa only [lowerGuard,decide_eq_false (Nat.not_le_of_gt h),Bool.false_or] using k
   exact (fastLower_eq 2 i) ▸ checked
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private theorem low3all : windows (lowerGuard 3) 12 1 0 := by
   have low3w0 : window (lowerGuard 3) 0 12 = true := by apply window12_of_twelve <;> decide +kernel
   exact ⟨low3w0, trivial⟩
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem low3_verified (i : Nat) (h : i < stateCount 3) : lowerChecker column 3 i = true := by
   have cardinal : stateCount 3=2 := by decide +kernel
   have short : i < 2 := cardinal ▸ h
@@ -2720,13 +2437,9 @@ theorem low3_verified (i : Nat) (h : i < stateCount 3) : lowerChecker column 3 i
     simpa only [lowerGuard,decide_eq_false (Nat.not_le_of_gt h),Bool.false_or] using k
   exact (fastLower_eq 3 i) ▸ checked
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private theorem low4all : windows (lowerGuard 4) 12 1 0 := by
   have low4w0 : window (lowerGuard 4) 0 12 = true := by apply window12_of_twelve <;> decide +kernel
   exact ⟨low4w0, trivial⟩
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem low4_verified (i : Nat) (h : i < stateCount 4) : lowerChecker column 4 i = true := by
   have cardinal : stateCount 4=2 := by decide +kernel
   have short : i < 2 := cardinal ▸ h
@@ -2735,13 +2448,9 @@ theorem low4_verified (i : Nat) (h : i < stateCount 4) : lowerChecker column 4 i
     simpa only [lowerGuard,decide_eq_false (Nat.not_le_of_gt h),Bool.false_or] using k
   exact (fastLower_eq 4 i) ▸ checked
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private theorem low5all : windows (lowerGuard 5) 12 1 0 := by
   have low5w0 : window (lowerGuard 5) 0 12 = true := by apply window12_of_twelve <;> decide +kernel
   exact ⟨low5w0, trivial⟩
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem low5_verified (i : Nat) (h : i < stateCount 5) : lowerChecker column 5 i = true := by
   have cardinal : stateCount 5=3 := by decide +kernel
   have short : i < 3 := cardinal ▸ h
@@ -2750,13 +2459,9 @@ theorem low5_verified (i : Nat) (h : i < stateCount 5) : lowerChecker column 5 i
     simpa only [lowerGuard,decide_eq_false (Nat.not_le_of_gt h),Bool.false_or] using k
   exact (fastLower_eq 5 i) ▸ checked
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private theorem low6all : windows (lowerGuard 6) 12 1 0 := by
   have low6w0 : window (lowerGuard 6) 0 12 = true := by apply window12_of_twelve <;> decide +kernel
   exact ⟨low6w0, trivial⟩
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem low6_verified (i : Nat) (h : i < stateCount 6) : lowerChecker column 6 i = true := by
   have cardinal : stateCount 6=6 := by decide +kernel
   have short : i < 6 := cardinal ▸ h
@@ -2765,14 +2470,10 @@ theorem low6_verified (i : Nat) (h : i < stateCount 6) : lowerChecker column 6 i
     simpa only [lowerGuard,decide_eq_false (Nat.not_le_of_gt h),Bool.false_or] using k
   exact (fastLower_eq 6 i) ▸ checked
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private theorem low7all : windows (lowerGuard 7) 12 2 0 := by
   have low7w0 : window (lowerGuard 7) 0 12 = true := by apply window12_of_twelve <;> decide +kernel
   have low7w1 : window (lowerGuard 7) 12 12 = true := by apply window12_of_twelve <;> decide +kernel
   exact ⟨low7w0, low7w1, trivial⟩
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem low7_verified (i : Nat) (h : i < stateCount 7) : lowerChecker column 7 i = true := by
   have cardinal : stateCount 7=14 := by decide +kernel
   have short : i < 14 := cardinal ▸ h
@@ -2781,15 +2482,11 @@ theorem low7_verified (i : Nat) (h : i < stateCount 7) : lowerChecker column 7 i
     simpa only [lowerGuard,decide_eq_false (Nat.not_le_of_gt h),Bool.false_or] using k
   exact (fastLower_eq 7 i) ▸ checked
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private theorem low8all : windows (lowerGuard 8) 12 3 0 := by
   have low8w0 : window (lowerGuard 8) 0 12 = true := by apply window12_of_twelve <;> decide +kernel
   have low8w1 : window (lowerGuard 8) 12 12 = true := by apply window12_of_twelve <;> decide +kernel
   have low8w2 : window (lowerGuard 8) 24 12 = true := by apply window12_of_twelve <;> decide +kernel
   exact ⟨low8w0, low8w1, low8w2, trivial⟩
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem low8_verified (i : Nat) (h : i < stateCount 8) : lowerChecker column 8 i = true := by
   have cardinal : stateCount 8=32 := by decide +kernel
   have short : i < 32 := cardinal ▸ h
@@ -2798,8 +2495,6 @@ theorem low8_verified (i : Nat) (h : i < stateCount 8) : lowerChecker column 8 i
     simpa only [lowerGuard,decide_eq_false (Nat.not_le_of_gt h),Bool.false_or] using k
   exact (fastLower_eq 8 i) ▸ checked
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private theorem low9all : windows (lowerGuard 9) 12 14 0 := by
   have low9w0 : window (lowerGuard 9) 0 12 = true := by apply window12_of_twelve <;> decide +kernel
   have low9w1 : window (lowerGuard 9) 12 12 = true := by apply window12_of_twelve <;> decide +kernel
@@ -2816,8 +2511,6 @@ private theorem low9all : windows (lowerGuard 9) 12 14 0 := by
   have low9w12 : window (lowerGuard 9) 144 12 = true := by apply window12_of_twelve <;> decide +kernel
   have low9w13 : window (lowerGuard 9) 156 12 = true := by apply window12_of_twelve <;> decide +kernel
   exact ⟨low9w0, low9w1, low9w2, low9w3, low9w4, low9w5, low9w6, low9w7, low9w8, low9w9, low9w10, low9w11, low9w12, low9w13, trivial⟩
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem low9_verified (i : Nat) (h : i < stateCount 9) : lowerChecker column 9 i = true := by
   have cardinal : stateCount 9=163 := by decide +kernel
   have short : i < 163 := cardinal ▸ h
@@ -2825,8 +2518,6 @@ theorem low9_verified (i : Nat) (h : i < stateCount 9) : lowerChecker column 9 i
   have checked : fastLower 9 i = true := by
     simpa only [lowerGuard,decide_eq_false (Nat.not_le_of_gt h),Bool.false_or] using k
   exact (fastLower_eq 9 i) ▸ checked
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private theorem topall : windows (topGuard) 12 141 0 := by
   have topw0 : window (topGuard) 0 12 = true := by apply window12_of_twelve <;> decide +kernel
   have topw1 : window (topGuard) 12 12 = true := by apply window12_of_twelve <;> decide +kernel
@@ -2970,8 +2661,6 @@ private theorem topall : windows (topGuard) 12 141 0 := by
   have topw139 : window (topGuard) 1668 12 = true := by apply window12_of_twelve <;> decide +kernel
   have topw140 : window (topGuard) 1680 12 = true := by apply window12_of_twelve <;> decide +kernel
   exact ⟨topw0, topw1, topw2, topw3, topw4, topw5, topw6, topw7, topw8, topw9, topw10, topw11, topw12, topw13, topw14, topw15, topw16, topw17, topw18, topw19, topw20, topw21, topw22, topw23, topw24, topw25, topw26, topw27, topw28, topw29, topw30, topw31, topw32, topw33, topw34, topw35, topw36, topw37, topw38, topw39, topw40, topw41, topw42, topw43, topw44, topw45, topw46, topw47, topw48, topw49, topw50, topw51, topw52, topw53, topw54, topw55, topw56, topw57, topw58, topw59, topw60, topw61, topw62, topw63, topw64, topw65, topw66, topw67, topw68, topw69, topw70, topw71, topw72, topw73, topw74, topw75, topw76, topw77, topw78, topw79, topw80, topw81, topw82, topw83, topw84, topw85, topw86, topw87, topw88, topw89, topw90, topw91, topw92, topw93, topw94, topw95, topw96, topw97, topw98, topw99, topw100, topw101, topw102, topw103, topw104, topw105, topw106, topw107, topw108, topw109, topw110, topw111, topw112, topw113, topw114, topw115, topw116, topw117, topw118, topw119, topw120, topw121, topw122, topw123, topw124, topw125, topw126, topw127, topw128, topw129, topw130, topw131, topw132, topw133, topw134, topw135, topw136, topw137, topw138, topw139, topw140, trivial⟩
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem top_verified (i : Nat) (h : i < 1681) : topCheck column i = true := by
   have k := windows_at topall (Nat.zero_le i) (show i < 0+141*12 by omega)
   simpa only [topGuard,decide_eq_false (Nat.not_le_of_gt h),Bool.false_or] using k
@@ -3152,15 +2841,15 @@ def nil_ {f x : Nat} {bs : List Nat} : Proof (branchRows f x bs []) :=
 
 def next_ {f x j : Nat} {bs next js : List Nat}
     (child : Proof (enumerate f (x+1) next)) (tail : Proof (branchRows f x bs js))
-    (same : Same (x+1) next ((edge j).2 :: bs)) : Proof (branchRows f x bs (j::js)) :=
+    (same : Same (x+1) next ((edge j).2 :: bs) := by decide +kernel) : Proof (branchRows f x bs (j::js)) :=
   ⟨child.size + tail.size, fun i =>
     (if i = j then 2^child.size-1 else child.stream i) ||| (tail.stream i <<< child.size),
    fun i => take_ same (child.valid i) (tail.valid i)⟩
 
 def node {f x : Nat} {bs next js : List Nat} (k : Nat)
     (skip : Proof (enumerate f (x+1) next)) (tail : Proof (branchRows f x bs js))
-    (choices_ok : choices x bs = js) (same : Same (x+1) next bs)
-    (freeze : skip.size + tail.size = k) : Proof (enumerate (f+1) x bs) :=
+    (choices_ok : choices x bs = js := by decide +kernel) (same : Same (x+1) next bs := by decide +kernel)
+    (freeze : skip.size + tail.size = k := by decide +kernel) : Proof (enumerate (f+1) x bs) :=
   ⟨k,fun i => skip.stream i ||| (tail.stream i <<< skip.size),fun i => by
     rw [← freeze]
     exact step_ choices_ok same (skip.valid i) (tail.valid i)⟩
@@ -3177,927 +2866,696 @@ private def d0 : Proof (enumerate 0 10 []) :=
 
 private def d1 : Proof (enumerate 1 9 []) :=
   node (js := []) 1 d0 nil_
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 private def d2 : Proof (enumerate 1 9 [9]) :=
   node (js := []) 1 d0 nil_
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 private def d3 : Proof (enumerate 2 8 []) :=
-  node (js := [44]) 2 d1 (next_ (j := 44) d2 nil_ (by decide +kernel))
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  node (js := [44]) 2 d1 (next_ (j := 44) d2 nil_)
 
 private def d4 : Proof (enumerate 2 8 [8]) :=
   node (js := []) 1 d1 nil_
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 private def d5 : Proof (enumerate 2 8 [9]) :=
   node (js := []) 1 d2 nil_
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 private def d6 : Proof (enumerate 3 7 []) :=
-  node (js := [42,43]) 4 d3 (next_ (j := 42) d4 (next_ (j := 43) d5 nil_ (by decide +kernel)) (by decide +kernel))
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  node (js := [42,43]) 4 d3 (next_ (j := 42) d4 (next_ (j := 43) d5 nil_))
 
 private def d7 : Proof (enumerate 3 7 [7]) :=
   node (js := []) 2 d3 nil_
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 private def d8 : Proof (enumerate 2 8 [8,9]) :=
   node (js := []) 1 d2 nil_
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 private def d9 : Proof (enumerate 3 7 [8]) :=
-  node (js := [43]) 2 d4 (next_ (j := 43) d8 nil_ (by decide +kernel))
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  node (js := [43]) 2 d4 (next_ (j := 43) d8 nil_)
 
 private def d10 : Proof (enumerate 3 7 [9]) :=
-  node (js := [42]) 2 d5 (next_ (j := 42) d8 nil_ (by decide +kernel))
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  node (js := [42]) 2 d5 (next_ (j := 42) d8 nil_)
 
 private def d11 : Proof (enumerate 4 6 []) :=
-  node (js := [39,40,41]) 10 d6 (next_ (j := 39) d7 (next_ (j := 40) d9 (next_ (j := 41) d10 nil_ (by decide +kernel)) (by decide +kernel)) (by decide +kernel))
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  node (js := [39,40,41]) 10 d6 (next_ (j := 39) d7 (next_ (j := 40) d9 (next_ (j := 41) d10 nil_)))
 
 private def d12 : Proof (enumerate 4 6 [6]) :=
   node (js := []) 4 d6 nil_
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 private def d13 : Proof (enumerate 3 7 [7,8]) :=
   node (js := []) 1 d4 nil_
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 private def d14 : Proof (enumerate 3 7 [7,9]) :=
   node (js := []) 1 d5 nil_
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 private def d15 : Proof (enumerate 4 6 [7]) :=
-  node (js := [40,41]) 4 d7 (next_ (j := 40) d13 (next_ (j := 41) d14 nil_ (by decide +kernel)) (by decide +kernel))
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  node (js := [40,41]) 4 d7 (next_ (j := 40) d13 (next_ (j := 41) d14 nil_))
 
 private def d16 : Proof (enumerate 3 7 [8,9]) :=
   node (js := []) 1 d8 nil_
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 private def d17 : Proof (enumerate 4 6 [8]) :=
-  node (js := [39,41]) 4 d9 (next_ (j := 39) d13 (next_ (j := 41) d16 nil_ (by decide +kernel)) (by decide +kernel))
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  node (js := [39,41]) 4 d9 (next_ (j := 39) d13 (next_ (j := 41) d16 nil_))
 
 private def d18 : Proof (enumerate 4 6 [9]) :=
-  node (js := [39,40]) 4 d10 (next_ (j := 39) d14 (next_ (j := 40) d16 nil_ (by decide +kernel)) (by decide +kernel))
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  node (js := [39,40]) 4 d10 (next_ (j := 39) d14 (next_ (j := 40) d16 nil_))
 
 private def d19 : Proof (enumerate 5 5 []) :=
-  node (js := [35,36,37,38]) 26 d11 (next_ (j := 35) d12 (next_ (j := 36) d15 (next_ (j := 37) d17 (next_ (j := 38) d18 nil_ (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel))
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  node (js := [35,36,37,38]) 26 d11 (next_ (j := 35) d12 (next_ (j := 36) d15 (next_ (j := 37) d17 (next_ (j := 38) d18 nil_))))
 
 private def d20 : Proof (enumerate 5 5 [5]) :=
   node (js := []) 10 d11 nil_
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 private def d21 : Proof (enumerate 4 6 [6,7]) :=
   node (js := []) 2 d7 nil_
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 private def d22 : Proof (enumerate 4 6 [6,8]) :=
   node (js := []) 2 d9 nil_
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 private def d23 : Proof (enumerate 4 6 [6,9]) :=
   node (js := []) 2 d10 nil_
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 private def d24 : Proof (enumerate 5 5 [6]) :=
-  node (js := [36,37,38]) 10 d12 (next_ (j := 36) d21 (next_ (j := 37) d22 (next_ (j := 38) d23 nil_ (by decide +kernel)) (by decide +kernel)) (by decide +kernel))
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  node (js := [36,37,38]) 10 d12 (next_ (j := 36) d21 (next_ (j := 37) d22 (next_ (j := 38) d23 nil_)))
 
 private def d25 : Proof (enumerate 3 7 [7,8,9]) :=
   node (js := []) 1 d8 nil_
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 private def d26 : Proof (enumerate 4 6 [7,8]) :=
-  node (js := [41]) 2 d13 (next_ (j := 41) d25 nil_ (by decide +kernel))
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  node (js := [41]) 2 d13 (next_ (j := 41) d25 nil_)
 
 private def d27 : Proof (enumerate 4 6 [7,9]) :=
-  node (js := [40]) 2 d14 (next_ (j := 40) d25 nil_ (by decide +kernel))
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  node (js := [40]) 2 d14 (next_ (j := 40) d25 nil_)
 
 private def d28 : Proof (enumerate 5 5 [7]) :=
-  node (js := [35,37,38]) 10 d15 (next_ (j := 35) d21 (next_ (j := 37) d26 (next_ (j := 38) d27 nil_ (by decide +kernel)) (by decide +kernel)) (by decide +kernel))
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  node (js := [35,37,38]) 10 d15 (next_ (j := 35) d21 (next_ (j := 37) d26 (next_ (j := 38) d27 nil_)))
 
 private def d29 : Proof (enumerate 4 6 [8,9]) :=
-  node (js := [39]) 2 d16 (next_ (j := 39) d25 nil_ (by decide +kernel))
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  node (js := [39]) 2 d16 (next_ (j := 39) d25 nil_)
 
 private def d30 : Proof (enumerate 5 5 [8]) :=
-  node (js := [35,36,38]) 10 d17 (next_ (j := 35) d22 (next_ (j := 36) d26 (next_ (j := 38) d29 nil_ (by decide +kernel)) (by decide +kernel)) (by decide +kernel))
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  node (js := [35,36,38]) 10 d17 (next_ (j := 35) d22 (next_ (j := 36) d26 (next_ (j := 38) d29 nil_)))
 
 private def d31 : Proof (enumerate 5 5 [9]) :=
-  node (js := [35,36,37]) 10 d18 (next_ (j := 35) d23 (next_ (j := 36) d27 (next_ (j := 37) d29 nil_ (by decide +kernel)) (by decide +kernel)) (by decide +kernel))
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  node (js := [35,36,37]) 10 d18 (next_ (j := 35) d23 (next_ (j := 36) d27 (next_ (j := 37) d29 nil_)))
 
 private def d32 : Proof (enumerate 6 4 []) :=
-  node (js := [30,31,32,33,34]) 76 d19 (next_ (j := 30) d20 (next_ (j := 31) d24 (next_ (j := 32) d28 (next_ (j := 33) d30 (next_ (j := 34) d31 nil_ (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel))
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  node (js := [30,31,32,33,34]) 76 d19 (next_ (j := 30) d20 (next_ (j := 31) d24 (next_ (j := 32) d28 (next_ (j := 33) d30 (next_ (j := 34) d31 nil_)))))
 
 private def d33 : Proof (enumerate 6 4 [4]) :=
   node (js := []) 26 d19 nil_
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 private def d34 : Proof (enumerate 5 5 [5,6]) :=
   node (js := []) 4 d12 nil_
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 private def d35 : Proof (enumerate 5 5 [5,7]) :=
   node (js := []) 4 d15 nil_
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 private def d36 : Proof (enumerate 5 5 [5,8]) :=
   node (js := []) 4 d17 nil_
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 private def d37 : Proof (enumerate 5 5 [5,9]) :=
   node (js := []) 4 d18 nil_
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 private def d38 : Proof (enumerate 6 4 [5]) :=
-  node (js := [31,32,33,34]) 26 d20 (next_ (j := 31) d34 (next_ (j := 32) d35 (next_ (j := 33) d36 (next_ (j := 34) d37 nil_ (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel))
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  node (js := [31,32,33,34]) 26 d20 (next_ (j := 31) d34 (next_ (j := 32) d35 (next_ (j := 33) d36 (next_ (j := 34) d37 nil_))))
 
 private def d39 : Proof (enumerate 4 6 [6,7,8]) :=
   node (js := []) 1 d13 nil_
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 private def d40 : Proof (enumerate 4 6 [6,7,9]) :=
   node (js := []) 1 d14 nil_
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 private def d41 : Proof (enumerate 5 5 [6,7]) :=
-  node (js := [37,38]) 4 d21 (next_ (j := 37) d39 (next_ (j := 38) d40 nil_ (by decide +kernel)) (by decide +kernel))
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  node (js := [37,38]) 4 d21 (next_ (j := 37) d39 (next_ (j := 38) d40 nil_))
 
 private def d42 : Proof (enumerate 4 6 [6,8,9]) :=
   node (js := []) 1 d16 nil_
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 private def d43 : Proof (enumerate 5 5 [6,8]) :=
-  node (js := [36,38]) 4 d22 (next_ (j := 36) d39 (next_ (j := 38) d42 nil_ (by decide +kernel)) (by decide +kernel))
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  node (js := [36,38]) 4 d22 (next_ (j := 36) d39 (next_ (j := 38) d42 nil_))
 
 private def d44 : Proof (enumerate 5 5 [6,9]) :=
-  node (js := [36,37]) 4 d23 (next_ (j := 36) d40 (next_ (j := 37) d42 nil_ (by decide +kernel)) (by decide +kernel))
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  node (js := [36,37]) 4 d23 (next_ (j := 36) d40 (next_ (j := 37) d42 nil_))
 
 private def d45 : Proof (enumerate 6 4 [6]) :=
-  node (js := [30,32,33,34]) 26 d24 (next_ (j := 30) d34 (next_ (j := 32) d41 (next_ (j := 33) d43 (next_ (j := 34) d44 nil_ (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel))
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  node (js := [30,32,33,34]) 26 d24 (next_ (j := 30) d34 (next_ (j := 32) d41 (next_ (j := 33) d43 (next_ (j := 34) d44 nil_))))
 
 private def d46 : Proof (enumerate 4 6 [7,8,9]) :=
   node (js := []) 1 d25 nil_
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 private def d47 : Proof (enumerate 5 5 [7,8]) :=
-  node (js := [35,38]) 4 d26 (next_ (j := 35) d39 (next_ (j := 38) d46 nil_ (by decide +kernel)) (by decide +kernel))
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  node (js := [35,38]) 4 d26 (next_ (j := 35) d39 (next_ (j := 38) d46 nil_))
 
 private def d48 : Proof (enumerate 5 5 [7,9]) :=
-  node (js := [35,37]) 4 d27 (next_ (j := 35) d40 (next_ (j := 37) d46 nil_ (by decide +kernel)) (by decide +kernel))
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  node (js := [35,37]) 4 d27 (next_ (j := 35) d40 (next_ (j := 37) d46 nil_))
 
 private def d49 : Proof (enumerate 6 4 [7]) :=
-  node (js := [30,31,33,34]) 26 d28 (next_ (j := 30) d35 (next_ (j := 31) d41 (next_ (j := 33) d47 (next_ (j := 34) d48 nil_ (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel))
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  node (js := [30,31,33,34]) 26 d28 (next_ (j := 30) d35 (next_ (j := 31) d41 (next_ (j := 33) d47 (next_ (j := 34) d48 nil_))))
 
 private def d50 : Proof (enumerate 5 5 [8,9]) :=
-  node (js := [35,36]) 4 d29 (next_ (j := 35) d42 (next_ (j := 36) d46 nil_ (by decide +kernel)) (by decide +kernel))
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  node (js := [35,36]) 4 d29 (next_ (j := 35) d42 (next_ (j := 36) d46 nil_))
 
 private def d51 : Proof (enumerate 6 4 [8]) :=
-  node (js := [30,31,32,34]) 26 d30 (next_ (j := 30) d36 (next_ (j := 31) d43 (next_ (j := 32) d47 (next_ (j := 34) d50 nil_ (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel))
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  node (js := [30,31,32,34]) 26 d30 (next_ (j := 30) d36 (next_ (j := 31) d43 (next_ (j := 32) d47 (next_ (j := 34) d50 nil_))))
 
 private def d52 : Proof (enumerate 6 4 [9]) :=
-  node (js := [30,31,32,33]) 26 d31 (next_ (j := 30) d37 (next_ (j := 31) d44 (next_ (j := 32) d48 (next_ (j := 33) d50 nil_ (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel))
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  node (js := [30,31,32,33]) 26 d31 (next_ (j := 30) d37 (next_ (j := 31) d44 (next_ (j := 32) d48 (next_ (j := 33) d50 nil_))))
 
 private def d53 : Proof (enumerate 7 3 []) :=
-  node (js := [24,25,26,27,28,29]) 232 d32 (next_ (j := 24) d33 (next_ (j := 25) d38 (next_ (j := 26) d45 (next_ (j := 27) d49 (next_ (j := 28) d51 (next_ (j := 29) d52 nil_ (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel))
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  node (js := [24,25,26,27,28,29]) 232 d32 (next_ (j := 24) d33 (next_ (j := 25) d38 (next_ (j := 26) d45 (next_ (j := 27) d49 (next_ (j := 28) d51 (next_ (j := 29) d52 nil_))))))
 
 private def d54 : Proof (enumerate 7 3 [3]) :=
   node (js := []) 76 d32 nil_
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 private def d55 : Proof (enumerate 6 4 [4,5]) :=
   node (js := []) 10 d20 nil_
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 private def d56 : Proof (enumerate 6 4 [4,6]) :=
   node (js := []) 10 d24 nil_
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 private def d57 : Proof (enumerate 6 4 [4,7]) :=
   node (js := []) 10 d28 nil_
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 private def d58 : Proof (enumerate 6 4 [4,8]) :=
   node (js := []) 10 d30 nil_
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 private def d59 : Proof (enumerate 6 4 [4,9]) :=
   node (js := []) 10 d31 nil_
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 private def d60 : Proof (enumerate 7 3 [4]) :=
-  node (js := [25,26,27,28,29]) 76 d33 (next_ (j := 25) d55 (next_ (j := 26) d56 (next_ (j := 27) d57 (next_ (j := 28) d58 (next_ (j := 29) d59 nil_ (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel))
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  node (js := [25,26,27,28,29]) 76 d33 (next_ (j := 25) d55 (next_ (j := 26) d56 (next_ (j := 27) d57 (next_ (j := 28) d58 (next_ (j := 29) d59 nil_)))))
 
 private def d61 : Proof (enumerate 5 5 [5,6,7]) :=
   node (js := []) 2 d21 nil_
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 private def d62 : Proof (enumerate 5 5 [5,6,8]) :=
   node (js := []) 2 d22 nil_
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 private def d63 : Proof (enumerate 5 5 [5,6,9]) :=
   node (js := []) 2 d23 nil_
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 private def d64 : Proof (enumerate 6 4 [5,6]) :=
-  node (js := [32,33,34]) 10 d34 (next_ (j := 32) d61 (next_ (j := 33) d62 (next_ (j := 34) d63 nil_ (by decide +kernel)) (by decide +kernel)) (by decide +kernel))
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  node (js := [32,33,34]) 10 d34 (next_ (j := 32) d61 (next_ (j := 33) d62 (next_ (j := 34) d63 nil_)))
 
 private def d65 : Proof (enumerate 5 5 [5,7,8]) :=
   node (js := []) 2 d26 nil_
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 private def d66 : Proof (enumerate 5 5 [5,7,9]) :=
   node (js := []) 2 d27 nil_
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 private def d67 : Proof (enumerate 6 4 [5,7]) :=
-  node (js := [31,33,34]) 10 d35 (next_ (j := 31) d61 (next_ (j := 33) d65 (next_ (j := 34) d66 nil_ (by decide +kernel)) (by decide +kernel)) (by decide +kernel))
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  node (js := [31,33,34]) 10 d35 (next_ (j := 31) d61 (next_ (j := 33) d65 (next_ (j := 34) d66 nil_)))
 
 private def d68 : Proof (enumerate 5 5 [5,8,9]) :=
   node (js := []) 2 d29 nil_
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 private def d69 : Proof (enumerate 6 4 [5,8]) :=
-  node (js := [31,32,34]) 10 d36 (next_ (j := 31) d62 (next_ (j := 32) d65 (next_ (j := 34) d68 nil_ (by decide +kernel)) (by decide +kernel)) (by decide +kernel))
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  node (js := [31,32,34]) 10 d36 (next_ (j := 31) d62 (next_ (j := 32) d65 (next_ (j := 34) d68 nil_)))
 
 private def d70 : Proof (enumerate 6 4 [5,9]) :=
-  node (js := [31,32,33]) 10 d37 (next_ (j := 31) d63 (next_ (j := 32) d66 (next_ (j := 33) d68 nil_ (by decide +kernel)) (by decide +kernel)) (by decide +kernel))
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  node (js := [31,32,33]) 10 d37 (next_ (j := 31) d63 (next_ (j := 32) d66 (next_ (j := 33) d68 nil_)))
 
 private def d71 : Proof (enumerate 7 3 [5]) :=
-  node (js := [24,26,27,28,29]) 76 d38 (next_ (j := 24) d55 (next_ (j := 26) d64 (next_ (j := 27) d67 (next_ (j := 28) d69 (next_ (j := 29) d70 nil_ (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel))
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  node (js := [24,26,27,28,29]) 76 d38 (next_ (j := 24) d55 (next_ (j := 26) d64 (next_ (j := 27) d67 (next_ (j := 28) d69 (next_ (j := 29) d70 nil_)))))
 
 private def d72 : Proof (enumerate 4 6 [6,7,8,9]) :=
   node (js := []) 1 d25 nil_
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 private def d73 : Proof (enumerate 5 5 [6,7,8]) :=
-  node (js := [38]) 2 d39 (next_ (j := 38) d72 nil_ (by decide +kernel))
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  node (js := [38]) 2 d39 (next_ (j := 38) d72 nil_)
 
 private def d74 : Proof (enumerate 5 5 [6,7,9]) :=
-  node (js := [37]) 2 d40 (next_ (j := 37) d72 nil_ (by decide +kernel))
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  node (js := [37]) 2 d40 (next_ (j := 37) d72 nil_)
 
 private def d75 : Proof (enumerate 6 4 [6,7]) :=
-  node (js := [30,33,34]) 10 d41 (next_ (j := 30) d61 (next_ (j := 33) d73 (next_ (j := 34) d74 nil_ (by decide +kernel)) (by decide +kernel)) (by decide +kernel))
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  node (js := [30,33,34]) 10 d41 (next_ (j := 30) d61 (next_ (j := 33) d73 (next_ (j := 34) d74 nil_)))
 
 private def d76 : Proof (enumerate 5 5 [6,8,9]) :=
-  node (js := [36]) 2 d42 (next_ (j := 36) d72 nil_ (by decide +kernel))
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  node (js := [36]) 2 d42 (next_ (j := 36) d72 nil_)
 
 private def d77 : Proof (enumerate 6 4 [6,8]) :=
-  node (js := [30,32,34]) 10 d43 (next_ (j := 30) d62 (next_ (j := 32) d73 (next_ (j := 34) d76 nil_ (by decide +kernel)) (by decide +kernel)) (by decide +kernel))
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  node (js := [30,32,34]) 10 d43 (next_ (j := 30) d62 (next_ (j := 32) d73 (next_ (j := 34) d76 nil_)))
 
 private def d78 : Proof (enumerate 6 4 [6,9]) :=
-  node (js := [30,32,33]) 10 d44 (next_ (j := 30) d63 (next_ (j := 32) d74 (next_ (j := 33) d76 nil_ (by decide +kernel)) (by decide +kernel)) (by decide +kernel))
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  node (js := [30,32,33]) 10 d44 (next_ (j := 30) d63 (next_ (j := 32) d74 (next_ (j := 33) d76 nil_)))
 
 private def d79 : Proof (enumerate 7 3 [6]) :=
-  node (js := [24,25,27,28,29]) 76 d45 (next_ (j := 24) d56 (next_ (j := 25) d64 (next_ (j := 27) d75 (next_ (j := 28) d77 (next_ (j := 29) d78 nil_ (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel))
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  node (js := [24,25,27,28,29]) 76 d45 (next_ (j := 24) d56 (next_ (j := 25) d64 (next_ (j := 27) d75 (next_ (j := 28) d77 (next_ (j := 29) d78 nil_)))))
 
 private def d80 : Proof (enumerate 5 5 [7,8,9]) :=
-  node (js := [35]) 2 d46 (next_ (j := 35) d72 nil_ (by decide +kernel))
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  node (js := [35]) 2 d46 (next_ (j := 35) d72 nil_)
 
 private def d81 : Proof (enumerate 6 4 [7,8]) :=
-  node (js := [30,31,34]) 10 d47 (next_ (j := 30) d65 (next_ (j := 31) d73 (next_ (j := 34) d80 nil_ (by decide +kernel)) (by decide +kernel)) (by decide +kernel))
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  node (js := [30,31,34]) 10 d47 (next_ (j := 30) d65 (next_ (j := 31) d73 (next_ (j := 34) d80 nil_)))
 
 private def d82 : Proof (enumerate 6 4 [7,9]) :=
-  node (js := [30,31,33]) 10 d48 (next_ (j := 30) d66 (next_ (j := 31) d74 (next_ (j := 33) d80 nil_ (by decide +kernel)) (by decide +kernel)) (by decide +kernel))
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  node (js := [30,31,33]) 10 d48 (next_ (j := 30) d66 (next_ (j := 31) d74 (next_ (j := 33) d80 nil_)))
 
 private def d83 : Proof (enumerate 7 3 [7]) :=
-  node (js := [24,25,26,28,29]) 76 d49 (next_ (j := 24) d57 (next_ (j := 25) d67 (next_ (j := 26) d75 (next_ (j := 28) d81 (next_ (j := 29) d82 nil_ (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel))
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  node (js := [24,25,26,28,29]) 76 d49 (next_ (j := 24) d57 (next_ (j := 25) d67 (next_ (j := 26) d75 (next_ (j := 28) d81 (next_ (j := 29) d82 nil_)))))
 
 private def d84 : Proof (enumerate 6 4 [8,9]) :=
-  node (js := [30,31,32]) 10 d50 (next_ (j := 30) d68 (next_ (j := 31) d76 (next_ (j := 32) d80 nil_ (by decide +kernel)) (by decide +kernel)) (by decide +kernel))
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  node (js := [30,31,32]) 10 d50 (next_ (j := 30) d68 (next_ (j := 31) d76 (next_ (j := 32) d80 nil_)))
 
 private def d85 : Proof (enumerate 7 3 [8]) :=
-  node (js := [24,25,26,27,29]) 76 d51 (next_ (j := 24) d58 (next_ (j := 25) d69 (next_ (j := 26) d77 (next_ (j := 27) d81 (next_ (j := 29) d84 nil_ (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel))
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  node (js := [24,25,26,27,29]) 76 d51 (next_ (j := 24) d58 (next_ (j := 25) d69 (next_ (j := 26) d77 (next_ (j := 27) d81 (next_ (j := 29) d84 nil_)))))
 
 private def d86 : Proof (enumerate 7 3 [9]) :=
-  node (js := [24,25,26,27,28]) 76 d52 (next_ (j := 24) d59 (next_ (j := 25) d70 (next_ (j := 26) d78 (next_ (j := 27) d82 (next_ (j := 28) d84 nil_ (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel))
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  node (js := [24,25,26,27,28]) 76 d52 (next_ (j := 24) d59 (next_ (j := 25) d70 (next_ (j := 26) d78 (next_ (j := 27) d82 (next_ (j := 28) d84 nil_)))))
 
 private def d87 : Proof (enumerate 8 2 []) :=
-  node (js := [17,18,19,20,21,22,23]) 764 d53 (next_ (j := 17) d54 (next_ (j := 18) d60 (next_ (j := 19) d71 (next_ (j := 20) d79 (next_ (j := 21) d83 (next_ (j := 22) d85 (next_ (j := 23) d86 nil_ (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel))
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  node (js := [17,18,19,20,21,22,23]) 764 d53 (next_ (j := 17) d54 (next_ (j := 18) d60 (next_ (j := 19) d71 (next_ (j := 20) d79 (next_ (j := 21) d83 (next_ (j := 22) d85 (next_ (j := 23) d86 nil_)))))))
 
 private def d88 : Proof (enumerate 8 2 [2]) :=
   node (js := []) 232 d53 nil_
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 private def d89 : Proof (enumerate 7 3 [3,4]) :=
   node (js := []) 26 d33 nil_
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 private def d90 : Proof (enumerate 7 3 [3,5]) :=
   node (js := []) 26 d38 nil_
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 private def d91 : Proof (enumerate 7 3 [3,6]) :=
   node (js := []) 26 d45 nil_
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 private def d92 : Proof (enumerate 7 3 [3,7]) :=
   node (js := []) 26 d49 nil_
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 private def d93 : Proof (enumerate 7 3 [3,8]) :=
   node (js := []) 26 d51 nil_
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 private def d94 : Proof (enumerate 7 3 [3,9]) :=
   node (js := []) 26 d52 nil_
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 private def d95 : Proof (enumerate 8 2 [3]) :=
-  node (js := [18,19,20,21,22,23]) 232 d54 (next_ (j := 18) d89 (next_ (j := 19) d90 (next_ (j := 20) d91 (next_ (j := 21) d92 (next_ (j := 22) d93 (next_ (j := 23) d94 nil_ (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel))
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  node (js := [18,19,20,21,22,23]) 232 d54 (next_ (j := 18) d89 (next_ (j := 19) d90 (next_ (j := 20) d91 (next_ (j := 21) d92 (next_ (j := 22) d93 (next_ (j := 23) d94 nil_))))))
 
 private def d96 : Proof (enumerate 6 4 [4,5,6]) :=
   node (js := []) 4 d34 nil_
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 private def d97 : Proof (enumerate 6 4 [4,5,7]) :=
   node (js := []) 4 d35 nil_
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 private def d98 : Proof (enumerate 6 4 [4,5,8]) :=
   node (js := []) 4 d36 nil_
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 private def d99 : Proof (enumerate 6 4 [4,5,9]) :=
   node (js := []) 4 d37 nil_
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 private def d100 : Proof (enumerate 7 3 [4,5]) :=
-  node (js := [26,27,28,29]) 26 d55 (next_ (j := 26) d96 (next_ (j := 27) d97 (next_ (j := 28) d98 (next_ (j := 29) d99 nil_ (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel))
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  node (js := [26,27,28,29]) 26 d55 (next_ (j := 26) d96 (next_ (j := 27) d97 (next_ (j := 28) d98 (next_ (j := 29) d99 nil_))))
 
 private def d101 : Proof (enumerate 6 4 [4,6,7]) :=
   node (js := []) 4 d41 nil_
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 private def d102 : Proof (enumerate 6 4 [4,6,8]) :=
   node (js := []) 4 d43 nil_
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 private def d103 : Proof (enumerate 6 4 [4,6,9]) :=
   node (js := []) 4 d44 nil_
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 private def d104 : Proof (enumerate 7 3 [4,6]) :=
-  node (js := [25,27,28,29]) 26 d56 (next_ (j := 25) d96 (next_ (j := 27) d101 (next_ (j := 28) d102 (next_ (j := 29) d103 nil_ (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel))
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  node (js := [25,27,28,29]) 26 d56 (next_ (j := 25) d96 (next_ (j := 27) d101 (next_ (j := 28) d102 (next_ (j := 29) d103 nil_))))
 
 private def d105 : Proof (enumerate 6 4 [4,7,8]) :=
   node (js := []) 4 d47 nil_
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 private def d106 : Proof (enumerate 6 4 [4,7,9]) :=
   node (js := []) 4 d48 nil_
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 private def d107 : Proof (enumerate 7 3 [4,7]) :=
-  node (js := [25,26,28,29]) 26 d57 (next_ (j := 25) d97 (next_ (j := 26) d101 (next_ (j := 28) d105 (next_ (j := 29) d106 nil_ (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel))
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  node (js := [25,26,28,29]) 26 d57 (next_ (j := 25) d97 (next_ (j := 26) d101 (next_ (j := 28) d105 (next_ (j := 29) d106 nil_))))
 
 private def d108 : Proof (enumerate 6 4 [4,8,9]) :=
   node (js := []) 4 d50 nil_
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 private def d109 : Proof (enumerate 7 3 [4,8]) :=
-  node (js := [25,26,27,29]) 26 d58 (next_ (j := 25) d98 (next_ (j := 26) d102 (next_ (j := 27) d105 (next_ (j := 29) d108 nil_ (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel))
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  node (js := [25,26,27,29]) 26 d58 (next_ (j := 25) d98 (next_ (j := 26) d102 (next_ (j := 27) d105 (next_ (j := 29) d108 nil_))))
 
 private def d110 : Proof (enumerate 7 3 [4,9]) :=
-  node (js := [25,26,27,28]) 26 d59 (next_ (j := 25) d99 (next_ (j := 26) d103 (next_ (j := 27) d106 (next_ (j := 28) d108 nil_ (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel))
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  node (js := [25,26,27,28]) 26 d59 (next_ (j := 25) d99 (next_ (j := 26) d103 (next_ (j := 27) d106 (next_ (j := 28) d108 nil_))))
 
 private def d111 : Proof (enumerate 8 2 [4]) :=
-  node (js := [17,19,20,21,22,23]) 232 d60 (next_ (j := 17) d89 (next_ (j := 19) d100 (next_ (j := 20) d104 (next_ (j := 21) d107 (next_ (j := 22) d109 (next_ (j := 23) d110 nil_ (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel))
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  node (js := [17,19,20,21,22,23]) 232 d60 (next_ (j := 17) d89 (next_ (j := 19) d100 (next_ (j := 20) d104 (next_ (j := 21) d107 (next_ (j := 22) d109 (next_ (j := 23) d110 nil_))))))
 
 private def d112 : Proof (enumerate 5 5 [5,6,7,8]) :=
   node (js := []) 1 d39 nil_
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 private def d113 : Proof (enumerate 5 5 [5,6,7,9]) :=
   node (js := []) 1 d40 nil_
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 private def d114 : Proof (enumerate 6 4 [5,6,7]) :=
-  node (js := [33,34]) 4 d61 (next_ (j := 33) d112 (next_ (j := 34) d113 nil_ (by decide +kernel)) (by decide +kernel))
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  node (js := [33,34]) 4 d61 (next_ (j := 33) d112 (next_ (j := 34) d113 nil_))
 
 private def d115 : Proof (enumerate 5 5 [5,6,8,9]) :=
   node (js := []) 1 d42 nil_
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 private def d116 : Proof (enumerate 6 4 [5,6,8]) :=
-  node (js := [32,34]) 4 d62 (next_ (j := 32) d112 (next_ (j := 34) d115 nil_ (by decide +kernel)) (by decide +kernel))
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  node (js := [32,34]) 4 d62 (next_ (j := 32) d112 (next_ (j := 34) d115 nil_))
 
 private def d117 : Proof (enumerate 6 4 [5,6,9]) :=
-  node (js := [32,33]) 4 d63 (next_ (j := 32) d113 (next_ (j := 33) d115 nil_ (by decide +kernel)) (by decide +kernel))
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  node (js := [32,33]) 4 d63 (next_ (j := 32) d113 (next_ (j := 33) d115 nil_))
 
 private def d118 : Proof (enumerate 7 3 [5,6]) :=
-  node (js := [24,27,28,29]) 26 d64 (next_ (j := 24) d96 (next_ (j := 27) d114 (next_ (j := 28) d116 (next_ (j := 29) d117 nil_ (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel))
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  node (js := [24,27,28,29]) 26 d64 (next_ (j := 24) d96 (next_ (j := 27) d114 (next_ (j := 28) d116 (next_ (j := 29) d117 nil_))))
 
 private def d119 : Proof (enumerate 5 5 [5,7,8,9]) :=
   node (js := []) 1 d46 nil_
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 private def d120 : Proof (enumerate 6 4 [5,7,8]) :=
-  node (js := [31,34]) 4 d65 (next_ (j := 31) d112 (next_ (j := 34) d119 nil_ (by decide +kernel)) (by decide +kernel))
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  node (js := [31,34]) 4 d65 (next_ (j := 31) d112 (next_ (j := 34) d119 nil_))
 
 private def d121 : Proof (enumerate 6 4 [5,7,9]) :=
-  node (js := [31,33]) 4 d66 (next_ (j := 31) d113 (next_ (j := 33) d119 nil_ (by decide +kernel)) (by decide +kernel))
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  node (js := [31,33]) 4 d66 (next_ (j := 31) d113 (next_ (j := 33) d119 nil_))
 
 private def d122 : Proof (enumerate 7 3 [5,7]) :=
-  node (js := [24,26,28,29]) 26 d67 (next_ (j := 24) d97 (next_ (j := 26) d114 (next_ (j := 28) d120 (next_ (j := 29) d121 nil_ (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel))
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  node (js := [24,26,28,29]) 26 d67 (next_ (j := 24) d97 (next_ (j := 26) d114 (next_ (j := 28) d120 (next_ (j := 29) d121 nil_))))
 
 private def d123 : Proof (enumerate 6 4 [5,8,9]) :=
-  node (js := [31,32]) 4 d68 (next_ (j := 31) d115 (next_ (j := 32) d119 nil_ (by decide +kernel)) (by decide +kernel))
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  node (js := [31,32]) 4 d68 (next_ (j := 31) d115 (next_ (j := 32) d119 nil_))
 
 private def d124 : Proof (enumerate 7 3 [5,8]) :=
-  node (js := [24,26,27,29]) 26 d69 (next_ (j := 24) d98 (next_ (j := 26) d116 (next_ (j := 27) d120 (next_ (j := 29) d123 nil_ (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel))
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  node (js := [24,26,27,29]) 26 d69 (next_ (j := 24) d98 (next_ (j := 26) d116 (next_ (j := 27) d120 (next_ (j := 29) d123 nil_))))
 
 private def d125 : Proof (enumerate 7 3 [5,9]) :=
-  node (js := [24,26,27,28]) 26 d70 (next_ (j := 24) d99 (next_ (j := 26) d117 (next_ (j := 27) d121 (next_ (j := 28) d123 nil_ (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel))
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  node (js := [24,26,27,28]) 26 d70 (next_ (j := 24) d99 (next_ (j := 26) d117 (next_ (j := 27) d121 (next_ (j := 28) d123 nil_))))
 
 private def d126 : Proof (enumerate 8 2 [5]) :=
-  node (js := [17,18,20,21,22,23]) 232 d71 (next_ (j := 17) d90 (next_ (j := 18) d100 (next_ (j := 20) d118 (next_ (j := 21) d122 (next_ (j := 22) d124 (next_ (j := 23) d125 nil_ (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel))
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  node (js := [17,18,20,21,22,23]) 232 d71 (next_ (j := 17) d90 (next_ (j := 18) d100 (next_ (j := 20) d118 (next_ (j := 21) d122 (next_ (j := 22) d124 (next_ (j := 23) d125 nil_))))))
 
 private def d127 : Proof (enumerate 5 5 [6,7,8,9]) :=
   node (js := []) 1 d72 nil_
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 private def d128 : Proof (enumerate 6 4 [6,7,8]) :=
-  node (js := [30,34]) 4 d73 (next_ (j := 30) d112 (next_ (j := 34) d127 nil_ (by decide +kernel)) (by decide +kernel))
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  node (js := [30,34]) 4 d73 (next_ (j := 30) d112 (next_ (j := 34) d127 nil_))
 
 private def d129 : Proof (enumerate 6 4 [6,7,9]) :=
-  node (js := [30,33]) 4 d74 (next_ (j := 30) d113 (next_ (j := 33) d127 nil_ (by decide +kernel)) (by decide +kernel))
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  node (js := [30,33]) 4 d74 (next_ (j := 30) d113 (next_ (j := 33) d127 nil_))
 
 private def d130 : Proof (enumerate 7 3 [6,7]) :=
-  node (js := [24,25,28,29]) 26 d75 (next_ (j := 24) d101 (next_ (j := 25) d114 (next_ (j := 28) d128 (next_ (j := 29) d129 nil_ (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel))
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  node (js := [24,25,28,29]) 26 d75 (next_ (j := 24) d101 (next_ (j := 25) d114 (next_ (j := 28) d128 (next_ (j := 29) d129 nil_))))
 
 private def d131 : Proof (enumerate 6 4 [6,8,9]) :=
-  node (js := [30,32]) 4 d76 (next_ (j := 30) d115 (next_ (j := 32) d127 nil_ (by decide +kernel)) (by decide +kernel))
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  node (js := [30,32]) 4 d76 (next_ (j := 30) d115 (next_ (j := 32) d127 nil_))
 
 private def d132 : Proof (enumerate 7 3 [6,8]) :=
-  node (js := [24,25,27,29]) 26 d77 (next_ (j := 24) d102 (next_ (j := 25) d116 (next_ (j := 27) d128 (next_ (j := 29) d131 nil_ (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel))
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  node (js := [24,25,27,29]) 26 d77 (next_ (j := 24) d102 (next_ (j := 25) d116 (next_ (j := 27) d128 (next_ (j := 29) d131 nil_))))
 
 private def d133 : Proof (enumerate 7 3 [6,9]) :=
-  node (js := [24,25,27,28]) 26 d78 (next_ (j := 24) d103 (next_ (j := 25) d117 (next_ (j := 27) d129 (next_ (j := 28) d131 nil_ (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel))
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  node (js := [24,25,27,28]) 26 d78 (next_ (j := 24) d103 (next_ (j := 25) d117 (next_ (j := 27) d129 (next_ (j := 28) d131 nil_))))
 
 private def d134 : Proof (enumerate 8 2 [6]) :=
-  node (js := [17,18,19,21,22,23]) 232 d79 (next_ (j := 17) d91 (next_ (j := 18) d104 (next_ (j := 19) d118 (next_ (j := 21) d130 (next_ (j := 22) d132 (next_ (j := 23) d133 nil_ (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel))
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  node (js := [17,18,19,21,22,23]) 232 d79 (next_ (j := 17) d91 (next_ (j := 18) d104 (next_ (j := 19) d118 (next_ (j := 21) d130 (next_ (j := 22) d132 (next_ (j := 23) d133 nil_))))))
 
 private def d135 : Proof (enumerate 6 4 [7,8,9]) :=
-  node (js := [30,31]) 4 d80 (next_ (j := 30) d119 (next_ (j := 31) d127 nil_ (by decide +kernel)) (by decide +kernel))
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  node (js := [30,31]) 4 d80 (next_ (j := 30) d119 (next_ (j := 31) d127 nil_))
 
 private def d136 : Proof (enumerate 7 3 [7,8]) :=
-  node (js := [24,25,26,29]) 26 d81 (next_ (j := 24) d105 (next_ (j := 25) d120 (next_ (j := 26) d128 (next_ (j := 29) d135 nil_ (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel))
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  node (js := [24,25,26,29]) 26 d81 (next_ (j := 24) d105 (next_ (j := 25) d120 (next_ (j := 26) d128 (next_ (j := 29) d135 nil_))))
 
 private def d137 : Proof (enumerate 7 3 [7,9]) :=
-  node (js := [24,25,26,28]) 26 d82 (next_ (j := 24) d106 (next_ (j := 25) d121 (next_ (j := 26) d129 (next_ (j := 28) d135 nil_ (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel))
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  node (js := [24,25,26,28]) 26 d82 (next_ (j := 24) d106 (next_ (j := 25) d121 (next_ (j := 26) d129 (next_ (j := 28) d135 nil_))))
 
 private def d138 : Proof (enumerate 8 2 [7]) :=
-  node (js := [17,18,19,20,22,23]) 232 d83 (next_ (j := 17) d92 (next_ (j := 18) d107 (next_ (j := 19) d122 (next_ (j := 20) d130 (next_ (j := 22) d136 (next_ (j := 23) d137 nil_ (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel))
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  node (js := [17,18,19,20,22,23]) 232 d83 (next_ (j := 17) d92 (next_ (j := 18) d107 (next_ (j := 19) d122 (next_ (j := 20) d130 (next_ (j := 22) d136 (next_ (j := 23) d137 nil_))))))
 
 private def d139 : Proof (enumerate 7 3 [8,9]) :=
-  node (js := [24,25,26,27]) 26 d84 (next_ (j := 24) d108 (next_ (j := 25) d123 (next_ (j := 26) d131 (next_ (j := 27) d135 nil_ (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel))
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  node (js := [24,25,26,27]) 26 d84 (next_ (j := 24) d108 (next_ (j := 25) d123 (next_ (j := 26) d131 (next_ (j := 27) d135 nil_))))
 
 private def d140 : Proof (enumerate 8 2 [8]) :=
-  node (js := [17,18,19,20,21,23]) 232 d85 (next_ (j := 17) d93 (next_ (j := 18) d109 (next_ (j := 19) d124 (next_ (j := 20) d132 (next_ (j := 21) d136 (next_ (j := 23) d139 nil_ (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel))
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  node (js := [17,18,19,20,21,23]) 232 d85 (next_ (j := 17) d93 (next_ (j := 18) d109 (next_ (j := 19) d124 (next_ (j := 20) d132 (next_ (j := 21) d136 (next_ (j := 23) d139 nil_))))))
 
 private def d141 : Proof (enumerate 8 2 [9]) :=
-  node (js := [17,18,19,20,21,22]) 232 d86 (next_ (j := 17) d94 (next_ (j := 18) d110 (next_ (j := 19) d125 (next_ (j := 20) d133 (next_ (j := 21) d137 (next_ (j := 22) d139 nil_ (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel))
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  node (js := [17,18,19,20,21,22]) 232 d86 (next_ (j := 17) d94 (next_ (j := 18) d110 (next_ (j := 19) d125 (next_ (j := 20) d133 (next_ (j := 21) d137 (next_ (j := 22) d139 nil_))))))
 
 private def d142 : Proof (enumerate 9 1 []) :=
-  node (js := [9,10,11,12,13,14,15,16]) 2620 d87 (next_ (j := 9) d88 (next_ (j := 10) d95 (next_ (j := 11) d111 (next_ (j := 12) d126 (next_ (j := 13) d134 (next_ (j := 14) d138 (next_ (j := 15) d140 (next_ (j := 16) d141 nil_ (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel))
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  node (js := [9,10,11,12,13,14,15,16]) 2620 d87 (next_ (j := 9) d88 (next_ (j := 10) d95 (next_ (j := 11) d111 (next_ (j := 12) d126 (next_ (j := 13) d134 (next_ (j := 14) d138 (next_ (j := 15) d140 (next_ (j := 16) d141 nil_))))))))
 
 private def d143 : Proof (enumerate 9 1 [1]) :=
   node (js := []) 764 d87 nil_
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 private def d144 : Proof (enumerate 8 2 [2,3]) :=
   node (js := []) 76 d54 nil_
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 private def d145 : Proof (enumerate 8 2 [2,4]) :=
   node (js := []) 76 d60 nil_
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 private def d146 : Proof (enumerate 8 2 [2,5]) :=
   node (js := []) 76 d71 nil_
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 private def d147 : Proof (enumerate 8 2 [2,6]) :=
   node (js := []) 76 d79 nil_
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 private def d148 : Proof (enumerate 8 2 [2,7]) :=
   node (js := []) 76 d83 nil_
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 private def d149 : Proof (enumerate 8 2 [2,8]) :=
   node (js := []) 76 d85 nil_
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 private def d150 : Proof (enumerate 8 2 [2,9]) :=
   node (js := []) 76 d86 nil_
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 private def d151 : Proof (enumerate 9 1 [2]) :=
-  node (js := [10,11,12,13,14,15,16]) 764 d88 (next_ (j := 10) d144 (next_ (j := 11) d145 (next_ (j := 12) d146 (next_ (j := 13) d147 (next_ (j := 14) d148 (next_ (j := 15) d149 (next_ (j := 16) d150 nil_ (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel))
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  node (js := [10,11,12,13,14,15,16]) 764 d88 (next_ (j := 10) d144 (next_ (j := 11) d145 (next_ (j := 12) d146 (next_ (j := 13) d147 (next_ (j := 14) d148 (next_ (j := 15) d149 (next_ (j := 16) d150 nil_)))))))
 
 private def d152 : Proof (enumerate 7 3 [3,4,5]) :=
   node (js := []) 10 d55 nil_
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 private def d153 : Proof (enumerate 7 3 [3,4,6]) :=
   node (js := []) 10 d56 nil_
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 private def d154 : Proof (enumerate 7 3 [3,4,7]) :=
   node (js := []) 10 d57 nil_
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 private def d155 : Proof (enumerate 7 3 [3,4,8]) :=
   node (js := []) 10 d58 nil_
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 private def d156 : Proof (enumerate 7 3 [3,4,9]) :=
   node (js := []) 10 d59 nil_
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 private def d157 : Proof (enumerate 8 2 [3,4]) :=
-  node (js := [19,20,21,22,23]) 76 d89 (next_ (j := 19) d152 (next_ (j := 20) d153 (next_ (j := 21) d154 (next_ (j := 22) d155 (next_ (j := 23) d156 nil_ (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel))
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  node (js := [19,20,21,22,23]) 76 d89 (next_ (j := 19) d152 (next_ (j := 20) d153 (next_ (j := 21) d154 (next_ (j := 22) d155 (next_ (j := 23) d156 nil_)))))
 
 private def d158 : Proof (enumerate 7 3 [3,5,6]) :=
   node (js := []) 10 d64 nil_
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 private def d159 : Proof (enumerate 7 3 [3,5,7]) :=
   node (js := []) 10 d67 nil_
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 private def d160 : Proof (enumerate 7 3 [3,5,8]) :=
   node (js := []) 10 d69 nil_
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 private def d161 : Proof (enumerate 7 3 [3,5,9]) :=
   node (js := []) 10 d70 nil_
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 private def d162 : Proof (enumerate 8 2 [3,5]) :=
-  node (js := [18,20,21,22,23]) 76 d90 (next_ (j := 18) d152 (next_ (j := 20) d158 (next_ (j := 21) d159 (next_ (j := 22) d160 (next_ (j := 23) d161 nil_ (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel))
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  node (js := [18,20,21,22,23]) 76 d90 (next_ (j := 18) d152 (next_ (j := 20) d158 (next_ (j := 21) d159 (next_ (j := 22) d160 (next_ (j := 23) d161 nil_)))))
 
 private def d163 : Proof (enumerate 7 3 [3,6,7]) :=
   node (js := []) 10 d75 nil_
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 private def d164 : Proof (enumerate 7 3 [3,6,8]) :=
   node (js := []) 10 d77 nil_
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 private def d165 : Proof (enumerate 7 3 [3,6,9]) :=
   node (js := []) 10 d78 nil_
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 private def d166 : Proof (enumerate 8 2 [3,6]) :=
-  node (js := [18,19,21,22,23]) 76 d91 (next_ (j := 18) d153 (next_ (j := 19) d158 (next_ (j := 21) d163 (next_ (j := 22) d164 (next_ (j := 23) d165 nil_ (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel))
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  node (js := [18,19,21,22,23]) 76 d91 (next_ (j := 18) d153 (next_ (j := 19) d158 (next_ (j := 21) d163 (next_ (j := 22) d164 (next_ (j := 23) d165 nil_)))))
 
 private def d167 : Proof (enumerate 7 3 [3,7,8]) :=
   node (js := []) 10 d81 nil_
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 private def d168 : Proof (enumerate 7 3 [3,7,9]) :=
   node (js := []) 10 d82 nil_
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 private def d169 : Proof (enumerate 8 2 [3,7]) :=
-  node (js := [18,19,20,22,23]) 76 d92 (next_ (j := 18) d154 (next_ (j := 19) d159 (next_ (j := 20) d163 (next_ (j := 22) d167 (next_ (j := 23) d168 nil_ (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel))
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  node (js := [18,19,20,22,23]) 76 d92 (next_ (j := 18) d154 (next_ (j := 19) d159 (next_ (j := 20) d163 (next_ (j := 22) d167 (next_ (j := 23) d168 nil_)))))
 
 private def d170 : Proof (enumerate 7 3 [3,8,9]) :=
   node (js := []) 10 d84 nil_
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 private def d171 : Proof (enumerate 8 2 [3,8]) :=
-  node (js := [18,19,20,21,23]) 76 d93 (next_ (j := 18) d155 (next_ (j := 19) d160 (next_ (j := 20) d164 (next_ (j := 21) d167 (next_ (j := 23) d170 nil_ (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel))
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  node (js := [18,19,20,21,23]) 76 d93 (next_ (j := 18) d155 (next_ (j := 19) d160 (next_ (j := 20) d164 (next_ (j := 21) d167 (next_ (j := 23) d170 nil_)))))
 
 private def d172 : Proof (enumerate 8 2 [3,9]) :=
-  node (js := [18,19,20,21,22]) 76 d94 (next_ (j := 18) d156 (next_ (j := 19) d161 (next_ (j := 20) d165 (next_ (j := 21) d168 (next_ (j := 22) d170 nil_ (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel))
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  node (js := [18,19,20,21,22]) 76 d94 (next_ (j := 18) d156 (next_ (j := 19) d161 (next_ (j := 20) d165 (next_ (j := 21) d168 (next_ (j := 22) d170 nil_)))))
 
 private def d173 : Proof (enumerate 9 1 [3]) :=
-  node (js := [9,11,12,13,14,15,16]) 764 d95 (next_ (j := 9) d144 (next_ (j := 11) d157 (next_ (j := 12) d162 (next_ (j := 13) d166 (next_ (j := 14) d169 (next_ (j := 15) d171 (next_ (j := 16) d172 nil_ (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel))
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  node (js := [9,11,12,13,14,15,16]) 764 d95 (next_ (j := 9) d144 (next_ (j := 11) d157 (next_ (j := 12) d162 (next_ (j := 13) d166 (next_ (j := 14) d169 (next_ (j := 15) d171 (next_ (j := 16) d172 nil_)))))))
 
 private def d174 : Proof (enumerate 6 4 [4,5,6,7]) :=
   node (js := []) 2 d61 nil_
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 private def d175 : Proof (enumerate 6 4 [4,5,6,8]) :=
   node (js := []) 2 d62 nil_
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 private def d176 : Proof (enumerate 6 4 [4,5,6,9]) :=
   node (js := []) 2 d63 nil_
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 private def d177 : Proof (enumerate 7 3 [4,5,6]) :=
-  node (js := [27,28,29]) 10 d96 (next_ (j := 27) d174 (next_ (j := 28) d175 (next_ (j := 29) d176 nil_ (by decide +kernel)) (by decide +kernel)) (by decide +kernel))
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  node (js := [27,28,29]) 10 d96 (next_ (j := 27) d174 (next_ (j := 28) d175 (next_ (j := 29) d176 nil_)))
 
 private def d178 : Proof (enumerate 6 4 [4,5,7,8]) :=
   node (js := []) 2 d65 nil_
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 private def d179 : Proof (enumerate 6 4 [4,5,7,9]) :=
   node (js := []) 2 d66 nil_
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 private def d180 : Proof (enumerate 7 3 [4,5,7]) :=
-  node (js := [26,28,29]) 10 d97 (next_ (j := 26) d174 (next_ (j := 28) d178 (next_ (j := 29) d179 nil_ (by decide +kernel)) (by decide +kernel)) (by decide +kernel))
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  node (js := [26,28,29]) 10 d97 (next_ (j := 26) d174 (next_ (j := 28) d178 (next_ (j := 29) d179 nil_)))
 
 private def d181 : Proof (enumerate 6 4 [4,5,8,9]) :=
   node (js := []) 2 d68 nil_
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 private def d182 : Proof (enumerate 7 3 [4,5,8]) :=
-  node (js := [26,27,29]) 10 d98 (next_ (j := 26) d175 (next_ (j := 27) d178 (next_ (j := 29) d181 nil_ (by decide +kernel)) (by decide +kernel)) (by decide +kernel))
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  node (js := [26,27,29]) 10 d98 (next_ (j := 26) d175 (next_ (j := 27) d178 (next_ (j := 29) d181 nil_)))
 
 private def d183 : Proof (enumerate 7 3 [4,5,9]) :=
-  node (js := [26,27,28]) 10 d99 (next_ (j := 26) d176 (next_ (j := 27) d179 (next_ (j := 28) d181 nil_ (by decide +kernel)) (by decide +kernel)) (by decide +kernel))
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  node (js := [26,27,28]) 10 d99 (next_ (j := 26) d176 (next_ (j := 27) d179 (next_ (j := 28) d181 nil_)))
 
 private def d184 : Proof (enumerate 8 2 [4,5]) :=
-  node (js := [17,20,21,22,23]) 76 d100 (next_ (j := 17) d152 (next_ (j := 20) d177 (next_ (j := 21) d180 (next_ (j := 22) d182 (next_ (j := 23) d183 nil_ (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel))
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  node (js := [17,20,21,22,23]) 76 d100 (next_ (j := 17) d152 (next_ (j := 20) d177 (next_ (j := 21) d180 (next_ (j := 22) d182 (next_ (j := 23) d183 nil_)))))
 
 private def d185 : Proof (enumerate 6 4 [4,6,7,8]) :=
   node (js := []) 2 d73 nil_
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 private def d186 : Proof (enumerate 6 4 [4,6,7,9]) :=
   node (js := []) 2 d74 nil_
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 private def d187 : Proof (enumerate 7 3 [4,6,7]) :=
-  node (js := [25,28,29]) 10 d101 (next_ (j := 25) d174 (next_ (j := 28) d185 (next_ (j := 29) d186 nil_ (by decide +kernel)) (by decide +kernel)) (by decide +kernel))
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  node (js := [25,28,29]) 10 d101 (next_ (j := 25) d174 (next_ (j := 28) d185 (next_ (j := 29) d186 nil_)))
 
 private def d188 : Proof (enumerate 6 4 [4,6,8,9]) :=
   node (js := []) 2 d76 nil_
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 private def d189 : Proof (enumerate 7 3 [4,6,8]) :=
-  node (js := [25,27,29]) 10 d102 (next_ (j := 25) d175 (next_ (j := 27) d185 (next_ (j := 29) d188 nil_ (by decide +kernel)) (by decide +kernel)) (by decide +kernel))
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  node (js := [25,27,29]) 10 d102 (next_ (j := 25) d175 (next_ (j := 27) d185 (next_ (j := 29) d188 nil_)))
 
 private def d190 : Proof (enumerate 7 3 [4,6,9]) :=
-  node (js := [25,27,28]) 10 d103 (next_ (j := 25) d176 (next_ (j := 27) d186 (next_ (j := 28) d188 nil_ (by decide +kernel)) (by decide +kernel)) (by decide +kernel))
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  node (js := [25,27,28]) 10 d103 (next_ (j := 25) d176 (next_ (j := 27) d186 (next_ (j := 28) d188 nil_)))
 
 private def d191 : Proof (enumerate 8 2 [4,6]) :=
-  node (js := [17,19,21,22,23]) 76 d104 (next_ (j := 17) d153 (next_ (j := 19) d177 (next_ (j := 21) d187 (next_ (j := 22) d189 (next_ (j := 23) d190 nil_ (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel))
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  node (js := [17,19,21,22,23]) 76 d104 (next_ (j := 17) d153 (next_ (j := 19) d177 (next_ (j := 21) d187 (next_ (j := 22) d189 (next_ (j := 23) d190 nil_)))))
 
 private def d192 : Proof (enumerate 6 4 [4,7,8,9]) :=
   node (js := []) 2 d80 nil_
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 private def d193 : Proof (enumerate 7 3 [4,7,8]) :=
-  node (js := [25,26,29]) 10 d105 (next_ (j := 25) d178 (next_ (j := 26) d185 (next_ (j := 29) d192 nil_ (by decide +kernel)) (by decide +kernel)) (by decide +kernel))
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  node (js := [25,26,29]) 10 d105 (next_ (j := 25) d178 (next_ (j := 26) d185 (next_ (j := 29) d192 nil_)))
 
 private def d194 : Proof (enumerate 7 3 [4,7,9]) :=
-  node (js := [25,26,28]) 10 d106 (next_ (j := 25) d179 (next_ (j := 26) d186 (next_ (j := 28) d192 nil_ (by decide +kernel)) (by decide +kernel)) (by decide +kernel))
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  node (js := [25,26,28]) 10 d106 (next_ (j := 25) d179 (next_ (j := 26) d186 (next_ (j := 28) d192 nil_)))
 
 private def d195 : Proof (enumerate 8 2 [4,7]) :=
-  node (js := [17,19,20,22,23]) 76 d107 (next_ (j := 17) d154 (next_ (j := 19) d180 (next_ (j := 20) d187 (next_ (j := 22) d193 (next_ (j := 23) d194 nil_ (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel))
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  node (js := [17,19,20,22,23]) 76 d107 (next_ (j := 17) d154 (next_ (j := 19) d180 (next_ (j := 20) d187 (next_ (j := 22) d193 (next_ (j := 23) d194 nil_)))))
 
 private def d196 : Proof (enumerate 7 3 [4,8,9]) :=
-  node (js := [25,26,27]) 10 d108 (next_ (j := 25) d181 (next_ (j := 26) d188 (next_ (j := 27) d192 nil_ (by decide +kernel)) (by decide +kernel)) (by decide +kernel))
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  node (js := [25,26,27]) 10 d108 (next_ (j := 25) d181 (next_ (j := 26) d188 (next_ (j := 27) d192 nil_)))
 
 private def d197 : Proof (enumerate 8 2 [4,8]) :=
-  node (js := [17,19,20,21,23]) 76 d109 (next_ (j := 17) d155 (next_ (j := 19) d182 (next_ (j := 20) d189 (next_ (j := 21) d193 (next_ (j := 23) d196 nil_ (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel))
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  node (js := [17,19,20,21,23]) 76 d109 (next_ (j := 17) d155 (next_ (j := 19) d182 (next_ (j := 20) d189 (next_ (j := 21) d193 (next_ (j := 23) d196 nil_)))))
 
 private def d198 : Proof (enumerate 8 2 [4,9]) :=
-  node (js := [17,19,20,21,22]) 76 d110 (next_ (j := 17) d156 (next_ (j := 19) d183 (next_ (j := 20) d190 (next_ (j := 21) d194 (next_ (j := 22) d196 nil_ (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel))
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  node (js := [17,19,20,21,22]) 76 d110 (next_ (j := 17) d156 (next_ (j := 19) d183 (next_ (j := 20) d190 (next_ (j := 21) d194 (next_ (j := 22) d196 nil_)))))
 
 private def d199 : Proof (enumerate 9 1 [4]) :=
-  node (js := [9,10,12,13,14,15,16]) 764 d111 (next_ (j := 9) d145 (next_ (j := 10) d157 (next_ (j := 12) d184 (next_ (j := 13) d191 (next_ (j := 14) d195 (next_ (j := 15) d197 (next_ (j := 16) d198 nil_ (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel))
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  node (js := [9,10,12,13,14,15,16]) 764 d111 (next_ (j := 9) d145 (next_ (j := 10) d157 (next_ (j := 12) d184 (next_ (j := 13) d191 (next_ (j := 14) d195 (next_ (j := 15) d197 (next_ (j := 16) d198 nil_)))))))
 
 private def d200 : Proof (enumerate 5 5 [5,6,7,8,9]) :=
   node (js := []) 1 d72 nil_
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 private def d201 : Proof (enumerate 6 4 [5,6,7,8]) :=
-  node (js := [34]) 2 d112 (next_ (j := 34) d200 nil_ (by decide +kernel))
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  node (js := [34]) 2 d112 (next_ (j := 34) d200 nil_)
 
 private def d202 : Proof (enumerate 6 4 [5,6,7,9]) :=
-  node (js := [33]) 2 d113 (next_ (j := 33) d200 nil_ (by decide +kernel))
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  node (js := [33]) 2 d113 (next_ (j := 33) d200 nil_)
 
 private def d203 : Proof (enumerate 7 3 [5,6,7]) :=
-  node (js := [24,28,29]) 10 d114 (next_ (j := 24) d174 (next_ (j := 28) d201 (next_ (j := 29) d202 nil_ (by decide +kernel)) (by decide +kernel)) (by decide +kernel))
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  node (js := [24,28,29]) 10 d114 (next_ (j := 24) d174 (next_ (j := 28) d201 (next_ (j := 29) d202 nil_)))
 
 private def d204 : Proof (enumerate 6 4 [5,6,8,9]) :=
-  node (js := [32]) 2 d115 (next_ (j := 32) d200 nil_ (by decide +kernel))
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  node (js := [32]) 2 d115 (next_ (j := 32) d200 nil_)
 
 private def d205 : Proof (enumerate 7 3 [5,6,8]) :=
-  node (js := [24,27,29]) 10 d116 (next_ (j := 24) d175 (next_ (j := 27) d201 (next_ (j := 29) d204 nil_ (by decide +kernel)) (by decide +kernel)) (by decide +kernel))
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  node (js := [24,27,29]) 10 d116 (next_ (j := 24) d175 (next_ (j := 27) d201 (next_ (j := 29) d204 nil_)))
 
 private def d206 : Proof (enumerate 7 3 [5,6,9]) :=
-  node (js := [24,27,28]) 10 d117 (next_ (j := 24) d176 (next_ (j := 27) d202 (next_ (j := 28) d204 nil_ (by decide +kernel)) (by decide +kernel)) (by decide +kernel))
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  node (js := [24,27,28]) 10 d117 (next_ (j := 24) d176 (next_ (j := 27) d202 (next_ (j := 28) d204 nil_)))
 
 private def d207 : Proof (enumerate 8 2 [5,6]) :=
-  node (js := [17,18,21,22,23]) 76 d118 (next_ (j := 17) d158 (next_ (j := 18) d177 (next_ (j := 21) d203 (next_ (j := 22) d205 (next_ (j := 23) d206 nil_ (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel))
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  node (js := [17,18,21,22,23]) 76 d118 (next_ (j := 17) d158 (next_ (j := 18) d177 (next_ (j := 21) d203 (next_ (j := 22) d205 (next_ (j := 23) d206 nil_)))))
 
 private def d208 : Proof (enumerate 6 4 [5,7,8,9]) :=
-  node (js := [31]) 2 d119 (next_ (j := 31) d200 nil_ (by decide +kernel))
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  node (js := [31]) 2 d119 (next_ (j := 31) d200 nil_)
 
 private def d209 : Proof (enumerate 7 3 [5,7,8]) :=
-  node (js := [24,26,29]) 10 d120 (next_ (j := 24) d178 (next_ (j := 26) d201 (next_ (j := 29) d208 nil_ (by decide +kernel)) (by decide +kernel)) (by decide +kernel))
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  node (js := [24,26,29]) 10 d120 (next_ (j := 24) d178 (next_ (j := 26) d201 (next_ (j := 29) d208 nil_)))
 
 private def d210 : Proof (enumerate 7 3 [5,7,9]) :=
-  node (js := [24,26,28]) 10 d121 (next_ (j := 24) d179 (next_ (j := 26) d202 (next_ (j := 28) d208 nil_ (by decide +kernel)) (by decide +kernel)) (by decide +kernel))
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  node (js := [24,26,28]) 10 d121 (next_ (j := 24) d179 (next_ (j := 26) d202 (next_ (j := 28) d208 nil_)))
 
 private def d211 : Proof (enumerate 8 2 [5,7]) :=
-  node (js := [17,18,20,22,23]) 76 d122 (next_ (j := 17) d159 (next_ (j := 18) d180 (next_ (j := 20) d203 (next_ (j := 22) d209 (next_ (j := 23) d210 nil_ (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel))
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  node (js := [17,18,20,22,23]) 76 d122 (next_ (j := 17) d159 (next_ (j := 18) d180 (next_ (j := 20) d203 (next_ (j := 22) d209 (next_ (j := 23) d210 nil_)))))
 
 private def d212 : Proof (enumerate 7 3 [5,8,9]) :=
-  node (js := [24,26,27]) 10 d123 (next_ (j := 24) d181 (next_ (j := 26) d204 (next_ (j := 27) d208 nil_ (by decide +kernel)) (by decide +kernel)) (by decide +kernel))
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  node (js := [24,26,27]) 10 d123 (next_ (j := 24) d181 (next_ (j := 26) d204 (next_ (j := 27) d208 nil_)))
 
 private def d213 : Proof (enumerate 8 2 [5,8]) :=
-  node (js := [17,18,20,21,23]) 76 d124 (next_ (j := 17) d160 (next_ (j := 18) d182 (next_ (j := 20) d205 (next_ (j := 21) d209 (next_ (j := 23) d212 nil_ (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel))
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  node (js := [17,18,20,21,23]) 76 d124 (next_ (j := 17) d160 (next_ (j := 18) d182 (next_ (j := 20) d205 (next_ (j := 21) d209 (next_ (j := 23) d212 nil_)))))
 
 private def d214 : Proof (enumerate 8 2 [5,9]) :=
-  node (js := [17,18,20,21,22]) 76 d125 (next_ (j := 17) d161 (next_ (j := 18) d183 (next_ (j := 20) d206 (next_ (j := 21) d210 (next_ (j := 22) d212 nil_ (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel))
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  node (js := [17,18,20,21,22]) 76 d125 (next_ (j := 17) d161 (next_ (j := 18) d183 (next_ (j := 20) d206 (next_ (j := 21) d210 (next_ (j := 22) d212 nil_)))))
 
 private def d215 : Proof (enumerate 9 1 [5]) :=
-  node (js := [9,10,11,13,14,15,16]) 764 d126 (next_ (j := 9) d146 (next_ (j := 10) d162 (next_ (j := 11) d184 (next_ (j := 13) d207 (next_ (j := 14) d211 (next_ (j := 15) d213 (next_ (j := 16) d214 nil_ (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel))
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  node (js := [9,10,11,13,14,15,16]) 764 d126 (next_ (j := 9) d146 (next_ (j := 10) d162 (next_ (j := 11) d184 (next_ (j := 13) d207 (next_ (j := 14) d211 (next_ (j := 15) d213 (next_ (j := 16) d214 nil_)))))))
 
 private def d216 : Proof (enumerate 6 4 [6,7,8,9]) :=
-  node (js := [30]) 2 d127 (next_ (j := 30) d200 nil_ (by decide +kernel))
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  node (js := [30]) 2 d127 (next_ (j := 30) d200 nil_)
 
 private def d217 : Proof (enumerate 7 3 [6,7,8]) :=
-  node (js := [24,25,29]) 10 d128 (next_ (j := 24) d185 (next_ (j := 25) d201 (next_ (j := 29) d216 nil_ (by decide +kernel)) (by decide +kernel)) (by decide +kernel))
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  node (js := [24,25,29]) 10 d128 (next_ (j := 24) d185 (next_ (j := 25) d201 (next_ (j := 29) d216 nil_)))
 
 private def d218 : Proof (enumerate 7 3 [6,7,9]) :=
-  node (js := [24,25,28]) 10 d129 (next_ (j := 24) d186 (next_ (j := 25) d202 (next_ (j := 28) d216 nil_ (by decide +kernel)) (by decide +kernel)) (by decide +kernel))
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  node (js := [24,25,28]) 10 d129 (next_ (j := 24) d186 (next_ (j := 25) d202 (next_ (j := 28) d216 nil_)))
 
 private def d219 : Proof (enumerate 8 2 [6,7]) :=
-  node (js := [17,18,19,22,23]) 76 d130 (next_ (j := 17) d163 (next_ (j := 18) d187 (next_ (j := 19) d203 (next_ (j := 22) d217 (next_ (j := 23) d218 nil_ (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel))
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  node (js := [17,18,19,22,23]) 76 d130 (next_ (j := 17) d163 (next_ (j := 18) d187 (next_ (j := 19) d203 (next_ (j := 22) d217 (next_ (j := 23) d218 nil_)))))
 
 private def d220 : Proof (enumerate 7 3 [6,8,9]) :=
-  node (js := [24,25,27]) 10 d131 (next_ (j := 24) d188 (next_ (j := 25) d204 (next_ (j := 27) d216 nil_ (by decide +kernel)) (by decide +kernel)) (by decide +kernel))
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  node (js := [24,25,27]) 10 d131 (next_ (j := 24) d188 (next_ (j := 25) d204 (next_ (j := 27) d216 nil_)))
 
 private def d221 : Proof (enumerate 8 2 [6,8]) :=
-  node (js := [17,18,19,21,23]) 76 d132 (next_ (j := 17) d164 (next_ (j := 18) d189 (next_ (j := 19) d205 (next_ (j := 21) d217 (next_ (j := 23) d220 nil_ (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel))
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  node (js := [17,18,19,21,23]) 76 d132 (next_ (j := 17) d164 (next_ (j := 18) d189 (next_ (j := 19) d205 (next_ (j := 21) d217 (next_ (j := 23) d220 nil_)))))
 
 private def d222 : Proof (enumerate 8 2 [6,9]) :=
-  node (js := [17,18,19,21,22]) 76 d133 (next_ (j := 17) d165 (next_ (j := 18) d190 (next_ (j := 19) d206 (next_ (j := 21) d218 (next_ (j := 22) d220 nil_ (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel))
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  node (js := [17,18,19,21,22]) 76 d133 (next_ (j := 17) d165 (next_ (j := 18) d190 (next_ (j := 19) d206 (next_ (j := 21) d218 (next_ (j := 22) d220 nil_)))))
 
 private def d223 : Proof (enumerate 9 1 [6]) :=
-  node (js := [9,10,11,12,14,15,16]) 764 d134 (next_ (j := 9) d147 (next_ (j := 10) d166 (next_ (j := 11) d191 (next_ (j := 12) d207 (next_ (j := 14) d219 (next_ (j := 15) d221 (next_ (j := 16) d222 nil_ (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel))
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  node (js := [9,10,11,12,14,15,16]) 764 d134 (next_ (j := 9) d147 (next_ (j := 10) d166 (next_ (j := 11) d191 (next_ (j := 12) d207 (next_ (j := 14) d219 (next_ (j := 15) d221 (next_ (j := 16) d222 nil_)))))))
 
 private def d224 : Proof (enumerate 7 3 [7,8,9]) :=
-  node (js := [24,25,26]) 10 d135 (next_ (j := 24) d192 (next_ (j := 25) d208 (next_ (j := 26) d216 nil_ (by decide +kernel)) (by decide +kernel)) (by decide +kernel))
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  node (js := [24,25,26]) 10 d135 (next_ (j := 24) d192 (next_ (j := 25) d208 (next_ (j := 26) d216 nil_)))
 
 private def d225 : Proof (enumerate 8 2 [7,8]) :=
-  node (js := [17,18,19,20,23]) 76 d136 (next_ (j := 17) d167 (next_ (j := 18) d193 (next_ (j := 19) d209 (next_ (j := 20) d217 (next_ (j := 23) d224 nil_ (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel))
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  node (js := [17,18,19,20,23]) 76 d136 (next_ (j := 17) d167 (next_ (j := 18) d193 (next_ (j := 19) d209 (next_ (j := 20) d217 (next_ (j := 23) d224 nil_)))))
 
 private def d226 : Proof (enumerate 8 2 [7,9]) :=
-  node (js := [17,18,19,20,22]) 76 d137 (next_ (j := 17) d168 (next_ (j := 18) d194 (next_ (j := 19) d210 (next_ (j := 20) d218 (next_ (j := 22) d224 nil_ (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel))
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  node (js := [17,18,19,20,22]) 76 d137 (next_ (j := 17) d168 (next_ (j := 18) d194 (next_ (j := 19) d210 (next_ (j := 20) d218 (next_ (j := 22) d224 nil_)))))
 
 private def d227 : Proof (enumerate 9 1 [7]) :=
-  node (js := [9,10,11,12,13,15,16]) 764 d138 (next_ (j := 9) d148 (next_ (j := 10) d169 (next_ (j := 11) d195 (next_ (j := 12) d211 (next_ (j := 13) d219 (next_ (j := 15) d225 (next_ (j := 16) d226 nil_ (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel))
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  node (js := [9,10,11,12,13,15,16]) 764 d138 (next_ (j := 9) d148 (next_ (j := 10) d169 (next_ (j := 11) d195 (next_ (j := 12) d211 (next_ (j := 13) d219 (next_ (j := 15) d225 (next_ (j := 16) d226 nil_)))))))
 
 private def d228 : Proof (enumerate 8 2 [8,9]) :=
-  node (js := [17,18,19,20,21]) 76 d139 (next_ (j := 17) d170 (next_ (j := 18) d196 (next_ (j := 19) d212 (next_ (j := 20) d220 (next_ (j := 21) d224 nil_ (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel))
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  node (js := [17,18,19,20,21]) 76 d139 (next_ (j := 17) d170 (next_ (j := 18) d196 (next_ (j := 19) d212 (next_ (j := 20) d220 (next_ (j := 21) d224 nil_)))))
 
 private def d229 : Proof (enumerate 9 1 [8]) :=
-  node (js := [9,10,11,12,13,14,16]) 764 d140 (next_ (j := 9) d149 (next_ (j := 10) d171 (next_ (j := 11) d197 (next_ (j := 12) d213 (next_ (j := 13) d221 (next_ (j := 14) d225 (next_ (j := 16) d228 nil_ (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel))
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  node (js := [9,10,11,12,13,14,16]) 764 d140 (next_ (j := 9) d149 (next_ (j := 10) d171 (next_ (j := 11) d197 (next_ (j := 12) d213 (next_ (j := 13) d221 (next_ (j := 14) d225 (next_ (j := 16) d228 nil_)))))))
 
 private def d230 : Proof (enumerate 9 1 [9]) :=
-  node (js := [9,10,11,12,13,14,15]) 764 d141 (next_ (j := 9) d150 (next_ (j := 10) d172 (next_ (j := 11) d198 (next_ (j := 12) d214 (next_ (j := 13) d222 (next_ (j := 14) d226 (next_ (j := 15) d228 nil_ (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel))
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  node (js := [9,10,11,12,13,14,15]) 764 d141 (next_ (j := 9) d150 (next_ (j := 10) d172 (next_ (j := 11) d198 (next_ (j := 12) d214 (next_ (j := 13) d222 (next_ (j := 14) d226 (next_ (j := 15) d228 nil_)))))))
 
 private def d231 : Proof (enumerate 10 0 []) :=
-  node (js := [0,1,2,3,4,5,6,7,8]) 9496 d142 (next_ (j := 0) d143 (next_ (j := 1) d151 (next_ (j := 2) d173 (next_ (j := 3) d199 (next_ (j := 4) d215 (next_ (j := 5) d223 (next_ (j := 6) d227 (next_ (j := 7) d229 (next_ (j := 8) d230 nil_ (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel))
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  node (js := [0,1,2,3,4,5,6,7,8]) 9496 d142 (next_ (j := 0) d143 (next_ (j := 1) d151 (next_ (j := 2) d173 (next_ (j := 3) d199 (next_ (j := 4) d215 (next_ (j := 5) d223 (next_ (j := 6) d227 (next_ (j := 7) d229 (next_ (j := 8) d230 nil_)))))))))
 
 def table : Proof matchings := d231
 
@@ -4108,9 +3566,6 @@ end
 section
 namespace E19Star
 
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private theorem allEdge (i : Nat) (small : i < 45) : EdgeDAG.table.stream i = column i := by
   match i with
   | 0 => decide +kernel
@@ -4183,140 +3638,6 @@ def slot (q i : Nat) : Bool :=
 private def endpoints : List Nat → Nat
   | [] => 0
   | i::is => 2^(edge i).1 ||| (2^(edge i).2 ||| endpoints is)
-
-private theorem endpoints_bit (is : List Nat) (v : Nat) :
-    (endpoints is).testBit v = is.any (fun i => (edge i).1 == v || (edge i).2 == v) := by
-  induction is with
-  | nil => simp [endpoints]
-  | cons a as ih =>
-    simp [endpoints,Nat.testBit_or,Nat.testBit_two_pow,ih,Bool.or_assoc,Bool.beq_eq_decide_eq]
-
-private def quick (q ends len i : Nat) : Bool :=
-  if i < 45 then q.testBit i
-  else if i < 55 then ends.testBit (i-45)
-  else decide (len = i-55)
-
-def rowAgrees (j q : Nat) : Bool :=
-  let ps := pairsOf q
-  let ends := endpoints ps
-  let len := ps.length
-  (List.range 61).all (fun i => columnBit i j == quick q ends len i)
-
-def scanRows (chosen : Nat) : Nat → List Nat → Option Nat
-  | start, [] => some start
-  | start, q :: qs => if rowAgrees start (q ||| chosen) then scanRows chosen (start+1) qs else none
-
-theorem scanned_at {chosen start finish j q : Nat} {qs : List Nat}
-    (ok : scanRows chosen start qs = some finish) (h : qs[j]? = some q) :
-    rowAgrees (start+j) (q ||| chosen) = true := by
-  induction qs generalizing j start with
-  | nil => simp at h
-  | cons a as ih =>
-    simp only [scanRows] at ok
-    split at ok
-    next yes =>
-      cases j with
-      | zero => simp only [List.getElem?_cons_zero, Option.some.injEq] at h; simpa [h] using yes
-      | succ j => simpa [Nat.add_assoc,Nat.add_comm,Nat.add_left_comm] using ih ok h
-    next => contradiction
-
-theorem scan_size {chosen start finish : Nat} {xs : List Nat}
-    (ok : scanRows chosen start xs = some finish) : finish = start + xs.length := by
-  induction xs generalizing start with
-  | nil => simpa only [scanRows,Option.some.injEq,List.length_nil,Nat.add_zero,eq_comm] using ok
-  | cons a xs ih =>
-    simp only [scanRows] at ok
-    split at ok
-    next _ =>
-      have h := ih ok
-      simp only [List.length_cons]
-      omega
-    next => contradiction
-
-private theorem scan_append (p s : Nat) (a b : List Nat) :
-    scanRows p s (a ++ b) = (scanRows p s a).bind (fun n => scanRows p n b) := by
-  induction a generalizing s with
-  | nil => rfl
-  | cons q qs ih =>
-    simp only [List.cons_append,scanRows]
-    split
-    · exact ih _
-    · rfl
-
-private theorem scan_inject (p s j : Nat) (qs : List Nat) :
-    scanRows p s (qs.map fun q => q ||| 2^j) = scanRows (2^j ||| p) s qs := by
-  induction qs generalizing s with
-  | nil => rfl
-  | cons q qs ih =>
-    simp only [List.map_cons,scanRows,Nat.or_assoc]
-    split
-    · exact ih _
-    · rfl
-
-def scanBranches (fuel x : Nat) (blocked : List Nat) (p : Nat) : List Nat → Nat → Option Nat
-  | [], start => some start
-  | j::js, start =>
-    (scanRows (2^j ||| p) start (enumerate fuel (x+1) ((edge j).2 :: blocked))).bind
-      (fun k => scanBranches fuel x blocked p js k)
-
-private theorem scan_flat (fuel x : Nat) (bs : List Nat) (p : Nat) (js : List Nat) (s : Nat) :
-    scanRows p s (js.flatMap (fun j => (enumerate fuel (x+1) ((edge j).2 :: bs)).map
-      (fun q => q ||| 2^j))) = scanBranches fuel x bs p js s := by
-  induction js generalizing s with
-  | nil => rfl
-  | cons j js ih =>
-    simp only [List.flatMap_cons, scan_append,scan_inject,scanBranches]
-    cases scanRows (2^j ||| p) s (enumerate fuel (x+1) ((edge j).2 :: bs)) with
-    | none => rfl
-    | some k => exact ih k
-
-theorem scan_step (fuel x : Nat) (bs : List Nat) (p start : Nat) :
-    scanRows p start (enumerate (fuel+1) x bs) =
-      (scanRows p start (enumerate fuel (x+1) bs)).bind
-        (fun done_ => scanBranches fuel x bs p (choices x bs) done_) := by
-  rw [enumerate,scan_append]
-  cases scanRows p start (enumerate fuel (x+1) bs) with
-  | none => rfl
-  | some k => exact scan_flat fuel x bs p (choices x bs) k
-
-def BranchProof (fuel x : Nat) (bs : List Nat) (p : Nat) : List Nat → Nat → Nat → Prop
-  | [], start, finish => start = finish
-  | j::js, start, finish =>
-    ∃ mid, scanRows (2^j ||| p) start (enumerate fuel (x+1) ((edge j).2 :: bs)) = some mid ∧
-      BranchProof fuel x bs p js mid finish
-
-theorem branch_nil {f x p a : Nat} {bs : List Nat} : BranchProof f x bs p [] a a := rfl
-
-theorem branch_cons {f x j p a b z y word : Nat} {bs js : List Nat}
-    (ey : (edge j).2 = y) (ew : 2^j ||| p = word)
-    (first : scanRows word a (enumerate f (x+1) (y::bs)) = some b)
-    (tail : BranchProof f x bs p js b z) : BranchProof f x bs p (j::js) a z :=
-  ⟨b, by rw [ey,ew]; exact first,tail⟩
-
-private theorem branches_done (f x p : Nat) (bs js : List Nat) {a z : Nat}
-    (ok : BranchProof f x bs p js a z) : scanBranches f x bs p js a = some z := by
-  induction js generalizing a with
-  | nil => exact congrArg some ok
-  | cons j js ih =>
-    obtain ⟨b,first,tail⟩ := ok
-    change (scanRows _ _ _).bind _ = _
-    rw [first]
-    exact ih tail
-
-theorem scan_node {f x p a b z : Nat} {bs js : List Nat}
-    (choices_ok : choices x bs = js) (skip : scanRows p a (enumerate f (x+1) bs) = some b)
-    (sub : BranchProof f x bs p js b z) : scanRows p a (enumerate (f+1) x bs) = some z := by
-  rw [scan_step,skip,choices_ok]
-  exact branches_done _ _ _ _ _ sub
-
-theorem column_at_of_scan (ok : scanRows 0 0 matchings = some 9496)
-    {j q i : Nat} (h : matchings[j]? = some q) (hi : i < 61) :
-    (column i).testBit j = slot q i := by
-  have r := scanned_at ok h
-  simp only [Nat.zero_add,Nat.or_zero] at r
-  have bit := eq_of_beq (List.all_eq_true.mp r i (List.mem_range.mpr hi))
-  rw [column_bit]
-  simpa only [quick,slot,endpoints_bit,matchedAt] using bit
 
 end E19Star
 end
@@ -4408,7 +3729,6 @@ theorem semantic {full q j i : Nat} {col : Nat → Nat}
     apply Bool.eq_iff_iff.mpr
     constructor <;> intro eqn <;> exact decide_eq_true (of_decide_eq_true eqn)
 
-
 end E19Star.Derived
 end
 
@@ -4464,16 +3784,10 @@ end
 /- StarDerivedColumns -/
 section
 namespace E19Star.Derived
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 def chunk (i : Nat) : Bool := (List.range 6).all (fun k => localOK (6*i+k))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 def segments : Nat → Nat → Prop
   | 0, _ => True
   | n+1, i => chunk i = true ∧ segments n (i+1)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private theorem segment_at {n base i : Nat} (h : segments n base) (low : base ≤ i)
     (hi : i < base+n) : chunk i = true := by
   induction n generalizing base with
@@ -4482,8 +3796,6 @@ private theorem segment_at {n base i : Nat} (h : segments n base) (low : base �
     by_cases e : i=base
     · exact e ▸ h.1
     · exact ih h.2 (by omega) (by omega)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private theorem allSegments : segments 33 0 := by
   have c0 : chunk 0 = true := by decide +kernel
   have c1 : chunk 1 = true := by decide +kernel
@@ -4519,8 +3831,6 @@ private theorem allSegments : segments 33 0 := by
   have c31 : chunk 31 = true := by decide +kernel
   have c32 : chunk 32 = true := by decide +kernel
   exact ⟨c0, c1, c2, c3, c4, c5, c6, c7, c8, c9, c10, c11, c12, c13, c14, c15, c16, c17, c18, c19, c20, c21, c22, c23, c24, c25, c26, c27, c28, c29, c30, c31, c32, trivial⟩
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem allLocal (b : Nat) (hb : b < 198) : localOK b = true := by
   have h := segment_at allSegments (Nat.zero_le (b/6)) (show b/6 < 0+33 by omega)
   have h' := List.all_eq_true.mp h (b%6) (List.mem_range.mpr (by omega))
@@ -4529,8 +3839,6 @@ theorem allLocal (b : Nat) (hb : b < 198) : localOK b = true := by
 end E19Star.Derived
 
 namespace E19Star
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem column_after_edges {j q i : Nat} (jl : j < 9496)
     (edgeCorrect : ∀ e < 45, (column e).testBit j = q.testBit e) (hi : i < 61) :
     (column i).testBit j = slot q i :=
@@ -4632,18 +3940,12 @@ section
 namespace EFL11.MaskPalette
 open EFL11.Cyclic EFL11.PaletteCheck EFL11.MaskCore
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000 in
 abbrev R := Nat × Point
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000 in
 def verts (i : Nat) : List Point :=
   let (a,b,c) := E19Enum.fastDecode i
   [pointOf a, pointOf b, pointOf c]
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000 in
 def links (i : Nat) : List (Point × Point) :=
   let (a,b,c) := E19Enum.fastDecode i
   let x := pointOf a
@@ -4651,14 +3953,10 @@ def links (i : Nat) : List (Point × Point) :=
   let z := pointOf c
   [(x,y),(y,x),(x,z),(z,x),(y,z),(z,y)]
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000 in
 theorem mem_verts (i : Nat) (v : Point) : v ∈ verts i ↔ v ∈ decodeBlock i := by
   rcases eqn : E19Enum.fastDecode i with ⟨a,b,c⟩
   simp [verts, decodeBlock, eqn]
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000 in
 theorem endpoints (i : Nat) (u v : Point) (h : (u,v) ∈ links i) :
     u ∈ decodeBlock i ∧ v ∈ decodeBlock i := by
   rcases eqn : E19Enum.fastDecode i with ⟨a,b,c⟩
@@ -4666,57 +3964,37 @@ theorem endpoints (i : Nat) (u v : Point) (h : (u,v) ∈ links i) :
   simp [decodeBlock, eqn]
   grind
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000 in
 private theorem legalCardTable : (List.range 165).all
     (fun i => decide ((decodeBlock i).card = 3)) = true := by
   set_option maxRecDepth 200000 in decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000 in
 theorem legalCard (i : Nat) (hi : i < 165) : (decodeBlock i).card = 3 :=
   of_decide_eq_true (List.all_eq_true.mp legalCardTable i (List.mem_range.mpr hi))
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000 in
 def key (v c : Point) : Nat := 11 * c.val + v.val
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000 in
 theorem key_inj {u v a b : Point} (h : key u a = key v b) : u = v ∧ a = b := by
   unfold key at h
   have hu := u.isLt
   have hv := v.isLt
   constructor <;> apply Fin.ext <;> omega
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000 in
 def useMask (p : R) : Nat := bits ((verts p.1).map fun v => key v p.2)
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000 in
 theorem useBit (p : R) {v : Point} (h : v ∈ decodeBlock p.1) :
     (useMask p).testBit (key v p.2) = true :=
   (bits_spec _ _).mpr (List.mem_map.mpr ⟨v,(mem_verts _ _).mpr h,rfl⟩)
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000 in
 def edgeMask (labels : List Nat) (p : R) : Nat :=
   bits ((links p.1).map fun z => key z.1 (lab labels z.1 + lab labels z.2))
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000 in
 def selfMask (labels : List Nat) : Nat := bits ((List.range 11).map fun i =>
   let v := pointOf i
   key v (lab labels v + lab labels v))
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000 in
 def allowedMask (labels : List Nat) (rows : List R) : Nat :=
   selfMask labels ||| unionWith (edgeMask labels) rows
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000 in
 theorem allowedBit (labels : List Nat) (rows : List R) (v c : Point)
     (h : (allowedMask labels rows).testBit (key v c) = true) :
     c = lab labels v + lab labels v ∨
@@ -4743,86 +4021,24 @@ section
 namespace EFL11.MaskPalette
 open EFL11.Cyclic EFL11.PaletteCheck EFL11.MaskCore
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000 in
 def rawRows : List Nat → List Nat → List R
   | [], _ => []
   | t::ts, cs => (t, pointOf (cs.headD 0)) :: rawRows ts cs.tail
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000 in
 theorem raw_blocks (s cs : List Nat) :
     (rawRows s cs).map (fun p => decodeBlock p.1) = s.map decodeBlock := by
   induction s generalizing cs with
   | nil => rfl
   | cons t ts ih => simp [rawRows, ih]
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000 in
 def orderOK (labels : List Nat) : Bool :=
   decide (∀ v : Point, unlab labels (lab labels v) = v)
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000 in
 def fastOK (s labels colors : List Nat) : Bool :=
   let rows := rawRows s colors
   let seen := scan useMask rows
   (((orderOK labels && (rows.all fun p => decide (p.1 < 165))) && seen.2) &&
     decide (seen.1 &&& allowedMask labels rows = seen.1))
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000 in
-theorem fastOK_sound (s labels colors : List Nat) (h : fastOK s labels colors = true) :
-    hasPalette (decodeState s) := by
-  let rows := rawRows s colors
-  change (((orderOK labels && (rows.all fun p => decide (p.1 < 165))) &&
-    (scan useMask rows).2) && decide ((scan useMask rows).1 &&& allowedMask labels rows =
-      (scan useMask rows).1)) = true at h
-  simp only [orderOK, Bool.and_eq_true, decide_eq_true_eq, List.all_eq_true, and_assoc] at h
-  obtain ⟨inverse,valid,separate,subset⟩ := h
-  have inj : Function.Injective (lab labels) := fun _ _ eqn =>
-    (inverse _).symm.trans ((congrArg (unlab labels) eqn).trans (inverse _))
-  have inSystem {p : R} (hp : p ∈ rows) : decodeBlock p.1 ∈ decodeState s := by
-    apply List.mem_toFinset.mpr
-    rw [← raw_blocks s colors]
-    exact List.mem_map.mpr ⟨p,hp,rfl⟩
-  have represented (E : decodeState s) : ∃ p ∈ rows, decodeBlock p.1 = E.val := by
-    have h := List.mem_toFinset.mp E.property
-    change E.val ∈ s.map decodeBlock at h
-    rw [← raw_blocks s colors] at h
-    exact List.mem_map.mp h
-  classical
-  let pick : Block → R := fun E => if hE : E ∈ decodeState s then
-    Classical.choose (represented ⟨E,hE⟩) else (0,0)
-  have selected (E : Block) (he : E ∈ decodeState s) :
-      pick E ∈ rows ∧ decodeBlock (pick E).1 = E := by
-    simpa only [pick, dif_pos he] using Classical.choose_spec (represented ⟨E,he⟩)
-  refine ⟨lab labels, inj, fun E => (pick E).2, ?_, ?_⟩
-  · intro E he v hv w eqn
-    obtain ⟨hp,hpE⟩ := selected E he
-    have vmem : v ∈ decodeBlock (pick E).1 := hpE.symm ▸ hv
-    have pbit := useBit (pick E) vmem
-    have bit : (scan useMask rows).1.testBit (key v (pick E).2) = true := by
-      rw [scan_union]
-      exact (unionWith_bit _ _ _).mpr ⟨pick E,hp,pbit⟩
-    rcases allowedBit labels rows v (pick E).2 (subset_bit subset bit) with self | ⟨q,hq,z,hz,hv',ec⟩
-    · exact Or.inl (inj (add_left_cancel (eqn.trans self))).symm
-    · have same : w = z := inj (add_left_cancel (eqn.trans ec))
-      exact Or.inr ⟨decodeBlock q.1,inSystem hq,(legalCard q.1 (valid q hq)).ge,
-        hv',same.symm ▸ hz⟩
-  · intro E he F hf ne meet equal
-    change (pick E).2 = (pick F).2 at equal
-    obtain ⟨pe,eqE⟩ := selected E he
-    obtain ⟨pf,eqF⟩ := selected F hf
-    have hd : pick E ≠ pick F := by
-      intro eqn
-      exact ne (eqE.symm.trans ((congrArg (fun p : R => decodeBlock p.1) eqn).trans eqF))
-    obtain ⟨v,hv⟩ := meet
-    obtain ⟨hve,hvf⟩ := Finset.mem_inter.mp hv
-    have be := useBit (pick E) (eqE.symm ▸ hve)
-    have bf := useBit (pick F) (eqF.symm ▸ hvf)
-    have forbid := scan_disjoint useMask rows separate (pick E) pe (pick F) pf hd _ be
-    exact forbid (by simpa only [equal] using bf)
 
 end EFL11.MaskPalette
 end
@@ -4874,27 +4090,19 @@ section
 namespace E19Star.Raw
 open E19Enum EFL11.Cyclic EFL11.PaletteCheck EFL11.MaskCore EFL11.MaskPalette
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000 in
 private theorem point_value {v : Nat} (h : v < 11) : (pointOf v).val = v :=
   Nat.mod_eq_of_lt h
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000 in
 private theorem lab_value (labels : List Nat) {v : Nat} (h : v < 11) :
     (lab labels (pointOf v)).val = ell labels v := by
   change (labels[(pointOf v).val]?.getD 0)%11 = _
   rw [point_value h]
   rfl
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000 in
 private theorem bit_key {v : Nat} (hv : v < 11) (c : Point) :
     bit v c.val = 2 ^ key (pointOf v) c := by
   simp [bit, key, point_value hv, Nat.shiftLeft_eq]
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000 in
 private theorem bit_pair (labels : List Nat) {a b : Nat} (ha : a<11) (hb : b<11) :
     bit a ((ell labels a + ell labels b)%11) =
       2 ^ key (pointOf a) (lab labels (pointOf a) + lab labels (pointOf b)) := by
@@ -4905,8 +4113,6 @@ private theorem bit_pair (labels : List Nat) {a b : Nat} (ha : a<11) (hb : b<11)
   rw [← eq]
   exact bit_key ha _
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000 in
 theorem use_correct {i : Nat} (hi : i < 165) (c : Point) :
     use i c.val = useMask (i,c) := by
   obtain ⟨data,ha,hb,hc⟩ := xyz_link hi
@@ -4915,8 +4121,6 @@ theorem use_correct {i : Nat} (hi : i < 165) (c : Point) :
   simp only [hx] at ha hb hc
   simp [use,hx,useMask,verts,hd,bits,unionWith,bit_key ha,bit_key hb,bit_key hc]
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000 in
 theorem edges_correct (labels : List Nat) {i : Nat} (hi : i < 165) (c : Point) :
     edges labels i = edgeMask labels (i,c) := by
   obtain ⟨data,ha,hb,hc⟩ := xyz_link hi
@@ -4932,8 +4136,6 @@ theorem edges_correct (labels : List Nat) {i : Nat} (hi : i < 165) (c : Point) :
   simp [edges,hx,edgeMask,links,hd,bits,unionWith,
     bit_pair labels ha hb,ba,bit_pair labels ha hc,da,bit_pair labels hb hc,db]
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000 in
 theorem self_correct (labels : List Nat) : self labels = selfMask labels := by
   have aux (xs : List Nat) (bound : ∀ v∈xs, v<11) :
       xs.foldr (fun v m => bit v ((ell labels v+ell labels v)%11) ||| m) 0 =
@@ -4948,8 +4150,6 @@ theorem self_correct (labels : List Nat) : self labels = selfMask labels := by
       rfl
   exact aux _ (fun _ hx => List.mem_range.mp hx)
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000 in
 theorem label_sound (labels : List Nat) (h : labelOK labels = true) : orderOK labels = true := by
   apply decide_eq_true
   intro v
@@ -4958,8 +4158,6 @@ theorem label_sound (labels : List Nat) (h : labelOK labels = true) : orderOK la
   change labels.idxOf ((labels[v.val]?.getD 0)%11)%11 = v.val
   exact inv
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000 in
 theorem arm_sound (labels : List Nat) (left right i seen available : Nat) (hi : i<45)
     (h : rawArmOK labels left right i seen available = true) :
     rowOK labels seen available (chartRow labels left right i) = true := by
@@ -4988,8 +4186,6 @@ section
 namespace E19Star.Raw
 open E19Enum EFL11.Cyclic EFL11.PaletteCheck EFL11.MaskCore EFL11.MaskPalette
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000 in
 private theorem summarize_sound (labels B colors : List Nat)
     (h : (summarize labels B colors).good = true) :
     let b := summarize labels B colors
@@ -5022,8 +4218,6 @@ private theorem summarize_sound (labels B colors : List Nat)
     · rw [useEq,used]
     · rw [edgeEq,linked]
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000 in
 theorem chartCore_sound (B labels colors : List Nat) (left right spare : Nat)
     (h : chartCore B labels colors left right spare = true) :
     chartOK B labels colors left right spare = true := by
@@ -5100,8 +4294,6 @@ section
 namespace E19Star
 open E19Enum EFL11.Cyclic EFL11.PaletteCheck EFL11.MaskCore EFL11.MaskPalette
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000 in
 /-- Pointwise availability of a row can be witnessed by any subset of the final rows. -/
 private theorem available_from_rows (S : Finset Block) (labels : List Nat)
     (injective : Function.Injective (lab labels)) (rows : List R) (p : R)
@@ -5115,8 +4307,6 @@ private theorem available_from_rows (S : Finset Block) (labels : List Nat)
     exact Or.inr ⟨decodeBlock r.1,inside r hr,(legalCard r.1 (valid r hr)).ge,
       hv',same.symm ▸ hu⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000 in
 /-- A list representation can be used even if two rows happen to have the same decoded block. -/
 private theorem palette_from_rows (s : State) (labels : List Nat) (rows : List R)
     (mapEq : rows.map (fun p => decodeBlock p.1) = s.map decodeBlock)
@@ -5143,8 +4333,6 @@ private theorem palette_from_rows (s : State) (labels : List Nat) (rows : List R
     exact proper (pick E) er (pick F) fr (by simpa only [eqE,eqF] using ne)
       (by simpa only [eqE,eqF] using meet)
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000 in
 /-- Every covered matching extends the base palette. -/
 theorem chart_sound (B labels colors : List Nat) (left right spare q : Nat)
     (chart : chartOK B labels colors left right spare = true)
@@ -5269,7 +4457,6 @@ theorem step {n a q : Nat} {B : State} (hn : n < 10) (hr : (table n)[a]? = some 
       (table (n+1))[k]? = some (orderedImage p (extend n B q)) := by
   obtain ⟨j,g⟩ := matching_gate hm
   simpa only [smallImage_agrees] using V2.lower_at g hn hr fit
-
 
 theorem top {a q : Nat} {B : State} (hr : (table 10)[a]? = some B)
     (hm : IsMatching q) (fit : admissible 10 B q = true) :

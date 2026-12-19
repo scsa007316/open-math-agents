@@ -18,7 +18,7 @@ private lemma ofOff {G : Type} [AddCommGroup G] {k : ℕ} (e : G ≃ Fin k)
       (by simpa [add_sub_add_left_eq_sub] using congrArg₂ (· - ·) h1 h2)
     exact Prod.ext rfl (e.symm.injective (add_right_cancel h1))⟩
 
-private lemma ofPP (p m : ℕ) (hp : p.Prime) (hm : m ≠ 0) (hk : 6 ≤ p ^ m) : Perfect (p ^ m) :=
+private lemma ofPP (p m : ℕ) (hp : p.Prime := by decide) (hm : m ≠ 0 := by decide) (hk : 6 ≤ p ^ m := by decide) : Perfect (p ^ m) :=
   letI : Fact p.Prime := ⟨hp⟩
   letI := Fintype.ofFinite (GaloisField p m)
   let e := Fintype.equivFinOfCardEq (α := GaloisField p m)
@@ -29,10 +29,10 @@ private lemma ofPP (p m : ℕ) (hp : p.Prime) (hm : m ≠ 0) (hk : 6 ≤ p ^ m) 
 
 theorem OMA.solution : type_of% @OMA.S_mo_257866.main := fun k h1 h2 => by
   interval_cases k
-  · simpa using ofPP 7 1 (by decide) (by decide) (by decide)
-  · exact ofPP 2 3 (by decide) (by decide) (by decide)
-  · exact ofPP 3 2 (by decide) (by decide) (by decide)
+  · simpa using ofPP 7 1
+  · exact ofPP 2 3
+  · exact ofPP 3 2
   · exact ofOff (G := ZMod 10) (ZMod.finEquiv 10).symm
       ![![0, 0, 0, 0, 0, 0], ![0, 1, 2, 3, 4, 5], ![0, 2, 1, 5, 7, 3],
         ![0, 3, 8, 1, 5, 2], ![0, 8, 5, 2, 9, 1], ![0, 4, 7, 9, 2, 6]] (by decide +kernel)
-  · simpa using ofPP 11 1 (by decide) (by decide) (by decide)
+  · simpa using ofPP 11 1
