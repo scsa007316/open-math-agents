@@ -1,7 +1,11 @@
 import OMAStatements.S_oeis_a223270
 import Mathlib
+open Equiv (funUnique)
+open Fin (consEquiv)
+open PowerSeries (coeff_mk)
+open Real
+open Finset
 
--- Proof of the conjectures in OEIS A223270 (statement by @ivillar).
 -- Idea: read the array column by column. All four cell pairs between consecutive columns are horizontal
 -- or diagonal neighbours, and vertical pairs are unconstrained, so the count is a walk count on columns
 -- (transfer matrix). Walk counts depend only on whether a column's two faces are equal or opposite (α),
@@ -43,16 +47,14 @@ theorem good_iff (n : ℕ) (x : Fin 2 → Fin (n + 1) → Fin 6) :
     · obtain ⟨-, -, h3⟩ := hpq
       rcases h3 with hg | hl
       · have hlt : (q.2 : ℕ) < n := by have := p.2.isLt; omega
-        have e1 : (⟨q.2, hlt⟩ : Fin n).castSucc = q.2 := Fin.ext rfl
         have e2 : (⟨q.2, hlt⟩ : Fin n).succ = p.2 := Fin.ext (by simp; omega)
         have := hc ⟨q.2, hlt⟩ q.1 p.1
-        simp only [e1, e2] at this
+        simp only [e2] at this
         exact adjFace_symm _ _ this
       · have hlt : (p.2 : ℕ) < n := by have := q.2.isLt; omega
-        have e1 : (⟨p.2, hlt⟩ : Fin n).castSucc = p.2 := Fin.ext rfl
         have e2 : (⟨p.2, hlt⟩ : Fin n).succ = q.2 := Fin.ext (by simp; omega)
         have := hc ⟨p.2, hlt⟩ p.1 q.1
-        simp only [e1, e2] at this
+        simp only [e2] at this
         exact this
     · have e : (⟨0, h⟩ : Fin (n + 1)) = 0 := Fin.ext rfl
       rw [e]
@@ -75,13 +77,13 @@ def F (n : ℕ) (s : R) : ℕ := ∑ y : Fin (n + 1) → R, if Walk y ∧ y 0 = 
 
 theorem F_zero (s : R) : F 0 s = if ok s then 1 else 0 := by
   unfold F
-  rw [← (Equiv.funUnique (Fin 1) R).symm.sum_comp]
-  have h : ∀ r : R, (if Walk ((Equiv.funUnique (Fin 1) R).symm r) ∧
-      (Equiv.funUnique (Fin 1) R).symm r 0 = s then 1 else 0) = if r = s then (if ok s then 1 else 0) else 0 := by
+  rw [← (funUnique (Fin 1) R).symm.sum_comp]
+  have h : ∀ r : R, (if Walk ((funUnique (Fin 1) R).symm r) ∧
+      (funUnique (Fin 1) R).symm r 0 = s then 1 else 0) = if r = s then (if ok s then 1 else 0) else 0 := by
     intro r
     simp only [Equiv.funUnique_symm_apply, Walk, IsEmpty.forall_iff, and_true]
     by_cases hr : r = s <;> simp [hr]
-  rw [Finset.sum_congr rfl (fun r _ => h r), Finset.sum_ite_eq']
+  rw [sum_congr rfl (fun r _ => h r), sum_ite_eq']
   simp
 
 private theorem fiber_count {X Y : Type} [Fintype X] [Fintype Y] [DecidableEq Y]
@@ -93,34 +95,34 @@ private theorem fiber_count {X Y : Type} [Fintype X] [Fintype Y] [DecidableEq Y]
         ∑ x : X, if tag x = y then (if Q (tag x) ∧ P x then 1 else 0) else 0 := by
     by_cases hQ : Q y
     · simp only [hQ, if_true]
-      refine Finset.sum_congr rfl fun x _ => ?_
+      refine sum_congr rfl fun x _ => ?_
       by_cases hx : tag x = y <;> simp [hx, hQ]
     · simp only [hQ, if_false]
       symm
-      refine Finset.sum_eq_zero fun x _ => ?_
+      refine sum_eq_zero fun x _ => ?_
       by_cases hx : tag x = y <;> simp [hx, hQ]
   symm
-  rw [Finset.sum_congr rfl (fun y _ => h y), Finset.sum_comm]
-  refine Finset.sum_congr rfl fun x _ => ?_
-  rw [Finset.sum_ite_eq]
+  rw [sum_congr rfl (fun y _ => h y), sum_comm]
+  refine sum_congr rfl fun x _ => ?_
+  rw [sum_ite_eq]
   simp
 
 theorem F_succ (n : ℕ) (s : R) :
     F (n + 1) s = ∑ t : R, if ok s ∧ compat s t then F n t else 0 := by
   have lhs : F (n + 1) s = ∑ y : Fin (n + 1) → R, if ok s ∧ compat s (y 0) ∧ Walk y then 1 else 0 := by
     unfold F
-    rw [← (Fin.consEquiv (fun _ : Fin (n + 2) => R)).sum_comp, Fintype.sum_prod_type, Finset.sum_comm]
-    apply Finset.sum_congr rfl
+    rw [← (consEquiv (fun _ : Fin (n + 2) => R)).sum_comp, Fintype.sum_prod_type, sum_comm]
+    apply sum_congr rfl
     intro y _
-    have h : ∀ r : R, (if Walk ((Fin.consEquiv (fun _ : Fin (n + 2) => R)) (r, y)) ∧
-        (Fin.consEquiv (fun _ : Fin (n + 2) => R)) (r, y) 0 = s then 1 else 0) =
+    have h : ∀ r : R, (if Walk ((consEquiv (fun _ : Fin (n + 2) => R)) (r, y)) ∧
+        (consEquiv (fun _ : Fin (n + 2) => R)) (r, y) 0 = s then 1 else 0) =
         if r = s then (if ok s ∧ compat s (y 0) ∧ Walk y then 1 else 0) else 0 := by
       intro r
-      rw [show (Fin.consEquiv (fun _ : Fin (n + 2) => R)) (r, y) = (Fin.cons r y : Fin (n + 2) → R)
+      rw [show (consEquiv (fun _ : Fin (n + 2) => R)) (r, y) = (Fin.cons r y : Fin (n + 2) → R)
         from rfl]
       simp only [walk_cons, Fin.cons_zero]
       by_cases hr : r = s <;> simp [hr]
-    rw [Finset.sum_congr rfl (fun r _ => h r), Finset.sum_ite_eq']
+    rw [sum_congr rfl (fun r _ => h r), sum_ite_eq']
     simp
   rw [lhs]
   simpa only [F, and_assoc] using
@@ -137,15 +139,15 @@ where
 /-- The value of F by row type: constant rows give α, two-valued rows give β, bad rows 0. -/
 def V (n : ℕ) (s : R) : ℕ := if ok s then (if ¬ adjFace (s 0) (s 1) then α n else α.β n) else 0
 
-theorem cA : ∀ s : R, (Finset.univ.filter (fun t : R => ok s ∧ compat s t ∧ ok t ∧ ¬ adjFace (t 0) (t 1))).card =
+theorem cA : ∀ s : R, (univ.filter (fun t : R => ok s ∧ compat s t ∧ ok t ∧ ¬ adjFace (t 0) (t 1))).card =
     if ok s then (if ¬ adjFace (s 0) (s 1) then 8 else 4) else 0 := by decide
 
-theorem cB : ∀ s : R, (Finset.univ.filter (fun t : R => ok s ∧ compat s t ∧ ok t ∧ ¬ ¬ adjFace (t 0) (t 1))).card =
+theorem cB : ∀ s : R, (univ.filter (fun t : R => ok s ∧ compat s t ∧ ok t ∧ ¬ ¬ adjFace (t 0) (t 1))).card =
     if ok s then (if ¬ adjFace (s 0) (s 1) then 8 else 0) else 0 := by decide
 
-theorem c0A : (Finset.univ.filter (fun t : R => t 0 = 0 ∧ ok t ∧ ¬ adjFace (t 0) (t 1))).card = 2 := by decide
+theorem c0A : (univ.filter (fun t : R => t 0 = 0 ∧ ok t ∧ ¬ adjFace (t 0) (t 1))).card = 2 := by decide
 
-theorem c0B : (Finset.univ.filter (fun t : R => t 0 = 0 ∧ ok t ∧ ¬ ¬ adjFace (t 0) (t 1))).card = 4 := by decide
+theorem c0B : (univ.filter (fun t : R => t 0 = 0 ∧ ok t ∧ ¬ ¬ adjFace (t 0) (t 1))).card = 4 := by decide
 
 theorem split_V (n : ℕ) (P : Prop) [Decidable P] (t : R) :
     (if P then V n t else 0) = (if P ∧ ok t ∧ ¬ adjFace (t 0) (t 1) then α n else 0) +
@@ -158,16 +160,14 @@ theorem F_eq (n : ℕ) : ∀ s : R, F n s = V n s := by
     intro s
     rw [F_zero]
     unfold V
-    by_cases h : ok s
-    · rw [if_pos h, if_pos h]; split_ifs <;> rfl
-    · rw [if_neg h, if_neg h]
+    split_ifs <;> rfl
   | succ n ih =>
     intro s
     rw [F_succ]
     simp only [ih]
-    rw [Finset.sum_congr rfl (fun t _ => split_V n (ok s ∧ compat s t) t), Finset.sum_add_distrib,
-      Finset.sum_ite, Finset.sum_ite]
-    simp only [Finset.sum_const, Finset.sum_const_zero, smul_eq_mul, add_zero]
+    rw [sum_congr rfl (fun t _ => split_V n (ok s ∧ compat s t) t), sum_add_distrib,
+      sum_ite, sum_ite]
+    simp only [sum_const, sum_const_zero, smul_eq_mul, add_zero]
     have hA := cA s
     have hB := cB s
     simp only [and_assoc] at hA hB ⊢
@@ -180,16 +180,16 @@ theorem a_succ (n : ℕ) : a (n + 1) = 2 * α n + 4 * α.β n := by
   rw [Nat.card_congr ((Equiv.piComm (fun (_ : Fin 2) (_ : Fin (n + 1)) => Fin 6)).subtypeEquiv
       (p := Good) (q := fun y : Fin (n + 1) → R => Walk y ∧ y 0 0 = 0)
       (fun x => good_iff n x)), Nat.card_eq_fintype_card,
-    Fintype.card_subtype, Finset.card_filter]
+    Fintype.card_subtype, card_filter]
   have h1 : (∑ x : Fin (n + 1) → R, if Walk x ∧ x 0 0 = 0 then 1 else 0) =
       ∑ s : R, if s 0 = 0 then F n s else 0 := by
     simpa only [F, and_comm] using
       fiber_count (fun x : Fin (n + 1) → R => x 0) Walk (fun s => s 0 = 0)
   rw [h1]
   simp only [F_eq]
-  rw [Finset.sum_congr rfl (fun t _ => split_V n (t 0 = 0) t), Finset.sum_add_distrib,
-    Finset.sum_ite, Finset.sum_ite]
-  simp only [Finset.sum_const, Finset.sum_const_zero, smul_eq_mul, add_zero]
+  rw [sum_congr rfl (fun t _ => split_V n (t 0 = 0) t), sum_add_distrib,
+    sum_ite, sum_ite]
+  simp only [sum_const, sum_const_zero, smul_eq_mul, add_zero]
   rw [c0A, c0B]
   ring
 
@@ -208,11 +208,11 @@ theorem a_one : a 1 = 6 := by rw [a_succ]; simp [α, α.β]
 theorem a_two : a 2 = 48 := by rw [a_succ]; simp [α, α.β]
 
 theorem closedT (k : ℕ) :
-    4 * (a (k + 1) : ℝ) = Real.sqrt 3 * ((4 * (1 + Real.sqrt 3)) ^ (k + 1) - (4 - 4 * Real.sqrt 3) ^ (k + 1)) ∧
-    4 * (a (k + 2) : ℝ) = Real.sqrt 3 * ((4 * (1 + Real.sqrt 3)) ^ (k + 2) - (4 - 4 * Real.sqrt 3) ^ (k + 2)) := by
-  have hs : Real.sqrt 3 * Real.sqrt 3 = 3 := Real.mul_self_sqrt (by norm_num)
-  have r1 : (4 * (1 + Real.sqrt 3)) ^ 2 = 8 * (4 * (1 + Real.sqrt 3)) + 32 := by linear_combination 16 * hs
-  have r2 : (4 - 4 * Real.sqrt 3) ^ 2 = 8 * (4 - 4 * Real.sqrt 3) + 32 := by linear_combination 16 * hs
+    4 * (a (k + 1) : ℝ) = sqrt 3 * ((4 * (1 + sqrt 3)) ^ (k + 1) - (4 - 4 * sqrt 3) ^ (k + 1)) ∧
+    4 * (a (k + 2) : ℝ) = sqrt 3 * ((4 * (1 + sqrt 3)) ^ (k + 2) - (4 - 4 * sqrt 3) ^ (k + 2)) := by
+  have hs : sqrt 3 * sqrt 3 = 3 := mul_self_sqrt (by norm_num)
+  have r1 : (4 * (1 + sqrt 3)) ^ 2 = 8 * (4 * (1 + sqrt 3)) + 32 := by linear_combination 16 * hs
+  have r2 : (4 - 4 * sqrt 3) ^ 2 = 8 * (4 - 4 * sqrt 3) + 32 := by linear_combination 16 * hs
   induction k with
   | zero =>
     refine ⟨?_, ?_⟩
@@ -220,13 +220,12 @@ theorem closedT (k : ℕ) :
     · rw [a_two]; push_cast; linear_combination (-64 : ℝ) * hs
   | succ k ih =>
     refine ⟨ih.2, ?_⟩
-    have h : ((a (k + 3) : ℕ) : ℝ) = ((8 * a (k + 2) + 32 * a (k + 1) : ℕ) : ℝ) := by rw [a_rec]
-    push_cast at h
+    have h : (a (k + 3) : ℝ) = 8 * a (k + 2) + 32 * a (k + 1) := mod_cast a_rec k
     rw [show k + 1 + 2 = k + 3 from rfl, h]
     obtain ⟨h1, h2⟩ := ih
     linear_combination (8 : ℝ) * h2 + (32 : ℝ) * h1 -
-      Real.sqrt 3 * (4 * (1 + Real.sqrt 3)) ^ (k + 1) * r1 +
-      Real.sqrt 3 * (4 - 4 * Real.sqrt 3) ^ (k + 1) * r2
+      sqrt 3 * (4 * (1 + sqrt 3)) ^ (k + 1) * r1 +
+      sqrt 3 * (4 - 4 * sqrt 3) ^ (k + 1) * r2
 
 end OMAA223270Helpers
 
@@ -249,16 +248,13 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a223270.main := by
       ring
     rw [e1, e2]
     ext n
-    simp only [F', map_sub, PowerSeries.coeff_C_mul, PowerSeries.coeff_mk,
+    simp only [F', map_sub, PowerSeries.coeff_C_mul, coeff_mk,
       PowerSeries.coeff_X_pow_mul', PowerSeries.coeff_X_pow]
     by_cases hn : n ≤ 2
     · interval_cases n <;> norm_num [a_one, a_two]
     · obtain ⟨j, rfl⟩ : ∃ j, n = j + 3 := ⟨n - 3, by omega⟩
-      have h := a_rec j
-      have q : ((a (j + 3) : ℕ) : ℚ) = ((8 * a (j + 2) + 32 * a (j + 1) : ℕ) : ℚ) := by rw [h]
-      push_cast at q
+      have q : (a (j + 3) : ℚ) = 8 * a (j + 2) + 32 * a (j + 1) := mod_cast a_rec j
       simp
       linear_combination q
   · obtain ⟨k, rfl⟩ : ∃ k, n = k + 1 := ⟨n - 1, by omega⟩
-    have h := (closedT k).1
-    linear_combination (1 / 4 : ℝ) * h
+    linear_combination (1 / 4 : ℝ) * (closedT k).1

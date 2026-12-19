@@ -1,5 +1,6 @@
 import OMAReductions.R_Erdos142_erdos_142_variants_lower_R1_H2_R14
 import Mathlib
+open Finset
 
 open Set.IsAPOfLengthFree
 /-!
@@ -27,7 +28,7 @@ theorem card_le_maxCard {k N : ℕ} {S : Finset ℕ} (hS : S ⊆ Finset.Icc 1 N)
   apply le_csSup
   · refine ⟨N, ?_⟩
     rintro _ ⟨U, hU, _, rfl⟩
-    exact (Finset.card_mono hU).trans_eq (Nat.card_Icc 1 N)
+    exact (card_mono hU).trans_eq (Nat.card_Icc 1 N)
   · exact ⟨S, hS, hfree, rfl⟩
 
 theorem maxCard_monotone (k : ℕ) : Monotone (maxCard k) := by
@@ -62,33 +63,31 @@ theorem maxCard_add_le (k M N : ℕ) :
   have hL : L.card ≤ maxCard k M := by
     apply card_le_maxCard
     · intro x hx
-      obtain ⟨hxS, hxM⟩ := Finset.mem_filter.mp hx
-      exact Finset.mem_Icc.mpr ⟨(Finset.mem_Icc.mp (hS hxS)).1, hxM⟩
-    · intro t ht h
-      apply hfree t _ h
-      exact ht.trans (fun _ hx ↦ (Finset.mem_filter.mp hx).1)
+      obtain ⟨hxS, hxM⟩ := mem_filter.1 hx
+      exact mem_Icc.2 ⟨(mem_Icc.1 (hS hxS)).1, hxM⟩
+    · exact fun t ht h => hfree t (ht.trans fun _ hx ↦ (mem_filter.1 hx).1) h
   have hT : T.card ≤ maxCard k N := by
     apply card_le_maxCard
     · intro x hx
-      obtain ⟨y, hy, rfl⟩ := Finset.mem_image.mp hx
-      obtain ⟨hyS, hyM⟩ := Finset.mem_filter.mp hy
-      have hyMN := (Finset.mem_Icc.mp (hS hyS)).2
-      exact Finset.mem_Icc.mpr ⟨by omega, by omega⟩
+      obtain ⟨y, hy, rfl⟩ := mem_image.1 hx
+      obtain ⟨hyS, hyM⟩ := mem_filter.1 hy
+      have hyMN := (mem_Icc.1 (hS hyS)).2
+      exact mem_Icc.2 ⟨by omega, by omega⟩
     · intro t ht h
       apply hfree ((fun x : ℕ ↦ M + x) '' t) _ (isAPOfLength_translate h M)
       rintro _ ⟨x, hx, rfl⟩
-      obtain ⟨y, hy, rfl⟩ := Finset.mem_image.mp (ht hx)
-      obtain ⟨hyS, hyM⟩ := Finset.mem_filter.mp hy
+      obtain ⟨y, hy, rfl⟩ := mem_image.1 (ht hx)
+      obtain ⟨hyS, hyM⟩ := mem_filter.1 hy
       change M + (y - M) ∈ S
       rwa [Nat.add_sub_of_le (by omega : M ≤ y)]
   have hRT : T.card = R.card := by
-    apply Finset.card_image_of_injOn
+    apply card_image_of_injOn
     intro x hx y hy h
-    have hxM := (Finset.mem_filter.mp hx).2
-    have hyM := (Finset.mem_filter.mp hy).2
+    have hxM := (mem_filter.1 hx).2
+    have hyM := (mem_filter.1 hy).2
     change x - M = y - M at h
     omega
-  have hLR : L.card + R.card = S.card := Finset.card_filter_add_card_filter_not _
+  have hLR : L.card + R.card = S.card := card_filter_add_card_filter_not _
   omega
 
 /-- Subadditivity iterated: `r_k(q * M) ≤ q * r_k(M)`. -/
@@ -106,20 +105,10 @@ lemma density_almost_decreasing (k : ℕ) {M N : ℕ} (hMN : M ≤ N) :
     maxCard k N * M ≤ 2 * (maxCard k M * N) := by
   rcases Nat.eq_zero_or_pos M with rfl | hM
   · simp
-  have hNq : N ≤ (N / M + 1) * M := by
-    have := Nat.lt_div_mul_add (a := N) hM
-    rw [add_mul, one_mul]
-    omega
-  have hqM : (N / M + 1) * M ≤ 2 * N := by
-    have := Nat.div_mul_le_self N M
-    rw [add_mul, one_mul]
-    omega
+  have hNq : N ≤ (N / M + 1) * M := by linarith [Nat.lt_div_mul_add (a := N) hM]
+  have hqM : (N / M + 1) * M ≤ 2 * N := by linarith [Nat.div_mul_le_self N M]
   have h1 := (maxCard_monotone k hNq).trans (maxCard_mul_le k M (N / M + 1) (Nat.le_add_left 1 _))
-  calc maxCard k N * M
-      ≤ ((N / M + 1) * maxCard k M) * M := Nat.mul_le_mul_right _ h1
-    _ = maxCard k M * ((N / M + 1) * M) := by ring
-    _ ≤ maxCard k M * (2 * N) := Nat.mul_le_mul_left _ hqM
-    _ = 2 * (maxCard k M * N) := by ring
+  linarith [Nat.mul_le_mul_right M h1, Nat.mul_le_mul_left (maxCard k M) hqM]
 
 end E142Dens
 

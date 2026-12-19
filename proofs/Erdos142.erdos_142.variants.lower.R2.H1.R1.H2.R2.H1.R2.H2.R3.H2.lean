@@ -1,9 +1,8 @@
 import OMAReductions.R_Erdos142_erdos_142_variants_lower_R2_H1_R1_H2_R2_H1_R2_H2_R3
 
 -- Step Erdos142.erdos_142.variants.lower.R2.H1.R1.H2.R2.H1.R2.H2.R3.H2
--- Credit: @midnitefox
 /-! The proper coloring is Event142.half_split_color from the registered
-parent reduction by @connoranderson (PR #37334). Twelve digits make its palette cost small enough here. -/
+parent reduction by  (PR #37334). Twelve digits make its palette cost small enough here. -/
 
 open Finset
 
@@ -21,13 +20,11 @@ private theorem radixValue {b : ℕ} (hb : 0 < b) (n x : ℕ) (hx : x < b^n) :
   induction n generalizing x with
   | zero => simp at hx; simp [show x=0 by omega]
   | succ n ih =>
-    have hq : x/b < b^n := (Nat.div_lt_iff_lt_mul hb).mpr (by simpa [pow_succ] using hx)
+    have hq : x/b < b^n := (Nat.div_lt_iff_lt_mul hb).2 (by simpa [pow_succ] using hx)
     have hs : (∑ i ∈ range n, b^(i+1)*radixDigit b (i+1) x) =
         b*(∑ i ∈ range n, b^i*radixDigit b i (x/b)) := by
-      rw [Finset.mul_sum]
-      apply sum_congr rfl
-      intro i _
-      simp only [radixDigit,pow_succ',mul_assoc]
+      rw [mul_sum]
+      exact sum_congr rfl fun i _ => by simp only [radixDigit,pow_succ',mul_assoc]
     rw [sum_range_succ',hs,ih _ hq]
     simpa [radixDigit,add_comm] using Nat.mod_add_div x b
 
@@ -44,8 +41,10 @@ private theorem sparsePalette {N : ℕ} (hN : 0 < N) (A : Finset ℕ) (hA : A �
   have htop : N < b^12 := Nat.find_spec hex
   have hb : 2 ≤ b := by
     by_contra! h
-    have hlow := Nat.pow_le_pow_left (show b ≤ 1 by omega) 12
-    exact (not_lt_of_ge (hlow.trans (show (1:ℕ)^12 ≤ N by rw [one_pow]; omega))) htop
+    have := Nat.pow_le_pow_left (show b ≤ 1 by omega) 12
+    rw [one_pow] at this
+    omega
+  have hb0 : 0 < b := by omega
   have hp : (b-1)^12 ≤ N :=
     le_of_not_gt (Nat.find_min hex (show b-1 < b by omega))
   have hbN : b^12 ≤ 4096*N := calc
@@ -53,7 +52,7 @@ private theorem sparsePalette {N : ℕ} (hN : 0 < N) (A : Finset ℕ) (hA : A �
     _ = 4096*(b-1)^12 := by ring
     _ ≤ _ := Nat.mul_le_mul_left _ hp
   have hbudget : A.card*b^4 ≤ 26*N := by
-    apply (Nat.pow_le_pow_iff_left (by decide : 3 ≠ 0)).mp
+    apply (Nat.pow_le_pow_iff_left (by decide : 3 ≠ 0)).1
     calc
       (A.card*b^4)^3 = A.card^3*b^12 := by ring
       _ ≤ (2*N)^2*(4096*N) := Nat.mul_le_mul hm hbN
@@ -66,27 +65,20 @@ private theorem sparsePalette {N : ℕ} (hN : 0 < N) (A : Finset ℕ) (hA : A �
     apply Event142.half_split_color A 12 (range 12) (fun _ => b) (fun _ => b-1) v 0 1
     · decide
     · intro i hi; omega
-    · intro i hi hnot; exact (hnot (mem_range.mpr hi)).elim
+    · exact fun i hi hnot => (hnot (mem_range.2 hi)).elim
     · intro x _ i _
-      have hh := radixDigit_lt (show 0<b by omega) i x
+      have hh := radixDigit_lt hb0 i x
       dsimp [v]; omega
-    · intro x hx
-      have hx' := (mem_Icc.mp (hA hx)).2.trans_lt htop
-      simpa [v] using radixValue (show 0<b by omega) 12 x hx'
+    · exact fun x hx => by simpa [v] using radixValue hb0 12 x ((mem_Icc.1 (hA hx)).2.trans_lt htop)
   obtain ⟨c,hc⟩ := hcolor
   refine ⟨q,c,hc,?_⟩
   have hsum : (∑ i ∈ range 12, (m i)^2/4) ≤ 12*b^2 := calc
-    _ ≤ ∑ _i ∈ range 12, b^2 := by
-      apply sum_le_sum
-      intro i hi
-      have hd : m i ≤ b := by dsimp [m]; split <;> omega
-      exact (Nat.div_le_self _ _).trans (Nat.pow_le_pow_left hd 2)
+    _ ≤ ∑ _i ∈ range 12, b^2 := sum_le_sum fun i _ =>
+      (Nat.div_le_self _ _).trans (Nat.pow_le_pow_left (by dsimp [m]; split <;> omega) 2)
     _ = _ := by simp
   have hq : q ≤ 53248*b^2 := calc
     _ = 4096*((∑ i ∈ range 12, (m i)^2/4)+1) := by simp [q]
-    _ ≤ 4096*(12*b^2+1) := Nat.mul_le_mul_left _ (by omega)
-    _ ≤ 4096*(13*b^2) := Nat.mul_le_mul_left _ (by have := pow_pos (show 0<b by omega) 2; omega)
-    _ = _ := by ring
+    _ ≤ _ := by have := pow_pos hb0 2; omega
   calc
     q^2*A.card ≤ (53248*b^2)^2*A.card := Nat.mul_le_mul_right _ (Nat.pow_le_pow_left hq 2)
     _ = 53248^2*(A.card*b^4) := by ring
@@ -95,20 +87,15 @@ private theorem sparsePalette {N : ℕ} (hN : 0 < N) (A : Finset ℕ) (hA : A �
 
 theorem OMA.solution : OMA.R_Erdos142_erdos_142_variants_lower_R2_H1_R1_H2_R2_H1_R2_H2_R3.H2 := by
   classical
-  refine ⟨26*53248^2,?_⟩
-  intro N A hN hA _ _ hsize _ _ hs
+  refine ⟨26*53248^2, fun N A hN hA _ _ hsize _ _ hs => ?_⟩
   have hcube : A.card^3 ≤ (2*N)^2 := by
     rw [show (2*N)^2 = 4*N^2 by ring]
     omega
   obtain ⟨q,c,hc,hcost⟩ := sparsePalette hN A hA hcube
   have hne : A.Nonempty := by
     by_contra hh
-    have he := not_nonempty_iff_eq_empty.mp hh
-    simp [he] at hsize
+    simp [not_nonempty_iff_eq_empty.1 hh] at hsize
   refine ⟨A,Finset.Subset.rfl,hne,q,c,∅,?_,?_⟩
-  · intro a d hd ha hm he h₁ h₂
-    exact (hc a d hd ha hm he h₁ (h₁.trans h₂)).elim
+  · exact fun a d hd ha hm he h₁ h₂ => (hc a d hd ha hm he h₁ (h₁.trans h₂)).elim
   · simp only [card_empty,add_zero]
-    calc
-      A.card^3*q^2*A.card = (q^2*A.card)*A.card^3 := by ring
-      _ ≤ _ := Nat.mul_le_mul_right _ hcost
+    exact Eq.trans_le (by ring) (Nat.mul_le_mul_right _ hcost)
