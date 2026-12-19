@@ -1,5 +1,8 @@
 import OMAReductions.R_oeis_a329450_R1
 import Mathlib
+open Nat (Primes totient)
+open Finset (card_le_card card_range mem_filter mem_image mem_range mem_union prod_insert range)
+open Real
 
 /-!
 # Surjectivity of the greedy non-prime-sum sequence (OEIS A329450, H2)
@@ -23,17 +26,8 @@ open OMA.S_oeis_a329450
 namespace A329450H2Proof
 
 private lemma exists_residue (a b : ℕ) :
-    ∃ r < 6, r % 2 = a % 2 ∧ (b + r) % 3 = 0 := by
-  have ha : a % 2 < 2 := Nat.mod_lt a (by omega)
-  have hb : b % 3 < 3 := Nat.mod_lt b (by omega)
-  rcases (show a % 2 = 0 ∨ a % 2 = 1 by omega) with ha0 | ha1 <;>
-    rcases (show b % 3 = 0 ∨ b % 3 = 1 ∨ b % 3 = 2 by omega) with hb0 | hb1 | hb2
-  · exact ⟨0, by omega, by omega, by omega⟩
-  · exact ⟨2, by omega, by omega, by omega⟩
-  · exact ⟨4, by omega, by omega, by omega⟩
-  · exact ⟨3, by omega, by omega, by omega⟩
-  · exact ⟨5, by omega, by omega, by omega⟩
-  · exact ⟨1, by omega, by omega, by omega⟩
+    ∃ r < 6, r % 2 = a % 2 ∧ (b + r) % 3 = 0 :=
+  ⟨(3 * a + 8 * b) % 6, by omega, by omega, by omega⟩
 
 private lemma extend_exists (L : List ℕ) :
     ∃ k ≤ 6 * L.length + 12,
@@ -47,19 +41,17 @@ private lemma extend_exists (L : List ℕ) :
   obtain ⟨r, hr6, hr2, hr3⟩ := exists_residue x0 x1
   let f : ℕ → ℕ := fun t => 6 * (t + 1) + r
   have hfinj : Function.Injective f := fun t1 t2 h => by dsimp only [f] at h; omega
-  let img := (Finset.range (L.length + 1)).image f
+  let img := (range (L.length + 1)).image f
   have hcard_img : img.card = L.length + 1 := by
-    rw [Finset.card_image_of_injective _ hfinj, Finset.card_range]
+    rw [Finset.card_image_of_injective _ hfinj, card_range]
   have hcard_L : L.toFinset.card ≤ L.length := List.toFinset_card_le L
   have hnot_sub : ¬ img ⊆ L.toFinset := by
     intro hsub
-    have := Finset.card_le_card hsub
+    have := card_le_card hsub
     omega
-  rw [Finset.not_subset] at hnot_sub
-  rcases hnot_sub with ⟨k, hk_img, hk_not⟩
-  rw [Finset.mem_image] at hk_img
-  rcases hk_img with ⟨t, ht, rfl⟩
-  rw [Finset.mem_range] at ht
+  obtain ⟨k, hk_img, hk_not⟩ := Finset.not_subset.1 hnot_sub
+  obtain ⟨t, ht, rfl⟩ := mem_image.1 hk_img
+  rw [mem_range] at ht
   rw [List.mem_toFinset] at hk_not
   refine ⟨f t, by dsimp only [f]; omega, hk_not, ?_⟩
   intro x hx
@@ -83,16 +75,8 @@ private lemma extend_exists (L : List ℕ) :
           rw [htail] at htlen
           simp at htlen
   rcases hmem with rfl | rfl
-  · intro hp
-    have hdvd : 2 ∣ x0 + f t := by dsimp only [f]; omega
-    have hgt : 2 < x0 + f t := by dsimp only [f]; omega
-    have h2 : x0 + f t = 2 := (Nat.prime_dvd_prime_iff_eq Nat.prime_two hp).1 hdvd |>.symm
-    omega
-  · intro hp
-    have hdvd : 3 ∣ x1 + f t := by dsimp only [f]; omega
-    have hgt : 3 < x1 + f t := by dsimp only [f]; omega
-    have h3 : x1 + f t = 3 := (Nat.prime_dvd_prime_iff_eq (by norm_num) hp).1 hdvd |>.symm
-    omega
+  · exact Nat.not_prime_of_dvd_of_lt (m := 2) (by dsimp only [f]; omega) le_rfl (by dsimp only [f]; omega)
+  · exact Nat.not_prime_of_dvd_of_lt (m := 3) (by dsimp only [f]; omega) (by omega) (by dsimp only [f]; omega)
 
 private lemma pre_length (n : ℕ) : (pre n).length = n := by
   induction n with
@@ -157,86 +141,86 @@ private lemma drop_two_eq (n : ℕ) :
     List.drop_eq_nil_of_le (by rw [pre_length]), List.nil_append]
 
 private lemma totient_prod_primes (S : Finset ℕ) (hS : ∀ p ∈ S, p.Prime) :
-    Nat.totient (∏ p ∈ S, p) = ∏ p ∈ S, (p - 1) := by
+    totient (∏ p ∈ S, p) = ∏ p ∈ S, (p - 1) := by
   classical
   induction S using Finset.induction with
   | empty => simp
   | insert p s hp ih =>
     have hp_prime : p.Prime := hS p (Finset.mem_insert_self p s)
     have hs_prime : ∀ q ∈ s, q.Prime := fun q hq => hS q (Finset.mem_insert_of_mem hq)
-    rw [Finset.prod_insert hp, Finset.prod_insert hp]
+    rw [prod_insert hp, prod_insert hp]
     have hcop : Nat.Coprime p (∏ q ∈ s, q) := by
       refine Nat.Coprime.prod_right fun q hq => ?_
       exact (Nat.coprime_primes hp_prime (hs_prime q hq)).2 (fun h => hp (h ▸ hq))
     rw [Nat.totient_mul hcop, Nat.totient_prime hp_prime, ih hs_prime]
 
 private lemma exists_small_totient_ratio :
-    ∃ Q : ℕ, 0 < Q ∧ 16 * Nat.totient Q < Q := by
+    ∃ Q : ℕ, 0 < Q ∧ 16 * totient Q < Q := by
   have hnot := Nat.Primes.not_summable_one_div
-  have hunb : ∃ T : Finset Nat.Primes, (4 : ℝ) < ∑ p ∈ T, (1 : ℝ) / (p : ℝ) := by
+  have hunb : ∃ T : Finset Primes, (4 : ℝ) < ∑ p ∈ T, (1 : ℝ) / (p : ℝ) := by
     by_contra h
     push Not at h
     apply hnot
     exact summable_of_sum_le (fun p => by positivity) h
   obtain ⟨T, hT⟩ := hunb
-  let S : Finset ℕ := T.image (fun p : Nat.Primes => (p : ℕ))
+  let S : Finset ℕ := T.image (fun p : Primes => (p : ℕ))
   have hS_prime : ∀ p ∈ S, p.Prime := by
     intro p hp
-    rcases Finset.mem_image.1 hp with ⟨q, _, rfl⟩
+    rcases mem_image.1 hp with ⟨q, _, rfl⟩
     exact q.prop
   have hsumS : (4 : ℝ) < ∑ p ∈ S, (1 : ℝ) / (p : ℝ) := by
-    have hinj : Set.InjOn (fun p : Nat.Primes => (p : ℕ)) T :=
+    have hinj : Set.InjOn (fun p : Primes => (p : ℕ)) T :=
       fun _ _ _ _ h => Subtype.ext h
     rw [Finset.sum_image hinj]
     exact hT
   let Q : ℕ := ∏ p ∈ S, p
   have hQpos : 0 < Q := Finset.prod_pos fun p hp => (hS_prime p hp).pos
   refine ⟨Q, hQpos, ?_⟩
-  have hphi : Nat.totient Q = ∏ p ∈ S, (p - 1) := totient_prod_primes S hS_prime
-  have hratio : (Nat.totient Q : ℝ) / (Q : ℝ) = ∏ p ∈ S, (1 - (1 : ℝ) / (p : ℝ)) := by
+  have hphi : totient Q = ∏ p ∈ S, (p - 1) := totient_prod_primes S hS_prime
+  have hratio : (totient Q : ℝ) / (Q : ℝ) = ∏ p ∈ S, (1 - (1 : ℝ) / (p : ℝ)) := by
     rw [hphi]
     simp only [Q, Nat.cast_prod, ← Finset.prod_div_distrib]
     refine Finset.prod_congr rfl fun p hp => ?_
     have hp1 : 1 ≤ p := (hS_prime p hp).one_le
     have hpne : (p : ℝ) ≠ 0 := Nat.cast_ne_zero.2 (ne_of_gt (hS_prime p hp).pos)
     rw [Nat.cast_sub hp1, Nat.cast_one, sub_div, div_self hpne]
-  have hprod_le : ∏ p ∈ S, (1 - (1 : ℝ) / (p : ℝ)) ≤ Real.exp (-(∑ p ∈ S, (1 : ℝ) / (p : ℝ))) := by
-    rw [← Finset.sum_neg_distrib, Real.exp_sum]
+  have hprod_le : ∏ p ∈ S, (1 - (1 : ℝ) / (p : ℝ)) ≤ exp (-(∑ p ∈ S, (1 : ℝ) / (p : ℝ))) := by
+    rw [← Finset.sum_neg_distrib, exp_sum]
     refine Finset.prod_le_prod (fun p hp => ?_) (fun p _ => ?_)
     · have hp1 : (1 : ℝ) ≤ (p : ℝ) := Nat.one_le_cast.2 (hS_prime p hp).one_le
       have hle : (1 : ℝ) / (p : ℝ) ≤ 1 := div_le_one_of_le₀ hp1 (by positivity)
       linarith
-    · linarith [Real.add_one_le_exp (-((1 : ℝ) / (p : ℝ)))]
-  have hexp4 : (16 : ℝ) ≤ Real.exp 4 := by
-    have h1 : (2 : ℝ) ≤ Real.exp 1 := by linarith [Real.add_one_le_exp (1 : ℝ)]
-    have h4 : Real.exp 4 = (Real.exp 1) ^ 4 := by
-      rw [← Real.exp_nat_mul]; norm_num
+    · linarith [add_one_le_exp (-((1 : ℝ) / (p : ℝ)))]
+  have hexp4 : (16 : ℝ) ≤ exp 4 := by
+    have h1 : (2 : ℝ) ≤ exp 1 := by linarith [add_one_le_exp (1 : ℝ)]
+    have h4 : exp 4 = (exp 1) ^ 4 := by
+      rw [← exp_nat_mul]; norm_num
     rw [h4]
-    nlinarith [sq_nonneg (Real.exp 1 - 2)]
-  have hexp_lt : Real.exp (-(∑ p ∈ S, (1 : ℝ) / (p : ℝ))) < 1 / 16 := by
+    nlinarith [sq_nonneg (exp 1 - 2)]
+  have hexp_lt : exp (-(∑ p ∈ S, (1 : ℝ) / (p : ℝ))) < 1 / 16 := by
     have hneg : -(∑ p ∈ S, (1 : ℝ) / (p : ℝ)) < -4 := by linarith
-    have h1 : Real.exp (-(∑ p ∈ S, (1 : ℝ) / (p : ℝ))) < Real.exp (-4) := Real.exp_lt_exp.2 hneg
-    rw [Real.exp_neg 4] at h1
-    have h2 : (Real.exp 4)⁻¹ ≤ (16 : ℝ)⁻¹ := inv_anti₀ (by norm_num) hexp4
+    have h1 : exp (-(∑ p ∈ S, (1 : ℝ) / (p : ℝ))) < exp (-4) := exp_lt_exp.2 hneg
+    rw [exp_neg 4] at h1
+    have h2 : (exp 4)⁻¹ ≤ (16 : ℝ)⁻¹ := inv_anti₀ (by norm_num) hexp4
     linarith
-  have hltR : (Nat.totient Q : ℝ) / (Q : ℝ) < 1 / 16 := by linarith
+  have hltR : (totient Q : ℝ) / (Q : ℝ) < 1 / 16 := by linarith
   have hQposR : (0 : ℝ) < (Q : ℝ) := Nat.cast_pos.2 hQpos
   rw [div_lt_div_iff₀ hQposR (by norm_num)] at hltR
-  exact_mod_cast (show (16 : ℝ) * (Nat.totient Q : ℝ) < (Q : ℝ) by linarith)
+  exact_mod_cast (show (16 : ℝ) * (totient Q : ℝ) < (Q : ℝ) by linarith)
 
 private lemma card_coprime_range_mul (Q t : ℕ) (hQ : 0 < Q) :
-    ((Finset.range (t * Q)).filter fun x => Nat.Coprime x Q).card = t * Nat.totient Q := by
+    ((range (t * Q)).filter fun x => Nat.Coprime x Q).card = t * totient Q := by
   induction t with
   | zero => simp
   | succ t ih =>
     rw [Nat.succ_mul, Finset.range_add, Finset.filter_union, Finset.card_union_of_disjoint, ih]
-    · have hshift : (((Finset.range Q).map (addLeftEmbedding (t * Q))).filter
-          fun x => Nat.Coprime x Q).card = Nat.totient Q := by
+    · have hshift : (((range Q).map (addLeftEmbedding (t * Q))).filter
+          fun x => Nat.Coprime x Q).card = totient Q := by
         rw [Finset.filter_map, Finset.card_map]
-        have hcongr : (Finset.range Q).filter (fun r => Nat.Coprime (t * Q + r) Q) =
-            (Finset.range Q).filter (fun r => Nat.Coprime Q r) := by
+        have hcongr : (range Q).filter (fun r => Nat.Coprime (t * Q + r) Q) =
+            (range Q).filter (fun r => Nat.Coprime Q r) := by
           ext r
-          simp only [Finset.mem_filter, Finset.mem_range]
+          simp only [mem_filter, mem_range]
           constructor
           · rintro ⟨hr, hc⟩
             refine ⟨hr, ?_⟩
@@ -252,17 +236,17 @@ private lemma card_coprime_range_mul (Q t : ℕ) (hQ : 0 < Q) :
       rw [hshift, Nat.succ_mul]
     · rw [Finset.disjoint_left]
       intro x hx1 hx2
-      simp only [Finset.mem_filter, Finset.mem_range, Finset.mem_map, addLeftEmbedding_apply] at hx1 hx2
+      simp only [mem_filter, mem_range, Finset.mem_map, addLeftEmbedding_apply] at hx1 hx2
       rcases hx2.1 with ⟨r, _, rfl⟩
       omega
 
 private lemma card_primes_range_le (Q t : ℕ) (hQ : 0 < Q) :
-    ((Finset.range (t * Q)).filter Nat.Prime).card ≤ Q + t * Nat.totient Q := by
-  have hsub : (Finset.range (t * Q)).filter Nat.Prime ⊆
-      Finset.range (Q + 1) ∪ (Finset.range (t * Q)).filter (fun x => Nat.Coprime x Q) := by
+    ((range (t * Q)).filter Nat.Prime).card ≤ Q + t * totient Q := by
+  have hsub : (range (t * Q)).filter Nat.Prime ⊆
+      range (Q + 1) ∪ (range (t * Q)).filter (fun x => Nat.Coprime x Q) := by
     intro p hp
-    simp only [Finset.mem_filter, Finset.mem_range] at hp
-    simp only [Finset.mem_union, Finset.mem_range, Finset.mem_filter]
+    simp only [mem_filter, mem_range] at hp
+    simp only [mem_union, mem_range, mem_filter]
     by_cases hle : p ≤ Q
     · exact Or.inl (by omega)
     · right
@@ -270,29 +254,29 @@ private lemma card_primes_range_le (Q t : ℕ) (hQ : 0 < Q) :
       exact (hp.2.coprime_iff_not_dvd).2 fun hdvd => by
         have := Nat.le_of_dvd hQ hdvd
         omega
-  have hcard1 : ((Finset.range (Q + 1)).filter Nat.Prime).card ≤ Q := by
-    have h0 : (0 : ℕ) ∉ (Finset.range (Q + 1)).filter Nat.Prime := by
+  have hcard1 : ((range (Q + 1)).filter Nat.Prime).card ≤ Q := by
+    have h0 : (0 : ℕ) ∉ (range (Q + 1)).filter Nat.Prime := by
       simp [Nat.not_prime_zero]
-    have hsub0 : (Finset.range (Q + 1)).filter Nat.Prime ⊆ (Finset.range (Q + 1)).erase 0 := by
+    have hsub0 : (range (Q + 1)).filter Nat.Prime ⊆ (range (Q + 1)).erase 0 := by
       intro x hx
-      exact Finset.mem_erase.2 ⟨fun h => h0 (h ▸ hx), (Finset.mem_filter.1 hx).1⟩
-    calc ((Finset.range (Q + 1)).filter Nat.Prime).card
-        ≤ ((Finset.range (Q + 1)).erase 0).card := Finset.card_le_card hsub0
-      _ = Q := by rw [Finset.card_erase_of_mem (Finset.mem_range.2 (by omega)), Finset.card_range]; omega
-  have hsub2 : (Finset.range (t * Q)).filter Nat.Prime ⊆
-      (Finset.range (Q + 1)).filter Nat.Prime ∪
-        (Finset.range (t * Q)).filter (fun x => Nat.Coprime x Q) := by
+      exact Finset.mem_erase.2 ⟨fun h => h0 (h ▸ hx), (mem_filter.1 hx).1⟩
+    calc ((range (Q + 1)).filter Nat.Prime).card
+        ≤ ((range (Q + 1)).erase 0).card := card_le_card hsub0
+      _ = Q := by rw [Finset.card_erase_of_mem (mem_range.2 (by omega)), card_range]; omega
+  have hsub2 : (range (t * Q)).filter Nat.Prime ⊆
+      (range (Q + 1)).filter Nat.Prime ∪
+        (range (t * Q)).filter (fun x => Nat.Coprime x Q) := by
     intro p hp
     have hp' := hsub hp
-    rcases Finset.mem_union.1 hp' with h1 | h2
-    · exact Finset.mem_union.2 (Or.inl (Finset.mem_filter.2 ⟨h1, (Finset.mem_filter.1 hp).2⟩))
-    · exact Finset.mem_union.2 (Or.inr h2)
-  calc ((Finset.range (t * Q)).filter Nat.Prime).card
-      ≤ ((Finset.range (Q + 1)).filter Nat.Prime ∪
-          (Finset.range (t * Q)).filter (fun x => Nat.Coprime x Q)).card := Finset.card_le_card hsub2
-    _ ≤ ((Finset.range (Q + 1)).filter Nat.Prime).card +
-          ((Finset.range (t * Q)).filter (fun x => Nat.Coprime x Q)).card := Finset.card_union_le _ _
-    _ ≤ Q + t * Nat.totient Q := by rw [card_coprime_range_mul Q t hQ]; omega
+    rcases mem_union.1 hp' with h1 | h2
+    · exact mem_union.2 (Or.inl (mem_filter.2 ⟨h1, (mem_filter.1 hp).2⟩))
+    · exact mem_union.2 (Or.inr h2)
+  calc ((range (t * Q)).filter Nat.Prime).card
+      ≤ ((range (Q + 1)).filter Nat.Prime ∪
+          (range (t * Q)).filter (fun x => Nat.Coprime x Q)).card := card_le_card hsub2
+    _ ≤ ((range (Q + 1)).filter Nat.Prime).card +
+          ((range (t * Q)).filter (fun x => Nat.Coprime x Q)).card := Finset.card_union_le _ _
+    _ ≤ Q + t * totient Q := by rw [card_coprime_range_mul Q t hQ]; omega
 
 end A329450H2Proof
 
@@ -380,17 +364,17 @@ theorem OMA.solution : OMA.R_oeis_a329450_R1.H2 := by
     have haeq : a ri = a rj := by omega
     have hreq : ri = rj := A329450H2Proof.a_injective haeq
     omega
-  have hsub : (Finset.range M).image pick ⊆ (Finset.range ((13 * t) * Q)).filter Nat.Prime := by
+  have hsub : (range M).image pick ⊆ (range ((13 * t) * Q)).filter Nat.Prime := by
     intro p hp
-    rcases Finset.mem_image.1 hp with ⟨i, hi, rfl⟩
-    exact Finset.mem_filter.2 ⟨Finset.mem_range.2 (hpick_lt i (Finset.mem_range.1 hi)), hpick_prime i⟩
-  have hM_le : M ≤ Q + (13 * t) * Nat.totient Q := by
-    calc M = ((Finset.range M).image pick).card := by
-          rw [Finset.card_image_of_injective _ hpick_inj, Finset.card_range]
-      _ ≤ ((Finset.range ((13 * t) * Q)).filter Nat.Prime).card := Finset.card_le_card hsub
-      _ ≤ Q + (13 * t) * Nat.totient Q := A329450H2Proof.card_primes_range_le Q (13 * t) hQpos
-  have h16 : 16 * M ≤ 16 * Q + 13 * t * (16 * Nat.totient Q) := by linarith
-  have h16' : 13 * t * (16 * Nat.totient Q) ≤ 13 * t * Q :=
+    rcases mem_image.1 hp with ⟨i, hi, rfl⟩
+    exact mem_filter.2 ⟨mem_range.2 (hpick_lt i (mem_range.1 hi)), hpick_prime i⟩
+  have hM_le : M ≤ Q + (13 * t) * totient Q := by
+    calc M = ((range M).image pick).card := by
+          rw [Finset.card_image_of_injective _ hpick_inj, card_range]
+      _ ≤ ((range ((13 * t) * Q)).filter Nat.Prime).card := card_le_card hsub
+      _ ≤ Q + (13 * t) * totient Q := A329450H2Proof.card_primes_range_le Q (13 * t) hQpos
+  have h16 : 16 * M ≤ 16 * Q + 13 * t * (16 * totient Q) := by linarith
+  have h16' : 13 * t * (16 * totient Q) ≤ 13 * t * Q :=
     Nat.mul_le_mul_left (13 * t) (le_of_lt hQphi)
   have ht6 : 6 ≤ t := by omega
   have hMdef : M = t * Q := rfl

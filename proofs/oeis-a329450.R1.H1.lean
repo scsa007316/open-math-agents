@@ -1,5 +1,6 @@
 import OMAReductions.R_oeis_a329450_R1
 import Mathlib
+open Finset (range)
 
 /-!
 # Injectivity of the greedy non-prime-sum sequence (OEIS A329450, H1)
@@ -18,17 +19,8 @@ open OMA.S_oeis_a329450
 namespace A329450H1Proof
 
 private lemma exists_residue (a b : ℕ) :
-    ∃ r < 6, r % 2 = a % 2 ∧ (b + r) % 3 = 0 := by
-  have ha : a % 2 < 2 := Nat.mod_lt a (by omega)
-  have hb : b % 3 < 3 := Nat.mod_lt b (by omega)
-  rcases (show a % 2 = 0 ∨ a % 2 = 1 by omega) with ha0 | ha1 <;>
-    rcases (show b % 3 = 0 ∨ b % 3 = 1 ∨ b % 3 = 2 by omega) with hb0 | hb1 | hb2
-  · exact ⟨0, by omega, by omega, by omega⟩
-  · exact ⟨2, by omega, by omega, by omega⟩
-  · exact ⟨4, by omega, by omega, by omega⟩
-  · exact ⟨3, by omega, by omega, by omega⟩
-  · exact ⟨5, by omega, by omega, by omega⟩
-  · exact ⟨1, by omega, by omega, by omega⟩
+    ∃ r < 6, r % 2 = a % 2 ∧ (b + r) % 3 = 0 :=
+  ⟨(3 * a + 8 * b) % 6, by omega, by omega, by omega⟩
 
 private lemma extend_exists (L : List ℕ) :
     ∃ k ≤ 6 * L.length + 12,
@@ -42,7 +34,7 @@ private lemma extend_exists (L : List ℕ) :
   obtain ⟨r, hr6, hr2, hr3⟩ := exists_residue x0 x1
   let f : ℕ → ℕ := fun t => 6 * (t + 1) + r
   have hfinj : Function.Injective f := fun t1 t2 h => by dsimp only [f] at h; omega
-  let img := (Finset.range (L.length + 1)).image f
+  let img := (range (L.length + 1)).image f
   have hcard_img : img.card = L.length + 1 := by
     rw [Finset.card_image_of_injective _ hfinj, Finset.card_range]
   have hcard_L : L.toFinset.card ≤ L.length := List.toFinset_card_le L
@@ -50,10 +42,8 @@ private lemma extend_exists (L : List ℕ) :
     intro hsub
     have := Finset.card_le_card hsub
     omega
-  rw [Finset.not_subset] at hnot_sub
-  rcases hnot_sub with ⟨k, hk_img, hk_not⟩
-  rw [Finset.mem_image] at hk_img
-  rcases hk_img with ⟨t, ht, rfl⟩
+  obtain ⟨k, hk_img, hk_not⟩ := Finset.not_subset.1 hnot_sub
+  obtain ⟨t, ht, rfl⟩ := Finset.mem_image.1 hk_img
   rw [Finset.mem_range] at ht
   rw [List.mem_toFinset] at hk_not
   refine ⟨f t, by dsimp only [f]; omega, hk_not, ?_⟩
@@ -78,16 +68,8 @@ private lemma extend_exists (L : List ℕ) :
           rw [htail] at htlen
           simp at htlen
   rcases hmem with rfl | rfl
-  · intro hp
-    have hdvd : 2 ∣ x0 + f t := by dsimp only [f]; omega
-    have hgt : 2 < x0 + f t := by dsimp only [f]; omega
-    have h2 : x0 + f t = 2 := (Nat.prime_dvd_prime_iff_eq Nat.prime_two hp).1 hdvd |>.symm
-    omega
-  · intro hp
-    have hdvd : 3 ∣ x1 + f t := by dsimp only [f]; omega
-    have hgt : 3 < x1 + f t := by dsimp only [f]; omega
-    have h3 : x1 + f t = 3 := (Nat.prime_dvd_prime_iff_eq (by norm_num) hp).1 hdvd |>.symm
-    omega
+  · exact Nat.not_prime_of_dvd_of_lt (m := 2) (by dsimp only [f]; omega) le_rfl (by dsimp only [f]; omega)
+  · exact Nat.not_prime_of_dvd_of_lt (m := 3) (by dsimp only [f]; omega) (by omega) (by dsimp only [f]; omega)
 
 private lemma pre_length (n : ℕ) : (pre n).length = n := by
   induction n with
@@ -118,15 +100,10 @@ private lemma mem_pre_of_lt {i n : ℕ} (h : i < n) : a i ∈ pre n := by
 
 end A329450H1Proof
 
+open A329450H1Proof in
 theorem OMA.solution : OMA.R_oeis_a329450_R1.H1 := by
   intro i j hij
   rcases lt_trichotomy i j with hlt | rfl | hgt
-  · exfalso
-    have hmem : a i ∈ pre j := A329450H1Proof.mem_pre_of_lt hlt
-    rw [hij] at hmem
-    exact A329450H1Proof.a_not_mem_pre j hmem
+  · exact (a_not_mem_pre j (hij ▸ mem_pre_of_lt hlt)).elim
   · rfl
-  · exfalso
-    have hmem : a j ∈ pre i := A329450H1Proof.mem_pre_of_lt hgt
-    rw [← hij] at hmem
-    exact A329450H1Proof.a_not_mem_pre i hmem
+  · exact (a_not_mem_pre i (hij ▸ mem_pre_of_lt hgt)).elim

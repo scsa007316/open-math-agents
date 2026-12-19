@@ -1,9 +1,8 @@
 import OMAReductions.R_oeis_a363011_R1_H1_R1
+open Finset
 
 -- Step oeis-a363011.R1.H1.R1.H1: hypothesis H1 of reduction oeis-a363011.R1.H1.R1
--- Credit: @poyih (Claude Code). The statement is word for word H2 of reduction oeis-a363011.R1
 -- (the reduction docstring says so), which is proved on main in proofs/oeis-a363011.R1.H2.lean
--- (credit @sonyafarmer54-art); the proof below reuses that proof body unchanged.
 -- H1 := for the lexicographically earliest valid sequence a and the set T of A362815: if the first n
 -- terms of a lie in T, and x is a member of T that does not occur among them, then a n ≤ x.
 --
@@ -21,7 +20,7 @@ open OMA.S_oeis_a363011
 
 /-- Every member of the set is at least 2. -/
 theorem OMA.two_le' {T : Set ℕ} (hT : IsA362815 T) {x : ℕ} (hx : x ∈ T) : 2 ≤ x := by
-  rcases (hT x).mp hx with h | ⟨h, _⟩ <;> omega
+  rcases (hT x).1 hx with h | ⟨h, _⟩ <;> omega
 
 /-- A prefix of a valid sequence with all terms in the set, followed by an unused member of the set,
 extends to a valid sequence. The extension continues with the values `B * 3 ^ j`, each larger than
@@ -30,23 +29,15 @@ theorem OMA.ext_valid (a : ℕ → ℕ) (ha : Valid a) (T : Set ℕ) (hT : IsA36
     (hpre : ∀ i < n, a i ∈ T) (hx : x ∈ T) (hun : ∀ i < n, a i ≠ x) :
     ∃ c : ℕ → ℕ, Valid c ∧ (∀ i < n, c i = a i) ∧ c n = x := by
   classical
-  obtain ⟨B, hB⟩ : ∃ B : ℕ, B = x + (∑ i ∈ Finset.range n, a i) + 1 := ⟨_, rfl⟩
+  obtain ⟨B, hB⟩ : ∃ B : ℕ, B = x + (∑ i ∈ range n, a i) + 1 := ⟨_, rfl⟩
   obtain ⟨c, hcdef⟩ : ∃ c : ℕ → ℕ,
       c = fun j => if j < n then a j else if j = n then x else B * 3 ^ j := ⟨_, rfl⟩
-  have c_lt : ∀ j, j < n → c j = a j := by
-    intro j hj
-    rw [hcdef]
-    simp only [if_pos hj]
-  have c_n : c n = x := by
-    rw [hcdef]
-    simp only [lt_irrefl, if_false, if_true]
-  have c_gt : ∀ j, n < j → c j = B * 3 ^ j := by
-    intro j hj
-    rw [hcdef]
-    simp only [if_neg (not_lt.mpr hj.le), if_neg (ne_of_gt hj)]
+  have c_lt : ∀ j, j < n → c j = a j := fun j hj => by simp [hcdef, hj]
+  have c_n : c n = x := by simp [hcdef]
+  have c_gt : ∀ j, n < j → c j = B * 3 ^ j := fun j hj => by simp [hcdef, hj.ne', not_lt.2 hj.le]
   have hx2 : 2 ≤ x := OMA.two_le' hT hx
-  have a_le : ∀ j, j < n → a j ≤ ∑ i ∈ Finset.range n, a i := fun j hj =>
-    Finset.single_le_sum (f := a) (fun _ _ => Nat.zero_le _) (Finset.mem_range.mpr hj)
+  have a_le : ∀ j, j < n → a j ≤ ∑ i ∈ range n, a i := fun j hj =>
+    single_le_sum (f := a) (fun _ _ => Nat.zero_le _) (mem_range.2 hj)
   have c_small : ∀ j, j ≤ n → c j < B := by
     intro j hj
     rcases Nat.lt_or_eq_of_le hj with h | h
@@ -63,9 +54,7 @@ theorem OMA.ext_valid (a : ℕ → ℕ) (ha : Valid a) (T : Set ℕ) (hT : IsA36
     · rw [h, c_n]
       exact hx2
     · rw [c_gt j h]
-      have h3 : 0 < 3 ^ j := Nat.pos_of_ne_zero (pow_ne_zero j (by norm_num))
-      calc 2 ≤ B * 1 := by omega
-        _ ≤ B * 3 ^ j := Nat.mul_le_mul_left B h3
+      exact le_trans (by omega : 2 ≤ B) (Nat.le_mul_of_pos_right _ (by positivity))
   have c_big : ∀ j, n < j → ∀ k, k < j → 2 * c k < c j := by
     intro j hj k hk
     rw [c_gt j hj]
@@ -74,34 +63,25 @@ theorem OMA.ext_valid (a : ℕ → ℕ) (ha : Valid a) (T : Set ℕ) (hT : IsA36
       have hpow : 3 ^ k * 3 ≤ 3 ^ j := by
         rw [← pow_succ]
         exact Nat.pow_le_pow_right (by norm_num) hk
-      have hk3 : 0 < 3 ^ k := Nat.pos_of_ne_zero (pow_ne_zero k (by norm_num))
-      have hpos : 0 < B * 3 ^ k := Nat.mul_pos (by omega) hk3
-      have e : B * (3 ^ k * 3) = 3 * (B * 3 ^ k) := by ring
-      calc 2 * (B * 3 ^ k) < B * (3 ^ k * 3) := by rw [e]; omega
-        _ ≤ B * 3 ^ j := Nat.mul_le_mul_left B hpow
-    · have h1 := c_small k h
-      have hj1 : 3 ^ 1 ≤ 3 ^ j := Nat.pow_le_pow_right (by norm_num) (by omega)
-      rw [pow_one] at hj1
-      calc 2 * c k < B * 3 := by omega
-        _ ≤ B * 3 ^ j := Nat.mul_le_mul_left B hj1
+      have hpos : 0 < B * 3 ^ k := Nat.mul_pos (by omega) (by positivity)
+      linarith [Nat.mul_le_mul_left B hpow]
+    · have := c_small k h
+      linarith [Nat.mul_le_mul_left B (Nat.le_self_pow (by omega : j ≠ 0) 3)]
   have hc : Valid c := by
-    refine ⟨fun m => le_trans (by norm_num) (c_two m), ?_⟩
-    intro i d L hd hprog t ht
+    refine ⟨fun m => le_trans (by norm_num) (c_two m), fun i d L hd hprog t ht => ?_⟩
     rcases Nat.lt_or_ge L 3 with hL | hL
     · exact le_trans (by omega) (c_two _)
     obtain ⟨L', rfl⟩ : ∃ L', L = L' + 3 := ⟨L - 3, by omega⟩
     -- the progression cannot end past index n
     have hlast : i + (L' + 2) * d ≤ n := by
-      by_contra hcon
-      rw [not_le] at hcon
+      by_contra! hcon
       have e2 := hprog (L' + 2) (by omega)
       have e1 := hprog (L' + 1) (by omega)
       have e0 := hprog L' (by omega)
       push_cast at e2 e1 e0
       have hstep : (L' + 2) * d = (L' + 1) * d + d := by ring
       have hlt : i + (L' + 1) * d < i + (L' + 2) * d := by omega
-      have hbig := c_big _ hcon _ hlt
-      have hbig' : (2 : ℤ) * c (i + (L' + 1) * d) < c (i + (L' + 2) * d) := by exact_mod_cast hbig
+      have hbig' : (2 : ℤ) * c (i + (L' + 1) * d) < c (i + (L' + 2) * d) := mod_cast c_big _ hcon _ hlt
       have hq : (0 : ℤ) ≤ c (i + L' * d) := Int.natCast_nonneg _
       have hlin : (c (i + (L' + 2) * d) : ℤ) = 2 * c (i + (L' + 1) * d) - c (i + L' * d) := by
         linear_combination e2 - 2 * e1 + e0
@@ -147,7 +127,7 @@ theorem OMA.ext_valid (a : ℕ → ℕ) (ha : Valid a) (T : Set ℕ) (hT : IsA36
         have hnat : ∀ s < L' + 3, c (i + s * d) = a i + s * e := by
           intro s hs
           have := hprog' s hs
-          have he' : (a (i + d) : ℤ) = a i + e := by exact_mod_cast he
+          have he' : (a (i + d) : ℤ) = a i + e := mod_cast he
           have h2 : (c (i + s * d) : ℤ) = ((a i + s * e : ℕ) : ℤ) := by
             push_cast
             linear_combination this + (s : ℤ) * he'
@@ -156,7 +136,7 @@ theorem OMA.ext_valid (a : ℕ → ℕ) (ha : Valid a) (T : Set ℕ) (hT : IsA36
           rw [← ex]
           exact hnat _ (by omega)
         have hprod : 0 < (L' + 2) * e := Nat.mul_pos (by omega) epos
-        rcases (hT x).mp hx with h2 | ⟨h3, rule⟩
+        rcases (hT x).1 hx with h2 | ⟨h3, rule⟩
         · omega
         · have hr := rule e (L' + 3) epos (by omega) (by
             show (L' + 3 - 1) * e < x
@@ -185,7 +165,7 @@ theorem OMA.ext_valid (a : ℕ → ℕ) (ha : Valid a) (T : Set ℕ) (hT : IsA36
         have hnat : ∀ s < L' + 3, c (i + s * d) + s * e = a i := by
           intro s hs
           have := hprog' s hs
-          have he' : (a i : ℤ) = a (i + d) + e := by exact_mod_cast he
+          have he' : (a i : ℤ) = a (i + d) + e := mod_cast he
           have h2 : ((c (i + s * d) + s * e : ℕ) : ℤ) = (a i : ℤ) := by
             push_cast
             linear_combination this - (s : ℤ) * he'
@@ -194,7 +174,7 @@ theorem OMA.ext_valid (a : ℕ → ℕ) (ha : Valid a) (T : Set ℕ) (hT : IsA36
           rw [← ex]
           exact hnat _ (by omega)
         have hprod : 0 < (L' + 2) * e := Nat.mul_pos (by omega) epos
-        rcases (hT (a i)).mp (hpre i hi) with h2 | ⟨h3, rule⟩
+        rcases (hT (a i)).1 (hpre i hi) with h2 | ⟨h3, rule⟩
         · omega
         · have hr := rule e (L' + 3) epos (by omega) (by
             show (L' + 3 - 1) * e < a i

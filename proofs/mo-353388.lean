@@ -1,7 +1,7 @@
 import OMAStatements.S_mo_353388
 
 theorem OMA.solution : type_of% @OMA.S_mo_353388.main := by
-  refine ⟨?_, by decide, by decide, by decide, by decide⟩
+  refine ⟨?_, by decide⟩
   intro p q r hp hq hr
   have hp2 : 2 ≤ p := hp.two_le
   have hp1 : 1 ≤ p ^ 2 := by nlinarith
