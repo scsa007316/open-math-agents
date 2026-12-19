@@ -1,8 +1,9 @@
 import OMAReductions.R_oeis_a237531_R1
 import Mathlib
+open Bool (and_eq_true)
+open Nat (beq blt totient)
 
 -- Step oeis-a237531.R1.H1: hypothesis H1 of reduction oeis-a237531.R1
--- Credit: @prathameshnium. Finite check for 6 ≤ n ≤ 1005.
 -- A witness is listed for each n; the Lean kernel checks every one (decide +kernel) with a verified
 -- trial-division primality test, so no entry is trusted. Largest number tested: 56893.
 
@@ -13,7 +14,7 @@ namespace OMA.Aoeis_a237531Tab
 /-- `noDiv p f d = true`: no `m` with `d ≤ m`, `m * m ≤ p` divides `p` (checked with fuel `f`). -/
 def noDiv (p : ℕ) : ℕ → ℕ → Bool
   | 0, _ => false
-  | f + 1, d => if Nat.blt p (d * d) then true else if Nat.beq (p % d) 0 then false else noDiv p f (d + 1)
+  | f + 1, d => if blt p (d * d) then true else if beq (p % d) 0 then false else noDiv p f (d + 1)
 
 /-- Trial-division primality test with a fixed divisor budget `240` (enough for every number checked here;
 a budget that ran out would make the check fail, never pass). -/
@@ -26,12 +27,12 @@ theorem noDiv_sound (p : ℕ) : ∀ f d, noDiv p f d = true → ∀ m, d ≤ m �
   | succ f ih =>
     intro d h m hdm hmm hdiv
     simp only [noDiv] at h
-    by_cases h1 : Nat.blt p (d * d) = true
+    by_cases h1 : blt p (d * d) = true
     · rw [Nat.blt_eq] at h1
       have : d * d ≤ m * m := Nat.mul_le_mul hdm hdm
       omega
     · rw [if_neg h1] at h
-      by_cases h2 : Nat.beq (p % d) 0 = true
+      by_cases h2 : beq (p % d) 0 = true
       · rw [if_pos h2] at h; exact Bool.false_ne_true h
       · rw [if_neg h2] at h
         rcases Nat.eq_or_lt_of_le hdm with h3 | h3
@@ -40,7 +41,7 @@ theorem noDiv_sound (p : ℕ) : ∀ f d, noDiv p f d = true → ∀ m, d ≤ m �
         · exact ih (d + 1) h m h3 hmm hdiv
 
 theorem isPrimeB_sound (p : ℕ) (h : isPrimeB p = true) : p.Prime := by
-  simp only [isPrimeB, Bool.and_eq_true, Nat.ble_eq] at h
+  simp only [isPrimeB, and_eq_true, Nat.ble_eq] at h
   obtain ⟨h2, h⟩ := h
   have hnd := noDiv_sound p 240 2 h
   by_contra hp
@@ -51,7 +52,7 @@ theorem isPrimeB_sound (p : ℕ) (h : isPrimeB p = true) : p.Prime := by
 
 /-- The condition to certify for `n` with witness list `w`. -/
 def core (n : ℕ) : List ℕ → Bool
-  | [k] => (decide (0 < k) && (decide (2 * k < n) && (isPrimeB (Nat.totient (k * (n - k)) - 1) && isPrimeB (Nat.totient (k * (n - k)) + 1))))
+  | [k] => (decide (0 < k) && (decide (2 * k < n) && (isPrimeB (totient (k * (n - k)) - 1) && isPrimeB (totient (k * (n - k)) + 1))))
   | _ => false
 
 def good (n : ℕ) (w : List ℕ) : Bool := core n w
@@ -68,7 +69,7 @@ theorem checkList_sound : ∀ (l : List (List ℕ)) (n : ℕ), checkList n l = t
   | nil => intro n _ i hi; simp at hi
   | cons x xs ih =>
     intro n h i hi
-    simp only [checkList, Bool.and_eq_true] at h
+    simp only [checkList, and_eq_true] at h
     cases i with
     | zero => exact ⟨x, by simpa using h.1⟩
     | succ i =>
@@ -76,12 +77,12 @@ theorem checkList_sound : ∀ (l : List (List ℕ)) (n : ℕ), checkList n l = t
       exact ⟨y, by rw [show n + (i + 1) = n + 1 + i by omega]; exact hy⟩
 
 theorem core_sound (n : ℕ) (w : List ℕ) (h : core n w = true) :
-    ∃ k : ℕ, 0 < k ∧ 2 * k < n ∧ Nat.Prime (Nat.totient (k * (n - k)) - 1) ∧
-        Nat.Prime (Nat.totient (k * (n - k)) + 1) := by
+    ∃ k : ℕ, 0 < k ∧ 2 * k < n ∧ Nat.Prime (totient (k * (n - k)) - 1) ∧
+        Nat.Prime (totient (k * (n - k)) + 1) := by
   unfold core at h
   split at h
   next k =>
-    simp only [Bool.and_eq_true, Bool.or_eq_true, decide_eq_true_eq] at h
+    simp only [and_eq_true, Bool.or_eq_true, decide_eq_true_eq] at h
     obtain ⟨a0, a1, a2, a3⟩ := h
     exact ⟨k, a0, a1, isPrimeB_sound _ a2, isPrimeB_sound _ a3⟩
   next => exact absurd h Bool.false_ne_true
@@ -250,91 +251,91 @@ theorem len39 : w39.length = 25 := rfl
 theorem ok39 : checkList 981 w39 = true := by decide +kernel
 
 theorem chunk {l : List (List ℕ)} {s L n : ℕ} (hok : checkList s l = true) (hlen : l.length = L)
-    (h1 : s ≤ n) (h2 : n < s + L) : ∃ x, good n x = true := by
+    (h1 : s ≤ n := by omega) (h2 : n < s + L := by omega) : ∃ x, good n x = true := by
   obtain ⟨x, hx⟩ := checkList_sound l s hok (n - s) (by omega)
   exact ⟨x, by rwa [show s + (n - s) = n by omega] at hx⟩
 
 /-- Every `n` with `6 ≤ n ≤ 1005` has a checked witness. -/
 theorem cover (n : ℕ) (h1 : 6 ≤ n) (h2 : n ≤ 1005) : ∃ x, good n x = true := by
   by_cases c0 : n < 31
-  · exact chunk ok0 len0 (by omega) (by omega)
+  · exact chunk ok0 len0
   by_cases c1 : n < 56
-  · exact chunk ok1 len1 (by omega) (by omega)
+  · exact chunk ok1 len1
   by_cases c2 : n < 81
-  · exact chunk ok2 len2 (by omega) (by omega)
+  · exact chunk ok2 len2
   by_cases c3 : n < 106
-  · exact chunk ok3 len3 (by omega) (by omega)
+  · exact chunk ok3 len3
   by_cases c4 : n < 131
-  · exact chunk ok4 len4 (by omega) (by omega)
+  · exact chunk ok4 len4
   by_cases c5 : n < 156
-  · exact chunk ok5 len5 (by omega) (by omega)
+  · exact chunk ok5 len5
   by_cases c6 : n < 181
-  · exact chunk ok6 len6 (by omega) (by omega)
+  · exact chunk ok6 len6
   by_cases c7 : n < 206
-  · exact chunk ok7 len7 (by omega) (by omega)
+  · exact chunk ok7 len7
   by_cases c8 : n < 231
-  · exact chunk ok8 len8 (by omega) (by omega)
+  · exact chunk ok8 len8
   by_cases c9 : n < 256
-  · exact chunk ok9 len9 (by omega) (by omega)
+  · exact chunk ok9 len9
   by_cases c10 : n < 281
-  · exact chunk ok10 len10 (by omega) (by omega)
+  · exact chunk ok10 len10
   by_cases c11 : n < 306
-  · exact chunk ok11 len11 (by omega) (by omega)
+  · exact chunk ok11 len11
   by_cases c12 : n < 331
-  · exact chunk ok12 len12 (by omega) (by omega)
+  · exact chunk ok12 len12
   by_cases c13 : n < 356
-  · exact chunk ok13 len13 (by omega) (by omega)
+  · exact chunk ok13 len13
   by_cases c14 : n < 381
-  · exact chunk ok14 len14 (by omega) (by omega)
+  · exact chunk ok14 len14
   by_cases c15 : n < 406
-  · exact chunk ok15 len15 (by omega) (by omega)
+  · exact chunk ok15 len15
   by_cases c16 : n < 431
-  · exact chunk ok16 len16 (by omega) (by omega)
+  · exact chunk ok16 len16
   by_cases c17 : n < 456
-  · exact chunk ok17 len17 (by omega) (by omega)
+  · exact chunk ok17 len17
   by_cases c18 : n < 481
-  · exact chunk ok18 len18 (by omega) (by omega)
+  · exact chunk ok18 len18
   by_cases c19 : n < 506
-  · exact chunk ok19 len19 (by omega) (by omega)
+  · exact chunk ok19 len19
   by_cases c20 : n < 531
-  · exact chunk ok20 len20 (by omega) (by omega)
+  · exact chunk ok20 len20
   by_cases c21 : n < 556
-  · exact chunk ok21 len21 (by omega) (by omega)
+  · exact chunk ok21 len21
   by_cases c22 : n < 581
-  · exact chunk ok22 len22 (by omega) (by omega)
+  · exact chunk ok22 len22
   by_cases c23 : n < 606
-  · exact chunk ok23 len23 (by omega) (by omega)
+  · exact chunk ok23 len23
   by_cases c24 : n < 631
-  · exact chunk ok24 len24 (by omega) (by omega)
+  · exact chunk ok24 len24
   by_cases c25 : n < 656
-  · exact chunk ok25 len25 (by omega) (by omega)
+  · exact chunk ok25 len25
   by_cases c26 : n < 681
-  · exact chunk ok26 len26 (by omega) (by omega)
+  · exact chunk ok26 len26
   by_cases c27 : n < 706
-  · exact chunk ok27 len27 (by omega) (by omega)
+  · exact chunk ok27 len27
   by_cases c28 : n < 731
-  · exact chunk ok28 len28 (by omega) (by omega)
+  · exact chunk ok28 len28
   by_cases c29 : n < 756
-  · exact chunk ok29 len29 (by omega) (by omega)
+  · exact chunk ok29 len29
   by_cases c30 : n < 781
-  · exact chunk ok30 len30 (by omega) (by omega)
+  · exact chunk ok30 len30
   by_cases c31 : n < 806
-  · exact chunk ok31 len31 (by omega) (by omega)
+  · exact chunk ok31 len31
   by_cases c32 : n < 831
-  · exact chunk ok32 len32 (by omega) (by omega)
+  · exact chunk ok32 len32
   by_cases c33 : n < 856
-  · exact chunk ok33 len33 (by omega) (by omega)
+  · exact chunk ok33 len33
   by_cases c34 : n < 881
-  · exact chunk ok34 len34 (by omega) (by omega)
+  · exact chunk ok34 len34
   by_cases c35 : n < 906
-  · exact chunk ok35 len35 (by omega) (by omega)
+  · exact chunk ok35 len35
   by_cases c36 : n < 931
-  · exact chunk ok36 len36 (by omega) (by omega)
+  · exact chunk ok36 len36
   by_cases c37 : n < 956
-  · exact chunk ok37 len37 (by omega) (by omega)
+  · exact chunk ok37 len37
   by_cases c38 : n < 981
-  · exact chunk ok38 len38 (by omega) (by omega)
-  exact chunk ok39 len39 (by omega) (by omega)
+  · exact chunk ok38 len38
+  exact chunk ok39 len39
 
 end OMA.Aoeis_a237531Tab
 
