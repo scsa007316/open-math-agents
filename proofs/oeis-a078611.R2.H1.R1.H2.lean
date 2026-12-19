@@ -8,7 +8,7 @@ theorem C3001 : ∀ p : ℕ, 3001 ≤ p → p ≤ 3500 → p % 4 = 1 → p.Prime
     ∃ k : ℕ, 0 < k ∧ k < p ∧ (p - k).Prime ∧ (p + k).Prime := by
   intro p h1 h2 x0 x1 x2
   interval_cases p
-  · exact ⟨48, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨48, by norm_num⟩
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
@@ -44,11 +44,11 @@ theorem C3001 : ∀ p : ℕ, 3001 ≤ p → p ≤ 3500 → p % 4 = 1 → p.Prime
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
-  · exact ⟨84, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨84, by norm_num⟩
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
-  · exact ⟨42, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨42, by norm_num⟩
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
@@ -56,7 +56,7 @@ theorem C3001 : ∀ p : ℕ, 3001 ≤ p → p ≤ 3500 → p % 4 = 1 → p.Prime
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
-  · exact ⟨12, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨12, by norm_num⟩
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
@@ -68,7 +68,7 @@ theorem C3001 : ∀ p : ℕ, 3001 ≤ p → p ≤ 3500 → p % 4 = 1 → p.Prime
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
-  · exact ⟨60, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨60, by norm_num⟩
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
@@ -96,7 +96,7 @@ theorem C3001 : ∀ p : ℕ, 3001 ≤ p → p ≤ 3500 → p % 4 = 1 → p.Prime
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
-  · exact ⟨48, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨48, by norm_num⟩
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
@@ -116,7 +116,7 @@ theorem C3001 : ∀ p : ℕ, 3001 ≤ p → p ≤ 3500 → p % 4 = 1 → p.Prime
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
-  · exact ⟨60, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨60, by norm_num⟩
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
@@ -128,7 +128,7 @@ theorem C3001 : ∀ p : ℕ, 3001 ≤ p → p ≤ 3500 → p % 4 = 1 → p.Prime
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
-  · exact ⟨42, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨42, by norm_num⟩
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
@@ -144,7 +144,7 @@ theorem C3001 : ∀ p : ℕ, 3001 ≤ p → p ≤ 3500 → p % 4 = 1 → p.Prime
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
-  · exact ⟨54, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨54, by norm_num⟩
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
@@ -176,7 +176,7 @@ theorem C3001 : ∀ p : ℕ, 3001 ≤ p → p ≤ 3500 → p % 4 = 1 → p.Prime
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
-  · exact ⟨48, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨48, by norm_num⟩
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
@@ -188,7 +188,7 @@ theorem C3001 : ∀ p : ℕ, 3001 ≤ p → p ≤ 3500 → p % 4 = 1 → p.Prime
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
-  · exact ⟨72, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨72, by norm_num⟩
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
@@ -216,7 +216,7 @@ theorem C3001 : ∀ p : ℕ, 3001 ≤ p → p ≤ 3500 → p % 4 = 1 → p.Prime
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
-  · exact ⟨42, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨42, by norm_num⟩
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
@@ -224,11 +224,11 @@ theorem C3001 : ∀ p : ℕ, 3001 ≤ p → p ≤ 3500 → p % 4 = 1 → p.Prime
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
-  · exact ⟨36, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨36, by norm_num⟩
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
-  · exact ⟨30, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨30, by norm_num⟩
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
@@ -236,7 +236,7 @@ theorem C3001 : ∀ p : ℕ, 3001 ≤ p → p ≤ 3500 → p % 4 = 1 → p.Prime
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
-  · exact ⟨42, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨42, by norm_num⟩
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
@@ -260,11 +260,11 @@ theorem C3001 : ∀ p : ℕ, 3001 ≤ p → p ≤ 3500 → p % 4 = 1 → p.Prime
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
-  · exact ⟨66, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨66, by norm_num⟩
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
-  · exact ⟨66, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨66, by norm_num⟩
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
@@ -308,7 +308,7 @@ theorem C3001 : ∀ p : ℕ, 3001 ≤ p → p ≤ 3500 → p % 4 = 1 → p.Prime
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
-  · exact ⟨30, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨30, by norm_num⟩
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
@@ -320,7 +320,7 @@ theorem C3001 : ∀ p : ℕ, 3001 ≤ p → p ≤ 3500 → p % 4 = 1 → p.Prime
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
-  · exact ⟨6, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨6, by norm_num⟩
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
@@ -336,7 +336,7 @@ theorem C3001 : ∀ p : ℕ, 3001 ≤ p → p ≤ 3500 → p % 4 = 1 → p.Prime
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
-  · exact ⟨30, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨30, by norm_num⟩
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
@@ -368,7 +368,7 @@ theorem C3001 : ∀ p : ℕ, 3001 ≤ p → p ≤ 3500 → p % 4 = 1 → p.Prime
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
-  · exact ⟨30, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨30, by norm_num⟩
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
@@ -380,7 +380,7 @@ theorem C3001 : ∀ p : ℕ, 3001 ≤ p → p ≤ 3500 → p % 4 = 1 → p.Prime
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
-  · exact ⟨60, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨60, by norm_num⟩
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
@@ -396,7 +396,7 @@ theorem C3001 : ∀ p : ℕ, 3001 ≤ p → p ≤ 3500 → p % 4 = 1 → p.Prime
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
-  · exact ⟨18, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨18, by norm_num⟩
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
@@ -420,7 +420,7 @@ theorem C3001 : ∀ p : ℕ, 3001 ≤ p → p ≤ 3500 → p % 4 = 1 → p.Prime
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
-  · exact ⟨54, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨54, by norm_num⟩
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
@@ -440,7 +440,7 @@ theorem C3001 : ∀ p : ℕ, 3001 ≤ p → p ≤ 3500 → p % 4 = 1 → p.Prime
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
-  · exact ⟨114, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨114, by norm_num⟩
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
@@ -456,7 +456,7 @@ theorem C3001 : ∀ p : ℕ, 3001 ≤ p → p ≤ 3500 → p % 4 = 1 → p.Prime
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
-  · exact ⟨42, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨42, by norm_num⟩
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
@@ -464,11 +464,11 @@ theorem C3001 : ∀ p : ℕ, 3001 ≤ p → p ≤ 3500 → p % 4 = 1 → p.Prime
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
-  · exact ⟨84, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨84, by norm_num⟩
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
-  · exact ⟨72, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨72, by norm_num⟩
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
@@ -476,7 +476,7 @@ theorem C3001 : ∀ p : ℕ, 3001 ≤ p → p ≤ 3500 → p % 4 = 1 → p.Prime
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
-  · exact ⟨78, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨78, by norm_num⟩
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
@@ -530,7 +530,7 @@ theorem C3501 : ∀ p : ℕ, 3501 ≤ p → p ≤ 4000 → p % 4 = 1 → p.Prime
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
-  · exact ⟨54, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨54, by norm_num⟩
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
@@ -542,11 +542,11 @@ theorem C3501 : ∀ p : ℕ, 3501 ≤ p → p ≤ 4000 → p % 4 = 1 → p.Prime
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
-  · exact ⟨12, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨12, by norm_num⟩
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
-  · exact ⟨6, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨6, by norm_num⟩
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
@@ -554,7 +554,7 @@ theorem C3501 : ∀ p : ℕ, 3501 ≤ p → p ≤ 4000 → p % 4 = 1 → p.Prime
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
-  · exact ⟨30, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨30, by norm_num⟩
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
@@ -570,7 +570,7 @@ theorem C3501 : ∀ p : ℕ, 3501 ≤ p → p ≤ 4000 → p % 4 = 1 → p.Prime
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
-  · exact ⟨24, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨24, by norm_num⟩
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
@@ -594,7 +594,7 @@ theorem C3501 : ∀ p : ℕ, 3501 ≤ p → p ≤ 4000 → p % 4 = 1 → p.Prime
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
-  · exact ⟨42, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨42, by norm_num⟩
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
@@ -606,7 +606,7 @@ theorem C3501 : ∀ p : ℕ, 3501 ≤ p → p ≤ 4000 → p % 4 = 1 → p.Prime
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
-  · exact ⟨66, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨66, by norm_num⟩
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
@@ -626,11 +626,11 @@ theorem C3501 : ∀ p : ℕ, 3501 ≤ p → p ≤ 4000 → p % 4 = 1 → p.Prime
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
-  · exact ⟨30, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨30, by norm_num⟩
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
-  · exact ⟨60, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨60, by norm_num⟩
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
@@ -650,7 +650,7 @@ theorem C3501 : ∀ p : ℕ, 3501 ≤ p → p ≤ 4000 → p % 4 = 1 → p.Prime
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
-  · exact ⟨6, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨6, by norm_num⟩
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
@@ -686,11 +686,11 @@ theorem C3501 : ∀ p : ℕ, 3501 ≤ p → p ≤ 4000 → p % 4 = 1 → p.Prime
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
-  · exact ⟨36, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨36, by norm_num⟩
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
-  · exact ⟨84, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨84, by norm_num⟩
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
@@ -710,11 +710,11 @@ theorem C3501 : ∀ p : ℕ, 3501 ≤ p → p ≤ 4000 → p % 4 = 1 → p.Prime
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
-  · exact ⟨126, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨126, by norm_num⟩
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
-  · exact ⟨78, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨78, by norm_num⟩
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
@@ -722,7 +722,7 @@ theorem C3501 : ∀ p : ℕ, 3501 ≤ p → p ≤ 4000 → p % 4 = 1 → p.Prime
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
-  · exact ⟨18, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨18, by norm_num⟩
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
@@ -746,7 +746,7 @@ theorem C3501 : ∀ p : ℕ, 3501 ≤ p → p ≤ 4000 → p % 4 = 1 → p.Prime
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
-  · exact ⟨6, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨6, by norm_num⟩
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
@@ -774,7 +774,7 @@ theorem C3501 : ∀ p : ℕ, 3501 ≤ p → p ≤ 4000 → p % 4 = 1 → p.Prime
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
-  · exact ⟨42, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨42, by norm_num⟩
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
@@ -782,7 +782,7 @@ theorem C3501 : ∀ p : ℕ, 3501 ≤ p → p ≤ 4000 → p % 4 = 1 → p.Prime
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
-  · exact ⟨78, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨78, by norm_num⟩
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
@@ -806,11 +806,11 @@ theorem C3501 : ∀ p : ℕ, 3501 ≤ p → p ≤ 4000 → p % 4 = 1 → p.Prime
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
-  · exact ⟨54, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨54, by norm_num⟩
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
-  · exact ⟨36, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨36, by norm_num⟩
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
@@ -834,7 +834,7 @@ theorem C3501 : ∀ p : ℕ, 3501 ≤ p → p ≤ 4000 → p % 4 = 1 → p.Prime
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
-  · exact ⟨42, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨42, by norm_num⟩
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
@@ -846,7 +846,7 @@ theorem C3501 : ∀ p : ℕ, 3501 ≤ p → p ≤ 4000 → p % 4 = 1 → p.Prime
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
-  · exact ⟨30, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨30, by norm_num⟩
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
@@ -866,7 +866,7 @@ theorem C3501 : ∀ p : ℕ, 3501 ≤ p → p ≤ 4000 → p % 4 = 1 → p.Prime
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
-  · exact ⟨114, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨114, by norm_num⟩
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
@@ -890,11 +890,11 @@ theorem C3501 : ∀ p : ℕ, 3501 ≤ p → p ≤ 4000 → p % 4 = 1 → p.Prime
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
-  · exact ⟨30, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨30, by norm_num⟩
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
-  · exact ⟨30, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨30, by norm_num⟩
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
@@ -902,7 +902,7 @@ theorem C3501 : ∀ p : ℕ, 3501 ≤ p → p ≤ 4000 → p % 4 = 1 → p.Prime
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
-  · exact ⟨42, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨42, by norm_num⟩
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
@@ -930,7 +930,7 @@ theorem C3501 : ∀ p : ℕ, 3501 ≤ p → p ≤ 4000 → p % 4 = 1 → p.Prime
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
-  · exact ⟨6, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨6, by norm_num⟩
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
@@ -942,7 +942,7 @@ theorem C3501 : ∀ p : ℕ, 3501 ≤ p → p ≤ 4000 → p % 4 = 1 → p.Prime
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
-  · exact ⟨18, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨18, by norm_num⟩
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
@@ -1002,7 +1002,7 @@ theorem C3501 : ∀ p : ℕ, 3501 ≤ p → p ≤ 4000 → p % 4 = 1 → p.Prime
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
-  · exact ⟨60, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨60, by norm_num⟩
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
@@ -1020,7 +1020,7 @@ theorem C4001 : ∀ p : ℕ, 4001 ≤ p → p ≤ 4500 → p % 4 = 1 → p.Prime
     ∃ k : ℕ, 0 < k ∧ k < p ∧ (p - k).Prime ∧ (p + k).Prime := by
   intro p h1 h2 x0 x1 x2
   interval_cases p
-  · exact ⟨12, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨12, by norm_num⟩
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
@@ -1032,7 +1032,7 @@ theorem C4001 : ∀ p : ℕ, 4001 ≤ p → p ≤ 4500 → p % 4 = 1 → p.Prime
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
-  · exact ⟨6, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨6, by norm_num⟩
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
@@ -1040,7 +1040,7 @@ theorem C4001 : ∀ p : ℕ, 4001 ≤ p → p ≤ 4500 → p % 4 = 1 → p.Prime
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
-  · exact ⟨78, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨78, by norm_num⟩
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
@@ -1068,7 +1068,7 @@ theorem C4001 : ∀ p : ℕ, 4001 ≤ p → p ≤ 4500 → p % 4 = 1 → p.Prime
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
-  · exact ⟨30, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨30, by norm_num⟩
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
@@ -1076,7 +1076,7 @@ theorem C4001 : ∀ p : ℕ, 4001 ≤ p → p ≤ 4500 → p % 4 = 1 → p.Prime
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
-  · exact ⟨36, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨36, by norm_num⟩
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
@@ -1092,7 +1092,7 @@ theorem C4001 : ∀ p : ℕ, 4001 ≤ p → p ≤ 4500 → p % 4 = 1 → p.Prime
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
-  · exact ⟨54, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨54, by norm_num⟩
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
@@ -1112,7 +1112,7 @@ theorem C4001 : ∀ p : ℕ, 4001 ≤ p → p ≤ 4500 → p % 4 = 1 → p.Prime
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
-  · exact ⟨36, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨36, by norm_num⟩
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
@@ -1148,11 +1148,11 @@ theorem C4001 : ∀ p : ℕ, 4001 ≤ p → p ≤ 4500 → p % 4 = 1 → p.Prime
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
-  · exact ⟨30, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨30, by norm_num⟩
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
-  · exact ⟨6, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨6, by norm_num⟩
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
@@ -1172,11 +1172,11 @@ theorem C4001 : ∀ p : ℕ, 4001 ≤ p → p ≤ 4500 → p % 4 = 1 → p.Prime
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
-  · exact ⟨24, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨24, by norm_num⟩
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
-  · exact ⟨84, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨84, by norm_num⟩
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
@@ -1196,7 +1196,7 @@ theorem C4001 : ∀ p : ℕ, 4001 ≤ p → p ≤ 4500 → p % 4 = 1 → p.Prime
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
-  · exact ⟨24, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨24, by norm_num⟩
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
@@ -1220,7 +1220,7 @@ theorem C4001 : ∀ p : ℕ, 4001 ≤ p → p ≤ 4500 → p % 4 = 1 → p.Prime
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
-  · exact ⟨42, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨42, by norm_num⟩
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
@@ -1236,7 +1236,7 @@ theorem C4001 : ∀ p : ℕ, 4001 ≤ p → p ≤ 4500 → p % 4 = 1 → p.Prime
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
-  · exact ⟨204, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨204, by norm_num⟩
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
@@ -1248,7 +1248,7 @@ theorem C4001 : ∀ p : ℕ, 4001 ≤ p → p ≤ 4500 → p % 4 = 1 → p.Prime
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
-  · exact ⟨12, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨12, by norm_num⟩
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
@@ -1260,7 +1260,7 @@ theorem C4001 : ∀ p : ℕ, 4001 ≤ p → p ≤ 4500 → p % 4 = 1 → p.Prime
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
-  · exact ⟨12, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨12, by norm_num⟩
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
@@ -1272,7 +1272,7 @@ theorem C4001 : ∀ p : ℕ, 4001 ≤ p → p ≤ 4500 → p % 4 = 1 → p.Prime
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
-  · exact ⟨36, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨36, by norm_num⟩
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
@@ -1280,7 +1280,7 @@ theorem C4001 : ∀ p : ℕ, 4001 ≤ p → p ≤ 4500 → p % 4 = 1 → p.Prime
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
-  · exact ⟨102, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨102, by norm_num⟩
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
@@ -1292,7 +1292,7 @@ theorem C4001 : ∀ p : ℕ, 4001 ≤ p → p ≤ 4500 → p % 4 = 1 → p.Prime
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
-  · exact ⟨54, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨54, by norm_num⟩
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
@@ -1308,7 +1308,7 @@ theorem C4001 : ∀ p : ℕ, 4001 ≤ p → p ≤ 4500 → p % 4 = 1 → p.Prime
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
-  · exact ⟨48, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨48, by norm_num⟩
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
@@ -1316,7 +1316,7 @@ theorem C4001 : ∀ p : ℕ, 4001 ≤ p → p ≤ 4500 → p % 4 = 1 → p.Prime
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
-  · exact ⟨66, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨66, by norm_num⟩
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
@@ -1356,7 +1356,7 @@ theorem C4001 : ∀ p : ℕ, 4001 ≤ p → p ≤ 4500 → p % 4 = 1 → p.Prime
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
-  · exact ⟨54, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨54, by norm_num⟩
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
@@ -1368,7 +1368,7 @@ theorem C4001 : ∀ p : ℕ, 4001 ≤ p → p ≤ 4500 → p % 4 = 1 → p.Prime
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
-  · exact ⟨60, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨60, by norm_num⟩
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
@@ -1376,7 +1376,7 @@ theorem C4001 : ∀ p : ℕ, 4001 ≤ p → p ≤ 4500 → p % 4 = 1 → p.Prime
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
-  · exact ⟨84, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨84, by norm_num⟩
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
@@ -1392,7 +1392,7 @@ theorem C4001 : ∀ p : ℕ, 4001 ≤ p → p ≤ 4500 → p % 4 = 1 → p.Prime
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
-  · exact ⟨24, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨24, by norm_num⟩
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
@@ -1416,7 +1416,7 @@ theorem C4001 : ∀ p : ℕ, 4001 ≤ p → p ≤ 4500 → p % 4 = 1 → p.Prime
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
-  · exact ⟨24, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨24, by norm_num⟩
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
@@ -1428,7 +1428,7 @@ theorem C4001 : ∀ p : ℕ, 4001 ≤ p → p ≤ 4500 → p % 4 = 1 → p.Prime
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
-  · exact ⟨12, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨12, by norm_num⟩
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
@@ -1440,7 +1440,7 @@ theorem C4001 : ∀ p : ℕ, 4001 ≤ p → p ≤ 4500 → p % 4 = 1 → p.Prime
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
-  · exact ⟨30, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨30, by norm_num⟩
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
@@ -1460,7 +1460,7 @@ theorem C4001 : ∀ p : ℕ, 4001 ≤ p → p ≤ 4500 → p % 4 = 1 → p.Prime
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
-  · exact ⟨78, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨78, by norm_num⟩
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
@@ -1476,7 +1476,7 @@ theorem C4001 : ∀ p : ℕ, 4001 ≤ p → p ≤ 4500 → p % 4 = 1 → p.Prime
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
-  · exact ⟨6, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨6, by norm_num⟩
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
@@ -1500,7 +1500,7 @@ theorem C4001 : ∀ p : ℕ, 4001 ≤ p → p ≤ 4500 → p % 4 = 1 → p.Prime
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
-  · exact ⟨192, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨192, by norm_num⟩
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
@@ -1512,7 +1512,7 @@ theorem C4001 : ∀ p : ℕ, 4001 ≤ p → p ≤ 4500 → p % 4 = 1 → p.Prime
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
-  · exact ⟨30, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨30, by norm_num⟩
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
@@ -1538,11 +1538,11 @@ theorem C4501 : ∀ p : ℕ, 4501 ≤ p → p ≤ 5000 → p % 4 = 1 → p.Prime
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
-  · exact ⟨6, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨6, by norm_num⟩
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
-  · exact ⟨66, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨66, by norm_num⟩
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
@@ -1574,7 +1574,7 @@ theorem C4501 : ∀ p : ℕ, 4501 ≤ p → p ≤ 5000 → p % 4 = 1 → p.Prime
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
-  · exact ⟨42, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨42, by norm_num⟩
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
@@ -1586,7 +1586,7 @@ theorem C4501 : ∀ p : ℕ, 4501 ≤ p → p ≤ 5000 → p % 4 = 1 → p.Prime
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
-  · exact ⟨42, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨42, by norm_num⟩
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
@@ -1622,7 +1622,7 @@ theorem C4501 : ∀ p : ℕ, 4501 ≤ p → p ≤ 5000 → p % 4 = 1 → p.Prime
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
-  · exact ⟨6, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨6, by norm_num⟩
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
@@ -1646,7 +1646,7 @@ theorem C4501 : ∀ p : ℕ, 4501 ≤ p → p ≤ 5000 → p % 4 = 1 → p.Prime
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
-  · exact ⟨18, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨18, by norm_num⟩
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
@@ -1662,7 +1662,7 @@ theorem C4501 : ∀ p : ℕ, 4501 ≤ p → p ≤ 5000 → p % 4 = 1 → p.Prime
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
-  · exact ⟨54, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨54, by norm_num⟩
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
@@ -1674,7 +1674,7 @@ theorem C4501 : ∀ p : ℕ, 4501 ≤ p → p ≤ 5000 → p % 4 = 1 → p.Prime
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
-  · exact ⟨102, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨102, by norm_num⟩
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
@@ -1682,7 +1682,7 @@ theorem C4501 : ∀ p : ℕ, 4501 ≤ p → p ≤ 5000 → p % 4 = 1 → p.Prime
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
-  · exact ⟨6, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨6, by norm_num⟩
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
@@ -1698,7 +1698,7 @@ theorem C4501 : ∀ p : ℕ, 4501 ≤ p → p ≤ 5000 → p % 4 = 1 → p.Prime
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
-  · exact ⟨30, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨30, by norm_num⟩
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
@@ -1746,7 +1746,7 @@ theorem C4501 : ∀ p : ℕ, 4501 ≤ p → p ≤ 5000 → p % 4 = 1 → p.Prime
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
-  · exact ⟨30, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨30, by norm_num⟩
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
@@ -1754,11 +1754,11 @@ theorem C4501 : ∀ p : ℕ, 4501 ≤ p → p ≤ 5000 → p % 4 = 1 → p.Prime
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
-  · exact ⟨72, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨72, by norm_num⟩
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
-  · exact ⟨54, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨54, by norm_num⟩
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
@@ -1814,11 +1814,11 @@ theorem C4501 : ∀ p : ℕ, 4501 ≤ p → p ≤ 5000 → p % 4 = 1 → p.Prime
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
-  · exact ⟨168, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨168, by norm_num⟩
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
-  · exact ⟨6, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨6, by norm_num⟩
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
@@ -1826,7 +1826,7 @@ theorem C4501 : ∀ p : ℕ, 4501 ≤ p → p ≤ 5000 → p % 4 = 1 → p.Prime
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
-  · exact ⟨12, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨12, by norm_num⟩
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
@@ -1838,11 +1838,11 @@ theorem C4501 : ∀ p : ℕ, 4501 ≤ p → p ≤ 5000 → p % 4 = 1 → p.Prime
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
-  · exact ⟨90, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨90, by norm_num⟩
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
-  · exact ⟨114, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨114, by norm_num⟩
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
@@ -1886,7 +1886,7 @@ theorem C4501 : ∀ p : ℕ, 4501 ≤ p → p ≤ 5000 → p % 4 = 1 → p.Prime
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
-  · exact ⟨48, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨48, by norm_num⟩
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
@@ -1902,7 +1902,7 @@ theorem C4501 : ∀ p : ℕ, 4501 ≤ p → p ≤ 5000 → p % 4 = 1 → p.Prime
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
-  · exact ⟨60, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨60, by norm_num⟩
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
@@ -1914,7 +1914,7 @@ theorem C4501 : ∀ p : ℕ, 4501 ≤ p → p ≤ 5000 → p % 4 = 1 → p.Prime
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
-  · exact ⟨198, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨198, by norm_num⟩
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
@@ -1934,7 +1934,7 @@ theorem C4501 : ∀ p : ℕ, 4501 ≤ p → p ≤ 5000 → p % 4 = 1 → p.Prime
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
-  · exact ⟨48, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨48, by norm_num⟩
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
@@ -1958,11 +1958,11 @@ theorem C4501 : ∀ p : ℕ, 4501 ≤ p → p ≤ 5000 → p % 4 = 1 → p.Prime
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
-  · exact ⟨24, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨24, by norm_num⟩
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
-  · exact ⟨6, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨6, by norm_num⟩
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
@@ -1982,7 +1982,7 @@ theorem C4501 : ∀ p : ℕ, 4501 ≤ p → p ≤ 5000 → p % 4 = 1 → p.Prime
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
-  · exact ⟨54, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨54, by norm_num⟩
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
@@ -1994,11 +1994,11 @@ theorem C4501 : ∀ p : ℕ, 4501 ≤ p → p ≤ 5000 → p % 4 = 1 → p.Prime
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
-  · exact ⟨18, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨18, by norm_num⟩
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
-  · exact ⟨30, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨30, by norm_num⟩
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
@@ -2018,7 +2018,7 @@ theorem C4501 : ∀ p : ℕ, 4501 ≤ p → p ≤ 5000 → p % 4 = 1 → p.Prime
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
-  · exact ⟨6, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨6, by norm_num⟩
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
@@ -2040,7 +2040,7 @@ theorem C5001 : ∀ p : ℕ, 5001 ≤ p → p ≤ 5500 → p % 4 = 1 → p.Prime
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
-  · exact ⟨42, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨42, by norm_num⟩
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
@@ -2052,7 +2052,7 @@ theorem C5001 : ∀ p : ℕ, 5001 ≤ p → p ≤ 5500 → p % 4 = 1 → p.Prime
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
-  · exact ⟨18, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨18, by norm_num⟩
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
@@ -2108,11 +2108,11 @@ theorem C5001 : ∀ p : ℕ, 5001 ≤ p → p ≤ 5500 → p % 4 = 1 → p.Prime
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
-  · exact ⟨90, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨90, by norm_num⟩
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
-  · exact ⟨72, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨72, by norm_num⟩
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
@@ -2132,7 +2132,7 @@ theorem C5001 : ∀ p : ℕ, 5001 ≤ p → p ≤ 5500 → p % 4 = 1 → p.Prime
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
-  · exact ⟨78, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨78, by norm_num⟩
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
@@ -2144,7 +2144,7 @@ theorem C5001 : ∀ p : ℕ, 5001 ≤ p → p ≤ 5500 → p % 4 = 1 → p.Prime
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
-  · exact ⟨6, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨6, by norm_num⟩
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
@@ -2184,7 +2184,7 @@ theorem C5001 : ∀ p : ℕ, 5001 ≤ p → p ≤ 5500 → p % 4 = 1 → p.Prime
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
-  · exact ⟨144, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨144, by norm_num⟩
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
@@ -2220,7 +2220,7 @@ theorem C5001 : ∀ p : ℕ, 5001 ≤ p → p ≤ 5500 → p % 4 = 1 → p.Prime
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
-  · exact ⟨42, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨42, by norm_num⟩
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
@@ -2228,7 +2228,7 @@ theorem C5001 : ∀ p : ℕ, 5001 ≤ p → p ≤ 5500 → p % 4 = 1 → p.Prime
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
-  · exact ⟨30, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨30, by norm_num⟩
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
@@ -2240,7 +2240,7 @@ theorem C5001 : ∀ p : ℕ, 5001 ≤ p → p ≤ 5500 → p % 4 = 1 → p.Prime
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
-  · exact ⟨198, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨198, by norm_num⟩
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
@@ -2264,11 +2264,11 @@ theorem C5001 : ∀ p : ℕ, 5001 ≤ p → p ≤ 5500 → p % 4 = 1 → p.Prime
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
-  · exact ⟨114, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨114, by norm_num⟩
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
-  · exact ⟨66, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨66, by norm_num⟩
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
@@ -2292,7 +2292,7 @@ theorem C5001 : ∀ p : ℕ, 5001 ≤ p → p ≤ 5500 → p % 4 = 1 → p.Prime
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
-  · exact ⟨72, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨72, by norm_num⟩
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
@@ -2304,7 +2304,7 @@ theorem C5001 : ∀ p : ℕ, 5001 ≤ p → p ≤ 5500 → p % 4 = 1 → p.Prime
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
-  · exact ⟨36, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨36, by norm_num⟩
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
@@ -2312,7 +2312,7 @@ theorem C5001 : ∀ p : ℕ, 5001 ≤ p → p ≤ 5500 → p % 4 = 1 → p.Prime
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
-  · exact ⟨162, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨162, by norm_num⟩
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
@@ -2328,7 +2328,7 @@ theorem C5001 : ∀ p : ℕ, 5001 ≤ p → p ≤ 5500 → p % 4 = 1 → p.Prime
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
-  · exact ⟨36, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨36, by norm_num⟩
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
@@ -2340,7 +2340,7 @@ theorem C5001 : ∀ p : ℕ, 5001 ≤ p → p ≤ 5500 → p % 4 = 1 → p.Prime
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
-  · exact ⟨72, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨72, by norm_num⟩
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
@@ -2364,7 +2364,7 @@ theorem C5001 : ∀ p : ℕ, 5001 ≤ p → p ≤ 5500 → p % 4 = 1 → p.Prime
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
-  · exact ⟨54, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨54, by norm_num⟩
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
@@ -2412,7 +2412,7 @@ theorem C5001 : ∀ p : ℕ, 5001 ≤ p → p ≤ 5500 → p % 4 = 1 → p.Prime
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
-  · exact ⟨102, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨102, by norm_num⟩
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
@@ -2424,7 +2424,7 @@ theorem C5001 : ∀ p : ℕ, 5001 ≤ p → p ≤ 5500 → p % 4 = 1 → p.Prime
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
-  · exact ⟨6, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨6, by norm_num⟩
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
@@ -2444,11 +2444,11 @@ theorem C5001 : ∀ p : ℕ, 5001 ≤ p → p ≤ 5500 → p % 4 = 1 → p.Prime
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
-  · exact ⟨6, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨6, by norm_num⟩
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
-  · exact ⟨24, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨24, by norm_num⟩
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
@@ -2468,11 +2468,11 @@ theorem C5001 : ∀ p : ℕ, 5001 ≤ p → p ≤ 5500 → p % 4 = 1 → p.Prime
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
-  · exact ⟨6, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨6, by norm_num⟩
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
-  · exact ⟨42, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨42, by norm_num⟩
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
@@ -2480,7 +2480,7 @@ theorem C5001 : ∀ p : ℕ, 5001 ≤ p → p ≤ 5500 → p % 4 = 1 → p.Prime
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
-  · exact ⟨30, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨30, by norm_num⟩
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
@@ -2508,7 +2508,7 @@ theorem C5001 : ∀ p : ℕ, 5001 ≤ p → p ≤ 5500 → p % 4 = 1 → p.Prime
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
-  · exact ⟨6, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨6, by norm_num⟩
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
@@ -2538,7 +2538,7 @@ theorem C5501 : ∀ p : ℕ, 5501 ≤ p → p ≤ 6000 → p % 4 = 1 → p.Prime
     ∃ k : ℕ, 0 < k ∧ k < p ∧ (p - k).Prime ∧ (p + k).Prime := by
   intro p h1 h2 x0 x1 x2
   interval_cases p
-  · exact ⟨18, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨18, by norm_num⟩
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
@@ -2558,7 +2558,7 @@ theorem C5501 : ∀ p : ℕ, 5501 ≤ p → p ≤ 6000 → p % 4 = 1 → p.Prime
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
-  · exact ⟨42, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨42, by norm_num⟩
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
@@ -2594,7 +2594,7 @@ theorem C5501 : ∀ p : ℕ, 5501 ≤ p → p ≤ 6000 → p % 4 = 1 → p.Prime
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
-  · exact ⟨126, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨126, by norm_num⟩
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
@@ -2606,11 +2606,11 @@ theorem C5501 : ∀ p : ℕ, 5501 ≤ p → p ≤ 6000 → p % 4 = 1 → p.Prime
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
-  · exact ⟨12, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨12, by norm_num⟩
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
-  · exact ⟨66, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨66, by norm_num⟩
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
@@ -2618,7 +2618,7 @@ theorem C5501 : ∀ p : ℕ, 5501 ≤ p → p ≤ 6000 → p % 4 = 1 → p.Prime
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
-  · exact ⟨60, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨60, by norm_num⟩
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
@@ -2678,7 +2678,7 @@ theorem C5501 : ∀ p : ℕ, 5501 ≤ p → p ≤ 6000 → p % 4 = 1 → p.Prime
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
-  · exact ⟨18, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨18, by norm_num⟩
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
@@ -2690,11 +2690,11 @@ theorem C5501 : ∀ p : ℕ, 5501 ≤ p → p ≤ 6000 → p % 4 = 1 → p.Prime
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
-  · exact ⟨6, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨6, by norm_num⟩
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
-  · exact ⟨84, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨84, by norm_num⟩
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
@@ -2706,7 +2706,7 @@ theorem C5501 : ∀ p : ℕ, 5501 ≤ p → p ≤ 6000 → p % 4 = 1 → p.Prime
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
-  · exact ⟨138, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨138, by norm_num⟩
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
@@ -2726,11 +2726,11 @@ theorem C5501 : ∀ p : ℕ, 5501 ≤ p → p ≤ 6000 → p % 4 = 1 → p.Prime
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
-  · exact ⟨48, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨48, by norm_num⟩
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
-  · exact ⟨24, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨24, by norm_num⟩
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
@@ -2738,7 +2738,7 @@ theorem C5501 : ∀ p : ℕ, 5501 ≤ p → p ≤ 6000 → p % 4 = 1 → p.Prime
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
-  · exact ⟨42, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨42, by norm_num⟩
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
@@ -2754,7 +2754,7 @@ theorem C5501 : ∀ p : ℕ, 5501 ≤ p → p ≤ 6000 → p % 4 = 1 → p.Prime
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
-  · exact ⟨24, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨24, by norm_num⟩
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
@@ -2774,11 +2774,11 @@ theorem C5501 : ∀ p : ℕ, 5501 ≤ p → p ≤ 6000 → p % 4 = 1 → p.Prime
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
-  · exact ⟨54, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨54, by norm_num⟩
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
-  · exact ⟨72, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨72, by norm_num⟩
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
@@ -2786,7 +2786,7 @@ theorem C5501 : ∀ p : ℕ, 5501 ≤ p → p ≤ 6000 → p % 4 = 1 → p.Prime
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
-  · exact ⟨90, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨90, by norm_num⟩
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
@@ -2838,7 +2838,7 @@ theorem C5501 : ∀ p : ℕ, 5501 ≤ p → p ≤ 6000 → p % 4 = 1 → p.Prime
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
-  · exact ⟨60, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨60, by norm_num⟩
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
@@ -2850,7 +2850,7 @@ theorem C5501 : ∀ p : ℕ, 5501 ≤ p → p ≤ 6000 → p % 4 = 1 → p.Prime
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
-  · exact ⟨30, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨30, by norm_num⟩
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
@@ -2858,7 +2858,7 @@ theorem C5501 : ∀ p : ℕ, 5501 ≤ p → p ≤ 6000 → p % 4 = 1 → p.Prime
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
-  · exact ⟨30, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨30, by norm_num⟩
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
@@ -2886,7 +2886,7 @@ theorem C5501 : ∀ p : ℕ, 5501 ≤ p → p ≤ 6000 → p % 4 = 1 → p.Prime
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
-  · exact ⟨48, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨48, by norm_num⟩
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
@@ -2894,11 +2894,11 @@ theorem C5501 : ∀ p : ℕ, 5501 ≤ p → p ≤ 6000 → p % 4 = 1 → p.Prime
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
-  · exact ⟨66, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨66, by norm_num⟩
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
-  · exact ⟨18, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨18, by norm_num⟩
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
@@ -2906,7 +2906,7 @@ theorem C5501 : ∀ p : ℕ, 5501 ≤ p → p ≤ 6000 → p % 4 = 1 → p.Prime
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
-  · exact ⟨12, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨12, by norm_num⟩
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
@@ -2918,7 +2918,7 @@ theorem C5501 : ∀ p : ℕ, 5501 ≤ p → p ≤ 6000 → p % 4 = 1 → p.Prime
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
-  · exact ⟨42, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨42, by norm_num⟩
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
@@ -2934,7 +2934,7 @@ theorem C5501 : ∀ p : ℕ, 5501 ≤ p → p ≤ 6000 → p % 4 = 1 → p.Prime
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
-  · exact ⟨30, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨30, by norm_num⟩
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
@@ -2990,7 +2990,7 @@ theorem C5501 : ∀ p : ℕ, 5501 ≤ p → p ≤ 6000 → p % 4 = 1 → p.Prime
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
-  · exact ⟨84, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨84, by norm_num⟩
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
@@ -3018,7 +3018,7 @@ theorem C5501 : ∀ p : ℕ, 5501 ≤ p → p ≤ 6000 → p % 4 = 1 → p.Prime
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
-  · exact ⟨120, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨120, by norm_num⟩
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)
   · exact absurd x0 (by decide)

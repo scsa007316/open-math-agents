@@ -1,7 +1,6 @@
 import OMAReductions.R_oeis_a208884_R1
 
 -- Step oeis-a208884.R1.H1: hypothesis H1 of reduction oeis-a208884.R1
--- Credit: @ajghergich
 -- Written by the Grok math desk (grok-bot)
 -- H1 := ∀ m : ℕ, m ≤ 303 → Odd m → ∃ n : ℕ, 1 ≤ n ∧ OMA.S_oeis_a208884.a n = m
 
@@ -316,308 +315,156 @@ end A208884Cert
 open A208884Cert in
 theorem OMA.solution : OMA.R_oeis_a208884_R1.H1 := by
   intro m hm hodd
-  interval_cases m
-  · exact absurd hodd (by decide)
+  interval_cases m <;> try exact absurd hodd (by decide)
   · exact ⟨1, by norm_num, (run_spec 0 1 1 (by norm_num) cp_1).trans (by decide +kernel)⟩
-  · exact absurd hodd (by decide)
   · exact ⟨2, by norm_num, (run_spec 1 1 1 (by norm_num) cp_1).trans (by decide +kernel)⟩
-  · exact absurd hodd (by decide)
   · exact ⟨13, by norm_num, (run_spec 12 1 1 (by norm_num) cp_1).trans (by decide +kernel)⟩
-  · exact absurd hodd (by decide)
   · exact ⟨4, by norm_num, (run_spec 3 1 1 (by norm_num) cp_1).trans (by decide +kernel)⟩
-  · exact absurd hodd (by decide)
   · exact ⟨6, by norm_num, (run_spec 5 1 1 (by norm_num) cp_1).trans (by decide +kernel)⟩
-  · exact absurd hodd (by decide)
   · exact ⟨75, by norm_num, (run_spec 74 1 1 (by norm_num) cp_1).trans (by decide +kernel)⟩
-  · exact absurd hodd (by decide)
   · exact ⟨22975, by norm_num, (run_spec 174 22801 7289 (by norm_num) cp_22801).trans (by decide +kernel)⟩
-  · exact absurd hodd (by decide)
   · exact ⟨11, by norm_num, (run_spec 10 1 1 (by norm_num) cp_1).trans (by decide +kernel)⟩
-  · exact absurd hodd (by decide)
   · exact ⟨15, by norm_num, (run_spec 14 1 1 (by norm_num) cp_1).trans (by decide +kernel)⟩
-  · exact absurd hodd (by decide)
   · exact ⟨10, by norm_num, (run_spec 9 1 1 (by norm_num) cp_1).trans (by decide +kernel)⟩
-  · exact absurd hodd (by decide)
   · exact ⟨1417, by norm_num, (run_spec 216 1201 815 (by norm_num) cp_1201).trans (by decide +kernel)⟩
-  · exact absurd hodd (by decide)
   · exact ⟨37, by norm_num, (run_spec 36 1 1 (by norm_num) cp_1).trans (by decide +kernel)⟩
-  · exact absurd hodd (by decide)
   · exact ⟨17, by norm_num, (run_spec 16 1 1 (by norm_num) cp_1).trans (by decide +kernel)⟩
-  · exact absurd hodd (by decide)
   · exact ⟨12, by norm_num, (run_spec 11 1 1 (by norm_num) cp_1).trans (by decide +kernel)⟩
-  · exact absurd hodd (by decide)
   · exact ⟨573, by norm_num, (run_spec 272 301 547 (by norm_num) cp_301).trans (by decide +kernel)⟩
-  · exact absurd hodd (by decide)
   · exact ⟨19, by norm_num, (run_spec 18 1 1 (by norm_num) cp_1).trans (by decide +kernel)⟩
-  · exact absurd hodd (by decide)
   · exact ⟨16, by norm_num, (run_spec 15 1 1 (by norm_num) cp_1).trans (by decide +kernel)⟩
-  · exact absurd hodd (by decide)
   · exact ⟨49, by norm_num, (run_spec 48 1 1 (by norm_num) cp_1).trans (by decide +kernel)⟩
-  · exact absurd hodd (by decide)
   · exact ⟨28, by norm_num, (run_spec 27 1 1 (by norm_num) cp_1).trans (by decide +kernel)⟩
-  · exact absurd hodd (by decide)
   · exact ⟨227, by norm_num, (run_spec 226 1 1 (by norm_num) cp_1).trans (by decide +kernel)⟩
-  · exact absurd hodd (by decide)
   · exact ⟨34, by norm_num, (run_spec 33 1 1 (by norm_num) cp_1).trans (by decide +kernel)⟩
-  · exact absurd hodd (by decide)
   · exact ⟨18, by norm_num, (run_spec 17 1 1 (by norm_num) cp_1).trans (by decide +kernel)⟩
-  · exact absurd hodd (by decide)
   · exact ⟨26, by norm_num, (run_spec 25 1 1 (by norm_num) cp_1).trans (by decide +kernel)⟩
-  · exact absurd hodd (by decide)
   · exact ⟨31, by norm_num, (run_spec 30 1 1 (by norm_num) cp_1).trans (by decide +kernel)⟩
-  · exact absurd hodd (by decide)
   · exact ⟨1371, by norm_num, (run_spec 170 1201 815 (by norm_num) cp_1201).trans (by decide +kernel)⟩
-  · exact absurd hodd (by decide)
   · exact ⟨20, by norm_num, (run_spec 19 1 1 (by norm_num) cp_1).trans (by decide +kernel)⟩
-  · exact absurd hodd (by decide)
   · exact ⟨41, by norm_num, (run_spec 40 1 1 (by norm_num) cp_1).trans (by decide +kernel)⟩
-  · exact absurd hodd (by decide)
   · exact ⟨36, by norm_num, (run_spec 35 1 1 (by norm_num) cp_1).trans (by decide +kernel)⟩
-  · exact absurd hodd (by decide)
   · exact ⟨8181, by norm_num, (run_spec 80 8101 12079 (by norm_num) cp_8101).trans (by decide +kernel)⟩
-  · exact absurd hodd (by decide)
   · exact ⟨339, by norm_num, (run_spec 38 301 547 (by norm_num) cp_301).trans (by decide +kernel)⟩
-  · exact absurd hodd (by decide)
   · exact ⟨38, by norm_num, (run_spec 37 1 1 (by norm_num) cp_1).trans (by decide +kernel)⟩
-  · exact absurd hodd (by decide)
   · exact ⟨30, by norm_num, (run_spec 29 1 1 (by norm_num) cp_1).trans (by decide +kernel)⟩
-  · exact absurd hodd (by decide)
   · exact ⟨40, by norm_num, (run_spec 39 1 1 (by norm_num) cp_1).trans (by decide +kernel)⟩
-  · exact absurd hodd (by decide)
   · exact ⟨207, by norm_num, (run_spec 206 1 1 (by norm_num) cp_1).trans (by decide +kernel)⟩
-  · exact absurd hodd (by decide)
   · exact ⟨43, by norm_num, (run_spec 42 1 1 (by norm_num) cp_1).trans (by decide +kernel)⟩
-  · exact absurd hodd (by decide)
   · exact ⟨70, by norm_num, (run_spec 69 1 1 (by norm_num) cp_1).trans (by decide +kernel)⟩
-  · exact absurd hodd (by decide)
   · exact ⟨1113, by norm_num, (run_spec 212 901 1473 (by norm_num) cp_901).trans (by decide +kernel)⟩
-  · exact absurd hodd (by decide)
   · exact ⟨91, by norm_num, (run_spec 90 1 1 (by norm_num) cp_1).trans (by decide +kernel)⟩
-  · exact absurd hodd (by decide)
   · exact ⟨235, by norm_num, (run_spec 234 1 1 (by norm_num) cp_1).trans (by decide +kernel)⟩
-  · exact absurd hodd (by decide)
   · exact ⟨32, by norm_num, (run_spec 31 1 1 (by norm_num) cp_1).trans (by decide +kernel)⟩
-  · exact absurd hodd (by decide)
   · exact ⟨63, by norm_num, (run_spec 62 1 1 (by norm_num) cp_1).trans (by decide +kernel)⟩
-  · exact absurd hodd (by decide)
   · exact ⟨203, by norm_num, (run_spec 202 1 1 (by norm_num) cp_1).trans (by decide +kernel)⟩
-  · exact absurd hodd (by decide)
   · exact ⟨50, by norm_num, (run_spec 49 1 1 (by norm_num) cp_1).trans (by decide +kernel)⟩
-  · exact absurd hodd (by decide)
   · exact ⟨60, by norm_num, (run_spec 59 1 1 (by norm_num) cp_1).trans (by decide +kernel)⟩
-  · exact absurd hodd (by decide)
   · exact ⟨103, by norm_num, (run_spec 102 1 1 (by norm_num) cp_1).trans (by decide +kernel)⟩
-  · exact absurd hodd (by decide)
   · exact ⟨48, by norm_num, (run_spec 47 1 1 (by norm_num) cp_1).trans (by decide +kernel)⟩
-  · exact absurd hodd (by decide)
   · exact ⟨189, by norm_num, (run_spec 188 1 1 (by norm_num) cp_1).trans (by decide +kernel)⟩
-  · exact absurd hodd (by decide)
   · exact ⟨42, by norm_num, (run_spec 41 1 1 (by norm_num) cp_1).trans (by decide +kernel)⟩
-  · exact absurd hodd (by decide)
   · exact ⟨421, by norm_num, (run_spec 120 301 547 (by norm_num) cp_301).trans (by decide +kernel)⟩
-  · exact absurd hodd (by decide)
   · exact ⟨57, by norm_num, (run_spec 56 1 1 (by norm_num) cp_1).trans (by decide +kernel)⟩
-  · exact absurd hodd (by decide)
   · exact ⟨74, by norm_num, (run_spec 73 1 1 (by norm_num) cp_1).trans (by decide +kernel)⟩
-  · exact absurd hodd (by decide)
   · exact ⟨98, by norm_num, (run_spec 97 1 1 (by norm_num) cp_1).trans (by decide +kernel)⟩
-  · exact absurd hodd (by decide)
   · exact ⟨65, by norm_num, (run_spec 64 1 1 (by norm_num) cp_1).trans (by decide +kernel)⟩
-  · exact absurd hodd (by decide)
   · exact ⟨259, by norm_num, (run_spec 258 1 1 (by norm_num) cp_1).trans (by decide +kernel)⟩
-  · exact absurd hodd (by decide)
   · exact ⟨11997, by norm_num, (run_spec 296 11701 6817 (by norm_num) cp_11701).trans (by decide +kernel)⟩
-  · exact absurd hodd (by decide)
   · exact ⟨155, by norm_num, (run_spec 154 1 1 (by norm_num) cp_1).trans (by decide +kernel)⟩
-  · exact absurd hodd (by decide)
   · exact ⟨44, by norm_num, (run_spec 43 1 1 (by norm_num) cp_1).trans (by decide +kernel)⟩
-  · exact absurd hodd (by decide)
   · exact ⟨54, by norm_num, (run_spec 53 1 1 (by norm_num) cp_1).trans (by decide +kernel)⟩
-  · exact absurd hodd (by decide)
   · exact ⟨199, by norm_num, (run_spec 198 1 1 (by norm_num) cp_1).trans (by decide +kernel)⟩
-  · exact absurd hodd (by decide)
   · exact ⟨67, by norm_num, (run_spec 66 1 1 (by norm_num) cp_1).trans (by decide +kernel)⟩
-  · exact absurd hodd (by decide)
   · exact ⟨209, by norm_num, (run_spec 208 1 1 (by norm_num) cp_1).trans (by decide +kernel)⟩
-  · exact absurd hodd (by decide)
   · exact ⟨205, by norm_num, (run_spec 204 1 1 (by norm_num) cp_1).trans (by decide +kernel)⟩
-  · exact absurd hodd (by decide)
   · exact ⟨46, by norm_num, (run_spec 45 1 1 (by norm_num) cp_1).trans (by decide +kernel)⟩
-  · exact absurd hodd (by decide)
   · exact ⟨95, by norm_num, (run_spec 94 1 1 (by norm_num) cp_1).trans (by decide +kernel)⟩
-  · exact absurd hodd (by decide)
   · exact ⟨215, by norm_num, (run_spec 214 1 1 (by norm_num) cp_1).trans (by decide +kernel)⟩
-  · exact absurd hodd (by decide)
   · exact ⟨4203, by norm_num, (run_spec 2 4201 8363 (by norm_num) cp_4201).trans (by decide +kernel)⟩
-  · exact absurd hodd (by decide)
   · exact ⟨1001, by norm_num, (run_spec 100 901 1473 (by norm_num) cp_901).trans (by decide +kernel)⟩
-  · exact absurd hodd (by decide)
   · exact ⟨153, by norm_num, (run_spec 152 1 1 (by norm_num) cp_1).trans (by decide +kernel)⟩
-  · exact absurd hodd (by decide)
   · exact ⟨29109, by norm_num, (run_spec 8 29101 6583 (by norm_num) cp_29101).trans (by decide +kernel)⟩
-  · exact absurd hodd (by decide)
   · exact ⟨2213, by norm_num, (run_spec 112 2101 4123 (by norm_num) cp_2101).trans (by decide +kernel)⟩
-  · exact absurd hodd (by decide)
   · exact ⟨56, by norm_num, (run_spec 55 1 1 (by norm_num) cp_1).trans (by decide +kernel)⟩
-  · exact absurd hodd (by decide)
   · exact ⟨72, by norm_num, (run_spec 71 1 1 (by norm_num) cp_1).trans (by decide +kernel)⟩
-  · exact absurd hodd (by decide)
   · exact ⟨64, by norm_num, (run_spec 63 1 1 (by norm_num) cp_1).trans (by decide +kernel)⟩
-  · exact absurd hodd (by decide)
   · exact ⟨82, by norm_num, (run_spec 81 1 1 (by norm_num) cp_1).trans (by decide +kernel)⟩
-  · exact absurd hodd (by decide)
   · exact ⟨88, by norm_num, (run_spec 87 1 1 (by norm_num) cp_1).trans (by decide +kernel)⟩
-  · exact absurd hodd (by decide)
   · exact ⟨101, by norm_num, (run_spec 100 1 1 (by norm_num) cp_1).trans (by decide +kernel)⟩
-  · exact absurd hodd (by decide)
   · exact ⟨2571, by norm_num, (run_spec 170 2401 1403 (by norm_num) cp_2401).trans (by decide +kernel)⟩
-  · exact absurd hodd (by decide)
   · exact ⟨1769, by norm_num, (run_spec 268 1501 1167 (by norm_num) cp_1501).trans (by decide +kernel)⟩
-  · exact absurd hodd (by decide)
   · exact ⟨58, by norm_num, (run_spec 57 1 1 (by norm_num) cp_1).trans (by decide +kernel)⟩
-  · exact absurd hodd (by decide)
   · exact ⟨94, by norm_num, (run_spec 93 1 1 (by norm_num) cp_1).trans (by decide +kernel)⟩
-  · exact absurd hodd (by decide)
   · exact ⟨2037, by norm_num, (run_spec 236 1801 2691 (by norm_num) cp_1801).trans (by decide +kernel)⟩
-  · exact absurd hodd (by decide)
   · exact ⟨74217, by norm_num, (run_spec 116 74101 3729 (by norm_num) cp_74101).trans (by decide +kernel)⟩
-  · exact absurd hodd (by decide)
   · exact ⟨113, by norm_num, (run_spec 112 1 1 (by norm_num) cp_1).trans (by decide +kernel)⟩
-  · exact absurd hodd (by decide)
   · exact ⟨92, by norm_num, (run_spec 91 1 1 (by norm_num) cp_1).trans (by decide +kernel)⟩
-  · exact absurd hodd (by decide)
   · exact ⟨132, by norm_num, (run_spec 131 1 1 (by norm_num) cp_1).trans (by decide +kernel)⟩
-  · exact absurd hodd (by decide)
   · exact ⟨66, by norm_num, (run_spec 65 1 1 (by norm_num) cp_1).trans (by decide +kernel)⟩
-  · exact absurd hodd (by decide)
   · exact ⟨1511, by norm_num, (run_spec 10 1501 1167 (by norm_num) cp_1501).trans (by decide +kernel)⟩
-  · exact absurd hodd (by decide)
   · exact ⟨195, by norm_num, (run_spec 194 1 1 (by norm_num) cp_1).trans (by decide +kernel)⟩
-  · exact absurd hodd (by decide)
   · exact ⟨121, by norm_num, (run_spec 120 1 1 (by norm_num) cp_1).trans (by decide +kernel)⟩
-  · exact absurd hodd (by decide)
   · exact ⟨80, by norm_num, (run_spec 79 1 1 (by norm_num) cp_1).trans (by decide +kernel)⟩
-  · exact absurd hodd (by decide)
   · exact ⟨107, by norm_num, (run_spec 106 1 1 (by norm_num) cp_1).trans (by decide +kernel)⟩
-  · exact absurd hodd (by decide)
   · exact ⟨1017, by norm_num, (run_spec 116 901 1473 (by norm_num) cp_901).trans (by decide +kernel)⟩
-  · exact absurd hodd (by decide)
   · exact ⟨159, by norm_num, (run_spec 158 1 1 (by norm_num) cp_1).trans (by decide +kernel)⟩
-  · exact absurd hodd (by decide)
   · exact ⟨68, by norm_num, (run_spec 67 1 1 (by norm_num) cp_1).trans (by decide +kernel)⟩
-  · exact absurd hodd (by decide)
   · exact ⟨137, by norm_num, (run_spec 136 1 1 (by norm_num) cp_1).trans (by decide +kernel)⟩
-  · exact absurd hodd (by decide)
   · exact ⟨44041, by norm_num, (run_spec 240 43801 46575 (by norm_num) cp_43801).trans (by decide +kernel)⟩
-  · exact absurd hodd (by decide)
   · exact ⟨104, by norm_num, (run_spec 103 1 1 (by norm_num) cp_1).trans (by decide +kernel)⟩
-  · exact absurd hodd (by decide)
   · exact ⟨2671, by norm_num, (run_spec 270 2401 1403 (by norm_num) cp_2401).trans (by decide +kernel)⟩
-  · exact absurd hodd (by decide)
   · exact ⟨115, by norm_num, (run_spec 114 1 1 (by norm_num) cp_1).trans (by decide +kernel)⟩
-  · exact absurd hodd (by decide)
   · exact ⟨84, by norm_num, (run_spec 83 1 1 (by norm_num) cp_1).trans (by decide +kernel)⟩
-  · exact absurd hodd (by decide)
   · exact ⟨100, by norm_num, (run_spec 99 1 1 (by norm_num) cp_1).trans (by decide +kernel)⟩
-  · exact absurd hodd (by decide)
   · exact ⟨7413, by norm_num, (run_spec 212 7201 7481 (by norm_num) cp_7201).trans (by decide +kernel)⟩
-  · exact absurd hodd (by decide)
   · exact ⟨709, by norm_num, (run_spec 108 601 575 (by norm_num) cp_601).trans (by decide +kernel)⟩
-  · exact absurd hodd (by decide)
   · exact ⟨469, by norm_num, (run_spec 168 301 547 (by norm_num) cp_301).trans (by decide +kernel)⟩
-  · exact absurd hodd (by decide)
   · exact ⟨90, by norm_num, (run_spec 89 1 1 (by norm_num) cp_1).trans (by decide +kernel)⟩
-  · exact absurd hodd (by decide)
   · exact ⟨123, by norm_num, (run_spec 122 1 1 (by norm_num) cp_1).trans (by decide +kernel)⟩
-  · exact absurd hodd (by decide)
   · exact ⟨411, by norm_num, (run_spec 110 301 547 (by norm_num) cp_301).trans (by decide +kernel)⟩
-  · exact absurd hodd (by decide)
   · exact ⟨117, by norm_num, (run_spec 116 1 1 (by norm_num) cp_1).trans (by decide +kernel)⟩
-  · exact absurd hodd (by decide)
   · exact ⟨112, by norm_num, (run_spec 111 1 1 (by norm_num) cp_1).trans (by decide +kernel)⟩
-  · exact absurd hodd (by decide)
   · exact ⟨941, by norm_num, (run_spec 40 901 1473 (by norm_num) cp_901).trans (by decide +kernel)⟩
-  · exact absurd hodd (by decide)
   · exact ⟨359, by norm_num, (run_spec 58 301 547 (by norm_num) cp_301).trans (by decide +kernel)⟩
-  · exact absurd hodd (by decide)
   · exact ⟨96, by norm_num, (run_spec 95 1 1 (by norm_num) cp_1).trans (by decide +kernel)⟩
-  · exact absurd hodd (by decide)
   · exact ⟨763, by norm_num, (run_spec 162 601 575 (by norm_num) cp_601).trans (by decide +kernel)⟩
-  · exact absurd hodd (by decide)
   · exact ⟨6401, by norm_num, (run_spec 100 6301 3923 (by norm_num) cp_6301).trans (by decide +kernel)⟩
-  · exact absurd hodd (by decide)
   · exact ⟨6913, by norm_num, (run_spec 12 6901 8055 (by norm_num) cp_6901).trans (by decide +kernel)⟩
-  · exact absurd hodd (by decide)
   · exact ⟨655, by norm_num, (run_spec 54 601 575 (by norm_num) cp_601).trans (by decide +kernel)⟩
-  · exact absurd hodd (by decide)
   · exact ⟨120, by norm_num, (run_spec 119 1 1 (by norm_num) cp_1).trans (by decide +kernel)⟩
-  · exact absurd hodd (by decide)
   · exact ⟨151, by norm_num, (run_spec 150 1 1 (by norm_num) cp_1).trans (by decide +kernel)⟩
-  · exact absurd hodd (by decide)
   · exact ⟨191, by norm_num, (run_spec 190 1 1 (by norm_num) cp_1).trans (by decide +kernel)⟩
-  · exact absurd hodd (by decide)
   · exact ⟨5403, by norm_num, (run_spec 2 5401 4491 (by norm_num) cp_5401).trans (by decide +kernel)⟩
-  · exact absurd hodd (by decide)
   · exact ⟨126, by norm_num, (run_spec 125 1 1 (by norm_num) cp_1).trans (by decide +kernel)⟩
-  · exact absurd hodd (by decide)
   · exact ⟨1183, by norm_num, (run_spec 282 901 1473 (by norm_num) cp_901).trans (by decide +kernel)⟩
-  · exact absurd hodd (by decide)
   · exact ⟨273, by norm_num, (run_spec 272 1 1 (by norm_num) cp_1).trans (by decide +kernel)⟩
-  · exact absurd hodd (by decide)
   · exact ⟨222, by norm_num, (run_spec 221 1 1 (by norm_num) cp_1).trans (by decide +kernel)⟩
-  · exact absurd hodd (by decide)
   · exact ⟨2891, by norm_num, (run_spec 190 2701 5185 (by norm_num) cp_2701).trans (by decide +kernel)⟩
-  · exact absurd hodd (by decide)
   · exact ⟨4105, by norm_num, (run_spec 204 3901 6829 (by norm_num) cp_3901).trans (by decide +kernel)⟩
-  · exact absurd hodd (by decide)
   · exact ⟨102, by norm_num, (run_spec 101 1 1 (by norm_num) cp_1).trans (by decide +kernel)⟩
-  · exact absurd hodd (by decide)
   · exact ⟨106, by norm_num, (run_spec 105 1 1 (by norm_num) cp_1).trans (by decide +kernel)⟩
-  · exact absurd hodd (by decide)
   · exact ⟨141, by norm_num, (run_spec 140 1 1 (by norm_num) cp_1).trans (by decide +kernel)⟩
-  · exact absurd hodd (by decide)
   · exact ⟨174, by norm_num, (run_spec 173 1 1 (by norm_num) cp_1).trans (by decide +kernel)⟩
-  · exact absurd hodd (by decide)
   · exact ⟨230, by norm_num, (run_spec 229 1 1 (by norm_num) cp_1).trans (by decide +kernel)⟩
-  · exact absurd hodd (by decide)
   · exact ⟨943, by norm_num, (run_spec 42 901 1473 (by norm_num) cp_901).trans (by decide +kernel)⟩
-  · exact absurd hodd (by decide)
   · exact ⟨4971, by norm_num, (run_spec 170 4801 727 (by norm_num) cp_4801).trans (by decide +kernel)⟩
-  · exact absurd hodd (by decide)
   · exact ⟨156, by norm_num, (run_spec 155 1 1 (by norm_num) cp_1).trans (by decide +kernel)⟩
-  · exact absurd hodd (by decide)
   · exact ⟨198, by norm_num, (run_spec 197 1 1 (by norm_num) cp_1).trans (by decide +kernel)⟩
-  · exact absurd hodd (by decide)
   · exact ⟨143, by norm_num, (run_spec 142 1 1 (by norm_num) cp_1).trans (by decide +kernel)⟩
-  · exact absurd hodd (by decide)
   · exact ⟨501, by norm_num, (run_spec 200 301 547 (by norm_num) cp_301).trans (by decide +kernel)⟩
-  · exact absurd hodd (by decide)
   · exact ⟨208, by norm_num, (run_spec 207 1 1 (by norm_num) cp_1).trans (by decide +kernel)⟩
-  · exact absurd hodd (by decide)
   · exact ⟨1049, by norm_num, (run_spec 148 901 1473 (by norm_num) cp_901).trans (by decide +kernel)⟩
-  · exact absurd hodd (by decide)
   · exact ⟨114, by norm_num, (run_spec 113 1 1 (by norm_num) cp_1).trans (by decide +kernel)⟩
-  · exact absurd hodd (by decide)
   · exact ⟨217, by norm_num, (run_spec 216 1 1 (by norm_num) cp_1).trans (by decide +kernel)⟩
-  · exact absurd hodd (by decide)
   · exact ⟨190, by norm_num, (run_spec 189 1 1 (by norm_num) cp_1).trans (by decide +kernel)⟩
-  · exact absurd hodd (by decide)
   · exact ⟨134, by norm_num, (run_spec 133 1 1 (by norm_num) cp_1).trans (by decide +kernel)⟩
-  · exact absurd hodd (by decide)
   · exact ⟨204, by norm_num, (run_spec 203 1 1 (by norm_num) cp_1).trans (by decide +kernel)⟩
-  · exact absurd hodd (by decide)
   · exact ⟨108, by norm_num, (run_spec 107 1 1 (by norm_num) cp_1).trans (by decide +kernel)⟩
-  · exact absurd hodd (by decide)
   · exact ⟨249, by norm_num, (run_spec 248 1 1 (by norm_num) cp_1).trans (by decide +kernel)⟩
-  · exact absurd hodd (by decide)
   · exact ⟨2457, by norm_num, (run_spec 56 2401 1403 (by norm_num) cp_2401).trans (by decide +kernel)⟩
-  · exact absurd hodd (by decide)
   · exact ⟨11689, by norm_num, (run_spec 288 11401 15643 (by norm_num) cp_11401).trans (by decide +kernel)⟩
-  · exact absurd hodd (by decide)
   · exact ⟨639, by norm_num, (run_spec 38 601 575 (by norm_num) cp_601).trans (by decide +kernel)⟩
-  · exact absurd hodd (by decide)
   · exact ⟨122, by norm_num, (run_spec 121 1 1 (by norm_num) cp_1).trans (by decide +kernel)⟩
-  · exact absurd hodd (by decide)
   · exact ⟨214, by norm_num, (run_spec 213 1 1 (by norm_num) cp_1).trans (by decide +kernel)⟩
-  · exact absurd hodd (by decide)
   · exact ⟨331, by norm_num, (run_spec 30 301 547 (by norm_num) cp_301).trans (by decide +kernel)⟩
