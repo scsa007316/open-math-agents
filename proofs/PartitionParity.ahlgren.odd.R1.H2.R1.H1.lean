@@ -1,4 +1,6 @@
 import OMAReductions.R_PartitionParity_ahlgren_odd_R1_H2_R1
+open Polynomial (C_comp X_comp add_comp coeff_X_mul coeff_sub eval_X eval_add eval_mul eval_one eval_prod eval_sub mul_comp natDegree_prod_le natDegree_sub_le one_comp sub_comp)
+open PowerSeries (X_ne_zero coeff coeff_map coeff_mk pentagonalSeries)
 
 /-!
 Jacobi's mod-2 triple product identity `pent ^ 3 = sum_{j >= 0} X ^ (j * (j + 1) / 2)`
@@ -10,19 +12,19 @@ open Finset
 open scoped Classical
 
 private noncomputable def Q (n : ℕ) : PowerSeries ℤ :=
-  ∏ k ∈ Finset.range n, (1 - PowerSeries.X ^ (k + 1))
+  ∏ k ∈ range n, (1 - PowerSeries.X ^ (k + 1))
 
 private lemma Q_zero : Q 0 = 1 := by simp [Q]
 
 private lemma Q_succ (n : ℕ) : Q (n + 1) = Q n * (1 - PowerSeries.X ^ (n + 1)) := by
-  simp [Q, Finset.prod_range_succ]
+  simp [Q, prod_range_succ]
 
 private lemma coeff_zero_mul (f g : PowerSeries ℤ) :
-    PowerSeries.coeff 0 (f * g) = PowerSeries.coeff 0 f * PowerSeries.coeff 0 g := by
+    coeff 0 (f * g) = coeff 0 f * coeff 0 g := by
   rw [PowerSeries.coeff_zero_eq_constantCoeff, map_mul,
     ← PowerSeries.coeff_zero_eq_constantCoeff]
 
-private lemma Q_coeff_zero (n : ℕ) : PowerSeries.coeff 0 (Q n) = 1 := by
+private lemma Q_coeff_zero (n : ℕ) : coeff 0 (Q n) = 1 := by
   induction n with
   | zero => simp [Q_zero]
   | succ k ih =>
@@ -30,7 +32,7 @@ private lemma Q_coeff_zero (n : ℕ) : PowerSeries.coeff 0 (Q n) = 1 := by
     simp
 
 private def ModEqPS (m : ℕ) (f g : PowerSeries ℤ) : Prop :=
-  ∀ k ≤ m, PowerSeries.coeff k f = PowerSeries.coeff k g
+  ∀ k ≤ m, coeff k f = coeff k g
 
 private lemma ModEqPS_refl (m : ℕ) (f : PowerSeries ℤ) : ModEqPS m f f :=
   fun _ _ => rfl
@@ -51,7 +53,7 @@ private lemma ModEqPS_mul {m : ℕ} {f₁ g₁ f₂ g₂ : PowerSeries ℤ}
     (h1 : ModEqPS m f₁ g₁) (h2 : ModEqPS m f₂ g₂) : ModEqPS m (f₁ * f₂) (g₁ * g₂) := by
   intro k hk
   rw [PowerSeries.coeff_mul, PowerSeries.coeff_mul]
-  refine Finset.sum_congr rfl fun p hp => ?_
+  refine sum_congr rfl fun p hp => ?_
   have hp' : p.1 + p.2 = k := by simpa using hp
   rw [h1 p.1 (by omega), h2 p.2 (by omega)]
 
@@ -59,10 +61,10 @@ private lemma ModEqPS_sum {ι : Type*} (s : Finset ι) {m : ℕ} (f g : ι → P
     (h : ∀ i ∈ s, ModEqPS m (f i) (g i)) : ModEqPS m (∑ i ∈ s, f i) (∑ i ∈ s, g i) := by
   intro k hk
   rw [map_sum, map_sum]
-  exact Finset.sum_congr rfl fun i hi => h i hi k hk
+  exact sum_congr rfl fun i hi => h i hi k hk
 
 private lemma coeff_mul_X_pow_of_lt {k d : ℕ} (h : k < d) (f : PowerSeries ℤ) :
-    PowerSeries.coeff k (f * PowerSeries.X ^ d) = 0 := by
+    coeff k (f * PowerSeries.X ^ d) = 0 := by
   rw [mul_comm, PowerSeries.coeff_X_pow_mul']
   simp [Nat.not_le.mpr h]
 
@@ -83,7 +85,7 @@ private lemma ModEqPS_Q_eq {m n₁ n₂ : ℕ} (h1 : m ≤ n₁) (h2 : m ≤ n�
   ModEqPS_trans (ModEqPS_Q_of_ge h1) (ModEqPS_symm (ModEqPS_Q_of_ge h2))
 
 private lemma ModEqPS_cancel {m : ℕ} {u v f g : PowerSeries ℤ}
-    (hu0 : PowerSeries.coeff 0 u = 1) (huv : ModEqPS m u v)
+    (hu0 : coeff 0 u = 1) (huv : ModEqPS m u v)
     (hfg : ModEqPS m (u * f) (v * g)) : ModEqPS m f g := by
   intro k hk
   induction k using Nat.strong_induction_on with
@@ -91,13 +93,13 @@ private lemma ModEqPS_cancel {m : ℕ} {u v f g : PowerSeries ℤ}
     have heq := hfg k hk
     rw [PowerSeries.coeff_mul, PowerSeries.coeff_mul] at heq
     have hmem : (0, k) ∈ HasAntidiagonal.antidiagonal k := by simp
-    rw [← Finset.add_sum_erase _ _ hmem, ← Finset.add_sum_erase _ _ hmem] at heq
+    rw [← add_sum_erase _ _ hmem, ← add_sum_erase _ _ hmem] at heq
     have hsum_eq :
-        ∑ p ∈ (HasAntidiagonal.antidiagonal k).erase (0, k), PowerSeries.coeff p.1 u * PowerSeries.coeff p.2 f =
-        ∑ p ∈ (HasAntidiagonal.antidiagonal k).erase (0, k), PowerSeries.coeff p.1 v * PowerSeries.coeff p.2 g := by
-      refine Finset.sum_congr rfl fun p hp => ?_
-      have hne : p ≠ (0, k) := (Finset.mem_erase.mp hp).1
-      have hadd : p.1 + p.2 = k := by simpa using (Finset.mem_erase.mp hp).2
+        ∑ p ∈ (HasAntidiagonal.antidiagonal k).erase (0, k), coeff p.1 u * coeff p.2 f =
+        ∑ p ∈ (HasAntidiagonal.antidiagonal k).erase (0, k), coeff p.1 v * coeff p.2 g := by
+      refine sum_congr rfl fun p hp => ?_
+      have hne : p ≠ (0, k) := (mem_erase.mp hp).1
+      have hadd : p.1 + p.2 = k := by simpa using (mem_erase.mp hp).2
       have hp1_ne : p.1 ≠ 0 := by
         intro h0
         apply hne
@@ -105,9 +107,9 @@ private lemma ModEqPS_cancel {m : ℕ} {u v f g : PowerSeries ℤ}
       have hp2_lt : p.2 < k := by omega
       rw [huv p.1 (by omega), ih p.2 hp2_lt (by omega)]
     rw [hsum_eq] at heq
-    have h0 : PowerSeries.coeff 0 u * PowerSeries.coeff k f =
-        PowerSeries.coeff 0 v * PowerSeries.coeff k g := by linarith
-    have hv0 : PowerSeries.coeff 0 v = 1 := (huv 0 (Nat.zero_le m)).symm.trans hu0
+    have h0 : coeff 0 u * coeff k f =
+        coeff 0 v * coeff k g := by linarith
+    have hv0 : coeff 0 v = 1 := (huv 0 (Nat.zero_le m)).symm.trans hu0
     rw [hu0, hv0, one_mul, one_mul] at h0
     exact h0
 
@@ -143,8 +145,8 @@ private lemma triExp_zero (N : ℕ) : triExp N 0 = N * (N - 1) / 2 := by
     | zero => simp
     | succ k =>
       have : (2 : ℕ) * ((k + 1) * k / 2) = (k + 1) * k := hnat
-      have hZ : (2 : ℤ) * (((k + 1) * k / 2 : ℕ) : ℤ) = ((k + 1 : ℕ) : ℤ) * (k : ℤ) := by
-        exact_mod_cast this
+      have hZ : (2 : ℤ) * (((k + 1) * k / 2 : ℕ) : ℤ) = ((k + 1 : ℕ) : ℤ) * (k : ℤ) :=
+        mod_cast this
       simpa using hZ
   have heq : (triExp N 0 : ℤ) = ((N * (N - 1) / 2 : ℕ) : ℤ) := by
     push_cast at h
@@ -163,27 +165,27 @@ private lemma triExp_step {N r : ℕ} (hN : 1 ≤ N) :
   exact_mod_cast heq
 
 private noncomputable def P (N : ℕ) : Polynomial (PowerSeries ℤ) :=
-  (∏ k ∈ Finset.range N, (1 - Polynomial.C (PowerSeries.X ^ (k + 1)) * Polynomial.X)) *
-  (∏ k ∈ Finset.range N, (Polynomial.X - Polynomial.C (PowerSeries.X ^ k)))
+  (∏ k ∈ range N, (1 - Polynomial.C (PowerSeries.X ^ (k + 1)) * Polynomial.X)) *
+  (∏ k ∈ range N, (Polynomial.X - Polynomial.C (PowerSeries.X ^ k)))
 
 private lemma P_natDegree_le (N : ℕ) : (P N).natDegree ≤ 2 * N := by
   dsimp only [P]
   have hdeg1 :
-      (∏ k ∈ Finset.range N, (1 - Polynomial.C ((PowerSeries.X : PowerSeries ℤ) ^ (k + 1)) * Polynomial.X)).natDegree ≤ N := by
-    refine (Polynomial.natDegree_prod_le _ _).trans ?_
-    calc ∑ k ∈ Finset.range N, (1 - Polynomial.C ((PowerSeries.X : PowerSeries ℤ) ^ (k + 1)) * Polynomial.X).natDegree
-        ≤ ∑ _k ∈ Finset.range N, 1 := by
-          refine Finset.sum_le_sum fun k _ => ?_
-          refine (Polynomial.natDegree_sub_le _ _).trans (max_le (by simp) ?_)
+      (∏ k ∈ range N, (1 - Polynomial.C ((PowerSeries.X : PowerSeries ℤ) ^ (k + 1)) * Polynomial.X)).natDegree ≤ N := by
+    refine (natDegree_prod_le _ _).trans ?_
+    calc ∑ k ∈ range N, (1 - Polynomial.C ((PowerSeries.X : PowerSeries ℤ) ^ (k + 1)) * Polynomial.X).natDegree
+        ≤ ∑ _k ∈ range N, 1 := by
+          refine sum_le_sum fun k _ => ?_
+          refine (natDegree_sub_le _ _).trans (max_le (by simp) ?_)
           exact (Polynomial.natDegree_C_mul_le _ _).trans (by simp)
       _ = N := by simp
   have hdeg2 :
-      (∏ k ∈ Finset.range N, (Polynomial.X - Polynomial.C ((PowerSeries.X : PowerSeries ℤ) ^ k))).natDegree ≤ N := by
-    refine (Polynomial.natDegree_prod_le _ _).trans ?_
-    calc ∑ k ∈ Finset.range N, (Polynomial.X - Polynomial.C ((PowerSeries.X : PowerSeries ℤ) ^ k)).natDegree
-        ≤ ∑ _k ∈ Finset.range N, 1 := by
-          refine Finset.sum_le_sum fun k _ => ?_
-          refine (Polynomial.natDegree_sub_le _ _).trans (max_le (by simp) (by simp))
+      (∏ k ∈ range N, (Polynomial.X - Polynomial.C ((PowerSeries.X : PowerSeries ℤ) ^ k))).natDegree ≤ N := by
+    refine (natDegree_prod_le _ _).trans ?_
+    calc ∑ k ∈ range N, (Polynomial.X - Polynomial.C ((PowerSeries.X : PowerSeries ℤ) ^ k)).natDegree
+        ≤ ∑ _k ∈ range N, 1 := by
+          refine sum_le_sum fun k _ => ?_
+          refine (natDegree_sub_le _ _).trans (max_le (by simp) (by simp))
       _ = N := by simp
   exact (Polynomial.natDegree_mul_le).trans (by omega)
 
@@ -198,55 +200,55 @@ private lemma P_func_eq {N : ℕ} (hN : 1 ≤ N) :
   set q : PowerSeries ℤ := PowerSeries.X
   set s : Polynomial (PowerSeries ℤ) := Polynomial.C q * Polynomial.X
   have hcomp_mul : ∀ A B : Polynomial (PowerSeries ℤ), (A * B).comp s = A.comp s * B.comp s :=
-    fun A B => Polynomial.mul_comp A B s
+    fun A B => mul_comp A B s
   have hcomp_prod : ∀ (t : Finset ℕ) (f : ℕ → Polynomial (PowerSeries ℤ)),
       (∏ k ∈ t, f k).comp s = ∏ k ∈ t, (f k).comp s := by
     intro t f
     induction t using Finset.induction_on with
     | empty => simp
     | @insert a t ha ih =>
-      rw [Finset.prod_insert ha, Finset.prod_insert ha, hcomp_mul, ih]
+      rw [prod_insert ha, prod_insert ha, hcomp_mul, ih]
   rw [hcomp_mul, hcomp_prod, hcomp_prod]
   have h1 :
-      (∏ k ∈ Finset.range (M + 1), (1 - Polynomial.C (q ^ (k + 1)) * Polynomial.X).comp s) =
-      (∏ k ∈ Finset.range M, (1 - Polynomial.C (q ^ (k + 2)) * Polynomial.X)) *
+      (∏ k ∈ range (M + 1), (1 - Polynomial.C (q ^ (k + 1)) * Polynomial.X).comp s) =
+      (∏ k ∈ range M, (1 - Polynomial.C (q ^ (k + 2)) * Polynomial.X)) *
         (1 - Polynomial.C (q ^ (M + 2)) * Polynomial.X) := by
-    rw [Finset.prod_range_succ]
+    rw [prod_range_succ]
     congr 1
-    · refine Finset.prod_congr rfl fun k _ => ?_
-      simp only [s, Polynomial.sub_comp, Polynomial.one_comp, Polynomial.mul_comp,
-        Polynomial.C_comp, Polynomial.X_comp, ← mul_assoc, ← map_mul, pow_succ]
-    · simp only [s, Polynomial.sub_comp, Polynomial.one_comp, Polynomial.mul_comp,
-        Polynomial.C_comp, Polynomial.X_comp, ← mul_assoc, ← map_mul, pow_succ]
+    · refine prod_congr rfl fun k _ => ?_
+      simp only [s, sub_comp, one_comp, mul_comp,
+        C_comp, X_comp, ← mul_assoc, ← map_mul, pow_succ]
+    · simp only [s, sub_comp, one_comp, mul_comp,
+        C_comp, X_comp, ← mul_assoc, ← map_mul, pow_succ]
   have h2 :
-      (∏ k ∈ Finset.range (M + 1), (Polynomial.X - Polynomial.C (q ^ k)).comp s) =
+      (∏ k ∈ range (M + 1), (Polynomial.X - Polynomial.C (q ^ k)).comp s) =
       (Polynomial.C q * Polynomial.X - 1) *
-        (Polynomial.C (q ^ M) * ∏ k ∈ Finset.range M, (Polynomial.X - Polynomial.C (q ^ k))) := by
-    rw [Finset.prod_range_succ']
+        (Polynomial.C (q ^ M) * ∏ k ∈ range M, (Polynomial.X - Polynomial.C (q ^ k))) := by
+    rw [prod_range_succ']
     have hhead : (Polynomial.X - Polynomial.C (q ^ 0)).comp s = Polynomial.C q * Polynomial.X - 1 := by
       simp [s]
     have htail :
-        (∏ k ∈ Finset.range M, (Polynomial.X - Polynomial.C (q ^ (k + 1))).comp s) =
-        Polynomial.C (q ^ M) * ∏ k ∈ Finset.range M, (Polynomial.X - Polynomial.C (q ^ k)) := by
+        (∏ k ∈ range M, (Polynomial.X - Polynomial.C (q ^ (k + 1))).comp s) =
+        Polynomial.C (q ^ M) * ∏ k ∈ range M, (Polynomial.X - Polynomial.C (q ^ k)) := by
       have hterm : ∀ k : ℕ,
           (Polynomial.X - Polynomial.C (q ^ (k + 1))).comp s =
           Polynomial.C q * (Polynomial.X - Polynomial.C (q ^ k)) := by
         intro k
-        rw [Polynomial.sub_comp, Polynomial.X_comp, Polynomial.C_comp, pow_succ',
+        rw [sub_comp, X_comp, C_comp, pow_succ',
           map_mul, mul_sub]
-      simp_rw [hterm, Finset.prod_mul_distrib, Finset.prod_const, Finset.card_range, ← map_pow]
+      simp_rw [hterm, prod_mul_distrib, prod_const, card_range, ← map_pow]
     rw [hhead, htail, mul_comm]
   have h1_orig :
-      (∏ k ∈ Finset.range (M + 1), (1 - Polynomial.C (q ^ (k + 1)) * Polynomial.X)) =
+      (∏ k ∈ range (M + 1), (1 - Polynomial.C (q ^ (k + 1)) * Polynomial.X)) =
       (1 - Polynomial.C q * Polynomial.X) *
-        (∏ k ∈ Finset.range M, (1 - Polynomial.C (q ^ (k + 2)) * Polynomial.X)) := by
-    rw [Finset.prod_range_succ', mul_comm]
+        (∏ k ∈ range M, (1 - Polynomial.C (q ^ (k + 2)) * Polynomial.X)) := by
+    rw [prod_range_succ', mul_comm]
     simp only [zero_add, pow_one]
   have h2_orig :
-      (∏ k ∈ Finset.range (M + 1), (Polynomial.X - Polynomial.C (q ^ k))) =
-      (∏ k ∈ Finset.range M, (Polynomial.X - Polynomial.C (q ^ k))) *
+      (∏ k ∈ range (M + 1), (Polynomial.X - Polynomial.C (q ^ k))) =
+      (∏ k ∈ range M, (Polynomial.X - Polynomial.C (q ^ k))) *
         (Polynomial.X - Polynomial.C (q ^ M)) := by
-    rw [Finset.prod_range_succ]
+    rw [prod_range_succ]
   rw [h1, h2, h1_orig, h2_orig]
   ring
 
@@ -254,7 +256,7 @@ private lemma coeff_comp_C_mul_X (f : Polynomial (PowerSeries ℤ)) (q : PowerSe
     (f.comp (Polynomial.C q * Polynomial.X)).coeff k = q ^ k * f.coeff k := by
   induction f using Polynomial.induction_on' with
   | add p₁ p₂ ih₁ ih₂ =>
-    rw [Polynomial.add_comp, Polynomial.coeff_add, Polynomial.coeff_add, ih₁, ih₂, mul_add]
+    rw [add_comp, Polynomial.coeff_add, Polynomial.coeff_add, ih₁, ih₂, mul_add]
   | monomial n a =>
     rw [Polynomial.monomial_comp, mul_pow, ← map_pow, ← mul_assoc, ← map_mul,
       Polynomial.C_mul_X_pow_eq_monomial, Polynomial.coeff_monomial, Polynomial.coeff_monomial]
@@ -270,7 +272,7 @@ private lemma P_coeff_recurrence {N : ℕ} (hN : 1 ≤ N) {r : ℕ} (hr : r < 2 
   have hlhs :
       ((Polynomial.X - Polynomial.C (q ^ (N - 1))) * (P N).comp (Polynomial.C q * Polynomial.X)).coeff (r + 1) =
       q ^ r * (P N).coeff r - q ^ (N + r) * (P N).coeff (r + 1) := by
-    rw [sub_mul, Polynomial.coeff_sub, Polynomial.coeff_X_mul, Polynomial.coeff_C_mul,
+    rw [sub_mul, coeff_sub, coeff_X_mul, Polynomial.coeff_C_mul,
       coeff_comp_C_mul_X, coeff_comp_C_mul_X, ← mul_assoc, ← pow_add,
       show N - 1 + (r + 1) = N + r by omega]
   have hrhs :
@@ -287,7 +289,7 @@ private lemma P_coeff_recurrence {N : ℕ} (hN : 1 ≤ N) {r : ℕ} (hr : r < 2 
             rw [map_mul]; ring
         _ = Polynomial.C (q ^ (2 * N)) * (Polynomial.X * P N) - Polynomial.C (q ^ (N - 1)) * P N := by
             rw [hpow]
-    rw [hexp, Polynomial.coeff_sub, Polynomial.coeff_C_mul, Polynomial.coeff_X_mul,
+    rw [hexp, coeff_sub, Polynomial.coeff_C_mul, coeff_X_mul,
       Polynomial.coeff_C_mul]
   rw [hlhs, hrhs] at hfeq
   have h1 : q ^ (N - 1) * (1 - q ^ (r + 1)) = q ^ (N - 1) - q ^ (N + r) := by
@@ -299,18 +301,18 @@ private lemma P_coeff_recurrence {N : ℕ} (hN : 1 ≤ N) {r : ℕ} (hr : r < 2 
 
 private lemma P_coeff_zero (N : ℕ) :
     (P N).coeff 0 = (-1 : PowerSeries ℤ) ^ N * PowerSeries.X ^ (triExp N 0) := by
-  rw [Polynomial.coeff_zero_eq_eval_zero, P, Polynomial.eval_mul, Polynomial.eval_prod, Polynomial.eval_prod]
-  have h1 : (∏ k ∈ Finset.range N, Polynomial.eval 0 (1 - Polynomial.C ((PowerSeries.X : PowerSeries ℤ) ^ (k + 1)) * Polynomial.X)) = 1 := by
+  rw [Polynomial.coeff_zero_eq_eval_zero, P, eval_mul, eval_prod, eval_prod]
+  have h1 : (∏ k ∈ range N, Polynomial.eval 0 (1 - Polynomial.C ((PowerSeries.X : PowerSeries ℤ) ^ (k + 1)) * Polynomial.X)) = 1 := by
     simp
   have h2 :
-      (∏ k ∈ Finset.range N, Polynomial.eval 0 (Polynomial.X - Polynomial.C ((PowerSeries.X : PowerSeries ℤ) ^ k))) =
-      (-1 : PowerSeries ℤ) ^ N * PowerSeries.X ^ (∑ k ∈ Finset.range N, k) := by
+      (∏ k ∈ range N, Polynomial.eval 0 (Polynomial.X - Polynomial.C ((PowerSeries.X : PowerSeries ℤ) ^ k))) =
+      (-1 : PowerSeries ℤ) ^ N * PowerSeries.X ^ (∑ k ∈ range N, k) := by
     have hterm : ∀ k : ℕ, Polynomial.eval 0 (Polynomial.X - Polynomial.C ((PowerSeries.X : PowerSeries ℤ) ^ k)) =
         (-1 : PowerSeries ℤ) * PowerSeries.X ^ k := by
       intro k; simp
-    simp_rw [hterm, Finset.prod_mul_distrib, Finset.prod_const, Finset.card_range]
-    rw [Finset.prod_pow_eq_pow_sum]
-  rw [h1, one_mul, h2, triExp_zero, Finset.sum_range_id]
+    simp_rw [hterm, prod_mul_distrib, prod_const, card_range]
+    rw [prod_pow_eq_pow_sum]
+  rw [h1, one_mul, h2, triExp_zero, sum_range_id]
 
 private lemma P_coeff_formula {N : ℕ} (hN : 1 ≤ N) :
     ∀ r ≤ 2 * N,
@@ -360,36 +362,36 @@ private lemma P_coeff_formula {N : ℕ} (hN : 1 ≤ N) :
               ((-1 : PowerSeries ℤ) ^ (N + (k + 1)) * PowerSeries.X ^ (triExp N (k + 1)) * Q (2 * N)) := by
             ring
     rw [hlhs, hrhs] at hstep
-    exact mul_left_cancel₀ (pow_ne_zero (N - 1) PowerSeries.X_ne_zero) hstep
+    exact mul_left_cancel₀ (pow_ne_zero (N - 1) X_ne_zero) hstep
 
 private lemma P_deriv_eval_one {N : ℕ} (hN : 1 ≤ N) :
     (Polynomial.derivative (P N)).eval 1 = Q N * Q (N - 1) := by
   obtain ⟨M, rfl⟩ := Nat.exists_eq_succ_of_ne_zero (by omega : N ≠ 0)
   rw [show M.succ - 1 = M by omega]
   have hfac : P (M + 1) = (Polynomial.X - 1) *
-      ((∏ k ∈ Finset.range (M + 1), (1 - Polynomial.C (PowerSeries.X ^ (k + 1)) * Polynomial.X)) *
-       (∏ k ∈ Finset.range M, (Polynomial.X - Polynomial.C (PowerSeries.X ^ (k + 1))))) := by
+      ((∏ k ∈ range (M + 1), (1 - Polynomial.C (PowerSeries.X ^ (k + 1)) * Polynomial.X)) *
+       (∏ k ∈ range M, (Polynomial.X - Polynomial.C (PowerSeries.X ^ (k + 1))))) := by
     dsimp only [P]
     have h2 :
-        (∏ k ∈ Finset.range (M + 1), (Polynomial.X - Polynomial.C ((PowerSeries.X : PowerSeries ℤ) ^ k))) =
-        (∏ k ∈ Finset.range M, (Polynomial.X - Polynomial.C ((PowerSeries.X : PowerSeries ℤ) ^ (k + 1)))) *
+        (∏ k ∈ range (M + 1), (Polynomial.X - Polynomial.C ((PowerSeries.X : PowerSeries ℤ) ^ k))) =
+        (∏ k ∈ range M, (Polynomial.X - Polynomial.C ((PowerSeries.X : PowerSeries ℤ) ^ (k + 1)))) *
           (Polynomial.X - 1) := by
-      rw [Finset.prod_range_succ']
+      rw [prod_range_succ']
       simp
     rw [h2]
     ring
-  rw [show M.succ = M + 1 from rfl, hfac, Polynomial.derivative_mul, Polynomial.eval_add]
+  rw [show M.succ = M + 1 from rfl, hfac, Polynomial.derivative_mul, eval_add]
   have hlin : Polynomial.derivative (Polynomial.X - 1 : Polynomial (PowerSeries ℤ)) = 1 := by
     simp
   rw [hlin]
-  simp only [Polynomial.eval_mul, Polynomial.eval_sub, Polynomial.eval_X, Polynomial.eval_one,
-    sub_self, zero_mul, add_zero, one_mul, Polynomial.eval_prod]
+  simp only [eval_mul, eval_sub, eval_X, eval_one,
+    sub_self, zero_mul, add_zero, one_mul, eval_prod]
   dsimp only [Q]
-  congr 1 <;> refine Finset.prod_congr rfl fun k _ => by simp
+  congr 1 <;> refine prod_congr rfl fun k _ => by simp
 
 private lemma P_deriv_eval_one_eq_sum (N : ℕ) :
     (Polynomial.derivative (P N)).eval 1 =
-      ∑ r ∈ Finset.range (2 * N + 1), (r : PowerSeries ℤ) * (P N).coeff r := by
+      ∑ r ∈ range (2 * N + 1), (r : PowerSeries ℤ) * (P N).coeff r := by
   have hdeg : (Polynomial.derivative (P N)).natDegree < 2 * N + 1 :=
     lt_of_le_of_lt (Polynomial.natDegree_derivative_le (P N)) (by have := P_natDegree_le N; omega)
   rw [Polynomial.eval_eq_sum_range' hdeg]
@@ -397,50 +399,50 @@ private lemma P_deriv_eval_one_eq_sum (N : ℕ) :
   have htop : (P N).coeff (2 * N + 1) = 0 :=
     Polynomial.coeff_eq_zero_of_natDegree_lt (lt_of_le_of_lt (P_natDegree_le N) (Nat.lt_succ_self _))
   rw [Finset.sum_range_succ, htop, zero_mul, add_zero]
-  conv_rhs => rw [Finset.sum_range_succ']
+  conv_rhs => rw [sum_range_succ']
   simp only [Nat.cast_zero, zero_mul, add_zero]
-  refine Finset.sum_congr rfl fun k _ => by push_cast; ring
+  refine sum_congr rfl fun k _ => by push_cast; ring
 
 private lemma ModEqPS_Q_pentagonal (m : ℕ) :
-    ModEqPS m (Q (2 * m + 2)) (PowerSeries.pentagonalSeries ℤ) := by
+    ModEqPS m (Q (2 * m + 2)) (pentagonalSeries ℤ) := by
   intro k hk
   obtain ⟨s, hs_eq⟩ := Filter.eventually_atTop.mp (PowerSeries.coeff_prod_one_sub_X_pow_eventually_eq (R := ℤ) k)
-  let t : Finset ℕ := s ∪ Finset.range (2 * m + 2)
+  let t : Finset ℕ := s ∪ range (2 * m + 2)
   have ht_eq : (∏ i ∈ t, (1 - PowerSeries.X ^ (i + 1) : PowerSeries ℤ)).coeff k =
-      (PowerSeries.pentagonalSeries ℤ).coeff k := hs_eq t Finset.subset_union_left
-  have hdiff : t = Finset.range (2 * m + 2) ∪ (t \ Finset.range (2 * m + 2)) :=
-    (Finset.union_sdiff_of_subset Finset.subset_union_right).symm
-  have hdisj : Disjoint (Finset.range (2 * m + 2)) (t \ Finset.range (2 * m + 2)) :=
-    Finset.disjoint_sdiff
+      (pentagonalSeries ℤ).coeff k := hs_eq t subset_union_left
+  have hdiff : t = range (2 * m + 2) ∪ (t \ range (2 * m + 2)) :=
+    (union_sdiff_of_subset subset_union_right).symm
+  have hdisj : Disjoint (range (2 * m + 2)) (t \ range (2 * m + 2)) :=
+    disjoint_sdiff
   have hprod_split :
       (∏ i ∈ t, (1 - PowerSeries.X ^ (i + 1) : PowerSeries ℤ)) =
-      Q (2 * m + 2) * ∏ i ∈ t \ Finset.range (2 * m + 2), (1 - PowerSeries.X ^ (i + 1) : PowerSeries ℤ) := by
+      Q (2 * m + 2) * ∏ i ∈ t \ range (2 * m + 2), (1 - PowerSeries.X ^ (i + 1) : PowerSeries ℤ) := by
     conv_lhs => rw [hdiff]
-    rw [Finset.prod_union hdisj, Q]
+    rw [prod_union hdisj, Q]
   have htail_one : ∀ u : Finset ℕ, (∀ i ∈ u, k < i + 1) →
       ModEqPS k (∏ i ∈ u, (1 - PowerSeries.X ^ (i + 1) : PowerSeries ℤ)) 1 := by
     intro u hu
     induction u using Finset.induction_on with
     | empty => exact ModEqPS_refl k 1
     | @insert a u ha ih =>
-      rw [Finset.prod_insert ha, mul_comm]
-      have h1 := ModEqPS_mul_one_sub_X_pow (hu a (Finset.mem_insert_self a u))
+      rw [prod_insert ha, mul_comm]
+      have h1 := ModEqPS_mul_one_sub_X_pow (hu a (mem_insert_self a u))
         (∏ i ∈ u, (1 - PowerSeries.X ^ (i + 1) : PowerSeries ℤ))
-      exact ModEqPS_trans h1 (ih fun i hi => hu i (Finset.mem_insert_of_mem hi))
+      exact ModEqPS_trans h1 (ih fun i hi => hu i (mem_insert_of_mem hi))
   have hmod := ModEqPS_mul (ModEqPS_refl k (Q (2 * m + 2)))
-    (htail_one (t \ Finset.range (2 * m + 2)) fun i hi => by
-      have hnot : i ∉ Finset.range (2 * m + 2) := (Finset.mem_sdiff.mp hi).2
-      rw [Finset.mem_range] at hnot
+    (htail_one (t \ range (2 * m + 2)) fun i hi => by
+      have hnot : i ∉ range (2 * m + 2) := (mem_sdiff.mp hi).2
+      rw [mem_range] at hnot
       omega)
   rw [mul_one, ← hprod_split] at hmod
   exact (hmod k le_rfl).symm.trans ht_eq
 
 private lemma jacobi_int_coeff (m : ℕ) :
-    PowerSeries.coeff m ((PowerSeries.pentagonalSeries ℤ) ^ 3) =
+    coeff m ((pentagonalSeries ℤ) ^ 3) =
       if h : ∃ j : ℕ, 2 * m = j * (j + 1) then (-1 : ℤ) ^ h.choose * (2 * (h.choose : ℤ) + 1) else 0 := by
   set N : ℕ := 2 * m + 2
   have hN1 : 1 ≤ N := by omega
-  have hpent : ModEqPS m (Q N ^ 3) ((PowerSeries.pentagonalSeries ℤ) ^ 3) := by
+  have hpent : ModEqPS m (Q N ^ 3) ((pentagonalSeries ℤ) ^ 3) := by
     have h1 := ModEqPS_Q_pentagonal m
     simpa only [pow_three] using ModEqPS_mul h1 (ModEqPS_mul h1 h1)
   have hQ_step : ModEqPS m (Q N ^ 3) (Q N * (Q N * Q (N - 1))) := by
@@ -448,13 +450,13 @@ private lemma jacobi_int_coeff (m : ℕ) :
     simpa only [pow_three, mul_assoc] using ModEqPS_mul (ModEqPS_refl m (Q N)) (ModEqPS_mul (ModEqPS_refl m (Q N)) h1)
   have hsum_ident :
       Q N * (Q N * Q (N - 1)) =
-      ∑ r ∈ Finset.range (2 * N + 1), (r : PowerSeries ℤ) * (Q N * (P N).coeff r) := by
-    rw [← P_deriv_eval_one hN1, P_deriv_eval_one_eq_sum, Finset.mul_sum]
-    refine Finset.sum_congr rfl fun r _ => by ring
-  have hterm_mod : ∀ r ∈ Finset.range (2 * N + 1),
+      ∑ r ∈ range (2 * N + 1), (r : PowerSeries ℤ) * (Q N * (P N).coeff r) := by
+    rw [← P_deriv_eval_one hN1, P_deriv_eval_one_eq_sum, mul_sum]
+    refine sum_congr rfl fun r _ => by ring
+  have hterm_mod : ∀ r ∈ range (2 * N + 1),
       ModEqPS m (Q N * (P N).coeff r) ((-1 : PowerSeries ℤ) ^ (N + r) * PowerSeries.X ^ (triExp N r)) := by
     intro r hr
-    have hr_le : r ≤ 2 * N := Nat.lt_succ_iff.mp (Finset.mem_range.mp hr)
+    have hr_le : r ≤ 2 * N := Nat.lt_succ_iff.mp (mem_range.mp hr)
     have hform := P_coeff_formula hN1 r hr_le
     have hmul : Q r * Q (2 * N - r) * (Q N * (P N).coeff r) =
         Q N * Q (2 * N) * ((-1 : PowerSeries ℤ) ^ (N + r) * PowerSeries.X ^ (triExp N r)) := by
@@ -467,18 +469,18 @@ private lemma jacobi_int_coeff (m : ℕ) :
     by_cases hle : triExp N r ≤ m
     · have hdist : m ≤ r ∧ m ≤ 2 * N - r := by
         have h2 := two_mul_triExp N r
-        have hleZ : (triExp N r : ℤ) ≤ (m : ℤ) := by exact_mod_cast hle
+        have hleZ : (triExp N r : ℤ) ≤ (m : ℤ) := mod_cast hle
         set z : ℤ := (r : ℤ) - (N : ℤ)
         have hz_bound : -((m : ℤ) + 1) ≤ z ∧ z ≤ (m : ℤ) := by
           constructor <;> nlinarith
         omega
-      have hu0 : PowerSeries.coeff 0 (Q r * Q (2 * N - r)) = 1 := by
+      have hu0 : coeff 0 (Q r * Q (2 * N - r)) = 1 := by
         rw [coeff_zero_mul, Q_coeff_zero, Q_coeff_zero, mul_one]
       have huv : ModEqPS m (Q r * Q (2 * N - r)) (Q N * Q (2 * N)) :=
         ModEqPS_mul (ModEqPS_Q_eq hdist.1 (by omega)) (ModEqPS_Q_eq hdist.2 (by omega))
       exact ModEqPS_cancel hu0 huv (hmul ▸ ModEqPS_refl m _)
     · have hgt : m < triExp N r := by omega
-      have hu0 : PowerSeries.coeff 0 (Q r * Q (2 * N - r)) = 1 := by
+      have hu0 : coeff 0 (Q r * Q (2 * N - r)) = 1 := by
         rw [coeff_zero_mul, Q_coeff_zero, Q_coeff_zero, mul_one]
       have hzero1 : ModEqPS m (Q r * Q (2 * N - r) * (Q N * (P N).coeff r)) (Q r * Q (2 * N - r) * 0) := by
         rw [hmul, mul_zero]
@@ -491,15 +493,15 @@ private lemma jacobi_int_coeff (m : ℕ) :
         intro k hk
         rw [map_zero, coeff_mul_X_pow_of_lt (by omega)]
       exact ModEqPS_trans (ModEqPS_cancel hu0 (ModEqPS_refl m _) hzero1) (ModEqPS_symm hzero2)
-  have htotal : ModEqPS m ((PowerSeries.pentagonalSeries ℤ) ^ 3)
-      (∑ r ∈ Finset.range (2 * N + 1),
+  have htotal : ModEqPS m ((pentagonalSeries ℤ) ^ 3)
+      (∑ r ∈ range (2 * N + 1),
         (r : PowerSeries ℤ) * ((-1 : PowerSeries ℤ) ^ (N + r) * PowerSeries.X ^ (triExp N r))) := by
     refine ModEqPS_trans (ModEqPS_symm hpent) (ModEqPS_trans hQ_step ?_)
     rw [hsum_ident]
     exact ModEqPS_sum _ _ _ fun r hr => ModEqPS_mul (ModEqPS_refl m _) (hterm_mod r hr)
   rw [htotal m le_rfl, map_sum]
   have hterm_coeff : ∀ r : ℕ,
-      PowerSeries.coeff m ((r : PowerSeries ℤ) * ((-1 : PowerSeries ℤ) ^ (N + r) * PowerSeries.X ^ (triExp N r))) =
+      coeff m ((r : PowerSeries ℤ) * ((-1 : PowerSeries ℤ) ^ (N + r) * PowerSeries.X ^ (triExp N r))) =
         if triExp N r = m then (r : ℤ) * (-1 : ℤ) ^ (N + r) else 0 := by
     intro r
     have hC : (r : PowerSeries ℤ) * (-1 : PowerSeries ℤ) ^ (N + r) =
@@ -510,20 +512,20 @@ private lemma jacobi_int_coeff (m : ℕ) :
     · simp [h]
     · simp [h, Ne.symm h]
   simp_rw [hterm_coeff]
-  rw [← Finset.sum_filter]
+  rw [← sum_filter]
   split_ifs with hex
   · set j := hex.choose
     have hj : 2 * m = j * (j + 1) := hex.choose_spec
     have hj_le : j ≤ m := by nlinarith
-    have hfilt : (Finset.range (2 * N + 1)).filter (fun r => triExp N r = m) = {N + j, N - 1 - j} := by
+    have hfilt : (range (2 * N + 1)).filter (fun r => triExp N r = m) = {N + j, N - 1 - j} := by
       ext r
-      simp only [Finset.mem_filter, Finset.mem_range, Finset.mem_insert, Finset.mem_singleton]
+      simp only [mem_filter, mem_range, mem_insert, mem_singleton]
       constructor
       · rintro ⟨_, hr⟩
         have h2 := two_mul_triExp N r
         rw [hr] at h2
         have hfact : ((r : ℤ) - (N : ℤ) - (j : ℤ)) * ((r : ℤ) - (N : ℤ) + (j : ℤ) + 1) = 0 := by
-          have hjZ : (2 : ℤ) * (m : ℤ) = (j : ℤ) * ((j : ℤ) + 1) := by exact_mod_cast hj
+          have hjZ : (2 : ℤ) * (m : ℤ) = (j : ℤ) * ((j : ℤ) + 1) := mod_cast hj
           linarith
         rcases mul_eq_zero.mp hfact with h | h
         · left; omega
@@ -531,7 +533,7 @@ private lemma jacobi_int_coeff (m : ℕ) :
       · rintro (rfl | rfl)
         · refine ⟨by omega, ?_⟩
           have h2 := two_mul_triExp N (N + j)
-          have hjZ : (2 : ℤ) * (m : ℤ) = (j : ℤ) * ((j : ℤ) + 1) := by exact_mod_cast hj
+          have hjZ : (2 : ℤ) * (m : ℤ) = (j : ℤ) * ((j : ℤ) + 1) := mod_cast hj
           push_cast at h2
           have heq : (triExp N (N + j) : ℤ) = (m : ℤ) := by linarith
           exact_mod_cast heq
@@ -539,10 +541,10 @@ private lemma jacobi_int_coeff (m : ℕ) :
           have h2 := two_mul_triExp N (N - 1 - j)
           have hsub : ((N - 1 - j : ℕ) : ℤ) = (N : ℤ) - 1 - (j : ℤ) := by omega
           rw [hsub] at h2
-          have hjZ : (2 : ℤ) * (m : ℤ) = (j : ℤ) * ((j : ℤ) + 1) := by exact_mod_cast hj
+          have hjZ : (2 : ℤ) * (m : ℤ) = (j : ℤ) * ((j : ℤ) + 1) := mod_cast hj
           have heq : (triExp N (N - 1 - j) : ℤ) = (m : ℤ) := by linarith
           exact_mod_cast heq
-    rw [hfilt, Finset.sum_pair (by omega : N + j ≠ N - 1 - j)]
+    rw [hfilt, sum_pair (by omega : N + j ≠ N - 1 - j)]
     have hpow1 : (-1 : ℤ) ^ (N + (N + j)) = (-1 : ℤ) ^ j := by
       rw [show N + (N + j) = 2 * N + j by omega, pow_add, pow_mul]
       norm_num
@@ -563,8 +565,8 @@ private lemma jacobi_int_coeff (m : ℕ) :
     rw [hpow1, hpow2, hcast]
     push_cast
     ring
-  · have hemp : (Finset.range (2 * N + 1)).filter (fun r => triExp N r = m) = ∅ := by
-      rw [Finset.filter_eq_empty_iff]
+  · have hemp : (range (2 * N + 1)).filter (fun r => triExp N r = m) = ∅ := by
+      rw [filter_eq_empty_iff]
       intro r _ hr
       apply hex
       have h2 := two_mul_triExp N r
@@ -580,15 +582,15 @@ private lemma jacobi_int_coeff (m : ℕ) :
         have hjZ : (2 : ℤ) * (m : ℤ) = ((N - 1 - r : ℕ) : ℤ) * (((N - 1 - r : ℕ) : ℤ) + 1) := by
           rw [hsub]; linarith
         exact_mod_cast hjZ
-    rw [hemp, Finset.sum_empty]
+    rw [hemp, sum_empty]
 
 theorem OMA.solution : OMA.R_PartitionParity_ahlgren_odd_R1_H2_R1.H1 := by
   dsimp only [OMA.R_PartitionParity_ahlgren_odd_R1_H2_R1.H1]
   set pent : PowerSeries (ZMod 2) := PowerSeries.mk fun m =>
     if ∃ k : ℤ, 2 * (m : ℤ) = k * (3 * k - 1) then 1 else 0
-  have hmap : PowerSeries.map (Int.castRingHom (ZMod 2)) (PowerSeries.pentagonalSeries ℤ) = pent := by
+  have hmap : PowerSeries.map (Int.castRingHom (ZMod 2)) (pentagonalSeries ℤ) = pent := by
     ext m
-    rw [PowerSeries.coeff_map, PowerSeries.coeff_mk]
+    rw [coeff_map, coeff_mk]
     by_cases h : ∃ k : ℤ, 2 * (m : ℤ) = k * (3 * k - 1)
     · rw [if_pos h]
       obtain ⟨k, hk⟩ := h
@@ -606,7 +608,7 @@ theorem OMA.solution : OMA.R_PartitionParity_ahlgren_odd_R1_H2_R1.H1 := by
         exact h ⟨k, two_mul_natCast_pentagonal k⟩
       rw [PowerSeries.coeff_pentagonalSeries_eq_zero ℤ hnot, map_zero]
   intro m
-  rw [← hmap, ← map_pow, PowerSeries.coeff_map, jacobi_int_coeff m]
+  rw [← hmap, ← map_pow, coeff_map, jacobi_int_coeff m]
   split_ifs with h
   · simp only [Int.coe_castRingHom, Int.cast_mul, Int.cast_pow, Int.cast_neg, Int.cast_one,
       Int.cast_add, Int.cast_ofNat, Int.cast_natCast]

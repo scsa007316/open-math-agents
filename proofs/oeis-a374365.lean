@@ -1,17 +1,19 @@
 import OMAStatements.S_oeis_a374365
+open ArithmeticFunction (moebius moebius_ne_zero_iff_squarefree)
+open Complex
+open Finset
 
 /-!
 # Vanishing Möbius sums at a fifth root of unity
 
-Original proof by @agchua (PR #19316). The Möbius involution and reduction
 modulo five are retained. The coefficient relation now uses Mathlib's
 prime-order root-of-unity theorem directly.
 -/
 
 namespace A374365aux
 
-theorem prim : IsPrimitiveRoot (Complex.exp (2 * (Real.pi : ℂ) * Complex.I / 5)) 5 := by
-  have h := Complex.isPrimitiveRoot_exp 5 (by norm_num)
+theorem prim : IsPrimitiveRoot (exp (2 * (Real.pi : ℂ) * Complex.I / 5)) 5 := by
+  have h := isPrimitiveRoot_exp 5 (by norm_num)
   have e : 2 * (Real.pi : ℂ) * Complex.I / ((5 : ℕ) : ℂ) = 2 * (Real.pi : ℂ) * Complex.I / 5 := by
     norm_num
   rw [e] at h
@@ -22,20 +24,20 @@ theorem pow_mod5 (z : ℂ) (hz : z ^ 5 = 1) (n : ℕ) : z ^ n = z ^ (n % 5) := b
   rw [pow_add, pow_mul, hz, one_pow, mul_one]
 
 theorem cpow_eq (k : ℕ) :
-    (-1 : ℂ) ^ ((2 * (k : ℂ)) / 5) = Complex.exp (2 * (Real.pi : ℂ) * Complex.I / 5) ^ k := by
-  rw [Complex.cpow_def_of_ne_zero (show (-1 : ℂ) ≠ 0 by norm_num), Complex.log_neg_one,
-    ← Complex.exp_nat_mul]
+    (-1 : ℂ) ^ ((2 * (k : ℂ)) / 5) = exp (2 * (Real.pi : ℂ) * Complex.I / 5) ^ k := by
+  rw [cpow_def_of_ne_zero (show (-1 : ℂ) ≠ 0 by norm_num), log_neg_one,
+    ← exp_nat_mul]
   congr 1
   ring
 
 theorem S_eq (m : ℕ) (hm : 1 ≤ m) :
     OMA.S_oeis_a374365.S m =
-      ∑ d ∈ m.divisors, ((ArithmeticFunction.moebius d : ℤ) : ℂ) *
-        Complex.exp (2 * (Real.pi : ℂ) * Complex.I / 5) ^ d := by
+      ∑ d ∈ m.divisors, ((moebius d : ℤ) : ℂ) *
+        exp (2 * (Real.pi : ℂ) * Complex.I / 5) ^ d := by
   unfold OMA.S_oeis_a374365.S
   have hdiv : m.divisors = (Finset.Icc 1 m).filter (fun k => k ∣ m) := by
     ext d
-    simp only [Nat.mem_divisors, Finset.mem_filter, Finset.mem_Icc]
+    simp only [Nat.mem_divisors, mem_filter, mem_Icc]
     constructor
     · rintro ⟨hd, _⟩
       have h1 : 0 < d := Nat.pos_of_dvd_of_pos hd (by omega)
@@ -43,13 +45,13 @@ theorem S_eq (m : ℕ) (hm : 1 ≤ m) :
       exact ⟨⟨by omega, h2⟩, hd⟩
     · rintro ⟨_, hd⟩
       exact ⟨hd, by omega⟩
-  rw [hdiv, Finset.sum_filter]
-  apply Finset.sum_congr rfl
+  rw [hdiv, sum_filter]
+  apply sum_congr rfl
   intro k _
-  show (if k ∣ m then (1 : ℂ) else 0) * ((ArithmeticFunction.moebius k : ℤ) : ℂ) *
+  show (if k ∣ m then (1 : ℂ) else 0) * ((moebius k : ℤ) : ℂ) *
       (-1 : ℂ) ^ ((2 * (k : ℂ)) / 5) =
-    if k ∣ m then ((ArithmeticFunction.moebius k : ℤ) : ℂ) *
-      Complex.exp (2 * (Real.pi : ℂ) * Complex.I / 5) ^ k else 0
+    if k ∣ m then ((moebius k : ℤ) : ℂ) *
+      exp (2 * (Real.pi : ℂ) * Complex.I / 5) ^ k else 0
   rw [cpow_eq]
   split_ifs <;> simp
 
@@ -61,22 +63,22 @@ theorem li (z : ℂ) (hz : IsPrimitiveRoot z 5) (a b c d e : ℤ)
   exact ⟨hc 0 4, hc 1 4, hc 2 4, hc 3 4⟩
 
 theorem regroup {R : Type*} [CommRing R] (s : Finset ℕ) (G : ℕ → R) :
-    ∑ d ∈ s, ((ArithmeticFunction.moebius d : ℤ) : R) * G (d % 5) =
-      ∑ r ∈ Finset.range 5,
-        ((∑ d ∈ s with d % 5 = r, ArithmeticFunction.moebius d : ℤ) : R) * G r := by
-  have h := Finset.sum_fiberwise_of_maps_to (s := s) (t := Finset.range 5)
-    (g := fun d => d % 5) (fun d _ => Finset.mem_range.mpr (Nat.mod_lt d (by norm_num)))
-    (fun d => ((ArithmeticFunction.moebius d : ℤ) : R) * G (d % 5))
+    ∑ d ∈ s, ((moebius d : ℤ) : R) * G (d % 5) =
+      ∑ r ∈ range 5,
+        ((∑ d ∈ s with d % 5 = r, moebius d : ℤ) : R) * G r := by
+  have h := sum_fiberwise_of_maps_to (s := s) (t := range 5)
+    (g := fun d => d % 5) (fun d _ => mem_range.mpr (Nat.mod_lt d (by norm_num)))
+    (fun d => ((moebius d : ℤ) : R) * G (d % 5))
   refine h.symm.trans ?_
-  apply Finset.sum_congr rfl
+  apply sum_congr rfl
   intro r _
-  show ∑ i ∈ s with i % 5 = r, ((ArithmeticFunction.moebius i : ℤ) : R) * G (i % 5) =
-    ((∑ d ∈ s with d % 5 = r, ArithmeticFunction.moebius d : ℤ) : R) * G r
+  show ∑ i ∈ s with i % 5 = r, ((moebius i : ℤ) : R) * G (i % 5) =
+    ((∑ d ∈ s with d % 5 = r, moebius d : ℤ) : R) * G r
   push_cast
-  rw [Finset.sum_mul]
-  apply Finset.sum_congr rfl
+  rw [sum_mul]
+  apply sum_congr rfl
   intro d hd
-  rw [Finset.mem_filter] at hd
+  rw [mem_filter] at hd
   rw [hd.2]
 
 theorem sqf_rad (m : ℕ) : Squarefree (∏ p ∈ m.primeFactors, p) := by
@@ -87,28 +89,28 @@ theorem sqf_rad (m : ℕ) : Squarefree (∏ p ∈ m.primeFactors, p) := by
   obtain ⟨q, hq, hxq⟩ := (Prime.dvd_finsetProd_iff hx _).mp hx1
   have hqx : x = q := (Nat.prime_dvd_prime_iff_eq hxp (Nat.prime_of_mem_primeFactors hq)).mp hxq
   rw [← hqx] at hq
-  rw [← Finset.mul_prod_erase _ _ hq] at hxx
+  rw [← mul_prod_erase _ _ hq] at hxx
   have hx2 : x ∣ ∏ p ∈ m.primeFactors.erase x, p := Nat.dvd_of_mul_dvd_mul_left hxp.pos hxx
   obtain ⟨q2, hq2, hxq2⟩ := (Prime.dvd_finsetProd_iff hx _).mp hx2
-  have hq2' := Finset.mem_erase.mp hq2
+  have hq2' := mem_erase.mp hq2
   have hqx2 : x = q2 :=
     (Nat.prime_dvd_prime_iff_eq hxp (Nat.prime_of_mem_primeFactors hq2'.2)).mp hxq2
   exact hq2'.1 hqx2.symm
 
 theorem rad_sum {R : Type*} [CommRing R] (m : ℕ) (hm : m ≠ 0) (F : ℕ → R) :
-    ∑ d ∈ m.divisors, ((ArithmeticFunction.moebius d : ℤ) : R) * F d =
+    ∑ d ∈ m.divisors, ((moebius d : ℤ) : R) * F d =
       ∑ d ∈ (∏ p ∈ m.primeFactors, p).divisors,
-        ((ArithmeticFunction.moebius d : ℤ) : R) * F d := by
+        ((moebius d : ℤ) : R) * F d := by
   have hn0 : (∏ p ∈ m.primeFactors, p) ≠ 0 :=
-    Finset.prod_ne_zero_iff.mpr (fun p hp => (Nat.prime_of_mem_primeFactors hp).ne_zero)
+    prod_ne_zero_iff.mpr (fun p hp => (Nat.prime_of_mem_primeFactors hp).ne_zero)
   have hnm : (∏ p ∈ m.primeFactors, p) ∣ m := Nat.prod_primeFactors_dvd m
   have hsq : ∀ s : Finset ℕ,
-      ∑ d ∈ s with Squarefree d, ((ArithmeticFunction.moebius d : ℤ) : R) * F d =
-        ∑ d ∈ s, ((ArithmeticFunction.moebius d : ℤ) : R) * F d := by
+      ∑ d ∈ s with Squarefree d, ((moebius d : ℤ) : R) * F d =
+        ∑ d ∈ s, ((moebius d : ℤ) : R) * F d := by
     intro s
-    apply Finset.sum_filter_of_ne
+    apply sum_filter_of_ne
     intro x _ hx
-    apply ArithmeticFunction.moebius_ne_zero_iff_squarefree.mp
+    apply moebius_ne_zero_iff_squarefree.mp
     intro h0
     apply hx
     rw [h0]
@@ -116,7 +118,7 @@ theorem rad_sum {R : Type*} [CommRing R] (m : ℕ) (hm : m ≠ 0) (F : ℕ → R
   rw [← hsq m.divisors, ← hsq (∏ p ∈ m.primeFactors, p).divisors]
   congr 1
   ext d
-  simp only [Finset.mem_filter, Nat.mem_divisors]
+  simp only [mem_filter, Nat.mem_divisors]
   constructor
   · rintro ⟨⟨hdm, _⟩, hd⟩
     refine ⟨⟨?_, hn0⟩, hd⟩
@@ -128,8 +130,8 @@ theorem rad_sum {R : Type*} [CommRing R] (m : ℕ) (hm : m ≠ 0) (F : ℕ → R
 
 theorem key (z : ℂ) (hz : z ^ 5 = 1) (p e : ℕ) (hp : p.Prime) (hp5 : p % 5 = 1)
     (he : ¬ p ∣ e) :
-    ((ArithmeticFunction.moebius (p * e) : ℤ) : ℂ) * z ^ (p * e) =
-      -(((ArithmeticFunction.moebius e : ℤ) : ℂ) * z ^ e) := by
+    ((moebius (p * e) : ℤ) : ℂ) * z ^ (p * e) =
+      -(((moebius e : ℤ) : ℂ) * z ^ e) := by
   have hcop : Nat.Coprime p e := (Nat.Prime.coprime_iff_not_dvd hp).mpr he
   have hmod : p * e % 5 = e % 5 := by
     rw [Nat.mul_mod, hp5, one_mul, Nat.mod_mod]
@@ -159,7 +161,7 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a374365.main := by
   intro m hm
   unfold InSeq
   rw [norm_eq_zero, S_eq m hm]
-  generalize hz : Complex.exp (2 * (Real.pi : ℂ) * Complex.I / 5) = z
+  generalize hz : exp (2 * (Real.pi : ℂ) * Complex.I / 5) = z
   have hzp : IsPrimitiveRoot z 5 := by
     rw [← hz]
     exact prim
@@ -170,32 +172,32 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a374365.main := by
     by_contra hno'
     have hno : ∀ p : ℕ, p.Prime → p ∣ m → p % 10 ≠ 1 :=
       fun p hp hpm h10 => hno' ⟨p, hp, hpm, h10⟩
-    have h0a : ∑ d ∈ m.divisors, ((ArithmeticFunction.moebius d : ℤ) : ℂ) * z ^ (d % 5) = 0 :=
-      (Finset.sum_congr rfl (fun d _ => by rw [← pow_mod5 z hz5 d])).trans h0
+    have h0a : ∑ d ∈ m.divisors, ((moebius d : ℤ) : ℂ) * z ^ (d % 5) = 0 :=
+      (sum_congr rfl (fun d _ => by rw [← pow_mod5 z hz5 d])).trans h0
     have h0b := (regroup m.divisors (fun r => z ^ r)).symm.trans h0a
-    simp only [Finset.sum_range_succ, Finset.sum_range_zero, zero_add, pow_zero, mul_one,
+    simp only [Finset.sum_range_succ, sum_range_zero, zero_add, pow_zero, mul_one,
       pow_one] at h0b
     obtain ⟨h04, h14, h24, h34⟩ := li z hzp
-      (∑ d ∈ m.divisors with d % 5 = 0, ArithmeticFunction.moebius d)
-      (∑ d ∈ m.divisors with d % 5 = 1, ArithmeticFunction.moebius d)
-      (∑ d ∈ m.divisors with d % 5 = 2, ArithmeticFunction.moebius d)
-      (∑ d ∈ m.divisors with d % 5 = 3, ArithmeticFunction.moebius d)
-      (∑ d ∈ m.divisors with d % 5 = 4, ArithmeticFunction.moebius d)
+      (∑ d ∈ m.divisors with d % 5 = 0, moebius d)
+      (∑ d ∈ m.divisors with d % 5 = 1, moebius d)
+      (∑ d ∈ m.divisors with d % 5 = 2, moebius d)
+      (∑ d ∈ m.divisors with d % 5 = 3, moebius d)
+      (∑ d ∈ m.divisors with d % 5 = 4, moebius d)
       (by linear_combination h0b)
     have h10 : (10 : ZMod 5) = 0 := by decide
-    have hchi0 : ∑ d ∈ m.divisors, ((ArithmeticFunction.moebius d : ℤ) : ZMod 5) *
+    have hchi0 : ∑ d ∈ m.divisors, ((moebius d : ℤ) : ZMod 5) *
         (((d % 5 : ℕ)) : ZMod 5) = 0 := by
       rw [regroup m.divisors (fun r => ((r : ℕ) : ZMod 5))]
-      simp only [Finset.sum_range_succ, Finset.sum_range_zero, zero_add]
+      simp only [Finset.sum_range_succ, sum_range_zero, zero_add]
       rw [h04, h14, h24, h34]
       simp only [Nat.cast_zero, Nat.cast_one, Nat.cast_ofNat]
       linear_combination
-        ((∑ d ∈ m.divisors with d % 5 = 4, ArithmeticFunction.moebius d : ℤ) : ZMod 5) * h10
-    have hz2 : ∑ d ∈ m.divisors, ((ArithmeticFunction.moebius d : ℤ) : ZMod 5) *
+        ((∑ d ∈ m.divisors with d % 5 = 4, moebius d : ℤ) : ZMod 5) * h10
+    have hz2 : ∑ d ∈ m.divisors, ((moebius d : ℤ) : ZMod 5) *
         ((ArithmeticFunction.id : ArithmeticFunction ℕ) : ArithmeticFunction (ZMod 5)) d = 0 := by
-      refine Eq.trans (Finset.sum_congr rfl ?_) hchi0
+      refine Eq.trans (sum_congr rfl ?_) hchi0
       intro d _
-      exact congrArg (fun x => ((ArithmeticFunction.moebius d : ℤ) : ZMod 5) * x)
+      exact congrArg (fun x => ((moebius d : ℤ) : ZMod 5) * x)
         (ZMod.natCast_mod d 5).symm
     have hprod := ArithmeticFunction.IsMultiplicative.prodPrimeFactors_one_sub_of_squarefree
       ((ArithmeticFunction.id : ArithmeticFunction ℕ) : ArithmeticFunction (ZMod 5))
@@ -204,7 +206,7 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a374365.main := by
     have hne : ∏ p ∈ (∏ q ∈ m.primeFactors, q).primeFactors,
         (1 - ((ArithmeticFunction.id : ArithmeticFunction ℕ) : ArithmeticFunction (ZMod 5)) p)
           ≠ 0 := by
-      rw [Finset.prod_ne_zero_iff]
+      rw [prod_ne_zero_iff]
       intro p hp
       rw [Nat.primeFactors_prod_primeFactors] at hp
       have hp' := Nat.mem_primeFactors.mp hp
@@ -219,11 +221,11 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a374365.main := by
       have hu := hsq p h
       rw [Nat.isUnit_iff] at hu
       omega
-    refine Finset.sum_involution
+    refine sum_involution
       (fun d _ => if p * p ∣ d then d else if p ∣ d then d / p else d * p) ?_ ?_ ?_ ?_
     · intro d hd
       by_cases h2 : p * p ∣ d
-      · have hmu : ArithmeticFunction.moebius d = 0 :=
+      · have hmu : moebius d = 0 :=
           ArithmeticFunction.moebius_eq_zero_of_not_squarefree (fun hsq => hpp d hsq h2)
         simp only [if_pos h2, hmu]
         simp
@@ -238,7 +240,7 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a374365.main := by
           ring
     · intro d hd hf
       have hsq : Squarefree d := by
-        apply ArithmeticFunction.moebius_ne_zero_iff_squarefree.mp
+        apply moebius_ne_zero_iff_squarefree.mp
         intro h0
         apply hf
         rw [h0]

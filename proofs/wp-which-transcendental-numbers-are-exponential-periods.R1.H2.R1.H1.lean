@@ -1,5 +1,7 @@
 import OMAReductions.R_wp_which_transcendental_numbers_are_exponential_periods_R1_H2_R1
 import Mathlib
+open MvPolynomial (aeval aeval_C aeval_X)
+open intervalIntegral
 
 -- Step wp-which-transcendental-numbers-are-exponential-periods.R1.H2.R1.H1
 
@@ -35,28 +37,28 @@ open MeasureTheory Set
 
 /-- Evaluation of any `p : MvPolynomial (Fin n) ℚ` on `Fin n → ℝ` is continuous. -/
 private lemma continuous_aeval (n : ℕ) (p : MvPolynomial (Fin n) ℚ) :
-    Continuous (fun x : Fin n → ℝ => (MvPolynomial.aeval x p : ℝ)) := by
+    Continuous (fun x : Fin n → ℝ => (aeval x p : ℝ)) := by
   induction p using MvPolynomial.induction_on with
   | C q =>
-    have hconst : (fun x : Fin n → ℝ => (MvPolynomial.aeval x (MvPolynomial.C q) : ℝ)) =
+    have hconst : (fun x : Fin n → ℝ => (aeval x (MvPolynomial.C q) : ℝ)) =
         fun _ => (q : ℝ) := by
       funext x
-      rw [MvPolynomial.aeval_C]
+      rw [aeval_C]
       rfl
     rw [hconst]
     exact continuous_const
   | add p₁ p₂ hp₁ hp₂ =>
-    have hadd : (fun x : Fin n → ℝ => (MvPolynomial.aeval x (p₁ + p₂) : ℝ)) =
-        fun x => MvPolynomial.aeval x p₁ + MvPolynomial.aeval x p₂ := by
+    have hadd : (fun x : Fin n → ℝ => (aeval x (p₁ + p₂) : ℝ)) =
+        fun x => aeval x p₁ + aeval x p₂ := by
       funext x
       exact map_add _ p₁ p₂
     rw [hadd]
     exact hp₁.add hp₂
   | mul_X p₁ i hp₁ =>
-    have hmul : (fun x : Fin n → ℝ => (MvPolynomial.aeval x (p₁ * MvPolynomial.X i) : ℝ)) =
-        fun x => MvPolynomial.aeval x p₁ * x i := by
+    have hmul : (fun x : Fin n → ℝ => (aeval x (p₁ * MvPolynomial.X i) : ℝ)) =
+        fun x => aeval x p₁ * x i := by
       funext x
-      rw [map_mul, MvPolynomial.aeval_X]
+      rw [map_mul, aeval_X]
     rw [hmul]
     exact hp₁.mul (continuous_apply i)
 
@@ -64,7 +66,7 @@ private lemma continuous_aeval (n : ℕ) (p : MvPolynomial (Fin n) ℚ) :
 `Set.Icc (fun i => (a i : ℝ)) (fun i => (b i : ℝ))`. -/
 private lemma integrableOn_aeval_box (n : ℕ) (a b : Fin n → ℚ)
     (p : MvPolynomial (Fin n) ℚ) :
-    IntegrableOn (fun x : Fin n → ℝ => (MvPolynomial.aeval x p : ℝ))
+    IntegrableOn (fun x : Fin n → ℝ => (aeval x p : ℝ))
       (Set.Icc (fun i : Fin n => (a i : ℝ)) (fun i : Fin n => (b i : ℝ))) volume :=
   (continuous_aeval n p).integrableOn_Icc
 
@@ -75,13 +77,13 @@ private lemma integral_pow_Icc_rat (u v : ℚ) (k : ℕ) :
   by_cases huv : u ≤ v
   · refine ⟨(v ^ (k + 1) - u ^ (k + 1)) / ((k : ℚ) + 1), ?_⟩
     have huv' : (u : ℝ) ≤ (v : ℝ) := Rat.cast_le.mpr huv
-    rw [MeasureTheory.integral_Icc_eq_integral_Ioc, ← intervalIntegral.integral_of_le huv',
+    rw [integral_Icc_eq_integral_Ioc, ← integral_of_le huv',
       integral_pow]
     push_cast
     rfl
   · refine ⟨0, ?_⟩
-    have hvu : ¬ ((u : ℝ) ≤ (v : ℝ)) := by exact_mod_cast huv
-    rw [Set.Icc_eq_empty hvu, MeasureTheory.setIntegral_empty, Rat.cast_zero]
+    have hvu : ¬ ((u : ℝ) ≤ (v : ℝ)) := mod_cast huv
+    rw [Set.Icc_eq_empty hvu, setIntegral_empty, Rat.cast_zero]
 
 /-- Every `n`-dimensional monomial integral over a rational hyperrectangle evaluates to a rational
 number by Fubini factorization across coordinates. -/
@@ -89,9 +91,9 @@ private lemma integral_monomial_box_rat (n : ℕ) (a b : Fin n → ℚ)
     (s : Fin n →₀ ℕ) (c : ℚ) :
     ∃ r : ℚ,
       (∫ x in Set.Icc (fun i : Fin n => (a i : ℝ)) (fun i : Fin n => (b i : ℝ)),
-        (MvPolynomial.aeval x (MvPolynomial.monomial s c) : ℝ)) = (r : ℝ) := by
+        (aeval x (MvPolynomial.monomial s c) : ℝ)) = (r : ℝ) := by
   have hfn :
-      (fun x : Fin n → ℝ => (MvPolynomial.aeval x (MvPolynomial.monomial s c) : ℝ)) =
+      (fun x : Fin n → ℝ => (aeval x (MvPolynomial.monomial s c) : ℝ)) =
         fun x : Fin n → ℝ => (c : ℝ) * ∏ i : Fin n, x i ^ s i := by
     funext x
     rw [MvPolynomial.aeval_monomial]
@@ -99,17 +101,17 @@ private lemma integral_monomial_box_rat (n : ℕ) (a b : Fin n → ℚ)
     exact s.prod_fintype _ (fun i => pow_zero (x i))
   choose r hr using fun i : Fin n => integral_pow_Icc_rat (a i) (b i) (s i)
   refine ⟨c * ∏ i : Fin n, r i, ?_⟩
-  rw [hfn, MeasureTheory.integral_const_mul, ← Set.pi_univ_Icc]
+  rw [hfn, MeasureTheory.integral_const_mul, ← pi_univ_Icc]
   have hvol :
       (volume : Measure (Fin n → ℝ)).restrict
-          (Set.univ.pi fun i : Fin n => Set.Icc (a i : ℝ) (b i : ℝ)) =
+          (univ.pi fun i : Fin n => Set.Icc (a i : ℝ) (b i : ℝ)) =
         Measure.pi (fun i : Fin n => (volume : Measure ℝ).restrict (Set.Icc (a i : ℝ) (b i : ℝ))) :=
     Measure.restrict_pi_pi (fun _ : Fin n => (volume : Measure ℝ))
       (fun i : Fin n => Set.Icc (a i : ℝ) (b i : ℝ))
   change (c : ℝ) * (∫ x : Fin n → ℝ, (∏ i : Fin n, x i ^ s i)
       ∂(volume : Measure (Fin n → ℝ)).restrict
-        (Set.univ.pi fun i : Fin n => Set.Icc (a i : ℝ) (b i : ℝ))) = _
-  rw [hvol, MeasureTheory.integral_fintype_prod_eq_prod (fun (i : Fin n) (t : ℝ) => t ^ s i)]
+        (univ.pi fun i : Fin n => Set.Icc (a i : ℝ) (b i : ℝ))) = _
+  rw [hvol, integral_fintype_prod_eq_prod (fun (i : Fin n) (t : ℝ) => t ^ s i)]
   push_cast
   congr 1
   exact Finset.prod_congr rfl fun i _ => hr i
@@ -120,15 +122,15 @@ private lemma integral_poly_box_rat (n : ℕ) (a b : Fin n → ℚ)
     (A : MvPolynomial (Fin n) ℚ) :
     ∃ r : ℚ,
       (∫ x in Set.Icc (fun i : Fin n => (a i : ℝ)) (fun i : Fin n => (b i : ℝ)),
-        (MvPolynomial.aeval x A : ℝ)) = (r : ℝ) := by
+        (aeval x A : ℝ)) = (r : ℝ) := by
   refine MvPolynomial.induction_on' A (fun s c => integral_monomial_box_rat n a b s c) ?_
   intro P Q ⟨r₁, hr₁⟩ ⟨r₂, hr₂⟩
   refine ⟨r₁ + r₂, ?_⟩
   have hfn :
-      (fun x : Fin n → ℝ => (MvPolynomial.aeval x (P + Q) : ℝ)) =
-        fun x : Fin n → ℝ => (MvPolynomial.aeval x P : ℝ) + (MvPolynomial.aeval x Q : ℝ) := by
+      (fun x : Fin n → ℝ => (aeval x (P + Q) : ℝ)) =
+        fun x : Fin n → ℝ => (aeval x P : ℝ) + (aeval x Q : ℝ) := by
     funext x
-    exact map_add (MvPolynomial.aeval x) P Q
+    exact map_add (aeval x) P Q
   rw [hfn,
     MeasureTheory.integral_add (integrableOn_aeval_box n a b P)
       (integrableOn_aeval_box n a b Q),
@@ -140,16 +142,16 @@ lemma integral_poly_div_const_box_rat (n : ℕ) (a b : Fin n → ℚ)
     (A : MvPolynomial (Fin n) ℚ) (b₀ : ℚ) :
     ∃ r : ℚ,
       (∫ x in Set.Icc (fun i : Fin n => (a i : ℝ)) (fun i : Fin n => (b i : ℝ)),
-        (MvPolynomial.aeval x A / MvPolynomial.aeval x (MvPolynomial.C b₀) : ℝ)) =
+        (aeval x A / aeval x (MvPolynomial.C b₀) : ℝ)) =
         (r : ℝ) := by
   rcases integral_poly_box_rat n a b A with ⟨r, hr⟩
   refine ⟨r / b₀, ?_⟩
   have hfn :
       (fun x : Fin n → ℝ =>
-        (MvPolynomial.aeval x A / MvPolynomial.aeval x (MvPolynomial.C b₀) : ℝ)) =
-        fun x : Fin n → ℝ => (MvPolynomial.aeval x A : ℝ) / (b₀ : ℝ) := by
+        (aeval x A / aeval x (MvPolynomial.C b₀) : ℝ)) =
+        fun x : Fin n → ℝ => (aeval x A : ℝ) / (b₀ : ℝ) := by
     funext x
-    rw [MvPolynomial.aeval_C]
+    rw [aeval_C]
     rfl
   rw [hfn, MeasureTheory.integral_div (b₀ : ℝ), hr, Rat.cast_div]
 

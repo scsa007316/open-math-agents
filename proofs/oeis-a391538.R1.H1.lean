@@ -1,4 +1,6 @@
 import OMAReductions.R_oeis_a391538_R1
+open Function (update_of_ne update_self)
+open Finset
 
 /-!
 Reserve the largest coin. Partition the others into three groups with sums
@@ -44,24 +46,24 @@ private theorem balanced (m : ℕ) (hm : 4 ≤ m) :
           ext x
           by_cases hx : x ≤ k
           · have hi := i.isLt
-            simp only [Finset.mem_filter, Finset.mem_Icc, Finset.mem_union, next,
-              if_pos hx, extra, Finset.mem_insert, Finset.mem_singleton]
+            simp only [mem_filter, mem_Icc, mem_union, next,
+              if_pos hx, extra, mem_insert, mem_singleton]
             omega
           · fin_cases i <;>
-              simp [next, hx, extra, baseLabel, Finset.mem_Icc] <;> split_ifs <;> omega
+              simp [next, hx, extra, baseLabel, mem_Icc] <;> split_ifs <;> omega
         have disjoint : Disjoint ((Finset.Icc 1 k).filter (fun c => old c = i)) (extra i) := by
-          refine Finset.disjoint_left.mpr fun x hx hy => ?_
-          have hx' := Finset.mem_Icc.mp (Finset.mem_filter.mp hx).1
+          refine disjoint_left.mpr fun x hx hy => ?_
+          have hx' := mem_Icc.mp (mem_filter.mp hx).1
           have hi := i.isLt
-          simp only [extra, Finset.mem_insert, Finset.mem_singleton] at hy
+          simp only [extra, mem_insert, mem_singleton] at hy
           omega
         have pairSum : (∑ c ∈ extra i, c) = 2 * k + 7 := by
           have hi := i.isLt
           have different : k + 1 + i.val ≠ k + 6 - i.val := by omega
           unfold extra
-          rw [Finset.sum_insert (by simpa using different), Finset.sum_singleton]
+          rw [sum_insert (by simpa using different), sum_singleton]
           omega
-        rw [groups, Finset.sum_union disjoint, pairSum]
+        rw [groups, sum_union disjoint, pairSum]
         have difference : (k + 6 + 1) * (k + 6) = (k + 1) * k + 6 * (2 * k + 7) := by
           ring
         rw [difference]
@@ -71,22 +73,22 @@ private theorem balanced (m : ℕ) (hm : 4 ≤ m) :
 private theorem after_reaching (target : ℕ) (coins : Finset ℕ) (score : Fin 3 → ℕ)
     (reached : ∃ i, target ≤ score i) : CanForce target coins score := by
   revert score
-  refine Finset.strongInductionOn (p := fun coins =>
+  refine strongInductionOn (p := fun coins =>
     ∀ score : Fin 3 → ℕ, (∃ i, target ≤ score i) → CanForce target coins score) coins ?_
   intro coins ih score reached
   by_cases hempty : coins = ∅
   · subst coins
     exact CanForce.finish reached
-  · obtain ⟨coin, available⟩ := Finset.nonempty_iff_ne_empty.mpr hempty
+  · obtain ⟨coin, available⟩ := nonempty_iff_ne_empty.mpr hempty
     refine CanForce.turn (fun _ => coin) (fun _ => available) fun i => ?_
-    apply ih (coins.erase coin) (Finset.erase_ssubset available)
+    apply ih (coins.erase coin) (erase_ssubset available)
     obtain ⟨winner, hwin⟩ := reached
     refine ⟨winner, ?_⟩
     by_cases same : winner = i
     · subst winner
-      simp only [Function.update_self]
+      simp only [update_self]
       omega
-    · simpa only [Function.update_of_ne same] using hwin
+    · simpa only [update_of_ne same] using hwin
 
 private theorem reserve (bonus threshold : ℕ) (label : ℕ → Fin 3)
     (rest : Finset ℕ) (score : Fin 3 → ℕ) (reserved : bonus ∉ rest)
@@ -94,7 +96,7 @@ private theorem reserve (bonus threshold : ℕ) (label : ℕ → Fin 3)
     CanForce (bonus + threshold) (insert bonus rest) score := by
   classical
   revert score reserved
-  refine Finset.strongInductionOn (p := fun rest =>
+  refine strongInductionOn (p := fun rest =>
     ∀ score : Fin 3 → ℕ, bonus ∉ rest →
       (∀ i, threshold ≤ score i + ∑ c ∈ rest.filter (fun c => label c = i), c) →
       CanForce (bonus + threshold) (insert bonus rest) score) rest ?_
@@ -106,40 +108,40 @@ private theorem reserve (bonus threshold : ℕ) (label : ℕ → Fin 3)
     unfold chooseCoin
     split
     · rename_i h
-      exact Finset.mem_insert_of_mem (Finset.mem_of_mem_filter _ h.choose_spec)
-    · exact Finset.mem_insert_self _ _
+      exact mem_insert_of_mem (mem_of_mem_filter _ h.choose_spec)
+    · exact mem_insert_self _ _
   refine CanForce.turn chooseCoin legal fun i => ?_
   by_cases h : (assigned i).Nonempty
-  · have available : h.choose ∈ rest := Finset.mem_of_mem_filter _ h.choose_spec
+  · have available : h.choose ∈ rest := mem_of_mem_filter _ h.choose_spec
     have different : bonus ≠ h.choose := fun eq => reserved (eq.symm ▸ available)
-    simp only [chooseCoin, dif_pos h, Finset.erase_insert_of_ne different]
-    apply ih (rest.erase h.choose) (Finset.erase_ssubset available)
-    · exact fun hb => reserved (Finset.mem_of_mem_erase hb)
+    simp only [chooseCoin, dif_pos h, erase_insert_of_ne different]
+    apply ih (rest.erase h.choose) (erase_ssubset available)
+    · exact fun hb => reserved (mem_of_mem_erase hb)
     · intro j
-      rw [Finset.filter_erase]
+      rw [filter_erase]
       by_cases same : j = i
       · subst j
-        rw [Function.update_self]
-        have mass := Finset.sum_erase_add (assigned i) (fun c => c) h.choose_spec
+        rw [update_self]
+        have mass := sum_erase_add (assigned i) (fun c => c) h.choose_spec
         have enough := covered i
         change threshold ≤ score i + ∑ c ∈ assigned i, c at enough
         change threshold ≤ score i + h.choose + ∑ c ∈ (assigned i).erase h.choose, c
         omega
-      · rw [Function.update_of_ne same]
+      · rw [update_of_ne same]
         have absent : h.choose ∉ assigned j := by
           intro member
-          exact same ((Finset.mem_filter.mp member).2.symm.trans
-            (Finset.mem_filter.mp h.choose_spec).2)
+          exact same ((mem_filter.mp member).2.symm.trans
+            (mem_filter.mp h.choose_spec).2)
         change threshold ≤ score j + ∑ c ∈ (assigned j).erase h.choose, c
-        rw [Finset.erase_eq_of_notMem absent]
+        rw [erase_eq_of_notMem absent]
         exact covered j
   · simp only [chooseCoin, dif_neg h]
     apply after_reaching
     refine ⟨i, ?_⟩
-    rw [Function.update_self]
+    rw [update_self]
     have enough := covered i
     change threshold ≤ score i + ∑ c ∈ assigned i, c at enough
-    rw [Finset.not_nonempty_iff_eq_empty.mp h, Finset.sum_empty, add_zero] at enough
+    rw [not_nonempty_iff_eq_empty.mp h, sum_empty, add_zero] at enough
     omega
 
 theorem lower (n : ℕ) (hn : 4 < n) :
@@ -149,11 +151,11 @@ theorem lower (n : ℕ) (hn : 4 < n) :
   rw [Nat.sub_add_cancel size] at hl
   have allCoins : Finset.Icc 1 n = insert n (Finset.Icc 1 (n - 1)) := by
     ext x
-    simp only [Finset.mem_Icc, Finset.mem_insert]
+    simp only [mem_Icc, mem_insert]
     omega
   rw [allCoins]
   apply reserve n (n * (n - 1) / 6) label
-  · rw [Finset.mem_Icc]
+  · rw [mem_Icc]
     omega
   · simpa using hl
 

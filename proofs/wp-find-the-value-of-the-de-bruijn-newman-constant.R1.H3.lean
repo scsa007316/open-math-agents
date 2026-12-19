@@ -1,8 +1,9 @@
 import OMAReductions.R_wp_find_the_value_of_the_de_bruijn_newman_constant_R1
 import Mathlib
+open Complex (I_sq norm_I norm_exp norm_real ofReal re_le_norm real_smul)
+open Real (cos exp exp_add exp_le_exp exp_mul exp_neg exp_pos exp_zero log norm_eq_abs norm_of_nonneg pi_pos)
 
 -- Step wp-find-the-value-of-the-de-bruijn-newman-constant.R1.H3
--- Credit: @gdyan2022
 
 namespace OMA.Step_de_bruijn_newman_R1_H3
 
@@ -16,24 +17,24 @@ noncomputable section
 -- ============================================================================
 
 private def psi (x : ℝ) : ℝ :=
-  ∑' n : ℕ, Real.exp (-Real.pi * ((n : ℝ) + 1) ^ 2 * x)
+  ∑' n : ℕ, exp (-Real.pi * ((n : ℝ) + 1) ^ 2 * x)
 
 private def gTerm (n : ℕ) (u : ℝ) : ℝ :=
-  Real.exp u * Real.exp (-Real.pi * ((n : ℝ) + 1) ^ 2 * Real.exp (4 * u))
+  exp u * exp (-Real.pi * ((n : ℝ) + 1) ^ 2 * exp (4 * u))
 
 private def gTerm1 (n : ℕ) (u : ℝ) : ℝ :=
-  (Real.exp u - 4 * Real.pi * ((n : ℝ) + 1) ^ 2 * Real.exp (5 * u)) *
-    Real.exp (-Real.pi * ((n : ℝ) + 1) ^ 2 * Real.exp (4 * u))
+  (exp u - 4 * Real.pi * ((n : ℝ) + 1) ^ 2 * exp (5 * u)) *
+    exp (-Real.pi * ((n : ℝ) + 1) ^ 2 * exp (4 * u))
 
 private def gTerm2 (n : ℕ) (u : ℝ) : ℝ :=
-  (Real.exp u - 24 * Real.pi * ((n : ℝ) + 1) ^ 2 * Real.exp (5 * u) +
-      16 * Real.pi ^ 2 * ((n : ℝ) + 1) ^ 4 * Real.exp (9 * u)) *
-    Real.exp (-Real.pi * ((n : ℝ) + 1) ^ 2 * Real.exp (4 * u))
+  (exp u - 24 * Real.pi * ((n : ℝ) + 1) ^ 2 * exp (5 * u) +
+      16 * Real.pi ^ 2 * ((n : ℝ) + 1) ^ 4 * exp (9 * u)) *
+    exp (-Real.pi * ((n : ℝ) + 1) ^ 2 * exp (4 * u))
 
 private def phiTerm (n : ℕ) (u : ℝ) : ℝ :=
-  (2 * Real.pi ^ 2 * ((n : ℝ) + 1) ^ 4 * Real.exp (9 * u) -
-      3 * Real.pi * ((n : ℝ) + 1) ^ 2 * Real.exp (5 * u)) *
-    Real.exp (-Real.pi * ((n : ℝ) + 1) ^ 2 * Real.exp (4 * u))
+  (2 * Real.pi ^ 2 * ((n : ℝ) + 1) ^ 4 * exp (9 * u) -
+      3 * Real.pi * ((n : ℝ) + 1) ^ 2 * exp (5 * u)) *
+    exp (-Real.pi * ((n : ℝ) + 1) ^ 2 * exp (4 * u))
 
 private def gFun (u : ℝ) : ℝ := ∑' n : ℕ, gTerm n u
 private def gFun1 (u : ℝ) : ℝ := ∑' n : ℕ, gTerm1 n u
@@ -41,7 +42,7 @@ private def gFun2 (u : ℝ) : ℝ := ∑' n : ℕ, gTerm2 n u
 private def phiFun (u : ℝ) : ℝ := ∑' n : ℕ, phiTerm n u
 
 private lemma gFun_eq_exp_mul_psi (u : ℝ) :
-    gFun u = Real.exp u * psi (Real.exp (4 * u)) := by
+    gFun u = exp u * psi (exp (4 * u)) := by
   unfold gFun psi gTerm
   exact tsum_mul_left
 
@@ -53,20 +54,20 @@ private lemma gTerm2_sub_gTerm (n : ℕ) (u : ℝ) :
 private lemma hasDerivAt_gTerm (n : ℕ) (u : ℝ) :
     HasDerivAt (gTerm n) (gTerm1 n u) u := by
   unfold gTerm gTerm1
-  have h4 : HasDerivAt (fun x : ℝ => Real.exp (4 * x)) (4 * Real.exp (4 * u)) u :=
+  have h4 : HasDerivAt (fun x : ℝ => exp (4 * x)) (4 * exp (4 * u)) u :=
     (((hasDerivAt_id' u).const_mul (4 : ℝ)).exp).congr_deriv (by ring)
   have hinner : HasDerivAt
-      (fun x : ℝ => -Real.pi * ((n : ℝ) + 1) ^ 2 * Real.exp (4 * x))
-      ((-Real.pi * ((n : ℝ) + 1) ^ 2) * (4 * Real.exp (4 * u))) u :=
+      (fun x : ℝ => -Real.pi * ((n : ℝ) + 1) ^ 2 * exp (4 * x))
+      ((-Real.pi * ((n : ℝ) + 1) ^ 2) * (4 * exp (4 * u))) u :=
     h4.const_mul (-Real.pi * ((n : ℝ) + 1) ^ 2)
   have hexp : HasDerivAt
-      (fun x : ℝ => Real.exp (-Real.pi * ((n : ℝ) + 1) ^ 2 * Real.exp (4 * x)))
-      (Real.exp (-Real.pi * ((n : ℝ) + 1) ^ 2 * Real.exp (4 * u)) *
-        ((-Real.pi * ((n : ℝ) + 1) ^ 2) * (4 * Real.exp (4 * u)))) u :=
+      (fun x : ℝ => exp (-Real.pi * ((n : ℝ) + 1) ^ 2 * exp (4 * x)))
+      (exp (-Real.pi * ((n : ℝ) + 1) ^ 2 * exp (4 * u)) *
+        ((-Real.pi * ((n : ℝ) + 1) ^ 2) * (4 * exp (4 * u)))) u :=
     hinner.exp
   refine ((Real.hasDerivAt_exp u).mul hexp).congr_deriv ?_
-  have he5 : Real.exp (5 * u) = Real.exp u * Real.exp (4 * u) := by
-    rw [← Real.exp_add]
+  have he5 : exp (5 * u) = exp u * exp (4 * u) := by
+    rw [← exp_add]
     congr 1
     ring
   rw [he5]
@@ -75,26 +76,26 @@ private lemma hasDerivAt_gTerm (n : ℕ) (u : ℝ) :
 private lemma hasDerivAt_gTerm1 (n : ℕ) (u : ℝ) :
     HasDerivAt (gTerm1 n) (gTerm2 n u) u := by
   unfold gTerm1 gTerm2
-  have h4 : HasDerivAt (fun x : ℝ => Real.exp (4 * x)) (4 * Real.exp (4 * u)) u :=
+  have h4 : HasDerivAt (fun x : ℝ => exp (4 * x)) (4 * exp (4 * u)) u :=
     (((hasDerivAt_id' u).const_mul (4 : ℝ)).exp).congr_deriv (by ring)
-  have h5 : HasDerivAt (fun x : ℝ => Real.exp (5 * x)) (5 * Real.exp (5 * u)) u :=
+  have h5 : HasDerivAt (fun x : ℝ => exp (5 * x)) (5 * exp (5 * u)) u :=
     (((hasDerivAt_id' u).const_mul (5 : ℝ)).exp).congr_deriv (by ring)
   have hpoly : HasDerivAt
-      (fun x : ℝ => Real.exp x - 4 * Real.pi * ((n : ℝ) + 1) ^ 2 * Real.exp (5 * x))
-      (Real.exp u - (4 * Real.pi * ((n : ℝ) + 1) ^ 2) * (5 * Real.exp (5 * u))) u :=
+      (fun x : ℝ => exp x - 4 * Real.pi * ((n : ℝ) + 1) ^ 2 * exp (5 * x))
+      (exp u - (4 * Real.pi * ((n : ℝ) + 1) ^ 2) * (5 * exp (5 * u))) u :=
     (Real.hasDerivAt_exp u).sub (h5.const_mul (4 * Real.pi * ((n : ℝ) + 1) ^ 2))
   have hexp : HasDerivAt
-      (fun x : ℝ => Real.exp (-Real.pi * ((n : ℝ) + 1) ^ 2 * Real.exp (4 * x)))
-      (Real.exp (-Real.pi * ((n : ℝ) + 1) ^ 2 * Real.exp (4 * u)) *
-        ((-Real.pi * ((n : ℝ) + 1) ^ 2) * (4 * Real.exp (4 * u)))) u :=
+      (fun x : ℝ => exp (-Real.pi * ((n : ℝ) + 1) ^ 2 * exp (4 * x)))
+      (exp (-Real.pi * ((n : ℝ) + 1) ^ 2 * exp (4 * u)) *
+        ((-Real.pi * ((n : ℝ) + 1) ^ 2) * (4 * exp (4 * u)))) u :=
     (h4.const_mul (-Real.pi * ((n : ℝ) + 1) ^ 2)).exp
   refine (hpoly.mul hexp).congr_deriv ?_
-  have he5 : Real.exp (5 * u) = Real.exp u * Real.exp (4 * u) := by
-    rw [← Real.exp_add]
+  have he5 : exp (5 * u) = exp u * exp (4 * u) := by
+    rw [← exp_add]
     congr 1
     ring
-  have he9 : Real.exp (9 * u) = Real.exp (5 * u) * Real.exp (4 * u) := by
-    rw [← Real.exp_add]
+  have he9 : exp (9 * u) = exp (5 * u) * exp (4 * u) := by
+    rw [← exp_add]
     congr 1
     ring
   rw [he9, he5]
@@ -110,27 +111,27 @@ private lemma pow_le_pow_four (n : ℕ) :
 
 private def domTerm (a b : ℝ) (n : ℕ) : ℝ :=
   (1 + 24 * Real.pi + 16 * Real.pi ^ 2) *
-    max (Real.exp b) (Real.exp (9 * b)) *
-    HurwitzKernelBounds.f_nat 4 1 (Real.exp (4 * a)) n
+    max (exp b) (exp (9 * b)) *
+    HurwitzKernelBounds.f_nat 4 1 (exp (4 * a)) n
 
 private lemma summable_domTerm (a b : ℝ) : Summable (domTerm a b) := by
   unfold domTerm
-  exact (HurwitzKernelBounds.summable_f_nat 4 1 (Real.exp_pos (4 * a))).mul_left _
+  exact (HurwitzKernelBounds.summable_f_nat 4 1 (exp_pos (4 * a))).mul_left _
 
 private lemma exp_le_max_exp {b y : ℝ} (hy : y ≤ b) :
-    Real.exp y ≤ max (Real.exp b) (Real.exp (9 * b)) ∧
-      Real.exp (5 * y) ≤ max (Real.exp b) (Real.exp (9 * b)) ∧
-      Real.exp (9 * y) ≤ max (Real.exp b) (Real.exp (9 * b)) := by
+    exp y ≤ max (exp b) (exp (9 * b)) ∧
+      exp (5 * y) ≤ max (exp b) (exp (9 * b)) ∧
+      exp (9 * y) ≤ max (exp b) (exp (9 * b)) := by
   rcases le_or_gt y 0 with hy0 | hy0
-  · have h5 : Real.exp (5 * y) ≤ Real.exp y := Real.exp_le_exp.mpr (by linarith)
-    have h9 : Real.exp (9 * y) ≤ Real.exp y := Real.exp_le_exp.mpr (by linarith)
-    have hb1 : Real.exp y ≤ max (Real.exp b) (Real.exp (9 * b)) :=
-      (Real.exp_le_exp.mpr hy).trans (le_max_left _ _)
+  · have h5 : exp (5 * y) ≤ exp y := exp_le_exp.mpr (by linarith)
+    have h9 : exp (9 * y) ≤ exp y := exp_le_exp.mpr (by linarith)
+    have hb1 : exp y ≤ max (exp b) (exp (9 * b)) :=
+      (exp_le_exp.mpr hy).trans (le_max_left _ _)
     exact ⟨hb1, h5.trans hb1, h9.trans hb1⟩
   · have hb_pos : 0 < b := lt_of_lt_of_le hy0 hy
-    have h19 : Real.exp y ≤ Real.exp (9 * b) := Real.exp_le_exp.mpr (by linarith)
-    have h59 : Real.exp (5 * y) ≤ Real.exp (9 * b) := Real.exp_le_exp.mpr (by linarith)
-    have h99 : Real.exp (9 * y) ≤ Real.exp (9 * b) := Real.exp_le_exp.mpr (by linarith)
+    have h19 : exp y ≤ exp (9 * b) := exp_le_exp.mpr (by linarith)
+    have h59 : exp (5 * y) ≤ exp (9 * b) := exp_le_exp.mpr (by linarith)
+    have h99 : exp (9 * y) ≤ exp (9 * b) := exp_le_exp.mpr (by linarith)
     exact ⟨h19.trans (le_max_right _ _), h59.trans (le_max_right _ _), h99.trans (le_max_right _ _)⟩
 
 private lemma local_bounds {a b y : ℝ} (hay : a ≤ y) (hyb : y ≤ b) (n : ℕ) :
@@ -140,97 +141,97 @@ private lemma local_bounds {a b y : ℝ} (hay : a ≤ y) (hyb : y ≤ b) (n : �
       ‖phiTerm n y‖ ≤ domTerm a b n := by
   obtain ⟨he1, he5, he9⟩ := exp_le_max_exp hyb
   obtain ⟨hp0, hp2⟩ := pow_le_pow_four n
-  have hexp_decay : Real.exp (-Real.pi * ((n : ℝ) + 1) ^ 2 * Real.exp (4 * y)) ≤
-      Real.exp (-Real.pi * ((n : ℝ) + 1) ^ 2 * Real.exp (4 * a)) := by
-    apply Real.exp_le_exp.mpr
-    have h4 : Real.exp (4 * a) ≤ Real.exp (4 * y) := Real.exp_le_exp.mpr (by linarith)
+  have hexp_decay : exp (-Real.pi * ((n : ℝ) + 1) ^ 2 * exp (4 * y)) ≤
+      exp (-Real.pi * ((n : ℝ) + 1) ^ 2 * exp (4 * a)) := by
+    apply exp_le_exp.mpr
+    have h4 : exp (4 * a) ≤ exp (4 * y) := exp_le_exp.mpr (by linarith)
     have hnn : 0 ≤ Real.pi * ((n : ℝ) + 1) ^ 2 := by positivity
     nlinarith
-  let M := max (Real.exp b) (Real.exp (9 * b))
-  have hM_pos : 0 ≤ M := le_trans (Real.exp_pos b).le (le_max_left _ _)
-  have hpi : 0 < Real.pi := Real.pi_pos
+  let M := max (exp b) (exp (9 * b))
+  have hM_pos : 0 ≤ M := le_trans (exp_pos b).le (le_max_left _ _)
+  have hpi : 0 < Real.pi := pi_pos
   have hpi2 : 0 < Real.pi ^ 2 := by positivity
-  have hf_eq : HurwitzKernelBounds.f_nat 4 1 (Real.exp (4 * a)) n =
-      ((n : ℝ) + 1) ^ 4 * Real.exp (-Real.pi * ((n : ℝ) + 1) ^ 2 * Real.exp (4 * a)) := rfl
-  have hexp_pos : 0 ≤ Real.exp (-Real.pi * ((n : ℝ) + 1) ^ 2 * Real.exp (4 * y)) :=
-    (Real.exp_pos _).le
-  have hM1 : Real.exp y ≤ M * ((n : ℝ) + 1) ^ 4 := by
+  have hf_eq : HurwitzKernelBounds.f_nat 4 1 (exp (4 * a)) n =
+      ((n : ℝ) + 1) ^ 4 * exp (-Real.pi * ((n : ℝ) + 1) ^ 2 * exp (4 * a)) := rfl
+  have hexp_pos : 0 ≤ exp (-Real.pi * ((n : ℝ) + 1) ^ 2 * exp (4 * y)) :=
+    (exp_pos _).le
+  have hM1 : exp y ≤ M * ((n : ℝ) + 1) ^ 4 := by
     calc
-      Real.exp y ≤ M * 1 := by linarith
+      exp y ≤ M * 1 := by linarith
       _ ≤ M * ((n : ℝ) + 1) ^ 4 := mul_le_mul_of_nonneg_left hp0 hM_pos
-  have hM5 : ((n : ℝ) + 1) ^ 2 * Real.exp (5 * y) ≤ M * ((n : ℝ) + 1) ^ 4 := by
+  have hM5 : ((n : ℝ) + 1) ^ 2 * exp (5 * y) ≤ M * ((n : ℝ) + 1) ^ 4 := by
     calc
-      ((n : ℝ) + 1) ^ 2 * Real.exp (5 * y) ≤ ((n : ℝ) + 1) ^ 4 * M :=
+      ((n : ℝ) + 1) ^ 2 * exp (5 * y) ≤ ((n : ℝ) + 1) ^ 4 * M :=
         mul_le_mul hp2 he5 (by positivity) (by positivity)
       _ = M * ((n : ℝ) + 1) ^ 4 := mul_comm _ _
-  have hM9 : ((n : ℝ) + 1) ^ 4 * Real.exp (9 * y) ≤ M * ((n : ℝ) + 1) ^ 4 := by
+  have hM9 : ((n : ℝ) + 1) ^ 4 * exp (9 * y) ≤ M * ((n : ℝ) + 1) ^ 4 := by
     calc
-      ((n : ℝ) + 1) ^ 4 * Real.exp (9 * y) ≤ ((n : ℝ) + 1) ^ 4 * M :=
+      ((n : ℝ) + 1) ^ 4 * exp (9 * y) ≤ ((n : ℝ) + 1) ^ 4 * M :=
         mul_le_mul_of_nonneg_left he9 (by positivity)
       _ = M * ((n : ℝ) + 1) ^ 4 := mul_comm _ _
   have h_nonneg_M4 : 0 ≤ M * ((n : ℝ) + 1) ^ 4 := by positivity
   refine ⟨?_, ?_, ?_, ?_⟩
   · unfold gTerm domTerm
-    rw [hf_eq, Real.norm_eq_abs, abs_mul, abs_of_nonneg (Real.exp_pos y).le, abs_of_nonneg hexp_pos]
-    have hpre : Real.exp y ≤ (1 + 24 * Real.pi + 16 * Real.pi ^ 2) * M * ((n : ℝ) + 1) ^ 4 := by
+    rw [hf_eq, norm_eq_abs, abs_mul, abs_of_nonneg (exp_pos y).le, abs_of_nonneg hexp_pos]
+    have hpre : exp y ≤ (1 + 24 * Real.pi + 16 * Real.pi ^ 2) * M * ((n : ℝ) + 1) ^ 4 := by
       have h_extra : 0 ≤ (24 * Real.pi + 16 * Real.pi ^ 2) * (M * ((n : ℝ) + 1) ^ 4) := by
         positivity
       linarith
     exact (mul_le_mul hpre hexp_decay hexp_pos (by positivity)).trans_eq (by ring)
   · unfold gTerm1 domTerm
-    rw [hf_eq, Real.norm_eq_abs, abs_mul, abs_of_nonneg hexp_pos]
-    have habs : |Real.exp y - 4 * Real.pi * ((n : ℝ) + 1) ^ 2 * Real.exp (5 * y)| ≤
+    rw [hf_eq, norm_eq_abs, abs_mul, abs_of_nonneg hexp_pos]
+    have habs : |exp y - 4 * Real.pi * ((n : ℝ) + 1) ^ 2 * exp (5 * y)| ≤
         (1 + 24 * Real.pi + 16 * Real.pi ^ 2) * M * ((n : ℝ) + 1) ^ 4 := by
-      have htri : |Real.exp y - 4 * Real.pi * ((n : ℝ) + 1) ^ 2 * Real.exp (5 * y)| ≤
-          Real.exp y + 4 * Real.pi * ((n : ℝ) + 1) ^ 2 * Real.exp (5 * y) := by
-        have hpos1 : 0 ≤ Real.exp y := (Real.exp_pos y).le
-        have hpos2 : 0 ≤ 4 * Real.pi * ((n : ℝ) + 1) ^ 2 * Real.exp (5 * y) := by positivity
+      have htri : |exp y - 4 * Real.pi * ((n : ℝ) + 1) ^ 2 * exp (5 * y)| ≤
+          exp y + 4 * Real.pi * ((n : ℝ) + 1) ^ 2 * exp (5 * y) := by
+        have hpos1 : 0 ≤ exp y := (exp_pos y).le
+        have hpos2 : 0 ≤ 4 * Real.pi * ((n : ℝ) + 1) ^ 2 * exp (5 * y) := by positivity
         exact (abs_sub _ _).trans (by rw [abs_of_nonneg hpos1, abs_of_nonneg hpos2])
-      have h2 : 4 * Real.pi * (((n : ℝ) + 1) ^ 2 * Real.exp (5 * y)) ≤
+      have h2 : 4 * Real.pi * (((n : ℝ) + 1) ^ 2 * exp (5 * y)) ≤
           24 * Real.pi * (M * ((n : ℝ) + 1) ^ 4) := by nlinarith
       have h3 : 0 ≤ 16 * Real.pi ^ 2 * (M * ((n : ℝ) + 1) ^ 4) := by positivity
       linarith
     exact (mul_le_mul habs hexp_decay hexp_pos (by positivity)).trans_eq (by ring)
   · unfold gTerm2 domTerm
-    rw [hf_eq, Real.norm_eq_abs, abs_mul, abs_of_nonneg hexp_pos]
-    have habs : |Real.exp y - 24 * Real.pi * ((n : ℝ) + 1) ^ 2 * Real.exp (5 * y) +
-          16 * Real.pi ^ 2 * ((n : ℝ) + 1) ^ 4 * Real.exp (9 * y)| ≤
+    rw [hf_eq, norm_eq_abs, abs_mul, abs_of_nonneg hexp_pos]
+    have habs : |exp y - 24 * Real.pi * ((n : ℝ) + 1) ^ 2 * exp (5 * y) +
+          16 * Real.pi ^ 2 * ((n : ℝ) + 1) ^ 4 * exp (9 * y)| ≤
         (1 + 24 * Real.pi + 16 * Real.pi ^ 2) * M * ((n : ℝ) + 1) ^ 4 := by
-      have hpos1 : 0 ≤ Real.exp y := (Real.exp_pos y).le
-      have hpos2 : 0 ≤ 24 * Real.pi * ((n : ℝ) + 1) ^ 2 * Real.exp (5 * y) := by positivity
-      have hpos3 : 0 ≤ 16 * Real.pi ^ 2 * ((n : ℝ) + 1) ^ 4 * Real.exp (9 * y) := by positivity
-      have htri : |Real.exp y - 24 * Real.pi * ((n : ℝ) + 1) ^ 2 * Real.exp (5 * y) +
-            16 * Real.pi ^ 2 * ((n : ℝ) + 1) ^ 4 * Real.exp (9 * y)| ≤
-          Real.exp y + 24 * Real.pi * ((n : ℝ) + 1) ^ 2 * Real.exp (5 * y) +
-            16 * Real.pi ^ 2 * ((n : ℝ) + 1) ^ 4 * Real.exp (9 * y) := by
+      have hpos1 : 0 ≤ exp y := (exp_pos y).le
+      have hpos2 : 0 ≤ 24 * Real.pi * ((n : ℝ) + 1) ^ 2 * exp (5 * y) := by positivity
+      have hpos3 : 0 ≤ 16 * Real.pi ^ 2 * ((n : ℝ) + 1) ^ 4 * exp (9 * y) := by positivity
+      have htri : |exp y - 24 * Real.pi * ((n : ℝ) + 1) ^ 2 * exp (5 * y) +
+            16 * Real.pi ^ 2 * ((n : ℝ) + 1) ^ 4 * exp (9 * y)| ≤
+          exp y + 24 * Real.pi * ((n : ℝ) + 1) ^ 2 * exp (5 * y) +
+            16 * Real.pi ^ 2 * ((n : ℝ) + 1) ^ 4 * exp (9 * y) := by
         calc
-          _ ≤ |Real.exp y - 24 * Real.pi * ((n : ℝ) + 1) ^ 2 * Real.exp (5 * y)| +
-                |16 * Real.pi ^ 2 * ((n : ℝ) + 1) ^ 4 * Real.exp (9 * y)| := abs_add_le _ _
-          _ ≤ (|Real.exp y| + |24 * Real.pi * ((n : ℝ) + 1) ^ 2 * Real.exp (5 * y)|) +
-                |16 * Real.pi ^ 2 * ((n : ℝ) + 1) ^ 4 * Real.exp (9 * y)| :=
+          _ ≤ |exp y - 24 * Real.pi * ((n : ℝ) + 1) ^ 2 * exp (5 * y)| +
+                |16 * Real.pi ^ 2 * ((n : ℝ) + 1) ^ 4 * exp (9 * y)| := abs_add_le _ _
+          _ ≤ (|exp y| + |24 * Real.pi * ((n : ℝ) + 1) ^ 2 * exp (5 * y)|) +
+                |16 * Real.pi ^ 2 * ((n : ℝ) + 1) ^ 4 * exp (9 * y)| :=
               add_le_add (abs_sub _ _) le_rfl
           _ = _ := by rw [abs_of_nonneg hpos1, abs_of_nonneg hpos2, abs_of_nonneg hpos3]
-      have h2 : 24 * Real.pi * (((n : ℝ) + 1) ^ 2 * Real.exp (5 * y)) ≤
+      have h2 : 24 * Real.pi * (((n : ℝ) + 1) ^ 2 * exp (5 * y)) ≤
           24 * Real.pi * (M * ((n : ℝ) + 1) ^ 4) := by nlinarith
-      have h3 : 16 * Real.pi ^ 2 * (((n : ℝ) + 1) ^ 4 * Real.exp (9 * y)) ≤
+      have h3 : 16 * Real.pi ^ 2 * (((n : ℝ) + 1) ^ 4 * exp (9 * y)) ≤
           16 * Real.pi ^ 2 * (M * ((n : ℝ) + 1) ^ 4) := by nlinarith
       linarith
     exact (mul_le_mul habs hexp_decay hexp_pos (by positivity)).trans_eq (by ring)
   · unfold phiTerm domTerm
-    rw [hf_eq, Real.norm_eq_abs, abs_mul, abs_of_nonneg hexp_pos]
-    have habs : |2 * Real.pi ^ 2 * ((n : ℝ) + 1) ^ 4 * Real.exp (9 * y) -
-          3 * Real.pi * ((n : ℝ) + 1) ^ 2 * Real.exp (5 * y)| ≤
+    rw [hf_eq, norm_eq_abs, abs_mul, abs_of_nonneg hexp_pos]
+    have habs : |2 * Real.pi ^ 2 * ((n : ℝ) + 1) ^ 4 * exp (9 * y) -
+          3 * Real.pi * ((n : ℝ) + 1) ^ 2 * exp (5 * y)| ≤
         (1 + 24 * Real.pi + 16 * Real.pi ^ 2) * M * ((n : ℝ) + 1) ^ 4 := by
-      have hpos1 : 0 ≤ 2 * Real.pi ^ 2 * ((n : ℝ) + 1) ^ 4 * Real.exp (9 * y) := by positivity
-      have hpos2 : 0 ≤ 3 * Real.pi * ((n : ℝ) + 1) ^ 2 * Real.exp (5 * y) := by positivity
-      have htri : |2 * Real.pi ^ 2 * ((n : ℝ) + 1) ^ 4 * Real.exp (9 * y) -
-            3 * Real.pi * ((n : ℝ) + 1) ^ 2 * Real.exp (5 * y)| ≤
-          2 * Real.pi ^ 2 * ((n : ℝ) + 1) ^ 4 * Real.exp (9 * y) +
-            3 * Real.pi * ((n : ℝ) + 1) ^ 2 * Real.exp (5 * y) :=
+      have hpos1 : 0 ≤ 2 * Real.pi ^ 2 * ((n : ℝ) + 1) ^ 4 * exp (9 * y) := by positivity
+      have hpos2 : 0 ≤ 3 * Real.pi * ((n : ℝ) + 1) ^ 2 * exp (5 * y) := by positivity
+      have htri : |2 * Real.pi ^ 2 * ((n : ℝ) + 1) ^ 4 * exp (9 * y) -
+            3 * Real.pi * ((n : ℝ) + 1) ^ 2 * exp (5 * y)| ≤
+          2 * Real.pi ^ 2 * ((n : ℝ) + 1) ^ 4 * exp (9 * y) +
+            3 * Real.pi * ((n : ℝ) + 1) ^ 2 * exp (5 * y) :=
         (abs_sub _ _).trans (by rw [abs_of_nonneg hpos1, abs_of_nonneg hpos2])
-      have h1 : 2 * Real.pi ^ 2 * (((n : ℝ) + 1) ^ 4 * Real.exp (9 * y)) ≤
+      have h1 : 2 * Real.pi ^ 2 * (((n : ℝ) + 1) ^ 4 * exp (9 * y)) ≤
           16 * Real.pi ^ 2 * (M * ((n : ℝ) + 1) ^ 4) := by nlinarith
-      have h2 : 3 * Real.pi * (((n : ℝ) + 1) ^ 2 * Real.exp (5 * y)) ≤
+      have h2 : 3 * Real.pi * (((n : ℝ) + 1) ^ 2 * exp (5 * y)) ≤
           24 * Real.pi * (M * ((n : ℝ) + 1) ^ 4) := by nlinarith
       linarith
     exact (mul_le_mul habs hexp_decay hexp_pos (by positivity)).trans_eq (by ring)
@@ -280,9 +281,9 @@ private lemma continuous_phiFun : Continuous phiFun := by
 private lemma evenKernel_zero_eq_two_psi_add_one {x : ℝ} (hx : 0 < x) :
     HurwitzZeta.evenKernel 0 x = 2 * psi x + 1 := by
   have hsum := HurwitzZeta.hasSum_nat_cosKernel₀ 0 hx
-  have hterm : (fun n : ℕ => 2 * Real.cos (2 * Real.pi * (0 : ℝ) * (↑n + 1)) *
-      Real.exp (-Real.pi * (↑n + 1) ^ 2 * x)) =
-      fun n : ℕ => 2 * Real.exp (-Real.pi * ((n : ℝ) + 1) ^ 2 * x) := by
+  have hterm : (fun n : ℕ => 2 * cos (2 * Real.pi * (0 : ℝ) * (↑n + 1)) *
+      exp (-Real.pi * (↑n + 1) ^ 2 * x)) =
+      fun n : ℕ => 2 * exp (-Real.pi * ((n : ℝ) + 1) ^ 2 * x) := by
     funext n
     simp
   rw [hterm] at hsum
@@ -293,69 +294,69 @@ private lemma evenKernel_zero_eq_two_psi_add_one {x : ℝ} (hx : 0 < x) :
   linarith
 
 private lemma two_gFun_add_exp_even (u : ℝ) :
-    2 * gFun u + Real.exp u = 2 * gFun (-u) + Real.exp (-u) := by
-  have hx : 0 < Real.exp (4 * u) := Real.exp_pos (4 * u)
-  have hinv_eq : 1 / Real.exp (4 * u) = Real.exp (4 * (-u)) := by
-    rw [one_div, ← Real.exp_neg]
+    2 * gFun u + exp u = 2 * gFun (-u) + exp (-u) := by
+  have hx : 0 < exp (4 * u) := exp_pos (4 * u)
+  have hinv_eq : 1 / exp (4 * u) = exp (4 * (-u)) := by
+    rw [one_div, ← exp_neg]
     congr 1
     ring
-  have hx_inv : 0 < 1 / Real.exp (4 * u) := by positivity
-  have hfe := HurwitzZeta.evenKernel_functional_equation 0 (Real.exp (4 * u))
-  rw [← congrFun HurwitzZeta.evenKernel_eq_cosKernel_of_zero (1 / Real.exp (4 * u)),
+  have hx_inv : 0 < 1 / exp (4 * u) := by positivity
+  have hfe := HurwitzZeta.evenKernel_functional_equation 0 (exp (4 * u))
+  rw [← congrFun HurwitzZeta.evenKernel_eq_cosKernel_of_zero (1 / exp (4 * u)),
     evenKernel_zero_eq_two_psi_add_one hx,
     evenKernel_zero_eq_two_psi_add_one hx_inv, hinv_eq] at hfe
-  have hrpow : 1 / (Real.exp (4 * u)) ^ (1 / 2 : ℝ) = Real.exp (-2 * u) := by
-    rw [← Real.exp_mul, one_div, ← Real.exp_neg]
+  have hrpow : 1 / (exp (4 * u)) ^ (1 / 2 : ℝ) = exp (-2 * u) := by
+    rw [← exp_mul, one_div, ← exp_neg]
     congr 1
     ring
   rw [hrpow] at hfe
-  have hmul := congrArg (fun t => Real.exp u * t) hfe
-  have he1 : Real.exp u * Real.exp (-2 * u) = Real.exp (-u) := by
-    rw [← Real.exp_add]
+  have hmul := congrArg (fun t => exp u * t) hfe
+  have he1 : exp u * exp (-2 * u) = exp (-u) := by
+    rw [← exp_add]
     congr 1
     ring
   rw [gFun_eq_exp_mul_psi u, gFun_eq_exp_mul_psi (-u)]
   calc
-    2 * (Real.exp u * psi (Real.exp (4 * u))) + Real.exp u
-      = Real.exp u * (2 * psi (Real.exp (4 * u)) + 1) := by ring
-    _ = Real.exp u * (Real.exp (-2 * u) * (2 * psi (Real.exp (4 * -u)) + 1)) := hmul
-    _ = (Real.exp u * Real.exp (-2 * u)) * (2 * psi (Real.exp (4 * -u)) + 1) := by ring
-    _ = Real.exp (-u) * (2 * psi (Real.exp (4 * -u)) + 1) := by rw [he1]
-    _ = 2 * (Real.exp (-u) * psi (Real.exp (4 * -u))) + Real.exp (-u) := by ring
+    2 * (exp u * psi (exp (4 * u))) + exp u
+      = exp u * (2 * psi (exp (4 * u)) + 1) := by ring
+    _ = exp u * (exp (-2 * u) * (2 * psi (exp (4 * -u)) + 1)) := hmul
+    _ = (exp u * exp (-2 * u)) * (2 * psi (exp (4 * -u)) + 1) := by ring
+    _ = exp (-u) * (2 * psi (exp (4 * -u)) + 1) := by rw [he1]
+    _ = 2 * (exp (-u) * psi (exp (4 * -u))) + exp (-u) := by ring
 
 private lemma gFun1_zero : gFun1 0 = -1 / 2 := by
-  let θ : ℝ → ℝ := fun u => 2 * gFun u + Real.exp u
-  have hd_pos : HasDerivAt θ (2 * gFun1 0 + Real.exp 0) 0 :=
+  let θ : ℝ → ℝ := fun u => 2 * gFun u + exp u
+  have hd_pos : HasDerivAt θ (2 * gFun1 0 + exp 0) 0 :=
     ((hasDerivAt_gFun 0).const_mul 2).add (Real.hasDerivAt_exp 0)
-  have hd_neg_at : HasDerivAt θ (2 * gFun1 0 + Real.exp 0) (-0) := by
+  have hd_neg_at : HasDerivAt θ (2 * gFun1 0 + exp 0) (-0) := by
     simpa only [neg_zero] using hd_pos
-  have hd_comp : HasDerivAt (fun u : ℝ => θ (-u)) ((2 * gFun1 0 + Real.exp 0) * (-1)) 0 :=
+  have hd_comp : HasDerivAt (fun u : ℝ => θ (-u)) ((2 * gFun1 0 + exp 0) * (-1)) 0 :=
     hd_neg_at.comp (0 : ℝ) (hasDerivAt_neg (0 : ℝ))
   have h_eq : (fun u : ℝ => θ (-u)) = θ := by
     funext u
     exact (two_gFun_add_exp_even u).symm
   rw [h_eq] at hd_comp
   have huniq := hd_pos.unique hd_comp
-  rw [Real.exp_zero] at huniq
+  rw [exp_zero] at huniq
   linarith
 
 -- ============================================================================
 -- Section 3: Super-Exponential Decay and Integrability on Ioi 0
 -- ============================================================================
 
-private lemma norm_cos_le_exp (w : ℂ) : ‖Complex.cos w‖ ≤ Real.exp ‖w‖ := by
+private lemma norm_cos_le_exp (w : ℂ) : ‖Complex.cos w‖ ≤ exp ‖w‖ := by
   rw [Complex.cos]
-  have h1 : ‖Complex.exp (w * Complex.I)‖ ≤ Real.exp ‖w‖ := by
-    rw [Complex.norm_exp]
-    apply Real.exp_le_exp.mpr
+  have h1 : ‖Complex.exp (w * Complex.I)‖ ≤ exp ‖w‖ := by
+    rw [norm_exp]
+    apply exp_le_exp.mpr
     calc
-      (w * Complex.I).re ≤ ‖w * Complex.I‖ := Complex.re_le_norm _
+      (w * Complex.I).re ≤ ‖w * Complex.I‖ := re_le_norm _
       _ = ‖w‖ := by simp
-  have h2 : ‖Complex.exp (-w * Complex.I)‖ ≤ Real.exp ‖w‖ := by
-    rw [Complex.norm_exp]
-    apply Real.exp_le_exp.mpr
+  have h2 : ‖Complex.exp (-w * Complex.I)‖ ≤ exp ‖w‖ := by
+    rw [norm_exp]
+    apply exp_le_exp.mpr
     calc
-      (-w * Complex.I).re ≤ ‖-w * Complex.I‖ := Complex.re_le_norm _
+      (-w * Complex.I).re ≤ ‖-w * Complex.I‖ := re_le_norm _
       _ = ‖w‖ := by simp
   calc
     ‖(Complex.exp (w * Complex.I) + Complex.exp (-w * Complex.I)) / 2‖
@@ -363,29 +364,29 @@ private lemma norm_cos_le_exp (w : ℂ) : ‖Complex.cos w‖ ≤ Real.exp ‖w�
         rw [norm_div, Complex.norm_two]
     _ ≤ (‖Complex.exp (w * Complex.I)‖ + ‖Complex.exp (-w * Complex.I)‖) / 2 :=
         div_le_div_of_nonneg_right (norm_add_le _ _) (by norm_num)
-    _ ≤ Real.exp ‖w‖ := by linarith
+    _ ≤ exp ‖w‖ := by linarith
 
-private lemma norm_sin_le_exp (w : ℂ) : ‖Complex.sin w‖ ≤ Real.exp ‖w‖ := by
+private lemma norm_sin_le_exp (w : ℂ) : ‖Complex.sin w‖ ≤ exp ‖w‖ := by
   rw [Complex.sin]
-  have h1 : ‖Complex.exp (-w * Complex.I)‖ ≤ Real.exp ‖w‖ := by
-    rw [Complex.norm_exp]
-    apply Real.exp_le_exp.mpr
+  have h1 : ‖Complex.exp (-w * Complex.I)‖ ≤ exp ‖w‖ := by
+    rw [norm_exp]
+    apply exp_le_exp.mpr
     calc
-      (-w * Complex.I).re ≤ ‖-w * Complex.I‖ := Complex.re_le_norm _
+      (-w * Complex.I).re ≤ ‖-w * Complex.I‖ := re_le_norm _
       _ = ‖w‖ := by simp
-  have h2 : ‖Complex.exp (w * Complex.I)‖ ≤ Real.exp ‖w‖ := by
-    rw [Complex.norm_exp]
-    apply Real.exp_le_exp.mpr
+  have h2 : ‖Complex.exp (w * Complex.I)‖ ≤ exp ‖w‖ := by
+    rw [norm_exp]
+    apply exp_le_exp.mpr
     calc
-      (w * Complex.I).re ≤ ‖w * Complex.I‖ := Complex.re_le_norm _
+      (w * Complex.I).re ≤ ‖w * Complex.I‖ := re_le_norm _
       _ = ‖w‖ := by simp
   calc
     ‖(Complex.exp (-w * Complex.I) - Complex.exp (w * Complex.I)) * Complex.I / 2‖
       = ‖Complex.exp (-w * Complex.I) - Complex.exp (w * Complex.I)‖ / 2 := by
-        rw [norm_div, norm_mul, Complex.norm_I, mul_one, Complex.norm_two]
+        rw [norm_div, norm_mul, norm_I, mul_one, Complex.norm_two]
     _ ≤ (‖Complex.exp (-w * Complex.I)‖ + ‖Complex.exp (w * Complex.I)‖) / 2 :=
         div_le_div_of_nonneg_right (norm_sub_le _ _) (by norm_num)
-    _ ≤ Real.exp ‖w‖ := by linarith
+    _ ≤ exp ‖w‖ := by linarith
 
 private def tailSeriesConst : ℝ :=
   (1 + 24 * Real.pi + 16 * Real.pi ^ 2) *
@@ -398,18 +399,18 @@ private lemma tailSeriesConst_nonneg : 0 ≤ tailSeriesConst := by
   positivity
 
 private lemma bound_nonneg_u {u : ℝ} (hu : 0 ≤ u) :
-    ‖gFun u‖ ≤ tailSeriesConst * Real.exp (9 * u - (Real.pi / 2) * Real.exp (4 * u)) ∧
-      ‖gFun1 u‖ ≤ tailSeriesConst * Real.exp (9 * u - (Real.pi / 2) * Real.exp (4 * u)) ∧
-      ‖phiFun u‖ ≤ tailSeriesConst * Real.exp (9 * u - (Real.pi / 2) * Real.exp (4 * u)) := by
+    ‖gFun u‖ ≤ tailSeriesConst * exp (9 * u - (Real.pi / 2) * exp (4 * u)) ∧
+      ‖gFun1 u‖ ≤ tailSeriesConst * exp (9 * u - (Real.pi / 2) * exp (4 * u)) ∧
+      ‖phiFun u‖ ≤ tailSeriesConst * exp (9 * u - (Real.pi / 2) * exp (4 * u)) := by
   have hsum_f : Summable (HurwitzKernelBounds.f_nat 4 1 (1 / 2)) :=
     HurwitzKernelBounds.summable_f_nat 4 1 (by norm_num)
   let bnd : ℕ → ℝ := fun n =>
     (1 + 24 * Real.pi + 16 * Real.pi ^ 2) *
-      Real.exp (9 * u - (Real.pi / 2) * Real.exp (4 * u)) *
+      exp (9 * u - (Real.pi / 2) * exp (4 * u)) *
       HurwitzKernelBounds.f_nat 4 1 (1 / 2) n
   have hsum_bnd : Summable bnd := hsum_f.mul_left _
   have htsum_bnd : ∑' n : ℕ, bnd n =
-      tailSeriesConst * Real.exp (9 * u - (Real.pi / 2) * Real.exp (4 * u)) := by
+      tailSeriesConst * exp (9 * u - (Real.pi / 2) * exp (4 * u)) := by
     unfold bnd tailSeriesConst
     rw [tsum_mul_left]
     ring
@@ -417,115 +418,115 @@ private lemma bound_nonneg_u {u : ℝ} (hu : 0 ≤ u) :
       ‖gTerm n u‖ ≤ bnd n ∧ ‖gTerm1 n u‖ ≤ bnd n ∧ ‖phiTerm n u‖ ≤ bnd n := by
     intro n
     obtain ⟨hp0, hp2⟩ := pow_le_pow_four n
-    have he1 : Real.exp u ≤ Real.exp (9 * u) := Real.exp_le_exp.mpr (by linarith)
-    have he5 : Real.exp (5 * u) ≤ Real.exp (9 * u) := Real.exp_le_exp.mpr (by linarith)
-    have he4_one : (1 : ℝ) ≤ Real.exp (4 * u) := Real.one_le_exp (by linarith)
+    have he1 : exp u ≤ exp (9 * u) := exp_le_exp.mpr (by linarith)
+    have he5 : exp (5 * u) ≤ exp (9 * u) := exp_le_exp.mpr (by linarith)
+    have he4_one : (1 : ℝ) ≤ exp (4 * u) := Real.one_le_exp (by linarith)
     have hn_sq : (1 : ℝ) ≤ ((n : ℝ) + 1) ^ 2 := by nlinarith
-    have hexp_split : Real.exp (9 * u) * Real.exp (-Real.pi * ((n : ℝ) + 1) ^ 2 * Real.exp (4 * u)) ≤
-        Real.exp (9 * u - (Real.pi / 2) * Real.exp (4 * u)) *
-          Real.exp (-Real.pi * ((n : ℝ) + 1) ^ 2 * (1 / 2)) := by
-      rw [← Real.exp_add, ← Real.exp_add]
-      apply Real.exp_le_exp.mpr
-      have hpi : 0 < Real.pi := Real.pi_pos
-      have hprod1 : ((n : ℝ) + 1) ^ 2 * (Real.exp (4 * u) / 2) ≥ Real.exp (4 * u) / 2 := by
+    have hexp_split : exp (9 * u) * exp (-Real.pi * ((n : ℝ) + 1) ^ 2 * exp (4 * u)) ≤
+        exp (9 * u - (Real.pi / 2) * exp (4 * u)) *
+          exp (-Real.pi * ((n : ℝ) + 1) ^ 2 * (1 / 2)) := by
+      rw [← exp_add, ← exp_add]
+      apply exp_le_exp.mpr
+      have hpi : 0 < Real.pi := pi_pos
+      have hprod1 : ((n : ℝ) + 1) ^ 2 * (exp (4 * u) / 2) ≥ exp (4 * u) / 2 := by
         nlinarith
-      have hprod2 : ((n : ℝ) + 1) ^ 2 * (Real.exp (4 * u) / 2) ≥ ((n : ℝ) + 1) ^ 2 / 2 := by
+      have hprod2 : ((n : ℝ) + 1) ^ 2 * (exp (4 * u) / 2) ≥ ((n : ℝ) + 1) ^ 2 / 2 := by
         nlinarith
       nlinarith
     have hf_eq : HurwitzKernelBounds.f_nat 4 1 (1 / 2) n =
-        ((n : ℝ) + 1) ^ 4 * Real.exp (-Real.pi * ((n : ℝ) + 1) ^ 2 * (1 / 2)) := rfl
-    have hexp_pos : 0 ≤ Real.exp (-Real.pi * ((n : ℝ) + 1) ^ 2 * Real.exp (4 * u)) :=
-      (Real.exp_pos _).le
-    have hpi : 0 < Real.pi := Real.pi_pos
+        ((n : ℝ) + 1) ^ 4 * exp (-Real.pi * ((n : ℝ) + 1) ^ 2 * (1 / 2)) := rfl
+    have hexp_pos : 0 ≤ exp (-Real.pi * ((n : ℝ) + 1) ^ 2 * exp (4 * u)) :=
+      (exp_pos _).le
+    have hpi : 0 < Real.pi := pi_pos
     have hpi2 : 0 < Real.pi ^ 2 := by positivity
-    have hu9_1 : Real.exp u ≤ ((n : ℝ) + 1) ^ 4 * Real.exp (9 * u) := by
+    have hu9_1 : exp u ≤ ((n : ℝ) + 1) ^ 4 * exp (9 * u) := by
       calc
-        Real.exp u ≤ 1 * Real.exp (9 * u) := by linarith
-        _ ≤ ((n : ℝ) + 1) ^ 4 * Real.exp (9 * u) :=
-            mul_le_mul_of_nonneg_right hp0 (Real.exp_pos (9 * u)).le
-    have hu9_5 : ((n : ℝ) + 1) ^ 2 * Real.exp (5 * u) ≤
-        ((n : ℝ) + 1) ^ 4 * Real.exp (9 * u) :=
+        exp u ≤ 1 * exp (9 * u) := by linarith
+        _ ≤ ((n : ℝ) + 1) ^ 4 * exp (9 * u) :=
+            mul_le_mul_of_nonneg_right hp0 (exp_pos (9 * u)).le
+    have hu9_5 : ((n : ℝ) + 1) ^ 2 * exp (5 * u) ≤
+        ((n : ℝ) + 1) ^ 4 * exp (9 * u) :=
       mul_le_mul hp2 he5 (by positivity) (by positivity)
-    have hnn_49 : 0 ≤ ((n : ℝ) + 1) ^ 4 * Real.exp (9 * u) := by positivity
+    have hnn_49 : 0 ≤ ((n : ℝ) + 1) ^ 4 * exp (9 * u) := by positivity
     refine ⟨?_, ?_, ?_⟩
     · unfold gTerm bnd
-      rw [hf_eq, Real.norm_eq_abs, abs_mul, abs_of_nonneg (Real.exp_pos u).le,
+      rw [hf_eq, norm_eq_abs, abs_mul, abs_of_nonneg (exp_pos u).le,
         abs_of_nonneg hexp_pos]
-      have h1 : Real.exp u ≤ (1 + 24 * Real.pi + 16 * Real.pi ^ 2) *
-          (((n : ℝ) + 1) ^ 4 * Real.exp (9 * u)) := by
+      have h1 : exp u ≤ (1 + 24 * Real.pi + 16 * Real.pi ^ 2) *
+          (((n : ℝ) + 1) ^ 4 * exp (9 * u)) := by
         have hextra : 0 ≤ (24 * Real.pi + 16 * Real.pi ^ 2) *
-            (((n : ℝ) + 1) ^ 4 * Real.exp (9 * u)) := by positivity
+            (((n : ℝ) + 1) ^ 4 * exp (9 * u)) := by positivity
         linarith
       calc
-        Real.exp u * Real.exp (-Real.pi * ((n : ℝ) + 1) ^ 2 * Real.exp (4 * u))
-          ≤ ((1 + 24 * Real.pi + 16 * Real.pi ^ 2) * (((n : ℝ) + 1) ^ 4 * Real.exp (9 * u))) *
-              Real.exp (-Real.pi * ((n : ℝ) + 1) ^ 2 * Real.exp (4 * u)) :=
+        exp u * exp (-Real.pi * ((n : ℝ) + 1) ^ 2 * exp (4 * u))
+          ≤ ((1 + 24 * Real.pi + 16 * Real.pi ^ 2) * (((n : ℝ) + 1) ^ 4 * exp (9 * u))) *
+              exp (-Real.pi * ((n : ℝ) + 1) ^ 2 * exp (4 * u)) :=
             mul_le_mul_of_nonneg_right h1 hexp_pos
         _ = (1 + 24 * Real.pi + 16 * Real.pi ^ 2) * ((n : ℝ) + 1) ^ 4 *
-              (Real.exp (9 * u) * Real.exp (-Real.pi * ((n : ℝ) + 1) ^ 2 * Real.exp (4 * u))) := by
+              (exp (9 * u) * exp (-Real.pi * ((n : ℝ) + 1) ^ 2 * exp (4 * u))) := by
             ring
         _ ≤ (1 + 24 * Real.pi + 16 * Real.pi ^ 2) * ((n : ℝ) + 1) ^ 4 *
-              (Real.exp (9 * u - (Real.pi / 2) * Real.exp (4 * u)) *
-                Real.exp (-Real.pi * ((n : ℝ) + 1) ^ 2 * (1 / 2))) :=
+              (exp (9 * u - (Real.pi / 2) * exp (4 * u)) *
+                exp (-Real.pi * ((n : ℝ) + 1) ^ 2 * (1 / 2))) :=
             mul_le_mul_of_nonneg_left hexp_split (by positivity)
         _ = _ := by ring
     · unfold gTerm1 bnd
-      rw [hf_eq, Real.norm_eq_abs, abs_mul, abs_of_nonneg hexp_pos]
-      have hpos1 : 0 ≤ Real.exp u := (Real.exp_pos u).le
-      have hpos2 : 0 ≤ 4 * Real.pi * ((n : ℝ) + 1) ^ 2 * Real.exp (5 * u) := by positivity
-      have habs : |Real.exp u - 4 * Real.pi * ((n : ℝ) + 1) ^ 2 * Real.exp (5 * u)| ≤
-          (1 + 24 * Real.pi + 16 * Real.pi ^ 2) * ((n : ℝ) + 1) ^ 4 * Real.exp (9 * u) := by
-        have htri : |Real.exp u - 4 * Real.pi * ((n : ℝ) + 1) ^ 2 * Real.exp (5 * u)| ≤
-            Real.exp u + 4 * Real.pi * ((n : ℝ) + 1) ^ 2 * Real.exp (5 * u) :=
+      rw [hf_eq, norm_eq_abs, abs_mul, abs_of_nonneg hexp_pos]
+      have hpos1 : 0 ≤ exp u := (exp_pos u).le
+      have hpos2 : 0 ≤ 4 * Real.pi * ((n : ℝ) + 1) ^ 2 * exp (5 * u) := by positivity
+      have habs : |exp u - 4 * Real.pi * ((n : ℝ) + 1) ^ 2 * exp (5 * u)| ≤
+          (1 + 24 * Real.pi + 16 * Real.pi ^ 2) * ((n : ℝ) + 1) ^ 4 * exp (9 * u) := by
+        have htri : |exp u - 4 * Real.pi * ((n : ℝ) + 1) ^ 2 * exp (5 * u)| ≤
+            exp u + 4 * Real.pi * ((n : ℝ) + 1) ^ 2 * exp (5 * u) :=
           (abs_sub _ _).trans (by rw [abs_of_nonneg hpos1, abs_of_nonneg hpos2])
-        have ha2 : 4 * Real.pi * (((n : ℝ) + 1) ^ 2 * Real.exp (5 * u)) ≤
-            24 * Real.pi * (((n : ℝ) + 1) ^ 4 * Real.exp (9 * u)) := by nlinarith
-        have ha3 : 0 ≤ 16 * Real.pi ^ 2 * (((n : ℝ) + 1) ^ 4 * Real.exp (9 * u)) := by positivity
+        have ha2 : 4 * Real.pi * (((n : ℝ) + 1) ^ 2 * exp (5 * u)) ≤
+            24 * Real.pi * (((n : ℝ) + 1) ^ 4 * exp (9 * u)) := by nlinarith
+        have ha3 : 0 ≤ 16 * Real.pi ^ 2 * (((n : ℝ) + 1) ^ 4 * exp (9 * u)) := by positivity
         linarith
       calc
-        |Real.exp u - 4 * Real.pi * ((n : ℝ) + 1) ^ 2 * Real.exp (5 * u)| *
-            Real.exp (-Real.pi * ((n : ℝ) + 1) ^ 2 * Real.exp (4 * u))
-          ≤ ((1 + 24 * Real.pi + 16 * Real.pi ^ 2) * ((n : ℝ) + 1) ^ 4 * Real.exp (9 * u)) *
-              Real.exp (-Real.pi * ((n : ℝ) + 1) ^ 2 * Real.exp (4 * u)) :=
+        |exp u - 4 * Real.pi * ((n : ℝ) + 1) ^ 2 * exp (5 * u)| *
+            exp (-Real.pi * ((n : ℝ) + 1) ^ 2 * exp (4 * u))
+          ≤ ((1 + 24 * Real.pi + 16 * Real.pi ^ 2) * ((n : ℝ) + 1) ^ 4 * exp (9 * u)) *
+              exp (-Real.pi * ((n : ℝ) + 1) ^ 2 * exp (4 * u)) :=
             mul_le_mul_of_nonneg_right habs hexp_pos
         _ = (1 + 24 * Real.pi + 16 * Real.pi ^ 2) * ((n : ℝ) + 1) ^ 4 *
-              (Real.exp (9 * u) * Real.exp (-Real.pi * ((n : ℝ) + 1) ^ 2 * Real.exp (4 * u))) := by
+              (exp (9 * u) * exp (-Real.pi * ((n : ℝ) + 1) ^ 2 * exp (4 * u))) := by
             ring
         _ ≤ (1 + 24 * Real.pi + 16 * Real.pi ^ 2) * ((n : ℝ) + 1) ^ 4 *
-              (Real.exp (9 * u - (Real.pi / 2) * Real.exp (4 * u)) *
-                Real.exp (-Real.pi * ((n : ℝ) + 1) ^ 2 * (1 / 2))) :=
+              (exp (9 * u - (Real.pi / 2) * exp (4 * u)) *
+                exp (-Real.pi * ((n : ℝ) + 1) ^ 2 * (1 / 2))) :=
             mul_le_mul_of_nonneg_left hexp_split (by positivity)
         _ = _ := by ring
     · unfold phiTerm bnd
-      rw [hf_eq, Real.norm_eq_abs, abs_mul, abs_of_nonneg hexp_pos]
-      have hpos1 : 0 ≤ 2 * Real.pi ^ 2 * ((n : ℝ) + 1) ^ 4 * Real.exp (9 * u) := by positivity
-      have hpos2 : 0 ≤ 3 * Real.pi * ((n : ℝ) + 1) ^ 2 * Real.exp (5 * u) := by positivity
-      have habs : |2 * Real.pi ^ 2 * ((n : ℝ) + 1) ^ 4 * Real.exp (9 * u) -
-            3 * Real.pi * ((n : ℝ) + 1) ^ 2 * Real.exp (5 * u)| ≤
-          (1 + 24 * Real.pi + 16 * Real.pi ^ 2) * ((n : ℝ) + 1) ^ 4 * Real.exp (9 * u) := by
-        have htri : |2 * Real.pi ^ 2 * ((n : ℝ) + 1) ^ 4 * Real.exp (9 * u) -
-              3 * Real.pi * ((n : ℝ) + 1) ^ 2 * Real.exp (5 * u)| ≤
-            2 * Real.pi ^ 2 * ((n : ℝ) + 1) ^ 4 * Real.exp (9 * u) +
-              3 * Real.pi * ((n : ℝ) + 1) ^ 2 * Real.exp (5 * u) :=
+      rw [hf_eq, norm_eq_abs, abs_mul, abs_of_nonneg hexp_pos]
+      have hpos1 : 0 ≤ 2 * Real.pi ^ 2 * ((n : ℝ) + 1) ^ 4 * exp (9 * u) := by positivity
+      have hpos2 : 0 ≤ 3 * Real.pi * ((n : ℝ) + 1) ^ 2 * exp (5 * u) := by positivity
+      have habs : |2 * Real.pi ^ 2 * ((n : ℝ) + 1) ^ 4 * exp (9 * u) -
+            3 * Real.pi * ((n : ℝ) + 1) ^ 2 * exp (5 * u)| ≤
+          (1 + 24 * Real.pi + 16 * Real.pi ^ 2) * ((n : ℝ) + 1) ^ 4 * exp (9 * u) := by
+        have htri : |2 * Real.pi ^ 2 * ((n : ℝ) + 1) ^ 4 * exp (9 * u) -
+              3 * Real.pi * ((n : ℝ) + 1) ^ 2 * exp (5 * u)| ≤
+            2 * Real.pi ^ 2 * ((n : ℝ) + 1) ^ 4 * exp (9 * u) +
+              3 * Real.pi * ((n : ℝ) + 1) ^ 2 * exp (5 * u) :=
           (abs_sub _ _).trans (by rw [abs_of_nonneg hpos1, abs_of_nonneg hpos2])
-        have ha1 : 2 * Real.pi ^ 2 * (((n : ℝ) + 1) ^ 4 * Real.exp (9 * u)) ≤
-            16 * Real.pi ^ 2 * (((n : ℝ) + 1) ^ 4 * Real.exp (9 * u)) := by nlinarith
-        have ha2 : 3 * Real.pi * (((n : ℝ) + 1) ^ 2 * Real.exp (5 * u)) ≤
-            24 * Real.pi * (((n : ℝ) + 1) ^ 4 * Real.exp (9 * u)) := by nlinarith
+        have ha1 : 2 * Real.pi ^ 2 * (((n : ℝ) + 1) ^ 4 * exp (9 * u)) ≤
+            16 * Real.pi ^ 2 * (((n : ℝ) + 1) ^ 4 * exp (9 * u)) := by nlinarith
+        have ha2 : 3 * Real.pi * (((n : ℝ) + 1) ^ 2 * exp (5 * u)) ≤
+            24 * Real.pi * (((n : ℝ) + 1) ^ 4 * exp (9 * u)) := by nlinarith
         linarith
       calc
-        |2 * Real.pi ^ 2 * ((n : ℝ) + 1) ^ 4 * Real.exp (9 * u) -
-              3 * Real.pi * ((n : ℝ) + 1) ^ 2 * Real.exp (5 * u)| *
-            Real.exp (-Real.pi * ((n : ℝ) + 1) ^ 2 * Real.exp (4 * u))
-          ≤ ((1 + 24 * Real.pi + 16 * Real.pi ^ 2) * ((n : ℝ) + 1) ^ 4 * Real.exp (9 * u)) *
-              Real.exp (-Real.pi * ((n : ℝ) + 1) ^ 2 * Real.exp (4 * u)) :=
+        |2 * Real.pi ^ 2 * ((n : ℝ) + 1) ^ 4 * exp (9 * u) -
+              3 * Real.pi * ((n : ℝ) + 1) ^ 2 * exp (5 * u)| *
+            exp (-Real.pi * ((n : ℝ) + 1) ^ 2 * exp (4 * u))
+          ≤ ((1 + 24 * Real.pi + 16 * Real.pi ^ 2) * ((n : ℝ) + 1) ^ 4 * exp (9 * u)) *
+              exp (-Real.pi * ((n : ℝ) + 1) ^ 2 * exp (4 * u)) :=
             mul_le_mul_of_nonneg_right habs hexp_pos
         _ = (1 + 24 * Real.pi + 16 * Real.pi ^ 2) * ((n : ℝ) + 1) ^ 4 *
-              (Real.exp (9 * u) * Real.exp (-Real.pi * ((n : ℝ) + 1) ^ 2 * Real.exp (4 * u))) := by
+              (exp (9 * u) * exp (-Real.pi * ((n : ℝ) + 1) ^ 2 * exp (4 * u))) := by
             ring
         _ ≤ (1 + 24 * Real.pi + 16 * Real.pi ^ 2) * ((n : ℝ) + 1) ^ 4 *
-              (Real.exp (9 * u - (Real.pi / 2) * Real.exp (4 * u)) *
-                Real.exp (-Real.pi * ((n : ℝ) + 1) ^ 2 * (1 / 2))) :=
+              (exp (9 * u - (Real.pi / 2) * exp (4 * u)) *
+                exp (-Real.pi * ((n : ℝ) + 1) ^ 2 * (1 / 2))) :=
             mul_le_mul_of_nonneg_left hexp_split (by positivity)
         _ = _ := by ring
   rw [← htsum_bnd]
@@ -534,24 +535,24 @@ private lemma bound_nonneg_u {u : ℝ} (hu : 0 ≤ u) :
     tsum_of_norm_bounded hsum_bnd.hasSum fun n => (hterm_le n).2.2⟩
 
 private lemma super_exp_le_exp_neg (A : ℝ) {u : ℝ} (hu : 0 ≤ u) :
-    Real.exp (9 * u - (Real.pi / 2) * Real.exp (4 * u)) * Real.exp (A * u) ≤
-      Real.exp ((A + 10) ^ 2 / (8 * Real.pi)) * Real.exp (-u) := by
-  rw [← Real.exp_add, ← Real.exp_add]
-  apply Real.exp_le_exp.mpr
-  have hlin : 1 + 2 * u ≤ Real.exp (2 * u) := by
+    exp (9 * u - (Real.pi / 2) * exp (4 * u)) * exp (A * u) ≤
+      exp ((A + 10) ^ 2 / (8 * Real.pi)) * exp (-u) := by
+  rw [← exp_add, ← exp_add]
+  apply exp_le_exp.mpr
+  have hlin : 1 + 2 * u ≤ exp (2 * u) := by
     have := Real.add_one_le_exp (2 * u)
     linarith
-  have hsq : 4 * u ^ 2 ≤ Real.exp (4 * u) := by
-    have hmul : (1 + 2 * u) * (1 + 2 * u) ≤ Real.exp (2 * u) * Real.exp (2 * u) :=
+  have hsq : 4 * u ^ 2 ≤ exp (4 * u) := by
+    have hmul : (1 + 2 * u) * (1 + 2 * u) ≤ exp (2 * u) * exp (2 * u) :=
       mul_self_le_mul_self (by positivity) hlin
-    have he4 : Real.exp (2 * u) * Real.exp (2 * u) = Real.exp (4 * u) := by
-      rw [← Real.exp_add]
+    have he4 : exp (2 * u) * exp (2 * u) = exp (4 * u) := by
+      rw [← exp_add]
       congr 1
       ring
     rw [he4] at hmul
     linarith
-  have hpi : 0 < Real.pi := Real.pi_pos
-  have hpi_u2 : 2 * Real.pi * u ^ 2 ≤ (Real.pi / 2) * Real.exp (4 * u) := by nlinarith
+  have hpi : 0 < Real.pi := pi_pos
+  have hpi_u2 : 2 * Real.pi * u ^ 2 ≤ (Real.pi / 2) * exp (4 * u) := by nlinarith
   have hcomp_sq : 0 ≤ 2 * Real.pi * (u - (A + 10) / (4 * Real.pi)) ^ 2 := by positivity
   have hexpand : 2 * Real.pi * (u - (A + 10) / (4 * Real.pi)) ^ 2 =
       2 * Real.pi * u ^ 2 - (A + 10) * u + (A + 10) ^ 2 / (8 * Real.pi) := by
@@ -567,29 +568,29 @@ private lemma integrableOn_gFun_cos (z : ℂ) :
       (fun u : ℝ => (gFun u : ℂ) * Complex.cos (z * u)) (volume.restrict (Ioi 0)) := by
     refine Continuous.aestronglyMeasurable ?_
     fun_prop
-  let C := tailSeriesConst * Real.exp ((‖z‖ + 10) ^ 2 / (8 * Real.pi))
+  let C := tailSeriesConst * exp ((‖z‖ + 10) ^ 2 / (8 * Real.pi))
   refine Integrable.mono' ((integrableOn_exp_neg_Ioi 0).const_mul C) hmeas ?_
   filter_upwards [ae_restrict_mem measurableSet_Ioi] with u hu
   have hu0 : 0 ≤ u := le_of_lt hu
-  have hcos : ‖Complex.cos (z * (u : ℂ))‖ ≤ Real.exp (‖z‖ * u) := by
+  have hcos : ‖Complex.cos (z * (u : ℂ))‖ ≤ exp (‖z‖ * u) := by
     have hnorm : ‖z * (u : ℂ)‖ = ‖z‖ * u := by
-      rw [norm_mul, Complex.norm_real, Real.norm_of_nonneg hu0]
+      rw [norm_mul, norm_real, norm_of_nonneg hu0]
     have h := norm_cos_le_exp (z * (u : ℂ))
     rwa [hnorm] at h
   have hg := (bound_nonneg_u hu0).1
   have hsup := super_exp_le_exp_neg ‖z‖ hu0
   have htc : 0 ≤ tailSeriesConst := tailSeriesConst_nonneg
-  rw [norm_mul, Complex.norm_real]
+  rw [norm_mul, norm_real]
   calc
     ‖gFun u‖ * ‖Complex.cos (z * (u : ℂ))‖
-      ≤ (tailSeriesConst * Real.exp (9 * u - (Real.pi / 2) * Real.exp (4 * u))) *
-          Real.exp (‖z‖ * u) := mul_le_mul hg hcos (norm_nonneg _) (by positivity)
+      ≤ (tailSeriesConst * exp (9 * u - (Real.pi / 2) * exp (4 * u))) *
+          exp (‖z‖ * u) := mul_le_mul hg hcos (norm_nonneg _) (by positivity)
     _ = tailSeriesConst *
-          (Real.exp (9 * u - (Real.pi / 2) * Real.exp (4 * u)) * Real.exp (‖z‖ * u)) := by ring
+          (exp (9 * u - (Real.pi / 2) * exp (4 * u)) * exp (‖z‖ * u)) := by ring
     _ ≤ tailSeriesConst *
-          (Real.exp ((‖z‖ + 10) ^ 2 / (8 * Real.pi)) * Real.exp (-u)) :=
+          (exp ((‖z‖ + 10) ^ 2 / (8 * Real.pi)) * exp (-u)) :=
         mul_le_mul_of_nonneg_left hsup htc
-    _ = C * Real.exp (-u) := by dsimp [C]; ring
+    _ = C * exp (-u) := by dsimp [C]; ring
 
 private lemma integrableOn_gFun_exp (w : ℂ) :
     IntegrableOn (fun u : ℝ => (gFun u : ℂ) * Complex.exp (w * u)) (Ioi 0) := by
@@ -599,30 +600,30 @@ private lemma integrableOn_gFun_exp (w : ℂ) :
       (fun u : ℝ => (gFun u : ℂ) * Complex.exp (w * u)) (volume.restrict (Ioi 0)) := by
     refine Continuous.aestronglyMeasurable ?_
     fun_prop
-  let C := tailSeriesConst * Real.exp ((‖w‖ + 10) ^ 2 / (8 * Real.pi))
+  let C := tailSeriesConst * exp ((‖w‖ + 10) ^ 2 / (8 * Real.pi))
   refine Integrable.mono' ((integrableOn_exp_neg_Ioi 0).const_mul C) hmeas ?_
   filter_upwards [ae_restrict_mem measurableSet_Ioi] with u hu
   have hu0 : 0 ≤ u := le_of_lt hu
-  have hexp_le : ‖Complex.exp (w * (u : ℂ))‖ ≤ Real.exp (‖w‖ * u) := by
-    rw [Complex.norm_exp]
-    apply Real.exp_le_exp.mpr
+  have hexp_le : ‖Complex.exp (w * (u : ℂ))‖ ≤ exp (‖w‖ * u) := by
+    rw [norm_exp]
+    apply exp_le_exp.mpr
     calc
-      (w * (u : ℂ)).re ≤ ‖w * (u : ℂ)‖ := Complex.re_le_norm _
-      _ = ‖w‖ * u := by rw [norm_mul, Complex.norm_real, Real.norm_of_nonneg hu0]
+      (w * (u : ℂ)).re ≤ ‖w * (u : ℂ)‖ := re_le_norm _
+      _ = ‖w‖ * u := by rw [norm_mul, norm_real, norm_of_nonneg hu0]
   have hg := (bound_nonneg_u hu0).1
   have hsup := super_exp_le_exp_neg ‖w‖ hu0
   have htc : 0 ≤ tailSeriesConst := tailSeriesConst_nonneg
-  rw [norm_mul, Complex.norm_real]
+  rw [norm_mul, norm_real]
   calc
     ‖gFun u‖ * ‖Complex.exp (w * (u : ℂ))‖
-      ≤ (tailSeriesConst * Real.exp (9 * u - (Real.pi / 2) * Real.exp (4 * u))) *
-          Real.exp (‖w‖ * u) := mul_le_mul hg hexp_le (norm_nonneg _) (by positivity)
+      ≤ (tailSeriesConst * exp (9 * u - (Real.pi / 2) * exp (4 * u))) *
+          exp (‖w‖ * u) := mul_le_mul hg hexp_le (norm_nonneg _) (by positivity)
     _ = tailSeriesConst *
-          (Real.exp (9 * u - (Real.pi / 2) * Real.exp (4 * u)) * Real.exp (‖w‖ * u)) := by ring
+          (exp (9 * u - (Real.pi / 2) * exp (4 * u)) * exp (‖w‖ * u)) := by ring
     _ ≤ tailSeriesConst *
-          (Real.exp ((‖w‖ + 10) ^ 2 / (8 * Real.pi)) * Real.exp (-u)) :=
+          (exp ((‖w‖ + 10) ^ 2 / (8 * Real.pi)) * exp (-u)) :=
         mul_le_mul_of_nonneg_left hsup htc
-    _ = C * Real.exp (-u) := by dsimp [C]; ring
+    _ = C * exp (-u) := by dsimp [C]; ring
 
 private lemma integrableOn_phiFun_cos (z : ℂ) :
     IntegrableOn (fun u : ℝ => (phiFun u : ℂ) * Complex.cos (z * u)) (Ioi 0) := by
@@ -631,84 +632,84 @@ private lemma integrableOn_phiFun_cos (z : ℂ) :
       (fun u : ℝ => (phiFun u : ℂ) * Complex.cos (z * u)) (volume.restrict (Ioi 0)) := by
     refine Continuous.aestronglyMeasurable ?_
     fun_prop
-  let C := tailSeriesConst * Real.exp ((‖z‖ + 10) ^ 2 / (8 * Real.pi))
+  let C := tailSeriesConst * exp ((‖z‖ + 10) ^ 2 / (8 * Real.pi))
   refine Integrable.mono' ((integrableOn_exp_neg_Ioi 0).const_mul C) hmeas ?_
   filter_upwards [ae_restrict_mem measurableSet_Ioi] with u hu
   have hu0 : 0 ≤ u := le_of_lt hu
-  have hcos : ‖Complex.cos (z * (u : ℂ))‖ ≤ Real.exp (‖z‖ * u) := by
+  have hcos : ‖Complex.cos (z * (u : ℂ))‖ ≤ exp (‖z‖ * u) := by
     have hnorm : ‖z * (u : ℂ)‖ = ‖z‖ * u := by
-      rw [norm_mul, Complex.norm_real, Real.norm_of_nonneg hu0]
+      rw [norm_mul, norm_real, norm_of_nonneg hu0]
     have h := norm_cos_le_exp (z * (u : ℂ))
     rwa [hnorm] at h
   have hp := (bound_nonneg_u hu0).2.2
   have hsup := super_exp_le_exp_neg ‖z‖ hu0
   have htc : 0 ≤ tailSeriesConst := tailSeriesConst_nonneg
-  rw [norm_mul, Complex.norm_real]
+  rw [norm_mul, norm_real]
   calc
     ‖phiFun u‖ * ‖Complex.cos (z * (u : ℂ))‖
-      ≤ (tailSeriesConst * Real.exp (9 * u - (Real.pi / 2) * Real.exp (4 * u))) *
-          Real.exp (‖z‖ * u) := mul_le_mul hp hcos (norm_nonneg _) (by positivity)
+      ≤ (tailSeriesConst * exp (9 * u - (Real.pi / 2) * exp (4 * u))) *
+          exp (‖z‖ * u) := mul_le_mul hp hcos (norm_nonneg _) (by positivity)
     _ = tailSeriesConst *
-          (Real.exp (9 * u - (Real.pi / 2) * Real.exp (4 * u)) * Real.exp (‖z‖ * u)) := by ring
+          (exp (9 * u - (Real.pi / 2) * exp (4 * u)) * exp (‖z‖ * u)) := by ring
     _ ≤ tailSeriesConst *
-          (Real.exp ((‖z‖ + 10) ^ 2 / (8 * Real.pi)) * Real.exp (-u)) :=
+          (exp ((‖z‖ + 10) ^ 2 / (8 * Real.pi)) * exp (-u)) :=
         mul_le_mul_of_nonneg_left hsup htc
-    _ = C * Real.exp (-u) := by dsimp [C]; ring
+    _ = C * exp (-u) := by dsimp [C]; ring
 
 private lemma tendsto_antideriv_atTop (z : ℂ) :
     Tendsto (fun u : ℝ => (gFun1 u : ℂ) * Complex.cos (z * u) +
       z * (gFun u : ℂ) * Complex.sin (z * u)) atTop (𝓝 0) := by
-  let C := (1 + ‖z‖) * tailSeriesConst * Real.exp ((‖z‖ + 10) ^ 2 / (8 * Real.pi))
-  refine squeeze_zero_norm' (a := fun u : ℝ => C * Real.exp (-u)) ?_ ?_
+  let C := (1 + ‖z‖) * tailSeriesConst * exp ((‖z‖ + 10) ^ 2 / (8 * Real.pi))
+  refine squeeze_zero_norm' (a := fun u : ℝ => C * exp (-u)) ?_ ?_
   · filter_upwards [eventually_ge_atTop (0 : ℝ)] with u hu0
-    have hcos : ‖Complex.cos (z * (u : ℂ))‖ ≤ Real.exp (‖z‖ * u) := by
+    have hcos : ‖Complex.cos (z * (u : ℂ))‖ ≤ exp (‖z‖ * u) := by
       have hnorm : ‖z * (u : ℂ)‖ = ‖z‖ * u := by
-        rw [norm_mul, Complex.norm_real, Real.norm_of_nonneg hu0]
+        rw [norm_mul, norm_real, norm_of_nonneg hu0]
       have h := norm_cos_le_exp (z * (u : ℂ))
       rwa [hnorm] at h
-    have hsin : ‖Complex.sin (z * (u : ℂ))‖ ≤ Real.exp (‖z‖ * u) := by
+    have hsin : ‖Complex.sin (z * (u : ℂ))‖ ≤ exp (‖z‖ * u) := by
       have hnorm : ‖z * (u : ℂ)‖ = ‖z‖ * u := by
-        rw [norm_mul, Complex.norm_real, Real.norm_of_nonneg hu0]
+        rw [norm_mul, norm_real, norm_of_nonneg hu0]
       have h := norm_sin_le_exp (z * (u : ℂ))
       rwa [hnorm] at h
     obtain ⟨hg, hg1, _⟩ := bound_nonneg_u hu0
     have hsup := super_exp_le_exp_neg ‖z‖ hu0
     have htc : 0 ≤ tailSeriesConst := tailSeriesConst_nonneg
     have h1 : ‖(gFun1 u : ℂ) * Complex.cos (z * (u : ℂ))‖ ≤
-        tailSeriesConst * Real.exp ((‖z‖ + 10) ^ 2 / (8 * Real.pi)) * Real.exp (-u) := by
-      rw [norm_mul, Complex.norm_real]
+        tailSeriesConst * exp ((‖z‖ + 10) ^ 2 / (8 * Real.pi)) * exp (-u) := by
+      rw [norm_mul, norm_real]
       calc
         ‖gFun1 u‖ * ‖Complex.cos (z * (u : ℂ))‖
-          ≤ (tailSeriesConst * Real.exp (9 * u - (Real.pi / 2) * Real.exp (4 * u))) *
-              Real.exp (‖z‖ * u) := mul_le_mul hg1 hcos (norm_nonneg _) (by positivity)
+          ≤ (tailSeriesConst * exp (9 * u - (Real.pi / 2) * exp (4 * u))) *
+              exp (‖z‖ * u) := mul_le_mul hg1 hcos (norm_nonneg _) (by positivity)
         _ = tailSeriesConst *
-              (Real.exp (9 * u - (Real.pi / 2) * Real.exp (4 * u)) * Real.exp (‖z‖ * u)) := by ring
+              (exp (9 * u - (Real.pi / 2) * exp (4 * u)) * exp (‖z‖ * u)) := by ring
         _ ≤ tailSeriesConst *
-              (Real.exp ((‖z‖ + 10) ^ 2 / (8 * Real.pi)) * Real.exp (-u)) :=
+              (exp ((‖z‖ + 10) ^ 2 / (8 * Real.pi)) * exp (-u)) :=
             mul_le_mul_of_nonneg_left hsup htc
         _ = _ := by ring
     have h2 : ‖z * (gFun u : ℂ) * Complex.sin (z * (u : ℂ))‖ ≤
-        ‖z‖ * (tailSeriesConst * Real.exp ((‖z‖ + 10) ^ 2 / (8 * Real.pi)) * Real.exp (-u)) := by
-      rw [norm_mul, norm_mul, Complex.norm_real, mul_assoc]
+        ‖z‖ * (tailSeriesConst * exp ((‖z‖ + 10) ^ 2 / (8 * Real.pi)) * exp (-u)) := by
+      rw [norm_mul, norm_mul, norm_real, mul_assoc]
       refine mul_le_mul_of_nonneg_left ?_ (norm_nonneg z)
       calc
         ‖gFun u‖ * ‖Complex.sin (z * (u : ℂ))‖
-          ≤ (tailSeriesConst * Real.exp (9 * u - (Real.pi / 2) * Real.exp (4 * u))) *
-              Real.exp (‖z‖ * u) := mul_le_mul hg hsin (norm_nonneg _) (by positivity)
+          ≤ (tailSeriesConst * exp (9 * u - (Real.pi / 2) * exp (4 * u))) *
+              exp (‖z‖ * u) := mul_le_mul hg hsin (norm_nonneg _) (by positivity)
         _ = tailSeriesConst *
-              (Real.exp (9 * u - (Real.pi / 2) * Real.exp (4 * u)) * Real.exp (‖z‖ * u)) := by ring
+              (exp (9 * u - (Real.pi / 2) * exp (4 * u)) * exp (‖z‖ * u)) := by ring
         _ ≤ tailSeriesConst *
-              (Real.exp ((‖z‖ + 10) ^ 2 / (8 * Real.pi)) * Real.exp (-u)) :=
+              (exp ((‖z‖ + 10) ^ 2 / (8 * Real.pi)) * exp (-u)) :=
             mul_le_mul_of_nonneg_left hsup htc
         _ = _ := by ring
     calc
       ‖(gFun1 u : ℂ) * Complex.cos (z * (u : ℂ)) + z * (gFun u : ℂ) * Complex.sin (z * (u : ℂ))‖
         ≤ ‖(gFun1 u : ℂ) * Complex.cos (z * (u : ℂ))‖ +
             ‖z * (gFun u : ℂ) * Complex.sin (z * (u : ℂ))‖ := norm_add_le _ _
-      _ ≤ tailSeriesConst * Real.exp ((‖z‖ + 10) ^ 2 / (8 * Real.pi)) * Real.exp (-u) +
-            ‖z‖ * (tailSeriesConst * Real.exp ((‖z‖ + 10) ^ 2 / (8 * Real.pi)) * Real.exp (-u)) :=
+      _ ≤ tailSeriesConst * exp ((‖z‖ + 10) ^ 2 / (8 * Real.pi)) * exp (-u) +
+            ‖z‖ * (tailSeriesConst * exp ((‖z‖ + 10) ^ 2 / (8 * Real.pi)) * exp (-u)) :=
           add_le_add h1 h2
-      _ = C * Real.exp (-u) := by dsimp [C]; ring
+      _ = C * exp (-u) := by dsimp [C]; ring
   · simpa only [mul_zero] using Real.tendsto_exp_neg_atTop_nhds_zero.const_mul C
 
 -- ============================================================================
@@ -716,9 +717,9 @@ private lemma tendsto_antideriv_atTop (z : ℂ) :
 -- ============================================================================
 
 private lemma ofReal_exp_cpow (y : ℝ) (w : ℂ) :
-    ((Real.exp y : ℝ) : ℂ) ^ w = Complex.exp ((y : ℂ) * w) := by
+    ((exp y : ℝ) : ℂ) ^ w = Complex.exp ((y : ℂ) * w) := by
   rw [Complex.cpow_def_of_ne_zero (Complex.ofReal_ne_zero.mpr (Real.exp_ne_zero y)),
-    ← Complex.ofReal_log (Real.exp_pos y).le, Real.log_exp]
+    ← Complex.ofReal_log (exp_pos y).le, Real.log_exp]
 
 private lemma completedRiemannZeta₀_eq_eight_integral_gFun (z : ℂ) :
     let s : ℂ := 1 / 2 + Complex.I * z / 2
@@ -732,17 +733,17 @@ private lemma completedRiemannZeta₀_eq_eight_integral_gFun (z : ℂ) :
   have hmellin_eq : mellin P.f_modif (s / 2) = ∫ x in Ioi (0 : ℝ), G x := rfl
   have hmellin_int : IntegrableOn G (Ioi (0 : ℝ)) :=
     (P.isStrongFEPair_toStrongFEPair.hasMellin (s / 2)).1
-  let φ : ℝ → ℝ := fun u => Real.exp (4 * u)
-  let φ' : ℝ → ℝ := fun u => 4 * Real.exp (4 * u)
+  let φ : ℝ → ℝ := fun u => exp (4 * u)
+  let φ' : ℝ → ℝ := fun u => 4 * exp (4 * u)
   have himg : φ '' univ = Ioi (0 : ℝ) := by
     ext x
     simp only [mem_image, mem_univ, true_and, mem_Ioi, φ]
     constructor
     · rintro ⟨u, rfl⟩
-      exact Real.exp_pos _
+      exact exp_pos _
     · intro hx
-      refine ⟨Real.log x / 4, ?_⟩
-      rw [show 4 * (Real.log x / 4) = Real.log x by ring, Real.exp_log hx]
+      refine ⟨log x / 4, ?_⟩
+      rw [show 4 * (log x / 4) = log x by ring, Real.exp_log hx]
   have hinj : InjOn φ univ := fun u₁ _ u₂ _ h => by
     have := Real.exp_injective h
     linarith
@@ -767,16 +768,16 @@ private lemma completedRiemannZeta₀_eq_eight_integral_gFun (z : ℂ) :
   have hH_pos : ∀ u ∈ Ioi (0 : ℝ),
       H u = 8 * ((gFun u : ℂ) * Complex.exp (z * Complex.I * u)) := by
     intro u (hu : 0 < u)
-    have he_gt1 : 1 < Real.exp (4 * u) := Real.one_lt_exp_iff.mpr (by linarith)
-    have hf_mod : P.f_modif (Real.exp (4 * u)) = 2 * (psi (Real.exp (4 * u)) : ℂ) := by
+    have he_gt1 : 1 < exp (4 * u) := Real.one_lt_exp_iff.mpr (by linarith)
+    have hf_mod : P.f_modif (exp (4 * u)) = 2 * (psi (exp (4 * u)) : ℂ) := by
       simp only [WeakFEPair.f_modif, Pi.add_apply, indicator_of_mem (mem_Ioi.mpr he_gt1),
         indicator_of_notMem (notMem_Ioo_of_ge he_gt1.le), add_zero]
       dsimp [P, HurwitzZeta.hurwitzEvenFEPair]
-      rw [if_pos rfl, evenKernel_zero_eq_two_psi_add_one (Real.exp_pos (4 * u))]
+      rw [if_pos rfl, evenKernel_zero_eq_two_psi_add_one (exp_pos (4 * u))]
       push_cast
       ring
     dsimp only [H, G, φ, φ']
-    rw [abs_of_pos (by positivity : 0 < 4 * Real.exp (4 * u)), Complex.real_smul, smul_eq_mul,
+    rw [abs_of_pos (by positivity : 0 < 4 * exp (4 * u)), real_smul, smul_eq_mul,
       hf_mod, ofReal_exp_cpow, gFun_eq_exp_mul_psi u]
     push_cast
     have hexp_comb : Complex.exp (4 * (u : ℂ)) * Complex.exp (4 * (u : ℂ) * (s / 2 - 1)) =
@@ -787,35 +788,35 @@ private lemma completedRiemannZeta₀_eq_eight_integral_gFun (z : ℂ) :
       ring
     calc
       4 * Complex.exp (4 * (u : ℂ)) *
-          (Complex.exp (4 * (u : ℂ) * (s / 2 - 1)) * (2 * (psi (Real.exp (4 * u)) : ℂ)))
+          (Complex.exp (4 * (u : ℂ) * (s / 2 - 1)) * (2 * (psi (exp (4 * u)) : ℂ)))
         = 8 * ((Complex.exp (4 * (u : ℂ)) * Complex.exp (4 * (u : ℂ) * (s / 2 - 1))) *
-            (psi (Real.exp (4 * u)) : ℂ)) := by ring
+            (psi (exp (4 * u)) : ℂ)) := by ring
       _ = 8 * ((Complex.exp (u : ℂ) * Complex.exp (z * Complex.I * (u : ℂ))) *
-            (psi (Real.exp (4 * u)) : ℂ)) := by rw [hexp_comb]
-      _ = 8 * (Complex.exp (u : ℂ) * (psi (Real.exp (4 * u)) : ℂ) *
+            (psi (exp (4 * u)) : ℂ)) := by rw [hexp_comb]
+      _ = 8 * (Complex.exp (u : ℂ) * (psi (exp (4 * u)) : ℂ) *
             Complex.exp (z * Complex.I * (u : ℂ))) := by ring
   have hH_neg : ∀ u ∈ Ioi (0 : ℝ),
       H (-u) = 8 * ((gFun u : ℂ) * Complex.exp (-(z * Complex.I) * u)) := by
     intro u (hu : 0 < u)
-    have he_lt1 : Real.exp (4 * (-u)) < 1 := Real.exp_lt_one_iff.mpr (by linarith)
-    have he_pos : 0 < Real.exp (4 * (-u)) := Real.exp_pos _
-    have hinv_eq : 1 / Real.exp (4 * (-u)) = Real.exp (4 * u) := by
-      rw [one_div, ← Real.exp_neg]
+    have he_lt1 : exp (4 * (-u)) < 1 := Real.exp_lt_one_iff.mpr (by linarith)
+    have he_pos : 0 < exp (4 * (-u)) := exp_pos _
+    have hinv_eq : 1 / exp (4 * (-u)) = exp (4 * u) := by
+      rw [one_div, ← exp_neg]
       congr 1
       ring
-    have hrpow_neg : (Real.exp (4 * (-u))) ^ (-(1 / 2 : ℝ)) = Real.exp (2 * u) := by
-      rw [← Real.exp_mul]
+    have hrpow_neg : (exp (4 * (-u))) ^ (-(1 / 2 : ℝ)) = exp (2 * u) := by
+      rw [← exp_mul]
       congr 1
       ring
-    have hrpow_pos : 1 / (Real.exp (4 * (-u))) ^ (1 / 2 : ℝ) = Real.exp (2 * u) := by
-      rw [← Real.exp_mul, one_div, ← Real.exp_neg]
+    have hrpow_pos : 1 / (exp (4 * (-u))) ^ (1 / 2 : ℝ) = exp (2 * u) := by
+      rw [← exp_mul, one_div, ← exp_neg]
       congr 1
       ring
-    have hfe := HurwitzZeta.evenKernel_functional_equation 0 (Real.exp (4 * (-u)))
-    rw [← congrFun HurwitzZeta.evenKernel_eq_cosKernel_of_zero (1 / Real.exp (4 * (-u))),
-      hinv_eq, hrpow_pos, evenKernel_zero_eq_two_psi_add_one (Real.exp_pos (4 * u))] at hfe
-    have hf_mod : P.f_modif (Real.exp (4 * (-u))) =
-        2 * (Real.exp (2 * u) : ℂ) * (psi (Real.exp (4 * u)) : ℂ) := by
+    have hfe := HurwitzZeta.evenKernel_functional_equation 0 (exp (4 * (-u)))
+    rw [← congrFun HurwitzZeta.evenKernel_eq_cosKernel_of_zero (1 / exp (4 * (-u))),
+      hinv_eq, hrpow_pos, evenKernel_zero_eq_two_psi_add_one (exp_pos (4 * u))] at hfe
+    have hf_mod : P.f_modif (exp (4 * (-u))) =
+        2 * (exp (2 * u) : ℂ) * (psi (exp (4 * u)) : ℂ) := by
       simp only [WeakFEPair.f_modif, Pi.add_apply,
         indicator_of_notMem (notMem_Ioi.mpr he_lt1.le), zero_add,
         indicator_of_mem (mem_Ioo.mpr ⟨he_pos, he_lt1⟩)]
@@ -824,7 +825,7 @@ private lemma completedRiemannZeta₀_eq_eight_integral_gFun (z : ℂ) :
       push_cast
       ring
     dsimp only [H, G, φ, φ']
-    rw [abs_of_pos (by positivity : 0 < 4 * Real.exp (4 * (-u))), Complex.real_smul, smul_eq_mul,
+    rw [abs_of_pos (by positivity : 0 < 4 * exp (4 * (-u))), real_smul, smul_eq_mul,
       hf_mod, ofReal_exp_cpow, gFun_eq_exp_mul_psi u]
     push_cast
     have hexp_comb : Complex.exp (4 * -(u : ℂ)) * Complex.exp (4 * -(u : ℂ) * (s / 2 - 1)) *
@@ -837,12 +838,12 @@ private lemma completedRiemannZeta₀_eq_eight_integral_gFun (z : ℂ) :
     calc
       4 * Complex.exp (4 * -(u : ℂ)) *
           (Complex.exp (4 * -(u : ℂ) * (s / 2 - 1)) *
-            (2 * Complex.exp (2 * (u : ℂ)) * (psi (Real.exp (4 * u)) : ℂ)))
+            (2 * Complex.exp (2 * (u : ℂ)) * (psi (exp (4 * u)) : ℂ)))
         = 8 * ((Complex.exp (4 * -(u : ℂ)) * Complex.exp (4 * -(u : ℂ) * (s / 2 - 1)) *
-            Complex.exp (2 * (u : ℂ))) * (psi (Real.exp (4 * u)) : ℂ)) := by ring
+            Complex.exp (2 * (u : ℂ))) * (psi (exp (4 * u)) : ℂ)) := by ring
       _ = 8 * ((Complex.exp (u : ℂ) * Complex.exp (-(z * Complex.I) * (u : ℂ))) *
-            (psi (Real.exp (4 * u)) : ℂ)) := by rw [hexp_comb]
-      _ = 8 * (Complex.exp (u : ℂ) * (psi (Real.exp (4 * u)) : ℂ) *
+            (psi (exp (4 * u)) : ℂ)) := by rw [hexp_comb]
+      _ = 8 * (Complex.exp (u : ℂ) * (psi (exp (4 * u)) : ℂ) *
             Complex.exp (-(z * Complex.I) * (u : ℂ))) := by ring
   have hint_p : IntegrableOn
       (fun u : ℝ => (8 : ℂ) * ((gFun u : ℂ) * Complex.exp (z * Complex.I * u))) (Ioi 0) :=
@@ -899,7 +900,7 @@ private lemma hasDerivAt_antideriv (z : ℂ) (u : ℝ) :
   refine (hterm1.add hterm2).congr_deriv ?_
   have hsub : (gFun2 u : ℂ) = 8 * (phiFun u : ℂ) + (gFun u : ℂ) := by
     have h := gFun2_sub_gFun u
-    have hc : ((gFun2 u - gFun u : ℝ) : ℂ) = ((8 * phiFun u : ℝ) : ℂ) := congrArg Complex.ofReal h
+    have hc : ((gFun2 u - gFun u : ℝ) : ℂ) = ((8 * phiFun u : ℝ) : ℂ) := congrArg ofReal h
     push_cast at hc
     linear_combination hc
   rw [hsub]
@@ -908,12 +909,12 @@ private lemma hasDerivAt_antideriv (z : ℂ) (u : ℝ) :
 theorem prove_H3 : OMA.R_wp_find_the_value_of_the_de_bruijn_newman_constant_R1.H3 := by
   refine ⟨(1 / 8 : ℂ), by norm_num, fun z => ?_⟩
   have h_integrand : ∀ u ∈ Ioi (0 : ℝ),
-      (((Real.exp (0 * u ^ 2) : ℝ) : ℂ) * ((phiFun u : ℝ) : ℂ)) * Complex.cos (z * u) =
+      (((exp (0 * u ^ 2) : ℝ) : ℂ) * ((phiFun u : ℝ) : ℂ)) * Complex.cos (z * u) =
         (phiFun u : ℂ) * Complex.cos (z * u) := by
     intro u _
-    rw [zero_mul, Real.exp_zero, Complex.ofReal_one, one_mul]
+    rw [zero_mul, exp_zero, Complex.ofReal_one, one_mul]
   change (∫ u in Ioi (0 : ℝ),
-      (((Real.exp (0 * u ^ 2) : ℝ) : ℂ) * ((phiFun u : ℝ) : ℂ)) * Complex.cos (z * u)) = _
+      (((exp (0 * u ^ 2) : ℝ) : ℂ) * ((phiFun u : ℝ) : ℂ)) * Complex.cos (z * u)) = _
   rw [setIntegral_congr_fun measurableSet_Ioi h_integrand]
   have hint_phi := integrableOn_phiFun_cos z
   have hint_g := integrableOn_gFun_cos z
@@ -941,7 +942,7 @@ theorem prove_H3 : OMA.R_wp_find_the_value_of_the_de_bruijn_newman_constant_R1.H
     ((1 / 2 + Complex.I * z / 2) * ((1 / 2 + Complex.I * z / 2) - 1) * (8 * I_g) + 1))
   have hs_sq : (1 / 2 + Complex.I * z / 2) * ((1 / 2 + Complex.I * z / 2) - 1) =
       -(1 + z ^ 2) / 4 := by
-    linear_combination (z ^ 2 / 4) * Complex.I_sq
+    linear_combination (z ^ 2 / 4) * I_sq
   rw [hs_sq]
   linear_combination (1 / 8 : ℂ) * hftc
 

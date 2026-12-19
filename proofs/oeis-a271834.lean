@@ -1,5 +1,9 @@
 import OMAStatements.S_oeis_a271834
 import Mathlib
+open Function (comp)
+open Nat (cast_nonneg centralBinom)
+open ArithmeticFunction (abs_moebius_le_one moebius)
+open Real
 
 /-!
 Proof for A271834 (Sykora's average ratio). The limit is 1 - 6/π^2.
@@ -105,9 +109,9 @@ theorem equidist (n d : ℕ) (hd : 0 < d) :
     intro m
     obtain ⟨q, h1, h2, h3⟩ := prefix_w d hd m
     rw [h3, abs_le]
-    have h1' : (m : ℝ) ≤ q * d := by exact_mod_cast h1
-    have h2' : (q * d : ℝ) < m + d := by exact_mod_cast h2
-    constructor <;> linarith [(Nat.cast_nonneg d : (0 : ℝ) ≤ d)]
+    have h1' : (m : ℝ) ≤ q * d := mod_cast h1
+    have h2' : (q * d : ℝ) < m + d := mod_cast h2
+    constructor <;> linarith [(cast_nonneg d : (0 : ℝ) ≤ d)]
   have key := abel_bound (fun j => if d ∣ j then (d : ℝ) - 1 else -1)
     (fun j => (n.choose j : ℝ)) d hP (n + 1)
   have htv := tv_choose n (n + 1)
@@ -123,23 +127,23 @@ theorem equidist (n d : ℕ) (hd : 0 < d) :
   rw [if_neg hne, h0] at htv
   simp only [h0, mul_zero, sub_zero] at key
   rw [hsum] at key
-  have hd0 : (0 : ℝ) ≤ d := Nat.cast_nonneg d
+  have hd0 : (0 : ℝ) ≤ d := cast_nonneg d
   calc _ ≤ (d : ℝ) * ∑ j ∈ range (n + 1), |(n.choose (j + 1) : ℝ) - n.choose j| := key
     _ ≤ (d : ℝ) * (2 * (n.choose (n / 2) : ℝ) - 0) := mul_le_mul_of_nonneg_left htv hd0
     _ = 2 * d * n.choose (n / 2) := by ring
 
-theorem cb_bound (m : ℕ) : (2 * m + 1) * (Nat.centralBinom m) ^ 2 ≤ 16 ^ m := by
+theorem cb_bound (m : ℕ) : (2 * m + 1) * (centralBinom m) ^ 2 ≤ 16 ^ m := by
   induction m with
   | zero => simp
   | succ m ih =>
     have h := Nat.succ_mul_centralBinom_succ m
     have h8 : 4 * (2 * m + 3) * (2 * m + 1) ≤ (m + 1) ^ 2 * 16 := by nlinarith
-    have h9 : (m + 1) ^ 2 * ((2 * (m + 1) + 1) * (Nat.centralBinom (m + 1)) ^ 2)
+    have h9 : (m + 1) ^ 2 * ((2 * (m + 1) + 1) * (centralBinom (m + 1)) ^ 2)
         ≤ (m + 1) ^ 2 * 16 ^ (m + 1) := by
-      calc (m + 1) ^ 2 * ((2 * (m + 1) + 1) * (Nat.centralBinom (m + 1)) ^ 2)
-          = (2 * m + 3) * ((m + 1) * Nat.centralBinom (m + 1)) ^ 2 := by ring
-        _ = (2 * m + 3) * (2 * (2 * m + 1) * Nat.centralBinom m) ^ 2 := by rw [h]
-        _ = 4 * (2 * m + 3) * (2 * m + 1) * ((2 * m + 1) * (Nat.centralBinom m) ^ 2) := by ring
+      calc (m + 1) ^ 2 * ((2 * (m + 1) + 1) * (centralBinom (m + 1)) ^ 2)
+          = (2 * m + 3) * ((m + 1) * centralBinom (m + 1)) ^ 2 := by ring
+        _ = (2 * m + 3) * (2 * (2 * m + 1) * centralBinom m) ^ 2 := by rw [h]
+        _ = 4 * (2 * m + 3) * (2 * m + 1) * ((2 * m + 1) * (centralBinom m) ^ 2) := by ring
         _ ≤ 4 * (2 * m + 3) * (2 * m + 1) * 16 ^ m := Nat.mul_le_mul_left _ ih
         _ ≤ (m + 1) ^ 2 * 16 * 16 ^ m := Nat.mul_le_mul_right _ h8
         _ = (m + 1) ^ 2 * 16 ^ (m + 1) := by ring
@@ -165,17 +169,17 @@ theorem mid_bound (n : ℕ) : (n + 1) * (n.choose (n / 2)) ^ 2 ≤ 4 ^ n := by
     nlinarith
 
 theorem mid_real (n : ℕ) (hn : 1 ≤ n) :
-    (n.choose (n / 2) : ℝ) / 2 ^ n ≤ 1 / Real.sqrt n := by
+    (n.choose (n / 2) : ℝ) / 2 ^ n ≤ 1 / sqrt n := by
   have h := mid_bound n
   have hr : ((n : ℝ) + 1) * (n.choose (n / 2) : ℝ) ^ 2 ≤ ((2 : ℝ) ^ n) ^ 2 := by
     have : ((2 : ℝ) ^ n) ^ 2 = ((4 ^ n : ℕ) : ℝ) := by
       push_cast; rw [← pow_mul, mul_comm, pow_mul]; norm_num
     rw [this]; exact_mod_cast h
-  have hn' : (0 : ℝ) < n := by exact_mod_cast hn
-  have hs : 0 < Real.sqrt n := Real.sqrt_pos.2 hn'
-  have hss : Real.sqrt n ^ 2 = n := Real.sq_sqrt hn'.le
+  have hn' : (0 : ℝ) < n := mod_cast hn
+  have hs : 0 < sqrt n := sqrt_pos.2 hn'
+  have hss : sqrt n ^ 2 = n := sq_sqrt hn'.le
   rw [div_le_div_iff₀ (by positivity) hs, one_mul]
-  have hc : (0 : ℝ) ≤ n.choose (n / 2) := Nat.cast_nonneg _
+  have hc : (0 : ℝ) ≤ n.choose (n / 2) := cast_nonneg _
   refine le_of_sq_le_sq ?_ (by positivity)
   rw [mul_pow, hss]
   nlinarith [sq_nonneg (n.choose (n / 2) : ℝ)]
@@ -199,16 +203,16 @@ theorem a_split (n : ℕ) : a n = 2 ^ n - SS n - EE n := by
   · rw [if_neg h, if_neg h, zero_add]
 
 theorem moebius_sum (k : ℕ) :
-    ∑ d ∈ k.divisors, ArithmeticFunction.moebius d = if k = 1 then 1 else 0 := by
+    ∑ d ∈ k.divisors, moebius d = if k = 1 then 1 else 0 := by
   rw [← ArithmeticFunction.coe_zeta_mul_apply, ArithmeticFunction.coe_zeta_mul_moebius,
     ArithmeticFunction.one_apply]
 
 theorem SS_eq (n : ℕ) (hn : 1 ≤ n) :
-    SS n = ∑ d ∈ n.divisors, ArithmeticFunction.moebius d *
+    SS n = ∑ d ∈ n.divisors, moebius d *
       ∑ m ∈ (range (n + 1)).filter (d ∣ ·), (n.choose m : ℤ) := by
   unfold SS
   have h1 : ∀ m ∈ range (n + 1), (if Nat.Coprime n m then (n.choose m : ℤ) else 0)
-      = ∑ d ∈ n.divisors, if d ∣ m then ArithmeticFunction.moebius d * (n.choose m : ℤ) else 0 := by
+      = ∑ d ∈ n.divisors, if d ∣ m then moebius d * (n.choose m : ℤ) else 0 := by
     intro m _
     rw [← sum_filter, ← sum_mul]
     have h2 : n.divisors.filter (· ∣ m) = (n.gcd m).divisors := by
@@ -256,37 +260,37 @@ theorem r_split (n : ℕ) : r n = 1 - (SS n : ℝ) / 2 ^ n - (EE n : ℝ) / 2 ^ 
   field_simp
 
 theorem f1_bound (n : ℕ) (hn : 1 ≤ n) :
-    |(SS n : ℝ) / 2 ^ n - ∑ d ∈ n.divisors, (ArithmeticFunction.moebius d : ℝ) / d|
-      ≤ ∑ _d ∈ n.divisors, 2 / Real.sqrt n := by
+    |(SS n : ℝ) / 2 ^ n - ∑ d ∈ n.divisors, (moebius d : ℝ) / d|
+      ≤ ∑ _d ∈ n.divisors, 2 / sqrt n := by
   rw [SS_eq n hn]
   push_cast
   rw [sum_div, ← sum_sub_distrib]
   refine (abs_sum_le_sum_abs _ _).trans (sum_le_sum fun d hd => ?_)
   have hd0 : 0 < d := Nat.pos_of_mem_divisors hd
-  have hdr : (0 : ℝ) < d := by exact_mod_cast hd0
+  have hdr : (0 : ℝ) < d := mod_cast hd0
   have he := equidist n d hd0
   have hm := mid_real n hn
-  have hmu : |(ArithmeticFunction.moebius d : ℝ)| ≤ 1 := by
-    exact_mod_cast ArithmeticFunction.abs_moebius_le_one
+  have hmu : |(moebius d : ℝ)| ≤ 1 := by
+    exact_mod_cast abs_moebius_le_one
   have h2 : (0 : ℝ) < 2 ^ n := by positivity
-  have e : (ArithmeticFunction.moebius d : ℝ) *
+  have e : (moebius d : ℝ) *
         (∑ m ∈ (range (n + 1)).filter (d ∣ ·), (n.choose m : ℝ)) / 2 ^ n
-        - (ArithmeticFunction.moebius d : ℝ) / d
-      = (ArithmeticFunction.moebius d : ℝ) *
+        - (moebius d : ℝ) / d
+      = (moebius d : ℝ) *
         (((d : ℝ) * ∑ m ∈ (range (n + 1)).filter (d ∣ ·), (n.choose m : ℝ) - 2 ^ n)
           / (d * 2 ^ n)) := by
     field_simp
   rw [e, abs_mul, abs_div, abs_of_pos (by positivity : (0 : ℝ) < d * 2 ^ n)]
   have h3 : |(d : ℝ) * ∑ m ∈ (range (n + 1)).filter (d ∣ ·), (n.choose m : ℝ) - 2 ^ n|
-      / (d * 2 ^ n) ≤ 2 / Real.sqrt n := by
+      / (d * 2 ^ n) ≤ 2 / sqrt n := by
     calc _ ≤ (2 * (d : ℝ) * (n.choose (n / 2) : ℝ)) / ((d : ℝ) * 2 ^ n) :=
           div_le_div_of_nonneg_right he (by positivity)
       _ = 2 * ((n.choose (n / 2) : ℝ) / 2 ^ n) := by field_simp
-      _ ≤ 2 * (1 / Real.sqrt n) := by linarith
-      _ = 2 / Real.sqrt n := by ring
-  calc _ ≤ 1 * (2 / Real.sqrt n) :=
+      _ ≤ 2 * (1 / sqrt n) := by linarith
+      _ = 2 / sqrt n := by ring
+  calc _ ≤ 1 * (2 / sqrt n) :=
         mul_le_mul hmu h3 (by positivity) zero_le_one
-    _ = 2 / Real.sqrt n := one_mul _
+    _ = 2 / sqrt n := one_mul _
 
 
 theorem sum_divisors_swap (N : ℕ) (F : ℕ → ℕ → ℝ) :
@@ -326,88 +330,88 @@ theorem sum_divisors_swap (N : ℕ) (F : ℕ → ℕ → ℝ) :
       exact ⟨⟨Nat.mul_pos hd0 h1, by rw [mul_comm]; exact h4⟩, dvd_mul_right _ _⟩
   rw [h3, sum_image (fun x _ y _ h => Nat.eq_of_mul_eq_mul_left hd0 h)]
 
-theorem sum_inv_sqrt (M : ℕ) : ∑ k ∈ Icc 1 M, 1 / Real.sqrt k ≤ 2 * Real.sqrt M := by
+theorem sum_inv_sqrt (M : ℕ) : ∑ k ∈ Icc 1 M, 1 / sqrt k ≤ 2 * sqrt M := by
   induction M with
   | zero => simp
   | succ M ih =>
     rw [sum_Icc_succ_top (by omega)]
-    have hs : Real.sqrt M ^ 2 = M := Real.sq_sqrt (Nat.cast_nonneg M)
-    have ht : Real.sqrt ((M + 1 : ℕ) : ℝ) ^ 2 = (M : ℝ) + 1 := by
-      rw [Real.sq_sqrt (Nat.cast_nonneg _)]; push_cast; ring
-    have htp : 0 < Real.sqrt ((M + 1 : ℕ) : ℝ) := Real.sqrt_pos.2 (by positivity)
-    have h1 : 1 / Real.sqrt ((M + 1 : ℕ) : ℝ)
-        ≤ 2 * Real.sqrt ((M + 1 : ℕ) : ℝ) - 2 * Real.sqrt M := by
+    have hs : sqrt M ^ 2 = M := sq_sqrt (cast_nonneg M)
+    have ht : sqrt ((M + 1 : ℕ) : ℝ) ^ 2 = (M : ℝ) + 1 := by
+      rw [sq_sqrt (cast_nonneg _)]; push_cast; ring
+    have htp : 0 < sqrt ((M + 1 : ℕ) : ℝ) := sqrt_pos.2 (by positivity)
+    have h1 : 1 / sqrt ((M + 1 : ℕ) : ℝ)
+        ≤ 2 * sqrt ((M + 1 : ℕ) : ℝ) - 2 * sqrt M := by
       rw [div_le_iff₀ htp]
-      nlinarith [sq_nonneg (Real.sqrt ((M + 1 : ℕ) : ℝ) - Real.sqrt M)]
+      nlinarith [sq_nonneg (sqrt ((M + 1 : ℕ) : ℝ) - sqrt M)]
     linarith
 
 theorem tau_sum (N : ℕ) :
-    ∑ n ∈ Icc 1 N, ∑ _d ∈ n.divisors, 2 / Real.sqrt n
-      ≤ 4 * Real.sqrt N * ∑ d ∈ Icc 1 N, 1 / (d : ℝ) := by
-  rw [sum_divisors_swap N (fun n _ => 2 / Real.sqrt n), mul_sum]
+    ∑ n ∈ Icc 1 N, ∑ _d ∈ n.divisors, 2 / sqrt n
+      ≤ 4 * sqrt N * ∑ d ∈ Icc 1 N, 1 / (d : ℝ) := by
+  rw [sum_divisors_swap N (fun n _ => 2 / sqrt n), mul_sum]
   refine sum_le_sum fun d hd => ?_
   have hd0 : 0 < d := (mem_Icc.1 hd).1
-  have hdr : (0 : ℝ) < d := by exact_mod_cast hd0
-  have hsd : 0 < Real.sqrt d := Real.sqrt_pos.2 hdr
-  have hdd : Real.sqrt d * Real.sqrt d = d := Real.mul_self_sqrt hdr.le
-  have e : ∀ k ∈ Icc 1 (N / d), 2 / Real.sqrt ((d * k : ℕ) : ℝ)
-      = (2 / Real.sqrt d) * (1 / Real.sqrt k) := by
+  have hdr : (0 : ℝ) < d := mod_cast hd0
+  have hsd : 0 < sqrt d := sqrt_pos.2 hdr
+  have hdd : sqrt d * sqrt d = d := mul_self_sqrt hdr.le
+  have e : ∀ k ∈ Icc 1 (N / d), 2 / sqrt ((d * k : ℕ) : ℝ)
+      = (2 / sqrt d) * (1 / sqrt k) := by
     intro k _
-    rw [Nat.cast_mul, Real.sqrt_mul hdr.le]
+    rw [Nat.cast_mul, sqrt_mul hdr.le]
     ring
   rw [sum_congr rfl e, ← mul_sum]
   have h2 := sum_inv_sqrt (N / d)
-  have h3 : Real.sqrt ((N / d : ℕ) : ℝ) ≤ Real.sqrt N / Real.sqrt d := by
-    rw [← Real.sqrt_div (Nat.cast_nonneg N)]
-    exact Real.sqrt_le_sqrt Nat.cast_div_le
-  have h4 : (0 : ℝ) ≤ 2 / Real.sqrt d := by positivity
-  calc (2 / Real.sqrt d) * ∑ k ∈ Icc 1 (N / d), 1 / Real.sqrt k
-      ≤ (2 / Real.sqrt d) * (2 * (Real.sqrt N / Real.sqrt d)) :=
+  have h3 : sqrt ((N / d : ℕ) : ℝ) ≤ sqrt N / sqrt d := by
+    rw [← sqrt_div (cast_nonneg N)]
+    exact sqrt_le_sqrt Nat.cast_div_le
+  have h4 : (0 : ℝ) ≤ 2 / sqrt d := by positivity
+  calc (2 / sqrt d) * ∑ k ∈ Icc 1 (N / d), 1 / sqrt k
+      ≤ (2 / sqrt d) * (2 * (sqrt N / sqrt d)) :=
         mul_le_mul_of_nonneg_left (by linarith) h4
-    _ = 4 * Real.sqrt N * (1 / (Real.sqrt d * Real.sqrt d)) := by field_simp; ring
-    _ = 4 * Real.sqrt N * (1 / d) := by rw [hdd]
+    _ = 4 * sqrt N * (1 / (sqrt d * sqrt d)) := by field_simp; ring
+    _ = 4 * sqrt N * (1 / d) := by rw [hdd]
 
-theorem harm_le (N : ℕ) : ∑ d ∈ Icc 1 N, 1 / (d : ℝ) ≤ 1 + Real.log N := by
+theorem harm_le (N : ℕ) : ∑ d ∈ Icc 1 N, 1 / (d : ℝ) ≤ 1 + log N := by
   have h := harmonic_le_one_add_log N
   rw [harmonic_eq_sum_Icc] at h
   simpa [one_div] using h
 
 theorem log_sqrt_tendsto :
-    Tendsto (fun N : ℕ => (1 + Real.log N) / Real.sqrt N) atTop (𝓝 0) := by
-  have h1 : Tendsto (fun x : ℝ => Real.log x / x ^ (1 / 2 : ℝ)) atTop (𝓝 0) :=
+    Tendsto (fun N : ℕ => (1 + log N) / sqrt N) atTop (𝓝 0) := by
+  have h1 : Tendsto (fun x : ℝ => log x / x ^ (1 / 2 : ℝ)) atTop (𝓝 0) :=
     (isLittleO_log_rpow_atTop (by norm_num : (0 : ℝ) < 1 / 2)).tendsto_div_nhds_zero
   have h2 : Tendsto (fun x : ℝ => 1 / x ^ (1 / 2 : ℝ)) atTop (𝓝 0) :=
     tendsto_const_nhds.div_atTop (tendsto_rpow_atTop (by norm_num))
   have h3 := (h2.add h1).comp tendsto_natCast_atTop_atTop
   rw [add_zero] at h3
   refine h3.congr fun N => ?_
-  simp only [Function.comp, Real.sqrt_eq_rpow]
+  simp only [comp, sqrt_eq_rpow]
   ring
 
 theorem main_term_eq (N : ℕ) :
-    ∑ n ∈ Icc 1 N, ∑ d ∈ n.divisors, (ArithmeticFunction.moebius d : ℝ) / d
-      = ∑ d ∈ Icc 1 N, (ArithmeticFunction.moebius d : ℝ) / d * ((N / d : ℕ) : ℝ) := by
-  rw [sum_divisors_swap N (fun _ d => (ArithmeticFunction.moebius d : ℝ) / d)]
+    ∑ n ∈ Icc 1 N, ∑ d ∈ n.divisors, (moebius d : ℝ) / d
+      = ∑ d ∈ Icc 1 N, (moebius d : ℝ) / d * ((N / d : ℕ) : ℝ) := by
+  rw [sum_divisors_swap N (fun _ d => (moebius d : ℝ) / d)]
   refine sum_congr rfl fun d _ => ?_
   simp [mul_comm]
 
 theorem main_term_close (N : ℕ) (hN : 1 ≤ N) :
-    |(∑ d ∈ Icc 1 N, (ArithmeticFunction.moebius d : ℝ) / d * ((N / d : ℕ) : ℝ)) / N
-        - ∑ d ∈ Icc 1 N, (ArithmeticFunction.moebius d : ℝ) / (d : ℝ) ^ 2|
+    |(∑ d ∈ Icc 1 N, (moebius d : ℝ) / d * ((N / d : ℕ) : ℝ)) / N
+        - ∑ d ∈ Icc 1 N, (moebius d : ℝ) / (d : ℝ) ^ 2|
       ≤ (∑ d ∈ Icc 1 N, 1 / (d : ℝ)) / N := by
   rw [sum_div, ← sum_sub_distrib, sum_div]
   refine (abs_sum_le_sum_abs _ _).trans (sum_le_sum fun d hd => ?_)
   have hd0 : 0 < d := (mem_Icc.1 hd).1
-  have hdr : (0 : ℝ) < d := by exact_mod_cast hd0
-  have hNr : (0 : ℝ) < N := by exact_mod_cast hN
-  have hmu : |(ArithmeticFunction.moebius d : ℝ)| ≤ 1 := by
-    exact_mod_cast ArithmeticFunction.abs_moebius_le_one
+  have hdr : (0 : ℝ) < d := mod_cast hd0
+  have hNr : (0 : ℝ) < N := mod_cast hN
+  have hmu : |(moebius d : ℝ)| ≤ 1 := by
+    exact_mod_cast abs_moebius_le_one
   have h1 : (((N / d : ℕ) : ℝ)) * d ≤ N := by exact_mod_cast Nat.div_mul_le_self N d
   have h2 : (N : ℝ) < d * (((N / d : ℕ) : ℝ) + 1) := by
     exact_mod_cast Nat.lt_mul_div_succ N hd0
-  have e : (ArithmeticFunction.moebius d : ℝ) / d * ((N / d : ℕ) : ℝ) / N
-        - (ArithmeticFunction.moebius d : ℝ) / (d : ℝ) ^ 2
-      = (ArithmeticFunction.moebius d : ℝ) *
+  have e : (moebius d : ℝ) / d * ((N / d : ℕ) : ℝ) / N
+        - (moebius d : ℝ) / (d : ℝ) ^ 2
+      = (moebius d : ℝ) *
         ((((N / d : ℕ) : ℝ) * d - N) / (d ^ 2 * N)) := by
     field_simp
   rw [e, abs_mul, abs_div, abs_of_pos (by positivity : (0 : ℝ) < d ^ 2 * N)]
@@ -425,13 +429,13 @@ theorem sum_Icc_shift (f : ℕ → ℝ) (N : ℕ) :
   | succ N ih => rw [sum_Icc_succ_top (by omega), sum_range_succ, ih]
 
 theorem summable_mu :
-    Summable (fun k : ℕ => (ArithmeticFunction.moebius (k + 1) : ℝ) / ((k + 1 : ℕ) : ℝ) ^ 2) := by
+    Summable (fun k : ℕ => (moebius (k + 1) : ℝ) / ((k + 1 : ℕ) : ℝ) ^ 2) := by
   refine Summable.of_norm_bounded (g := fun k : ℕ => 1 / ((k + 1 : ℕ) : ℝ) ^ 2) ?_ ?_
-  · exact (summable_nat_add_iff 1).2 (Real.summable_one_div_nat_pow.2 one_lt_two)
+  · exact (summable_nat_add_iff 1).2 (summable_one_div_nat_pow.2 one_lt_two)
   · intro k
-    have hmu : |(ArithmeticFunction.moebius (k + 1) : ℝ)| ≤ 1 := by
-      exact_mod_cast ArithmeticFunction.abs_moebius_le_one
-    rw [Real.norm_eq_abs, abs_div, abs_of_pos (by positivity : (0 : ℝ) < ((k + 1 : ℕ) : ℝ) ^ 2)]
+    have hmu : |(moebius (k + 1) : ℝ)| ≤ 1 := by
+      exact_mod_cast abs_moebius_le_one
+    rw [norm_eq_abs, abs_div, abs_of_pos (by positivity : (0 : ℝ) < ((k + 1 : ℕ) : ℝ) ^ 2)]
     exact div_le_div_of_nonneg_right hmu (by positivity)
 
 theorem EE_tendsto : Tendsto (fun m : ℕ => (EE (m + 1) : ℝ) / 2 ^ (m + 1)) atTop (𝓝 0) := by
@@ -445,17 +449,17 @@ theorem EE_tendsto : Tendsto (fun m : ℕ => (EE (m + 1) : ℝ) / 2 ^ (m + 1)) a
   refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds (hh.comp hdiv)
     (fun m => ?_) (fun m => ?_)
   · have := EE_nonneg (m + 1)
-    have h0 : (0 : ℝ) ≤ EE (m + 1) := by exact_mod_cast this
+    have h0 : (0 : ℝ) ≤ EE (m + 1) := mod_cast this
     positivity
   · have h1 : (EE (m + 1) : ℝ) ≤ ((m + 1 : ℕ) + 1) * 2 ^ ((m + 1) / 2) := by
       exact_mod_cast EE_le (m + 1) (by omega)
-    simp only [Function.comp]
+    simp only [comp]
     set k := (m + 1) / 2 with hk
     have hk2 : 2 * k ≤ m + 1 := by omega
     have hk3 : m + 1 ≤ 2 * k + 1 := by omega
     have hp : (2 : ℝ) ^ k * 2 ^ k ≤ 2 ^ (m + 1) := by
       rw [← pow_add]; exact pow_le_pow_right₀ (by norm_num) (by omega)
-    have hk3' : ((m + 1 : ℕ) : ℝ) ≤ 2 * k + 1 := by exact_mod_cast hk3
+    have hk3' : ((m + 1 : ℕ) : ℝ) ≤ 2 * k + 1 := mod_cast hk3
     have h2k : (0 : ℝ) < 2 ^ k := by positivity
     have e : 2 * ((k : ℝ) ^ 1 / 2 ^ k) + 2 * ((1 / 2 : ℝ) ^ k) = (2 * k + 2) / 2 ^ k := by
       rw [one_div, inv_pow]; field_simp
@@ -468,14 +472,14 @@ theorem EE_tendsto : Tendsto (fun m : ℕ => (EE (m + 1) : ℝ) / 2 ^ (m + 1)) a
 
 
 theorem L_value :
-    ∑' k : ℕ, (ArithmeticFunction.moebius (k + 1) : ℝ) / ((k + 1 : ℕ) : ℝ) ^ 2
+    ∑' k : ℕ, (moebius (k + 1) : ℝ) / ((k + 1 : ℕ) : ℝ) ^ 2
       = 6 / Real.pi ^ 2 := by
   have h2 : 1 < (2 : ℂ).re := by simp
   have hz := ArithmeticFunction.LSeries_zeta_mul_Lseries_moebius h2
   rw [ArithmeticFunction.LSeries_zeta_eq_riemannZeta h2, riemannZeta_two] at hz
   have hsum := ArithmeticFunction.LSeriesSummable_moebius_iff.mpr h2
-  have hL : LSeries (fun n => ((ArithmeticFunction.moebius n : ℤ) : ℂ)) 2
-      = ((∑' k : ℕ, (ArithmeticFunction.moebius (k + 1) : ℝ) / ((k + 1 : ℕ) : ℝ) ^ 2 : ℝ)
+  have hL : LSeries (fun n => ((moebius n : ℤ) : ℂ)) 2
+      = ((∑' k : ℕ, (moebius (k + 1) : ℝ) / ((k + 1 : ℕ) : ℝ) ^ 2 : ℝ)
           : ℂ) := by
     unfold LSeries
     rw [Summable.tsum_eq_zero_add hsum, LSeries.term_zero, zero_add, Complex.ofReal_tsum]
@@ -484,8 +488,8 @@ theorem L_value :
     push_cast
     simp
   rw [hL] at hz
-  have hpi : (Real.pi : ℂ) ≠ 0 := by exact_mod_cast Real.pi_ne_zero
-  generalize (∑' k : ℕ, (ArithmeticFunction.moebius (k + 1) : ℝ) / ((k + 1 : ℕ) : ℝ) ^ 2) = T
+  have hpi : (Real.pi : ℂ) ≠ 0 := mod_cast pi_ne_zero
+  generalize (∑' k : ℕ, (moebius (k + 1) : ℝ) / ((k + 1 : ℕ) : ℝ) ^ 2) = T
     at hz ⊢
   have h3 : (T : ℂ) = ((6 / Real.pi ^ 2 : ℝ) : ℂ) := by
     push_cast
@@ -499,51 +503,51 @@ theorem aux_sqrt (s c n : ℝ) (hs : s * s = n) (hsp : 0 < s) :
 
 theorem final_tendsto :
     Tendsto (fun n : ℕ => (∑ m ∈ Icc 1 n, r m) / (n : ℝ)) atTop
-      (𝓝 (1 - ∑' k : ℕ, (ArithmeticFunction.moebius (k + 1) : ℝ) / ((k + 1 : ℕ) : ℝ) ^ 2)) := by
+      (𝓝 (1 - ∑' k : ℕ, (moebius (k + 1) : ℝ) / ((k + 1 : ℕ) : ℝ) ^ 2)) := by
   have hX : Tendsto (fun N : ℕ => (∑ m ∈ Icc 1 N, ((SS m : ℝ) / 2 ^ m
-      - ∑ d ∈ m.divisors, (ArithmeticFunction.moebius d : ℝ) / d)) / N) atTop (𝓝 0) := by
-    have hb : Tendsto (fun N : ℕ => 4 * ((1 + Real.log N) / Real.sqrt N)) atTop (𝓝 0) := by
+      - ∑ d ∈ m.divisors, (moebius d : ℝ) / d)) / N) atTop (𝓝 0) := by
+    have hb : Tendsto (fun N : ℕ => 4 * ((1 + log N) / sqrt N)) atTop (𝓝 0) := by
       simpa using log_sqrt_tendsto.const_mul 4
     refine squeeze_zero_norm (fun N => ?_) hb
-    rw [Real.norm_eq_abs, abs_div, Nat.abs_cast]
+    rw [norm_eq_abs, abs_div, Nat.abs_cast]
     rcases Nat.eq_zero_or_pos N with rfl | hN
     · simp
-    have hNr : (0 : ℝ) < N := by exact_mod_cast hN
+    have hNr : (0 : ℝ) < N := mod_cast hN
     have h1 : |∑ m ∈ Icc 1 N, ((SS m : ℝ) / 2 ^ m
-        - ∑ d ∈ m.divisors, (ArithmeticFunction.moebius d : ℝ) / d)|
-        ≤ 4 * Real.sqrt N * (1 + Real.log N) := by
+        - ∑ d ∈ m.divisors, (moebius d : ℝ) / d)|
+        ≤ 4 * sqrt N * (1 + log N) := by
       calc _ ≤ ∑ m ∈ Icc 1 N, |(SS m : ℝ) / 2 ^ m
-              - ∑ d ∈ m.divisors, (ArithmeticFunction.moebius d : ℝ) / d| :=
+              - ∑ d ∈ m.divisors, (moebius d : ℝ) / d| :=
             abs_sum_le_sum_abs _ _
-        _ ≤ ∑ m ∈ Icc 1 N, ∑ _d ∈ m.divisors, 2 / Real.sqrt m :=
+        _ ≤ ∑ m ∈ Icc 1 N, ∑ _d ∈ m.divisors, 2 / sqrt m :=
             sum_le_sum fun m hm => f1_bound m (mem_Icc.1 hm).1
-        _ ≤ 4 * Real.sqrt N * ∑ d ∈ Icc 1 N, 1 / (d : ℝ) := tau_sum N
-        _ ≤ 4 * Real.sqrt N * (1 + Real.log N) :=
+        _ ≤ 4 * sqrt N * ∑ d ∈ Icc 1 N, 1 / (d : ℝ) := tau_sum N
+        _ ≤ 4 * sqrt N * (1 + log N) :=
             mul_le_mul_of_nonneg_left (harm_le N) (by positivity)
-    have hs : Real.sqrt N * Real.sqrt N = N := Real.mul_self_sqrt hNr.le
-    have hsp : 0 < Real.sqrt N := Real.sqrt_pos.2 hNr
-    calc _ ≤ 4 * Real.sqrt N * (1 + Real.log N) / N := div_le_div_of_nonneg_right h1 hNr.le
-      _ = 4 * ((1 + Real.log N) / Real.sqrt N) := aux_sqrt _ _ _ hs hsp
+    have hs : sqrt N * sqrt N = N := mul_self_sqrt hNr.le
+    have hsp : 0 < sqrt N := sqrt_pos.2 hNr
+    calc _ ≤ 4 * sqrt N * (1 + log N) / N := div_le_div_of_nonneg_right h1 hNr.le
+      _ = 4 * ((1 + log N) / sqrt N) := aux_sqrt _ _ _ hs hsp
   have hY : Tendsto (fun N : ℕ =>
-      (∑ m ∈ Icc 1 N, ∑ d ∈ m.divisors, (ArithmeticFunction.moebius d : ℝ) / d) / N
-        - ∑ d ∈ Icc 1 N, (ArithmeticFunction.moebius d : ℝ) / (d : ℝ) ^ 2) atTop (𝓝 0) := by
+      (∑ m ∈ Icc 1 N, ∑ d ∈ m.divisors, (moebius d : ℝ) / d) / N
+        - ∑ d ∈ Icc 1 N, (moebius d : ℝ) / (d : ℝ) ^ 2) atTop (𝓝 0) := by
     refine squeeze_zero_norm (fun N => ?_) log_sqrt_tendsto
-    rw [Real.norm_eq_abs]
+    rw [norm_eq_abs]
     rcases Nat.eq_zero_or_pos N with rfl | hN
     · simp
-    have hNr : (0 : ℝ) < N := by exact_mod_cast hN
-    have hs : Real.sqrt N * Real.sqrt N = N := Real.mul_self_sqrt hNr.le
-    have hsp : 0 < Real.sqrt N := Real.sqrt_pos.2 hNr
-    have hs1 : 1 ≤ Real.sqrt N := Real.one_le_sqrt.2 (by exact_mod_cast hN)
-    have hlog : 0 ≤ Real.log N := Real.log_natCast_nonneg N
+    have hNr : (0 : ℝ) < N := mod_cast hN
+    have hs : sqrt N * sqrt N = N := mul_self_sqrt hNr.le
+    have hsp : 0 < sqrt N := sqrt_pos.2 hNr
+    have hs1 : 1 ≤ sqrt N := one_le_sqrt.2 (by exact_mod_cast hN)
+    have hlog : 0 ≤ log N := log_natCast_nonneg N
     rw [main_term_eq]
     calc _ ≤ (∑ d ∈ Icc 1 N, 1 / (d : ℝ)) / N := main_term_close N hN
-      _ ≤ (1 + Real.log N) / N := div_le_div_of_nonneg_right (harm_le N) hNr.le
-      _ ≤ (1 + Real.log N) / Real.sqrt N :=
+      _ ≤ (1 + log N) / N := div_le_div_of_nonneg_right (harm_le N) hNr.le
+      _ ≤ (1 + log N) / sqrt N :=
           div_le_div_of_nonneg_left (by linarith) hsp (by nlinarith)
   have hZ : Tendsto (fun N : ℕ =>
-      ∑ d ∈ Icc 1 N, (ArithmeticFunction.moebius d : ℝ) / (d : ℝ) ^ 2) atTop
-      (𝓝 (∑' k : ℕ, (ArithmeticFunction.moebius (k + 1) : ℝ) / ((k + 1 : ℕ) : ℝ) ^ 2)) := by
+      ∑ d ∈ Icc 1 N, (moebius d : ℝ) / (d : ℝ) ^ 2) atTop
+      (𝓝 (∑' k : ℕ, (moebius (k + 1) : ℝ) / ((k + 1 : ℕ) : ℝ) ^ 2)) := by
     have h := summable_mu.hasSum.tendsto_sum_nat
     refine h.congr fun N => ?_
     rw [sum_Icc_shift]
@@ -555,7 +559,7 @@ theorem final_tendsto :
   rw [sub_zero, sub_zero, sub_zero] at hall
   refine hall.congr' ?_
   filter_upwards [eventually_ge_atTop 1] with N hN
-  have hNr : (0 : ℝ) < N := by exact_mod_cast hN
+  have hNr : (0 : ℝ) < N := mod_cast hN
   have e : ∑ m ∈ Icc 1 N, r m = N - ∑ m ∈ Icc 1 N, (SS m : ℝ) / 2 ^ m
       - ∑ m ∈ Icc 1 N, (EE m : ℝ) / 2 ^ m := by
     simp_rw [r_split, sum_sub_distrib]
@@ -570,13 +574,13 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a271834.main := by
   refine ⟨1 - 6 / Real.pi ^ 2, ?_, ?_, ?_⟩
   · rw [← OMA.P_oeis_a271834.L_value]
     exact OMA.P_oeis_a271834.final_tendsto
-  · have h1 := Real.pi_gt_d2
+  · have h1 := pi_gt_d2
     have hp : (0 : ℝ) < Real.pi ^ 2 := by positivity
     have h2 : 6 / Real.pi ^ 2 ≤ 0.6095 := by
       rw [div_le_iff₀ hp]; nlinarith
     linarith
-  · have h1 := Real.pi_lt_d4
-    have h0 := Real.pi_pos
+  · have h1 := pi_lt_d4
+    have h0 := pi_pos
     have hp : (0 : ℝ) < Real.pi ^ 2 := by positivity
     have h2 : 0.6075 ≤ 6 / Real.pi ^ 2 := by
       rw [le_div_iff₀ hp]; nlinarith
