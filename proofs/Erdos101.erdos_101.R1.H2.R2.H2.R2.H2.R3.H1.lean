@@ -5,7 +5,6 @@ import Mathlib
 # Anchor-Meeting Four-Point Line Cardinality Bound (`H1` of `Erdos101.R3.H2.R2.H2.R3`)
 -/
 
--- Credit: @DPS0340 (adapted from reductions/Erdos101.erdos_101.R3.H2.R3.lean, @Masselorc / @barislabs)
 
 namespace Scratch101AnchorPencil
 
@@ -20,7 +19,7 @@ theorem h1_anchor_pencil :
   let candidates := (B ×ˢ T).image (fun e => line[ℝ, e.1, e.2])
   have incl : L4.filter (fun L => ∃ a ∈ B, a ∈ L) ⊆ candidates := by
     intro L hL
-    obtain ⟨hL_mem, a, ha, onL⟩ := Finset.mem_filter.mp hL
+    obtain ⟨hL_mem, a, ha, onL⟩ := mem_filter.mp hL
     have hL' := hL4 L hL_mem
     dsimp only [linesWithPointsFor] at hL'
     rcases hL'.1 with ⟨p, hp, q, hq, pq, rfl⟩
@@ -28,13 +27,10 @@ theorem h1_anchor_pencil :
       by_cases ap : a = p
       · exact ⟨q, hq, ap ▸ pq, right_mem_affineSpan_pair ..⟩
       · exact ⟨p, hp, ap, left_mem_affineSpan_pair ..⟩
-    exact Finset.mem_image.mpr
-      ⟨(a, x), Finset.mem_product.mpr ⟨ha, hx⟩,
+    exact mem_image.mpr
+      ⟨(a, x), mem_product.mpr ⟨ha, hx⟩,
         affineSpan_pair_eq_of_mem_of_mem_of_ne onL hline ne⟩
-  calc (L4.filter (fun L => ∃ a ∈ B, a ∈ L)).card
-      ≤ candidates.card := Finset.card_le_card incl
-    _ ≤ (B ×ˢ T).card := Finset.card_image_le
-    _ = B.card * T.card := Finset.card_product ..
+  exact (card_le_card incl).trans (card_image_le.trans_eq (card_product ..))
 
 end Scratch101AnchorPencil
 

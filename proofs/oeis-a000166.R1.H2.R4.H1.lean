@@ -24,7 +24,7 @@ theorem jacobi_sq_ne_neg_one (x : ℤ) (d : ℕ) : jacobiSym (x ^ 2) d ≠ -1 :=
   · simp
   · rcases eq_or_ne (x.gcd (d : ℤ)) 1 with hg | hg
     · rcases jacobiSym.eq_one_or_neg_one hg with h | h <;> rw [h] <;> decide
-    · have hz : jacobiSym x d = 0 := jacobiSym.eq_zero_iff.mpr ⟨hd0, hg⟩
+    · have hz : jacobiSym x d = 0 := jacobiSym.eq_zero_iff.2 ⟨hd0, hg⟩
       rw [hz]
       decide
 
@@ -42,23 +42,12 @@ theorem rivet {n a r d : ℕ} (hn : 10000 < n) (he : Even n) (hr : Odd r) (hrn :
       rw [Nat.add_mul_mod_self_left, Nat.mod_eq_of_lt (by omega)]
     rw [hm] at h
     rwa [he.neg_one_pow, hr.neg_one_pow, one_mul, neg_one_mul] at h
-  have hcast : ((numDerangements n : ℤ)) = (a : ℤ) ^ 2 := by
-    rw [heq]
-    push_cast
-    ring
+  have hcast : ((numDerangements n : ℤ)) = (a : ℤ) ^ 2 := by simp [heq]
   rw [hcast] at hper
-  obtain ⟨k, hk⟩ := hd
-  have hdvd : (d : ℤ) ∣ ((n - r : ℕ) : ℤ) := by
-    refine ⟨(k : ℤ), ?_⟩
-    rw [hk]
-    push_cast
-    ring
+  have hdvd : (d : ℤ) ∣ ((n - r : ℕ) : ℤ) := Int.natCast_dvd_natCast.2 hd
   have hmod : (a : ℤ) ^ 2 % (d : ℤ) = (-(numDerangements r : ℤ)) % (d : ℤ) :=
     Int.ModEq.of_dvd hdvd hper
-  have hjd : jacobiSym ((a : ℤ) ^ 2) d = jacobiSym (-(numDerangements r : ℤ)) d := by
-    apply jacobiSym.mod_left'
-    simpa using hmod
-  rw [← hjd]
+  rw [← jacobiSym.mod_left' hmod]
   exact jacobi_sq_ne_neg_one (a : ℤ) d
 
 end Rivet

@@ -2,7 +2,6 @@ import OMAStatements.S_arxiv_2404_01508
 
 -- Problem: A Complete Congruence System for the Erdos-Straus Conjecture (arXiv:2404.01508),
 -- Theorems 3, 4 and 10.
--- Credit: @marcusbuffett
 --
 -- Theorem 3: residues of odd n coprime to 3 modulo 24 are checked case by case.
 -- Theorem 4: 4/p = 1/(duv) + 1/(dup) + 1/(dvp) is equivalent to 4duv = p + u + v, that is
@@ -33,15 +32,7 @@ theorem key_eq (p d u v : ℕ) (hp : 0 < p) (hd : 0 < d) (hu : 0 < u) (hv : 0 < 
     field_simp
     ring
   rw [← sub_eq_zero, hR, div_eq_zero_iff]
-  have hduv : (d * u * v : ℚ) ≠ 0 := by positivity
-  have hden : (d * u * v * (d * u * v * p) : ℚ) ≠ 0 := by positivity
-  constructor
-  · rintro (h | h)
-    · rcases mul_eq_zero.mp h with h | h
-      · exact absurd h hduv
-      · exact sub_eq_zero.mp h
-    · exact absurd h hden
-  · intro h; left; rw [h, sub_self, mul_zero]
+  simp [sub_eq_zero, hp.ne', hd.ne', hu.ne', hv.ne']
 
 theorem thm4 (p d : ℕ) (hp : 0 < p) (hd : 0 < d) :
     HasTypeBSolution p d ↔ ∃ n : ℕ, 0 < n ∧ ((4 * d * n : ℤ) - 1) ∣ ((p : ℤ) + n) := by
@@ -86,14 +77,8 @@ theorem es_three (k : ℕ) : EgyptianOrder3 (4 * k + 3) := by
 theorem es_one (k d M a b : ℕ) (hd : 0 < d) (hk : k + d = M) (ha : M = 2 * d * a)
     (hb : M = (2 * d - 1) * b) : EgyptianOrder3 (4 * k + 1) := by
   have hM : 0 < M := by omega
-  have hapos : 0 < a := by
-    rcases Nat.eq_zero_or_pos a with h | h
-    · rw [h] at ha; omega
-    · exact h
-  have hbpos : 0 < b := by
-    rcases Nat.eq_zero_or_pos b with h | h
-    · rw [h] at hb; omega
-    · exact h
+  have hapos : 0 < a := Nat.pos_of_ne_zero (by rintro rfl; omega)
+  have hbpos : 0 < b := Nat.pos_of_ne_zero (by rintro rfl; omega)
   refine ⟨M, (4 * k + 1) * a, (4 * k + 1) * b, hM, by positivity, by positivity, ?_⟩
   have hkQ : (k : ℚ) + d = M := by exact_mod_cast hk
   have haQ : (M : ℚ) = 2 * d * a := by exact_mod_cast ha

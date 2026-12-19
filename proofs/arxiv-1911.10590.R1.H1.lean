@@ -1,6 +1,10 @@
 import OMAReductions.R_arxiv_1911_10590_R1
+open Multiset (cons_erase)
+open Complex (abs_re_le_norm norm_real ofReal)
+open Int (castRingHom)
+open Real (norm_eq_abs)
+open Finset (mem_range mul_sum range sum_congr)
 
--- Credit: @dynamicwebpaige
 
 /-!
 # Lower bound for Salem numbers of degree at most 8
@@ -33,13 +37,13 @@ open Polynomial OMA.S_arxiv_1911_10590 OMA.R_arxiv_1911_10590_R1
 section PalindromicLift
 
 private noncomputable def liftPoly (d : ℕ) (S : ℤ[X]) : ℤ[X] :=
-  ∑ i ∈ Finset.range (d + 1), C (S.coeff i) * (X ^ 2 + 1) ^ i * X ^ (d - i)
+  ∑ i ∈ range (d + 1), C (S.coeff i) * (X ^ 2 + 1) ^ i * X ^ (d - i)
 
 private lemma liftPoly_add (d : ℕ) (A B : ℤ[X]) :
     liftPoly d (A + B) = liftPoly d A + liftPoly d B := by
   unfold liftPoly
   rw [← Finset.sum_add_distrib]
-  refine Finset.sum_congr rfl fun i _ => ?_
+  refine sum_congr rfl fun i _ => ?_
   rw [Polynomial.coeff_add, map_add]
   ring
 
@@ -50,21 +54,21 @@ private lemma liftPoly_C_mul_X_pow (d : ℕ) (c : ℤ) :
     liftPoly d (C c * X ^ d) = C c * (X ^ 2 + 1) ^ d := by
   unfold liftPoly
   rw [Finset.sum_range_succ]
-  have hzero : ∑ i ∈ Finset.range d,
+  have hzero : ∑ i ∈ range d,
       C ((C c * X ^ d).coeff i) * (X ^ 2 + 1) ^ i * X ^ (d - i) = 0 := by
     refine Finset.sum_eq_zero fun i hi => ?_
-    have hne : i ≠ d := ne_of_lt (Finset.mem_range.mp hi)
-    rw [Polynomial.coeff_C_mul_X_pow, if_neg hne, map_zero, zero_mul, zero_mul]
-  rw [hzero, zero_add, Polynomial.coeff_C_mul_X_pow, if_pos rfl, Nat.sub_self, pow_zero, mul_one]
+    have hne : i ≠ d := ne_of_lt (mem_range.mp hi)
+    rw [coeff_C_mul_X_pow, if_neg hne, map_zero, zero_mul, zero_mul]
+  rw [hzero, zero_add, coeff_C_mul_X_pow, if_pos rfl, Nat.sub_self, pow_zero, mul_one]
 
 private lemma liftPoly_succ_of_natDegree_le {d : ℕ} {S : ℤ[X]} (hS : S.natDegree ≤ d) :
     liftPoly (d + 1) S = X * liftPoly d S := by
   unfold liftPoly
   rw [Finset.sum_range_succ]
-  have htop : S.coeff (d + 1) = 0 := Polynomial.coeff_eq_zero_of_natDegree_lt (by omega)
-  rw [htop, map_zero, zero_mul, zero_mul, add_zero, Finset.mul_sum]
-  refine Finset.sum_congr rfl fun i hi => ?_
-  have hid : i ≤ d := Nat.lt_succ_iff.mp (Finset.mem_range.mp hi)
+  have htop : S.coeff (d + 1) = 0 := coeff_eq_zero_of_natDegree_lt (by omega)
+  rw [htop, map_zero, zero_mul, zero_mul, add_zero, mul_sum]
+  refine sum_congr rfl fun i hi => ?_
+  have hid : i ≤ d := Nat.lt_succ_iff.mp (mem_range.mp hi)
   have hsub : d + 1 - i = (d - i) + 1 := by omega
   rw [hsub, pow_succ']
   ring
@@ -73,9 +77,9 @@ private lemma liftPoly_succ_X_mul (d : ℕ) (S : ℤ[X]) :
     liftPoly (d + 1) (X * S) = (X ^ 2 + 1) * liftPoly d S := by
   unfold liftPoly
   rw [Finset.sum_range_succ']
-  simp only [Polynomial.coeff_X_mul_zero, map_zero, zero_mul, add_zero, Finset.mul_sum]
-  refine Finset.sum_congr rfl fun j _ => ?_
-  rw [Polynomial.coeff_X_mul, Nat.succ_sub_succ, pow_succ']
+  simp only [coeff_X_mul_zero, map_zero, zero_mul, add_zero, mul_sum]
+  refine sum_congr rfl fun j _ => ?_
+  rw [coeff_X_mul, Nat.succ_sub_succ, pow_succ']
   ring
 
 private lemma liftPoly_succ_X_add_one_mul {d : ℕ} {S : ℤ[X]} (hS : S.natDegree ≤ d) :
@@ -86,34 +90,34 @@ private lemma liftPoly_succ_X_add_one_mul {d : ℕ} {S : ℤ[X]} (hS : S.natDegr
 
 private lemma X_sq_add_one_natDegree : (X ^ 2 + 1 : ℤ[X]).natDegree = 2 := by
   apply le_antisymm
-  · refine Polynomial.natDegree_le_iff_coeff_eq_zero.mpr fun k hk => ?_
-    simp only [Polynomial.coeff_add, Polynomial.coeff_X_pow, Polynomial.coeff_one]
+  · refine natDegree_le_iff_coeff_eq_zero.mpr fun k hk => ?_
+    simp only [Polynomial.coeff_add, coeff_X_pow, Polynomial.coeff_one]
     rw [if_neg (by omega), if_neg (by omega), add_zero]
-  · refine Polynomial.le_natDegree_of_ne_zero ?_
-    simp only [Polynomial.coeff_add, Polynomial.coeff_X_pow, Polynomial.coeff_one]
+  · refine le_natDegree_of_ne_zero ?_
+    simp only [Polynomial.coeff_add, coeff_X_pow, Polynomial.coeff_one]
     norm_num
 
 private lemma X_sq_add_one_monic : (X ^ 2 + 1 : ℤ[X]).Monic := by
-  rw [Polynomial.Monic, Polynomial.leadingCoeff, X_sq_add_one_natDegree]
-  simp only [Polynomial.coeff_add, Polynomial.coeff_X_pow, Polynomial.coeff_one]
+  rw [Polynomial.Monic, leadingCoeff, X_sq_add_one_natDegree]
+  simp only [Polynomial.coeff_add, coeff_X_pow, Polynomial.coeff_one]
   norm_num
 
 private lemma X_sq_add_one_reverse : (X ^ 2 + 1 : ℤ[X]).reverse = X ^ 2 + 1 := by
   ext k
-  rw [Polynomial.coeff_reverse, X_sq_add_one_natDegree]
+  rw [coeff_reverse, X_sq_add_one_natDegree]
   match k with
   | 0 =>
-    simp only [Polynomial.revAt_le (by omega : 0 ≤ 2), Polynomial.coeff_add,
-      Polynomial.coeff_X_pow, Polynomial.coeff_one]
+    simp only [revAt_le (by omega : 0 ≤ 2), Polynomial.coeff_add,
+      coeff_X_pow, Polynomial.coeff_one]
     norm_num
   | 1 =>
-    simp [Polynomial.revAt_le (by omega : 1 ≤ 2)]
+    simp [revAt_le (by omega : 1 ≤ 2)]
   | 2 =>
-    simp only [Polynomial.revAt_le (by omega : 2 ≤ 2), Polynomial.coeff_add,
-      Polynomial.coeff_X_pow, Polynomial.coeff_one]
+    simp only [revAt_le (by omega : 2 ≤ 2), Polynomial.coeff_add,
+      coeff_X_pow, Polynomial.coeff_one]
     norm_num
   | k + 3 =>
-    rw [Polynomial.revAt_eq_self_of_lt (by omega)]
+    rw [revAt_eq_self_of_lt (by omega)]
 
 private lemma X_sq_add_one_pow_natDegree (n : ℕ) :
     ((X ^ 2 + 1 : ℤ[X]) ^ n).natDegree = 2 * n := by
@@ -127,21 +131,21 @@ private lemma X_sq_add_one_pow_coeff_top (n : ℕ) :
 
 private lemma X_sq_add_one_pow_coeff_zero (n : ℕ) :
     ((X ^ 2 + 1 : ℤ[X]) ^ n).coeff 0 = 1 := by
-  rw [Polynomial.coeff_zero_eq_eval_zero]
+  rw [coeff_zero_eq_eval_zero]
   simp
 
 private lemma X_sq_add_one_pow_reverse (n : ℕ) :
     ((X ^ 2 + 1 : ℤ[X]) ^ n).reverse = (X ^ 2 + 1 : ℤ[X]) ^ n := by
   induction n with
-  | zero => rw [pow_zero, ← Polynomial.C_1, Polynomial.reverse_C]
+  | zero => rw [pow_zero, ← Polynomial.C_1, reverse_C]
   | succ n ih =>
-    rw [pow_succ, Polynomial.reverse_mul_of_domain, ih, X_sq_add_one_reverse]
+    rw [pow_succ, reverse_mul_of_domain, ih, X_sq_add_one_reverse]
 
 private lemma X_sq_add_one_pow_palindromic (n : ℕ) :
     ∀ k ≤ 2 * n, ((X ^ 2 + 1 : ℤ[X]) ^ n).coeff k = ((X ^ 2 + 1 : ℤ[X]) ^ n).coeff (2 * n - k) := by
   intro k hk
   have hrev := congrArg (fun f : ℤ[X] => f.coeff k) (X_sq_add_one_pow_reverse n)
-  rw [Polynomial.coeff_reverse, X_sq_add_one_pow_natDegree n, Polynomial.revAt_le hk] at hrev
+  rw [coeff_reverse, X_sq_add_one_pow_natDegree n, revAt_le hk] at hrev
   exact hrev.symm
 
 private lemma exists_trace_poly :
@@ -153,15 +157,15 @@ private lemma exists_trace_poly :
   | zero =>
     intro R hdeg _
     refine ⟨C (R.coeff 0), by simp, by simp, ?_⟩
-    rw [liftPoly_zero, Polynomial.coeff_C_zero]
-    exact Polynomial.eq_C_of_natDegree_le_zero (by simpa using hdeg)
+    rw [liftPoly_zero, coeff_C_zero]
+    exact eq_C_of_natDegree_le_zero (by simpa using hdeg)
   | succ m ih =>
     intro R hdeg hpal
     set c : ℤ := R.coeff (2 * (m + 1))
     set R₁ : ℤ[X] := R - C c * (X ^ 2 + 1) ^ (m + 1)
     have hR₁_deg : R₁.natDegree ≤ 2 * (m + 1) := by
-      refine (Polynomial.natDegree_sub_le _ _).trans (max_le hdeg ?_)
-      exact (Polynomial.natDegree_C_mul_le c _).trans (le_of_eq (X_sq_add_one_pow_natDegree (m + 1)))
+      refine (natDegree_sub_le _ _).trans (max_le hdeg ?_)
+      exact (natDegree_C_mul_le c _).trans (le_of_eq (X_sq_add_one_pow_natDegree (m + 1)))
     have hR₁_top : R₁.coeff (2 * (m + 1)) = 0 := by
       simp [R₁, c, X_sq_add_one_pow_coeff_top]
     have hR₁_zero : R₁.coeff 0 = 0 := by
@@ -170,7 +174,7 @@ private lemma exists_trace_poly :
       simp [R₁, hc0, X_sq_add_one_pow_coeff_zero]
     have hR₁_pal : ∀ k ≤ 2 * (m + 1), R₁.coeff k = R₁.coeff (2 * (m + 1) - k) := by
       intro k hk
-      simp only [R₁, Polynomial.coeff_sub, Polynomial.coeff_C_mul]
+      simp only [R₁, coeff_sub, coeff_C_mul]
       rw [hpal k hk, X_sq_add_one_pow_palindromic (m + 1) k hk]
     set R₂ : ℤ[X] := R₁.divX
     have hX_mul_R₂ : X * R₂ = R₁ := by
@@ -178,24 +182,24 @@ private lemma exists_trace_poly :
       rw [hR₁_zero, map_zero, add_zero] at h
       exact h
     have hR₂_deg : R₂.natDegree ≤ 2 * m := by
-      refine Polynomial.natDegree_le_iff_coeff_eq_zero.mpr fun k hk => ?_
-      rw [show R₂.coeff k = R₁.coeff (k + 1) from Polynomial.coeff_divX]
+      refine natDegree_le_iff_coeff_eq_zero.mpr fun k hk => ?_
+      rw [show R₂.coeff k = R₁.coeff (k + 1) from coeff_divX]
       by_cases htop : k + 1 = 2 * (m + 1)
       · rw [htop]; exact hR₁_top
-      · exact Polynomial.coeff_eq_zero_of_natDegree_lt (by omega)
+      · exact coeff_eq_zero_of_natDegree_lt (by omega)
     have hR₂_pal : ∀ k ≤ 2 * m, R₂.coeff k = R₂.coeff (2 * m - k) := by
       intro k hk
-      rw [show R₂.coeff k = R₁.coeff (k + 1) from Polynomial.coeff_divX,
-        show R₂.coeff (2 * m - k) = R₁.coeff ((2 * m - k) + 1) from Polynomial.coeff_divX]
+      rw [show R₂.coeff k = R₁.coeff (k + 1) from coeff_divX,
+        show R₂.coeff (2 * m - k) = R₁.coeff ((2 * m - k) + 1) from coeff_divX]
       have hsub : 2 * (m + 1) - (k + 1) = (2 * m - k) + 1 := by omega
       rw [← hsub]
       exact hR₁_pal (k + 1) (by omega)
     obtain ⟨Q₂, hQ₂_deg, _, hQ₂_eq⟩ := ih R₂ hR₂_deg hR₂_pal
     refine ⟨C c * X ^ (m + 1) + Q₂, ?_, ?_, ?_⟩
-    · refine (Polynomial.natDegree_add_le _ _).trans (max_le ?_ (by omega))
-      exact (Polynomial.natDegree_C_mul_le c _).trans (by simp)
-    · rw [Polynomial.coeff_add, Polynomial.coeff_C_mul_X_pow, if_pos rfl,
-        Polynomial.coeff_eq_zero_of_natDegree_lt (by omega), add_zero]
+    · refine (natDegree_add_le _ _).trans (max_le ?_ (by omega))
+      exact (natDegree_C_mul_le c _).trans (by simp)
+    · rw [Polynomial.coeff_add, coeff_C_mul_X_pow, if_pos rfl,
+        coeff_eq_zero_of_natDegree_lt (by omega), add_zero]
     · rw [liftPoly_add, liftPoly_C_mul_X_pow, liftPoly_succ_of_natDegree_le hQ₂_deg,
         ← hQ₂_eq, hX_mul_R₂]
       simp [R₁]
@@ -205,16 +209,16 @@ private lemma eval_liftPoly_complex {d : ℕ} {Q : ℤ[X]} (hQ : Q.natDegree ≤
     ((liftPoly d Q).map (algebraMap ℤ ℂ)).eval z =
       z ^ d * (Q.map (algebraMap ℤ ℂ)).eval (z + z⁻¹) := by
   unfold liftPoly
-  rw [Polynomial.map_sum, Polynomial.eval_finsetSum]
+  rw [Polynomial.map_sum, eval_finsetSum]
   have hQmap_deg : (Q.map (algebraMap ℤ ℂ)).natDegree < d + 1 :=
-    Polynomial.natDegree_map_le.trans_lt (by omega)
-  rw [Polynomial.eval_eq_sum_range' hQmap_deg, Finset.mul_sum]
-  refine Finset.sum_congr rfl fun i hi => ?_
-  have hid : i ≤ d := Nat.lt_succ_iff.mp (Finset.mem_range.mp hi)
-  simp only [Polynomial.map_mul, Polynomial.map_pow, Polynomial.map_add, Polynomial.map_C,
-    Polynomial.map_X, Polynomial.map_one, Polynomial.eval_mul, Polynomial.eval_pow,
-    Polynomial.eval_add, Polynomial.eval_C, Polynomial.eval_X, Polynomial.eval_one,
-    Polynomial.coeff_map]
+    natDegree_map_le.trans_lt (by omega)
+  rw [eval_eq_sum_range' hQmap_deg, mul_sum]
+  refine sum_congr rfl fun i hi => ?_
+  have hid : i ≤ d := Nat.lt_succ_iff.mp (mem_range.mp hi)
+  simp only [Polynomial.map_mul, Polynomial.map_pow, Polynomial.map_add, map_C,
+    map_X, Polynomial.map_one, eval_mul, eval_pow,
+    eval_add, eval_C, eval_X, eval_one,
+    coeff_map]
   have hfactor : z ^ 2 + 1 = z * (z + z⁻¹) := by
     field_simp [hz]
   rw [hfactor, mul_pow]
@@ -228,21 +232,21 @@ private lemma eval_liftPoly_complex {d : ℕ} {Q : ℤ[X]} (hQ : Q.natDegree ≤
 private lemma eval_liftPoly_one {d : ℕ} {Q : ℤ[X]} (hQ : Q.natDegree ≤ d) :
     (liftPoly d Q).eval 1 = Q.eval 2 := by
   unfold liftPoly
-  rw [Polynomial.eval_finsetSum, Polynomial.eval_eq_sum_range' (show Q.natDegree < d + 1 by omega)]
-  refine Finset.sum_congr rfl fun i _ => ?_
-  simp only [Polynomial.eval_mul, Polynomial.eval_pow, Polynomial.eval_add, Polynomial.eval_C,
-    Polynomial.eval_X, Polynomial.eval_one, one_pow, mul_one]
+  rw [eval_finsetSum, eval_eq_sum_range' (show Q.natDegree < d + 1 by omega)]
+  refine sum_congr rfl fun i _ => ?_
+  simp only [eval_mul, eval_pow, eval_add, eval_C,
+    eval_X, eval_one, one_pow, mul_one]
   norm_num
 
 private lemma eval_liftPoly_neg_one {d : ℕ} {Q : ℤ[X]} (hQ : Q.natDegree ≤ d) :
     (liftPoly d Q).eval (-1) = (-1 : ℤ) ^ d * Q.eval (-2) := by
   unfold liftPoly
-  rw [Polynomial.eval_finsetSum,
-    Polynomial.eval_eq_sum_range' (show Q.natDegree < d + 1 by omega), Finset.mul_sum]
-  refine Finset.sum_congr rfl fun i hi => ?_
-  have hid : i ≤ d := Nat.lt_succ_iff.mp (Finset.mem_range.mp hi)
-  simp only [Polynomial.eval_mul, Polynomial.eval_pow, Polynomial.eval_add, Polynomial.eval_C,
-    Polynomial.eval_X, Polynomial.eval_one]
+  rw [eval_finsetSum,
+    eval_eq_sum_range' (show Q.natDegree < d + 1 by omega), mul_sum]
+  refine sum_congr rfl fun i hi => ?_
+  have hid : i ≤ d := Nat.lt_succ_iff.mp (mem_range.mp hi)
+  simp only [eval_mul, eval_pow, eval_add, eval_C,
+    eval_X, eval_one]
   have hneg2 : (-2 : ℤ) ^ i = (-1 : ℤ) ^ i * 2 ^ i := by
     rw [← mul_pow]
     norm_num
@@ -322,25 +326,25 @@ section AlgebraicBound
 
 private lemma quad_natDegree_complex (r : ℂ) : (X ^ 2 - C r * X + 1 : ℂ[X]).natDegree = 2 := by
   apply le_antisymm
-  · refine Polynomial.natDegree_le_iff_coeff_eq_zero.mpr fun k hk => ?_
-    simp only [Polynomial.coeff_add, Polynomial.coeff_sub, Polynomial.coeff_X_pow,
-      Polynomial.coeff_C_mul, Polynomial.coeff_X, Polynomial.coeff_one]
+  · refine natDegree_le_iff_coeff_eq_zero.mpr fun k hk => ?_
+    simp only [Polynomial.coeff_add, coeff_sub, coeff_X_pow,
+      coeff_C_mul, coeff_X, Polynomial.coeff_one]
     rw [if_neg (by omega), if_neg (by omega), if_neg (by omega)]
     ring
-  · refine Polynomial.le_natDegree_of_ne_zero ?_
-    simp only [Polynomial.coeff_add, Polynomial.coeff_sub, Polynomial.coeff_X_pow,
-      Polynomial.coeff_C_mul, Polynomial.coeff_X, Polynomial.coeff_one]
+  · refine le_natDegree_of_ne_zero ?_
+    simp only [Polynomial.coeff_add, coeff_sub, coeff_X_pow,
+      coeff_C_mul, coeff_X, Polynomial.coeff_one]
     norm_num
 
 private lemma X_sq_add_X_add_one_natDegree : (X ^ 2 + X + 1 : ℤ[X]).natDegree = 2 := by
   apply le_antisymm
-  · refine Polynomial.natDegree_le_iff_coeff_eq_zero.mpr fun k hk => ?_
-    simp only [Polynomial.coeff_add, Polynomial.coeff_X_pow, Polynomial.coeff_X,
+  · refine natDegree_le_iff_coeff_eq_zero.mpr fun k hk => ?_
+    simp only [Polynomial.coeff_add, coeff_X_pow, coeff_X,
       Polynomial.coeff_one]
     rw [if_neg (by omega), if_neg (by omega), if_neg (by omega)]
     ring
-  · refine Polynomial.le_natDegree_of_ne_zero ?_
-    simp only [Polynomial.coeff_add, Polynomial.coeff_X_pow, Polynomial.coeff_X,
+  · refine le_natDegree_of_ne_zero ?_
+    simp only [Polynomial.coeff_add, coeff_X_pow, coeff_X,
       Polynomial.coeff_one]
     norm_num
 
@@ -376,7 +380,7 @@ private lemma salem_trace_lower_bound {τ : ℝ} (hτ : IsSalem τ) :
   set P : ℤ[X] := minpoly ℤ τ
   have hmon : P.Monic := salem_minpoly_monic hτ
   have hirr : Irreducible P := salem_minpoly_irreducible hτ
-  have hirrQ : Irreducible (P.map (Int.castRingHom ℚ)) := salem_minpoly_map_rat_irreducible hτ
+  have hirrQ : Irreducible (P.map (castRingHom ℚ)) := salem_minpoly_map_rat_irreducible hτ
   have hrev : P.reverse = P := salem_minpoly_reverse hτ
   have ⟨heven, hge4⟩ := salem_minpoly_even_ge_four hτ
   obtain ⟨m, hm⟩ := heven
@@ -387,16 +391,16 @@ private lemma salem_trace_lower_bound {τ : ℝ} (hτ : IsSalem τ) :
   have hP_pal : ∀ k ≤ 2 * m, P.coeff k = P.coeff (2 * m - k) := by
     intro k hk
     have h := congrArg (fun f : ℤ[X] => f.coeff k) hrev
-    rw [Polynomial.coeff_reverse, ← hdegP, Polynomial.revAt_le hk] at h
+    rw [coeff_reverse, ← hdegP, revAt_le hk] at h
     exact h.symm
   obtain ⟨Q, hQ_deg_le, hQ_top, hP_lift⟩ := exists_trace_poly m P (le_of_eq hdegP.symm) hP_pal
   have hQ_coeff_m : Q.coeff m = 1 := by
     rw [hQ_top, hdegP]
     exact hmon.leadingCoeff
   have hQ_deg : Q.natDegree = m :=
-    le_antisymm hQ_deg_le (Polynomial.le_natDegree_of_ne_zero (by rw [hQ_coeff_m]; exact one_ne_zero))
+    le_antisymm hQ_deg_le (le_natDegree_of_ne_zero (by rw [hQ_coeff_m]; exact one_ne_zero))
   have hQ_monic : Q.Monic := by
-    rw [Polynomial.Monic, Polynomial.leadingCoeff, hQ_deg]
+    rw [Polynomial.Monic, leadingCoeff, hQ_deg]
     exact hQ_coeff_m
   have hQ2_ne : Q.eval 2 ≠ 0 := by
     rw [← eval_liftPoly_one hQ_deg_le, ← hP_lift]
@@ -408,7 +412,7 @@ private lemma salem_trace_lower_bound {τ : ℝ} (hτ : IsSalem τ) :
     exact salem_minpoly_eval_neg_one_ne hτ hP_m1
   have hQm1_ne : Q.eval (-1) ≠ 0 := by
     intro h0
-    have hdvd : X - C (-1 : ℤ) ∣ Q := Polynomial.dvd_iff_isRoot.mpr h0
+    have hdvd : X - C (-1 : ℤ) ∣ Q := dvd_iff_isRoot.mpr h0
     have hX1 : X - C (-1 : ℤ) = X + 1 := by simp [sub_neg_eq_add]
     rw [hX1] at hdvd
     obtain ⟨Q₁, hQ₁⟩ := hdvd
@@ -420,9 +424,9 @@ private lemma salem_trace_lower_bound {τ : ℝ} (hτ : IsSalem τ) :
       rintro rfl
       simp at hQ₁
       exact hQ_monic.ne_zero hQ₁
-    have hX1_deg : (X + 1 : ℤ[X]).natDegree = 1 := Polynomial.natDegree_X_add_C 1
+    have hX1_deg : (X + 1 : ℤ[X]).natDegree = 1 := natDegree_X_add_C 1
     have hQ₁_deg : Q₁.natDegree = m - 1 := by
-      have hmul := Polynomial.natDegree_mul hX1_ne hQ₁_ne
+      have hmul := natDegree_mul hX1_ne hQ₁_ne
       rw [← hQ₁, hQ_deg, hX1_deg] at hmul
       omega
     have hm_eq : m = (m - 1) + 1 := by omega
@@ -430,17 +434,17 @@ private lemma salem_trace_lower_bound {τ : ℝ} (hτ : IsSalem τ) :
       rw [hP_lift, hQ₁, hm_eq]
       exact liftPoly_succ_X_add_one_mul (le_of_eq hQ₁_deg)
     rcases hirr.isUnit_or_isUnit hP_fac with hu1 | hu2
-    · have h0' := Polynomial.natDegree_eq_zero_of_isUnit hu1
+    · have h0' := natDegree_eq_zero_of_isUnit hu1
       rw [X_sq_add_X_add_one_natDegree] at h0'
       omega
-    · have h0' := Polynomial.natDegree_eq_zero_of_isUnit hu2
+    · have h0' := natDegree_eq_zero_of_isUnit hu2
       have hne1 : (X ^ 2 + X + 1 : ℤ[X]) ≠ 0 := by
         intro h
-        have := congrArg Polynomial.natDegree h
-        rw [X_sq_add_X_add_one_natDegree, Polynomial.natDegree_zero] at this
+        have := congrArg natDegree h
+        rw [X_sq_add_X_add_one_natDegree, natDegree_zero] at this
         omega
       have hne2 : liftPoly (m - 1) Q₁ ≠ 0 := hu2.ne_zero
-      have hmul := Polynomial.natDegree_mul hne1 hne2
+      have hmul := natDegree_mul hne1 hne2
       rw [← hP_fac, X_sq_add_X_add_one_natDegree, h0', add_zero] at hmul
       omega
   set PC : ℂ[X] := P.map (algebraMap ℤ ℂ)
@@ -453,7 +457,7 @@ private lemma salem_trace_lower_bound {τ : ℝ} (hτ : IsSalem τ) :
   have hPC_fac : PC = (QC.roots.map (fun r => X ^ 2 - C r * X + 1)).prod := by
     have hmulX : (PC - (QC.roots.map (fun r => X ^ 2 - C r * X + 1)).prod) * X = 0 := by
       refine Polynomial.funext fun z => ?_
-      simp only [Polynomial.eval_mul, Polynomial.eval_sub, Polynomial.eval_X, Polynomial.eval_zero]
+      simp only [eval_mul, eval_sub, eval_X, eval_zero]
       by_cases hz : z = 0
       · simp [hz]
       · suffices hEq : PC.eval z = ((QC.roots.map (fun r => X ^ 2 - C r * X + 1)).prod).eval z by
@@ -464,22 +468,22 @@ private lemma salem_trace_lower_bound {τ : ℝ} (hτ : IsSalem τ) :
         rw [← hQC_card, multiset_prod_const_mul_complex, multiset_eval_prod_complex]
         congr 1
         refine Multiset.map_congr rfl fun r _ => ?_
-        simp only [Polynomial.eval_add, Polynomial.eval_sub, Polynomial.eval_pow,
-          Polynomial.eval_mul, Polynomial.eval_X, Polynomial.eval_C, Polynomial.eval_one]
+        simp only [eval_add, eval_sub, eval_pow,
+          eval_mul, eval_X, eval_C, eval_one]
         field_simp [hz]
         ring
     have hX_ne : (X : ℂ[X]) ≠ 0 := Polynomial.X_ne_zero
     exact sub_eq_zero.mp ((mul_eq_zero.mp hmulX).resolve_right hX_ne)
   have hPC_nodup : PC.roots.Nodup := by
-    have hsepQ : (P.map (Int.castRingHom ℚ)).Separable := hirrQ.separable
-    have hsepC : ((P.map (Int.castRingHom ℚ)).map (algebraMap ℚ ℂ)).Separable :=
-      (Polynomial.separable_map (algebraMap ℚ ℂ)).mpr hsepQ
-    have hcomp : (algebraMap ℚ ℂ).comp (Int.castRingHom ℚ) = algebraMap ℤ ℂ :=
+    have hsepQ : (P.map (castRingHom ℚ)).Separable := hirrQ.separable
+    have hsepC : ((P.map (castRingHom ℚ)).map (algebraMap ℚ ℂ)).Separable :=
+      (separable_map (algebraMap ℚ ℂ)).mpr hsepQ
+    have hcomp : (algebraMap ℚ ℂ).comp (castRingHom ℚ) = algebraMap ℤ ℂ :=
       RingHom.ext_int _ _
-    have hmap : (P.map (Int.castRingHom ℚ)).map (algebraMap ℚ ℂ) = PC := by
-      rw [Polynomial.map_map, hcomp]
+    have hmap : (P.map (castRingHom ℚ)).map (algebraMap ℚ ℂ) = PC := by
+      rw [map_map, hcomp]
     rw [hmap] at hsepC
-    exact Polynomial.nodup_roots hsepC
+    exact nodup_roots hsepC
   have hτ_pos : 0 < τ := by linarith [hτ.1]
   have hτ_ne : τ ≠ 0 := ne_of_gt hτ_pos
   have hτC_ne : (τ : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr hτ_ne
@@ -488,27 +492,27 @@ private lemma salem_trace_lower_bound {τ : ℝ} (hτ : IsSalem τ) :
   have hr₀_eq : r₀ = (τ : ℂ) + (τ : ℂ)⁻¹ := by
     simp [r₀, s]
   have hPC_eval_τ : PC.eval (τ : ℂ) = 0 := by
-    have haeval : Polynomial.aeval τ P = 0 := minpoly.aeval ℤ τ
-    have hmap : Complex.ofReal (Polynomial.eval₂ (algebraMap ℤ ℝ) τ P) =
-        Polynomial.eval₂ (algebraMap ℤ ℂ) (τ : ℂ) P := by
+    have haeval : aeval τ P = 0 := minpoly.aeval ℤ τ
+    have hmap : ofReal (eval₂ (algebraMap ℤ ℝ) τ P) =
+        eval₂ (algebraMap ℤ ℂ) (τ : ℂ) P := by
       have hcomp : (algebraMap ℝ ℂ).comp (algebraMap ℤ ℝ) = algebraMap ℤ ℂ :=
         RingHom.ext_int _ _
-      change (algebraMap ℝ ℂ) (Polynomial.eval₂ (algebraMap ℤ ℝ) τ P) =
-        Polynomial.eval₂ (algebraMap ℤ ℂ) ((algebraMap ℝ ℂ) τ) P
-      rw [Polynomial.hom_eval₂, hcomp]
-    have h0 : Polynomial.eval₂ (algebraMap ℤ ℂ) (τ : ℂ) P = 0 := by
+      change (algebraMap ℝ ℂ) (eval₂ (algebraMap ℤ ℝ) τ P) =
+        eval₂ (algebraMap ℤ ℂ) ((algebraMap ℝ ℂ) τ) P
+      rw [hom_eval₂, hcomp]
+    have h0 : eval₂ (algebraMap ℤ ℂ) (τ : ℂ) P = 0 := by
       rw [← hmap]
-      simpa [Polynomial.aeval_def] using congrArg Complex.ofReal haeval
-    simpa [PC, Polynomial.eval_map] using h0
+      simpa [aeval_def] using congrArg ofReal haeval
+    simpa [PC, eval_map] using h0
   have hr₀_mem : r₀ ∈ QC.roots := by
-    rw [Polynomial.mem_roots hQC_monic.ne_zero, Polynomial.IsRoot]
+    rw [mem_roots hQC_monic.ne_zero, Polynomial.IsRoot]
     have hev := eval_liftPoly_complex hQ_deg_le hτC_ne
     rw [← hP_lift] at hev
     change PC.eval (τ : ℂ) = (τ : ℂ) ^ m * QC.eval ((τ : ℂ) + (τ : ℂ)⁻¹) at hev
     rw [hPC_eval_τ, ← hr₀_eq] at hev
     exact (mul_eq_zero.mp hev.symm).resolve_left (pow_ne_zero m hτC_ne)
   set S : Multiset ℂ := QC.roots.erase r₀
-  have hS_cons : r₀ ::ₘ S = QC.roots := Multiset.cons_erase hr₀_mem
+  have hS_cons : r₀ ::ₘ S = QC.roots := cons_erase hr₀_mem
   have hS_card : S.card = m - 1 := by
     rw [Multiset.card_erase_of_mem hr₀_mem, hQC_card]
     exact Nat.pred_eq_sub_one
@@ -524,7 +528,7 @@ private lemma salem_trace_lower_bound {τ : ℝ} (hτ : IsSalem τ) :
     intro r hr
     set q_r : ℂ[X] := X ^ 2 - C r * X + 1
     set rest : ℂ[X] := ((S.erase r).map (fun u => X ^ 2 - C u * X + 1)).prod
-    have hS_eq : r ::ₘ S.erase r = S := Multiset.cons_erase hr
+    have hS_eq : r ::ₘ S.erase r = S := cons_erase hr
     have hPC_split : PC = (X - C (τ : ℂ)) * ((X - C (τ : ℂ)⁻¹) * (q_r * rest)) := by
       rw [hPC_fac, ← hS_cons, Multiset.map_cons, Multiset.prod_cons, hquad_r₀,
         ← hS_eq, Multiset.map_cons, Multiset.prod_cons]
@@ -536,8 +540,8 @@ private lemma salem_trace_lower_bound {τ : ℝ} (hτ : IsSalem τ) :
     have hmul3_ne : q_r * rest ≠ 0 := right_ne_zero_of_mul hmul2_ne
     have hqr_ne : q_r ≠ 0 := left_ne_zero_of_mul hmul3_ne
     have hPC_roots : PC.roots = {(τ : ℂ)} + ({(τ : ℂ)⁻¹} + (q_r.roots + rest.roots)) := by
-      rw [hPC_split, Polynomial.roots_mul hmul1_ne, Polynomial.roots_mul hmul2_ne,
-        Polynomial.roots_mul hmul3_ne, Polynomial.roots_X_sub_C, Polynomial.roots_X_sub_C]
+      rw [hPC_split, roots_mul hmul1_ne, roots_mul hmul2_ne,
+        roots_mul hmul3_ne, roots_X_sub_C, roots_X_sub_C]
     have hτ_not_in_qr : (τ : ℂ) ∉ q_r.roots := by
       rw [hPC_roots] at hPC_nodup
       have hdisj := (Multiset.nodup_add.mp hPC_nodup).2.2
@@ -546,7 +550,7 @@ private lemma salem_trace_lower_bound {τ : ℝ} (hτ : IsSalem τ) :
         Multiset.mem_add.mpr (Or.inr (Multiset.mem_add.mpr (Or.inl hmem)))
       exact Multiset.disjoint_left.mp hdisj (Multiset.mem_singleton_self (τ : ℂ)) hmem2
     have hqr_deg_ne : q_r.degree ≠ 0 := by
-      rw [Polynomial.degree_eq_natDegree hqr_ne, quad_natDegree_complex r]
+      rw [degree_eq_natDegree hqr_ne, quad_natDegree_complex r]
       decide
     obtain ⟨z, hz_eval⟩ := (IsAlgClosed.splits q_r).exists_eval_eq_zero hqr_deg_ne
     have hz_eq : z ^ 2 - r * z + 1 = 0 := by
@@ -559,19 +563,19 @@ private lemma salem_trace_lower_bound {τ : ℝ} (hτ : IsSalem τ) :
       field_simp [hz_ne]
       linear_combination -hz_eq
     have hzi_eval : q_r.eval z⁻¹ = 0 := by
-      simp only [q_r, Polynomial.eval_add, Polynomial.eval_sub, Polynomial.eval_pow,
-        Polynomial.eval_mul, Polynomial.eval_X, Polynomial.eval_C, Polynomial.eval_one]
+      simp only [q_r, eval_add, eval_sub, eval_pow,
+        eval_mul, eval_X, eval_C, eval_one]
       field_simp [hz_ne]
       linear_combination hz_eq
-    have hz_in_qr : z ∈ q_r.roots := (Polynomial.mem_roots hqr_ne).mpr hz_eval
-    have hzi_in_qr : z⁻¹ ∈ q_r.roots := (Polynomial.mem_roots hqr_ne).mpr hzi_eval
-    have hz_aeval : Polynomial.aeval z P = 0 := by
-      rw [Polynomial.aeval_def, ← Polynomial.eval_map]
+    have hz_in_qr : z ∈ q_r.roots := (mem_roots hqr_ne).mpr hz_eval
+    have hzi_in_qr : z⁻¹ ∈ q_r.roots := (mem_roots hqr_ne).mpr hzi_eval
+    have hz_aeval : aeval z P = 0 := by
+      rw [aeval_def, ← eval_map]
       change PC.eval z = 0
       rw [hPC_split]
       simp [hz_eval]
-    have hzi_aeval : Polynomial.aeval z⁻¹ P = 0 := by
-      rw [Polynomial.aeval_def, ← Polynomial.eval_map]
+    have hzi_aeval : aeval z⁻¹ P = 0 := by
+      rw [aeval_def, ← eval_map]
       change PC.eval z⁻¹ = 0
       rw [hPC_split]
       simp [hzi_eval]
@@ -594,21 +598,21 @@ private lemma salem_trace_lower_bound {τ : ℝ} (hτ : IsSalem τ) :
       apply Complex.ext
       · simp; ring
       · simp
-    · have hre : |z.re| ≤ 1 := by rw [← hz_norm1]; exact Complex.abs_re_le_norm z
+    · have hre : |z.re| ≤ 1 := by rw [← hz_norm1]; exact abs_re_le_norm z
       linarith [(abs_le.mp hre).1]
-    · have hre : |z.re| ≤ 1 := by rw [← hz_norm1]; exact Complex.abs_re_le_norm z
+    · have hre : |z.re| ≤ 1 := by rw [← hz_norm1]; exact abs_re_le_norm z
       linarith [(abs_le.mp hre).2]
   have hQ_norm_eval : ∀ k : ℤ,
       |((Q.eval k : ℤ) : ℝ)| =
         ‖(k : ℂ) - r₀‖ * (S.map (fun r => ‖(k : ℂ) - r‖)).prod := by
     intro k
     have h1 : ((Q.eval k : ℤ) : ℂ) = QC.eval (k : ℂ) := by
-      simp [QC, Polynomial.eval_map, Polynomial.eval₂_at_intCast]
+      simp [QC, eval_map, eval₂_at_intCast]
     have h2 : QC.eval (k : ℂ) = (QC.roots.map (fun r => (k : ℂ) - r)).prod :=
       hQC_splits.eval_eq_prod_roots_of_monic hQC_monic (k : ℂ)
     have hnorm : |((Q.eval k : ℤ) : ℝ)| = ‖((Q.eval k : ℤ) : ℂ)‖ := by
       rw [show ((Q.eval k : ℤ) : ℂ) = (((Q.eval k : ℤ) : ℝ) : ℂ) by norm_cast,
-        Complex.norm_real, Real.norm_eq_abs]
+        norm_real, norm_eq_abs]
     rw [hnorm, h1, h2, ← hS_cons, Multiset.map_cons, Multiset.prod_cons,
       norm_mul, multiset_norm_prod]
   have hs_gt2 : 2 < s := by
@@ -621,15 +625,15 @@ private lemma salem_trace_lower_bound {τ : ℝ} (hτ : IsSalem τ) :
     linarith
   have hnorm_r0_2 : ‖((2 : ℤ) : ℂ) - r₀‖ = s - 2 := by
     rw [show ((2 : ℤ) : ℂ) - r₀ = (((2 - s : ℝ) : ℂ)) by simp [r₀],
-      Complex.norm_real, Real.norm_eq_abs, abs_of_neg (by linarith)]
+      norm_real, norm_eq_abs, abs_of_neg (by linarith)]
     ring
   have hnorm_r0_m1 : ‖((-1 : ℤ) : ℂ) - r₀‖ = s + 1 := by
     rw [show ((-1 : ℤ) : ℂ) - r₀ = (((-1 - s : ℝ) : ℂ)) by simp [r₀],
-      Complex.norm_real, Real.norm_eq_abs, abs_of_neg (by linarith)]
+      norm_real, norm_eq_abs, abs_of_neg (by linarith)]
     ring
   have hnorm_r0_m2 : ‖((-2 : ℤ) : ℂ) - r₀‖ = s + 2 := by
     rw [show ((-2 : ℤ) : ℂ) - r₀ = (((-2 - s : ℝ) : ℂ)) by simp [r₀],
-      Complex.norm_real, Real.norm_eq_abs, abs_of_neg (by linarith)]
+      norm_real, norm_eq_abs, abs_of_neg (by linarith)]
     ring
   have hint_ge1 : ∀ k : ℤ, Q.eval k ≠ 0 → (1 : ℝ) ≤ |((Q.eval k : ℤ) : ℝ)| := by
     intro k hk
@@ -664,13 +668,13 @@ private lemma salem_trace_lower_bound {τ : ℝ} (hτ : IsSalem τ) :
     obtain ⟨t, rfl, ht1, ht2⟩ := hS_real_bound r hr
     have h2 : ‖((2 : ℤ) : ℂ) - (t : ℂ)‖ = 2 - t := by
       rw [show ((2 : ℤ) : ℂ) - (t : ℂ) = (((2 - t : ℝ) : ℂ)) by simp,
-        Complex.norm_real, Real.norm_eq_abs, abs_of_nonneg (by linarith)]
+        norm_real, norm_eq_abs, abs_of_nonneg (by linarith)]
     have hm1 : ‖((-1 : ℤ) : ℂ) - (t : ℂ)‖ = |1 + t| := by
       rw [show ((-1 : ℤ) : ℂ) - (t : ℂ) = (((-(1 + t) : ℝ) : ℂ)) by simp; ring,
-        Complex.norm_real, Real.norm_eq_abs, abs_neg]
+        norm_real, norm_eq_abs, abs_neg]
     have hm2 : ‖((-2 : ℤ) : ℂ) - (t : ℂ)‖ = 2 + t := by
       rw [show ((-2 : ℤ) : ℂ) - (t : ℂ) = (((-(2 + t) : ℝ) : ℂ)) by simp; ring,
-        Complex.norm_real, Real.norm_eq_abs, abs_neg, abs_of_nonneg (by linarith)]
+        norm_real, norm_eq_abs, abs_neg, abs_of_nonneg (by linarith)]
     rw [h2, hm1, hm2]
     exact weight_bound_on_interval ht1 ht2
   have hs_fac_nonneg : 0 ≤ (s - 2) ^ 3 * (s + 1) * (s + 2) := by
