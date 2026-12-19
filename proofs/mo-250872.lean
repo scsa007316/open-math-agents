@@ -1,12 +1,16 @@
 import OMAStatements.S_mo_250872
+open Finset (mem_insert)
+open PowerSeries (X_dvd_iff X_ne_zero X_pow_dvd_iff coeff coeff_C_mul coeff_mk constantCoeff constantCoeff_C isUnit_iff_constantCoeff)
+open Module (End compHom depth)
+open Submodule (mem_sup top_smul)
 
 open Ideal RingTheory.Sequence
 open scoped Pointwise
 namespace OMA.Mo250872
 
-noncomputable abbrev sp {D : Type*} [CommRing D] (z : D) : Ideal D := Ideal.span {z}
+noncomputable abbrev sp {D : Type*} [CommRing D] (z : D) : Ideal D := span {z}
 lemma sp_le {D : Type*} [CommRing D] {I : Ideal D} {z : D} : sp z ≤ I ↔ z ∈ I := by
-  rw [Ideal.span_le, Set.singleton_subset_iff]
+  rw [span_le, Set.singleton_subset_iff]
   rfl
 
 section
@@ -16,7 +20,7 @@ abbrev L (p : Ideal D) [p.IsPrime] := Localization.AtPrime p
 noncomputable abbrev f (p : Ideal D) [p.IsPrime] := algebraMap D (L p)
 
 lemma sym_def (n : ℕ) (r : D) : r ∈ p.symbolicPower n ↔ f p r ∈ (Ideal.map (f p) p)^n := by
-  unfold Ideal.symbolicPower
+  unfold symbolicPower
   rw [Ideal.map_pow]
   rfl
 
@@ -30,7 +34,7 @@ lemma powerStep {E : Type*} [CommRing E] (k : Ideal E) (u : E) (hk : k*k = ⊥) 
     (sp u ⊔ k)^(n+2) = sp u * (sp u ⊔ k)^(n+1) := by
   have h2 : (sp u ⊔ k)^2 = sp u * (sp u ⊔ k) := by
     rw [pow_two, Ideal.sup_mul, Ideal.mul_sup k, hk, sup_bot_eq, mul_comm k]
-    exact sup_eq_left.mpr (Ideal.mul_mono_right le_sup_right)
+    exact sup_eq_left.mpr (mul_mono_right le_sup_right)
   calc
     (sp u ⊔ k)^(n+2) = (sp u ⊔ k)^2*(sp u ⊔ k)^n := by rw [← pow_add, add_comm]
     _ = _ := by rw [h2, mul_assoc, ← pow_succ']
@@ -42,11 +46,11 @@ lemma mapP (hp : p = sp T ⊔ sp u ⊔ k) (hu : u^2 = X^2*T) (hX : X ∉ p) :
     simpa only [map_mul, map_pow] using congrArg (f p) hu
   have ht : f p T ∈ sp (f p u) := by
     have H : f p u ^ 2 ∈ sp (f p u) := by
-      rw [pow_two]; exact Ideal.mul_mem_left _ _ (Ideal.subset_span (Set.mem_singleton _))
+      rw [pow_two]; exact mul_mem_left _ _ (subset_span (Set.mem_singleton _))
     rw [hh] at H
-    exact (Ideal.unit_mul_mem_iff_mem _ (hun.pow 2)).mp H
+    exact (unit_mul_mem_iff_mem _ (hun.pow 2)).mp H
   have he := congrArg (Ideal.map (f p)) hp
-  simpa only [Ideal.map_sup, Ideal.map_span, Set.image_singleton, sup_eq_right.mpr (sp_le.mpr ht)] using he
+  simpa only [Ideal.map_sup, map_span, Set.image_singleton, sup_eq_right.mpr (sp_le.mpr ht)] using he
 
 lemma mapped_step (hp : p = sp T ⊔ sp u ⊔ k) (hk : k*k = ⊥) (hu : u^2 = X^2*T) (hX : X ∉ p) (n : ℕ) :
     (Ideal.map (f p) p) ^ (n+2) = sp (f p u) * (Ideal.map (f p) p) ^ (n+1) := by
@@ -59,30 +63,30 @@ lemma mapped_odd (hp : p = sp T ⊔ sp u ⊔ k) (hk : k*k = ⊥) (hu : u^2 = X^2
   have hstep := mapped_step hp hk hu hX
   have hun : IsUnit (f p X) := IsLocalization.map_units (L p) (⟨X,hX⟩ : p.primeCompl)
   have he : sp (f p u) * sp (f p u) = sp (f p T) := by
-    rw [Ideal.span_singleton_mul_span_singleton, ← pow_two, ← map_pow, hu, map_mul, map_pow, ← Ideal.span_singleton_mul_span_singleton]
-    have H : sp (f p X ^ 2) = ⊤ := Ideal.span_singleton_eq_top.mpr (hun.pow 2)
+    rw [span_singleton_mul_span_singleton, ← pow_two, ← map_pow, hu, map_mul, map_pow, ← span_singleton_mul_span_singleton]
+    have H : sp (f p X ^ 2) = ⊤ := span_singleton_eq_top.mpr (hun.pow 2)
     change sp (f p X ^ 2) * sp (f p T) = sp (f p T)
-    rw [H, Ideal.top_mul]
+    rw [H, top_mul]
   induction n with
   | zero => simp
   | succ n ih =>
     rw [show 2*(n+1)+1 = (2*n+1)+2 by omega, hstep (2*n+1), hstep (2*n), ← mul_assoc, he, ih]
-    simp only [Ideal.map_mul, Ideal.map_span, Set.image_singleton, map_pow]
-    rw [← mul_assoc, Ideal.span_singleton_mul_span_singleton, pow_succ']
+    simp only [Ideal.map_mul, map_span, Set.image_singleton, map_pow]
+    rw [← mul_assoc, span_singleton_mul_span_singleton, pow_succ']
 
 lemma symStep (hp : p = sp T ⊔ sp u ⊔ k) (hk : k*k = ⊥) (hu : u^2 = X^2*T) (hX : X ∉ p)
     (hinj : Function.Injective (fun r : D => u*r)) (n : ℕ) (r : D) :
     r ∈ p.symbolicPower (n+1) ↔ u*r ∈ p.symbolicPower (n+2) := by
   have hm := mapped_step hp hk hu hX n
   have hh : (Ideal.map (f p) p) ^ (n+2) = Ideal.map (f p) (sp u * p^(n+1)) := by
-    rw [hm, Ideal.map_mul, Ideal.map_pow, Ideal.map_span, Set.image_singleton]
+    rw [hm, Ideal.map_mul, Ideal.map_pow, map_span, Set.image_singleton]
   rw [sym_def, sym_def, hh, ← Ideal.map_pow, IsLocalization.algebraMap_mem_map_algebraMap_iff p.primeCompl,
     IsLocalization.algebraMap_mem_map_algebraMap_iff p.primeCompl]
   constructor
   · rintro ⟨s,hs,hr⟩
-    exact ⟨s,hs,Ideal.mem_span_singleton_mul.mpr ⟨s*r,hr,by ring⟩⟩
+    exact ⟨s,hs,mem_span_singleton_mul.mpr ⟨s*r,hr,by ring⟩⟩
   · rintro ⟨s,hs,hr⟩
-    obtain ⟨a,ha,he⟩ := Ideal.mem_span_singleton_mul.mp hr
+    obtain ⟨a,ha,he⟩ := mem_span_singleton_mul.mp hr
     have : a = s*r := hinj (he.trans (by ring))
     exact ⟨s,hs,this ▸ ha⟩
 end
@@ -113,7 +117,7 @@ lemma qreg {I : Ideal D} {r : D} (h : ∀ a : D, r * a ∈ I → a ∈ I) : IsSM
 
 lemma mem_smul_q {I : Ideal D} (r a : D) : (Ideal.Quotient.mk I a) ∈ r • (⊤ : Submodule D (D ⧸ I)) ↔
       a ∈ I ⊔ sp r := by
-  rw [Submodule.mem_smul_pointwise_iff_exists, Submodule.mem_sup]
+  rw [Submodule.mem_smul_pointwise_iff_exists, mem_sup]
   constructor
   · rintro ⟨v,-,hv⟩
     obtain ⟨b,rfl⟩ := Ideal.Quotient.mk_surjective v
@@ -121,9 +125,9 @@ lemma mem_smul_q {I : Ideal D} (r a : D) : (Ideal.Quotient.mk I a) ∈ r • (�
       rw [map_sub, map_mul, sub_eq_zero]
       simpa [Algebra.smul_def] using hv.symm
     exact ⟨a-r*b, Ideal.Quotient.eq_zero_iff_mem.mp he, r*b,
-      Ideal.mul_mem_right _ _ (Ideal.subset_span (Set.mem_singleton _)), by ring⟩
+      mul_mem_right _ _ (subset_span (Set.mem_singleton _)), by ring⟩
   · rintro ⟨b,hb,c,hc,rfl⟩
-    obtain ⟨d,rfl⟩ := Ideal.mem_span_singleton'.mp hc
+    obtain ⟨d,rfl⟩ := mem_span_singleton'.mp hc
     exact ⟨Ideal.Quotient.mk I d, trivial, by simp [Algebra.smul_def, Ideal.Quotient.eq_zero_iff_mem.mpr hb, mul_comm]⟩
 
 lemma qreg₂ {I : Ideal D} {r s : D} (h : ∀ a : D, s*a ∈ I ⊔ sp r → a ∈ I ⊔ sp r) :
@@ -153,9 +157,9 @@ lemma reg_nonunit [IsLocalRing D] {rs : List D} (hr : IsRegular M rs) :
   intro r hm
   change ¬ IsUnit r
   intro hu
-  have hmem : r ∈ Ideal.ofList rs := Ideal.subset_span (show r ∈ {a | a ∈ rs} from hm)
-  have he : Ideal.ofList rs = ⊤ := Ideal.eq_top_of_isUnit_mem _ hmem hu
-  exact hr.top_ne_smul (by rw [he, Submodule.top_smul])
+  have hmem : r ∈ ofList rs := subset_span (show r ∈ {a | a ∈ rs} from hm)
+  have he : ofList rs = ⊤ := eq_top_of_isUnit_mem _ hmem hu
+  exact hr.top_ne_smul (by rw [he, top_smul])
 
 lemma no_long_of_socle [IsLocalRing D] (x : D) (hx : IsSMulRegular M x) (w : M)
     (hw : w ∉ x • (⊤ : Submodule D M))
@@ -186,17 +190,17 @@ lemma no_long_of_socle [IsLocalRing D] (x : D) (hx : IsSMulRegular M x) (w : M)
 lemma rreg {I : Ideal D} {r : D} (h : ∀ a : D, r*a ∈ I → a ∈ I) : IsSMulRegular (D ⧸ I • (⊤ : Submodule D D)) r := by
   have he : I • (⊤ : Submodule D D) = I := by
     change I * ⊤ = I
-    exact Ideal.mul_top I
+    exact mul_top I
   rw [he]
   exact qreg h
 
-lemma depthLower {rs : List D} (hr : IsRegular M rs) : (rs.length : ENat) ≤ Module.depth D M := by
-  unfold Module.depth
+lemma depthLower {rs : List D} (hr : IsRegular M rs) : (rs.length : ENat) ≤ depth D M := by
+  unfold depth
   exact le_sSup ⟨rs, hr, rfl⟩
 
 lemma depthUpper (k : ℕ) (hb : ∀ rs : List D, IsRegular M rs → rs.length ≤ k) :
-    Module.depth D M ≤ k := by
-  unfold Module.depth
+    depth D M ≤ k := by
+  unfold depth
   apply sSup_le
   rintro _ ⟨rs, hr, rfl⟩
   exact_mod_cast hb rs hr
@@ -214,19 +218,19 @@ noncomputable abbrev t : A := PowerSeries.X
 noncomputable def ram : A := x ^ 2 * t
 noncomputable abbrev C := QuadraticAlgebra A ram 0
 
-noncomputable def U : Module.End A M where
+noncomputable def U : End A M where
   toFun v := (-x*y*v.1 + (t-y^2)*v.2, x^2*v.1 + x*y*v.2)
   map_add' v w := by apply Prod.ext <;> dsimp <;> ring
   map_smul' a v := by apply Prod.ext <;> dsimp <;> ring
 
-lemma U_sq : U * U = ram • (1 : Module.End A M) + (0 : A) • U := by
+lemma U_sq : U * U = ram • (1 : End A M) + (0 : A) • U := by
   apply LinearMap.ext
   intro v
   apply Prod.ext <;> simp [U, Module.End.mul_apply, ram] <;> ring
 
-noncomputable def action : C →ₐ[A] Module.End A M := QuadraticAlgebra.lift ⟨U, U_sq⟩
-noncomputable instance : Module C M := Module.compHom M action.toRingHom
-noncomputable instance : Module Cᵐᵒᵖ M := Module.compHom M (RingEquiv.toOpposite C).symm.toRingHom
+noncomputable def action : C →ₐ[A] End A M := QuadraticAlgebra.lift ⟨U, U_sq⟩
+noncomputable instance : Module C M := compHom M action.toRingHom
+noncomputable instance : Module Cᵐᵒᵖ M := compHom M (RingEquiv.toOpposite C).symm.toRingHom
 instance : IsCentralScalar C M := ⟨fun _ _ => rfl⟩
 
 lemma action_formula (c : C) (v : M) : c • v = c.re • v + c.im • U v := by
@@ -254,22 +258,22 @@ noncomputable abbrev u : R := TrivSqZeroExt.inl QuadraticAlgebra.omega
 noncomputable abbrev elem (a b c d : A) : R := ⟨⟨a,b⟩,c,d⟩
 
 noncomputable def evalC : C →+* S where
-  toFun c := PowerSeries.constantCoeff c.re
+  toFun c := constantCoeff c.re
   map_one' := by rfl
   map_zero' := by rfl
-  map_add' c d := by change PowerSeries.constantCoeff (c.re + d.re) = _; exact map_add _ _ _
+  map_add' c d := by change constantCoeff (c.re + d.re) = _; exact map_add _ _ _
   map_mul' c d := by simp [QuadraticAlgebra.re_mul, ram]
 
 noncomputable def ev : R →+* S := evalC.comp (TrivSqZeroExt.fstHom C C M).toRingHom
-lemma ev_def (r : R) : ev r = PowerSeries.constantCoeff r.fst.re := rfl
+lemma ev_def (r : R) : ev r = constantCoeff r.fst.re := rfl
 noncomputable def P : Ideal R := RingHom.ker ev
 instance : P.IsPrime := RingHom.ker_isPrime ev
 
 lemma unit_test (r : R) : IsUnit r ↔ IsUnit (ev r) := by
-  rw [TrivSqZeroExt.isUnit_iff_isUnit_fst, QuadraticAlgebra.isUnit_iff_norm_isUnit, PowerSeries.isUnit_iff_constantCoeff, ev_def]
+  rw [TrivSqZeroExt.isUnit_iff_isUnit_fst, QuadraticAlgebra.isUnit_iff_norm_isUnit, isUnit_iff_constantCoeff, ev_def]
   let z : C := r.fst
-  change IsUnit (PowerSeries.constantCoeff (z.re*z.re + (0:A)*z.re*z.im - ram*z.im*z.im)) ↔
-    IsUnit (PowerSeries.constantCoeff z.re)
+  change IsUnit (constantCoeff (z.re*z.re + (0:A)*z.re*z.im - ram*z.im*z.im)) ↔
+    IsUnit (constantCoeff z.re)
   simp [ram]
 
 instance : IsLocalRing R := by
@@ -341,7 +345,7 @@ lemma decomp (a b c d : A) : elem a b c d = sc a + u * sc b + TrivSqZeroExt.inr 
 
 noncomputable def K : Ideal R := RingHom.ker (TrivSqZeroExt.fstHom C C M).toRingHom
 
-lemma memP (a b c d : A) : elem a b c d ∈ P ↔ t ∣ a := PowerSeries.X_dvd_iff.symm
+lemma memP (a b c d : A) : elem a b c d ∈ P ↔ t ∣ a := X_dvd_iff.symm
 
 lemma p_decomp : P = sp T ⊔ sp u ⊔ K := by
   apply le_antisymm
@@ -349,14 +353,14 @@ lemma p_decomp : P = sp T ⊔ sp u ⊔ K := by
     change elem a b c d ∈ P at hr
     obtain ⟨q,rfl⟩ := (memP a b c d).mp hr
     change elem (t*q) b c d ∈ _
-    have h₁ : T * sc q ∈ sp T := Ideal.mul_mem_right _ _ (Ideal.subset_span (Set.mem_singleton _))
-    have h₂ : u * sc b ∈ sp u := Ideal.mul_mem_right _ _ (Ideal.subset_span (Set.mem_singleton _))
+    have h₁ : T * sc q ∈ sp T := mul_mem_right _ _ (subset_span (Set.mem_singleton _))
+    have h₂ : u * sc b ∈ sp u := mul_mem_right _ _ (subset_span (Set.mem_singleton _))
     have h₃ : TrivSqZeroExt.inr (c,d) ∈ K := rfl
     rw [decomp, sc.map_mul]
     exact Ideal.add_mem _ (Ideal.add_mem _ ((le_sup_left : sp T ≤ sp T ⊔ sp u).trans le_sup_left h₁)
       ((le_sup_right : sp u ≤ sp T ⊔ sp u).trans le_sup_left h₂)) ((le_sup_right : K ≤ _ ) h₃)
   · apply sup_le (sup_le _ _) _
-    · exact sp_le.mpr (by change PowerSeries.constantCoeff t = 0; simp)
+    · exact sp_le.mpr (by change constantCoeff t = 0; simp)
     · exact sp_le.mpr rfl
     · rintro ⟨a,v⟩ ha
       change a = 0 at ha
@@ -365,7 +369,7 @@ lemma p_decomp : P = sp T ⊔ sp u ⊔ K := by
 
 lemma k_sq : K * K = ⊥ := by
   rw [eq_bot_iff]
-  apply Ideal.mul_le.mpr
+  apply mul_le.mpr
   rintro ⟨a,v⟩ ha ⟨b,w⟩ hb
   change a = 0 at ha
   change b = 0 at hb
@@ -374,13 +378,13 @@ lemma k_sq : K * K = ⊥ := by
   simp
 
 lemma X_notP : X ∉ P := by
-  change PowerSeries.constantCoeff x ≠ 0
-  simpa only [PowerSeries.constantCoeff_C] using (PowerSeries.X_ne_zero (R := B))
+  change constantCoeff x ≠ 0
+  simpa only [constantCoeff_C] using (X_ne_zero (R := B))
 
 lemma u_inj : Function.Injective (fun r : R => u*r) := by
   intro a b hab
-  have hx : x ≠ 0 := fun h => X_notP (by change PowerSeries.constantCoeff x = 0; rw [h,map_zero])
-  apply scalar_inj (x^2*t) (mul_ne_zero (pow_ne_zero _ hx) PowerSeries.X_ne_zero)
+  have hx : x ≠ 0 := fun h => X_notP (by change constantCoeff x = 0; rw [h,map_zero])
+  apply scalar_inj (x^2*t) (mul_ne_zero (pow_ne_zero _ hx) X_ne_zero)
   have he : sc (x^2*t) = u*u := by rw [← pow_two u, u_sq, sc.map_mul, sc.map_pow]
   change sc (x^2*t)*a = sc (x^2*t)*b
   change u*a = u*b at hab
@@ -388,7 +392,7 @@ lemma u_inj : Function.Injective (fun r : R => u*r) := by
 
 lemma test_mod_T (s r : R) (hs : s ∉ P) (h : T ∣ s*r) : T ∣ r := by
   rcases s with ⟨⟨a,b⟩,c,d⟩
-  change PowerSeries.constantCoeff a ≠ 0 at hs
+  change constantCoeff a ≠ 0 at hs
   change T ∣ elem a b c d * r at h
   let p := u * sc b
   let q : R := TrivSqZeroExt.inr (c,d)
@@ -404,19 +408,19 @@ lemma test_mod_T (s r : R) (hs : s ∉ P) (h : T ∣ s*r) : T ∣ r := by
   have he : (sc a + v) * r = elem a b c d * r := by rw [decomp a b c d]; dsimp [v,p,q]; ring
   have h4 : T ∣ sc a ^ 3 * r := by
     have hplus : sc a ^ 3 * r + v^3*r ∈ sp T := by
-      apply Ideal.mem_span_singleton.mpr
+      apply mem_span_singleton.mpr
       rw [show sc a ^ 3 * r + v^3*r = (sc a^2 - sc a*v + v^2)*((sc a+v)*r) by ring, he]
       exact dvd_mul_of_dvd_right h _
-    have hlast : v^3*r ∈ sp T := Ideal.mem_span_singleton.mpr (dvd_mul_of_dvd_left h3 _)
-    exact Ideal.mem_span_singleton.mp (by simpa only [add_sub_cancel_right] using (sp T).sub_mem hplus hlast)
+    have hlast : v^3*r ∈ sp T := mem_span_singleton.mpr (dvd_mul_of_dvd_left h3 _)
+    exact mem_span_singleton.mp (by simpa only [add_sub_cancel_right] using (sp T).sub_mem hplus hlast)
   rcases r with ⟨⟨a₁,b₁⟩,c₁,d₁⟩
   change T ∣ sc a ^ 3 * elem a₁ b₁ c₁ d₁ at h4
   rw [← sc.map_pow, sc_mul_elem, dvs] at h4
   change T ∣ elem a₁ b₁ c₁ d₁
   rw [dvs]
   have f (w : A) (hw : t ∣ a^3*w) : t ∣ w := by
-    rw [PowerSeries.X_dvd_iff, map_mul, map_pow] at hw
-    exact PowerSeries.X_dvd_iff.mpr ((mul_eq_zero.mp hw).resolve_left (pow_ne_zero _ hs))
+    rw [X_dvd_iff, map_mul, map_pow] at hw
+    exact X_dvd_iff.mpr ((mul_eq_zero.mp hw).resolve_left (pow_ne_zero _ hs))
   exact ⟨f _ h4.1, f _ h4.2.1, f _ h4.2.2.1, f _ h4.2.2.2⟩
 
 lemma test_mod_pow (s r : R) (hs : s ∉ P) (n : ℕ) (h : T^n ∣ s*r) : T^n ∣ r := by
@@ -427,7 +431,7 @@ lemma test_mod_pow (s r : R) (hs : s ∉ P) (n : ℕ) (h : T^n ∣ s*r) : T^n �
     obtain ⟨q,rfl⟩ := test_mod_T s r hs (ht.trans h)
     have hh : T^n ∣ s*q := by
       obtain ⟨v,hv⟩ := h
-      refine ⟨v, scalar_inj t PowerSeries.X_ne_zero ?_⟩
+      refine ⟨v, scalar_inj t X_ne_zero ?_⟩
       change T*(s*q) = T*(T^n*v)
       rw [← mul_assoc, mul_comm T s, mul_assoc, hv, pow_succ' T n, mul_assoc]
     obtain ⟨w,hw⟩ := ih q hh
@@ -435,12 +439,12 @@ lemma test_mod_pow (s r : R) (hs : s ∉ P) (n : ℕ) (h : T^n ∣ s*r) : T^n �
 
 noncomputable def Q (k : ℕ) : Ideal R := sp (T^k)*P
 lemma Q_sat (n : ℕ) (s r : R) (hs : s ∉ P) (h : s*r ∈ Q n) : r ∈ Q n := by
-  obtain ⟨a,ha,he⟩ := Ideal.mem_span_singleton_mul.mp h
+  obtain ⟨a,ha,he⟩ := mem_span_singleton_mul.mp h
   obtain ⟨b,rfl⟩ := test_mod_pow s r hs n ⟨a,he.symm⟩
-  have hab : a = s*b := scalar_inj (t^n) (pow_ne_zero _ PowerSeries.X_ne_zero) (by
+  have hab : a = s*b := scalar_inj (t^n) (pow_ne_zero _ X_ne_zero) (by
     simpa only [sc.map_pow, mul_left_comm s (T^n)] using he)
   have hb : b ∈ P := ((inferInstance : P.IsPrime).mem_or_mem (hab ▸ ha)).resolve_left hs
-  exact Ideal.mem_span_singleton_mul.mpr ⟨b,hb,rfl⟩
+  exact mem_span_singleton_mul.mpr ⟨b,hb,rfl⟩
 
 lemma q_symbolic (n : ℕ) : P.symbolicPower (2*n+1) = Q n :=
   ext_symbolic _ (mapped_odd p_decomp k_sq u_sq X_notP n).symm (Q_sat n)
@@ -452,7 +456,7 @@ lemma even_mem (n : ℕ) (r : R) : r ∈ E n ↔ u*r ∈ Q (n+1) := by
 
 lemma q_mem (n : ℕ) (a b c d : A) : elem a b c d ∈ Q n ↔ t^(n+1) ∣ a ∧ t^n ∣ b ∧ t^n ∣ c ∧ t^n ∣ d := by
   change elem a b c d ∈ sp (T^n) * P ↔ _
-  rw [Ideal.mem_span_singleton_mul]
+  rw [mem_span_singleton_mul]
   constructor
   · rintro ⟨⟨⟨a',b'⟩,c',d'⟩,ha,he⟩
     obtain ⟨z,hz⟩ := (memP a' b' c' d').mp ha
@@ -470,12 +474,12 @@ lemma q_mem (n : ℕ) (a b c d : A) : elem a b c d ∈ Q n ↔ t^(n+1) ∣ a ∧
     rw [← sc.map_pow, sc_mul_elem, ← mul_assoc, ← pow_succ t n]
 
 lemma s_decomp (a : S) (ha : ¬ IsUnit a) : ∃ b c : S, a = Xs*b + Ys*c := by
-  have h₀ : PowerSeries.constantCoeff (PowerSeries.constantCoeff a) = 0 := by
+  have h₀ : constantCoeff (constantCoeff a) = 0 := by
     by_contra he
-    exact ha (PowerSeries.isUnit_iff_constantCoeff.mpr (PowerSeries.isUnit_iff_constantCoeff.mpr (isUnit_iff_ne_zero.mpr he)))
-  obtain ⟨d,hd⟩ := PowerSeries.X_dvd_iff.mpr h₀
-  have hdvd : Xs ∣ a - PowerSeries.C (PowerSeries.constantCoeff a) := by
-    rw [PowerSeries.X_dvd_iff, map_sub, PowerSeries.constantCoeff_C, sub_self]
+    exact ha (isUnit_iff_constantCoeff.mpr (isUnit_iff_constantCoeff.mpr (isUnit_iff_ne_zero.mpr he)))
+  obtain ⟨d,hd⟩ := X_dvd_iff.mpr h₀
+  have hdvd : Xs ∣ a - PowerSeries.C (constantCoeff a) := by
+    rw [X_dvd_iff, map_sub, constantCoeff_C, sub_self]
   obtain ⟨b,hb⟩ := hdvd
   refine ⟨b, PowerSeries.C d, ?_⟩
   rw [← (PowerSeries.C (R := B)).map_mul, ← hd, ← hb]
@@ -488,37 +492,37 @@ lemma max_split (r : R) (h : r ∈ IsLocalRing.maximalIdeal R) :
   refine ⟨b,c,?_⟩
   change ev (r-X*sc (PowerSeries.C b)-Y*sc (PowerSeries.C c)) = 0
   rw [ev.map_sub, ev.map_sub, ev.map_mul, ev.map_mul]
-  change ev r - PowerSeries.constantCoeff x * PowerSeries.constantCoeff (PowerSeries.C b) -
-    PowerSeries.constantCoeff y * PowerSeries.constantCoeff (PowerSeries.C c) = 0
-  simp only [PowerSeries.constantCoeff_C, he]
+  change ev r - constantCoeff x * constantCoeff (PowerSeries.C b) -
+    constantCoeff y * constantCoeff (PowerSeries.C c) = 0
+  simp only [constantCoeff_C, he]
   ring
 
 lemma x_reg_coeff (n : ℕ) (a : A) : t^n ∣ x*a ↔ t^n ∣ a := by
-  simp only [PowerSeries.X_pow_dvd_iff, PowerSeries.coeff_C_mul, mul_eq_zero, PowerSeries.X_ne_zero, false_or]
+  simp only [X_pow_dvd_iff, coeff_C_mul, mul_eq_zero, X_ne_zero, false_or]
 
-lemma x_dvd_coeff (a : A) : x ∣ a ↔ ∀ i, PowerSeries.constantCoeff (PowerSeries.coeff i a) = 0 := by
+lemma x_dvd_coeff (a : A) : x ∣ a ↔ ∀ i, constantCoeff (coeff i a) = 0 := by
   constructor
   · rintro ⟨b,rfl⟩ i
     simp
   · intro h
-    have hh (i : ℕ) : Xs ∣ PowerSeries.coeff i a := PowerSeries.X_dvd_iff.mpr (h i)
+    have hh (i : ℕ) : Xs ∣ coeff i a := X_dvd_iff.mpr (h i)
     choose g hg using hh
     refine ⟨PowerSeries.mk g, ?_⟩
     apply PowerSeries.ext
     intro i
-    simpa only [PowerSeries.coeff_C_mul, PowerSeries.coeff_mk] using hg i
+    simpa only [coeff_C_mul, coeff_mk] using hg i
 
-lemma modx_coeff (n : ℕ) (a : A) : a ∈ sp (t^n) ⊔ sp x ↔ ∀ i < n, PowerSeries.constantCoeff (PowerSeries.coeff i a) = 0 := by
-  rw [Submodule.mem_sup]
+lemma modx_coeff (n : ℕ) (a : A) : a ∈ sp (t^n) ⊔ sp x ↔ ∀ i < n, constantCoeff (coeff i a) = 0 := by
+  rw [mem_sup]
   constructor
   · rintro ⟨b,hb,c,hc,rfl⟩ i hi
-    have hbi := PowerSeries.X_pow_dvd_iff.mp (Ideal.mem_span_singleton.mp hb) i hi
+    have hbi := X_pow_dvd_iff.mp (mem_span_singleton.mp hb) i hi
     rw [map_add, hbi, zero_add]
-    exact (x_dvd_coeff c).mp (Ideal.mem_span_singleton.mp hc) i
+    exact (x_dvd_coeff c).mp (mem_span_singleton.mp hc) i
   · intro h
-    let b : A := PowerSeries.mk (fun i => if i < n then 0 else PowerSeries.coeff i a)
-    refine ⟨b, Ideal.mem_span_singleton.mpr (PowerSeries.X_pow_dvd_iff.mpr ?_), a-b,
-      Ideal.mem_span_singleton.mpr ((x_dvd_coeff _).mpr ?_), by ring⟩
+    let b : A := PowerSeries.mk (fun i => if i < n then 0 else coeff i a)
+    refine ⟨b, mem_span_singleton.mpr (X_pow_dvd_iff.mpr ?_), a-b,
+      mem_span_singleton.mpr ((x_dvd_coeff _).mpr ?_), by ring⟩
     · intro i hi
       simp [b,hi]
     · intro i
@@ -527,8 +531,8 @@ lemma modx_coeff (n : ℕ) (a : A) : a ∈ sp (t^n) ⊔ sp x ↔ ∀ i < n, Powe
       · simp [b,hi]
 
 lemma y_reg_modx (n : ℕ) (a : A) : y*a ∈ sp (t^n) ⊔ sp x ↔ a ∈ sp (t^n) ⊔ sp x := by
-  simp only [modx_coeff, PowerSeries.coeff_C_mul, map_mul, PowerSeries.constantCoeff_C,
-    mul_eq_zero, PowerSeries.X_ne_zero, false_or]
+  simp only [modx_coeff, coeff_C_mul, map_mul, constantCoeff_C,
+    mul_eq_zero, X_ne_zero, false_or]
 
 lemma add_coord {I : Ideal R} {J H : Ideal A}
     (hh : ∀ a b c d, elem a b c d ∈ I ↔ a ∈ J ∧ b ∈ H ∧ c ∈ H ∧ d ∈ H)
@@ -536,21 +540,21 @@ lemma add_coord {I : Ideal R} {J H : Ideal A}
       a ∈ J ⊔ sp z ∧ b ∈ H ⊔ sp z ∧ c ∈ H ⊔ sp z ∧ d ∈ H ⊔ sp z := by
   constructor
   · intro h
-    obtain ⟨⟨⟨p,q⟩,v,w⟩, hp, ⟨⟨p',q'⟩,v',w'⟩, hp', he⟩ := Submodule.mem_sup.mp h
+    obtain ⟨⟨⟨p,q⟩,v,w⟩, hp, ⟨⟨p',q'⟩,v',w'⟩, hp', he⟩ := mem_sup.mp h
     have ⟨h₁,h₂,h₃,h₄⟩ := (hh p q v w).mp hp
-    have ⟨j₁,j₂,j₃,j₄⟩ := (dvs z p' q' v' w').mp (Ideal.mem_span_singleton.mp hp')
-    exact ⟨Submodule.mem_sup.mpr ⟨p,h₁,p',Ideal.mem_span_singleton.mpr j₁,congrArg (fun r : R => r.fst.re) he⟩,
-      Submodule.mem_sup.mpr ⟨q,h₂,q',Ideal.mem_span_singleton.mpr j₂,congrArg (fun r : R => r.fst.im) he⟩,
-      Submodule.mem_sup.mpr ⟨v,h₃,v',Ideal.mem_span_singleton.mpr j₃,congrArg (fun r : R => r.snd.1) he⟩,
-      Submodule.mem_sup.mpr ⟨w,h₄,w',Ideal.mem_span_singleton.mpr j₄,congrArg (fun r : R => r.snd.2) he⟩⟩
+    have ⟨j₁,j₂,j₃,j₄⟩ := (dvs z p' q' v' w').mp (mem_span_singleton.mp hp')
+    exact ⟨mem_sup.mpr ⟨p,h₁,p',mem_span_singleton.mpr j₁,congrArg (fun r : R => r.fst.re) he⟩,
+      mem_sup.mpr ⟨q,h₂,q',mem_span_singleton.mpr j₂,congrArg (fun r : R => r.fst.im) he⟩,
+      mem_sup.mpr ⟨v,h₃,v',mem_span_singleton.mpr j₃,congrArg (fun r : R => r.snd.1) he⟩,
+      mem_sup.mpr ⟨w,h₄,w',mem_span_singleton.mpr j₄,congrArg (fun r : R => r.snd.2) he⟩⟩
   · rintro ⟨h₁,h₂,h₃,h₄⟩
-    obtain ⟨p,hp,p',hp',rfl⟩ := Submodule.mem_sup.mp h₁
-    obtain ⟨q,hq,q',hq',rfl⟩ := Submodule.mem_sup.mp h₂
-    obtain ⟨v,hv,v',hv',rfl⟩ := Submodule.mem_sup.mp h₃
-    obtain ⟨w,hw,w',hw',rfl⟩ := Submodule.mem_sup.mp h₄
-    exact Submodule.mem_sup.mpr ⟨elem p q v w,(hh ..).mpr ⟨hp,hq,hv,hw⟩,
-      elem p' q' v' w', Ideal.mem_span_singleton.mpr ((dvs ..).mpr
-      ⟨Ideal.mem_span_singleton.mp hp',Ideal.mem_span_singleton.mp hq',Ideal.mem_span_singleton.mp hv',Ideal.mem_span_singleton.mp hw'⟩),rfl⟩
+    obtain ⟨p,hp,p',hp',rfl⟩ := mem_sup.mp h₁
+    obtain ⟨q,hq,q',hq',rfl⟩ := mem_sup.mp h₂
+    obtain ⟨v,hv,v',hv',rfl⟩ := mem_sup.mp h₃
+    obtain ⟨w,hw,w',hw',rfl⟩ := mem_sup.mp h₄
+    exact mem_sup.mpr ⟨elem p q v w,(hh ..).mpr ⟨hp,hq,hv,hw⟩,
+      elem p' q' v' w', mem_span_singleton.mpr ((dvs ..).mpr
+      ⟨mem_span_singleton.mp hp',mem_span_singleton.mp hq',mem_span_singleton.mp hv',mem_span_singleton.mp hw'⟩),rfl⟩
 
 lemma x_Q (n : ℕ) (r : R) (h : X*r ∈ Q n) : r ∈ Q n := by
   rcases r with ⟨⟨a,b⟩,c,d⟩
@@ -562,7 +566,7 @@ lemma y_Q (n : ℕ) (r : R) (h : Y*r ∈ Q n ⊔ sp X) : r ∈ Q n ⊔ sp X := b
   rcases r with ⟨⟨a,b⟩,c,d⟩
   change Y * elem a b c d ∈ Q n ⊔ sp X at h
   have hh := add_coord (I := Q n) (J := sp (t^(n+1))) (H := sp (t^n))
-    (fun a b c d => by simp only [q_mem, Ideal.mem_span_singleton]) x
+    (fun a b c d => by simp only [q_mem, mem_span_singleton]) x
   simp only [sc_mul_elem, hh, y_reg_modx] at h
   exact (hh ..).mpr h
 
@@ -570,16 +574,16 @@ lemma xyz_mem : T ∈ IsLocalRing.maximalIdeal R ∧ X ∈ IsLocalRing.maximalId
   refine ⟨?_,?_,?_⟩
   · change ¬ IsUnit T
     rw [unit_test]
-    change ¬ IsUnit (PowerSeries.constantCoeff t)
+    change ¬ IsUnit (constantCoeff t)
     simp
   · change ¬ IsUnit X
     rw [unit_test]
-    change ¬ IsUnit (PowerSeries.constantCoeff x)
-    simp [PowerSeries.isUnit_iff_constantCoeff]
+    change ¬ IsUnit (constantCoeff x)
+    simp [isUnit_iff_constantCoeff]
   · change ¬ IsUnit Y
     rw [unit_test]
-    change ¬ IsUnit (PowerSeries.constantCoeff y)
-    simp [PowerSeries.isUnit_iff_constantCoeff]
+    change ¬ IsUnit (constantCoeff y)
+    simp [isUnit_iff_constantCoeff]
 
 lemma xyz_list : ∀ r ∈ [T,X,Y], r ∈ IsLocalRing.maximalIdeal R := by
   intro r hr
@@ -587,13 +591,13 @@ lemma xyz_list : ∀ r ∈ [T,X,Y], r ∈ IsLocalRing.maximalIdeal R := by
   rcases hr with rfl | rfl | rfl
   exacts [xyz_mem.1,xyz_mem.2.1,xyz_mem.2.2]
 
-lemma odd_depth (n : ℕ) : 2 ≤ Module.depth R (R ⧸ P.symbolicPower (2*n+1)) := by
+lemma odd_depth (n : ℕ) : 2 ≤ depth R (R ⧸ P.symbolicPower (2*n+1)) := by
   rw [q_symbolic]
   have : Nontrivial (R ⧸ Q n) := by
     apply nontrivial_of_ne (1 : R ⧸ Q n) 0
     intro h
     have hQ : (1 : R) ∈ Q n := Ideal.Quotient.eq_zero_iff_mem.mp h
-    have hP : (1 : R) ∈ P := Ideal.mul_le_right hQ
+    have hP : (1 : R) ∈ P := mul_le_right hQ
     apply (inferInstance : P.IsPrime).ne_top
     apply top_unique
     intro a _
@@ -617,22 +621,22 @@ lemma x_E (n : ℕ) : IsSMulRegular (R ⧸ E n) X := by
 noncomputable def w (n : ℕ) : R := elem 0 0 (t^n) 0
 noncomputable def w' (n : ℕ) : R := elem 0 0 0 (t^n)
 noncomputable def lam (n : ℕ) (r : R) : S :=
-  Xs * PowerSeries.coeff n r.snd.1 + Ys * PowerSeries.coeff n r.snd.2
+  Xs * coeff n r.snd.1 + Ys * coeff n r.snd.2
 
 lemma lam_E (n : ℕ) (r : R) (hr : r ∈ E n) : lam n r = 0 := by
   rcases r with ⟨⟨a,b⟩,c,d⟩
   change elem a b c d ∈ E n at hr
   have h := (even_mem n _).mp hr
   rw [u_mul_elem, q_mem] at h
-  have hc := PowerSeries.X_pow_dvd_iff.mp h.2.2.2 n (Nat.lt_succ_self n)
+  have hc := X_pow_dvd_iff.mp h.2.2.2 n (Nat.lt_succ_self n)
   rw [show x^2*c+x*y*d = x*(x*c)+x*(y*d) by ring, map_add,
-    PowerSeries.coeff_C_mul, PowerSeries.coeff_C_mul, PowerSeries.coeff_C_mul, PowerSeries.coeff_C_mul, ← mul_add] at hc
-  exact (mul_eq_zero.mp hc).resolve_left PowerSeries.X_ne_zero
+    coeff_C_mul, coeff_C_mul, coeff_C_mul, coeff_C_mul, ← mul_add] at hc
+  exact (mul_eq_zero.mp hc).resolve_left X_ne_zero
 
 lemma w_not (n : ℕ) : w n ∉ E n ⊔ sp X := by
   intro h
-  obtain ⟨a,ha,b,hb,he⟩ := Submodule.mem_sup.mp h
-  obtain ⟨z,hz⟩ := Ideal.mem_span_singleton.mp hb
+  obtain ⟨a,ha,b,hb,he⟩ := mem_sup.mp h
+  obtain ⟨z,hz⟩ := mem_span_singleton.mp hb
   have H := congrArg (lam n) (he.symm.trans (congrArg (a + ·) hz))
   have hadd : ∀ r s : R, lam n (r+s) = lam n r + lam n s := by
     intro r s
@@ -642,15 +646,15 @@ lemma w_not (n : ℕ) : w n ∉ E n ⊔ sp X := by
     rcases z with ⟨⟨a,b⟩,c,d⟩
     change lam n (X*elem a b c d) = _
     rw [sc_mul_elem]
-    change Xs * PowerSeries.coeff n (x*c) + Ys * PowerSeries.coeff n (x*d) =
-      Xs * (Xs * PowerSeries.coeff n c + Ys * PowerSeries.coeff n d)
-    simp only [PowerSeries.coeff_C_mul]
+    change Xs * coeff n (x*c) + Ys * coeff n (x*d) =
+      Xs * (Xs * coeff n c + Ys * coeff n d)
+    simp only [coeff_C_mul]
     ring
   rw [hadd, lam_E n a ha, zero_add, hsc] at H
   have h1 : lam n (w n) = Xs := by simp [lam,w]
   rw [h1] at H
-  have h2 : 1 = lam n z := mul_left_cancel₀ PowerSeries.X_ne_zero (by simpa only [mul_one] using H)
-  have h0 := congrArg (fun s : S => PowerSeries.constantCoeff (PowerSeries.constantCoeff s)) h2
+  have h2 : 1 = lam n z := mul_left_cancel₀ X_ne_zero (by simpa only [mul_one] using H)
+  have h0 := congrArg (fun s : S => constantCoeff (constantCoeff s)) h2
   simp [lam] at h0
 
 lemma T_w (n : ℕ) : T*w n ∈ Q (n+1) := by
@@ -659,23 +663,23 @@ lemma T_w (n : ℕ) : T*w n ∈ Q (n+1) := by
 
 lemma p_w (n : ℕ) (r : R) (hr : r ∈ P) : r*w n ∈ E n := by
   rw [p_decomp] at hr
-  obtain ⟨a,ha,b,hb,rfl⟩ := Submodule.mem_sup.mp hr
-  obtain ⟨c,hc,d,hd,rfl⟩ := Submodule.mem_sup.mp ha
-  obtain ⟨v,hv⟩ := Ideal.mem_span_singleton.mp hc
-  obtain ⟨z,hz⟩ := Ideal.mem_span_singleton.mp hd
+  obtain ⟨a,ha,b,hb,rfl⟩ := mem_sup.mp hr
+  obtain ⟨c,hc,d,hd,rfl⟩ := mem_sup.mp ha
+  obtain ⟨v,hv⟩ := mem_span_singleton.mp hc
+  obtain ⟨z,hz⟩ := mem_span_singleton.mp hd
   have hk : b*w n = 0 := by
-    have hh := Ideal.mul_mem_mul hb (show w n ∈ K from rfl)
-    rwa [k_sq, Ideal.mem_bot] at hh
+    have hh := mul_mem_mul hb (show w n ∈ K from rfl)
+    rwa [k_sq, mem_bot] at hh
   rw [add_mul, add_mul, hk, add_zero, hv, hz]
   apply Ideal.add_mem
   · rw [mul_right_comm]
-    apply Ideal.mul_mem_right
-    exact (even_mem n _).mpr (Ideal.mul_mem_left _ _ (T_w n))
+    apply mul_mem_right
+    exact (even_mem n _).mpr (mul_mem_left _ _ (T_w n))
   · rw [mul_right_comm]
-    apply Ideal.mul_mem_right
+    apply mul_mem_right
     apply (even_mem n _).mpr
     rw [← mul_assoc, ← pow_two u, u_sq, mul_assoc]
-    exact Ideal.mul_mem_left _ _ (T_w n)
+    exact mul_mem_left _ _ (T_w n)
 
 lemma shift_w (n : ℕ) : Y*w n - X*w' n ∈ E n := by
   apply (even_mem n _).mpr
@@ -695,11 +699,11 @@ lemma w_socle (n : ℕ) (r : R) (hr : r ∈ IsLocalRing.maximalIdeal R) : r*w n 
   rw [he]
   apply Ideal.add_mem
   · apply (show E n ≤ E n ⊔ sp X from le_sup_left)
-    exact Ideal.add_mem _ (p_w _ _ hp) (Ideal.mul_mem_right _ _ (shift_w n))
+    exact Ideal.add_mem _ (p_w _ _ hp) (mul_mem_right _ _ (shift_w n))
   · apply (show sp X ≤ E n ⊔ sp X from le_sup_right)
-    exact Ideal.mul_mem_right _ _ (Ideal.subset_span (Set.mem_singleton _))
+    exact mul_mem_right _ _ (subset_span (Set.mem_singleton _))
 
-lemma even_depth (n : ℕ) : Module.depth R (R ⧸ E n) ≤ 1 := by
+lemma even_depth (n : ℕ) : depth R (R ⧸ E n) ≤ 1 := by
   have hn : (Ideal.Quotient.mk (E n) (w n)) ∉ X • (⊤ : Submodule R (R ⧸ E n)) :=
     fun h => w_not n ((mem_smul_q X (w n)).mp h)
   apply depthUpper 1
@@ -716,13 +720,13 @@ lemma tx_reg (r : R) (h : X*r ∈ sp T) : r ∈ sp T := by
   change elem a b c d ∈ sp T
   have hh := x_reg_coeff 1
   simp only [pow_one] at hh
-  simpa only [Ideal.mem_span_singleton, sc_mul_elem, dvs, hh] using h
+  simpa only [mem_span_singleton, sc_mul_elem, dvs, hh] using h
 
 lemma txy_reg (r : R) (h : Y*r ∈ sp T ⊔ sp X) : r ∈ sp T ⊔ sp X := by
   rcases r with ⟨⟨a,b⟩,c,d⟩
   change Y*elem a b c d ∈ sp T ⊔ sp X at h
   have hh := add_coord (I := sp T) (J := sp (t^1)) (H := sp (t^1))
-    (fun a b c d => by simp only [pow_one, Ideal.mem_span_singleton, dvs]) x
+    (fun a b c d => by simp only [pow_one, mem_span_singleton, dvs]) x
   simp only [sc_mul_elem, hh, y_reg_modx] at h
   exact (hh ..).mpr h
 
@@ -734,14 +738,14 @@ lemma cm_regs : IsRegular R [T,X,Y] := by
   interval_cases i
   · apply rreg
     intro r hr
-    simp only [List.take_zero, Ideal.ofList_nil, Ideal.mem_bot] at hr ⊢
-    exact scalar_inj t PowerSeries.X_ne_zero (by simpa using hr)
-  · change IsSMulRegular (R ⧸ Ideal.ofList [T] • (⊤ : Submodule R R)) X
-    rw [Ideal.ofList_singleton]
+    simp only [List.take_zero, ofList_nil, mem_bot] at hr ⊢
+    exact scalar_inj t X_ne_zero (by simpa using hr)
+  · change IsSMulRegular (R ⧸ ofList [T] • (⊤ : Submodule R R)) X
+    rw [ofList_singleton]
     exact rreg tx_reg
-  · change IsSMulRegular (R ⧸ Ideal.ofList [T,X] • (⊤ : Submodule R R)) Y
-    have he : Ideal.ofList [T,X] = sp T ⊔ sp X := by
-      rw [show [T,X] = [T] ++ [X] by rfl, Ideal.ofList_append, Ideal.ofList_singleton, Ideal.ofList_singleton]
+  · change IsSMulRegular (R ⧸ ofList [T,X] • (⊤ : Submodule R R)) Y
+    have he : ofList [T,X] = sp T ⊔ sp X := by
+      rw [show [T,X] = [T] ++ [X] by rfl, ofList_append, ofList_singleton, ofList_singleton]
     rw [he]
     exact rreg txy_reg
 
@@ -751,39 +755,39 @@ lemma dim_le_three : ringKrullDim R ≤ 3 := by
   classical
   let F : Finset R := {T,X,Y}
   let m := IsLocalRing.maximalIdeal R
-  let I : Ideal R := Ideal.span (F : Set R)
+  let I : Ideal R := span (F : Set R)
   have hgen : T ∈ I ∧ X ∈ I ∧ Y ∈ I := by
-    refine ⟨Ideal.subset_span ?_, Ideal.subset_span ?_, Ideal.subset_span ?_⟩ <;>
-      change _ ∈ F <;> simp only [F,Finset.mem_insert,Finset.mem_singleton,true_or,or_true]
+    refine ⟨subset_span ?_, subset_span ?_, subset_span ?_⟩ <;>
+      change _ ∈ F <;> simp only [F,mem_insert,Finset.mem_singleton,true_or,or_true]
   have hIm : I ≤ m := by
-    apply Ideal.span_le.mpr
+    apply span_le.mpr
     intro a ha
     change a ∈ F at ha
-    simp only [F,Finset.mem_insert,Finset.mem_singleton] at ha
+    simp only [F,mem_insert,Finset.mem_singleton] at ha
     rcases ha with rfl | rfl | rfl
     exacts [xyz_mem.1,xyz_mem.2.1,xyz_mem.2.2]
   have hP : P ≤ I.radical := by
     rw [p_decomp]
     apply sup_le (sup_le _ _) _
-    · exact sp_le.mpr (Ideal.le_radical hgen.1)
+    · exact sp_le.mpr (le_radical hgen.1)
     · apply sp_le.mpr
-      exact ⟨2, u_sq ▸ Ideal.mul_mem_left I _ hgen.1⟩
+      exact ⟨2, u_sq ▸ mul_mem_left I _ hgen.1⟩
     · intro b hb
-      have hh := Ideal.mul_mem_mul hb hb
-      rw [k_sq, Ideal.mem_bot, ← pow_two] at hh
+      have hh := mul_mem_mul hb hb
+      rw [k_sq, mem_bot, ← pow_two] at hh
       exact ⟨2, hh ▸ I.zero_mem⟩
   have hh : m ≤ I.radical := by
     intro r hr
     obtain ⟨b,c,hp⟩ := max_split r hr
-    have H := (I.radical).add_mem (hP hp) (Ideal.le_radical (Ideal.mul_mem_right (sc (PowerSeries.C c)) I hgen.2.2))
-    have H' := (I.radical).add_mem H (Ideal.le_radical (Ideal.mul_mem_right (sc (PowerSeries.C b)) I hgen.2.1))
+    have H := (I.radical).add_mem (hP hp) (le_radical (mul_mem_right (sc (PowerSeries.C c)) I hgen.2.2))
+    have H' := (I.radical).add_mem H (le_radical (mul_mem_right (sc (PowerSeries.C b)) I hgen.2.1))
     simpa only [sub_add_cancel] using H'
   have hmmin : m ∈ I.minimalPrimes := by
     refine ⟨⟨inferInstance,hIm⟩, ?_⟩
     intro a ha hle
     let : a.IsPrime := ha.1
-    exact hh.trans (by simpa only [Ideal.IsPrime.radical] using (Ideal.radical_mono ha.2))
-  have hheight := Ideal.height_le_card_of_mem_minimalPrimes_span_finset hmmin
+    exact hh.trans (by simpa only [Ideal.IsPrime.radical] using (radical_mono ha.2))
+  have hheight := height_le_card_of_mem_minimalPrimes_span_finset hmmin
   have hcard : F.card ≤ 3 := by
     calc
       F.card ≤ ({X,Y} : Finset R).card + 1 := Finset.card_insert_le _ _
@@ -795,17 +799,17 @@ lemma dim_le_three : ringKrullDim R ≤ 3 := by
   change (↑m.height : WithBot ENat) ≤ (↑(3 : ENat) : WithBot ENat)
   exact WithBot.coe_le_coe.mpr (hheight.trans (by exact_mod_cast hcard : (F.card : ENat) ≤ 3))
 
-lemma cm_dim : ringKrullDim R = (Module.depth R R : WithBot ENat) := by
+lemma cm_dim : ringKrullDim R = (depth R R : WithBot ENat) := by
   have length_le (rs : List R) (hr : IsRegular R rs) : (rs.length : WithBot ENat) ≤ ringKrullDim R := by
     have he := ringKrullDim_add_length_eq_ringKrullDim_of_isRegular rs hr
-    let : Nontrivial (R ⧸ Ideal.ofList rs) := by
+    let : Nontrivial (R ⧸ ofList rs) := by
       have h := hr.quot_ofList_smul_nontrivial ⊤
-      rw [show Ideal.ofList rs • (⊤ : Submodule R R) = Ideal.ofList rs from Ideal.mul_top _] at h
+      rw [show ofList rs • (⊤ : Submodule R R) = ofList rs from mul_top _] at h
       exact h
     rw [← he]
     exact le_add_of_nonneg_left ringKrullDim_nonneg_of_nontrivial
-  have h3 : (3 : ENat) ≤ Module.depth R R := depthLower cm_regs
-  have hd : Module.depth R R = 3 := le_antisymm (depthUpper 3 (fun rs h => by
+  have h3 : (3 : ENat) ≤ depth R R := depthLower cm_regs
+  have hd : depth R R = 3 := le_antisymm (depthUpper 3 (fun rs h => by
     exact_mod_cast (length_le rs h).trans dim_le_three)) h3
   have hle : (3 : WithBot ENat) ≤ ringKrullDim R := length_le _ cm_regs
   rw [hd,le_antisymm dim_le_three hle]
@@ -815,8 +819,8 @@ section
 variable {D E M N : Type*} [CommRing D] [CommRing E]
   [AddCommGroup M] [AddCommGroup N] [Module D M] [Module E N]
 
-lemma depth_map_le (f : D ≃+* E) (e : M ≃+ N) (h : ∀ d m, e (d • m) = f d • e m) : Module.depth D M ≤ Module.depth E N := by
-  unfold Module.depth
+lemma depth_map_le (f : D ≃+* E) (e : M ≃+ N) (h : ∀ d m, e (d • m) = f d • e m) : depth D M ≤ depth E N := by
+  unfold depth
   apply sSup_le
   rintro d ⟨rs, hr, rfl⟩
   apply le_sSup
@@ -827,7 +831,7 @@ lemma depth_map_le (f : D ≃+* E) (e : M ≃+ N) (h : ∀ d m, e (d • m) = f 
   | nil => exact List.Forall₂.nil
   | cons a rs ih => exact List.Forall₂.cons (h a) ih
 
-lemma depth_iso (f : D ≃+* E) (e : M ≃+ N) (h : ∀ d m, e (d • m) = f d • e m) : Module.depth D M = Module.depth E N := by
+lemma depth_iso (f : D ≃+* E) (e : M ≃+ N) (h : ∀ d m, e (d • m) = f d • e m) : depth D M = depth E N := by
   apply le_antisymm (depth_map_le f e h)
   apply depth_map_le f.symm e.symm
   intro d m
@@ -836,7 +840,7 @@ lemma depth_iso (f : D ≃+* E) (e : M ≃+ N) (h : ∀ d m, e (d • m) = f d �
 end
 
 lemma cm_local_to_cm {D : Type*} [CommRing D] [IsLocalRing D]
-    (h : ringKrullDim D = (Module.depth D D : WithBot ENat)) : IsCohenMacaulayRing D := by
+    (h : ringKrullDim D = (depth D D : WithBot ENat)) : IsCohenMacaulayRing D := by
   intro p hp
   have he : p = IsLocalRing.maximalIdeal D := IsLocalRing.eq_maximalIdeal hp
   have hu : p.primeCompl ≤ IsUnit.submonoid D := by
@@ -859,7 +863,7 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_250872.main) := by
   have ho := odd_depth N
   have he := even_depth N
   rw [hN (2*N+1) (by omega)] at ho
-  change Module.depth R (R ⧸ P.symbolicPower (2*N+2)) ≤ 1 at he
+  change depth R (R ⧸ P.symbolicPower (2*N+2)) ≤ 1 at he
   rw [hN (2*N+2) (by omega)] at he
   have hn : (2 : ENat) ≤ 1 := ho.trans he
   exact (by norm_num : ¬ (2 : ENat) ≤ 1) hn

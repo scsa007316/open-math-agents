@@ -1,5 +1,8 @@
 import OMAStatements.S_mo_267273
 import Mathlib
+open Finset (range)
+open ContinuousLinearMap (id_apply proj smulRight)
+open Real
 
 namespace OMA.P267273
 
@@ -11,23 +14,23 @@ abbrev V := Fin 3 → ℝ
 
 /-- The coordinate sum as a continuous functional. -/
 def sm : V →L[ℝ] ℝ :=
-  (ContinuousLinearMap.proj 0 : V →L[ℝ] ℝ) + (ContinuousLinearMap.proj 1 : V →L[ℝ] ℝ)
-    + (ContinuousLinearMap.proj 2 : V →L[ℝ] ℝ)
+  (proj 0 : V →L[ℝ] ℝ) + (proj 1 : V →L[ℝ] ℝ)
+    + (proj 2 : V →L[ℝ] ℝ)
 
 def kv : V := fun _ => 4
 
 /-- `T x = 4 (x 0 + x 1 + x 2) (1,1,1)`. -/
-def T : V →L[ℝ] V := ContinuousLinearMap.smulRight sm kv
+def T : V →L[ℝ] V := smulRight sm kv
 
 /-- The form `(x 0 y 0 + x 1 y 1 + x 2 y 2) / 2`. -/
 def phi : V →L[ℝ] V →L[ℝ] ℝ :=
   (1 / 2 : ℝ) •
-    (ContinuousLinearMap.smulRight (ContinuousLinearMap.proj 0 : V →L[ℝ] ℝ)
-        (ContinuousLinearMap.proj 0 : V →L[ℝ] ℝ)
-      + ContinuousLinearMap.smulRight (ContinuousLinearMap.proj 1 : V →L[ℝ] ℝ)
-        (ContinuousLinearMap.proj 1 : V →L[ℝ] ℝ)
-      + ContinuousLinearMap.smulRight (ContinuousLinearMap.proj 2 : V →L[ℝ] ℝ)
-        (ContinuousLinearMap.proj 2 : V →L[ℝ] ℝ))
+    (smulRight (proj 0 : V →L[ℝ] ℝ)
+        (proj 0 : V →L[ℝ] ℝ)
+      + smulRight (proj 1 : V →L[ℝ] ℝ)
+        (proj 1 : V →L[ℝ] ℝ)
+      + smulRight (proj 2 : V →L[ℝ] ℝ)
+        (proj 2 : V →L[ℝ] ℝ))
 
 def a : ℕ → V
   | 0 => ![-(3 / 32), -(3 / 32), -(3 / 32)]
@@ -43,7 +46,7 @@ def b : ℕ → V
   | 3 => ![1, -1, -1]
   | _ => 0
 
-lemma a_zero (n : ℕ) (h : n ∉ Finset.range 4) : a n = 0 := by
+lemma a_zero (n : ℕ) (h : n ∉ range 4) : a n = 0 := by
   have h4 : 4 ≤ n := by simpa using h
   obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le' h4
   rfl
@@ -62,7 +65,7 @@ lemma norm_T (x : V) : ‖T x‖ = 4 * |x 0 + x 1 + x 2| := by
     unfold kv
     rw [pi_norm_const]
     norm_num
-  rw [this, Real.norm_eq_abs]
+  rw [this, norm_eq_abs]
   ring
 
 lemma abs3 (p q r m : ℝ) (hp : |p| ≤ m) (hq : |q| ≤ m) (hr : |r| ≤ m) :
@@ -79,9 +82,9 @@ lemma abs3 (p q r m : ℝ) (hp : |p| ≤ m) (hq : |q| ≤ m) (hr : |r| ≤ m) :
 lemma phi_bound (x y : V) : |phi x y| ≤ ‖x‖ * ‖y‖ + (1 / 8) * (‖T x‖ * ‖y‖) := by
   rw [phi_apply, norm_T]
   have hx : ∀ i, |x i| ≤ ‖x‖ := fun i => by
-    simpa [Real.norm_eq_abs] using norm_le_pi_norm x i
+    simpa [norm_eq_abs] using norm_le_pi_norm x i
   have hy : ∀ i, |y i| ≤ ‖y‖ := fun i => by
-    simpa [Real.norm_eq_abs] using norm_le_pi_norm y i
+    simpa [norm_eq_abs] using norm_le_pi_norm y i
   have h3 := abs3 (x 0) (x 1) (x 2) ‖x‖ (hx 0) (hx 1) (hx 2)
   have hy0 : 0 ≤ ‖y‖ := norm_nonneg y
   have hm : ∀ i, |x i * y i| ≤ |x i| * ‖y‖ := fun i => by
@@ -104,10 +107,10 @@ lemma norm_le3 (v : V) (r : ℝ) (h0 : |v 0| ≤ r) (h1 : |v 1| ≤ r) (h2 : |v 
   have hr : 0 ≤ r := le_trans (abs_nonneg _) h0
   rw [pi_norm_le_iff_of_nonneg hr]
   intro i
-  fin_cases i <;> simpa [Real.norm_eq_abs]
+  fin_cases i <;> simpa [norm_eq_abs]
 
 lemma cost_ab : IsRep a b ∧ cost a b < 1 := by
-  have hz : ∀ n ∉ Finset.range 4, ‖a n‖ * ‖b n‖ = 0 := fun n hn => by
+  have hz : ∀ n ∉ range 4, ‖a n‖ * ‖b n‖ = 0 := fun n hn => by
     rw [a_zero n hn]; simp
   refine ⟨summable_of_ne_finset_zero hz, ?_⟩
   unfold cost
@@ -132,7 +135,7 @@ lemma cost_ab : IsRep a b ∧ cost a b < 1 := by
   linarith
 
 lemma phi_ab : ∑' n, phi (a n) (b n) = 9 / 8 := by
-  have hz : ∀ n ∉ Finset.range 4, phi (a n) (b n) = 0 := fun n hn => by
+  have hz : ∀ n ∉ range 4, phi (a n) (b n) = 0 := fun n hn => by
     rw [a_zero n hn]; simp
   rw [tsum_eq_sum hz]
   simp only [Finset.sum_range_succ, Finset.sum_range_zero, phi_apply]
@@ -140,7 +143,7 @@ lemma phi_ab : ∑' n, phi (a n) (b n) = 9 / 8 := by
   norm_num
 
 lemma Tab (φ : V →L[ℝ] V →L[ℝ] ℝ) : ∑' n, φ (T (a n)) (b n) = 0 := by
-  have hz : ∀ n ∉ Finset.range 4, φ (T (a n)) (b n) = 0 := fun n hn => by
+  have hz : ∀ n ∉ range 4, φ (T (a n)) (b n) = 0 := fun n hn => by
     rw [a_zero n hn]; simp
   rw [tsum_eq_sum hz]
   have key : ∀ n, φ (T (a n)) (b n) = φ kv (sm (a n) • b n) := fun n => by
@@ -149,7 +152,7 @@ lemma Tab (φ : V →L[ℝ] V →L[ℝ] ℝ) : ∑' n, φ (T (a n)) (b n) = 0 :=
     simp
   simp only [key]
   rw [← map_sum]
-  have : ∑ n ∈ Finset.range 4, sm (a n) • b n = 0 := by
+  have : ∑ n ∈ range 4, sm (a n) • b n = 0 := by
     ext i
     fin_cases i <;>
       simp [Finset.sum_range_succ, sm_apply, a, b] <;> norm_num
@@ -179,14 +182,14 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_267273.main) := by
   rw [phi_ab] at hphi
   unfold IsRep at hxy hTxy
   unfold cost at hA hB
-  simp only [ContinuousLinearMap.id_apply] at hTxy hB
+  simp only [id_apply] at hTxy hB
   have hsum : Summable fun n => ‖x n‖ * ‖y n‖ + (1 / 8) * (‖T (x n)‖ * ‖y n‖) :=
     hxy.add (hTxy.mul_left _)
   have hle : ∀ n, phi (x n) (y n) ≤ ‖x n‖ * ‖y n‖ + (1 / 8) * (‖T (x n)‖ * ‖y n‖) :=
     fun n => le_trans (le_abs_self _) (phi_bound (x n) (y n))
   have hphis : Summable fun n => phi (x n) (y n) :=
     Summable.of_norm_bounded hsum (fun n => by
-      rw [Real.norm_eq_abs]; exact phi_bound (x n) (y n))
+      rw [norm_eq_abs]; exact phi_bound (x n) (y n))
   have h1 := hphis.tsum_le_tsum hle hsum
   rw [hxy.tsum_add (hTxy.mul_left _), tsum_mul_left] at h1
   linarith

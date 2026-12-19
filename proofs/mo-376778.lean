@@ -1,18 +1,19 @@
 import OMAStatements.S_mo_376778
 import Mathlib
+open Nat (fib fib_add_two)
 
 theorem OMA.key376778 (n : ℕ) :
-    (Nat.fib (2 * n) : ℤ) * ((Nat.fib (2 * n) : ℤ) + Nat.fib (2 * n + 1)) =
-      (Nat.fib (2 * n + 1) : ℤ) ^ 2 - 1 := by
+    (fib (2 * n) : ℤ) * ((fib (2 * n) : ℤ) + fib (2 * n + 1)) =
+      (fib (2 * n + 1) : ℤ) ^ 2 - 1 := by
   induction n with
   | zero => simp
   | succ n ih =>
-    have e1 : Nat.fib (2 * (n + 1)) = Nat.fib (2 * n) + Nat.fib (2 * n + 1) := by
-      rw [show 2 * (n + 1) = 2 * n + 2 by ring, Nat.fib_add_two]
-    have e2 : Nat.fib (2 * (n + 1) + 1) =
-        Nat.fib (2 * n + 1) + (Nat.fib (2 * n) + Nat.fib (2 * n + 1)) := by
-      rw [show 2 * (n + 1) + 1 = (2 * n + 1) + 2 by ring, Nat.fib_add_two,
-        show 2 * n + 1 + 1 = 2 * n + 2 by ring, Nat.fib_add_two]
+    have e1 : fib (2 * (n + 1)) = fib (2 * n) + fib (2 * n + 1) := by
+      rw [show 2 * (n + 1) = 2 * n + 2 by ring, fib_add_two]
+    have e2 : fib (2 * (n + 1) + 1) =
+        fib (2 * n + 1) + (fib (2 * n) + fib (2 * n + 1)) := by
+      rw [show 2 * (n + 1) + 1 = (2 * n + 1) + 2 by ring, fib_add_two,
+        show 2 * n + 1 + 1 = 2 * n + 2 by ring, fib_add_two]
     rw [e1, e2]
     push_cast
     linear_combination ih
@@ -20,16 +21,16 @@ theorem OMA.key376778 (n : ℕ) :
 theorem OMA.solution : type_of% @OMA.S_mo_376778.main := by
   intro n hn
   have k := OMA.key376778 n
-  have e3z : (Nat.fib (2 * n + 1) : ℤ) = (Nat.fib (2 * n - 1) : ℤ) + Nat.fib (2 * n) := by
-    rw [show 2 * n + 1 = (2 * n - 1) + 2 by omega, Nat.fib_add_two,
+  have e3z : (fib (2 * n + 1) : ℤ) = (fib (2 * n - 1) : ℤ) + fib (2 * n) := by
+    rw [show 2 * n + 1 = (2 * n - 1) + 2 by omega, fib_add_two,
       show 2 * n - 1 + 1 = 2 * n by omega]
     push_cast
     ring
   constructor
-  · rw [Nat.fib_add_two]
+  · rw [fib_add_two]
     push_cast
     linear_combination k
-  · rw [show 2 * n + 3 = (2 * n + 1) + 2 by ring, Nat.fib_add_two,
-      show 2 * n + 1 + 1 = 2 * n + 2 by ring, Nat.fib_add_two]
+  · rw [show 2 * n + 3 = (2 * n + 1) + 2 by ring, fib_add_two,
+      show 2 * n + 1 + 1 = 2 * n + 2 by ring, fib_add_two]
     push_cast
-    linear_combination k + ((Nat.fib (2 * n) : ℤ) + 2 * Nat.fib (2 * n + 1)) * e3z
+    linear_combination k + ((fib (2 * n) : ℤ) + 2 * fib (2 * n + 1)) * e3z

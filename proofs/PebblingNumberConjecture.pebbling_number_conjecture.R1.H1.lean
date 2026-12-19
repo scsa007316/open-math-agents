@@ -1,5 +1,7 @@
 import OMAReductions.R_PebblingNumberConjecture_pebbling_number_conjecture_R1
 import Mathlib
+open Finset (mem_univ univ)
+open Multiset
 
 open PebblingNumberConjecture
 
@@ -17,7 +19,7 @@ theorem OMA_reach_prepend {U : Type} [DecidableEq U] {G : SimpleGraph U} {a b c 
 
 theorem OMA.solution : OMA.R_PebblingNumberConjecture_pebbling_number_conjecture_R1.H1 := by
   intro U _ _ G D T F
-  suffices key : ∀ n (D : U → ℕ) (F : Multiset (U × U)), Multiset.card F = n →
+  suffices key : ∀ n (D : U → ℕ) (F : Multiset (U × U)), card F = n →
       (∀ e ∈ F, G.Adj e.1 e.2) →
       (∀ v, T v + 2 * (F.map Prod.fst).count v ≤ D v + (F.map Prod.snd).count v) →
       ∃ B, IsReachable G D B ∧ ∀ v, T v ≤ B v by
@@ -32,17 +34,17 @@ theorem OMA.solution : OMA.R_PebblingNumberConjecture_pebbling_number_conjecture
     have hmove : IsPebblingMove G D
         (fun u => if u = e.2 then D u + 1 else if u = e.1 then D u - 2 else D u) :=
       ⟨e.1, e.2, h2, hadj e he, rfl⟩
-    have hlt : Multiset.card (F.erase e) < n :=
-      lt_of_lt_of_eq (Multiset.card_erase_lt_of_mem he) hcard
+    have hlt : card (F.erase e) < n :=
+      lt_of_lt_of_eq (card_erase_lt_of_mem he) hcard
     have hadj' : ∀ x ∈ F.erase e, G.Adj x.1 x.2 :=
-      fun x hx => hadj x (Multiset.mem_of_mem_erase hx)
+      fun x hx => hadj x (mem_of_mem_erase hx)
     have hbal' : ∀ v, T v + 2 * ((F.erase e).map Prod.fst).count v ≤
         (fun u => if u = e.2 then D u + 1 else if u = e.1 then D u - 2 else D u) v
           + ((F.erase e).map Prod.snd).count v := by
       intro v
       have h := hbal v
-      rw [← Multiset.cons_erase he, Multiset.map_cons, Multiset.map_cons,
-        Multiset.count_cons, Multiset.count_cons] at h
+      rw [← cons_erase he, map_cons, map_cons,
+        count_cons, count_cons] at h
       show T v + _ ≤ (if v = e.2 then D v + 1 else if v = e.1 then D v - 2 else D v) + _
       by_cases hv2 : v = e.2
       · have hv1 : ¬ v = e.1 := fun h' => hne (h'.symm.trans hv2)
@@ -61,24 +63,24 @@ theorem OMA.solution : OMA.R_PebblingNumberConjecture_pebbling_number_conjecture
     exact ⟨B, OMA_reach_prepend hmove hp, hB⟩
   · push_neg at hex
     refine ⟨D, IsReachable.refl G D, ?_⟩
-    have hle : ∀ v ∈ (Finset.univ : Finset U),
+    have hle : ∀ v ∈ (univ : Finset U),
         (F.map Prod.fst).count v ≤ (F.map Prod.snd).count v := by
       intro v _
       by_cases ho : (F.map Prod.fst).count v = 0
       · omega
-      · have hm : v ∈ F.map Prod.fst := Multiset.count_ne_zero.mp ho
-        obtain ⟨e, he, rfl⟩ := Multiset.mem_map.mp hm
+      · have hm : v ∈ F.map Prod.fst := count_ne_zero.mp ho
+        obtain ⟨e, he, rfl⟩ := mem_map.mp hm
         have h1 := hex e he
         have h3 := hbal e.1
         omega
     have hsum : ∑ v, (F.map Prod.fst).count v = ∑ v, (F.map Prod.snd).count v := by
-      rw [Multiset.sum_count_eq_card (s := Finset.univ) (m := F.map Prod.fst)
-          (fun a _ => Finset.mem_univ a),
-        Multiset.sum_count_eq_card (s := Finset.univ) (m := F.map Prod.snd)
-          (fun a _ => Finset.mem_univ a),
-        Multiset.card_map, Multiset.card_map]
+      rw [sum_count_eq_card (s := univ) (m := F.map Prod.fst)
+          (fun a _ => mem_univ a),
+        sum_count_eq_card (s := univ) (m := F.map Prod.snd)
+          (fun a _ => mem_univ a),
+        card_map, card_map]
     have heq := (Finset.sum_eq_sum_iff_of_le hle).mp hsum
     intro v
-    have h1 := heq v (Finset.mem_univ v)
+    have h1 := heq v (mem_univ v)
     have h3 := hbal v
     omega

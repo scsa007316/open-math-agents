@@ -1,4 +1,5 @@
 import OMAStatements.S_mo_316318
+open Polynomial (coeff_X coeff_divX divX eval_mul eval_one eval_sub eval_zero)
 
 open OMA.S_mo_316318
 
@@ -11,49 +12,49 @@ private lemma mem_compIdeal_snd_eval_zero {x : NodalRing} (hx : x ∈ compIdeal)
     x.1.2.eval 0 = 0 := by
   have h : x.1.1.eval 0 = x.1.2.eval 0 := x.2
   change x.1.1 = 0 at hx
-  rw [hx, Polynomial.eval_zero] at h
+  rw [hx, eval_zero] at h
   exact h.symm
 
 private noncomputable def witnessPhi : NodalRing →ₗ[Polynomial ℚ] Polynomial ℚ where
-  toFun x := Polynomial.divX (x.1.2 - x.1.1)
+  toFun x := divX (x.1.2 - x.1.1)
   map_add' x y := by
-    change Polynomial.divX ((x.1.2 + y.1.2) - (x.1.1 + y.1.1)) =
-      Polynomial.divX (x.1.2 - x.1.1) + Polynomial.divX (y.1.2 - y.1.1)
+    change divX ((x.1.2 + y.1.2) - (x.1.1 + y.1.1)) =
+      divX (x.1.2 - x.1.1) + divX (y.1.2 - y.1.1)
     have h : (x.1.2 + y.1.2) - (x.1.1 + y.1.1) = (x.1.2 - x.1.1) + (y.1.2 - y.1.1) := by ring
     rw [h]
     ext n
-    simp [Polynomial.coeff_divX]
+    simp [coeff_divX]
   map_smul' r x := by
-    change Polynomial.divX (r * x.1.2 - r * x.1.1) = r * Polynomial.divX (x.1.2 - x.1.1)
+    change divX (r * x.1.2 - r * x.1.1) = r * divX (x.1.2 - x.1.1)
     have h : r * x.1.2 - r * x.1.1 = r * (x.1.2 - x.1.1) := by ring
     rw [h]
     have hx0 : (x.1.2 - x.1.1).coeff 0 = 0 := by
-      rw [Polynomial.coeff_zero_eq_eval_zero, Polynomial.eval_sub]
+      rw [Polynomial.coeff_zero_eq_eval_zero, eval_sub]
       have hx : x.1.1.eval 0 = x.1.2.eval 0 := x.2
       rw [hx, sub_self]
-    have hdecomp : x.1.2 - x.1.1 = Polynomial.X * Polynomial.divX (x.1.2 - x.1.1) := by
+    have hdecomp : x.1.2 - x.1.1 = Polynomial.X * divX (x.1.2 - x.1.1) := by
       have h1 := Polynomial.X_mul_divX_add (x.1.2 - x.1.1)
       rw [hx0, map_zero, add_zero] at h1
       exact h1.symm
     conv_lhs => rw [hdecomp]
-    have hcomm : r * (Polynomial.X * Polynomial.divX (x.1.2 - x.1.1)) =
-        (r * Polynomial.divX (x.1.2 - x.1.1)) * Polynomial.X := by ring
+    have hcomm : r * (Polynomial.X * divX (x.1.2 - x.1.1)) =
+        (r * divX (x.1.2 - x.1.1)) * Polynomial.X := by ring
     rw [hcomm]
     ext n
-    simp [Polynomial.coeff_divX, Polynomial.coeff_mul_X]
+    simp [coeff_divX, Polynomial.coeff_mul_X]
 
 theorem OMA.solution : type_of% @OMA.S_mo_316318.main := by
   refine ⟨witnessPhi, fun ψ hψ n a φs hEq => ?_⟩
   have hT := hEq genT
   have h1 : witnessPhi genT = 1 := by
-    change Polynomial.divX (Polynomial.X - 0) = 1
+    change divX (Polynomial.X - 0) = 1
     rw [sub_zero]
     ext n
-    simp [Polynomial.coeff_divX, Polynomial.coeff_X, Polynomial.coeff_one]
+    simp [coeff_divX, coeff_X, Polynomial.coeff_one]
   have h2 : ψ genT = 0 := hψ genT genT_mem
   rw [h1, h2, zero_add] at hT
   have heval := congrArg (Polynomial.eval (0 : ℚ)) hT
-  rw [Polynomial.eval_one, Polynomial.eval_finsetSum] at heval
+  rw [eval_one, Polynomial.eval_finsetSum] at heval
   have hsum : ∑ i : Fin n, (φs i ((a i : NodalRing) * genT)).eval 0 = 0 := by
     apply Finset.sum_eq_zero
     intro i _
@@ -63,7 +64,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_316318.main := by
       · change (a i : NodalRing).1.1 * 0 = (a i : NodalRing).1.2 * 0
         simp
       · rfl
-    rw [ha_eq, LinearMap.map_smul, smul_eq_mul, Polynomial.eval_mul,
+    rw [ha_eq, LinearMap.map_smul, smul_eq_mul, eval_mul,
       mem_compIdeal_snd_eval_zero (a i).2, zero_mul]
   rw [hsum] at heval
   norm_num at heval

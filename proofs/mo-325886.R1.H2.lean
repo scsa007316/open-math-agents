@@ -1,4 +1,5 @@
 import OMAReductions.R_mo_325886_R1
+open Fin (last)
 
 /-!
 # Finite Gram expansion for Hucht's Cauchy-like matrix
@@ -27,7 +28,7 @@ private lemma det_one_add {M : ℕ} (B : Matrix (Fin M) (Fin M) ℝ) :
       ∑ c : Finset (Fin M),
         (B.submatrix (c.orderEmbOfFin rfl) (c.orderEmbOfFin rfl)).det := by
   classical
-  rw [Matrix.det_apply]
+  rw [det_apply]
   simp_rw [Units.smul_def, zsmul_eq_mul]
   have hexpand : ∀ σ : Equiv.Perm (Fin M),
       (∏ i : Fin M, (1 + B) (σ i) i) =
@@ -36,36 +37,36 @@ private lemma det_one_add {M : ℕ} (B : Matrix (Fin M) (Fin M) ℝ) :
     intro σ
     have h1 : (∏ i : Fin M, (1 + B) (σ i) i) =
         ∏ i : Fin M, (B (σ i) i + (1 : Matrix (Fin M) (Fin M) ℝ) (σ i) i) := by
-      refine Finset.prod_congr rfl fun i _ => ?_
+      refine prod_congr rfl fun i _ => ?_
       simp [add_comm]
     rw [h1, Fintype.prod_add]
   simp_rw [hexpand, Finset.mul_sum]
-  rw [Finset.sum_comm]
-  refine Finset.sum_congr rfl fun c _ => ?_
+  rw [sum_comm]
+  refine sum_congr rfl fun c _ => ?_
   have hfix : ∀ σ : Equiv.Perm (Fin M),
       (∏ i ∈ cᶜ, (1 : Matrix (Fin M) (Fin M) ℝ) (σ i) i) =
         if ∀ i : Fin M, i ∉ c → σ i = i then (1 : ℝ) else 0 := by
     intro σ
     by_cases h : ∀ i : Fin M, i ∉ c → σ i = i
     · rw [if_pos h]
-      apply Finset.prod_eq_one
+      apply prod_eq_one
       intro i hi
-      have hni : i ∉ c := Finset.mem_compl.mp hi
+      have hni : i ∉ c := mem_compl.mp hi
       simp [Matrix.one_apply, h i hni]
     · rw [if_neg h]
       push Not at h
       obtain ⟨i, hni, hne⟩ := h
-      apply Finset.prod_eq_zero (Finset.mem_compl.mpr hni)
+      apply prod_eq_zero (mem_compl.mpr hni)
       simp [hne]
   simp_rw [hfix]
   have hsum_filter :
       (∑ σ : Equiv.Perm (Fin M),
         ((Equiv.Perm.sign σ : ℤ) : ℝ) *
           ((∏ i ∈ c, B (σ i) i) * if ∀ i : Fin M, i ∉ c → σ i = i then (1 : ℝ) else 0)) =
-      ∑ σ ∈ Finset.univ.filter (fun σ : Equiv.Perm (Fin M) => ∀ i : Fin M, i ∉ c → σ i = i),
+      ∑ σ ∈ univ.filter (fun σ : Equiv.Perm (Fin M) => ∀ i : Fin M, i ∉ c → σ i = i),
         ((Equiv.Perm.sign σ : ℤ) : ℝ) * ∏ i ∈ c, B (σ i) i := by
-    rw [Finset.sum_filter]
-    refine Finset.sum_congr rfl fun σ _ => ?_
+    rw [sum_filter]
+    refine sum_congr rfl fun σ _ => ?_
     split_ifs <;> simp
   rw [hsum_filter]
   let e : Fin c.card ≃ {x : Fin M // x ∈ c} := (c.orderIsoOfFin rfl).toEquiv
@@ -76,20 +77,20 @@ private lemma det_one_add {M : ℕ} (B : Matrix (Fin M) (Fin M) ℝ) :
         B.submatrix (c.orderEmbOfFin rfl) (c.orderEmbOfFin rfl) =
           (B.submatrix (Subtype.val : {x : Fin M // x ∈ c} → Fin M) Subtype.val).submatrix e e := by
       ext i j; rfl
-    rw [hmat, Matrix.det_submatrix_equiv_self e]
-  rw [hdet_sub, Matrix.det_apply]
+    rw [hmat, det_submatrix_equiv_self e]
+  rw [hdet_sub, det_apply]
   simp_rw [Units.smul_def, zsmul_eq_mul]
   symm
-  refine Finset.sum_bij
+  refine sum_bij
     (fun (τ : Equiv.Perm {x : Fin M // x ∈ c}) _ => Equiv.Perm.ofSubtype τ)
     ?_ ?_ ?_ ?_
   · intro τ _
-    rw [Finset.mem_filter]
-    refine ⟨Finset.mem_univ _, fun i hi => Equiv.Perm.ofSubtype_apply_of_not_mem τ hi⟩
+    rw [mem_filter]
+    refine ⟨mem_univ _, fun i hi => Equiv.Perm.ofSubtype_apply_of_not_mem τ hi⟩
   · intro τ₁ _ τ₂ _ heq
     exact Equiv.Perm.ofSubtype_injective heq
   · intro σ hσ
-    have hσ' : ∀ i : Fin M, i ∉ c → σ i = i := (Finset.mem_filter.mp hσ).2
+    have hσ' : ∀ i : Fin M, i ∉ c → σ i = i := (mem_filter.mp hσ).2
     have hmem : ∀ x : {i : Fin M // i ∈ c}, σ x.val ∈ c := by
       intro x
       by_contra hnot
@@ -100,7 +101,7 @@ private lemma det_one_add {M : ℕ} (B : Matrix (Fin M) (Fin M) ℝ) :
       Equiv.ofBijective (fun x => ⟨σ x.val, hmem x⟩)
         (Finite.injective_iff_bijective.mp fun x y hxy =>
           Subtype.ext (σ.injective (congrArg Subtype.val hxy)))
-    refine ⟨τ, Finset.mem_univ _, ?_⟩
+    refine ⟨τ, mem_univ _, ?_⟩
     apply Equiv.ext
     intro i
     by_cases hi : i ∈ c
@@ -111,9 +112,9 @@ private lemma det_one_add {M : ℕ} (B : Matrix (Fin M) (Fin M) ℝ) :
   · intro τ _
     rw [Equiv.Perm.sign_ofSubtype]
     congr 1
-    rw [← Finset.prod_coe_sort c (fun i => B (Equiv.Perm.ofSubtype τ i) i)]
-    refine Finset.prod_congr rfl fun x _ => ?_
-    simp [Matrix.submatrix_apply, Equiv.Perm.ofSubtype_apply_coe]
+    rw [← prod_coe_sort c (fun i => B (Equiv.Perm.ofSubtype τ i) i)]
+    refine prod_congr rfl fun x _ => ?_
+    simp [submatrix_apply, Equiv.Perm.ofSubtype_apply_coe]
 
 private noncomputable def minorDetSq {M : ℕ} (A : Matrix (Fin M) (Fin M) ℝ)
     (r c : Finset (Fin M)) : ℝ :=
@@ -131,23 +132,23 @@ private lemma cauchy_binet_gram {M : ℕ} (A : Matrix (Fin M) (Fin M) ℝ) (c : 
       ∑ f : Fin k → Fin M,
         (∏ j : Fin k, A (f j) (embC j)) *
           (Matrix.of fun j₁ j₂ : Fin k => A (f j₁) (embC j₂)).det := by
-    rw [← Matrix.det_transpose, Matrix.det_apply]
+    rw [← det_transpose, det_apply]
     simp_rw [Units.smul_def, zsmul_eq_mul]
     have hprod : ∀ σ : Equiv.Perm (Fin k),
         (∏ j : Fin k, ((Aᵀ * A).submatrix embC embC)ᵀ (σ j) j) =
           ∑ f : Fin k → Fin M,
             ∏ j : Fin k, A (f j) (embC j) * A (f j) (embC (σ j)) := by
       intro σ
-      simp only [Matrix.transpose_apply, Matrix.submatrix_apply, Matrix.mul_apply]
+      simp only [Matrix.transpose_apply, submatrix_apply, Matrix.mul_apply]
       rw [Fintype.prod_sum]
     simp_rw [hprod, Finset.mul_sum]
-    rw [Finset.sum_comm]
-    refine Finset.sum_congr rfl fun f _ => ?_
-    rw [← Matrix.det_transpose, Matrix.det_apply]
+    rw [sum_comm]
+    refine sum_congr rfl fun f _ => ?_
+    rw [← det_transpose, det_apply]
     simp_rw [Units.smul_def, zsmul_eq_mul]
     rw [Finset.mul_sum]
-    refine Finset.sum_congr rfl fun σ _ => ?_
-    simp only [Matrix.transpose_apply, Matrix.of_apply, Finset.prod_mul_distrib]
+    refine sum_congr rfl fun σ _ => ?_
+    simp only [Matrix.transpose_apply, of_apply, prod_mul_distrib]
     ring
   rw [h1]
   have hgroup :
@@ -155,37 +156,37 @@ private lemma cauchy_binet_gram {M : ℕ} (A : Matrix (Fin M) (Fin M) ℝ) (c : 
         (∏ j : Fin k, A (f j) (embC j)) *
           (Matrix.of fun j₁ j₂ : Fin k => A (f j₁) (embC j₂)).det) =
       ∑ r : Finset (Fin M),
-        ∑ f ∈ Finset.univ.filter (fun f : Fin k → Fin M => Finset.univ.image f = r),
+        ∑ f ∈ univ.filter (fun f : Fin k → Fin M => univ.image f = r),
           (∏ j : Fin k, A (f j) (embC j)) *
             (Matrix.of fun j₁ j₂ : Fin k => A (f j₁) (embC j₂)).det := by
-    rw [← Finset.sum_fiberwise Finset.univ (fun f : Fin k → Fin M => Finset.univ.image f)]
+    rw [← sum_fiberwise univ (fun f : Fin k → Fin M => univ.image f)]
   rw [hgroup]
-  refine Finset.sum_congr rfl fun r _ => ?_
+  refine sum_congr rfl fun r _ => ?_
   unfold minorDetSq
   by_cases hr : r.card = k
   · rw [dif_pos hr]
     let embR : Fin k ↪o Fin M := r.orderEmbOfFin hr
     have hbij :
-        (∑ f ∈ Finset.univ.filter (fun f : Fin k → Fin M => Finset.univ.image f = r),
+        (∑ f ∈ univ.filter (fun f : Fin k → Fin M => univ.image f = r),
           (∏ j : Fin k, A (f j) (embC j)) *
             (Matrix.of fun j₁ j₂ : Fin k => A (f j₁) (embC j₂)).det) =
         ∑ τ : Equiv.Perm (Fin k),
           (∏ j : Fin k, A (embR (τ j)) (embC j)) *
             (Matrix.of fun j₁ j₂ : Fin k => A (embR (τ j₁)) (embC j₂)).det := by
       symm
-      refine Finset.sum_bij (fun (τ : Equiv.Perm (Fin k)) _ => fun j => embR (τ j))
+      refine sum_bij (fun (τ : Equiv.Perm (Fin k)) _ => fun j => embR (τ j))
         ?_ ?_ ?_ ?_
       · intro τ _
-        rw [Finset.mem_filter]
-        refine ⟨Finset.mem_univ _, ?_⟩
+        rw [mem_filter]
+        refine ⟨mem_univ _, ?_⟩
         ext x
-        simp only [Finset.mem_image, Finset.mem_univ, true_and]
+        simp only [mem_image, mem_univ, true_and]
         constructor
         · rintro ⟨j, rfl⟩
-          exact Finset.orderEmbOfFin_mem r hr (τ j)
+          exact orderEmbOfFin_mem r hr (τ j)
         · intro hx
           have hx' : x ∈ Set.range embR := by
-            rw [Finset.range_orderEmbOfFin r hr]
+            rw [range_orderEmbOfFin r hr]
             exact hx
           obtain ⟨i, rfl⟩ := hx'
           exact ⟨τ.symm i, by simp⟩
@@ -194,17 +195,17 @@ private lemma cauchy_binet_gram {M : ℕ} (A : Matrix (Fin M) (Fin M) ℝ) (c : 
         intro j
         exact embR.injective (congrFun heq j)
       · intro f hf
-        have himg : Finset.univ.image f = r := (Finset.mem_filter.mp hf).2
+        have himg : univ.image f = r := (mem_filter.mp hf).2
         have hfinj : Function.Injective f := by
-          have hcard : (Finset.univ.image f).card = (Finset.univ : Finset (Fin k)).card := by
-            rw [himg, hr, Finset.card_univ, Fintype.card_fin]
-          exact Finset.injOn_of_card_image_eq hcard |> fun h a b hab =>
-            h (Finset.mem_univ a) (Finset.mem_univ b) hab
+          have hcard : (univ.image f).card = (univ : Finset (Fin k)).card := by
+            rw [himg, hr, card_univ, Fintype.card_fin]
+          exact injOn_of_card_image_eq hcard |> fun h a b hab =>
+            h (mem_univ a) (mem_univ b) hab
         have hex : ∀ j : Fin k, ∃ i : Fin k, embR i = f j := by
           intro j
-          have hmem : f j ∈ r := himg ▸ Finset.mem_image.mpr ⟨j, Finset.mem_univ j, rfl⟩
+          have hmem : f j ∈ r := himg ▸ mem_image.mpr ⟨j, mem_univ j, rfl⟩
           have hrng : f j ∈ Set.range embR := by
-            rw [Finset.range_orderEmbOfFin r hr]
+            rw [range_orderEmbOfFin r hr]
             exact hmem
           exact hrng
         choose τfun hτfun using hex
@@ -214,7 +215,7 @@ private lemma cauchy_binet_gram {M : ℕ} (A : Matrix (Fin M) (Fin M) ℝ) (c : 
           rw [← hτfun j₁, ← hτfun j₂, heq]
         let τ : Equiv.Perm (Fin k) := Equiv.ofBijective τfun
           (Finite.injective_iff_bijective.mp hτinj)
-        refine ⟨τ, Finset.mem_univ _, funext hτfun⟩
+        refine ⟨τ, mem_univ _, funext hτfun⟩
       · intro τ _; rfl
     rw [hbij]
     have hperm : ∀ τ : Equiv.Perm (Fin k),
@@ -225,7 +226,7 @@ private lemma cauchy_binet_gram {M : ℕ} (A : Matrix (Fin M) (Fin M) ℝ) (c : 
           (Matrix.of fun j₁ j₂ : Fin k => A (embR (τ j₁)) (embC j₂)) =
             (A.submatrix embR embC).submatrix τ id := by
         ext j₁ j₂; rfl
-      rw [hmat, Matrix.det_permute]
+      rw [hmat, det_permute]
     simp_rw [hperm]
     have hfactor :
         (∑ τ : Equiv.Perm (Fin k),
@@ -235,53 +236,53 @@ private lemma cauchy_binet_gram {M : ℕ} (A : Matrix (Fin M) (Fin M) ℝ) (c : 
           ((Equiv.Perm.sign τ : ℤ) : ℝ) * ∏ j : Fin k, A (embR (τ j)) (embC j)) *
           (A.submatrix embR embC).det := by
       rw [Finset.sum_mul]
-      refine Finset.sum_congr rfl fun τ _ => by ring
+      refine sum_congr rfl fun τ _ => by ring
     have hdet_eq :
         (∑ τ : Equiv.Perm (Fin k),
           ((Equiv.Perm.sign τ : ℤ) : ℝ) * ∏ j : Fin k, A (embR (τ j)) (embC j)) =
         (A.submatrix embR embC).det := by
-      rw [Matrix.det_apply]
-      refine Finset.sum_congr rfl fun τ _ => ?_
-      simp [Units.smul_def, zsmul_eq_mul, Matrix.submatrix_apply]
+      rw [det_apply]
+      refine sum_congr rfl fun τ _ => ?_
+      simp [Units.smul_def, zsmul_eq_mul, submatrix_apply]
     rw [hfactor, hdet_eq, sq]
   · rw [dif_neg hr]
-    apply Finset.sum_eq_zero
+    apply sum_eq_zero
     intro f hf
-    have himg : Finset.univ.image f = r := (Finset.mem_filter.mp hf).2
+    have himg : univ.image f = r := (mem_filter.mp hf).2
     have hnotinj : ¬ Function.Injective f := by
       intro hinj
       apply hr
-      rw [← himg, Finset.card_image_of_injective _ hinj, Finset.card_univ, Fintype.card_fin]
+      rw [← himg, card_image_of_injective _ hinj, card_univ, Fintype.card_fin]
     unfold Function.Injective at hnotinj
     push Not at hnotinj
     obtain ⟨j₁, j₂, hfj, hne⟩ := hnotinj
     have hdet0 : (Matrix.of fun i₁ i₂ : Fin k => A (f i₁) (embC i₂)).det = 0 := by
-      apply Matrix.det_zero_of_row_eq hne
+      apply det_zero_of_row_eq hne
       ext i₂
       simp [hfj]
     rw [hdet0, mul_zero]
 
 private def vandFin (k : ℕ) (f : Fin k → ℚ) : ℚ :=
-  ∏ i : Fin k, ∏ j ∈ Finset.univ.filter (i < ·), (f j - f i)
+  ∏ i : Fin k, ∏ j ∈ univ.filter (i < ·), (f j - f i)
 
 private lemma vandFin_succ (k : ℕ) (f : Fin (k + 1) → ℚ) :
     vandFin (k + 1) f =
-      vandFin k (fun i => f i.castSucc) * ∏ i : Fin k, (f (Fin.last k) - f i.castSucc) := by
+      vandFin k (fun i => f i.castSucc) * ∏ i : Fin k, (f (last k) - f i.castSucc) := by
   unfold vandFin
   rw [Fin.prod_univ_castSucc]
-  have hlast : (Finset.univ.filter (fun j : Fin (k + 1) => Fin.last k < j)) = ∅ := by
+  have hlast : (univ.filter (fun j : Fin (k + 1) => last k < j)) = ∅ := by
     ext j
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.notMem_empty, iff_false, not_lt]
+    simp only [mem_filter, mem_univ, true_and, notMem_empty, iff_false, not_lt]
     exact Fin.le_last j
-  rw [hlast, Finset.prod_empty, mul_one]
-  rw [← Finset.prod_mul_distrib]
-  refine Finset.prod_congr rfl fun i _ => ?_
+  rw [hlast, prod_empty, mul_one]
+  rw [← prod_mul_distrib]
+  refine prod_congr rfl fun i _ => ?_
   have hsplit :
-      (Finset.univ.filter (fun j : Fin (k + 1) => i.castSucc < j)) =
-        insert (Fin.last k)
-          ((Finset.univ.filter (fun j : Fin k => i < j)).map Fin.castSuccEmb) := by
+      (univ.filter (fun j : Fin (k + 1) => i.castSucc < j)) =
+        insert (last k)
+          ((univ.filter (fun j : Fin k => i < j)).map Fin.castSuccEmb) := by
     ext j
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_insert, Finset.mem_map,
+    simp only [mem_filter, mem_univ, true_and, mem_insert, mem_map,
       Fin.castSuccEmb_apply]
     refine Fin.lastCases ?_ ?_ j
     · simp [Fin.castSucc_lt_last i]
@@ -292,13 +293,13 @@ private lemma vandFin_succ (k : ℕ) (f : Fin (k + 1) → ℚ) :
       · rintro (h | ⟨m, hm, hm'⟩)
         · exact absurd h (Fin.castSucc_lt_last j').ne
         · rwa [← Fin.castSucc_inj.mp hm']
-  have hnotmem : Fin.last k ∉
-      (Finset.univ.filter (fun j : Fin k => i < j)).map Fin.castSuccEmb := by
-    simp only [Finset.mem_map, Finset.mem_filter, Finset.mem_univ, true_and,
+  have hnotmem : last k ∉
+      (univ.filter (fun j : Fin k => i < j)).map Fin.castSuccEmb := by
+    simp only [mem_map, mem_filter, mem_univ, true_and,
       Fin.castSuccEmb_apply, not_exists, not_and]
     intro j _ h
     exact (Fin.castSucc_lt_last j).ne h
-  rw [hsplit, Finset.prod_insert hnotmem, Finset.prod_map, mul_comm]
+  rw [hsplit, prod_insert hnotmem, prod_map, mul_comm]
   rfl
 
 private lemma cauchy_det_sq (k : ℕ) (x y : Fin k → ℚ) (hxy : ∀ i j, x i ≠ y j) :
@@ -324,50 +325,50 @@ private lemma cauchy_det_sq (k : ℕ) (x y : Fin k → ℚ) (hxy : ∀ i j, x i 
       intro i
       apply Fin.ext
       simp [e, finSumFinEquiv_apply_left]
-    have he_inr : e (Sum.inr ()) = Fin.last k := by
+    have he_inr : e (Sum.inr ()) = last k := by
       apply Fin.ext
       simp [e, finSumFinEquiv_apply_right]
     let M : Matrix (Fin k ⊕ Unit) (Fin k ⊕ Unit) ℚ :=
       (Matrix.of fun i j : Fin (k + 1) => (x i - y j)⁻¹).submatrix e e
     have hMdet : M.det = (Matrix.of fun i j : Fin (k + 1) => (x i - y j)⁻¹).det :=
-      Matrix.det_submatrix_equiv_self e _
+      det_submatrix_equiv_self e _
     let L : Matrix (Fin k ⊕ Unit) (Fin k ⊕ Unit) ℚ :=
-      Matrix.fromBlocks 1 (Matrix.of fun _ _ => -1) 0 1
+      fromBlocks 1 (Matrix.of fun _ _ => -1) 0 1
     let Dcol : Matrix (Fin k ⊕ Unit) (Fin k ⊕ Unit) ℚ :=
-      Matrix.diagonal (fun j => x (Fin.last k) - y (e j))
+      diagonal (fun j => x (last k) - y (e j))
     let U : Matrix (Fin k ⊕ Unit) (Fin k ⊕ Unit) ℚ :=
-      Matrix.fromBlocks 1 0 (Matrix.of fun _ _ => -1) 1
+      fromBlocks 1 0 (Matrix.of fun _ _ => -1) 1
     let B : Matrix (Fin k) (Fin k) ℚ :=
       Matrix.of fun i j =>
-        ((x (Fin.last k) - x' i) / (x' i - y (Fin.last k))) *
-          (-(y (Fin.last k) - y' j)) * (x' i - y' j)⁻¹
+        ((x (last k) - x' i) / (x' i - y (last k))) *
+          (-(y (last k) - y' j)) * (x' i - y' j)⁻¹
     let C12 : Matrix (Fin k) Unit ℚ :=
-      Matrix.of fun i _ => (x (Fin.last k) - x' i) / (x' i - y (Fin.last k))
-    have hprod : L * M * Dcol * U = Matrix.fromBlocks B C12 0 1 := by
+      Matrix.of fun i _ => (x (last k) - x' i) / (x' i - y (last k))
+    have hprod : L * M * Dcol * U = fromBlocks B C12 0 1 := by
       have hMD : (L * M * Dcol) =
-          Matrix.fromBlocks
-            (Matrix.of fun i j : Fin k => (x (Fin.last k) - x' i) / (x' i - y' j))
-            (Matrix.of fun i _ => (x (Fin.last k) - x' i) / (x' i - y (Fin.last k)))
+          fromBlocks
+            (Matrix.of fun i j : Fin k => (x (last k) - x' i) / (x' i - y' j))
+            (Matrix.of fun i _ => (x (last k) - x' i) / (x' i - y (last k)))
             (Matrix.of fun _ _ => 1)
             (Matrix.of fun _ _ => 1) := by
         ext i j
-        simp only [Matrix.mul_apply, Dcol, Matrix.diagonal_apply, mul_ite, mul_zero,
-          Finset.sum_ite_eq', Finset.mem_univ, ite_true]
+        simp only [Matrix.mul_apply, Dcol, diagonal_apply, mul_ite, mul_zero,
+          sum_ite_eq', mem_univ, ite_true]
         cases i with
         | inl i =>
           cases j with
           | inl j =>
             simp [L, M, Fintype.sum_sum_type, Matrix.one_apply, he_inl, he_inr]
             have h1 : x i.castSucc - y j.castSucc ≠ 0 := hne i.castSucc j.castSucc
-            have h2 : x (Fin.last k) - y j.castSucc ≠ 0 := hne (Fin.last k) j.castSucc
+            have h2 : x (last k) - y j.castSucc ≠ 0 := hne (last k) j.castSucc
             dsimp only [x', y']
             field_simp [h1, h2]
             ring
           | inr u =>
             cases u
             simp [L, M, Fintype.sum_sum_type, Matrix.one_apply, he_inl, he_inr]
-            have h1 : x i.castSucc - y (Fin.last k) ≠ 0 := hne i.castSucc (Fin.last k)
-            have h2 : x (Fin.last k) - y (Fin.last k) ≠ 0 := hne (Fin.last k) (Fin.last k)
+            have h1 : x i.castSucc - y (last k) ≠ 0 := hne i.castSucc (last k)
+            have h2 : x (last k) - y (last k) ≠ 0 := hne (last k) (last k)
             dsimp only [x']
             field_simp [h1, h2]
             ring
@@ -376,12 +377,12 @@ private lemma cauchy_det_sq (k : ℕ) (x y : Fin k → ℚ) (hxy : ∀ i j, x i 
           cases j with
           | inl j =>
             simp [L, M, Fintype.sum_sum_type, he_inl, he_inr]
-            have h2 : x (Fin.last k) - y j.castSucc ≠ 0 := hne (Fin.last k) j.castSucc
+            have h2 : x (last k) - y j.castSucc ≠ 0 := hne (last k) j.castSucc
             field_simp [h2]
           | inr v =>
             cases v
             simp [L, M, Fintype.sum_sum_type, he_inr]
-            have h2 : x (Fin.last k) - y (Fin.last k) ≠ 0 := hne (Fin.last k) (Fin.last k)
+            have h2 : x (last k) - y (last k) ≠ 0 := hne (last k) (last k)
             field_simp [h2]
       rw [hMD]
       ext i j
@@ -391,7 +392,7 @@ private lemma cauchy_det_sq (k : ℕ) (x y : Fin k → ℚ) (hxy : ∀ i j, x i 
         | inl j =>
           simp [U, B, Matrix.mul_apply, Fintype.sum_sum_type, Matrix.one_apply]
           have h1 : x' i - y' j ≠ 0 := hne i.castSucc j.castSucc
-          have h2 : x' i - y (Fin.last k) ≠ 0 := hne i.castSucc (Fin.last k)
+          have h2 : x' i - y (last k) ≠ 0 := hne i.castSucc (last k)
           field_simp [h1, h2]
           ring
         | inr u =>
@@ -405,52 +406,52 @@ private lemma cauchy_det_sq (k : ℕ) (x y : Fin k → ℚ) (hxy : ∀ i j, x i 
         | inr v =>
           cases v
           simp [U, Matrix.mul_apply, Fintype.sum_sum_type]
-    have hdet_eq := congrArg Matrix.det hprod
+    have hdet_eq := congrArg det hprod
     have hLdet : L.det = 1 := by
       dsimp only [L]
-      rw [Matrix.det_fromBlocks_zero₂₁, Matrix.det_one, Matrix.det_one, mul_one]
+      rw [det_fromBlocks_zero₂₁, det_one, det_one, mul_one]
     have hUdet : U.det = 1 := by
       dsimp only [U]
-      rw [Matrix.det_fromBlocks_zero₁₂, Matrix.det_one, Matrix.det_one, mul_one]
-    have hDdet : Dcol.det = ∏ j : Fin (k + 1), (x (Fin.last k) - y j) := by
-      rw [Matrix.det_diagonal]
-      exact Equiv.prod_comp e (fun j => x (Fin.last k) - y j)
+      rw [det_fromBlocks_zero₁₂, det_one, det_one, mul_one]
+    have hDdet : Dcol.det = ∏ j : Fin (k + 1), (x (last k) - y j) := by
+      rw [det_diagonal]
+      exact Equiv.prod_comp e (fun j => x (last k) - y j)
     have hBdet : B.det =
-        (∏ i : Fin k, (x (Fin.last k) - x' i) / (x' i - y (Fin.last k))) *
-        (∏ j : Fin k, -(y (Fin.last k) - y' j)) *
+        (∏ i : Fin k, (x (last k) - x' i) / (x' i - y (last k))) *
+        (∏ j : Fin k, -(y (last k) - y' j)) *
         (Matrix.of fun i j : Fin k => (x' i - y' j)⁻¹).det := by
       let Dr : Matrix (Fin k) (Fin k) ℚ :=
-        Matrix.diagonal (fun i => (x (Fin.last k) - x' i) / (x' i - y (Fin.last k)))
+        diagonal (fun i => (x (last k) - x' i) / (x' i - y (last k)))
       let Dc : Matrix (Fin k) (Fin k) ℚ :=
-        Matrix.diagonal (fun j => -(y (Fin.last k) - y' j))
+        diagonal (fun j => -(y (last k) - y' j))
       have hBfac : B = Dr * (Matrix.of fun i j : Fin k => (x' i - y' j)⁻¹) * Dc := by
         ext i j
-        simp [B, Dr, Dc, Matrix.mul_apply, Matrix.diagonal_apply]
+        simp [B, Dr, Dc, Matrix.mul_apply, diagonal_apply]
         ring
-      rw [hBfac, Matrix.det_mul, Matrix.det_mul, Matrix.det_diagonal, Matrix.det_diagonal]
+      rw [hBfac, det_mul, det_mul, det_diagonal, det_diagonal]
       ring
-    rw [Matrix.det_mul, Matrix.det_mul, Matrix.det_mul, hLdet, hUdet, hDdet, hMdet,
-      Matrix.det_fromBlocks_zero₂₁, Matrix.det_one, mul_one, one_mul, mul_one, hBdet, ih x' y' hxy']
+    rw [det_mul, det_mul, det_mul, hLdet, hUdet, hDdet, hMdet,
+      det_fromBlocks_zero₂₁, det_one, mul_one, one_mul, mul_one, hBdet, ih x' y' hxy']
       at hdet_eq
-    have hDne : (∏ j : Fin (k + 1), (x (Fin.last k) - y j)) ≠ 0 :=
-      Finset.prod_ne_zero_iff.mpr fun j _ => hne (Fin.last k) j
+    have hDne : (∏ j : Fin (k + 1), (x (last k) - y j)) ≠ 0 :=
+      prod_ne_zero_iff.mpr fun j _ => hne (last k) j
     have hden_split :
         (∏ i : Fin (k + 1), ∏ j : Fin (k + 1), (x i - y j)) =
           (∏ i : Fin k, ∏ j : Fin k, (x' i - y' j)) *
-          (∏ i : Fin k, (x' i - y (Fin.last k))) *
-          (∏ j : Fin (k + 1), (x (Fin.last k) - y j)) := by
+          (∏ i : Fin k, (x' i - y (last k))) *
+          (∏ j : Fin (k + 1), (x (last k) - y j)) := by
       rw [Fin.prod_univ_castSucc]
       have hinner : ∀ i : Fin k,
           (∏ j : Fin (k + 1), (x i.castSucc - y j)) =
-            (∏ j : Fin k, (x' i - y' j)) * (x' i - y (Fin.last k)) := fun i =>
+            (∏ j : Fin k, (x' i - y' j)) * (x' i - y (last k)) := fun i =>
         Fin.prod_univ_castSucc (fun j => x i.castSucc - y j)
-      simp_rw [hinner, Finset.prod_mul_distrib]
+      simp_rw [hinner, prod_mul_distrib]
     have hneg_prod :
-        (∏ j : Fin k, -(y (Fin.last k) - y' j)) =
-          (-1 : ℚ) ^ k * ∏ j : Fin k, (y (Fin.last k) - y' j) := by
-      have : (fun j : Fin k => -(y (Fin.last k) - y' j)) =
-          fun j => (-1 : ℚ) * (y (Fin.last k) - y' j) := by ext j; ring
-      rw [this, Finset.prod_mul_distrib, Finset.prod_const, Finset.card_univ, Fintype.card_fin]
+        (∏ j : Fin k, -(y (last k) - y' j)) =
+          (-1 : ℚ) ^ k * ∏ j : Fin k, (y (last k) - y' j) := by
+      have : (fun j : Fin k => -(y (last k) - y' j)) =
+          fun j => (-1 : ℚ) * (y (last k) - y' j) := by ext j; ring
+      rw [this, prod_mul_distrib, prod_const, card_univ, Fintype.card_fin]
     have hpow_sign :
         (-1 : ℚ) ^ k * (-1 : ℚ) ^ (k * (k - 1) / 2) =
           (-1 : ℚ) ^ ((k + 1) * k / 2) := by
@@ -472,14 +473,14 @@ private lemma cauchy_det_sq (k : ℕ) (x y : Fin k → ℚ) (hxy : ∀ i j, x i 
           omega
       exact htri
     have hdiv_prod :
-        (∏ i : Fin k, (x (Fin.last k) - x' i) / (x' i - y (Fin.last k))) =
-          (∏ i : Fin k, (x (Fin.last k) - x' i)) / (∏ i : Fin k, (x' i - y (Fin.last k))) := by
-      rw [Finset.prod_div_distrib]
-    have hden1 : (∏ i : Fin k, (x' i - y (Fin.last k))) ≠ 0 :=
-      Finset.prod_ne_zero_iff.mpr fun i _ => hne i.castSucc (Fin.last k)
+        (∏ i : Fin k, (x (last k) - x' i) / (x' i - y (last k))) =
+          (∏ i : Fin k, (x (last k) - x' i)) / (∏ i : Fin k, (x' i - y (last k))) := by
+      rw [prod_div_distrib]
+    have hden1 : (∏ i : Fin k, (x' i - y (last k))) ≠ 0 :=
+      prod_ne_zero_iff.mpr fun i _ => hne i.castSucc (last k)
     have hden2 : (∏ i : Fin k, ∏ j : Fin k, (x' i - y' j)) ≠ 0 :=
-      Finset.prod_ne_zero_iff.mpr fun i _ =>
-        Finset.prod_ne_zero_iff.mpr fun j _ => hne i.castSucc j.castSucc
+      prod_ne_zero_iff.mpr fun i _ =>
+        prod_ne_zero_iff.mpr fun j _ => hne i.castSucc j.castSucc
     rw [vandFin_succ k x, vandFin_succ k y, hden_split]
     apply mul_right_cancel₀ hDne
     rw [hdet_eq, hdiv_prod, hneg_prod]
@@ -499,44 +500,44 @@ private lemma vand_emb_eq {M k : ℕ} (f : ℕ → ℚ) (s : Finset (Fin M)) (hs
   let S : Finset ℕ := s.map ⟨Fin.val, Fin.val_injective⟩
   have hS_bij : ∀ (g : ℕ → ℚ), (∏ x ∈ S, g x) = ∏ i : Fin k, g (emb i).val := by
     intro g
-    refine (Finset.prod_bij (fun (i : Fin k) _ => (emb i).val) ?_ ?_ ?_ ?_).symm
+    refine (prod_bij (fun (i : Fin k) _ => (emb i).val) ?_ ?_ ?_ ?_).symm
     · intro i _
-      exact Finset.mem_map.mpr ⟨emb i, Finset.orderEmbOfFin_mem s hs i, rfl⟩
+      exact mem_map.mpr ⟨emb i, orderEmbOfFin_mem s hs i, rfl⟩
     · intro i₁ _ i₂ _ h
       exact emb.injective (Fin.ext h)
     · intro x hx
-      obtain ⟨y, hy, rfl⟩ := Finset.mem_map.mp hx
+      obtain ⟨y, hy, rfl⟩ := mem_map.mp hx
       have hy' : y ∈ Set.range emb := by
-        rw [Finset.range_orderEmbOfFin s hs]; exact hy
+        rw [range_orderEmbOfFin s hs]; exact hy
       obtain ⟨i, rfl⟩ := hy'
-      exact ⟨i, Finset.mem_univ i, rfl⟩
+      exact ⟨i, mem_univ i, rfl⟩
     · intro _ _; rfl
   rw [hS_bij]
   unfold vandFin
-  refine Finset.prod_congr rfl fun i _ => ?_
-  refine Finset.prod_bij (fun (j : Fin k) _ => (emb j).val) ?_ ?_ ?_ ?_
+  refine prod_congr rfl fun i _ => ?_
+  refine prod_bij (fun (j : Fin k) _ => (emb j).val) ?_ ?_ ?_ ?_
   · intro j hj
-    have hij : i < j := (Finset.mem_filter.mp hj).2
-    rw [Finset.mem_filter]
-    refine ⟨Finset.mem_map.mpr ⟨emb j, Finset.orderEmbOfFin_mem s hs j, rfl⟩, ?_⟩
+    have hij : i < j := (mem_filter.mp hj).2
+    rw [mem_filter]
+    refine ⟨mem_map.mpr ⟨emb j, orderEmbOfFin_mem s hs j, rfl⟩, ?_⟩
     exact emb.strictMono hij
   · intro j₁ _ j₂ _ h
     exact emb.injective (Fin.ext h)
   · intro x hx
-    rw [Finset.mem_filter] at hx
+    rw [mem_filter] at hx
     obtain ⟨hmem, hlt⟩ := hx
-    obtain ⟨y, hy, rfl⟩ := Finset.mem_map.mp hmem
+    obtain ⟨y, hy, rfl⟩ := mem_map.mp hmem
     have hy' : y ∈ Set.range emb := by
-      rw [Finset.range_orderEmbOfFin s hs]; exact hy
+      rw [range_orderEmbOfFin s hs]; exact hy
     obtain ⟨j, rfl⟩ := hy'
-    refine ⟨j, Finset.mem_filter.mpr ⟨Finset.mem_univ j, emb.lt_iff_lt.mp hlt⟩, rfl⟩
+    refine ⟨j, mem_filter.mpr ⟨mem_univ j, emb.lt_iff_lt.mp hlt⟩, rfl⟩
   · intro _ _; rfl
 
 private lemma u_sq_ne_v_sq (i j : ℕ) :
     ((i : ℚ) + 1 / 4) ^ 2 ≠ ((j : ℚ) + 3 / 4) ^ 2 := by
   intro h
   have h1 : (4 * (i : ℚ) + 1) ^ 2 = (4 * (j : ℚ) + 3) ^ 2 := by linarith
-  have h2 : (4 * (i : ℤ) + 1) ^ 2 = (4 * (j : ℤ) + 3) ^ 2 := by exact_mod_cast h1
+  have h2 : (4 * (i : ℤ) + 1) ^ 2 = (4 * (j : ℤ) + 3) ^ 2 := mod_cast h1
   have h3 : (4 * (i : ℤ) + 1) = (4 * (j : ℤ) + 3) ∨
       (4 * (i : ℤ) + 1) = -(4 * (j : ℤ) + 3) := sq_eq_sq_iff_eq_or_eq_neg.mp h2
   omega
