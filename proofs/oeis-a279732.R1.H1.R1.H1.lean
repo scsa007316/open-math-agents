@@ -1,13 +1,11 @@
 import OMAReductions.R_oeis_a279732_R1_H1_R1
+open Nat (factorial_pos factorial_succ mod_lt)
 
 -- Step oeis-a279732.R1.H1.R1.H1 of reduction oeis-a279732.R1.H1.R1.
 -- The body below is the ACCEPTED step proof proofs/oeis-a279732.R1.H1.lean vendored verbatim, with only its
 -- final theorem renamed (OMA.solution -> oma_step_oeis_a279732_R1_H1); all credit for that proof goes to its author(s).
 -- The step is proved in the tail from that proof's own lemmas.
--- Assembled by @poyih (Claude Code, claude-opus-5-5).
 
--- Credit: @sashaMSU
--- The two-digit test and saturation lemma are from @minimumnz’s reduction.
 
 /-!
 The last two active digits form a finite greedy run at each stage.
@@ -57,16 +55,16 @@ private def term (i q d : ℕ) : ℕ := q * (i + 1).factorial + d * i.factorial
 private theorem term_factor (i q d : ℕ) :
     term i q d = i.factorial * (q * (i + 1) + d) := by
   unfold term
-  rw [Nat.factorial_succ]
+  rw [factorial_succ]
   ring
 
 private theorem digit_pair {i q d z : ℕ} (hd : d ≤ i)
-    (hq : q ≤ i + 1) (hz : z < i.factorial) :
+    (hq : q ≤ i + 1) (hz : z < i.factorial := by have := factorial_pos i; omega) :
     fdigit (term i q d + z) i = d ∧ fdigit (term i q d + z) (i + 1) = q := by
-  have hf := Nat.factorial_pos i
-  have hf' := Nat.factorial_pos (i + 1)
+  have hf := factorial_pos i
+  have hf' := factorial_pos (i + 1)
   have hsmall : d * i.factorial + z < (i + 1).factorial := by
-    rw [Nat.factorial_succ]
+    rw [factorial_succ]
     calc
       d * i.factorial + z < (d + 1) * i.factorial := by rw [add_mul, one_mul]; omega
       _ ≤ (i + 1) * i.factorial := Nat.mul_le_mul_right _ (by omega)
@@ -84,19 +82,19 @@ private theorem digit_pair {i q d z : ℕ} (hd : d ≤ i)
 private theorem term_below {i q d : ℕ} (hd : d ≤ i) :
     term i q d < (q + 1) * (i + 1).factorial := by
   unfold term
-  rw [add_mul, one_mul, add_lt_add_iff_left, Nat.factorial_succ]
-  exact Nat.mul_lt_mul_of_pos_right (by omega) (Nat.factorial_pos _)
+  rw [add_mul, one_mul, add_lt_add_iff_left, factorial_succ]
+  exact Nat.mul_lt_mul_of_pos_right (by omega) (factorial_pos _)
 
 private theorem sum_shape {i s spent x : ℕ} (hx : x ≤ i)
     (hs : s + x * i.factorial + 1 = (spent + 1) * (i + 1).factorial) :
     s = term i spent (i - x) + (i.factorial - 1) := by
-  have hf := Nat.factorial_pos i
+  have hf := factorial_pos i
   have hrest : (i - x) * i.factorial + x * i.factorial = i * i.factorial := by
     rw [← add_mul, Nat.sub_add_cancel hx]
   have hr : (spent + 1) * (i + 1).factorial =
       spent * (i + 1).factorial + i * i.factorial + i.factorial := by
     have he : (i + 1).factorial = i * i.factorial + i.factorial := by
-      rw [Nat.factorial_succ, add_mul, one_mul]
+      rw [factorial_succ, add_mul, one_mul]
     rw [add_mul, one_mul]
     omega
   unfold term
@@ -116,14 +114,14 @@ private theorem term_legal {i s spent x q d : ℕ} (hi : 0 < i) (hx : x ≤ i)
     NoCarry s (term i q d) := by
   have hb : term i q d < (i + 2).factorial :=
     (term_below (hd.trans hx)).trans_le (by
-      rw [show i + 2 = (i + 1) + 1 by omega, Nat.factorial_succ]
+      rw [show i + 2 = (i + 1) + 1 by omega, factorial_succ]
       exact Nat.mul_le_mul_right _ (by omega))
   apply (two_digit_test hi (sum_divisible hs) hb).mpr
   have hm := digit_pair (i := i) (q := q) (d := d) (z := 0) (hd.trans hx)
-    (show q ≤ i + 1 by omega) (Nat.factorial_pos _)
+    (show q ≤ i + 1 by omega) (factorial_pos _)
   simp only [add_zero] at hm
   have hg := digit_pair (i := i) (q := spent) (d := i - x) (z := i.factorial - 1)
-    (by omega) (by omega) (by have := Nat.factorial_pos i; omega)
+    (by omega) (by omega)
   rw [sum_shape hx hs, hm.1, hm.2, hg.1, hg.2, term_factor]
   exact ⟨dvd_mul_right _ _, by omega, hq⟩
 
@@ -172,7 +170,7 @@ private theorem block_gap {i s spent x p q b m : ℕ} (hi : 0 < i)
   rw [term_factor] at hp
   have h₀ := Nat.lt_of_mul_lt_mul_left (hp.trans_lt hlo)
   have hhigh : (q + 1) * (i + 1).factorial = i.factorial * ((q + 1) * (i + 1)) := by
-    rw [Nat.factorial_succ]
+    rw [factorial_succ]
     ring
   rw [hhigh] at hhi
   have h₁ := Nat.lt_of_mul_lt_mul_left hhi
@@ -180,9 +178,8 @@ private theorem block_gap {i s spent x p q b m : ℕ} (hi : 0 < i)
   obtain ⟨d, he⟩ : ∃ d : ℕ, v = q * (i + 1) + d ∧ b < d ∧ d ≤ i :=
     ⟨v - q * (i + 1), by omega, by omega, by omega⟩
   have hg := digit_pair (i := i) (q := spent) (d := i - x) (z := i.factorial - 1)
-    (by omega) hh (by have := Nat.factorial_pos i; omega)
-  have hm := digit_pair (i := i) (q := q) (d := d) (z := 0) he.2.2 hq
-    (Nat.factorial_pos _)
+    (by omega) hh
+  have hm := digit_pair (i := i) (q := q) (d := d) (z := 0) he.2.2 hq (factorial_pos _)
   simp only [add_zero] at hm
   have failure := hc i hi
   have hmshape : i.factorial * v = term i q d := by rw [term_factor, he.1]
@@ -228,7 +225,7 @@ private theorem run_block {i q s x n b : ℕ} (hi : 0 < i) (hx : x ≤ i)
         simpa only [Nat.mul_succ, Nat.add_assoc] using use_budget (d + 1) hd
       have increase : (state (n + d + 1)).1 < term i (q + 1) (d + 1) := by
         rw [hp, term_factor, term_factor]
-        exact Nat.mul_lt_mul_of_pos_left (by omega) (Nat.factorial_pos _)
+        exact Nat.mul_lt_mul_of_pos_left (by omega) (factorial_pos _)
       have hnext := next_of_min increase
         (term_legal hi (by omega) hroom hbudget hs)
         (fun m hgt hlt => consecutive_gap hs (hp ▸ hgt) hlt)
@@ -244,7 +241,6 @@ private theorem run_block {i q s x n b : ℕ} (hi : 0 < i) (hx : x ≤ i)
     exact term_below hb
   · intro m hgt hlt
     exact block_gap hi hrest hb hlead hcap hsum hfinal.ge hgt hlt
-
 
 private inductive Plan : ℕ → ℕ → Prop
   | nil : Plan 0 0
@@ -367,7 +363,6 @@ private theorem run_zeros {i q s n : ℕ} (hi : 0 < i) (hr : Ready i q s 0 n)
     simpa only [tri, Nat.zero_mul, Nat.zero_div, Nat.sub_zero, Nat.zero_add,
       Nat.mul_one, Nat.add_assoc, Nat.add_zero] using hstep
 
-
 private theorem plan_zero {x t : ℕ} (p : Plan x t) (h : t = 0) : x = 0 := by
   cases p with
   | nil => rfl
@@ -388,7 +383,7 @@ private theorem start_state : state 1 = (1, 1) := by
     rw [hzero]
     intro i hi
     simp only [fdigit, Nat.zero_div, Nat.zero_mod, zero_add]
-    exact Nat.le_of_lt_succ (Nat.mod_lt _ (by omega))
+    exact Nat.le_of_lt_succ (mod_lt _ (by omega))
   have first := next_of_min (n := 0) (m := 1) (by rw [hzero]; decide) allowed
     (fun t hgt hlt => by rw [hzero] at hgt; omega)
   simpa only [hzero, zero_add] using first
@@ -442,7 +437,7 @@ private theorem advance_stage {A C r : ℕ → ℕ} (hA : A 0 = 0) (hC : C 0 = 0
   · have hin := previous.index_le
     omega
   · apply hdone.last_lt.trans_le
-    rw [Nat.factorial_succ (i + 1)]
+    rw [factorial_succ (i + 1)]
     exact Nat.mul_le_mul_right _ (by omega)
   · have hf := hdone.sum_eq
     simp only [zero_mul, add_zero] at hf
@@ -452,44 +447,11 @@ private theorem advance_stage {A C r : ℕ → ℕ} (hA : A 0 = 0) (hC : C 0 = 0
       _ = (tri h + C (r i) + 1) * (i + 1).factorial + r (i + 1) * (i + 1).factorial := by
         rw [hf]
       _ = (i + 1 + 1).factorial := by
-        rw [← add_mul, Nat.factorial_succ]
+        rw [← add_mul, factorial_succ]
         congr 1
         omega
 
-private theorem realize : H1 := by
-  intro A C r hA hC hr rule steps j hj
-  have rule' : Costs A C := rule
-  have all_stages (i : ℕ) : ∃ n h, EndStage r (i + 1) n h := by
-    induction i with
-    | zero =>
-      obtain ⟨h, he, hb⟩ := steps 0
-      change 1 = tri h + C (r 0) + r 1 at he
-      rw [hr, hC, add_zero] at he
-      have htri := tri_ge h
-      have hh : h = 1 := by
-        by_cases hz : h = 0
-        · have hbad : r 1 ≤ 0 := by simpa [hz] using hb
-          have hbad' : 1 = r 1 := by simpa [hz, tri] using he
-          omega
-        · omega
-      have hr1 : r 1 = 0 := by
-        rw [hh] at he
-        norm_num [tri] at he
-        omega
-      refine ⟨1, 1, ?_⟩
-      constructor <;> norm_num [hr1, tri, start_state]
-    | succ i ih =>
-      obtain ⟨n, previous, hn⟩ := ih
-      obtain ⟨h, he, hrem⟩ := steps (i + 1)
-      obtain ⟨n', hn'⟩ := advance_stage hA hC rule' (by omega : 0 < i + 1) hn he hrem
-      exact ⟨n', h, hn'⟩
-  obtain ⟨i, rfl⟩ := Nat.exists_eq_succ_of_ne_zero (show j ≠ 0 by omega)
-  obtain ⟨n, h, hn⟩ := all_stages i
-  exact ⟨n, hn.index_le, hn.sum_eq⟩
-
 end FactorialGreedy
-
-theorem oma_step_oeis_a279732_R1_H1 : OMA.R_oeis_a279732_R1.H1 := FactorialGreedy.realize
 
 /-! ### Step oeis-a279732.R1.H1.R1.H1: one explicit stage of the greedy process
 
@@ -538,7 +500,7 @@ private theorem stages_exist {A C r : ℕ → ℕ} (hA : A 0 = 0) (hC : C 0 = 0)
 private theorem exists_legal (p s : ℕ) : ∃ m : ℕ, p < m ∧ NoCarry s m := by
   refine ⟨(s + 1).factorial * (p + 1), ?_, ?_⟩
   · have h1 : 1 * (p + 1) ≤ (s + 1).factorial * (p + 1) :=
-      Nat.mul_le_mul_right _ (by have := Nat.factorial_pos (s + 1); omega)
+      Nat.mul_le_mul_right _ (by have := factorial_pos (s + 1); omega)
     omega
   · intro i hi
     by_cases hle : i + 1 ≤ s + 1
@@ -546,11 +508,11 @@ private theorem exists_legal (p s : ℕ) : ∃ m : ℕ, p < m ∧ NoCarry s m :=
         OMA.R_oeis_a279732_R1.zero_digit
           (dvd_mul_of_dvd_left (Nat.factorial_dvd_factorial hle) _)
       rw [hz, Nat.add_zero]
-      exact Nat.le_of_lt_succ (Nat.mod_lt _ (by omega))
+      exact Nat.le_of_lt_succ (mod_lt _ (by omega))
     · have hs : s < i.factorial := lt_of_lt_of_le (by omega) (Nat.self_le_factorial i)
       have hz : fdigit s i = 0 := by simp [fdigit, Nat.div_eq_of_lt hs]
       rw [hz, Nat.zero_add]
-      exact Nat.le_of_lt_succ (Nat.mod_lt _ (by omega))
+      exact Nat.le_of_lt_succ (mod_lt _ (by omega))
 
 /-- The greedy partial sum strictly increases at every step. -/
 private theorem state_snd_lt_succ (n : ℕ) : (state n).2 < (state (n + 1)).2 := by
@@ -578,11 +540,11 @@ private theorem stage_arith (j T c r r' s s' : ℕ) (he : j + 1 = T + c + r')
     s' = s + ((T + c) * (j + 1) + r) * j.factorial ∧ (0 < T + c → s < s') := by
   have e1 : ((T + c) * (j + 1) + r) * j.factorial =
       (T + c) * (j + 1).factorial + r * j.factorial := by
-    rw [Nat.factorial_succ j]
+    rw [factorial_succ j]
     ring
   have e2 : (j + 1 + 1).factorial = (j + 1).factorial + (T + c) * (j + 1).factorial +
       r' * (j + 1).factorial := by
-    rw [Nat.factorial_succ (j + 1)]
+    rw [factorial_succ (j + 1)]
     have h3 : j + 1 + 1 = 1 + (T + c) + r' := by omega
     rw [h3]
     ring
@@ -590,7 +552,7 @@ private theorem stage_arith (j T c r r' s s' : ℕ) (he : j + 1 = T + c + r')
   refine ⟨by omega, fun hpos => ?_⟩
   have h4 : 1 * (j + 1).factorial ≤ (T + c) * (j + 1).factorial :=
     Nat.mul_le_mul_right _ (by omega)
-  have h5 := Nat.factorial_pos (j + 1)
+  have h5 := factorial_pos (j + 1)
   omega
 
 /-- The one-stage greedy step `H1` of reduction oeis-a279732.R1.H1.R1. -/

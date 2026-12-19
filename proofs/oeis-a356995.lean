@@ -2,7 +2,7 @@ import OMAStatements.S_oeis_a356995
 import Mathlib.Algebra.BigOperators.Intervals
 import Mathlib.Tactic.NormNum
 import Mathlib.Tactic.IntervalCases
-
+open Nat (fib fib_add_two fib_pos)
 
 /-!
 The plateau and ramp description of A356988 is due to Peter Bala,
@@ -16,12 +16,12 @@ namespace A356988Base
 variable (b : ℕ → ℕ)
 
 def Plateau (k : ℕ) : Prop :=
-  ∀ j, j ≤ Nat.fib k →
-    b (Nat.fib (k+3) + Nat.fib (k+1) + j) = Nat.fib (k+3)
+  ∀ j, j ≤ fib k →
+    b (fib (k+3) + fib (k+1) + j) = fib (k+3)
 
 def Ramp (k : ℕ) : Prop :=
-  ∀ j, j ≤ Nat.fib (k+2) →
-    b (Nat.fib (k+4) + j) = Nat.fib (k+3) + j
+  ∀ j, j ≤ fib (k+2) →
+    b (fib (k+4) + j) = fib (k+3) + j
 
 variable (rec : ∀ n, 2 ≤ n → b n = n - b (b (n - b (b (b (n-1))))))
 include rec
@@ -143,48 +143,48 @@ lemma intervals (h1 : b 1 = 1) (k : ℕ) : Plateau b k ∧ Ramp b k := by
       change b (5+j) = 3+j
       interval_cases j <;> norm_num [h5,h6,h7]
   | more k ih0 ih1 =>
-    have f2 : Nat.fib (k+2) = Nat.fib k + Nat.fib (k+1) := Nat.fib_add_two
-    have f3 : Nat.fib (k+3) = Nat.fib k + 2*Nat.fib (k+1) := by
-      rw [show k+3 = (k+1)+2 by omega, Nat.fib_add_two]
+    have f2 : fib (k+2) = fib k + fib (k+1) := fib_add_two
+    have f3 : fib (k+3) = fib k + 2*fib (k+1) := by
+      rw [show k+3 = (k+1)+2 by omega, fib_add_two]
       simp only [show k+1+1 = k+2 by omega, f2]
       omega
-    have f4 : Nat.fib (k+4) = 2*Nat.fib k + 3*Nat.fib (k+1) := by
-      rw [show k+4 = (k+2)+2 by omega, Nat.fib_add_two]
+    have f4 : fib (k+4) = 2*fib k + 3*fib (k+1) := by
+      rw [show k+4 = (k+2)+2 by omega, fib_add_two]
       simp only [show k+2+1 = k+3 by omega, f2, f3]
       omega
-    have f5 : Nat.fib (k+5) = 3*Nat.fib k + 5*Nat.fib (k+1) := by
-      rw [show k+5 = (k+3)+2 by omega, Nat.fib_add_two]
+    have f5 : fib (k+5) = 3*fib k + 5*fib (k+1) := by
+      rw [show k+5 = (k+3)+2 by omega, fib_add_two]
       simp only [show k+3+1 = k+4 by omega, f3, f4]
       omega
-    have f6 : Nat.fib (k+6) = 5*Nat.fib k + 8*Nat.fib (k+1) := by
-      rw [show k+6 = (k+4)+2 by omega, Nat.fib_add_two]
+    have f6 : fib (k+6) = 5*fib k + 8*fib (k+1) := by
+      rw [show k+6 = (k+4)+2 by omega, fib_add_two]
       simp only [show k+4+1 = k+5 by omega, f4, f5]
       omega
-    have hv : 1 ≤ Nat.fib (k+1) := Nat.fib_pos.mpr (by omega)
-    have r0 : ∀ j, j ≤ Nat.fib k+Nat.fib (k+1) →
-        b (2*Nat.fib k+3*Nat.fib (k+1)+j) = Nat.fib k+2*Nat.fib (k+1)+j := by
+    have hv : 1 ≤ fib (k+1) := fib_pos.mpr (by omega)
+    have r0 : ∀ j, j ≤ fib k+fib (k+1) →
+        b (2*fib k+3*fib (k+1)+j) = fib k+2*fib (k+1)+j := by
       simpa only [Ramp,f2,f3,f4] using ih0.2
-    have p1 : ∀ j, j ≤ Nat.fib (k+1) →
-        b (3*Nat.fib k+4*Nat.fib (k+1)+j) = 2*Nat.fib k+3*Nat.fib (k+1) := by
+    have p1 : ∀ j, j ≤ fib (k+1) →
+        b (3*fib k+4*fib (k+1)+j) = 2*fib k+3*fib (k+1) := by
       intro j hj
       have h := ih1.1 j hj
       simp only [Nat.add_assoc, f2, f4] at h
       convert h using 1 <;> congr 1 <;> omega
-    have r1 : ∀ j, j ≤ Nat.fib k+2*Nat.fib (k+1) →
-        b (3*Nat.fib k+5*Nat.fib (k+1)+j) = 2*Nat.fib k+3*Nat.fib (k+1)+j := by
+    have r1 : ∀ j, j ≤ fib k+2*fib (k+1) →
+        b (3*fib k+5*fib (k+1)+j) = 2*fib k+3*fib (k+1)+j := by
       simpa only [Ramp,Nat.add_assoc,f3,f4,f5] using ih1.2
     have hs := interval_step b rec _ _ hv r0 p1 r1
     constructor
     · intro j hj
-      have hj' : j ≤ Nat.fib k+Nat.fib (k+1) := by simpa only [f2] using hj
+      have hj' : j ≤ fib k+fib (k+1) := by simpa only [f2] using hj
       have h := hs.1 j hj'
       simp only [Nat.add_assoc, f3, f5]
       convert h using 1 <;> congr 1 <;> omega
     · simpa only [Ramp,Nat.add_assoc,f4,f5,f6] using hs.2
 
 lemma early_ramp (h1 : b 1 = 1) {k : ℕ} (hk : 1 ≤ k) (j : ℕ)
-    (hj : j ≤ Nat.fib k) :
-    b (Nat.fib (k+2)+j) = Nat.fib (k+1)+j := by
+    (hj : j ≤ fib k) :
+    b (fib (k+2)+j) = fib (k+1)+j := by
   cases k with
   | zero => omega
   | succ k =>
@@ -198,12 +198,7 @@ lemma early_ramp (h1 : b 1 = 1) {k : ℕ} (hk : 1 ≤ k) (j : ℕ)
       have h := (intervals b rec h1 k).2 j
       simpa only [Ramp,Nat.succ_eq_add_one,Nat.add_assoc] using h hj
 
-lemma fib_value (h1 : b 1 = 1) {k : ℕ} (hk : 1 ≤ k) :
-    b (Nat.fib (k+2)) = Nat.fib (k+1) := by
-  simpa using early_ramp b rec h1 hk 0 (Nat.zero_le _)
-
 end A356988Base
-
 
 namespace A356995Proof
 
@@ -265,42 +260,42 @@ lemma linear_shapes (b : ℕ → ℕ) (u v : ℕ) (hu : 1 ≤ u) (huv : u ≤ v)
       omega
 
 lemma block_start (k : ℕ) (hk : 1 ≤ k) :
-    blockStart k = 2*Nat.fib k + 4*Nat.fib (k+1)+1 := by
+    blockStart k = 2*fib k + 4*fib (k+1)+1 := by
   induction k, hk using Nat.le_induction with
   | base => decide
   | succ k hk ih =>
-    have hpos : 1 ≤ Nat.fib k := Nat.fib_pos.mpr (by omega)
+    have hpos : 1 ≤ fib k := fib_pos.mpr (by omega)
     have hs := Finset.sum_Ico_succ_top hk
-      (fun i => (2*Nat.fib i-1)+(1+2*Nat.fib (i+1)))
+      (fun i => (2*fib i-1)+(1+2*fib (i+1)))
     simp only [blockStart] at ih ⊢
     rw [hs]
-    have hf : Nat.fib (k+1+1) = Nat.fib k+Nat.fib (k+1) := by
-      simpa only [Nat.add_assoc] using (Nat.fib_add_two (n := k))
+    have hf : fib (k+1+1) = fib k+fib (k+1) := by
+      simpa only [Nat.add_assoc] using (fib_add_two (n := k))
     rw [hf]
     omega
 
 lemma shapes_at (b : ℕ → ℕ)
     (rec : ∀ n, 2 ≤ n → b n = n-b (b (n-b (b (b (n-1))))))
     (h1 : b 1 = 1) (k : ℕ) (hk : 1 ≤ k) :
-    (∀ j, j < Nat.fib k → a b (2*Nat.fib k+4*Nat.fib (k+1)+1+j) = (j : ℤ)+1) ∧
-    (∀ j, j < Nat.fib k → a b (3*Nat.fib k+4*Nat.fib (k+1)+j) = (Nat.fib k : ℤ)-j) ∧
-    (∀ j, j ≤ 2*Nat.fib (k+1) → a b (4*Nat.fib k+4*Nat.fib (k+1)+j) = 0) := by
-  let u := Nat.fib k
-  let v := Nat.fib (k+1)
-  have hu : 1 ≤ u := Nat.fib_pos.mpr (by omega)
+    (∀ j, j < fib k → a b (2*fib k+4*fib (k+1)+1+j) = (j : ℤ)+1) ∧
+    (∀ j, j < fib k → a b (3*fib k+4*fib (k+1)+j) = (fib k : ℤ)-j) ∧
+    (∀ j, j ≤ 2*fib (k+1) → a b (4*fib k+4*fib (k+1)+j) = 0) := by
+  let u := fib k
+  let v := fib (k+1)
+  have hu : 1 ≤ u := fib_pos.mpr (by omega)
   have huv : u ≤ v := Nat.fib_mono (by omega)
-  have f2 : Nat.fib (k+2) = u+v := Nat.fib_add_two
-  have f3 : Nat.fib (k+3) = u+2*v := by
-    rw [show k+3 = (k+1)+2 by omega, Nat.fib_add_two]
+  have f2 : fib (k+2) = u+v := fib_add_two
+  have f3 : fib (k+3) = u+2*v := by
+    rw [show k+3 = (k+1)+2 by omega, fib_add_two]
     simp only [show k+1+1 = k+2 by omega, f2]
     dsimp [v]
     omega
-  have f4 : Nat.fib (k+4) = 2*u+3*v := by
-    rw [show k+4 = (k+2)+2 by omega, Nat.fib_add_two]
+  have f4 : fib (k+4) = 2*u+3*v := by
+    rw [show k+4 = (k+2)+2 by omega, fib_add_two]
     simp only [show k+2+1 = k+3 by omega, f2, f3]
     omega
-  have f5 : Nat.fib (k+5) = 3*u+5*v := by
-    rw [show k+5 = (k+3)+2 by omega, Nat.fib_add_two]
+  have f5 : fib (k+5) = 3*u+5*v := by
+    rw [show k+5 = (k+3)+2 by omega, fib_add_two]
     simp only [show k+3+1 = k+4 by omega, f3, f4]
     omega
   have r0 : ∀ j, j ≤ u → b (u+v+j) = v+j := by
@@ -310,20 +305,20 @@ lemma shapes_at (b : ℕ → ℕ)
   have p0 : ∀ j, j+u ≤ v → b (2*u+v+j) = u+v := by
     intro j hj
     obtain ⟨m, rfl⟩ := Nat.exists_eq_succ_of_ne_zero (by omega : k ≠ 0)
-    have hm : Nat.fib m+u = v := by
+    have hm : fib m+u = v := by
       dsimp [u,v]
       simpa only [Nat.succ_eq_add_one,Nat.add_assoc] using
-        (Nat.fib_add_two (n := m)).symm
+        (fib_add_two (n := m)).symm
     have h := (A356988Base.intervals b rec h1 m).1 j (by omega)
-    change b (Nat.fib (m+3)+Nat.fib (m+1)+j) = Nat.fib (m+3) at h
-    have he : Nat.fib (m+3) = u+v := by simpa only [Nat.succ_eq_add_one,Nat.add_assoc] using f2
-    have he' : Nat.fib (m+1) = u := rfl
+    change b (fib (m+3)+fib (m+1)+j) = fib (m+3) at h
+    have he : fib (m+3) = u+v := by simpa only [Nat.succ_eq_add_one,Nat.add_assoc] using f2
+    have he' : fib (m+1) = u := rfl
     rw [he,he'] at h
     convert h using 1 <;> congr 1 <;> omega
   have p1 : ∀ j, j ≤ u → b (u+3*v+j) = u+2*v := by
     intro j hj
     have h := (A356988Base.intervals b rec h1 k).1 j hj
-    change b (Nat.fib (k+3)+Nat.fib (k+1)+j) = Nat.fib (k+3) at h
+    change b (fib (k+3)+fib (k+1)+j) = fib (k+3) at h
     rw [f3] at h
     change b (u+2*v+v+j) = u+2*v at h
     convert h using 1 <;> congr 1 <;> omega
@@ -332,7 +327,7 @@ lemma shapes_at (b : ℕ → ℕ)
   have p2 : ∀ j, j ≤ v → b (3*u+4*v+j) = 2*u+3*v := by
     intro j hj
     have h := (A356988Base.intervals b rec h1 (k+1)).1 j hj
-    change b (Nat.fib (k+1+3)+Nat.fib (k+1+1)+j) = Nat.fib (k+1+3) at h
+    change b (fib (k+1+3)+fib (k+1+1)+j) = fib (k+1+3) at h
     simp only [Nat.add_assoc,f2,f4] at h
     convert h using 1 <;> congr 1 <;> omega
   have r2 : ∀ j, j ≤ u+2*v → b (3*u+5*v+j) = 2*u+3*v+j := by
@@ -343,26 +338,26 @@ theorem solution : type_of% @OMA.S_oeis_a356995.main := by
   intro b h1 rec k hk
   have hs := shapes_at b rec h1 k hk
   have hb := block_start k hk
-  have hu : 1 ≤ Nat.fib k := Nat.fib_pos.mpr (by omega)
-  have hz : zeroStart k = 4*Nat.fib k+4*Nat.fib (k+1) := by
+  have hu : 1 ≤ fib k := fib_pos.mpr (by omega)
+  have hz : zeroStart k = 4*fib k+4*fib (k+1) := by
     rw [zeroStart,hb]
     omega
   refine ⟨?_,?_,?_,?_⟩
   · simpa only [hb] using hs.1
   · intro j hj
-    have he : blockStart k+(Nat.fib k-1)+j = 3*Nat.fib k+4*Nat.fib (k+1)+j := by omega
+    have he : blockStart k+(fib k-1)+j = 3*fib k+4*fib (k+1)+j := by omega
     rw [he]
     exact hs.2.1 j hj
   · intro j hj
     rw [hz]
     exact hs.2.2 j (by omega)
   · have hn := (shapes_at b rec h1 (k+1) (by omega)).1 0
-      (Nat.fib_pos.mpr (by omega))
-    have hf : Nat.fib (k+1+1) = Nat.fib k+Nat.fib (k+1) := by
-      simpa only [Nat.add_assoc] using (Nat.fib_add_two (n := k))
+      (fib_pos.mpr (by omega))
+    have hf : fib (k+1+1) = fib k+fib (k+1) := by
+      simpa only [Nat.add_assoc] using (fib_add_two (n := k))
     rw [hf] at hn
-    have he : zeroStart k+(1+2*Nat.fib (k+1)) =
-        2*Nat.fib (k+1)+4*(Nat.fib k+Nat.fib (k+1))+1+0 := by omega
+    have he : zeroStart k+(1+2*fib (k+1)) =
+        2*fib (k+1)+4*(fib k+fib (k+1))+1+0 := by omega
     rw [he,hn]
     decide
 

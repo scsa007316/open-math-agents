@@ -1,25 +1,27 @@
 import OMAStatements.S_oeis_a323557
+open Nat (mul_div_right succ_pos)
+open Finset (mem_filter mem_product mem_range mem_sigma mem_union range sum_congr sum_eq_zero sum_filter sum_nbij' sum_union)
 
 namespace OMA.S_oeis_a323557_Proof
 
 open PowerSeries
 
 private def invOnePlusMod2 (m : ℕ) : PowerSeries (ZMod 2) :=
-  PowerSeries.mk fun i => if m ∣ i then 1 else 0
+  mk fun i => if m ∣ i then 1 else 0
 
 private lemma map_invOnePlus (m : ℕ) :
     PowerSeries.map (Int.castRingHom (ZMod 2)) (OMA.S_oeis_a323557.invOnePlus m) =
       invOnePlusMod2 m := by
   ext i
-  simp only [PowerSeries.coeff_map, OMA.S_oeis_a323557.invOnePlus, invOnePlusMod2,
-    PowerSeries.coeff_mk]
+  simp only [coeff_map, OMA.S_oeis_a323557.invOnePlus, invOnePlusMod2,
+    coeff_mk]
   split_ifs
   · have hneg : (-1 : ZMod 2) = 1 := by decide
     simp [hneg]
   · simp
 
 private lemma sum_choose_add (d q : ℕ) :
-    ∑ a ∈ Finset.range (q + 1), (a + d).choose d = (q + d + 1).choose (d + 1) := by
+    ∑ a ∈ range (q + 1), (a + d).choose d = (q + d + 1).choose (d + 1) := by
   induction q with
   | zero => simp
   | succ q ih =>
@@ -30,26 +32,26 @@ private lemma sum_choose_add (d q : ℕ) :
     ring
 
 private lemma coeff_invOnePlusMod2_pow (m : ℕ) (hm : 0 < m) (d t : ℕ) :
-    PowerSeries.coeff t (invOnePlusMod2 m ^ (d + 1)) =
+    coeff t (invOnePlusMod2 m ^ (d + 1)) =
       if m ∣ t then (((t / m + d).choose d : ℕ) : ZMod 2) else 0 := by
   induction d generalizing t with
   | zero =>
     simp [invOnePlusMod2]
   | succ d ih =>
     rw [pow_succ, PowerSeries.coeff_mul]
-    simp_rw [ih, invOnePlusMod2, PowerSeries.coeff_mk]
+    simp_rw [ih, invOnePlusMod2, coeff_mk]
     by_cases ht : m ∣ t
     · rw [if_pos ht]
       obtain ⟨q, rfl⟩ := ht
-      rw [Nat.mul_div_right q hm]
+      rw [mul_div_right q hm]
       have hsum :
           ∑ p ∈ Finset.HasAntidiagonal.antidiagonal (m * q),
               (if m ∣ p.1 then (((p.1 / m + d).choose d : ℕ) : ZMod 2) else 0) *
                 (if m ∣ p.2 then (1 : ZMod 2) else 0) =
             ∑ p ∈ (Finset.HasAntidiagonal.antidiagonal (m * q)).filter (fun p => m ∣ p.1),
               (((p.1 / m + d).choose d : ℕ) : ZMod 2) := by
-        rw [Finset.sum_filter]
-        refine Finset.sum_congr rfl fun p hp => ?_
+        rw [sum_filter]
+        refine sum_congr rfl fun p hp => ?_
         rw [Finset.HasAntidiagonal.mem_antidiagonal] at hp
         by_cases h1 : m ∣ p.1
         · have h2 : m ∣ p.2 := by
@@ -64,27 +66,27 @@ private lemma coeff_invOnePlusMod2_pow (m : ℕ) (hm : 0 < m) (d t : ℕ) :
       have hbij :
           ∑ p ∈ (Finset.HasAntidiagonal.antidiagonal (m * q)).filter (fun p => m ∣ p.1),
               (((p.1 / m + d).choose d : ℕ) : ZMod 2) =
-            ∑ a ∈ Finset.range (q + 1), (((a + d).choose d : ℕ) : ZMod 2) := by
-        refine Finset.sum_nbij' (fun p => p.1 / m) (fun a => (m * a, m * (q - a)))
+            ∑ a ∈ range (q + 1), (((a + d).choose d : ℕ) : ZMod 2) := by
+        refine sum_nbij' (fun p => p.1 / m) (fun a => (m * a, m * (q - a)))
           ?_ ?_ ?_ ?_ ?_
         · intro p hp
-          simp only [Finset.mem_filter, Finset.HasAntidiagonal.mem_antidiagonal,
-            Finset.mem_range] at hp ⊢
+          simp only [mem_filter, Finset.HasAntidiagonal.mem_antidiagonal,
+            mem_range] at hp ⊢
           have hle : p.1 / m ≤ q := by
             rw [Nat.div_le_iff_le_mul_add_pred hm]
             omega
           omega
         · intro a ha
-          simp only [Finset.mem_range, Finset.mem_filter,
+          simp only [mem_range, mem_filter,
             Finset.HasAntidiagonal.mem_antidiagonal] at ha ⊢
           refine ⟨?_, dvd_mul_right m a⟩
           have haq : a ≤ q := by omega
           zify [haq]
           ring
         · intro p hp
-          simp only [Finset.mem_filter, Finset.HasAntidiagonal.mem_antidiagonal] at hp
+          simp only [mem_filter, Finset.HasAntidiagonal.mem_antidiagonal] at hp
           rcases hp with ⟨hadd, ⟨a, ha⟩⟩
-          have hdiv : p.1 / m = a := by rw [ha, Nat.mul_div_right a hm]
+          have hdiv : p.1 / m = a := by rw [ha, mul_div_right a hm]
           rw [hdiv]
           ext
           · exact ha.symm
@@ -93,14 +95,14 @@ private lemma coeff_invOnePlusMod2_pow (m : ℕ) (hm : 0 < m) (d t : ℕ) :
             zify [haq] at hadd ⊢
             linarith
         · intro a ha
-          exact Nat.mul_div_right a hm
+          exact mul_div_right a hm
         · intro p hp
           rfl
       rw [hbij, ← Nat.cast_sum, sum_choose_add]
       have heq : q + d + 1 = q + (d + 1) := by omega
       rw [heq]
     · rw [if_neg ht]
-      refine Finset.sum_eq_zero fun p hp => ?_
+      refine sum_eq_zero fun p hp => ?_
       rw [Finset.HasAntidiagonal.mem_antidiagonal] at hp
       by_cases h1 : m ∣ p.1
       · have h2 : ¬ m ∣ p.2 := fun h2 => ht (hp ▸ dvd_add h1 h2)
@@ -108,9 +110,9 @@ private lemma coeff_invOnePlusMod2_pow (m : ℕ) (hm : 0 < m) (d t : ℕ) :
       · simp [h1]
 
 private lemma coeff_X_pow_mul_mod2 (s k : ℕ) (P : PowerSeries (ZMod 2)) :
-    PowerSeries.coeff k (X ^ s * P) = if s ≤ k then PowerSeries.coeff (k - s) P else 0 := by
+    coeff k (X ^ s * P) = if s ≤ k then coeff (k - s) P else 0 := by
   rw [PowerSeries.coeff_mul]
-  simp_rw [PowerSeries.coeff_X_pow]
+  simp_rw [coeff_X_pow]
   by_cases hsk : s ≤ k
   · rw [if_pos hsk]
     rw [Finset.sum_eq_single (s, k - s)]
@@ -130,7 +132,7 @@ private lemma coeff_X_pow_mul_mod2 (s k : ℕ) (P : PowerSeries (ZMod 2)) :
       rw [Finset.HasAntidiagonal.mem_antidiagonal]
       omega
   · rw [if_neg hsk]
-    refine Finset.sum_eq_zero fun p hp => ?_
+    refine sum_eq_zero fun p hp => ?_
     rw [Finset.HasAntidiagonal.mem_antidiagonal] at hp
     have hne1 : p.1 ≠ s := by omega
     simp [hne1]
@@ -155,7 +157,7 @@ lemma choose_two_mul_even (r : ℕ) (hr : 0 < r) :
   exact ⟨(2 * s + 1).choose s, rfl⟩
 
 def tripleSet (k : ℕ) : Finset ((ℕ × ℕ) × ℕ) :=
-  ((Finset.range (k + 1) ×ˢ Finset.range (k + 1)) ×ˢ Finset.range (k + 1)).filter
+  ((range (k + 1) ×ˢ range (k + 1)) ×ˢ range (k + 1)).filter
     fun x => (x.1.1 + x.1.2) * (x.1.1 + 1) + (x.1.1 + x.1.2 + 1) * x.2 = k
 
 def termMod2 (x : (ℕ × ℕ) × ℕ) : ZMod 2 :=
@@ -165,35 +167,35 @@ lemma a_cast_zmod2 (k : ℕ) :
     ((OMA.S_oeis_a323557.a k : ℤ) : ZMod 2) = ∑ x ∈ tripleSet k, termMod2 x := by
   unfold OMA.S_oeis_a323557.a
   have hmap :
-      ((PowerSeries.coeff k
-        (∑ n ∈ Finset.range (k + 1),
+      ((coeff k
+        (∑ n ∈ range (k + 1),
           X ^ n * (1 + X ^ n) ^ n * OMA.S_oeis_a323557.invOnePlus (n + 1) ^ (n + 1)) : ℤ) :
           ZMod 2) =
-      PowerSeries.coeff k
-        (∑ n ∈ Finset.range (k + 1),
+      coeff k
+        (∑ n ∈ range (k + 1),
           X ^ n * (1 + X ^ n) ^ n * invOnePlusMod2 (n + 1) ^ (n + 1)) := by
-    change (Int.castRingHom (ZMod 2)) (PowerSeries.coeff k _) = _
-    rw [← PowerSeries.coeff_map (Int.castRingHom (ZMod 2))]
+    change (Int.castRingHom (ZMod 2)) (coeff k _) = _
+    rw [← coeff_map (Int.castRingHom (ZMod 2))]
     congr 1
     rw [map_sum]
-    refine Finset.sum_congr rfl fun n _ => ?_
+    refine sum_congr rfl fun n _ => ?_
     simp [map_invOnePlus]
   rw [hmap, map_sum]
-  have hterm : ∀ n ∈ Finset.range (k + 1),
-      PowerSeries.coeff k (X ^ n * (1 + X ^ n) ^ n * invOnePlusMod2 (n + 1) ^ (n + 1)) =
-        ∑ j ∈ Finset.range (n + 1),
+  have hterm : ∀ n ∈ range (k + 1),
+      coeff k (X ^ n * (1 + X ^ n) ^ n * invOnePlusMod2 (n + 1) ^ (n + 1)) =
+        ∑ j ∈ range (n + 1),
           if n * (j + 1) ≤ k ∧ (n + 1) ∣ (k - n * (j + 1)) then
             (((n.choose j * ((k - n * (j + 1)) / (n + 1) + n).choose n : ℕ)) : ZMod 2)
           else 0 := by
     intro n _
     have hexp :
         X ^ n * (1 + X ^ n) ^ n * invOnePlusMod2 (n + 1) ^ (n + 1) =
-          ∑ j ∈ Finset.range (n + 1),
+          ∑ j ∈ range (n + 1),
             PowerSeries.C ((n.choose j : ℕ) : ZMod 2) *
               (X ^ (n * (j + 1)) * invOnePlusMod2 (n + 1) ^ (n + 1)) := by
       rw [add_comm (1 : PowerSeries (ZMod 2)) (X ^ n), add_pow]
       rw [Finset.mul_sum, Finset.sum_mul]
-      refine Finset.sum_congr rfl fun j _ => ?_
+      refine sum_congr rfl fun j _ => ?_
       simp only [one_pow, mul_one, ← pow_mul]
       have hC : ((n.choose j : ℕ) : PowerSeries (ZMod 2)) =
           PowerSeries.C ((n.choose j : ℕ) : ZMod 2) := by
@@ -211,34 +213,34 @@ lemma a_cast_zmod2 (k : ℕ) :
         _ = PowerSeries.C ((n.choose j : ℕ) : ZMod 2) *
             (X ^ (n * (j + 1)) * invOnePlusMod2 (n + 1) ^ (n + 1)) := by rw [hpow]
     rw [hexp, map_sum]
-    refine Finset.sum_congr rfl fun j _ => ?_
-    rw [PowerSeries.coeff_C_mul, coeff_X_pow_mul_mod2]
+    refine sum_congr rfl fun j _ => ?_
+    rw [coeff_C_mul, coeff_X_pow_mul_mod2]
     by_cases hle : n * (j + 1) ≤ k
-    · rw [if_pos hle, coeff_invOnePlusMod2_pow (n + 1) (Nat.succ_pos n)]
+    · rw [if_pos hle, coeff_invOnePlusMod2_pow (n + 1) (succ_pos n)]
       by_cases hdvd : (n + 1) ∣ (k - n * (j + 1))
       · rw [if_pos hdvd, if_pos ⟨hle, hdvd⟩]
         push_cast
         rfl
       · rw [if_neg hdvd, mul_zero, if_neg (fun h => hdvd h.2)]
     · rw [if_neg hle, mul_zero, if_neg (fun h => hle h.1)]
-  rw [Finset.sum_congr rfl hterm]
+  rw [sum_congr rfl hterm]
   have hsig :
-      (∑ x ∈ Finset.range (k + 1), ∑ j ∈ Finset.range (x + 1),
+      (∑ x ∈ range (k + 1), ∑ j ∈ range (x + 1),
         if x * (j + 1) ≤ k ∧ x + 1 ∣ k - x * (j + 1) then
           (((x.choose j * ((k - x * (j + 1)) / (x + 1) + x).choose x : ℕ)) : ZMod 2)
         else 0) =
-      ∑ p ∈ ((Finset.range (k + 1)).sigma fun n => Finset.range (n + 1)).filter
+      ∑ p ∈ ((range (k + 1)).sigma fun n => range (n + 1)).filter
         (fun p => p.1 * (p.2 + 1) ≤ k ∧ p.1 + 1 ∣ k - p.1 * (p.2 + 1)),
         (((p.1.choose p.2 * ((k - p.1 * (p.2 + 1)) / (p.1 + 1) + p.1).choose p.1 : ℕ)) : ZMod 2) := by
-    rw [Finset.sum_filter, Finset.sum_sigma]
+    rw [sum_filter, Finset.sum_sigma]
   rw [hsig]
-  refine Finset.sum_nbij'
+  refine sum_nbij'
     (fun p : Σ _ : ℕ, ℕ => ((p.2, p.1 - p.2), (k - p.1 * (p.2 + 1)) / (p.1 + 1)))
     (fun x : (ℕ × ℕ) × ℕ => ⟨x.1.1 + x.1.2, x.1.1⟩)
     ?_ ?_ ?_ ?_ ?_
   · intro p hp
-    simp only [Finset.mem_filter, Finset.mem_sigma, Finset.mem_range, tripleSet,
-      Finset.mem_product] at hp ⊢
+    simp only [mem_filter, mem_sigma, mem_range, tripleSet,
+      mem_product] at hp ⊢
     rcases hp with ⟨⟨h1, h2⟩, hle, hdvd⟩
     have hjn : p.2 ≤ p.1 := by omega
     have hadd : p.2 + (p.1 - p.2) = p.1 := by omega
@@ -249,24 +251,24 @@ lemma a_cast_zmod2 (k : ℕ) :
     · rw [hadd, Nat.mul_div_cancel' hdvd]
       omega
   · intro x hx
-    simp only [tripleSet, Finset.mem_filter, Finset.mem_product, Finset.mem_range,
-      Finset.mem_sigma] at hx ⊢
+    simp only [tripleSet, mem_filter, mem_product, mem_range,
+      mem_sigma] at hx ⊢
     rcases hx with ⟨⟨⟨_, _⟩, _⟩, heq⟩
     have hle1 : (x.1.1 + x.1.2) * (x.1.1 + 1) ≤ k := by omega
     have hle2 : x.1.1 + x.1.2 ≤ (x.1.1 + x.1.2) * (x.1.1 + 1) :=
-      Nat.le_mul_of_pos_right _ (Nat.succ_pos _)
+      Nat.le_mul_of_pos_right _ (succ_pos _)
     refine ⟨⟨by omega, by omega⟩, hle1, ?_⟩
     refine ⟨x.2, ?_⟩
     omega
   · intro p hp
-    simp only [Finset.mem_filter, Finset.mem_sigma, Finset.mem_range] at hp
+    simp only [mem_filter, mem_sigma, mem_range] at hp
     rcases hp with ⟨⟨_, h2⟩, _, _⟩
     ext
     · dsimp only
       omega
     · rfl
   · intro x hx
-    simp only [tripleSet, Finset.mem_filter, Finset.mem_product, Finset.mem_range] at hx
+    simp only [tripleSet, mem_filter, mem_product, mem_range] at hx
     rcases hx with ⟨_, heq⟩
     have hsub : k - (x.1.1 + x.1.2) * (x.1.1 + 1) = (x.1.1 + x.1.2 + 1) * x.2 := by omega
     ext
@@ -274,9 +276,9 @@ lemma a_cast_zmod2 (k : ℕ) :
     · dsimp only
       omega
     · dsimp only
-      rw [hsub, Nat.mul_div_right _ (Nat.succ_pos _)]
+      rw [hsub, mul_div_right _ (succ_pos _)]
   · intro p hp
-    simp only [Finset.mem_filter, Finset.mem_sigma, Finset.mem_range] at hp
+    simp only [mem_filter, mem_sigma, mem_range] at hp
     rcases hp with ⟨⟨_, h2⟩, _, _⟩
     have hadd : p.2 + (p.1 - p.2) = p.1 := by omega
     unfold termMod2
@@ -305,7 +307,7 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a323557.main := by
       (∑ x ∈ Slt, termMod2 x + ∑ x ∈ Sgt, termMod2 x) + ∑ x ∈ Seq, termMod2 x := by
     have hunion1 : S = (Slt ∪ Sgt) ∪ Seq := by
       ext x
-      simp only [Slt, Sgt, Seq, Finset.mem_union, Finset.mem_filter]
+      simp only [Slt, Sgt, Seq, mem_union, mem_filter]
       constructor
       · intro hx
         rcases lt_trichotomy x.1.2 x.2 with h | h | h
@@ -316,30 +318,30 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a323557.main := by
     have hdisj1 : Disjoint Slt Sgt := by
       rw [Finset.disjoint_left]
       intro x hx1 hx2
-      simp only [Slt, Sgt, Finset.mem_filter] at hx1 hx2
+      simp only [Slt, Sgt, mem_filter] at hx1 hx2
       omega
     have hdisj2 : Disjoint (Slt ∪ Sgt) Seq := by
       rw [Finset.disjoint_left]
       intro x hx1 hx2
-      simp only [Slt, Sgt, Seq, Finset.mem_union, Finset.mem_filter] at hx1 hx2
+      simp only [Slt, Sgt, Seq, mem_union, mem_filter] at hx1 hx2
       omega
     conv_lhs => rw [hunion1]
-    rw [Finset.sum_union hdisj2, Finset.sum_union hdisj1]
+    rw [sum_union hdisj2, sum_union hdisj1]
   rw [hpart]
   have hpair : ∑ x ∈ Slt, termMod2 x = ∑ x ∈ Sgt, termMod2 x := by
-    refine Finset.sum_nbij'
+    refine sum_nbij'
       (fun x : (ℕ × ℕ) × ℕ => ((x.1.1, x.2), x.1.2))
       (fun x : (ℕ × ℕ) × ℕ => ((x.1.1, x.2), x.1.2))
       ?_ ?_ ?_ ?_ ?_
     · intro x hx
-      simp only [Slt, Sgt, S, tripleSet, Finset.mem_filter, Finset.mem_product,
-        Finset.mem_range] at hx ⊢
+      simp only [Slt, Sgt, S, tripleSet, mem_filter, mem_product,
+        mem_range] at hx ⊢
       rcases hx with ⟨⟨⟨⟨h1, h2⟩, h3⟩, heq⟩, hlt⟩
       refine ⟨⟨⟨⟨h1, h3⟩, h2⟩, ?_⟩, hlt⟩
       linarith
     · intro x hx
-      simp only [Slt, Sgt, S, tripleSet, Finset.mem_filter, Finset.mem_product,
-        Finset.mem_range] at hx ⊢
+      simp only [Slt, Sgt, S, tripleSet, mem_filter, mem_product,
+        mem_range] at hx ⊢
       rcases hx with ⟨⟨⟨⟨h1, h2⟩, h3⟩, heq⟩, hlt⟩
       refine ⟨⟨⟨⟨h1, h3⟩, h2⟩, ?_⟩, hlt⟩
       linarith
@@ -355,8 +357,8 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a323557.main := by
         omega
       rw [h1, h2]
   have hdiag : ∑ x ∈ Seq, termMod2 x = 0 := by
-    refine Finset.sum_eq_zero fun x hx => ?_
-    simp only [Seq, S, tripleSet, Finset.mem_filter] at hx
+    refine sum_eq_zero fun x hx => ?_
+    simp only [Seq, S, tripleSet, mem_filter] at hx
     rcases hx with ⟨⟨_, heq⟩, hrm⟩
     have hrpos : 0 < x.1.2 := by
       by_contra h0

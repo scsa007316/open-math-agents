@@ -1,6 +1,11 @@
 import OMAReductions.R_wp_orchard_planting_problem_R2
+open Complex (im mul_im mul_re one_im one_re)
+open Int (mul_emod)
+open Set (mem_insert_iff)
+open Nat (dvd_of_mod_eq_zero mod_lt)
+open Finset (card_bij card_eq_three card_map card_pair card_union_of_disjoint card_univ coe_insert disjoint_left map_insert mem_filter mem_insert mem_map mem_powersetCard mem_singleton mem_union mem_univ subset_univ sum_insert sum_pair univ)
+open Real
 
--- Credit: @longvvy
 
 open OMA.S_wp_orchard_planting_problem
 open scoped Classical BigOperators
@@ -9,20 +14,20 @@ namespace OrchardBGS
 
 private noncomputable def θ (n k : ℕ) : ℝ := (k : ℝ) * Real.pi / (n : ℝ)
 
-private noncomputable def denom (x : ℝ) : ℝ := 2 * Real.sin x + Real.cos x
+private noncomputable def denom (x : ℝ) : ℝ := 2 * sin x + cos x
 
 private noncomputable def pt (n k : ℕ) : Plane :=
-  !₂[Real.sin (θ n k) / denom (θ n k), Real.sin (3 * θ n k) / denom (θ n k)]
+  !₂[sin (θ n k) / denom (θ n k), sin (3 * θ n k) / denom (θ n k)]
 
 private lemma complex_cos_sin_pow (x : ℝ) :
-    ∀ m : ℕ, (⟨Real.cos x, Real.sin x⟩ : ℂ) ^ m = ⟨Real.cos (m * x), Real.sin (m * x)⟩
+    ∀ m : ℕ, (⟨cos x, sin x⟩ : ℂ) ^ m = ⟨cos (m * x), sin (m * x)⟩
   | 0 => Complex.ext (by simp) (by simp)
   | m + 1 => by
     rw [pow_succ, complex_cos_sin_pow x m]
     have hmul : ((m + 1 : ℕ) : ℝ) * x = (m : ℝ) * x + x := by push_cast; ring
     apply Complex.ext
-    · rw [Complex.mul_re, hmul, Real.cos_add]
-    · rw [Complex.mul_im, hmul, Real.sin_add]; ring
+    · rw [mul_re, hmul, cos_add]
+    · rw [mul_im, hmul, sin_add]; ring
 
 private def zpow34 : ℕ → ℤ × ℤ
   | 0 => (1, 0)
@@ -48,20 +53,20 @@ private lemma zpow34_mod5 (m : ℕ) (hm : 0 < m) :
       change (3 * (zpow34 (m + 1)).1 + 4 * (zpow34 (m + 1)).2) % 5 = 3 ∧
         (3 * (zpow34 (m + 1)).2 - 4 * (zpow34 (m + 1)).1) % 5 = 1
       constructor
-      · rw [Int.add_emod, Int.mul_emod, Int.mul_emod (4 : ℤ), h1, h2]; norm_num
-      · rw [Int.sub_emod, Int.mul_emod, Int.mul_emod (4 : ℤ), h1, h2]; norm_num
+      · rw [Int.add_emod, mul_emod, mul_emod (4 : ℤ), h1, h2]; norm_num
+      · rw [Int.sub_emod, mul_emod, mul_emod (4 : ℤ), h1, h2]; norm_num
 
 private lemma denom_ne_zero {n k : ℕ} (hn : 0 < n) : denom (θ n k) ≠ 0 := by
   intro h0
-  have hcos : Real.cos (θ n k) = -2 * Real.sin (θ n k) := by
-    linarith [show denom (θ n k) = 2 * Real.sin (θ n k) + Real.cos (θ n k) from rfl]
-  have hsq : Real.sin (θ n k) ^ 2 + Real.cos (θ n k) ^ 2 = 1 := Real.sin_sq_add_cos_sq (θ n k)
-  have hsin2 : Real.sin (θ n k) ^ 2 = 1 / 5 := by rw [hcos] at hsq; linarith
-  have hcos2 : Real.cos (2 * θ n k) = 3 / 5 := by
-    rw [Real.cos_two_mul, hcos]; linarith [hsin2]
-  have hsin2t : Real.sin (2 * θ n k) = -4 / 5 := by
-    rw [Real.sin_two_mul, hcos]; linarith [hsin2]
-  let u : ℂ := ⟨Real.cos (2 * θ n k), Real.sin (2 * θ n k)⟩
+  have hcos : cos (θ n k) = -2 * sin (θ n k) := by
+    linarith [show denom (θ n k) = 2 * sin (θ n k) + cos (θ n k) from rfl]
+  have hsq : sin (θ n k) ^ 2 + cos (θ n k) ^ 2 = 1 := sin_sq_add_cos_sq (θ n k)
+  have hsin2 : sin (θ n k) ^ 2 = 1 / 5 := by rw [hcos] at hsq; linarith
+  have hcos2 : cos (2 * θ n k) = 3 / 5 := by
+    rw [cos_two_mul, hcos]; linarith [hsin2]
+  have hsin2t : sin (2 * θ n k) = -4 / 5 := by
+    rw [sin_two_mul, hcos]; linarith [hsin2]
+  let u : ℂ := ⟨cos (2 * θ n k), sin (2 * θ n k)⟩
   have hu5 : (5 : ℂ) * u = (3 - 4 * Complex.I : ℂ) := by
     apply Complex.ext
     · simp [u, hcos2]; norm_num
@@ -74,17 +79,17 @@ private lemma denom_ne_zero {n k : ℕ} (hn : 0 < n) : denom (θ n k) ≠ 0 := b
       field_simp
     rw [hmul]
     apply Complex.ext
-    · simp only [Real.cos_nat_mul_pi, Complex.one_re, pow_mul]
+    · simp only [cos_nat_mul_pi, one_re, pow_mul]
       norm_num
-    · simp only [Real.sin_nat_mul_pi, Complex.one_im]
+    · simp only [sin_nat_mul_pi, one_im]
   have hpow : (3 - 4 * Complex.I : ℂ) ^ n = (5 : ℂ) ^ n := by
     rw [← hu5, mul_pow, hun, mul_one]
   rw [← zpow34_cast] at hpow
-  have him := congrArg Complex.im hpow
+  have him := congrArg im hpow
   have h5im : ((5 : ℂ) ^ n).im = 0 := by norm_cast
   rw [h5im] at him
   simp at him
-  have hbz : (zpow34 n).2 = 0 := by exact_mod_cast him
+  have hbz : (zpow34 n).2 = 0 := mod_cast him
   have hmod := (zpow34_mod5 n hn).2
   omega
 
@@ -100,7 +105,7 @@ private lemma theta_sub_pos_lt_pi {n : ℕ} (hn : 0 < n) {i j : Fin n} (hij : i.
   constructor
   · positivity
   · rw [div_lt_iff₀ hn0]
-    nlinarith [Real.pi_pos]
+    nlinarith [pi_pos]
 
 private lemma pt_inj {n : ℕ} (hn : 0 < n) : Function.Injective (fun i : Fin n => pt n i.val) := by
   intro i j hij
@@ -108,21 +113,21 @@ private lemma pt_inj {n : ℕ} (hn : 0 < n) : Function.Injective (fun i : Fin n 
   simp only [pt, Matrix.cons_val_zero] at h0
   have di := denom_ne_zero (k := i.val) hn
   have dj := denom_ne_zero (k := j.val) hn
-  have hcross : Real.sin (θ n i.val) * denom (θ n j.val) =
-      Real.sin (θ n j.val) * denom (θ n i.val) :=
+  have hcross : sin (θ n i.val) * denom (θ n j.val) =
+      sin (θ n j.val) * denom (θ n i.val) :=
     (div_eq_div_iff di dj).mp h0
-  have hsin_sub : Real.sin (θ n j.val - θ n i.val) = 0 := by
-    rw [Real.sin_sub]
+  have hsin_sub : sin (θ n j.val - θ n i.val) = 0 := by
+    rw [sin_sub]
     dsimp [denom] at hcross
     linarith
   rcases lt_trichotomy i.val j.val with hlt | heq | hgt
   · obtain ⟨hp, hl⟩ := theta_sub_pos_lt_pi hn hlt
-    exact absurd hsin_sub (Real.sin_pos_of_pos_of_lt_pi hp hl).ne'
+    exact absurd hsin_sub (sin_pos_of_pos_of_lt_pi hp hl).ne'
   · exact Fin.ext heq
-  · have hsin_sub' : Real.sin (θ n i.val - θ n j.val) = 0 := by
-      rw [← neg_sub (θ n j.val) (θ n i.val), Real.sin_neg, hsin_sub, neg_zero]
+  · have hsin_sub' : sin (θ n i.val - θ n j.val) = 0 := by
+      rw [← neg_sub (θ n j.val) (θ n i.val), sin_neg, hsin_sub, neg_zero]
     obtain ⟨hp, hl⟩ := theta_sub_pos_lt_pi hn hgt
-    exact absurd hsin_sub' (Real.sin_pos_of_pos_of_lt_pi hp hl).ne'
+    exact absurd hsin_sub' (sin_pos_of_pos_of_lt_pi hp hl).ne'
 
 private def det2 (u v : Plane) : ℝ := u 0 * v 1 - u 1 * v 0
 
@@ -152,9 +157,9 @@ private lemma collinear_iff_det2_eq_zero {p q r : Plane} (hpq : p ≠ q) :
     rcases hcoord with h0 | h1
     · have hq0 : q 0 - p 0 ≠ 0 := by simpa only [PiLp.sub_apply] using h0
       refine ⟨q - p, fun x hx => ?_⟩
-      rcases Set.mem_insert_iff.mp hx with rfl | hx
+      rcases mem_insert_iff.mp hx with rfl | hx
       · exact ⟨0, by simp⟩
-      · rcases Set.mem_insert_iff.mp hx with rfl | hx
+      · rcases mem_insert_iff.mp hx with rfl | hx
         · exact ⟨1, by simp⟩
         · rw [Set.mem_singleton_iff] at hx; subst hx
           refine ⟨(x 0 - p 0) / (q 0 - p 0), ?_⟩
@@ -168,9 +173,9 @@ private lemma collinear_iff_det2_eq_zero {p q r : Plane} (hpq : p ≠ q) :
             field_simp [hq0]; linarith [hdet']
     · have hq1 : q 1 - p 1 ≠ 0 := by simpa only [PiLp.sub_apply] using h1
       refine ⟨q - p, fun x hx => ?_⟩
-      rcases Set.mem_insert_iff.mp hx with rfl | hx
+      rcases mem_insert_iff.mp hx with rfl | hx
       · exact ⟨0, by simp⟩
-      · rcases Set.mem_insert_iff.mp hx with rfl | hx
+      · rcases mem_insert_iff.mp hx with rfl | hx
         · exact ⟨1, by simp⟩
         · rw [Set.mem_singleton_iff] at hx; subst hx
           refine ⟨(x 1 - p 1) / (q 1 - p 1), ?_⟩
@@ -184,72 +189,72 @@ private lemma collinear_iff_det2_eq_zero {p q r : Plane} (hpq : p ≠ q) :
             field_simp [hq1]; ring
 
 private lemma det3_trig_identity (a b c : ℝ) :
-    Real.cos a * (Real.sin b * Real.sin (3 * c) - Real.sin (3 * b) * Real.sin c) -
-    Real.sin a * (Real.cos b * Real.sin (3 * c) - Real.sin (3 * b) * Real.cos c) +
-    Real.sin (3 * a) * (Real.cos b * Real.sin c - Real.sin b * Real.cos c) =
-      -4 * Real.sin (a - b) * Real.sin (b - c) * Real.sin (c - a) * Real.sin (a + b + c) := by
-  have hc3 (x : ℝ) : Real.cos x ^ 3 = Real.cos x * (1 - Real.sin x ^ 2) := by
-    rw [pow_succ, Real.cos_sq']; ring
-  rw [Real.sin_three_mul, Real.sin_three_mul, Real.sin_three_mul,
-    Real.sin_sub, Real.sin_sub, Real.sin_sub,
-    show a + b + c = (a + b) + c from rfl, Real.sin_add, Real.sin_add, Real.cos_add]
+    cos a * (sin b * sin (3 * c) - sin (3 * b) * sin c) -
+    sin a * (cos b * sin (3 * c) - sin (3 * b) * cos c) +
+    sin (3 * a) * (cos b * sin c - sin b * cos c) =
+      -4 * sin (a - b) * sin (b - c) * sin (c - a) * sin (a + b + c) := by
+  have hc3 (x : ℝ) : cos x ^ 3 = cos x * (1 - sin x ^ 2) := by
+    rw [pow_succ, cos_sq']; ring
+  rw [sin_three_mul, sin_three_mul, sin_three_mul,
+    sin_sub, sin_sub, sin_sub,
+    show a + b + c = (a + b) + c from rfl, sin_add, sin_add, cos_add]
   ring_nf
-  simp only [Real.cos_sq', hc3]
+  simp only [cos_sq', hc3]
   ring
 
 private lemma det2_pt_eq {n : ℕ} (hn : 0 < n) (i j k : ℕ) :
     det2 (pt n j - pt n i) (pt n k - pt n i) =
-      -4 * Real.sin (θ n i - θ n j) * Real.sin (θ n j - θ n k) *
-        Real.sin (θ n k - θ n i) * Real.sin (θ n i + θ n j + θ n k) /
+      -4 * sin (θ n i - θ n j) * sin (θ n j - θ n k) *
+        sin (θ n k - θ n i) * sin (θ n i + θ n j + θ n k) /
         (denom (θ n i) * denom (θ n j) * denom (θ n k)) := by
   have di := denom_ne_zero (k := i) hn
   have dj := denom_ne_zero (k := j) hn
   have dk := denom_ne_zero (k := k) hn
   rw [← det3_trig_identity (θ n i) (θ n j) (θ n k)]
   simp only [det2, pt, PiLp.sub_apply, Matrix.cons_val_zero, Matrix.cons_val_one]
-  change (Real.sin (θ n j) / denom (θ n j) - Real.sin (θ n i) / denom (θ n i)) *
-      (Real.sin (3 * θ n k) / denom (θ n k) - Real.sin (3 * θ n i) / denom (θ n i)) -
-    (Real.sin (3 * θ n j) / denom (θ n j) - Real.sin (3 * θ n i) / denom (θ n i)) *
-      (Real.sin (θ n k) / denom (θ n k) - Real.sin (θ n i) / denom (θ n i)) = _
+  change (sin (θ n j) / denom (θ n j) - sin (θ n i) / denom (θ n i)) *
+      (sin (3 * θ n k) / denom (θ n k) - sin (3 * θ n i) / denom (θ n i)) -
+    (sin (3 * θ n j) / denom (θ n j) - sin (3 * θ n i) / denom (θ n i)) *
+      (sin (θ n k) / denom (θ n k) - sin (θ n i) / denom (θ n i)) = _
   field_simp
   dsimp [denom]
   ring
 
 private lemma sin_theta_sub_ne_zero {n : ℕ} (hn : 0 < n) {i j : Fin n} (hij : i ≠ j) :
-    Real.sin (θ n i.val - θ n j.val) ≠ 0 := by
+    sin (θ n i.val - θ n j.val) ≠ 0 := by
   rcases lt_trichotomy i.val j.val with hlt | heq | hgt
-  · rw [← neg_sub (θ n j.val) (θ n i.val), Real.sin_neg, neg_ne_zero]
+  · rw [← neg_sub (θ n j.val) (θ n i.val), sin_neg, neg_ne_zero]
     obtain ⟨hp, hl⟩ := theta_sub_pos_lt_pi hn hlt
-    exact (Real.sin_pos_of_pos_of_lt_pi hp hl).ne'
+    exact (sin_pos_of_pos_of_lt_pi hp hl).ne'
   · exact absurd (Fin.ext heq) hij
   · obtain ⟨hp, hl⟩ := theta_sub_pos_lt_pi hn hgt
-    exact (Real.sin_pos_of_pos_of_lt_pi hp hl).ne'
+    exact (sin_pos_of_pos_of_lt_pi hp hl).ne'
 
 private lemma sin_theta_sum_eq_zero_iff {n : ℕ} (hn : 0 < n) (i j k : Fin n) :
-    Real.sin (θ n i.val + θ n j.val + θ n k.val) = 0 ↔
+    sin (θ n i.val + θ n j.val + θ n k.val) = 0 ↔
       (i.val + j.val + k.val) % n = 0 := by
   have hsum : θ n i.val + θ n j.val + θ n k.val =
       ((i.val + j.val + k.val : ℕ) : ℝ) * Real.pi / (n : ℝ) := by
     simp only [θ, Nat.cast_add]; ring
-  rw [hsum, Real.sin_eq_zero_iff]
+  rw [hsum, sin_eq_zero_iff]
   constructor
   · rintro ⟨m, hm⟩
     have hn0 : (n : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr hn.ne'
-    have hpi : Real.pi ≠ 0 := Real.pi_ne_zero
+    have hpi : Real.pi ≠ 0 := pi_ne_zero
     have hreal : (m : ℝ) * n = (i.val + j.val + k.val : ℕ) := by
       have h1 : (m : ℝ) * Real.pi * n = ((i.val + j.val + k.val : ℕ) : ℝ) * Real.pi := by
         calc (m : ℝ) * Real.pi * n
             = (((i.val + j.val + k.val : ℕ) : ℝ) * Real.pi / n) * n := by rw [hm]
           _ = ((i.val + j.val + k.val : ℕ) : ℝ) * Real.pi := div_mul_cancel₀ _ hn0
       exact mul_right_cancel₀ hpi (by linarith)
-    have hint : m * (n : ℤ) = (i.val + j.val + k.val : ℕ) := by exact_mod_cast hreal
+    have hint : m * (n : ℤ) = (i.val + j.val + k.val : ℕ) := mod_cast hreal
     have hdvd : (n : ℤ) ∣ ((i.val + j.val + k.val : ℕ) : ℤ) := ⟨m, by linarith⟩
     exact Nat.mod_eq_zero_of_dvd (Int.natCast_dvd_natCast.mp hdvd)
   · intro hmod
-    obtain ⟨q, hq⟩ := Nat.dvd_of_mod_eq_zero hmod
+    obtain ⟨q, hq⟩ := dvd_of_mod_eq_zero hmod
     refine ⟨(q : ℤ), ?_⟩
     have hn0 : (n : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr hn.ne'
-    have hq' : ((i.val + j.val + k.val : ℕ) : ℝ) = (n : ℝ) * (q : ℝ) := by exact_mod_cast hq
+    have hq' : ((i.val + j.val + k.val : ℕ) : ℝ) = (n : ℝ) * (q : ℝ) := mod_cast hq
     rw [hq', Int.cast_natCast]
     field_simp
 
@@ -273,7 +278,7 @@ private lemma collinear_pt_iff {n : ℕ} (hn : 0 < n) {i j k : Fin n}
 
 private lemma add_neg_mod_eq_zero {n a b : ℕ} (hn : 0 < n) :
     (a + b + (n - (a + b) % n) % n) % n = 0 := by
-  have hmod : (a + b) % n < n := Nat.mod_lt _ hn
+  have hmod : (a + b) % n < n := mod_lt _ hn
   rw [Nat.add_mod (a + b), Nat.mod_mod]
   by_cases h0 : (a + b) % n = 0
   · simp [h0]
@@ -284,11 +289,11 @@ private lemma add_neg_mod_eq_zero {n a b : ℕ} (hn : 0 < n) :
 
 private lemma unique_mod_partner {n a b c d : ℕ} (hc : c < n) (hd : d < n)
     (h1 : (a + b + c) % n = 0) (h2 : (a + b + d) % n = 0) : c = d := by
-  obtain ⟨q1, hq1⟩ := Nat.dvd_of_mod_eq_zero h1
-  obtain ⟨q2, hq2⟩ := Nat.dvd_of_mod_eq_zero h2
+  obtain ⟨q1, hq1⟩ := dvd_of_mod_eq_zero h1
+  obtain ⟨q2, hq2⟩ := dvd_of_mod_eq_zero h2
   have hdiff : ((c : ℤ) - d) = (n : ℤ) * ((q1 : ℤ) - q2) := by
-    have : (a : ℤ) + b + c = n * q1 := by exact_mod_cast hq1
-    have : (a : ℤ) + b + d = n * q2 := by exact_mod_cast hq2
+    have : (a : ℤ) + b + c = n * q1 := mod_cast hq1
+    have : (a : ℤ) + b + d = n * q2 := mod_cast hq2
     linarith
   have hlt : (q1 : ℤ) - q2 < 1 := by nlinarith
   have hgt : -1 < (q1 : ℤ) - q2 := by nlinarith
@@ -297,16 +302,16 @@ private lemma unique_mod_partner {n a b c d : ℕ} (hc : c < n) (hd : d < n)
   omega
 
 private noncomputable def S3Set (n : ℕ) : Finset (Finset (Fin n)) :=
-  (Finset.univ : Finset (Fin n)).powersetCard 3 |>.filter
+  (univ : Finset (Fin n)).powersetCard 3 |>.filter
     (fun T => (∑ x ∈ T, x.val) % n = 0)
 
 private noncomputable def T3Set (n : ℕ) : Finset (Fin n × Fin n × Fin n) :=
-  (Finset.univ : Finset (Fin n × Fin n × Fin n)).filter
+  (univ : Finset (Fin n × Fin n × Fin n)).filter
     (fun t => t.1 ≠ t.2.1 ∧ t.2.1 ≠ t.2.2 ∧ t.1 ≠ t.2.2 ∧
       (t.1.val + t.2.1.val + t.2.2.val) % n = 0)
 
 private noncomputable def AllSet (n : ℕ) : Finset (Fin n × Fin n × Fin n) :=
-  (Finset.univ : Finset (Fin n × Fin n × Fin n)).filter
+  (univ : Finset (Fin n × Fin n × Fin n)).filter
     (fun t => (t.1.val + t.2.1.val + t.2.2.val) % n = 0)
 
 private noncomputable def BadSet (n : ℕ) : Finset (Fin n × Fin n × Fin n) :=
@@ -326,11 +331,11 @@ private noncomputable def B3Set (n : ℕ) : Finset (Fin n × Fin n × Fin n) :=
 
 private lemma S3_fiber_card (n : ℕ) (A : Finset (Fin n)) (hA : A ∈ S3Set n) :
     ((T3Set n).filter (fun t => ({t.1, t.2.1, t.2.2} : Finset (Fin n)) = A)).card = 6 := by
-  simp only [S3Set, Finset.mem_filter, Finset.mem_powersetCard, Finset.subset_univ, true_and] at hA
+  simp only [S3Set, mem_filter, mem_powersetCard, subset_univ, true_and] at hA
   obtain ⟨hcard, hsum⟩ := hA
-  obtain ⟨a, b, c, hab, hac, hbc, rfl⟩ := Finset.card_eq_three.mp hcard
+  obtain ⟨a, b, c, hab, hac, hbc, rfl⟩ := card_eq_three.mp hcard
   have hsum_eq : (∑ x ∈ ({a, b, c} : Finset (Fin n)), x.val) = a.val + b.val + c.val := by
-    rw [Finset.sum_insert, Finset.sum_pair hbc]
+    rw [sum_insert, sum_pair hbc]
     · ring
     · simp [hab, hac]
   rw [hsum_eq] at hsum
@@ -338,29 +343,29 @@ private lemma S3_fiber_card (n : ℕ) (A : Finset (Fin n)) (hA : A ∈ S3Set n) 
     {(a, b, c), (a, c, b), (b, a, c), (b, c, a), (c, a, b), (c, b, a)}
   have heq : (T3Set n).filter (fun t => ({t.1, t.2.1, t.2.2} : Finset (Fin n)) = {a, b, c}) = L := by
     ext ⟨x, y, z⟩
-    simp only [Finset.mem_filter, T3Set, Finset.mem_univ, true_and, L,
-      Finset.mem_insert, Finset.mem_singleton, Prod.mk.injEq]
+    simp only [mem_filter, T3Set, mem_univ, true_and, L,
+      mem_insert, mem_singleton, Prod.mk.injEq]
     constructor
     · rintro ⟨⟨hxy, hyz, hxz, _⟩, hf⟩
       have hx : x ∈ ({a, b, c} : Finset (Fin n)) := hf ▸ by simp
       have hy : y ∈ ({a, b, c} : Finset (Fin n)) := hf ▸ by simp
       have hz : z ∈ ({a, b, c} : Finset (Fin n)) := hf ▸ by simp
-      simp only [Finset.mem_insert, Finset.mem_singleton] at hx hy hz
+      simp only [mem_insert, mem_singleton] at hx hy hz
       rcases hx with rfl | rfl | rfl <;> rcases hy with rfl | rfl | rfl <;>
         rcases hz with rfl | rfl | rfl <;> simp_all
     · rintro (⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ |
         ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩)
       · exact ⟨⟨hab, hbc, hac, hsum⟩, rfl⟩
       · refine ⟨⟨hac, hbc.symm, hab, by rw [← hsum]; ring_nf⟩, ?_⟩
-        ext u; simp only [Finset.mem_insert, Finset.mem_singleton]; tauto
+        ext u; simp only [mem_insert, mem_singleton]; tauto
       · refine ⟨⟨hab.symm, hac, hbc, by rw [← hsum]; ring_nf⟩, ?_⟩
-        ext u; simp only [Finset.mem_insert, Finset.mem_singleton]; tauto
+        ext u; simp only [mem_insert, mem_singleton]; tauto
       · refine ⟨⟨hbc, hac.symm, hab.symm, by rw [← hsum]; ring_nf⟩, ?_⟩
-        ext u; simp only [Finset.mem_insert, Finset.mem_singleton]; tauto
+        ext u; simp only [mem_insert, mem_singleton]; tauto
       · refine ⟨⟨hac.symm, hab, hbc.symm, by rw [← hsum]; ring_nf⟩, ?_⟩
-        ext u; simp only [Finset.mem_insert, Finset.mem_singleton]; tauto
+        ext u; simp only [mem_insert, mem_singleton]; tauto
       · refine ⟨⟨hbc.symm, hab.symm, hac.symm, by rw [← hsum]; ring_nf⟩, ?_⟩
-        ext u; simp only [Finset.mem_insert, Finset.mem_singleton]; tauto
+        ext u; simp only [mem_insert, mem_singleton]; tauto
   rw [heq]
   simp [L, hab, hac, hbc, hab.symm, hac.symm, hbc.symm]
 
@@ -405,16 +410,16 @@ private lemma count_zero_triples (n : ℕ) (hn : 3 ≤ n) :
   let f : Fin n × Fin n × Fin n → Finset (Fin n) := fun t => {t.1, t.2.1, t.2.2}
   have hf_mem : ∀ t ∈ T3Set n, f t ∈ S3Set n := by
     intro ⟨a, b, c⟩ ht
-    simp only [T3Set, Finset.mem_filter, Finset.mem_univ, true_and] at ht
+    simp only [T3Set, mem_filter, mem_univ, true_and] at ht
     rcases ht with ⟨hab, hbc, hac, hsum⟩
     have hcard : ({a, b, c} : Finset (Fin n)).card = 3 := by
-      rw [Finset.card_insert_of_notMem, Finset.card_pair hbc]
+      rw [Finset.card_insert_of_notMem, card_pair hbc]
       simp [hab, hac]
     have hsum' : (∑ x ∈ ({a, b, c} : Finset (Fin n)), x.val) = a.val + b.val + c.val := by
-      rw [Finset.sum_insert, Finset.sum_pair hbc]
+      rw [sum_insert, sum_pair hbc]
       · ring
       · simp [hab, hac]
-    simp only [S3Set, f, Finset.mem_filter, Finset.mem_powersetCard, Finset.subset_univ, true_and]
+    simp only [S3Set, f, mem_filter, mem_powersetCard, subset_univ, true_and]
     exact ⟨hcard, by rw [hsum', hsum]⟩
   have hT3_eq : (T3Set n).card = 6 * (S3Set n).card := by
     rw [Finset.card_eq_sum_card_fiberwise hf_mem]
@@ -422,132 +427,132 @@ private lemma count_zero_triples (n : ℕ) (hn : 3 ≤ n) :
     simp [mul_comm]
   have hAll_card : (AllSet n).card = n * n := by
     let g : Fin n × Fin n → Fin n × Fin n × Fin n := fun p =>
-      (p.1, p.2, ⟨(n - (p.1.val + p.2.val) % n) % n, Nat.mod_lt _ hn0⟩)
-    have hbij : (AllSet n).card = (Finset.univ : Finset (Fin n × Fin n)).card := by
-      refine (Finset.card_bij (fun p _ => g p) ?_ ?_ ?_).symm
+      (p.1, p.2, ⟨(n - (p.1.val + p.2.val) % n) % n, mod_lt _ hn0⟩)
+    have hbij : (AllSet n).card = (univ : Finset (Fin n × Fin n)).card := by
+      refine (card_bij (fun p _ => g p) ?_ ?_ ?_).symm
       · intro ⟨i, j⟩ _
-        simp only [AllSet, g, Finset.mem_filter, Finset.mem_univ, true_and]
+        simp only [AllSet, g, mem_filter, mem_univ, true_and]
         exact add_neg_mod_eq_zero hn0
       · intro ⟨i₁, j₁⟩ _ ⟨i₂, j₂⟩ _ h
         simp only [g, Prod.mk.injEq] at h
         exact Prod.ext h.1 h.2.1
       · intro ⟨i, j, k⟩ hk
-        simp only [AllSet, Finset.mem_filter, Finset.mem_univ, true_and] at hk
-        refine ⟨(i, j), Finset.mem_univ _, ?_⟩
+        simp only [AllSet, mem_filter, mem_univ, true_and] at hk
+        refine ⟨(i, j), mem_univ _, ?_⟩
         simp only [g, Prod.mk.injEq, true_and]
         ext
-        exact unique_mod_partner (Nat.mod_lt _ hn0) k.isLt (add_neg_mod_eq_zero hn0) hk
-    rw [hbij, Finset.card_univ, Fintype.card_prod, Fintype.card_fin]
+        exact unique_mod_partner (mod_lt _ hn0) k.isLt (add_neg_mod_eq_zero hn0) hk
+    rw [hbij, card_univ, Fintype.card_prod, Fintype.card_fin]
   have hpart : (AllSet n).card = (T3Set n).card + (BadSet n).card := by
     have hdisj : Disjoint (T3Set n) (BadSet n) := by
-      rw [Finset.disjoint_left]
+      rw [disjoint_left]
       intro t ht hb
-      simp only [T3Set, BadSet, AllSet, Finset.mem_filter, Finset.mem_univ, true_and] at ht hb
+      simp only [T3Set, BadSet, AllSet, mem_filter, mem_univ, true_and] at ht hb
       rcases ht with ⟨h1, h2, h3, _⟩
       rcases hb with ⟨_, h | h | h⟩ <;> contradiction
     have hunion : T3Set n ∪ BadSet n = AllSet n := by
       ext t
-      simp only [Finset.mem_union, T3Set, BadSet, AllSet, Finset.mem_filter, Finset.mem_univ,
+      simp only [mem_union, T3Set, BadSet, AllSet, mem_filter, mem_univ,
         true_and]
       tauto
-    rw [← hunion, Finset.card_union_of_disjoint hdisj]
+    rw [← hunion, card_union_of_disjoint hdisj]
   have hBad_eq : BadSet n = B0Set n ∪ B1Set n ∪ B2Set n ∪ B3Set n := by
     ext ⟨x, y, z⟩
-    simp only [BadSet, B0Set, B1Set, B2Set, B3Set, Finset.mem_union, Finset.mem_filter]
+    simp only [BadSet, B0Set, B1Set, B2Set, B3Set, mem_union, mem_filter]
     tauto
-  have hd01 : Disjoint (B0Set n) (B1Set n) := Finset.disjoint_left.mpr fun t h0 h1 => by
-    simp only [B0Set, B1Set, Finset.mem_filter] at h0 h1; exact h1.2.2 h0.2.2
+  have hd01 : Disjoint (B0Set n) (B1Set n) := disjoint_left.mpr fun t h0 h1 => by
+    simp only [B0Set, B1Set, mem_filter] at h0 h1; exact h1.2.2 h0.2.2
   have hd012 : Disjoint (B0Set n ∪ B1Set n) (B2Set n) :=
-    Finset.disjoint_left.mpr fun t h01 h2 => by
-      simp only [Finset.mem_union, B0Set, B1Set, B2Set, Finset.mem_filter] at h01 h2
+    disjoint_left.mpr fun t h01 h2 => by
+      simp only [mem_union, B0Set, B1Set, B2Set, mem_filter] at h01 h2
       rcases h01 with h0 | h1
       · exact h2.2.2 h0.2.1
       · exact h2.2.2 h1.2.1
   have hd0123 : Disjoint (B0Set n ∪ B1Set n ∪ B2Set n) (B3Set n) :=
-    Finset.disjoint_left.mpr fun t h012 h3 => by
-      simp only [Finset.mem_union, B0Set, B1Set, B2Set, B3Set, Finset.mem_filter] at h012 h3
+    disjoint_left.mpr fun t h012 h3 => by
+      simp only [mem_union, B0Set, B1Set, B2Set, B3Set, mem_filter] at h012 h3
       rcases h012 with (h0 | h1) | h2
       · exact h3.2.2 h0.2.1
       · exact h3.2.2 h1.2.1
       · exact h3.2.2 (h3.2.1.trans h2.2.1.symm)
   have hBad_card : (BadSet n).card =
       (B0Set n).card + (B1Set n).card + (B2Set n).card + (B3Set n).card := by
-    rw [hBad_eq, Finset.card_union_of_disjoint hd0123, Finset.card_union_of_disjoint hd012,
-      Finset.card_union_of_disjoint hd01]
+    rw [hBad_eq, card_union_of_disjoint hd0123, card_union_of_disjoint hd012,
+      card_union_of_disjoint hd01]
   have hB12 : (B1Set n).card = (B2Set n).card := by
-    refine Finset.card_bij (fun t _ => (t.2.2, t.1, t.2.1)) ?_ ?_ ?_
+    refine card_bij (fun t _ => (t.2.2, t.1, t.2.1)) ?_ ?_ ?_
     · intro ⟨x, y, z⟩ ht
-      simp only [B1Set, B2Set, AllSet, Finset.mem_filter, Finset.mem_univ, true_and] at ht ⊢
+      simp only [B1Set, B2Set, AllSet, mem_filter, mem_univ, true_and] at ht ⊢
       exact ⟨by rw [← ht.1]; ring_nf, ht.2.1, fun h => ht.2.2 (h.trans ht.2.1).symm⟩
     · intro ⟨x₁, y₁, z₁⟩ _ ⟨x₂, y₂, z₂⟩ _ h
       simp only [Prod.mk.injEq] at h
       exact Prod.ext h.2.1 (Prod.ext h.2.2 h.1)
     · intro ⟨x, y, z⟩ ht
-      simp only [B2Set, AllSet, Finset.mem_filter, Finset.mem_univ, true_and] at ht
+      simp only [B2Set, AllSet, mem_filter, mem_univ, true_and] at ht
       refine ⟨(y, z, x), ?_, rfl⟩
-      simp only [B1Set, AllSet, Finset.mem_filter, Finset.mem_univ, true_and]
+      simp only [B1Set, AllSet, mem_filter, mem_univ, true_and]
       exact ⟨by rw [← ht.1]; ring_nf, ht.2.1, fun h => ht.2.2 (h.symm.trans ht.2.1.symm)⟩
   have hB13 : (B1Set n).card = (B3Set n).card := by
-    refine Finset.card_bij (fun t _ => (t.1, t.2.2, t.2.1)) ?_ ?_ ?_
+    refine card_bij (fun t _ => (t.1, t.2.2, t.2.1)) ?_ ?_ ?_
     · intro ⟨x, y, z⟩ ht
-      simp only [B1Set, B3Set, AllSet, Finset.mem_filter, Finset.mem_univ, true_and] at ht ⊢
+      simp only [B1Set, B3Set, AllSet, mem_filter, mem_univ, true_and] at ht ⊢
       exact ⟨by rw [← ht.1]; ring_nf, ht.2.1, ht.2.1 ▸ ht.2.2⟩
     · intro ⟨x₁, y₁, z₁⟩ _ ⟨x₂, y₂, z₂⟩ _ h
       simp only [Prod.mk.injEq] at h
       exact Prod.ext h.1 (Prod.ext h.2.2 h.2.1)
     · intro ⟨x, y, z⟩ ht
-      simp only [B3Set, AllSet, Finset.mem_filter, Finset.mem_univ, true_and] at ht
+      simp only [B3Set, AllSet, mem_filter, mem_univ, true_and] at ht
       refine ⟨(x, z, y), ?_, rfl⟩
-      simp only [B1Set, AllSet, Finset.mem_filter, Finset.mem_univ, true_and]
+      simp only [B1Set, AllSet, mem_filter, mem_univ, true_and]
       exact ⟨by rw [← ht.1]; ring_nf, ht.2.1, ht.2.1 ▸ ht.2.2⟩
   have hB01_card : (B0Set n).card + (B1Set n).card = n := by
-    rw [← Finset.card_union_of_disjoint hd01]
+    rw [← card_union_of_disjoint hd01]
     have hU : B0Set n ∪ B1Set n = (AllSet n).filter (fun t => t.1 = t.2.1) := by
-      ext t; simp only [Finset.mem_union, B0Set, B1Set, Finset.mem_filter]; tauto
+      ext t; simp only [mem_union, B0Set, B1Set, mem_filter]; tauto
     have hcard_univ : ((AllSet n).filter (fun t => t.1 = t.2.1)).card =
-        (Finset.univ : Finset (Fin n)).card := by
-      refine Finset.card_bij (fun t _ => t.1) ?_ ?_ ?_
-      · intro t _; exact Finset.mem_univ _
+        (univ : Finset (Fin n)).card := by
+      refine card_bij (fun t _ => t.1) ?_ ?_ ?_
+      · intro t _; exact mem_univ _
       · intro ⟨x₁, y₁, z₁⟩ h₁ ⟨x₂, y₂, z₂⟩ h₂ (hx : x₁ = x₂)
-        simp only [Finset.mem_filter, AllSet, Finset.mem_univ, true_and] at h₁ h₂
+        simp only [mem_filter, AllSet, mem_univ, true_and] at h₁ h₂
         subst hx
         have hy : y₁ = y₂ := h₁.2.symm.trans h₂.2
         subst hy
         have hz : z₁ = z₂ := Fin.ext (unique_mod_partner z₁.isLt z₂.isLt h₁.1 h₂.1)
         exact Prod.ext rfl (Prod.ext rfl hz)
       · intro x _
-        refine ⟨(x, x, ⟨(n - (x.val + x.val) % n) % n, Nat.mod_lt _ hn0⟩), ?_, rfl⟩
-        simp only [Finset.mem_filter, AllSet, Finset.mem_univ, true_and]
+        refine ⟨(x, x, ⟨(n - (x.val + x.val) % n) % n, mod_lt _ hn0⟩), ?_, rfl⟩
+        simp only [mem_filter, AllSet, mem_univ, true_and]
         exact ⟨add_neg_mod_eq_zero hn0, trivial⟩
-    rw [hU, hcard_univ, Finset.card_univ, Fintype.card_fin]
-  let Z3 := (Finset.univ : Finset (Fin n)).filter (fun i => (3 * i.val) % n = 0)
+    rw [hU, hcard_univ, card_univ, Fintype.card_fin]
+  let Z3 := (univ : Finset (Fin n)).filter (fun i => (3 * i.val) % n = 0)
   have hB0_Z3 : (B0Set n).card = Z3.card := by
-    refine Finset.card_bij (fun t _ => t.1) ?_ ?_ ?_
+    refine card_bij (fun t _ => t.1) ?_ ?_ ?_
     · intro ⟨x, y, z⟩ ht
-      simp only [B0Set, Z3, AllSet, Finset.mem_filter, Finset.mem_univ, true_and] at ht ⊢
+      simp only [B0Set, Z3, AllSet, mem_filter, mem_univ, true_and] at ht ⊢
       rcases ht with ⟨hsum, rfl, rfl⟩
       simpa only [show x.val + x.val + x.val = 3 * x.val by omega] using hsum
     · intro ⟨x₁, y₁, z₁⟩ h₁ ⟨x₂, y₂, z₂⟩ h₂ (hx : x₁ = x₂)
-      simp only [B0Set, Finset.mem_filter] at h₁ h₂
+      simp only [B0Set, mem_filter] at h₁ h₂
       subst hx
       exact Prod.ext rfl (Prod.ext (h₁.2.1.symm.trans h₂.2.1)
         ((h₁.2.1.trans h₁.2.2).symm.trans (h₂.2.1.trans h₂.2.2)))
     · intro x hx
-      simp only [Z3, Finset.mem_filter, Finset.mem_univ, true_and] at hx
+      simp only [Z3, mem_filter, mem_univ, true_and] at hx
       refine ⟨(x, x, x), ?_, rfl⟩
-      simp only [B0Set, AllSet, Finset.mem_filter, Finset.mem_univ, true_and]
+      simp only [B0Set, AllSet, mem_filter, mem_univ, true_and]
       exact ⟨by simpa only [show x.val + x.val + x.val = 3 * x.val by omega] using hx, trivial⟩
   apply orchard_arith n (S3Set n).card hn
   · intro h3
-    obtain ⟨m, hm⟩ := Nat.dvd_of_mod_eq_zero h3
+    obtain ⟨m, hm⟩ := dvd_of_mod_eq_zero h3
     have hZ3_eq : Z3 = {⟨0, by omega⟩, ⟨m, by omega⟩, ⟨2 * m, by omega⟩} := by
       ext i
-      simp only [Z3, Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_insert,
-        Finset.mem_singleton, Fin.ext_iff]
+      simp only [Z3, mem_filter, mem_univ, true_and, mem_insert,
+        mem_singleton, Fin.ext_iff]
       have hi : i.val < 3 * m := by rw [← hm]; exact i.isLt
       constructor
       · intro hmod
-        obtain ⟨q, hq⟩ := Nat.dvd_of_mod_eq_zero hmod
+        obtain ⟨q, hq⟩ := dvd_of_mod_eq_zero hmod
         have hq' : 3 * i.val = (3 * m) * q := by rw [← hm]; exact hq
         have hqlt : q < 3 := by nlinarith
         interval_cases q <;> omega
@@ -556,18 +561,18 @@ private lemma count_zero_triples (n : ℕ) (hn : 3 ≤ n) :
         · exact Nat.mod_self _
         · rw [show 3 * (2 * m) = (3 * m) * 2 by ring, Nat.mul_mod_right]
     have hZ3_card : Z3.card = 3 := by
-      rw [hZ3_eq, Finset.card_insert_of_notMem, Finset.card_pair]
+      rw [hZ3_eq, Finset.card_insert_of_notMem, card_pair]
       · simp [Fin.ext_iff]; omega
       · simp [Fin.ext_iff]; omega
     omega
   · intro h3
     have hZ3_eq : Z3 = {⟨0, by omega⟩} := by
       ext i
-      simp only [Z3, Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_singleton, Fin.ext_iff]
+      simp only [Z3, mem_filter, mem_univ, true_and, mem_singleton, Fin.ext_iff]
       have hi : i.val < n := i.isLt
       constructor
       · intro hmod
-        obtain ⟨q, hq⟩ := Nat.dvd_of_mod_eq_zero hmod
+        obtain ⟨q, hq⟩ := dvd_of_mod_eq_zero hmod
         have hqlt : q < 3 := by nlinarith
         interval_cases q <;> omega
       · intro h; rw [h]; simp
@@ -581,31 +586,31 @@ private noncomputable def L3Set (P : Finset Plane) : Finset (Finset Plane) :=
 
 private lemma L3_card_eq_S3_card (n : ℕ) (hn0 : 0 < n) :
     let e : Fin n ↪ Plane := ⟨fun i => pt n i.val, pt_inj hn0⟩
-    (L3Set (Finset.univ.map e)).card = (S3Set n).card := by
+    (L3Set (univ.map e)).card = (S3Set n).card := by
   intro e
-  let P := Finset.univ.map e
-  refine (Finset.card_bij (fun A _ => A.map e) ?_ ?_ ?_).symm
+  let P := univ.map e
+  refine (card_bij (fun A _ => A.map e) ?_ ?_ ?_).symm
   · intro A hA
-    simp only [S3Set, Finset.mem_filter, Finset.mem_powersetCard, Finset.subset_univ, true_and] at hA
+    simp only [S3Set, mem_filter, mem_powersetCard, subset_univ, true_and] at hA
     obtain ⟨hAc, hAsum⟩ := hA
-    obtain ⟨a, b, c, hab, hac, hbc, hAeq⟩ := Finset.card_eq_three.mp hAc
+    obtain ⟨a, b, c, hab, hac, hbc, hAeq⟩ := card_eq_three.mp hAc
     subst hAeq
     have hsum_eq : (∑ x ∈ ({a, b, c} : Finset (Fin n)), x.val) = a.val + b.val + c.val := by
-      rw [Finset.sum_insert, Finset.sum_pair hbc]
+      rw [sum_insert, sum_pair hbc]
       · ring
       · simp [hab, hac]
     rw [hsum_eq] at hAsum
     have himg : ({a, b, c} : Finset (Fin n)).map e = {e a, e b, e c} := by
-      rw [Finset.map_insert, Finset.map_insert, Finset.map_singleton]
+      rw [map_insert, map_insert, Finset.map_singleton]
     have himg_set : (({a, b, c} : Finset (Fin n)).map e : Set Plane) = {e a, e b, e c} := by
-      rw [himg]; simp only [Finset.coe_insert, Finset.coe_singleton]
+      rw [himg]; simp only [coe_insert, Finset.coe_singleton]
     have hcol : Collinear ℝ (({a, b, c} : Finset (Fin n)).map e : Set Plane) := by
       rw [himg_set]
       exact (collinear_pt_iff hn0 hab hbc hac.symm).mpr hAsum
     have hmax : ∀ p ∈ P, Collinear ℝ (insert p (({a, b, c} : Finset (Fin n)).map e : Set Plane)) →
         p ∈ ({a, b, c} : Finset (Fin n)).map e := by
       intro p hpP hcolp
-      obtain ⟨l, _, rfl⟩ := Finset.mem_map.mp hpP
+      obtain ⟨l, _, rfl⟩ := mem_map.mp hpP
       by_contra hl
       have hla : l ≠ a := fun h => hl (by subst h; simp [himg])
       have hlb : l ≠ b := fun h => hl (by subst h; simp [himg])
@@ -614,46 +619,46 @@ private lemma L3_card_eq_S3_card (n : ℕ) (hn0 : 0 < n) :
           insert (e l) (({a, b, c} : Finset (Fin n)).map e : Set Plane) := by
         rw [himg_set]
         intro x hx
-        simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at hx ⊢
+        simp only [mem_insert_iff, Set.mem_singleton_iff] at hx ⊢
         tauto
       have hcoll : Collinear ℝ ({pt n a.val, pt n b.val, pt n l.val} : Set Plane) :=
         hcolp.subset hsub
       have hsuml := (collinear_pt_iff hn0 hab hlb.symm hla).mp hcoll
       exact hlc (Fin.ext (unique_mod_partner l.isLt c.isLt hsuml hAsum))
-    simp only [L3Set, Finset.mem_filter, Finset.mem_powersetCard]
+    simp only [L3Set, mem_filter, mem_powersetCard]
     refine ⟨⟨?_, ?_⟩, hcol, hmax⟩
     · intro x hx
-      obtain ⟨i, _, rfl⟩ := Finset.mem_map.mp hx
-      exact Finset.mem_map.mpr ⟨i, Finset.mem_univ i, rfl⟩
-    · rw [Finset.card_map, hAc]
+      obtain ⟨i, _, rfl⟩ := mem_map.mp hx
+      exact mem_map.mpr ⟨i, mem_univ i, rfl⟩
+    · rw [card_map, hAc]
   · intro A₁ _ A₂ _ h
     exact Finset.map_injective e h
   · intro T hT
-    simp only [L3Set, Finset.mem_filter, Finset.mem_powersetCard] at hT
+    simp only [L3Set, mem_filter, mem_powersetCard] at hT
     obtain ⟨⟨hTP, hTc⟩, hTcol, _⟩ := hT
-    obtain ⟨p₁, p₂, p₃, h12, h13, h23, rfl⟩ := Finset.card_eq_three.mp hTc
+    obtain ⟨p₁, p₂, p₃, h12, h13, h23, rfl⟩ := card_eq_three.mp hTc
     have hp1 : p₁ ∈ P := hTP (by simp)
     have hp2 : p₂ ∈ P := hTP (by simp)
     have hp3 : p₃ ∈ P := hTP (by simp)
-    obtain ⟨a, _, rfl⟩ := Finset.mem_map.mp hp1
-    obtain ⟨b, _, rfl⟩ := Finset.mem_map.mp hp2
-    obtain ⟨c, _, rfl⟩ := Finset.mem_map.mp hp3
+    obtain ⟨a, _, rfl⟩ := mem_map.mp hp1
+    obtain ⟨b, _, rfl⟩ := mem_map.mp hp2
+    obtain ⟨c, _, rfl⟩ := mem_map.mp hp3
     have hab : a ≠ b := fun h => h12 (congrArg e h)
     have hac : a ≠ c := fun h => h13 (congrArg e h)
     have hbc : b ≠ c := fun h => h23 (congrArg e h)
     have hTcol' : Collinear ℝ ({pt n a.val, pt n b.val, pt n c.val} : Set Plane) := by
       change Collinear ℝ ({e a, e b, e c} : Set Plane)
-      simpa only [Finset.coe_insert, Finset.coe_singleton] using hTcol
+      simpa only [coe_insert, Finset.coe_singleton] using hTcol
     have hsum := (collinear_pt_iff hn0 hab hbc hac.symm).mp hTcol'
     refine ⟨{a, b, c}, ?_, ?_⟩
-    · simp only [S3Set, Finset.mem_filter, Finset.mem_powersetCard, Finset.subset_univ, true_and]
+    · simp only [S3Set, mem_filter, mem_powersetCard, subset_univ, true_and]
       refine ⟨?_, ?_⟩
-      · rw [Finset.card_insert_of_notMem, Finset.card_pair hbc]
+      · rw [Finset.card_insert_of_notMem, card_pair hbc]
         simp [hab, hac]
-      · rw [Finset.sum_insert, Finset.sum_pair hbc]
+      · rw [sum_insert, sum_pair hbc]
         · simpa only [add_assoc] using hsum
         · simp [hab, hac]
-    · rw [Finset.map_insert, Finset.map_insert, Finset.map_singleton]
+    · rw [map_insert, map_insert, Finset.map_singleton]
 
 end OrchardBGS
 
@@ -661,16 +666,16 @@ theorem OMA.solution : OMA.R_wp_orchard_planting_problem_R2.H1 := by
   intro n hn
   have hn0 : 0 < n := by omega
   let e : Fin n ↪ Plane := ⟨fun i => OrchardBGS.pt n i.val, OrchardBGS.pt_inj hn0⟩
-  let P : Finset Plane := Finset.univ.map e
+  let P : Finset Plane := univ.map e
   refine ⟨P, ?_, ?_⟩
-  · simp [P, Finset.card_map]
+  · simp [P, card_map]
   · have hlines : threePointLines P = (OrchardBGS.L3Set P).card := by
       have heq :
           {T : Finset Plane | T ⊆ P ∧ T.card = 3 ∧ Collinear ℝ (T : Set Plane) ∧
             ∀ p ∈ P, Collinear ℝ (insert p (T : Set Plane)) → p ∈ T} =
           (OrchardBGS.L3Set P : Set (Finset Plane)) := by
         ext T
-        simp only [OrchardBGS.L3Set, Finset.mem_coe, Finset.mem_filter, Finset.mem_powersetCard,
+        simp only [OrchardBGS.L3Set, Finset.mem_coe, mem_filter, mem_powersetCard,
           Set.mem_ofPred_eq, and_assoc]
       rw [threePointLines, heq, Set.ncard_coe_finset]
     rw [hlines, OrchardBGS.L3_card_eq_S3_card n hn0, OrchardBGS.count_zero_triples n hn]

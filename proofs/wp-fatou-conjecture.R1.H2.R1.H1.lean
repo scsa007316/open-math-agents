@@ -1,6 +1,8 @@
 import OMAReductions.R_wp_fatou_conjecture_R1_H2_R1
+open Complex (conjLIE conjLIE_apply)
+open Function
+open Metric
 
--- Credit: @Oceanswave
 
 /-!
 Proves `wp-fatou-conjecture.R1.H2.R1.H1`: discharges the exterior `2 < ‖c‖` via exponential
@@ -11,8 +13,8 @@ deduces `Dense {c | IsHyperbolicParam c}` from upper-half-disk `1 / (m + 1)` app
 
 open Filter Topology Bornology OMA.S_wp_fatou_conjecture
 
-private lemma conj_conjLIE (z : ℂ) : Complex.conjLIE (Complex.conjLIE z) = z := by
-  apply Complex.ext <;> simp [Complex.conjLIE_apply]
+private lemma conj_conjLIE (z : ℂ) : conjLIE (conjLIE z) = z := by
+  apply Complex.ext <;> simp [conjLIE_apply]
 
 private lemma isHyperbolicParam_of_two_lt_norm {c : ℂ} (hc : 2 < ‖c‖) :
     IsHyperbolicParam c := by
@@ -29,7 +31,7 @@ private lemma isHyperbolicParam_of_two_lt_norm {c : ℂ} (hc : 2 < ‖c‖) :
       have h1 : (1 : ℝ) ≤ (‖c‖ - 1) ^ k := one_le_pow₀ (by linarith)
       have hcw : ‖c‖ ≤ ‖w‖ := by nlinarith
       have hstep : (quadMap c)^[k + 2] 0 = w ^ 2 + c := by
-        rw [Function.iterate_succ_apply']
+        rw [iterate_succ_apply']
         rfl
       rw [hstep]
       have htri : ‖w ^ 2‖ ≤ ‖w ^ 2 + c‖ + ‖c‖ := by
@@ -49,24 +51,24 @@ private lemma isHyperbolicParam_of_two_lt_norm {c : ℂ} (hc : 2 < ‖c‖) :
   exact (tendsto_add_atTop_iff_nat 1).mp hshift
 
 private lemma quadMap_iter_conj (c w : ℂ) (k : ℕ) :
-    (quadMap (Complex.conjLIE c))^[k] (Complex.conjLIE w) =
-      Complex.conjLIE ((quadMap c)^[k] w) := by
+    (quadMap (conjLIE c))^[k] (conjLIE w) =
+      conjLIE ((quadMap c)^[k] w) := by
   induction k with
   | zero => rfl
   | succ k ih =>
-    rw [Function.iterate_succ_apply', Function.iterate_succ_apply', ih]
-    simp only [quadMap, Complex.conjLIE_apply, map_add, map_pow]
+    rw [iterate_succ_apply', iterate_succ_apply', ih]
+    simp only [quadMap, conjLIE_apply, map_add, map_pow]
 
 private lemma quadMap_iter_hasDerivAt (c : ℂ) :
     ∀ (p : ℕ) (z : ℂ), ∃ d : ℂ,
       HasDerivAt ((quadMap c)^[p]) d z ∧
-      HasDerivAt ((quadMap (Complex.conjLIE c))^[p]) (Complex.conjLIE d) (Complex.conjLIE z) := by
+      HasDerivAt ((quadMap (conjLIE c))^[p]) (conjLIE d) (conjLIE z) := by
   intro p
   induction p with
   | zero =>
     intro z
     refine ⟨1, hasDerivAt_id z, ?_⟩
-    simpa [Complex.conjLIE_apply] using hasDerivAt_id (Complex.conjLIE z)
+    simpa [conjLIE_apply] using hasDerivAt_id (conjLIE z)
   | succ p ih =>
     intro z
     obtain ⟨d, hd, hdc⟩ := ih z
@@ -77,63 +79,63 @@ private lemma quadMap_iter_hasDerivAt (c : ℂ) :
       rw [h2] at h1
       exact h1
     refine ⟨2 * ((quadMap c)^[p] z) * d, ?_, ?_⟩
-    · rw [Function.iterate_succ']
+    · rw [iterate_succ']
       exact (hq c ((quadMap c)^[p] z)).comp z hd
-    · rw [Function.iterate_succ']
-      have hstep := (hq (Complex.conjLIE c)
-        ((quadMap (Complex.conjLIE c))^[p] (Complex.conjLIE z))).comp (Complex.conjLIE z) hdc
-      have hderiv_eq : 2 * ((quadMap (Complex.conjLIE c))^[p] (Complex.conjLIE z)) *
-          Complex.conjLIE d = Complex.conjLIE (2 * ((quadMap c)^[p] z) * d) := by
+    · rw [iterate_succ']
+      have hstep := (hq (conjLIE c)
+        ((quadMap (conjLIE c))^[p] (conjLIE z))).comp (conjLIE z) hdc
+      have hderiv_eq : 2 * ((quadMap (conjLIE c))^[p] (conjLIE z)) *
+          conjLIE d = conjLIE (2 * ((quadMap c)^[p] z) * d) := by
         rw [quadMap_iter_conj]
-        simp only [Complex.conjLIE_apply, map_mul, map_ofNat]
+        simp only [conjLIE_apply, map_mul, map_ofNat]
       rwa [hderiv_eq] at hstep
 
 private lemma isHyperbolicParam_conj {c : ℂ} (h : IsHyperbolicParam c) :
-    IsHyperbolicParam (Complex.conjLIE c) := by
+    IsHyperbolicParam (conjLIE c) := by
   rcases h with hesc | ⟨p, z, ⟨hp_pos, hfix, _, hmult⟩, j, htend⟩
   · left
     rw [← tendsto_norm_atTop_iff_cobounded] at hesc ⊢
     refine hesc.congr fun k => ?_
-    have h0 : (quadMap (Complex.conjLIE c))^[k] 0 = Complex.conjLIE ((quadMap c)^[k] 0) := by
+    have h0 : (quadMap (conjLIE c))^[k] 0 = conjLIE ((quadMap c)^[k] 0) := by
       simpa using quadMap_iter_conj c 0 k
-    rw [h0, Complex.conjLIE.norm_map]
+    rw [h0, conjLIE.norm_map]
   · right
     obtain ⟨d, hd, hdc⟩ := quadMap_iter_hasDerivAt c p z
-    refine ⟨p, Complex.conjLIE z, ⟨hp_pos, ?_, hdc.differentiableAt, ?_⟩, j, ?_⟩
+    refine ⟨p, conjLIE z, ⟨hp_pos, ?_, hdc.differentiableAt, ?_⟩, j, ?_⟩
     · rw [quadMap_iter_conj, hfix]
-    · rw [hdc.deriv, Complex.conjLIE.norm_map, ← hd.deriv]
+    · rw [hdc.deriv, conjLIE.norm_map, ← hd.deriv]
       exact hmult
-    · have hlim := (Complex.conjLIE.continuous.tendsto z).comp htend
+    · have hlim := (conjLIE.continuous.tendsto z).comp htend
       refine hlim.congr fun k => ?_
-      dsimp only [Function.comp_apply]
+      dsimp only [comp_apply]
       simpa using (quadMap_iter_conj c 0 (j + p * k)).symm
 
 theorem OMA.solution : OMA.R_wp_fatou_conjecture_R1_H2_R1.H1 := by
   intro h2
-  rw [Metric.dense_iff]
+  rw [dense_iff]
   intro c r hr
   rcases lt_or_ge 2 ‖c‖ with hgt | hle
-  · exact ⟨c, Metric.mem_ball_self hr, isHyperbolicParam_of_two_lt_norm hgt⟩
+  · exact ⟨c, mem_ball_self hr, isHyperbolicParam_of_two_lt_norm hgt⟩
   · obtain ⟨m, hm⟩ := exists_nat_one_div_lt hr
     rcases le_or_gt 0 c.im with him | him
     · obtain ⟨c', hc'_dist, hc'_hyp⟩ := h2 c hle him m
       refine ⟨c', ?_, hc'_hyp⟩
-      rw [Metric.mem_ball, dist_eq_norm]
+      rw [mem_ball, dist_eq_norm]
       exact lt_trans hc'_dist hm
-    · set c₀ : ℂ := Complex.conjLIE c
+    · set c₀ : ℂ := conjLIE c
       have hc₀_norm : ‖c₀‖ ≤ 2 := by
         dsimp only [c₀]
-        rw [Complex.conjLIE.norm_map]
+        rw [conjLIE.norm_map]
         exact hle
       have hc₀_im : 0 ≤ c₀.im := by
-        simp only [c₀, Complex.conjLIE_apply, Complex.conj_im]
+        simp only [c₀, conjLIE_apply, Complex.conj_im]
         linarith
       obtain ⟨c₁, hc₁_dist, hc₁_hyp⟩ := h2 c₀ hc₀_norm hc₀_im m
-      refine ⟨Complex.conjLIE c₁, ?_, isHyperbolicParam_conj hc₁_hyp⟩
-      rw [Metric.mem_ball]
-      calc dist (Complex.conjLIE c₁) c
-          = dist (Complex.conjLIE c₁) (Complex.conjLIE c₀) := by rw [conj_conjLIE]
-        _ = dist c₁ c₀ := Complex.conjLIE.dist_map c₁ c₀
+      refine ⟨conjLIE c₁, ?_, isHyperbolicParam_conj hc₁_hyp⟩
+      rw [mem_ball]
+      calc dist (conjLIE c₁) c
+          = dist (conjLIE c₁) (conjLIE c₀) := by rw [conj_conjLIE]
+        _ = dist c₁ c₀ := conjLIE.dist_map c₁ c₀
         _ = ‖c₁ - c₀‖ := dist_eq_norm c₁ c₀
         _ < 1 / ((m : ℝ) + 1) := hc₁_dist
         _ < r := hm

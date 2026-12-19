@@ -1,4 +1,5 @@
 import OMAReductions.R_PartitionParity_ono_swaminathan_quadratic_R2_H1_R1
+open Finset (le_sup mem_range mul_sum range sum_congr sum_range_succ')
 
 /-!
 Necessary direction of the theorem of Christol over the field with two elements:
@@ -19,10 +20,10 @@ namespace OMA.ChristolTwo
 
 /-- The Cartier operator picking the coefficients in the residue class `r` modulo two. -/
 noncomputable def cart (r : ℕ) (u : PowerSeries (ZMod 2)) : PowerSeries (ZMod 2) :=
-  PowerSeries.mk fun n => PowerSeries.coeff (2 * n + r) u
+  mk fun n => coeff (2 * n + r) u
 
 lemma coeff_cart (r n : ℕ) (u : PowerSeries (ZMod 2)) :
-    PowerSeries.coeff n (cart r u) = PowerSeries.coeff (2 * n + r) u := by
+    coeff n (cart r u) = coeff (2 * n + r) u := by
   simp [cart]
 
 lemma sq_eq_expand (A : PowerSeries (ZMod 2)) : A ^ 2 = A.expand 2 (by decide) := by
@@ -34,8 +35,8 @@ lemma sq_eq_expand (A : PowerSeries (ZMod 2)) : A ^ 2 = A.expand 2 (by decide) :
   exact h.symm
 
 lemma coeff_sq (A : PowerSeries (ZMod 2)) (n : ℕ) :
-    PowerSeries.coeff n (A ^ 2) = if 2 ∣ n then PowerSeries.coeff (n / 2) A else 0 := by
-  rw [sq_eq_expand, PowerSeries.coeff_expand]
+    coeff n (A ^ 2) = if 2 ∣ n then coeff (n / 2) A else 0 := by
+  rw [sq_eq_expand, coeff_expand]
 
 lemma add_self_ps (u : PowerSeries (ZMod 2)) : u + u = 0 := by
   ext n
@@ -75,34 +76,34 @@ lemma cart_zero_X_sq (A : PowerSeries (ZMod 2)) : cart 0 (PowerSeries.X * A ^ 2)
   cases n with
   | zero => simp
   | succ m =>
-    rw [show 2 * (m + 1) + 0 = (2 * m + 1) + 1 by ring, PowerSeries.coeff_succ_X_mul, coeff_sq,
+    rw [show 2 * (m + 1) + 0 = (2 * m + 1) + 1 by ring, coeff_succ_X_mul, coeff_sq,
       if_neg (by omega)]
     simp
 
 lemma cart_one_X_sq (A : PowerSeries (ZMod 2)) : cart 1 (PowerSeries.X * A ^ 2) = A := by
   ext n
-  rw [coeff_cart, PowerSeries.coeff_succ_X_mul, coeff_sq, if_pos (by omega),
+  rw [coeff_cart, coeff_succ_X_mul, coeff_sq, if_pos (by omega),
     Nat.mul_div_cancel_left n (by decide : 0 < 2)]
 
 lemma decomp (u : PowerSeries (ZMod 2)) :
     u = (cart 0 u) ^ 2 + PowerSeries.X * (cart 1 u) ^ 2 := by
   ext n
   rcases Nat.even_or_odd' n with ⟨m, rfl | rfl⟩
-  · have h1 : PowerSeries.coeff (2 * m) ((cart 0 u) ^ 2) = PowerSeries.coeff (2 * m) u := by
+  · have h1 : coeff (2 * m) ((cart 0 u) ^ 2) = coeff (2 * m) u := by
       rw [coeff_sq, if_pos (by omega), Nat.mul_div_cancel_left m (by decide : 0 < 2), coeff_cart,
         add_zero]
-    have h2 : PowerSeries.coeff (2 * m) (PowerSeries.X * (cart 1 u) ^ 2) = 0 := by
+    have h2 : coeff (2 * m) (PowerSeries.X * (cart 1 u) ^ 2) = 0 := by
       cases m with
       | zero => simp
       | succ k =>
-        rw [show 2 * (k + 1) = (2 * k + 1) + 1 by ring, PowerSeries.coeff_succ_X_mul, coeff_sq,
+        rw [show 2 * (k + 1) = (2 * k + 1) + 1 by ring, coeff_succ_X_mul, coeff_sq,
           if_neg (by omega)]
     rw [map_add, h1, h2, add_zero]
-  · have h1 : PowerSeries.coeff (2 * m + 1) ((cart 0 u) ^ 2) = 0 := by
+  · have h1 : coeff (2 * m + 1) ((cart 0 u) ^ 2) = 0 := by
       rw [coeff_sq, if_neg (by omega)]
-    have h2 : PowerSeries.coeff (2 * m + 1) (PowerSeries.X * (cart 1 u) ^ 2) =
-        PowerSeries.coeff (2 * m + 1) u := by
-      rw [PowerSeries.coeff_succ_X_mul, coeff_sq, if_pos (by omega),
+    have h2 : coeff (2 * m + 1) (PowerSeries.X * (cart 1 u) ^ 2) =
+        coeff (2 * m + 1) u := by
+      rw [coeff_succ_X_mul, coeff_sq, if_pos (by omega),
         Nat.mul_div_cancel_left m (by decide : 0 < 2), coeff_cart]
     rw [map_add, h1, h2, zero_add]
 
@@ -118,7 +119,7 @@ lemma cart_mul_sq (r : ℕ) (hr : r < 2) (u v : PowerSeries (ZMod 2)) :
 
 
 /-- The coefficients beyond `N` vanish. -/
-def Bdd (N : ℕ) (u : PowerSeries (ZMod 2)) : Prop := ∀ n, N < n → PowerSeries.coeff n u = 0
+def Bdd (N : ℕ) (u : PowerSeries (ZMod 2)) : Prop := ∀ n, N < n → coeff n u = 0
 
 lemma Bdd.mono {N N' : ℕ} {u : PowerSeries (ZMod 2)} (hu : Bdd N u) (h : N ≤ N') : Bdd N' u :=
   fun n hn => hu n (lt_of_le_of_lt h hn)
@@ -171,7 +172,7 @@ lemma bdd_coe (p : Polynomial (ZMod 2)) : Bdd p.natDegree (p : PowerSeries (ZMod
 
 lemma finite_bdd (N : ℕ) : {u : PowerSeries (ZMod 2) | Bdd N u}.Finite := by
   have hinj : Set.InjOn
-      (fun (u : PowerSeries (ZMod 2)) (i : Fin (N + 1)) => PowerSeries.coeff (i : ℕ) u)
+      (fun (u : PowerSeries (ZMod 2)) (i : Fin (N + 1)) => coeff (i : ℕ) u)
       {u | Bdd N u} := by
     intro u hu v hv h
     ext n
@@ -181,17 +182,17 @@ lemma finite_bdd (N : ℕ) : {u : PowerSeries (ZMod 2) | Bdd N u}.Finite := by
   exact Set.Finite.of_finite_image (Set.toFinite _) hinj
 
 lemma key (D : PowerSeries (ZMod 2)) (hD : D ≠ 0) (d N : ℕ) (W V β : ℕ → PowerSeries (ZMod 2))
-    (h0 : W 0 = ∑ i ∈ Finset.range d, β i * W (i + 1))
+    (h0 : W 0 = ∑ i ∈ range d, β i * W (i + 1))
     (hsq : ∀ i < d, W (i + 1) = (V i) ^ 2)
     (hDV : ∀ i < d, D * V i = W i)
     (hβ : ∀ i < d, Bdd N (β i)) :
     {k : PowerSeries (ZMod 2) | ∃ e : ℕ → PowerSeries (ZMod 2), (∀ i, Bdd N (e i)) ∧
-      D ^ 2 * k = ∑ i ∈ Finset.range (d + 1), e i * W i}.Finite ∧
+      D ^ 2 * k = ∑ i ∈ range (d + 1), e i * W i}.Finite ∧
     ∀ r < 2, ∀ k : PowerSeries (ZMod 2),
       (∃ e : ℕ → PowerSeries (ZMod 2), (∀ i, Bdd N (e i)) ∧
-        D ^ 2 * k = ∑ i ∈ Finset.range (d + 1), e i * W i) →
+        D ^ 2 * k = ∑ i ∈ range (d + 1), e i * W i) →
       (∃ e : ℕ → PowerSeries (ZMod 2), (∀ i, Bdd N (e i)) ∧
-        D ^ 2 * cart r k = ∑ i ∈ Finset.range (d + 1), e i * W i) := by
+        D ^ 2 * cart r k = ∑ i ∈ range (d + 1), e i * W i) := by
   constructor
   · have hT : ((fun e : Fin (d + 1) → PowerSeries (ZMod 2) => ∑ i : Fin (d + 1), e i * W i) ''
         (Set.univ.pi fun _ => {u | Bdd N u})).Finite :=
@@ -206,17 +207,17 @@ lemma key (D : PowerSeries (ZMod 2)) (hD : D ≠ 0) (d N : ℕ) (W V β : ℕ �
     · show ∑ i : Fin (d + 1), e i * W i = D ^ 2 * k
       rw [hk, Finset.sum_range]
   · rintro r hr k ⟨e, he, hk⟩
-    have h1 : D ^ 2 * k = ∑ i ∈ Finset.range d, (e 0 * β i + e (i + 1)) * (V i) ^ 2 := by
-      rw [hk, Finset.sum_range_succ', h0, Finset.mul_sum, ← Finset.sum_add_distrib]
-      apply Finset.sum_congr rfl
+    have h1 : D ^ 2 * k = ∑ i ∈ range d, (e 0 * β i + e (i + 1)) * (V i) ^ 2 := by
+      rw [hk, sum_range_succ', h0, mul_sum, ← Finset.sum_add_distrib]
+      apply sum_congr rfl
       intro i hi
-      rw [hsq i (Finset.mem_range.mp hi)]
+      rw [hsq i (mem_range.mp hi)]
       ring
-    have h2 : cart r k * D = ∑ i ∈ Finset.range d, cart r (e 0 * β i + e (i + 1)) * V i := by
+    have h2 : cart r k * D = ∑ i ∈ range d, cart r (e 0 * β i + e (i + 1)) * V i := by
       have h3 := congrArg (cart r) h1
       rw [mul_comm (D ^ 2) k, cart_mul_sq r hr, cart_sum] at h3
       rw [h3]
-      apply Finset.sum_congr rfl
+      apply sum_congr rfl
       intro i _
       exact cart_mul_sq r hr _ _
     refine ⟨fun i => if i < d then cart r (e 0 * β i + e (i + 1)) else 0, ?_, ?_⟩
@@ -232,21 +233,21 @@ lemma key (D : PowerSeries (ZMod 2)) (hD : D ≠ 0) (d N : ℕ) (W V β : ℕ �
     · rw [Finset.sum_range_succ]
       simp only [lt_irrefl, if_false, zero_mul, add_zero]
       calc D ^ 2 * cart r k = D * (cart r k * D) := by ring
-        _ = ∑ i ∈ Finset.range d, cart r (e 0 * β i + e (i + 1)) * (D * V i) := by
-            rw [h2, Finset.mul_sum]
-            apply Finset.sum_congr rfl
+        _ = ∑ i ∈ range d, cart r (e 0 * β i + e (i + 1)) * (D * V i) := by
+            rw [h2, mul_sum]
+            apply sum_congr rfl
             intro i _
             ring
         _ = _ := by
-            apply Finset.sum_congr rfl
+            apply sum_congr rfl
             intro i hi
-            rw [if_pos (Finset.mem_range.mp hi), hDV i (Finset.mem_range.mp hi)]
+            rw [if_pos (mem_range.mp hi), hDV i (mem_range.mp hi)]
 
 lemma ore_step (f : PowerSeries (ZMod 2)) :
     ∀ (j d : ℕ) (c : ℕ → PowerSeries (ZMod 2)), (∀ i, ∃ N, Bdd N (c i)) → j ≤ d → c j ≠ 0 →
-      (∀ i < j, c i = 0) → ∑ i ∈ Finset.range (d + 1), c i * f ^ (2 ^ i) = 0 →
+      (∀ i < j, c i = 0) → ∑ i ∈ range (d + 1), c i * f ^ (2 ^ i) = 0 →
       ∃ (d' : ℕ) (c' : ℕ → PowerSeries (ZMod 2)), (∀ i, ∃ N, Bdd N (c' i)) ∧ c' 0 ≠ 0 ∧
-        ∑ i ∈ Finset.range (d' + 1), c' i * f ^ (2 ^ i) = 0 := by
+        ∑ i ∈ range (d' + 1), c' i * f ^ (2 ^ i) = 0 := by
   intro j
   induction j with
   | zero =>
@@ -256,10 +257,10 @@ lemma ore_step (f : PowerSeries (ZMod 2)) :
     intro d c hb hjd hcj hlt hrel
     obtain ⟨d', rfl⟩ : ∃ d', d = d' + 1 := ⟨d - 1, by omega⟩
     have hc0 : c 0 = 0 := hlt 0 (Nat.succ_pos j)
-    have h1 : ∑ i ∈ Finset.range (d' + 1), c (i + 1) * (f ^ (2 ^ i)) ^ 2 = 0 := by
-      rw [Finset.sum_range_succ', hc0, zero_mul, add_zero] at hrel
+    have h1 : ∑ i ∈ range (d' + 1), c (i + 1) * (f ^ (2 ^ i)) ^ 2 = 0 := by
+      rw [sum_range_succ', hc0, zero_mul, add_zero] at hrel
       rw [← hrel]
-      apply Finset.sum_congr rfl
+      apply sum_congr rfl
       intro i _
       rw [← pow_mul, pow_succ]
     obtain ⟨r, hr, hne⟩ : ∃ r, r < 2 ∧ cart r (c (j + 1)) ≠ 0 := by
@@ -268,11 +269,11 @@ lemma ore_step (f : PowerSeries (ZMod 2)) :
       apply hcj
       rw [decomp (c (j + 1)), hcon 0 (by decide), hcon 1 (by decide)]
       simp
-    have h2 : ∑ i ∈ Finset.range (d' + 1), cart r (c (i + 1)) * f ^ (2 ^ i) = 0 := by
+    have h2 : ∑ i ∈ range (d' + 1), cart r (c (i + 1)) * f ^ (2 ^ i) = 0 := by
       have h3 := congrArg (cart r) h1
       rw [cart_sum, cart_zero'] at h3
       rw [← h3]
-      apply Finset.sum_congr rfl
+      apply sum_congr rfl
       intro i _
       exact (cart_mul_sq r hr _ _).symm
     refine ih d' (fun i => cart r (c (i + 1))) ?_ (by omega) hne ?_ h2
@@ -325,7 +326,7 @@ lemma exists_relation (f : PowerSeries (ZMod 2))
       rw [map_mul, map_pow, RatFunc.coe_coe, ← mul_smul,
         ← Algebra.smul_def (b : Polynomial (ZMod 2)) (g i), ← hp i hi, Algebra.smul_def]
       rfl
-    rw [Finset.sum_congr rfl hterm, ← Finset.smul_sum, hsum, smul_zero]
+    rw [sum_congr rfl hterm, ← Finset.smul_sum, hsum, smul_zero]
   · intro h0
     have h := hp i0 hi0
     rw [h0, map_zero, Algebra.smul_def] at h
@@ -339,7 +340,7 @@ lemma exists_relation (f : PowerSeries (ZMod 2))
 lemma exists_ore (f : PowerSeries (ZMod 2))
     (hy : IsAlgebraic (RatFunc (ZMod 2)) ((f : PowerSeries (ZMod 2)) : (ZMod 2)⸨X⸩)) :
     ∃ (d : ℕ) (c : ℕ → PowerSeries (ZMod 2)), (∀ i, ∃ N, Bdd N (c i)) ∧ c 0 ≠ 0 ∧
-      ∑ i ∈ Finset.range (d + 1), c i * f ^ (2 ^ i) = 0 := by
+      ∑ i ∈ range (d + 1), c i * f ^ (2 ^ i) = 0 := by
   classical
   obtain ⟨s, p, hrel, i0, hi0, hpi0⟩ := exists_relation f hy
   let c : ℕ → PowerSeries (ZMod 2) := fun i => if i ∈ s then (p i : PowerSeries (ZMod 2)) else 0
@@ -352,14 +353,14 @@ lemma exists_ore (f : PowerSeries (ZMod 2))
     · refine ⟨0, ?_⟩
       simp only [c, if_neg hi]
       exact bdd_zero 0
-  have hsub : s ⊆ Finset.range (s.sup id + 1) := by
+  have hsub : s ⊆ range (s.sup id + 1) := by
     intro i hi
-    exact Finset.mem_range.mpr (Nat.lt_succ_of_le (Finset.le_sup (f := id) hi))
-  have hrel' : ∑ i ∈ Finset.range (s.sup id + 1), c i * f ^ (2 ^ i) = 0 := by
+    exact mem_range.mpr (Nat.lt_succ_of_le (le_sup (f := id) hi))
+  have hrel' : ∑ i ∈ range (s.sup id + 1), c i * f ^ (2 ^ i) = 0 := by
     rw [← hrel]
     symm
     rw [← Finset.sum_subset hsub (f := fun i => c i * f ^ (2 ^ i))]
-    · apply Finset.sum_congr rfl
+    · apply sum_congr rfl
       intro i hi
       simp only [c, if_pos hi]
     · intro i _ hi
@@ -372,23 +373,23 @@ lemma exists_ore (f : PowerSeries (ZMod 2))
   have hj : c (Nat.find hex) ≠ 0 := Nat.find_spec hex
   have hjmin : ∀ i < Nat.find hex, c i = 0 := fun i hi => not_not.mp (Nat.find_min hex hi)
   have hjd : Nat.find hex ≤ s.sup id :=
-    (Nat.find_min' hex hci0).trans (Finset.le_sup (f := id) hi0)
+    (Nat.find_min' hex hci0).trans (le_sup (f := id) hi0)
   exact ore_step f (Nat.find hex) (s.sup id) c hcb hjd hj hjmin hrel'
 
-lemma mk_injective : Function.Injective (PowerSeries.mk : (ℕ → ZMod 2) → PowerSeries (ZMod 2)) := by
+lemma mk_injective : Function.Injective (mk : (ℕ → ZMod 2) → PowerSeries (ZMod 2)) := by
   intro g g' h
   funext n
-  have h2 := congrArg (PowerSeries.coeff n) h
+  have h2 := congrArg (coeff n) h
   simpa using h2
 
 theorem christol (a : ℕ → ZMod 2)
-    (ha : IsAlgebraic (RatFunc (ZMod 2)) ((PowerSeries.mk a) : (ZMod 2)⸨X⸩)) :
+    (ha : IsAlgebraic (RatFunc (ZMod 2)) ((mk a) : (ZMod 2)⸨X⸩)) :
     {g : ℕ → ZMod 2 | ∃ e r : ℕ, r < 2 ^ e ∧ g = fun n => a (2 ^ e * n + r)}.Finite := by
   classical
-  obtain ⟨d, c, hcb, hc0, hrel⟩ := exists_ore (PowerSeries.mk a) ha
-  have hCf : c 0 * PowerSeries.mk a =
-      ∑ i ∈ Finset.range d, c (i + 1) * (PowerSeries.mk a) ^ (2 ^ (i + 1)) := by
-    rw [Finset.sum_range_succ', add_comm] at hrel
+  obtain ⟨d, c, hcb, hc0, hrel⟩ := exists_ore (mk a) ha
+  have hCf : c 0 * mk a =
+      ∑ i ∈ range d, c (i + 1) * (mk a) ^ (2 ^ (i + 1)) := by
+    rw [sum_range_succ', add_comm] at hrel
     have h := eq_of_add_eq_zero hrel
     rw [pow_zero, pow_one] at h
     exact h
@@ -398,17 +399,17 @@ theorem christol (a : ℕ → ZMod 2)
   choose bβ hbβ using hβb
   obtain ⟨NC, hNC⟩ := hcb 0
   obtain ⟨hfin, hclosed⟩ := key ((c 0) ^ (2 ^ d)) (pow_ne_zero _ hc0) d
-    ((Finset.range d).sup bβ ⊔ NC)
-    (fun i => (c 0) ^ (2 ^ (d + 1) - 2 ^ i) * (PowerSeries.mk a) ^ (2 ^ i))
-    (fun i => (c 0) ^ (2 ^ d - 2 ^ i) * (PowerSeries.mk a) ^ (2 ^ i))
+    ((range d).sup bβ ⊔ NC)
+    (fun i => (c 0) ^ (2 ^ (d + 1) - 2 ^ i) * (mk a) ^ (2 ^ i))
+    (fun i => (c 0) ^ (2 ^ d - 2 ^ i) * (mk a) ^ (2 ^ i))
     (fun i => c (i + 1) * (c 0) ^ (2 ^ (i + 1) - 2))
     (by
-      have hterm : ∀ i ∈ Finset.range d,
+      have hterm : ∀ i ∈ range d,
           c (i + 1) * (c 0) ^ (2 ^ (i + 1) - 2) *
-            ((c 0) ^ (2 ^ (d + 1) - 2 ^ (i + 1)) * (PowerSeries.mk a) ^ (2 ^ (i + 1))) =
-          (c 0) ^ (2 ^ (d + 1) - 2) * (c (i + 1) * (PowerSeries.mk a) ^ (2 ^ (i + 1))) := by
+            ((c 0) ^ (2 ^ (d + 1) - 2 ^ (i + 1)) * (mk a) ^ (2 ^ (i + 1))) =
+          (c 0) ^ (2 ^ (d + 1) - 2) * (c (i + 1) * (mk a) ^ (2 ^ (i + 1))) := by
         intro i hi
-        have hi' := Finset.mem_range.mp hi
+        have hi' := mem_range.mp hi
         have h1 : 2 ≤ 2 ^ (i + 1) := by
           calc 2 = 2 ^ 1 := (pow_one 2).symm
             _ ≤ 2 ^ (i + 1) := Nat.pow_le_pow_right (by decide) (by omega)
@@ -416,8 +417,8 @@ theorem christol (a : ℕ → ZMod 2)
         have e1 : 2 ^ (d + 1) - 2 = (2 ^ (i + 1) - 2) + (2 ^ (d + 1) - 2 ^ (i + 1)) := by omega
         rw [e1, pow_add]
         ring
-      show (c 0) ^ (2 ^ (d + 1) - 2 ^ 0) * (PowerSeries.mk a) ^ (2 ^ 0) = _
-      rw [Finset.sum_congr rfl hterm, ← Finset.mul_sum, ← hCf]
+      show (c 0) ^ (2 ^ (d + 1) - 2 ^ 0) * (mk a) ^ (2 ^ 0) = _
+      rw [sum_congr rfl hterm, ← mul_sum, ← hCf]
       have h3 : 2 ≤ 2 ^ (d + 1) := by
         calc 2 = 2 ^ 1 := (pow_one 2).symm
           _ ≤ 2 ^ (d + 1) := Nat.pow_le_pow_right (by decide) (by omega)
@@ -426,13 +427,13 @@ theorem christol (a : ℕ → ZMod 2)
       ring)
     (by
       intro i hi
-      show (c 0) ^ (2 ^ (d + 1) - 2 ^ (i + 1)) * (PowerSeries.mk a) ^ (2 ^ (i + 1)) =
-        ((c 0) ^ (2 ^ d - 2 ^ i) * (PowerSeries.mk a) ^ (2 ^ i)) ^ 2
+      show (c 0) ^ (2 ^ (d + 1) - 2 ^ (i + 1)) * (mk a) ^ (2 ^ (i + 1)) =
+        ((c 0) ^ (2 ^ d - 2 ^ i) * (mk a) ^ (2 ^ i)) ^ 2
       rw [mul_pow, ← pow_mul, ← pow_mul, Nat.sub_mul, ← pow_succ, ← pow_succ])
     (by
       intro i hi
-      show (c 0) ^ (2 ^ d) * ((c 0) ^ (2 ^ d - 2 ^ i) * (PowerSeries.mk a) ^ (2 ^ i)) =
-        (c 0) ^ (2 ^ (d + 1) - 2 ^ i) * (PowerSeries.mk a) ^ (2 ^ i)
+      show (c 0) ^ (2 ^ d) * ((c 0) ^ (2 ^ d - 2 ^ i) * (mk a) ^ (2 ^ i)) =
+        (c 0) ^ (2 ^ (d + 1) - 2 ^ i) * (mk a) ^ (2 ^ i)
       have h1 : 2 ^ i ≤ 2 ^ d := Nat.pow_le_pow_right (by decide) (by omega)
       have h2 : 2 ^ (d + 1) = 2 ^ d + 2 ^ d := by rw [pow_succ]; ring
       have e1 : 2 ^ (d + 1) - 2 ^ i = 2 ^ d + (2 ^ d - 2 ^ i) := by omega
@@ -440,12 +441,12 @@ theorem christol (a : ℕ → ZMod 2)
       ring)
     (by
       intro i hi
-      exact (hbβ i).mono (le_trans (Finset.le_sup (Finset.mem_range.mpr hi)) le_sup_left))
+      exact (hbβ i).mono (le_trans (le_sup (mem_range.mpr hi)) le_sup_left))
   have hmem : ∀ e r : ℕ, r < 2 ^ e →
-      ∃ ε : ℕ → PowerSeries (ZMod 2), (∀ i, Bdd ((Finset.range d).sup bβ ⊔ NC) (ε i)) ∧
-        ((c 0) ^ (2 ^ d)) ^ 2 * PowerSeries.mk (fun n => a (2 ^ e * n + r)) =
-          ∑ i ∈ Finset.range (d + 1),
-            ε i * ((c 0) ^ (2 ^ (d + 1) - 2 ^ i) * (PowerSeries.mk a) ^ (2 ^ i)) := by
+      ∃ ε : ℕ → PowerSeries (ZMod 2), (∀ i, Bdd ((range d).sup bβ ⊔ NC) (ε i)) ∧
+        ((c 0) ^ (2 ^ d)) ^ 2 * mk (fun n => a (2 ^ e * n + r)) =
+          ∑ i ∈ range (d + 1),
+            ε i * ((c 0) ^ (2 ^ (d + 1) - 2 ^ i) * (mk a) ^ (2 ^ i)) := by
     intro e
     induction e with
     | zero =>
@@ -469,15 +470,15 @@ theorem christol (a : ℕ → ZMod 2)
         · intro i _ hi
           simp only [if_neg hi, zero_mul]
         · intro h
-          exact absurd (Finset.mem_range.mpr (Nat.succ_pos d)) h
+          exact absurd (mem_range.mpr (Nat.succ_pos d)) h
     | succ e ih =>
       intro r hr
       have hpos : 0 < 2 ^ e := Nat.pos_of_ne_zero (by positivity)
       have hq : r / 2 ^ e < 2 := Nat.div_lt_of_lt_mul (by rw [← pow_succ]; exact hr)
-      have hcart : PowerSeries.mk (fun n => a (2 ^ (e + 1) * n + r)) =
-          cart (r / 2 ^ e) (PowerSeries.mk (fun n => a (2 ^ e * n + r % 2 ^ e))) := by
+      have hcart : mk (fun n => a (2 ^ (e + 1) * n + r)) =
+          cart (r / 2 ^ e) (mk (fun n => a (2 ^ e * n + r % 2 ^ e))) := by
         ext n
-        rw [coeff_cart, PowerSeries.coeff_mk, PowerSeries.coeff_mk]
+        rw [coeff_cart, coeff_mk, coeff_mk]
         congr 1
         rw [pow_succ, mul_assoc, mul_add, add_assoc, Nat.div_add_mod]
       rw [hcart]
