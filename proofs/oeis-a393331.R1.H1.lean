@@ -1,5 +1,7 @@
 import OMAReductions.R_oeis_a393331_R1
 import Mathlib
+open Real
+open Finset
 
 /-!
 # oeis-a393331.R1.H1: the digit proportions of 2^k are never exactly uniform
@@ -13,13 +15,13 @@ open OMA.S_oeis_a393331
 
 /-- For a list of decimal digits, the sum equals the count-weighted sum over the ten digits. -/
 lemma sum_eq_count_sum (l : List ℕ) (hl : ∀ x ∈ l, x < 10) :
-    l.sum = ∑ d ∈ Finset.range 10, d * l.count d := by
-  rw [Finset.sum_list_count]
+    l.sum = ∑ d ∈ range 10, d * l.count d := by
+  rw [sum_list_count]
   simp only [smul_eq_mul]
-  rw [Finset.sum_congr rfl (fun d _ => Nat.mul_comm d (l.count d))]
-  apply Finset.sum_subset
+  rw [sum_congr rfl (fun d _ => Nat.mul_comm d (l.count d))]
+  apply sum_subset
   · intro x hx
-    exact Finset.mem_range.mpr (hl x (List.mem_toFinset.mp hx))
+    exact mem_range.mpr (hl x (List.mem_toFinset.mp hx))
   · intro x _ hx
     rw [List.count_eq_zero_of_not_mem (fun h => hx (List.mem_toFinset.mpr h))]
     simp
@@ -27,34 +29,34 @@ lemma sum_eq_count_sum (l : List ℕ) (hl : ∀ x ∈ l, x < 10) :
 theorem OMA.solution : OMA.R_oeis_a393331_R1.H1 := by
   intro k hk
   set l := Nat.digits 10 (2 ^ k) with hldef
-  have hS : ∑ d ∈ Finset.range 10, (proportion k d - 1 / 10) ^ 2 = 0 := by
-    have h0 : Real.sqrt (∑ d ∈ Finset.range 10, (proportion k d - 1 / 10) ^ 2) = 0 := hk
-    have hnn : 0 ≤ ∑ d ∈ Finset.range 10, (proportion k d - 1 / 10) ^ 2 :=
-      Finset.sum_nonneg (fun d _ => sq_nonneg _)
-    have := (Real.sqrt_eq_zero hnn).mp h0
+  have hS : ∑ d ∈ range 10, (proportion k d - 1 / 10) ^ 2 = 0 := by
+    have h0 : sqrt (∑ d ∈ range 10, (proportion k d - 1 / 10) ^ 2) = 0 := hk
+    have hnn : 0 ≤ ∑ d ∈ range 10, (proportion k d - 1 / 10) ^ 2 :=
+      sum_nonneg (fun d _ => sq_nonneg _)
+    have := (sqrt_eq_zero hnn).mp h0
     exact this
-  have hterm : ∀ d ∈ Finset.range 10, (proportion k d - 1 / 10) ^ 2 = 0 :=
-    (Finset.sum_eq_zero_iff_of_nonneg (fun d _ => sq_nonneg _)).mp hS
+  have hterm : ∀ d ∈ range 10, (proportion k d - 1 / 10) ^ 2 = 0 :=
+    (sum_eq_zero_iff_of_nonneg (fun d _ => sq_nonneg _)).mp hS
   have hLpos : 0 < l.length := by
     rw [hldef, Nat.length_digits 10 (2 ^ k) (by norm_num) (by positivity)]
     omega
   have hcount : ∀ d < 10, 10 * l.count d = l.length := by
     intro d hd
-    have h := hterm d (Finset.mem_range.mpr hd)
+    have h := hterm d (mem_range.mpr hd)
     have h1 : proportion k d = 1 / 10 := by
       have := pow_eq_zero_iff (n := 2) (by norm_num) |>.mp h
       linarith
     unfold proportion at h1
     rw [← hldef] at h1
-    have hL : (l.length : ℝ) ≠ 0 := by exact_mod_cast hLpos.ne'
+    have hL : (l.length : ℝ) ≠ 0 := mod_cast hLpos.ne'
     rw [div_eq_iff hL] at h1
     have : ((10 * l.count d : ℕ) : ℝ) = (l.length : ℝ) := by push_cast; linarith
     exact_mod_cast this
-  have hsum : l.sum = ∑ d ∈ Finset.range 10, d * l.count d :=
+  have hsum : l.sum = ∑ d ∈ range 10, d * l.count d :=
     sum_eq_count_sum l (fun x hx => Nat.digits_lt_base (by norm_num) hx)
   have h10 : 10 * l.sum = 45 * l.length := by
-    rw [hsum, Finset.mul_sum]
-    simp only [Finset.sum_range_succ, Finset.sum_range_zero]
+    rw [hsum, mul_sum]
+    simp only [Finset.sum_range_succ, sum_range_zero]
     have := hcount 0 (by norm_num)
     have := hcount 1 (by norm_num)
     have := hcount 2 (by norm_num)

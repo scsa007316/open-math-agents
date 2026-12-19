@@ -1,4 +1,6 @@
 import OMAStatements.S_oeis_a230961
+open Nat (cast_ne_zero factorial factorial_ne_zero factorial_succ succ_ne_zero)
+open Finset (range sum_congr)
 open PowerSeries
 namespace OMA.P_oeis_a230961
 
@@ -13,13 +15,13 @@ private def f01Coeff (k : ℕ) : ℕ → ℚ
 
 /-- Even power series `F01 k = ∑_{n ≥ 0} f01Coeff k n * X^(2n)`. -/
 private noncomputable def F01 (k : ℕ) : PowerSeries ℚ :=
-  PowerSeries.mk fun m => if m % 2 = 0 then f01Coeff k (m / 2) else 0
+  mk fun m => if m % 2 = 0 then f01Coeff k (m / 2) else 0
 
 private lemma F01_coeff0 (k : ℕ) : coeff 0 (F01 k) = 1 := by
   simp [F01, f01Coeff]
 
 private lemma F01_isUnit (k : ℕ) : IsUnit (F01 k) := by
-  rw [PowerSeries.isUnit_iff_constantCoeff, ← PowerSeries.coeff_zero_eq_constantCoeff, F01_coeff0]
+  rw [isUnit_iff_constantCoeff, ← coeff_zero_eq_constantCoeff, F01_coeff0]
   exact isUnit_one
 
 private noncomputable def invF01 (k : ℕ) : PowerSeries ℚ :=
@@ -38,7 +40,7 @@ private lemma invF01_coeff0 (k : ℕ) : coeff 0 (invF01 k) = 1 := by
 
 private lemma odd_lin_ne_zero (a : ℤ) (h : a % 2 ≠ 0) : (a : ℚ) ≠ 0 := by
   intro hq
-  have hz : a = 0 := by exact_mod_cast hq
+  have hz : a = 0 := mod_cast hq
   omega
 
 private lemma f01_den_ne (k n : ℕ) : (4 * (k : ℚ) + 2 * (n : ℚ) - 1) ≠ 0 := by
@@ -93,7 +95,7 @@ private lemma f01Coeff_contiguous (k n : ℕ) :
   | succ m =>
       cases m with
       | zero =>
-          simp only [Nat.succ_ne_zero, if_false, Nat.add_sub_cancel, show (1 : ℕ) < 2 by omega, if_true]
+          simp only [succ_ne_zero, if_false, Nat.add_sub_cancel, show (1 : ℕ) < 2 by omega, if_true]
           simp only [f01Coeff]
           have hd0 : (4 * (k : ℚ) + 2 * ((0 : ℕ) : ℚ) - 1) ≠ 0 := f01_den_ne k 0
           have hd1 : (4 * ((k + 1 : ℕ) : ℚ) + 2 * ((0 : ℕ) : ℚ) - 1) ≠ 0 := f01_den_ne (k + 1) 0
@@ -101,7 +103,7 @@ private lemma f01Coeff_contiguous (k n : ℕ) :
           field_simp [hd0, hd1]
           ring
       | succ m =>
-          simp only [Nat.succ_ne_zero, if_false, Nat.add_sub_cancel,
+          simp only [succ_ne_zero, if_false, Nat.add_sub_cancel,
             show ¬ (m + 2 < 2) by omega]
           rw [show m + 2 - 2 = m from by omega]
           have hs0 := f01Coeff_shift2 k m
@@ -158,7 +160,7 @@ private lemma F01_contiguous (k : ℕ) :
         (C (32 * (k : ℚ) ^ 2 + 16 * (k : ℚ) - 6) - X ^ 2)) *
         (C (c0 (k + 1)) * F01 (k + 1)) -
       C ((4 * (k : ℚ) - 1) * (4 * (k : ℚ) + 7)) * X ^ 4 * F01 (k + 2) := by
-  apply PowerSeries.ext; intro m
+  apply ext; intro m
   have hR_rew :
       (C (2 * (4 * (k : ℚ) + 1)) *
         (C (32 * (k : ℚ) ^ 2 + 16 * (k : ℚ) - 6) - X ^ 2)) *
@@ -175,7 +177,7 @@ private lemma F01_contiguous (k : ℕ) :
         C (2 * (4 * (k : ℚ) + 1)) * C (c0 (k + 1)) := map_mul _ _ _
     rw [hmul1, hmul2]; ring
   rw [hR_rew, map_sub, map_sub]
-  simp only [mul_assoc, PowerSeries.coeff_C_mul, PowerSeries.coeff_X_pow_mul']
+  simp only [mul_assoc, coeff_C_mul, coeff_X_pow_mul']
   by_cases hm : m % 2 = 0
   · obtain ⟨n, rfl⟩ : ∃ n, m = 2 * n := ⟨m / 2, by omega⟩
     have he0 : (2 * n) % 2 = 0 := by omega
@@ -229,8 +231,8 @@ private noncomputable def Q_sol (k : ℕ) : PowerSeries ℚ :=
   C (c0 k) * F01 k * invF01 (k + 1)
 
 private lemma Q_sol_coeff0 (k : ℕ) : coeff 0 (Q_sol k) = c0 k := by
-  rw [Q_sol, PowerSeries.coeff_zero_eq_constantCoeff, map_mul, map_mul,
-      PowerSeries.constantCoeff_C, ← PowerSeries.coeff_zero_eq_constantCoeff,
+  rw [Q_sol, coeff_zero_eq_constantCoeff, map_mul, map_mul,
+      constantCoeff_C, ← coeff_zero_eq_constantCoeff,
       F01_coeff0, invF01_coeff0]
   ring
 
@@ -299,7 +301,7 @@ private lemma cf_unique {Q1 Q2 : ℕ → PowerSeries ℚ}
                     rw [hc]; ring
           have hc1 := congrArg (coeff (n + 1)) (hdiff Q1 h1)
           have hc2 := congrArg (coeff (n + 1)) (hdiff Q2 h2)
-          rw [map_sub, map_neg, mul_assoc, PowerSeries.coeff_C_mul, PowerSeries.coeff_X_pow_mul'] at hc1 hc2
+          rw [map_sub, map_neg, mul_assoc, coeff_C_mul, coeff_X_pow_mul'] at hc1 hc2
           have hrhs :
               -(2 * (4 * (k : ℚ) + 1) *
                   if 2 ≤ n + 1 then coeff (n + 1 - 2) (Q1 (k + 1)) else 0) -
@@ -319,7 +321,7 @@ private lemma cf_unique {Q1 Q2 : ℕ → PowerSeries ℚ}
           have hsplit : ∀ Q : ℕ → PowerSeries ℚ, IsCF230961 Q →
               coeff (n + 1) ((Q k - C (c0 k)) * Q (k + 1)) =
                 coeff (n + 1) (Q k) * c0 (k + 1) +
-                ∑ i ∈ Finset.range n,
+                ∑ i ∈ range n,
                   coeff (i + 1) (Q k) * coeff (n - i) (Q (k + 1)) := by
             intro Q hQ
             rw [PowerSeries.coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ
@@ -327,45 +329,45 @@ private lemma cf_unique {Q1 Q2 : ℕ → PowerSeries ℚ}
                     coeff j (Q (k + 1))) (n + 1),
                 Finset.sum_range_succ, Finset.sum_range_succ', Nat.sub_self]
             have h0 : coeff 0 (Q k - C (c0 k)) = 0 := by
-              rw [map_sub, (hQ k).1, PowerSeries.coeff_zero_C, c0_eq, sub_self]
+              rw [map_sub, (hQ k).1, coeff_zero_C, c0_eq, sub_self]
             have hlast : coeff (n + 1) (Q k - C (c0 k)) *
                 coeff 0 (Q (k + 1)) = coeff (n + 1) (Q k) * c0 (k + 1) := by
-              rw [map_sub, PowerSeries.coeff_C, if_neg (Nat.succ_ne_zero n), sub_zero,
+              rw [map_sub, coeff_C, if_neg (succ_ne_zero n), sub_zero,
                   (hQ (k + 1)).1, ← c0_eq]
             rw [h0, zero_mul, add_zero, hlast, add_comm]
             congr 1
-            apply Finset.sum_congr rfl; intro i _
-            rw [map_sub, PowerSeries.coeff_C, if_neg (Nat.succ_ne_zero i), sub_zero]
+            apply sum_congr rfl; intro i _
+            rw [map_sub, coeff_C, if_neg (succ_ne_zero i), sub_zero]
             have hsub : n + 1 - (i + 1) = n - i := by omega
             rw [hsub]
           rw [hsplit Q1 h1, hsplit Q2 h2] at hlhs
           have hsum_eq :
-              ∑ i ∈ Finset.range n,
+              ∑ i ∈ range n,
                 coeff (i + 1) (Q1 k) * coeff (n - i) (Q1 (k + 1)) =
-              ∑ i ∈ Finset.range n,
+              ∑ i ∈ range n,
                 coeff (i + 1) (Q2 k) * coeff (n - i) (Q2 (k + 1)) := by
-            apply Finset.sum_congr rfl; intro i hi
+            apply sum_congr rfl; intro i hi
             have hi' : i < n := Finset.mem_range.mp hi
             rw [ih (i + 1) (by omega) k, ih (n - i) (by omega) (k + 1)]
           rw [hsum_eq] at hlhs
           exact mul_right_cancel₀ (c0_ne_zero (k + 1)) (add_right_cancel hlhs)
 
 /-- `cos(X/2)` and `sin(X/2)` as formal power series. -/
-private noncomputable def cosHalf : PowerSeries ℚ := PowerSeries.rescale ((1 : ℚ) / 2) cosPS
-private noncomputable def sinHalf : PowerSeries ℚ := PowerSeries.rescale ((1 : ℚ) / 2) sinPS
+private noncomputable def cosHalf : PowerSeries ℚ := rescale ((1 : ℚ) / 2) cosPS
+private noncomputable def sinHalf : PowerSeries ℚ := rescale ((1 : ℚ) / 2) sinPS
 
 /-- `X * F01 1 = 2 * sin(X/2)`. -/
 private lemma X_mul_F01_one : X * F01 1 = C 2 * sinHalf := by
-  have hf1 : ∀ n, f01Coeff 1 n = ((-1 : ℚ) ^ n) / (4 ^ n * ((Nat.factorial (2 * n + 1) : ℕ) : ℚ)) := by
+  have hf1 : ∀ n, f01Coeff 1 n = ((-1 : ℚ) ^ n) / (4 ^ n * ((factorial (2 * n + 1) : ℕ) : ℚ)) := by
     intro n
     induction n with
     | zero => simp [f01Coeff]
     | succ n ih =>
         simp only [f01Coeff, ih]
-        have hfac : Nat.factorial (2 * (n + 1) + 1) = (2 * n + 3) * (2 * n + 2) * Nat.factorial (2 * n + 1) := by
-          rw [show 2 * (n + 1) + 1 = (2 * n + 2) + 1 by omega, Nat.factorial_succ, Nat.factorial_succ]; ring
-        have hf0 : ((Nat.factorial (2 * n + 1) : ℕ) : ℚ) ≠ 0 :=
-          Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero _)
+        have hfac : factorial (2 * (n + 1) + 1) = (2 * n + 3) * (2 * n + 2) * factorial (2 * n + 1) := by
+          rw [show 2 * (n + 1) + 1 = (2 * n + 2) + 1 by omega, factorial_succ, factorial_succ]; ring
+        have hf0 : ((factorial (2 * n + 1) : ℕ) : ℚ) ≠ 0 :=
+          cast_ne_zero.mpr (factorial_ne_zero _)
         have hn1 : ((n + 1 : ℕ) : ℚ) ≠ 0 := by positivity
         have hd : (2 * (n : ℚ) + 3) ≠ 0 := by positivity
         have hnorm : (4 * ((1 : ℕ) : ℚ) + 2 * (n : ℚ) - 1) = 2 * (n : ℚ) + 3 := by push_cast; ring
@@ -373,26 +375,26 @@ private lemma X_mul_F01_one : X * F01 1 = C 2 * sinHalf := by
         push_cast
         field_simp [hf0, hn1, hd]
         ring
-  apply PowerSeries.ext; intro m
+  apply ext; intro m
   cases m with
   | zero =>
-      rw [PowerSeries.coeff_zero_X_mul, PowerSeries.coeff_C_mul]
+      rw [coeff_zero_X_mul, coeff_C_mul]
       simp [sinHalf, sinPS]
   | succ m =>
-      rw [PowerSeries.coeff_succ_X_mul, PowerSeries.coeff_C_mul, sinHalf, PowerSeries.coeff_rescale]
+      rw [coeff_succ_X_mul, coeff_C_mul, sinHalf, coeff_rescale]
       by_cases hm : m % 2 = 0
       · obtain ⟨n, rfl⟩ : ∃ n, m = 2 * n := ⟨m / 2, by omega⟩
         have he0 : (2 * n) % 2 = 0 := by omega
         have ho1 : (2 * n + 1) % 2 = 1 := by omega
         have hd0 : (2 * n) / 2 = n := by omega
         have hd1 : (2 * n + 1) / 2 = n := by omega
-        simp only [F01, sinPS, PowerSeries.coeff_mk, he0, ho1, if_true, hd0, hd1, hf1]
+        simp only [F01, sinPS, coeff_mk, he0, ho1, if_true, hd0, hd1, hf1]
         have hpow : ((1 : ℚ) / 2) ^ (2 * n + 1) = 1 / (2 * 4 ^ n) := by
           rw [pow_succ, one_div_pow, show (2 : ℚ) ^ (2 * n) = 4 ^ n by rw [pow_mul]; norm_num]
           ring
         rw [hpow]
-        have hf0 : ((Nat.factorial (2 * n + 1) : ℕ) : ℚ) ≠ 0 :=
-          Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero _)
+        have hf0 : ((factorial (2 * n + 1) : ℕ) : ℚ) ≠ 0 :=
+          cast_ne_zero.mpr (factorial_ne_zero _)
         have h4 : (4 : ℚ) ^ n ≠ 0 := by positivity
         field_simp [hf0, h4]
       · have ho1 : (m + 1) % 2 = 0 := by omega
@@ -401,16 +403,16 @@ private lemma X_mul_F01_one : X * F01 1 = C 2 * sinHalf := by
 /-- `F01 0 = cos(X/2) + (X/2) * sin(X/2)`. -/
 private lemma F01_zero_eq : F01 0 = cosHalf + C ((1 : ℚ) / 2) * X * sinHalf := by
   have hf0 : ∀ n, f01Coeff 0 n =
-      ((-1 : ℚ) ^ n) * (1 - 2 * (n : ℚ)) / (4 ^ n * ((Nat.factorial (2 * n) : ℕ) : ℚ)) := by
+      ((-1 : ℚ) ^ n) * (1 - 2 * (n : ℚ)) / (4 ^ n * ((factorial (2 * n) : ℕ) : ℚ)) := by
     intro n
     induction n with
     | zero => simp [f01Coeff]
     | succ n ih =>
         simp only [f01Coeff, ih]
-        have hfac : Nat.factorial (2 * (n + 1)) = (2 * n + 2) * (2 * n + 1) * Nat.factorial (2 * n) := by
-          rw [show 2 * (n + 1) = (2 * n + 1) + 1 by omega, Nat.factorial_succ, Nat.factorial_succ]; ring
-        have hfn : ((Nat.factorial (2 * n) : ℕ) : ℚ) ≠ 0 :=
-          Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero _)
+        have hfac : factorial (2 * (n + 1)) = (2 * n + 2) * (2 * n + 1) * factorial (2 * n) := by
+          rw [show 2 * (n + 1) = (2 * n + 1) + 1 by omega, factorial_succ, factorial_succ]; ring
+        have hfn : ((factorial (2 * n) : ℕ) : ℚ) ≠ 0 :=
+          cast_ne_zero.mpr (factorial_ne_zero _)
         have hn1 : ((n + 1 : ℕ) : ℚ) ≠ 0 := by positivity
         have hd : (2 * (n : ℚ) - 1) ≠ 0 := by
           intro hc; exact f01_den_ne 0 n (by push_cast; linarith)
@@ -419,23 +421,23 @@ private lemma F01_zero_eq : F01 0 = cosHalf + C ((1 : ℚ) / 2) * X * sinHalf :=
         push_cast
         field_simp [hfn, hn1, hd]
         ring
-  apply PowerSeries.ext; intro m
-  rw [map_add, mul_assoc, PowerSeries.coeff_C_mul]
+  apply ext; intro m
+  rw [map_add, mul_assoc, coeff_C_mul]
   by_cases hm : m % 2 = 0
   · obtain ⟨n, rfl⟩ : ∃ n, m = 2 * n := ⟨m / 2, by omega⟩
     cases n with
     | zero =>
-        simp [F01, f01Coeff, cosHalf, cosPS, PowerSeries.coeff_zero_X_mul]
+        simp [F01, f01Coeff, cosHalf, cosPS, coeff_zero_X_mul]
     | succ n =>
-        rw [show 2 * (n + 1) = (2 * n + 1) + 1 by omega, PowerSeries.coeff_succ_X_mul,
-            cosHalf, sinHalf, PowerSeries.coeff_rescale, PowerSeries.coeff_rescale]
+        rw [show 2 * (n + 1) = (2 * n + 1) + 1 by omega, coeff_succ_X_mul,
+            cosHalf, sinHalf, coeff_rescale, coeff_rescale]
         have he0 : ((2 * n + 1) + 1) % 2 = 0 := by omega
         have hd0 : ((2 * n + 1) + 1) / 2 = n + 1 := by omega
         have ho1 : (2 * n + 1) % 2 = 1 := by omega
         have hd1 : (2 * n + 1) / 2 = n := by omega
-        simp only [F01, cosPS, sinPS, PowerSeries.coeff_mk, he0, ho1, if_true, hd0, hd1, hf0]
-        have hfac : Nat.factorial (2 * (n + 1)) = (2 * n + 2) * Nat.factorial (2 * n + 1) := by
-          rw [show 2 * (n + 1) = (2 * n + 1) + 1 by omega, Nat.factorial_succ]
+        simp only [F01, cosPS, sinPS, coeff_mk, he0, ho1, if_true, hd0, hd1, hf0]
+        have hfac : factorial (2 * (n + 1)) = (2 * n + 2) * factorial (2 * n + 1) := by
+          rw [show 2 * (n + 1) = (2 * n + 1) + 1 by omega, factorial_succ]
         have hpow2 : ((1 : ℚ) / 2) ^ (2 * n + 1 + 1) = 1 / (4 * 4 ^ n) := by
           rw [show 2 * n + 1 + 1 = 2 * (n + 1) by omega, one_div_pow,
               show (2 : ℚ) ^ (2 * (n + 1)) = 4 ^ (n + 1) by rw [pow_mul]; norm_num, pow_succ]
@@ -443,8 +445,8 @@ private lemma F01_zero_eq : F01 0 = cosHalf + C ((1 : ℚ) / 2) * X * sinHalf :=
         have hpow1 : ((1 : ℚ) / 2) ^ (2 * n + 1) = 1 / (2 * 4 ^ n) := by
           rw [pow_succ, one_div_pow, show (2 : ℚ) ^ (2 * n) = 4 ^ n by rw [pow_mul]; norm_num]
           ring
-        have hfn : ((Nat.factorial (2 * n + 1) : ℕ) : ℚ) ≠ 0 :=
-          Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero _)
+        have hfn : ((factorial (2 * n + 1) : ℕ) : ℚ) ≠ 0 :=
+          cast_ne_zero.mpr (factorial_ne_zero _)
         have h4 : (4 : ℚ) ^ n ≠ 0 := by positivity
         rw [hpow2, hpow1, show (2 * n + 1 + 1) = 2 * (n + 1) by omega, hfac, pow_succ, pow_succ]
         push_cast
@@ -458,54 +460,54 @@ private lemma F01_zero_eq : F01 0 = cosHalf + C ((1 : ℚ) / 2) * X * sinHalf :=
         have hme : m % 2 = 0 := by omega
         have hS0 : coeff m sinHalf = 0 := by
           simp [sinHalf, sinPS, show m % 2 ≠ 1 by omega]
-        rw [hF0, hC0, PowerSeries.coeff_succ_X_mul, hS0]; ring
+        rw [hF0, hC0, coeff_succ_X_mul, hS0]; ring
 
 /-- Double-angle identities for `cosPS` and `sinPS`:
 `cosHalf^2 + sinHalf^2 = 1`, `cosHalf^2 - sinHalf^2 = cosPS`, `2 * sinHalf * cosHalf = sinPS`. -/
-private lemma deriv_cosPS : PowerSeries.derivative ℚ cosPS = -sinPS := by
-  apply PowerSeries.ext; intro n
-  rw [PowerSeries.coeff_derivative, map_neg]
-  simp only [cosPS, sinPS, PowerSeries.coeff_mk]
+private lemma deriv_cosPS : derivative ℚ cosPS = -sinPS := by
+  apply ext; intro n
+  rw [coeff_derivative, map_neg]
+  simp only [cosPS, sinPS, coeff_mk]
   by_cases h : n % 2 = 1
   · have h1 : (n + 1) % 2 = 0 := by omega
     have hd : (n + 1) / 2 = n / 2 + 1 := by omega
-    simp only [h, h1, if_true, hd, pow_succ, Nat.factorial_succ]
+    simp only [h, h1, if_true, hd, pow_succ, factorial_succ]
     have hn1 : ((n : ℚ) + 1) ≠ 0 := by positivity
-    have hfn : ((Nat.factorial n : ℕ) : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero n)
+    have hfn : ((factorial n : ℕ) : ℚ) ≠ 0 := cast_ne_zero.mpr (factorial_ne_zero n)
     push_cast; field_simp [hn1, hfn]
   · have h1 : (n + 1) % 2 ≠ 0 := by omega
     simp [h, h1]
 
-private lemma deriv_sinPS : PowerSeries.derivative ℚ sinPS = cosPS := by
-  apply PowerSeries.ext; intro n
-  rw [PowerSeries.coeff_derivative]
-  simp only [cosPS, sinPS, PowerSeries.coeff_mk]
+private lemma deriv_sinPS : derivative ℚ sinPS = cosPS := by
+  apply ext; intro n
+  rw [coeff_derivative]
+  simp only [cosPS, sinPS, coeff_mk]
   by_cases h : n % 2 = 0
   · have h1 : (n + 1) % 2 = 1 := by omega
     have hd : (n + 1) / 2 = n / 2 := by omega
-    simp only [h, h1, if_true, hd, Nat.factorial_succ]
+    simp only [h, h1, if_true, hd, factorial_succ]
     have hn1 : ((n : ℚ) + 1) ≠ 0 := by positivity
-    have hfn : ((Nat.factorial n : ℕ) : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero n)
+    have hfn : ((factorial n : ℕ) : ℚ) ≠ 0 := cast_ne_zero.mpr (factorial_ne_zero n)
     push_cast; field_simp [hn1, hfn]
   · have h1 : (n + 1) % 2 ≠ 1 := by omega
     simp [h, h1]
 
 private lemma deriv_rescale (a : ℚ) (f : PowerSeries ℚ) :
-    PowerSeries.derivative ℚ (PowerSeries.rescale a f) =
-      C a * PowerSeries.rescale a (PowerSeries.derivative ℚ f) := by
-  apply PowerSeries.ext; intro n
-  rw [PowerSeries.coeff_derivative, PowerSeries.coeff_C_mul, PowerSeries.coeff_rescale,
-      PowerSeries.coeff_rescale, PowerSeries.coeff_derivative, pow_succ]
+    derivative ℚ (rescale a f) =
+      C a * rescale a (derivative ℚ f) := by
+  apply ext; intro n
+  rw [coeff_derivative, coeff_C_mul, coeff_rescale,
+      coeff_rescale, coeff_derivative, pow_succ]
   ring
 
 private lemma eq_of_deriv_zero {f : PowerSeries ℚ}
-    (h0 : coeff 0 f = 0) (hd : PowerSeries.derivative ℚ f = 0) : f = 0 := by
-  apply PowerSeries.ext; intro n
+    (h0 : coeff 0 f = 0) (hd : derivative ℚ f = 0) : f = 0 := by
+  apply ext; intro n
   cases n with
   | zero => rw [h0, map_zero]
   | succ n =>
       have hc := congrArg (coeff n) hd
-      rw [PowerSeries.coeff_derivative, map_zero] at hc
+      rw [coeff_derivative, map_zero] at hc
       have hn1 : ((n : ℚ) + 1) ≠ 0 := by positivity
       rw [(mul_eq_zero.mp hc).resolve_right hn1, map_zero]
 
@@ -513,24 +515,24 @@ private lemma double_angle_identities :
     cosHalf ^ 2 + sinHalf ^ 2 = 1 ∧
     cosHalf ^ 2 - sinHalf ^ 2 = cosPS ∧
     C 2 * sinHalf * cosHalf = sinPS := by
-  have hdC : PowerSeries.derivative ℚ cosHalf = -(C ((1 : ℚ) / 2) * sinHalf) := by
+  have hdC : derivative ℚ cosHalf = -(C ((1 : ℚ) / 2) * sinHalf) := by
     rw [cosHalf, deriv_rescale, deriv_cosPS, map_neg, mul_neg]; rfl
-  have hdS : PowerSeries.derivative ℚ sinHalf = C ((1 : ℚ) / 2) * cosHalf := by
+  have hdS : derivative ℚ sinHalf = C ((1 : ℚ) / 2) * cosHalf := by
     rw [sinHalf, deriv_rescale, deriv_sinPS]; rfl
-  have hch0 : PowerSeries.constantCoeff cosHalf = 1 := by
-    rw [← PowerSeries.coeff_zero_eq_constantCoeff, cosHalf, PowerSeries.coeff_rescale]
+  have hch0 : constantCoeff cosHalf = 1 := by
+    rw [← coeff_zero_eq_constantCoeff, cosHalf, coeff_rescale]
     simp [cosPS]
-  have hsh0 : PowerSeries.constantCoeff sinHalf = 0 := by
-    rw [← PowerSeries.coeff_zero_eq_constantCoeff, sinHalf, PowerSeries.coeff_rescale]
+  have hsh0 : constantCoeff sinHalf = 0 := by
+    rw [← coeff_zero_eq_constantCoeff, sinHalf, coeff_rescale]
     simp [sinPS]
-  have hc0 : PowerSeries.constantCoeff cosPS = 1 := by
-    rw [← PowerSeries.coeff_zero_eq_constantCoeff]; simp [cosPS]
-  have hs0 : PowerSeries.constantCoeff sinPS = 0 := by
-    rw [← PowerSeries.coeff_zero_eq_constantCoeff]; simp [sinPS]
+  have hc0 : constantCoeff cosPS = 1 := by
+    rw [← coeff_zero_eq_constantCoeff]; simp [cosPS]
+  have hs0 : constantCoeff sinPS = 0 := by
+    rw [← coeff_zero_eq_constantCoeff]; simp [sinPS]
   have h1 : cosHalf ^ 2 + sinHalf ^ 2 = 1 := by
     apply sub_eq_zero.mp
     apply eq_of_deriv_zero
-    · rw [PowerSeries.coeff_zero_eq_constantCoeff, map_sub, map_add, map_pow, map_pow, map_one, hch0, hsh0]
+    · rw [coeff_zero_eq_constantCoeff, map_sub, map_add, map_pow, map_pow, map_one, hch0, hsh0]
       norm_num
     · rw [map_sub, Derivation.map_one_eq_zero, sub_zero, map_add,
           Derivation.leibniz_pow, Derivation.leibniz_pow, hdC, hdS]
@@ -539,7 +541,7 @@ private lemma double_angle_identities :
   -- D1' = -D2 and D2' = D1 with D1(0) = D2(0) = 0, so D1 = 0 and D2 = 0!
   let D1 : PowerSeries ℚ := cosHalf ^ 2 - sinHalf ^ 2 - cosPS
   let D2 : PowerSeries ℚ := C 2 * sinHalf * cosHalf - sinPS
-  have hdD1 : PowerSeries.derivative ℚ D1 = -D2 := by
+  have hdD1 : derivative ℚ D1 = -D2 := by
     dsimp only [D1, D2]
     rw [map_sub, map_sub, Derivation.leibniz_pow, Derivation.leibniz_pow, hdC, hdS, deriv_cosPS]
     simp only [Nat.cast_ofNat, smul_eq_mul, nsmul_eq_mul]
@@ -552,9 +554,9 @@ private lemma double_angle_identities :
             2 * (sinHalf * (C (1 / 2) * cosHalf)) - -sinPS
         = -((2 * C (1 / 2)) * (2 * sinHalf * cosHalf)) + sinPS := by ring
       _ = -(C 2 * sinHalf * cosHalf - sinPS) := by rw [h2, one_mul, hC2]; ring
-  have hdD2 : PowerSeries.derivative ℚ D2 = D1 := by
+  have hdD2 : derivative ℚ D2 = D1 := by
     dsimp only [D1, D2]
-    rw [map_sub, Derivation.leibniz, Derivation.leibniz, PowerSeries.derivative_C, hdS, hdC, deriv_sinPS]
+    rw [map_sub, Derivation.leibniz, Derivation.leibniz, derivative_C, hdS, hdC, deriv_sinPS]
     simp only [smul_eq_mul, mul_zero, add_zero]
     have h2 : C (2 : ℚ) * C ((1 : ℚ) / 2) = 1 := by
       rw [← map_mul]; norm_num
@@ -568,22 +570,22 @@ private lemma double_angle_identities :
     | zero =>
         constructor
         · dsimp only [D1]
-          rw [PowerSeries.coeff_zero_eq_constantCoeff, map_sub, map_sub, map_pow, map_pow,
+          rw [coeff_zero_eq_constantCoeff, map_sub, map_sub, map_pow, map_pow,
               hch0, hsh0, hc0]
           norm_num
         · dsimp only [D2]
-          rw [PowerSeries.coeff_zero_eq_constantCoeff, map_sub, map_mul, map_mul,
-              PowerSeries.constantCoeff_C, hsh0, hch0, hs0]
+          rw [coeff_zero_eq_constantCoeff, map_sub, map_mul, map_mul,
+              constantCoeff_C, hsh0, hch0, hs0]
           norm_num
     | succ n ih =>
         have h1' := congrArg (coeff n) hdD1
         have h2' := congrArg (coeff n) hdD2
-        rw [PowerSeries.coeff_derivative, map_neg, ih.2, neg_zero] at h1'
-        rw [PowerSeries.coeff_derivative, ih.1] at h2'
+        rw [coeff_derivative, map_neg, ih.2, neg_zero] at h1'
+        rw [coeff_derivative, ih.1] at h2'
         have hn1 : ((n : ℚ) + 1) ≠ 0 := by positivity
         exact ⟨(mul_eq_zero.mp h1').resolve_right hn1, (mul_eq_zero.mp h2').resolve_right hn1⟩
-  exact ⟨h1, sub_eq_zero.mp (PowerSeries.ext fun n => (hD_zero n).1),
-    sub_eq_zero.mp (PowerSeries.ext fun n => (hD_zero n).2)⟩
+  exact ⟨h1, sub_eq_zero.mp (ext fun n => (hD_zero n).1),
+    sub_eq_zero.mp (ext fun n => (hD_zero n).2)⟩
 
 /-- Core algebraic identity:
 `cosPS * (Q_sol 0 + 6*X + 3*X^2 - 12*X) = (1 + sinPS) * (Q_sol 0 + 6*X + 3*X^2)`. -/
@@ -674,21 +676,20 @@ private lemma cosPS_mul_Q0_eq :
       _ = (X * F01 1 * W) * invF01 1 := by ring
       _ = 0 := h
   apply sub_eq_zero.mp
-  apply PowerSeries.ext; intro n
+  apply ext; intro n
   have hc := congrArg (coeff (n + 1)) hmul_X'
-  rw [PowerSeries.coeff_succ_X_mul, map_zero] at hc
-  exact hc
+  rwa [coeff_succ_X_mul, map_zero] at hc
 
 end OMA.P_oeis_a230961
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a230961.main := by
   intro Q E hQ hE
   have hQ0 : Q 0 = OMA.P_oeis_a230961.Q_sol 0 := by
-    apply PowerSeries.ext; intro n
+    apply ext; intro n
     exact OMA.P_oeis_a230961.cf_unique hQ OMA.P_oeis_a230961.Q_sol_isCF n 0
   rw [hQ0]
   have hcos_unit : IsUnit OMA.S_oeis_a230961.cosPS := by
-    rw [PowerSeries.isUnit_iff_constantCoeff, ← PowerSeries.coeff_zero_eq_constantCoeff]
+    rw [isUnit_iff_constantCoeff, ← coeff_zero_eq_constantCoeff]
     simp [OMA.S_oeis_a230961.cosPS]
   have hmul : OMA.S_oeis_a230961.cosPS *
       ((1 - X) ^ 2 *

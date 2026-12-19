@@ -16,7 +16,7 @@ theorem C9796 : ∀ n : ℕ, 9796 ≤ n → n ≤ 10295 → n.Prime →
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
-  · exact ⟨9767, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨9767, by norm_num⟩
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
@@ -24,13 +24,13 @@ theorem C9796 : ∀ n : ℕ, 9796 ≤ n → n ≤ 10295 → n.Prime →
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
-  · exact ⟨9739, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨9739, by norm_num⟩
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
-  · exact ⟨9733, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨9733, by norm_num⟩
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
@@ -42,17 +42,17 @@ theorem C9796 : ∀ n : ℕ, 9796 ≤ n → n ≤ 10295 → n.Prime →
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
-  · exact ⟨9787, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨9787, by norm_num⟩
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
-  · exact ⟨9743, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨9743, by norm_num⟩
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
-  · exact ⟨9791, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨9791, by norm_num⟩
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
@@ -64,15 +64,15 @@ theorem C9796 : ∀ n : ℕ, 9796 ≤ n → n ≤ 10295 → n.Prime →
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
-  · exact ⟨9623, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨9623, by norm_num⟩
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
-  · exact ⟨9791, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨9791, by norm_num⟩
   · exact absurd x0 (by norm_num)
-  · exact ⟨9817, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨9817, by norm_num⟩
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
@@ -84,7 +84,7 @@ theorem C9796 : ∀ n : ℕ, 9796 ≤ n → n ≤ 10295 → n.Prime →
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
-  · exact ⟨9859, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨9859, by norm_num⟩
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
@@ -96,11 +96,11 @@ theorem C9796 : ∀ n : ℕ, 9796 ≤ n → n ≤ 10295 → n.Prime →
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
-  · exact ⟨9859, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨9859, by norm_num⟩
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
-  · exact ⟨9851, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨9851, by norm_num⟩
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
@@ -114,13 +114,13 @@ theorem C9796 : ∀ n : ℕ, 9796 ≤ n → n ≤ 10295 → n.Prime →
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
-  · exact ⟨9871, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨9871, by norm_num⟩
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
-  · exact ⟨9883, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨9883, by norm_num⟩
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
@@ -136,15 +136,15 @@ theorem C9796 : ∀ n : ℕ, 9796 ≤ n → n ≤ 10295 → n.Prime →
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
-  · exact ⟨9839, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨9839, by norm_num⟩
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
-  · exact ⟨9851, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨9851, by norm_num⟩
   · exact absurd x0 (by norm_num)
-  · exact ⟨9769, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨9769, by norm_num⟩
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
@@ -154,7 +154,7 @@ theorem C9796 : ∀ n : ℕ, 9796 ≤ n → n ≤ 10295 → n.Prime →
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
-  · exact ⟨9803, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨9803, by norm_num⟩
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
@@ -162,7 +162,7 @@ theorem C9796 : ∀ n : ℕ, 9796 ≤ n → n ≤ 10295 → n.Prime →
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
-  · exact ⟨9931, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨9931, by norm_num⟩
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
@@ -180,13 +180,13 @@ theorem C9796 : ∀ n : ℕ, 9796 ≤ n → n ≤ 10295 → n.Prime →
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
-  · exact ⟨9661, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨9661, by norm_num⟩
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
-  · exact ⟨9907, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨9907, by norm_num⟩
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
@@ -220,9 +220,9 @@ theorem C9796 : ∀ n : ℕ, 9796 ≤ n → n ≤ 10295 → n.Prime →
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
-  · exact ⟨9923, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨9923, by norm_num⟩
   · exact absurd x0 (by norm_num)
-  · exact ⟨9949, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨9949, by norm_num⟩
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
@@ -250,9 +250,9 @@ theorem C9796 : ∀ n : ℕ, 9796 ≤ n → n ≤ 10295 → n.Prime →
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
-  · exact ⟨10007, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨10007, by norm_num⟩
   · exact absurd x0 (by norm_num)
-  · exact ⟨10009, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨10009, by norm_num⟩
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
@@ -274,15 +274,15 @@ theorem C9796 : ∀ n : ℕ, 9796 ≤ n → n ≤ 10295 → n.Prime →
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
-  · exact ⟨9941, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨9941, by norm_num⟩
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
-  · exact ⟨9941, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨9941, by norm_num⟩
   · exact absurd x0 (by norm_num)
-  · exact ⟨10039, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨10039, by norm_num⟩
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
@@ -292,7 +292,7 @@ theorem C9796 : ∀ n : ℕ, 9796 ≤ n → n ≤ 10295 → n.Prime →
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
-  · exact ⟨10067, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨10067, by norm_num⟩
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
@@ -304,19 +304,19 @@ theorem C9796 : ∀ n : ℕ, 9796 ≤ n → n ≤ 10295 → n.Prime →
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
-  · exact ⟨10079, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨10079, by norm_num⟩
   · exact absurd x0 (by norm_num)
-  · exact ⟨10009, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨10009, by norm_num⟩
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
-  · exact ⟨10039, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨10039, by norm_num⟩
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
-  · exact ⟨10067, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨10067, by norm_num⟩
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
@@ -324,7 +324,7 @@ theorem C9796 : ∀ n : ℕ, 9796 ≤ n → n ≤ 10295 → n.Prime →
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
-  · exact ⟨9949, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨9949, by norm_num⟩
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
@@ -346,15 +346,15 @@ theorem C9796 : ∀ n : ℕ, 9796 ≤ n → n ≤ 10295 → n.Prime →
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
-  · exact ⟨10103, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨10103, by norm_num⟩
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
-  · exact ⟨10067, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨10067, by norm_num⟩
   · exact absurd x0 (by norm_num)
-  · exact ⟨10039, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨10039, by norm_num⟩
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
@@ -364,7 +364,7 @@ theorem C9796 : ∀ n : ℕ, 9796 ≤ n → n ≤ 10295 → n.Prime →
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
-  · exact ⟨10139, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨10139, by norm_num⟩
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
@@ -372,17 +372,17 @@ theorem C9796 : ∀ n : ℕ, 9796 ≤ n → n ≤ 10295 → n.Prime →
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
-  · exact ⟨10141, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨10141, by norm_num⟩
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
-  · exact ⟨10133, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨10133, by norm_num⟩
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
-  · exact ⟨10091, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨10091, by norm_num⟩
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
@@ -390,11 +390,11 @@ theorem C9796 : ∀ n : ℕ, 9796 ≤ n → n ≤ 10295 → n.Prime →
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
-  · exact ⟨10111, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨10111, by norm_num⟩
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
-  · exact ⟨10169, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨10169, by norm_num⟩
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
@@ -406,7 +406,7 @@ theorem C9796 : ∀ n : ℕ, 9796 ≤ n → n ≤ 10295 → n.Prime →
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
-  · exact ⟨10163, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨10163, by norm_num⟩
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
@@ -424,7 +424,7 @@ theorem C9796 : ∀ n : ℕ, 9796 ≤ n → n ≤ 10295 → n.Prime →
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
-  · exact ⟨10169, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨10169, by norm_num⟩
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
@@ -436,7 +436,7 @@ theorem C9796 : ∀ n : ℕ, 9796 ≤ n → n ≤ 10295 → n.Prime →
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
-  · exact ⟨10193, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨10193, by norm_num⟩
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
@@ -456,23 +456,23 @@ theorem C9796 : ∀ n : ℕ, 9796 ≤ n → n ≤ 10295 → n.Prime →
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
-  · exact ⟨10009, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨10009, by norm_num⟩
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
-  · exact ⟨10223, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨10223, by norm_num⟩
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
-  · exact ⟨10247, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨10247, by norm_num⟩
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
-  · exact ⟨10247, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨10247, by norm_num⟩
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
@@ -480,13 +480,13 @@ theorem C9796 : ∀ n : ℕ, 9796 ≤ n → n ≤ 10295 → n.Prime →
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
-  · exact ⟨10177, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨10177, by norm_num⟩
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
-  · exact ⟨10253, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨10253, by norm_num⟩
   · exact absurd x0 (by norm_num)
-  · exact ⟨10243, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨10243, by norm_num⟩
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
@@ -502,7 +502,7 @@ theorem C9796 : ∀ n : ℕ, 9796 ≤ n → n ≤ 10295 → n.Prime →
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
-  · exact ⟨10247, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨10247, by norm_num⟩
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
@@ -520,9 +520,9 @@ theorem C10296 : ∀ n : ℕ, 10296 ≤ n → n ≤ 10795 → n.Prime →
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
-  · exact ⟨10289, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨10289, by norm_num⟩
   · exact absurd x0 (by norm_num)
-  · exact ⟨10273, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨10273, by norm_num⟩
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
@@ -532,7 +532,7 @@ theorem C10296 : ∀ n : ℕ, 10296 ≤ n → n ≤ 10795 → n.Prime →
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
-  · exact ⟨10289, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨10289, by norm_num⟩
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
@@ -540,7 +540,7 @@ theorem C10296 : ∀ n : ℕ, 10296 ≤ n → n ≤ 10795 → n.Prime →
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
-  · exact ⟨10273, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨10273, by norm_num⟩
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
@@ -550,19 +550,19 @@ theorem C10296 : ∀ n : ℕ, 10296 ≤ n → n ≤ 10795 → n.Prime →
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
-  · exact ⟨10271, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨10271, by norm_num⟩
   · exact absurd x0 (by norm_num)
-  · exact ⟨10267, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨10267, by norm_num⟩
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
-  · exact ⟨10331, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨10331, by norm_num⟩
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
-  · exact ⟨10259, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨10259, by norm_num⟩
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
@@ -576,7 +576,7 @@ theorem C10296 : ∀ n : ℕ, 10296 ≤ n → n ≤ 10795 → n.Prime →
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
-  · exact ⟨9883, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨9883, by norm_num⟩
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
@@ -588,7 +588,7 @@ theorem C10296 : ∀ n : ℕ, 10296 ≤ n → n ≤ 10795 → n.Prime →
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
-  · exact ⟨10141, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨10141, by norm_num⟩
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
@@ -610,7 +610,7 @@ theorem C10296 : ∀ n : ℕ, 10296 ≤ n → n ≤ 10795 → n.Prime →
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
-  · exact ⟨10253, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨10253, by norm_num⟩
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
@@ -618,7 +618,7 @@ theorem C10296 : ∀ n : ℕ, 10296 ≤ n → n ≤ 10795 → n.Prime →
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
-  · exact ⟨10369, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨10369, by norm_num⟩
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
@@ -646,13 +646,13 @@ theorem C10296 : ∀ n : ℕ, 10296 ≤ n → n ≤ 10795 → n.Prime →
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
-  · exact ⟨10391, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨10391, by norm_num⟩
   · exact absurd x0 (by norm_num)
-  · exact ⟨10399, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨10399, by norm_num⟩
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
-  · exact ⟨10337, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨10337, by norm_num⟩
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
@@ -672,17 +672,17 @@ theorem C10296 : ∀ n : ℕ, 10296 ≤ n → n ≤ 10795 → n.Prime →
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
-  · exact ⟨10429, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨10429, by norm_num⟩
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
-  · exact ⟨10427, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨10427, by norm_num⟩
   · exact absurd x0 (by norm_num)
-  · exact ⟨10321, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨10321, by norm_num⟩
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
-  · exact ⟨10427, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨10427, by norm_num⟩
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
@@ -696,7 +696,7 @@ theorem C10296 : ∀ n : ℕ, 10296 ≤ n → n ≤ 10795 → n.Prime →
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
-  · exact ⟨10453, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨10453, by norm_num⟩
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
@@ -706,7 +706,7 @@ theorem C10296 : ∀ n : ℕ, 10296 ≤ n → n ≤ 10795 → n.Prime →
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
-  · exact ⟨10343, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨10343, by norm_num⟩
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
@@ -718,9 +718,9 @@ theorem C10296 : ∀ n : ℕ, 10296 ≤ n → n ≤ 10795 → n.Prime →
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
-  · exact ⟨10391, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨10391, by norm_num⟩
   · exact absurd x0 (by norm_num)
-  · exact ⟨10273, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨10273, by norm_num⟩
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
@@ -732,7 +732,7 @@ theorem C10296 : ∀ n : ℕ, 10296 ≤ n → n ≤ 10795 → n.Prime →
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
-  · exact ⟨10459, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨10459, by norm_num⟩
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
@@ -748,9 +748,9 @@ theorem C10296 : ∀ n : ℕ, 10296 ≤ n → n ≤ 10795 → n.Prime →
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
-  · exact ⟨10499, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨10499, by norm_num⟩
   · exact absurd x0 (by norm_num)
-  · exact ⟨10399, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨10399, by norm_num⟩
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
@@ -778,7 +778,7 @@ theorem C10296 : ∀ n : ℕ, 10296 ≤ n → n ≤ 10795 → n.Prime →
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
-  · exact ⟨10529, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨10529, by norm_num⟩
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
@@ -786,7 +786,7 @@ theorem C10296 : ∀ n : ℕ, 10296 ≤ n → n ≤ 10795 → n.Prime →
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
-  · exact ⟨10477, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨10477, by norm_num⟩
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
@@ -808,7 +808,7 @@ theorem C10296 : ∀ n : ℕ, 10296 ≤ n → n ≤ 10795 → n.Prime →
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
-  · exact ⟨10487, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨10487, by norm_num⟩
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
@@ -816,23 +816,23 @@ theorem C10296 : ∀ n : ℕ, 10296 ≤ n → n ≤ 10795 → n.Prime →
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
-  · exact ⟨10567, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨10567, by norm_num⟩
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
-  · exact ⟨10589, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨10589, by norm_num⟩
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
-  · exact ⟨10601, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨10601, by norm_num⟩
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
-  · exact ⟨10559, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨10559, by norm_num⟩
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
@@ -846,11 +846,11 @@ theorem C10296 : ∀ n : ℕ, 10296 ≤ n → n ≤ 10795 → n.Prime →
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
-  · exact ⟨10597, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨10597, by norm_num⟩
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
-  · exact ⟨10529, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨10529, by norm_num⟩
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
@@ -858,7 +858,7 @@ theorem C10296 : ∀ n : ℕ, 10296 ≤ n → n ≤ 10795 → n.Prime →
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
-  · exact ⟨10627, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨10627, by norm_num⟩
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
@@ -870,23 +870,23 @@ theorem C10296 : ∀ n : ℕ, 10296 ≤ n → n ≤ 10795 → n.Prime →
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
-  · exact ⟨10639, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨10639, by norm_num⟩
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
-  · exact ⟨10651, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨10651, by norm_num⟩
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
-  · exact ⟨10639, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨10639, by norm_num⟩
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
-  · exact ⟨10601, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨10601, by norm_num⟩
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
@@ -906,11 +906,11 @@ theorem C10296 : ∀ n : ℕ, 10296 ≤ n → n ≤ 10795 → n.Prime →
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
-  · exact ⟨10663, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨10663, by norm_num⟩
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
-  · exact ⟨10601, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨10601, by norm_num⟩
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
@@ -928,9 +928,9 @@ theorem C10296 : ∀ n : ℕ, 10296 ≤ n → n ≤ 10795 → n.Prime →
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
-  · exact ⟨10559, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨10559, by norm_num⟩
   · exact absurd x0 (by norm_num)
-  · exact ⟨10651, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨10651, by norm_num⟩
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
@@ -942,23 +942,23 @@ theorem C10296 : ∀ n : ℕ, 10296 ≤ n → n ≤ 10795 → n.Prime →
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
-  · exact ⟨10657, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨10657, by norm_num⟩
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
-  · exact ⟨10687, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨10687, by norm_num⟩
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
-  · exact ⟨10667, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨10667, by norm_num⟩
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
-  · exact ⟨10631, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨10631, by norm_num⟩
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
@@ -972,7 +972,7 @@ theorem C10296 : ∀ n : ℕ, 10296 ≤ n → n ≤ 10795 → n.Prime →
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
-  · exact ⟨10639, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨10639, by norm_num⟩
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
@@ -990,7 +990,7 @@ theorem C10296 : ∀ n : ℕ, 10296 ≤ n → n ≤ 10795 → n.Prime →
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
-  · exact ⟨10753, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨10753, by norm_num⟩
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
@@ -1000,7 +1000,7 @@ theorem C10296 : ∀ n : ℕ, 10296 ≤ n → n ≤ 10795 → n.Prime →
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
-  · exact ⟨10709, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨10709, by norm_num⟩
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
@@ -1008,7 +1008,7 @@ theorem C10296 : ∀ n : ℕ, 10296 ≤ n → n ≤ 10795 → n.Prime →
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
-  · exact ⟨10711, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨10711, by norm_num⟩
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
@@ -1024,7 +1024,7 @@ theorem C10796 : ∀ n : ℕ, 10796 ≤ n → n ≤ 11295 → n.Prime →
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
-  · exact ⟨10739, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨10739, by norm_num⟩
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
@@ -1056,13 +1056,13 @@ theorem C10796 : ∀ n : ℕ, 10796 ≤ n → n ≤ 11295 → n.Prime →
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
-  · exact ⟨10771, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨10771, by norm_num⟩
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
-  · exact ⟨10771, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨10771, by norm_num⟩
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
@@ -1072,27 +1072,27 @@ theorem C10796 : ∀ n : ℕ, 10796 ≤ n → n ≤ 11295 → n.Prime →
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
-  · exact ⟨10691, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨10691, by norm_num⟩
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
-  · exact ⟨10847, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨10847, by norm_num⟩
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
-  · exact ⟨10781, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨10781, by norm_num⟩
   · exact absurd x0 (by norm_num)
-  · exact ⟨10831, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨10831, by norm_num⟩
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
-  · exact ⟨10831, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨10831, by norm_num⟩
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
@@ -1108,15 +1108,15 @@ theorem C10796 : ∀ n : ℕ, 10796 ≤ n → n ≤ 11295 → n.Prime →
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
-  · exact ⟨10739, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨10739, by norm_num⟩
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
-  · exact ⟨10799, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨10799, by norm_num⟩
   · exact absurd x0 (by norm_num)
-  · exact ⟨10789, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨10789, by norm_num⟩
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
@@ -1128,13 +1128,13 @@ theorem C10796 : ∀ n : ℕ, 10796 ≤ n → n ≤ 11295 → n.Prime →
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
-  · exact ⟨10867, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨10867, by norm_num⟩
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
-  · exact ⟨10861, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨10861, by norm_num⟩
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
@@ -1162,9 +1162,9 @@ theorem C10796 : ∀ n : ℕ, 10796 ≤ n → n ≤ 11295 → n.Prime →
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
-  · exact ⟨10847, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨10847, by norm_num⟩
   · exact absurd x0 (by norm_num)
-  · exact ⟨10891, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨10891, by norm_num⟩
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
@@ -1174,7 +1174,7 @@ theorem C10796 : ∀ n : ℕ, 10796 ≤ n → n ≤ 11295 → n.Prime →
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
-  · exact ⟨10781, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨10781, by norm_num⟩
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
@@ -1182,7 +1182,7 @@ theorem C10796 : ∀ n : ℕ, 10796 ≤ n → n ≤ 11295 → n.Prime →
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
-  · exact ⟨10867, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨10867, by norm_num⟩
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
@@ -1198,13 +1198,13 @@ theorem C10796 : ∀ n : ℕ, 10796 ≤ n → n ≤ 11295 → n.Prime →
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
-  · exact ⟨10889, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨10889, by norm_num⟩
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
-  · exact ⟨10889, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨10889, by norm_num⟩
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
@@ -1212,13 +1212,13 @@ theorem C10796 : ∀ n : ℕ, 10796 ≤ n → n ≤ 11295 → n.Prime →
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
-  · exact ⟨10903, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨10903, by norm_num⟩
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
-  · exact ⟨10939, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨10939, by norm_num⟩
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
@@ -1228,7 +1228,7 @@ theorem C10796 : ∀ n : ℕ, 10796 ≤ n → n ≤ 11295 → n.Prime →
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
-  · exact ⟨10979, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨10979, by norm_num⟩
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
@@ -1252,7 +1252,7 @@ theorem C10796 : ∀ n : ℕ, 10796 ≤ n → n ≤ 11295 → n.Prime →
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
-  · exact ⟨10937, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨10937, by norm_num⟩
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
@@ -1272,7 +1272,7 @@ theorem C10796 : ∀ n : ℕ, 10796 ≤ n → n ≤ 11295 → n.Prime →
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
-  · exact ⟨10837, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨10837, by norm_num⟩
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
@@ -1282,9 +1282,9 @@ theorem C10796 : ∀ n : ℕ, 10796 ≤ n → n ≤ 11295 → n.Prime →
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
-  · exact ⟨11027, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨11027, by norm_num⟩
   · exact absurd x0 (by norm_num)
-  · exact ⟨11047, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨11047, by norm_num⟩
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
@@ -1294,9 +1294,9 @@ theorem C10796 : ∀ n : ℕ, 10796 ≤ n → n ≤ 11295 → n.Prime →
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
-  · exact ⟨10979, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨10979, by norm_num⟩
   · exact absurd x0 (by norm_num)
-  · exact ⟨11059, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨11059, by norm_num⟩
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
@@ -1308,17 +1308,17 @@ theorem C10796 : ∀ n : ℕ, 10796 ≤ n → n ≤ 11295 → n.Prime →
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
-  · exact ⟨11047, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨11047, by norm_num⟩
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
-  · exact ⟨11057, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨11057, by norm_num⟩
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
-  · exact ⟨11069, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨11069, by norm_num⟩
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
@@ -1338,13 +1338,13 @@ theorem C10796 : ∀ n : ℕ, 10796 ≤ n → n ≤ 11295 → n.Prime →
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
-  · exact ⟨10987, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨10987, by norm_num⟩
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
-  · exact ⟨11057, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨11057, by norm_num⟩
   · exact absurd x0 (by norm_num)
-  · exact ⟨10987, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨10987, by norm_num⟩
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
@@ -1356,7 +1356,7 @@ theorem C10796 : ∀ n : ℕ, 10796 ≤ n → n ≤ 11295 → n.Prime →
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
-  · exact ⟨11113, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨11113, by norm_num⟩
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
@@ -1374,7 +1374,7 @@ theorem C10796 : ∀ n : ℕ, 10796 ≤ n → n ≤ 11295 → n.Prime →
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
-  · exact ⟨11059, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨11059, by norm_num⟩
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
@@ -1384,9 +1384,9 @@ theorem C10796 : ∀ n : ℕ, 10796 ≤ n → n ≤ 11295 → n.Prime →
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
-  · exact ⟨11057, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨11057, by norm_num⟩
   · exact absurd x0 (by norm_num)
-  · exact ⟨11149, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨11149, by norm_num⟩
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
@@ -1396,13 +1396,13 @@ theorem C10796 : ∀ n : ℕ, 10796 ≤ n → n ≤ 11295 → n.Prime →
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
-  · exact ⟨11069, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨11069, by norm_num⟩
   · exact absurd x0 (by norm_num)
-  · exact ⟨11149, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨11149, by norm_num⟩
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
-  · exact ⟨11093, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨11093, by norm_num⟩
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
@@ -1422,7 +1422,7 @@ theorem C10796 : ∀ n : ℕ, 10796 ≤ n → n ≤ 11295 → n.Prime →
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
-  · exact ⟨11083, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨11083, by norm_num⟩
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
@@ -1438,7 +1438,7 @@ theorem C10796 : ∀ n : ℕ, 10796 ≤ n → n ≤ 11295 → n.Prime →
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
-  · exact ⟨11057, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨11057, by norm_num⟩
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
@@ -1464,11 +1464,11 @@ theorem C10796 : ∀ n : ℕ, 10796 ≤ n → n ≤ 11295 → n.Prime →
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
-  · exact ⟨11161, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨11161, by norm_num⟩
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
-  · exact ⟨11213, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨11213, by norm_num⟩
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
@@ -1476,17 +1476,17 @@ theorem C10796 : ∀ n : ℕ, 10796 ≤ n → n ≤ 11295 → n.Prime →
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
-  · exact ⟨11173, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨11173, by norm_num⟩
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
-  · exact ⟨11197, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨11197, by norm_num⟩
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
-  · exact ⟨11243, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨11243, by norm_num⟩
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
@@ -1498,13 +1498,13 @@ theorem C10796 : ∀ n : ℕ, 10796 ≤ n → n ≤ 11295 → n.Prime →
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
-  · exact ⟨11177, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨11177, by norm_num⟩
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
-  · exact ⟨11159, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨11159, by norm_num⟩
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
@@ -1512,7 +1512,7 @@ theorem C10796 : ∀ n : ℕ, 10796 ≤ n → n ≤ 11295 → n.Prime →
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
-  · exact ⟨11257, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨11257, by norm_num⟩
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
@@ -1530,7 +1530,7 @@ theorem C11296 : ∀ n : ℕ, 11296 ≤ n → n ≤ 11795 → n.Prime →
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
-  · exact ⟨11287, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨11287, by norm_num⟩
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
@@ -1542,17 +1542,17 @@ theorem C11296 : ∀ n : ℕ, 11296 ≤ n → n ≤ 11795 → n.Prime →
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
-  · exact ⟨11239, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨11239, by norm_num⟩
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
-  · exact ⟨11251, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨11251, by norm_num⟩
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
-  · exact ⟨11273, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨11273, by norm_num⟩
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
@@ -1560,7 +1560,7 @@ theorem C11296 : ∀ n : ℕ, 11296 ≤ n → n ≤ 11795 → n.Prime →
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
-  · exact ⟨11161, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨11161, by norm_num⟩
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
@@ -1582,9 +1582,9 @@ theorem C11296 : ∀ n : ℕ, 11296 ≤ n → n ≤ 11795 → n.Prime →
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
-  · exact ⟨11279, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨11279, by norm_num⟩
   · exact absurd x0 (by norm_num)
-  · exact ⟨11239, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨11239, by norm_num⟩
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
@@ -1600,7 +1600,7 @@ theorem C11296 : ∀ n : ℕ, 11296 ≤ n → n ≤ 11795 → n.Prime →
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
-  · exact ⟨11159, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨11159, by norm_num⟩
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
@@ -1614,7 +1614,7 @@ theorem C11296 : ∀ n : ℕ, 11296 ≤ n → n ≤ 11795 → n.Prime →
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
-  · exact ⟨11329, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨11329, by norm_num⟩
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
@@ -1624,13 +1624,13 @@ theorem C11296 : ∀ n : ℕ, 11296 ≤ n → n ≤ 11795 → n.Prime →
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
-  · exact ⟨11087, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨11087, by norm_num⟩
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
-  · exact ⟨11351, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨11351, by norm_num⟩
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
@@ -1642,7 +1642,7 @@ theorem C11296 : ∀ n : ℕ, 11296 ≤ n → n ≤ 11795 → n.Prime →
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
-  · exact ⟨11399, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨11399, by norm_num⟩
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
@@ -1654,7 +1654,7 @@ theorem C11296 : ∀ n : ℕ, 11296 ≤ n → n ≤ 11795 → n.Prime →
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
-  · exact ⟨11399, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨11399, by norm_num⟩
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
@@ -1668,17 +1668,17 @@ theorem C11296 : ∀ n : ℕ, 11296 ≤ n → n ≤ 11795 → n.Prime →
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
-  · exact ⟨11383, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨11383, by norm_num⟩
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
-  · exact ⟨11383, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨11383, by norm_num⟩
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
-  · exact ⟨11423, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨11423, by norm_num⟩
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
@@ -1698,11 +1698,11 @@ theorem C11296 : ∀ n : ℕ, 11296 ≤ n → n ≤ 11795 → n.Prime →
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
-  · exact ⟨11443, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨11443, by norm_num⟩
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
-  · exact ⟨11423, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨11423, by norm_num⟩
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
@@ -1714,27 +1714,27 @@ theorem C11296 : ∀ n : ℕ, 11296 ≤ n → n ≤ 11795 → n.Prime →
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
-  · exact ⟨11447, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨11447, by norm_num⟩
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
-  · exact ⟨11399, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨11399, by norm_num⟩
   · exact absurd x0 (by norm_num)
-  · exact ⟨11251, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨11251, by norm_num⟩
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
-  · exact ⟨11491, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨11491, by norm_num⟩
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
-  · exact ⟨11329, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨11329, by norm_num⟩
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
@@ -1750,7 +1750,7 @@ theorem C11296 : ∀ n : ℕ, 11296 ≤ n → n ≤ 11795 → n.Prime →
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
-  · exact ⟨11489, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨11489, by norm_num⟩
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
@@ -1758,7 +1758,7 @@ theorem C11296 : ∀ n : ℕ, 11296 ≤ n → n ≤ 11795 → n.Prime →
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
-  · exact ⟨11503, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨11503, by norm_num⟩
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
@@ -1780,9 +1780,9 @@ theorem C11296 : ∀ n : ℕ, 11296 ≤ n → n ≤ 11795 → n.Prime →
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
-  · exact ⟨11519, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨11519, by norm_num⟩
   · exact absurd x0 (by norm_num)
-  · exact ⟨11383, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨11383, by norm_num⟩
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
@@ -1810,7 +1810,7 @@ theorem C11296 : ∀ n : ℕ, 11296 ≤ n → n ≤ 11795 → n.Prime →
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
-  · exact ⟨11369, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨11369, by norm_num⟩
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
@@ -1818,17 +1818,17 @@ theorem C11296 : ∀ n : ℕ, 11296 ≤ n → n ≤ 11795 → n.Prime →
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
-  · exact ⟨11497, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨11497, by norm_num⟩
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
-  · exact ⟨11497, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨11497, by norm_num⟩
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
-  · exact ⟨11411, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨11411, by norm_num⟩
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
@@ -1848,11 +1848,11 @@ theorem C11296 : ∀ n : ℕ, 11296 ≤ n → n ≤ 11795 → n.Prime →
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
-  · exact ⟨11503, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨11503, by norm_num⟩
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
-  · exact ⟨11411, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨11411, by norm_num⟩
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
@@ -1864,7 +1864,7 @@ theorem C11296 : ∀ n : ℕ, 11296 ≤ n → n ≤ 11795 → n.Prime →
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
-  · exact ⟨11549, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨11549, by norm_num⟩
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
@@ -1888,7 +1888,7 @@ theorem C11296 : ∀ n : ℕ, 11296 ≤ n → n ≤ 11795 → n.Prime →
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
-  · exact ⟨11633, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨11633, by norm_num⟩
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
@@ -1908,11 +1908,11 @@ theorem C11296 : ∀ n : ℕ, 11296 ≤ n → n ≤ 11795 → n.Prime →
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
-  · exact ⟨11527, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨11527, by norm_num⟩
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
-  · exact ⟨11579, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨11579, by norm_num⟩
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
@@ -1920,7 +1920,7 @@ theorem C11296 : ∀ n : ℕ, 11296 ≤ n → n ≤ 11795 → n.Prime →
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
-  · exact ⟨11677, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨11677, by norm_num⟩
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
@@ -1930,9 +1930,9 @@ theorem C11296 : ∀ n : ℕ, 11296 ≤ n → n ≤ 11795 → n.Prime →
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
-  · exact ⟨11681, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨11681, by norm_num⟩
   · exact absurd x0 (by norm_num)
-  · exact ⟨11443, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨11443, by norm_num⟩
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
@@ -1948,9 +1948,9 @@ theorem C11296 : ∀ n : ℕ, 11296 ≤ n → n ≤ 11795 → n.Prime →
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
-  · exact ⟨11657, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨11657, by norm_num⟩
   · exact absurd x0 (by norm_num)
-  · exact ⟨11617, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨11617, by norm_num⟩
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
@@ -1962,7 +1962,7 @@ theorem C11296 : ∀ n : ℕ, 11296 ≤ n → n ≤ 11795 → n.Prime →
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
-  · exact ⟨11719, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨11719, by norm_num⟩
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
@@ -1974,7 +1974,7 @@ theorem C11296 : ∀ n : ℕ, 11296 ≤ n → n ≤ 11795 → n.Prime →
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
-  · exact ⟨11527, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨11527, by norm_num⟩
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
@@ -2008,19 +2008,19 @@ theorem C11296 : ∀ n : ℕ, 11296 ≤ n → n ≤ 11795 → n.Prime →
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
-  · exact ⟨11657, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨11657, by norm_num⟩
   · exact absurd x0 (by norm_num)
-  · exact ⟨11731, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨11731, by norm_num⟩
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
-  · exact ⟨11777, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨11777, by norm_num⟩
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
-  · exact ⟨11777, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨11777, by norm_num⟩
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
@@ -2038,19 +2038,19 @@ theorem C11796 : ∀ n : ℕ, 11796 ≤ n → n ≤ 12000 → n.Prime →
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
-  · exact ⟨11789, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨11789, by norm_num⟩
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
-  · exact ⟨11801, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨11801, by norm_num⟩
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
-  · exact ⟨11717, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨11717, by norm_num⟩
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
@@ -2058,25 +2058,25 @@ theorem C11796 : ∀ n : ℕ, 11796 ≤ n → n ≤ 12000 → n.Prime →
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
-  · exact ⟨11779, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨11779, by norm_num⟩
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
-  · exact ⟨11821, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨11821, by norm_num⟩
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
-  · exact ⟨11681, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨11681, by norm_num⟩
   · exact absurd x0 (by norm_num)
-  · exact ⟨11827, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨11827, by norm_num⟩
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
-  · exact ⟨11719, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨11719, by norm_num⟩
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
@@ -2100,11 +2100,11 @@ theorem C11796 : ∀ n : ℕ, 11796 ≤ n → n ≤ 12000 → n.Prime →
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
-  · exact ⟨11839, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨11839, by norm_num⟩
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
-  · exact ⟨11831, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨11831, by norm_num⟩
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
@@ -2124,7 +2124,7 @@ theorem C11796 : ∀ n : ℕ, 11796 ≤ n → n ≤ 12000 → n.Prime →
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
-  · exact ⟨11833, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨11833, by norm_num⟩
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
@@ -2134,19 +2134,19 @@ theorem C11796 : ∀ n : ℕ, 11796 ≤ n → n ≤ 12000 → n.Prime →
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
-  · exact ⟨11867, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨11867, by norm_num⟩
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
-  · exact ⟨11897, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨11897, by norm_num⟩
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
-  · exact ⟨11831, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨11831, by norm_num⟩
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
@@ -2160,25 +2160,25 @@ theorem C11796 : ∀ n : ℕ, 11796 ≤ n → n ≤ 12000 → n.Prime →
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
-  · exact ⟨11887, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨11887, by norm_num⟩
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
-  · exact ⟨11867, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨11867, by norm_num⟩
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
-  · exact ⟨11927, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨11927, by norm_num⟩
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
-  · exact ⟨11909, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨11909, by norm_num⟩
   · exact absurd x0 (by norm_num)
-  · exact ⟨11923, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨11923, by norm_num⟩
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
@@ -2190,13 +2190,13 @@ theorem C11796 : ∀ n : ℕ, 11796 ≤ n → n ≤ 12000 → n.Prime →
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
-  · exact ⟨11863, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨11863, by norm_num⟩
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
-  · exact ⟨11821, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨11821, by norm_num⟩
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
@@ -2206,9 +2206,9 @@ theorem C11796 : ∀ n : ℕ, 11796 ≤ n → n ≤ 12000 → n.Prime →
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
-  · exact ⟨11927, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨11927, by norm_num⟩
   · exact absurd x0 (by norm_num)
-  · exact ⟨11833, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨11833, by norm_num⟩
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
@@ -2218,13 +2218,13 @@ theorem C11796 : ∀ n : ℕ, 11796 ≤ n → n ≤ 12000 → n.Prime →
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
-  · exact ⟨11813, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨11813, by norm_num⟩
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
-  · exact ⟨11933, by norm_num, by norm_num, by norm_num⟩
+  · exact ⟨11933, by norm_num⟩
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
   · exact absurd x0 (by norm_num)
