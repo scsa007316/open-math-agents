@@ -15,7 +15,7 @@ private lemma congruence_count_ap {M q c T : ℕ} (hq : Nat.Coprime M q) (hqpos 
     ((range T).filter (fun t => M * (t + 1) ≡ c [MOD q])).card ≤ T / q + 1 := by
   have hcard : ((range T).filter (fun t => M * (t + 1) ≡ c [MOD q])).card ≤
       (range (T / q + 1)).card := by
-    apply Finset.card_le_card_of_injOn (fun t => t / q)
+    apply card_le_card_of_injOn (fun t => t / q)
     · intro t ht
       have ht' := mem_range.mp (mem_filter.mp ht).1
       exact mem_range.mpr (Nat.lt_succ_of_le (Nat.div_le_div_right (by omega)))
@@ -36,22 +36,12 @@ private lemma telescoping_sq_sum (T B L : ℕ) (hB : 0 < B) :
   | zero => simp
   | succ L ih =>
     rw [Finset.sum_range_succ]
-    let d := B + L + 1
-    have hd : 0 < d := by dsimp [d]; omega
-    have hc : T / d ^ 2 * d ≤ T / d := (Nat.le_div_iff_mul_le hd).2 (by
-      rw [Nat.mul_assoc, ← sq]; exact Nat.div_mul_le_self _ _)
-    have hp : 0 < B + L := by omega
-    have ht : T / d ^ 2 + T / d ≤ T / (B + L) := (Nat.le_div_iff_mul_le hp).2 (by
-      have hdiv := Nat.div_mul_le_self T d
-      change T / d * d ≤ T at hdiv
-      calc
-        _ = T / d ^ 2 * (B + L) + T / d * (B + L) := Nat.add_mul _ _ _
-        _ ≤ T / d ^ 2 * d + T / d * (B + L) := Nat.add_le_add_right (Nat.mul_le_mul_left _ (by dsimp [d]; omega)) _
-        _ ≤ T / d + T / d * (B + L) := Nat.add_le_add_right hc _
-        _ = T / d * d := by dsimp [d]; ring
-        _ ≤ T := hdiv)
-    change (∑ j ∈ range L, (T / (B + j + 1) ^ 2 + 1)) + (T / d ^ 2 + 1) + T / d ≤
-      T / B + (L + 1)
+    have := Nat.div_mul_le_self T (B + L + 1)
+    have h : T / (B + L + 1) ^ 2 * (B + L + 1) ≤ T / (B + L + 1) := by
+      rw [sq, ← Nat.div_div_eq_div_mul]; exact Nat.div_mul_le_self _ _
+    have := (Nat.le_div_iff_mul_le (by omega : 0 < B + L)).2
+      (by linarith [Nat.zero_le (T / (B + L + 1) ^ 2)] : (T / (B + L + 1) ^ 2 + T / (B + L + 1)) * (B + L) ≤ T)
+    change _ + (T / (B + L + 1) ^ 2 + 1) + T / (B + L + 1) ≤ _
     omega
 
 theorem OMA.solution : OMA.R_Erdos396_erdos_396_R1_H2_R2_H2_R1_H2_R3_H3_R4.H2 := by
@@ -71,15 +61,15 @@ theorem OMA.solution : OMA.R_Erdos396_erdos_396_R1_H2_R2_H2_R1_H2_R3_H3_R4.H2 :=
         ≤ ∑ i ∈ range (k + 1),
             ((Icc (B + 1) U).biUnion fun p =>
               if p.Prime then (range T).filter (fun t => M * (t + 1) ≡ i + 1 [MOD p ^ 2]) else ∅).card :=
-          Finset.card_biUnion_le
+          card_biUnion_le
       _ ≤ ∑ i ∈ range (k + 1), (T / B + U + 1) := by
-          refine Finset.sum_le_sum fun i _ => ?_
+          refine sum_le_sum fun i _ => ?_
           calc ((Icc (B + 1) U).biUnion _).card
               ≤ ∑ p ∈ Icc (B + 1) U,
                   (if p.Prime then (range T).filter (fun t => M * (t + 1) ≡ i + 1 [MOD p ^ 2]) else ∅).card :=
-                Finset.card_biUnion_le
+                card_biUnion_le
             _ ≤ ∑ p ∈ Icc (B + 1) U, (T / p ^ 2 + 1) := by
-                refine Finset.sum_le_sum fun p hp => ?_
+                refine sum_le_sum fun p hp => ?_
                 have hpB : B < p := by have := (mem_Icc.mp hp).1; omega
                 split_ifs with hpr
                 · have hcop : Nat.Coprime M p := (hpr.coprime_iff_not_dvd.mpr fun hd => by
@@ -89,12 +79,12 @@ theorem OMA.solution : OMA.R_Erdos396_erdos_396_R1_H2_R2_H2_R1_H2_R3_H3_R4.H2 :=
             _ ≤ T / B + U + 1 := by
                 by_cases hBU : U ≤ B
                 · have hemp : Icc (B + 1) U = ∅ := by
-                    ext x; simp only [mem_Icc, Finset.notMem_empty, iff_false]; omega
+                    ext x; simp only [mem_Icc, notMem_empty, iff_false]; omega
                   rw [hemp]; simp
                 · let L := U - B
                   have hbij : ∑ p ∈ Icc (B + 1) U, (T / p ^ 2 + 1) =
                       ∑ j ∈ range L, (T / (B + j + 1) ^ 2 + 1) := by
-                    refine Finset.sum_bij (fun p _ => p - (B + 1)) ?_ ?_ ?_ ?_
+                    refine sum_bij (fun p _ => p - (B + 1)) ?_ ?_ ?_ ?_
                     · intro p hp
                       have := mem_Icc.mp hp
                       exact mem_range.mpr (by dsimp [L]; omega)

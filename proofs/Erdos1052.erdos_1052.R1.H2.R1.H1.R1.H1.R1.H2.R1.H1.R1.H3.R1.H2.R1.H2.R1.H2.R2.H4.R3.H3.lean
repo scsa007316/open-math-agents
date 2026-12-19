@@ -1,4 +1,5 @@
 import OMAReductions.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H1_R1_H2_R1_H1_R1_H3_R1_H2_R1_H2_R1_H2_R2_H4_R3
+import Mathlib.Tactic.NormNum.Prime
 
 /-! Four incompatible residue classes for the exponent of two in a unitary perfect number. -/
 
@@ -39,61 +40,21 @@ lemma certified (p a d : ℕ) (L : List ℕ) (hp : 1 < p) (hd : p ≤ 2 ^ d)
   have eq := (Nat.prime_dvd_prime_iff_eq hq (hpr _ hr)).mp hqr
   exact fun h => hpart q (eq ▸ hr) ((test _ (lt_of_le_of_lt (Nat.div_le_self ..) hlt)).mp h)
 
-lemma prime1407323 : Nat.Prime 1407323 := by
-  apply certified _ 5 21 [2, 7, 100523] (by decide) (by decide) (by decide)
-  · simp only [List.forall_mem_cons]
-    norm_num
-  · decide +kernel
-  · decide +kernel
+lemma prime1407323 : Nat.Prime 1407323 := by norm_num
 
-lemma prime1593583 : Nat.Prime 1593583 := by
-  apply certified _ 5 21 [2, 3, 47, 5651] (by decide) (by decide) (by decide)
-  · simp only [List.forall_mem_cons]
-    norm_num
-  · decide +kernel
-  · decide +kernel
+lemma prime1593583 : Nat.Prime 1593583 := by norm_num
 
-lemma prime16887877 : Nat.Prime 16887877 := by
-  apply certified _ 5 25 [2, 2, 3, 1407323] (by decide) (by decide) (by decide)
-  · simp only [List.forall_mem_cons, prime1407323]
-    norm_num
-  · decide +kernel
-  · decide +kernel
+lemma prime16887877 : Nat.Prime 16887877 := by norm_num
 
-lemma prime21705241 : Nat.Prime 21705241 := by
-  apply certified _ 7 25 [2, 2, 2, 3, 5, 191, 947] (by decide) (by decide) (by decide)
-  · simp only [List.forall_mem_cons]
-    norm_num
-  · decide +kernel
-  · decide +kernel
+lemma prime21705241 : Nat.Prime 21705241 := by norm_num
 
-lemma prime27855029 : Nat.Prime 27855029 := by
-  apply certified _ 2 25 [2, 2, 991, 7027] (by decide) (by decide) (by decide)
-  · simp only [List.forall_mem_cons]
-    norm_num
-  · decide +kernel
-  · decide +kernel
+lemma prime27855029 : Nat.Prime 27855029 := by norm_num
 
-lemma prime34878073 : Nat.Prime 34878073 := by
-  apply certified _ 5 26 [2, 2, 2, 3, 19, 76487] (by decide) (by decide) (by decide)
-  · simp only [List.forall_mem_cons]
-    norm_num
-  · decide +kernel
-  · decide +kernel
+lemma prime34878073 : Nat.Prime 34878073 := by norm_num
 
-lemma prime59005559 : Nat.Prime 59005559 := by
-  apply certified _ 7 26 [2, 983, 30013] (by decide) (by decide) (by decide)
-  · simp only [List.forall_mem_cons]
-    norm_num
-  · decide +kernel
-  · decide +kernel
+lemma prime59005559 : Nat.Prime 59005559 := by norm_num
 
-lemma prime86574721 : Nat.Prime 86574721 := by
-  apply certified _ 11 27 [2, 2, 2, 2, 2, 2, 2, 3, 5, 67, 673] (by decide) (by decide) (by decide)
-  · simp only [List.forall_mem_cons]
-    norm_num
-  · decide +kernel
-  · decide +kernel
+lemma prime86574721 : Nat.Prime 86574721 := by norm_num
 
 lemma prime589793557 : Nat.Prime 589793557 := by
   apply certified _ 5 30 [2, 2, 3, 11, 113, 39541] (by decide) (by decide) (by decide)

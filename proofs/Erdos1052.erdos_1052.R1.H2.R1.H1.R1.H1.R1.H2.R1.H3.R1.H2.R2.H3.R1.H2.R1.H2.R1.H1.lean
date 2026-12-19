@@ -1,4 +1,5 @@
 import OMAReductions.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H1_R1_H2_R1_H3_R1_H2_R2_H3_R1_H2_R1_H2_R1
+import Mathlib.Tactic.NormNum.Prime
 
 -- Binary exponentiation lets the kernel verify each Lucas witness directly.
 private theorem binary_power {m : ℕ} (a : ZMod m) (e : ℕ) :
@@ -20,34 +21,9 @@ private theorem lucasList (p a : ℕ) (fs : List ℕ) (prod : p - 1 = fs.prod)
   rw [← binary_power]
   exact of_decide_eq_true ((List.all_eq_true.mp partialPowers) _ hr)
 
-private theorem prime_212292779 : Nat.Prime 212292779 := by
-  apply lucasList 212292779 2 [2, 947, 112087]
-  · decide
-  · intro q hq
-    have hsub : ([2, 947, 112087] : List ℕ) ⊆ [2, 947, 112087] := by decide
-    have hm := hsub hq
-    simp only [List.mem_cons, List.mem_nil_iff, or_false] at hm
-    rcases hm with rfl | rfl | rfl
-    · norm_num
-    · norm_num
-    · norm_num
-  · decide +kernel
-  · decide +kernel
+private theorem prime_212292779 : Nat.Prime 212292779 := by norm_num
 
-private theorem prime_137130883 : Nat.Prime 137130883 := by
-  apply lucasList 137130883 2 [2, 3, 7, 3265021]
-  · decide
-  · intro q hq
-    have hsub : ([2, 3, 7, 3265021] : List ℕ) ⊆ [2, 3, 7, 3265021] := by decide
-    have hm := hsub hq
-    simp only [List.mem_cons, List.mem_nil_iff, or_false] at hm
-    rcases hm with rfl | rfl | rfl | rfl
-    · norm_num
-    · norm_num
-    · norm_num
-    · norm_num
-  · decide +kernel
-  · decide +kernel
+private theorem prime_137130883 : Nat.Prime 137130883 := by norm_num
 
 private theorem prime_3291141193 : Nat.Prime 3291141193 := by
   apply lucasList 3291141193 5 [2, 2, 2, 3, 137130883]

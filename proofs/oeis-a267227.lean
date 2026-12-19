@@ -115,7 +115,7 @@ open Classical in
 theorem count_succ (d : Fin m) (n : ℕ) :
     (∑ x : Fin (n + 1) → Fin m, if GF r x then 1 else 0) = ∑ c, T r d n c := by
   rw [sum_cons]
-  refine Finset.sum_congr rfl fun c _ => Finset.sum_congr rfl fun y _ => ?_
+  refine sum_congr rfl fun c _ => sum_congr rfl fun y _ => ?_
   rw [← ext_cons]
   exact if_congr (GF_iff r d _) rfl rfl
 
@@ -131,7 +131,7 @@ theorem T_succ (d : Fin m) (n : ℕ) (c : Fin m) :
     T r d (n + 1) c = ∑ e, if c = e then K r c ^ n else T r d n e := by
   unfold T
   rw [sum_cons]
-  refine Finset.sum_congr rfl fun e _ => ?_
+  refine sum_congr rfl fun e _ => ?_
   by_cases hce : c = e
   · rw [if_pos hce]
     have h1 : ∀ y : Fin n → Fin m,
@@ -149,17 +149,12 @@ theorem T_succ (d : Fin m) (n : ℕ) (c : Fin m) :
             ext_lt d y _ i.isLt] at this
         · rw [show sh e (ext d y) (t + 1) = ext d y t from rfl, ext_lt d y _ ht]
           exact h _
-      by_cases hk : GN r (n + 1 + 1) (sh c (ext d (Fin.cons e y : Fin (n + 1) → Fin m)))
-      · rw [if_pos hk]
-        exact (Finset.prod_eq_one fun i _ => if_pos (key.mp hk i)).symm
-      · rw [if_neg hk]
-        obtain ⟨i, hi⟩ := not_forall.mp (fun h => hk (key.mpr h))
-        exact (Finset.prod_eq_zero (Finset.mem_univ i) (if_neg hi)).symm
-    rw [Finset.sum_congr rfl fun y _ => h1 y]
+      simp [key, prod_boole]
+    rw [sum_congr rfl fun y _ => h1 y]
     unfold K
     rw [Fintype.sum_pow]
   · rw [if_neg hce]
-    refine Finset.sum_congr rfl fun y _ => ?_
+    refine sum_congr rfl fun y _ => ?_
     rw [ext_cons]
     have key := GN_sh r c (sh e (ext d y)) n
     have h0 : ¬ c = sh e (ext d y) 0 := hce
@@ -171,8 +166,8 @@ theorem sum_ite_eq_aux {ι : Type*} [Fintype ι] [DecidableEq ι] (c : ι) (A : 
   have : ∀ e, (if c = e then A else B e) = (if c = e then A - B e else 0) + B e := by
     intro e
     split_ifs <;> ring
-  rw [Finset.sum_congr rfl fun e _ => this e, Finset.sum_add_distrib, Finset.sum_ite_eq]
-  simp only [Finset.mem_univ, if_true]
+  rw [sum_congr rfl fun e _ => this e, sum_add_distrib, sum_ite_eq]
+  simp only [mem_univ, if_true]
   ring
 
 open Classical in
@@ -183,10 +178,10 @@ theorem S_succ (d : Fin m) (n : ℕ) :
     intro c
     rw [T_succ, ← sum_ite_eq_aux]
     push_cast
-    refine Finset.sum_congr rfl fun e _ => ?_
+    refine sum_congr rfl fun e _ => ?_
     split_ifs <;> simp
-  rw [Finset.sum_congr rfl fun c _ => this c, Finset.sum_sub_distrib, Finset.sum_add_distrib,
-    Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
+  rw [sum_congr rfl fun c _ => this c, sum_sub_distrib, sum_add_distrib,
+    sum_const, card_univ, Fintype.card_fin, nsmul_eq_mul]
   ring
 
 end Gen
@@ -196,8 +191,8 @@ open Classical in
 theorem a_eq (n : ℕ) :
     a n = ∑ x : Fin n → Fin 4, if GF (fun u v => u < v) x then 1 else 0 := by
   unfold a
-  rw [Finset.card_filter]
-  exact Finset.sum_congr rfl fun x _ => if_congr Iff.rfl rfl rfl
+  rw [card_filter]
+  exact sum_congr rfl fun x _ => if_congr Iff.rfl rfl rfl
 
 theorem K_lt (c : Fin 4) : K (fun u v : Fin 4 => u < v) c = c.val := by
   fin_cases c <;> decide
@@ -227,8 +222,8 @@ theorem closedQ (n : ℕ) (hn : 1 < n) :
   obtain ⟨k, rfl⟩ : ∃ k, n = k + 2 := ⟨n - 2, by omega⟩
   have h := closed k
   have h' : 18 * (a (k + 2) : ℚ) =
-      -9 - 9 * 2 ^ (k + 2) + 11 * 3 ^ (k + 3) + 2 * 3 ^ (k + 2) * (k + 2) := by
-    exact_mod_cast h
+      -9 - 9 * 2 ^ (k + 2) + 11 * 3 ^ (k + 3) + 2 * 3 ^ (k + 2) * (k + 2) :=
+    mod_cast h
   push_cast
   linear_combination h' / 18
 
@@ -249,7 +244,7 @@ theorem gf : PowerSeries.mk (fun n => if n = 0 then (0 : ℚ) else (a n : ℚ)) 
   ext n
   have hc : ∀ k, coeff k A = if k = 0 then (0 : ℚ) else a k := fun k => by rw [hA, coeff_mk]
   simp only [map_add, map_sub, coeff_C_mul, coeff_mul_X_pow', coeff_C, hc]
-  have v1 : (a 1 : ℚ) = 4 := by exact_mod_cast rec1
+  have v1 : (a 1 : ℚ) = 4 := mod_cast rec1
   have v2 : (a 2 : ℚ) = 16 := by rw [closedQ 2 (by norm_num)]; norm_num
   have v3 : (a 3 : ℚ) = 54 := by rw [closedQ 3 (by norm_num)]; norm_num
   have v4 : (a 4 : ℚ) = 176 := by rw [closedQ 4 (by norm_num)]; norm_num

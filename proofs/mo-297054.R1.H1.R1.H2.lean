@@ -1,8 +1,9 @@
 import OMAReductions.R_mo_297054_R1_H1_R1
 import Mathlib
+set_option maxHeartbeats 3000000 in
+section
 
 /- Combined proof assembled from the merged child components. Credits to the original authors. -/
-
 
 /-!
 # Reduction of Krzyz conjecture at `n = 5` (`mo-297054.R1.H1.R1.H2`) to Schur parameters
@@ -176,7 +177,7 @@ private lemma mob_strict_bound {r : ℝ} (hr0 : 0 < r) (hr1 : r < 1) {c w : ℂ}
     1 - starRingEnd ℂ c * w ≠ 0 ∧
       ‖(w - c) / (1 - starRingEnd ℂ c * w)‖ ≤ 2 * r / (1 + r ^ 2) := by
   have hcw : ‖starRingEnd ℂ c * w‖ < 1 := by
-    rw [norm_mul, Complex.norm_conj]
+    rw [norm_mul, norm_conj]
     nlinarith [norm_nonneg c, norm_nonneg w]
   have hne : 1 - starRingEnd ℂ c * w ≠ 0 := by
     intro h
@@ -191,13 +192,13 @@ private lemma mob_strict_bound {r : ℝ} (hr0 : 0 < r) (hr1 : r < 1) {c w : ℂ}
   rw [div_le_div_iff₀ hden_pos hR_pos]
   have hsq : ‖1 - starRingEnd ℂ c * w‖ ^ 2 - ‖w - c‖ ^ 2 =
       (1 - ‖c‖ ^ 2) * (1 - ‖w‖ ^ 2) := by
-    simp only [← Complex.normSq_eq_norm_sq, Complex.normSq_apply, Complex.sub_re, Complex.sub_im,
-      Complex.one_re, Complex.one_im, Complex.mul_re, Complex.mul_im, Complex.conj_re,
-      Complex.conj_im]
+    simp only [← normSq_eq_norm_sq, normSq_apply, sub_re, sub_im,
+      one_re, one_im, mul_re, mul_im, conj_re,
+      conj_im]
     ring
   have hden_le : ‖1 - starRingEnd ℂ c * w‖ ≤ 1 + r ^ 2 := by
     calc ‖1 - starRingEnd ℂ c * w‖ ≤ ‖(1 : ℂ)‖ + ‖starRingEnd ℂ c * w‖ := norm_sub_le _ _
-      _ = 1 + ‖c‖ * ‖w‖ := by rw [norm_one, norm_mul, Complex.norm_conj]
+      _ = 1 + ‖c‖ * ‖w‖ := by rw [norm_one, norm_mul, norm_conj]
       _ ≤ 1 + r ^ 2 := by nlinarith [norm_nonneg c, norm_nonneg w]
   have hprod : (1 - r ^ 2) ^ 2 ≤ (1 - ‖c‖ ^ 2) * (1 - ‖w‖ ^ 2) := by
     have h1 : 1 - r ^ 2 ≤ 1 - ‖c‖ ^ 2 := by nlinarith [norm_nonneg c]
@@ -234,9 +235,9 @@ private lemma schur_step (H : ℂ → ℂ) (r : ℝ) (hr0 : 0 < r) (hr1 : r < 1)
     intro z hz
     rw [hM0, mem_closedBall, dist_zero_right]
     exact (mob_strict_bound hr0 hr1 hy (hHb z hz)).2
-  refine ⟨dslope M 0, (Complex.differentiableOn_dslope hD).2 hMd, ?_, ?_⟩
+  refine ⟨dslope M 0, (differentiableOn_dslope hD).2 hMd, ?_, ?_⟩
   · intro z hz
-    have h := Complex.norm_dslope_le_div_of_mapsTo_ball hMd hmaps hz
+    have h := norm_dslope_le_div_of_mapsTo_ball hMd hmaps hz
     simpa using h
   · intro z hz
     have hsub := sub_smul_dslope M 0 z
@@ -271,7 +272,7 @@ private lemma schur_taylor_step {H H' : ℂ → ℂ} (hH : DifferentiableOn ℂ 
   have hQ0 : iteratedDeriv 0 (fun z => 1 - starRingEnd ℂ (H 0) * H z) 0 =
       ((1 - ‖H 0‖ ^ 2 : ℝ) : ℂ) := by
     simp only [iteratedDeriv_zero]
-    rw [Complex.conj_mul']
+    rw [conj_mul']
     push_cast; ring
   have hQpos : ∀ m : ℕ, 0 < m →
       iteratedDeriv m (fun z => 1 - starRingEnd ℂ (H 0) * H z) 0 =
@@ -334,7 +335,7 @@ private lemma schur_four_bound (h1 : H1) (h2 : H2) (t r : ℝ) (ht0 : 0 < t) (hr
   obtain ⟨_, hr41⟩ := radius_lt_one hr30 hr31
   have hy0_le : y0 ≤ 1 := by
     have : ‖H0 0‖ ≤ r := hH0b 0 m0
-    rw [hy0_eq, Complex.norm_real, Real.norm_eq_abs, abs_of_nonneg hy0_nonneg] at this
+    rw [hy0_eq, norm_real, Real.norm_eq_abs, abs_of_nonneg hy0_nonneg] at this
     linarith
   set y1 := H1' 0
   set y2 := H2' 0
@@ -345,9 +346,9 @@ private lemma schur_four_bound (h1 : H1) (h2 : H2) (t r : ℝ) (ht0 : 0 < t) (hr
   have hy3_le : ‖y3‖ ≤ 1 := (hH3b 0 m0).trans hr31.le
   have hy4_le : ‖y4‖ ≤ 1 := (hH4b 0 m0).trans hr41.le
   have hH0_norm : ‖H0 0‖ = y0 := by
-    rw [hy0_eq, Complex.norm_real, Real.norm_eq_abs, abs_of_nonneg hy0_nonneg]
+    rw [hy0_eq, norm_real, Real.norm_eq_abs, abs_of_nonneg hy0_nonneg]
   have hH0_conj : starRingEnd ℂ (H0 0) = (y0 : ℂ) := by
-    rw [hy0_eq, Complex.conj_ofReal]
+    rw [hy0_eq, conj_ofReal]
   set g0 := iteratedDeriv 0 H0 0 / (Nat.factorial 0 : ℂ)
   set g1 := iteratedDeriv 1 H0 0 / (Nat.factorial 1 : ℂ)
   set g2 := iteratedDeriv 2 H0 0 / (Nat.factorial 2 : ℂ)
@@ -475,7 +476,7 @@ private lemma schur_four_bound (h1 : H1) (h2 : H2) (t r : ℝ) (ht0 : 0 < t) (hr
   have htri : ‖s0 * s1 * s2 * s3 * y4 + S'‖ ≤
       (1 - y0 ^ 2) * (1 - ‖y1‖ ^ 2) * (1 - ‖y2‖ ^ 2) * (1 - ‖y3‖ ^ 2) + ‖S'‖ := by
     refine (norm_add_le _ _).trans (add_le_add ?_ le_rfl)
-    simp only [s0, s1, s2, s3, norm_mul, Complex.norm_real, Real.norm_eq_abs, abs_of_nonneg hnn0,
+    simp only [s0, s1, s2, s3, norm_mul, norm_real, Real.norm_eq_abs, abs_of_nonneg hnn0,
       abs_of_nonneg hnn1, abs_of_nonneg hnn2, abs_of_nonneg hnn3]
     have hprod_nn : 0 ≤ (1 - y0 ^ 2) * (1 - ‖y1‖ ^ 2) * (1 - ‖y2‖ ^ 2) * (1 - ‖y3‖ ^ 2) := by
       positivity
@@ -486,7 +487,7 @@ private lemma schur_four_bound (h1 : H1) (h2 : H2) (t r : ℝ) (ht0 : 0 < t) (hr
 private lemma krzyz_five_strict_rot (h1 : H1) (h2 : H2) (g : ℂ → ℂ)
     (hg : DifferentiableOn ℂ g (ball 0 1))
     (hb : ∀ z ∈ ball (0 : ℂ) 1, g z ≠ 0 ∧ ‖g z‖ ≤ 1) (h0 : ‖g 0‖ < 1)
-    (hGreal : ∀ L : ℂ → ℂ, L 0 = Complex.log (g 0) →
+    (hGreal : ∀ L : ℂ → ℂ, L 0 = log (g 0) →
       (∀ z ∈ ball (0 : ℂ) 1, HasDerivAt L (deriv g z / g z) z) →
       (dslope (fun z => (L z - L 0) / (L z + starRingEnd ℂ (L 0))) 0 0).im = 0 ∧
       0 ≤ (dslope (fun z => (L z - L 0) / (L z + starRingEnd ℂ (L 0))) 0 0).re) :
@@ -498,16 +499,16 @@ private lemma krzyz_five_strict_rot (h1 : H1) (h2 : H2) (g : ℂ → ℂ)
   have hre : ∀ z ∈ ball (0 : ℂ) 1, (L z).re ≤ 0 := by
     intro z hz
     have h := (hb z hz).2
-    rw [hexp z hz, Complex.norm_exp] at h
+    rw [hexp z hz, norm_exp] at h
     exact Real.exp_le_one_iff.mp h
   set a := L 0
-  have hare : a.re = Real.log ‖g 0‖ := by rw [hL0, Complex.log_re]
+  have hare : a.re = Real.log ‖g 0‖ := by rw [hL0, log_re]
   have hpos : 0 < ‖g 0‖ := norm_pos_iff.mpr hg0
   have ha : a.re < 0 := by rw [hare]; exact Real.log_neg hpos h0
   set σ := a + starRingEnd ℂ a
   have hden : ∀ z ∈ ball (0 : ℂ) 1, L z + starRingEnd ℂ a ≠ 0 := by
     intro z hz h
-    have := congrArg Complex.re h
+    have := congrArg re h
     simp at this
     linarith [hre z hz]
   set F : ℂ → ℂ := fun z => (L z - a) / (L z + starRingEnd ℂ a)
@@ -521,13 +522,13 @@ private lemma krzyz_five_strict_rot (h1 : H1) (h2 : H2) (g : ℂ → ℂ)
     rw [hF0, mem_closedBall, dist_zero_right]
     exact mobius_le a (L z) ha (hre z hz)
   set G : ℂ → ℂ := dslope F 0
-  have hGd : DifferentiableOn ℂ G (ball 0 1) := (Complex.differentiableOn_dslope hD).2 hFd
+  have hGd : DifferentiableOn ℂ G (ball 0 1) := (differentiableOn_dslope hD).2 hFd
   have hGb : ∀ z ∈ ball (0 : ℂ) 1, ‖G z‖ ≤ 1 := by
     intro z hz
-    have := Complex.norm_dslope_le_div_of_mapsTo_ball hFd hmaps hz
+    have := norm_dslope_le_div_of_mapsTo_ball hFd hmaps hz
     simpa using this
   have hG0_im_re : (G 0).im = 0 ∧ 0 ≤ (G 0).re := hGreal L hL0 hL
-  have hG0_eq : G 0 = ((G 0).re : ℂ) := Complex.ext rfl (by simpa using hG0_im_re.1)
+  have hG0_eq : G 0 = ((G 0).re : ℂ) := ext rfl (by simpa using hG0_im_re.1)
   have hG0_nonneg : 0 ≤ (G 0).re := hG0_im_re.2
   have hLd : DifferentiableOn ℂ L (ball 0 1) :=
     fun z hz => (hL z hz).differentiableAt.differentiableWithinAt
@@ -596,13 +597,13 @@ private lemma krzyz_five_strict_rot (h1 : H1) (h2 : H2) (g : ℂ → ℂ)
     change m5 = _ at h
     dsimp only [g0, g1, g2, g3, g4, m1, m2, m3, m4] at h ⊢
     rw [h]; simp only [iteratedDeriv_zero]; ring
-  have hgexp : Set.EqOn g (fun z => Complex.exp (L z)) (ball (0 : ℂ) 1) := fun z hz => hexp z hz
+  have hgexp : Set.EqOn g (fun z => exp (L z)) (ball (0 : ℂ) 1) := fun z hz => hexp z hz
   have hM1d : DifferentiableOn ℂ (deriv M) (ball 0 1) := hMd.deriv isOpen_ball
   have hg' : Set.EqOn (deriv g) (fun z => g z * deriv M z) (ball (0 : ℂ) 1) := by
     intro z hz
     have hL' : deriv L z = deriv M z := (deriv_sub_const a).symm
     have hdg := ((hL z hz).cexp).deriv
-    have hdg2 : deriv g z = deriv (fun w => Complex.exp (L w)) z :=
+    have hdg2 : deriv g z = deriv (fun w => exp (L w)) z :=
       (Filter.eventuallyEq_iff_exists_mem.mpr
         ⟨ball 0 1, isOpen_ball.mem_nhds hz, hgexp⟩).deriv_eq
     rw [hdg2, hdg, ← hexp z hz, ← (hL z hz).deriv, hL']
@@ -661,7 +662,7 @@ private lemma krzyz_five_strict_rot (h1 : H1) (h2 : H2) (g : ℂ → ℂ)
   set t : ℝ := -a.re
   have ht0 : 0 < t := by dsimp [t]; linarith
   have hσt : σ = ((-2 * t : ℝ) : ℂ) := by
-    have h1' : σ = ((2 * a.re : ℝ) : ℂ) := Complex.add_conj a
+    have h1' : σ = ((2 * a.re : ℝ) : ℂ) := add_conj a
     rw [h1']; dsimp [t]; push_cast; ring
   have ha0_eq : a0 = g 0 := by simp [a0]
   have ha5_eq : a5 = g 0 * ((-2 * t : ℝ) : ℂ) *
@@ -704,7 +705,7 @@ private lemma krzyz_five_strict_rot (h1 : H1) (h2 : H2) (g : ℂ → ℂ)
     have hH0d : DifferentiableOn ℂ H0 (ball 0 1) := hGd.const_mul (r : ℂ)
     have hH0b : ∀ z ∈ ball (0 : ℂ) 1, ‖H0 z‖ ≤ r := by
       intro z hz
-      rw [norm_mul, Complex.norm_real, Real.norm_eq_abs, abs_of_pos hr0]
+      rw [norm_mul, norm_real, Real.norm_eq_abs, abs_of_pos hr0]
       nlinarith [hGb z hz, norm_nonneg (G z)]
     have hscale : ∀ k : ℕ, iteratedDeriv k H0 0 / (k.factorial : ℂ) =
         (r : ℂ) * (iteratedDeriv k G 0 / (k.factorial : ℂ)) := by
@@ -725,10 +726,10 @@ private lemma krzyz_five_strict_rot (h1 : H1) (h2 : H2) (g : ℂ → ℂ)
         ((1 - 4 * t + 4 * t ^ 2 - 4 * t ^ 3 / 3 + 2 * t ^ 4 / 15 : ℝ) : ℂ) * ((r : ℂ) * g0) ^ 5‖)
     (fun _ : ℝ => Real.exp (t - 1))
     (by fun_prop) (by fun_prop) hS_rad
-  simp only [Complex.ofReal_one, one_mul] at hS_lim
+  simp only [ofReal_one, one_mul] at hS_lim
   have hg0e : ‖g 0‖ = Real.exp (-t) := by dsimp [t]; rw [neg_neg, hare, Real.exp_log hpos]
   change ‖a5‖ ≤ 2 / Real.exp 1
-  rw [ha5_eq, norm_mul, norm_mul, hg0e, Complex.norm_real, Real.norm_eq_abs,
+  rw [ha5_eq, norm_mul, norm_mul, hg0e, norm_real, Real.norm_eq_abs,
     abs_of_neg (by linarith : -2 * t < 0)]
   have hexp_id : Real.exp (-t) * Real.exp (t - 1) = 1 / Real.exp 1 := by
     rw [← Real.exp_add, show -t + (t - 1) = -1 by ring, Real.exp_neg, one_div]
@@ -787,7 +788,7 @@ private lemma krzyz_five_strict (h1 : H1) (h2 : H2) (g : ℂ → ℂ)
     dsimp [u]
     split_ifs with hw
     · simp
-    · rw [norm_div, Complex.norm_conj, Complex.norm_real, Real.norm_eq_abs,
+    · rw [norm_div, norm_conj, norm_real, Real.norm_eq_abs,
         abs_of_pos (norm_pos_iff.mpr hw), div_self (norm_pos_iff.mpr hw).ne']
   set g_rot : ℂ → ℂ := fun z => g (u * z)
   have hmap_u : Set.MapsTo (fun z : ℂ => u * z) (ball (0 : ℂ) 1) (ball (0 : ℂ) 1) := by
@@ -799,7 +800,7 @@ private lemma krzyz_five_strict (h1 : H1) (h2 : H2) (g : ℂ → ℂ)
   have hgb : ∀ z ∈ ball (0 : ℂ) 1, g_rot z ≠ 0 ∧ ‖g_rot z‖ ≤ 1 :=
     fun z hz => hb (u * z) (hmap_u hz)
   have hg0 : ‖g_rot 0‖ < 1 := by simpa [g_rot] using h0
-  have hrot_real : ∀ L : ℂ → ℂ, L 0 = Complex.log (g_rot 0) →
+  have hrot_real : ∀ L : ℂ → ℂ, L 0 = log (g_rot 0) →
       (∀ z ∈ ball (0 : ℂ) 1, HasDerivAt L (deriv g_rot z / g_rot z) z) →
       (dslope (fun z => (L z - L 0) / (L z + starRingEnd ℂ (L 0))) 0 0).im = 0 ∧
       0 ≤ (dslope (fun z => (L z - L 0) / (L z + starRingEnd ℂ (L 0))) 0 0).re := by
@@ -840,10 +841,10 @@ private lemma krzyz_five_strict (h1 : H1) (h2 : H2) (g : ℂ → ℂ)
       have hF0d : DifferentiableAt ℂ F0 0 := by
         have hden0 : L0 0 + starRingEnd ℂ (L0 0) ≠ 0 := by
           have ha0 : (L0 0).re < 0 := by
-            rw [hL00, Complex.log_re]
+            rw [hL00, log_re]
             exact Real.log_neg (norm_pos_iff.mpr (hb 0 m0).1) h0
           intro h
-          have := congrArg Complex.re h
+          have := congrArg re h
           simp at this
           linarith
         exact (((hL0d 0 m0).sub_const (L0 0)).div ((hL0d 0 m0).add_const _) hden0).differentiableAt
@@ -859,7 +860,7 @@ private lemma krzyz_five_strict (h1 : H1) (h2 : H2) (g : ℂ → ℂ)
     split_ifs with hw
     · simp [hw]
     · have hmul : starRingEnd ℂ w0 / (‖w0‖ : ℂ) * w0 = (‖w0‖ : ℂ) := by
-        rw [div_mul_eq_mul_div, Complex.conj_mul', div_eq_iff (by exact_mod_cast (norm_pos_iff.mpr hw).ne')]
+        rw [div_mul_eq_mul_div, conj_mul', div_eq_iff (by exact_mod_cast (norm_pos_iff.mpr hw).ne')]
         ring
       rw [hmul]
       exact ⟨by simp, norm_nonneg w0⟩
@@ -884,16 +885,16 @@ theorem main : H1 → H2 → OMA.R_mo_297054_R1_H1_R1.H2 := by
       intro z hz
       refine ⟨mul_ne_zero (by exact_mod_cast hr0.ne') (hb z hz).1, ?_⟩
       dsimp [g]
-      rw [norm_mul, Complex.norm_real, Real.norm_eq_abs, abs_of_pos hr0]
+      rw [norm_mul, norm_real, Real.norm_eq_abs, abs_of_pos hr0]
       nlinarith [(hb z hz).2, norm_nonneg (f z)]
     have hg0 : ‖g 0‖ < 1 := by
       dsimp [g]
-      rw [norm_mul, Complex.norm_real, Real.norm_eq_abs, abs_of_pos hr0]
+      rw [norm_mul, norm_real, Real.norm_eq_abs, abs_of_pos hr0]
       nlinarith [(hb 0 m0).2, norm_nonneg (f 0)]
     have hder : iteratedDeriv 5 g 0 = (r : ℂ) * iteratedDeriv 5 f 0 :=
       iteratedDeriv_const_mul_field (r : ℂ) f
     have h := krzyz_five_strict h1 h2 g hgd hgb hg0
-    rw [hder, mul_div_assoc, norm_mul, Complex.norm_real, Real.norm_eq_abs, abs_of_pos hr0] at h
+    rw [hder, mul_div_assoc, norm_mul, norm_real, Real.norm_eq_abs, abs_of_pos hr0] at h
     exact h
   have hlim := lim_one (fun r => r * ‖iteratedDeriv 5 f 0 / (Nat.factorial 5 : ℂ)‖)
     (fun _ => 2 / Real.exp 1) (by fun_prop) (by fun_prop) key
@@ -901,9 +902,7 @@ theorem main : H1 → H2 → OMA.R_mo_297054_R1_H1_R1.H2 := by
 
 end OMA.R_mo_297054_R1_H1_R1_H2_R1
 
-
 namespace OMACombCase1
-
 
 -- Source of the Schur recurrence and target expression: merged reduction
 -- reductions/mo-297054.R1.H1.R1.H2.R1.lean (Apache-2.0).
@@ -922,9 +921,9 @@ private lemma gap_nonneg {a : ℂ} (h : ‖a‖ ≤ 1) : 0 ≤ gap a := by
 private lemma split_energy (a x y : ℂ) :
     ‖a * x + (gap a : ℂ) * y‖ ^ 2 + gap a * ‖x - starRingEnd ℂ a * y‖ ^ 2 =
       ‖x‖ ^ 2 + gap a * ‖y‖ ^ 2 := by
-  simp only [gap, ← Complex.normSq_eq_norm_sq, Complex.normSq_apply, Complex.add_re,
-    Complex.add_im, Complex.sub_re, Complex.sub_im, Complex.mul_re, Complex.mul_im,
-    Complex.ofReal_re, Complex.ofReal_im, Complex.conj_re, Complex.conj_im]
+  simp only [gap, ← normSq_eq_norm_sq, normSq_apply, add_re,
+    add_im, sub_re, sub_im, mul_re, mul_im,
+    ofReal_re, ofReal_im, conj_re, conj_im]
   ring
 
 private lemma split_extra (a x y : ℂ) (k : ℝ) :
@@ -991,20 +990,20 @@ private lemma re_test (A B C D E : ℂ)
   let v : ℂ := ⟨p,q⟩
   let u : ℂ := ⟨r,s⟩
   have hv' : ‖v‖ = 1 := by
-    have : ‖v‖ ^ 2 = 1 := by rw [← Complex.normSq_eq_norm_sq, Complex.normSq_apply]; simpa only [v, sq] using hv
+    have : ‖v‖ ^ 2 = 1 := by rw [← normSq_eq_norm_sq, normSq_apply]; simpa only [v, sq] using hv
     nlinarith [norm_nonneg v]
   have hu' : ‖u‖ = 1 := by
-    have : ‖u‖ ^ 2 = 1 := by rw [← Complex.normSq_eq_norm_sq, Complex.normSq_apply]; simpa only [u, sq] using hu
+    have : ‖u‖ ^ 2 = 1 := by rw [← normSq_eq_norm_sq, normSq_apply]; simpa only [u, sq] using hu
     nlinarith [norm_nonneg u]
   have hh (i j : ℂ) (hi : ‖i‖ = 1) (hj : ‖j‖ = 1) :
       (j * m * val A B C D E i).re ≤ 1 := by
-    apply le_trans (Complex.re_le_norm _)
+    apply le_trans (re_le_norm _)
     simpa only [norm_mul, hj, hm, one_mul] using h i hi
   have h₁ := hh v u hv' hu'
   have h₂ := hh (starRingEnd ℂ v) (starRingEnd ℂ u)
-    ((Complex.norm_conj _).trans hv') ((Complex.norm_conj _).trans hu')
-  simp only [val, Complex.add_re, Complex.add_im, Complex.mul_re, Complex.mul_im,
-    Complex.conj_re, Complex.conj_im, v, u] at h₁ h₂ ⊢
+    ((norm_conj _).trans hv') ((norm_conj _).trans hu')
+  simp only [val, add_re, add_im, mul_re, mul_im,
+    conj_re, conj_im, v, u] at h₁ h₂ ⊢
   linear_combination (h₁ + h₂) / 2
 
 private lemma phase (z : ℂ) : ∃ m : ℂ, ‖m‖ = 1 ∧ (m*z).re = ‖z‖ := by
@@ -1013,8 +1012,8 @@ private lemma phase (z : ℂ) : ∃ m : ℂ, ‖m‖ = 1 ∧ (m*z).re = ‖z‖ 
   have hp := norm_pos_iff.mpr hz
   refine ⟨starRingEnd ℂ z / (‖z‖ : ℂ), ?_, ?_⟩
   · simp [hp.ne']
-  · rw [div_mul_eq_mul_div, mul_comm (starRingEnd ℂ z), Complex.mul_conj,
-      Complex.normSq_eq_norm_sq]
+  · rw [div_mul_eq_mul_div, mul_comm (starRingEnd ℂ z), mul_conj,
+      normSq_eq_norm_sq]
     norm_cast
     field_simp
 
@@ -1035,8 +1034,6 @@ private lemma tay_exp {v : ℝ} (hv : 0 ≤ v) : tay v ≤ Real.exp v := by
   dsimp [tay]
   linarith only [h]
 
-
-set_option maxHeartbeats 3000000 in
 private lemma geometry (t y0 : ℝ) (y1 y2 y3 : ℂ) (htest : bound t)
     (ha : 0 ≤ y0) (ha' : y0 ≤ 1) (hb : ‖y1‖ ≤ 1) (hc : ‖y2‖ ≤ 1) (hd : ‖y3‖ ≤ 1) :
     let s0 : ℂ := ((1 - y0 ^ 2 : ℝ) : ℂ)
@@ -1066,8 +1063,8 @@ private lemma geometry (t y0 : ℝ) (y1 y2 y3 : ℂ) (htest : bound t)
   let R := (1-y0^2)*(1-‖y1‖^2)*(1-‖y2‖^2)*(1-‖y3‖^2)
   obtain ⟨m, hm, hmS⟩ := phase S
   let e := starRingEnd ℂ m
-  have he : ‖e‖ = 1 := (Complex.norm_conj _).trans hm
-  have hme : m * e = 1 := by simp [e, Complex.mul_conj, Complex.normSq_eq_norm_sq, hm]
+  have he : ‖e‖ = 1 := (norm_conj _).trans hm
+  have hme : m * e = 1 := by simp [e, mul_conj, normSq_eq_norm_sq, hm]
   let A := (R : ℂ) * e + g4
   let B := 2 * (g0 * g3 + g1 * g2)
   let C := 3 * (g0^2 * g2 + g0 * g1^2)
@@ -1079,7 +1076,7 @@ private lemma geometry (t y0 : ℝ) (y1 y2 y3 : ℂ) (htest : bound t)
     have hid : ((step (y0 : ℂ) y1 y2 y3 e v)^[5] initial).x = v * val A B C D E v := by
       simp only [Function.iterate_succ_apply', Function.iterate_zero_apply, step, initial,
         A, B, C, D, E, R, val, gap, s0, s1, s2, c0, c1, c2, h2_1, h2_2, h1_1, h1_2, h1_3, g0, g1, g2, g3, g4,
-        Complex.conj_ofReal, Complex.norm_real, Real.norm_eq_abs, sq_abs, Complex.ofReal_mul]
+        conj_ofReal, norm_real, Real.norm_eq_abs, sq_abs, ofReal_mul]
       ring
     rwa [hid, norm_mul, hv, one_mul] at h
   have h := htest _ _ _ _ _ (re_test A B C D E hval m hm)
@@ -1089,11 +1086,10 @@ private lemma geometry (t y0 : ℝ) (y1 y2 y3 : ℂ) (htest : bound t)
       dsimp only [A]
       linear_combination (R : ℂ) * hme
     rw [hA]
-    simp only [functional, B, C, D, E, S, Complex.add_re, Complex.add_im, Complex.mul_re,
-      Complex.mul_im, Complex.ofReal_re, Complex.ofReal_im, Complex.re_ofNat, Complex.im_ofNat]
+    simp only [functional, B, C, D, E, S, add_re, add_im, mul_re,
+      mul_im, ofReal_re, ofReal_im, re_ofNat, im_ofNat]
     ring
   rwa [hid, hmS] at h
-
 
 -- Each test below takes the average of two conjugate circle evaluations.
 section CircleTests
@@ -1232,7 +1228,6 @@ end CircleTests
 
 -- Bernstein coefficients on finite intervals and Taylor coefficients on the final ray.
 
-set_option maxHeartbeats 1500000 in
 private lemma interval0 (t : ℝ) (ht₀ : 0 ≤ t) (ht₁ : t ≤ (11/10)) : bound t := by
   intro x y z u w h
   have c0 : 1*x + 1*y + 1*z + 1*u + 1*w ≤ 1 := by
@@ -1257,7 +1252,6 @@ private lemma interval0 (t : ℝ) (ht₀ : 0 ≤ t) (ht₁ : t ≤ (11/10)) : bo
     linear_combination w0 + w1 + w2 + w3 + w4
   exact (mul_le_of_le_one_right ht₀ hb).trans (by linarith [Real.add_one_le_exp (t-1)])
 
-set_option maxHeartbeats 1500000 in
 private lemma interval1 (t : ℝ) (ht₀ : 4 ≤ t) (ht₁ : t ≤ 9) : bound t := by
   intro x y z u w h
   have c0 : 4*x + (-12)*y + (44/3)*z + (-4/3)*u + (-44/5)*w ≤ (251069/12500) := by
@@ -1291,7 +1285,6 @@ private lemma interval1 (t : ℝ) (ht₀ : 4 ≤ t) (ht₁ : t ≤ 9) : bound t 
   rw [← Real.exp_add, show (t-4)+(4-1) = t-1 by ring, mul_comm (tay _)] at he
   exact hb.trans he
 
-set_option maxHeartbeats 1500000 in
 private lemma interval2 (t : ℝ) (ht₀ : 9 ≤ t) : bound t := by
   intro x y z u w h
   have c0 : 9*x + (-72)*y + 333*z + (-963)*u + (8631/5)*w ≤ (146475781/50000) := by
@@ -1339,36 +1332,16 @@ theorem mo_297054_R1_H1_R1_H2_case1Proof : OMA.R_mo_297054_R1_H1_R1_H2_R1.H1 := 
 
 end OMACombCase1
 
-
 namespace OMACombCase2
-
 
 -- Source of the Schur recurrence and target expression: merged reduction
 -- reductions/mo-297054.R1.H1.R1.H2.R1.lean (Apache-2.0).
 -- The five-state energy identity bounds the coefficient polynomial on the unit circle.
 
 namespace Fifth
+export OMACombCase1.Fifth (gap gap_nonneg split_energy split_extra val coeffTest re_test phase functional tay tay_exp atom4 atom5 atom6 atom7 atom8 atom9 atom11)
 
 open Complex
-
-private noncomputable def gap (a : ℂ) : ℝ := 1 - ‖a‖ ^ 2
-
-private lemma gap_nonneg {a : ℂ} (h : ‖a‖ ≤ 1) : 0 ≤ gap a := by
-  dsimp [gap]
-  nlinarith [norm_nonneg a]
-
-private lemma split_energy (a x y : ℂ) :
-    ‖a * x + (gap a : ℂ) * y‖ ^ 2 + gap a * ‖x - starRingEnd ℂ a * y‖ ^ 2 =
-      ‖x‖ ^ 2 + gap a * ‖y‖ ^ 2 := by
-  simp only [gap, ← Complex.normSq_eq_norm_sq, Complex.normSq_apply, Complex.add_re,
-    Complex.add_im, Complex.sub_re, Complex.sub_im, Complex.mul_re, Complex.mul_im,
-    Complex.ofReal_re, Complex.ofReal_im, Complex.conj_re, Complex.conj_im]
-  ring
-
-private lemma split_extra (a x y : ℂ) (k : ℝ) :
-    ‖a * x + (gap a : ℂ) * y‖ ^ 2 + gap a * (‖x - starRingEnd ℂ a * y‖ ^ 2 + k) =
-      ‖x‖ ^ 2 + gap a * (‖y‖ ^ 2 + k) := by
-  linear_combination split_energy a x y
 
 private structure V where
   x : ℂ
@@ -1414,67 +1387,10 @@ private lemma iterate_bound (a b c d e v : ℂ) (ha : ‖a‖ ≤ 1) (hb : ‖b�
   dsimp only [energy] at hn
   nlinarith [hrest ((step a b c d e v)^[n] initial)]
 
-private noncomputable def val (A B C D E v : ℂ) := A + v * (B + v * (C + v * (D + v * E)))
-
-private def coeffTest (x y z u w : ℝ) : Prop :=
-  ∀ p q r s : ℝ, p^2 + q^2 = 1 → r^2 + s^2 = 1 →
-    r*x + (r*p-s*q)*y + (r*(p^2-q^2)-s*(2*p*q))*z +
-    (r*(p^3-3*p*q^2)-s*(3*p^2*q-q^3))*u +
-    (r*(p^4-6*p^2*q^2+q^4)-s*(4*p^3*q-4*p*q^3))*w ≤ 1
-
-private lemma re_test (A B C D E : ℂ)
-    (h : ∀ v : ℂ, ‖v‖ = 1 → ‖val A B C D E v‖ ≤ 1) (m : ℂ) (hm : ‖m‖ = 1) :
-    coeffTest (m*A).re (m*B).re (m*C).re (m*D).re (m*E).re := by
-  intro p q r s hv hu
-  let v : ℂ := ⟨p,q⟩
-  let u : ℂ := ⟨r,s⟩
-  have hv' : ‖v‖ = 1 := by
-    have : ‖v‖ ^ 2 = 1 := by rw [← Complex.normSq_eq_norm_sq, Complex.normSq_apply]; simpa only [v, sq] using hv
-    nlinarith [norm_nonneg v]
-  have hu' : ‖u‖ = 1 := by
-    have : ‖u‖ ^ 2 = 1 := by rw [← Complex.normSq_eq_norm_sq, Complex.normSq_apply]; simpa only [u, sq] using hu
-    nlinarith [norm_nonneg u]
-  have hh (i j : ℂ) (hi : ‖i‖ = 1) (hj : ‖j‖ = 1) :
-      (j * m * val A B C D E i).re ≤ 1 := by
-    apply le_trans (Complex.re_le_norm _)
-    simpa only [norm_mul, hj, hm, one_mul] using h i hi
-  have h₁ := hh v u hv' hu'
-  have h₂ := hh (starRingEnd ℂ v) (starRingEnd ℂ u)
-    ((Complex.norm_conj _).trans hv') ((Complex.norm_conj _).trans hu')
-  simp only [val, Complex.add_re, Complex.add_im, Complex.mul_re, Complex.mul_im,
-    Complex.conj_re, Complex.conj_im, v, u] at h₁ h₂ ⊢
-  linear_combination (h₁ + h₂) / 2
-
-private lemma phase (z : ℂ) : ∃ m : ℂ, ‖m‖ = 1 ∧ (m*z).re = ‖z‖ := by
-  by_cases hz : z = 0
-  · exact ⟨1, norm_one, by simp [hz]⟩
-  have hp := norm_pos_iff.mpr hz
-  refine ⟨starRingEnd ℂ z / (‖z‖ : ℂ), ?_, ?_⟩
-  · simp [hp.ne']
-  · rw [div_mul_eq_mul_div, mul_comm (starRingEnd ℂ z), Complex.mul_conj,
-      Complex.normSq_eq_norm_sq]
-    norm_cast
-    field_simp
-
-private noncomputable def functional (t x y z u w : ℝ) : ℝ := x + (1-t)*y +
-    (1-2*t+2*t^2/3)*z + (1-3*t+2*t^2-t^3/3)*u +
-    (1-4*t+4*t^2-4*t^3/3+2*t^4/15)*w
-
 private def bound (t : ℝ) : Prop :=
   ∀ x y z u w : ℝ, coeffTest x y z u w →
     t * functional t x y z u w ≤ Real.exp (t-1)
 
-private noncomputable def tay (v : ℝ) : ℝ :=
-  1 + v + v^2/2 + v^3/6 + v^4/24 + v^5/120
-
-private lemma tay_exp {v : ℝ} (hv : 0 ≤ v) : tay v ≤ Real.exp v := by
-  have h := Real.sum_le_exp_of_nonneg hv 6
-  norm_num [Finset.sum_range_succ, Nat.factorial] at h
-  dsimp [tay]
-  linarith only [h]
-
-
-set_option maxHeartbeats 3000000 in
 private lemma geometry (t y0 : ℝ) (y1 y2 y3 : ℂ) (htest : bound t)
     (ha : 0 ≤ y0) (ha' : y0 ≤ 1) (hb : ‖y1‖ ≤ 1) (hc : ‖y2‖ ≤ 1) (hd : ‖y3‖ ≤ 1) :
     let s0 : ℂ := ((1 - y0 ^ 2 : ℝ) : ℂ)
@@ -1504,8 +1420,8 @@ private lemma geometry (t y0 : ℝ) (y1 y2 y3 : ℂ) (htest : bound t)
   let R := (1-y0^2)*(1-‖y1‖^2)*(1-‖y2‖^2)*(1-‖y3‖^2)
   obtain ⟨m, hm, hmS⟩ := phase S
   let e := starRingEnd ℂ m
-  have he : ‖e‖ = 1 := (Complex.norm_conj _).trans hm
-  have hme : m * e = 1 := by simp [e, Complex.mul_conj, Complex.normSq_eq_norm_sq, hm]
+  have he : ‖e‖ = 1 := (norm_conj _).trans hm
+  have hme : m * e = 1 := by simp [e, mul_conj, normSq_eq_norm_sq, hm]
   let A := (R : ℂ) * e + g4
   let B := 2 * (g0 * g3 + g1 * g2)
   let C := 3 * (g0^2 * g2 + g0 * g1^2)
@@ -1517,7 +1433,7 @@ private lemma geometry (t y0 : ℝ) (y1 y2 y3 : ℂ) (htest : bound t)
     have hid : ((step (y0 : ℂ) y1 y2 y3 e v)^[5] initial).x = v * val A B C D E v := by
       simp only [Function.iterate_succ_apply', Function.iterate_zero_apply, step, initial,
         A, B, C, D, E, R, val, gap, s0, s1, s2, c0, c1, c2, h2_1, h2_2, h1_1, h1_2, h1_3, g0, g1, g2, g3, g4,
-        Complex.conj_ofReal, Complex.norm_real, Real.norm_eq_abs, sq_abs, Complex.ofReal_mul]
+        conj_ofReal, norm_real, Real.norm_eq_abs, sq_abs, ofReal_mul]
       ring
     rwa [hid, norm_mul, hv, one_mul] at h
   have h := htest _ _ _ _ _ (re_test A B C D E hval m hm)
@@ -1527,11 +1443,10 @@ private lemma geometry (t y0 : ℝ) (y1 y2 y3 : ℂ) (htest : bound t)
       dsimp only [A]
       linear_combination (R : ℂ) * hme
     rw [hA]
-    simp only [functional, B, C, D, E, S, Complex.add_re, Complex.add_im, Complex.mul_re,
-      Complex.mul_im, Complex.ofReal_re, Complex.ofReal_im, Complex.re_ofNat, Complex.im_ofNat]
+    simp only [functional, B, C, D, E, S, add_re, add_im, mul_re,
+      mul_im, ofReal_re, ofReal_im, re_ofNat, im_ofNat]
     ring
   rwa [hid, hmS] at h
-
 
 -- Each test below takes the average of two conjugate circle evaluations.
 section CircleTests
@@ -1554,36 +1469,8 @@ private lemma atom3 : 0*x + (-3/5)*y + (-24/25)*z + (-117/125)*u + (-336/625)*w 
   have h₀ := h (4/5) (3/5) 0 1 (by norm_num) (by norm_num)
   linarith only [h₀]
 
-private lemma atom4 : 1*x + (-1)*y + 1*z + (-1)*u + 1*w ≤ 1 := by
-  have h₀ := h (-1) 0 1 0 (by norm_num) (by norm_num)
-  linarith only [h₀]
-
-private lemma atom5 : 1*x + 0*y + (-1)*z + 0*u + 1*w ≤ 1 := by
-  have h₀ := h 0 1 1 0 (by norm_num) (by norm_num)
-  linarith only [h₀]
-
-private lemma atom6 : 1*x + 1*y + 1*z + 1*u + 1*w ≤ 1 := by
-  have h₀ := h 1 0 1 0 (by norm_num) (by norm_num)
-  linarith only [h₀]
-
-private lemma atom7 : 1*x + (-4/5)*y + (7/25)*z + (44/125)*u + (-527/625)*w ≤ 1 := by
-  have h₀ := h (-4/5) (3/5) 1 0 (by norm_num) (by norm_num)
-  linarith only [h₀]
-
-private lemma atom8 : 1*x + (-3/5)*y + (-7/25)*z + (117/125)*u + (-527/625)*w ≤ 1 := by
-  have h₀ := h (-3/5) (4/5) 1 0 (by norm_num) (by norm_num)
-  linarith only [h₀]
-
-private lemma atom9 : 1*x + (3/5)*y + (-7/25)*z + (-117/125)*u + (-527/625)*w ≤ 1 := by
-  have h₀ := h (3/5) (4/5) 1 0 (by norm_num) (by norm_num)
-  linarith only [h₀]
-
 private lemma atom10 : 1*x + (-12/13)*y + (119/169)*z + (-828/2197)*u + (-239/28561)*w ≤ 1 := by
   have h₀ := h (-12/13) (5/13) 1 0 (by norm_num) (by norm_num)
-  linarith only [h₀]
-
-private lemma atom11 : 1*x + (5/13)*y + (-119/169)*z + (-2035/2197)*u + (-239/28561)*w ≤ 1 := by
-  have h₀ := h (5/13) (12/13) 1 0 (by norm_num) (by norm_num)
   linarith only [h₀]
 
 private lemma atom12 : 1*x + (-15/17)*y + (161/289)*z + (-495/4913)*u + (-31679/83521)*w ≤ 1 := by
@@ -1658,7 +1545,6 @@ end CircleTests
 
 -- Bernstein coefficients on finite intervals and Taylor coefficients on the final ray.
 
-set_option maxHeartbeats 1500000 in
 private lemma interval0 (t : ℝ) (ht₀ : (11/10) ≤ t) (ht₁ : t ≤ (5/4)) : bound t := by
   intro x y z u w h
   have c0 : (11/10)*x + (-11/100)*y + (-649/1500)*z + (-10681/30000)*u + (-115049/750000)*w ≤ (110517/100000) := by
@@ -1692,7 +1578,6 @@ private lemma interval0 (t : ℝ) (ht₀ : (11/10) ≤ t) (ht₁ : t ≤ (5/4)) 
   rw [← Real.exp_add, show (t-(11/10))+((11/10)-1) = t-1 by ring, mul_comm (tay _)] at he
   exact hb.trans he
 
-set_option maxHeartbeats 1500000 in
 private lemma interval1 (t : ℝ) (ht₀ : (5/4) ≤ t) (ht₁ : t ≤ (3/2)) : bound t := by
   intro x y z u w h
   have c0 : (5/4)*x + (-5/16)*y + (-55/96)*z + (-265/768)*u + (-55/1536)*w ≤ (64201/50000) := by
@@ -1726,7 +1611,6 @@ private lemma interval1 (t : ℝ) (ht₀ : (5/4) ≤ t) (ht₁ : t ≤ (3/2)) : 
   rw [← Real.exp_add, show (t-(5/4))+((5/4)-1) = t-1 by ring, mul_comm (tay _)] at he
   exact hb.trans he
 
-set_option maxHeartbeats 1500000 in
 private lemma interval2 (t : ℝ) (ht₀ : (3/2) ≤ t) (ht₁ : t ≤ 2) : bound t := by
   intro x y z u w h
   have c0 : (3/2)*x + (-3/4)*y + (-3/4)*z + (-3/16)*u + (21/80)*w ≤ (20609/12500) := by
@@ -1760,7 +1644,6 @@ private lemma interval2 (t : ℝ) (ht₀ : (3/2) ≤ t) (ht₁ : t ≤ 2) : boun
   rw [← Real.exp_add, show (t-(3/2))+((3/2)-1) = t-1 by ring, mul_comm (tay _)] at he
   exact hb.trans he
 
-set_option maxHeartbeats 1500000 in
 private lemma interval3 (t : ℝ) (ht₀ : 2 ≤ t) (ht₁ : t ≤ (5/2)) : bound t := by
   intro x y z u w h
   have c0 : 2*x + (-2)*y + (-2/3)*z + (2/3)*u + (14/15)*w ≤ (67957/25000) := by
@@ -1794,7 +1677,6 @@ private lemma interval3 (t : ℝ) (ht₀ : 2 ≤ t) (ht₁ : t ≤ (5/2)) : boun
   rw [← Real.exp_add, show (t-2)+(2-1) = t-1 by ring, mul_comm (tay _)] at he
   exact hb.trans he
 
-set_option maxHeartbeats 1500000 in
 private lemma interval4 (t : ℝ) (ht₀ : (5/2) ≤ t) (ht₁ : t ≤ 4) : bound t := by
   intro x y z u w h
   have c0 : (5/2)*x + (-15/4)*y + (5/12)*z + (95/48)*u + (15/16)*w ≤ (56021/12500) := by
@@ -1831,6 +1713,7 @@ private lemma interval4 (t : ℝ) (ht₀ : (5/2) ≤ t) (ht₁ : t ≤ 4) : boun
 end Fifth
 
 open Fifth
+open OMACombCase1.Fifth (gap gap_nonneg split_energy split_extra val coeffTest re_test phase functional tay tay_exp atom4 atom5 atom6 atom7 atom8 atom9 atom11)
 
 theorem mo_297054_R1_H1_R1_H2_case2Proof : OMA.R_mo_297054_R1_H1_R1_H2_R1.H2 := by
   intro t y0 y1 y2 y3 ht ht' ha ha' hb hc hd
@@ -1847,7 +1730,6 @@ theorem mo_297054_R1_H1_R1_H2_case2Proof : OMA.R_mo_297054_R1_H1_R1_H2_R1.H2 := 
   exact interval4 t lo ht'.le
 
 end OMACombCase2
-
 
 theorem OMA.solution : OMA.R_mo_297054_R1_H1_R1.H2 :=
   OMA.R_mo_297054_R1_H1_R1_H2_R1.main OMACombCase1.mo_297054_R1_H1_R1_H2_case1Proof OMACombCase2.mo_297054_R1_H1_R1_H2_case2Proof

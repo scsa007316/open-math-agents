@@ -1,5 +1,6 @@
 import OMAStatements.S_oeis_a267484
 import Mathlib
+open LaurentPolynomial (T)
 
 /-!
 Proof of the m = 4 case. Writing `x = q + 1/q`, the factor `1 + t^2 + 2 t T(k, x/2)` is
@@ -14,18 +15,18 @@ namespace GaussCheb_a267484
 open Polynomial Finset OMA.S_oeis_a267484
 
 
-noncomputable def φ : ℚ[X] →ₐ[ℚ] (LaurentPolynomial ℚ) := aeval ((LaurentPolynomial.T (R := ℚ)) 1 + (LaurentPolynomial.T (R := ℚ)) (-1))
+noncomputable def φ : ℚ[X] →ₐ[ℚ] (LaurentPolynomial ℚ) := aeval ((T (R := ℚ)) 1 + (T (R := ℚ)) (-1))
 
-theorem TT (a b : ℤ) : (LaurentPolynomial.T (R := ℚ)) a * (LaurentPolynomial.T (R := ℚ)) b = (LaurentPolynomial.T (R := ℚ)) (a + b) := (LaurentPolynomial.T_add a b).symm
+theorem TT (a b : ℤ) : (T (R := ℚ)) a * (T (R := ℚ)) b = (T (R := ℚ)) (a + b) := (LaurentPolynomial.T_add a b).symm
 
-theorem two_u : 2 * φ (C (1 / 2 : ℚ) * X) = (LaurentPolynomial.T (R := ℚ)) 1 + (LaurentPolynomial.T (R := ℚ)) (-1) := by
+theorem two_u : 2 * φ (C (1 / 2 : ℚ) * X) = (T (R := ℚ)) 1 + (T (R := ℚ)) (-1) := by
   simp only [φ, map_mul, aeval_C, aeval_X]
   rw [← mul_assoc, ← map_ofNat (algebraMap ℚ (LaurentPolynomial ℚ)) 2, ← map_mul]
   norm_num
 
 theorem cheb_pair (k : ℕ) :
-    2 * φ (chebHalf k) = (LaurentPolynomial.T (R := ℚ)) k + (LaurentPolynomial.T (R := ℚ)) (-k) ∧
-      2 * φ (chebHalf (k + 1)) = (LaurentPolynomial.T (R := ℚ)) (k + 1) + (LaurentPolynomial.T (R := ℚ)) (-(k + 1)) := by
+    2 * φ (chebHalf k) = (T (R := ℚ)) k + (T (R := ℚ)) (-k) ∧
+      2 * φ (chebHalf (k + 1)) = (T (R := ℚ)) (k + 1) + (T (R := ℚ)) (-(k + 1)) := by
   induction k with
   | zero =>
     refine ⟨?_, ?_⟩
@@ -56,27 +57,27 @@ theorem cheb_pair (k : ℕ) :
 
 theorem factor (k : ℕ) :
     (1 + X ^ 2 + 2 * X * C (chebHalf k)).map φ.toRingHom =
-      (1 + C ((LaurentPolynomial.T (R := ℚ)) k) * X) * (1 + C ((LaurentPolynomial.T (R := ℚ)) (-k)) * X) := by
+      (1 + C ((T (R := ℚ)) k) * X) * (1 + C ((T (R := ℚ)) (-k)) * X) := by
   have h := (cheb_pair k).1
-  have h1 : C ((LaurentPolynomial.T (R := ℚ)) k) * C ((LaurentPolynomial.T (R := ℚ)) (-k)) = (1 : Polynomial (LaurentPolynomial ℚ)) := by
+  have h1 : C ((T (R := ℚ)) k) * C ((T (R := ℚ)) (-k)) = (1 : Polynomial (LaurentPolynomial ℚ)) := by
     rw [← C_mul, TT]; simp
   simp only [Polynomial.map_add, Polynomial.map_one, Polynomial.map_pow, Polynomial.map_mul,
-    Polynomial.map_X, Polynomial.map_C, Polynomial.map_ofNat]
-  have h2 : (2 : Polynomial (LaurentPolynomial ℚ)) * X * C (φ.toRingHom (chebHalf k)) = X * C ((LaurentPolynomial.T (R := ℚ)) k) + X * C ((LaurentPolynomial.T (R := ℚ)) (-k)) := by
+    map_X, map_C, Polynomial.map_ofNat]
+  have h2 : (2 : Polynomial (LaurentPolynomial ℚ)) * X * C (φ.toRingHom (chebHalf k)) = X * C ((T (R := ℚ)) k) + X * C ((T (R := ℚ)) (-k)) := by
     rw [← mul_add, ← C_add, ← h, C_mul, map_ofNat C 2]; simp only [AlgHom.toRingHom_eq_coe, RingHom.coe_coe]; ring
   rw [h2]
   linear_combination X ^ 2 * h1.symm
 
 theorem prod_pairs (M : ℕ) :
-    (1 + X) * ∏ k ∈ Icc 1 M, ((1 + C ((LaurentPolynomial.T (R := ℚ)) k) * X) * (1 + C ((LaurentPolynomial.T (R := ℚ)) (-k)) * X)) =
-      ∏ j ∈ range (2 * M + 1), (1 + C ((LaurentPolynomial.T (R := ℚ)) ((j : ℤ) + -(M : ℤ))) * X : Polynomial (LaurentPolynomial ℚ)) := by
+    (1 + X) * ∏ k ∈ Icc 1 M, ((1 + C ((T (R := ℚ)) k) * X) * (1 + C ((T (R := ℚ)) (-k)) * X)) =
+      ∏ j ∈ range (2 * M + 1), (1 + C ((T (R := ℚ)) ((j : ℤ) + -(M : ℤ))) * X : Polynomial (LaurentPolynomial ℚ)) := by
   induction M with
   | zero => simp
   | succ M ih =>
     rw [prod_Icc_succ_top (by omega), ← mul_assoc, ih]
     conv_rhs => rw [show 2 * (M + 1) + 1 = 2 * M + 1 + 1 + 1 by ring, prod_range_succ, prod_range_succ']
-    have hmid : ∏ j ∈ range (2 * M + 1), (1 + C ((LaurentPolynomial.T (R := ℚ)) (((j + 1 : ℕ) : ℤ) + -((M + 1 : ℕ) : ℤ))) * X) =
-        ∏ j ∈ range (2 * M + 1), (1 + C ((LaurentPolynomial.T (R := ℚ)) ((j : ℤ) + -(M : ℤ))) * X : Polynomial (LaurentPolynomial ℚ)) := by
+    have hmid : ∏ j ∈ range (2 * M + 1), (1 + C ((T (R := ℚ)) (((j + 1 : ℕ) : ℤ) + -((M + 1 : ℕ) : ℤ))) * X) =
+        ∏ j ∈ range (2 * M + 1), (1 + C ((T (R := ℚ)) ((j : ℤ) + -(M : ℤ))) * X : Polynomial (LaurentPolynomial ℚ)) := by
       refine prod_congr rfl fun j _ => ?_
       congr 3; push_cast; ring
     rw [hmid]
@@ -94,8 +95,8 @@ theorem two_choose (m : ℕ) : 2 * ((m.choose 2 : ℕ) : ℤ) = m * ((m : ℤ) -
     rw [Nat.choose_succ_succ', Nat.choose_one_right]; push_cast; linear_combination ih
 
 theorem qbin (N : ℕ) : ∀ (s : ℤ) (m : ℕ),
-    (∏ j ∈ range N, (1 + C ((LaurentPolynomial.T (R := ℚ)) ((j : ℤ) + s)) * X : Polynomial (LaurentPolynomial ℚ))).coeff m =
-      (LaurentPolynomial.T (R := ℚ)) (s * m + (m.choose 2 : ℕ)) * gQ N m := by
+    (∏ j ∈ range N, (1 + C ((T (R := ℚ)) ((j : ℤ) + s)) * X : Polynomial (LaurentPolynomial ℚ))).coeff m =
+      (T (R := ℚ)) (s * m + (m.choose 2 : ℕ)) * gQ N m := by
   induction N with
   | zero =>
     intro s m
@@ -105,13 +106,13 @@ theorem qbin (N : ℕ) : ∀ (s : ℤ) (m : ℕ),
   | succ N ih =>
     intro s m
     rw [prod_range_succ']
-    have hsh : ∏ j ∈ range N, (1 + C ((LaurentPolynomial.T (R := ℚ)) (((j + 1 : ℕ) : ℤ) + s)) * X : Polynomial (LaurentPolynomial ℚ)) =
-        ∏ j ∈ range N, (1 + C ((LaurentPolynomial.T (R := ℚ)) ((j : ℤ) + (s + 1))) * X : Polynomial (LaurentPolynomial ℚ)) := by
+    have hsh : ∏ j ∈ range N, (1 + C ((T (R := ℚ)) (((j + 1 : ℕ) : ℤ) + s)) * X : Polynomial (LaurentPolynomial ℚ)) =
+        ∏ j ∈ range N, (1 + C ((T (R := ℚ)) ((j : ℤ) + (s + 1))) * X : Polynomial (LaurentPolynomial ℚ)) := by
       refine prod_congr rfl fun j _ => ?_
       congr 3; push_cast; ring
     rw [hsh]
-    set R := ∏ j ∈ range N, (1 + C ((LaurentPolynomial.T (R := ℚ)) ((j : ℤ) + (s + 1))) * X : Polynomial (LaurentPolynomial ℚ))
-    have hR : R * (1 + C ((LaurentPolynomial.T (R := ℚ)) (((0 : ℕ) : ℤ) + s)) * X) = R + C ((LaurentPolynomial.T (R := ℚ)) s) * (R * X) := by
+    set R := ∏ j ∈ range N, (1 + C ((T (R := ℚ)) ((j : ℤ) + (s + 1))) * X : Polynomial (LaurentPolynomial ℚ))
+    have hR : R * (1 + C ((T (R := ℚ)) (((0 : ℕ) : ℤ) + s)) * X) = R + C ((T (R := ℚ)) s) * (R * X) := by
       simp; ring
     rw [hR, coeff_add, coeff_C_mul]
     cases m with
@@ -120,16 +121,16 @@ theorem qbin (N : ℕ) : ∀ (s : ℤ) (m : ℕ),
       simp [gQ, gauss]
     | succ m =>
       rw [coeff_mul_X, ih, ih]
-      have hg : gQ (N + 1) (m + 1) = gQ N m + (LaurentPolynomial.T (R := ℚ)) (m + 1) * gQ N (m + 1) := by
+      have hg : gQ (N + 1) (m + 1) = gQ N m + (T (R := ℚ)) (m + 1) * gQ N (m + 1) := by
         simp only [gQ, gauss, Polynomial.map_add, Polynomial.map_mul, Polynomial.map_pow,
-          Polynomial.map_X, map_add, map_mul, Polynomial.toLaurent_X_pow]
+          map_X, map_add, map_mul, toLaurent_X_pow]
         push_cast; ring
       rw [hg, Nat.choose_succ_succ', Nat.choose_one_right]
-      have a1 : (LaurentPolynomial.T (R := ℚ)) ((s + 1) * ((m + 1 : ℕ) : ℤ) + ((m + m.choose 2 : ℕ) : ℤ)) =
-          (LaurentPolynomial.T (R := ℚ)) (s * ((m + 1 : ℕ) : ℤ) + ((m + m.choose 2 : ℕ) : ℤ)) * (LaurentPolynomial.T (R := ℚ)) ((m : ℤ) + 1) := by
+      have a1 : (T (R := ℚ)) ((s + 1) * ((m + 1 : ℕ) : ℤ) + ((m + m.choose 2 : ℕ) : ℤ)) =
+          (T (R := ℚ)) (s * ((m + 1 : ℕ) : ℤ) + ((m + m.choose 2 : ℕ) : ℤ)) * (T (R := ℚ)) ((m : ℤ) + 1) := by
         rw [TT]; congr 1; push_cast; ring
-      have a2 : (LaurentPolynomial.T (R := ℚ)) s * (LaurentPolynomial.T (R := ℚ)) ((s + 1) * (m : ℤ) + ((m.choose 2 : ℕ) : ℤ)) =
-          (LaurentPolynomial.T (R := ℚ)) (s * ((m + 1 : ℕ) : ℤ) + ((m + m.choose 2 : ℕ) : ℤ)) := by
+      have a2 : (T (R := ℚ)) s * (T (R := ℚ)) ((s + 1) * (m : ℤ) + ((m.choose 2 : ℕ) : ℤ)) =
+          (T (R := ℚ)) (s * ((m + 1 : ℕ) : ℤ) + ((m + m.choose 2 : ℕ) : ℤ)) := by
         rw [TT]; congr 1; push_cast; ring
       rw [a1, ← mul_assoc, a2]
       ring
@@ -143,19 +144,19 @@ theorem rowPoly_eq (m n : ℕ) : rowPoly m n = (bigG m n).coeff m := by
 
 theorem homog (P : ℚ[X]) (D : ℕ) (hP : P.natDegree ≤ D) :
     toLaurent (∑ k ∈ range (D + 1), C (P.coeff k) * (1 + X ^ 2) ^ k * X ^ (D - k)) =
-      (LaurentPolynomial.T (R := ℚ)) D * φ P := by
+      (T (R := ℚ)) D * φ P := by
   rw [φ, aeval_eq_sum_range' (by omega : P.natDegree < D + 1), map_sum, mul_sum]
   refine sum_congr rfl fun k hk => ?_
   have hk' : k ≤ D := by simp at hk; omega
-  have h1 : (1 + (LaurentPolynomial.T (R := ℚ)) 1 ^ 2 : (LaurentPolynomial ℚ)) = (LaurentPolynomial.T (R := ℚ)) 1 * ((LaurentPolynomial.T (R := ℚ)) 1 + (LaurentPolynomial.T (R := ℚ)) (-1)) := by
+  have h1 : (1 + (T (R := ℚ)) 1 ^ 2 : (LaurentPolynomial ℚ)) = (T (R := ℚ)) 1 * ((T (R := ℚ)) 1 + (T (R := ℚ)) (-1)) := by
     simp only [mul_add, pow_two, TT]; norm_num; ring
-  simp only [map_mul, map_pow, map_add, map_one, Polynomial.toLaurent_X,
-    Polynomial.toLaurent_C, LaurentPolynomial.smul_eq_C_mul]
+  simp only [map_mul, map_pow, map_add, map_one, toLaurent_X,
+    toLaurent_C, LaurentPolynomial.smul_eq_C_mul]
   rw [h1, mul_pow, LaurentPolynomial.T_pow, LaurentPolynomial.T_pow]
-  have : (LaurentPolynomial.T (R := ℚ)) ((k : ℤ) * 1) * (LaurentPolynomial.T (R := ℚ)) (((D - k : ℕ) : ℤ) * 1) = (LaurentPolynomial.T (R := ℚ)) D := by
+  have : (T (R := ℚ)) ((k : ℤ) * 1) * (T (R := ℚ)) (((D - k : ℕ) : ℤ) * 1) = (T (R := ℚ)) D := by
     rw [TT]; congr 1; push_cast [hk']; ring
-  calc _ = LaurentPolynomial.C (P.coeff k) * ((LaurentPolynomial.T (R := ℚ)) 1 + (LaurentPolynomial.T (R := ℚ)) (-1)) ^ k *
-        ((LaurentPolynomial.T (R := ℚ)) ((k : ℤ) * 1) * (LaurentPolynomial.T (R := ℚ)) (((D - k : ℕ) : ℤ) * 1)) := by ring
+  calc _ = LaurentPolynomial.C (P.coeff k) * ((T (R := ℚ)) 1 + (T (R := ℚ)) (-1)) ^ k *
+        ((T (R := ℚ)) ((k : ℤ) * 1) * (T (R := ℚ)) (((D - k : ℕ) : ℤ) * 1)) := by ring
     _ = _ := by rw [this]; ring
 
 /-- The factors `1 + t^2 + 2 t T(k, x/2)` of the product. -/
@@ -226,7 +227,7 @@ theorem inv (M : ℕ) : ∀ j d, ((∏ k ∈ Icc 1 M, F k).coeff j).coeff d ≠ 
         by_contra hc; exact ha (cheb_coeff _ _ (by omega))
       obtain ⟨b1, b2⟩ := ih i b hb
       subst hab
-      have ha'' : (a : ℤ) ≤ M + 1 := by exact_mod_cast ha'
+      have ha'' : (a : ℤ) ≤ M + 1 := mod_cast ha'
       constructor <;> push_cast <;> nlinarith
 
 theorem general (m M g : ℕ) (hm : 1 ≤ m) (hg : 2 * (g : ℤ) = 2 * m * M - m * ((m : ℤ) - 1)) :
@@ -241,7 +242,7 @@ theorem general (m M g : ℕ) (hm : 1 ≤ m) (hg : 2 * (g : ℤ) = 2 * m * M - m
     have hP : P = (∏ k ∈ Icc 1 M, F k).coeff (m' + 1) + (∏ k ∈ Icc 1 M, F k).coeff m' := by
       simp only [P, add_mul, one_mul, coeff_add, coeff_X_mul]
     rw [hP, coeff_add] at hne
-    have hd' : (g : ℤ) < d := by exact_mod_cast hd
+    have hd' : (g : ℤ) < d := mod_cast hd
     by_cases h1 : ((∏ k ∈ Icc 1 M, F k).coeff (m' + 1)).coeff d ≠ 0
     · obtain ⟨b1, b2⟩ := inv M _ _ h1
       push_cast at b1 hg
@@ -251,13 +252,13 @@ theorem general (m M g : ℕ) (hm : 1 ≤ m) (hg : 2 * (g : ℤ) = 2 * m * M - m
       obtain ⟨b1, b2⟩ := inv M _ _ hne
       push_cast at b2 hg
       nlinarith
-  apply Polynomial.toLaurent_injective
+  apply toLaurent_injective
   rw [homog P g hdeg]
   have hmap : φ P = (((1 + X) * ∏ k ∈ Icc 1 M, F k).map φ.toRingHom).coeff m := by
     rw [coeff_map]; rfl
   rw [hmap, Polynomial.map_mul, Polynomial.map_prod]
   simp only [F, factor]
-  simp only [Polynomial.map_add, Polynomial.map_one, Polynomial.map_X]
+  simp only [Polynomial.map_add, Polynomial.map_one, map_X]
   rw [prod_pairs, qbin]
   rw [← mul_assoc, TT]
   have : ((g : ℤ) + (-(M : ℤ) * m + ((m.choose 2 : ℕ) : ℤ))) = 0 := by

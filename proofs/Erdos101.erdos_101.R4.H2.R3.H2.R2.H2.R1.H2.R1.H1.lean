@@ -1,4 +1,6 @@
 import OMAReductions.R_Erdos101_erdos_101_R4_H2_R3_H2_R2_H2_R1_H2_R1
+open Finset
+open EuclideanSpace
 
 -- Step Erdos101.erdos_101.R4.H2.R3.H2.R2.H2.R1.H2.R1.H1: hypothesis H1 of reduction Erdos101.erdos_101.R4.H2.R3.H2.R2.H2.R1.H2.R1
 -- H1 := point-line duality: the points of V give at most |V| graphs v = x u + y, at most 4 of each
@@ -18,20 +20,20 @@ namespace OMA.E101EF8
 lemma cap {V : Finset ℝ²} (hV : NonCollinearFor 5 (V : Set ℝ²)) (P : ℝ² → Prop) (p0 v : ℝ²)
     (hP : ∀ x, P x → ∃ r : ℝ, x = r • v +ᵥ p0) : (V.filter P).card ≤ 4 := by
   by_contra! hlarge
-  obtain ⟨S, hS, hcard⟩ := Finset.exists_subset_card_eq (show 5 ≤ _ from hlarge)
-  apply hV (S : Set ℝ²) (Finset.coe_subset.mpr (hS.trans (Finset.filter_subset _ _)))
+  obtain ⟨S, hS, hcard⟩ := exists_subset_card_eq (show 5 ≤ _ from hlarge)
+  apply hV (S : Set ℝ²) (coe_subset.mpr (hS.trans (filter_subset _ _)))
     S.finite_toSet (by simpa using hcard)
   rw [collinear_iff_exists_forall_eq_smul_vadd]
-  exact ⟨p0, v, fun x hx => hP x (Finset.mem_filter.1 (hS hx)).2⟩
+  exact ⟨p0, v, fun x hx => hP x (mem_filter.1 (hS hx)).2⟩
 
 lemma cap_line {V : Finset ℝ²} (hV : NonCollinearFor 5 (V : Set ℝ²)) (m k : ℝ) :
     (V.filter (fun x => x 1 = m * x 0 + k)).card ≤ 4 := by
-  refine cap hV _ (EuclideanSpace.single 1 k)
-    (EuclideanSpace.single 0 1 + EuclideanSpace.single 1 m) ?_
+  refine cap hV _ (single 1 k)
+    (single 0 1 + single 1 m) ?_
   intro x hx
   refine ⟨x 0, ?_⟩
   ext i
-  fin_cases i <;> simp [EuclideanSpace.single_apply] <;> linarith
+  fin_cases i <;> simp [single_apply] <;> linarith
 
 lemma pts_eq {m k : ℝ} {x y : ℝ²} (hx : x 1 = m * x 0 + k) (hy : y 1 = m * y 0 + k)
     (h0 : x 0 = y 0) : x = y := by
@@ -54,20 +56,20 @@ lemma four_eq {V : Finset ℝ²} (hV : NonCollinearFor 5 (V : Set ℝ²)) (m k :
   have hbd : b ≠ d := fun h => by rw [h] at h2; linarith
   have hcd : c ≠ d := fun h => by rw [h] at h3; linarith
   have h4 : ({a, b, c, d} : Finset ℝ²).card = 4 := by
-    rw [Finset.card_insert_of_notMem (by simp [hab, hac, had]),
-      Finset.card_insert_of_notMem (by simp [hbc, hbd]), Finset.card_pair hcd]
+    rw [card_insert_of_notMem (by simp [hab, hac, had]),
+      card_insert_of_notMem (by simp [hbc, hbd]), card_pair hcd]
   have hsub : ({a, b, c, d} : Finset ℝ²) ⊆ V.filter (fun x => x 1 = m * x 0 + k) := by
     intro y hy
-    simp only [Finset.mem_insert, Finset.mem_singleton] at hy
+    simp only [mem_insert, mem_singleton] at hy
     rcases hy with rfl | rfl | rfl | rfl
-    · exact Finset.mem_filter.2 ⟨ha, la⟩
-    · exact Finset.mem_filter.2 ⟨hb, lb⟩
-    · exact Finset.mem_filter.2 ⟨hc, lc⟩
-    · exact Finset.mem_filter.2 ⟨hd, ld⟩
-  have heq := Finset.eq_of_subset_of_card_le hsub (by rw [h4]; exact cap_line hV m k)
+    · exact mem_filter.2 ⟨ha, la⟩
+    · exact mem_filter.2 ⟨hb, lb⟩
+    · exact mem_filter.2 ⟨hc, lc⟩
+    · exact mem_filter.2 ⟨hd, ld⟩
+  have heq := eq_of_subset_of_card_le hsub (by rw [h4]; exact cap_line hV m k)
   have hxm : x ∈ ({a, b, c, d} : Finset ℝ²) := by
-    rw [heq]; exact Finset.mem_filter.2 ⟨hx, lx⟩
-  simp only [Finset.mem_insert, Finset.mem_singleton] at hxm
+    rw [heq]; exact mem_filter.2 ⟨hx, lx⟩
+  simp only [mem_insert, mem_singleton] at hxm
   rcases hxm with rfl | rfl | rfl | rfl
   · exact Or.inl rfl
   · exact Or.inr (Or.inl rfl)
@@ -141,12 +143,12 @@ theorem OMA.solution : OMA.R_Erdos101_erdos_101_R4_H2_R3_H2_R2_H2_R1_H2_R1.H1 :=
     rintro ⟨a, b, c, d⟩ hq
     obtain ⟨-, -, -, -, h1, h2, h3, h4, hb, hc⟩ := hQ _ hq
     exact OMA.E101EF8.quad_line a b c d h1 (by linarith) hb hc
-  refine ⟨V.image D, Q.image g, Finset.card_image_le, ?_, ?_, ?_, ?_⟩
+  refine ⟨V.image D, Q.image g, card_image_le, ?_, ?_, ?_, ?_⟩
   · -- injectivity of the dual point on Q
-    refine le_of_eq (Finset.card_image_of_injOn ?_).symm
+    refine le_of_eq (card_image_of_injOn ?_).symm
     rintro ⟨a, b, c, d⟩ hq ⟨a', b', c', d'⟩ hq' heq
-    have hq1 := Finset.mem_coe.1 hq
-    have hq2 := Finset.mem_coe.1 hq'
+    have hq1 := mem_coe.1 hq
+    have hq2 := mem_coe.1 hq'
     obtain ⟨ha, hb, hc, hd, h1, h2, h3, h4, -, -⟩ := hQ _ hq1
     obtain ⟨ha', hb', hc', hd', h1', h2', h3', h4', -, -⟩ := hQ _ hq2
     obtain ⟨la, lb, lc, ld⟩ := hfacts _ hq1
@@ -190,38 +192,38 @@ theorem OMA.solution : OMA.R_Erdos101_erdos_101_R4_H2_R3_H2_R2_H2_R1_H2_R1.H1 :=
     intro m
     calc ((V.image D).filter (fun l => l.1 = m)).card
         ≤ ((V.filter (fun x => x 0 = m)).image D).card := by
-          apply Finset.card_le_card
+          apply card_le_card
           intro l hl
-          obtain ⟨hlL, hlm⟩ := Finset.mem_filter.1 hl
-          obtain ⟨x, hx, rfl⟩ := Finset.mem_image.1 hlL
-          exact Finset.mem_image.2 ⟨x, Finset.mem_filter.2 ⟨hx, hlm⟩, rfl⟩
-      _ ≤ (V.filter (fun x => x 0 = m)).card := Finset.card_image_le
+          obtain ⟨hlL, hlm⟩ := mem_filter.1 hl
+          obtain ⟨x, hx, rfl⟩ := mem_image.1 hlL
+          exact mem_image.2 ⟨x, mem_filter.2 ⟨hx, hlm⟩, rfl⟩
+      _ ≤ (V.filter (fun x => x 0 = m)).card := card_image_le
       _ ≤ 4 := by
-          refine OMA.E101EF8.cap hV _ (EuclideanSpace.single 0 m) (EuclideanSpace.single 1 1) ?_
+          refine OMA.E101EF8.cap hV _ (single 0 m) (single 1 1) ?_
           intro x hx
           refine ⟨x 1, ?_⟩
           ext i
-          fin_cases i <;> simp [EuclideanSpace.single_apply, hx]
+          fin_cases i <;> simp [single_apply, hx]
   · -- at most 4 dual graphs through one point
     intro u v
     calc ((V.image D).filter (fun l => l.1 * u + l.2 = v)).card
         ≤ ((V.filter (fun x => x 0 * u + x 1 = v)).image D).card := by
-          apply Finset.card_le_card
+          apply card_le_card
           intro l hl
-          obtain ⟨hlL, hlm⟩ := Finset.mem_filter.1 hl
-          obtain ⟨x, hx, rfl⟩ := Finset.mem_image.1 hlL
-          exact Finset.mem_image.2 ⟨x, Finset.mem_filter.2 ⟨hx, hlm⟩, rfl⟩
-      _ ≤ (V.filter (fun x => x 0 * u + x 1 = v)).card := Finset.card_image_le
+          obtain ⟨hlL, hlm⟩ := mem_filter.1 hl
+          obtain ⟨x, hx, rfl⟩ := mem_image.1 hlL
+          exact mem_image.2 ⟨x, mem_filter.2 ⟨hx, hlm⟩, rfl⟩
+      _ ≤ (V.filter (fun x => x 0 * u + x 1 = v)).card := card_image_le
       _ ≤ 4 := by
-          refine OMA.E101EF8.cap hV _ (EuclideanSpace.single 1 v)
-            (EuclideanSpace.single 0 1 + EuclideanSpace.single 1 (-u)) ?_
+          refine OMA.E101EF8.cap hV _ (single 1 v)
+            (single 0 1 + single 1 (-u)) ?_
           intro x hx
           refine ⟨x 0, ?_⟩
           ext i
-          fin_cases i <;> simp [EuclideanSpace.single_apply] <;> linarith
+          fin_cases i <;> simp [single_apply] <;> linarith
   · -- each dual point lies on two graphs on each side of t
     intro p hp
-    obtain ⟨⟨a, b, c, d⟩, hq, rfl⟩ := Finset.mem_image.1 hp
+    obtain ⟨⟨a, b, c, d⟩, hq, rfl⟩ := mem_image.1 hp
     obtain ⟨ha, hb, hc, hd, h1, h2, h3, h4, -, -⟩ := hQ _ hq
     obtain ⟨la, lb, lc, ld⟩ := hfacts _ hq
     have hab : D a ≠ D b := fun h => by
@@ -233,19 +235,19 @@ theorem OMA.solution : OMA.R_Erdos101_erdos_101_R4_H2_R3_H2_R2_H2_R1_H2_R1.H1 :=
       simp only [D] at this
       linarith
     constructor
-    · refine (Finset.card_pair hab).symm.le.trans (Finset.card_le_card ?_)
+    · refine (card_pair hab).symm.le.trans (card_le_card ?_)
       intro l hl
-      simp only [Finset.mem_insert, Finset.mem_singleton] at hl
+      simp only [mem_insert, mem_singleton] at hl
       rcases hl with rfl | rfl
-      · exact Finset.mem_filter.2 ⟨Finset.mem_image_of_mem D ha, by simp only [D]; linarith,
+      · exact mem_filter.2 ⟨mem_image_of_mem D ha, by simp only [D]; linarith,
           by simp only [D, g]; linarith⟩
-      · exact Finset.mem_filter.2 ⟨Finset.mem_image_of_mem D hb, by simp only [D]; linarith,
+      · exact mem_filter.2 ⟨mem_image_of_mem D hb, by simp only [D]; linarith,
           by simp only [D, g]; linarith⟩
-    · refine (Finset.card_pair hcd).symm.le.trans (Finset.card_le_card ?_)
+    · refine (card_pair hcd).symm.le.trans (card_le_card ?_)
       intro l hl
-      simp only [Finset.mem_insert, Finset.mem_singleton] at hl
+      simp only [mem_insert, mem_singleton] at hl
       rcases hl with rfl | rfl
-      · exact Finset.mem_filter.2 ⟨Finset.mem_image_of_mem D hc, by simp only [D]; linarith,
+      · exact mem_filter.2 ⟨mem_image_of_mem D hc, by simp only [D]; linarith,
           by simp only [D, g]; linarith⟩
-      · exact Finset.mem_filter.2 ⟨Finset.mem_image_of_mem D hd, by simp only [D]; linarith,
+      · exact mem_filter.2 ⟨mem_image_of_mem D hd, by simp only [D]; linarith,
           by simp only [D, g]; linarith⟩

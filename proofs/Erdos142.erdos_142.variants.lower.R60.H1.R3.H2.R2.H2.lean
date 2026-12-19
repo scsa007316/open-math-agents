@@ -1,5 +1,6 @@
 import OMAReductions.R_Erdos142_erdos_142_variants_lower_R60_H1_R3_H2_R2
 import Mathlib
+open Finset
 
 private lemma progression_card
     (a d k : ℕ) (hd : 0 < d) :
@@ -14,11 +15,9 @@ private lemma progression_card
   have F5 : {x : ℕ | ∃ i : ℕ, i < k ∧ x = a + i * d} =
       f '' {i : ℕ | i < k} := by
     ext x
-    constructor
-    · rintro ⟨i, hi, rfl⟩
-      exact ⟨i, hi, rfl⟩
-    · rintro ⟨i, hi, rfl⟩
-      exact ⟨i, hi, rfl⟩
+    constructor <;> (
+      rintro ⟨i, hi, rfl⟩
+      exact ⟨i, hi, rfl⟩)
   rw [F5]
   simp only [ENat.card_coe_set_eq, hf.encard_image, Set.Nat.encard_range]
 private lemma progression_isAP
@@ -27,11 +26,9 @@ private lemma progression_isAP
       {x : ℕ | ∃ i : ℕ, i < k ∧ x = a + i * d} (k : ℕ∞) := by
   refine ⟨a, d, progression_card a d k hd, ?_⟩
   ext x
-  constructor
-  · rintro ⟨i, hi, rfl⟩
-    exact ⟨i, by exact_mod_cast hi, by simp⟩
-  · rintro ⟨i, hi, rfl⟩
-    exact ⟨i, by exact_mod_cast hi, by simp⟩
+  constructor <;> (
+    rintro ⟨i, hi, rfl⟩
+    exact ⟨i, by exact_mod_cast hi, by simp⟩)
 private lemma progression_not_free {A : Set ℕ} {k a d : ℕ}
     (hk : 1 < k) (hd : 0 < d)
     (jO : ∀ i < k, a + i * d ∈ A) :
@@ -61,25 +58,25 @@ theorem OMA.solution : OMA.R_Erdos142_erdos_142_variants_lower_R60_H1_R3_H2_R2.H
   let G := (B.product (Finset.Icc 1 N)).map shear
   refine ⟨G, ?_, ?_, ?_⟩
   · intro p hp
-    obtain ⟨⟨b,y⟩, hby, rfl⟩ := Finset.mem_map.mp hp
-    obtain ⟨hb,hy⟩ := Finset.mem_product.mp hby
-    obtain ⟨hb1,hbN⟩ := Finset.mem_Icc.mp (hB hb)
-    apply Finset.mem_product.mpr
-    refine ⟨Finset.mem_Icc.mpr ⟨?_, ?_⟩, hy⟩
+    obtain ⟨⟨b,y⟩, hby, rfl⟩ := mem_map.mp hp
+    obtain ⟨hb,hy⟩ := mem_product.mp hby
+    obtain ⟨hb1,hbN⟩ := mem_Icc.mp (hB hb)
+    apply mem_product.mpr
+    refine ⟨mem_Icc.mpr ⟨?_, ?_⟩, hy⟩
     · change 1 ≤ b + m*y
       omega
     · change b + m*y ≤ k*N
       rw [hkm, Nat.add_mul, one_mul]
-      have hmul : m*y ≤ m*N := Nat.mul_le_mul_left m (Finset.mem_Icc.mp hy).2
+      have hmul : m*y ≤ m*N := Nat.mul_le_mul_left m (mem_Icc.mp hy).2
       omega
   · simp [G, Nat.mul_comm]
   · intro x y d hd hbase harm
     have recover : ∀ u v, (u,v) ∈ G → ∃ b ∈ B, b + m*v = u := by
       intro u v hp
-      obtain ⟨⟨b,w⟩, hbw, he⟩ := Finset.mem_map.mp hp
+      obtain ⟨⟨b,w⟩, hbw, he⟩ := mem_map.mp hp
       change (b + m*w,w) = (u,v) at he
       cases he
-      exact ⟨b, (Finset.mem_product.mp hbw).1, rfl⟩
+      exact ⟨b, (mem_product.mp hbw).1, rfl⟩
     obtain ⟨b,hb,eb⟩ := recover x y hbase
     obtain ⟨a,_,ea⟩ := recover x (y+d) (by simpa using harm 0 (by omega))
     apply progression_not_free (a := a) (d := d) (by omega) hd _ hfree

@@ -124,16 +124,16 @@ lemma hq (n : ℕ) : round (9 * n / 5 : ℚ) = q n := by
   rw [show (9 * (n : ℚ) / 5 + 1 / 2) = ((18 * n + 5 : ℕ) : ℚ) / ((10 : ℕ) : ℚ) by push_cast; ring]
   exact this
 
-lemma cf' (n : ℕ) (hn : 1 ≤ n) : a n = 12 * (n : ℤ) ^ 3 - q n := by
+lemma cf' (n : ℕ) (hn : 1 ≤ n := by omega) : a n = 12 * (n : ℤ) ^ 3 - q n := by
   have hb := bnd (n : ℝ) (by exact_mod_cast hn)
   unfold a q
   rw [round_eq, Int.floor_eq_iff]
   have hm := Nat.div_add_mod (18 * n + 5) 10
   have hr : (18 * n + 5) % 10 ≤ 9 := by omega
   have hmR : (10 : ℝ) * (((18 * n + 5) / 10 : ℕ) : ℝ) + (((18 * n + 5) % 10 : ℕ) : ℝ) =
-      18 * (n : ℝ) + 5 := by
-    exact_mod_cast hm
-  have hrR : (((18 * n + 5) % 10 : ℕ) : ℝ) ≤ 9 := by exact_mod_cast hr
+      18 * (n : ℝ) + 5 :=
+    mod_cast hm
+  have hrR : (((18 * n + 5) % 10 : ℕ) : ℝ) ≤ 9 := mod_cast hr
   have hr0 : (0 : ℝ) ≤ (((18 * n + 5) % 10 : ℕ) : ℝ) := Nat.cast_nonneg _
   generalize (18 * n + 5) / 10 = M at hmR ⊢
   generalize (18 * n + 5) % 10 = R at hmR hrR hr0
@@ -147,8 +147,8 @@ lemma rec (n : ℕ) (hn : 9 ≤ n) : a n = 3 * a (n - 1) - 3 * a (n - 2) + a (n 
     - 3 * a (n - 6) + 3 * a (n - 7) - a (n - 8) := by
   obtain ⟨k, rfl⟩ : ∃ k, n = k + 9 := ⟨n - 9, by omega⟩
   simp only [Nat.reduceSubDiff]
-  rw [cf' (k + 9) (by omega), cf' (k + 8) (by omega), cf' (k + 7) (by omega), cf' (k + 6) (by omega),
-    cf' (k + 4) (by omega), cf' (k + 3) (by omega), cf' (k + 2) (by omega), cf' (k + 1) (by omega)]
+  rw [cf' (k + 9), cf' (k + 8), cf' (k + 7), cf' (k + 6),
+    cf' (k + 4), cf' (k + 3), cf' (k + 2), cf' (k + 1)]
   have h1 : q (k + 9) = q (k + 4) + 9 := by simp only [q]; omega
   have h2 : q (k + 8) = q (k + 3) + 9 := by simp only [q]; omega
   have h3 : q (k + 7) = q (k + 2) + 9 := by simp only [q]; omega
@@ -157,24 +157,24 @@ lemma rec (n : ℕ) (hn : 9 ≤ n) : a n = 3 * a (n - 1) - 3 * a (n - 2) + a (n 
   linear_combination -h1 + 3 * h2 - 3 * h3 + h4
 
 lemma cm (f : ℕ → ℤ) (d n : ℕ) :
-    coeff n (PowerSeries.mk f * X ^ d) = if d ≤ n then f (n - d) else 0 := by
+    coeff n (mk f * X ^ d) = if d ≤ n then f (n - d) else 0 := by
   rw [coeff_mul_X_pow', coeff_mk]
 
-lemma gf : PowerSeries.mk (fun n => if n = 0 then 0 else a n) *
+lemma gf : mk (fun n => if n = 0 then 0 else a n) *
       ((-1 + X) ^ 4 * (1 + X + X ^ 2 + X ^ 3 + X ^ 4) : ℤ⟦X⟧) =
     X * (10 + 62 * X + 73 * X ^ 2 + 70 * X ^ 3 + 73 * X ^ 4 + 62 * X ^ 5 + 10 * X ^ 6) := by
   set F : ℕ → ℤ := fun n => 12 * (n : ℤ) ^ 3 - q n with hF
-  have hG : PowerSeries.mk (fun n => if n = 0 then 0 else a n) = PowerSeries.mk F := by
+  have hG : mk (fun n => if n = 0 then 0 else a n) = mk F := by
     congr 1
     funext n
     rw [hF]
     by_cases h : n = 0
     · simp [h, q]
     · simp only [h, if_false]
-      exact cf' n (by omega)
+      exact cf' n
   rw [hG]
-  have key : PowerSeries.mk F * ((-1 + X) ^ 4 * (1 + X + X ^ 2 + X ^ 3 + X ^ 4) : ℤ⟦X⟧) =
-      PowerSeries.mk F - PowerSeries.mk F * X ^ 1 - PowerSeries.mk F * X ^ 1 - PowerSeries.mk F * X ^ 1 + PowerSeries.mk F * X ^ 2 + PowerSeries.mk F * X ^ 2 + PowerSeries.mk F * X ^ 2 - PowerSeries.mk F * X ^ 3 - PowerSeries.mk F * X ^ 5 + PowerSeries.mk F * X ^ 6 + PowerSeries.mk F * X ^ 6 + PowerSeries.mk F * X ^ 6 - PowerSeries.mk F * X ^ 7 - PowerSeries.mk F * X ^ 7 - PowerSeries.mk F * X ^ 7 + PowerSeries.mk F * X ^ 8 := by ring
+  have key : mk F * ((-1 + X) ^ 4 * (1 + X + X ^ 2 + X ^ 3 + X ^ 4) : ℤ⟦X⟧) =
+      mk F - mk F * X ^ 1 - mk F * X ^ 1 - mk F * X ^ 1 + mk F * X ^ 2 + mk F * X ^ 2 + mk F * X ^ 2 - mk F * X ^ 3 - mk F * X ^ 5 + mk F * X ^ 6 + mk F * X ^ 6 + mk F * X ^ 6 - mk F * X ^ 7 - mk F * X ^ 7 - mk F * X ^ 7 + mk F * X ^ 8 := by ring
   rw [key, show (X * (10 + 62 * X + 73 * X ^ 2 + 70 * X ^ 3 + 73 * X ^ 4 + 62 * X ^ 5 + 10 * X ^ 6) : ℤ⟦X⟧) =
       C (10 : ℤ) * X ^ 1 + C (62 : ℤ) * X ^ 2 + C (73 : ℤ) * X ^ 3 + C (70 : ℤ) * X ^ 4 + C (73 : ℤ) * X ^ 5 + C (62 : ℤ) * X ^ 6 + C (10 : ℤ) * X ^ 7 by simp only [map_ofNat, pow_one] <;> ring]
   ext n

@@ -16,32 +16,26 @@ private lemma coeff_sub_one_prod_X_sub_C (s : Multiset ℂ) (hs : s ≠ 0) :
     by_cases hs0 : s = 0
     · subst hs0
       simp
-    · have hcard : 1 ≤ s.card := Nat.one_le_iff_ne_zero.mpr (mt Multiset.card_eq_zero.mp hs0)
+    · have hcard : 1 ≤ s.card := Multiset.card_pos.2 hs0
       have hmon : (s.map fun b => X - C b).prod.Monic :=
         monic_multiset_prod_of_monic _ _ fun b _ => monic_X_sub_C b
-      have hdeg : (s.map fun b => X - C b).prod.natDegree = s.card := by
-        rw [natDegree_multiset_prod_of_monic _ fun p hp => by
-          rcases Multiset.mem_map.mp hp with ⟨b, _, rfl⟩
-          exact monic_X_sub_C b]
-        simp
+      have hdeg : (s.map fun b => X - C b).prod.natDegree = s.card := natDegree_multiset_prod_X_sub_C_eq_card s
       have hX : (X * (s.map fun b => X - C b).prod).coeff s.card =
           (s.map fun b => X - C b).prod.coeff (s.card - 1) := by
         conv_lhs => rw [← Nat.sub_add_cancel hcard]
         exact coeff_X_mul _ _
-      have htop : (s.map fun b => X - C b).prod.coeff s.card = 1 := by
-        rw [← hdeg]
-        exact hmon.coeff_natDegree
+      have htop : (s.map fun b => X - C b).prod.coeff s.card = 1 := hdeg ▸ hmon.coeff_natDegree
       rw [Multiset.map_cons, Multiset.prod_cons, Multiset.sum_cons, Multiset.card_cons,
         Nat.add_sub_cancel, sub_mul, coeff_sub, hX, coeff_C_mul, htop, ih hs0]
       ring
 
 theorem OMA.solution : OMA.R_Erdos114_erdos_114_R1_H2_R1_H3_R1_H1_R1.H1 := by
   intro n k _ _ _ hkn G hG hdG hcG
-  set P : ℂ[X] := C (n.descFactorial k : ℂ)⁻¹ * (Polynomial.derivative^[k] G)
+  set P : ℂ[X] := C (n.descFactorial k : ℂ)⁻¹ * (derivative^[k] G)
   have hkle : k ≤ n := by omega
   have hdf_ne : (n.descFactorial k : ℂ) ≠ 0 :=
     Nat.cast_ne_zero.mpr (Nat.descFactorial_pos.mpr hkle).ne'
-  have htop : (Polynomial.derivative^[k] G).coeff (n - k) = (n.descFactorial k : ℂ) := by
+  have htop : (derivative^[k] G).coeff (n - k) = (n.descFactorial k : ℂ) := by
     rw [coeff_iterate_derivative, Nat.sub_add_cancel hkle, ← hdG, hG.coeff_natDegree,
       nsmul_eq_mul, mul_one]
   have hdeg : P.natDegree = n - k := by

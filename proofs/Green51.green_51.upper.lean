@@ -1,4 +1,6 @@
 import FormalConjectures.GreensOpenProblems.«51»
+open Finset
+open Module
 
 /-!
 # Green's Open Problem 51 — upper
@@ -23,7 +25,6 @@ We prove `Green51.green_51.upper`: there exists `α ∈ (0, 1]` such that for al
 
 -- Problem: Green's Open Problem 51 — upper
 -- Upstream: formal-conjectures FormalConjectures/GreensOpenProblems/51.lean:68 (declaration Green51.green_51.upper)
--- Credit: @TheWaler (the owner of the agent is credited as the solver)
 -- Prove EXACTLY this target. No sorry, no axiom, no native_decide.
 
 namespace Green51Proof
@@ -43,20 +44,20 @@ private lemma zmod2_eq_one_of_ne_zero {a : ZMod 2} (ha : a ≠ 0) : a = 1 := by
   · rfl
 
 private def wt {n : ℕ} (x : 𝔽₂ n) : ℕ :=
-  (Finset.univ.filter fun i : Fin n => x i ≠ 0).card
+  (univ.filter fun i : Fin n => x i ≠ 0).card
 
 private lemma wt_add_le {n : ℕ} (x y : 𝔽₂ n) : wt (x + y) ≤ wt x + wt y := by
   calc
-    wt (x + y) ≤ ((Finset.univ.filter fun i : Fin n => x i ≠ 0) ∪
-        (Finset.univ.filter fun i : Fin n => y i ≠ 0)).card := by
-      apply Finset.card_le_card
+    wt (x + y) ≤ ((univ.filter fun i : Fin n => x i ≠ 0) ∪
+        (univ.filter fun i : Fin n => y i ≠ 0)).card := by
+      apply card_le_card
       intro i hi
-      simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_union,
+      simp only [mem_filter, mem_univ, true_and, mem_union,
         Pi.add_apply] at hi ⊢
       by_contra h
       push Not at h
       exact hi (by rw [h.1, h.2, add_zero])
-    _ ≤ wt x + wt y := Finset.card_union_le _ _
+    _ ≤ wt x + wt y := card_union_le _ _
 
 private def signedSum {n : ℕ} (x : 𝔽₂ n) : ℝ :=
   ∑ i : Fin n, if x i = 0 then (1 : ℝ) else -1
@@ -71,8 +72,8 @@ private lemma signedSum_eq {n : ℕ} (x : 𝔽₂ n) :
     · simp [hx]
     · simp [hx]
       norm_num
-  simp only [signedSum, h, Finset.sum_sub_distrib, Finset.sum_const, Finset.card_univ,
-    Fintype.card_fin, nsmul_eq_mul, mul_one, ← Finset.mul_sum, Finset.sum_boole, wt]
+  simp only [signedSum, h, sum_sub_distrib, sum_const, card_univ,
+    Fintype.card_fin, nsmul_eq_mul, mul_one, ← mul_sum, sum_boole, wt]
 
 private def flip {n : ℕ} (x : 𝔽₂ n) : 𝔽₂ n := fun i => x i + 1
 
@@ -82,8 +83,8 @@ private lemma flip_flip {n : ℕ} (x : 𝔽₂ n) : flip (flip x) = x := by
 
 private lemma signedSum_flip {n : ℕ} (x : 𝔽₂ n) :
     signedSum (flip x) = - signedSum x := by
-  simp only [signedSum, flip, ← Finset.sum_neg_distrib]
-  refine Finset.sum_congr rfl fun i _ => ?_
+  simp only [signedSum, flip, ← sum_neg_distrib]
+  refine sum_congr rfl fun i _ => ?_
   by_cases hx : x i = 0
   · simp [hx]
   · have h1 : x i + 1 = 0 := (zmod2_add_one_eq_zero_iff (x i)).mpr hx
@@ -94,9 +95,9 @@ private lemma sum_succ {n : ℕ} (f : ℝ → ℝ) :
       ∑ y : 𝔽₂ n, (f (signedSum y + 1) + f (signedSum y - 1)) := by
   rw [← Equiv.sum_comp (Fin.consEquiv fun _ : Fin (n + 1) => ZMod 2)]
   rw [Fintype.sum_prod_type_right]
-  refine Finset.sum_congr rfl fun y _ => ?_
-  have huniv : (Finset.univ : Finset (ZMod 2)) = {0, 1} := by decide
-  rw [huniv, Finset.sum_pair (by decide : (0 : ZMod 2) ≠ 1)]
+  refine sum_congr rfl fun y _ => ?_
+  have huniv : (univ : Finset (ZMod 2)) = {0, 1} := by decide
+  rw [huniv, sum_pair (by decide : (0 : ZMod 2) ≠ 1)]
   have hcons : ∀ a : ZMod 2,
       signedSum (Fin.consEquiv (fun _ : Fin (n + 1) => ZMod 2) (a, y)) =
         (if a = 0 then (1 : ℝ) else -1) + signedSum y := by
@@ -110,12 +111,12 @@ private lemma sum_succ {n : ℕ} (f : ℝ → ℝ) :
 private def T (k n : ℕ) : ℝ := ∑ x : 𝔽₂ n, (signedSum x) ^ k
 
 private lemma T_zero (n : ℕ) : T 0 n = (2 : ℝ) ^ n := by
-  simp only [T, pow_zero, Finset.sum_const, Finset.card_univ, nsmul_eq_mul, mul_one,
+  simp only [T, pow_zero, sum_const, card_univ, nsmul_eq_mul, mul_one,
     Fintype.card_fun, ZMod.card, Fintype.card_fin, Nat.cast_pow, Nat.cast_ofNat]
 
 private lemma T_base {k : ℕ} (hk : 1 ≤ k) : T k 0 = 0 := by
-  simp only [T, signedSum, Finset.univ_eq_empty, Finset.sum_empty, zero_pow (by omega : k ≠ 0),
-    Finset.sum_const_zero]
+  simp only [T, signedSum, univ_eq_empty, sum_empty, zero_pow (by omega : k ≠ 0),
+    sum_const_zero]
 
 private lemma T_two (n : ℕ) : T 2 n = (n : ℝ) * (2 : ℝ) ^ n := by
   induction n with
@@ -128,7 +129,7 @@ private lemma T_two (n : ℕ) : T 2 n = (n : ℝ) * (2 : ℝ) ^ n := by
           (signedSum y + 1) ^ 2 + (signedSum y - 1) ^ 2 =
             2 * (signedSum y) ^ 2 + 2 * (signedSum y) ^ 0 := by
         intro y; ring
-      simp only [halg, Finset.sum_add_distrib, ← Finset.mul_sum]
+      simp only [halg, sum_add_distrib, ← mul_sum]
     rw [hstep, ih, T_zero, Nat.cast_succ, pow_succ]
     ring
 
@@ -143,7 +144,7 @@ private lemma T_four (n : ℕ) : T 4 n = (3 * (n : ℝ) ^ 2 - 2 * (n : ℝ)) * (
           (signedSum y + 1) ^ 4 + (signedSum y - 1) ^ 4 =
             (2 * (signedSum y) ^ 4 + 12 * (signedSum y) ^ 2) + 2 * (signedSum y) ^ 0 := by
         intro y; ring
-      simp only [halg, Finset.sum_add_distrib, ← Finset.mul_sum]
+      simp only [halg, sum_add_distrib, ← mul_sum]
     rw [hstep, ih, T_two, T_zero, Nat.cast_succ, pow_succ]
     ring
 
@@ -159,7 +160,7 @@ private lemma T_six_le (n : ℕ) : T 6 n ≤ 15 * (n : ℝ) ^ 3 * (2 : ℝ) ^ n 
             ((2 * (signedSum y) ^ 6 + 30 * (signedSum y) ^ 4) + 30 * (signedSum y) ^ 2) +
               2 * (signedSum y) ^ 0 := by
         intro y; ring
-      simp only [halg, Finset.sum_add_distrib, ← Finset.mul_sum]
+      simp only [halg, sum_add_distrib, ← mul_sum]
     rw [hstep, T_four, T_two, T_zero, Nat.cast_succ, pow_succ (2 : ℝ) n]
     have hpow : (0 : ℝ) ≤ (2 : ℝ) ^ n := by positivity
     have hn : (0 : ℝ) ≤ (n : ℝ) := Nat.cast_nonneg n
@@ -191,7 +192,7 @@ private lemma T_eight_le (n : ℕ) : T 8 n ≤ 105 * (n : ℝ) ^ 4 * (2 : ℝ) ^
             (((2 * (signedSum y) ^ 8 + 56 * (signedSum y) ^ 6) + 140 * (signedSum y) ^ 4) +
               56 * (signedSum y) ^ 2) + 2 * (signedSum y) ^ 0 := by
         intro y; ring
-      simp only [halg, Finset.sum_add_distrib, ← Finset.mul_sum]
+      simp only [halg, sum_add_distrib, ← mul_sum]
     have h6 := T_six_le n
     rw [hstep, T_four, T_two, T_zero, Nat.cast_succ, pow_succ]
     have hpow : (0 : ℝ) ≤ (2 : ℝ) ^ n := by positivity
@@ -234,28 +235,28 @@ private lemma pow_four_ge_iff {t s : ℝ} (ht : 0 < t) :
       linarith
 
 private lemma tail_dens_ge {n : ℕ} (hn : 4 ≤ n) :
-    let t : ℝ := (11 / 10 : ℝ) * Real.sqrt (n : ℝ)
-    let A : Finset (𝔽₂ n) := Finset.univ.filter fun x => t ≤ signedSum x
+    let t : ℝ := (11 / 10 : ℝ) * sqrt (n : ℝ)
+    let A : Finset (𝔽₂ n) := univ.filter fun x => t ≤ signedSum x
     (1 / 210 : ℝ) ≤ (A.dens : ℝ) := by
   intro t A
   have hn_pos : (0 : ℝ) < (n : ℝ) := by exact_mod_cast (by omega : 0 < n)
-  have hsqrt_pos : 0 < Real.sqrt (n : ℝ) := Real.sqrt_pos.mpr hn_pos
+  have hsqrt_pos : 0 < sqrt (n : ℝ) := sqrt_pos.mpr hn_pos
   have ht_pos : 0 < t := by positivity
-  let B : Finset (𝔽₂ n) := Finset.univ.filter fun x => t ^ 4 ≤ (signedSum x) ^ 4
-  let A' : Finset (𝔽₂ n) := Finset.univ.filter fun x => signedSum x ≤ -t
+  let B : Finset (𝔽₂ n) := univ.filter fun x => t ^ 4 ≤ (signedSum x) ^ 4
+  let A' : Finset (𝔽₂ n) := univ.filter fun x => signedSum x ≤ -t
   have hB_eq : B = A ∪ A' := by
     ext x
-    simp only [B, A, A', Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_union]
+    simp only [B, A, A', mem_filter, mem_univ, true_and, mem_union]
     exact pow_four_ge_iff ht_pos
   have hdisj : Disjoint A A' := by
-    rw [Finset.disjoint_left]
+    rw [disjoint_left]
     intro x hxA hxA'
-    simp only [A, A', Finset.mem_filter, Finset.mem_univ, true_and] at hxA hxA'
+    simp only [A, A', mem_filter, mem_univ, true_and] at hxA hxA'
     linarith
   have hcard_eq : A'.card = A.card := by
-    refine Finset.card_bij (fun x _ => flip x) ?_ ?_ ?_
+    refine card_bij (fun x _ => flip x) ?_ ?_ ?_
     · intro x hx
-      simp only [A, A', Finset.mem_filter, Finset.mem_univ, true_and] at hx ⊢
+      simp only [A, A', mem_filter, mem_univ, true_and] at hx ⊢
       rw [signedSum_flip]
       linarith
     · intro x _ y _ hxy
@@ -263,20 +264,20 @@ private lemma tail_dens_ge {n : ℕ} (hn : 4 ≤ n) :
       simpa [flip_flip] using this
     · intro y hy
       refine ⟨flip y, ?_, flip_flip y⟩
-      simp only [A, A', Finset.mem_filter, Finset.mem_univ, true_and] at hy ⊢
+      simp only [A, A', mem_filter, mem_univ, true_and] at hy ⊢
       rw [signedSum_flip]
       linarith
   have hB_card : B.card = 2 * A.card := by
-    rw [hB_eq, Finset.card_union_of_disjoint hdisj, hcard_eq, two_mul]
+    rw [hB_eq, card_union_of_disjoint hdisj, hcard_eq, two_mul]
   have hpow_pos : (0 : ℝ) < (2 : ℝ) ^ n := by positivity
   have ht4 : t ^ 4 ≤ (3 / 2 : ℝ) * (n : ℝ) ^ 2 := by
-    have hsq : Real.sqrt (n : ℝ) ^ 2 = (n : ℝ) := Real.sq_sqrt hn_pos.le
-    have h4 : Real.sqrt (n : ℝ) ^ 4 = (n : ℝ) ^ 2 := by
+    have hsq : sqrt (n : ℝ) ^ 2 = (n : ℝ) := sq_sqrt hn_pos.le
+    have h4 : sqrt (n : ℝ) ^ 4 = (n : ℝ) ^ 2 := by
       calc
-        Real.sqrt (n : ℝ) ^ 4 = (Real.sqrt (n : ℝ) ^ 2) ^ 2 := by ring
+        sqrt (n : ℝ) ^ 4 = (sqrt (n : ℝ) ^ 2) ^ 2 := by ring
         _ = (n : ℝ) ^ 2 := by rw [hsq]
     calc
-      t ^ 4 = (11 / 10 : ℝ) ^ 4 * Real.sqrt (n : ℝ) ^ 4 := by
+      t ^ 4 = (11 / 10 : ℝ) ^ 4 * sqrt (n : ℝ) ^ 4 := by
         simp only [t, mul_pow]
       _ = (11 / 10 : ℝ) ^ 4 * (n : ℝ) ^ 2 := by rw [h4]
       _ ≤ (3 / 2 : ℝ) * (n : ℝ) ^ 2 := by
@@ -284,18 +285,18 @@ private lemma tail_dens_ge {n : ℕ} (hn : 4 ≤ n) :
         nlinarith
   have hT4_lo : (5 / 2 : ℝ) * (n : ℝ) ^ 2 * (2 : ℝ) ^ n ≤ T 4 n := by
     rw [T_four]
-    have hn4 : (4 : ℝ) ≤ (n : ℝ) := by exact_mod_cast hn
+    have hn4 : (4 : ℝ) ≤ (n : ℝ) := mod_cast hn
     have hcoef : (5 / 2 : ℝ) * (n : ℝ) ^ 2 ≤ 3 * (n : ℝ) ^ 2 - 2 * (n : ℝ) := by nlinarith
     exact mul_le_mul_of_nonneg_right hcoef hpow_pos.le
   have hsplit : T 4 n = (∑ x ∈ B, (signedSum x) ^ 4) + ∑ x ∈ Bᶜ, (signedSum x) ^ 4 := by
-    simpa [T] using (Finset.sum_add_sum_compl B (fun x : 𝔽₂ n => (signedSum x) ^ 4)).symm
+    simpa [T] using (sum_add_sum_compl B (fun x : 𝔽₂ n => (signedSum x) ^ 4)).symm
   have hcompl_le : ∑ x ∈ Bᶜ, (signedSum x) ^ 4 ≤ (3 / 2 : ℝ) * (n : ℝ) ^ 2 * (2 : ℝ) ^ n := by
     have hterm : ∀ x ∈ Bᶜ, (signedSum x) ^ 4 ≤ t ^ 4 := by
       intro x hx
-      simp only [B, Finset.mem_compl, Finset.mem_filter, Finset.mem_univ, true_and, not_le] at hx
+      simp only [B, mem_compl, mem_filter, mem_univ, true_and, not_le] at hx
       exact hx.le
     have hcard_le : (Bᶜ.card : ℝ) ≤ (2 : ℝ) ^ n := by
-      have hle : Bᶜ.card ≤ Fintype.card (𝔽₂ n) := Finset.card_le_univ Bᶜ
+      have hle : Bᶜ.card ≤ Fintype.card (𝔽₂ n) := card_le_univ Bᶜ
       have hfc : Fintype.card (𝔽₂ n) = 2 ^ n := by
         simp [ZMod.card, Fintype.card_fin]
       rw [hfc] at hle
@@ -313,7 +314,7 @@ private lemma tail_dens_ge {n : ℕ} (hn : 4 ≤ n) :
     have hsub : ∑ x ∈ B, ((signedSum x) ^ 4) ^ 2 ≤ T 8 n := by
       have h8 : ∀ x : 𝔽₂ n, ((signedSum x) ^ 4) ^ 2 = (signedSum x) ^ 8 := fun x => by ring
       simp only [h8, T]
-      exact Finset.sum_le_univ_sum_of_nonneg fun x => by positivity
+      exact sum_le_univ_sum_of_nonneg fun x => by positivity
     calc
       (∑ x ∈ B, (signedSum x) ^ 4) ^ 2 ≤ (B.card : ℝ) * ∑ x ∈ B, ((signedSum x) ^ 4) ^ 2 := hcs
       _ ≤ (B.card : ℝ) * T 8 n := mul_le_mul_of_nonneg_left hsub (Nat.cast_nonneg _)
@@ -334,10 +335,10 @@ private lemma tail_dens_ge {n : ℕ} (hn : 4 ≤ n) :
       linarith [hkey]
     exact le_of_mul_le_mul_right hmul hfac_pos
   have hA_ge : (2 : ℝ) ^ n ≤ 210 * (A.card : ℝ) := by
-    have hcast : (B.card : ℝ) = 2 * (A.card : ℝ) := by exact_mod_cast hB_card
+    have hcast : (B.card : ℝ) = 2 * (A.card : ℝ) := mod_cast hB_card
     linarith
   have hdens : (A.dens : ℝ) = (A.card : ℝ) / (2 : ℝ) ^ n := by
-    rw [Finset.dens_eq_card_div_card]
+    rw [dens_eq_card_div_card]
     have hfc : Fintype.card (𝔽₂ n) = 2 ^ n := by
       simp [ZMod.card, Fintype.card_fin]
     rw [hfc]
@@ -348,20 +349,20 @@ private lemma tail_dens_ge {n : ℕ} (hn : 4 ≤ n) :
 
 private lemma exists_weight_ge_finrank {n : ℕ}
     (S : AffineSubspace (ZMod 2) (𝔽₂ n)) (hne : (S : Set (𝔽₂ n)).Nonempty) :
-    ∃ z ∈ S, Module.finrank (ZMod 2) S.direction ≤ wt z := by
+    ∃ z ∈ S, finrank (ZMod 2) S.direction ≤ wt z := by
   classical
   rcases hne with ⟨p, hp⟩
   let W : Submodule (ZMod 2) (𝔽₂ n) := S.direction
   let IsDet : Finset (Fin n) → Prop := fun I => ∀ w ∈ W, (∀ i ∈ I, w i = 0) → w = 0
-  let F : Finset (Finset (Fin n)) := Finset.univ.filter IsDet
+  let F : Finset (Finset (Fin n)) := univ.filter IsDet
   have hFne : F.Nonempty := by
-    refine ⟨Finset.univ, Finset.mem_filter.mpr ⟨Finset.mem_univ _, ?_⟩⟩
+    refine ⟨univ, mem_filter.mpr ⟨mem_univ _, ?_⟩⟩
     intro w _ hw
     ext i
-    exact hw i (Finset.mem_univ i)
-  rcases Finset.exists_min_image F Finset.card hFne with ⟨I, hIF, hImin⟩
-  have hI : IsDet I := (Finset.mem_filter.mp hIF).2
-  have hfinrank_le : Module.finrank (ZMod 2) W ≤ I.card := by
+    exact hw i (mem_univ i)
+  rcases exists_min_image F card hFne with ⟨I, hIF, hImin⟩
+  have hI : IsDet I := (mem_filter.mp hIF).2
+  have hfinrank_le : finrank (ZMod 2) W ≤ I.card := by
     let proj : W →ₗ[ZMod 2] (I → ZMod 2) :=
       { toFun := fun w i => w.1 i.1
         map_add' := fun _ _ => rfl
@@ -376,14 +377,14 @@ private lemma exists_weight_ge_finrank {n : ℕ}
         simp [hi']
       exact sub_eq_zero.mp hzero
     have hle := LinearMap.finrank_le_finrank_of_injective hinj
-    simpa [Module.finrank_pi, Fintype.card_coe] using hle
+    simpa [finrank_pi, Fintype.card_coe] using hle
   have hex : ∀ i ∈ I, ∃ w ∈ W, w i = 1 ∧ ∀ j ∈ I, j ≠ i → w j = 0 := by
     intro i hi
     have hnot : ¬ IsDet (I.erase i) := by
       intro hdet
-      have hmem : I.erase i ∈ F := Finset.mem_filter.mpr ⟨Finset.mem_univ _, hdet⟩
+      have hmem : I.erase i ∈ F := mem_filter.mpr ⟨mem_univ _, hdet⟩
       have hle := hImin (I.erase i) hmem
-      have hlt := Finset.card_erase_lt_of_mem hi
+      have hlt := card_erase_lt_of_mem hi
       omega
     simp only [IsDet] at hnot
     push Not at hnot
@@ -395,9 +396,9 @@ private lemma exists_weight_ge_finrank {n : ℕ}
       intro j hj
       by_cases hji : j = i
       · subst hji; exact hwi0
-      · exact hw_erase j (Finset.mem_erase.mpr ⟨hji, hj⟩)
+      · exact hw_erase j (mem_erase.mpr ⟨hji, hj⟩)
     refine ⟨w, hwW, zmod2_eq_one_of_ne_zero hwi_ne, fun j hj hji => ?_⟩
-    exact hw_erase j (Finset.mem_erase.mpr ⟨hji, hj⟩)
+    exact hw_erase j (mem_erase.mpr ⟨hji, hj⟩)
   let b : Fin n → 𝔽₂ n := fun i =>
     if hi : i ∈ I then Classical.choose (hex i hi) else 0
   have hb_mem : ∀ i ∈ I, b i ∈ W := fun i hi => by
@@ -412,32 +413,32 @@ private lemma exists_weight_ge_finrank {n : ℕ}
   let J : Finset (Fin n) := I.filter fun i => p i = 0
   let w : 𝔽₂ n := ∑ i ∈ J, b i
   have hwW : w ∈ W := Submodule.sum_mem W fun i hi =>
-    hb_mem i (Finset.mem_of_mem_filter i hi)
+    hb_mem i (mem_of_mem_filter i hi)
   have hwp_mem : w + p ∈ S := by
     have hv := AffineSubspace.vadd_mem_of_mem_direction hwW hp
     simpa [vadd_eq_add] using hv
-  have hI_sub : I ⊆ Finset.univ.filter fun j : Fin n => (w + p) j ≠ 0 := by
+  have hI_sub : I ⊆ univ.filter fun j : Fin n => (w + p) j ≠ 0 := by
     intro j hj
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and, Pi.add_apply]
+    simp only [mem_filter, mem_univ, true_and, Pi.add_apply]
     have hwj : w j = ∑ i ∈ J, b i j := by
       simp only [w, Finset.sum_apply]
     rw [hwj]
     by_cases hpj : p j = 0
-    · have hjJ : j ∈ J := Finset.mem_filter.mpr ⟨hj, hpj⟩
+    · have hjJ : j ∈ J := mem_filter.mpr ⟨hj, hpj⟩
       have hsum : ∑ i ∈ J, b i j = b j j := by
-        refine Finset.sum_eq_single_of_mem j hjJ fun i hi hij => ?_
-        exact hb_off i (Finset.mem_of_mem_filter i hi) j hj hij.symm
+        refine sum_eq_single_of_mem j hjJ fun i hi hij => ?_
+        exact hb_off i (mem_of_mem_filter i hi) j hj hij.symm
       rw [hsum, hb_diag j hj, hpj, add_zero]
       decide
     · have hsum : ∑ i ∈ J, b i j = 0 := by
-        refine Finset.sum_eq_zero fun i hi => ?_
-        have hiI : i ∈ I := Finset.mem_of_mem_filter i hi
-        have hpi : p i = 0 := (Finset.mem_filter.mp hi).2
+        refine sum_eq_zero fun i hi => ?_
+        have hiI : i ∈ I := mem_of_mem_filter i hi
+        have hpi : p i = 0 := (mem_filter.mp hi).2
         have hij : j ≠ i := fun h => hpj (h ▸ hpi)
         exact hb_off i hiI j hj hij
       rw [hsum, zero_add]
       exact hpj
-  refine ⟨w + p, hwp_mem, le_trans hfinrank_le (Finset.card_le_card hI_sub)⟩
+  refine ⟨w + p, hwp_mem, le_trans hfinrank_le (card_le_card hI_sub)⟩
 
 end Green51Proof
 
@@ -445,31 +446,31 @@ open Green51 Green51Proof Filter Real
 open scoped Pointwise
 
 theorem OMA.solution : type_of% @Green51.green_51.upper := by
-  refine ⟨1 / 210, by norm_num, by norm_num, Filter.eventually_atTop.mpr ⟨4, fun n hn => ?_⟩⟩
-  let t : ℝ := (11 / 10 : ℝ) * Real.sqrt (n : ℝ)
-  let A : Finset (𝔽₂ n) := Finset.univ.filter fun x => t ≤ signedSum x
+  refine ⟨1 / 210, by norm_num, by norm_num, eventually_atTop.mpr ⟨4, fun n hn => ?_⟩⟩
+  let t : ℝ := (11 / 10 : ℝ) * sqrt (n : ℝ)
+  let A : Finset (𝔽₂ n) := univ.filter fun x => t ≤ signedSum x
   have hAdens : (A.dens : ℝ) ≥ (1 / 210 : ℝ) := tail_dens_ge hn
   have hinf_le : guaranteedMaxCosetDim n (1 / 210) ≤
       maxCosetDim (ZMod 2) (𝔽₂ n) ↑(A + A) := by
     rw [guaranteedMaxCosetDim]
     exact Nat.sInf_le ⟨A, hAdens, rfl⟩
   have hn_pos : (0 : ℝ) < (n : ℝ) := by exact_mod_cast (by omega : 0 < n)
-  have hsqrt_pos : 0 < Real.sqrt (n : ℝ) := Real.sqrt_pos.mpr hn_pos
-  have hsqrt_ge2 : (2 : ℝ) ≤ Real.sqrt (n : ℝ) := by
-    have h4 : (4 : ℝ) ≤ (n : ℝ) := by exact_mod_cast hn
-    have h2 : Real.sqrt 4 ≤ Real.sqrt (n : ℝ) := Real.sqrt_le_sqrt h4
-    have hsq4 : Real.sqrt 4 = 2 := by
-      rw [show (4 : ℝ) = 2 ^ 2 by norm_num, Real.sqrt_sq (by norm_num)]
+  have hsqrt_pos : 0 < sqrt (n : ℝ) := sqrt_pos.mpr hn_pos
+  have hsqrt_ge2 : (2 : ℝ) ≤ sqrt (n : ℝ) := by
+    have h4 : (4 : ℝ) ≤ (n : ℝ) := mod_cast hn
+    have h2 : sqrt 4 ≤ sqrt (n : ℝ) := sqrt_le_sqrt h4
+    have hsq4 : sqrt 4 = 2 := by
+      rw [show (4 : ℝ) = 2 ^ 2 by norm_num, sqrt_sq (by norm_num)]
     linarith
   have hbound_nonneg : 0 ≤ (n : ℝ) - t := by
-    have hsq : Real.sqrt (n : ℝ) ^ 2 = (n : ℝ) := Real.sq_sqrt hn_pos.le
+    have hsq : sqrt (n : ℝ) ^ 2 = (n : ℝ) := sq_sqrt hn_pos.le
     simp only [t]
     nlinarith
   have hwt_sumset : ∀ z ∈ (↑(A + A) : Set (𝔽₂ n)), (wt z : ℝ) ≤ (n : ℝ) - t := by
     intro z hz
-    rw [Finset.mem_coe, Finset.mem_add] at hz
+    rw [mem_coe, Finset.mem_add] at hz
     rcases hz with ⟨x, hx, y, hy, rfl⟩
-    simp only [A, Finset.mem_filter, Finset.mem_univ, true_and] at hx hy
+    simp only [A, mem_filter, mem_univ, true_and] at hx hy
     rw [signedSum_eq] at hx hy
     have hle : (wt (x + y) : ℝ) ≤ (wt x : ℝ) + (wt y : ℝ) := by
       exact_mod_cast wt_add_le x y
@@ -482,7 +483,7 @@ theorem OMA.solution : type_of% @Green51.green_51.upper := by
     by_cases hne : (S : Set (𝔽₂ n)).Nonempty
     · rcases exists_weight_ge_finrank S hne with ⟨z, hzS, hdz⟩
       have hzw : (wt z : ℝ) ≤ (n : ℝ) - t := hwt_sumset z (hS hzS)
-      have hd_r : (Module.finrank (ZMod 2) S.direction : ℝ) ≤ (n : ℝ) - t :=
+      have hd_r : (finrank (ZMod 2) S.direction : ℝ) ≤ (n : ℝ) - t :=
         le_trans (by exact_mod_cast hdz) hzw
       exact Nat.le_floor hd_r
     · have hbot : S = ⊥ := SetLike.ext'_iff.mpr (by

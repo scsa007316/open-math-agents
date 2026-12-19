@@ -1,5 +1,6 @@
 import OMAReductions.R_Erdos101_erdos_101_R19_H2_R2_H3_R1
 import Mathlib
+open Finset
 namespace OMAProof75795H2
 open EuclideanGeometry
 open scoped Classical
@@ -18,17 +19,17 @@ lemma mem_line_iff {u v w : ℝ²} (h : u ≠ v) : w ∈ line[ℝ, u, v] ↔ ((v
     rw [lineMap_coord, lineMap_coord]; ring
   · intro hD
     have hne : u 0 ≠ v 0 ∨ u 1 ≠ v 1 := by
-      by_contra hc; push Not at hc; exact h (r2_ext hc.1 hc.2)
+      by_contra! hc; exact h (r2_ext hc.1 hc.2)
     rcases hne with h0 | h1
-    · have hne' : v 0 - u 0 ≠ 0 := sub_ne_zero.mpr (Ne.symm h0)
-      have hr : (w 0 - u 0) / (v 0 - u 0) * (v 0 - u 0) = w 0 - u 0 := div_mul_cancel₀ _ hne'
+    · have hne' : v 0 - u 0 ≠ 0 := sub_ne_zero.2 h0.symm
+      have hr := div_mul_cancel₀ (w 0 - u 0) hne'
       refine ⟨(w 0 - u 0) / (v 0 - u 0), r2_ext ?_ ?_⟩
       · rw [lineMap_coord]; linarith
       · rw [lineMap_coord]
         apply mul_right_cancel₀ hne'
         linear_combination (v 1 - u 1) * hr - hD
-    · have hne' : v 1 - u 1 ≠ 0 := sub_ne_zero.mpr (Ne.symm h1)
-      have hr : (w 1 - u 1) / (v 1 - u 1) * (v 1 - u 1) = w 1 - u 1 := div_mul_cancel₀ _ hne'
+    · have hne' : v 1 - u 1 ≠ 0 := sub_ne_zero.2 h1.symm
+      have hr := div_mul_cancel₀ (w 1 - u 1) hne'
       refine ⟨(w 1 - u 1) / (v 1 - u 1), r2_ext ?_ ?_⟩
       · rw [lineMap_coord]
         apply mul_right_cancel₀ hne'
@@ -44,26 +45,19 @@ lemma line_collinear (u v : ℝ²) : Collinear ℝ (line[ℝ, u, v] : Set ℝ²)
 lemma cap5 {S : Finset ℝ²} (hS : NonCollinearFor 5 (S : Set ℝ²)) (P : ℝ² → Prop) [DecidablePred P]
     (hP : ∀ u v w, u ∈ S → v ∈ S → w ∈ S → P u → P v → P w → u ≠ v → ((v 0 - u 0) * (w 1 - u 1) - (v 1 - u 1) * (w 0 - u 0)) = 0) :
     (S.filter P).card ≤ 4 := by
-  by_contra hlt
-  push Not at hlt
-  obtain ⟨G, hG, hG5⟩ := Finset.exists_subset_card_eq (show 5 ≤ (S.filter P).card by omega)
-  obtain ⟨u, hu, v, hv, huv⟩ := Finset.one_lt_card.mp (show 1 < G.card by omega)
-  have hGS : ∀ x ∈ G, x ∈ S ∧ P x := fun x hx => Finset.mem_filter.mp (hG hx)
+  by_contra! hlt
+  obtain ⟨G, hG, hG5⟩ := exists_subset_card_eq (show 5 ≤ (S.filter P).card by omega)
+  obtain ⟨u, hu, v, hv, huv⟩ := one_lt_card.mp (show 1 < G.card by omega)
+  have hGS : ∀ x ∈ G, x ∈ S ∧ P x := fun x hx => mem_filter.mp (hG hx)
   apply hS (G : Set ℝ²) (fun x hx => (hGS x hx).1) G.finite_toSet (by rw [Set.ncard_coe_finset, hG5])
-  apply (line_collinear u v).subset
-  intro w hw
-  exact (mem_line_iff huv).mpr (hP u v w (hGS u hu).1 (hGS v hv).1 (hGS w hw).1 (hGS u hu).2
+  exact (line_collinear u v).subset fun w hw => (mem_line_iff huv).2 (hP u v w (hGS u hu).1 (hGS v hv).1 (hGS w hw).1 (hGS u hu).2
     (hGS v hv).2 (hGS w hw).2 huv)
 
 lemma zero_D (α β γ : ℝ) (hab : α ≠ 0 ∨ β ≠ 0) (u v w : ℝ²) (hu : α * u 0 + β * u 1 + γ = 0)
     (hv : α * v 0 + β * v 1 + γ = 0) (hw : α * w 0 + β * w 1 + γ = 0) : ((v 0 - u 0) * (w 1 - u 1) - (v 1 - u 1) * (w 0 - u 0)) = 0 := by
-  have e1 : α * ((v 0 - u 0) * (w 1 - u 1) - (v 1 - u 1) * (w 0 - u 0)) = 0 := by
-    linear_combination (w 1 - u 1) * (hv - hu) - (v 1 - u 1) * (hw - hu)
-  have e2 : β * ((v 0 - u 0) * (w 1 - u 1) - (v 1 - u 1) * (w 0 - u 0)) = 0 := by
-    linear_combination (v 0 - u 0) * (hw - hu) - (w 0 - u 0) * (hv - hu)
   rcases hab with h | h
-  · exact (mul_eq_zero.mp e1).resolve_left h
-  · exact (mul_eq_zero.mp e2).resolve_left h
+  · exact (mul_eq_zero.1 (by linear_combination (w 1 - u 1) * (hv - hu) - (v 1 - u 1) * (hw - hu))).resolve_left h
+  · exact (mul_eq_zero.1 (by linear_combination (v 0 - u 0) * (hw - hu) - (w 0 - u 0) * (hv - hu))).resolve_left h
 
 lemma line_D {u v x y z : ℝ²} (huv : u ≠ v) (hx : x ∈ line[ℝ, u, v]) (hy : y ∈ line[ℝ, u, v])
     (hz : z ∈ line[ℝ, u, v]) (hxy : x ≠ y) : ((y 0 - x 0) * (z 1 - x 1) - (y 1 - x 1) * (z 0 - x 0)) = 0 := by
@@ -88,11 +82,11 @@ lemma l4_ne {S : Finset ℝ²} {x y : ℝ²} (h : line[ℝ, x, y] ∈ linesWithP
   rw [ncard_eq_filter] at h4
   have hsub : S.filter (fun q => q ∈ line[ℝ, x, x]) ⊆ {x} := by
     intro q hq
-    have := (Finset.mem_filter.mp hq).2
+    have := (mem_filter.mp hq).2
     rw [Set.pair_eq_singleton, AffineSubspace.mem_affineSpan_singleton] at this
-    exact Finset.mem_singleton.mpr this
-  have := Finset.card_le_card hsub
-  rw [Finset.card_singleton] at this
+    exact mem_singleton.mpr this
+  have := card_le_card hsub
+  rw [card_singleton] at this
   omega
 
 set_option maxHeartbeats 1600000 in
@@ -177,14 +171,14 @@ theorem main : OMA.R_Erdos101_erdos_101_R19_H2_R2_H3_R1.H2 := by
   set S' := S.filter (fun s => L0 s ≠ 0) with hS'
   set C := S.filter (fun s => L0 s = 0) with hC
   set T := S'.image φ with hT
-  have hS'mem : ∀ s ∈ S', s ∈ S ∧ L0 s ≠ 0 := fun s hs => Finset.mem_filter.mp hs
+  have hS'mem : ∀ s ∈ S', s ∈ S ∧ L0 s ≠ 0 := fun s hs => mem_filter.mp hs
   have hinjS' : Set.InjOn φ (S' : Set ℝ²) := fun u hu v hv he =>
     hinj u v (hS'mem u hu).2 (hS'mem v hv).2 he
   have hTfilter : ∀ (P : ℝ² → Prop) [DecidablePred P], (T.filter P).card = (S'.filter (fun s => P (φ s))).card := by
     intro P _
-    rw [hT, Finset.filter_image, Finset.card_image_of_injOn]
-    exact hinjS'.mono (fun x hx => (Finset.mem_filter.mp (Finset.mem_coe.mp hx)).1)
-  have hTcard : T.card = S'.card := by rw [hT, Finset.card_image_of_injOn hinjS']
+    rw [hT, filter_image, card_image_of_injOn]
+    exact hinjS'.mono (fun x hx => (mem_filter.mp (mem_coe.mp hx)).1)
+  have hTcard : T.card = S'.card := by rw [hT, card_image_of_injOn hinjS']
   have hCcard : C.card ≤ 4 := by
     apply cap5 h5
     intro u v w _ _ _ hu hv hw huv
@@ -217,17 +211,17 @@ theorem main : OMA.R_Erdos101_erdos_101_R19_H2_R2_H3_R1.H2 := by
     have huv := l4_ne hL
     have hu0 := hgood u hu (left_mem_affineSpan_pair ℝ u v)
     have hv0 := hgood v hv (right_mem_affineSpan_pair ℝ u v)
-    have huS' : u ∈ S' := Finset.mem_filter.mpr ⟨hu, hu0⟩
-    have hvS' : v ∈ S' := Finset.mem_filter.mpr ⟨hv, hv0⟩
-    refine ⟨⟨φ u, Finset.mem_coe.mpr (Finset.mem_image_of_mem φ huS'), φ v,
-      Finset.mem_coe.mpr (Finset.mem_image_of_mem φ hvS'), fun h => huv (hinj u v hu0 hv0 h), rfl⟩, ?_⟩
+    have huS' : u ∈ S' := mem_filter.mpr ⟨hu, hu0⟩
+    have hvS' : v ∈ S' := mem_filter.mpr ⟨hv, hv0⟩
+    refine ⟨⟨φ u, mem_coe.mpr (mem_image_of_mem φ huS'), φ v,
+      mem_coe.mpr (mem_image_of_mem φ hvS'), fun h => huv (hinj u v hu0 hv0 h), rfl⟩, ?_⟩
     rw [ncard_eq_filter, hTfilter]
     have h4 := hL.2
     rw [ncard_eq_filter] at h4
     rw [← h4]
     congr 1
     ext s
-    simp only [Finset.mem_filter, hS']
+    simp only [mem_filter, hS']
     constructor
     · rintro ⟨⟨hs, hs0⟩, hsl⟩
       exact ⟨hs, (hcorr u v s hu0 hv0 hs0 huv).mpr hsl⟩
@@ -242,9 +236,9 @@ theorem main : OMA.R_Erdos101_erdos_101_R19_H2_R2_H3_R1.H2 := by
     · -- lines through a
       have hsub : S'.filter (fun s => (φ s) 0 = c) ⊆ (S.filter (fun s => L1 s - c * L0 s = 0)).erase a := by
         intro s hs
-        obtain ⟨hsS', hsc⟩ := Finset.mem_filter.mp hs
+        obtain ⟨hsS', hsc⟩ := mem_filter.mp hs
         obtain ⟨hsS, hs0⟩ := hS'mem s hsS'
-        refine Finset.mem_erase.mpr ⟨fun h => hs0 (h ▸ hL0a), Finset.mem_filter.mpr ⟨hsS, ?_⟩⟩
+        refine mem_erase.mpr ⟨fun h => hs0 (h ▸ hL0a), mem_filter.mpr ⟨hsS, ?_⟩⟩
         rw [hφ0, div_eq_iff hs0] at hsc
         linarith
       have hcap : (S.filter (fun s => L1 s - c * L0 s = 0)).card ≤ 4 := by
@@ -261,16 +255,16 @@ theorem main : OMA.R_Erdos101_erdos_101_R19_H2_R2_H3_R1.H2 := by
         have e2 : p 0 - a 0 = c * (b 0 - a 0) := by linarith [hc.2]
         rw [e1, e2]; ring
       have haf : a ∈ S.filter (fun s => L1 s - c * L0 s = 0) :=
-        Finset.mem_filter.mpr ⟨ha, by rw [hL1a, hL0a]; ring⟩
-      have := Finset.card_le_card hsub
-      rw [Finset.card_erase_of_mem haf] at this
+        mem_filter.mpr ⟨ha, by rw [hL1a, hL0a]; ring⟩
+      have := card_le_card hsub
+      rw [card_erase_of_mem haf] at this
       simp only [Fin.isValue, Fin.zero_eta] at this ⊢
       omega
     · have hsub : S'.filter (fun s => (φ s) 1 = c) ⊆ (S.filter (fun s => L2 s - c * L0 s = 0)).erase b := by
         intro s hs
-        obtain ⟨hsS', hsc⟩ := Finset.mem_filter.mp hs
+        obtain ⟨hsS', hsc⟩ := mem_filter.mp hs
         obtain ⟨hsS, hs0⟩ := hS'mem s hsS'
-        refine Finset.mem_erase.mpr ⟨fun h => hs0 (h ▸ hL0b), Finset.mem_filter.mpr ⟨hsS, ?_⟩⟩
+        refine mem_erase.mpr ⟨fun h => hs0 (h ▸ hL0b), mem_filter.mpr ⟨hsS, ?_⟩⟩
         rw [hφ1, div_eq_iff hs0] at hsc
         linarith
       have hcap : (S.filter (fun s => L2 s - c * L0 s = 0)).card ≤ 4 := by
@@ -289,13 +283,13 @@ theorem main : OMA.R_Erdos101_erdos_101_R19_H2_R2_H3_R1.H2 := by
         have e4 : p 0 - a 0 = (c + 1) * (b 0 - a 0) := by linarith
         rw [e3, e4]; ring
       have hbf : b ∈ S.filter (fun s => L2 s - c * L0 s = 0) :=
-        Finset.mem_filter.mpr ⟨hb, by rw [hL2b, hL0b]; ring⟩
-      have := Finset.card_le_card hsub
-      rw [Finset.card_erase_of_mem hbf] at this
+        mem_filter.mpr ⟨hb, by rw [hL2b, hL0b]; ring⟩
+      have := card_le_card hsub
+      rw [card_erase_of_mem hbf] at this
       simp only [Fin.isValue, Fin.mk_one] at this ⊢
       omega
   have hT0 : (0 : ℝ²) ∈ T := by
-    rw [← hφp]; exact Finset.mem_image_of_mem φ (Finset.mem_filter.mpr ⟨hp, hΔ⟩)
+    rw [← hφp]; exact mem_image_of_mem φ (mem_filter.mpr ⟨hp, hΔ⟩)
   have hT5 : NonCollinearFor 5 (T : Set ℝ²) := by
     intro G hGT hGfin hG5 hGcol
     have hG'card : (S'.filter (fun s => φ s ∈ G)).card = 5 := by
@@ -303,79 +297,79 @@ theorem main : OMA.R_Erdos101_erdos_101_R19_H2_R2_H3_R1.H2 := by
         rw [← hG5, ← Set.ncard_coe_finset]
         congr 1
         ext x
-        simp only [Finset.coe_filter, Finset.mem_coe]
+        simp only [coe_filter, mem_coe]
         exact ⟨fun h => h.2, fun h => ⟨hGT h, h⟩⟩
       rw [← e1, hTfilter]
-    obtain ⟨u, hu, v, hv, huv⟩ := Finset.one_lt_card.mp (show 1 < (S'.filter (fun s => φ s ∈ G)).card by omega)
-    have hu' := Finset.mem_filter.mp hu
-    have hv' := Finset.mem_filter.mp hv
+    obtain ⟨u, hu, v, hv, huv⟩ := one_lt_card.mp (show 1 < (S'.filter (fun s => φ s ∈ G)).card by omega)
+    have hu' := mem_filter.mp hu
+    have hv' := mem_filter.mp hv
     apply h5 ((S'.filter (fun s => φ s ∈ G) : Finset ℝ²) : Set ℝ²)
-      (fun x hx => (hS'mem x (Finset.mem_filter.mp hx).1).1) (Finset.finite_toSet _)
+      (fun x hx => (hS'mem x (mem_filter.mp hx).1).1) (finite_toSet _)
       (by rw [Set.ncard_coe_finset, hG'card])
     apply (line_collinear u v).subset
     intro w hw
-    have hw' := Finset.mem_filter.mp hw
+    have hw' := mem_filter.mp hw
     have hφuv : φ u ≠ φ v := fun h => huv (hinj u v (hS'mem u hu'.1).2 (hS'mem v hv'.1).2 h)
     have := hGcol.mem_affineSpan_of_mem_of_ne hu'.2 hv'.2 hw'.2 hφuv
     exact (hcorr u v w (hS'mem u hu'.1).2 (hS'mem v hv'.1).2 (hS'mem w hw'.1).2 huv).mpr this
   have hCne : ∀ c ∈ C, ∀ x, L0 x ≠ 0 → x ≠ c := by
     intro c hc x hx h
     rw [h] at hx
-    exact hx (Finset.mem_filter.mp hc).2
+    exact hx (mem_filter.mp hc).2
   set Fp : ℝ² → Finset ℝ² := fun c => S.filter (fun x => x ∈ line[ℝ, p, c]) with hFp
   have hFpcard : ∀ c ∈ C, (Fp c).card ≤ 4 := fun c hc => line_cap4 h5 (hCne c hc p hΔ)
   have hFsum : ∀ F : ℝ² → Finset ℝ², (∀ c ∈ C, (F c).card ≤ 4) → (C.biUnion F).card ≤ 16 := by
     intro F hF
-    have h1 := (Finset.card_biUnion_le (s := C) (t := F))
-    have h2 : ∑ c ∈ C, (F c).card ≤ ∑ _c ∈ C, 4 := Finset.sum_le_sum hF
-    rw [Finset.sum_const, smul_eq_mul] at h2
+    have h1 := (card_biUnion_le (s := C) (t := F))
+    have h2 : ∑ c ∈ C, (F c).card ≤ ∑ _c ∈ C, 4 := sum_le_sum hF
+    rw [sum_const, smul_eq_mul] at h2
     have := hCcard
     nlinarith
   -- surviving marked points
   set Q' := Q.filter (fun z => L0 z ≠ 0 ∧ ∀ c ∈ C, c ∉ line[ℝ, p, z]) with hQ'
   have hQ'mem : ∀ z ∈ Q', z ∈ Q ∧ z ∈ S ∧ L0 z ≠ 0 ∧ ∀ c ∈ C, c ∉ line[ℝ, p, z] := fun z hz =>
-    ⟨(Finset.mem_filter.mp hz).1, hQS (Finset.mem_filter.mp hz).1, (Finset.mem_filter.mp hz).2⟩
+    ⟨(mem_filter.mp hz).1, hQS (mem_filter.mp hz).1, (mem_filter.mp hz).2⟩
   have hQloss : Q.card ≤ Q'.card + 20 := by
     have hsub : Q ⊆ Q' ∪ (C ∪ C.biUnion Fp) := by
       intro z hz
       by_cases hgood : L0 z ≠ 0 ∧ ∀ c ∈ C, c ∉ line[ℝ, p, z]
-      · exact Finset.mem_union_left _ (Finset.mem_filter.mpr ⟨hz, hgood⟩)
-      · apply Finset.mem_union_right
+      · exact mem_union_left _ (mem_filter.mpr ⟨hz, hgood⟩)
+      · apply mem_union_right
         rw [not_and_or] at hgood
         rcases hgood with h | h
         · push Not at h
-          exact Finset.mem_union_left _ (Finset.mem_filter.mpr ⟨hQS hz, h⟩)
+          exact mem_union_left _ (mem_filter.mpr ⟨hQS hz, h⟩)
         · push Not at h
           obtain ⟨c, hc, hcl⟩ := h
-          apply Finset.mem_union_right
-          rw [Finset.mem_biUnion]
-          refine ⟨c, hc, Finset.mem_filter.mpr ⟨hQS hz, ?_⟩⟩
+          apply mem_union_right
+          rw [mem_biUnion]
+          refine ⟨c, hc, mem_filter.mpr ⟨hQS hz, ?_⟩⟩
           rw [affineSpan_pair_eq_of_mem_of_mem_of_ne (left_mem_affineSpan_pair ℝ p z) hcl
             (hCne c hc p hΔ)]
           exact right_mem_affineSpan_pair ℝ p z
-    have h1 := (Finset.card_le_card hsub).trans (Finset.card_union_le _ _)
-    have h2 := Finset.card_union_le C (C.biUnion Fp)
+    have h1 := (card_le_card hsub).trans (card_union_le _ _)
+    have h2 := card_union_le C (C.biUnion Fp)
     have h3 := hFsum Fp hFpcard
     have := hCcard
     omega
   set R := Q'.image φ with hR
   have hRcard : R.card = Q'.card := by
-    rw [hR, Finset.card_image_of_injOn]
+    rw [hR, card_image_of_injOn]
     intro u hu v hv h
     exact hinj u v (hQ'mem u hu).2.2.1 (hQ'mem v hv).2.2.1 h
   have hRT : R ⊆ T := by
     intro x hx
-    obtain ⟨z, hz, rfl⟩ := Finset.mem_image.mp hx
+    obtain ⟨z, hz, rfl⟩ := mem_image.mp hx
     obtain ⟨-, hzS, hz0, -⟩ := hQ'mem z hz
-    exact Finset.mem_image_of_mem φ (Finset.mem_filter.mpr ⟨hzS, hz0⟩)
+    exact mem_image_of_mem φ (mem_filter.mpr ⟨hzS, hz0⟩)
   have hScard : S.card ≤ S'.card + C.card := by
     have hsub : S ⊆ S' ∪ C := by
       intro s hs
       by_cases h : L0 s = 0
-      · exact Finset.mem_union_right _ (Finset.mem_filter.mpr ⟨hs, h⟩)
-      · exact Finset.mem_union_left _ (Finset.mem_filter.mpr ⟨hs, h⟩)
-    exact (Finset.card_le_card hsub).trans (Finset.card_union_le _ _)
-  have hS'S : S'.card ≤ S.card := Finset.card_le_card (Finset.filter_subset _ _)
+      · exact mem_union_right _ (mem_filter.mpr ⟨hs, h⟩)
+      · exact mem_union_left _ (mem_filter.mpr ⟨hs, h⟩)
+    exact (card_le_card hsub).trans (card_union_le _ _)
+  have hS'S : S'.card ≤ S.card := card_le_card (filter_subset _ _)
   -- pencil lines through a marked point
   have hpencil : ∀ z ∈ Q', ∀ (q : ℝ²) (Lq : ℝ² → ℝ), q ∈ S → L0 q = 0 →
       line[ℝ, q, z] ∈ linesWithPointsFor 4 (S : Set ℝ²) →
@@ -386,7 +380,7 @@ theorem main : OMA.R_Erdos101_erdos_101_R19_H2_R2_H3_R1.H2 := by
     have hqz : q ≠ z := fun h => hz0 (h ▸ hq0)
     have e : S'.filter (fun s => Lq s / L0 s = Lq z / L0 z) = (S.filter (fun s => s ∈ line[ℝ, q, z])).erase q := by
       ext s
-      simp only [Finset.mem_filter, Finset.mem_erase, hS']
+      simp only [mem_filter, mem_erase, hS']
       constructor
       · rintro ⟨⟨hs, hs0⟩, hsq⟩
         refine ⟨fun h => hs0 (h ▸ hq0), hs, ?_⟩
@@ -408,19 +402,19 @@ theorem main : OMA.R_Erdos101_erdos_101_R19_H2_R2_H3_R1.H2 := by
         rw [div_eq_div_iff hs0 hz0]
         have := (hiff s hs0 hz0).mpr hsl
         linarith
-    rw [e, Finset.card_erase_of_mem (Finset.mem_filter.mpr ⟨hq, left_mem_affineSpan_pair ℝ q z⟩)]
+    rw [e, card_erase_of_mem (mem_filter.mpr ⟨hq, left_mem_affineSpan_pair ℝ q z⟩)]
     have h4 := hL.2
     rw [ncard_eq_filter] at h4
     rw [h4]
   refine ⟨T, R, hRT, by rw [hTcard]; exact hS'S, by rw [hTcard]; omega, by rw [hRcard]; exact hQloss,
     hT0, hT5, hrowcap, ?_⟩
   intro x hx
-  obtain ⟨z, hz, rfl⟩ := Finset.mem_image.mp hx
+  obtain ⟨z, hz, rfl⟩ := mem_image.mp hx
   obtain ⟨hzQ, hzS, hz0, hzc⟩ := hQ'mem z hz
   obtain ⟨hLp, hLa, hLb, hdz⟩ := hQ z hzQ
   have hgoodp : ∀ s ∈ S, s ∈ line[ℝ, p, z] → L0 s ≠ 0 := by
     intro s hs hsl h0
-    exact hzc s (Finset.mem_filter.mpr ⟨hs, h0⟩) hsl
+    exact hzc s (mem_filter.mpr ⟨hs, h0⟩) hsl
   refine ⟨?_, ?_, ?_⟩
   · intro i
     rw [hTfilter]
@@ -450,33 +444,33 @@ theorem main : OMA.R_Erdos101_erdos_101_R19_H2_R2_H3_R1.H2 := by
     have hloss : Yz.card ≤ Yg.card + 36 := by
       have hsub : Yz ⊆ Yg ∪ (C ∪ (C.biUnion Fp ∪ C.biUnion (fun c => S.filter (fun x => x ∈ line[ℝ, z, c])))) := by
         intro y hy
-        obtain ⟨hyS, hy1, hy2⟩ := Finset.mem_filter.mp hy
+        obtain ⟨hyS, hy1, hy2⟩ := mem_filter.mp hy
         by_cases hgood : L0 y ≠ 0 ∧ ∀ c ∈ C, c ∉ line[ℝ, p, y] ∧ c ∉ line[ℝ, y, z]
-        · exact Finset.mem_union_left _ (Finset.mem_filter.mpr ⟨hy, hgood⟩)
-        · apply Finset.mem_union_right
+        · exact mem_union_left _ (mem_filter.mpr ⟨hy, hgood⟩)
+        · apply mem_union_right
           rw [not_and_or] at hgood
           rcases hgood with h | h
           · push Not at h
-            exact Finset.mem_union_left _ (Finset.mem_filter.mpr ⟨hyS, h⟩)
+            exact mem_union_left _ (mem_filter.mpr ⟨hyS, h⟩)
           · push Not at h
             obtain ⟨c, hc, hcl⟩ := h
-            apply Finset.mem_union_right
+            apply mem_union_right
             by_cases hcp : c ∈ line[ℝ, p, y]
-            · apply Finset.mem_union_left
-              rw [Finset.mem_biUnion]
-              refine ⟨c, hc, Finset.mem_filter.mpr ⟨hyS, ?_⟩⟩
+            · apply mem_union_left
+              rw [mem_biUnion]
+              refine ⟨c, hc, mem_filter.mpr ⟨hyS, ?_⟩⟩
               rw [affineSpan_pair_eq_of_mem_of_mem_of_ne (left_mem_affineSpan_pair ℝ p y) hcp
                 (hCne c hc p hΔ)]
               exact right_mem_affineSpan_pair ℝ p y
-            · apply Finset.mem_union_right
-              rw [Finset.mem_biUnion]
-              refine ⟨c, hc, Finset.mem_filter.mpr ⟨hyS, ?_⟩⟩
+            · apply mem_union_right
+              rw [mem_biUnion]
+              refine ⟨c, hc, mem_filter.mpr ⟨hyS, ?_⟩⟩
               rw [affineSpan_pair_eq_of_mem_of_mem_of_ne (right_mem_affineSpan_pair ℝ y z) (hcl hcp)
                 (hCne c hc z hz0)]
               exact left_mem_affineSpan_pair ℝ y z
-      have h1 := (Finset.card_le_card hsub).trans (Finset.card_union_le _ _)
-      have h2 := Finset.card_union_le C (C.biUnion Fp ∪ C.biUnion (fun c => S.filter (fun x => x ∈ line[ℝ, z, c])))
-      have h3 := Finset.card_union_le (C.biUnion Fp) (C.biUnion (fun c => S.filter (fun x => x ∈ line[ℝ, z, c])))
+      have h1 := (card_le_card hsub).trans (card_union_le _ _)
+      have h2 := card_union_le C (C.biUnion Fp ∪ C.biUnion (fun c => S.filter (fun x => x ∈ line[ℝ, z, c])))
+      have h3 := card_union_le (C.biUnion Fp) (C.biUnion (fun c => S.filter (fun x => x ∈ line[ℝ, z, c])))
       have h4 := hFsum Fp hFpcard
       have h5' := hFsum (fun c => S.filter (fun x => x ∈ line[ℝ, z, c])) hFzcard
       have := hCcard
@@ -484,26 +478,26 @@ theorem main : OMA.R_Erdos101_erdos_101_R19_H2_R2_H3_R1.H2 := by
     have himg : Yg.image φ ⊆ T.filter (fun y => line[ℝ, (0 : ℝ²), y] ∈ linesWithPointsFor 4 (T : Set ℝ²) ∧
         line[ℝ, y, φ z] ∈ linesWithPointsFor 4 (T : Set ℝ²)) := by
       intro x hx
-      obtain ⟨y, hy, rfl⟩ := Finset.mem_image.mp hx
-      obtain ⟨hyYz, hy0, hyc⟩ := Finset.mem_filter.mp hy
-      obtain ⟨hyS, hy1, hy2⟩ := Finset.mem_filter.mp hyYz
-      refine Finset.mem_filter.mpr ⟨Finset.mem_image_of_mem φ (Finset.mem_filter.mpr ⟨hyS, hy0⟩), ?_, ?_⟩
+      obtain ⟨y, hy, rfl⟩ := mem_image.mp hx
+      obtain ⟨hyYz, hy0, hyc⟩ := mem_filter.mp hy
+      obtain ⟨hyS, hy1, hy2⟩ := mem_filter.mp hyYz
+      refine mem_filter.mpr ⟨mem_image_of_mem φ (mem_filter.mpr ⟨hyS, hy0⟩), ?_, ?_⟩
       · rw [← hφp]
         refine htransfer p y hp hyS hy1 ?_
         intro s hs hsl h0
-        exact (hyc s (Finset.mem_filter.mpr ⟨hs, h0⟩)).1 hsl
+        exact (hyc s (mem_filter.mpr ⟨hs, h0⟩)).1 hsl
       · refine htransfer y z hyS hzS hy2 ?_
         intro s hs hsl h0
-        exact (hyc s (Finset.mem_filter.mpr ⟨hs, h0⟩)).2 hsl
+        exact (hyc s (mem_filter.mpr ⟨hs, h0⟩)).2 hsl
     have hYgcard : (Yg.image φ).card = Yg.card := by
-      rw [Finset.card_image_of_injOn]
+      rw [card_image_of_injOn]
       intro u hu v hv h
-      exact hinj u v (Finset.mem_filter.mp hu).2.1 (Finset.mem_filter.mp hv).2.1 h
-    have h1 := Finset.card_le_card himg
+      exact hinj u v (mem_filter.mp hu).2.1 (mem_filter.mp hv).2.1 h
+    have h1 := card_le_card himg
     rw [hYgcard] at h1
-    have h2 : (Yz.card : ℝ) ≤ Yg.card + 36 := by exact_mod_cast hloss
+    have h2 : (Yz.card : ℝ) ≤ Yg.card + 36 := mod_cast hloss
     have h3 : (Yg.card : ℝ) ≤ (T.filter (fun y => line[ℝ, (0 : ℝ²), y] ∈ linesWithPointsFor 4 (T : Set ℝ²) ∧
-        line[ℝ, y, φ z] ∈ linesWithPointsFor 4 (T : Set ℝ²))).card := by exact_mod_cast h1
+        line[ℝ, y, φ z] ∈ linesWithPointsFor 4 (T : Set ℝ²))).card := mod_cast h1
     linarith
 
 end OMAProof75795H2

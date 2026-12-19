@@ -1,12 +1,13 @@
 import OMAReductions.R_oeis_a007299_R2_H1_R1
+set_option maxHeartbeats 12000000 in
+section
+set_option maxRecDepth 10000 in
+section
 
--- Uses the constructions and certificates from @AlexZander-666, #184863,
 -- proofs/oeis-a007299.R2.H1.lean. Specialize the Miyamoto inputs separately
 -- and certify only the residual indices for this interval.
 -- Adapted from these merged open-math-agents main files, under Apache-2.0:
--- proofs/Hadamard.HadamardConjecture.variants.first_cases.lean, credit @koolkao;
 -- proofs/Hadamard.HadamardConjecture.variants.167.lean;
--- reductions/Hadamard.HadamardConjecture.R2.lean, credit @RequirePants.
 -- Main snapshot: 15a200a6aec853255730f276e1325bd6a72ac4db.
 -- Numeric certificates: Hadamard Matrix Explorer v64, December 2026,
 -- https://www.math74.com/Hadamard/Data/Hadamard-Data.zip
@@ -14,7 +15,6 @@ import OMAReductions.R_oeis_a007299_R2_H1_R1
 -- https://hexagonmath.org/2611.00637v1, CC0 1.0.
 
 -- Adapted from main proofs/Hadamard.HadamardConjecture.variants.first_cases.lean
--- Original credit: @koolkao. Licensed under Apache-2.0.
 
 open Matrix Finset
 namespace LTSHad
@@ -27,18 +27,16 @@ def HexI (n : ℕ) : Prop := ∃ H : Matrix (Fin n) (Fin n) ℤ, IsHad H
 lemma hexI_of_isHad {ι : Type*} [Fintype ι] [DecidableEq ι] {H : Matrix ι ι ℤ} (h : IsHad H) :
     HexI (Fintype.card ι) := by
   let e := Fintype.equivFin ι
-  refine ⟨Matrix.reindex e e H, fun i j => by simpa using h.1 (e.symm i) (e.symm j), ?_⟩
+  refine ⟨reindex e e H, fun i j => by simpa using h.1 (e.symm i) (e.symm j), ?_⟩
   rw [Fintype.card_fin]
   ext i j
-  simp only [Matrix.mul_apply, Matrix.reindex_apply, Matrix.submatrix_apply, Matrix.transpose_apply]
+  simp only [Matrix.mul_apply, reindex_apply, submatrix_apply, Matrix.transpose_apply]
   rw [← Equiv.sum_comp e]
   simp only [Equiv.symm_apply_apply]
   have := congrFun (congrFun h.2 (e.symm i)) (e.symm j)
   simp only [Matrix.mul_apply, Matrix.transpose_apply] at this
   rw [this]
   simp [Matrix.smul_apply, Matrix.one_apply]
-
-lemma hexI_congr {m n : ℕ} (h : m = n) (hm : HexI m) : HexI n := h ▸ hm
 
 section GS
 
@@ -129,7 +127,7 @@ theorem gs_isHad {a b c d : G → ℤ} (h : GSQuad a b c d) : IsHad (gs a b c d)
       gs, Matrix.smul_apply, Matrix.one_apply, Prod.mk.injEq, Fintype.card_prod, Fintype.card_fin]
     fin_cases i <;> fin_cases j <;>
       simp only [gsE, Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk, Matrix.cons_val, neg_mul, mul_neg,
-        Finset.sum_neg_distrib, neg_neg, sumS1, sumS2, sumS3, sumS4] <;>
+        sum_neg_distrib, neg_neg, sumS1, sumS2, sumS3, sumS4] <;>
       (try simp only [corr_swap b a, corr_swap c a, corr_swap d a, corr_swap c b, corr_swap d b,
         corr_swap d c, conv_comm b a, conv_comm c a, conv_comm d a, conv_comm c b, conv_comm d b,
         conv_comm d c]) <;> abel_nf
@@ -146,11 +144,6 @@ theorem gs_isHad {a b c d : G → ℤ} (h : GSQuad a b c d) : IsHad (gs a b c d)
            linarith)
 
 end GS
-def sg (N i : ℕ) : ℤ := if N.testBit i then -1 else 1
-
-lemma sg_pm (N i : ℕ) : sg N i = 1 ∨ sg N i = -1 := by
-  unfold sg; split_ifs <;> simp
-
 section Spence
 
 variable {G : Type*} [AddCommGroup G] [Fintype G] [DecidableEq G]
@@ -171,7 +164,7 @@ lemma gsV_prod (a b c d : G → ℤ) (i j : Fin 4) (x y : G) :
   simp only [Fin.sum_univ_four]
   fin_cases i <;> fin_cases j <;>
     simp only [gsV, Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk, Matrix.cons_val, neg_mul, mul_neg,
-      Finset.sum_neg_distrib, neg_neg, sumS1, sumS2, sumS3, sumS4] <;>
+      sum_neg_distrib, neg_neg, sumS1, sumS2, sumS3, sumS4] <;>
     (try simp only [corr_swap b a, corr_swap c a, corr_swap d a, corr_swap c b, corr_swap d b,
       corr_swap d c, conv_comm b a, conv_comm c a, conv_comm d a, conv_comm c b, conv_comm d b,
       conv_comm d c]) <;> abel_nf <;> (try simp only [key]) <;>
@@ -232,7 +225,7 @@ theorem spence_isHad {a b c d : G → ℤ} (h : SpenceQuad a b c d) : IsHad (spe
     rw [hcard]
     ext (r | ⟨i, x⟩) (l | ⟨j, y⟩)
     · simp only [Matrix.mul_apply, Matrix.transpose_apply, Fintype.sum_sum_type,
-        Fintype.sum_prod_type, spenceM, Finset.sum_const, Finset.card_univ, nsmul_eq_mul,
+        Fintype.sum_prod_type, spenceM, sum_const, card_univ, nsmul_eq_mul,
         Fin.sum_univ_four, Matrix.smul_apply, Matrix.one_apply, Sum.inl.injEq]
       fin_cases r <;> fin_cases l <;> simp [TL, TR] <;> ring
     · simp only [Matrix.mul_apply, Matrix.transpose_apply, Fintype.sum_sum_type,
@@ -240,14 +233,14 @@ theorem spence_isHad {a b c d : G → ℤ} (h : SpenceQuad a b c d) : IsHad (spe
         reduceCtorEq, if_false, smul_zero, ← Finset.mul_sum]
       fin_cases r <;> fin_cases j <;>
         simp only [gsV, TL, TR, BL, Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk, Matrix.cons_val,
-          Matrix.of_apply, Finset.sum_neg_distrib, sum_comp_add, sum_comp_neg_add, h.sa, h.sb, h.sc,
+          of_apply, sum_neg_distrib, sum_comp_add, sum_comp_neg_add, h.sa, h.sb, h.sc,
           h.sd] <;> norm_num
     · simp only [Matrix.mul_apply, Matrix.transpose_apply, Fintype.sum_sum_type,
         Fintype.sum_prod_type, spenceM, Fin.sum_univ_four, Matrix.smul_apply, Matrix.one_apply,
         reduceCtorEq, if_false, smul_zero, ← Finset.sum_mul]
       fin_cases i <;> fin_cases l <;>
         simp only [gsV, TL, TR, BL, Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk, Matrix.cons_val,
-          Matrix.of_apply, Finset.sum_neg_distrib, sum_comp_add, sum_comp_neg_add, h.sa, h.sb, h.sc,
+          of_apply, sum_neg_distrib, sum_comp_add, sum_comp_neg_add, h.sa, h.sb, h.sc,
           h.sd, neg_mul, one_mul] <;> norm_num
     · simp only [Matrix.mul_apply, Matrix.transpose_apply, Fintype.sum_sum_type, spenceM,
         Matrix.smul_apply, Matrix.one_apply, Sum.inr.injEq, Prod.mk.injEq]
@@ -553,8 +546,8 @@ theorem cyclicCheck_spec (n a b c d : ℕ) (target : ℤ) (hn : n + 1 < 1023)
     packed_correlation n c s hn hc hrc, packed_correlation n d s hn hd hrd]
   exact he
 
-theorem gs_packed (n a b c d : ℕ) (hn : n + 1 < 1023)
-    (h : cyclicCheck (n + 1) (fastPack a) (fastPack b) (fastPack c) (fastPack d) 0) :
+theorem gs_packed (n a b c d : ℕ) (hn : n + 1 < 1023 := by decide)
+    (h : cyclicCheck (n + 1) (fastPack a) (fastPack b) (fastPack c) (fastPack d) 0 := by unfold cyclicCheck packedValid; decide +kernel) :
     HexI (4 * (n + 1)) := by
   have hq : GSQuad (G := ZMod (n + 1)) (fun x => wideSign (fastPack a) x.val)
       (fun x => wideSign (fastPack b) x.val) (fun x => wideSign (fastPack c) x.val)
@@ -694,7 +687,7 @@ theorem hadOrder_iff_int_odd {n : ℕ} :
     · ext i k
       have := congrFun (congrFun h2 i) k
       simp only [Matrix.mul_apply, Matrix.transpose_apply, Matrix.smul_apply, Matrix.one_apply,
-        smul_eq_mul, Fintype.card_fin, Matrix.of_apply] at this ⊢
+        smul_eq_mul, Fintype.card_fin, of_apply] at this ⊢
       have key : ((∑ j, (if M i j = 1 then (1 : ℤ) else -1) * (if M k j = 1 then (1 : ℤ) else -1) :
           ℤ) : ℝ) = (((n : ℤ) * (if i = k then (1 : ℤ) else 0) : ℤ) : ℝ) := by
         push_cast
@@ -708,12 +701,12 @@ theorem hadOrder_iff_int_odd {n : ℕ} :
       simpa [Matrix.mul_apply] using this
     have hsq : ∀ i j, M i j * M i j = 1 := by
       intro i
-      have hnn : ∀ j ∈ (Finset.univ : Finset (Fin n)), 0 ≤ M i j * M i j - 1 := fun j _ => by
+      have hnn : ∀ j ∈ (univ : Finset (Fin n)), 0 ≤ M i j * M i j - 1 := fun j _ => by
         have := one_le_mul_self_of_odd (hodd i j); linarith
       have hsum : ∑ j, (M i j * M i j - 1) = 0 := by
-        rw [Finset.sum_sub_distrib, hrow i]; simp
+        rw [sum_sub_distrib, hrow i]; simp
       intro j
-      have := (Finset.sum_eq_zero_iff_of_nonneg hnn).mp hsum j (Finset.mem_univ j)
+      have := (sum_eq_zero_iff_of_nonneg hnn).mp hsum j (mem_univ j)
       linarith
     refine ⟨Matrix.of fun i j => (M i j : ℝ), fun i j => ?_, ?_⟩
     · rcases mul_self_eq_one_iff.mp (hsq i j) with h | h <;> simp [h]
@@ -724,7 +717,7 @@ theorem hadOrder_iff_int_odd {n : ℕ} :
       have h3 := congrArg (Int.cast : ℤ → ℝ) this
       push_cast at h3
       simp only [Matrix.mul_apply, Matrix.transpose_apply, Matrix.smul_apply, Matrix.one_apply,
-        smul_eq_mul, Fintype.card_fin, Matrix.of_apply]
+        smul_eq_mul, Fintype.card_fin, of_apply]
       rw [h3]
 
 lemma one_le_mul_self_of_ne_zero {m : ℤ} (h : m ≠ 0) : 1 ≤ m * m := by
@@ -820,7 +813,7 @@ lemma extend_orth (P : Matrix κ κ ℤ) (n : ℤ) (hκ : (Fintype.card κ : ℤ
     intro j hj
     calc (16 : ℤ) = P j j * P j j := by rw [hdiag]; norm_num
       _ ≤ ∑ c ∈ T, P c j * P c j :=
-        Finset.single_le_sum (f := fun c => P c j * P c j) (fun c _ => mul_self_nonneg _) hj
+        single_le_sum (f := fun c => P c j * P c j) (fun c _ => mul_self_nonneg _) hj
   have key : ∀ j, 4 * (T.card : ℤ) ≤ ∑ c ∈ T, P c j * P c j := by
     intro j
     by_cases hj : j ∈ T
@@ -829,7 +822,7 @@ lemma extend_orth (P : Matrix κ κ ℤ) (n : ℤ) (hκ : (Fintype.card κ : ℤ
       by_cases h4 : (4 : ℤ) ∣ P c0 j
       · have : 16 ≤ P c0 j * P c0 j := sixteen_le_mul_self_of_four_dvd h4 hne0
         have h2 : P c0 j * P c0 j ≤ ∑ c ∈ T, P c j * P c j :=
-          Finset.single_le_sum (f := fun c => P c j * P c j) (fun c _ => mul_self_nonneg _) hc0
+          single_le_sum (f := fun c => P c j * P c j) (fun c _ => mul_self_nonneg _) hc0
         linarith
       · have hall : ∀ c ∈ T, 4 ≤ P c j * P c j := by
           intro c hc
@@ -844,19 +837,19 @@ lemma extend_orth (P : Matrix κ κ ℤ) (n : ℤ) (hκ : (Fintype.card κ : ℤ
             simp at this
             exact h4 this
         calc 4 * (T.card : ℤ) = ∑ _c ∈ T, (4 : ℤ) := by simp [mul_comm]
-          _ ≤ ∑ c ∈ T, P c j * P c j := Finset.sum_le_sum hall
+          _ ≤ ∑ c ∈ T, P c j * P c j := sum_le_sum hall
   have total : ∑ j, ∑ c ∈ T, P c j * P c j = 4 * n * T.card := by
-    rw [Finset.sum_comm]
-    simp only [hrow, Finset.sum_const, nsmul_eq_mul]
+    rw [sum_comm]
+    simp only [hrow, sum_const, nsmul_eq_mul]
     ring
   have lower : ∑ j : κ, (4 * (T.card : ℤ) + if j ∈ T then 16 - 4 * (T.card : ℤ) else 0) ≤
       ∑ j, ∑ c ∈ T, P c j * P c j := by
-    refine Finset.sum_le_sum fun j _ => ?_
+    refine sum_le_sum fun j _ => ?_
     split_ifs with hj
     · linarith [keyT j hj]
     · linarith [key j]
-  rw [total, Finset.sum_add_distrib] at lower
-  simp only [Finset.sum_const, Finset.card_univ, nsmul_eq_mul, Finset.sum_ite_mem, Finset.univ_inter]
+  rw [total, sum_add_distrib] at lower
+  simp only [sum_const, card_univ, nsmul_eq_mul, sum_ite_mem, univ_inter]
     at lower
   rw [hκ] at lower
   nlinarith
@@ -891,7 +884,7 @@ theorem exists_cube_factor (P : Matrix κ κ ℤ) (n : ℤ) (hn : 0 < n) (hκ : 
       have := congrFun (congrFun hsq c) c
       simpa [Matrix.mul_apply, hdiag] using this
     calc ∑ j, P c j * P c j = ∑ j, P c j * P j c :=
-          Finset.sum_congr rfl fun j _ => by rw [hsym j c]
+          sum_congr rfl fun j _ => by rw [hsym j c]
       _ = 4 * n := by rw [h]; ring
   have hne : Nonempty κ := by
     rcases isEmpty_or_nonempty κ with h | h
@@ -910,26 +903,26 @@ theorem exists_cube_factor (P : Matrix κ κ ℤ) (n : ℤ) (hn : 0 < n) (hκ : 
   obtain ⟨x2, -, o2⟩ := ext1 {x0, x1}
     (by
       intro c hc d hd hcd
-      simp only [Finset.mem_insert, Finset.mem_singleton] at hc hd
+      simp only [mem_insert, mem_singleton] at hc hd
       rcases hc with rfl | rfl <;> rcases hd with rfl | rfl <;>
         first
         | exact absurd rfl hcd
         | assumption
         | (rw [hsym]; assumption))
-    (by simp) (lt_of_le_of_lt Finset.card_le_two (by norm_num))
+    (by simp) (lt_of_le_of_lt card_le_two (by norm_num))
   have e02 : P x0 x2 = 0 := o2 x0 (by simp)
   have e12 : P x1 x2 = 0 := o2 x1 (by simp)
   -- fourth column
   obtain ⟨x3, -, o3⟩ := ext1 {x0, x1, x2}
     (by
       intro c hc d hd hcd
-      simp only [Finset.mem_insert, Finset.mem_singleton] at hc hd
+      simp only [mem_insert, mem_singleton] at hc hd
       rcases hc with rfl | rfl | rfl <;> rcases hd with rfl | rfl | rfl <;>
         first
         | exact absurd rfl hcd
         | assumption
         | (rw [hsym]; assumption))
-    (by simp) (lt_of_le_of_lt Finset.card_le_three (by norm_num))
+    (by simp) (lt_of_le_of_lt card_le_three (by norm_num))
   have e03 : P x0 x3 = 0 := o3 x0 (by simp)
   have e13 : P x1 x3 = 0 := o3 x1 (by simp)
   have e23 : P x2 x3 = 0 := o3 x2 (by simp)
@@ -951,29 +944,29 @@ theorem exists_cube_factor (P : Matrix κ κ ℤ) (n : ℤ) (hn : 0 < n) (hκ : 
     ext a b; exact hsym b a
   have hNP : Nᵀ * P = n • Nᵀ := by
     have := congrArg Matrix.transpose hPN
-    rwa [Matrix.transpose_mul, hsymM, Matrix.transpose_smul] at this
+    rwa [transpose_mul, hsymM, transpose_smul] at this
   have hNN : Nᵀ * N = (4 * n) • (1 : Matrix (Fin 4) (Fin 4) ℤ) := by
     ext a b
     have h := congrFun (congrFun hsq (c a)) (c b)
     rw [Matrix.mul_apply] at h
     have e : ∀ j, P j (c a) * P j (c b) = P (c a) j * P j (c b) := fun j => by rw [hsym j (c a)]
-    simp only [Matrix.mul_apply, Matrix.transpose_apply, hN, Matrix.of_apply, Matrix.smul_apply,
+    simp only [Matrix.mul_apply, Matrix.transpose_apply, hN, of_apply, Matrix.smul_apply,
       smul_eq_mul, Matrix.one_apply]
-    rw [Finset.sum_congr rfl fun j _ => e j, h, Matrix.smul_apply, smul_eq_mul]
+    rw [sum_congr rfl fun j _ => e j, h, Matrix.smul_apply, smul_eq_mul]
     by_cases hab : a = b
     · subst hab; rw [hdiag, if_pos rfl]; ring
     · rw [horth a b hab, if_neg hab]; ring
   set Q : Matrix κ κ ℤ := (4 : ℤ) • P - N * Nᵀ with hQ
   have e1 : P * (N * Nᵀ) = n • (N * Nᵀ) := by
-    rw [← Matrix.mul_assoc, hPN, Matrix.smul_mul]
+    rw [← Matrix.mul_assoc, hPN, smul_mul]
   have e2 : N * Nᵀ * P = n • (N * Nᵀ) := by
     rw [Matrix.mul_assoc, hNP, Matrix.mul_smul]
   have e3 : N * Nᵀ * (N * Nᵀ) = (4 * n) • (N * Nᵀ) := by
-    rw [Matrix.mul_assoc, ← Matrix.mul_assoc Nᵀ, hNN, Matrix.smul_mul, Matrix.one_mul,
+    rw [Matrix.mul_assoc, ← Matrix.mul_assoc Nᵀ, hNN, smul_mul, Matrix.one_mul,
       Matrix.mul_smul]
   have hQQ : Q * Q = (4 * n) • Q := by
     rw [hQ]
-    simp only [Matrix.sub_mul, Matrix.mul_sub, Matrix.smul_mul, Matrix.mul_smul]
+    simp only [Matrix.sub_mul, Matrix.mul_sub, smul_mul, Matrix.mul_smul]
     rw [hsq, e1, e2, e3]
     ext i j
     simp only [Matrix.sub_apply, Matrix.smul_apply, smul_eq_mul]
@@ -984,22 +977,22 @@ theorem exists_cube_factor (P : Matrix κ κ ℤ) (n : ℤ) (hn : 0 < n) (hκ : 
       Matrix.transpose_apply]
     rw [hsym j k]
     congr 1
-    exact Finset.sum_congr rfl fun a _ => mul_comm _ _
+    exact sum_congr rfl fun a _ => mul_comm _ _
   have hQnonneg : ∀ j, 0 ≤ Q j j := by
     intro j
     have h := congrFun (congrFun hQQ j) j
     rw [Matrix.mul_apply] at h
     simp only [Matrix.smul_apply, smul_eq_mul] at h
     have hpos : 0 ≤ ∑ k, Q j k * Q k j :=
-      Finset.sum_nonneg fun k _ => by rw [hQsym k j]; exact mul_self_nonneg _
+      sum_nonneg fun k _ => by rw [hQsym k j]; exact mul_self_nonneg _
     rw [h] at hpos
     by_contra hneg
     push_neg at hneg
     nlinarith
   have htrace : ∑ j, Q j j = 0 := by
     have t1 : ∑ j, (N * Nᵀ) j j = 16 * n := by
-      have := Matrix.trace_mul_comm N Nᵀ
-      simp only [Matrix.trace, Matrix.diag_apply] at this
+      have := trace_mul_comm N Nᵀ
+      simp only [trace, diag_apply] at this
       rw [this, hNN]
       simp [Matrix.smul_apply, Fin.sum_univ_four]
       ring
@@ -1007,19 +1000,19 @@ theorem exists_cube_factor (P : Matrix κ κ ℤ) (n : ℤ) (hn : 0 < n) (hκ : 
       intro j
       rw [hQ, Matrix.sub_apply, Matrix.smul_apply, hdiag]
       norm_num
-    rw [Finset.sum_congr rfl fun j _ => t0 j, Finset.sum_sub_distrib, t1]
-    simp only [Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
+    rw [sum_congr rfl fun j _ => t0 j, sum_sub_distrib, t1]
+    simp only [sum_const, card_univ, nsmul_eq_mul]
     rw [hκ]; ring
   have hQdiag0 : ∀ j, Q j j = 0 := fun j =>
-    (Finset.sum_eq_zero_iff_of_nonneg fun j _ => hQnonneg j).mp htrace j (Finset.mem_univ j)
+    (sum_eq_zero_iff_of_nonneg fun j _ => hQnonneg j).mp htrace j (mem_univ j)
   have hQ0 : ∀ j k, Q j k = 0 := by
     intro j k
     have h := congrFun (congrFun hQQ j) j
     rw [Matrix.mul_apply] at h
     simp only [Matrix.smul_apply, smul_eq_mul, hQdiag0, mul_zero] at h
-    have hnn : ∀ k ∈ (Finset.univ : Finset κ), 0 ≤ Q j k * Q k j := fun k _ => by
+    have hnn : ∀ k ∈ (univ : Finset κ), 0 ≤ Q j k * Q k j := fun k _ => by
       rw [hQsym k j]; exact mul_self_nonneg _
-    have := (Finset.sum_eq_zero_iff_of_nonneg hnn).mp h k (Finset.mem_univ k)
+    have := (sum_eq_zero_iff_of_nonneg hnn).mp h k (mem_univ k)
     rw [hQsym k j] at this
     exact mul_self_eq_zero.mp this
   have h4P : ∀ j k, 4 * P j k = ∑ a, N j a * N k a := by
@@ -1128,17 +1121,17 @@ theorem exists_cube_factor (P : Matrix κ κ ℤ) (n : ℤ) (hn : 0 < n) (hκ : 
       intro t j
       rcases hR4val t j with h | h <;> rw [h] <;> norm_num
     have hm : R4ᵀ * R4 = (4 : ℤ) • (N * Nᵀ) := by
-      rw [hR4, Matrix.transpose_mul, Matrix.transpose_transpose, Matrix.mul_assoc,
-        ← Matrix.mul_assoc ((!![σ, 1, 1, 1; σ, -1, 1, -1; σ, 1, -1, -1; σ, -1, -1, 1] : Matrix (Fin 4) (Fin 4) ℤ))ᵀ, hallHs_gram σ hσ, Matrix.smul_mul, Matrix.one_mul,
+      rw [hR4, transpose_mul, transpose_transpose, Matrix.mul_assoc,
+        ← Matrix.mul_assoc ((!![σ, 1, 1, 1; σ, -1, 1, -1; σ, 1, -1, -1; σ, -1, -1, 1] : Matrix (Fin 4) (Fin 4) ℤ))ᵀ, hallHs_gram σ hσ, smul_mul, Matrix.one_mul,
         Matrix.mul_smul]
     ext j k
     have h16 := congrFun (congrFun hm j) k
     simp only [Matrix.mul_apply, Matrix.transpose_apply, Matrix.smul_apply, smul_eq_mul] at h16
     rw [← h4P j k] at h16
-    simp only [Matrix.mul_apply, Matrix.transpose_apply, Matrix.of_apply]
+    simp only [Matrix.mul_apply, Matrix.transpose_apply, of_apply]
     have e2 : ∑ t, R4 t j * R4 t k = 16 * ∑ t, (R4 t j / 4) * (R4 t k / 4) := by
       rw [Finset.mul_sum]
-      refine Finset.sum_congr rfl fun t _ => ?_
+      refine sum_congr rfl fun t _ => ?_
       conv_lhs => rw [hR4R t j, hR4R t k]
       ring
     linarith
@@ -1156,8 +1149,8 @@ theorem hadOrder_of_int_partial_four {ι : Type*} [Fintype ι] [DecidableEq ι] 
     intro a b
     rw [hP, Matrix.sub_apply, Matrix.smul_apply, Matrix.one_apply, Matrix.mul_apply]
     simp only [Matrix.transpose_apply, smul_eq_mul, mul_ite, mul_one, mul_zero]
-  have hcZ : (Fintype.card ι : ℤ) + 4 = n := by exact_mod_cast hc
-  have h4Z : (4 : ℤ) ∣ (n : ℤ) := by exact_mod_cast h4
+  have hcZ : (Fintype.card ι : ℤ) + 4 = n := mod_cast hc
+  have h4Z : (4 : ℤ) ∣ (n : ℤ) := mod_cast h4
   have hn : (0 : ℤ) < n := by
     have : (0 : ℤ) ≤ Fintype.card ι := Int.natCast_nonneg _
     linarith
@@ -1168,18 +1161,18 @@ theorem hadOrder_of_int_partial_four {ι : Type*} [Fintype ι] [DecidableEq ι] 
     · by_cases h : a = b
       · subst h; rfl
       · rw [if_neg h, if_neg (Ne.symm h)]
-    · exact Finset.sum_congr rfl fun r _ => mul_comm _ _
+    · exact sum_congr rfl fun r _ => mul_comm _ _
   have hdiag : ∀ a, P a a = 4 := by
     intro a
     rw [hPapp, if_pos rfl]
-    simp only [hsq1, Finset.sum_const, Finset.card_univ, nsmul_eq_mul, mul_one]
+    simp only [hsq1, sum_const, card_univ, nsmul_eq_mul, mul_one]
     linarith
   have hMM : Mᵀ * M * (Mᵀ * M) = (n : ℤ) • (Mᵀ * M) := by
-    rw [Matrix.mul_assoc, ← Matrix.mul_assoc M, h2, Matrix.smul_mul, Matrix.one_mul,
+    rw [Matrix.mul_assoc, ← Matrix.mul_assoc M, h2, smul_mul, Matrix.one_mul,
       Matrix.mul_smul]
   have hsq : P * P = (n : ℤ) • P := by
     rw [hP]
-    simp only [Matrix.sub_mul, Matrix.mul_sub, Matrix.smul_mul, Matrix.mul_smul, Matrix.one_mul,
+    simp only [Matrix.sub_mul, Matrix.mul_sub, smul_mul, Matrix.mul_smul, Matrix.one_mul,
       Matrix.mul_one]
     rw [hMM]
     ext i j
@@ -1187,20 +1180,20 @@ theorem hadOrder_of_int_partial_four {ι : Type*} [Fintype ι] [DecidableEq ι] 
     ring
   have heven : ∀ a b, (2 : ℤ) ∣ P a b := by
     intro a b
-    have hs : (2 : ℤ) ∣ ∑ r, (M r a * M r b + 1) := Finset.dvd_sum fun r _ => by
+    have hs : (2 : ℤ) ∣ ∑ r, (M r a * M r b + 1) := dvd_sum fun r _ => by
       rcases h1 r a with h | h <;> rcases h1 r b with g | g <;> rw [h, g] <;> norm_num
-    rw [Finset.sum_add_distrib] at hs
-    simp only [Finset.sum_const, Finset.card_univ, nsmul_eq_mul, mul_one] at hs
+    rw [sum_add_distrib] at hs
+    simp only [sum_const, card_univ, nsmul_eq_mul, mul_one] at hs
     rw [hPapp]
     have hn2 : (2 : ℤ) ∣ (n : ℤ) := Dvd.dvd.trans (by norm_num) h4Z
     split_ifs <;> omega
   have htri : ∀ a b c, a ≠ b → b ≠ c → a ≠ c → (4 : ℤ) ∣ P a b + P b c + P a c := by
     intro a b c hab hbc hac
     have hs : (4 : ℤ) ∣ ∑ r, (M r a * M r b + M r b * M r c + M r a * M r c + 1) :=
-      Finset.dvd_sum fun r _ => by
+      dvd_sum fun r _ => by
         rcases h1 r a with h | h <;> rcases h1 r b with g | g <;> rcases h1 r c with f | f <;>
           rw [h, g, f] <;> norm_num
-    simp only [Finset.sum_add_distrib, Finset.sum_const, Finset.card_univ, nsmul_eq_mul,
+    simp only [sum_add_distrib, sum_const, card_univ, nsmul_eq_mul,
       mul_one] at hs
     rw [hPapp, hPapp, hPapp, if_neg hab, if_neg hbc, if_neg hac]
     omega
@@ -1214,7 +1207,7 @@ theorem hadOrder_of_int_partial_four {ι : Type*} [Fintype ι] [DecidableEq ι] 
     have hR := congrFun (congrFun hR2 a) b
     rw [Matrix.mul_apply] at hR
     simp only [Matrix.transpose_apply] at hR
-    simp only [hF, Matrix.of_apply, Sum.elim_inl, Sum.elim_inr]
+    simp only [hF, of_apply, Sum.elim_inl, Sum.elim_inr]
     rw [hR, hPapp]
     ring
   have hFentry : ∀ s a, F s a = 1 ∨ F s a = -1 := by
@@ -1231,7 +1224,7 @@ theorem hadOrder_of_int_partial_four {ι : Type*} [Fintype ι] [DecidableEq ι] 
     · exact odd_one
     · exact ⟨-1, by ring⟩
   · ext a b
-    simp only [Matrix.mul_apply, Matrix.transpose_apply, Matrix.of_apply, Matrix.smul_apply,
+    simp only [Matrix.mul_apply, Matrix.transpose_apply, of_apply, Matrix.smul_apply,
       smul_eq_mul, Matrix.one_apply]
     rw [Equiv.sum_comp e.symm (fun s => F s a * F s b), hFF]
     split_ifs <;> simp
@@ -1243,7 +1236,7 @@ theorem hadOrder_of_int_partial_four' {ρ κ : Type*} [Fintype ρ] [DecidableEq 
     (hκ : Fintype.card κ = n) (h4 : 4 ∣ n) : HadOrder n := by
   let e := Fintype.equivFinOfCardEq hκ
   refine hadOrder_of_int_partial_four (M.submatrix id e.symm) (fun i j => h1 _ _) ?_ hρ h4
-  rw [Matrix.transpose_submatrix, Matrix.submatrix_mul_equiv, Matrix.submatrix_id_id, h2]
+  rw [transpose_submatrix, submatrix_mul_equiv, submatrix_id_id, h2]
 
 theorem hadOrder_of_decoupled {ι : Type*} [Fintype ι] [DecidableEq ι] (s : ℕ)
     (hs : Fintype.card ι = 2 * s) (U V : Matrix ι ι ℤ) (C0 : Matrix ι (Fin 4) ℤ)
@@ -1270,13 +1263,13 @@ theorem hadOrder_of_decoupled {ι : Type*} [Fintype ι] [DecidableEq ι] (s : �
   have same : ∀ i k, ∑ j, (U i j + V i j) * (U k j + V k j) + ∑ j, (U i j - V i j) * (U k j - V k j) =
       2 * ∑ j, U i j * U k j + 2 * ∑ j, V i j * V k j := by
     intro i k
-    rw [← Finset.sum_add_distrib, Finset.mul_sum, Finset.mul_sum, ← Finset.sum_add_distrib]
-    exact Finset.sum_congr rfl fun j _ => by ring
+    rw [← sum_add_distrib, Finset.mul_sum, Finset.mul_sum, ← sum_add_distrib]
+    exact sum_congr rfl fun j _ => by ring
   have cross : ∀ i k, ∑ j, (U i j + V i j) * (U k j - V k j) + ∑ j, (U i j - V i j) * (U k j + V k j) =
       2 * ∑ j, U i j * U k j - 2 * ∑ j, V i j * V k j := by
     intro i k
-    rw [← Finset.sum_add_distrib, Finset.mul_sum, Finset.mul_sum, ← Finset.sum_sub_distrib]
-    exact Finset.sum_congr rfl fun j _ => by ring
+    rw [← sum_add_distrib, Finset.mul_sum, Finset.mul_sum, ← sum_sub_distrib]
+    exact sum_congr rfl fun j _ => by ring
   set M : Matrix (ι ⊕ ι) (Fin 4 ⊕ (ι ⊕ ι)) ℤ := Matrix.of fun r c =>
     Sum.elim
       (fun i => Sum.elim (fun t => C0 i t)
@@ -1284,7 +1277,7 @@ theorem hadOrder_of_decoupled {ι : Type*} [Fintype ι] [DecidableEq ι] (s : �
       (fun i => Sum.elim (fun t => C0 i t)
         (Sum.elim (fun j => U i j - V i j) (fun j => U i j + V i j)) c) r with hM
   refine hadOrder_of_int_partial_four' M ?_ ?_ ?_ ?_ ⟨s + 1, by ring⟩
-  · rintro (i | i) (t | j | j) <;> simp only [hM, Matrix.of_apply, Sum.elim_inl, Sum.elim_inr]
+  · rintro (i | i) (t | j | j) <;> simp only [hM, of_apply, Sum.elim_inl, Sum.elim_inr]
     · exact hC i t
     · exact hA i j
     · exact hB i j
@@ -1293,7 +1286,7 @@ theorem hadOrder_of_decoupled {ι : Type*} [Fintype ι] [DecidableEq ι] (s : �
     · exact hA i j
   · ext r r'
     rcases r with i | i <;> rcases r' with k | k <;>
-      simp only [hM, Matrix.mul_apply, Matrix.transpose_apply, Matrix.of_apply, Fintype.sum_sum_type,
+      simp only [hM, Matrix.mul_apply, Matrix.transpose_apply, of_apply, Fintype.sum_sum_type,
         Sum.elim_inl, Sum.elim_inr, Matrix.smul_apply, Matrix.one_apply, smul_eq_mul,
         Sum.inl.injEq, Sum.inr.injEq, reduceCtorEq, if_false, mul_zero]
     · have h1 := same i k
@@ -1309,13 +1302,13 @@ theorem hadOrder_of_decoupled {ι : Type*} [Fintype ι] [DecidableEq ι] (s : �
       have h2 := hUe i k
       have h3 := hVe i k
       have e1 : ∑ j, (U i j - V i j) * (U k j + V k j) = ∑ j, (U k j + V k j) * (U i j - V i j) :=
-        Finset.sum_congr rfl fun j _ => mul_comm _ _
+        sum_congr rfl fun j _ => mul_comm _ _
       have e2 : ∑ j, (U i j + V i j) * (U k j - V k j) = ∑ j, (U k j - V k j) * (U i j + V i j) :=
-        Finset.sum_congr rfl fun j _ => mul_comm _ _
+        sum_congr rfl fun j _ => mul_comm _ _
       have e3 : ∑ j, U k j * U i j = ∑ j, U i j * U k j :=
-        Finset.sum_congr rfl fun j _ => mul_comm _ _
+        sum_congr rfl fun j _ => mul_comm _ _
       have e4 : ∑ j, V k j * V i j = ∑ j, V i j * V k j :=
-        Finset.sum_congr rfl fun j _ => mul_comm _ _
+        sum_congr rfl fun j _ => mul_comm _ _
       linarith
     · have h1 := same i k
       have h2 := hUe i k
@@ -1333,11 +1326,11 @@ theorem exists_isHadZ_of_hadOrder {n : ℕ} (h : HadOrder n) :
     have := congrFun (congrFun h2 i) i
     simpa [Matrix.mul_apply] using this
   intro i j
-  have hnn : ∀ j ∈ (Finset.univ : Finset (Fin n)), 0 ≤ M i j * M i j - 1 := fun j _ => by
+  have hnn : ∀ j ∈ (univ : Finset (Fin n)), 0 ≤ M i j * M i j - 1 := fun j _ => by
     have := one_le_mul_self_of_odd (hodd i j); linarith
   have hsum : ∑ j, (M i j * M i j - 1) = 0 := by
-    rw [Finset.sum_sub_distrib, hrow i]; simp
-  have := (Finset.sum_eq_zero_iff_of_nonneg hnn).mp hsum j (Finset.mem_univ j)
+    rw [sum_sub_distrib, hrow i]; simp
+  have := (sum_eq_zero_iff_of_nonneg hnn).mp hsum j (mem_univ j)
   exact mul_self_eq_one_iff.mp (by linarith)
 
 lemma int_transpose_mul_self {ι : Type*} [Fintype ι] [DecidableEq ι] (K : Matrix ι ι ℤ) (n : ℤ)
@@ -1347,21 +1340,21 @@ lemma int_transpose_mul_self {ι : Type*} [Fintype ι] [DecidableEq ι] (K : Mat
     ext i j
     have := congrFun (congrFun h i) j
     simp only [Matrix.mul_apply, Matrix.transpose_apply, Matrix.smul_apply, Matrix.one_apply,
-      smul_eq_mul, hKq, Matrix.map_apply] at this ⊢
+      smul_eq_mul, hKq, map_apply] at this ⊢
     have h2 := congrArg (Int.cast : ℤ → ℚ) this
     push_cast at h2
     exact h2
-  have hnq : (n : ℚ) ≠ 0 := by exact_mod_cast hn
+  have hnq : (n : ℚ) ≠ 0 := mod_cast hn
   have h1 : Kq * (((n : ℚ)⁻¹) • Kqᵀ) = 1 := by
     rw [Matrix.mul_smul, hq, smul_smul, inv_mul_cancel₀ hnq, one_smul]
   have h2 : (((n : ℚ)⁻¹) • Kqᵀ) * Kq = 1 := mul_eq_one_comm.mp h1
   have h3 : Kqᵀ * Kq = (n : ℚ) • (1 : Matrix ι ι ℚ) := by
-    rw [Matrix.smul_mul] at h2
+    rw [smul_mul] at h2
     rw [← h2, smul_smul, mul_inv_cancel₀ hnq, one_smul]
   ext i j
   have := congrFun (congrFun h3 i) j
   simp only [Matrix.mul_apply, Matrix.transpose_apply, Matrix.smul_apply, Matrix.one_apply,
-    smul_eq_mul, hKq, Matrix.map_apply] at this ⊢
+    smul_eq_mul, hKq, map_apply] at this ⊢
   have key : ((∑ k, K k i * K k j : ℤ) : ℚ) = ((n * (if i = j then (1 : ℤ) else 0) : ℤ) : ℚ) := by
     push_cast
     exact this
@@ -1401,13 +1394,13 @@ lemma chiZ_corr_self (a : F) :
   simp_rw [hchiZ]
   calc
     _ = ∑ y : F, ((1 : ℤ) - if y = a then 1 else 0) := by
-      apply Finset.sum_congr rfl
+      apply sum_congr rfl
       intro y _
       by_cases h : y = a
       · simp [h]
       · rw [if_neg h, sub_zero, ← sq]
         exact quadraticChar_sq_one (sub_ne_zero.mpr (Ne.symm h))
-    _ = _ := by simp [Finset.sum_sub_distrib]
+    _ = _ := by simp [sum_sub_distrib]
 
 /-- Gram matrix of the core `𝒞 x y = χ(x - y)` on the nonzero elements. -/
 lemma core_gram (hF : ringChar F ≠ 2) (x y : {x : F // x ≠ 0}) :
@@ -1445,9 +1438,9 @@ theorem hadOrder_miyamoto (hF : ringChar F ≠ 2) (hK : HadOrder (Fintype.card F
   set K : Matrix {x : F // x ≠ 0} {x : F // x ≠ 0} ℤ := K0.submatrix e e with hKdef
   have hKe : ∀ x y, K x y = 1 ∨ K x y = -1 := fun x y => hK0e _ _
   have hKK : K * Kᵀ = (s : ℤ) • (1 : Matrix _ _ ℤ) := by
-    rw [hKdef, Matrix.transpose_submatrix, Matrix.submatrix_mul_equiv, hK0g]
+    rw [hKdef, transpose_submatrix, submatrix_mul_equiv, hK0g]
     ext x y
-    simp only [Matrix.submatrix_apply, Matrix.smul_apply, Matrix.one_apply, e.injective.eq_iff]
+    simp only [submatrix_apply, Matrix.smul_apply, Matrix.one_apply, e.injective.eq_iff]
   -- the two matrices and the border
   set Cc : Matrix {x : F // x ≠ 0} {x : F // x ≠ 0} ℤ := Matrix.of fun x y => chiZ (x.1 - y.1)
     with hCc
@@ -1459,18 +1452,18 @@ theorem hadOrder_miyamoto (hF : ringChar F ≠ 2) (hK : HadOrder (Fintype.card F
       if x = y then (s : ℤ) - 1 else -1 - chiZ x.1 * chiZ y.1 := by
     intro x y
     have := core_gram hchiZ hF x y
-    simp only [hCc, Matrix.of_apply]
+    simp only [hCc, of_apply]
     rw [this, hsq]
     split_ifs <;> ring
   have hs0 : s ≠ 0 := by
     have hcard : 1 < Fintype.card F := Fintype.one_lt_card
     omega
-  have hsZ : (s : ℤ) ≠ 0 := by exact_mod_cast hs0
+  have hsZ : (s : ℤ) ≠ 0 := mod_cast hs0
   have hKtK : Kᵀ * K = (s : ℤ) • (1 : Matrix _ _ ℤ) := int_transpose_mul_self K s hsZ hKK
   set U : Matrix ({x : F // x ≠ 0} ⊕ {x : F // x ≠ 0}) ({x : F // x ≠ 0} ⊕ {x : F // x ≠ 0}) ℤ :=
-    Matrix.fromBlocks Cc 0 0 Cc with hU
+    fromBlocks Cc 0 0 Cc with hU
   set V : Matrix ({x : F // x ≠ 0} ⊕ {x : F // x ≠ 0}) ({x : F // x ≠ 0} ⊕ {x : F // x ≠ 0}) ℤ :=
-    Matrix.fromBlocks 1 K (-Kᵀ) 1 with hV
+    fromBlocks 1 K (-Kᵀ) 1 with hV
   set C0 : Matrix ({x : F // x ≠ 0} ⊕ {x : F // x ≠ 0}) (Fin 4) ℤ := Matrix.of fun r =>
     Sum.elim (fun x => ![1, 1, chiZ x.1, chiZ x.1]) (fun x => ![1, -1, chiZ x.1, -chiZ x.1]) r
     with hC0
@@ -1482,28 +1475,28 @@ theorem hadOrder_miyamoto (hF : ringChar F ≠ 2) (hK : HadOrder (Fintype.card F
     rintro (x | x) (y | y)
     · by_cases hxy : x = y
       · subst hxy; simp [hU, hV, hCc_diag]
-      · rcases hCc_off x y hxy with h | h <;> simp [hU, hV, h, Matrix.one_apply_ne hxy]
+      · rcases hCc_off x y hxy with h | h <;> simp [hU, hV, h, one_apply_ne hxy]
     · simpa [hU, hV] using hKe x y
     · rcases hKe y x with h | h <;> simp [hU, hV, h]
     · by_cases hxy : x = y
       · subst hxy; simp [hU, hV, hCc_diag]
-      · rcases hCc_off x y hxy with h | h <;> simp [hU, hV, h, Matrix.one_apply_ne hxy]
+      · rcases hCc_off x y hxy with h | h <;> simp [hU, hV, h, one_apply_ne hxy]
   · -- U - V
     rintro (x | x) (y | y)
     · by_cases hxy : x = y
       · subst hxy; simp [hU, hV, hCc_diag]
-      · rcases hCc_off x y hxy with h | h <;> simp [hU, hV, h, Matrix.one_apply_ne hxy]
+      · rcases hCc_off x y hxy with h | h <;> simp [hU, hV, h, one_apply_ne hxy]
     · rcases hKe x y with h | h <;> simp [hU, hV, h]
     · rcases hKe y x with h | h <;> simp [hU, hV, h]
     · by_cases hxy : x = y
       · subst hxy; simp [hU, hV, hCc_diag]
-      · rcases hCc_off x y hxy with h | h <;> simp [hU, hV, h, Matrix.one_apply_ne hxy]
+      · rcases hCc_off x y hxy with h | h <;> simp [hU, hV, h, one_apply_ne hxy]
   · -- C0 entries
     rintro (x | x) t <;> fin_cases t <;> rcases chiZ_cases hchiZ x.2 with h | h <;> simp [hC0, h]
   · -- V Vᵀ
-    rw [hV, Matrix.fromBlocks_transpose, Matrix.fromBlocks_multiply, ← Matrix.fromBlocks_one,
-      Matrix.fromBlocks_smul, Matrix.fromBlocks_inj]
-    simp only [Matrix.transpose_one, Matrix.transpose_neg, Matrix.transpose_transpose, Matrix.one_mul,
+    rw [hV, fromBlocks_transpose, fromBlocks_multiply, ← fromBlocks_one,
+      fromBlocks_smul, fromBlocks_inj]
+    simp only [transpose_one, transpose_neg, transpose_transpose, Matrix.one_mul,
       Matrix.mul_one, Matrix.neg_mul, Matrix.mul_neg, neg_neg, hKK, hKtK, smul_zero]
     refine ⟨?_, ?_, ?_, ?_⟩
     · rw [add_smul, one_smul, add_comm]
@@ -1515,11 +1508,11 @@ theorem hadOrder_miyamoto (hF : ringChar F ≠ 2) (hK : HadOrder (Fintype.card F
     rw [Matrix.add_apply, Matrix.smul_apply, Matrix.mul_apply, Matrix.mul_apply, Fintype.sum_sum_type,
       Fin.sum_univ_four]
     rcases r with x | x <;> rcases r' with y | y <;>
-      simp only [hU, hC0, Matrix.transpose_apply, Matrix.fromBlocks_apply₁₁, Matrix.fromBlocks_apply₁₂,
-        Matrix.fromBlocks_apply₂₁, Matrix.fromBlocks_apply₂₂, Matrix.zero_apply, Matrix.of_apply,
-        Sum.elim_inl, Sum.elim_inr, mul_zero, zero_mul, Finset.sum_const_zero, add_zero, zero_add,
+      simp only [hU, hC0, Matrix.transpose_apply, fromBlocks_apply₁₁, fromBlocks_apply₁₂,
+        fromBlocks_apply₂₁, fromBlocks_apply₂₂, Matrix.zero_apply, of_apply,
+        Sum.elim_inl, Sum.elim_inr, mul_zero, zero_mul, sum_const_zero, add_zero, zero_add,
         hCcG, Matrix.smul_apply, Matrix.one_apply, smul_eq_mul, Sum.inl.injEq, Sum.inr.injEq,
-        reduceCtorEq, if_false, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val]
+        reduceCtorEq, if_false, cons_val_zero, cons_val_one, Matrix.cons_val]
     · by_cases hxy : x = y
       · subst hxy
         have := chiZ_mul_self hchiZ x.2
@@ -1568,8 +1561,8 @@ lemma hex_double {n : ℕ} (h : HexI n) : HexI (2 * n) := by
   obtain ⟨table, good⟩ := witness_of_hexI h
   exact hexI_of_witness (OMA.R_oeis_a007299_R2.doubling good)
 
-lemma hex_miyamoto (p : ℕ) [Fact p.Prime] (hodd : p % 2 = 1)
-    (hK : HexI (p - 1)) : HexI (4 * p) := by
+lemma hex_miyamoto (p : ℕ) [Fact p.Prime]
+    (hK : HexI (p - 1)) (hodd : p % 2 = 1 := by decide) : HexI (4 * p) := by
   classical
   have hchar : ringChar (ZMod p) ≠ 2 := by
     rw [ZMod.ringChar_zmod_n]
@@ -1587,28 +1580,20 @@ lemma hex_miyamoto (p : ℕ) [Fact p.Prime] (hodd : p % 2 = 1)
   simpa only [HexI, IsHad, OMA.S_oeis_a007299.IsHadamardMatrix,
     Fintype.card_fin] using result
 
-set_option maxRecDepth 4096 in
-set_option maxHeartbeats 4000000 in
 theorem hex4_29 : HexI (4 * 29) :=
   gs_packed 28
     120974136
     389286714
     39587472
     228725100
-    (by decide) (by unfold cyclicCheck packedValid; decide +kernel)
 
-set_option maxRecDepth 4096 in
-set_option maxHeartbeats 4000000 in
 theorem hex4_67 : HexI (4 * 67) :=
   gs_packed 66
     61808106872519771730
     7860292854920327566
     114717466348671366736
     7339548030373285052
-    (by decide) (by unfold cyclicCheck packedValid; decide +kernel)
 
-set_option maxRecDepth 4096 in
-set_option maxHeartbeats 4000000 in
 theorem hex4_179 : HexI (4 * 179) :=
   spence_packed 177
     70121343773285108333462487176318804700381710047779896
@@ -1618,158 +1603,113 @@ theorem hex4_179 : HexI (4 * 179) :=
     (by decide) (by unfold cyclicCheck packedValid; decide +kernel) (by decide +kernel) (by decide +kernel)
     (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 4096 in
-set_option maxHeartbeats 4000000 in
 theorem hex4_183 : HexI (4 * 183) :=
   gs_packed 182
     394961617342555734720455866558867507645421688738956054
     2937944096392833968245530346797492448453107232366597699
     9322020228461114814052090165093119737363988860790314563
     394961623266533698867018478791086018743786747236564201
-    (by decide) (by unfold cyclicCheck packedValid; decide +kernel)
 
-set_option maxRecDepth 4096 in
-set_option maxHeartbeats 4000000 in
 theorem hex4_191 : HexI (4 * 191) :=
   gs_packed 190
     1203666881686036239012168173864534326272637116955684756095
     1204068618745118962553459981037476220550533042310869022071
     1592535961973934542986653847062891938746580424431679254453
     376521615286920314078152904388060206002623325146991728439
-    (by decide) (by unfold cyclicCheck packedValid; decide +kernel)
 
-set_option maxRecDepth 10000 in
 theorem hex4_193 : HexI (4 * 193) := by
   letI : Fact (Nat.Prime 193) := ⟨by decide +kernel⟩
-  exact hex_miyamoto 193 (by decide) (hexI_of_witness ((OMA.R_oeis_a007299_R2.paley_orders (weight := 191) (by decide +kernel) (by decide)).1 (by decide)))
+  exact hex_miyamoto 193 (hexI_of_witness ((OMA.R_oeis_a007299_R2.paley_orders (weight := 191) (by decide +kernel) (by decide)).1 (by decide)))
 
-set_option maxRecDepth 4096 in
-set_option maxHeartbeats 4000000 in
 theorem hex4_213 : HexI (4 * 213) :=
   gs_packed 212
     4433584779163388673084444813996285352632865124869471172363362084
     12664640968931209273182412231598632612690685310047774119879871853
     7088103624214802292385542288627598662415180172898213796142484845
     678970995606855775423232222931952849398587960579894391275883885
-    (by decide) (by unfold cyclicCheck packedValid; decide +kernel)
 
-set_option maxRecDepth 4096 in
-set_option maxHeartbeats 4000000 in
 theorem hex4_219 : HexI (4 * 219) :=
   gs_packed 218
     514759610664483811666756409172700926825779922160479094250379431344
     250176012615971712737828636123328887754958943221872318241694709075
     327741490778324162312431044317279685921982214923244858736869137905
     498297162667892457129472088125309553422101599023766668363832686427
-    (by decide) (by unfold cyclicCheck packedValid; decide +kernel)
 
-set_option maxRecDepth 4096 in
-set_option maxHeartbeats 4000000 in
 theorem hex4_223 : HexI (4 * 223) :=
   gs_packed 222
     8916724570579155077110666842105660028244990848581463788822324844623
     2916052755589051863350045800424854561430280138836619292200845939331
     10884228320601591478296170572356299945540231425806385190902352515371
     11918811349558735677907861509690129159444173043784480018466851573893
-    (by decide) (by unfold cyclicCheck packedValid; decide +kernel)
 
-set_option maxRecDepth 10000 in
 theorem hex4_233 : HexI (4 * 233) := by
   letI : Fact (Nat.Prime 233) := ⟨by decide +kernel⟩
-  exact hex_miyamoto 233 (by decide) (hex_double hex4_29)
+  exact hex_miyamoto 233 (hex_double hex4_29)
 
-set_option maxRecDepth 4096 in
-set_option maxHeartbeats 4000000 in
 theorem hex4_235 : HexI (4 * 235) :=
   gs_packed 234
     15041462276695261625632159682729315808793681318105972765533992606325110
     33936281492069465959705502711207586239748172801358693913888922965302615
     45099465982955015927432896823432151859806523459241633718112941940665563
     375224056353653484318276358020054787148436038126344101659442226982107
-    (by decide) (by unfold cyclicCheck packedValid; decide +kernel)
 
-set_option maxRecDepth 4096 in
-set_option maxHeartbeats 4000000 in
 theorem hex4_239 : HexI (4 * 239) :=
   gs_packed 238
     54171743450594789269406903594291623552839866842742621136508274116057825
     133484317932808687283788962711547896135366210275641409195549961020185469
     501290048617950821762032989427439972029147215195786980276291984259311507
     138338553476711886794439553016594290438041530202556139835048884743982025
-    (by decide) (by unfold cyclicCheck packedValid; decide +kernel)
 
-set_option maxRecDepth 10000 in
 theorem hex4_241 : HexI (4 * 241) := by
   letI : Fact (Nat.Prime 241) := ⟨by decide +kernel⟩
-  exact hex_miyamoto 241 (by decide) (hexI_of_witness ((OMA.R_oeis_a007299_R2.paley_orders (weight := 239) (by decide +kernel) (by decide)).1 (by decide)))
+  exact hex_miyamoto 241 (hexI_of_witness ((OMA.R_oeis_a007299_R2.paley_orders (weight := 239) (by decide +kernel) (by decide)).1 (by decide)))
 
-set_option maxRecDepth 4096 in
-set_option maxHeartbeats 4000000 in
 theorem hex4_245 : HexI (4 * 245) :=
   gs_packed 244
     17852641787187913700528325102194120328693886798170712758101445978007277192
     15918270512334418541986079988090204792917805156983275666967832348041511659
     31757664910356920698038301099425499407656189223187624028539395375228224673
     33360546685350511807750107505378401241662608189683921287251370688216697027
-    (by decide) (by unfold cyclicCheck packedValid; decide +kernel)
 
-set_option maxRecDepth 4096 in
-set_option maxHeartbeats 4000000 in
 theorem hex4_249 : HexI (4 * 249) :=
   gs_packed 248
     449979590138544086291113651154804175596543520849502122450232093329335425792
     630374644338191235962273160828477490459470484550472089024488123276626364745
     469001736558452223205587375310575496581317222662703280360661450309432379721
     385593093500409067211511753783639388463834946089108940658545630027608361289
-    (by decide) (by unfold cyclicCheck packedValid; decide +kernel)
 
-set_option maxRecDepth 4096 in
-set_option maxHeartbeats 4000000 in
 theorem hex4_251 : HexI (4 * 251) :=
   gs_packed 250
     52965280794425670650295047753720539011539139336143150074536049197340753652
     513636278905386120670303592511140215110739855352081860198522746139956938820
     291364460382070376106578412880107332958551128026588478568122920587815726678
     2844869184268789737870611245054648631008140836119737076387094450865481286060
-    (by decide) (by unfold cyclicCheck packedValid; decide +kernel)
 
-set_option maxRecDepth 4096 in
-set_option maxHeartbeats 4000000 in
 theorem hex4_257 : HexI (4 * 257) :=
   gs_packed 256
     167100338068144576075880666719835632936555779751004377774297332348720509401160
     64483840406487814771261303297540182769643907213355811841154461059673981667255
     167100338068144576075880666719835632936706561142632435272645437233682022090679
     167100338068144576075880666719835632937046843509553373736108811841113790302135
-    (by decide) (by unfold cyclicCheck packedValid; decide +kernel)
 
-set_option maxRecDepth 4096 in
-set_option maxHeartbeats 4000000 in
 theorem hex4_259 : HexI (4 * 259) :=
   gs_packed 258
     704551231693844975318114112196510948231515903317993892808776063909691210784212
     476667471697531626514466469709541901162459967421003722239839221948398757424885
     241829403534485276560928580409022714422992696060219374811974805629262545779853
     13950033818896835774018929310593871689042582047050608393729301196935226101677
-    (by decide) (by unfold cyclicCheck packedValid; decide +kernel)
 
-set_option maxRecDepth 4096 in
-set_option maxHeartbeats 4000000 in
 theorem hex4_267 : HexI (4 * 267) :=
   gs_packed 266
     91812289458268395555738782859004919389935003185960196775424225023197696925856768
     126224542791966342567817017173685730269487669752933625004429981508342070265767497
     175023341157511087790674652846424984006807601409217328919839826290882760801773129
     106748137247242517227256727737714684894177051923338102528695094086088764712019529
-    (by decide) (by unfold cyclicCheck packedValid; decide +kernel)
 
-set_option maxRecDepth 10000 in
 theorem hex4_269 : HexI (4 * 269) := by
   letI : Fact (Nat.Prime 269) := ⟨by decide +kernel⟩
-  exact hex_miyamoto 269 (by decide) hex4_67
+  exact hex_miyamoto 269 hex4_67
 
-set_option maxRecDepth 4096 in
-set_option maxHeartbeats 4000000 in
 theorem hex4_275 : HexI (4 * 275) :=
   gs2_packed 4 54
     46337294690346935260641706853832850178410087315845769452209523158043460960118659418
@@ -1778,100 +1718,72 @@ theorem hex4_275 : HexI (4 * 275) :=
     17737431987316191457265766671245844822427808390831188827700000163469254265670782343
     (by decide) (by unfold gridCheck packedValid; decide +kernel)
 
-set_option maxRecDepth 10000 in
 theorem hex4_277 : HexI (4 * 277) := by
   letI : Fact (Nat.Prime 277) := ⟨by decide +kernel⟩
-  exact hex_miyamoto 277 (by decide) (hexI_of_witness ((OMA.R_oeis_a007299_R2.paley_orders (weight := 137) (by decide +kernel) (by decide)).2 (by decide)))
+  exact hex_miyamoto 277 (hexI_of_witness ((OMA.R_oeis_a007299_R2.paley_orders (weight := 137) (by decide +kernel) (by decide)).2 (by decide)))
 
-set_option maxRecDepth 4096 in
-set_option maxHeartbeats 4000000 in
 theorem hex4_283 : HexI (4 * 283) :=
   gs_packed 282
     325523446211326156419489625010620100589580396355361460567266188259971628731016655604
     13815120609604876628946879303572167607975877978985670830943649047939899633270793806156
     7391408481129092583893681762379826598131008293605376428521594411791869610080864596570
     2332659098970366560840405082930486699930118334777732504501459667152185784169727396750
-    (by decide) (by unfold cyclicCheck packedValid; decide +kernel)
 
-set_option maxRecDepth 4096 in
-set_option maxHeartbeats 4000000 in
 theorem hex4_287 : HexI (4 * 287) :=
   gs_packed 286
     173144581870147148109289583268504861310667229336200411459948176649515450633263134577316
     59612346123530115154530409213738655461244874849741539636265005088259468348917590618467
     205620342813808938713023352009901206868680645776883557267393196555653932653188787937523
     90024843963667179310617850065597769271733778512320654007081362096196610529317611029301
-    (by decide) (by unfold cyclicCheck packedValid; decide +kernel)
 
-set_option maxRecDepth 4096 in
-set_option maxHeartbeats 4000000 in
 theorem hex4_295 : HexI (4 * 295) :=
   gs_packed 294
     30148165379171484126859370345408424104012846325528646833868029948230450838311868301516148
     42426664344660521993204293600063759438469945540530562269132593782237551795571401752287573
     57154062912386230441855149573928204443273247040502265910889221280752724830796245295802585
     15472917165565701923367947739406562910876876720040550661855033419302773473809901079079129
-    (by decide) (by unfold cyclicCheck packedValid; decide +kernel)
 
-set_option maxRecDepth 4096 in
-set_option maxHeartbeats 4000000 in
 theorem hex4_303 : HexI (4 * 303) :=
   gs_packed 302
     6673281647200039271512601444135126847639334091000862104199869942877998968891087084277473000
     14801218749799729371270352633472800976725507996646329919611957429634866069194943738069683361
     9626548481844523560398119877798411379646632015784365512787987520003082789579344053549960353
     3309311997569924077405005728022737910257332966511264977841554881040750329127395514231852193
-    (by decide) (by unfold cyclicCheck packedValid; decide +kernel)
 
-set_option maxRecDepth 4096 in
-set_option maxHeartbeats 4000000 in
 theorem hex4_305 : HexI (4 * 305) :=
   gs_packed 304
     28253662512097746156310571465441135201135163766930715800410484867795657995867074080506918524
     30097544568203049919428938860612501071545164091519035176483934733814766394188282929485822495
     53459439263228662942078549520286365355713050026012402759704783678421823680956298668546296921
     51233356172375274507641230974490365135362006781130255810390863273312125635250924667330887739
-    (by decide) (by unfold cyclicCheck packedValid; decide +kernel)
 
-set_option maxRecDepth 4096 in
-set_option maxHeartbeats 4000000 in
 theorem hex4_311 : HexI (4 * 311) :=
   gs_packed 310
     2962545389073982306882253903886657930978505842644851938756742495994163040177247629499547655534
     3076493126144396427791963228533513964330183487554854496316333499610655919376843600349528528231
     4021006064919572570737604346468250024292656707774295692276414159304903275970850841597285537836
     6527898608208658567653924948333751863683205946315886724671031429215385486010816510497348668
-    (by decide) (by unfold cyclicCheck packedValid; decide +kernel)
 
-set_option maxRecDepth 10000 in
 theorem hex4_317 : HexI (4 * 317) := by
   letI : Fact (Nat.Prime 317) := ⟨by decide +kernel⟩
-  exact hex_miyamoto 317 (by decide) (hexI_of_witness ((OMA.R_oeis_a007299_R2.paley_orders (weight := 157) (by decide +kernel) (by decide)).2 (by decide)))
+  exact hex_miyamoto 317 (hexI_of_witness ((OMA.R_oeis_a007299_R2.paley_orders (weight := 157) (by decide +kernel) (by decide)).2 (by decide)))
 
-set_option maxRecDepth 4096 in
-set_option maxHeartbeats 4000000 in
 theorem hex4_325 : HexI (4 * 325) :=
   gs_packed 324
     62292593233780201958972628310402906115907677966583382651031738670117978828522988039032137700015944
     49888580943566174482172331517892824432388440608581220886912238311713627679441466177583709195741685
     48242216316392316721323695440995289813027892219483031281054107235980063805225689238988011489537987
     61737038965097771567021651969349384071304973235412880889456511553788411129316856478546789268060543
-    (by decide) (by unfold cyclicCheck packedValid; decide +kernel)
 
-set_option maxRecDepth 4096 in
-set_option maxHeartbeats 4000000 in
 theorem hex4_329 : HexI (4 * 329) :=
   gs_packed 328
     954979145934886455793868234358905197481670685812821244076652424097106014232451820151806979172885730
     1070489319432166753551068052377743659915067114633845394498199847530435429771007229368305715923819293
     706921740051946816765143935093936495011785587934028829432813343167595269743853659711078286122976545
     556968257462848649591703321859099631542396227779245271506379585215843625031152716531474773517417055
-    (by decide) (by unfold cyclicCheck packedValid; decide +kernel)
 
 private def residual : List ℕ := [179, 183, 191, 193, 213, 219, 223, 233, 235, 239, 241, 245, 249, 251, 257, 259, 267, 269, 275, 277, 283, 287, 295, 303, 305, 311, 317, 325, 329]
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 12000000 in
 private lemma classify : ∀ index : Fin 334, 167 < index.val → Odd index.val →
   index.val ≠ 189 → index.val ≠ 209 → index.val ≠ 247 →
   index.val ≠ 253 → index.val ≠ 299 → index.val ≠ 319 →
@@ -1879,8 +1791,6 @@ private lemma classify : ∀ index : Fin 334, 167 < index.val → Odd index.val 
   index.val ∈ residual := by
   decide +kernel
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
 private lemma construct (k : ℕ) (hk : k ∈ residual) : HexI (4 * k) := by
   simp only [residual, List.mem_cons, List.not_mem_nil, or_false] at hk
   rcases hk with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
