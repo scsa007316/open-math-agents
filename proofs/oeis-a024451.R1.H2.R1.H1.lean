@@ -1,4 +1,6 @@
 import OMAReductions.R_oeis_a024451_R1_H2_R1
+open Nat
+open Finset
 
 -- Step oeis-a024451.R1.H2.R1.H1: hypothesis H1 of reduction oeis-a024451.R1.H2.R1
 -- H1 := ∀ r : ℕ, r.Prime → 1000 < r → r ≤ 10000 → r ∣ a (Nat.count Nat.Prime r) → ¬ r ∣ a (Nat.count Nat.Prime r) / r
@@ -34,14 +36,14 @@ theorem tr_iff (p : ℕ) : ∀ f d : ℕ,
       by_cases h2 : p % d = 0
       · simp only [h2, if_true]
         constructor
-        · intro hf; exact absurd hf (by decide)
+        · nofun
         · intro hall
-          exact absurd (Nat.dvd_of_mod_eq_zero h2) (hall d le_rfl (by omega) (by omega))
+          exact absurd (dvd_of_mod_eq_zero h2) (hall d le_rfl (by omega) (by omega))
       · simp only [h2, if_false, ih]
         constructor
         · intro hall m hm1 hm2 hm3
           rcases Nat.eq_or_lt_of_le hm1 with rfl | hlt
-          · intro hd; exact h2 (Nat.mod_eq_zero_of_dvd hd)
+          · intro hd; exact h2 (mod_eq_zero_of_dvd hd)
           · exact hall m (by omega) (by omega) hm3
         · intro hall m hm1 hm2 hm3
           exact hall m (by omega) (by omega) hm3
@@ -53,11 +55,10 @@ theorem isP_iff (p : ℕ) : isP p = true ↔ p.Prime := by
   constructor
   · rintro ⟨h2, hall⟩
     by_contra hnp
-    have hm := Nat.minFac_sq_le_self (by omega) hnp
-    have hmp := Nat.minFac_prime (show p ≠ 1 by omega)
-    have hm2 := hmp.two_le
-    have hmle : p.minFac ≤ p := Nat.minFac_le (by omega)
-    exact hall p.minFac hm2 (by omega) (by nlinarith) (Nat.minFac_dvd p)
+    have hm := minFac_sq_le_self (by omega) hnp
+    have hmp := minFac_prime (show p ≠ 1 by omega)
+    have hmle : p.minFac ≤ p := minFac_le (by omega)
+    exact hall p.minFac hmp.two_le (by omega) (by nlinarith) (minFac_dvd p)
   · intro hp
     refine ⟨hp.two_le, ?_⟩
     intro m hm1 _ hm3 hdvd
@@ -75,25 +76,22 @@ def F : ℕ → ℕ × ℕ
   | k + 1 => stepS k (F k)
 
 theorem F_spec (r : ℕ) : ((F r).1 : ℚ) =
-    (∑ p ∈ (Finset.range r).filter Nat.Prime, (1 : ℚ) / p) * (F r).2 := by
+    (∑ p ∈ (range r).filter Nat.Prime, (1 : ℚ) / p) * (F r).2 := by
   induction r with
   | zero => simp [F]
   | succ k ih =>
-    rw [Finset.range_add_one, Finset.filter_insert]
+    rw [range_add_one, filter_insert]
     by_cases hk : k.Prime
     · have hb : isP k = true := (isP_iff k).2 hk
       have hk0 : (k : ℚ) ≠ 0 := by exact_mod_cast hk.ne_zero
-      have hnot : k ∉ (Finset.range k).filter Nat.Prime := by simp
-      rw [if_pos hk, Finset.sum_insert hnot]
+      have hnot : k ∉ (range k).filter Nat.Prime := by simp
+      rw [if_pos hk, sum_insert hnot]
       simp only [F, stepS, hb, if_true]
       push_cast
       rw [ih]
       field_simp
       ring
-    · have hb : isP k = false := by
-        cases h : isP k
-        · rfl
-        · exact absurd ((isP_iff k).1 h) hk
+    · have hb : isP k = false := Bool.eq_false_iff.2 fun h => hk ((isP_iff k).1 h)
       rw [if_neg hk]
       simp only [F, stepS, hb]
       exact ih
@@ -115,29 +113,22 @@ theorem go_sound : ∀ f k : ℕ, go f k (F k) = true →
     · have hb : isP k = true := (isP_iff k).2 h4
       simp only [hb, Bool.and_true, Bool.or_eq_true, Bool.not_eq_true', decide_eq_false_iff_not,
         bne_iff_ne, ne_eq] at hc
-      rcases hc with hc | hc
-      · omega
-      · exact hc
+      exact hc.resolve_left (by omega)
     · exact ih (k + 1) hrest r (by omega) (by omega) h3 h4
 
 theorem cert : go 10001 0 (F 0) = true := by
   decide +kernel
 
 theorem sum_eq (r : ℕ) :
-    ∑ i ∈ Finset.range (Nat.count Nat.Prime r), (1 : ℚ) / (Nat.nth Nat.Prime i : ℚ) =
-      ∑ p ∈ (Finset.range r).filter Nat.Prime, (1 : ℚ) / p := by
-  have himg : (Finset.range (Nat.count Nat.Prime r)).image (Nat.nth Nat.Prime) =
-      (Finset.range r).filter Nat.Prime := by
+    ∑ i ∈ range (count Nat.Prime r), (1 : ℚ) / (nth Nat.Prime i : ℚ) =
+      ∑ p ∈ (range r).filter Nat.Prime, (1 : ℚ) / p := by
+  have himg : (range (count Nat.Prime r)).image (nth Nat.Prime) =
+      (range r).filter Nat.Prime := by
     ext p
-    simp only [Finset.mem_image, Finset.mem_range, Finset.mem_filter]
-    constructor
-    · rintro ⟨i, hi, rfl⟩
-      exact ⟨Nat.nth_lt_of_lt_count hi, Nat.prime_nth_prime i⟩
-    · rintro ⟨hp, hpp⟩
-      exact ⟨Nat.count Nat.Prime p, Nat.count_strict_mono hpp hp, Nat.nth_count hpp⟩
-  rw [← himg, Finset.sum_image]
-  intro x _ y _ hxy
-  exact Nat.nth_injective Nat.infinite_setOfPred_prime hxy
+    simp only [mem_image, mem_range, mem_filter]
+    exact ⟨by rintro ⟨i, hi, rfl⟩; exact ⟨nth_lt_of_lt_count hi, prime_nth_prime i⟩,
+      fun ⟨hp, hpp⟩ => ⟨_, count_strict_mono hpp hp, nth_count hpp⟩⟩
+  rw [← himg, sum_image fun x _ y _ h => nth_injective infinite_setOfPred_prime h]
 
 end A024451BandOne
 
@@ -145,26 +136,19 @@ open A024451BandOne in
 theorem OMA.solution : OMA.R_oeis_a024451_R1_H2_R1.H1 := by
   intro r hr h1 h2 hdiv _
   exfalso
-  have hchk := go_sound 10001 0 cert r (by omega) (by omega) h1 hr
-  set S : ℚ := ∑ i ∈ Finset.range (Nat.count Nat.Prime r), (1 : ℚ) / (Nat.nth Nat.Prime i : ℚ)
+  set S : ℚ := ∑ i ∈ range (count Nat.Prime r), (1 : ℚ) / (nth Nat.Prime i : ℚ)
     with hS
-  have ha : OMA.S_oeis_a024451.a (Nat.count Nat.Prime r) = S.num.natAbs := rfl
-  rw [ha] at hdiv
+  change r ∣ S.num.natAbs at hdiv
   have hF := F_spec r
   rw [← sum_eq r, ← hS] at hF
   have key : (S.num : ℚ) * (F r).2 = ((F r).1 : ℚ) * S.den := by
     rw [hF, ← Rat.mul_den_eq_num]
     ring
-  have keyZ : S.num * ((F r).2 : ℤ) = ((F r).1 : ℤ) * S.den := by exact_mod_cast key
-  have hrnum : (r : ℤ) ∣ S.num := Int.natCast_dvd.mpr hdiv
-  have h3 : (r : ℤ) ∣ (((F r).1 * S.den : ℕ) : ℤ) := by
+  have keyZ : S.num * ((F r).2 : ℤ) = ((F r).1 : ℤ) * S.den := mod_cast key
+  have h4 : r ∣ (F r).1 * S.den := Int.natCast_dvd_natCast.1 (by
     push_cast
     rw [← keyZ]
-    exact Dvd.dvd.mul_right hrnum _
-  have h4 : r ∣ (F r).1 * S.den := Int.natCast_dvd_natCast.mp h3
-  rcases (Nat.Prime.dvd_mul hr).mp h4 with h5 | h5
-  · exact hchk (Nat.mod_eq_zero_of_dvd h5)
-  · have hcop : Nat.gcd S.num.natAbs S.den = 1 := S.reduced
-    have hg : r ∣ Nat.gcd S.num.natAbs S.den := Nat.dvd_gcd hdiv h5
-    rw [hcop] at hg
-    exact hr.one_lt.ne' (Nat.dvd_one.mp hg)
+    exact (Int.natCast_dvd.2 hdiv).mul_right _)
+  rcases hr.dvd_mul.1 h4 with h5 | h5
+  · exact go_sound 10001 0 cert r (by omega) (by omega) h1 hr (mod_eq_zero_of_dvd h5)
+  · exact hr.one_lt.ne' (eq_one_of_dvd_coprimes S.reduced hdiv h5)

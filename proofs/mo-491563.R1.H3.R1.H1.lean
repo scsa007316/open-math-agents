@@ -1,5 +1,6 @@
 import OMAReductions.R_mo_491563_R1_H3_R1
 import Mathlib
+open Finset
 
 /-!
 Step `mo-491563.R1.H3.R1.H1`: the three-term recurrence of the central trinomial coefficients,
@@ -32,34 +33,21 @@ theorem binom_id (n i : ℕ) :
           ((i : ℤ) + 1) * ((n + 1).choose i : ℤ) := by
   by_cases hi : i ≤ n + 1
   · obtain ⟨d, hd⟩ := Nat.exists_eq_add_of_le hi
-    have h1n : (n + 2).choose (i + 1) = (n + 1).choose i + (n + 1).choose (i + 1) :=
-      Nat.choose_succ_succ (n + 1) i
-    have h2n : (n + 1).choose (i + 1) = n.choose i + n.choose (i + 1) :=
-      Nat.choose_succ_succ n i
-    have h3n : (n + 1) * n.choose (i + 1) = (n + 1).choose (i + 2) * (i + 2) :=
-      Nat.add_one_mul_choose_eq n (i + 1)
     have h4n : n.choose i * (n + 1) = (n + 1).choose i * d := by
       have h := Nat.choose_mul_succ_eq n i
-      rw [show n + 1 - i = d by omega] at h
-      exact h
+      rwa [show n + 1 - i = d by omega] at h
     have h1 : ((n + 2).choose (i + 1) : ℤ) =
-        ((n + 1).choose i : ℤ) + ((n + 1).choose (i + 1) : ℤ) := by exact_mod_cast h1n
+        ((n + 1).choose i : ℤ) + ((n + 1).choose (i + 1) : ℤ) := by exact_mod_cast Nat.choose_succ_succ (n + 1) i
     have h2 : ((n + 1).choose (i + 1) : ℤ) = (n.choose i : ℤ) + (n.choose (i + 1) : ℤ) := by
-      exact_mod_cast h2n
+      exact_mod_cast Nat.choose_succ_succ n i
     have h3 : ((n : ℤ) + 1) * (n.choose (i + 1) : ℤ) =
-        ((n + 1).choose (i + 2) : ℤ) * ((i : ℤ) + 2) := by exact_mod_cast h3n
-    have h4 : (n.choose i : ℤ) * ((n : ℤ) + 1) = ((n + 1).choose i : ℤ) * (d : ℤ) := by
-      exact_mod_cast h4n
-    have h5 : (n : ℤ) + 1 = (i : ℤ) + (d : ℤ) := by exact_mod_cast hd
+        ((n + 1).choose (i + 2) : ℤ) * ((i : ℤ) + 2) := by exact_mod_cast Nat.add_one_mul_choose_eq n (i + 1)
+    have h4 : (n.choose i : ℤ) * ((n : ℤ) + 1) = ((n + 1).choose i : ℤ) * (d : ℤ) :=
+      mod_cast h4n
+    have h5 : (n : ℤ) + 1 = (i : ℤ) + (d : ℤ) := mod_cast hd
     linear_combination ((n : ℤ) + 2) * h1 - 4 * h3 - ((n : ℤ) + 1) * h2 +
       ((n + 1).choose i : ℤ) * h5 - h4
-  · have hlt : n + 1 < i := by omega
-    rw [Nat.choose_eq_zero_of_lt (show n + 2 < i + 1 by omega),
-      Nat.choose_eq_zero_of_lt (show n + 1 < i + 2 by omega),
-      Nat.choose_eq_zero_of_lt (show n + 1 < i + 1 by omega),
-      Nat.choose_eq_zero_of_lt (show n < i + 1 by omega),
-      Nat.choose_eq_zero_of_lt hlt]
-    simp
+  · simp (disch := omega) [Nat.choose_eq_zero_of_lt]
 
 /-- The summand of the central trinomial coefficient, as an integer. -/
 def F (n k : ℕ) : ℤ := (n.choose (2 * k) : ℤ) * ((2 * k).choose k : ℤ)
@@ -77,9 +65,7 @@ theorem term_id (n k : ℕ) :
         3 * ((n : ℤ) + 1) * (n.choose (2 * (k + 1)) : ℤ) +
           (2 * (k : ℤ) + 2) * ((n + 1).choose (2 * k + 1) : ℤ) := by
     have h := binom_id n (2 * k + 1)
-    have e1 : 2 * k + 1 + 1 = 2 * (k + 1) := by ring
-    have e2 : 2 * k + 1 + 2 = 2 * (k + 1) + 1 := by ring
-    rw [e1, e2] at h
+    rw [show 2 * k + 1 + 1 = 2 * (k + 1) by ring, show 2 * k + 1 + 2 = 2 * (k + 1) + 1 by ring] at h
     push_cast at h
     linear_combination h
   have hc : ((k : ℤ) + 1) * ((2 * (k + 1)).choose (k + 1) : ℤ) =
@@ -93,39 +79,35 @@ theorem term_id (n k : ℕ) :
     2 * ((n + 1).choose (2 * k + 1) : ℤ) * hc
 
 theorem telescope (n N : ℕ) :
-    ((n : ℤ) + 2) * ∑ k ∈ Finset.range (N + 1), F (n + 2) k + G n N =
-      (2 * (n : ℤ) + 3) * ∑ k ∈ Finset.range (N + 1), F (n + 1) k +
-        3 * ((n : ℤ) + 1) * ∑ k ∈ Finset.range (N + 1), F n k := by
+    ((n : ℤ) + 2) * ∑ k ∈ range (N + 1), F (n + 2) k + G n N =
+      (2 * (n : ℤ) + 3) * ∑ k ∈ range (N + 1), F (n + 1) k +
+        3 * ((n : ℤ) + 1) * ∑ k ∈ range (N + 1), F n k := by
   induction N with
   | zero =>
-    have h0 : ∀ a : ℕ, F a 0 = 1 := by
-      intro a
-      simp [F]
+    have h0 : ∀ a : ℕ, F a 0 = 1 := fun a => by simp [F]
     have hG : G n 0 = 4 * ((n : ℤ) + 1) := by simp [G]
-    simp only [zero_add, Finset.sum_range_one]
+    simp only [zero_add, sum_range_one]
     rw [h0, h0, h0, hG]
     ring
   | succ N ih =>
     rw [Finset.sum_range_succ _ (N + 1), Finset.sum_range_succ _ (N + 1),
       Finset.sum_range_succ _ (N + 1)]
-    have ht := term_id n N
-    linear_combination ih + ht
+    linear_combination ih + term_id n N
 
 /-- Any range that covers `k ≤ n / 2` gives the central trinomial coefficient. -/
 theorem sum_F (n N : ℕ) (h : n / 2 + 1 ≤ N) :
-    ∑ k ∈ Finset.range N, F n k = (centralTrinomial n : ℤ) := by
+    ∑ k ∈ range N, F n k = (centralTrinomial n : ℤ) := by
   unfold centralTrinomial
   simp only [F]
   push_cast
   symm
-  apply Finset.sum_subset
+  apply sum_subset
   · intro x hx
-    rw [Finset.mem_range] at hx ⊢
+    rw [mem_range] at hx ⊢
     omega
   · intro x _ hx
-    rw [Finset.mem_range] at hx
-    have hlt : n < 2 * x := by omega
-    rw [Nat.choose_eq_zero_of_lt hlt]
+    rw [mem_range] at hx
+    rw [Nat.choose_eq_zero_of_lt (by omega : n < 2 * x)]
     simp
 
 theorem recurrence (n : ℕ) :
@@ -134,10 +116,9 @@ theorem recurrence (n : ℕ) :
   have h := telescope n (n / 2 + 1)
   rw [sum_F (n + 2) (n / 2 + 1 + 1) (by omega), sum_F (n + 1) (n / 2 + 1 + 1) (by omega),
     sum_F n (n / 2 + 1 + 1) (by omega)] at h
-  have hlt : n + 1 < 2 * (n / 2 + 1) + 1 := by omega
   have hG : G n (n / 2 + 1) = 0 := by
     unfold G
-    rw [Nat.choose_eq_zero_of_lt hlt]
+    rw [Nat.choose_eq_zero_of_lt (by omega : n + 1 < 2 * (n / 2 + 1) + 1)]
     simp
   rw [hG, add_zero] at h
   exact_mod_cast h
@@ -145,6 +126,4 @@ theorem recurrence (n : ℕ) :
 end OMA.Proof_mo_491563_R1_H3_R1_H1
 
 theorem OMA.solution : OMA.R_mo_491563_R1_H3_R1.H1 := by
-  unfold OMA.R_mo_491563_R1_H3_R1.H1
-  intro n
-  exact OMA.Proof_mo_491563_R1_H3_R1_H1.recurrence n
+  exact OMA.Proof_mo_491563_R1_H3_R1_H1.recurrence

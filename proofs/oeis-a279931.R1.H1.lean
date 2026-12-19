@@ -1,4 +1,6 @@
 import OMAReductions.R_oeis_a279931_R1
+open Bool (and_eq_true)
+open Nat
 
 /-!
 For each `n` from `1` to `500` a prime strictly between `n ^ 2` and `(n + 1) ^ 2` is found by
@@ -10,8 +12,8 @@ namespace OMA.P_step
 
 /-- Trial division: no divisor `m` of `p` with `d ≤ m` and `m * m ≤ p` (given enough fuel). -/
 def noDiv (p : ℕ) : ℕ → ℕ → Bool
-  | 0, d => Nat.blt p (d * d)
-  | f + 1, d => Nat.blt p (d * d) || (!(p % d == 0) && noDiv p f (d + 1))
+  | 0, d => blt p (d * d)
+  | f + 1, d => blt p (d * d) || (!(p % d == 0) && noDiv p f (d + 1))
 
 lemma noDiv_sound (p : ℕ) : ∀ (f d : ℕ), noDiv p f d = true →
     ∀ m, d ≤ m → m * m ≤ p → ¬ m ∣ p := by
@@ -19,27 +21,25 @@ lemma noDiv_sound (p : ℕ) : ∀ (f d : ℕ), noDiv p f d = true →
   induction f with
   | zero =>
     intro d h m hdm hmp _
-    simp only [noDiv, Nat.blt_eq] at h
+    simp only [noDiv, blt_eq] at h
     have : d * d ≤ m * m := Nat.mul_le_mul hdm hdm
     omega
   | succ f ih =>
     intro d h m hdm hmp hdvd
-    simp only [noDiv, Bool.or_eq_true, Nat.blt_eq, Bool.and_eq_true, Bool.not_eq_true',
+    simp only [noDiv, Bool.or_eq_true, blt_eq, and_eq_true, Bool.not_eq_true',
       beq_eq_false_iff_ne, ne_eq] at h
     rcases h with h | ⟨h1, h2⟩
     · have : d * d ≤ m * m := Nat.mul_le_mul hdm hdm
       omega
     · rcases Nat.eq_or_lt_of_le hdm with rfl | hlt
-      · exact h1 (Nat.mod_eq_zero_of_dvd hdvd)
+      · exact h1 (mod_eq_zero_of_dvd hdvd)
       · exact ih (d + 1) h2 m hlt hmp hdvd
 
-def isP (p : ℕ) : Bool := Nat.ble 2 p && noDiv p p 2
+def isP (p : ℕ) : Bool := ble 2 p && noDiv p p 2
 
 lemma isP_sound {p : ℕ} (h : isP p = true) : p.Prime := by
-  simp only [isP, Bool.and_eq_true, Nat.ble_eq] at h
-  rw [Nat.prime_def_le_sqrt]
-  refine ⟨h.1, fun m hm hms => ?_⟩
-  exact noDiv_sound p p 2 h.2 m hm (Nat.le_sqrt.mp hms)
+  simp only [isP, and_eq_true, ble_eq] at h
+  exact prime_def_le_sqrt.2 ⟨h.1, fun m hm hms => noDiv_sound p p 2 h.2 m hm (le_sqrt.1 hms)⟩
 
 /-- Is one of `lo, …, lo + k - 1` prime? -/
 def scan (lo : ℕ) : ℕ → Bool
@@ -49,7 +49,7 @@ def scan (lo : ℕ) : ℕ → Bool
 lemma scan_sound (lo : ℕ) : ∀ k, scan lo k = true → ∃ p, p.Prime ∧ lo ≤ p ∧ p < lo + k := by
   intro k
   induction k with
-  | zero => intro h; simp [scan] at h
+  | zero => nofun
   | succ k ih =>
     intro h
     simp only [scan, Bool.or_eq_true] at h
@@ -70,14 +70,10 @@ lemma allOK_sound : ∀ N, allOK N = true → ∀ n, 0 < n → n ≤ N →
   | zero => intro _ n h1 h2; omega
   | succ N ih =>
     intro h n h1 h2
-    simp only [allOK, Bool.and_eq_true] at h
+    simp only [allOK, and_eq_true] at h
     rcases Nat.eq_or_lt_of_le h2 with rfl | hlt
     · obtain ⟨p, hp, ha, hb⟩ := scan_sound _ _ h.1
-      refine ⟨p, hp, ?_, ?_⟩
-      · rw [pow_two]; omega
-      · rw [pow_two]
-        have : (N + 1 + 1) * (N + 1 + 1) = (N + 1) * (N + 1) + 1 + 2 * (N + 1) := by ring
-        omega
+      exact ⟨p, hp, by nlinarith, by nlinarith⟩
     · exact ih h.2 n h1 (by omega)
 
 set_option maxRecDepth 100000 in

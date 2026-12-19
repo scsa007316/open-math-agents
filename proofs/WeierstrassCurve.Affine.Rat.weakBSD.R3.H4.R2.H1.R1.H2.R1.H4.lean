@@ -1,5 +1,7 @@
 import OMAReductions.R_WeierstrassCurve_Affine_Rat_weakBSD_R3_H4_R2_H1_R1_H2_R1
 import Mathlib
+open Real
+open Finsupp
 
 /-! Compare with the Dirichlet series of the divisor count at `2`. -/
 
@@ -16,11 +18,11 @@ theorem OMA.divisor_bound (f : ArithmeticFunction ℤ) (hf : f.IsMultiplicative)
   have hn' : (n : ℝ) = ∏ p ∈ n.primeFactors, (p : ℝ) ^ n.factorization p := by
     have h : (n : ℝ) = ((n.factorization.prod fun p k => p ^ k : ℕ) : ℝ) := by
       rw [Nat.factorization_prod_pow_eq_self hn0]
-    rw [h, Finsupp.prod, Nat.support_factorization, Nat.cast_prod]
+    rw [h, prod, Nat.support_factorization, Nat.cast_prod]
     simp only [Nat.cast_pow]
   rw [hcard, hn', ← Finset.prod_mul_distrib,
     ArithmeticFunction.IsMultiplicative.multiplicative_factorization f hf hn0,
-    Finsupp.prod, Nat.support_factorization, Int.cast_prod, Finset.abs_prod]
+    prod, Nat.support_factorization, Int.cast_prod, Finset.abs_prod]
   exact Finset.prod_le_prod (fun _ _ => abs_nonneg _)
     (fun p hp => hb p _ (Nat.prime_of_mem_primeFactors hp))
 
@@ -28,7 +30,7 @@ theorem OMA.solution : OMA.R_WeierstrassCurve_Affine_Rat_weakBSD_R3_H4_R2_H1_R1_
   intro f hf hb
   let c := LSeries.convolution (1 : ℕ → ℂ) 1
   have hconst : LSeriesSummable (1 : ℕ → ℂ) 2 :=
-    LSeriesSummable_one_iff.mpr (by norm_num)
+    LSeriesSummable_one_iff.2 (by norm_num)
   have hc : Summable (LSeries.term c 2) := hconst.convolution hconst
   refine Summable.of_norm (hc.norm.of_nonneg_of_le (fun _ ↦ norm_nonneg _) fun n ↦ ?_)
   by_cases hn : n = 0
@@ -36,16 +38,12 @@ theorem OMA.solution : OMA.R_WeierstrassCurve_Affine_Rat_weakBSD_R3_H4_R2_H1_R1_
   have hpos : 0 < (n : ℝ) := by exact_mod_cast Nat.pos_of_ne_zero hn
   have hcard : c n = (n.divisorsAntidiagonal.card : ℂ) := by
     simp [c, LSeries.convolution_def]
-  have hbd := OMA.divisor_bound f hf hb n hn
   simp only [LSeries.norm_term_eq, hn, if_false, hcard, Complex.norm_natCast,
     Complex.norm_intCast]
   have h3 : (n : ℝ) ^ (3 : ℂ).re = (n : ℝ) ^ 2 * n := by
-    rw [show (3 : ℂ).re = ((3 : ℕ) : ℝ) by norm_num, Real.rpow_natCast]
+    rw [show (3 : ℂ).re = ((3 : ℕ) : ℝ) by norm_num, rpow_natCast]
     ring
   have h2 : (n : ℝ) ^ (2 : ℂ).re = (n : ℝ) ^ 2 := by
-    rw [show (2 : ℂ).re = ((2 : ℕ) : ℝ) by norm_num, Real.rpow_natCast]
+    rw [show (2 : ℂ).re = ((2 : ℕ) : ℝ) by norm_num, rpow_natCast]
   rw [h3, h2, div_le_div_iff₀ (by positivity) (by positivity)]
-  calc |(f n : ℝ)| * (n : ℝ) ^ 2
-      ≤ ((n.divisorsAntidiagonal.card : ℝ) * n) * (n : ℝ) ^ 2 :=
-        mul_le_mul_of_nonneg_right hbd (by positivity)
-    _ = (n.divisorsAntidiagonal.card : ℝ) * ((n : ℝ) ^ 2 * n) := by ring
+  linarith [mul_le_mul_of_nonneg_right (OMA.divisor_bound f hf hb n hn) (sq_nonneg (n : ℝ))]

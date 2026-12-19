@@ -1,4 +1,6 @@
 import OMAStatements.S_oeis_a235892
+open Fintype (mem_piFinset)
+open Fin (tail)
 
 namespace OMA.S_oeis_a235892
 
@@ -63,16 +65,16 @@ lemma rel_of_adj {K k : ℕ} {r s : Fin (k + 1) → Fin K}
     intro j
     induction j using Fin.induction with
     | zero => exact twoPairs_refl _ _
-    | succ i ih => exact twoPairs_trans ih (twoPairs_transpose.mp (h i))
+    | succ i ih => exact twoPairs_trans ih (twoPairs_transpose.1 (h i))
   intro j j'
-  exact twoPairs_transpose.mpr (twoPairs_trans (twoPairs_symm (key j)) (key j'))
+  exact twoPairs_transpose.2 (twoPairs_trans (twoPairs_symm (key j)) (key j'))
 
 /-! ## The count as a sum over classes -/
 
 /-- The number of (n+1) X (k+1) arrays with entries in Fin K all of whose 2 X 2 blocks on
 adjacent rows and columns consist of two equal pairs. -/
 def count (K n k : ℕ) : ℕ :=
-  ((Finset.univ : Finset (Fin (n + 1) → Fin (k + 1) → Fin K)).filter (fun x =>
+  ((univ : Finset (Fin (n + 1) → Fin (k + 1) → Fin K)).filter (fun x =>
     ∀ (i : Fin n) (j : Fin k), twoPairs (x i.castSucc j.castSucc) (x i.castSucc j.succ)
       (x i.succ j.castSucc) (x i.succ j.succ))).card
 
@@ -89,32 +91,32 @@ lemma valid_iff {K n k : ℕ} (x : Fin (n + 1) → Fin (k + 1) → Fin K) :
 
 /-- The size of the class of the row r. -/
 def classSize {K k : ℕ} (r : Fin (k + 1) → Fin K) : ℕ :=
-  ((Finset.univ : Finset (Fin (k + 1) → Fin K)).filter (fun s => rel r s)).card
+  ((univ : Finset (Fin (k + 1) → Fin K)).filter (fun s => rel r s)).card
 
 lemma count_eq_sum (K n k : ℕ) :
     count K n k = ∑ r : Fin (k + 1) → Fin K, classSize r ^ n := by
   unfold count
   simp_rw [valid_iff]
-  rw [Finset.card_eq_sum_card_fiberwise (f := fun x => x 0) (t := Finset.univ)
-    (fun _ _ => Finset.mem_univ _)]
-  refine Finset.sum_congr rfl (fun r _ => ?_)
-  rw [Finset.filter_filter]
+  rw [card_eq_sum_card_fiberwise (f := fun x => x 0) (t := univ)
+    (fun _ _ => mem_univ _)]
+  refine sum_congr rfl (fun r _ => ?_)
+  rw [filter_filter]
   have hc : classSize r ^ n = (Fintype.piFinset (fun _ : Fin n =>
-      (Finset.univ : Finset (Fin (k + 1) → Fin K)).filter (fun s => rel r s))).card := by
-    rw [Fintype.card_piFinset, Finset.prod_const, Finset.card_univ, Fintype.card_fin]
+      (univ : Finset (Fin (k + 1) → Fin K)).filter (fun s => rel r s))).card := by
+    rw [Fintype.card_piFinset, prod_const, card_univ, Fintype.card_fin]
     rfl
   rw [hc]
-  refine Finset.card_bij' (fun x _ => Fin.tail x)
+  refine card_bij' (fun x _ => tail x)
     (fun y _ => (Fin.cons r y : Fin (n + 1) → Fin (k + 1) → Fin K)) ?_ ?_ ?_ ?_
   · intro x hx
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hx
-    simp only [Fintype.mem_piFinset, Finset.mem_filter, Finset.mem_univ, true_and]
+    simp only [mem_filter, mem_univ, true_and] at hx
+    simp only [mem_piFinset, mem_filter, mem_univ, true_and]
     intro i
     rw [← hx.2]
     exact hx.1 i.succ
   · intro y hy
-    simp only [Fintype.mem_piFinset, Finset.mem_filter, Finset.mem_univ, true_and] at hy
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and, Fin.cons_zero, and_true]
+    simp only [mem_piFinset, mem_filter, mem_univ, true_and] at hy
+    simp only [mem_filter, mem_univ, true_and, Fin.cons_zero, and_true]
     intro i
     rcases Fin.eq_zero_or_eq_succ i with rfl | ⟨i, rfl⟩
     · simp only [Fin.cons_zero]
@@ -122,12 +124,12 @@ lemma count_eq_sum (K n k : ℕ) :
     · simp only [Fin.cons_succ]
       exact hy i
   · intro x hx
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hx
+    simp only [mem_filter, mem_univ, true_and] at hx
     rw [← hx.2]
     exact Fin.cons_self_tail x
   · intro y _
     funext i
-    simp [Fin.tail]
+    simp [tail]
 
 /-! ## Class sizes -/
 
@@ -150,24 +152,24 @@ lemma rel_const_iff {K k : ℕ} {r s : Fin (k + 1) → Fin K} (hr : Const r) :
     exact Or.inl ⟨rfl, rfl⟩
 
 lemma card_const (K k : ℕ) :
-    ((Finset.univ : Finset (Fin (k + 1) → Fin K)).filter (fun r => Const r)).card = K := by
-  have h : (Finset.univ : Finset (Fin (k + 1) → Fin K)).filter (fun r => Const r) =
-      Finset.univ.image (fun c : Fin K => fun _ : Fin (k + 1) => c) := by
+    ((univ : Finset (Fin (k + 1) → Fin K)).filter (fun r => Const r)).card = K := by
+  have h : (univ : Finset (Fin (k + 1) → Fin K)).filter (fun r => Const r) =
+      univ.image (fun c : Fin K => fun _ : Fin (k + 1) => c) := by
     ext s
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_image]
+    simp only [mem_filter, mem_univ, true_and, mem_image]
     constructor
     · intro hs
       exact ⟨s 0, funext fun j => (hs j).symm⟩
     · rintro ⟨c, rfl⟩ j
       rfl
-  rw [h, Finset.card_image_of_injective _ (fun c d hcd => congrFun hcd 0), Finset.card_univ,
+  rw [h, card_image_of_injective _ (fun c d hcd => congrFun hcd 0), card_univ,
     Fintype.card_fin]
 
 lemma classSize_const {K k : ℕ} {r : Fin (k + 1) → Fin K} (hr : Const r) : classSize r = K := by
-  have h : (Finset.univ : Finset (Fin (k + 1) → Fin K)).filter (fun s => rel r s) =
-      (Finset.univ : Finset (Fin (k + 1) → Fin K)).filter (fun s => Const s) := by
+  have h : (univ : Finset (Fin (k + 1) → Fin K)).filter (fun s => rel r s) =
+      (univ : Finset (Fin (k + 1) → Fin K)).filter (fun s => Const s) := by
     ext s
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and]
+    simp only [mem_filter, mem_univ, true_and]
     exact rel_const_iff hr
   unfold classSize
   rw [h]
@@ -182,36 +184,29 @@ lemma eq_of_rel_of_agree {K k : ℕ} {r s : Fin (k + 1) → Fin K} (h : rel r s)
 
 /-- The rows related to r other than r itself. -/
 def partners {K k : ℕ} (r : Fin (k + 1) → Fin K) : Finset (Fin (k + 1) → Fin K) :=
-  (Finset.univ : Finset (Fin (k + 1) → Fin K)).filter (fun s => rel r s ∧ s ≠ r)
+  (univ : Finset (Fin (k + 1) → Fin K)).filter (fun s => rel r s ∧ s ≠ r)
 
 lemma classSize_eq {K k : ℕ} (r : Fin (k + 1) → Fin K) :
     classSize r = (partners r).card + 1 := by
-  have h : (Finset.univ : Finset (Fin (k + 1) → Fin K)).filter (fun s => rel r s) =
+  have h : (univ : Finset (Fin (k + 1) → Fin K)).filter (fun s => rel r s) =
       insert r (partners r) := by
     ext s
-    simp only [partners, Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_insert]
-    constructor
-    · intro hs
-      by_cases e : s = r
-      · exact Or.inl e
-      · exact Or.inr ⟨hs, e⟩
-    · rintro (rfl | ⟨hs, _⟩)
-      · exact rel_refl _
-      · exact hs
+    simp only [partners, mem_filter, mem_univ, true_and, mem_insert]
+    exact ⟨fun hs => (em (s = r)).imp id (⟨hs, ·⟩), by rintro (rfl | ⟨hs, _⟩); exacts [rel_refl _, hs]⟩
   unfold classSize
-  rw [h, Finset.card_insert_of_notMem]
+  rw [h, card_insert_of_notMem]
   simp [partners]
 
 lemma partners_card_le {K k : ℕ} {r : Fin (k + 1) → Fin K} (hr : ¬ Const r) :
     (partners r).card ≤ 1 := by
-  rw [Finset.card_le_one]
+  rw [card_le_one]
   intro s hs s' hs'
-  simp only [partners, Finset.mem_filter, Finset.mem_univ, true_and] at hs hs'
+  simp only [partners, mem_filter, mem_univ, true_and] at hs hs'
   have hd : ∀ j, s j ≠ r j := fun j hj => hs.2 (eq_of_rel_of_agree hs.1 hj)
   have hd' : ∀ j, s' j ≠ r j := fun j hj => hs'.2 (eq_of_rel_of_agree hs'.1 hj)
   obtain ⟨j1, hj1⟩ : ∃ j1, r j1 ≠ r 0 := by
     by_contra hcon
-    exact hr fun j => not_not.mp fun hj => hcon ⟨j, hj⟩
+    exact hr fun j => not_not.1 fun hj => hcon ⟨j, hj⟩
   funext j
   by_cases hj : r j = r 0
   · have a1 := hs.1 j j1
@@ -230,27 +225,18 @@ lemma partners_card_le {K k : ℕ} {r : Fin (k + 1) → Fin K} (hr : ¬ Const r)
 /-- Every nonconstant row of length 2 has a partner (the swapped row). -/
 lemma partners_card_two {K : ℕ} {r : Fin (1 + 1) → Fin K} (hr : ¬ Const r) :
     (partners r).card = 1 := by
-  have h10 : r 1 ≠ r 0 := by
-    intro h
-    apply hr
-    intro j
-    fin_cases j
-    · rfl
-    · exact h
-  rw [Finset.card_eq_one]
+  have h10 : r 1 ≠ r 0 := fun h => hr fun j => by fin_cases j; exacts [rfl, h]
+  rw [card_eq_one]
   refine ⟨fun j => if j = 0 then r 1 else r 0, ?_⟩
   ext s
-  simp only [partners, Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_singleton]
+  simp only [partners, mem_filter, mem_univ, true_and, mem_singleton]
   constructor
   · rintro ⟨hs, hne⟩
     have hd : ∀ j, s j ≠ r j := fun j hj => hne (eq_of_rel_of_agree hs hj)
     have a1 := hs 0 1
     have b0 := hd 0
     have b1 := hd 1
-    have e0 : s 0 = r 1 := by
-      simp only [twoPairs, Fin.ext_iff, ne_eq] at a1 b0 b1 h10 ⊢
-      omega
-    have e1 : s 1 = r 0 := by
+    obtain ⟨e0, e1⟩ : s 0 = r 1 ∧ s 1 = r 0 := by
       simp only [twoPairs, Fin.ext_iff, ne_eq] at a1 b0 b1 h10 ⊢
       omega
     funext j
@@ -258,49 +244,44 @@ lemma partners_card_two {K : ℕ} {r : Fin (1 + 1) → Fin K} (hr : ¬ Const r) 
     · simp [e0]
     · simp [e1]
   · rintro rfl
-    refine ⟨?_, ?_⟩
-    · intro j j'
-      fin_cases j <;> fin_cases j' <;> simp [twoPairs]
-    · intro h
-      have := congrFun h 0
-      simp only at this
-      exact h10 this
+    refine ⟨fun j j' => ?_, fun h => h10 (by simpa using congrFun h 0)⟩
+    fin_cases j <;> fin_cases j' <;> simp [twoPairs]
 
 /-! ## The formula -/
 
 /-- The number of nonconstant rows of length k + 1. -/
 def nonconst (K k : ℕ) : ℕ :=
-  ((Finset.univ : Finset (Fin (k + 1) → Fin K)).filter (fun r => ¬ Const r)).card
+  ((univ : Finset (Fin (k + 1) → Fin K)).filter (fun r => ¬ Const r)).card
 
 /-- The number of nonconstant rows of length k + 1 with a partner. -/
 def partnered (K k : ℕ) : ℕ :=
-  ∑ r ∈ (Finset.univ : Finset (Fin (k + 1) → Fin K)).filter (fun r => ¬ Const r),
+  ∑ r ∈ (univ : Finset (Fin (k + 1) → Fin K)).filter (fun r => ¬ Const r),
     (partners r).card
 
 lemma nonconst_add (K k : ℕ) : nonconst K k + K = K ^ (k + 1) := by
-  have h := Finset.card_filter_add_card_filter_not
-    (s := (Finset.univ : Finset (Fin (k + 1) → Fin K))) (fun r => Const r)
-  rw [card_const, Finset.card_univ, Fintype.card_fun, Fintype.card_fin, Fintype.card_fin] at h
+  have h := card_filter_add_card_filter_not
+    (s := (univ : Finset (Fin (k + 1) → Fin K))) (fun r => Const r)
+  rw [card_const, card_univ, Fintype.card_fun, Fintype.card_fin, Fintype.card_fin] at h
   unfold nonconst
   omega
 
 lemma count_form (K n k : ℕ) :
     count K n k = K ^ (n + 1) + nonconst K k + (2 ^ n - 1) * partnered K k := by
-  rw [count_eq_sum, ← Finset.sum_filter_add_sum_filter_not Finset.univ (fun r => Const r)]
-  have h1 : ∑ r ∈ Finset.univ.filter (fun r : Fin (k + 1) → Fin K => Const r),
+  rw [count_eq_sum, ← sum_filter_add_sum_filter_not univ (fun r => Const r)]
+  have h1 : ∑ r ∈ univ.filter (fun r : Fin (k + 1) → Fin K => Const r),
       classSize r ^ n = K ^ (n + 1) := by
-    have e : ∀ r ∈ Finset.univ.filter (fun r : Fin (k + 1) → Fin K => Const r),
+    have e : ∀ r ∈ univ.filter (fun r : Fin (k + 1) → Fin K => Const r),
         classSize r ^ n = K ^ n := fun r hr => by
-      rw [classSize_const (Finset.mem_filter.mp hr).2]
-    rw [Finset.sum_congr rfl e, Finset.sum_const, card_const, smul_eq_mul, pow_succ]
+      rw [classSize_const (mem_filter.1 hr).2]
+    rw [sum_congr rfl e, sum_const, card_const, smul_eq_mul, pow_succ]
     ring
-  have h2 : ∑ r ∈ Finset.univ.filter (fun r : Fin (k + 1) → Fin K => ¬ Const r),
+  have h2 : ∑ r ∈ univ.filter (fun r : Fin (k + 1) → Fin K => ¬ Const r),
       classSize r ^ n = nonconst K k + (2 ^ n - 1) * partnered K k := by
     unfold nonconst partnered
-    rw [Finset.card_eq_sum_ones, Finset.mul_sum, ← Finset.sum_add_distrib]
-    refine Finset.sum_congr rfl (fun r hr => ?_)
+    rw [card_eq_sum_ones, mul_sum, ← sum_add_distrib]
+    refine sum_congr rfl (fun r hr => ?_)
     rw [classSize_eq]
-    have hle := partners_card_le (Finset.mem_filter.mp hr).2
+    have hle := partners_card_le (mem_filter.1 hr).2
     have h2n := Nat.two_pow_pos n
     rcases (show (partners r).card = 0 ∨ (partners r).card = 1 by omega) with h | h
     · rw [h]
@@ -312,25 +293,23 @@ lemma count_form (K n k : ℕ) :
 
 lemma count_symm (K n k : ℕ) : count K n k = count K k n := by
   unfold count
-  refine Finset.card_bij' (fun x _ => fun j i => x i j) (fun y _ => fun i j => y j i)
+  refine card_bij' (fun x _ => fun j i => x i j) (fun y _ => fun i j => y j i)
     ?_ ?_ ?_ ?_
   · intro x hx
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hx ⊢
+    simp only [mem_filter, mem_univ, true_and] at hx ⊢
     intro j i
-    exact twoPairs_transpose.mp (hx i j)
+    exact twoPairs_transpose.1 (hx i j)
   · intro y hy
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hy ⊢
+    simp only [mem_filter, mem_univ, true_and] at hy ⊢
     intro i j
-    exact twoPairs_transpose.mp (hy j i)
-  · intro x _
-    rfl
-  · intro y _
-    rfl
+    exact twoPairs_transpose.1 (hy j i)
+  · exact fun _ _ => rfl
+  · exact fun _ _ => rfl
 
 lemma partnered_one (K : ℕ) : partnered K 1 = nonconst K 1 := by
   unfold partnered nonconst
-  rw [Finset.card_eq_sum_ones]
-  exact Finset.sum_congr rfl (fun r hr => partners_card_two (Finset.mem_filter.mp hr).2)
+  rw [card_eq_sum_ones]
+  exact sum_congr rfl (fun r hr => partners_card_two (mem_filter.1 hr).2)
 
 /-- The count for every K, n, k. -/
 theorem count_formula (K n k : ℕ) :
@@ -392,7 +371,7 @@ lemma a_eq_count (n : ℕ) : a n = count 4 n 7 := by
   unfold a count
   congr 1
   ext x
-  simp only [Finset.mem_filter, Finset.mem_univ, true_and]
+  simp only [mem_filter, mem_univ, true_and]
   exact site_iff x
 
 /-- The closed form for every n >= 0, from `count_formula`. -/
