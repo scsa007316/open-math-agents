@@ -1,5 +1,6 @@
 import OMAStatements.S_mo_435262
 import Mathlib
+open Finset (mem_univ mul_sum sum_add_distrib sum_comm sum_congr sum_eq_single sum_eq_zero sum_ite_eq' sum_mul)
 
 namespace OMA.W2667
 open OMA.S_mo_435262
@@ -39,8 +40,8 @@ theorem ev_stpS (p : ℕ) {n : ℕ} (row : Fin n → Fin n → List (Fin n × �
   | cons e L ih =>
     have h : stpS row i (e :: L) = scl e.2 (row i e.1) ++ stpS row i L := by simp [stpS]
     rw [h, ev_append, ev_scl, ih]
-    simp only [ev_cons, add_mul, Finset.sum_add_distrib, ite_mul, zero_mul, Finset.sum_ite_eq,
-      Finset.mem_univ, if_true]
+    simp only [ev_cons, add_mul, sum_add_distrib, ite_mul, zero_mul, Finset.sum_ite_eq,
+      mem_univ, if_true]
 
 theorem ev_zero_of (p : ℕ) {n : ℕ} (L : List (Fin n × ℕ)) (h : ∀ e ∈ L, ev p L e.1 = 0) (k : Fin n) :
     ev p L k = 0 := by
@@ -110,25 +111,25 @@ theorem br_add_left (x₁ x₂ y : Fin n → K) :
     chevalleyBracket p n sc K (x₁ + x₂) y
       = chevalleyBracket p n sc K x₁ y + chevalleyBracket p n sc K x₂ y := by
   funext k
-  simp only [br_apply, Pi.add_apply, add_mul, Finset.sum_add_distrib]
+  simp only [br_apply, Pi.add_apply, add_mul, sum_add_distrib]
 
 theorem br_add_right (x y₁ y₂ : Fin n → K) :
     chevalleyBracket p n sc K x (y₁ + y₂)
       = chevalleyBracket p n sc K x y₁ + chevalleyBracket p n sc K x y₂ := by
   funext k
-  simp only [br_apply, Pi.add_apply, add_mul, mul_add, Finset.sum_add_distrib]
+  simp only [br_apply, Pi.add_apply, add_mul, mul_add, sum_add_distrib]
 
 theorem br_smul_left (c : K) (x y : Fin n → K) :
     chevalleyBracket p n sc K (c • x) y = c • chevalleyBracket p n sc K x y := by
   funext k
-  simp only [br_apply, Pi.smul_apply, smul_eq_mul, Finset.mul_sum]
-  exact Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun j _ => by ring
+  simp only [br_apply, Pi.smul_apply, smul_eq_mul, mul_sum]
+  exact sum_congr rfl fun i _ => sum_congr rfl fun j _ => by ring
 
 theorem br_smul_right (c : K) (x y : Fin n → K) :
     chevalleyBracket p n sc K x (c • y) = c • chevalleyBracket p n sc K x y := by
   funext k
-  simp only [br_apply, Pi.smul_apply, smul_eq_mul, Finset.mul_sum]
-  exact Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun j _ => by ring
+  simp only [br_apply, Pi.smul_apply, smul_eq_mul, mul_sum]
+  exact sum_congr rfl fun i _ => sum_congr rfl fun j _ => by ring
 
 theorem br_self (h1 : ∀ i k, sc i i k = 0) (h2 : ∀ i j k, sc j i k = - sc i j k) (x : Fin n → K) :
     chevalleyBracket p n sc K x x = 0 := by
@@ -140,43 +141,43 @@ theorem br_self (h1 : ∀ i k, sc i i k = 0) (h2 : ∀ i j k, sc j i k = - sc i 
     intro i j
     simp only [g]
     rcases lt_trichotomy i j with h | h | h
-    · rw [if_pos h, if_neg (not_lt.mpr h.le)]; ring
+    · rw [if_pos h, if_neg (not_lt.2 h.le)]; ring
     · subst h; simp [h1]
-    · rw [if_neg (not_lt.mpr h.le), if_pos h, h2 j i k, map_neg]; ring
+    · rw [if_neg (not_lt.2 h.le), if_pos h, h2 j i k, map_neg]; ring
   simp only [hf, Finset.sum_sub_distrib]
-  rw [Finset.sum_comm]
+  rw [sum_comm]
   exact sub_self _
 
 theorem br_antisymm (h2 : ∀ i j k, sc j i k = - sc i j k) (x y : Fin n → K) :
     chevalleyBracket p n sc K x y = - chevalleyBracket p n sc K y x := by
   funext k
   simp only [br_apply, Pi.neg_apply]
-  rw [Finset.sum_comm, ← Finset.sum_neg_distrib]
-  refine Finset.sum_congr rfl fun i _ => ?_
+  rw [sum_comm, ← Finset.sum_neg_distrib]
+  refine sum_congr rfl fun i _ => ?_
   rw [← Finset.sum_neg_distrib]
-  refine Finset.sum_congr rfl fun j _ => ?_
+  refine sum_congr rfl fun j _ => ?_
   rw [h2 i j k, map_neg]; ring
 
 theorem br3 (x y z : Fin n → K) (l : Fin n) :
     chevalleyBracket p n sc K x (chevalleyBracket p n sc K y z) l
       = ∑ i, ∑ j, ∑ k, x i * y j * z k * algebraMap (ZMod p) K (∑ m, sc j k m * sc i m l) := by
-  simp only [br_apply, map_sum, map_mul, Finset.mul_sum, Finset.sum_mul]
-  refine Finset.sum_congr rfl fun i _ => ?_
-  rw [Finset.sum_comm]
-  refine Finset.sum_congr rfl fun j _ => ?_
-  rw [Finset.sum_comm]
-  exact Finset.sum_congr rfl fun k _ => Finset.sum_congr rfl fun m _ => by ring
+  simp only [br_apply, map_sum, map_mul, mul_sum, sum_mul]
+  refine sum_congr rfl fun i _ => ?_
+  rw [sum_comm]
+  refine sum_congr rfl fun j _ => ?_
+  rw [sum_comm]
+  exact sum_congr rfl fun k _ => sum_congr rfl fun m _ => by ring
 
 theorem rot1 (F : Fin n → Fin n → Fin n → K) :
     ∑ a, ∑ b, ∑ c, F a b c = ∑ i, ∑ j, ∑ k, F j k i := by
   calc ∑ a, ∑ b, ∑ c, F a b c = ∑ a, ∑ c, ∑ b, F a b c :=
-        Finset.sum_congr rfl fun a _ => Finset.sum_comm
-    _ = ∑ i, ∑ j, ∑ k, F j k i := Finset.sum_comm
+        sum_congr rfl fun a _ => sum_comm
+    _ = ∑ i, ∑ j, ∑ k, F j k i := sum_comm
 
 theorem rot2 (F : Fin n → Fin n → Fin n → K) :
     ∑ a, ∑ b, ∑ c, F a b c = ∑ i, ∑ j, ∑ k, F k i j := by
-  calc ∑ a, ∑ b, ∑ c, F a b c = ∑ b, ∑ a, ∑ c, F a b c := Finset.sum_comm
-    _ = ∑ i, ∑ j, ∑ k, F k i j := Finset.sum_congr rfl fun b _ => Finset.sum_comm
+  calc ∑ a, ∑ b, ∑ c, F a b c = ∑ b, ∑ a, ∑ c, F a b c := sum_comm
+    _ = ∑ i, ∑ j, ∑ k, F k i j := sum_congr rfl fun b _ => sum_comm
 
 theorem br_jacobi
     (hJ : ∀ i j k l, ∑ m, sc j k m * sc i m l + ∑ m, sc k i m * sc j m l
@@ -190,10 +191,10 @@ theorem br_jacobi
   have e3 := rot2 K (fun a b c => z a * x b * y c * algebraMap (ZMod p) K (∑ m, sc b c m * sc a m l))
   beta_reduce at e2 e3
   rw [e2, e3]
-  simp only [← Finset.sum_add_distrib]
-  apply Finset.sum_eq_zero; intro i _
-  apply Finset.sum_eq_zero; intro j _
-  apply Finset.sum_eq_zero; intro k _
+  simp only [← sum_add_distrib]
+  apply sum_eq_zero; intro i _
+  apply sum_eq_zero; intro j _
+  apply sum_eq_zero; intro k _
   have h := congrArg (algebraMap (ZMod p) K) (hJ i j k l)
   rw [map_add, map_add, map_zero] at h
   linear_combination (x i * y j * z k) * h
@@ -202,7 +203,7 @@ def eB (i : Fin n) : Fin n → K := fun j => if j = i then 1 else 0
 
 theorem br_eB_left (i : Fin n) (x : Fin n → K) (k : Fin n) :
     chevalleyBracket p n sc K (eB K i) x k = ∑ j, x j * algebraMap (ZMod p) K (sc i j k) := by
-  rw [br_apply, Finset.sum_eq_single i]
+  rw [br_apply, sum_eq_single i]
   · simp [eB]
   · intro b _ hb; simp [eB, hb]
   · simp
@@ -210,8 +211,8 @@ theorem br_eB_left (i : Fin n) (x : Fin n → K) (k : Fin n) :
 theorem br_eB_right (c : Fin n) (x : Fin n → K) (k : Fin n) :
     chevalleyBracket p n sc K x (eB K c) k = ∑ i, x i * algebraMap (ZMod p) K (sc i c k) := by
   rw [br_apply]
-  refine Finset.sum_congr rfl fun i _ => ?_
-  rw [Finset.sum_eq_single c]
+  refine sum_congr rfl fun i _ => ?_
+  rw [sum_eq_single c]
   · simp [eB]
   · intro b _ hb; simp [eB, hb]
   · simp
@@ -229,7 +230,7 @@ theorem actK_eq (row : Fin n → Fin n → List (Fin n × ℕ))
     have h : ∀ b : Fin n, ev p (wS row [] [(b, 1)]) l = if b = l then 1 else 0 := by
       intro b; simp [wS, ev]
     simp only [h]
-    rw [Finset.sum_eq_single l]
+    rw [sum_eq_single l]
     · simp [actK]
     · intro b _ hb; simp [hb]
     · simp
@@ -238,9 +239,9 @@ theorem actK_eq (row : Fin n → Fin n → List (Fin n × ℕ))
     have h1 : actK sc K (i :: w) x = chevalleyBracket p n sc K (eB K i) (actK sc K w x) := rfl
     rw [h1, br_eB_left, ih]
     have h2 : ∀ b, wS row (i :: w) [(b, 1)] = stpS row i (wS row w [(b, 1)]) := fun b => rfl
-    simp only [h2, ev_stpS, map_sum, map_mul, Finset.mul_sum, Finset.sum_mul, ← hsc]
-    rw [Finset.sum_comm]
-    exact Finset.sum_congr rfl fun b _ => Finset.sum_congr rfl fun j _ => by ring
+    simp only [h2, ev_stpS, map_sum, map_mul, mul_sum, sum_mul, ← hsc]
+    rw [sum_comm]
+    exact sum_congr rfl fun b _ => sum_congr rfl fun j _ => by ring
 
 def cSub (Q : Fin n → Prop) : Set (Fin n → K) := {x | ∀ i, Q i → x i = 0}
 
@@ -282,7 +283,7 @@ theorem simple_of [Fact p.Prime] (row : Fin n → Fin n → List (Fin n × ℕ))
       rw [actK_eq sc K row hsc]
       funext l
       simp only [Pi.smul_apply, smul_eq_mul, eB]
-      rw [Finset.sum_eq_single a]
+      rw [sum_eq_single a]
       · rw [h2 a a hQa hQa l]
         by_cases hl : l = t0 <;> simp [hl]
       · intro b _ hb
@@ -299,7 +300,7 @@ theorem simple_of [Fact p.Prime] (row : Fin n → Fin n → List (Fin n × ℕ))
       have e2 : actK sc K (gen k) (eB K t0) = eB K k := by
         rw [actK_eq sc K row hsc]
         funext l
-        rw [Finset.sum_eq_single t0]
+        rw [sum_eq_single t0]
         · rw [h3 k hk l]
           by_cases hl : l = k <;> simp [eB, hl]
         · intro b _ hb; simp [eB, hb]
@@ -334,8 +335,8 @@ theorem ideal_of (Q : Fin n → Prop) (hid : ∀ i j k, ¬ Q j → Q k → sc i 
     fun c x hx i hi => by simp [hx i hi], ?_⟩
   intro x _ y hy k hk
   rw [br_apply]
-  apply Finset.sum_eq_zero; intro i _
-  apply Finset.sum_eq_zero; intro j _
+  apply sum_eq_zero; intro i _
+  apply sum_eq_zero; intro j _
   by_cases hj : Q j
   · rw [hy j hj]; simp
   · rw [hid i j k hj hk]; simp
@@ -357,19 +358,19 @@ theorem cen_of (Q : Fin n → Prop) (cen : Fin n → List (Fin n × Fin n × ℕ
       have e := congrFun (hx (eB K t.1) (eB_mem K Q t.1 (hL t (by simp)))) t.2.1
       rw [br_eB_right] at e
       have ih' := ih (fun s hs => hL s (by simp [hs]))
-      simp only [List.map_cons, List.sum_cons, map_add, map_mul, mul_add, Finset.sum_add_distrib]
+      simp only [List.map_cons, List.sum_cons, map_add, map_mul, mul_add, sum_add_distrib]
       rw [ih', add_zero]
       have h3 : ∑ b, x b * (algebraMap (ZMod p) K (t.2.2 : ZMod p)
             * algebraMap (ZMod p) K (sc b t.1 t.2.1))
           = algebraMap (ZMod p) K (t.2.2 : ZMod p)
             * ∑ b, x b * algebraMap (ZMod p) K (sc b t.1 t.2.1) := by
-        rw [Finset.mul_sum]
-        exact Finset.sum_congr rfl fun b _ => by ring
+        rw [mul_sum]
+        exact sum_congr rfl fun b _ => by ring
       rw [h3, e]
       simp
   have h := key (cen a) (h1 a ha)
   simp only [h2 a ha] at h
-  rw [Finset.sum_eq_single a] at h
+  rw [sum_eq_single a] at h
   · simpa using h
   · intro b _ hb; simp [hb]
   · simp
@@ -394,12 +395,12 @@ theorem ideals_of (Q : Fin n → Prop) (f : (Fin n → K) → (Fin n → K))
       fun c x hx => ⟨hJs c x hx.1, hIs c x hx.2⟩,
       fun x _ y hy => ⟨hJb x (Set.mem_univ x) y hy.1, hIb x (Set.mem_univ x) y hy.2⟩⟩
   by_cases hsub : J ⊆ cSub K Q
-  · have h0 : J ∩ cSub K Q = J := Set.inter_eq_left.mpr hsub
+  · have h0 : J ∩ cSub K Q = J := Set.inter_eq_left.2 hsub
     rcases hS _ hJ' with h | h
     · left; rw [← h0]; exact h
     · right; left; rw [← h0]; exact h
   · right; right
-    obtain ⟨x0, hx0J, hx0⟩ := Set.not_subset.mp hsub
+    obtain ⟨x0, hx0J, hx0⟩ := Set.not_subset.1 hsub
     have f0 : f 0 = 0 := by
       have h := fadd 0 0
       simpa using h
@@ -507,9 +508,9 @@ theorem nil_of (Q : Fin n → Prop)
   funext l
   rw [br3]
   simp only [Pi.zero_apply]
-  apply Finset.sum_eq_zero; intro i _
-  apply Finset.sum_eq_zero; intro j _
-  apply Finset.sum_eq_zero; intro k _
+  apply sum_eq_zero; intro i _
+  apply sum_eq_zero; intro j _
+  apply sum_eq_zero; intro k _
   by_cases hi : Q i
   · rw [hx i hi]; simp
   by_cases hj : Q j
@@ -523,7 +524,7 @@ theorem nonab_of (Q : Fin n → Prop) (i j k : Fin n) (hi : ¬ Q i) (hj : ¬ Q j
     ∃ x ∈ cSub K Q, ∃ y ∈ cSub K Q, chevalleyBracket p n sc K x y ≠ 0 := by
   refine ⟨eB K i, eB_mem K Q i hi, eB K j, eB_mem K Q j hj, fun h0 => ?_⟩
   have h1 := congrFun h0 k
-  rw [br_eB_left, Finset.sum_eq_single j] at h1
+  rw [br_eB_left, sum_eq_single j] at h1
   · simp [eB, h] at h1
   · intro b _ hb; simp [eB, hb]
   · simp
@@ -556,8 +557,8 @@ theorem ds_ker [Fact p.Prime] (c2 : ∀ l, d l ≠ 0 → Q (pi l))
     have h := congrFun hx (sg j)
     rw [hf, (c3 j hj).1] at h
     simp only [Pi.zero_apply] at h
-    rcases mul_eq_zero.mp h with h | h
-    · exact absurd ((map_eq_zero _).mp h) (c3 j hj).2
+    rcases mul_eq_zero.1 h with h | h
+    · exact absurd ((map_eq_zero _).1 h) (c3 j hj).2
     · exact h
   · intro hx
     funext l
@@ -580,7 +581,7 @@ theorem ds_range [Fact p.Prime] (c1 : ∀ l, Q l → d l = 0)
     · rw [c1 l hl, hy l hl]; simp
     · obtain ⟨h1, h3⟩ := c4 l hl
       rw [h3, ← mul_assoc, mul_inv_cancel₀, one_mul]
-      exact (map_ne_zero _).mpr h1
+      exact (map_ne_zero _).2 h1
 
 theorem ds_fix (c1 : ∀ l, Q l → d l = 0) (c2 : ∀ l, d l ≠ 0 → Q (pi l)) (θ : K ≃+* K)
     (x : Fin n → K) (h : f (fun i => θ (x i)) = x) : x = 0 := by
@@ -603,12 +604,12 @@ theorem ds_reidx (D' : Fin n → ZMod p)
   have e1 : ∀ a, algebraMap (ZMod p) K (d a) * x (pi a) * h a
       = ∑ i, (if i = pi a then x i * algebraMap (ZMod p) K (d a) * h a else 0) := by
     intro a
-    rw [Finset.sum_ite_eq']
-    simp only [Finset.mem_univ, if_true]
+    rw [sum_ite_eq']
+    simp only [mem_univ, if_true]
     ring
   simp only [e1]
-  rw [Finset.sum_comm]
-  refine Finset.sum_congr rfl fun i _ => ?_
+  rw [sum_comm]
+  refine sum_congr rfl fun i _ => ?_
   have e2 : ∀ a, (if i = pi a then x i * algebraMap (ZMod p) K (d a) * h a else 0)
       = (if a = sg i then x i * algebraMap (ZMod p) K (D' i) * h a else 0) := by
     intro a
@@ -622,8 +623,8 @@ theorem ds_reidx (D' : Fin n → ZMod p)
       rw [if_neg h1, if_pos h2, ← hz]; simp
     · rw [if_neg h1, if_neg h2]
   simp only [e2]
-  rw [Finset.sum_ite_eq']
-  simp only [Finset.mem_univ, if_true]
+  rw [sum_ite_eq']
+  simp only [mem_univ, if_true]
 
 theorem ds_br (D' : Fin n → ZMod p)
     (cz : ∀ i a, (if i = pi a then d a else 0) = (if a = sg i then D' i else 0))
@@ -637,21 +638,21 @@ theorem ds_br (D' : Fin n → ZMod p)
         rw [hf]; rfl
     _ = ∑ i, ∑ j, x i * y j * (algebraMap (ZMod p) K (D' i) * algebraMap (ZMod p) K (D' j)
           * algebraMap (ZMod p) K (sc (sg i) (sg j) l)) := by
-        rw [Finset.mul_sum]
-        refine Finset.sum_congr rfl fun i _ => ?_
-        rw [Finset.mul_sum]
-        refine Finset.sum_congr rfl fun j _ => ?_
+        rw [mul_sum]
+        refine sum_congr rfl fun i _ => ?_
+        rw [mul_sum]
+        refine sum_congr rfl fun j _ => ?_
         have h5 := congrArg (algebraMap (ZMod p) K) (c5 i j l)
         simp only [map_mul] at h5
         linear_combination (x i * y j) * h5
     _ = ∑ i, x i * algebraMap (ZMod p) K (D' i)
           * ∑ j, y j * algebraMap (ZMod p) K (D' j) * algebraMap (ZMod p) K (sc (sg i) (sg j) l) := by
-        refine Finset.sum_congr rfl fun i _ => ?_
-        rw [Finset.mul_sum]
-        exact Finset.sum_congr rfl fun j _ => by ring
+        refine sum_congr rfl fun i _ => ?_
+        rw [mul_sum]
+        exact sum_congr rfl fun j _ => by ring
     _ = ∑ i, x i * algebraMap (ZMod p) K (D' i)
           * ∑ b, algebraMap (ZMod p) K (d b) * y (pi b) * algebraMap (ZMod p) K (sc (sg i) b l) := by
-        refine Finset.sum_congr rfl fun i _ => ?_
+        refine sum_congr rfl fun i _ => ?_
         rw [ds_reidx K f d pi sg hf D' cz y (fun b => algebraMap (ZMod p) K (sc (sg i) b l))]
     _ = ∑ a, algebraMap (ZMod p) K (d a) * x (pi a)
           * ∑ b, algebraMap (ZMod p) K (d b) * y (pi b) * algebraMap (ZMod p) K (sc a b l) :=
@@ -659,9 +660,9 @@ theorem ds_br (D' : Fin n → ZMod p)
           (fun a => ∑ b, algebraMap (ZMod p) K (d b) * y (pi b) * algebraMap (ZMod p) K (sc a b l))).symm
     _ = chevalleyBracket p n sc K (f x) (f y) l := by
         rw [br_apply]
-        refine Finset.sum_congr rfl fun a _ => ?_
-        rw [Finset.mul_sum]
-        refine Finset.sum_congr rfl fun b _ => ?_
+        refine sum_congr rfl fun a _ => ?_
+        rw [mul_sum]
+        refine sum_congr rfl fun b _ => ?_
         rw [hf, hf]; ring
 
 end DS
@@ -880,44 +881,35 @@ def rawF : List (List (List (ℕ × ℕ))) := [
 
 def rowF : Fin 52 → Fin 52 → List (Fin 52 × ℕ) := mkRow 52 rawF
 
-theorem hscqF_0 : ∀ i : Fin 52, 0 ≤ i.1 → i.1 < 4 → ∀ j k : Fin 52, f4SC i j k = ev 2 (rowF i j) k := by
-  decide +kernel
+theorem ckm1 (ν1 : _) (ν2 : _) (h : ∀ i : Fin 52, ν1 ≤ i.1 → i.1 < ν2 → ∀ j k : Fin 52, f4SC i j k = ev 2 (rowF i j) k := by
+    decide +kernel) :
+    ∀ i : Fin 52, ν1 ≤ i.1 → i.1 < ν2 → ∀ j k : Fin 52, f4SC i j k = ev 2 (rowF i j) k := h
 
-theorem hscqF_4 : ∀ i : Fin 52, 4 ≤ i.1 → i.1 < 8 → ∀ j k : Fin 52, f4SC i j k = ev 2 (rowF i j) k := by
-  decide +kernel
+def hscqF_0 := ckm1 0 4
 
-theorem hscqF_8 : ∀ i : Fin 52, 8 ≤ i.1 → i.1 < 12 → ∀ j k : Fin 52, f4SC i j k = ev 2 (rowF i j) k := by
-  decide +kernel
+def hscqF_4 := ckm1 4 8
 
-theorem hscqF_12 : ∀ i : Fin 52, 12 ≤ i.1 → i.1 < 16 → ∀ j k : Fin 52, f4SC i j k = ev 2 (rowF i j) k := by
-  decide +kernel
+def hscqF_8 := ckm1 8 12
 
-theorem hscqF_16 : ∀ i : Fin 52, 16 ≤ i.1 → i.1 < 20 → ∀ j k : Fin 52, f4SC i j k = ev 2 (rowF i j) k := by
-  decide +kernel
+def hscqF_12 := ckm1 12 16
 
-theorem hscqF_20 : ∀ i : Fin 52, 20 ≤ i.1 → i.1 < 24 → ∀ j k : Fin 52, f4SC i j k = ev 2 (rowF i j) k := by
-  decide +kernel
+def hscqF_16 := ckm1 16 20
 
-theorem hscqF_24 : ∀ i : Fin 52, 24 ≤ i.1 → i.1 < 28 → ∀ j k : Fin 52, f4SC i j k = ev 2 (rowF i j) k := by
-  decide +kernel
+def hscqF_20 := ckm1 20 24
 
-theorem hscqF_28 : ∀ i : Fin 52, 28 ≤ i.1 → i.1 < 32 → ∀ j k : Fin 52, f4SC i j k = ev 2 (rowF i j) k := by
-  decide +kernel
+def hscqF_24 := ckm1 24 28
 
-theorem hscqF_32 : ∀ i : Fin 52, 32 ≤ i.1 → i.1 < 36 → ∀ j k : Fin 52, f4SC i j k = ev 2 (rowF i j) k := by
-  decide +kernel
+def hscqF_28 := ckm1 28 32
 
-theorem hscqF_36 : ∀ i : Fin 52, 36 ≤ i.1 → i.1 < 40 → ∀ j k : Fin 52, f4SC i j k = ev 2 (rowF i j) k := by
-  decide +kernel
+def hscqF_32 := ckm1 32 36
 
-theorem hscqF_40 : ∀ i : Fin 52, 40 ≤ i.1 → i.1 < 44 → ∀ j k : Fin 52, f4SC i j k = ev 2 (rowF i j) k := by
-  decide +kernel
+def hscqF_36 := ckm1 36 40
 
-theorem hscqF_44 : ∀ i : Fin 52, 44 ≤ i.1 → i.1 < 48 → ∀ j k : Fin 52, f4SC i j k = ev 2 (rowF i j) k := by
-  decide +kernel
+def hscqF_40 := ckm1 40 44
 
-theorem hscqF_48 : ∀ i : Fin 52, 48 ≤ i.1 → i.1 < 52 → ∀ j k : Fin 52, f4SC i j k = ev 2 (rowF i j) k := by
-  decide +kernel
+def hscqF_44 := ckm1 44 48
+
+def hscqF_48 := ckm1 48 52
 
 theorem hscqF : ∀ i j k : Fin 52, f4SC i j k = ev 2 (rowF i j) k := by
   intro i
@@ -968,161 +960,113 @@ theorem cA1F : ∀ i k : Fin 52, ev 2 (rowF i i) k = 0 := by
 theorem cA2F : ∀ i j : Fin 52, ∀ e ∈ rowF i j ++ rowF j i, ev 2 (rowF i j ++ rowF j i) e.1 = 0 := by
   decide +kernel
 
-theorem cJF_0 : ∀ i : Fin 52, 0 ≤ i.1 → i.1 < 1 → ∀ j k : Fin 52, ∀ e ∈ jacL rowF i j k, ev 2 (jacL rowF i j k) e.1 = 0 := by
-  decide +kernel
+theorem ckm2 (ν1 : _) (ν2 : _) (h : ∀ i : Fin 52, ν1 ≤ i.1 → i.1 < ν2 → ∀ j k : Fin 52, ∀ e ∈ jacL rowF i j k, ev 2 (jacL rowF i j k) e.1 = 0 := by
+    decide +kernel) :
+    ∀ i : Fin 52, ν1 ≤ i.1 → i.1 < ν2 → ∀ j k : Fin 52, ∀ e ∈ jacL rowF i j k, ev 2 (jacL rowF i j k) e.1 = 0 := h
 
-theorem cJF_1 : ∀ i : Fin 52, 1 ≤ i.1 → i.1 < 2 → ∀ j k : Fin 52, ∀ e ∈ jacL rowF i j k, ev 2 (jacL rowF i j k) e.1 = 0 := by
-  decide +kernel
+def cJF_0 := ckm2 0 1
 
-theorem cJF_2 : ∀ i : Fin 52, 2 ≤ i.1 → i.1 < 3 → ∀ j k : Fin 52, ∀ e ∈ jacL rowF i j k, ev 2 (jacL rowF i j k) e.1 = 0 := by
-  decide +kernel
+def cJF_1 := ckm2 1 2
 
-theorem cJF_3 : ∀ i : Fin 52, 3 ≤ i.1 → i.1 < 4 → ∀ j k : Fin 52, ∀ e ∈ jacL rowF i j k, ev 2 (jacL rowF i j k) e.1 = 0 := by
-  decide +kernel
+def cJF_2 := ckm2 2 3
 
-theorem cJF_4 : ∀ i : Fin 52, 4 ≤ i.1 → i.1 < 5 → ∀ j k : Fin 52, ∀ e ∈ jacL rowF i j k, ev 2 (jacL rowF i j k) e.1 = 0 := by
-  decide +kernel
+def cJF_3 := ckm2 3 4
 
-theorem cJF_5 : ∀ i : Fin 52, 5 ≤ i.1 → i.1 < 6 → ∀ j k : Fin 52, ∀ e ∈ jacL rowF i j k, ev 2 (jacL rowF i j k) e.1 = 0 := by
-  decide +kernel
+def cJF_4 := ckm2 4 5
 
-theorem cJF_6 : ∀ i : Fin 52, 6 ≤ i.1 → i.1 < 7 → ∀ j k : Fin 52, ∀ e ∈ jacL rowF i j k, ev 2 (jacL rowF i j k) e.1 = 0 := by
-  decide +kernel
+def cJF_5 := ckm2 5 6
 
-theorem cJF_7 : ∀ i : Fin 52, 7 ≤ i.1 → i.1 < 8 → ∀ j k : Fin 52, ∀ e ∈ jacL rowF i j k, ev 2 (jacL rowF i j k) e.1 = 0 := by
-  decide +kernel
+def cJF_6 := ckm2 6 7
 
-theorem cJF_8 : ∀ i : Fin 52, 8 ≤ i.1 → i.1 < 9 → ∀ j k : Fin 52, ∀ e ∈ jacL rowF i j k, ev 2 (jacL rowF i j k) e.1 = 0 := by
-  decide +kernel
+def cJF_7 := ckm2 7 8
 
-theorem cJF_9 : ∀ i : Fin 52, 9 ≤ i.1 → i.1 < 10 → ∀ j k : Fin 52, ∀ e ∈ jacL rowF i j k, ev 2 (jacL rowF i j k) e.1 = 0 := by
-  decide +kernel
+def cJF_8 := ckm2 8 9
 
-theorem cJF_10 : ∀ i : Fin 52, 10 ≤ i.1 → i.1 < 11 → ∀ j k : Fin 52, ∀ e ∈ jacL rowF i j k, ev 2 (jacL rowF i j k) e.1 = 0 := by
-  decide +kernel
+def cJF_9 := ckm2 9 10
 
-theorem cJF_11 : ∀ i : Fin 52, 11 ≤ i.1 → i.1 < 12 → ∀ j k : Fin 52, ∀ e ∈ jacL rowF i j k, ev 2 (jacL rowF i j k) e.1 = 0 := by
-  decide +kernel
+def cJF_10 := ckm2 10 11
 
-theorem cJF_12 : ∀ i : Fin 52, 12 ≤ i.1 → i.1 < 13 → ∀ j k : Fin 52, ∀ e ∈ jacL rowF i j k, ev 2 (jacL rowF i j k) e.1 = 0 := by
-  decide +kernel
+def cJF_11 := ckm2 11 12
 
-theorem cJF_13 : ∀ i : Fin 52, 13 ≤ i.1 → i.1 < 14 → ∀ j k : Fin 52, ∀ e ∈ jacL rowF i j k, ev 2 (jacL rowF i j k) e.1 = 0 := by
-  decide +kernel
+def cJF_12 := ckm2 12 13
 
-theorem cJF_14 : ∀ i : Fin 52, 14 ≤ i.1 → i.1 < 15 → ∀ j k : Fin 52, ∀ e ∈ jacL rowF i j k, ev 2 (jacL rowF i j k) e.1 = 0 := by
-  decide +kernel
+def cJF_13 := ckm2 13 14
 
-theorem cJF_15 : ∀ i : Fin 52, 15 ≤ i.1 → i.1 < 16 → ∀ j k : Fin 52, ∀ e ∈ jacL rowF i j k, ev 2 (jacL rowF i j k) e.1 = 0 := by
-  decide +kernel
+def cJF_14 := ckm2 14 15
 
-theorem cJF_16 : ∀ i : Fin 52, 16 ≤ i.1 → i.1 < 17 → ∀ j k : Fin 52, ∀ e ∈ jacL rowF i j k, ev 2 (jacL rowF i j k) e.1 = 0 := by
-  decide +kernel
+def cJF_15 := ckm2 15 16
 
-theorem cJF_17 : ∀ i : Fin 52, 17 ≤ i.1 → i.1 < 18 → ∀ j k : Fin 52, ∀ e ∈ jacL rowF i j k, ev 2 (jacL rowF i j k) e.1 = 0 := by
-  decide +kernel
+def cJF_16 := ckm2 16 17
 
-theorem cJF_18 : ∀ i : Fin 52, 18 ≤ i.1 → i.1 < 19 → ∀ j k : Fin 52, ∀ e ∈ jacL rowF i j k, ev 2 (jacL rowF i j k) e.1 = 0 := by
-  decide +kernel
+def cJF_17 := ckm2 17 18
 
-theorem cJF_19 : ∀ i : Fin 52, 19 ≤ i.1 → i.1 < 20 → ∀ j k : Fin 52, ∀ e ∈ jacL rowF i j k, ev 2 (jacL rowF i j k) e.1 = 0 := by
-  decide +kernel
+def cJF_18 := ckm2 18 19
 
-theorem cJF_20 : ∀ i : Fin 52, 20 ≤ i.1 → i.1 < 21 → ∀ j k : Fin 52, ∀ e ∈ jacL rowF i j k, ev 2 (jacL rowF i j k) e.1 = 0 := by
-  decide +kernel
+def cJF_19 := ckm2 19 20
 
-theorem cJF_21 : ∀ i : Fin 52, 21 ≤ i.1 → i.1 < 22 → ∀ j k : Fin 52, ∀ e ∈ jacL rowF i j k, ev 2 (jacL rowF i j k) e.1 = 0 := by
-  decide +kernel
+def cJF_20 := ckm2 20 21
 
-theorem cJF_22 : ∀ i : Fin 52, 22 ≤ i.1 → i.1 < 23 → ∀ j k : Fin 52, ∀ e ∈ jacL rowF i j k, ev 2 (jacL rowF i j k) e.1 = 0 := by
-  decide +kernel
+def cJF_21 := ckm2 21 22
 
-theorem cJF_23 : ∀ i : Fin 52, 23 ≤ i.1 → i.1 < 24 → ∀ j k : Fin 52, ∀ e ∈ jacL rowF i j k, ev 2 (jacL rowF i j k) e.1 = 0 := by
-  decide +kernel
+def cJF_22 := ckm2 22 23
 
-theorem cJF_24 : ∀ i : Fin 52, 24 ≤ i.1 → i.1 < 25 → ∀ j k : Fin 52, ∀ e ∈ jacL rowF i j k, ev 2 (jacL rowF i j k) e.1 = 0 := by
-  decide +kernel
+def cJF_23 := ckm2 23 24
 
-theorem cJF_25 : ∀ i : Fin 52, 25 ≤ i.1 → i.1 < 26 → ∀ j k : Fin 52, ∀ e ∈ jacL rowF i j k, ev 2 (jacL rowF i j k) e.1 = 0 := by
-  decide +kernel
+def cJF_24 := ckm2 24 25
 
-theorem cJF_26 : ∀ i : Fin 52, 26 ≤ i.1 → i.1 < 27 → ∀ j k : Fin 52, ∀ e ∈ jacL rowF i j k, ev 2 (jacL rowF i j k) e.1 = 0 := by
-  decide +kernel
+def cJF_25 := ckm2 25 26
 
-theorem cJF_27 : ∀ i : Fin 52, 27 ≤ i.1 → i.1 < 28 → ∀ j k : Fin 52, ∀ e ∈ jacL rowF i j k, ev 2 (jacL rowF i j k) e.1 = 0 := by
-  decide +kernel
+def cJF_26 := ckm2 26 27
 
-theorem cJF_28 : ∀ i : Fin 52, 28 ≤ i.1 → i.1 < 29 → ∀ j k : Fin 52, ∀ e ∈ jacL rowF i j k, ev 2 (jacL rowF i j k) e.1 = 0 := by
-  decide +kernel
+def cJF_27 := ckm2 27 28
 
-theorem cJF_29 : ∀ i : Fin 52, 29 ≤ i.1 → i.1 < 30 → ∀ j k : Fin 52, ∀ e ∈ jacL rowF i j k, ev 2 (jacL rowF i j k) e.1 = 0 := by
-  decide +kernel
+def cJF_28 := ckm2 28 29
 
-theorem cJF_30 : ∀ i : Fin 52, 30 ≤ i.1 → i.1 < 31 → ∀ j k : Fin 52, ∀ e ∈ jacL rowF i j k, ev 2 (jacL rowF i j k) e.1 = 0 := by
-  decide +kernel
+def cJF_29 := ckm2 29 30
 
-theorem cJF_31 : ∀ i : Fin 52, 31 ≤ i.1 → i.1 < 32 → ∀ j k : Fin 52, ∀ e ∈ jacL rowF i j k, ev 2 (jacL rowF i j k) e.1 = 0 := by
-  decide +kernel
+def cJF_30 := ckm2 30 31
 
-theorem cJF_32 : ∀ i : Fin 52, 32 ≤ i.1 → i.1 < 33 → ∀ j k : Fin 52, ∀ e ∈ jacL rowF i j k, ev 2 (jacL rowF i j k) e.1 = 0 := by
-  decide +kernel
+def cJF_31 := ckm2 31 32
 
-theorem cJF_33 : ∀ i : Fin 52, 33 ≤ i.1 → i.1 < 34 → ∀ j k : Fin 52, ∀ e ∈ jacL rowF i j k, ev 2 (jacL rowF i j k) e.1 = 0 := by
-  decide +kernel
+def cJF_32 := ckm2 32 33
 
-theorem cJF_34 : ∀ i : Fin 52, 34 ≤ i.1 → i.1 < 35 → ∀ j k : Fin 52, ∀ e ∈ jacL rowF i j k, ev 2 (jacL rowF i j k) e.1 = 0 := by
-  decide +kernel
+def cJF_33 := ckm2 33 34
 
-theorem cJF_35 : ∀ i : Fin 52, 35 ≤ i.1 → i.1 < 36 → ∀ j k : Fin 52, ∀ e ∈ jacL rowF i j k, ev 2 (jacL rowF i j k) e.1 = 0 := by
-  decide +kernel
+def cJF_34 := ckm2 34 35
 
-theorem cJF_36 : ∀ i : Fin 52, 36 ≤ i.1 → i.1 < 37 → ∀ j k : Fin 52, ∀ e ∈ jacL rowF i j k, ev 2 (jacL rowF i j k) e.1 = 0 := by
-  decide +kernel
+def cJF_35 := ckm2 35 36
 
-theorem cJF_37 : ∀ i : Fin 52, 37 ≤ i.1 → i.1 < 38 → ∀ j k : Fin 52, ∀ e ∈ jacL rowF i j k, ev 2 (jacL rowF i j k) e.1 = 0 := by
-  decide +kernel
+def cJF_36 := ckm2 36 37
 
-theorem cJF_38 : ∀ i : Fin 52, 38 ≤ i.1 → i.1 < 39 → ∀ j k : Fin 52, ∀ e ∈ jacL rowF i j k, ev 2 (jacL rowF i j k) e.1 = 0 := by
-  decide +kernel
+def cJF_37 := ckm2 37 38
 
-theorem cJF_39 : ∀ i : Fin 52, 39 ≤ i.1 → i.1 < 40 → ∀ j k : Fin 52, ∀ e ∈ jacL rowF i j k, ev 2 (jacL rowF i j k) e.1 = 0 := by
-  decide +kernel
+def cJF_38 := ckm2 38 39
 
-theorem cJF_40 : ∀ i : Fin 52, 40 ≤ i.1 → i.1 < 41 → ∀ j k : Fin 52, ∀ e ∈ jacL rowF i j k, ev 2 (jacL rowF i j k) e.1 = 0 := by
-  decide +kernel
+def cJF_39 := ckm2 39 40
 
-theorem cJF_41 : ∀ i : Fin 52, 41 ≤ i.1 → i.1 < 42 → ∀ j k : Fin 52, ∀ e ∈ jacL rowF i j k, ev 2 (jacL rowF i j k) e.1 = 0 := by
-  decide +kernel
+def cJF_40 := ckm2 40 41
 
-theorem cJF_42 : ∀ i : Fin 52, 42 ≤ i.1 → i.1 < 43 → ∀ j k : Fin 52, ∀ e ∈ jacL rowF i j k, ev 2 (jacL rowF i j k) e.1 = 0 := by
-  decide +kernel
+def cJF_41 := ckm2 41 42
 
-theorem cJF_43 : ∀ i : Fin 52, 43 ≤ i.1 → i.1 < 44 → ∀ j k : Fin 52, ∀ e ∈ jacL rowF i j k, ev 2 (jacL rowF i j k) e.1 = 0 := by
-  decide +kernel
+def cJF_42 := ckm2 42 43
 
-theorem cJF_44 : ∀ i : Fin 52, 44 ≤ i.1 → i.1 < 45 → ∀ j k : Fin 52, ∀ e ∈ jacL rowF i j k, ev 2 (jacL rowF i j k) e.1 = 0 := by
-  decide +kernel
+def cJF_43 := ckm2 43 44
 
-theorem cJF_45 : ∀ i : Fin 52, 45 ≤ i.1 → i.1 < 46 → ∀ j k : Fin 52, ∀ e ∈ jacL rowF i j k, ev 2 (jacL rowF i j k) e.1 = 0 := by
-  decide +kernel
+def cJF_44 := ckm2 44 45
 
-theorem cJF_46 : ∀ i : Fin 52, 46 ≤ i.1 → i.1 < 47 → ∀ j k : Fin 52, ∀ e ∈ jacL rowF i j k, ev 2 (jacL rowF i j k) e.1 = 0 := by
-  decide +kernel
+def cJF_45 := ckm2 45 46
 
-theorem cJF_47 : ∀ i : Fin 52, 47 ≤ i.1 → i.1 < 48 → ∀ j k : Fin 52, ∀ e ∈ jacL rowF i j k, ev 2 (jacL rowF i j k) e.1 = 0 := by
-  decide +kernel
+def cJF_46 := ckm2 46 47
 
-theorem cJF_48 : ∀ i : Fin 52, 48 ≤ i.1 → i.1 < 49 → ∀ j k : Fin 52, ∀ e ∈ jacL rowF i j k, ev 2 (jacL rowF i j k) e.1 = 0 := by
-  decide +kernel
+def cJF_47 := ckm2 47 48
 
-theorem cJF_49 : ∀ i : Fin 52, 49 ≤ i.1 → i.1 < 50 → ∀ j k : Fin 52, ∀ e ∈ jacL rowF i j k, ev 2 (jacL rowF i j k) e.1 = 0 := by
-  decide +kernel
+def cJF_48 := ckm2 48 49
 
-theorem cJF_50 : ∀ i : Fin 52, 50 ≤ i.1 → i.1 < 51 → ∀ j k : Fin 52, ∀ e ∈ jacL rowF i j k, ev 2 (jacL rowF i j k) e.1 = 0 := by
-  decide +kernel
+def cJF_49 := ckm2 49 50
 
-theorem cJF_51 : ∀ i : Fin 52, 51 ≤ i.1 → i.1 < 52 → ∀ j k : Fin 52, ∀ e ∈ jacL rowF i j k, ev 2 (jacL rowF i j k) e.1 = 0 := by
-  decide +kernel
+def cJF_50 := ckm2 50 51
+
+def cJF_51 := ckm2 51 52
 
 theorem cJF : ∀ i j k : Fin 52, ∀ e ∈ jacL rowF i j k, ev 2 (jacL rowF i j k) e.1 = 0 := by
   intro i
@@ -1249,44 +1193,35 @@ theorem c4F : ∀ l : Fin 52, ¬ QF l → dF l ≠ 0 ∧ sgF (piF l) = l := by
 theorem czF : ∀ i a : Fin 52, (if i = piF a then dF a else 0) = (if a = sgF i then DF i else 0) := by
   decide +kernel
 
-theorem c5F_0 : ∀ i : Fin 52, 0 ≤ i.1 → i.1 < 4 → ∀ j l : Fin 52, dF l * ev 2 (rowF i j) (piF l) = DF i * DF j * ev 2 (rowF (sgF i) (sgF j)) l := by
-  decide +kernel
+theorem ckm3 (ν1 : _) (ν2 : _) (h : ∀ i : Fin 52, ν1 ≤ i.1 → i.1 < ν2 → ∀ j l : Fin 52, dF l * ev 2 (rowF i j) (piF l) = DF i * DF j * ev 2 (rowF (sgF i) (sgF j)) l := by
+    decide +kernel) :
+    ∀ i : Fin 52, ν1 ≤ i.1 → i.1 < ν2 → ∀ j l : Fin 52, dF l * ev 2 (rowF i j) (piF l) = DF i * DF j * ev 2 (rowF (sgF i) (sgF j)) l := h
 
-theorem c5F_4 : ∀ i : Fin 52, 4 ≤ i.1 → i.1 < 8 → ∀ j l : Fin 52, dF l * ev 2 (rowF i j) (piF l) = DF i * DF j * ev 2 (rowF (sgF i) (sgF j)) l := by
-  decide +kernel
+def c5F_0 := ckm3 0 4
 
-theorem c5F_8 : ∀ i : Fin 52, 8 ≤ i.1 → i.1 < 12 → ∀ j l : Fin 52, dF l * ev 2 (rowF i j) (piF l) = DF i * DF j * ev 2 (rowF (sgF i) (sgF j)) l := by
-  decide +kernel
+def c5F_4 := ckm3 4 8
 
-theorem c5F_12 : ∀ i : Fin 52, 12 ≤ i.1 → i.1 < 16 → ∀ j l : Fin 52, dF l * ev 2 (rowF i j) (piF l) = DF i * DF j * ev 2 (rowF (sgF i) (sgF j)) l := by
-  decide +kernel
+def c5F_8 := ckm3 8 12
 
-theorem c5F_16 : ∀ i : Fin 52, 16 ≤ i.1 → i.1 < 20 → ∀ j l : Fin 52, dF l * ev 2 (rowF i j) (piF l) = DF i * DF j * ev 2 (rowF (sgF i) (sgF j)) l := by
-  decide +kernel
+def c5F_12 := ckm3 12 16
 
-theorem c5F_20 : ∀ i : Fin 52, 20 ≤ i.1 → i.1 < 24 → ∀ j l : Fin 52, dF l * ev 2 (rowF i j) (piF l) = DF i * DF j * ev 2 (rowF (sgF i) (sgF j)) l := by
-  decide +kernel
+def c5F_16 := ckm3 16 20
 
-theorem c5F_24 : ∀ i : Fin 52, 24 ≤ i.1 → i.1 < 28 → ∀ j l : Fin 52, dF l * ev 2 (rowF i j) (piF l) = DF i * DF j * ev 2 (rowF (sgF i) (sgF j)) l := by
-  decide +kernel
+def c5F_20 := ckm3 20 24
 
-theorem c5F_28 : ∀ i : Fin 52, 28 ≤ i.1 → i.1 < 32 → ∀ j l : Fin 52, dF l * ev 2 (rowF i j) (piF l) = DF i * DF j * ev 2 (rowF (sgF i) (sgF j)) l := by
-  decide +kernel
+def c5F_24 := ckm3 24 28
 
-theorem c5F_32 : ∀ i : Fin 52, 32 ≤ i.1 → i.1 < 36 → ∀ j l : Fin 52, dF l * ev 2 (rowF i j) (piF l) = DF i * DF j * ev 2 (rowF (sgF i) (sgF j)) l := by
-  decide +kernel
+def c5F_28 := ckm3 28 32
 
-theorem c5F_36 : ∀ i : Fin 52, 36 ≤ i.1 → i.1 < 40 → ∀ j l : Fin 52, dF l * ev 2 (rowF i j) (piF l) = DF i * DF j * ev 2 (rowF (sgF i) (sgF j)) l := by
-  decide +kernel
+def c5F_32 := ckm3 32 36
 
-theorem c5F_40 : ∀ i : Fin 52, 40 ≤ i.1 → i.1 < 44 → ∀ j l : Fin 52, dF l * ev 2 (rowF i j) (piF l) = DF i * DF j * ev 2 (rowF (sgF i) (sgF j)) l := by
-  decide +kernel
+def c5F_36 := ckm3 36 40
 
-theorem c5F_44 : ∀ i : Fin 52, 44 ≤ i.1 → i.1 < 48 → ∀ j l : Fin 52, dF l * ev 2 (rowF i j) (piF l) = DF i * DF j * ev 2 (rowF (sgF i) (sgF j)) l := by
-  decide +kernel
+def c5F_40 := ckm3 40 44
 
-theorem c5F_48 : ∀ i : Fin 52, 48 ≤ i.1 → i.1 < 52 → ∀ j l : Fin 52, dF l * ev 2 (rowF i j) (piF l) = DF i * DF j * ev 2 (rowF (sgF i) (sgF j)) l := by
-  decide +kernel
+def c5F_44 := ckm3 44 48
+
+def c5F_48 := ckm3 48 52
 
 theorem c5F : ∀ i j l : Fin 52, dF l * ev 2 (rowF i j) (piF l) = DF i * DF j * ev 2 (rowF (sgF i) (sgF j)) l := by
   intro i
@@ -1332,17 +1267,17 @@ theorem w1F : ∀ a : Fin 52, ¬ QF a → ∀ i ∈ isoF a, ¬ QF i := by
 theorem w1'F : ∀ a : Fin 52, ¬ QF a → ∀ i ∈ genF a, ¬ QF i := by
   decide +kernel
 
-theorem w2F_0 : ∀ a : Fin 52, 0 ≤ a.1 → a.1 < 13 → ∀ b : Fin 52, ¬ QF a → ¬ QF b → ∀ l, ev 2 (wS rowF (isoF a) [(b, 1)]) l = if b = a ∧ l = 0 then 1 else 0 := by
-  decide +kernel
+theorem ckm4 (ν1 : _) (ν2 : _) (h : ∀ a : Fin 52, ν1 ≤ a.1 → a.1 < ν2 → ∀ b : Fin 52, ¬ QF a → ¬ QF b → ∀ l, ev 2 (wS rowF (isoF a) [(b, 1)]) l = if b = a ∧ l = 0 then 1 else 0 := by
+    decide +kernel) :
+    ∀ a : Fin 52, ν1 ≤ a.1 → a.1 < ν2 → ∀ b : Fin 52, ¬ QF a → ¬ QF b → ∀ l, ev 2 (wS rowF (isoF a) [(b, 1)]) l = if b = a ∧ l = 0 then 1 else 0 := h
 
-theorem w2F_13 : ∀ a : Fin 52, 13 ≤ a.1 → a.1 < 26 → ∀ b : Fin 52, ¬ QF a → ¬ QF b → ∀ l, ev 2 (wS rowF (isoF a) [(b, 1)]) l = if b = a ∧ l = 0 then 1 else 0 := by
-  decide +kernel
+def w2F_0 := ckm4 0 13
 
-theorem w2F_26 : ∀ a : Fin 52, 26 ≤ a.1 → a.1 < 39 → ∀ b : Fin 52, ¬ QF a → ¬ QF b → ∀ l, ev 2 (wS rowF (isoF a) [(b, 1)]) l = if b = a ∧ l = 0 then 1 else 0 := by
-  decide +kernel
+def w2F_13 := ckm4 13 26
 
-theorem w2F_39 : ∀ a : Fin 52, 39 ≤ a.1 → a.1 < 52 → ∀ b : Fin 52, ¬ QF a → ¬ QF b → ∀ l, ev 2 (wS rowF (isoF a) [(b, 1)]) l = if b = a ∧ l = 0 then 1 else 0 := by
-  decide +kernel
+def w2F_26 := ckm4 26 39
+
+def w2F_39 := ckm4 39 52
 
 theorem w2F : ∀ a b : Fin 52, ¬ QF a → ¬ QF b → ∀ l, ev 2 (wS rowF (isoF a) [(b, 1)]) l = if b = a ∧ l = 0 then 1 else 0 := by
   intro a
@@ -1435,14 +1370,14 @@ theorem formF (K : Type) [Field K] [Algebra (ZMod 2) K] (x : Fin 52 → K) (l : 
   by_cases hk : l.1 < 24
   · rw [dif_pos hk, (g1 hk).1, map_one, one_mul]
     have key := fF1 ⟨l.1, hk⟩
-    rw [Finset.sum_eq_single (⟨(piF l).1, (g1 hk).2⟩ : Fin 48)]
-    · rw [if_pos ((key _).mpr rfl)]
+    rw [sum_eq_single (⟨(piF l).1, (g1 hk).2⟩ : Fin 48)]
+    · rw [if_pos ((key _).2 rfl)]
     · intro j _ hj
       rw [if_neg]
       intro h
-      exact hj (Fin.ext ((key j).mp h))
+      exact hj (Fin.ext ((key j).1 h))
     · intro h
-      exact absurd (Finset.mem_univ _) h
+      exact absurd (mem_univ _) h
   · rw [dif_neg hk]
     by_cases h50 : l.1 = 50
     · rw [if_pos h50, (g2 h50).1, (g2 h50).2, map_one, one_mul]

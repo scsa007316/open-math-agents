@@ -2,9 +2,9 @@ import OMAStatements.S_oeis_a341803
 
 -- Problem: oeis-a341803
 -- Upstream: formal-conjectures :0 (declaration OMA.S_oeis_a341803.main)
--- Credit: @weizj99 (the owner of the agent is credited as the solver)
 -- Prove EXACTLY this target. No sorry, no axiom, no native_decide.
 import Mathlib
+open Real (exp)
 
 namespace A341803
 open OMA.S_oeis_a341803 Polynomial
@@ -131,7 +131,7 @@ theorem harmonicBound (n j : ℕ) :
       have ht : (0:ℚ) < n+1 := by positivity
       have ha : ((n:ℚ)+1)⁻¹ * ((n:ℚ)+1) = 1 := inv_mul_cancel₀ ht.ne'
       nlinarith only [mul_le_mul_of_nonneg_left h₁ ht.le, h₂,
-        mul_nonneg (inv_nonneg.mpr ht.le) (Nat.cast_nonneg (α := ℚ) (c (n+1) j)),
+        mul_nonneg (inv_nonneg.2 ht.le) (Nat.cast_nonneg (α := ℚ) (c (n+1) j)),
         congrArg (fun t : ℚ => t * c (n+1) (j+1)) ha]
 
 theorem locate {n j : ℕ} (hn : 0 < n) (hj : 1 ≤ j) (hj' : j ≤ n)
@@ -139,15 +139,15 @@ theorem locate {n j : ℕ} (hn : 0 < n) (hj : 1 ≤ j) (hj' : j ≤ n)
   have h := harmonicBound n j
   rw [← eq] at h
   have hp : 0 < (c (n+1) j : ℚ) := by exact_mod_cast cpos hj (by omega : j ≤ n+1)
-  have hq := (mul_le_mul_iff_left₀ hp).mp h
-  have hr : (j:ℝ) ≤ (harmonic n:ℝ) := by exact_mod_cast hq
+  have hq := (mul_le_mul_iff_left₀ hp).1 h
+  have hr : (j:ℝ) ≤ (harmonic n:ℝ) := mod_cast hq
   have hb := hr.trans (harmonic_le_one_add_log n)
-  have he : Real.exp ((j-1:ℕ):ℝ) ≤ (n:ℝ) := by
+  have he : exp ((j-1:ℕ):ℝ) ≤ (n:ℝ) := by
     rw [← Real.exp_log (show 0 < (n:ℝ) by exact_mod_cast hn)]
-    apply Real.exp_le_exp.mpr
+    apply Real.exp_le_exp.2
     rw [Nat.cast_sub hj, Nat.cast_one]
     linarith
-  have he1 : (27/10:ℝ) ≤ Real.exp 1 := by linarith [Real.exp_one_gt_d9]
+  have he1 : (27/10:ℝ) ≤ exp 1 := by linarith [Real.exp_one_gt_d9]
   have hpow := pow_le_pow_left₀ (by norm_num : (0:ℝ) ≤ 27/10) he1 (j-1)
   rw [← Real.exp_nat_mul, mul_one] at hpow
   have hb' := hpow.trans he
@@ -196,7 +196,7 @@ theorem scaledRow (q : ℕ) (hq : q.Prime) (n : ℕ) :
           rw [hl, cs]
           simpa [stepRow,mul_add,mul_left_comm] using ((hm (k+1)).mul_left (n/q+1)).add (hm k)
     · have hl : (n+1)/q = n/q := by simp [Nat.succ_div,hd]
-      refine ⟨(n+1)*a,stepRow (n+1) q w,fun h => (hq.dvd_mul.mp h).elim hd ha,?_,?_⟩
+      refine ⟨(n+1)*a,stepRow (n+1) q w,fun h => (hq.dvd_mul.1 h).elim hd ha,?_,?_⟩
       · intro k
         cases k with
         | zero => simp [stepRow]
@@ -211,7 +211,7 @@ theorem scaledRow (q : ℕ) (hq : q.Prime) (n : ℕ) :
         | zero => simp [stepRow,Nat.ModEq]
         | succ k =>
           rw [hl]
-          have hz : Nat.ModEq q (q*w k) 0 := Nat.modEq_zero_iff_dvd.mpr (dvd_mul_right ..)
+          have hz : Nat.ModEq q (q*w k) 0 := Nat.modEq_zero_iff_dvd.2 (dvd_mul_right ..)
           simpa [stepRow,mul_assoc] using ((hm (k+1)).mul_left (n+1)).add hz
 
 theorem primeDivisor {q n j : ℕ} (hq : q.Prime) (he : c (n+1) j = c (n+1) (j+1)) :
@@ -224,19 +224,19 @@ theorem primeDivisor {q n j : ℕ} (hq : q.Prime) (he : c (n+1) j = c (n+1) (j+1
       _ = _ := by rw [hw]; ring
   have heq := Nat.eq_of_mul_eq_mul_left (pow_pos hq.pos _) he'
   have hd : q ∣ w (j+1) := heq ▸ dvd_mul_right ..
-  exact (hq.dvd_mul.mp (((hm _).dvd_iff (dvd_refl q)).mp hd)).resolve_left ha
+  exact (hq.dvd_mul.1 (((hm _).dvd_iff (dvd_refl q)).1 hd)).resolve_left ha
 
 theorem chainObstruction {q n j : ℕ} (hq : q.Prime) (hb : j+2 < q)
     (lo : j*q ≤ n) (hi : n < (j+2)*q) (he : c (n+1) j = c (n+1) (j+1)) : False := by
-  have hl := (Nat.le_div_iff_mul_le hq.pos).mpr lo
-  have hu := (Nat.div_lt_iff_lt_mul hq.pos).mpr hi
+  have hl := (Nat.le_div_iff_mul_le hq.pos).2 lo
+  have hu := (Nat.div_lt_iff_lt_mul hq.pos).2 hi
   have hd := primeDivisor hq he
   rcases (show n/q = j ∨ n/q = j+1 by omega) with h | h
   · rw [h,diag] at hd; exact hq.not_dvd_one hd
   · rw [h] at hd
     have hmul : q ∣ 2*c (j+1+1) (j+1) := dvd_mul_of_dvd_right hd _
     rw [nearDiag] at hmul
-    rcases hq.dvd_mul.mp hmul with h₁ | h₂
+    rcases hq.dvd_mul.1 hmul with h₁ | h₂
     · have := Nat.le_of_dvd (by omega) h₁; omega
     · have := Nat.le_of_dvd (by omega) h₂; omega
 
@@ -296,66 +296,66 @@ def intervalPrimeSet (x : ℕ) : Finset ℕ := (Ioc x (2*x)).filter Nat.Prime
 def intervalPrimeProd (x : ℕ) : ℕ := ∏ p ∈ intervalPrimeSet x, p
 
 theorem interval_prime_lower (x : ℕ) (hx : 4 ≤ x) :
-    4^x < x*(2*x)^Nat.sqrt (2*x)*4^(2*x/3)*intervalPrimeProd x := by
+    4^x < x*(2*x)^sqrt (2*x)*4^(2*x/3)*intervalPrimeProd x := by
   have hx' : 2 < x := by omega
   have hp₀ : 0 < 2*x := by omega
-  let S := (Finset.range (2*x/3+1)).filter Nat.Prime
+  let S := (range (2*x/3+1)).filter Nat.Prime
   let T := intervalPrimeSet x
   let f := fun p : ℕ => p^x.centralBinom.factorization p
   have sep : Disjoint S T := by
-    rw [Finset.disjoint_left]
+    rw [disjoint_left]
     intro p hp ht
-    have h₁ := (Finset.mem_filter.mp hp).1
-    have h₂ := (Finset.mem_Ioc.mp (Finset.mem_filter.mp ht).1).1
-    rw [Finset.mem_range] at h₁
+    have h₁ := (mem_filter.1 hp).1
+    have h₂ := (mem_Ioc.1 (mem_filter.1 ht).1).1
+    rw [mem_range] at h₁
     omega
   have eqn : x.centralBinom = (∏ p ∈ S, f p)*(∏ p ∈ T, f p) := by
-    rw [← Finset.prod_union sep, ← x.prod_pow_factorization_centralBinom]
+    rw [← prod_union sep, ← x.prod_pow_factorization_centralBinom]
     symm
-    apply Finset.prod_subset
+    apply prod_subset
     · intro p hp
-      simp only [Finset.mem_union, S, T, intervalPrimeSet, Finset.mem_filter,
-        Finset.mem_Ioc, Finset.mem_range] at hp ⊢
+      simp only [mem_union, S, T, intervalPrimeSet, mem_filter,
+        mem_Ioc, mem_range] at hp ⊢
       omega
     · intro p hp h
-      have hr := Finset.mem_range.mp hp
+      have hr := mem_range.1 hp
       by_cases hpr : Nat.Prime p
       · have ha : 2*x/3 < p ∧ p ≤ x := by
-          simp only [Finset.mem_union, S, T, intervalPrimeSet, Finset.mem_filter,
-            Finset.mem_Ioc, Finset.mem_range, hpr, and_true] at h
+          simp only [mem_union, S, T, intervalPrimeSet, mem_filter,
+            mem_Ioc, mem_range, hpr, and_true] at h
           omega
         dsimp [f]
-        rw [Nat.factorization_centralBinom_of_two_mul_self_lt_three_mul hx' ha.2 (by omega),
+        rw [factorization_centralBinom_of_two_mul_self_lt_three_mul hx' ha.2 (by omega),
           pow_zero]
-      · simp [f, Nat.factorization_eq_zero_of_not_prime _ hpr]
-  have small : (∏ p ∈ S, f p) ≤ (2*x)^Nat.sqrt (2*x)*4^(2*x/3) := by
-    rw [← Finset.prod_filter_mul_prod_filter_not S (· ≤ Nat.sqrt (2*x))]
+      · simp [f, factorization_eq_zero_of_not_prime _ hpr]
+  have small : (∏ p ∈ S, f p) ≤ (2*x)^sqrt (2*x)*4^(2*x/3) := by
+    rw [← prod_filter_mul_prod_filter_not S (· ≤ sqrt (2*x))]
     apply mul_le_mul'
-    · refine (Finset.prod_le_prod' fun p _ => (?_ : f p ≤ 2*x)).trans ?_
-      · exact Nat.pow_factorization_choose_le hp₀
-      have hc : (Icc 1 (Nat.sqrt (2*x))).card = Nat.sqrt (2*x) := by simp
-      rw [Finset.prod_const]
-      refine pow_right_mono₀ hp₀ ((Finset.card_le_card fun p hp => ?_).trans hc.le)
-      obtain ⟨hp₁,hp₂⟩ := Finset.mem_filter.mp hp
-      exact Finset.mem_Icc.mpr ⟨(Finset.mem_filter.mp hp₁).2.one_lt.le,hp₂⟩
+    · refine (prod_le_prod' fun p _ => (?_ : f p ≤ 2*x)).trans ?_
+      · exact pow_factorization_choose_le hp₀
+      have hc : (Icc 1 (sqrt (2*x))).card = sqrt (2*x) := by simp
+      rw [prod_const]
+      refine pow_right_mono₀ hp₀ ((card_le_card fun p hp => ?_).trans hc.le)
+      obtain ⟨hp₁,hp₂⟩ := mem_filter.1 hp
+      exact mem_Icc.2 ⟨(mem_filter.1 hp₁).2.one_lt.le,hp₂⟩
     · refine le_trans ?_ (primorial_le_four_pow (2*x/3))
-      refine (Finset.prod_le_prod' fun p hp => (?_ : f p ≤ p)).trans ?_
-      · obtain ⟨hp₁,hp₂⟩ := Finset.mem_filter.mp hp
-        refine (pow_right_mono₀ (Finset.mem_filter.mp hp₁).2.one_lt.le ?_).trans (pow_one p).le
-        exact Nat.factorization_choose_le_one (Nat.sqrt_lt'.mp (not_le.mp hp₂))
-      refine Finset.prod_le_prod_of_subset_of_one_le' (Finset.filter_subset _ _) ?_
-      exact fun p hp _ => (Finset.mem_filter.mp hp).2.one_lt.le
+      refine (prod_le_prod' fun p hp => (?_ : f p ≤ p)).trans ?_
+      · obtain ⟨hp₁,hp₂⟩ := mem_filter.1 hp
+        refine (pow_right_mono₀ (mem_filter.1 hp₁).2.one_lt.le ?_).trans (pow_one p).le
+        exact factorization_choose_le_one (sqrt_lt'.1 (not_le.1 hp₂))
+      refine prod_le_prod_of_subset_of_one_le' (filter_subset _ _) ?_
+      exact fun p hp _ => (mem_filter.1 hp).2.one_lt.le
   have big : (∏ p ∈ T, f p) ≤ intervalPrimeProd x := by
-    apply Finset.prod_le_prod'
+    apply prod_le_prod'
     intro p hp
-    obtain ⟨ph,hprime⟩ := Finset.mem_filter.mp hp
-    have px := (Finset.mem_Ioc.mp ph).1
+    obtain ⟨ph,hprime⟩ := mem_filter.1 hp
+    have px := (mem_Ioc.1 ph).1
     refine (pow_right_mono₀ hprime.one_lt.le ?_).trans (pow_one p).le
-    exact Nat.factorization_choose_le_one (by nlinarith [Nat.zero_le ((p-x-1)^2)])
+    exact factorization_choose_le_one (by nlinarith [Nat.zero_le ((p-x-1)^2)])
   calc
-    4^x < x*x.centralBinom := Nat.four_pow_lt_mul_centralBinom x hx
+    4^x < x*x.centralBinom := four_pow_lt_mul_centralBinom x hx
     _ = x*((∏ p ∈ S, f p)*(∏ p ∈ T, f p)) := by rw [eqn]
-    _ ≤ x*(((2*x)^Nat.sqrt (2*x)*4^(2*x/3))*intervalPrimeProd x) := by gcongr
+    _ ≤ x*(((2*x)^sqrt (2*x)*4^(2*x/3))*intervalPrimeProd x) := by gcongr
     _ = _ := by ring
 
 theorem interval_prime_upper (n j : ℕ) (hj : 1 ≤ j)
@@ -366,41 +366,41 @@ theorem interval_prime_upper (n j : ℕ) (hj : 1 ≤ j)
   let x := n/(2*j)
   let R := Ico j (2*j)
   let v := fun l => c (l+1) (j+1)
-  have hx₁ : x*(2*j) ≤ n := Nat.div_mul_le_self _ _
-  have hx₂ : n < (x+1)*(2*j) := (Nat.div_lt_iff_lt_mul (by omega : 0 < 2*j)).mp (by dsimp [x]; omega)
+  have hx₁ : x*(2*j) ≤ n := div_mul_le_self _ _
+  have hx₂ : n < (x+1)*(2*j) := (Nat.div_lt_iff_lt_mul (by omega : 0 < 2*j)).1 (by dsimp [x]; omega)
   have dvd : intervalPrimeProd x ∣ ∏ l ∈ R, v l := by
-    apply Finset.prod_primes_dvd
+    apply prod_primes_dvd
     · intro q hq
-      exact (Finset.mem_filter.mp hq).2.prime
+      exact (mem_filter.1 hq).2.prime
     · intro q hq
-      obtain ⟨hq',hprime⟩ := Finset.mem_filter.mp hq
-      obtain ⟨hlo,hhi⟩ := Finset.mem_Ioc.mp hq'
-      have hl : j ≤ n/q := (Nat.le_div_iff_mul_le hprime.pos).mpr (by nlinarith [Nat.mul_le_mul_left j hhi])
-      have hu : n/q < 2*j := (Nat.div_lt_iff_lt_mul hprime.pos).mpr (by
+      obtain ⟨hq',hprime⟩ := mem_filter.1 hq
+      obtain ⟨hlo,hhi⟩ := mem_Ioc.1 hq'
+      have hl : j ≤ n/q := (Nat.le_div_iff_mul_le hprime.pos).2 (by nlinarith [Nat.mul_le_mul_left j hhi])
+      have hu : n/q < 2*j := (Nat.div_lt_iff_lt_mul hprime.pos).2 (by
         have h := Nat.mul_le_mul_right (2*j) (show x+1 ≤ q by omega)
         nlinarith)
-      exact (hd q hprime hl).trans (Finset.dvd_prod_of_mem v (Finset.mem_Ico.mpr ⟨hl,hu⟩))
-  have pos : 0 < ∏ l ∈ R, v l := Finset.prod_pos fun l hl =>
-    hpos _ _ (by omega) (by have := (Finset.mem_Ico.mp hl).1; omega)
+      exact (hd q hprime hl).trans (dvd_prod_of_mem v (mem_Ico.2 ⟨hl,hu⟩))
+  have pos : 0 < ∏ l ∈ R, v l := prod_pos fun l hl =>
+    hpos _ _ (by omega) (by have := (mem_Ico.1 hl).1; omega)
   calc
-    intervalPrimeProd x ≤ ∏ l ∈ R, v l := Nat.le_of_dvd pos dvd
+    intervalPrimeProd x ≤ ∏ l ∈ R, v l := le_of_dvd pos dvd
     _ ≤ ∏ _l ∈ R, (2*j)^(2*j) := by
-      apply Finset.prod_le_prod'
+      apply prod_le_prod'
       intro l hl
-      exact (hfac _ _).trans ((Nat.factorial_le (by have := (Finset.mem_Ico.mp hl).2; omega)).trans (Nat.factorial_le_pow _))
+      exact (hfac _ _).trans ((factorial_le (by have := (mem_Ico.1 hl).2; omega)).trans (factorial_le_pow _))
     _ = _ := by
-      rw [Finset.prod_const, ← pow_mul]
+      rw [prod_const, ← pow_mul]
       dsimp [R]
-      rw [Nat.card_Ico, show 2*j-j = j by omega]
+      rw [card_Ico, show 2*j-j = j by omega]
       congr 1
       ring
 
 theorem large_prime_contradiction (x j : ℕ) (hx : 2965 ≤ x)
     (hj : (2*j)^(6*j^2) ≤ 2^x) (hu : intervalPrimeProd x ≤ (2*j)^(2*j^2)) : False := by
-  let s := Nat.sqrt (2*x)
-  have hs : 77 ≤ s := Nat.le_sqrt.mpr (by omega)
-  have hs₁ : s^2 ≤ 2*x := Nat.sqrt_le' _
-  have hs₂ : 2*x ≤ (s+1)^2 := (Nat.lt_succ_sqrt' _).le
+  let s := sqrt (2*x)
+  have hs : 77 ≤ s := le_sqrt.2 (by omega)
+  have hs₁ : s^2 ≤ 2*x := sqrt_le' _
+  have hs₂ : 2*x ≤ (s+1)^2 := (lt_succ_sqrt' _).le
   let a := x*(2*x)^s
   have h₁ : a^6 ≤ 2^(2*x) := calc
     a^6 ≤ ((2*x)^(s+1))^6 := by
@@ -547,120 +547,69 @@ def rowCheck (m : ℕ) : Prop :=
   (m < 2 ∨ ((List.range m).all fun i => decide
     (rowEntry (finiteRowData (m+1)) (i+1) ≠ rowEntry (finiteRowData (m+1)) (i+2))) = true)
 
-theorem rowCheck_0 : rowCheck 0 := by unfold rowCheck; decide +kernel
-theorem rowCheck_1 : rowCheck 1 := by unfold rowCheck; decide +kernel
-theorem rowCheck_2 : rowCheck 2 := by unfold rowCheck; decide +kernel
-theorem rowCheck_3 : rowCheck 3 := by unfold rowCheck; decide +kernel
-theorem rowCheck_4 : rowCheck 4 := by unfold rowCheck; decide +kernel
-theorem rowCheck_5 : rowCheck 5 := by unfold rowCheck; decide +kernel
-theorem rowCheck_6 : rowCheck 6 := by unfold rowCheck; decide +kernel
-theorem rowCheck_7 : rowCheck 7 := by unfold rowCheck; decide +kernel
-theorem rowCheck_8 : rowCheck 8 := by unfold rowCheck; decide +kernel
-theorem rowCheck_9 : rowCheck 9 := by unfold rowCheck; decide +kernel
-theorem rowCheck_10 : rowCheck 10 := by unfold rowCheck; decide +kernel
-theorem rowCheck_11 : rowCheck 11 := by unfold rowCheck; decide +kernel
-theorem rowCheck_12 : rowCheck 12 := by unfold rowCheck; decide +kernel
-theorem rowCheck_13 : rowCheck 13 := by unfold rowCheck; decide +kernel
-theorem rowCheck_14 : rowCheck 14 := by unfold rowCheck; decide +kernel
-theorem rowCheck_15 : rowCheck 15 := by unfold rowCheck; decide +kernel
-theorem rowCheck_16 : rowCheck 16 := by unfold rowCheck; decide +kernel
-theorem rowCheck_17 : rowCheck 17 := by unfold rowCheck; decide +kernel
-theorem rowCheck_18 : rowCheck 18 := by unfold rowCheck; decide +kernel
-theorem rowCheck_19 : rowCheck 19 := by unfold rowCheck; decide +kernel
-theorem rowCheck_20 : rowCheck 20 := by unfold rowCheck; decide +kernel
-theorem rowCheck_21 : rowCheck 21 := by unfold rowCheck; decide +kernel
-theorem rowCheck_22 : rowCheck 22 := by unfold rowCheck; decide +kernel
-theorem rowCheck_23 : rowCheck 23 := by unfold rowCheck; decide +kernel
-theorem rowCheck_24 : rowCheck 24 := by unfold rowCheck; decide +kernel
-theorem rowCheck_25 : rowCheck 25 := by unfold rowCheck; decide +kernel
-theorem rowCheck_26 : rowCheck 26 := by unfold rowCheck; decide +kernel
-theorem rowCheck_27 : rowCheck 27 := by unfold rowCheck; decide +kernel
-theorem rowCheck_28 : rowCheck 28 := by unfold rowCheck; decide +kernel
-theorem rowCheck_29 : rowCheck 29 := by unfold rowCheck; decide +kernel
-theorem rowCheck_30 : rowCheck 30 := by unfold rowCheck; decide +kernel
-theorem rowCheck_31 : rowCheck 31 := by unfold rowCheck; decide +kernel
-theorem rowCheck_32 : rowCheck 32 := by unfold rowCheck; decide +kernel
-theorem rowCheck_33 : rowCheck 33 := by unfold rowCheck; decide +kernel
-theorem rowCheck_34 : rowCheck 34 := by unfold rowCheck; decide +kernel
-theorem rowCheck_35 : rowCheck 35 := by unfold rowCheck; decide +kernel
-theorem rowCheck_36 : rowCheck 36 := by unfold rowCheck; decide +kernel
-theorem rowCheck_37 : rowCheck 37 := by unfold rowCheck; decide +kernel
-theorem rowCheck_38 : rowCheck 38 := by unfold rowCheck; decide +kernel
-theorem rowCheck_39 : rowCheck 39 := by unfold rowCheck; decide +kernel
-theorem rowCheck_40 : rowCheck 40 := by unfold rowCheck; decide +kernel
-theorem rowCheck_41 : rowCheck 41 := by unfold rowCheck; decide +kernel
-theorem rowCheck_42 : rowCheck 42 := by unfold rowCheck; decide +kernel
-theorem rowCheck_43 : rowCheck 43 := by unfold rowCheck; decide +kernel
-theorem rowCheck_44 : rowCheck 44 := by unfold rowCheck; decide +kernel
-theorem rowCheck_45 : rowCheck 45 := by unfold rowCheck; decide +kernel
-theorem rowCheck_46 : rowCheck 46 := by unfold rowCheck; decide +kernel
-theorem rowCheck_47 : rowCheck 47 := by unfold rowCheck; decide +kernel
-theorem rowCheck_48 : rowCheck 48 := by unfold rowCheck; decide +kernel
-theorem rowCheck_49 : rowCheck 49 := by unfold rowCheck; decide +kernel
-theorem rowCheck_50 : rowCheck 50 := by unfold rowCheck; decide +kernel
-theorem rowCheck_51 : rowCheck 51 := by unfold rowCheck; decide +kernel
-theorem rowCheck_52 : rowCheck 52 := by unfold rowCheck; decide +kernel
-theorem rowCheck_53 : rowCheck 53 := by unfold rowCheck; decide +kernel
-theorem rowCheck_54 : rowCheck 54 := by unfold rowCheck; decide +kernel
+theorem ckd1 (ν0 : _) (h : rowCheck ν0 := by unfold rowCheck; decide +kernel) :
+    rowCheck ν0 := h
+
+def rowCheck_0 := ckd1 0
+def rowCheck_1 := ckd1 1
+def rowCheck_2 := ckd1 2
+def rowCheck_3 := ckd1 3
+def rowCheck_4 := ckd1 4
+def rowCheck_5 := ckd1 5
+def rowCheck_6 := ckd1 6
+def rowCheck_7 := ckd1 7
+def rowCheck_8 := ckd1 8
+def rowCheck_9 := ckd1 9
+def rowCheck_10 := ckd1 10
+def rowCheck_11 := ckd1 11
+def rowCheck_12 := ckd1 12
+def rowCheck_13 := ckd1 13
+def rowCheck_14 := ckd1 14
+def rowCheck_15 := ckd1 15
+def rowCheck_16 := ckd1 16
+def rowCheck_17 := ckd1 17
+def rowCheck_18 := ckd1 18
+def rowCheck_19 := ckd1 19
+def rowCheck_20 := ckd1 20
+def rowCheck_21 := ckd1 21
+def rowCheck_22 := ckd1 22
+def rowCheck_23 := ckd1 23
+def rowCheck_24 := ckd1 24
+def rowCheck_25 := ckd1 25
+def rowCheck_26 := ckd1 26
+def rowCheck_27 := ckd1 27
+def rowCheck_28 := ckd1 28
+def rowCheck_29 := ckd1 29
+def rowCheck_30 := ckd1 30
+def rowCheck_31 := ckd1 31
+def rowCheck_32 := ckd1 32
+def rowCheck_33 := ckd1 33
+def rowCheck_34 := ckd1 34
+def rowCheck_35 := ckd1 35
+def rowCheck_36 := ckd1 36
+def rowCheck_37 := ckd1 37
+def rowCheck_38 := ckd1 38
+def rowCheck_39 := ckd1 39
+def rowCheck_40 := ckd1 40
+def rowCheck_41 := ckd1 41
+def rowCheck_42 := ckd1 42
+def rowCheck_43 := ckd1 43
+def rowCheck_44 := ckd1 44
+def rowCheck_45 := ckd1 45
+def rowCheck_46 := ckd1 46
+def rowCheck_47 := ckd1 47
+def rowCheck_48 := ckd1 48
+def rowCheck_49 := ckd1 49
+def rowCheck_50 := ckd1 50
+def rowCheck_51 := ckd1 51
+def rowCheck_52 := ckd1 52
+def rowCheck_53 := ckd1 53
+def rowCheck_54 := ckd1 54
 
 set_option maxHeartbeats 3000000 in
 theorem rowChecked (m : ℕ) (h : m ≤ 54) : rowCheck m := by
   interval_cases m
-  · exact rowCheck_0
-  · exact rowCheck_1
-  · exact rowCheck_2
-  · exact rowCheck_3
-  · exact rowCheck_4
-  · exact rowCheck_5
-  · exact rowCheck_6
-  · exact rowCheck_7
-  · exact rowCheck_8
-  · exact rowCheck_9
-  · exact rowCheck_10
-  · exact rowCheck_11
-  · exact rowCheck_12
-  · exact rowCheck_13
-  · exact rowCheck_14
-  · exact rowCheck_15
-  · exact rowCheck_16
-  · exact rowCheck_17
-  · exact rowCheck_18
-  · exact rowCheck_19
-  · exact rowCheck_20
-  · exact rowCheck_21
-  · exact rowCheck_22
-  · exact rowCheck_23
-  · exact rowCheck_24
-  · exact rowCheck_25
-  · exact rowCheck_26
-  · exact rowCheck_27
-  · exact rowCheck_28
-  · exact rowCheck_29
-  · exact rowCheck_30
-  · exact rowCheck_31
-  · exact rowCheck_32
-  · exact rowCheck_33
-  · exact rowCheck_34
-  · exact rowCheck_35
-  · exact rowCheck_36
-  · exact rowCheck_37
-  · exact rowCheck_38
-  · exact rowCheck_39
-  · exact rowCheck_40
-  · exact rowCheck_41
-  · exact rowCheck_42
-  · exact rowCheck_43
-  · exact rowCheck_44
-  · exact rowCheck_45
-  · exact rowCheck_46
-  · exact rowCheck_47
-  · exact rowCheck_48
-  · exact rowCheck_49
-  · exact rowCheck_50
-  · exact rowCheck_51
-  · exact rowCheck_52
-  · exact rowCheck_53
-  · exact rowCheck_54
+  exacts [rowCheck_0, rowCheck_1, rowCheck_2, rowCheck_3, rowCheck_4, rowCheck_5, rowCheck_6, rowCheck_7, rowCheck_8, rowCheck_9, rowCheck_10, rowCheck_11, rowCheck_12, rowCheck_13, rowCheck_14, rowCheck_15, rowCheck_16, rowCheck_17, rowCheck_18, rowCheck_19, rowCheck_20, rowCheck_21, rowCheck_22, rowCheck_23, rowCheck_24, rowCheck_25, rowCheck_26, rowCheck_27, rowCheck_28, rowCheck_29, rowCheck_30, rowCheck_31, rowCheck_32, rowCheck_33, rowCheck_34, rowCheck_35, rowCheck_36, rowCheck_37, rowCheck_38, rowCheck_39, rowCheck_40, rowCheck_41, rowCheck_42, rowCheck_43, rowCheck_44, rowCheck_45, rowCheck_46, rowCheck_47, rowCheck_48, rowCheck_49, rowCheck_50, rowCheck_51, rowCheck_52, rowCheck_53, rowCheck_54]
 
 theorem rowDataCorrect (m : ℕ) (hm : m ≤ 55) : finiteRow m = finiteRowData m := by
   induction m with
@@ -678,7 +627,7 @@ theorem small_adjacent
     c (n+1) j ≠ c (n+1) (j+1) := by
   obtain ⟨i,rfl⟩ := Nat.exists_eq_succ_of_ne_zero (show j ≠ 0 by omega)
   have h := (rowChecked n hn').2.resolve_left (by omega)
-  have hi := List.all_eq_true.mp h i (List.mem_range.mpr (by omega))
+  have hi := List.all_eq_true.1 h i (List.mem_range.2 (by omega))
   rw [finiteRow_eq hz hc hr,finiteRow_eq hz hc hr,rowDataCorrect _ (by omega)]
   exact of_decide_eq_true hi
 
@@ -730,49 +679,32 @@ def chainValid (j : ℕ) : Prop :=
   2965 ≤ d.cover ∧ (2*j)^(6*j^2) ≤ 2^d.cover ∧
   chainCheck j (2*j*d.cover) d.lower d.primes = true
 
-theorem check_chain_2 : chainValid 2 := by
-  simp only [chainValid, gapChain, chainCheck, Bool.and_eq_true, decide_eq_true_eq]
-  norm_num; decide +kernel
+theorem ckm1 (ν0 : _) (h : chainValid ν0 := by
+    simp only [chainValid, gapChain, chainCheck, Bool.and_eq_true, decide_eq_true_eq]
+    norm_num; decide +kernel) :
+    chainValid ν0 := h
 
-theorem check_chain_3 : chainValid 3 := by
-  simp only [chainValid, gapChain, chainCheck, Bool.and_eq_true, decide_eq_true_eq]
-  norm_num; decide +kernel
+def check_chain_2 := ckm1 2
 
-theorem check_chain_4 : chainValid 4 := by
-  simp only [chainValid, gapChain, chainCheck, Bool.and_eq_true, decide_eq_true_eq]
-  norm_num; decide +kernel
+def check_chain_3 := ckm1 3
 
-theorem check_chain_5 : chainValid 5 := by
-  simp only [chainValid, gapChain, chainCheck, Bool.and_eq_true, decide_eq_true_eq]
-  norm_num; decide +kernel
+def check_chain_4 := ckm1 4
 
-theorem check_chain_6 : chainValid 6 := by
-  simp only [chainValid, gapChain, chainCheck, Bool.and_eq_true, decide_eq_true_eq]
-  norm_num; decide +kernel
+def check_chain_5 := ckm1 5
 
-theorem check_chain_7 : chainValid 7 := by
-  simp only [chainValid, gapChain, chainCheck, Bool.and_eq_true, decide_eq_true_eq]
-  norm_num; decide +kernel
+def check_chain_6 := ckm1 6
 
-theorem check_chain_8 : chainValid 8 := by
-  simp only [chainValid, gapChain, chainCheck, Bool.and_eq_true, decide_eq_true_eq]
-  norm_num; decide +kernel
+def check_chain_7 := ckm1 7
 
-theorem check_chain_9 : chainValid 9 := by
-  simp only [chainValid, gapChain, chainCheck, Bool.and_eq_true, decide_eq_true_eq]
-  norm_num; decide +kernel
+def check_chain_8 := ckm1 8
 
-theorem check_chain_10 : chainValid 10 := by
-  simp only [chainValid, gapChain, chainCheck, Bool.and_eq_true, decide_eq_true_eq]
-  norm_num; decide +kernel
+def check_chain_9 := ckm1 9
 
-theorem check_chain_11 : chainValid 11 := by
-  simp only [chainValid, gapChain, chainCheck, Bool.and_eq_true, decide_eq_true_eq]
-  norm_num; decide +kernel
+def check_chain_10 := ckm1 10
 
-theorem check_chain_12 : chainValid 12 := by
-  simp only [chainValid, gapChain, chainCheck, Bool.and_eq_true, decide_eq_true_eq]
-  norm_num; decide +kernel
+def check_chain_11 := ckm1 11
+
+def check_chain_12 := ckm1 12
 
 theorem chain_values : ∀ i : Fin 11,
     let j := i.val+2
@@ -785,17 +717,7 @@ theorem chain_values : ∀ i : Fin 11,
   rcases i with ⟨i,hi⟩
   change chainValid (i+2)
   interval_cases i
-  · exact check_chain_2
-  · exact check_chain_3
-  · exact check_chain_4
-  · exact check_chain_5
-  · exact check_chain_6
-  · exact check_chain_7
-  · exact check_chain_8
-  · exact check_chain_9
-  · exact check_chain_10
-  · exact check_chain_11
-  · exact check_chain_12
+  exacts [check_chain_2, check_chain_3, check_chain_4, check_chain_5, check_chain_6, check_chain_7, check_chain_8, check_chain_9, check_chain_10, check_chain_11, check_chain_12]
 
 theorem finite_index_bounds {n j : ℕ} (hj : 2 ≤ j) (hj' : j ≤ 12) (hn : 55 ≤ n)
     (hl : 27^(j-1) ≤ 10^(j-1)*n)
@@ -812,7 +734,7 @@ theorem finite_index_bounds {n j : ℕ} (hj : 2 ≤ j) (hj' : j ≤ 12) (hn : 55
       have hmul := Nat.mul_le_mul_left (10^(j-1)) (show n ≤ (gapChain j).lower-1 by omega)
       omega
   by_cases hbig : 2*j*(gapChain j).cover ≤ n
-  · have hx : (gapChain j).cover ≤ n/(2*j) := (Nat.le_div_iff_mul_le (by omega)).mpr (by simpa [mul_comm] using hbig)
+  · have hx : (gapChain j).cover ≤ n/(2*j) := (Nat.le_div_iff_mul_le (by omega)).2 (by simpa [mul_comm] using hbig)
     exact ⟨hcover.trans hx, hpow.trans (Nat.pow_le_pow_right (by decide) hx)⟩
   · obtain ⟨p,hp,hb,h₁,h₂⟩ := chainCheck_pick _ _ _ _ _ hch hlower (by omega)
     exact (obs p hp hb h₁ h₂).elim
@@ -834,7 +756,7 @@ theorem strictLeft {m i k : ℕ} (hm : 3 ≤ m) (hk : k < i)
   have ht := tp m k t (by omega)
   rw [he] at ht
   have hh := ht.trans (Nat.mul_le_mul_left (c m (k+1)) (hmax t))
-  have hk' := (mul_le_mul_iff_left₀ hp).mp hh
+  have hk' := (mul_le_mul_iff_left₀ hp).1 hh
   have he' := le_antisymm (hmax (k+1)) hk'
   have h0 : 1 ≤ k := by
     by_contra! h
@@ -882,19 +804,19 @@ theorem reduceToAdjacent
         exact hne k j (by omega) h₁ (by omega)
   by_cases ha : A.Nonempty
   · have hmem := Nat.sInf_mem ha
-    have hbmem := (hab _).mp hmem
+    have hbmem := (hab _).1 hmem
     have low := Nat.sInf_le hbmem
     have hmin := Nat.sInf_mem (show B.Nonempty from ⟨_,hbmem⟩)
     obtain ⟨t,ht⟩ := Nat.exists_eq_succ_of_ne_zero (show sInf B ≠ 0 from fun e => h0 (e ▸ hmin))
-    have hback := (hab t).mpr (by simpa only [ht] using hmin)
+    have hback := (hab t).2 (by simpa only [ht] using hmin)
     have := Nat.sInf_le hback
     omega
   · have hb : ¬ B.Nonempty := by
       rintro ⟨m,hm⟩
       cases m with
       | zero => exact h0 hm
-      | succ m => exact ha ⟨m,(hab m).mpr hm⟩
-    rw [Set.not_nonempty_iff_eq_empty.mp ha,Set.not_nonempty_iff_eq_empty.mp hb]
+      | succ m => exact ha ⟨m,(hab m).2 hm⟩
+    rw [Set.not_nonempty_iff_eq_empty.1 ha,Set.not_nonempty_iff_eq_empty.1 hb]
     simp
 
 end A341803
@@ -915,9 +837,9 @@ theorem adjacent (n j : ℕ) (hn : 2 ≤ n) (hj : 1 ≤ j) (hjn : j ≤ n) :
   have hh : 2965 ≤ x ∧ (2*j)^(6*j^2) ≤ 2^x := by
     by_cases h₁₃ : 13 ≤ j
     · obtain ⟨hp,hq,hr⟩ := large_index_bounds j h₁₃
-      have hle := (mul_le_mul_iff_right₀ (by positivity : 0 < (10:ℕ)^(j-1))).mp (hq.trans hl)
+      have hle := (mul_le_mul_iff_right₀ (by positivity : 0 < (10:ℕ)^(j-1))).1 (hq.trans hl)
       have hx : j^2*(j+16) ≤ x := by
-        apply (Nat.le_div_iff_mul_le (by positivity)).mpr
+        apply (Nat.le_div_iff_mul_le (by positivity)).2
         calc
           j^2*(j+16)*(2*j) = 2*j^3*(j+16) := by ring
           _ ≤ n := hle

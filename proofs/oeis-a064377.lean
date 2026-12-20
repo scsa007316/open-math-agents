@@ -1,5 +1,9 @@
 import OMAStatements.S_oeis_a064377
 import Mathlib
+open List (mem_toFinset)
+open Nat (le_of_dvd)
+open Finset (mem_inter prod_const prod_le_prod' prod_mul_distrib prod_pos prod_pow)
+open ArithmeticFunction (sigma_apply)
 
 namespace OMA.DivisorFourthTrial
 
@@ -57,11 +61,11 @@ private theorem factors_sound (fuel n : ℕ) (positive : 0 < n)
     · let p := firstPrime n
       have ⟨prime, div⟩ := firstPrime_sound n (by omega) upper
       have ppositive : 0 < p := prime.pos
-      have lower : p ≤ n := Nat.le_of_dvd positive div
+      have lower : p ≤ n := le_of_dvd positive div
       have posQuot : 0 < n/p := Nat.div_pos lower ppositive
       have upperQuot : n/p < 5163 := (Nat.div_le_self _ _).trans_lt upper
       have power : n/p < 2^fuel := by
-        apply (Nat.div_lt_iff_lt_mul ppositive).mpr
+        apply (Nat.div_lt_iff_lt_mul ppositive).2
         rw [pow_succ] at enough
         exact enough.trans_le (Nat.mul_le_mul_left _ prime.two_le)
       have ⟨product, primes⟩ := ih (n/p) posQuot upperQuot power
@@ -71,7 +75,7 @@ private theorem factors_sound (fuel n : ℕ) (positive : 0 < n)
       refine ⟨?_,?_⟩
       · rw [List.prod_cons,product,Nat.mul_comm p, Nat.div_mul_cancel div]
       · intro q mem
-        rcases List.mem_cons.mp mem with rfl | mem
+        rcases List.mem_cons.1 mem with rfl | mem
         · exact prime
         · exact primes q mem
 
@@ -94,14 +98,14 @@ theorem phi_eq (n : ℕ) (positive : 0 < n) (upper : n < 5163) : phi n = n.totie
   rw [support]
   change (n * ∏ p ∈ n.primeFactors, (p-1)) / (∏ p ∈ n.primeFactors, p) = n.totient
   have nonzero : 0 < ∏ p ∈ n.primeFactors, p :=
-    Finset.prod_pos (fun p hp => (Nat.prime_of_mem_primeFactors hp).pos)
+    prod_pos (fun p hp => (Nat.prime_of_mem_primeFactors hp).pos)
   rw [← Nat.totient_mul_prod_primeFactors n, Nat.mul_div_cancel _ nonzero]
 
 theorem sigmaFour_eq (n : ℕ) (positive : 0 < n) (upper : n < 5163) :
     sigmaFour n = ∑ d ∈ n.divisors, d^4 := by
   have perm := factors_perm n positive upper
   have support := List.toFinset_eq_of_perm _ _ perm
-  rw [← ArithmeticFunction.sigma_apply,
+  rw [← sigma_apply,
     ArithmeticFunction.sigma_eq_prod_primeFactors_sum_range_factorization_pow_mul (by omega : n ≠ 0)]
   dsimp only [sigmaFour]
   rw [support]
@@ -134,22 +138,22 @@ private theorem ratio_of_admissible (n bound a b : ℕ) (positive : 0 < n)
   let k := v.card
   have included : u ⊆ s := Finset.inter_subset_left
   have large (p : ℕ) (member : p ∈ v) : 11 ≤ p := by
-    have hm := Finset.mem_sdiff.mp member
+    have hm := Finset.mem_sdiff.1 member
     exact prime_large p (Nat.prime_of_mem_primeFactors hm.1)
-      (fun smallMember => hm.2 (Finset.mem_inter.mpr ⟨hm.1,smallMember⟩))
+      (fun smallMember => hm.2 (mem_inter.2 ⟨hm.1,smallMember⟩))
   have split (f : ℕ → ℕ) : (∏ p ∈ u, f p)*(∏ p ∈ v, f p) = ∏ p ∈ s, f p := by
     rw [mul_comm]
     exact Finset.prod_sdiff included
-  have product_le : (∏ p ∈ s, p) ≤ n := Nat.le_of_dvd positive (Nat.prod_primeFactors_dvd n)
+  have product_le : (∏ p ∈ s, p) ≤ n := le_of_dvd positive (Nat.prod_primeFactors_dvd n)
   have big_le : 11^k ≤ ∏ p ∈ v, p := by
     calc
-      11^k = (∏ _p ∈ v, (11:ℕ)) := (Finset.prod_const _).symm
-      _ ≤ ∏ p ∈ v, p := Finset.prod_le_prod' large
+      11^k = (∏ _p ∈ v, (11:ℕ)) := (prod_const _).symm
+      _ ≤ ∏ p ∈ v, p := prod_le_prod' large
   have lower : (∏ p ∈ u, p)*11^k ≤ n := by
     rw [← split (fun p => p)] at product_le
     exact (Nat.mul_le_mul_left _ big_le).trans product_le
   have positiveSmall : 0 < ∏ p ∈ u, p :=
-    Finset.prod_pos (fun p hp => (Nat.prime_of_mem_primeFactors (included hp)).pos)
+    prod_pos (fun p hp => (Nat.prime_of_mem_primeFactors (included hp)).pos)
   have short : k < 5 := by
     by_contra! long
     have pow : (11:ℕ)^5 ≤ 11^k := Nat.pow_le_pow_right (by decide) long
@@ -160,14 +164,14 @@ private theorem ratio_of_admissible (n bound a b : ℕ) (positive : 0 < n)
         _ ≤ n := lower
     omega
   have pair := checked ⟨k,short⟩ u
-    (Finset.mem_powerset.mpr Finset.inter_subset_right) (lower.trans_lt below)
+    (Finset.mem_powerset.2 Finset.inter_subset_right) (lower.trans_lt below)
   have largeRatio : 10^k*(∏ p ∈ v, p) ≤ 11^k*(∏ p ∈ v, (p-1)) := by
     calc
       10^k*(∏ p ∈ v, p) = ∏ p ∈ v, 10*p := by
-        rw [Finset.prod_mul_distrib,Finset.prod_const]
-      _ ≤ ∏ p ∈ v, 11*(p-1) := Finset.prod_le_prod' (fun p hp => by have := large p hp; omega)
+        rw [prod_mul_distrib,prod_const]
+      _ ≤ ∏ p ∈ v, 11*(p-1) := prod_le_prod' (fun p hp => by have := large p hp; omega)
       _ = 11^k*(∏ p ∈ v, (p-1)) := by
-        rw [Finset.prod_mul_distrib,Finset.prod_const]
+        rw [prod_mul_distrib,prod_const]
   have products : a*(∏ p ∈ s, p) ≤ b*(∏ p ∈ s, (p-1)) := by
     refine Nat.le_of_mul_le_mul_left ?_ (by positivity : 0 < 11^k)
     rw [← split (fun p => p), ← split (fun p => p-1)]
@@ -181,7 +185,7 @@ private theorem ratio_of_admissible (n bound a b : ℕ) (positive : 0 < n)
   have euler : n.totient*(∏ p ∈ s, p) = n*(∏ p ∈ s, (p-1)) :=
     Nat.totient_mul_prod_primeFactors n
   have scale : 0 < ∏ p ∈ s, p :=
-    Finset.prod_pos (fun p hp => (Nat.prime_of_mem_primeFactors hp).pos)
+    prod_pos (fun p hp => (Nat.prime_of_mem_primeFactors hp).pos)
   apply Nat.le_of_mul_le_mul_right ?_ scale
   calc
     (a*n)*(∏ p ∈ s, p) = n*(a*(∏ p ∈ s, p)) := by ring
@@ -252,8 +256,8 @@ private theorem reciprocal_divisors (n : ℕ) (positive : 0 < n) :
     intro d hd
     have divides := Nat.dvd_of_mem_divisors hd
     have lo := Nat.pos_of_dvd_of_pos divides positive
-    have hi := Nat.le_of_dvd positive divides
-    refine Finset.mem_map.mpr ⟨d-1, Finset.mem_range.mpr (by omega), ?_⟩
+    have hi := le_of_dvd positive divides
+    refine Finset.mem_map.2 ⟨d-1, Finset.mem_range.2 (by omega), ?_⟩
     change d-1+1 = d
     omega
   have comparison : (∑ d ∈ n.divisors, (1:ℚ)/(d:ℚ)^4) ≤
@@ -287,7 +291,7 @@ theorem sigmaFour_le_two (n : ℕ) (positive : 0 < n) :
         have qposR : (0:ℚ) < (q:ℚ) := by exact_mod_cast qpos
         have mul : ((n/q : ℕ):ℚ)*(q:ℚ) = (n:ℚ) := by
           exact_mod_cast Nat.div_mul_cancel divides
-        rw [(eq_div_iff (ne_of_gt qposR)).mpr mul, div_pow]
+        rw [(eq_div_iff (ne_of_gt qposR)).2 mul, div_pow]
         ring
       _ ≤ (n:ℚ)^4 * 2 :=
         mul_le_mul_of_nonneg_left (reciprocal_divisors n positive) (by positivity)
@@ -325,7 +329,7 @@ private theorem encode_iff (xs : List ℕ) (n : ℕ) :
 
 private theorem digits_iff (n : ℕ) : digits.testBit n = true ↔ n ∈ listed := by
   rw [digits_exact, encode_iff, ← entries_exact]
-  exact List.mem_toFinset.symm
+  exact mem_toFinset.symm
 
 private def evaluated (n : ℕ) : Bool :=
   let f := (phi n)^5
@@ -335,116 +339,81 @@ private theorem evaluated_iff (n : ℕ) (pos : 0 < n) (small : n < 5163) :
     evaluated n = true ↔ n.totient^5 < ∑ d ∈ n.divisors, d^4 := by
   by_cases clipped : 2*n^4 ≤ n.totient^5
   · have high := (OMA.DivisorFourthPowers.sigmaFour_le_two n pos).trans clipped
-    simp [evaluated,phi_eq n pos small,clipped,not_lt.mpr high]
+    simp [evaluated,phi_eq n pos small,clipped,not_lt.2 high]
   · simp [evaluated,phi_eq n pos small,clipped,sigmaFour_eq n pos small]
 
 private theorem at_window (start size n : ℕ)
     (checked : ∀ i : Fin size, evaluated (start+i.val) = digits.testBit (start+i.val))
-    (lo : start ≤ n) (hi : n < start+size) :
+ (hi : n < start+size) (lo : start ≤ n := by omega) :
     evaluated n = digits.testBit n := by
   have row := checked ⟨n-start,by omega⟩
   change evaluated (start+(n-start)) = digits.testBit (start+(n-start)) at row
   rwa [show start+(n-start)=n by omega] at row
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 0 in
-private def gate0 : PLift (∀ j : Fin 512,
-    evaluated (1+j.val) = digits.testBit (1+j.val)) :=
-  ⟨by decide +kernel⟩
+private def ckp1 (ν0 : _) (ν1 : _) (ν2 : _) (h : ∀ j : Fin ν0, evaluated (ν1+j.val) = digits.testBit (ν2+j.val) := by decide +kernel) :
+    PLift (∀ j : Fin ν0, evaluated (ν1+j.val) = digits.testBit (ν2+j.val)) := ⟨h⟩
 
 set_option maxRecDepth 20000 in
+section
 set_option maxHeartbeats 0 in
-private def gate1 : PLift (∀ j : Fin 512,
-    evaluated (513+j.val) = digits.testBit (513+j.val)) :=
-  ⟨by decide +kernel⟩
+section
+private def gate0 := ckp1 512 1 1
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 0 in
-private def gate2 : PLift (∀ j : Fin 512,
-    evaluated (1025+j.val) = digits.testBit (1025+j.val)) :=
-  ⟨by decide +kernel⟩
+private def gate1 := ckp1 512 513 513
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 0 in
-private def gate3 : PLift (∀ j : Fin 512,
-    evaluated (1537+j.val) = digits.testBit (1537+j.val)) :=
-  ⟨by decide +kernel⟩
+private def gate2 := ckp1 512 1025 1025
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 0 in
-private def gate4 : PLift (∀ j : Fin 512,
-    evaluated (2049+j.val) = digits.testBit (2049+j.val)) :=
-  ⟨by decide +kernel⟩
+private def gate3 := ckp1 512 1537 1537
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 0 in
-private def gate5 : PLift (∀ j : Fin 512,
-    evaluated (2561+j.val) = digits.testBit (2561+j.val)) :=
-  ⟨by decide +kernel⟩
+private def gate4 := ckp1 512 2049 2049
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 0 in
-private def gate6 : PLift (∀ j : Fin 512,
-    evaluated (3073+j.val) = digits.testBit (3073+j.val)) :=
-  ⟨by decide +kernel⟩
+private def gate5 := ckp1 512 2561 2561
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 0 in
-private def gate7 : PLift (∀ j : Fin 512,
-    evaluated (3585+j.val) = digits.testBit (3585+j.val)) :=
-  ⟨by decide +kernel⟩
+private def gate6 := ckp1 512 3073 3073
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 0 in
-private def gate8 : PLift (∀ j : Fin 512,
-    evaluated (4097+j.val) = digits.testBit (4097+j.val)) :=
-  ⟨by decide +kernel⟩
+private def gate7 := ckp1 512 3585 3585
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 0 in
-private def gate9 : PLift (∀ j : Fin 512,
-    evaluated (4609+j.val) = digits.testBit (4609+j.val)) :=
-  ⟨by decide +kernel⟩
+private def gate8 := ckp1 512 4097 4097
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 0 in
-private def gate10 : PLift (∀ j : Fin 42,
-    evaluated (5121+j.val) = digits.testBit (5121+j.val)) :=
-  ⟨by decide +kernel⟩
+private def gate9 := ckp1 512 4609 4609
+
+private def gate10 := ckp1 42 5121 5121
+end
+end
 
 private theorem checked_low (n : ℕ) (positive : 0 < n) (upper : n < 5163) :
     evaluated n = digits.testBit n := by
   by_cases h0 : n < 513
-  · exact at_window 1 512 n gate0.down (by omega) h0
+  · exact at_window 1 512 n gate0.down h0
   by_cases h1 : n < 1025
-  · exact at_window 513 512 n gate1.down (by omega) h1
+  · exact at_window 513 512 n gate1.down h1
   by_cases h2 : n < 1537
-  · exact at_window 1025 512 n gate2.down (by omega) h2
+  · exact at_window 1025 512 n gate2.down h2
   by_cases h3 : n < 2049
-  · exact at_window 1537 512 n gate3.down (by omega) h3
+  · exact at_window 1537 512 n gate3.down h3
   by_cases h4 : n < 2561
-  · exact at_window 2049 512 n gate4.down (by omega) h4
+  · exact at_window 2049 512 n gate4.down h4
   by_cases h5 : n < 3073
-  · exact at_window 2561 512 n gate5.down (by omega) h5
+  · exact at_window 2561 512 n gate5.down h5
   by_cases h6 : n < 3585
-  · exact at_window 3073 512 n gate6.down (by omega) h6
+  · exact at_window 3073 512 n gate6.down h6
   by_cases h7 : n < 4097
-  · exact at_window 3585 512 n gate7.down (by omega) h7
+  · exact at_window 3585 512 n gate7.down h7
   by_cases h8 : n < 4609
-  · exact at_window 4097 512 n gate8.down (by omega) h8
+  · exact at_window 4097 512 n gate8.down h8
   by_cases h9 : n < 5121
-  · exact at_window 4609 512 n gate9.down (by omega) h9
-  exact at_window 5121 42 n gate10.down (by omega) upper
+  · exact at_window 4609 512 n gate9.down h9
+  exact at_window 5121 42 n gate10.down upper
 
 theorem bounded (n : ℕ) (upper : n < 81920) (positive : 0 < n) :
     (n.totient^5 < ∑ d ∈ n.divisors, d^4) ↔ n ∈ listed := by
   by_cases small : n < 5163
   · rw [← evaluated_iff n positive small, checked_low n positive small, digits_iff]
   · have dominates := OMA.DivisorFourthRange.upper_exclusion n (by omega) upper
-    have impossible := not_lt.mpr ((OMA.DivisorFourthPowers.sigmaFour_le_two n positive).trans dominates)
+    have impossible := not_lt.2 ((OMA.DivisorFourthPowers.sigmaFour_le_two n positive).trans dominates)
     have absent : n ∉ listed := by
       intro member
-      have below := entries_small n (List.mem_toFinset.mp (entries_exact.symm ▸ member))
+      have below := entries_small n (mem_toFinset.1 (entries_exact.symm ▸ member))
       omega
     simp [impossible,absent]
 
@@ -498,7 +467,7 @@ private theorem prod_allowance (s : Finset ℕ) : ∏ p ∈ s, allowance p ≤ 2
       symm
       apply Finset.prod_subset Finset.inter_subset_left
       intro p hp missing
-      have h : p ∉ exceptional := fun hin => missing (Finset.mem_inter.mpr ⟨hp,hin⟩)
+      have h : p ∉ exceptional := fun hin => missing (mem_inter.2 ⟨hp,hin⟩)
       have separate : p ≠ 2 ∧ p ≠ 3 ∧ p ≠ 5 := by
         simpa [exceptional] using h
       simp [allowance, separate.1, separate.2.1, separate.2.2]
@@ -514,14 +483,14 @@ theorem totient_bound (n : ℕ) (hn : n ≠ 0) : n^9 ≤ 20480*n.totient^10 := b
   have totient : (∏ p ∈ s, p ^ (n.factorization p-1)*(p-1)) = n.totient :=
     (Nat.totient_eq_prod_factorization hn).symm
   calc
-    n^9 = ∏ p ∈ s, (p^n.factorization p)^9 := by rw [Finset.prod_pow, number]
+    n^9 = ∏ p ∈ s, (p^n.factorization p)^9 := by rw [prod_pow, number]
     _ ≤ ∏ p ∈ s, allowance p * (p^(n.factorization p-1)*(p-1))^10 := by
-      apply Finset.prod_le_prod'
+      apply prod_le_prod'
       intro p hp
       exact prime_power_bound p _ (Nat.prime_of_mem_primeFactors hp)
-        (Nat.pos_of_ne_zero (Finsupp.mem_support_iff.mp hp))
+        (Nat.pos_of_ne_zero (Finsupp.mem_support_iff.1 hp))
     _ = (∏ p ∈ s, allowance p) * n.totient^10 := by
-      rw [Finset.prod_mul_distrib, Finset.prod_pow, totient]
+      rw [prod_mul_distrib, prod_pow, totient]
     _ ≤ 20480 * n.totient^10 := Nat.mul_le_mul_right _ (prod_allowance s)
 
 theorem finite_bound (n : ℕ) (hn : n ≠ 0) (h : n.totient^5 < 2*n^4) : n < 81920 := by
@@ -547,7 +516,7 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a064377.main := by
         (h.trans_le (OMA.DivisorFourthPowers.sigmaFour_le_two n positive)))
     have not_mem : n ∉ listed := by
       intro member
-      have below := OMA.DivisorFourthFinite.entries_small n (List.mem_toFinset.mp
+      have below := OMA.DivisorFourthFinite.entries_small n (mem_toFinset.1
         (OMA.DivisorFourthFinite.entries_exact.symm ▸ member))
       omega
     exact iff_of_false not_lt not_mem

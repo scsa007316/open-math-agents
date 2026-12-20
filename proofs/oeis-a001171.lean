@@ -1,10 +1,12 @@
 import OMAStatements.S_oeis_a001171
+open Fintype (sum_prod_type)
+open Fin (snoc)
+open Nat (card_congr cast_add cast_mul cast_one cast_pow cast_sub cast_sum cast_zero mod_lt)
 
 /-!
 # The A001171 recurrence by weighted loop equations
 
 Source: https://oeis.org/A001171
-Credit: @damred
 
 This is a direct proof. It needs neither a real/complex moment
 comparison nor a closed formula for the individual terms.
@@ -33,7 +35,6 @@ auxiliary moment. Its index n is four less than the OEIS index.
 
 
 -- uses note #1003342
--- Source: @Hypocrita000, Left to Solve desk, oeis-a001171 (2026-12-02).
 namespace A001171Partial
 
 theorem componentCard_eq_one {V : Type*} [Nonempty V] (G : SimpleGraph V) :
@@ -41,7 +42,7 @@ theorem componentCard_eq_one {V : Type*} [Nonempty V] (G : SimpleGraph V) :
   rw [Nat.card_eq_one_iff_unique, SimpleGraph.connected_iff]
   constructor
   · rintro ⟨h, _⟩
-    exact ⟨fun u v => SimpleGraph.ConnectedComponent.eq.mp (h.elim
+    exact ⟨fun u v => SimpleGraph.ConnectedComponent.eq.1 (h.elim
       (G.connectedComponentMk u) (G.connectedComponentMk v)), inferInstance⟩
   · rintro ⟨h, _⟩
     exact ⟨h.subsingleton_connectedComponent, inferInstance⟩
@@ -87,7 +88,7 @@ lemma ibp (i : ι) (p : MvPolynomial ι ℚ) : E (X i * p) = E (pderiv i p) := b
         ∏ j ∈ univ.erase i, moment ((d - Finsupp.single i 1 : ι →₀ ℕ) j) := by
       apply prod_congr rfl
       intro j hj
-      simp [(mem_erase.mp hj).1.symm]
+      simp [(mem_erase.1 hj).1.symm]
     rw [h]
     simp only [Finsupp.add_apply, Finsupp.single_eq_same, Finsupp.tsub_apply]
     have hm : moment (1 + d i) = (d i : ℚ) * moment (d i - 1) := by
@@ -193,11 +194,11 @@ lemma wick {α : Type} [Fintype α] (v : α → ι) :
           uniq := fun m => Subtype.ext (funext fun t => isEmptyElim t) }
       simp [E_one]
     let i : α := Classical.choice hne
-    rw [← Finset.mul_prod_erase _ _ (mem_univ i), ibp, pd_prod, map_sum,
-      Nat.card_congr (pairEquiv v i), Nat.card_sigma, Nat.cast_sum]
+    rw [← mul_prod_erase _ _ (mem_univ i), ibp, pd_prod, map_sum,
+      card_congr (pairEquiv v i), Nat.card_sigma, cast_sum]
     let s := (univ.erase i).filter (fun j => v j = v i)
     have hs (j : α) : j ∈ s ↔ j ≠ i ∧ v j = v i := by simp [s]
-    rw [← Finset.sum_subtype s hs (fun j =>
+    rw [← sum_subtype s hs (fun j =>
         (Nat.card (Paired (fun t : Others i j => v t.val)) : ℚ))]
     rw [show s = (univ.erase i).filter (fun j => v j = v i) from rfl, sum_filter]
     apply sum_congr rfl
@@ -209,9 +210,9 @@ lemma wick {α : Type} [Fintype α] (v : α → ι) :
       have he (t : α) : t ∈ (univ.erase i).erase j ↔ t ≠ i ∧ t ≠ j := by
         simp [and_comm]
       rw [if_pos hji, ← ih _ ht (fun t : Others i j => v t.val) rfl,
-        Finset.prod_subtype (F:=inferInstanceAs (Fintype (Others i j))) _ he (fun t => X (R:=ℚ) (v t))]
+        prod_subtype (F:=inferInstanceAs (Fintype (Others i j))) _ he (fun t => X (R:=ℚ) (v t))]
       simp [hji]
-    · simp [hji,MvPolynomial.pderiv_X_of_ne hji]
+    · simp [hji,pderiv_X_of_ne hji]
 
 end Sequential
 end
@@ -234,7 +235,7 @@ abbrev Mono (M : Matching n) (r : Slots n → Fin n) (m : ℕ) :=
   {f : Fin n → Fin m // ∀ t, f (r (M.val t)) = f (r t)}
 
 def monoGraph (M : Matching n) (r : Slots n → Fin n) :=
-  SimpleGraph.fromRel (fun u v => ∃ t, r t = u ∧ r (M.val t) = v)
+  fromRel (fun u v => ∃ t, r t = u ∧ r (M.val t) = v)
 
 lemma mono_adj (M : Matching n) (r : Slots n → Fin n) (f : Mono M r m)
     {u v : Fin n} (h : (monoGraph M r).Adj u v) : f.val u = f.val v := by
@@ -288,17 +289,17 @@ def pairPoly (n : ℕ) : Polynomial ℚ :=
 
 lemma stratified (m n : ℕ) : (pairPoly n).eval (m : ℚ) =
     ∑ g : Fin n → Fin m, ∑ f : Fin n → Fin m, (Nat.card (Paired (color f g)) : ℚ) := by
-  have h := Nat.card_congr (flipEquiv m n)
+  have h := card_congr (flipEquiv m n)
   simp only [Nat.card_sigma, Nat.card_prod] at h
   simp only [pairPoly,Polynomial.eval_finsetSum,Polynomial.eval_pow,Polynomial.eval_X]
-  simp_rw [← Nat.cast_sum]
-  rw [h,Nat.cast_sum]
+  simp_rw [← cast_sum]
+  rw [h,cast_sum]
   apply sum_congr rfl
   intro M _
-  rw [Nat.card_congr (monoEquiv M (rowOf n) m), Nat.card_congr (monoEquiv M (colOf n) m),
+  rw [card_congr (monoEquiv M (rowOf n) m), card_congr (monoEquiv M (colOf n) m),
     Nat.card_fun, Nat.card_fun, Nat.card_fin]
   unfold edges
-  rw [pow_add,Nat.cast_mul,Nat.cast_pow,Nat.cast_pow]
+  rw [pow_add,cast_mul,cast_pow,cast_pow]
   rfl
 
 lemma pairPoly_coeff (hn : 0 < n) : (pairPoly n).coeff 2 = (a n : ℚ) := by
@@ -311,7 +312,7 @@ lemma pairPoly_coeff (hn : 0 < n) : (pairPoly n).coeff 2 = (a n : ℚ) := by
     have hc := Nat.card_pos (α := (colGraph n M.val).ConnectedComponent)
     omega
   have e : a n = Nat.card {M : Matching n // p M} := by
-    apply Nat.card_congr
+    apply card_congr
     exact ⟨fun M => ⟨⟨M.val,M.property.1⟩,M.property.2⟩,
       fun M => ⟨M.val.val,M.val.property,M.property⟩, fun _ => rfl, fun _ => rfl⟩
   unfold pairPoly
@@ -334,36 +335,36 @@ abbrev R (m : ℕ) := MvPolynomial (Fin m × Fin m) ℚ
 abbrev Mat (m : ℕ) := Matrix (Fin m) (Fin m) (R m)
 def Z (m : ℕ) : Mat m := Matrix.of fun i j => MvPolynomial.X (i,j)
 def A (m : ℕ) : Mat m := (Z m)ᵀ * Z m
-def P (m n : ℕ) : R m := Matrix.trace ((A m)^n)
+def P (m n : ℕ) : R m := trace ((A m)^n)
 
 lemma walk_expansion (B : Mat m) (n : ℕ) (i j : Fin m) :
     (B^(n+1)) i j =
       ∑ f : Fin n → Fin m, ∏ t : Fin (n+1),
-        B (Fin.cons (α:=fun _ => Fin m) i f t) (Fin.snoc (α:=fun _ => Fin m) f j t) := by
+        B (Fin.cons (α:=fun _ => Fin m) i f t) (snoc (α:=fun _ => Fin m) f j t) := by
   induction n generalizing i with
-  | zero => simp [Fin.snoc]
+  | zero => simp [snoc]
   | succ n ih =>
     rw [pow_succ' B (n+1), Matrix.mul_apply,
-      ← Equiv.sum_comp (Fin.consEquiv (fun _ : Fin (n+1) => Fin m)), Fintype.sum_prod_type]
+      ← Equiv.sum_comp (Fin.consEquiv (fun _ : Fin (n+1) => Fin m)), sum_prod_type]
     apply sum_congr rfl
     intro k _
     rw [ih, Finset.mul_sum]
     apply sum_congr rfl
     intro f _
     change _ = ∏ t : Fin (n+2), B (Fin.cons (α:=fun _ => Fin m) i (Fin.cons (α:=fun _ => Fin m) k f) t)
-      (Fin.snoc (α:=fun _ => Fin m) (Fin.cons (α:=fun _ => Fin m) k f) j t)
+      (snoc (α:=fun _ => Fin m) (Fin.cons (α:=fun _ => Fin m) k f) j t)
     rw [← Fin.cons_snoc_eq_snoc_cons]
     conv_rhs => rw [Fin.prod_univ_succ]
     simp
 
 def next (t : Fin n) : Fin n :=
-  ⟨(t.val+1)%n,Nat.mod_lt _ (by have := t.isLt;omega)⟩
+  ⟨(t.val+1)%n,mod_lt _ (by have := t.isLt;omega)⟩
 
 lemma trace_expansion (B : Mat m) (hn : 0 < n) :
-    Matrix.trace (B^n) = ∑ g : Fin n → Fin m, ∏ t : Fin n, B (g t) (g (next t)) := by
+    trace (B^n) = ∑ g : Fin n → Fin m, ∏ t : Fin n, B (g t) (g (next t)) := by
   obtain ⟨n,rfl⟩ := Nat.exists_eq_succ_of_ne_zero hn.ne'
-  rw [Matrix.trace, ← Equiv.sum_comp (Fin.consEquiv (fun _ : Fin (n+1) => Fin m)),
-    Fintype.sum_prod_type]
+  rw [trace, ← Equiv.sum_comp (Fin.consEquiv (fun _ : Fin (n+1) => Fin m)),
+    sum_prod_type]
   apply sum_congr rfl
   intro i _
   rw [Matrix.diag_apply,walk_expansion]
@@ -383,7 +384,7 @@ lemma trace_expansion (B : Mat m) (hn : 0 < n) :
 
 def slotEquiv (n : ℕ) : Fin n × Fin 2 ≃ Slots n where
   toFun p := ⟨2*p.1.val+p.2.val,by have := p.1.isLt;have := p.2.isLt;omega⟩
-  invFun t := (rowOf n t,⟨t.val%2,Nat.mod_lt _ (by decide)⟩)
+  invFun t := (rowOf n t,⟨t.val%2,mod_lt _ (by decide)⟩)
   left_inv := by intro p; ext <;> simp [rowOf] <;> omega
   right_inv := by intro t; ext; simp [rowOf];omega
 
@@ -409,7 +410,7 @@ lemma trace_wick (m : ℕ) (hn : 0 < n) :
     ext
     simp [next,slotEquiv,show (2*t.val+1)/2=t.val by omega]
   rw [Fin.prod_univ_two]
-  simp only [color,hr0,hr1,hc0,hc1,Z,Matrix.of_apply]
+  simp only [color,hr0,hr1,hc0,hc1,Z,of_apply]
 
 end Sequential
 end
@@ -428,11 +429,11 @@ lemma zTy (a : ℕ) : (Z m)ᵀ * Y m a = A m ^ (a+1) := by
   rfl
 
 lemma sym_pow (m a : ℕ) : ((A m)^a)ᵀ = (A m)^a := by
-  simp [A, Matrix.transpose_pow]
+  simp [A, transpose_pow]
 
 lemma yTz (a : ℕ) : (Y m a)ᵀ * Z m = A m ^ (a+1) := by
   have h := congrArg Matrix.transpose (zTy (m:=m) a)
-  rwa [Matrix.transpose_mul, Matrix.transpose_transpose,sym_pow] at h
+  rwa [transpose_mul, transpose_transpose,sym_pow] at h
 
 lemma yy (m a b : ℕ) : (Y m a)ᵀ * Y m b = A m ^ (a+b+1) := by
   rw [show Y m b = Z m * A m^b from rfl,← Matrix.mul_assoc, yTz, ← pow_add]
@@ -441,12 +442,12 @@ lemma yy (m a b : ℕ) : (Y m a)ᵀ * Y m b = A m ^ (a+b+1) := by
 lemma inner (m a b : ℕ) :
     (∑ i, ∑ j, Y m a i j * Y m b i j) = P m (a+b+1) := by
   rw [sum_comm,P, ← yy]
-  simp only [Matrix.trace,diag_apply,Matrix.mul_apply,transpose_apply]
+  simp only [trace,diag_apply,Matrix.mul_apply,transpose_apply]
 
 lemma P_row (m n : ℕ) :
     P m (n+1) = ∑ i, ∑ j, Z m i j * Y m n i j := by
   rw [sum_comm,P, ← zTy]
-  simp only [Matrix.trace,diag_apply,Matrix.mul_apply,transpose_apply]
+  simp only [trace,diag_apply,Matrix.mul_apply,transpose_apply]
 
 def flow (n : ℕ) (p : R m) : R m :=
   ∑ i, ∑ j, Y m n i j * pderiv (i,j) p
@@ -504,7 +505,7 @@ lemma flow_pow (k : ℕ) (i j : Fin m) :
     push_cast;ring
 
 lemma flow_P (k : ℕ) : flow n (P m k) = 2 * (k : R m) * P m (n+k) := by
-  simp only [P,Matrix.trace,diag_apply,flow_sum,flow_pow,mul_sum]
+  simp only [P,trace,diag_apply,flow_sum,flow_pow,mul_sum]
 
 lemma pd_Z (i j k l : Fin m) : pderiv (i,j) (Z m k l) =
     if k = i then if l = j then 1 else 0 else 0 := by
@@ -525,7 +526,7 @@ def div (m a b : ℕ) : R m :=
   ∑ i, ∑ j, ∑ r, pderiv (i,j) (Y m a i r) * (A m ^ b) r j
 
 lemma divZero (m b : ℕ) : div m 0 b = (m:R m) * P m b := by
-  simp [div,Y,pd_Z,P,Matrix.trace,nsmul_eq_mul]
+  simp [div,Y,pd_Z,P,trace,nsmul_eq_mul]
 
 lemma pd_Y (a : ℕ) (i j s : Fin m) :
     pderiv (i,j) (Y m (a+1) i s) =
@@ -556,7 +557,7 @@ lemma divStep (m a b : ℕ) :
   rw [div]
   simp_rw [h]
   rw [div,← inner, P_row m a]
-  simp only [sum_add_distrib, Finset.sum_mul, Finset.mul_sum, Matrix.trace, Matrix.diag_apply,P]
+  simp only [sum_add_distrib, Finset.sum_mul, Finset.mul_sum, trace, Matrix.diag_apply,P]
   rw [sum_comm (f:=fun x y => ∑ i, Z m x i * Y m a x i * (A m ^ b) y y)]
 
 lemma div_formula (m a b : ℕ) :
@@ -633,7 +634,7 @@ lemma flow_word (n : ℕ) (p : R m) (L : List ℕ) :
   | nil => simp [word,flow,joinM]
   | cons k L ih =>
     rw [word_cons, flow_mul, flow_P,joinM,word_cons,mul_add,← mul_assoc p (P m k),ih]
-    simp only [nsmul_eq_mul,Nat.cast_mul,Nat.cast_ofNat,word_cons,mul_assoc]
+    simp only [nsmul_eq_mul,cast_mul,Nat.cast_ofNat,word_cons,mul_assoc]
     ring
 
 def raw (m : ℕ) (L : List ℕ) : ℚ := E (word m L)
@@ -653,7 +654,7 @@ lemma cut_congr (n : ℕ) (f g : List ℕ → α) (L : List ℕ)
   congr 2
   apply sum_congr rfl
   intro i hi
-  exact h _ (by simp;have := mem_range.mp hi;omega)
+  exact h _ (by simp;have := mem_range.1 hi;omega)
 
 lemma E_nat (r : ℕ) (f : R m) : E ((r:R m) * f) = (r:ℚ) * E f := by
   rw [← nsmul_eq_mul,map_nsmul,nsmul_eq_mul]
@@ -727,11 +728,11 @@ lemma fits_one (L : List ℕ) (h : L.sum = 0) : Fits (1::L) (X^L.length) := by
   have he : E (P m 1) = (m : ℚ)^2 := by
     have hh := rule m 0 1
     rw [hP] at hh
-    simp only [mul_one,Nat.cast_zero,add_zero,range_zero,sum_empty,show flow 0 (1:R m)=0 by simp [flow]] at hh
+    simp only [mul_one,cast_zero,add_zero,range_zero,sum_empty,show flow 0 (1:R m)=0 by simp [flow]] at hh
     rw [hh,E_nat,← mul_one (m:R m),E_nat,E_one]
     ring
-  rw [raw,word_cons,hw,mul_comm,← Nat.cast_pow,← nsmul_eq_mul,map_nsmul,nsmul_eq_mul,he,
-    Nat.cast_pow,eval_pow,eval_X,mul_comm]
+  rw [raw,word_cons,hw,mul_comm,← cast_pow,← nsmul_eq_mul,map_nsmul,nsmul_eq_mul,he,
+    cast_pow,eval_pow,eval_X,mul_comm]
 
 lemma W_ok (L : List ℕ) (hL : 0 < L.sum) : Fits L (W L) := by
   induction h : L.sum using Nat.strong_induction_on generalizing L with
@@ -935,7 +936,7 @@ lemma nest_eq (ws : List Weight) {F G : Seq}
     rw [nest,nest,liftW,liftW]
     apply sum_congr rfl
     intro i hi
-    have he := (mem_Icc.mp hi).1
+    have he := (mem_Icc.1 hi).1
     rw [ih _ _ (by simp;omega)]
 
 end Sequential
@@ -965,7 +966,7 @@ lemma outside_join (n : ℕ) (f : List ℕ → ℚ) (L : List ℕ)
   | nil => simp [joinM,outside]
   | cons k L ih =>
     rw [joinM,outside_cons,ih _ (fun s t h => hf _ _ (h.cons k)),outside]
-    simp only [nsmul_eq_mul,Nat.cast_mul,Nat.cast_ofNat]
+    simp only [nsmul_eq_mul,cast_mul,Nat.cast_ofNat]
     congr 1
     apply sum_congr rfl
     intro i _
@@ -1016,7 +1017,7 @@ lemma conv_extra (v w : Weight) :
   rw [lift_anchor,if_neg hn,convolution,fuse,sum_mul]
   apply sum_congr rfl
   intro i hi
-  rw [extra, Nat.sub_add_cancel (mem_Icc.mp hi).2];ring
+  rw [extra, Nat.sub_add_cancel (mem_Icc.1 hi).2];ring
 
 lemma extra_join (w : Weight) (n : ℕ) (L : List ℕ) :
     outside (extra w) n L = w (n+1) * joinM n T L := by
@@ -1079,7 +1080,7 @@ lemma index_lift (v : Weight) (F : Seq) :
   simp only [index,liftW,Pi.add_apply,mul_sum,← sum_add_distrib]
   apply sum_congr rfl
   intro i hi
-  rw [Nat.cast_sub (mem_Icc.mp hi).2]
+  rw [cast_sub (mem_Icc.1 hi).2]
   ring
 
 lemma index_anchor : index anchor = 0 := by
@@ -1121,8 +1122,8 @@ lemma split_0 : splitCut (mon 0) = (liftW (mon 0) (liftW (mon 0) anchor)) := by
   simp only [splitCut,Pi.add_apply,Pi.smul_apply,smul_eq_mul,pair_lift,mul_sum,← sum_add_distrib]
   apply sum_congr rfl
   intro j hj
-  have h := (mem_Icc.mp hj).2
-  simp only [mon,Nat.cast_sub h,Nat.cast_add,Nat.cast_one]
+  have h := (mem_Icc.1 hj).2
+  simp only [mon,cast_sub h,cast_add,cast_one]
   split <;> ring
 
 lemma single_1 : singleCut (mon 1) = (mon 1) + (mon 2) := by
@@ -1134,8 +1135,8 @@ lemma split_1 : splitCut (mon 1) = (liftW (mon 0) (liftW (mon 0) anchor)) + (lif
   simp only [splitCut,Pi.add_apply,Pi.smul_apply,smul_eq_mul,pair_lift,mul_sum,← sum_add_distrib]
   apply sum_congr rfl
   intro j hj
-  have h := (mem_Icc.mp hj).2
-  simp only [mon,Nat.cast_sub h,Nat.cast_add,Nat.cast_one]
+  have h := (mem_Icc.1 hj).2
+  simp only [mon,cast_sub h,cast_add,cast_one]
   split <;> ring
 
 lemma single_2 : singleCut (mon 2) = (mon 1) + (2 : ℚ) • (mon 2) + (mon 3) := by
@@ -1147,8 +1148,8 @@ lemma split_2 : splitCut (mon 2) = (liftW (mon 0) (liftW (mon 0) anchor)) + (2 :
   simp only [splitCut,Pi.add_apply,Pi.smul_apply,smul_eq_mul,pair_lift,mul_sum,← sum_add_distrib]
   apply sum_congr rfl
   intro j hj
-  have h := (mem_Icc.mp hj).2
-  simp only [mon,Nat.cast_sub h,Nat.cast_add,Nat.cast_one]
+  have h := (mem_Icc.1 hj).2
+  simp only [mon,cast_sub h,cast_add,cast_one]
   split <;> ring
 
 lemma single_3 : singleCut (mon 3) = (mon 1) + (3 : ℚ) • (mon 2) + (3 : ℚ) • (mon 3) + (mon 4) := by
@@ -1160,8 +1161,8 @@ lemma split_3 : splitCut (mon 3) = (liftW (mon 0) (liftW (mon 0) anchor)) + (3 :
   simp only [splitCut,Pi.add_apply,Pi.smul_apply,smul_eq_mul,pair_lift,mul_sum,← sum_add_distrib]
   apply sum_congr rfl
   intro j hj
-  have h := (mem_Icc.mp hj).2
-  simp only [mon,Nat.cast_sub h,Nat.cast_add,Nat.cast_one]
+  have h := (mem_Icc.1 hj).2
+  simp only [mon,cast_sub h,cast_add,cast_one]
   split <;> ring
 
 lemma fuse_00 : fuse (mon 0) (mon 0) = (mon 1) + (mon 2) := by
@@ -1174,9 +1175,9 @@ lemma fuse_00 : fuse (mon 0) (mon 0) = (mon 1) + (mon 2) := by
       unfold fuse
       rw [span_succ,sum_insert (by simp [span])]
       congr 1
-      · simp only [Nat.sub_self,mon,Nat.cast_zero,Nat.cast_add,Nat.cast_one]; ring
+      · simp only [Nat.sub_self,mon,cast_zero,cast_add,cast_one]; ring
     rw [h,ih]
-    simp only [Pi.add_apply,Pi.smul_apply,smul_eq_mul,mon,Nat.cast_add,Nat.cast_one]
+    simp only [Pi.add_apply,Pi.smul_apply,smul_eq_mul,mon,cast_add,cast_one]
     ring
 
 lemma fuse_01 : fuse (mon 0) (mon 1) = (2/3 : ℚ) • (mon 1) + (mon 2) + (1/3 : ℚ) • (mon 3) := by
@@ -1189,16 +1190,16 @@ lemma fuse_01 : fuse (mon 0) (mon 1) = (2/3 : ℚ) • (mon 1) + (mon 2) + (1/3 
       unfold fuse
       rw [span_succ,sum_insert (by simp [span])]
       congr 1
-      · simp only [Nat.sub_self,mon,Nat.cast_zero,Nat.cast_add,Nat.cast_one]; ring
+      · simp only [Nat.sub_self,mon,cast_zero,cast_add,cast_one]; ring
       · simp only [← sum_add_distrib]
         apply sum_congr rfl
         intro k hk
-        have hkn := (mem_Icc.mp hk).2
-        simp only [mon,Nat.cast_add,Nat.cast_one,Nat.cast_sub hkn,
-          Nat.cast_sub (show k ≤ n+1 by omega)]
+        have hkn := (mem_Icc.1 hk).2
+        simp only [mon,cast_add,cast_one,cast_sub hkn,
+          cast_sub (show k ≤ n+1 by omega)]
         ring
     rw [h,ih,fuse_00]
-    simp only [Pi.add_apply,Pi.smul_apply,smul_eq_mul,mon,Nat.cast_add,Nat.cast_one]
+    simp only [Pi.add_apply,Pi.smul_apply,smul_eq_mul,mon,cast_add,cast_one]
     ring
 
 lemma fuse_02 : fuse (mon 0) (mon 2) = (1/3 : ℚ) • (mon 1) + (5/6 : ℚ) • (mon 2) + (2/3 : ℚ) • (mon 3) + (1/6 : ℚ) • (mon 4) := by
@@ -1211,16 +1212,16 @@ lemma fuse_02 : fuse (mon 0) (mon 2) = (1/3 : ℚ) • (mon 1) + (5/6 : ℚ) •
       unfold fuse
       rw [span_succ,sum_insert (by simp [span])]
       congr 1
-      · simp only [Nat.sub_self,mon,Nat.cast_zero,Nat.cast_add,Nat.cast_one]; ring
+      · simp only [Nat.sub_self,mon,cast_zero,cast_add,cast_one]; ring
       · simp only [mul_sum, ← sum_add_distrib]
         apply sum_congr rfl
         intro k hk
-        have hkn := (mem_Icc.mp hk).2
-        simp only [mon,Nat.cast_add,Nat.cast_one,Nat.cast_sub hkn,
-          Nat.cast_sub (show k ≤ n+1 by omega)]
+        have hkn := (mem_Icc.1 hk).2
+        simp only [mon,cast_add,cast_one,cast_sub hkn,
+          cast_sub (show k ≤ n+1 by omega)]
         ring
     rw [h,ih,fuse_00,fuse_01]
-    simp only [Pi.add_apply,Pi.smul_apply,smul_eq_mul,mon,Nat.cast_add,Nat.cast_one]
+    simp only [Pi.add_apply,Pi.smul_apply,smul_eq_mul,mon,cast_add,cast_one]
     ring
 
 lemma fuse_03 : fuse (mon 0) (mon 3) = (1/15 : ℚ) • (mon 1) + (1/2 : ℚ) • (mon 2) + (5/6 : ℚ) • (mon 3) + (1/2 : ℚ) • (mon 4) + (1/10 : ℚ) • (mon 5) := by
@@ -1233,16 +1234,16 @@ lemma fuse_03 : fuse (mon 0) (mon 3) = (1/15 : ℚ) • (mon 1) + (1/2 : ℚ) �
       unfold fuse
       rw [span_succ,sum_insert (by simp [span])]
       congr 1
-      · simp only [Nat.sub_self,mon,Nat.cast_zero,Nat.cast_add,Nat.cast_one]; ring
+      · simp only [Nat.sub_self,mon,cast_zero,cast_add,cast_one]; ring
       · simp only [mul_sum, ← sum_add_distrib]
         apply sum_congr rfl
         intro k hk
-        have hkn := (mem_Icc.mp hk).2
-        simp only [mon,Nat.cast_add,Nat.cast_one,Nat.cast_sub hkn,
-          Nat.cast_sub (show k ≤ n+1 by omega)]
+        have hkn := (mem_Icc.1 hk).2
+        simp only [mon,cast_add,cast_one,cast_sub hkn,
+          cast_sub (show k ≤ n+1 by omega)]
         ring
     rw [h,ih,fuse_00,fuse_01,fuse_02]
-    simp only [Pi.add_apply,Pi.smul_apply,smul_eq_mul,mon,Nat.cast_add,Nat.cast_one]
+    simp only [Pi.add_apply,Pi.smul_apply,smul_eq_mul,mon,cast_add,cast_one]
     ring
 
 lemma fuse_10 : fuse (mon 1) (mon 0) = (1/3 : ℚ) • (mon 1) + (mon 2) + (2/3 : ℚ) • (mon 3) := by
@@ -1255,9 +1256,9 @@ lemma fuse_10 : fuse (mon 1) (mon 0) = (1/3 : ℚ) • (mon 1) + (mon 2) + (2/3 
       unfold fuse
       rw [span_succ,sum_insert (by simp [span])]
       congr 1
-      · simp only [Nat.sub_self,mon,Nat.cast_zero,Nat.cast_add,Nat.cast_one]; ring
+      · simp only [Nat.sub_self,mon,cast_zero,cast_add,cast_one]; ring
     rw [h,ih]
-    simp only [Pi.add_apply,Pi.smul_apply,smul_eq_mul,mon,Nat.cast_add,Nat.cast_one]
+    simp only [Pi.add_apply,Pi.smul_apply,smul_eq_mul,mon,cast_add,cast_one]
     ring
 
 lemma fuse_11 : fuse (mon 1) (mon 1) = (1/3 : ℚ) • (mon 1) + (5/6 : ℚ) • (mon 2) + (2/3 : ℚ) • (mon 3) + (1/6 : ℚ) • (mon 4) := by
@@ -1270,16 +1271,16 @@ lemma fuse_11 : fuse (mon 1) (mon 1) = (1/3 : ℚ) • (mon 1) + (5/6 : ℚ) •
       unfold fuse
       rw [span_succ,sum_insert (by simp [span])]
       congr 1
-      · simp only [Nat.sub_self,mon,Nat.cast_zero,Nat.cast_add,Nat.cast_one]; ring
+      · simp only [Nat.sub_self,mon,cast_zero,cast_add,cast_one]; ring
       · simp only [← sum_add_distrib]
         apply sum_congr rfl
         intro k hk
-        have hkn := (mem_Icc.mp hk).2
-        simp only [mon,Nat.cast_add,Nat.cast_one,Nat.cast_sub hkn,
-          Nat.cast_sub (show k ≤ n+1 by omega)]
+        have hkn := (mem_Icc.1 hk).2
+        simp only [mon,cast_add,cast_one,cast_sub hkn,
+          cast_sub (show k ≤ n+1 by omega)]
         ring
     rw [h,ih,fuse_10]
-    simp only [Pi.add_apply,Pi.smul_apply,smul_eq_mul,mon,Nat.cast_add,Nat.cast_one]
+    simp only [Pi.add_apply,Pi.smul_apply,smul_eq_mul,mon,cast_add,cast_one]
     ring
 
 lemma fuse_12 : fuse (mon 1) (mon 2) = (4/15 : ℚ) • (mon 1) + (2/3 : ℚ) • (mon 2) + (2/3 : ℚ) • (mon 3) + (1/3 : ℚ) • (mon 4) + (1/15 : ℚ) • (mon 5) := by
@@ -1292,16 +1293,16 @@ lemma fuse_12 : fuse (mon 1) (mon 2) = (4/15 : ℚ) • (mon 1) + (2/3 : ℚ) �
       unfold fuse
       rw [span_succ,sum_insert (by simp [span])]
       congr 1
-      · simp only [Nat.sub_self,mon,Nat.cast_zero,Nat.cast_add,Nat.cast_one]; ring
+      · simp only [Nat.sub_self,mon,cast_zero,cast_add,cast_one]; ring
       · simp only [mul_sum, ← sum_add_distrib]
         apply sum_congr rfl
         intro k hk
-        have hkn := (mem_Icc.mp hk).2
-        simp only [mon,Nat.cast_add,Nat.cast_one,Nat.cast_sub hkn,
-          Nat.cast_sub (show k ≤ n+1 by omega)]
+        have hkn := (mem_Icc.1 hk).2
+        simp only [mon,cast_add,cast_one,cast_sub hkn,
+          cast_sub (show k ≤ n+1 by omega)]
         ring
     rw [h,ih,fuse_10,fuse_11]
-    simp only [Pi.add_apply,Pi.smul_apply,smul_eq_mul,mon,Nat.cast_add,Nat.cast_one]
+    simp only [Pi.add_apply,Pi.smul_apply,smul_eq_mul,mon,cast_add,cast_one]
     ring
 
 lemma fuse_20 : fuse (mon 2) (mon 0) = (1/2 : ℚ) • (mon 2) + (mon 3) + (1/2 : ℚ) • (mon 4) := by
@@ -1314,9 +1315,9 @@ lemma fuse_20 : fuse (mon 2) (mon 0) = (1/2 : ℚ) • (mon 2) + (mon 3) + (1/2 
       unfold fuse
       rw [span_succ,sum_insert (by simp [span])]
       congr 1
-      · simp only [Nat.sub_self,mon,Nat.cast_zero,Nat.cast_add,Nat.cast_one]; ring
+      · simp only [Nat.sub_self,mon,cast_zero,cast_add,cast_one]; ring
     rw [h,ih]
-    simp only [Pi.add_apply,Pi.smul_apply,smul_eq_mul,mon,Nat.cast_add,Nat.cast_one]
+    simp only [Pi.add_apply,Pi.smul_apply,smul_eq_mul,mon,cast_add,cast_one]
     ring
 
 lemma fuse_21 : fuse (mon 2) (mon 1) = (1/15 : ℚ) • (mon 1) + (1/2 : ℚ) • (mon 2) + (5/6 : ℚ) • (mon 3) + (1/2 : ℚ) • (mon 4) + (1/10 : ℚ) • (mon 5) := by
@@ -1329,16 +1330,16 @@ lemma fuse_21 : fuse (mon 2) (mon 1) = (1/15 : ℚ) • (mon 1) + (1/2 : ℚ) �
       unfold fuse
       rw [span_succ,sum_insert (by simp [span])]
       congr 1
-      · simp only [Nat.sub_self,mon,Nat.cast_zero,Nat.cast_add,Nat.cast_one]; ring
+      · simp only [Nat.sub_self,mon,cast_zero,cast_add,cast_one]; ring
       · simp only [← sum_add_distrib]
         apply sum_congr rfl
         intro k hk
-        have hkn := (mem_Icc.mp hk).2
-        simp only [mon,Nat.cast_add,Nat.cast_one,Nat.cast_sub hkn,
-          Nat.cast_sub (show k ≤ n+1 by omega)]
+        have hkn := (mem_Icc.1 hk).2
+        simp only [mon,cast_add,cast_one,cast_sub hkn,
+          cast_sub (show k ≤ n+1 by omega)]
         ring
     rw [h,ih,fuse_20]
-    simp only [Pi.add_apply,Pi.smul_apply,smul_eq_mul,mon,Nat.cast_add,Nat.cast_one]
+    simp only [Pi.add_apply,Pi.smul_apply,smul_eq_mul,mon,cast_add,cast_one]
     ring
 
 lemma fuse_30 : fuse (mon 3) (mon 0) = (-1/15 : ℚ) • (mon 1) + (2/3 : ℚ) • (mon 3) + (mon 4) + (2/5 : ℚ) • (mon 5) := by
@@ -1351,9 +1352,9 @@ lemma fuse_30 : fuse (mon 3) (mon 0) = (-1/15 : ℚ) • (mon 1) + (2/3 : ℚ) �
       unfold fuse
       rw [span_succ,sum_insert (by simp [span])]
       congr 1
-      · simp only [Nat.sub_self,mon,Nat.cast_zero,Nat.cast_add,Nat.cast_one]; ring
+      · simp only [Nat.sub_self,mon,cast_zero,cast_add,cast_one]; ring
     rw [h,ih]
-    simp only [Pi.add_apply,Pi.smul_apply,smul_eq_mul,mon,Nat.cast_add,Nat.cast_one]
+    simp only [Pi.add_apply,Pi.smul_apply,smul_eq_mul,mon,cast_add,cast_one]
     ring
 
 end Sequential
@@ -1395,44 +1396,40 @@ def Q3 (n : ℕ) := (liftW (mon 3) anchor) n []
 def Q4 (n : ℕ) := (liftW (mon 4) anchor) n []
 def Q5 (n : ℕ) := (liftW (mon 5) anchor) n []
 
-lemma sw10 : (liftW (mon 1) (liftW (mon 0) anchor)) = (liftW (mon 0) (liftW (mon 1) anchor)) := by
-  exact lift_comm _ _ anchor_sym
-lemma sw100 : (liftW (mon 1) (liftW (mon 0) (liftW (mon 0) anchor))) = (liftW (mon 0) (liftW (mon 1) (liftW (mon 0) anchor))) := by
-  exact lift_comm _ _ (lift_sym _ anchor_sym)
-lemma sw1000 : (liftW (mon 1) (liftW (mon 0) (liftW (mon 0) (liftW (mon 0) anchor)))) = (liftW (mon 0) (liftW (mon 1) (liftW (mon 0) (liftW (mon 0) anchor)))) := by
-  exact lift_comm _ _ (lift_sym _ (lift_sym _ anchor_sym))
+theorem ckm1 (ν0 : _) (ν1 : _) (ν2 : _) (ν3 : _) (h : (liftW (mon ν0) (liftW (mon ν1) anchor)) = (liftW (mon ν2) (liftW (mon ν3) anchor)) := by
+    exact lift_comm _ _ anchor_sym) :
+    (liftW (mon ν0) (liftW (mon ν1) anchor)) = (liftW (mon ν2) (liftW (mon ν3) anchor)) := h
+
+def sw10 := ckm1 1 0 0 1
+theorem ckm2 (ν0 : _) (ν1 : _) (ν2 : _) (ν3 : _) (ν4 : _) (ν5 : _) (h : (liftW (mon ν0) (liftW (mon ν1) (liftW (mon ν2) anchor))) = (liftW (mon ν3) (liftW (mon ν4) (liftW (mon ν5) anchor))) := by
+    exact lift_comm _ _ (lift_sym _ anchor_sym)) :
+    (liftW (mon ν0) (liftW (mon ν1) (liftW (mon ν2) anchor))) = (liftW (mon ν3) (liftW (mon ν4) (liftW (mon ν5) anchor))) := h
+
+def sw100 := ckm2 1 0 0 0 1 0
+theorem ckm3 (ν0 : _) (ν2 : _) (ν3 : _) (ν5 : _) (ν6 : _) (ν7 : _) (h : (liftW (mon ν0) (liftW (mon 0) (liftW (mon ν2) (liftW (mon ν3) anchor)))) = (liftW (mon 0) (liftW (mon ν5) (liftW (mon ν6) (liftW (mon ν7) anchor)))) := by
+    exact lift_comm _ _ (lift_sym _ (lift_sym _ anchor_sym))) :
+    (liftW (mon ν0) (liftW (mon 0) (liftW (mon ν2) (liftW (mon ν3) anchor)))) = (liftW (mon 0) (liftW (mon ν5) (liftW (mon ν6) (liftW (mon ν7) anchor)))) := h
+
+def sw1000 := ckm3 1 0 0 1 0 0
 lemma sw10000 : (liftW (mon 1) (liftW (mon 0) (liftW (mon 0) (liftW (mon 0) (liftW (mon 0) anchor))))) = (liftW (mon 0) (liftW (mon 1) (liftW (mon 0) (liftW (mon 0) (liftW (mon 0) anchor))))) := by
   exact lift_comm _ _ (lift_sym _ (lift_sym _ (lift_sym _ anchor_sym)))
-lemma sw1001 : (liftW (mon 1) (liftW (mon 0) (liftW (mon 0) (liftW (mon 1) anchor)))) = (liftW (mon 0) (liftW (mon 1) (liftW (mon 0) (liftW (mon 1) anchor)))) := by
-  exact lift_comm _ _ (lift_sym _ (lift_sym _ anchor_sym))
-lemma sw101 : (liftW (mon 1) (liftW (mon 0) (liftW (mon 1) anchor))) = (liftW (mon 0) (liftW (mon 1) (liftW (mon 1) anchor))) := by
-  exact lift_comm _ _ (lift_sym _ anchor_sym)
-lemma sw1010 : (liftW (mon 1) (liftW (mon 0) (liftW (mon 1) (liftW (mon 0) anchor)))) = (liftW (mon 0) (liftW (mon 1) (liftW (mon 1) (liftW (mon 0) anchor)))) := by
-  exact lift_comm _ _ (lift_sym _ (lift_sym _ anchor_sym))
-lemma sw102 : (liftW (mon 1) (liftW (mon 0) (liftW (mon 2) anchor))) = (liftW (mon 0) (liftW (mon 1) (liftW (mon 2) anchor))) := by
-  exact lift_comm _ _ (lift_sym _ anchor_sym)
-lemma sw20 : (liftW (mon 2) (liftW (mon 0) anchor)) = (liftW (mon 0) (liftW (mon 2) anchor)) := by
-  exact lift_comm _ _ anchor_sym
-lemma sw200 : (liftW (mon 2) (liftW (mon 0) (liftW (mon 0) anchor))) = (liftW (mon 0) (liftW (mon 2) (liftW (mon 0) anchor))) := by
-  exact lift_comm _ _ (lift_sym _ anchor_sym)
-lemma sw2000 : (liftW (mon 2) (liftW (mon 0) (liftW (mon 0) (liftW (mon 0) anchor)))) = (liftW (mon 0) (liftW (mon 2) (liftW (mon 0) (liftW (mon 0) anchor)))) := by
-  exact lift_comm _ _ (lift_sym _ (lift_sym _ anchor_sym))
-lemma sw201 : (liftW (mon 2) (liftW (mon 0) (liftW (mon 1) anchor))) = (liftW (mon 0) (liftW (mon 2) (liftW (mon 1) anchor))) := by
-  exact lift_comm _ _ (lift_sym _ anchor_sym)
-lemma sw21 : (liftW (mon 2) (liftW (mon 1) anchor)) = (liftW (mon 1) (liftW (mon 2) anchor)) := by
-  exact lift_comm _ _ anchor_sym
-lemma sw210 : (liftW (mon 2) (liftW (mon 1) (liftW (mon 0) anchor))) = (liftW (mon 1) (liftW (mon 2) (liftW (mon 0) anchor))) := by
-  exact lift_comm _ _ (lift_sym _ anchor_sym)
-lemma sw30 : (liftW (mon 3) (liftW (mon 0) anchor)) = (liftW (mon 0) (liftW (mon 3) anchor)) := by
-  exact lift_comm _ _ anchor_sym
-lemma sw300 : (liftW (mon 3) (liftW (mon 0) (liftW (mon 0) anchor))) = (liftW (mon 0) (liftW (mon 3) (liftW (mon 0) anchor))) := by
-  exact lift_comm _ _ (lift_sym _ anchor_sym)
-lemma sw31 : (liftW (mon 3) (liftW (mon 1) anchor)) = (liftW (mon 1) (liftW (mon 3) anchor)) := by
-  exact lift_comm _ _ anchor_sym
-lemma sw40 : (liftW (mon 4) (liftW (mon 0) anchor)) = (liftW (mon 0) (liftW (mon 4) anchor)) := by
-  exact lift_comm _ _ anchor_sym
+def sw1001 := ckm3 1 0 1 1 0 1
+def sw101 := ckm2 1 0 1 0 1 1
+def sw1010 := ckm3 1 1 0 1 1 0
+def sw102 := ckm2 1 0 2 0 1 2
+def sw20 := ckm1 2 0 0 2
+def sw200 := ckm2 2 0 0 0 2 0
+def sw2000 := ckm3 2 0 0 2 0 0
+def sw201 := ckm2 2 0 1 0 2 1
+def sw21 := ckm1 2 1 1 2
+def sw210 := ckm2 2 1 0 1 2 0
+def sw30 := ckm1 3 0 0 3
+def sw300 := ckm2 3 0 0 0 3 0
+def sw31 := ckm1 3 1 1 3
+def sw40 := ckm1 4 0 0 4
 
 set_option maxHeartbeats 1600000 in
+section
 lemma C0 (n : ℕ) (hn : 0 < n) :
     (-Q00 n) +
       (-Q1 n) +
@@ -1442,7 +1439,6 @@ lemma C0 (n : ℕ) (hn : 0 < n) :
   unfold Q0 Q00 Q1
   linear_combination h
 
-set_option maxHeartbeats 1600000 in
 lemma C00 (n : ℕ) (hn : 0 < n) :
     (-Q000 n) +
       (-Q01 n) +
@@ -1455,7 +1451,6 @@ lemma C00 (n : ℕ) (hn : 0 < n) :
   unfold Q00 Q000 Q01 Q1 Q2
   linear_combination h
 
-set_option maxHeartbeats 1600000 in
 lemma C000 (n : ℕ) (hn : 0 < n) :
     (-Q0000 n) +
       (-Q001 n) +
@@ -1468,7 +1463,6 @@ lemma C000 (n : ℕ) (hn : 0 < n) :
   unfold Q000 Q0000 Q001 Q01 Q02
   linear_combination h
 
-set_option maxHeartbeats 1600000 in
 lemma C0000 (n : ℕ) (hn : 0 < n) :
     (-Q00000 n) +
       (-Q0001 n) +
@@ -1481,7 +1475,6 @@ lemma C0000 (n : ℕ) (hn : 0 < n) :
   unfold Q0000 Q00000 Q0001 Q001 Q002
   linear_combination h
 
-set_option maxHeartbeats 1600000 in
 lemma C0001 (n : ℕ) (hn : 0 < n) :
     (-Q00001 n) +
       (-1/3) * Q001 n +
@@ -1498,7 +1491,6 @@ lemma C0001 (n : ℕ) (hn : 0 < n) :
   unfold Q00001 Q0001 Q001 Q0011 Q002 Q003 Q011 Q012
   linear_combination h
 
-set_option maxHeartbeats 1600000 in
 lemma C001 (n : ℕ) (hn : 0 < n) :
     (-Q0001 n) +
       (-1/3) * Q01 n +
@@ -1515,7 +1507,6 @@ lemma C001 (n : ℕ) (hn : 0 < n) :
   unfold Q0001 Q001 Q01 Q011 Q02 Q03 Q11 Q12
   linear_combination h
 
-set_option maxHeartbeats 1600000 in
 lemma C002 (n : ℕ) (hn : 0 < n) :
     (-Q0002 n) +
       (-Q012 n) +
@@ -1532,7 +1523,6 @@ lemma C002 (n : ℕ) (hn : 0 < n) :
   unfold Q0002 Q002 Q012 Q02 Q03 Q04 Q12 Q22
   linear_combination h
 
-set_option maxHeartbeats 1600000 in
 lemma C01 (n : ℕ) (hn : 0 < n) :
     (-Q001 n) +
       (-1/3) * Q1 n +
@@ -1546,7 +1536,6 @@ lemma C01 (n : ℕ) (hn : 0 < n) :
   unfold Q001 Q01 Q1 Q11 Q2 Q3
   linear_combination h
 
-set_option maxHeartbeats 1600000 in
 lemma C011 (n : ℕ) (hn : 0 < n) :
     (-Q0011 n) +
       (-2/3) * Q11 n +
@@ -1561,7 +1550,6 @@ lemma C011 (n : ℕ) (hn : 0 < n) :
   unfold Q0011 Q011 Q11 Q111 Q12 Q13
   linear_combination h
 
-set_option maxHeartbeats 1600000 in
 lemma C02 (n : ℕ) (hn : 0 < n) :
     (-Q002 n) +
       (-Q12 n) +
@@ -1575,7 +1563,6 @@ lemma C02 (n : ℕ) (hn : 0 < n) :
   unfold Q002 Q02 Q12 Q2 Q3 Q4
   linear_combination h
 
-set_option maxHeartbeats 1600000 in
 lemma C03 (n : ℕ) (hn : 0 < n) :
     (-Q003 n) +
       (1/15) * Q1 n +
@@ -1590,7 +1577,6 @@ lemma C03 (n : ℕ) (hn : 0 < n) :
   unfold Q003 Q03 Q1 Q13 Q3 Q4 Q5
   linear_combination h
 
-set_option maxHeartbeats 1600000 in
 lemma C1 (n : ℕ) (hn : 0 < n) :
     (-Q00 n) +
       (-2) * Q01 n +
@@ -1602,7 +1588,6 @@ lemma C1 (n : ℕ) (hn : 0 < n) :
   unfold Q00 Q01 Q1 Q2
   linear_combination h
 
-set_option maxHeartbeats 1600000 in
 lemma C10 (n : ℕ) (hn : 0 < n) :
     (-Q000 n) +
       (-2) * Q001 n +
@@ -1618,7 +1603,6 @@ lemma C10 (n : ℕ) (hn : 0 < n) :
   unfold Q000 Q001 Q01 Q02 Q1 Q2 Q3
   linear_combination h
 
-set_option maxHeartbeats 1600000 in
 lemma C100 (n : ℕ) (hn : 0 < n) :
     (-Q0000 n) +
       (-2) * Q0001 n +
@@ -1634,7 +1618,6 @@ lemma C100 (n : ℕ) (hn : 0 < n) :
   unfold Q0000 Q0001 Q001 Q002 Q01 Q02 Q03
   linear_combination h
 
-set_option maxHeartbeats 1600000 in
 lemma C1000 (n : ℕ) (hn : 0 < n) :
     (-Q00000 n) +
       (-2) * Q00001 n +
@@ -1651,7 +1634,6 @@ lemma C1000 (n : ℕ) (hn : 0 < n) :
   unfold Q00000 Q00001 Q0001 Q0002 Q001 Q002 Q003
   linear_combination h
 
-set_option maxHeartbeats 1600000 in
 lemma C101 (n : ℕ) (hn : 0 < n) :
     (-Q0001 n) +
       (-2) * Q0011 n +
@@ -1672,7 +1654,6 @@ lemma C101 (n : ℕ) (hn : 0 < n) :
   unfold Q0001 Q0011 Q01 Q011 Q012 Q02 Q03 Q04 Q11 Q12 Q13
   linear_combination h
 
-set_option maxHeartbeats 1600000 in
 lemma C11 (n : ℕ) (hn : 0 < n) :
     (-Q001 n) +
       (-2) * Q011 n +
@@ -1689,7 +1670,6 @@ lemma C11 (n : ℕ) (hn : 0 < n) :
   unfold Q001 Q011 Q1 Q11 Q12 Q2 Q3 Q4
   linear_combination h
 
-set_option maxHeartbeats 1600000 in
 lemma C12 (n : ℕ) (hn : 0 < n) :
     (-Q002 n) +
       (-2) * Q012 n +
@@ -1708,7 +1688,6 @@ lemma C12 (n : ℕ) (hn : 0 < n) :
   unfold Q002 Q012 Q1 Q12 Q2 Q22 Q3 Q4 Q5
   linear_combination h
 
-set_option maxHeartbeats 1600000 in
 lemma C2 (n : ℕ) (hn : 0 < n) :
     (-Q00 n) +
       (-4) * Q01 n +
@@ -1724,7 +1703,6 @@ lemma C2 (n : ℕ) (hn : 0 < n) :
   unfold Q00 Q01 Q02 Q1 Q11 Q2 Q3
   linear_combination h
 
-set_option maxHeartbeats 1600000 in
 lemma C20 (n : ℕ) (hn : 0 < n) :
     (-Q000 n) +
       (-4) * Q001 n +
@@ -1744,7 +1722,6 @@ lemma C20 (n : ℕ) (hn : 0 < n) :
   unfold Q000 Q001 Q002 Q01 Q011 Q02 Q03 Q1 Q2 Q3 Q4
   linear_combination h
 
-set_option maxHeartbeats 1600000 in
 lemma C200 (n : ℕ) (hn : 0 < n) :
     (-Q0000 n) +
       (-4) * Q0001 n +
@@ -1765,7 +1742,6 @@ lemma C200 (n : ℕ) (hn : 0 < n) :
   unfold Q0000 Q0001 Q0002 Q001 Q0011 Q002 Q003 Q01 Q02 Q03 Q04
   linear_combination h
 
-set_option maxHeartbeats 1600000 in
 lemma C21 (n : ℕ) (hn : 0 < n) :
     (-Q001 n) +
       (-4) * Q011 n +
@@ -1787,7 +1763,6 @@ lemma C21 (n : ℕ) (hn : 0 < n) :
   unfold Q001 Q011 Q012 Q1 Q11 Q111 Q12 Q13 Q2 Q3 Q4 Q5
   linear_combination h
 
-set_option maxHeartbeats 1600000 in
 lemma C3 (n : ℕ) (hn : 0 < n) :
     (-Q00 n) +
       (-6) * Q01 n +
@@ -1806,7 +1781,6 @@ lemma C3 (n : ℕ) (hn : 0 < n) :
   unfold Q00 Q01 Q02 Q03 Q1 Q11 Q12 Q2 Q3 Q4
   linear_combination h
 
-set_option maxHeartbeats 1600000 in
 lemma C30 (n : ℕ) (hn : 0 < n) :
     (-Q000 n) +
       (-6) * Q001 n +
@@ -1831,7 +1805,6 @@ lemma C30 (n : ℕ) (hn : 0 < n) :
   unfold Q000 Q001 Q002 Q003 Q01 Q011 Q012 Q02 Q03 Q04 Q1 Q2 Q3 Q4 Q5
   linear_combination h
 
-set_option maxHeartbeats 1600000 in
 lemma D0 (n : ℕ) (_hn : 0 < n) :
     ((n:ℚ)) * Q0 n +
       (-Q1 n) = 0 := by
@@ -1840,7 +1813,6 @@ lemma D0 (n : ℕ) (_hn : 0 < n) :
   unfold Q0 Q1
   linear_combination h
 
-set_option maxHeartbeats 1600000 in
 lemma D00 (n : ℕ) (_hn : 0 < n) :
     ((n:ℚ)) * Q00 n +
       (-2) * Q01 n = 0 := by
@@ -1850,7 +1822,6 @@ lemma D00 (n : ℕ) (_hn : 0 < n) :
   unfold Q00 Q01
   linear_combination h
 
-set_option maxHeartbeats 1600000 in
 lemma D000 (n : ℕ) (_hn : 0 < n) :
     ((n:ℚ)) * Q000 n +
       (-3) * Q001 n = 0 := by
@@ -1860,7 +1831,6 @@ lemma D000 (n : ℕ) (_hn : 0 < n) :
   unfold Q000 Q001
   linear_combination h
 
-set_option maxHeartbeats 1600000 in
 lemma D00000 (n : ℕ) (_hn : 0 < n) :
     ((n:ℚ)) * Q00000 n +
       (-5) * Q00001 n = 0 := by
@@ -1870,7 +1840,6 @@ lemma D00000 (n : ℕ) (_hn : 0 < n) :
   unfold Q00000 Q00001
   linear_combination h
 
-set_option maxHeartbeats 1600000 in
 lemma D002 (n : ℕ) (_hn : 0 < n) :
     ((n:ℚ)) * Q002 n +
       (-Q003 n) +
@@ -1881,7 +1850,6 @@ lemma D002 (n : ℕ) (_hn : 0 < n) :
   unfold Q002 Q003 Q012
   linear_combination h
 
-set_option maxHeartbeats 1600000 in
 lemma D01 (n : ℕ) (_hn : 0 < n) :
     ((n:ℚ)) * Q01 n +
       (-Q02 n) +
@@ -1891,7 +1859,6 @@ lemma D01 (n : ℕ) (_hn : 0 < n) :
   unfold Q01 Q02 Q11
   linear_combination h
 
-set_option maxHeartbeats 1600000 in
 lemma D02 (n : ℕ) (_hn : 0 < n) :
     ((n:ℚ)) * Q02 n +
       (-Q03 n) +
@@ -1901,7 +1868,6 @@ lemma D02 (n : ℕ) (_hn : 0 < n) :
   unfold Q02 Q03 Q12
   linear_combination h
 
-set_option maxHeartbeats 1600000 in
 lemma D03 (n : ℕ) (_hn : 0 < n) :
     ((n:ℚ)) * Q03 n +
       (-Q04 n) +
@@ -1911,7 +1877,6 @@ lemma D03 (n : ℕ) (_hn : 0 < n) :
   unfold Q03 Q04 Q13
   linear_combination h
 
-set_option maxHeartbeats 1600000 in
 lemma D1 (n : ℕ) (_hn : 0 < n) :
     ((n:ℚ)) * Q1 n +
       (-Q2 n) = 0 := by
@@ -1920,7 +1885,6 @@ lemma D1 (n : ℕ) (_hn : 0 < n) :
   unfold Q1 Q2
   linear_combination h
 
-set_option maxHeartbeats 1600000 in
 lemma D11 (n : ℕ) (_hn : 0 < n) :
     ((n:ℚ)) * Q11 n +
       (-2) * Q12 n = 0 := by
@@ -1930,7 +1894,6 @@ lemma D11 (n : ℕ) (_hn : 0 < n) :
   unfold Q11 Q12
   linear_combination h
 
-set_option maxHeartbeats 1600000 in
 lemma D12 (n : ℕ) (_hn : 0 < n) :
     ((n:ℚ)) * Q12 n +
       (-Q13 n) +
@@ -1940,7 +1903,6 @@ lemma D12 (n : ℕ) (_hn : 0 < n) :
   unfold Q12 Q13 Q22
   linear_combination h
 
-set_option maxHeartbeats 1600000 in
 lemma D2 (n : ℕ) (_hn : 0 < n) :
     ((n:ℚ)) * Q2 n +
       (-Q3 n) = 0 := by
@@ -1949,7 +1911,6 @@ lemma D2 (n : ℕ) (_hn : 0 < n) :
   unfold Q2 Q3
   linear_combination h
 
-set_option maxHeartbeats 1600000 in
 lemma D3 (n : ℕ) (_hn : 0 < n) :
     ((n:ℚ)) * Q3 n +
       (-Q4 n) = 0 := by
@@ -1958,7 +1919,6 @@ lemma D3 (n : ℕ) (_hn : 0 < n) :
   unfold Q3 Q4
   linear_combination h
 
-set_option maxHeartbeats 1600000 in
 lemma D4 (n : ℕ) (_hn : 0 < n) :
     ((n:ℚ)) * Q4 n +
       (-Q5 n) = 0 := by
@@ -1966,6 +1926,7 @@ lemma D4 (n : ℕ) (_hn : 0 < n) :
   simp only [index_mon, index_anchor, lift_nil, Pi.add_apply, Pi.zero_apply] at h
   unfold Q4 Q5
   linear_combination h
+end
 
 end Sequential
 end
@@ -1976,6 +1937,7 @@ noncomputable section
 namespace Sequential
 
 set_option maxHeartbeats 5000000 in
+section
 lemma bundle01 (n : ℕ) (hn : 0 < n) :
     (24*(n:ℚ)^5 + 120*(n:ℚ)^4 + 198*(n:ℚ)^3 + 120*(n:ℚ)^2 + 24*(n:ℚ)) * Q0 n +
       (90*(n:ℚ)^3 + 576*(n:ℚ)^2 + 1050*(n:ℚ)) * Q00 n +
@@ -2004,7 +1966,6 @@ lemma bundle01 (n : ℕ) (hn : 0 < n) :
     (-66*(n:ℚ) - 345) * D3 n hn +
     (6) * D4 n hn
 
-set_option maxHeartbeats 5000000 in
 lemma bundle02 (n : ℕ) (hn : 0 < n) :
     (-90*(n:ℚ)^3 - 576*(n:ℚ)^2 - 1050*(n:ℚ)) * Q00 n +
       (30*(n:ℚ)^3 + 174*(n:ℚ)^2 + 195*(n:ℚ)) * Q000 n +
@@ -2049,7 +2010,6 @@ lemma bundle02 (n : ℕ) (hn : 0 < n) :
     (-45) * C21 n hn +
     (25) * C30 n hn
 
-set_option maxHeartbeats 5000000 in
 lemma bundle03 (n : ℕ) (hn : 0 < n) :
     (-30*(n:ℚ)^3 - 174*(n:ℚ)^2 - 195*(n:ℚ)) * Q000 n +
       (6*(n:ℚ)) * Q0001 n +
@@ -2082,7 +2042,6 @@ lemma bundle03 (n : ℕ) (hn : 0 < n) :
     (-90) * C101 n hn +
     (30) * C200 n hn
 
-set_option maxHeartbeats 5000000 in
 lemma bundle04 (n : ℕ) (hn : 0 < n) :
     (-6*(n:ℚ)) * Q00000 n +
       (30) * Q00001 n +
@@ -2100,14 +2059,12 @@ lemma bundle04 (n : ℕ) (hn : 0 < n) :
     (30) * C0001 n hn +
     (-30) * C1000 n hn
 
-set_option maxHeartbeats 5000000 in
 lemma bundle05 (n : ℕ) (hn : 0 < n) :
     (6*(n:ℚ)) * Q00000 n +
       (-30) * Q00001 n = 0 := by
   linear_combination
     (6) * D00000 n hn
 
-set_option maxHeartbeats 5000000 in
 lemma bundle10 (n : ℕ) (hn : 0 < n) :
     (30*(n:ℚ)^3 + 264*(n:ℚ)^2 + 702*(n:ℚ) + 480) * Q00 (n+1) +
       (-30*(n:ℚ) - 120) * Q000 (n+1) +
@@ -2133,7 +2090,6 @@ lemma bundle10 (n : ℕ) (hn : 0 < n) :
     (18*(n:ℚ) + 90) * C01 (n+1) (by omega) +
     (6*(n:ℚ) + 30) * C000 (n+1) (by omega)
 
-set_option maxHeartbeats 5000000 in
 lemma bundle20 (n : ℕ) (hn : 0 < n) :
     (-30*(n:ℚ) - 120) * Q00 (n+2) +
       (-6*(n:ℚ) - 30) * Q000 (n+2) +
@@ -2148,13 +2104,13 @@ lemma bundle20 (n : ℕ) (hn : 0 < n) :
     (6*(n:ℚ) + 30) * C1 (n+2) (by omega) +
     (6*(n:ℚ) + 30) * C00 (n+2) (by omega)
 
-set_option maxHeartbeats 5000000 in
 lemma bundle30 (n : ℕ) (hn : 0 < n) :
     (-6*(n:ℚ) - 30) * Q00 (n+3) +
       (-6*(n:ℚ) - 30) * Q1 (n+3) +
       (6*(n:ℚ) + 30) * Q0 (n+4) = 0 := by
   linear_combination
     (6*(n:ℚ) + 30) * C0 (n+3) (by omega)
+end
 
 set_option maxHeartbeats 6000000 in
 lemma tsolve (n : ℕ) (hn : 0 < n) :

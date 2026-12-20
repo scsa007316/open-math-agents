@@ -1,14 +1,17 @@
 import OMAReductions.R_oeis_a360589_R1
--- Credit: @ordinarybob. The identity for smooth nondivisors follows @minimumnz in the parent reduction.
+open Set (InjOn)
+open Nat (card_divisors clog dvd_of_mem_primeFactors le_of_dvd log lt_pow_of_log_lt lt_pow_succ_log_self mem_divisors mem_primesLE ordCompl_pos ordProj_mul_ordCompl_eq_self pow_log_le_self primeFactors_mul prime_of_mem_primeFactors prime_two primesBelow primesLE)
+open Finset (Icc Ico Ioc card_le_card eq_of_subset_of_card_le le_max' mem_Icc mem_Ico mem_erase mem_filter mem_image mem_insert mem_insert_of_mem mem_range prod_insert prod_le_prod' prod_pos range union_subset)
+open Finsupp (mem_support_iff)
 /-! A smaller integer with at least as many nondivisors for every squareful candidate whose prime support skips a prime. -/
 
 namespace SolverB.Record
 open OMA.S_oeis_a360589
 def bad (P : Finset ℕ) (S : ℕ) : Finset ℕ :=
-  (Finset.Icc 1 S).filter (fun d => d.primeFactors ⊆ P ∧ ¬d ∣ S)
+  (Icc 1 S).filter (fun d => d.primeFactors ⊆ P ∧ ¬d ∣ S)
 
 theorem radpos (n : ℕ) : 0 < rad n := by
-  exact Finset.prod_pos fun p hp => (Nat.prime_of_mem_primeFactors hp).pos
+  exact prod_pos fun p hp => (prime_of_mem_primeFactors hp).pos
 
 theorem rad_factors (n : ℕ) : (rad n).primeFactors=n.primeFactors :=
   Nat.primeFactors_prod_primeFactors n
@@ -26,36 +29,36 @@ theorem smooth_nondivisors {n S : ℕ} (hn : 0 < n) (hs : rad n*S=n) :
   let R := rad n
   have hr : 0 < R := radpos n
   have him : ((bad n.primeFactors S).image (fun x => R*x)) =
-      (Finset.Ico 1 n).filter (fun k => rad k = rad n ∧ ¬k ∣ n) := by
+      (Ico 1 n).filter (fun k => rad k = rad n ∧ ¬k ∣ n) := by
     ext k
     constructor
     · intro hk
-      obtain ⟨d,hd,rfl⟩ := Finset.mem_image.mp hk
-      obtain ⟨hdI,hdP,hnd⟩ := Finset.mem_filter.mp hd
-      obtain ⟨hd1,hdS⟩ := Finset.mem_Icc.mp hdI
+      obtain ⟨d,hd,rfl⟩ := mem_image.1 hk
+      obtain ⟨hdI,hdP,hnd⟩ := mem_filter.1 hd
+      obtain ⟨hd1,hdS⟩ := mem_Icc.1 hdI
       have hdlt : d < S := lt_of_le_of_ne hdS (fun e => hnd (e ▸ dvd_rfl))
-      refine Finset.mem_filter.mpr ⟨Finset.mem_Ico.mpr ⟨Nat.mul_pos hr hd1,?_⟩,rad_iff.mpr ?_,?_⟩
+      refine mem_filter.2 ⟨mem_Ico.2 ⟨Nat.mul_pos hr hd1,?_⟩,rad_iff.2 ?_,?_⟩
       · rw [←hs]; exact Nat.mul_lt_mul_of_pos_left hdlt hr
-      · rw [Nat.primeFactors_mul hr.ne' (by omega),show R.primeFactors=n.primeFactors from rad_factors n]
-        exact Finset.union_eq_left.mpr hdP
+      · rw [primeFactors_mul hr.ne' (by omega),show R.primeFactors=n.primeFactors from rad_factors n]
+        exact Finset.union_eq_left.2 hdP
       · rw [←hs]; change ¬ R*d ∣ R*S; simpa only [Nat.mul_dvd_mul_iff_left hr] using hnd
     · intro hk
-      obtain ⟨hkI,he,hnd⟩ := Finset.mem_filter.mp hk
-      obtain ⟨hk1,hkn⟩ := Finset.mem_Ico.mp hkI
-      have eqP := rad_iff.mp he
-      have hR : R ∣ k := (Nat.prod_primeFactors_dvd_iff (by omega)).mpr eqP.symm.subset
+      obtain ⟨hkI,he,hnd⟩ := mem_filter.1 hk
+      obtain ⟨hk1,hkn⟩ := mem_Ico.1 hkI
+      have eqP := rad_iff.1 he
+      have hR : R ∣ k := (Nat.prod_primeFactors_dvd_iff (by omega)).2 eqP.symm.subset
       obtain ⟨d,rfl⟩ := hR
       have hd1 : 0 < d := Nat.pos_of_ne_zero (fun h => by simp [h] at hk1)
       have hrd : R*d < R*S := by change R*d < rad n*S; rwa [hs]
-      have hds : d < S := (Nat.mul_lt_mul_left hr).mp hrd
-      refine Finset.mem_image.mpr ⟨d,Finset.mem_filter.mpr ⟨Finset.mem_Icc.mpr ⟨hd1,hds.le⟩,?_,?_⟩,rfl⟩
+      have hds : d < S := (Nat.mul_lt_mul_left hr).1 hrd
+      refine mem_image.2 ⟨d,mem_filter.2 ⟨mem_Icc.2 ⟨hd1,hds.le⟩,?_,?_⟩,rfl⟩
       · exact (Nat.primeFactors_mono (dvd_mul_left d R) (by positivity)).trans eqP.subset
       · intro hh; exact hnd (hs ▸ Nat.mul_dvd_mul_left R hh)
   rw [f,←him,Finset.card_image_of_injective]
   exact fun _ _ h => Nat.eq_of_mul_eq_mul_left hr h
 
 
-def smooth (P : Finset ℕ) (X : ℕ) := (Finset.Icc 1 X).filter fun x => x.primeFactors ⊆ P
+def smooth (P : Finset ℕ) (X : ℕ) := (Icc 1 X).filter fun x => x.primeFactors ⊆ P
 def base (P : Finset ℕ) := ∏ r ∈ P, r
 
 lemma supports_base {P : Finset ℕ} (hp : ∀ r ∈ P, Nat.Prime r) : (base P).primeFactors=P := by
@@ -63,34 +66,34 @@ lemma supports_base {P : Finset ℕ} (hp : ∀ r ∈ P, Nat.Prime r) : (base P).
   | empty => simp [base]
   | @insert r P hr ih =>
     have h := hp r (by simp)
-    have ppos : 0 < base P := Finset.prod_pos fun s hs => (hp s (by simp [hs])).pos
-    have hb : base (insert r P)=r*base P := Finset.prod_insert hr
-    rw [hb,Nat.primeFactors_mul h.ne_zero ppos.ne',h.primeFactors,ih (fun s hs => hp s (by simp [hs]))]
+    have ppos : 0 < base P := prod_pos fun s hs => (hp s (by simp [hs])).pos
+    have hb : base (insert r P)=r*base P := prod_insert hr
+    rw [hb,primeFactors_mul h.ne_zero ppos.ne',h.primeFactors,ih (fun s hs => hp s (by simp [hs]))]
     ext s; simp
 
 lemma supports_product {P : Finset ℕ} {X : ℕ} (hp : ∀ r ∈ P, Nat.Prime r) (hX : 0<X)
     (hs : X.primeFactors ⊆ P) : (base P*X).primeFactors=P := by
-  have hb : 0<base P := Finset.prod_pos fun r hr => (hp r hr).pos
-  rw [Nat.primeFactors_mul hb.ne' hX.ne',supports_base hp,Finset.union_eq_left.mpr hs]
+  have hb : 0<base P := prod_pos fun r hr => (hp r hr).pos
+  rw [primeFactors_mul hb.ne' hX.ne',supports_base hp,Finset.union_eq_left.2 hs]
 
 lemma bad_add_tau {P : Finset ℕ} {X : ℕ} (hX : 0<X) (hs : X.primeFactors ⊆ P) :
     (bad P X).card+X.divisors.card=(smooth P X).card := by
   have hd : X.divisors ⊆ smooth P X := by
     intro t ht
-    obtain ⟨htd,_⟩ := Nat.mem_divisors.mp ht
-    exact Finset.mem_filter.mpr ⟨Finset.mem_Icc.mpr ⟨Nat.pos_of_dvd_of_pos htd hX,Nat.le_of_dvd hX htd⟩,
+    obtain ⟨htd,_⟩ := mem_divisors.1 ht
+    exact mem_filter.2 ⟨mem_Icc.2 ⟨Nat.pos_of_dvd_of_pos htd hX,le_of_dvd hX htd⟩,
       (Nat.primeFactors_mono htd hX.ne').trans hs⟩
   have he : bad P X = smooth P X \ X.divisors := by
     ext t
-    simp [bad,smooth,Nat.mem_divisors,hX.ne',and_assoc]
+    simp [bad,smooth,mem_divisors,hX.ne',and_assoc]
   rw [he,Finset.card_sdiff_of_subset hd]
-  have h := Finset.card_le_card hd
+  have h := card_le_card hd
   omega
 
 lemma score {P : Finset ℕ} {X : ℕ} (hp : ∀ r ∈ P, Nat.Prime r) (hX : 0<X)
     (hs : X.primeFactors ⊆ P) :
     f (base P*X)+X.divisors.card=(smooth P X).card := by
-  have hb : 0<base P := Finset.prod_pos fun r hr => (hp r hr).pos
+  have hb : 0<base P := prod_pos fun r hr => (hp r hr).pos
   have hP := supports_product hp hX hs
   have hr : rad (base P*X)=base P := by unfold rad; rw [hP]; rfl
   rw [smooth_nondivisors (Nat.mul_pos hb hX) (S:=X) (by rw [hr]),hP]
@@ -105,23 +108,23 @@ lemma common_support {A : Finset ℕ} {q x : ℕ} (hq : q.Prime) (hx : 0 < x)
     (hs : x.primeFactors ⊆ insert q A) : (ordCompl[q] x).primeFactors ⊆ A := by
   intro r hr
   have h := hs (Nat.primeFactors_mono (Nat.ordCompl_dvd x q) hx.ne' hr)
-  rcases Finset.mem_insert.mp h with he|h
+  rcases mem_insert.1 h with he|h
   · subst r
-    exact False.elim (Nat.not_dvd_ordCompl hq hx.ne' (Nat.mem_primeFactors.mp hr).2.1)
+    exact False.elim (Nat.not_dvd_ordCompl hq hx.ne' (Nat.mem_primeFactors.1 hr).2.1)
   · exact h
 
 lemma relabel_support {A : Finset ℕ} {p q x : ℕ} (g : ℕ → ℕ) (hp : p.Prime)
     (hq : q.Prime) (hx : 0 < x) (hs : x.primeFactors ⊆ insert q A) :
     (relabel p q g x).primeFactors ⊆ insert p A := by
-  rw [relabel,Nat.primeFactors_mul (pow_ne_zero _ hp.ne_zero) (Nat.ordCompl_pos q hx.ne').ne']
-  apply Finset.union_subset
+  rw [relabel,primeFactors_mul (pow_ne_zero _ hp.ne_zero) (ordCompl_pos q hx.ne').ne']
+  apply union_subset
   · intro r hr
-    have h := (Nat.prime_of_mem_primeFactors hr).dvd_of_dvd_pow (Nat.dvd_of_mem_primeFactors hr)
-    exact Finset.mem_insert.mpr (Or.inl ((Nat.prime_dvd_prime_iff_eq (Nat.prime_of_mem_primeFactors hr) hp).mp h))
+    have h := (prime_of_mem_primeFactors hr).dvd_of_dvd_pow (dvd_of_mem_primeFactors hr)
+    exact mem_insert.2 (Or.inl ((Nat.prime_dvd_prime_iff_eq (prime_of_mem_primeFactors hr) hp).1 h))
   · exact (common_support hq hx hs).trans (Finset.subset_insert ..)
 
 lemma relabel_pos {p x : ℕ} (q : ℕ) (g : ℕ → ℕ) (hp : 0 < p) (hx : 0 < x) :
-    0 < relabel p q g x := Nat.mul_pos (pow_pos hp _) (Nat.ordCompl_pos q hx.ne')
+    0 < relabel p q g x := Nat.mul_pos (pow_pos hp _) (ordCompl_pos q hx.ne')
 
 lemma relabel_inj {p q x y : ℕ} {g : ℕ → ℕ} (hp : p.Prime) (hg : Function.Injective g)
     (hx : 0 < x) (hy : 0 < y) (hX : ¬ p ∣ ordCompl[q] x) (hY : ¬ p ∣ ordCompl[q] y)
@@ -130,9 +133,9 @@ lemma relabel_inj {p q x y : ℕ} {g : ℕ → ℕ} (hp : p.Prime) (hg : Functio
   simp only [relabel,Nat.ordCompl_pow_mul_of_not_dvd _ hp hX,Nat.ordCompl_pow_mul_of_not_dvd _ hp hY] at hC
   have he' : p^(g (x.factorization q))=p^(g (y.factorization q)) := by
     unfold relabel at he;rw [hC] at he
-    exact Nat.eq_of_mul_eq_mul_right (Nat.ordCompl_pos q hy.ne') he
+    exact Nat.eq_of_mul_eq_mul_right (ordCompl_pos q hy.ne') he
   have e := hg (Nat.pow_right_injective hp.one_lt he')
-  exact (Nat.ordProj_mul_ordCompl_eq_self x q).symm.trans ((congrArg₂ (· * ·) (congrArg (q ^ ·) e) hC).trans (Nat.ordProj_mul_ordCompl_eq_self y q))
+  exact (ordProj_mul_ordCompl_eq_self x q).symm.trans ((congrArg₂ (· * ·) (congrArg (q ^ ·) e) hC).trans (ordProj_mul_ordCompl_eq_self y q))
 
 def shift (s t j : ℕ) := if j ≤ s then j else t+(j-s)
 lemma shift_inj {s t : ℕ} (h : s ≤ t) : Function.Injective (shift s t) := by
@@ -144,7 +147,7 @@ lemma bounded_relabel {p q s t U x : ℕ} (hpq : p ≤ q) (hq : 0 < q)
     relabel p q (shift s t) x  ≤  p^t*U := by
   let j := x.factorization q
   let V := ordCompl[q] x
-  have eq : q^j*V=x := Nat.ordProj_mul_ordCompl_eq_self x q
+  have eq : q^j*V=x := ordProj_mul_ordCompl_eq_self x q
   change p^(shift s t j)*V  ≤  p^t*U
   by_cases h : j ≤ s
   · rw [shift,if_pos h]
@@ -154,7 +157,7 @@ lemma bounded_relabel {p q s t U x : ℕ} (hpq : p ≤ q) (hq : 0 < q)
     apply Nat.mul_le_mul_left
     have he : j=s+(j-s) := by omega
     have hV : q^(j-s)*V ≤ U := by
-      apply (mul_le_mul_iff_right₀ (pow_pos hq s)).mp
+      apply (mul_le_mul_iff_right₀ (pow_pos hq s)).1
       calc q^s*(q^(j-s)*V) = x := by rw [←mul_assoc,←pow_add,←he,eq]
            _  ≤  _ := hx
     exact (Nat.mul_le_mul_right V (Nat.pow_le_pow_left hpq _)).trans hV
@@ -167,32 +170,32 @@ lemma relabel_bad {p q s t U x : ℕ} (hp : p.Prime) (hU : 0 < U) (hnU : ¬ p �
   let V := ordCompl[q] x
   change p^(shift s t j)*V  ∣  p^t*U at hd
   by_cases h : j ≤ s
-  · have hco : V.Coprime (p^t) := (Nat.coprime_comm.mp (hp.coprime_iff_not_dvd.mpr hV)).pow_right _
-    have hVU : V ∣ U := hco.dvd_mul_left.mp ((dvd_mul_left V _).trans hd)
+  · have hco : V.Coprime (p^t) := (Nat.coprime_comm.1 (hp.coprime_iff_not_dvd.2 hV)).pow_right _
+    have hVU : V ∣ U := hco.dvd_mul_left.1 ((dvd_mul_left V _).trans hd)
     apply hbad
-    rw [←Nat.ordProj_mul_ordCompl_eq_self x q]
+    rw [←ordProj_mul_ordCompl_eq_self x q]
     exact Nat.mul_dvd_mul (pow_dvd_pow _ h) hVU
-  · have hD : p^(shift s t j)  ∣  p^t := ((hp.coprime_iff_not_dvd.mpr hnU).pow_left _).dvd_mul_right.mp
+  · have hD : p^(shift s t j)  ∣  p^t := ((hp.coprime_iff_not_dvd.2 hnU).pow_left _).dvd_mul_right.1
         ((dvd_mul_right (p^(shift s t j)) V).trans hd)
-    have hl := Nat.le_of_dvd (pow_pos hp.pos t) hD
-    have := (Nat.pow_le_pow_iff_right hp.one_lt).mp hl
+    have hl := le_of_dvd (pow_pos hp.pos t) hD
+    have := (Nat.pow_le_pow_iff_right hp.one_lt).1 hl
     rw [shift,if_neg h] at this
     omega
 
 lemma no_missing {p q x : ℕ} {A : Finset ℕ} (hp : p.Prime) (hq : q.Prime)
     (hx : 0 < x) (hpA : p∉A) (hs : x.primeFactors ⊆ insert q A) : ¬ p ∣ ordCompl[q] x :=
-  fun hd => hpA (common_support hq hx hs (hp.mem_primeFactors hd (Nat.ordCompl_pos q hx.ne').ne'))
+  fun hd => hpA (common_support hq hx hs (hp.mem_primeFactors hd (ordCompl_pos q hx.ne').ne'))
 end SolverB.Record
 
 namespace SolverB.Record
 open OMA.S_oeis_a360589
 
 lemma base_pos {A : Finset ℕ} (hA : ∀ r ∈ A, Nat.Prime r) : 0 < base A :=
-  Finset.prod_pos fun r hr => (hA r hr).pos
+  prod_pos fun r hr => (hA r hr).pos
 
 lemma insert_primes {p : ℕ} {A : Finset ℕ} (hp : p.Prime) (hA : ∀ r ∈ A, Nat.Prime r) :
     ∀ r ∈ insert p A, Nat.Prime r := by
-  intro r hr;rcases Finset.mem_insert.mp hr with rfl|h;exact hp;exact hA _ h
+  intro r hr;rcases mem_insert.1 hr with rfl|h;exact hp;exact hA _ h
 
 lemma mem_bad {A : Finset ℕ} {S x : ℕ} : x ∈ bad A S ↔
     0 < x ∧ x ≤ S ∧ x.primeFactors ⊆ A ∧ ¬ x ∣ S := by
@@ -207,14 +210,14 @@ lemma via_shift {A : Finset ℕ} {p q S : ℕ} (hp : p.Prime) (hq : q.Prime)
     ∃ m, 0 < m ∧ m < base (insert q A)*S ∧ (bad (insert q A) S).card ≤ f m := by
   let s := S.factorization q
   let U := ordCompl[q] S
-  let t := Nat.clog p (q^s)
+  let t := clog p (q^s)
   let T := p^t*U
-  have hU : 0 < U := Nat.ordCompl_pos q hS.ne'
+  have hU : 0 < U := ordCompl_pos q hS.ne'
   have hNU : ¬ p ∣ U := no_missing hp hq hS hpA hs
-  have hEq : q^s*U=S := Nat.ordProj_mul_ordCompl_eq_self S q
+  have hEq : q^s*U=S := ordProj_mul_ordCompl_eq_self S q
   have hpow : q^s ≤ p^t := Nat.le_pow_clog hp.one_lt _
   have hpq : p ≤ q := by nlinarith [hp.two_le]
-  have hst : s ≤ t := (Nat.pow_le_pow_iff_right hp.one_lt).mp ((Nat.pow_le_pow_left hpq s).trans hpow)
+  have hst : s ≤ t := (Nat.pow_le_pow_iff_right hp.one_lt).1 ((Nat.pow_le_pow_left hpq s).trans hpow)
   have hlt : p^t < p*q^s := by
     by_cases e : t=0
     · rw [e,pow_zero]; have := pow_pos hq.pos s; nlinarith [hp.two_le]
@@ -238,8 +241,8 @@ lemma via_shift {A : Finset ℕ} {p q S : ℕ} (hp : p.Prime) (hq : q.Prime)
       calc p*(p^t*U) < p*((p*q^s)*U) := Nat.mul_lt_mul_of_pos_left (Nat.mul_lt_mul_of_pos_right hlt hU) hp.pos
            _ = p^2*(q^s*U) := by ring
            _ ≤ q*(q^s*U) := Nat.mul_le_mul_right _ hw
-    have hqbase : base P=q*base A := Finset.prod_insert hqA
-    have hpbase : base Q=p*base A := Finset.prod_insert hpA
+    have hqbase : base P=q*base A := prod_insert hqA
+    have hpbase : base Q=p*base A := prod_insert hpA
     rw [hqbase,hpbase]
     simpa only [mul_assoc,mul_left_comm,mul_comm] using Nat.mul_lt_mul_of_pos_left h1 hb
   refine ⟨base Q*T,Nat.mul_pos (base_pos (insert_primes hp hA)) hT,hcmp,?_⟩
@@ -249,14 +252,14 @@ lemma via_shift {A : Finset ℕ} {p q S : ℕ} (hp : p.Prime) (hq : q.Prime)
   rw [ec]
   apply Finset.card_le_card_of_injOn (relabel p q (shift s t))
   · intro x hx
-    obtain ⟨hx0,hxS,hxP,hxb⟩ := mem_bad.mp hx
-    apply mem_bad.mpr
+    obtain ⟨hx0,hxS,hxP,hxb⟩ := mem_bad.1 hx
+    apply mem_bad.2
     have hxS' : x≤q^s*U := hEq ▸ hxS
     exact ⟨relabel_pos _ _ hp.pos hx0,bounded_relabel hpq hq.pos hpow hxS',
       relabel_support _ hp hq hx0 hxP,relabel_bad hp hU hNU (no_missing hp hq hx0 hpA hxP) (hEq ▸ hxb)⟩
   · intro x hx y hy eq
-    obtain ⟨hx0,_,hxP,_⟩ := mem_bad.mp hx
-    obtain ⟨hy0,_,hyP,_⟩ := mem_bad.mp hy
+    obtain ⟨hx0,_,hxP,_⟩ := mem_bad.1 hx
+    obtain ⟨hy0,_,hyP,_⟩ := mem_bad.1 hy
     exact relabel_inj hp (shift_inj hst) hx0 hy0 (no_missing hp hq hx0 hpA hxP) (no_missing hp hq hy0 hpA hyP) eq
 
 end SolverB.Record
@@ -270,13 +273,13 @@ lemma inverse_relabel {p q x : ℕ} (hp : Nat.Prime p) (hx : 0 < x)
     (hU : ¬p ∣ ordCompl[q] x) : relabel q p id (relabel p q id x)=x := by
   let U := ordCompl[q] x
   let j := x.factorization q
-  have hu : U ≠ 0 := (Nat.ordCompl_pos q hx.ne').ne'
+  have hu : U ≠ 0 := (ordCompl_pos q hx.ne').ne'
   have he : (p^j*U).factorization p=j := by
     rw [Nat.factorization_mul (pow_ne_zero _ hp.ne_zero) hu,hp.factorization_pow]
     simp [Nat.factorization_eq_zero_of_not_dvd hU,U]
   change q^((p^j*U).factorization p) * ordCompl[p] (p^j*U) = x
   rw [Nat.ordCompl_pow_mul_of_not_dvd j hp hU,he]
-  exact Nat.ordProj_mul_ordCompl_eq_self x q
+  exact ordProj_mul_ordCompl_eq_self x q
 
 lemma surplus {A : Finset ℕ} {p q S T : ℕ} (hp : p.Prime) (hq : q.Prime) (hpq : p  ≤  q)
     (hpA : p ∉ A) (h2 : 2 ∈ A) (hST : S  ≤  T) :
@@ -284,35 +287,35 @@ lemma surplus {A : Finset ℕ} {p q S T : ℕ} (hp : p.Prime) (hq : q.Prime) (hp
   let f := relabel p q id
   let D := smooth (insert q A) S
   let E := extra p q S
-  have inj : Set.InjOn f (D : Set ℕ) := by
+  have inj : InjOn f (D : Set ℕ) := by
     intro x hx y hy eq
-    obtain ⟨hx0,_,hxP⟩ := mem_smooth.mp hx
-    obtain ⟨hy0,_,hyP⟩ := mem_smooth.mp hy
+    obtain ⟨hx0,_,hxP⟩ := mem_smooth.1 hx
+    obtain ⟨hy0,_,hyP⟩ := mem_smooth.1 hy
     exact relabel_inj hp Function.injective_id hx0 hy0 (no_missing hp hq hx0 hpA hxP) (no_missing hp hq hy0 hpA hyP) eq
   have disj : Disjoint (D.image f) E := by
-    apply Finset.disjoint_left.mpr
+    apply Finset.disjoint_left.2
     intro y hy he
-    obtain ⟨x,hx,rfl⟩ := Finset.mem_image.mp hy
-    obtain ⟨hx0,hxS,hxP⟩ := mem_smooth.mp hx
-    have hh := (Finset.mem_filter.mp he).2
+    obtain ⟨x,hx,rfl⟩ := mem_image.1 hy
+    obtain ⟨hx0,hxS,hxP⟩ := mem_smooth.1 hx
+    have hh := (mem_filter.1 he).2
     dsimp only [f] at hh
     rw [inverse_relabel hp hx0 (no_missing hp hq hx0 hpA hxP)] at hh
     omega
   have incl : (D.image f) ∪ E ⊆ smooth (insert p A) T := by
     intro y hy
-    rcases Finset.mem_union.mp hy with hy|hy
-    · obtain ⟨x,hx,rfl⟩ := Finset.mem_image.mp hy
-      obtain ⟨hx0,hxS,hxP⟩ := mem_smooth.mp hx
-      apply mem_smooth.mpr
+    rcases Finset.mem_union.1 hy with hy|hy
+    · obtain ⟨x,hx,rfl⟩ := mem_image.1 hy
+      obtain ⟨hx0,hxS,hxP⟩ := mem_smooth.1 hx
+      apply mem_smooth.2
       have he : f x  ≤  x := by
         calc f x  ≤  q^(x.factorization q)*ordCompl[q] x := Nat.mul_le_mul_right _ (Nat.pow_le_pow_left hpq _)
-             _ = x := Nat.ordProj_mul_ordCompl_eq_self x q
+             _ = x := ordProj_mul_ordCompl_eq_self x q
       exact ⟨relabel_pos _ _ hp.pos hx0,he.trans (hxS.trans hST),relabel_support _ hp hq hx0 hxP⟩
-    · obtain ⟨hy0,hyS,hyP⟩ := mem_smooth.mp (Finset.mem_filter.mp hy).1
-      apply mem_smooth.mpr
+    · obtain ⟨hy0,hyS,hyP⟩ := mem_smooth.1 (mem_filter.1 hy).1
+      apply mem_smooth.2
       refine ⟨hy0,hyS.trans hST,hyP.trans ?_⟩
       intro r hr; simp at hr;rcases hr with rfl|rfl  <;> simp [h2]
-  have h := Finset.card_le_card incl
+  have h := card_le_card incl
   rw [Finset.card_union_of_disjoint disj,Finset.card_image_of_injOn inj] at h
   exact h
 
@@ -325,8 +328,8 @@ theorem close_descent {A : Finset ℕ} {p q S T : ℕ} (hp : p.Prime) (hq : q.Pr
   let Q := insert p A
   have hT := hS.trans_le hST
   refine ⟨base Q*T,Nat.mul_pos (base_pos (insert_primes hp hA)) hT,?_,?_⟩
-  · have hqbase : base (insert q A)=q*base A := Finset.prod_insert hqA
-    have hpbase : base Q=p*base A := Finset.prod_insert hpA
+  · have hqbase : base (insert q A)=q*base A := prod_insert hqA
+    have hpbase : base Q=p*base A := prod_insert hpA
     rw [hqbase,hpbase]
     simpa only [mul_assoc,mul_left_comm,mul_comm] using Nat.mul_lt_mul_of_pos_left hlt (base_pos hA)
   · have h := surplus hp hq hpq.le hpA h2 hST
@@ -343,10 +346,10 @@ lemma prod_linear (P : Finset ℕ) (z : ℕ → ℕ) :
   induction P using Finset.induction_on with
   | empty => simp
   | @insert a P ha ih =>
-    rw [Finset.card_insert_of_notMem ha, Finset.sum_insert ha, Finset.prod_insert ha, pow_succ]
+    rw [Finset.card_insert_of_notMem ha, Finset.sum_insert ha, prod_insert ha, pow_succ]
     have h0 : 2^P.card ≤ P.prod (fun r => 2+z r) := by
       calc _ = P.prod (fun _ => 2) := by simp
-           _ ≤ _ := Finset.prod_le_prod' (fun r _ => by omega)
+           _ ≤ _ := prod_le_prod' (fun r _ => by omega)
     nlinarith [Nat.mul_le_mul_right (z a) h0]
 
 lemma size_bounds {S q : ℕ} (hS : 0 < S) (hmax : ∀ r ∈ S.primeFactors, r ≤ q) :
@@ -356,17 +359,17 @@ lemma size_bounds {S q : ℕ} (hS : 0 < S) (hmax : ∀ r ∈ S.primeFactors, r �
   dsimp only
   let z (r : ℕ) := S.factorization r-1
   have e (r : ℕ) (hr : r ∈ S.primeFactors) : S.factorization r=z r+1 := by
-    have hn : S.factorization r≠0 := Finsupp.mem_support_iff.mp (show r ∈ S.factorization.support by exact hr)
+    have hn : S.factorization r≠0 := mem_support_iff.1 (show r ∈ S.factorization.support by exact hr)
     dsimp [z];omega
   constructor
   · calc S = S.primeFactors.prod (fun r => r^(S.factorization r)) := (Nat.prod_factorization_pow_eq_self hS.ne').symm
          _ ≤ S.primeFactors.prod (fun r => r*q^(z r)) := by
-           apply Finset.prod_le_prod'; intro r hr
+           apply prod_le_prod'; intro r hr
            rw [e r hr,pow_succ,mul_comm]
            exact Nat.mul_le_mul_left r (Nat.pow_le_pow_left (hmax r hr) _)
          _ = base S.primeFactors*q^(S.primeFactors.sum z) := by
            rw [Finset.prod_mul_distrib,Finset.prod_pow_eq_pow_sum];rfl
-  · rw [Nat.card_divisors hS.ne']
+  · rw [card_divisors hS.ne']
     have he : S.primeFactors.prod (fun r => S.factorization r+1) = S.primeFactors.prod (fun r => 2+z r) := by
       apply Finset.prod_congr rfl; intro r hr;rw [e r hr];omega
     rw [he];exact prod_linear _ _
@@ -375,22 +378,22 @@ theorem dyadic_divisor_bound {S q B : ℕ} (hS : 0 < S)
     (hm : ∀ r ∈ S.primeFactors, r ≤ q) (hk : 0 < S.primeFactors.card)
     (hbase : (4*base S.primeFactors)^B ≤ 2^(2^S.primeFactors.card))
     (hslope : q^B ≤ 2^(2^(S.primeFactors.card-1))) :
-    B*(Nat.log 2 S+2) ≤ S.divisors.card := by
+    B*(log 2 S+2) ≤ S.divisors.card := by
   let k := S.primeFactors.card
   let Z := S.primeFactors.sum (fun r => S.factorization r-1)
   let R := base S.primeFactors
   obtain ⟨hs,hd⟩ := size_bounds hS hm
   have hZ : S ≤ R*q^Z := hs
-  have hx : 2^(B*(Nat.log 2 S+2)) ≤ 2^(2^k + 2^(k-1)*Z) := by
-    calc 2^(B*(Nat.log 2 S+2)) = (4*2^(Nat.log 2 S))^B := by rw [mul_comm B,pow_mul,pow_add];ring
-         _ ≤ (4*(R*q^Z))^B := Nat.pow_le_pow_left (Nat.mul_le_mul_left _ ((Nat.pow_log_le_self _ hS.ne').trans hZ)) _
+  have hx : 2^(B*(log 2 S+2)) ≤ 2^(2^k + 2^(k-1)*Z) := by
+    calc 2^(B*(log 2 S+2)) = (4*2^(log 2 S))^B := by rw [mul_comm B,pow_mul,pow_add];ring
+         _ ≤ (4*(R*q^Z))^B := Nat.pow_le_pow_left (Nat.mul_le_mul_left _ ((pow_log_le_self _ hS.ne').trans hZ)) _
          _ = (4*R)^B*(q^B)^Z := by rw [← mul_assoc,mul_pow,←pow_mul,←pow_mul,Nat.mul_comm Z B]
          _ ≤ 2^(2^k)*(2^(2^(k-1)))^Z := Nat.mul_le_mul hbase (Nat.pow_le_pow_left hslope _)
          _ = 2^(2^k + 2^(k-1)*Z) := by rw [pow_add,pow_mul]
   have he : 2^k=2*2^(k-1) := by
     have eq : k=(k-1)+1 := by dsimp [k];omega
     nth_rw 1 [eq];rw [pow_succ,mul_comm]
-  have hh := (Nat.pow_le_pow_iff_right (by decide : 1<2)).mp hx
+  have hh := (Nat.pow_le_pow_iff_right (by decide : 1<2)).1 hx
   change 2^k*(2+Z) ≤ 2*S.divisors.card at hd
   nlinarith [he,congrArg (fun x : ℕ => x*Z) he]
 end SolverB.Record
@@ -401,38 +404,38 @@ lemma divisor_product {u v : ℕ} (hu : 0 < u) (hv : 0 < v) :
   let D := u.divisors ×ˢ v.divisors
   have h : (u*v).divisors ⊆ D.image (fun t => t.1*t.2) := by
     intro x hx
-    obtain ⟨d,e,hd,he,rfl⟩ := exists_dvd_and_dvd_of_dvd_mul (Nat.mem_divisors.mp hx).1
-    exact Finset.mem_image.mpr ⟨(d,e),Finset.mem_product.mpr
-      ⟨Nat.mem_divisors.mpr ⟨hd,hu.ne'⟩,Nat.mem_divisors.mpr ⟨he,hv.ne'⟩⟩,rfl⟩
-  simpa [D] using (Finset.card_le_card h).trans Finset.card_image_le
+    obtain ⟨d,e,hd,he,rfl⟩ := exists_dvd_and_dvd_of_dvd_mul (mem_divisors.1 hx).1
+    exact mem_image.2 ⟨(d,e),Finset.mem_product.2
+      ⟨mem_divisors.2 ⟨hd,hu.ne'⟩,mem_divisors.2 ⟨he,hv.ne'⟩⟩,rfl⟩
+  simpa [D] using (card_le_card h).trans Finset.card_image_le
 
 lemma tau_pow2 (a : ℕ) : (2^a).divisors.card=a+1 := by
-  rw [Nat.divisors_prime_pow Nat.prime_two]
+  rw [Nat.divisors_prime_pow prime_two]
   simp
 
 lemma supported_small {A : Finset ℕ} {p t : ℕ} (ht : 0 < t) (hle : t ≤ p)
     (hprime : ∀ r : ℕ, r.Prime → r < p → r ∈ A) : t.primeFactors ⊆ insert p A := by
   intro r hr
-  have hl := (Nat.le_of_dvd ht (Nat.dvd_of_mem_primeFactors hr)).trans hle
+  have hl := (le_of_dvd ht (dvd_of_mem_primeFactors hr)).trans hle
   rcases hl.eq_or_lt with h|h
-  · exact Finset.mem_insert.mpr (Or.inl h)
-  · exact Finset.mem_insert.mpr (Or.inr (hprime r (Nat.prime_of_mem_primeFactors hr) h))
+  · exact mem_insert.2 (Or.inl h)
+  · exact mem_insert.2 (Or.inr (hprime r (prime_of_mem_primeFactors hr) h))
 
 lemma supported_twos {A : Finset ℕ} (a : ℕ) (h2 : 2 ∈ A) : (2^a).primeFactors ⊆ A := by
   intro r hr
-  have h := (Nat.prime_of_mem_primeFactors hr).dvd_of_dvd_pow (Nat.dvd_of_mem_primeFactors hr)
-  exact ((Nat.prime_dvd_prime_iff_eq (Nat.prime_of_mem_primeFactors hr) Nat.prime_two).mp h) ▸ h2
+  have h := (prime_of_mem_primeFactors hr).dvd_of_dvd_pow (dvd_of_mem_primeFactors hr)
+  exact ((Nat.prime_dvd_prime_iff_eq (prime_of_mem_primeFactors hr) prime_two).1 h) ▸ h2
 
 theorem dyad_grid {A : Finset ℕ} {p q S B : ℕ} (hp : Nat.Prime p) (hq : Nat.Prime q)
     (hp3 : 2 < p) (hpq : p < q) (hpS : p ≤ S) (h2 : 2 ∈ A)
     (hsmall : ∀ r : ℕ, r.Prime → r < p → r ∈ A)
     (hB : ∀ t : ℕ, 0 < t → t ≤ p → t.divisors.card ≤ B) :
     ∃ T : ℕ, S ≤ T ∧ p*T < q*S ∧ T.primeFactors ⊆ insert p A ∧
-        T.divisors.card ≤ B*(Nat.log 2 S+2) := by
+        T.divisors.card ≤ B*(log 2 S+2) := by
   have hS : 0 < S := hp.pos.trans_le hpS
   have hex : ∃ a : ℕ, S ≤ p*2^a := by
-    refine ⟨Nat.clog 2 S,(Nat.le_pow_clog (by decide : 1<2) S).trans ?_⟩
-    have h := Nat.mul_le_mul_right (2^(Nat.clog 2 S)) (show 1 ≤ p from hp.pos)
+    refine ⟨clog 2 S,(Nat.le_pow_clog (by decide : 1<2) S).trans ?_⟩
+    have h := Nat.mul_le_mul_right (2^(clog 2 S)) (show 1 ≤ p from hp.pos)
     simpa using h
   let a := Nat.find hex
   let w := 2^a
@@ -446,7 +449,7 @@ theorem dyad_grid {A : Finset ℕ} {p q S B : ℕ} (hp : Nat.Prime p) (hq : Nat.
       dsimp [w];rw [he,pow_succ,←mul_assoc]
       omega
   have hwS : w ≤ S := by nlinarith [Nat.mul_le_mul_right w hp.two_le]
-  have alog : a ≤ Nat.log 2 S := Nat.le_log_of_pow_le (by decide) hwS
+  have alog : a ≤ log 2 S := Nat.le_log_of_pow_le (by decide) hwS
   have htE : ∃ t : ℕ, S ≤ t*w := ⟨p,ha⟩
   let t := Nat.find htE
   have htS : S ≤ t*w := Nat.find_spec htE
@@ -468,17 +471,17 @@ theorem dyad_grid {A : Finset ℕ} {p q S B : ℕ} (hp : Nat.Prime p) (hq : Nat.
          _ ≤ (p+2)*S := by rw [mul_add,add_mul];omega
          _ ≤ q*S := Nat.mul_le_mul_right S hp2q
   refine ⟨t*w,htS,hcomp,?_,?_⟩
-  · rw [Nat.primeFactors_mul ht0.ne' hw.ne']
-    apply Finset.union_subset (supported_small ht0 htP hsmall)
-    exact supported_twos a (Finset.mem_insert_of_mem h2)
+  · rw [primeFactors_mul ht0.ne' hw.ne']
+    apply union_subset (supported_small ht0 htP hsmall)
+    exact supported_twos a (mem_insert_of_mem h2)
   · apply (divisor_product ht0 hw).trans
     dsimp [w];rw [tau_pow2]
     exact Nat.mul_le_mul (hB t ht0 htP) (by omega)
 
 theorem power_grid {A : Finset ℕ} {p q S : ℕ} (hp : 0 < p) (hS : 0 < S) (h2 : 2 ∈ A)
     (hgap : 2*p ≤ q) : ∃ T : ℕ, S ≤ T ∧ p*T < q*S ∧ T.primeFactors ⊆ insert p A ∧
-        T.divisors.card ≤ Nat.log 2 S+2 := by
-  let a := Nat.clog 2 S
+        T.divisors.card ≤ log 2 S+2 := by
+  let a := clog 2 S
   have hle : S ≤ 2^a := Nat.le_pow_clog (by decide) _
   have hlt : 2^a < 2*S := by
     by_cases h : S=1
@@ -488,10 +491,10 @@ theorem power_grid {A : Finset ℕ} {p q S : ℕ} (hp : 0 < p) (hS : 0 < S) (h2 
       change 2^a.pred < S at H
       calc 2^a = 2^a.pred*2 := by conv_lhs => rw [←Nat.succ_pred_eq_of_pos ha,pow_succ]
            _ < 2*S := by omega
-  have ha : a ≤ Nat.log 2 S+1 := by
-    apply (Nat.clog_le_iff_le_pow (by decide)).mpr
-    exact (Nat.lt_pow_succ_log_self (by decide) _).le
-  refine ⟨2^a,hle,?_,supported_twos a (Finset.mem_insert_of_mem h2),?_⟩
+  have ha : a ≤ log 2 S+1 := by
+    apply (Nat.clog_le_iff_le_pow (by decide)).2
+    exact (lt_pow_succ_log_self (by decide) _).le
+  refine ⟨2^a,hle,?_,supported_twos a (mem_insert_of_mem h2),?_⟩
   · calc p*2^a < p*(2*S) := Nat.mul_lt_mul_of_pos_left hlt hp
          _ = (2*p)*S := by ring
          _ ≤ q*S := Nat.mul_le_mul_right _ hgap
@@ -502,13 +505,13 @@ namespace SolverB.Record
 open OMA.S_oeis_a360589
 lemma divisor_pair_bound {t N : ℕ} (ht : 0 < t) (h : t ≤ N*N) :
     t.divisors.card ≤ 2*N := by
-  let D := Finset.Icc 1 N
+  let D := Icc 1 N
   have incl : t.divisors ⊆ D ∪ (D.image (fun e => t/e)) := by
     intro d hd
-    have hdt := (Nat.mem_divisors.mp hd).1
+    have hdt := (mem_divisors.1 hd).1
     have hd0 := Nat.pos_of_dvd_of_pos hdt ht
     by_cases hs : d ≤ N
-    · exact Finset.mem_union_left _ (Finset.mem_Icc.mpr ⟨hd0,hs⟩)
+    · exact Finset.mem_union_left _ (mem_Icc.2 ⟨hd0,hs⟩)
     · obtain ⟨e,he⟩ := hdt
       have e0 : 0 < e := by by_contra! hz; have z : e=0 := Nat.eq_zero_of_le_zero hz; simp [he,z] at ht
       have eN : e ≤ N := by
@@ -516,8 +519,8 @@ lemma divisor_pair_bound {t N : ℕ} (ht : 0 < t) (h : t ≤ N*N) :
         have := Nat.mul_lt_mul_of_lt_of_le (show N<d by omega) h'.le (by omega : 0<e)
         nlinarith [Nat.mul_le_mul_left N h'.le,Nat.mul_lt_mul_of_pos_right (show N<d by omega) e0]
       apply Finset.mem_union_right
-      exact Finset.mem_image.mpr ⟨e,Finset.mem_Icc.mpr ⟨e0,eN⟩,by simp [he,Nat.mul_div_cancel _ e0]⟩
-  calc _ ≤ (D ∪ (D.image (fun e => t/e))).card := Finset.card_le_card incl
+      exact mem_image.2 ⟨e,mem_Icc.2 ⟨e0,eN⟩,by simp [he,Nat.mul_div_cancel _ e0]⟩
+  calc _ ≤ (D ∪ (D.image (fun e => t/e))).card := card_le_card incl
        _ ≤ D.card + (D.image (fun e => t/e)).card := Finset.card_union_le ..
        _ ≤ D.card + D.card := Nat.add_le_add_left Finset.card_image_le _
        _ = 2*N := by simp [D];omega
@@ -530,16 +533,16 @@ lemma missing_size {A : Finset ℕ} {p : ℕ} (hfirst : ∀ r : ℕ, r.Prime →
     (Nat.bertrand (2^i) (by positivity)).choose_spec
   have gi : StrictMono g := strictMono_nat_of_lt_succ (fun i => (gg i).2.2.trans_lt (by simpa [pow_succ,mul_comm] using (gg (i+1)).2.1))
   by_contra! hp
-  have incl : (Finset.range (A.card+1)).image g ⊆ A := by
+  have incl : (range (A.card+1)).image g ⊆ A := by
     intro r hr
-    obtain ⟨i,hi,rfl⟩ := Finset.mem_image.mp hr
-    have hle : i+1 ≤ A.card+1 := Finset.mem_range.mp hi
+    obtain ⟨i,hi,rfl⟩ := mem_image.1 hr
+    have hle : i+1 ≤ A.card+1 := mem_range.1 hi
     apply hfirst _ (gg i).1
     calc g i ≤ 2*2^i := (gg i).2.2
          _ = 2^(i+1) := by ring
          _ ≤ 2^(A.card+1) := Nat.pow_le_pow_right (by decide) hle
          _ < p := hp
-  have hl := Finset.card_le_card incl
+  have hl := card_le_card incl
   rw [Finset.card_image_of_injective _ gi.injective,Finset.card_range] at hl
   omega
 
@@ -547,11 +550,11 @@ lemma coarse_div {S q B L : ℕ} (hS : 0 < S) (hmax : ∀ r ∈ S.primeFactors, 
     (hL : q ≤ 2^L) (hk : 0<S.primeFactors.card)
     (hbase : B*(L*S.primeFactors.card+2) ≤ 2^S.primeFactors.card)
     (hslope : B*L ≤ 2^(S.primeFactors.card-1)) :
-    B*(Nat.log 2 S+2) ≤ S.divisors.card := by
+    B*(log 2 S+2) ≤ S.divisors.card := by
   apply dyadic_divisor_bound hS hmax hk
   · have hb : base S.primeFactors ≤ (2^L)^S.primeFactors.card := by
       calc base S.primeFactors ≤ S.primeFactors.prod (fun _ => 2^L) :=
-             Finset.prod_le_prod' (fun r hr => (hmax r hr).trans hL)
+             prod_le_prod' (fun r hr => (hmax r hr).trans hL)
            _ = _ := by simp
     calc (4*base S.primeFactors)^B ≤ (4*(2^L)^S.primeFactors.card)^B :=
               Nat.pow_le_pow_left (Nat.mul_le_mul_left 4 hb) _
@@ -624,16 +627,16 @@ def cutoffPrime : ℕ → ℕ
   | 22 => 79
   | 23 => 83
   | _ => 1
-def maxTau (h : ℕ) := (Finset.range (h+1)).sup fun t => t.divisors.card
+def maxTau (h : ℕ) := (range (h+1)).sup fun t => t.divisors.card
 
 set_option maxRecDepth 20000 in
 set_option maxHeartbeats 3000000 in
 private theorem finite_high (k : ℕ) (h1 : 9 ≤ k) (h2 : k ≤ 23) :
     let h := cutoffPrime k
-    let L := Nat.log 2 (2*h)+1
-    let M := Nat.log 2 (h*h)+1
+    let L := log 2 (2*h)+1
+    let M := log 2 (h*h)+1
     let B := maxTau h
-    k ≤ (Nat.primesLE h).card ∧
+    k ≤ (primesLE h).card ∧
     B*(L*k+2) ≤ 2^k ∧ B*L ≤ 2^(k-1) ∧ (M*k+2) ≤ 2^k ∧ M ≤ 2^(k-1) := by
   interval_cases k <;> decide
 
@@ -645,12 +648,12 @@ theorem large_grid_case (A : Finset ℕ) (p q S : ℕ)
   let k := A.card+1
   have ke : S.primeFactors.card=k := by rw [eS,Finset.card_insert_of_notMem hqA]
   have hm : ∀ r ∈ S.primeFactors, r ≤ q := by
-    intro r hr; rw [eS] at hr;rcases Finset.mem_insert.mp hr with rfl|hh;exact le_rfl;exact (hi r hh).le
+    intro r hr; rw [eS] at hr;rcases mem_insert.1 hr with rfl|hh;exact le_rfl;exact (hi r hh).le
   have hp3 : 2 < p := by
     have := hp.two_le
     by_contra! hh;have he : p=2 := by omega
     exact hpA (he ▸ h2)
-  have hqS : q ≤ S := Nat.le_of_dvd hS (Nat.dvd_of_mem_primeFactors (by rw [eS];simp))
+  have hqS : q ≤ S := le_of_dvd hS (dvd_of_mem_primeFactors (by rw [eS];simp))
   have hsize : 0 < S.primeFactors.card := by rw [ke];dsimp [k];omega
   have usegrid (B L : ℕ) (hL : q ≤ 2^L) (hbase : B*(L*k+2) ≤ 2^k) (hslope : B*L ≤ 2^(k-1))
       (hs : ∀ t : ℕ, 0 < t → t ≤ p → t.divisors.card ≤ B) :
@@ -678,28 +681,28 @@ theorem large_grid_case (A : Finset ℕ) (p q S : ℕ)
     let h := cutoffPrime k
     have hP : p ≤ h := by
       by_contra! hlt
-      have sub : Nat.primesLE h ⊆ A := by
+      have sub : primesLE h ⊆ A := by
         intro r hr
-        obtain ⟨ha,hb⟩ := Nat.mem_primesLE.mp hr
+        obtain ⟨ha,hb⟩ := mem_primesLE.1 hr
         exact low _ hb (ha.trans_lt hlt)
-      have := Finset.card_le_card sub
+      have := card_le_card sub
       dsimp only [h] at this
       dsimp only [k] at hc
       dsimp only [k] at this
       omega
     by_cases gap : 2*p ≤ q
-    · have hL : q ≤ 2^(Nat.log 2 (h*h)+1) := by
+    · have hL : q ≤ 2^(log 2 (h*h)+1) := by
         have hqle : q ≤ h*h := hnear.le.trans (by simpa [pow_two] using (Nat.mul_le_mul hP hP))
-        exact hqle.trans (Nat.lt_pow_succ_log_self (by decide) _).le
+        exact hqle.trans (lt_pow_succ_log_self (by decide) _).le
       obtain ⟨T,ht1,ht2,ht3,ht4⟩ := power_grid hp.pos hS h2 gap
       have hdiv := coarse_div (B:=1) hS hm hL hsize (by simpa only [ke,one_mul,h] using hb') (by simpa only [ke,one_mul,h] using hl')
       exact ⟨T,ht1,ht2,ht3,ht4.trans (by simpa only [one_mul] using hdiv)⟩
-    · have hL : q ≤ 2^(Nat.log 2 (2*h)+1) := by
+    · have hL : q ≤ 2^(log 2 (2*h)+1) := by
         have hqle : q ≤ 2*h := by omega
-        exact hqle.trans (Nat.lt_pow_succ_log_self (by decide) _).le
+        exact hqle.trans (lt_pow_succ_log_self (by decide) _).le
       apply usegrid (maxTau h) _ hL hb hl
       intro t ht0 ht
-      exact Finset.le_sup (f := fun t : ℕ => t.divisors.card) (Finset.mem_range.mpr (by omega : t<h+1))
+      exact Finset.le_sup (f := fun t : ℕ => t.divisors.card) (mem_range.2 (by omega : t<h+1))
 end SolverB.Record
 
 namespace SolverB.Record
@@ -713,16 +716,16 @@ theorem finite_grid {A : Finset ℕ} {p q S B d : ℕ} (hp : 0 < p) (hpq : p < q
     (hS : 0 < S) (hbase : 2^d ≤ S) (h2 : 2 ∈ A) (hB : 1 ≤ B)
     (hsmall : ∀ r : ℕ, r.Prime → r < p → r ∈ A) (hwit : gridWitness p q B d) :
     ∃ T : ℕ, S ≤ T ∧ p*T < q*S ∧ T.primeFactors ⊆ insert p A ∧
-      T.divisors.card ≤ B*(Nat.log 2 S+2) := by
-  let x := Nat.log 2 S
+      T.divisors.card ≤ B*(log 2 S+2) := by
+  let x := log 2 S
   let a := x-d
   let w := 2^a
   have hd : d ≤ x := Nat.le_log_of_pow_le (by decide) hbase
   have ex : d+a=x := by dsimp [a];omega
   have he : 2^d*w=2^x := by dsimp [w];rw [←pow_add,ex]
-  have hL : 2^d*w ≤ S := he ▸ Nat.pow_log_le_self _ hS.ne'
+  have hL : 2^d*w ≤ S := he ▸ pow_log_le_self _ hS.ne'
   have hR : S < 2^(d+1)*w := by
-    have h := Nat.lt_pow_succ_log_self (by decide : 1 < 2) S
+    have h := lt_pow_succ_log_self (by decide : 1 < 2) S
     have eq : 2^(d+1)*w=2^(x+1) := by dsimp [w];rw [←pow_add];congr 1;omega
     exact eq.symm ▸ h
   have hw : 0 < w := pow_pos (by decide) _
@@ -732,8 +735,8 @@ theorem finite_grid {A : Finset ℕ} {p q S B d : ℕ} (hp : 0 < p) (hpq : p < q
   have vmax : v ≤ 2^(d+1) := Nat.find_min' ee hR.le
   have vmin : 2^d ≤ v := Nat.le_of_mul_le_mul_right (hL.trans hv) hw
   by_cases edge : v=2^d
-  · have eqS : S=2^x := by apply le_antisymm;simpa only [edge,he] using hv;exact Nat.pow_log_le_self _ hS.ne'
-    refine ⟨2^x,eqS.le,?_,supported_twos x (Finset.mem_insert_of_mem h2),?_⟩
+  · have eqS : S=2^x := by apply le_antisymm;simpa only [edge,he] using hv;exact pow_log_le_self _ hS.ne'
+    refine ⟨2^x,eqS.le,?_,supported_twos x (mem_insert_of_mem h2),?_⟩
     · rw [←eqS];exact Nat.mul_lt_mul_of_pos_right hpq hS
     · rw [tau_pow2];change x+1 ≤ B*(x+2)
       calc x+1 ≤ x+2 := by omega
@@ -752,9 +755,9 @@ theorem finite_grid {A : Finset ℕ} {p q S B d : ℕ} (hp : 0 < p) (hpq : p < q
            _ = q*((v-1)*w) := by ring
            _ < q*S := Nat.mul_lt_mul_of_pos_left vlast (hp.trans hpq)
     refine ⟨T,hv.trans hTv,hb,?_,?_⟩
-    · dsimp [T];rw [Nat.primeFactors_mul ht0.ne' (by positivity)]
-      exact Finset.union_subset (supported_small ht0 (by omega) hsmall)
-        (supported_twos _ (Finset.mem_insert_of_mem h2))
+    · dsimp [T];rw [primeFactors_mul ht0.ne' (by positivity)]
+      exact union_subset (supported_small ht0 (by omega) hsmall)
+        (supported_twos _ (mem_insert_of_mem h2))
     · apply (divisor_product ht0 (pow_pos (by decide : 0 < 2) _)).trans
       rw [tau_pow2]
       apply Nat.mul_le_mul htB
@@ -766,19 +769,19 @@ def smallB (p q : ℕ) := if 2*p ≤ q then 1 else
 set_option maxRecDepth 12000 in
 private theorem grid_table : ∀ p q : Fin 39, (p.val).Prime → (q.val).Prime →
     2 < p.val → p.val ≤ 19 → p.val < q.val → q.val < 2*p.val →
-    gridWitness p.val q.val (smallB p.val q.val) (Nat.log 2 p.val + 1) := by decide
+    gridWitness p.val q.val (smallB p.val q.val) (log 2 p.val + 1) := by decide
 
 lemma small_grid_case {A : Finset ℕ} {p q S : ℕ} (hp : p.Prime) (hq : q.Prime) (hp3 : 2<p)
     (hpq : p<q) (hp19 : p ≤ 19) (hS : 0<S) (h2p : 2*p ≤ S) (h2 : 2 ∈ A)
     (low : ∀ r : ℕ, r.Prime → r < p → r ∈ A) :
     ∃ T : ℕ, S ≤ T ∧ p*T < q*S ∧ T.primeFactors ⊆ insert p A ∧
-      T.divisors.card ≤ smallB p q*(Nat.log 2 S+2) := by
+      T.divisors.card ≤ smallB p q*(log 2 S+2) := by
   by_cases gap : 2*p ≤ q
   · simpa [smallB,gap] using power_grid hp.pos hS h2 gap
   · have w := grid_table ⟨p,by omega⟩ ⟨q,by omega⟩ hp hq hp3 hp19 hpq (show q < 2*p by omega)
-    apply finite_grid hp.pos hpq hS (d:=Nat.log 2 p+1) ?_ h2 ?_ low w
+    apply finite_grid hp.pos hpq hS (d:=log 2 p+1) ?_ h2 ?_ low w
     · rw [pow_succ]
-      have hl := Nat.pow_log_le_self 2 hp.ne_zero
+      have hl := pow_log_le_self 2 hp.ne_zero
       omega
     · simp only [smallB,if_neg gap];split_ifs <;> decide
 end SolverB.Record
@@ -789,81 +792,52 @@ def exceptional (p q k : ℕ) : Prop :=
  (p=5 ∧ k=3 ∧ (q=7 ∨ q=11 ∨ q=13 ∨ q=17 ∨ q=19 ∨ q=23)) ∨
  (p=7 ∧ k=4 ∧ (q=11 ∨ q=13)) ∨ (p=11 ∧ k=5 ∧ q=13)
 instance (p q k : ℕ) : Decidable (exceptional p q k) := inferInstanceAs (Decidable (_ ∨ _ ∨ _ ∨ _))
-def worstBase (p q k : ℕ) := base (Nat.primesBelow p) * q^(k-(Nat.primesBelow p).card)
+def worstBase (p q k : ℕ) := base (primesBelow p) * q^(k-(primesBelow p).card)
 def Arithmetic (p q k : ℕ) : Prop :=
     (4*worstBase p q k)^(smallB p q) ≤ 2^(2^k) ∧ q^(smallB p q) ≤ 2^(2^(k-1))
 instance (p q k : ℕ) : Decidable (Arithmetic p q k) := inferInstanceAs (Decidable (_ ∧ _))
 
 private def Row (p q : ℕ) : Prop := ∀ k : Fin 9, 2 ≤ k.val → p.Prime → q.Prime →
   2 < p → p ≤ 19 → p < q → q < p^2 →
-  (Nat.primesBelow p).card < k.val → k.val < (Nat.primesLE q).card →
+  (primesBelow p).card < k.val → k.val < (primesLE q).card →
   exceptional p q k.val ∨ Arithmetic p q k.val
 private instance (p q : ℕ) : Decidable (Row p q) := inferInstanceAs (Decidable (∀ k : Fin 9, _ → _ → _ → _ → _ → _ → _ → _ → _ → _))
 
 set_option maxRecDepth 16000 in
+section
 set_option maxHeartbeats 5000000 in
+section
 private theorem range0 : ∀ p : Fin 20, ∀ r : Fin 32, Row p.val (0+r.val) := by decide
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 5000000 in
 private theorem range1 : ∀ p : Fin 20, ∀ r : Fin 32, Row p.val (32+r.val) := by decide
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 5000000 in
 private theorem range2 : ∀ p : Fin 20, ∀ r : Fin 32, Row p.val (64+r.val) := by decide
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 5000000 in
 private theorem range3 : ∀ p : Fin 20, ∀ r : Fin 32, Row p.val (96+r.val) := by decide
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 5000000 in
 private theorem range4 : ∀ p : Fin 20, ∀ r : Fin 32, Row p.val (128+r.val) := by decide
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 5000000 in
 private theorem range5 : ∀ p : Fin 20, ∀ r : Fin 32, Row p.val (160+r.val) := by decide
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 5000000 in
 private theorem range6 : ∀ p : Fin 20, ∀ r : Fin 32, Row p.val (192+r.val) := by decide
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 5000000 in
 private theorem range7 : ∀ p : Fin 20, ∀ r : Fin 32, Row p.val (224+r.val) := by decide
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 5000000 in
 private theorem range8 : ∀ p : Fin 20, ∀ r : Fin 32, Row p.val (256+r.val) := by decide
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 5000000 in
 private theorem range9 : ∀ p : Fin 20, ∀ r : Fin 32, Row p.val (288+r.val) := by decide
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 5000000 in
 private theorem range10 : ∀ p : Fin 20, ∀ r : Fin 32, Row p.val (320+r.val) := by decide
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 5000000 in
 private theorem range11 : ∀ p : Fin 20, ∀ r : Fin 32, Row p.val (352+r.val) := by decide
 private theorem all_ranges (j : Fin 12) (p : Fin 20) (r : Fin 32) : Row p.val (32*j.val+r.val) := by
   fin_cases j
-  · exact range0 p r
-  · exact range1 p r
-  · exact range2 p r
-  · exact range3 p r
-  · exact range4 p r
-  · exact range5 p r
-  · exact range6 p r
-  · exact range7 p r
-  · exact range8 p r
-  · exact range9 p r
-  · exact range10 p r
-  · exact range11 p r
+  exacts [range0 p r, range1 p r, range2 p r, range3 p r, range4 p r, range5 p r, range6 p r, range7 p r, range8 p r, range9 p r, range10 p r, range11 p r]
 private theorem row {p q : ℕ} (hp : p ≤ 19) (hq : q < 362) : Row p q := by
   let r : Fin 32 := ⟨q%32,by omega⟩
   let j : Fin 12 := ⟨q/32,by omega⟩
   have he : q=32*j.val+r.val := by dsimp [j,r];omega
   rw [he];exact all_ranges j ⟨p,by omega⟩ r
+end
+end
 
-lemma support_product {P : Finset ℕ} {p q : ℕ} (low : Nat.primesBelow p ⊆ P)
+lemma support_product {P : Finset ℕ} {p q : ℕ} (low : primesBelow p ⊆ P)
     (hi : ∀ r ∈ P, r ≤ q) : base P ≤ worstBase p q P.card := by
   have e := Finset.prod_sdiff low (f:=fun x : ℕ => x)
   unfold worstBase base
   rw [←e,mul_comm]
   apply Nat.mul_le_mul_left
-  calc (P \ Nat.primesBelow p).prod (fun r => r) ≤ (P \ Nat.primesBelow p).prod (fun _ => q) :=
-         Finset.prod_le_prod' (fun r hr => hi r (Finset.mem_sdiff.mp hr).1)
+  calc (P \ primesBelow p).prod (fun r => r) ≤ (P \ primesBelow p).prod (fun _ => q) :=
+         prod_le_prod' (fun r hr => hi r (Finset.mem_sdiff.1 hr).1)
        _ = _ := by simp [Finset.card_sdiff_of_subset low]
 
 theorem small_profiles {A : Finset ℕ} {p q S : ℕ} (hp : p.Prime) (hq : q.Prime)
@@ -875,9 +849,9 @@ theorem small_profiles {A : Finset ℕ} {p q S : ℕ} (hp : p.Prime) (hq : q.Pri
   have ecard : S.primeFactors.card=A.card+1 := by rw [eS,Finset.card_insert_of_notMem hqA]
   have hp19 : p ≤ 19 := by
     by_contra! h
-    have sub : Nat.primesLE 19 ⊆ A := fun r hr => low r (Nat.mem_primesLE.mp hr).2 ((Nat.mem_primesLE.mp hr).1.trans_lt h)
-    have hc := Finset.card_le_card sub
-    have ee : (Nat.primesLE 19).card=8 := by decide
+    have sub : primesLE 19 ⊆ A := fun r hr => low r (mem_primesLE.1 hr).2 ((mem_primesLE.1 hr).1.trans_lt h)
+    have hc := card_le_card sub
+    have ee : (primesLE 19).card=8 := by decide
     omega
   have hp3 : 2<p := by
     have := hp.two_le
@@ -885,25 +859,25 @@ theorem small_profiles {A : Finset ℕ} {p q S : ℕ} (hp : p.Prime) (hq : q.Pri
     exact hpA (e ▸ h2)
   have hq19 : q<362 := by nlinarith [Nat.pow_le_pow_left hp19 2]
   have hmax : ∀ r ∈ S.primeFactors, r ≤ q := by
-    intro r hr;rw [eS] at hr;rcases Finset.mem_insert.mp hr with rfl|h;exact le_rfl;exact (hi r h).le
-  have hlo : Nat.primesBelow p ⊆ A := fun r hr => low r (Nat.mem_primesBelow.mp hr).2 (Nat.mem_primesBelow.mp hr).1
+    intro r hr;rw [eS] at hr;rcases mem_insert.1 hr with rfl|h;exact le_rfl;exact (hi r h).le
+  have hlo : primesBelow p ⊆ A := fun r hr => low r (Nat.mem_primesBelow.1 hr).2 (Nat.mem_primesBelow.1 hr).1
   have hsub : A ⊆ S.primeFactors := eS ▸ Finset.subset_insert q A
-  have hsup : S.primeFactors ⊆ (Nat.primesLE q).erase p := by
+  have hsup : S.primeFactors ⊆ (primesLE q).erase p := by
     intro r hr
-    apply Finset.mem_erase.mpr
-    refine ⟨?_,Nat.mem_primesLE.mpr ⟨hmax r hr,Nat.prime_of_mem_primeFactors hr⟩⟩
+    apply mem_erase.2
+    refine ⟨?_,mem_primesLE.2 ⟨hmax r hr,prime_of_mem_primeFactors hr⟩⟩
     rintro rfl;rw [eS] at hr
-    exact (Finset.mem_insert.mp hr).elim hpq.ne hpA
-  have hecard := Finset.card_erase_of_mem (Nat.mem_primesLE.mpr ⟨hpq.le,hp⟩)
+    exact (mem_insert.1 hr).elim hpq.ne hpA
+  have hecard := Finset.card_erase_of_mem (mem_primesLE.2 ⟨hpq.le,hp⟩)
   have h2p : 2*p ≤ S := by
-    have d2 : 2 ∣ S := Nat.dvd_of_mem_primeFactors (hsub h2)
-    have dq : q ∣ S := Nat.dvd_of_mem_primeFactors (by rw [eS];simp)
-    have dc : Nat.Coprime 2 q := Nat.coprime_primes Nat.prime_two hq |>.mpr (by omega)
-    exact (Nat.mul_le_mul_left 2 hpq.le).trans (Nat.le_of_dvd hS (dc.mul_dvd_of_dvd_of_dvd d2 dq))
-  have hx : 0<A.card := Finset.card_pos.mpr ⟨2,h2⟩
+    have d2 : 2 ∣ S := dvd_of_mem_primeFactors (hsub h2)
+    have dq : q ∣ S := dvd_of_mem_primeFactors (by rw [eS];simp)
+    have dc : Nat.Coprime 2 q := Nat.coprime_primes prime_two hq |>.2 (by omega)
+    exact (Nat.mul_le_mul_left 2 hpq.le).trans (le_of_dvd hS (dc.mul_dvd_of_dvd_of_dvd d2 dq))
+  have hx : 0<A.card := Finset.card_pos.2 ⟨2,h2⟩
   obtain h|h := row hp19 hq19 ⟨S.primeFactors.card,by omega⟩ (by change 2 ≤ S.primeFactors.card;omega) hp hq hp3 hp19 hpq hnear
-      (by change _ < S.primeFactors.card; have := Finset.card_le_card hlo;omega)
-      (by change S.primeFactors.card < _;have := Finset.card_le_card hsup;omega)
+      (by change _ < S.primeFactors.card; have := card_le_card hlo;omega)
+      (by change S.primeFactors.card < _;have := card_le_card hsup;omega)
   · exact Or.inl h
   · right
     obtain ⟨T,ht1,ht2,ht3,ht4⟩ := small_grid_case hp hq hp3 hpq hp19 hS h2p h2 low
@@ -914,48 +888,48 @@ theorem small_profiles {A : Finset ℕ} {p q S : ℕ} (hp : p.Prime) (hq : q.Pri
 end SolverB.Record
 
 namespace SolverB.Record
-def exactCount (p q S : ℕ) := (Finset.range (Nat.log 2 S+1)).sum (fun i =>
-  Nat.log p (S/2^i)-Nat.log q (S/2^i))
-def binTerm (p q t : ℕ) := Nat.log p (2^t) - Nat.log q (2^(t+1))
-def binCount (p q x : ℕ) := (Finset.range (x+1)).sum (binTerm p q)
+def exactCount (p q S : ℕ) := (range (log 2 S+1)).sum (fun i =>
+  log p (S/2^i)-log q (S/2^i))
+def binTerm (p q t : ℕ) := log p (2^t) - log q (2^(t+1))
+def binCount (p q x : ℕ) := (range (x+1)).sum (binTerm p q)
 
 lemma exact_surplus {p q S : ℕ} (hp : p.Prime) (hq : q.Prime) (hp3 : 2 < p) (hS : 0 < S) :
     exactCount p q S ≤ (extra p q S).card := by
-  let x := Nat.log 2 S
-  let J (i : ℕ) := Finset.Ioc (Nat.log q (S/2^i)) (Nat.log p (S/2^i))
-  let D := (Finset.range (x+1)).sigma J
+  let x := log 2 S
+  let J (i : ℕ) := Ioc (log q (S/2^i)) (log p (S/2^i))
+  let D := (range (x+1)).sigma J
   let f (t : Σ _ : ℕ, ℕ) := p^t.2*2^t.1
   have hn (i : ℕ) : ¬ p ∣ 2^i := by
     intro h
-    have e := (Nat.prime_dvd_prime_iff_eq hp Nat.prime_two).mp (hp.dvd_of_dvd_pow h)
+    have e := (Nat.prime_dvd_prime_iff_eq hp prime_two).1 (hp.dvd_of_dvd_pow h)
     omega
   have he (i j : ℕ) : (p^j*2^i).factorization p=j := by
     rw [Nat.factorization_mul (pow_ne_zero _ hp.ne_zero) (by positivity),hp.factorization_pow]
     simp only [Finsupp.add_apply,Finsupp.single_eq_same,Nat.factorization_eq_zero_of_not_dvd (hn i),add_zero]
   have hin : Set.MapsTo f (D : Set (Σ _ : ℕ, ℕ)) ↑(extra p q S) := by
     rintro ⟨i,j⟩ h
-    obtain ⟨hi,hj⟩ := Finset.mem_sigma.mp h
-    obtain ⟨hjL,hjR⟩ := Finset.mem_Ioc.mp hj
-    have hix : i ≤ x := Nat.lt_succ_iff.mp (Finset.mem_range.mp hi)
+    obtain ⟨hi,hj⟩ := Finset.mem_sigma.1 h
+    obtain ⟨hjL,hjR⟩ := Finset.mem_Ioc.1 hj
+    have hix : i ≤ x := Nat.lt_succ_iff.1 (mem_range.1 hi)
     have hw : 0 < 2^i := pow_pos (by decide) _
-    have hwS : 2^i ≤ S := (Nat.pow_le_pow_right (by decide) hix).trans (Nat.pow_log_le_self _ hS.ne')
+    have hwS : 2^i ≤ S := (Nat.pow_le_pow_right (by decide) hix).trans (pow_log_le_self _ hS.ne')
     have hV : 0 < S/2^i := Nat.div_pos hwS hw
-    have hyS : p^j*2^i ≤ S := (Nat.le_div_iff_mul_le hw).mp (Nat.pow_le_of_le_log hV.ne' hjR)
-    have hqS : S < q^j*2^i := (Nat.div_lt_iff_lt_mul hw).mp (Nat.lt_pow_of_log_lt hq.one_lt hjL)
-    apply Finset.mem_filter.mpr
+    have hyS : p^j*2^i ≤ S := (Nat.le_div_iff_mul_le hw).1 (Nat.pow_le_of_le_log hV.ne' hjR)
+    have hqS : S < q^j*2^i := (Nat.div_lt_iff_lt_mul hw).1 (lt_pow_of_log_lt hq.one_lt hjL)
+    apply mem_filter.2
     constructor
-    · apply mem_smooth.mpr
+    · apply mem_smooth.2
       refine ⟨Nat.mul_pos (pow_pos hp.pos _) hw,hyS,?_⟩
-      rw [show f ⟨i,j⟩=p^j*2^i from rfl,Nat.primeFactors_mul (pow_ne_zero _ hp.ne_zero) hw.ne']
-      apply Finset.union_subset
+      rw [show f ⟨i,j⟩=p^j*2^i from rfl,primeFactors_mul (pow_ne_zero _ hp.ne_zero) hw.ne']
+      apply union_subset
       · intro r hr
-        have e := (Nat.prime_dvd_prime_iff_eq (Nat.prime_of_mem_primeFactors hr) hp).mp
-          ((Nat.prime_of_mem_primeFactors hr).dvd_of_dvd_pow (Nat.dvd_of_mem_primeFactors hr))
+        have e := (Nat.prime_dvd_prime_iff_eq (prime_of_mem_primeFactors hr) hp).1
+          ((prime_of_mem_primeFactors hr).dvd_of_dvd_pow (dvd_of_mem_primeFactors hr))
         simp [e]
       · exact supported_twos _ (by simp)
     · change S < q^((p^j*2^i).factorization p)*ordCompl[p] (p^j*2^i)
       rwa [Nat.ordCompl_pow_mul_of_not_dvd j hp (hn i),he i j]
-  have inj : Set.InjOn f (D : Set (Σ _ : ℕ, ℕ)) := by
+  have inj : InjOn f (D : Set (Σ _ : ℕ, ℕ)) := by
     rintro ⟨i,j⟩ _ ⟨a,b⟩ _ h
     change p^j*2^i=p^b*2^a at h
     have eh := congrArg (fun z : ℕ => z.factorization p) h
@@ -966,24 +940,24 @@ lemma exact_surplus {p q S : ℕ} (hp : p.Prime) (hq : q.Prime) (hp3 : 2 < p) (h
   have h := Finset.card_le_card_of_injOn f hin inj
   simpa [D,J,exactCount,x,Finset.card_sigma,Nat.card_Ioc] using h
 
-lemma bin_le_exact {p q S : ℕ} (hS : 0 < S) : binCount p q (Nat.log 2 S) ≤ exactCount p q S := by
-  let x := Nat.log 2 S
-  change (Finset.range (x+1)).sum (binTerm p q) ≤ _
+lemma bin_le_exact {p q S : ℕ} (hS : 0 < S) : binCount p q (log 2 S) ≤ exactCount p q S := by
+  let x := log 2 S
+  change (range (x+1)).sum (binTerm p q) ≤ _
   rw [←Finset.sum_range_reflect (binTerm p q) (x+1)]
   apply Finset.sum_le_sum
   intro i hi
-  have hix : i ≤ x := Nat.lt_succ_iff.mp (Finset.mem_range.mp hi)
+  have hix : i ≤ x := Nat.lt_succ_iff.1 (mem_range.1 hi)
   have e : x+1-1-i=x-i := by omega
   have e' : x+1-1-i+i=x := by omega
   have dlo : 2^(x-i) ≤ S/2^i := by
-    apply (Nat.le_div_iff_mul_le (by positivity)).mpr
+    apply (Nat.le_div_iff_mul_le (by positivity)).2
     rw [←pow_add,show x-i+i=x by omega]
-    exact Nat.pow_log_le_self _ hS.ne'
+    exact pow_log_le_self _ hS.ne'
   have dhi : S/2^i ≤ 2^(x-i+1) := by
     apply Nat.le_of_lt
-    apply (Nat.div_lt_iff_lt_mul (by positivity)).mpr
+    apply (Nat.div_lt_iff_lt_mul (by positivity)).2
     rw [←pow_add,show x-i+1+i=x+1 by omega]
-    exact Nat.lt_pow_succ_log_self (by decide) _
+    exact lt_pow_succ_log_self (by decide) _
   dsimp [binTerm]
   have h1:=Nat.log_mono_right (b:=p) dlo
   have h2:=Nat.log_mono_right (b:=q) dhi
@@ -991,31 +965,31 @@ lemma bin_le_exact {p q S : ℕ} (hS : 0 < S) : binCount p q (Nat.log 2 S) ≤ e
 end SolverB.Record
 
 namespace SolverB.Record
-def needed (R q x : ℕ) := Nat.clog q ((2^x+(R-1))/R)
+def needed (R q x : ℕ) := clog q ((2^x+(R-1))/R)
 def covered (p q k B R x : ℕ) := B*(x+2) ≤ 2^k+2^(k-1)*needed R q x+binCount p q x
 instance (p q k B R x : ℕ) : Decidable (covered p q k B R x) := inferInstanceAs (Decidable (_ ≤ _))
 
 lemma needed_le {R q x z : ℕ} (hR : 0 < R) (hq : 1 < q) (h : 2^x ≤ R*q^z) :
     needed R q x ≤ z := by
-  apply (Nat.clog_le_iff_le_pow hq).mpr
-  apply Nat.lt_succ_iff.mp
-  apply (Nat.div_lt_iff_lt_mul hR).mpr
+  apply (Nat.clog_le_iff_le_pow hq).2
+  apply Nat.lt_succ_iff.1
+  apply (Nat.div_lt_iff_lt_mul hR).2
   rw [Nat.succ_mul,mul_comm (q^z)]
   omega
 
 lemma term_shift {p q L a : ℕ} (hp : 1 < p) (hq : 1 < q) (hL : p^a ≤ 2^L) (hR : 2^L ≤ q^a) (t : ℕ) :
     binTerm p q t ≤ binTerm p q (t+L) := by
-  have h1 : Nat.log p (2^t)+a ≤ Nat.log p (2^(t+L)) := by
+  have h1 : log p (2^t)+a ≤ log p (2^(t+L)) := by
     apply Nat.le_log_of_pow_le hp
     rw [pow_add,pow_add]
-    exact Nat.mul_le_mul (Nat.pow_log_le_self p (by positivity)) hL
-  have h2 : Nat.log q (2^(t+L+1)) ≤ Nat.log q (2^(t+1))+a := by
-    apply Nat.lt_succ_iff.mp
+    exact Nat.mul_le_mul (pow_log_le_self p (by positivity)) hL
+  have h2 : log q (2^(t+L+1)) ≤ log q (2^(t+1))+a := by
+    apply Nat.lt_succ_iff.1
     apply Nat.log_lt_of_lt_pow (by positivity)
     calc 2^(t+L+1) = 2^(t+1)*2^L := by rw [←pow_add];congr 1;omega
-         _ < q^(Nat.log q (2^(t+1))+1)*q^a :=
-           Nat.mul_lt_mul_of_lt_of_le (Nat.lt_pow_succ_log_self hq _) hR (by positivity)
-         _ = q^(Nat.log q (2^(t+1))+a+1) := by rw [←pow_add];congr 1;omega
+         _ < q^(log q (2^(t+1))+1)*q^a :=
+           Nat.mul_lt_mul_of_lt_of_le (lt_pow_succ_log_self hq _) hR (by positivity)
+         _ = q^(log q (2^(t+1))+a+1) := by rw [←pow_add];congr 1;omega
   unfold binTerm;omega
 
 lemma bin_succ (p q x : ℕ) : binCount p q (x+1) = binCount p q x + binTerm p q (x+1) := by
@@ -1065,7 +1039,7 @@ theorem tail_budget {p q k B R X L d a : ℕ} (hp : 1 < p) (hq : 1 < q) (hR : 0 
         calc 2^y*q^d ≤ 2^y*2^L := Nat.mul_le_mul_left _ h.growth
              _ = 2^x := by rw [←pow_add,he]
              _ ≤ _ := hz
-      have hdz : d ≤ z := (Nat.pow_le_pow_iff_right hq).mp (Nat.le_of_mul_le_mul_left
+      have hdz : d ≤ z := (Nat.pow_le_pow_iff_right hq).1 (Nat.le_of_mul_le_mul_left
         ((Nat.mul_le_mul_right (q^d) hRy).trans hPow) hR)
       have hnext : 2^y ≤ R*q^(z-d) := by
         apply Nat.le_of_mul_le_mul_right ?_ (pow_pos (show 0 < q by omega) d)
@@ -1083,11 +1057,11 @@ end SolverB.Record
 
 namespace SolverB.Record
 def smallWin (p q S D : ℕ) : Prop := ∃ t : Fin (p+1), 0 < t.val ∧
-  let j := Nat.clog 2 ((S+t.val-1)/t.val)
+  let j := clog 2 ((S+t.val-1)/t.val)
   S ≤ t.val*2^j ∧ p*(t.val*2^j)<q*S ∧ t.val.divisors.card*(j+1) ≤ D+exactCount p q S
 instance (p q S D : ℕ) : Decidable (smallWin p q S D) := inferInstanceAs (Decidable (∃ t : Fin (p+1), _ ∧ _))
 
-def Enough (p q S : ℕ) := smallB p q*(Nat.log 2 S+2) ≤ S.divisors.card+exactCount p q S
+def Enough (p q S : ℕ) := smallB p q*(log 2 S+2) ≤ S.divisors.card+exactCount p q S
 def Closed (p q S : ℕ) : Prop := Enough p q S ∨ smallWin p q S S.divisors.card
 
 lemma factor_extra {S : ℕ} (hS : 0<S) :
@@ -1096,7 +1070,7 @@ lemma factor_extra {S : ℕ} (hS : 0<S) :
        _ = S.primeFactors.prod (fun r => r*r^(S.factorization r-1)) := by
          apply Finset.prod_congr rfl
          intro r hr
-         have hn : S.factorization r≠0 := Finsupp.mem_support_iff.mp (show r ∈ S.factorization.support by exact hr)
+         have hn : S.factorization r≠0 := mem_support_iff.1 (show r ∈ S.factorization.support by exact hr)
          conv_lhs => rw [show S.factorization r=(S.factorization r-1)+1 by omega,pow_succ,mul_comm]
        _ = _ := by rw [Finset.prod_mul_distrib];rfl
 
@@ -1104,8 +1078,8 @@ lemma exponent_limit {S r R X N : ℕ} (hS : 0<S) (hr : r ∈ S.primeFactors) (h
     (hX : S<2^X) (hN : 2^X ≤ R*r^N) : S.factorization r-1 < N := by
   by_contra! hz
   have he : r^(S.factorization r-1) ≤ S.primeFactors.prod (fun t => t^(S.factorization t-1)) := by
-    exact Finset.single_le_prod' (fun t ht => Nat.one_le_pow (S.factorization t-1) t (Nat.prime_of_mem_primeFactors ht).pos) hr
-  have hw := Nat.pow_le_pow_right (Nat.prime_of_mem_primeFactors hr).pos hz
+    exact Finset.single_le_prod' (fun t ht => Nat.one_le_pow (S.factorization t-1) t (prime_of_mem_primeFactors ht).pos) hr
+  have hw := Nat.pow_le_pow_right (prime_of_mem_primeFactors hr).pos hz
   have hle := Nat.mul_le_mul_left R (hw.trans he)
   rw [←hR,←factor_extra hS,hR] at hle
   omega
@@ -1113,14 +1087,14 @@ lemma exponent_limit {S r R X N : ℕ} (hS : 0<S) (hr : r ∈ S.primeFactors) (h
 lemma tail_enough {p q S B R k X L d a : ℕ} (hp : 1<p) (hq : 1<q) (hS : 0<S)
     (hmax : ∀ r ∈ S.primeFactors, r ≤ q) (hR : base S.primeFactors=R)
     (hk : S.primeFactors.card=k) (hk0 : 0<k) (hB : smallB p q=B)
-    (ht : Tail p q k B R X L d a) (hX : X ≤ Nat.log 2 S) : Enough p q S := by
+    (ht : Tail p q k B R X L d a) (hX : X ≤ log 2 S) : Enough p q S := by
   let z := S.primeFactors.sum (fun r => S.factorization r-1)
   obtain ⟨hs,hd⟩ := size_bounds hS hmax
   change S ≤ base S.primeFactors*q^z at hs
   change 2^S.primeFactors.card*(2+z) ≤ 2*S.divisors.card at hd
   rw [hR] at hs;rw [hk] at hd
-  have hRp : 0 < R := hR ▸ base_pos (fun r hr => Nat.prime_of_mem_primeFactors hr)
-  have hb := tail_budget hp hq hRp ht _ hX z ((Nat.pow_log_le_self _ hS.ne').trans hs)
+  have hRp : 0 < R := hR ▸ base_pos (fun r hr => prime_of_mem_primeFactors hr)
+  have hb := tail_budget hp hq hRp ht _ hX z ((pow_log_le_self _ hS.ne').trans hs)
   have he : 2^k=2*2^(k-1) := by nth_rw 1 [show k=k-1+1 by omega];rw [pow_succ,mul_comm]
   have hlo : 2^k+2^(k-1)*z ≤ S.divisors.card := by nlinarith [congrArg (fun v : ℕ => v*z) he]
   have hh := bin_le_exact (p:=p) (q:=q) hS
@@ -1137,10 +1111,10 @@ lemma from_closed {A : Finset ℕ} {p q S : ℕ} (hp : p.Prime) (hq : q.Prime)
     unfold Enough at hg
     exact ⟨T,h1,h2',h3,by omega⟩
   · obtain ⟨t,ht0,h1,h2',h3⟩ := hw
-    let j := Nat.clog 2 ((S+t.val-1)/t.val)
+    let j := clog 2 ((S+t.val-1)/t.val)
     refine ⟨t.val*2^j,h1,h2',?_,?_⟩
-    · rw [Nat.primeFactors_mul ht0.ne' (by positivity)]
-      exact Finset.union_subset (supported_small ht0 (by omega) low) (supported_twos j (Finset.mem_insert_of_mem h2))
+    · rw [primeFactors_mul ht0.ne' (by positivity)]
+      exact union_subset (supported_small ht0 (by omega) low) (supported_twos j (mem_insert_of_mem h2))
     · have hd := divisor_product ht0 (pow_pos (by decide : 0 < 2) j)
       rw [tau_pow2] at hd
       change _*(j+1) ≤ _ at h3
@@ -1149,601 +1123,497 @@ end SolverB.Record
 
 namespace SolverB.Record
 set_option maxRecDepth 16000 in
+section
 set_option maxHeartbeats 5000000 in
+section
 private theorem tail_0 : Tail 3 5 2 2 10 16 2 0 1 := by constructor <;> decide
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 5000000 in
 private theorem small_0 : ∀ u0 : Fin 13, ∀ u1 : Fin 6, 10*(2^u0.val*5^u1.val) < 2^16 → smallWin 3 5 (10*(2^u0.val*5^u1.val)) ((u0.val+2)*(u1.val+2)) := by decide
 theorem closed_0 {S : ℕ} (hS : 0 < S) (hP : S.primeFactors={2,5}) : Closed 3 5 S := by
   have hR : base S.primeFactors=10 := by norm_num [base,hP]
   have hc : S.primeFactors.card=2 := by norm_num [hP]
   have hmax : ∀ r ∈ S.primeFactors, r ≤ 5 := by intro r hr;simp [hP] at hr;omega
-  by_cases large : 16 ≤ Nat.log 2 S
+  by_cases large : 16 ≤ log 2 S
   · exact Or.inl (tail_enough (by decide) (by decide) hS hmax hR hc (by decide) (by decide) tail_0 large)
-  · have hX : S < 2^16 := Nat.lt_pow_of_log_lt (by decide) (by omega)
+  · have hX : S < 2^16 := lt_pow_of_log_lt (by decide) (by omega)
     have mem0 : 2 ∈ S.primeFactors := by simp [hP]
     let u0 : Fin 13 := ⟨S.factorization 2-1,exponent_limit hS mem0 hR hX (by decide)⟩
     have exponent0 : S.factorization 2 = u0.val+1 := by
-      have hn : S.factorization 2 ≠ 0 := Finsupp.mem_support_iff.mp (show 2 ∈ S.factorization.support from mem0)
+      have hn : S.factorization 2 ≠ 0 := mem_support_iff.1 (show 2 ∈ S.factorization.support from mem0)
       dsimp [u0];omega
     have mem1 : 5 ∈ S.primeFactors := by simp [hP]
     let u1 : Fin 6 := ⟨S.factorization 5-1,exponent_limit hS mem1 hR hX (by decide)⟩
     have exponent1 : S.factorization 5 = u1.val+1 := by
-      have hn : S.factorization 5 ≠ 0 := Finsupp.mem_support_iff.mp (show 5 ∈ S.factorization.support from mem1)
+      have hn : S.factorization 5 ≠ 0 := mem_support_iff.1 (show 5 ∈ S.factorization.support from mem1)
       dsimp [u1];omega
     have eqS : S = 10*(2^u0.val*5^u1.val) := by
       calc S = base S.primeFactors * S.primeFactors.prod (fun r => r^(S.factorization r-1)) := factor_extra hS
            _ = _ := by rw [hR,hP];dsimp only [u0,u1];norm_num <;> ring
     have eqD : S.divisors.card = (u0.val+2)*(u1.val+2) := by
-      rw [Nat.card_divisors hS.ne',hP]
+      rw [card_divisors hS.ne',hP]
       norm_num [exponent0,exponent1] <;> ring
     exact Or.inr (by simpa only [←eqS,←eqD] using small_0 u0 u1 (by rwa [←eqS]))
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 5000000 in
 private theorem tail_1 : Tail 3 7 2 1 14 4 2 0 1 := by constructor <;> decide
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 5000000 in
 private theorem small_1 : ∀ u0 : Fin 1, ∀ u1 : Fin 1, 14*(2^u0.val*7^u1.val) < 2^4 → smallWin 3 7 (14*(2^u0.val*7^u1.val)) ((u0.val+2)*(u1.val+2)) := by decide
 theorem closed_1 {S : ℕ} (hS : 0 < S) (hP : S.primeFactors={2,7}) : Closed 3 7 S := by
   have hR : base S.primeFactors=14 := by norm_num [base,hP]
   have hc : S.primeFactors.card=2 := by norm_num [hP]
   have hmax : ∀ r ∈ S.primeFactors, r ≤ 7 := by intro r hr;simp [hP] at hr;omega
-  by_cases large : 4 ≤ Nat.log 2 S
+  by_cases large : 4 ≤ log 2 S
   · exact Or.inl (tail_enough (by decide) (by decide) hS hmax hR hc (by decide) (by decide) tail_1 large)
-  · have hX : S < 2^4 := Nat.lt_pow_of_log_lt (by decide) (by omega)
+  · have hX : S < 2^4 := lt_pow_of_log_lt (by decide) (by omega)
     have mem0 : 2 ∈ S.primeFactors := by simp [hP]
     let u0 : Fin 1 := ⟨S.factorization 2-1,exponent_limit hS mem0 hR hX (by decide)⟩
     have exponent0 : S.factorization 2 = u0.val+1 := by
-      have hn : S.factorization 2 ≠ 0 := Finsupp.mem_support_iff.mp (show 2 ∈ S.factorization.support from mem0)
+      have hn : S.factorization 2 ≠ 0 := mem_support_iff.1 (show 2 ∈ S.factorization.support from mem0)
       dsimp [u0];omega
     have mem1 : 7 ∈ S.primeFactors := by simp [hP]
     let u1 : Fin 1 := ⟨S.factorization 7-1,exponent_limit hS mem1 hR hX (by decide)⟩
     have exponent1 : S.factorization 7 = u1.val+1 := by
-      have hn : S.factorization 7 ≠ 0 := Finsupp.mem_support_iff.mp (show 7 ∈ S.factorization.support from mem1)
+      have hn : S.factorization 7 ≠ 0 := mem_support_iff.1 (show 7 ∈ S.factorization.support from mem1)
       dsimp [u1];omega
     have eqS : S = 14*(2^u0.val*7^u1.val) := by
       calc S = base S.primeFactors * S.primeFactors.prod (fun r => r^(S.factorization r-1)) := factor_extra hS
            _ = _ := by rw [hR,hP];dsimp only [u0,u1];norm_num <;> ring
     have eqD : S.divisors.card = (u0.val+2)*(u1.val+2) := by
-      rw [Nat.card_divisors hS.ne',hP]
+      rw [card_divisors hS.ne',hP]
       norm_num [exponent0,exponent1] <;> ring
     exact Or.inr (by simpa only [←eqS,←eqD] using small_1 u0 u1 (by rwa [←eqS]))
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 5000000 in
 private theorem tail_2 : Tail 3 7 3 1 70 7 2 0 1 := by constructor <;> decide
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 5000000 in
 private theorem small_2 : ∀ u0 : Fin 1, ∀ u1 : Fin 1, ∀ u2 : Fin 1, 70*(2^u0.val*5^u1.val*7^u2.val) < 2^7 → smallWin 3 7 (70*(2^u0.val*5^u1.val*7^u2.val)) ((u0.val+2)*(u1.val+2)*(u2.val+2)) := by decide
 theorem closed_2 {S : ℕ} (hS : 0 < S) (hP : S.primeFactors={2,5,7}) : Closed 3 7 S := by
   have hR : base S.primeFactors=70 := by norm_num [base,hP]
   have hc : S.primeFactors.card=3 := by norm_num [hP]
   have hmax : ∀ r ∈ S.primeFactors, r ≤ 7 := by intro r hr;simp [hP] at hr;omega
-  by_cases large : 7 ≤ Nat.log 2 S
+  by_cases large : 7 ≤ log 2 S
   · exact Or.inl (tail_enough (by decide) (by decide) hS hmax hR hc (by decide) (by decide) tail_2 large)
-  · have hX : S < 2^7 := Nat.lt_pow_of_log_lt (by decide) (by omega)
+  · have hX : S < 2^7 := lt_pow_of_log_lt (by decide) (by omega)
     have mem0 : 2 ∈ S.primeFactors := by simp [hP]
     let u0 : Fin 1 := ⟨S.factorization 2-1,exponent_limit hS mem0 hR hX (by decide)⟩
     have exponent0 : S.factorization 2 = u0.val+1 := by
-      have hn : S.factorization 2 ≠ 0 := Finsupp.mem_support_iff.mp (show 2 ∈ S.factorization.support from mem0)
+      have hn : S.factorization 2 ≠ 0 := mem_support_iff.1 (show 2 ∈ S.factorization.support from mem0)
       dsimp [u0];omega
     have mem1 : 5 ∈ S.primeFactors := by simp [hP]
     let u1 : Fin 1 := ⟨S.factorization 5-1,exponent_limit hS mem1 hR hX (by decide)⟩
     have exponent1 : S.factorization 5 = u1.val+1 := by
-      have hn : S.factorization 5 ≠ 0 := Finsupp.mem_support_iff.mp (show 5 ∈ S.factorization.support from mem1)
+      have hn : S.factorization 5 ≠ 0 := mem_support_iff.1 (show 5 ∈ S.factorization.support from mem1)
       dsimp [u1];omega
     have mem2 : 7 ∈ S.primeFactors := by simp [hP]
     let u2 : Fin 1 := ⟨S.factorization 7-1,exponent_limit hS mem2 hR hX (by decide)⟩
     have exponent2 : S.factorization 7 = u2.val+1 := by
-      have hn : S.factorization 7 ≠ 0 := Finsupp.mem_support_iff.mp (show 7 ∈ S.factorization.support from mem2)
+      have hn : S.factorization 7 ≠ 0 := mem_support_iff.1 (show 7 ∈ S.factorization.support from mem2)
       dsimp [u2];omega
     have eqS : S = 70*(2^u0.val*5^u1.val*7^u2.val) := by
       calc S = base S.primeFactors * S.primeFactors.prod (fun r => r^(S.factorization r-1)) := factor_extra hS
            _ = _ := by rw [hR,hP];dsimp only [u0,u1,u2];norm_num <;> ring
     have eqD : S.divisors.card = (u0.val+2)*(u1.val+2)*(u2.val+2) := by
-      rw [Nat.card_divisors hS.ne',hP]
+      rw [card_divisors hS.ne',hP]
       norm_num [exponent0,exponent1,exponent2] <;> ring
     exact Or.inr (by simpa only [←eqS,←eqD] using small_2 u0 u1 u2 (by rwa [←eqS]))
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 5000000 in
 private theorem tail_3 : Tail 5 7 3 2 42 26 5 1 2 := by constructor <;> decide
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 5000000 in
 private theorem block_3_0 : ∀ u1 : Fin 14, ∀ u2 : Fin 8, 42*(2^0*3^u1.val*7^u2.val) < 2^26 → smallWin 5 7 (42*(2^0*3^u1.val*7^u2.val)) ((0+2)*(u1.val+2)*(u2.val+2)) := by decide
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 5000000 in
 private theorem block_3_1 : ∀ u1 : Fin 14, ∀ u2 : Fin 8, 42*(2^1*3^u1.val*7^u2.val) < 2^26 → smallWin 5 7 (42*(2^1*3^u1.val*7^u2.val)) ((1+2)*(u1.val+2)*(u2.val+2)) := by decide
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 5000000 in
 private theorem block_3_2 : ∀ u1 : Fin 14, ∀ u2 : Fin 8, 42*(2^2*3^u1.val*7^u2.val) < 2^26 → smallWin 5 7 (42*(2^2*3^u1.val*7^u2.val)) ((2+2)*(u1.val+2)*(u2.val+2)) := by decide
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 5000000 in
 private theorem block_3_3 : ∀ u1 : Fin 14, ∀ u2 : Fin 8, 42*(2^3*3^u1.val*7^u2.val) < 2^26 → smallWin 5 7 (42*(2^3*3^u1.val*7^u2.val)) ((3+2)*(u1.val+2)*(u2.val+2)) := by decide
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 5000000 in
 private theorem block_3_4 : ∀ u1 : Fin 14, ∀ u2 : Fin 8, 42*(2^4*3^u1.val*7^u2.val) < 2^26 → smallWin 5 7 (42*(2^4*3^u1.val*7^u2.val)) ((4+2)*(u1.val+2)*(u2.val+2)) := by decide
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 5000000 in
 private theorem block_3_5 : ∀ u1 : Fin 14, ∀ u2 : Fin 8, 42*(2^5*3^u1.val*7^u2.val) < 2^26 → smallWin 5 7 (42*(2^5*3^u1.val*7^u2.val)) ((5+2)*(u1.val+2)*(u2.val+2)) := by decide
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 5000000 in
 private theorem block_3_6 : ∀ u1 : Fin 14, ∀ u2 : Fin 8, 42*(2^6*3^u1.val*7^u2.val) < 2^26 → smallWin 5 7 (42*(2^6*3^u1.val*7^u2.val)) ((6+2)*(u1.val+2)*(u2.val+2)) := by decide
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 5000000 in
 private theorem block_3_7 : ∀ u1 : Fin 14, ∀ u2 : Fin 8, 42*(2^7*3^u1.val*7^u2.val) < 2^26 → smallWin 5 7 (42*(2^7*3^u1.val*7^u2.val)) ((7+2)*(u1.val+2)*(u2.val+2)) := by decide
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 5000000 in
 private theorem block_3_8 : ∀ u1 : Fin 14, ∀ u2 : Fin 8, 42*(2^8*3^u1.val*7^u2.val) < 2^26 → smallWin 5 7 (42*(2^8*3^u1.val*7^u2.val)) ((8+2)*(u1.val+2)*(u2.val+2)) := by decide
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 5000000 in
 private theorem block_3_9 : ∀ u1 : Fin 14, ∀ u2 : Fin 8, 42*(2^9*3^u1.val*7^u2.val) < 2^26 → smallWin 5 7 (42*(2^9*3^u1.val*7^u2.val)) ((9+2)*(u1.val+2)*(u2.val+2)) := by decide
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 5000000 in
 private theorem block_3_10 : ∀ u1 : Fin 14, ∀ u2 : Fin 8, 42*(2^10*3^u1.val*7^u2.val) < 2^26 → smallWin 5 7 (42*(2^10*3^u1.val*7^u2.val)) ((10+2)*(u1.val+2)*(u2.val+2)) := by decide
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 5000000 in
 private theorem block_3_11 : ∀ u1 : Fin 14, ∀ u2 : Fin 8, 42*(2^11*3^u1.val*7^u2.val) < 2^26 → smallWin 5 7 (42*(2^11*3^u1.val*7^u2.val)) ((11+2)*(u1.val+2)*(u2.val+2)) := by decide
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 5000000 in
 private theorem block_3_12 : ∀ u1 : Fin 14, ∀ u2 : Fin 8, 42*(2^12*3^u1.val*7^u2.val) < 2^26 → smallWin 5 7 (42*(2^12*3^u1.val*7^u2.val)) ((12+2)*(u1.val+2)*(u2.val+2)) := by decide
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 5000000 in
 private theorem block_3_13 : ∀ u1 : Fin 14, ∀ u2 : Fin 8, 42*(2^13*3^u1.val*7^u2.val) < 2^26 → smallWin 5 7 (42*(2^13*3^u1.val*7^u2.val)) ((13+2)*(u1.val+2)*(u2.val+2)) := by decide
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 5000000 in
 private theorem block_3_14 : ∀ u1 : Fin 14, ∀ u2 : Fin 8, 42*(2^14*3^u1.val*7^u2.val) < 2^26 → smallWin 5 7 (42*(2^14*3^u1.val*7^u2.val)) ((14+2)*(u1.val+2)*(u2.val+2)) := by decide
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 5000000 in
 private theorem block_3_15 : ∀ u1 : Fin 14, ∀ u2 : Fin 8, 42*(2^15*3^u1.val*7^u2.val) < 2^26 → smallWin 5 7 (42*(2^15*3^u1.val*7^u2.val)) ((15+2)*(u1.val+2)*(u2.val+2)) := by decide
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 5000000 in
 private theorem block_3_16 : ∀ u1 : Fin 14, ∀ u2 : Fin 8, 42*(2^16*3^u1.val*7^u2.val) < 2^26 → smallWin 5 7 (42*(2^16*3^u1.val*7^u2.val)) ((16+2)*(u1.val+2)*(u2.val+2)) := by decide
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 5000000 in
 private theorem block_3_17 : ∀ u1 : Fin 14, ∀ u2 : Fin 8, 42*(2^17*3^u1.val*7^u2.val) < 2^26 → smallWin 5 7 (42*(2^17*3^u1.val*7^u2.val)) ((17+2)*(u1.val+2)*(u2.val+2)) := by decide
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 5000000 in
 private theorem block_3_18 : ∀ u1 : Fin 14, ∀ u2 : Fin 8, 42*(2^18*3^u1.val*7^u2.val) < 2^26 → smallWin 5 7 (42*(2^18*3^u1.val*7^u2.val)) ((18+2)*(u1.val+2)*(u2.val+2)) := by decide
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 5000000 in
 private theorem block_3_19 : ∀ u1 : Fin 14, ∀ u2 : Fin 8, 42*(2^19*3^u1.val*7^u2.val) < 2^26 → smallWin 5 7 (42*(2^19*3^u1.val*7^u2.val)) ((19+2)*(u1.val+2)*(u2.val+2)) := by decide
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 5000000 in
 private theorem block_3_20 : ∀ u1 : Fin 14, ∀ u2 : Fin 8, 42*(2^20*3^u1.val*7^u2.val) < 2^26 → smallWin 5 7 (42*(2^20*3^u1.val*7^u2.val)) ((20+2)*(u1.val+2)*(u2.val+2)) := by decide
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 5000000 in
 private theorem small_3 : ∀ u0 : Fin 21, ∀ u1 : Fin 14, ∀ u2 : Fin 8, 42*(2^u0.val*3^u1.val*7^u2.val) < 2^26 → smallWin 5 7 (42*(2^u0.val*3^u1.val*7^u2.val)) ((u0.val+2)*(u1.val+2)*(u2.val+2)) := by
   intro u0
   fin_cases u0
-  · exact block_3_0
-  · exact block_3_1
-  · exact block_3_2
-  · exact block_3_3
-  · exact block_3_4
-  · exact block_3_5
-  · exact block_3_6
-  · exact block_3_7
-  · exact block_3_8
-  · exact block_3_9
-  · exact block_3_10
-  · exact block_3_11
-  · exact block_3_12
-  · exact block_3_13
-  · exact block_3_14
-  · exact block_3_15
-  · exact block_3_16
-  · exact block_3_17
-  · exact block_3_18
-  · exact block_3_19
-  · exact block_3_20
+  exacts [block_3_0, block_3_1, block_3_2, block_3_3, block_3_4, block_3_5, block_3_6, block_3_7, block_3_8, block_3_9, block_3_10, block_3_11, block_3_12, block_3_13, block_3_14, block_3_15, block_3_16, block_3_17, block_3_18, block_3_19, block_3_20]
 theorem closed_3 {S : ℕ} (hS : 0 < S) (hP : S.primeFactors={2,3,7}) : Closed 5 7 S := by
   have hR : base S.primeFactors=42 := by norm_num [base,hP]
   have hc : S.primeFactors.card=3 := by norm_num [hP]
   have hmax : ∀ r ∈ S.primeFactors, r ≤ 7 := by intro r hr;simp [hP] at hr;omega
-  by_cases large : 26 ≤ Nat.log 2 S
+  by_cases large : 26 ≤ log 2 S
   · exact Or.inl (tail_enough (by decide) (by decide) hS hmax hR hc (by decide) (by decide) tail_3 large)
-  · have hX : S < 2^26 := Nat.lt_pow_of_log_lt (by decide) (by omega)
+  · have hX : S < 2^26 := lt_pow_of_log_lt (by decide) (by omega)
     have mem0 : 2 ∈ S.primeFactors := by simp [hP]
     let u0 : Fin 21 := ⟨S.factorization 2-1,exponent_limit hS mem0 hR hX (by decide)⟩
     have exponent0 : S.factorization 2 = u0.val+1 := by
-      have hn : S.factorization 2 ≠ 0 := Finsupp.mem_support_iff.mp (show 2 ∈ S.factorization.support from mem0)
+      have hn : S.factorization 2 ≠ 0 := mem_support_iff.1 (show 2 ∈ S.factorization.support from mem0)
       dsimp [u0];omega
     have mem1 : 3 ∈ S.primeFactors := by simp [hP]
     let u1 : Fin 14 := ⟨S.factorization 3-1,exponent_limit hS mem1 hR hX (by decide)⟩
     have exponent1 : S.factorization 3 = u1.val+1 := by
-      have hn : S.factorization 3 ≠ 0 := Finsupp.mem_support_iff.mp (show 3 ∈ S.factorization.support from mem1)
+      have hn : S.factorization 3 ≠ 0 := mem_support_iff.1 (show 3 ∈ S.factorization.support from mem1)
       dsimp [u1];omega
     have mem2 : 7 ∈ S.primeFactors := by simp [hP]
     let u2 : Fin 8 := ⟨S.factorization 7-1,exponent_limit hS mem2 hR hX (by decide)⟩
     have exponent2 : S.factorization 7 = u2.val+1 := by
-      have hn : S.factorization 7 ≠ 0 := Finsupp.mem_support_iff.mp (show 7 ∈ S.factorization.support from mem2)
+      have hn : S.factorization 7 ≠ 0 := mem_support_iff.1 (show 7 ∈ S.factorization.support from mem2)
       dsimp [u2];omega
     have eqS : S = 42*(2^u0.val*3^u1.val*7^u2.val) := by
       calc S = base S.primeFactors * S.primeFactors.prod (fun r => r^(S.factorization r-1)) := factor_extra hS
            _ = _ := by rw [hR,hP];dsimp only [u0,u1,u2];norm_num <;> ring
     have eqD : S.divisors.card = (u0.val+2)*(u1.val+2)*(u2.val+2) := by
-      rw [Nat.card_divisors hS.ne',hP]
+      rw [card_divisors hS.ne',hP]
       norm_num [exponent0,exponent1,exponent2] <;> ring
     exact Or.inr (by simpa only [←eqS,←eqD] using small_3 u0 u1 u2 (by rwa [←eqS]))
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 5000000 in
 private theorem tail_4 : Tail 5 11 3 1 66 7 3 0 1 := by constructor <;> decide
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 5000000 in
 private theorem small_4 : ∀ u0 : Fin 1, ∀ u1 : Fin 1, ∀ u2 : Fin 1, 66*(2^u0.val*3^u1.val*11^u2.val) < 2^7 → smallWin 5 11 (66*(2^u0.val*3^u1.val*11^u2.val)) ((u0.val+2)*(u1.val+2)*(u2.val+2)) := by decide
 theorem closed_4 {S : ℕ} (hS : 0 < S) (hP : S.primeFactors={2,3,11}) : Closed 5 11 S := by
   have hR : base S.primeFactors=66 := by norm_num [base,hP]
   have hc : S.primeFactors.card=3 := by norm_num [hP]
   have hmax : ∀ r ∈ S.primeFactors, r ≤ 11 := by intro r hr;simp [hP] at hr;omega
-  by_cases large : 7 ≤ Nat.log 2 S
+  by_cases large : 7 ≤ log 2 S
   · exact Or.inl (tail_enough (by decide) (by decide) hS hmax hR hc (by decide) (by decide) tail_4 large)
-  · have hX : S < 2^7 := Nat.lt_pow_of_log_lt (by decide) (by omega)
+  · have hX : S < 2^7 := lt_pow_of_log_lt (by decide) (by omega)
     have mem0 : 2 ∈ S.primeFactors := by simp [hP]
     let u0 : Fin 1 := ⟨S.factorization 2-1,exponent_limit hS mem0 hR hX (by decide)⟩
     have exponent0 : S.factorization 2 = u0.val+1 := by
-      have hn : S.factorization 2 ≠ 0 := Finsupp.mem_support_iff.mp (show 2 ∈ S.factorization.support from mem0)
+      have hn : S.factorization 2 ≠ 0 := mem_support_iff.1 (show 2 ∈ S.factorization.support from mem0)
       dsimp [u0];omega
     have mem1 : 3 ∈ S.primeFactors := by simp [hP]
     let u1 : Fin 1 := ⟨S.factorization 3-1,exponent_limit hS mem1 hR hX (by decide)⟩
     have exponent1 : S.factorization 3 = u1.val+1 := by
-      have hn : S.factorization 3 ≠ 0 := Finsupp.mem_support_iff.mp (show 3 ∈ S.factorization.support from mem1)
+      have hn : S.factorization 3 ≠ 0 := mem_support_iff.1 (show 3 ∈ S.factorization.support from mem1)
       dsimp [u1];omega
     have mem2 : 11 ∈ S.primeFactors := by simp [hP]
     let u2 : Fin 1 := ⟨S.factorization 11-1,exponent_limit hS mem2 hR hX (by decide)⟩
     have exponent2 : S.factorization 11 = u2.val+1 := by
-      have hn : S.factorization 11 ≠ 0 := Finsupp.mem_support_iff.mp (show 11 ∈ S.factorization.support from mem2)
+      have hn : S.factorization 11 ≠ 0 := mem_support_iff.1 (show 11 ∈ S.factorization.support from mem2)
       dsimp [u2];omega
     have eqS : S = 66*(2^u0.val*3^u1.val*11^u2.val) := by
       calc S = base S.primeFactors * S.primeFactors.prod (fun r => r^(S.factorization r-1)) := factor_extra hS
            _ = _ := by rw [hR,hP];dsimp only [u0,u1,u2];norm_num <;> ring
     have eqD : S.divisors.card = (u0.val+2)*(u1.val+2)*(u2.val+2) := by
-      rw [Nat.card_divisors hS.ne',hP]
+      rw [card_divisors hS.ne',hP]
       norm_num [exponent0,exponent1,exponent2] <;> ring
     exact Or.inr (by simpa only [←eqS,←eqD] using small_4 u0 u1 u2 (by rwa [←eqS]))
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 5000000 in
 private theorem tail_5 : Tail 5 13 3 1 78 7 3 0 1 := by constructor <;> decide
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 5000000 in
 private theorem small_5 : ∀ u0 : Fin 1, ∀ u1 : Fin 1, ∀ u2 : Fin 1, 78*(2^u0.val*3^u1.val*13^u2.val) < 2^7 → smallWin 5 13 (78*(2^u0.val*3^u1.val*13^u2.val)) ((u0.val+2)*(u1.val+2)*(u2.val+2)) := by decide
 theorem closed_5 {S : ℕ} (hS : 0 < S) (hP : S.primeFactors={2,3,13}) : Closed 5 13 S := by
   have hR : base S.primeFactors=78 := by norm_num [base,hP]
   have hc : S.primeFactors.card=3 := by norm_num [hP]
   have hmax : ∀ r ∈ S.primeFactors, r ≤ 13 := by intro r hr;simp [hP] at hr;omega
-  by_cases large : 7 ≤ Nat.log 2 S
+  by_cases large : 7 ≤ log 2 S
   · exact Or.inl (tail_enough (by decide) (by decide) hS hmax hR hc (by decide) (by decide) tail_5 large)
-  · have hX : S < 2^7 := Nat.lt_pow_of_log_lt (by decide) (by omega)
+  · have hX : S < 2^7 := lt_pow_of_log_lt (by decide) (by omega)
     have mem0 : 2 ∈ S.primeFactors := by simp [hP]
     let u0 : Fin 1 := ⟨S.factorization 2-1,exponent_limit hS mem0 hR hX (by decide)⟩
     have exponent0 : S.factorization 2 = u0.val+1 := by
-      have hn : S.factorization 2 ≠ 0 := Finsupp.mem_support_iff.mp (show 2 ∈ S.factorization.support from mem0)
+      have hn : S.factorization 2 ≠ 0 := mem_support_iff.1 (show 2 ∈ S.factorization.support from mem0)
       dsimp [u0];omega
     have mem1 : 3 ∈ S.primeFactors := by simp [hP]
     let u1 : Fin 1 := ⟨S.factorization 3-1,exponent_limit hS mem1 hR hX (by decide)⟩
     have exponent1 : S.factorization 3 = u1.val+1 := by
-      have hn : S.factorization 3 ≠ 0 := Finsupp.mem_support_iff.mp (show 3 ∈ S.factorization.support from mem1)
+      have hn : S.factorization 3 ≠ 0 := mem_support_iff.1 (show 3 ∈ S.factorization.support from mem1)
       dsimp [u1];omega
     have mem2 : 13 ∈ S.primeFactors := by simp [hP]
     let u2 : Fin 1 := ⟨S.factorization 13-1,exponent_limit hS mem2 hR hX (by decide)⟩
     have exponent2 : S.factorization 13 = u2.val+1 := by
-      have hn : S.factorization 13 ≠ 0 := Finsupp.mem_support_iff.mp (show 13 ∈ S.factorization.support from mem2)
+      have hn : S.factorization 13 ≠ 0 := mem_support_iff.1 (show 13 ∈ S.factorization.support from mem2)
       dsimp [u2];omega
     have eqS : S = 78*(2^u0.val*3^u1.val*13^u2.val) := by
       calc S = base S.primeFactors * S.primeFactors.prod (fun r => r^(S.factorization r-1)) := factor_extra hS
            _ = _ := by rw [hR,hP];dsimp only [u0,u1,u2];norm_num <;> ring
     have eqD : S.divisors.card = (u0.val+2)*(u1.val+2)*(u2.val+2) := by
-      rw [Nat.card_divisors hS.ne',hP]
+      rw [card_divisors hS.ne',hP]
       norm_num [exponent0,exponent1,exponent2] <;> ring
     exact Or.inr (by simpa only [←eqS,←eqD] using small_5 u0 u1 u2 (by rwa [←eqS]))
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 5000000 in
 private theorem tail_6 : Tail 5 17 3 1 102 7 3 0 1 := by constructor <;> decide
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 5000000 in
 private theorem small_6 : ∀ u0 : Fin 1, ∀ u1 : Fin 1, ∀ u2 : Fin 1, 102*(2^u0.val*3^u1.val*17^u2.val) < 2^7 → smallWin 5 17 (102*(2^u0.val*3^u1.val*17^u2.val)) ((u0.val+2)*(u1.val+2)*(u2.val+2)) := by decide
 theorem closed_6 {S : ℕ} (hS : 0 < S) (hP : S.primeFactors={2,3,17}) : Closed 5 17 S := by
   have hR : base S.primeFactors=102 := by norm_num [base,hP]
   have hc : S.primeFactors.card=3 := by norm_num [hP]
   have hmax : ∀ r ∈ S.primeFactors, r ≤ 17 := by intro r hr;simp [hP] at hr;omega
-  by_cases large : 7 ≤ Nat.log 2 S
+  by_cases large : 7 ≤ log 2 S
   · exact Or.inl (tail_enough (by decide) (by decide) hS hmax hR hc (by decide) (by decide) tail_6 large)
-  · have hX : S < 2^7 := Nat.lt_pow_of_log_lt (by decide) (by omega)
+  · have hX : S < 2^7 := lt_pow_of_log_lt (by decide) (by omega)
     have mem0 : 2 ∈ S.primeFactors := by simp [hP]
     let u0 : Fin 1 := ⟨S.factorization 2-1,exponent_limit hS mem0 hR hX (by decide)⟩
     have exponent0 : S.factorization 2 = u0.val+1 := by
-      have hn : S.factorization 2 ≠ 0 := Finsupp.mem_support_iff.mp (show 2 ∈ S.factorization.support from mem0)
+      have hn : S.factorization 2 ≠ 0 := mem_support_iff.1 (show 2 ∈ S.factorization.support from mem0)
       dsimp [u0];omega
     have mem1 : 3 ∈ S.primeFactors := by simp [hP]
     let u1 : Fin 1 := ⟨S.factorization 3-1,exponent_limit hS mem1 hR hX (by decide)⟩
     have exponent1 : S.factorization 3 = u1.val+1 := by
-      have hn : S.factorization 3 ≠ 0 := Finsupp.mem_support_iff.mp (show 3 ∈ S.factorization.support from mem1)
+      have hn : S.factorization 3 ≠ 0 := mem_support_iff.1 (show 3 ∈ S.factorization.support from mem1)
       dsimp [u1];omega
     have mem2 : 17 ∈ S.primeFactors := by simp [hP]
     let u2 : Fin 1 := ⟨S.factorization 17-1,exponent_limit hS mem2 hR hX (by decide)⟩
     have exponent2 : S.factorization 17 = u2.val+1 := by
-      have hn : S.factorization 17 ≠ 0 := Finsupp.mem_support_iff.mp (show 17 ∈ S.factorization.support from mem2)
+      have hn : S.factorization 17 ≠ 0 := mem_support_iff.1 (show 17 ∈ S.factorization.support from mem2)
       dsimp [u2];omega
     have eqS : S = 102*(2^u0.val*3^u1.val*17^u2.val) := by
       calc S = base S.primeFactors * S.primeFactors.prod (fun r => r^(S.factorization r-1)) := factor_extra hS
            _ = _ := by rw [hR,hP];dsimp only [u0,u1,u2];norm_num <;> ring
     have eqD : S.divisors.card = (u0.val+2)*(u1.val+2)*(u2.val+2) := by
-      rw [Nat.card_divisors hS.ne',hP]
+      rw [card_divisors hS.ne',hP]
       norm_num [exponent0,exponent1,exponent2] <;> ring
     exact Or.inr (by simpa only [←eqS,←eqD] using small_6 u0 u1 u2 (by rwa [←eqS]))
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 5000000 in
 private theorem tail_7 : Tail 5 19 3 1 114 7 3 0 1 := by constructor <;> decide
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 5000000 in
 private theorem small_7 : ∀ u0 : Fin 1, ∀ u1 : Fin 1, ∀ u2 : Fin 1, 114*(2^u0.val*3^u1.val*19^u2.val) < 2^7 → smallWin 5 19 (114*(2^u0.val*3^u1.val*19^u2.val)) ((u0.val+2)*(u1.val+2)*(u2.val+2)) := by decide
 theorem closed_7 {S : ℕ} (hS : 0 < S) (hP : S.primeFactors={2,3,19}) : Closed 5 19 S := by
   have hR : base S.primeFactors=114 := by norm_num [base,hP]
   have hc : S.primeFactors.card=3 := by norm_num [hP]
   have hmax : ∀ r ∈ S.primeFactors, r ≤ 19 := by intro r hr;simp [hP] at hr;omega
-  by_cases large : 7 ≤ Nat.log 2 S
+  by_cases large : 7 ≤ log 2 S
   · exact Or.inl (tail_enough (by decide) (by decide) hS hmax hR hc (by decide) (by decide) tail_7 large)
-  · have hX : S < 2^7 := Nat.lt_pow_of_log_lt (by decide) (by omega)
+  · have hX : S < 2^7 := lt_pow_of_log_lt (by decide) (by omega)
     have mem0 : 2 ∈ S.primeFactors := by simp [hP]
     let u0 : Fin 1 := ⟨S.factorization 2-1,exponent_limit hS mem0 hR hX (by decide)⟩
     have exponent0 : S.factorization 2 = u0.val+1 := by
-      have hn : S.factorization 2 ≠ 0 := Finsupp.mem_support_iff.mp (show 2 ∈ S.factorization.support from mem0)
+      have hn : S.factorization 2 ≠ 0 := mem_support_iff.1 (show 2 ∈ S.factorization.support from mem0)
       dsimp [u0];omega
     have mem1 : 3 ∈ S.primeFactors := by simp [hP]
     let u1 : Fin 1 := ⟨S.factorization 3-1,exponent_limit hS mem1 hR hX (by decide)⟩
     have exponent1 : S.factorization 3 = u1.val+1 := by
-      have hn : S.factorization 3 ≠ 0 := Finsupp.mem_support_iff.mp (show 3 ∈ S.factorization.support from mem1)
+      have hn : S.factorization 3 ≠ 0 := mem_support_iff.1 (show 3 ∈ S.factorization.support from mem1)
       dsimp [u1];omega
     have mem2 : 19 ∈ S.primeFactors := by simp [hP]
     let u2 : Fin 1 := ⟨S.factorization 19-1,exponent_limit hS mem2 hR hX (by decide)⟩
     have exponent2 : S.factorization 19 = u2.val+1 := by
-      have hn : S.factorization 19 ≠ 0 := Finsupp.mem_support_iff.mp (show 19 ∈ S.factorization.support from mem2)
+      have hn : S.factorization 19 ≠ 0 := mem_support_iff.1 (show 19 ∈ S.factorization.support from mem2)
       dsimp [u2];omega
     have eqS : S = 114*(2^u0.val*3^u1.val*19^u2.val) := by
       calc S = base S.primeFactors * S.primeFactors.prod (fun r => r^(S.factorization r-1)) := factor_extra hS
            _ = _ := by rw [hR,hP];dsimp only [u0,u1,u2];norm_num <;> ring
     have eqD : S.divisors.card = (u0.val+2)*(u1.val+2)*(u2.val+2) := by
-      rw [Nat.card_divisors hS.ne',hP]
+      rw [card_divisors hS.ne',hP]
       norm_num [exponent0,exponent1,exponent2] <;> ring
     exact Or.inr (by simpa only [←eqS,←eqD] using small_7 u0 u1 u2 (by rwa [←eqS]))
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 5000000 in
 private theorem tail_8 : Tail 5 23 3 1 138 8 3 0 1 := by constructor <;> decide
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 5000000 in
 private theorem small_8 : ∀ u0 : Fin 1, ∀ u1 : Fin 1, ∀ u2 : Fin 1, 138*(2^u0.val*3^u1.val*23^u2.val) < 2^8 → smallWin 5 23 (138*(2^u0.val*3^u1.val*23^u2.val)) ((u0.val+2)*(u1.val+2)*(u2.val+2)) := by decide
 theorem closed_8 {S : ℕ} (hS : 0 < S) (hP : S.primeFactors={2,3,23}) : Closed 5 23 S := by
   have hR : base S.primeFactors=138 := by norm_num [base,hP]
   have hc : S.primeFactors.card=3 := by norm_num [hP]
   have hmax : ∀ r ∈ S.primeFactors, r ≤ 23 := by intro r hr;simp [hP] at hr;omega
-  by_cases large : 8 ≤ Nat.log 2 S
+  by_cases large : 8 ≤ log 2 S
   · exact Or.inl (tail_enough (by decide) (by decide) hS hmax hR hc (by decide) (by decide) tail_8 large)
-  · have hX : S < 2^8 := Nat.lt_pow_of_log_lt (by decide) (by omega)
+  · have hX : S < 2^8 := lt_pow_of_log_lt (by decide) (by omega)
     have mem0 : 2 ∈ S.primeFactors := by simp [hP]
     let u0 : Fin 1 := ⟨S.factorization 2-1,exponent_limit hS mem0 hR hX (by decide)⟩
     have exponent0 : S.factorization 2 = u0.val+1 := by
-      have hn : S.factorization 2 ≠ 0 := Finsupp.mem_support_iff.mp (show 2 ∈ S.factorization.support from mem0)
+      have hn : S.factorization 2 ≠ 0 := mem_support_iff.1 (show 2 ∈ S.factorization.support from mem0)
       dsimp [u0];omega
     have mem1 : 3 ∈ S.primeFactors := by simp [hP]
     let u1 : Fin 1 := ⟨S.factorization 3-1,exponent_limit hS mem1 hR hX (by decide)⟩
     have exponent1 : S.factorization 3 = u1.val+1 := by
-      have hn : S.factorization 3 ≠ 0 := Finsupp.mem_support_iff.mp (show 3 ∈ S.factorization.support from mem1)
+      have hn : S.factorization 3 ≠ 0 := mem_support_iff.1 (show 3 ∈ S.factorization.support from mem1)
       dsimp [u1];omega
     have mem2 : 23 ∈ S.primeFactors := by simp [hP]
     let u2 : Fin 1 := ⟨S.factorization 23-1,exponent_limit hS mem2 hR hX (by decide)⟩
     have exponent2 : S.factorization 23 = u2.val+1 := by
-      have hn : S.factorization 23 ≠ 0 := Finsupp.mem_support_iff.mp (show 23 ∈ S.factorization.support from mem2)
+      have hn : S.factorization 23 ≠ 0 := mem_support_iff.1 (show 23 ∈ S.factorization.support from mem2)
       dsimp [u2];omega
     have eqS : S = 138*(2^u0.val*3^u1.val*23^u2.val) := by
       calc S = base S.primeFactors * S.primeFactors.prod (fun r => r^(S.factorization r-1)) := factor_extra hS
            _ = _ := by rw [hR,hP];dsimp only [u0,u1,u2];norm_num <;> ring
     have eqD : S.divisors.card = (u0.val+2)*(u1.val+2)*(u2.val+2) := by
-      rw [Nat.card_divisors hS.ne',hP]
+      rw [card_divisors hS.ne',hP]
       norm_num [exponent0,exponent1,exponent2] <;> ring
     exact Or.inr (by simpa only [←eqS,←eqD] using small_8 u0 u1 u2 (by rwa [←eqS]))
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 5000000 in
 private theorem tail_9 : Tail 7 11 4 2 330 12 4 1 1 := by constructor <;> decide
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 5000000 in
 private theorem small_9 : ∀ u0 : Fin 4, ∀ u1 : Fin 3, ∀ u2 : Fin 2, ∀ u3 : Fin 2, 330*(2^u0.val*3^u1.val*5^u2.val*11^u3.val) < 2^12 → smallWin 7 11 (330*(2^u0.val*3^u1.val*5^u2.val*11^u3.val)) ((u0.val+2)*(u1.val+2)*(u2.val+2)*(u3.val+2)) := by decide
 theorem closed_9 {S : ℕ} (hS : 0 < S) (hP : S.primeFactors={2,3,5,11}) : Closed 7 11 S := by
   have hR : base S.primeFactors=330 := by norm_num [base,hP]
   have hc : S.primeFactors.card=4 := by norm_num [hP]
   have hmax : ∀ r ∈ S.primeFactors, r ≤ 11 := by intro r hr;simp [hP] at hr;omega
-  by_cases large : 12 ≤ Nat.log 2 S
+  by_cases large : 12 ≤ log 2 S
   · exact Or.inl (tail_enough (by decide) (by decide) hS hmax hR hc (by decide) (by decide) tail_9 large)
-  · have hX : S < 2^12 := Nat.lt_pow_of_log_lt (by decide) (by omega)
+  · have hX : S < 2^12 := lt_pow_of_log_lt (by decide) (by omega)
     have mem0 : 2 ∈ S.primeFactors := by simp [hP]
     let u0 : Fin 4 := ⟨S.factorization 2-1,exponent_limit hS mem0 hR hX (by decide)⟩
     have exponent0 : S.factorization 2 = u0.val+1 := by
-      have hn : S.factorization 2 ≠ 0 := Finsupp.mem_support_iff.mp (show 2 ∈ S.factorization.support from mem0)
+      have hn : S.factorization 2 ≠ 0 := mem_support_iff.1 (show 2 ∈ S.factorization.support from mem0)
       dsimp [u0];omega
     have mem1 : 3 ∈ S.primeFactors := by simp [hP]
     let u1 : Fin 3 := ⟨S.factorization 3-1,exponent_limit hS mem1 hR hX (by decide)⟩
     have exponent1 : S.factorization 3 = u1.val+1 := by
-      have hn : S.factorization 3 ≠ 0 := Finsupp.mem_support_iff.mp (show 3 ∈ S.factorization.support from mem1)
+      have hn : S.factorization 3 ≠ 0 := mem_support_iff.1 (show 3 ∈ S.factorization.support from mem1)
       dsimp [u1];omega
     have mem2 : 5 ∈ S.primeFactors := by simp [hP]
     let u2 : Fin 2 := ⟨S.factorization 5-1,exponent_limit hS mem2 hR hX (by decide)⟩
     have exponent2 : S.factorization 5 = u2.val+1 := by
-      have hn : S.factorization 5 ≠ 0 := Finsupp.mem_support_iff.mp (show 5 ∈ S.factorization.support from mem2)
+      have hn : S.factorization 5 ≠ 0 := mem_support_iff.1 (show 5 ∈ S.factorization.support from mem2)
       dsimp [u2];omega
     have mem3 : 11 ∈ S.primeFactors := by simp [hP]
     let u3 : Fin 2 := ⟨S.factorization 11-1,exponent_limit hS mem3 hR hX (by decide)⟩
     have exponent3 : S.factorization 11 = u3.val+1 := by
-      have hn : S.factorization 11 ≠ 0 := Finsupp.mem_support_iff.mp (show 11 ∈ S.factorization.support from mem3)
+      have hn : S.factorization 11 ≠ 0 := mem_support_iff.1 (show 11 ∈ S.factorization.support from mem3)
       dsimp [u3];omega
     have eqS : S = 330*(2^u0.val*3^u1.val*5^u2.val*11^u3.val) := by
       calc S = base S.primeFactors * S.primeFactors.prod (fun r => r^(S.factorization r-1)) := factor_extra hS
            _ = _ := by rw [hR,hP];dsimp only [u0,u1,u2,u3];norm_num <;> ring
     have eqD : S.divisors.card = (u0.val+2)*(u1.val+2)*(u2.val+2)*(u3.val+2) := by
-      rw [Nat.card_divisors hS.ne',hP]
+      rw [card_divisors hS.ne',hP]
       norm_num [exponent0,exponent1,exponent2,exponent3] <;> ring
     exact Or.inr (by simpa only [←eqS,←eqD] using small_9 u0 u1 u2 u3 (by rwa [←eqS]))
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 5000000 in
 private theorem tail_10 : Tail 7 13 4 2 390 9 4 1 1 := by constructor <;> decide
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 5000000 in
 private theorem small_10 : ∀ u0 : Fin 1, ∀ u1 : Fin 1, ∀ u2 : Fin 1, ∀ u3 : Fin 1, 390*(2^u0.val*3^u1.val*5^u2.val*13^u3.val) < 2^9 → smallWin 7 13 (390*(2^u0.val*3^u1.val*5^u2.val*13^u3.val)) ((u0.val+2)*(u1.val+2)*(u2.val+2)*(u3.val+2)) := by decide
 theorem closed_10 {S : ℕ} (hS : 0 < S) (hP : S.primeFactors={2,3,5,13}) : Closed 7 13 S := by
   have hR : base S.primeFactors=390 := by norm_num [base,hP]
   have hc : S.primeFactors.card=4 := by norm_num [hP]
   have hmax : ∀ r ∈ S.primeFactors, r ≤ 13 := by intro r hr;simp [hP] at hr;omega
-  by_cases large : 9 ≤ Nat.log 2 S
+  by_cases large : 9 ≤ log 2 S
   · exact Or.inl (tail_enough (by decide) (by decide) hS hmax hR hc (by decide) (by decide) tail_10 large)
-  · have hX : S < 2^9 := Nat.lt_pow_of_log_lt (by decide) (by omega)
+  · have hX : S < 2^9 := lt_pow_of_log_lt (by decide) (by omega)
     have mem0 : 2 ∈ S.primeFactors := by simp [hP]
     let u0 : Fin 1 := ⟨S.factorization 2-1,exponent_limit hS mem0 hR hX (by decide)⟩
     have exponent0 : S.factorization 2 = u0.val+1 := by
-      have hn : S.factorization 2 ≠ 0 := Finsupp.mem_support_iff.mp (show 2 ∈ S.factorization.support from mem0)
+      have hn : S.factorization 2 ≠ 0 := mem_support_iff.1 (show 2 ∈ S.factorization.support from mem0)
       dsimp [u0];omega
     have mem1 : 3 ∈ S.primeFactors := by simp [hP]
     let u1 : Fin 1 := ⟨S.factorization 3-1,exponent_limit hS mem1 hR hX (by decide)⟩
     have exponent1 : S.factorization 3 = u1.val+1 := by
-      have hn : S.factorization 3 ≠ 0 := Finsupp.mem_support_iff.mp (show 3 ∈ S.factorization.support from mem1)
+      have hn : S.factorization 3 ≠ 0 := mem_support_iff.1 (show 3 ∈ S.factorization.support from mem1)
       dsimp [u1];omega
     have mem2 : 5 ∈ S.primeFactors := by simp [hP]
     let u2 : Fin 1 := ⟨S.factorization 5-1,exponent_limit hS mem2 hR hX (by decide)⟩
     have exponent2 : S.factorization 5 = u2.val+1 := by
-      have hn : S.factorization 5 ≠ 0 := Finsupp.mem_support_iff.mp (show 5 ∈ S.factorization.support from mem2)
+      have hn : S.factorization 5 ≠ 0 := mem_support_iff.1 (show 5 ∈ S.factorization.support from mem2)
       dsimp [u2];omega
     have mem3 : 13 ∈ S.primeFactors := by simp [hP]
     let u3 : Fin 1 := ⟨S.factorization 13-1,exponent_limit hS mem3 hR hX (by decide)⟩
     have exponent3 : S.factorization 13 = u3.val+1 := by
-      have hn : S.factorization 13 ≠ 0 := Finsupp.mem_support_iff.mp (show 13 ∈ S.factorization.support from mem3)
+      have hn : S.factorization 13 ≠ 0 := mem_support_iff.1 (show 13 ∈ S.factorization.support from mem3)
       dsimp [u3];omega
     have eqS : S = 390*(2^u0.val*3^u1.val*5^u2.val*13^u3.val) := by
       calc S = base S.primeFactors * S.primeFactors.prod (fun r => r^(S.factorization r-1)) := factor_extra hS
            _ = _ := by rw [hR,hP];dsimp only [u0,u1,u2,u3];norm_num <;> ring
     have eqD : S.divisors.card = (u0.val+2)*(u1.val+2)*(u2.val+2)*(u3.val+2) := by
-      rw [Nat.card_divisors hS.ne',hP]
+      rw [card_divisors hS.ne',hP]
       norm_num [exponent0,exponent1,exponent2,exponent3] <;> ring
     exact Or.inr (by simpa only [←eqS,←eqD] using small_10 u0 u1 u2 u3 (by rwa [←eqS]))
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 5000000 in
 private theorem tail_11 : Tail 11 13 5 3 2730 16 4 1 1 := by constructor <;> decide
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 5000000 in
 private theorem small_11 : ∀ u0 : Fin 5, ∀ u1 : Fin 3, ∀ u2 : Fin 2, ∀ u3 : Fin 2, ∀ u4 : Fin 2, 2730*(2^u0.val*3^u1.val*5^u2.val*7^u3.val*13^u4.val) < 2^16 → smallWin 11 13 (2730*(2^u0.val*3^u1.val*5^u2.val*7^u3.val*13^u4.val)) ((u0.val+2)*(u1.val+2)*(u2.val+2)*(u3.val+2)*(u4.val+2)) := by decide
 theorem closed_11 {S : ℕ} (hS : 0 < S) (hP : S.primeFactors={2,3,5,7,13}) : Closed 11 13 S := by
   have hR : base S.primeFactors=2730 := by norm_num [base,hP]
   have hc : S.primeFactors.card=5 := by norm_num [hP]
   have hmax : ∀ r ∈ S.primeFactors, r ≤ 13 := by intro r hr;simp [hP] at hr;omega
-  by_cases large : 16 ≤ Nat.log 2 S
+  by_cases large : 16 ≤ log 2 S
   · exact Or.inl (tail_enough (by decide) (by decide) hS hmax hR hc (by decide) (by decide) tail_11 large)
-  · have hX : S < 2^16 := Nat.lt_pow_of_log_lt (by decide) (by omega)
+  · have hX : S < 2^16 := lt_pow_of_log_lt (by decide) (by omega)
     have mem0 : 2 ∈ S.primeFactors := by simp [hP]
     let u0 : Fin 5 := ⟨S.factorization 2-1,exponent_limit hS mem0 hR hX (by decide)⟩
     have exponent0 : S.factorization 2 = u0.val+1 := by
-      have hn : S.factorization 2 ≠ 0 := Finsupp.mem_support_iff.mp (show 2 ∈ S.factorization.support from mem0)
+      have hn : S.factorization 2 ≠ 0 := mem_support_iff.1 (show 2 ∈ S.factorization.support from mem0)
       dsimp [u0];omega
     have mem1 : 3 ∈ S.primeFactors := by simp [hP]
     let u1 : Fin 3 := ⟨S.factorization 3-1,exponent_limit hS mem1 hR hX (by decide)⟩
     have exponent1 : S.factorization 3 = u1.val+1 := by
-      have hn : S.factorization 3 ≠ 0 := Finsupp.mem_support_iff.mp (show 3 ∈ S.factorization.support from mem1)
+      have hn : S.factorization 3 ≠ 0 := mem_support_iff.1 (show 3 ∈ S.factorization.support from mem1)
       dsimp [u1];omega
     have mem2 : 5 ∈ S.primeFactors := by simp [hP]
     let u2 : Fin 2 := ⟨S.factorization 5-1,exponent_limit hS mem2 hR hX (by decide)⟩
     have exponent2 : S.factorization 5 = u2.val+1 := by
-      have hn : S.factorization 5 ≠ 0 := Finsupp.mem_support_iff.mp (show 5 ∈ S.factorization.support from mem2)
+      have hn : S.factorization 5 ≠ 0 := mem_support_iff.1 (show 5 ∈ S.factorization.support from mem2)
       dsimp [u2];omega
     have mem3 : 7 ∈ S.primeFactors := by simp [hP]
     let u3 : Fin 2 := ⟨S.factorization 7-1,exponent_limit hS mem3 hR hX (by decide)⟩
     have exponent3 : S.factorization 7 = u3.val+1 := by
-      have hn : S.factorization 7 ≠ 0 := Finsupp.mem_support_iff.mp (show 7 ∈ S.factorization.support from mem3)
+      have hn : S.factorization 7 ≠ 0 := mem_support_iff.1 (show 7 ∈ S.factorization.support from mem3)
       dsimp [u3];omega
     have mem4 : 13 ∈ S.primeFactors := by simp [hP]
     let u4 : Fin 2 := ⟨S.factorization 13-1,exponent_limit hS mem4 hR hX (by decide)⟩
     have exponent4 : S.factorization 13 = u4.val+1 := by
-      have hn : S.factorization 13 ≠ 0 := Finsupp.mem_support_iff.mp (show 13 ∈ S.factorization.support from mem4)
+      have hn : S.factorization 13 ≠ 0 := mem_support_iff.1 (show 13 ∈ S.factorization.support from mem4)
       dsimp [u4];omega
     have eqS : S = 2730*(2^u0.val*3^u1.val*5^u2.val*7^u3.val*13^u4.val) := by
       calc S = base S.primeFactors * S.primeFactors.prod (fun r => r^(S.factorization r-1)) := factor_extra hS
            _ = _ := by rw [hR,hP];dsimp only [u0,u1,u2,u3,u4];norm_num <;> ring
     have eqD : S.divisors.card = (u0.val+2)*(u1.val+2)*(u2.val+2)*(u3.val+2)*(u4.val+2) := by
-      rw [Nat.card_divisors hS.ne',hP]
+      rw [card_divisors hS.ne',hP]
       norm_num [exponent0,exponent1,exponent2,exponent3,exponent4] <;> ring
     exact Or.inr (by simpa only [←eqS,←eqD] using small_11 u0 u1 u2 u3 u4 (by rwa [←eqS]))
+end
+end
 
 end SolverB.Record
 
 namespace SolverB.Record
 lemma exceptional_case {p q k S : ℕ} (hS : 0<S) (hk : S.primeFactors.card=k)
-    (lower : insert q (Nat.primesBelow p) ⊆ S.primeFactors) (upper : S.primeFactors ⊆ (Nat.primesLE q).erase p)
+    (lower : insert q (primesBelow p) ⊆ S.primeFactors) (upper : S.primeFactors ⊆ (primesLE q).erase p)
     (he : exceptional p q k) : Closed p q S := by
   rcases he with ⟨rfl,ha⟩|⟨rfl,rfl,ha⟩|⟨rfl,rfl,ha⟩|⟨rfl,rfl,rfl⟩
   · rcases ha with ⟨rfl,rfl|rfl⟩|⟨rfl,rfl⟩
     · apply closed_0 hS
-      have e : insert 5 (Nat.primesBelow 3)={2,5} := by decide
+      have e : insert 5 (primesBelow 3)={2,5} := by decide
       symm
-      apply Finset.eq_of_subset_of_card_le (e ▸ lower)
+      apply eq_of_subset_of_card_le (e ▸ lower)
       rw [hk];decide
     · apply closed_1 hS
-      have e : insert 7 (Nat.primesBelow 3)={2,7} := by decide
+      have e : insert 7 (primesBelow 3)={2,7} := by decide
       symm
-      apply Finset.eq_of_subset_of_card_le (e ▸ lower)
+      apply eq_of_subset_of_card_le (e ▸ lower)
       rw [hk];decide
     · apply closed_2 hS
-      have e : (Nat.primesLE 7).erase 3={2,5,7} := by decide
-      apply Finset.eq_of_subset_of_card_le (e ▸ upper)
+      have e : (primesLE 7).erase 3={2,5,7} := by decide
+      apply eq_of_subset_of_card_le (e ▸ upper)
       rw [hk];decide
   · rcases ha with rfl|rfl|rfl|rfl|rfl|rfl
     · apply closed_3 hS
-      have e : insert 7 (Nat.primesBelow 5)={2,3,7} := by decide
+      have e : insert 7 (primesBelow 5)={2,3,7} := by decide
       symm
-      apply Finset.eq_of_subset_of_card_le (e ▸ lower)
+      apply eq_of_subset_of_card_le (e ▸ lower)
       rw [hk];decide
     · apply closed_4 hS
-      have e : insert 11 (Nat.primesBelow 5)={2,3,11} := by decide
+      have e : insert 11 (primesBelow 5)={2,3,11} := by decide
       symm
-      apply Finset.eq_of_subset_of_card_le (e ▸ lower)
+      apply eq_of_subset_of_card_le (e ▸ lower)
       rw [hk];decide
     · apply closed_5 hS
-      have e : insert 13 (Nat.primesBelow 5)={2,3,13} := by decide
+      have e : insert 13 (primesBelow 5)={2,3,13} := by decide
       symm
-      apply Finset.eq_of_subset_of_card_le (e ▸ lower)
+      apply eq_of_subset_of_card_le (e ▸ lower)
       rw [hk];decide
     · apply closed_6 hS
-      have e : insert 17 (Nat.primesBelow 5)={2,3,17} := by decide
+      have e : insert 17 (primesBelow 5)={2,3,17} := by decide
       symm
-      apply Finset.eq_of_subset_of_card_le (e ▸ lower)
+      apply eq_of_subset_of_card_le (e ▸ lower)
       rw [hk];decide
     · apply closed_7 hS
-      have e : insert 19 (Nat.primesBelow 5)={2,3,19} := by decide
+      have e : insert 19 (primesBelow 5)={2,3,19} := by decide
       symm
-      apply Finset.eq_of_subset_of_card_le (e ▸ lower)
+      apply eq_of_subset_of_card_le (e ▸ lower)
       rw [hk];decide
     · apply closed_8 hS
-      have e : insert 23 (Nat.primesBelow 5)={2,3,23} := by decide
+      have e : insert 23 (primesBelow 5)={2,3,23} := by decide
       symm
-      apply Finset.eq_of_subset_of_card_le (e ▸ lower)
+      apply eq_of_subset_of_card_le (e ▸ lower)
       rw [hk];decide
   · rcases ha with rfl|rfl
     · apply closed_9 hS
-      have e : insert 11 (Nat.primesBelow 7)={2,3,5,11} := by decide
+      have e : insert 11 (primesBelow 7)={2,3,5,11} := by decide
       symm
-      apply Finset.eq_of_subset_of_card_le (e ▸ lower)
+      apply eq_of_subset_of_card_le (e ▸ lower)
       rw [hk];decide
     · apply closed_10 hS
-      have e : insert 13 (Nat.primesBelow 7)={2,3,5,13} := by decide
+      have e : insert 13 (primesBelow 7)={2,3,5,13} := by decide
       symm
-      apply Finset.eq_of_subset_of_card_le (e ▸ lower)
+      apply eq_of_subset_of_card_le (e ▸ lower)
       rw [hk];decide
   · apply closed_11 hS
-    have e : insert 13 (Nat.primesBelow 11)={2,3,5,7,13} := by decide
+    have e : insert 13 (primesBelow 11)={2,3,5,7,13} := by decide
     symm
-    apply Finset.eq_of_subset_of_card_le (e ▸ lower)
+    apply eq_of_subset_of_card_le (e ▸ lower)
     rw [hk];decide
 
 theorem small_complete (A : Finset ℕ) (p q S : ℕ) (hp : p.Prime) (hq : q.Prime)
@@ -1753,23 +1623,23 @@ theorem small_complete (A : Finset ℕ) (p q S : ℕ) (hp : p.Prime) (hq : q.Pri
     ∃ T : ℕ, S ≤ T ∧ p*T < q*S ∧ T.primeFactors ⊆ insert p A ∧
       T.divisors.card ≤ S.divisors.card+(extra p q S).card := by
   obtain he|⟨T,ht1,ht2,ht3,ht4⟩ := small_profiles hp hq hpA hqA hpq hnear h2 low hi hS eS hk
-  · have lower : insert q (Nat.primesBelow p) ⊆ S.primeFactors := by
+  · have lower : insert q (primesBelow p) ⊆ S.primeFactors := by
       rw [eS]; apply Finset.insert_subset_insert
-      intro r hr;exact low r (Nat.mem_primesBelow.mp hr).2 (Nat.mem_primesBelow.mp hr).1
-    have upper : S.primeFactors ⊆ (Nat.primesLE q).erase p := by
+      intro r hr;exact low r (Nat.mem_primesBelow.1 hr).2 (Nat.mem_primesBelow.1 hr).1
+    have upper : S.primeFactors ⊆ (primesLE q).erase p := by
       intro r hr
       have hr' := hr
       rw [eS] at hr'
-      refine Finset.mem_erase.mpr ⟨?_,Nat.mem_primesLE.mpr ⟨?_,Nat.prime_of_mem_primeFactors hr⟩⟩
-      · rintro rfl; exact (Finset.mem_insert.mp hr').elim hpq.ne hpA
-      · rcases Finset.mem_insert.mp hr' with rfl|h;exact le_rfl;exact (hi r h).le
+      refine mem_erase.2 ⟨?_,mem_primesLE.2 ⟨?_,prime_of_mem_primeFactors hr⟩⟩
+      · rintro rfl; exact (mem_insert.1 hr').elim hpq.ne hpA
+      · rcases mem_insert.1 hr' with rfl|h;exact le_rfl;exact (hi r h).le
     have closed := exceptional_case hS rfl lower upper he
     have hp19 : p ≤ 19 := by rcases he with ⟨rfl,_⟩|⟨rfl,_⟩|⟨rfl,_⟩|⟨rfl,_⟩ <;> decide
     have hp3 : 2 < p := by rcases he with ⟨rfl,_⟩|⟨rfl,_⟩|⟨rfl,_⟩|⟨rfl,_⟩ <;> decide
-    have d2 : 2 ∣ S := Nat.dvd_of_mem_primeFactors (by rw [eS];simp [h2])
-    have dq : q ∣ S := Nat.dvd_of_mem_primeFactors (by rw [eS];simp)
-    have dc : Nat.Coprime 2 q := (Nat.coprime_primes Nat.prime_two hq).mpr (by omega)
-    have h2p := (Nat.mul_le_mul_left 2 hpq.le).trans (Nat.le_of_dvd hS (dc.mul_dvd_of_dvd_of_dvd d2 dq))
+    have d2 : 2 ∣ S := dvd_of_mem_primeFactors (by rw [eS];simp [h2])
+    have dq : q ∣ S := dvd_of_mem_primeFactors (by rw [eS];simp)
+    have dc : Nat.Coprime 2 q := (Nat.coprime_primes prime_two hq).2 (by omega)
+    have h2p := (Nat.mul_le_mul_left 2 hpq.le).trans (le_of_dvd hS (dc.mul_dvd_of_dvd_of_dvd d2 dq))
     exact from_closed hp hq hp3 hpq hp19 hS h2p h2 low closed
   · exact ⟨T,ht1,ht2,ht3,by omega⟩
 end SolverB.Record
@@ -1789,24 +1659,24 @@ def H2 : Prop := ∀ (A : Finset ℕ) (p q S : ℕ), p.Prime → q.Prime → (�
   (∀ r : ℕ, r.Prime → r < p → r ∈ A) → (∀ r ∈ A, r < q) →
   0 < S → S.primeFactors = insert q A → A.card < 8 →
   ∃ T : ℕ, S ≤ T ∧ p*T < q*S ∧ T.primeFactors ⊆ insert p A ∧
-    T.divisors.card ≤ S.divisors.card + (((Finset.Icc 1 S).filter (fun y : ℕ => y.primeFactors ⊆ {2,p})).filter
+    T.divisors.card ≤ S.divisors.card + (((Icc 1 S).filter (fun y : ℕ => y.primeFactors ⊆ {2,p})).filter
       (fun y => S < q^(y.factorization p)*ordCompl[p] y)).card
 
 private lemma one_support {q y : ℕ} (hq : q.Prime) (hy : 0 < y) (hs : y.primeFactors ⊆ {q}) :
     y = q^(y.factorization q) := by
   have h := common_support (A := ∅) hq hy (by simpa using hs)
-  have hu := Nat.primeFactors_eq_empty.mp (Finset.subset_empty.mp h)
-  have he : ordCompl[q] y = 1 := hu.resolve_left (Nat.ordCompl_pos q hy.ne').ne'
-  simpa only [he,mul_one] using (Nat.ordProj_mul_ordCompl_eq_self y q).symm
+  have hu := Nat.primeFactors_eq_empty.1 (Finset.subset_empty.1 h)
+  have he : ordCompl[q] y = 1 := hu.resolve_left (ordCompl_pos q hy.ne').ne'
+  simpa only [he,mul_one] using (ordProj_mul_ordCompl_eq_self y q).symm
 
 private lemma singleton_bad {q S : ℕ} (hq : q.Prime) (hS : 0 < S) (hs : S.primeFactors ⊆ {q}) :
     bad {q} S = ∅ := by
-  apply Finset.eq_empty_iff_forall_notMem.mpr
+  apply Finset.eq_empty_iff_forall_notMem.2
   intro x hx
-  obtain ⟨hx0,hxS,hxq,hxb⟩ := mem_bad.mp hx
+  obtain ⟨hx0,hxS,hxq,hxb⟩ := mem_bad.1 hx
   have he := one_support hq hx0 hxq
   have hE := one_support hq hS hs
-  have hl := (Nat.pow_le_pow_iff_right hq.one_lt).mp (he ▸ hE ▸ hxS : q^(x.factorization q) ≤ q^(S.factorization q))
+  have hl := (Nat.pow_le_pow_iff_right hq.one_lt).1 (he ▸ hE ▸ hxS : q^(x.factorization q) ≤ q^(S.factorization q))
   apply hxb
   exact he.symm ▸ hE.symm ▸ pow_dvd_pow q hl
 
@@ -1818,17 +1688,17 @@ theorem main : H1 → H2 → OMA.R_oeis_a360589_R1.H2 := by
   change ∃ m : ℕ, 0 < m ∧ m < n ∧ (bad n.primeFactors S).card ≤ f m
   push Not at gap
   obtain ⟨q0,hq0,p0,hp0,hpq0,hnd0⟩ := gap
-  have hmissing : ∃ r : ℕ, r.Prime ∧ r ∉ n.primeFactors := ⟨p0,hp0,fun h => hnd0 (Nat.dvd_of_mem_primeFactors h)⟩
+  have hmissing : ∃ r : ℕ, r.Prime ∧ r ∉ n.primeFactors := ⟨p0,hp0,fun h => hnd0 (dvd_of_mem_primeFactors h)⟩
   let p := Nat.find hmissing
   have hps : p.Prime ∧ p ∉ n.primeFactors := Nat.find_spec hmissing
-  have hnear : p ≤ p0 := Nat.find_min' hmissing ⟨hp0,fun h => hnd0 (Nat.dvd_of_mem_primeFactors h)⟩
+  have hnear : p ≤ p0 := Nat.find_min' hmissing ⟨hp0,fun h => hnd0 (dvd_of_mem_primeFactors h)⟩
   let q := n.primeFactors.max' ⟨q0,hq0⟩
   have hq : q ∈ n.primeFactors := Finset.max'_mem _ _
-  have hqp := Nat.prime_of_mem_primeFactors hq
-  have hpq : p < q := hnear.trans_lt (hpq0.trans_le (Finset.le_max' _ _ hq0))
+  have hqp := prime_of_mem_primeFactors hq
+  have hpq : p < q := hnear.trans_lt (hpq0.trans_le (le_max' _ _ hq0))
   let A := n.primeFactors.erase q
   have eP : insert q A=n.primeFactors := Finset.insert_erase hq
-  have hA : ∀ r ∈ A, Nat.Prime r := fun _ hr => Nat.prime_of_mem_primeFactors (Finset.mem_of_mem_erase hr)
+  have hA : ∀ r ∈ A, Nat.Prime r := fun _ hr => prime_of_mem_primeFactors (Finset.mem_of_mem_erase hr)
   have hpA : p ∉ A := fun h => hps.2 (Finset.mem_of_mem_erase h)
   have hqA : q ∉ A := Finset.notMem_erase _ _
   have hS : 0 < S := by
@@ -1839,26 +1709,26 @@ theorem main : H1 → H2 → OMA.R_oeis_a360589_R1.H2 := by
   have hdS : S ∣ n := hRS ▸ dvd_mul_left S (rad n)
   have eS : S.primeFactors = insert q A := by
     rw [eP]
-    exact Finset.Subset.antisymm (Nat.primeFactors_mono hdS hn.ne') ((Nat.prod_primeFactors_dvd_iff hS.ne').mp hdiv)
+    exact Finset.Subset.antisymm (Nat.primeFactors_mono hdS hn.ne') ((Nat.prod_primeFactors_dvd_iff hS.ne').1 hdiv)
   have eN : base (insert q A)*S=n := by rw [eP]; exact hRS
   have low (r : ℕ) (hr : r.Prime) (hlt : r < p) : r ∈ A := by
-    apply Finset.mem_erase.mpr
+    apply mem_erase.2
     exact ⟨(hlt.trans hpq).ne,by by_contra h; exact Nat.find_min hmissing hlt ⟨hr,h⟩⟩
   have hi : ∀ r ∈ A, r < q := by
     intro r hr
-    obtain ⟨hd,hin⟩ := Finset.mem_erase.mp hr
-    exact lt_of_le_of_ne (Finset.le_max' _ _ hin) hd
+    obtain ⟨hd,hin⟩ := mem_erase.1 hr
+    exact lt_of_le_of_ne (le_max' _ _ hin) hd
   rw [← eP]
   by_cases wide : p^2 ≤ q
   · rw [←eN]
     exact via_shift hps.1 hqp hA hpA hqA wide hS eS.subset
   have two : 2 ∈ A := by
     by_cases h : 2 < p
-    · exact low 2 Nat.prime_two h
+    · exact low 2 prime_two h
     have ep : p=2 := by have := hps.1.two_le;omega
     have eq : q=3 := by rw [ep] at wide hpq; omega
     have ea : A=∅ := by
-      apply Finset.eq_empty_iff_forall_notMem.mpr
+      apply Finset.eq_empty_iff_forall_notMem.2
       intro r hr
       have h1 := (hA r hr).two_le
       have h2 := hi r hr

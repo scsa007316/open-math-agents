@@ -1,4 +1,9 @@
 import OMAReductions.R_Erdos470_erdos_470_variants_odd_weird_10_pow_21_R1_H1_R2_H3_R1_H2_R2_H4_R1_H2_R1_H2_R1_H1_R1_H1_R1
+open Bool (and_eq_true)
+open List (any_eq_true head length_cons mem_nil_iff)
+open Nat (beq beq_eq ble ble_eq blt blt_eq le_of_dvd mem_properDivisors)
+open Finset (mem_image mul_sum range sdiff_subset sum_image sum_insert sum_sdiff sum_union)
+open ArithmeticFunction (sigma sigma_apply)
 
 namespace S105T2
 
@@ -17,7 +22,7 @@ private lemma sigmaPE_ge_pow (p e : ℕ) : p ^ e ≤ sigmaPE p e := by
   | succ e => simp only [sigmaPE]; exact Nat.le_add_left _ _
 
 private lemma sigmaPE_eq_sum (p e : ℕ) :
-    sigmaPE p e = ∑ i ∈ Finset.range (e + 1), p ^ i := by
+    sigmaPE p e = ∑ i ∈ range (e + 1), p ^ i := by
   induction e with
   | zero => simp [sigmaPE]
   | succ e ih => rw [sigmaPE, Finset.sum_range_succ, ih]
@@ -78,10 +83,10 @@ private lemma sigmaPE_mul_sub_lt_of_le {p b : ℕ} (hb : 2 ≤ b) (hbp : b ≤ p
   exact Nat.lt_of_mul_lt_mul_right h3
 private lemma sum_divisors_mul_coprime {a b : ℕ} (h : Nat.Coprime a b) :
     ∑ d ∈ (a * b).divisors, d = (∑ d ∈ a.divisors, d) * (∑ d ∈ b.divisors, d) := by
-  have h1 : (ArithmeticFunction.sigma 1) (a * b) =
-      (ArithmeticFunction.sigma 1) a * (ArithmeticFunction.sigma 1) b :=
+  have h1 : (sigma 1) (a * b) =
+      (sigma 1) a * (sigma 1) b :=
     ArithmeticFunction.isMultiplicative_sigma.map_mul_of_coprime h
-  simpa [ArithmeticFunction.sigma_apply] using h1
+  simpa [sigma_apply] using h1
 
 private lemma coprime_prod_prime_pow {p : ℕ} {l : List (ℕ × ℕ)} (hp : p.Prime)
     (hl : ∀ x ∈ l, x.1.Prime ∧ p < x.1) :
@@ -92,7 +97,7 @@ private lemma coprime_prod_prime_pow {p : ℕ} {l : List (ℕ × ℕ)} (hp : p.P
     simp only [List.map_cons, List.prod_cons]
     have hhd := hl hd (List.mem_cons_self ..)
     have hcop_hd : Nat.Coprime p (hd.1 ^ hd.2) :=
-      ((Nat.coprime_primes hp hhd.1).mpr (by omega)).pow_right hd.2
+      ((Nat.coprime_primes hp hhd.1).2 (by omega)).pow_right hd.2
     exact hcop_hd.mul_right (ih fun x hx => hl x (List.mem_cons_of_mem _ hx))
 
 private lemma sum_divisors_eq_prod_sigmaPE : ∀ (l : List (ℕ × ℕ)),
@@ -103,7 +108,7 @@ private lemma sum_divisors_eq_prod_sigmaPE : ∀ (l : List (ℕ × ℕ)),
   | (p, e) :: tl, hprimes, hpw => by
     simp only [List.map_cons, List.prod_cons]
     have hp : p.Prime := hprimes (p, e) (List.mem_cons_self ..)
-    have hpw' := List.pairwise_cons.mp hpw
+    have hpw' := List.pairwise_cons.1 hpw
     have htl_primes : ∀ x ∈ tl, x.1.Prime := fun x hx => hprimes x (List.mem_cons_of_mem _ hx)
     have hcop : Nat.Coprime (p ^ e) (tl.map fun (q, k) => q ^ k).prod :=
       (coprime_prod_prime_pow hp fun x hx => ⟨htl_primes x hx, hpw'.1 x hx⟩).pow_left e
@@ -136,13 +141,13 @@ private lemma validIvs_pushIv {S : Finset ℕ} {iv : ℕ × ℕ} {acc : List (�
     dsimp only [pushIv]
     split_ifs with h
     · intro j hj t ht1 ht2
-      rcases List.mem_cons.mp hj with rfl | htl
+      rcases List.mem_cons.1 hj with rfl | htl
       · by_cases htb : t ≤ b
         · exact hacc (a, b) (List.mem_cons_self ..) t ht1 htb
         · exact hiv t (by omega) (by omega)
       · exact hacc j (List.mem_cons_of_mem _ htl) t ht1 ht2
     · intro j hj t ht1 ht2
-      rcases List.mem_cons.mp hj with rfl | htl
+      rcases List.mem_cons.1 hj with rfl | htl
       · exact hiv t ht1 ht2
       · exact hacc j htl t ht1 ht2
 
@@ -163,9 +168,7 @@ private lemma validIvs_mergeIvsRev {S : Finset ℕ} :
     intro j hj t ht1 ht2
     simp only [mergeIvsRev, List.mem_append] at hj
     rcases hj with (h | h) | h
-    · exact hxs j h t ht1 ht2
-    · exact hys j h t ht1 ht2
-    · exact hacc j h t ht1 ht2
+    exacts [hxs j h t ht1 ht2, hys j h t ht1 ht2, hacc j h t ht1 ht2]
   | _ + 1, [], [], acc, _, _, hacc => hacc
   | fuel + 1, x :: xs, [], acc, hxs, _, hacc =>
     validIvs_mergeIvsRev fuel xs [] (pushIv x acc)
@@ -194,7 +197,7 @@ private lemma validIvs_mergeIvs {S : Finset ℕ} {xs ys : List (ℕ × ℕ)}
     (hxs : ValidIvs S xs) (hys : ValidIvs S ys) :
     ValidIvs S (mergeIvs xs ys) := by
   intro j hj t ht1 ht2
-  exact validIvs_mergeIvsRev _ xs ys [] hxs hys (fun _ h => nomatch h) j (List.mem_reverse.mp hj) t ht1 ht2
+  exact validIvs_mergeIvsRev _ xs ys [] hxs hys (fun _ h => nomatch h) j (List.mem_reverse.1 hj) t ht1 ht2
 
 private def stepIvs (ivs : List (ℕ × ℕ)) (x : ℕ) : List (ℕ × ℕ) :=
   mergeIvs ivs (ivs.map fun iv => (iv.1 + x, iv.2 + x))
@@ -207,11 +210,11 @@ private lemma validIvs_stepIvs {S : Finset ℕ} {x : ℕ} {ivs : List (ℕ × �
     obtain ⟨T, hT, hs⟩ := h j hj t ht1 ht2
     exact ⟨T, Finset.Subset.trans hT (Finset.subset_insert x S), hs⟩
   · intro j hj t ht1 ht2
-    obtain ⟨iv, hiv, rfl⟩ := List.mem_map.mp hj
+    obtain ⟨iv, hiv, rfl⟩ := List.mem_map.1 hj
     obtain ⟨T, hT, hs⟩ := h iv hiv (t - x) (by omega) (by omega)
     have hnx : x ∉ T := fun hxt => hx (hT hxt)
     refine ⟨insert x T, Finset.insert_subset_insert x hT, ?_⟩
-    rw [Finset.sum_insert hnx, hs]; omega
+    rw [sum_insert hnx, hs]; omega
 
 private def subsetSumIvs : List ℕ → List (ℕ × ℕ)
   | [] => [(0, 0)]
@@ -225,7 +228,7 @@ private lemma validIvs_subsetSumIvs : ∀ (l : List ℕ), l.Nodup → ValidIvs l
     refine ⟨∅, Finset.empty_subset _, ?_⟩
     simp; omega
   | x :: xs, hnd => by
-    obtain ⟨hx, hnd'⟩ := List.nodup_cons.mp hnd
+    obtain ⟨hx, hnd'⟩ := List.nodup_cons.1 hnd
     have hnot : x ∉ xs.toFinset := by simpa [List.mem_toFinset] using hx
     have ih := validIvs_subsetSumIvs xs hnd'
     have hstep := validIvs_stepIvs hnot ih
@@ -238,10 +241,10 @@ private def nodupBool : List ℕ → Bool
 private lemma nodup_of_nodupBool : ∀ {l : List ℕ}, nodupBool l = true → l.Nodup
   | [], _ => List.nodup_nil
   | x :: xs, h => by
-    simp only [nodupBool, Bool.and_eq_true, Bool.not_eq_true'] at h
-    refine List.nodup_cons.mpr ⟨?_, nodup_of_nodupBool h.2⟩
+    simp only [nodupBool, and_eq_true, Bool.not_eq_true'] at h
+    refine List.nodup_cons.2 ⟨?_, nodup_of_nodupBool h.2⟩
     intro hmem
-    have : xs.contains x = true := List.contains_iff_mem.mpr hmem
+    have : xs.contains x = true := List.contains_iff_mem.2 hmem
     rw [h.1] at this; cases this
 
 
@@ -251,9 +254,9 @@ private lemma pseudoperfect_of_complement {n : ℕ} (hn : 0 < n)
     (hsum : ∑ d ∈ T, d = (∑ d ∈ n.divisors, d) - 2 * n) :
     n.Pseudoperfect := by
   have hsplit : ∑ d ∈ n.divisors, d = (∑ d ∈ n.properDivisors, d) + n := by
-    rw [← Nat.insert_self_properDivisors hn.ne', Finset.sum_insert Nat.self_notMem_properDivisors]; omega
-  refine ⟨hn, n.properDivisors \ T, Finset.sdiff_subset, ?_⟩
-  have hsdiff := Finset.sum_sdiff (f := fun d : ℕ => d) hT
+    rw [← Nat.insert_self_properDivisors hn.ne', sum_insert Nat.self_notMem_properDivisors]; omega
+  refine ⟨hn, n.properDivisors \ T, sdiff_subset, ?_⟩
+  have hsdiff := sum_sdiff (f := fun d : ℕ => d) hT
   omega
 
 
@@ -296,17 +299,17 @@ private lemma sol_total (D : ℕ) : ∀ (ys : List (ℕ × ℕ)) (u s lo : ℕ),
     · have h1 : lo ^ ys.length ≤ (q + 2) ^ ys.length := Nat.pow_le_pow_left (by omega) _
       have h2 : lo ≤ q ^ e := le_trans hlo hqe
       calc lo ^ ((q, e) :: ys).length = lo * lo ^ ys.length := by
-            simp [List.length_cons, pow_succ, Nat.mul_comm]
+            simp [length_cons, pow_succ, Nat.mul_comm]
         _ ≤ q ^ e * T := Nat.mul_le_mul h2 (le_trans h1 hpow)
     · intro b hb hblo
       have hA : sigmaPE q e * (b - 1) < q ^ e * b := sigmaPE_mul_sub_lt_of_le hb (by omega) e
       have hB := hrat b hb (by omega)
       calc sigmaPE q e * W * (b - 1) ^ ((q, e) :: ys).length
           = (sigmaPE q e * (b - 1)) * (W * (b - 1) ^ ys.length) := by
-            simp only [List.length_cons, pow_succ]; ring
+            simp only [length_cons, pow_succ]; ring
         _ ≤ (q ^ e * b) * (T * b ^ ys.length) := Nat.mul_le_mul hA.le hB
         _ = q ^ e * T * b ^ ((q, e) :: ys).length := by
-            simp only [List.length_cons, pow_succ]; ring
+            simp only [length_cons, pow_succ]; ring
     · exact Nat.mul_pos (pow_pos hq.pos e) hT
     · intro x hx
       simp only [List.head?_cons, Option.mem_def, Option.some.injEq] at hx
@@ -318,7 +321,7 @@ private lemma sol_lo {D u s lo lo' q e : ℕ} {ys : List (ℕ × ℕ)}
   ⟨hl, h.2⟩
 
 private lemma Ds_pos {D : ℕ} (hD : D ∈ Ds) : 0 < D ∧ D < 27 ∧ D ∣ 90 := by
-  simp only [Ds, List.mem_cons, List.mem_nil_iff, or_false] at hD
+  simp only [Ds, List.mem_cons, mem_nil_iff, or_false] at hD
   rcases hD with rfl | rfl | rfl | rfl | rfl <;> decide
 
 /- abundance and size consequences at a loop position q ≤ lo -/
@@ -354,15 +357,15 @@ private lemma sol_filter {D u s lo : ℕ} {ys : List (ℕ × ℕ)} (hD : D ∈ D
     have h1 : 27 ∣ s * W := Dvd.dvd.mul_right (Nat.dvd_of_mod_eq_zero h27) W
     rw [hW] at h1
     have h2 : 27 ∣ 2 * (729 * (u * T)) := ⟨54 * (u * T), by ring⟩
-    have h3 : 27 ∣ D := (Nat.dvd_add_right h2).mp h1
-    have := Nat.le_of_dvd hD0 h3
+    have h3 : 27 ∣ D := (Nat.dvd_add_right h2).1 h1
+    have := le_of_dvd hD0 h3
     omega
   · set g := Nat.gcd s u
     have hgs : g ∣ s * W := Dvd.dvd.mul_right (Nat.gcd_dvd_left s u) W
     rw [hW] at hgs
     have hgu : g ∣ 2 * (729 * (u * T)) :=
       Dvd.dvd.mul_left (Dvd.dvd.mul_left (Dvd.dvd.mul_right (Nat.gcd_dvd_right s u) T) _) _
-    have hgD : g ∣ D := (Nat.dvd_add_right hgu).mp hgs
+    have hgD : g ∣ D := (Nat.dvd_add_right hgu).1 hgs
     have hg90 : Nat.Coprime g 90 := Nat.Coprime.coprime_dvd_left (Nat.gcd_dvd_right s u) hu
     exact Nat.Coprime.eq_one_of_dvd hg90 (dvd_trans hgD hD90)
 
@@ -370,39 +373,39 @@ private lemma prime_coprime90 {q : ℕ} (hq : q.Prime) (h17 : 17 ≤ q) : Nat.Co
   rw [Nat.Prime.coprime_iff_not_dvd hq]
   intro h
   have h' : q ∣ 2 * 3 * 3 * 5 := by simpa using h
-  rcases (Nat.Prime.dvd_mul hq).mp h' with h1 | h1
-  · rcases (Nat.Prime.dvd_mul hq).mp h1 with h2 | h2
-    · rcases (Nat.Prime.dvd_mul hq).mp h2 with h3 | h3
-      · have := Nat.le_of_dvd (by norm_num) h3; omega
-      · have := Nat.le_of_dvd (by norm_num) h3; omega
-    · have := Nat.le_of_dvd (by norm_num) h2; omega
-  · have := Nat.le_of_dvd (by norm_num) h1; omega
+  rcases (Nat.Prime.dvd_mul hq).1 h' with h1 | h1
+  · rcases (Nat.Prime.dvd_mul hq).1 h1 with h2 | h2
+    · rcases (Nat.Prime.dvd_mul hq).1 h2 with h3 | h3
+      · have := le_of_dvd (by norm_num) h3; omega
+      · have := le_of_dvd (by norm_num) h3; omega
+    · have := le_of_dvd (by norm_num) h2; omega
+  · have := le_of_dvd (by norm_num) h1; omega
 
 /- ### Near-perfect search: checker -/
 
 private def wheelB (q : ℕ) : Bool :=
-  !(Nat.beq (q % 3) 0) && !(Nat.beq (q % 5) 0) && !(Nat.beq (q % 7) 0) &&
-    !(Nat.beq (q % 11) 0) && !(Nat.beq (q % 13) 0)
+  !(beq (q % 3) 0) && !(beq (q % 5) 0) && !(beq (q % 7) 0) &&
+    !(beq (q % 11) 0) && !(beq (q % 13) 0)
 
 private def okB (u s : ℕ) : Bool :=
-  !(Nat.beq (s % 27) 0) && Nat.beq (Nat.gcd s u) 1 && Nat.blt s (2 * (729 * u))
+  !(beq (s % 27) 0) && beq (Nat.gcd s u) 1 && blt s (2 * (729 * u))
 
 private def lastE (m s D q : ℕ) : ℕ → ℕ → ℕ → Bool
   | 0, _, _ => false
   | f + 1, pe, se =>
-    if Nat.blt (m * pe) NB then
-      !(Nat.beq (s * se) (2 * m * pe + D)) && lastE m s D q f (pe * q) (se + pe * q)
+    if blt (m * pe) NB then
+      !(beq (s * se) (2 * m * pe + D)) && lastE m s D q f (pe * q) (se + pe * q)
     else true
 
 private def lastQ (m s D qhi : ℕ) : ℕ → ℕ → Bool
-  | 0, q => Nat.blt qhi q
-  | f + 1, q => if Nat.ble q qhi then lastE m s D q 80 q (1 + q) && lastQ m s D qhi f (q + 1) else true
+  | 0, q => blt qhi q
+  | f + 1, q => if ble q qhi then lastE m s D q 80 q (1 + q) && lastQ m s D qhi f (q + 1) else true
 
 private def lastD (u s lo D : ℕ) : Bool :=
   let m := 729 * u
   let d := 2 * m - s
   let q0 := (s - D + d - 1) / d
-  let qlo := if Nat.ble lo q0 then q0 else lo
+  let qlo := if ble lo q0 then q0 else lo
   let qhi := (s - 1) / d + 1
   lastQ m s D qhi (qhi + 2 - qlo) qlo
 
@@ -410,12 +413,12 @@ private def leafB (u s lo : ℕ) : Bool :=
   lastD u s lo 2 && lastD u s lo 5 && lastD u s lo 6 && lastD u s lo 15 && lastD u s lo 18
 
 private def condB (k u s q : ℕ) : Bool :=
-  Nat.blt (2 * (729 * u) * (q - 1) ^ k) (s * q ^ k) && Nat.blt (729 * u * q ^ k) NB
+  blt (2 * (729 * u) * (q - 1) ^ k) (s * q ^ k) && blt (729 * u * q ^ k) NB
 
 private def eLoop (k u s : ℕ) (next : ℕ → ℕ → ℕ → Bool) (q : ℕ) : ℕ → ℕ → ℕ → Bool
   | 0, _, _ => false
   | f + 1, pe, se =>
-    if Nat.blt (729 * u * pe * q ^ (k - 1)) NB then
+    if blt (729 * u * pe * q ^ (k - 1)) NB then
       (if okB (u * pe) (s * se) then next (u * pe) (s * se) (q + 2) else true) &&
         eLoop k u s next q f (pe * q) (se + pe * q)
     else true
@@ -423,12 +426,12 @@ private def eLoop (k u s : ℕ) (next : ℕ → ℕ → ℕ → Bool) (q : ℕ) 
 private def qLoop (k u s hi : ℕ) (next : ℕ → ℕ → ℕ → Bool) : ℕ → ℕ → Bool
   | 0, _ => false
   | f + 1, q =>
-    if Nat.blt q hi && condB k u s q then
+    if blt q hi && condB k u s q then
       (if wheelB q then eLoop k u s next q 80 q (1 + q) else true) && qLoop k u s hi next f (q + 2)
     else true
 
 private def skipB (sk : List (ℕ × ℕ × ℕ × ℕ)) (k u s lo : ℕ) : Bool :=
-  sk.any fun x => Nat.beq x.1 k && Nat.beq x.2.1 u && Nat.beq x.2.2.1 s && Nat.beq x.2.2.2 lo
+  sk.any fun x => beq x.1 k && beq x.2.1 u && beq x.2.2.1 s && beq x.2.2.2 lo
 
 private def chkN (sk : List (ℕ × ℕ × ℕ × ℕ)) : ℕ → ℕ → ℕ → ℕ → ℕ → Bool
   | 0, _, _, _, _ => false
@@ -439,19 +442,19 @@ private def chkN (sk : List (ℕ × ℕ × ℕ × ℕ)) : ℕ → ℕ → ℕ �
 
 /- ### Near-perfect search: soundness -/
 
-private lemma beqF {a b : ℕ} (h : a ≠ b) : Nat.beq a b = false := by
-  cases h' : Nat.beq a b
+private lemma beqF {a b : ℕ} (h : a ≠ b) : beq a b = false := by
+  cases h' : beq a b
   · rfl
   · exact absurd (Nat.eq_of_beq_eq_true h') h
 
 private lemma okB_of {u s : ℕ} (h1 : s % 27 ≠ 0) (h2 : Nat.gcd s u = 1) (h3 : s < 2 * (729 * u)) :
     okB u s = true := by
-  simp only [okB, beqF h1, h2, Nat.beq_refl, Nat.blt_eq.mpr h3]; rfl
+  simp only [okB, beqF h1, h2, Nat.beq_refl, blt_eq.mpr h3]; rfl
 
 private lemma wheelB_of {q : ℕ} (hq : q.Prime) (h17 : 17 ≤ q) : wheelB q = true := by
   have hne : ∀ p, p.Prime → p ≤ 13 → q % p ≠ 0 := by
     intro p hp hp13 h0
-    have := (Nat.prime_dvd_prime_iff_eq hp hq).mp (Nat.dvd_of_mod_eq_zero h0)
+    have := (Nat.prime_dvd_prime_iff_eq hp hq).1 (Nat.dvd_of_mod_eq_zero h0)
     omega
   have h3 := hne 3 (by norm_num) (by norm_num)
   have h5 := hne 5 (by norm_num) (by norm_num)
@@ -467,7 +470,7 @@ private lemma lastE_sound {m s D q e : ℕ} (hq : 1 ≤ q) (hsz : m * q ^ e < NB
   | f + 1, j, pe, se, hpe, hse, hj, h => by
     simp only [lastE] at h
     split_ifs at h with hb
-    · rw [Bool.and_eq_true] at h
+    · rw [and_eq_true] at h
       rcases Nat.eq_or_lt_of_le hj with rfl | hlt
       · intro heq
         have h1 := h.1
@@ -479,20 +482,20 @@ private lemma lastE_sound {m s D q e : ℕ} (hq : 1 ≤ q) (hsz : m * q ^ e < NB
     · exfalso
       have h1 : m * q ^ j ≤ m * q ^ e := Nat.mul_le_mul_left _ (Nat.pow_le_pow_right hq hj)
       rw [hpe] at hb
-      simp only [Nat.blt_eq] at hb
+      simp only [blt_eq] at hb
       omega
 
 private lemma lastQ_sound {m s D qhi : ℕ} : ∀ (f q0 : ℕ), lastQ m s D qhi f q0 = true →
     ∀ q, q0 ≤ q → q ≤ qhi → lastE m s D q 80 q (1 + q) = true
-  | 0, q0, h, q, h1, h2 => by simp only [lastQ, Nat.blt_eq] at h; omega
+  | 0, q0, h, q, h1, h2 => by simp only [lastQ, blt_eq] at h; omega
   | f + 1, q0, h, q, h1, h2 => by
     simp only [lastQ] at h
     split_ifs at h with hb
-    · rw [Bool.and_eq_true] at h
+    · rw [and_eq_true] at h
       rcases Nat.eq_or_lt_of_le h1 with rfl | hlt
       · exact h.1
       · exact lastQ_sound f (q0 + 1) h.2 q hlt h2
-    · simp only [Nat.ble_eq] at hb; omega
+    · simp only [ble_eq] at hb; omega
 
 private lemma leaf_window {m s D q e : ℕ} (hD : 0 < D) (hs : s < 2 * m) (hq : 2 ≤ q) (he : 1 ≤ e)
     (heq : s * sigmaPE q e = 2 * m * q ^ e + D) :
@@ -545,8 +548,8 @@ private lemma leaf_sound {u s lo hi : ℕ} (h : leafB u s lo = true) : Good 1 u 
   · simp at hlen
   · obtain ⟨hlo, hq, he, _, heq, hsz⟩ := hsol
     have hD' : lastD u s lo D = true := by
-      simp only [leafB, Bool.and_eq_true] at h
-      simp only [Ds, List.mem_cons, List.mem_nil_iff, or_false] at hD
+      simp only [leafB, and_eq_true] at h
+      simp only [Ds, List.mem_cons, mem_nil_iff, or_false] at hD
       rcases hD with rfl | rfl | rfl | rfl | rfl <;> tauto
     obtain ⟨hD0, -, -⟩ := Ds_pos hD
     have heq' : s * sigmaPE q e = 2 * (729 * u) * q ^ e + D := by
@@ -556,7 +559,7 @@ private lemma leaf_sound {u s lo hi : ℕ} (h : leafB u s lo = true) : Good 1 u 
         _ < NB := hsz
     obtain ⟨hw1, hw2⟩ := leaf_window hD0 hdef hq.two_le he heq'
     simp only [lastD] at hD'
-    have hq0 : (if Nat.ble lo ((s - D + (2 * (729 * u) - s) - 1) / (2 * (729 * u) - s)) = true then
+    have hq0 : (if ble lo ((s - D + (2 * (729 * u) - s) - 1) / (2 * (729 * u) - s)) = true then
         (s - D + (2 * (729 * u) - s) - 1) / (2 * (729 * u) - s) else lo) ≤ q := by
       split_ifs <;> omega
     have hE := lastQ_sound _ _ hD' q hq0 hw2
@@ -578,8 +581,8 @@ private lemma eLoop_sound {k' u s q : ℕ} {next : ℕ → ℕ → ℕ → Bool}
     have hq1 : 1 ≤ q := hq.one_lt.le
     obtain ⟨W, T, hW, hsz, hpow, -, hT, hhd⟩ := sol_total D ys _ _ _ hsol
     subst hpe hse
-    by_cases hb : Nat.blt (729 * u * q ^ j * q ^ k') NB = true
-    · rw [if_pos hb, Bool.and_eq_true] at h
+    by_cases hb : blt (729 * u * q ^ j * q ^ k') NB = true
+    · rw [if_pos hb, and_eq_true] at h
       rcases Nat.eq_or_lt_of_le hj with rfl | hlt
       · have hcop : Nat.Coprime (u * q ^ j) 90 :=
           Nat.Coprime.mul_left hu (Nat.Coprime.pow_left j (prime_coprime90 hq hq17))
@@ -604,7 +607,7 @@ private lemma eLoop_sound {k' u s q : ℕ} {next : ℕ → ℕ → ℕ → Bool}
           (by rw [pow_succ]) (by simp only [sigmaPE]; rw [pow_succ])
           h.2 D hD e ys hlt hlen hdef hsol
     · exfalso
-      rw [Nat.blt_eq] at hb
+      rw [blt_eq] at hb
       have h1 : q ^ j ≤ q ^ e := Nat.pow_le_pow_right hq1 hj
       have h2 : q ^ k' ≤ T := by
         rw [← hlen]; exact le_trans (Nat.pow_le_pow_left (by omega) _) hpow
@@ -627,8 +630,8 @@ private lemma qLoop_sound {k' u s hi : ℕ} {next : ℕ → ℕ → ℕ → Bool
     · simp at hlen
     have hlen' : ys.length = k' := by simpa using hlen
     have hhd' : q1 < hi := hhd (q1, e1) (by simp)
-    by_cases hb : (Nat.blt q hi && condB (k' + 1) u s q) = true
-    · rw [if_pos hb, Bool.and_eq_true] at h
+    by_cases hb : (blt q hi && condB (k' + 1) u s q) = true
+    · rw [if_pos hb, and_eq_true] at h
       obtain ⟨hlo, hq, he, hdefq, hrest⟩ := hsol
       rcases Nat.eq_or_lt_of_le hlo with rfl | hlt
       · have h1 := h.1
@@ -647,10 +650,10 @@ private lemma qLoop_sound {k' u s hi : ℕ} {next : ℕ → ℕ → ℕ → Bool
       apply hb
       have hD0 := (Ds_pos hD).1
       obtain ⟨c1, c2⟩ := sol_cond (lo := q) (q := q) hD0 (by omega) le_rfl hsol
-      simp only [List.length_cons] at c1 c2
+      simp only [length_cons] at c1 c2
       rw [hlen'] at c1 c2
       have hqh : q < hi := lt_of_le_of_lt hsol.1 hhd'
-      simp only [condB, Bool.and_eq_true, Nat.blt_eq]
+      simp only [condB, and_eq_true, blt_eq]
       exact ⟨hqh, c1, c2⟩
 
 private lemma chkN_sound (sk : List (ℕ × ℕ × ℕ × ℕ))
@@ -662,9 +665,9 @@ private lemma chkN_sound (sk : List (ℕ × ℕ × ℕ × ℕ))
     intro hu hdef D hD ys hlen hhd hsol
     refine qLoop_sound (k' := k + 1) (by omega) hu ?_ 1000000000 lo hodd h17 h D hD ys hlen hhd hsol
     intro q u' s' hq hq17 hn
-    rcases Bool.or_eq_true_iff.mp hn with hskp | hc
-    · obtain ⟨x, hx, hxe⟩ := List.any_eq_true.mp hskp
-      simp only [Bool.and_eq_true, Nat.beq_eq] at hxe
+    rcases Bool.or_eq_true_iff.1 hn with hskp | hc
+    · obtain ⟨x, hx, hxe⟩ := any_eq_true.1 hskp
+      simp only [and_eq_true, beq_eq] at hxe
       obtain ⟨⟨⟨h1, h2⟩, h3⟩, h4⟩ := hxe
       have := hsk x hx
       rw [h1, h2, h3, h4] at this
@@ -703,160 +706,164 @@ private lemma good_of_okB {k u s lo hi : ℕ} (h : okB u s = false) : Good k u s
   cases h
 
 
+private theorem cN (sk : List (ℕ × ℕ × ℕ × ℕ)) (hsk : ∀ x ∈ sk, Good x.1 x.2.1 x.2.2.1 x.2.2.2 NB) (k u s lo hi : ℕ)
+    (h : chkN sk k u s lo hi = true := by decide +kernel) (h2 : lo % 2 = 1 := by exact rfl) (h3 : 17 ≤ lo := by decide) :
+    Good k u s lo hi := chkN_sound sk hsk k u s lo hi h h2 h3
+
 private def h0 : Good 2 1723452367 2511744193032 73 NB :=
-  chkN_sound [] (sk_nil) 2 1723452367 2511744193032 73 NB (by decide +kernel) rfl (by decide)
+  cN [] (sk_nil) 2 1723452367 2511744193032 73 NB
 private def h1 : Good 2 24957751 36352253136 75 NB :=
-  chkN_sound [] (sk_nil) 2 24957751 36352253136 75 NB (by decide +kernel) rfl (by decide)
+  cN [] (sk_nil) 2 24957751 36352253136 75 NB
 private def h2 : Good 2 1821915823 2654205725592 75 NB :=
-  chkN_sound [] (sk_nil) 2 1821915823 2654205725592 75 NB (by decide +kernel) rfl (by decide)
+  cN [] (sk_nil) 2 1821915823 2654205725592 75 NB
 private def h3 : Good 2 27009073 39299733120 81 NB :=
-  chkN_sound [] (sk_nil) 2 27009073 39299733120 81 NB (by decide +kernel) rfl (by decide)
+  cN [] (sk_nil) 2 27009073 39299733120 81 NB
 private def h4 : Good 2 168563624593 245308934135040 81 NB :=
-  chkN_sound [] (sk_nil) 2 168563624593 245308934135040 81 NB (by decide +kernel) rfl (by decide)
+  cN [] (sk_nil) 2 168563624593 245308934135040 81 NB
 private def h5 : Good 2 2355259543 3425462988072 85 NB :=
-  chkN_sound [] (sk_nil) 2 2355259543 3425462988072 85 NB (by decide +kernel) rfl (by decide)
+  cN [] (sk_nil) 2 2355259543 3425462988072 85 NB
 private def h6 : Good 2 2708086927 3935377025304 91 NB :=
-  chkN_sound [] (sk_nil) 2 2708086927 3935377025304 91 NB (by decide +kernel) rfl (by decide)
+  cN [] (sk_nil) 2 2708086927 3935377025304 91 NB
 private def h7 : Good 2 3487589287 5061314379192 103 NB :=
-  chkN_sound [] (sk_nil) 2 3487589287 5061314379192 103 NB (by decide +kernel) rfl (by decide)
+  cN [] (sk_nil) 2 3487589287 5061314379192 103 NB
 private def h8 : Good 2 37265683 54037133040 111 NB :=
-  chkN_sound [] (sk_nil) 2 37265683 54037133040 111 NB (by decide +kernel) rfl (by decide)
+  cN [] (sk_nil) 2 37265683 54037133040 111 NB
 private def h9 : Good 2 43419649 62879572992 129 NB :=
-  chkN_sound [] (sk_nil) 2 43419649 62879572992 129 NB (by decide +kernel) rfl (by decide)
+  cN [] (sk_nil) 2 43419649 62879572992 129 NB
 private def h10 : Good 3 341887 491246664 19 NB :=
-  chkN_sound [(2, 1723452367, 2511744193032, 73), (2, 24957751, 36352253136, 75), (2, 1821915823, 2654205725592, 75), (2, 27009073, 39299733120, 81), (2, 168563624593, 245308934135040, 81), (2, 2355259543, 3425462988072, 85), (2, 2708086927, 3935377025304, 91), (2, 3487589287, 5061314379192, 103), (2, 37265683, 54037133040, 111), (2, 43419649, 62879572992, 129)] (sk_cons h0 (sk_cons h1 (sk_cons h2 (sk_cons h3 (sk_cons h4 (sk_cons h5 (sk_cons h6 (sk_cons h7 (sk_cons h8 (sk_cons h9 (sk_nil))))))))))) 3 341887 491246664 19 NB (by decide +kernel) rfl (by decide)
+  cN [(2, 1723452367, 2511744193032, 73), (2, 24957751, 36352253136, 75), (2, 1821915823, 2654205725592, 75), (2, 27009073, 39299733120, 81), (2, 168563624593, 245308934135040, 81), (2, 2355259543, 3425462988072, 85), (2, 2708086927, 3935377025304, 91), (2, 3487589287, 5061314379192, 103), (2, 37265683, 54037133040, 111), (2, 43419649, 62879572992, 129)] (sk_cons h0 (sk_cons h1 (sk_cons h2 (sk_cons h3 (sk_cons h4 (sk_cons h5 (sk_cons h6 (sk_cons h7 (sk_cons h8 (sk_cons h9 (sk_nil))))))))))) 3 341887 491246664 19 NB
 private def h11 : Good 2 498077734063 726041340175416 73 NB :=
-  chkN_sound [] (sk_nil) 2 498077734063 726041340175416 73 NB (by decide +kernel) rfl (by decide)
+  cN [] (sk_nil) 2 498077734063 726041340175416 73 NB
 private def h12 : Good 2 7212790039 10507932558768 75 NB :=
-  chkN_sound [] (sk_nil) 2 7212790039 10507932558768 75 NB (by decide +kernel) rfl (by decide)
+  cN [] (sk_nil) 2 7212790039 10507932558768 75 NB
 private def h13 : Good 2 7805622097 11359927090560 81 NB :=
-  chkN_sound [] (sk_nil) 2 7805622097 11359927090560 81 NB (by decide +kernel) rfl (by decide)
+  cN [] (sk_nil) 2 7805622097 11359927090560 81 NB
 private def h14 : Good 3 98805343 141999088632 19 NB :=
-  chkN_sound [(2, 498077734063, 726041340175416, 73), (2, 7212790039, 10507932558768, 75), (2, 7805622097, 11359927090560, 81)] (sk_cons h11 (sk_cons h12 (sk_cons h13 (sk_nil)))) 3 98805343 141999088632 19 NB (by decide +kernel) rfl (by decide)
+  cN [(2, 498077734063, 726041340175416, 73), (2, 7212790039, 10507932558768, 75), (2, 7805622097, 11359927090560, 81)] (sk_cons h11 (sk_cons h12 (sk_cons h13 (sk_nil)))) 3 98805343 141999088632 19 NB
 private def h15 : Good 3 28554744127 41037765417384 19 NB :=
-  chkN_sound [] (sk_nil) 3 28554744127 41037765417384 19 NB (by decide +kernel) rfl (by decide)
+  cN [] (sk_nil) 3 28554744127 41037765417384 19 NB
 private def h16 : Good 2 966511 1408133760 45 NB :=
-  chkN_sound [] (sk_nil) 2 966511 1408133760 45 NB (by decide +kernel) rfl (by decide)
+  cN [] (sk_nil) 2 966511 1408133760 45 NB
 private def h17 : Good 2 41559973 60581754720 45 NB :=
-  (good_split (chkN_sound [] (sk_nil) 2 41559973 60581754720 45 9133 (by decide +kernel) rfl (by decide))
-    (chkN_sound [] (sk_nil) 2 41559973 60581754720 9133 NB (by decide +kernel) rfl (by decide)))
+  (good_split (cN [] (sk_nil) 2 41559973 60581754720 45 9133)
+    (cN [] (sk_nil) 2 41559973 60581754720 9133 NB))
 private def h18 : Good 2 1787078839 2605047456000 45 NB :=
-  (good_split (chkN_sound [] (sk_nil) 2 1787078839 2605047456000 45 8395 (by decide +kernel) rfl (by decide))
-    (chkN_sound [] (sk_nil) 2 1787078839 2605047456000 8395 NB (by decide +kernel) rfl (by decide)))
+  (good_split (cN [] (sk_nil) 2 1787078839 2605047456000 45 8395)
+    (cN [] (sk_nil) 2 1787078839 2605047456000 8395 NB))
 private def h19 : Good 2 76844390077 112017072611040 45 NB :=
-  chkN_sound [] (sk_nil) 2 76844390077 112017072611040 45 NB (by decide +kernel) rfl (by decide)
+  cN [] (sk_nil) 2 76844390077 112017072611040 45 NB
 private def h20 : Good 2 1056419 1536145920 49 NB :=
-  chkN_sound [] (sk_nil) 2 1056419 1536145920 49 NB (by decide +kernel) rfl (by decide)
+  cN [] (sk_nil) 2 1056419 1536145920 49 NB
 private def h21 : Good 2 49651693 72230861280 49 NB :=
-  chkN_sound [] (sk_nil) 2 49651693 72230861280 49 NB (by decide +kernel) rfl (by decide)
+  cN [] (sk_nil) 2 49651693 72230861280 49 NB
 private def h22 : Good 2 109680589837 159559508713440 49 NB :=
-  chkN_sound [] (sk_nil) 2 109680589837 159559508713440 49 NB (by decide +kernel) rfl (by decide)
+  cN [] (sk_nil) 2 109680589837 159559508713440 49 NB
 private def h23 : Good 2 1505959 2176206720 69 NB :=
-  chkN_sound [] (sk_nil) 2 1505959 2176206720 69 NB (by decide +kernel) rfl (by decide)
+  cN [] (sk_nil) 2 1505959 2176206720 69 NB
 private def h24 : Good 3 22477 32003040 21 NB :=
-  chkN_sound [(2, 966511, 1408133760, 45), (2, 41559973, 60581754720, 45), (2, 1787078839, 2605047456000, 45), (2, 76844390077, 112017072611040, 45), (2, 1056419, 1536145920, 49), (2, 49651693, 72230861280, 49), (2, 109680589837, 159559508713440, 49), (2, 1505959, 2176206720, 69)] (sk_cons h16 (sk_cons h17 (sk_cons h18 (sk_cons h19 (sk_cons h20 (sk_cons h21 (sk_cons h22 (sk_cons h23 (sk_nil))))))))) 3 22477 32003040 21 NB (by decide +kernel) rfl (by decide)
+  cN [(2, 966511, 1408133760, 45), (2, 41559973, 60581754720, 45), (2, 1787078839, 2605047456000, 45), (2, 76844390077, 112017072611040, 45), (2, 1056419, 1536145920, 49), (2, 49651693, 72230861280, 49), (2, 109680589837, 159559508713440, 49), (2, 1505959, 2176206720, 69)] (sk_cons h16 (sk_cons h17 (sk_cons h18 (sk_cons h19 (sk_cons h20 (sk_cons h21 (sk_cons h22 (sk_cons h23 (sk_nil))))))))) 3 22477 32003040 21 NB
 private def h25 : Good 3 427063 609657912 21 NB :=
-  chkN_sound [] (sk_nil) 3 427063 609657912 21 NB (by decide +kernel) rfl (by decide)
+  cN [] (sk_nil) 3 427063 609657912 21 NB
 private def h26 : Good 3 8114197 11585100480 21 NB :=
-  chkN_sound [] (sk_nil) 3 8114197 11585100480 21 NB (by decide +kernel) rfl (by decide)
+  cN [] (sk_nil) 3 8114197 11585100480 21 NB
 private def h27 : Good 3 154169743 220118509272 21 NB :=
-  chkN_sound [] (sk_nil) 3 154169743 220118509272 21 NB (by decide +kernel) rfl (by decide)
+  cN [] (sk_nil) 3 154169743 220118509272 21 NB
 private def h28 : Good 2 843479 1228916736 33 NB :=
-  chkN_sound [] (sk_nil) 2 843479 1228916736 33 NB (by decide +kernel) rfl (by decide)
+  cN [] (sk_nil) 2 843479 1228916736 33 NB
 private def h29 : Good 3 27209 38403648 25 NB :=
-  chkN_sound [(2, 843479, 1228916736, 33)] (sk_cons h28 (sk_nil)) 3 27209 38403648 25 NB (by decide +kernel) rfl (by decide)
+  cN [(2, 843479, 1228916736, 33)] (sk_cons h28 (sk_nil)) 3 27209 38403648 25 NB
 private def h30 : Good 3 14393561 20353933440 25 NB :=
-  chkN_sound [] (sk_nil) 3 14393561 20353933440 25 NB (by decide +kernel) rfl (by decide)
+  cN [] (sk_nil) 3 14393561 20353933440 25 NB
 private def h31 : Good 3 331051903 468142069272 25 NB :=
-  chkN_sound [] (sk_nil) 3 331051903 468142069272 25 NB (by decide +kernel) rfl (by decide)
+  cN [] (sk_nil) 3 331051903 468142069272 25 NB
 private def h32 : Good 3 34307 48004560 31 NB :=
-  chkN_sound [] (sk_nil) 3 34307 48004560 31 NB (by decide +kernel) rfl (by decide)
+  cN [] (sk_nil) 3 34307 48004560 31 NB
 private def h33 : Good 3 28852187 40419839520 31 NB :=
-  chkN_sound [] (sk_nil) 3 28852187 40419839520 31 NB (by decide +kernel) rfl (by decide)
+  cN [] (sk_nil) 3 28852187 40419839520 31 NB
 private def h34 : Good 3 836713423 1172176946232 31 NB :=
-  chkN_sound [] (sk_nil) 3 836713423 1172176946232 31 NB (by decide +kernel) rfl (by decide)
+  cN [] (sk_nil) 3 836713423 1172176946232 31 NB
 private def h35 : Good 3 36673 51204864 33 NB :=
-  chkN_sound [] (sk_nil) 3 36673 51204864 33 NB (by decide +kernel) rfl (by decide)
+  cN [] (sk_nil) 3 36673 51204864 33 NB
 private def h36 : Good 3 1136863 1588950936 33 NB :=
-  chkN_sound [] (sk_nil) 3 1136863 1588950936 33 NB (by decide +kernel) rfl (by decide)
+  cN [] (sk_nil) 3 1136863 1588950936 33 NB
 private def h37 : Good 3 43771 60805776 39 NB :=
-  chkN_sound [] (sk_nil) 3 43771 60805776 39 NB (by decide +kernel) rfl (by decide)
+  cN [] (sk_nil) 3 43771 60805776 39 NB
 private def g_4_1183_1600152_17 : Good 4 1183 1600152 17 NB :=
-  chkN_sound [(3, 341887, 491246664, 19), (3, 98805343, 141999088632, 19), (3, 28554744127, 41037765417384, 19), (3, 22477, 32003040, 21), (3, 427063, 609657912, 21), (3, 8114197, 11585100480, 21), (3, 154169743, 220118509272, 21), (3, 27209, 38403648, 25), (3, 14393561, 20353933440, 25), (3, 331051903, 468142069272, 25), (3, 34307, 48004560, 31), (3, 28852187, 40419839520, 31), (3, 836713423, 1172176946232, 31), (3, 36673, 51204864, 33), (3, 1136863, 1588950936, 33), (3, 43771, 60805776, 39)] (sk_cons h10 (sk_cons h14 (sk_cons h15 (sk_cons h24 (sk_cons h25 (sk_cons h26 (sk_cons h27 (sk_cons h29 (sk_cons h30 (sk_cons h31 (sk_cons h32 (sk_cons h33 (sk_cons h34 (sk_cons h35 (sk_cons h36 (sk_cons h37 (sk_nil))))))))))))))))) 4 1183 1600152 17 NB (by decide +kernel) rfl (by decide)
+  cN [(3, 341887, 491246664, 19), (3, 98805343, 141999088632, 19), (3, 28554744127, 41037765417384, 19), (3, 22477, 32003040, 21), (3, 427063, 609657912, 21), (3, 8114197, 11585100480, 21), (3, 154169743, 220118509272, 21), (3, 27209, 38403648, 25), (3, 14393561, 20353933440, 25), (3, 331051903, 468142069272, 25), (3, 34307, 48004560, 31), (3, 28852187, 40419839520, 31), (3, 836713423, 1172176946232, 31), (3, 36673, 51204864, 33), (3, 1136863, 1588950936, 33), (3, 43771, 60805776, 39)] (sk_cons h10 (sk_cons h14 (sk_cons h15 (sk_cons h24 (sk_cons h25 (sk_cons h26 (sk_cons h27 (sk_cons h29 (sk_cons h30 (sk_cons h31 (sk_cons h32 (sk_cons h33 (sk_cons h34 (sk_cons h35 (sk_cons h36 (sk_cons h37 (sk_nil))))))))))))))))) 4 1183 1600152 17 NB
 private def h38 : Good 2 11831080079 17244195052752 61 NB :=
-  chkN_sound [] (sk_nil) 2 11831080079 17244195052752 61 NB (by decide +kernel) rfl (by decide)
+  cN [] (sk_nil) 2 11831080079 17244195052752 61 NB
 private def h39 : Good 3 3398759 4869865872 19 NB :=
-  chkN_sound [(2, 11831080079, 17244195052752, 61)] (sk_cons h38 (sk_nil)) 3 3398759 4869865872 19 NB (by decide +kernel) rfl (by decide)
+  cN [(2, 11831080079, 17244195052752, 61)] (sk_cons h38 (sk_nil)) 3 3398759 4869865872 19 NB
 private def h40 : Good 2 4102302113 5980195290816 73 NB :=
-  (good_split (chkN_sound [] (sk_nil) 2 4102302113 5980195290816 73 9733 (by decide +kernel) rfl (by decide))
-    (chkN_sound [] (sk_nil) 2 4102302113 5980195290816 9733 NB (by decide +kernel) rfl (by decide)))
+  (good_split (cN [] (sk_nil) 2 4102302113 5980195290816 73 9733)
+    (cN [] (sk_nil) 2 4102302113 5980195290816 9733 NB))
 private def h41 : Good 2 4217859919 6146311826672 75 NB :=
-  chkN_sound [] (sk_nil) 2 4217859919 6146311826672 75 NB (by decide +kernel) rfl (by decide)
+  cN [] (sk_nil) 2 4217859919 6146311826672 75 NB
 private def h42 : Good 2 307903774087 448763821614984 75 NB :=
-  chkN_sound [] (sk_nil) 2 307903774087 448763821614984 75 NB (by decide +kernel) rfl (by decide)
+  cN [] (sk_nil) 2 307903774087 448763821614984 75 NB
 private def h43 : Good 2 4564533337 6644661434240 81 NB :=
-  chkN_sound [] (sk_nil) 2 4564533337 6644661434240 81 NB (by decide +kernel) rfl (by decide)
+  cN [] (sk_nil) 2 4564533337 6644661434240 81 NB
 private def h44 : Good 2 398038862767 579165302261944 85 NB :=
-  chkN_sound [] (sk_nil) 2 398038862767 579165302261944 85 NB (by decide +kernel) rfl (by decide)
+  cN [] (sk_nil) 2 398038862767 579165302261944 85 NB
 private def h45 : Good 2 457666690663 665379784371208 91 NB :=
-  chkN_sound [] (sk_nil) 2 457666690663 665379784371208 91 NB (by decide +kernel) rfl (by decide)
+  cN [] (sk_nil) 2 457666690663 665379784371208 91 NB
 private def h46 : Good 3 57778903 83058267928 19 NB :=
-  chkN_sound [(2, 4102302113, 5980195290816, 73), (2, 4217859919, 6146311826672, 75), (2, 307903774087, 448763821614984, 75), (2, 4564533337, 6644661434240, 81), (2, 398038862767, 579165302261944, 85), (2, 457666690663, 665379784371208, 91)] (sk_cons h40 (sk_cons h41 (sk_cons h42 (sk_cons h43 (sk_cons h44 (sk_cons h45 (sk_nil))))))) 3 57778903 83058267928 19 NB (by decide +kernel) rfl (by decide)
+  cN [(2, 4102302113, 5980195290816, 73), (2, 4217859919, 6146311826672, 75), (2, 307903774087, 448763821614984, 75), (2, 4564533337, 6644661434240, 81), (2, 398038862767, 579165302261944, 85), (2, 457666690663, 665379784371208, 91)] (sk_cons h40 (sk_cons h41 (sk_cons h42 (sk_cons h43 (sk_cons h44 (sk_cons h45 (sk_nil))))))) 3 57778903 83058267928 19 NB
 private def h47 : Good 3 982241351 1412261102880 19 NB :=
-  chkN_sound [] (sk_nil) 3 982241351 1412261102880 19 NB (by decide +kernel) rfl (by decide)
+  cN [] (sk_nil) 3 982241351 1412261102880 19 NB
 private def h48 : Good 3 16698102967 24008709297064 19 NB :=
-  chkN_sound [] (sk_nil) 3 16698102967 24008709297064 19 NB (by decide +kernel) rfl (by decide)
+  cN [] (sk_nil) 3 16698102967 24008709297064 19 NB
 private def h49 : Good 2 163340359 238082331520 45 NB :=
-  chkN_sound [] (sk_nil) 2 163340359 238082331520 45 NB (by decide +kernel) rfl (by decide)
+  cN [] (sk_nil) 2 163340359 238082331520 45 NB
 private def h50 : Good 2 178534811 259726179840 49 NB :=
-  chkN_sound [] (sk_nil) 2 178534811 259726179840 49 NB (by decide +kernel) rfl (by decide)
+  cN [] (sk_nil) 2 178534811 259726179840 49 NB
 private def h51 : Good 2 8391136117 12212541414560 49 NB :=
-  chkN_sound [] (sk_nil) 2 8391136117 12212541414560 49 NB (by decide +kernel) rfl (by decide)
+  cN [] (sk_nil) 2 8391136117 12212541414560 49 NB
 private def h52 : Good 3 3798613 5410962080 21 NB :=
-  chkN_sound [(2, 163340359, 238082331520, 45), (2, 178534811, 259726179840, 49), (2, 8391136117, 12212541414560, 49)] (sk_cons h49 (sk_cons h50 (sk_cons h51 (sk_nil)))) 3 3798613 5410962080 21 NB (by decide +kernel) rfl (by decide)
+  cN [(2, 163340359, 238082331520, 45), (2, 178534811, 259726179840, 49), (2, 8391136117, 12212541414560, 49)] (sk_cons h49 (sk_cons h50 (sk_cons h51 (sk_nil)))) 3 3798613 5410962080 21 NB
 private def h53 : Good 3 72173647 103078827624 21 NB :=
-  chkN_sound [] (sk_nil) 3 72173647 103078827624 21 NB (by decide +kernel) rfl (by decide)
+  cN [] (sk_nil) 3 72173647 103078827624 21 NB
 private def h54 : Good 3 1371299293 1958768272960 21 NB :=
-  chkN_sound [] (sk_nil) 3 1371299293 1958768272960 21 NB (by decide +kernel) rfl (by decide)
+  cN [] (sk_nil) 3 1371299293 1958768272960 21 NB
 private def h55 : Good 3 26054686567 37216867734344 21 NB :=
-  chkN_sound [] (sk_nil) 3 26054686567 37216867734344 21 NB (by decide +kernel) rfl (by decide)
+  cN [] (sk_nil) 3 26054686567 37216867734344 21 NB
 private def h56 : Good 2 142547951 207780943872 33 NB :=
-  (good_split (chkN_sound [] (sk_nil) 2 142547951 207780943872 33 7673 (by decide +kernel) rfl (by decide))
-    (chkN_sound [] (sk_nil) 2 142547951 207780943872 7673 NB (by decide +kernel) rfl (by decide)))
+  (good_split (cN [] (sk_nil) 2 142547951 207780943872 33 7673)
+    (cN [] (sk_nil) 2 142547951 207780943872 7673 NB))
 private def h57 : Good 3 4598321 6493154496 25 NB :=
-  chkN_sound [(2, 142547951, 207780943872, 33)] (sk_cons h56 (sk_nil)) 3 4598321 6493154496 25 NB (by decide +kernel) rfl (by decide)
+  cN [(2, 142547951, 207780943872, 33)] (sk_cons h56 (sk_nil)) 3 4598321 6493154496 25 NB
 private def h58 : Good 3 2432511809 3441371882880 25 NB :=
-  chkN_sound [] (sk_nil) 3 2432511809 3441371882880 25 NB (by decide +kernel) rfl (by decide)
+  cN [] (sk_nil) 3 2432511809 3441371882880 25 NB
 private def h59 : Good 3 55947771607 79151823854344 25 NB :=
-  chkN_sound [] (sk_nil) 3 55947771607 79151823854344 25 NB (by decide +kernel) rfl (by decide)
+  cN [] (sk_nil) 3 55947771607 79151823854344 25 NB
 private def h60 : Good 3 5797883 8116443120 31 NB :=
-  chkN_sound [] (sk_nil) 3 5797883 8116443120 31 NB (by decide +kernel) rfl (by decide)
+  cN [] (sk_nil) 3 5797883 8116443120 31 NB
 private def h61 : Good 3 6197737 8657539328 33 NB :=
-  chkN_sound [] (sk_nil) 3 6197737 8657539328 33 NB (by decide +kernel) rfl (by decide)
+  cN [] (sk_nil) 3 6197737 8657539328 33 NB
 private def g_4_199927_270548104_17 : Good 4 199927 270548104 17 NB :=
-  chkN_sound [(3, 3398759, 4869865872, 19), (3, 57778903, 83058267928, 19), (3, 982241351, 1412261102880, 19), (3, 16698102967, 24008709297064, 19), (3, 3798613, 5410962080, 21), (3, 72173647, 103078827624, 21), (3, 1371299293, 1958768272960, 21), (3, 26054686567, 37216867734344, 21), (3, 4598321, 6493154496, 25), (3, 2432511809, 3441371882880, 25), (3, 55947771607, 79151823854344, 25), (3, 5797883, 8116443120, 31), (3, 6197737, 8657539328, 33)] (sk_cons h39 (sk_cons h46 (sk_cons h47 (sk_cons h48 (sk_cons h52 (sk_cons h53 (sk_cons h54 (sk_cons h55 (sk_cons h57 (sk_cons h58 (sk_cons h59 (sk_cons h60 (sk_cons h61 (sk_nil)))))))))))))) 4 199927 270548104 17 NB (by decide +kernel) rfl (by decide)
+  cN [(3, 3398759, 4869865872, 19), (3, 57778903, 83058267928, 19), (3, 982241351, 1412261102880, 19), (3, 16698102967, 24008709297064, 19), (3, 3798613, 5410962080, 21), (3, 72173647, 103078827624, 21), (3, 1371299293, 1958768272960, 21), (3, 26054686567, 37216867734344, 21), (3, 4598321, 6493154496, 25), (3, 2432511809, 3441371882880, 25), (3, 55947771607, 79151823854344, 25), (3, 5797883, 8116443120, 31), (3, 6197737, 8657539328, 33)] (sk_cons h39 (sk_cons h46 (sk_cons h47 (sk_cons h48 (sk_cons h52 (sk_cons h53 (sk_cons h54 (sk_cons h55 (sk_cons h57 (sk_cons h58 (sk_cons h59 (sk_cons h60 (sk_cons h61 (sk_nil)))))))))))))) 4 199927 270548104 17 NB
 private def h62 : Good 3 574390271 823009535856 19 NB :=
-  chkN_sound [] (sk_nil) 3 574390271 823009535856 19 NB (by decide +kernel) rfl (by decide)
+  cN [] (sk_nil) 3 574390271 823009535856 19 NB
 private def h63 : Good 3 9764634607 14036884861544 19 NB :=
-  chkN_sound [] (sk_nil) 3 9764634607 14036884861544 19 NB (by decide +kernel) rfl (by decide)
+  cN [] (sk_nil) 3 9764634607 14036884861544 19 NB
 private def h64 : Good 2 27604520671 40236021752960 45 NB :=
-  chkN_sound [] (sk_nil) 2 27604520671 40236021752960 45 NB (by decide +kernel) rfl (by decide)
+  cN [] (sk_nil) 2 27604520671 40236021752960 45 NB
 private def h65 : Good 3 641965597 914455039840 21 NB :=
-  chkN_sound [(2, 27604520671, 40236021752960, 45)] (sk_cons h64 (sk_nil)) 3 641965597 914455039840 21 NB (by decide +kernel) rfl (by decide)
+  cN [(2, 27604520671, 40236021752960, 45)] (sk_cons h64 (sk_nil)) 3 641965597 914455039840 21 NB
 private def h66 : Good 3 12197346343 17420368508952 21 NB :=
-  chkN_sound [] (sk_nil) 3 12197346343 17420368508952 21 NB (by decide +kernel) rfl (by decide)
+  cN [] (sk_nil) 3 12197346343 17420368508952 21 NB
 private def h67 : Good 2 24090603719 35115073529856 33 NB :=
-  chkN_sound [] (sk_nil) 2 24090603719 35115073529856 33 NB (by decide +kernel) rfl (by decide)
+  cN [] (sk_nil) 2 24090603719 35115073529856 33 NB
 private def h68 : Good 3 777116249 1097346047808 25 NB :=
-  chkN_sound [(2, 24090603719, 35115073529856, 33)] (sk_cons h67 (sk_nil)) 3 777116249 1097346047808 25 NB (by decide +kernel) rfl (by decide)
+  cN [(2, 24090603719, 35115073529856, 33)] (sk_cons h67 (sk_nil)) 3 777116249 1097346047808 25 NB
 private def h69 : Good 3 979842227 1371682559760 31 NB :=
-  chkN_sound [] (sk_nil) 3 979842227 1371682559760 31 NB (by decide +kernel) rfl (by decide)
+  cN [] (sk_nil) 3 979842227 1371682559760 31 NB
 private def g_4_33787663_45722751992_17 : Good 4 33787663 45722751992 17 NB :=
-  chkN_sound [(3, 574390271, 823009535856, 19), (3, 9764634607, 14036884861544, 19), (3, 641965597, 914455039840, 21), (3, 12197346343, 17420368508952, 21), (3, 777116249, 1097346047808, 25), (3, 979842227, 1371682559760, 31)] (sk_cons h62 (sk_cons h63 (sk_cons h65 (sk_cons h66 (sk_cons h68 (sk_cons h69 (sk_nil))))))) 4 33787663 45722751992 17 NB (by decide +kernel) rfl (by decide)
+  cN [(3, 574390271, 823009535856, 19), (3, 9764634607, 14036884861544, 19), (3, 641965597, 914455039840, 21), (3, 12197346343, 17420368508952, 21), (3, 777116249, 1097346047808, 25), (3, 979842227, 1371682559760, 31)] (sk_cons h62 (sk_cons h63 (sk_cons h65 (sk_cons h66 (sk_cons h68 (sk_cons h69 (sk_nil))))))) 4 33787663 45722751992 17 NB
 private def g_4_5710115047_7727145209064_17 : Good 4 5710115047 7727145209064 17 NB :=
-  chkN_sound [] (sk_nil) 4 5710115047 7727145209064 17 NB (by decide +kernel) rfl (by decide)
+  cN [] (sk_nil) 4 5710115047 7727145209064 17 NB
 private def g_4_965009442943_1305887540454232_17 : Good 4 965009442943 1305887540454232 17 NB :=
-  chkN_sound [] (sk_nil) 4 965009442943 1305887540454232 17 NB (by decide +kernel) rfl (by decide)
+  cN [] (sk_nil) 4 965009442943 1305887540454232 17 NB
 
 /- ### Coverage of proper divisors -/
 
@@ -865,13 +872,13 @@ private def Cov (N : ℕ) : Prop :=
 
 private lemma propsum {N : ℕ} (hN : 0 < N) :
     ∑ d ∈ N.properDivisors, d + N = ∑ d ∈ N.divisors, d := by
-  rw [← Nat.insert_self_properDivisors hN.ne', Finset.sum_insert Nat.self_notMem_properDivisors]
+  rw [← Nat.insert_self_properDivisors hN.ne', sum_insert Nat.self_notMem_properDivisors]
   ring
 
 private lemma prop_mono {d N : ℕ} (h : d ∣ N) (hN : N ≠ 0) : d.properDivisors ⊆ N.properDivisors := by
   intro x hx
-  rw [Nat.mem_properDivisors] at hx ⊢
-  exact ⟨hx.1.trans h, lt_of_lt_of_le hx.2 (Nat.le_of_dvd (Nat.pos_of_ne_zero hN) h)⟩
+  rw [mem_properDivisors] at hx ⊢
+  exact ⟨hx.1.trans h, lt_of_lt_of_le hx.2 (le_of_dvd (Nat.pos_of_ne_zero hN) h)⟩
 
 private lemma propsum_mono {d N : ℕ} (h : d ∣ N) (hN : N ≠ 0) :
     ∑ x ∈ d.properDivisors, x ≤ ∑ x ∈ N.properDivisors, x :=
@@ -880,7 +887,7 @@ private lemma propsum_mono {d N : ℕ} (h : d ∣ N) (hN : N ≠ 0) :
 private lemma sig_mul_pow {m p : ℕ} (hp : p.Prime) (hnd : ¬ p ∣ m) (k : ℕ) :
     ∑ d ∈ (m * p ^ k).divisors, d = (∑ d ∈ m.divisors, d) * sigmaPE p k := by
   have hcop : Nat.Coprime m (p ^ k) :=
-    Nat.Coprime.pow_right k ((Nat.Prime.coprime_iff_not_dvd hp).mpr hnd).symm
+    Nat.Coprime.pow_right k ((Nat.Prime.coprime_iff_not_dvd hp).2 hnd).symm
   rw [sum_divisors_mul_coprime hcop, sum_divisors_prime_pow_eq_sigmaPE hp]
 
 private lemma lift_core {A X : Finset ℕ} {p W : ℕ} (hp : 0 < p)
@@ -896,14 +903,14 @@ private lemma lift_core {A X : Finset ℕ} {p W : ℕ} (hp : 0 < p)
     Nat.eq_of_mul_eq_mul_left hp h
   have himg : ∀ S ⊆ X, ∑ d ∈ S.image (p * ·), d = p * ∑ d ∈ S, d := by
     intro S hS
-    rw [Finset.sum_image (fun x hx y hy h => hinj x (hS hx) y (hS hy) h), Finset.mul_sum]
+    rw [sum_image (fun x hx y hy h => hinj x (hS hx) y (hS hy) h), mul_sum]
   have hdisj : Disjoint A (X.image (p * ·)) := by
     rw [Finset.disjoint_left]
     intro d hd himg'
-    obtain ⟨y, _, rfl⟩ := Finset.mem_image.mp himg'
+    obtain ⟨y, _, rfl⟩ := mem_image.1 himg'
     exact hdis _ hd (dvd_mul_right p y)
   have hsum : ∑ d ∈ A ∪ X.image (p * ·), d = ∑ d ∈ A, d + p * ∑ d ∈ X, d := by
-    rw [Finset.sum_union hdisj, himg X (Finset.Subset.refl X)]
+    rw [sum_union hdisj, himg X (Finset.Subset.refl X)]
   refine ⟨hsum, ?_⟩
   have half : ∀ t, 19 ≤ t → 2 * t ≤ ∑ d ∈ A, d + p * ∑ d ∈ X, d →
       ∃ T ⊆ A ∪ X.image (p * ·), ∑ d ∈ T, d = t := by
@@ -912,7 +919,7 @@ private lemma lift_core {A X : Finset ℕ} {p W : ℕ} (hp : 0 < p)
     · exact hlow t ht1 hl
     · obtain ⟨R, hR, hRW, hRc⟩ := hres (t % p) (Nat.mod_lt _ hp)
       have hrt : ∑ d ∈ R, d ≤ t := by omega
-      have hdiv : p ∣ t - ∑ d ∈ R, d := (Nat.modEq_iff_dvd' hrt).mp hRc
+      have hdiv : p ∣ t - ∑ d ∈ R, d := (Nat.modEq_iff_dvd' hrt).1 hRc
       obtain ⟨x, hx⟩ := hdiv
       have hx1 : 19 ≤ x := by
         have h0 : p * 19 = 19 * p := Nat.mul_comm p 19
@@ -927,14 +934,14 @@ private lemma lift_core {A X : Finset ℕ} {p W : ℕ} (hp : 0 < p)
       have hsub : T2.image (p * ·) ⊆ X.image (p * ·) := Finset.image_subset_image hT2
       have hdj : Disjoint R (T2.image (p * ·)) := Disjoint.mono hR hsub hdisj
       refine ⟨R ∪ T2.image (p * ·), Finset.union_subset_union hR hsub, ?_⟩
-      rw [Finset.sum_union hdj, himg T2 hT2, hs2]
+      rw [sum_union hdj, himg T2 hT2, hs2]
       omega
   intro t ht1 ht2
   by_cases hh : 2 * t ≤ ∑ d ∈ A, d + p * ∑ d ∈ X, d
   · exact half t ht1 hh
   · obtain ⟨T, hT, hs⟩ := half (∑ d ∈ A, d + p * ∑ d ∈ X, d - t) (by omega) (by omega)
-    refine ⟨(A ∪ X.image (p * ·)) \ T, Finset.sdiff_subset, ?_⟩
-    have := Finset.sum_sdiff (f := fun d : ℕ => d) hT
+    refine ⟨(A ∪ X.image (p * ·)) \ T, sdiff_subset, ?_⟩
+    have := sum_sdiff (f := fun d : ℕ => d) hT
     omega
 
 private lemma prop_eq {m p k : ℕ} (hp : p.Prime) (hnd : ¬ p ∣ m) (hm : 0 < m) :
@@ -949,17 +956,17 @@ private lemma prop_eq {m p k : ℕ} (hp : p.Prime) (hnd : ¬ p ∣ m) (hm : 0 < 
   set Y := m.divisors ∪ ((m * p ^ k).properDivisors).image (p * ·)
   have hsub : Y ⊆ (m * p ^ (k + 1)).properDivisors := by
     intro d hd
-    rcases Finset.mem_union.mp hd with h | h
+    rcases Finset.mem_union.1 hd with h | h
     · rw [Nat.mem_divisors] at h
-      rw [Nat.mem_properDivisors]
+      rw [mem_properDivisors]
       refine ⟨h.1.trans ⟨p ^ (k + 1), rfl⟩, ?_⟩
-      have := Nat.le_of_dvd hm h.1
+      have := le_of_dvd hm h.1
       have : m < m * p ^ (k + 1) := by
         have h2 : 2 ≤ p ^ (k + 1) := le_trans hp2 (Nat.le_self_pow (by omega) p)
         nlinarith
       omega
-    · obtain ⟨y, hy, rfl⟩ := Finset.mem_image.mp h
-      rw [Nat.mem_properDivisors] at hy ⊢
+    · obtain ⟨y, hy, rfl⟩ := mem_image.1 h
+      rw [mem_properDivisors] at hy ⊢
       rw [hpow]
       exact ⟨Nat.mul_dvd_mul_left p hy.1, Nat.mul_lt_mul_of_pos_left hy.2 hp.pos⟩
   have hsig1 := sig_mul_pow hp hnd (k + 1)
@@ -970,11 +977,11 @@ private lemma prop_eq {m p k : ℕ} (hp : p.Prime) (hnd : ¬ p ∣ m) (hm : 0 < 
   have hdisj : Disjoint m.divisors (((m * p ^ k).properDivisors).image (p * ·)) := by
     rw [Finset.disjoint_left]
     intro d hd himg'
-    obtain ⟨y, _, rfl⟩ := Finset.mem_image.mp himg'
+    obtain ⟨y, _, rfl⟩ := mem_image.1 himg'
     exact hnd ((dvd_mul_right p y).trans (Nat.dvd_of_mem_divisors hd))
   have hYsum : ∑ d ∈ Y, d = ∑ d ∈ m.divisors, d + p * ∑ d ∈ (m * p ^ k).properDivisors, d := by
-    rw [Finset.sum_union hdisj, Finset.sum_image (fun x _ y _ h => Nat.eq_of_mul_eq_mul_left hp.pos h),
-      Finset.mul_sum]
+    rw [sum_union hdisj, sum_image (fun x _ y _ h => Nat.eq_of_mul_eq_mul_left hp.pos h),
+      mul_sum]
   have hPsum : ∑ d ∈ (m * p ^ (k + 1)).properDivisors, d =
       ∑ d ∈ m.divisors, d + p * ∑ d ∈ (m * p ^ k).properDivisors, d := by
     have e1 : ∑ d ∈ (m * p ^ (k + 1)).properDivisors, d + p * (m * p ^ k) =
@@ -988,10 +995,10 @@ private lemma prop_eq {m p k : ℕ} (hp : p.Prime) (hnd : ¬ p ∣ m) (hm : 0 < 
   apply Finset.Subset.antisymm _ hsub
   intro d hd
   by_contra hnot
-  have hsd := Finset.sum_sdiff (f := fun d : ℕ => d) hsub
+  have hsd := sum_sdiff (f := fun d : ℕ => d) hsub
   have hpos : 0 < ∑ x ∈ (m * p ^ (k + 1)).properDivisors \ Y, x :=
     Finset.sum_pos' (fun x _ => Nat.zero_le x)
-      ⟨d, Finset.mem_sdiff.mpr ⟨hd, hnot⟩, Nat.pos_of_mem_properDivisors hd⟩
+      ⟨d, Finset.mem_sdiff.2 ⟨hd, hnot⟩, Nat.pos_of_mem_properDivisors hd⟩
   omega
 
 private lemma cov_lift {m p k : ℕ} (hp : p.Prime) (hnd : ¬ p ∣ m) (hm : 0 < m) (W : ℕ)
@@ -1013,7 +1020,7 @@ private lemma cov_lift {m p k : ℕ} (hp : p.Prime) (hnd : ¬ p ∣ m) (hm : 0 <
 private lemma three_le_prop {M : ℕ} (h3 : 3 ∣ M) (hM : 0 < M) : M ≤ 3 * ∑ d ∈ M.properDivisors, d := by
   obtain ⟨j, rfl⟩ := h3
   have hj : j ∈ (3 * j).properDivisors := by
-    rw [Nat.mem_properDivisors]; exact ⟨⟨3, by ring⟩, by omega⟩
+    rw [mem_properDivisors]; exact ⟨⟨3, by ring⟩, by omega⟩
   have := Finset.single_le_sum (f := fun d : ℕ => d) (fun _ _ => Nat.zero_le _) hj
   omega
 
@@ -1046,27 +1053,27 @@ private lemma cov_qlift {M q : ℕ} (hq : q.Prime) (hq17 : 17 ≤ q) (hnd : ¬ q
 private def baseL : List ℕ := [22113, 9477, 7371, 5103, 3159, 2457, 1701, 1053, 819, 729, 567, 351, 273, 243, 189, 117, 91, 81, 63, 39, 27, 21, 13, 9, 7, 3, 1]
 
 private def baseChk : Bool :=
-  nodupBool baseL && baseL.all (fun d => Nat.beq (66339 % d) 0 && Nat.blt d 66339) &&
-    (subsetSumIvs baseL).any (fun iv => Nat.ble iv.1 19 && Nat.ble 56058 iv.2)
+  nodupBool baseL && baseL.all (fun d => beq (66339 % d) 0 && blt d 66339) &&
+    (subsetSumIvs baseL).any (fun iv => ble iv.1 19 && ble 56058 iv.2)
 
 private def baseChk_ok : baseChk = true := by decide +kernel
 
 private lemma base_facts :
     ∀ t, 19 ≤ t → t ≤ 56058 → ∃ T ⊆ (66339 : ℕ).properDivisors, ∑ d ∈ T, d = t := by
   have h := baseChk_ok
-  simp only [baseChk, Bool.and_eq_true] at h
+  simp only [baseChk, and_eq_true] at h
   obtain ⟨⟨h1, h2⟩, h3⟩ := h
   have hV := validIvs_subsetSumIvs baseL (nodup_of_nodupBool h1)
   have hsub : baseL.toFinset ⊆ (66339 : ℕ).properDivisors := by
     intro d hd
     rw [List.mem_toFinset] at hd
-    have := List.all_eq_true.mp h2 d hd
-    simp only [Bool.and_eq_true, Nat.beq_eq, Nat.blt_eq] at this
-    rw [Nat.mem_properDivisors]
+    have := List.all_eq_true.1 h2 d hd
+    simp only [and_eq_true, beq_eq, blt_eq] at this
+    rw [mem_properDivisors]
     exact ⟨Nat.dvd_of_mod_eq_zero this.1, this.2⟩
   intro t ht1 ht2
-  obtain ⟨iv, hiv, hc⟩ := List.any_eq_true.mp h3
-  simp only [Bool.and_eq_true, Nat.ble_eq] at hc
+  obtain ⟨iv, hiv, hc⟩ := any_eq_true.1 h3
+  simp only [and_eq_true, ble_eq] at hc
   obtain ⟨T, hT, hs⟩ := hV iv hiv t (by omega) (by omega)
   exact ⟨T, hT.trans hsub, hs⟩
 
@@ -1075,26 +1082,14 @@ private lemma small_sub {T : Finset ℕ} (h : ∀ d ∈ T, 2457 % d = 0 ∧ d < 
   intro d hd
   obtain ⟨h1, h2⟩ := h d hd
   have : d ∈ (2457 : ℕ).properDivisors :=
-    Nat.mem_properDivisors.mpr ⟨Nat.dvd_of_mod_eq_zero h1, h2⟩
+    mem_properDivisors.2 ⟨Nat.dvd_of_mod_eq_zero h1, h2⟩
   exact prop_mono hN hN0 this
 
 private lemma small_cases {N : ℕ} (hN : 2457 ∣ N) (hN0 : N ≠ 0) (t : ℕ) (ht : t < 19)
     (hD : t ≠ 0 ∧ t ≠ 2 ∧ t ≠ 5 ∧ t ≠ 6 ∧ t ≠ 15 ∧ t ≠ 18) :
     ∃ T ⊆ N.properDivisors, ∑ d ∈ T, d = t := by
   interval_cases t <;> simp at hD
-  · exact ⟨{1}, small_sub (by decide) hN hN0, by decide⟩
-  · exact ⟨{3}, small_sub (by decide) hN hN0, by decide⟩
-  · exact ⟨{1, 3}, small_sub (by decide) hN hN0, by decide⟩
-  · exact ⟨{7}, small_sub (by decide) hN hN0, by decide⟩
-  · exact ⟨{1, 7}, small_sub (by decide) hN hN0, by decide⟩
-  · exact ⟨{9}, small_sub (by decide) hN hN0, by decide⟩
-  · exact ⟨{1, 9}, small_sub (by decide) hN hN0, by decide⟩
-  · exact ⟨{1, 3, 7}, small_sub (by decide) hN hN0, by decide⟩
-  · exact ⟨{3, 9}, small_sub (by decide) hN hN0, by decide⟩
-  · exact ⟨{13}, small_sub (by decide) hN hN0, by decide⟩
-  · exact ⟨{1, 13}, small_sub (by decide) hN hN0, by decide⟩
-  · exact ⟨{3, 13}, small_sub (by decide) hN hN0, by decide⟩
-  · exact ⟨{1, 3, 13}, small_sub (by decide) hN hN0, by decide⟩
+  exacts [⟨{1}, small_sub (by decide) hN hN0, by decide⟩, ⟨{3}, small_sub (by decide) hN hN0, by decide⟩, ⟨{1, 3}, small_sub (by decide) hN hN0, by decide⟩, ⟨{7}, small_sub (by decide) hN hN0, by decide⟩, ⟨{1, 7}, small_sub (by decide) hN hN0, by decide⟩, ⟨{9}, small_sub (by decide) hN hN0, by decide⟩, ⟨{1, 9}, small_sub (by decide) hN hN0, by decide⟩, ⟨{1, 3, 7}, small_sub (by decide) hN hN0, by decide⟩, ⟨{3, 9}, small_sub (by decide) hN hN0, by decide⟩, ⟨{13}, small_sub (by decide) hN hN0, by decide⟩, ⟨{1, 13}, small_sub (by decide) hN hN0, by decide⟩, ⟨{3, 13}, small_sub (by decide) hN hN0, by decide⟩, ⟨{1, 3, 13}, small_sub (by decide) hN hN0, by decide⟩]
 
 
 private lemma sig729 : ∑ d ∈ Nat.divisors 729, d = 1093 := by
@@ -1122,24 +1117,12 @@ private lemma base_low {N : ℕ} (h : 66339 ∣ N) (hN : N ≠ 0) :
   exact ⟨T, hT.trans (prop_mono h hN), hs⟩
 
 private lemma sub5103 {R : Finset ℕ} (h : ∀ d ∈ R, d ∣ 5103) : R ⊆ Nat.divisors 5103 :=
-  fun d hd => Nat.mem_divisors.mpr ⟨h d hd, by norm_num⟩
+  fun d hd => Nat.mem_divisors.2 ⟨h d hd, by norm_num⟩
 
 private lemma res13 : ∀ c, c < 13 → ∃ R ⊆ Nat.divisors 5103, ∑ d ∈ R, d ≤ 320 ∧ (∑ d ∈ R, d) % 13 = c := by
   intro c hc
   interval_cases c
-  · exact ⟨∅, sub5103 (by decide), by decide⟩
-  · exact ⟨{1}, sub5103 (by decide), by decide⟩
-  · exact ⟨{1, 27}, sub5103 (by decide), by decide⟩
-  · exact ⟨{3}, sub5103 (by decide), by decide⟩
-  · exact ⟨{1, 3}, sub5103 (by decide), by decide⟩
-  · exact ⟨{7, 63}, sub5103 (by decide), by decide⟩
-  · exact ⟨{21, 63}, sub5103 (by decide), by decide⟩
-  · exact ⟨{7}, sub5103 (by decide), by decide⟩
-  · exact ⟨{21}, sub5103 (by decide), by decide⟩
-  · exact ⟨{9}, sub5103 (by decide), by decide⟩
-  · exact ⟨{1, 9}, sub5103 (by decide), by decide⟩
-  · exact ⟨{63}, sub5103 (by decide), by decide⟩
-  · exact ⟨{1, 63}, sub5103 (by decide), by decide⟩
+  exacts [⟨∅, sub5103 (by decide), by decide⟩, ⟨{1}, sub5103 (by decide), by decide⟩, ⟨{1, 27}, sub5103 (by decide), by decide⟩, ⟨{3}, sub5103 (by decide), by decide⟩, ⟨{1, 3}, sub5103 (by decide), by decide⟩, ⟨{7, 63}, sub5103 (by decide), by decide⟩, ⟨{21, 63}, sub5103 (by decide), by decide⟩, ⟨{7}, sub5103 (by decide), by decide⟩, ⟨{21}, sub5103 (by decide), by decide⟩, ⟨{9}, sub5103 (by decide), by decide⟩, ⟨{1, 9}, sub5103 (by decide), by decide⟩, ⟨{63}, sub5103 (by decide), by decide⟩, ⟨{1, 63}, sub5103 (by decide), by decide⟩]
 
 private lemma cov_base : Cov 66339 := by
   intro t h1 h2
@@ -1172,10 +1155,10 @@ private lemma pow_ge_self {q e : ℕ} (hq : 1 ≤ q) (he : 1 ≤ e) : q ≤ q ^ 
   calc q = q ^ 1 := (pow_one q).symm
     _ ≤ q ^ e := Nat.pow_le_pow_right hq he
 
-private def okL (x : ℕ) : Bool := Nat.blt (729 * x * x) NB
+private def okL (x : ℕ) : Bool := blt (729 * x * x) NB
 
 private lemma okL_mono {x y : ℕ} (h : x ≤ y) (hy : okL y = true) : okL x = true := by
-  simp only [okL, Nat.blt_eq] at hy ⊢
+  simp only [okL, blt_eq] at hy ⊢
   have : 729 * x * x ≤ 729 * y * y := Nat.mul_le_mul (Nat.mul_le_mul_left _ h) h
   omega
 
@@ -1241,17 +1224,17 @@ private lemma csol_total : ∀ (ys : List (ℕ × ℕ)) (u s lo : ℕ), CSol u s
     · have h1 : lo ^ (y :: ys).length ≤ (q + 2) ^ (y :: ys).length := Nat.pow_le_pow_left (by omega) _
       have h2 : lo ≤ q ^ e := le_trans hlo (pow_ge_self hq.one_lt.le he)
       calc lo ^ ((q, e) :: y :: ys).length = lo * lo ^ (y :: ys).length := by
-            simp only [List.length_cons, pow_succ]; ring
+            simp only [length_cons, pow_succ]; ring
         _ ≤ q ^ e * T := Nat.mul_le_mul h2 (le_trans h1 hpow)
     · intro b hb hblo
       have hA : sigmaPE q e * (b - 1) < q ^ e * b := sigmaPE_mul_sub_lt_of_le hb (by omega) e
       have hB := hrat b hb (by omega)
       calc sigmaPE q e * W * (b - 1) ^ ((q, e) :: y :: ys).length
           = (sigmaPE q e * (b - 1)) * (W * (b - 1) ^ (y :: ys).length) := by
-            simp only [List.length_cons, pow_succ]; ring
+            simp only [length_cons, pow_succ]; ring
         _ ≤ (q ^ e * b) * (T * b ^ (y :: ys).length) := Nat.mul_le_mul hA.le hB
         _ = q ^ e * T * b ^ ((q, e) :: y :: ys).length := by
-            simp only [List.length_cons, pow_succ]; ring
+            simp only [length_cons, pow_succ]; ring
 
 private lemma inv751 {u s q e : ℕ} (h : 751 * u ≤ s) : 751 * (u * q ^ e) ≤ s * sigmaPE q e := by
   calc 751 * (u * q ^ e) = (751 * u) * q ^ e := by ring
@@ -1266,7 +1249,7 @@ private lemma deep : ∀ (ys : List (ℕ × ℕ)) (u s lo : ℕ), 751 * u ≤ s 
     have hqT : q ≤ T := le_trans (Nat.le_self_pow (by simp) q) hpow
     have hNB : NB ≤ 729 * u * u := by
       by_contra hlt
-      have : okL u = true := Nat.blt_eq.mpr (by omega)
+      have : okL u = true := blt_eq.mpr (by omega)
       rw [this] at hok
       cases hok
     refine ⟨?_, ?_⟩
@@ -1285,7 +1268,7 @@ private lemma deep : ∀ (ys : List (ℕ × ℕ)) (u s lo : ℕ), 751 * u ≤ s 
 private lemma condB_of_csol {u s lo t : ℕ} {ys : List (ℕ × ℕ)} (hc : CSol u s lo ys)
     (ht2 : 2 ≤ t) (htlo : t ≤ lo) : condB ys.length u s t = true := by
   obtain ⟨W, T, hab, hsz, hpow, hrat, hT⟩ := csol_total ys u s lo hc
-  simp only [condB, Bool.and_eq_true, Nat.blt_eq]
+  simp only [condB, and_eq_true, blt_eq]
   have htT : t ^ ys.length ≤ T := le_trans (Nat.pow_le_pow_left htlo _) hpow
   constructor
   · have hr := hrat t ht2 htlo
@@ -1327,7 +1310,7 @@ private def leLoop (u s : ℕ) (next : ℕ → ℕ → ℕ → Bool) (q : ℕ) :
   | 0, _, _ => false
   | f + 1, pe, se =>
     if okL (u * pe) then
-      (if Nat.blt (s * se) (2 * (729 * (u * pe))) then next (u * pe) (s * se) (q + 2) else true) &&
+      (if blt (s * se) (2 * (729 * (u * pe))) then next (u * pe) (s * se) (q + 2) else true) &&
         leLoop u s next q f (pe * q) (se + pe * q)
     else true
 
@@ -1346,10 +1329,10 @@ private lemma leLoop_sound {k' u s q : ℕ} {next : ℕ → ℕ → ℕ → Bool
     have hinv' : 751 * (u * q ^ e) ≤ s * sigmaPE q e := inv751 hinv
     subst hpe hse
     by_cases hb : okL (u * q ^ j) = true
-    · rw [if_pos hb, Bool.and_eq_true] at h
+    · rw [if_pos hb, and_eq_true] at h
       rcases Nat.eq_or_lt_of_le hj with rfl | hlt
       · have h1 := h.1
-        rw [if_pos (Nat.blt_eq.mpr hdef)] at h1
+        rw [if_pos (blt_eq.mpr hdef)] at h1
         exact hnext _ _ hinv' h1 ys hlen hc
       · exact leLoop_sound hq hinv hnext f (j + 1) (q ^ j * q) (sigmaPE q j + q ^ j * q)
           (by rw [pow_succ]) (by simp only [sigmaPE]; rw [pow_succ]) h.2 e ys hlt hlen hdef hc
@@ -1364,7 +1347,7 @@ private def LGh (k u s lo hi : ℕ) : Prop :=
 private def lqLoop (k u s hi : ℕ) (next : ℕ → ℕ → ℕ → Bool) : ℕ → ℕ → Bool
   | 0, _ => false
   | f + 1, q =>
-    if ((Nat.beq hi 0 || Nat.blt q hi) && condB k u s q && okL (u * q)) = true then
+    if ((beq hi 0 || blt q hi) && condB k u s q && okL (u * q)) = true then
       (if wheelB q then leLoop u s next q 80 q (1 + q) else true) && lqLoop k u s hi next f (q + 2)
     else true
 
@@ -1379,12 +1362,12 @@ private lemma lqLoop_sound {k' u s hi : ℕ} {next : ℕ → ℕ → ℕ → Boo
     intro q1 e1 ys hlen hhi hc
     simp only [lqLoop] at h
     obtain ⟨hlo, hq1, he1⟩ := csol_head hc
-    have hh : (Nat.beq hi 0 || Nat.blt q hi) = true := by
+    have hh : (beq hi 0 || blt q hi) = true := by
       rcases hhi with rfl | hlt
       · rfl
-      · simp [Nat.blt_eq.mpr (lt_of_le_of_lt hlo hlt)]
-    by_cases hb : ((Nat.beq hi 0 || Nat.blt q hi) && condB (k' + 1) u s q && okL (u * q)) = true
-    · rw [if_pos hb, Bool.and_eq_true] at h
+      · simp [blt_eq.mpr (lt_of_le_of_lt hlo hlt)]
+    by_cases hb : ((beq hi 0 || blt q hi) && condB (k' + 1) u s q && okL (u * q)) = true
+    · rw [if_pos hb, and_eq_true] at h
       rcases Nat.eq_or_lt_of_le hlo with rfl | hlt
       · have h1 := h.1
         rw [if_pos (wheelB_of hq1 h17)] at h1
@@ -1445,7 +1428,7 @@ private lemma lchk_sound (sk : List (ℕ × ℕ × ℕ × ℕ))
     intro hinv ys hlen hhd hc
     change (nodeOK (k + 2) u s lo && lqLoop (k + 2) u s hi
       (fun u' s' lo' => skipB sk (k + 1) u' s' lo' || lchk sk (k + 1) u' s' lo' 0) 1000000 lo) = true at h
-    rw [Bool.and_eq_true] at h
+    rw [and_eq_true] at h
     rcases ys with _ | ⟨⟨q, e⟩, ys⟩
     · exact False.elim hc
     · refine ⟨nodeOK_sound h.1 (by omega) hlen hc, ?_⟩
@@ -1453,9 +1436,9 @@ private lemma lchk_sound (sk : List (ℕ × ℕ × ℕ × ℕ))
       refine lqLoop_sound (k' := k + 1) hinv ?_ 1000000 lo hodd h17 h.2 q e ys hl
         (hhd (q, e) (by simp)) hc
       intro q' u' s' hqo hq17 hinv' hn ys' hlen' hc'
-      rcases Bool.or_eq_true_iff.mp hn with hskp | hc2
-      · obtain ⟨x, hx, hxe⟩ := List.any_eq_true.mp hskp
-        simp only [Bool.and_eq_true, Nat.beq_eq] at hxe
+      rcases Bool.or_eq_true_iff.1 hn with hskp | hc2
+      · obtain ⟨x, hx, hxe⟩ := any_eq_true.1 hskp
+        simp only [and_eq_true, beq_eq] at hxe
         obtain ⟨⟨⟨h1, h2⟩, h3⟩, h4⟩ := hxe
         have := hsk x hx
         rw [h1, h2, h3, h4] at this
@@ -1494,43 +1477,41 @@ private lemma inv_root (b : ℕ) (_hb : 1 ≤ b) : 751 * (7 * 13 ^ b) ≤ 8744 *
   generalize sigmaPE 13 b = Y at *
   omega
 
+private theorem lN (sk : List (ℕ × ℕ × ℕ × ℕ)) (hsk : ∀ x ∈ sk, LGh x.1 x.2.1 x.2.2.1 x.2.2.2 0) (k u s lo hi : ℕ)
+    (h : lchk sk k u s lo hi = true := by decide +kernel) (h2 : lo % 2 = 1 := by norm_num) (h3 : 17 ≤ lo := by norm_num) :
+    LGh k u s lo hi := lchk_sound sk hsk k u s lo hi h h2 h3
+
 private def lc1 : LGh 3 1547 2203488 19 0 :=
-  lchk_sound [] (lsk_nil) 3 1547 2203488 19 0 (by decide +kernel) (by norm_num) (by norm_num)
+  lN [] (lsk_nil) 3 1547 2203488 19 0
 private def lc2 : LGh 3 26299 37581712 19 0 :=
-  lchk_sound [] (lsk_nil) 3 26299 37581712 19 0 (by decide +kernel) (by norm_num) (by norm_num)
+  lN [] (lsk_nil) 3 26299 37581712 19 0
 private def lc3 : LGh 3 1729 2448320 21 0 :=
-  lchk_sound [] (lsk_nil) 3 1729 2448320 21 0 (by decide +kernel) (by norm_num) (by norm_num)
+  lN [] (lsk_nil) 3 1729 2448320 21 0
 private def lc4 : LGh 3 2093 2937984 25 0 :=
-  lchk_sound [] (lsk_nil) 3 2093 2937984 25 0 (by decide +kernel) (by norm_num) (by norm_num)
+  lN [] (lsk_nil) 3 2093 2937984 25 0
 private def lc5 : LGh 4 91 122416 17 0 :=
-  lchk_sound [(3, 1547, 2203488, 19), (3, 26299, 37581712, 19), (3, 1729, 2448320, 21), (3, 2093, 2937984, 25)] (lsk_cons lc1 (lsk_cons lc2 (lsk_cons lc3 (lsk_cons lc4 (lsk_nil))))) 4 91 122416 17 0 (by decide +kernel) (by norm_num) (by norm_num)
+  lN [(3, 1547, 2203488, 19), (3, 26299, 37581712, 19), (3, 1729, 2448320, 21), (3, 2093, 2937984, 25)] (lsk_cons lc1 (lsk_cons lc2 (lsk_cons lc3 (lsk_cons lc4 (lsk_nil))))) 4 91 122416 17 0
 private def lc6 : LGh 3 20111 28802736 19 0 :=
-  lchk_sound [] (lsk_nil) 3 20111 28802736 19 0 (by decide +kernel) (by norm_num) (by norm_num)
+  lN [] (lsk_nil) 3 20111 28802736 19 0
 private def lc7 : LGh 4 1183 1600152 17 0 :=
-  lchk_sound [(3, 20111, 28802736, 19)] (lsk_cons lc6 (lsk_nil)) 4 1183 1600152 17 0 (by decide +kernel) (by norm_num) (by norm_num)
+  lN [(3, 20111, 28802736, 19)] (lsk_cons lc6 (lsk_nil)) 4 1183 1600152 17 0
 private def lc8 : LGh 4 15379 20810720 17 0 :=
-  lchk_sound [] (lsk_nil) 4 15379 20810720 17 0 (by decide +kernel) (by norm_num) (by norm_num)
+  lN [] (lsk_nil) 4 15379 20810720 17 0
 private def lc9 : LGh 4 199927 270548104 17 0 :=
-  lchk_sound [] (lsk_nil) 4 199927 270548104 17 0 (by decide +kernel) (by norm_num) (by norm_num)
+  lN [] (lsk_nil) 4 199927 270548104 17 0
 private def lc10 : LGh 4 2599051 3517134096 17 0 :=
-  lchk_sound [] (lsk_nil) 4 2599051 3517134096 17 0 (by decide +kernel) (by norm_num) (by norm_num)
+  lN [] (lsk_nil) 4 2599051 3517134096 17 0
 private def lc11 : LGh 4 33787663 45722751992 17 0 :=
-  lchk_sound [] (lsk_nil) 4 33787663 45722751992 17 0 (by decide +kernel) (by norm_num) (by norm_num)
+  lN [] (lsk_nil) 4 33787663 45722751992 17 0
 private def lc12 : LGh 4 439239619 594395784640 17 0 :=
-  lchk_sound [] (lsk_nil) 4 439239619 594395784640 17 0 (by decide +kernel) (by norm_num) (by norm_num)
+  lN [] (lsk_nil) 4 439239619 594395784640 17 0
 
 private lemma lift_root {b : ℕ} (hb : 1 ≤ b) : LG 4 (7 * 13 ^ b) (8744 * sigmaPE 13 b) 17 := by
   have hinv := inv_root b hb
   by_cases hb7 : b ≤ 7
   · have key : LGh 4 (7 * 13 ^ b) (8744 * sigmaPE 13 b) 17 0 := by
       obtain rfl | rfl | rfl | rfl | rfl | rfl | rfl : b = 1 ∨ b = 2 ∨ b = 3 ∨ b = 4 ∨ b = 5 ∨ b = 6 ∨ b = 7 := by omega
-      · exact lg_eq (by norm_num) (by decide +kernel) lc5
-      · exact lg_eq (by norm_num) (by decide +kernel) lc7
-      · exact lg_eq (by norm_num) (by decide +kernel) lc8
-      · exact lg_eq (by norm_num) (by decide +kernel) lc9
-      · exact lg_eq (by norm_num) (by decide +kernel) lc10
-      · exact lg_eq (by norm_num) (by decide +kernel) lc11
-      · exact lg_eq (by norm_num) (by decide +kernel) lc12
+      exacts [lg_eq (by norm_num) (by decide +kernel) lc5, lg_eq (by norm_num) (by decide +kernel) lc7, lg_eq (by norm_num) (by decide +kernel) lc8, lg_eq (by norm_num) (by decide +kernel) lc9, lg_eq (by norm_num) (by decide +kernel) lc10, lg_eq (by norm_num) (by decide +kernel) lc11, lg_eq (by norm_num) (by decide +kernel) lc12]
     intro ys hlen hc
     exact key hinv ys hlen (fun _ _ => Or.inl rfl) hc
   · intro ys hlen hc
@@ -1544,7 +1525,7 @@ private lemma lift_root {b : ℕ} (hb : 1 ≤ b) : LG 4 (7 * 13 ^ b) (8744 * sig
 /- ### Assembly of the cases -/
 
 private lemma not_dvd_pow {q p e : ℕ} (hq : q.Prime) (hp : p.Prime) (hne : q ≠ p) : ¬ q ∣ p ^ e :=
-  fun h => hne ((Nat.prime_dvd_prime_iff_eq hq hp).mp (hq.dvd_of_dvd_pow h))
+  fun h => hne ((Nat.prime_dvd_prime_iff_eq hq hp).1 (hq.dvd_of_dvd_pow h))
 
 private lemma sig_step {u s q e : ℕ} (hq : q.Prime) (hnd : ¬ q ∣ 729 * u)
     (hs : ∑ d ∈ (729 * u).divisors, d = s) :
@@ -1555,7 +1536,7 @@ private lemma nd_step {q u p k : ℕ} (hq : q.Prime) (hp : p.Prime) (hne : q ≠
     (h : ¬ q ∣ 729 * u) : ¬ q ∣ 729 * (u * p ^ k) := by
   rw [show 729 * (u * p ^ k) = 729 * u * p ^ k by ring]
   intro hd
-  rcases hq.dvd_mul.mp hd with h1 | h1
+  rcases hq.dvd_mul.1 hd with h1 | h1
   · exact h h1
   · exact not_dvd_pow hq hp hne h1
 
@@ -1563,8 +1544,8 @@ private lemma nd_zero {q b : ℕ} (hq : q.Prime) (h17 : 17 ≤ q) :
     ¬ q ∣ 729 * (7 * 13 ^ b) := by
   rw [show 729 * (7 * 13 ^ b) = 3 ^ 6 * 7 ^ 1 * 13 ^ b by ring]
   intro hd
-  rcases hq.dvd_mul.mp hd with h1 | h1
-  · rcases hq.dvd_mul.mp h1 with h2 | h2
+  rcases hq.dvd_mul.1 hd with h1 | h1
+  · rcases hq.dvd_mul.1 h1 with h2 | h2
     · exact not_dvd_pow hq (by norm_num) (by omega) h2
     · exact not_dvd_pow hq (by norm_num) (by omega) h2
   · exact not_dvd_pow hq (by norm_num) (by omega) h1
@@ -1574,7 +1555,7 @@ private lemma sig_zero (b : ℕ) :
   rw [show 729 * (7 * 13 ^ b) = 5103 * 13 ^ b by ring, sig_mul_pow (by norm_num) (by norm_num), sig5103]
 
 private lemma mem_prop_mul {m k : ℕ} (hm : 0 < m) (hk : 2 ≤ k) : m ∈ (m * k).properDivisors := by
-  rw [Nat.mem_properDivisors]
+  rw [mem_properDivisors]
   exact ⟨dvd_mul_right m k, by nlinarith⟩
 
 private lemma def_sig {d : ℕ} (hd0 : 0 < d) (h : d.Deficient) : ∑ x ∈ d.divisors, x < 2 * d := by
@@ -1685,7 +1666,7 @@ private lemma core_gen {u0 S0 q1 e1 q2 e2 q3 e3 q4 e4 : ℕ}
     exact hq1N
   by_cases hsm : S0 * sigmaPE q1 e1 * sigmaPE q2 e2 * sigmaPE q3 e3 * sigmaPE q4 e4 -
       2 * (729 * (u0 * q1 ^ e1 * q2 ^ e2 * q3 ^ e3 * q4 ^ e4)) < 19
-  · simp only [Ds, List.mem_cons, List.mem_nil_iff, or_false, not_or] at hDs
+  · simp only [Ds, List.mem_cons, mem_nil_iff, or_false, not_or] at hDs
     obtain ⟨T, hT, hs⟩ := small_cases (dvd_trans h2457 hdvd1) (by omega) _ hsm
       ⟨by omega, hDs.1, hDs.2.1, hDs.2.2.1, hDs.2.2.2.1, hDs.2.2.2.2⟩
     exact finish T hT hs
@@ -1747,17 +1728,7 @@ private lemma root_good {b : ℕ} (hb : 1 ≤ b) :
     have h0 : NB ≤ 729 * (7 * 13 ^ 12) * 17 ^ 4 := by decide +kernel
     exact le_trans h0 (Nat.mul_le_mul_right _ (Nat.mul_le_mul_left _ (Nat.mul_le_mul_left _ h1)))
   obtain rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl : b = 1 ∨ b = 2 ∨ b = 3 ∨ b = 4 ∨ b = 5 ∨ b = 6 ∨ b = 7 ∨ b = 8 ∨ b = 9 ∨ b = 10 ∨ b = 11 := by omega
-  · exact good_of_okB (by decide +kernel)
-  · exact good_eq (by norm_num) (by decide +kernel) g_4_1183_1600152_17
-  · exact good_of_okB (by decide +kernel)
-  · exact good_eq (by norm_num) (by decide +kernel) g_4_199927_270548104_17
-  · exact good_of_okB (by decide +kernel)
-  · exact good_eq (by norm_num) (by decide +kernel) g_4_33787663_45722751992_17
-  · exact good_of_okB (by decide +kernel)
-  · exact good_eq (by norm_num) (by decide +kernel) g_4_5710115047_7727145209064_17
-  · exact good_of_okB (by decide +kernel)
-  · exact good_eq (by norm_num) (by decide +kernel) g_4_965009442943_1305887540454232_17
-  · exact good_of_okB (by decide +kernel)
+  exacts [good_of_okB (by decide +kernel), good_eq (by norm_num) (by decide +kernel) g_4_1183_1600152_17, good_of_okB (by decide +kernel), good_eq (by norm_num) (by decide +kernel) g_4_199927_270548104_17, good_of_okB (by decide +kernel), good_eq (by norm_num) (by decide +kernel) g_4_33787663_45722751992_17, good_of_okB (by decide +kernel), good_eq (by norm_num) (by decide +kernel) g_4_5710115047_7727145209064_17, good_of_okB (by decide +kernel), good_eq (by norm_num) (by decide +kernel) g_4_965009442943_1305887540454232_17, good_of_okB (by decide +kernel)]
 
 private def Closes (slots : List (ℕ × ℕ × Bool)) (next remaining bound : ℕ) : Prop :=
   ∀ xs ys : List (ℕ × ℕ),
@@ -1772,10 +1743,10 @@ private def Closes (slots : List (ℕ × ℕ × Bool)) (next remaining bound : �
 
 private lemma box : Closes [(3,6,true),(7,1,true),(13,1,false)] 17 4 (10^21) := by
   intro xs ys ⟨hxs, hys, hlen⟩ _
-  rcases List.forall₂_cons_left_iff.mp hxs with ⟨⟨p3', e3⟩, xs1, h3, hxs1, rfl⟩
-  rcases List.forall₂_cons_left_iff.mp hxs1 with ⟨⟨p7', a⟩, xs2, h7, hxs2, rfl⟩
-  rcases List.forall₂_cons_left_iff.mp hxs2 with ⟨⟨p13', b⟩, xs3, h13, hxs3, rfl⟩
-  rcases List.forall₂_nil_left_iff.mp hxs3 with rfl
+  rcases List.forall₂_cons_left_iff.1 hxs with ⟨⟨p3', e3⟩, xs1, h3, hxs1, rfl⟩
+  rcases List.forall₂_cons_left_iff.1 hxs1 with ⟨⟨p7', a⟩, xs2, h7, hxs2, rfl⟩
+  rcases List.forall₂_cons_left_iff.1 hxs2 with ⟨⟨p13', b⟩, xs3, h13, hxs3, rfl⟩
+  rcases List.forall₂_nil_left_iff.1 hxs3 with rfl
   rcases h3 with ⟨_, rfl, _, he3_eq⟩
   rcases h7 with ⟨_, rfl, _, ha_eq⟩
   rcases h13 with ⟨_, rfl, hb_lo, hb_eq⟩

@@ -14,6 +14,10 @@ import Mathlib.Tactic.Group
 import Mathlib.Algebra.Ring.Parity
 import Mathlib.GroupTheory.SpecificGroups.Cyclic
 import Mathlib.Tactic.FinCases
+open Subtype (val val_injective)
+open Equiv (sumCompl)
+open Subgroup (card_bot card_map_of_injective card_top center centralizer index_eq_card index_eq_one index_ker index_top mem_bot mem_center_iff mem_centralizer_iff mem_normalizer_iff mem_top mem_zpowers normalizer orderOf_coe zpowers zpowers_le)
+open Finsupp (coe_add single_eq_same)
 open Finite renaming card_le_one_iff_subsingleton → 𝒿,one_lt_card → 𝓛,of_injective → 𝓜
 open Fintype renaming ofFinite → 𝒞,card → 𝒠,bijective_iff_injective_and_card → 𝒢,card_congr → 𝒤,card_sum → 𝒪,card_fin → 𝒬,card_perm → 𝒸,card_unique → 𝒼,equivFinOfCardEq → 𝓄,one_lt_card_iff_nontrivial → 𝓖,card_sigma → 𝓗,card_prod → 𝓘,card_le_of_injective → 𝓙
 open Function renaming Injective → 𝒡,Bijective → 𝒽,Surjective → 𝓇
@@ -36,14 +40,14 @@ lemma subgroup_eq_of_le_of_card_eq {G : Type*} [Group G] [Finite G]
   let _ : Fintype K := 𝒞 K
   let inc : H → K := fun x => ⟨x.1, hle x.2⟩
   have hinc_inj : 𝒡 inc := fun a b h =>
-    Subtype.ext (congrArg (Subtype.val : K → G) h)
+    Subtype.ext (congrArg (val : K → G) h)
   let _ : Fintype H := 𝒞 H
-  have hbij : 𝒽 inc := (𝒢 inc).mpr
+  have hbij : 𝒽 inc := (𝒢 inc).2
     ⟨hinc_inj, by rw [← 𝒝, ← 𝒝, hcard]⟩
   apply le_antisymm hle
   intro x hx
   obtain ⟨y, hy⟩ := hbij.2 ⟨x, hx⟩
-  have hxy : y.1 = x := congrArg Subtype.val hy
+  have hxy : y.1 = x := congrArg val hy
   exact hxy ▸ y.2
 
 lemma card_subgroupOf_eq {G : Type*} [Group G] {A B : Subgroup G} (h : A ≤ B) :
@@ -66,20 +70,20 @@ lemma isPGroup_subgroupOf_of_le {G : Type*} [Group G] {p : ℕ} {P A B : Subgrou
   refine ⟨k, ?_⟩
   apply Subtype.ext
   apply Subtype.ext
-  exact congrArg (Subtype.val : P → G) hk
+  exact congrArg (val : P → G) hk
 
 lemma not_card_prime_pow {S : Type*} [Group S] [Finite S] [IsSimpleGroup S]
     (hnc : ¬ IsMulCommutative S) (p k : ℕ) (hp : p.Prime)
     (hcard : 𝒜 S = p ^ k) : False := by
   have : Fact p.Prime := ⟨hp⟩
   have hP : IsPGroup p S := IsPGroup.of_card hcard
-  have hbot_lt : ⊥ < Subgroup.center S := hP.bot_lt_center
-  have htop : Subgroup.center S = ⊤ :=
-    (IsSimpleGroup.eq_bot_or_eq_top_of_normal (Subgroup.center S) inferInstance).resolve_left
+  have hbot_lt : ⊥ < center S := hP.bot_lt_center
+  have htop : center S = ⊤ :=
+    (IsSimpleGroup.eq_bot_or_eq_top_of_normal (center S) inferInstance).resolve_left
       hbot_lt.ne'
   apply hnc
   refine ⟨⟨fun a b => ?_⟩⟩
-  exact Subgroup.mem_center_iff.mp (by rw [htop]; trivial) a
+  exact mem_center_iff.1 (by rw [htop]; trivial) a
 
 lemma toPermHom_quotient_injective {S : Type*} [Group S] [IsSimpleGroup S]
     (H : Subgroup S) (hH : H ≠ ⊤) :
@@ -88,19 +92,19 @@ lemma toPermHom_quotient_injective {S : Type*} [Group S] [IsSimpleGroup S]
   have hker_ne_top : φ.ker ≠ ⊤ := by
     intro htop
     obtain ⟨g, hg⟩ : ∃ g : S, g ∉ H := by
-      by_contra! hall; exact hH (eq_top_iff.mpr fun x _ => hall x)
+      by_contra! hall; exact hH (eq_top_iff.2 fun x _ => hall x)
     have hg_ker : g ∈ φ.ker := by rw [htop]; trivial
     let q1 : S ⧸ H := QuotientGroup.mk 1
-    have hact : φ g q1 = q1 := by rw [MonoidHom.mem_ker.mp hg_ker]; rfl
+    have hact : φ g q1 = q1 := by rw [MonoidHom.mem_ker.1 hg_ker]; rfl
     have hsmul : φ g q1 = QuotientGroup.mk g := by
       change QuotientGroup.mk (g * 1) = QuotientGroup.mk g
       rw [mul_one]
-    have hginv : g⁻¹ * 1 ∈ H := QuotientGroup.eq.mp (hsmul.symm.trans hact)
+    have hginv : g⁻¹ * 1 ∈ H := QuotientGroup.eq.1 (hsmul.symm.trans hact)
     rw [mul_one] at hginv
     exact hg (inv_inv g ▸ H.inv_mem hginv)
   have hker_bot : φ.ker = ⊥ :=
     (IsSimpleGroup.eq_bot_or_eq_top_of_normal φ.ker inferInstance).resolve_right hker_ne_top
-  exact (MonoidHom.ker_eq_bot_iff φ).mp hker_bot
+  exact (MonoidHom.ker_eq_bot_iff φ).1 hker_bot
 
 lemma two_mul_card_dvd_index_factorial {S : Type*} [Group S] [Finite S] [IsSimpleGroup S]
     (hnc : ¬ IsMulCommutative S) (H : Subgroup S) (hH : H ≠ ⊤) :
@@ -110,7 +114,7 @@ lemma two_mul_card_dvd_index_factorial {S : Type*} [Group S] [Finite S] [IsSimpl
   let _ : Fintype (S ⧸ H) := 𝒞 (S ⧸ H)
   let m := H.index
   have hcard_Q : 𝒠 (S ⧸ H) = m := by
-    rw [← 𝒝, ← Subgroup.index_eq_card]
+    rw [← 𝒝, ← index_eq_card]
   let eQ : S ⧸ H ≃ Fin m := 𝓄 hcard_Q
   let φ₀ : S →* Equiv.Perm (S ⧸ H) := MulAction.toPermHom S (S ⧸ H)
   have hφ₀_inj : 𝒡 φ₀ := toPermHom_quotient_injective H hH
@@ -120,17 +124,17 @@ lemma two_mul_card_dvd_index_factorial {S : Type*} [Group S] [Finite S] [IsSimpl
   have hψ_top : ψ.ker = ⊤ := by
     rcases IsSimpleGroup.eq_bot_or_eq_top_of_normal ψ.ker inferInstance with hbot | htop
     · exfalso; apply hnc
-      have hψ_inj : 𝒡 ψ := (MonoidHom.ker_eq_bot_iff ψ).mp hbot
+      have hψ_inj : 𝒡 ψ := (MonoidHom.ker_eq_bot_iff ψ).1 hbot
       exact ⟨⟨fun a b => hψ_inj (by rw [map_mul, map_mul, mul_comm])⟩⟩
     · exact htop
   have hmem_alt : ∀ x : S, φ x ∈ alternatingGroup (Fin m) := fun x => by
     have hx : x ∈ ψ.ker := by rw [hψ_top]; trivial
-    exact Equiv.Perm.mem_alternatingGroup.mpr (MonoidHom.mem_ker.mp hx)
+    exact Equiv.Perm.mem_alternatingGroup.2 (MonoidHom.mem_ker.1 hx)
   let φ_alt : S →* alternatingGroup (Fin m) :=
     { toFun := fun x => ⟨φ x, hmem_alt x⟩
       map_one' := Subtype.ext (map_one φ)
       map_mul' := fun a b => Subtype.ext (map_mul φ a b) }
-  have hφ_alt_inj : 𝒡 φ_alt := fun a b h => hφ_inj (congrArg Subtype.val h)
+  have hφ_alt_inj : 𝒡 φ_alt := fun a b h => hφ_inj (congrArg val h)
   have hS_eq : 𝒜 S = 𝒜 φ_alt.range := 𝒱 (Equiv.ofInjective φ_alt hφ_alt_inj)
   have hdvd_alt : 𝒜 S ∣ 𝒜 (alternatingGroup (Fin m)) :=
     hS_eq ▸ φ_alt.range.card_subgroup_dvd_card
@@ -144,7 +148,7 @@ lemma two_mul_card_dvd_index_factorial {S : Type*} [Group S] [Finite S] [IsSimpl
       (Nat.card_le_card_of_injective φ hφ_inj).trans hperm_le1
     have hgt1 : 1 < 𝒜 S := 𝓛
     omega
-  have : Nontrivial (Fin m) := Fin.nontrivial_iff_two_le.mpr hm_ge2
+  have : Nontrivial (Fin m) := Fin.nontrivial_iff_two_le.2 hm_ge2
   have halt_mul : 2 * 𝒜 (alternatingGroup (Fin m)) = m.factorial := by
     rw [𝒝, two_mul_card_alternatingGroup, 𝒸, 𝒬]
   obtain ⟨d, hd⟩ := hdvd_alt
@@ -172,12 +176,12 @@ lemma two_le_card_sylow {S : Type*} [Group S] [Finite S] [IsSimpleGroup S]
   have hne_bot : P.toSubgroup ≠ ⊥ := by
     intro hbot
     change 𝒜 P.toSubgroup > 1 at hP_gt1
-    rw [hbot, Subgroup.card_bot] at hP_gt1; omega
+    rw [hbot, card_bot] at hP_gt1; omega
   have htop : P.toSubgroup = ⊤ :=
     (IsSimpleGroup.eq_bot_or_eq_top_of_normal P.toSubgroup hnorm).resolve_left hne_bot
   have hS_pow : 𝒜 S = p ^ (𝒜 S).factorization p := by
     change 𝒜 P.toSubgroup = _ at hcardP
-    rw [htop, Subgroup.card_top] at hcardP; exact hcardP
+    rw [htop, card_top] at hcardP; exact hcardP
   exact not_card_prime_pow hnc p _ hp hS_pow
 
 lemma sylow_card_of_eq_pow_mul {G : Type*} [Group G] [Finite G]
@@ -188,22 +192,22 @@ lemma sylow_card_of_eq_pow_mul {G : Type*} [Group G] [Finite G]
   have : Fact p.Prime := ⟨hp⟩
   intro P
   rw [P.card_eq_multiplicity, hcard, 𝓊 (pow_pos hp.pos k).ne' hm_pos.ne',
-    Finsupp.coe_add, Pi.add_apply, hp.factorization_pow, Finsupp.single_eq_same, 𝓀 hndvd, add_zero]
+    coe_add, Pi.add_apply, hp.factorization_pow, single_eq_same, 𝓀 hndvd, add_zero]
 
 lemma false_of_normalizer_le_centralizer {S : Type*} [Group S] [Finite S] [IsSimpleGroup S]
     (hnc : ¬ IsMulCommutative S) {p : ℕ} (hp : p.Prime) [Fact p.Prime]
     (P : Sylow p S) (hP_gt1 : 1 < 𝒜 P)
-    (hNP : Subgroup.normalizer (P : Set S) ≤ Subgroup.centralizer (P : Set S)) : False := by
+    (hNP : normalizer (P : Set S) ≤ centralizer (P : Set S)) : False := by
   let _ : P.toSubgroup.FiniteIndex := inferInstance
   let K := (MonoidHom.transferSylow P hNP).ker
   have hcomp : K.IsComplement' P := MonoidHom.ker_transferSylow_isComplement' P hNP
   have hK_idx : K.index = 𝒜 P := hcomp.symm.index_eq_card
   have hK_ne_top : K ≠ ⊤ := by
-    intro htop; rw [htop, Subgroup.index_top] at hK_idx; omega
+    intro htop; rw [htop, index_top] at hK_idx; omega
   have hK_bot : K = ⊥ :=
     (IsSimpleGroup.eq_bot_or_eq_top_of_normal K inferInstance).resolve_right hK_ne_top
   have hm := K.index_mul_card
-  rw [hK_idx, hK_bot, Subgroup.card_bot, mul_one] at hm
+  rw [hK_idx, hK_bot, card_bot, mul_one] at hm
   have hS_pow : 𝒜 S = p ^ (𝒜 S).factorization p :=
     hm.symm.trans P.card_eq_multiplicity
   exact not_card_prime_pow hnc p _ hp hS_pow
@@ -232,9 +236,9 @@ lemma not_card_eq_pow_mul_no_valid_sylow {S : Type*} [Group S] [Finite S] [IsSim
   have hmod : 𝒜 (Sylow p S) % p = 1 :=
     Eq.trans (card_sylow_modEq_one p S) (𝒺 hp.one_lt)
   have hle : 𝒜 (Sylow p S) ≤ m := 𝒣 hm0 hdvd
-  let N := Subgroup.normalizer (P : Set S)
+  let N := normalizer (P : Set S)
   have hN_idx : N.index = 𝒜 (Sylow p S) := (Sylow.card_eq_index_normalizer P).symm
-  have hN_ne_top : N ≠ ⊤ := by intro ht; rw [ht, Subgroup.index_top] at hN_idx; omega
+  have hN_ne_top : N ≠ ⊤ := by intro ht; rw [ht, index_top] at hN_idx; omega
   have hdvd_fact := two_mul_card_dvd_index_factorial hnc N hN_ne_top
   rw [hcard, hN_idx] at hdvd_fact
   exact hno ⟨𝒜 (Sylow p S), 𝒹 hle⟩ (by dsimp; omega) hdvd hmod hdvd_fact
@@ -247,8 +251,8 @@ lemma sylow_index_centralizer_primes_dvd {S : Type*} [Group S] [Finite S] [IsSim
     (hk12 : k = 1 ∨ k = 2) (hm0 : 0 < m) (hpm : ¬ p ∣ m)
     (hcard : 𝒜 S = p ^ k * m) (P : Sylow p S) :
     let d := 𝒜 (Sylow p S)
-    let N := Subgroup.normalizer (P : Set S)
-    let C_N := (Subgroup.centralizer (P : Set S)).subgroupOf N
+    let N := normalizer (P : Set S)
+    let C_N := (centralizer (P : Set S)).subgroupOf N
     ∃ r_idx : ℕ, 1 < r_idx ∧ r_idx ∣ (m / d) ∧
       𝒜 N = p ^ k * (m / d) ∧
       𝒜 N = r_idx * 𝒜 C_N ∧
@@ -282,7 +286,7 @@ lemma sylow_index_centralizer_primes_dvd {S : Type*} [Group S] [Finite S] [IsSim
     exact 𝒦 (𝒰 hp.pos) hmul
   let d := 𝒜 (Sylow p S)
   have hdvd : d ∣ m := hidx ▸ Sylow.card_dvd_index P
-  let N := Subgroup.normalizer (P : Set S)
+  let N := normalizer (P : Set S)
   have hN_idx : N.index = d := (Sylow.card_eq_index_normalizer P).symm
   have hN_card : 𝒜 N = p ^ k * (m / d) := by
     have hm_eq : d * (m / d) = m := 𝒷 hdvd
@@ -290,15 +294,15 @@ lemma sylow_index_centralizer_primes_dvd {S : Type*} [Group S] [Finite S] [IsSim
     rw [hN_idx, hcard, ← hm_eq] at hmul
     have h1 : d * 𝒜 N = d * (p ^ k * (m / d)) := by linarith
     exact 𝒥 (by omega) h1
-  let C_N : Subgroup N := (Subgroup.centralizer (P : Set S)).subgroupOf N
+  let C_N : Subgroup N := (centralizer (P : Set S)).subgroupOf N
   have hP_le_CN : P.toSubgroup.subgroupOf N ≤ C_N := fun x hx =>
-    Subgroup.mem_centralizer_iff.mpr fun y hy =>
-      congrArg Subtype.val (hP_comm ⟨y, hy⟩ ⟨x.1, hx⟩)
+    mem_centralizer_iff.2 fun y hy =>
+      congrArg val (hP_comm ⟨y, hy⟩ ⟨x.1, hx⟩)
   let P_non1 := {u : P.toSubgroup // u.1 ≠ 1}
   let _ : Fintype P.toSubgroup := 𝒞 P.toSubgroup
   have hcard_Pnon1 : 𝒜 P_non1 = p ^ k - 1 := by
     rw [𝒝]
-    have hsum := 𝒤 (Equiv.sumCompl (fun u : P.toSubgroup => u.1 = 1))
+    have hsum := 𝒤 (sumCompl (fun u : P.toSubgroup => u.1 = 1))
     rw [𝒪, ← 𝒝, ← 𝒝,
       ← 𝒝, show 𝒜 P.toSubgroup = p ^ k from hP_card] at hsum
     have hone : 𝒜 {u : P.toSubgroup // u.1 = 1} = 1 :=
@@ -309,13 +313,13 @@ lemma sylow_index_centralizer_primes_dvd {S : Type*} [Group S] [Finite S] [IsSim
   let conjPerm : N →* Equiv.Perm P_non1 :=
     { toFun := fun g =>
         { toFun := fun u =>
-            ⟨⟨g.1 * u.1.1 * g.1⁻¹, (Subgroup.mem_normalizer_iff.mp g.2 u.1.1).mp u.1.2⟩,
+            ⟨⟨g.1 * u.1.1 * g.1⁻¹, (mem_normalizer_iff.1 g.2 u.1.1).1 u.1.2⟩,
               fun h1 => u.2 (by
                 have := congrArg (fun z : S => g.1⁻¹ * z * g.1) h1
                 dsimp at this; group at this; exact this)⟩
           invFun := fun u =>
             ⟨⟨g.1⁻¹ * u.1.1 * g.1, by
-                have hm := (Subgroup.mem_normalizer_iff.mp (N.inv_mem g.2) u.1.1).mp u.1.2
+                have hm := (mem_normalizer_iff.1 (N.inv_mem g.2) u.1.1).1 u.1.2
                 simpa using hm⟩,
               fun h1 => u.2 (by
                 have := congrArg (fun z : S => g.1 * z * g.1⁻¹) h1
@@ -329,7 +333,7 @@ lemma sylow_index_centralizer_primes_dvd {S : Type*} [Group S] [Finite S] [IsSim
     rw [MonoidHom.mem_ker]
     constructor
     · intro hg
-      refine Subgroup.mem_centralizer_iff.mpr fun u hu => ?_
+      refine mem_centralizer_iff.2 fun u hu => ?_
       by_cases hu1 : u = 1
       · subst hu1; group
       · have hfix := congrArg (fun π : Equiv.Perm P_non1 => (π ⟨⟨u, hu⟩, hu1⟩).1.1) hg
@@ -339,7 +343,7 @@ lemma sylow_index_centralizer_primes_dvd {S : Type*} [Group S] [Finite S] [IsSim
     · intro hg
       ext u
       dsimp [conjPerm]
-      have hc : u.1.1 * g.1 = g.1 * u.1.1 := Subgroup.mem_centralizer_iff.mp hg u.1.1 u.1.2
+      have hc : u.1.1 * g.1 = g.1 * u.1.1 := mem_centralizer_iff.1 hg u.1.1 u.1.2
       calc g.1 * u.1.1 * g.1⁻¹ = u.1.1 * g.1 * g.1⁻¹ := by rw [hc]
         _ = u.1.1 := by group
   let R := conjPerm.range
@@ -361,12 +365,12 @@ lemma sylow_index_centralizer_primes_dvd {S : Type*} [Group S] [Finite S] [IsSim
   have hR_gt1 : 1 < 𝒜 R := by
     by_contra hle1
     have hc1 : 𝒜 R = 1 := le_antisymm (by omega) 𝒨
-    have hR_bot : R = ⊥ := Subgroup.card_eq_one.mp hc1
-    have hNP : N ≤ Subgroup.centralizer (P : Set S) := by
+    have hR_bot : R = ⊥ := Subgroup.card_eq_one.1 hc1
+    have hNP : N ≤ centralizer (P : Set S) := by
       intro g hg
       have hmem : conjPerm ⟨g, hg⟩ ∈ R := ⟨⟨g, hg⟩, rfl⟩
-      rw [hR_bot, Subgroup.mem_bot] at hmem
-      have hker : (⟨g, hg⟩ : N) ∈ C_N := hker_eq ▸ MonoidHom.mem_ker.mpr hmem
+      rw [hR_bot, mem_bot] at hmem
+      have hker : (⟨g, hg⟩ : N) ∈ C_N := hker_eq ▸ MonoidHom.mem_ker.2 hmem
       exact hker
     exact false_of_normalizer_le_centralizer hnc hp P hP_gt1 hNP
   refine ⟨𝒜 R, hR_gt1, hR_dvd_md, hN_card, hmul_N, fun q hq_prime hq_dvd_R => ?_⟩
@@ -380,9 +384,9 @@ lemma sylow_index_centralizer_primes_dvd {S : Type*} [Group S] [Finite S] [IsSim
   have hq_dvd_Rfin : q ∣ 𝒠 R := by rwa [← 𝒝]
   obtain ⟨σ, hσ_ord⟩ := exists_prime_orderOf_dvd_card q hq_dvd_Rfin
   obtain ⟨g, hg_σ⟩ := σ.2
-  let Tq : Subgroup (Equiv.Perm P_non1) := Subgroup.zpowers σ.1
+  let Tq : Subgroup (Equiv.Perm P_non1) := zpowers σ.1
   have hord_σ1 : orderOf σ.1 = q :=
-    (orderOf_injective R.subtype Subtype.val_injective σ).trans hσ_ord
+    (orderOf_injective R.subtype val_injective σ).trans hσ_ord
   have hTq_pg : IsPGroup q Tq :=
     IsPGroup.of_card (n := 1) (by rw [pow_one, 𝒯, hord_σ1])
   have hmod_fix : 𝒜 P_non1 ≡ 𝒜 (MulAction.fixedPoints Tq P_non1) [MOD q] :=
@@ -401,13 +405,13 @@ lemma sylow_index_centralizer_primes_dvd {S : Type*} [Group S] [Finite S] [IsSim
   have hfix_set_eq : MulAction.fixedPoints Tq P_non1 = {u : P_non1 | u.1 ∈ Fix_P} := by
     ext u; constructor
     · intro hu
-      have h1 := hu ⟨σ.1, Subgroup.mem_zpowers σ.1⟩
+      have h1 := hu ⟨σ.1, mem_zpowers σ.1⟩
       change σ.1 u = u at h1
       rw [← hg_σ] at h1
       exact congrArg (fun v : P_non1 => v.1.1) h1
     · intro hu ⟨π, hπ⟩
       change π u = u
-      obtain ⟨n, rfl⟩ := Subgroup.mem_zpowers_iff.mp hπ
+      obtain ⟨n, rfl⟩ := Subgroup.mem_zpowers_iff.1 hπ
       clear hπ
       have h1 : σ.1 u = u := by
         rw [← hg_σ]; apply Subtype.ext; apply Subtype.ext; exact hu
@@ -431,7 +435,7 @@ lemma sylow_index_centralizer_primes_dvd {S : Type*} [Group S] [Finite S] [IsSim
     rw [𝒱 e]
     let _ : Fintype Fix_P := 𝒞 Fix_P
     rw [𝒝]
-    have hsum := 𝒤 (Equiv.sumCompl (fun v : Fix_P => v.1.1 = 1))
+    have hsum := 𝒤 (sumCompl (fun v : Fix_P => v.1.1 = 1))
     rw [𝒪, ← 𝒝, ← 𝒝,
       ← 𝒝] at hsum
     have hone : 𝒜 {v : Fix_P // v.1.1 = 1} = 1 :=
@@ -449,14 +453,14 @@ lemma sylow_index_centralizer_primes_dvd {S : Type*} [Group S] [Finite S] [IsSim
   have hFix_ne_pk : 𝒜 Fix_P ≠ p ^ k := by
     intro hpk
     have hFix_top : Fix_P = ⊤ :=
-      subgroup_eq_of_le_of_card_eq le_top (by rw [Subgroup.card_top, show 𝒜 P.toSubgroup = p ^ k from hP_card]; exact hpk)
+      subgroup_eq_of_le_of_card_eq le_top (by rw [card_top, show 𝒜 P.toSubgroup = p ^ k from hP_card]; exact hpk)
     have hσ1 : σ.1 = 1 := by
       rw [← hg_σ]; ext u
       have hu : u.1 ∈ Fix_P := by rw [hFix_top]; trivial
       exact hu
     rw [hσ1, orderOf_one] at hord_σ1
     exact absurd hord_σ1 hq_prime.ne_one.symm
-  obtain ⟨j, hj_le, hFix_pj⟩ := (𝓁 hp).mp hFix_dvd
+  obtain ⟨j, hj_le, hFix_pj⟩ := (𝓁 hp).1 hFix_dvd
   have hj_lt : j < k := lt_of_le_of_ne hj_le (fun hjk => hFix_ne_pk (hjk ▸ hFix_pj))
   rcases hk12 with rfl | rfl
   · have hj0 : j = 0 := by omega
@@ -473,7 +477,7 @@ lemma sylow_index_centralizer_primes_dvd {S : Type*} [Group S] [Finite S] [IsSim
       have hle_sub : p - 1 ≤ p ^ 2 - 1 :=
         Nat.sub_le_sub_right (Nat.le_self_pow (by decide) p) 1
       have hdvd_diff : q ∣ (p ^ 2 - 1) - (p - 1) :=
-        (Nat.modEq_iff_dvd' hle_sub).mp hmod_fix.symm
+        (Nat.modEq_iff_dvd' hle_sub).1 hmod_fix.symm
       have hdiff_eq : (p ^ 2 - 1) - (p - 1) = p * (p - 1) := by
         rcases p with _ | p'
         · exact absurd hp 𝓍
@@ -482,7 +486,7 @@ lemma sylow_index_centralizer_primes_dvd {S : Type*} [Group S] [Finite S] [IsSim
           have hsub : p' * p' + 2 * p' - p' = p' * p' + p' := by omega
           rw [hsub]; ring
       rw [hdiff_eq] at hdvd_diff
-      rcases hq_prime.dvd_mul.mp hdvd_diff with hqp | hqp1
+      rcases hq_prime.dvd_mul.1 hdvd_diff with hqp | hqp1
       · exact absurd ((hp.eq_one_or_self_of_dvd q hqp).resolve_left hq_prime.ne_one) hq_ne_p
       · have hmul_sq : p ^ 2 - 1 = (p - 1) * (p + 1) := by
           rcases p with _ | p'
@@ -533,9 +537,9 @@ lemma not_card_eq_prime_or_sq_mul_coprime_aut {S : Type*} [Group S] [Finite S] [
   have hmod : d % p = 1 :=
     Eq.trans (card_sylow_modEq_one p S) (𝒺 hp.one_lt)
   have hle : d ≤ m := 𝒣 hm0 hdvd
-  let N := Subgroup.normalizer (P : Set S)
+  let N := normalizer (P : Set S)
   have hN_idx : N.index = d := (Sylow.card_eq_index_normalizer P).symm
-  have hN_ne_top : N ≠ ⊤ := by intro ht; rw [ht, Subgroup.index_top] at hN_idx; omega
+  have hN_ne_top : N ≠ ⊤ := by intro ht; rw [ht, index_top] at hN_idx; omega
   have hdvd_fact := two_mul_card_dvd_index_factorial hnc N hN_ne_top
   rw [hcard, hN_idx] at hdvd_fact
   exact sylow_not_coprime_aut hnc p k m hp hk12 hm0 hpm hcard
@@ -573,9 +577,9 @@ lemma not_card_eq_pow_mul_frobenius_strict {S : Type*} [Group S] [Finite S] [IsS
   have hmod : d % p = 1 :=
     Eq.trans (card_sylow_modEq_one p S) (𝒺 hp.one_lt)
   have hle : d ≤ m := 𝒣 hm0 hdvd
-  let N₀ := Subgroup.normalizer (P₀ : Set S)
+  let N₀ := normalizer (P₀ : Set S)
   have hN0_idx : N₀.index = d := (Sylow.card_eq_index_normalizer P₀).symm
-  have hN0_ne_top : N₀ ≠ ⊤ := by intro ht; rw [ht, Subgroup.index_top] at hN0_idx; omega
+  have hN0_ne_top : N₀ ≠ ⊤ := by intro ht; rw [ht, index_top] at hN0_idx; omega
   have hdvd_fact := two_mul_card_dvd_index_factorial hnc N₀ hN0_ne_top
   rw [hcard, hN0_idx] at hdvd_fact
   have hk2_cop : k = 2 → Nat.gcd (p ^ 2 - 1) (m / d) ≠ 1 := by
@@ -586,7 +590,7 @@ lemma not_card_eq_pow_mul_frobenius_strict {S : Type*} [Group S] [Finite S] [IsS
   -- Conjugation action of `P₀.toSubgroup` on `Compl := {Q : Sylow p S // Q ≠ P₀}` (`d - 1` elements)
   let Compl := {Q : Sylow p S // Q ≠ P₀}
   have hcard_Compl : 𝒠 Compl = d - 1 := by
-    have hsum := 𝒤 (Equiv.sumCompl (fun Q : Sylow p S => Q = P₀))
+    have hsum := 𝒤 (sumCompl (fun Q : Sylow p S => Q = P₀))
     rw [𝒪, ← 𝒝, ← 𝒝,
       ← 𝒝] at hsum
     have hone : 𝒜 {Q : Sylow p S // Q = P₀} = 1 :=
@@ -597,7 +601,7 @@ lemma not_card_eq_pow_mul_frobenius_strict {S : Type*} [Group S] [Finite S] [IsS
   let actP0 : MulAction P₀.toSubgroup Compl :=
     { smul := fun g q => ⟨g.1 • q.1, fun heq => q.2 (by
         have h1 : g.1⁻¹ • (g.1 • q.1) = g.1⁻¹ • P₀ := congrArg (g.1⁻¹ • ·) heq
-        rw [inv_smul_smul, Sylow.smul_eq_iff_mem_normalizer.mpr (P₀.le_normalizer (P₀.toSubgroup.inv_mem g.2))] at h1
+        rw [inv_smul_smul, Sylow.smul_eq_iff_mem_normalizer.2 (P₀.le_normalizer (P₀.toSubgroup.inv_mem g.2))] at h1
         exact h1)⟩
       one_smul := fun q => Subtype.ext (one_smul S q.1)
       mul_smul := fun a b q => Subtype.ext (mul_smul a.1 b.1 q.1) }
@@ -616,7 +620,7 @@ lemma not_card_eq_pow_mul_frobenius_strict {S : Type*} [Group S] [Finite S] [IsS
       have hset : {x : Compl | Quotient.mk (MulAction.orbitRel P₀.toSubgroup Compl) x = Quotient.mk _ q} =
           MulAction.orbit P₀.toSubgroup q := by
         ext x; exact Quotient.eq
-      have heq_card : 𝒠 {x : Compl // Quotient.mk _ x = Quotient.mk _ q} = 𝒠 (MulAction.orbit P₀.toSubgroup q) := 𝒤 (Equiv.subtypeEquivRight fun x => Set.ext_iff.mp hset x)
+      have heq_card : 𝒠 {x : Compl // Quotient.mk _ x = Quotient.mk _ q} = 𝒠 (MulAction.orbit P₀.toSubgroup q) := 𝒤 (Equiv.subtypeEquivRight fun x => Set.ext_iff.1 hset x)
       rw [heq_card]
       exact hall_p2 q
     have hp2_sum : p ^ 2 ∣ 𝒠 Compl := by
@@ -626,7 +630,7 @@ lemma not_card_eq_pow_mul_frobenius_strict {S : Type*} [Group S] [Finite S] [IsS
   let Q : Sylow p S := q₀.1
   have hQ_ne : Q ≠ P₀ := q₀.2
   -- Show `P₀.toSubgroup ⊓ Subgroup.normalizer (Q : Set S) = P₀.toSubgroup ⊓ Q.toSubgroup`
-  let N_Q := Subgroup.normalizer (Q : Set S)
+  let N_Q := normalizer (Q : Set S)
   have hstab_eq_inf : (P₀.toSubgroup ⊓ N_Q : Subgroup S) = P₀.toSubgroup ⊓ Q.toSubgroup := by
     apply le_antisymm
     · intro x hx
@@ -639,7 +643,7 @@ lemma not_card_eq_pow_mul_frobenius_strict {S : Type*} [Group S] [Finite S] [IsS
       have hR0_dvd_pk : 𝒜 R₀.toSubgroup ∣ p ^ k := by
         obtain ⟨P_ext, hle_ext⟩ := (R₀.isPGroup'.map N_Q.subtype).exists_le_sylow
         have hcm : 𝒜 (R₀.toSubgroup.map N_Q.subtype) = 𝒜 R₀.toSubgroup :=
-          Subgroup.card_map_of_injective N_Q.subtype_injective
+          card_map_of_injective N_Q.subtype_injective
         rw [← hcm]; exact (hP_card P_ext) ▸ card_dvd_of_le hle_ext
       have hR0_card : 𝒜 R₀.toSubgroup = p ^ k :=
         Nat.dvd_antisymm hR0_dvd_pk (hQNQ_card ▸ card_dvd_of_le hQ_le_R0)
@@ -667,20 +671,20 @@ lemma not_card_eq_pow_mul_frobenius_strict {S : Type*} [Group S] [Finite S] [IsS
     change g.1 • Q = Q ↔ _
     rw [Sylow.smul_eq_iff_mem_normalizer]
     have hmem : (g.1 ∈ P₀.toSubgroup ∧ g.1 ∈ N_Q) ↔ (g.1 ∈ P₀.toSubgroup ∧ g.1 ∈ Q.toSubgroup) :=
-      SetLike.ext_iff.mp hstab_eq_inf g.1
-    exact ⟨fun hg => (hmem.mp ⟨g.2, hg⟩), fun hg => (hmem.mpr hg).2⟩
+      SetLike.ext_iff.1 hstab_eq_inf g.1
+    exact ⟨fun hg => (hmem.1 ⟨g.2, hg⟩), fun hg => (hmem.2 hg).2⟩
   have horb_card : 𝒠 (MulAction.orbit P₀.toSubgroup q₀) = Stab.index := by
-    rw [← 𝒝, Subgroup.index_eq_card]
+    rw [← 𝒝, index_eq_card]
     exact 𝒱 (MulAction.orbitEquivQuotientStabilizer P₀.toSubgroup q₀)
   have hStab_idx_dvd : Stab.index ∣ p ^ k := by
     have hm_s := Stab.index_mul_card
     rw [show 𝒜 P₀.toSubgroup = p ^ k from hP_card P₀] at hm_s
     exact ⟨𝒜 Stab, hm_s.symm⟩
-  obtain ⟨j, hj_le, hStab_pj⟩ := (𝓁 hp).mp hStab_idx_dvd
+  obtain ⟨j, hj_le, hStab_pj⟩ := (𝓁 hp).1 hStab_idx_dvd
   have hj_ne0 : j ≠ 0 := by
     intro hj0
     rw [hj0, pow_zero] at hStab_pj
-    have hStab_top : Stab = ⊤ := Subgroup.index_eq_one.mp hStab_pj
+    have hStab_top : Stab = ⊤ := index_eq_one.1 hStab_pj
     have hP0_le_Q : P₀.toSubgroup ≤ Q.toSubgroup := fun x hx => by
       have hm_top : (⟨x, hx⟩ : P₀.toSubgroup) ∈ Stab := by rw [hStab_top]; trivial
       rw [hStab_eq] at hm_top
@@ -702,7 +706,7 @@ lemma not_card_eq_pow_mul_frobenius_strict {S : Type*} [Group S] [Finite S] [IsS
       conv_lhs => rw [← 𝓌 (by omega : 1 ≤ k), pow_succ']
     rw [hpk_split] at hm_s
     exact 𝒥 hp.pos hm_s
-  have hnorm_of_max_p : ∀ R : Sylow p S, D ≤ R.toSubgroup → R.toSubgroup ≤ Subgroup.normalizer (D : Set S) := by
+  have hnorm_of_max_p : ∀ R : Sylow p S, D ≤ R.toSubgroup → R.toSubgroup ≤ normalizer (D : Set S) := by
     intro R hDR
     have : Group.IsNilpotent R.toSubgroup := R.isPGroup'.isNilpotent
     have hnc_R := Group.normalizerCondition_of_isNilpotent (G := R.toSubgroup)
@@ -711,12 +715,12 @@ lemma not_card_eq_pow_mul_frobenius_strict {S : Type*} [Group S] [Finite S] [IsS
     have hDR_card : 𝒜 D_R = p ^ (k - 1) := (card_subgroupOf_eq hDR).trans hD_card
     have hDR_ne_top : D_R ≠ ⊤ := by
       intro ht
-      rw [ht, Subgroup.card_top, show 𝒜 R.toSubgroup = p ^ k from hP_card R] at hDR_card
+      rw [ht, card_top, show 𝒜 R.toSubgroup = p ^ k from hP_card R] at hDR_card
       have hlt_pow : p ^ (k - 1) < p ^ k := 𝒵 hp.one_lt (by omega)
       omega
-    have hlt_norm : D_R < Subgroup.normalizer (D_R : Set R.toSubgroup) :=
+    have hlt_norm : D_R < normalizer (D_R : Set R.toSubgroup) :=
       lt_of_le_of_ne D_R.le_normalizer (fun heq => hDR_ne_top (hnc_R D_R heq.symm))
-    let N_DR := Subgroup.normalizer (D_R : Set R.toSubgroup)
+    let N_DR := normalizer (D_R : Set R.toSubgroup)
     have hNDR_dvd : 𝒜 N_DR ∣ p ^ k := by
       have hd := N_DR.card_subgroup_dvd_card
       rwa [show 𝒜 R.toSubgroup = p ^ k from hP_card R] at hd
@@ -726,7 +730,7 @@ lemma not_card_eq_pow_mul_frobenius_strict {S : Type*} [Group S] [Finite S] [IsS
       have heq_c : 𝒜 D_R = 𝒜 N_DR :=
         le_antisymm (hDR_card ▸ 𝒣 𝒨 hDR_dvd_NDR) (by omega)
       exact hlt_norm.ne (subgroup_eq_of_le_of_card_eq D_R.le_normalizer heq_c)
-    obtain ⟨t, ht_le, hNDR_pt⟩ := (𝓁 hp).mp hNDR_dvd
+    obtain ⟨t, ht_le, hNDR_pt⟩ := (𝓁 hp).1 hNDR_dvd
     have ht_eq_k : t = k := by
       by_contra hne_k
       have ht_le1 : t ≤ k - 1 := by omega
@@ -734,18 +738,18 @@ lemma not_card_eq_pow_mul_frobenius_strict {S : Type*} [Group S] [Finite S] [IsS
       omega
     rw [ht_eq_k] at hNDR_pt
     have hNDR_top : N_DR = ⊤ :=
-      subgroup_eq_of_le_of_card_eq le_top (by rw [Subgroup.card_top, show 𝒜 R.toSubgroup = p ^ k from hP_card R]; exact hNDR_pt)
+      subgroup_eq_of_le_of_card_eq le_top (by rw [card_top, show 𝒜 R.toSubgroup = p ^ k from hP_card R]; exact hNDR_pt)
     intro r hr
     have hr_norm : (⟨r, hr⟩ : R.toSubgroup) ∈ N_DR := by rw [hNDR_top]; trivial
-    refine Subgroup.mem_normalizer_iff.mpr fun s => ⟨fun hs => ?_, fun hs => ?_⟩
-    · exact (Subgroup.mem_normalizer_iff.mp hr_norm ⟨s, hDR hs⟩).mp hs
+    refine mem_normalizer_iff.2 fun s => ⟨fun hs => ?_, fun hs => ?_⟩
+    · exact (mem_normalizer_iff.1 hr_norm ⟨s, hDR hs⟩).1 hs
     · have hrs : r * s * r⁻¹ ∈ R.toSubgroup := hDR hs
       have hs_R : s ∈ R.toSubgroup := by
         have h1 := R.toSubgroup.mul_mem (R.toSubgroup.mul_mem (R.toSubgroup.inv_mem hr) hrs) hr
         have heq : r⁻¹ * (r * s * r⁻¹) * r = s := by group
         rwa [heq] at h1
-      exact (Subgroup.mem_normalizer_iff.mp hr_norm ⟨s, hs_R⟩).mpr hs
-  let N := Subgroup.normalizer (D : Set S)
+      exact (mem_normalizer_iff.1 hr_norm ⟨s, hs_R⟩).2 hs
+  let N := normalizer (D : Set S)
   have hP0_le_N : P₀.toSubgroup ≤ N := hnorm_of_max_p P₀ inf_le_left
   have hQ_le_N : Q.toSubgroup ≤ N := hnorm_of_max_p Q inf_le_right
   have hD_gt1 : 1 < 𝒜 D := by
@@ -754,10 +758,10 @@ lemma not_card_eq_pow_mul_frobenius_strict {S : Type*} [Group S] [Finite S] [IsS
       _ < p ^ (k - 1) := 𝒵 hp.one_lt (by omega)
   have hN_ne_top : N ≠ ⊤ := by
     intro htop
-    have hD_norm : D.Normal := Subgroup.normalizer_eq_top_iff.mp htop
+    have hD_norm : D.Normal := Subgroup.normalizer_eq_top_iff.1 htop
     rcases IsSimpleGroup.eq_bot_or_eq_top_of_normal D hD_norm with hbot | hDtop
-    · rw [hbot, Subgroup.card_bot] at hD_gt1; omega
-    · rw [hDtop, Subgroup.card_top, hcard] at hD_card
+    · rw [hbot, card_bot] at hD_gt1; omega
+    · rw [hDtop, card_top, hcard] at hD_card
       have hlt_pk : p ^ (k - 1) < p ^ k * m := by
         calc p ^ (k - 1) < p ^ k := 𝒵 hp.one_lt (by omega)
           _ ≤ p ^ k * m := Nat.le_mul_of_pos_right _ hm0
@@ -788,7 +792,7 @@ lemma not_card_eq_pow_mul_frobenius_strict {S : Type*} [Group S] [Finite S] [IsS
     have hle_m : c ≤ m := 𝒣 hm0 hc_dvd_m
     refine lt_of_le_of_ne hle_m fun hcm => hN_ne_top ?_
     rw [hcm] at hN_card_c
-    exact subgroup_eq_of_le_of_card_eq le_top (by rw [Subgroup.card_top, hcard]; exact hN_card_c)
+    exact subgroup_eq_of_le_of_card_eq le_top (by rw [card_top, hcard]; exact hN_card_c)
   have hdvd_mc_fact : 2 * (p ^ k * m) ∣ (m / c).factorial := by
     have hf := two_mul_card_dvd_index_factorial hnc N hN_ne_top
     rwa [hcard, hN_idx_eq] at hf
@@ -838,10 +842,10 @@ lemma not_card_eq_pow_mul_frobenius_strict {S : Type*} [Group S] [Finite S] [IsS
   let _ : Fintype (Sylow p N) := 𝒞 (Sylow p N)
   have hfact_S_p : (𝒜 S).factorization p = k := by
     rw [hcard, 𝓊 (pow_pos hp.pos k).ne' hm0.ne',
-      Finsupp.coe_add, Pi.add_apply, hp.factorization_pow, Finsupp.single_eq_same, 𝓀 hpm, add_zero]
+      coe_add, Pi.add_apply, hp.factorization_pow, single_eq_same, 𝓀 hpm, add_zero]
   let embedSylow : Sylow p N → Sylow p S := fun R =>
     Sylow.ofCard (R.toSubgroup.map N.subtype) (by
-      rw [Subgroup.card_map_of_injective Subtype.val_injective,
+      rw [card_map_of_injective val_injective,
         sylow_card_of_eq_pow_mul p k c hp hc_pos hnot_p_c hN_card_c R, hfact_S_p])
   have hembed_inj : 𝒡 embedSylow := by
     intro R₁ R₂ h12
@@ -856,12 +860,12 @@ lemma not_card_eq_pow_mul_frobenius_strict {S : Type*} [Group S] [Finite S] [IsS
       have hm : (x : S) ∈ (R₁.toSubgroup.map N.subtype : Set S) := ⟨x, hx, rfl⟩
       rw [hset] at hm
       obtain ⟨y, hy, hyx⟩ := hm
-      exact (Subtype.val_injective hyx) ▸ hy
+      exact (val_injective hyx) ▸ hy
     · intro hx
       have hm : (x : S) ∈ (R₂.toSubgroup.map N.subtype : Set S) := ⟨x, hx, rfl⟩
       rw [← hset] at hm
       obtain ⟨y, hy, hyx⟩ := hm
-      exact (Subtype.val_injective hyx) ▸ hy
+      exact (val_injective hyx) ▸ hy
   have hr_le_d : r ≤ d := by
     dsimp [r, d]
     rw [𝒝, 𝒝]
@@ -869,7 +873,7 @@ lemma not_card_eq_pow_mul_frobenius_strict {S : Type*} [Group S] [Finite S] [IsS
   have hr_lt_d : r < d := by
     refine lt_of_le_of_ne hr_le_d fun hrd => hN_ne_top ?_
     have hbij : 𝒽 embedSylow :=
-      (𝒢 embedSylow).mpr
+      (𝒢 embedSylow).2
         ⟨hembed_inj, by rw [← 𝒝, ← 𝒝]; exact hrd⟩
     let S_conj : Set S := {y : S | ∃ (g : S) (x : S), x ∈ P₀ ∧ g * x * g⁻¹ = y}
     let H_conj : Subgroup S := Subgroup.closure S_conj
@@ -892,7 +896,7 @@ lemma not_card_eq_pow_mul_frobenius_strict {S : Type*} [Group S] [Finite S] [IsS
       intro hb
       have hc1 : 𝒜 P₀.toSubgroup ≤ 1 := by
         have hd_card := Subgroup.card_dvd_of_le hP0_le_H
-        rw [hb, Subgroup.card_bot] at hd_card
+        rw [hb, card_bot] at hd_card
         exact 𝒣 (by decide) hd_card
       rw [show 𝒜 P₀.toSubgroup = p ^ k from hP_card P₀] at hc1
       have hgt1 : 1 < p ^ k := calc
@@ -948,7 +952,7 @@ lemma forall_dvd_of_sqrt {m s : ℕ} (hm0 : 0 < m) (hms : m < (s + 1) ^ 2)
 lemma dvd_fact_implies_fast {n q_max d : ℕ} (hq : q_max.Prime) (hqn : q_max ∣ n)
     (hfact : 2 * n ∣ d.factorial) :
     q_max ≤ d ∧ (d ≤ 25 → 2 * n ∣ d.factorial) :=
-  ⟨hq.dvd_factorial.mp (dvd_trans hqn (dvd_trans (dvd_mul_left n 2) hfact)), fun _ => hfact⟩
+  ⟨hq.dvd_factorial.1 (dvd_trans hqn (dvd_trans (dvd_mul_left n 2) hfact)), fun _ => hfact⟩
 
 def b_is_valid_sylow (n p q_max d : ℕ) : Bool :=
   Nat.ble 2 d && (d % p == 1) && Nat.ble q_max d &&
@@ -992,10 +996,10 @@ def b_kill_no_sylow (p k m s q_max : ℕ) : Bool :=
 
 lemma kill_no_sylow {S : Type*} [Group S] [Finite S] [IsSimpleGroup S]
     (hnc : ¬ IsMulCommutative S) (p k m s q_max : ℕ)
-    (hp : p.Prime) (hk : 1 ≤ k) (hm0 : 0 < m) (hpm : ¬ p ∣ m)
-    (hms : m < (s + 1) ^ 2) (hq : q_max.Prime) (hq_dvd : q_max ∣ p ^ k * m)
-    (hdec : b_kill_no_sylow p k m s q_max = true)
-    (hcard : 𝒜 S = p ^ k * m) : False := by
+    (hp : p.Prime := by decide) (hk : 1 ≤ k := by decide) (hm0 : 0 < m := by decide) (hpm : ¬ p ∣ m := by decide)
+    (hms : m < (s + 1) ^ 2 := by decide) (hq : q_max.Prime := by decide) (hq_dvd : q_max ∣ p ^ k * m := by decide)
+    (hdec : b_kill_no_sylow p k m s q_max = true := by decide)
+    (hcard : 𝒜 S = p ^ k * m := by omega) : False := by
   refine not_card_eq_pow_mul_no_valid_sylow hnc p k m hp hk hm0 hpm ?_ hcard
   intro d hd1 hd_dvd hd_mod hd_fact
   obtain ⟨hq_le, h25⟩ := dvd_fact_implies_fast hq hq_dvd hd_fact
@@ -1059,7 +1063,7 @@ lemma kill_frobenius_sq {S : Type*} [Group S] [Finite S] [IsSimpleGroup S]
           (!(Nat.ble (m / c) 25) || ((m / c).factorial % (2 * (p ^ k * m)) == 0))) ||
         b_forall_dvd c s (fun r => !(Nat.ble 2 r && Nat.ble (r + 1) d) || !((r % p) == 1)))) = true := by
     simpa using hd_row
-  obtain ⟨hmod_b, hc_b⟩ := Bool.and_eq_true_iff.mp hd_and
+  obtain ⟨hmod_b, hc_b⟩ := Bool.and_eq_true_iff.1 hd_and
   refine ⟨?_, fun c hc_dvd hc1 hcm hc_fact r hr_dvd hr1 hrd => ?_⟩
   · intro h0
     simp [h0] at hmod_b
@@ -1102,11 +1106,11 @@ lemma sign_mulRightInv_eq_one {S : Type*} [Group S] [Finite S] [IsSimpleGroup S]
   have htop : ψ.ker = ⊤ := by
     rcases IsSimpleGroup.eq_bot_or_eq_top_of_normal ψ.ker inferInstance with hbot | htop
     · exfalso; apply hnc
-      have hinj : 𝒡 ψ := (MonoidHom.ker_eq_bot_iff ψ).mp hbot
+      have hinj : 𝒡 ψ := (MonoidHom.ker_eq_bot_iff ψ).1 hbot
       exact ⟨⟨fun a b => hinj (by rw [map_mul, map_mul, mul_comm])⟩⟩
     · exact htop
-  have hg_ker : g ∈ ψ.ker := htop ▸ Subgroup.mem_top g
-  exact MonoidHom.mem_ker.mp hg_ker
+  have hg_ker : g ∈ ψ.ker := htop ▸ mem_top g
+  exact MonoidHom.mem_ker.1 hg_ker
 
 def cyc4Perm : Equiv.Perm (Fin 4) :=
   (Equiv.swap 0 3 * Equiv.swap 0 2) * Equiv.swap 0 1
@@ -1180,7 +1184,7 @@ lemma not_orderOf_eq_four_of_card_four_mul_odd {S : Type*} [Group S] [Finite S] 
     (x : S) (hx4 : orderOf x = 4) : False := by
   classical
   let _ : Fintype S := 𝒞 S
-  let H := Subgroup.zpowers x
+  let H := zpowers x
   have hH_card : 𝒜 H = 4 := by rw [𝒯, hx4]
   have hH_idx : H.index = m := by
     have hm := H.index_mul_card
@@ -1189,7 +1193,7 @@ lemma not_orderOf_eq_four_of_card_four_mul_odd {S : Type*} [Group S] [Finite S] 
   let Q := S ⧸ H
   let _ : Fintype Q := 𝒞 Q
   have hQ_card : 𝒠 Q = m := by
-    rw [← 𝒝, ← Subgroup.index_eq_card, hH_idx]
+    rw [← 𝒝, ← index_eq_card, hH_idx]
   let eQ : Fin m ≃ Q := (𝓄 hQ_card).symm
   let β : Fin m × Fin 4 → S := fun ik => (eQ ik.1).out * x ^ ik.2.val
   have hβ_inj : 𝒡 β := by
@@ -1203,11 +1207,11 @@ lemma not_orderOf_eq_four_of_card_four_mul_odd {S : Type*} [Group S] [Finite S] 
           _ = ((eQ i₁).out * x ^ k₁.val) * (x ^ k₂.val)⁻¹ := by rw [heq]
           _ = (eQ i₁).out * (x ^ k₁.val * (x ^ k₂.val)⁻¹) := by group
       rw [h1]
-      exact H.mul_mem (H.pow_mem (Subgroup.mem_zpowers x) k₁.val)
-        (H.inv_mem (H.pow_mem (Subgroup.mem_zpowers x) k₂.val))
+      exact H.mul_mem (H.pow_mem (mem_zpowers x) k₁.val)
+        (H.inv_mem (H.pow_mem (mem_zpowers x) k₂.val))
     have hq_eq : eQ i₁ = eQ i₂ := by
       rw [← QuotientGroup.out_eq' (eQ i₁), ← QuotientGroup.out_eq' (eQ i₂)]
-      exact QuotientGroup.eq.mpr hmem_H
+      exact QuotientGroup.eq.2 hmem_H
     have hi_eq : i₁ = i₂ := eQ.injective hq_eq
     subst hi_eq
     have hpow_eq : x ^ k₁.val = x ^ k₂.val := mul_left_cancel heq
@@ -1228,7 +1232,7 @@ lemma not_orderOf_eq_four_of_card_four_mul_odd {S : Type*} [Group S] [Finite S] 
         exact Fin.ext (by have := 𝒧 hdvd (by omega); omega)
     exact Prod.ext rfl hk_eq
   have hβ_bij : 𝒽 β :=
-    (𝒢 β).mpr ⟨hβ_inj, by
+    (𝒢 β).2 ⟨hβ_inj, by
       rw [𝓘, 𝒬, 𝒬, ← 𝒝, hcard, mul_comm]⟩
   let eβ : Fin m × Fin 4 ≃ S := Equiv.ofBijective β hβ_bij
   let τ : Equiv.Perm (Fin m × Fin 4) := ((𝓅 m).map (fun i => liftIPerm i cyc4Perm)).prod
@@ -1266,12 +1270,12 @@ lemma sylow_two_exp_two_of_card_four_mul_odd {S : Type*} [Group S] [Finite S] [I
   have : Fact (𝒴 2) := ⟨by decide⟩
   intro P x
   have hm0 : 0 < m := by obtain ⟨k, rfl⟩ := hodd; omega
-  have hnot2 : ¬ 2 ∣ m := fun hd => (𝒶.mpr hodd) (even_iff_two_dvd.mpr hd)
+  have hnot2 : ¬ 2 ∣ m := fun hd => (𝒶.mpr hodd) (even_iff_two_dvd.2 hd)
   have hP_card : 𝒜 P = 4 :=
     sylow_card_of_eq_pow_mul 2 2 m (by decide) hm0 hnot2 hcard P
   have hdvd4 : orderOf x.1 ∣ 4 := by
     have hd : orderOf x ∣ 𝒜 P := orderOf_dvd_natCard x
-    rw [hP_card, ← Subgroup.orderOf_coe x] at hd
+    rw [hP_card, ← orderOf_coe x] at hd
     exact hd
   have hne4 : orderOf x.1 ≠ 4 :=
     not_orderOf_eq_four_of_card_four_mul_odd hnc hodd hcard x.1
@@ -1282,7 +1286,7 @@ lemma sylow_two_exp_two_of_card_four_mul_odd {S : Type*} [Group S] [Finite S] [I
   apply Subtype.ext
   change x.1 ^ 2 = 1
   rcases h12 with h1 | h2
-  · rw [orderOf_eq_one_iff.mp h1, one_pow]
+  · rw [orderOf_eq_one_iff.1 h1, one_pow]
   · calc x.1 ^ 2 = x.1 ^ orderOf x.1 := by rw [h2]
       _ = 1 := pow_orderOf_eq_one x.1
 
@@ -1293,18 +1297,18 @@ lemma all_involutions_conj_of_card_four_mul_odd {S : Type*} [Group S] [Finite S]
   classical
   have : Fact (𝒴 2) := ⟨by decide⟩
   have hm0 : 0 < m := by obtain ⟨k, rfl⟩ := hodd; omega
-  have hnot2 : ¬ 2 ∣ m := fun hd => (𝒶.mpr hodd) (even_iff_two_dvd.mpr hd)
+  have hnot2 : ¬ 2 ∣ m := fun hd => (𝒶.mpr hodd) (even_iff_two_dvd.2 hd)
   have hexp2 := sylow_two_exp_two_of_card_four_mul_odd hnc hodd hcard
-  have hu_pg : IsPGroup 2 (Subgroup.zpowers u) :=
+  have hu_pg : IsPGroup 2 (zpowers u) :=
     IsPGroup.of_card (n := 1) (by rw [pow_one, 𝒯, hu])
-  have hv_pg : IsPGroup 2 (Subgroup.zpowers v) :=
+  have hv_pg : IsPGroup 2 (zpowers v) :=
     IsPGroup.of_card (n := 1) (by rw [pow_one, 𝒯, hv])
   obtain ⟨Pu, hu_Pu⟩ := hu_pg.exists_le_sylow
   obtain ⟨Pv, hv_Pv⟩ := hv_pg.exists_le_sylow
   obtain ⟨g₀, rfl⟩ := MulAction.exists_smul_eq S Pu Pv
   set Q : Sylow 2 S := g₀ • Pu
-  have hu'_mem : g₀ * u * g₀⁻¹ ∈ Q.toSubgroup := ⟨u, hu_Pu (Subgroup.mem_zpowers u), MulAut.conj_apply g₀ u⟩
-  have hv_mem : v ∈ Q.toSubgroup := hv_Pv (Subgroup.mem_zpowers v)
+  have hu'_mem : g₀ * u * g₀⁻¹ ∈ Q.toSubgroup := ⟨u, hu_Pu (mem_zpowers u), MulAut.conj_apply g₀ u⟩
+  have hv_mem : v ∈ Q.toSubgroup := hv_Pv (mem_zpowers v)
   have hu'_ne1 : g₀ * u * g₀⁻¹ ≠ 1 := by
     intro h1
     have hu1 : u = 1 := by
@@ -1314,30 +1318,30 @@ lemma all_involutions_conj_of_card_four_mul_odd {S : Type*} [Group S] [Finite S]
   have hv_ne1 : v ≠ 1 := fun h1 => by rw [h1, orderOf_one] at hv; omega
   have hQ_card : 𝒜 Q = 4 := sylow_card_of_eq_pow_mul 2 2 m (by decide) hm0 hnot2 hcard Q
   have hQ_comm : IsMulCommutative Q.toSubgroup := ⟨⟨fun a b => by
-    have ha : a.1 * a.1 = 1 := by simpa [sq] using congrArg Subtype.val (hexp2 Q a)
-    have hb : b.1 * b.1 = 1 := by simpa [sq] using congrArg Subtype.val (hexp2 Q b)
-    have hab : (a.1 * b.1) * (a.1 * b.1) = 1 := by simpa [sq] using congrArg Subtype.val (hexp2 Q (a * b))
+    have ha : a.1 * a.1 = 1 := by simpa [sq] using congrArg val (hexp2 Q a)
+    have hb : b.1 * b.1 = 1 := by simpa [sq] using congrArg val (hexp2 Q b)
+    have hab : (a.1 * b.1) * (a.1 * b.1) = 1 := by simpa [sq] using congrArg val (hexp2 Q (a * b))
     have hainv : a.1⁻¹ = a.1 := inv_eq_of_mul_eq_one_right ha
     have hbinv : b.1⁻¹ = b.1 := inv_eq_of_mul_eq_one_right hb
     have habinv : (a.1 * b.1)⁻¹ = a.1 * b.1 := inv_eq_of_mul_eq_one_right hab
     apply Subtype.ext
     change a.1 * b.1 = b.1 * a.1
     rw [← habinv, mul_inv_rev, hainv, hbinv]⟩⟩
-  let NQ := Subgroup.normalizer (Q : Set S)
-  let CQ := (Subgroup.centralizer (Q : Set S)).subgroupOf NQ
-  have hnot_le : ¬ (NQ ≤ Subgroup.centralizer (Q : Set S)) :=
+  let NQ := normalizer (Q : Set S)
+  let CQ := (centralizer (Q : Set S)).subgroupOf NQ
+  have hnot_le : ¬ (NQ ≤ centralizer (Q : Set S)) :=
     fun hle => false_of_normalizer_le_centralizer hnc (by decide) Q (by rw [hQ_card]; decide) hle
   have hCQ_ne_top : CQ ≠ ⊤ := by
     intro htop
     apply hnot_le
     intro n hn
-    have hmem : (⟨n, hn⟩ : NQ) ∈ CQ := htop ▸ Subgroup.mem_top _
+    have hmem : (⟨n, hn⟩ : NQ) ∈ CQ := htop ▸ mem_top _
     exact hmem
   let IQ := {x : Q.toSubgroup // x.1 ≠ 1}
   let _ : Fintype Q.toSubgroup := 𝒞 _
   let _ : Fintype IQ := 𝒞 _
   have hcard_IQ : 𝒠 IQ = 3 := by
-    have hsum := 𝒤 (Equiv.sumCompl (fun x : Q.toSubgroup => x.1 = 1))
+    have hsum := 𝒤 (sumCompl (fun x : Q.toSubgroup => x.1 = 1))
     have : Unique {x : Q.toSubgroup // x.1 = 1} :=
       ⟨⟨⟨⟨1, Q.toSubgroup.one_mem⟩, rfl⟩⟩, fun ⟨a, ha⟩ => Subtype.ext (Subtype.ext ha)⟩
     rw [𝒪, 𝒼, ← 𝒝 (α := Q.toSubgroup),
@@ -1346,13 +1350,13 @@ lemma all_involutions_conj_of_card_four_mul_odd {S : Type*} [Group S] [Finite S]
     omega
   let actNQ : NQ →* Equiv.Perm IQ :=
     { toFun := fun n =>
-        { toFun := fun x => ⟨⟨n.1 * x.1.1 * n.1⁻¹, (Subgroup.mem_normalizer_iff.mp n.2 _).mp x.1.2⟩,
+        { toFun := fun x => ⟨⟨n.1 * x.1.1 * n.1⁻¹, (mem_normalizer_iff.1 n.2 _).1 x.1.2⟩,
             fun h1 => x.2 (by
               have h1' : n.1 * x.1.1 * n.1⁻¹ = 1 := h1
               calc x.1.1 = n.1⁻¹ * (n.1 * x.1.1 * n.1⁻¹) * n.1 := by group
                 _ = 1 := by rw [h1']; group)⟩
           invFun := fun x => ⟨⟨n.1⁻¹ * x.1.1 * n.1, by
-              have hm := (Subgroup.mem_normalizer_iff.mp (NQ.inv_mem n.2) x.1.1).mp x.1.2
+              have hm := (mem_normalizer_iff.1 (NQ.inv_mem n.2) x.1.1).1 x.1.2
               simpa [inv_inv] using hm⟩,
             fun h1 => x.2 (by
               have h1' : n.1⁻¹ * x.1.1 * n.1 = 1 := h1
@@ -1365,28 +1369,28 @@ lemma all_involutions_conj_of_card_four_mul_odd {S : Type*} [Group S] [Finite S]
   have hker_CQ : actNQ.ker = CQ := by
     ext n; constructor
     · intro hn
-      refine Subgroup.mem_centralizer_iff.mpr fun z hz => ?_
+      refine mem_centralizer_iff.2 fun z hz => ?_
       by_cases hz1 : z = 1
       · subst hz1; group
-      · have hfix := Equiv.congr_fun (MonoidHom.mem_ker.mp hn) ⟨⟨z, hz⟩, hz1⟩
+      · have hfix := Equiv.congr_fun (MonoidHom.mem_ker.1 hn) ⟨⟨z, hz⟩, hz1⟩
         have heq : n.1 * z * n.1⁻¹ = z := congrArg (fun w : IQ => w.1.1) hfix
         calc z * n.1 = (n.1 * z * n.1⁻¹) * n.1 := by rw [heq]
           _ = n.1 * z := by group
     · intro hn
-      apply MonoidHom.mem_ker.mpr
+      apply MonoidHom.mem_ker.2
       ext x
       dsimp [actNQ]
-      have hc : x.1.1 * n.1 = n.1 * x.1.1 := Subgroup.mem_centralizer_iff.mp hn x.1.1 x.1.2
+      have hc : x.1.1 * n.1 = n.1 * x.1.1 := mem_centralizer_iff.1 hn x.1.1 x.1.2
       calc n.1 * x.1.1 * n.1⁻¹ = (x.1.1 * n.1) * n.1⁻¹ := by rw [hc]
         _ = x.1.1 := by group
   have hCQ_idx_dvd6 : CQ.index ∣ 6 := by
-    rw [← hker_CQ, Subgroup.index_ker]
+    rw [← hker_CQ, index_ker]
     have hd : 𝒜 actNQ.range ∣ 𝒜 (Equiv.Perm IQ) := actNQ.range.card_subgroup_dvd_card
     rwa [𝒝 (α := Equiv.Perm IQ), 𝒸, hcard_IQ] at hd
   have hQNQ_le_CQ : Q.toSubgroup.subgroupOf NQ ≤ CQ := by
     intro q hq
-    refine Subgroup.mem_centralizer_iff.mpr fun z hz => ?_
-    exact congrArg Subtype.val (hQ_comm.is_comm.comm ⟨z, hz⟩ ⟨q.1, hq⟩)
+    refine mem_centralizer_iff.2 fun z hz => ?_
+    exact congrArg val (hQ_comm.is_comm.comm ⟨z, hz⟩ ⟨q.1, hq⟩)
   have hCQ_idx_odd : Odd CQ.index := by
     have hdvd_idx : CQ.index ∣ (Q.toSubgroup.subgroupOf NQ).index :=
       Subgroup.index_dvd_of_le hQNQ_le_CQ
@@ -1398,25 +1402,25 @@ lemma all_involutions_conj_of_card_four_mul_odd {S : Type*} [Group S] [Finite S]
     have hidx_dvd_m : (Q.toSubgroup.subgroupOf NQ).index ∣ m := by
       rw [← hm_NQ] at hNQ_dvd
       rw [mul_comm _ 4] at hNQ_dvd
-      exact (mul_dvd_mul_iff_left (by decide : 4 ≠ 0)).mp hNQ_dvd
+      exact (mul_dvd_mul_iff_left (by decide : 4 ≠ 0)).1 hNQ_dvd
     exact hodd.of_dvd_nat (dvd_trans hdvd_idx hidx_dvd_m)
   have hCQ_idx3 : CQ.index = 3 := by
-    have hne1 : CQ.index ≠ 1 := fun h1 => hCQ_ne_top (Subgroup.index_eq_one.mp h1)
+    have hne1 : CQ.index ≠ 1 := fun h1 => hCQ_ne_top (index_eq_one.1 h1)
     have hle6 : CQ.index ≤ 6 := 𝒣 (by decide) hCQ_idx_dvd6
-    have hod : CQ.index % 2 = 1 := 𝓓.mp hCQ_idx_odd
+    have hod : CQ.index % 2 = 1 := 𝓓.1 hCQ_idx_odd
     set ci := CQ.index; interval_cases ci <;> omega
   obtain ⟨n₀, hn₀_not_CQ⟩ : ∃ n₀ : NQ, n₀ ∉ CQ := by
-    by_contra! hall; exact hCQ_ne_top (eq_top_iff.mpr fun x _ => hall x)
-  have hact_ne1 : actNQ n₀ ≠ 1 := fun h1 => hn₀_not_CQ (hker_CQ ▸ MonoidHom.mem_ker.mpr h1)
+    by_contra! hall; exact hCQ_ne_top (eq_top_iff.2 fun x _ => hall x)
+  have hact_ne1 : actNQ n₀ ≠ 1 := fun h1 => hn₀_not_CQ (hker_CQ ▸ MonoidHom.mem_ker.2 h1)
   have hord_act3 : orderOf (actNQ n₀) = 3 := by
     have hdvd3 : orderOf (actNQ n₀) ∣ 3 := by
       have hd : orderOf (⟨actNQ n₀, ⟨n₀, rfl⟩⟩ : actNQ.range) ∣ 𝒜 actNQ.range :=
         orderOf_dvd_natCard _
       have hrc : 𝒜 actNQ.range = 3 := by
-        rw [← Subgroup.index_ker, hker_CQ, hCQ_idx3]
-      rwa [hrc, ← Subgroup.orderOf_coe] at hd
+        rw [← index_ker, hker_CQ, hCQ_idx3]
+      rwa [hrc, ← orderOf_coe] at hd
     rcases (by decide : 𝒴 3).eq_one_or_self_of_dvd _ hdvd3 with h1 | h3
-    · exact absurd (orderOf_eq_one_iff.mp h1) hact_ne1
+    · exact absurd (orderOf_eq_one_iff.1 h1) hact_ne1
     · exact h3
   let i_u : IQ := ⟨⟨g₀ * u * g₀⁻¹, hu'_mem⟩, hu'_ne1⟩
   let i_v : IQ := ⟨⟨v, hv_mem⟩, hv_ne1⟩
@@ -1425,7 +1429,7 @@ lemma all_involutions_conj_of_card_four_mul_odd {S : Type*} [Group S] [Finite S]
     let Rest := {y : IQ // y ≠ x}
     let _ : Fintype Rest := 𝒞 _
     have hRest_card : 𝒠 Rest = 2 := by
-      have hs := 𝒤 (Equiv.sumCompl (fun y : IQ => y = x))
+      have hs := 𝒤 (sumCompl (fun y : IQ => y = x))
       have : Unique {y : IQ // y = x} := ⟨⟨⟨x, rfl⟩⟩, fun ⟨a, ha⟩ => Subtype.ext ha⟩
       rw [𝒪, 𝒼, hcard_IQ] at hs
       change 1 + 𝒠 Rest = 3 at hs; omega
@@ -1482,7 +1486,7 @@ lemma all_involutions_conj_of_card_four_mul_odd {S : Type*} [Group S] [Finite S]
       exact hno_fix ((actNQ n₀) i_u) (h1.symm.trans hab)
     · rfl
   have horb_surj : 𝓇 orbFun :=
-    ((𝒢 orbFun).mpr
+    ((𝒢 orbFun).2
       ⟨horb_inj, by rw [𝒬, hcard_IQ]⟩).2
   obtain ⟨k, hk⟩ := horb_surj i_v
   refine ⟨(n₀.1 ^ k.val) * g₀, ?_⟩
@@ -1505,7 +1509,7 @@ lemma odd_prime_dvd_cent_inv_of_odd_sylow {S : Type*} [Group S] [Finite S] [IsSi
     (hcard : 𝒜 S = 4 * (q * u))
     (hnq_odd : haveI : Fact q.Prime := ⟨hq⟩; Odd (𝒜 (Sylow q S)))
     {t₀ : S} (ht₀ : orderOf t₀ = 2) :
-    q ∣ 𝒜 (Subgroup.centralizer ({t₀} : Set S)) := by
+    q ∣ 𝒜 (centralizer ({t₀} : Set S)) := by
   classical
   have : Fact q.Prime := ⟨hq⟩
   have : Fact (𝒴 2) := ⟨by decide⟩
@@ -1515,11 +1519,11 @@ lemma odd_prime_dvd_cent_inv_of_odd_sylow {S : Type*} [Group S] [Finite S] [IsSi
   have hu0 : 0 < u := by obtain ⟨k, hk⟩ := hu_odd; omega
   have hq_ge3 : 3 ≤ q := by
     have h2 := hq.two_le
-    have hmod := 𝓓.mp hq_odd
+    have hmod := 𝓓.1 hq_odd
     omega
   have hnot_q_4u : ¬ q ∣ 4 * u := by
     intro hd
-    rcases hq.dvd_mul.mp hd with hq4 | hqu'
+    rcases hq.dvd_mul.1 hd with hq4 | hqu'
     · have hq2 : q ∣ 2 := hq.dvd_of_dvd_pow (show q ∣ 2 ^ 2 from hq4)
       have hle2 := 𝒣 (by decide) hq2
       omega
@@ -1527,25 +1531,25 @@ lemma odd_prime_dvd_cent_inv_of_odd_sylow {S : Type*} [Group S] [Finite S] [IsSi
   have hPq_card : 𝒜 Pq = q := by
     have hc : 𝒜 S = q ^ 1 * (4 * u) := by rw [pow_one, hcard]; ring
     simpa using sylow_card_of_eq_pow_mul q 1 (4 * u) hq (by omega) hnot_q_4u hc Pq
-  let Nq := Subgroup.normalizer (Pq : Set S)
+  let Nq := normalizer (Pq : Set S)
   have hNq_idx : Nq.index = 𝒜 (Sylow q S) := (Sylow.card_eq_index_normalizer Pq).symm
   have h4_dvd_Nq : 4 ∣ 𝒜 Nq := by
     have hm := Nq.index_mul_card
     rw [hcard, hNq_idx] at hm
     have hcop : 𝓂 4 (𝒜 (Sylow q S)) := by
       have hcop2 : 𝓂 2 (𝒜 (Sylow q S)) :=
-        𝓆.coprime_iff_not_dvd.mpr fun hd =>
-          (𝒶.mpr hnq_odd) (even_iff_two_dvd.mpr hd)
+        𝓆.coprime_iff_not_dvd.2 fun hd =>
+          (𝒶.mpr hnq_odd) (even_iff_two_dvd.2 hd)
       simpa using hcop2.pow_left 2
     exact hcop.dvd_of_dvd_mul_left ⟨q * u, hm⟩
   let R : Sylow 2 Nq := Classical.arbitrary _
   obtain ⟨P2, hR_le_P2⟩ := (R.isPGroup'.map Nq.subtype).exists_le_sylow
-  have hnot2_qu : ¬ 2 ∣ q * u := fun hd => (𝒶.mpr hm_odd) (even_iff_two_dvd.mpr hd)
+  have hnot2_qu : ¬ 2 ∣ q * u := fun hd => (𝒶.mpr hm_odd) (even_iff_two_dvd.2 hd)
   have hP2_card : 𝒜 P2 = 4 :=
     sylow_card_of_eq_pow_mul 2 2 (q * u) (by decide) (𝓋 hq.pos hu0) hnot2_qu hcard P2
   have hR_le4 : 𝒜 R ≤ 4 := by
     have hcm : 𝒜 (R.toSubgroup.map Nq.subtype) = 𝒜 R.toSubgroup :=
-      Subgroup.card_map_of_injective Nq.subtype_injective
+      card_map_of_injective Nq.subtype_injective
     calc 𝒜 R = 𝒜 R.toSubgroup := rfl
       _ = 𝒜 (R.toSubgroup.map Nq.subtype) := hcm.symm
       _ ≤ 𝒜 P2.toSubgroup := Subgroup.card_le_of_le hR_le_P2
@@ -1553,18 +1557,18 @@ lemma odd_prime_dvd_cent_inv_of_odd_sylow {S : Type*} [Group S] [Finite S] [IsSi
   have h4_dvd_R : 4 ∣ 𝒜 R := by
     rw [R.card_eq_multiplicity]
     have h2_le_fac : 2 ≤ (𝒜 Nq).factorization 2 :=
-      (𝒴.pow_dvd_iff_le_factorization 𝓆 (𝒨 (α := Nq)).ne').mp
+      (𝒴.pow_dvd_iff_le_factorization 𝓆 (𝒨 (α := Nq)).ne').1
         (show 2 ^ 2 ∣ 𝒜 Nq from h4_dvd_Nq)
     exact (show 4 = 2 ^ 2 by rfl) ▸ 𝓎 2 h2_le_fac
   have hR_card4 : 𝒜 R = 4 := le_antisymm hR_le4 (𝒣 𝒨 h4_dvd_R)
   have hR_exp2 : ∀ r : R, r.1.1 ^ 2 = 1 := fun r => by
     let p2_el : P2 := ⟨r.1.1, hR_le_P2 ⟨r.1, r.2, rfl⟩⟩
-    exact congrArg Subtype.val (hexp2 P2 p2_el)
+    exact congrArg val (hexp2 P2 p2_el)
   obtain ⟨y₀, hy₀_gen⟩ := (isCyclic_of_prime_card hPq_card).exists_generator
   let y : S := y₀.1
-  have hzpow_y : Subgroup.zpowers y = Pq.toSubgroup := by
-    apply le_antisymm (Subgroup.zpowers_le.mpr y₀.2)
-    intro z hz; obtain ⟨n, hn⟩ := hy₀_gen ⟨z, hz⟩; exact ⟨n, congrArg Subtype.val hn⟩
+  have hzpow_y : zpowers y = Pq.toSubgroup := by
+    apply le_antisymm (zpowers_le.2 y₀.2)
+    intro z hz; obtain ⟨n, hn⟩ := hy₀_gen ⟨z, hz⟩; exact ⟨n, congrArg val hn⟩
   have hord_y : orderOf y = q := by rw [← 𝒯, hzpow_y]; exact hPq_card
   have hy_powq : y ^ q = 1 := by
     calc y ^ q = y ^ orderOf y := by rw [hord_y]
@@ -1572,12 +1576,12 @@ lemma odd_prime_dvd_cent_inv_of_odd_sylow {S : Type*} [Group S] [Finite S] [IsSi
   have hr_act : ∀ r : R, r.1.1 * y * r.1.1⁻¹ = y ∨ r.1.1 * y * r.1.1⁻¹ = y⁻¹ := by
     intro r
     have hry_Pq : r.1.1 * y * r.1.1⁻¹ ∈ Pq.toSubgroup :=
-      (Subgroup.mem_normalizer_iff.mp r.1.2 y).mp y₀.2
+      (mem_normalizer_iff.1 r.1.2 y).1 y₀.2
     let _ : Fintype Pq.toSubgroup := 𝒞 _
     let powQ (i : Fin q) : Pq.toSubgroup := ⟨y ^ i.val, Pq.toSubgroup.pow_mem y₀.2 i.val⟩
     have hpowQ_inj : 𝒡 powQ := by
       intro i j hij
-      have heq : y ^ i.val = y ^ j.val := congrArg Subtype.val hij
+      have heq : y ^ i.val = y ^ j.val := congrArg val hij
       by_cases hle : i.val ≤ j.val
       · have hsub : y ^ (j.val - i.val) = 1 := by
           apply mul_left_cancel (a := y ^ i.val)
@@ -1593,11 +1597,11 @@ lemma odd_prime_dvd_cent_inv_of_odd_sylow {S : Type*} [Group S] [Finite S] [IsSi
           have hd0 := orderOf_dvd_of_pow_eq_one hsub; rwa [hord_y] at hd0
         exact Fin.ext (by have := 𝒧 hd (by omega); omega)
     have hpowQ_surj : 𝓇 powQ :=
-      ((𝒢 powQ).mpr
+      ((𝒢 powQ).2
         ⟨hpowQ_inj, by rw [𝒬, ← 𝒝,
           show 𝒜 Pq.toSubgroup = q from hPq_card]⟩).2
     obtain ⟨k, hk⟩ := hpowQ_surj ⟨r.1.1 * y * r.1.1⁻¹, hry_Pq⟩
-    have hk_eq : r.1.1 * y * r.1.1⁻¹ = y ^ k.val := (congrArg Subtype.val hk).symm
+    have hk_eq : r.1.1 * y * r.1.1⁻¹ = y ^ k.val := (congrArg val hk).symm
     have hstep_pow : ∀ a : ℕ, r.1.1 * y ^ a * r.1.1⁻¹ = (y ^ k.val) ^ a := fun a => by
       induction a with
       | zero => simp
@@ -1634,7 +1638,7 @@ lemma odd_prime_dvd_cent_inv_of_odd_sylow {S : Type*} [Group S] [Finite S] [IsSi
       have hs : (k' + 1) * (k' + 1) = k' * (k' + 2) + 1 := by ring
       rw [hs, 𝒩, 𝒩]
     rw [hmul_fac] at hqdvd_sub
-    rcases hq.dvd_mul.mp hqdvd_sub with hd1 | hd2
+    rcases hq.dvd_mul.1 hqdvd_sub with hd1 | hd2
     · have hk1 : kv = 1 := by
         have := 𝒧 hd1 (by omega); omega
       left; rw [hk_eq, show k.val = 1 from hk1, pow_one]
@@ -1657,7 +1661,7 @@ lemma odd_prime_dvd_cent_inv_of_odd_sylow {S : Type*} [Group S] [Finite S] [IsSi
   let _ : Fintype R.toSubgroup := 𝒞 R.toSubgroup
   let _ : Fintype IR := 𝒞 _
   have hIR_card : 𝒠 IR = 3 := by
-    have hs := 𝒤 (Equiv.sumCompl (fun r : R.toSubgroup => r.1.1 = 1))
+    have hs := 𝒤 (sumCompl (fun r : R.toSubgroup => r.1.1 = 1))
     have : Unique {r : R.toSubgroup // r.1.1 = 1} :=
       ⟨⟨⟨1, rfl⟩⟩, fun ⟨a, ha⟩ => Subtype.ext (Subtype.ext (Subtype.ext ha))⟩
     rw [𝒪, 𝒼, ← 𝒝 (α := R.toSubgroup),
@@ -1695,34 +1699,34 @@ lemma odd_prime_dvd_cent_inv_of_odd_sylow {S : Type*} [Group S] [Finite S] [IsSi
   have hw_ord2 : orderOf w.1.1 = 2 := by
     have hd2 : orderOf w.1.1 ∣ 2 := orderOf_dvd_of_pow_eq_one (hR_exp2 w)
     rcases 𝓆.eq_one_or_self_of_dvd _ hd2 with h1 | h2
-    · exact absurd (orderOf_eq_one_iff.mp h1) hw_ne1
+    · exact absurd (orderOf_eq_one_iff.1 h1) hw_ne1
     · exact h2
   let ws : S := w.1.1
-  have hy_cw : y ∈ Subgroup.centralizer ({ws} : Set S) := by
-    refine Subgroup.mem_centralizer_iff.mpr fun z hz => ?_
+  have hy_cw : y ∈ centralizer ({ws} : Set S) := by
+    refine mem_centralizer_iff.2 fun z hz => ?_
     have hzw : z = ws := hz
     rw [hzw]
     calc ws * y = (ws * y * ws⁻¹) * ws := by group
       _ = y * ws := by rw [hwy]
-  have hPq_le_cw : Pq.toSubgroup ≤ Subgroup.centralizer ({ws} : Set S) := by
-    rw [← hzpow_y, Subgroup.zpowers_le]
+  have hPq_le_cw : Pq.toSubgroup ≤ centralizer ({ws} : Set S) := by
+    rw [← hzpow_y, zpowers_le]
     exact hy_cw
-  have hq_dvd_cw : q ∣ 𝒜 (Subgroup.centralizer ({ws} : Set S)) :=
+  have hq_dvd_cw : q ∣ 𝒜 (centralizer ({ws} : Set S)) :=
     hPq_card ▸ card_dvd_of_le hPq_le_cw
   obtain ⟨g, hgw⟩ := all_involutions_conj_of_card_four_mul_odd hnc hm_odd hcard hw_ord2 ht₀
-  have hcard_eq : 𝒜 (Subgroup.centralizer ({ws} : Set S)) = 𝒜 (Subgroup.centralizer ({t₀} : Set S)) := by
+  have hcard_eq : 𝒜 (centralizer ({ws} : Set S)) = 𝒜 (centralizer ({t₀} : Set S)) := by
     refine 𝒱
-      { toFun := fun x => ⟨g * x.1 * g⁻¹, Subgroup.mem_centralizer_iff.mpr fun z hz => by
+      { toFun := fun x => ⟨g * x.1 * g⁻¹, mem_centralizer_iff.2 fun z hz => by
           have hzt : z = t₀ := hz
           rw [hzt, ← hgw]
-          have hwx : ws * x.1 = x.1 * ws := Subgroup.mem_centralizer_iff.mp x.2 ws rfl
+          have hwx : ws * x.1 = x.1 * ws := mem_centralizer_iff.1 x.2 ws rfl
           calc (g * ws * g⁻¹) * (g * x.1 * g⁻¹) = g * (ws * x.1) * g⁻¹ := by group
             _ = g * (x.1 * ws) * g⁻¹ := by rw [hwx]
             _ = (g * x.1 * g⁻¹) * (g * ws * g⁻¹) := by group⟩
-        invFun := fun x => ⟨g⁻¹ * x.1 * g, Subgroup.mem_centralizer_iff.mpr fun z hz => by
+        invFun := fun x => ⟨g⁻¹ * x.1 * g, mem_centralizer_iff.2 fun z hz => by
           have hzw : z = ws := hz
           rw [hzw]
-          have htx : t₀ * x.1 = x.1 * t₀ := Subgroup.mem_centralizer_iff.mp x.2 t₀ rfl
+          have htx : t₀ * x.1 = x.1 * t₀ := mem_centralizer_iff.1 x.2 t₀ rfl
           have hw_eq : ws = g⁻¹ * t₀ * g := by change w.1.1 = _; rw [← hgw]; group
           calc ws * (g⁻¹ * x.1 * g) = (g⁻¹ * t₀ * g) * (g⁻¹ * x.1 * g) := by rw [← hw_eq]
             _ = g⁻¹ * (t₀ * x.1) * g := by group
@@ -1756,7 +1760,7 @@ lemma not_simple_card_420 {S : Type*} [Group S] [Finite S] [IsSimpleGroup S]
   have hn7_eq15 : 𝒜 (Sylow 7 S) = 15 := by
     have hle := 𝒣 (by decide) hn7_dvd
     set d7 := 𝒜 (Sylow 7 S); interval_cases d7 <;> omega
-  have h7_cent : 7 ∣ 𝒜 (Subgroup.centralizer ({t₀} : Set S)) :=
+  have h7_cent : 7 ∣ 𝒜 (centralizer ({t₀} : Set S)) :=
     odd_prime_dvd_cent_inv_of_odd_sylow (u := 15) hnc (by decide) (by decide) (by decide) (by decide)
       (by omega) (by rw [hn7_eq15]; decide) ht₀
   let _ : Finite (Sylow 5 S) := finite_sylow S 5
@@ -1774,51 +1778,51 @@ lemma not_simple_card_420 {S : Type*} [Group S] [Finite S] [IsSimpleGroup S]
     have hle := 𝒣 (by decide) hn5_dvd
     set d5 := 𝒜 (Sylow 5 S); interval_cases d5 <;> omega
   have hn5_eq21 : 𝒜 (Sylow 5 S) = 21 := hn5_cases.resolve_left fun h6 => by
-    let N5 := Subgroup.normalizer (P5 : Set S)
+    let N5 := normalizer (P5 : Set S)
     have hidx6 : N5.index = 6 := (Sylow.card_eq_index_normalizer P5).symm.trans h6
-    have hne : N5 ≠ ⊤ := by intro ht; rw [ht, Subgroup.index_top] at hidx6; omega
+    have hne : N5 ≠ ⊤ := by intro ht; rw [ht, index_top] at hidx6; omega
     have hf := two_mul_card_dvd_index_factorial hnc N5 hne
     rw [hcard, hidx6] at hf; revert hf; decide
-  have h5_cent : 5 ∣ 𝒜 (Subgroup.centralizer ({t₀} : Set S)) :=
+  have h5_cent : 5 ∣ 𝒜 (centralizer ({t₀} : Set S)) :=
     odd_prime_dvd_cent_inv_of_odd_sylow (u := 21) hnc (by decide) (by decide) (by decide) (by decide)
       (by omega) (by rw [hn5_eq21]; decide) ht₀
-  have ht0_pg : IsPGroup 2 (Subgroup.zpowers t₀) :=
+  have ht0_pg : IsPGroup 2 (zpowers t₀) :=
     IsPGroup.of_card (n := 1) (by rw [pow_one, 𝒯, ht₀])
   obtain ⟨P2, ht0_P2⟩ := ht0_pg.exists_le_sylow
   have hP2_card : 𝒜 P2 = 4 :=
     sylow_card_of_eq_pow_mul 2 2 105 (by decide) (by decide) (by decide) hcard P2
   have hexp2 := sylow_two_exp_two_of_card_four_mul_odd (m := 105) hnc (by decide) hcard
-  have hP2_le_cent : P2.toSubgroup ≤ Subgroup.centralizer ({t₀} : Set S) := by
+  have hP2_le_cent : P2.toSubgroup ≤ centralizer ({t₀} : Set S) := by
     intro x hx
-    refine Subgroup.mem_centralizer_iff.mpr fun z hz => ?_
+    refine mem_centralizer_iff.2 fun z hz => ?_
     have hzt : z = t₀ := hz
     rw [hzt]
-    have ht_mem : t₀ ∈ P2.toSubgroup := ht0_P2 (Subgroup.mem_zpowers t₀)
-    have hx2 : x * x = 1 := by simpa [sq] using congrArg Subtype.val (hexp2 P2 ⟨x, hx⟩)
-    have hz2 : t₀ * t₀ = 1 := by simpa [sq] using congrArg Subtype.val (hexp2 P2 ⟨t₀, ht_mem⟩)
+    have ht_mem : t₀ ∈ P2.toSubgroup := ht0_P2 (mem_zpowers t₀)
+    have hx2 : x * x = 1 := by simpa [sq] using congrArg val (hexp2 P2 ⟨x, hx⟩)
+    have hz2 : t₀ * t₀ = 1 := by simpa [sq] using congrArg val (hexp2 P2 ⟨t₀, ht_mem⟩)
     have hzx2 : (t₀ * x) * (t₀ * x) = 1 :=
-      by simpa [sq] using congrArg Subtype.val (hexp2 P2 ⟨t₀ * x, P2.toSubgroup.mul_mem ht_mem hx⟩)
+      by simpa [sq] using congrArg val (hexp2 P2 ⟨t₀ * x, P2.toSubgroup.mul_mem ht_mem hx⟩)
     have hxinv : x⁻¹ = x := inv_eq_of_mul_eq_one_right hx2
     have hzinv : t₀⁻¹ = t₀ := inv_eq_of_mul_eq_one_right hz2
     have hzxinv : (t₀ * x)⁻¹ = t₀ * x := inv_eq_of_mul_eq_one_right hzx2
     rw [← hzxinv, mul_inv_rev, hxinv, hzinv]
-  have h4_cent : 4 ∣ 𝒜 (Subgroup.centralizer ({t₀} : Set S)) :=
+  have h4_cent : 4 ∣ 𝒜 (centralizer ({t₀} : Set S)) :=
     hP2_card ▸ card_dvd_of_le hP2_le_cent
-  let C0 := Subgroup.centralizer ({t₀} : Set S)
+  let C0 := centralizer ({t₀} : Set S)
   have h140_cent : 140 ∣ 𝒜 C0 := by
     have h20 : 20 ∣ 𝒜 C0 :=
       (by decide : 𝓂 4 5).mul_dvd_of_dvd_of_dvd h4_cent h5_cent
     exact (by decide : 𝓂 20 7).mul_dvd_of_dvd_of_dvd h20 h7_cent
   have hC0_ne_top : C0 ≠ ⊤ := by
     intro htop
-    have ht0_center : t₀ ∈ Subgroup.center S := by
-      refine Subgroup.mem_center_iff.mpr fun g => ?_
-      have hg : g ∈ C0 := htop ▸ Subgroup.mem_top g
-      exact (Subgroup.mem_centralizer_iff.mp hg t₀ rfl).symm
-    rcases IsSimpleGroup.eq_bot_or_eq_top_of_normal (Subgroup.center S) inferInstance with hbot | hctop
-    · have ht1 : t₀ = 1 := Subgroup.mem_bot.mp (hbot ▸ ht0_center)
+    have ht0_center : t₀ ∈ center S := by
+      refine mem_center_iff.2 fun g => ?_
+      have hg : g ∈ C0 := htop ▸ mem_top g
+      exact (mem_centralizer_iff.1 hg t₀ rfl).symm
+    rcases IsSimpleGroup.eq_bot_or_eq_top_of_normal (center S) inferInstance with hbot | hctop
+    · have ht1 : t₀ = 1 := mem_bot.1 (hbot ▸ ht0_center)
       rw [ht1, orderOf_one] at ht₀; omega
-    · apply hnc; refine ⟨⟨fun a b => Subgroup.mem_center_iff.mp (hctop ▸ Subgroup.mem_top b) a⟩⟩
+    · apply hnc; refine ⟨⟨fun a b => mem_center_iff.1 (hctop ▸ mem_top b) a⟩⟩
   have hC0_ge140 : 140 ≤ 𝒜 C0 := 𝒣 𝒨 h140_cent
   have hC0_idx_le3 : C0.index ≤ 3 := by
     have hm := C0.index_mul_card
@@ -1828,7 +1832,7 @@ lemma not_simple_card_420 {S : Type*} [Group S] [Finite S] [IsSimpleGroup S]
     have h560 : 4 * 140 ≤ C0.index * 𝒜 C0 := 𝓐 hge4 hC0_ge140
     omega
   have hC0_idx_ge2 : 2 ≤ C0.index := by
-    have hne1 : C0.index ≠ 1 := fun h1 => hC0_ne_top (Subgroup.index_eq_one.mp h1)
+    have hne1 : C0.index ≠ 1 := fun h1 => hC0_ne_top (index_eq_one.1 h1)
     have hpos : 0 < C0.index := by
       by_contra h0; have hz : C0.index = 0 := by omega
       have hm := C0.index_mul_card; rw [hz, zero_mul, hcard] at hm; omega
@@ -1847,18 +1851,18 @@ lemma kill_q_0 {S : Type*} [Group S] [Finite S] [IsSimpleGroup S]
     (hnc : ¬ IsMulCommutative S) (q : ℕ) (hq_lo : 91 ≤ q) (hq_hi : q ≤ 102)
     (hcard : 𝒜 S = 4 * q) : False := by
   interval_cases q
-  · exact kill_no_sylow hnc 7 1 52 7 13 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by omega)
-  · exact kill_no_sylow hnc 23 1 16 4 23 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by omega)
-  · exact kill_no_sylow hnc 31 1 12 3 31 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by omega)
-  · exact kill_no_sylow hnc 47 1 8 2 47 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by omega)
+  · exact kill_no_sylow hnc 7 1 52 7 13
+  · exact kill_no_sylow hnc 23 1 16 4 23
+  · exact kill_no_sylow hnc 31 1 12 3 31
+  · exact kill_no_sylow hnc 47 1 8 2 47
   · exact kill_coprime_aut hnc 2 2 95 9 19 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by omega)
-  · exact kill_no_sylow hnc 2 7 3 1 3 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by omega)
-  · exact kill_no_sylow hnc 97 1 4 2 97 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by omega)
-  · exact kill_no_sylow hnc 7 2 8 2 7 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by omega)
+  · exact kill_no_sylow hnc 2 7 3 1 3
+  · exact kill_no_sylow hnc 97 1 4 2 97
+  · exact kill_no_sylow hnc 7 2 8 2 7
   · exact kill_coprime_aut hnc 11 1 36 6 11 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by omega)
   · exact kill_coprime_aut hnc 5 2 16 4 5 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by omega)
-  · exact kill_no_sylow hnc 101 1 4 2 101 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by omega)
-  · exact kill_no_sylow hnc 17 1 24 4 17 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by omega)
+  · exact kill_no_sylow hnc 101 1 4 2 101
+  · exact kill_no_sylow hnc 17 1 24 4 17
 
 set_option maxRecDepth 4000 in
 set_option maxHeartbeats 800000 in
@@ -1866,18 +1870,18 @@ lemma kill_q_1 {S : Type*} [Group S] [Finite S] [IsSimpleGroup S]
     (hnc : ¬ IsMulCommutative S) (q : ℕ) (hq_lo : 103 ≤ q) (hq_hi : q ≤ 114)
     (hcard : 𝒜 S = 4 * q) : False := by
   interval_cases q
-  · exact kill_no_sylow hnc 103 1 4 2 103 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by omega)
-  · exact kill_no_sylow hnc 13 1 32 5 13 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by omega)
+  · exact kill_no_sylow hnc 103 1 4 2 103
+  · exact kill_no_sylow hnc 13 1 32 5 13
   · exact not_simple_card_420 hnc (by omega)
-  · exact kill_no_sylow hnc 53 1 8 2 53 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by omega)
-  · exact kill_no_sylow hnc 107 1 4 2 107 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by omega)
+  · exact kill_no_sylow hnc 53 1 8 2 53
+  · exact kill_no_sylow hnc 107 1 4 2 107
   · exact kill_frobenius_sq hnc 3 3 16 4 3 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by omega)
-  · exact kill_no_sylow hnc 109 1 4 2 109 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by omega)
-  · exact kill_no_sylow hnc 11 1 40 6 11 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by omega)
-  · exact kill_no_sylow hnc 37 1 12 3 37 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by omega)
-  · exact kill_no_sylow hnc 2 6 7 2 7 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by omega)
-  · exact kill_no_sylow hnc 113 1 4 2 113 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by omega)
-  · exact kill_no_sylow hnc 19 1 24 4 19 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by omega)
+  · exact kill_no_sylow hnc 109 1 4 2 109
+  · exact kill_no_sylow hnc 11 1 40 6 11
+  · exact kill_no_sylow hnc 37 1 12 3 37
+  · exact kill_no_sylow hnc 2 6 7 2 7
+  · exact kill_no_sylow hnc 113 1 4 2 113
+  · exact kill_no_sylow hnc 19 1 24 4 19
 
 set_option maxRecDepth 4000 in
 set_option maxHeartbeats 800000 in
@@ -1885,17 +1889,17 @@ lemma kill_q_2 {S : Type*} [Group S] [Finite S] [IsSimpleGroup S]
     (hnc : ¬ IsMulCommutative S) (q : ℕ) (hq_lo : 115 ≤ q) (hq_hi : q ≤ 125)
     (hcard : 𝒜 S = 4 * q) : False := by
   interval_cases q
-  · exact kill_no_sylow hnc 23 1 20 4 23 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by omega)
-  · exact kill_no_sylow hnc 29 1 16 4 29 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by omega)
-  · exact kill_no_sylow hnc 13 1 36 6 13 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by omega)
-  · exact kill_no_sylow hnc 59 1 8 2 59 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by omega)
-  · exact kill_no_sylow hnc 17 1 28 5 17 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by omega)
+  · exact kill_no_sylow hnc 23 1 20 4 23
+  · exact kill_no_sylow hnc 29 1 16 4 29
+  · exact kill_no_sylow hnc 13 1 36 6 13
+  · exact kill_no_sylow hnc 59 1 8 2 59
+  · exact kill_no_sylow hnc 17 1 28 5 17
   · exact kill_frobenius_sq hnc 2 5 15 3 5 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by omega)
-  · exact kill_no_sylow hnc 11 2 4 2 11 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by omega)
-  · exact kill_no_sylow hnc 61 1 8 2 61 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by omega)
-  · exact kill_no_sylow hnc 41 1 12 3 41 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by omega)
-  · exact kill_no_sylow hnc 31 1 16 4 31 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by omega)
-  · exact kill_no_sylow hnc 5 3 4 2 5 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by omega)
+  · exact kill_no_sylow hnc 11 2 4 2 11
+  · exact kill_no_sylow hnc 61 1 8 2 61
+  · exact kill_no_sylow hnc 41 1 12 3 41
+  · exact kill_no_sylow hnc 31 1 16 4 31
+  · exact kill_no_sylow hnc 5 3 4 2 5
 
 theorem no_simple_between_360_and_504 (S : Type*) [Group S] [Finite S] [IsSimpleGroup S]
     (hnc : ¬ IsMulCommutative S) (hdvd4 : 4 ∣ 𝒜 S)

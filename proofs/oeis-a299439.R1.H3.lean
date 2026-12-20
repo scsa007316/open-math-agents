@@ -17,7 +17,7 @@ private def rowChecks (n : ℕ) (xs : List ℕ) : Bool :=
 
 private theorem row_sound {n : ℕ} {xs : List ℕ} (h : rowChecks n xs = true) :
     ¬ IsLeast {k | Represents k n} n := by
-  obtain ⟨count, entries⟩ := Bool.and_eq_true_iff.mp h
+  obtain ⟨count, entries⟩ := Bool.and_eq_true_iff.1 h
   obtain ⟨two, len, product⟩ := of_decide_eq_true count
   intro least
   let full := xs ++ List.replicate (n - xs.length) 1
@@ -34,7 +34,7 @@ private theorem row_sound {n : ℕ} {xs : List ℕ} (h : rowChecks n xs = true) 
       have mem : v i ∈ full := List.getElem_mem (l := full) _
       rw [List.mem_append] at mem
       rcases mem with hm | hm
-      · have bounds := of_decide_eq_true (List.all_eq_true.mp entries _ hm)
+      · have bounds := of_decide_eq_true (List.all_eq_true.1 entries _ hm)
         omega
       · have eq := List.eq_of_mem_replicate hm
         omega
@@ -53,7 +53,7 @@ private theorem block_sound {start n : ℕ} {rows : List (List ℕ)}
   induction rows generalizing start with
   | nil => simp at upper; omega
   | cons row tail ih =>
-    obtain ⟨first, rest⟩ := Bool.and_eq_true_iff.mp checked
+    obtain ⟨first, rest⟩ := Bool.and_eq_true_iff.1 checked
     by_cases same : n = start
     · subst n
       exact row_sound first
@@ -4216,129 +4216,16 @@ set_option maxRecDepth 4096 in
 set_option maxHeartbeats 600000 in
 private theorem checked_40 : blockChecks 4285 rows_40 = true := by decide +kernel
 
+private theorem bs {start n : ℕ} {rows : List (List ℕ)} (c : blockChecks start rows = true) (L : ℕ)
+    (hL : rows.length = L := by rfl) (h1 : start ≤ n := by omega) (h2 : n < start + L := by omega) :
+    ¬ IsLeast {k | Represents k n} n := block_sound c h1 (by omega)
+
 end A299439
 
+open A299439 in
 theorem OMA.solution : OMA.R_oeis_a299439_R1.H3 := by
   intro n hn_low hn_high
-  by_cases h0 : n < 541
-  · exact A299439.block_sound (start := 445) (n := n)
-      A299439.checked_0 (by omega) (by change n < 541; omega)
-  by_cases h1 : n < 637
-  · exact A299439.block_sound (start := 541) (n := n)
-      A299439.checked_1 (by omega) (by change n < 637; omega)
-  by_cases h2 : n < 733
-  · exact A299439.block_sound (start := 637) (n := n)
-      A299439.checked_2 (by omega) (by change n < 733; omega)
-  by_cases h3 : n < 829
-  · exact A299439.block_sound (start := 733) (n := n)
-      A299439.checked_3 (by omega) (by change n < 829; omega)
-  by_cases h4 : n < 925
-  · exact A299439.block_sound (start := 829) (n := n)
-      A299439.checked_4 (by omega) (by change n < 925; omega)
-  by_cases h5 : n < 1021
-  · exact A299439.block_sound (start := 925) (n := n)
-      A299439.checked_5 (by omega) (by change n < 1021; omega)
-  by_cases h6 : n < 1117
-  · exact A299439.block_sound (start := 1021) (n := n)
-      A299439.checked_6 (by omega) (by change n < 1117; omega)
-  by_cases h7 : n < 1213
-  · exact A299439.block_sound (start := 1117) (n := n)
-      A299439.checked_7 (by omega) (by change n < 1213; omega)
-  by_cases h8 : n < 1309
-  · exact A299439.block_sound (start := 1213) (n := n)
-      A299439.checked_8 (by omega) (by change n < 1309; omega)
-  by_cases h9 : n < 1405
-  · exact A299439.block_sound (start := 1309) (n := n)
-      A299439.checked_9 (by omega) (by change n < 1405; omega)
-  by_cases h10 : n < 1501
-  · exact A299439.block_sound (start := 1405) (n := n)
-      A299439.checked_10 (by omega) (by change n < 1501; omega)
-  by_cases h11 : n < 1597
-  · exact A299439.block_sound (start := 1501) (n := n)
-      A299439.checked_11 (by omega) (by change n < 1597; omega)
-  by_cases h12 : n < 1693
-  · exact A299439.block_sound (start := 1597) (n := n)
-      A299439.checked_12 (by omega) (by change n < 1693; omega)
-  by_cases h13 : n < 1789
-  · exact A299439.block_sound (start := 1693) (n := n)
-      A299439.checked_13 (by omega) (by change n < 1789; omega)
-  by_cases h14 : n < 1885
-  · exact A299439.block_sound (start := 1789) (n := n)
-      A299439.checked_14 (by omega) (by change n < 1885; omega)
-  by_cases h15 : n < 1981
-  · exact A299439.block_sound (start := 1885) (n := n)
-      A299439.checked_15 (by omega) (by change n < 1981; omega)
-  by_cases h16 : n < 2077
-  · exact A299439.block_sound (start := 1981) (n := n)
-      A299439.checked_16 (by omega) (by change n < 2077; omega)
-  by_cases h17 : n < 2173
-  · exact A299439.block_sound (start := 2077) (n := n)
-      A299439.checked_17 (by omega) (by change n < 2173; omega)
-  by_cases h18 : n < 2269
-  · exact A299439.block_sound (start := 2173) (n := n)
-      A299439.checked_18 (by omega) (by change n < 2269; omega)
-  by_cases h19 : n < 2365
-  · exact A299439.block_sound (start := 2269) (n := n)
-      A299439.checked_19 (by omega) (by change n < 2365; omega)
-  by_cases h20 : n < 2461
-  · exact A299439.block_sound (start := 2365) (n := n)
-      A299439.checked_20 (by omega) (by change n < 2461; omega)
-  by_cases h21 : n < 2557
-  · exact A299439.block_sound (start := 2461) (n := n)
-      A299439.checked_21 (by omega) (by change n < 2557; omega)
-  by_cases h22 : n < 2653
-  · exact A299439.block_sound (start := 2557) (n := n)
-      A299439.checked_22 (by omega) (by change n < 2653; omega)
-  by_cases h23 : n < 2749
-  · exact A299439.block_sound (start := 2653) (n := n)
-      A299439.checked_23 (by omega) (by change n < 2749; omega)
-  by_cases h24 : n < 2845
-  · exact A299439.block_sound (start := 2749) (n := n)
-      A299439.checked_24 (by omega) (by change n < 2845; omega)
-  by_cases h25 : n < 2941
-  · exact A299439.block_sound (start := 2845) (n := n)
-      A299439.checked_25 (by omega) (by change n < 2941; omega)
-  by_cases h26 : n < 3037
-  · exact A299439.block_sound (start := 2941) (n := n)
-      A299439.checked_26 (by omega) (by change n < 3037; omega)
-  by_cases h27 : n < 3133
-  · exact A299439.block_sound (start := 3037) (n := n)
-      A299439.checked_27 (by omega) (by change n < 3133; omega)
-  by_cases h28 : n < 3229
-  · exact A299439.block_sound (start := 3133) (n := n)
-      A299439.checked_28 (by omega) (by change n < 3229; omega)
-  by_cases h29 : n < 3325
-  · exact A299439.block_sound (start := 3229) (n := n)
-      A299439.checked_29 (by omega) (by change n < 3325; omega)
-  by_cases h30 : n < 3421
-  · exact A299439.block_sound (start := 3325) (n := n)
-      A299439.checked_30 (by omega) (by change n < 3421; omega)
-  by_cases h31 : n < 3517
-  · exact A299439.block_sound (start := 3421) (n := n)
-      A299439.checked_31 (by omega) (by change n < 3517; omega)
-  by_cases h32 : n < 3613
-  · exact A299439.block_sound (start := 3517) (n := n)
-      A299439.checked_32 (by omega) (by change n < 3613; omega)
-  by_cases h33 : n < 3709
-  · exact A299439.block_sound (start := 3613) (n := n)
-      A299439.checked_33 (by omega) (by change n < 3709; omega)
-  by_cases h34 : n < 3805
-  · exact A299439.block_sound (start := 3709) (n := n)
-      A299439.checked_34 (by omega) (by change n < 3805; omega)
-  by_cases h35 : n < 3901
-  · exact A299439.block_sound (start := 3805) (n := n)
-      A299439.checked_35 (by omega) (by change n < 3901; omega)
-  by_cases h36 : n < 3997
-  · exact A299439.block_sound (start := 3901) (n := n)
-      A299439.checked_36 (by omega) (by change n < 3997; omega)
-  by_cases h37 : n < 4093
-  · exact A299439.block_sound (start := 3997) (n := n)
-      A299439.checked_37 (by omega) (by change n < 4093; omega)
-  by_cases h38 : n < 4189
-  · exact A299439.block_sound (start := 4093) (n := n)
-      A299439.checked_38 (by omega) (by change n < 4189; omega)
-  by_cases h39 : n < 4285
-  · exact A299439.block_sound (start := 4189) (n := n)
-      A299439.checked_39 (by omega) (by change n < 4285; omega)
-  exact A299439.block_sound (start := 4285) (n := n)
-      A299439.checked_40 (by omega) (by change n < 4354; omega)
+  obtain ⟨k, r, hr, rfl⟩ : ∃ k r, r < 96 ∧ n = 96 * k + r + 445 := ⟨(n - 445) / 96, (n - 445) % 96, by omega, by omega⟩
+  have : k < 41 := by omega
+  interval_cases k
+  exacts [bs checked_0 96, bs checked_1 96, bs checked_2 96, bs checked_3 96, bs checked_4 96, bs checked_5 96, bs checked_6 96, bs checked_7 96, bs checked_8 96, bs checked_9 96, bs checked_10 96, bs checked_11 96, bs checked_12 96, bs checked_13 96, bs checked_14 96, bs checked_15 96, bs checked_16 96, bs checked_17 96, bs checked_18 96, bs checked_19 96, bs checked_20 96, bs checked_21 96, bs checked_22 96, bs checked_23 96, bs checked_24 96, bs checked_25 96, bs checked_26 96, bs checked_27 96, bs checked_28 96, bs checked_29 96, bs checked_30 96, bs checked_31 96, bs checked_32 96, bs checked_33 96, bs checked_34 96, bs checked_35 96, bs checked_36 96, bs checked_37 96, bs checked_38 96, bs checked_39 96, bs checked_40 69]
