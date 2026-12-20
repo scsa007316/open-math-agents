@@ -1,5 +1,9 @@
 import OMAStatements.S_oeis_a269272
 import Mathlib
+open Fintype (sum_prod_type)
+open Fin (tail val_one val_zero)
+open Nat (mod_lt)
+open Finset (card_eq_zero card_filter filter_congr mem_filter mem_univ mul_sum range sum_comm sum_congr sum_eq_zero univ)
 
 /-! Credit: the transfer-matrix approach (state graph V, rec_gen, pair-count bookkeeping) adapts the proof in
 pull request #33349 (oeis-a269091). -/
@@ -16,8 +20,8 @@ section generic
 variable {S : Type} [Fintype S] [DecidableEq S] (R : S → S → Prop) [DecidableRel R]
 
 theorem rec_gen (m : ℕ) (c : ℕ → ℤ)
-    (h0 : ∀ s, ∑ j ∈ Finset.range (m + 1), c j * (V R j s : ℤ) = 0) :
-    ∀ n s, ∑ j ∈ Finset.range (m + 1), c j * (V R (n + j) s : ℤ) = 0 := by
+    (h0 : ∀ s, ∑ j ∈ range (m + 1), c j * (V R j s : ℤ) = 0) :
+    ∀ n s, ∑ j ∈ range (m + 1), c j * (V R (n + j) s : ℤ) = 0 := by
   intro n
   induction n with
   | zero => simpa using h0
@@ -27,27 +31,27 @@ theorem rec_gen (m : ℕ) (c : ℕ → ℤ)
       intro j
       rw [show n + 1 + j = (n + j) + 1 by omega]
       simp [V]
-    simp only [this, Finset.mul_sum]
-    rw [Finset.sum_comm]
-    apply Finset.sum_eq_zero
+    simp only [this, mul_sum]
+    rw [sum_comm]
+    apply sum_eq_zero
     intro t _
     by_cases h : R s t
     · have := ih t
       simp only [h, if_true]
-      simpa [← Finset.mul_sum] using this
+      simpa [← mul_sum] using this
     · simp [h]
 
 theorem rec_w (m : ℕ) (c : ℕ → ℤ) (w : S → ℤ)
-    (h0 : ∀ s, ∑ j ∈ Finset.range (m + 1), c j * (V R j s : ℤ) = 0) (n : ℕ) :
-    ∑ j ∈ Finset.range (m + 1), c j * (∑ s, w s * (V R (n + j) s : ℤ)) = 0 := by
-  have h : ∑ s, w s * ∑ j ∈ Finset.range (m + 1), c j * (V R (n + j) s : ℤ) = 0 :=
-    Finset.sum_eq_zero (fun s _ => by rw [rec_gen R m c h0 n s, mul_zero])
-  simp only [Finset.mul_sum] at h ⊢
-  rw [Finset.sum_comm] at h
+    (h0 : ∀ s, ∑ j ∈ range (m + 1), c j * (V R j s : ℤ) = 0) (n : ℕ) :
+    ∑ j ∈ range (m + 1), c j * (∑ s, w s * (V R (n + j) s : ℤ)) = 0 := by
+  have h : ∑ s, w s * ∑ j ∈ range (m + 1), c j * (V R (n + j) s : ℤ) = 0 :=
+    sum_eq_zero (fun s _ => by rw [rec_gen R m c h0 n s, mul_zero])
+  simp only [mul_sum] at h ⊢
+  rw [sum_comm] at h
   rw [← h]
-  apply Finset.sum_congr rfl
+  apply sum_congr rfl
   intro j _
-  apply Finset.sum_congr rfl
+  apply sum_congr rfl
   intro s _
   ring
 end generic
@@ -61,29 +65,29 @@ abbrev St := Row × Fin 2
 def Rel (s t : St) : Prop := (t.2 : ℕ) + cst s.1 t.1 = s.2
 instance : DecidableRel Rel := fun s t => by unfold Rel; infer_instance
 def T (n : ℕ) (s : St) : ℕ :=
-  (Finset.univ.filter (fun x : Fin (n + 1) → Row => x 0 = s.1 ∧ tot x ≤ s.2)).card
+  (univ.filter (fun x : Fin (n + 1) → Row => x 0 = s.1 ∧ tot x ≤ s.2)).card
 
 theorem tot_succ {n : ℕ} (x : Fin (n + 2) → Row) :
-    tot x = cst (x 0) (x 1) + tot (Fin.tail x) := by
+    tot x = cst (x 0) (x 1) + tot (tail x) := by
   unfold tot
   rw [Fin.sum_univ_succ]
   congr 1
 
 theorem fiber (n : ℕ) (r r' : Row) (b : ℕ) :
-    (Finset.univ.filter (fun x : Fin (n + 2) → Row => (x 0 = r ∧ tot x ≤ b) ∧ x 1 = r')).card =
-    (Finset.univ.filter (fun x : Fin (n + 1) → Row => x 0 = r' ∧ tot x + cst r r' ≤ b)).card := by
-  refine Finset.card_bij' (fun x _ => Fin.tail x) (fun x _ => Fin.cons r x) ?hi ?hj ?li ?ri
+    (univ.filter (fun x : Fin (n + 2) → Row => (x 0 = r ∧ tot x ≤ b) ∧ x 1 = r')).card =
+    (univ.filter (fun x : Fin (n + 1) → Row => x 0 = r' ∧ tot x + cst r r' ≤ b)).card := by
+  refine Finset.card_bij' (fun x _ => tail x) (fun x _ => Fin.cons r x) ?hi ?hj ?li ?ri
   case hi =>
     intro x hx
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hx ⊢
+    simp only [mem_filter, mem_univ, true_and] at hx ⊢
     obtain ⟨⟨h0, h1⟩, h2⟩ := hx
     have := tot_succ x
-    refine ⟨by simpa [Fin.tail] using h2, ?_⟩
+    refine ⟨by simpa [tail] using h2, ?_⟩
     rw [h0, h2] at this
     omega
   case hj =>
     intro x hx
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hx ⊢
+    simp only [mem_filter, mem_univ, true_and] at hx ⊢
     obtain ⟨h0, h1⟩ := hx
     have := tot_succ (Fin.cons r x : Fin (n + 2) → Row)
     simp only [Fin.cons_zero, Fin.tail_cons] at this
@@ -95,7 +99,7 @@ theorem fiber (n : ℕ) (r r' : Row) (b : ℕ) :
     omega
   case li =>
     intro x hx
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hx
+    simp only [mem_filter, mem_univ, true_and] at hx
     obtain ⟨⟨h0, h1⟩, h2⟩ := hx
     rw [← h0]
     exact Fin.cons_self_tail x
@@ -111,12 +115,12 @@ theorem T_eq (n : ℕ) (s : St) : T n s = V Rel n s := by
     refine ⟨fun _ => s.1, ?_⟩
     apply Finset.ext
     intro x
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_singleton]
+    simp only [mem_filter, mem_univ, true_and, Finset.mem_singleton]
     have ht : tot x = 0 := by simp [tot]
     constructor
     · rintro ⟨h, _⟩
       funext i
-      have : i = 0 := Fin.ext (by have := i.2; simp only [Fin.val_zero]; omega)
+      have : i = 0 := Fin.ext (by have := i.2; simp only [val_zero]; omega)
       subst this; exact h
     · rintro rfl
       refine And.intro rfl ?_
@@ -125,12 +129,12 @@ theorem T_eq (n : ℕ) (s : St) : T n s = V Rel n s := by
   | succ n ih =>
     obtain ⟨r, b⟩ := s
     simp only [V]
-    rw [Fintype.sum_prod_type]
+    rw [sum_prod_type]
     simp only [← ih]
     unfold T
-    rw [Finset.card_eq_sum_card_fiberwise (f := fun x : Fin (n + 2) → Row => x 1) (t := Finset.univ)
+    rw [Finset.card_eq_sum_card_fiberwise (f := fun x : Fin (n + 2) → Row => x 1) (t := univ)
       (by simp)]
-    apply Finset.sum_congr rfl
+    apply sum_congr rfl
     intro r' _
     rw [Finset.filter_filter]
     have := fiber n r r' (b : ℕ)
@@ -147,27 +151,27 @@ theorem T_eq (n : ℕ) (s : St) : T n s = V Rel n s := by
     by_cases hc : cst r r' ≤ (b : ℕ)
     · rw [if_pos hc]
       congr 1
-      apply Finset.filter_congr
+      apply filter_congr
       intro x _
       constructor <;> rintro ⟨h1, h2⟩ <;> exact ⟨h1, by simp only at *; omega⟩
-    · rw [if_neg hc, Finset.card_eq_zero, Finset.filter_eq_empty_iff]
+    · rw [if_neg hc, card_eq_zero, Finset.filter_eq_empty_iff]
       intro x _ hx
       omega
 
 theorem pairs_eq (m : ℕ) (x : Fin (m + 1) → Row) : pairsTotallingThree m x = hh (x 0) + tot x := by
   unfold pairsTotallingThree tot cst vv hh
-  rw [Finset.card_filter, Finset.card_filter, Fintype.sum_prod_type, Fintype.sum_prod_type,
+  rw [card_filter, card_filter, sum_prod_type, sum_prod_type,
     Fin.sum_univ_succ]
   simp only [Finset.sum_add_distrib]
   ring
 
 theorem cnt (m : ℕ) (B : Fin 2) :
-    (Finset.univ.filter (fun x : Fin (m + 1) → Row => hh (x 0) + tot x ≤ (B : ℕ))).card =
+    (univ.filter (fun x : Fin (m + 1) → Row => hh (x 0) + tot x ≤ (B : ℕ))).card =
     ∑ s : St, if (s.2 : ℕ) + hh s.1 = (B : ℕ) then T m s else 0 := by
-  rw [Finset.card_eq_sum_card_fiberwise (f := fun x : Fin (m + 1) → Row => x 0) (t := Finset.univ)
+  rw [Finset.card_eq_sum_card_fiberwise (f := fun x : Fin (m + 1) → Row => x 0) (t := univ)
     (by simp)]
-  rw [Fintype.sum_prod_type]
-  apply Finset.sum_congr rfl
+  rw [sum_prod_type]
+  apply sum_congr rfl
   intro r _
   rw [Finset.filter_filter]
   have hsum : ∀ (c : ℕ) (b : Fin 2) (f : Fin 2 → ℕ),
@@ -182,7 +186,7 @@ theorem cnt (m : ℕ) (B : Fin 2) :
   · rw [if_pos hc]
     unfold T
     congr 1
-    apply Finset.filter_congr
+    apply filter_congr
     intro x _
     constructor
     · rintro ⟨h2, h1⟩
@@ -195,7 +199,7 @@ theorem cnt (m : ℕ) (B : Fin 2) :
       refine ⟨?_, rfl⟩
       dsimp only at *
       omega
-  · rw [if_neg hc, Finset.card_eq_zero, Finset.filter_eq_empty_iff]
+  · rw [if_neg hc, card_eq_zero, Finset.filter_eq_empty_iff]
     rintro x _ ⟨h2, h1⟩
     subst h1
     omega
@@ -204,31 +208,31 @@ def w (s : St) : ℤ :=
   (if (s.2 : ℕ) + hh s.1 = 1 then 1 else 0) - (if (s.2 : ℕ) + hh s.1 = 0 then 1 else 0)
 
 theorem a_eq (m : ℕ) : (a (m + 1) : ℤ) = ∑ s : St, w s * (V Rel m s : ℤ) := by
-  have h1 : (Finset.univ.filter (fun x : Fin (m + 1) → Row => pairsTotallingThree m x = 1)) =
-      SDiff.sdiff (Finset.univ.filter (fun x : Fin (m + 1) → Row => hh (x 0) + tot x ≤ ((1 : Fin 2) : ℕ)))
-      (Finset.univ.filter (fun x : Fin (m + 1) → Row => hh (x 0) + tot x ≤ ((0 : Fin 2) : ℕ))) := by
+  have h1 : (univ.filter (fun x : Fin (m + 1) → Row => pairsTotallingThree m x = 1)) =
+      SDiff.sdiff (univ.filter (fun x : Fin (m + 1) → Row => hh (x 0) + tot x ≤ ((1 : Fin 2) : ℕ)))
+      (univ.filter (fun x : Fin (m + 1) → Row => hh (x 0) + tot x ≤ ((0 : Fin 2) : ℕ))) := by
     ext x
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_sdiff, pairs_eq]
-    simp only [Fin.val_zero, Fin.val_one]
+    simp only [mem_filter, mem_univ, true_and, Finset.mem_sdiff, pairs_eq]
+    simp only [val_zero, val_one]
     omega
-  have h2 : (Finset.univ.filter (fun x : Fin (m + 1) → Row => hh (x 0) + tot x ≤ ((0 : Fin 2) : ℕ))) ⊆
-      (Finset.univ.filter (fun x : Fin (m + 1) → Row => hh (x 0) + tot x ≤ ((1 : Fin 2) : ℕ))) := by
+  have h2 : (univ.filter (fun x : Fin (m + 1) → Row => hh (x 0) + tot x ≤ ((0 : Fin 2) : ℕ))) ⊆
+      (univ.filter (fun x : Fin (m + 1) → Row => hh (x 0) + tot x ≤ ((1 : Fin 2) : ℕ))) := by
     intro x hx
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and, Fin.val_zero, Fin.val_one] at hx ⊢
+    simp only [mem_filter, mem_univ, true_and, val_zero, val_one] at hx ⊢
     omega
-  have h3 : a (m + 1) = (Finset.univ.filter (fun x : Fin (m + 1) → Row => hh (x 0) + tot x ≤ ((1 : Fin 2) : ℕ))).card -
-      (Finset.univ.filter (fun x : Fin (m + 1) → Row => hh (x 0) + tot x ≤ ((0 : Fin 2) : ℕ))).card := by
+  have h3 : a (m + 1) = (univ.filter (fun x : Fin (m + 1) → Row => hh (x 0) + tot x ≤ ((1 : Fin 2) : ℕ))).card -
+      (univ.filter (fun x : Fin (m + 1) → Row => hh (x 0) + tot x ≤ ((0 : Fin 2) : ℕ))).card := by
     rw [← Finset.card_sdiff_of_subset h2, ← h1]
     simp only [a, pairs_eq]
   have h4 := Finset.card_le_card h2
   rw [h3, Nat.cast_sub h4, cnt, cnt]
   push_cast
   rw [← Finset.sum_sub_distrib]
-  apply Finset.sum_congr rfl
+  apply sum_congr rfl
   intro s _
   rw [← T_eq]
   unfold w
-  simp only [Fin.val_zero, Fin.val_one]
+  simp only [val_zero, val_one]
   split_ifs <;> omega
 
 def A (m : ℕ) : ℤ := ∑ s : St, w s * (V Rel m s : ℤ)
@@ -242,8 +246,8 @@ theorem sum_St (f : St → ℤ) :
   let eq4 : Fin 4 × Fin 4 × Fin 4 × Fin 4 ≃ Row :=
     ⟨fun p => ![p.1, p.2.1, p.2.2.1, p.2.2.2], fun r => (r 0, r 1, r 2, r 3),
       fun p => by simp, fun r => by funext i; fin_cases i <;> rfl⟩
-  rw [Fintype.sum_prod_type, ← eq4.sum_comp]
-  simp only [Fintype.sum_prod_type]
+  rw [sum_prod_type, ← eq4.sum_comp]
+  simp only [sum_prod_type]
   rfl
 
 theorem row_eta (r : Row) : r = ![r 0, r 1, r 2, r 3] := by
@@ -252,20 +256,19 @@ theorem row_eta (r : Row) : r = ![r 0, r 1, r 2, r 3] := by
 def T0 : Fin 4 → Fin 4 → Fin 4 → Fin 4 → Fin 2 → ℤ := fun _ _ _ _ _ => 1
 
 set_option maxRecDepth 100000 in
+section
 def T1 : Fin 4 → Fin 4 → Fin 4 → Fin 4 → Fin 2 → ℤ :=
   ![![![![![51, 128], ![48, 136], ![48, 136], ![42, 140]], ![![51, 128], ![48, 136], ![42, 140], ![48, 136]], ![![51, 128], ![42, 140], ![48, 136], ![48, 136]], ![![36, 147], ![42, 140], ![42, 140], ![42, 140]]], ![![![48, 136], ![51, 128], ![48, 136], ![42, 140]], ![![48, 136], ![51, 128], ![42, 140], ![48, 136]], ![![42, 140], ![36, 147], ![42, 140], ![42, 140]], ![![42, 140], ![51, 128], ![48, 136], ![48, 136]]], ![![![48, 136], ![48, 136], ![51, 128], ![42, 140]], ![![42, 140], ![42, 140], ![36, 147], ![42, 140]], ![![48, 136], ![42, 140], ![51, 128], ![48, 136]], ![![42, 140], ![48, 136], ![51, 128], ![48, 136]]], ![![![42, 140], ![42, 140], ![42, 140], ![36, 147]], ![![48, 136], ![48, 136], ![42, 140], ![51, 128]], ![![48, 136], ![42, 140], ![48, 136], ![51, 128]], ![![42, 140], ![48, 136], ![48, 136], ![51, 128]]]], ![![![![51, 128], ![48, 136], ![48, 136], ![42, 140]], ![![51, 128], ![48, 136], ![42, 140], ![48, 136]], ![![51, 128], ![42, 140], ![48, 136], ![48, 136]], ![![36, 147], ![42, 140], ![42, 140], ![42, 140]]], ![![![48, 136], ![51, 128], ![48, 136], ![42, 140]], ![![48, 136], ![51, 128], ![42, 140], ![48, 136]], ![![42, 140], ![36, 147], ![42, 140], ![42, 140]], ![![42, 140], ![51, 128], ![48, 136], ![48, 136]]], ![![![48, 136], ![48, 136], ![51, 128], ![42, 140]], ![![42, 140], ![42, 140], ![36, 147], ![42, 140]], ![![48, 136], ![42, 140], ![51, 128], ![48, 136]], ![![42, 140], ![48, 136], ![51, 128], ![48, 136]]], ![![![42, 140], ![42, 140], ![42, 140], ![36, 147]], ![![48, 136], ![48, 136], ![42, 140], ![51, 128]], ![![48, 136], ![42, 140], ![48, 136], ![51, 128]], ![![42, 140], ![48, 136], ![48, 136], ![51, 128]]]], ![![![![51, 128], ![48, 136], ![48, 136], ![42, 140]], ![![51, 128], ![48, 136], ![42, 140], ![48, 136]], ![![51, 128], ![42, 140], ![48, 136], ![48, 136]], ![![36, 147], ![42, 140], ![42, 140], ![42, 140]]], ![![![48, 136], ![51, 128], ![48, 136], ![42, 140]], ![![48, 136], ![51, 128], ![42, 140], ![48, 136]], ![![42, 140], ![36, 147], ![42, 140], ![42, 140]], ![![42, 140], ![51, 128], ![48, 136], ![48, 136]]], ![![![48, 136], ![48, 136], ![51, 128], ![42, 140]], ![![42, 140], ![42, 140], ![36, 147], ![42, 140]], ![![48, 136], ![42, 140], ![51, 128], ![48, 136]], ![![42, 140], ![48, 136], ![51, 128], ![48, 136]]], ![![![42, 140], ![42, 140], ![42, 140], ![36, 147]], ![![48, 136], ![48, 136], ![42, 140], ![51, 128]], ![![48, 136], ![42, 140], ![48, 136], ![51, 128]], ![![42, 140], ![48, 136], ![48, 136], ![51, 128]]]], ![![![![51, 128], ![48, 136], ![48, 136], ![42, 140]], ![![51, 128], ![48, 136], ![42, 140], ![48, 136]], ![![51, 128], ![42, 140], ![48, 136], ![48, 136]], ![![36, 147], ![42, 140], ![42, 140], ![42, 140]]], ![![![48, 136], ![51, 128], ![48, 136], ![42, 140]], ![![48, 136], ![51, 128], ![42, 140], ![48, 136]], ![![42, 140], ![36, 147], ![42, 140], ![42, 140]], ![![42, 140], ![51, 128], ![48, 136], ![48, 136]]], ![![![48, 136], ![48, 136], ![51, 128], ![42, 140]], ![![42, 140], ![42, 140], ![36, 147], ![42, 140]], ![![48, 136], ![42, 140], ![51, 128], ![48, 136]], ![![42, 140], ![48, 136], ![51, 128], ![48, 136]]], ![![![42, 140], ![42, 140], ![42, 140], ![36, 147]], ![![48, 136], ![48, 136], ![42, 140], ![51, 128]], ![![48, 136], ![42, 140], ![48, 136], ![51, 128]], ![![42, 140], ![48, 136], ![48, 136], ![51, 128]]]]]
 
-set_option maxRecDepth 100000 in
 def T2 : Fin 4 → Fin 4 → Fin 4 → Fin 4 → Fin 2 → ℤ :=
   ![![![![![2499, 10370], ![2352, 10495], ![2352, 10495], ![2058, 10157]], ![![2499, 10370], ![2352, 10495], ![2058, 10157], ![2352, 10495]], ![![2499, 10370], ![2058, 10157], ![2352, 10495], ![2352, 10495]], ![![1764, 10029], ![2058, 10220], ![2058, 10220], ![2058, 10220]]], ![![![2352, 10495], ![2499, 10370], ![2352, 10495], ![2058, 10157]], ![![2352, 10495], ![2499, 10370], ![2058, 10157], ![2352, 10495]], ![![2058, 10220], ![1764, 10029], ![2058, 10220], ![2058, 10220]], ![![2058, 10157], ![2499, 10370], ![2352, 10495], ![2352, 10495]]], ![![![2352, 10495], ![2352, 10495], ![2499, 10370], ![2058, 10157]], ![![2058, 10220], ![2058, 10220], ![1764, 10029], ![2058, 10220]], ![![2352, 10495], ![2058, 10157], ![2499, 10370], ![2352, 10495]], ![![2058, 10157], ![2352, 10495], ![2499, 10370], ![2352, 10495]]], ![![![2058, 10220], ![2058, 10220], ![2058, 10220], ![1764, 10029]], ![![2352, 10495], ![2352, 10495], ![2058, 10157], ![2499, 10370]], ![![2352, 10495], ![2058, 10157], ![2352, 10495], ![2499, 10370]], ![![2058, 10157], ![2352, 10495], ![2352, 10495], ![2499, 10370]]]], ![![![![2499, 10370], ![2352, 10495], ![2352, 10495], ![2058, 10157]], ![![2499, 10370], ![2352, 10495], ![2058, 10157], ![2352, 10495]], ![![2499, 10370], ![2058, 10157], ![2352, 10495], ![2352, 10495]], ![![1764, 10029], ![2058, 10220], ![2058, 10220], ![2058, 10220]]], ![![![2352, 10495], ![2499, 10370], ![2352, 10495], ![2058, 10157]], ![![2352, 10495], ![2499, 10370], ![2058, 10157], ![2352, 10495]], ![![2058, 10220], ![1764, 10029], ![2058, 10220], ![2058, 10220]], ![![2058, 10157], ![2499, 10370], ![2352, 10495], ![2352, 10495]]], ![![![2352, 10495], ![2352, 10495], ![2499, 10370], ![2058, 10157]], ![![2058, 10220], ![2058, 10220], ![1764, 10029], ![2058, 10220]], ![![2352, 10495], ![2058, 10157], ![2499, 10370], ![2352, 10495]], ![![2058, 10157], ![2352, 10495], ![2499, 10370], ![2352, 10495]]], ![![![2058, 10220], ![2058, 10220], ![2058, 10220], ![1764, 10029]], ![![2352, 10495], ![2352, 10495], ![2058, 10157], ![2499, 10370]], ![![2352, 10495], ![2058, 10157], ![2352, 10495], ![2499, 10370]], ![![2058, 10157], ![2352, 10495], ![2352, 10495], ![2499, 10370]]]], ![![![![2499, 10370], ![2352, 10495], ![2352, 10495], ![2058, 10157]], ![![2499, 10370], ![2352, 10495], ![2058, 10157], ![2352, 10495]], ![![2499, 10370], ![2058, 10157], ![2352, 10495], ![2352, 10495]], ![![1764, 10029], ![2058, 10220], ![2058, 10220], ![2058, 10220]]], ![![![2352, 10495], ![2499, 10370], ![2352, 10495], ![2058, 10157]], ![![2352, 10495], ![2499, 10370], ![2058, 10157], ![2352, 10495]], ![![2058, 10220], ![1764, 10029], ![2058, 10220], ![2058, 10220]], ![![2058, 10157], ![2499, 10370], ![2352, 10495], ![2352, 10495]]], ![![![2352, 10495], ![2352, 10495], ![2499, 10370], ![2058, 10157]], ![![2058, 10220], ![2058, 10220], ![1764, 10029], ![2058, 10220]], ![![2352, 10495], ![2058, 10157], ![2499, 10370], ![2352, 10495]], ![![2058, 10157], ![2352, 10495], ![2499, 10370], ![2352, 10495]]], ![![![2058, 10220], ![2058, 10220], ![2058, 10220], ![1764, 10029]], ![![2352, 10495], ![2352, 10495], ![2058, 10157], ![2499, 10370]], ![![2352, 10495], ![2058, 10157], ![2352, 10495], ![2499, 10370]], ![![2058, 10157], ![2352, 10495], ![2352, 10495], ![2499, 10370]]]], ![![![![2499, 10370], ![2352, 10495], ![2352, 10495], ![2058, 10157]], ![![2499, 10370], ![2352, 10495], ![2058, 10157], ![2352, 10495]], ![![2499, 10370], ![2058, 10157], ![2352, 10495], ![2352, 10495]], ![![1764, 10029], ![2058, 10220], ![2058, 10220], ![2058, 10220]]], ![![![2352, 10495], ![2499, 10370], ![2352, 10495], ![2058, 10157]], ![![2352, 10495], ![2499, 10370], ![2058, 10157], ![2352, 10495]], ![![2058, 10220], ![1764, 10029], ![2058, 10220], ![2058, 10220]], ![![2058, 10157], ![2499, 10370], ![2352, 10495], ![2352, 10495]]], ![![![2352, 10495], ![2352, 10495], ![2499, 10370], ![2058, 10157]], ![![2058, 10220], ![2058, 10220], ![1764, 10029], ![2058, 10220]], ![![2352, 10495], ![2058, 10157], ![2499, 10370], ![2352, 10495]], ![![2058, 10157], ![2352, 10495], ![2499, 10370], ![2352, 10495]]], ![![![2058, 10220], ![2058, 10220], ![2058, 10220], ![1764, 10029]], ![![2352, 10495], ![2352, 10495], ![2058, 10157], ![2499, 10370]], ![![2352, 10495], ![2058, 10157], ![2352, 10495], ![2499, 10370]], ![![2058, 10157], ![2352, 10495], ![2352, 10495], ![2499, 10370]]]]]
 
-set_option maxRecDepth 100000 in
 def T3 : Fin 4 → Fin 4 → Fin 4 → Fin 4 → Fin 2 → ℤ :=
   ![![![![![122451, 708050], ![115248, 702415], ![115248, 702415], ![100842, 662333]], ![![122451, 708050], ![115248, 702415], ![100842, 662333], ![115248, 702415]], ![![122451, 708050], ![100842, 662333], ![115248, 702415], ![115248, 702415]], ![![86436, 632541], ![100842, 665420], ![100842, 665420], ![100842, 665420]]], ![![![115248, 702415], ![122451, 708050], ![115248, 702415], ![100842, 662333]], ![![115248, 702415], ![122451, 708050], ![100842, 662333], ![115248, 702415]], ![![100842, 665420], ![86436, 632541], ![100842, 665420], ![100842, 665420]], ![![100842, 662333], ![122451, 708050], ![115248, 702415], ![115248, 702415]]], ![![![115248, 702415], ![115248, 702415], ![122451, 708050], ![100842, 662333]], ![![100842, 665420], ![100842, 665420], ![86436, 632541], ![100842, 665420]], ![![115248, 702415], ![100842, 662333], ![122451, 708050], ![115248, 702415]], ![![100842, 662333], ![115248, 702415], ![122451, 708050], ![115248, 702415]]], ![![![100842, 665420], ![100842, 665420], ![100842, 665420], ![86436, 632541]], ![![115248, 702415], ![115248, 702415], ![100842, 662333], ![122451, 708050]], ![![115248, 702415], ![100842, 662333], ![115248, 702415], ![122451, 708050]], ![![100842, 662333], ![115248, 702415], ![115248, 702415], ![122451, 708050]]]], ![![![![122451, 708050], ![115248, 702415], ![115248, 702415], ![100842, 662333]], ![![122451, 708050], ![115248, 702415], ![100842, 662333], ![115248, 702415]], ![![122451, 708050], ![100842, 662333], ![115248, 702415], ![115248, 702415]], ![![86436, 632541], ![100842, 665420], ![100842, 665420], ![100842, 665420]]], ![![![115248, 702415], ![122451, 708050], ![115248, 702415], ![100842, 662333]], ![![115248, 702415], ![122451, 708050], ![100842, 662333], ![115248, 702415]], ![![100842, 665420], ![86436, 632541], ![100842, 665420], ![100842, 665420]], ![![100842, 662333], ![122451, 708050], ![115248, 702415], ![115248, 702415]]], ![![![115248, 702415], ![115248, 702415], ![122451, 708050], ![100842, 662333]], ![![100842, 665420], ![100842, 665420], ![86436, 632541], ![100842, 665420]], ![![115248, 702415], ![100842, 662333], ![122451, 708050], ![115248, 702415]], ![![100842, 662333], ![115248, 702415], ![122451, 708050], ![115248, 702415]]], ![![![100842, 665420], ![100842, 665420], ![100842, 665420], ![86436, 632541]], ![![115248, 702415], ![115248, 702415], ![100842, 662333], ![122451, 708050]], ![![115248, 702415], ![100842, 662333], ![115248, 702415], ![122451, 708050]], ![![100842, 662333], ![115248, 702415], ![115248, 702415], ![122451, 708050]]]], ![![![![122451, 708050], ![115248, 702415], ![115248, 702415], ![100842, 662333]], ![![122451, 708050], ![115248, 702415], ![100842, 662333], ![115248, 702415]], ![![122451, 708050], ![100842, 662333], ![115248, 702415], ![115248, 702415]], ![![86436, 632541], ![100842, 665420], ![100842, 665420], ![100842, 665420]]], ![![![115248, 702415], ![122451, 708050], ![115248, 702415], ![100842, 662333]], ![![115248, 702415], ![122451, 708050], ![100842, 662333], ![115248, 702415]], ![![100842, 665420], ![86436, 632541], ![100842, 665420], ![100842, 665420]], ![![100842, 662333], ![122451, 708050], ![115248, 702415], ![115248, 702415]]], ![![![115248, 702415], ![115248, 702415], ![122451, 708050], ![100842, 662333]], ![![100842, 665420], ![100842, 665420], ![86436, 632541], ![100842, 665420]], ![![115248, 702415], ![100842, 662333], ![122451, 708050], ![115248, 702415]], ![![100842, 662333], ![115248, 702415], ![122451, 708050], ![115248, 702415]]], ![![![100842, 665420], ![100842, 665420], ![100842, 665420], ![86436, 632541]], ![![115248, 702415], ![115248, 702415], ![100842, 662333], ![122451, 708050]], ![![115248, 702415], ![100842, 662333], ![115248, 702415], ![122451, 708050]], ![![100842, 662333], ![115248, 702415], ![115248, 702415], ![122451, 708050]]]], ![![![![122451, 708050], ![115248, 702415], ![115248, 702415], ![100842, 662333]], ![![122451, 708050], ![115248, 702415], ![100842, 662333], ![115248, 702415]], ![![122451, 708050], ![100842, 662333], ![115248, 702415], ![115248, 702415]], ![![86436, 632541], ![100842, 665420], ![100842, 665420], ![100842, 665420]]], ![![![115248, 702415], ![122451, 708050], ![115248, 702415], ![100842, 662333]], ![![115248, 702415], ![122451, 708050], ![100842, 662333], ![115248, 702415]], ![![100842, 665420], ![86436, 632541], ![100842, 665420], ![100842, 665420]], ![![100842, 662333], ![122451, 708050], ![115248, 702415], ![115248, 702415]]], ![![![115248, 702415], ![115248, 702415], ![122451, 708050], ![100842, 662333]], ![![100842, 665420], ![100842, 665420], ![86436, 632541], ![100842, 665420]], ![![115248, 702415], ![100842, 662333], ![122451, 708050], ![115248, 702415]], ![![100842, 662333], ![115248, 702415], ![122451, 708050], ![115248, 702415]]], ![![![100842, 665420], ![100842, 665420], ![100842, 665420], ![86436, 632541]], ![![115248, 702415], ![115248, 702415], ![100842, 662333], ![122451, 708050]], ![![115248, 702415], ![100842, 662333], ![115248, 702415], ![122451, 708050]], ![![100842, 662333], ![115248, 702415], ![115248, 702415], ![122451, 708050]]]]]
 
-set_option maxRecDepth 100000 in
 def T4 : Fin 4 → Fin 4 → Fin 4 → Fin 4 → Fin 2 → ℤ :=
   ![![![![![6000099, 44490530], ![5647152, 43638175], ![5647152, 43638175], ![4941258, 40521677]], ![![6000099, 44490530], ![5647152, 43638175], ![4941258, 40521677], ![5647152, 43638175]], ![![6000099, 44490530], ![4941258, 40521677], ![5647152, 43638175], ![5647152, 43638175]], ![![4235364, 37909389], ![4941258, 40672940], ![4941258, 40672940], ![4941258, 40672940]]], ![![![5647152, 43638175], ![6000099, 44490530], ![5647152, 43638175], ![4941258, 40521677]], ![![5647152, 43638175], ![6000099, 44490530], ![4941258, 40521677], ![5647152, 43638175]], ![![4941258, 40672940], ![4235364, 37909389], ![4941258, 40672940], ![4941258, 40672940]], ![![4941258, 40521677], ![6000099, 44490530], ![5647152, 43638175], ![5647152, 43638175]]], ![![![5647152, 43638175], ![5647152, 43638175], ![6000099, 44490530], ![4941258, 40521677]], ![![4941258, 40672940], ![4941258, 40672940], ![4235364, 37909389], ![4941258, 40672940]], ![![5647152, 43638175], ![4941258, 40521677], ![6000099, 44490530], ![5647152, 43638175]], ![![4941258, 40521677], ![5647152, 43638175], ![6000099, 44490530], ![5647152, 43638175]]], ![![![4941258, 40672940], ![4941258, 40672940], ![4941258, 40672940], ![4235364, 37909389]], ![![5647152, 43638175], ![5647152, 43638175], ![4941258, 40521677], ![6000099, 44490530]], ![![5647152, 43638175], ![4941258, 40521677], ![5647152, 43638175], ![6000099, 44490530]], ![![4941258, 40521677], ![5647152, 43638175], ![5647152, 43638175], ![6000099, 44490530]]]], ![![![![6000099, 44490530], ![5647152, 43638175], ![5647152, 43638175], ![4941258, 40521677]], ![![6000099, 44490530], ![5647152, 43638175], ![4941258, 40521677], ![5647152, 43638175]], ![![6000099, 44490530], ![4941258, 40521677], ![5647152, 43638175], ![5647152, 43638175]], ![![4235364, 37909389], ![4941258, 40672940], ![4941258, 40672940], ![4941258, 40672940]]], ![![![5647152, 43638175], ![6000099, 44490530], ![5647152, 43638175], ![4941258, 40521677]], ![![5647152, 43638175], ![6000099, 44490530], ![4941258, 40521677], ![5647152, 43638175]], ![![4941258, 40672940], ![4235364, 37909389], ![4941258, 40672940], ![4941258, 40672940]], ![![4941258, 40521677], ![6000099, 44490530], ![5647152, 43638175], ![5647152, 43638175]]], ![![![5647152, 43638175], ![5647152, 43638175], ![6000099, 44490530], ![4941258, 40521677]], ![![4941258, 40672940], ![4941258, 40672940], ![4235364, 37909389], ![4941258, 40672940]], ![![5647152, 43638175], ![4941258, 40521677], ![6000099, 44490530], ![5647152, 43638175]], ![![4941258, 40521677], ![5647152, 43638175], ![6000099, 44490530], ![5647152, 43638175]]], ![![![4941258, 40672940], ![4941258, 40672940], ![4941258, 40672940], ![4235364, 37909389]], ![![5647152, 43638175], ![5647152, 43638175], ![4941258, 40521677], ![6000099, 44490530]], ![![5647152, 43638175], ![4941258, 40521677], ![5647152, 43638175], ![6000099, 44490530]], ![![4941258, 40521677], ![5647152, 43638175], ![5647152, 43638175], ![6000099, 44490530]]]], ![![![![6000099, 44490530], ![5647152, 43638175], ![5647152, 43638175], ![4941258, 40521677]], ![![6000099, 44490530], ![5647152, 43638175], ![4941258, 40521677], ![5647152, 43638175]], ![![6000099, 44490530], ![4941258, 40521677], ![5647152, 43638175], ![5647152, 43638175]], ![![4235364, 37909389], ![4941258, 40672940], ![4941258, 40672940], ![4941258, 40672940]]], ![![![5647152, 43638175], ![6000099, 44490530], ![5647152, 43638175], ![4941258, 40521677]], ![![5647152, 43638175], ![6000099, 44490530], ![4941258, 40521677], ![5647152, 43638175]], ![![4941258, 40672940], ![4235364, 37909389], ![4941258, 40672940], ![4941258, 40672940]], ![![4941258, 40521677], ![6000099, 44490530], ![5647152, 43638175], ![5647152, 43638175]]], ![![![5647152, 43638175], ![5647152, 43638175], ![6000099, 44490530], ![4941258, 40521677]], ![![4941258, 40672940], ![4941258, 40672940], ![4235364, 37909389], ![4941258, 40672940]], ![![5647152, 43638175], ![4941258, 40521677], ![6000099, 44490530], ![5647152, 43638175]], ![![4941258, 40521677], ![5647152, 43638175], ![6000099, 44490530], ![5647152, 43638175]]], ![![![4941258, 40672940], ![4941258, 40672940], ![4941258, 40672940], ![4235364, 37909389]], ![![5647152, 43638175], ![5647152, 43638175], ![4941258, 40521677], ![6000099, 44490530]], ![![5647152, 43638175], ![4941258, 40521677], ![5647152, 43638175], ![6000099, 44490530]], ![![4941258, 40521677], ![5647152, 43638175], ![5647152, 43638175], ![6000099, 44490530]]]], ![![![![6000099, 44490530], ![5647152, 43638175], ![5647152, 43638175], ![4941258, 40521677]], ![![6000099, 44490530], ![5647152, 43638175], ![4941258, 40521677], ![5647152, 43638175]], ![![6000099, 44490530], ![4941258, 40521677], ![5647152, 43638175], ![5647152, 43638175]], ![![4235364, 37909389], ![4941258, 40672940], ![4941258, 40672940], ![4941258, 40672940]]], ![![![5647152, 43638175], ![6000099, 44490530], ![5647152, 43638175], ![4941258, 40521677]], ![![5647152, 43638175], ![6000099, 44490530], ![4941258, 40521677], ![5647152, 43638175]], ![![4941258, 40672940], ![4235364, 37909389], ![4941258, 40672940], ![4941258, 40672940]], ![![4941258, 40521677], ![6000099, 44490530], ![5647152, 43638175], ![5647152, 43638175]]], ![![![5647152, 43638175], ![5647152, 43638175], ![6000099, 44490530], ![4941258, 40521677]], ![![4941258, 40672940], ![4941258, 40672940], ![4235364, 37909389], ![4941258, 40672940]], ![![5647152, 43638175], ![4941258, 40521677], ![6000099, 44490530], ![5647152, 43638175]], ![![4941258, 40521677], ![5647152, 43638175], ![6000099, 44490530], ![5647152, 43638175]]], ![![![4941258, 40672940], ![4941258, 40672940], ![4941258, 40672940], ![4235364, 37909389]], ![![5647152, 43638175], ![5647152, 43638175], ![4941258, 40521677], ![6000099, 44490530]], ![![5647152, 43638175], ![4941258, 40521677], ![5647152, 43638175], ![6000099, 44490530]], ![![4941258, 40521677], ![5647152, 43638175], ![5647152, 43638175], ![6000099, 44490530]]]]]
+end
 
 def tab : Fin 5 → Fin 4 → Fin 4 → Fin 4 → Fin 4 → Fin 2 → ℤ := ![T0, T1, T2, T3, T4]
 
@@ -274,139 +277,79 @@ abbrev stepR (j : Fin 4) (a b : Fin 4) : Prop :=
     ∑ a' : Fin 4, ∑ b' : Fin 4, ∑ c' : Fin 4, ∑ d' : Fin 4, ∑ e' : Fin 2,
       if Rel (![a, b, c, d], e) (![a', b', c', d'], e') then tab j.castSucc a' b' c' d' e' else 0
 
-theorem step0_0_0 : stepR 0 0 0 := by decide +kernel
-theorem step0_0_1 : stepR 0 0 1 := by decide +kernel
-theorem step0_0_2 : stepR 0 0 2 := by decide +kernel
-theorem step0_0_3 : stepR 0 0 3 := by decide +kernel
-theorem step0_1_0 : stepR 0 1 0 := by decide +kernel
-theorem step0_1_1 : stepR 0 1 1 := by decide +kernel
-theorem step0_1_2 : stepR 0 1 2 := by decide +kernel
-theorem step0_1_3 : stepR 0 1 3 := by decide +kernel
-theorem step0_2_0 : stepR 0 2 0 := by decide +kernel
-theorem step0_2_1 : stepR 0 2 1 := by decide +kernel
-theorem step0_2_2 : stepR 0 2 2 := by decide +kernel
-theorem step0_2_3 : stepR 0 2 3 := by decide +kernel
-theorem step0_3_0 : stepR 0 3 0 := by decide +kernel
-theorem step0_3_1 : stepR 0 3 1 := by decide +kernel
-theorem step0_3_2 : stepR 0 3 2 := by decide +kernel
-theorem step0_3_3 : stepR 0 3 3 := by decide +kernel
-theorem step1_0_0 : stepR 1 0 0 := by decide +kernel
-theorem step1_0_1 : stepR 1 0 1 := by decide +kernel
-theorem step1_0_2 : stepR 1 0 2 := by decide +kernel
-theorem step1_0_3 : stepR 1 0 3 := by decide +kernel
-theorem step1_1_0 : stepR 1 1 0 := by decide +kernel
-theorem step1_1_1 : stepR 1 1 1 := by decide +kernel
-theorem step1_1_2 : stepR 1 1 2 := by decide +kernel
-theorem step1_1_3 : stepR 1 1 3 := by decide +kernel
-theorem step1_2_0 : stepR 1 2 0 := by decide +kernel
-theorem step1_2_1 : stepR 1 2 1 := by decide +kernel
-theorem step1_2_2 : stepR 1 2 2 := by decide +kernel
-theorem step1_2_3 : stepR 1 2 3 := by decide +kernel
-theorem step1_3_0 : stepR 1 3 0 := by decide +kernel
-theorem step1_3_1 : stepR 1 3 1 := by decide +kernel
-theorem step1_3_2 : stepR 1 3 2 := by decide +kernel
-theorem step1_3_3 : stepR 1 3 3 := by decide +kernel
-theorem step2_0_0 : stepR 2 0 0 := by decide +kernel
-theorem step2_0_1 : stepR 2 0 1 := by decide +kernel
-theorem step2_0_2 : stepR 2 0 2 := by decide +kernel
-theorem step2_0_3 : stepR 2 0 3 := by decide +kernel
-theorem step2_1_0 : stepR 2 1 0 := by decide +kernel
-theorem step2_1_1 : stepR 2 1 1 := by decide +kernel
-theorem step2_1_2 : stepR 2 1 2 := by decide +kernel
-theorem step2_1_3 : stepR 2 1 3 := by decide +kernel
-theorem step2_2_0 : stepR 2 2 0 := by decide +kernel
-theorem step2_2_1 : stepR 2 2 1 := by decide +kernel
-theorem step2_2_2 : stepR 2 2 2 := by decide +kernel
-theorem step2_2_3 : stepR 2 2 3 := by decide +kernel
-theorem step2_3_0 : stepR 2 3 0 := by decide +kernel
-theorem step2_3_1 : stepR 2 3 1 := by decide +kernel
-theorem step2_3_2 : stepR 2 3 2 := by decide +kernel
-theorem step2_3_3 : stepR 2 3 3 := by decide +kernel
-theorem step3_0_0 : stepR 3 0 0 := by decide +kernel
-theorem step3_0_1 : stepR 3 0 1 := by decide +kernel
-theorem step3_0_2 : stepR 3 0 2 := by decide +kernel
-theorem step3_0_3 : stepR 3 0 3 := by decide +kernel
-theorem step3_1_0 : stepR 3 1 0 := by decide +kernel
-theorem step3_1_1 : stepR 3 1 1 := by decide +kernel
-theorem step3_1_2 : stepR 3 1 2 := by decide +kernel
-theorem step3_1_3 : stepR 3 1 3 := by decide +kernel
-theorem step3_2_0 : stepR 3 2 0 := by decide +kernel
-theorem step3_2_1 : stepR 3 2 1 := by decide +kernel
-theorem step3_2_2 : stepR 3 2 2 := by decide +kernel
-theorem step3_2_3 : stepR 3 2 3 := by decide +kernel
-theorem step3_3_0 : stepR 3 3 0 := by decide +kernel
-theorem step3_3_1 : stepR 3 3 1 := by decide +kernel
-theorem step3_3_2 : stepR 3 3 2 := by decide +kernel
-theorem step3_3_3 : stepR 3 3 3 := by decide +kernel
+theorem ckd1 (ν0 : _) (ν1 : _) (ν2 : _) (h : stepR ν0 ν1 ν2 := by decide +kernel) :
+    stepR ν0 ν1 ν2 := h
+
+def step0_0_0 := ckd1 0 0 0
+def step0_0_1 := ckd1 0 0 1
+def step0_0_2 := ckd1 0 0 2
+def step0_0_3 := ckd1 0 0 3
+def step0_1_0 := ckd1 0 1 0
+def step0_1_1 := ckd1 0 1 1
+def step0_1_2 := ckd1 0 1 2
+def step0_1_3 := ckd1 0 1 3
+def step0_2_0 := ckd1 0 2 0
+def step0_2_1 := ckd1 0 2 1
+def step0_2_2 := ckd1 0 2 2
+def step0_2_3 := ckd1 0 2 3
+def step0_3_0 := ckd1 0 3 0
+def step0_3_1 := ckd1 0 3 1
+def step0_3_2 := ckd1 0 3 2
+def step0_3_3 := ckd1 0 3 3
+def step1_0_0 := ckd1 1 0 0
+def step1_0_1 := ckd1 1 0 1
+def step1_0_2 := ckd1 1 0 2
+def step1_0_3 := ckd1 1 0 3
+def step1_1_0 := ckd1 1 1 0
+def step1_1_1 := ckd1 1 1 1
+def step1_1_2 := ckd1 1 1 2
+def step1_1_3 := ckd1 1 1 3
+def step1_2_0 := ckd1 1 2 0
+def step1_2_1 := ckd1 1 2 1
+def step1_2_2 := ckd1 1 2 2
+def step1_2_3 := ckd1 1 2 3
+def step1_3_0 := ckd1 1 3 0
+def step1_3_1 := ckd1 1 3 1
+def step1_3_2 := ckd1 1 3 2
+def step1_3_3 := ckd1 1 3 3
+def step2_0_0 := ckd1 2 0 0
+def step2_0_1 := ckd1 2 0 1
+def step2_0_2 := ckd1 2 0 2
+def step2_0_3 := ckd1 2 0 3
+def step2_1_0 := ckd1 2 1 0
+def step2_1_1 := ckd1 2 1 1
+def step2_1_2 := ckd1 2 1 2
+def step2_1_3 := ckd1 2 1 3
+def step2_2_0 := ckd1 2 2 0
+def step2_2_1 := ckd1 2 2 1
+def step2_2_2 := ckd1 2 2 2
+def step2_2_3 := ckd1 2 2 3
+def step2_3_0 := ckd1 2 3 0
+def step2_3_1 := ckd1 2 3 1
+def step2_3_2 := ckd1 2 3 2
+def step2_3_3 := ckd1 2 3 3
+def step3_0_0 := ckd1 3 0 0
+def step3_0_1 := ckd1 3 0 1
+def step3_0_2 := ckd1 3 0 2
+def step3_0_3 := ckd1 3 0 3
+def step3_1_0 := ckd1 3 1 0
+def step3_1_1 := ckd1 3 1 1
+def step3_1_2 := ckd1 3 1 2
+def step3_1_3 := ckd1 3 1 3
+def step3_2_0 := ckd1 3 2 0
+def step3_2_1 := ckd1 3 2 1
+def step3_2_2 := ckd1 3 2 2
+def step3_2_3 := ckd1 3 2 3
+def step3_3_0 := ckd1 3 3 0
+def step3_3_1 := ckd1 3 3 1
+def step3_3_2 := ckd1 3 3 2
+def step3_3_3 := ckd1 3 3 3
 
 theorem step (j : Fin 4) : ∀ a b c d : Fin 4, ∀ e : Fin 2, tab j.succ a b c d e =
     ∑ a' : Fin 4, ∑ b' : Fin 4, ∑ c' : Fin 4, ∑ d' : Fin 4, ∑ e' : Fin 2,
       if Rel (![a, b, c, d], e) (![a', b', c', d'], e') then tab j.castSucc a' b' c' d' e' else 0 := by
   fin_cases j <;> intro a b c d e <;> fin_cases a <;> fin_cases b
-  · exact step0_0_0 c d e
-  · exact step0_0_1 c d e
-  · exact step0_0_2 c d e
-  · exact step0_0_3 c d e
-  · exact step0_1_0 c d e
-  · exact step0_1_1 c d e
-  · exact step0_1_2 c d e
-  · exact step0_1_3 c d e
-  · exact step0_2_0 c d e
-  · exact step0_2_1 c d e
-  · exact step0_2_2 c d e
-  · exact step0_2_3 c d e
-  · exact step0_3_0 c d e
-  · exact step0_3_1 c d e
-  · exact step0_3_2 c d e
-  · exact step0_3_3 c d e
-  · exact step1_0_0 c d e
-  · exact step1_0_1 c d e
-  · exact step1_0_2 c d e
-  · exact step1_0_3 c d e
-  · exact step1_1_0 c d e
-  · exact step1_1_1 c d e
-  · exact step1_1_2 c d e
-  · exact step1_1_3 c d e
-  · exact step1_2_0 c d e
-  · exact step1_2_1 c d e
-  · exact step1_2_2 c d e
-  · exact step1_2_3 c d e
-  · exact step1_3_0 c d e
-  · exact step1_3_1 c d e
-  · exact step1_3_2 c d e
-  · exact step1_3_3 c d e
-  · exact step2_0_0 c d e
-  · exact step2_0_1 c d e
-  · exact step2_0_2 c d e
-  · exact step2_0_3 c d e
-  · exact step2_1_0 c d e
-  · exact step2_1_1 c d e
-  · exact step2_1_2 c d e
-  · exact step2_1_3 c d e
-  · exact step2_2_0 c d e
-  · exact step2_2_1 c d e
-  · exact step2_2_2 c d e
-  · exact step2_2_3 c d e
-  · exact step2_3_0 c d e
-  · exact step2_3_1 c d e
-  · exact step2_3_2 c d e
-  · exact step2_3_3 c d e
-  · exact step3_0_0 c d e
-  · exact step3_0_1 c d e
-  · exact step3_0_2 c d e
-  · exact step3_0_3 c d e
-  · exact step3_1_0 c d e
-  · exact step3_1_1 c d e
-  · exact step3_1_2 c d e
-  · exact step3_1_3 c d e
-  · exact step3_2_0 c d e
-  · exact step3_2_1 c d e
-  · exact step3_2_2 c d e
-  · exact step3_2_3 c d e
-  · exact step3_3_0 c d e
-  · exact step3_3_1 c d e
-  · exact step3_3_2 c d e
-  · exact step3_3_3 c d e
+  exacts [step0_0_0 c d e, step0_0_1 c d e, step0_0_2 c d e, step0_0_3 c d e, step0_1_0 c d e, step0_1_1 c d e, step0_1_2 c d e, step0_1_3 c d e, step0_2_0 c d e, step0_2_1 c d e, step0_2_2 c d e, step0_2_3 c d e, step0_3_0 c d e, step0_3_1 c d e, step0_3_2 c d e, step0_3_3 c d e, step1_0_0 c d e, step1_0_1 c d e, step1_0_2 c d e, step1_0_3 c d e, step1_1_0 c d e, step1_1_1 c d e, step1_1_2 c d e, step1_1_3 c d e, step1_2_0 c d e, step1_2_1 c d e, step1_2_2 c d e, step1_2_3 c d e, step1_3_0 c d e, step1_3_1 c d e, step1_3_2 c d e, step1_3_3 c d e, step2_0_0 c d e, step2_0_1 c d e, step2_0_2 c d e, step2_0_3 c d e, step2_1_0 c d e, step2_1_1 c d e, step2_1_2 c d e, step2_1_3 c d e, step2_2_0 c d e, step2_2_1 c d e, step2_2_2 c d e, step2_2_3 c d e, step2_3_0 c d e, step2_3_1 c d e, step2_3_2 c d e, step2_3_3 c d e, step3_0_0 c d e, step3_0_1 c d e, step3_0_2 c d e, step3_0_3 c d e, step3_1_0 c d e, step3_1_1 c d e, step3_1_2 c d e, step3_1_3 c d e, step3_2_0 c d e, step3_2_1 c d e, step3_2_2 c d e, step3_2_3 c d e, step3_3_0 c d e, step3_3_1 c d e, step3_3_2 c d e, step3_3_3 c d e]
 
 theorem V_tab (j : Fin 5) : ∀ s : St, (V Rel j.val s : ℤ) = tab j (s.1 0) (s.1 1) (s.1 2) (s.1 3) s.2 := by
   induction j using Fin.induction with
@@ -418,8 +361,8 @@ theorem V_tab (j : Fin 5) : ∀ s : St, (V Rel j.val s : ℤ) = tab j (s.1 0) (s
     simp only [V]
     push_cast
     rw [sum_St]
-    refine Finset.sum_congr rfl fun a _ => Finset.sum_congr rfl fun b _ => Finset.sum_congr rfl
-      fun c _ => Finset.sum_congr rfl fun d _ => Finset.sum_congr rfl fun e _ => ?_
+    refine sum_congr rfl fun a _ => sum_congr rfl fun b _ => sum_congr rfl
+      fun c _ => sum_congr rfl fun d _ => sum_congr rfl fun e _ => ?_
     have hs : s = (![s.1 0, s.1 1, s.1 2, s.1 3], s.2) := Prod.ext (row_eta s.1) rfl
     rw [← hs]
     split_ifs
@@ -427,16 +370,16 @@ theorem V_tab (j : Fin 5) : ∀ s : St, (V Rel j.val s : ℤ) = tab j (s.1 0) (s
     · rfl
 
 theorem h0tab : ∀ a b c d : Fin 4, ∀ e : Fin 2,
-    ∑ j ∈ Finset.range 5, cc j * tab ⟨j % 5, Nat.mod_lt _ (by norm_num)⟩ a b c d e = 0 := by
+    ∑ j ∈ range 5, cc j * tab ⟨j % 5, mod_lt _ (by norm_num)⟩ a b c d e = 0 := by
   decide +kernel
 
-theorem h0V : ∀ s : St, ∑ j ∈ Finset.range (4 + 1), cc j * (V Rel j s : ℤ) = 0 := by
+theorem h0V : ∀ s : St, ∑ j ∈ range (4 + 1), cc j * (V Rel j s : ℤ) = 0 := by
   intro s
   have h := h0tab (s.1 0) (s.1 1) (s.1 2) (s.1 3) s.2
   rw [← h]
-  refine Finset.sum_congr rfl fun j hj => ?_
+  refine sum_congr rfl fun j hj => ?_
   rw [Finset.mem_range] at hj
-  have := V_tab ⟨j % 5, Nat.mod_lt _ (by norm_num)⟩ s
+  have := V_tab ⟨j % 5, mod_lt _ (by norm_num)⟩ s
   simp only [Nat.mod_eq_of_lt hj] at this ⊢
   rw [this]
 
@@ -448,8 +391,8 @@ theorem vA0 : A 0 = 108 := by
   unfold A
   rw [sum_St]
   rw [← vAt0]
-  refine Finset.sum_congr rfl fun a _ => Finset.sum_congr rfl fun b _ => Finset.sum_congr rfl
-    fun c _ => Finset.sum_congr rfl fun d _ => Finset.sum_congr rfl fun e _ => ?_
+  refine sum_congr rfl fun a _ => sum_congr rfl fun b _ => sum_congr rfl
+    fun c _ => sum_congr rfl fun d _ => sum_congr rfl fun e _ => ?_
   exact congrArg (w (![a, b, c, d], e) * ·) (V_tab 0 (![a, b, c, d], e))
 
 theorem vAt1 : (∑ a : Fin 4, ∑ b : Fin 4, ∑ c : Fin 4, ∑ d : Fin 4, ∑ e : Fin 2,
@@ -460,8 +403,8 @@ theorem vA1 : A 1 = 13896 := by
   unfold A
   rw [sum_St]
   rw [← vAt1]
-  refine Finset.sum_congr rfl fun a _ => Finset.sum_congr rfl fun b _ => Finset.sum_congr rfl
-    fun c _ => Finset.sum_congr rfl fun d _ => Finset.sum_congr rfl fun e _ => ?_
+  refine sum_congr rfl fun a _ => sum_congr rfl fun b _ => sum_congr rfl
+    fun c _ => sum_congr rfl fun d _ => sum_congr rfl fun e _ => ?_
   exact congrArg (w (![a, b, c, d], e) * ·) (V_tab 1 (![a, b, c, d], e))
 
 theorem vAt2 : (∑ a : Fin 4, ∑ b : Fin 4, ∑ c : Fin 4, ∑ d : Fin 4, ∑ e : Fin 2,
@@ -472,8 +415,8 @@ theorem vA2 : A 2 = 1104264 := by
   unfold A
   rw [sum_St]
   rw [← vAt2]
-  refine Finset.sum_congr rfl fun a _ => Finset.sum_congr rfl fun b _ => Finset.sum_congr rfl
-    fun c _ => Finset.sum_congr rfl fun d _ => Finset.sum_congr rfl fun e _ => ?_
+  refine sum_congr rfl fun a _ => sum_congr rfl fun b _ => sum_congr rfl
+    fun c _ => sum_congr rfl fun d _ => sum_congr rfl fun e _ => ?_
   exact congrArg (w (![a, b, c, d], e) * ·) (V_tab 2 (![a, b, c, d], e))
 
 theorem vAt3 : (∑ a : Fin 4, ∑ b : Fin 4, ∑ c : Fin 4, ∑ d : Fin 4, ∑ e : Fin 2,
@@ -484,8 +427,8 @@ theorem vA3 : A 3 = 74853576 := by
   unfold A
   rw [sum_St]
   rw [← vAt3]
-  refine Finset.sum_congr rfl fun a _ => Finset.sum_congr rfl fun b _ => Finset.sum_congr rfl
-    fun c _ => Finset.sum_congr rfl fun d _ => Finset.sum_congr rfl fun e _ => ?_
+  refine sum_congr rfl fun a _ => sum_congr rfl fun b _ => sum_congr rfl
+    fun c _ => sum_congr rfl fun d _ => sum_congr rfl fun e _ => ?_
   exact congrArg (w (![a, b, c, d], e) * ·) (V_tab 3 (![a, b, c, d], e))
 
 theorem hrecA (k : ℕ) : A (k + 4) = 98 * A (k + 3) - 2401 * A (k + 2) := by
@@ -525,9 +468,9 @@ theorem closed (j : ℕ) : (a (j + 2) : ℚ) = ((13896 : ℚ) + (8640 : ℚ) * (
 theorem gfgen (ρ n1 n2 n3 : ℚ) (b : ℕ → ℚ) (h0 : b 0 = 0) (h1 : b 1 = n1)
     (h2 : b 2 - 2 * ρ * b 1 = n2) (h3 : b 3 - 2 * ρ * b 2 + ρ ^ 2 * b 1 = n3)
     (h4 : ∀ n, b (n + 4) - 2 * ρ * b (n + 3) + ρ ^ 2 * b (n + 2) = 0) :
-    PowerSeries.mk b * (1 - C ρ * X) ^ 2 = C n1 * X + C n2 * X ^ 2 + C n3 * X ^ 3 := by
-  have e : PowerSeries.mk b * (1 - C ρ * X) ^ 2 = PowerSeries.mk b - C (2 * ρ) * (X * PowerSeries.mk b) +
-      C (ρ ^ 2) * (X * (X * PowerSeries.mk b)) := by
+    mk b * (1 - C ρ * X) ^ 2 = C n1 * X + C n2 * X ^ 2 + C n3 * X ^ 3 := by
+  have e : mk b * (1 - C ρ * X) ^ 2 = mk b - C (2 * ρ) * (X * mk b) +
+      C (ρ ^ 2) * (X * (X * mk b)) := by
     rw [map_mul, map_pow, map_ofNat]; ring
   rw [e]
   have h2' : b 2 - 2 * ρ * b 1 = n2 := h2

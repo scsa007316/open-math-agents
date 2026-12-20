@@ -261,13 +261,19 @@ theorem step (x : ℕ × ℕ) (r d : List (ℕ × ℕ)) (k t : ℕ) (hk : 2 ≤ 
   · simp
   · simp [h1 hb]
 
+theorem st {a b k t t' : ℕ} (h1 : go (ent.drop (a + 1)) (ent.drop b) (k - 1) t' = false)
+    (h2 : go (ent.drop (a + 1)) (ent.drop (b + 1)) k t = false)
+    (hx : ent.drop a = (ent.drop a).head! :: ent.drop (a + 1) := by rfl)
+    (ht : t' = t - (ent.drop a).head!.1 := by rfl) (hk : 2 ≤ k := by norm_num) :
+    go (ent.drop a) (ent.drop b) k t = false := by
+  rw [hx]
+  exact step _ _ _ _ _ hk (fun _ => ht ▸ h1) (by rw [List.tail_drop]; exact h2)
+
 theorem g5 : go (ent.drop 57) (ent.drop 62) 5 29876723285 = false := by decide +kernel
 
 theorem g6 : go (ent.drop 57) (ent.drop 63) 6 55733684886 = false := by decide +kernel
 
-theorem g4 : go (ent.drop 56) (ent.drop 62) 6 55733684886 = false := by
-  rw [show ent.drop 56 = (25856961601, 360832084876) :: ent.drop 57 from rfl]
-  exact step _ _ _ _ _ (by norm_num) (fun _ => g5) (by rw [show (ent.drop 62).tail = ent.drop 63 from rfl]; exact g6)
+theorem g4 : go (ent.drop 56) (ent.drop 62) 6 55733684886 = false := st g5 g6
 
 theorem g8 : go (ent.drop 57) (ent.drop 63) 6 57859656246 = false := by decide +kernel
 
@@ -275,17 +281,11 @@ theorem g10 : go (ent.drop 58) (ent.drop 64) 6 58876020966 = false := by decide 
 
 theorem g11 : go (ent.drop 58) (ent.drop 65) 7 83716617847 = false := by decide +kernel
 
-theorem g9 : go (ent.drop 57) (ent.drop 64) 7 83716617847 = false := by
-  rw [show ent.drop 57 = (24840596881, 334975123275) :: ent.drop 58 from rfl]
-  exact step _ _ _ _ _ (by norm_num) (fun _ => g10) (by rw [show (ent.drop 64).tail = ent.drop 65 from rfl]; exact g11)
+theorem g9 : go (ent.drop 57) (ent.drop 64) 7 83716617847 = false := st g10 g11
 
-theorem g7 : go (ent.drop 56) (ent.drop 63) 7 83716617847 = false := by
-  rw [show ent.drop 56 = (25856961601, 360832084876) :: ent.drop 57 from rfl]
-  exact step _ _ _ _ _ (by norm_num) (fun _ => g8) (by rw [show (ent.drop 63).tail = ent.drop 64 from rfl]; exact g9)
+theorem g7 : go (ent.drop 56) (ent.drop 63) 7 83716617847 = false := st g8 g9
 
-theorem g3 : go (ent.drop 55) (ent.drop 62) 7 83716617847 = false := by
-  rw [show ent.drop 55 = (27982932961, 388815017837) :: ent.drop 56 from rfl]
-  exact step _ _ _ _ _ (by norm_num) (fun _ => g4) (by rw [show (ent.drop 62).tail = ent.drop 63 from rfl]; exact g7)
+theorem g3 : go (ent.drop 55) (ent.drop 62) 7 83716617847 = false := st g4 g7
 
 theorem g14 : go (ent.drop 57) (ent.drop 63) 6 60698388006 = false := by decide +kernel
 
@@ -293,103 +293,69 @@ theorem g16 : go (ent.drop 58) (ent.drop 64) 6 61714752726 = false := by decide 
 
 theorem g17 : go (ent.drop 58) (ent.drop 65) 7 86555349607 = false := by decide +kernel
 
-theorem g15 : go (ent.drop 57) (ent.drop 64) 7 86555349607 = false := by
-  rw [show ent.drop 57 = (24840596881, 334975123275) :: ent.drop 58 from rfl]
-  exact step _ _ _ _ _ (by norm_num) (fun _ => g16) (by rw [show (ent.drop 64).tail = ent.drop 65 from rfl]; exact g17)
+theorem g15 : go (ent.drop 57) (ent.drop 64) 7 86555349607 = false := st g16 g17
 
-theorem g13 : go (ent.drop 56) (ent.drop 63) 7 86555349607 = false := by
-  rw [show ent.drop 56 = (25856961601, 360832084876) :: ent.drop 57 from rfl]
-  exact step _ _ _ _ _ (by norm_num) (fun _ => g14) (by rw [show (ent.drop 63).tail = ent.drop 64 from rfl]; exact g15)
+theorem g13 : go (ent.drop 56) (ent.drop 63) 7 86555349607 = false := st g14 g15
 
 theorem g19 : go (ent.drop 57) (ent.drop 64) 7 88681320967 = false := by decide +kernel
 
 theorem g20 : go (ent.drop 57) (ent.drop 65) 8 114538282568 = false := by decide +kernel
 
-theorem g18 : go (ent.drop 56) (ent.drop 64) 8 114538282568 = false := by
-  rw [show ent.drop 56 = (25856961601, 360832084876) :: ent.drop 57 from rfl]
-  exact step _ _ _ _ _ (by norm_num) (fun _ => g19) (by rw [show (ent.drop 64).tail = ent.drop 65 from rfl]; exact g20)
+theorem g18 : go (ent.drop 56) (ent.drop 64) 8 114538282568 = false := st g19 g20
 
-theorem g12 : go (ent.drop 55) (ent.drop 63) 8 114538282568 = false := by
-  rw [show ent.drop 55 = (27982932961, 388815017837) :: ent.drop 56 from rfl]
-  exact step _ _ _ _ _ (by norm_num) (fun _ => g13) (by rw [show (ent.drop 63).tail = ent.drop 64 from rfl]; exact g18)
+theorem g12 : go (ent.drop 55) (ent.drop 63) 8 114538282568 = false := st g13 g18
 
-theorem g2 : go (ent.drop 54) (ent.drop 62) 8 114538282568 = false := by
-  rw [show ent.drop 54 = (30821664721, 419636682558) :: ent.drop 55 from rfl]
-  exact step _ _ _ _ _ (by norm_num) (fun _ => g3) (by rw [show (ent.drop 62).tail = ent.drop 63 from rfl]; exact g12)
+theorem g2 : go (ent.drop 54) (ent.drop 62) 8 114538282568 = false := st g3 g12
 
 theorem g24 : go (ent.drop 57) (ent.drop 63) 6 61291095366 = false := by decide +kernel
 
 theorem g25 : go (ent.drop 57) (ent.drop 64) 7 87148056967 = false := by decide +kernel
 
-theorem g23 : go (ent.drop 56) (ent.drop 63) 7 87148056967 = false := by
-  rw [show ent.drop 56 = (25856961601, 360832084876) :: ent.drop 57 from rfl]
-  exact step _ _ _ _ _ (by norm_num) (fun _ => g24) (by rw [show (ent.drop 63).tail = ent.drop 64 from rfl]; exact g25)
+theorem g23 : go (ent.drop 56) (ent.drop 63) 7 87148056967 = false := st g24 g25
 
 theorem g27 : go (ent.drop 57) (ent.drop 64) 7 89274028327 = false := by decide +kernel
 
 theorem g28 : go (ent.drop 57) (ent.drop 65) 8 115130989928 = false := by decide +kernel
 
-theorem g26 : go (ent.drop 56) (ent.drop 64) 8 115130989928 = false := by
-  rw [show ent.drop 56 = (25856961601, 360832084876) :: ent.drop 57 from rfl]
-  exact step _ _ _ _ _ (by norm_num) (fun _ => g27) (by rw [show (ent.drop 64).tail = ent.drop 65 from rfl]; exact g28)
+theorem g26 : go (ent.drop 56) (ent.drop 64) 8 115130989928 = false := st g27 g28
 
-theorem g22 : go (ent.drop 55) (ent.drop 63) 8 115130989928 = false := by
-  rw [show ent.drop 55 = (27982932961, 388815017837) :: ent.drop 56 from rfl]
-  exact step _ _ _ _ _ (by norm_num) (fun _ => g23) (by rw [show (ent.drop 63).tail = ent.drop 64 from rfl]; exact g26)
+theorem g22 : go (ent.drop 55) (ent.drop 63) 8 115130989928 = false := st g23 g26
 
 theorem g30 : go (ent.drop 56) (ent.drop 64) 8 117969721688 = false := by decide +kernel
 
 theorem g31 : go (ent.drop 56) (ent.drop 65) 9 145952654649 = false := by decide +kernel
 
-theorem g29 : go (ent.drop 55) (ent.drop 64) 9 145952654649 = false := by
-  rw [show ent.drop 55 = (27982932961, 388815017837) :: ent.drop 56 from rfl]
-  exact step _ _ _ _ _ (by norm_num) (fun _ => g30) (by rw [show (ent.drop 64).tail = ent.drop 65 from rfl]; exact g31)
+theorem g29 : go (ent.drop 55) (ent.drop 64) 9 145952654649 = false := st g30 g31
 
-theorem g21 : go (ent.drop 54) (ent.drop 63) 9 145952654649 = false := by
-  rw [show ent.drop 54 = (30821664721, 419636682558) :: ent.drop 55 from rfl]
-  exact step _ _ _ _ _ (by norm_num) (fun _ => g22) (by rw [show (ent.drop 63).tail = ent.drop 64 from rfl]; exact g29)
+theorem g21 : go (ent.drop 54) (ent.drop 63) 9 145952654649 = false := st g22 g29
 
-theorem g1 : go (ent.drop 53) (ent.drop 62) 9 145952654649 = false := by
-  rw [show ent.drop 53 = (31414372081, 451051054639) :: ent.drop 54 from rfl]
-  exact step _ _ _ _ _ (by norm_num) (fun _ => g2) (by rw [show (ent.drop 62).tail = ent.drop 63 from rfl]; exact g21)
+theorem g1 : go (ent.drop 53) (ent.drop 62) 9 145952654649 = false := st g2 g21
 
 theorem g36 : go (ent.drop 57) (ent.drop 63) 6 64383872406 = false := by decide +kernel
 
 theorem g37 : go (ent.drop 57) (ent.drop 64) 7 90240834007 = false := by decide +kernel
 
-theorem g35 : go (ent.drop 56) (ent.drop 63) 7 90240834007 = false := by
-  rw [show ent.drop 56 = (25856961601, 360832084876) :: ent.drop 57 from rfl]
-  exact step _ _ _ _ _ (by norm_num) (fun _ => g36) (by rw [show (ent.drop 63).tail = ent.drop 64 from rfl]; exact g37)
+theorem g35 : go (ent.drop 56) (ent.drop 63) 7 90240834007 = false := st g36 g37
 
 theorem g38 : go (ent.drop 56) (ent.drop 64) 8 118223766968 = false := by decide +kernel
 
-theorem g34 : go (ent.drop 55) (ent.drop 63) 8 118223766968 = false := by
-  rw [show ent.drop 55 = (27982932961, 388815017837) :: ent.drop 56 from rfl]
-  exact step _ _ _ _ _ (by norm_num) (fun _ => g35) (by rw [show (ent.drop 63).tail = ent.drop 64 from rfl]; exact g38)
+theorem g34 : go (ent.drop 55) (ent.drop 63) 8 118223766968 = false := st g35 g38
 
 theorem g39 : go (ent.drop 55) (ent.drop 64) 9 149045431689 = false := by decide +kernel
 
-theorem g33 : go (ent.drop 54) (ent.drop 63) 9 149045431689 = false := by
-  rw [show ent.drop 54 = (30821664721, 419636682558) :: ent.drop 55 from rfl]
-  exact step _ _ _ _ _ (by norm_num) (fun _ => g34) (by rw [show (ent.drop 63).tail = ent.drop 64 from rfl]; exact g39)
+theorem g33 : go (ent.drop 54) (ent.drop 63) 9 149045431689 = false := st g34 g39
 
 theorem g40 : go (ent.drop 54) (ent.drop 64) 10 180459803770 = false := by decide +kernel
 
-theorem g32 : go (ent.drop 53) (ent.drop 63) 10 180459803770 = false := by
-  rw [show ent.drop 53 = (31414372081, 451051054639) :: ent.drop 54 from rfl]
-  exact step _ _ _ _ _ (by norm_num) (fun _ => g33) (by rw [show (ent.drop 63).tail = ent.drop 64 from rfl]; exact g40)
+theorem g32 : go (ent.drop 53) (ent.drop 63) 10 180459803770 = false := st g33 g40
 
-theorem g0 : go (ent.drop 52) (ent.drop 62) 10 180459803770 = false := by
-  rw [show ent.drop 52 = (34507149121, 485558203760) :: ent.drop 53 from rfl]
-  exact step _ _ _ _ _ (by norm_num) (fun _ => g1) (by rw [show (ent.drop 62).tail = ent.drop 63 from rfl]; exact g32)
+theorem g0 : go (ent.drop 52) (ent.drop 62) 10 180459803770 = false := st g1 g32
 
 theorem g45 : go (ent.drop 57) (ent.drop 62) 5 29231747285 = false := by decide +kernel
 
 theorem g46 : go (ent.drop 57) (ent.drop 63) 6 55088708886 = false := by decide +kernel
 
-theorem g44 : go (ent.drop 56) (ent.drop 62) 6 55088708886 = false := by
-  rw [show ent.drop 56 = (25856961601, 360832084876) :: ent.drop 57 from rfl]
-  exact step _ _ _ _ _ (by norm_num) (fun _ => g45) (by rw [show (ent.drop 62).tail = ent.drop 63 from rfl]; exact g46)
+theorem g44 : go (ent.drop 56) (ent.drop 62) 6 55088708886 = false := st g45 g46
 
 theorem g48 : go (ent.drop 57) (ent.drop 63) 6 57214680246 = false := by decide +kernel
 
@@ -397,17 +363,11 @@ theorem g50 : go (ent.drop 58) (ent.drop 64) 6 58231044966 = false := by decide 
 
 theorem g51 : go (ent.drop 58) (ent.drop 65) 7 83071641847 = false := by decide +kernel
 
-theorem g49 : go (ent.drop 57) (ent.drop 64) 7 83071641847 = false := by
-  rw [show ent.drop 57 = (24840596881, 334975123275) :: ent.drop 58 from rfl]
-  exact step _ _ _ _ _ (by norm_num) (fun _ => g50) (by rw [show (ent.drop 64).tail = ent.drop 65 from rfl]; exact g51)
+theorem g49 : go (ent.drop 57) (ent.drop 64) 7 83071641847 = false := st g50 g51
 
-theorem g47 : go (ent.drop 56) (ent.drop 63) 7 83071641847 = false := by
-  rw [show ent.drop 56 = (25856961601, 360832084876) :: ent.drop 57 from rfl]
-  exact step _ _ _ _ _ (by norm_num) (fun _ => g48) (by rw [show (ent.drop 63).tail = ent.drop 64 from rfl]; exact g49)
+theorem g47 : go (ent.drop 56) (ent.drop 63) 7 83071641847 = false := st g48 g49
 
-theorem g43 : go (ent.drop 55) (ent.drop 62) 7 83071641847 = false := by
-  rw [show ent.drop 55 = (27982932961, 388815017837) :: ent.drop 56 from rfl]
-  exact step _ _ _ _ _ (by norm_num) (fun _ => g44) (by rw [show (ent.drop 62).tail = ent.drop 63 from rfl]; exact g47)
+theorem g43 : go (ent.drop 55) (ent.drop 62) 7 83071641847 = false := st g44 g47
 
 theorem g54 : go (ent.drop 57) (ent.drop 63) 6 60053412006 = false := by decide +kernel
 
@@ -415,29 +375,19 @@ theorem g56 : go (ent.drop 58) (ent.drop 64) 6 61069776726 = false := by decide 
 
 theorem g57 : go (ent.drop 58) (ent.drop 65) 7 85910373607 = false := by decide +kernel
 
-theorem g55 : go (ent.drop 57) (ent.drop 64) 7 85910373607 = false := by
-  rw [show ent.drop 57 = (24840596881, 334975123275) :: ent.drop 58 from rfl]
-  exact step _ _ _ _ _ (by norm_num) (fun _ => g56) (by rw [show (ent.drop 64).tail = ent.drop 65 from rfl]; exact g57)
+theorem g55 : go (ent.drop 57) (ent.drop 64) 7 85910373607 = false := st g56 g57
 
-theorem g53 : go (ent.drop 56) (ent.drop 63) 7 85910373607 = false := by
-  rw [show ent.drop 56 = (25856961601, 360832084876) :: ent.drop 57 from rfl]
-  exact step _ _ _ _ _ (by norm_num) (fun _ => g54) (by rw [show (ent.drop 63).tail = ent.drop 64 from rfl]; exact g55)
+theorem g53 : go (ent.drop 56) (ent.drop 63) 7 85910373607 = false := st g54 g55
 
 theorem g59 : go (ent.drop 57) (ent.drop 64) 7 88036344967 = false := by decide +kernel
 
 theorem g60 : go (ent.drop 57) (ent.drop 65) 8 113893306568 = false := by decide +kernel
 
-theorem g58 : go (ent.drop 56) (ent.drop 64) 8 113893306568 = false := by
-  rw [show ent.drop 56 = (25856961601, 360832084876) :: ent.drop 57 from rfl]
-  exact step _ _ _ _ _ (by norm_num) (fun _ => g59) (by rw [show (ent.drop 64).tail = ent.drop 65 from rfl]; exact g60)
+theorem g58 : go (ent.drop 56) (ent.drop 64) 8 113893306568 = false := st g59 g60
 
-theorem g52 : go (ent.drop 55) (ent.drop 63) 8 113893306568 = false := by
-  rw [show ent.drop 55 = (27982932961, 388815017837) :: ent.drop 56 from rfl]
-  exact step _ _ _ _ _ (by norm_num) (fun _ => g53) (by rw [show (ent.drop 63).tail = ent.drop 64 from rfl]; exact g58)
+theorem g52 : go (ent.drop 55) (ent.drop 63) 8 113893306568 = false := st g53 g58
 
-theorem g42 : go (ent.drop 54) (ent.drop 62) 8 113893306568 = false := by
-  rw [show ent.drop 54 = (30821664721, 419636682558) :: ent.drop 55 from rfl]
-  exact step _ _ _ _ _ (by norm_num) (fun _ => g43) (by rw [show (ent.drop 62).tail = ent.drop 63 from rfl]; exact g52)
+theorem g42 : go (ent.drop 54) (ent.drop 62) 8 113893306568 = false := st g43 g52
 
 theorem g64 : go (ent.drop 57) (ent.drop 63) 6 60646119366 = false := by decide +kernel
 
@@ -445,41 +395,27 @@ theorem g66 : go (ent.drop 58) (ent.drop 64) 6 61662484086 = false := by decide 
 
 theorem g67 : go (ent.drop 58) (ent.drop 65) 7 86503080967 = false := by decide +kernel
 
-theorem g65 : go (ent.drop 57) (ent.drop 64) 7 86503080967 = false := by
-  rw [show ent.drop 57 = (24840596881, 334975123275) :: ent.drop 58 from rfl]
-  exact step _ _ _ _ _ (by norm_num) (fun _ => g66) (by rw [show (ent.drop 64).tail = ent.drop 65 from rfl]; exact g67)
+theorem g65 : go (ent.drop 57) (ent.drop 64) 7 86503080967 = false := st g66 g67
 
-theorem g63 : go (ent.drop 56) (ent.drop 63) 7 86503080967 = false := by
-  rw [show ent.drop 56 = (25856961601, 360832084876) :: ent.drop 57 from rfl]
-  exact step _ _ _ _ _ (by norm_num) (fun _ => g64) (by rw [show (ent.drop 63).tail = ent.drop 64 from rfl]; exact g65)
+theorem g63 : go (ent.drop 56) (ent.drop 63) 7 86503080967 = false := st g64 g65
 
 theorem g69 : go (ent.drop 57) (ent.drop 64) 7 88629052327 = false := by decide +kernel
 
 theorem g70 : go (ent.drop 57) (ent.drop 65) 8 114486013928 = false := by decide +kernel
 
-theorem g68 : go (ent.drop 56) (ent.drop 64) 8 114486013928 = false := by
-  rw [show ent.drop 56 = (25856961601, 360832084876) :: ent.drop 57 from rfl]
-  exact step _ _ _ _ _ (by norm_num) (fun _ => g69) (by rw [show (ent.drop 64).tail = ent.drop 65 from rfl]; exact g70)
+theorem g68 : go (ent.drop 56) (ent.drop 64) 8 114486013928 = false := st g69 g70
 
-theorem g62 : go (ent.drop 55) (ent.drop 63) 8 114486013928 = false := by
-  rw [show ent.drop 55 = (27982932961, 388815017837) :: ent.drop 56 from rfl]
-  exact step _ _ _ _ _ (by norm_num) (fun _ => g63) (by rw [show (ent.drop 63).tail = ent.drop 64 from rfl]; exact g68)
+theorem g62 : go (ent.drop 55) (ent.drop 63) 8 114486013928 = false := st g63 g68
 
 theorem g72 : go (ent.drop 56) (ent.drop 64) 8 117324745688 = false := by decide +kernel
 
 theorem g73 : go (ent.drop 56) (ent.drop 65) 9 145307678649 = false := by decide +kernel
 
-theorem g71 : go (ent.drop 55) (ent.drop 64) 9 145307678649 = false := by
-  rw [show ent.drop 55 = (27982932961, 388815017837) :: ent.drop 56 from rfl]
-  exact step _ _ _ _ _ (by norm_num) (fun _ => g72) (by rw [show (ent.drop 64).tail = ent.drop 65 from rfl]; exact g73)
+theorem g71 : go (ent.drop 55) (ent.drop 64) 9 145307678649 = false := st g72 g73
 
-theorem g61 : go (ent.drop 54) (ent.drop 63) 9 145307678649 = false := by
-  rw [show ent.drop 54 = (30821664721, 419636682558) :: ent.drop 55 from rfl]
-  exact step _ _ _ _ _ (by norm_num) (fun _ => g62) (by rw [show (ent.drop 63).tail = ent.drop 64 from rfl]; exact g71)
+theorem g61 : go (ent.drop 54) (ent.drop 63) 9 145307678649 = false := st g62 g71
 
-theorem g41 : go (ent.drop 53) (ent.drop 62) 9 145307678649 = false := by
-  rw [show ent.drop 53 = (31414372081, 451051054639) :: ent.drop 54 from rfl]
-  exact step _ _ _ _ _ (by norm_num) (fun _ => g42) (by rw [show (ent.drop 62).tail = ent.drop 63 from rfl]; exact g61)
+theorem g41 : go (ent.drop 53) (ent.drop 62) 9 145307678649 = false := st g42 g61
 
 theorem g77 : go (ent.drop 57) (ent.drop 62) 5 26138970245 = false := by decide +kernel
 
@@ -487,13 +423,9 @@ theorem g79 : go (ent.drop 58) (ent.drop 63) 5 27155334965 = false := by decide 
 
 theorem g80 : go (ent.drop 58) (ent.drop 64) 6 51995931846 = false := by decide +kernel
 
-theorem g78 : go (ent.drop 57) (ent.drop 63) 6 51995931846 = false := by
-  rw [show ent.drop 57 = (24840596881, 334975123275) :: ent.drop 58 from rfl]
-  exact step _ _ _ _ _ (by norm_num) (fun _ => g79) (by rw [show (ent.drop 63).tail = ent.drop 64 from rfl]; exact g80)
+theorem g78 : go (ent.drop 57) (ent.drop 63) 6 51995931846 = false := st g79 g80
 
-theorem g76 : go (ent.drop 56) (ent.drop 62) 6 51995931846 = false := by
-  rw [show ent.drop 56 = (25856961601, 360832084876) :: ent.drop 57 from rfl]
-  exact step _ _ _ _ _ (by norm_num) (fun _ => g77) (by rw [show (ent.drop 62).tail = ent.drop 63 from rfl]; exact g78)
+theorem g76 : go (ent.drop 56) (ent.drop 62) 6 51995931846 = false := st g77 g78
 
 theorem g82 : go (ent.drop 57) (ent.drop 63) 6 54121903206 = false := by decide +kernel
 
@@ -503,21 +435,13 @@ theorem g86 : go (ent.drop 59) (ent.drop 65) 6 57080819766 = false := by decide 
 
 theorem g87 : go (ent.drop 59) (ent.drop 66) 7 79978864807 = false := by decide +kernel
 
-theorem g85 : go (ent.drop 58) (ent.drop 65) 7 79978864807 = false := by
-  rw [show ent.drop 58 = (22898045041, 310134526394) :: ent.drop 59 from rfl]
-  exact step _ _ _ _ _ (by norm_num) (fun _ => g86) (by rw [show (ent.drop 65).tail = ent.drop 66 from rfl]; exact g87)
+theorem g85 : go (ent.drop 58) (ent.drop 65) 7 79978864807 = false := st g86 g87
 
-theorem g83 : go (ent.drop 57) (ent.drop 64) 7 79978864807 = false := by
-  rw [show ent.drop 57 = (24840596881, 334975123275) :: ent.drop 58 from rfl]
-  exact step _ _ _ _ _ (by norm_num) (fun _ => g84) (by rw [show (ent.drop 64).tail = ent.drop 65 from rfl]; exact g85)
+theorem g83 : go (ent.drop 57) (ent.drop 64) 7 79978864807 = false := st g84 g85
 
-theorem g81 : go (ent.drop 56) (ent.drop 63) 7 79978864807 = false := by
-  rw [show ent.drop 56 = (25856961601, 360832084876) :: ent.drop 57 from rfl]
-  exact step _ _ _ _ _ (by norm_num) (fun _ => g82) (by rw [show (ent.drop 63).tail = ent.drop 64 from rfl]; exact g83)
+theorem g81 : go (ent.drop 56) (ent.drop 63) 7 79978864807 = false := st g82 g83
 
-theorem g75 : go (ent.drop 55) (ent.drop 62) 7 79978864807 = false := by
-  rw [show ent.drop 55 = (27982932961, 388815017837) :: ent.drop 56 from rfl]
-  exact step _ _ _ _ _ (by norm_num) (fun _ => g76) (by rw [show (ent.drop 62).tail = ent.drop 63 from rfl]; exact g81)
+theorem g75 : go (ent.drop 55) (ent.drop 62) 7 79978864807 = false := st g76 g81
 
 theorem g90 : go (ent.drop 57) (ent.drop 63) 6 56960634966 = false := by decide +kernel
 
@@ -525,35 +449,23 @@ theorem g92 : go (ent.drop 58) (ent.drop 64) 6 57976999686 = false := by decide 
 
 theorem g93 : go (ent.drop 58) (ent.drop 65) 7 82817596567 = false := by decide +kernel
 
-theorem g91 : go (ent.drop 57) (ent.drop 64) 7 82817596567 = false := by
-  rw [show ent.drop 57 = (24840596881, 334975123275) :: ent.drop 58 from rfl]
-  exact step _ _ _ _ _ (by norm_num) (fun _ => g92) (by rw [show (ent.drop 64).tail = ent.drop 65 from rfl]; exact g93)
+theorem g91 : go (ent.drop 57) (ent.drop 64) 7 82817596567 = false := st g92 g93
 
-theorem g89 : go (ent.drop 56) (ent.drop 63) 7 82817596567 = false := by
-  rw [show ent.drop 56 = (25856961601, 360832084876) :: ent.drop 57 from rfl]
-  exact step _ _ _ _ _ (by norm_num) (fun _ => g90) (by rw [show (ent.drop 63).tail = ent.drop 64 from rfl]; exact g91)
+theorem g89 : go (ent.drop 56) (ent.drop 63) 7 82817596567 = false := st g90 g91
 
 theorem g96 : go (ent.drop 58) (ent.drop 64) 6 60102971046 = false := by decide +kernel
 
 theorem g97 : go (ent.drop 58) (ent.drop 65) 7 84943567927 = false := by decide +kernel
 
-theorem g95 : go (ent.drop 57) (ent.drop 64) 7 84943567927 = false := by
-  rw [show ent.drop 57 = (24840596881, 334975123275) :: ent.drop 58 from rfl]
-  exact step _ _ _ _ _ (by norm_num) (fun _ => g96) (by rw [show (ent.drop 64).tail = ent.drop 65 from rfl]; exact g97)
+theorem g95 : go (ent.drop 57) (ent.drop 64) 7 84943567927 = false := st g96 g97
 
 theorem g98 : go (ent.drop 57) (ent.drop 65) 8 110800529528 = false := by decide +kernel
 
-theorem g94 : go (ent.drop 56) (ent.drop 64) 8 110800529528 = false := by
-  rw [show ent.drop 56 = (25856961601, 360832084876) :: ent.drop 57 from rfl]
-  exact step _ _ _ _ _ (by norm_num) (fun _ => g95) (by rw [show (ent.drop 64).tail = ent.drop 65 from rfl]; exact g98)
+theorem g94 : go (ent.drop 56) (ent.drop 64) 8 110800529528 = false := st g95 g98
 
-theorem g88 : go (ent.drop 55) (ent.drop 63) 8 110800529528 = false := by
-  rw [show ent.drop 55 = (27982932961, 388815017837) :: ent.drop 56 from rfl]
-  exact step _ _ _ _ _ (by norm_num) (fun _ => g89) (by rw [show (ent.drop 63).tail = ent.drop 64 from rfl]; exact g94)
+theorem g88 : go (ent.drop 55) (ent.drop 63) 8 110800529528 = false := st g89 g94
 
-theorem g74 : go (ent.drop 54) (ent.drop 62) 8 110800529528 = false := by
-  rw [show ent.drop 54 = (30821664721, 419636682558) :: ent.drop 55 from rfl]
-  exact step _ _ _ _ _ (by norm_num) (fun _ => g75) (by rw [show (ent.drop 62).tail = ent.drop 63 from rfl]; exact g88)
+theorem g74 : go (ent.drop 54) (ent.drop 62) 8 110800529528 = false := st g75 g88
 
 theorem g101 : go (ent.drop 57) (ent.drop 62) 5 25546262885 = false := by decide +kernel
 
@@ -561,13 +473,9 @@ theorem g103 : go (ent.drop 58) (ent.drop 63) 5 26562627605 = false := by decide
 
 theorem g104 : go (ent.drop 58) (ent.drop 64) 6 51403224486 = false := by decide +kernel
 
-theorem g102 : go (ent.drop 57) (ent.drop 63) 6 51403224486 = false := by
-  rw [show ent.drop 57 = (24840596881, 334975123275) :: ent.drop 58 from rfl]
-  exact step _ _ _ _ _ (by norm_num) (fun _ => g103) (by rw [show (ent.drop 63).tail = ent.drop 64 from rfl]; exact g104)
+theorem g102 : go (ent.drop 57) (ent.drop 63) 6 51403224486 = false := st g103 g104
 
-theorem g100 : go (ent.drop 56) (ent.drop 62) 6 51403224486 = false := by
-  rw [show ent.drop 56 = (25856961601, 360832084876) :: ent.drop 57 from rfl]
-  exact step _ _ _ _ _ (by norm_num) (fun _ => g101) (by rw [show (ent.drop 62).tail = ent.drop 63 from rfl]; exact g102)
+theorem g100 : go (ent.drop 56) (ent.drop 62) 6 51403224486 = false := st g101 g102
 
 theorem g106 : go (ent.drop 57) (ent.drop 63) 6 53529195846 = false := by decide +kernel
 
@@ -577,21 +485,13 @@ theorem g110 : go (ent.drop 59) (ent.drop 65) 6 56488112406 = false := by decide
 
 theorem g111 : go (ent.drop 59) (ent.drop 66) 7 79386157447 = false := by decide +kernel
 
-theorem g109 : go (ent.drop 58) (ent.drop 65) 7 79386157447 = false := by
-  rw [show ent.drop 58 = (22898045041, 310134526394) :: ent.drop 59 from rfl]
-  exact step _ _ _ _ _ (by norm_num) (fun _ => g110) (by rw [show (ent.drop 65).tail = ent.drop 66 from rfl]; exact g111)
+theorem g109 : go (ent.drop 58) (ent.drop 65) 7 79386157447 = false := st g110 g111
 
-theorem g107 : go (ent.drop 57) (ent.drop 64) 7 79386157447 = false := by
-  rw [show ent.drop 57 = (24840596881, 334975123275) :: ent.drop 58 from rfl]
-  exact step _ _ _ _ _ (by norm_num) (fun _ => g108) (by rw [show (ent.drop 64).tail = ent.drop 65 from rfl]; exact g109)
+theorem g107 : go (ent.drop 57) (ent.drop 64) 7 79386157447 = false := st g108 g109
 
-theorem g105 : go (ent.drop 56) (ent.drop 63) 7 79386157447 = false := by
-  rw [show ent.drop 56 = (25856961601, 360832084876) :: ent.drop 57 from rfl]
-  exact step _ _ _ _ _ (by norm_num) (fun _ => g106) (by rw [show (ent.drop 63).tail = ent.drop 64 from rfl]; exact g107)
+theorem g105 : go (ent.drop 56) (ent.drop 63) 7 79386157447 = false := st g106 g107
 
-theorem g99 : go (ent.drop 55) (ent.drop 62) 7 79386157447 = false := by
-  rw [show ent.drop 55 = (27982932961, 388815017837) :: ent.drop 56 from rfl]
-  exact step _ _ _ _ _ (by norm_num) (fun _ => g100) (by rw [show (ent.drop 62).tail = ent.drop 63 from rfl]; exact g105)
+theorem g99 : go (ent.drop 55) (ent.drop 62) 7 79386157447 = false := st g100 g105
 
 theorem g113 : go (ent.drop 57) (ent.drop 62) 5 22707531125 = false := by decide +kernel
 
@@ -601,17 +501,11 @@ theorem g117 : go (ent.drop 59) (ent.drop 64) 5 25666447685 = false := by decide
 
 theorem g118 : go (ent.drop 59) (ent.drop 65) 6 48564492726 = false := by decide +kernel
 
-theorem g116 : go (ent.drop 58) (ent.drop 64) 6 48564492726 = false := by
-  rw [show ent.drop 58 = (22898045041, 310134526394) :: ent.drop 59 from rfl]
-  exact step _ _ _ _ _ (by norm_num) (fun _ => g117) (by rw [show (ent.drop 64).tail = ent.drop 65 from rfl]; exact g118)
+theorem g116 : go (ent.drop 58) (ent.drop 64) 6 48564492726 = false := st g117 g118
 
-theorem g114 : go (ent.drop 57) (ent.drop 63) 6 48564492726 = false := by
-  rw [show ent.drop 57 = (24840596881, 334975123275) :: ent.drop 58 from rfl]
-  exact step _ _ _ _ _ (by norm_num) (fun _ => g115) (by rw [show (ent.drop 63).tail = ent.drop 64 from rfl]; exact g116)
+theorem g114 : go (ent.drop 57) (ent.drop 63) 6 48564492726 = false := st g115 g116
 
-theorem g112 : go (ent.drop 56) (ent.drop 62) 6 48564492726 = false := by
-  rw [show ent.drop 56 = (25856961601, 360832084876) :: ent.drop 57 from rfl]
-  exact step _ _ _ _ _ (by norm_num) (fun _ => g113) (by rw [show (ent.drop 62).tail = ent.drop 63 from rfl]; exact g114)
+theorem g112 : go (ent.drop 56) (ent.drop 62) 6 48564492726 = false := st g113 g114
 
 theorem g119 : go (ent.drop 57) (ent.drop 62) 5 20581559765 = false := by decide +kernel
 

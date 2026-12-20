@@ -10,6 +10,8 @@ import Mathlib.RingTheory.PowerSeries.WellKnown
 import Mathlib.SetTheory.Cardinal.Finite
 import Mathlib.RingTheory.PowerSeries.Expand
 import Mathlib.RingTheory.PowerSeries.NoZeroDivisors
+open SimpleGraph (Iso dist_eq_sInf)
+open Nat (card_congr)
 
 /-! # Lattice coordinates for the XXOXX tiling
 
@@ -241,9 +243,9 @@ theorem adj_iff (v w : Vertex) :
       apply Prod.ext
       · rfl
       · apply Prod.ext <;> dsimp [move,offset,a,b] <;> omega
-    exact ⟨_,(adj_move v _).mp (eq.symm ▸ h),eq⟩
+    exact ⟨_,(adj_move v _).1 (eq.symm ▸ h),eq⟩
   · rintro ⟨e,he,rfl⟩
-    exact (adj_move _ _).mpr he
+    exact (adj_move _ _).2 he
 
 end Conjectures.XXOXX
 
@@ -309,7 +311,7 @@ theorem flip_adj {u v : Vertex} (h : graph.Adj u v) : graph.Adj (flipV u) (flipV
   dsimp only [touch] at *
   omega
 
-def flipIso : SimpleGraph.Iso graph graph where
+def flipIso : Iso graph graph where
   toFun := flipV
   invFun := flipV
   left_inv := flip_flip
@@ -331,7 +333,7 @@ theorem move_translate (z : Point) (v : Vertex) (e : Edge) :
   · rfl
   · apply Prod.ext <;> dsimp [move,translate] <;> ring
 
-def translateIso (z : Point) : SimpleGraph.Iso graph graph where
+def translateIso (z : Point) : Iso graph graph where
   toEquiv := translate z
   map_rel_iff' := by
     intro v w
@@ -339,9 +341,9 @@ def translateIso (z : Point) : SimpleGraph.Iso graph graph where
     change (∃ e∈moves v.1, move (translate z v) e=translate z w) ↔ _
     simp_rw [move_translate,Equiv.apply_eq_iff_eq]
 
-theorem iso_dist (e : SimpleGraph.Iso graph graph) (v w : Vertex) :
+theorem iso_dist (e : Iso graph graph) (v w : Vertex) :
     graph.dist (e v) (e w)=graph.dist v w := by
-  rw [SimpleGraph.dist_eq_sInf,SimpleGraph.dist_eq_sInf]
+  rw [dist_eq_sInf,dist_eq_sInf]
   congr 1
   ext n
   constructor
@@ -582,93 +584,129 @@ end Conjectures.XXOXX
 
 namespace Conjectures.XXOXX
 
-theorem check_1_east_0 : ∀ (i j : Fin 8), testMetric 1 0 (.face .east i.val j.val)=true := by decide +kernel
-theorem check_1_east_1 : ∀ (i j : Fin 8), testMetric 1 1 (.face .east i.val j.val)=true := by decide +kernel
-theorem check_1_east_2 : ∀ (i j : Fin 8), testMetric 1 2 (.face .east i.val j.val)=true := by decide +kernel
-theorem check_1_east_3 : ∀ (i j : Fin 8), testMetric 1 3 (.face .east i.val j.val)=true := by decide +kernel
-theorem check_1_east_4 : ∀ (i j : Fin 8), testMetric 1 4 (.face .east i.val j.val)=true := by decide +kernel
-theorem check_1_east_5 : ∀ (i j : Fin 8), testMetric 1 5 (.face .east i.val j.val)=true := by decide +kernel
-theorem check_1_rise2_0 : ∀ (i j : Fin 8), testMetric 1 0 (.face .rise2 i.val j.val)=true := by decide +kernel
-theorem check_1_rise2_1 : ∀ (i j : Fin 8), testMetric 1 1 (.face .rise2 i.val j.val)=true := by decide +kernel
-theorem check_1_rise2_2 : ∀ (i j : Fin 8), testMetric 1 2 (.face .rise2 i.val j.val)=true := by decide +kernel
-theorem check_1_rise2_3 : ∀ (i j : Fin 8), testMetric 1 3 (.face .rise2 i.val j.val)=true := by decide +kernel
-theorem check_1_rise2_4 : ∀ (i j : Fin 8), testMetric 1 4 (.face .rise2 i.val j.val)=true := by decide +kernel
-theorem check_1_rise2_5 : ∀ (i j : Fin 8), testMetric 1 5 (.face .rise2 i.val j.val)=true := by decide +kernel
-theorem check_1_rise3_0 : ∀ (i j : Fin 8), testMetric 1 0 (.face .rise3 i.val j.val)=true := by decide +kernel
-theorem check_1_rise3_1 : ∀ (i j : Fin 8), testMetric 1 1 (.face .rise3 i.val j.val)=true := by decide +kernel
-theorem check_1_rise3_2 : ∀ (i j : Fin 8), testMetric 1 2 (.face .rise3 i.val j.val)=true := by decide +kernel
-theorem check_1_rise3_3 : ∀ (i j : Fin 8), testMetric 1 3 (.face .rise3 i.val j.val)=true := by decide +kernel
-theorem check_1_rise3_4 : ∀ (i j : Fin 8), testMetric 1 4 (.face .rise3 i.val j.val)=true := by decide +kernel
-theorem check_1_rise3_5 : ∀ (i j : Fin 8), testMetric 1 5 (.face .rise3 i.val j.val)=true := by decide +kernel
+theorem ckd1 (ν2 : _) (h : ∀ (i j : Fin 8), testMetric 1 ν2 (.face .east i.val j.val)=true := by decide +kernel) :
+    ∀ (i j : Fin 8), testMetric 1 ν2 (.face .east i.val j.val)=true := h
+
+def check_1_east_0 := ckd1 0
+def check_1_east_1 := ckd1 1
+def check_1_east_2 := ckd1 2
+def check_1_east_3 := ckd1 3
+def check_1_east_4 := ckd1 4
+def check_1_east_5 := ckd1 5
+theorem ckd2 (ν2 : _) (h : ∀ (i j : Fin 8), testMetric 1 ν2 (.face .rise2 i.val j.val)=true := by decide +kernel) :
+    ∀ (i j : Fin 8), testMetric 1 ν2 (.face .rise2 i.val j.val)=true := h
+
+def check_1_rise2_0 := ckd2 0
+def check_1_rise2_1 := ckd2 1
+def check_1_rise2_2 := ckd2 2
+def check_1_rise2_3 := ckd2 3
+def check_1_rise2_4 := ckd2 4
+def check_1_rise2_5 := ckd2 5
+theorem ckd3 (ν2 : _) (h : ∀ (i j : Fin 8), testMetric 1 ν2 (.face .rise3 i.val j.val)=true := by decide +kernel) :
+    ∀ (i j : Fin 8), testMetric 1 ν2 (.face .rise3 i.val j.val)=true := h
+
+def check_1_rise3_0 := ckd3 0
+def check_1_rise3_1 := ckd3 1
+def check_1_rise3_2 := ckd3 2
+def check_1_rise3_3 := ckd3 3
+def check_1_rise3_4 := ckd3 4
+def check_1_rise3_5 := ckd3 5
 
 end Conjectures.XXOXX
 
 namespace Conjectures.XXOXX
 
-theorem check_1_rise4_0 : ∀ (i j : Fin 8), testMetric 1 0 (.face .rise4 i.val j.val)=true := by decide +kernel
-theorem check_1_rise4_1 : ∀ (i j : Fin 8), testMetric 1 1 (.face .rise4 i.val j.val)=true := by decide +kernel
-theorem check_1_rise4_2 : ∀ (i j : Fin 8), testMetric 1 2 (.face .rise4 i.val j.val)=true := by decide +kernel
-theorem check_1_rise4_3 : ∀ (i j : Fin 8), testMetric 1 3 (.face .rise4 i.val j.val)=true := by decide +kernel
-theorem check_1_rise4_4 : ∀ (i j : Fin 8), testMetric 1 4 (.face .rise4 i.val j.val)=true := by decide +kernel
-theorem check_1_rise4_5 : ∀ (i j : Fin 8), testMetric 1 5 (.face .rise4 i.val j.val)=true := by decide +kernel
-theorem check_1_northEast_0 : ∀ (i j : Fin 8), testMetric 1 0 (.face .northEast i.val j.val)=true := by decide +kernel
-theorem check_1_northEast_1 : ∀ (i j : Fin 8), testMetric 1 1 (.face .northEast i.val j.val)=true := by decide +kernel
-theorem check_1_northEast_2 : ∀ (i j : Fin 8), testMetric 1 2 (.face .northEast i.val j.val)=true := by decide +kernel
-theorem check_1_northEast_3 : ∀ (i j : Fin 8), testMetric 1 3 (.face .northEast i.val j.val)=true := by decide +kernel
-theorem check_1_northEast_4 : ∀ (i j : Fin 8), testMetric 1 4 (.face .northEast i.val j.val)=true := by decide +kernel
-theorem check_1_northEast_5 : ∀ (i j : Fin 8), testMetric 1 5 (.face .northEast i.val j.val)=true := by decide +kernel
-theorem check_1_north_0 : ∀ (i j : Fin 8), testMetric 1 0 (.face .north i.val j.val)=true := by decide +kernel
-theorem check_1_north_1 : ∀ (i j : Fin 8), testMetric 1 1 (.face .north i.val j.val)=true := by decide +kernel
-theorem check_1_north_2 : ∀ (i j : Fin 8), testMetric 1 2 (.face .north i.val j.val)=true := by decide +kernel
-theorem check_1_north_3 : ∀ (i j : Fin 8), testMetric 1 3 (.face .north i.val j.val)=true := by decide +kernel
-theorem check_1_north_4 : ∀ (i j : Fin 8), testMetric 1 4 (.face .north i.val j.val)=true := by decide +kernel
-theorem check_1_north_5 : ∀ (i j : Fin 8), testMetric 1 5 (.face .north i.val j.val)=true := by decide +kernel
+theorem ckd4 (ν2 : _) (h : ∀ (i j : Fin 8), testMetric 1 ν2 (.face .rise4 i.val j.val)=true := by decide +kernel) :
+    ∀ (i j : Fin 8), testMetric 1 ν2 (.face .rise4 i.val j.val)=true := h
+
+def check_1_rise4_0 := ckd4 0
+def check_1_rise4_1 := ckd4 1
+def check_1_rise4_2 := ckd4 2
+def check_1_rise4_3 := ckd4 3
+def check_1_rise4_4 := ckd4 4
+def check_1_rise4_5 := ckd4 5
+theorem ckd5 (ν2 : _) (h : ∀ (i j : Fin 8), testMetric 1 ν2 (.face .northEast i.val j.val)=true := by decide +kernel) :
+    ∀ (i j : Fin 8), testMetric 1 ν2 (.face .northEast i.val j.val)=true := h
+
+def check_1_northEast_0 := ckd5 0
+def check_1_northEast_1 := ckd5 1
+def check_1_northEast_2 := ckd5 2
+def check_1_northEast_3 := ckd5 3
+def check_1_northEast_4 := ckd5 4
+def check_1_northEast_5 := ckd5 5
+theorem ckd6 (ν2 : _) (h : ∀ (i j : Fin 8), testMetric 1 ν2 (.face .north i.val j.val)=true := by decide +kernel) :
+    ∀ (i j : Fin 8), testMetric 1 ν2 (.face .north i.val j.val)=true := h
+
+def check_1_north_0 := ckd6 0
+def check_1_north_1 := ckd6 1
+def check_1_north_2 := ckd6 2
+def check_1_north_3 := ckd6 3
+def check_1_north_4 := ckd6 4
+def check_1_north_5 := ckd6 5
 
 end Conjectures.XXOXX
 
 namespace Conjectures.XXOXX
 
-theorem check_1_west_0 : ∀ (i j : Fin 8), testMetric 1 0 (.face .west i.val j.val)=true := by decide +kernel
-theorem check_1_west_1 : ∀ (i j : Fin 8), testMetric 1 1 (.face .west i.val j.val)=true := by decide +kernel
-theorem check_1_west_2 : ∀ (i j : Fin 8), testMetric 1 2 (.face .west i.val j.val)=true := by decide +kernel
-theorem check_1_west_3 : ∀ (i j : Fin 8), testMetric 1 3 (.face .west i.val j.val)=true := by decide +kernel
-theorem check_1_west_4 : ∀ (i j : Fin 8), testMetric 1 4 (.face .west i.val j.val)=true := by decide +kernel
-theorem check_1_west_5 : ∀ (i j : Fin 8), testMetric 1 5 (.face .west i.val j.val)=true := by decide +kernel
-theorem check_1_fall4_0 : ∀ (i j : Fin 8), testMetric 1 0 (.face .fall4 i.val j.val)=true := by decide +kernel
-theorem check_1_fall4_1 : ∀ (i j : Fin 8), testMetric 1 1 (.face .fall4 i.val j.val)=true := by decide +kernel
-theorem check_1_fall4_2 : ∀ (i j : Fin 8), testMetric 1 2 (.face .fall4 i.val j.val)=true := by decide +kernel
-theorem check_1_fall4_3 : ∀ (i j : Fin 8), testMetric 1 3 (.face .fall4 i.val j.val)=true := by decide +kernel
-theorem check_1_fall4_4 : ∀ (i j : Fin 8), testMetric 1 4 (.face .fall4 i.val j.val)=true := by decide +kernel
-theorem check_1_fall4_5 : ∀ (i j : Fin 8), testMetric 1 5 (.face .fall4 i.val j.val)=true := by decide +kernel
-theorem check_1_fall3_0 : ∀ (i j : Fin 8), testMetric 1 0 (.face .fall3 i.val j.val)=true := by decide +kernel
-theorem check_1_fall3_1 : ∀ (i j : Fin 8), testMetric 1 1 (.face .fall3 i.val j.val)=true := by decide +kernel
-theorem check_1_fall3_2 : ∀ (i j : Fin 8), testMetric 1 2 (.face .fall3 i.val j.val)=true := by decide +kernel
-theorem check_1_fall3_3 : ∀ (i j : Fin 8), testMetric 1 3 (.face .fall3 i.val j.val)=true := by decide +kernel
-theorem check_1_fall3_4 : ∀ (i j : Fin 8), testMetric 1 4 (.face .fall3 i.val j.val)=true := by decide +kernel
-theorem check_1_fall3_5 : ∀ (i j : Fin 8), testMetric 1 5 (.face .fall3 i.val j.val)=true := by decide +kernel
+theorem ckd7 (ν2 : _) (h : ∀ (i j : Fin 8), testMetric 1 ν2 (.face .west i.val j.val)=true := by decide +kernel) :
+    ∀ (i j : Fin 8), testMetric 1 ν2 (.face .west i.val j.val)=true := h
+
+def check_1_west_0 := ckd7 0
+def check_1_west_1 := ckd7 1
+def check_1_west_2 := ckd7 2
+def check_1_west_3 := ckd7 3
+def check_1_west_4 := ckd7 4
+def check_1_west_5 := ckd7 5
+theorem ckd8 (ν2 : _) (h : ∀ (i j : Fin 8), testMetric 1 ν2 (.face .fall4 i.val j.val)=true := by decide +kernel) :
+    ∀ (i j : Fin 8), testMetric 1 ν2 (.face .fall4 i.val j.val)=true := h
+
+def check_1_fall4_0 := ckd8 0
+def check_1_fall4_1 := ckd8 1
+def check_1_fall4_2 := ckd8 2
+def check_1_fall4_3 := ckd8 3
+def check_1_fall4_4 := ckd8 4
+def check_1_fall4_5 := ckd8 5
+theorem ckd9 (ν2 : _) (h : ∀ (i j : Fin 8), testMetric 1 ν2 (.face .fall3 i.val j.val)=true := by decide +kernel) :
+    ∀ (i j : Fin 8), testMetric 1 ν2 (.face .fall3 i.val j.val)=true := h
+
+def check_1_fall3_0 := ckd9 0
+def check_1_fall3_1 := ckd9 1
+def check_1_fall3_2 := ckd9 2
+def check_1_fall3_3 := ckd9 3
+def check_1_fall3_4 := ckd9 4
+def check_1_fall3_5 := ckd9 5
 
 end Conjectures.XXOXX
 
 namespace Conjectures.XXOXX
 
-theorem check_1_fall2_0 : ∀ (i j : Fin 8), testMetric 1 0 (.face .fall2 i.val j.val)=true := by decide +kernel
-theorem check_1_fall2_1 : ∀ (i j : Fin 8), testMetric 1 1 (.face .fall2 i.val j.val)=true := by decide +kernel
-theorem check_1_fall2_2 : ∀ (i j : Fin 8), testMetric 1 2 (.face .fall2 i.val j.val)=true := by decide +kernel
-theorem check_1_fall2_3 : ∀ (i j : Fin 8), testMetric 1 3 (.face .fall2 i.val j.val)=true := by decide +kernel
-theorem check_1_fall2_4 : ∀ (i j : Fin 8), testMetric 1 4 (.face .fall2 i.val j.val)=true := by decide +kernel
-theorem check_1_fall2_5 : ∀ (i j : Fin 8), testMetric 1 5 (.face .fall2 i.val j.val)=true := by decide +kernel
-theorem check_1_southWest_0 : ∀ (i j : Fin 8), testMetric 1 0 (.face .southWest i.val j.val)=true := by decide +kernel
-theorem check_1_southWest_1 : ∀ (i j : Fin 8), testMetric 1 1 (.face .southWest i.val j.val)=true := by decide +kernel
-theorem check_1_southWest_2 : ∀ (i j : Fin 8), testMetric 1 2 (.face .southWest i.val j.val)=true := by decide +kernel
-theorem check_1_southWest_3 : ∀ (i j : Fin 8), testMetric 1 3 (.face .southWest i.val j.val)=true := by decide +kernel
-theorem check_1_southWest_4 : ∀ (i j : Fin 8), testMetric 1 4 (.face .southWest i.val j.val)=true := by decide +kernel
-theorem check_1_southWest_5 : ∀ (i j : Fin 8), testMetric 1 5 (.face .southWest i.val j.val)=true := by decide +kernel
-theorem check_1_south_0 : ∀ (i j : Fin 8), testMetric 1 0 (.face .south i.val j.val)=true := by decide +kernel
-theorem check_1_south_1 : ∀ (i j : Fin 8), testMetric 1 1 (.face .south i.val j.val)=true := by decide +kernel
-theorem check_1_south_2 : ∀ (i j : Fin 8), testMetric 1 2 (.face .south i.val j.val)=true := by decide +kernel
-theorem check_1_south_3 : ∀ (i j : Fin 8), testMetric 1 3 (.face .south i.val j.val)=true := by decide +kernel
-theorem check_1_south_4 : ∀ (i j : Fin 8), testMetric 1 4 (.face .south i.val j.val)=true := by decide +kernel
-theorem check_1_south_5 : ∀ (i j : Fin 8), testMetric 1 5 (.face .south i.val j.val)=true := by decide +kernel
+theorem ckd10 (ν2 : _) (h : ∀ (i j : Fin 8), testMetric 1 ν2 (.face .fall2 i.val j.val)=true := by decide +kernel) :
+    ∀ (i j : Fin 8), testMetric 1 ν2 (.face .fall2 i.val j.val)=true := h
+
+def check_1_fall2_0 := ckd10 0
+def check_1_fall2_1 := ckd10 1
+def check_1_fall2_2 := ckd10 2
+def check_1_fall2_3 := ckd10 3
+def check_1_fall2_4 := ckd10 4
+def check_1_fall2_5 := ckd10 5
+theorem ckd11 (ν2 : _) (h : ∀ (i j : Fin 8), testMetric 1 ν2 (.face .southWest i.val j.val)=true := by decide +kernel) :
+    ∀ (i j : Fin 8), testMetric 1 ν2 (.face .southWest i.val j.val)=true := h
+
+def check_1_southWest_0 := ckd11 0
+def check_1_southWest_1 := ckd11 1
+def check_1_southWest_2 := ckd11 2
+def check_1_southWest_3 := ckd11 3
+def check_1_southWest_4 := ckd11 4
+def check_1_southWest_5 := ckd11 5
+theorem ckd12 (ν2 : _) (h : ∀ (i j : Fin 8), testMetric 1 ν2 (.face .south i.val j.val)=true := by decide +kernel) :
+    ∀ (i j : Fin 8), testMetric 1 ν2 (.face .south i.val j.val)=true := h
+
+def check_1_south_0 := ckd12 0
+def check_1_south_1 := ckd12 1
+def check_1_south_2 := ckd12 2
+def check_1_south_3 := ckd12 3
+def check_1_south_4 := ckd12 4
+def check_1_south_5 := ckd12 5
 
 end Conjectures.XXOXX
 
@@ -733,14 +771,14 @@ theorem exists_walk (o : Base) (verified : Checked o) (v : Vertex) :
     rcases (labels o verified v).2 with rfl|⟨e,he',hd⟩
     · exact ⟨.nil,(base_zero o).symm.trans he⟩
     obtain ⟨w,hw⟩ := ih _ (by omega : label o (move v e)<n) (move v e) rfl
-    exact ⟨.cons ((adj_move _ _).mpr he') w,by simp only [SimpleGraph.Walk.length_cons,hw]; omega⟩
+    exact ⟨.cons ((adj_move _ _).2 he') w,by simp only [SimpleGraph.Walk.length_cons,hw]; omega⟩
 
 theorem walk_bound (o : Base) (verified : Checked o) {u v : Vertex} (w : graph.Walk u v) :
     label o u ≤ w.length+label o v := by
   induction w with
   | nil => simp
   | cons ha w ih =>
-    obtain ⟨e,he,hv⟩ := (adj_iff _ _).mp ha
+    obtain ⟨e,he,hv⟩ := (adj_iff _ _).1 ha
     have hh := (labels o verified _).1 e he
     rw [hv] at hh
     simp only [SimpleGraph.Walk.length_cons]
@@ -891,7 +929,7 @@ theorem congr_series {A B : Type*} (e : A ≃ B) (w : A → ℕ) (v : B → ℕ)
     (h : ∀ x,w x=v (e x)) : series w=series v := by
   ext n
   simp only [series,coeff_mk]
-  exact_mod_cast Nat.card_congr (e.subtypeEquiv (fun x => by rw [← h x]) :
+  exact_mod_cast card_congr (e.subtypeEquiv (fun x => by rw [← h x]) :
     {x : A // w x=n} ≃ {y : B // v y=n})
 
 def sigmaFiber {I : Type*} {A : I → Type*} (w : ∀ i,A i → ℕ) (n : ℕ) :
@@ -906,7 +944,7 @@ theorem sigma_series {I : Type*} [Fintype I] {A : I → Type*} (w : ∀ i,A i �
     series (fun u : Σ i,A i => w u.1 u.2)=∑ i,series (w i) := by
   ext n
   simp only [map_sum,series,coeff_mk]
-  rw [Nat.card_congr (sigmaFiber w n),Nat.card_sigma,Nat.cast_sum]
+  rw [card_congr (sigmaFiber w n),Nat.card_sigma,Nat.cast_sum]
 
 def productFiber {A B : Type*} (w : A → ℕ) (v : B → ℕ) (n : ℕ) :
     {p : A × B // w p.1+v p.2=n} ≃
@@ -930,7 +968,7 @@ theorem product_series {A B : Type*} (w : A → ℕ) (v : B → ℕ)
     series (fun p : A × B => w p.1+v p.2)=series w*series v := by
   ext n
   simp only [coeff_mul,Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk,series,coeff_mk]
-  rw [Nat.card_congr (productFiber w v n),Nat.card_sigma,Nat.cast_sum,← Fin.sum_univ_eq_sum_range]
+  rw [card_congr (productFiber w v n),Nat.card_sigma,Nat.cast_sum,← Fin.sum_univ_eq_sum_range]
   apply sum_congr rfl
   intro i _
   rw [Nat.card_prod,Nat.cast_mul]
@@ -942,7 +980,7 @@ theorem shift_series {A : Type*} (w : A → ℕ) (k : ℕ) :
   simp only [series,coeff_mk]
   by_cases h : k ≤ n
   · rw [if_pos h]
-    exact_mod_cast Nat.card_congr (Equiv.subtypeEquivProp (funext fun a => propext (by omega)) :
+    exact_mod_cast card_congr (Equiv.subtypeEquivProp (funext fun a => propext (by omega)) :
       {a : A // k+w a=n} ≃ {a : A // w a=n-k})
   · rw [if_neg h]
     haveI : IsEmpty {a : A // k+w a=n} := ⟨fun a => by have := a.2; omega⟩
@@ -998,7 +1036,7 @@ theorem axis_series (q : Fin 3) (r : Ray) : Graded.series (@component r q)=
       rw [if_pos (show r.cost ∣ n from ⟨k,hk⟩)]
       have z : Nonempty {a : Axis q // component r a=n} := ⟨⟨⟨k,Or.inl hq⟩,
         (Nat.mul_comm k r.cost).trans hk.symm⟩⟩
-      exact_mod_cast (Nat.card_eq_one_iff_unique.mpr ⟨inferInstance,z⟩ : Nat.card {a : Axis q // component r a=n}=1)
+      exact_mod_cast (Nat.card_eq_one_iff_unique.2 ⟨inferInstance,z⟩ : Nat.card {a : Axis q // component r a=n}=1)
     · rw [if_neg h]
       haveI : IsEmpty {a : Axis q // component r a=n} := ⟨fun a =>
         h ⟨a.1.1,a.2.symm.trans (Nat.mul_comm _ _)⟩⟩
@@ -1008,7 +1046,7 @@ theorem axis_series (q : Fin 3) (r : Ray) : Graded.series (@component r q)=
     · subst n
       rw [if_pos rfl]
       have z : Nonempty {a : Axis q // component r a=0} := ⟨⟨⟨0,Or.inr rfl⟩,by simp [component]⟩⟩
-      exact_mod_cast (Nat.card_eq_one_iff_unique.mpr ⟨inferInstance,z⟩ : Nat.card {a : Axis q // component r a=0}=1)
+      exact_mod_cast (Nat.card_eq_one_iff_unique.2 ⟨inferInstance,z⟩ : Nat.card {a : Axis q // component r a=0}=1)
     · rw [if_neg hn]
       haveI : IsEmpty {a : Axis q // component r a=n} := ⟨fun a =>
         hn (by have h:=a.2; unfold component at h; rw [a.1.2.resolve_left hq,zero_mul] at h; exact h.symm)⟩
@@ -1317,7 +1355,7 @@ noncomputable section
 def coordination (v : Vertex) (n : ℕ) := Nat.card {w : Vertex // graph.dist v w=n}
 def gf (v : Vertex) : S := mk fun n => (coordination v n : ℤ)
 
-theorem gf_iso (e : SimpleGraph.Iso graph graph) (v : Vertex) : gf (e v)=gf v :=
+theorem gf_iso (e : Iso graph graph) (v : Vertex) : gf (e v)=gf v :=
   (Graded.congr_series e.toEquiv (graph.dist v) (graph.dist (e v))
     (fun w => (iso_dist e v w).symm)).symm
 

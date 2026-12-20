@@ -447,6 +447,9 @@ theorem a_cf (q : ℕ) :
       linear_combination (6 * (q:ℤ) + 6) * f1 - 6 * b4
     linarith
 
+theorem sf (p a r k j s : ℕ) (h : 12 * a + r = 12 * j + s + k := by norm_num) :
+    12 * (p + a) + r - k = 12 * (p + j) + s := by omega
+
 set_option maxHeartbeats 8000000 in
 theorem rec_all : ∀ n : ℕ, 15 < n → OMA.S_oeis_a308108.a n = -OMA.S_oeis_a308108.a (n - 1) + 2 * OMA.S_oeis_a308108.a (n - 3) + 4 * OMA.S_oeis_a308108.a (n - 4) + 2 * OMA.S_oeis_a308108.a (n - 5) -
       OMA.S_oeis_a308108.a (n - 6) - 5 * OMA.S_oeis_a308108.a (n - 7) - 5 * OMA.S_oeis_a308108.a (n - 8) - OMA.S_oeis_a308108.a (n - 9) + 2 * OMA.S_oeis_a308108.a (n - 10) + 4 * OMA.S_oeis_a308108.a (n - 11) +
@@ -455,232 +458,76 @@ theorem rec_all : ∀ n : ℕ, 15 < n → OMA.S_oeis_a308108.a n = -OMA.S_oeis_a
   obtain ⟨q, r, hr, rfl⟩ : ∃ q r, r < 12 ∧ n = 12 * q + r := ⟨n / 12, n % 12, by omega, by omega⟩
   interval_cases r
   · obtain ⟨p, rfl⟩ : ∃ p, q = p + 2 := ⟨q - 2, by omega⟩
-    have k1 : 12 * (p + 2) + 0 - 1 = 12 * (p + 1) + 11 := by omega
-    have k3 : 12 * (p + 2) + 0 - 3 = 12 * (p + 1) + 9 := by omega
-    have k4 : 12 * (p + 2) + 0 - 4 = 12 * (p + 1) + 8 := by omega
-    have k5 : 12 * (p + 2) + 0 - 5 = 12 * (p + 1) + 7 := by omega
-    have k6 : 12 * (p + 2) + 0 - 6 = 12 * (p + 1) + 6 := by omega
-    have k7 : 12 * (p + 2) + 0 - 7 = 12 * (p + 1) + 5 := by omega
-    have k8 : 12 * (p + 2) + 0 - 8 = 12 * (p + 1) + 4 := by omega
-    have k9 : 12 * (p + 2) + 0 - 9 = 12 * (p + 1) + 3 := by omega
-    have k10 : 12 * (p + 2) + 0 - 10 = 12 * (p + 1) + 2 := by omega
-    have k11 : 12 * (p + 2) + 0 - 11 = 12 * (p + 1) + 1 := by omega
-    have k12 : 12 * (p + 2) + 0 - 12 = 12 * (p + 1) + 0 := by omega
-    have k14 : 12 * (p + 2) + 0 - 14 = 12 * (p + 0) + 10 := by omega
-    have k15 : 12 * (p + 2) + 0 - 15 = 12 * (p + 0) + 9 := by omega
-    rw [k1, k3, k4, k5, k6, k7, k8, k9, k10, k11, k12, k14, k15]
+    rw [sf p 2 0 1 1 11, sf p 2 0 3 1 9, sf p 2 0 4 1 8, sf p 2 0 5 1 7, sf p 2 0 6 1 6, sf p 2 0 7 1 5, sf p 2 0 8 1 4, sf p 2 0 9 1 3, sf p 2 0 10 1 2, sf p 2 0 11 1 1, sf p 2 0 12 1 0, sf p 2 0 14 0 10, sf p 2 0 15 0 9]
     obtain ⟨u0_0, u0_1, u0_2, u0_3, u0_4, u0_5, u0_6, u0_7, u0_8, u0_9, u0_10, u0_11⟩ := a_cf (p + 0)
     obtain ⟨u1_0, u1_1, u1_2, u1_3, u1_4, u1_5, u1_6, u1_7, u1_8, u1_9, u1_10, u1_11⟩ := a_cf (p + 1)
     obtain ⟨u2_0, u2_1, u2_2, u2_3, u2_4, u2_5, u2_6, u2_7, u2_8, u2_9, u2_10, u2_11⟩ := a_cf (p + 2)
     push_cast at u2_0 u1_11 u1_9 u1_8 u1_7 u1_6 u1_5 u1_4 u1_3 u1_2 u1_1 u1_0 u0_10 u0_9
     linarith [u2_0, u1_11, u1_9, u1_8, u1_7, u1_6, u1_5, u1_4, u1_3, u1_2, u1_1, u1_0, u0_10, u0_9]
   · obtain ⟨p, rfl⟩ : ∃ p, q = p + 2 := ⟨q - 2, by omega⟩
-    have k1 : 12 * (p + 2) + 1 - 1 = 12 * (p + 2) + 0 := by omega
-    have k3 : 12 * (p + 2) + 1 - 3 = 12 * (p + 1) + 10 := by omega
-    have k4 : 12 * (p + 2) + 1 - 4 = 12 * (p + 1) + 9 := by omega
-    have k5 : 12 * (p + 2) + 1 - 5 = 12 * (p + 1) + 8 := by omega
-    have k6 : 12 * (p + 2) + 1 - 6 = 12 * (p + 1) + 7 := by omega
-    have k7 : 12 * (p + 2) + 1 - 7 = 12 * (p + 1) + 6 := by omega
-    have k8 : 12 * (p + 2) + 1 - 8 = 12 * (p + 1) + 5 := by omega
-    have k9 : 12 * (p + 2) + 1 - 9 = 12 * (p + 1) + 4 := by omega
-    have k10 : 12 * (p + 2) + 1 - 10 = 12 * (p + 1) + 3 := by omega
-    have k11 : 12 * (p + 2) + 1 - 11 = 12 * (p + 1) + 2 := by omega
-    have k12 : 12 * (p + 2) + 1 - 12 = 12 * (p + 1) + 1 := by omega
-    have k14 : 12 * (p + 2) + 1 - 14 = 12 * (p + 0) + 11 := by omega
-    have k15 : 12 * (p + 2) + 1 - 15 = 12 * (p + 0) + 10 := by omega
-    rw [k1, k3, k4, k5, k6, k7, k8, k9, k10, k11, k12, k14, k15]
+    rw [sf p 2 1 1 2 0, sf p 2 1 3 1 10, sf p 2 1 4 1 9, sf p 2 1 5 1 8, sf p 2 1 6 1 7, sf p 2 1 7 1 6, sf p 2 1 8 1 5, sf p 2 1 9 1 4, sf p 2 1 10 1 3, sf p 2 1 11 1 2, sf p 2 1 12 1 1, sf p 2 1 14 0 11, sf p 2 1 15 0 10]
     obtain ⟨u0_0, u0_1, u0_2, u0_3, u0_4, u0_5, u0_6, u0_7, u0_8, u0_9, u0_10, u0_11⟩ := a_cf (p + 0)
     obtain ⟨u1_0, u1_1, u1_2, u1_3, u1_4, u1_5, u1_6, u1_7, u1_8, u1_9, u1_10, u1_11⟩ := a_cf (p + 1)
     obtain ⟨u2_0, u2_1, u2_2, u2_3, u2_4, u2_5, u2_6, u2_7, u2_8, u2_9, u2_10, u2_11⟩ := a_cf (p + 2)
     push_cast at u2_1 u2_0 u1_10 u1_9 u1_8 u1_7 u1_6 u1_5 u1_4 u1_3 u1_2 u1_1 u0_11 u0_10
     linarith [u2_1, u2_0, u1_10, u1_9, u1_8, u1_7, u1_6, u1_5, u1_4, u1_3, u1_2, u1_1, u0_11, u0_10]
   · obtain ⟨p, rfl⟩ : ∃ p, q = p + 2 := ⟨q - 2, by omega⟩
-    have k1 : 12 * (p + 2) + 2 - 1 = 12 * (p + 2) + 1 := by omega
-    have k3 : 12 * (p + 2) + 2 - 3 = 12 * (p + 1) + 11 := by omega
-    have k4 : 12 * (p + 2) + 2 - 4 = 12 * (p + 1) + 10 := by omega
-    have k5 : 12 * (p + 2) + 2 - 5 = 12 * (p + 1) + 9 := by omega
-    have k6 : 12 * (p + 2) + 2 - 6 = 12 * (p + 1) + 8 := by omega
-    have k7 : 12 * (p + 2) + 2 - 7 = 12 * (p + 1) + 7 := by omega
-    have k8 : 12 * (p + 2) + 2 - 8 = 12 * (p + 1) + 6 := by omega
-    have k9 : 12 * (p + 2) + 2 - 9 = 12 * (p + 1) + 5 := by omega
-    have k10 : 12 * (p + 2) + 2 - 10 = 12 * (p + 1) + 4 := by omega
-    have k11 : 12 * (p + 2) + 2 - 11 = 12 * (p + 1) + 3 := by omega
-    have k12 : 12 * (p + 2) + 2 - 12 = 12 * (p + 1) + 2 := by omega
-    have k14 : 12 * (p + 2) + 2 - 14 = 12 * (p + 1) + 0 := by omega
-    have k15 : 12 * (p + 2) + 2 - 15 = 12 * (p + 0) + 11 := by omega
-    rw [k1, k3, k4, k5, k6, k7, k8, k9, k10, k11, k12, k14, k15]
+    rw [sf p 2 2 1 2 1, sf p 2 2 3 1 11, sf p 2 2 4 1 10, sf p 2 2 5 1 9, sf p 2 2 6 1 8, sf p 2 2 7 1 7, sf p 2 2 8 1 6, sf p 2 2 9 1 5, sf p 2 2 10 1 4, sf p 2 2 11 1 3, sf p 2 2 12 1 2, sf p 2 2 14 1 0, sf p 2 2 15 0 11]
     obtain ⟨u0_0, u0_1, u0_2, u0_3, u0_4, u0_5, u0_6, u0_7, u0_8, u0_9, u0_10, u0_11⟩ := a_cf (p + 0)
     obtain ⟨u1_0, u1_1, u1_2, u1_3, u1_4, u1_5, u1_6, u1_7, u1_8, u1_9, u1_10, u1_11⟩ := a_cf (p + 1)
     obtain ⟨u2_0, u2_1, u2_2, u2_3, u2_4, u2_5, u2_6, u2_7, u2_8, u2_9, u2_10, u2_11⟩ := a_cf (p + 2)
     push_cast at u2_2 u2_1 u1_11 u1_10 u1_9 u1_8 u1_7 u1_6 u1_5 u1_4 u1_3 u1_2 u1_0 u0_11
     linarith [u2_2, u2_1, u1_11, u1_10, u1_9, u1_8, u1_7, u1_6, u1_5, u1_4, u1_3, u1_2, u1_0, u0_11]
   · obtain ⟨p, rfl⟩ : ∃ p, q = p + 2 := ⟨q - 2, by omega⟩
-    have k1 : 12 * (p + 2) + 3 - 1 = 12 * (p + 2) + 2 := by omega
-    have k3 : 12 * (p + 2) + 3 - 3 = 12 * (p + 2) + 0 := by omega
-    have k4 : 12 * (p + 2) + 3 - 4 = 12 * (p + 1) + 11 := by omega
-    have k5 : 12 * (p + 2) + 3 - 5 = 12 * (p + 1) + 10 := by omega
-    have k6 : 12 * (p + 2) + 3 - 6 = 12 * (p + 1) + 9 := by omega
-    have k7 : 12 * (p + 2) + 3 - 7 = 12 * (p + 1) + 8 := by omega
-    have k8 : 12 * (p + 2) + 3 - 8 = 12 * (p + 1) + 7 := by omega
-    have k9 : 12 * (p + 2) + 3 - 9 = 12 * (p + 1) + 6 := by omega
-    have k10 : 12 * (p + 2) + 3 - 10 = 12 * (p + 1) + 5 := by omega
-    have k11 : 12 * (p + 2) + 3 - 11 = 12 * (p + 1) + 4 := by omega
-    have k12 : 12 * (p + 2) + 3 - 12 = 12 * (p + 1) + 3 := by omega
-    have k14 : 12 * (p + 2) + 3 - 14 = 12 * (p + 1) + 1 := by omega
-    have k15 : 12 * (p + 2) + 3 - 15 = 12 * (p + 1) + 0 := by omega
-    rw [k1, k3, k4, k5, k6, k7, k8, k9, k10, k11, k12, k14, k15]
+    rw [sf p 2 3 1 2 2, sf p 2 3 3 2 0, sf p 2 3 4 1 11, sf p 2 3 5 1 10, sf p 2 3 6 1 9, sf p 2 3 7 1 8, sf p 2 3 8 1 7, sf p 2 3 9 1 6, sf p 2 3 10 1 5, sf p 2 3 11 1 4, sf p 2 3 12 1 3, sf p 2 3 14 1 1, sf p 2 3 15 1 0]
     obtain ⟨u1_0, u1_1, u1_2, u1_3, u1_4, u1_5, u1_6, u1_7, u1_8, u1_9, u1_10, u1_11⟩ := a_cf (p + 1)
     obtain ⟨u2_0, u2_1, u2_2, u2_3, u2_4, u2_5, u2_6, u2_7, u2_8, u2_9, u2_10, u2_11⟩ := a_cf (p + 2)
     push_cast at u2_3 u2_2 u2_0 u1_11 u1_10 u1_9 u1_8 u1_7 u1_6 u1_5 u1_4 u1_3 u1_1 u1_0
     linarith [u2_3, u2_2, u2_0, u1_11, u1_10, u1_9, u1_8, u1_7, u1_6, u1_5, u1_4, u1_3, u1_1, u1_0]
   · obtain ⟨p, rfl⟩ : ∃ p, q = p + 1 := ⟨q - 1, by omega⟩
-    have k1 : 12 * (p + 1) + 4 - 1 = 12 * (p + 1) + 3 := by omega
-    have k3 : 12 * (p + 1) + 4 - 3 = 12 * (p + 1) + 1 := by omega
-    have k4 : 12 * (p + 1) + 4 - 4 = 12 * (p + 1) + 0 := by omega
-    have k5 : 12 * (p + 1) + 4 - 5 = 12 * (p + 0) + 11 := by omega
-    have k6 : 12 * (p + 1) + 4 - 6 = 12 * (p + 0) + 10 := by omega
-    have k7 : 12 * (p + 1) + 4 - 7 = 12 * (p + 0) + 9 := by omega
-    have k8 : 12 * (p + 1) + 4 - 8 = 12 * (p + 0) + 8 := by omega
-    have k9 : 12 * (p + 1) + 4 - 9 = 12 * (p + 0) + 7 := by omega
-    have k10 : 12 * (p + 1) + 4 - 10 = 12 * (p + 0) + 6 := by omega
-    have k11 : 12 * (p + 1) + 4 - 11 = 12 * (p + 0) + 5 := by omega
-    have k12 : 12 * (p + 1) + 4 - 12 = 12 * (p + 0) + 4 := by omega
-    have k14 : 12 * (p + 1) + 4 - 14 = 12 * (p + 0) + 2 := by omega
-    have k15 : 12 * (p + 1) + 4 - 15 = 12 * (p + 0) + 1 := by omega
-    rw [k1, k3, k4, k5, k6, k7, k8, k9, k10, k11, k12, k14, k15]
+    rw [sf p 1 4 1 1 3, sf p 1 4 3 1 1, sf p 1 4 4 1 0, sf p 1 4 5 0 11, sf p 1 4 6 0 10, sf p 1 4 7 0 9, sf p 1 4 8 0 8, sf p 1 4 9 0 7, sf p 1 4 10 0 6, sf p 1 4 11 0 5, sf p 1 4 12 0 4, sf p 1 4 14 0 2, sf p 1 4 15 0 1]
     obtain ⟨u0_0, u0_1, u0_2, u0_3, u0_4, u0_5, u0_6, u0_7, u0_8, u0_9, u0_10, u0_11⟩ := a_cf (p + 0)
     obtain ⟨u1_0, u1_1, u1_2, u1_3, u1_4, u1_5, u1_6, u1_7, u1_8, u1_9, u1_10, u1_11⟩ := a_cf (p + 1)
     push_cast at u1_4 u1_3 u1_1 u1_0 u0_11 u0_10 u0_9 u0_8 u0_7 u0_6 u0_5 u0_4 u0_2 u0_1
     linarith [u1_4, u1_3, u1_1, u1_0, u0_11, u0_10, u0_9, u0_8, u0_7, u0_6, u0_5, u0_4, u0_2, u0_1]
   · obtain ⟨p, rfl⟩ : ∃ p, q = p + 1 := ⟨q - 1, by omega⟩
-    have k1 : 12 * (p + 1) + 5 - 1 = 12 * (p + 1) + 4 := by omega
-    have k3 : 12 * (p + 1) + 5 - 3 = 12 * (p + 1) + 2 := by omega
-    have k4 : 12 * (p + 1) + 5 - 4 = 12 * (p + 1) + 1 := by omega
-    have k5 : 12 * (p + 1) + 5 - 5 = 12 * (p + 1) + 0 := by omega
-    have k6 : 12 * (p + 1) + 5 - 6 = 12 * (p + 0) + 11 := by omega
-    have k7 : 12 * (p + 1) + 5 - 7 = 12 * (p + 0) + 10 := by omega
-    have k8 : 12 * (p + 1) + 5 - 8 = 12 * (p + 0) + 9 := by omega
-    have k9 : 12 * (p + 1) + 5 - 9 = 12 * (p + 0) + 8 := by omega
-    have k10 : 12 * (p + 1) + 5 - 10 = 12 * (p + 0) + 7 := by omega
-    have k11 : 12 * (p + 1) + 5 - 11 = 12 * (p + 0) + 6 := by omega
-    have k12 : 12 * (p + 1) + 5 - 12 = 12 * (p + 0) + 5 := by omega
-    have k14 : 12 * (p + 1) + 5 - 14 = 12 * (p + 0) + 3 := by omega
-    have k15 : 12 * (p + 1) + 5 - 15 = 12 * (p + 0) + 2 := by omega
-    rw [k1, k3, k4, k5, k6, k7, k8, k9, k10, k11, k12, k14, k15]
+    rw [sf p 1 5 1 1 4, sf p 1 5 3 1 2, sf p 1 5 4 1 1, sf p 1 5 5 1 0, sf p 1 5 6 0 11, sf p 1 5 7 0 10, sf p 1 5 8 0 9, sf p 1 5 9 0 8, sf p 1 5 10 0 7, sf p 1 5 11 0 6, sf p 1 5 12 0 5, sf p 1 5 14 0 3, sf p 1 5 15 0 2]
     obtain ⟨u0_0, u0_1, u0_2, u0_3, u0_4, u0_5, u0_6, u0_7, u0_8, u0_9, u0_10, u0_11⟩ := a_cf (p + 0)
     obtain ⟨u1_0, u1_1, u1_2, u1_3, u1_4, u1_5, u1_6, u1_7, u1_8, u1_9, u1_10, u1_11⟩ := a_cf (p + 1)
     push_cast at u1_5 u1_4 u1_2 u1_1 u1_0 u0_11 u0_10 u0_9 u0_8 u0_7 u0_6 u0_5 u0_3 u0_2
     linarith [u1_5, u1_4, u1_2, u1_1, u1_0, u0_11, u0_10, u0_9, u0_8, u0_7, u0_6, u0_5, u0_3, u0_2]
   · obtain ⟨p, rfl⟩ : ∃ p, q = p + 1 := ⟨q - 1, by omega⟩
-    have k1 : 12 * (p + 1) + 6 - 1 = 12 * (p + 1) + 5 := by omega
-    have k3 : 12 * (p + 1) + 6 - 3 = 12 * (p + 1) + 3 := by omega
-    have k4 : 12 * (p + 1) + 6 - 4 = 12 * (p + 1) + 2 := by omega
-    have k5 : 12 * (p + 1) + 6 - 5 = 12 * (p + 1) + 1 := by omega
-    have k6 : 12 * (p + 1) + 6 - 6 = 12 * (p + 1) + 0 := by omega
-    have k7 : 12 * (p + 1) + 6 - 7 = 12 * (p + 0) + 11 := by omega
-    have k8 : 12 * (p + 1) + 6 - 8 = 12 * (p + 0) + 10 := by omega
-    have k9 : 12 * (p + 1) + 6 - 9 = 12 * (p + 0) + 9 := by omega
-    have k10 : 12 * (p + 1) + 6 - 10 = 12 * (p + 0) + 8 := by omega
-    have k11 : 12 * (p + 1) + 6 - 11 = 12 * (p + 0) + 7 := by omega
-    have k12 : 12 * (p + 1) + 6 - 12 = 12 * (p + 0) + 6 := by omega
-    have k14 : 12 * (p + 1) + 6 - 14 = 12 * (p + 0) + 4 := by omega
-    have k15 : 12 * (p + 1) + 6 - 15 = 12 * (p + 0) + 3 := by omega
-    rw [k1, k3, k4, k5, k6, k7, k8, k9, k10, k11, k12, k14, k15]
+    rw [sf p 1 6 1 1 5, sf p 1 6 3 1 3, sf p 1 6 4 1 2, sf p 1 6 5 1 1, sf p 1 6 6 1 0, sf p 1 6 7 0 11, sf p 1 6 8 0 10, sf p 1 6 9 0 9, sf p 1 6 10 0 8, sf p 1 6 11 0 7, sf p 1 6 12 0 6, sf p 1 6 14 0 4, sf p 1 6 15 0 3]
     obtain ⟨u0_0, u0_1, u0_2, u0_3, u0_4, u0_5, u0_6, u0_7, u0_8, u0_9, u0_10, u0_11⟩ := a_cf (p + 0)
     obtain ⟨u1_0, u1_1, u1_2, u1_3, u1_4, u1_5, u1_6, u1_7, u1_8, u1_9, u1_10, u1_11⟩ := a_cf (p + 1)
     push_cast at u1_6 u1_5 u1_3 u1_2 u1_1 u1_0 u0_11 u0_10 u0_9 u0_8 u0_7 u0_6 u0_4 u0_3
     linarith [u1_6, u1_5, u1_3, u1_2, u1_1, u1_0, u0_11, u0_10, u0_9, u0_8, u0_7, u0_6, u0_4, u0_3]
   · obtain ⟨p, rfl⟩ : ∃ p, q = p + 1 := ⟨q - 1, by omega⟩
-    have k1 : 12 * (p + 1) + 7 - 1 = 12 * (p + 1) + 6 := by omega
-    have k3 : 12 * (p + 1) + 7 - 3 = 12 * (p + 1) + 4 := by omega
-    have k4 : 12 * (p + 1) + 7 - 4 = 12 * (p + 1) + 3 := by omega
-    have k5 : 12 * (p + 1) + 7 - 5 = 12 * (p + 1) + 2 := by omega
-    have k6 : 12 * (p + 1) + 7 - 6 = 12 * (p + 1) + 1 := by omega
-    have k7 : 12 * (p + 1) + 7 - 7 = 12 * (p + 1) + 0 := by omega
-    have k8 : 12 * (p + 1) + 7 - 8 = 12 * (p + 0) + 11 := by omega
-    have k9 : 12 * (p + 1) + 7 - 9 = 12 * (p + 0) + 10 := by omega
-    have k10 : 12 * (p + 1) + 7 - 10 = 12 * (p + 0) + 9 := by omega
-    have k11 : 12 * (p + 1) + 7 - 11 = 12 * (p + 0) + 8 := by omega
-    have k12 : 12 * (p + 1) + 7 - 12 = 12 * (p + 0) + 7 := by omega
-    have k14 : 12 * (p + 1) + 7 - 14 = 12 * (p + 0) + 5 := by omega
-    have k15 : 12 * (p + 1) + 7 - 15 = 12 * (p + 0) + 4 := by omega
-    rw [k1, k3, k4, k5, k6, k7, k8, k9, k10, k11, k12, k14, k15]
+    rw [sf p 1 7 1 1 6, sf p 1 7 3 1 4, sf p 1 7 4 1 3, sf p 1 7 5 1 2, sf p 1 7 6 1 1, sf p 1 7 7 1 0, sf p 1 7 8 0 11, sf p 1 7 9 0 10, sf p 1 7 10 0 9, sf p 1 7 11 0 8, sf p 1 7 12 0 7, sf p 1 7 14 0 5, sf p 1 7 15 0 4]
     obtain ⟨u0_0, u0_1, u0_2, u0_3, u0_4, u0_5, u0_6, u0_7, u0_8, u0_9, u0_10, u0_11⟩ := a_cf (p + 0)
     obtain ⟨u1_0, u1_1, u1_2, u1_3, u1_4, u1_5, u1_6, u1_7, u1_8, u1_9, u1_10, u1_11⟩ := a_cf (p + 1)
     push_cast at u1_7 u1_6 u1_4 u1_3 u1_2 u1_1 u1_0 u0_11 u0_10 u0_9 u0_8 u0_7 u0_5 u0_4
     linarith [u1_7, u1_6, u1_4, u1_3, u1_2, u1_1, u1_0, u0_11, u0_10, u0_9, u0_8, u0_7, u0_5, u0_4]
   · obtain ⟨p, rfl⟩ : ∃ p, q = p + 1 := ⟨q - 1, by omega⟩
-    have k1 : 12 * (p + 1) + 8 - 1 = 12 * (p + 1) + 7 := by omega
-    have k3 : 12 * (p + 1) + 8 - 3 = 12 * (p + 1) + 5 := by omega
-    have k4 : 12 * (p + 1) + 8 - 4 = 12 * (p + 1) + 4 := by omega
-    have k5 : 12 * (p + 1) + 8 - 5 = 12 * (p + 1) + 3 := by omega
-    have k6 : 12 * (p + 1) + 8 - 6 = 12 * (p + 1) + 2 := by omega
-    have k7 : 12 * (p + 1) + 8 - 7 = 12 * (p + 1) + 1 := by omega
-    have k8 : 12 * (p + 1) + 8 - 8 = 12 * (p + 1) + 0 := by omega
-    have k9 : 12 * (p + 1) + 8 - 9 = 12 * (p + 0) + 11 := by omega
-    have k10 : 12 * (p + 1) + 8 - 10 = 12 * (p + 0) + 10 := by omega
-    have k11 : 12 * (p + 1) + 8 - 11 = 12 * (p + 0) + 9 := by omega
-    have k12 : 12 * (p + 1) + 8 - 12 = 12 * (p + 0) + 8 := by omega
-    have k14 : 12 * (p + 1) + 8 - 14 = 12 * (p + 0) + 6 := by omega
-    have k15 : 12 * (p + 1) + 8 - 15 = 12 * (p + 0) + 5 := by omega
-    rw [k1, k3, k4, k5, k6, k7, k8, k9, k10, k11, k12, k14, k15]
+    rw [sf p 1 8 1 1 7, sf p 1 8 3 1 5, sf p 1 8 4 1 4, sf p 1 8 5 1 3, sf p 1 8 6 1 2, sf p 1 8 7 1 1, sf p 1 8 8 1 0, sf p 1 8 9 0 11, sf p 1 8 10 0 10, sf p 1 8 11 0 9, sf p 1 8 12 0 8, sf p 1 8 14 0 6, sf p 1 8 15 0 5]
     obtain ⟨u0_0, u0_1, u0_2, u0_3, u0_4, u0_5, u0_6, u0_7, u0_8, u0_9, u0_10, u0_11⟩ := a_cf (p + 0)
     obtain ⟨u1_0, u1_1, u1_2, u1_3, u1_4, u1_5, u1_6, u1_7, u1_8, u1_9, u1_10, u1_11⟩ := a_cf (p + 1)
     push_cast at u1_8 u1_7 u1_5 u1_4 u1_3 u1_2 u1_1 u1_0 u0_11 u0_10 u0_9 u0_8 u0_6 u0_5
     linarith [u1_8, u1_7, u1_5, u1_4, u1_3, u1_2, u1_1, u1_0, u0_11, u0_10, u0_9, u0_8, u0_6, u0_5]
   · obtain ⟨p, rfl⟩ : ∃ p, q = p + 1 := ⟨q - 1, by omega⟩
-    have k1 : 12 * (p + 1) + 9 - 1 = 12 * (p + 1) + 8 := by omega
-    have k3 : 12 * (p + 1) + 9 - 3 = 12 * (p + 1) + 6 := by omega
-    have k4 : 12 * (p + 1) + 9 - 4 = 12 * (p + 1) + 5 := by omega
-    have k5 : 12 * (p + 1) + 9 - 5 = 12 * (p + 1) + 4 := by omega
-    have k6 : 12 * (p + 1) + 9 - 6 = 12 * (p + 1) + 3 := by omega
-    have k7 : 12 * (p + 1) + 9 - 7 = 12 * (p + 1) + 2 := by omega
-    have k8 : 12 * (p + 1) + 9 - 8 = 12 * (p + 1) + 1 := by omega
-    have k9 : 12 * (p + 1) + 9 - 9 = 12 * (p + 1) + 0 := by omega
-    have k10 : 12 * (p + 1) + 9 - 10 = 12 * (p + 0) + 11 := by omega
-    have k11 : 12 * (p + 1) + 9 - 11 = 12 * (p + 0) + 10 := by omega
-    have k12 : 12 * (p + 1) + 9 - 12 = 12 * (p + 0) + 9 := by omega
-    have k14 : 12 * (p + 1) + 9 - 14 = 12 * (p + 0) + 7 := by omega
-    have k15 : 12 * (p + 1) + 9 - 15 = 12 * (p + 0) + 6 := by omega
-    rw [k1, k3, k4, k5, k6, k7, k8, k9, k10, k11, k12, k14, k15]
+    rw [sf p 1 9 1 1 8, sf p 1 9 3 1 6, sf p 1 9 4 1 5, sf p 1 9 5 1 4, sf p 1 9 6 1 3, sf p 1 9 7 1 2, sf p 1 9 8 1 1, sf p 1 9 9 1 0, sf p 1 9 10 0 11, sf p 1 9 11 0 10, sf p 1 9 12 0 9, sf p 1 9 14 0 7, sf p 1 9 15 0 6]
     obtain ⟨u0_0, u0_1, u0_2, u0_3, u0_4, u0_5, u0_6, u0_7, u0_8, u0_9, u0_10, u0_11⟩ := a_cf (p + 0)
     obtain ⟨u1_0, u1_1, u1_2, u1_3, u1_4, u1_5, u1_6, u1_7, u1_8, u1_9, u1_10, u1_11⟩ := a_cf (p + 1)
     push_cast at u1_9 u1_8 u1_6 u1_5 u1_4 u1_3 u1_2 u1_1 u1_0 u0_11 u0_10 u0_9 u0_7 u0_6
     linarith [u1_9, u1_8, u1_6, u1_5, u1_4, u1_3, u1_2, u1_1, u1_0, u0_11, u0_10, u0_9, u0_7, u0_6]
   · obtain ⟨p, rfl⟩ : ∃ p, q = p + 1 := ⟨q - 1, by omega⟩
-    have k1 : 12 * (p + 1) + 10 - 1 = 12 * (p + 1) + 9 := by omega
-    have k3 : 12 * (p + 1) + 10 - 3 = 12 * (p + 1) + 7 := by omega
-    have k4 : 12 * (p + 1) + 10 - 4 = 12 * (p + 1) + 6 := by omega
-    have k5 : 12 * (p + 1) + 10 - 5 = 12 * (p + 1) + 5 := by omega
-    have k6 : 12 * (p + 1) + 10 - 6 = 12 * (p + 1) + 4 := by omega
-    have k7 : 12 * (p + 1) + 10 - 7 = 12 * (p + 1) + 3 := by omega
-    have k8 : 12 * (p + 1) + 10 - 8 = 12 * (p + 1) + 2 := by omega
-    have k9 : 12 * (p + 1) + 10 - 9 = 12 * (p + 1) + 1 := by omega
-    have k10 : 12 * (p + 1) + 10 - 10 = 12 * (p + 1) + 0 := by omega
-    have k11 : 12 * (p + 1) + 10 - 11 = 12 * (p + 0) + 11 := by omega
-    have k12 : 12 * (p + 1) + 10 - 12 = 12 * (p + 0) + 10 := by omega
-    have k14 : 12 * (p + 1) + 10 - 14 = 12 * (p + 0) + 8 := by omega
-    have k15 : 12 * (p + 1) + 10 - 15 = 12 * (p + 0) + 7 := by omega
-    rw [k1, k3, k4, k5, k6, k7, k8, k9, k10, k11, k12, k14, k15]
+    rw [sf p 1 10 1 1 9, sf p 1 10 3 1 7, sf p 1 10 4 1 6, sf p 1 10 5 1 5, sf p 1 10 6 1 4, sf p 1 10 7 1 3, sf p 1 10 8 1 2, sf p 1 10 9 1 1, sf p 1 10 10 1 0, sf p 1 10 11 0 11, sf p 1 10 12 0 10, sf p 1 10 14 0 8, sf p 1 10 15 0 7]
     obtain ⟨u0_0, u0_1, u0_2, u0_3, u0_4, u0_5, u0_6, u0_7, u0_8, u0_9, u0_10, u0_11⟩ := a_cf (p + 0)
     obtain ⟨u1_0, u1_1, u1_2, u1_3, u1_4, u1_5, u1_6, u1_7, u1_8, u1_9, u1_10, u1_11⟩ := a_cf (p + 1)
     push_cast at u1_10 u1_9 u1_7 u1_6 u1_5 u1_4 u1_3 u1_2 u1_1 u1_0 u0_11 u0_10 u0_8 u0_7
     linarith [u1_10, u1_9, u1_7, u1_6, u1_5, u1_4, u1_3, u1_2, u1_1, u1_0, u0_11, u0_10, u0_8, u0_7]
   · obtain ⟨p, rfl⟩ : ∃ p, q = p + 1 := ⟨q - 1, by omega⟩
-    have k1 : 12 * (p + 1) + 11 - 1 = 12 * (p + 1) + 10 := by omega
-    have k3 : 12 * (p + 1) + 11 - 3 = 12 * (p + 1) + 8 := by omega
-    have k4 : 12 * (p + 1) + 11 - 4 = 12 * (p + 1) + 7 := by omega
-    have k5 : 12 * (p + 1) + 11 - 5 = 12 * (p + 1) + 6 := by omega
-    have k6 : 12 * (p + 1) + 11 - 6 = 12 * (p + 1) + 5 := by omega
-    have k7 : 12 * (p + 1) + 11 - 7 = 12 * (p + 1) + 4 := by omega
-    have k8 : 12 * (p + 1) + 11 - 8 = 12 * (p + 1) + 3 := by omega
-    have k9 : 12 * (p + 1) + 11 - 9 = 12 * (p + 1) + 2 := by omega
-    have k10 : 12 * (p + 1) + 11 - 10 = 12 * (p + 1) + 1 := by omega
-    have k11 : 12 * (p + 1) + 11 - 11 = 12 * (p + 1) + 0 := by omega
-    have k12 : 12 * (p + 1) + 11 - 12 = 12 * (p + 0) + 11 := by omega
-    have k14 : 12 * (p + 1) + 11 - 14 = 12 * (p + 0) + 9 := by omega
-    have k15 : 12 * (p + 1) + 11 - 15 = 12 * (p + 0) + 8 := by omega
-    rw [k1, k3, k4, k5, k6, k7, k8, k9, k10, k11, k12, k14, k15]
+    rw [sf p 1 11 1 1 10, sf p 1 11 3 1 8, sf p 1 11 4 1 7, sf p 1 11 5 1 6, sf p 1 11 6 1 5, sf p 1 11 7 1 4, sf p 1 11 8 1 3, sf p 1 11 9 1 2, sf p 1 11 10 1 1, sf p 1 11 11 1 0, sf p 1 11 12 0 11, sf p 1 11 14 0 9, sf p 1 11 15 0 8]
     obtain ⟨u0_0, u0_1, u0_2, u0_3, u0_4, u0_5, u0_6, u0_7, u0_8, u0_9, u0_10, u0_11⟩ := a_cf (p + 0)
     obtain ⟨u1_0, u1_1, u1_2, u1_3, u1_4, u1_5, u1_6, u1_7, u1_8, u1_9, u1_10, u1_11⟩ := a_cf (p + 1)
     push_cast at u1_11 u1_10 u1_8 u1_7 u1_6 u1_5 u1_4 u1_3 u1_2 u1_1 u1_0 u0_11 u0_9 u0_8

@@ -1,4 +1,8 @@
 import OMAReductions.R_oeis_a394957_R1
+open Bool (false_eq_true)
+open List (range')
+open Nat (beq beq_eq ble ble_eq)
+open Finset (range)
 
 /-!
 # Step H1 of oeis-a394957.R1: non-maximal Pascal row sumsets for `n ≤ 400`
@@ -10,7 +14,6 @@ Since `C(n, ·)` is strictly increasing on `[0, ⌊n/2⌋]`, any collision among
 produces such a quadruple, so `(sumset n).card = (⌊n/2⌋ + 2).choose 2`.
 -/
 
--- Credit: @Jakeybakeypants
 
 namespace OMA.P_oeis_a394957_R1_H1
 
@@ -29,21 +32,21 @@ def noDiffAux (diff : ℕ) (c : ℕ) (next : List ℕ → Bool) : List ℕ → B
   | [] => true
   | d :: ds =>
     let dd := d + diff
-    if Nat.ble c dd then
-      if Nat.beq c dd then false
+    if ble c dd then
+      if beq c dd then false
       else noDiffAux diff c next ds
     else next (d :: ds)
 
 def noDiff (diff : ℕ) : List ℕ → List ℕ → Bool
   | [], _ => true
   | c :: cs, dk =>
-    if Nat.ble c diff then true
+    if ble c diff then true
     else noDiffAux diff c (noDiff diff cs) dk
 
 def checkPairs (a : ℕ) : List ℕ → Bool
   | [] => true
   | b :: bs =>
-    if Nat.ble (b + b) a then true
+    if ble (b + b) a then true
     else noDiff (a - b) (b :: bs) bs && checkPairs a bs
 
 def checkList : List ℕ → Bool
@@ -51,52 +54,55 @@ def checkList : List ℕ → Bool
   | a :: as => checkPairs a as && checkList as
 
 def isExcluded (n : ℕ) : Bool :=
-  Nat.beq n 6 || Nat.beq n 7 || Nat.beq n 19 || Nat.beq n 52 ||
+  beq n 6 || beq n 7 || beq n 19 || beq n 52 ||
   ([4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20] : List ℕ).any
-    (fun d => let sq := d * d; Nat.beq (n + 4) sq || Nat.beq (n + 3) sq || Nat.beq (n + 2) sq)
+    (fun d => let sq := d * d; beq (n + 4) sq || beq (n + 3) sq || beq (n + 2) sq)
 
 def checkRow (n : ℕ) : Bool :=
   isExcluded n || checkList (halfRowRev n)
 
-private theorem check_c01 : (List.range' 0 120).all checkRow = true := by decide +kernel
+theorem ckd1 (ν0 : _) (ν1 : _) (h : (range' ν0 ν1).all checkRow = true := by decide +kernel) :
+    (range' ν0 ν1).all checkRow = true := h
 
-private theorem check_c02 : (List.range' 120 40).all checkRow = true := by decide +kernel
+private def check_c01 := ckd1 0 120
 
-private theorem check_c03 : (List.range' 160 30).all checkRow = true := by decide +kernel
+private def check_c02 := ckd1 120 40
 
-private theorem check_c04 : (List.range' 190 25).all checkRow = true := by decide +kernel
+private def check_c03 := ckd1 160 30
 
-private theorem check_c05 : (List.range' 215 20).all checkRow = true := by decide +kernel
+private def check_c04 := ckd1 190 25
 
-private theorem check_c06 : (List.range' 235 20).all checkRow = true := by decide +kernel
+private def check_c05 := ckd1 215 20
 
-private theorem check_c07 : (List.range' 255 18).all checkRow = true := by decide +kernel
+private def check_c06 := ckd1 235 20
 
-private theorem check_c08 : (List.range' 273 16).all checkRow = true := by decide +kernel
+private def check_c07 := ckd1 255 18
 
-private theorem check_c09 : (List.range' 289 14).all checkRow = true := by decide +kernel
+private def check_c08 := ckd1 273 16
 
-private theorem check_c10 : (List.range' 303 13).all checkRow = true := by decide +kernel
+private def check_c09 := ckd1 289 14
 
-private theorem check_c11 : (List.range' 316 12).all checkRow = true := by decide +kernel
+private def check_c10 := ckd1 303 13
 
-private theorem check_c12 : (List.range' 328 12).all checkRow = true := by decide +kernel
+private def check_c11 := ckd1 316 12
 
-private theorem check_c13 : (List.range' 340 11).all checkRow = true := by decide +kernel
+private def check_c12 := ckd1 328 12
 
-private theorem check_c14 : (List.range' 351 10).all checkRow = true := by decide +kernel
+private def check_c13 := ckd1 340 11
 
-private theorem check_c15 : (List.range' 361 10).all checkRow = true := by decide +kernel
+private def check_c14 := ckd1 351 10
 
-private theorem check_c16 : (List.range' 371 10).all checkRow = true := by decide +kernel
+private def check_c15 := ckd1 361 10
 
-private theorem check_c17 : (List.range' 381 10).all checkRow = true := by decide +kernel
+private def check_c16 := ckd1 371 10
 
-private theorem check_c18 : (List.range' 391 10).all checkRow = true := by decide +kernel
+private def check_c17 := ckd1 381 10
+
+private def check_c18 := ckd1 391 10
 
 private lemma halfRowAux_eq (n : ℕ) : ∀ steps k acc, k + steps ≤ n →
     halfRowAux n steps k (n.choose k) acc =
-      ((List.range' (k + 1) steps).map (Nat.choose n)).reverse ++ acc := by
+      ((range' (k + 1) steps).map (Nat.choose n)).reverse ++ acc := by
   intro steps
   induction steps with
   | zero => intro k acc _; simp [halfRowAux]
@@ -115,7 +121,7 @@ private lemma halfRowRev_eq (n : ℕ) :
   have h0 : halfRowAux n (n / 2) 0 1 [1] = halfRowAux n (n / 2) 0 (n.choose 0) [n.choose 0] := by
     simp
   rw [h0, halfRowAux_eq n (n / 2) 0 [n.choose 0] (by omega)]
-  have hr : List.range (n / 2 + 1) = 0 :: List.range' 1 (n / 2) := by
+  have hr : List.range (n / 2 + 1) = 0 :: range' 1 (n / 2) := by
     rw [List.range_eq_range', List.range'_succ]
   rw [hr, List.map_cons, List.reverse_cons]
 
@@ -134,7 +140,7 @@ private lemma choose_strictMono_half {n i j : ℕ} (hij : i < j) (hj : j ≤ n /
   induction j with
   | zero => omega
   | succ j ih =>
-    rcases Nat.lt_or_eq_of_le (Nat.lt_succ_iff.mp hij) with h | rfl
+    rcases Nat.lt_or_eq_of_le (Nat.lt_succ_iff.1 hij) with h | rfl
     · exact (ih h (by omega)).trans (choose_lt_succ_of_lt_half (by omega))
     · exact choose_lt_succ_of_lt_half (by omega)
 
@@ -155,7 +161,7 @@ private lemma pos_halfRowRev (n : ℕ) : ∀ x ∈ halfRowRev n, 0 < x := by
 
 private lemma mem_halfRowRev {n i : ℕ} (hi : i ≤ n / 2) : n.choose i ∈ halfRowRev n := by
   rw [halfRowRev_eq, List.mem_reverse, List.mem_map]
-  exact ⟨i, List.mem_range.mpr (by omega), rfl⟩
+  exact ⟨i, List.mem_range.2 (by omega), rfl⟩
 
 private lemma noDiff_sound (diff : ℕ) : ∀ (ci ck : List ℕ),
     ci.Pairwise (· ≥ ·) → ck.Pairwise (· ≥ ·) → (∀ d ∈ ck, 0 < d) →
@@ -165,53 +171,53 @@ private lemma noDiff_sound (diff : ℕ) : ∀ (ci ck : List ℕ),
   | nil => intro _ _ _ _ _ _ hc; simp at hc
   | cons c cs ih_ci =>
     intro ck hci hck hpos hok
-    have hcs_ge : ∀ c' ∈ cs, c ≥ c' := (List.pairwise_cons.mp hci).1
-    have hcs_pw : cs.Pairwise (· ≥ ·) := (List.pairwise_cons.mp hci).2
+    have hcs_ge : ∀ c' ∈ cs, c ≥ c' := (List.pairwise_cons.1 hci).1
+    have hcs_pw : cs.Pairwise (· ≥ ·) := (List.pairwise_cons.1 hci).2
     simp only [noDiff] at hok
-    cases hle1 : Nat.ble c diff
-    · simp only [hle1, Bool.false_eq_true, ↓reduceIte] at hok
+    cases hle1 : ble c diff
+    · simp only [hle1, false_eq_true, ↓reduceIte] at hok
       induction ck with
       | nil => intro _ _ _ hd; simp at hd
       | cons d ds ih_ck =>
-        have hds_ge : ∀ d' ∈ ds, d ≥ d' := (List.pairwise_cons.mp hck).1
-        have hds_pw : ds.Pairwise (· ≥ ·) := (List.pairwise_cons.mp hck).2
+        have hds_ge : ∀ d' ∈ ds, d ≥ d' := (List.pairwise_cons.1 hck).1
+        have hds_pw : ds.Pairwise (· ≥ ·) := (List.pairwise_cons.1 hck).2
         simp only [noDiffAux] at hok
-        cases hle2 : Nat.ble c (d + diff)
-        · simp only [hle2, Bool.false_eq_true, ↓reduceIte] at hok
+        cases hle2 : ble c (d + diff)
+        · simp only [hle2, false_eq_true, ↓reduceIte] at hok
           have hgt : d + diff < c := by
-            have hnot : ¬ c ≤ d + diff := by rw [← Nat.ble_eq, hle2]; decide
+            have hnot : ¬ c ≤ d + diff := by rw [← ble_eq, hle2]; decide
             omega
           have hrec := ih_ci (d :: ds) hcs_pw hck hpos hok
           intro c' hc' d' hd'
-          rcases List.mem_cons.mp hc' with rfl | hc's
+          rcases List.mem_cons.1 hc' with rfl | hc's
           · have hd'_le : d' ≤ d := by
-              rcases List.mem_cons.mp hd' with rfl | hd's
+              rcases List.mem_cons.1 hd' with rfl | hd's
               · exact le_rfl
               · exact hds_ge d' hd's
             omega
           · exact hrec c' hc's d' hd'
         · simp only [hle2, ↓reduceIte] at hok
-          cases heq : Nat.beq c (d + diff)
-          · simp only [heq, Bool.false_eq_true, ↓reduceIte] at hok
+          cases heq : beq c (d + diff)
+          · simp only [heq, false_eq_true, ↓reduceIte] at hok
             have hlt : c < d + diff := by
-              have h1 : c ≤ d + diff := Nat.ble_eq.mp hle2
+              have h1 : c ≤ d + diff := ble_eq.mp hle2
               have h2 : c ≠ d + diff := by
-                intro h; exact Bool.false_ne_true (heq ▸ Nat.beq_eq.mpr h)
+                intro h; exact Bool.false_ne_true (heq ▸ beq_eq.mpr h)
               omega
             have hrec := ih_ck hds_pw (fun x hx => hpos x (List.mem_cons_of_mem d hx)) hok
             intro c' hc' d' hd'
-            rcases List.mem_cons.mp hd' with rfl | hd's
+            rcases List.mem_cons.1 hd' with rfl | hd's
             · have hc'_le : c' ≤ c := by
-                rcases List.mem_cons.mp hc' with rfl | hc's
+                rcases List.mem_cons.1 hc' with rfl | hc's
                 · exact le_rfl
                 · exact hcs_ge c' hc's
               omega
             · exact hrec c' hc' d' hd's
           · simp [heq] at hok
-    · have hcd : c ≤ diff := Nat.ble_eq.mp hle1
+    · have hcd : c ≤ diff := ble_eq.mp hle1
       intro c' hc' d' hd'
       have hc'_le : c' ≤ c := by
-        rcases List.mem_cons.mp hc' with rfl | hc's
+        rcases List.mem_cons.1 hc' with rfl | hc's
         · exact le_rfl
         · exact hcs_ge c' hc's
       have hd'_pos : 0 < d' := hpos d' hd'
@@ -225,32 +231,32 @@ private lemma checkPairs_sound (a : ℕ) : ∀ (as : List ℕ),
   | nil => intro _ _ _ _ hb; simp at hb
   | cons b bs ih =>
     intro has hpos hok
-    have hbs_gt : ∀ x ∈ bs, b > x := (List.pairwise_cons.mp has).1
-    have hbs_pw : bs.Pairwise (· > ·) := (List.pairwise_cons.mp has).2
+    have hbs_gt : ∀ x ∈ bs, b > x := (List.pairwise_cons.1 has).1
+    have hbs_pw : bs.Pairwise (· > ·) := (List.pairwise_cons.1 has).2
     simp only [checkPairs] at hok
-    cases h2b : Nat.ble (b + b) a
-    · simp only [h2b, Bool.false_eq_true, ↓reduceIte, Bool.and_eq_true] at hok
+    cases h2b : ble (b + b) a
+    · simp only [h2b, false_eq_true, ↓reduceIte, Bool.and_eq_true] at hok
       have hnd := noDiff_sound (a - b) (b :: bs) bs
         (has.imp fun h => le_of_lt h) (hbs_pw.imp fun h => le_of_lt h)
         (fun x hx => hpos x (List.mem_cons_of_mem b hx)) hok.1
       have hrec := ih hbs_pw (fun x hx => hpos x (List.mem_cons_of_mem b hx)) hok.2
       intro b' hb' c' hc' d' hd' hab hbc hcd
-      rcases List.mem_cons.mp hb' with rfl | hb's
-      · have hd's : d' ∈ bs := (List.mem_cons.mp hd').resolve_left (by omega)
+      rcases List.mem_cons.1 hb' with rfl | hb's
+      · have hd's : d' ∈ bs := (List.mem_cons.1 hd').resolve_left (by omega)
         have hneq := hnd c' hc' d' hd's
         omega
       · have hb'_lt : b' < b := hbs_gt b' hb's
-        have hc's : c' ∈ bs := (List.mem_cons.mp hc').resolve_left (by omega)
-        have hd's : d' ∈ bs := (List.mem_cons.mp hd').resolve_left (by omega)
+        have hc's : c' ∈ bs := (List.mem_cons.1 hc').resolve_left (by omega)
+        have hd's : d' ∈ bs := (List.mem_cons.1 hd').resolve_left (by omega)
         exact hrec b' hb's c' hc's d' hd's hab hbc hcd
-    · have hle : b + b ≤ a := Nat.ble_eq.mp h2b
+    · have hle : b + b ≤ a := ble_eq.mp h2b
       intro b' hb' c' hc' d' hd' _ _ _
       have hb'_le : b' ≤ b := by
-        rcases List.mem_cons.mp hb' with rfl | hb's
+        rcases List.mem_cons.1 hb' with rfl | hb's
         · exact le_rfl
         · exact le_of_lt (hbs_gt b' hb's)
       have hc'_le : c' ≤ b := by
-        rcases List.mem_cons.mp hc' with rfl | hc's
+        rcases List.mem_cons.1 hc' with rfl | hc's
         · exact le_rfl
         · exact le_of_lt (hbs_gt c' hc's)
       have hd'_pos : 0 < d' := hpos d' hd'
@@ -264,20 +270,20 @@ private lemma checkList_sound : ∀ (xs : List ℕ),
   | nil => intro _ _ _ _ ha; simp at ha
   | cons x xs ih =>
     intro hxs hpos hok
-    have hxs_gt : ∀ y ∈ xs, x > y := (List.pairwise_cons.mp hxs).1
-    have hxs_pw : xs.Pairwise (· > ·) := (List.pairwise_cons.mp hxs).2
+    have hxs_gt : ∀ y ∈ xs, x > y := (List.pairwise_cons.1 hxs).1
+    have hxs_pw : xs.Pairwise (· > ·) := (List.pairwise_cons.1 hxs).2
     simp only [checkList, Bool.and_eq_true] at hok
     intro a ha b hb c hc d hd hab hbc hcd
-    rcases List.mem_cons.mp ha with rfl | has
-    · have hbs : b ∈ xs := (List.mem_cons.mp hb).resolve_left (by omega)
-      have hcs : c ∈ xs := (List.mem_cons.mp hc).resolve_left (by omega)
-      have hds : d ∈ xs := (List.mem_cons.mp hd).resolve_left (by omega)
+    rcases List.mem_cons.1 ha with rfl | has
+    · have hbs : b ∈ xs := (List.mem_cons.1 hb).resolve_left (by omega)
+      have hcs : c ∈ xs := (List.mem_cons.1 hc).resolve_left (by omega)
+      have hds : d ∈ xs := (List.mem_cons.1 hd).resolve_left (by omega)
       exact checkPairs_sound a xs hxs_pw (fun y hy => hpos y (List.mem_cons_of_mem a hy)) hok.1
         b hbs c hcs d hds hab hbc hcd
     · have hax : a < x := hxs_gt a has
-      have hbs : b ∈ xs := (List.mem_cons.mp hb).resolve_left (by omega)
-      have hcs : c ∈ xs := (List.mem_cons.mp hc).resolve_left (by omega)
-      have hds : d ∈ xs := (List.mem_cons.mp hd).resolve_left (by omega)
+      have hbs : b ∈ xs := (List.mem_cons.1 hb).resolve_left (by omega)
+      have hcs : c ∈ xs := (List.mem_cons.1 hc).resolve_left (by omega)
+      have hds : d ∈ xs := (List.mem_cons.1 hd).resolve_left (by omega)
       exact ih hxs_pw (fun y hy => hpos y (List.mem_cons_of_mem x hy)) hok.2
         a has b hbs c hcs d hds hab hbc hcd
 
@@ -285,7 +291,7 @@ private lemma maximal_of_checkList {n : ℕ} (hok : checkList (halfRowRev n) = t
     ¬ (sumset n).card < (n / 2 + 2).choose 2 := by
   have hno := checkList_sound (halfRowRev n) (pairwise_halfRowRev n) (pos_halfRowRev n) hok
   have hinj : Set.InjOn (fun ij : ℕ × ℕ => n.choose ij.1 + n.choose ij.2)
-      ((((Finset.range (n / 2 + 1)) ×ˢ (Finset.range (n / 2 + 1))).filter
+      ((((range (n / 2 + 1)) ×ˢ (range (n / 2 + 1))).filter
         fun ij : ℕ × ℕ => ij.1 ≤ ij.2) : Set (ℕ × ℕ)) := by
     rintro ⟨i, j⟩ hij ⟨k, l⟩ hkl heq
     dsimp only at heq
@@ -325,7 +331,7 @@ private lemma maximal_of_checkList {n : ℕ} (hok : checkList (halfRowRev n) = t
 private lemma excluded_of_isExcluded {n : ℕ} (h : isExcluded n = true) :
     n = 6 ∨ n = 7 ∨ n = 19 ∨ n = 52 ∨
       ∃ d : ℕ, 4 ≤ d ∧ (n + 4 = d ^ 2 ∨ n + 3 = d ^ 2 ∨ n + 2 = d ^ 2) := by
-  simp only [isExcluded, Bool.or_eq_true, Nat.beq_eq, List.any_eq_true] at h
+  simp only [isExcluded, Bool.or_eq_true, beq_eq, List.any_eq_true] at h
   rcases h with (((rfl | rfl) | rfl) | rfl) | ⟨d, hd, hsq⟩
   · exact Or.inl rfl
   · exact Or.inr (Or.inl rfl)
@@ -338,9 +344,9 @@ private lemma excluded_of_isExcluded {n : ℕ} (h : isExcluded n = true) :
     refine ⟨d, hd4, ?_⟩
     simpa only [sq, or_assoc] using hsq
 
-private lemma chunk_ok {s len : ℕ} (h : (List.range' s len).all checkRow = true) :
+private lemma chunk_ok {s len : ℕ} (h : (range' s len).all checkRow = true) :
     ∀ n, s ≤ n → n < s + len → checkRow n = true :=
-  fun n h1 h2 => List.all_eq_true.mp h n (List.mem_range'_1.mpr ⟨h1, h2⟩)
+  fun n h1 h2 => List.all_eq_true.1 h n (List.mem_range'_1.2 ⟨h1, h2⟩)
 
 private lemma chunk_join {a b c : ℕ}
     (h1 : ∀ n, a ≤ n → n < b → checkRow n = true)

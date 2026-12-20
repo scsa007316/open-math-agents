@@ -1,4 +1,7 @@
 import OMAReductions.R_oeis_a252668_R1
+open List (all_eq_true)
+open Nat (count mod_lt)
+open Finset (range)
 
 open OMA.S_oeis_a252668
 
@@ -16,7 +19,7 @@ private theorem marks (d : ℕ) (hd : d ∈ periods) (n : ℕ) (hn : n < 65536) 
     (periodMask d).testBit n = true ↔ d ∣ n := by
   obtain ⟨hp, hlow, hshift⟩ : 0 < d ∧ periodMask d % 2^d = 1 ∧
       (periodMask d >>> d) % 2^(65536-d) = periodMask d % 2^(65536-d) :=
-    of_decide_eq_true (List.all_eq_true.mp allPeriods d hd)
+    of_decide_eq_true (all_eq_true.1 allPeriods d hd)
   induction n using Nat.strong_induction_on with
   | h n ih =>
     by_cases ht : n < d
@@ -77,20 +80,20 @@ private theorem bit_prime (n : ℕ) (hb : n < 65536) : bits.testBit n = true ↔
       exact ⟨d-2, by omega, by omega⟩
   constructor
   · intro hv
-    apply Nat.prime_def_le_sqrt.mpr
+    apply Nat.prime_def_le_sqrt.2
     refine ⟨by omega, ?_⟩
     intro d hd hle hdiv
-    have hroot : n.sqrt < 256 := Nat.sqrt_lt.mpr (by omega)
-    have hm := (hperiod d).mpr ⟨hd,by omega⟩
-    have ht := (union_spec periods n).mpr ⟨d,hm,(marks d hm n hb).mpr hdiv⟩
+    have hroot : n.sqrt < 256 := Nat.sqrt_lt.2 (by omega)
+    have hm := (hperiod d).2 ⟨hd,by omega⟩
+    have ht := (union_spec periods n).2 ⟨d,hm,(marks d hm n hb).2 hdiv⟩
     simp_all
   · intro hp
     cases hv : (unionMask periods).testBit n with
     | false => rfl
     | true =>
-      obtain ⟨d,hd,hh⟩ := (union_spec periods n).mp hv
-      have hl := (hperiod d).mp hd
-      have h1 := Nat.prime_def_lt.mp hp |>.2 d (by omega) ((marks d hd n hb).mp hh)
+      obtain ⟨d,hd,hh⟩ := (union_spec periods n).1 hv
+      have hl := (hperiod d).1 hd
+      have h1 := Nat.prime_def_lt.1 hp |>.2 d (by omega) ((marks d hd n hb).1 hh)
       omega
 
 -- Consecutive prime gaps certify the zero-indexed lookup table.
@@ -112,38 +115,41 @@ private theorem gap_primes {q r : ℕ} (hqr : q < r) (hb : r ≤ 65536)
   rw [← bit_prime (q+t) (by omega), he, Nat.testBit_one_eq_true_iff_self_eq_zero]
 
 private theorem gap_count {q r : ℕ} (hqr : q < r) (hb : r ≤ 65536)
-    (hw : (bits >>> q) % 2^(r-q) = 1) : Nat.count (fun d => (q+d).Prime) (r-q) = 1 := by
+    (hw : (bits >>> q) % 2^(r-q) = 1) : count (fun d => (q+d).Prime) (r-q) = 1 := by
   rw [Nat.count_eq_card_filter_range]
-  have he : ((Finset.range (r-q)).filter fun k => (q+k).Prime) = {0} := by
+  have he : ((range (r-q)).filter fun k => (q+k).Prime) = {0} := by
     ext k
     simp only [Finset.mem_filter, Finset.mem_range, Finset.mem_singleton]
     constructor
     · rintro ⟨hk,hp⟩
-      exact (gap_primes hqr hb hw k hk).mp hp
+      exact (gap_primes hqr hb hw k hk).1 hp
     · rintro rfl
-      exact ⟨by omega, (gap_primes hqr hb hw 0 (by omega)).mpr rfl⟩
+      exact ⟨by omega, (gap_primes hqr hb hw 0 (by omega)).2 rfl⟩
   rw [he, Finset.card_singleton]
 
 private def gapBlock (j : ℕ) := (List.range 50).all (fun i => checkGap (50*j+i))
 
-private theorem gap_0 : gapBlock 0 = true := by decide +kernel
-private theorem gap_1 : gapBlock 1 = true := by decide +kernel
-private theorem gap_2 : gapBlock 2 = true := by decide +kernel
-private theorem gap_3 : gapBlock 3 = true := by decide +kernel
-private theorem gap_4 : gapBlock 4 = true := by decide +kernel
-private theorem gap_5 : gapBlock 5 = true := by decide +kernel
-private theorem gap_6 : gapBlock 6 = true := by decide +kernel
-private theorem gap_7 : gapBlock 7 = true := by decide +kernel
-private theorem gap_8 : gapBlock 8 = true := by decide +kernel
-private theorem gap_9 : gapBlock 9 = true := by decide +kernel
-private theorem gap_10 : gapBlock 10 = true := by decide +kernel
-private theorem gap_11 : gapBlock 11 = true := by decide +kernel
-private theorem gap_12 : gapBlock 12 = true := by decide +kernel
-private theorem gap_13 : gapBlock 13 = true := by decide +kernel
-private theorem gap_14 : gapBlock 14 = true := by decide +kernel
-private theorem gap_15 : gapBlock 15 = true := by decide +kernel
-private theorem gap_16 : gapBlock 16 = true := by decide +kernel
-private theorem gap_17 : gapBlock 17 = true := by decide +kernel
+theorem ckd1 (ν0 : _) (h : gapBlock ν0 = true := by decide +kernel) :
+    gapBlock ν0 = true := h
+
+private def gap_0 := ckd1 0
+private def gap_1 := ckd1 1
+private def gap_2 := ckd1 2
+private def gap_3 := ckd1 3
+private def gap_4 := ckd1 4
+private def gap_5 := ckd1 5
+private def gap_6 := ckd1 6
+private def gap_7 := ckd1 7
+private def gap_8 := ckd1 8
+private def gap_9 := ckd1 9
+private def gap_10 := ckd1 10
+private def gap_11 := ckd1 11
+private def gap_12 := ckd1 12
+private def gap_13 := ckd1 13
+private def gap_14 := ckd1 14
+private def gap_15 := ckd1 15
+private def gap_16 := ckd1 16
+private def gap_17 := ckd1 17
 
 private theorem gapBlocks (j : Fin 18) : gapBlock j.val = true := by
   fin_cases j
@@ -167,11 +173,11 @@ private theorem gapBlocks (j : Fin 18) : gapBlock j.val = true := by
   · exact gap_17
 
 private theorem gapAt (i : ℕ) (hi : i < 900) : checkGap i = true := by
-  have h := List.all_eq_true.mp (gapBlocks ⟨i/50, by omega⟩) (i%50) (List.mem_range.mpr (Nat.mod_lt _ (by decide)))
+  have h := all_eq_true.1 (gapBlocks ⟨i/50, by omega⟩) (i%50) (List.mem_range.2 (mod_lt _ (by decide)))
   change checkGap (50*(i/50)+i%50) = true at h
   rwa [show 50*(i/50)+i%50=i by omega] at h
 
-private theorem indexedCount (i : ℕ) (hi : i ≤ 900) : Nat.count Nat.Prime (value i) = i := by
+private theorem indexedCount (i : ℕ) (hi : i ≤ 900) : count Nat.Prime (value i) = i := by
   induction i with
   | zero => decide +kernel
   | succ i ih =>
@@ -186,7 +192,7 @@ private theorem indexed (k : ℕ) (hk : 0 < k) (hb : k ≤ 900) : pr k = value (
   obtain ⟨hl,ht,hw⟩ : value i < value (i+1) ∧ value (i+1) ≤ 65536 ∧
       (bits >>> value i) % 2^(value (i+1)-value i) = 1 :=
     of_decide_eq_true (gapAt i (by dsimp [i]; omega))
-  have hp : (value i).Prime := by simpa using (gap_primes hl ht hw 0 (by omega)).mpr rfl
+  have hp : (value i).Prime := by simpa using (gap_primes hl ht hw 0 (by omega)).2 rfl
   unfold pr
   exact (congrArg (Nat.nth Nat.Prime) (indexedCount (k-1) (by omega)).symm).trans (Nat.nth_count hp)
 
@@ -237,7 +243,7 @@ private theorem totalOK (j x : ℕ) (hx : x < 10^(width j)) : digitTotal j x = d
       have hdup : width (j+1) = width j + width j := by simp [width,pow_succ]; omega
       rw [hdup,pow_add] at hx
       dsimp only
-      rw [ih _ (Nat.mod_lt _ hw),ih _ ((Nat.div_lt_iff_lt_mul hw).mpr hx),← splitSum]
+      rw [ih _ (mod_lt _ hw),ih _ ((Nat.div_lt_iff_lt_mul hw).2 hx),← splitSum]
 private def witnessWord (j : ℕ) : ℕ :=
   (if j < 14 then (if j < 7 then (if j < 3 then (if j < 1 then 5144709861503713412763191872503605907391297278637851012935479044416094654279037908002273922870315816997664368735736851981692326350626681257984 else (if j < 2 then 44109461062713131974236740303773216496306993550179146229184545085240369453433161299995892340299380177488584342192898352892295780470380146491586 else 31726568490727968994827931461238597384903566247736331118846079359134459076258067892118995751399926612692622439024137047978266546945782615933019)) else (if j < 5 then (if j < 4 then 83465815547777456518589269086483762176759519476593408609919276856732385390791219258186834127311118730102385918817923282070286008780129917894809 else 228935640691184409515037662368205469491461656432033273538769731576238365278459793245781250544548162389578253834617244276725208060322137366496821) else (if j < 6 then 65641979828794649939998516691248726742665152103787208577103855152520257659063198821288840334397660349397564366000813741330295755260939210949208 else 85171060757779244017439161137394616416938141595399058568049423420301893647503056812067928561753510243581459028762634434544569729784756630193613))) else (if j < 10 then (if j < 8 then 96412825172349117888014667515239013939005843115732983081384032559240345616907606733426561573596086687674170625295317912011571837465836443926996 else (if j < 9 then 57735887691096276547902123077816313423007875574127555284699693328885943156151911047741371064249998091689570228471728837873081900321067794172452 else 63088624690943036083857324930105233747402526879068134106728028898433490864698482949808614122000360924556658174202997085172698726207143171097213)) else (if j < 12 then (if j < 11 then 145485446346094616954361719747565652378984895580266931122150766621273570334648240610270161703416124277190663135241254941996968815676027244446357 else 315340222271381948862033431590698588125885583536559484538594382423585776793159761485796000124186476765061880236747575615801382261162624813794803) else (if j < 13 then 83267086254974844303345134678897287678698821691355451144093977869793218124644241840178485848467414322475646852685641213011381919441005062262960 else 780927963482121385368260030606998153307009966945064800114730631386121914483274634443393326512435066495896250591084634904288350338346258511412218)))) else (if j < 21 then (if j < 17 then (if j < 15 then 206357128286448846323335769662643370730102501046618713291916175104689590316064225986232622521910791918700892279719904778882060537145942661667781 else (if j < 16 then 112705659781661918974145450673145054271921910605991482191216645920332065274209100447622206734900208509802974810570560143546525922195074560528611 else 120422724924127419118559622922824735491046010602295619060881310226871424687339958285746299336130946629339705740874787983754205593856785773988164)) else (if j < 19 then (if j < 18 then 513884563740606761453503929063320535066968451731332307117081160476830585541999047598071040579135426669516341830696025480530541581909296873507290 else 138060105905252223986889777470603364459671957135052785947643341680056393494471399825027421782480054009517593799313881404976527954088374934635831) else (if j < 20 then 146054994805478211485423651825037014347455630842083145526152232039606990326922693805067049687898113086796588133257079745926712591852321922651657 else 1061197153179666015590037341480465526903427427031715642722551994369217028986094702895713070098786261491192508288923000917721181275165839196292593))) else (if j < 25 then (if j < 23 then (if j < 22 then 319343928928119670737770117434908357680106777546765939136905221205024093481436659094766931168085523547395720019295401086409311393528284391081552 else 168882205123806108237924368568643806030951100394350239321730721650180462736015796975101757196312347649696445575076097275236664359169895791167159) else (if j < 24 then 354234060207171373307185065916402318353425872732325535533832557852144695190023110857796938646213361305605523048567763554569324760955655055547277 else 924886339406915984337160440736614392806412289886591514990477102242938064741508813616817183272082793232254617612662998132017248875723033780031066)) else (if j < 27 then (if j < 26 then 389235676585251316507984713005119486446484644808854237272110885838392841299768437181745465506078525446174857367335837624006077945683606226723658 else 812459390792266357136809784161035734802869477314367937657045345199425553810814403338200700102700724709002511747711414919432324609733574375022524) else (if j < 28 then 843530530240363401729181911096600041373716026261966287655142560954990059637184099643422274874297156494975823099459868073183365124847230030188804 else 2543423028515628945734)))))
 
@@ -252,24 +258,27 @@ private def good (i : ℕ) :=
 
 private def passedBlock (j : ℕ) := (List.range 50).all (fun i => good (50*j+i))
 
-private theorem passed_0 : passedBlock 0 = true := by decide +kernel
-private theorem passed_1 : passedBlock 1 = true := by decide +kernel
-private theorem passed_2 : passedBlock 2 = true := by decide +kernel
-private theorem passed_3 : passedBlock 3 = true := by decide +kernel
-private theorem passed_4 : passedBlock 4 = true := by decide +kernel
-private theorem passed_5 : passedBlock 5 = true := by decide +kernel
-private theorem passed_6 : passedBlock 6 = true := by decide +kernel
-private theorem passed_7 : passedBlock 7 = true := by decide +kernel
-private theorem passed_8 : passedBlock 8 = true := by decide +kernel
-private theorem passed_9 : passedBlock 9 = true := by decide +kernel
-private theorem passed_10 : passedBlock 10 = true := by decide +kernel
-private theorem passed_11 : passedBlock 11 = true := by decide +kernel
-private theorem passed_12 : passedBlock 12 = true := by decide +kernel
-private theorem passed_13 : passedBlock 13 = true := by decide +kernel
-private theorem passed_14 : passedBlock 14 = true := by decide +kernel
-private theorem passed_15 : passedBlock 15 = true := by decide +kernel
-private theorem passed_16 : passedBlock 16 = true := by decide +kernel
-private theorem passed_17 : passedBlock 17 = true := by decide +kernel
+theorem ckd2 (ν0 : _) (h : passedBlock ν0 = true := by decide +kernel) :
+    passedBlock ν0 = true := h
+
+private def passed_0 := ckd2 0
+private def passed_1 := ckd2 1
+private def passed_2 := ckd2 2
+private def passed_3 := ckd2 3
+private def passed_4 := ckd2 4
+private def passed_5 := ckd2 5
+private def passed_6 := ckd2 6
+private def passed_7 := ckd2 7
+private def passed_8 := ckd2 8
+private def passed_9 := ckd2 9
+private def passed_10 := ckd2 10
+private def passed_11 := ckd2 11
+private def passed_12 := ckd2 12
+private def passed_13 := ckd2 13
+private def passed_14 := ckd2 14
+private def passed_15 := ckd2 15
+private def passed_16 := ckd2 16
+private def passed_17 := ckd2 17
 
 private theorem passedBlocks (j : Fin 18) : passedBlock j.val = true := by
   fin_cases j
@@ -293,7 +302,7 @@ private theorem passedBlocks (j : Fin 18) : passedBlock j.val = true := by
   · exact passed_17
 
 private theorem passedAt (i : ℕ) (hi : i < 900) : good i = true := by
-  have h := List.all_eq_true.mp (passedBlocks ⟨i/50, by omega⟩) (i%50) (List.mem_range.mpr (Nat.mod_lt _ (by decide)))
+  have h := all_eq_true.1 (passedBlocks ⟨i/50, by omega⟩) (i%50) (List.mem_range.2 (mod_lt _ (by decide)))
   change good (50*(i/50)+i%50) = true at h
   rwa [show 50*(i/50)+i%50=i by omega] at h
 

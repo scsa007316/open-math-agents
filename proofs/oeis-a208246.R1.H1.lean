@@ -1,13 +1,14 @@
 import OMAReductions.R_oeis_a208246_R1
+open Bool (and_eq_true or_eq_true)
+open List (all_eq_true mem_toFinset range sum_cons)
+open ArithmeticFunction (sigma_one_apply)
 
 -- Step oeis-a208246.R1.H1: hypothesis H1 of reduction oeis-a208246.R1
--- Credit: @mkahugu
 -- H1 := ∀ n : ℕ, 8 < n → n ≤ 3000 → ∃ p q : ℕ, (p.Prime ∨ IsPractical p) ∧ IsPractical (q - 4) ∧ IsPractical q ∧ IsPractical (q + 4) ∧ n = p + q
 -- For each n a witness q is given (q - 4, q, q + 4 practical) and p = n - q, prime when possible and otherwise practical.
 -- Practicality is certified by the ascending divisor list d1 < d2 < ... with d_{i+1} ≤ 1 + (d1 + ... + di)
 -- (adapted from our oeis-a210452.R1.H1 step, submitted, not yet on main); the divisor list is computed from the divisors
 -- up to sqrt and checked complete. Primality of p is by trial division. Heavy checks sit in `PLift` defs so they
--- elaborate one at a time (trick from @Genbox's proofs/OeisA111291.colton_conjecture.R1.H1.lean).
 
 namespace OMA.A208246H1
 
@@ -21,12 +22,12 @@ def cmp : ℕ → ℕ → List ℕ → Bool
 theorem cmp_lt : ∀ (D : List ℕ) (p acc : ℕ), cmp p acc D = true → (∀ x ∈ D, p < x) ∧ D.Nodup
   | [], _, _, _ => by simp
   | d :: ds, p, acc, h => by
-    simp only [cmp, Bool.and_eq_true, decide_eq_true_eq] at h
+    simp only [cmp, and_eq_true, decide_eq_true_eq] at h
     obtain ⟨⟨h1, _⟩, h3⟩ := h
     obtain ⟨ih1, ih2⟩ := cmp_lt ds d (acc + d) h3
-    refine ⟨?_, List.nodup_cons.mpr ⟨fun hm => (ih1 d hm).false, ih2⟩⟩
+    refine ⟨?_, List.nodup_cons.2 ⟨fun hm => (ih1 d hm).false, ih2⟩⟩
     intro x hx
-    rcases List.mem_cons.mp hx with rfl | hx
+    rcases List.mem_cons.1 hx with rfl | hx
     · exact h1
     · exact lt_trans h1 (ih1 x hx)
 
@@ -34,27 +35,27 @@ theorem cmp_rep : ∀ (D : List ℕ) (p acc : ℕ), cmp p acc D = true →
     ∀ k ≤ acc + D.sum, ∃ S : List ℕ, S.Sublist D ∧ ∃ j ≤ acc, k = j + S.sum
   | [], _, acc, _, k, hk => ⟨[], List.Sublist.slnil, k, by simpa using hk, by simp⟩
   | d :: ds, p, acc, h, k, hk => by
-    simp only [cmp, Bool.and_eq_true, decide_eq_true_eq] at h
+    simp only [cmp, and_eq_true, decide_eq_true_eq] at h
     obtain ⟨⟨_, h2⟩, h3⟩ := h
-    obtain ⟨S, hS, j, hj, hk'⟩ := cmp_rep ds d (acc + d) h3 k (by simp [List.sum_cons] at hk; omega)
+    obtain ⟨S, hS, j, hj, hk'⟩ := cmp_rep ds d (acc + d) h3 k (by simp [sum_cons] at hk; omega)
     by_cases hja : j ≤ acc
     · exact ⟨S, hS.cons d, j, hja, hk'⟩
-    · exact ⟨d :: S, hS.cons_cons d, j - d, by omega, by simp [List.sum_cons]; omega⟩
+    · exact ⟨d :: S, hS.cons_cons d, j - d, by omega, by simp [sum_cons]; omega⟩
 
 /-- Certificate that `M` is practical: `D` is the ascending divisor list, checked complete given `M < (s+1)²`. -/
 def pracC (M s : ℕ) (D : List ℕ) : Bool :=
   decide (0 < M) && decide (M < (s + 1) * (s + 1)) && D.all (fun d => M % d == 0) &&
-    (List.range (s + 1)).all (fun x => x == 0 || M % x != 0 || (D.contains x && D.contains (M / x))) && cmp 0 0 D
+    (range (s + 1)).all (fun x => x == 0 || M % x != 0 || (D.contains x && D.contains (M / x))) && cmp 0 0 D
 
 theorem pracC_sound (M s : ℕ) (D : List ℕ) (h : pracC M s D = true) : IsPractical M := by
   unfold pracC at h
-  simp only [Bool.and_eq_true, decide_eq_true_eq, List.all_eq_true, beq_iff_eq, List.mem_range,
-    Bool.or_eq_true, bne_iff_ne, ne_eq, List.contains_iff_mem] at h
+  simp only [and_eq_true, decide_eq_true_eq, all_eq_true, beq_iff_eq, List.mem_range,
+    or_eq_true, bne_iff_ne, ne_eq, List.contains_iff_mem] at h
   obtain ⟨⟨⟨⟨hM, hs⟩, hdiv⟩, hcov⟩, hc⟩ := h
   have hnd := (cmp_lt D 0 0 hc).2
   have hdivs : M.divisors = D.toFinset := by
     ext x
-    rw [Nat.mem_divisors, List.mem_toFinset]
+    rw [Nat.mem_divisors, mem_toFinset]
     constructor
     · rintro ⟨hx, -⟩
       have hx0 : 0 < x := Nat.pos_of_dvd_of_pos hx hM
@@ -88,18 +89,18 @@ theorem pracC_sound (M s : ℕ) (D : List ℕ) (h : pracC M s D = true) : IsPrac
     · intro hx
       exact ⟨Nat.dvd_of_mod_eq_zero (hdiv x hx), by omega⟩
   refine ⟨hM, fun k hk => ?_⟩
-  rw [ArithmeticFunction.sigma_one_apply, hdivs, List.sum_toFinset _ hnd] at hk
+  rw [sigma_one_apply, hdivs, List.sum_toFinset _ hnd] at hk
   obtain ⟨S, hS, j, hj, hkS⟩ := cmp_rep D 0 0 hc k (by simpa using hk)
   refine ⟨S.toFinset, ?_, ?_⟩
   · intro x hx
-    rw [hdivs, List.mem_toFinset]
-    exact hS.subset (List.mem_toFinset.mp hx)
+    rw [hdivs, mem_toFinset]
+    exact hS.subset (mem_toFinset.1 hx)
   · rw [List.sum_toFinset _ (hS.nodup hnd)]
     simp only [List.map_id']
     omega
 
 /-- The divisors of `M` that are at most `s`, in ascending order. -/
-def small (M s : ℕ) : List ℕ := (List.range (s + 1)).filter (fun x => x != 0 && M % x == 0)
+def small (M s : ℕ) : List ℕ := (range (s + 1)).filter (fun x => x != 0 && M % x == 0)
 
 /-- The divisors of `M` in ascending order, from the divisors up to `s` and their cofactors. -/
 def divL (M s : ℕ) : List ℕ := small M s ++ (((small M s).reverse.filter (fun x => x * x != M)).map (M / ·))
@@ -112,11 +113,11 @@ theorem pracB_sound (M : ℕ) (h : pracB M = true) : IsPractical M := pracC_soun
 /-- The primes below 56. -/
 def L : List ℕ := [2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47, 53]
 
-theorem L_cover : (List.range 56).all (fun m => decide (m < 2) || L.any fun q => m % q == 0) = true := by decide +kernel
+theorem L_cover : (range 56).all (fun m => decide (m < 2) || L.any fun q => m % q == 0) = true := by decide +kernel
 
 theorem L_cover' (m : ℕ) (h2 : 2 ≤ m) (h : m < 56) : ∃ q ∈ L, q ∣ m := by
-  have := List.all_eq_true.mp L_cover m (List.mem_range.mpr h)
-  simp only [Bool.or_eq_true, decide_eq_true_eq, List.any_eq_true, beq_iff_eq] at this
+  have := all_eq_true.1 L_cover m (List.mem_range.2 h)
+  simp only [or_eq_true, decide_eq_true_eq, List.any_eq_true, beq_iff_eq] at this
   rcases this with h' | ⟨q, hq, hm⟩
   · omega
   · exact ⟨q, hq, Nat.dvd_of_mod_eq_zero hm⟩
@@ -126,11 +127,11 @@ def primeB (p : ℕ) : Bool := decide (2 ≤ p) && decide (p < 3136) && L.all fu
 
 theorem primeB_sound (p : ℕ) (h : primeB p = true) : p.Prime := by
   unfold primeB at h
-  simp only [Bool.and_eq_true, decide_eq_true_eq, List.all_eq_true, Bool.or_eq_true,
+  simp only [and_eq_true, decide_eq_true_eq, all_eq_true, or_eq_true,
     bne_iff_ne, ne_eq] at h
   obtain ⟨⟨h2, hlt⟩, hm⟩ := h
-  refine Nat.prime_def_le_sqrt.mpr ⟨h2, fun m hm2 hms hd => ?_⟩
-  have hmm : m * m ≤ p := Nat.le_sqrt.mp hms
+  refine Nat.prime_def_le_sqrt.2 ⟨h2, fun m hm2 hms hd => ?_⟩
+  have hmm : m * m ≤ p := Nat.le_sqrt.1 hms
   have hm56 : m < 56 := by nlinarith
   obtain ⟨q, hqL, hqm⟩ := L_cover' m hm2 hm56
   have hqle : q ≤ m := Nat.le_of_dvd (by omega) hqm
@@ -149,7 +150,7 @@ def goodW (n q : ℕ) : Bool :=
 
 theorem goodW_sound (n q : ℕ) (h : goodW n q = true) : P n q := by
   unfold goodW at h
-  simp only [Bool.and_eq_true, Bool.or_eq_true, decide_eq_true_eq] at h
+  simp only [and_eq_true, or_eq_true, decide_eq_true_eq] at h
   obtain ⟨⟨⟨⟨h1, h2⟩, h3⟩, h4⟩, h5⟩ := h
   exact ⟨h2.imp (primeB_sound _) (pracB_sound _), pracB_sound _ h3, pracB_sound _ h4, pracB_sound _ h5, by omega⟩
 
@@ -161,7 +162,7 @@ def goodL : ℕ → List ℕ → Bool
 theorem goodL_sound : ∀ (qs : List ℕ) (a : ℕ), goodL a qs = true → ∀ n, a ≤ n → n < a + qs.length → ∃ q, P n q
   | [], _, _, n, h1, h2 => by simp at h2; omega
   | q :: qs, a, h, n, h1, h2 => by
-    simp only [goodL, Bool.and_eq_true] at h
+    simp only [goodL, and_eq_true] at h
     by_cases hn : n = a
     · exact ⟨q, hn ▸ goodW_sound a q h.1⟩
     · exact goodL_sound qs (a + 1) h.2 n (by omega) (by simp at h2; omega)
@@ -331,38 +332,14 @@ def W14 : List ℕ :=
 
 def c14 : PLift (goodL 2809 W14 = true) := ⟨by decide +kernel⟩
 
+theorem gs {a : ℕ} {qs : List ℕ} (c : PLift (goodL a qs = true)) {n : ℕ} (L : ℕ) (hL : qs.length = L := by rfl)
+    (h1 : a ≤ n := by omega) (h2 : n < a + L := by omega) : ∃ q, P n q := goodL_sound qs a c.down n h1 (by omega)
+
 theorem allP (n : ℕ) (h1 : 8 < n) (h2 : n ≤ 3000) : ∃ q, P n q := by
-  by_cases h0 : n < 209
-  · exact goodL_sound W0 9 c0.down n (by omega) (by rw [show W0.length = 200 from rfl]; omega)
-  by_cases h1 : n < 409
-  · exact goodL_sound W1 209 c1.down n (by omega) (by rw [show W1.length = 200 from rfl]; omega)
-  by_cases h2 : n < 609
-  · exact goodL_sound W2 409 c2.down n (by omega) (by rw [show W2.length = 200 from rfl]; omega)
-  by_cases h3 : n < 809
-  · exact goodL_sound W3 609 c3.down n (by omega) (by rw [show W3.length = 200 from rfl]; omega)
-  by_cases h4 : n < 1009
-  · exact goodL_sound W4 809 c4.down n (by omega) (by rw [show W4.length = 200 from rfl]; omega)
-  by_cases h5 : n < 1209
-  · exact goodL_sound W5 1009 c5.down n (by omega) (by rw [show W5.length = 200 from rfl]; omega)
-  by_cases h6 : n < 1409
-  · exact goodL_sound W6 1209 c6.down n (by omega) (by rw [show W6.length = 200 from rfl]; omega)
-  by_cases h7 : n < 1609
-  · exact goodL_sound W7 1409 c7.down n (by omega) (by rw [show W7.length = 200 from rfl]; omega)
-  by_cases h8 : n < 1809
-  · exact goodL_sound W8 1609 c8.down n (by omega) (by rw [show W8.length = 200 from rfl]; omega)
-  by_cases h9 : n < 2009
-  · exact goodL_sound W9 1809 c9.down n (by omega) (by rw [show W9.length = 200 from rfl]; omega)
-  by_cases h10 : n < 2209
-  · exact goodL_sound W10 2009 c10.down n (by omega) (by rw [show W10.length = 200 from rfl]; omega)
-  by_cases h11 : n < 2409
-  · exact goodL_sound W11 2209 c11.down n (by omega) (by rw [show W11.length = 200 from rfl]; omega)
-  by_cases h12 : n < 2609
-  · exact goodL_sound W12 2409 c12.down n (by omega) (by rw [show W12.length = 200 from rfl]; omega)
-  by_cases h13 : n < 2809
-  · exact goodL_sound W13 2609 c13.down n (by omega) (by rw [show W13.length = 200 from rfl]; omega)
-  by_cases h14 : n < 3001
-  · exact goodL_sound W14 2809 c14.down n (by omega) (by rw [show W14.length = 192 from rfl]; omega)
-  omega
+  obtain ⟨k, r, hr, rfl⟩ : ∃ k r, r < 200 ∧ n = 200 * k + r + 9 := ⟨(n - 9) / 200, (n - 9) % 200, by omega, by omega⟩
+  have : k < 15 := by omega
+  interval_cases k
+  exacts [gs c0 200, gs c1 200, gs c2 200, gs c3 200, gs c4 200, gs c5 200, gs c6 200, gs c7 200, gs c8 200, gs c9 200, gs c10 200, gs c11 200, gs c12 200, gs c13 200, gs c14 192]
 
 end OMA.A208246H1
 

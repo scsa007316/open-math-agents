@@ -1,4 +1,7 @@
 import OMAStatements.S_mse_997604
+open Chebyshev (psi)
+open Nat (mod_lt)
+open Real
 
 /-!
 An alternative elementary proof of the rational-square classification.
@@ -60,7 +63,7 @@ theorem sum_Ioc_sum_divisors_eq {M : Type*} [AddCommMonoid M]
 
 theorem vonMangoldt_weighted_convolution (g : ℕ → ℝ)
     (hmul : ∀ a b, g (a * b) = g a * g b) (m : ℕ) :
-    ∑ i ∈ Ioc 0 m, g i * Real.log i =
+    ∑ i ∈ Ioc 0 m, g i * log i =
       ∑ d ∈ Ioc 0 m, (Λ d * g d) * (∑ r ∈ Ioc 0 (m / d), g r) := by
   calc
     _ = ∑ i ∈ Ioc 0 m, ∑ d ∈ i.divisors, (Λ d * g d) * g (i / d) := by
@@ -70,7 +73,7 @@ theorem vonMangoldt_weighted_convolution (g : ℕ → ℝ)
       apply sum_congr rfl
       intro d hd
       have hg : g i = g d * g (i / d) := by
-        rw [← hmul, Nat.mul_div_cancel' (Nat.mem_divisors.mp hd).1]
+        rw [← hmul, Nat.mul_div_cancel' (Nat.mem_divisors.1 hd).1]
       rw [hg]
       ring
     _ = ∑ d ∈ Ioc 0 m, ∑ r ∈ Ioc 0 (m / d), (Λ d * g d) * g r :=
@@ -78,7 +81,7 @@ theorem vonMangoldt_weighted_convolution (g : ℕ → ℝ)
     _ = _ := by simp_rw [mul_sum]
 
 theorem vonMangoldt_log_convolution (m : ℕ) :
-    ∑ i ∈ Ioc 0 m, Real.log i =
+    ∑ i ∈ Ioc 0 m, log i =
       ∑ d ∈ Ioc 0 m, Λ d * (↑(m / d) : ℝ) := by
   simpa using vonMangoldt_weighted_convolution (fun _ => 1) (by simp) m
 
@@ -135,7 +138,7 @@ theorem C_mod (n : ℕ) : C (n % 5) = C n := by
 
 theorem chi_mul (m n : ℕ) : chi (m * n) = chi m * chi n := by
   have table : ∀ x y : Fin 5, chi (x.val * y.val) = chi x.val * chi y.val := by decide
-  have h := table ⟨m % 5, Nat.mod_lt _ (by decide)⟩ ⟨n % 5, Nat.mod_lt _ (by decide)⟩
+  have h := table ⟨m % 5, mod_lt _ (by decide)⟩ ⟨n % 5, mod_lt _ (by decide)⟩
   change chi (m % 5 * (n % 5)) = chi (m % 5) * chi (n % 5) at h
   rw [chi_mod, chi_mod] at h
   exact (by unfold chi; rw [Nat.mul_mod m n 5] : chi (m * n) = chi (m % 5 * (n % 5))).trans h
@@ -145,7 +148,7 @@ theorem C_zero : C 0 = 0 := by decide
 theorem C_succ (n : ℕ) : C (n + 1) = C n + chi (n + 1) := by
   have table : ∀ x : Fin 5, C (x.val + 1) = C x.val + chi (x.val + 1) := by decide
   have step : (n % 5 + 1) % 5 = (n + 1) % 5 := Nat.mod_add_mod n 5 1
-  have h := table ⟨n % 5, Nat.mod_lt _ (by decide)⟩
+  have h := table ⟨n % 5, mod_lt _ (by decide)⟩
   change C (n % 5 + 1) = C (n % 5) + chi (n % 5 + 1) at h
   have hC : C (n % 5 + 1) = C (n + 1) := by simp only [C, step]
   have hchi : chi (n % 5 + 1) = chi (n + 1) := by simp only [chi, step]
@@ -158,11 +161,11 @@ theorem C_eq_sum (n : ℕ) : C n = ∑ i ∈ Ioc 0 n, chi i := by
 
 theorem chi_values (n : ℕ) : chi n = -1 ∨ chi n = 0 ∨ chi n = 1 := by
   have table : ∀ x : Fin 5, chi x.val = -1 ∨ chi x.val = 0 ∨ chi x.val = 1 := by decide
-  simpa only [chi_mod] using table ⟨n % 5, Nat.mod_lt _ (by decide)⟩
+  simpa only [chi_mod] using table ⟨n % 5, mod_lt _ (by decide)⟩
 
 theorem C_abs_le_one (n : ℕ) : |C n| ≤ 1 := by
   have table : ∀ x : Fin 5, |C x.val| ≤ 1 := by decide
-  simpa only [C_mod] using table ⟨n % 5, Nat.mod_lt _ (by decide)⟩
+  simpa only [C_mod] using table ⟨n % 5, mod_lt _ (by decide)⟩
 
 -- Neon's exact period-360 coefficients.
 def aSupport : Finset ℕ := {2, 3, 4, 9, 10, 15, 18, 20, 24, 36, 40, 72, 120, 180, 360}
@@ -245,7 +248,7 @@ private theorem certificate_blocks (block : Fin 6) :
 theorem kernel_finite (t : ℕ) (ht : t < 360) :
     if t = 2 then A t = 1 ∧ B t = -1 else A t + B t ≤ 0 ∧ A t - B t ≤ 0 := by
   have hb : t / 60 < 6 := by omega
-  have hi : t % 60 < 60 := Nat.mod_lt _ (by decide)
+  have hi : t % 60 < 60 := mod_lt _ (by decide)
   have h := certificate_blocks ⟨t / 60, hb⟩ ⟨t % 60, hi⟩
   change KernelCertificate (60 * (t / 60) + t % 60) at h
   rwa [Nat.div_add_mod] at h
@@ -253,7 +256,7 @@ theorem kernel_finite (t : ℕ) (ht : t < 360) :
 theorem kernel_mod (t : ℕ) :
     if t % 360 = 2 then A t = 1 ∧ B t = -1 else A t + B t ≤ 0 ∧ A t - B t ≤ 0 := by
   rw [A_mod t, B_mod t]
-  exact kernel_finite _ (Nat.mod_lt _ (by decide))
+  exact kernel_finite _ (mod_lt _ (by decide))
 
 theorem kernel_at_two : A 2 = 1 ∧ B 2 = -1 := by decide
 
@@ -293,20 +296,20 @@ namespace HarmonicPrimeCover
 
 open Finset HarmonicSquareKernel
 
-noncomputable def F (m : ℕ) : ℝ := ∑ i ∈ Ioc 0 m, Real.log i
-noncomputable def G (m : ℕ) : ℝ := ∑ i ∈ Ioc 0 m, (chi i : ℝ) * Real.log i
-noncomputable def h (x : ℝ) : ℝ := x * Real.log x - x
-noncomputable def H (m : ℕ) : ℝ := G m - (C m : ℝ) * Real.log m
+noncomputable def F (m : ℕ) : ℝ := ∑ i ∈ Ioc 0 m, log i
+noncomputable def G (m : ℕ) : ℝ := ∑ i ∈ Ioc 0 m, (chi i : ℝ) * log i
+noncomputable def h (x : ℝ) : ℝ := x * log x - x
+noncomputable def H (m : ℕ) : ℝ := G m - (C m : ℝ) * log m
 
 private theorem h_increment {x y : ℝ} (hx : 0 < x) (hxy : x ≤ y) :
-    (y - x) * Real.log x ≤ h y - h x ∧ h y - h x ≤ (y - x) * Real.log y := by
+    (y - x) * log x ≤ h y - h x ∧ h y - h x ≤ (y - x) * log y := by
   have hy := hx.trans_le hxy
   have hq := div_pos hy hx
   have hinv : (y / x)⁻¹ = x / y := inv_div y x
-  have hlo := mul_le_mul_of_nonneg_left (Real.one_sub_inv_le_log_of_pos hq) hy.le
-  have hup := mul_le_mul_of_nonneg_left (Real.log_le_sub_one_of_pos hq) hx.le
-  rw [hinv, Real.log_div hy.ne' hx.ne'] at hlo
-  rw [Real.log_div hy.ne' hx.ne'] at hup
+  have hlo := mul_le_mul_of_nonneg_left (one_sub_inv_le_log_of_pos hq) hy.le
+  have hup := mul_le_mul_of_nonneg_left (log_le_sub_one_of_pos hq) hx.le
+  rw [hinv, log_div hy.ne' hx.ne'] at hlo
+  rw [log_div hy.ne' hx.ne'] at hup
   have hxdiv : y * (x / y) = x := by field_simp
   have hydiv : x * (y / x) = y := by field_simp
   rw [mul_sub, mul_one, hxdiv] at hlo
@@ -314,11 +317,11 @@ private theorem h_increment {x y : ℝ} (hx : 0 < x) (hxy : x ≤ y) :
   unfold h
   constructor <;> linarith only [hlo, hup]
 
-private theorem F_succ (m : ℕ) : F (m + 1) = F m + Real.log (m + 1 : ℕ) := by
+private theorem F_succ (m : ℕ) : F (m + 1) = F m + log (m + 1 : ℕ) := by
   exact sum_Ioc_succ_top (Nat.zero_le m) _
 
 theorem F_nat_estimate (m : ℕ) (hm : 1 ≤ m) :
-    1 ≤ F m - h m ∧ F m - h m ≤ 1 + Real.log m := by
+    1 ≤ F m - h m ∧ F m - h m ≤ 1 + log m := by
   induction m with
   | zero => omega
   | succ m ih =>
@@ -326,43 +329,43 @@ theorem F_nat_estimate (m : ℕ) (hm : 1 ≤ m) :
     · subst m
       norm_num [F_succ, F, h]
     · have hm1 : 1 ≤ m := by omega
-      have hmpos : (0 : ℝ) < m := by exact_mod_cast hm1
+      have hmpos : (0 : ℝ) < m := mod_cast hm1
       obtain ⟨hlo, hup⟩ := h_increment hmpos (by linarith : (m : ℝ) ≤ m + 1)
       obtain ⟨hF₁, hF₂⟩ := ih hm1
       rw [F_succ, Nat.cast_add, Nat.cast_one]
       constructor <;> linarith only [hlo, hup, hF₁, hF₂]
 
 theorem F_estimate_of_bounds {x : ℝ} {m : ℕ} (hm : 1 ≤ m) (hmx : (m : ℝ) ≤ x)
-    (hxm : x < (m : ℝ) + 1) : |F m - h x| ≤ 1 + Real.log x := by
-  have hmpos : (0 : ℝ) < m := by exact_mod_cast hm
+    (hxm : x < (m : ℝ) + 1) : |F m - h x| ≤ 1 + log x := by
+  have hmpos : (0 : ℝ) < m := mod_cast hm
   have hxpos := hmpos.trans_le hmx
-  have hmone : (1 : ℝ) ≤ m := by exact_mod_cast hm
-  have hlog := Real.log_le_log hmpos hmx
+  have hmone : (1 : ℝ) ≤ m := mod_cast hm
+  have hlog := log_le_log hmpos hmx
   obtain ⟨hlo, hup⟩ := h_increment hmpos hmx
   obtain ⟨hF₁, hF₂⟩ := F_nat_estimate m hm
   have hlo' : 0 ≤ h x - h m :=
-    (mul_nonneg (sub_nonneg.mpr hmx) (Real.log_nonneg hmone)).trans hlo
-  have hup' : h x - h m ≤ Real.log x := hup.trans
-    (mul_le_of_le_one_left (Real.log_nonneg (hmone.trans hmx)) (by linarith))
+    (mul_nonneg (sub_nonneg.2 hmx) (log_nonneg hmone)).trans hlo
+  have hup' : h x - h m ≤ log x := hup.trans
+    (mul_le_of_le_one_left (log_nonneg (hmone.trans hmx)) (by linarith))
   rw [abs_le]
   constructor <;> linarith only [hlo', hup', hF₁, hF₂, hlog]
 
-theorem F_floor_estimate {x : ℝ} (hx : 1 ≤ x) : |F ⌊x⌋₊ - h x| ≤ 1 + Real.log x := by
+theorem F_floor_estimate {x : ℝ} (hx : 1 ≤ x) : |F ⌊x⌋₊ - h x| ≤ 1 + log x := by
   have hx0 : 0 ≤ x := by linarith
   exact F_estimate_of_bounds (Nat.le_floor (n := 1) (by simpa using hx)) (Nat.floor_le hx0) (Nat.lt_floor_add_one x)
 
 private theorem G_succ (m : ℕ) :
-    G (m + 1) = G m + (chi (m + 1) : ℝ) * Real.log (m + 1 : ℕ) := by
+    G (m + 1) = G m + (chi (m + 1) : ℝ) * log (m + 1 : ℕ) := by
   exact sum_Ioc_succ_top (Nat.zero_le m) _
 
 theorem H_succ (m : ℕ) (hm : 1 ≤ m) :
-    H (m + 1) = H m - (C m : ℝ) * Real.log ((m + 1 : ℕ) / (m : ℝ)) := by
-  have hmpos : (0 : ℝ) < m := by exact_mod_cast hm
+    H (m + 1) = H m - (C m : ℝ) * log ((m + 1 : ℕ) / (m : ℝ)) := by
+  have hmpos : (0 : ℝ) < m := mod_cast hm
   have hspos : (0 : ℝ) < (m + 1 : ℕ) := by positivity
-  rw [H, H, G_succ, C_succ, Int.cast_add, Real.log_div hspos.ne' hmpos.ne']
+  rw [H, H, G_succ, C_succ, Int.cast_add, log_div hspos.ne' hmpos.ne']
   ring
 
-theorem H_estimate (m : ℕ) (hm : 1 ≤ m) : |H m| ≤ Real.log m := by
+theorem H_estimate (m : ℕ) (hm : 1 ≤ m) : |H m| ≤ log m := by
   induction m with
   | zero => omega
   | succ m ih =>
@@ -370,27 +373,27 @@ theorem H_estimate (m : ℕ) (hm : 1 ≤ m) : |H m| ≤ Real.log m := by
     · subst m
       norm_num [H, G_succ, G]
     · have hm1 : 1 ≤ m := by omega
-      have hmpos : (0 : ℝ) < m := by exact_mod_cast hm1
+      have hmpos : (0 : ℝ) < m := mod_cast hm1
       have hspos : (0 : ℝ) < (m + 1 : ℕ) := by positivity
       have hms : (m : ℝ) ≤ ((m + 1 : ℕ) : ℝ) := by exact_mod_cast Nat.le_succ m
-      have hlog := Real.log_le_log hmpos hms
+      have hlog := log_le_log hmpos hms
       have hC : |(C m : ℝ)| ≤ 1 := by exact_mod_cast C_abs_le_one m
-      rw [H_succ m hm1, Real.log_div hspos.ne' hmpos.ne']
+      rw [H_succ m hm1, log_div hspos.ne' hmpos.ne']
       calc
-        _ ≤ |H m| + |(C m : ℝ) * (Real.log (m + 1 : ℕ) - Real.log m)| := abs_sub _ _
+        _ ≤ |H m| + |(C m : ℝ) * (log (m + 1 : ℕ) - log m)| := abs_sub _ _
         _ ≤ _ := by
-          rw [abs_mul, abs_of_nonneg (sub_nonneg.mpr hlog)]
-          have hprod := mul_le_of_le_one_left (sub_nonneg.mpr hlog) hC
+          rw [abs_mul, abs_of_nonneg (sub_nonneg.2 hlog)]
+          have hprod := mul_le_of_le_one_left (sub_nonneg.2 hlog) hC
           linarith only [ih hm1, hprod]
 
-theorem G_estimate (m : ℕ) (hm : 1 ≤ m) : |G m| ≤ 2 * Real.log m := by
-  have hmreal : (1 : ℝ) ≤ m := by exact_mod_cast hm
-  have hlog := Real.log_nonneg hmreal
+theorem G_estimate (m : ℕ) (hm : 1 ≤ m) : |G m| ≤ 2 * log m := by
+  have hmreal : (1 : ℝ) ≤ m := mod_cast hm
+  have hlog := log_nonneg hmreal
   have hC : |(C m : ℝ)| ≤ 1 := by exact_mod_cast C_abs_le_one m
-  have heq : G m = H m + (C m : ℝ) * Real.log m := by unfold H; ring
+  have heq : G m = H m + (C m : ℝ) * log m := by unfold H; ring
   rw [heq]
   calc
-    _ ≤ |H m| + |(C m : ℝ) * Real.log m| := abs_add_le _ _
+    _ ≤ |H m| + |(C m : ℝ) * log m| := abs_add_le _ _
     _ ≤ _ := by
       rw [abs_mul, abs_of_nonneg hlog]
       linarith only [H_estimate m hm, mul_le_of_le_one_left hlog hC]
@@ -425,7 +428,7 @@ theorem W_eq_sums (n : ℕ) :
 
 private noncomputable def weight (j : ℕ) : ℝ := (a j : ℝ) / j
 
-noncomputable def c : ℝ := ∑ j ∈ aSupport, -weight j * Real.log j
+noncomputable def c : ℝ := ∑ j ∈ aSupport, -weight j * log j
 
 private theorem scaled_weight (j : ℕ) (hj : j ∈ aSupport) :
     360 * weight j = (a j : ℝ) * ((360 / j : ℕ) : ℝ) := by
@@ -449,19 +452,19 @@ private theorem weight_sum : (∑ j ∈ aSupport, weight j) = 0 := by
   linarith
 
 private theorem log_factorization (j : ℕ) (hj : j ∈ aSupport) :
-    Real.log j = j.factorization 2 * Real.log 2 +
-      j.factorization 3 * Real.log 3 + j.factorization 5 * Real.log 5 := by
+    log j = j.factorization 2 * log 2 +
+      j.factorization 3 * log 3 + j.factorization 5 * log 5 := by
   have hcast : (j : ℝ) = (2 : ℝ) ^ (j.factorization 2) *
       3 ^ (j.factorization 3) * 5 ^ (j.factorization 5) := by exact_mod_cast a_factorization j hj
   calc
-    _ = Real.log ((2 : ℝ) ^ (j.factorization 2) *
-        3 ^ (j.factorization 3) * 5 ^ (j.factorization 5)) := congrArg Real.log hcast
+    _ = log ((2 : ℝ) ^ (j.factorization 2) *
+        3 ^ (j.factorization 3) * 5 ^ (j.factorization 5)) := congrArg log hcast
     _ = _ := by
-      rw [Real.log_mul (by positivity) (by positivity),
-        Real.log_mul (by positivity) (by positivity)]
-      simp only [Real.log_pow]
+      rw [log_mul (by positivity) (by positivity),
+        log_mul (by positivity) (by positivity)]
+      simp only [log_pow]
 
-theorem c_log : 360 * c = -16 * Real.log 2 + 15 * Real.log 3 + 10 * Real.log 5 := by
+theorem c_log : 360 * c = -16 * log 2 + 15 * log 3 + 10 * log 5 := by
   have h2 : (logExponent 2 : ℝ) = -16 := by exact_mod_cast log_exponents.1
   have h3 : (logExponent 3 : ℝ) = 15 := by exact_mod_cast log_exponents.2.1
   have h5 : (logExponent 5 : ℝ) = 10 := by exact_mod_cast log_exponents.2.2
@@ -471,29 +474,29 @@ theorem c_log : 360 * c = -16 * Real.log 2 + 15 * Real.log 3 + 10 * Real.log 5 :
   apply sum_congr rfl
   intro j hj
   rw [log_factorization j hj]
-  linear_combination -(j.factorization 2 * Real.log 2 +
-    j.factorization 3 * Real.log 3 + j.factorization 5 * Real.log 5) * scaled_weight j hj
+  linear_combination -(j.factorization 2 * log 2 +
+    j.factorization 3 * log 3 + j.factorization 5 * log 5) * scaled_weight j hj
 
-theorem c_gt_log_two : Real.log 2 / 12 < c := by
-  have hpow : (2 : ℝ)^46 < 3^15 * 5^10 := by exact_mod_cast log_certificate
-  have hlog := Real.log_lt_log (by positivity) hpow
-  rw [Real.log_mul (by positivity) (by positivity)] at hlog
-  rw [Real.log_pow, Real.log_pow, Real.log_pow] at hlog
+theorem c_gt_log_two : log 2 / 12 < c := by
+  have hpow : (2 : ℝ)^46 < 3^15 * 5^10 := mod_cast log_certificate
+  have hlog := log_lt_log (by positivity) hpow
+  rw [log_mul (by positivity) (by positivity)] at hlog
+  rw [log_pow, log_pow, log_pow] at hlog
   norm_num only [Nat.cast_ofNat] at hlog
   linarith only [c_log, hlog]
 
 theorem c_gt : (1 : ℝ) / 18 < c := by
-  linarith only [c_gt_log_two, Real.log_two_gt_d9]
+  linarith only [c_gt_log_two, log_two_gt_d9]
 
 private theorem main_sum (n : ℕ) (hn : 0 < n) :
     (∑ j ∈ aSupport, (a j : ℝ) * h ((n : ℝ) / j)) = c * n := by
   have hn0 : (n : ℝ) ≠ 0 := by positivity
   have ht (j : ℕ) (hj : j ∈ aSupport) :
       (a j : ℝ) * h ((n : ℝ) / j) =
-        weight j * ((n : ℝ) * Real.log n - n) + (-weight j * Real.log j) * n := by
+        weight j * ((n : ℝ) * log n - n) + (-weight j * log j) * n := by
     have hjpos := (a_support_arithmetic j hj).1
     have hj0 : (j : ℝ) ≠ 0 := by positivity
-    rw [h, Real.log_div hn0 hj0, weight]
+    rw [h, log_div hn0 hj0, weight]
     ring
   rw [sum_congr rfl ht, sum_add_distrib, ← sum_mul, ← sum_mul, weight_sum, zero_mul, zero_add, c]
 
@@ -509,39 +512,39 @@ private theorem weighted_error_lower (s : Finset ℕ) (k : ℕ → ℤ) (f : ℕ
   exact (neg_le_neg he).trans (neg_abs_le _)
 
 theorem W_lower (n : ℕ) (hn : 360 ≤ n) :
-    (n : ℝ) / 18 - 18 - 36 * Real.log n < W n := by
+    (n : ℝ) / 18 - 18 - 36 * log n < W n := by
   have hnpos : 0 < n := by omega
-  have hnR : (0 : ℝ) < n := by exact_mod_cast hnpos
+  have hnR : (0 : ℝ) < n := mod_cast hnpos
   have div_bounds (j : ℕ) (hj : 0 < j) (hd : j ∣ 360) :
       (1 : ℝ) ≤ (n : ℝ) / j ∧ (n : ℝ) / j ≤ n := by
     have hjn : j ≤ n := (Nat.le_of_dvd (by decide) hd).trans hn
-    have hjR : (0 : ℝ) < j := by exact_mod_cast hj
-    have hjR' : (1 : ℝ) ≤ j := by exact_mod_cast hj
+    have hjR : (0 : ℝ) < j := mod_cast hj
+    have hjR' : (1 : ℝ) ≤ j := mod_cast hj
     exact ⟨(le_div_iff₀ hjR).2 (by simpa using (show (j : ℝ) ≤ n by exact_mod_cast hjn)),
       div_le_self hnR.le hjR'⟩
   have herrF (j : ℕ) (hj : j ∈ aSupport) :
-      |F (n / j) - h ((n : ℝ) / j)| ≤ 1 + Real.log n := by
+      |F (n / j) - h ((n : ℝ) / j)| ≤ 1 + log n := by
     obtain ⟨hp, hd⟩ := a_support_arithmetic j hj
     obtain ⟨hl, hu⟩ := div_bounds j hp hd
     have hf := F_floor_estimate hl
     rw [Nat.floor_div_eq_div] at hf
-    have hlog := Real.log_le_log (show 0 < (n : ℝ) / j by positivity) hu
+    have hlog := log_le_log (show 0 < (n : ℝ) / j by positivity) hu
     linarith only [hf, hlog]
-  have herrG (j : ℕ) (hj : j ∈ bSupport) : |G (n / j)| ≤ 2 * Real.log n := by
+  have herrG (j : ℕ) (hj : j ∈ bSupport) : |G (n / j)| ≤ 2 * log n := by
     obtain ⟨hp, hd, _⟩ := b_support_arithmetic j hj
     obtain ⟨hl, _⟩ := div_bounds j hp hd
     have hm := Nat.le_floor (n := 1) (by simpa using hl)
     rw [Nat.floor_div_eq_div] at hm
-    have hmpos : (0 : ℝ) < (n / j : ℕ) := by exact_mod_cast hm
+    have hmpos : (0 : ℝ) < (n / j : ℕ) := mod_cast hm
     have hmn : ((n / j : ℕ) : ℝ) ≤ n := by exact_mod_cast Nat.div_le_self n j
-    linarith only [G_estimate (n / j) hm, Real.log_le_log hmpos hmn]
+    linarith only [G_estimate (n / j) hm, log_le_log hmpos hmn]
   have ha : (∑ j ∈ aSupport, (|a j| : ℤ) : ℤ) = 18 := a_norm
   have hb : (∑ j ∈ bSupport, (|b j| : ℤ) : ℤ) = 9 := b_norm
-  have haR : (∑ j ∈ aSupport, ((|a j| : ℤ) : ℝ)) = 18 := by exact_mod_cast ha
-  have hbR : (∑ j ∈ bSupport, ((|b j| : ℤ) : ℝ)) = 9 := by exact_mod_cast hb
+  have haR : (∑ j ∈ aSupport, ((|a j| : ℤ) : ℝ)) = 18 := mod_cast ha
+  have hbR : (∑ j ∈ bSupport, ((|b j| : ℤ) : ℝ)) = 9 := mod_cast hb
   have hF := weighted_error_lower aSupport a (fun j => F (n / j) - h ((n : ℝ) / j))
-    (1 + Real.log n) herrF
-  have hG := weighted_error_lower bSupport b (fun j => G (n / j)) (2 * Real.log n) herrG
+    (1 + log n) herrF
+  have hG := weighted_error_lower bSupport b (fun j => G (n / j)) (2 * log n) herrG
   simp only [← sum_mul, haR, hbR] at hF hG
   simp only [mul_sub, sum_sub_distrib, main_sum n hnpos] at hF
   rw [W_eq_sums]
@@ -561,14 +564,14 @@ def HasPrimeWitness (n : ℕ) : Prop :=
 private theorem chi_prime_at_two {n d : ℕ} (hn : 2^30 ≤ n)
     (hmissing : ¬ HasPrimeWitness n) (hd : d.Prime) (ht : n / d = 2) :
     chi d = 1 := by
-  have hlo : 2 * d ≤ n := (Nat.le_div_iff_mul_le hd.pos).mp ht.ge
-  have hup : n < 3 * d := (Nat.div_lt_iff_lt_mul hd.pos).mp (by omega)
+  have hlo : 2 * d ≤ n := (Nat.le_div_iff_mul_le hd.pos).1 ht.ge
+  have hup : n < 3 * d := (Nat.div_lt_iff_lt_mul hd.pos).1 (by omega)
   have hd5 : 5 < d := by omega
   have hres : ¬ (d % 5 = 2 ∨ d % 5 = 3) :=
     fun hc => hmissing ⟨d, hd, hd5, hc, hlo, hup⟩
   have hzero : d % 5 ≠ 0 := by
     intro hz
-    have he := (Nat.dvd_prime hd).mp (Nat.dvd_of_mod_eq_zero hz)
+    have he := (Nat.dvd_prime hd).1 (Nat.dvd_of_mod_eq_zero hz)
     omega
   have hcases : d % 5 = 1 ∨ d % 5 = 4 := by omega
   rcases hcases with hc | hc <;> rw [← chi_mod d, hc] <;> decide
@@ -600,8 +603,8 @@ private theorem kernel_indicator {n d : ℕ} (hn : 2^30 ≤ n)
     split_ifs <;> omega
 
 theorem W_upper_chebyshev (n : ℕ) (hn : 2^30 ≤ n) (hmissing : ¬ HasPrimeWitness n) :
-    W n ≤ 2 * Chebyshev.psi ((n : ℝ) / 362) +
-      2 * (Chebyshev.psi n - Chebyshev.theta n) := by
+    W n ≤ 2 * psi ((n : ℝ) / 362) +
+      2 * (psi n - Chebyshev.theta n) := by
   have hfilter : (Ioc 0 n).filter (fun d => d ≤ n / 362) = Ioc 0 (n / 362) := by
     have hdiv := Nat.div_le_self n 362
     ext d
@@ -612,26 +615,26 @@ theorem W_upper_chebyshev (n : ℕ) (hn : 2^30 ≤ n) (hmissing : ¬ HasPrimeWit
         ((if d ≤ n / 362 then 2 else 0) + (if ¬ d.Prime then 2 else 0)) := by
       apply sum_le_sum
       intro d hd
-      have hpoint := kernel_indicator hn hmissing (mem_Ioc.mp hd).1
+      have hpoint := kernel_indicator hn hmissing (mem_Ioc.1 hd).1
       exact mul_le_mul_of_nonneg_left (by exact_mod_cast hpoint)
         ArithmeticFunction.vonMangoldt_nonneg
     _ = _ := by
       rw [Chebyshev.psi_sub_theta_eq_sum_not_prime]
-      unfold Chebyshev.psi
+      unfold psi
       rw [Nat.floor_natCast,
         show ⌊(n : ℝ) / 362⌋₊ = n / 362 from Nat.floor_div_eq_div n 362]
       simp_rw [mul_add, mul_ite, mul_zero, sum_add_distrib, ← sum_filter, hfilter, ← sum_mul]
       ring
 
 theorem W_upper (n : ℕ) (hn : 2^30 ≤ n) (hmissing : ¬ HasPrimeWitness n) :
-    W n ≤ 6 * (n : ℝ) / 181 + 4 * Real.sqrt n * Real.log n := by
+    W n ≤ 6 * (n : ℝ) / 181 + 4 * sqrt n * log n := by
   have hx : (1 : ℝ) ≤ n := by exact_mod_cast (show 1 ≤ n by omega)
-  have hlog4 : Real.log 4 ≤ 2 := by
-    rw [show (4 : ℝ) = 2^2 by norm_num, Real.log_pow]
+  have hlog4 : log 4 ≤ 2 := by
+    rw [show (4 : ℝ) = 2^2 by norm_num, log_pow]
     norm_num only [Nat.cast_ofNat]
-    linarith only [Real.log_two_lt_d9]
+    linarith only [log_two_lt_d9]
   have hpsi := Chebyshev.psi_le_const_mul_self (show (0 : ℝ) ≤ n / 362 by positivity)
-  have hconst := mul_le_mul_of_nonneg_right (show Real.log 4 + 4 ≤ 6 by linarith)
+  have hconst := mul_le_mul_of_nonneg_right (show log 4 + 4 ≤ 6 by linarith)
     (show (0 : ℝ) ≤ n / 362 by positivity)
   have htheta := Chebyshev.psi_sub_theta_le hx
   linarith only [W_upper_chebyshev n hn hmissing, hpsi.trans hconst, htheta]
@@ -641,13 +644,13 @@ end HarmonicPrimeCover
 namespace HarmonicPrimeCover
 
 theorem large_log_bounds {x : ℝ} (hx : (2 : ℝ)^30 ≤ x) :
-    4 * Real.sqrt x * Real.log x ≤ 120 * x / 32768 ∧
-      36 * Real.log x ≤ 1080 * x / (2 : ℝ)^30 := by
-  let u := Real.sqrt x / 32768
+    4 * sqrt x * log x ≤ 120 * x / 32768 ∧
+      36 * log x ≤ 1080 * x / (2 : ℝ)^30 := by
+  let u := sqrt x / 32768
   have hx0 : 0 ≤ x := (by positivity : (0 : ℝ) ≤ 2^30).trans hx
-  have hsq := Real.sq_sqrt hx0
-  have hsqrt : 32768 ≤ Real.sqrt x :=
-    (Real.le_sqrt (by norm_num) hx0).2 (by norm_num at hx ⊢; exact hx)
+  have hsq := sq_sqrt hx0
+  have hsqrt : 32768 ≤ sqrt x :=
+    (le_sqrt (by norm_num) hx0).2 (by norm_num at hx ⊢; exact hx)
   have hu : 1 ≤ u := by
     apply (le_div_iff₀ (by norm_num : (0 : ℝ) < 32768)).2
     simpa using hsqrt
@@ -655,24 +658,24 @@ theorem large_log_bounds {x : ℝ} (hx : (2 : ℝ)^30 ≤ x) :
   have hxeq : x = (2 : ℝ)^30 * u^2 := by
     dsimp [u]
     nlinarith only [hsq]
-  have hlogeq : Real.log x = 30 * Real.log 2 + 2 * Real.log u := by
+  have hlogeq : log x = 30 * log 2 + 2 * log u := by
     calc
-      _ = Real.log ((2 : ℝ)^30 * u^2) := congrArg Real.log hxeq
+      _ = log ((2 : ℝ)^30 * u^2) := congrArg log hxeq
       _ = _ := by
-        rw [Real.log_mul (by positivity) (by positivity), Real.log_pow, Real.log_pow]
+        rw [log_mul (by positivity) (by positivity), log_pow, log_pow]
         norm_num
-  have hlog : Real.log x ≤ 30 * u := by
-    linarith only [hlogeq, Real.log_le_sub_one_of_pos hu0, Real.log_two_lt_d9, hu]
+  have hlog : log x ≤ 30 * u := by
+    linarith only [hlogeq, log_le_sub_one_of_pos hu0, log_two_lt_d9, hu]
   have husq : u ≤ u^2 := by
     nlinarith only [mul_le_mul_of_nonneg_right hu hu0.le]
   constructor
   · calc
-      _ ≤ (4 * Real.sqrt x) * (30 * u) := mul_le_mul_of_nonneg_left hlog (by positivity)
+      _ ≤ (4 * sqrt x) * (30 * u) := mul_le_mul_of_nonneg_left hlog (by positivity)
       _ = _ := by
         dsimp [u]
         nlinarith only [hsq]
   · calc
-      36 * Real.log x ≤ 36 * (30 * u) := by linarith only [hlog]
+      36 * log x ≤ 36 * (30 * u) := by linarith only [hlog]
       _ ≤ 36 * (30 * u^2) := by linarith only [husq]
       _ = _ := by linarith only [hxeq]
 
@@ -680,7 +683,7 @@ theorem prime_exists_large (n : ℕ) (hn : 2^30 ≤ n) :
     ∃ p : ℕ, p.Prime ∧ 5 < p ∧ (p % 5 = 2 ∨ p % 5 = 3) ∧ 2 * p ≤ n ∧ n < 3 * p := by
   change HasPrimeWitness n
   by_contra hmissing
-  have hnR : (2 : ℝ)^30 ≤ (n : ℝ) := by exact_mod_cast hn
+  have hnR : (2 : ℝ)^30 ≤ (n : ℝ) := mod_cast hn
   have hlo := W_lower n (by omega)
   have hup := W_upper n hn hmissing
   obtain ⟨hsqrt, hlog⟩ := large_log_bounds hnR
@@ -711,20 +714,20 @@ theorem local_obstruction_general {n p : ℕ} (hp : p.Prime) (hres : p % 5 = 2 �
     simpa only [S,I,mem_erase,mem_Icc,and_comm,and_left_comm,and_assoc] using hk
   have Mmod : (M:ZMod p)≠0 := by
     simp only [M,Nat.cast_prod]
-    apply Finset.prod_ne_zero_iff.mpr
+    apply prod_ne_zero_iff.2
     intro k hk
     have ⟨hk1,hk2,hn1,hn2⟩ := memS hk
     rw [Ne, ZMod.natCast_eq_zero_iff]
     rintro ⟨j,rfl⟩
     have hj : j < 3 := by
-      exact (Nat.mul_lt_mul_left hp.pos).mp (by omega : p*j<p*3)
+      exact (Nat.mul_lt_mul_left hp.pos).1 (by omega : p*j<p*3)
     interval_cases j <;> omega
-  have mp : p∈I := mem_Icc.mpr ⟨by omega,by omega⟩
-  have mpp : 2*p∈I.erase p := mem_erase.mpr ⟨by omega,mem_Icc.mpr ⟨by omega,hl⟩⟩
+  have mp : p∈I := mem_Icc.2 ⟨by omega,by omega⟩
+  have mpp : 2*p∈I.erase p := mem_erase.2 ⟨by omega,mem_Icc.2 ⟨by omega,hl⟩⟩
   let N := 5*M^2 + ∑ k ∈ S, (2*p*(M/k))^2
   have aux (k : ℕ) (hk : k∈S) : (((2*p*M:ℕ):ℚ)^2)*(1/(k:ℚ)^2) =
       (((2*p*(M/k))^2:ℕ):ℚ) := by
-    have hd : k∣M := Finset.dvd_prod_of_mem id hk
+    have hd : k∣M := dvd_prod_of_mem id hk
     have mul : ((M/k:ℕ):ℚ)*k = (M:ℚ) := by exact_mod_cast Nat.div_mul_cancel hd
     have hk0 : (k:ℚ) ≠ 0 := by exact_mod_cast (Nat.ne_of_gt (memS hk).1)
     push_cast
@@ -733,7 +736,7 @@ theorem local_obstruction_general {n p : ℕ} (hp : p.Prime) (hres : p % 5 = 2 �
   have he : (((2*p*M:ℕ):ℚ)^2)*(∑ k ∈ I, (1:ℚ)/(k:ℚ)^2) = (N:ℚ) := by
     rw [← sum_erase_add _ _ mp,←sum_erase_add _ _ mpp]
     change (((2*p*M:ℕ):ℚ)^2)*((∑ k ∈ S, (1:ℚ)/(k:ℚ)^2)+1/((2*p:ℕ):ℚ)^2+1/(p:ℚ)^2) = _
-    rw [mul_add,mul_add,Finset.mul_sum,Finset.sum_congr rfl aux]
+    rw [mul_add,mul_add,Finset.mul_sum,sum_congr rfl aux]
     dsimp [N]
     push_cast
     have hp0 : (p:ℚ)≠0 := by exact_mod_cast hp.ne_zero
@@ -746,7 +749,7 @@ theorem local_obstruction_general {n p : ℕ} (hp : p.Prime) (hres : p % 5 = 2 �
     rw [←he]
     change _* (∑ k ∈ Icc 1 n, (1:ℚ)/(k:ℚ)^2) = _
     rw [hr]; ring
-  obtain ⟨v,hv⟩ := Rat.isSquare_natCast_iff.mp ns
+  obtain ⟨v,hv⟩ := Rat.isSquare_natCast_iff.1 ns
   have eqmod : (N:ZMod p) = (v:ZMod p)*(v:ZMod p) := by rw [hv,Nat.cast_mul]
   have he5 : (5:ZMod p)*(M:ZMod p)^2 = (v:ZMod p)^2 := by
     simpa [N,pow_two] using eqmod
@@ -756,7 +759,7 @@ theorem local_obstruction_general {n p : ℕ} (hp : p.Prime) (hres : p % 5 = 2 �
     linear_combination he5
   have hp5 : IsSquare (p:ZMod 5) :=
     (ZMod.exists_sq_eq_prime_iff_of_mod_four_eq_one (p:=5) (q:=p) (by decide)
-      (by omega)).mpr (by exact_mod_cast square5)
+      (by omega)).2 (by exact_mod_cast square5)
   rcases hres with hres | hres
   · have hcast : (p : ZMod 5) = 2 := by
       rw [← ZMod.natCast_mod p 5, hres]
@@ -795,106 +798,110 @@ theorem small {n : ℕ} (hl : 1≤n) (hu : n≤100) :
       decide +kernel
   exact table ⟨n,by omega⟩ hl
 
+theorem w {n : ℕ} (p : ℕ) (h1 : p.Prime := by norm_num) (h2 : p % 5 = 2 := by decide) (h3 : 5 < p := by decide)
+    (h4 : 2 * p ≤ n := by omega) (h5 : n < 3 * p := by omega) : ∃ p : ℕ, p.Prime ∧ p%5=2 ∧ 5<p ∧ 2*p≤n ∧ n<3*p :=
+  ⟨p, h1, h2, h3, h4, h5⟩
+
 set_option maxRecDepth 100000 in
 theorem medium {n : ℕ} (lo : 101 ≤ n) (hi : n < 24000000000) :
     ∃ p : ℕ, p.Prime ∧ p%5=2 ∧ 5<p ∧ 2*p≤n ∧ n<3*p := by
-  by_cases h0 : n < 141
-  · exact ⟨47, by norm_num, by decide, by decide, by omega, h0⟩
-  by_cases h1 : n < 201
-  · exact ⟨67, by norm_num, by decide, by decide, by omega, h1⟩
-  by_cases h2 : n < 291
-  · exact ⟨97, by norm_num, by decide, by decide, by omega, h2⟩
-  by_cases h3 : n < 411
-  · exact ⟨137, by norm_num, by decide, by decide, by omega, h3⟩
-  by_cases h4 : n < 591
-  · exact ⟨197, by norm_num, by decide, by decide, by omega, h4⟩
-  by_cases h5 : n < 831
-  · exact ⟨277, by norm_num, by decide, by decide, by omega, h5⟩
-  by_cases h6 : n < 1191
-  · exact ⟨397, by norm_num, by decide, by decide, by omega, h6⟩
-  by_cases h7 : n < 1761
-  · exact ⟨587, by norm_num, by decide, by decide, by omega, h7⟩
-  by_cases h8 : n < 2631
-  · exact ⟨877, by norm_num, by decide, by decide, by omega, h8⟩
-  by_cases h9 : n < 3921
-  · exact ⟨1307, by norm_num, by decide, by decide, by omega, h9⟩
-  by_cases h10 : n < 5721
-  · exact ⟨1907, by norm_num, by decide, by decide, by omega, h10⟩
-  by_cases h11 : n < 8571
-  · exact ⟨2857, by norm_num, by decide, by decide, by omega, h11⟩
-  by_cases h12 : n < 12651
-  · exact ⟨4217, by norm_num, by decide, by decide, by omega, h12⟩
-  by_cases h13 : n < 18951
-  · exact ⟨6317, by norm_num, by decide, by decide, by omega, h13⟩
-  by_cases h14 : n < 28401
-  · exact ⟨9467, by norm_num, by decide, by decide, by omega, h14⟩
-  by_cases h15 : n < 42591
-  · exact ⟨14197, by norm_num, by decide, by decide, by omega, h15⟩
-  by_cases h16 : n < 63831
-  · exact ⟨21277, by norm_num, by decide, by decide, by omega, h16⟩
-  by_cases h17 : n < 95721
-  · exact ⟨31907, by norm_num, by decide, by decide, by omega, h17⟩
-  by_cases h18 : n < 143571
-  · exact ⟨47857, by norm_num, by decide, by decide, by omega, h18⟩
-  by_cases h19 : n < 215331
-  · exact ⟨71777, by norm_num, by decide, by decide, by omega, h19⟩
-  by_cases h20 : n < 322941
-  · exact ⟨107647, by norm_num, by decide, by decide, by omega, h20⟩
-  by_cases h21 : n < 484221
-  · exact ⟨161407, by norm_num, by decide, by decide, by omega, h21⟩
-  by_cases h22 : n < 726171
-  · exact ⟨242057, by norm_num, by decide, by decide, by omega, h22⟩
-  by_cases h23 : n < 1089201
-  · exact ⟨363067, by norm_num, by decide, by decide, by omega, h23⟩
-  by_cases h24 : n < 1633551
-  · exact ⟨544517, by norm_num, by decide, by decide, by omega, h24⟩
-  by_cases h25 : n < 2450001
-  · exact ⟨816667, by norm_num, by decide, by decide, by omega, h25⟩
-  by_cases h26 : n < 3674901
-  · exact ⟨1224967, by norm_num, by decide, by decide, by omega, h26⟩
-  by_cases h27 : n < 5512281
-  · exact ⟨1837427, by norm_num, by decide, by decide, by omega, h27⟩
-  by_cases h28 : n < 8268321
-  · exact ⟨2756107, by norm_num, by decide, by decide, by omega, h28⟩
-  by_cases h29 : n < 12402321
-  · exact ⟨4134107, by norm_num, by decide, by decide, by omega, h29⟩
-  by_cases h30 : n < 18603201
-  · exact ⟨6201067, by norm_num, by decide, by decide, by omega, h30⟩
-  by_cases h31 : n < 27904731
-  · exact ⟨9301577, by norm_num, by decide, by decide, by omega, h31⟩
-  by_cases h32 : n < 41857071
-  · exact ⟨13952357, by norm_num, by decide, by decide, by omega, h32⟩
-  by_cases h33 : n < 62785581
-  · exact ⟨20928527, by norm_num, by decide, by decide, by omega, h33⟩
-  by_cases h34 : n < 94178001
-  · exact ⟨31392667, by norm_num, by decide, by decide, by omega, h34⟩
-  by_cases h35 : n < 141266841
-  · exact ⟨47088947, by norm_num, by decide, by decide, by omega, h35⟩
-  by_cases h36 : n < 211900191
-  · exact ⟨70633397, by norm_num, by decide, by decide, by omega, h36⟩
-  by_cases h37 : n < 317850261
-  · exact ⟨105950087, by norm_num, by decide, by decide, by omega, h37⟩
-  by_cases h38 : n < 476775141
-  · exact ⟨158925047, by norm_num, by decide, by decide, by omega, h38⟩
-  by_cases h39 : n < 715162521
-  · exact ⟨238387507, by norm_num, by decide, by decide, by omega, h39⟩
-  by_cases h40 : n < 1072743501
-  · exact ⟨357581167, by norm_num, by decide, by decide, by omega, h40⟩
-  by_cases h41 : n < 1609115241
-  · exact ⟨536371747, by norm_num, by decide, by decide, by omega, h41⟩
-  by_cases h42 : n < 2413672671
-  · exact ⟨804557557, by norm_num, by decide, by decide, by omega, h42⟩
-  by_cases h43 : n < 3620508951
-  · exact ⟨1206836317, by norm_num, by decide, by decide, by omega, h43⟩
-  by_cases h44 : n < 5430762681
-  · exact ⟨1810254227, by norm_num, by decide, by decide, by omega, h44⟩
-  by_cases h45 : n < 8146143501
-  · exact ⟨2715381167, by norm_num, by decide, by decide, by omega, h45⟩
-  by_cases h46 : n < 12219214911
-  · exact ⟨4073071637, by norm_num, by decide, by decide, by omega, h46⟩
-  by_cases h47 : n < 18328822341
-  · exact ⟨6109607447, by norm_num, by decide, by decide, by omega, h47⟩
-  exact ⟨9164411117, by norm_num, by decide, by decide, by omega, by omega⟩
+  by_cases n < 141
+  · exact w 47
+  by_cases n < 201
+  · exact w 67
+  by_cases n < 291
+  · exact w 97
+  by_cases n < 411
+  · exact w 137
+  by_cases n < 591
+  · exact w 197
+  by_cases n < 831
+  · exact w 277
+  by_cases n < 1191
+  · exact w 397
+  by_cases n < 1761
+  · exact w 587
+  by_cases n < 2631
+  · exact w 877
+  by_cases n < 3921
+  · exact w 1307
+  by_cases n < 5721
+  · exact w 1907
+  by_cases n < 8571
+  · exact w 2857
+  by_cases n < 12651
+  · exact w 4217
+  by_cases n < 18951
+  · exact w 6317
+  by_cases n < 28401
+  · exact w 9467
+  by_cases n < 42591
+  · exact w 14197
+  by_cases n < 63831
+  · exact w 21277
+  by_cases n < 95721
+  · exact w 31907
+  by_cases n < 143571
+  · exact w 47857
+  by_cases n < 215331
+  · exact w 71777
+  by_cases n < 322941
+  · exact w 107647
+  by_cases n < 484221
+  · exact w 161407
+  by_cases n < 726171
+  · exact w 242057
+  by_cases n < 1089201
+  · exact w 363067
+  by_cases n < 1633551
+  · exact w 544517
+  by_cases n < 2450001
+  · exact w 816667
+  by_cases n < 3674901
+  · exact w 1224967
+  by_cases n < 5512281
+  · exact w 1837427
+  by_cases n < 8268321
+  · exact w 2756107
+  by_cases n < 12402321
+  · exact w 4134107
+  by_cases n < 18603201
+  · exact w 6201067
+  by_cases n < 27904731
+  · exact w 9301577
+  by_cases n < 41857071
+  · exact w 13952357
+  by_cases n < 62785581
+  · exact w 20928527
+  by_cases n < 94178001
+  · exact w 31392667
+  by_cases n < 141266841
+  · exact w 47088947
+  by_cases n < 211900191
+  · exact w 70633397
+  by_cases n < 317850261
+  · exact w 105950087
+  by_cases n < 476775141
+  · exact w 158925047
+  by_cases n < 715162521
+  · exact w 238387507
+  by_cases n < 1072743501
+  · exact w 357581167
+  by_cases n < 1609115241
+  · exact w 536371747
+  by_cases n < 2413672671
+  · exact w 804557557
+  by_cases n < 3620508951
+  · exact w 1206836317
+  by_cases n < 5430762681
+  · exact w 1810254227
+  by_cases n < 8146143501
+  · exact w 2715381167
+  by_cases n < 12219214911
+  · exact w 4073071637
+  by_cases n < 18328822341
+  · exact w 6109607447
+  exact w 9164411117
 
 end HarmonicCover
 
@@ -905,7 +912,7 @@ theorem OMA.solution : type_of% @OMA.S_mse_997604.main := by
   constructor
   · rintro ⟨hpos, hsquare⟩
     by_cases hsmall : n ≤ 100
-    · exact (HarmonicCover.small hpos hsmall).mp hsquare
+    · exact (HarmonicCover.small hpos hsmall).1 hsquare
     · exfalso
       by_cases hmedium : n < 2^30
       · obtain ⟨p, hp, hres, hp5, hlo, hup⟩ :=

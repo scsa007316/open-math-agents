@@ -1,4 +1,6 @@
 import OMAReductions.R_wp_kusner_conjecture_R2_H2_R1
+open Bool (and_eq_true)
+open Finset (card_univ mem_univ mul_sum sum_add_distrib sum_comm sum_congr sum_const sum_ite_eq' sum_le_sum sum_mul sum_mul_sum sum_nonneg sum_sub_distrib univ)
 
 /-!
 A distance-six grid embeds in a binary cube by six nested cuts per
@@ -52,90 +54,96 @@ private def pairs (e f : ℕ) :=
 -- on the complementary side. Check the nondecreasing sextuples
 -- in separate blocks to bound the memory used by kernel reduction.
 
-private theorem block0 : upto (fun e => pairs e 0) 0 = true := by decide +kernel
-private theorem block1 : upto (fun e => pairs e 1) 1 = true := by decide +kernel
-private theorem block2 : upto (fun e => pairs e 2) 2 = true := by decide +kernel
-private theorem block3 : upto (fun e => pairs e 3) 3 = true := by decide +kernel
-private theorem block4 : upto (fun e => pairs e 4) 4 = true := by decide +kernel
-private theorem block5 : upto (fun e => pairs e 5) 5 = true := by decide +kernel
-private theorem block6 : upto (fun e => pairs e 6) 6 = true := by decide +kernel
-private theorem block7 : upto (fun e => pairs e 7) 7 = true := by decide +kernel
-private theorem block8a : upto (fun e => pairs e 8) 6 = true := by decide +kernel
-private theorem block8_7 : pairs 7 8 = true := by decide +kernel
-private theorem block8_8 : pairs 8 8 = true := by decide +kernel
+theorem ckd1 (ν0 : _) (ν1 : _) (h : upto (fun e => pairs e ν0) ν1 = true := by decide +kernel) :
+    upto (fun e => pairs e ν0) ν1 = true := h
+
+private def block0 := ckd1 0 0
+private def block1 := ckd1 1 1
+private def block2 := ckd1 2 2
+private def block3 := ckd1 3 3
+private def block4 := ckd1 4 4
+private def block5 := ckd1 5 5
+private def block6 := ckd1 6 6
+private def block7 := ckd1 7 7
+private def block8a := ckd1 8 6
+theorem ckd2 (ν0 : _) (ν1 : _) (h : pairs ν0 ν1 = true := by decide +kernel) :
+    pairs ν0 ν1 = true := h
+
+private def block8_7 := ckd2 7 8
+private def block8_8 := ckd2 8 8
 private theorem block8 : upto (fun e => pairs e 8) 8 = true := by
-  rw [upto, Bool.and_eq_true]
+  rw [upto, and_eq_true]
   refine ⟨?_, block8_8⟩
-  rw [upto, Bool.and_eq_true]
+  rw [upto, and_eq_true]
   refine ⟨?_, block8_7⟩
   exact block8a
-private theorem block9a : upto (fun e => pairs e 9) 6 = true := by decide +kernel
-private theorem block9_7 : pairs 7 9 = true := by decide +kernel
-private theorem block9_8 : pairs 8 9 = true := by decide +kernel
-private theorem block9_9 : pairs 9 9 = true := by decide +kernel
+private def block9a := ckd1 9 6
+private def block9_7 := ckd2 7 9
+private def block9_8 := ckd2 8 9
+private def block9_9 := ckd2 9 9
 private theorem block9 : upto (fun e => pairs e 9) 9 = true := by
-  rw [upto, Bool.and_eq_true]
+  rw [upto, and_eq_true]
   refine ⟨?_, block9_9⟩
-  rw [upto, Bool.and_eq_true]
+  rw [upto, and_eq_true]
   refine ⟨?_, block9_8⟩
-  rw [upto, Bool.and_eq_true]
+  rw [upto, and_eq_true]
   refine ⟨?_, block9_7⟩
   exact block9a
-private theorem block10a : upto (fun e => pairs e 10) 6 = true := by decide +kernel
-private theorem block10_7 : pairs 7 10 = true := by decide +kernel
-private theorem block10_8 : pairs 8 10 = true := by decide +kernel
-private theorem block10_9 : pairs 9 10 = true := by decide +kernel
-private theorem block10_10 : pairs 10 10 = true := by decide +kernel
+private def block10a := ckd1 10 6
+private def block10_7 := ckd2 7 10
+private def block10_8 := ckd2 8 10
+private def block10_9 := ckd2 9 10
+private def block10_10 := ckd2 10 10
 private theorem block10 : upto (fun e => pairs e 10) 10 = true := by
-  rw [upto, Bool.and_eq_true]
+  rw [upto, and_eq_true]
   refine ⟨?_, block10_10⟩
-  rw [upto, Bool.and_eq_true]
+  rw [upto, and_eq_true]
   refine ⟨?_, block10_9⟩
-  rw [upto, Bool.and_eq_true]
+  rw [upto, and_eq_true]
   refine ⟨?_, block10_8⟩
-  rw [upto, Bool.and_eq_true]
+  rw [upto, and_eq_true]
   refine ⟨?_, block10_7⟩
   exact block10a
-private theorem block11a : upto (fun e => pairs e 11) 6 = true := by decide +kernel
-private theorem block11_7 : pairs 7 11 = true := by decide +kernel
-private theorem block11_8 : pairs 8 11 = true := by decide +kernel
-private theorem block11_9 : pairs 9 11 = true := by decide +kernel
-private theorem block11_10 : pairs 10 11 = true := by decide +kernel
-private theorem block11_11 : pairs 11 11 = true := by decide +kernel
+private def block11a := ckd1 11 6
+private def block11_7 := ckd2 7 11
+private def block11_8 := ckd2 8 11
+private def block11_9 := ckd2 9 11
+private def block11_10 := ckd2 10 11
+private def block11_11 := ckd2 11 11
 private theorem block11 : upto (fun e => pairs e 11) 11 = true := by
-  rw [upto, Bool.and_eq_true]
+  rw [upto, and_eq_true]
   refine ⟨?_, block11_11⟩
-  rw [upto, Bool.and_eq_true]
+  rw [upto, and_eq_true]
   refine ⟨?_, block11_10⟩
-  rw [upto, Bool.and_eq_true]
+  rw [upto, and_eq_true]
   refine ⟨?_, block11_9⟩
-  rw [upto, Bool.and_eq_true]
+  rw [upto, and_eq_true]
   refine ⟨?_, block11_8⟩
-  rw [upto, Bool.and_eq_true]
+  rw [upto, and_eq_true]
   refine ⟨?_, block11_7⟩
   exact block11a
 private theorem certificate : upto (fun f => upto (fun e => pairs e f) f) 11 = true := by
-  rw [upto, Bool.and_eq_true]
+  rw [upto, and_eq_true]
   refine ⟨?_, block11⟩
-  rw [upto, Bool.and_eq_true]
+  rw [upto, and_eq_true]
   refine ⟨?_, block10⟩
-  rw [upto, Bool.and_eq_true]
+  rw [upto, and_eq_true]
   refine ⟨?_, block9⟩
-  rw [upto, Bool.and_eq_true]
+  rw [upto, and_eq_true]
   refine ⟨?_, block8⟩
-  rw [upto, Bool.and_eq_true]
+  rw [upto, and_eq_true]
   refine ⟨?_, block7⟩
-  rw [upto, Bool.and_eq_true]
+  rw [upto, and_eq_true]
   refine ⟨?_, block6⟩
-  rw [upto, Bool.and_eq_true]
+  rw [upto, and_eq_true]
   refine ⟨?_, block5⟩
-  rw [upto, Bool.and_eq_true]
+  rw [upto, and_eq_true]
   refine ⟨?_, block4⟩
-  rw [upto, Bool.and_eq_true]
+  rw [upto, and_eq_true]
   refine ⟨?_, block3⟩
-  rw [upto, Bool.and_eq_true]
+  rw [upto, and_eq_true]
   refine ⟨?_, block2⟩
-  rw [upto, Bool.and_eq_true]
+  rw [upto, and_eq_true]
   refine ⟨?_, block1⟩
   exact block0
 private theorem extract {p : ℕ → Bool} {n : ℕ} (h : upto p n = true)
@@ -143,7 +151,7 @@ private theorem extract {p : ℕ → Bool} {n : ℕ} (h : upto p n = true)
   induction n with
   | zero => simpa [show i = 0 by omega] using (show p 0 = true from h)
   | succ n ih =>
-    rw [upto, Bool.and_eq_true] at h
+    rw [upto, and_eq_true] at h
     rcases hi.eq_or_lt with rfl | lt
     · exact h.2
     · exact ih h.1 (by omega)
@@ -214,9 +222,9 @@ private lemma finish (m : ℤ) (hm : 0 < m) (u v l r c g : ℕ)
   have h6 : 6 < u := by
     by_contra! le
     have hl : (u : ℤ) ≤ 6 := by omega
-    nlinarith [mul_nonneg (sub_nonneg.mpr hl) (show 0 ≤ m-1 by omega)]
+    nlinarith [mul_nonneg (sub_nonneg.2 hl) (show 0 ≤ m-1 by omega)]
   have hp := h.resolve_left (by omega)
-  have hp' := (Nat.cast_lt (α := ℤ)).mpr hp
+  have hp' := (Nat.cast_lt (α := ℤ)).2 hp
   push_cast [Nat.cast_sub h6.le] at hp'
   have hpos : 0 < (g : ℤ) - 3*c := by
     by_contra! hle
@@ -255,11 +263,11 @@ private lemma trace_bound (m : ℤ) (hm : 7 ≤ m) (ho : m % 2 = 1)
     simp only [min_self, size, signed, Nat.cast_add, left, right]
     split <;> push_cast <;> ring
   simp_rw [hd]
-  rw [Finset.sum_sub_distrib, ← Finset.mul_sum, ← Nat.cast_sum]
+  rw [sum_sub_distrib, ← mul_sum, ← Nat.cast_sum]
   have hv : (∑ i, (size (z i) : ℤ)*size (z i)) =
       ((∑ i, size (z i)*size (z i) : ℕ) : ℤ) := by push_cast; rfl
   rw [hv]
-  refine finish m (by omega) _ _ _ _ _ _ h (Finset.sum_le_sum fun i _ =>
+  refine finish m (by omega) _ _ _ _ _ _ h (sum_le_sum fun i _ =>
     Nat.le_mul_self _) ?_
   let w (i : Fin 6) : ℤ := wt (z i)
   have key (i j : Fin 6) : w i*w j*cov m (t i) (t j) =
@@ -271,9 +279,9 @@ private lemma trace_bound (m : ℤ) (hm : 7 ≤ m) (ho : m % 2 = 1)
     push_cast
     ring
   have hw := hop w
-  simp_rw [key, Finset.sum_sub_distrib, ← Finset.mul_sum, ← Finset.sum_mul] at hw
+  simp_rw [key, sum_sub_distrib, ← mul_sum, ← sum_mul] at hw
   push_cast
-  simpa only [w, Finset.sum_sub_distrib, ← Finset.mul_sum, ← Finset.sum_mul] using hw
+  simpa only [w, sum_sub_distrib, ← mul_sum, ← sum_mul] using hw
 
 variable {α : Type} [Fintype α] {d : ℕ}
 
@@ -281,8 +289,8 @@ private lemma centered (c f : α → ℤ) (hc : ∑ x, c x = 0) :
     (∑ x, ∑ y, c x*c y*(f x-f y)^2) = -2*(∑ x, c x*f x)^2 := by
   have e (x y : α) : c x*c y*(f x-f y)^2 =
       (c x*f x^2)*c y + c x*(c y*f y^2) - 2*((c x*f x)*(c y*f y)) := by ring
-  simp_rw [e, Finset.sum_sub_distrib, Finset.sum_add_distrib, ← Finset.mul_sum,
-    ← Finset.sum_mul, hc]
+  simp_rw [e, sum_sub_distrib, sum_add_distrib, ← mul_sum,
+    ← sum_mul, hc]
   ring
 
 private def EqualDist (B : Fin d → Fin 6 → α → ℤ) :=
@@ -291,10 +299,10 @@ private def EqualDist (B : Fin d → Fin 6 → α → ℤ) :=
 private lemma swap {ι κ : Type} [Fintype ι] [Fintype κ] (f : ι → κ → α → α → ℤ) :
     (∑ i, ∑ j, ∑ x, ∑ y, f i j x y) = ∑ x, ∑ y, ∑ i, ∑ j, f i j x y := by
   simp_rw [← Fintype.sum_prod_type' (f := fun i j => ∑ x, ∑ y, f i j x y)]
-  rw [Finset.sum_comm]
-  apply Finset.sum_congr rfl
+  rw [sum_comm]
+  apply sum_congr rfl
   intro x _
-  rw [Finset.sum_comm]
+  rw [sum_comm]
   simp_rw [Fintype.sum_prod_type]
 
 /-- Polarization of the distance matrix on the zero-sum subspace. -/
@@ -305,7 +313,7 @@ private lemma frame (B : Fin d → Fin 6 → α → ℤ) (he : EqualDist B)
   have entry (x y : α) :
       (∑ i, ∑ j, c x*c y*(B i j x - B i j y)^2) =
       c x*c y*6 - if y = x then 6*c x^2 else 0 := by
-    simp_rw [← Finset.mul_sum]
+    simp_rw [← mul_sum]
     by_cases h : y = x
     · subst y
       simp
@@ -316,8 +324,8 @@ private lemma frame (B : Fin d → Fin 6 → α → ℤ) (he : EqualDist B)
     simp_rw [← entry]
     exact swap (fun i j x y => c x*c y*(B i j x - B i j y)^2)
   simp_rw [fun i j => centered c (B i j) hc] at q
-  simp only [← Finset.mul_sum, Finset.sum_sub_distrib, ← Finset.sum_mul, hc,
-    mul_zero, zero_mul, Finset.sum_ite_eq', Finset.mem_univ, if_true, Finset.sum_const_zero] at q
+  simp only [← mul_sum, sum_sub_distrib, ← sum_mul, hc,
+    mul_zero, zero_mul, sum_ite_eq', mem_univ, if_true, Finset.sum_const_zero] at q
   linarith
 
 /-- Complete the square against the six columns of a single coordinate. -/
@@ -326,17 +334,17 @@ private lemma block (B : Fin d → Fin 6 → α → ℤ) (he : EqualDist B)
     2*(∑ x, c x*(∑ j, w j*B i j x)) ≤ (∑ x, c x^2) + 3*∑ j, w j*w j := by
   have le := Finset.single_le_sum
     (f := fun k => ∑ j, (∑ x, c x*B k j x)^2)
-    (fun _ _ => Finset.sum_nonneg fun _ _ => sq_nonneg _) (Finset.mem_univ i)
+    (fun _ _ => sum_nonneg fun _ _ => sq_nonneg _) (mem_univ i)
   rw [frame B he c hc] at le
   have e : (∑ x, c x*(∑ j, w j*B i j x)) = ∑ j, w j*(∑ x, c x*B i j x) := by
-    simp_rw [Finset.mul_sum]
-    rw [Finset.sum_comm]
-    exact Finset.sum_congr rfl fun j _ => Finset.sum_congr rfl fun x _ => by ring
+    simp_rw [mul_sum]
+    rw [sum_comm]
+    exact sum_congr rfl fun j _ => sum_congr rfl fun x _ => by ring
   rw [e]
   have h : (∑ j, 6*(w j*(∑ x, c x*B i j x))) ≤
       ∑ j, ((∑ x, c x*B i j x)^2 + 9*(w j*w j)) :=
-    Finset.sum_le_sum fun j _ => by nlinarith only [sq_nonneg ((∑ x, c x*B i j x)-3*w j)]
-  rw [Finset.sum_add_distrib, ← Finset.mul_sum, ← Finset.mul_sum] at h
+    sum_le_sum fun j _ => by nlinarith only [sq_nonneg ((∑ x, c x*B i j x)-3*w j)]
+  rw [sum_add_distrib, ← mul_sum, ← mul_sum] at h
   linarith
 
 private lemma variance (B : Fin d → Fin 6 → α → ℤ) (he : EqualDist B)
@@ -347,17 +355,17 @@ private lemma variance (B : Fin d → Fin 6 → α → ℤ) (he : EqualDist B)
   let s := ∑ x, y x
   let c := fun x => m*y x-s
   have hc : ∑ x, c x = 0 := by
-    simp [c, Finset.sum_sub_distrib, ← Finset.mul_sum, s, hm]
+    simp [c, sum_sub_distrib, ← mul_sum, s, hm]
   have h := block B he i (fun j => m*w j) c hc
   have h1 (x : α) : c x*(∑ j, m*w j*B i j x) = m^2*(y x*y x) - s*m*y x := by
-    have hsum : (∑ j, m*w j*B i j x) = m*y x := by simp [y, Finset.mul_sum, mul_assoc]
+    have hsum : (∑ j, m*w j*B i j x) = m*y x := by simp [y, mul_sum, mul_assoc]
     rw [hsum]
     dsimp [c]
     ring
   have h2 (x : α) : c x^2 = m^2*(y x*y x) - 2*s*m*y x + s^2 := by dsimp [c]; ring
   have h3 (j : Fin 6) : m*w j*(m*w j) = m^2*(w j*w j) := by ring
-  simp_rw [h1, h2, h3, Finset.sum_add_distrib, Finset.sum_sub_distrib,
-    ← Finset.mul_sum, Finset.sum_const, Finset.card_univ, nsmul_eq_mul, ← hm] at h
+  simp_rw [h1, h2, h3, sum_add_distrib, sum_sub_distrib,
+    ← mul_sum, sum_const, card_univ, nsmul_eq_mul, ← hm] at h
   apply le_of_mul_le_mul_left _ hp
   dsimp [s] at h
   linarith
@@ -370,22 +378,22 @@ private lemma operator_bound (B : Fin d → Fin 6 → α → ℤ) (he : EqualDis
   let y := fun x => ∑ j, w j*B i j x
   have hy : ∑ x, y x = ∑ j, w j*t j := by
     unfold y
-    rw [Finset.sum_comm]
-    simp_rw [← Finset.mul_sum, h1]
+    rw [sum_comm]
+    simp_rw [← mul_sum, h1]
   have hy2 : (∑ x, y x*y x) = ∑ j, ∑ k, w j*w k*min (t j) (t k) := by
     unfold y
-    simp_rw [Finset.sum_mul_sum]
-    rw [Finset.sum_comm]
-    refine Finset.sum_congr rfl fun j _ => ?_
-    rw [Finset.sum_comm]
-    refine Finset.sum_congr rfl fun k _ => ?_
-    rw [← h2, Finset.mul_sum]
-    exact Finset.sum_congr rfl fun x _ => by ring
+    simp_rw [sum_mul_sum]
+    rw [sum_comm]
+    refine sum_congr rfl fun j _ => ?_
+    rw [sum_comm]
+    refine sum_congr rfl fun k _ => ?_
+    rw [← h2, mul_sum]
+    exact sum_congr rfl fun x _ => by ring
   refine le_trans (le_of_eq ?_) (variance B he i w m hm hp)
   change _ = m*(∑ x, y x*y x) - (∑ x, y x)*(∑ x, y x)
-  rw [hy, hy2, Finset.sum_mul_sum]
-  simp_rw [Finset.mul_sum, ← Finset.sum_sub_distrib]
-  exact Finset.sum_congr rfl fun j _ => Finset.sum_congr rfl fun k _ => by unfold cov; ring
+  rw [hy, hy2, sum_mul_sum]
+  simp_rw [mul_sum, ← sum_sub_distrib]
+  exact sum_congr rfl fun j _ => sum_congr rfl fun k _ => by unfold cov; ring
 
 private def bit (a : Fin 7) (j : Fin 6) : ℤ := if a.val ≤ j.val then 1 else 0
 
@@ -402,9 +410,9 @@ private lemma total (B : Fin d → Fin 6 → α → ℤ) (he : EqualDist B)
   have local_sum (i : Fin d) (j : Fin 6) :
       (∑ x, ∑ y, (B i j x-B i j y)^2) =
       2*cov m (∑ x, B i j x) (∑ x, B i j x) := by
-    simp only [sub_sq, hb, Finset.sum_add_distrib, Finset.sum_sub_distrib,
-      ← Finset.mul_sum, Finset.sum_const, Finset.card_univ, nsmul_eq_mul, ← hm,
-      ← Finset.sum_mul, cov, min_self]
+    simp only [sub_sq, hb, sum_add_distrib, sum_sub_distrib,
+      ← mul_sum, sum_const, card_univ, nsmul_eq_mul, ← hm,
+      ← sum_mul, cov, min_self]
     ring
   have entry (x y : α) : (∑ i, ∑ j, (B i j x-B i j y)^2) =
       6 - if y = x then 6 else 0 := by
@@ -412,9 +420,9 @@ private lemma total (B : Fin d → Fin 6 → α → ℤ) (he : EqualDist B)
     · simp [h]
     · rw [he x y (Ne.symm h), if_neg h, sub_zero]
   have eq := swap (fun i j x y => (B i j x-B i j y)^2)
-  simp_rw [local_sum, ← Finset.mul_sum, entry] at eq
-  simp only [Finset.sum_sub_distrib, Finset.sum_const, Finset.card_univ, nsmul_eq_mul,
-    Finset.sum_ite_eq', Finset.mem_univ, if_true, ← hm] at eq
+  simp_rw [local_sum, ← mul_sum, entry] at eq
+  simp only [sum_sub_distrib, sum_const, card_univ, nsmul_eq_mul,
+    sum_ite_eq', mem_univ, if_true, ← hm] at eq
   linarith
 
 private lemma grid_bound (m : ℤ) (hm : m = Fintype.card α) (hd : 3 ≤ d)
@@ -425,27 +433,27 @@ private lemma grid_bound (m : ℤ) (hm : m = Fintype.card α) (hd : 3 ≤ d)
   have hp : 7 ≤ m := by omega
   have hr (i j) : 0 ≤ t i j ∧ t i j ≤ m := by
     constructor
-    · exact Finset.sum_nonneg fun x _ => by unfold B bit; split <;> norm_num
+    · exact sum_nonneg fun x _ => by unfold B bit; split <;> norm_num
     · calc
-        _ ≤ ∑ _ : α, (1 : ℤ) := Finset.sum_le_sum fun x _ => by unfold B bit; split <;> norm_num
+        _ ≤ ∑ _ : α, (1 : ℤ) := sum_le_sum fun x _ => by unfold B bit; split <;> norm_num
         _ = m := by simp [hm]
   have mono (i) : Monotone (t i) := by
     intro j k hjk
-    exact Finset.sum_le_sum fun x _ => by unfold B bit; split_ifs <;> omega
+    exact sum_le_sum fun x _ => by unfold B bit; split_ifs <;> omega
   have meet (i j k) : ∑ x, B i j x*B i k x = min (t i j) (t i k) := by
     rcases le_total j k with h | h
     · rw [min_eq_left (mono i h)]
-      exact Finset.sum_congr rfl fun x _ => by unfold B bit; split_ifs <;> omega
+      exact sum_congr rfl fun x _ => by unfold B bit; split_ifs <;> omega
     · rw [min_eq_right (mono i h)]
-      exact Finset.sum_congr rfl fun x _ => by unfold B bit; split_ifs <;> omega
+      exact sum_congr rfl fun x _ => by unfold B bit; split_ifs <;> omega
   have hl (i : Fin d) : (∑ j, cov m (t i j) (t i j)) < 6*m :=
     trace_bound m hp (by omega) (t i) (mono i) (hr i)
       (fun w => operator_bound B he i w m hm (by omega) (t i) (fun _ => rfl) (meet i))
-  have hn : (Finset.univ : Finset (Fin d)).Nonempty := ⟨⟨0, by omega⟩, Finset.mem_univ _⟩
+  have hn : (univ : Finset (Fin d)).Nonempty := ⟨⟨0, by omega⟩, mem_univ _⟩
   have hh := Finset.sum_lt_sum_of_nonempty hn (fun i _ => hl i)
   have ht := total B he (fun i j x => by unfold B bit; split <;> norm_num) m hm
   unfold t at hh
-  rw [ht, Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul] at hh
+  rw [ht, sum_const, card_univ, Fintype.card_fin, nsmul_eq_mul] at hh
   rw [hs] at hh
   linarith
 

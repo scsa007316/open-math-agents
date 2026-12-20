@@ -1,5 +1,8 @@
 import OMAReductions.R_wp_reinhardt_s_conjecture_R1_H1_R1
 import Mathlib
+open Set (Icc)
+open Metric
+open OMA.R_wp_reinhardt_s_conjecture_R1_H1_R1 (interior_image_add_right norm_smul_single volume_image_add_right volume_rect)
 
 -- Proof of wp-reinhardt-s-conjecture.R1.H1.R1.H1: Fedorov planar space-tiling polygons
 
@@ -67,69 +70,69 @@ private lemma one_le_latticePackingDensity_square
     norm_num
   have hint_sub : interior Q₀ ⊆ {x : E | |x 0| < 1 ∧ |x 1| < 1} := by
     intro x hx
-    rcases Metric.mem_nhds_iff.mp (mem_interior_iff_mem_nhds.mp hx) with ⟨r, hr, hball⟩
+    rcases Metric.mem_nhds_iff.1 (mem_interior_iff_mem_nhds.1 hx) with ⟨r, hr, hball⟩
     let δ : ℝ := r / 2
     have hδ_pos : 0 < δ := half_pos hr
     have hδ_lt : δ < r := half_lt_self hr
     have hstep0p : x + δ • EuclideanSpace.single 0 (1 : ℝ) ∈ Q₀ := by
       apply hball
-      rw [Metric.mem_ball, dist_eq_norm, add_sub_cancel_left,
-        OMA.R_wp_reinhardt_s_conjecture_R1_H1_R1.norm_smul_single, abs_of_pos hδ_pos]
+      rw [mem_ball, dist_eq_norm, add_sub_cancel_left,
+        norm_smul_single, abs_of_pos hδ_pos]
       exact hδ_lt
     have hstep0m : x + (-δ) • EuclideanSpace.single 0 (1 : ℝ) ∈ Q₀ := by
       apply hball
-      rw [Metric.mem_ball, dist_eq_norm, add_sub_cancel_left,
-        OMA.R_wp_reinhardt_s_conjecture_R1_H1_R1.norm_smul_single, abs_neg, abs_of_pos hδ_pos]
+      rw [mem_ball, dist_eq_norm, add_sub_cancel_left,
+        norm_smul_single, abs_neg, abs_of_pos hδ_pos]
       exact hδ_lt
     have hstep1p : x + δ • EuclideanSpace.single 1 (1 : ℝ) ∈ Q₀ := by
       apply hball
-      rw [Metric.mem_ball, dist_eq_norm, add_sub_cancel_left,
-        OMA.R_wp_reinhardt_s_conjecture_R1_H1_R1.norm_smul_single, abs_of_pos hδ_pos]
+      rw [mem_ball, dist_eq_norm, add_sub_cancel_left,
+        norm_smul_single, abs_of_pos hδ_pos]
       exact hδ_lt
     have hstep1m : x + (-δ) • EuclideanSpace.single 1 (1 : ℝ) ∈ Q₀ := by
       apply hball
-      rw [Metric.mem_ball, dist_eq_norm, add_sub_cancel_left,
-        OMA.R_wp_reinhardt_s_conjecture_R1_H1_R1.norm_smul_single, abs_neg, abs_of_pos hδ_pos]
+      rw [mem_ball, dist_eq_norm, add_sub_cancel_left,
+        norm_smul_single, abs_neg, abs_of_pos hδ_pos]
       exact hδ_lt
-    have h0p := (abs_le.mp hstep0p.1).2
-    have h0m := (abs_le.mp hstep0m.1).1
-    have h1p := (abs_le.mp hstep1p.2).2
-    have h1m := (abs_le.mp hstep1m.2).1
+    have h0p := (abs_le.1 hstep0p.1).2
+    have h0m := (abs_le.1 hstep0m.1).1
+    have h1p := (abs_le.1 hstep1p.2).2
+    have h1m := (abs_le.1 hstep1m.2).1
     simp at h0p h0m h1p h1m
-    exact ⟨abs_lt.mpr ⟨by linarith, by linarith⟩, abs_lt.mpr ⟨by linarith, by linarith⟩⟩
+    exact ⟨abs_lt.2 ⟨by linarith, by linarith⟩, abs_lt.2 ⟨by linarith, by linarith⟩⟩
   have hpack : Packs Q₀ b₁ b₂ := by
     rintro v ⟨m, n, rfl⟩ hv0
     rw [Set.disjoint_left]
     intro y hy₁ hy₂
-    rw [OMA.R_wp_reinhardt_s_conjecture_R1_H1_R1.interior_image_add_right] at hy₂
+    rw [interior_image_add_right] at hy₂
     rcases hy₂ with ⟨z, hz, rfl⟩
     rcases hint_sub hy₁ with ⟨hy0, hy1⟩
     rcases hint_sub hz with ⟨hz0, hz1⟩
-    rcases abs_lt.mp hy0 with ⟨hy0a, hy0b⟩
-    rcases abs_lt.mp hy1 with ⟨hy1a, hy1b⟩
-    rcases abs_lt.mp hz0 with ⟨hz0a, hz0b⟩
-    rcases abs_lt.mp hz1 with ⟨hz1a, hz1b⟩
+    rcases abs_lt.1 hy0 with ⟨hy0a, hy0b⟩
+    rcases abs_lt.1 hy1 with ⟨hy1a, hy1b⟩
+    rcases abs_lt.1 hz0 with ⟨hz0a, hz0b⟩
+    rcases abs_lt.1 hz1 with ⟨hz1a, hz1b⟩
     simp [b₁, b₂] at hy0a hy0b hy1a hy1b
     have hm_zero : m = 0 := by
       have hm_lt1 : (-1 : ℝ) < (m : ℝ) := by linarith
       have hm_gt1 : (m : ℝ) < (1 : ℝ) := by linarith
-      have hm_int1 : (-1 : ℤ) < m := by exact_mod_cast hm_lt1
-      have hm_int2 : m < (1 : ℤ) := by exact_mod_cast hm_gt1
+      have hm_int1 : (-1 : ℤ) < m := mod_cast hm_lt1
+      have hm_int2 : m < (1 : ℤ) := mod_cast hm_gt1
       omega
     have hn_zero : n = 0 := by
       have hn_lt1 : (-1 : ℝ) < (n : ℝ) := by linarith
       have hn_gt1 : (n : ℝ) < (1 : ℝ) := by linarith
-      have hn_int1 : (-1 : ℤ) < n := by exact_mod_cast hn_lt1
-      have hn_int2 : n < (1 : ℤ) := by exact_mod_cast hn_gt1
+      have hn_int1 : (-1 : ℤ) < n := mod_cast hn_lt1
+      have hn_int2 : n < (1 : ℤ) := mod_cast hn_gt1
       omega
     apply hv0
     rw [hm_zero, hn_zero]
     simp
-  have hQ_eq : Q₀ = {x : E | x 0 ∈ Set.Icc (-1 : ℝ) 1 ∧ x 1 ∈ Set.Icc (-1 : ℝ) 1} := by
+  have hQ_eq : Q₀ = {x : E | x 0 ∈ Icc (-1 : ℝ) 1 ∧ x 1 ∈ Icc (-1 : ℝ) 1} := by
     ext x
     simp [Q₀, Set.mem_Icc, abs_le]
   have hvolQ : (volume Q₀).toReal = 4 := by
-    rw [hQ_eq, OMA.R_wp_reinhardt_s_conjecture_R1_H1_R1.volume_rect (-1) 1 (-1) 1,
+    rw [hQ_eq, volume_rect (-1) 1 (-1) 1,
       ENNReal.toReal_mul, ENNReal.toReal_ofReal (by norm_num)]
     norm_num
   unfold latticePackingDensity
@@ -145,9 +148,9 @@ private lemma one_le_latticePackingDensity_square
 private lemma volume_hexagon_toReal :
     (volume {x : E | |x 0| ≤ 1 ∧ |x 1| ≤ 1 ∧ |x 0 + x 1| ≤ 1}).toReal = 3 := by
   let H₀ : Set E := {x : E | |x 0| ≤ 1 ∧ |x 1| ≤ 1 ∧ |x 0 + x 1| ≤ 1}
-  let S₁ : Set E := {x : E | x 0 ∈ Set.Icc (0 : ℝ) 1 ∧ x 1 ∈ Set.Icc (-1 : ℝ) 0}
-  let S₂ : Set E := {x : E | x 0 ∈ Set.Icc (-1 : ℝ) 0 ∧ x 1 ∈ Set.Icc (0 : ℝ) 1}
-  let S₃ : Set E := {x : E | x 0 ∈ Set.Icc (0 : ℝ) 1 ∧ x 1 ∈ Set.Icc (0 : ℝ) 1}
+  let S₁ : Set E := {x : E | x 0 ∈ Icc (0 : ℝ) 1 ∧ x 1 ∈ Icc (-1 : ℝ) 0}
+  let S₂ : Set E := {x : E | x 0 ∈ Icc (-1 : ℝ) 0 ∧ x 1 ∈ Icc (0 : ℝ) 1}
+  let S₃ : Set E := {x : E | x 0 ∈ Icc (0 : ℝ) 1 ∧ x 1 ∈ Icc (0 : ℝ) 1}
   let Tp : Set E := {x : E | 0 ≤ x 0 ∧ 0 ≤ x 1 ∧ x 0 + x 1 ≤ 1}
   let Tm : Set E := {x : E | x 0 ≤ 0 ∧ x 1 ≤ 0 ∧ -1 ≤ x 0 + x 1}
   let Tm' : Set E := {y : E | y 0 ≤ 1 ∧ y 1 ≤ 1 ∧ 1 ≤ y 0 + y 1}
@@ -174,26 +177,26 @@ private lemma volume_hexagon_toReal :
           (PiLp.continuous_apply 2 _ 1))))).measurableSet
   -- Null coordinate cross L₀ = ({0} × [-1, 1]) ∪ ([-1, 1] × {0})
   let L₀ : Set E :=
-    {x : E | x 0 ∈ Set.Icc (0 : ℝ) 0 ∧ x 1 ∈ Set.Icc (-1 : ℝ) 1} ∪
-    {x : E | x 0 ∈ Set.Icc (-1 : ℝ) 1 ∧ x 1 ∈ Set.Icc (0 : ℝ) 0}
+    {x : E | x 0 ∈ Icc (0 : ℝ) 0 ∧ x 1 ∈ Icc (-1 : ℝ) 1} ∪
+    {x : E | x 0 ∈ Icc (-1 : ℝ) 1 ∧ x 1 ∈ Icc (0 : ℝ) 0}
   have hvol_L₀ : volume L₀ = 0 := by
-    apply nonpos_iff_eq_zero.mp
+    apply nonpos_iff_eq_zero.1
     calc
-      volume L₀ ≤ volume {x : E | x 0 ∈ Set.Icc (0 : ℝ) 0 ∧ x 1 ∈ Set.Icc (-1 : ℝ) 1} +
-          volume {x : E | x 0 ∈ Set.Icc (-1 : ℝ) 1 ∧ x 1 ∈ Set.Icc (0 : ℝ) 0} :=
+      volume L₀ ≤ volume {x : E | x 0 ∈ Icc (0 : ℝ) 0 ∧ x 1 ∈ Icc (-1 : ℝ) 1} +
+          volume {x : E | x 0 ∈ Icc (-1 : ℝ) 1 ∧ x 1 ∈ Icc (0 : ℝ) 0} :=
         measure_union_le _ _
       _ = 0 := by
-        rw [OMA.R_wp_reinhardt_s_conjecture_R1_H1_R1.volume_rect 0 0 (-1) 1,
-          OMA.R_wp_reinhardt_s_conjecture_R1_H1_R1.volume_rect (-1) 1 0 0]
+        rw [volume_rect 0 0 (-1) 1,
+          volume_rect (-1) 1 0 0]
         simp
   -- Decomposition H₀ = ((S₁ ∪ S₂) ∪ Tp) ∪ Tm
   have hdecomp : H₀ = ((S₁ ∪ S₂) ∪ Tp) ∪ Tm := by
     ext x
     constructor
     · rintro ⟨hx0, hx1, hxs⟩
-      rcases abs_le.mp hx0 with ⟨hx0a, hx0b⟩
-      rcases abs_le.mp hx1 with ⟨hx1a, hx1b⟩
-      rcases abs_le.mp hxs with ⟨hxsa, hxsb⟩
+      rcases abs_le.1 hx0 with ⟨hx0a, hx0b⟩
+      rcases abs_le.1 hx1 with ⟨hx1a, hx1b⟩
+      rcases abs_le.1 hxs with ⟨hxsa, hxsb⟩
       by_cases h0 : 0 ≤ x 0
       · by_cases h1 : 0 ≤ x 1
         · exact Or.inl (Or.inr ⟨h0, h1, hxsb⟩)
@@ -204,17 +207,17 @@ private lemma volume_hexagon_toReal :
     · intro hx
       rcases hx with ((hS1 | hS2) | hTp) | hTm
       · rcases hS1 with ⟨⟨h0a, h0b⟩, ⟨h1a, h1b⟩⟩
-        exact ⟨abs_le.mpr ⟨by linarith, h0b⟩, abs_le.mpr ⟨h1a, by linarith⟩,
-          abs_le.mpr ⟨by linarith, by linarith⟩⟩
+        exact ⟨abs_le.2 ⟨by linarith, h0b⟩, abs_le.2 ⟨h1a, by linarith⟩,
+          abs_le.2 ⟨by linarith, by linarith⟩⟩
       · rcases hS2 with ⟨⟨h0a, h0b⟩, ⟨h1a, h1b⟩⟩
-        exact ⟨abs_le.mpr ⟨h0a, by linarith⟩, abs_le.mpr ⟨by linarith, h1b⟩,
-          abs_le.mpr ⟨by linarith, by linarith⟩⟩
+        exact ⟨abs_le.2 ⟨h0a, by linarith⟩, abs_le.2 ⟨by linarith, h1b⟩,
+          abs_le.2 ⟨by linarith, by linarith⟩⟩
       · rcases hTp with ⟨h0, h1, hs⟩
-        exact ⟨abs_le.mpr ⟨by linarith, by linarith⟩, abs_le.mpr ⟨by linarith, by linarith⟩,
-          abs_le.mpr ⟨by linarith, hs⟩⟩
+        exact ⟨abs_le.2 ⟨by linarith, by linarith⟩, abs_le.2 ⟨by linarith, by linarith⟩,
+          abs_le.2 ⟨by linarith, hs⟩⟩
       · rcases hTm with ⟨h0, h1, hs⟩
-        exact ⟨abs_le.mpr ⟨by linarith, by linarith⟩, abs_le.mpr ⟨by linarith, by linarith⟩,
-          abs_le.mpr ⟨hs, by linarith⟩⟩
+        exact ⟨abs_le.2 ⟨by linarith, by linarith⟩, abs_le.2 ⟨by linarith, by linarith⟩,
+          abs_le.2 ⟨hs, by linarith⟩⟩
   -- Null pairwise overlaps with L₀
   have hinter1 : volume (S₁ ∩ S₂) = 0 := by
     refine measure_mono_null (fun x hx => ?_) hvol_L₀
@@ -246,7 +249,7 @@ private lemma volume_hexagon_toReal :
       have hx1 : (y - (e₀ + e₁)) 1 = y 1 - 1 := by simp [e₀, e₁]
       exact ⟨by linarith, by linarith, by linarith⟩
   have hvol_Tm_eq : volume Tm' = volume Tm := by
-    rw [← hshift_Tm, OMA.R_wp_reinhardt_s_conjecture_R1_H1_R1.volume_image_add_right]
+    rw [← hshift_Tm, volume_image_add_right]
   -- Reassembly Tp ∪ Tm' = S₃
   have hunion_S₃ : Tp ∪ Tm' = S₃ := by
     ext y
@@ -260,9 +263,9 @@ private lemma volume_hexagon_toReal :
       · exact Or.inr ⟨h0b, h1b, by linarith⟩
   -- Null diagonal overlap Tp ∩ Tm' via linear shear of [0, 1] × {0}
   have hinter_diag : volume (Tp ∩ Tm') = 0 := by
-    let Z : Set E := {x : E | x 0 ∈ Set.Icc (0 : ℝ) 1 ∧ x 1 ∈ Set.Icc (0 : ℝ) 0}
+    let Z : Set E := {x : E | x 0 ∈ Icc (0 : ℝ) 1 ∧ x 1 ∈ Icc (0 : ℝ) 0}
     have hvol_Z : volume Z = 0 := by
-      rw [OMA.R_wp_reinhardt_s_conjecture_R1_H1_R1.volume_rect 0 1 0 0]
+      rw [volume_rect 0 1 0 0]
       simp
     let M : E →ₗ[ℝ] E :=
       { toFun := fun x => x 0 • e₀ + (x 1 - x 0) • e₁
@@ -273,7 +276,7 @@ private lemma volume_hexagon_toReal :
           simp only [PiLp.smul_apply, smul_eq_mul, RingHom.id_apply, sub_smul,
             mul_smul, smul_add, smul_sub] }
     have hvol_MZ : volume ((fun w : E => w + e₁) '' (M '' Z)) = 0 := by
-      rw [OMA.R_wp_reinhardt_s_conjecture_R1_H1_R1.volume_image_add_right,
+      rw [volume_image_add_right,
         Measure.addHaar_image_linearMap volume M Z, hvol_Z, mul_zero]
     refine measure_mono_null (fun y hy => ?_) hvol_MZ
     rcases hy with ⟨⟨h0a, _, hs_le⟩, ⟨h0b, _, hs_ge⟩⟩
@@ -288,13 +291,13 @@ private lemma volume_hexagon_toReal :
       linarith
   -- Unit areas of S₁, S₂, S₃
   have hvol_S₁ : volume S₁ = 1 := by
-    rw [OMA.R_wp_reinhardt_s_conjecture_R1_H1_R1.volume_rect 0 1 (-1) 0]
+    rw [volume_rect 0 1 (-1) 0]
     norm_num
   have hvol_S₂ : volume S₂ = 1 := by
-    rw [OMA.R_wp_reinhardt_s_conjecture_R1_H1_R1.volume_rect (-1) 0 0 1]
+    rw [volume_rect (-1) 0 0 1]
     norm_num
   have hvol_S₃ : volume S₃ = 1 := by
-    rw [OMA.R_wp_reinhardt_s_conjecture_R1_H1_R1.volume_rect 0 1 0 1]
+    rw [volume_rect 0 1 0 1]
     norm_num
   have hvol_Tsum : volume Tp + volume Tm = 1 := by
     rw [← hvol_Tm_eq, ← volume_union_of_inter_zero hmeas_Tm' hinter_diag, hunion_S₃, hvol_S₃]
@@ -330,54 +333,54 @@ private lemma one_le_latticePackingDensity_hexagon
     norm_num
   have hint_sub : interior H₀ ⊆ {x : E | |x 0| < 1 ∧ |x 1| < 1 ∧ |x 0 + x 1| < 1} := by
     intro x hx
-    rcases Metric.mem_nhds_iff.mp (mem_interior_iff_mem_nhds.mp hx) with ⟨r, hr, hball⟩
+    rcases Metric.mem_nhds_iff.1 (mem_interior_iff_mem_nhds.1 hx) with ⟨r, hr, hball⟩
     let δ : ℝ := r / 2
     have hδ_pos : 0 < δ := half_pos hr
     have hδ_lt : δ < r := half_lt_self hr
     have hstep0p : x + δ • e₀ ∈ H₀ := by
       apply hball
-      rw [Metric.mem_ball, dist_eq_norm, add_sub_cancel_left,
-        OMA.R_wp_reinhardt_s_conjecture_R1_H1_R1.norm_smul_single, abs_of_pos hδ_pos]
+      rw [mem_ball, dist_eq_norm, add_sub_cancel_left,
+        norm_smul_single, abs_of_pos hδ_pos]
       exact hδ_lt
     have hstep0m : x + (-δ) • e₀ ∈ H₀ := by
       apply hball
-      rw [Metric.mem_ball, dist_eq_norm, add_sub_cancel_left,
-        OMA.R_wp_reinhardt_s_conjecture_R1_H1_R1.norm_smul_single, abs_neg, abs_of_pos hδ_pos]
+      rw [mem_ball, dist_eq_norm, add_sub_cancel_left,
+        norm_smul_single, abs_neg, abs_of_pos hδ_pos]
       exact hδ_lt
     have hstep1p : x + δ • e₁ ∈ H₀ := by
       apply hball
-      rw [Metric.mem_ball, dist_eq_norm, add_sub_cancel_left,
-        OMA.R_wp_reinhardt_s_conjecture_R1_H1_R1.norm_smul_single, abs_of_pos hδ_pos]
+      rw [mem_ball, dist_eq_norm, add_sub_cancel_left,
+        norm_smul_single, abs_of_pos hδ_pos]
       exact hδ_lt
     have hstep1m : x + (-δ) • e₁ ∈ H₀ := by
       apply hball
-      rw [Metric.mem_ball, dist_eq_norm, add_sub_cancel_left,
-        OMA.R_wp_reinhardt_s_conjecture_R1_H1_R1.norm_smul_single, abs_neg, abs_of_pos hδ_pos]
+      rw [mem_ball, dist_eq_norm, add_sub_cancel_left,
+        norm_smul_single, abs_neg, abs_of_pos hδ_pos]
       exact hδ_lt
-    have h0p := (abs_le.mp hstep0p.1).2
-    have h0m := (abs_le.mp hstep0m.1).1
-    have hsp := (abs_le.mp hstep0p.2.2).2
-    have hsm := (abs_le.mp hstep0m.2.2).1
-    have h1p := (abs_le.mp hstep1p.2.1).2
-    have h1m := (abs_le.mp hstep1m.2.1).1
+    have h0p := (abs_le.1 hstep0p.1).2
+    have h0m := (abs_le.1 hstep0m.1).1
+    have hsp := (abs_le.1 hstep0p.2.2).2
+    have hsm := (abs_le.1 hstep0m.2.2).1
+    have h1p := (abs_le.1 hstep1p.2.1).2
+    have h1m := (abs_le.1 hstep1m.2.1).1
     simp [e₀, e₁] at h0p h0m hsp hsm h1p h1m
-    exact ⟨abs_lt.mpr ⟨by linarith, by linarith⟩,
-      abs_lt.mpr ⟨by linarith, by linarith⟩,
-      abs_lt.mpr ⟨by linarith, by linarith⟩⟩
+    exact ⟨abs_lt.2 ⟨by linarith, by linarith⟩,
+      abs_lt.2 ⟨by linarith, by linarith⟩,
+      abs_lt.2 ⟨by linarith, by linarith⟩⟩
   have hpack : Packs H₀ b₁ b₂ := by
     rintro v ⟨m, n, rfl⟩ hv0
     rw [Set.disjoint_left]
     intro y hy₁ hy₂
-    rw [OMA.R_wp_reinhardt_s_conjecture_R1_H1_R1.interior_image_add_right] at hy₂
+    rw [interior_image_add_right] at hy₂
     rcases hy₂ with ⟨z, hz, rfl⟩
     rcases hint_sub hy₁ with ⟨hy0, hy1, hys⟩
     rcases hint_sub hz with ⟨hz0, hz1, hzs⟩
-    rcases abs_lt.mp hy0 with ⟨hy0a, hy0b⟩
-    rcases abs_lt.mp hy1 with ⟨hy1a, hy1b⟩
-    rcases abs_lt.mp hys with ⟨hysa, hysb⟩
-    rcases abs_lt.mp hz0 with ⟨hz0a, hz0b⟩
-    rcases abs_lt.mp hz1 with ⟨hz1a, hz1b⟩
-    rcases abs_lt.mp hzs with ⟨hzsa, hzsb⟩
+    rcases abs_lt.1 hy0 with ⟨hy0a, hy0b⟩
+    rcases abs_lt.1 hy1 with ⟨hy1a, hy1b⟩
+    rcases abs_lt.1 hys with ⟨hysa, hysb⟩
+    rcases abs_lt.1 hz0 with ⟨hz0a, hz0b⟩
+    rcases abs_lt.1 hz1 with ⟨hz1a, hz1b⟩
+    rcases abs_lt.1 hzs with ⟨hzsa, hzsb⟩
     dsimp only at hy0a hy0b hy1a hy1b hysa hysb
     have hv0_coord : ((m : ℝ) • b₁ + (n : ℝ) • b₂) 0 = 2 * (m : ℝ) + (n : ℝ) := by
       simp [hb₁0, hb₂0]

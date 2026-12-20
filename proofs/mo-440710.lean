@@ -1,4 +1,11 @@
 import OMAStatements.S_mo_440710
+open Subtype (val)
+open Matrix (det_fin_three)
+open Filter (eventually_of_mem)
+open Real (norm_eq_abs smoothTransition sq_sqrt)
+open Submodule (span)
+open ContinuousLinearMap (compL compL_apply comp_apply flip_apply inCoordinates one_def)
+open Metric
 
 -- Crux: for every open set s in Eucl 3 containing zero, every map w : Eucl 3 → Eucl 4
 -- smooth on s, and every positive real t, the following equations cannot all hold.
@@ -28,7 +35,7 @@ private theorem normalGaussImpossible (t : ℝ) (ht : 0 < t)
       ⟪b i k, b j l⟫ - ⟪b i l, b j k⟫ =
         -t * (kronecker i k * kronecker j l - kronecker i l * kronecker j k)) :
     False := by
-  let T := Submodule.span ℝ (range d)
+  let T := span ℝ (range d)
   have hT : Module.finrank ℝ T = 3 := by
     simpa [T] using finrank_span_eq_card hd.linearIndependent
   have hN := T.finrank_add_finrank_orthogonal
@@ -38,7 +45,7 @@ private theorem normalGaussImpossible (t : ℝ) (ht : 0 < t)
   have hmem (i j : Fin 3) : b i j ∈ Tᗮ := by
     rw [Submodule.mem_orthogonal]
     intro z hz
-    change z ∈ Submodule.span ℝ (range d) at hz
+    change z ∈ span ℝ (range d) at hz
     induction hz using Submodule.span_induction with
     | mem x hx => obtain ⟨k, rfl⟩ := hx; exact hn i j k
     | zero => simp
@@ -50,7 +57,7 @@ private theorem normalGaussImpossible (t : ℝ) (ht : 0 < t)
     have h := L.apply_symm_apply (⟨b i j, hmem i j⟩ : Tᗮ)
     change L (A i j) = _ at h
     rw [← mul_one (A i j), ← smul_eq_mul, map_smul] at h
-    exact (congrArg Subtype.val h).symm
+    exact (congrArg val h).symm
   let C : Matrix (Fin 3) (Fin 3) ℝ := fun p q =>
     ⟪b (plane p).1 (plane q).1, b (plane p).2 (plane q).2⟫ -
       ⟪b (plane p).1 (plane q).2, b (plane p).2 (plane q).1⟫
@@ -66,10 +73,10 @@ private theorem normalGaussImpossible (t : ℝ) (ht : 0 < t)
       | change -t * (0 * 0 - 0 * 1) = 0; ring
       | change -t * (0 * 0 - 1 * 0) = 0; ring
   have hdet : C.det = (-t) ^ 3 := by
-    rw [Matrix.det_fin_three]
+    rw [det_fin_three]
     simp [hC, pow_succ]
   have hdet' : C.det = ⟪ν, ν⟫ ^ 3 * A.det ^ 2 := by
-    rw [Matrix.det_fin_three C, Matrix.det_fin_three A]
+    rw [det_fin_three C, det_fin_three A]
     simp only [C, plane_zero, plane_one, plane_two, hB, real_inner_smul_left,
       real_inner_smul_right]
     ring
@@ -121,13 +128,13 @@ private theorem chartObstruction {s : Set (Eucl 3)} (hs : IsOpen s) (h0 : 0 ∈ 
   let d (i : Fin 3) := dir i w 0
   let B (i j : Fin 3) := dir i (dir j w) 0
   let T (a b i : Fin 3) := dir a (dir b (dir i w)) 0
-  have hd : Orthonormal ℝ d := orthonormal_iff_ite.mpr hval
+  have hd : Orthonormal ℝ d := orthonormal_iff_ite.2 hval
   have hB (i j : Fin 3) : B i j = B j i := dir_comm (hw.contDiffAt (hs.mem_nhds h0)) i j
   have hT₁ (a b i : Fin 3) : T a b i = T b a i :=
     dir_comm ((dir_smooth hw hs i).contDiffAt (hs.mem_nhds h0)) a b
   have hT₂ (a b i : Fin 3) : T a b i = T a i b := by
     have heq : dir b (dir i w) =ᶠ[nhds 0] dir i (dir b w) :=
-      Filter.eventually_of_mem (hs.mem_nhds h0)
+      eventually_of_mem (hs.mem_nhds h0)
         (fun y hy => dir_comm (hw.contDiffAt (hs.mem_nhds hy)) b i)
     exact congrArg (fun f : Eucl 3 →L[ℝ] Eucl 4 => f (axis a)) heq.fderiv_eq
   have hT₃ (a b i : Fin 3) : T a b i = T i b a := by
@@ -161,7 +168,7 @@ private theorem chartObstruction {s : Set (Eucl 3)} (hs : IsOpen s) (h0 : 0 ∈ 
           (⟪B a i, B b j⟫ + ⟪d i, T a b j⟫) := by
     have heq : dir b (inducedCoeff w i j) =ᶠ[nhds 0] (fun y =>
         ⟪dir b (dir i w) y, dir j w y⟫ + ⟪dir i w y, dir b (dir j w) y⟫) :=
-      Filter.eventually_of_mem (hs.mem_nhds h0) (fun y hy => hfirst' i j b y hy)
+      eventually_of_mem (hs.mem_nhds h0) (fun y hy => hfirst' i j b y hy)
     have heq' := heq.fderiv_eq (𝕜 := ℝ)
     have h₁ := HasFDerivAt.inner ℝ (hbdif b i).hasFDerivAt (hdif j 0 h0).hasFDerivAt
     have h₂ := HasFDerivAt.inner ℝ (hdif i 0 h0).hasFDerivAt (hbdif b j).hasFDerivAt
@@ -257,19 +264,19 @@ private theorem rescaleClose {g : SmoothMetric (n := 3) M} {u : M → Eucl 4}
     let r := p.2.2.2.val
     let S := (extChartAt 𝓘(ℝ, Eucl 3) K.center).target
     have hopen : IsOpen S := openChartTarget K.center
-    have hC := (contDiffOn_infty.mp (hF K p.2.1 p.2.2.1) r).continuousOn_iteratedFDerivWithin
+    have hC := (contDiffOn_infty.1 (hF K p.2.1 p.2.2.1) r).continuousOn_iteratedFDerivWithin
       le_rfl hopen.uniqueDiffOn
     have hC' : ContinuousOn (iteratedFDeriv ℝ r (F K p.2.1 p.2.2.1)) S := by
       refine hC.congr (fun z hz => ?_)
       exact (iteratedFDerivWithin_eq_iteratedFDeriv hopen.uniqueDiffOn
-        ((contDiffOn_infty.mp (hF K p.2.1 p.2.2.1) r).contDiffAt (hopen.mem_nhds hz)) hz).symm
+        ((contDiffOn_infty.1 (hF K p.2.1 p.2.2.1) r).contDiffAt (hopen.mem_nhds hz)) hz).symm
     exact K.isCompact.exists_bound_of_continuousOn (hC'.mono K.subset_target)
   choose C hC using hbound
   obtain ⟨A, hA⟩ := (finite_range C).bddAbove
   obtain ⟨t, ht, htA⟩ := exists_pos_mul_lt hδ A
   refine ⟨t, ht, ?_⟩
   intro K hK i j r hr z hz
-  let p : I := (⟨K, List.mem_toFinset.mpr hK⟩, i, j, ⟨r, by omega⟩)
+  let p : I := (⟨K, List.mem_toFinset.2 hK⟩, i, j, ⟨r, by omega⟩)
   have hEq : (fun y => metricCoefficient (rescale g φ hφ hφ₀ t ht.le) K.center i j y -
       metricCoefficient g K.center i j y) = t • F K i j := by
     funext y
@@ -277,9 +284,9 @@ private theorem rescaleClose {g : SmoothMetric (n := 3) M} {u : M → Eucl 4}
       metricCoefficient g K.center i j y = t * (φ _ * metricCoefficient g K.center i j y)
     ring
   have hsmooth : ContDiffAt ℝ (r : ℕ∞ω) (F K i j) z :=
-    (contDiffOn_infty.mp (hF K i j) r).contDiffAt
+    (contDiffOn_infty.1 (hF K i j) r).contDiffAt
       ((openChartTarget K.center).mem_nhds (K.subset_target hz))
-  rw [hEq, iteratedFDeriv_const_smul_apply hsmooth, norm_smul, Real.norm_eq_abs, abs_of_pos ht]
+  rw [hEq, iteratedFDeriv_const_smul_apply hsmooth, norm_smul, norm_eq_abs, abs_of_pos ht]
   exact (mul_le_mul_of_nonneg_left ((hC p z hz).trans (hA (mem_range_self p))) ht.le).trans_lt (by simpa [mul_comm] using htA)
 
 end Perturbation
@@ -337,7 +344,7 @@ private theorem rescaledObstruction {g : SmoothMetric (n := 3) M} {u v : M → E
   have hcoeff (i j : Fin 3) (y : Eucl 3) (hy : y ∈ s) :
       inducedCoeff (v ∘ ξ) i j y = conformalCoeff t i j y := by
     have hpu : (u ∘ ξ) =ᶠ[nhds y] P :=
-      Filter.eventually_of_mem (hs.mem_nhds hy) (fun z hz => hP z hz)
+      eventually_of_mem (hs.mem_nhds hy) (fun z hz => hP z hz)
     have hd (a : Fin 3) : dir a (u ∘ ξ) y = P (axis a) := by
       unfold dir
       rw [hpu.fderiv_eq, show fderiv ℝ (⇑P) y = _ from P.toContinuousLinearMap.hasFDerivAt.fderiv]
@@ -353,7 +360,7 @@ private theorem rescaledObstruction {g : SmoothMetric (n := 3) M} {u v : M → E
   have hder (i j b : Fin 3) (y : Eucl 3) (hy : y ∈ s) :
       dir b (inducedCoeff (v ∘ ξ) i j) y = (2 * t * kronecker i j) * ⟪axis b, y⟫ := by
     have he : inducedCoeff (v ∘ ξ) i j =ᶠ[nhds y] conformalCoeff t i j :=
-      Filter.eventually_of_mem (hs.mem_nhds hy) (hcoeff i j)
+      eventually_of_mem (hs.mem_nhds hy) (hcoeff i j)
     exact (congrArg (fun D : Eucl 3 →L[ℝ] ℝ => D (axis b)) he.fderiv_eq).trans
       (dir_conformalCoeff t i j b y)
   refine chartObstruction hs h0 (v ∘ ξ) (hv.1.comp_contMDiffOn hξ).contDiffOn t ht ?_ ?_ ?_
@@ -364,7 +371,7 @@ private theorem rescaledObstruction {g : SmoothMetric (n := 3) M} {u v : M → E
   · intro i j a b
     have he : dir b (inducedCoeff (v ∘ ξ) i j) =ᶠ[nhds 0]
         (fun z => (2 * t * kronecker i j) * ⟪axis b, z⟫) :=
-      Filter.eventually_of_mem (hs.mem_nhds h0) (hder i j b)
+      eventually_of_mem (hs.mem_nhds h0) (hder i j b)
     rw [show dir a (dir b (inducedCoeff (v ∘ ξ) i j)) 0 =
       dir a (fun z => (2 * t * kronecker i j) * ⟪axis b, z⟫) 0 from
         congrArg (fun D : Eucl 3 →L[ℝ] ℝ => D (axis a)) he.fderiv_eq]
@@ -383,7 +390,7 @@ set_option synthInstance.maxHeartbeats 160000 in
 private noncomputable def immersionForm (u : M → Eucl 4) (x : M) :
     TangentSpace 𝓘(ℝ, Eucl 3) x →L[ℝ] TangentSpace 𝓘(ℝ, Eucl 3) x →L[ℝ] ℝ :=
   let D : Eucl 3 →L[ℝ] Eucl 4 := mfderiv 𝓘(ℝ, Eucl 3) 𝓘(ℝ, Eucl 4) u x
-  ((ContinuousLinearMap.compL ℝ (Eucl 3) (Eucl 4) ℝ).flip D) ∘SL
+  ((compL ℝ (Eucl 3) (Eucl 4) ℝ).flip D) ∘SL
     ((innerSL ℝ (E := Eucl 4)) ∘SL D)
 
 set_option maxHeartbeats 1000000 in
@@ -400,7 +407,7 @@ private theorem immersionFormSmooth {u : M → Eucl 4}
     (mfderiv 𝓘(ℝ, Eucl 3) 𝓘(ℝ, Eucl 4) u) x y
   have hD : ContMDiffAt 𝓘(ℝ, Eucl 3) 𝓘(ℝ, Eucl 3 →L[ℝ] Eucl 4) ∞ D x :=
     (hu x).mfderiv_const (by simp)
-  let L := (ContinuousLinearMap.compL ℝ (Eucl 3) (Eucl 4) ℝ).flip
+  let L := (compL ℝ (Eucl 3) (Eucl 4) ℝ).flip
   have hLs : ContMDiff 𝓘(ℝ, Eucl 3 →L[ℝ] Eucl 4)
       𝓘(ℝ, (Eucl 4 →L[ℝ] ℝ) →L[ℝ] Eucl 3 →L[ℝ] ℝ) ∞ L :=
     ContinuousLinearMap.contMDiff (𝕜 := ℝ) (n := ∞) (E := Eucl 3 →L[ℝ] Eucl 4)
@@ -417,14 +424,14 @@ private theorem immersionFormSmooth {u : M → Eucl 4}
   have hhy : y ∈ (trivializationAt (Eucl 3 →L[ℝ] ℝ)
       (fun z => TangentSpace 𝓘(ℝ, Eucl 3) z →L[ℝ] ℝ) x).baseSet := by
     simpa using hy
-  simp only [hom_trivializationAt_apply, ContinuousLinearMap.inCoordinates,
-    ContinuousLinearMap.comp_apply]
+  simp only [hom_trivializationAt_apply, inCoordinates,
+    comp_apply]
   rw [Trivialization.continuousLinearMapAt_apply_of_mem ℝ _ hhy]
-  simp only [hom_trivializationAt_apply, ContinuousLinearMap.inCoordinates,
-    ContinuousLinearMap.comp_apply]
-  simp [L, D, immersionForm, inTangentCoordinates, ContinuousLinearMap.inCoordinates, hy,
-    ContinuousLinearMap.comp_apply, ContinuousLinearMap.flip_apply, ContinuousLinearMap.compL_apply,
-    ContinuousLinearMap.one_def] <;> rfl
+  simp only [hom_trivializationAt_apply, inCoordinates,
+    comp_apply]
+  simp [L, D, immersionForm, inTangentCoordinates, inCoordinates, hy,
+    comp_apply, flip_apply, compL_apply,
+    one_def] <;> rfl
 
 set_option synthInstance.maxHeartbeats 160000 in
 private noncomputable def immersionMetric {u : M → Eucl 4}
@@ -442,18 +449,18 @@ private noncomputable def immersionMetric {u : M → Eucl 4}
       exact ha (hI x (hh.trans D.map_zero.symm))
     change 0 < ⟪D a, D a⟫
     rw [real_inner_self_eq_norm_sq]
-    exact sq_pos_of_pos (norm_pos_iff.mpr hne)
+    exact sq_pos_of_pos (norm_pos_iff.2 hne)
   isVonNBounded x := by
     let D : Eucl 3 →L[ℝ] Eucl 4 := mfderiv 𝓘(ℝ, Eucl 3) 𝓘(ℝ, Eucl 4) u x
-    obtain ⟨K, _, hK⟩ := D.toLinearMap.injective_iff_antilipschitz.mp (hI x)
+    obtain ⟨K, _, hK⟩ := D.toLinearMap.injective_iff_antilipschitz.1 (hI x)
     have hs : Bornology.IsVonNBounded ℝ {a : Eucl 3 | ⟪D a, D a⟫ < 1} := by
       apply NormedSpace.isVonNBounded_of_isBounded ℝ
-      apply (hK.isBounded_preimage (Metric.isBounded_ball (x := (0 : Eucl 4)) (r := 1))).subset
+      apply (hK.isBounded_preimage (isBounded_ball (x := (0 : Eucl 4)) (r := 1))).subset
       intro a ha
       change ⟪D a, D a⟫ < 1 at ha
       rw [real_inner_self_eq_norm_sq] at ha
-      change D a ∈ Metric.ball (0 : Eucl 4) 1
-      rw [Metric.mem_ball, dist_zero_right]
+      change D a ∈ ball (0 : Eucl 4) 1
+      rw [mem_ball, dist_zero_right]
       nlinarith [norm_nonneg (D a)]
     exact hs
   contMDiff := immersionFormSmooth hu
@@ -465,68 +472,56 @@ universe u
 private abbrev Ambient := ULift.{u} (Eucl 4)
 
 set_option synthInstance.maxHeartbeats 160000 in
+section
 private noncomputable def ambientDown : Ambient.{u} →ₗ[ℝ] Eucl 4 where
   toFun := ULift.down
   map_add' _ _ := rfl
   map_smul' _ _ := rfl
 
-set_option synthInstance.maxHeartbeats 160000 in
 private noncomputable instance ambientInner : InnerProductSpace ℝ Ambient.{u} :=
   InnerProductSpace.induced ambientDown
 
-set_option synthInstance.maxHeartbeats 160000 in
 private noncomputable def ambientIso : Ambient.{u} ≃ₗᵢ[ℝ] Eucl 4 where
   toLinearEquiv := LinearEquiv.ofBijective ambientDown ⟨ULift.down_injective, ULift.down_surjective⟩
   norm_map' _ := rfl
 
-set_option synthInstance.maxHeartbeats 160000 in
 private instance ambientDim : Fact (Module.finrank ℝ Ambient.{u} = 3 + 1) :=
   ⟨by simpa using (ambientIso.{u}.toLinearEquiv.finrank_eq)⟩
 
-private abbrev Sphere := Metric.sphere (0 : Ambient.{u}) 1
+private abbrev Sphere := sphere (0 : Ambient.{u}) 1
 
-set_option synthInstance.maxHeartbeats 160000 in
 private noncomputable def pole : Ambient.{u} :=
   ULift.up (EuclideanSpace.single 3 1)
 
-set_option synthInstance.maxHeartbeats 160000 in
 private theorem normPole : ‖pole.{u}‖ = 1 := by
   change ‖EuclideanSpace.single (3 : Fin 4) (1 : ℝ)‖ = 1
   simp [EuclideanSpace.single]
 
-set_option synthInstance.maxHeartbeats 160000 in
 private noncomputable def height : Ambient.{u} →L[ℝ] ℝ := innerSL ℝ pole
 
-set_option synthInstance.maxHeartbeats 160000 in
 private theorem heightPole : height pole.{u} = 1 := by
   change ⟪pole.{u}, pole.{u}⟫ = _
   rw [real_inner_self_eq_norm_sq, normPole]
   norm_num
 
-set_option synthInstance.maxHeartbeats 160000 in
 private noncomputable def horiz : Ambient.{u} →L[ℝ] Ambient.{u} :=
   ContinuousLinearMap.id ℝ Ambient.{u} - height.{u}.smulRight pole.{u}
 
-set_option synthInstance.maxHeartbeats 160000 in
 private theorem horiz_apply (x : Ambient.{u}) : horiz x = x - height x • pole := rfl
 
-set_option synthInstance.maxHeartbeats 160000 in
 private theorem heightHoriz (x : Ambient.{u}) : height (horiz x) = 0 := by
   rw [horiz_apply, map_sub, map_smul, heightPole, smul_eq_mul, mul_one, sub_self]
 
-set_option synthInstance.maxHeartbeats 160000 in
 private theorem horizPole : horiz pole.{u} = 0 := by
   rw [horiz_apply, heightPole, one_smul, sub_self]
 
-set_option synthInstance.maxHeartbeats 160000 in
 private theorem horizDecomp (x : Ambient.{u}) : horiz x + height x • pole = x := by
   rw [horiz_apply, sub_add_cancel]
 
-set_option synthInstance.maxHeartbeats 160000 in
 private theorem sphereNormDecomp (x : Sphere.{u}) :
     ⟪horiz x.val, horiz x.val⟫ + height x.val ^ 2 = 1 := by
   have h : ⟪x.val, x.val⟫ = 1 := by
-    rw [real_inner_self_eq_norm_sq, mem_sphere_zero_iff_norm.mp x.prop]
+    rw [real_inner_self_eq_norm_sq, mem_sphere_zero_iff_norm.1 x.prop]
     norm_num
   have ho : ⟪pole, horiz x.val⟫ = 0 := heightHoriz x.val
   rw [← horizDecomp x.val] at h
@@ -537,58 +532,47 @@ private theorem sphereNormDecomp (x : Sphere.{u}) :
   nlinarith
 
 -- Flatten the upper cap while retaining the height on the lower hemisphere.
-set_option synthInstance.maxHeartbeats 160000 in
-private noncomputable def flatHeight (z : ℝ) : ℝ := z * (1 - Real.smoothTransition (2 * z))
+private noncomputable def flatHeight (z : ℝ) : ℝ := z * (1 - smoothTransition (2 * z))
 
-set_option synthInstance.maxHeartbeats 160000 in
 private theorem flatSmooth : ContDiff ℝ ∞ flatHeight :=
   contDiff_id.mul (contDiff_const.sub
     (Real.smoothTransition.contDiff.comp (contDiff_const.mul contDiff_id)))
 
-set_option synthInstance.maxHeartbeats 160000 in
 private theorem flat_nonpos {z : ℝ} (hz : z ≤ 0) : flatHeight z = z := by
   simp [flatHeight, Real.smoothTransition.zero_of_nonpos (by linarith : 2 * z ≤ 0)]
 
-set_option synthInstance.maxHeartbeats 160000 in
 private theorem flat_nonneg {z : ℝ} (hz : 0 ≤ z) : 0 ≤ flatHeight z :=
-  mul_nonneg hz (sub_nonneg.mpr (Real.smoothTransition.le_one _))
+  mul_nonneg hz (sub_nonneg.2 (Real.smoothTransition.le_one _))
 
-set_option synthInstance.maxHeartbeats 160000 in
 private theorem flat_zero {z : ℝ} (hz : 1 / 2 ≤ z) : flatHeight z = 0 := by
   simp [flatHeight, Real.smoothTransition.one_of_one_le (by linarith : 1 ≤ 2 * z)]
 
-set_option synthInstance.maxHeartbeats 160000 in
 private theorem flatDeriv : HasDerivAt flatHeight 1 0 := by
-  have hs : ContDiff ℝ ∞ (fun z : ℝ => Real.smoothTransition (2 * z)) :=
+  have hs : ContDiff ℝ ∞ (fun z : ℝ => smoothTransition (2 * z)) :=
     Real.smoothTransition.contDiff.comp (contDiff_const.mul contDiff_id)
-  have h : DifferentiableAt ℝ (fun z : ℝ => Real.smoothTransition (2 * z)) 0 :=
+  have h : DifferentiableAt ℝ (fun z : ℝ => smoothTransition (2 * z)) 0 :=
     hs.contDiffAt.differentiableAt (by simp)
   have hd := (hasDerivAt_id (0 : ℝ)).mul ((hasDerivAt_const (0 : ℝ) (1 : ℝ)).sub h.hasDerivAt)
-  have he : 1 * (1 - Real.smoothTransition (2 * (0 : ℝ))) +
-      id (0 : ℝ) * (0 - deriv (fun z => Real.smoothTransition (2 * z)) 0) = 1 := by
+  have he : 1 * (1 - smoothTransition (2 * (0 : ℝ))) +
+      id (0 : ℝ) * (0 - deriv (fun z => smoothTransition (2 * z)) 0) = 1 := by
     simp [Real.smoothTransition.zero]
   have hd' : HasDerivAt flatHeight
-      (1 * (1 - Real.smoothTransition (2 * (0 : ℝ))) +
-        id (0 : ℝ) * (0 - deriv (fun z => Real.smoothTransition (2 * z)) 0)) 0 := hd
+      (1 * (1 - smoothTransition (2 * (0 : ℝ))) +
+        id (0 : ℝ) * (0 - deriv (fun z => smoothTransition (2 * z)) 0)) 0 := hd
   simpa only [he] using hd'
 
-set_option synthInstance.maxHeartbeats 160000 in
 private noncomputable def flatten (x : Ambient.{u}) : Ambient.{u} :=
   horiz x + flatHeight (height x) • pole
 
-set_option synthInstance.maxHeartbeats 160000 in
 private theorem flattenSmooth : ContDiff ℝ ∞ (flatten : Ambient.{u} → Ambient.{u}) :=
   horiz.contDiff.add ((flatSmooth.comp height.contDiff).smul contDiff_const)
 
-set_option synthInstance.maxHeartbeats 160000 in
 private theorem flattenHeight (x : Ambient.{u}) : height (flatten x) = flatHeight (height x) := by
   rw [flatten, map_add, heightHoriz, map_smul, heightPole, smul_eq_mul, mul_one, zero_add]
 
-set_option synthInstance.maxHeartbeats 160000 in
 private theorem flattenHoriz (x : Ambient.{u}) : horiz (flatten x) = horiz x := by
   rw [horiz_apply (flatten x), flattenHeight, flatten, add_sub_cancel_right]
 
-set_option synthInstance.maxHeartbeats 160000 in
 private theorem injFlattenSphere : Function.Injective (fun x : Sphere.{u} => flatten x.val) := by
   intro x y h
   have hz := congrArg height h
@@ -600,7 +584,7 @@ private theorem injFlattenSphere : Function.Injective (fun x : Sphere.{u} => fla
   rw [hp] at hx
   have he : height x.val = height y.val := by
     have hsq : height x.val ^ 2 = height y.val ^ 2 := by linarith
-    rcases (sq_eq_sq_iff_eq_or_eq_neg.mp hsq) with h' | h'
+    rcases (sq_eq_sq_iff_eq_or_eq_neg.1 hsq) with h' | h'
     · exact h'
     · by_contra hne
       rcases lt_trichotomy (height x.val) 0 with hn | h0 | hh
@@ -613,7 +597,6 @@ private theorem injFlattenSphere : Function.Injective (fun x : Sphere.{u} => fla
         linarith [flat_nonneg hh.le]
   exact Subtype.ext (by rw [← horizDecomp x.val, ← horizDecomp y.val, hp, he])
 
-set_option synthInstance.maxHeartbeats 160000 in
 private theorem flattenDerivative (x : Ambient.{u}) :
     HasFDerivAt flatten
       (horiz + ((deriv flatHeight (height x)) • height).smulRight pole) x := by
@@ -621,17 +604,16 @@ private theorem flattenDerivative (x : Ambient.{u}) :
     (((flatSmooth.contDiffAt.differentiableAt (by simp)).hasDerivAt.comp_hasFDerivAt x
       height.hasFDerivAt).smul_const pole)
 
-set_option synthInstance.maxHeartbeats 160000 in
 private theorem derivFlattenTangentInjective (x : Sphere.{u}) :
     Function.Injective (mfderiv 𝓘(ℝ, Eucl 3) 𝓘(ℝ, Ambient) (fun x : Sphere => flatten x.val) x) := by
-  let D : TangentSpace 𝓘(ℝ, Eucl 3) x →L[ℝ] Ambient.{u} := mfderiv 𝓘(ℝ, Eucl 3) 𝓘(ℝ, Ambient) (Subtype.val : Sphere → Ambient) x
+  let D : TangentSpace 𝓘(ℝ, Eucl 3) x →L[ℝ] Ambient.{u} := mfderiv 𝓘(ℝ, Eucl 3) 𝓘(ℝ, Ambient) (val : Sphere → Ambient) x
   have hD : Function.Injective D := mfderiv_coe_sphere_injective x
   have hC := (contMDiff_coe_sphere (m := ∞) (n := 3) (E := Ambient)).mdifferentiableAt (x := x) (by simp)
   change Function.Injective (mfderiv 𝓘(ℝ, Eucl 3) 𝓘(ℝ, Ambient)
-    (flatten ∘ Subtype.val) x)
+    (flatten ∘ val) x)
   rw [mfderiv_comp x (flattenSmooth.contMDiff.mdifferentiableAt (by simp)) hC,
     mfderiv_eq_fderiv, (flattenDerivative x.val).fderiv]
-  apply (LinearMap.ker_eq_bot.mp ?_)
+  apply (LinearMap.ker_eq_bot.1 ?_)
   rw [LinearMap.ker_eq_bot']
   intro a ha
   change horiz (D a) + (deriv flatHeight (height x.val) * height (D a)) • pole = 0 at ha
@@ -643,7 +625,7 @@ private theorem derivFlattenTangentInjective (x : Sphere.{u}) :
   have he : D a = height (D a) • pole := by
     exact (horizDecomp (D a)).symm.trans (by rw [hP, zero_add])
   have horth : ⟪x.val, D a⟫ = 0 := by
-    apply Submodule.mem_orthogonal_singleton_iff_inner_right.mp
+    apply Submodule.mem_orthogonal_singleton_iff_inner_right.1
     rw [← range_mfderiv_coe_sphere (n := 3) x]
     exact ⟨a, rfl⟩
   have hz : height (D a) = 0 := by
@@ -655,29 +637,25 @@ private theorem derivFlattenTangentInjective (x : Sphere.{u}) :
         change height (D a) * ⟪pole, x.val⟫ = 0
         rw [he, real_inner_smul_right, real_inner_comm pole x.val] at horth
         exact horth
-      exact (mul_eq_zero.mp hh).resolve_right hx
+      exact (mul_eq_zero.1 hh).resolve_right hx
   apply hD
   rw [map_zero, he, hz, zero_smul]
 
-set_option synthInstance.maxHeartbeats 160000 in
 private noncomputable def sphereEmbedding (x : Sphere.{u}) : Eucl 4 :=
   ambientIso (flatten x.val)
 
-set_option synthInstance.maxHeartbeats 160000 in
 private theorem sphereEmbeddingSmooth :
     ContMDiff 𝓘(ℝ, Eucl 3) 𝓘(ℝ, Eucl 4) ∞ (sphereEmbedding : Sphere.{u} → Eucl 4) :=
   ambientIso.toContinuousLinearEquiv.contDiff.contMDiff.comp
     (flattenSmooth.contMDiff.comp contMDiff_coe_sphere)
 
-set_option synthInstance.maxHeartbeats 160000 in
 private theorem sphereEmbeddingInjective : Function.Injective (sphereEmbedding : Sphere.{u} → Eucl 4) :=
   ambientIso.injective.comp injFlattenSphere
 
-set_option synthInstance.maxHeartbeats 160000 in
 private theorem sphereEmbeddingDerivativeInjective (x : Sphere.{u}) :
     Function.Injective (mfderiv 𝓘(ℝ, Eucl 3) 𝓘(ℝ, Eucl 4) sphereEmbedding x) := by
   change Function.Injective (mfderiv 𝓘(ℝ, Eucl 3) 𝓘(ℝ, Eucl 4)
-    (ambientIso.toContinuousLinearEquiv ∘ (flatten ∘ (Subtype.val : Sphere → Ambient))) x)
+    (ambientIso.toContinuousLinearEquiv ∘ (flatten ∘ (val : Sphere → Ambient))) x)
   have hh : ContMDiff 𝓘(ℝ, Ambient.{u}) 𝓘(ℝ, Eucl 4) ∞
       (ambientIso.{u}.toContinuousLinearEquiv : Ambient.{u} → Eucl 4) :=
     ambientIso.toContinuousLinearEquiv.contDiff.contMDiff
@@ -690,37 +668,31 @@ private theorem sphereEmbeddingDerivativeInjective (x : Sphere.{u}) :
       ambientIso.{u}.toContinuousLinearEquiv.toContinuousLinearMap.hasFDerivAt.fderiv
   change Function.Injective (mfderiv 𝓘(ℝ, Ambient.{u}) 𝓘(ℝ, Eucl 4)
     ambientIso.{u}.toContinuousLinearEquiv (flatten x.val) ∘SL
-      mfderiv 𝓘(ℝ, Eucl 3) 𝓘(ℝ, Ambient.{u}) (flatten ∘ Subtype.val) x)
+      mfderiv 𝓘(ℝ, Eucl 3) 𝓘(ℝ, Ambient.{u}) (flatten ∘ val) x)
   rw [hder]
   exact ambientIso.injective.comp (derivFlattenTangentInjective x)
 
-set_option synthInstance.maxHeartbeats 160000 in
 private noncomputable def equatorIso :
     Eucl 3 ≃ₗᵢ[ℝ] (ℝ ∙ pole.{u})ᗮ :=
   (OrthonormalBasis.fromOrthogonalSpanSingleton 3 (by
     intro h
     simpa [h] using normPole.{u} : pole.{u} ≠ 0)).repr.symm
 
-set_option synthInstance.maxHeartbeats 160000 in
 private noncomputable def equator : Eucl 3 →ₗᵢ[ℝ] Ambient.{u} :=
   (ℝ ∙ pole.{u})ᗮ.subtypeₗᵢ.comp equatorIso.toLinearIsometry
 
-set_option synthInstance.maxHeartbeats 160000 in
 private theorem equatorHeight (y : Eucl 3) : height (equator.{u} y) = 0 :=
-  Submodule.mem_orthogonal_singleton_iff_inner_right.mp (equatorIso.{u} y).prop
+  Submodule.mem_orthogonal_singleton_iff_inner_right.1 (equatorIso.{u} y).prop
 
 -- Extend the cap parametrization smoothly to the whole coordinate space.
-set_option synthInstance.maxHeartbeats 160000 in
 private noncomputable def clamp (y : Eucl 3) : Eucl 3 :=
-  (1 - Real.smoothTransition (4 * ⟪y, y⟫ - 1)) • y
+  (1 - smoothTransition (4 * ⟪y, y⟫ - 1)) • y
 
-set_option synthInstance.maxHeartbeats 160000 in
 private theorem clampSmooth : ContDiff ℝ ∞ clamp :=
   (contDiff_const.sub (Real.smoothTransition.contDiff.comp
     ((contDiff_const.mul (contDiff_inner.comp (contDiff_id.prodMk contDiff_id))).sub
       contDiff_const))).smul contDiff_id
 
-set_option synthInstance.maxHeartbeats 160000 in
 private theorem clampBound (y : Eucl 3) : ‖clamp y‖ ^ 2 < 1 := by
   by_cases hy : 1 / 2 ≤ ‖y‖ ^ 2
   · have ht : 1 ≤ 4 * ⟪y, y⟫ - 1 := by rw [real_inner_self_eq_norm_sq]; linarith
@@ -728,40 +700,35 @@ private theorem clampBound (y : Eucl 3) : ‖clamp y‖ ^ 2 < 1 := by
       unfold clamp
       rw [Real.smoothTransition.one_of_one_le ht, sub_self, zero_smul]
     simp [hz]
-  · have h : 0 ≤ 1 - Real.smoothTransition (4 * ⟪y, y⟫ - 1) :=
-      sub_nonneg.mpr (Real.smoothTransition.le_one _)
-    have h' : 1 - Real.smoothTransition (4 * ⟪y, y⟫ - 1) ≤ 1 :=
+  · have h : 0 ≤ 1 - smoothTransition (4 * ⟪y, y⟫ - 1) :=
+      sub_nonneg.2 (Real.smoothTransition.le_one _)
+    have h' : 1 - smoothTransition (4 * ⟪y, y⟫ - 1) ≤ 1 :=
       sub_le_self _ (Real.smoothTransition.nonneg _)
     have hn : ‖clamp y‖ ≤ ‖y‖ := by
-      rw [clamp, norm_smul, Real.norm_eq_abs, abs_of_nonneg h]
+      rw [clamp, norm_smul, norm_eq_abs, abs_of_nonneg h]
       exact mul_le_of_le_one_left (norm_nonneg _) h'
-    nlinarith [mul_nonneg (sub_nonneg.mpr hn)
+    nlinarith [mul_nonneg (sub_nonneg.2 hn)
       (add_nonneg (norm_nonneg y) (norm_nonneg (clamp y)))]
 
-set_option synthInstance.maxHeartbeats 160000 in
 private noncomputable def capHeight (y : Eucl 3) : ℝ :=
   Real.sqrt (1 - ⟪clamp y, clamp y⟫)
 
-set_option synthInstance.maxHeartbeats 160000 in
 private theorem capSmooth : ContDiff ℝ ∞ capHeight := by
   have h : ContDiff ℝ ∞ (fun y => 1 - ⟪clamp y, clamp y⟫) :=
     contDiff_const.sub (contDiff_inner.comp (clampSmooth.prodMk clampSmooth))
   exact h.sqrt (fun y => by rw [real_inner_self_eq_norm_sq]; linarith [clampBound y])
 
-set_option synthInstance.maxHeartbeats 160000 in
 private noncomputable def capPoint (y : Eucl 3) : Ambient.{u} :=
   equator (clamp y) + capHeight y • pole
 
-set_option synthInstance.maxHeartbeats 160000 in
 private theorem capPointSmooth : ContDiff ℝ ∞ (capPoint : Eucl 3 → Ambient.{u}) :=
   (equator.toContinuousLinearMap.contDiff.comp clampSmooth).add (capSmooth.smul contDiff_const)
 
-set_option synthInstance.maxHeartbeats 160000 in
-private theorem capPointMem (y : Eucl 3) : capPoint.{u} y ∈ Metric.sphere 0 1 := by
+private theorem capPointMem (y : Eucl 3) : capPoint.{u} y ∈ sphere 0 1 := by
   have hz : ⟪pole.{u}, equator.{u} (clamp y)⟫ = 0 := equatorHeight (clamp y)
   have hs : (capHeight y) ^ 2 = 1 - ‖clamp y‖ ^ 2 := by
     rw [capHeight, real_inner_self_eq_norm_sq]
-    exact Real.sq_sqrt (by linarith [clampBound y])
+    exact sq_sqrt (by linarith [clampBound y])
   rw [mem_sphere_zero_iff_norm]
   have hi : ⟪capPoint.{u} y, capPoint.{u} y⟫ = 1 := by
     have ho : ⟪equator.{u} (clamp y), capHeight y • pole.{u}⟫ = 0 := by
@@ -769,31 +736,28 @@ private theorem capPointMem (y : Eucl 3) : capPoint.{u} y ∈ Metric.sphere 0 1 
     have hadd : ‖equator.{u} (clamp y) + capHeight y • pole.{u}‖ ^ 2 =
         ‖equator.{u} (clamp y)‖ ^ 2 + ‖capHeight y • pole.{u}‖ ^ 2 := by
       simpa only [pow_two] using
-        (norm_add_sq_eq_norm_sq_add_norm_sq_iff_real_inner_eq_zero _ _).mpr ho
+        (norm_add_sq_eq_norm_sq_add_norm_sq_iff_real_inner_eq_zero _ _).2 ho
     rw [real_inner_self_eq_norm_sq, capPoint, hadd, LinearIsometry.norm_map, norm_smul, normPole,
-      mul_one, Real.norm_eq_abs, sq_abs, hs]
+      mul_one, norm_eq_abs, sq_abs, hs]
     ring
   rw [real_inner_self_eq_norm_sq] at hi
   nlinarith [norm_nonneg (capPoint.{u} y)]
 
-set_option synthInstance.maxHeartbeats 160000 in
 private noncomputable def capParam (y : Eucl 3) : Sphere.{u} :=
   ⟨capPoint y, capPointMem y⟩
 
-set_option synthInstance.maxHeartbeats 160000 in
 private theorem capParamSmooth :
     ContMDiff 𝓘(ℝ, Eucl 3) 𝓘(ℝ, Eucl 3) ∞ (capParam : Eucl 3 → Sphere.{u}) :=
   capPointSmooth.contMDiff.codRestrict_sphere capPointMem
 
-set_option synthInstance.maxHeartbeats 160000 in
 private theorem sphereFlatPatch :
     ∃ (s : Set (Eucl 3)) (_ : IsOpen s) (_ : (0 : Eucl 3) ∈ s)
       (ξ : Eucl 3 → Sphere.{u}) (_ : ContMDiffOn 𝓘(ℝ, Eucl 3) 𝓘(ℝ, Eucl 3) ∞ ξ s)
       (P : Eucl 3 →ₗᵢ[ℝ] Eucl 4), ∀ y ∈ s, sphereEmbedding (ξ y) = P y := by
-  refine ⟨Metric.ball 0 (1/2), Metric.isOpen_ball, Metric.mem_ball_self (by norm_num),
+  refine ⟨ball 0 (1/2), isOpen_ball, mem_ball_self (by norm_num),
     capParam, capParamSmooth.contMDiffOn, ambientIso.toLinearIsometry.comp equator, ?_⟩
   intro y hy
-  rw [Metric.mem_ball, dist_zero_right] at hy
+  rw [mem_ball, dist_zero_right] at hy
   have hs : ‖y‖ ^ 2 < 1 / 4 := by nlinarith [norm_nonneg y]
   have hclamp : clamp y = y := by
     have h : 4 * ⟪y, y⟫ - 1 ≤ 0 := by rw [real_inner_self_eq_norm_sq]; linarith
@@ -803,7 +767,7 @@ private theorem sphereFlatPatch :
     have hnn : 0 ≤ capHeight y := Real.sqrt_nonneg _
     have he : capHeight y ^ 2 = 1 - ‖y‖ ^ 2 := by
       rw [capHeight, hclamp, real_inner_self_eq_norm_sq]
-      exact Real.sq_sqrt (by linarith)
+      exact sq_sqrt (by linarith)
     nlinarith
   have hh' : height (capPoint.{u} y) = capHeight y := by
     rw [capPoint, map_add, equatorHeight, map_smul, heightPole, smul_eq_mul, mul_one, zero_add]
@@ -811,7 +775,6 @@ private theorem sphereFlatPatch :
   rw [flatten, hh', flat_zero hh, zero_smul, add_zero, horiz_apply, hh', capPoint, hclamp,
     add_sub_cancel_right]
 
-set_option synthInstance.maxHeartbeats 160000 in
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_440710.main) := by
   intro H
   have H' := @H 3 4 Sphere inferInstance inferInstance inferInstance inferInstance inferInstance
@@ -831,3 +794,4 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_440710.main) := by
       (normSqSmooth hu.1) (fun _ => real_inner_self_nonneg) t ht.le) hclose
   obtain ⟨s, hs, h0, ξ, hξ, P, hP⟩ := sphereFlatPatch
   exact rescaledObstruction hu hs h0 ξ hξ P hP t ht hv
+end

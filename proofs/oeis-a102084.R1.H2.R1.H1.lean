@@ -1,4 +1,7 @@
 import OMAReductions.R_oeis_a102084_R1_H2_R1
+open Bool (and_eq_true)
+open List (mem_cons)
+open Nat (testBit_or)
 
 -- Kernel prime-sieve toolkit (namespace KT) copied from proofs/OeisA130911.conjecture.R1.H1.lean, lines 24-433.
 -- Source: https://github.com/lefttosolve2/open-math-agents/blob/2eb954c80231d4ee48cd75196ea6c7e1e14c469a/proofs/OeisA130911.conjecture.R1.H1.lean#L24-L433 (via LTS Wiki)
@@ -26,8 +29,8 @@ theorem dbl_testBit (p : ℕ) (hp : 0 < p) (j i : ℕ) :
         omega
       simp [this]
   | succ j ih =>
-    rw [dbl, Nat.testBit_or, Nat.testBit_shiftLeft, ih, ih, Bool.eq_iff_iff]
-    simp only [Bool.or_eq_true, Bool.and_eq_true, decide_eq_true_eq, ge_iff_le]
+    rw [dbl, testBit_or, Nat.testBit_shiftLeft, ih, ih, Bool.eq_iff_iff]
+    simp only [Bool.or_eq_true, and_eq_true, decide_eq_true_eq, ge_iff_le]
     have h2 : p * 2 ^ (j + 1) = 2 * (p * 2 ^ j) := by rw [pow_succ]; ring
     have hd : p ∣ p * 2 ^ j := ⟨2 ^ j, rfl⟩
     rw [h2]
@@ -126,10 +129,10 @@ theorem cmS_testBit (a S i : ℕ) (L : List ℕ) (hL : segOK S L = true) (hi : i
   induction L with
   | nil => simp [cmS]
   | cons p L ih =>
-    simp only [segOK, List.all_cons, Bool.and_eq_true, decide_eq_true_eq] at hL
+    simp only [segOK, List.all_cons, and_eq_true, decide_eq_true_eq] at hL
     obtain ⟨⟨h2, hS⟩, hL⟩ := hL
-    rw [cmS, Nat.testBit_or, smask_testBit a S p i (by omega) hS hi, ih hL]
-    simp only [List.mem_cons, exists_eq_or_imp, Bool.decide_or]
+    rw [cmS, testBit_or, smask_testBit a S p i (by omega) hS hi, ih hL]
+    simp only [mem_cons, exists_eq_or_imp, Bool.decide_or]
 
 def low (a : ℕ) : ℕ := if a = 0 then 2 ^ 2 - 1 else 0
 
@@ -138,7 +141,7 @@ def segBits (a S : ℕ) (L : List ℕ) : ℕ := (2 ^ S - 1) ^^^ ((cmS a S L ||| 
 theorem segBits_testBit (a S i : ℕ) (L : List ℕ) (hL : segOK S L = true) (hi : i < S)
     (ha : a = 0 ∨ 2 ≤ a) :
     (segBits a S L).testBit i = decide (2 ≤ a + i ∧ ¬ ∃ p ∈ L, p ∣ a + i ∧ p * p ≤ a + i) := by
-  rw [segBits, Nat.testBit_xor, Nat.testBit_and, Nat.testBit_or, Nat.testBit_two_pow_sub_one,
+  rw [segBits, Nat.testBit_xor, Nat.testBit_and, testBit_or, Nat.testBit_two_pow_sub_one,
     cmS_testBit a S i L hL hi]
   have hlow : (low a).testBit i = decide (a = 0 ∧ i < 2) := by
     unfold low
@@ -183,11 +186,11 @@ def listOK (S0 B : ℕ) (L : List ℕ) : Bool :=
 
 theorem listOK_spec (S0 B : ℕ) (L : List ℕ) (h : listOK S0 B L = true) :
     (∀ p ∈ L, 2 ≤ p) ∧ ∀ p, p.Prime → p ≤ B → p ∈ L := by
-  simp only [listOK, Bool.and_eq_true, decide_eq_true_eq, beq_iff_eq] at h
+  simp only [listOK, and_eq_true, decide_eq_true_eq, beq_iff_eq] at h
   obtain ⟨⟨hok, hB⟩, heq⟩ := h
   have hL2 : ∀ p ∈ L, 2 ≤ p := by
     intro p hp
-    simp only [segOK, List.all_eq_true, Bool.and_eq_true, decide_eq_true_eq] at hok
+    simp only [segOK, List.all_eq_true, and_eq_true, decide_eq_true_eq] at hok
     exact (hok p hp).1
   refine ⟨hL2, fun p hp hpB => ?_⟩
   rw [← heq, List.mem_filter, List.mem_range]
@@ -217,7 +220,7 @@ theorem orShift_testBit (M D j : ℕ) (Ps : List ℕ) :
   induction Ps with
   | nil => simp [orShift]
   | cons p Ps ih =>
-    rw [orShift, Nat.testBit_or, ih, Nat.testBit_shiftRight]
+    rw [orShift, testBit_or, ih, Nat.testBit_shiftRight]
     by_cases h : M.testBit (D - p + j) = true <;> simp [h, Nat.add_comm]
 
 def emask : ℕ → ℕ
@@ -254,11 +257,10 @@ def gbChk (A D S : ℕ) (Ps L : List ℕ) : Bool :=
 
 theorem gb_seg (A D S B : ℕ) (Ps L : List ℕ)
     (hlist : (∀ p ∈ L, 2 ≤ p) ∧ ∀ p, p.Prime → p ≤ B → p ∈ L)
-    (hok : segOK (S + D) L = true) (hA : D + 2 ≤ A) (hAe : A % 2 = 0) (hSe : S % 2 = 0)
-    (hB : A + S ≤ (B + 1) ^ 2) (hPs : ∀ p ∈ Ps, p ≤ D)
-    (hchk : gbChk A D S Ps L = true) :
-    ∀ e, A ≤ e → e < A + S → e % 2 = 0 → ∃ p ∈ Ps, (e - p).Prime := by
-  intro e he1 he2 he3
+    (hok : segOK (S + D) L = true) (hPs : ∀ p ∈ Ps, p ≤ D) (e : ℕ) (he2 : e < A + S) (he3 : e % 2 = 0)
+    (he1 : A ≤ e := by omega) (hA : D + 2 ≤ A := by norm_num) (hAe : A % 2 = 0 := by norm_num)
+    (hSe : S % 2 = 0 := by norm_num) (hB : A + S ≤ (B + 1) ^ 2 := by norm_num)
+    (hchk : gbChk A D S Ps L = true := by decide +kernel) : ∃ p ∈ Ps, (e - p).Prime := by
   have hj : e - A < S := by omega
   set j := e - A with hjdef
   have hc := congrArg (fun z => z.testBit j) (beq_iff_eq.1 hchk)
@@ -304,7 +306,7 @@ theorem hPsD : ∀ p ∈ Ps, p ≤ 830 := by
 
 theorem hPs : ∀ p ∈ Ps, p.Prime := by
   intro p hp
-  simp only [Ps, List.mem_cons, List.not_mem_nil, or_false] at hp
+  simp only [Ps, mem_cons, List.not_mem_nil, or_false] at hp
   rcases hp with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> norm_num
 
 set_option maxHeartbeats 0 in
@@ -312,196 +314,196 @@ theorem all : ∀ e, 2004 ≤ e → e < 16777218 → e % 2 = 0 → ∃ p ∈ Ps,
   have h0 : ∀ e, 2004 ≤ e → e < 2004 → e % 2 = 0 → ∃ p ∈ Ps, (e - p).Prime := fun e h1 h2 _ => absurd h2 (by omega)
   have h1 : ∀ e, 2004 ≤ e → e < 264148 → e % 2 = 0 → ∃ p ∈ Ps, (e - p).Prime := fun e a1 a2 a3 =>
     if hlt : e < 2004 then h0 e a1 hlt a3 else
-    gb_seg 2004 830 262144 4096 Ps L hl hok262144 (by norm_num) (by norm_num) (by norm_num) (by norm_num) hPsD (by decide +kernel) e (by omega) a2 a3
+    gb_seg 2004 830 262144 4096 Ps L hl hok262144 hPsD e a2 a3
   have h2 : ∀ e, 2004 ≤ e → e < 526292 → e % 2 = 0 → ∃ p ∈ Ps, (e - p).Prime := fun e a1 a2 a3 =>
     if hlt : e < 264148 then h1 e a1 hlt a3 else
-    gb_seg 264148 830 262144 4096 Ps L hl hok262144 (by norm_num) (by norm_num) (by norm_num) (by norm_num) hPsD (by decide +kernel) e (by omega) a2 a3
+    gb_seg 264148 830 262144 4096 Ps L hl hok262144 hPsD e a2 a3
   have h3 : ∀ e, 2004 ≤ e → e < 788436 → e % 2 = 0 → ∃ p ∈ Ps, (e - p).Prime := fun e a1 a2 a3 =>
     if hlt : e < 526292 then h2 e a1 hlt a3 else
-    gb_seg 526292 830 262144 4096 Ps L hl hok262144 (by norm_num) (by norm_num) (by norm_num) (by norm_num) hPsD (by decide +kernel) e (by omega) a2 a3
+    gb_seg 526292 830 262144 4096 Ps L hl hok262144 hPsD e a2 a3
   have h4 : ∀ e, 2004 ≤ e → e < 1050580 → e % 2 = 0 → ∃ p ∈ Ps, (e - p).Prime := fun e a1 a2 a3 =>
     if hlt : e < 788436 then h3 e a1 hlt a3 else
-    gb_seg 788436 830 262144 4096 Ps L hl hok262144 (by norm_num) (by norm_num) (by norm_num) (by norm_num) hPsD (by decide +kernel) e (by omega) a2 a3
+    gb_seg 788436 830 262144 4096 Ps L hl hok262144 hPsD e a2 a3
   have h5 : ∀ e, 2004 ≤ e → e < 1312724 → e % 2 = 0 → ∃ p ∈ Ps, (e - p).Prime := fun e a1 a2 a3 =>
     if hlt : e < 1050580 then h4 e a1 hlt a3 else
-    gb_seg 1050580 830 262144 4096 Ps L hl hok262144 (by norm_num) (by norm_num) (by norm_num) (by norm_num) hPsD (by decide +kernel) e (by omega) a2 a3
+    gb_seg 1050580 830 262144 4096 Ps L hl hok262144 hPsD e a2 a3
   have h6 : ∀ e, 2004 ≤ e → e < 1574868 → e % 2 = 0 → ∃ p ∈ Ps, (e - p).Prime := fun e a1 a2 a3 =>
     if hlt : e < 1312724 then h5 e a1 hlt a3 else
-    gb_seg 1312724 830 262144 4096 Ps L hl hok262144 (by norm_num) (by norm_num) (by norm_num) (by norm_num) hPsD (by decide +kernel) e (by omega) a2 a3
+    gb_seg 1312724 830 262144 4096 Ps L hl hok262144 hPsD e a2 a3
   have h7 : ∀ e, 2004 ≤ e → e < 1837012 → e % 2 = 0 → ∃ p ∈ Ps, (e - p).Prime := fun e a1 a2 a3 =>
     if hlt : e < 1574868 then h6 e a1 hlt a3 else
-    gb_seg 1574868 830 262144 4096 Ps L hl hok262144 (by norm_num) (by norm_num) (by norm_num) (by norm_num) hPsD (by decide +kernel) e (by omega) a2 a3
+    gb_seg 1574868 830 262144 4096 Ps L hl hok262144 hPsD e a2 a3
   have h8 : ∀ e, 2004 ≤ e → e < 2099156 → e % 2 = 0 → ∃ p ∈ Ps, (e - p).Prime := fun e a1 a2 a3 =>
     if hlt : e < 1837012 then h7 e a1 hlt a3 else
-    gb_seg 1837012 830 262144 4096 Ps L hl hok262144 (by norm_num) (by norm_num) (by norm_num) (by norm_num) hPsD (by decide +kernel) e (by omega) a2 a3
+    gb_seg 1837012 830 262144 4096 Ps L hl hok262144 hPsD e a2 a3
   have h9 : ∀ e, 2004 ≤ e → e < 2361300 → e % 2 = 0 → ∃ p ∈ Ps, (e - p).Prime := fun e a1 a2 a3 =>
     if hlt : e < 2099156 then h8 e a1 hlt a3 else
-    gb_seg 2099156 830 262144 4096 Ps L hl hok262144 (by norm_num) (by norm_num) (by norm_num) (by norm_num) hPsD (by decide +kernel) e (by omega) a2 a3
+    gb_seg 2099156 830 262144 4096 Ps L hl hok262144 hPsD e a2 a3
   have h10 : ∀ e, 2004 ≤ e → e < 2623444 → e % 2 = 0 → ∃ p ∈ Ps, (e - p).Prime := fun e a1 a2 a3 =>
     if hlt : e < 2361300 then h9 e a1 hlt a3 else
-    gb_seg 2361300 830 262144 4096 Ps L hl hok262144 (by norm_num) (by norm_num) (by norm_num) (by norm_num) hPsD (by decide +kernel) e (by omega) a2 a3
+    gb_seg 2361300 830 262144 4096 Ps L hl hok262144 hPsD e a2 a3
   have h11 : ∀ e, 2004 ≤ e → e < 2885588 → e % 2 = 0 → ∃ p ∈ Ps, (e - p).Prime := fun e a1 a2 a3 =>
     if hlt : e < 2623444 then h10 e a1 hlt a3 else
-    gb_seg 2623444 830 262144 4096 Ps L hl hok262144 (by norm_num) (by norm_num) (by norm_num) (by norm_num) hPsD (by decide +kernel) e (by omega) a2 a3
+    gb_seg 2623444 830 262144 4096 Ps L hl hok262144 hPsD e a2 a3
   have h12 : ∀ e, 2004 ≤ e → e < 3147732 → e % 2 = 0 → ∃ p ∈ Ps, (e - p).Prime := fun e a1 a2 a3 =>
     if hlt : e < 2885588 then h11 e a1 hlt a3 else
-    gb_seg 2885588 830 262144 4096 Ps L hl hok262144 (by norm_num) (by norm_num) (by norm_num) (by norm_num) hPsD (by decide +kernel) e (by omega) a2 a3
+    gb_seg 2885588 830 262144 4096 Ps L hl hok262144 hPsD e a2 a3
   have h13 : ∀ e, 2004 ≤ e → e < 3409876 → e % 2 = 0 → ∃ p ∈ Ps, (e - p).Prime := fun e a1 a2 a3 =>
     if hlt : e < 3147732 then h12 e a1 hlt a3 else
-    gb_seg 3147732 830 262144 4096 Ps L hl hok262144 (by norm_num) (by norm_num) (by norm_num) (by norm_num) hPsD (by decide +kernel) e (by omega) a2 a3
+    gb_seg 3147732 830 262144 4096 Ps L hl hok262144 hPsD e a2 a3
   have h14 : ∀ e, 2004 ≤ e → e < 3672020 → e % 2 = 0 → ∃ p ∈ Ps, (e - p).Prime := fun e a1 a2 a3 =>
     if hlt : e < 3409876 then h13 e a1 hlt a3 else
-    gb_seg 3409876 830 262144 4096 Ps L hl hok262144 (by norm_num) (by norm_num) (by norm_num) (by norm_num) hPsD (by decide +kernel) e (by omega) a2 a3
+    gb_seg 3409876 830 262144 4096 Ps L hl hok262144 hPsD e a2 a3
   have h15 : ∀ e, 2004 ≤ e → e < 3934164 → e % 2 = 0 → ∃ p ∈ Ps, (e - p).Prime := fun e a1 a2 a3 =>
     if hlt : e < 3672020 then h14 e a1 hlt a3 else
-    gb_seg 3672020 830 262144 4096 Ps L hl hok262144 (by norm_num) (by norm_num) (by norm_num) (by norm_num) hPsD (by decide +kernel) e (by omega) a2 a3
+    gb_seg 3672020 830 262144 4096 Ps L hl hok262144 hPsD e a2 a3
   have h16 : ∀ e, 2004 ≤ e → e < 4196308 → e % 2 = 0 → ∃ p ∈ Ps, (e - p).Prime := fun e a1 a2 a3 =>
     if hlt : e < 3934164 then h15 e a1 hlt a3 else
-    gb_seg 3934164 830 262144 4096 Ps L hl hok262144 (by norm_num) (by norm_num) (by norm_num) (by norm_num) hPsD (by decide +kernel) e (by omega) a2 a3
+    gb_seg 3934164 830 262144 4096 Ps L hl hok262144 hPsD e a2 a3
   have h17 : ∀ e, 2004 ≤ e → e < 4458452 → e % 2 = 0 → ∃ p ∈ Ps, (e - p).Prime := fun e a1 a2 a3 =>
     if hlt : e < 4196308 then h16 e a1 hlt a3 else
-    gb_seg 4196308 830 262144 4096 Ps L hl hok262144 (by norm_num) (by norm_num) (by norm_num) (by norm_num) hPsD (by decide +kernel) e (by omega) a2 a3
+    gb_seg 4196308 830 262144 4096 Ps L hl hok262144 hPsD e a2 a3
   have h18 : ∀ e, 2004 ≤ e → e < 4720596 → e % 2 = 0 → ∃ p ∈ Ps, (e - p).Prime := fun e a1 a2 a3 =>
     if hlt : e < 4458452 then h17 e a1 hlt a3 else
-    gb_seg 4458452 830 262144 4096 Ps L hl hok262144 (by norm_num) (by norm_num) (by norm_num) (by norm_num) hPsD (by decide +kernel) e (by omega) a2 a3
+    gb_seg 4458452 830 262144 4096 Ps L hl hok262144 hPsD e a2 a3
   have h19 : ∀ e, 2004 ≤ e → e < 4982740 → e % 2 = 0 → ∃ p ∈ Ps, (e - p).Prime := fun e a1 a2 a3 =>
     if hlt : e < 4720596 then h18 e a1 hlt a3 else
-    gb_seg 4720596 830 262144 4096 Ps L hl hok262144 (by norm_num) (by norm_num) (by norm_num) (by norm_num) hPsD (by decide +kernel) e (by omega) a2 a3
+    gb_seg 4720596 830 262144 4096 Ps L hl hok262144 hPsD e a2 a3
   have h20 : ∀ e, 2004 ≤ e → e < 5244884 → e % 2 = 0 → ∃ p ∈ Ps, (e - p).Prime := fun e a1 a2 a3 =>
     if hlt : e < 4982740 then h19 e a1 hlt a3 else
-    gb_seg 4982740 830 262144 4096 Ps L hl hok262144 (by norm_num) (by norm_num) (by norm_num) (by norm_num) hPsD (by decide +kernel) e (by omega) a2 a3
+    gb_seg 4982740 830 262144 4096 Ps L hl hok262144 hPsD e a2 a3
   have h21 : ∀ e, 2004 ≤ e → e < 5507028 → e % 2 = 0 → ∃ p ∈ Ps, (e - p).Prime := fun e a1 a2 a3 =>
     if hlt : e < 5244884 then h20 e a1 hlt a3 else
-    gb_seg 5244884 830 262144 4096 Ps L hl hok262144 (by norm_num) (by norm_num) (by norm_num) (by norm_num) hPsD (by decide +kernel) e (by omega) a2 a3
+    gb_seg 5244884 830 262144 4096 Ps L hl hok262144 hPsD e a2 a3
   have h22 : ∀ e, 2004 ≤ e → e < 5769172 → e % 2 = 0 → ∃ p ∈ Ps, (e - p).Prime := fun e a1 a2 a3 =>
     if hlt : e < 5507028 then h21 e a1 hlt a3 else
-    gb_seg 5507028 830 262144 4096 Ps L hl hok262144 (by norm_num) (by norm_num) (by norm_num) (by norm_num) hPsD (by decide +kernel) e (by omega) a2 a3
+    gb_seg 5507028 830 262144 4096 Ps L hl hok262144 hPsD e a2 a3
   have h23 : ∀ e, 2004 ≤ e → e < 6031316 → e % 2 = 0 → ∃ p ∈ Ps, (e - p).Prime := fun e a1 a2 a3 =>
     if hlt : e < 5769172 then h22 e a1 hlt a3 else
-    gb_seg 5769172 830 262144 4096 Ps L hl hok262144 (by norm_num) (by norm_num) (by norm_num) (by norm_num) hPsD (by decide +kernel) e (by omega) a2 a3
+    gb_seg 5769172 830 262144 4096 Ps L hl hok262144 hPsD e a2 a3
   have h24 : ∀ e, 2004 ≤ e → e < 6293460 → e % 2 = 0 → ∃ p ∈ Ps, (e - p).Prime := fun e a1 a2 a3 =>
     if hlt : e < 6031316 then h23 e a1 hlt a3 else
-    gb_seg 6031316 830 262144 4096 Ps L hl hok262144 (by norm_num) (by norm_num) (by norm_num) (by norm_num) hPsD (by decide +kernel) e (by omega) a2 a3
+    gb_seg 6031316 830 262144 4096 Ps L hl hok262144 hPsD e a2 a3
   have h25 : ∀ e, 2004 ≤ e → e < 6555604 → e % 2 = 0 → ∃ p ∈ Ps, (e - p).Prime := fun e a1 a2 a3 =>
     if hlt : e < 6293460 then h24 e a1 hlt a3 else
-    gb_seg 6293460 830 262144 4096 Ps L hl hok262144 (by norm_num) (by norm_num) (by norm_num) (by norm_num) hPsD (by decide +kernel) e (by omega) a2 a3
+    gb_seg 6293460 830 262144 4096 Ps L hl hok262144 hPsD e a2 a3
   have h26 : ∀ e, 2004 ≤ e → e < 6817748 → e % 2 = 0 → ∃ p ∈ Ps, (e - p).Prime := fun e a1 a2 a3 =>
     if hlt : e < 6555604 then h25 e a1 hlt a3 else
-    gb_seg 6555604 830 262144 4096 Ps L hl hok262144 (by norm_num) (by norm_num) (by norm_num) (by norm_num) hPsD (by decide +kernel) e (by omega) a2 a3
+    gb_seg 6555604 830 262144 4096 Ps L hl hok262144 hPsD e a2 a3
   have h27 : ∀ e, 2004 ≤ e → e < 7079892 → e % 2 = 0 → ∃ p ∈ Ps, (e - p).Prime := fun e a1 a2 a3 =>
     if hlt : e < 6817748 then h26 e a1 hlt a3 else
-    gb_seg 6817748 830 262144 4096 Ps L hl hok262144 (by norm_num) (by norm_num) (by norm_num) (by norm_num) hPsD (by decide +kernel) e (by omega) a2 a3
+    gb_seg 6817748 830 262144 4096 Ps L hl hok262144 hPsD e a2 a3
   have h28 : ∀ e, 2004 ≤ e → e < 7342036 → e % 2 = 0 → ∃ p ∈ Ps, (e - p).Prime := fun e a1 a2 a3 =>
     if hlt : e < 7079892 then h27 e a1 hlt a3 else
-    gb_seg 7079892 830 262144 4096 Ps L hl hok262144 (by norm_num) (by norm_num) (by norm_num) (by norm_num) hPsD (by decide +kernel) e (by omega) a2 a3
+    gb_seg 7079892 830 262144 4096 Ps L hl hok262144 hPsD e a2 a3
   have h29 : ∀ e, 2004 ≤ e → e < 7604180 → e % 2 = 0 → ∃ p ∈ Ps, (e - p).Prime := fun e a1 a2 a3 =>
     if hlt : e < 7342036 then h28 e a1 hlt a3 else
-    gb_seg 7342036 830 262144 4096 Ps L hl hok262144 (by norm_num) (by norm_num) (by norm_num) (by norm_num) hPsD (by decide +kernel) e (by omega) a2 a3
+    gb_seg 7342036 830 262144 4096 Ps L hl hok262144 hPsD e a2 a3
   have h30 : ∀ e, 2004 ≤ e → e < 7866324 → e % 2 = 0 → ∃ p ∈ Ps, (e - p).Prime := fun e a1 a2 a3 =>
     if hlt : e < 7604180 then h29 e a1 hlt a3 else
-    gb_seg 7604180 830 262144 4096 Ps L hl hok262144 (by norm_num) (by norm_num) (by norm_num) (by norm_num) hPsD (by decide +kernel) e (by omega) a2 a3
+    gb_seg 7604180 830 262144 4096 Ps L hl hok262144 hPsD e a2 a3
   have h31 : ∀ e, 2004 ≤ e → e < 8128468 → e % 2 = 0 → ∃ p ∈ Ps, (e - p).Prime := fun e a1 a2 a3 =>
     if hlt : e < 7866324 then h30 e a1 hlt a3 else
-    gb_seg 7866324 830 262144 4096 Ps L hl hok262144 (by norm_num) (by norm_num) (by norm_num) (by norm_num) hPsD (by decide +kernel) e (by omega) a2 a3
+    gb_seg 7866324 830 262144 4096 Ps L hl hok262144 hPsD e a2 a3
   have h32 : ∀ e, 2004 ≤ e → e < 8390612 → e % 2 = 0 → ∃ p ∈ Ps, (e - p).Prime := fun e a1 a2 a3 =>
     if hlt : e < 8128468 then h31 e a1 hlt a3 else
-    gb_seg 8128468 830 262144 4096 Ps L hl hok262144 (by norm_num) (by norm_num) (by norm_num) (by norm_num) hPsD (by decide +kernel) e (by omega) a2 a3
+    gb_seg 8128468 830 262144 4096 Ps L hl hok262144 hPsD e a2 a3
   have h33 : ∀ e, 2004 ≤ e → e < 8652756 → e % 2 = 0 → ∃ p ∈ Ps, (e - p).Prime := fun e a1 a2 a3 =>
     if hlt : e < 8390612 then h32 e a1 hlt a3 else
-    gb_seg 8390612 830 262144 4096 Ps L hl hok262144 (by norm_num) (by norm_num) (by norm_num) (by norm_num) hPsD (by decide +kernel) e (by omega) a2 a3
+    gb_seg 8390612 830 262144 4096 Ps L hl hok262144 hPsD e a2 a3
   have h34 : ∀ e, 2004 ≤ e → e < 8914900 → e % 2 = 0 → ∃ p ∈ Ps, (e - p).Prime := fun e a1 a2 a3 =>
     if hlt : e < 8652756 then h33 e a1 hlt a3 else
-    gb_seg 8652756 830 262144 4096 Ps L hl hok262144 (by norm_num) (by norm_num) (by norm_num) (by norm_num) hPsD (by decide +kernel) e (by omega) a2 a3
+    gb_seg 8652756 830 262144 4096 Ps L hl hok262144 hPsD e a2 a3
   have h35 : ∀ e, 2004 ≤ e → e < 9177044 → e % 2 = 0 → ∃ p ∈ Ps, (e - p).Prime := fun e a1 a2 a3 =>
     if hlt : e < 8914900 then h34 e a1 hlt a3 else
-    gb_seg 8914900 830 262144 4096 Ps L hl hok262144 (by norm_num) (by norm_num) (by norm_num) (by norm_num) hPsD (by decide +kernel) e (by omega) a2 a3
+    gb_seg 8914900 830 262144 4096 Ps L hl hok262144 hPsD e a2 a3
   have h36 : ∀ e, 2004 ≤ e → e < 9439188 → e % 2 = 0 → ∃ p ∈ Ps, (e - p).Prime := fun e a1 a2 a3 =>
     if hlt : e < 9177044 then h35 e a1 hlt a3 else
-    gb_seg 9177044 830 262144 4096 Ps L hl hok262144 (by norm_num) (by norm_num) (by norm_num) (by norm_num) hPsD (by decide +kernel) e (by omega) a2 a3
+    gb_seg 9177044 830 262144 4096 Ps L hl hok262144 hPsD e a2 a3
   have h37 : ∀ e, 2004 ≤ e → e < 9701332 → e % 2 = 0 → ∃ p ∈ Ps, (e - p).Prime := fun e a1 a2 a3 =>
     if hlt : e < 9439188 then h36 e a1 hlt a3 else
-    gb_seg 9439188 830 262144 4096 Ps L hl hok262144 (by norm_num) (by norm_num) (by norm_num) (by norm_num) hPsD (by decide +kernel) e (by omega) a2 a3
+    gb_seg 9439188 830 262144 4096 Ps L hl hok262144 hPsD e a2 a3
   have h38 : ∀ e, 2004 ≤ e → e < 9963476 → e % 2 = 0 → ∃ p ∈ Ps, (e - p).Prime := fun e a1 a2 a3 =>
     if hlt : e < 9701332 then h37 e a1 hlt a3 else
-    gb_seg 9701332 830 262144 4096 Ps L hl hok262144 (by norm_num) (by norm_num) (by norm_num) (by norm_num) hPsD (by decide +kernel) e (by omega) a2 a3
+    gb_seg 9701332 830 262144 4096 Ps L hl hok262144 hPsD e a2 a3
   have h39 : ∀ e, 2004 ≤ e → e < 10225620 → e % 2 = 0 → ∃ p ∈ Ps, (e - p).Prime := fun e a1 a2 a3 =>
     if hlt : e < 9963476 then h38 e a1 hlt a3 else
-    gb_seg 9963476 830 262144 4096 Ps L hl hok262144 (by norm_num) (by norm_num) (by norm_num) (by norm_num) hPsD (by decide +kernel) e (by omega) a2 a3
+    gb_seg 9963476 830 262144 4096 Ps L hl hok262144 hPsD e a2 a3
   have h40 : ∀ e, 2004 ≤ e → e < 10487764 → e % 2 = 0 → ∃ p ∈ Ps, (e - p).Prime := fun e a1 a2 a3 =>
     if hlt : e < 10225620 then h39 e a1 hlt a3 else
-    gb_seg 10225620 830 262144 4096 Ps L hl hok262144 (by norm_num) (by norm_num) (by norm_num) (by norm_num) hPsD (by decide +kernel) e (by omega) a2 a3
+    gb_seg 10225620 830 262144 4096 Ps L hl hok262144 hPsD e a2 a3
   have h41 : ∀ e, 2004 ≤ e → e < 10749908 → e % 2 = 0 → ∃ p ∈ Ps, (e - p).Prime := fun e a1 a2 a3 =>
     if hlt : e < 10487764 then h40 e a1 hlt a3 else
-    gb_seg 10487764 830 262144 4096 Ps L hl hok262144 (by norm_num) (by norm_num) (by norm_num) (by norm_num) hPsD (by decide +kernel) e (by omega) a2 a3
+    gb_seg 10487764 830 262144 4096 Ps L hl hok262144 hPsD e a2 a3
   have h42 : ∀ e, 2004 ≤ e → e < 11012052 → e % 2 = 0 → ∃ p ∈ Ps, (e - p).Prime := fun e a1 a2 a3 =>
     if hlt : e < 10749908 then h41 e a1 hlt a3 else
-    gb_seg 10749908 830 262144 4096 Ps L hl hok262144 (by norm_num) (by norm_num) (by norm_num) (by norm_num) hPsD (by decide +kernel) e (by omega) a2 a3
+    gb_seg 10749908 830 262144 4096 Ps L hl hok262144 hPsD e a2 a3
   have h43 : ∀ e, 2004 ≤ e → e < 11274196 → e % 2 = 0 → ∃ p ∈ Ps, (e - p).Prime := fun e a1 a2 a3 =>
     if hlt : e < 11012052 then h42 e a1 hlt a3 else
-    gb_seg 11012052 830 262144 4096 Ps L hl hok262144 (by norm_num) (by norm_num) (by norm_num) (by norm_num) hPsD (by decide +kernel) e (by omega) a2 a3
+    gb_seg 11012052 830 262144 4096 Ps L hl hok262144 hPsD e a2 a3
   have h44 : ∀ e, 2004 ≤ e → e < 11536340 → e % 2 = 0 → ∃ p ∈ Ps, (e - p).Prime := fun e a1 a2 a3 =>
     if hlt : e < 11274196 then h43 e a1 hlt a3 else
-    gb_seg 11274196 830 262144 4096 Ps L hl hok262144 (by norm_num) (by norm_num) (by norm_num) (by norm_num) hPsD (by decide +kernel) e (by omega) a2 a3
+    gb_seg 11274196 830 262144 4096 Ps L hl hok262144 hPsD e a2 a3
   have h45 : ∀ e, 2004 ≤ e → e < 11798484 → e % 2 = 0 → ∃ p ∈ Ps, (e - p).Prime := fun e a1 a2 a3 =>
     if hlt : e < 11536340 then h44 e a1 hlt a3 else
-    gb_seg 11536340 830 262144 4096 Ps L hl hok262144 (by norm_num) (by norm_num) (by norm_num) (by norm_num) hPsD (by decide +kernel) e (by omega) a2 a3
+    gb_seg 11536340 830 262144 4096 Ps L hl hok262144 hPsD e a2 a3
   have h46 : ∀ e, 2004 ≤ e → e < 12060628 → e % 2 = 0 → ∃ p ∈ Ps, (e - p).Prime := fun e a1 a2 a3 =>
     if hlt : e < 11798484 then h45 e a1 hlt a3 else
-    gb_seg 11798484 830 262144 4096 Ps L hl hok262144 (by norm_num) (by norm_num) (by norm_num) (by norm_num) hPsD (by decide +kernel) e (by omega) a2 a3
+    gb_seg 11798484 830 262144 4096 Ps L hl hok262144 hPsD e a2 a3
   have h47 : ∀ e, 2004 ≤ e → e < 12322772 → e % 2 = 0 → ∃ p ∈ Ps, (e - p).Prime := fun e a1 a2 a3 =>
     if hlt : e < 12060628 then h46 e a1 hlt a3 else
-    gb_seg 12060628 830 262144 4096 Ps L hl hok262144 (by norm_num) (by norm_num) (by norm_num) (by norm_num) hPsD (by decide +kernel) e (by omega) a2 a3
+    gb_seg 12060628 830 262144 4096 Ps L hl hok262144 hPsD e a2 a3
   have h48 : ∀ e, 2004 ≤ e → e < 12584916 → e % 2 = 0 → ∃ p ∈ Ps, (e - p).Prime := fun e a1 a2 a3 =>
     if hlt : e < 12322772 then h47 e a1 hlt a3 else
-    gb_seg 12322772 830 262144 4096 Ps L hl hok262144 (by norm_num) (by norm_num) (by norm_num) (by norm_num) hPsD (by decide +kernel) e (by omega) a2 a3
+    gb_seg 12322772 830 262144 4096 Ps L hl hok262144 hPsD e a2 a3
   have h49 : ∀ e, 2004 ≤ e → e < 12847060 → e % 2 = 0 → ∃ p ∈ Ps, (e - p).Prime := fun e a1 a2 a3 =>
     if hlt : e < 12584916 then h48 e a1 hlt a3 else
-    gb_seg 12584916 830 262144 4096 Ps L hl hok262144 (by norm_num) (by norm_num) (by norm_num) (by norm_num) hPsD (by decide +kernel) e (by omega) a2 a3
+    gb_seg 12584916 830 262144 4096 Ps L hl hok262144 hPsD e a2 a3
   have h50 : ∀ e, 2004 ≤ e → e < 13109204 → e % 2 = 0 → ∃ p ∈ Ps, (e - p).Prime := fun e a1 a2 a3 =>
     if hlt : e < 12847060 then h49 e a1 hlt a3 else
-    gb_seg 12847060 830 262144 4096 Ps L hl hok262144 (by norm_num) (by norm_num) (by norm_num) (by norm_num) hPsD (by decide +kernel) e (by omega) a2 a3
+    gb_seg 12847060 830 262144 4096 Ps L hl hok262144 hPsD e a2 a3
   have h51 : ∀ e, 2004 ≤ e → e < 13371348 → e % 2 = 0 → ∃ p ∈ Ps, (e - p).Prime := fun e a1 a2 a3 =>
     if hlt : e < 13109204 then h50 e a1 hlt a3 else
-    gb_seg 13109204 830 262144 4096 Ps L hl hok262144 (by norm_num) (by norm_num) (by norm_num) (by norm_num) hPsD (by decide +kernel) e (by omega) a2 a3
+    gb_seg 13109204 830 262144 4096 Ps L hl hok262144 hPsD e a2 a3
   have h52 : ∀ e, 2004 ≤ e → e < 13633492 → e % 2 = 0 → ∃ p ∈ Ps, (e - p).Prime := fun e a1 a2 a3 =>
     if hlt : e < 13371348 then h51 e a1 hlt a3 else
-    gb_seg 13371348 830 262144 4096 Ps L hl hok262144 (by norm_num) (by norm_num) (by norm_num) (by norm_num) hPsD (by decide +kernel) e (by omega) a2 a3
+    gb_seg 13371348 830 262144 4096 Ps L hl hok262144 hPsD e a2 a3
   have h53 : ∀ e, 2004 ≤ e → e < 13895636 → e % 2 = 0 → ∃ p ∈ Ps, (e - p).Prime := fun e a1 a2 a3 =>
     if hlt : e < 13633492 then h52 e a1 hlt a3 else
-    gb_seg 13633492 830 262144 4096 Ps L hl hok262144 (by norm_num) (by norm_num) (by norm_num) (by norm_num) hPsD (by decide +kernel) e (by omega) a2 a3
+    gb_seg 13633492 830 262144 4096 Ps L hl hok262144 hPsD e a2 a3
   have h54 : ∀ e, 2004 ≤ e → e < 14157780 → e % 2 = 0 → ∃ p ∈ Ps, (e - p).Prime := fun e a1 a2 a3 =>
     if hlt : e < 13895636 then h53 e a1 hlt a3 else
-    gb_seg 13895636 830 262144 4096 Ps L hl hok262144 (by norm_num) (by norm_num) (by norm_num) (by norm_num) hPsD (by decide +kernel) e (by omega) a2 a3
+    gb_seg 13895636 830 262144 4096 Ps L hl hok262144 hPsD e a2 a3
   have h55 : ∀ e, 2004 ≤ e → e < 14419924 → e % 2 = 0 → ∃ p ∈ Ps, (e - p).Prime := fun e a1 a2 a3 =>
     if hlt : e < 14157780 then h54 e a1 hlt a3 else
-    gb_seg 14157780 830 262144 4096 Ps L hl hok262144 (by norm_num) (by norm_num) (by norm_num) (by norm_num) hPsD (by decide +kernel) e (by omega) a2 a3
+    gb_seg 14157780 830 262144 4096 Ps L hl hok262144 hPsD e a2 a3
   have h56 : ∀ e, 2004 ≤ e → e < 14682068 → e % 2 = 0 → ∃ p ∈ Ps, (e - p).Prime := fun e a1 a2 a3 =>
     if hlt : e < 14419924 then h55 e a1 hlt a3 else
-    gb_seg 14419924 830 262144 4096 Ps L hl hok262144 (by norm_num) (by norm_num) (by norm_num) (by norm_num) hPsD (by decide +kernel) e (by omega) a2 a3
+    gb_seg 14419924 830 262144 4096 Ps L hl hok262144 hPsD e a2 a3
   have h57 : ∀ e, 2004 ≤ e → e < 14944212 → e % 2 = 0 → ∃ p ∈ Ps, (e - p).Prime := fun e a1 a2 a3 =>
     if hlt : e < 14682068 then h56 e a1 hlt a3 else
-    gb_seg 14682068 830 262144 4096 Ps L hl hok262144 (by norm_num) (by norm_num) (by norm_num) (by norm_num) hPsD (by decide +kernel) e (by omega) a2 a3
+    gb_seg 14682068 830 262144 4096 Ps L hl hok262144 hPsD e a2 a3
   have h58 : ∀ e, 2004 ≤ e → e < 15206356 → e % 2 = 0 → ∃ p ∈ Ps, (e - p).Prime := fun e a1 a2 a3 =>
     if hlt : e < 14944212 then h57 e a1 hlt a3 else
-    gb_seg 14944212 830 262144 4096 Ps L hl hok262144 (by norm_num) (by norm_num) (by norm_num) (by norm_num) hPsD (by decide +kernel) e (by omega) a2 a3
+    gb_seg 14944212 830 262144 4096 Ps L hl hok262144 hPsD e a2 a3
   have h59 : ∀ e, 2004 ≤ e → e < 15468500 → e % 2 = 0 → ∃ p ∈ Ps, (e - p).Prime := fun e a1 a2 a3 =>
     if hlt : e < 15206356 then h58 e a1 hlt a3 else
-    gb_seg 15206356 830 262144 4096 Ps L hl hok262144 (by norm_num) (by norm_num) (by norm_num) (by norm_num) hPsD (by decide +kernel) e (by omega) a2 a3
+    gb_seg 15206356 830 262144 4096 Ps L hl hok262144 hPsD e a2 a3
   have h60 : ∀ e, 2004 ≤ e → e < 15730644 → e % 2 = 0 → ∃ p ∈ Ps, (e - p).Prime := fun e a1 a2 a3 =>
     if hlt : e < 15468500 then h59 e a1 hlt a3 else
-    gb_seg 15468500 830 262144 4096 Ps L hl hok262144 (by norm_num) (by norm_num) (by norm_num) (by norm_num) hPsD (by decide +kernel) e (by omega) a2 a3
+    gb_seg 15468500 830 262144 4096 Ps L hl hok262144 hPsD e a2 a3
   have h61 : ∀ e, 2004 ≤ e → e < 15992788 → e % 2 = 0 → ∃ p ∈ Ps, (e - p).Prime := fun e a1 a2 a3 =>
     if hlt : e < 15730644 then h60 e a1 hlt a3 else
-    gb_seg 15730644 830 262144 4096 Ps L hl hok262144 (by norm_num) (by norm_num) (by norm_num) (by norm_num) hPsD (by decide +kernel) e (by omega) a2 a3
+    gb_seg 15730644 830 262144 4096 Ps L hl hok262144 hPsD e a2 a3
   have h62 : ∀ e, 2004 ≤ e → e < 16254932 → e % 2 = 0 → ∃ p ∈ Ps, (e - p).Prime := fun e a1 a2 a3 =>
     if hlt : e < 15992788 then h61 e a1 hlt a3 else
-    gb_seg 15992788 830 262144 4096 Ps L hl hok262144 (by norm_num) (by norm_num) (by norm_num) (by norm_num) hPsD (by decide +kernel) e (by omega) a2 a3
+    gb_seg 15992788 830 262144 4096 Ps L hl hok262144 hPsD e a2 a3
   have h63 : ∀ e, 2004 ≤ e → e < 16517076 → e % 2 = 0 → ∃ p ∈ Ps, (e - p).Prime := fun e a1 a2 a3 =>
     if hlt : e < 16254932 then h62 e a1 hlt a3 else
-    gb_seg 16254932 830 262144 4096 Ps L hl hok262144 (by norm_num) (by norm_num) (by norm_num) (by norm_num) hPsD (by decide +kernel) e (by omega) a2 a3
+    gb_seg 16254932 830 262144 4096 Ps L hl hok262144 hPsD e a2 a3
   have h64 : ∀ e, 2004 ≤ e → e < 16777218 → e % 2 = 0 → ∃ p ∈ Ps, (e - p).Prime := fun e a1 a2 a3 =>
     if hlt : e < 16517076 then h63 e a1 hlt a3 else
-    gb_seg 16517076 830 260142 4096 Ps L hl hok260142 (by norm_num) (by norm_num) (by norm_num) (by norm_num) hPsD (by decide +kernel) e (by omega) a2 a3
+    gb_seg 16517076 830 260142 4096 Ps L hl hok260142 hPsD e a2 a3
   exact h64
 
 end GBF

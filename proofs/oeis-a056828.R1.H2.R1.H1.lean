@@ -1,4 +1,6 @@
 import OMAReductions.R_oeis_a056828_R1_H2_R1
+open Nat (cast_ofNat mod_lt)
+open Finset
 
 /-!
 For primes congruent to two modulo three, represent each of the six multiples
@@ -14,9 +16,6 @@ The displayed integral quadratic triples expand these rotations on the
 two parity classes. The norm-2 division works for five multipliers.
 The norm-5 division gives the multiplier 23.
 
-The reduction's three-square theorem was formalized by @amurthy04 and
-adapted by @ivillar and @dwilfand-sys. The squarefree-to-unrestricted
-argument follows @zianyan233 in PR 203739 on the complementary residue class.
 -/
 
 open OMA.S_oeis_a056828
@@ -282,209 +281,212 @@ private abbrev Checked (p : ℕ) : Prop :=
     (1 < trialFactor p ∧ trialFactor p < p ∧ p % trialFactor p = 0) ∨ ∀ j : Fin 6,
     coord p j 0 ^ 2 + 8 * coord p j 1 ^ 2 + 27 * coord p j 2 ^ 2 = p ^ 2 * multip j
 
-private theorem block0 : ∀ i : Fin 32, Checked (0 * 32 + i.val) := by decide +kernel
+theorem ckd1 (ν1 : _) (h : ∀ i : Fin 32, Checked (ν1 * 32 + i.val) := by decide +kernel) :
+    ∀ i : Fin 32, Checked (ν1 * 32 + i.val) := h
 
-private theorem block1 : ∀ i : Fin 32, Checked (1 * 32 + i.val) := by decide +kernel
+private def block0 := ckd1 0
 
-private theorem block2 : ∀ i : Fin 32, Checked (2 * 32 + i.val) := by decide +kernel
+private def block1 := ckd1 1
 
-private theorem block3 : ∀ i : Fin 32, Checked (3 * 32 + i.val) := by decide +kernel
+private def block2 := ckd1 2
 
-private theorem block4 : ∀ i : Fin 32, Checked (4 * 32 + i.val) := by decide +kernel
+private def block3 := ckd1 3
 
-private theorem block5 : ∀ i : Fin 32, Checked (5 * 32 + i.val) := by decide +kernel
+private def block4 := ckd1 4
 
-private theorem block6 : ∀ i : Fin 32, Checked (6 * 32 + i.val) := by decide +kernel
+private def block5 := ckd1 5
 
-private theorem block7 : ∀ i : Fin 32, Checked (7 * 32 + i.val) := by decide +kernel
+private def block6 := ckd1 6
 
-private theorem block8 : ∀ i : Fin 32, Checked (8 * 32 + i.val) := by decide +kernel
+private def block7 := ckd1 7
 
-private theorem block9 : ∀ i : Fin 32, Checked (9 * 32 + i.val) := by decide +kernel
+private def block8 := ckd1 8
 
-private theorem block10 : ∀ i : Fin 32, Checked (10 * 32 + i.val) := by decide +kernel
+private def block9 := ckd1 9
 
-private theorem block11 : ∀ i : Fin 32, Checked (11 * 32 + i.val) := by decide +kernel
+private def block10 := ckd1 10
 
-private theorem block12 : ∀ i : Fin 32, Checked (12 * 32 + i.val) := by decide +kernel
+private def block11 := ckd1 11
 
-private theorem block13 : ∀ i : Fin 32, Checked (13 * 32 + i.val) := by decide +kernel
+private def block12 := ckd1 12
 
-private theorem block14 : ∀ i : Fin 32, Checked (14 * 32 + i.val) := by decide +kernel
+private def block13 := ckd1 13
 
-private theorem block15 : ∀ i : Fin 32, Checked (15 * 32 + i.val) := by decide +kernel
+private def block14 := ckd1 14
 
-private theorem block16 : ∀ i : Fin 32, Checked (16 * 32 + i.val) := by decide +kernel
+private def block15 := ckd1 15
 
-private theorem block17 : ∀ i : Fin 32, Checked (17 * 32 + i.val) := by decide +kernel
+private def block16 := ckd1 16
 
-private theorem block18 : ∀ i : Fin 32, Checked (18 * 32 + i.val) := by decide +kernel
+private def block17 := ckd1 17
 
-private theorem block19 : ∀ i : Fin 32, Checked (19 * 32 + i.val) := by decide +kernel
+private def block18 := ckd1 18
 
-private theorem block20 : ∀ i : Fin 32, Checked (20 * 32 + i.val) := by decide +kernel
+private def block19 := ckd1 19
 
-private theorem block21 : ∀ i : Fin 32, Checked (21 * 32 + i.val) := by decide +kernel
+private def block20 := ckd1 20
 
-private theorem block22 : ∀ i : Fin 32, Checked (22 * 32 + i.val) := by decide +kernel
+private def block21 := ckd1 21
 
-private theorem block23 : ∀ i : Fin 32, Checked (23 * 32 + i.val) := by decide +kernel
+private def block22 := ckd1 22
 
-private theorem block24 : ∀ i : Fin 32, Checked (24 * 32 + i.val) := by decide +kernel
+private def block23 := ckd1 23
 
-private theorem block25 : ∀ i : Fin 32, Checked (25 * 32 + i.val) := by decide +kernel
+private def block24 := ckd1 24
 
-private theorem block26 : ∀ i : Fin 32, Checked (26 * 32 + i.val) := by decide +kernel
+private def block25 := ckd1 25
 
-private theorem block27 : ∀ i : Fin 32, Checked (27 * 32 + i.val) := by decide +kernel
+private def block26 := ckd1 26
 
-private theorem block28 : ∀ i : Fin 32, Checked (28 * 32 + i.val) := by decide +kernel
+private def block27 := ckd1 27
 
-private theorem block29 : ∀ i : Fin 32, Checked (29 * 32 + i.val) := by decide +kernel
+private def block28 := ckd1 28
 
-private theorem block30 : ∀ i : Fin 32, Checked (30 * 32 + i.val) := by decide +kernel
+private def block29 := ckd1 29
 
-private theorem block31 : ∀ i : Fin 32, Checked (31 * 32 + i.val) := by decide +kernel
+private def block30 := ckd1 30
 
-private theorem block32 : ∀ i : Fin 32, Checked (32 * 32 + i.val) := by decide +kernel
+private def block31 := ckd1 31
 
-private theorem block33 : ∀ i : Fin 32, Checked (33 * 32 + i.val) := by decide +kernel
+private def block32 := ckd1 32
 
-private theorem block34 : ∀ i : Fin 32, Checked (34 * 32 + i.val) := by decide +kernel
+private def block33 := ckd1 33
 
-private theorem block35 : ∀ i : Fin 32, Checked (35 * 32 + i.val) := by decide +kernel
+private def block34 := ckd1 34
 
-private theorem block36 : ∀ i : Fin 32, Checked (36 * 32 + i.val) := by decide +kernel
+private def block35 := ckd1 35
 
-private theorem block37 : ∀ i : Fin 32, Checked (37 * 32 + i.val) := by decide +kernel
+private def block36 := ckd1 36
 
-private theorem block38 : ∀ i : Fin 32, Checked (38 * 32 + i.val) := by decide +kernel
+private def block37 := ckd1 37
 
-private theorem block39 : ∀ i : Fin 32, Checked (39 * 32 + i.val) := by decide +kernel
+private def block38 := ckd1 38
 
-private theorem block40 : ∀ i : Fin 32, Checked (40 * 32 + i.val) := by decide +kernel
+private def block39 := ckd1 39
 
-private theorem block41 : ∀ i : Fin 32, Checked (41 * 32 + i.val) := by decide +kernel
+private def block40 := ckd1 40
 
-private theorem block42 : ∀ i : Fin 32, Checked (42 * 32 + i.val) := by decide +kernel
+private def block41 := ckd1 41
 
-private theorem block43 : ∀ i : Fin 32, Checked (43 * 32 + i.val) := by decide +kernel
+private def block42 := ckd1 42
 
-private theorem block44 : ∀ i : Fin 32, Checked (44 * 32 + i.val) := by decide +kernel
+private def block43 := ckd1 43
 
-private theorem block45 : ∀ i : Fin 32, Checked (45 * 32 + i.val) := by decide +kernel
+private def block44 := ckd1 44
 
-private theorem block46 : ∀ i : Fin 32, Checked (46 * 32 + i.val) := by decide +kernel
+private def block45 := ckd1 45
 
-private theorem block47 : ∀ i : Fin 32, Checked (47 * 32 + i.val) := by decide +kernel
+private def block46 := ckd1 46
 
-private theorem block48 : ∀ i : Fin 32, Checked (48 * 32 + i.val) := by decide +kernel
+private def block47 := ckd1 47
 
-private theorem block49 : ∀ i : Fin 32, Checked (49 * 32 + i.val) := by decide +kernel
+private def block48 := ckd1 48
 
-private theorem block50 : ∀ i : Fin 32, Checked (50 * 32 + i.val) := by decide +kernel
+private def block49 := ckd1 49
 
-private theorem block51 : ∀ i : Fin 32, Checked (51 * 32 + i.val) := by decide +kernel
+private def block50 := ckd1 50
 
-private theorem block52 : ∀ i : Fin 32, Checked (52 * 32 + i.val) := by decide +kernel
+private def block51 := ckd1 51
 
-private theorem block53 : ∀ i : Fin 32, Checked (53 * 32 + i.val) := by decide +kernel
+private def block52 := ckd1 52
 
-private theorem block54 : ∀ i : Fin 32, Checked (54 * 32 + i.val) := by decide +kernel
+private def block53 := ckd1 53
 
-private theorem block55 : ∀ i : Fin 32, Checked (55 * 32 + i.val) := by decide +kernel
+private def block54 := ckd1 54
 
-private theorem block56 : ∀ i : Fin 32, Checked (56 * 32 + i.val) := by decide +kernel
+private def block55 := ckd1 55
 
-private theorem block57 : ∀ i : Fin 32, Checked (57 * 32 + i.val) := by decide +kernel
+private def block56 := ckd1 56
 
-private theorem block58 : ∀ i : Fin 32, Checked (58 * 32 + i.val) := by decide +kernel
+private def block57 := ckd1 57
 
-private theorem block59 : ∀ i : Fin 32, Checked (59 * 32 + i.val) := by decide +kernel
+private def block58 := ckd1 58
 
-private theorem block60 : ∀ i : Fin 32, Checked (60 * 32 + i.val) := by decide +kernel
+private def block59 := ckd1 59
 
-private theorem block61 : ∀ i : Fin 32, Checked (61 * 32 + i.val) := by decide +kernel
+private def block60 := ckd1 60
 
-private theorem block62 : ∀ i : Fin 32, Checked (62 * 32 + i.val) := by decide +kernel
+private def block61 := ckd1 61
 
-private theorem block63 : ∀ i : Fin 32, Checked (63 * 32 + i.val) := by decide +kernel
+private def block62 := ckd1 62
 
-private theorem block64 : ∀ i : Fin 32, Checked (64 * 32 + i.val) := by decide +kernel
+private def block63 := ckd1 63
 
-private theorem block65 : ∀ i : Fin 32, Checked (65 * 32 + i.val) := by decide +kernel
+private def block64 := ckd1 64
 
-private theorem block66 : ∀ i : Fin 32, Checked (66 * 32 + i.val) := by decide +kernel
+private def block65 := ckd1 65
 
-private theorem block67 : ∀ i : Fin 32, Checked (67 * 32 + i.val) := by decide +kernel
+private def block66 := ckd1 66
 
-private theorem block68 : ∀ i : Fin 32, Checked (68 * 32 + i.val) := by decide +kernel
+private def block67 := ckd1 67
 
-private theorem block69 : ∀ i : Fin 32, Checked (69 * 32 + i.val) := by decide +kernel
+private def block68 := ckd1 68
 
-private theorem block70 : ∀ i : Fin 32, Checked (70 * 32 + i.val) := by decide +kernel
+private def block69 := ckd1 69
 
-private theorem block71 : ∀ i : Fin 32, Checked (71 * 32 + i.val) := by decide +kernel
+private def block70 := ckd1 70
 
-private theorem block72 : ∀ i : Fin 32, Checked (72 * 32 + i.val) := by decide +kernel
+private def block71 := ckd1 71
 
-private theorem block73 : ∀ i : Fin 32, Checked (73 * 32 + i.val) := by decide +kernel
+private def block72 := ckd1 72
 
-private theorem block74 : ∀ i : Fin 32, Checked (74 * 32 + i.val) := by decide +kernel
+private def block73 := ckd1 73
 
-private theorem block75 : ∀ i : Fin 32, Checked (75 * 32 + i.val) := by decide +kernel
+private def block74 := ckd1 74
 
-private theorem block76 : ∀ i : Fin 32, Checked (76 * 32 + i.val) := by decide +kernel
+private def block75 := ckd1 75
 
-private theorem block77 : ∀ i : Fin 32, Checked (77 * 32 + i.val) := by decide +kernel
+private def block76 := ckd1 76
 
-private theorem block78 : ∀ i : Fin 32, Checked (78 * 32 + i.val) := by decide +kernel
+private def block77 := ckd1 77
 
-private theorem block79 : ∀ i : Fin 32, Checked (79 * 32 + i.val) := by decide +kernel
+private def block78 := ckd1 78
 
-private theorem block80 : ∀ i : Fin 32, Checked (80 * 32 + i.val) := by decide +kernel
+private def block79 := ckd1 79
 
-private theorem block81 : ∀ i : Fin 32, Checked (81 * 32 + i.val) := by decide +kernel
+private def block80 := ckd1 80
 
-private theorem block82 : ∀ i : Fin 32, Checked (82 * 32 + i.val) := by decide +kernel
+private def block81 := ckd1 81
 
-private theorem block83 : ∀ i : Fin 32, Checked (83 * 32 + i.val) := by decide +kernel
+private def block82 := ckd1 82
 
-private theorem block84 : ∀ i : Fin 32, Checked (84 * 32 + i.val) := by decide +kernel
+private def block83 := ckd1 83
 
-private theorem block85 : ∀ i : Fin 32, Checked (85 * 32 + i.val) := by decide +kernel
+private def block84 := ckd1 84
 
-private theorem block86 : ∀ i : Fin 32, Checked (86 * 32 + i.val) := by decide +kernel
+private def block85 := ckd1 85
 
-private theorem block87 : ∀ i : Fin 32, Checked (87 * 32 + i.val) := by decide +kernel
+private def block86 := ckd1 86
 
-private theorem block88 : ∀ i : Fin 32, Checked (88 * 32 + i.val) := by decide +kernel
+private def block87 := ckd1 87
 
-private theorem block89 : ∀ i : Fin 32, Checked (89 * 32 + i.val) := by decide +kernel
+private def block88 := ckd1 88
 
-private theorem block90 : ∀ i : Fin 32, Checked (90 * 32 + i.val) := by decide +kernel
+private def block89 := ckd1 89
 
-private theorem block91 : ∀ i : Fin 32, Checked (91 * 32 + i.val) := by decide +kernel
+private def block90 := ckd1 90
 
-private theorem block92 : ∀ i : Fin 32, Checked (92 * 32 + i.val) := by decide +kernel
+private def block91 := ckd1 91
 
-private theorem block93 : ∀ i : Fin 32, Checked (93 * 32 + i.val) := by decide +kernel
+private def block92 := ckd1 92
 
-private theorem block94 : ∀ i : Fin 32, Checked (94 * 32 + i.val) := by decide +kernel
+private def block93 := ckd1 93
 
-private theorem block95 : ∀ i : Fin 32, Checked (95 * 32 + i.val) := by decide +kernel
+private def block94 := ckd1 94
 
-private theorem block96 : ∀ i : Fin 32, Checked (96 * 32 + i.val) := by decide +kernel
+private def block95 := ckd1 95
 
-private theorem block97 : ∀ i : Fin 32, Checked (97 * 32 + i.val) := by decide +kernel
+private def block96 := ckd1 96
 
-private theorem block98 : ∀ i : Fin 32, Checked (98 * 32 + i.val) := by decide +kernel
+private def block97 := ckd1 97
 
-private theorem block99 : ∀ i : Fin 32, Checked (99 * 32 + i.val) := by decide +kernel
+private def block98 := ckd1 98
 
-private theorem block100 : ∀ i : Fin 32, Checked (100 * 32 + i.val) := by decide +kernel
+private def block99 := ckd1 99
 
-private theorem block101 : ∀ i : Fin 32, Checked (101 * 32 + i.val) := by decide +kernel
+private def block100 := ckd1 100
+
+private def block101 := ckd1 101
 
 private theorem all_blocks (b : ℕ) (h : b ≤ 101) : ∀ i : Fin 32, Checked (b * 32 + i.val) := by
   interval_cases b
@@ -593,7 +595,7 @@ private theorem all_blocks (b : ℕ) (h : b ≤ 101) : ∀ i : Fin 32, Checked (
 
 private theorem all_checked (p : ℕ) (hu : p < 3240) : Checked p := by
   have hb : p / 32 ≤ 101 := by omega
-  let r : Fin 32 := ⟨p % 32, Nat.mod_lt _ (by decide)⟩
+  let r : Fin 32 := ⟨p % 32, mod_lt _ (by decide)⟩
   have he : p / 32 * 32 + r.val = p := by dsimp [r]; omega
   rw [← he]
   exact all_blocks (p / 32) hb r
@@ -602,13 +604,13 @@ theorem small_prime_representations (p m : ℕ) (hp : p.Prime) (hl : 31 < p)
     (hr : p % 3 = 2) (hu : p < 3240) (hm : m ∈ ({7, 15, 23, 87, 111, 119} : Finset ℕ)) :
     ∃ x y z : ℤ, x^2 + 8*y^2 + 27*z^2 = (p : ℤ)^2 * m := by
   obtain ⟨hlf, hup, hd⟩ | table := all_checked p hu hu hl hr
-  · have hdiv := (Nat.dvd_prime hp).mp (Nat.dvd_of_mod_eq_zero hd)
+  · have hdiv := (Nat.dvd_prime hp).1 (Nat.dvd_of_mod_eq_zero hd)
     omega
   have witness (j : Fin 6) : ∃ x y z : ℤ,
       x^2 + 8*y^2 + 27*z^2 = (p : ℤ)^2 * multip j := by
     refine ⟨coord p j 0, coord p j 1, coord p j 2, ?_⟩
     exact_mod_cast table j
-  simp only [Finset.mem_insert, Finset.mem_singleton] at hm
+  simp only [mem_insert, mem_singleton] at hm
   rcases hm with rfl | rfl | rfl | rfl | rfl | rfl
   · exact witness 0
   · exact witness 1
@@ -634,7 +636,7 @@ private lemma three {n : ℕ} (hn : Good (n % 8)) : ∃ x y z : ℕ, x^2+y^2+z^2
     simp
   have cert : ∀ a b : Fin 8, Good ((a.val^2*b.val)%8) → Good b.val := by decide
   obtain ⟨x,y,z,h⟩ := MollinWalshThreeSquares.three_squares_squarefree m hm
-    (cert ⟨_,Nat.mod_lt s (by decide)⟩ ⟨_,Nat.mod_lt m (by decide)⟩ (hmod ▸ hn))
+    (cert ⟨_,mod_lt s (by decide)⟩ ⟨_,mod_lt m (by decide)⟩ (hmod ▸ hn))
   exact ⟨s*x,s*y,s*z, by rw [← he, ← h]; ring⟩
 
 -- The first four terms of the square-root expansion of 1 + d, modulo 81.
@@ -650,7 +652,7 @@ private lemma square_mod81 (a b : ℕ) (ha : a % 3 = 1) (hb : b < 2) :
       let t := root81 r.val e.val
       t < 81 ∧ t % 2 = e.val ∧ t ^ 2 % 81 = r.val := by decide
   exact ⟨root81 (a % 81) b,
-    cert ⟨a % 81, Nat.mod_lt _ (by decide)⟩ (by dsimp; omega) ⟨b,hb⟩⟩
+    cert ⟨a % 81, mod_lt _ (by decide)⟩ (by dsimp; omega) ⟨b,hb⟩⟩
 
 private lemma sq_mod_eight (t : ℕ) :
     (t % 2 = 1 → t ^ 2 % 8 = 1) ∧ (t % 2 = 0 → t ^ 2 % 8 = 0 ∨ t ^ 2 % 8 = 4) := by
@@ -658,7 +660,7 @@ private lemma sq_mod_eight (t : ℕ) :
       (r.val % 2 = 1 → r.val ^ 2 % 8 = 1) ∧
       (r.val % 2 = 0 → r.val ^ 2 % 8 = 0 ∨ r.val ^ 2 % 8 = 4) := by decide
   rw [Nat.pow_mod t 2 8]
-  have := cert ⟨_, Nat.mod_lt t (by decide : 0 < 8)⟩
+  have := cert ⟨_, mod_lt t (by decide : 0 < 8)⟩
   have he : t % 8 % 2 = t % 2 := by omega
   simpa only [he] using this
 
@@ -666,7 +668,7 @@ private lemma split_norm {n t : ℕ} (hn : 6400 ≤ n) (ht : t < 81)
     (hmod : t ^ 2 % 81 = n % 81) : ∃ u : ℕ, t ^ 2 + 81 * u = n := by
   have hsq : t ^ 2 ≤ 6400 := by
     exact (Nat.pow_le_pow_left (show t ≤ 80 by omega) 2).trans (by decide)
-  obtain ⟨u, hu⟩ := (Nat.modEq_iff_dvd' (hsq.trans hn)).mp hmod
+  obtain ⟨u, hu⟩ := (Nat.modEq_iff_dvd' (hsq.trans hn)).1 hmod
   refine ⟨u, ?_⟩
   omega
 
@@ -678,11 +680,11 @@ private lemma norm2 {p : ℕ} (hp : 3240 ≤ p) (hodd : p % 2 = 1) (h3 : p % 3 =
   have hgood : Good (u % 8) := by unfold Good; omega
   obtain ⟨x,y,z,hxyz⟩ := three hgood
   refine ⟨t,x,y,z,?_, ?_⟩
-  · have hs : (t : ℤ)^2 + 81 * (u : ℤ) = 2 * p := by exact_mod_cast hu
-    have hxyz' : (x : ℤ)^2 + (y : ℤ)^2 + (z : ℤ)^2 = u := by exact_mod_cast hxyz
+  · have hs : (t : ℤ)^2 + 81 * (u : ℤ) = 2 * p := mod_cast hu
+    have hxyz' : (x : ℤ)^2 + (y : ℤ)^2 + (z : ℤ)^2 = u := mod_cast hxyz
     rw [← hxyz'] at hs
     linear_combination hs
-  · exact_mod_cast Nat.odd_iff.mpr ht
+  · exact_mod_cast Nat.odd_iff.2 ht
 
 private lemma norm5 {p : ℕ} (hp : 3240 ≤ p) (hodd : p % 2 = 1) (h3 : p % 3 = 2) :
     ∃ t x y z : ℤ, t^2+(9*x)^2+(9*y)^2+(9*z)^2=5*(p : ℤ) := by
@@ -699,8 +701,8 @@ private lemma norm5 {p : ℕ} (hp : 3240 ≤ p) (hodd : p % 2 = 1) (h3 : p % 3 =
       omega
   obtain ⟨x,y,z,hxyz⟩ := three hgood
   refine ⟨t,x,y,z,?_⟩
-  have hs : (t : ℤ)^2 + 81 * (u : ℤ) = 5 * p := by exact_mod_cast hu
-  have hxyz' : (x : ℤ)^2 + (y : ℤ)^2 + (z : ℤ)^2 = u := by exact_mod_cast hxyz
+  have hs : (t : ℤ)^2 + 81 * (u : ℤ) = 5 * p := mod_cast hu
+  have hxyz' : (x : ℤ)^2 + (y : ℤ)^2 + (z : ℤ)^2 = u := mod_cast hxyz
   rw [← hxyz'] at hs
   linear_combination hs
 
@@ -742,7 +744,7 @@ private lemma buildF2 {p : ℕ} (hp : Odd p) (t x y z : ℤ)
     (hn : t^2+(9*x)^2+(9*y)^2+(9*z)^2=2*(p:ℤ)) (ht : Odd t) : F2 p := by
   obtain ⟨i,hi⟩ := hp
   obtain ⟨k,hk⟩ := ht
-  have hi' : (p:ℤ)=2*(i:ℤ)+1 := by exact_mod_cast hi
+  have hi' : (p:ℤ)=2*(i:ℤ)+1 := mod_cast hi
   have hs : t^2+81*x^2+81*y^2+81*z^2=2*(p:ℤ) := by nlinarith only [hn]
   have parity (j : ℤ) : j^2 ≡ j%2 [ZMOD 4] := by
     change j^2%4 = (j%2)%4
@@ -773,7 +775,7 @@ private lemma fiveOrient (t x y z : ℤ) (hn : (5:ℤ) ∣ t^2+(9*x)^2+(9*y)^2+(
   have cert : ∀ t x y z : ZMod 5, t^2+(9*x)^2+(9*y)^2+(9*z)^2=0 →
       ∃ i : Fin 12, let v := spin i.val x y z
         t+18*v.1=0 ∧ 2*v.2.1+v.2.2=0 := by decide +kernel
-  have hn' := (ZMod.intCast_zmod_eq_zero_iff_dvd _ 5).mpr hn
+  have hn' := (ZMod.intCast_zmod_eq_zero_iff_dvd _ 5).2 hn
   push_cast at hn'
   obtain ⟨i,h⟩ := cert _ _ _ _ hn'
   let v := spin i.val x y z
@@ -785,7 +787,7 @@ private lemma fiveOrient (t x y z : ℤ) (hn : (5:ℤ) ∣ t^2+(9*x)^2+(9*y)^2+(
   dsimp only at h
   rw [hc] at h
   refine ⟨v.1,v.2.1,v.2.2,hv,?_,?_⟩
-  all_goals apply (ZMod.intCast_zmod_eq_zero_iff_dvd _ 5).mp; push_cast
+  all_goals apply (ZMod.intCast_zmod_eq_zero_iff_dvd _ 5).1; push_cast
   · exact h.1
   · exact h.2
 
@@ -945,28 +947,28 @@ private lemma formsOfTwo {p m : ℕ} (hm : m ∈ ({7,15,87,111,119} : Finset ℕ
   obtain ⟨W,rfl⟩ : ∃ W : ℤ, w=v+2*W := ⟨(w-v)/2,by omega⟩
   unfold RotForm
   rw [← hn]
-  simp only [Finset.mem_insert, Finset.mem_singleton] at hm
+  simp only [mem_insert, mem_singleton] at hm
   rcases (show (∃ B : ℤ, b=v+2*B+0) ∨ ∃ B : ℤ, b=v+2*B+1 by
     by_cases h : (b-v)%2=0
     · exact Or.inl ⟨(b-v)/2,by omega⟩
     · exact Or.inr ⟨(b-v)/2,by omega⟩) with ⟨B,rfl⟩ | ⟨B,rfl⟩
   · rcases hm with rfl | rfl | rfl | rfl | rfl
-    · simpa only [one_mul, Nat.cast_ofNat] using form7_0 B U v W
-    · simpa only [one_mul, Nat.cast_ofNat] using form15_0 B U v W
-    · simpa only [one_mul, Nat.cast_ofNat] using form87_0 B U v W
-    · simpa only [one_mul, Nat.cast_ofNat] using form111_0 B U v W
-    · simpa only [one_mul, Nat.cast_ofNat] using form119_0 B U v W
+    · simpa only [one_mul, cast_ofNat] using form7_0 B U v W
+    · simpa only [one_mul, cast_ofNat] using form15_0 B U v W
+    · simpa only [one_mul, cast_ofNat] using form87_0 B U v W
+    · simpa only [one_mul, cast_ofNat] using form111_0 B U v W
+    · simpa only [one_mul, cast_ofNat] using form119_0 B U v W
   · rcases hm with rfl | rfl | rfl | rfl | rfl
-    · simpa only [one_mul, Nat.cast_ofNat] using form7_1 B U v W
-    · simpa only [one_mul, Nat.cast_ofNat] using form15_1 B U v W
-    · simpa only [one_mul, Nat.cast_ofNat] using form87_1 B U v W
-    · simpa only [one_mul, Nat.cast_ofNat] using form111_1 B U v W
-    · simpa only [one_mul, Nat.cast_ofNat] using form119_1 B U v W
+    · simpa only [one_mul, cast_ofNat] using form7_1 B U v W
+    · simpa only [one_mul, cast_ofNat] using form15_1 B U v W
+    · simpa only [one_mul, cast_ofNat] using form87_1 B U v W
+    · simpa only [one_mul, cast_ofNat] using form111_1 B U v W
+    · simpa only [one_mul, cast_ofNat] using form119_1 B U v W
 
 private lemma formOfFive {p : ℕ} (hp : Odd p) (hf : F5 p) : RotForm p 23 := by
   obtain ⟨b,u,v,w,hn⟩ := hf
   obtain ⟨i,hi⟩ := hp
-  have hp' : (p:ℤ)=2*(i:ℤ)+1 := by exact_mod_cast hi
+  have hp' : (p:ℤ)=2*(i:ℤ)+1 := mod_cast hi
   have h1 := sqRes (2*b+9*u)
   have h2 := sqRes b
   have h3 := sqRes (9*v)
@@ -990,7 +992,7 @@ private lemma powerTerm (a b : ℕ) : a^2*b^3=0 ∨ IsPowerful (a^2*b^3) := by
   · simp [hb]
   refine Or.inr ⟨by positivity,?_⟩
   intro q hq h
-  rcases hq.dvd_mul.mp h with h | h
+  rcases hq.dvd_mul.1 h with h | h
   · exact dvd_mul_of_dvd_left (pow_dvd_pow_of_dvd (hq.dvd_of_dvd_pow h) 2) _
   · exact dvd_mul_of_dvd_right ((pow_dvd_pow_of_dvd (hq.dvd_of_dvd_pow h) 2).trans
       (pow_dvd_pow b (by decide : 2 ≤ 3))) _
@@ -1001,7 +1003,7 @@ private lemma ofRotForm {p m : ℕ} (h : RotForm p m) :
   obtain ⟨x,y,z,he⟩ := h
   refine ⟨x.natAbs^2*1^3,y.natAbs^2*2^3,z.natAbs^2*3^3,
     powerTerm _ _,powerTerm _ _,powerTerm _ _,?_⟩
-  apply Int.ofNat_inj.mp
+  apply Int.ofNat_inj.1
   push_cast
   simp only [sq_abs]
   linear_combination he
@@ -1015,13 +1017,13 @@ theorem OMA.solution : OMA.R_oeis_a056828_R1_H2_R1.H1 := by
   by_cases hs : p < 3240
   · exact PowerfulSmall.small_prime_representations p m hp hlarge hres hs hm
   have hpodd := hp.odd_of_ne_two (by omega)
-  have hp2 := Nat.odd_iff.mp hpodd
+  have hp2 := Nat.odd_iff.1 hpodd
   by_cases hm23 : m=23
   · subst m
     obtain ⟨t,x,y,z,hn⟩ := PowerfulInert.norm5 (by omega) hp2 hres
     exact PowerfulInert.formOfFive hpodd (PowerfulInert.buildF5 t x y z hn)
   · obtain ⟨t,x,y,z,hn,ht⟩ := PowerfulInert.norm2 (by omega) hp2 hres
     have hm' : m ∈ ({7,15,87,111,119} : Finset ℕ) := by
-      simp only [Finset.mem_insert, Finset.mem_singleton] at hm ⊢
+      simp only [mem_insert, mem_singleton] at hm ⊢
       tauto
     exact PowerfulInert.formsOfTwo hm' (PowerfulInert.buildF2 hpodd t x y z hn ht)
