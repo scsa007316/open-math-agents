@@ -1,4 +1,5 @@
 import OMAStatements.S_oeis_a221685
+open Nat (lt_succ_of_le)
 
 namespace OMA.S_oeis_a221685
 
@@ -82,17 +83,17 @@ theorem ψ_inj : Function.Injective ψ := by
 theorem set_eq (n : ℕ) :
     {x : Fin 6 → ℕ | x 0 = 0 ∧ (∀ i, x i ≤ n) ∧ good x} = ψ '' (T n : Set _) := by
   ext x
-  simp only [Set.mem_setOf_eq, Set.mem_image, Finset.mem_coe, T, Finset.mem_filter,
-    Finset.mem_product, Finset.mem_range]
+  simp only [Set.mem_setOf_eq, Set.mem_image, mem_coe, T, mem_filter,
+    mem_product, mem_range]
   constructor
   · rintro ⟨h0, hb, hg⟩
     rw [good_iff, h0] at hg
     refine ⟨((x 2, x 3), x 1, (x 4, x 5)), ⟨⟨⟨?_, ?_⟩, ?_, ⟨?_, ?_⟩⟩, hg⟩, ?_⟩
-    · exact Nat.lt_succ_of_le (hb 2)
-    · exact Nat.lt_succ_of_le (hb 3)
-    · exact Nat.lt_succ_of_le (hb 1)
-    · exact Nat.lt_succ_of_le (hb 4)
-    · exact Nat.lt_succ_of_le (hb 5)
+    · exact lt_succ_of_le (hb 2)
+    · exact lt_succ_of_le (hb 3)
+    · exact lt_succ_of_le (hb 1)
+    · exact lt_succ_of_le (hb 4)
+    · exact lt_succ_of_le (hb 5)
     · funext i
       fin_cases i
       · exact h0.symm
@@ -354,35 +355,22 @@ theorem a_big (m : ℕ) : (a (m + 6) : ℤ) = 18 * ((m + 6 : ℕ) : ℤ) ^ 2 + 5
   push_cast
   ring
 
-theorem small1 : (a 1 : ℤ) = 32 := by
-  rw [a_sum]
-  simp only [sum_range_succ, sum_range_zero]
-  simp (disch := omega) only [P_val, Q_val, D_val, f_val, F_val, gz_val, G_val, E_val, TD_val, TE_val, if_pos, if_neg]
-  norm_num
+theorem ckm1 (ν0 : _) (ν1 : _) (h : (a ν0 : ℤ) = ν1 := by
+    rw [a_sum]
+    simp only [sum_range_succ, sum_range_zero]
+    simp (disch := omega) only [P_val, Q_val, D_val, f_val, F_val, gz_val, G_val, E_val, TD_val, TE_val, if_pos, if_neg]
+    norm_num) :
+    (a ν0 : ℤ) = ν1 := h
 
-theorem small2 : (a 2 : ℤ) = 113 := by
-  rw [a_sum]
-  simp only [sum_range_succ, sum_range_zero]
-  simp (disch := omega) only [P_val, Q_val, D_val, f_val, F_val, gz_val, G_val, E_val, TD_val, TE_val, if_pos, if_neg]
-  norm_num
+def small1 := ckm1 1 32
 
-theorem small3 : (a 3 : ℤ) = 241 := by
-  rw [a_sum]
-  simp only [sum_range_succ, sum_range_zero]
-  simp (disch := omega) only [P_val, Q_val, D_val, f_val, F_val, gz_val, G_val, E_val, TD_val, TE_val, if_pos, if_neg]
-  norm_num
+def small2 := ckm1 2 113
 
-theorem small4 : (a 4 : ℤ) = 418 := by
-  rw [a_sum]
-  simp only [sum_range_succ, sum_range_zero]
-  simp (disch := omega) only [P_val, Q_val, D_val, f_val, F_val, gz_val, G_val, E_val, TD_val, TE_val, if_pos, if_neg]
-  norm_num
+def small3 := ckm1 3 241
 
-theorem small5 : (a 5 : ℤ) = 636 := by
-  rw [a_sum]
-  simp only [sum_range_succ, sum_range_zero]
-  simp (disch := omega) only [P_val, Q_val, D_val, f_val, F_val, gz_val, G_val, E_val, TD_val, TE_val, if_pos, if_neg]
-  norm_num
+def small4 := ckm1 4 418
+
+def small5 := ckm1 5 636
 
 /-- The closed form for n >= 5 (Hardin's empirical polynomial). -/
 theorem a_poly (n : ℕ) (hn : 5 ≤ n) : (a n : ℤ) = 18 * (n : ℤ) ^ 2 + 57 * (n : ℤ) - 99 := by
@@ -423,11 +411,11 @@ theorem gf : PowerSeries.mk (fun n => if n = 0 then (0 : ℤ) else a n) * (1 - X
   ext n
   have hc : ∀ k, coeff k A = if k = 0 then (0 : ℤ) else a k := fun k => by rw [hA, coeff_mk]
   simp only [map_add, map_sub, coeff_C_mul, coeff_mul_C, coeff_X_pow, coeff_mul_X_pow', hc]
-  have v1 : a 1 = 32 := by exact_mod_cast small1
-  have v2 : a 2 = 113 := by exact_mod_cast small2
-  have v3 : a 3 = 241 := by exact_mod_cast small3
-  have v4 : a 4 = 418 := by exact_mod_cast small4
-  have v5 : a 5 = 636 := by exact_mod_cast small5
+  have v1 : a 1 = 32 := mod_cast small1
+  have v2 : a 2 = 113 := mod_cast small2
+  have v3 : a 3 = 241 := mod_cast small3
+  have v4 : a 4 = 418 := mod_cast small4
+  have v5 : a 5 = 636 := mod_cast small5
   have v6 : a 6 = 891 := val 6 _
   have v7 : a 7 = 1182 := val 7 _
   rcases Nat.lt_or_ge n 8 with hn | hn

@@ -1,6 +1,6 @@
 import OMAStatements.S_oeis_a221545
+open Nat (lt_succ_of_le)
 -- oeis-a221545: shorter proof (unused auxiliary lemmas removed)
--- Credit: @yongukpark
 
 namespace OMA.S_oeis_a221545
 
@@ -101,18 +101,18 @@ theorem ψ_inj : Function.Injective ψ := by
 theorem set_eq (n : ℕ) :
     {x : Fin 7 → ℕ | x 0 = 0 ∧ (∀ i, x i ≤ n) ∧ good x} = ψ '' (T n : Set _) := by
   ext x
-  simp only [Set.mem_setOf_eq, Set.mem_image, Finset.mem_coe, T, Finset.mem_filter,
-    Finset.mem_product, Finset.mem_range]
+  simp only [Set.mem_setOf_eq, Set.mem_image, mem_coe, T, mem_filter,
+    mem_product, mem_range]
   constructor
   · rintro ⟨h0, hb, hg⟩
     rw [good_iff, h0] at hg
     refine ⟨((x 2, x 3, x 4), x 1, (x 5, x 6)), ⟨⟨⟨?_, ?_, ?_⟩, ?_, ⟨?_, ?_⟩⟩, hg⟩, ?_⟩
-    · exact Nat.lt_succ_of_le (hb 2)
-    · exact Nat.lt_succ_of_le (hb 3)
-    · exact Nat.lt_succ_of_le (hb 4)
-    · exact Nat.lt_succ_of_le (hb 1)
-    · exact Nat.lt_succ_of_le (hb 5)
-    · exact Nat.lt_succ_of_le (hb 6)
+    · exact lt_succ_of_le (hb 2)
+    · exact lt_succ_of_le (hb 3)
+    · exact lt_succ_of_le (hb 4)
+    · exact lt_succ_of_le (hb 1)
+    · exact lt_succ_of_le (hb 5)
+    · exact lt_succ_of_le (hb 6)
     · funext i
       fin_cases i
       · exact h0.symm
@@ -355,41 +355,24 @@ theorem a_big (m : ℕ) : (a (m + 7) : ℤ) = ((m + 7 : ℕ) : ℤ) ^ 6 + 3 * ((
   push_cast
   ring
 
-theorem small1 : (a 1 : ℤ) = 8 := by
-  rw [a_sum]
-  simp only [sum_range_succ, sum_range_zero]
-  simp (disch := omega) only [PL_val, QL_val, P_val, Q_val, D_val, f_val, F_val, gz_val, G_val, E_val, if_pos, if_neg]
-  norm_num
+theorem ckm1 (ν0 : _) (ν1 : _) (h : (a ν0 : ℤ) = ν1 := by
+    rw [a_sum]
+    simp only [sum_range_succ, sum_range_zero]
+    simp (disch := omega) only [PL_val, QL_val, P_val, Q_val, D_val, f_val, F_val, gz_val, G_val, E_val, if_pos, if_neg]
+    norm_num) :
+    (a ν0 : ℤ) = ν1 := h
 
-theorem small2 : (a 2 : ℤ) = 134 := by
-  rw [a_sum]
-  simp only [sum_range_succ, sum_range_zero]
-  simp (disch := omega) only [PL_val, QL_val, P_val, Q_val, D_val, f_val, F_val, gz_val, G_val, E_val, if_pos, if_neg]
-  norm_num
+def small1 := ckm1 1 8
 
-theorem small3 : (a 3 : ℤ) = 1276 := by
-  rw [a_sum]
-  simp only [sum_range_succ, sum_range_zero]
-  simp (disch := omega) only [PL_val, QL_val, P_val, Q_val, D_val, f_val, F_val, gz_val, G_val, E_val, if_pos, if_neg]
-  norm_num
+def small2 := ckm1 2 134
 
-theorem small4 : (a 4 : ℤ) = 6311 := by
-  rw [a_sum]
-  simp only [sum_range_succ, sum_range_zero]
-  simp (disch := omega) only [PL_val, QL_val, P_val, Q_val, D_val, f_val, F_val, gz_val, G_val, E_val, if_pos, if_neg]
-  norm_num
+def small3 := ckm1 3 1276
 
-theorem small5 : (a 5 : ℤ) = 22466 := by
-  rw [a_sum]
-  simp only [sum_range_succ, sum_range_zero]
-  simp (disch := omega) only [PL_val, QL_val, P_val, Q_val, D_val, f_val, F_val, gz_val, G_val, E_val, if_pos, if_neg]
-  norm_num
+def small4 := ckm1 4 6311
 
-theorem small6 : (a 6 : ℤ) = 64047 := by
-  rw [a_sum]
-  simp only [sum_range_succ, sum_range_zero]
-  simp (disch := omega) only [PL_val, QL_val, P_val, Q_val, D_val, f_val, F_val, gz_val, G_val, E_val, if_pos, if_neg]
-  norm_num
+def small5 := ckm1 5 22466
+
+def small6 := ckm1 6 64047
 
 /-- The closed form for n >= 4 (Hardin's empirical polynomial). -/
 theorem a_poly (n : ℕ) (hn : 4 ≤ n) : (a n : ℤ) = (n : ℤ) ^ 6 + 3 * (n : ℤ) ^ 5 - 8 * (n : ℤ) ^ 4 + 25 * (n : ℤ) ^ 3 - 30 * (n : ℤ) ^ 2 + 20 * (n : ℤ) - 9 := by
@@ -437,12 +420,12 @@ theorem gf : PowerSeries.mk (fun n => if n = 0 then (0 : ℤ) else a n) * (1 - X
   ext n
   have hc : ∀ k, coeff k A = if k = 0 then (0 : ℤ) else a k := fun k => by rw [hA, coeff_mk]
   simp only [map_add, map_sub, coeff_C_mul, coeff_mul_C, coeff_X_pow, coeff_mul_X_pow', hc]
-  have v1 : a 1 = 8 := by exact_mod_cast small1
-  have v2 : a 2 = 134 := by exact_mod_cast small2
-  have v3 : a 3 = 1276 := by exact_mod_cast small3
-  have v4 : a 4 = 6311 := by exact_mod_cast small4
-  have v5 : a 5 = 22466 := by exact_mod_cast small5
-  have v6 : a 6 = 64047 := by exact_mod_cast small6
+  have v1 : a 1 = 8 := mod_cast small1
+  have v2 : a 2 = 134 := mod_cast small2
+  have v3 : a 3 = 1276 := mod_cast small3
+  have v4 : a 4 = 6311 := mod_cast small4
+  have v5 : a 5 = 22466 := mod_cast small5
+  have v6 : a 6 = 64047 := mod_cast small6
   have v7 : a 7 = 156098 := val 7 _ (by norm_num) (by norm_num)
   have v8 : a 8 = 338711 := val 8 _ (by norm_num) (by norm_num)
   have v9 : a 9 = 672066 := val 9 _ (by norm_num) (by norm_num)

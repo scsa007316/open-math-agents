@@ -1,4 +1,5 @@
 import OMAReductions.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H1_R1_H1_R1_H2_R1_H3_R3_H1_R1_H2_R3_H3_R1
+open Nat (ModEq div_add_mod mod_lt)
 
 /-! # Exact Fermat divisors in one residue class below 2^70
 
@@ -10,7 +11,6 @@ numbers are coprime. Every divisor below the cutoff is prime in the
 specified residue class, since a composite would have a prime divisor
 below 2^35. Previous work in upstream PR 72638 checked the multiplier
 strip through 2048. Here the cutoff is on the integer itself. -/
--- Credit: @Aranduil
 namespace HighFermat
 
 def squareSteps (m : ℕ) : ℕ → ℕ → ℕ
@@ -84,8 +84,8 @@ private lemma steps_spec {q n r : ℕ} (h : r ≡ 2^(2^n) [MOD q]) (l : ℕ) :
 
 private lemma phase {k s : ℕ} (h : (k*s+1)%3=2) : k%3=s%3 := by
   rw [Nat.add_mod, Nat.mul_mod] at h
-  have hk := Nat.mod_lt k (by decide : 0<3)
-  have hs := Nat.mod_lt s (by decide : 0<3)
+  have hk := mod_lt k (by decide : 0<3)
+  have hs := mod_lt s (by decide : 0<3)
   interval_cases a : k%3 <;> interval_cases b : s%3 <;> simp_all
 
 theorem classified {q t : ℕ} (hp : q.Prime) (hq : q%3=2) (hcap : q<2^70)
@@ -103,7 +103,7 @@ theorem classified {q t : ℕ} (hp : q.Prime) (hq : q%3=2) (hcap : q<2^70)
   have hkq : q = candidate s (k/3) := by
     have hc : k % 3 = s % 3 := phase (hk ▸ hq)
     unfold candidate
-    rw [←hc, Nat.div_add_mod]
+    rw [←hc, div_add_mod]
     exact hk
   let b := k/3/32
   let g := b/32
@@ -111,20 +111,20 @@ theorem classified {q t : ℕ} (hp : q.Prime) (hq : q%3=2) (hcap : q<2^70)
   have hg : g < (numBlocks t+31)/32 := by dsimp [g]; omega
   have hloc : b%32 < min 32 (numBlocks t-32*g) := by dsimp [g]; omega
   have hok := check_at _ _ _ (checks g hg) hloc
-  have he : 32*g+b%32 = b := Nat.div_add_mod b 32
+  have he : 32*g+b%32 = b := div_add_mod b 32
   rw [he] at hok
   let m := modulus s (32*b) 32
   by_contra! hne
   have hsel : includeQ q = true := by
     simpa only [includeQ, decide_eq_true hcap, Bool.and_eq_true, bne_iff_ne, true_and] using hne
-  have hei : 32*b+(k/3)%32=k/3 := Nat.div_add_mod (k/3) 32
+  have hei : 32*b+(k/3)%32=k/3 := div_add_mod (k/3) 32
   have hm : q ∣ m := by
     have hs : includeQ (candidate s (32*b+(k/3)%32)) = true := by rwa [hei,←hkq]
-    simpa only [hei,←hkq] using modulus_dvd s (32*b) 32 ((k/3)%32) (Nat.mod_lt _ (by decide)) hs
-  have h0 : 2 ≡ 2^(2^0) [MOD m] := by simp [Nat.ModEq]
+    simpa only [hei,←hkq] using modulus_dvd s (32*b) 32 ((k/3)%32) (mod_lt _ (by decide)) hs
+  have h0 : 2 ≡ 2^(2^0) [MOD m] := by simp [ModEq]
   have hr := Nat.ModEq.of_dvd hm (steps_spec h0 t)
   simp only [Nat.zero_add] at hr
-  have hf := Nat.modEq_zero_iff_dvd.mp ((hr.add_right 1).trans (Nat.modEq_zero_iff_dvd.mpr hd))
+  have hf := Nat.modEq_zero_iff_dvd.1 ((hr.add_right 1).trans (Nat.modEq_zero_iff_dvd.2 hd))
   have hc : Nat.gcd m (squareSteps m t 2+1) = 1 := by
     simpa only [good, beq_iff_eq] using hok
   exact hp.not_dvd_one (hc ▸ Nat.dvd_gcd hm hf)
@@ -135,50 +135,42 @@ private lemma tile_at {t : ℕ} (ht : ∀ h < tiles t, tileOk t h = true) :
   change g < numGroups t at hg
   have hh : g/8 < tiles t := by unfold tiles; omega
   have hi : g%8 < min 8 (numGroups t-8*(g/8)) := by omega
-  have he : 8*(g/8)+g%8 = g := Nat.div_add_mod g 8
+  have he : 8*(g/8)+g%8 = g := div_add_mod g 8
   simpa only [he] using check_at _ _ _ (ht _ hh) hi
 set_option maxHeartbeats 10000000 in
+section
 set_option maxRecDepth 8192 in
+section
 private theorem level48 (h : ℕ) (hh : h < tiles 48) : tileOk 48 h = true := by
   change h < 43 at hh
   interval_cases h <;> as_aux_lemma => decide +kernel
 
-set_option maxHeartbeats 10000000 in
-set_option maxRecDepth 8192 in
 private theorem level49 (h : ℕ) (hh : h < tiles 49) : tileOk 49 h = true := by
   change h < 22 at hh
   interval_cases h <;> as_aux_lemma => decide +kernel
 
-set_option maxHeartbeats 10000000 in
-set_option maxRecDepth 8192 in
 private theorem level50 (h : ℕ) (hh : h < tiles 50) : tileOk 50 h = true := by
   change h < 11 at hh
   interval_cases h <;> as_aux_lemma => decide +kernel
 
-set_option maxHeartbeats 10000000 in
-set_option maxRecDepth 8192 in
 private theorem level51 (h : ℕ) (hh : h < tiles 51) : tileOk 51 h = true := by
   change h < 6 at hh
   interval_cases h <;> as_aux_lemma => decide +kernel
 
-set_option maxHeartbeats 10000000 in
-set_option maxRecDepth 8192 in
 private theorem level52 (h : ℕ) (hh : h < tiles 52) : tileOk 52 h = true := by
   change h < 3 at hh
   interval_cases h <;> as_aux_lemma => decide +kernel
 
-set_option maxHeartbeats 10000000 in
-set_option maxRecDepth 8192 in
 private theorem level53 (h : ℕ) (hh : h < tiles 53) : tileOk 53 h = true := by
   change h < 2 at hh
   interval_cases h <;> as_aux_lemma => decide +kernel
-set_option maxHeartbeats 10000000 in
-set_option maxRecDepth 8192 in
 private theorem final_levels {t h : ℕ} (ht : 54≤t) (ht' : t≤68) (hh : h<tiles t) :
     tileOk t h = true := by
   have hz : h=0 := by interval_cases t <;> change h<1 at hh <;> omega
   subst h
   interval_cases t <;> as_aux_lemma => decide +kernel
+end
+end
 
 theorem high_classification {q t : ℕ} (hp : q.Prime) (hq : q%3=2) (hcap : q<2^70)
     (ht : 48≤t) (ht' : t≤68) (hd : q ∣ 2^(2^t)+1) :
@@ -189,16 +181,11 @@ theorem high_classification {q t : ℕ} (hp : q.Prime) (hq : q%3=2) (hcap : q<2^
   · exact fun _ hh => final_levels high ht' hh
   have low : t≤53 := by omega
   interval_cases t
-  · exact level48
-  · exact level49
-  · exact level50
-  · exact level51
-  · exact level52
-  · exact level53
+  exacts [level48, level49, level50, level51, level52, level53]
 
 private lemma prime_in_range {q t : ℕ} (h3 : q%3=2) (hcap : q<2^70) (hi : 48≤t)
     (hd : q ∣ 2^(2^t)+1) : q.Prime := by
-  refine Nat.prime_def_le_sqrt.mpr ⟨by omega,?_⟩
+  refine Nat.prime_def_le_sqrt.2 ⟨by omega,?_⟩
   intro m hm ms hmdiv
   obtain ⟨p,hp,hpm⟩ := Nat.exists_prime_and_dvd (show m≠1 by omega)
   obtain ⟨k,hk⟩ := Nat.fermat_primeFactors_one_lt t p (by omega) hp (hpm.trans (hmdiv.trans hd))
@@ -211,18 +198,18 @@ private lemma prime_in_range {q t : ℕ} (h3 : q%3=2) (hcap : q<2^70) (hi : 48�
   have large := Nat.mul_le_mul_right (2^(t+2)) hkpos
   rw [Nat.one_mul] at large
   have pp := Nat.pow_le_pow_right (by decide : 0<(2:ℕ)) (show 35≤t+2 by omega)
-  have sup : q.sqrt < 2^35 := Nat.sqrt_lt.mpr (by simpa only [←pow_add] using hcap)
+  have sup : q.sqrt < 2^35 := Nat.sqrt_lt.2 (by simpa only [←pow_add] using hcap)
   have small := Nat.le_of_dvd (show 0 < m by omega) hpm
   omega
 
 private lemma certified_factor {q t : ℕ} (ck : (squareSteps q t 2+1)%q=0) :
     q ∣ 2^(2^t)+1 := by
-  have h0 : 2 ≡ 2^(2^0) [MOD q] := by simp [Nat.ModEq]
+  have h0 : 2 ≡ 2^(2^0) [MOD q] := by simp [ModEq]
   have hr := steps_spec h0 t
   simp only [Nat.zero_add] at hr
-  apply Nat.modEq_zero_iff_dvd.mp
+  apply Nat.modEq_zero_iff_dvd.1
   apply (hr.symm.add_right 1).trans
-  simpa only [Nat.ModEq, Nat.zero_mod] using ck
+  simpa only [ModEq, Nat.zero_mod] using ck
 
 private theorem factor55 : 4179340454199820289 ∣ 2^(2^55)+1 :=
   certified_factor (by decide +kernel : (squareSteps 4179340454199820289 55 2+1)%4179340454199820289=0)

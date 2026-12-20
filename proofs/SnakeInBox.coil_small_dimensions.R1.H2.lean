@@ -1,11 +1,12 @@
 import OMAReductions.R_SnakeInBox_coil_small_dimensions_R1
 import Mathlib
+open Bool (eq_false_iff)
+open Equiv (swap)
 
 /-! Decode induced paths by introducing new axes in order of first use. A coordinate
 permutation fixing the previously used axes leaves the whole path q15 unchanged.
 The omitted cycle vertex has q5 1 and cannot touch an internal vertex of the
-remaining path. This adapts @marcusbuffett’s dimension-six path search and
-@dk8827’s induced-path tail and endpoint arguments. -/
+’s induced-path tail and endpoint arguments. -/
 namespace SixCoil
 open SimpleGraph Finset symmDiff SnakeInBox
 
@@ -13,9 +14,9 @@ variable {V : Type} {G : SimpleGraph V}
 
 private theorem q0 {a b x : V} (p : G.Walk a b)
     (hx : x ∉ p.support) : p.toSubgraph.neighborSet x = ∅ := by
-  apply Set.eq_empty_iff_forall_notMem.mpr
+  apply Set.eq_empty_iff_forall_notMem.2
   intro y hy
-  exact hx (p.mem_verts_toSubgraph.mp (p.toSubgraph.edge_vert hy))
+  exact hx (p.mem_verts_toSubgraph.1 (p.toSubgraph.edge_vert hy))
 
 private theorem q1 {a b : V} (p : G.Walk a b) (hp : p.IsPath) :
     p.toSubgraph.neighborSet a = if p.Nil then ∅ else {p.snd} := by
@@ -28,20 +29,20 @@ private theorem q1 {a b : V} (p : G.Walk a b) (hp : p.IsPath) :
 private theorem q2 {a b c : V} (h : G.Adj a b) (p : G.Walk b c)
     (hp : (Walk.cons h p).IsPath) (hi : (Walk.cons h p).toSubgraph.IsInduced) :
     p.toSubgraph.IsInduced := by
-  have ha := ((Walk.cons_isPath_iff h p).mp hp).2
+  have ha := ((Walk.cons_isPath_iff h p).1 hp).2
   intro x hx y hy hxy
   have hfull : (Walk.cons h p).toSubgraph.Adj x y :=
-    hi ((Walk.cons h p).mem_verts_toSubgraph.mpr (by simp [p.mem_verts_toSubgraph.mp hx]))
-      ((Walk.cons h p).mem_verts_toSubgraph.mpr (by simp [p.mem_verts_toSubgraph.mp hy])) hxy
+    hi ((Walk.cons h p).mem_verts_toSubgraph.2 (by simp [p.mem_verts_toSubgraph.1 hx]))
+      ((Walk.cons h p).mem_verts_toSubgraph.2 (by simp [p.mem_verts_toSubgraph.1 hy])) hxy
   rw [Walk.toSubgraph, Subgraph.sup_adj] at hfull
   refine hfull.resolve_left ?_
-  have hxa : x ≠ a := fun e => ha (e ▸ p.mem_verts_toSubgraph.mp hx)
-  have hya : y ≠ a := fun e => ha (e ▸ p.mem_verts_toSubgraph.mp hy)
+  have hxa : x ≠ a := fun e => ha (e ▸ p.mem_verts_toSubgraph.1 hx)
+  have hya : y ≠ a := fun e => ha (e ▸ p.mem_verts_toSubgraph.1 hy)
   simp [subgraphOfAdj_adj, Sym2.eq, hxa.symm, hya.symm]
 
 private theorem q3 {n : ℕ} (a b : Finset (Fin n)) :
     (SnakeInBox.Hypercube n).Adj a b ↔ (a ∆ b).card = 1 := by
-  rw [SnakeInBox.Hypercube, SimpleGraph.fromRel_adj, symmDiff_comm b a, or_self]
+  rw [SnakeInBox.Hypercube, fromRel_adj, symmDiff_comm b a, or_self]
   refine ⟨And.right, fun h => ⟨?_, h⟩⟩
   rintro rfl
   simp at h
@@ -55,7 +56,7 @@ private theorem q7 : ∀ (v : q4) (i : Fin 6),
     q5 (v ∆ {i}) = q5 v ^^^ (2^i.val) := by decide +kernel
 
 private theorem q8 : Function.Injective q5 := by
-  have decode : ∀ x : q4, Finset.univ.filter (fun i : Fin 6 => (q5 x).testBit i.val) = x := by
+  have decode : ∀ x : q4, univ.filter (fun i : Fin 6 => (q5 x).testBit i.val) = x := by
     decide +kernel
   intro x y h
   rw [← decode x, ← decode y, h]
@@ -75,7 +76,7 @@ private theorem q10 (x y : q4) : (q6 (q5 x)).testBit (q5 y) = true ↔
       simp
   · rintro (rfl | h)
     · exact Or.inl rfl
-    · obtain ⟨i,hi⟩ := Finset.card_eq_one.mp h
+    · obtain ⟨i,hi⟩ := card_eq_one.1 h
       refine Or.inr ⟨i,?_⟩
       rw [← q7,← hi,symmDiff_symmDiff_cancel_left]
 
@@ -87,23 +88,23 @@ private structure Frame where
 
 private theorem q12 (e : Equiv.Perm (Fin 6)) (x y : q4) :
     (x ∆ y).map e.toEmbedding = x.map e.toEmbedding ∆ y.map e.toEmbedding := by
-  simp only [Finset.symmDiff_def, Finset.map_union, Finset.map_sdiff]
+  simp only [Finset.symmDiff_def, map_union, Finset.map_sdiff]
 
 private def q13 (e : Equiv.Perm (Fin 6)) (f : Frame) : Frame where
   f := f.f.trans ⟨Finset.map e.toEmbedding, Finset.map_injective _⟩
   dist x y := by
     change ((f.f x).map _ ∆ (f.f y).map _).card = _
-    rw [← q12, Finset.card_map, f.dist]
+    rw [← q12, card_map, f.dist]
 
 private theorem q14 (f : Frame) {u : ℕ} {a b : q4} (h : (Hypercube 6).Adj a b) :
     ∃ (g : Frame) (i : Fin 6), i.val ≤ u ∧
     (∀ z, q11 u (f.f z) → g.f z = f.f z) ∧ g.f b = g.f a ∆ {i} := by
-  obtain ⟨j,hj⟩ := card_eq_one.mp ((f.dist a b).trans ((q3 _ _).mp h))
+  obtain ⟨j,hj⟩ := card_eq_one.1 ((f.dist a b).trans ((q3 _ _).1 h))
   have hb : f.f b = f.f a ∆ {j} := by rw [← hj, symmDiff_symmDiff_cancel_left]
   by_cases hjlt : j.val ≤ u
   · exact ⟨f,j,hjlt,fun _ _ => rfl,hb⟩
   let i : Fin 6 := ⟨u, by omega⟩
-  let e := Equiv.swap j i
+  let e := swap j i
   refine ⟨q13 e f,i,le_rfl,?_,?_⟩
   · intro z hz
     change (f.f z).map e.toEmbedding = f.f z
@@ -115,13 +116,13 @@ private theorem q14 (f : Frame) {u : ℕ} {a b : q4} (h : (Hypercube 6).Adj a b)
         (by intro eq; subst t; change u < u at this; omega)
     constructor
     · intro ht
-      obtain ⟨t,ht,he⟩ := Finset.mem_map.mp ht
+      obtain ⟨t,ht,he⟩ := mem_map.1 ht
       change e t = c at he
       rwa [← he, fixed t ht]
     · intro ht
-      exact Finset.mem_map.mpr ⟨c,ht,fixed c ht⟩
+      exact mem_map.2 ⟨c,ht,fixed c ht⟩
   · change (f.f b).map e.toEmbedding = (f.f a).map e.toEmbedding ∆ {i}
-    rw [hb,q12,Finset.map_singleton]
+    rw [hb,q12,map_singleton]
     simp [e]
 
 private def q15 (f : Frame) : List q4 → ℕ
@@ -142,12 +143,12 @@ private theorem q17 (f : Frame) {hs : List q4} {x : q4}
   | nil => simp [q15]
   | cons z hs ih =>
     rw [q15,Nat.testBit_or,ih (fun y hy => hc y (by simp [hy])),Bool.false_or]
-    apply Bool.eq_false_iff.mpr
+    apply eq_false_iff.2
     intro ht
-    rcases (q10 _ _).mp ht with he | ha
+    rcases (q10 _ _).1 ht with he | ha
     · exact (hc z (by simp)).1 (f.f.injective he)
     · rw [f.dist] at ha
-      exact (hc z (by simp)).2 ((q3 _ _).mpr ha)
+      exact (hc z (by simp)).2 ((q3 _ _).2 ha)
 
 -- Number of introduced coordinate axes, current vertex, and closed neighborhoods of past vertices.
 private abbrev q18 := ℕ × ℕ × ℕ
@@ -162,23 +163,23 @@ private def q21 : ℕ → ℕ → ℕ
   | k+1,b => q20 b + q21 k (b >>> 8)
 
 private theorem q22 (b : ℕ) :
-    q20 b = ∑ i ∈ Finset.range 8, if b.testBit i then 0 else 1 := by
-  have tab : ∀ v : Fin 256, q20 v.val = ∑ i ∈ Finset.range 8,
+    q20 b = ∑ i ∈ range 8, if b.testBit i then 0 else 1 := by
+  have tab : ∀ v : Fin 256, q20 v.val = ∑ i ∈ range 8,
       if v.val.testBit i then 0 else 1 := by decide +kernel
   let v : Fin 256 := ⟨b%256,Nat.mod_lt _ (by decide)⟩
   calc
     q20 b = q20 v.val := by simp [q20,v]
-    _ = _ := (tab v).trans (Finset.sum_congr rfl (by
+    _ = _ := (tab v).trans (sum_congr rfl (by
       intro i hi
       change (if (b % 2^8).testBit i then _ else _) = _
-      rw [Nat.testBit_mod_two_pow b 8 i]; simp [Finset.mem_range.mp hi]))
+      rw [Nat.testBit_mod_two_pow b 8 i]; simp [mem_range.1 hi]))
 
 private theorem q23 (k b : ℕ) : q21 k b =
-    ∑ i ∈ Finset.range (8*k), if b.testBit i then 0 else 1 := by
+    ∑ i ∈ range (8*k), if b.testBit i then 0 else 1 := by
   induction k generalizing b with
   | zero => simp [q21]
   | succ k ih =>
-    rw [Nat.mul_succ, Nat.add_comm (8*k), Finset.sum_range_add, q21, q22, ih]
+    rw [Nat.mul_succ, Nat.add_comm (8*k), sum_range_add, q21, q22, ih]
     simp only [Nat.testBit_shiftRight]
 
 private theorem q24 {a b : q4} (p : (Hypercube 6).Walk a b) (hp : p.IsPath)
@@ -188,19 +189,19 @@ private theorem q24 {a b : q4} (p : (Hypercube 6).Walk a b) (hp : p.IsPath)
   have limit : ∀ x : q4, q5 x < 64 := by decide +kernel
   let E := p.support.toFinset.erase a
   have hcard : E.card = p.length := by
-    simp [E,Finset.card_erase_of_mem, List.toFinset_card_of_nodup hp.support_nodup]
-  let A := (Finset.range 64).filter (fun i => (q15 f hs).testBit i = false)
+    simp [E,card_erase_of_mem, List.toFinset_card_of_nodup hp.support_nodup]
+  let A := (range 64).filter (fun i => (q15 f hs).testBit i = false)
   have sub : E.image (fun v => q5 (f.f v)) ⊆ A := by
     intro y hy
-    obtain ⟨v,hv,rfl⟩ := Finset.mem_image.mp hy
-    obtain ⟨hne,hm⟩ := Finset.mem_erase.mp hv
-    exact Finset.mem_filter.mpr ⟨Finset.mem_range.mpr (limit _), q17 f (hc v (List.mem_toFinset.mp hm) hne)⟩
-  have hh := Finset.card_le_card sub
-  rw [Finset.card_image_of_injective _ (fun _ _ he => f.f.injective (q8 he)),hcard] at hh
+    obtain ⟨v,hv,rfl⟩ := mem_image.1 hy
+    obtain ⟨hne,hm⟩ := mem_erase.1 hv
+    exact mem_filter.2 ⟨mem_range.2 (limit _), q17 f (hc v (List.mem_toFinset.1 hm) hne)⟩
+  have hh := card_le_card sub
+  rw [card_image_of_injective _ (fun _ _ he => f.f.injective (q8 he)),hcard] at hh
   convert hh using 1
   rw [q23]
-  simp only [A, Finset.card_filter]
-  apply Finset.sum_congr rfl
+  simp only [A, card_filter]
+  apply sum_congr rfl
   intro i _
   cases (q15 f hs).testBit i <;> decide
 
@@ -224,14 +225,14 @@ private theorem q28 {k : ℕ} {a b : q4} (p : (Hypercube 6).Walk a b)
     cases p with
     | nil => simp at hk
     | @cons a b c h p =>
-      obtain ⟨hpath, ha⟩ := (Walk.cons_isPath_iff h p).mp hp
+      obtain ⟨hpath, ha⟩ := (Walk.cons_isPath_iff h p).1 hp
       obtain ⟨g,i,hidx,hfix,hflip⟩ := q14 f (u := u) h
       have he (z) (hz : z ∈ a::hs) := hfix z (hu z hz)
       have hstart := he a (by simp)
       have hgo : g.f o = {0} := (hfix o (by
         rw [ho]
         intro j hj
-        have := Finset.mem_singleton.mp hj
+        have := mem_singleton.1 hj
         subst j
         exact hu0)).trans ho
       have hhist := q16 g f hs (fun z hz => he z (by simp [hz]))
@@ -240,56 +241,56 @@ private theorem q28 {k : ℕ} {a b : q4} (p : (Hypercube 6).Walk a b)
       have htail : ∀ x ∈ p.support, x ≠ b → ∀ z ∈ a::hs, z ≠ x ∧ ¬(Hypercube 6).Adj z x := by
         intro x hx hxb z hz
         have hxa : x ≠ a := fun e => ha (e ▸ hx)
-        rcases List.mem_cons.mp hz with hz | hz
+        rcases List.mem_cons.1 hz with hz | hz
         · subst z
           refine ⟨hxa.symm,?_⟩
           intro hax
           have hf := hi (Walk.start_mem_verts_toSubgraph (Walk.cons h p))
-            ((Walk.cons h p).mem_verts_toSubgraph.mpr (by simp [hx])) hax
+            ((Walk.cons h p).mem_verts_toSubgraph.2 (by simp [hx])) hax
           change x ∈ (Walk.cons h p).toSubgraph.neighborSet a at hf
           rw [q1 _ hp] at hf
           exact hxb (by simpa using hf)
         · exact hc x (by simp [hx]) hxa z hz
-      apply Bool.and_eq_true_iff.mpr
+      apply Bool.and_eq_true_iff.2
       refine ⟨decide_eq_true ?_, ?_⟩
       · have bound := q24 p hpath g (a::hs) htail
         simp only [q15,hhist,hstart] at bound
         exact (show k ≤ p.length by simpa using hk).trans bound
       let st : q18 := (max u (i.val+1), q5 (g.f b), q15 g (a::hs))
       have hnext : st ∈ q19 (u,q5 (f.f a),q15 f hs) := by
-        apply List.mem_filterMap.mpr
-        refine ⟨i.val, List.mem_range.mpr (lt_min i.isLt (by omega)),?_⟩
+        apply List.mem_filterMap.2
+        refine ⟨i.val, List.mem_range.2 (lt_min i.isLt (by omega)),?_⟩
         simp only [st,←hcode,←hhist,safe,Bool.false_eq_true,if_false,q15,hstart]
-      apply List.any_eq_true.mpr
+      apply List.any_eq_true.2
       refine ⟨st,?_,?_⟩
       · by_cases hk0 : k = 0
         · simpa [q26,hk0] using hnext
         · rw [q26,if_neg hk0]
-          apply List.mem_filter.mpr
+          apply List.mem_filter.2
           refine ⟨hnext,?_⟩
           have hnn : ¬ p.Nil := by
             intro hnil
-            have := Walk.length_eq_zero_iff.mpr hnil
+            have := Walk.length_eq_zero_iff.2 hnil
             simp only [Walk.length_cons] at hk
             omega
-          obtain ⟨hne,hnadj⟩ := outer b (by simp) h.ne.symm (hpath.nil_iff_eq.not.mp hnn)
+          obtain ⟨hne,hnadj⟩ := outer b (by simp) h.ne.symm (hpath.nil_iff_eq.not.1 hnn)
           have hf : q5 (g.f o) = 1 := by simp [hgo,q5]
           change (!(q6 1).testBit (q5 (g.f b))) = true
           rw [Bool.not_eq_true',← hf]
-          apply Bool.eq_false_iff.mpr
+          apply eq_false_iff.2
           intro hit
-          rcases (q10 _ _).mp hit with he | adj
+          rcases (q10 _ _).1 hit with he | adj
           · exact hne (g.f.injective he)
-          · exact hnadj ((q3 _ _).mpr ((g.dist o b) ▸ adj))
+          · exact hnadj ((q3 _ _).2 ((g.dist o b) ▸ adj))
       apply ih p hpath (q2 h p hp hi) (by simpa using hk)
       · intro z hz t ht
-        rcases List.mem_cons.mp hz with hz | hz
+        rcases List.mem_cons.1 hz with hz | hz
         · subst z
           rw [hflip] at ht
-          rcases Finset.mem_union.mp (Finset.symmDiff_subset_union ht) with ht | ht
+          rcases mem_union.1 (symmDiff_subset_union ht) with ht | ht
           · rw [hstart] at ht
             exact (hu a (by simp) t ht).trans_le (le_max_left ..)
-          · have := Finset.mem_singleton.mp ht
+          · have := mem_singleton.1 ht
             subst t
             exact (Nat.lt_succ_self _).trans_le (le_max_right ..)
         · rw [he z hz] at ht
@@ -309,11 +310,11 @@ private theorem q30 (h d : ℕ) (hd0 : 0 < d) (s : q18) (hp : q27 (d+h) s = true
   induction h generalizing s with
   | zero => exact ⟨s,by simp [q29],hp⟩
   | succ h ih =>
-    obtain ⟨v,hv,hh⟩ := List.any_eq_true.mp (Bool.and_eq_true_iff.mp hp).2
+    obtain ⟨v,hv,hh⟩ := List.any_eq_true.1 (Bool.and_eq_true_iff.1 hp).2
     obtain ⟨t,ht,hd⟩ := ih v hh
     change v ∈ q26 (d+h) s at hv
     rw [q26,if_neg (show d+h ≠ 0 by omega)] at hv
-    exact ⟨t,List.mem_flatMap.mpr ⟨v,hv,ht⟩,hd⟩
+    exact ⟨t,List.mem_flatMap.2 ⟨v,hv,ht⟩,hd⟩
 
 -- Partition the seven-edge frontier into groups of four. The coverage equality
 -- and all depth-19 searches are computed by the kernel.
@@ -321,55 +322,58 @@ private def q31 : q18 := (1,0,0)
 private def q32 (i : ℕ) := (((q29 7 q31).drop (4*i)).take 4)
 private def q33 (i : ℕ) := (q32 i).all fun t => !(q27 19 t)
 
-private theorem q34 : q33 0 = true := by decide +kernel
-private theorem q35 : q33 1 = true := by decide +kernel
-private theorem q36 : q33 2 = true := by decide +kernel
-private theorem q37 : q33 3 = true := by decide +kernel
-private theorem q38 : q33 4 = true := by decide +kernel
-private theorem q39 : q33 5 = true := by decide +kernel
-private theorem q40 : q33 6 = true := by decide +kernel
-private theorem q41 : q33 7 = true := by decide +kernel
-private theorem q42 : q33 8 = true := by decide +kernel
-private theorem q43 : q33 9 = true := by decide +kernel
-private theorem q44 : q33 10 = true := by decide +kernel
-private theorem q45 : q33 11 = true := by decide +kernel
-private theorem q46 : q33 12 = true := by decide +kernel
-private theorem q47 : q33 13 = true := by decide +kernel
-private theorem q48 : q33 14 = true := by decide +kernel
-private theorem q49 : q33 15 = true := by decide +kernel
-private theorem q50 : q33 16 = true := by decide +kernel
-private theorem q51 : q33 17 = true := by decide +kernel
-private theorem q52 : q33 18 = true := by decide +kernel
-private theorem q53 : q33 19 = true := by decide +kernel
-private theorem q54 : q33 20 = true := by decide +kernel
-private theorem q55 : q33 21 = true := by decide +kernel
-private theorem q56 : q33 22 = true := by decide +kernel
-private theorem q57 : q33 23 = true := by decide +kernel
-private theorem q58 : q33 24 = true := by decide +kernel
-private theorem q59 : q33 25 = true := by decide +kernel
-private theorem q60 : q33 26 = true := by decide +kernel
-private theorem q61 : q33 27 = true := by decide +kernel
-private theorem q62 : q33 28 = true := by decide +kernel
+theorem ckd1 (ν0 : _) (h : q33 ν0 = true := by decide +kernel) :
+    q33 ν0 = true := h
+
+private def q34 := ckd1 0
+private def q35 := ckd1 1
+private def q36 := ckd1 2
+private def q37 := ckd1 3
+private def q38 := ckd1 4
+private def q39 := ckd1 5
+private def q40 := ckd1 6
+private def q41 := ckd1 7
+private def q42 := ckd1 8
+private def q43 := ckd1 9
+private def q44 := ckd1 10
+private def q45 := ckd1 11
+private def q46 := ckd1 12
+private def q47 := ckd1 13
+private def q48 := ckd1 14
+private def q49 := ckd1 15
+private def q50 := ckd1 16
+private def q51 := ckd1 17
+private def q52 := ckd1 18
+private def q53 := ckd1 19
+private def q54 := ckd1 20
+private def q55 := ckd1 21
+private def q56 := ckd1 22
+private def q57 := ckd1 23
+private def q58 := ckd1 24
+private def q59 := ckd1 25
+private def q60 := ckd1 26
+private def q61 := ckd1 27
+private def q62 := ckd1 28
 private theorem q63 : q27 26 (1,0,0) = false := by
   have cover : q29 7 q31 = (List.range 29).flatMap q32 := by decide +kernel
   have all : (List.range 29).all q33 = true := by
     have hr : List.range 29 = [0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28] := by decide
     rw [hr]
     simp only [List.all_cons,List.all_nil,q34,q35,q36,q37,q38,q39,q40,q41,q42,q43,q44,q45,q46,q47,q48,q49,q50,q51,q52,q53,q54,q55,q56,q57,q58,q59,q60,q61,q62,Bool.true_and]
-  apply Bool.eq_false_iff.mpr
+  apply eq_false_iff.2
   intro hh
   obtain ⟨t,ht,hd⟩ := q30 7 19 (by decide) q31 hh
   rw [cover] at ht
-  obtain ⟨i,hi,hit⟩ := List.mem_flatMap.mp ht
-  have ok := List.all_eq_true.mp all i hi
-  simpa [hd] using List.all_eq_true.mp ok t hit
+  obtain ⟨i,hi,hit⟩ := List.mem_flatMap.1 ht
+  have ok := List.all_eq_true.1 all i hi
+  simpa [hd] using List.all_eq_true.1 ok t hit
 
 private lemma q64 {a : q4} (p : (Hypercube 6).Walk a a) : Even p.length := by
   have different : ∀ x y : q4, (x ∆ y).card = 1 →
       decide (Even x.card) ≠ decide (Even y.card) := by decide +kernel
   let c : (Hypercube 6).Coloring Bool :=
-    Coloring.mk (fun x => decide (Even x.card)) (fun h => different _ _ ((q3 _ _).mp h))
-  exact (c.even_length_iff_congr p).mpr Iff.rfl
+    Coloring.mk (fun x => decide (Even x.card)) (fun h => different _ _ ((q3 _ _).1 h))
+  exact (c.even_length_iff_congr p).2 Iff.rfl
 
 private lemma q65 {u : q4} (p : (Hypercube 6).Walk u u)
     (hc : p.IsCycle) (hi : p.toSubgraph.IsInduced) : p.length ≤ 26 := by
@@ -381,7 +385,7 @@ private lemma q65 {u : q4} (p : (Hypercube 6).Walk u u)
     have hlen := hc.three_le_length
     have hn : ¬ q.Nil := by
       intro hz
-      have := Walk.length_eq_zero_iff.mpr hz
+      have := Walk.length_eq_zero_iff.2 hz
       simp_all
     let e := q.adj_penultimate hn
     have spec := q.concat_dropLast e
@@ -396,8 +400,8 @@ private lemma q65 {u : q4} (p : (Hypercube 6).Walk u u)
       exact le_sup_left
     have hind : q.dropLast.toSubgraph.IsInduced := by
       intro x hx y hy hxy
-      have hxa : x ≠ u := fun hh => hnot (hh ▸ q.dropLast.mem_verts_toSubgraph.mp hx)
-      have hya : y ≠ u := fun hh => hnot (hh ▸ q.dropLast.mem_verts_toSubgraph.mp hy)
+      have hxa : x ≠ u := fun hh => hnot (hh ▸ q.dropLast.mem_verts_toSubgraph.1 hx)
+      have hya : y ≠ u := fun hh => hnot (hh ▸ q.dropLast.mem_verts_toSubgraph.1 hy)
       have hf := hi (hsub.1 hx) (hsub.1 hy) hxy
       rw [Walk.toSubgraph, Subgraph.sup_adj] at hf
       have hr : q.toSubgraph.Adj x y := hf.resolve_left (by
@@ -410,7 +414,7 @@ private lemma q65 {u : q4} (p : (Hypercube 6).Walk u u)
       simp only [Walk.length_cons] at he hlarge
       obtain ⟨m,hm⟩ := he
       omega
-    let f : Frame := ⟨⟨fun x => x ∆ b, fun _ _ => symmDiff_left_inj.mp⟩, fun x y => by
+    let f : Frame := ⟨⟨fun x => x ∆ b, fun _ _ => symmDiff_left_inj.1⟩, fun x y => by
       change ((x ∆ b) ∆ (y ∆ b)).card = _
       rw [← symmDiff_assoc, symmDiff_right_comm x b y, symmDiff_symmDiff_cancel_right]⟩
     obtain ⟨g,i,hle,hfix,hflip⟩ := q14 f (u := 0) h.symm
@@ -426,7 +430,7 @@ private lemma q65 {u : q4} (p : (Hypercube 6).Walk u u)
       refine ⟨fun he => hnot (he ▸ hx),?_⟩
       intro adj
       have hall := hi (Walk.start_mem_verts_toSubgraph (Walk.cons h q))
-        (hsub.1 (q.dropLast.mem_verts_toSubgraph.mpr hx)) adj
+        (hsub.1 (q.dropLast.mem_verts_toSubgraph.2 hx)) adj
       change x ∈ (Walk.cons h q).toSubgraph.neighborSet u at hall
       rw [hc.neighborSet_toSubgraph_endpoint] at hall
       simpa [Walk.penultimate_cons_of_not_nil h q hn,hxb,hxl] using hall
