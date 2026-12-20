@@ -1,5 +1,8 @@
 import OMAStatements.S_oeis_a281751
 import Mathlib
+open List (all_eq_true)
+open Nat (mod_lt)
+open Finset (mem_range range sum_congr)
 
 namespace OMA.Helpers_a281751
 open OMA.S_oeis_a281751
@@ -238,7 +241,7 @@ theorem phi_base : Phi 24 := by
   intro x y h1 h2 hy
   have h := baseOK_t
   unfold baseOK at h
-  simp only [List.all_eq_true, List.mem_range, beq_iff_eq] at h
+  simp only [all_eq_true, List.mem_range, beq_iff_eq] at h
   have := h (x + 17).toNat (by omega) (y + 2).toNat (by cases abs_cases y <;> omega)
   rw [show (((x + 17).toNat : ℕ) : ℤ) + 7 = x + 24 by omega, show (((x + 17).toNat : ℕ) : ℤ) - 17 = x by omega,
     show (((y + 2).toNat : ℕ) : ℤ) - 2 = y by cases abs_cases y <;> omega] at this
@@ -255,8 +258,8 @@ theorem tri_part (s : ℕ) (hs : 25 ≤ s) (u y : ℤ) (hu1 : 7 ≤ u) (hu2 : u 
     cell 395 s (u - s) y = predR (s % 6) (u - s) y := by
   have h := triOK_t
   unfold triOK at h
-  simp only [List.all_eq_true, List.mem_range, beq_iff_eq] at h
-  have := h ((s - 24) % 24) (Nat.mod_lt _ (by norm_num)) (u - 7).toNat (by omega) (y + 2).toNat
+  simp only [all_eq_true, List.mem_range, beq_iff_eq] at h
+  have := h ((s - 24) % 24) (mod_lt _ (by norm_num)) (u - 7).toNat (by omega) (y + 2).toNat
     (by cases abs_cases y <;> omega)
   rw [show (((u - 7).toNat : ℕ) : ℤ) + 7 = u by omega,
     show (((y + 2).toNat : ℕ) : ℤ) - 2 = y by cases abs_cases y <;> omega,
@@ -283,7 +286,7 @@ theorem stepNear (r : ℕ) (hr : r < 6) (x y : ℤ) (h1 : -11 ≤ x) (h2 : x ≤
     stepF r x y b = true := by
   have h := stepOK_t
   unfold stepOK at h
-  simp only [List.all_eq_true, List.mem_range, Bool.and_eq_true] at h
+  simp only [all_eq_true, List.mem_range, Bool.and_eq_true] at h
   have := h r hr (x + 11).toNat (by omega) (y + 2).toNat (by cases abs_cases y <;> omega)
   rw [show (((x + 11).toNat : ℕ) : ℤ) - 11 = x by omega,
     show (((y + 2).toNat : ℕ) : ℤ) - 2 = y by cases abs_cases y <;> omega] at this
@@ -335,7 +338,7 @@ theorem phi_step (t : ℕ) (ht : 24 ≤ t) (H : Phi t) : Phi (t + 1) := by
       · exact H x (y - 1) (by omega) h2 (by cases abs_cases y <;> cases abs_cases (y - 1) <;> omega)
       · rw [show y - 1 = -3 by cases abs_cases y <;> omega, negy]; exact e3 hb
       · rw [show y - 1 = -3 by cases abs_cases y <;> omega, negy]
-    have hs := stepAll (t % 6) (Nat.mod_lt _ (by norm_num)) x y h2 hy (cell 395 t x 3)
+    have hs := stepAll (t % 6) (mod_lt _ (by norm_num)) x y h2 hy (cell 395 t x 3)
     unfold stepF at hs
     rw [beq_iff_eq] at hs
     rw [cell_succ, e0, er, el, eu, ed, hs]
@@ -357,70 +360,73 @@ theorem dig (n k : ℕ) (hn : 24 ≤ n) (hk : k ≤ n) :
   · rw [e, per_red n (by omega) _ 0 (by omega) (by simp; omega), correct 12 _ _ 0 (by omega) (by simp; omega)]
   · exact phi_all n hn _ 0 (by omega) (by omega) (by norm_num)
 
-def T1 (r : ℕ) : ℤ := ∑ i ∈ Finset.range 33,
+def T1 (r : ℕ) : ℤ := ∑ i ∈ range 33,
   if (if 32 - i ≤ 8 then SV 12 (13 + (48 + r - 13) % 8) ((32 - i : ℕ) : ℤ) 0
       else predR ((48 + r) % 6) (-((48 + r - 8 + i : ℕ) : ℤ)) 0) then (2 : ℤ) ^ (32 - i) else 0
 
-def T2 (r : ℕ) : ℤ := ∑ i ∈ Finset.range 9,
+def T2 (r : ℕ) : ℤ := ∑ i ∈ range 9,
   if SV 12 (13 + (48 + r - 13) % 8) ((8 - i : ℕ) : ℤ) 0 then (2 : ℤ) ^ (8 - i) else 0
 
 def K (r : ℕ) : ℤ := T1 r - 2 ^ 24 * T2 r
 
-theorem shift (n : ℕ) (hn : 24 ≤ n) : a (n + 24) = 2 ^ 24 * a n + K (n % 24) := by
+theorem shift (n : ℕ) (hn : 24 ≤ n := by omega) : a (n + 24) = 2 ^ 24 * a n + K (n % 24) := by
   unfold a K
   rw [show n + 24 + 1 = (n - 8) + 33 by omega, Finset.sum_range_add, show n + 1 = (n - 8) + 9 by omega,
     Finset.sum_range_add]
-  have hh : ∑ k ∈ Finset.range (n - 8), (if cell 395 (n + 24) (k : ℤ) 0 then (2 : ℤ) ^ (n + 24 - k) else 0) =
-      2 ^ 24 * ∑ k ∈ Finset.range (n - 8), (if cell 395 n (k : ℤ) 0 then (2 : ℤ) ^ (n - k) else 0) := by
+  have hh : ∑ k ∈ range (n - 8), (if cell 395 (n + 24) (k : ℤ) 0 then (2 : ℤ) ^ (n + 24 - k) else 0) =
+      2 ^ 24 * ∑ k ∈ range (n - 8), (if cell 395 n (k : ℤ) 0 then (2 : ℤ) ^ (n - k) else 0) := by
     rw [Finset.mul_sum]
-    refine Finset.sum_congr rfl fun k hk => ?_
-    simp only [Finset.mem_range] at hk
+    refine sum_congr rfl fun k hk => ?_
+    simp only [mem_range] at hk
     rw [dig (n + 24) k (by omega) (by omega), dig n k hn (by omega), if_neg (show ¬ (n + 24 - k ≤ 8) by omega),
       if_neg (show ¬ (n - k ≤ 8) by omega), show (n + 24) % 6 = n % 6 by omega,
       show n + 24 - k = 24 + (n - k) by omega, pow_add]
     split_ifs <;> simp
-  have h1 : ∑ i ∈ Finset.range 33, (if cell 395 (n + 24) ((n - 8 + i : ℕ) : ℤ) 0 then (2 : ℤ) ^ (n + 24 - (n - 8 + i)) else 0) =
+  have h1 : ∑ i ∈ range 33, (if cell 395 (n + 24) ((n - 8 + i : ℕ) : ℤ) 0 then (2 : ℤ) ^ (n + 24 - (n - 8 + i)) else 0) =
       T1 (n % 24) := by
     unfold T1
-    refine Finset.sum_congr rfl fun i hi => ?_
-    simp only [Finset.mem_range] at hi
+    refine sum_congr rfl fun i hi => ?_
+    simp only [mem_range] at hi
     rw [dig (n + 24) (n - 8 + i) (by omega) (by omega), show n + 24 - (n - 8 + i) = 32 - i by omega,
       show (n + 24 - 13) % 8 = (48 + n % 24 - 13) % 8 by omega, show (n + 24) % 6 = (48 + n % 24) % 6 by omega]
     by_cases hi2 : 32 - i ≤ 8
     · rw [if_pos hi2, if_pos hi2]
     · rw [if_neg hi2, if_neg hi2, predR_mid _ (-((n - 8 + i : ℕ) : ℤ)) (-((48 + n % 24 - 8 + i : ℕ) : ℤ))
         (by omega) (by omega) (by omega)]
-  have h2 : ∑ i ∈ Finset.range 9, (if cell 395 n ((n - 8 + i : ℕ) : ℤ) 0 then (2 : ℤ) ^ (n - (n - 8 + i)) else 0) =
+  have h2 : ∑ i ∈ range 9, (if cell 395 n ((n - 8 + i : ℕ) : ℤ) 0 then (2 : ℤ) ^ (n - (n - 8 + i)) else 0) =
       T2 (n % 24) := by
     unfold T2
-    refine Finset.sum_congr rfl fun i hi => ?_
-    simp only [Finset.mem_range] at hi
+    refine sum_congr rfl fun i hi => ?_
+    simp only [mem_range] at hi
     rw [dig n (n - 8 + i) hn (by omega), if_pos (show n - (n - 8 + i) ≤ 8 by omega),
       show n - (n - 8 + i) = 8 - i by omega, show (n - 13) % 8 = (48 + n % 24 - 13) % 8 by omega]
   rw [hh, h1, h2]; ring
 
 def Kl : List ℤ := [-27962025, 12237498, -27962025, 15395562, -27962025, -240407622, -27962025, -995184918, -27962025, 12237498, -27962025, 15395562, -27962025, -240407622, -27962025, -995184918, -27962025, 12237498, -27962025, 15395562, -27962025, -240407622, -27962025, -995184918]
 
-theorem Kc0 : ((List.range 6).all fun i => K (i + 0) == Kl.getD (i + 0) 0) = true := by decide +kernel
+theorem ckd1 (ν1 : _) (ν2 : _) (h : ((List.range 6).all fun i => K (i + ν1) == Kl.getD (i + ν2) 0) = true := by decide +kernel) :
+    ((List.range 6).all fun i => K (i + ν1) == Kl.getD (i + ν2) 0) = true := h
 
-theorem Kc1 : ((List.range 6).all fun i => K (i + 6) == Kl.getD (i + 6) 0) = true := by decide +kernel
+def Kc0 := ckd1 0 0
 
-theorem Kc2 : ((List.range 6).all fun i => K (i + 12) == Kl.getD (i + 12) 0) = true := by decide +kernel
+def Kc1 := ckd1 6 6
 
-theorem Kc3 : ((List.range 6).all fun i => K (i + 18) == Kl.getD (i + 18) 0) = true := by decide +kernel
+def Kc2 := ckd1 12 12
+
+def Kc3 := ckd1 18 18
 
 theorem K_eq (r : ℕ) (hr : r < 24) : K r = Kl.getD r 0 := by
   by_cases c0 : r < 6
-  · have h := Kc0; simp only [List.all_eq_true, List.mem_range, beq_iff_eq] at h
+  · have h := Kc0; simp only [all_eq_true, List.mem_range, beq_iff_eq] at h
     have := h (r - 0) (by omega); rwa [show r - 0 + 0 = r by omega] at this
   by_cases c1 : r < 12
-  · have h := Kc1; simp only [List.all_eq_true, List.mem_range, beq_iff_eq] at h
+  · have h := Kc1; simp only [all_eq_true, List.mem_range, beq_iff_eq] at h
     have := h (r - 6) (by omega); rwa [show r - 6 + 6 = r by omega] at this
   by_cases c2 : r < 18
-  · have h := Kc2; simp only [List.all_eq_true, List.mem_range, beq_iff_eq] at h
+  · have h := Kc2; simp only [all_eq_true, List.mem_range, beq_iff_eq] at h
     have := h (r - 12) (by omega); rwa [show r - 12 + 12 = r by omega] at this
   by_cases c3 : r < 24
-  · have h := Kc3; simp only [List.all_eq_true, List.mem_range, beq_iff_eq] at h
+  · have h := Kc3; simp only [all_eq_true, List.mem_range, beq_iff_eq] at h
     have := h (r - 18) (by omega); rwa [show r - 18 + 18 = r by omega] at this
   omega
 
@@ -432,12 +438,12 @@ def LcOK : Bool := (List.range 24).all fun r => Lc r == 0
 
 theorem LcOK_t : LcOK = true := by decide +kernel
 
-def awZ (n : ℕ) : ℤ := ∑ k ∈ Finset.range (n + 1), if ((Wst 26 n).getD 26 0).testBit (n - k) then (2 : ℤ) ^ (n - k) else 0
+def awZ (n : ℕ) : ℤ := ∑ k ∈ range (n + 1), if ((Wst 26 n).getD 26 0).testBit (n - k) then (2 : ℤ) ^ (n - k) else 0
 
-theorem a_aw (n : ℕ) (hn : n ≤ 26) : a n = awZ n := by
+theorem a_aw (n : ℕ) (hn : n ≤ 26 := by norm_num) : a n = awZ n := by
   unfold a awZ
-  refine Finset.sum_congr rfl fun k hk => ?_
-  simp only [Finset.mem_range] at hk
+  refine sum_congr rfl fun k hk => ?_
+  simp only [mem_range] at hk
   rw [← symm]
   have e : cell 395 n (-(k : ℤ)) 0 = nb n ((n - k : ℕ) : ℤ) 0 := by
     unfold nb; congr 1; push_cast [Nat.cast_sub (by omega : k ≤ n)]; ring
@@ -445,14 +451,14 @@ theorem a_aw (n : ℕ) (hn : n ≤ 26) : a n = awZ n := by
   unfold SV
   rw [show ((0 : ℤ) + ((26 : ℕ) : ℤ)).toNat = 26 from rfl, Int.toNat_natCast]
 
-def aD (n : ℕ) : ℤ := ∑ k ∈ Finset.range (n + 1),
+def aD (n : ℕ) : ℤ := ∑ k ∈ range (n + 1),
   if (if n - k ≤ 8 then SV 12 (13 + (n - 13) % 8) ((n - k : ℕ) : ℤ) 0 else predR (n % 6) (-(k : ℤ)) 0)
   then (2 : ℤ) ^ (n - k) else 0
 
 theorem a_aD (n : ℕ) (hn : 24 ≤ n) : a n = aD n := by
   unfold a aD
-  refine Finset.sum_congr rfl fun k hk => ?_
-  simp only [Finset.mem_range] at hk
+  refine sum_congr rfl fun k hk => ?_
+  simp only [mem_range] at hk
   rw [dig n k hn (by omega)]
 
 def av (n : ℕ) : ℤ := if n < 24 then awZ n else aD n
@@ -468,67 +474,70 @@ def Lz (n : ℕ) : ℤ := a n + 2 * a (n - 1) - 8 * a (n - 3) - 16 * a (n - 4) -
 
 def Al : List ℤ := [1, 2, 7, 2, 23, 58, 23, 170, 471, 186, 1367, 3818, 1367, 11194, 30039, 12010, 87383, 244410, 87383, 715498, 1922391, 764858, 5592407, 15642346, 5592407, 45791930, 123032919, 48949994, 357913943, 1001106362, 357913943, 2930683626, 7874106711, 3132799674, 22906492247, 64070806250, 22906492247, 187563748282, 503942829399, 200499179242, 1466015503703, 4100531600058, 1466015503703, 12004079889130, 32252341081431, 12831947467706, 93824992236887, 262434022403818, 93824992236887, 768261112904378, 2064149829211479, 821244637932266, 6004799503160663, 16795777433840570, 6004799503160663, 49168711225880298, 132105589069534551, 52559656827665082, 384307168202282327, 1074929755765795562]
 
-theorem Ac0 : ((List.range 5).all fun i => av (i + 0) == Al.getD (i + 0) 0) = true := by decide +kernel
+theorem ckd2 (ν1 : _) (ν2 : _) (h : ((List.range 5).all fun i => av (i + ν1) == Al.getD (i + ν2) 0) = true := by decide +kernel) :
+    ((List.range 5).all fun i => av (i + ν1) == Al.getD (i + ν2) 0) = true := h
 
-theorem Ac1 : ((List.range 5).all fun i => av (i + 5) == Al.getD (i + 5) 0) = true := by decide +kernel
+def Ac0 := ckd2 0 0
 
-theorem Ac2 : ((List.range 5).all fun i => av (i + 10) == Al.getD (i + 10) 0) = true := by decide +kernel
+def Ac1 := ckd2 5 5
 
-theorem Ac3 : ((List.range 5).all fun i => av (i + 15) == Al.getD (i + 15) 0) = true := by decide +kernel
+def Ac2 := ckd2 10 10
 
-theorem Ac4 : ((List.range 5).all fun i => av (i + 20) == Al.getD (i + 20) 0) = true := by decide +kernel
+def Ac3 := ckd2 15 15
 
-theorem Ac5 : ((List.range 5).all fun i => av (i + 25) == Al.getD (i + 25) 0) = true := by decide +kernel
+def Ac4 := ckd2 20 20
 
-theorem Ac6 : ((List.range 5).all fun i => av (i + 30) == Al.getD (i + 30) 0) = true := by decide +kernel
+def Ac5 := ckd2 25 25
 
-theorem Ac7 : ((List.range 5).all fun i => av (i + 35) == Al.getD (i + 35) 0) = true := by decide +kernel
+def Ac6 := ckd2 30 30
 
-theorem Ac8 : ((List.range 5).all fun i => av (i + 40) == Al.getD (i + 40) 0) = true := by decide +kernel
+def Ac7 := ckd2 35 35
 
-theorem Ac9 : ((List.range 5).all fun i => av (i + 45) == Al.getD (i + 45) 0) = true := by decide +kernel
+def Ac8 := ckd2 40 40
 
-theorem Ac10 : ((List.range 5).all fun i => av (i + 50) == Al.getD (i + 50) 0) = true := by decide +kernel
+def Ac9 := ckd2 45 45
 
-theorem Ac11 : ((List.range 5).all fun i => av (i + 55) == Al.getD (i + 55) 0) = true := by decide +kernel
+def Ac10 := ckd2 50 50
 
-theorem a_Al (n : ℕ) (hn : n < 60) : a n = Al.getD n 0 := by
+def Ac11 := ckd2 55 55
+
+theorem a_Al (n : ℕ) (hn : n < 60 := by omega) : a n = Al.getD n 0 := by
   rw [a_av]
   by_cases c0 : n < 5
-  · have h := Ac0; simp only [List.all_eq_true, List.mem_range, beq_iff_eq] at h
+  · have h := Ac0; simp only [all_eq_true, List.mem_range, beq_iff_eq] at h
     have := h (n - 0) (by omega); rwa [show n - 0 + 0 = n by omega] at this
   by_cases c1 : n < 10
-  · have h := Ac1; simp only [List.all_eq_true, List.mem_range, beq_iff_eq] at h
+  · have h := Ac1; simp only [all_eq_true, List.mem_range, beq_iff_eq] at h
     have := h (n - 5) (by omega); rwa [show n - 5 + 5 = n by omega] at this
   by_cases c2 : n < 15
-  · have h := Ac2; simp only [List.all_eq_true, List.mem_range, beq_iff_eq] at h
+  · have h := Ac2; simp only [all_eq_true, List.mem_range, beq_iff_eq] at h
     have := h (n - 10) (by omega); rwa [show n - 10 + 10 = n by omega] at this
   by_cases c3 : n < 20
-  · have h := Ac3; simp only [List.all_eq_true, List.mem_range, beq_iff_eq] at h
+  · have h := Ac3; simp only [all_eq_true, List.mem_range, beq_iff_eq] at h
     have := h (n - 15) (by omega); rwa [show n - 15 + 15 = n by omega] at this
   by_cases c4 : n < 25
-  · have h := Ac4; simp only [List.all_eq_true, List.mem_range, beq_iff_eq] at h
+  · have h := Ac4; simp only [all_eq_true, List.mem_range, beq_iff_eq] at h
     have := h (n - 20) (by omega); rwa [show n - 20 + 20 = n by omega] at this
   by_cases c5 : n < 30
-  · have h := Ac5; simp only [List.all_eq_true, List.mem_range, beq_iff_eq] at h
+  · have h := Ac5; simp only [all_eq_true, List.mem_range, beq_iff_eq] at h
     have := h (n - 25) (by omega); rwa [show n - 25 + 25 = n by omega] at this
   by_cases c6 : n < 35
-  · have h := Ac6; simp only [List.all_eq_true, List.mem_range, beq_iff_eq] at h
+  · have h := Ac6; simp only [all_eq_true, List.mem_range, beq_iff_eq] at h
     have := h (n - 30) (by omega); rwa [show n - 30 + 30 = n by omega] at this
   by_cases c7 : n < 40
-  · have h := Ac7; simp only [List.all_eq_true, List.mem_range, beq_iff_eq] at h
+  · have h := Ac7; simp only [all_eq_true, List.mem_range, beq_iff_eq] at h
     have := h (n - 35) (by omega); rwa [show n - 35 + 35 = n by omega] at this
   by_cases c8 : n < 45
-  · have h := Ac8; simp only [List.all_eq_true, List.mem_range, beq_iff_eq] at h
+  · have h := Ac8; simp only [all_eq_true, List.mem_range, beq_iff_eq] at h
     have := h (n - 40) (by omega); rwa [show n - 40 + 40 = n by omega] at this
   by_cases c9 : n < 50
-  · have h := Ac9; simp only [List.all_eq_true, List.mem_range, beq_iff_eq] at h
+  · have h := Ac9; simp only [all_eq_true, List.mem_range, beq_iff_eq] at h
     have := h (n - 45) (by omega); rwa [show n - 45 + 45 = n by omega] at this
   by_cases c10 : n < 55
-  · have h := Ac10; simp only [List.all_eq_true, List.mem_range, beq_iff_eq] at h
+  · have h := Ac10; simp only [all_eq_true, List.mem_range, beq_iff_eq] at h
     have := h (n - 50) (by omega); rwa [show n - 50 + 50 = n by omega] at this
   by_cases c11 : n < 60
-  · have h := Ac11; simp only [List.all_eq_true, List.mem_range, beq_iff_eq] at h
+  · have h := Ac11; simp only [all_eq_true, List.mem_range, beq_iff_eq] at h
     have := h (n - 55) (by omega); rwa [show n - 55 + 55 = n by omega] at this
   omega
 
@@ -546,33 +555,33 @@ theorem Lz_zero : ∀ n : ℕ, 20 ≤ n → Lz n = 0 := by
     by_cases h : n < 60
     · have hs := smallOK_t
       unfold smallOK at hs
-      simp only [List.all_eq_true, List.mem_range, beq_iff_eq] at hs
+      simp only [all_eq_true, List.mem_range, beq_iff_eq] at hs
       have := hs (n - 20) (by omega)
       rw [show n - 20 + 20 = n by omega, show n - 20 + 19 = n - 1 by omega, show n - 20 + 17 = n - 3 by omega,
         show n - 20 + 16 = n - 4 by omega, show n - 20 + 12 = n - 8 by omega, show n - 20 + 11 = n - 9 by omega,
         show n - 20 + 9 = n - 11 by omega, show n - 20 + 8 = n - 12 by omega] at this
       unfold Lz
-      rw [a_Al n (by omega), a_Al (n - 1) (by omega), a_Al (n - 3) (by omega), a_Al (n - 4) (by omega),
-        a_Al (n - 8) (by omega), a_Al (n - 9) (by omega), a_Al (n - 11) (by omega), a_Al (n - 12) (by omega)]
+      rw [a_Al n, a_Al (n - 1), a_Al (n - 3), a_Al (n - 4),
+        a_Al (n - 8), a_Al (n - 9), a_Al (n - 11), a_Al (n - 12)]
       exact this
     · have hp := ih (n - 24) (by omega) (by omega)
       have hl := LcOK_t
       unfold LcOK at hl
-      simp only [List.all_eq_true, List.mem_range, beq_iff_eq] at hl
-      have hL := hl ((n - 24) % 24) (Nat.mod_lt _ (by norm_num))
+      simp only [all_eq_true, List.mem_range, beq_iff_eq] at hl
+      have hL := hl ((n - 24) % 24) (mod_lt _ (by norm_num))
       unfold Lc at hL
-      rw [← K_eq _ (Nat.mod_lt _ (by norm_num)), ← K_eq _ (Nat.mod_lt _ (by norm_num)), ← K_eq _ (Nat.mod_lt _ (by norm_num)),
-        ← K_eq _ (Nat.mod_lt _ (by norm_num)), ← K_eq _ (Nat.mod_lt _ (by norm_num)), ← K_eq _ (Nat.mod_lt _ (by norm_num)),
-        ← K_eq _ (Nat.mod_lt _ (by norm_num)), ← K_eq _ (Nat.mod_lt _ (by norm_num))] at hL
+      rw [← K_eq _ (mod_lt _ (by norm_num)), ← K_eq _ (mod_lt _ (by norm_num)), ← K_eq _ (mod_lt _ (by norm_num)),
+        ← K_eq _ (mod_lt _ (by norm_num)), ← K_eq _ (mod_lt _ (by norm_num)), ← K_eq _ (mod_lt _ (by norm_num)),
+        ← K_eq _ (mod_lt _ (by norm_num)), ← K_eq _ (mod_lt _ (by norm_num))] at hL
       unfold Lz at hp ⊢
-      have s0 := shift (n - 24) (by omega)
-      have s1 := shift (n - 25) (by omega)
-      have s3 := shift (n - 27) (by omega)
-      have s4 := shift (n - 28) (by omega)
-      have s8 := shift (n - 32) (by omega)
-      have s9 := shift (n - 33) (by omega)
-      have s11 := shift (n - 35) (by omega)
-      have s12 := shift (n - 36) (by omega)
+      have s0 := shift (n - 24)
+      have s1 := shift (n - 25)
+      have s3 := shift (n - 27)
+      have s4 := shift (n - 28)
+      have s8 := shift (n - 32)
+      have s9 := shift (n - 33)
+      have s11 := shift (n - 35)
+      have s12 := shift (n - 36)
       rw [show n - 24 + 24 = n by omega] at s0
       rw [show n - 25 + 24 = n - 1 by omega, show (n - 25) % 24 = ((n - 24) % 24 + 23) % 24 by omega] at s1
       rw [show n - 27 + 24 = n - 3 by omega, show (n - 27) % 24 = ((n - 24) % 24 + 21) % 24 by omega] at s3
@@ -599,26 +608,26 @@ theorem rec (n : ℕ) (hn : 20 ≤ n) : (a n : ℚ) = -2 * a (n - 1) + 8 * a (n 
 set_option maxHeartbeats 2000000 in
 open PowerSeries in
 theorem gf : PowerSeries.mk (fun n => (a n : ℚ)) * (16 * X ^ 12 + 8 * X ^ 11 - 2 * X ^ 9 - X ^ 8 - 16 * X ^ 4 - 8 * X ^ 3 + 2 * X + 1 : PowerSeries ℚ) = -1024 * X ^ 19 - 512 * X ^ 18 - 256 * X ^ 17 + 64 * X ^ 15 - 16 * X ^ 12 + 56 * X ^ 11 + 12 * X ^ 9 - 22 * X ^ 8 + 11 * X ^ 6 + 16 * X ^ 5 - 5 * X ^ 4 + 8 * X ^ 3 + 11 * X ^ 2 + 4 * X + 1 := by
-  have h0 : a 0 = 1 := by rw [a_aw 0 (by norm_num)]; decide +kernel
-  have h1 : a 1 = 2 := by rw [a_aw 1 (by norm_num)]; decide +kernel
-  have h2 : a 2 = 7 := by rw [a_aw 2 (by norm_num)]; decide +kernel
-  have h3 : a 3 = 2 := by rw [a_aw 3 (by norm_num)]; decide +kernel
-  have h4 : a 4 = 23 := by rw [a_aw 4 (by norm_num)]; decide +kernel
-  have h5 : a 5 = 58 := by rw [a_aw 5 (by norm_num)]; decide +kernel
-  have h6 : a 6 = 23 := by rw [a_aw 6 (by norm_num)]; decide +kernel
-  have h7 : a 7 = 170 := by rw [a_aw 7 (by norm_num)]; decide +kernel
-  have h8 : a 8 = 471 := by rw [a_aw 8 (by norm_num)]; decide +kernel
-  have h9 : a 9 = 186 := by rw [a_aw 9 (by norm_num)]; decide +kernel
-  have h10 : a 10 = 1367 := by rw [a_aw 10 (by norm_num)]; decide +kernel
-  have h11 : a 11 = 3818 := by rw [a_aw 11 (by norm_num)]; decide +kernel
-  have h12 : a 12 = 1367 := by rw [a_aw 12 (by norm_num)]; decide +kernel
-  have h13 : a 13 = 11194 := by rw [a_aw 13 (by norm_num)]; decide +kernel
-  have h14 : a 14 = 30039 := by rw [a_aw 14 (by norm_num)]; decide +kernel
-  have h15 : a 15 = 12010 := by rw [a_aw 15 (by norm_num)]; decide +kernel
-  have h16 : a 16 = 87383 := by rw [a_aw 16 (by norm_num)]; decide +kernel
-  have h17 : a 17 = 244410 := by rw [a_aw 17 (by norm_num)]; decide +kernel
-  have h18 : a 18 = 87383 := by rw [a_aw 18 (by norm_num)]; decide +kernel
-  have h19 : a 19 = 715498 := by rw [a_aw 19 (by norm_num)]; decide +kernel
+  have h0 : a 0 = 1 := by rw [a_aw 0]; decide +kernel
+  have h1 : a 1 = 2 := by rw [a_aw 1]; decide +kernel
+  have h2 : a 2 = 7 := by rw [a_aw 2]; decide +kernel
+  have h3 : a 3 = 2 := by rw [a_aw 3]; decide +kernel
+  have h4 : a 4 = 23 := by rw [a_aw 4]; decide +kernel
+  have h5 : a 5 = 58 := by rw [a_aw 5]; decide +kernel
+  have h6 : a 6 = 23 := by rw [a_aw 6]; decide +kernel
+  have h7 : a 7 = 170 := by rw [a_aw 7]; decide +kernel
+  have h8 : a 8 = 471 := by rw [a_aw 8]; decide +kernel
+  have h9 : a 9 = 186 := by rw [a_aw 9]; decide +kernel
+  have h10 : a 10 = 1367 := by rw [a_aw 10]; decide +kernel
+  have h11 : a 11 = 3818 := by rw [a_aw 11]; decide +kernel
+  have h12 : a 12 = 1367 := by rw [a_aw 12]; decide +kernel
+  have h13 : a 13 = 11194 := by rw [a_aw 13]; decide +kernel
+  have h14 : a 14 = 30039 := by rw [a_aw 14]; decide +kernel
+  have h15 : a 15 = 12010 := by rw [a_aw 15]; decide +kernel
+  have h16 : a 16 = 87383 := by rw [a_aw 16]; decide +kernel
+  have h17 : a 17 = 244410 := by rw [a_aw 17]; decide +kernel
+  have h18 : a 18 = 87383 := by rw [a_aw 18]; decide +kernel
+  have h19 : a 19 = 715498 := by rw [a_aw 19]; decide +kernel
   obtain ⟨f, hf⟩ : ∃ f : ℕ → ℚ, f = fun n => (a n : ℚ) := ⟨_, rfl⟩
   have g0 : f 0 = 1 := by simp only [hf, h0]; norm_num
   have g1 : f 1 = 2 := by simp only [hf, h1]; norm_num

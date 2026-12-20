@@ -1,4 +1,10 @@
 import OMAStatements.S_mo_370264
+open LaurentPolynomial (T_add coeff_toLaurent invert invert_C invert_T)
+open Algebra (ofId)
+open Nat (cast_ofNat)
+open Finset (mem_univ univ)
+open Ideal (mem_bot)
+open Finsupp (weight_apply)
 
 /-
 Crux. For every universe u, take k = ULift.{u} (ZMod 2) and let E be the
@@ -87,7 +93,7 @@ private theorem injectiveRestriction {X : Scheme.{u}} (M : X.Modules) [Injective
     apply (PresheafOfModules.toPresheaf R.obj).mono_of_mono_map
     rw [NatTrans.mono_iff_mono_app]
     intro U
-    apply (AddCommGrpCat.mono_iff_injective _).mpr
+    apply (AddCommGrpCat.mono_iff_injective _).2
     have hinj : Function.Injective ((yoneda.map (homOfLE h)).app U) := by
       change Function.Injective (fun f : U.unop ⟶ V => f ≫ homOfLE h)
       exact fun _ _ _ => Subsingleton.elim _ _
@@ -128,7 +134,7 @@ private theorem exactSections {X : Scheme.{u}} (S : ShortComplex X.Modules)
     (hs : S.g.app U s = 0) : ∃ t : Γ(S.X₁, U), S.f.app U t = s := by
   let F := abelianSheaf X
   letI : F.Additive := inferInstanceAs (SheafOfModules.toSheaf.{u} X.ringCatSheaf).Additive
-  have h := ((Functor.preservesFiniteLimits_tfae F).out 3 1 rfl rfl).mp
+  have h := ((Functor.preservesFiniteLimits_tfae F).out 3 1 rfl rfl).1
     (by exact inferInstanceAs (PreservesFiniteLimits (SheafOfModules.toSheaf X.ringCatSheaf)))
     S ⟨hex, hm⟩
   exact TopCat.Sheaf.sections_exact_of_left_exact h.1 h.2 s hs
@@ -140,8 +146,8 @@ private theorem epiSectionsLocally {X : Scheme.{u}} {M N : X.Modules} (g : M ⟶
   let F := abelianSheaf X
   letI : PreservesFiniteColimits F := preservesFiniteColimitsAbelianSheaf X
   haveI : Epi (F.map g) := Functor.map_epi F g
-  have h := (TopCat.Sheaf.isLocallySurjective_iff_epi (F.map g)).mpr inferInstance
-  obtain ⟨W, hWU, ht, hpW⟩ := (TopCat.Presheaf.isLocallySurjective_iff _).mp h U s p hp
+  have h := (TopCat.Sheaf.isLocallySurjective_iff_epi (F.map g)).2 inferInstance
+  obtain ⟨W, hWU, ht, hpW⟩ := (TopCat.Presheaf.isLocallySurjective_iff _).1 h U s p hp
   exact ⟨W, hWU, hpW, ht⟩
 
 @[simp] private theorem res_res {X : Scheme.{u}} (M : X.Modules) {U V W : X.Opens}
@@ -223,9 +229,9 @@ private theorem app_zero_of_comp_zero {X : Scheme.{u}} {M N P : X.Modules}
 private theorem app_injective {X : Scheme.{u}} {M N : X.Modules} (g : M ⟶ N)
     [Mono g] (U : X.Opens) : Function.Injective (g.app U) := by
   haveI : Mono g.mapPresheaf := Functor.map_mono (Scheme.Modules.toPresheaf X) g
-  haveI : Mono (g.app U) := (NatTrans.mono_iff_mono_app _).mp
+  haveI : Mono (g.app U) := (NatTrans.mono_iff_mono_app _).1
     (show Mono g.mapPresheaf from inferInstance) (op U)
-  exact (AddCommGrpCat.mono_iff_injective _).mp inferInstance
+  exact (AddCommGrpCat.mono_iff_injective _).1 inferInstance
 
 private theorem localSectionPreimage {X : Scheme.{u}} (S : ShortComplex X.Modules)
     (hex : S.Exact) {U : X.Opens} (s : Γ(S.X₂, U)) (hs : S.g.app U s = 0)
@@ -410,7 +416,7 @@ private theorem coord_term (a r : R) (i j : Fin 3) :
   change ((AdjoinRoot.modByMonicHom (cubic_monic a))
     (AdjoinRoot.mk (cubic a) (monomial i r))).coeff j = _
   rw [AdjoinRoot.modByMonicHom_mk,
-    (modByMonic_eq_self_iff (cubic_monic a)).mpr, coeff_monomial]
+    (modByMonic_eq_self_iff (cubic_monic a)).2, coeff_monomial]
   · simp only [Fin.ext_iff]
   · apply lt_of_le_of_lt (degree_monomial_le _ _)
     rw [degree_eq_natDegree (cubic_monic a).ne_zero, cubic, natDegree_X_pow_add_C]
@@ -443,7 +449,7 @@ private theorem coord_map {a : R} {b : S} (f : R →+* S) (g : CubicRoot a →+*
   have hg (r : R) : g (inc a r) = inc b (f r) :=
     RingHom.congr_fun hinc r
   simp only [hg, ← mul_assoc, ← map_pow (inc b), ← map_mul (inc b), coord_term, Finset.sum_ite_eq',
-    Finset.mem_univ, if_true]
+    mem_univ, if_true]
 
 variable (k : Type*) [Field k]
 
@@ -454,16 +460,16 @@ abbrev A := CubicRoot (1 + (X : k[X]) ^ 3)
 abbrev B := CubicRoot (1 + (LaurentPolynomial.T 1 : L k) ^ 3)
 
 private def reversed : k[X] →+* L k :=
-  (LaurentPolynomial.invert (R := k)).toRingHom.comp Polynomial.toLaurent
+  (invert (R := k)).toRingHom.comp toLaurent
 
 private def firstChart : A k →+* B k :=
-  AdjoinRoot.lift ((inc _).comp Polynomial.toLaurent) (root _) (by
+  AdjoinRoot.lift ((inc _).comp toLaurent) (root _) (by
     simp only [cubic, eval₂_add, eval₂_pow, eval₂_X, eval₂_C, eval₂_one, root_cube,
       RingHom.comp_apply, map_add, map_one, map_pow, toLaurent_X, neg_add_cancel])
 
 private theorem reversed_X : reversed k X = LaurentPolynomial.T (-1) := by
-  change LaurentPolynomial.invert (Polynomial.toLaurent (X : k[X])) = _
-  rw [toLaurent_X, LaurentPolynomial.invert_T]
+  change invert (toLaurent (X : k[X])) = _
+  rw [toLaurent_X, invert_T]
 
 private def secondChart : A k →+* B k :=
   AdjoinRoot.lift ((inc _).comp (reversed k)) (inc _ (LaurentPolynomial.T (-1)) * root _) (by
@@ -472,7 +478,7 @@ private def secondChart : A k →+* B k :=
     let b : L k := 1 + u ^ 3
     have htu : t * u = 1 := by
       rw [show t * u = LaurentPolynomial.T (-1 + 1) from
-        (LaurentPolynomial.T_add _ _).symm]
+        (T_add _ _).symm]
       simp
     have hc : t ^ 3 * -(1 + u ^ 3) + (1 + t ^ 3) = 0 := by
       rw [mul_neg, mul_add, mul_one, ← mul_pow, htu, one_pow]
@@ -488,9 +494,9 @@ private def residue : B k →+ k where
 
 private theorem firstChart_residue (z : A k) : residue k (firstChart k z) = 0 := by
   change (coord _ 2 (firstChart k z)).coeff (-1) = 0
-  rw [coord_map Polynomial.toLaurent (firstChart k)
+  rw [coord_map toLaurent (firstChart k)
     (AdjoinRoot.lift_comp_of _) 1 (by rw [map_one, one_mul]; exact AdjoinRoot.lift_root _)]
-  rw [one_pow, mul_one, LaurentPolynomial.coeff_toLaurent, Finsupp.mapDomain_notin_range]
+  rw [one_pow, mul_one, coeff_toLaurent, Finsupp.mapDomain_notin_range]
   rintro ⟨n, hn⟩
   change (↑n : ℤ) = -1 at hn
   omega
@@ -511,11 +517,11 @@ private theorem secondChart_residue (z : A k) : residue k (secondChart k z) = 0 
     rw [hp, hq, add_zero]
   | monomial n a =>
     rw [← C_mul_X_pow_eq_monomial, map_mul, map_pow, reversed_X, mul_assoc,
-      LaurentPolynomial.T_pow, ← LaurentPolynomial.T_add]
+      LaurentPolynomial.T_pow, ← T_add]
     change ((_ * LaurentPolynomial.T (↑n * -1 + 2 * -1)).coeff (-1) : k) = 0
     rw [show reversed k (C a) = LaurentPolynomial.C a by
-      change LaurentPolynomial.invert (Polynomial.toLaurent (C a)) = _
-      rw [Polynomial.toLaurent_C, LaurentPolynomial.invert_C]]
+      change invert (toLaurent (C a)) = _
+      rw [toLaurent_C, invert_C]]
     rw [← LaurentPolynomial.single_eq_C_mul_T, AddMonoidAlgebra.coeff_single,
       Finsupp.single_eq_of_ne]
     omega
@@ -539,17 +545,17 @@ theorem cocycle_not_boundary (s t : A k) :
 
 abbrev fiberRatio : B k := inc _ (LaurentPolynomial.T 1)
 
-def affineLeft : (A k)[X] →+* (B k)[X] := Polynomial.mapRingHom (firstChart k)
+def affineLeft : (A k)[X] →+* (B k)[X] := mapRingHom (firstChart k)
 
 def affineRight : (A k)[X] →+* (B k)[X] :=
-  Polynomial.eval₂RingHom (C.comp (secondChart k)) (C (fiberRatio k) * X)
+  eval₂RingHom (C.comp (secondChart k)) (C (fiberRatio k) * X)
 
 def rightPrimitive : (A k)[X] := C (root _) ^ 2 * X
 
 theorem affineCocycle_killed : (X : (B k)[X]) * C (cocycle k) =
     affineLeft k 0 - affineRight k (-rightPrimitive k) := by
   have hunit : fiberRatio k * inc _ (LaurentPolynomial.T (-1)) = 1 := by
-    rw [← map_mul, ← LaurentPolynomial.T_add]
+    rw [← map_mul, ← T_add]
     norm_num
   have hroot : secondChart k (root _) = inc _ (LaurentPolynomial.T (-1)) * root _ :=
     AdjoinRoot.lift_root _
@@ -572,7 +578,7 @@ variable [CharP k 2]
 private theorem cubicParameter_factor :
     (1 + (X : k[X]) ^ 3) = (X - C 1) * (X ^ 2 + X + 1) := by
   have h : (1 : k[X]) + 1 = 0 := by
-    simpa only [Nat.cast_ofNat, one_add_one_eq_two] using CharP.cast_eq_zero k[X] 2
+    simpa only [cast_ofNat, one_add_one_eq_two] using CharP.cast_eq_zero k[X] 2
   rw [map_one]
   calc
     _ = (-1 : k[X]) + X ^ 3 := by rw [show (-1 : k[X]) = 1 from (eq_neg_of_add_eq_zero_left h).symm]
@@ -583,7 +589,7 @@ private theorem cubicParameter_not_dvd :
   rw [cubicParameter_factor, pow_two, mul_dvd_mul_iff_left (X_sub_C_ne_zero 1), dvd_iff_isRoot]
   simp only [IsRoot, eval_add, eval_pow, eval_X, eval_one, one_pow]
   rw [show (1 : k) + 1 = 0 by
-    simpa only [Nat.cast_ofNat, one_add_one_eq_two] using CharP.cast_eq_zero k 2, zero_add]
+    simpa only [cast_ofNat, one_add_one_eq_two] using CharP.cast_eq_zero k 2, zero_add]
   exact one_ne_zero
 
 private theorem fermatCubic_irreducible : Irreducible (cubic (1 + (X : k[X]) ^ 3)) := by
@@ -595,7 +601,7 @@ private theorem fermatCubic_irreducible : Irreducible (cubic (1 + (X : k[X]) ^ 3
     exact fun h ↦ hp.ne_top (Ideal.eq_top_of_isUnit_mem P h isUnit_one)
   · intro n hn
     rw [cubic, degree_X_pow_add_C (by decide : 0 < (3 : ℕ))] at hn
-    have hn' : n < 3 := (Nat.cast_lt (α := WithBot ℕ)).mp hn
+    have hn' : n < 3 := (Nat.cast_lt (α := WithBot ℕ)).1 hn
     rw [cubic, coeff_add, coeff_X_pow, if_neg (by omega)]
     by_cases h : n = 0
     · subst n
@@ -656,19 +662,19 @@ private theorem fermatLift {D : Type*} [CommRing D] [Algebra k D]
   obtain ⟨s, hs⟩ := Ideal.Quotient.mk_surjective (g (root _))
   let e : D := 1 + r ^ 3 + s ^ 3
   have he : e ∈ I := by
-    apply Ideal.Quotient.eq_zero_iff_mem.mp
+    apply Ideal.Quotient.eq_zero_iff_mem.1
     simp only [e, map_add, map_one, map_pow, hr, hs]
     calc
       _ = g (1 + (parameter k) ^ 3 + (root _) ^ 3) := by simp
       _ = 0 := by rw [fermatEquation, map_zero]
   have he2 : e ^ 2 = 0 := by
     have hh := Ideal.mul_mem_mul he he
-    rw [← pow_two, hI, Ideal.mem_bot] at hh
+    rw [← pow_two, hI, mem_bot] at hh
     simpa only [pow_two] using hh
-  have hq : Ideal.Quotient.mk I e = 0 := Ideal.Quotient.eq_zero_iff_mem.mpr he
+  have hq : Ideal.Quotient.mk I e = 0 := Ideal.Quotient.eq_zero_iff_mem.2 he
   have htwo : (2 : D) = 0 := by
     rw [← map_ofNat (algebraMap k D) 2, show (2 : k) = 0 by
-      simpa only [Nat.cast_ofNat] using CharP.cast_eq_zero k 2, map_zero]
+      simpa only [cast_ofNat] using CharP.cast_eq_zero k 2, map_zero]
   have hone : (1 + e) ^ 3 = 1 + e := by
     calc
       _ = 1 + e + 2 * e + (3 + e) * e ^ 2 := by ring
@@ -686,7 +692,7 @@ private theorem fermatLift {D : Type*} [CommRing D] [Algebra k D]
     rw [fermatMap_root, map_mul, map_add, map_one, hq, add_zero, mul_one, hs]
 
 private theorem fermatChart_smooth : Algebra.Smooth k (A k) := by
-  refine ⟨Algebra.FormallySmooth.iff_comp_surjective.mpr ?_, ?_⟩
+  refine ⟨Algebra.FormallySmooth.iff_comp_surjective.2 ?_, ?_⟩
   · intro D _ _ I hI g
     exact fermatLift k I hI g
   · change Algebra.FinitePresentation k
@@ -706,7 +712,7 @@ variable [CharP k 2]
 
 private theorem fiberRatio_unit : IsUnit (fiberRatio k) := by
   have h : fiberRatio k * inc _ (LaurentPolynomial.T (-1)) = 1 := by
-    rw [← map_mul, ← LaurentPolynomial.T_add]
+    rw [← map_mul, ← T_add]
     norm_num
   exact IsUnit.of_mul_eq_one _ h
 
@@ -798,15 +804,15 @@ private theorem surjective_polynomial_chart {S : Type*} [CommRing S] [Algebra k 
     (φ : S →ₐ[k] (A k)[X]) (b c u : S)
     (hb : φ b = C (parameter k)) (hc : φ c = C (root _)) (hu : φ u = X) :
     Function.Surjective φ := by
-  let a : k[X] →+* S := Polynomial.eval₂RingHom (algebraMap k S) b
-  let r : k[X][X] →+* S := Polynomial.eval₂RingHom a c
-  let w : k[X][X][X] →+* S := Polynomial.eval₂RingHom r u
+  let a : k[X] →+* S := eval₂RingHom (algebraMap k S) b
+  let r : k[X][X] →+* S := eval₂RingHom a c
+  let w : k[X][X][X] →+* S := eval₂RingHom r u
   let p : k[X][X] := cubic (1 + (X : k[X]) ^ 3)
-  have h : φ.toRingHom.comp w = Polynomial.mapRingHom (AdjoinRoot.mk p) := by
+  have h : φ.toRingHom.comp w = mapRingHom (AdjoinRoot.mk p) := by
     apply Polynomial.ringHom_ext
     · intro F
       simp only [w, RingHom.comp_apply, Polynomial.coe_eval₂RingHom, Polynomial.eval₂_C,
-        Polynomial.coe_mapRingHom, Polynomial.map_C]
+        coe_mapRingHom, Polynomial.map_C]
       suffices H : φ.toRingHom.comp r = C.comp (AdjoinRoot.mk p) from
         RingHom.congr_fun H F
       apply Polynomial.ringHom_ext
@@ -911,19 +917,19 @@ private theorem firstChart_injective : Function.Injective (firstChart k) := by
   rwa [overlapFromLocalization_algebraMap, overlapFromLocalization_algebraMap]
 
 private theorem secondChart_injective : Function.Injective (secondChart k) := by
-  apply (injective_iff_map_eq_zero _).mpr
+  apply (injective_iff_map_eq_zero _).2
   intro z hz
   have ht : IsUnit (LaurentPolynomial.T (-1) : L k) :=
     ⟨⟨LaurentPolynomial.T (-1), LaurentPolynomial.T 1,
-        by rw [← LaurentPolynomial.T_add]; norm_num,
-        by rw [← LaurentPolynomial.T_add]; norm_num⟩, rfl⟩
+        by rw [← T_add]; norm_num,
+        by rw [← T_add]; norm_num⟩, rfl⟩
   have h (j : Fin 3) : coord _ j z = 0 := by
     have e := coord_map (reversed k) (secondChart k) (AdjoinRoot.lift_comp_of _) _
       (AdjoinRoot.lift_root _) z j
     rw [hz, map_zero] at e
     have e' := (ht.pow (j : ℕ)).mul_right_cancel (e.symm.trans (zero_mul _).symm)
-    apply Polynomial.toLaurent_injective
-    apply (LaurentPolynomial.invert (R := k)).injective
+    apply toLaurent_injective
+    apply (invert (R := k)).injective
     rw [map_zero]
     change reversed k ((coord _ j) z) = 0
     exact e'
@@ -932,11 +938,11 @@ private theorem secondChart_injective : Function.Injective (secondChart k) := by
 
 private theorem fiberRatio_mul_inverse :
     fiberRatio k * inc _ (LaurentPolynomial.T (-1)) = 1 := by
-  rw [← map_mul, ← LaurentPolynomial.T_add]
+  rw [← map_mul, ← T_add]
   norm_num
 
 private def scaleVariable (q : B k) : (B k)[X] →+* (B k)[X] :=
-  Polynomial.eval₂RingHom Polynomial.C (C q * X)
+  eval₂RingHom Polynomial.C (C q * X)
 
 private theorem scaleVariable_injective (q r : B k) (h : q * r = 1) :
     Function.Injective (scaleVariable k q) := by
@@ -956,29 +962,23 @@ private def branchScale (i : Fin 4) : B k :=
   ![1, 1, fiberRatio k, inc _ (LaurentPolynomial.T (-1))] i
 
 private def branchInvert (i : Fin 4) : commonRing k ≃ₐ[B k] commonRing k :=
-  ![AlgEquiv.refl, LaurentPolynomial.invert, AlgEquiv.refl, LaurentPolynomial.invert] i
+  ![AlgEquiv.refl, invert, AlgEquiv.refl, invert] i
 
 private def commonRingMap (i : Fin 4) : (A k)[X] →+* commonRing k :=
-  (branchInvert k i).toRingHom.comp (Polynomial.toLaurent.comp
-    ((scaleVariable k (branchScale k i)).comp (Polynomial.mapRingHom (branchCoeff k i))))
+  (branchInvert k i).toRingHom.comp (toLaurent.comp
+    ((scaleVariable k (branchScale k i)).comp (mapRingHom (branchCoeff k i))))
 
 private theorem commonRingMap_injective (i : Fin 4) :
     Function.Injective (commonRingMap k i) := by
   apply (branchInvert k i).injective.comp
-  apply Polynomial.toLaurent_injective.comp
+  apply toLaurent_injective.comp
   refine Function.Injective.comp (g := scaleVariable k (branchScale k i))
-    (f := Polynomial.mapRingHom (branchCoeff k i)) ?_ ?_
+    (f := mapRingHom (branchCoeff k i)) ?_ ?_
   · fin_cases i
-    · exact scaleVariable_injective k 1 1 (one_mul _)
-    · exact scaleVariable_injective k 1 1 (one_mul _)
-    · exact scaleVariable_injective k _ _ (fiberRatio_mul_inverse k)
-    · exact scaleVariable_injective k _ _ ((mul_comm _ _).trans (fiberRatio_mul_inverse k))
+    exacts [scaleVariable_injective k 1 1 (one_mul _), scaleVariable_injective k 1 1 (one_mul _), scaleVariable_injective k _ _ (fiberRatio_mul_inverse k), scaleVariable_injective k _ _ ((mul_comm _ _).trans (fiberRatio_mul_inverse k))]
   · apply Polynomial.map_injective
     fin_cases i
-    · exact firstChart_injective k
-    · exact firstChart_injective k
-    · exact secondChart_injective k
-    · exact secondChart_injective k
+    exacts [firstChart_injective k, firstChart_injective k, secondChart_injective k, secondChart_injective k]
 
 private theorem branchCoeff_algebraMap (i : Fin 4) (a : k) :
     branchCoeff k i (algebraMap k (A k) a) = algebraMap k (B k) a := by
@@ -998,13 +998,13 @@ private def genericBranch (i : Fin 4) : (A k)[X] →ₐ[k] commonField k where
     change algebraMap (commonRing k) (commonField k)
       (commonRingMap k i (algebraMap k (A k)[X] a)) = _
     have h : commonRingMap k i (algebraMap k (A k)[X] a) = algebraMap k (commonRing k) a := by
-      change (branchInvert k i) (Polynomial.toLaurent
+      change (branchInvert k i) (toLaurent
         (scaleVariable k (branchScale k i) (Polynomial.map (branchCoeff k i)
           (C (algebraMap k (A k) a))))) =
         algebraMap (B k) (commonRing k) (algebraMap k (B k) a)
       rw [Polynomial.map_C]
       simp only [scaleVariable, coe_eval₂RingHom, eval₂_C, branchCoeff_algebraMap,
-        Polynomial.toLaurent_C]
+        toLaurent_C]
       exact (branchInvert k i).commutes _
     rw [h]
     exact (IsScalarTower.algebraMap_apply k (commonRing k) (commonField k) a).symm
@@ -1028,7 +1028,7 @@ private theorem genericB_ne_zero : genericB k ≠ 0 :=
 
 private theorem genericT_ne_zero : genericT k ≠ 0 := by
   have h : (LaurentPolynomial.T 1 : commonRing k) * LaurentPolynomial.T (-1) = 1 := by
-    rw [← LaurentPolynomial.T_add]
+    rw [← T_add]
     norm_num
   intro ht
   have hh := congrArg (algebraMap (commonRing k) (commonField k)) h
@@ -1045,22 +1045,23 @@ private theorem genericT_inverse :
     algebraMap (commonRing k) (commonField k) (LaurentPolynomial.T (-1)) =
       (genericT k)⁻¹ := by
   apply eq_inv_of_mul_eq_one_left
-  rw [← map_mul, ← LaurentPolynomial.T_add]
+  rw [← map_mul, ← T_add]
   norm_num
 
 private theorem genericBranch_C (i : Fin 4) (a : A k) :
     genericBranch k i (C a) = algebraMap (B k) (commonField k) (branchCoeff k i a) := by
   change algebraMap (commonRing k) (commonField k)
-    ((branchInvert k i) (Polynomial.toLaurent (scaleVariable k (branchScale k i)
+    ((branchInvert k i) (toLaurent (scaleVariable k (branchScale k i)
       (Polynomial.map (branchCoeff k i) (C a))))) = _
   rw [Polynomial.map_C]
-  simp only [scaleVariable, coe_eval₂RingHom, eval₂_C, Polynomial.toLaurent_C]
+  simp only [scaleVariable, coe_eval₂RingHom, eval₂_C, toLaurent_C]
   change algebraMap (commonRing k) (commonField k)
     ((branchInvert k i) (algebraMap (B k) (commonRing k) (branchCoeff k i a))) = _
   rw [(branchInvert k i).commutes]
   exact (IsScalarTower.algebraMap_apply (B k) (commonRing k) (commonField k) _).symm
 
 set_option maxHeartbeats 1200000 in
+section
 private theorem genericBranch_parameter (i : Fin 4) :
     genericBranch k i (C (parameter k)) =
       ![genericB k, genericB k, (genericB k)⁻¹, (genericB k)⁻¹] i := by
@@ -1073,7 +1074,6 @@ private theorem genericBranch_parameter (i : Fin 4) :
     rw [reversed_X]
   fin_cases i <;> simp [branchCoeff, firstChart_parameter, h, genericB_inverse]
 
-set_option maxHeartbeats 1200000 in
 private theorem genericBranch_root (i : Fin 4) :
     genericBranch k i (C (root _)) =
       ![genericC k, genericC k, (genericB k)⁻¹ * genericC k, (genericB k)⁻¹ * genericC k] i := by
@@ -1082,23 +1082,23 @@ private theorem genericBranch_root (i : Fin 4) :
     AdjoinRoot.lift_root _
   fin_cases i <;> simp [branchCoeff, firstChart_root, h, map_mul, genericB_inverse]
 
-set_option maxHeartbeats 1200000 in
 private theorem genericBranch_variable (i : Fin 4) :
     genericBranch k i X =
       ![genericT k, (genericT k)⁻¹, genericB k * genericT k,
         (genericB k)⁻¹ * (genericT k)⁻¹] i := by
   change algebraMap (commonRing k) (commonField k)
-    ((branchInvert k i) (Polynomial.toLaurent (scaleVariable k (branchScale k i)
+    ((branchInvert k i) (toLaurent (scaleVariable k (branchScale k i)
       (Polynomial.map (branchCoeff k i) X)))) = _
   simp only [Polynomial.map_X, scaleVariable, coe_eval₂RingHom, eval₂_X,
-    map_mul, Polynomial.toLaurent_C, Polynomial.toLaurent_X]
+    map_mul, toLaurent_C, Polynomial.toLaurent_X]
   change algebraMap (commonRing k) (commonField k)
     ((branchInvert k i) (algebraMap (B k) (commonRing k) (branchScale k i))) *
       algebraMap (commonRing k) (commonField k) ((branchInvert k i) (LaurentPolynomial.T 1)) = _
   rw [(branchInvert k i).commutes, ← IsScalarTower.algebraMap_apply (B k)]
   fin_cases i <;>
-    simp [branchScale, branchInvert, LaurentPolynomial.invert_T,
+    simp [branchScale, branchInvert, invert_T,
       genericB_inverse, genericT_inverse]
+end
 
 end GenericCoordinates
 
@@ -1115,9 +1115,9 @@ universe v
 
 variable {k : Type u} {σ : Type v} [Field k] [DecidableEq σ]
 
-private abbrev grading (k σ : Type*) [Field k] := MvPolynomial.homogeneousSubmodule σ k
+private abbrev grading (k σ : Type*) [Field k] := homogeneousSubmodule σ k
 
-noncomputable local instance : GradedAlgebra (grading k σ) := MvPolynomial.gradedAlgebra
+noncomputable local instance : GradedAlgebra (grading k σ) := gradedAlgebra
 
 abbrev Chart (i : σ) := Away (grading k σ) (MvPolynomial.X i)
 
@@ -1216,8 +1216,8 @@ private theorem allRatios_apply_homogeneous (i : σ) (n : ℕ) (p : MvPolynomial
       rw [he, Localization.mk_eq_mk']
       simp [ι, d, IsLocalization.Away.invSelf, IsLocalization.mul_mk'_eq_mk'_of_mul]
   have hδ (s : σ →₀ ℕ) (hs : s ∈ p.support) : ∑ j ∈ s.support, s j = n := by
-    have hh := (show p.IsHomogeneous (n • 1) from hp) (mem_support_iff.mp hs)
-    simpa [Finsupp.weight_apply, Finsupp.sum] using hh
+    have hh := (show p.IsHomogeneous (n • 1) from hp) (mem_support_iff.1 hs)
+    simpa [weight_apply, Finsupp.sum] using hh
   have hc (s : σ →₀ ℕ) (hs : s ∈ p.support) :
       ρ (monomial s (coeff s p)) = ι (monomial s (coeff s p)) * d ^ n := by
     rw [hρ, eval₂Hom_monomial, monomial_eq, map_mul, Finsupp.prod]
@@ -1252,15 +1252,15 @@ private theorem irrelevant_le_variables :
     (HomogeneousIdeal.irrelevant (grading k σ)).toIdeal ≤ idealOfVars σ k := by
   rw [HomogeneousIdeal.irrelevant_eq_span, Ideal.span_le]
   intro p hp
-  obtain ⟨n, hn⟩ := Set.mem_iUnion.mp hp
-  obtain ⟨hpos, h⟩ := Set.mem_iUnion.mp hn
+  obtain ⟨n, hn⟩ := Set.mem_iUnion.1 hp
+  obtain ⟨hpos, h⟩ := Set.mem_iUnion.1 hn
   change p ∈ idealOfVars σ k
   rw [← pow_one (idealOfVars σ k), mem_pow_idealOfVars_iff]
   intro m hm
-  have hd := (show p.IsHomogeneous n from h) (mem_support_iff.mp hm)
+  have hd := (show p.IsHomogeneous n from h) (mem_support_iff.1 hm)
   have : Finsupp.degree m = n := by
     change (∑ j ∈ m.support, m j) = n
-    simpa [Finsupp.weight_apply, Finsupp.sum] using hd
+    simpa [weight_apply, Finsupp.sum] using hd
   exact hpos.trans_le this.ge
 
 def standardCover : (Proj (grading k σ)).AffineOpenCover :=
@@ -1292,7 +1292,7 @@ private theorem projectivePlane_dimension :
   rw [ringKrullDim_eq_zero_of_field, zero_add]
   have hc : ENat.card {j : Fin 3 // j ≠ i} = 2 := by
     have : Fintype.card {j : Fin 3 // j ≠ i} = 2 := by decide
-    rw [ENat.card_eq_coe_fintype_card, this, Nat.cast_ofNat]
+    rw [ENat.card_eq_coe_fintype_card, this, cast_ofNat]
   rw [hc]
   decide
 
@@ -1300,16 +1300,16 @@ section Transitions
 
 variable {F : Type (max u v)} [Field F] [Algebra k F] (w : σ → F)
 
-private abbrev evaluate := MvPolynomial.eval₂Hom (algebraMap k F) w
+private abbrev evaluate := eval₂Hom (algebraMap k F) w
 
 private def evalAway (p : MvPolynomial σ k) (h : evaluate w p ≠ 0) :
     Away (grading k σ) p →+* F :=
-  (Localization.awayLift (evaluate w) p (isUnit_iff_ne_zero.mpr h)).comp (algebraMap _ _)
+  (Localization.awayLift (evaluate w) p (isUnit_iff_ne_zero.2 h)).comp (algebraMap _ _)
 
 private theorem evalAway_mk {d : ℕ} {p : MvPolynomial σ k} (hp : p ∈ grading k σ d)
     (hw : evaluate w p ≠ 0) (a : MvPolynomial σ k) (n : ℕ) (ha : a ∈ grading k σ (n • d)) :
     evalAway w p hw (Away.mk (grading k σ) hp n a ha) = evaluate w a * (evaluate w p)⁻¹ ^ n := by
-  change Localization.awayLift (evaluate w) p (isUnit_iff_ne_zero.mpr hw)
+  change Localization.awayLift (evaluate w) p (isUnit_iff_ne_zero.2 hw)
     (Localization.mk a ⟨p ^ n, n, rfl⟩) = _
   exact Localization.awayLift_mk (evaluate w) p a _ (mul_inv_cancel₀ hw) n
 
@@ -1592,7 +1592,7 @@ private theorem projectiveSpace_smooth : Smooth (projectiveSpaceToBase k n) := b
   apply HasRingHomProperty.appTop (P := @Smooth)
   change Smooth ((standardCover (k := k) (σ := Fin (n + 1))).f j ≫ _)
   rw [standardCover_base (k := k) n j]
-  apply (HasRingHomProperty.Spec_iff (P := @Smooth)).mpr
+  apply (HasRingHomProperty.Spec_iff (P := @Smooth)).2
   change RingHom.Smooth (constants j)
   have h : (chartMap (k := k) j).comp MvPolynomial.C = constants j := by
     apply RingHom.ext
@@ -1601,7 +1601,7 @@ private theorem projectiveSpace_smooth : Smooth (projectiveSpaceToBase k n) := b
   rw [← h]
   have hC : RingHom.Smooth (MvPolynomial.C : k →+* MvPolynomial {l // l ≠ j} k) := by
     change RingHom.Smooth (algebraMap k (MvPolynomial {l // l ≠ j} k))
-    exact RingHom.smooth_algebraMap.mpr ⟨inferInstance, inferInstance⟩
+    exact RingHom.smooth_algebraMap.2 ⟨inferInstance, inferInstance⟩
   exact hC.comp (RingHom.Smooth.of_bijective (equivalence (k := k) j).bijective)
 
 private def projGenericPoint : projectiveSpace k n where
@@ -1611,14 +1611,14 @@ private def projGenericPoint : projectiveSpace k n where
     intro h
     have e := HomogeneousIdeal.mem_irrelevant_of_mem (grading k (Fin (n + 1)))
       Nat.one_pos (isHomogeneous_X k (0 : Fin (n + 1)))
-    exact MvPolynomial.X_ne_zero _ (Ideal.mem_bot.mp (h e))
+    exact MvPolynomial.X_ne_zero _ (mem_bot.1 (h e))
 
 private theorem projGenericPoint_dense :
     closure ({projGenericPoint (k := k) n} : Set (projectiveSpace k n)) = Set.univ := by
   apply Set.eq_univ_of_forall
   intro q
-  apply (ProjectiveSpectrum.le_iff_mem_closure _ _ _).mp
-  exact (ProjectiveSpectrum.as_ideal_le_as_ideal _ _ _).mp bot_le
+  apply (ProjectiveSpectrum.le_iff_mem_closure _ _ _).1
+  exact (ProjectiveSpectrum.as_ideal_le_as_ideal _ _ _).1 bot_le
 
 private theorem projectiveSpace_integral : IsIntegral (projectiveSpace k n) := by
   let U := (standardCover (k := k) (σ := Fin (n + 1))).openCover
@@ -1631,7 +1631,7 @@ private theorem projectiveSpace_integral : IsIntegral (projectiveSpace k n) := b
   letI : IsReduced (projectiveSpace k n) := IsReduced.of_openCover _ U
   have h := (isIrreducible_singleton (x := projGenericPoint (k := k) n)).closure
   rw [projGenericPoint_dense (k := k) n] at h
-  letI : IrreducibleSpace (projectiveSpace k n) := (irreducibleSpace_def _).mpr h
+  letI : IrreducibleSpace (projectiveSpace k n) := (irreducibleSpace_def _).2 h
   exact isIntegral_of_irreducibleSpace_of_isReduced _
 
 end ProjectiveBaseGeometry
@@ -1705,9 +1705,9 @@ private theorem dominantSpecMap {R S : Type u} [CommRing R] [CommRing S]
     IsDominant (Spec.map (CommRingCat.ofHom a)) := by
   constructor
   change DenseRange (PrimeSpectrum.comap a)
-  apply (PrimeSpectrum.denseRange_comap_iff_ker_le_nilRadical a).mpr
+  apply (PrimeSpectrum.denseRange_comap_iff_ker_le_nilRadical a).2
   intro r hr
-  have h : r = 0 := ha ((RingHom.mem_ker.mp hr).trans (map_zero a).symm)
+  have h : r = 0 := ha ((RingHom.mem_ker.1 hr).trans (map_zero a).symm)
   rw [h]
   exact Ideal.zero_mem _
 
@@ -1720,7 +1720,7 @@ private theorem irreducible_of_dominant {T F : Scheme.{u}} [IrreducibleSpace F]
     (d : F ⟶ T) [IsDominant d] : IrreducibleSpace T := by
   have h := (IrreducibleSpace.isIrreducible_univ F).image (⇑d) d.continuous.continuousOn
   rw [Set.image_univ, ← isIrreducible_iff_closure, d.denseRange.closure_range] at h
-  exact (irreducibleSpace_def _).mpr h
+  exact (irreducibleSpace_def _).2 h
 
 private theorem glueDominant_compatible {S T Y G : Scheme.{u}}
     (y : Y ⟶ S) [IsSeparated y] (x : T ⟶ S) (𝒰 : T.OpenCover)
@@ -1817,7 +1817,7 @@ def chartIso {R : Type u} [CommRing R] {X : Scheme.{u}}
     (g : Spec (.of R) ⟶ X) [IsOpenImmersion g] : Γ(X, g.opensRange) ≃+* R := by
   let e := (IsOpenImmersion.ΓIsoTop g).symm ≪≫ Scheme.ΓSpecIso (.of R)
   exact RingEquiv.ofRingHom e.hom.hom e.inv.hom
-    (CommRingCat.hom_ext_iff.mp e.inv_hom_id) (CommRingCat.hom_ext_iff.mp e.hom_inv_id)
+    (CommRingCat.hom_ext_iff.1 e.inv_hom_id) (CommRingCat.hom_ext_iff.1 e.hom_inv_id)
 
 
 theorem pull_morphism_comp {R : Type u} [CommRing R] {X Y : Scheme.{u}}
@@ -2023,16 +2023,16 @@ private theorem pull_congr {D : Type u} [CommRing D] {Z : Scheme.{u}}
   rfl
 
 private theorem affineLeft_eval_zero {k : Type u} [Field k] :
-    (Polynomial.evalRingHom (0 : B k)).comp (affineLeft k) =
-      (firstChart k).comp (Polynomial.evalRingHom (0 : A k)) := by
+    (evalRingHom (0 : B k)).comp (affineLeft k) =
+      (firstChart k).comp (evalRingHom (0 : A k)) := by
   apply Polynomial.ringHom_ext
   · intro a
     simp [affineLeft]
   · simp [affineLeft]
 
 private theorem affineRight_eval_zero {k : Type u} [Field k] :
-    (Polynomial.evalRingHom (0 : B k)).comp (affineRight k) =
-      (secondChart k).comp (Polynomial.evalRingHom (0 : A k)) := by
+    (evalRingHom (0 : B k)).comp (affineRight k) =
+      (secondChart k).comp (evalRingHom (0 : A k)) := by
   apply Polynomial.ringHom_ext
   · intro a
     simp [affineRight]
@@ -2054,18 +2054,18 @@ private def fermatChartsFromMorphisms {k : Type u} [Field k] {X Y : Scheme.{u}}
         (Polynomial.X : (B k)[X]))
     (p : Y) (hp : p ∈ U)
     (h0 : ∀ z : Spec (.of (B k)), f (m (Spec.map (CommRingCat.ofHom
-      (Polynomial.evalRingHom (0 : B k))) z)) = p)
+      (evalRingHom (0 : B k))) z)) = p)
     (h1 : ∀ z : Spec (.of (A k)), f (l (Spec.map (CommRingCat.ofHom
-      (Polynomial.evalRingHom (0 : A k))) z)) = p)
+      (evalRingHom (0 : A k))) z)) = p)
     (h2 : ∀ z : Spec (.of (A k)), f (r (Spec.map (CommRingCat.ofHom
-      (Polynomial.evalRingHom (0 : A k))) z)) = p) :
+      (evalRingHom (0 : A k))) z)) = p) :
     FermatCharts k f := by
   let L := l.opensRange
   let R := r.opensRange
   let M := L ⊓ R
-  let l₀ := Spec.map (CommRingCat.ofHom (Polynomial.evalRingHom (0 : A k))) ≫ l
-  let r₀ := Spec.map (CommRingCat.ofHom (Polynomial.evalRingHom (0 : A k))) ≫ r
-  let m₀ := Spec.map (CommRingCat.ofHom (Polynomial.evalRingHom (0 : B k))) ≫ m
+  let l₀ := Spec.map (CommRingCat.ofHom (evalRingHom (0 : A k))) ≫ l
+  let r₀ := Spec.map (CommRingCat.ofHom (evalRingHom (0 : A k))) ≫ r
+  let m₀ := Spec.map (CommRingCat.ofHom (evalRingHom (0 : B k))) ≫ m
   have hL : ⊤ ≤ l₀ ⁻¹ᵁ L := fun z _ ↦ ⟨_, rfl⟩
   have hR : ⊤ ≤ r₀ ⁻¹ᵁ R := fun z _ ↦ ⟨_, rfl⟩
   have hM' : ⊤ ≤ m ⁻¹ᵁ M := by
@@ -2141,9 +2141,9 @@ private def fermatChartsFromMorphisms {k : Type u} [Field k] {X Y : Scheme.{u}}
     exact pull_under_restriction (secondChart k) r₀ (M ⊓ f ⁻¹ᵁ W) (R ⊓ f ⁻¹ᵁ W)
       (inf_le_inf_right _ inf_le_right) _ _ v
   · intro W h v
-    exact (pull_under_restriction (Polynomial.evalRingHom (0 : B k)) m
+    exact (pull_under_restriction (evalRingHom (0 : B k)) m
       (M ⊓ f ⁻¹ᵁ W) M inf_le_left hM' _ v).trans
-      (congrArg (Polynomial.evalRingHom (0 : B k)) (chartIsoAt_eq_pull m M hm hM' v).symm)
+      (congrArg (evalRingHom (0 : B k)) (chartIsoAt_eq_pull m M hm hM' v).symm)
 
 end
 end OMA.Test
@@ -2184,7 +2184,7 @@ private theorem projectiveSpace_proper : IsProper (projectiveSpaceToBase k n) :=
     MvPolynomial.C_injective _ _ (by simpa only [hc'] using congrArg Subtype.val hab)
   letI : Nontrivial (𝒜 0) := Function.Injective.nontrivial hc₀
   let P := MvPolynomial (Fin (n + 1)) k
-  let generators : Finset P := Finset.univ.image MvPolynomial.X
+  let generators : Finset P := univ.image MvPolynomial.X
   letI : Algebra.FiniteType (𝒜 0) P := by
     refine ⟨⟨generators, top_unique ?_⟩⟩
     intro p hp
@@ -2198,8 +2198,8 @@ private theorem projectiveSpace_proper : IsProper (projectiveSpaceToBase k n) :=
     | mul_X p i hp =>
       apply Subalgebra.mul_mem _ hp
       apply Algebra.subset_adjoin
-      change MvPolynomial.X i ∈ Finset.univ.image (MvPolynomial.X : Fin (n + 1) → P)
-      exact Finset.mem_image.mpr ⟨i, Finset.mem_univ _, rfl⟩
+      change MvPolynomial.X i ∈ univ.image (MvPolynomial.X : Fin (n + 1) → P)
+      exact Finset.mem_image.2 ⟨i, mem_univ _, rfl⟩
   have hc : Function.Bijective c := ⟨hc₀, scalarToZero_surjective k n⟩
   let e := RingEquiv.ofBijective c hc
   letI : IsIso (CommRingCat.ofHom c) :=
@@ -2228,79 +2228,50 @@ noncomputable section
 variable (k : Type u) [Field k] [CharP k 2]
 
 set_option maxHeartbeats 2200000 in
+section
 set_option synthInstance.maxHeartbeats 120000 in
+section
 noncomputable local instance {σ : Type} : GradedAlgebra (grading k σ) :=
   MvPolynomial.gradedAlgebra
 
-set_option maxHeartbeats 2200000 in
-set_option synthInstance.maxHeartbeats 120000 in
 private abbrev BranchScheme := Spec (CommRingCat.of (A k)[X])
-set_option maxHeartbeats 2200000 in
-set_option synthInstance.maxHeartbeats 120000 in
 private abbrev GenericScheme := Spec (CommRingCat.of (commonField k))
 
-set_option maxHeartbeats 2200000 in
-set_option synthInstance.maxHeartbeats 120000 in
 private def pivot (i : Fin 4) : Fin 9 := ![0, 3, 1, 7] i
-set_option maxHeartbeats 2200000 in
-set_option synthInstance.maxHeartbeats 120000 in
 private def basePivot (i : Fin 4) : Fin 3 := ![0, 1, 0, 2] i
 
-set_option maxHeartbeats 2200000 in
-set_option synthInstance.maxHeartbeats 120000 in
 private def rows (i : Fin 4) : Fin 9 → (A k)[X] :=
   ![leftT k, leftU k, rightT k, rightV k] i
 
-set_option maxHeartbeats 2200000 in
-set_option synthInstance.maxHeartbeats 120000 in
 private def baseRows (i : Fin 4) : Fin 3 → (A k)[X] :=
   ![![1, X, X * C (parameter k)], ![X, 1, C (parameter k)],
     ![1, X * C (parameter k), X], ![X, C (parameter k), 1]] i
 
-set_option maxHeartbeats 2200000 in
-set_option synthInstance.maxHeartbeats 120000 in
 private def genericRows : Fin 9 → commonField k :=
   ![1, genericB k, genericC k, genericT k, genericT k * genericB k,
     genericT k * genericC k, genericT k * genericB k,
     genericT k * genericB k * genericB k, genericT k * genericB k * genericC k]
 
-set_option maxHeartbeats 2200000 in
-set_option synthInstance.maxHeartbeats 120000 in
 private def genericBaseRows : Fin 3 → commonField k :=
   ![1, genericT k, genericT k * genericB k]
 
-set_option maxHeartbeats 2200000 in
-set_option synthInstance.maxHeartbeats 120000 in
 private theorem rows_pivot (i : Fin 4) : rows k i (pivot i) = 1 := by
   fin_cases i <;> rfl
 
-set_option maxHeartbeats 2200000 in
-set_option synthInstance.maxHeartbeats 120000 in
 private theorem baseRows_pivot (i : Fin 4) : baseRows k i (basePivot i) = 1 := by
   fin_cases i <;> rfl
 
-set_option maxHeartbeats 2200000 in
-set_option synthInstance.maxHeartbeats 120000 in
 private theorem genericRows_pivot (i : Fin 4) : genericRows k (pivot i) ≠ 0 := by
   have ht := genericT_ne_zero k
   have hb := genericB_ne_zero k
   fin_cases i
-  · exact one_ne_zero
-  · exact ht
-  · exact hb
-  · exact mul_ne_zero (mul_ne_zero ht hb) hb
+  exacts [one_ne_zero, ht, hb, mul_ne_zero (mul_ne_zero ht hb) hb]
 
-set_option maxHeartbeats 2200000 in
-set_option synthInstance.maxHeartbeats 120000 in
 private theorem genericBaseRows_pivot (i : Fin 4) : genericBaseRows k (basePivot i) ≠ 0 := by
   fin_cases i
-  · exact one_ne_zero
-  · exact genericT_ne_zero k
-  · exact one_ne_zero
-  · exact mul_ne_zero (genericT_ne_zero k) (genericB_ne_zero k)
+  exacts [one_ne_zero, genericT_ne_zero k, one_ne_zero, mul_ne_zero (genericT_ne_zero k) (genericB_ne_zero k)]
 
 set_option maxHeartbeats 5000000 in
-set_option synthInstance.maxHeartbeats 120000 in
 private theorem rows_normalized (i : Fin 4) (j : Fin 9) :
     genericBranch k i (rows k i j) =
       genericRows k j * (genericRows k (pivot i))⁻¹ := by
@@ -2313,7 +2284,6 @@ private theorem rows_normalized (i : Fin 4) (j : Fin 9) :
   all_goals tauto
 
 set_option maxHeartbeats 2500000 in
-set_option synthInstance.maxHeartbeats 120000 in
 private theorem baseRows_normalized (i : Fin 4) (j : Fin 3) :
     genericBranch k i (baseRows k i j) =
       genericBaseRows k j * (genericBaseRows k (basePivot i))⁻¹ := by
@@ -2324,33 +2294,21 @@ private theorem baseRows_normalized (i : Fin 4) (j : Fin 3) :
       mul_inv_rev, ← mul_assoc] <;> field_simp <;> try ring
   all_goals tauto
 
-set_option maxHeartbeats 2200000 in
-set_option synthInstance.maxHeartbeats 120000 in
 private def branchGeneric (i : Fin 4) : GenericScheme k ⟶ BranchScheme k :=
   Spec.map (CommRingCat.ofHom (genericBranch k i).toRingHom)
 
-set_option maxHeartbeats 2200000 in
-set_option synthInstance.maxHeartbeats 120000 in
 private def ambient (i : Fin 4) : BranchScheme k ⟶ projectiveSpace k 8 :=
   coordinates (k := k) (pivot i) (rows k i)
 
-set_option maxHeartbeats 2200000 in
-set_option synthInstance.maxHeartbeats 120000 in
 private def branchBase (i : Fin 4) : BranchScheme k ⟶ projectiveSpace k 2 :=
   coordinates (k := k) (basePivot i) (baseRows k i)
 
-set_option maxHeartbeats 2200000 in
-set_option synthInstance.maxHeartbeats 120000 in
 private def genericAmbient : GenericScheme k ⟶ projectiveSpace k 8 :=
   coordinates (k := k) 0 (genericRows k)
 
-set_option maxHeartbeats 2200000 in
-set_option synthInstance.maxHeartbeats 120000 in
 private def genericBase : GenericScheme k ⟶ projectiveSpace k 2 :=
   coordinates (k := k) 0 (genericBaseRows k)
 
-set_option maxHeartbeats 2200000 in
-set_option synthInstance.maxHeartbeats 120000 in
 private theorem branch_comp_ambient (i : Fin 4) :
     branchGeneric k i ≫ ambient k i = genericAmbient k := by
   unfold branchGeneric ambient genericAmbient
@@ -2362,8 +2320,6 @@ private theorem branch_comp_ambient (i : Fin 4) :
     change _ = _ * (1 : commonField k)⁻¹
     simp
 
-set_option maxHeartbeats 2200000 in
-set_option synthInstance.maxHeartbeats 120000 in
 private theorem branch_comp_base (i : Fin 4) :
     branchGeneric k i ≫ branchBase k i = genericBase k := by
   unfold branchGeneric branchBase genericBase
@@ -2375,49 +2331,31 @@ private theorem branch_comp_base (i : Fin 4) :
     change _ = _ * (1 : commonField k)⁻¹
     simp
 
-set_option maxHeartbeats 2200000 in
-set_option synthInstance.maxHeartbeats 120000 in
 private abbrev chartClosed (i : Fin 4) :=
   Spec.map (CommRingCat.ofHom (coordRing (k := k) (pivot i) (rows k i)))
 
-set_option maxHeartbeats 2200000 in
-set_option synthInstance.maxHeartbeats 120000 in
 private abbrev chartIntoAmbient (i : Fin 4) :=
   (standardCover (k := k) (σ := Fin 9)).f (pivot i)
 
 set_option maxHeartbeats 1000000 in
-set_option synthInstance.maxHeartbeats 120000 in
 private local instance chartClosed_closed (i : Fin 4) : IsClosedImmersion (chartClosed k i) := by
   apply coordinates_closed
   fin_cases i
-  · exact leftT_surjective k
-  · exact leftU_surjective k
-  · exact rightT_surjective k
-  · exact rightV_surjective k
+  exacts [leftT_surjective k, leftU_surjective k, rightT_surjective k, rightV_surjective k]
 
-set_option maxHeartbeats 2200000 in
-set_option synthInstance.maxHeartbeats 120000 in
 private local instance chartIntoAmbient_open (i : Fin 4) : IsOpenImmersion (chartIntoAmbient k i) :=
   (standardCover (k := k) (σ := Fin 9)).map_prop (pivot i)
 
-set_option maxHeartbeats 2200000 in
-set_option synthInstance.maxHeartbeats 120000 in
 private local instance branchGeneric_dominant (i : Fin 4) : IsDominant (branchGeneric k i) :=
   dominantSpecMap _ (genericBranch_injective k i)
 
-set_option maxHeartbeats 2200000 in
-set_option synthInstance.maxHeartbeats 120000 in
 private local instance branchGeneric_schemeDominant (i : Fin 4) :
     IsSchemeTheoreticallyDominant (branchGeneric k i) :=
   IsSchemeTheoreticallyDominant.of_isDominant _
 
 
-set_option maxHeartbeats 2200000 in
-set_option synthInstance.maxHeartbeats 120000 in
 private abbrev incidenceScheme := (genericAmbient k).image
 
-set_option maxHeartbeats 2200000 in
-set_option synthInstance.maxHeartbeats 120000 in
 private def incidenceChart (i : Fin 4) : BranchScheme k ⟶ incidenceScheme k :=
   @chart _ _ _ _ (genericAmbient k) (branchGeneric k i) (chartClosed k i)
     (chartIntoAmbient k i) (branchGeneric_schemeDominant k i) (chartClosed_closed k i)
@@ -2425,7 +2363,6 @@ private def incidenceChart (i : Fin 4) : BranchScheme k ⟶ incidenceScheme k :=
 
 
 set_option maxHeartbeats 1200000 in
-set_option synthInstance.maxHeartbeats 120000 in
 private theorem incidenceChart_comp (i : Fin 4) :
     incidenceChart k i ≫ (genericAmbient k).imageι = ambient k i := by
   exact @chart_comp _ _ _ _ (genericAmbient k) (branchGeneric k i) (chartClosed k i)
@@ -2433,13 +2370,11 @@ private theorem incidenceChart_comp (i : Fin 4) :
     (chartIntoAmbient_open k i) (branch_comp_ambient k i)
 
 set_option maxHeartbeats 1200000 in
-set_option synthInstance.maxHeartbeats 120000 in
 private theorem incidenceChart_open (i : Fin 4) : IsOpenImmersion (incidenceChart k i) := by
   exact @chart_open _ _ _ _ (genericAmbient k) (branchGeneric k i) (chartClosed k i)
     (chartIntoAmbient k i) (branchGeneric_schemeDominant k i) (chartClosed_closed k i)
     (chartIntoAmbient_open k i) (quasiCompact_of_noetherianSpace_source _) (branch_comp_ambient k i)
 set_option synthInstance.maxHeartbeats 200000 in
-set_option maxHeartbeats 2200000 in
 private local instance genericAmbient_quasiCompact : QuasiCompact (genericAmbient k) := by
   haveI : Finite (PrimeSpectrum (commonField k)) := Finite.of_subsingleton
   haveI : TopologicalSpace.NoetherianSpace (PrimeSpectrum (commonField k)) :=
@@ -2449,7 +2384,6 @@ private local instance genericAmbient_quasiCompact : QuasiCompact (genericAmbien
     (genericAmbient k)
 
 set_option maxHeartbeats 1200000 in
-set_option synthInstance.maxHeartbeats 120000 in
 private theorem incidenceChart_range (i : Fin 4) (z : incidenceScheme k) :
     z ∈ Set.range (incidenceChart k i) ↔
       (genericAmbient k).imageι z ∈ Proj.basicOpen (grading k (Fin 9)) (MvPolynomial.X (pivot i)) := by
@@ -2461,7 +2395,6 @@ private theorem incidenceChart_range (i : Fin 4) (z : incidenceScheme k) :
   rfl
 
 set_option maxHeartbeats 1200000 in
-set_option synthInstance.maxHeartbeats 120000 in
 private theorem image_mem_of_eval_zero (n : ℕ) (hn : 0 < n)
     (p : MvPolynomial (Fin 9) k) (hp : p ∈ grading k (Fin 9) n)
     (e : MvPolynomial.aeval (R := k) (genericRows k) p = 0) (z : incidenceScheme k) :
@@ -2473,9 +2406,9 @@ private theorem image_mem_of_eval_zero (n : ℕ) (hn : 0 < n)
       (by rw [e]; exact PrimeSpectrum.basicOpen_zero)
   have hs : Set.range (⇑g) ⊆ ProjectiveSpectrum.zeroLocus (grading k (Fin 9)) {p} := by
     rintro _ ⟨a, rfl⟩
-    apply (ProjectiveSpectrum.mem_zeroLocus _ _ _).mpr
+    apply (ProjectiveSpectrum.mem_zeroLocus _ _ _).2
     intro q hq
-    have hpq := Set.mem_singleton_iff.mp hq
+    have hpq := Set.mem_singleton_iff.1 hq
     subst q
     by_contra hm
     have h : a ∈ g ⁻¹ᵁ Proj.basicOpen (grading k (Fin 9)) p := hm
@@ -2485,14 +2418,10 @@ private theorem image_mem_of_eval_zero (n : ℕ) (hn : 0 < n)
     rw [← g.support_ker, ← g.ker.range_subschemeι]
     exact ⟨z, rfl⟩
   have hz' := closure_minimal hs (ProjectiveSpectrum.isClosed_zeroLocus _ {p}) hz
-  exact (ProjectiveSpectrum.mem_zeroLocus _ _ _).mp hz' (Set.mem_singleton p)
+  exact (ProjectiveSpectrum.mem_zeroLocus _ _ _).1 hz' (Set.mem_singleton p)
 
-set_option maxHeartbeats 2200000 in
-set_option synthInstance.maxHeartbeats 120000 in
 private abbrev pv (j : Fin 9) : MvPolynomial (Fin 9) k := MvPolynomial.X j
 
-set_option maxHeartbeats 2200000 in
-set_option synthInstance.maxHeartbeats 120000 in
 private theorem generic_Fermat :
     1 + genericB k ^ 3 + genericC k ^ 3 = 0 := by
   have hb : 1 + fiberRatio k ^ 3 + (root _ : B k) ^ 3 = 0 := by
@@ -2501,7 +2430,6 @@ private theorem generic_Fermat :
     congrArg (algebraMap (B k) (commonField k)) hb
 
 set_option maxHeartbeats 1200000 in
-set_option synthInstance.maxHeartbeats 120000 in
 private theorem cubic_mem (a b c : Fin 9) (t : commonField k)
     (ha : genericRows k a = t) (hb : genericRows k b = t * genericB k)
     (hc : genericRows k c = t * genericC k) (z : incidenceScheme k) :
@@ -2517,7 +2445,6 @@ private theorem cubic_mem (a b c : Fin 9) (t : commonField k)
     _ = _ := by rw [generic_Fermat, mul_zero]
 
 set_option maxHeartbeats 1200000 in
-set_option synthInstance.maxHeartbeats 120000 in
 private theorem quadratic_mem (z : incidenceScheme k) :
     pv k 4 ^ 2 - pv k 3 * pv k 7 ∈ ((genericAmbient k).imageι z).asHomogeneousIdeal := by
   have h₁ : pv k 4 ^ 2 ∈ grading k (Fin 9) 2 := (MvPolynomial.isHomogeneous_X k (4 : Fin 9)).pow 2
@@ -2527,7 +2454,6 @@ private theorem quadratic_mem (z : incidenceScheme k) :
   simp [pv, genericRows] <;> ring
 
 set_option maxHeartbeats 1200000 in
-set_option synthInstance.maxHeartbeats 120000 in
 private theorem linear_mem (z : incidenceScheme k) :
     pv k 4 - pv k 6 ∈ ((genericAmbient k).imageι z).asHomogeneousIdeal := by
   apply image_mem_of_eval_zero k 1 Nat.one_pos _
@@ -2535,7 +2461,6 @@ private theorem linear_mem (z : incidenceScheme k) :
   simp [pv, genericRows]
 
 set_option maxHeartbeats 1200000 in
-set_option synthInstance.maxHeartbeats 120000 in
 private theorem incidenceChart_covers (z : incidenceScheme k) :
     ∃ i, z ∈ Set.range (incidenceChart k i) := by
   by_contra! h
@@ -2543,7 +2468,7 @@ private theorem incidenceChart_covers (z : incidenceScheme k) :
   let P := q.asHomogeneousIdeal.toIdeal
   haveI : P.IsPrime := q.isPrime
   have hz (i : Fin 4) : pv k (pivot i) ∈ P := by
-    exact not_not.mp (fun hi ↦ h i ((incidenceChart_range k i z).mpr hi))
+    exact not_not.1 (fun hi ↦ h i ((incidenceChart_range k i z).2 hi))
   have hT := cubic_mem k 0 1 2 1 rfl (one_mul _).symm (one_mul _).symm z
   have hU := cubic_mem k 3 4 5 (genericT k) rfl rfl rfl z
   have hV := cubic_mem k 6 7 8 (genericT k * genericB k) rfl rfl rfl z
@@ -2551,15 +2476,7 @@ private theorem incidenceChart_covers (z : incidenceScheme k) :
     (quadratic_mem k z) (linear_mem k z) (hz 0) (hz 2) (hz 1) (hz 3)
   have hall (i : Fin 9) : pv k i ∈ P := by
     fin_cases i
-    · exact hz 0
-    · exact hz 2
-    · exact htc
-    · exact hz 1
-    · exact hub
-    · exact huc
-    · exact hva
-    · exact hz 3
-    · exact hvc
+    exacts [hz 0, hz 2, htc, hz 1, hub, huc, hva, hz 3, hvc]
   let V := standardCover (k := k) (σ := Fin 9)
   let a : Fin 9 := V.idx q
   have e : q ∈ Proj.basicOpen (grading k (Fin 9)) (pv k a) := by
@@ -2567,39 +2484,29 @@ private theorem incidenceChart_covers (z : incidenceScheme k) :
     exact V.covers q
   exact e (hall a)
 
-set_option maxHeartbeats 2200000 in
-set_option synthInstance.maxHeartbeats 120000 in
 private def incidenceCover : (incidenceScheme k).OpenCover := by
   letI : ∀ i, IsOpenImmersion (incidenceChart k i) := incidenceChart_open k
   exact openCoverOfCharts (fun _ ↦ BranchScheme k) (incidenceChart k) (incidenceChart_covers k)
 
 set_option maxHeartbeats 1200000 in
-set_option synthInstance.maxHeartbeats 120000 in
 private theorem incidence_reduced : IsReduced (incidenceScheme k) := by
   letI : ∀ i : (incidenceCover k).I₀, IsReduced ((incidenceCover k).X i) :=
     fun _ ↦ inferInstanceAs (IsReduced (BranchScheme k))
   exact IsReduced.of_openCover _ (incidenceCover k)
 
 set_option maxHeartbeats 1200000 in
-set_option synthInstance.maxHeartbeats 120000 in
 private theorem incidence_integral : IsIntegral (incidenceScheme k) := by
   letI := incidence_reduced k
   letI := irreducible_of_dominant (genericAmbient k).toImage
   exact isIntegral_of_irreducibleSpace_of_isReduced _
 
 
-set_option maxHeartbeats 2200000 in
-set_option synthInstance.maxHeartbeats 120000 in
 private abbrev incidenceInclusion : incidenceScheme k ⟶ projectiveSpace k 8 :=
   (genericAmbient k).imageι
 
-set_option maxHeartbeats 2200000 in
-set_option synthInstance.maxHeartbeats 120000 in
 private def incidenceStructure : incidenceScheme k ⟶ Spec (.of k) :=
   incidenceInclusion k ≫ projectiveSpaceToBase k 8
 
-set_option maxHeartbeats 2200000 in
-set_option synthInstance.maxHeartbeats 120000 in
 private theorem chart_structure (i : Fin 4) :
     incidenceChart k i ≫ incidenceStructure k = Spec.map (CommRingCat.ofHom
       (algebraMap k (A k)[X])) := by
@@ -2607,21 +2514,15 @@ private theorem chart_structure (i : Fin 4) :
   rw [← Category.assoc, incidenceChart_comp]
   exact coordinates_base (pivot i) (rows k i)
 
-set_option maxHeartbeats 2200000 in
-set_option synthInstance.maxHeartbeats 120000 in
 private theorem branch_base_commutes (i : Fin 4) :
     branchBase k i ≫ projectiveSpaceToBase k 2 = incidenceChart k i ≫ incidenceStructure k :=
   (coordinates_base (basePivot i) (baseRows k i)).trans (chart_structure k i).symm
 
-set_option maxHeartbeats 2200000 in
-set_option synthInstance.maxHeartbeats 120000 in
 private theorem branch_to_image (i : Fin 4) :
     branchGeneric k i ≫ incidenceChart k i = (genericAmbient k).toImage := by
   rw [← cancel_mono (incidenceInclusion k), Category.assoc, incidenceChart_comp,
     branch_comp_ambient, Scheme.Hom.toImage_imageι]
 
-set_option maxHeartbeats 2200000 in
-set_option synthInstance.maxHeartbeats 120000 in
 private def incidenceProjection : incidenceScheme k ⟶ projectiveSpace k 2 := by
   letI := OMA.Projectivity.projectiveSpaceBaseSeparated k 2
   letI := incidence_reduced k
@@ -2631,14 +2532,10 @@ private def incidenceProjection : incidenceScheme k ⟶ projectiveSpace k 2 := b
       (branchBase k) (branch_base_commutes k)
       (fun i j ↦ (branch_comp_base k i).trans (branch_comp_base k j).symm))
 
-set_option maxHeartbeats 2200000 in
-set_option synthInstance.maxHeartbeats 120000 in
 private theorem chart_projection (i : Fin 4) :
     incidenceChart k i ≫ incidenceProjection k = branchBase k i :=
   (incidenceCover k).ι_glueMorphisms _ _ i
 
-set_option maxHeartbeats 2200000 in
-set_option synthInstance.maxHeartbeats 120000 in
 private theorem projection_structure :
     incidenceProjection k ≫ projectiveSpaceToBase k 2 = incidenceStructure k := by
   refine (incidenceCover k).hom_ext _ _ (fun i ↦ ?_)
@@ -2647,8 +2544,6 @@ private theorem projection_structure :
     incidenceChart k j ≫ incidenceStructure k
   rw [← Category.assoc, chart_projection, branch_base_commutes]
 
-set_option maxHeartbeats 2200000 in
-set_option synthInstance.maxHeartbeats 120000 in
 private theorem incidence_smooth : Smooth (incidenceStructure k) := by
   letI : ∀ i : (incidenceCover k).I₀, IsAffine ((incidenceCover k).X i) :=
     fun _ ↦ inferInstanceAs (IsAffine (BranchScheme k))
@@ -2659,35 +2554,31 @@ private theorem incidence_smooth : Smooth (incidenceStructure k) := by
   apply HasRingHomProperty.appTop (P := @Smooth)
   change Smooth (incidenceChart k j ≫ incidenceStructure k)
   rw [chart_structure]
-  apply (HasRingHomProperty.Spec_iff (P := @Smooth)).mpr
-  exact RingHom.smooth_algebraMap.mpr (fermatPolynomial_smooth k)
+  apply (HasRingHomProperty.Spec_iff (P := @Smooth)).2
+  exact RingHom.smooth_algebraMap.2 (fermatPolynomial_smooth k)
 
-set_option maxHeartbeats 2200000 in
-set_option synthInstance.maxHeartbeats 120000 in
 private theorem incidence_projective : projectiveOver (incidenceStructure k) (𝟙 _) :=
   OMA.Projectivity.absoluteProjectivity _ 8 (incidenceInclusion k) rfl
 
-set_option maxHeartbeats 2200000 in
-set_option synthInstance.maxHeartbeats 120000 in
 private theorem projection_projective :
     projectiveOver (incidenceProjection k) (projectiveSpaceToBase k 2) := by
   letI := OMA.Projectivity.projectiveSpaceBaseSeparated k 2
   exact OMA.Projectivity.relativeProjectivity _ _ 8 (incidenceInclusion k) (projection_structure k)
+end
+end
 
 section PolynomialOverlap
 
 variable [CharP k 2]
 
 set_option maxHeartbeats 2200000 in
+section
 set_option synthInstance.maxHeartbeats 120000 in
+section
 private local instance overlapAlgebra : Algebra (A k) (B k) := (firstChart k).toAlgebra
-set_option maxHeartbeats 2200000 in
-set_option synthInstance.maxHeartbeats 120000 in
 private local instance polynomialOverlapAlgebra : Algebra (A k)[X] (B k)[X] :=
   (affineLeft k).toAlgebra
 
-set_option maxHeartbeats 2200000 in
-set_option synthInstance.maxHeartbeats 120000 in
 private theorem overlap_isLocalization :
     IsLocalization (Submonoid.powers (parameter k)) (B k) := by
   refine IsLocalization.isLocalization_of_algEquiv (M := Submonoid.powers (parameter k))
@@ -2695,8 +2586,6 @@ private theorem overlap_isLocalization :
   intro a
   exact overlapFromLocalization_algebraMap k a
 
-set_option maxHeartbeats 2200000 in
-set_option synthInstance.maxHeartbeats 120000 in
 private theorem affineLeft_isLocalization :
     IsLocalization.Away (C (parameter k)) (B k)[X] := by
   letI := overlap_isLocalization k
@@ -2704,42 +2593,28 @@ private theorem affineLeft_isLocalization :
   rw [Submonoid.map_powers] at h
   exact h
 
-set_option maxHeartbeats 2200000 in
-set_option synthInstance.maxHeartbeats 120000 in
 private def overlapToLeft : Spec (.of (B k)[X]) ⟶ Spec (.of (A k)[X]) :=
   Spec.map (CommRingCat.ofHom (affineLeft k))
 
-set_option maxHeartbeats 2200000 in
-set_option synthInstance.maxHeartbeats 120000 in
 private def overlapToRight : Spec (.of (B k)[X]) ⟶ Spec (.of (A k)[X]) :=
   Spec.map (CommRingCat.ofHom (affineRight k))
 
-set_option maxHeartbeats 2200000 in
-set_option synthInstance.maxHeartbeats 120000 in
 private local instance overlapToLeft_open : IsOpenImmersion (overlapToLeft k) := by
   letI := affineLeft_isLocalization k
   exact IsOpenImmersion.of_isLocalization (C (parameter k))
 
-set_option maxHeartbeats 2200000 in
-set_option synthInstance.maxHeartbeats 120000 in
 private theorem overlapToLeft_range :
     (overlapToLeft k).opensRange = PrimeSpectrum.basicOpen (C (parameter k)) := by
   letI := affineLeft_isLocalization k
   apply TopologicalSpace.Opens.ext
   exact PrimeSpectrum.localization_away_comap_range _ (C (parameter k))
 
-set_option maxHeartbeats 2200000 in
-set_option synthInstance.maxHeartbeats 120000 in
 private def overlapGenericMap : (B k)[X] →+* commonField k :=
-  (algebraMap (commonRing k) (commonField k)).comp Polynomial.toLaurent
+  (algebraMap (commonRing k) (commonField k)).comp toLaurent
 
-set_option maxHeartbeats 2200000 in
-set_option synthInstance.maxHeartbeats 120000 in
 private theorem overlapGeneric_injective : Function.Injective (overlapGenericMap k) :=
-  (IsFractionRing.injective (commonRing k) (commonField k)).comp Polynomial.toLaurent_injective
+  (IsFractionRing.injective (commonRing k) (commonField k)).comp toLaurent_injective
 
-set_option maxHeartbeats 2200000 in
-set_option synthInstance.maxHeartbeats 120000 in
 private theorem overlapGeneric_left :
     (overlapGenericMap k).comp (affineLeft k) = (genericBranch k 0).toRingHom := by
   apply Polynomial.ringHom_ext
@@ -2747,8 +2622,6 @@ private theorem overlapGeneric_left :
     simpa [affineLeft, branchCoeff, overlapGenericMap, IsScalarTower.algebraMap_apply (B k) (commonRing k) (commonField k)] using (genericBranch_C k 0 b).symm
   · simpa [affineLeft, overlapGenericMap] using (genericBranch_variable k 0).symm
 
-set_option maxHeartbeats 2200000 in
-set_option synthInstance.maxHeartbeats 120000 in
 private theorem overlapGeneric_right :
     (overlapGenericMap k).comp (affineRight k) = (genericBranch k 2).toRingHom := by
   apply Polynomial.ringHom_ext
@@ -2756,16 +2629,18 @@ private theorem overlapGeneric_right :
     simpa [affineRight, branchCoeff, overlapGenericMap, IsScalarTower.algebraMap_apply (B k) (commonRing k) (commonField k)] using (genericBranch_C k 2 b).symm
   · simpa [affineRight, overlapGenericMap, map_mul, IsScalarTower.algebraMap_apply (B k)
       (commonRing k) (commonField k)] using (genericBranch_variable k 2).symm
+end
+end
 
 end PolynomialOverlap
 
 set_option maxHeartbeats 2200000 in
+section
 set_option synthInstance.maxHeartbeats 120000 in
+section
 private def baseU : (projectiveSpace k 2).Opens :=
   Proj.basicOpen (grading k (Fin 3)) (MvPolynomial.X 0)
 
-set_option maxHeartbeats 2200000 in
-set_option synthInstance.maxHeartbeats 120000 in
 private theorem chart_preimage_ambient (i : Fin 4) (j : Fin 9) :
     incidenceChart k i ⁻¹ᵁ (incidenceInclusion k ⁻¹ᵁ
       Proj.basicOpen (grading k (Fin 9)) (MvPolynomial.X j)) =
@@ -2773,24 +2648,18 @@ private theorem chart_preimage_ambient (i : Fin 4) (j : Fin 9) :
   rw [← Scheme.Hom.comp_preimage, incidenceChart_comp]
   exact coordinates_preimage_var (pivot i) j (rows k i) (rows_pivot k i)
 
-set_option maxHeartbeats 2200000 in
-set_option synthInstance.maxHeartbeats 120000 in
 private theorem chart_preimage_U (i : Fin 4) :
     incidenceChart k i ⁻¹ᵁ (incidenceProjection k ⁻¹ᵁ baseU k) =
       PrimeSpectrum.basicOpen (baseRows k i 0) := by
   rw [← Scheme.Hom.comp_preimage, chart_projection]
   exact coordinates_preimage_var (basePivot i) 0 (baseRows k i) (baseRows_pivot k i)
 
-set_option maxHeartbeats 2200000 in
-set_option synthInstance.maxHeartbeats 120000 in
 private theorem chart_opens_eq (i : Fin 4) [IsOpenImmersion (incidenceChart k i)] :
     (incidenceChart k i).opensRange = incidenceInclusion k ⁻¹ᵁ
       Proj.basicOpen (grading k (Fin 9)) (MvPolynomial.X (pivot i)) := by
   ext z
   exact incidenceChart_range k i z
 
-set_option maxHeartbeats 2200000 in
-set_option synthInstance.maxHeartbeats 120000 in
 private theorem opens_eq_of_chart_preimages {Z : Scheme.{u}} {ι : Type}
     {S : ι → Scheme.{u}} (g : ∀ i, S i ⟶ Z)
     (covers : ∀ z : Z, ∃ i, z ∈ Set.range (g i))
@@ -2800,7 +2669,6 @@ private theorem opens_eq_of_chart_preimages {Z : Scheme.{u}} {ι : Type}
   exact Iff.of_eq (congrArg (fun W : (S i).Opens ↦ a ∈ W) (h i))
 
 set_option maxHeartbeats 1800000 in
-set_option synthInstance.maxHeartbeats 120000 in
 private theorem two_charts_preimage_U [IsOpenImmersion (incidenceChart k 0)]
     [IsOpenImmersion (incidenceChart k 2)] :
     (incidenceChart k 0).opensRange ⊔ (incidenceChart k 2).opensRange =
@@ -2809,15 +2677,12 @@ private theorem two_charts_preimage_U [IsOpenImmersion (incidenceChart k 0)]
       PrimeSpectrum.basicOpen v ⊔ PrimeSpectrum.basicOpen (v * w) =
         PrimeSpectrum.basicOpen v := by
     rw [PrimeSpectrum.basicOpen_mul]
-    exact sup_eq_left.mpr inf_le_left
+    exact sup_eq_left.2 inf_le_left
   have h (j : Fin 4) : PrimeSpectrum.basicOpen (rows k j (pivot 0)) ⊔
       PrimeSpectrum.basicOpen (rows k j (pivot 2)) =
         PrimeSpectrum.basicOpen (baseRows k j 0) := by
     fin_cases j
-    · exact absorb 1 (C (parameter k))
-    · exact absorb X (C (parameter k))
-    · exact (sup_comm _ _).trans (absorb 1 (C (parameter k)))
-    · exact (sup_comm _ _).trans (absorb X (C (parameter k)))
+    exacts [absorb 1 (C (parameter k)), absorb X (C (parameter k)), (sup_comm _ _).trans (absorb 1 (C (parameter k))), (sup_comm _ _).trans (absorb X (C (parameter k)))]
   have chartOpen (i j : Fin 4) [IsOpenImmersion (incidenceChart k j)] :
       incidenceChart k i ⁻¹ᵁ (incidenceChart k j).opensRange =
         PrimeSpectrum.basicOpen (rows k i (pivot j)) :=
@@ -2829,20 +2694,15 @@ private theorem two_charts_preimage_U [IsOpenImmersion (incidenceChart k 0)]
     ((congrArg₂ (fun V W : (BranchScheme k).Opens ↦ V ⊔ W)
       (chartOpen i 0) (chartOpen i 2)).trans ((h i).trans (chart_preimage_U k i).symm))
 
-set_option maxHeartbeats 2200000 in
-set_option synthInstance.maxHeartbeats 120000 in
 private def overlapChart : Spec (.of (B k)[X]) ⟶ incidenceScheme k :=
   overlapToLeft k ≫ incidenceChart k 0
 
-set_option maxHeartbeats 2200000 in
-set_option synthInstance.maxHeartbeats 120000 in
 private theorem overlapChart_open : IsOpenImmersion (overlapChart k) := by
   letI := overlapToLeft_open k
   letI := incidenceChart_open k 0
   exact IsOpenImmersion.comp _ _
 
 set_option maxHeartbeats 1800000 in
-set_option synthInstance.maxHeartbeats 120000 in
 private theorem overlapChart_range [IsOpenImmersion (incidenceChart k 0)]
     [IsOpenImmersion (incidenceChart k 2)] [IsOpenImmersion (overlapChart k)] :
     (incidenceChart k 0).opensRange ⊓ (incidenceChart k 2).opensRange =
@@ -2865,8 +2725,6 @@ private theorem overlapChart_range [IsOpenImmersion (incidenceChart k 0)]
       congrArg (fun V : (BranchScheme k).Opens ↦ l ''ᵁ V) h
     _ = _ := (Scheme.Hom.opensRange_comp (overlapToLeft k) l).symm
 
-set_option maxHeartbeats 2200000 in
-set_option synthInstance.maxHeartbeats 120000 in
 private theorem overlapChart_right :
     overlapToRight k ≫ incidenceChart k 2 = overlapChart k := by
   let d := Spec.map (CommRingCat.ofHom (overlapGenericMap k))
@@ -2891,23 +2749,15 @@ private theorem overlapChart_right :
           change affineRight k (C (algebraMap k (A k) a)) =
             affineLeft k (C (algebraMap k (A k) a))
           simp only [affineRight, affineLeft, Polynomial.coe_eval₂RingHom, Polynomial.eval₂_C,
-            Polynomial.coe_mapRingHom, Polynomial.map_C, RingHom.comp_apply]
+            coe_mapRingHom, Polynomial.map_C, RingHom.comp_apply]
           exact congrArg C ((branchCoeff_algebraMap k 2 a).trans
             (branchCoeff_algebraMap k 0 a).symm)))
 
-set_option maxHeartbeats 2200000 in
-set_option synthInstance.maxHeartbeats 120000 in
 private abbrev BaseVariables := {j : Fin 3 // j ≠ 0}
 
-set_option maxHeartbeats 2200000 in
-set_option synthInstance.maxHeartbeats 120000 in
 private def firstVariable : BaseVariables := ⟨1, by decide⟩
-set_option maxHeartbeats 2200000 in
-set_option synthInstance.maxHeartbeats 120000 in
 private def secondVariable : BaseVariables := ⟨2, by decide⟩
 
-set_option maxHeartbeats 2200000 in
-set_option synthInstance.maxHeartbeats 120000 in
 private theorem variable_cases (j : BaseVariables) : j = firstVariable ∨ j = secondVariable := by
   obtain ⟨j, h⟩ := j
   fin_cases j
@@ -2915,8 +2765,6 @@ private theorem variable_cases (j : BaseVariables) : j = firstVariable ∨ j = s
   · exact Or.inl rfl
   · exact Or.inr rfl
 
-set_option maxHeartbeats 2200000 in
-set_option synthInstance.maxHeartbeats 120000 in
 private theorem multiplySecond_injective :
     Function.Injective (MvPolynomial.aeval (R := k) (S₁ := MvPolynomial BaseVariables k)
       (fun j ↦ if j = firstVariable then MvPolynomial.X j
@@ -2930,7 +2778,7 @@ private theorem multiplySecond_injective :
   let g : P →ₐ[k] F := MvPolynomial.aeval (fun j ↦
     if j = firstVariable then c (MvPolynomial.X j) else (c v)⁻¹ * c (MvPolynomial.X j))
   have hv : c v ≠ 0 := by
-    exact (map_ne_zero_iff _ (IsFractionRing.injective P F)).mpr (MvPolynomial.X_ne_zero _)
+    exact (map_ne_zero_iff _ (IsFractionRing.injective P F)).2 (MvPolynomial.X_ne_zero _)
   have hf (j : BaseVariables) : f (MvPolynomial.X j) =
       if j = firstVariable then MvPolynomial.X j else v * MvPolynomial.X j :=
     MvPolynomial.aeval_X _ _
@@ -2956,25 +2804,17 @@ private theorem multiplySecond_injective :
   change Function.Injective f
   exact Function.Injective.of_comp hh
 
-set_option maxHeartbeats 2200000 in
-set_option synthInstance.maxHeartbeats 120000 in
 private def variablesEquiv : BaseVariables ≃ Fin 2 :=
   Equiv.ofBijective (fun j ↦ if j = firstVariable then 0 else 1) (by decide)
 
-set_option maxHeartbeats 2200000 in
-set_option synthInstance.maxHeartbeats 120000 in
 private def polynomialPlaneEquiv : MvPolynomial BaseVariables k ≃ₐ[k] k[X][X] :=
   (MvPolynomial.renameEquiv k variablesEquiv).trans
     ((MvPolynomial.finSuccEquiv k 1).trans
       (Polynomial.mapAlgEquiv (MvPolynomial.uniqueAlgEquiv k (Fin 1))))
 
-set_option maxHeartbeats 2200000 in
-set_option synthInstance.maxHeartbeats 120000 in
 private def planePolynomialMap : k[X][X] →ₐ[k] (A k)[X] :=
   Polynomial.mapAlgHom (IsScalarTower.toAlgHom k k[X] (A k))
 
-set_option maxHeartbeats 2200000 in
-set_option synthInstance.maxHeartbeats 120000 in
 private theorem planePolynomialMap_injective :
     Function.Injective (planePolynomialMap k) := by
   change Function.Injective (Polynomial.map (inc (1 + (X : k[X]) ^ 3)))
@@ -2986,8 +2826,6 @@ private theorem planePolynomialMap_injective :
   change inc p a = inc p b at e
   exact (h a).symm.trans ((congrArg (coord p 0) e).trans (h b))
 
-set_option maxHeartbeats 2200000 in
-set_option synthInstance.maxHeartbeats 120000 in
 private theorem branchBaseEval_injective :
     Function.Injective (MvPolynomial.aeval (R := k) (S₁ := (A k)[X])
       (fun j : BaseVariables ↦ baseRows k 0 j.1)) := by
@@ -3014,27 +2852,25 @@ private theorem branchBaseEval_injective :
   rw [← h]
   exact (planePolynomialMap_injective k).comp
     ((polynomialPlaneEquiv k).injective.comp (multiplySecond_injective k))
+end
+end
 
 open OMA.AffineSections
 
 set_option maxHeartbeats 2200000 in
+section
 set_option synthInstance.maxHeartbeats 120000 in
+section
 private def baseOpenChart (k : Type u) [Field k] :
     Spec (.of (Chart (k := k) (0 : Fin 3))) ⟶ projectiveSpace k 2 :=
   (standardCover (k := k) (σ := Fin 3)).f (0 : Fin 3)
 
-set_option maxHeartbeats 2200000 in
-set_option synthInstance.maxHeartbeats 120000 in
 private local instance baseOpenChart_open (k : Type u) [Field k] : IsOpenImmersion (baseOpenChart k) :=
   (standardCover (k := k) (σ := Fin 3)).map_prop (0 : Fin 3)
 
-set_option maxHeartbeats 2200000 in
-set_option synthInstance.maxHeartbeats 120000 in
 private theorem baseOpen_range : (baseOpenChart k).opensRange = baseU k :=
   Proj.opensRange_awayι (grading k (Fin 3)) _ (MvPolynomial.isHomogeneous_X k 0) Nat.one_pos
 
-set_option maxHeartbeats 2200000 in
-set_option synthInstance.maxHeartbeats 120000 in
 private theorem projection_dominant : IsDominant (incidenceProjection k) := by
   letI : IsIntegral (projectiveSpace k 2) := projectiveSpace_integral (k := k) 2
   letI : Nontrivial (Chart (k := k) (0 : Fin 3)) :=
@@ -3060,8 +2896,6 @@ private theorem projection_dominant : IsDominant (incidenceProjection k) := by
     infer_instance
   exact IsDominant.of_comp (incidenceChart k 0) (incidenceProjection k)
 
-set_option maxHeartbeats 2200000 in
-set_option synthInstance.maxHeartbeats 120000 in
 private theorem projection_surjective : Surjective (incidenceProjection k) := by
   letI := projection_dominant k
   letI := OMA.Projectivity.projectiveSpaceBaseSeparated k 2
@@ -3074,20 +2908,14 @@ private theorem projection_surjective : Surjective (incidenceProjection k) := by
     infer_instance
   exact OMA.ProjectiveProper.dominant_over_proper_isSurjective _ (projectiveSpaceToBase k 2)
 
-set_option maxHeartbeats 2200000 in
-set_option synthInstance.maxHeartbeats 120000 in
 private def baseSection : Γ(projectiveSpace k 2, baseU k) :=
   (chartIsoAt (baseOpenChart k) _ (baseOpen_range k).symm).symm (ratio 0 1)
 
-set_option maxHeartbeats 2200000 in
-set_option synthInstance.maxHeartbeats 120000 in
 private theorem baseSection_pull (h : ⊤ ≤ (baseOpenChart k) ⁻¹ᵁ baseU k) :
     pull (baseOpenChart k) (baseU k) h (baseSection k) = ratio 0 1 := by
   exact (chartIsoAt_eq_pull (baseOpenChart k) _ (baseOpen_range k).symm h _).symm.trans
     (RingEquiv.apply_symm_apply _ _)
 
-set_option maxHeartbeats 2200000 in
-set_option synthInstance.maxHeartbeats 120000 in
 private theorem baseSection_ne_zero : baseSection k ≠ 0 := by
   intro h
   have e := baseSection_pull k (by rw [← baseOpen_range]; exact pull_range _)
@@ -3096,8 +2924,6 @@ private theorem baseSection_ne_zero : baseSection k ≠ 0 := by
     (baseRows k 0) (baseRows_pivot k 0)).symm.trans
       ((congrArg (coordRing (k := k) 0 (baseRows k 0)) e.symm).trans (map_zero _)))
 
-set_option maxHeartbeats 2200000 in
-set_option synthInstance.maxHeartbeats 120000 in
 private theorem overlap_pull (h : ⊤ ≤ (overlapChart k ≫ incidenceProjection k) ⁻¹ᵁ baseU k) :
     pull (overlapChart k ≫ incidenceProjection k) (baseU k) h (baseSection k) =
       (X : (B k)[X]) := by
@@ -3122,82 +2948,62 @@ private theorem overlap_pull (h : ⊤ ≤ (overlapChart k ≫ incidenceProjectio
       rw [coordRing_ratio (k := k) 0 1 (baseRows k 0) (baseRows_pivot k 0)]
       exact Polynomial.map_X _
 
-set_option maxHeartbeats 2200000 in
-set_option synthInstance.maxHeartbeats 120000 in
 private def pointCoordinates : Fin 3 → k := ![1, 0, 0]
 
-set_option maxHeartbeats 2200000 in
-set_option synthInstance.maxHeartbeats 120000 in
 private def pointMap : Spec (.of k) ⟶ projectiveSpace k 2 :=
   coordinates (k := k) 0 (pointCoordinates k)
 
-set_option maxHeartbeats 2200000 in
-set_option synthInstance.maxHeartbeats 120000 in
 private def basePoint : projectiveSpace k 2 :=
   pointMap k ⟨⊥, inferInstance⟩
 
-set_option maxHeartbeats 2200000 in
-set_option synthInstance.maxHeartbeats 120000 in
 private theorem pointMap_value (q : Spec (.of k)) : pointMap k q = basePoint k := by
   letI : Subsingleton (Spec (.of k)) := inferInstanceAs (Subsingleton (PrimeSpectrum k))
   exact congrArg (pointMap k) (Subsingleton.elim _ _)
 
-set_option maxHeartbeats 2200000 in
-set_option synthInstance.maxHeartbeats 120000 in
 private theorem basePoint_mem : basePoint k ∈ baseU k := by
   change (⟨⊥, inferInstance⟩ : PrimeSpectrum k) ∈ (pointMap k) ⁻¹ᵁ baseU k
   rw [pointMap, baseU, coordinates_preimage_var (k := k) 0 0 (pointCoordinates k) rfl]
   exact Ideal.one_notMem _
 
-set_option maxHeartbeats 2200000 in
-set_option synthInstance.maxHeartbeats 120000 in
 private def specializeBranch : (A k)[X] →ₐ[k] A k :=
-  { Polynomial.evalRingHom (0 : A k) with
+  { evalRingHom (0 : A k) with
     commutes' := fun a ↦ by
-      change Polynomial.evalRingHom 0 (C (algebraMap k (A k) a)) = _
+      change evalRingHom 0 (C (algebraMap k (A k) a)) = _
       simp }
 
-set_option maxHeartbeats 2200000 in
-set_option synthInstance.maxHeartbeats 120000 in
 private theorem branchSpecialization (i : Fin 4) (hi : i = 0 ∨ i = 2) :
-    Spec.map (CommRingCat.ofHom (Polynomial.evalRingHom (0 : A k))) ≫ branchBase k i =
+    Spec.map (CommRingCat.ofHom (evalRingHom (0 : A k))) ≫ branchBase k i =
       Spec.map (CommRingCat.ofHom (algebraMap k (A k))) ≫ pointMap k := by
   have e : basePivot i = 0 := by rcases hi with rfl | rfl <;> rfl
   unfold branchBase pointMap
   change Spec.map (CommRingCat.ofHom (specializeBranch k).toRingHom) ≫ _ =
-    Spec.map (CommRingCat.ofHom (Algebra.ofId k (A k)).toRingHom) ≫ _
+    Spec.map (CommRingCat.ofHom (ofId k (A k)).toRingHom) ≫ _
   rw [coordinates_comp _ _ (baseRows_pivot k i), e,
-    coordinates_comp _ _ (rfl : pointCoordinates k 0 = 1) (Algebra.ofId k (A k))]
+    coordinates_comp _ _ (rfl : pointCoordinates k 0 = 1) (ofId k (A k))]
   congr 1
   funext j
-  change Polynomial.evalRingHom (0 : A k) (baseRows k i j) =
+  change evalRingHom (0 : A k) (baseRows k i j) =
     algebraMap k (A k) (pointCoordinates k j)
   rcases hi with rfl | rfl <;> fin_cases j <;> simp [baseRows, pointCoordinates]
 
-set_option maxHeartbeats 2200000 in
-set_option synthInstance.maxHeartbeats 120000 in
 private theorem branchFiber (i : Fin 4) (hi : i = 0 ∨ i = 2) (z : Spec (.of (A k))) :
     incidenceProjection k (incidenceChart k i
-      (Spec.map (CommRingCat.ofHom (Polynomial.evalRingHom (0 : A k))) z)) = basePoint k := by
+      (Spec.map (CommRingCat.ofHom (evalRingHom (0 : A k))) z)) = basePoint k := by
   rw [← Scheme.Hom.comp_apply, chart_projection, ← Scheme.Hom.comp_apply,
     branchSpecialization k i hi, Scheme.Hom.comp_apply, pointMap_value]
 
-set_option maxHeartbeats 2200000 in
-set_option synthInstance.maxHeartbeats 120000 in
 private theorem overlapFiber (z : Spec (.of (B k))) :
     incidenceProjection k (overlapChart k
-      (Spec.map (CommRingCat.ofHom (Polynomial.evalRingHom (0 : B k))) z)) = basePoint k := by
-  have h : Spec.map (CommRingCat.ofHom (Polynomial.evalRingHom (0 : B k))) ≫ overlapToLeft k =
+      (Spec.map (CommRingCat.ofHom (evalRingHom (0 : B k))) z)) = basePoint k := by
+  have h : Spec.map (CommRingCat.ofHom (evalRingHom (0 : B k))) ≫ overlapToLeft k =
       Spec.map (CommRingCat.ofHom (firstChart k)) ≫
-        Spec.map (CommRingCat.ofHom (Polynomial.evalRingHom (0 : A k))) := by
+        Spec.map (CommRingCat.ofHom (evalRingHom (0 : A k))) := by
     unfold overlapToLeft
     rw [← spec_comp_ring, ← spec_comp_ring, OMA.Test.affineLeft_eval_zero]
   rw [overlapChart, Scheme.Hom.comp_apply, ← Scheme.Hom.comp_apply (g := overlapToLeft k), h,
     Scheme.Hom.comp_apply]
   exact branchFiber k 0 (Or.inl rfl) _
 
-set_option maxHeartbeats 2200000 in
-set_option synthInstance.maxHeartbeats 120000 in
 private theorem incidenceFermatCharts : Nonempty (OMA.Test.FermatCharts k (incidenceProjection k)) := by
   letI := incidenceChart_open k 0
   letI := incidenceChart_open k 2
@@ -3207,6 +3013,8 @@ private theorem incidenceFermatCharts : Nonempty (OMA.Test.FermatCharts k (incid
     (overlapChart_range k) (baseU k) (two_charts_preimage_U k) (baseSection k)
     (baseSection_ne_zero k) (overlap_pull k _) (basePoint k) (basePoint_mem k)
     (overlapFiber k) (branchFiber k 0 (Or.inl rfl)) (branchFiber k 2 (Or.inr rfl))⟩
+end
+end
 
 end
 end OMA.Incidence

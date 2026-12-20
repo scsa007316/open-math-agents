@@ -1,4 +1,6 @@
 import OMAStatements.S_oeis_a270131
+open Finset (Icc mem_Icc mem_range range sum_congr sum_subset)
+open PowerSeries (coeff_C coeff_mk)
 
 -- Problem: oeis-a270131
 -- The automaton is shown equal to an explicit eventually 2-periodic pattern (finite kernel check),
@@ -56,15 +58,15 @@ theorem ph_eq (T0 : ℕ) : ∀ t : ℕ,
 
 theorem cell_pat (code R K T0 : ℕ) (tbl : List (List (List Bool))) (bgl : List Bool)
     (hT : T0 < K)
-    (h0 : ∀ i ∈ Finset.Icc (-(R : ℤ)) R, ∀ j ∈ Finset.Icc (-(R : ℤ)) R,
+    (h0 : ∀ i ∈ Icc (-(R : ℤ)) R, ∀ j ∈ Icc (-(R : ℤ)) R,
       patG R tbl bgl 0 i j = decide (i = 0 ∧ j = 0))
     (hb0 : bgl.getD 0 false = false)
-    (hstep : ∀ p ∈ Finset.range K, ∀ i ∈ Finset.Icc (-((R : ℤ) + 1)) (R + 1),
-      ∀ j ∈ Finset.Icc (-((R : ℤ) + 1)) (R + 1),
+    (hstep : ∀ p ∈ range K, ∀ i ∈ Icc (-((R : ℤ) + 1)) (R + 1),
+      ∀ j ∈ Icc (-((R : ℤ) + 1)) (R + 1),
       patG R tbl bgl (nxtG K T0 p) i j = code.testBit ((patG R tbl bgl p i j).toNat +
         2 * ((patG R tbl bgl p (i + 1) j).toNat + (patG R tbl bgl p (i - 1) j).toNat +
           (patG R tbl bgl p i (j + 1)).toNat + (patG R tbl bgl p i (j - 1)).toNat)))
-    (hbg : ∀ p ∈ Finset.range K, bgl.getD (nxtG K T0 p) false =
+    (hbg : ∀ p ∈ range K, bgl.getD (nxtG K T0 p) false =
       code.testBit ((bgl.getD p false).toNat + 2 * ((bgl.getD p false).toNat +
         (bgl.getD p false).toNat + (bgl.getD p false).toNat + (bgl.getD p false).toNat))) :
     ∀ (t : ℕ) (i j : ℤ), cellG code t i j = patG R tbl bgl (phG K T0 t) i j := by
@@ -74,7 +76,7 @@ theorem cell_pat (code R K T0 : ℕ) (tbl : List (List (List Bool))) (bgl : List
     intro i j
     show decide (i = 0 ∧ j = 0) = patG R tbl bgl 0 i j
     by_cases hb : -(R : ℤ) ≤ i ∧ i ≤ R ∧ -(R : ℤ) ≤ j ∧ j ≤ R
-    · exact (h0 i (Finset.mem_Icc.mpr ⟨hb.1, hb.2.1⟩) j (Finset.mem_Icc.mpr ⟨hb.2.2.1, hb.2.2.2⟩)).symm
+    · exact (h0 i (mem_Icc.2 ⟨hb.1, hb.2.1⟩) j (mem_Icc.2 ⟨hb.2.2.1, hb.2.2.2⟩)).symm
     · rw [patG_out R tbl bgl 0 i j hb, hb0]
       have : ¬ (i = 0 ∧ j = 0) := by
         rintro ⟨rfl, rfl⟩
@@ -86,21 +88,21 @@ theorem cell_pat (code R K T0 : ℕ) (tbl : List (List (List Bool))) (bgl : List
       (cellG code t (i - 1) j).toNat + (cellG code t i (j + 1)).toNat +
       (cellG code t i (j - 1)).toNat)) = patG R tbl bgl (nxtG K T0 (phG K T0 t)) i j
     rw [ih, ih, ih, ih, ih]
-    have hp : phG K T0 t ∈ Finset.range K := Finset.mem_range.mpr (ph_lt K T0 hT t)
+    have hp : phG K T0 t ∈ range K := mem_range.2 (ph_lt K T0 hT t)
     by_cases hb : -((R : ℤ) + 1) ≤ i ∧ i ≤ R + 1 ∧ -((R : ℤ) + 1) ≤ j ∧ j ≤ R + 1
-    · exact (hstep _ hp i (Finset.mem_Icc.mpr ⟨hb.1, hb.2.1⟩) j
-        (Finset.mem_Icc.mpr ⟨hb.2.2.1, hb.2.2.2⟩)).symm
+    · exact (hstep _ hp i (mem_Icc.2 ⟨hb.1, hb.2.1⟩) j
+        (mem_Icc.2 ⟨hb.2.2.1, hb.2.2.2⟩)).symm
     · rw [patG_out R tbl bgl _ i j (by omega), patG_out R tbl bgl _ (i + 1) j (by omega),
         patG_out R tbl bgl _ (i - 1) j (by omega), patG_out R tbl bgl _ i (j + 1) (by omega),
         patG_out R tbl bgl _ i (j - 1) (by omega), patG_out R tbl bgl _ i j (by omega)]
       exact (hbg _ hp).symm
 
 theorem sum_shift (f : ℤ → ℤ) (t : ℕ) :
-    ∑ i ∈ Finset.range (2 * t + 1), f ((i : ℤ) - t) = ∑ x ∈ Finset.Icc (-(t : ℤ)) t, f x := by
-  have himg : Finset.Icc (-(t : ℤ)) t =
-      (Finset.range (2 * t + 1)).image (fun i : ℕ => (i : ℤ) - t) := by
+    ∑ i ∈ range (2 * t + 1), f ((i : ℤ) - t) = ∑ x ∈ Icc (-(t : ℤ)) t, f x := by
+  have himg : Icc (-(t : ℤ)) t =
+      (range (2 * t + 1)).image (fun i : ℕ => (i : ℤ) - t) := by
     ext x
-    simp only [Finset.mem_Icc, Finset.mem_image, Finset.mem_range]
+    simp only [mem_Icc, Finset.mem_image, mem_range]
     constructor
     · intro hx
       exact ⟨(x + t).toNat, by omega, by omega⟩
@@ -113,42 +115,42 @@ theorem sum_shift (f : ℤ → ℤ) (t : ℕ) :
 
 theorem sum_box (h : ℤ → ℤ → ℤ) (R t : ℕ) (hR : R ≤ t)
     (hz : ∀ i j, ¬ (-(R : ℤ) ≤ i ∧ i ≤ R ∧ -(R : ℤ) ≤ j ∧ j ≤ R) → h i j = 0) :
-    ∑ i ∈ Finset.Icc (-(t : ℤ)) t, ∑ j ∈ Finset.Icc (-(t : ℤ)) t, h i j
-      = ∑ i ∈ Finset.Icc (-(R : ℤ)) R, ∑ j ∈ Finset.Icc (-(R : ℤ)) R, h i j := by
-  have hsub : Finset.Icc (-(R : ℤ)) R ⊆ Finset.Icc (-(t : ℤ)) t :=
+    ∑ i ∈ Icc (-(t : ℤ)) t, ∑ j ∈ Icc (-(t : ℤ)) t, h i j
+      = ∑ i ∈ Icc (-(R : ℤ)) R, ∑ j ∈ Icc (-(R : ℤ)) R, h i j := by
+  have hsub : Icc (-(R : ℤ)) R ⊆ Icc (-(t : ℤ)) t :=
     Finset.Icc_subset_Icc (by omega) (by omega)
   symm
-  rw [Finset.sum_subset hsub]
-  · refine Finset.sum_congr rfl fun i hi => ?_
-    refine Finset.sum_subset hsub ?_
+  rw [sum_subset hsub]
+  · refine sum_congr rfl fun i hi => ?_
+    refine sum_subset hsub ?_
     intro j _ hj
-    rw [Finset.mem_Icc] at hj
+    rw [mem_Icc] at hj
     exact hz i j (fun hb => hj ⟨hb.2.2.1, hb.2.2.2⟩)
   · intro i _ hi
-    rw [Finset.mem_Icc] at hi
+    rw [mem_Icc] at hi
     refine Finset.sum_eq_zero fun j _ => ?_
     exact hz i j (fun hb => hi ⟨hb.1, hb.2.1⟩)
 
 noncomputable def cntG (R : ℕ) (tbl : List (List (List Bool))) (bgl : List Bool) (p : ℕ) : ℤ :=
-  ∑ i ∈ Finset.Icc (-(R : ℤ)) R, ∑ j ∈ Finset.Icc (-(R : ℤ)) R,
+  ∑ i ∈ Icc (-(R : ℤ)) R, ∑ j ∈ Icc (-(R : ℤ)) R,
     ((if patG R tbl bgl p i j then (1 : ℤ) else 0) - (if bgl.getD p false then 1 else 0))
 
 theorem count_pat (R : ℕ) (tbl : List (List (List Bool))) (bgl : List Bool) (p t : ℕ)
     (hR : R ≤ t) :
-    ∑ i ∈ Finset.range (2 * t + 1), ∑ j ∈ Finset.range (2 * t + 1),
+    ∑ i ∈ range (2 * t + 1), ∑ j ∈ range (2 * t + 1),
       (if patG R tbl bgl p ((i : ℤ) - t) ((j : ℤ) - t) then (1 : ℤ) else 0)
       = cntG R tbl bgl p + (if bgl.getD p false then 1 else 0) * (2 * (t : ℤ) + 1) ^ 2 := by
-  have e1 : ∀ i : ℕ, ∑ j ∈ Finset.range (2 * t + 1),
+  have e1 : ∀ i : ℕ, ∑ j ∈ range (2 * t + 1),
       (if patG R tbl bgl p ((i : ℤ) - t) ((j : ℤ) - t) then (1 : ℤ) else 0)
-      = ∑ y ∈ Finset.Icc (-(t : ℤ)) t, (if patG R tbl bgl p ((i : ℤ) - t) y then (1 : ℤ) else 0) :=
+      = ∑ y ∈ Icc (-(t : ℤ)) t, (if patG R tbl bgl p ((i : ℤ) - t) y then (1 : ℤ) else 0) :=
     fun i => sum_shift (fun y => if patG R tbl bgl p ((i : ℤ) - t) y then (1 : ℤ) else 0) t
   simp only [e1]
-  rw [sum_shift (fun x => ∑ y ∈ Finset.Icc (-(t : ℤ)) t,
+  rw [sum_shift (fun x => ∑ y ∈ Icc (-(t : ℤ)) t,
     (if patG R tbl bgl p x y then (1 : ℤ) else 0)) t]
   have e2 : ∀ x y : ℤ, (if patG R tbl bgl p x y then (1 : ℤ) else 0)
       = ((if patG R tbl bgl p x y then (1 : ℤ) else 0) - (if bgl.getD p false then 1 else 0))
         + (if bgl.getD p false then 1 else 0) := fun x y => by ring
-  rw [Finset.sum_congr rfl (fun x _ => Finset.sum_congr rfl (fun y _ => e2 x y))]
+  rw [sum_congr rfl (fun x _ => sum_congr rfl (fun y _ => e2 x y))]
   simp only [Finset.sum_add_distrib]
   rw [sum_box (fun x y => (if patG R tbl bgl p x y then (1 : ℤ) else 0)
     - (if bgl.getD p false then 1 else 0)) R t hR]
@@ -224,53 +226,34 @@ theorem ocq1 (t : ℕ) (h : 4 ≤ t) (hp : t % 2 = 1) :
     simp
   exact_mod_cast e'
 
-theorem A0 : a 0 = 1 := by
-  simp only [a, onCount, cell_eq]
-  decide +kernel
+theorem ckm1 (ν0 : _) (ν1 : _) (h : a ν0 = ν1 := by
+    simp only [a, onCount, cell_eq]
+    decide +kernel) :
+    a ν0 = ν1 := h
 
-theorem A1 : a 1 = 5 := by
-  simp only [a, onCount, cell_eq]
-  decide +kernel
+def A0 := ckm1 0 1
 
-theorem A2 : a 2 = 10 := by
-  simp only [a, onCount, cell_eq]
-  decide +kernel
+def A1 := ckm1 1 5
 
-theorem A3 : a 3 = 54 := by
-  simp only [a, onCount, cell_eq]
-  decide +kernel
+def A2 := ckm1 2 10
 
-theorem A4 : a 4 = 54 := by
-  simp only [a, onCount, cell_eq]
-  decide +kernel
+def A3 := ckm1 3 54
 
-theorem A5 : a 5 = 175 := by
-  simp only [a, onCount, cell_eq]
-  decide +kernel
+def A4 := ckm1 4 54
 
-theorem A6 : a 6 = 175 := by
-  simp only [a, onCount, cell_eq]
-  decide +kernel
+def A5 := ckm1 5 175
 
-theorem A7 : a 7 = 400 := by
-  simp only [a, onCount, cell_eq]
-  decide +kernel
+def A6 := ckm1 6 175
 
-theorem A8 : a 8 = 400 := by
-  simp only [a, onCount, cell_eq]
-  decide +kernel
+def A7 := ckm1 7 400
 
-theorem A9 : a 9 = 761 := by
-  simp only [a, onCount, cell_eq]
-  decide +kernel
+def A8 := ckm1 8 400
 
-theorem A10 : a 10 = 761 := by
-  simp only [a, onCount, cell_eq]
-  decide +kernel
+def A9 := ckm1 9 761
 
-theorem A11 : a 11 = 1290 := by
-  simp only [a, onCount, cell_eq]
-  decide +kernel
+def A10 := ckm1 10 761
+
+def A11 := ckm1 11 1290
 
 theorem Mall (n : ℕ) (h : 4 ≤ n) : ((a n : ℤ) : ℚ) = if n % 2 = 0 then (-4 / 1 : ℚ) * ((n : ℕ) : ℚ) ^ 0 + (-1 / 6 : ℚ) * ((n : ℕ) : ℚ) ^ 1 + (1 / 1 : ℚ) * ((n : ℕ) : ℚ) ^ 2 + (2 / 3 : ℚ) * ((n : ℕ) : ℚ) ^ 3 else (-5 / 2 : ℚ) * ((n : ℕ) : ℚ) ^ 0 + (23 / 6 : ℚ) * ((n : ℕ) : ℚ) ^ 1 + (3 / 1 : ℚ) * ((n : ℕ) : ℚ) ^ 2 + (2 / 3 : ℚ) * ((n : ℕ) : ℚ) ^ 3 := by
   induction n, h using Nat.le_induction with
@@ -292,10 +275,10 @@ theorem Mall (n : ℕ) (h : 4 ≤ n) : ((a n : ℤ) : ℚ) = if n % 2 = 0 then (
       push_cast
       ring
 
-theorem M0 (n : ℕ) (h : 4 ≤ n) (hp : n % 2 = 0) : ((a n : ℤ) : ℚ) = (-4 / 1 : ℚ) * ((n : ℕ) : ℚ) ^ 0 + (-1 / 6 : ℚ) * ((n : ℕ) : ℚ) ^ 1 + (1 / 1 : ℚ) * ((n : ℕ) : ℚ) ^ 2 + (2 / 3 : ℚ) * ((n : ℕ) : ℚ) ^ 3 := by
+theorem M0 (n : ℕ) (h : 4 ≤ n := by omega) (hp : n % 2 = 0 := by omega) : ((a n : ℤ) : ℚ) = (-4 / 1 : ℚ) * ((n : ℕ) : ℚ) ^ 0 + (-1 / 6 : ℚ) * ((n : ℕ) : ℚ) ^ 1 + (1 / 1 : ℚ) * ((n : ℕ) : ℚ) ^ 2 + (2 / 3 : ℚ) * ((n : ℕ) : ℚ) ^ 3 := by
   rw [Mall n h, if_pos hp]
 
-theorem M1 (n : ℕ) (h : 4 ≤ n) (hp : n % 2 = 1) : ((a n : ℤ) : ℚ) = (-5 / 2 : ℚ) * ((n : ℕ) : ℚ) ^ 0 + (23 / 6 : ℚ) * ((n : ℕ) : ℚ) ^ 1 + (3 / 1 : ℚ) * ((n : ℕ) : ℚ) ^ 2 + (2 / 3 : ℚ) * ((n : ℕ) : ℚ) ^ 3 := by
+theorem M1 (n : ℕ) (h : 4 ≤ n := by omega) (hp : n % 2 = 1 := by omega) : ((a n : ℤ) : ℚ) = (-5 / 2 : ℚ) * ((n : ℕ) : ℚ) ^ 0 + (23 / 6 : ℚ) * ((n : ℕ) : ℚ) ^ 1 + (3 / 1 : ℚ) * ((n : ℕ) : ℚ) ^ 2 + (2 / 3 : ℚ) * ((n : ℕ) : ℚ) ^ 3 := by
   rw [Mall n h, if_neg (by omega)]
 
 theorem Aq0 : ((a 0 : ℤ) : ℚ) = 1 := by
@@ -344,10 +327,10 @@ theorem Aq10 : ((a 10 : ℤ) : ℚ) = 761 := by
 
 theorem rec3 (m : ℕ) : (1 : ℚ) * (OMA.S_oeis_a270131.a (m + 11) : ℚ) + (-1 : ℚ) * (OMA.S_oeis_a270131.a (m + 10) : ℚ) + (-3 : ℚ) * (OMA.S_oeis_a270131.a (m + 9) : ℚ) + (3 : ℚ) * (OMA.S_oeis_a270131.a (m + 8) : ℚ) + (3 : ℚ) * (OMA.S_oeis_a270131.a (m + 7) : ℚ) + (-3 : ℚ) * (OMA.S_oeis_a270131.a (m + 6) : ℚ) + (-1 : ℚ) * (OMA.S_oeis_a270131.a (m + 5) : ℚ) + (1 : ℚ) * (OMA.S_oeis_a270131.a (m + 4) : ℚ) = 0 := by
   rcases Nat.even_or_odd' m with ⟨k, rfl | rfl⟩
-  · rw [M1 (2 * k + 11) (by omega) (by omega), M0 (2 * k + 10) (by omega) (by omega), M1 (2 * k + 9) (by omega) (by omega), M0 (2 * k + 8) (by omega) (by omega), M1 (2 * k + 7) (by omega) (by omega), M0 (2 * k + 6) (by omega) (by omega), M1 (2 * k + 5) (by omega) (by omega), M0 (2 * k + 4) (by omega) (by omega)]
+  · rw [M1 (2 * k + 11), M0 (2 * k + 10), M1 (2 * k + 9), M0 (2 * k + 8), M1 (2 * k + 7), M0 (2 * k + 6), M1 (2 * k + 5), M0 (2 * k + 4)]
     push_cast
     ring
-  · rw [M0 (2 * k + 1 + 11) (by omega) (by omega), M1 (2 * k + 1 + 10) (by omega) (by omega), M0 (2 * k + 1 + 9) (by omega) (by omega), M1 (2 * k + 1 + 8) (by omega) (by omega), M0 (2 * k + 1 + 7) (by omega) (by omega), M1 (2 * k + 1 + 6) (by omega) (by omega), M0 (2 * k + 1 + 5) (by omega) (by omega), M1 (2 * k + 1 + 4) (by omega) (by omega)]
+  · rw [M0 (2 * k + 1 + 11), M1 (2 * k + 1 + 10), M0 (2 * k + 1 + 9), M1 (2 * k + 1 + 8), M0 (2 * k + 1 + 7), M1 (2 * k + 1 + 6), M0 (2 * k + 1 + 5), M1 (2 * k + 1 + 4)]
     push_cast
     ring
 
@@ -359,21 +342,21 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a270131.main := by
     rcases Nat.lt_or_ge n 4 with h | h
     · interval_cases n <;> norm_num [OMA.P270131.Aq0, OMA.P270131.Aq1, OMA.P270131.Aq2, OMA.P270131.Aq3]
     · rcases Nat.even_or_odd n with he | ho
-      · rw [OMA.P270131.M0 n h (Nat.even_iff.mp he)]
+      · rw [OMA.P270131.M0 n h (Nat.even_iff.1 he)]
         rw [Even.neg_one_pow he]
         ring
-      · rw [OMA.P270131.M1 n h (Nat.odd_iff.mp ho)]
+      · rw [OMA.P270131.M1 n h (Nat.odd_iff.1 ho)]
         rw [Odd.neg_one_pow ho]
         ring
   · intro n hn hpar
     rcases Nat.lt_or_ge n 4 with h | h
     · interval_cases n <;> first | (exfalso; revert hpar; decide) | norm_num [OMA.P270131.Aq0, OMA.P270131.Aq1, OMA.P270131.Aq2, OMA.P270131.Aq3]
-    · rw [OMA.P270131.M0 n h (Nat.even_iff.mp hpar)]
+    · rw [OMA.P270131.M0 n h (Nat.even_iff.1 hpar)]
       ring
   · intro n hn hpar
     rcases Nat.lt_or_ge n 4 with h | h
     · interval_cases n <;> first | (exfalso; revert hpar; decide) | norm_num [OMA.P270131.Aq0, OMA.P270131.Aq1, OMA.P270131.Aq2, OMA.P270131.Aq3]
-    · rw [OMA.P270131.M1 n h (Nat.odd_iff.mp hpar)]
+    · rw [OMA.P270131.M1 n h (Nat.odd_iff.1 hpar)]
       ring
   · intro n hn
     rcases Nat.lt_or_ge n 11 with h | h
@@ -394,7 +377,7 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a270131.main := by
     rw [hD, hNum, key]
     ext n
     simp only [map_add, PowerSeries.coeff_C_mul, PowerSeries.coeff_mul_X_pow', PowerSeries.coeff_X_pow,
-      PowerSeries.coeff_mk, PowerSeries.coeff_C]
+      coeff_mk, coeff_C]
     rcases n with _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | m
     · norm_num [OMA.P270131.Aq0]
     · norm_num [OMA.P270131.Aq0, OMA.P270131.Aq1]

@@ -1,5 +1,7 @@
 import OMAReductions.R_oeis_a002145_R1_H1_R1
 import Mathlib
+open List (mem_map range)
+open Nat (Coprime mod_lt)
 
 /-!
 For primes congruent to 19 modulo 24 we prove the finite assertion even without
@@ -50,8 +52,8 @@ lemma roll_ok (q : ℕ) (hq : 0 < q) (k : ℕ) :
 def ok (q : ℕ) : Bool :=
   decide (5 ≤ q ∧ Nat.gcd q 24 = 1 ∧ (q < 101 ∨ Nat.gcd q 223092870 = 1))
 def rows : List (List ℕ) :=
-  (List.range 101).map fun i =>
-    ((List.range 100).map (fun r => 100*i+r)).filter ok
+  (range 101).map fun i =>
+    ((range 100).map (fun r => 100*i+r)).filter ok
 def inv (q : ℕ) : ℕ := (q * (q^3 % 24) - 1) / 24
 def size : ℕ := 92536
 def hit (b q : ℕ) : ℕ :=
@@ -73,19 +75,19 @@ lemma hit_ok (b i : ℕ) (hi : i < size)
   obtain ⟨hlow, -, hc, hm⟩ := info l hl q hq
   have hq0 : 0 < q := by omega
   let r := inv q * b % q
-  have hr : r < q := Nat.mod_lt _ hq0
+  have hr : r < q := mod_lt _ hq0
   have hd : q ∣ b + 24*r := by
     have hu : q ∣ (24 * inv q + 1) * b := dvd_mul_of_dvd_left
-      (Nat.dvd_iff_mod_eq_zero.mpr hm) _
+      (Nat.dvd_iff_mod_eq_zero.2 hm) _
     have he : b + 24*r ≡ (24*inv q+1)*b [MOD q] := by
       rw [show (24 * inv q + 1)*b = b + 24*(inv q*b) by ring]
       exact Nat.ModEq.add_left b (Nat.ModEq.mul_left 24 (Nat.mod_mod _ _))
-    exact (he.dvd_iff (dvd_refl q)).mpr hu
+    exact (he.dvd_iff (dvd_refl q)).2 hu
   have hev : q ∣ b + 24*i ↔ r ≡ i [MOD q] := by
     constructor
     · intro h
       have h1 : b + 24*r ≡ b + 24*i [MOD q] :=
-        (Nat.dvd_iff_mod_eq_zero.mp hd).trans (Nat.dvd_iff_mod_eq_zero.mp h).symm
+        (Nat.dvd_iff_mod_eq_zero.1 hd).trans (Nat.dvd_iff_mod_eq_zero.1 h).symm
       exact Nat.ModEq.cancel_left_of_coprime hc
         (Nat.ModEq.add_left_cancel (Nat.ModEq.refl b) h1)
     · intro h
@@ -93,19 +95,19 @@ lemma hit_ok (b i : ℕ) (hi : i < size)
   rw [hev, hit, Nat.testBit_shiftLeft, Bool.and_eq_true, decide_eq_true_eq]
   have hb : i-r < q * (size / q + 1) := by
     have := Nat.mod_add_div size q
-    have := Nat.mod_lt size hq0
+    have := mod_lt size hq0
     rw [Nat.mul_add, Nat.mul_one]
     omega
   rw [(roll_ok q hq0 _).2 _ hb]
   constructor
   · intro h
-    exact (Nat.modEq_iff_dvd' h.1).mpr h.2
+    exact (Nat.modEq_iff_dvd' h.1).2 h.2
   · intro h
     have hx : r ≤ i := by
       have he : r % q = i % q := h
       rw [Nat.mod_eq_of_lt hr] at he
       exact he.le.trans (Nat.mod_le _ _)
-    exact ⟨hx, (Nat.modEq_iff_dvd' hx).mp h⟩
+    exact ⟨hx, (Nat.modEq_iff_dvd' hx).1 h⟩
 
 lemma testOr {α : Type} (l : List α) (f : α → ℕ) (i : ℕ) :
     (l.foldr (fun q s => f q ||| s) 0).testBit i = true ↔ ∃ q ∈ l, (f q).testBit i = true := by
@@ -118,12 +120,12 @@ lemma mark_ok (b i : ℕ) (hi : i < size) :
   simp only [mark, testOr]
   constructor
   · rintro ⟨l, hl, q, hq, ht⟩
-    exact ⟨l, hl, q, hq, (hit_ok b i hi hl hq).mp ht⟩
+    exact ⟨l, hl, q, hq, (hit_ok b i hi hl hq).1 ht⟩
   · rintro ⟨l, hl, q, hq, hd⟩
-    exact ⟨l, hl, q, hq, (hit_ok b i hi hl hq).mpr hd⟩
+    exact ⟨l, hl, q, hq, (hit_ok b i hi hl hq).2 hd⟩
 
 lemma cover (n : ℕ) (hn : 10100 < n) (hu : n ≤ 100000000)
-    (hc : Nat.Coprime n 24) (h : ¬n.Prime) :
+    (hc : Coprime n 24) (h : ¬n.Prime) :
     ∃ l ∈ rows, ∃ q ∈ l, q ∣ n := by
   let q := n.minFac
   have hp : q.Prime := Nat.minFac_prime (by omega)
@@ -131,11 +133,11 @@ lemma cover (n : ℕ) (hn : 10100 < n) (hu : n ≤ 100000000)
   have hq : q ≤ 10000 := by
     have hh : q^2 ≤ n := Nat.minFac_sq_le_self (by omega) h
     nlinarith
-  have co : Nat.Coprime q 24 := Nat.Coprime.of_dvd_left hd hc
+  have co : Coprime q 24 := Nat.Coprime.of_dvd_left hd hc
   have h7 : 5 ≤ q := by
     by_contra! hq'
     have h2 := hp.two_le
-    have ne := hp.coprime_iff_not_dvd.mp co
+    have ne := hp.coprime_iff_not_dvd.1 co
     interval_cases q <;> norm_num at ne
   have ht : ok q = true := by
     simp only [ok, decide_eq_true_eq]
@@ -143,7 +145,7 @@ lemma cover (n : ℕ) (hn : 10100 < n) (hu : n ≤ 100000000)
     by_cases ha : q < 101
     · exact .inl ha
     right
-    apply hp.coprime_iff_not_dvd.mpr
+    apply hp.coprime_iff_not_dvd.2
     rw [show (223092870:ℕ) = 2*3*5*7*11*13*17*19*23 by decide]
     simp only [hp.dvd_mul]
     have hn' : ∀ a : ℕ, 0 < a → a < 101 → ¬ q ∣ a :=
@@ -151,19 +153,19 @@ lemma cover (n : ℕ) (hn : 10100 < n) (hu : n ≤ 100000000)
     push Not
     repeat' first | constructor | exact hn' _ (by decide) (by decide)
   let a := q/100
-  refine ⟨_, List.mem_map.mpr ⟨a, List.mem_range.mpr (by unfold a; omega), rfl⟩, q, ?_, hd⟩
-  apply List.mem_filter.mpr
-  exact ⟨List.mem_map.mpr ⟨q%100, List.mem_range.mpr (by omega), by unfold a; omega⟩, ht⟩
+  refine ⟨_, mem_map.2 ⟨a, List.mem_range.2 (by unfold a; omega), rfl⟩, q, ?_, hd⟩
+  apply List.mem_filter.2
+  exact ⟨mem_map.2 ⟨q%100, List.mem_range.2 (by omega), by unfold a; omega⟩, ht⟩
 
 lemma prime_iff (b i : ℕ) (hi : i < size)
     (hn : 10100 < b + 24*i) (hu : b + 24*i ≤ 100000000)
-    (hc : Nat.Coprime (b + 24*i) 24) :
+    (hc : Coprime (b + 24*i) 24) :
     (mark b).testBit i = true ↔ ¬ (b + 24*i).Prime := by
   rw [mark_ok b i hi]
   refine ⟨?_, cover _ hn hu hc⟩
   rintro ⟨l, hl, q, hq, hd⟩ hp
   obtain ⟨hq0,hq1,-⟩ := info l hl q hq
-  have := (Nat.dvd_prime hp).mp hd
+  have := (Nat.dvd_prime hp).1 hd
   omega
 
 def width : ℕ := 92500
@@ -233,7 +235,7 @@ lemma struck_ok (k i p : ℕ) (hi : i < width) (hp : p ≤ 100000000)
         intro hdiv
         have := Nat.le_of_dvd (by decide : 0 < 24) hdiv
         omega
-      exact h (hc.symm.trans (hp'.coprime_iff_not_dvd.mpr hnd))
+      exact h (hc.symm.trans (hp'.coprime_iff_not_dvd.2 hnd))
     simp [active, Nat.shiftLeft_eq, Nat.testBit_two_pow_sub_one, hi, hv]
 
 lemma testAnd (l : List ℕ) (f : ℕ → ℕ) (i : ℕ) (hi : i < width) :
@@ -258,11 +260,11 @@ lemma cover_progression (hall : ∀ k < 45, check k) (p : ℕ) (hprime : p.Prime
     omega
   by_contra fail
   have hu : (uncovered k).testBit i = true := by
-    apply (testAnd shifts (struck k) i hi').mpr
+    apply (testAnd shifts (struck k) i hi').2
     intro d hd
-    obtain ⟨t, ht, rfl⟩ := List.mem_map.mp hd
+    obtain ⟨t, ht, rfl⟩ := mem_map.1 hd
     obtain ⟨ha, hb, ha4, hb4, bound⟩ := pairs_ok t ht
-    apply (struck_ok k i p hi' hi he (t.1 + t.2) bound).mpr
+    apply (struck_ok k i p hi' hi he (t.1 + t.2) bound).2
     intro hq
     apply fail
     exact ⟨t.1, t.2, p - (t.1 + t.2), ha, hb, hq, ha4, hb4, by omega, by omega⟩
@@ -270,102 +272,61 @@ lemma cover_progression (hall : ∀ k < 45, check k) (p : ℕ) (hprime : p.Prime
     rw [show uncovered k &&& struck k 0 = uncovered k from hall k hk]
     exact hu
   rw [Nat.testBit_and, Bool.and_eq_true] at hb
-  exact ((struck_ok k i p hi' hi he 0 (by decide)).mp hb.2) hprime
+  exact ((struck_ok k i p hi' hi he 0 (by decide)).1 hb.2) hprime
 
-def block0 : PLift (check 0) := ⟨by unfold check; decide +kernel⟩
-def block1 : PLift (check 1) := ⟨by unfold check; decide +kernel⟩
-def block2 : PLift (check 2) := ⟨by unfold check; decide +kernel⟩
-def block3 : PLift (check 3) := ⟨by unfold check; decide +kernel⟩
-def block4 : PLift (check 4) := ⟨by unfold check; decide +kernel⟩
-def block5 : PLift (check 5) := ⟨by unfold check; decide +kernel⟩
-def block6 : PLift (check 6) := ⟨by unfold check; decide +kernel⟩
-def block7 : PLift (check 7) := ⟨by unfold check; decide +kernel⟩
-def block8 : PLift (check 8) := ⟨by unfold check; decide +kernel⟩
-def block9 : PLift (check 9) := ⟨by unfold check; decide +kernel⟩
-def block10 : PLift (check 10) := ⟨by unfold check; decide +kernel⟩
-def block11 : PLift (check 11) := ⟨by unfold check; decide +kernel⟩
-def block12 : PLift (check 12) := ⟨by unfold check; decide +kernel⟩
-def block13 : PLift (check 13) := ⟨by unfold check; decide +kernel⟩
-def block14 : PLift (check 14) := ⟨by unfold check; decide +kernel⟩
-def block15 : PLift (check 15) := ⟨by unfold check; decide +kernel⟩
-def block16 : PLift (check 16) := ⟨by unfold check; decide +kernel⟩
-def block17 : PLift (check 17) := ⟨by unfold check; decide +kernel⟩
-def block18 : PLift (check 18) := ⟨by unfold check; decide +kernel⟩
-def block19 : PLift (check 19) := ⟨by unfold check; decide +kernel⟩
-def block20 : PLift (check 20) := ⟨by unfold check; decide +kernel⟩
-def block21 : PLift (check 21) := ⟨by unfold check; decide +kernel⟩
-def block22 : PLift (check 22) := ⟨by unfold check; decide +kernel⟩
-def block23 : PLift (check 23) := ⟨by unfold check; decide +kernel⟩
-def block24 : PLift (check 24) := ⟨by unfold check; decide +kernel⟩
-def block25 : PLift (check 25) := ⟨by unfold check; decide +kernel⟩
-def block26 : PLift (check 26) := ⟨by unfold check; decide +kernel⟩
-def block27 : PLift (check 27) := ⟨by unfold check; decide +kernel⟩
-def block28 : PLift (check 28) := ⟨by unfold check; decide +kernel⟩
-def block29 : PLift (check 29) := ⟨by unfold check; decide +kernel⟩
-def block30 : PLift (check 30) := ⟨by unfold check; decide +kernel⟩
-def block31 : PLift (check 31) := ⟨by unfold check; decide +kernel⟩
-def block32 : PLift (check 32) := ⟨by unfold check; decide +kernel⟩
-def block33 : PLift (check 33) := ⟨by unfold check; decide +kernel⟩
-def block34 : PLift (check 34) := ⟨by unfold check; decide +kernel⟩
-def block35 : PLift (check 35) := ⟨by unfold check; decide +kernel⟩
-def block36 : PLift (check 36) := ⟨by unfold check; decide +kernel⟩
-def block37 : PLift (check 37) := ⟨by unfold check; decide +kernel⟩
-def block38 : PLift (check 38) := ⟨by unfold check; decide +kernel⟩
-def block39 : PLift (check 39) := ⟨by unfold check; decide +kernel⟩
-def block40 : PLift (check 40) := ⟨by unfold check; decide +kernel⟩
-def block41 : PLift (check 41) := ⟨by unfold check; decide +kernel⟩
-def block42 : PLift (check 42) := ⟨by unfold check; decide +kernel⟩
-def block43 : PLift (check 43) := ⟨by unfold check; decide +kernel⟩
-def block44 : PLift (check 44) := ⟨by unfold check; decide +kernel⟩
+private def ckp1 (ν0 : _) (h : check ν0 := by unfold check; decide +kernel) :
+    PLift (check ν0) := ⟨h⟩
+
+def block0 := ckp1 0
+def block1 := ckp1 1
+def block2 := ckp1 2
+def block3 := ckp1 3
+def block4 := ckp1 4
+def block5 := ckp1 5
+def block6 := ckp1 6
+def block7 := ckp1 7
+def block8 := ckp1 8
+def block9 := ckp1 9
+def block10 := ckp1 10
+def block11 := ckp1 11
+def block12 := ckp1 12
+def block13 := ckp1 13
+def block14 := ckp1 14
+def block15 := ckp1 15
+def block16 := ckp1 16
+def block17 := ckp1 17
+def block18 := ckp1 18
+def block19 := ckp1 19
+def block20 := ckp1 20
+def block21 := ckp1 21
+def block22 := ckp1 22
+def block23 := ckp1 23
+def block24 := ckp1 24
+def block25 := ckp1 25
+def block26 := ckp1 26
+def block27 := ckp1 27
+def block28 := ckp1 28
+def block29 := ckp1 29
+def block30 := ckp1 30
+def block31 := ckp1 31
+def block32 := ckp1 32
+def block33 := ckp1 33
+def block34 := ckp1 34
+def block35 := ckp1 35
+def block36 := ckp1 36
+def block37 := ckp1 37
+def block38 := ckp1 38
+def block39 := ckp1 39
+def block40 := ckp1 40
+def block41 := ckp1 41
+def block42 := ckp1 42
+def block43 := ckp1 43
+def block44 := ckp1 44
 
 lemma blocks : ∀ k < 45, check k := by
   intro k hk
   interval_cases k
-  · exact block0.down
-  · exact block1.down
-  · exact block2.down
-  · exact block3.down
-  · exact block4.down
-  · exact block5.down
-  · exact block6.down
-  · exact block7.down
-  · exact block8.down
-  · exact block9.down
-  · exact block10.down
-  · exact block11.down
-  · exact block12.down
-  · exact block13.down
-  · exact block14.down
-  · exact block15.down
-  · exact block16.down
-  · exact block17.down
-  · exact block18.down
-  · exact block19.down
-  · exact block20.down
-  · exact block21.down
-  · exact block22.down
-  · exact block23.down
-  · exact block24.down
-  · exact block25.down
-  · exact block26.down
-  · exact block27.down
-  · exact block28.down
-  · exact block29.down
-  · exact block30.down
-  · exact block31.down
-  · exact block32.down
-  · exact block33.down
-  · exact block34.down
-  · exact block35.down
-  · exact block36.down
-  · exact block37.down
-  · exact block38.down
-  · exact block39.down
-  · exact block40.down
-  · exact block41.down
-  · exact block42.down
-  · exact block43.down
-  · exact block44.down
+  exacts [block0.down, block1.down, block2.down, block3.down, block4.down, block5.down, block6.down, block7.down, block8.down, block9.down, block10.down, block11.down, block12.down, block13.down, block14.down, block15.down, block16.down, block17.down, block18.down, block19.down, block20.down, block21.down, block22.down, block23.down, block24.down, block25.down, block26.down, block27.down, block28.down, block29.down, block30.down, block31.down, block32.down, block33.down, block34.down, block35.down, block36.down, block37.down, block38.down, block39.down, block40.down, block41.down, block42.down, block43.down, block44.down]
 
 end Stripe
 

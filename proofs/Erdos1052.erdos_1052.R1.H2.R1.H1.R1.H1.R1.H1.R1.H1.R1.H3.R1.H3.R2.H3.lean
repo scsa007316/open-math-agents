@@ -4,6 +4,9 @@ import Mathlib.Data.Nat.GCD.Basic
 import Mathlib.FieldTheory.Finite.Basic
 import Mathlib.NumberTheory.LucasPrimality
 import Mathlib.Tactic
+open Bool (and_eq_true not_eq_false or_eq_false_iff or_eq_true)
+open List (dvd_prod mem_nil_iff mem_toFinset not_mem_nil prod_toFinset)
+open Nat (ble ble_eq blt blt_eq dvd_of_mod_eq_zero log2 mod_lt mul_mod pow_mod prime_three prime_two)
 
 /-! Batched divisibility certificates for small candidates in a Fermat layer. -/
 
@@ -26,7 +29,7 @@ lemma powModFermat_eq (d : ℕ) : ∀ t, powModFermat d t = 2 ^ (2 ^ t) % d
   | 0 => by simp [powModFermat]
   | t + 1 => by
     change powModFermat d t ^ 2 % d = 2 ^ (2 ^ (t + 1)) % d
-    rw [powModFermat_eq d t, ← Nat.pow_mod, pow_succ (2 : ℕ) t, pow_mul]
+    rw [powModFermat_eq d t, ← pow_mod, pow_succ (2 : ℕ) t, pow_mul]
 
 lemma block_excludes {t first width i : ℕ} (hgood : blockGood t first width = true)
     (hi1 : first ≤ i) (hi2 : i < first + width) (hp : (candidate t i).Prime) :
@@ -35,15 +38,15 @@ lemma block_excludes {t first width i : ℕ} (hgood : blockGood t first width = 
   let d := block t first width
   have hD : candidate t i ∣ d := by
     unfold d block
-    apply List.dvd_prod
-    apply List.mem_map.mpr
-    exact ⟨i - first, List.mem_range.mpr (by omega), by rw [Nat.add_sub_of_le hi1]⟩
+    apply dvd_prod
+    apply List.mem_map.2
+    exact ⟨i - first, List.mem_range.2 (by omega), by rw [Nat.add_sub_of_le hi1]⟩
   have hg : Nat.gcd (powModFermat d t + 1) d = 1 := by
     exact beq_iff_eq.mp hgood
   have hsource : candidate t i ∣ (powModFermat d t + 1) % d := by
     rw [powModFermat_eq d t, Nat.mod_add_mod]
-    exact (Nat.dvd_mod_iff hD).mpr hdvd
-  have h := Nat.dvd_gcd ((Nat.dvd_mod_iff hD).mp hsource) hD
+    exact (Nat.dvd_mod_iff hD).2 hdvd
+  have h := Nat.dvd_gcd ((Nat.dvd_mod_iff hD).1 hsource) hD
   rw [hg] at h
   exact hp.not_dvd_one h
 
@@ -60,175 +63,93 @@ private lemma useGroup {t b g len : ℕ}
   simpa only [hsum] using good ⟨b%8,hmod⟩
 
 set_option maxHeartbeats 0 in
+section
 set_option maxRecDepth 7000 in
+section
 private lemma group33_0 : ∀ i : Fin 8, goodAt 33 (0+i.val) = true := by decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 7000 in
 private lemma group33_1 : ∀ i : Fin 8, goodAt 33 (8+i.val) = true := by decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 7000 in
 private lemma group33_2 : ∀ i : Fin 8, goodAt 33 (16+i.val) = true := by decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 7000 in
 private lemma group33_3 : ∀ i : Fin 8, goodAt 33 (24+i.val) = true := by decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 7000 in
 private lemma group33_4 : ∀ i : Fin 8, goodAt 33 (32+i.val) = true := by decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 7000 in
 private lemma group33_5 : ∀ i : Fin 8, goodAt 33 (40+i.val) = true := by decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 7000 in
 private lemma group33_6 : ∀ i : Fin 8, goodAt 33 (48+i.val) = true := by decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 7000 in
 private lemma group33_7 : ∀ i : Fin 8, goodAt 33 (56+i.val) = true := by decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 7000 in
 private lemma group33_8 : ∀ i : Fin 8, goodAt 33 (64+i.val) = true := by decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 7000 in
 private lemma group33_9 : ∀ i : Fin 8, goodAt 33 (72+i.val) = true := by decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 7000 in
 private lemma group33_10 : ∀ i : Fin 8, goodAt 33 (80+i.val) = true := by decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 7000 in
 private lemma group33_11 : ∀ i : Fin 8, goodAt 33 (88+i.val) = true := by decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 7000 in
 private lemma group33_12 : ∀ i : Fin 8, goodAt 33 (96+i.val) = true := by decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 7000 in
 private lemma group33_13 : ∀ i : Fin 8, goodAt 33 (104+i.val) = true := by decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 7000 in
 private lemma group33_14 : ∀ i : Fin 8, goodAt 33 (112+i.val) = true := by decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 7000 in
 private lemma group33_15 : ∀ i : Fin 8, goodAt 33 (120+i.val) = true := by decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 7000 in
 private lemma group33_16 : ∀ i : Fin 8, goodAt 33 (128+i.val) = true := by decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 7000 in
 private lemma group33_17 : ∀ i : Fin 8, goodAt 33 (136+i.val) = true := by decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 7000 in
 private lemma group33_18 : ∀ i : Fin 8, goodAt 33 (144+i.val) = true := by decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 7000 in
 private lemma group33_19 : ∀ i : Fin 8, goodAt 33 (152+i.val) = true := by decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 7000 in
 private lemma group33_20 : ∀ i : Fin 8, goodAt 33 (160+i.val) = true := by decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 7000 in
 private lemma group33_21 : ∀ i : Fin 8, goodAt 33 (168+i.val) = true := by decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 7000 in
 private lemma group33_22 : ∀ i : Fin 8, goodAt 33 (176+i.val) = true := by decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 7000 in
 private lemma group33_23 : ∀ i : Fin 8, goodAt 33 (184+i.val) = true := by decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 7000 in
 private lemma group33_24 : ∀ i : Fin 8, goodAt 33 (192+i.val) = true := by decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 7000 in
 private lemma group33_25 : ∀ i : Fin 8, goodAt 33 (200+i.val) = true := by decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 7000 in
 private lemma group33_26 : ∀ i : Fin 8, goodAt 33 (208+i.val) = true := by decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 7000 in
 private lemma group33_27 : ∀ i : Fin 8, goodAt 33 (216+i.val) = true := by decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 7000 in
 private lemma group33_28 : ∀ i : Fin 8, goodAt 33 (224+i.val) = true := by decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 7000 in
 private lemma group33_29 : ∀ i : Fin 8, goodAt 33 (232+i.val) = true := by decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 7000 in
 private lemma group33_30 : ∀ i : Fin 8, goodAt 33 (240+i.val) = true := by decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 7000 in
 private lemma group33_31 : ∀ i : Fin 8, goodAt 33 (248+i.val) = true := by decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 7000 in
 private lemma group33_32 : ∀ i : Fin 8, goodAt 33 (256+i.val) = true := by decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 7000 in
 private lemma group33_33 : ∀ i : Fin 8, goodAt 33 (264+i.val) = true := by decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 7000 in
 private lemma group33_34 : ∀ i : Fin 8, goodAt 33 (272+i.val) = true := by decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 7000 in
 private lemma group33_35 : ∀ i : Fin 8, goodAt 33 (280+i.val) = true := by decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 7000 in
 private lemma group33_36 : ∀ i : Fin 8, goodAt 33 (288+i.val) = true := by decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 7000 in
 private lemma group33_37 : ∀ i : Fin 8, goodAt 33 (296+i.val) = true := by decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 7000 in
 private lemma group33_38 : ∀ i : Fin 8, goodAt 33 (304+i.val) = true := by decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 7000 in
 private lemma group33_39 : ∀ i : Fin 8, goodAt 33 (312+i.val) = true := by decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 7000 in
 private lemma group33_40 : ∀ i : Fin 8, goodAt 33 (320+i.val) = true := by decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 7000 in
 private lemma group33_41 : ∀ i : Fin 8, goodAt 33 (328+i.val) = true := by decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 7000 in
 private lemma group33_42 : ∀ i : Fin 6, goodAt 33 (336+i.val) = true := by decide +kernel
 
 set_option maxHeartbeats 1500000 in
@@ -236,136 +157,50 @@ private lemma level33 (b : ℕ) (hb : b < 342) : goodAt 33 b = true := by
   generalize h : b/8 = g
   have hg : g < 43 := by omega
   interval_cases g
-  · exact useGroup (t := 33) (b := b) (g := 0) (len := 8) group33_0 h (by omega)
-  · exact useGroup (t := 33) (b := b) (g := 1) (len := 8) group33_1 h (by omega)
-  · exact useGroup (t := 33) (b := b) (g := 2) (len := 8) group33_2 h (by omega)
-  · exact useGroup (t := 33) (b := b) (g := 3) (len := 8) group33_3 h (by omega)
-  · exact useGroup (t := 33) (b := b) (g := 4) (len := 8) group33_4 h (by omega)
-  · exact useGroup (t := 33) (b := b) (g := 5) (len := 8) group33_5 h (by omega)
-  · exact useGroup (t := 33) (b := b) (g := 6) (len := 8) group33_6 h (by omega)
-  · exact useGroup (t := 33) (b := b) (g := 7) (len := 8) group33_7 h (by omega)
-  · exact useGroup (t := 33) (b := b) (g := 8) (len := 8) group33_8 h (by omega)
-  · exact useGroup (t := 33) (b := b) (g := 9) (len := 8) group33_9 h (by omega)
-  · exact useGroup (t := 33) (b := b) (g := 10) (len := 8) group33_10 h (by omega)
-  · exact useGroup (t := 33) (b := b) (g := 11) (len := 8) group33_11 h (by omega)
-  · exact useGroup (t := 33) (b := b) (g := 12) (len := 8) group33_12 h (by omega)
-  · exact useGroup (t := 33) (b := b) (g := 13) (len := 8) group33_13 h (by omega)
-  · exact useGroup (t := 33) (b := b) (g := 14) (len := 8) group33_14 h (by omega)
-  · exact useGroup (t := 33) (b := b) (g := 15) (len := 8) group33_15 h (by omega)
-  · exact useGroup (t := 33) (b := b) (g := 16) (len := 8) group33_16 h (by omega)
-  · exact useGroup (t := 33) (b := b) (g := 17) (len := 8) group33_17 h (by omega)
-  · exact useGroup (t := 33) (b := b) (g := 18) (len := 8) group33_18 h (by omega)
-  · exact useGroup (t := 33) (b := b) (g := 19) (len := 8) group33_19 h (by omega)
-  · exact useGroup (t := 33) (b := b) (g := 20) (len := 8) group33_20 h (by omega)
-  · exact useGroup (t := 33) (b := b) (g := 21) (len := 8) group33_21 h (by omega)
-  · exact useGroup (t := 33) (b := b) (g := 22) (len := 8) group33_22 h (by omega)
-  · exact useGroup (t := 33) (b := b) (g := 23) (len := 8) group33_23 h (by omega)
-  · exact useGroup (t := 33) (b := b) (g := 24) (len := 8) group33_24 h (by omega)
-  · exact useGroup (t := 33) (b := b) (g := 25) (len := 8) group33_25 h (by omega)
-  · exact useGroup (t := 33) (b := b) (g := 26) (len := 8) group33_26 h (by omega)
-  · exact useGroup (t := 33) (b := b) (g := 27) (len := 8) group33_27 h (by omega)
-  · exact useGroup (t := 33) (b := b) (g := 28) (len := 8) group33_28 h (by omega)
-  · exact useGroup (t := 33) (b := b) (g := 29) (len := 8) group33_29 h (by omega)
-  · exact useGroup (t := 33) (b := b) (g := 30) (len := 8) group33_30 h (by omega)
-  · exact useGroup (t := 33) (b := b) (g := 31) (len := 8) group33_31 h (by omega)
-  · exact useGroup (t := 33) (b := b) (g := 32) (len := 8) group33_32 h (by omega)
-  · exact useGroup (t := 33) (b := b) (g := 33) (len := 8) group33_33 h (by omega)
-  · exact useGroup (t := 33) (b := b) (g := 34) (len := 8) group33_34 h (by omega)
-  · exact useGroup (t := 33) (b := b) (g := 35) (len := 8) group33_35 h (by omega)
-  · exact useGroup (t := 33) (b := b) (g := 36) (len := 8) group33_36 h (by omega)
-  · exact useGroup (t := 33) (b := b) (g := 37) (len := 8) group33_37 h (by omega)
-  · exact useGroup (t := 33) (b := b) (g := 38) (len := 8) group33_38 h (by omega)
-  · exact useGroup (t := 33) (b := b) (g := 39) (len := 8) group33_39 h (by omega)
-  · exact useGroup (t := 33) (b := b) (g := 40) (len := 8) group33_40 h (by omega)
-  · exact useGroup (t := 33) (b := b) (g := 41) (len := 8) group33_41 h (by omega)
-  · exact useGroup (t := 33) (b := b) (g := 42) (len := 6) group33_42 h (by omega)
+  exacts [useGroup (t := 33) (b := b) (g := 0) (len := 8) group33_0 h (by omega), useGroup (t := 33) (b := b) (g := 1) (len := 8) group33_1 h (by omega), useGroup (t := 33) (b := b) (g := 2) (len := 8) group33_2 h (by omega), useGroup (t := 33) (b := b) (g := 3) (len := 8) group33_3 h (by omega), useGroup (t := 33) (b := b) (g := 4) (len := 8) group33_4 h (by omega), useGroup (t := 33) (b := b) (g := 5) (len := 8) group33_5 h (by omega), useGroup (t := 33) (b := b) (g := 6) (len := 8) group33_6 h (by omega), useGroup (t := 33) (b := b) (g := 7) (len := 8) group33_7 h (by omega), useGroup (t := 33) (b := b) (g := 8) (len := 8) group33_8 h (by omega), useGroup (t := 33) (b := b) (g := 9) (len := 8) group33_9 h (by omega), useGroup (t := 33) (b := b) (g := 10) (len := 8) group33_10 h (by omega), useGroup (t := 33) (b := b) (g := 11) (len := 8) group33_11 h (by omega), useGroup (t := 33) (b := b) (g := 12) (len := 8) group33_12 h (by omega), useGroup (t := 33) (b := b) (g := 13) (len := 8) group33_13 h (by omega), useGroup (t := 33) (b := b) (g := 14) (len := 8) group33_14 h (by omega), useGroup (t := 33) (b := b) (g := 15) (len := 8) group33_15 h (by omega), useGroup (t := 33) (b := b) (g := 16) (len := 8) group33_16 h (by omega), useGroup (t := 33) (b := b) (g := 17) (len := 8) group33_17 h (by omega), useGroup (t := 33) (b := b) (g := 18) (len := 8) group33_18 h (by omega), useGroup (t := 33) (b := b) (g := 19) (len := 8) group33_19 h (by omega), useGroup (t := 33) (b := b) (g := 20) (len := 8) group33_20 h (by omega), useGroup (t := 33) (b := b) (g := 21) (len := 8) group33_21 h (by omega), useGroup (t := 33) (b := b) (g := 22) (len := 8) group33_22 h (by omega), useGroup (t := 33) (b := b) (g := 23) (len := 8) group33_23 h (by omega), useGroup (t := 33) (b := b) (g := 24) (len := 8) group33_24 h (by omega), useGroup (t := 33) (b := b) (g := 25) (len := 8) group33_25 h (by omega), useGroup (t := 33) (b := b) (g := 26) (len := 8) group33_26 h (by omega), useGroup (t := 33) (b := b) (g := 27) (len := 8) group33_27 h (by omega), useGroup (t := 33) (b := b) (g := 28) (len := 8) group33_28 h (by omega), useGroup (t := 33) (b := b) (g := 29) (len := 8) group33_29 h (by omega), useGroup (t := 33) (b := b) (g := 30) (len := 8) group33_30 h (by omega), useGroup (t := 33) (b := b) (g := 31) (len := 8) group33_31 h (by omega), useGroup (t := 33) (b := b) (g := 32) (len := 8) group33_32 h (by omega), useGroup (t := 33) (b := b) (g := 33) (len := 8) group33_33 h (by omega), useGroup (t := 33) (b := b) (g := 34) (len := 8) group33_34 h (by omega), useGroup (t := 33) (b := b) (g := 35) (len := 8) group33_35 h (by omega), useGroup (t := 33) (b := b) (g := 36) (len := 8) group33_36 h (by omega), useGroup (t := 33) (b := b) (g := 37) (len := 8) group33_37 h (by omega), useGroup (t := 33) (b := b) (g := 38) (len := 8) group33_38 h (by omega), useGroup (t := 33) (b := b) (g := 39) (len := 8) group33_39 h (by omega), useGroup (t := 33) (b := b) (g := 40) (len := 8) group33_40 h (by omega), useGroup (t := 33) (b := b) (g := 41) (len := 8) group33_41 h (by omega), useGroup (t := 33) (b := b) (g := 42) (len := 6) group33_42 h (by omega)]
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 7000 in
 private lemma group34_0 : ∀ i : Fin 8, goodAt 34 (0+i.val) = true := by decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 7000 in
 private lemma group34_1 : ∀ i : Fin 8, goodAt 34 (8+i.val) = true := by decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 7000 in
 private lemma group34_2 : ∀ i : Fin 8, goodAt 34 (16+i.val) = true := by decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 7000 in
 private lemma group34_3 : ∀ i : Fin 8, goodAt 34 (24+i.val) = true := by decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 7000 in
 private lemma group34_4 : ∀ i : Fin 8, goodAt 34 (32+i.val) = true := by decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 7000 in
 private lemma group34_5 : ∀ i : Fin 8, goodAt 34 (40+i.val) = true := by decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 7000 in
 private lemma group34_6 : ∀ i : Fin 8, goodAt 34 (48+i.val) = true := by decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 7000 in
 private lemma group34_7 : ∀ i : Fin 8, goodAt 34 (56+i.val) = true := by decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 7000 in
 private lemma group34_8 : ∀ i : Fin 8, goodAt 34 (64+i.val) = true := by decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 7000 in
 private lemma group34_9 : ∀ i : Fin 8, goodAt 34 (72+i.val) = true := by decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 7000 in
 private lemma group34_10 : ∀ i : Fin 8, goodAt 34 (80+i.val) = true := by decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 7000 in
 private lemma group34_11 : ∀ i : Fin 8, goodAt 34 (88+i.val) = true := by decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 7000 in
 private lemma group34_12 : ∀ i : Fin 8, goodAt 34 (96+i.val) = true := by decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 7000 in
 private lemma group34_13 : ∀ i : Fin 8, goodAt 34 (104+i.val) = true := by decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 7000 in
 private lemma group34_14 : ∀ i : Fin 8, goodAt 34 (112+i.val) = true := by decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 7000 in
 private lemma group34_15 : ∀ i : Fin 8, goodAt 34 (120+i.val) = true := by decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 7000 in
 private lemma group34_16 : ∀ i : Fin 8, goodAt 34 (128+i.val) = true := by decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 7000 in
 private lemma group34_17 : ∀ i : Fin 8, goodAt 34 (136+i.val) = true := by decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 7000 in
 private lemma group34_18 : ∀ i : Fin 8, goodAt 34 (144+i.val) = true := by decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 7000 in
 private lemma group34_19 : ∀ i : Fin 8, goodAt 34 (152+i.val) = true := by decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 7000 in
 private lemma group34_20 : ∀ i : Fin 8, goodAt 34 (160+i.val) = true := by decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 7000 in
 private lemma group34_21 : ∀ i : Fin 3, goodAt 34 (168+i.val) = true := by decide +kernel
 
 set_option maxHeartbeats 1500000 in
@@ -373,71 +208,28 @@ private lemma level34 (b : ℕ) (hb : b < 171) : goodAt 34 b = true := by
   generalize h : b/8 = g
   have hg : g < 22 := by omega
   interval_cases g
-  · exact useGroup (t := 34) (b := b) (g := 0) (len := 8) group34_0 h (by omega)
-  · exact useGroup (t := 34) (b := b) (g := 1) (len := 8) group34_1 h (by omega)
-  · exact useGroup (t := 34) (b := b) (g := 2) (len := 8) group34_2 h (by omega)
-  · exact useGroup (t := 34) (b := b) (g := 3) (len := 8) group34_3 h (by omega)
-  · exact useGroup (t := 34) (b := b) (g := 4) (len := 8) group34_4 h (by omega)
-  · exact useGroup (t := 34) (b := b) (g := 5) (len := 8) group34_5 h (by omega)
-  · exact useGroup (t := 34) (b := b) (g := 6) (len := 8) group34_6 h (by omega)
-  · exact useGroup (t := 34) (b := b) (g := 7) (len := 8) group34_7 h (by omega)
-  · exact useGroup (t := 34) (b := b) (g := 8) (len := 8) group34_8 h (by omega)
-  · exact useGroup (t := 34) (b := b) (g := 9) (len := 8) group34_9 h (by omega)
-  · exact useGroup (t := 34) (b := b) (g := 10) (len := 8) group34_10 h (by omega)
-  · exact useGroup (t := 34) (b := b) (g := 11) (len := 8) group34_11 h (by omega)
-  · exact useGroup (t := 34) (b := b) (g := 12) (len := 8) group34_12 h (by omega)
-  · exact useGroup (t := 34) (b := b) (g := 13) (len := 8) group34_13 h (by omega)
-  · exact useGroup (t := 34) (b := b) (g := 14) (len := 8) group34_14 h (by omega)
-  · exact useGroup (t := 34) (b := b) (g := 15) (len := 8) group34_15 h (by omega)
-  · exact useGroup (t := 34) (b := b) (g := 16) (len := 8) group34_16 h (by omega)
-  · exact useGroup (t := 34) (b := b) (g := 17) (len := 8) group34_17 h (by omega)
-  · exact useGroup (t := 34) (b := b) (g := 18) (len := 8) group34_18 h (by omega)
-  · exact useGroup (t := 34) (b := b) (g := 19) (len := 8) group34_19 h (by omega)
-  · exact useGroup (t := 34) (b := b) (g := 20) (len := 8) group34_20 h (by omega)
-  · exact useGroup (t := 34) (b := b) (g := 21) (len := 3) group34_21 h (by omega)
+  exacts [useGroup (t := 34) (b := b) (g := 0) (len := 8) group34_0 h (by omega), useGroup (t := 34) (b := b) (g := 1) (len := 8) group34_1 h (by omega), useGroup (t := 34) (b := b) (g := 2) (len := 8) group34_2 h (by omega), useGroup (t := 34) (b := b) (g := 3) (len := 8) group34_3 h (by omega), useGroup (t := 34) (b := b) (g := 4) (len := 8) group34_4 h (by omega), useGroup (t := 34) (b := b) (g := 5) (len := 8) group34_5 h (by omega), useGroup (t := 34) (b := b) (g := 6) (len := 8) group34_6 h (by omega), useGroup (t := 34) (b := b) (g := 7) (len := 8) group34_7 h (by omega), useGroup (t := 34) (b := b) (g := 8) (len := 8) group34_8 h (by omega), useGroup (t := 34) (b := b) (g := 9) (len := 8) group34_9 h (by omega), useGroup (t := 34) (b := b) (g := 10) (len := 8) group34_10 h (by omega), useGroup (t := 34) (b := b) (g := 11) (len := 8) group34_11 h (by omega), useGroup (t := 34) (b := b) (g := 12) (len := 8) group34_12 h (by omega), useGroup (t := 34) (b := b) (g := 13) (len := 8) group34_13 h (by omega), useGroup (t := 34) (b := b) (g := 14) (len := 8) group34_14 h (by omega), useGroup (t := 34) (b := b) (g := 15) (len := 8) group34_15 h (by omega), useGroup (t := 34) (b := b) (g := 16) (len := 8) group34_16 h (by omega), useGroup (t := 34) (b := b) (g := 17) (len := 8) group34_17 h (by omega), useGroup (t := 34) (b := b) (g := 18) (len := 8) group34_18 h (by omega), useGroup (t := 34) (b := b) (g := 19) (len := 8) group34_19 h (by omega), useGroup (t := 34) (b := b) (g := 20) (len := 8) group34_20 h (by omega), useGroup (t := 34) (b := b) (g := 21) (len := 3) group34_21 h (by omega)]
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 7000 in
 private lemma group35_0 : ∀ i : Fin 8, goodAt 35 (0+i.val) = true := by decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 7000 in
 private lemma group35_1 : ∀ i : Fin 8, goodAt 35 (8+i.val) = true := by decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 7000 in
 private lemma group35_2 : ∀ i : Fin 8, goodAt 35 (16+i.val) = true := by decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 7000 in
 private lemma group35_3 : ∀ i : Fin 8, goodAt 35 (24+i.val) = true := by decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 7000 in
 private lemma group35_4 : ∀ i : Fin 8, goodAt 35 (32+i.val) = true := by decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 7000 in
 private lemma group35_5 : ∀ i : Fin 8, goodAt 35 (40+i.val) = true := by decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 7000 in
 private lemma group35_6 : ∀ i : Fin 8, goodAt 35 (48+i.val) = true := by decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 7000 in
 private lemma group35_7 : ∀ i : Fin 8, goodAt 35 (56+i.val) = true := by decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 7000 in
 private lemma group35_8 : ∀ i : Fin 8, goodAt 35 (64+i.val) = true := by decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 7000 in
 private lemma group35_9 : ∀ i : Fin 8, goodAt 35 (72+i.val) = true := by decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 7000 in
 private lemma group35_10 : ∀ i : Fin 6, goodAt 35 (80+i.val) = true := by decide +kernel
 
 set_option maxHeartbeats 1500000 in
@@ -445,28 +237,12 @@ private lemma level35 (b : ℕ) (hb : b < 86) : goodAt 35 b = true := by
   generalize h : b/8 = g
   have hg : g < 11 := by omega
   interval_cases g
-  · exact useGroup (t := 35) (b := b) (g := 0) (len := 8) group35_0 h (by omega)
-  · exact useGroup (t := 35) (b := b) (g := 1) (len := 8) group35_1 h (by omega)
-  · exact useGroup (t := 35) (b := b) (g := 2) (len := 8) group35_2 h (by omega)
-  · exact useGroup (t := 35) (b := b) (g := 3) (len := 8) group35_3 h (by omega)
-  · exact useGroup (t := 35) (b := b) (g := 4) (len := 8) group35_4 h (by omega)
-  · exact useGroup (t := 35) (b := b) (g := 5) (len := 8) group35_5 h (by omega)
-  · exact useGroup (t := 35) (b := b) (g := 6) (len := 8) group35_6 h (by omega)
-  · exact useGroup (t := 35) (b := b) (g := 7) (len := 8) group35_7 h (by omega)
-  · exact useGroup (t := 35) (b := b) (g := 8) (len := 8) group35_8 h (by omega)
-  · exact useGroup (t := 35) (b := b) (g := 9) (len := 8) group35_9 h (by omega)
-  · exact useGroup (t := 35) (b := b) (g := 10) (len := 6) group35_10 h (by omega)
+  exacts [useGroup (t := 35) (b := b) (g := 0) (len := 8) group35_0 h (by omega), useGroup (t := 35) (b := b) (g := 1) (len := 8) group35_1 h (by omega), useGroup (t := 35) (b := b) (g := 2) (len := 8) group35_2 h (by omega), useGroup (t := 35) (b := b) (g := 3) (len := 8) group35_3 h (by omega), useGroup (t := 35) (b := b) (g := 4) (len := 8) group35_4 h (by omega), useGroup (t := 35) (b := b) (g := 5) (len := 8) group35_5 h (by omega), useGroup (t := 35) (b := b) (g := 6) (len := 8) group35_6 h (by omega), useGroup (t := 35) (b := b) (g := 7) (len := 8) group35_7 h (by omega), useGroup (t := 35) (b := b) (g := 8) (len := 8) group35_8 h (by omega), useGroup (t := 35) (b := b) (g := 9) (len := 8) group35_9 h (by omega), useGroup (t := 35) (b := b) (g := 10) (len := 6) group35_10 h (by omega)]
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 7000 in
 private lemma group37_0 : ∀ i : Fin 8, goodAt 37 (0+i.val) = true := by decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 7000 in
 private lemma group37_1 : ∀ i : Fin 8, goodAt 37 (8+i.val) = true := by decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 7000 in
 private lemma group37_2 : ∀ i : Fin 6, goodAt 37 (16+i.val) = true := by decide +kernel
 
 set_option maxHeartbeats 1500000 in
@@ -474,12 +250,8 @@ private lemma level37 (b : ℕ) (hb : b < 22) : goodAt 37 b = true := by
   generalize h : b/8 = g
   have hg : g < 3 := by omega
   interval_cases g
-  · exact useGroup (t := 37) (b := b) (g := 0) (len := 8) group37_0 h (by omega)
-  · exact useGroup (t := 37) (b := b) (g := 1) (len := 8) group37_1 h (by omega)
-  · exact useGroup (t := 37) (b := b) (g := 2) (len := 6) group37_2 h (by omega)
+  exacts [useGroup (t := 37) (b := b) (g := 0) (len := 8) group37_0 h (by omega), useGroup (t := 37) (b := b) (g := 1) (len := 8) group37_1 h (by omega), useGroup (t := 37) (b := b) (g := 2) (len := 6) group37_2 h (by omega)]
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 7000 in
 private lemma group39_0 : ∀ i : Fin 6, goodAt 39 (0+i.val) = true := by decide +kernel
 
 set_option maxHeartbeats 1500000 in
@@ -489,8 +261,6 @@ private lemma level39 (b : ℕ) (hb : b < 6) : goodAt 39 b = true := by
   interval_cases g
   · exact useGroup (t := 39) (b := b) (g := 0) (len := 6) group39_0 h (by omega)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 7000 in
 private lemma group40_0 : ∀ i : Fin 3, goodAt 40 (0+i.val) = true := by decide +kernel
 
 set_option maxHeartbeats 1500000 in
@@ -500,8 +270,6 @@ private lemma level40 (b : ℕ) (hb : b < 3) : goodAt 40 b = true := by
   interval_cases g
   · exact useGroup (t := 40) (b := b) (g := 0) (len := 3) group40_0 h (by omega)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 7000 in
 private lemma group41_0 : ∀ i : Fin 2, goodAt 41 (0+i.val) = true := by decide +kernel
 
 set_option maxHeartbeats 1500000 in
@@ -511,8 +279,6 @@ private lemma level41 (b : ℕ) (hb : b < 2) : goodAt 41 b = true := by
   interval_cases g
   · exact useGroup (t := 41) (b := b) (g := 0) (len := 2) group41_0 h (by omega)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 7000 in
 private lemma group42_0 : ∀ i : Fin 1, goodAt 42 (0+i.val) = true := by decide +kernel
 
 set_option maxHeartbeats 1500000 in
@@ -522,8 +288,6 @@ private lemma level42 (b : ℕ) (hb : b < 1) : goodAt 42 b = true := by
   interval_cases g
   · exact useGroup (t := 42) (b := b) (g := 0) (len := 1) group42_0 h (by omega)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 7000 in
 private lemma group43_0 : ∀ i : Fin 1, goodAt 43 (0+i.val) = true := by decide +kernel
 
 set_option maxHeartbeats 1500000 in
@@ -533,8 +297,6 @@ private lemma level43 (b : ℕ) (hb : b < 1) : goodAt 43 b = true := by
   interval_cases g
   · exact useGroup (t := 43) (b := b) (g := 0) (len := 1) group43_0 h (by omega)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 7000 in
 private lemma group44_0 : ∀ i : Fin 1, goodAt 44 (0+i.val) = true := by decide +kernel
 
 set_option maxHeartbeats 1500000 in
@@ -544,8 +306,6 @@ private lemma level44 (b : ℕ) (hb : b < 1) : goodAt 44 b = true := by
   interval_cases g
   · exact useGroup (t := 44) (b := b) (g := 0) (len := 1) group44_0 h (by omega)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 7000 in
 private lemma group45_0 : ∀ i : Fin 1, goodAt 45 (0+i.val) = true := by decide +kernel
 
 set_option maxHeartbeats 1500000 in
@@ -555,8 +315,6 @@ private lemma level45 (b : ℕ) (hb : b < 1) : goodAt 45 b = true := by
   interval_cases g
   · exact useGroup (t := 45) (b := b) (g := 0) (len := 1) group45_0 h (by omega)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 7000 in
 private lemma group46_0 : ∀ i : Fin 1, goodAt 46 (0+i.val) = true := by decide +kernel
 
 set_option maxHeartbeats 1500000 in
@@ -566,8 +324,6 @@ private lemma level46 (b : ℕ) (hb : b < 1) : goodAt 46 b = true := by
   interval_cases g
   · exact useGroup (t := 46) (b := b) (g := 0) (len := 1) group46_0 h (by omega)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 7000 in
 private lemma group47_0 : ∀ i : Fin 1, goodAt 47 (0+i.val) = true := by decide +kernel
 
 set_option maxHeartbeats 1500000 in
@@ -577,8 +333,6 @@ private lemma level47 (b : ℕ) (hb : b < 1) : goodAt 47 b = true := by
   interval_cases g
   · exact useGroup (t := 47) (b := b) (g := 0) (len := 1) group47_0 h (by omega)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 7000 in
 private lemma group48_0 : ∀ i : Fin 1, goodAt 48 (0+i.val) = true := by decide +kernel
 
 set_option maxHeartbeats 1500000 in
@@ -588,8 +342,6 @@ private lemma level48 (b : ℕ) (hb : b < 1) : goodAt 48 b = true := by
   interval_cases g
   · exact useGroup (t := 48) (b := b) (g := 0) (len := 1) group48_0 h (by omega)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 7000 in
 private lemma group49_0 : ∀ i : Fin 1, goodAt 49 (0+i.val) = true := by decide +kernel
 
 set_option maxHeartbeats 1500000 in
@@ -599,8 +351,6 @@ private lemma level49 (b : ℕ) (hb : b < 1) : goodAt 49 b = true := by
   interval_cases g
   · exact useGroup (t := 49) (b := b) (g := 0) (len := 1) group49_0 h (by omega)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 7000 in
 private lemma group50_0 : ∀ i : Fin 1, goodAt 50 (0+i.val) = true := by decide +kernel
 
 set_option maxHeartbeats 1500000 in
@@ -610,9 +360,9 @@ private lemma level50 (b : ℕ) (hb : b < 1) : goodAt 50 b = true := by
   interval_cases g
   · exact useGroup (t := 50) (b := b) (g := 0) (len := 1) group50_0 h (by omega)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 7000 in
 private lemma group51_0 : ∀ i : Fin 1, goodAt 51 (0+i.val) = true := by decide +kernel
+end
+end
 
 set_option maxHeartbeats 1500000 in
 private lemma level51 (b : ℕ) (hb : b < 1) : goodAt 51 b = true := by
@@ -624,25 +374,7 @@ private lemma level51 (b : ℕ) (hb : b < 1) : goodAt 51 b = true := by
 lemma good_levels {t b : ℕ} (ht1 : 33 ≤ t) (ht2 : t < 52) (ht36 : t ≠ 36) (ht38 : t ≠ 38)
     (hb : b < blockCount t) : goodAt t b = true := by
   interval_cases t
-  · exact level33 b (by simpa [blockCount, candidateCount] using hb)
-  · exact level34 b (by simpa [blockCount, candidateCount] using hb)
-  · exact level35 b (by simpa [blockCount, candidateCount] using hb)
-  · exact (ht36 rfl).elim
-  · exact level37 b (by simpa [blockCount, candidateCount] using hb)
-  · exact (ht38 rfl).elim
-  · exact level39 b (by simpa [blockCount, candidateCount] using hb)
-  · exact level40 b (by simpa [blockCount, candidateCount] using hb)
-  · exact level41 b (by simpa [blockCount, candidateCount] using hb)
-  · exact level42 b (by simpa [blockCount, candidateCount] using hb)
-  · exact level43 b (by simpa [blockCount, candidateCount] using hb)
-  · exact level44 b (by simpa [blockCount, candidateCount] using hb)
-  · exact level45 b (by simpa [blockCount, candidateCount] using hb)
-  · exact level46 b (by simpa [blockCount, candidateCount] using hb)
-  · exact level47 b (by simpa [blockCount, candidateCount] using hb)
-  · exact level48 b (by simpa [blockCount, candidateCount] using hb)
-  · exact level49 b (by simpa [blockCount, candidateCount] using hb)
-  · exact level50 b (by simpa [blockCount, candidateCount] using hb)
-  · exact level51 b (by simpa [blockCount, candidateCount] using hb)
+  exacts [level33 b (by simpa [blockCount, candidateCount] using hb), level34 b (by simpa [blockCount, candidateCount] using hb), level35 b (by simpa [blockCount, candidateCount] using hb), (ht36 rfl).elim, level37 b (by simpa [blockCount, candidateCount] using hb), (ht38 rfl).elim, level39 b (by simpa [blockCount, candidateCount] using hb), level40 b (by simpa [blockCount, candidateCount] using hb), level41 b (by simpa [blockCount, candidateCount] using hb), level42 b (by simpa [blockCount, candidateCount] using hb), level43 b (by simpa [blockCount, candidateCount] using hb), level44 b (by simpa [blockCount, candidateCount] using hb), level45 b (by simpa [blockCount, candidateCount] using hb), level46 b (by simpa [blockCount, candidateCount] using hb), level47 b (by simpa [blockCount, candidateCount] using hb), level48 b (by simpa [blockCount, candidateCount] using hb), level49 b (by simpa [blockCount, candidateCount] using hb), level50 b (by simpa [blockCount, candidateCount] using hb), level51 b (by simpa [blockCount, candidateCount] using hb)]
 
 lemma index_excludes {t i : ℕ} (ht1 : 33 ≤ t) (ht2 : t < 52) (ht36 : t ≠ 36) (ht38 : t ≠ 38)
     (hi : i < candidateCount t) (hp : (candidate t i).Prime) :
@@ -678,7 +410,7 @@ private lemma mod_three_prod : ∀ l : List ℕ, (∀ p ∈ l, p % 3 = 1) → l.
   | p :: l, h => by
     have hp := h p (by simp)
     have hl := mod_three_prod l (fun q hq => h q (by simp [hq]))
-    rw [List.prod_cons, Nat.mul_mod, hp, hl]
+    rw [List.prod_cons, mul_mod, hp, hl]
 
 private lemma prime_two_mod_three {n : ℕ} (hn : n % 3 = 2) :
     ∃ r, r.Prime ∧ r ∣ n ∧ r % 3 = 2 := by
@@ -690,7 +422,7 @@ private lemma prime_two_mod_three {n : ℕ} (hn : n % 3 = 2) :
     have h2 := hcon p hpp hd
     have h0 : p % 3 ≠ 0 := by
       intro h0
-      have : 3 ∣ n := (Nat.dvd_of_mod_eq_zero h0).trans hd
+      have : 3 ∣ n := (dvd_of_mod_eq_zero h0).trans hd
       omega
     omega)
   rw [Nat.prod_primeFactorsList hn0] at key
@@ -701,7 +433,7 @@ lemma fermat_prime {t : ℕ} (ht : 1 ≤ t) :
   apply prime_two_mod_three
   obtain ⟨j,rfl⟩ : ∃ j, t = j+1 := ⟨t-1,by omega⟩
   have h1 : (2 : ℕ) ^ 2 ^ (j+1) % 3 = 1 := by
-    rw [pow_succ', pow_mul, Nat.pow_mod]
+    rw [pow_succ', pow_mul, pow_mod]
     norm_num
   omega
 
@@ -711,16 +443,16 @@ lemma two_pow_succ_dvd_pred {r t : ℕ} (hr : r.Prime) (h : r ∣ 2 ^ (2 ^ t) + 
   have := Fact.mk hr
   have hr2 : r ≠ 2 := by
     rintro rfl
-    exact absurd ((Nat.dvd_add_right (dvd_pow_self 2 (by positivity))).mp h) (by norm_num)
+    exact absurd ((Nat.dvd_add_right (dvd_pow_self 2 (by positivity))).1 h) (by norm_num)
   have hz : (2 : ZMod r) ^ 2 ^ t = -1 := by
-    have h0 := (ZMod.natCast_eq_zero_iff (2 ^ 2 ^ t + 1) r).mpr h
+    have h0 := (ZMod.natCast_eq_zero_iff (2 ^ 2 ^ t + 1) r).2 h
     push_cast at h0
     exact eq_neg_of_add_eq_zero_left h0
   have hn : (2 : ZMod r) ≠ 0 := by
     intro h0
-    have h0' : ((2 : ℕ) : ZMod r) = 0 := by exact_mod_cast h0
-    exact hr2 ((Nat.prime_dvd_prime_iff_eq hr Nat.prime_two).mp
-      ((ZMod.natCast_eq_zero_iff 2 r).mp h0'))
+    have h0' : ((2 : ℕ) : ZMod r) = 0 := mod_cast h0
+    exact hr2 ((Nat.prime_dvd_prime_iff_eq hr prime_two).1
+      ((ZMod.natCast_eq_zero_iff 2 r).1 h0'))
   have hnot : ¬ (2 : ZMod r) ^ 2 ^ t = 1 := by
     rw [hz]
     intro h11
@@ -743,17 +475,17 @@ private lemma index_of_small_prime {r t : ℕ} (hr : r.Prime) (h3 : r % 3 = 2)
   have hrval : r = a * k + 1 := by have := hr.two_le; omega
   have hnot : a % 3 ≠ 0 := by
     intro h
-    have hdiv : 3 ∣ (2 : ℕ) ^ (t+1) := Nat.dvd_of_mod_eq_zero h
-    exact (by decide : ¬ 3 ∣ 2) (Nat.prime_three.dvd_of_dvd_pow hdiv)
+    have hdiv : 3 ∣ (2 : ℕ) ^ (t+1) := dvd_of_mod_eq_zero h
+    exact (by decide : ¬ 3 ∣ 2) (prime_three.dvd_of_dvd_pow hdiv)
   have hcon : (a % 3 * (k % 3) + 1) % 3 = 2 := by
     calc
       _ = ((a % 3 * (k % 3)) % 3 + 1) % 3 := (Nat.mod_add_mod _ _ _).symm
-      _ = (a * k + 1) % 3 := by rw [← Nat.mul_mod, Nat.mod_add_mod]
+      _ = (a * k + 1) % 3 := by rw [← mul_mod, Nat.mod_add_mod]
       _ = 2 := hrval ▸ h3
   have hmod : k % 3 = a % 3 := by
     have check : ∀ x y : Fin 3, x.val ≠ 0 → (x.val * y.val + 1) % 3 = 2 → y.val = x.val := by decide
-    exact check ⟨a%3, Nat.mod_lt _ (by decide)⟩ ⟨k%3, Nat.mod_lt _ (by decide)⟩ hnot hcon
-  have hl : k ≤ 2 ^ 53 / a := (Nat.le_div_iff_mul_le ha).mpr (by rw [Nat.mul_comm]; omega)
+    exact check ⟨a%3, mod_lt _ (by decide)⟩ ⟨k%3, mod_lt _ (by decide)⟩ hnot hcon
+  have hl : k ≤ 2 ^ 53 / a := (Nat.le_div_iff_mul_le ha).2 (by rw [Nat.mul_comm]; omega)
   refine ⟨k/3, ?_, ?_⟩
   · unfold candidateCount
     change k / 3 < (2 ^ 53 / a) / 3 + 1
@@ -770,7 +502,7 @@ lemma large_of_order_bound {r t : ℕ} (hr : r.Prime) (hmod : r % 3 = 2)
   · have hpow : 53 ≤ t+1 := Nat.succ_le_succ hbig
     have hb : 2 ^ 53 ∣ r - 1 := (pow_dvd_pow 2 hpow).trans hord
     have hle : 2 ^ 53 ≤ r - 1 := Nat.le_of_dvd (Nat.sub_pos_of_lt hr.one_lt) hb
-    exact (Nat.le_sub_iff_add_le (hr.one_lt.le)).mp hle
+    exact (Nat.le_sub_iff_add_le (hr.one_lt.le)).1 hle
   · by_contra hc
     have hsmall : r ≤ 2 ^ 53 := Nat.le_of_lt_succ (Nat.lt_of_not_ge hc)
     obtain ⟨j, hj, he⟩ := index_of_small_prime (t := t) hr hmod hsmall hord
@@ -786,7 +518,6 @@ lemma large_fermat_prime {r t : ℕ} (hr : r.Prime) (hmod : r % 3 = 2)
   large_of_order_bound (r := r) (t := t) hr hmod hdvd h33 h36 h38
     (two_pow_succ_dvd_pred (r := r) (t := t) hr hdvd)
 
--- Lucas certificates for two exceptional levels from @stubbi, PR #43324.
 private lemma prime_of_lucas_list (n g : ℕ) (f : List (ℕ × ℕ))
     (hf : n-1 = (f.map fun x => x.1 ^ x.2).prod)
     (hunit : (g : ZMod n)^(n-1) = 1)
@@ -795,16 +526,16 @@ private lemma prime_of_lucas_list (n g : ℕ) (f : List (ℕ × ℕ))
   refine lucas_primality n (g : ZMod n) hunit ?_
   intro q hq hd
   rw [hf] at hd
-  obtain ⟨r, hr, hqr⟩ := (Prime.dvd_prod_iff hq.prime).mp hd
-  obtain ⟨x, hx, rfl⟩ := List.mem_map.mp hr
+  obtain ⟨r, hr, hqr⟩ := (Prime.dvd_prod_iff hq.prime).1 hd
+  obtain ⟨x, hx, rfl⟩ := List.mem_map.1 hr
   obtain ⟨hxprime, hxpow⟩ := hcert x hx
-  have he := (Nat.prime_dvd_prime_iff_eq hq hxprime).mp (hq.dvd_of_dvd_pow hqr)
+  have he := (Nat.prime_dvd_prime_iff_eq hq hxprime).1 (hq.dvd_of_dvd_pow hqr)
   rwa [he]
 
 private theorem prime_2748779069441 : Nat.Prime 2748779069441 := by
   refine prime_of_lucas_list 2748779069441 3 [(2, 39), (5, 1)] (by norm_num) (by reduce_mod_char) ?_
   intro x hx
-  simp only [List.mem_cons, List.mem_nil_iff, or_false] at hx
+  simp only [List.mem_cons, mem_nil_iff, or_false] at hx
   rcases hx with rfl | rfl
   · exact ⟨by norm_num, by reduce_mod_char; decide +kernel⟩
   · exact ⟨by norm_num, by reduce_mod_char; decide +kernel⟩
@@ -812,7 +543,7 @@ private theorem prime_2748779069441 : Nat.Prime 2748779069441 := by
 private theorem prime_1033434552359452673 : Nat.Prime 1033434552359452673 := by
   refine prime_of_lucas_list 1033434552359452673 3 [(2, 38), (11, 1), (13, 1), (61, 1), (431, 1)] (by norm_num) (by reduce_mod_char) ?_
   intro x hx
-  simp only [List.mem_cons, List.mem_nil_iff, or_false] at hx
+  simp only [List.mem_cons, mem_nil_iff, or_false] at hx
   rcases hx with rfl | rfl | rfl | rfl | rfl
   · exact ⟨by norm_num, by reduce_mod_char; decide +kernel⟩
   · exact ⟨by norm_num, by reduce_mod_char; decide +kernel⟩
@@ -823,7 +554,7 @@ private theorem prime_1033434552359452673 : Nat.Prime 1033434552359452673 := by
 private theorem prime_2917004348489729 : Nat.Prime 2917004348489729 := by
   refine prime_of_lucas_list 2917004348489729 3 [(2, 40), (7, 1), (379, 1)] (by norm_num) (by reduce_mod_char) ?_
   intro x hx
-  simp only [List.mem_cons, List.mem_nil_iff, or_false] at hx
+  simp only [List.mem_cons, mem_nil_iff, or_false] at hx
   rcases hx with rfl | rfl | rfl
   · exact ⟨by norm_num, by reduce_mod_char; decide +kernel⟩
   · exact ⟨by norm_num, by reduce_mod_char; decide +kernel⟩
@@ -832,7 +563,7 @@ private theorem prime_2917004348489729 : Nat.Prime 2917004348489729 := by
 private theorem prime_6597069766657 : Nat.Prime 6597069766657 := by
   refine prime_of_lucas_list 6597069766657 5 [(2, 41), (3, 1)] (by norm_num) (by reduce_mod_char) ?_
   intro x hx
-  simp only [List.mem_cons, List.mem_nil_iff, or_false] at hx
+  simp only [List.mem_cons, mem_nil_iff, or_false] at hx
   rcases hx with rfl | rfl
   · exact ⟨by norm_num, by reduce_mod_char; decide +kernel⟩
   · exact ⟨by norm_num, by reduce_mod_char; decide +kernel⟩
@@ -840,7 +571,7 @@ private theorem prime_6597069766657 : Nat.Prime 6597069766657 := by
 private theorem prime_46004029 : Nat.Prime 46004029 := by
   refine prime_of_lucas_list 46004029 2 [(2, 2), (3, 1), (7, 1), (257, 1), (2131, 1)] (by norm_num) (by reduce_mod_char) ?_
   intro x hx
-  simp only [List.mem_cons, List.mem_nil_iff, or_false] at hx
+  simp only [List.mem_cons, mem_nil_iff, or_false] at hx
   rcases hx with rfl | rfl | rfl | rfl | rfl
   · exact ⟨by norm_num, by reduce_mod_char; decide +kernel⟩
   · exact ⟨by norm_num, by reduce_mod_char; decide +kernel⟩
@@ -853,10 +584,10 @@ lemma exclude36_38 {m t u : ℕ} {P : Finset ℕ}
     (E : (2 ^ m + 1) * (1 + 3 ^ 5) * (∏ p ∈ P, (p + 1)) =
       2 ^ (m + 1) * 3 ^ 5 * ∏ p ∈ P, p) : t ≠ 36 ∧ t ≠ 38 := by
   obtain ⟨step, root, unique, -, -, -, -, -⟩ := facts (m := m) (K := 3 ^ 5) (K' := 1 + 3 ^ 5) (N := {3})
-      hP (prime_dvd_prime_pow (e := 5) Nat.prime_three) E
+      hP (prime_dvd_prime_pow (e := 5) prime_three) E
   have seed {r : ℕ} (hp : r.Prime) (h2 : r ≠ 2) (h3 : r ≠ 3)
       (hd : r ∣ 2 ^ (2 ^ t) + 1) : r ∈ P :=
-    root r hp h2 (Finset.notMem_singleton.mpr h3) (hd.trans (by rw [hm]; exact fermat_dvd_seed (t := t) hu))
+    root r hp h2 (notMem_singleton.2 h3) (hd.trans (by rw [hm]; exact fermat_dvd_seed (t := t) hu))
   constructor
   · intro he
     subst t
@@ -923,14 +654,14 @@ lemma erase_seed {m r : ℕ} {P : Finset ℕ} (hP : ∀ p ∈ P, p.Prime ∧ p �
   have outside3 {c : ℕ} (hc : c ≠ 3) : c ∉ ({3} : Finset ℕ) := by simpa
   obtain ⟨step, seed, un, root_unique, _, sq, _, core_unique⟩ :=
     facts (m := m) (K := 3 ^ 5) (K' := 1 + 3 ^ 5) (N := {3})
-      hP (prime_dvd_prime_pow (e := 5) Nat.prime_three) E
+      hP (prime_dvd_prime_pow (e := 5) prime_three) E
   have hrP := seed r hr hr2 (outside3 hrnot3) hroot
   have hnot : ∀ p ∈ P, ¬ r ∣ p + 1 := root_unique r hr hr2 (outside3 hrnot3) hroot
   have hQp : ∀ p ∈ P.erase r, p.Prime ∧ p ≠ 2 := fun p hp => hP p (mem_of_mem_erase hp)
   have hclosed (c : ℕ) (hc : c.Prime) (hc2 : c ≠ 2) (hc3 : c ≠ 3)
       (p : ℕ) (hp : p ∈ P.erase r) (hd : c ∣ p + 1) : c ∈ P.erase r := by
     have hpP := mem_of_mem_erase hp
-    exact mem_erase.mpr ⟨fun e => hnot p hpP (e ▸ hd), step c hc hc2 (outside3 hc3) p hpP hd⟩
+    exact mem_erase.2 ⟨fun e => hnot p hpP (e ▸ hd), step c hc hc2 (outside3 hc3) p hpP hd⟩
   have hled : ¬ 3 ^ 5 ∣ ∏ p ∈ P.erase r, (p + 1) := by
     intro hd
     have hfull : 3 ^ (5 + 1) ∣ ∏ p ∈ P, (p + 1) := by
@@ -960,7 +691,7 @@ lemma erase_seed {m r : ℕ} {P : Finset ℕ} (hP : ∀ p ∈ P, p.Prime ∧ p �
   have hu : (244 / 243) * abund (P.erase r) < 2 := by
     rw [← heq]
     simpa only [one_mul] using mul_lt_mul_of_pos_right hcor hs
-  have hrQ : (2 : ℚ) ^ 53 + 1 ≤ r := by exact_mod_cast hrbig
+  have hrQ : (2 : ℚ) ^ 53 + 1 ≤ r := mod_cast hrbig
   have hmQ : (2 : ℚ) ^ 53 ≤ 2 ^ m := pow_le_pow_right₀ (by norm_num) hm
   have hcor' : correction ≤ 1 + 1 / (2 : ℚ) ^ 52 := calc
     _ ≤ (1 + 1 / (2 : ℚ) ^ 53) * (1 + 1 / ((2 : ℚ) ^ 53 + 1)) := by
@@ -985,10 +716,7 @@ end OMA.FiveHighFrontier
 
 /- The prime-support search with 5503 present and 367 absent.
 
-The frontier soundness argument is from @aroth01 (PR #42246), using the arithmetic
-and Graham path bounds of @adammcarter. This branch uses a new finite certificate.
 The verifier uses early modular reduction and tests the lower bound at the next
-live candidate as in @stubbi's optimization. Every certificate is kernel checked.
 -/
 
 namespace OMA.HighWith5503.Support
@@ -1015,9 +743,9 @@ def powMod (v : ℕ) : ℕ → ℕ → ℕ → ℕ
 /-- A certificate that the number `v` is not prime: a small proper factor, or the failure of Fermat's test to the
 base 2 or 3. -/
 def compOriginal (v : ℕ) : Bool :=
-  [3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47].any (fun q => v % q == 0 && Nat.blt q v) ||
-    (Nat.blt v (2 ^ 64) &&
-      (powMod v 32 2 (v - 1) != 1 % v || (Nat.blt 3 v && powMod v 32 3 (v - 1) != 1 % v)))
+  [3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47].any (fun q => v % q == 0 && blt q v) ||
+    (blt v (2 ^ 64) &&
+      (powMod v 32 2 (v - 1) != 1 % v || (blt 3 v && powMod v 32 3 (v - 1) != 1 % v)))
 
 /-- The open members of `X`: not closed, and dividing no `x + 1` with `x` in `X`. -/
 def opens (X : List ℕ) : List ℕ :=
@@ -1036,13 +764,13 @@ distinct open members of `X` with `3 ^ j * d ≤ N`, the only number `2 ^ i * 3 
 def candsA (O : List ℕ) (S N : ℕ) : List ℕ :=
   (((List.range 5).filter (fun j => (3 ^ j * S) % 3 ^ 5 != 0)).flatMap (fun j =>
     (subProdsLe (N / 3 ^ j) O).map (fun d =>
-      2 ^ (Nat.log2 (N / (3 ^ j * d)) + 1) * (3 ^ j * d) - 1))).filter (fun v => Nat.blt (v + 1) (2 * N))
+      2 ^ (log2 (N / (3 ^ j * d)) + 1) * (3 ^ j * d) - 1))).filter (fun v => blt (v + 1) (2 * N))
 
 /-- The candidates of the state `X`. -/
 def cands (X : List ℕ) (N : ℕ) : List ℕ := candsA (opens X) (succProd X) N
 
 /-- The weight of `X` alone is already too large. -/
-def upOkA (Pi S : ℕ) : Bool := Nat.ble (2 * 243 * Pi) (244 * S)
+def upOkA (Pi S : ℕ) : Bool := ble (2 * 243 * Pi) (244 * S)
 
 /-- The weight of `X` alone is already too large. -/
 def upOk (X : List ℕ) : Bool := upOkA X.prod (succProd X)
@@ -1056,8 +784,8 @@ def ledgerLeft (X : List ℕ) : ℕ := ledgerLeftA (succProd X)
 
 /-- The weight of `X` together with everything that can still come above `N` is too small. -/
 def lowOkA (O : List ℕ) (S Pi N : ℕ) : Bool :=
-  Nat.ble 5 N &&
-    Nat.blt ((2 ^ 52 + 1) * 244 * S * (N + 1) ^ (O.length + ledgerLeftA S + 1))
+  ble 5 N &&
+    blt ((2 ^ 52 + 1) * 244 * S * (N + 1) ^ (O.length + ledgerLeftA S + 1))
       (2 * 2 ^ 52 * 243 * Pi * (N - 1) ^ (O.length + ledgerLeftA S) * (N - 3))
 
 /-- The weight of `X` together with everything that can still come above `N` is too small. -/
@@ -1084,15 +812,15 @@ def St (P : Finset ℕ) (X Y : List ℕ) (N : ℕ) : Prop :=
 theorem incl {P : Finset ℕ} {X Y : List ℕ} {N y : ℕ} (h : St P X Y N) (hy : y ∈ P) (hyX : y ∉ X) :
     St P (y :: X) Y N := by
   obtain ⟨hXP, hXn, hY, hcl⟩ := h
-  refine ⟨fun x hx => ?_, List.nodup_cons.mpr ⟨hyX, hXn⟩, hY, fun p hp hpN => List.mem_cons_of_mem _ (hcl p hp hpN)⟩
-  rcases List.mem_cons.mp hx with rfl | hx
+  refine ⟨fun x hx => ?_, List.nodup_cons.2 ⟨hyX, hXn⟩, hY, fun p hp hpN => List.mem_cons_of_mem _ (hcl p hp hpN)⟩
+  rcases List.mem_cons.1 hx with rfl | hx
   · exact hy
   · exact hXP x hx
 
 theorem excl {P : Finset ℕ} {X Y : List ℕ} {N y : ℕ} (h : St P X Y N) (hy : y ∉ P) : St P X (y :: Y) N := by
   obtain ⟨hXP, hXn, hY, hcl⟩ := h
   refine ⟨hXP, hXn, fun x hx => ?_, hcl⟩
-  rcases List.mem_cons.mp hx with rfl | hx
+  rcases List.mem_cons.1 hx with rfl | hx
   · exact hy
   · exact hY x hx
 
@@ -1103,7 +831,7 @@ theorem mem_subProdsLe (N : ℕ) : ∀ (l : List ℕ), (∀ c ∈ l, c.Prime) �
   | [], _, d, hd, _ => by
     rw [List.prod_nil, Nat.dvd_one] at hd
     rw [hd]
-    exact List.mem_singleton.mpr rfl
+    exact List.mem_singleton.2 rfl
   | c :: t, hl, d, hd, hdN => by
     have hc : c.Prime := hl c List.mem_cons_self
     have ht : ∀ x ∈ t, x.Prime := fun x hx => hl x (List.mem_cons_of_mem _ hx)
@@ -1115,7 +843,7 @@ theorem mem_subProdsLe (N : ℕ) : ∀ (l : List ℕ), (∀ c ∈ l, c.Prime) �
       have hd'N : d' ≤ N := (Nat.le_mul_of_pos_left d' hc.pos).trans hdN
       exact Or.inr ⟨⟨d', mem_subProdsLe N t ht d' (Nat.dvd_of_mul_dvd_mul_left hc.pos hd) hd'N, rfl⟩,
         decide_eq_true hdN⟩
-    · have hcop : Nat.Coprime d c := ((Nat.Prime.coprime_iff_not_dvd hc).mpr hcd).symm
+    · have hcop : Nat.Coprime d c := ((Nat.Prime.coprime_iff_not_dvd hc).2 hcd).symm
       rw [mul_comm] at hd
       exact Or.inl (mem_subProdsLe N t ht d (Nat.Coprime.dvd_of_dvd_mul_right hcop hd) hdN)
 
@@ -1135,43 +863,43 @@ theorem powMod_eq (v : ℕ) : ∀ (f b e : ℕ), e < 4 ^ f → powMod v f b e = 
       simp [powMod]
     · rw [powMod, if_neg he, powMod_eq v f b (e / 4) hlt]
       conv_rhs => rw [← Nat.div_add_mod e 4, pow_add, pow_mul']
-      rw [Nat.mul_mod, ← Nat.pow_mod, ← Nat.mul_mod]
+      rw [mul_mod, ← pow_mod, ← mul_mod]
 
 theorem not_compOriginal {p : ℕ} (hp : p.Prime) (hp2 : p ≠ 2) : compOriginal p = false := by
   have hfermat : ∀ b : ℕ, b.Prime → b ≠ p → b ^ (p - 1) % p = 1 % p := fun b hb hbp => by
-    have hcop : Nat.Coprime b p := (Nat.coprime_primes hb hp).mpr hbp
+    have hcop : Nat.Coprime b p := (Nat.coprime_primes hb hp).2 hbp
     have h := Nat.ModEq.pow_totient hcop
     rw [Nat.totient_prime hp] at h
     exact h
   have hsm : ∀ q ∈ [3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47], 1 < q := by decide
   unfold compOriginal
-  rw [Bool.or_eq_false_iff]
+  rw [or_eq_false_iff]
   refine ⟨?_, ?_⟩
   · rw [List.any_eq_false]
     intro q hq hc
-    rw [Bool.and_eq_true, beq_iff_eq, Nat.blt_eq] at hc
+    rw [and_eq_true, beq_iff_eq, blt_eq] at hc
     have hq1 : 1 < q := hsm q hq
-    rcases (Nat.dvd_prime hp).mp (Nat.dvd_of_mod_eq_zero hc.1) with h | h <;> omega
+    rcases (Nat.dvd_prime hp).1 (dvd_of_mod_eq_zero hc.1) with h | h <;> omega
   · rw [Bool.and_eq_false_iff]
     by_cases hlt : p < 2 ^ 64
     · right
       have hfuel : p - 1 < 4 ^ 32 := by
         norm_num at hlt ⊢
         omega
-      rw [Bool.or_eq_false_iff, powMod_eq p 32 2 (p - 1) hfuel, hfermat 2 Nat.prime_two (Ne.symm hp2)]
+      rw [or_eq_false_iff, powMod_eq p 32 2 (p - 1) hfuel, hfermat 2 prime_two (Ne.symm hp2)]
       refine ⟨bne_self_eq_false' .., ?_⟩
       rw [Bool.and_eq_false_iff]
       by_cases h3 : 3 < p
       · right
-        rw [powMod_eq p 32 3 (p - 1) hfuel, hfermat 3 Nat.prime_three (by omega)]
+        rw [powMod_eq p 32 3 (p - 1) hfuel, hfermat 3 prime_three (by omega)]
         exact bne_self_eq_false' ..
       · left
         by_contra hb
-        rw [Bool.not_eq_false, Nat.blt_eq] at hb
+        rw [not_eq_false, blt_eq] at hb
         exact h3 hb
     · left
       by_contra hb
-      rw [Bool.not_eq_false, Nat.blt_eq] at hb
+      rw [not_eq_false, blt_eq] at hb
       exact hlt hb
 
 
@@ -1180,13 +908,13 @@ inductive Rejections where
   | node (v divisor : ℕ) (l r : Rejections)
 
 def properDivisor (p v : ℕ) : Bool :=
-  Nat.blt 1 p && Nat.blt p v && v % p == 0
+  blt 1 p && blt p v && v % p == 0
 
 lemma properDivisor_not_prime {p v : ℕ} (h : properDivisor p v = true) : ¬ v.Prime := by
-  simp only [properDivisor, Bool.and_eq_true, Nat.blt_eq, beq_iff_eq] at h
+  simp only [properDivisor, and_eq_true, blt_eq, beq_iff_eq] at h
   intro hp
-  have hd : p ∣ v := Nat.dvd_of_mod_eq_zero h.2
-  rcases (Nat.dvd_prime hp).mp hd with he | he
+  have hd : p ∣ v := dvd_of_mod_eq_zero h.2
+  rcases (Nat.dvd_prime hp).1 hd with he | he
   · omega
   · omega
 
@@ -1196,13 +924,13 @@ def Rejections.valid : Rejections → Bool
 
 def Rejections.rejects (v : ℕ) : Rejections → Bool
   | .nil => false
-  | .node q _ l r => if v == q then true else if Nat.blt v q then rejects v l else rejects v r
+  | .node q _ l r => if v == q then true else if blt v q then rejects v l else rejects v r
 
 lemma Rejections.sound (v : ℕ) : ∀ t : Rejections,
     t.valid = true → t.rejects v = true → ¬ v.Prime
   | .nil, _, h => by simp [Rejections.rejects] at h
   | .node q p l r, hvalid, hreject => by
-    simp only [Rejections.valid, Bool.and_eq_true] at hvalid
+    simp only [Rejections.valid, and_eq_true] at hvalid
     simp only [Rejections.rejects] at hreject
     split at hreject
     · rename_i heq
@@ -1680,16 +1408,16 @@ set_option maxHeartbeats 0 in
 lemma compCache_valid : compCache.valid = true := by decide +kernel
 
 def comp (v : ℕ) : Bool :=
-  [3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47].any (fun q => v % q == 0 && Nat.blt q v) ||
+  [3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47].any (fun q => v % q == 0 && blt q v) ||
     compCache.rejects v
 
 lemma not_comp {p : ℕ} (hp : p.Prime) (hp2 : p ≠ 2) : comp p = false := by
   have h := not_compOriginal hp hp2
   have hsmall := h
   unfold compOriginal at hsmall
-  refine Bool.or_eq_false_iff.mpr ⟨(Bool.or_eq_false_iff.mp hsmall).1, ?_⟩
+  refine or_eq_false_iff.2 ⟨(or_eq_false_iff.1 hsmall).1, ?_⟩
   by_contra hn
-  rw [Bool.not_eq_false] at hn
+  rw [not_eq_false] at hn
   exact Rejections.sound p compCache compCache_valid hn hp
 
 /-- Membership in a list, as a computation on numerals. -/
@@ -1733,7 +1461,7 @@ theorem minOpt_some : ∀ (l : List ℕ) (y : ℕ), minOpt l = some y → y ∈ 
       rw [Option.some.injEq] at h
       subst h
       subst ht
-      exact ⟨List.mem_cons_self, fun w hw => by rw [List.mem_singleton.mp hw]⟩
+      exact ⟨List.mem_cons_self, fun w hw => by rw [List.mem_singleton.1 hw]⟩
     · rename_i u hu
       obtain ⟨hut, hmin⟩ := minOpt_some t u hu
       rw [Option.some.injEq] at h
@@ -1744,7 +1472,7 @@ theorem minOpt_some : ∀ (l : List ℕ) (y : ℕ), minOpt l = some y → y ∈ 
           exact List.mem_cons_self
         · rw [Nat.min_eq_right huv]
           exact List.mem_cons_of_mem _ hut
-      · rcases List.mem_cons.mp hw with rfl | hw
+      · rcases List.mem_cons.1 hw with rfl | hw
         · exact Nat.min_le_left _ _
         · exact (Nat.min_le_right _ _).trans (hmin w hw)
 
@@ -1752,7 +1480,7 @@ theorem memB_iff (v : ℕ) : ∀ l : List ℕ, memB v l = true ↔ v ∈ l
   | [] => by simp [memB]
   | x :: t => by
     unfold memB
-    rw [Bool.or_eq_true, memB_iff v t, List.mem_cons]
+    rw [or_eq_true, memB_iff v t, List.mem_cons]
     constructor
     · rintro (h | h)
       · exact Or.inl (Nat.eq_of_beq_eq_true h)
@@ -1763,13 +1491,13 @@ theorem memB_iff (v : ℕ) : ∀ l : List ℕ, memB v l = true ↔ v ∈ l
 
 theorem dead_cons {X Y : List ℕ} {y v : ℕ} (h : dead X (y :: Y) v = false) : dead X Y v = false ∧ v ≠ y := by
   unfold dead at h ⊢
-  rw [Bool.or_eq_false_iff, Bool.or_eq_false_iff, Bool.or_eq_false_iff] at h ⊢
+  rw [or_eq_false_iff, or_eq_false_iff, or_eq_false_iff] at h ⊢
   have h2 : ¬ v ∈ y :: Y := fun hm => by
-    rw [(memB_iff v (y :: Y)).mpr hm] at h
+    rw [(memB_iff v (y :: Y)).2 hm] at h
     exact absurd h.2 (by simp)
   refine ⟨⟨h.1, ?_⟩, fun hvy => h2 (hvy ▸ List.mem_cons_self)⟩
   by_contra hc
-  rw [Bool.not_eq_false, memB_iff] at hc
+  rw [not_eq_false, memB_iff] at hc
   exact h2 (List.mem_cons_of_mem _ hc)
 
 theorem firstLive_some (X Y : List ℕ) : ∀ (f : ℕ) (l : List ℕ) (y : ℕ) (r : List ℕ),
@@ -1790,15 +1518,15 @@ theorem firstLive_some (X Y : List ℕ) : ∀ (f : ℕ) (l : List ℕ) (y : ℕ)
           rintro rfl
           rw [hd] at hwd
           exact absurd hwd (by simp)
-        exact ⟨(List.mem_filter.mp hy).1, hyd,
-          fun w hw hwd => hymin w (List.mem_filter.mpr ⟨hw, hne w hw hwd⟩) hwd,
-          fun w hw hwd hwy => hrest w (List.mem_filter.mpr ⟨hw, hne w hw hwd⟩) hwd hwy,
-          fun w hw => (List.mem_filter.mp (hsub w hw)).1⟩
+        exact ⟨(List.mem_filter.1 hy).1, hyd,
+          fun w hw hwd => hymin w (List.mem_filter.2 ⟨hw, hne w hw hwd⟩) hwd,
+          fun w hw hwd hwy => hrest w (List.mem_filter.2 ⟨hw, hne w hw hwd⟩) hwd hwy,
+          fun w hw => (List.mem_filter.1 (hsub w hw)).1⟩
       · rw [Option.some.injEq, Prod.mk.injEq] at h
         obtain ⟨rfl, rfl⟩ := h
         exact ⟨hvl, by simpa using hd, fun w hw _ => hvmin w hw,
-          fun w hw _ hwy => List.mem_filter.mpr ⟨hw, by rw [bne_iff_ne]; exact hwy⟩,
-          fun w hw => (List.mem_filter.mp hw).1⟩
+          fun w hw _ hwy => List.mem_filter.2 ⟨hw, by rw [bne_iff_ne]; exact hwy⟩,
+          fun w hw => (List.mem_filter.1 hw).1⟩
 
 theorem firstLive_none (X Y : List ℕ) : ∀ (f : ℕ) (l : List ℕ), l.length < f → firstLive X Y f l = none →
     ∀ v ∈ l, dead X Y v = true
@@ -1809,22 +1537,22 @@ theorem firstLive_none (X Y : List ℕ) : ∀ (f : ℕ) (l : List ℕ), l.length
     · rename_i hn
       rw [minOpt_none l hn]
       intro v hv
-      exact absurd hv List.not_mem_nil
+      exact absurd hv not_mem_nil
     · rename_i v hv
       obtain ⟨hvl, -⟩ := minOpt_some l v hv
       split_ifs at h with hd
       · have hlen : (l.filter (fun u => u != v)).length < l.length :=
-          List.length_filter_lt_length_iff_exists.mpr ⟨v, hvl, by simp⟩
+          List.length_filter_lt_length_iff_exists.2 ⟨v, hvl, by simp⟩
         have ih := firstLive_none X Y f _ (by omega) h
         intro w hw
         by_cases hwv : w = v
         · rw [hwv]
           exact hd
-        · exact ih w (List.mem_filter.mpr ⟨hw, by rw [bne_iff_ne]; exact hwv⟩)
+        · exact ih w (List.mem_filter.2 ⟨hw, by rw [bne_iff_ne]; exact hwv⟩)
 
 theorem dvd_of_primes {d D : ℕ} (hsq : ∀ c : ℕ, c.Prime → ¬ c * c ∣ d)
     (h : ∀ c : ℕ, c.Prime → c ∣ d → c ∣ D) : d ∣ D := by
-  refine (Nat.dvd_iff_prime_pow_dvd_dvd D d).mpr fun c k hc hck => ?_
+  refine (Nat.dvd_iff_prime_pow_dvd_dvd D d).2 fun c k hc hck => ?_
   rcases k with _ | _ | k
   · rw [pow_zero]
     exact one_dvd _
@@ -1834,9 +1562,9 @@ theorem dvd_of_primes {d D : ℕ} (hsq : ∀ c : ℕ, c.Prime → ¬ c * c ∣ d
 
 theorem mem_opens {X : List ℕ} {c : ℕ} (hc : c ∈ X) (h61 : c ≠ 61)
     (h : ∀ x ∈ X, ¬ c ∣ x + 1) : c ∈ opens X := by
-  refine List.mem_filter.mpr ⟨hc, ?_⟩
-  simp only [Bool.and_eq_true, bne_iff_ne, ne_eq, List.all_eq_true]
-  exact ⟨h61, fun x hx hmod => h x hx (Nat.dvd_of_mod_eq_zero hmod)⟩
+  refine List.mem_filter.2 ⟨hc, ?_⟩
+  simp only [and_eq_true, bne_iff_ne, ne_eq, List.all_eq_true]
+  exact ⟨h61, fun x hx hmod => h x hx (dvd_of_mod_eq_zero hmod)⟩
 
 theorem opens_cons (y : ℕ) (X : List ℕ) : opens (y :: X) = opensCons y X (opens X) := by
   unfold opens opensCons
@@ -1850,41 +1578,41 @@ theorem opens_cons (y : ℕ) (X : List ℕ) : opens (y :: X) = opensCons y X (op
   split_ifs <;> rfl
 
 theorem succProd_eq {X : List ℕ} (hn : X.Nodup) : ∏ x ∈ X.toFinset, (x + 1) = succProd X :=
-  List.prod_toFinset _ hn
+  prod_toFinset _ hn
 
 theorem prod_eq {X : List ℕ} (hn : X.Nodup) : ∏ x ∈ X.toFinset, x = X.prod := by
-  rw [List.prod_toFinset _ hn, List.map_id']
+  rw [prod_toFinset _ hn, List.map_id']
 
 /-- The ledger: a set `T` of simple primes outside `X` contributes its `q + 1` next to those of `X`. -/
 theorem prod_mul_dvd {P : Finset ℕ} {X : List ℕ} (hXP : ∀ x ∈ X, x ∈ P) (hn : X.Nodup)
     {T : Finset ℕ} (hT : T ⊆ P) (hTX : ∀ q ∈ T, q ∉ X) :
     (∏ q ∈ T, (q + 1)) * succProd X ∣ ∏ p ∈ P, (p + 1) := by
   have hdisj : Disjoint T X.toFinset :=
-    Finset.disjoint_left.mpr fun q hq hqX => hTX q hq (List.mem_toFinset.mp hqX)
+    Finset.disjoint_left.2 fun q hq hqX => hTX q hq (mem_toFinset.1 hqX)
   rw [← succProd_eq hn, ← Finset.prod_union hdisj]
   exact Finset.prod_dvd_prod_of_subset _ _ _
-    (Finset.union_subset hT fun x hx => hXP x (List.mem_toFinset.mp hx))
+    (Finset.union_subset hT fun x hx => hXP x (mem_toFinset.1 hx))
 
 theorem pow_mul_dvd {a b s : ℕ} (hab : a ≤ b) (h : 3 ^ 5 ∣ 3 ^ a * s) : 3 ^ 5 ∣ 3 ^ b * s :=
   h.trans (Nat.mul_dvd_mul_right (pow_dvd_pow 3 hab) s)
 
 /-- The only `2 ^ i * w` in `(N, 2 * N)` is the one given by the binary logarithm of `N / w`. -/
 theorem pow_window {N w i t : ℕ} (hw : 0 < w) (hwN : w ≤ N) (ht : t = 2 ^ i * w) (h1 : N < t) (h2 : t < 2 * N) :
-    2 ^ (Nat.log2 (N / w) + 1) * w = t := by
-  have hq0 : N / w ≠ 0 := Nat.pos_iff_ne_zero.mp (Nat.div_pos hwN hw)
-  have hk1 : 2 ^ Nat.log2 (N / w) * w ≤ N :=
+    2 ^ (log2 (N / w) + 1) * w = t := by
+  have hq0 : N / w ≠ 0 := Nat.pos_iff_ne_zero.1 (Nat.div_pos hwN hw)
+  have hk1 : 2 ^ log2 (N / w) * w ≤ N :=
     (Nat.mul_le_mul_right _ (Nat.log2_self_le hq0)).trans (Nat.div_mul_le_self _ _)
-  have hk2 : N < 2 ^ (Nat.log2 (N / w) + 1) * w := (Nat.div_lt_iff_lt_mul hw).mp Nat.lt_log2_self
-  have hgt : Nat.log2 (N / w) < i := by
+  have hk2 : N < 2 ^ (log2 (N / w) + 1) * w := (Nat.div_lt_iff_lt_mul hw).1 Nat.lt_log2_self
+  have hgt : log2 (N / w) < i := by
     by_contra hle
-    have h3 := Nat.mul_le_mul_right w (Nat.pow_le_pow_right (by norm_num : 0 < 2) (not_lt.mp hle))
+    have h3 := Nat.mul_le_mul_right w (Nat.pow_le_pow_right (by norm_num : 0 < 2) (not_lt.1 hle))
     omega
-  have hlt : i < Nat.log2 (N / w) + 2 := by
+  have hlt : i < log2 (N / w) + 2 := by
     by_contra hge
-    have h3 := Nat.mul_le_mul_right w (Nat.pow_le_pow_right (by norm_num : 0 < 2) (not_lt.mp hge))
-    have e : 2 ^ (Nat.log2 (N / w) + 2) * w = 2 * (2 ^ (Nat.log2 (N / w) + 1) * w) := by ring
+    have h3 := Nat.mul_le_mul_right w (Nat.pow_le_pow_right (by norm_num : 0 < 2) (not_lt.1 hge))
+    have e : 2 ^ (log2 (N / w) + 2) * w = 2 * (2 ^ (log2 (N / w) + 1) * w) := by ring
     omega
-  have hi : i = Nat.log2 (N / w) + 1 := by omega
+  have hi : i = log2 (N / w) + 1 := by omega
   rw [ht, hi]
 
 -- Section 4. The window lemma: a simple prime of the window `[N, 2 * N - 1)` outside `X` is a candidate.
@@ -1919,7 +1647,7 @@ theorem cand_mem {m : ℕ} {P : Finset ℕ} (C : Ctx P m) {X Y : List ℕ} {N : 
     (fun c hc hcc => by
       obtain ⟨hc2, hcz⟩ := hprime c hc ((Dvd.intro c rfl : c ∣ c * c).trans hcc)
       exact C.s6 c hc hc2 hcz p hp (hcc.trans hdvd))
-    (fun c hc hcd => List.dvd_prod (hopen c hc hcd))
+    (fun c hc hcd => dvd_prod (hopen c hc hcd))
   have hjdvd : 3 ^ j ∣ p + 1 := ⟨2 ^ i * d, by rw [hiu, hjd]; ring⟩
   have hjL : j < 5 := by
     by_contra hj
@@ -1939,30 +1667,30 @@ theorem cand_mem {m : ℕ} {P : Finset ℕ} (C : Ctx P m) {X Y : List ℕ} {N : 
     omega
   have hzj : 0 < 3 ^ j := Nat.pos_of_ne_zero (by positivity)
   have hmem : d ∈ subProdsLe (N / 3 ^ j) (opens X) := mem_subProdsLe _ _
-    (fun c hc => (C.hP c (hXP c (List.mem_filter.mp hc).1)).1) d hdD
-    ((Nat.le_div_iff_mul_le hzj).mpr (by rw [mul_comm]; exact hwN))
+    (fun c hc => (C.hP c (hXP c (List.mem_filter.1 hc).1)).1) d hdD
+    ((Nat.le_div_iff_mul_le hzj).2 (by rw [mul_comm]; exact hwN))
   have hled : ¬ 3 ^ 5 ∣ 3 ^ j * succProd X := fun h2 => by
     have h3 : 3 ^ j * succProd X ∣ (p + 1) * succProd X := Nat.mul_dvd_mul_right hjdvd _
-    have h4 := prod_mul_dvd hXP hXn (T := {p}) (Finset.singleton_subset_iff.mpr hp)
-      (fun q hq => (Finset.mem_singleton.mp hq) ▸ hpX)
+    have h4 := prod_mul_dvd hXP hXn (T := {p}) (Finset.singleton_subset_iff.2 hp)
+      (fun q hq => (Finset.mem_singleton.1 hq) ▸ hpX)
     rw [Finset.prod_singleton] at h4
     exact C.led (h2.trans (h3.trans h4))
-  have hv : 2 ^ (Nat.log2 (N / (3 ^ j * d)) + 1) * (3 ^ j * d) - 1 = p := by
+  have hv : 2 ^ (log2 (N / (3 ^ j * d)) + 1) * (3 ^ j * d) - 1 = p := by
     rw [pow_window hw0 hwN hpw (by omega) (by omega), Nat.add_sub_cancel]
   refine ⟨?_, ?_⟩
   · unfold cands candsA
-    rw [List.mem_filter, List.mem_flatMap, Nat.blt_eq]
-    refine ⟨⟨j, List.mem_filter.mpr ⟨List.mem_range.mpr hjL, ?_⟩, List.mem_map.mpr ⟨d, hmem, hv⟩⟩, hpN'⟩
+    rw [List.mem_filter, List.mem_flatMap, blt_eq]
+    refine ⟨⟨j, List.mem_filter.2 ⟨List.mem_range.2 hjL, ?_⟩, List.mem_map.2 ⟨d, hmem, hv⟩⟩, hpN'⟩
     rw [bne_iff_ne]
-    exact fun h0 => hled (Nat.dvd_of_mod_eq_zero h0)
+    exact fun h0 => hled (dvd_of_mod_eq_zero h0)
   · unfold dead
-    rw [Bool.or_eq_false_iff, Bool.or_eq_false_iff, Bool.or_eq_false_iff, beq_eq_false_iff_ne]
+    rw [or_eq_false_iff, or_eq_false_iff, or_eq_false_iff, beq_eq_false_iff_ne]
     refine ⟨⟨⟨hpp.ne_zero, not_comp hpp hp2⟩, ?_⟩, ?_⟩
     · by_contra hc
-      rw [Bool.not_eq_false, memB_iff] at hc
+      rw [not_eq_false, memB_iff] at hc
       exact hpX hc
     · by_contra hc
-      rw [Bool.not_eq_false, memB_iff] at hc
+      rw [not_eq_false, memB_iff] at hc
       exact hY p hc hp
 
 theorem extend {m : ℕ} {P : Finset ℕ} (C : Ctx P m) {X Y : List ℕ} {N N' : ℕ}
@@ -1994,14 +1722,14 @@ theorem weight_list : ∀ X : List ℕ, (∀ x ∈ X, 0 < x) →
 theorem up_kill {m : ℕ} {P : Finset ℕ} (C : Ctx P m) {X Y : List ℕ} {N : ℕ}
     (h : St P X Y N) (hchk : upOk X = true) : False := by
   obtain ⟨hXP, hXn, -, -⟩ := h
-  simp only [upOk, upOkA, Nat.ble_eq] at hchk
-  have hF : X.toFinset ⊆ P := fun p hp => hXP p (List.mem_toFinset.mp hp)
+  simp only [upOk, upOkA, ble_eq] at hchk
+  have hF : X.toFinset ⊆ P := fun p hp => hXP p (mem_toFinset.1 hp)
   have hpos (p : ℕ) (hp : p ∈ X) : 0 < p := (C.hP p (hXP p hp)).1.pos
   have hPi : (0 : ℚ) < X.prod := by exact_mod_cast List.prod_pos hpos
   have hweight : (∏ p ∈ X.toFinset, (1 + 1 / (p : ℚ))) = (succProd X : ℚ) / X.prod := by
-    rw [List.prod_toFinset _ hXn, weight_list X hpos]
+    rw [prod_toFinset _ hXn, weight_list X hpos]
   have hnum : (2 : ℚ) ≤ (244 / 243) * ((succProd X : ℚ) / X.prod) := by
-    have hq : (2 * 243 : ℚ) * (X.prod : ℚ) ≤ 244 * (succProd X : ℚ) := by exact_mod_cast hchk
+    have hq : (2 * 243 : ℚ) * (X.prod : ℚ) ≤ 244 * (succProd X : ℚ) := mod_cast hchk
     rw [← mul_div_assoc, le_div_iff₀ hPi]
     linarith only [hq]
   have hmono : (∏ p ∈ X.toFinset, (1 + 1 / (p : ℚ))) ≤ ∏ p ∈ P, (1 + 1 / (p : ℚ)) :=
@@ -2018,10 +1746,10 @@ theorem final_ineq {S Pi N E : ℕ} (hN : 5 ≤ N) (hPi : 0 < Pi)
   have e1 : k + 3 - 1 = k + 2 := by omega
   have e3 : k + 3 - 3 = k := by omega
   rw [e1, e3] at h
-  have hq := (Nat.cast_lt (α := ℚ)).mpr h
+  have hq := (Nat.cast_lt (α := ℚ)).2 h
   push_cast at hq
   have hk : (0 : ℚ) < k := by exact_mod_cast (by omega : 0 < k)
-  have hPiq : (0 : ℚ) < Pi := by exact_mod_cast hPi
+  have hPiq : (0 : ℚ) < Pi := mod_cast hPi
   have hk2 : (0 : ℚ) < (k : ℚ) + 2 := by linarith
   have e : (1 + 1 / (2 : ℚ) ^ 52) * (244 / 243) * ((S : ℚ) / Pi) *
       ((((k + 3 : ℕ) : ℚ) + 1) / (((k + 3 : ℕ) : ℚ) - 1)) ^ E *
@@ -2040,15 +1768,15 @@ theorem final_ineq {S Pi N E : ℕ} (hN : 5 ≤ N) (hPi : 0 < Pi)
 theorem low_kill {m : ℕ} {P : Finset ℕ} (C : Ctx P m) {X Y : List ℕ} {N : ℕ}
     (h : St P X Y N) (hchk : lowOk X N = true) : False := by
   obtain ⟨hXP, hXn, -, hcl⟩ := h
-  simp only [lowOk, lowOkA, Bool.and_eq_true, Nat.ble_eq, Nat.blt_eq] at hchk
+  simp only [lowOk, lowOkA, and_eq_true, ble_eq, blt_eq] at hchk
   obtain ⟨hN5, hnum⟩ := hchk
   change (2 ^ 52 + 1) * 244 * succProd X * (N + 1) ^ ((opens X).length + ledgerLeft X + 1) <
     2 * 2 ^ 52 * 243 * X.prod * (N - 1) ^ ((opens X).length + ledgerLeft X) * (N - 3) at hnum
   classical
   obtain ⟨g, hg⟩ := exists_child ({3} : Finset ℕ)
-  have hnz : ∀ {c : ℕ}, c ∉ ({3} : Finset ℕ) → c ≠ 3 := fun h h' => h (Finset.mem_singleton.mpr h')
-  have hQP : ∀ q ∈ P.filter (fun p => p ∉ X), q ∈ P := fun q hq => (Finset.mem_filter.mp hq).1
-  have hQX : ∀ q ∈ P.filter (fun p => p ∉ X), q ∉ X := fun q hq => (Finset.mem_filter.mp hq).2
+  have hnz : ∀ {c : ℕ}, c ∉ ({3} : Finset ℕ) → c ≠ 3 := fun h h' => h (Finset.mem_singleton.2 h')
+  have hQP : ∀ q ∈ P.filter (fun p => p ∉ X), q ∈ P := fun q hq => (Finset.mem_filter.1 hq).1
+  have hQX : ∀ q ∈ P.filter (fun p => p ∉ X), q ∉ X := fun q hq => (Finset.mem_filter.1 hq).2
   have hQN : ∀ q ∈ P.filter (fun p => p ∉ X), N ≤ q := fun q hq => by
     by_contra hlt
     exact hQX q hq (hcl q (hQP q hq) (by omega))
@@ -2079,17 +1807,17 @@ theorem low_kill {m : ℕ} {P : Finset ℕ} (C : Ctx P m) {X Y : List ℕ} {N : 
   generalize hRdef : (P.filter (fun p => p ∉ X)).filter (fun q => g q ∉ P.filter (fun p => p ∉ X)) = R at hpath
   have hRQ : ∀ q ∈ R, q ∈ P.filter (fun p => p ∉ X) := fun q hq => by
     rw [← hRdef] at hq
-    exact (Finset.mem_filter.mp hq).1
+    exact (Finset.mem_filter.1 hq).1
   have hRg : ∀ q ∈ R, g q ∉ P.filter (fun p => p ∉ X) := fun q hq => by
     rw [← hRdef] at hq
-    exact (Finset.mem_filter.mp hq).2
+    exact (Finset.mem_filter.1 hq).2
   have hRP : ∀ q ∈ R, q ∈ P := fun q hq => hQP q (hRQ q hq)
   have hA : ∀ q ∈ R, g q ≠ 1 → g q ∈ opens X := fun q hq h1 => by
     have hqP := hRP q hq
     obtain ⟨hc, hc2, hcz, hcP, -⟩ := hgp q hqP h1
     have hcX : g q ∈ X := by
       by_contra hcX
-      exact hRg q hq (Finset.mem_filter.mpr ⟨hcP, hcX⟩)
+      exact hRg q hq (Finset.mem_filter.2 ⟨hcP, hcX⟩)
     refine mem_opens hcX (fun e => C.hc61 q hqP (e ▸ (hg q).1))
       fun x hx hcx => ?_
     exact hQX q (hRQ q hq) ((C.s3 _ hc hc2 hcz q hqP x (hXP x hx) (hg q).1 hcx) ▸ hx)
@@ -2104,52 +1832,48 @@ theorem low_kill {m : ℕ} {P : Finset ℕ} (C : Ctx P m) {X Y : List ℕ} {N : 
   have hcardA : (R.filter (fun q => g q ≠ 1)).card ≤ (opens X).length := by
     refine (Finset.card_le_card_of_injOn g (t := (opens X).toFinset) ?_ ?_).trans (List.toFinset_card_le _)
     · intro q hq
-      obtain ⟨hqR, h1⟩ := Finset.mem_filter.mp (Finset.mem_coe.mp hq)
-      exact Finset.mem_coe.mpr (List.mem_toFinset.mpr (hA q hqR h1))
+      obtain ⟨hqR, h1⟩ := Finset.mem_filter.1 (Finset.mem_coe.1 hq)
+      exact Finset.mem_coe.2 (mem_toFinset.2 (hA q hqR h1))
     · intro q hq q' hq' he
-      obtain ⟨hqR, h1⟩ := Finset.mem_filter.mp (Finset.mem_coe.mp hq)
-      obtain ⟨hqR', -⟩ := Finset.mem_filter.mp (Finset.mem_coe.mp hq')
+      obtain ⟨hqR, h1⟩ := Finset.mem_filter.1 (Finset.mem_coe.1 hq)
+      obtain ⟨hqR', -⟩ := Finset.mem_filter.1 (Finset.mem_coe.1 hq')
       obtain ⟨hc, hc2, hcz, -, -⟩ := hgp q (hRP q hqR) h1
       exact C.s3 _ hc hc2 hcz q (hRP q hqR) q' (hRP q' hqR') (hg q).1 (he ▸ (hg q').1)
   have hledB : ¬ 3 ^ 5 ∣ 3 ^ ((R.filter (fun q => ¬ g q ≠ 1)).filter (fun q => 3 ∣ q + 1)).card * succProd X :=
     fun hd => by
       have hsub : ∀ q ∈ (R.filter (fun q => ¬ g q ≠ 1)).filter (fun q => 3 ∣ q + 1), q ∈ R := fun q hq =>
-        (Finset.mem_filter.mp (Finset.mem_filter.mp hq).1).1
+        (Finset.mem_filter.1 (Finset.mem_filter.1 hq).1).1
       have h1 := prod_mul_dvd hXP hXn (T := (R.filter (fun q => ¬ g q ≠ 1)).filter (fun q => 3 ∣ q + 1))
         (fun q hq => hRP q (hsub q hq)) (fun q hq => hQX q (hRQ q (hsub q hq)))
       have h2 : 3 ^ ((R.filter (fun q => ¬ g q ≠ 1)).filter (fun q => 3 ∣ q + 1)).card ∣
           ∏ q ∈ (R.filter (fun q => ¬ g q ≠ 1)).filter (fun q => 3 ∣ q + 1), (q + 1) := by
         rw [← Finset.prod_const]
-        exact Finset.prod_dvd_prod_of_dvd _ _ fun q hq => (Finset.mem_filter.mp hq).2
+        exact Finset.prod_dvd_prod_of_dvd _ _ fun q hq => (Finset.mem_filter.1 hq).2
       exact C.led (hd.trans ((Nat.mul_dvd_mul_right h2 _).trans h1))
   have hcardB : ((R.filter (fun q => ¬ g q ≠ 1)).filter (fun q => 3 ∣ q + 1)).card ≤ ledgerLeft X := by
     unfold ledgerLeft ledgerLeftA
     by_contra hlt
     apply hledB
     split_ifs at hlt with h1 h2 h3 h4
-    · exact pow_mul_dvd (by omega) (Nat.dvd_of_mod_eq_zero (beq_iff_eq.mp h1))
-    · exact pow_mul_dvd (by omega) (Nat.dvd_of_mod_eq_zero (beq_iff_eq.mp h2))
-    · exact pow_mul_dvd (by omega) (Nat.dvd_of_mod_eq_zero (beq_iff_eq.mp h3))
-    · exact pow_mul_dvd (by omega) (Nat.dvd_of_mod_eq_zero (beq_iff_eq.mp h4))
-    · exact pow_mul_dvd (by omega : 5 ≤ _) (Dvd.intro _ rfl)
+    exacts [pow_mul_dvd (by omega) (dvd_of_mod_eq_zero (beq_iff_eq.mp h1)), pow_mul_dvd (by omega) (dvd_of_mod_eq_zero (beq_iff_eq.mp h2)), pow_mul_dvd (by omega) (dvd_of_mod_eq_zero (beq_iff_eq.mp h3)), pow_mul_dvd (by omega) (dvd_of_mod_eq_zero (beq_iff_eq.mp h4)), pow_mul_dvd (by omega : 5 ≤ _) (Dvd.intro _ rfl)]
   have hpow : ∀ q ∈ (R.filter (fun q => ¬ g q ≠ 1)).filter (fun q => ¬ 3 ∣ q + 1), ∃ k, q + 1 = 2 ^ k :=
     fun q hq => by
-      obtain ⟨hq1, hzq⟩ := Finset.mem_filter.mp hq
-      obtain ⟨-, hg1'⟩ := Finset.mem_filter.mp hq1
+      obtain ⟨hq1, hzq⟩ := Finset.mem_filter.1 hq
+      obtain ⟨-, hg1'⟩ := Finset.mem_filter.1 hq1
       refine two_pow_of_no_odd_prime fun c hc hc2 hcd => ?_
-      have := (hg q).2.1 (not_not.mp hg1') c hc hc2 hcd
+      have := (hg q).2.1 (not_not.1 hg1') c hc hc2 hcd
       rw [Finset.mem_singleton] at this
       exact hzq (this ▸ hcd)
   have hprodC : ∏ q ∈ (R.filter (fun q => ¬ g q ≠ 1)).filter (fun q => ¬ 3 ∣ q + 1),
       (((q : ℚ) + 1) / ((q : ℚ) - 1)) ≤ ((N : ℚ) + 1) / ((N : ℚ) - 3) := by
     refine tail_bound _ _ N rfl (by omega)
-      (fun q hq => hQN q (hRQ q (Finset.mem_filter.mp (Finset.mem_filter.mp hq).1).1))
+      (fun q hq => hQN q (hRQ q (Finset.mem_filter.1 (Finset.mem_filter.1 hq).1).1))
       (fun q hq q' hq' hlt => ?_)
     obtain ⟨k, hk⟩ := hpow q hq
     obtain ⟨k', hk'⟩ := hpow q' hq'
     have hkk : k < k' := by
       by_contra hge
-      have := Nat.pow_le_pow_right (by norm_num : 0 < 2) (not_lt.mp hge)
+      have := Nat.pow_le_pow_right (by norm_num : 0 < 2) (not_lt.1 hge)
       omega
     have := Nat.pow_le_pow_right (by norm_num : 0 < 2) (Nat.succ_le_of_lt hkk)
     rw [pow_succ] at this
@@ -2157,14 +1881,14 @@ theorem low_kill {m : ℕ} {P : Finset ℕ} (C : Ctx P m) {X Y : List ℕ} {N : 
   have hprodA : ∏ q ∈ R.filter (fun q => g q ≠ 1), (((q : ℚ) + 1) / ((q : ℚ) - 1)) ≤
       (((N : ℚ) + 1) / ((N : ℚ) - 1)) ^ (R.filter (fun q => g q ≠ 1)).card := by
     rw [← Finset.prod_const]
-    exact Finset.prod_le_prod (fun q hq => hβ0 q (Finset.mem_filter.mp hq).1)
-      (fun q hq => hβN q (Finset.mem_filter.mp hq).1)
+    exact Finset.prod_le_prod (fun q hq => hβ0 q (Finset.mem_filter.1 hq).1)
+      (fun q hq => hβN q (Finset.mem_filter.1 hq).1)
   have hprodB : ∏ q ∈ (R.filter (fun q => ¬ g q ≠ 1)).filter (fun q => 3 ∣ q + 1),
       (((q : ℚ) + 1) / ((q : ℚ) - 1)) ≤
       (((N : ℚ) + 1) / ((N : ℚ) - 1)) ^ ((R.filter (fun q => ¬ g q ≠ 1)).filter (fun q => 3 ∣ q + 1)).card := by
     rw [← Finset.prod_const]
-    exact Finset.prod_le_prod (fun q hq => hβ0 q (Finset.mem_filter.mp (Finset.mem_filter.mp hq).1).1)
-      (fun q hq => hβN q (Finset.mem_filter.mp (Finset.mem_filter.mp hq).1).1)
+    exact Finset.prod_le_prod (fun q hq => hβ0 q (Finset.mem_filter.1 (Finset.mem_filter.1 hq).1).1)
+      (fun q hq => hβN q (Finset.mem_filter.1 (Finset.mem_filter.1 hq).1).1)
   have hsplit1 := Finset.prod_filter_mul_prod_filter_not R (fun q => g q ≠ 1)
     (fun q => ((q : ℚ) + 1) / ((q : ℚ) - 1))
   have hsplit2 := Finset.prod_filter_mul_prod_filter_not (R.filter (fun q => ¬ g q ≠ 1)) (fun q => 3 ∣ q + 1)
@@ -2175,7 +1899,7 @@ theorem low_kill {m : ℕ} {P : Finset ℕ} (C : Ctx P m) {X Y : List ℕ} {N : 
     rw [← pow_add]
     exact pow_le_pow_right₀ hBN1 (Nat.add_le_add hcardA hcardB)
   have hT0 : (0 : ℚ) ≤ ((N : ℚ) + 1) / ((N : ℚ) - 3) := by
-    have : (5 : ℚ) ≤ N := by exact_mod_cast hN5
+    have : (5 : ℚ) ≤ N := mod_cast hN5
     exact div_nonneg (by linarith) (by linarith)
   have hB0 : (0 : ℚ) ≤ ((N : ℚ) + 1) / ((N : ℚ) - 1) := le_trans zero_le_one hBN1
   have hRbound : ∏ q ∈ R, (((q : ℚ) + 1) / ((q : ℚ) - 1)) ≤
@@ -2183,15 +1907,15 @@ theorem low_kill {m : ℕ} {P : Finset ℕ} (C : Ctx P m) {X Y : List ℕ} {N : 
     rw [← hsplit1, ← hsplit2, ← mul_assoc]
     refine mul_le_mul (le_trans (mul_le_mul hprodA hprodB ?_ (pow_nonneg hB0 _)) hpowle) hprodC ?_
       (pow_nonneg hB0 _)
-    · exact Finset.prod_nonneg fun q hq => hβ0 q (Finset.mem_filter.mp (Finset.mem_filter.mp hq).1).1
-    · exact Finset.prod_nonneg fun q hq => hβ0 q (Finset.mem_filter.mp (Finset.mem_filter.mp hq).1).1
+    · exact Finset.prod_nonneg fun q hq => hβ0 q (Finset.mem_filter.1 (Finset.mem_filter.1 hq).1).1
+    · exact Finset.prod_nonneg fun q hq => hβ0 q (Finset.mem_filter.1 (Finset.mem_filter.1 hq).1).1
   have hXpos : ∀ x ∈ X, 0 < x := fun x hx => (C.hP x (hXP x hx)).1.pos
   have hfil : P.filter (fun p => p ∈ X) = X.toFinset := by
     ext x
-    rw [Finset.mem_filter, List.mem_toFinset]
+    rw [Finset.mem_filter, mem_toFinset]
     exact ⟨fun h => h.2, fun h => ⟨hXP x h, h⟩⟩
   have hsplitP := Finset.prod_filter_mul_prod_filter_not P (fun p => p ∈ X) (fun p => 1 + 1 / (p : ℚ))
-  rw [hfil, List.prod_toFinset _ hXn, weight_list X hXpos] at hsplitP
+  rw [hfil, prod_toFinset _ hXn, weight_list X hXpos] at hsplitP
   have hbal := C.lower
   rw [← hsplitP] at hbal
   have hPipos : 0 < X.prod := List.prod_pos hXpos
@@ -2229,14 +1953,14 @@ lemma jump_sound {m : ℕ} {P : Finset ℕ} (C : Ctx P m) {X Y : List ℕ} {N : 
   by_cases hu : upOk X = true
   · exact up_kill C hs hu
   have hb : 244 * succProd X < 486 * X.prod := by
-    simp only [upOk, upOkA, Nat.ble_eq] at hu
+    simp only [upOk, upOkA, ble_eq] at hu
     omega
   have hp' : p ≤ 244 * succProd X / (486 * X.prod - 244 * succProd X) := by
     unfold jumpFloor at hpJ
     omega
-  have hm := (Nat.le_div_iff_mul_le (by omega : 0 < 486 * X.prod - 244 * succProd X)).mp hp'
+  have hm := (Nat.le_div_iff_mul_le (by omega : 0 < 486 * X.prod - 244 * succProd X)).1 hp'
   apply up_kill C (incl hs hp hx)
-  simp only [upOk, upOkA, Nat.ble_eq, List.prod_cons, succProd, List.map_cons]
+  simp only [upOk, upOkA, ble_eq, List.prod_cons, succProd, List.map_cons]
   calc
     2 * 243 * (p * X.prod) = p * (486 * X.prod) := by ring
     _ = p * (486 * X.prod - 244 * succProd X) + p * (244 * succProd X) := by
@@ -2256,7 +1980,7 @@ def search (holes : List (List ℕ × List ℕ × ℕ)) :
   | 0, _, _, _, _, _, _, _ => false
   | f + 1, X, Y, N, O, S, Pi, l =>
     upOkA Pi S || lowOkA O S Pi N || holes.any (fun h => h.1 == X && h.2.1 == Y && h.2.2 == N) ||
-      if Nat.blt N (jumpFloor S Pi) then
+      if blt N (jumpFloor S Pi) then
         search holes f X Y (jumpFloor S Pi) O S Pi (candsA O S (jumpFloor S Pi))
       else
         match firstLive X Y (l.length + 1) l with
@@ -2276,18 +2000,18 @@ theorem sound {m : ℕ} {P : Finset ℕ} (C : Ctx P m) (holes : List (List ℕ �
   | f + 1, X, Y, N, O, S, Pi, l, hO, hS, hPi, hN1, hI, hII, h, hs => by
     subst hO hS hPi
     unfold search at h
-    rw [Bool.or_eq_true, Bool.or_eq_true, Bool.or_eq_true] at h
+    rw [or_eq_true, or_eq_true, or_eq_true] at h
     rcases h with ((h | h) | h) | h
     · exact up_kill C hs h
     · exact low_kill C hs h
     · rw [List.any_eq_true] at h
       obtain ⟨⟨hx, hy, hn⟩, hmem, heq⟩ := h
-      rw [Bool.and_eq_true, Bool.and_eq_true, beq_iff_eq, beq_iff_eq, beq_iff_eq] at heq
+      rw [and_eq_true, and_eq_true, beq_iff_eq, beq_iff_eq, beq_iff_eq] at heq
       obtain ⟨⟨rfl, rfl⟩, rfl⟩ := heq
       exact hh _ _ _ hmem hs
     · split at h
       · rename_i hjump
-        have hlt : N < jumpFloor (succProd X) X.prod := Nat.blt_eq.mp hjump
+        have hlt : N < jumpFloor (succProd X) X.prod := blt_eq.mp hjump
         exact sound C holes hh f X Y _ _ _ _ _ rfl rfl rfl (by omega)
           (fun v hv _ => hv) (fun v hv => hv) h (jump_sound C hs)
       · split at h
@@ -2302,19 +2026,19 @@ theorem sound {m : ℕ} {P : Finset ℕ} (C : Ctx P m) (holes : List (List ℕ �
           have hylt : y + 1 < 2 * N := by
             have hyc := hII y hymem
             unfold cands candsA at hyc
-            have := (List.mem_filter.mp hyc).2
-            rwa [Nat.blt_eq] at this
+            have := (List.mem_filter.1 hyc).2
+            rwa [blt_eq] at this
           have hyd' := hyd
           unfold dead at hyd'
-          rw [Bool.or_eq_false_iff, Bool.or_eq_false_iff, Bool.or_eq_false_iff, beq_eq_false_iff_ne] at hyd'
+          rw [or_eq_false_iff, or_eq_false_iff, or_eq_false_iff, beq_eq_false_iff_ne] at hyd'
           have hyX : y ∉ X := fun hm => by
-            rw [(memB_iff y X).mpr hm] at hyd'
+            rw [(memB_iff y X).2 hm] at hyd'
             exact absurd hyd'.1.2 (by simp)
           have hs' : St P X Y y := extend C hs (by omega) fun v hv hd => hymin v (hI v hv hd) hd
-          rw [Bool.or_eq_true] at h
+          rw [or_eq_true] at h
           rcases h with h | h
           · exact low_kill C hs' h
-          rw [Bool.and_eq_true] at h
+          rw [and_eq_true] at h
           by_cases hy : y ∈ P
           · have hl : candsA (opensCons y X (opens X)) ((y + 1) * succProd X) (y + 1) = cands (y :: X) (y + 1) := by
               unfold cands
@@ -2342,7 +2066,7 @@ theorem c0 : search []
   decide +kernel
 
 theorem d0 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) : St P x0 y0 128 → False :=
-  chunk_sound C _ (fun _ _ _ hmem => absurd hmem List.not_mem_nil) _ _ _ _ (by norm_num) c0
+  chunk_sound C _ (fun _ _ _ hmem => absurd hmem not_mem_nil) _ _ _ _ (by norm_num) c0
 
 
 def x1 : List ℕ := [19, 17, 13, 7, 5, 11, 31, 43, 61, 5503]
@@ -2355,7 +2079,7 @@ theorem c1 : search [(x0, y0, 128)]
 
 theorem d1 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) : St P x1 y1 38 → False :=
   chunk_sound C _ (fun X Y N hmem => by
-    simp only [List.mem_cons, List.not_mem_nil, or_false, Prod.mk.injEq] at hmem
+    simp only [List.mem_cons, not_mem_nil, or_false, Prod.mk.injEq] at hmem
     rcases hmem with ⟨rfl, rfl, rfl⟩
     · exact d0 C) _ _ _ _ (by norm_num) c1
 
@@ -2369,7 +2093,7 @@ theorem c2 : search []
   decide +kernel
 
 theorem d2 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) : St P x2 y2 210944 → False :=
-  chunk_sound C _ (fun _ _ _ hmem => absurd hmem List.not_mem_nil) _ _ _ _ (by norm_num) c2
+  chunk_sound C _ (fun _ _ _ hmem => absurd hmem not_mem_nil) _ _ _ _ (by norm_num) c2
 
 
 def x3 : List ℕ := [9397, 8191, 383, 127, 103, 37, 23, 19, 13, 7, 5, 11, 31, 43, 61, 5503]
@@ -2381,7 +2105,7 @@ theorem c3 : search []
   decide +kernel
 
 theorem d3 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) : St P x3 y3 94208 → False :=
-  chunk_sound C _ (fun _ _ _ hmem => absurd hmem List.not_mem_nil) _ _ _ _ (by norm_num) c3
+  chunk_sound C _ (fun _ _ _ hmem => absurd hmem not_mem_nil) _ _ _ _ (by norm_num) c3
 
 
 def x4 : List ℕ := [2405791, 524287, 524221, 262111, 131071, 75181, 37591, 13183, 8191, 383, 127, 103, 37, 23, 19, 13, 7, 5, 11, 31, 43, 61, 5503]
@@ -2393,7 +2117,7 @@ theorem c4 : search []
   decide +kernel
 
 theorem d4 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) : St P x4 y4 2405792 → False :=
-  chunk_sound C _ (fun _ _ _ hmem => absurd hmem List.not_mem_nil) _ _ _ _ (by norm_num) c4
+  chunk_sound C _ (fun _ _ _ hmem => absurd hmem not_mem_nil) _ _ _ _ (by norm_num) c4
 
 
 def x5 : List ℕ := [262111, 131071, 75181, 37591, 13183, 8191, 383, 127, 103, 37, 23, 19, 13, 7, 5, 11, 31, 43, 61, 5503]
@@ -2406,7 +2130,7 @@ theorem c5 : search [(x4, y4, 2405792)]
 
 theorem d5 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) : St P x5 y5 262112 → False :=
   chunk_sound C _ (fun X Y N hmem => by
-    simp only [List.mem_cons, List.not_mem_nil, or_false, Prod.mk.injEq] at hmem
+    simp only [List.mem_cons, not_mem_nil, or_false, Prod.mk.injEq] at hmem
     rcases hmem with ⟨rfl, rfl, rfl⟩
     · exact d4 C) _ _ _ _ (by norm_num) c5
 
@@ -2421,7 +2145,7 @@ theorem c6 : search [(x5, y5, 262112)]
 
 theorem d6 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) : St P x6 y6 75182 → False :=
   chunk_sound C _ (fun X Y N hmem => by
-    simp only [List.mem_cons, List.not_mem_nil, or_false, Prod.mk.injEq] at hmem
+    simp only [List.mem_cons, not_mem_nil, or_false, Prod.mk.injEq] at hmem
     rcases hmem with ⟨rfl, rfl, rfl⟩
     · exact d5 C) _ _ _ _ (by norm_num) c6
 
@@ -2435,7 +2159,7 @@ theorem c7 : search []
   decide +kernel
 
 theorem d7 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) : St P x7 y7 1048574 → False :=
-  chunk_sound C _ (fun _ _ _ hmem => absurd hmem List.not_mem_nil) _ _ _ _ (by norm_num) c7
+  chunk_sound C _ (fun _ _ _ hmem => absurd hmem not_mem_nil) _ _ _ _ (by norm_num) c7
 
 
 def x8 : List ℕ := [131071, 52321, 26161, 16381, 8191, 383, 127, 103, 37, 23, 19, 13, 7, 5, 11, 31, 43, 61, 5503]
@@ -2448,7 +2172,7 @@ theorem c8 : search [(x7, y7, 1048574)]
 
 theorem d8 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) : St P x8 y8 281888 → False :=
   chunk_sound C _ (fun X Y N hmem => by
-    simp only [List.mem_cons, List.not_mem_nil, or_false, Prod.mk.injEq] at hmem
+    simp only [List.mem_cons, not_mem_nil, or_false, Prod.mk.injEq] at hmem
     rcases hmem with ⟨rfl, rfl, rfl⟩
     · exact d7 C) _ _ _ _ (by norm_num) c8
 
@@ -2463,7 +2187,7 @@ theorem c9 : search [(x8, y8, 281888)]
 
 theorem d9 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) : St P x9 y9 94208 → False :=
   chunk_sound C _ (fun X Y N hmem => by
-    simp only [List.mem_cons, List.not_mem_nil, or_false, Prod.mk.injEq] at hmem
+    simp only [List.mem_cons, not_mem_nil, or_false, Prod.mk.injEq] at hmem
     rcases hmem with ⟨rfl, rfl, rfl⟩
     · exact d8 C) _ _ _ _ (by norm_num) c9
 
@@ -2477,7 +2201,7 @@ theorem c10 : search []
   decide +kernel
 
 theorem d10 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) : St P x10 y10 26162 → False :=
-  chunk_sound C _ (fun _ _ _ hmem => absurd hmem List.not_mem_nil) _ _ _ _ (by norm_num) c10
+  chunk_sound C _ (fun _ _ _ hmem => absurd hmem not_mem_nil) _ _ _ _ (by norm_num) c10
 
 
 def x11 : List ℕ := [8191, 383, 127, 103, 37, 23, 19, 13, 7, 5, 11, 31, 43, 61, 5503]
@@ -2490,7 +2214,7 @@ theorem c11 : search [(x9, y9, 94208), (x10, y10, 26162)]
 
 theorem d11 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) : St P x11 y11 13184 → False :=
   chunk_sound C _ (fun X Y N hmem => by
-    simp only [List.mem_cons, List.not_mem_nil, or_false, Prod.mk.injEq] at hmem
+    simp only [List.mem_cons, not_mem_nil, or_false, Prod.mk.injEq] at hmem
     rcases hmem with ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩
     · exact d9 C
     · exact d10 C) _ _ _ _ (by norm_num) c11
@@ -2506,7 +2230,7 @@ theorem c12 : search [(x2, y2, 210944), (x3, y3, 94208), (x6, y6, 75182), (x11, 
 
 theorem d12 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) : St P x12 y12 8192 → False :=
   chunk_sound C _ (fun X Y N hmem => by
-    simp only [List.mem_cons, List.not_mem_nil, or_false, Prod.mk.injEq] at hmem
+    simp only [List.mem_cons, not_mem_nil, or_false, Prod.mk.injEq] at hmem
     rcases hmem with ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩
     · exact d2 C
     · exact d3 C
@@ -2523,7 +2247,7 @@ theorem c13 : search []
   decide +kernel
 
 theorem d13 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) : St P x13 y13 618 → False :=
-  chunk_sound C _ (fun _ _ _ hmem => absurd hmem List.not_mem_nil) _ _ _ _ (by norm_num) c13
+  chunk_sound C _ (fun _ _ _ hmem => absurd hmem not_mem_nil) _ _ _ _ (by norm_num) c13
 
 
 def x14 : List ℕ := [383, 127, 103, 37, 23, 19, 13, 7, 5, 11, 31, 43, 61, 5503]
@@ -2536,7 +2260,7 @@ theorem c14 : search [(x12, y12, 8192)]
 
 theorem d14 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) : St P x14 y14 384 → False :=
   chunk_sound C _ (fun X Y N hmem => by
-    simp only [List.mem_cons, List.not_mem_nil, or_false, Prod.mk.injEq] at hmem
+    simp only [List.mem_cons, not_mem_nil, or_false, Prod.mk.injEq] at hmem
     rcases hmem with ⟨rfl, rfl, rfl⟩
     · exact d12 C) _ _ _ _ (by norm_num) c14
 
@@ -2550,7 +2274,7 @@ theorem c15 : search []
   decide +kernel
 
 theorem d15 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) : St P x15 y15 131072 → False :=
-  chunk_sound C _ (fun _ _ _ hmem => absurd hmem List.not_mem_nil) _ _ _ _ (by norm_num) c15
+  chunk_sound C _ (fun _ _ _ hmem => absurd hmem not_mem_nil) _ _ _ _ (by norm_num) c15
 
 
 def x16 : List ℕ := [6007, 4831, 751, 151, 127, 103, 47, 23, 19, 13, 7, 5, 11, 31, 43, 61, 5503]
@@ -2563,7 +2287,7 @@ theorem c16 : search [(x15, y15, 131072)]
 
 theorem d16 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) : St P x16 y16 6008 → False :=
   chunk_sound C _ (fun X Y N hmem => by
-    simp only [List.mem_cons, List.not_mem_nil, or_false, Prod.mk.injEq] at hmem
+    simp only [List.mem_cons, not_mem_nil, or_false, Prod.mk.injEq] at hmem
     rcases hmem with ⟨rfl, rfl, rfl⟩
     · exact d15 C) _ _ _ _ (by norm_num) c16
 
@@ -2578,7 +2302,7 @@ theorem c17 : search [(x16, y16, 6008)]
 
 theorem d17 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) : St P x17 y17 128 → False :=
   chunk_sound C _ (fun X Y N hmem => by
-    simp only [List.mem_cons, List.not_mem_nil, or_false, Prod.mk.injEq] at hmem
+    simp only [List.mem_cons, not_mem_nil, or_false, Prod.mk.injEq] at hmem
     rcases hmem with ⟨rfl, rfl, rfl⟩
     · exact d16 C) _ _ _ _ (by norm_num) c17
 
@@ -2593,7 +2317,7 @@ theorem c18 : search [(x13, y13, 618), (x14, y14, 384), (x17, y17, 128)]
 
 theorem d18 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) : St P x18 y18 24 → False :=
   chunk_sound C _ (fun X Y N hmem => by
-    simp only [List.mem_cons, List.not_mem_nil, or_false, Prod.mk.injEq] at hmem
+    simp only [List.mem_cons, not_mem_nil, or_false, Prod.mk.injEq] at hmem
     rcases hmem with ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩
     · exact d13 C
     · exact d14 C
@@ -2610,7 +2334,7 @@ theorem c19 : search [(x1, y1, 38)]
 
 theorem d19 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) : St P x19 y19 18 → False :=
   chunk_sound C _ (fun X Y N hmem => by
-    simp only [List.mem_cons, List.not_mem_nil, or_false, Prod.mk.injEq] at hmem
+    simp only [List.mem_cons, not_mem_nil, or_false, Prod.mk.injEq] at hmem
     rcases hmem with ⟨rfl, rfl, rfl⟩
     · exact d1 C) _ _ _ _ (by norm_num) c19
 
@@ -2625,7 +2349,7 @@ theorem c20 : search [(x18, y18, 24), (x19, y19, 18)]
 
 theorem d20 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) : St P x20 y20 3 → False :=
   chunk_sound C _ (fun X Y N hmem => by
-    simp only [List.mem_cons, List.not_mem_nil, or_false, Prod.mk.injEq] at hmem
+    simp only [List.mem_cons, not_mem_nil, or_false, Prod.mk.injEq] at hmem
     rcases hmem with ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩
     · exact d18 C
     · exact d19 C) _ _ _ _ (by norm_num) c20
@@ -2657,13 +2381,13 @@ theorem OMA.solution :
   change 2 ^ 33 ∣ m at hd
   have hm0 : 0 < m := one_le_padicValNat_of_dvd hn0 (two_dvd_of_isUnitaryPerfect hn)
   obtain ⟨t,u,hu,hmu⟩ := Nat.exists_eq_two_pow_mul_odd hm0.ne'
-  have hun : u ≠ 0 := by have := Nat.odd_iff.mp hu; omega
-  have hune : ¬ 2 ∣ u := by have := Nat.odd_iff.mp hu; omega
+  have hun : u ≠ 0 := by have := Nat.odd_iff.1 hu; omega
+  have hune : ¬ 2 ∣ u := by have := Nat.odd_iff.1 hu; omega
   have hfm : m.factorization 2 = t := by
     rw [hmu, Nat.factorization_mul (pow_ne_zero _ two_ne_zero) hun, Finsupp.add_apply,
-      Nat.factorization_pow_self Nat.prime_two, Nat.factorization_eq_zero_of_not_dvd hune, add_zero]
+      Nat.factorization_pow_self prime_two, Nat.factorization_eq_zero_of_not_dvd hune, add_zero]
   have ht : 33 ≤ t := by
-    have := (Nat.prime_two.pow_dvd_iff_le_factorization hm0.ne').mp hd
+    have := (prime_two.pow_dvd_iff_le_factorization hm0.ne').1 hd
     simpa only [hfm] using this
   have hsimple : ∀ p ∈ n.primeFactors, p ≠ 2 → p ≠ 3 → n.factorization p = 1 := by
     intro p hp hp2 hp3
@@ -2671,12 +2395,12 @@ theorem OMA.solution :
     have hpos := hprime.factorization_pos_of_dvd hn0 (Nat.dvd_of_mem_primeFactors hp)
     have hbad : ¬ 2 ≤ n.factorization p := by
       intro hf
-      exact hp3 ((hS p).mp ⟨hprime,hp2,(hprime.pow_dvd_iff_le_factorization hn0).mpr hf⟩)
+      exact hp3 ((hS p).1 ⟨hprime,hp2,(hprime.pow_dvd_iff_le_factorization hn0).2 hf⟩)
     omega
   have h3n : 3 ∣ n := Nat.dvd_of_factorization_pos (by omega)
-  have hp3 := Nat.mem_primeFactors.mpr ⟨Nat.prime_three,h3n,hn0⟩
+  have hp3 := Nat.mem_primeFactors.2 ⟨prime_three,h3n,hn0⟩
   obtain ⟨hP,E⟩ := kernel_balance_one hn hp3 (by decide) hsimple
-  rw [he, Nat.factorization_def n Nat.prime_two] at E
+  rw [he, Nat.factorization_def n prime_two] at E
   let P := (n.primeFactors.erase 2).filter (fun p => ¬ p ∈ ({3} : Finset ℕ))
   change ∀ p ∈ P, p.Prime ∧ p ≠ 2 at hP
   change (2 ^ m + 1) * (1 + 3 ^ 5) * (∏ p ∈ P, (p + 1)) = 2 ^ (m + 1) * 3 ^ 5 * ∏ p ∈ P, p at E
@@ -2687,7 +2411,7 @@ theorem OMA.solution :
   have hrseed : r ∣ 2 ^ m + 1 := by
     rw [hmu]
     exact hrF.trans (OMA.HighFermatArithmetic.fermat_dvd_seed (t := t) hu)
-  have hr3d : 3 ∣ r + 1 := Nat.dvd_of_mod_eq_zero (by omega)
+  have hr3d : 3 ∣ r + 1 := dvd_of_mod_eq_zero (by omega)
   have hm53 : 53 ≤ m := by
     exact (by decide : 53 ≤ 2 ^ 33).trans (Nat.le_of_dvd hm0 hd)
   let Q := P.erase r
@@ -2699,12 +2423,12 @@ theorem OMA.solution :
   have hX : ∀ p ∈ x20, p ∈ Q := by
     intro p hp
     obtain ⟨hList, hPrime, hp2, hp3, hSmall⟩ := hKnown p hp
-    exact mem_erase.mpr ⟨by omega, mem_filter.mpr ⟨mem_erase.mpr
-      ⟨hp2, Nat.mem_primeFactors.mpr ⟨hPrime, hPresent p hList, hn0⟩⟩, notMem_singleton.mpr hp3⟩⟩
+    exact mem_erase.2 ⟨by omega, mem_filter.2 ⟨mem_erase.2
+      ⟨hp2, Nat.mem_primeFactors.2 ⟨hPrime, hPresent p hList, hn0⟩⟩, notMem_singleton.2 hp3⟩⟩
   have hY : ∀ p ∈ y20, p ∉ Q := by
     intro p hp hpQ
-    simp only [y20, List.mem_cons, List.not_mem_nil, or_false] at hp
+    simp only [y20, List.mem_cons, not_mem_nil, or_false] at hp
     rcases hp with rfl | rfl
     · exact h3 (mem_of_mem_erase hpQ)
-    · exact hAbsent (Nat.dvd_of_mem_primeFactors (mem_of_mem_erase (mem_filter.mp (mem_of_mem_erase hpQ)).1))
+    · exact hAbsent (Nat.dvd_of_mem_primeFactors (mem_of_mem_erase (mem_filter.1 (mem_of_mem_erase hpQ)).1))
   exact (support_impossible C hX hY).elim

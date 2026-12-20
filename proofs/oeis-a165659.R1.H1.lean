@@ -1,7 +1,8 @@
 import OMAReductions.R_oeis_a165659_R1
+open Bool (and_eq_true or_eq_true)
+open Finset (Icc)
 
 -- Step oeis-a165659.R1.H1: hypothesis H1 of reduction oeis-a165659.R1
--- Credit: @JJYYY-JJY
 -- Finite check in the kernel: one pass over 0, 1, ..., 27457 counts the primes (trial division by the
 -- primes up to 317) and keeps the list of primes seen so far with their sum S; at the (n+1)-th prime
 -- q it computes R = the sum of q mod p over the earlier primes p and checks 2 R <= S < 3 R.
@@ -24,26 +25,26 @@ def isPrimeT (m : ℕ) : Bool :=
 
 theorem isPrimeT_iff {m : ℕ} (hm : m < 324) : isPrimeT m = true ↔ m.Prime := by
   unfold isPrimeT
-  simp only [Bool.and_eq_true, decide_eq_true_eq, List.all_eq_true, List.mem_range'_1,
-    Bool.or_eq_true, bne_iff_ne, ne_eq]
+  simp only [and_eq_true, decide_eq_true_eq, List.all_eq_true, List.mem_range'_1,
+    or_eq_true, bne_iff_ne, ne_eq]
   constructor
   · rintro ⟨h2, hall⟩
     by_contra hp
     have hm0 : 0 < m := by omega
-    have hsq := Nat.minFac_sq_le_self hm0 hp
-    have hlt : m.minFac < m := (Nat.not_prime_iff_minFac_lt h2).1 hp
-    have hge : 2 ≤ m.minFac := (Nat.minFac_prime (by omega)).two_le
+    have hsq := minFac_sq_le_self hm0 hp
+    have hlt : m.minFac < m := (not_prime_iff_minFac_lt h2).1 hp
+    have hge : 2 ≤ m.minFac := (minFac_prime (by omega)).two_le
     have h18 : m.minFac < 18 := by nlinarith
     rcases hall m.minFac ⟨hge, by omega⟩ with h | h
     · omega
-    · exact h (Nat.mod_eq_zero_of_dvd (Nat.minFac_dvd m))
+    · exact h (mod_eq_zero_of_dvd (minFac_dvd m))
   · intro hp
     refine ⟨hp.two_le, fun d hd => ?_⟩
     by_cases hdm : m ≤ d
     · exact Or.inl hdm
     · right
       intro h0
-      rcases hp.eq_one_or_self_of_dvd d (Nat.dvd_of_mod_eq_zero h0) with h | h <;> omega
+      rcases hp.eq_one_or_self_of_dvd d (dvd_of_mod_eq_zero h0) with h | h <;> omega
 
 theorem smallPrimes_complete : ∀ d < 324, isPrimeT d = true → d ∈ smallPrimes := by
   decide +kernel
@@ -56,20 +57,20 @@ def isPrimeB (m : ℕ) : Bool :=
 
 theorem isPrimeB_iff {m : ℕ} (hm : m < 104976) : isPrimeB m = true ↔ m.Prime := by
   unfold isPrimeB
-  simp only [Bool.and_eq_true, decide_eq_true_eq, List.all_eq_true, Bool.or_eq_true, bne_iff_ne,
+  simp only [and_eq_true, decide_eq_true_eq, List.all_eq_true, or_eq_true, bne_iff_ne,
     ne_eq]
   constructor
   · rintro ⟨h2, hall⟩
     by_contra hp
     have hm0 : 0 < m := by omega
-    have hsq := Nat.minFac_sq_le_self hm0 hp
-    have hlt : m.minFac < m := (Nat.not_prime_iff_minFac_lt h2).1 hp
-    have hmp := Nat.minFac_prime (show m ≠ 1 by omega)
+    have hsq := minFac_sq_le_self hm0 hp
+    have hlt : m.minFac < m := (not_prime_iff_minFac_lt h2).1 hp
+    have hmp := minFac_prime (show m ≠ 1 by omega)
     have h324 : m.minFac < 324 := by nlinarith
     have hmem := smallPrimes_complete _ h324 ((isPrimeT_iff h324).2 hmp)
     rcases hall _ hmem with h | h
     · omega
-    · exact h (Nat.mod_eq_zero_of_dvd (Nat.minFac_dvd m))
+    · exact h (mod_eq_zero_of_dvd (minFac_dvd m))
   · intro hp
     refine ⟨hp.two_le, fun d hd => ?_⟩
     by_cases hdm : m ≤ d
@@ -77,7 +78,7 @@ theorem isPrimeB_iff {m : ℕ} (hm : m < 104976) : isPrimeB m = true ↔ m.Prime
     · right
       intro h0
       have := smallPrimes_two_le d hd
-      rcases hp.eq_one_or_self_of_dvd d (Nat.dvd_of_mod_eq_zero h0) with h | h <;> omega
+      rcases hp.eq_one_or_self_of_dvd d (dvd_of_mod_eq_zero h0) with h | h <;> omega
 
 /-- The first `c` primes, in increasing order. -/
 noncomputable def primesBelow (c : ℕ) : List ℕ := (List.range c).map (nth Nat.Prime)
@@ -143,7 +144,7 @@ theorem go_sound : ∀ (f x c : ℕ) (L : List ℕ) (S x' c' : ℕ) (L' : List �
     refine ⟨by rw [Nat.add_zero, hc]; exact h.2.1, fun n hn _ _ hlt => ?_⟩
     exfalso
     have hle : x ≤ nth Nat.Prime n :=
-      (Nat.count_le_iff_le_nth Nat.infinite_setOfPred_prime).1 (hc ▸ hn)
+      (count_le_iff_le_nth infinite_setOfPred_prime).1 (hc ▸ hn)
     omega
   | f + 1, x, c, L, S, x', c', L', S', h, hb, hc, hL, hS => by
     have hx : x < 104976 := by omega
@@ -153,8 +154,8 @@ theorem go_sound : ∀ (f x c : ℕ) (L : List ℕ) (S x' c' : ℕ) (L' : List �
       by_cases hok : ok c S (rsum x L) = true
       · rw [if_pos hok] at h
         have hxp : x.Prime := (isPrimeB_iff hx).1 hpx
-        have hnth : nth Nat.Prime c = x := hc ▸ Nat.nth_count hxp
-        have hc' : count Nat.Prime (x + 1) = c + 1 := by simp [Nat.count_succ, hc, hxp]
+        have hnth : nth Nat.Prime c = x := hc ▸ nth_count hxp
+        have hc' : count Nat.Prime (x + 1) = c + 1 := by simp [count_succ, hc, hxp]
         have hpb : primesBelow (c + 1) = primesBelow c ++ [x] := by
           simp [primesBelow, List.range_succ, hnth]
         obtain ⟨h1, h2⟩ := go_sound f (x + 1) (c + 1) (x :: L) (S + x) x' c' L' S' h (by omega)
@@ -164,7 +165,7 @@ theorem go_sound : ∀ (f x c : ℕ) (L : List ℕ) (S x' c' : ℕ) (L' : List �
         rcases Nat.lt_or_ge n (c + 1) with hlt' | hge
         · obtain rfl : n = c := by omega
           unfold ok at hok
-          simp only [Bool.or_eq_true, Bool.and_eq_true, decide_eq_true_eq] at hok
+          simp only [or_eq_true, and_eq_true, decide_eq_true_eq] at hok
           rw [hnth, ← rsum_reverse, ← hL, ← hS]
           rcases hok with (h0 | h0) | h0
           · omega
@@ -175,12 +176,13 @@ theorem go_sound : ∀ (f x c : ℕ) (L : List ℕ) (S x' c' : ℕ) (L' : List �
         simp at h
     · rw [if_neg hpx] at h
       have hxp : ¬ x.Prime := fun hh => hpx ((isPrimeB_iff hx).2 hh)
-      have hc' : count Nat.Prime (x + 1) = c := by simp [Nat.count_succ, hc, hxp]
+      have hc' : count Nat.Prime (x + 1) = c := by simp [count_succ, hc, hxp]
       obtain ⟨h1, h2⟩ := go_sound f (x + 1) c L S x' c' L' S' h (by omega) hc' hL hS
       exact ⟨by rw [show x + (f + 1) = x + 1 + f by omega]; exact h1,
         fun n hn h1n h2n hlt => h2 n hn h1n h2n (by omega)⟩
 
 set_option maxRecDepth 100000 in
+section
 /-- The first `3001` primes, largest first. Between chunks the scan's list of the primes seen so
 far is written as a suffix `P.drop k` of this list; the kernel checks each such state. -/
 def P : List ℕ := [
@@ -374,161 +376,89 @@ def P : List ℕ := [
   23, 19, 17, 13, 11, 7, 5, 3, 2]
 
 -- The scan in chunks: each chunk is its own kernel computation, which keeps memory small.
-set_option maxRecDepth 100000 in
 theorem chunk0 : go 2580 0 0 ([]) 0 = some (2580, 376, P.drop 2625, 443685) := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-theorem chunk1 : go 1612 2580 376 (P.drop 2625) 443685 = some (4192, 574, P.drop 2427, 1111475) := by
-  decide +kernel
+theorem ckm1 (ν0 : _) (ν1 : _) (ν2 : _) (ν3 : _) (ν4 : _) (ν5 : _) (ν6 : _) (ν7 : _) (ν8 : _) (h : go ν0 ν1 ν2 (P.drop ν3) ν4 = some (ν5, ν6, P.drop ν7, ν8) := by
+    decide +kernel) :
+    go ν0 ν1 ν2 (P.drop ν3) ν4 = some (ν5, ν6, P.drop ν7, ν8) := h
 
-set_option maxRecDepth 100000 in
-theorem chunk2 : go 1328 4192 574 (P.drop 2427) 1111475 = some (5520, 729, P.drop 2272, 1864190) := by
-  decide +kernel
+def chunk1 := ckm1 1612 2580 376 2625 443685 4192 574 2427 1111475
 
-set_option maxRecDepth 100000 in
-theorem chunk3 : go 1165 5520 729 (P.drop 2272) 1864190 = some (6685, 861, P.drop 2140, 2668486) := by
-  decide +kernel
+def chunk2 := ckm1 1328 4192 574 2427 1111475 5520 729 2272 1864190
 
-set_option maxRecDepth 100000 in
-theorem chunk4 : go 1033 6685 861 (P.drop 2140) 2668486 = some (7718, 979, P.drop 2022, 3518602) := by
-  decide +kernel
+def chunk3 := ckm1 1165 5520 729 2272 1864190 6685 861 2140 2668486
 
-set_option maxRecDepth 100000 in
-theorem chunk5 : go 990 7718 979 (P.drop 2022) 3518602 = some (8708, 1085, P.drop 1916, 4390770) := by
-  decide +kernel
+def chunk4 := ckm1 1033 6685 861 2140 2668486 7718 979 2022 3518602
 
-set_option maxRecDepth 100000 in
-theorem chunk6 : go 880 8708 1085 (P.drop 1916) 4390770 = some (9588, 1184, P.drop 1817, 5296125) := by
-  decide +kernel
+def chunk5 := ckm1 990 7718 979 2022 3518602 8708 1085 1916 4390770
 
-set_option maxRecDepth 100000 in
-theorem chunk7 : go 842 9588 1184 (P.drop 1817) 5296125 = some (10430, 1276, P.drop 1725, 6216357) := by
-  decide +kernel
+def chunk6 := ckm1 880 8708 1085 1916 4390770 9588 1184 1817 5296125
 
-set_option maxRecDepth 100000 in
-theorem chunk8 : go 832 10430 1276 (P.drop 1725) 6216357 = some (11262, 1362, P.drop 1639, 7149313) := by
-  decide +kernel
+def chunk7 := ckm1 842 9588 1184 1817 5296125 10430 1276 1725 6216357
 
-set_option maxRecDepth 100000 in
-theorem chunk9 : go 788 11262 1362 (P.drop 1639) 7149313 = some (12050, 1444, P.drop 1557, 8106623) := by
-  decide +kernel
+def chunk8 := ckm1 832 10430 1276 1725 6216357 11262 1362 1639 7149313
 
-set_option maxRecDepth 100000 in
-theorem chunk10 : go 714 12050 1444 (P.drop 1557) 8106623 = some (12764, 1523, P.drop 1478, 9087832) := by
-  decide +kernel
+def chunk9 := ckm1 788 11262 1362 1639 7149313 12050 1444 1557 8106623
 
-set_option maxRecDepth 100000 in
-theorem chunk11 : go 714 12764 1523 (P.drop 1478) 9087832 = some (13478, 1598, P.drop 1403, 10072203) := by
-  decide +kernel
+def chunk10 := ckm1 714 12050 1444 1557 8106623 12764 1523 1478 9087832
 
-set_option maxRecDepth 100000 in
-theorem chunk12 : go 712 13478 1598 (P.drop 1403) 10072203 = some (14190, 1669, P.drop 1332, 11054164) := by
-  decide +kernel
+def chunk11 := ckm1 714 12764 1523 1478 9087832 13478 1598 1403 10072203
 
-set_option maxRecDepth 100000 in
-theorem chunk13 : go 648 14190 1669 (P.drop 1332) 11054164 = some (14838, 1738, P.drop 1263, 12057387) := by
-  decide +kernel
+def chunk12 := ckm1 712 13478 1598 1403 10072203 14190 1669 1332 11054164
 
-set_option maxRecDepth 100000 in
-theorem chunk14 : go 614 14838 1738 (P.drop 1263) 12057387 = some (15452, 1805, P.drop 1196, 13073164) := by
-  decide +kernel
+def chunk13 := ckm1 648 14190 1669 1332 11054164 14838 1738 1263 12057387
 
-set_option maxRecDepth 100000 in
-theorem chunk15 : go 618 15452 1805 (P.drop 1196) 13073164 = some (16070, 1870, P.drop 1131, 14097863) := by
-  decide +kernel
+def chunk14 := ckm1 614 14838 1738 1263 12057387 15452 1805 1196 13073164
 
-set_option maxRecDepth 100000 in
-theorem chunk16 : go 634 16070 1870 (P.drop 1131) 14097863 = some (16704, 1933, P.drop 1068, 15131058) := by
-  decide +kernel
+def chunk15 := ckm1 618 15452 1805 1196 13073164 16070 1870 1131 14097863
 
-set_option maxRecDepth 100000 in
-theorem chunk17 : go 638 16704 1933 (P.drop 1068) 15131058 = some (17342, 1994, P.drop 1007, 16170381) := by
-  decide +kernel
+def chunk16 := ckm1 634 16070 1870 1131 14097863 16704 1933 1068 15131058
 
-set_option maxRecDepth 100000 in
-theorem chunk18 : go 572 17342 1994 (P.drop 1007) 16170381 = some (17914, 2053, P.drop 948, 17209804) := by
-  decide +kernel
+def chunk17 := ckm1 638 16704 1933 1068 15131058 17342 1994 1007 16170381
 
-set_option maxRecDepth 100000 in
-theorem chunk19 : go 520 17914 2053 (P.drop 948) 17209804 = some (18434, 2111, P.drop 890, 18263738) := by
-  decide +kernel
+def chunk18 := ckm1 572 17342 1994 1007 16170381 17914 2053 948 17209804
 
-set_option maxRecDepth 100000 in
-theorem chunk20 : go 645 18434 2111 (P.drop 890) 18263738 = some (19079, 2166, P.drop 835, 19294713) := by
-  decide +kernel
+def chunk19 := ckm1 520 17914 2053 948 17209804 18434 2111 890 18263738
 
-set_option maxRecDepth 100000 in
-theorem chunk21 : go 505 19079 2166 (P.drop 835) 19294713 = some (19584, 2222, P.drop 779, 20378489) := by
-  decide +kernel
+def chunk20 := ckm1 645 18434 2111 890 18263738 19079 2166 835 19294713
 
-set_option maxRecDepth 100000 in
-theorem chunk22 : go 540 19584 2222 (P.drop 779) 20378489 = some (20124, 2276, P.drop 725, 21452157) := by
-  decide +kernel
+def chunk21 := ckm1 505 19079 2166 835 19294713 19584 2222 779 20378489
 
-set_option maxRecDepth 100000 in
-theorem chunk23 : go 558 20124 2276 (P.drop 725) 21452157 = some (20682, 2329, P.drop 672, 22532858) := by
-  decide +kernel
+def chunk22 := ckm1 540 19584 2222 779 20378489 20124 2276 725 21452157
 
-set_option maxRecDepth 100000 in
-theorem chunk24 : go 498 20682 2329 (P.drop 672) 22532858 = some (21180, 2381, P.drop 620, 23621610) := by
-  decide +kernel
+def chunk23 := ckm1 558 20124 2276 725 21452157 20682 2329 672 22532858
 
-set_option maxRecDepth 100000 in
-theorem chunk25 : go 482 21180 2381 (P.drop 620) 23621610 = some (21662, 2432, P.drop 569, 24714973) := by
-  decide +kernel
+def chunk24 := ckm1 498 20682 2329 672 22532858 21180 2381 620 23621610
 
-set_option maxRecDepth 100000 in
-theorem chunk26 : go 472 21662 2432 (P.drop 569) 24714973 = some (22134, 2482, P.drop 519, 25810837) := by
-  decide +kernel
+def chunk25 := ckm1 482 21180 2381 620 23621610 21662 2432 569 24714973
 
-set_option maxRecDepth 100000 in
-theorem chunk27 : go 518 22134 2482 (P.drop 519) 25810837 = some (22652, 2531, P.drop 470, 26908548) := by
-  decide +kernel
+def chunk26 := ckm1 472 21662 2432 569 24714973 22134 2482 519 25810837
 
-set_option maxRecDepth 100000 in
-theorem chunk28 : go 439 22652 2531 (P.drop 470) 26908548 = some (23091, 2579, P.drop 422, 28007118) := by
-  decide +kernel
+def chunk27 := ckm1 518 22134 2482 519 25810837 22652 2531 470 26908548
 
-set_option maxRecDepth 100000 in
-theorem chunk29 : go 513 23091 2579 (P.drop 422) 28007118 = some (23604, 2626, P.drop 375, 29105153) := by
-  decide +kernel
+def chunk28 := ckm1 439 22652 2531 470 26908548 23091 2579 422 28007118
 
-set_option maxRecDepth 100000 in
-theorem chunk30 : go 426 23604 2626 (P.drop 375) 29105153 = some (24030, 2673, P.drop 328, 30224828) := by
-  decide +kernel
+def chunk29 := ckm1 513 23091 2579 422 28007118 23604 2626 375 29105153
 
-set_option maxRecDepth 100000 in
-theorem chunk31 : go 480 24030 2673 (P.drop 328) 30224828 = some (24510, 2719, P.drop 282, 31340602) := by
-  decide +kernel
+def chunk30 := ckm1 426 23604 2626 375 29105153 24030 2673 328 30224828
 
-set_option maxRecDepth 100000 in
-theorem chunk32 : go 522 24510 2719 (P.drop 282) 31340602 = some (25032, 2764, P.drop 237, 32455761) := by
-  decide +kernel
+def chunk31 := ckm1 480 24030 2673 328 30224828 24510 2719 282 31340602
 
-set_option maxRecDepth 100000 in
-theorem chunk33 : go 438 25032 2764 (P.drop 237) 32455761 = some (25470, 2809, P.drop 192, 33592516) := by
-  decide +kernel
+def chunk32 := ckm1 522 24510 2719 282 31340602 25032 2764 237 32455761
 
-set_option maxRecDepth 100000 in
-theorem chunk34 : go 464 25470 2809 (P.drop 192) 33592516 = some (25934, 2853, P.drop 148, 34724106) := by
-  decide +kernel
+def chunk33 := ckm1 438 25032 2764 237 32455761 25470 2809 192 33592516
 
-set_option maxRecDepth 100000 in
-theorem chunk35 : go 424 25934 2853 (P.drop 148) 34724106 = some (26358, 2896, P.drop 105, 35848603) := by
-  decide +kernel
+def chunk34 := ckm1 464 25470 2809 192 33592516 25934 2853 148 34724106
 
-set_option maxRecDepth 100000 in
-theorem chunk36 : go 426 26358 2896 (P.drop 105) 35848603 = some (26784, 2939, P.drop 62, 36991814) := by
-  decide +kernel
+def chunk35 := ckm1 424 25934 2853 148 34724106 26358 2896 105 35848603
 
-set_option maxRecDepth 100000 in
-theorem chunk37 : go 456 26784 2939 (P.drop 62) 36991814 = some (27240, 2981, P.drop 20, 38125696) := by
-  decide +kernel
+def chunk36 := ckm1 426 26358 2896 105 35848603 26784 2939 62 36991814
 
-set_option maxRecDepth 100000 in
-theorem chunk38 : go 218 27240 2981 (P.drop 20) 38125696 = some (27458, 3001, P.drop 0, 38672668) := by
-  decide +kernel
+def chunk37 := ckm1 456 26784 2939 62 36991814 27240 2981 20 38125696
+
+def chunk38 := ckm1 218 27240 2981 20 38125696 27458 3001 0 38672668
+end
 
 theorem walk : go (2580 + (1612 + (1328 + (1165 + (1033 + (990 + (880 + (842 + (832 + (788 + (714 + (714 + (712 + (648 + (614 + (618 + (634 + (638 + (572 + (520 + (645 + (505 + (540 + (558 + (498 + (482 + (472 + (518 + (439 + (513 + (426 + (480 + (522 + (438 + (464 + (424 + (426 + (456 + (218))))))))))))))))))))))))))))))))))))))) 0 0 [] 0 = some (27458, 3001, P.drop 0, 38672668) :=
   (go_chunk chunk0).trans ((go_chunk chunk1).trans ((go_chunk chunk2).trans ((go_chunk chunk3).trans ((go_chunk chunk4).trans ((go_chunk chunk5).trans ((go_chunk chunk6).trans ((go_chunk chunk7).trans ((go_chunk chunk8).trans ((go_chunk chunk9).trans ((go_chunk chunk10).trans ((go_chunk chunk11).trans ((go_chunk chunk12).trans ((go_chunk chunk13).trans ((go_chunk chunk14).trans ((go_chunk chunk15).trans ((go_chunk chunk16).trans ((go_chunk chunk17).trans ((go_chunk chunk18).trans ((go_chunk chunk19).trans ((go_chunk chunk20).trans ((go_chunk chunk21).trans ((go_chunk chunk22).trans ((go_chunk chunk23).trans ((go_chunk chunk24).trans ((go_chunk chunk25).trans ((go_chunk chunk26).trans ((go_chunk chunk27).trans ((go_chunk chunk28).trans ((go_chunk chunk29).trans ((go_chunk chunk30).trans ((go_chunk chunk31).trans ((go_chunk chunk32).trans ((go_chunk chunk33).trans ((go_chunk chunk34).trans ((go_chunk chunk35).trans ((go_chunk chunk36).trans ((go_chunk chunk37).trans chunk38)))))))))))))))))))))))))))))))))))))
@@ -536,11 +466,11 @@ theorem walk : go (2580 + (1612 + (1328 + (1165 + (1033 + (990 + (880 + (842 + (
 theorem nat_ineq {n : ℕ} (h1 : 1 ≤ n) (hn : n ≤ 3000) (h2 : n ≠ 2) :
     2 * rsum (nth Nat.Prime n) (primesBelow n) ≤ (primesBelow n).sum ∧
       (primesBelow n).sum < 3 * rsum (nth Nat.Prime n) (primesBelow n) := by
-  obtain ⟨hcount, hall⟩ := go_sound _ 0 0 [] 0 _ _ _ _ walk (by norm_num) (Nat.count_zero _)
+  obtain ⟨hcount, hall⟩ := go_sound _ 0 0 [] 0 _ _ _ _ walk (by norm_num) (count_zero _)
     (by simp [primesBelow]) (by simp [primesBelow])
-  exact hall n (Nat.zero_le _) h1 h2 (Nat.nth_lt_of_lt_count (by omega))
+  exact hall n (Nat.zero_le _) h1 h2 (nth_lt_of_lt_count (by omega))
 
-theorem sum_Icc_eq (g : ℕ → ℕ) : ∀ n, ∑ k ∈ Finset.Icc 1 n, g (k - 1) = ((List.range n).map g).sum
+theorem sum_Icc_eq (g : ℕ → ℕ) : ∀ n, ∑ k ∈ Icc 1 n, g (k - 1) = ((List.range n).map g).sum
   | 0 => by simp
   | n + 1 => by
     rw [Finset.sum_Icc_succ_top (by omega), sum_Icc_eq g n, List.range_succ, List.map_append,
@@ -553,10 +483,10 @@ open OMA.S_oeis_a165659 OMA.A165659Proof in
 theorem OMA.solution : OMA.R_oeis_a165659_R1.H1 := by
   intro n h1 hn h2
   obtain ⟨hS, hR⟩ := nat_ineq h1 hn h2
-  have eS : (∑ k ∈ Finset.Icc 1 n, p k) = (primesBelow n).sum := by
+  have eS : (∑ k ∈ Icc 1 n, p k) = (primesBelow n).sum := by
     unfold p primesBelow
     exact sum_Icc_eq (Nat.nth Nat.Prime) n
-  have eR : (∑ k ∈ Finset.Icc 1 n, p (n + 1) % p k) = rsum (Nat.nth Nat.Prime n) (primesBelow n) := by
+  have eR : (∑ k ∈ Icc 1 n, p (n + 1) % p k) = rsum (Nat.nth Nat.Prime n) (primesBelow n) := by
     unfold p primesBelow
     rw [rsum_eq, List.map_map]
     simp only [Nat.add_sub_cancel]
@@ -564,7 +494,7 @@ theorem OMA.solution : OMA.R_oeis_a165659_R1.H1 := by
   unfold ratio
   rw [eS, eR]
   have hpos : 0 < rsum (Nat.nth Nat.Prime n) (primesBelow n) := by omega
-  have hR0 : (0 : ℚ) < (rsum (Nat.nth Nat.Prime n) (primesBelow n) : ℚ) := by exact_mod_cast hpos
+  have hR0 : (0 : ℚ) < (rsum (Nat.nth Nat.Prime n) (primesBelow n) : ℚ) := mod_cast hpos
   constructor
   · rw [le_div_iff₀ hR0]
     exact_mod_cast hS

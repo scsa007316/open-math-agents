@@ -1,4 +1,6 @@
 import OMAStatements.S_oeis_a183901
+open Fin (card_filter_val_lt)
+open Nat (choose_succ_succ')
 
 /-!
 Proof of Barker's conjectures for A183901 (nondecreasing arrangements of n+3 numbers in 0..6 with
@@ -242,11 +244,14 @@ theorem good_iff {N : ℕ} (f : Fin N → Fin 7) : Good f ↔ Monotone f ∧ P' 
     ((forall_congr' fun i => E_iff f i).trans ((all_iff f).trans (P'_iff (cnt f))))
 
 theorem fin_le0 : ∀ v : Fin 7, v ≤ 0 ↔ v = 0 := by decide
-theorem fin_le1 : ∀ v : Fin 7, v ≤ 1 ↔ v ≤ 0 ∨ v = 1 := by decide
-theorem fin_le2 : ∀ v : Fin 7, v ≤ 2 ↔ v ≤ 1 ∨ v = 2 := by decide
-theorem fin_le3 : ∀ v : Fin 7, v ≤ 3 ↔ v ≤ 2 ∨ v = 3 := by decide
-theorem fin_le4 : ∀ v : Fin 7, v ≤ 4 ↔ v ≤ 3 ∨ v = 4 := by decide
-theorem fin_le5 : ∀ v : Fin 7, v ≤ 5 ↔ v ≤ 4 ∨ v = 5 := by decide
+theorem ckd1 (ν1 : _) (ν2 : _) (ν3 : _) (h : ∀ v : Fin 7, v ≤ ν1 ↔ v ≤ ν2 ∨ v = ν3 := by decide) :
+    ∀ v : Fin 7, v ≤ ν1 ↔ v ≤ ν2 ∨ v = ν3 := h
+
+def fin_le1 := ckd1 1 0 1
+def fin_le2 := ckd1 2 1 2
+def fin_le3 := ckd1 3 2 3
+def fin_le4 := ckd1 4 3 4
+def fin_le5 := ckd1 5 4 5
 theorem fin_not_le : ∀ v : Fin 7, v = 6 ↔ ¬ v ≤ 5 := by decide
 theorem fin_ite : ∀ v : Fin 7,
     (if v ≤ 0 then 0 else if v ≤ 1 then 1 else if v ≤ 2 then 2 else if v ≤ 3 then 3 else if v ≤ 4 then 4 else if v ≤ 5 then 5 else 6) = v := by
@@ -319,17 +324,17 @@ theorem card_g {N : ℕ} (c : Fin 7 → ℕ) (hc : c 0 + c 1 + c 2 + c 3 + c 4 +
       #{k | g N c k ≤ 4} = c 0 + c 1 + c 2 + c 3 + c 4 ∧
       #{k | g N c k ≤ 5} = c 0 + c 1 + c 2 + c 3 + c 4 + c 5 := by
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩
-  · rw [filter_congr (fun k _ => (g_le N c k).1), Fin.card_filter_val_lt]
+  · rw [filter_congr (fun k _ => (g_le N c k).1), card_filter_val_lt]
     omega
-  · rw [filter_congr (fun k _ => (g_le N c k).2.1), Fin.card_filter_val_lt]
+  · rw [filter_congr (fun k _ => (g_le N c k).2.1), card_filter_val_lt]
     omega
-  · rw [filter_congr (fun k _ => (g_le N c k).2.2.1), Fin.card_filter_val_lt]
+  · rw [filter_congr (fun k _ => (g_le N c k).2.2.1), card_filter_val_lt]
     omega
-  · rw [filter_congr (fun k _ => (g_le N c k).2.2.2.1), Fin.card_filter_val_lt]
+  · rw [filter_congr (fun k _ => (g_le N c k).2.2.2.1), card_filter_val_lt]
     omega
-  · rw [filter_congr (fun k _ => (g_le N c k).2.2.2.2.1), Fin.card_filter_val_lt]
+  · rw [filter_congr (fun k _ => (g_le N c k).2.2.2.2.1), card_filter_val_lt]
     omega
-  · rw [filter_congr (fun k _ => (g_le N c k).2.2.2.2.2), Fin.card_filter_val_lt]
+  · rw [filter_congr (fun k _ => (g_le N c k).2.2.2.2.2), card_filter_val_lt]
     omega
 
 theorem cnt_g {N : ℕ} (c : Fin 7 → ℕ) (hc : c 0 + c 1 + c 2 + c 3 + c 4 + c 5 + c 6 = N) :
@@ -392,7 +397,7 @@ theorem a_eq (n : ℕ) : a n = #(T (n + 3)) := by
 
 /-- Stars and bars: the number of count vectors of sum `N`. -/
 theorem card_anti (N : ℕ) : #(Finset.Nat.antidiagonalTuple 7 N) = (N + 6).choose 6 := by
-  rw [← Finset.piAntidiag_univ_fin_eq_antidiagonalTuple N 7, ← Finset.map_sym_eq_piAntidiag,
+  rw [← piAntidiag_univ_fin_eq_antidiagonalTuple N 7, ← map_sym_eq_piAntidiag,
     card_map, sym_univ, card_univ, Sym.card_sym_eq_choose, Fintype.card_fin]
   have e : 7 + N - 1 = N + 6 := by omega
   rw [e]
@@ -409,7 +414,7 @@ theorem choose2 (N : ℕ) : 2 * (N + 2).choose 2 = (N + 1) * (N + 2) := by
   | zero => decide
   | succ N ih =>
     have h : (N + 3).choose 2 = (N + 2).choose 1 + (N + 2).choose 2 :=
-      Nat.choose_succ_succ' (N + 2) 1
+      choose_succ_succ' (N + 2) 1
     have h1 : (N + 2).choose 1 = N + 2 := by simp
     show 2 * (N + 3).choose 2 = (N + 2) * (N + 3)
     rw [h, h1]
@@ -420,7 +425,7 @@ theorem choose3 (N : ℕ) : 6 * (N + 3).choose 3 = (N + 1) * (N + 2) * (N + 3) :
   | zero => decide
   | succ N ih =>
     have h : (N + 4).choose 3 = (N + 3).choose 2 + (N + 3).choose 3 :=
-      Nat.choose_succ_succ' (N + 3) 2
+      choose_succ_succ' (N + 3) 2
     have h1 : 2 * (N + 3).choose 2 = (N + 2) * (N + 3) := choose2 (N + 1)
     show 6 * (N + 4).choose 3 = (N + 2) * (N + 3) * (N + 4)
     rw [h]
@@ -431,7 +436,7 @@ theorem choose4 (N : ℕ) : 24 * (N + 4).choose 4 = (N + 1) * (N + 2) * (N + 3) 
   | zero => decide
   | succ N ih =>
     have h : (N + 5).choose 4 = (N + 4).choose 3 + (N + 4).choose 4 :=
-      Nat.choose_succ_succ' (N + 4) 3
+      choose_succ_succ' (N + 4) 3
     have h1 : 6 * (N + 4).choose 3 = (N + 2) * (N + 3) * (N + 4) := choose3 (N + 1)
     show 24 * (N + 5).choose 4 = (N + 2) * (N + 3) * (N + 4) * (N + 5)
     rw [h]
@@ -442,7 +447,7 @@ theorem choose5 (N : ℕ) : 120 * (N + 5).choose 5 = (N + 1) * (N + 2) * (N + 3)
   | zero => decide
   | succ N ih =>
     have h : (N + 6).choose 5 = (N + 5).choose 4 + (N + 5).choose 5 :=
-      Nat.choose_succ_succ' (N + 5) 4
+      choose_succ_succ' (N + 5) 4
     have h1 : 24 * (N + 5).choose 4 = (N + 2) * (N + 3) * (N + 4) * (N + 5) := choose4 (N + 1)
     show 120 * (N + 6).choose 5 = (N + 2) * (N + 3) * (N + 4) * (N + 5) * (N + 6)
     rw [h]
@@ -453,7 +458,7 @@ theorem choose6 (N : ℕ) : 720 * (N + 6).choose 6 = (N + 1) * (N + 2) * (N + 3)
   | zero => decide
   | succ N ih =>
     have h : (N + 7).choose 6 = (N + 6).choose 5 + (N + 6).choose 6 :=
-      Nat.choose_succ_succ' (N + 6) 5
+      choose_succ_succ' (N + 6) 5
     have h1 : 120 * (N + 6).choose 5 = (N + 2) * (N + 3) * (N + 4) * (N + 5) * (N + 6) := choose5 (N + 1)
     show 720 * (N + 7).choose 6 = (N + 2) * (N + 3) * (N + 4) * (N + 5) * (N + 6) * (N + 7)
     rw [h]
@@ -841,9 +846,7 @@ theorem fibK (t : Fin 7 → ℕ) (N : ℕ) (h4 : ∀ w, t w ≤ 4) (hk : kf t �
     have hm : w ∈ univ.filter (fun w : Fin 7 => t w = 4) := mem_filter.2 ⟨mem_univ w, hw4⟩
     rw [hB, mem_insert, mem_insert, mem_singleton] at hm
     rcases hm with hm | hm | hm
-    · exact h1 hm
-    · exact h2 hm
-    · exact h3 hm
+    exacts [h1 hm, h2 hm, h3 hm]
 
 /-- The pattern of a count vector: every count capped at 4. -/
 def capT (c : Fin 7 → ℕ) : ℕ × ℕ × ℕ × ℕ × ℕ × ℕ × ℕ :=
@@ -1132,2625 +1135,878 @@ theorem sumR125 (F : ℕ × ℕ × ℕ × ℕ × ℕ × ℕ × ℕ → ℕ)
 
 /-- All the finite checks for the patterns whose first three counts are 0, 0 and 0, in
 one pass. A definition, so that these checks are done one after another. -/
-def slice000 : PLift (
-    nB 0 0 0 = 0 ∧
-    nT 0 0 0 4 = 35 ∧
-    nT 0 0 0 5 = 56 ∧
-    nT 0 0 0 6 = 80 ∧
-    nT 0 0 0 7 = 101 ∧
-    nT 0 0 0 8 = 120 ∧
-    nT 0 0 0 9 = 139 ∧
-    nT 0 0 0 10 = 158 ∧
-    nQ2 0 0 0 = 0 ∧
-    nQ1 0 0 0 = 38 ∧
-    nQ0 0 0 0 = 282 ∧
-    nR1 0 0 0 = 0 ∧
-    nR0 0 0 0 = 346) :=
-  ⟨by decide +kernel⟩
+private def ckp1 (ν0 : _) (ν1 : _) (ν2 : _) (ν4 : _) (ν5 : _) (ν6 : _) (ν8 : _) (ν9 : _) (ν10 : _) (ν11 : _) (ν13 : _) (ν14 : _) (ν15 : _) (ν16 : _) (ν18 : _) (ν19 : _) (ν20 : _) (ν21 : _) (ν23 : _) (ν24 : _) (ν25 : _) (ν26 : _) (ν28 : _) (ν29 : _) (ν30 : _) (ν31 : _) (ν33 : _) (ν34 : _) (ν35 : _) (ν36 : _) (ν38 : _) (ν40 : _) (ν41 : _) (ν42 : _) (ν45 : _) (ν46 : _) (ν47 : _) (ν48 : _) (ν50 : _) (ν51 : _) (ν52 : _) (ν53 : _) (ν55 : _) (ν56 : _) (ν57 : _) (ν60 : _) (ν61 : _) (ν62 : _) (ν63 : _) (h :  nB ν0 ν1 ν2 = 0 ∧ nT ν4 ν5 ν6 4 = ν8 ∧ nT ν9 ν10 ν11 5 = ν13 ∧ nT ν14 ν15 ν16 6 = ν18 ∧ nT ν19 ν20 ν21 7 = ν23 ∧ nT ν24 ν25 ν26 8 = ν28 ∧ nT ν29 ν30 ν31 9 = ν33 ∧ nT ν34 ν35 ν36 10 = ν38 ∧ nQ2 ν40 ν41 ν42 = 0 ∧ nQ1 ν45 ν46 ν47 = ν48 ∧ nQ0 ν50 ν51 ν52 = ν53 ∧ nR1 ν55 ν56 ν57 = 0 ∧ nR0 ν60 ν61 ν62 = ν63 := by decide +kernel) :
+    PLift ( nB ν0 ν1 ν2 = 0 ∧ nT ν4 ν5 ν6 4 = ν8 ∧ nT ν9 ν10 ν11 5 = ν13 ∧ nT ν14 ν15 ν16 6 = ν18 ∧ nT ν19 ν20 ν21 7 = ν23 ∧ nT ν24 ν25 ν26 8 = ν28 ∧ nT ν29 ν30 ν31 9 = ν33 ∧ nT ν34 ν35 ν36 10 = ν38 ∧ nQ2 ν40 ν41 ν42 = 0 ∧ nQ1 ν45 ν46 ν47 = ν48 ∧ nQ0 ν50 ν51 ν52 = ν53 ∧ nR1 ν55 ν56 ν57 = 0 ∧ nR0 ν60 ν61 ν62 = ν63) := ⟨h⟩
+
+def slice000 := ckp1 0 0 0 0 0 0 35 0 0 0 56 0 0 0 80 0 0 0 101 0 0 0 120 0 0 0 139 0 0 0 158 0 0 0 0 0 0 38 0 0 0 282 0 0 0 0 0 0 346
 
 theorem bad_count000 : nB 0 0 0 = 0 :=
   (sel1 slice000)
 
 /-- All the finite checks for the patterns whose first three counts are 0, 0 and 1, in
 one pass. A definition, so that these checks are done one after another. -/
-def slice001 : PLift (
-    nB 0 0 1 = 0 ∧
-    nT 0 0 1 4 = 20 ∧
-    nT 0 0 1 5 = 35 ∧
-    nT 0 0 1 6 = 49 ∧
-    nT 0 0 1 7 = 57 ∧
-    nT 0 0 1 8 = 63 ∧
-    nT 0 0 1 9 = 69 ∧
-    nT 0 0 1 10 = 75 ∧
-    nQ2 0 0 1 = 0 ∧
-    nQ1 0 0 1 = 12 ∧
-    nQ0 0 0 1 = 146 ∧
-    nR1 0 0 1 = 0 ∧
-    nR0 0 0 1 = 116) :=
-  ⟨by decide +kernel⟩
+def slice001 := ckp1 0 0 1 0 0 1 20 0 0 1 35 0 0 1 49 0 0 1 57 0 0 1 63 0 0 1 69 0 0 1 75 0 0 1 0 0 1 12 0 0 1 146 0 0 1 0 0 1 116
 
 theorem bad_count001 : nB 0 0 1 = 0 :=
   (sel1 slice001)
 
 /-- All the finite checks for the patterns whose first three counts are 0, 0 and 2, in
 one pass. A definition, so that these checks are done one after another. -/
-def slice002 : PLift (
-    nB 0 0 2 = 0 ∧
-    nT 0 0 2 4 = 10 ∧
-    nT 0 0 2 5 = 20 ∧
-    nT 0 0 2 6 = 33 ∧
-    nT 0 0 2 7 = 39 ∧
-    nT 0 0 2 8 = 43 ∧
-    nT 0 0 2 9 = 47 ∧
-    nT 0 0 2 10 = 51 ∧
-    nQ2 0 0 2 = 0 ∧
-    nQ1 0 0 2 = 8 ∧
-    nQ0 0 0 2 = 104 ∧
-    nR1 0 0 2 = 0 ∧
-    nR0 0 0 2 = 82) :=
-  ⟨by decide +kernel⟩
+def slice002 := ckp1 0 0 2 0 0 2 10 0 0 2 20 0 0 2 33 0 0 2 39 0 0 2 43 0 0 2 47 0 0 2 51 0 0 2 0 0 2 8 0 0 2 104 0 0 2 0 0 2 82
 
 theorem bad_count002 : nB 0 0 2 = 0 :=
   (sel1 slice002)
 
 /-- All the finite checks for the patterns whose first three counts are 0, 0 and 3, in
 one pass. A definition, so that these checks are done one after another. -/
-def slice003 : PLift (
-    nB 0 0 3 = 0 ∧
-    nT 0 0 3 4 = 4 ∧
-    nT 0 0 3 5 = 10 ∧
-    nT 0 0 3 6 = 18 ∧
-    nT 0 0 3 7 = 23 ∧
-    nT 0 0 3 8 = 22 ∧
-    nT 0 0 3 9 = 22 ∧
-    nT 0 0 3 10 = 22 ∧
-    nQ2 0 0 3 = 0 ∧
-    nQ1 0 0 3 = 0 ∧
-    nQ0 0 0 3 = 44 ∧
-    nR1 0 0 3 = 0 ∧
-    nR0 0 0 3 = 0) :=
-  ⟨by decide +kernel⟩
+def slice003 := ckp1 0 0 3 0 0 3 4 0 0 3 10 0 0 3 18 0 0 3 23 0 0 3 22 0 0 3 22 0 0 3 22 0 0 3 0 0 3 0 0 0 3 44 0 0 3 0 0 3 0
 
 theorem bad_count003 : nB 0 0 3 = 0 :=
   (sel1 slice003)
 
 /-- All the finite checks for the patterns whose first three counts are 0, 0 and 4, in
 one pass. A definition, so that these checks are done one after another. -/
-def slice004 : PLift (
-    nB 0 0 4 = 0 ∧
-    nT 0 0 4 4 = 1 ∧
-    nT 0 0 4 5 = 5 ∧
-    nT 0 0 4 6 = 15 ∧
-    nT 0 0 4 7 = 33 ∧
-    nT 0 0 4 8 = 56 ∧
-    nT 0 0 4 9 = 78 ∧
-    nT 0 0 4 10 = 100 ∧
-    nQ2 0 0 4 = 0 ∧
-    nQ1 0 0 4 = 44 ∧
-    nQ0 0 0 4 = 180 ∧
-    nR1 0 0 4 = 0 ∧
-    nR0 0 0 4 = 420) :=
-  ⟨by decide +kernel⟩
+def slice004 := ckp1 0 0 4 0 0 4 1 0 0 4 5 0 0 4 15 0 0 4 33 0 0 4 56 0 0 4 78 0 0 4 100 0 0 4 0 0 4 44 0 0 4 180 0 0 4 0 0 4 420
 
 theorem bad_count004 : nB 0 0 4 = 0 :=
   (sel1 slice004)
 
 /-- All the finite checks for the patterns whose first three counts are 0, 1 and 0, in
 one pass. A definition, so that these checks are done one after another. -/
-def slice010 : PLift (
-    nB 0 1 0 = 0 ∧
-    nT 0 1 0 4 = 20 ∧
-    nT 0 1 0 5 = 35 ∧
-    nT 0 1 0 6 = 50 ∧
-    nT 0 1 0 7 = 57 ∧
-    nT 0 1 0 8 = 64 ∧
-    nT 0 1 0 9 = 71 ∧
-    nT 0 1 0 10 = 78 ∧
-    nQ2 0 1 0 = 0 ∧
-    nQ1 0 1 0 = 14 ∧
-    nQ0 0 1 0 = 152 ∧
-    nR1 0 1 0 = 0 ∧
-    nR0 0 1 0 = 136) :=
-  ⟨by decide +kernel⟩
+def slice010 := ckp1 0 1 0 0 1 0 20 0 1 0 35 0 1 0 50 0 1 0 57 0 1 0 64 0 1 0 71 0 1 0 78 0 1 0 0 1 0 14 0 1 0 152 0 1 0 0 1 0 136
 
 theorem bad_count010 : nB 0 1 0 = 0 :=
   (sel1 slice010)
 
 /-- All the finite checks for the patterns whose first three counts are 0, 1 and 1, in
 one pass. A definition, so that these checks are done one after another. -/
-def slice011 : PLift (
-    nB 0 1 1 = 0 ∧
-    nT 0 1 1 4 = 10 ∧
-    nT 0 1 1 5 = 20 ∧
-    nT 0 1 1 6 = 31 ∧
-    nT 0 1 1 7 = 31 ∧
-    nT 0 1 1 8 = 32 ∧
-    nT 0 1 1 9 = 33 ∧
-    nT 0 1 1 10 = 34 ∧
-    nQ2 0 1 1 = 0 ∧
-    nQ1 0 1 1 = 2 ∧
-    nQ0 0 1 1 = 68 ∧
-    nR1 0 1 1 = 0 ∧
-    nR0 0 1 1 = 20) :=
-  ⟨by decide +kernel⟩
+def slice011 := ckp1 0 1 1 0 1 1 10 0 1 1 20 0 1 1 31 0 1 1 31 0 1 1 32 0 1 1 33 0 1 1 34 0 1 1 0 1 1 2 0 1 1 68 0 1 1 0 1 1 20
 
 theorem bad_count011 : nB 0 1 1 = 0 :=
   (sel1 slice011)
 
 /-- All the finite checks for the patterns whose first three counts are 0, 1 and 2, in
 one pass. A definition, so that these checks are done one after another. -/
-def slice012 : PLift (
-    nB 0 1 2 = 0 ∧
-    nT 0 1 2 4 = 4 ∧
-    nT 0 1 2 5 = 10 ∧
-    nT 0 1 2 6 = 15 ∧
-    nT 0 1 2 7 = 16 ∧
-    nT 0 1 2 8 = 14 ∧
-    nT 0 1 2 9 = 14 ∧
-    nT 0 1 2 10 = 14 ∧
-    nQ2 0 1 2 = 0 ∧
-    nQ1 0 1 2 = 0 ∧
-    nQ0 0 1 2 = 28 ∧
-    nR1 0 1 2 = 0 ∧
-    nR0 0 1 2 = 0) :=
-  ⟨by decide +kernel⟩
+def slice012 := ckp1 0 1 2 0 1 2 4 0 1 2 10 0 1 2 15 0 1 2 16 0 1 2 14 0 1 2 14 0 1 2 14 0 1 2 0 1 2 0 0 1 2 28 0 1 2 0 1 2 0
 
 theorem bad_count012 : nB 0 1 2 = 0 :=
   (sel1 slice012)
 
 /-- All the finite checks for the patterns whose first three counts are 0, 1 and 3, in
 one pass. A definition, so that these checks are done one after another. -/
-def slice013 : PLift (
-    nB 0 1 3 = 0 ∧
-    nT 0 1 3 4 = 1 ∧
-    nT 0 1 3 5 = 4 ∧
-    nT 0 1 3 6 = 10 ∧
-    nT 0 1 3 7 = 12 ∧
-    nT 0 1 3 8 = 10 ∧
-    nT 0 1 3 9 = 8 ∧
-    nT 0 1 3 10 = 8 ∧
-    nQ2 0 1 3 = 0 ∧
-    nQ1 0 1 3 = 0 ∧
-    nQ0 0 1 3 = 16 ∧
-    nR1 0 1 3 = 0 ∧
-    nR0 0 1 3 = 0) :=
-  ⟨by decide +kernel⟩
+def slice013 := ckp1 0 1 3 0 1 3 1 0 1 3 4 0 1 3 10 0 1 3 12 0 1 3 10 0 1 3 8 0 1 3 8 0 1 3 0 1 3 0 0 1 3 16 0 1 3 0 1 3 0
 
 theorem bad_count013 : nB 0 1 3 = 0 :=
   (sel1 slice013)
 
 /-- All the finite checks for the patterns whose first three counts are 0, 1 and 4, in
 one pass. A definition, so that these checks are done one after another. -/
-def slice014 : PLift (
-    nB 0 1 4 = 0 ∧
-    nT 0 1 4 4 = 0 ∧
-    nT 0 1 4 5 = 1 ∧
-    nT 0 1 4 6 = 5 ∧
-    nT 0 1 4 7 = 15 ∧
-    nT 0 1 4 8 = 27 ∧
-    nT 0 1 4 9 = 37 ∧
-    nT 0 1 4 10 = 45 ∧
-    nQ2 0 1 4 = 0 ∧
-    nQ1 0 1 4 = 16 ∧
-    nQ0 0 1 4 = 88 ∧
-    nR1 0 1 4 = 0 ∧
-    nR0 0 1 4 = 158) :=
-  ⟨by decide +kernel⟩
+def slice014 := ckp1 0 1 4 0 1 4 0 0 1 4 1 0 1 4 5 0 1 4 15 0 1 4 27 0 1 4 37 0 1 4 45 0 1 4 0 1 4 16 0 1 4 88 0 1 4 0 1 4 158
 
 theorem bad_count014 : nB 0 1 4 = 0 :=
   (sel1 slice014)
 
 /-- All the finite checks for the patterns whose first three counts are 0, 2 and 0, in
 one pass. A definition, so that these checks are done one after another. -/
-def slice020 : PLift (
-    nB 0 2 0 = 0 ∧
-    nT 0 2 0 4 = 10 ∧
-    nT 0 2 0 5 = 20 ∧
-    nT 0 2 0 6 = 32 ∧
-    nT 0 2 0 7 = 39 ∧
-    nT 0 2 0 8 = 41 ∧
-    nT 0 2 0 9 = 44 ∧
-    nT 0 2 0 10 = 47 ∧
-    nQ2 0 2 0 = 0 ∧
-    nQ1 0 2 0 = 6 ∧
-    nQ0 0 2 0 = 96 ∧
-    nR1 0 2 0 = 0 ∧
-    nR0 0 2 0 = 62) :=
-  ⟨by decide +kernel⟩
+def slice020 := ckp1 0 2 0 0 2 0 10 0 2 0 20 0 2 0 32 0 2 0 39 0 2 0 41 0 2 0 44 0 2 0 47 0 2 0 0 2 0 6 0 2 0 96 0 2 0 0 2 0 62
 
 theorem bad_count020 : nB 0 2 0 = 0 :=
   (sel1 slice020)
 
 /-- All the finite checks for the patterns whose first three counts are 0, 2 and 1, in
 one pass. A definition, so that these checks are done one after another. -/
-def slice021 : PLift (
-    nB 0 2 1 = 0 ∧
-    nT 0 2 1 4 = 4 ∧
-    nT 0 2 1 5 = 10 ∧
-    nT 0 2 1 6 = 17 ∧
-    nT 0 2 1 7 = 17 ∧
-    nT 0 2 1 8 = 16 ∧
-    nT 0 2 1 9 = 17 ∧
-    nT 0 2 1 10 = 18 ∧
-    nQ2 0 2 1 = 0 ∧
-    nQ1 0 2 1 = 2 ∧
-    nQ0 0 2 1 = 38 ∧
-    nR1 0 2 1 = 0 ∧
-    nR0 0 2 1 = 22) :=
-  ⟨by decide +kernel⟩
+def slice021 := ckp1 0 2 1 0 2 1 4 0 2 1 10 0 2 1 17 0 2 1 17 0 2 1 16 0 2 1 17 0 2 1 18 0 2 1 0 2 1 2 0 2 1 38 0 2 1 0 2 1 22
 
 theorem bad_count021 : nB 0 2 1 = 0 :=
   (sel1 slice021)
 
 /-- All the finite checks for the patterns whose first three counts are 0, 2 and 2, in
 one pass. A definition, so that these checks are done one after another. -/
-def slice022 : PLift (
-    nB 0 2 2 = 0 ∧
-    nT 0 2 2 4 = 1 ∧
-    nT 0 2 2 5 = 4 ∧
-    nT 0 2 2 6 = 8 ∧
-    nT 0 2 2 7 = 7 ∧
-    nT 0 2 2 8 = 6 ∧
-    nT 0 2 2 9 = 6 ∧
-    nT 0 2 2 10 = 6 ∧
-    nQ2 0 2 2 = 0 ∧
-    nQ1 0 2 2 = 0 ∧
-    nQ0 0 2 2 = 12 ∧
-    nR1 0 2 2 = 0 ∧
-    nR0 0 2 2 = 0) :=
-  ⟨by decide +kernel⟩
+def slice022 := ckp1 0 2 2 0 2 2 1 0 2 2 4 0 2 2 8 0 2 2 7 0 2 2 6 0 2 2 6 0 2 2 6 0 2 2 0 2 2 0 0 2 2 12 0 2 2 0 2 2 0
 
 theorem bad_count022 : nB 0 2 2 = 0 :=
   (sel1 slice022)
 
 /-- All the finite checks for the patterns whose first three counts are 0, 2 and 3, in
 one pass. A definition, so that these checks are done one after another. -/
-def slice023 : PLift (
-    nB 0 2 3 = 0 ∧
-    nT 0 2 3 4 = 0 ∧
-    nT 0 2 3 5 = 1 ∧
-    nT 0 2 3 6 = 3 ∧
-    nT 0 2 3 7 = 5 ∧
-    nT 0 2 3 8 = 4 ∧
-    nT 0 2 3 9 = 3 ∧
-    nT 0 2 3 10 = 3 ∧
-    nQ2 0 2 3 = 0 ∧
-    nQ1 0 2 3 = 0 ∧
-    nQ0 0 2 3 = 6 ∧
-    nR1 0 2 3 = 0 ∧
-    nR0 0 2 3 = 0) :=
-  ⟨by decide +kernel⟩
+def slice023 := ckp1 0 2 3 0 2 3 0 0 2 3 1 0 2 3 3 0 2 3 5 0 2 3 4 0 2 3 3 0 2 3 3 0 2 3 0 2 3 0 0 2 3 6 0 2 3 0 2 3 0
 
 theorem bad_count023 : nB 0 2 3 = 0 :=
   (sel1 slice023)
 
 /-- All the finite checks for the patterns whose first three counts are 0, 2 and 4, in
 one pass. A definition, so that these checks are done one after another. -/
-def slice024 : PLift (
-    nB 0 2 4 = 0 ∧
-    nT 0 2 4 4 = 0 ∧
-    nT 0 2 4 5 = 0 ∧
-    nT 0 2 4 6 = 1 ∧
-    nT 0 2 4 7 = 4 ∧
-    nT 0 2 4 8 = 9 ∧
-    nT 0 2 4 9 = 13 ∧
-    nT 0 2 4 10 = 16 ∧
-    nQ2 0 2 4 = 0 ∧
-    nQ1 0 2 4 = 6 ∧
-    nQ0 0 2 4 = 34 ∧
-    nR1 0 2 4 = 0 ∧
-    nR0 0 2 4 = 62) :=
-  ⟨by decide +kernel⟩
+def slice024 := ckp1 0 2 4 0 2 4 0 0 2 4 0 0 2 4 1 0 2 4 4 0 2 4 9 0 2 4 13 0 2 4 16 0 2 4 0 2 4 6 0 2 4 34 0 2 4 0 2 4 62
 
 theorem bad_count024 : nB 0 2 4 = 0 :=
   (sel1 slice024)
 
 /-- All the finite checks for the patterns whose first three counts are 0, 3 and 0, in
 one pass. A definition, so that these checks are done one after another. -/
-def slice030 : PLift (
-    nB 0 3 0 = 0 ∧
-    nT 0 3 0 4 = 4 ∧
-    nT 0 3 0 5 = 10 ∧
-    nT 0 3 0 6 = 18 ∧
-    nT 0 3 0 7 = 23 ∧
-    nT 0 3 0 8 = 23 ∧
-    nT 0 3 0 9 = 22 ∧
-    nT 0 3 0 10 = 22 ∧
-    nQ2 0 3 0 = 0 ∧
-    nQ1 0 3 0 = 0 ∧
-    nQ0 0 3 0 = 44 ∧
-    nR1 0 3 0 = 0 ∧
-    nR0 0 3 0 = 0) :=
-  ⟨by decide +kernel⟩
+def slice030 := ckp1 0 3 0 0 3 0 4 0 3 0 10 0 3 0 18 0 3 0 23 0 3 0 23 0 3 0 22 0 3 0 22 0 3 0 0 3 0 0 0 3 0 44 0 3 0 0 3 0 0
 
 theorem bad_count030 : nB 0 3 0 = 0 :=
   (sel1 slice030)
 
 /-- All the finite checks for the patterns whose first three counts are 0, 3 and 1, in
 one pass. A definition, so that these checks are done one after another. -/
-def slice031 : PLift (
-    nB 0 3 1 = 0 ∧
-    nT 0 3 1 4 = 1 ∧
-    nT 0 3 1 5 = 4 ∧
-    nT 0 3 1 6 = 9 ∧
-    nT 0 3 1 7 = 12 ∧
-    nT 0 3 1 8 = 10 ∧
-    nT 0 3 1 9 = 8 ∧
-    nT 0 3 1 10 = 8 ∧
-    nQ2 0 3 1 = 0 ∧
-    nQ1 0 3 1 = 0 ∧
-    nQ0 0 3 1 = 16 ∧
-    nR1 0 3 1 = 0 ∧
-    nR0 0 3 1 = 0) :=
-  ⟨by decide +kernel⟩
+def slice031 := ckp1 0 3 1 0 3 1 1 0 3 1 4 0 3 1 9 0 3 1 12 0 3 1 10 0 3 1 8 0 3 1 8 0 3 1 0 3 1 0 0 3 1 16 0 3 1 0 3 1 0
 
 theorem bad_count031 : nB 0 3 1 = 0 :=
   (sel1 slice031)
 
 /-- All the finite checks for the patterns whose first three counts are 0, 3 and 2, in
 one pass. A definition, so that these checks are done one after another. -/
-def slice032 : PLift (
-    nB 0 3 2 = 0 ∧
-    nT 0 3 2 4 = 0 ∧
-    nT 0 3 2 5 = 1 ∧
-    nT 0 3 2 6 = 4 ∧
-    nT 0 3 2 7 = 5 ∧
-    nT 0 3 2 8 = 3 ∧
-    nT 0 3 2 9 = 3 ∧
-    nT 0 3 2 10 = 3 ∧
-    nQ2 0 3 2 = 0 ∧
-    nQ1 0 3 2 = 0 ∧
-    nQ0 0 3 2 = 6 ∧
-    nR1 0 3 2 = 0 ∧
-    nR0 0 3 2 = 0) :=
-  ⟨by decide +kernel⟩
+def slice032 := ckp1 0 3 2 0 3 2 0 0 3 2 1 0 3 2 4 0 3 2 5 0 3 2 3 0 3 2 3 0 3 2 3 0 3 2 0 3 2 0 0 3 2 6 0 3 2 0 3 2 0
 
 theorem bad_count032 : nB 0 3 2 = 0 :=
   (sel1 slice032)
 
 /-- All the finite checks for the patterns whose first three counts are 0, 3 and 3, in
 one pass. A definition, so that these checks are done one after another. -/
-def slice033 : PLift (
-    nB 0 3 3 = 0 ∧
-    nT 0 3 3 4 = 0 ∧
-    nT 0 3 3 5 = 0 ∧
-    nT 0 3 3 6 = 1 ∧
-    nT 0 3 3 7 = 2 ∧
-    nT 0 3 3 8 = 1 ∧
-    nT 0 3 3 9 = 0 ∧
-    nT 0 3 3 10 = 0 ∧
-    nQ2 0 3 3 = 0 ∧
-    nQ1 0 3 3 = 0 ∧
-    nQ0 0 3 3 = 0 ∧
-    nR1 0 3 3 = 0 ∧
-    nR0 0 3 3 = 0) :=
-  ⟨by decide +kernel⟩
+def slice033 := ckp1 0 3 3 0 3 3 0 0 3 3 0 0 3 3 1 0 3 3 2 0 3 3 1 0 3 3 0 0 3 3 0 0 3 3 0 3 3 0 0 3 3 0 0 3 3 0 3 3 0
 
 theorem bad_count033 : nB 0 3 3 = 0 :=
   (sel1 slice033)
 
 /-- All the finite checks for the patterns whose first three counts are 0, 3 and 4, in
 one pass. A definition, so that these checks are done one after another. -/
-def slice034 : PLift (
-    nB 0 3 4 = 0 ∧
-    nT 0 3 4 4 = 0 ∧
-    nT 0 3 4 5 = 0 ∧
-    nT 0 3 4 6 = 0 ∧
-    nT 0 3 4 7 = 1 ∧
-    nT 0 3 4 8 = 3 ∧
-    nT 0 3 4 9 = 4 ∧
-    nT 0 3 4 10 = 4 ∧
-    nQ2 0 3 4 = 0 ∧
-    nQ1 0 3 4 = 0 ∧
-    nQ0 0 3 4 = 8 ∧
-    nR1 0 3 4 = 0 ∧
-    nR0 0 3 4 = 0) :=
-  ⟨by decide +kernel⟩
+def slice034 := ckp1 0 3 4 0 3 4 0 0 3 4 0 0 3 4 0 0 3 4 1 0 3 4 3 0 3 4 4 0 3 4 4 0 3 4 0 3 4 0 0 3 4 8 0 3 4 0 3 4 0
 
 theorem bad_count034 : nB 0 3 4 = 0 :=
   (sel1 slice034)
 
 /-- All the finite checks for the patterns whose first three counts are 0, 4 and 0, in
 one pass. A definition, so that these checks are done one after another. -/
-def slice040 : PLift (
-    nB 0 4 0 = 0 ∧
-    nT 0 4 0 4 = 1 ∧
-    nT 0 4 0 5 = 5 ∧
-    nT 0 4 0 6 = 15 ∧
-    nT 0 4 0 7 = 33 ∧
-    nT 0 4 0 8 = 56 ∧
-    nT 0 4 0 9 = 79 ∧
-    nT 0 4 0 10 = 101 ∧
-    nQ2 0 4 0 = 0 ∧
-    nQ1 0 4 0 = 44 ∧
-    nQ0 0 4 0 = 182 ∧
-    nR1 0 4 0 = 0 ∧
-    nR0 0 4 0 = 420) :=
-  ⟨by decide +kernel⟩
+def slice040 := ckp1 0 4 0 0 4 0 1 0 4 0 5 0 4 0 15 0 4 0 33 0 4 0 56 0 4 0 79 0 4 0 101 0 4 0 0 4 0 44 0 4 0 182 0 4 0 0 4 0 420
 
 theorem bad_count040 : nB 0 4 0 = 0 :=
   (sel1 slice040)
 
 /-- All the finite checks for the patterns whose first three counts are 0, 4 and 1, in
 one pass. A definition, so that these checks are done one after another. -/
-def slice041 : PLift (
-    nB 0 4 1 = 0 ∧
-    nT 0 4 1 4 = 0 ∧
-    nT 0 4 1 5 = 1 ∧
-    nT 0 4 1 6 = 5 ∧
-    nT 0 4 1 7 = 14 ∧
-    nT 0 4 1 8 = 26 ∧
-    nT 0 4 1 9 = 36 ∧
-    nT 0 4 1 10 = 44 ∧
-    nQ2 0 4 1 = 0 ∧
-    nQ1 0 4 1 = 16 ∧
-    nQ0 0 4 1 = 84 ∧
-    nR1 0 4 1 = 0 ∧
-    nR0 0 4 1 = 156) :=
-  ⟨by decide +kernel⟩
+def slice041 := ckp1 0 4 1 0 4 1 0 0 4 1 1 0 4 1 5 0 4 1 14 0 4 1 26 0 4 1 36 0 4 1 44 0 4 1 0 4 1 16 0 4 1 84 0 4 1 0 4 1 156
 
 theorem bad_count041 : nB 0 4 1 = 0 :=
   (sel1 slice041)
 
 /-- All the finite checks for the patterns whose first three counts are 0, 4 and 2, in
 one pass. A definition, so that these checks are done one after another. -/
-def slice042 : PLift (
-    nB 0 4 2 = 0 ∧
-    nT 0 4 2 4 = 0 ∧
-    nT 0 4 2 5 = 0 ∧
-    nT 0 4 2 6 = 1 ∧
-    nT 0 4 2 7 = 5 ∧
-    nT 0 4 2 8 = 10 ∧
-    nT 0 4 2 9 = 13 ∧
-    nT 0 4 2 10 = 16 ∧
-    nQ2 0 4 2 = 0 ∧
-    nQ1 0 4 2 = 6 ∧
-    nQ0 0 4 2 = 36 ∧
-    nR1 0 4 2 = 0 ∧
-    nR0 0 4 2 = 64) :=
-  ⟨by decide +kernel⟩
+def slice042 := ckp1 0 4 2 0 4 2 0 0 4 2 0 0 4 2 1 0 4 2 5 0 4 2 10 0 4 2 13 0 4 2 16 0 4 2 0 4 2 6 0 4 2 36 0 4 2 0 4 2 64
 
 theorem bad_count042 : nB 0 4 2 = 0 :=
   (sel1 slice042)
 
 /-- All the finite checks for the patterns whose first three counts are 0, 4 and 3, in
 one pass. A definition, so that these checks are done one after another. -/
-def slice043 : PLift (
-    nB 0 4 3 = 0 ∧
-    nT 0 4 3 4 = 0 ∧
-    nT 0 4 3 5 = 0 ∧
-    nT 0 4 3 6 = 0 ∧
-    nT 0 4 3 7 = 1 ∧
-    nT 0 4 3 8 = 3 ∧
-    nT 0 4 3 9 = 4 ∧
-    nT 0 4 3 10 = 4 ∧
-    nQ2 0 4 3 = 0 ∧
-    nQ1 0 4 3 = 0 ∧
-    nQ0 0 4 3 = 8 ∧
-    nR1 0 4 3 = 0 ∧
-    nR0 0 4 3 = 0) :=
-  ⟨by decide +kernel⟩
+def slice043 := ckp1 0 4 3 0 4 3 0 0 4 3 0 0 4 3 0 0 4 3 1 0 4 3 3 0 4 3 4 0 4 3 4 0 4 3 0 4 3 0 0 4 3 8 0 4 3 0 4 3 0
 
 theorem bad_count043 : nB 0 4 3 = 0 :=
   (sel1 slice043)
 
 /-- All the finite checks for the patterns whose first three counts are 0, 4 and 4, in
 one pass. A definition, so that these checks are done one after another. -/
-def slice044 : PLift (
-    nB 0 4 4 = 0 ∧
-    nT 0 4 4 4 = 0 ∧
-    nT 0 4 4 5 = 0 ∧
-    nT 0 4 4 6 = 0 ∧
-    nT 0 4 4 7 = 0 ∧
-    nT 0 4 4 8 = 1 ∧
-    nT 0 4 4 9 = 4 ∧
-    nT 0 4 4 10 = 8 ∧
-    nQ2 0 4 4 = 0 ∧
-    nQ1 0 4 4 = 8 ∧
-    nQ0 0 4 4 = 8 ∧
-    nR1 0 4 4 = 0 ∧
-    nR0 0 4 4 = 72) :=
-  ⟨by decide +kernel⟩
+def slice044 := ckp1 0 4 4 0 4 4 0 0 4 4 0 0 4 4 0 0 4 4 0 0 4 4 1 0 4 4 4 0 4 4 8 0 4 4 0 4 4 8 0 4 4 8 0 4 4 0 4 4 72
 
 theorem bad_count044 : nB 0 4 4 = 0 :=
   (sel1 slice044)
 
 /-- All the finite checks for the patterns whose first three counts are 1, 0 and 0, in
 one pass. A definition, so that these checks are done one after another. -/
-def slice100 : PLift (
-    nB 1 0 0 = 0 ∧
-    nT 1 0 0 4 = 20 ∧
-    nT 1 0 0 5 = 35 ∧
-    nT 1 0 0 6 = 47 ∧
-    nT 1 0 0 7 = 55 ∧
-    nT 1 0 0 8 = 64 ∧
-    nT 1 0 0 9 = 73 ∧
-    nT 1 0 0 10 = 82 ∧
-    nQ2 1 0 0 = 0 ∧
-    nQ1 1 0 0 = 18 ∧
-    nQ0 1 0 0 = 152 ∧
-    nR1 1 0 0 = 0 ∧
-    nR0 1 0 0 = 168) :=
-  ⟨by decide +kernel⟩
+def slice100 := ckp1 1 0 0 1 0 0 20 1 0 0 35 1 0 0 47 1 0 0 55 1 0 0 64 1 0 0 73 1 0 0 82 1 0 0 1 0 0 18 1 0 0 152 1 0 0 1 0 0 168
 
 theorem bad_count100 : nB 1 0 0 = 0 :=
   (sel1 slice100)
 
 /-- All the finite checks for the patterns whose first three counts are 1, 0 and 1, in
 one pass. A definition, so that these checks are done one after another. -/
-def slice101 : PLift (
-    nB 1 0 1 = 0 ∧
-    nT 1 0 1 4 = 10 ∧
-    nT 1 0 1 5 = 20 ∧
-    nT 1 0 1 6 = 24 ∧
-    nT 1 0 1 7 = 27 ∧
-    nT 1 0 1 8 = 31 ∧
-    nT 1 0 1 9 = 35 ∧
-    nT 1 0 1 10 = 39 ∧
-    nQ2 1 0 1 = 0 ∧
-    nQ1 1 0 1 = 8 ∧
-    nQ0 1 0 1 = 80 ∧
-    nR1 1 0 1 = 0 ∧
-    nR0 1 0 1 = 82) :=
-  ⟨by decide +kernel⟩
+def slice101 := ckp1 1 0 1 1 0 1 10 1 0 1 20 1 0 1 24 1 0 1 27 1 0 1 31 1 0 1 35 1 0 1 39 1 0 1 1 0 1 8 1 0 1 80 1 0 1 1 0 1 82
 
 theorem bad_count101 : nB 1 0 1 = 0 :=
   (sel1 slice101)
 
 /-- All the finite checks for the patterns whose first three counts are 1, 0 and 2, in
 one pass. A definition, so that these checks are done one after another. -/
-def slice102 : PLift (
-    nB 1 0 2 = 0 ∧
-    nT 1 0 2 4 = 4 ∧
-    nT 1 0 2 5 = 10 ∧
-    nT 1 0 2 6 = 16 ∧
-    nT 1 0 2 7 = 12 ∧
-    nT 1 0 2 8 = 11 ∧
-    nT 1 0 2 9 = 11 ∧
-    nT 1 0 2 10 = 11 ∧
-    nQ2 1 0 2 = 0 ∧
-    nQ1 1 0 2 = 0 ∧
-    nQ0 1 0 2 = 22 ∧
-    nR1 1 0 2 = 0 ∧
-    nR0 1 0 2 = 0) :=
-  ⟨by decide +kernel⟩
+def slice102 := ckp1 1 0 2 1 0 2 4 1 0 2 10 1 0 2 16 1 0 2 12 1 0 2 11 1 0 2 11 1 0 2 11 1 0 2 1 0 2 0 1 0 2 22 1 0 2 1 0 2 0
 
 theorem bad_count102 : nB 1 0 2 = 0 :=
   (sel1 slice102)
 
 /-- All the finite checks for the patterns whose first three counts are 1, 0 and 3, in
 one pass. A definition, so that these checks are done one after another. -/
-def slice103 : PLift (
-    nB 1 0 3 = 0 ∧
-    nT 1 0 3 4 = 1 ∧
-    nT 1 0 3 5 = 4 ∧
-    nT 1 0 3 6 = 9 ∧
-    nT 1 0 3 7 = 11 ∧
-    nT 1 0 3 8 = 8 ∧
-    nT 1 0 3 9 = 7 ∧
-    nT 1 0 3 10 = 7 ∧
-    nQ2 1 0 3 = 0 ∧
-    nQ1 1 0 3 = 0 ∧
-    nQ0 1 0 3 = 14 ∧
-    nR1 1 0 3 = 0 ∧
-    nR0 1 0 3 = 0) :=
-  ⟨by decide +kernel⟩
+def slice103 := ckp1 1 0 3 1 0 3 1 1 0 3 4 1 0 3 9 1 0 3 11 1 0 3 8 1 0 3 7 1 0 3 7 1 0 3 1 0 3 0 1 0 3 14 1 0 3 1 0 3 0
 
 theorem bad_count103 : nB 1 0 3 = 0 :=
   (sel1 slice103)
 
 /-- All the finite checks for the patterns whose first three counts are 1, 0 and 4, in
 one pass. A definition, so that these checks are done one after another. -/
-def slice104 : PLift (
-    nB 1 0 4 = 0 ∧
-    nT 1 0 4 4 = 0 ∧
-    nT 1 0 4 5 = 1 ∧
-    nT 1 0 4 6 = 5 ∧
-    nT 1 0 4 7 = 14 ∧
-    nT 1 0 4 8 = 25 ∧
-    nT 1 0 4 9 = 33 ∧
-    nT 1 0 4 10 = 40 ∧
-    nQ2 1 0 4 = 0 ∧
-    nQ1 1 0 4 = 14 ∧
-    nQ0 1 0 4 = 72 ∧
-    nR1 1 0 4 = 0 ∧
-    nR0 1 0 4 = 132) :=
-  ⟨by decide +kernel⟩
+def slice104 := ckp1 1 0 4 1 0 4 0 1 0 4 1 1 0 4 5 1 0 4 14 1 0 4 25 1 0 4 33 1 0 4 40 1 0 4 1 0 4 14 1 0 4 72 1 0 4 1 0 4 132
 
 theorem bad_count104 : nB 1 0 4 = 0 :=
   (sel1 slice104)
 
 /-- All the finite checks for the patterns whose first three counts are 1, 1 and 0, in
 one pass. A definition, so that these checks are done one after another. -/
-def slice110 : PLift (
-    nB 1 1 0 = 0 ∧
-    nT 1 1 0 4 = 10 ∧
-    nT 1 1 0 5 = 20 ∧
-    nT 1 1 0 6 = 24 ∧
-    nT 1 1 0 7 = 26 ∧
-    nT 1 1 0 8 = 28 ∧
-    nT 1 1 0 9 = 30 ∧
-    nT 1 1 0 10 = 32 ∧
-    nQ2 1 1 0 = 0 ∧
-    nQ1 1 1 0 = 4 ∧
-    nQ0 1 1 0 = 64 ∧
-    nR1 1 1 0 = 0 ∧
-    nR0 1 1 0 = 40) :=
-  ⟨by decide +kernel⟩
+def slice110 := ckp1 1 1 0 1 1 0 10 1 1 0 20 1 1 0 24 1 1 0 26 1 1 0 28 1 1 0 30 1 1 0 32 1 1 0 1 1 0 4 1 1 0 64 1 1 0 1 1 0 40
 
 theorem bad_count110 : nB 1 1 0 = 0 :=
   (sel1 slice110)
 
 /-- All the finite checks for the patterns whose first three counts are 1, 1 and 1, in
 one pass. A definition, so that these checks are done one after another. -/
-def slice111 : PLift (
-    nB 1 1 1 = 0 ∧
-    nT 1 1 1 4 = 4 ∧
-    nT 1 1 1 5 = 10 ∧
-    nT 1 1 1 6 = 9 ∧
-    nT 1 1 1 7 = 6 ∧
-    nT 1 1 1 8 = 6 ∧
-    nT 1 1 1 9 = 6 ∧
-    nT 1 1 1 10 = 6 ∧
-    nQ2 1 1 1 = 0 ∧
-    nQ1 1 1 1 = 0 ∧
-    nQ0 1 1 1 = 12 ∧
-    nR1 1 1 1 = 0 ∧
-    nR0 1 1 1 = 0) :=
-  ⟨by decide +kernel⟩
+def slice111 := ckp1 1 1 1 1 1 1 4 1 1 1 10 1 1 1 9 1 1 1 6 1 1 1 6 1 1 1 6 1 1 1 6 1 1 1 1 1 1 0 1 1 1 12 1 1 1 1 1 1 0
 
 theorem bad_count111 : nB 1 1 1 = 0 :=
   (sel1 slice111)
 
 /-- All the finite checks for the patterns whose first three counts are 1, 1 and 2, in
 one pass. A definition, so that these checks are done one after another. -/
-def slice112 : PLift (
-    nB 1 1 2 = 0 ∧
-    nT 1 1 2 4 = 1 ∧
-    nT 1 1 2 5 = 4 ∧
-    nT 1 1 2 6 = 4 ∧
-    nT 1 1 2 7 = 2 ∧
-    nT 1 1 2 8 = 2 ∧
-    nT 1 1 2 9 = 2 ∧
-    nT 1 1 2 10 = 2 ∧
-    nQ2 1 1 2 = 0 ∧
-    nQ1 1 1 2 = 0 ∧
-    nQ0 1 1 2 = 4 ∧
-    nR1 1 1 2 = 0 ∧
-    nR0 1 1 2 = 0) :=
-  ⟨by decide +kernel⟩
+def slice112 := ckp1 1 1 2 1 1 2 1 1 1 2 4 1 1 2 4 1 1 2 2 1 1 2 2 1 1 2 2 1 1 2 2 1 1 2 1 1 2 0 1 1 2 4 1 1 2 1 1 2 0
 
 theorem bad_count112 : nB 1 1 2 = 0 :=
   (sel1 slice112)
 
 /-- All the finite checks for the patterns whose first three counts are 1, 1 and 3, in
 one pass. A definition, so that these checks are done one after another. -/
-def slice113 : PLift (
-    nB 1 1 3 = 0 ∧
-    nT 1 1 3 4 = 0 ∧
-    nT 1 1 3 5 = 1 ∧
-    nT 1 1 3 6 = 4 ∧
-    nT 1 1 3 7 = 3 ∧
-    nT 1 1 3 8 = 2 ∧
-    nT 1 1 3 9 = 2 ∧
-    nT 1 1 3 10 = 2 ∧
-    nQ2 1 1 3 = 0 ∧
-    nQ1 1 1 3 = 0 ∧
-    nQ0 1 1 3 = 4 ∧
-    nR1 1 1 3 = 0 ∧
-    nR0 1 1 3 = 0) :=
-  ⟨by decide +kernel⟩
+def slice113 := ckp1 1 1 3 1 1 3 0 1 1 3 1 1 1 3 4 1 1 3 3 1 1 3 2 1 1 3 2 1 1 3 2 1 1 3 1 1 3 0 1 1 3 4 1 1 3 1 1 3 0
 
 theorem bad_count113 : nB 1 1 3 = 0 :=
   (sel1 slice113)
 
 /-- All the finite checks for the patterns whose first three counts are 1, 1 and 4, in
 one pass. A definition, so that these checks are done one after another. -/
-def slice114 : PLift (
-    nB 1 1 4 = 0 ∧
-    nT 1 1 4 4 = 0 ∧
-    nT 1 1 4 5 = 0 ∧
-    nT 1 1 4 6 = 1 ∧
-    nT 1 1 4 7 = 5 ∧
-    nT 1 1 4 8 = 8 ∧
-    nT 1 1 4 9 = 10 ∧
-    nT 1 1 4 10 = 12 ∧
-    nQ2 1 1 4 = 0 ∧
-    nQ1 1 1 4 = 4 ∧
-    nQ0 1 1 4 = 26 ∧
-    nR1 1 1 4 = 0 ∧
-    nR0 1 1 4 = 42) :=
-  ⟨by decide +kernel⟩
+def slice114 := ckp1 1 1 4 1 1 4 0 1 1 4 0 1 1 4 1 1 1 4 5 1 1 4 8 1 1 4 10 1 1 4 12 1 1 4 1 1 4 4 1 1 4 26 1 1 4 1 1 4 42
 
 theorem bad_count114 : nB 1 1 4 = 0 :=
   (sel1 slice114)
 
 /-- All the finite checks for the patterns whose first three counts are 1, 2 and 0, in
 one pass. A definition, so that these checks are done one after another. -/
-def slice120 : PLift (
-    nB 1 2 0 = 0 ∧
-    nT 1 2 0 4 = 4 ∧
-    nT 1 2 0 5 = 10 ∧
-    nT 1 2 0 6 = 16 ∧
-    nT 1 2 0 7 = 14 ∧
-    nT 1 2 0 8 = 14 ∧
-    nT 1 2 0 9 = 14 ∧
-    nT 1 2 0 10 = 14 ∧
-    nQ2 1 2 0 = 0 ∧
-    nQ1 1 2 0 = 0 ∧
-    nQ0 1 2 0 = 28 ∧
-    nR1 1 2 0 = 0 ∧
-    nR0 1 2 0 = 0) :=
-  ⟨by decide +kernel⟩
+def slice120 := ckp1 1 2 0 1 2 0 4 1 2 0 10 1 2 0 16 1 2 0 14 1 2 0 14 1 2 0 14 1 2 0 14 1 2 0 1 2 0 0 1 2 0 28 1 2 0 1 2 0 0
 
 theorem bad_count120 : nB 1 2 0 = 0 :=
   (sel1 slice120)
 
 /-- All the finite checks for the patterns whose first three counts are 1, 2 and 1, in
 one pass. A definition, so that these checks are done one after another. -/
-def slice121 : PLift (
-    nB 1 2 1 = 0 ∧
-    nT 1 2 1 4 = 1 ∧
-    nT 1 2 1 5 = 4 ∧
-    nT 1 2 1 6 = 4 ∧
-    nT 1 2 1 7 = 0 ∧
-    nT 1 2 1 8 = 0 ∧
-    nT 1 2 1 9 = 0 ∧
-    nT 1 2 1 10 = 0 ∧
-    nQ2 1 2 1 = 0 ∧
-    nQ1 1 2 1 = 0 ∧
-    nQ0 1 2 1 = 0 ∧
-    nR1 1 2 1 = 0 ∧
-    nR0 1 2 1 = 0) :=
-  ⟨by decide +kernel⟩
+def slice121 := ckp1 1 2 1 1 2 1 1 1 2 1 4 1 2 1 4 1 2 1 0 1 2 1 0 1 2 1 0 1 2 1 0 1 2 1 1 2 1 0 1 2 1 0 1 2 1 1 2 1 0
 
 theorem bad_count121 : nB 1 2 1 = 0 :=
   (sel1 slice121)
 
 /-- All the finite checks for the patterns whose first three counts are 1, 2 and 2, in
 one pass. A definition, so that these checks are done one after another. -/
-def slice122 : PLift (
-    nB 1 2 2 = 0 ∧
-    nT 1 2 2 4 = 0 ∧
-    nT 1 2 2 5 = 1 ∧
-    nT 1 2 2 6 = 2 ∧
-    nT 1 2 2 7 = 1 ∧
-    nT 1 2 2 8 = 0 ∧
-    nT 1 2 2 9 = 0 ∧
-    nT 1 2 2 10 = 0 ∧
-    nQ2 1 2 2 = 0 ∧
-    nQ1 1 2 2 = 0 ∧
-    nQ0 1 2 2 = 0 ∧
-    nR1 1 2 2 = 0 ∧
-    nR0 1 2 2 = 0) :=
-  ⟨by decide +kernel⟩
+def slice122 := ckp1 1 2 2 1 2 2 0 1 2 2 1 1 2 2 2 1 2 2 1 1 2 2 0 1 2 2 0 1 2 2 0 1 2 2 1 2 2 0 1 2 2 0 1 2 2 1 2 2 0
 
 theorem bad_count122 : nB 1 2 2 = 0 :=
   (sel1 slice122)
 
 /-- All the finite checks for the patterns whose first three counts are 1, 2 and 3, in
 one pass. A definition, so that these checks are done one after another. -/
-def slice123 : PLift (
-    nB 1 2 3 = 0 ∧
-    nT 1 2 3 4 = 0 ∧
-    nT 1 2 3 5 = 0 ∧
-    nT 1 2 3 6 = 1 ∧
-    nT 1 2 3 7 = 2 ∧
-    nT 1 2 3 8 = 0 ∧
-    nT 1 2 3 9 = 0 ∧
-    nT 1 2 3 10 = 0 ∧
-    nQ2 1 2 3 = 0 ∧
-    nQ1 1 2 3 = 0 ∧
-    nQ0 1 2 3 = 0 ∧
-    nR1 1 2 3 = 0 ∧
-    nR0 1 2 3 = 0) :=
-  ⟨by decide +kernel⟩
+def slice123 := ckp1 1 2 3 1 2 3 0 1 2 3 0 1 2 3 1 1 2 3 2 1 2 3 0 1 2 3 0 1 2 3 0 1 2 3 1 2 3 0 1 2 3 0 1 2 3 1 2 3 0
 
 theorem bad_count123 : nB 1 2 3 = 0 :=
   (sel1 slice123)
 
 /-- All the finite checks for the patterns whose first three counts are 1, 2 and 4, in
 one pass. A definition, so that these checks are done one after another. -/
-def slice124 : PLift (
-    nB 1 2 4 = 0 ∧
-    nT 1 2 4 4 = 0 ∧
-    nT 1 2 4 5 = 0 ∧
-    nT 1 2 4 6 = 0 ∧
-    nT 1 2 4 7 = 1 ∧
-    nT 1 2 4 8 = 3 ∧
-    nT 1 2 4 9 = 3 ∧
-    nT 1 2 4 10 = 3 ∧
-    nQ2 1 2 4 = 0 ∧
-    nQ1 1 2 4 = 0 ∧
-    nQ0 1 2 4 = 6 ∧
-    nR1 1 2 4 = 0 ∧
-    nR0 1 2 4 = 0) :=
-  ⟨by decide +kernel⟩
+def slice124 := ckp1 1 2 4 1 2 4 0 1 2 4 0 1 2 4 0 1 2 4 1 1 2 4 3 1 2 4 3 1 2 4 3 1 2 4 1 2 4 0 1 2 4 6 1 2 4 1 2 4 0
 
 theorem bad_count124 : nB 1 2 4 = 0 :=
   (sel1 slice124)
 
 /-- All the finite checks for the patterns whose first three counts are 1, 3 and 0, in
 one pass. A definition, so that these checks are done one after another. -/
-def slice130 : PLift (
-    nB 1 3 0 = 0 ∧
-    nT 1 3 0 4 = 1 ∧
-    nT 1 3 0 5 = 4 ∧
-    nT 1 3 0 6 = 9 ∧
-    nT 1 3 0 7 = 10 ∧
-    nT 1 3 0 8 = 9 ∧
-    nT 1 3 0 9 = 9 ∧
-    nT 1 3 0 10 = 9 ∧
-    nQ2 1 3 0 = 0 ∧
-    nQ1 1 3 0 = 0 ∧
-    nQ0 1 3 0 = 18 ∧
-    nR1 1 3 0 = 0 ∧
-    nR0 1 3 0 = 0) :=
-  ⟨by decide +kernel⟩
+def slice130 := ckp1 1 3 0 1 3 0 1 1 3 0 4 1 3 0 9 1 3 0 10 1 3 0 9 1 3 0 9 1 3 0 9 1 3 0 1 3 0 0 1 3 0 18 1 3 0 1 3 0 0
 
 theorem bad_count130 : nB 1 3 0 = 0 :=
   (sel1 slice130)
 
 /-- All the finite checks for the patterns whose first three counts are 1, 3 and 1, in
 one pass. A definition, so that these checks are done one after another. -/
-def slice131 : PLift (
-    nB 1 3 1 = 0 ∧
-    nT 1 3 1 4 = 0 ∧
-    nT 1 3 1 5 = 1 ∧
-    nT 1 3 1 6 = 4 ∧
-    nT 1 3 1 7 = 4 ∧
-    nT 1 3 1 8 = 0 ∧
-    nT 1 3 1 9 = 0 ∧
-    nT 1 3 1 10 = 0 ∧
-    nQ2 1 3 1 = 0 ∧
-    nQ1 1 3 1 = 0 ∧
-    nQ0 1 3 1 = 0 ∧
-    nR1 1 3 1 = 0 ∧
-    nR0 1 3 1 = 0) :=
-  ⟨by decide +kernel⟩
+def slice131 := ckp1 1 3 1 1 3 1 0 1 3 1 1 1 3 1 4 1 3 1 4 1 3 1 0 1 3 1 0 1 3 1 0 1 3 1 1 3 1 0 1 3 1 0 1 3 1 1 3 1 0
 
 theorem bad_count131 : nB 1 3 1 = 0 :=
   (sel1 slice131)
 
 /-- All the finite checks for the patterns whose first three counts are 1, 3 and 2, in
 one pass. A definition, so that these checks are done one after another. -/
-def slice132 : PLift (
-    nB 1 3 2 = 0 ∧
-    nT 1 3 2 4 = 0 ∧
-    nT 1 3 2 5 = 0 ∧
-    nT 1 3 2 6 = 1 ∧
-    nT 1 3 2 7 = 2 ∧
-    nT 1 3 2 8 = 1 ∧
-    nT 1 3 2 9 = 0 ∧
-    nT 1 3 2 10 = 0 ∧
-    nQ2 1 3 2 = 0 ∧
-    nQ1 1 3 2 = 0 ∧
-    nQ0 1 3 2 = 0 ∧
-    nR1 1 3 2 = 0 ∧
-    nR0 1 3 2 = 0) :=
-  ⟨by decide +kernel⟩
+def slice132 := ckp1 1 3 2 1 3 2 0 1 3 2 0 1 3 2 1 1 3 2 2 1 3 2 1 1 3 2 0 1 3 2 0 1 3 2 1 3 2 0 1 3 2 0 1 3 2 1 3 2 0
 
 theorem bad_count132 : nB 1 3 2 = 0 :=
   (sel1 slice132)
 
 /-- All the finite checks for the patterns whose first three counts are 1, 3 and 3, in
 one pass. A definition, so that these checks are done one after another. -/
-def slice133 : PLift (
-    nB 1 3 3 = 0 ∧
-    nT 1 3 3 4 = 0 ∧
-    nT 1 3 3 5 = 0 ∧
-    nT 1 3 3 6 = 0 ∧
-    nT 1 3 3 7 = 1 ∧
-    nT 1 3 3 8 = 2 ∧
-    nT 1 3 3 9 = 0 ∧
-    nT 1 3 3 10 = 0 ∧
-    nQ2 1 3 3 = 0 ∧
-    nQ1 1 3 3 = 0 ∧
-    nQ0 1 3 3 = 0 ∧
-    nR1 1 3 3 = 0 ∧
-    nR0 1 3 3 = 0) :=
-  ⟨by decide +kernel⟩
+def slice133 := ckp1 1 3 3 1 3 3 0 1 3 3 0 1 3 3 0 1 3 3 1 1 3 3 2 1 3 3 0 1 3 3 0 1 3 3 1 3 3 0 1 3 3 0 1 3 3 1 3 3 0
 
 theorem bad_count133 : nB 1 3 3 = 0 :=
   (sel1 slice133)
 
 /-- All the finite checks for the patterns whose first three counts are 1, 3 and 4, in
 one pass. A definition, so that these checks are done one after another. -/
-def slice134 : PLift (
-    nB 1 3 4 = 0 ∧
-    nT 1 3 4 4 = 0 ∧
-    nT 1 3 4 5 = 0 ∧
-    nT 1 3 4 6 = 0 ∧
-    nT 1 3 4 7 = 0 ∧
-    nT 1 3 4 8 = 1 ∧
-    nT 1 3 4 9 = 3 ∧
-    nT 1 3 4 10 = 3 ∧
-    nQ2 1 3 4 = 0 ∧
-    nQ1 1 3 4 = 0 ∧
-    nQ0 1 3 4 = 6 ∧
-    nR1 1 3 4 = 0 ∧
-    nR0 1 3 4 = 0) :=
-  ⟨by decide +kernel⟩
+def slice134 := ckp1 1 3 4 1 3 4 0 1 3 4 0 1 3 4 0 1 3 4 0 1 3 4 1 1 3 4 3 1 3 4 3 1 3 4 1 3 4 0 1 3 4 6 1 3 4 1 3 4 0
 
 theorem bad_count134 : nB 1 3 4 = 0 :=
   (sel1 slice134)
 
 /-- All the finite checks for the patterns whose first three counts are 1, 4 and 0, in
 one pass. A definition, so that these checks are done one after another. -/
-def slice140 : PLift (
-    nB 1 4 0 = 0 ∧
-    nT 1 4 0 4 = 0 ∧
-    nT 1 4 0 5 = 1 ∧
-    nT 1 4 0 6 = 5 ∧
-    nT 1 4 0 7 = 14 ∧
-    nT 1 4 0 8 = 24 ∧
-    nT 1 4 0 9 = 33 ∧
-    nT 1 4 0 10 = 42 ∧
-    nQ2 1 4 0 = 0 ∧
-    nQ1 1 4 0 = 18 ∧
-    nQ0 1 4 0 = 78 ∧
-    nR1 1 4 0 = 0 ∧
-    nR0 1 4 0 = 174) :=
-  ⟨by decide +kernel⟩
+def slice140 := ckp1 1 4 0 1 4 0 0 1 4 0 1 1 4 0 5 1 4 0 14 1 4 0 24 1 4 0 33 1 4 0 42 1 4 0 1 4 0 18 1 4 0 78 1 4 0 1 4 0 174
 
 theorem bad_count140 : nB 1 4 0 = 0 :=
   (sel1 slice140)
 
 /-- All the finite checks for the patterns whose first three counts are 1, 4 and 1, in
 one pass. A definition, so that these checks are done one after another. -/
-def slice141 : PLift (
-    nB 1 4 1 = 0 ∧
-    nT 1 4 1 4 = 0 ∧
-    nT 1 4 1 5 = 0 ∧
-    nT 1 4 1 6 = 1 ∧
-    nT 1 4 1 7 = 5 ∧
-    nT 1 4 1 8 = 9 ∧
-    nT 1 4 1 9 = 9 ∧
-    nT 1 4 1 10 = 9 ∧
-    nQ2 1 4 1 = 0 ∧
-    nQ1 1 4 1 = 0 ∧
-    nQ0 1 4 1 = 18 ∧
-    nR1 1 4 1 = 0 ∧
-    nR0 1 4 1 = 0) :=
-  ⟨by decide +kernel⟩
+def slice141 := ckp1 1 4 1 1 4 1 0 1 4 1 0 1 4 1 1 1 4 1 5 1 4 1 9 1 4 1 9 1 4 1 9 1 4 1 1 4 1 0 1 4 1 18 1 4 1 1 4 1 0
 
 theorem bad_count141 : nB 1 4 1 = 0 :=
   (sel1 slice141)
 
 /-- All the finite checks for the patterns whose first three counts are 1, 4 and 2, in
 one pass. A definition, so that these checks are done one after another. -/
-def slice142 : PLift (
-    nB 1 4 2 = 0 ∧
-    nT 1 4 2 4 = 0 ∧
-    nT 1 4 2 5 = 0 ∧
-    nT 1 4 2 6 = 0 ∧
-    nT 1 4 2 7 = 1 ∧
-    nT 1 4 2 8 = 3 ∧
-    nT 1 4 2 9 = 4 ∧
-    nT 1 4 2 10 = 4 ∧
-    nQ2 1 4 2 = 0 ∧
-    nQ1 1 4 2 = 0 ∧
-    nQ0 1 4 2 = 8 ∧
-    nR1 1 4 2 = 0 ∧
-    nR0 1 4 2 = 0) :=
-  ⟨by decide +kernel⟩
+def slice142 := ckp1 1 4 2 1 4 2 0 1 4 2 0 1 4 2 0 1 4 2 1 1 4 2 3 1 4 2 4 1 4 2 4 1 4 2 1 4 2 0 1 4 2 8 1 4 2 1 4 2 0
 
 theorem bad_count142 : nB 1 4 2 = 0 :=
   (sel1 slice142)
 
 /-- All the finite checks for the patterns whose first three counts are 1, 4 and 3, in
 one pass. A definition, so that these checks are done one after another. -/
-def slice143 : PLift (
-    nB 1 4 3 = 0 ∧
-    nT 1 4 3 4 = 0 ∧
-    nT 1 4 3 5 = 0 ∧
-    nT 1 4 3 6 = 0 ∧
-    nT 1 4 3 7 = 0 ∧
-    nT 1 4 3 8 = 1 ∧
-    nT 1 4 3 9 = 3 ∧
-    nT 1 4 3 10 = 3 ∧
-    nQ2 1 4 3 = 0 ∧
-    nQ1 1 4 3 = 0 ∧
-    nQ0 1 4 3 = 6 ∧
-    nR1 1 4 3 = 0 ∧
-    nR0 1 4 3 = 0) :=
-  ⟨by decide +kernel⟩
+def slice143 := ckp1 1 4 3 1 4 3 0 1 4 3 0 1 4 3 0 1 4 3 0 1 4 3 1 1 4 3 3 1 4 3 3 1 4 3 1 4 3 0 1 4 3 6 1 4 3 1 4 3 0
 
 theorem bad_count143 : nB 1 4 3 = 0 :=
   (sel1 slice143)
 
 /-- All the finite checks for the patterns whose first three counts are 1, 4 and 4, in
 one pass. A definition, so that these checks are done one after another. -/
-def slice144 : PLift (
-    nB 1 4 4 = 0 ∧
-    nT 1 4 4 4 = 0 ∧
-    nT 1 4 4 5 = 0 ∧
-    nT 1 4 4 6 = 0 ∧
-    nT 1 4 4 7 = 0 ∧
-    nT 1 4 4 8 = 0 ∧
-    nT 1 4 4 9 = 1 ∧
-    nT 1 4 4 10 = 4 ∧
-    nQ2 1 4 4 = 0 ∧
-    nQ1 1 4 4 = 6 ∧
-    nQ0 1 4 4 = 6 ∧
-    nR1 1 4 4 = 0 ∧
-    nR0 1 4 4 = 58) :=
-  ⟨by decide +kernel⟩
+def slice144 := ckp1 1 4 4 1 4 4 0 1 4 4 0 1 4 4 0 1 4 4 0 1 4 4 0 1 4 4 1 1 4 4 4 1 4 4 1 4 4 6 1 4 4 6 1 4 4 1 4 4 58
 
 theorem bad_count144 : nB 1 4 4 = 0 :=
   (sel1 slice144)
 
 /-- All the finite checks for the patterns whose first three counts are 2, 0 and 0, in
 one pass. A definition, so that these checks are done one after another. -/
-def slice200 : PLift (
-    nB 2 0 0 = 0 ∧
-    nT 2 0 0 4 = 10 ∧
-    nT 2 0 0 5 = 20 ∧
-    nT 2 0 0 6 = 29 ∧
-    nT 2 0 0 7 = 32 ∧
-    nT 2 0 0 8 = 34 ∧
-    nT 2 0 0 9 = 37 ∧
-    nT 2 0 0 10 = 40 ∧
-    nQ2 2 0 0 = 0 ∧
-    nQ1 2 0 0 = 6 ∧
-    nQ0 2 0 0 = 80 ∧
-    nR1 2 0 0 = 0 ∧
-    nR0 2 0 0 = 60) :=
-  ⟨by decide +kernel⟩
+def slice200 := ckp1 2 0 0 2 0 0 10 2 0 0 20 2 0 0 29 2 0 0 32 2 0 0 34 2 0 0 37 2 0 0 40 2 0 0 2 0 0 6 2 0 0 80 2 0 0 2 0 0 60
 
 theorem bad_count200 : nB 2 0 0 = 0 :=
   (sel1 slice200)
 
 /-- All the finite checks for the patterns whose first three counts are 2, 0 and 1, in
 one pass. A definition, so that these checks are done one after another. -/
-def slice201 : PLift (
-    nB 2 0 1 = 0 ∧
-    nT 2 0 1 4 = 4 ∧
-    nT 2 0 1 5 = 10 ∧
-    nT 2 0 1 6 = 18 ∧
-    nT 2 0 1 7 = 16 ∧
-    nT 2 0 1 8 = 16 ∧
-    nT 2 0 1 9 = 16 ∧
-    nT 2 0 1 10 = 16 ∧
-    nQ2 2 0 1 = 0 ∧
-    nQ1 2 0 1 = 0 ∧
-    nQ0 2 0 1 = 32 ∧
-    nR1 2 0 1 = 0 ∧
-    nR0 2 0 1 = 0) :=
-  ⟨by decide +kernel⟩
+def slice201 := ckp1 2 0 1 2 0 1 4 2 0 1 10 2 0 1 18 2 0 1 16 2 0 1 16 2 0 1 16 2 0 1 16 2 0 1 2 0 1 0 2 0 1 32 2 0 1 2 0 1 0
 
 theorem bad_count201 : nB 2 0 1 = 0 :=
   (sel1 slice201)
 
 /-- All the finite checks for the patterns whose first three counts are 2, 0 and 2, in
 one pass. A definition, so that these checks are done one after another. -/
-def slice202 : PLift (
-    nB 2 0 2 = 0 ∧
-    nT 2 0 2 4 = 1 ∧
-    nT 2 0 2 5 = 4 ∧
-    nT 2 0 2 6 = 7 ∧
-    nT 2 0 2 7 = 5 ∧
-    nT 2 0 2 8 = 2 ∧
-    nT 2 0 2 9 = 2 ∧
-    nT 2 0 2 10 = 2 ∧
-    nQ2 2 0 2 = 0 ∧
-    nQ1 2 0 2 = 0 ∧
-    nQ0 2 0 2 = 4 ∧
-    nR1 2 0 2 = 0 ∧
-    nR0 2 0 2 = 0) :=
-  ⟨by decide +kernel⟩
+def slice202 := ckp1 2 0 2 2 0 2 1 2 0 2 4 2 0 2 7 2 0 2 5 2 0 2 2 2 0 2 2 2 0 2 2 2 0 2 2 0 2 0 2 0 2 4 2 0 2 2 0 2 0
 
 theorem bad_count202 : nB 2 0 2 = 0 :=
   (sel1 slice202)
 
 /-- All the finite checks for the patterns whose first three counts are 2, 0 and 3, in
 one pass. A definition, so that these checks are done one after another. -/
-def slice203 : PLift (
-    nB 2 0 3 = 0 ∧
-    nT 2 0 3 4 = 0 ∧
-    nT 2 0 3 5 = 1 ∧
-    nT 2 0 3 6 = 4 ∧
-    nT 2 0 3 7 = 6 ∧
-    nT 2 0 3 8 = 3 ∧
-    nT 2 0 3 9 = 1 ∧
-    nT 2 0 3 10 = 1 ∧
-    nQ2 2 0 3 = 0 ∧
-    nQ1 2 0 3 = 0 ∧
-    nQ0 2 0 3 = 2 ∧
-    nR1 2 0 3 = 0 ∧
-    nR0 2 0 3 = 0) :=
-  ⟨by decide +kernel⟩
+def slice203 := ckp1 2 0 3 2 0 3 0 2 0 3 1 2 0 3 4 2 0 3 6 2 0 3 3 2 0 3 1 2 0 3 1 2 0 3 2 0 3 0 2 0 3 2 2 0 3 2 0 3 0
 
 theorem bad_count203 : nB 2 0 3 = 0 :=
   (sel1 slice203)
 
 /-- All the finite checks for the patterns whose first three counts are 2, 0 and 4, in
 one pass. A definition, so that these checks are done one after another. -/
-def slice204 : PLift (
-    nB 2 0 4 = 0 ∧
-    nT 2 0 4 4 = 0 ∧
-    nT 2 0 4 5 = 0 ∧
-    nT 2 0 4 6 = 1 ∧
-    nT 2 0 4 7 = 5 ∧
-    nT 2 0 4 8 = 11 ∧
-    nT 2 0 4 9 = 14 ∧
-    nT 2 0 4 10 = 15 ∧
-    nQ2 2 0 4 = 0 ∧
-    nQ1 2 0 4 = 2 ∧
-    nQ0 2 0 4 = 30 ∧
-    nR1 2 0 4 = 0 ∧
-    nR0 2 0 4 = 20) :=
-  ⟨by decide +kernel⟩
+def slice204 := ckp1 2 0 4 2 0 4 0 2 0 4 0 2 0 4 1 2 0 4 5 2 0 4 11 2 0 4 14 2 0 4 15 2 0 4 2 0 4 2 2 0 4 30 2 0 4 2 0 4 20
 
 theorem bad_count204 : nB 2 0 4 = 0 :=
   (sel1 slice204)
 
 /-- All the finite checks for the patterns whose first three counts are 2, 1 and 0, in
 one pass. A definition, so that these checks are done one after another. -/
-def slice210 : PLift (
-    nB 2 1 0 = 0 ∧
-    nT 2 1 0 4 = 4 ∧
-    nT 2 1 0 5 = 10 ∧
-    nT 2 1 0 6 = 18 ∧
-    nT 2 1 0 7 = 17 ∧
-    nT 2 1 0 8 = 17 ∧
-    nT 2 1 0 9 = 17 ∧
-    nT 2 1 0 10 = 17 ∧
-    nQ2 2 1 0 = 0 ∧
-    nQ1 2 1 0 = 0 ∧
-    nQ0 2 1 0 = 34 ∧
-    nR1 2 1 0 = 0 ∧
-    nR0 2 1 0 = 0) :=
-  ⟨by decide +kernel⟩
+def slice210 := ckp1 2 1 0 2 1 0 4 2 1 0 10 2 1 0 18 2 1 0 17 2 1 0 17 2 1 0 17 2 1 0 17 2 1 0 2 1 0 0 2 1 0 34 2 1 0 2 1 0 0
 
 theorem bad_count210 : nB 2 1 0 = 0 :=
   (sel1 slice210)
 
 /-- All the finite checks for the patterns whose first three counts are 2, 1 and 1, in
 one pass. A definition, so that these checks are done one after another. -/
-def slice211 : PLift (
-    nB 2 1 1 = 0 ∧
-    nT 2 1 1 4 = 1 ∧
-    nT 2 1 1 5 = 4 ∧
-    nT 2 1 1 6 = 7 ∧
-    nT 2 1 1 7 = 6 ∧
-    nT 2 1 1 8 = 3 ∧
-    nT 2 1 1 9 = 3 ∧
-    nT 2 1 1 10 = 3 ∧
-    nQ2 2 1 1 = 0 ∧
-    nQ1 2 1 1 = 0 ∧
-    nQ0 2 1 1 = 6 ∧
-    nR1 2 1 1 = 0 ∧
-    nR0 2 1 1 = 0) :=
-  ⟨by decide +kernel⟩
+def slice211 := ckp1 2 1 1 2 1 1 1 2 1 1 4 2 1 1 7 2 1 1 6 2 1 1 3 2 1 1 3 2 1 1 3 2 1 1 2 1 1 0 2 1 1 6 2 1 1 2 1 1 0
 
 theorem bad_count211 : nB 2 1 1 = 0 :=
   (sel1 slice211)
 
 /-- All the finite checks for the patterns whose first three counts are 2, 1 and 2, in
 one pass. A definition, so that these checks are done one after another. -/
-def slice212 : PLift (
-    nB 2 1 2 = 0 ∧
-    nT 2 1 2 4 = 0 ∧
-    nT 2 1 2 5 = 1 ∧
-    nT 2 1 2 6 = 3 ∧
-    nT 2 1 2 7 = 1 ∧
-    nT 2 1 2 8 = 0 ∧
-    nT 2 1 2 9 = 0 ∧
-    nT 2 1 2 10 = 0 ∧
-    nQ2 2 1 2 = 0 ∧
-    nQ1 2 1 2 = 0 ∧
-    nQ0 2 1 2 = 0 ∧
-    nR1 2 1 2 = 0 ∧
-    nR0 2 1 2 = 0) :=
-  ⟨by decide +kernel⟩
+def slice212 := ckp1 2 1 2 2 1 2 0 2 1 2 1 2 1 2 3 2 1 2 1 2 1 2 0 2 1 2 0 2 1 2 0 2 1 2 2 1 2 0 2 1 2 0 2 1 2 2 1 2 0
 
 theorem bad_count212 : nB 2 1 2 = 0 :=
   (sel1 slice212)
 
 /-- All the finite checks for the patterns whose first three counts are 2, 1 and 3, in
 one pass. A definition, so that these checks are done one after another. -/
-def slice213 : PLift (
-    nB 2 1 3 = 0 ∧
-    nT 2 1 3 4 = 0 ∧
-    nT 2 1 3 5 = 0 ∧
-    nT 2 1 3 6 = 1 ∧
-    nT 2 1 3 7 = 2 ∧
-    nT 2 1 3 8 = 1 ∧
-    nT 2 1 3 9 = 0 ∧
-    nT 2 1 3 10 = 0 ∧
-    nQ2 2 1 3 = 0 ∧
-    nQ1 2 1 3 = 0 ∧
-    nQ0 2 1 3 = 0 ∧
-    nR1 2 1 3 = 0 ∧
-    nR0 2 1 3 = 0) :=
-  ⟨by decide +kernel⟩
+def slice213 := ckp1 2 1 3 2 1 3 0 2 1 3 0 2 1 3 1 2 1 3 2 2 1 3 1 2 1 3 0 2 1 3 0 2 1 3 2 1 3 0 2 1 3 0 2 1 3 2 1 3 0
 
 theorem bad_count213 : nB 2 1 3 = 0 :=
   (sel1 slice213)
 
 /-- All the finite checks for the patterns whose first three counts are 2, 1 and 4, in
 one pass. A definition, so that these checks are done one after another. -/
-def slice214 : PLift (
-    nB 2 1 4 = 0 ∧
-    nT 2 1 4 4 = 0 ∧
-    nT 2 1 4 5 = 0 ∧
-    nT 2 1 4 6 = 0 ∧
-    nT 2 1 4 7 = 1 ∧
-    nT 2 1 4 8 = 3 ∧
-    nT 2 1 4 9 = 4 ∧
-    nT 2 1 4 10 = 4 ∧
-    nQ2 2 1 4 = 0 ∧
-    nQ1 2 1 4 = 0 ∧
-    nQ0 2 1 4 = 8 ∧
-    nR1 2 1 4 = 0 ∧
-    nR0 2 1 4 = 0) :=
-  ⟨by decide +kernel⟩
+def slice214 := ckp1 2 1 4 2 1 4 0 2 1 4 0 2 1 4 0 2 1 4 1 2 1 4 3 2 1 4 4 2 1 4 4 2 1 4 2 1 4 0 2 1 4 8 2 1 4 2 1 4 0
 
 theorem bad_count214 : nB 2 1 4 = 0 :=
   (sel1 slice214)
 
 /-- All the finite checks for the patterns whose first three counts are 2, 2 and 0, in
 one pass. A definition, so that these checks are done one after another. -/
-def slice220 : PLift (
-    nB 2 2 0 = 0 ∧
-    nT 2 2 0 4 = 1 ∧
-    nT 2 2 0 5 = 4 ∧
-    nT 2 2 0 6 = 7 ∧
-    nT 2 2 0 7 = 5 ∧
-    nT 2 2 0 8 = 3 ∧
-    nT 2 2 0 9 = 3 ∧
-    nT 2 2 0 10 = 3 ∧
-    nQ2 2 2 0 = 0 ∧
-    nQ1 2 2 0 = 0 ∧
-    nQ0 2 2 0 = 6 ∧
-    nR1 2 2 0 = 0 ∧
-    nR0 2 2 0 = 0) :=
-  ⟨by decide +kernel⟩
+def slice220 := ckp1 2 2 0 2 2 0 1 2 2 0 4 2 2 0 7 2 2 0 5 2 2 0 3 2 2 0 3 2 2 0 3 2 2 0 2 2 0 0 2 2 0 6 2 2 0 2 2 0 0
 
 theorem bad_count220 : nB 2 2 0 = 0 :=
   (sel1 slice220)
 
 /-- All the finite checks for the patterns whose first three counts are 2, 2 and 1, in
 one pass. A definition, so that these checks are done one after another. -/
-def slice221 : PLift (
-    nB 2 2 1 = 0 ∧
-    nT 2 2 1 4 = 0 ∧
-    nT 2 2 1 5 = 1 ∧
-    nT 2 2 1 6 = 3 ∧
-    nT 2 2 1 7 = 1 ∧
-    nT 2 2 1 8 = 0 ∧
-    nT 2 2 1 9 = 0 ∧
-    nT 2 2 1 10 = 0 ∧
-    nQ2 2 2 1 = 0 ∧
-    nQ1 2 2 1 = 0 ∧
-    nQ0 2 2 1 = 0 ∧
-    nR1 2 2 1 = 0 ∧
-    nR0 2 2 1 = 0) :=
-  ⟨by decide +kernel⟩
+def slice221 := ckp1 2 2 1 2 2 1 0 2 2 1 1 2 2 1 3 2 2 1 1 2 2 1 0 2 2 1 0 2 2 1 0 2 2 1 2 2 1 0 2 2 1 0 2 2 1 2 2 1 0
 
 theorem bad_count221 : nB 2 2 1 = 0 :=
   (sel1 slice221)
 
 /-- All the finite checks for the patterns whose first three counts are 2, 2 and 2, in
 one pass. A definition, so that these checks are done one after another. -/
-def slice222 : PLift (
-    nB 2 2 2 = 0 ∧
-    nT 2 2 2 4 = 0 ∧
-    nT 2 2 2 5 = 0 ∧
-    nT 2 2 2 6 = 1 ∧
-    nT 2 2 2 7 = 1 ∧
-    nT 2 2 2 8 = 0 ∧
-    nT 2 2 2 9 = 0 ∧
-    nT 2 2 2 10 = 0 ∧
-    nQ2 2 2 2 = 0 ∧
-    nQ1 2 2 2 = 0 ∧
-    nQ0 2 2 2 = 0 ∧
-    nR1 2 2 2 = 0 ∧
-    nR0 2 2 2 = 0) :=
-  ⟨by decide +kernel⟩
+def slice222 := ckp1 2 2 2 2 2 2 0 2 2 2 0 2 2 2 1 2 2 2 1 2 2 2 0 2 2 2 0 2 2 2 0 2 2 2 2 2 2 0 2 2 2 0 2 2 2 2 2 2 0
 
 theorem bad_count222 : nB 2 2 2 = 0 :=
   (sel1 slice222)
 
 /-- All the finite checks for the patterns whose first three counts are 2, 2 and 3, in
 one pass. A definition, so that these checks are done one after another. -/
-def slice223 : PLift (
-    nB 2 2 3 = 0 ∧
-    nT 2 2 3 4 = 0 ∧
-    nT 2 2 3 5 = 0 ∧
-    nT 2 2 3 6 = 0 ∧
-    nT 2 2 3 7 = 1 ∧
-    nT 2 2 3 8 = 0 ∧
-    nT 2 2 3 9 = 0 ∧
-    nT 2 2 3 10 = 0 ∧
-    nQ2 2 2 3 = 0 ∧
-    nQ1 2 2 3 = 0 ∧
-    nQ0 2 2 3 = 0 ∧
-    nR1 2 2 3 = 0 ∧
-    nR0 2 2 3 = 0) :=
-  ⟨by decide +kernel⟩
+def slice223 := ckp1 2 2 3 2 2 3 0 2 2 3 0 2 2 3 0 2 2 3 1 2 2 3 0 2 2 3 0 2 2 3 0 2 2 3 2 2 3 0 2 2 3 0 2 2 3 2 2 3 0
 
 theorem bad_count223 : nB 2 2 3 = 0 :=
   (sel1 slice223)
 
 /-- All the finite checks for the patterns whose first three counts are 2, 2 and 4, in
 one pass. A definition, so that these checks are done one after another. -/
-def slice224 : PLift (
-    nB 2 2 4 = 0 ∧
-    nT 2 2 4 4 = 0 ∧
-    nT 2 2 4 5 = 0 ∧
-    nT 2 2 4 6 = 0 ∧
-    nT 2 2 4 7 = 0 ∧
-    nT 2 2 4 8 = 1 ∧
-    nT 2 2 4 9 = 1 ∧
-    nT 2 2 4 10 = 1 ∧
-    nQ2 2 2 4 = 0 ∧
-    nQ1 2 2 4 = 0 ∧
-    nQ0 2 2 4 = 2 ∧
-    nR1 2 2 4 = 0 ∧
-    nR0 2 2 4 = 0) :=
-  ⟨by decide +kernel⟩
+def slice224 := ckp1 2 2 4 2 2 4 0 2 2 4 0 2 2 4 0 2 2 4 0 2 2 4 1 2 2 4 1 2 2 4 1 2 2 4 2 2 4 0 2 2 4 2 2 2 4 2 2 4 0
 
 theorem bad_count224 : nB 2 2 4 = 0 :=
   (sel1 slice224)
 
 /-- All the finite checks for the patterns whose first three counts are 2, 3 and 0, in
 one pass. A definition, so that these checks are done one after another. -/
-def slice230 : PLift (
-    nB 2 3 0 = 0 ∧
-    nT 2 3 0 4 = 0 ∧
-    nT 2 3 0 5 = 1 ∧
-    nT 2 3 0 6 = 4 ∧
-    nT 2 3 0 7 = 5 ∧
-    nT 2 3 0 8 = 2 ∧
-    nT 2 3 0 9 = 1 ∧
-    nT 2 3 0 10 = 1 ∧
-    nQ2 2 3 0 = 0 ∧
-    nQ1 2 3 0 = 0 ∧
-    nQ0 2 3 0 = 2 ∧
-    nR1 2 3 0 = 0 ∧
-    nR0 2 3 0 = 0) :=
-  ⟨by decide +kernel⟩
+def slice230 := ckp1 2 3 0 2 3 0 0 2 3 0 1 2 3 0 4 2 3 0 5 2 3 0 2 2 3 0 1 2 3 0 1 2 3 0 2 3 0 0 2 3 0 2 2 3 0 2 3 0 0
 
 theorem bad_count230 : nB 2 3 0 = 0 :=
   (sel1 slice230)
 
 /-- All the finite checks for the patterns whose first three counts are 2, 3 and 1, in
 one pass. A definition, so that these checks are done one after another. -/
-def slice231 : PLift (
-    nB 2 3 1 = 0 ∧
-    nT 2 3 1 4 = 0 ∧
-    nT 2 3 1 5 = 0 ∧
-    nT 2 3 1 6 = 1 ∧
-    nT 2 3 1 7 = 3 ∧
-    nT 2 3 1 8 = 1 ∧
-    nT 2 3 1 9 = 0 ∧
-    nT 2 3 1 10 = 0 ∧
-    nQ2 2 3 1 = 0 ∧
-    nQ1 2 3 1 = 0 ∧
-    nQ0 2 3 1 = 0 ∧
-    nR1 2 3 1 = 0 ∧
-    nR0 2 3 1 = 0) :=
-  ⟨by decide +kernel⟩
+def slice231 := ckp1 2 3 1 2 3 1 0 2 3 1 0 2 3 1 1 2 3 1 3 2 3 1 1 2 3 1 0 2 3 1 0 2 3 1 2 3 1 0 2 3 1 0 2 3 1 2 3 1 0
 
 theorem bad_count231 : nB 2 3 1 = 0 :=
   (sel1 slice231)
 
 /-- All the finite checks for the patterns whose first three counts are 2, 3 and 2, in
 one pass. A definition, so that these checks are done one after another. -/
-def slice232 : PLift (
-    nB 2 3 2 = 0 ∧
-    nT 2 3 2 4 = 0 ∧
-    nT 2 3 2 5 = 0 ∧
-    nT 2 3 2 6 = 0 ∧
-    nT 2 3 2 7 = 1 ∧
-    nT 2 3 2 8 = 1 ∧
-    nT 2 3 2 9 = 0 ∧
-    nT 2 3 2 10 = 0 ∧
-    nQ2 2 3 2 = 0 ∧
-    nQ1 2 3 2 = 0 ∧
-    nQ0 2 3 2 = 0 ∧
-    nR1 2 3 2 = 0 ∧
-    nR0 2 3 2 = 0) :=
-  ⟨by decide +kernel⟩
+def slice232 := ckp1 2 3 2 2 3 2 0 2 3 2 0 2 3 2 0 2 3 2 1 2 3 2 1 2 3 2 0 2 3 2 0 2 3 2 2 3 2 0 2 3 2 0 2 3 2 2 3 2 0
 
 theorem bad_count232 : nB 2 3 2 = 0 :=
   (sel1 slice232)
 
 /-- All the finite checks for the patterns whose first three counts are 2, 3 and 3, in
 one pass. A definition, so that these checks are done one after another. -/
-def slice233 : PLift (
-    nB 2 3 3 = 0 ∧
-    nT 2 3 3 4 = 0 ∧
-    nT 2 3 3 5 = 0 ∧
-    nT 2 3 3 6 = 0 ∧
-    nT 2 3 3 7 = 0 ∧
-    nT 2 3 3 8 = 1 ∧
-    nT 2 3 3 9 = 0 ∧
-    nT 2 3 3 10 = 0 ∧
-    nQ2 2 3 3 = 0 ∧
-    nQ1 2 3 3 = 0 ∧
-    nQ0 2 3 3 = 0 ∧
-    nR1 2 3 3 = 0 ∧
-    nR0 2 3 3 = 0) :=
-  ⟨by decide +kernel⟩
+def slice233 := ckp1 2 3 3 2 3 3 0 2 3 3 0 2 3 3 0 2 3 3 0 2 3 3 1 2 3 3 0 2 3 3 0 2 3 3 2 3 3 0 2 3 3 0 2 3 3 2 3 3 0
 
 theorem bad_count233 : nB 2 3 3 = 0 :=
   (sel1 slice233)
 
 /-- All the finite checks for the patterns whose first three counts are 2, 3 and 4, in
 one pass. A definition, so that these checks are done one after another. -/
-def slice234 : PLift (
-    nB 2 3 4 = 0 ∧
-    nT 2 3 4 4 = 0 ∧
-    nT 2 3 4 5 = 0 ∧
-    nT 2 3 4 6 = 0 ∧
-    nT 2 3 4 7 = 0 ∧
-    nT 2 3 4 8 = 0 ∧
-    nT 2 3 4 9 = 1 ∧
-    nT 2 3 4 10 = 1 ∧
-    nQ2 2 3 4 = 0 ∧
-    nQ1 2 3 4 = 0 ∧
-    nQ0 2 3 4 = 2 ∧
-    nR1 2 3 4 = 0 ∧
-    nR0 2 3 4 = 0) :=
-  ⟨by decide +kernel⟩
+def slice234 := ckp1 2 3 4 2 3 4 0 2 3 4 0 2 3 4 0 2 3 4 0 2 3 4 0 2 3 4 1 2 3 4 1 2 3 4 2 3 4 0 2 3 4 2 2 3 4 2 3 4 0
 
 theorem bad_count234 : nB 2 3 4 = 0 :=
   (sel1 slice234)
 
 /-- All the finite checks for the patterns whose first three counts are 2, 4 and 0, in
 one pass. A definition, so that these checks are done one after another. -/
-def slice240 : PLift (
-    nB 2 4 0 = 0 ∧
-    nT 2 4 0 4 = 0 ∧
-    nT 2 4 0 5 = 0 ∧
-    nT 2 4 0 6 = 1 ∧
-    nT 2 4 0 7 = 5 ∧
-    nT 2 4 0 8 = 10 ∧
-    nT 2 4 0 9 = 12 ∧
-    nT 2 4 0 10 = 13 ∧
-    nQ2 2 4 0 = 0 ∧
-    nQ1 2 4 0 = 2 ∧
-    nQ0 2 4 0 = 26 ∧
-    nR1 2 4 0 = 0 ∧
-    nR0 2 4 0 = 20) :=
-  ⟨by decide +kernel⟩
+def slice240 := ckp1 2 4 0 2 4 0 0 2 4 0 0 2 4 0 1 2 4 0 5 2 4 0 10 2 4 0 12 2 4 0 13 2 4 0 2 4 0 2 2 4 0 26 2 4 0 2 4 0 20
 
 theorem bad_count240 : nB 2 4 0 = 0 :=
   (sel1 slice240)
 
 /-- All the finite checks for the patterns whose first three counts are 2, 4 and 1, in
 one pass. A definition, so that these checks are done one after another. -/
-def slice241 : PLift (
-    nB 2 4 1 = 0 ∧
-    nT 2 4 1 4 = 0 ∧
-    nT 2 4 1 5 = 0 ∧
-    nT 2 4 1 6 = 0 ∧
-    nT 2 4 1 7 = 1 ∧
-    nT 2 4 1 8 = 4 ∧
-    nT 2 4 1 9 = 5 ∧
-    nT 2 4 1 10 = 5 ∧
-    nQ2 2 4 1 = 0 ∧
-    nQ1 2 4 1 = 0 ∧
-    nQ0 2 4 1 = 10 ∧
-    nR1 2 4 1 = 0 ∧
-    nR0 2 4 1 = 0) :=
-  ⟨by decide +kernel⟩
+def slice241 := ckp1 2 4 1 2 4 1 0 2 4 1 0 2 4 1 0 2 4 1 1 2 4 1 4 2 4 1 5 2 4 1 5 2 4 1 2 4 1 0 2 4 1 10 2 4 1 2 4 1 0
 
 theorem bad_count241 : nB 2 4 1 = 0 :=
   (sel1 slice241)
 
 /-- All the finite checks for the patterns whose first three counts are 2, 4 and 2, in
 one pass. A definition, so that these checks are done one after another. -/
-def slice242 : PLift (
-    nB 2 4 2 = 0 ∧
-    nT 2 4 2 4 = 0 ∧
-    nT 2 4 2 5 = 0 ∧
-    nT 2 4 2 6 = 0 ∧
-    nT 2 4 2 7 = 0 ∧
-    nT 2 4 2 8 = 1 ∧
-    nT 2 4 2 9 = 2 ∧
-    nT 2 4 2 10 = 2 ∧
-    nQ2 2 4 2 = 0 ∧
-    nQ1 2 4 2 = 0 ∧
-    nQ0 2 4 2 = 4 ∧
-    nR1 2 4 2 = 0 ∧
-    nR0 2 4 2 = 0) :=
-  ⟨by decide +kernel⟩
+def slice242 := ckp1 2 4 2 2 4 2 0 2 4 2 0 2 4 2 0 2 4 2 0 2 4 2 1 2 4 2 2 2 4 2 2 2 4 2 2 4 2 0 2 4 2 4 2 4 2 2 4 2 0
 
 theorem bad_count242 : nB 2 4 2 = 0 :=
   (sel1 slice242)
 
 /-- All the finite checks for the patterns whose first three counts are 2, 4 and 3, in
 one pass. A definition, so that these checks are done one after another. -/
-def slice243 : PLift (
-    nB 2 4 3 = 0 ∧
-    nT 2 4 3 4 = 0 ∧
-    nT 2 4 3 5 = 0 ∧
-    nT 2 4 3 6 = 0 ∧
-    nT 2 4 3 7 = 0 ∧
-    nT 2 4 3 8 = 0 ∧
-    nT 2 4 3 9 = 1 ∧
-    nT 2 4 3 10 = 1 ∧
-    nQ2 2 4 3 = 0 ∧
-    nQ1 2 4 3 = 0 ∧
-    nQ0 2 4 3 = 2 ∧
-    nR1 2 4 3 = 0 ∧
-    nR0 2 4 3 = 0) :=
-  ⟨by decide +kernel⟩
+def slice243 := ckp1 2 4 3 2 4 3 0 2 4 3 0 2 4 3 0 2 4 3 0 2 4 3 0 2 4 3 1 2 4 3 1 2 4 3 2 4 3 0 2 4 3 2 2 4 3 2 4 3 0
 
 theorem bad_count243 : nB 2 4 3 = 0 :=
   (sel1 slice243)
 
 /-- All the finite checks for the patterns whose first three counts are 2, 4 and 4, in
 one pass. A definition, so that these checks are done one after another. -/
-def slice244 : PLift (
-    nB 2 4 4 = 0 ∧
-    nT 2 4 4 4 = 0 ∧
-    nT 2 4 4 5 = 0 ∧
-    nT 2 4 4 6 = 0 ∧
-    nT 2 4 4 7 = 0 ∧
-    nT 2 4 4 8 = 0 ∧
-    nT 2 4 4 9 = 0 ∧
-    nT 2 4 4 10 = 1 ∧
-    nQ2 2 4 4 = 0 ∧
-    nQ1 2 4 4 = 2 ∧
-    nQ0 2 4 4 = 2 ∧
-    nR1 2 4 4 = 0 ∧
-    nR0 2 4 4 = 20) :=
-  ⟨by decide +kernel⟩
+def slice244 := ckp1 2 4 4 2 4 4 0 2 4 4 0 2 4 4 0 2 4 4 0 2 4 4 0 2 4 4 0 2 4 4 1 2 4 4 2 4 4 2 2 4 4 2 2 4 4 2 4 4 20
 
 theorem bad_count244 : nB 2 4 4 = 0 :=
   (sel1 slice244)
 
 /-- All the finite checks for the patterns whose first three counts are 3, 0 and 0, in
 one pass. A definition, so that these checks are done one after another. -/
-def slice300 : PLift (
-    nB 3 0 0 = 0 ∧
-    nT 3 0 0 4 = 4 ∧
-    nT 3 0 0 5 = 10 ∧
-    nT 3 0 0 6 = 20 ∧
-    nT 3 0 0 7 = 29 ∧
-    nT 3 0 0 8 = 32 ∧
-    nT 3 0 0 9 = 34 ∧
-    nT 3 0 0 10 = 37 ∧
-    nQ2 3 0 0 = 0 ∧
-    nQ1 3 0 0 = 6 ∧
-    nQ0 3 0 0 = 80 ∧
-    nR1 3 0 0 = 0 ∧
-    nR0 3 0 0 = 66) :=
-  ⟨by decide +kernel⟩
+def slice300 := ckp1 3 0 0 3 0 0 4 3 0 0 10 3 0 0 20 3 0 0 29 3 0 0 32 3 0 0 34 3 0 0 37 3 0 0 3 0 0 6 3 0 0 80 3 0 0 3 0 0 66
 
 theorem bad_count300 : nB 3 0 0 = 0 :=
   (sel1 slice300)
 
 /-- All the finite checks for the patterns whose first three counts are 3, 0 and 1, in
 one pass. A definition, so that these checks are done one after another. -/
-def slice301 : PLift (
-    nB 3 0 1 = 0 ∧
-    nT 3 0 1 4 = 1 ∧
-    nT 3 0 1 5 = 4 ∧
-    nT 3 0 1 6 = 10 ∧
-    nT 3 0 1 7 = 18 ∧
-    nT 3 0 1 8 = 16 ∧
-    nT 3 0 1 9 = 16 ∧
-    nT 3 0 1 10 = 16 ∧
-    nQ2 3 0 1 = 0 ∧
-    nQ1 3 0 1 = 0 ∧
-    nQ0 3 0 1 = 32 ∧
-    nR1 3 0 1 = 0 ∧
-    nR0 3 0 1 = 0) :=
-  ⟨by decide +kernel⟩
+def slice301 := ckp1 3 0 1 3 0 1 1 3 0 1 4 3 0 1 10 3 0 1 18 3 0 1 16 3 0 1 16 3 0 1 16 3 0 1 3 0 1 0 3 0 1 32 3 0 1 3 0 1 0
 
 theorem bad_count301 : nB 3 0 1 = 0 :=
   (sel1 slice301)
 
 /-- All the finite checks for the patterns whose first three counts are 3, 0 and 2, in
 one pass. A definition, so that these checks are done one after another. -/
-def slice302 : PLift (
-    nB 3 0 2 = 0 ∧
-    nT 3 0 2 4 = 0 ∧
-    nT 3 0 2 5 = 1 ∧
-    nT 3 0 2 6 = 4 ∧
-    nT 3 0 2 7 = 7 ∧
-    nT 3 0 2 8 = 5 ∧
-    nT 3 0 2 9 = 2 ∧
-    nT 3 0 2 10 = 2 ∧
-    nQ2 3 0 2 = 0 ∧
-    nQ1 3 0 2 = 0 ∧
-    nQ0 3 0 2 = 4 ∧
-    nR1 3 0 2 = 0 ∧
-    nR0 3 0 2 = 0) :=
-  ⟨by decide +kernel⟩
+def slice302 := ckp1 3 0 2 3 0 2 0 3 0 2 1 3 0 2 4 3 0 2 7 3 0 2 5 3 0 2 2 3 0 2 2 3 0 2 3 0 2 0 3 0 2 4 3 0 2 3 0 2 0
 
 theorem bad_count302 : nB 3 0 2 = 0 :=
   (sel1 slice302)
 
 /-- All the finite checks for the patterns whose first three counts are 3, 0 and 3, in
 one pass. A definition, so that these checks are done one after another. -/
-def slice303 : PLift (
-    nB 3 0 3 = 0 ∧
-    nT 3 0 3 4 = 0 ∧
-    nT 3 0 3 5 = 0 ∧
-    nT 3 0 3 6 = 1 ∧
-    nT 3 0 3 7 = 4 ∧
-    nT 3 0 3 8 = 6 ∧
-    nT 3 0 3 9 = 3 ∧
-    nT 3 0 3 10 = 1 ∧
-    nQ2 3 0 3 = 0 ∧
-    nQ1 3 0 3 = 0 ∧
-    nQ0 3 0 3 = 2 ∧
-    nR1 3 0 3 = 0 ∧
-    nR0 3 0 3 = 0) :=
-  ⟨by decide +kernel⟩
+def slice303 := ckp1 3 0 3 3 0 3 0 3 0 3 0 3 0 3 1 3 0 3 4 3 0 3 6 3 0 3 3 3 0 3 1 3 0 3 3 0 3 0 3 0 3 2 3 0 3 3 0 3 0
 
 theorem bad_count303 : nB 3 0 3 = 0 :=
   (sel1 slice303)
 
 /-- All the finite checks for the patterns whose first three counts are 3, 0 and 4, in
 one pass. A definition, so that these checks are done one after another. -/
-def slice304 : PLift (
-    nB 3 0 4 = 0 ∧
-    nT 3 0 4 4 = 0 ∧
-    nT 3 0 4 5 = 0 ∧
-    nT 3 0 4 6 = 0 ∧
-    nT 3 0 4 7 = 1 ∧
-    nT 3 0 4 8 = 5 ∧
-    nT 3 0 4 9 = 11 ∧
-    nT 3 0 4 10 = 14 ∧
-    nQ2 3 0 4 = 0 ∧
-    nQ1 3 0 4 = 2 ∧
-    nQ0 3 0 4 = 30 ∧
-    nR1 3 0 4 = 0 ∧
-    nR0 3 0 4 = 22) :=
-  ⟨by decide +kernel⟩
+def slice304 := ckp1 3 0 4 3 0 4 0 3 0 4 0 3 0 4 0 3 0 4 1 3 0 4 5 3 0 4 11 3 0 4 14 3 0 4 3 0 4 2 3 0 4 30 3 0 4 3 0 4 22
 
 theorem bad_count304 : nB 3 0 4 = 0 :=
   (sel1 slice304)
 
 /-- All the finite checks for the patterns whose first three counts are 3, 1 and 0, in
 one pass. A definition, so that these checks are done one after another. -/
-def slice310 : PLift (
-    nB 3 1 0 = 0 ∧
-    nT 3 1 0 4 = 1 ∧
-    nT 3 1 0 5 = 4 ∧
-    nT 3 1 0 6 = 10 ∧
-    nT 3 1 0 7 = 18 ∧
-    nT 3 1 0 8 = 17 ∧
-    nT 3 1 0 9 = 17 ∧
-    nT 3 1 0 10 = 17 ∧
-    nQ2 3 1 0 = 0 ∧
-    nQ1 3 1 0 = 0 ∧
-    nQ0 3 1 0 = 34 ∧
-    nR1 3 1 0 = 0 ∧
-    nR0 3 1 0 = 0) :=
-  ⟨by decide +kernel⟩
+def slice310 := ckp1 3 1 0 3 1 0 1 3 1 0 4 3 1 0 10 3 1 0 18 3 1 0 17 3 1 0 17 3 1 0 17 3 1 0 3 1 0 0 3 1 0 34 3 1 0 3 1 0 0
 
 theorem bad_count310 : nB 3 1 0 = 0 :=
   (sel1 slice310)
 
 /-- All the finite checks for the patterns whose first three counts are 3, 1 and 1, in
 one pass. A definition, so that these checks are done one after another. -/
-def slice311 : PLift (
-    nB 3 1 1 = 0 ∧
-    nT 3 1 1 4 = 0 ∧
-    nT 3 1 1 5 = 1 ∧
-    nT 3 1 1 6 = 4 ∧
-    nT 3 1 1 7 = 7 ∧
-    nT 3 1 1 8 = 6 ∧
-    nT 3 1 1 9 = 3 ∧
-    nT 3 1 1 10 = 3 ∧
-    nQ2 3 1 1 = 0 ∧
-    nQ1 3 1 1 = 0 ∧
-    nQ0 3 1 1 = 6 ∧
-    nR1 3 1 1 = 0 ∧
-    nR0 3 1 1 = 0) :=
-  ⟨by decide +kernel⟩
+def slice311 := ckp1 3 1 1 3 1 1 0 3 1 1 1 3 1 1 4 3 1 1 7 3 1 1 6 3 1 1 3 3 1 1 3 3 1 1 3 1 1 0 3 1 1 6 3 1 1 3 1 1 0
 
 theorem bad_count311 : nB 3 1 1 = 0 :=
   (sel1 slice311)
 
 /-- All the finite checks for the patterns whose first three counts are 3, 1 and 2, in
 one pass. A definition, so that these checks are done one after another. -/
-def slice312 : PLift (
-    nB 3 1 2 = 0 ∧
-    nT 3 1 2 4 = 0 ∧
-    nT 3 1 2 5 = 0 ∧
-    nT 3 1 2 6 = 1 ∧
-    nT 3 1 2 7 = 3 ∧
-    nT 3 1 2 8 = 1 ∧
-    nT 3 1 2 9 = 0 ∧
-    nT 3 1 2 10 = 0 ∧
-    nQ2 3 1 2 = 0 ∧
-    nQ1 3 1 2 = 0 ∧
-    nQ0 3 1 2 = 0 ∧
-    nR1 3 1 2 = 0 ∧
-    nR0 3 1 2 = 0) :=
-  ⟨by decide +kernel⟩
+def slice312 := ckp1 3 1 2 3 1 2 0 3 1 2 0 3 1 2 1 3 1 2 3 3 1 2 1 3 1 2 0 3 1 2 0 3 1 2 3 1 2 0 3 1 2 0 3 1 2 3 1 2 0
 
 theorem bad_count312 : nB 3 1 2 = 0 :=
   (sel1 slice312)
 
 /-- All the finite checks for the patterns whose first three counts are 3, 1 and 3, in
 one pass. A definition, so that these checks are done one after another. -/
-def slice313 : PLift (
-    nB 3 1 3 = 0 ∧
-    nT 3 1 3 4 = 0 ∧
-    nT 3 1 3 5 = 0 ∧
-    nT 3 1 3 6 = 0 ∧
-    nT 3 1 3 7 = 1 ∧
-    nT 3 1 3 8 = 2 ∧
-    nT 3 1 3 9 = 1 ∧
-    nT 3 1 3 10 = 0 ∧
-    nQ2 3 1 3 = 0 ∧
-    nQ1 3 1 3 = 0 ∧
-    nQ0 3 1 3 = 0 ∧
-    nR1 3 1 3 = 0 ∧
-    nR0 3 1 3 = 0) :=
-  ⟨by decide +kernel⟩
+def slice313 := ckp1 3 1 3 3 1 3 0 3 1 3 0 3 1 3 0 3 1 3 1 3 1 3 2 3 1 3 1 3 1 3 0 3 1 3 3 1 3 0 3 1 3 0 3 1 3 3 1 3 0
 
 theorem bad_count313 : nB 3 1 3 = 0 :=
   (sel1 slice313)
 
 /-- All the finite checks for the patterns whose first three counts are 3, 1 and 4, in
 one pass. A definition, so that these checks are done one after another. -/
-def slice314 : PLift (
-    nB 3 1 4 = 0 ∧
-    nT 3 1 4 4 = 0 ∧
-    nT 3 1 4 5 = 0 ∧
-    nT 3 1 4 6 = 0 ∧
-    nT 3 1 4 7 = 0 ∧
-    nT 3 1 4 8 = 1 ∧
-    nT 3 1 4 9 = 3 ∧
-    nT 3 1 4 10 = 4 ∧
-    nQ2 3 1 4 = 0 ∧
-    nQ1 3 1 4 = 0 ∧
-    nQ0 3 1 4 = 8 ∧
-    nR1 3 1 4 = 0 ∧
-    nR0 3 1 4 = 0) :=
-  ⟨by decide +kernel⟩
+def slice314 := ckp1 3 1 4 3 1 4 0 3 1 4 0 3 1 4 0 3 1 4 0 3 1 4 1 3 1 4 3 3 1 4 4 3 1 4 3 1 4 0 3 1 4 8 3 1 4 3 1 4 0
 
 theorem bad_count314 : nB 3 1 4 = 0 :=
   (sel1 slice314)
 
 /-- All the finite checks for the patterns whose first three counts are 3, 2 and 0, in
 one pass. A definition, so that these checks are done one after another. -/
-def slice320 : PLift (
-    nB 3 2 0 = 0 ∧
-    nT 3 2 0 4 = 0 ∧
-    nT 3 2 0 5 = 1 ∧
-    nT 3 2 0 6 = 4 ∧
-    nT 3 2 0 7 = 7 ∧
-    nT 3 2 0 8 = 5 ∧
-    nT 3 2 0 9 = 3 ∧
-    nT 3 2 0 10 = 3 ∧
-    nQ2 3 2 0 = 0 ∧
-    nQ1 3 2 0 = 0 ∧
-    nQ0 3 2 0 = 6 ∧
-    nR1 3 2 0 = 0 ∧
-    nR0 3 2 0 = 0) :=
-  ⟨by decide +kernel⟩
+def slice320 := ckp1 3 2 0 3 2 0 0 3 2 0 1 3 2 0 4 3 2 0 7 3 2 0 5 3 2 0 3 3 2 0 3 3 2 0 3 2 0 0 3 2 0 6 3 2 0 3 2 0 0
 
 theorem bad_count320 : nB 3 2 0 = 0 :=
   (sel1 slice320)
 
 /-- All the finite checks for the patterns whose first three counts are 3, 2 and 1, in
 one pass. A definition, so that these checks are done one after another. -/
-def slice321 : PLift (
-    nB 3 2 1 = 0 ∧
-    nT 3 2 1 4 = 0 ∧
-    nT 3 2 1 5 = 0 ∧
-    nT 3 2 1 6 = 1 ∧
-    nT 3 2 1 7 = 3 ∧
-    nT 3 2 1 8 = 1 ∧
-    nT 3 2 1 9 = 0 ∧
-    nT 3 2 1 10 = 0 ∧
-    nQ2 3 2 1 = 0 ∧
-    nQ1 3 2 1 = 0 ∧
-    nQ0 3 2 1 = 0 ∧
-    nR1 3 2 1 = 0 ∧
-    nR0 3 2 1 = 0) :=
-  ⟨by decide +kernel⟩
+def slice321 := ckp1 3 2 1 3 2 1 0 3 2 1 0 3 2 1 1 3 2 1 3 3 2 1 1 3 2 1 0 3 2 1 0 3 2 1 3 2 1 0 3 2 1 0 3 2 1 3 2 1 0
 
 theorem bad_count321 : nB 3 2 1 = 0 :=
   (sel1 slice321)
 
 /-- All the finite checks for the patterns whose first three counts are 3, 2 and 2, in
 one pass. A definition, so that these checks are done one after another. -/
-def slice322 : PLift (
-    nB 3 2 2 = 0 ∧
-    nT 3 2 2 4 = 0 ∧
-    nT 3 2 2 5 = 0 ∧
-    nT 3 2 2 6 = 0 ∧
-    nT 3 2 2 7 = 1 ∧
-    nT 3 2 2 8 = 1 ∧
-    nT 3 2 2 9 = 0 ∧
-    nT 3 2 2 10 = 0 ∧
-    nQ2 3 2 2 = 0 ∧
-    nQ1 3 2 2 = 0 ∧
-    nQ0 3 2 2 = 0 ∧
-    nR1 3 2 2 = 0 ∧
-    nR0 3 2 2 = 0) :=
-  ⟨by decide +kernel⟩
+def slice322 := ckp1 3 2 2 3 2 2 0 3 2 2 0 3 2 2 0 3 2 2 1 3 2 2 1 3 2 2 0 3 2 2 0 3 2 2 3 2 2 0 3 2 2 0 3 2 2 3 2 2 0
 
 theorem bad_count322 : nB 3 2 2 = 0 :=
   (sel1 slice322)
 
 /-- All the finite checks for the patterns whose first three counts are 3, 2 and 3, in
 one pass. A definition, so that these checks are done one after another. -/
-def slice323 : PLift (
-    nB 3 2 3 = 0 ∧
-    nT 3 2 3 4 = 0 ∧
-    nT 3 2 3 5 = 0 ∧
-    nT 3 2 3 6 = 0 ∧
-    nT 3 2 3 7 = 0 ∧
-    nT 3 2 3 8 = 1 ∧
-    nT 3 2 3 9 = 0 ∧
-    nT 3 2 3 10 = 0 ∧
-    nQ2 3 2 3 = 0 ∧
-    nQ1 3 2 3 = 0 ∧
-    nQ0 3 2 3 = 0 ∧
-    nR1 3 2 3 = 0 ∧
-    nR0 3 2 3 = 0) :=
-  ⟨by decide +kernel⟩
+def slice323 := ckp1 3 2 3 3 2 3 0 3 2 3 0 3 2 3 0 3 2 3 0 3 2 3 1 3 2 3 0 3 2 3 0 3 2 3 3 2 3 0 3 2 3 0 3 2 3 3 2 3 0
 
 theorem bad_count323 : nB 3 2 3 = 0 :=
   (sel1 slice323)
 
 /-- All the finite checks for the patterns whose first three counts are 3, 2 and 4, in
 one pass. A definition, so that these checks are done one after another. -/
-def slice324 : PLift (
-    nB 3 2 4 = 0 ∧
-    nT 3 2 4 4 = 0 ∧
-    nT 3 2 4 5 = 0 ∧
-    nT 3 2 4 6 = 0 ∧
-    nT 3 2 4 7 = 0 ∧
-    nT 3 2 4 8 = 0 ∧
-    nT 3 2 4 9 = 1 ∧
-    nT 3 2 4 10 = 1 ∧
-    nQ2 3 2 4 = 0 ∧
-    nQ1 3 2 4 = 0 ∧
-    nQ0 3 2 4 = 2 ∧
-    nR1 3 2 4 = 0 ∧
-    nR0 3 2 4 = 0) :=
-  ⟨by decide +kernel⟩
+def slice324 := ckp1 3 2 4 3 2 4 0 3 2 4 0 3 2 4 0 3 2 4 0 3 2 4 0 3 2 4 1 3 2 4 1 3 2 4 3 2 4 0 3 2 4 2 3 2 4 3 2 4 0
 
 theorem bad_count324 : nB 3 2 4 = 0 :=
   (sel1 slice324)
 
 /-- All the finite checks for the patterns whose first three counts are 3, 3 and 0, in
 one pass. A definition, so that these checks are done one after another. -/
-def slice330 : PLift (
-    nB 3 3 0 = 0 ∧
-    nT 3 3 0 4 = 0 ∧
-    nT 3 3 0 5 = 0 ∧
-    nT 3 3 0 6 = 1 ∧
-    nT 3 3 0 7 = 4 ∧
-    nT 3 3 0 8 = 5 ∧
-    nT 3 3 0 9 = 2 ∧
-    nT 3 3 0 10 = 1 ∧
-    nQ2 3 3 0 = 0 ∧
-    nQ1 3 3 0 = 0 ∧
-    nQ0 3 3 0 = 2 ∧
-    nR1 3 3 0 = 0 ∧
-    nR0 3 3 0 = 0) :=
-  ⟨by decide +kernel⟩
+def slice330 := ckp1 3 3 0 3 3 0 0 3 3 0 0 3 3 0 1 3 3 0 4 3 3 0 5 3 3 0 2 3 3 0 1 3 3 0 3 3 0 0 3 3 0 2 3 3 0 3 3 0 0
 
 theorem bad_count330 : nB 3 3 0 = 0 :=
   (sel1 slice330)
 
 /-- All the finite checks for the patterns whose first three counts are 3, 3 and 1, in
 one pass. A definition, so that these checks are done one after another. -/
-def slice331 : PLift (
-    nB 3 3 1 = 0 ∧
-    nT 3 3 1 4 = 0 ∧
-    nT 3 3 1 5 = 0 ∧
-    nT 3 3 1 6 = 0 ∧
-    nT 3 3 1 7 = 1 ∧
-    nT 3 3 1 8 = 3 ∧
-    nT 3 3 1 9 = 1 ∧
-    nT 3 3 1 10 = 0 ∧
-    nQ2 3 3 1 = 0 ∧
-    nQ1 3 3 1 = 0 ∧
-    nQ0 3 3 1 = 0 ∧
-    nR1 3 3 1 = 0 ∧
-    nR0 3 3 1 = 0) :=
-  ⟨by decide +kernel⟩
+def slice331 := ckp1 3 3 1 3 3 1 0 3 3 1 0 3 3 1 0 3 3 1 1 3 3 1 3 3 3 1 1 3 3 1 0 3 3 1 3 3 1 0 3 3 1 0 3 3 1 3 3 1 0
 
 theorem bad_count331 : nB 3 3 1 = 0 :=
   (sel1 slice331)
 
 /-- All the finite checks for the patterns whose first three counts are 3, 3 and 2, in
 one pass. A definition, so that these checks are done one after another. -/
-def slice332 : PLift (
-    nB 3 3 2 = 0 ∧
-    nT 3 3 2 4 = 0 ∧
-    nT 3 3 2 5 = 0 ∧
-    nT 3 3 2 6 = 0 ∧
-    nT 3 3 2 7 = 0 ∧
-    nT 3 3 2 8 = 1 ∧
-    nT 3 3 2 9 = 1 ∧
-    nT 3 3 2 10 = 0 ∧
-    nQ2 3 3 2 = 0 ∧
-    nQ1 3 3 2 = 0 ∧
-    nQ0 3 3 2 = 0 ∧
-    nR1 3 3 2 = 0 ∧
-    nR0 3 3 2 = 0) :=
-  ⟨by decide +kernel⟩
+def slice332 := ckp1 3 3 2 3 3 2 0 3 3 2 0 3 3 2 0 3 3 2 0 3 3 2 1 3 3 2 1 3 3 2 0 3 3 2 3 3 2 0 3 3 2 0 3 3 2 3 3 2 0
 
 theorem bad_count332 : nB 3 3 2 = 0 :=
   (sel1 slice332)
 
 /-- All the finite checks for the patterns whose first three counts are 3, 3 and 3, in
 one pass. A definition, so that these checks are done one after another. -/
-def slice333 : PLift (
-    nB 3 3 3 = 0 ∧
-    nT 3 3 3 4 = 0 ∧
-    nT 3 3 3 5 = 0 ∧
-    nT 3 3 3 6 = 0 ∧
-    nT 3 3 3 7 = 0 ∧
-    nT 3 3 3 8 = 0 ∧
-    nT 3 3 3 9 = 1 ∧
-    nT 3 3 3 10 = 0 ∧
-    nQ2 3 3 3 = 0 ∧
-    nQ1 3 3 3 = 0 ∧
-    nQ0 3 3 3 = 0 ∧
-    nR1 3 3 3 = 0 ∧
-    nR0 3 3 3 = 0) :=
-  ⟨by decide +kernel⟩
+def slice333 := ckp1 3 3 3 3 3 3 0 3 3 3 0 3 3 3 0 3 3 3 0 3 3 3 0 3 3 3 1 3 3 3 0 3 3 3 3 3 3 0 3 3 3 0 3 3 3 3 3 3 0
 
 theorem bad_count333 : nB 3 3 3 = 0 :=
   (sel1 slice333)
 
 /-- All the finite checks for the patterns whose first three counts are 3, 3 and 4, in
 one pass. A definition, so that these checks are done one after another. -/
-def slice334 : PLift (
-    nB 3 3 4 = 0 ∧
-    nT 3 3 4 4 = 0 ∧
-    nT 3 3 4 5 = 0 ∧
-    nT 3 3 4 6 = 0 ∧
-    nT 3 3 4 7 = 0 ∧
-    nT 3 3 4 8 = 0 ∧
-    nT 3 3 4 9 = 0 ∧
-    nT 3 3 4 10 = 1 ∧
-    nQ2 3 3 4 = 0 ∧
-    nQ1 3 3 4 = 0 ∧
-    nQ0 3 3 4 = 2 ∧
-    nR1 3 3 4 = 0 ∧
-    nR0 3 3 4 = 0) :=
-  ⟨by decide +kernel⟩
+def slice334 := ckp1 3 3 4 3 3 4 0 3 3 4 0 3 3 4 0 3 3 4 0 3 3 4 0 3 3 4 0 3 3 4 1 3 3 4 3 3 4 0 3 3 4 2 3 3 4 3 3 4 0
 
 theorem bad_count334 : nB 3 3 4 = 0 :=
   (sel1 slice334)
 
 /-- All the finite checks for the patterns whose first three counts are 3, 4 and 0, in
 one pass. A definition, so that these checks are done one after another. -/
-def slice340 : PLift (
-    nB 3 4 0 = 0 ∧
-    nT 3 4 0 4 = 0 ∧
-    nT 3 4 0 5 = 0 ∧
-    nT 3 4 0 6 = 0 ∧
-    nT 3 4 0 7 = 1 ∧
-    nT 3 4 0 8 = 5 ∧
-    nT 3 4 0 9 = 10 ∧
-    nT 3 4 0 10 = 12 ∧
-    nQ2 3 4 0 = 0 ∧
-    nQ1 3 4 0 = 2 ∧
-    nQ0 3 4 0 = 26 ∧
-    nR1 3 4 0 = 0 ∧
-    nR0 3 4 0 = 22) :=
-  ⟨by decide +kernel⟩
+def slice340 := ckp1 3 4 0 3 4 0 0 3 4 0 0 3 4 0 0 3 4 0 1 3 4 0 5 3 4 0 10 3 4 0 12 3 4 0 3 4 0 2 3 4 0 26 3 4 0 3 4 0 22
 
 theorem bad_count340 : nB 3 4 0 = 0 :=
   (sel1 slice340)
 
 /-- All the finite checks for the patterns whose first three counts are 3, 4 and 1, in
 one pass. A definition, so that these checks are done one after another. -/
-def slice341 : PLift (
-    nB 3 4 1 = 0 ∧
-    nT 3 4 1 4 = 0 ∧
-    nT 3 4 1 5 = 0 ∧
-    nT 3 4 1 6 = 0 ∧
-    nT 3 4 1 7 = 0 ∧
-    nT 3 4 1 8 = 1 ∧
-    nT 3 4 1 9 = 4 ∧
-    nT 3 4 1 10 = 5 ∧
-    nQ2 3 4 1 = 0 ∧
-    nQ1 3 4 1 = 0 ∧
-    nQ0 3 4 1 = 10 ∧
-    nR1 3 4 1 = 0 ∧
-    nR0 3 4 1 = 0) :=
-  ⟨by decide +kernel⟩
+def slice341 := ckp1 3 4 1 3 4 1 0 3 4 1 0 3 4 1 0 3 4 1 0 3 4 1 1 3 4 1 4 3 4 1 5 3 4 1 3 4 1 0 3 4 1 10 3 4 1 3 4 1 0
 
 theorem bad_count341 : nB 3 4 1 = 0 :=
   (sel1 slice341)
 
 /-- All the finite checks for the patterns whose first three counts are 3, 4 and 2, in
 one pass. A definition, so that these checks are done one after another. -/
-def slice342 : PLift (
-    nB 3 4 2 = 0 ∧
-    nT 3 4 2 4 = 0 ∧
-    nT 3 4 2 5 = 0 ∧
-    nT 3 4 2 6 = 0 ∧
-    nT 3 4 2 7 = 0 ∧
-    nT 3 4 2 8 = 0 ∧
-    nT 3 4 2 9 = 1 ∧
-    nT 3 4 2 10 = 2 ∧
-    nQ2 3 4 2 = 0 ∧
-    nQ1 3 4 2 = 0 ∧
-    nQ0 3 4 2 = 4 ∧
-    nR1 3 4 2 = 0 ∧
-    nR0 3 4 2 = 0) :=
-  ⟨by decide +kernel⟩
+def slice342 := ckp1 3 4 2 3 4 2 0 3 4 2 0 3 4 2 0 3 4 2 0 3 4 2 0 3 4 2 1 3 4 2 2 3 4 2 3 4 2 0 3 4 2 4 3 4 2 3 4 2 0
 
 theorem bad_count342 : nB 3 4 2 = 0 :=
   (sel1 slice342)
 
 /-- All the finite checks for the patterns whose first three counts are 3, 4 and 3, in
 one pass. A definition, so that these checks are done one after another. -/
-def slice343 : PLift (
-    nB 3 4 3 = 0 ∧
-    nT 3 4 3 4 = 0 ∧
-    nT 3 4 3 5 = 0 ∧
-    nT 3 4 3 6 = 0 ∧
-    nT 3 4 3 7 = 0 ∧
-    nT 3 4 3 8 = 0 ∧
-    nT 3 4 3 9 = 0 ∧
-    nT 3 4 3 10 = 1 ∧
-    nQ2 3 4 3 = 0 ∧
-    nQ1 3 4 3 = 0 ∧
-    nQ0 3 4 3 = 2 ∧
-    nR1 3 4 3 = 0 ∧
-    nR0 3 4 3 = 0) :=
-  ⟨by decide +kernel⟩
+def slice343 := ckp1 3 4 3 3 4 3 0 3 4 3 0 3 4 3 0 3 4 3 0 3 4 3 0 3 4 3 0 3 4 3 1 3 4 3 3 4 3 0 3 4 3 2 3 4 3 3 4 3 0
 
 theorem bad_count343 : nB 3 4 3 = 0 :=
   (sel1 slice343)
 
 /-- All the finite checks for the patterns whose first three counts are 3, 4 and 4, in
 one pass. A definition, so that these checks are done one after another. -/
-def slice344 : PLift (
-    nB 3 4 4 = 0 ∧
-    nT 3 4 4 4 = 0 ∧
-    nT 3 4 4 5 = 0 ∧
-    nT 3 4 4 6 = 0 ∧
-    nT 3 4 4 7 = 0 ∧
-    nT 3 4 4 8 = 0 ∧
-    nT 3 4 4 9 = 0 ∧
-    nT 3 4 4 10 = 0 ∧
-    nQ2 3 4 4 = 0 ∧
-    nQ1 3 4 4 = 2 ∧
-    nQ0 3 4 4 = 2 ∧
-    nR1 3 4 4 = 0 ∧
-    nR0 3 4 4 = 22) :=
-  ⟨by decide +kernel⟩
+def slice344 := ckp1 3 4 4 3 4 4 0 3 4 4 0 3 4 4 0 3 4 4 0 3 4 4 0 3 4 4 0 3 4 4 0 3 4 4 3 4 4 2 3 4 4 2 3 4 4 3 4 4 22
 
 theorem bad_count344 : nB 3 4 4 = 0 :=
   (sel1 slice344)
 
 /-- All the finite checks for the patterns whose first three counts are 4, 0 and 0, in
 one pass. A definition, so that these checks are done one after another. -/
-def slice400 : PLift (
-    nB 4 0 0 = 0 ∧
-    nT 4 0 0 4 = 0 ∧
-    nT 4 0 0 5 = 4 ∧
-    nT 4 0 0 6 = 10 ∧
-    nT 4 0 0 7 = 23 ∧
-    nT 4 0 0 8 = 39 ∧
-    nT 4 0 0 9 = 55 ∧
-    nT 4 0 0 10 = 70 ∧
-    nQ2 4 0 0 = 0 ∧
-    nQ1 4 0 0 = 30 ∧
-    nQ0 4 0 0 = 130 ∧
-    nR1 4 0 0 = 0 ∧
-    nR0 4 0 0 = 290) :=
-  ⟨by decide +kernel⟩
+def slice400 := ckp1 4 0 0 4 0 0 0 4 0 0 4 4 0 0 10 4 0 0 23 4 0 0 39 4 0 0 55 4 0 0 70 4 0 0 4 0 0 30 4 0 0 130 4 0 0 4 0 0 290
 
 theorem bad_count400 : nB 4 0 0 = 0 :=
   (sel1 slice400)
 
 /-- All the finite checks for the patterns whose first three counts are 4, 0 and 1, in
 one pass. A definition, so that these checks are done one after another. -/
-def slice401 : PLift (
-    nB 4 0 1 = 0 ∧
-    nT 4 0 1 4 = 0 ∧
-    nT 4 0 1 5 = 1 ∧
-    nT 4 0 1 6 = 5 ∧
-    nT 4 0 1 7 = 15 ∧
-    nT 4 0 1 8 = 31 ∧
-    nT 4 0 1 9 = 45 ∧
-    nT 4 0 1 10 = 59 ∧
-    nQ2 4 0 1 = 0 ∧
-    nQ1 4 0 1 = 28 ∧
-    nQ0 4 0 1 = 118 ∧
-    nR1 4 0 1 = 0 ∧
-    nR0 4 0 1 = 280) :=
-  ⟨by decide +kernel⟩
+def slice401 := ckp1 4 0 1 4 0 1 0 4 0 1 1 4 0 1 5 4 0 1 15 4 0 1 31 4 0 1 45 4 0 1 59 4 0 1 4 0 1 28 4 0 1 118 4 0 1 4 0 1 280
 
 theorem bad_count401 : nB 4 0 1 = 0 :=
   (sel1 slice401)
 
 /-- All the finite checks for the patterns whose first three counts are 4, 0 and 2, in
 one pass. A definition, so that these checks are done one after another. -/
-def slice402 : PLift (
-    nB 4 0 2 = 0 ∧
-    nT 4 0 2 4 = 0 ∧
-    nT 4 0 2 5 = 0 ∧
-    nT 4 0 2 6 = 0 ∧
-    nT 4 0 2 7 = 3 ∧
-    nT 4 0 2 8 = 8 ∧
-    nT 4 0 2 9 = 12 ∧
-    nT 4 0 2 10 = 13 ∧
-    nQ2 4 0 2 = 0 ∧
-    nQ1 4 0 2 = 2 ∧
-    nQ0 4 0 2 = 28 ∧
-    nR1 4 0 2 = 0 ∧
-    nR0 4 0 2 = 22) :=
-  ⟨by decide +kernel⟩
+def slice402 := ckp1 4 0 2 4 0 2 0 4 0 2 0 4 0 2 0 4 0 2 3 4 0 2 8 4 0 2 12 4 0 2 13 4 0 2 4 0 2 2 4 0 2 28 4 0 2 4 0 2 22
 
 theorem bad_count402 : nB 4 0 2 = 0 :=
   (sel1 slice402)
 
 /-- All the finite checks for the patterns whose first three counts are 4, 0 and 3, in
 one pass. A definition, so that these checks are done one after another. -/
-def slice403 : PLift (
-    nB 4 0 3 = 0 ∧
-    nT 4 0 3 4 = 0 ∧
-    nT 4 0 3 5 = 0 ∧
-    nT 4 0 3 6 = 0 ∧
-    nT 4 0 3 7 = 0 ∧
-    nT 4 0 3 8 = 2 ∧
-    nT 4 0 3 9 = 6 ∧
-    nT 4 0 3 10 = 8 ∧
-    nQ2 4 0 3 = 0 ∧
-    nQ1 4 0 3 = 0 ∧
-    nQ0 4 0 3 = 16 ∧
-    nR1 4 0 3 = 0 ∧
-    nR0 4 0 3 = 0) :=
-  ⟨by decide +kernel⟩
+def slice403 := ckp1 4 0 3 4 0 3 0 4 0 3 0 4 0 3 0 4 0 3 0 4 0 3 2 4 0 3 6 4 0 3 8 4 0 3 4 0 3 0 4 0 3 16 4 0 3 4 0 3 0
 
 theorem bad_count403 : nB 4 0 3 = 0 :=
   (sel1 slice403)
 
 /-- All the finite checks for the patterns whose first three counts are 4, 0 and 4, in
 one pass. A definition, so that these checks are done one after another. -/
-def slice404 : PLift (
-    nB 4 0 4 = 0 ∧
-    nT 4 0 4 4 = 0 ∧
-    nT 4 0 4 5 = 0 ∧
-    nT 4 0 4 6 = 0 ∧
-    nT 4 0 4 7 = 0 ∧
-    nT 4 0 4 8 = 0 ∧
-    nT 4 0 4 9 = 2 ∧
-    nT 4 0 4 10 = 8 ∧
-    nQ2 4 0 4 = 0 ∧
-    nQ1 4 0 4 = 16 ∧
-    nQ0 4 0 4 = 16 ∧
-    nR1 4 0 4 = 0 ∧
-    nR0 4 0 4 = 160) :=
-  ⟨by decide +kernel⟩
+def slice404 := ckp1 4 0 4 4 0 4 0 4 0 4 0 4 0 4 0 4 0 4 0 4 0 4 0 4 0 4 2 4 0 4 8 4 0 4 4 0 4 16 4 0 4 16 4 0 4 4 0 4 160
 
 theorem bad_count404 : nB 4 0 4 = 0 :=
   (sel1 slice404)
 
 /-- All the finite checks for the patterns whose first three counts are 4, 1 and 0, in
 one pass. A definition, so that these checks are done one after another. -/
-def slice410 : PLift (
-    nB 4 1 0 = 0 ∧
-    nT 4 1 0 4 = 0 ∧
-    nT 4 1 0 5 = 1 ∧
-    nT 4 1 0 6 = 5 ∧
-    nT 4 1 0 7 = 14 ∧
-    nT 4 1 0 8 = 28 ∧
-    nT 4 1 0 9 = 41 ∧
-    nT 4 1 0 10 = 54 ∧
-    nQ2 4 1 0 = 0 ∧
-    nQ1 4 1 0 = 26 ∧
-    nQ0 4 1 0 = 110 ∧
-    nR1 4 1 0 = 0 ∧
-    nR0 4 1 0 = 262) :=
-  ⟨by decide +kernel⟩
+def slice410 := ckp1 4 1 0 4 1 0 0 4 1 0 1 4 1 0 5 4 1 0 14 4 1 0 28 4 1 0 41 4 1 0 54 4 1 0 4 1 0 26 4 1 0 110 4 1 0 4 1 0 262
 
 theorem bad_count410 : nB 4 1 0 = 0 :=
   (sel1 slice410)
 
 /-- All the finite checks for the patterns whose first three counts are 4, 1 and 1, in
 one pass. A definition, so that these checks are done one after another. -/
-def slice411 : PLift (
-    nB 4 1 1 = 0 ∧
-    nT 4 1 1 4 = 0 ∧
-    nT 4 1 1 5 = 0 ∧
-    nT 4 1 1 6 = 1 ∧
-    nT 4 1 1 7 = 5 ∧
-    nT 4 1 1 8 = 12 ∧
-    nT 4 1 1 9 = 18 ∧
-    nT 4 1 1 10 = 21 ∧
-    nQ2 4 1 1 = 0 ∧
-    nQ1 4 1 1 = 6 ∧
-    nQ0 4 1 1 = 44 ∧
-    nR1 4 1 1 = 0 ∧
-    nR0 4 1 1 = 62) :=
-  ⟨by decide +kernel⟩
+def slice411 := ckp1 4 1 1 4 1 1 0 4 1 1 0 4 1 1 1 4 1 1 5 4 1 1 12 4 1 1 18 4 1 1 21 4 1 1 4 1 1 6 4 1 1 44 4 1 1 4 1 1 62
 
 theorem bad_count411 : nB 4 1 1 = 0 :=
   (sel1 slice411)
 
 /-- All the finite checks for the patterns whose first three counts are 4, 1 and 2, in
 one pass. A definition, so that these checks are done one after another. -/
-def slice412 : PLift (
-    nB 4 1 2 = 0 ∧
-    nT 4 1 2 4 = 0 ∧
-    nT 4 1 2 5 = 0 ∧
-    nT 4 1 2 6 = 0 ∧
-    nT 4 1 2 7 = 1 ∧
-    nT 4 1 2 8 = 4 ∧
-    nT 4 1 2 9 = 5 ∧
-    nT 4 1 2 10 = 5 ∧
-    nQ2 4 1 2 = 0 ∧
-    nQ1 4 1 2 = 0 ∧
-    nQ0 4 1 2 = 10 ∧
-    nR1 4 1 2 = 0 ∧
-    nR0 4 1 2 = 0) :=
-  ⟨by decide +kernel⟩
+def slice412 := ckp1 4 1 2 4 1 2 0 4 1 2 0 4 1 2 0 4 1 2 1 4 1 2 4 4 1 2 5 4 1 2 5 4 1 2 4 1 2 0 4 1 2 10 4 1 2 4 1 2 0
 
 theorem bad_count412 : nB 4 1 2 = 0 :=
   (sel1 slice412)
 
 /-- All the finite checks for the patterns whose first three counts are 4, 1 and 3, in
 one pass. A definition, so that these checks are done one after another. -/
-def slice413 : PLift (
-    nB 4 1 3 = 0 ∧
-    nT 4 1 3 4 = 0 ∧
-    nT 4 1 3 5 = 0 ∧
-    nT 4 1 3 6 = 0 ∧
-    nT 4 1 3 7 = 0 ∧
-    nT 4 1 3 8 = 1 ∧
-    nT 4 1 3 9 = 3 ∧
-    nT 4 1 3 10 = 4 ∧
-    nQ2 4 1 3 = 0 ∧
-    nQ1 4 1 3 = 0 ∧
-    nQ0 4 1 3 = 8 ∧
-    nR1 4 1 3 = 0 ∧
-    nR0 4 1 3 = 0) :=
-  ⟨by decide +kernel⟩
+def slice413 := ckp1 4 1 3 4 1 3 0 4 1 3 0 4 1 3 0 4 1 3 0 4 1 3 1 4 1 3 3 4 1 3 4 4 1 3 4 1 3 0 4 1 3 8 4 1 3 4 1 3 0
 
 theorem bad_count413 : nB 4 1 3 = 0 :=
   (sel1 slice413)
 
 /-- All the finite checks for the patterns whose first three counts are 4, 1 and 4, in
 one pass. A definition, so that these checks are done one after another. -/
-def slice414 : PLift (
-    nB 4 1 4 = 0 ∧
-    nT 4 1 4 4 = 0 ∧
-    nT 4 1 4 5 = 0 ∧
-    nT 4 1 4 6 = 0 ∧
-    nT 4 1 4 7 = 0 ∧
-    nT 4 1 4 8 = 0 ∧
-    nT 4 1 4 9 = 1 ∧
-    nT 4 1 4 10 = 4 ∧
-    nQ2 4 1 4 = 0 ∧
-    nQ1 4 1 4 = 8 ∧
-    nQ0 4 1 4 = 8 ∧
-    nR1 4 1 4 = 0 ∧
-    nR0 4 1 4 = 80) :=
-  ⟨by decide +kernel⟩
+def slice414 := ckp1 4 1 4 4 1 4 0 4 1 4 0 4 1 4 0 4 1 4 0 4 1 4 0 4 1 4 1 4 1 4 4 4 1 4 4 1 4 8 4 1 4 8 4 1 4 4 1 4 80
 
 theorem bad_count414 : nB 4 1 4 = 0 :=
   (sel1 slice414)
 
 /-- All the finite checks for the patterns whose first three counts are 4, 2 and 0, in
 one pass. A definition, so that these checks are done one after another. -/
-def slice420 : PLift (
-    nB 4 2 0 = 0 ∧
-    nT 4 2 0 4 = 0 ∧
-    nT 4 2 0 5 = 0 ∧
-    nT 4 2 0 6 = 0 ∧
-    nT 4 2 0 7 = 4 ∧
-    nT 4 2 0 8 = 10 ∧
-    nT 4 2 0 9 = 14 ∧
-    nT 4 2 0 10 = 16 ∧
-    nQ2 4 2 0 = 0 ∧
-    nQ1 4 2 0 = 4 ∧
-    nQ0 4 2 0 = 36 ∧
-    nR1 4 2 0 = 0 ∧
-    nR0 4 2 0 = 44) :=
-  ⟨by decide +kernel⟩
+def slice420 := ckp1 4 2 0 4 2 0 0 4 2 0 0 4 2 0 0 4 2 0 4 4 2 0 10 4 2 0 14 4 2 0 16 4 2 0 4 2 0 4 4 2 0 36 4 2 0 4 2 0 44
 
 theorem bad_count420 : nB 4 2 0 = 0 :=
   (sel1 slice420)
 
 /-- All the finite checks for the patterns whose first three counts are 4, 2 and 1, in
 one pass. A definition, so that these checks are done one after another. -/
-def slice421 : PLift (
-    nB 4 2 1 = 0 ∧
-    nT 4 2 1 4 = 0 ∧
-    nT 4 2 1 5 = 0 ∧
-    nT 4 2 1 6 = 0 ∧
-    nT 4 2 1 7 = 0 ∧
-    nT 4 2 1 8 = 2 ∧
-    nT 4 2 1 9 = 3 ∧
-    nT 4 2 1 10 = 3 ∧
-    nQ2 4 2 1 = 0 ∧
-    nQ1 4 2 1 = 0 ∧
-    nQ0 4 2 1 = 6 ∧
-    nR1 4 2 1 = 0 ∧
-    nR0 4 2 1 = 0) :=
-  ⟨by decide +kernel⟩
+def slice421 := ckp1 4 2 1 4 2 1 0 4 2 1 0 4 2 1 0 4 2 1 0 4 2 1 2 4 2 1 3 4 2 1 3 4 2 1 4 2 1 0 4 2 1 6 4 2 1 4 2 1 0
 
 theorem bad_count421 : nB 4 2 1 = 0 :=
   (sel1 slice421)
 
 /-- All the finite checks for the patterns whose first three counts are 4, 2 and 2, in
 one pass. A definition, so that these checks are done one after another. -/
-def slice422 : PLift (
-    nB 4 2 2 = 0 ∧
-    nT 4 2 2 4 = 0 ∧
-    nT 4 2 2 5 = 0 ∧
-    nT 4 2 2 6 = 0 ∧
-    nT 4 2 2 7 = 0 ∧
-    nT 4 2 2 8 = 0 ∧
-    nT 4 2 2 9 = 1 ∧
-    nT 4 2 2 10 = 1 ∧
-    nQ2 4 2 2 = 0 ∧
-    nQ1 4 2 2 = 0 ∧
-    nQ0 4 2 2 = 2 ∧
-    nR1 4 2 2 = 0 ∧
-    nR0 4 2 2 = 0) :=
-  ⟨by decide +kernel⟩
+def slice422 := ckp1 4 2 2 4 2 2 0 4 2 2 0 4 2 2 0 4 2 2 0 4 2 2 0 4 2 2 1 4 2 2 1 4 2 2 4 2 2 0 4 2 2 2 4 2 2 4 2 2 0
 
 theorem bad_count422 : nB 4 2 2 = 0 :=
   (sel1 slice422)
 
 /-- All the finite checks for the patterns whose first three counts are 4, 2 and 3, in
 one pass. A definition, so that these checks are done one after another. -/
-def slice423 : PLift (
-    nB 4 2 3 = 0 ∧
-    nT 4 2 3 4 = 0 ∧
-    nT 4 2 3 5 = 0 ∧
-    nT 4 2 3 6 = 0 ∧
-    nT 4 2 3 7 = 0 ∧
-    nT 4 2 3 8 = 0 ∧
-    nT 4 2 3 9 = 0 ∧
-    nT 4 2 3 10 = 0 ∧
-    nQ2 4 2 3 = 0 ∧
-    nQ1 4 2 3 = 0 ∧
-    nQ0 4 2 3 = 0 ∧
-    nR1 4 2 3 = 0 ∧
-    nR0 4 2 3 = 0) :=
-  ⟨by decide +kernel⟩
+def slice423 := ckp1 4 2 3 4 2 3 0 4 2 3 0 4 2 3 0 4 2 3 0 4 2 3 0 4 2 3 0 4 2 3 0 4 2 3 4 2 3 0 4 2 3 0 4 2 3 4 2 3 0
 
 theorem bad_count423 : nB 4 2 3 = 0 :=
   (sel1 slice423)
 
 /-- All the finite checks for the patterns whose first three counts are 4, 2 and 4, in
 one pass. A definition, so that these checks are done one after another. -/
-def slice424 : PLift (
-    nB 4 2 4 = 0 ∧
-    nT 4 2 4 4 = 0 ∧
-    nT 4 2 4 5 = 0 ∧
-    nT 4 2 4 6 = 0 ∧
-    nT 4 2 4 7 = 0 ∧
-    nT 4 2 4 8 = 0 ∧
-    nT 4 2 4 9 = 0 ∧
-    nT 4 2 4 10 = 0 ∧
-    nQ2 4 2 4 = 0 ∧
-    nQ1 4 2 4 = 0 ∧
-    nQ0 4 2 4 = 0 ∧
-    nR1 4 2 4 = 0 ∧
-    nR0 4 2 4 = 0) :=
-  ⟨by decide +kernel⟩
+def slice424 := ckp1 4 2 4 4 2 4 0 4 2 4 0 4 2 4 0 4 2 4 0 4 2 4 0 4 2 4 0 4 2 4 0 4 2 4 4 2 4 0 4 2 4 0 4 2 4 4 2 4 0
 
 theorem bad_count424 : nB 4 2 4 = 0 :=
   (sel1 slice424)
 
 /-- All the finite checks for the patterns whose first three counts are 4, 3 and 0, in
 one pass. A definition, so that these checks are done one after another. -/
-def slice430 : PLift (
-    nB 4 3 0 = 0 ∧
-    nT 4 3 0 4 = 0 ∧
-    nT 4 3 0 5 = 0 ∧
-    nT 4 3 0 6 = 0 ∧
-    nT 4 3 0 7 = 0 ∧
-    nT 4 3 0 8 = 3 ∧
-    nT 4 3 0 9 = 7 ∧
-    nT 4 3 0 10 = 8 ∧
-    nQ2 4 3 0 = 0 ∧
-    nQ1 4 3 0 = 0 ∧
-    nQ0 4 3 0 = 16 ∧
-    nR1 4 3 0 = 0 ∧
-    nR0 4 3 0 = 0) :=
-  ⟨by decide +kernel⟩
+def slice430 := ckp1 4 3 0 4 3 0 0 4 3 0 0 4 3 0 0 4 3 0 0 4 3 0 3 4 3 0 7 4 3 0 8 4 3 0 4 3 0 0 4 3 0 16 4 3 0 4 3 0 0
 
 theorem bad_count430 : nB 4 3 0 = 0 :=
   (sel1 slice430)
 
 /-- All the finite checks for the patterns whose first three counts are 4, 3 and 1, in
 one pass. A definition, so that these checks are done one after another. -/
-def slice431 : PLift (
-    nB 4 3 1 = 0 ∧
-    nT 4 3 1 4 = 0 ∧
-    nT 4 3 1 5 = 0 ∧
-    nT 4 3 1 6 = 0 ∧
-    nT 4 3 1 7 = 0 ∧
-    nT 4 3 1 8 = 0 ∧
-    nT 4 3 1 9 = 2 ∧
-    nT 4 3 1 10 = 3 ∧
-    nQ2 4 3 1 = 0 ∧
-    nQ1 4 3 1 = 0 ∧
-    nQ0 4 3 1 = 6 ∧
-    nR1 4 3 1 = 0 ∧
-    nR0 4 3 1 = 0) :=
-  ⟨by decide +kernel⟩
+def slice431 := ckp1 4 3 1 4 3 1 0 4 3 1 0 4 3 1 0 4 3 1 0 4 3 1 0 4 3 1 2 4 3 1 3 4 3 1 4 3 1 0 4 3 1 6 4 3 1 4 3 1 0
 
 theorem bad_count431 : nB 4 3 1 = 0 :=
   (sel1 slice431)
 
 /-- All the finite checks for the patterns whose first three counts are 4, 3 and 2, in
 one pass. A definition, so that these checks are done one after another. -/
-def slice432 : PLift (
-    nB 4 3 2 = 0 ∧
-    nT 4 3 2 4 = 0 ∧
-    nT 4 3 2 5 = 0 ∧
-    nT 4 3 2 6 = 0 ∧
-    nT 4 3 2 7 = 0 ∧
-    nT 4 3 2 8 = 0 ∧
-    nT 4 3 2 9 = 0 ∧
-    nT 4 3 2 10 = 1 ∧
-    nQ2 4 3 2 = 0 ∧
-    nQ1 4 3 2 = 0 ∧
-    nQ0 4 3 2 = 2 ∧
-    nR1 4 3 2 = 0 ∧
-    nR0 4 3 2 = 0) :=
-  ⟨by decide +kernel⟩
+def slice432 := ckp1 4 3 2 4 3 2 0 4 3 2 0 4 3 2 0 4 3 2 0 4 3 2 0 4 3 2 0 4 3 2 1 4 3 2 4 3 2 0 4 3 2 2 4 3 2 4 3 2 0
 
 theorem bad_count432 : nB 4 3 2 = 0 :=
   (sel1 slice432)
 
 /-- All the finite checks for the patterns whose first three counts are 4, 3 and 3, in
 one pass. A definition, so that these checks are done one after another. -/
-def slice433 : PLift (
-    nB 4 3 3 = 0 ∧
-    nT 4 3 3 4 = 0 ∧
-    nT 4 3 3 5 = 0 ∧
-    nT 4 3 3 6 = 0 ∧
-    nT 4 3 3 7 = 0 ∧
-    nT 4 3 3 8 = 0 ∧
-    nT 4 3 3 9 = 0 ∧
-    nT 4 3 3 10 = 0 ∧
-    nQ2 4 3 3 = 0 ∧
-    nQ1 4 3 3 = 0 ∧
-    nQ0 4 3 3 = 0 ∧
-    nR1 4 3 3 = 0 ∧
-    nR0 4 3 3 = 0) :=
-  ⟨by decide +kernel⟩
+def slice433 := ckp1 4 3 3 4 3 3 0 4 3 3 0 4 3 3 0 4 3 3 0 4 3 3 0 4 3 3 0 4 3 3 0 4 3 3 4 3 3 0 4 3 3 0 4 3 3 4 3 3 0
 
 theorem bad_count433 : nB 4 3 3 = 0 :=
   (sel1 slice433)
 
 /-- All the finite checks for the patterns whose first three counts are 4, 3 and 4, in
 one pass. A definition, so that these checks are done one after another. -/
-def slice434 : PLift (
-    nB 4 3 4 = 0 ∧
-    nT 4 3 4 4 = 0 ∧
-    nT 4 3 4 5 = 0 ∧
-    nT 4 3 4 6 = 0 ∧
-    nT 4 3 4 7 = 0 ∧
-    nT 4 3 4 8 = 0 ∧
-    nT 4 3 4 9 = 0 ∧
-    nT 4 3 4 10 = 0 ∧
-    nQ2 4 3 4 = 0 ∧
-    nQ1 4 3 4 = 0 ∧
-    nQ0 4 3 4 = 0 ∧
-    nR1 4 3 4 = 0 ∧
-    nR0 4 3 4 = 0) :=
-  ⟨by decide +kernel⟩
+def slice434 := ckp1 4 3 4 4 3 4 0 4 3 4 0 4 3 4 0 4 3 4 0 4 3 4 0 4 3 4 0 4 3 4 0 4 3 4 4 3 4 0 4 3 4 0 4 3 4 4 3 4 0
 
 theorem bad_count434 : nB 4 3 4 = 0 :=
   (sel1 slice434)
 
 /-- All the finite checks for the patterns whose first three counts are 4, 4 and 0, in
 one pass. A definition, so that these checks are done one after another. -/
-def slice440 : PLift (
-    nB 4 4 0 = 0 ∧
-    nT 4 4 0 4 = 0 ∧
-    nT 4 4 0 5 = 0 ∧
-    nT 4 4 0 6 = 0 ∧
-    nT 4 4 0 7 = 0 ∧
-    nT 4 4 0 8 = 0 ∧
-    nT 4 4 0 9 = 3 ∧
-    nT 4 4 0 10 = 10 ∧
-    nQ2 4 4 0 = 0 ∧
-    nQ1 4 4 0 = 16 ∧
-    nQ0 4 4 0 = 16 ∧
-    nR1 4 4 0 = 0 ∧
-    nR0 4 4 0 = 156) :=
-  ⟨by decide +kernel⟩
+def slice440 := ckp1 4 4 0 4 4 0 0 4 4 0 0 4 4 0 0 4 4 0 0 4 4 0 0 4 4 0 3 4 4 0 10 4 4 0 4 4 0 16 4 4 0 16 4 4 0 4 4 0 156
 
 theorem bad_count440 : nB 4 4 0 = 0 :=
   (sel1 slice440)
 
 /-- All the finite checks for the patterns whose first three counts are 4, 4 and 1, in
 one pass. A definition, so that these checks are done one after another. -/
-def slice441 : PLift (
-    nB 4 4 1 = 0 ∧
-    nT 4 4 1 4 = 0 ∧
-    nT 4 4 1 5 = 0 ∧
-    nT 4 4 1 6 = 0 ∧
-    nT 4 4 1 7 = 0 ∧
-    nT 4 4 1 8 = 0 ∧
-    nT 4 4 1 9 = 0 ∧
-    nT 4 4 1 10 = 2 ∧
-    nQ2 4 4 1 = 0 ∧
-    nQ1 4 4 1 = 6 ∧
-    nQ0 4 4 1 = 6 ∧
-    nR1 4 4 1 = 0 ∧
-    nR0 4 4 1 = 62) :=
-  ⟨by decide +kernel⟩
+def slice441 := ckp1 4 4 1 4 4 1 0 4 4 1 0 4 4 1 0 4 4 1 0 4 4 1 0 4 4 1 0 4 4 1 2 4 4 1 4 4 1 6 4 4 1 6 4 4 1 4 4 1 62
 
 theorem bad_count441 : nB 4 4 1 = 0 :=
   (sel1 slice441)
 
 /-- All the finite checks for the patterns whose first three counts are 4, 4 and 2, in
 one pass. A definition, so that these checks are done one after another. -/
-def slice442 : PLift (
-    nB 4 4 2 = 0 ∧
-    nT 4 4 2 4 = 0 ∧
-    nT 4 4 2 5 = 0 ∧
-    nT 4 4 2 6 = 0 ∧
-    nT 4 4 2 7 = 0 ∧
-    nT 4 4 2 8 = 0 ∧
-    nT 4 4 2 9 = 0 ∧
-    nT 4 4 2 10 = 0 ∧
-    nQ2 4 4 2 = 0 ∧
-    nQ1 4 4 2 = 2 ∧
-    nQ0 4 4 2 = 2 ∧
-    nR1 4 4 2 = 0 ∧
-    nR0 4 4 2 = 22) :=
-  ⟨by decide +kernel⟩
+def slice442 := ckp1 4 4 2 4 4 2 0 4 4 2 0 4 4 2 0 4 4 2 0 4 4 2 0 4 4 2 0 4 4 2 0 4 4 2 4 4 2 2 4 4 2 2 4 4 2 4 4 2 22
 
 theorem bad_count442 : nB 4 4 2 = 0 :=
   (sel1 slice442)
 
 /-- All the finite checks for the patterns whose first three counts are 4, 4 and 3, in
 one pass. A definition, so that these checks are done one after another. -/
-def slice443 : PLift (
-    nB 4 4 3 = 0 ∧
-    nT 4 4 3 4 = 0 ∧
-    nT 4 4 3 5 = 0 ∧
-    nT 4 4 3 6 = 0 ∧
-    nT 4 4 3 7 = 0 ∧
-    nT 4 4 3 8 = 0 ∧
-    nT 4 4 3 9 = 0 ∧
-    nT 4 4 3 10 = 0 ∧
-    nQ2 4 4 3 = 0 ∧
-    nQ1 4 4 3 = 0 ∧
-    nQ0 4 4 3 = 0 ∧
-    nR1 4 4 3 = 0 ∧
-    nR0 4 4 3 = 0) :=
-  ⟨by decide +kernel⟩
+def slice443 := ckp1 4 4 3 4 4 3 0 4 4 3 0 4 4 3 0 4 4 3 0 4 4 3 0 4 4 3 0 4 4 3 0 4 4 3 4 4 3 0 4 4 3 0 4 4 3 4 4 3 0
 
 theorem bad_count443 : nB 4 4 3 = 0 :=
   (sel1 slice443)
 
 /-- All the finite checks for the patterns whose first three counts are 4, 4 and 4, in
 one pass. A definition, so that these checks are done one after another. -/
-def slice444 : PLift (
-    nB 4 4 4 = 0 ∧
-    nT 4 4 4 4 = 0 ∧
-    nT 4 4 4 5 = 0 ∧
-    nT 4 4 4 6 = 0 ∧
-    nT 4 4 4 7 = 0 ∧
-    nT 4 4 4 8 = 0 ∧
-    nT 4 4 4 9 = 0 ∧
-    nT 4 4 4 10 = 0 ∧
-    nQ2 4 4 4 = 0 ∧
-    nQ1 4 4 4 = 0 ∧
-    nQ0 4 4 4 = 0 ∧
-    nR1 4 4 4 = 0 ∧
-    nR0 4 4 4 = 0) :=
-  ⟨by decide +kernel⟩
+def slice444 := ckp1 4 4 4 4 4 4 0 4 4 4 0 4 4 4 0 4 4 4 0 4 4 4 0 4 4 4 0 4 4 4 0 4 4 4 4 4 4 0 4 4 4 0 4 4 4 4 4 4 0
 
 theorem bad_count444 : nB 4 4 4 = 0 :=
   (sel1 slice444)
@@ -4184,13 +2440,13 @@ theorem a_closedZ (n : ℕ) (hn : 4 ≤ n) :
   have h2 := T_add_Bd (n + 3)
   have h3 := bd_eq (n + 3) (by omega)
   have h4 := choose6 (n + 3)
-  have h1z : (a n : ℤ) = ((#(T (n + 3)) : ℕ) : ℤ) := by exact_mod_cast h1
+  have h1z : (a n : ℤ) = ((#(T (n + 3)) : ℕ) : ℤ) := mod_cast h1
   have h2z : ((#(T (n + 3)) : ℕ) : ℤ) + ((#(Bd (n + 3)) : ℕ) : ℤ) =
-      (((n + 3 + 6).choose 6 : ℕ) : ℤ) := by exact_mod_cast h2
+      (((n + 3 + 6).choose 6 : ℕ) : ℤ) := mod_cast h2
   have h3z : 2 * ((#(Bd (n + 3)) : ℕ) : ℤ) + 0 * ((n : ℤ) + 3) + 4524 =
-      0 * (((n : ℤ) + 3) * ((n : ℤ) + 3)) + 462 * ((n : ℤ) + 3) + 3394 := by exact_mod_cast h3
+      0 * (((n : ℤ) + 3) * ((n : ℤ) + 3)) + 462 * ((n : ℤ) + 3) + 3394 := mod_cast h3
   have h4z : 720 * (((n + 3 + 6).choose 6 : ℕ) : ℤ) =
-      ((n : ℤ) + 3 + 1) * ((n : ℤ) + 3 + 2) * ((n : ℤ) + 3 + 3) * ((n : ℤ) + 3 + 4) * ((n : ℤ) + 3 + 5) * ((n : ℤ) + 3 + 6) := by exact_mod_cast h4
+      ((n : ℤ) + 3 + 1) * ((n : ℤ) + 3 + 2) * ((n : ℤ) + 3 + 3) * ((n : ℤ) + 3 + 4) * ((n : ℤ) + 3 + 5) * ((n : ℤ) + 3 + 6) := mod_cast h4
   linear_combination 720 * h1z + 720 * h2z + h4z - 360 * h3z
 
 theorem av4 : (a 4 : ℤ) = 664 := by

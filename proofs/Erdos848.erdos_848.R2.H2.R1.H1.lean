@@ -1,5 +1,9 @@
 import OMAReductions.R_Erdos848_erdos_848_R2_H2_R1
 import Mathlib
+open Bool (or_eq_true)
+open List (all_eq_true mem_toFinset)
+open Nat (mod_lt)
+open Finset (filter_subset mem_filter mem_inter mem_range range)
 
 /-!
 The finite coloring argument follows Deldor14's checked 20,007-prefix
@@ -28,8 +32,8 @@ private theorem smallTable : (List.range 60).all primeBlock = true := by decide 
 
 private theorem control {q : ℕ} (pq : q.Prime) (hq : q ≤ 3600) :
     q ∣ smallPrimes ∧ ¬ q*q ∣ smallPrimes := by
-  have block := List.all_eq_true.mp smallTable (q/61) (List.mem_range.mpr (by omega))
-  have cell := List.all_eq_true.mp block (q%61) (List.mem_range.mpr (Nat.mod_lt _ (by decide)))
+  have block := all_eq_true.1 smallTable (q/61) (List.mem_range.2 (by omega))
+  have cell := all_eq_true.1 block (q%61) (List.mem_range.2 (mod_lt _ (by decide)))
   change decide (61*(q/61)+q%61 < 2 ∨ 3600 < 61*(q/61)+q%61 ∨ _) = true at cell
   rw [show 61*(q/61)+q%61=q by omega] at cell
   have ok := of_decide_eq_true cell
@@ -37,7 +41,7 @@ private theorem control {q : ℕ} (pq : q.Prime) (hq : q ≤ 3600) :
   obtain h | h | ⟨big,sq⟩ := ok
   · omega
   · omega
-  obtain one | eqn := (Nat.dvd_prime pq).mp (Nat.gcd_dvd_left q smallPrimes)
+  obtain one | eqn := (Nat.dvd_prime pq).1 (Nat.gcd_dvd_left q smallPrimes)
   · omega
   · exact ⟨eqn ▸ Nat.gcd_dvd_right q smallPrimes,sq⟩
 
@@ -46,17 +50,17 @@ private theorem productFactor {q : ℕ} (pq : q.Prime) (l : List ℕ) (h : q ∣
   induction l with
   | nil => exact (pq.not_dvd_one h).elim
   | cons v l ih =>
-    obtain hv | hl := pq.dvd_mul.mp (show q ∣ v*l.prod from h)
+    obtain hv | hl := pq.dvd_mul.1 (show q ∣ v*l.prod from h)
     · exact ⟨v,List.mem_cons_self,hv⟩
     · obtain ⟨a,ha,dvd⟩ := ih hl
       exact ⟨a,List.mem_cons_of_mem _ ha,dvd⟩
 
 private theorem smallSquarefree : Squarefree smallPrimes := by
-  apply Nat.squarefree_iff_prime_squarefree.mpr
+  apply Nat.squarefree_iff_prime_squarefree.2
   intro q pq square
   have dvd : q ∣ factors.prod := factorTable.1.symm ▸ (dvd_mul_right q q).trans square
   obtain ⟨v,hv,qd⟩ := productFactor pq factors dvd
-  have bounds := of_decide_eq_true (List.all_eq_true.mp factorTable.2 v hv)
+  have bounds := of_decide_eq_true (all_eq_true.1 factorTable.2 v hv)
   exact (control pq ((Nat.le_of_dvd bounds.1 qd).trans bounds.2)).2 square
 
 private def fast (n : ℕ) : Bool :=
@@ -80,7 +84,7 @@ private theorem sound {n : ℕ} (h : fast n = true) : Squarefree n := by
   have cop : r.Coprime P := copr
   have disj : r.Coprime g := cop.coprime_dvd_right gp
   rw [←div,Nat.squarefree_mul disj]
-  refine ⟨Nat.squarefree_iff_prime_squarefree.mpr ?_,free⟩
+  refine ⟨Nat.squarefree_iff_prime_squarefree.2 ?_,free⟩
   intro q pq qq
   have big (p : ℕ) (pr : p.Prime) (dvd : p ∣ r) : 3600 < p := by
     by_contra! sm
@@ -8969,442 +8973,197 @@ private def chunk (c : ℕ) : Bool :=
     let j := 100*c+i
     decide (j=0 ∨ 8400<j) || valid j
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
-private theorem checked0 : chunk 0 = true := by decide +kernel
+theorem ckd1 (ν0 : _) (h : chunk ν0 = true := by decide +kernel) :
+    chunk ν0 = true := h
 
 set_option maxRecDepth 20000 in
+section
 set_option maxHeartbeats 16000000 in
-private theorem checked1 : chunk 1 = true := by decide +kernel
+section
+private def checked0 := ckd1 0
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
-private theorem checked2 : chunk 2 = true := by decide +kernel
+private def checked1 := ckd1 1
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
-private theorem checked3 : chunk 3 = true := by decide +kernel
+private def checked2 := ckd1 2
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
-private theorem checked4 : chunk 4 = true := by decide +kernel
+private def checked3 := ckd1 3
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
-private theorem checked5 : chunk 5 = true := by decide +kernel
+private def checked4 := ckd1 4
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
-private theorem checked6 : chunk 6 = true := by decide +kernel
+private def checked5 := ckd1 5
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
-private theorem checked7 : chunk 7 = true := by decide +kernel
+private def checked6 := ckd1 6
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
-private theorem checked8 : chunk 8 = true := by decide +kernel
+private def checked7 := ckd1 7
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
-private theorem checked9 : chunk 9 = true := by decide +kernel
+private def checked8 := ckd1 8
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
-private theorem checked10 : chunk 10 = true := by decide +kernel
+private def checked9 := ckd1 9
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
-private theorem checked11 : chunk 11 = true := by decide +kernel
+private def checked10 := ckd1 10
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
-private theorem checked12 : chunk 12 = true := by decide +kernel
+private def checked11 := ckd1 11
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
-private theorem checked13 : chunk 13 = true := by decide +kernel
+private def checked12 := ckd1 12
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
-private theorem checked14 : chunk 14 = true := by decide +kernel
+private def checked13 := ckd1 13
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
-private theorem checked15 : chunk 15 = true := by decide +kernel
+private def checked14 := ckd1 14
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
-private theorem checked16 : chunk 16 = true := by decide +kernel
+private def checked15 := ckd1 15
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
-private theorem checked17 : chunk 17 = true := by decide +kernel
+private def checked16 := ckd1 16
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
-private theorem checked18 : chunk 18 = true := by decide +kernel
+private def checked17 := ckd1 17
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
-private theorem checked19 : chunk 19 = true := by decide +kernel
+private def checked18 := ckd1 18
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
-private theorem checked20 : chunk 20 = true := by decide +kernel
+private def checked19 := ckd1 19
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
-private theorem checked21 : chunk 21 = true := by decide +kernel
+private def checked20 := ckd1 20
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
-private theorem checked22 : chunk 22 = true := by decide +kernel
+private def checked21 := ckd1 21
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
-private theorem checked23 : chunk 23 = true := by decide +kernel
+private def checked22 := ckd1 22
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
-private theorem checked24 : chunk 24 = true := by decide +kernel
+private def checked23 := ckd1 23
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
-private theorem checked25 : chunk 25 = true := by decide +kernel
+private def checked24 := ckd1 24
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
-private theorem checked26 : chunk 26 = true := by decide +kernel
+private def checked25 := ckd1 25
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
-private theorem checked27 : chunk 27 = true := by decide +kernel
+private def checked26 := ckd1 26
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
-private theorem checked28 : chunk 28 = true := by decide +kernel
+private def checked27 := ckd1 27
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
-private theorem checked29 : chunk 29 = true := by decide +kernel
+private def checked28 := ckd1 28
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
-private theorem checked30 : chunk 30 = true := by decide +kernel
+private def checked29 := ckd1 29
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
-private theorem checked31 : chunk 31 = true := by decide +kernel
+private def checked30 := ckd1 30
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
-private theorem checked32 : chunk 32 = true := by decide +kernel
+private def checked31 := ckd1 31
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
-private theorem checked33 : chunk 33 = true := by decide +kernel
+private def checked32 := ckd1 32
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
-private theorem checked34 : chunk 34 = true := by decide +kernel
+private def checked33 := ckd1 33
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
-private theorem checked35 : chunk 35 = true := by decide +kernel
+private def checked34 := ckd1 34
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
-private theorem checked36 : chunk 36 = true := by decide +kernel
+private def checked35 := ckd1 35
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
-private theorem checked37 : chunk 37 = true := by decide +kernel
+private def checked36 := ckd1 36
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
-private theorem checked38 : chunk 38 = true := by decide +kernel
+private def checked37 := ckd1 37
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
-private theorem checked39 : chunk 39 = true := by decide +kernel
+private def checked38 := ckd1 38
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
-private theorem checked40 : chunk 40 = true := by decide +kernel
+private def checked39 := ckd1 39
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
-private theorem checked41 : chunk 41 = true := by decide +kernel
+private def checked40 := ckd1 40
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
-private theorem checked42 : chunk 42 = true := by decide +kernel
+private def checked41 := ckd1 41
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
-private theorem checked43 : chunk 43 = true := by decide +kernel
+private def checked42 := ckd1 42
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
-private theorem checked44 : chunk 44 = true := by decide +kernel
+private def checked43 := ckd1 43
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
-private theorem checked45 : chunk 45 = true := by decide +kernel
+private def checked44 := ckd1 44
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
-private theorem checked46 : chunk 46 = true := by decide +kernel
+private def checked45 := ckd1 45
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
-private theorem checked47 : chunk 47 = true := by decide +kernel
+private def checked46 := ckd1 46
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
-private theorem checked48 : chunk 48 = true := by decide +kernel
+private def checked47 := ckd1 47
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
-private theorem checked49 : chunk 49 = true := by decide +kernel
+private def checked48 := ckd1 48
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
-private theorem checked50 : chunk 50 = true := by decide +kernel
+private def checked49 := ckd1 49
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
-private theorem checked51 : chunk 51 = true := by decide +kernel
+private def checked50 := ckd1 50
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
-private theorem checked52 : chunk 52 = true := by decide +kernel
+private def checked51 := ckd1 51
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
-private theorem checked53 : chunk 53 = true := by decide +kernel
+private def checked52 := ckd1 52
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
-private theorem checked54 : chunk 54 = true := by decide +kernel
+private def checked53 := ckd1 53
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
-private theorem checked55 : chunk 55 = true := by decide +kernel
+private def checked54 := ckd1 54
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
-private theorem checked56 : chunk 56 = true := by decide +kernel
+private def checked55 := ckd1 55
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
-private theorem checked57 : chunk 57 = true := by decide +kernel
+private def checked56 := ckd1 56
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
-private theorem checked58 : chunk 58 = true := by decide +kernel
+private def checked57 := ckd1 57
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
-private theorem checked59 : chunk 59 = true := by decide +kernel
+private def checked58 := ckd1 58
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
-private theorem checked60 : chunk 60 = true := by decide +kernel
+private def checked59 := ckd1 59
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
-private theorem checked61 : chunk 61 = true := by decide +kernel
+private def checked60 := ckd1 60
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
-private theorem checked62 : chunk 62 = true := by decide +kernel
+private def checked61 := ckd1 61
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
-private theorem checked63 : chunk 63 = true := by decide +kernel
+private def checked62 := ckd1 62
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
-private theorem checked64 : chunk 64 = true := by decide +kernel
+private def checked63 := ckd1 63
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
-private theorem checked65 : chunk 65 = true := by decide +kernel
+private def checked64 := ckd1 64
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
-private theorem checked66 : chunk 66 = true := by decide +kernel
+private def checked65 := ckd1 65
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
-private theorem checked67 : chunk 67 = true := by decide +kernel
+private def checked66 := ckd1 66
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
-private theorem checked68 : chunk 68 = true := by decide +kernel
+private def checked67 := ckd1 67
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
-private theorem checked69 : chunk 69 = true := by decide +kernel
+private def checked68 := ckd1 68
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
-private theorem checked70 : chunk 70 = true := by decide +kernel
+private def checked69 := ckd1 69
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
-private theorem checked71 : chunk 71 = true := by decide +kernel
+private def checked70 := ckd1 70
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
-private theorem checked72 : chunk 72 = true := by decide +kernel
+private def checked71 := ckd1 71
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
-private theorem checked73 : chunk 73 = true := by decide +kernel
+private def checked72 := ckd1 72
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
-private theorem checked74 : chunk 74 = true := by decide +kernel
+private def checked73 := ckd1 73
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
-private theorem checked75 : chunk 75 = true := by decide +kernel
+private def checked74 := ckd1 74
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
-private theorem checked76 : chunk 76 = true := by decide +kernel
+private def checked75 := ckd1 75
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
-private theorem checked77 : chunk 77 = true := by decide +kernel
+private def checked76 := ckd1 76
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
-private theorem checked78 : chunk 78 = true := by decide +kernel
+private def checked77 := ckd1 77
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
-private theorem checked79 : chunk 79 = true := by decide +kernel
+private def checked78 := ckd1 78
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
-private theorem checked80 : chunk 80 = true := by decide +kernel
+private def checked79 := ckd1 79
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
-private theorem checked81 : chunk 81 = true := by decide +kernel
+private def checked80 := ckd1 80
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
-private theorem checked82 : chunk 82 = true := by decide +kernel
+private def checked81 := ckd1 81
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
-private theorem checked83 : chunk 83 = true := by decide +kernel
+private def checked82 := ckd1 82
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
-private theorem checked84 : chunk 84 = true := by decide +kernel
+private def checked83 := ckd1 83
+
+private def checked84 := ckd1 84
+end
+end
 
 private theorem checked (i : Fin 85) : chunk i.val = true := by
   fin_cases i
-  · exact checked0
-  · exact checked1
-  · exact checked2
-  · exact checked3
-  · exact checked4
-  · exact checked5
-  · exact checked6
-  · exact checked7
-  · exact checked8
-  · exact checked9
-  · exact checked10
-  · exact checked11
-  · exact checked12
-  · exact checked13
-  · exact checked14
-  · exact checked15
-  · exact checked16
-  · exact checked17
-  · exact checked18
-  · exact checked19
-  · exact checked20
-  · exact checked21
-  · exact checked22
-  · exact checked23
-  · exact checked24
-  · exact checked25
-  · exact checked26
-  · exact checked27
-  · exact checked28
-  · exact checked29
-  · exact checked30
-  · exact checked31
-  · exact checked32
-  · exact checked33
-  · exact checked34
-  · exact checked35
-  · exact checked36
-  · exact checked37
-  · exact checked38
-  · exact checked39
-  · exact checked40
-  · exact checked41
-  · exact checked42
-  · exact checked43
-  · exact checked44
-  · exact checked45
-  · exact checked46
-  · exact checked47
-  · exact checked48
-  · exact checked49
-  · exact checked50
-  · exact checked51
-  · exact checked52
-  · exact checked53
-  · exact checked54
-  · exact checked55
-  · exact checked56
-  · exact checked57
-  · exact checked58
-  · exact checked59
-  · exact checked60
-  · exact checked61
-  · exact checked62
-  · exact checked63
-  · exact checked64
-  · exact checked65
-  · exact checked66
-  · exact checked67
-  · exact checked68
-  · exact checked69
-  · exact checked70
-  · exact checked71
-  · exact checked72
-  · exact checked73
-  · exact checked74
-  · exact checked75
-  · exact checked76
-  · exact checked77
-  · exact checked78
-  · exact checked79
-  · exact checked80
-  · exact checked81
-  · exact checked82
-  · exact checked83
-  · exact checked84
+  exacts [checked0, checked1, checked2, checked3, checked4, checked5, checked6, checked7, checked8, checked9, checked10, checked11, checked12, checked13, checked14, checked15, checked16, checked17, checked18, checked19, checked20, checked21, checked22, checked23, checked24, checked25, checked26, checked27, checked28, checked29, checked30, checked31, checked32, checked33, checked34, checked35, checked36, checked37, checked38, checked39, checked40, checked41, checked42, checked43, checked44, checked45, checked46, checked47, checked48, checked49, checked50, checked51, checked52, checked53, checked54, checked55, checked56, checked57, checked58, checked59, checked60, checked61, checked62, checked63, checked64, checked65, checked66, checked67, checked68, checked69, checked70, checked71, checked72, checked73, checked74, checked75, checked76, checked77, checked78, checked79, checked80, checked81, checked82, checked83, checked84]
 
 private theorem verified (j : ℕ) (hj : 0 < j) (hlim : j ≤ 8400) : valid j = true := by
   have hh := checked ⟨j/100,by omega⟩
-  have h := List.all_eq_true.mp hh (j%100) (List.mem_range.mpr (Nat.mod_lt _ (by decide)))
+  have h := all_eq_true.1 hh (j%100) (List.mem_range.2 (mod_lt _ (by decide)))
   change (decide (100*(j/100)+j%100 = 0 ∨ 8400 < 100*(j/100)+j%100) ||
     valid (100*(j/100)+j%100)) = true at h
   have eq : 100*(j/100)+j%100 = j := by omega
   rw [eq] at h
-  simp only [Bool.or_eq_true] at h
+  simp only [or_eq_true] at h
   exact h.resolve_left (fun hbad => by
     have bad := of_decide_eq_true hbad
     omega)
@@ -9420,17 +9179,17 @@ private theorem bound_by_rows (j : ℕ) (A : Finset ℕ) (row : List (List ℕ))
   have subUnion : A ⊆ row.toFinset.biUnion pts := by
     intro a ha
     obtain ⟨xs, hx, hxa⟩ := cover a ha
-    exact Finset.mem_biUnion.mpr ⟨xs, List.mem_toFinset.mpr hx, Finset.mem_inter.mpr
-      ⟨ha,List.mem_toFinset.mpr hxa⟩⟩
+    exact Finset.mem_biUnion.2 ⟨xs, mem_toFinset.2 hx, mem_inter.2
+      ⟨ha,mem_toFinset.2 hxa⟩⟩
   have small (xs : List ℕ) (hx : xs ∈ row.toFinset) : (pts xs).card ≤ 1 := by
-    apply Finset.card_le_one_iff.mpr
+    apply Finset.card_le_one_iff.2
     intro a b ha hb
-    obtain ⟨haA,hax⟩ := Finset.mem_inter.mp ha
-    obtain ⟨hbA,hbx⟩ := Finset.mem_inter.mp hb
-    have e := List.all_eq_true.mp edges xs (List.mem_toFinset.mp hx)
-    have ea := List.all_eq_true.mp e a (List.mem_toFinset.mp hax)
-    have eb := List.all_eq_true.mp ea b (List.mem_toFinset.mp hbx)
-    simp only [Bool.or_eq_true] at eb
+    obtain ⟨haA,hax⟩ := mem_inter.1 ha
+    obtain ⟨hbA,hbx⟩ := mem_inter.1 hb
+    have e := all_eq_true.1 edges xs (mem_toFinset.1 hx)
+    have ea := all_eq_true.1 e a (mem_toFinset.1 hax)
+    have eb := all_eq_true.1 ea b (mem_toFinset.1 hbx)
+    simp only [or_eq_true] at eb
     rcases eb with same | okay
     · exact of_decide_eq_true same
     · exact False.elim (admissible a haA b hbA (sound okay))
@@ -9443,7 +9202,7 @@ private theorem bound_by_rows (j : ℕ) (A : Finset ℕ) (row : List (List ℕ))
     _ ≤ j := size
 
 private theorem covered_bound (j : ℕ) (hj : 0 < j) (hlimit : j ≤ 8400)
-    (A : Finset ℕ) (sub : A ⊆ Finset.range (25*j+7))
+    (A : Finset ℕ) (sub : A ⊆ range (25*j+7))
     (adm : NonSquarefreeProductProp A)
     (low : ∀ a ∈ A, 25*(j-(rowAt j).length)+7 ≤ a) :
     A.card ≤ (rowAt j).length := by
@@ -9455,21 +9214,21 @@ private theorem covered_bound (j : ℕ) (hj : 0 < j) (hlimit : j ≤ 8400)
   intro a ha
   let start := 25*(j-(rowAt j).length)+7
   have left : start ≤ a := low a ha
-  have right : a < 25*j+7 := Finset.mem_range.mp (sub ha)
+  have right : a < 25*j+7 := mem_range.1 (sub ha)
   have mem : a-start ∈ List.range (25*(rowAt j).length) :=
-    List.mem_range.mpr (by dsimp [start] at *; omega)
-  have check := List.all_eq_true.mp coverage (a-start) mem
+    List.mem_range.2 (by dsimp [start] at *; omega)
+  have check := all_eq_true.1 coverage (a-start) mem
   have point : start + (a-start) = a := by omega
   change (List.any (rowAt j) (fun xs => xs.contains (start + (a-start))) ||
     fast ((start+(a-start))*(start+(a-start))+1)) = true at check
   rw [point] at check
-  simp only [Bool.or_eq_true] at check
+  simp only [or_eq_true] at check
   have has := check.resolve_right (fun h =>
     adm a ha a ha (sound h))
-  simpa using List.any_eq_true.mp has
+  simpa using List.any_eq_true.1 has
 
 private theorem endpoint (j : ℕ) : j ≤ 8400 → ∀ A : Finset ℕ,
-    A ⊆ Finset.range (25*j+7) → NonSquarefreeProductProp A → A.card ≤ j := by
+    A ⊆ range (25*j+7) → NonSquarefreeProductProp A → A.card ≤ j := by
   induction j using Nat.strong_induction_on with
   | h j ih =>
     intro limit A sub adm
@@ -9477,9 +9236,9 @@ private theorem endpoint (j : ℕ) : j ≤ 8400 → ∀ A : Finset ℕ,
     · subst j
       have sq : ∀ n : Fin 7, Squarefree (n.val*n.val+1) := by decide +kernel
       have empty : A = ∅ := by
-        apply Finset.eq_empty_iff_forall_notMem.mpr
+        apply Finset.eq_empty_iff_forall_notMem.2
         intro a ha
-        have low : a < 7 := Finset.mem_range.mp (sub ha)
+        have low : a < 7 := mem_range.1 (sub ha)
         exact adm a ha a ha (sq ⟨a,low⟩)
       simp [empty]
     have positive : 0 < j := Nat.pos_of_ne_zero zero
@@ -9494,14 +9253,14 @@ private theorem endpoint (j : ℕ) : j ≤ 8400 → ∀ A : Finset ℕ,
     have inherit (S : Finset ℕ) (hS : S ⊆ A) : NonSquarefreeProductProp S :=
       fun a ha b hb => adm a (hS ha) b (hS hb)
     have earlier : first.card ≤ i := by
-      apply ih i smaller (by omega) first _ (inherit _ (Finset.filter_subset _ _))
+      apply ih i smaller (by omega) first _ (inherit _ (filter_subset _ _))
       intro a ha
-      exact Finset.mem_range.mpr (Finset.mem_filter.mp ha).2
+      exact mem_range.2 (mem_filter.1 ha).2
     have suffix : last.card ≤ (rowAt j).length := by
       apply covered_bound j positive limit last
-        ((Finset.filter_subset _ _).trans sub) (inherit _ (Finset.filter_subset _ _))
+        ((filter_subset _ _).trans sub) (inherit _ (filter_subset _ _))
       intro a ha
-      exact Nat.le_of_not_gt (Finset.mem_filter.mp ha).2
+      exact Nat.le_of_not_gt (mem_filter.1 ha).2
     have partition : first.card + last.card = A.card :=
       Finset.card_filter_add_card_filter_not p
     dsimp [i] at earlier
@@ -9525,8 +9284,8 @@ theorem fullPrefix : ∀ N ≤ 210007, Erdos848.Erdos848For N := by
   change A.card ≤ j
   apply endpoint j (by dsimp [j]; omega) A _ adm
   intro a ha
-  have low := Finset.mem_range.mp (sub ha)
-  exact Finset.mem_range.mpr (by dsimp [j]; omega)
+  have low := mem_range.1 (sub ha)
+  exact mem_range.2 (by dsimp [j]; omega)
 
 end Erdos848Prefix210007
 

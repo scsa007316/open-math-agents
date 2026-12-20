@@ -1,5 +1,6 @@
 import OMAReductions.R_Erdos107_erdos_107_R1_H1_R1_H2_R1_H2_R1_H1_R1_H1_R1_H3_R1_H4_R1_H3_R1
 import Mathlib
+open List (mem_cons)
 
 /-!
 # A sixteen-point case of Erdős 107
@@ -21,13 +22,13 @@ private def sat (v : ℕ → Bool) (c : List Int) : Prop := ∃ l ∈ c, v l.nat
 private abbrev allSat (v : ℕ → Bool) (cs : List (List Int)) := ∀ c ∈ cs, sat v c
 private theorem consSat {v c cs} (hc : sat v c) (hs : allSat v cs) : allSat v (c :: cs) := by
   intro k hk
-  rcases List.mem_cons.mp hk with rfl | hk
+  rcases mem_cons.1 hk with rfl | hk
   · exact hc
   · exact hs _ hk
 private theorem nilSat {v} : allSat v [] := by simp [allSat]
 private theorem appendSat {v cs ds} (h : allSat v cs) (g : allSat v ds) : allSat v (cs ++ ds) := by
   intro k hk
-  rcases List.mem_append.mp hk with hk | hk
+  rcases List.mem_append.1 hk with hk | hk
   · exact h _ hk
   · exact g _ hk
 private theorem neBool {a b : Bool} (h : a ≠ b) : a = !b := by cases a <;> cases b <;> simp_all
@@ -76,11 +77,11 @@ private theorem invalid1101 {p q r s} (h : agrees p q r s) : ¬ (p = true ∧ q 
   rintro ⟨rfl,rfl,rfl,rfl⟩
   simp [agrees] at h
 private structure Context (h : Coloring) : Prop where
-  packet : ∀ a b c d, a < b → b < c → c < d → agrees (h a b c) (h a b d) (h a c d) (h b c d)
-  cup : ∀ a b c d e, a<b → b<c → c<d → d<e → ¬ (h a b c = true ∧ h b c d = true ∧ h c d e = true)
-  cap : ∀ a b c d e f, a<b → b<c → c<d → d<e → e<f → ¬ (h a b c = false ∧ h b c d = false ∧ h c d e = false ∧ h d e f = false)
-  two : ∀ a b x y u v, a<x → x<y → y<b → a<u → u<v → v<b → ¬ (h a x y = true ∧ h x y b = true ∧ h a u v = false ∧ h u v b = false)
-  one : ∀ a b x u v w, a<x → x<b → a<u → u<v → v<w → w<b → ¬ (h a x b = true ∧ h a u v = false ∧ h u v w = false ∧ h v w b = false)
+  packet : ∀ a b c d, (_ : a < b := by decide) → (_ : b < c := by decide) → (_ : c < d := by decide) → agrees (h a b c) (h a b d) (h a c d) (h b c d)
+  cup : ∀ a b c d e, (_ : a<b := by decide) → (_ : b<c := by decide) → (_ : c<d := by decide) → (_ : d<e := by decide) → ¬ (h a b c = true ∧ h b c d = true ∧ h c d e = true)
+  cap : ∀ a b c d e f, (_ : a<b := by decide) → (_ : b<c := by decide) → (_ : c<d := by decide) → (_ : d<e := by decide) → (_ : e<f := by decide) → ¬ (h a b c = false ∧ h b c d = false ∧ h c d e = false ∧ h d e f = false)
+  two : ∀ a b x y u v, (_ : a<x := by decide) → (_ : x<y := by decide) → (_ : y<b := by decide) → (_ : a<u := by decide) → (_ : u<v := by decide) → (_ : v<b := by decide) → ¬ (h a x y = true ∧ h x y b = true ∧ h a u v = false ∧ h u v b = false)
+  one : ∀ a b x u v w, (_ : a<x := by decide) → (_ : x<b := by decide) → (_ : a<u := by decide) → (_ : u<v := by decide) → (_ : v<w := by decide) → (_ : w<b := by decide) → ¬ (h a x b = true ∧ h a u v = false ∧ h u v w = false ∧ h v w b = false)
   f0 : h 6 7 8 = false
   f1 : h 7 8 9 = false
   f2 : h 5 6 7 = true
@@ -149,29 +150,29 @@ private def chunk1 : List (List Int) :=
 private theorem check1 (h : Coloring) (ctx : Context h) : allSat (assignment h) chunk1 := by
   unfold chunk1
   refine consSat ?_ ?_
-  · exact sat4 (invalid0100 (ctx.packet 0 1 3 5 (by decide) (by decide) (by decide)))
+  · exact sat4 (invalid0100 (ctx.packet 0 1 3 5))
   refine consSat ?_ ?_
-  · exact sat4 (invalid0100 (ctx.packet 0 1 4 5 (by decide) (by decide) (by decide)))
+  · exact sat4 (invalid0100 (ctx.packet 0 1 4 5))
   refine consSat ?_ ?_
-  · exact sat4 (invalid1011 (ctx.packet 1 2 6 7 (by decide) (by decide) (by decide)))
+  · exact sat4 (invalid1011 (ctx.packet 1 2 6 7))
   refine consSat ?_ ?_
-  · exact sat4 (invalid0100 (ctx.packet 1 5 6 9 (by decide) (by decide) (by decide)))
+  · exact sat4 (invalid0100 (ctx.packet 1 5 6 9))
   refine consSat ?_ ?_
-  · exact sat4 (invalid1011 (ctx.packet 2 3 4 7 (by decide) (by decide) (by decide)))
+  · exact sat4 (invalid1011 (ctx.packet 2 3 4 7))
   refine consSat ?_ ?_
-  · exact sat4 (invalid1101 (ctx.packet 2 3 4 7 (by decide) (by decide) (by decide)))
+  · exact sat4 (invalid1101 (ctx.packet 2 3 4 7))
   refine consSat ?_ ?_
-  · exact sat4 (invalid0100 (ctx.packet 2 3 5 9 (by decide) (by decide) (by decide)))
+  · exact sat4 (invalid0100 (ctx.packet 2 3 5 9))
   refine consSat ?_ ?_
-  · exact sat4 (invalid0110 (ctx.packet 2 3 5 9 (by decide) (by decide) (by decide)))
+  · exact sat4 (invalid0110 (ctx.packet 2 3 5 9))
   refine consSat ?_ ?_
-  · exact sat4 (invalid1011 (ctx.packet 2 3 6 7 (by decide) (by decide) (by decide)))
+  · exact sat4 (invalid1011 (ctx.packet 2 3 6 7))
   refine consSat ?_ ?_
-  · exact sat4 (invalid1101 (ctx.packet 2 3 7 10 (by decide) (by decide) (by decide)))
+  · exact sat4 (invalid1101 (ctx.packet 2 3 7 10))
   refine consSat ?_ ?_
-  · exact sat4 (invalid1101 (ctx.packet 2 5 6 7 (by decide) (by decide) (by decide)))
+  · exact sat4 (invalid1101 (ctx.packet 2 5 6 7))
   refine consSat ?_ ?_
-  · exact sat4 (invalid0010 (ctx.packet 3 4 5 9 (by decide) (by decide) (by decide)))
+  · exact sat4 (invalid0010 (ctx.packet 3 4 5 9))
   exact nilSat
 private def chunk2 : List (List Int) :=
   [[838, -842, -858, 1114],
@@ -189,29 +190,29 @@ private def chunk2 : List (List Int) :=
 private theorem check2 (h : Coloring) (ctx : Context h) : allSat (assignment h) chunk2 := by
   unfold chunk2
   refine consSat ?_ ?_
-  · exact sat4 (invalid0110 (ctx.packet 3 4 5 9 (by decide) (by decide) (by decide)))
+  · exact sat4 (invalid0110 (ctx.packet 3 4 5 9))
   refine consSat ?_ ?_
-  · exact sat4 (invalid1010 (ctx.packet 3 4 5 9 (by decide) (by decide) (by decide)))
+  · exact sat4 (invalid1010 (ctx.packet 3 4 5 9))
   refine consSat ?_ ?_
-  · exact sat4 (invalid1011 (ctx.packet 3 4 6 7 (by decide) (by decide) (by decide)))
+  · exact sat4 (invalid1011 (ctx.packet 3 4 6 7))
   refine consSat ?_ ?_
-  · exact sat4 (invalid0100 (ctx.packet 3 4 6 9 (by decide) (by decide) (by decide)))
+  · exact sat4 (invalid0100 (ctx.packet 3 4 6 9))
   refine consSat ?_ ?_
-  · exact sat4 (invalid0101 (ctx.packet 3 4 6 9 (by decide) (by decide) (by decide)))
+  · exact sat4 (invalid0101 (ctx.packet 3 4 6 9))
   refine consSat ?_ ?_
-  · exact sat4 (invalid0101 (ctx.packet 3 4 7 8 (by decide) (by decide) (by decide)))
+  · exact sat4 (invalid0101 (ctx.packet 3 4 7 8))
   refine consSat ?_ ?_
-  · exact sat4 (invalid1101 (ctx.packet 3 5 6 7 (by decide) (by decide) (by decide)))
+  · exact sat4 (invalid1101 (ctx.packet 3 5 6 7))
   refine consSat ?_ ?_
-  · exact sat4 (invalid1010 (ctx.packet 3 5 6 9 (by decide) (by decide) (by decide)))
+  · exact sat4 (invalid1010 (ctx.packet 3 5 6 9))
   refine consSat ?_ ?_
-  · exact sat4 (invalid1001 (ctx.packet 3 5 9 11 (by decide) (by decide) (by decide)))
+  · exact sat4 (invalid1001 (ctx.packet 3 5 9 11))
   refine consSat ?_ ?_
-  · exact sat4 (invalid1101 (ctx.packet 3 5 9 11 (by decide) (by decide) (by decide)))
+  · exact sat4 (invalid1101 (ctx.packet 3 5 9 11))
   refine consSat ?_ ?_
-  · exact sat4 (invalid1101 (ctx.packet 3 7 8 10 (by decide) (by decide) (by decide)))
+  · exact sat4 (invalid1101 (ctx.packet 3 7 8 10))
   refine consSat ?_ ?_
-  · exact sat4 (invalid0010 (ctx.packet 3 7 8 11 (by decide) (by decide) (by decide)))
+  · exact sat4 (invalid0010 (ctx.packet 3 7 8 11))
   exact nilSat
 private def chunk3 : List (List Int) :=
   [[-892, 893, -957, -1981],
@@ -229,29 +230,29 @@ private def chunk3 : List (List Int) :=
 private theorem check3 (h : Coloring) (ctx : Context h) : allSat (assignment h) chunk3 := by
   unfold chunk3
   refine consSat ?_ ?_
-  · exact sat4 (invalid1011 (ctx.packet 3 7 11 12 (by decide) (by decide) (by decide)))
+  · exact sat4 (invalid1011 (ctx.packet 3 7 11 12))
   refine consSat ?_ ?_
-  · exact sat4 (invalid1011 (ctx.packet 3 8 9 11 (by decide) (by decide) (by decide)))
+  · exact sat4 (invalid1011 (ctx.packet 3 8 9 11))
   refine consSat ?_ ?_
-  · exact sat4 (invalid1011 (ctx.packet 3 8 11 12 (by decide) (by decide) (by decide)))
+  · exact sat4 (invalid1011 (ctx.packet 3 8 11 12))
   refine consSat ?_ ?_
-  · exact sat4 (invalid1101 (ctx.packet 4 5 6 7 (by decide) (by decide) (by decide)))
+  · exact sat4 (invalid1101 (ctx.packet 4 5 6 7))
   refine consSat ?_ ?_
-  · exact sat4 (invalid0100 (ctx.packet 4 5 6 8 (by decide) (by decide) (by decide)))
+  · exact sat4 (invalid0100 (ctx.packet 4 5 6 8))
   refine consSat ?_ ?_
-  · exact sat4 (invalid1010 (ctx.packet 4 5 9 11 (by decide) (by decide) (by decide)))
+  · exact sat4 (invalid1010 (ctx.packet 4 5 9 11))
   refine consSat ?_ ?_
-  · exact sat4 (invalid1101 (ctx.packet 4 6 8 10 (by decide) (by decide) (by decide)))
+  · exact sat4 (invalid1101 (ctx.packet 4 6 8 10))
   refine consSat ?_ ?_
-  · exact sat4 (invalid1011 (ctx.packet 4 6 9 11 (by decide) (by decide) (by decide)))
+  · exact sat4 (invalid1011 (ctx.packet 4 6 9 11))
   refine consSat ?_ ?_
-  · exact sat4 (invalid1011 (ctx.packet 4 7 8 10 (by decide) (by decide) (by decide)))
+  · exact sat4 (invalid1011 (ctx.packet 4 7 8 10))
   refine consSat ?_ ?_
-  · exact sat4 (invalid1101 (ctx.packet 4 7 8 10 (by decide) (by decide) (by decide)))
+  · exact sat4 (invalid1101 (ctx.packet 4 7 8 10))
   refine consSat ?_ ?_
-  · exact sat4 (invalid0010 (ctx.packet 4 7 8 11 (by decide) (by decide) (by decide)))
+  · exact sat4 (invalid0010 (ctx.packet 4 7 8 11))
   refine consSat ?_ ?_
-  · exact sat4 (invalid0010 (ctx.packet 4 7 10 11 (by decide) (by decide) (by decide)))
+  · exact sat4 (invalid0010 (ctx.packet 4 7 10 11))
   exact nilSat
 private def chunk4 : List (List Int) :=
   [[1180, -1182, 1214, 2494],
@@ -269,29 +270,29 @@ private def chunk4 : List (List Int) :=
 private theorem check4 (h : Coloring) (ctx : Context h) : allSat (assignment h) chunk4 := by
   unfold chunk4
   refine consSat ?_ ?_
-  · exact sat4 (invalid0100 (ctx.packet 4 9 11 13 (by decide) (by decide) (by decide)))
+  · exact sat4 (invalid0100 (ctx.packet 4 9 11 13))
   refine consSat ?_ ?_
-  · exact sat4 (invalid1010 (ctx.packet 5 6 7 9 (by decide) (by decide) (by decide)))
+  · exact sat4 (invalid1010 (ctx.packet 5 6 7 9))
   refine consSat ?_ ?_
-  · exact sat4 (invalid0100 (ctx.packet 5 6 8 11 (by decide) (by decide) (by decide)))
+  · exact sat4 (invalid0100 (ctx.packet 5 6 8 11))
   refine consSat ?_ ?_
-  · exact sat4 (invalid0101 (ctx.packet 5 6 9 11 (by decide) (by decide) (by decide)))
+  · exact sat4 (invalid0101 (ctx.packet 5 6 9 11))
   refine consSat ?_ ?_
-  · exact sat4 (invalid0010 (ctx.packet 5 6 9 12 (by decide) (by decide) (by decide)))
+  · exact sat4 (invalid0010 (ctx.packet 5 6 9 12))
   refine consSat ?_ ?_
-  · exact sat4 (invalid0010 (ctx.packet 5 6 9 14 (by decide) (by decide) (by decide)))
+  · exact sat4 (invalid0010 (ctx.packet 5 6 9 14))
   refine consSat ?_ ?_
-  · exact sat4 (invalid0110 (ctx.packet 5 6 9 14 (by decide) (by decide) (by decide)))
+  · exact sat4 (invalid0110 (ctx.packet 5 6 9 14))
   refine consSat ?_ ?_
-  · exact sat4 (invalid0010 (ctx.packet 5 6 11 12 (by decide) (by decide) (by decide)))
+  · exact sat4 (invalid0010 (ctx.packet 5 6 11 12))
   refine consSat ?_ ?_
-  · exact sat4 (invalid0010 (ctx.packet 5 7 8 9 (by decide) (by decide) (by decide)))
+  · exact sat4 (invalid0010 (ctx.packet 5 7 8 9))
   refine consSat ?_ ?_
-  · exact sat4 (invalid0010 (ctx.packet 5 8 10 11 (by decide) (by decide) (by decide)))
+  · exact sat4 (invalid0010 (ctx.packet 5 8 10 11))
   refine consSat ?_ ?_
-  · exact sat4 (invalid0010 (ctx.packet 5 9 11 12 (by decide) (by decide) (by decide)))
+  · exact sat4 (invalid0010 (ctx.packet 5 9 11 12))
   refine consSat ?_ ?_
-  · exact sat4 (invalid0100 (ctx.packet 5 9 11 12 (by decide) (by decide) (by decide)))
+  · exact sat4 (invalid0100 (ctx.packet 5 9 11 12))
   exact nilSat
 private def chunk5 : List (List Int) :=
   [[1436, -1438, 1470, 2494],
@@ -309,29 +310,29 @@ private def chunk5 : List (List Int) :=
 private theorem check5 (h : Coloring) (ctx : Context h) : allSat (assignment h) chunk5 := by
   unfold chunk5
   refine consSat ?_ ?_
-  · exact sat4 (invalid0100 (ctx.packet 5 9 11 13 (by decide) (by decide) (by decide)))
+  · exact sat4 (invalid0100 (ctx.packet 5 9 11 13))
   refine consSat ?_ ?_
-  · exact sat4 (invalid0010 (ctx.packet 5 9 11 14 (by decide) (by decide) (by decide)))
+  · exact sat4 (invalid0010 (ctx.packet 5 9 11 14))
   refine consSat ?_ ?_
-  · exact sat4 (invalid0010 (ctx.packet 5 12 13 14 (by decide) (by decide) (by decide)))
+  · exact sat4 (invalid0010 (ctx.packet 5 12 13 14))
   refine consSat ?_ ?_
-  · exact sat4 (invalid0010 (ctx.packet 6 7 8 9 (by decide) (by decide) (by decide)))
+  · exact sat4 (invalid0010 (ctx.packet 6 7 8 9))
   refine consSat ?_ ?_
-  · exact sat4 (invalid0010 (ctx.packet 6 7 8 11 (by decide) (by decide) (by decide)))
+  · exact sat4 (invalid0010 (ctx.packet 6 7 8 11))
   refine consSat ?_ ?_
-  · exact sat4 (invalid0010 (ctx.packet 6 7 9 11 (by decide) (by decide) (by decide)))
+  · exact sat4 (invalid0010 (ctx.packet 6 7 9 11))
   refine consSat ?_ ?_
-  · exact sat4 (invalid0010 (ctx.packet 6 7 10 11 (by decide) (by decide) (by decide)))
+  · exact sat4 (invalid0010 (ctx.packet 6 7 10 11))
   refine consSat ?_ ?_
-  · exact sat4 (invalid0010 (ctx.packet 6 8 9 11 (by decide) (by decide) (by decide)))
+  · exact sat4 (invalid0010 (ctx.packet 6 8 9 11))
   refine consSat ?_ ?_
-  · exact sat4 (invalid1101 (ctx.packet 6 11 12 13 (by decide) (by decide) (by decide)))
+  · exact sat4 (invalid1101 (ctx.packet 6 11 12 13))
   refine consSat ?_ ?_
-  · exact sat4 (invalid1001 (ctx.packet 7 8 10 11 (by decide) (by decide) (by decide)))
+  · exact sat4 (invalid1001 (ctx.packet 7 8 10 11))
   refine consSat ?_ ?_
-  · exact sat4 (invalid1010 (ctx.packet 7 8 10 11 (by decide) (by decide) (by decide)))
+  · exact sat4 (invalid1010 (ctx.packet 7 8 10 11))
   refine consSat ?_ ?_
-  · exact sat4 (invalid1011 (ctx.packet 7 8 10 11 (by decide) (by decide) (by decide)))
+  · exact sat4 (invalid1011 (ctx.packet 7 8 10 11))
   exact nilSat
 private def chunk6 : List (List Int) :=
   [[-1931, 1934, -1966, -2222],
@@ -349,29 +350,29 @@ private def chunk6 : List (List Int) :=
 private theorem check6 (h : Coloring) (ctx : Context h) : allSat (assignment h) chunk6 := by
   unfold chunk6
   refine consSat ?_ ?_
-  · exact sat4 (invalid1011 (ctx.packet 7 8 10 13 (by decide) (by decide) (by decide)))
+  · exact sat4 (invalid1011 (ctx.packet 7 8 10 13))
   refine consSat ?_ ?_
-  · exact sat4 (invalid1010 (ctx.packet 7 8 12 13 (by decide) (by decide) (by decide)))
+  · exact sat4 (invalid1010 (ctx.packet 7 8 12 13))
   refine consSat ?_ ?_
-  · exact sat4 (invalid1011 (ctx.packet 7 8 12 13 (by decide) (by decide) (by decide)))
+  · exact sat4 (invalid1011 (ctx.packet 7 8 12 13))
   refine consSat ?_ ?_
-  · exact sat4 (invalid1011 (ctx.packet 7 10 12 13 (by decide) (by decide) (by decide)))
+  · exact sat4 (invalid1011 (ctx.packet 7 10 12 13))
   refine consSat ?_ ?_
-  · exact sat4 (invalid1101 (ctx.packet 8 9 10 11 (by decide) (by decide) (by decide)))
+  · exact sat4 (invalid1101 (ctx.packet 8 9 10 11))
   refine consSat ?_ ?_
-  · exact sat4 (invalid1010 (ctx.packet 8 9 11 12 (by decide) (by decide) (by decide)))
+  · exact sat4 (invalid1010 (ctx.packet 8 9 11 12))
   refine consSat ?_ ?_
-  · exact sat4 (invalid1010 (ctx.packet 8 9 11 13 (by decide) (by decide) (by decide)))
+  · exact sat4 (invalid1010 (ctx.packet 8 9 11 13))
   refine consSat ?_ ?_
-  · exact sat4 (invalid1001 (ctx.packet 8 11 12 13 (by decide) (by decide) (by decide)))
+  · exact sat4 (invalid1001 (ctx.packet 8 11 12 13))
   refine consSat ?_ ?_
-  · exact sat4 (invalid1011 (ctx.packet 8 11 12 13 (by decide) (by decide) (by decide)))
+  · exact sat4 (invalid1011 (ctx.packet 8 11 12 13))
   refine consSat ?_ ?_
-  · exact sat4 (invalid1101 (ctx.packet 8 11 12 13 (by decide) (by decide) (by decide)))
+  · exact sat4 (invalid1101 (ctx.packet 8 11 12 13))
   refine consSat ?_ ?_
-  · exact sat4 (invalid1101 (ctx.packet 8 11 13 14 (by decide) (by decide) (by decide)))
+  · exact sat4 (invalid1101 (ctx.packet 8 11 13 14))
   refine consSat ?_ ?_
-  · exact sat4 (invalid0101 (ctx.packet 9 11 12 13 (by decide) (by decide) (by decide)))
+  · exact sat4 (invalid0101 (ctx.packet 9 11 12 13))
   exact nilSat
 private def chunk7 : List (List Int) :=
   [[2494, -2495, 2527, 3039],
@@ -389,29 +390,29 @@ private def chunk7 : List (List Int) :=
 private theorem check7 (h : Coloring) (ctx : Context h) : allSat (assignment h) chunk7 := by
   unfold chunk7
   refine consSat ?_ ?_
-  · exact sat4 (invalid0100 (ctx.packet 9 11 13 14 (by decide) (by decide) (by decide)))
+  · exact sat4 (invalid0100 (ctx.packet 9 11 13 14))
   refine consSat ?_ ?_
-  · exact sat4 (invalid1101 (ctx.packet 10 11 12 13 (by decide) (by decide) (by decide)))
+  · exact sat4 (invalid1101 (ctx.packet 10 11 12 13))
   refine consSat ?_ ?_
-  · exact sat4 (invalid1101 (ctx.packet 10 11 13 14 (by decide) (by decide) (by decide)))
+  · exact sat4 (invalid1101 (ctx.packet 10 11 13 14))
   refine consSat ?_ ?_
-  · exact sat4 (invalid1101 (ctx.packet 10 11 13 15 (by decide) (by decide) (by decide)))
+  · exact sat4 (invalid1101 (ctx.packet 10 11 13 15))
   refine consSat ?_ ?_
-  · exact sat4 (invalid0010 (ctx.packet 10 12 13 14 (by decide) (by decide) (by decide)))
+  · exact sat4 (invalid0010 (ctx.packet 10 12 13 14))
   refine consSat ?_ ?_
-  · exact sat4 (invalid0010 (ctx.packet 10 12 14 15 (by decide) (by decide) (by decide)))
+  · exact sat4 (invalid0010 (ctx.packet 10 12 14 15))
   refine consSat ?_ ?_
-  · exact sat4 (invalid0010 (ctx.packet 11 12 13 14 (by decide) (by decide) (by decide)))
+  · exact sat4 (invalid0010 (ctx.packet 11 12 13 14))
   refine consSat ?_ ?_
-  · exact sat4 (invalid0100 (ctx.packet 11 12 13 14 (by decide) (by decide) (by decide)))
+  · exact sat4 (invalid0100 (ctx.packet 11 12 13 14))
   refine consSat ?_ ?_
-  · exact sat4 (invalid1010 (ctx.packet 11 12 13 14 (by decide) (by decide) (by decide)))
+  · exact sat4 (invalid1010 (ctx.packet 11 12 13 14))
   refine consSat ?_ ?_
-  · exact sat4 (invalid0010 (ctx.packet 11 12 13 15 (by decide) (by decide) (by decide)))
+  · exact sat4 (invalid0010 (ctx.packet 11 12 13 15))
   refine consSat ?_ ?_
-  · exact sat4 (invalid1001 (ctx.packet 11 12 13 15 (by decide) (by decide) (by decide)))
+  · exact sat4 (invalid1001 (ctx.packet 11 12 13 15))
   refine consSat ?_ ?_
-  · exact sat4 (invalid1101 (ctx.packet 11 12 13 15 (by decide) (by decide) (by decide)))
+  · exact sat4 (invalid1101 (ctx.packet 11 12 13 15))
   exact nilSat
 private def chunk8 : List (List Int) :=
   [[3023, 3024, -3056, 3312],
@@ -429,29 +430,29 @@ private def chunk8 : List (List Int) :=
 private theorem check8 (h : Coloring) (ctx : Context h) : allSat (assignment h) chunk8 := by
   unfold chunk8
   refine consSat ?_ ?_
-  · exact sat4 (invalid0010 (ctx.packet 11 12 14 15 (by decide) (by decide) (by decide)))
+  · exact sat4 (invalid0010 (ctx.packet 11 12 14 15))
   refine consSat ?_ ?_
-  · exact sat4 (invalid0010 (ctx.packet 11 13 14 15 (by decide) (by decide) (by decide)))
+  · exact sat4 (invalid0010 (ctx.packet 11 13 14 15))
   refine consSat ?_ ?_
-  · exact sat4 (invalid0010 (ctx.packet 12 13 14 15 (by decide) (by decide) (by decide)))
+  · exact sat4 (invalid0010 (ctx.packet 12 13 14 15))
   refine consSat ?_ ?_
-  · exact sat4 (invalid0101 (ctx.packet 12 13 14 15 (by decide) (by decide) (by decide)))
+  · exact sat4 (invalid0101 (ctx.packet 12 13 14 15))
   refine consSat ?_ ?_
-  · exact sat3 (ctx.cup 0 1 2 4 7 (by decide) (by decide) (by decide) (by decide))
+  · exact sat3 (ctx.cup 0 1 2 4 7)
   refine consSat ?_ ?_
-  · exact sat3 (ctx.cup 0 1 2 4 8 (by decide) (by decide) (by decide) (by decide))
+  · exact sat3 (ctx.cup 0 1 2 4 8)
   refine consSat ?_ ?_
-  · exact sat3 (ctx.cup 0 1 2 4 10 (by decide) (by decide) (by decide) (by decide))
+  · exact sat3 (ctx.cup 0 1 2 4 10)
   refine consSat ?_ ?_
-  · exact sat3 (ctx.cup 0 1 2 6 7 (by decide) (by decide) (by decide) (by decide))
+  · exact sat3 (ctx.cup 0 1 2 6 7)
   refine consSat ?_ ?_
-  · exact sat3 (ctx.cup 0 1 2 7 10 (by decide) (by decide) (by decide) (by decide))
+  · exact sat3 (ctx.cup 0 1 2 7 10)
   refine consSat ?_ ?_
-  · exact sat3 (ctx.cup 0 1 2 8 10 (by decide) (by decide) (by decide) (by decide))
+  · exact sat3 (ctx.cup 0 1 2 8 10)
   refine consSat ?_ ?_
-  · exact sat3 (ctx.cup 0 1 3 4 7 (by decide) (by decide) (by decide) (by decide))
+  · exact sat3 (ctx.cup 0 1 3 4 7)
   refine consSat ?_ ?_
-  · exact sat3 (ctx.cup 0 1 4 7 10 (by decide) (by decide) (by decide) (by decide))
+  · exact sat3 (ctx.cup 0 1 4 7 10)
   exact nilSat
 private def chunk9 : List (List Int) :=
   [[-22, -343, -1384],
@@ -469,29 +470,29 @@ private def chunk9 : List (List Int) :=
 private theorem check9 (h : Coloring) (ctx : Context h) : allSat (assignment h) chunk9 := by
   unfold chunk9
   refine consSat ?_ ?_
-  · exact sat3 (ctx.cup 0 1 5 6 7 (by decide) (by decide) (by decide) (by decide))
+  · exact sat3 (ctx.cup 0 1 5 6 7)
   refine consSat ?_ ?_
-  · exact sat3 (ctx.cup 0 2 3 4 7 (by decide) (by decide) (by decide) (by decide))
+  · exact sat3 (ctx.cup 0 2 3 4 7)
   refine consSat ?_ ?_
-  · exact sat3 (ctx.cup 0 2 3 4 10 (by decide) (by decide) (by decide) (by decide))
+  · exact sat3 (ctx.cup 0 2 3 4 10)
   refine consSat ?_ ?_
-  · exact sat3 (ctx.cup 0 2 3 6 7 (by decide) (by decide) (by decide) (by decide))
+  · exact sat3 (ctx.cup 0 2 3 6 7)
   refine consSat ?_ ?_
-  · exact sat3 (ctx.cup 0 2 3 8 10 (by decide) (by decide) (by decide) (by decide))
+  · exact sat3 (ctx.cup 0 2 3 8 10)
   refine consSat ?_ ?_
-  · exact sat3 (ctx.cup 0 2 5 6 7 (by decide) (by decide) (by decide) (by decide))
+  · exact sat3 (ctx.cup 0 2 5 6 7)
   refine consSat ?_ ?_
-  · exact sat3 (ctx.cup 0 3 5 6 7 (by decide) (by decide) (by decide) (by decide))
+  · exact sat3 (ctx.cup 0 3 5 6 7)
   refine consSat ?_ ?_
-  · exact sat3 (ctx.cup 0 4 5 6 7 (by decide) (by decide) (by decide) (by decide))
+  · exact sat3 (ctx.cup 0 4 5 6 7)
   refine consSat ?_ ?_
-  · exact sat3 (ctx.cup 1 2 4 8 10 (by decide) (by decide) (by decide) (by decide))
+  · exact sat3 (ctx.cup 1 2 4 8 10)
   refine consSat ?_ ?_
-  · exact sat3 (ctx.cup 1 2 5 6 7 (by decide) (by decide) (by decide) (by decide))
+  · exact sat3 (ctx.cup 1 2 5 6 7)
   refine consSat ?_ ?_
-  · exact sat3 (ctx.cup 1 2 6 8 10 (by decide) (by decide) (by decide) (by decide))
+  · exact sat3 (ctx.cup 1 2 6 8 10)
   refine consSat ?_ ?_
-  · exact sat3 (ctx.cup 1 2 7 8 10 (by decide) (by decide) (by decide) (by decide))
+  · exact sat3 (ctx.cup 1 2 7 8 10)
   exact nilSat
 private def chunk10 : List (List Int) :=
   [[-310, -855, -1384],
@@ -509,29 +510,29 @@ private def chunk10 : List (List Int) :=
 private theorem check10 (h : Coloring) (ctx : Context h) : allSat (assignment h) chunk10 := by
   unfold chunk10
   refine consSat ?_ ?_
-  · exact sat3 (ctx.cup 1 3 5 6 7 (by decide) (by decide) (by decide) (by decide))
+  · exact sat3 (ctx.cup 1 3 5 6 7)
   refine consSat ?_ ?_
-  · exact sat3 (ctx.cup 1 7 8 10 13 (by decide) (by decide) (by decide) (by decide))
+  · exact sat3 (ctx.cup 1 7 8 10 13)
   refine consSat ?_ ?_
-  · exact sat3 (ctx.cup 2 3 4 6 7 (by decide) (by decide) (by decide) (by decide))
+  · exact sat3 (ctx.cup 2 3 4 6 7)
   refine consSat ?_ ?_
-  · exact sat3 (ctx.cup 2 3 4 7 10 (by decide) (by decide) (by decide) (by decide))
+  · exact sat3 (ctx.cup 2 3 4 7 10)
   refine consSat ?_ ?_
-  · exact sat3 (ctx.cup 2 3 4 8 10 (by decide) (by decide) (by decide) (by decide))
+  · exact sat3 (ctx.cup 2 3 4 8 10)
   refine consSat ?_ ?_
-  · exact sat3 (ctx.cup 2 3 4 8 13 (by decide) (by decide) (by decide) (by decide))
+  · exact sat3 (ctx.cup 2 3 4 8 13)
   refine consSat ?_ ?_
-  · exact sat3 (ctx.cup 2 3 4 10 13 (by decide) (by decide) (by decide) (by decide))
+  · exact sat3 (ctx.cup 2 3 4 10 13)
   refine consSat ?_ ?_
-  · exact sat3 (ctx.cup 2 3 5 6 7 (by decide) (by decide) (by decide) (by decide))
+  · exact sat3 (ctx.cup 2 3 5 6 7)
   refine consSat ?_ ?_
-  · exact sat3 (ctx.cup 2 3 6 8 10 (by decide) (by decide) (by decide) (by decide))
+  · exact sat3 (ctx.cup 2 3 6 8 10)
   refine consSat ?_ ?_
-  · exact sat3 (ctx.cup 2 3 6 8 12 (by decide) (by decide) (by decide) (by decide))
+  · exact sat3 (ctx.cup 2 3 6 8 12)
   refine consSat ?_ ?_
-  · exact sat3 (ctx.cup 2 3 6 8 13 (by decide) (by decide) (by decide) (by decide))
+  · exact sat3 (ctx.cup 2 3 6 8 13)
   refine consSat ?_ ?_
-  · exact sat3 (ctx.cup 2 3 7 8 10 (by decide) (by decide) (by decide) (by decide))
+  · exact sat3 (ctx.cup 2 3 7 8 10)
   exact nilSat
 private def chunk11 : List (List Int) :=
   [[-568, -891, -1966],
@@ -549,29 +550,29 @@ private def chunk11 : List (List Int) :=
 private theorem check11 (h : Coloring) (ctx : Context h) : allSat (assignment h) chunk11 := by
   unfold chunk11
   refine consSat ?_ ?_
-  · exact sat3 (ctx.cup 2 3 7 10 13 (by decide) (by decide) (by decide) (by decide))
+  · exact sat3 (ctx.cup 2 3 7 10 13)
   refine consSat ?_ ?_
-  · exact sat3 (ctx.cup 2 3 7 11 12 (by decide) (by decide) (by decide) (by decide))
+  · exact sat3 (ctx.cup 2 3 7 11 12)
   refine consSat ?_ ?_
-  · exact sat3 (ctx.cup 2 3 8 10 13 (by decide) (by decide) (by decide) (by decide))
+  · exact sat3 (ctx.cup 2 3 8 10 13)
   refine consSat ?_ ?_
-  · exact sat3 (ctx.cup 2 3 8 10 14 (by decide) (by decide) (by decide) (by decide))
+  · exact sat3 (ctx.cup 2 3 8 10 14)
   refine consSat ?_ ?_
-  · exact sat3 (ctx.cup 2 4 5 6 7 (by decide) (by decide) (by decide) (by decide))
+  · exact sat3 (ctx.cup 2 4 5 6 7)
   refine consSat ?_ ?_
-  · exact sat3 (ctx.cup 2 4 6 8 10 (by decide) (by decide) (by decide) (by decide))
+  · exact sat3 (ctx.cup 2 4 6 8 10)
   refine consSat ?_ ?_
-  · exact sat3 (ctx.cup 2 4 6 8 13 (by decide) (by decide) (by decide) (by decide))
+  · exact sat3 (ctx.cup 2 4 6 8 13)
   refine consSat ?_ ?_
-  · exact sat3 (ctx.cup 2 4 6 10 12 (by decide) (by decide) (by decide) (by decide))
+  · exact sat3 (ctx.cup 2 4 6 10 12)
   refine consSat ?_ ?_
-  · exact sat3 (ctx.cup 2 4 6 10 13 (by decide) (by decide) (by decide) (by decide))
+  · exact sat3 (ctx.cup 2 4 6 10 13)
   refine consSat ?_ ?_
-  · exact sat3 (ctx.cup 2 4 6 10 14 (by decide) (by decide) (by decide) (by decide))
+  · exact sat3 (ctx.cup 2 4 6 10 14)
   refine consSat ?_ ?_
-  · exact sat3 (ctx.cup 2 4 6 11 12 (by decide) (by decide) (by decide) (by decide))
+  · exact sat3 (ctx.cup 2 4 6 11 12)
   refine consSat ?_ ?_
-  · exact sat3 (ctx.cup 2 4 6 12 13 (by decide) (by decide) (by decide) (by decide))
+  · exact sat3 (ctx.cup 2 4 6 12 13)
   exact nilSat
 private def chunk12 : List (List Int) :=
   [[-583, -1134, -1759],
@@ -589,29 +590,29 @@ private def chunk12 : List (List Int) :=
 private theorem check12 (h : Coloring) (ctx : Context h) : allSat (assignment h) chunk12 := by
   unfold chunk12
   refine consSat ?_ ?_
-  · exact sat3 (ctx.cup 2 4 6 13 14 (by decide) (by decide) (by decide) (by decide))
+  · exact sat3 (ctx.cup 2 4 6 13 14)
   refine consSat ?_ ?_
-  · exact sat3 (ctx.cup 2 4 7 8 10 (by decide) (by decide) (by decide) (by decide))
+  · exact sat3 (ctx.cup 2 4 7 8 10)
   refine consSat ?_ ?_
-  · exact sat3 (ctx.cup 2 4 8 10 13 (by decide) (by decide) (by decide) (by decide))
+  · exact sat3 (ctx.cup 2 4 8 10 13)
   refine consSat ?_ ?_
-  · exact sat3 (ctx.cup 2 4 8 12 13 (by decide) (by decide) (by decide) (by decide))
+  · exact sat3 (ctx.cup 2 4 8 12 13)
   refine consSat ?_ ?_
-  · exact sat3 (ctx.cup 2 4 8 13 14 (by decide) (by decide) (by decide) (by decide))
+  · exact sat3 (ctx.cup 2 4 8 13 14)
   refine consSat ?_ ?_
-  · exact sat3 (ctx.cup 2 4 10 12 13 (by decide) (by decide) (by decide) (by decide))
+  · exact sat3 (ctx.cup 2 4 10 12 13)
   refine consSat ?_ ?_
-  · exact sat3 (ctx.cup 2 5 6 7 9 (by decide) (by decide) (by decide) (by decide))
+  · exact sat3 (ctx.cup 2 5 6 7 9)
   refine consSat ?_ ?_
-  · exact sat3 (ctx.cup 2 5 6 7 10 (by decide) (by decide) (by decide) (by decide))
+  · exact sat3 (ctx.cup 2 5 6 7 10)
   refine consSat ?_ ?_
-  · exact sat3 (ctx.cup 2 5 6 7 11 (by decide) (by decide) (by decide) (by decide))
+  · exact sat3 (ctx.cup 2 5 6 7 11)
   refine consSat ?_ ?_
-  · exact sat3 (ctx.cup 2 5 6 7 12 (by decide) (by decide) (by decide) (by decide))
+  · exact sat3 (ctx.cup 2 5 6 7 12)
   refine consSat ?_ ?_
-  · exact sat3 (ctx.cup 2 5 6 7 13 (by decide) (by decide) (by decide) (by decide))
+  · exact sat3 (ctx.cup 2 5 6 7 13)
   refine consSat ?_ ?_
-  · exact sat3 (ctx.cup 2 5 6 8 10 (by decide) (by decide) (by decide) (by decide))
+  · exact sat3 (ctx.cup 2 5 6 8 10)
   exact nilSat
 private def chunk13 : List (List Int) :=
   [[-599, -1385, -1677],
@@ -629,29 +630,29 @@ private def chunk13 : List (List Int) :=
 private theorem check13 (h : Coloring) (ctx : Context h) : allSat (assignment h) chunk13 := by
   unfold chunk13
   refine consSat ?_ ?_
-  · exact sat3 (ctx.cup 2 5 6 8 12 (by decide) (by decide) (by decide) (by decide))
+  · exact sat3 (ctx.cup 2 5 6 8 12)
   refine consSat ?_ ?_
-  · exact sat3 (ctx.cup 2 5 6 8 13 (by decide) (by decide) (by decide) (by decide))
+  · exact sat3 (ctx.cup 2 5 6 8 13)
   refine consSat ?_ ?_
-  · exact sat3 (ctx.cup 2 5 6 10 12 (by decide) (by decide) (by decide) (by decide))
+  · exact sat3 (ctx.cup 2 5 6 10 12)
   refine consSat ?_ ?_
-  · exact sat3 (ctx.cup 2 5 6 10 13 (by decide) (by decide) (by decide) (by decide))
+  · exact sat3 (ctx.cup 2 5 6 10 13)
   refine consSat ?_ ?_
-  · exact sat3 (ctx.cup 2 5 6 11 12 (by decide) (by decide) (by decide) (by decide))
+  · exact sat3 (ctx.cup 2 5 6 11 12)
   refine consSat ?_ ?_
-  · exact sat3 (ctx.cup 2 5 6 12 13 (by decide) (by decide) (by decide) (by decide))
+  · exact sat3 (ctx.cup 2 5 6 12 13)
   refine consSat ?_ ?_
-  · exact sat3 (ctx.cup 2 5 9 11 12 (by decide) (by decide) (by decide) (by decide))
+  · exact sat3 (ctx.cup 2 5 9 11 12)
   refine consSat ?_ ?_
-  · exact sat3 (ctx.cup 2 5 12 14 15 (by decide) (by decide) (by decide) (by decide))
+  · exact sat3 (ctx.cup 2 5 12 14 15)
   refine consSat ?_ ?_
-  · exact sat3 (ctx.cup 2 6 8 10 12 (by decide) (by decide) (by decide) (by decide))
+  · exact sat3 (ctx.cup 2 6 8 10 12)
   refine consSat ?_ ?_
-  · exact sat3 (ctx.cup 2 6 8 10 13 (by decide) (by decide) (by decide) (by decide))
+  · exact sat3 (ctx.cup 2 6 8 10 13)
   refine consSat ?_ ?_
-  · exact sat3 (ctx.cup 2 6 8 12 13 (by decide) (by decide) (by decide) (by decide))
+  · exact sat3 (ctx.cup 2 6 8 12 13)
   refine consSat ?_ ?_
-  · exact sat3 (ctx.cup 2 6 8 13 14 (by decide) (by decide) (by decide) (by decide))
+  · exact sat3 (ctx.cup 2 6 8 13 14)
   exact nilSat
 private def chunk14 : List (List Int) :=
   [[-618, -1692, -2494],
@@ -669,29 +670,29 @@ private def chunk14 : List (List Int) :=
 private theorem check14 (h : Coloring) (ctx : Context h) : allSat (assignment h) chunk14 := by
   unfold chunk14
   refine consSat ?_ ?_
-  · exact sat3 (ctx.cup 2 6 9 11 13 (by decide) (by decide) (by decide) (by decide))
+  · exact sat3 (ctx.cup 2 6 9 11 13)
   refine consSat ?_ ?_
-  · exact sat3 (ctx.cup 2 7 8 10 12 (by decide) (by decide) (by decide) (by decide))
+  · exact sat3 (ctx.cup 2 7 8 10 12)
   refine consSat ?_ ?_
-  · exact sat3 (ctx.cup 2 7 8 10 13 (by decide) (by decide) (by decide) (by decide))
+  · exact sat3 (ctx.cup 2 7 8 10 13)
   refine consSat ?_ ?_
-  · exact sat3 (ctx.cup 2 7 8 10 14 (by decide) (by decide) (by decide) (by decide))
+  · exact sat3 (ctx.cup 2 7 8 10 14)
   refine consSat ?_ ?_
-  · exact sat3 (ctx.cup 2 7 8 12 13 (by decide) (by decide) (by decide) (by decide))
+  · exact sat3 (ctx.cup 2 7 8 12 13)
   refine consSat ?_ ?_
-  · exact sat3 (ctx.cup 2 8 11 12 13 (by decide) (by decide) (by decide) (by decide))
+  · exact sat3 (ctx.cup 2 8 11 12 13)
   refine consSat ?_ ?_
-  · exact sat3 (ctx.cup 3 4 5 6 7 (by decide) (by decide) (by decide) (by decide))
+  · exact sat3 (ctx.cup 3 4 5 6 7)
   refine consSat ?_ ?_
-  · exact sat3 (ctx.cup 3 4 6 8 10 (by decide) (by decide) (by decide) (by decide))
+  · exact sat3 (ctx.cup 3 4 6 8 10)
   refine consSat ?_ ?_
-  · exact sat3 (ctx.cup 3 4 6 8 13 (by decide) (by decide) (by decide) (by decide))
+  · exact sat3 (ctx.cup 3 4 6 8 13)
   refine consSat ?_ ?_
-  · exact sat3 (ctx.cup 3 4 7 8 10 (by decide) (by decide) (by decide) (by decide))
+  · exact sat3 (ctx.cup 3 4 7 8 10)
   refine consSat ?_ ?_
-  · exact sat3 (ctx.cup 3 4 7 10 12 (by decide) (by decide) (by decide) (by decide))
+  · exact sat3 (ctx.cup 3 4 7 10 12)
   refine consSat ?_ ?_
-  · exact sat3 (ctx.cup 3 4 7 10 13 (by decide) (by decide) (by decide) (by decide))
+  · exact sat3 (ctx.cup 3 4 7 10 13)
   exact nilSat
 private def chunk15 : List (List Int) :=
   [[-841, -1163, -2222],
@@ -709,29 +710,29 @@ private def chunk15 : List (List Int) :=
 private theorem check15 (h : Coloring) (ctx : Context h) : allSat (assignment h) chunk15 := by
   unfold chunk15
   refine consSat ?_ ?_
-  · exact sat3 (ctx.cup 3 4 8 10 13 (by decide) (by decide) (by decide) (by decide))
+  · exact sat3 (ctx.cup 3 4 8 10 13)
   refine consSat ?_ ?_
-  · exact sat3 (ctx.cup 3 4 9 12 13 (by decide) (by decide) (by decide) (by decide))
+  · exact sat3 (ctx.cup 3 4 9 12 13)
   refine consSat ?_ ?_
-  · exact sat3 (ctx.cup 3 4 11 13 14 (by decide) (by decide) (by decide) (by decide))
+  · exact sat3 (ctx.cup 3 4 11 13 14)
   refine consSat ?_ ?_
-  · exact sat3 (ctx.cup 3 5 6 8 10 (by decide) (by decide) (by decide) (by decide))
+  · exact sat3 (ctx.cup 3 5 6 8 10)
   refine consSat ?_ ?_
-  · exact sat3 (ctx.cup 3 5 7 8 10 (by decide) (by decide) (by decide) (by decide))
+  · exact sat3 (ctx.cup 3 5 7 8 10)
   refine consSat ?_ ?_
-  · exact sat3 (ctx.cup 3 5 7 10 12 (by decide) (by decide) (by decide) (by decide))
+  · exact sat3 (ctx.cup 3 5 7 10 12)
   refine consSat ?_ ?_
-  · exact sat3 (ctx.cup 3 5 8 10 12 (by decide) (by decide) (by decide) (by decide))
+  · exact sat3 (ctx.cup 3 5 8 10 12)
   refine consSat ?_ ?_
-  · exact sat3 (ctx.cup 3 5 8 10 13 (by decide) (by decide) (by decide) (by decide))
+  · exact sat3 (ctx.cup 3 5 8 10 13)
   refine consSat ?_ ?_
-  · exact sat3 (ctx.cup 3 5 8 11 12 (by decide) (by decide) (by decide) (by decide))
+  · exact sat3 (ctx.cup 3 5 8 11 12)
   refine consSat ?_ ?_
-  · exact sat3 (ctx.cup 3 5 8 11 13 (by decide) (by decide) (by decide) (by decide))
+  · exact sat3 (ctx.cup 3 5 8 11 13)
   refine consSat ?_ ?_
-  · exact sat3 (ctx.cup 3 5 9 10 12 (by decide) (by decide) (by decide) (by decide))
+  · exact sat3 (ctx.cup 3 5 9 10 12)
   refine consSat ?_ ?_
-  · exact sat3 (ctx.cup 3 5 9 11 13 (by decide) (by decide) (by decide) (by decide))
+  · exact sat3 (ctx.cup 3 5 9 11 13)
   exact nilSat
 private def chunk16 : List (List Int) :=
   [[-858, -1437, -2510],
@@ -749,29 +750,29 @@ private def chunk16 : List (List Int) :=
 private theorem check16 (h : Coloring) (ctx : Context h) : allSat (assignment h) chunk16 := by
   unfold chunk16
   refine consSat ?_ ?_
-  · exact sat3 (ctx.cup 3 5 9 12 13 (by decide) (by decide) (by decide) (by decide))
+  · exact sat3 (ctx.cup 3 5 9 12 13)
   refine consSat ?_ ?_
-  · exact sat3 (ctx.cup 3 5 11 12 13 (by decide) (by decide) (by decide) (by decide))
+  · exact sat3 (ctx.cup 3 5 11 12 13)
   refine consSat ?_ ?_
-  · exact sat3 (ctx.cup 3 5 11 12 15 (by decide) (by decide) (by decide) (by decide))
+  · exact sat3 (ctx.cup 3 5 11 12 15)
   refine consSat ?_ ?_
-  · exact sat3 (ctx.cup 3 5 11 13 14 (by decide) (by decide) (by decide) (by decide))
+  · exact sat3 (ctx.cup 3 5 11 13 14)
   refine consSat ?_ ?_
-  · exact sat3 (ctx.cup 3 6 8 10 12 (by decide) (by decide) (by decide) (by decide))
+  · exact sat3 (ctx.cup 3 6 8 10 12)
   refine consSat ?_ ?_
-  · exact sat3 (ctx.cup 3 6 8 10 13 (by decide) (by decide) (by decide) (by decide))
+  · exact sat3 (ctx.cup 3 6 8 10 13)
   refine consSat ?_ ?_
-  · exact sat3 (ctx.cup 3 6 8 12 13 (by decide) (by decide) (by decide) (by decide))
+  · exact sat3 (ctx.cup 3 6 8 12 13)
   refine consSat ?_ ?_
-  · exact sat3 (ctx.cup 3 6 8 13 14 (by decide) (by decide) (by decide) (by decide))
+  · exact sat3 (ctx.cup 3 6 8 13 14)
   refine consSat ?_ ?_
-  · exact sat3 (ctx.cup 3 6 9 11 12 (by decide) (by decide) (by decide) (by decide))
+  · exact sat3 (ctx.cup 3 6 9 11 12)
   refine consSat ?_ ?_
-  · exact sat3 (ctx.cup 3 6 9 11 13 (by decide) (by decide) (by decide) (by decide))
+  · exact sat3 (ctx.cup 3 6 9 11 13)
   refine consSat ?_ ?_
-  · exact sat3 (ctx.cup 3 6 11 13 14 (by decide) (by decide) (by decide) (by decide))
+  · exact sat3 (ctx.cup 3 6 11 13 14)
   refine consSat ?_ ?_
-  · exact sat3 (ctx.cup 3 7 8 10 12 (by decide) (by decide) (by decide) (by decide))
+  · exact sat3 (ctx.cup 3 7 8 10 12)
   exact nilSat
 private def chunk17 : List (List Int) :=
   [[-889, -1931, -2222],
@@ -789,29 +790,29 @@ private def chunk17 : List (List Int) :=
 private theorem check17 (h : Coloring) (ctx : Context h) : allSat (assignment h) chunk17 := by
   unfold chunk17
   refine consSat ?_ ?_
-  · exact sat3 (ctx.cup 3 7 8 10 13 (by decide) (by decide) (by decide) (by decide))
+  · exact sat3 (ctx.cup 3 7 8 10 13)
   refine consSat ?_ ?_
-  · exact sat3 (ctx.cup 3 7 8 10 15 (by decide) (by decide) (by decide) (by decide))
+  · exact sat3 (ctx.cup 3 7 8 10 15)
   refine consSat ?_ ?_
-  · exact sat3 (ctx.cup 3 7 8 12 13 (by decide) (by decide) (by decide) (by decide))
+  · exact sat3 (ctx.cup 3 7 8 12 13)
   refine consSat ?_ ?_
-  · exact sat3 (ctx.cup 3 7 10 12 13 (by decide) (by decide) (by decide) (by decide))
+  · exact sat3 (ctx.cup 3 7 10 12 13)
   refine consSat ?_ ?_
-  · exact sat3 (ctx.cup 3 7 10 13 14 (by decide) (by decide) (by decide) (by decide))
+  · exact sat3 (ctx.cup 3 7 10 13 14)
   refine consSat ?_ ?_
-  · exact sat3 (ctx.cup 3 7 12 13 15 (by decide) (by decide) (by decide) (by decide))
+  · exact sat3 (ctx.cup 3 7 12 13 15)
   refine consSat ?_ ?_
-  · exact sat3 (ctx.cup 3 8 11 12 13 (by decide) (by decide) (by decide) (by decide))
+  · exact sat3 (ctx.cup 3 8 11 12 13)
   refine consSat ?_ ?_
-  · exact sat3 (ctx.cup 3 8 11 13 14 (by decide) (by decide) (by decide) (by decide))
+  · exact sat3 (ctx.cup 3 8 11 13 14)
   refine consSat ?_ ?_
-  · exact sat3 (ctx.cup 3 8 11 13 15 (by decide) (by decide) (by decide) (by decide))
+  · exact sat3 (ctx.cup 3 8 11 13 15)
   refine consSat ?_ ?_
-  · exact sat3 (ctx.cup 3 8 12 13 15 (by decide) (by decide) (by decide) (by decide))
+  · exact sat3 (ctx.cup 3 8 12 13 15)
   refine consSat ?_ ?_
-  · exact sat3 (ctx.cup 4 5 9 11 12 (by decide) (by decide) (by decide) (by decide))
+  · exact sat3 (ctx.cup 4 5 9 11 12)
   refine consSat ?_ ?_
-  · exact sat3 (ctx.cup 4 5 11 14 15 (by decide) (by decide) (by decide) (by decide))
+  · exact sat3 (ctx.cup 4 5 11 14 15)
   exact nilSat
 private def chunk18 : List (List Int) :=
   [[-1129, -1675, -2221],
@@ -829,29 +830,29 @@ private def chunk18 : List (List Int) :=
 private theorem check18 (h : Coloring) (ctx : Context h) : allSat (assignment h) chunk18 := by
   unfold chunk18
   refine consSat ?_ ?_
-  · exact sat3 (ctx.cup 4 6 8 10 12 (by decide) (by decide) (by decide) (by decide))
+  · exact sat3 (ctx.cup 4 6 8 10 12)
   refine consSat ?_ ?_
-  · exact sat3 (ctx.cup 4 6 8 10 13 (by decide) (by decide) (by decide) (by decide))
+  · exact sat3 (ctx.cup 4 6 8 10 13)
   refine consSat ?_ ?_
-  · exact sat3 (ctx.cup 4 6 8 12 13 (by decide) (by decide) (by decide) (by decide))
+  · exact sat3 (ctx.cup 4 6 8 12 13)
   refine consSat ?_ ?_
-  · exact sat3 (ctx.cup 4 6 8 13 14 (by decide) (by decide) (by decide) (by decide))
+  · exact sat3 (ctx.cup 4 6 8 13 14)
   refine consSat ?_ ?_
-  · exact sat3 (ctx.cup 4 6 9 11 13 (by decide) (by decide) (by decide) (by decide))
+  · exact sat3 (ctx.cup 4 6 9 11 13)
   refine consSat ?_ ?_
-  · exact sat3 (ctx.cup 4 6 9 13 14 (by decide) (by decide) (by decide) (by decide))
+  · exact sat3 (ctx.cup 4 6 9 13 14)
   refine consSat ?_ ?_
-  · exact sat3 (ctx.cup 4 6 11 12 13 (by decide) (by decide) (by decide) (by decide))
+  · exact sat3 (ctx.cup 4 6 11 12 13)
   refine consSat ?_ ?_
-  · exact sat3 (ctx.cup 4 7 8 10 12 (by decide) (by decide) (by decide) (by decide))
+  · exact sat3 (ctx.cup 4 7 8 10 12)
   refine consSat ?_ ?_
-  · exact sat3 (ctx.cup 4 7 8 10 13 (by decide) (by decide) (by decide) (by decide))
+  · exact sat3 (ctx.cup 4 7 8 10 13)
   refine consSat ?_ ?_
-  · exact sat3 (ctx.cup 4 7 8 10 14 (by decide) (by decide) (by decide) (by decide))
+  · exact sat3 (ctx.cup 4 7 8 10 14)
   refine consSat ?_ ?_
-  · exact sat3 (ctx.cup 4 7 8 12 13 (by decide) (by decide) (by decide) (by decide))
+  · exact sat3 (ctx.cup 4 7 8 12 13)
   refine consSat ?_ ?_
-  · exact sat3 (ctx.cup 4 7 8 13 14 (by decide) (by decide) (by decide) (by decide))
+  · exact sat3 (ctx.cup 4 7 8 13 14)
   exact nilSat
 private def chunk19 : List (List Int) :=
   [[-1147, -1965, -2766],
@@ -869,29 +870,29 @@ private def chunk19 : List (List Int) :=
 private theorem check19 (h : Coloring) (ctx : Context h) : allSat (assignment h) chunk19 := by
   unfold chunk19
   refine consSat ?_ ?_
-  · exact sat3 (ctx.cup 4 7 10 12 13 (by decide) (by decide) (by decide) (by decide))
+  · exact sat3 (ctx.cup 4 7 10 12 13)
   refine consSat ?_ ?_
-  · exact sat3 (ctx.cup 4 7 10 12 15 (by decide) (by decide) (by decide) (by decide))
+  · exact sat3 (ctx.cup 4 7 10 12 15)
   refine consSat ?_ ?_
-  · exact sat3 (ctx.cup 4 7 10 13 14 (by decide) (by decide) (by decide) (by decide))
+  · exact sat3 (ctx.cup 4 7 10 13 14)
   refine consSat ?_ ?_
-  · exact sat3 (ctx.cup 4 7 10 13 15 (by decide) (by decide) (by decide) (by decide))
+  · exact sat3 (ctx.cup 4 7 10 13 15)
   refine consSat ?_ ?_
-  · exact sat3 (ctx.cup 4 7 10 14 15 (by decide) (by decide) (by decide) (by decide))
+  · exact sat3 (ctx.cup 4 7 10 14 15)
   refine consSat ?_ ?_
-  · exact sat3 (ctx.cup 4 7 12 13 15 (by decide) (by decide) (by decide) (by decide))
+  · exact sat3 (ctx.cup 4 7 12 13 15)
   refine consSat ?_ ?_
-  · exact sat3 (ctx.cup 4 7 13 14 15 (by decide) (by decide) (by decide) (by decide))
+  · exact sat3 (ctx.cup 4 7 13 14 15)
   refine consSat ?_ ?_
-  · exact sat3 (ctx.cup 4 8 11 12 13 (by decide) (by decide) (by decide) (by decide))
+  · exact sat3 (ctx.cup 4 8 11 12 13)
   refine consSat ?_ ?_
-  · exact sat3 (ctx.cup 4 8 11 13 14 (by decide) (by decide) (by decide) (by decide))
+  · exact sat3 (ctx.cup 4 8 11 13 14)
   refine consSat ?_ ?_
-  · exact sat3 (ctx.cup 4 10 12 13 15 (by decide) (by decide) (by decide) (by decide))
+  · exact sat3 (ctx.cup 4 10 12 13 15)
   refine consSat ?_ ?_
-  · exact sat3 (ctx.cup 4 10 13 14 15 (by decide) (by decide) (by decide) (by decide))
+  · exact sat3 (ctx.cup 4 10 13 14 15)
   refine consSat ?_ ?_
-  · exact sat3 (ctx.cup 6 9 11 12 13 (by decide) (by decide) (by decide) (by decide))
+  · exact sat3 (ctx.cup 6 9 11 12 13)
   exact nilSat
 private def chunk20 : List (List Int) :=
   [[-1692, -2493, -3023],
@@ -909,29 +910,29 @@ private def chunk20 : List (List Int) :=
 private theorem check20 (h : Coloring) (ctx : Context h) : allSat (assignment h) chunk20 := by
   unfold chunk20
   refine consSat ?_ ?_
-  · exact sat3 (ctx.cup 6 9 11 12 14 (by decide) (by decide) (by decide) (by decide))
+  · exact sat3 (ctx.cup 6 9 11 12 14)
   refine consSat ?_ ?_
-  · exact sat3 (ctx.cup 6 9 11 12 15 (by decide) (by decide) (by decide) (by decide))
+  · exact sat3 (ctx.cup 6 9 11 12 15)
   refine consSat ?_ ?_
-  · exact sat3 (ctx.cup 6 9 11 13 14 (by decide) (by decide) (by decide) (by decide))
+  · exact sat3 (ctx.cup 6 9 11 13 14)
   refine consSat ?_ ?_
-  · exact sat3 (ctx.cup 6 9 11 13 15 (by decide) (by decide) (by decide) (by decide))
+  · exact sat3 (ctx.cup 6 9 11 13 15)
   refine consSat ?_ ?_
-  · exact sat3 (ctx.cup 6 9 11 14 15 (by decide) (by decide) (by decide) (by decide))
+  · exact sat3 (ctx.cup 6 9 11 14 15)
   refine consSat ?_ ?_
-  · exact sat3 (ctx.cup 7 8 10 12 13 (by decide) (by decide) (by decide) (by decide))
+  · exact sat3 (ctx.cup 7 8 10 12 13)
   refine consSat ?_ ?_
-  · exact sat3 (ctx.cup 7 8 10 12 14 (by decide) (by decide) (by decide) (by decide))
+  · exact sat3 (ctx.cup 7 8 10 12 14)
   refine consSat ?_ ?_
-  · exact sat3 (ctx.cup 7 8 10 12 15 (by decide) (by decide) (by decide) (by decide))
+  · exact sat3 (ctx.cup 7 8 10 12 15)
   refine consSat ?_ ?_
-  · exact sat3 (ctx.cup 7 8 10 13 14 (by decide) (by decide) (by decide) (by decide))
+  · exact sat3 (ctx.cup 7 8 10 13 14)
   refine consSat ?_ ?_
-  · exact sat3 (ctx.cup 7 8 10 13 15 (by decide) (by decide) (by decide) (by decide))
+  · exact sat3 (ctx.cup 7 8 10 13 15)
   refine consSat ?_ ?_
-  · exact sat3 (ctx.cup 7 8 10 14 15 (by decide) (by decide) (by decide) (by decide))
+  · exact sat3 (ctx.cup 7 8 10 14 15)
   refine consSat ?_ ?_
-  · exact sat3 (ctx.cup 7 8 12 13 15 (by decide) (by decide) (by decide) (by decide))
+  · exact sat3 (ctx.cup 7 8 12 13 15)
   exact nilSat
 private def chunk21 : List (List Int) :=
   [[-1933, -2255, -3312],
@@ -949,29 +950,29 @@ private def chunk21 : List (List Int) :=
 private theorem check21 (h : Coloring) (ctx : Context h) : allSat (assignment h) chunk21 := by
   unfold chunk21
   refine consSat ?_ ?_
-  · exact sat3 (ctx.cup 7 8 12 14 15 (by decide) (by decide) (by decide) (by decide))
+  · exact sat3 (ctx.cup 7 8 12 14 15)
   refine consSat ?_ ?_
-  · exact sat3 (ctx.cup 7 8 13 14 15 (by decide) (by decide) (by decide) (by decide))
+  · exact sat3 (ctx.cup 7 8 13 14 15)
   refine consSat ?_ ?_
-  · exact sat3 (ctx.cup 7 10 12 13 15 (by decide) (by decide) (by decide) (by decide))
+  · exact sat3 (ctx.cup 7 10 12 13 15)
   refine consSat ?_ ?_
-  · exact sat3 (ctx.cup 7 10 13 14 15 (by decide) (by decide) (by decide) (by decide))
+  · exact sat3 (ctx.cup 7 10 13 14 15)
   refine consSat ?_ ?_
-  · exact sat3 (ctx.cup 8 9 12 13 15 (by decide) (by decide) (by decide) (by decide))
+  · exact sat3 (ctx.cup 8 9 12 13 15)
   refine consSat ?_ ?_
-  · exact sat3 (ctx.cup 8 9 12 14 15 (by decide) (by decide) (by decide) (by decide))
+  · exact sat3 (ctx.cup 8 9 12 14 15)
   refine consSat ?_ ?_
-  · exact sat3 (ctx.cup 8 9 13 14 15 (by decide) (by decide) (by decide) (by decide))
+  · exact sat3 (ctx.cup 8 9 13 14 15)
   refine consSat ?_ ?_
-  · exact sat3 (ctx.cup 8 11 12 13 15 (by decide) (by decide) (by decide) (by decide))
+  · exact sat3 (ctx.cup 8 11 12 13 15)
   refine consSat ?_ ?_
-  · exact sat3 (ctx.cup 8 11 12 14 15 (by decide) (by decide) (by decide) (by decide))
+  · exact sat3 (ctx.cup 8 11 12 14 15)
   refine consSat ?_ ?_
-  · exact sat3 (ctx.cup 8 11 13 14 15 (by decide) (by decide) (by decide) (by decide))
+  · exact sat3 (ctx.cup 8 11 13 14 15)
   refine consSat ?_ ?_
-  · exact sat3 (ctx.cup 10 11 12 14 15 (by decide) (by decide) (by decide) (by decide))
+  · exact sat3 (ctx.cup 10 11 12 14 15)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.cap 0 1 2 3 4 5 (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.cap 0 1 2 3 4 5)
   exact nilSat
 private def chunk22 : List (List Int) :=
   [[19, 292, 566, 858],
@@ -989,29 +990,29 @@ private def chunk22 : List (List Int) :=
 private theorem check22 (h : Coloring) (ctx : Context h) : allSat (assignment h) chunk22 := by
   unfold chunk22
   refine consSat ?_ ?_
-  · exact sat4 (ctx.cap 0 1 2 3 5 9 (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.cap 0 1 2 3 5 9)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.cap 0 1 2 3 5 11 (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.cap 0 1 2 3 5 11)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.cap 0 1 2 3 5 12 (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.cap 0 1 2 3 5 12)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.cap 0 1 2 3 5 14 (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.cap 0 1 2 3 5 14)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.cap 0 1 2 3 5 15 (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.cap 0 1 2 3 5 15)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.cap 0 1 3 12 14 15 (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.cap 0 1 3 12 14 15)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.cap 0 1 4 5 6 9 (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.cap 0 1 4 5 6 9)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.cap 0 1 4 9 10 11 (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.cap 0 1 4 9 10 11)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.cap 0 1 4 9 11 12 (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.cap 0 1 4 9 11 12)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.cap 0 1 4 9 11 14 (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.cap 0 1 4 9 11 14)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.cap 0 1 4 9 11 15 (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.cap 0 1 4 9 11 15)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.cap 0 1 4 12 14 15 (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.cap 0 1 4 12 14 15)
   exact nilSat
 private def chunk23 : List (List Int) :=
   [[22, 343, 1386, 1693],
@@ -1029,29 +1030,29 @@ private def chunk23 : List (List Int) :=
 private theorem check23 (h : Coloring) (ctx : Context h) : allSat (assignment h) chunk23 := by
   unfold chunk23
   refine consSat ?_ ?_
-  · exact sat4 (ctx.cap 0 1 5 6 9 12 (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.cap 0 1 5 6 9 12)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.cap 0 1 5 6 9 14 (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.cap 0 1 5 6 9 14)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.cap 0 1 5 9 10 11 (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.cap 0 1 5 9 10 11)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.cap 0 1 5 9 11 12 (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.cap 0 1 5 9 11 12)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.cap 0 1 5 9 11 14 (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.cap 0 1 5 9 11 14)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.cap 0 1 5 9 11 15 (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.cap 0 1 5 9 11 15)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.cap 0 1 5 12 14 15 (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.cap 0 1 5 12 14 15)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.cap 0 1 9 11 12 14 (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.cap 0 1 9 11 12 14)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.cap 0 1 9 11 12 15 (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.cap 0 1 9 11 12 15)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.cap 0 1 9 11 14 15 (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.cap 0 1 9 11 14 15)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.cap 0 1 9 12 13 14 (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.cap 0 1 9 12 13 14)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.cap 0 1 9 12 14 15 (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.cap 0 1 9 12 14 15)
   exact nilSat
 private def chunk24 : List (List Int) :=
   [[28, 445, 3022, 3295],
@@ -1069,29 +1070,29 @@ private def chunk24 : List (List Int) :=
 private theorem check24 (h : Coloring) (ctx : Context h) : allSat (assignment h) chunk24 := by
   unfold chunk24
   refine consSat ?_ ?_
-  · exact sat4 (ctx.cap 0 1 11 12 13 14 (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.cap 0 1 11 12 13 14)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.cap 0 1 12 13 14 15 (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.cap 0 1 12 13 14 15)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.cap 0 2 3 4 5 14 (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.cap 0 2 3 4 5 14)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.cap 0 2 3 4 8 9 (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.cap 0 2 3 4 8 9)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.cap 0 2 5 7 8 9 (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.cap 0 2 5 7 8 9)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.cap 0 2 5 9 11 12 (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.cap 0 2 5 9 11 12)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.cap 0 2 5 12 13 14 (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.cap 0 2 5 12 13 14)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.cap 0 3 5 9 11 14 (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.cap 0 3 5 9 11 14)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.cap 0 4 5 6 8 9 (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.cap 0 4 5 6 8 9)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.cap 0 4 5 7 8 9 (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.cap 0 4 5 7 8 9)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.cap 0 4 5 9 11 12 (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.cap 0 4 5 9 11 12)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.cap 0 4 5 9 11 14 (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.cap 0 4 5 9 11 14)
   exact nilSat
 private def chunk25 : List (List Int) :=
   [[74, 1181, 2510, 3295],
@@ -1109,29 +1110,29 @@ private def chunk25 : List (List Int) :=
 private theorem check25 (h : Coloring) (ctx : Context h) : allSat (assignment h) chunk25 := by
   unfold chunk25
   refine consSat ?_ ?_
-  · exact sat4 (ctx.cap 0 4 9 12 13 14 (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.cap 0 4 9 12 13 14)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.cap 0 5 9 11 12 14 (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.cap 0 5 9 11 12 14)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.cap 0 5 9 11 12 15 (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.cap 0 5 9 11 12 15)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.cap 0 5 9 11 13 14 (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.cap 0 5 9 11 13 14)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.cap 0 5 9 11 14 15 (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.cap 0 5 9 11 14 15)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.cap 0 5 9 12 14 15 (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.cap 0 5 9 12 14 15)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.cap 0 5 12 13 14 15 (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.cap 0 5 12 13 14 15)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.cap 0 9 11 12 13 14 (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.cap 0 9 11 12 13 14)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.cap 0 9 12 13 14 15 (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.cap 0 9 12 13 14 15)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.cap 0 11 12 13 14 15 (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.cap 0 11 12 13 14 15)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.cap 1 2 3 4 5 9 (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.cap 1 2 3 4 5 9)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.cap 1 2 3 4 5 11 (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.cap 1 2 3 4 5 11)
   exact nilSat
 private def chunk26 : List (List Int) :=
   [[292, 565, 838, 1117],
@@ -1149,29 +1150,29 @@ private def chunk26 : List (List Int) :=
 private theorem check26 (h : Coloring) (ctx : Context h) : allSat (assignment h) chunk26 := by
   unfold chunk26
   refine consSat ?_ ?_
-  · exact sat4 (ctx.cap 1 2 3 4 5 12 (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.cap 1 2 3 4 5 12)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.cap 1 2 3 4 5 14 (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.cap 1 2 3 4 5 14)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.cap 1 2 3 4 5 15 (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.cap 1 2 3 4 5 15)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.cap 1 2 3 4 6 9 (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.cap 1 2 3 4 6 9)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.cap 1 2 3 4 9 11 (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.cap 1 2 3 4 9 11)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.cap 1 2 3 4 9 14 (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.cap 1 2 3 4 9 14)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.cap 1 2 3 4 11 12 (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.cap 1 2 3 4 11 12)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.cap 1 2 3 5 7 9 (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.cap 1 2 3 5 7 9)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.cap 1 2 3 5 8 9 (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.cap 1 2 3 5 8 9)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.cap 1 2 3 5 9 11 (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.cap 1 2 3 5 9 11)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.cap 1 2 3 5 9 12 (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.cap 1 2 3 5 9 12)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.cap 1 2 3 5 9 13 (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.cap 1 2 3 5 9 13)
   exact nilSat
 private def chunk27 : List (List Int) :=
   [[292, 566, 858, 1439],
@@ -1189,29 +1190,29 @@ private def chunk27 : List (List Int) :=
 private theorem check27 (h : Coloring) (ctx : Context h) : allSat (assignment h) chunk27 := by
   unfold chunk27
   refine consSat ?_ ?_
-  · exact sat4 (ctx.cap 1 2 3 5 9 14 (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.cap 1 2 3 5 9 14)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.cap 1 2 3 5 9 15 (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.cap 1 2 3 5 9 15)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.cap 1 2 3 5 10 11 (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.cap 1 2 3 5 10 11)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.cap 1 2 3 5 11 12 (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.cap 1 2 3 5 11 12)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.cap 1 2 3 5 11 14 (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.cap 1 2 3 5 11 14)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.cap 1 2 3 5 11 15 (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.cap 1 2 3 5 11 15)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.cap 1 2 3 5 12 14 (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.cap 1 2 3 5 12 14)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.cap 1 2 3 5 12 15 (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.cap 1 2 3 5 12 15)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.cap 1 2 3 5 13 14 (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.cap 1 2 3 5 13 14)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.cap 1 2 3 5 14 15 (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.cap 1 2 3 5 14 15)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.cap 1 2 3 6 8 9 (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.cap 1 2 3 6 8 9)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.cap 1 2 3 6 8 11 (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.cap 1 2 3 6 8 11)
   exact nilSat
 private def chunk28 : List (List Int) :=
   [[292, 567, 874, 1693],
@@ -1229,29 +1230,29 @@ private def chunk28 : List (List Int) :=
 private theorem check28 (h : Coloring) (ctx : Context h) : allSat (assignment h) chunk28 := by
   unfold chunk28
   refine consSat ?_ ?_
-  · exact sat4 (ctx.cap 1 2 3 6 9 12 (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.cap 1 2 3 6 9 12)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.cap 1 2 3 6 9 13 (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.cap 1 2 3 6 9 13)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.cap 1 2 3 6 9 14 (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.cap 1 2 3 6 9 14)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.cap 1 2 3 6 11 12 (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.cap 1 2 3 6 11 12)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.cap 1 2 3 7 8 9 (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.cap 1 2 3 7 8 9)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.cap 1 2 3 7 10 11 (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.cap 1 2 3 7 10 11)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.cap 1 2 3 8 11 12 (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.cap 1 2 3 8 11 12)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.cap 1 2 3 9 11 12 (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.cap 1 2 3 9 11 12)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.cap 1 2 3 9 11 14 (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.cap 1 2 3 9 11 14)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.cap 1 2 3 9 11 15 (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.cap 1 2 3 9 11 15)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.cap 1 2 3 9 14 15 (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.cap 1 2 3 9 14 15)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.cap 1 2 4 6 8 9 (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.cap 1 2 4 6 8 9)
   exact nilSat
 private def chunk29 : List (List Int) :=
   [[293, 583, 1130, 1693],
@@ -1269,29 +1270,29 @@ private def chunk29 : List (List Int) :=
 private theorem check29 (h : Coloring) (ctx : Context h) : allSat (assignment h) chunk29 := by
   unfold chunk29
   refine consSat ?_ ?_
-  · exact sat4 (ctx.cap 1 2 4 6 9 12 (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.cap 1 2 4 6 9 12)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.cap 1 2 5 9 11 14 (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.cap 1 2 5 9 11 14)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.cap 1 2 6 9 12 14 (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.cap 1 2 6 9 12 14)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.cap 1 2 6 9 14 15 (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.cap 1 2 6 9 14 15)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.cap 1 2 9 11 12 14 (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.cap 1 2 9 11 12 14)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.cap 1 3 4 6 9 12 (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.cap 1 3 4 6 9 12)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.cap 1 3 4 6 9 14 (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.cap 1 3 4 6 9 14)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.cap 1 3 9 11 13 14 (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.cap 1 3 9 11 13 14)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.cap 1 3 12 13 14 15 (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.cap 1 3 12 13 14 15)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.cap 1 4 5 6 8 9 (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.cap 1 4 5 6 8 9)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.cap 1 4 5 6 9 12 (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.cap 1 4 5 6 9 12)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.cap 1 4 5 6 9 14 (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.cap 1 4 5 6 9 14)
   exact nilSat
 private def chunk30 : List (List Int) :=
   [[326, 1111, 1388, 1725],
@@ -1309,29 +1310,29 @@ private def chunk30 : List (List Int) :=
 private theorem check30 (h : Coloring) (ctx : Context h) : allSat (assignment h) chunk30 := by
   unfold chunk30
   refine consSat ?_ ?_
-  · exact sat4 (ctx.cap 1 4 5 6 11 12 (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.cap 1 4 5 6 11 12)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.cap 1 4 5 9 11 12 (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.cap 1 4 5 9 11 12)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.cap 1 4 9 11 12 14 (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.cap 1 4 9 11 12 14)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.cap 1 4 9 11 12 15 (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.cap 1 4 9 11 12 15)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.cap 1 4 9 11 13 14 (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.cap 1 4 9 11 13 14)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.cap 1 4 9 11 14 15 (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.cap 1 4 9 11 14 15)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.cap 1 4 9 12 13 14 (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.cap 1 4 9 12 13 14)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.cap 1 4 9 12 14 15 (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.cap 1 4 9 12 14 15)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.cap 1 4 11 12 13 14 (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.cap 1 4 11 12 13 14)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.cap 1 4 12 13 14 15 (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.cap 1 4 12 13 14 15)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.cap 1 5 6 8 10 11 (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.cap 1 5 6 8 10 11)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.cap 1 5 6 8 11 12 (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.cap 1 5 6 8 11 12)
   exact nilSat
 private def chunk31 : List (List Int) :=
   [[343, 1385, 1676, 2239],
@@ -1349,29 +1350,29 @@ private def chunk31 : List (List Int) :=
 private theorem check31 (h : Coloring) (ctx : Context h) : allSat (assignment h) chunk31 := by
   unfold chunk31
   refine consSat ?_ ?_
-  · exact sat4 (ctx.cap 1 5 6 8 11 14 (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.cap 1 5 6 8 11 14)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.cap 1 5 6 8 12 14 (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.cap 1 5 6 8 12 14)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.cap 1 5 6 9 12 14 (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.cap 1 5 6 9 12 14)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.cap 1 5 6 9 12 15 (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.cap 1 5 6 9 12 15)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.cap 1 5 6 9 13 14 (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.cap 1 5 6 9 13 14)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.cap 1 5 6 9 14 15 (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.cap 1 5 6 9 14 15)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.cap 1 5 6 11 12 14 (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.cap 1 5 6 11 12 14)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.cap 1 5 6 11 13 14 (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.cap 1 5 6 11 13 14)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.cap 1 5 6 12 13 14 (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.cap 1 5 6 12 13 14)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.cap 1 5 6 12 14 15 (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.cap 1 5 6 12 14 15)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.cap 1 5 7 8 11 12 (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.cap 1 5 7 8 11 12)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.cap 1 5 9 10 11 15 (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.cap 1 5 9 10 11 15)
   exact nilSat
 private def chunk32 : List (List Int) :=
   [[346, 1436, 2493, 3023],
@@ -1389,29 +1390,29 @@ private def chunk32 : List (List Int) :=
 private theorem check32 (h : Coloring) (ctx : Context h) : allSat (assignment h) chunk32 := by
   unfold chunk32
   refine consSat ?_ ?_
-  · exact sat4 (ctx.cap 1 5 9 11 12 14 (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.cap 1 5 9 11 12 14)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.cap 1 5 9 11 12 15 (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.cap 1 5 9 11 12 15)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.cap 1 5 9 11 13 14 (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.cap 1 5 9 11 13 14)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.cap 1 5 9 11 14 15 (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.cap 1 5 9 11 14 15)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.cap 1 5 9 12 14 15 (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.cap 1 5 9 12 14 15)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.cap 1 5 11 12 13 14 (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.cap 1 5 11 12 13 14)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.cap 1 5 12 13 14 15 (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.cap 1 5 12 13 14 15)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.cap 1 9 11 12 13 14 (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.cap 1 9 11 12 13 14)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.cap 1 9 11 12 14 15 (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.cap 1 9 11 12 14 15)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.cap 1 9 12 13 14 15 (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.cap 1 9 12 13 14 15)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.cap 1 11 12 13 14 15 (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.cap 1 11 12 13 14 15)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.cap 3 4 5 7 8 9 (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.cap 3 4 5 7 8 9)
   exact nilSat
 private def chunk33 : List (List Int) :=
   [[839, 1132, 1726, 3039],
@@ -1429,29 +1430,29 @@ private def chunk33 : List (List Int) :=
 private theorem check33 (h : Coloring) (ctx : Context h) : allSat (assignment h) chunk33 := by
   unfold chunk33
   refine consSat ?_ ?_
-  · exact sat4 (ctx.cap 3 4 6 11 13 14 (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.cap 3 4 6 11 13 14)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.cap 4 5 6 8 10 11 (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.cap 4 5 6 8 10 11)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.cap 4 5 6 8 11 12 (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.cap 4 5 6 8 11 12)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.cap 4 5 6 8 11 14 (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.cap 4 5 6 8 11 14)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.cap 4 5 6 8 12 14 (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.cap 4 5 6 8 12 14)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.cap 4 5 6 10 11 12 (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.cap 4 5 6 10 11 12)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.cap 4 5 6 10 11 14 (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.cap 4 5 6 10 11 14)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.cap 4 5 6 10 11 15 (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.cap 4 5 6 10 11 15)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.cap 4 5 7 8 11 12 (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.cap 4 5 7 8 11 12)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.cap 4 5 9 11 12 14 (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.cap 4 5 9 11 12 14)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.cap 4 5 9 11 12 15 (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.cap 4 5 9 11 12 15)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.cap 4 5 9 11 13 14 (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.cap 4 5 9 11 13 14)
   exact nilSat
 private def chunk34 : List (List Int) :=
   [[1114, 1436, 2495, 3056],
@@ -1469,29 +1470,29 @@ private def chunk34 : List (List Int) :=
 private theorem check34 (h : Coloring) (ctx : Context h) : allSat (assignment h) chunk34 := by
   unfold chunk34
   refine consSat ?_ ?_
-  · exact sat4 (ctx.cap 4 5 9 11 14 15 (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.cap 4 5 9 11 14 15)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.cap 4 5 9 12 14 15 (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.cap 4 5 9 12 14 15)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.cap 4 5 9 13 14 15 (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.cap 4 5 9 13 14 15)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.cap 4 5 12 13 14 15 (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.cap 4 5 12 13 14 15)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.cap 4 8 10 12 13 14 (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.cap 4 8 10 12 13 14)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.cap 4 9 11 12 13 14 (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.cap 4 9 11 12 13 14)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.cap 4 11 12 13 14 15 (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.cap 4 11 12 13 14 15)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.cap 5 6 8 10 11 15 (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.cap 5 6 8 10 11 15)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.cap 5 6 9 12 13 14 (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.cap 5 6 9 12 13 14)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.cap 5 6 11 12 13 14 (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.cap 5 6 11 12 13 14)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.cap 5 7 8 11 12 13 (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.cap 5 7 8 11 12 13)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.cap 5 7 8 11 12 14 (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.cap 5 7 8 11 12 14)
   exact nilSat
 private def chunk35 : List (List Int) :=
   [[1401, 1932, 2238, 3039],
@@ -1509,29 +1510,29 @@ private def chunk35 : List (List Int) :=
 private theorem check35 (h : Coloring) (ctx : Context h) : allSat (assignment h) chunk35 := by
   unfold chunk35
   refine consSat ?_ ?_
-  · exact sat4 (ctx.cap 5 7 8 11 13 14 (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.cap 5 7 8 11 13 14)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.cap 5 7 8 11 14 15 (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.cap 5 7 8 11 14 15)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.cap 5 7 8 12 13 14 (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.cap 5 7 8 12 13 14)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.cap 5 9 11 12 13 14 (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.cap 5 9 11 12 13 14)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.cap 5 9 11 12 14 15 (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.cap 5 9 11 12 14 15)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.cap 5 9 11 13 14 15 (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.cap 5 9 11 13 14 15)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.cap 5 9 12 13 14 15 (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.cap 5 9 12 13 14 15)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.cap 5 10 12 13 14 15 (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.cap 5 10 12 13 14 15)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.cap 5 11 12 13 14 15 (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.cap 5 11 12 13 14 15)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.cap 6 7 11 12 13 14 (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.cap 6 7 11 12 13 14)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.cap 6 8 10 12 13 14 (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.cap 6 8 10 12 13 14)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.cap 8 10 12 13 14 15 (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.cap 8 10 12 13 14 15)
   exact nilSat
 private def chunk36 : List (List Int) :=
   [[2493, 3022, 3295, 3568],
@@ -1549,29 +1550,29 @@ private def chunk36 : List (List Int) :=
 private theorem check36 (h : Coloring) (ctx : Context h) : allSat (assignment h) chunk36 := by
   unfold chunk36
   refine consSat ?_ ?_
-  · exact sat4 (ctx.cap 9 11 12 13 14 15 (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.cap 9 11 12 13 14 15)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.two 0 5 1 4 2 3 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.two 0 5 1 4 2 3)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.one 0 5 1 2 3 4 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.one 0 5 1 2 3 4)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.one 0 5 4 1 2 3 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.one 0 5 4 1 2 3)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.two 0 7 1 4 2 3 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.two 0 7 1 4 2 3)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.two 0 7 1 5 2 3 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.two 0 7 1 5 2 3)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.two 0 7 3 4 1 2 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.two 0 7 3 4 1 2)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.two 0 7 4 5 2 3 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.two 0 7 4 5 2 3)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.one 0 9 1 1 5 6 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.one 0 9 1 1 5 6)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.one 0 9 1 2 3 5 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.one 0 9 1 2 3 5)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.one 0 9 1 4 5 6 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.one 0 9 1 4 5 6)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.one 0 9 4 1 5 6 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.one 0 9 4 1 5 6)
   exact nilSat
 private def chunk37 : List (List Int) :=
   [[-90, 19, 292, 570],
@@ -1589,29 +1590,29 @@ private def chunk37 : List (List Int) :=
 private theorem check37 (h : Coloring) (ctx : Context h) : allSat (assignment h) chunk37 := by
   unfold chunk37
   refine consSat ?_ ?_
-  · exact sat4 (ctx.one 0 9 5 1 2 3 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.one 0 9 5 1 2 3)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.one 0 9 5 1 2 6 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.one 0 9 5 1 2 6)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.one 0 9 5 1 3 6 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.one 0 9 5 1 3 6)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.one 0 9 5 2 3 6 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.one 0 9 5 2 3 6)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.one 0 9 5 3 4 6 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.one 0 9 5 3 4 6)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.one 0 11 1 2 3 9 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.one 0 11 1 2 3 9)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.one 0 11 9 1 5 6 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.one 0 11 9 1 5 6)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.one 0 11 9 2 5 8 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.one 0 11 9 2 5 8)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.one 0 12 1 2 3 5 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.one 0 12 1 2 3 5)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.one 0 12 1 5 9 11 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.one 0 12 1 5 9 11)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.one 0 12 5 1 2 3 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.one 0 12 5 1 2 3)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.one 0 12 5 2 3 4 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.one 0 12 5 2 3 4)
   exact nilSat
 private def chunk38 : List (List Int) :=
   [[-93, 90, 1436, 2493],
@@ -1629,29 +1630,29 @@ private def chunk38 : List (List Int) :=
 private theorem check38 (h : Coloring) (ctx : Context h) : allSat (assignment h) chunk38 := by
   unfold chunk38
   refine consSat ?_ ?_
-  · exact sat4 (ctx.one 0 12 5 5 9 11 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.one 0 12 5 5 9 11)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.one 0 12 9 1 9 11 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.one 0 12 9 1 9 11)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.one 0 12 11 1 4 9 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.one 0 12 11 1 4 9)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.one 0 12 11 1 5 9 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.one 0 12 11 1 5 9)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.two 1 7 4 5 2 3 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.two 1 7 4 5 2 3)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.two 1 7 5 6 2 3 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.two 1 7 5 6 2 3)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.two 1 7 5 6 2 4 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.two 1 7 5 6 2 4)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.two 1 8 5 6 2 3 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.two 1 8 5 6 2 3)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.two 1 8 5 6 2 4 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.two 1 8 5 6 2 4)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.one 1 9 2 2 3 5 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.one 1 9 2 2 3 5)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.one 1 9 3 2 3 5 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.one 1 9 3 2 3 5)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.one 1 9 4 2 3 5 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.one 1 9 4 2 3 5)
   exact nilSat
 private def chunk39 : List (List Int) :=
   [[-330, 292, 567, 874],
@@ -1669,29 +1670,29 @@ private def chunk39 : List (List Int) :=
 private theorem check39 (h : Coloring) (ctx : Context h) : allSat (assignment h) chunk39 := by
   unfold chunk39
   refine consSat ?_ ?_
-  · exact sat4 (ctx.one 1 9 4 2 3 6 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.one 1 9 4 2 3 6)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.one 1 9 4 2 3 8 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.one 1 9 4 2 3 8)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.one 1 9 4 2 6 8 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.one 1 9 4 2 6 8)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.one 1 9 4 5 7 8 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.one 1 9 4 5 7 8)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.one 1 9 5 2 3 4 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.one 1 9 5 2 3 4)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.one 1 9 5 2 3 6 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.one 1 9 5 2 3 6)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.one 1 9 5 2 3 8 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.one 1 9 5 2 3 8)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.one 1 9 5 2 4 6 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.one 1 9 5 2 4 6)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.one 1 9 5 2 4 8 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.one 1 9 5 2 4 8)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.one 1 9 5 2 6 8 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.one 1 9 5 2 6 8)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.one 1 9 5 3 4 6 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.one 1 9 5 3 4 6)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.one 1 9 5 6 7 8 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.one 1 9 5 6 7 8)
   exact nilSat
 private def chunk40 : List (List Int) :=
   [[-312, -891, 292, 571],
@@ -1709,29 +1710,29 @@ private def chunk40 : List (List Int) :=
 private theorem check40 (h : Coloring) (ctx : Context h) : allSat (assignment h) chunk40 := by
   unfold chunk40
   refine consSat ?_ ?_
-  · exact sat4 (ctx.two 1 10 3 7 2 3 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.two 1 10 3 7 2 3)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.two 1 11 2 6 7 8 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.two 1 11 2 6 7 8)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.two 1 11 3 6 2 8 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.two 1 11 3 6 2 8)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.two 1 11 6 9 5 6 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.two 1 11 6 9 5 6)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.one 1 11 4 2 6 8 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.one 1 11 4 2 6 8)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.one 1 11 5 2 6 8 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.one 1 11 5 2 6 8)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.one 1 11 9 2 3 5 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.one 1 11 9 2 3 5)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.one 1 11 9 2 3 6 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.one 1 11 9 2 3 6)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.one 1 11 9 2 3 7 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.one 1 11 9 2 3 7)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.one 1 11 9 2 3 8 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.one 1 11 9 2 3 8)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.one 1 11 9 2 4 5 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.one 1 11 9 2 4 5)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.one 1 11 9 2 4 6 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.one 1 11 9 2 4 6)
   exact nilSat
 private def chunk41 : List (List Int) :=
   [[-412, 293, 585, 1164],
@@ -1749,29 +1750,29 @@ private def chunk41 : List (List Int) :=
 private theorem check41 (h : Coloring) (ctx : Context h) : allSat (assignment h) chunk41 := by
   unfold chunk41
   refine consSat ?_ ?_
-  · exact sat4 (ctx.one 1 11 9 2 4 8 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.one 1 11 9 2 4 8)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.one 1 11 9 2 4 10 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.one 1 11 9 2 4 10)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.one 1 11 9 2 6 8 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.one 1 11 9 2 6 8)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.one 1 11 9 2 7 8 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.one 1 11 9 2 7 8)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.one 1 11 9 3 7 8 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.one 1 11 9 3 7 8)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.one 1 11 9 4 5 6 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.one 1 11 9 4 5 6)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.one 1 11 9 4 7 8 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.one 1 11 9 4 7 8)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.one 1 11 9 5 6 8 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.one 1 11 9 5 6 8)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.one 1 11 9 5 7 8 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.one 1 11 9 5 7 8)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.one 1 12 3 2 3 5 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.one 1 12 3 2 3 5)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.one 1 12 4 2 3 5 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.one 1 12 4 2 3 5)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.one 1 12 4 2 6 9 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.one 1 12 4 2 6 9)
   exact nilSat
 private def chunk42 : List (List Int) :=
   [[-333, 330, 1180, 2493],
@@ -1789,29 +1790,29 @@ private def chunk42 : List (List Int) :=
 private theorem check42 (h : Coloring) (ctx : Context h) : allSat (assignment h) chunk42 := by
   unfold chunk42
   refine consSat ?_ ?_
-  · exact sat4 (ctx.one 1 12 4 4 9 11 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.one 1 12 4 4 9 11)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.one 1 12 4 5 6 11 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.one 1 12 4 5 6 11)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.one 1 12 5 2 6 9 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.one 1 12 5 2 6 9)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.one 1 12 5 2 6 11 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.one 1 12 5 2 6 11)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.one 1 12 5 5 9 11 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.one 1 12 5 5 9 11)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.one 1 12 9 2 3 5 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.one 1 12 9 2 3 5)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.one 1 12 9 2 4 5 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.one 1 12 9 2 4 5)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.one 1 12 9 2 4 6 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.one 1 12 9 2 4 6)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.one 1 12 9 2 6 11 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.one 1 12 9 2 6 11)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.one 1 12 9 2 9 11 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.one 1 12 9 2 9 11)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.one 1 12 9 4 7 8 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.one 1 12 9 4 7 8)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.one 1 12 9 5 6 11 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.one 1 12 9 5 6 11)
   exact nilSat
 private def chunk43 : List (List Int) :=
   [[-413, 344, 1401, 1933],
@@ -1829,29 +1830,29 @@ private def chunk43 : List (List Int) :=
 private theorem check43 (h : Coloring) (ctx : Context h) : allSat (assignment h) chunk43 := by
   unfold chunk43
   refine consSat ?_ ?_
-  · exact sat4 (ctx.one 1 12 9 5 7 8 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.one 1 12 9 5 7 8)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.one 1 12 11 2 3 5 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.one 1 12 11 2 3 5)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.one 1 12 11 5 6 8 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.one 1 12 11 5 6 8)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.one 1 13 12 2 6 9 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.one 1 13 12 2 6 9)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.one 1 13 12 5 6 8 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.one 1 13 12 5 6 8)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.one 1 13 12 5 9 11 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.one 1 13 12 5 9 11)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.two 2 7 5 6 3 4 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.two 2 7 5 6 3 4)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.two 2 8 5 6 4 7 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.two 2 8 5 6 4 7)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.two 2 9 3 4 7 8 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.two 2 9 3 4 7 8)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.one 2 9 5 4 7 8 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.one 2 9 5 4 7 8)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.two 2 11 3 6 4 8 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.two 2 11 3 6 4 8)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.two 2 11 3 6 7 8 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.two 2 11 3 6 7 8)
   exact nilSat
 private def chunk44 : List (List Int) :=
   [[-567, -876, 651, 2220],
@@ -1869,29 +1870,29 @@ private def chunk44 : List (List Int) :=
 private theorem check44 (h : Coloring) (ctx : Context h) : allSat (assignment h) chunk44 := by
   unfold chunk44
   refine consSat ?_ ?_
-  · exact sat4 (ctx.two 2 11 3 6 8 10 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.two 2 11 3 6 8 10)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.two 2 11 3 9 4 8 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.two 2 11 3 9 4 8)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.two 2 11 3 9 7 8 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.two 2 11 3 9 7 8)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.two 2 11 4 6 3 8 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.two 2 11 4 6 3 8)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.two 2 11 4 6 7 8 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.two 2 11 4 6 7 8)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.two 2 11 5 6 3 8 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.two 2 11 5 6 3 8)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.two 2 11 5 6 7 8 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.two 2 11 5 6 7 8)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.two 2 11 6 9 4 8 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.two 2 11 6 9 4 8)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.two 2 11 6 9 7 8 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.two 2 11 6 9 7 8)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.one 2 11 9 4 7 10 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.one 2 11 9 4 7 10)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.two 2 12 3 9 6 11 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.two 2 12 3 9 6 11)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.two 2 12 5 8 4 7 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.two 2 12 5 8 4 7)
   exact nilSat
 private def chunk45 : List (List Int) :=
   [[-573, -974, 617, 1678],
@@ -1909,29 +1910,29 @@ private def chunk45 : List (List Int) :=
 private theorem check45 (h : Coloring) (ctx : Context h) : allSat (assignment h) chunk45 := by
   unfold chunk45
   refine consSat ?_ ?_
-  · exact sat4 (ctx.two 2 13 3 12 6 8 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.two 2 13 3 12 6 8)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.two 2 13 3 12 7 8 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.two 2 13 3 12 7 8)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.two 2 13 6 11 4 10 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.two 2 13 6 11 4 10)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.two 2 13 7 8 4 10 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.two 2 13 7 8 4 10)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.two 3 8 5 6 4 7 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.two 3 8 5 6 4 7)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.two 3 9 4 5 7 8 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.two 3 9 4 5 7 8)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.one 3 9 5 4 5 6 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.one 3 9 5 4 5 6)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.one 3 9 5 4 6 8 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.one 3 9 5 4 6 8)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.one 3 9 5 4 7 8 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.one 3 9 5 4 7 8)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.two 3 10 5 8 4 7 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.two 3 10 5 8 4 7)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.two 3 11 4 7 7 8 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.two 3 11 4 7 7 8)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.two 3 11 4 9 7 8 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.two 3 11 4 9 7 8)
   exact nilSat
 private def chunk46 : List (List Int) :=
   [[-855, -1388, 841, 1164],
@@ -1949,29 +1950,29 @@ private def chunk46 : List (List Int) :=
 private theorem check46 (h : Coloring) (ctx : Context h) : allSat (assignment h) chunk46 := by
   unfold chunk46
   refine consSat ?_ ?_
-  · exact sat4 (ctx.two 3 11 5 6 4 8 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.two 3 11 5 6 4 8)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.two 3 11 5 6 7 8 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.two 3 11 5 6 7 8)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.two 3 11 5 9 4 8 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.two 3 11 5 9 4 8)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.two 3 11 5 9 7 8 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.two 3 11 5 9 7 8)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.two 3 11 5 9 7 10 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.two 3 11 5 9 7 10)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.two 3 11 6 9 4 8 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.two 3 11 6 9 4 8)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.two 3 11 6 9 7 8 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.two 3 11 6 9 7 8)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.two 3 11 8 9 7 8 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.two 3 11 8 9 7 8)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.one 3 11 5 4 6 10 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.one 3 11 5 4 6 10)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.one 3 11 5 4 7 10 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.one 3 11 5 4 7 10)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.one 3 11 5 4 8 10 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.one 3 11 5 4 8 10)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.one 3 11 5 6 8 10 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.one 3 11 5 6 8 10)
   exact nilSat
 private def chunk47 : List (List Int) :=
   [[-924, 839, 1129, 1676],
@@ -1989,29 +1990,29 @@ private def chunk47 : List (List Int) :=
 private theorem check47 (h : Coloring) (ctx : Context h) : allSat (assignment h) chunk47 := by
   unfold chunk47
   refine consSat ?_ ?_
-  · exact sat4 (ctx.one 3 11 9 4 6 8 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.one 3 11 9 4 6 8)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.one 3 11 9 4 6 10 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.one 3 11 9 4 6 10)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.one 3 11 9 4 7 8 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.one 3 11 9 4 7 8)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.one 3 11 9 4 7 10 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.one 3 11 9 4 7 10)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.two 3 12 5 6 6 9 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.two 3 12 5 6 6 9)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.two 3 12 5 6 8 10 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.two 3 12 5 6 8 10)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.two 3 12 5 10 4 6 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.two 3 12 5 10 4 6)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.two 3 12 5 11 4 7 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.two 3 12 5 11 4 7)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.two 3 12 5 11 4 10 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.two 3 12 5 11 4 10)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.two 3 12 5 11 6 8 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.two 3 12 5 11 6 8)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.two 3 12 5 11 7 8 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.two 3 12 5 11 7 8)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.two 3 12 5 11 7 10 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.two 3 12 5 11 7 10)
   exact nilSat
 private def chunk48 : List (List Int) :=
   [[-860, -1469, 907, 2221],
@@ -2029,29 +2030,29 @@ private def chunk48 : List (List Int) :=
 private theorem check48 (h : Coloring) (ctx : Context h) : allSat (assignment h) chunk48 := by
   unfold chunk48
   refine consSat ?_ ?_
-  · exact sat4 (ctx.two 3 12 5 11 8 10 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.two 3 12 5 11 8 10)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.two 3 12 7 8 4 10 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.two 3 12 7 8 4 10)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.one 3 12 5 4 6 9 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.one 3 12 5 4 6 9)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.one 3 12 5 4 6 11 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.one 3 12 5 4 6 11)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.one 3 12 5 4 9 11 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.one 3 12 5 4 9 11)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.one 3 12 5 7 8 9 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.one 3 12 5 7 8 9)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.one 3 12 5 7 8 11 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.one 3 12 5 7 8 11)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.two 3 13 4 12 6 8 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.two 3 13 4 12 6 8)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.two 3 13 4 12 6 9 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.two 3 13 4 12 6 9)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.two 3 13 4 12 8 10 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.two 3 13 4 12 8 10)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.two 3 13 5 12 4 6 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.two 3 13 5 12 4 6)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.two 3 13 5 12 4 7 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.two 3 13 5 12 4 7)
   exact nilSat
 private def chunk49 : List (List Int) :=
   [[-861, -1486, 841, 1166],
@@ -2069,29 +2070,29 @@ private def chunk49 : List (List Int) :=
 private theorem check49 (h : Coloring) (ctx : Context h) : allSat (assignment h) chunk49 := by
   unfold chunk49
   refine consSat ?_ ?_
-  · exact sat4 (ctx.two 3 13 5 12 4 8 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.two 3 13 5 12 4 8)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.two 3 13 5 12 6 8 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.two 3 13 5 12 6 8)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.two 3 13 5 12 6 9 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.two 3 13 5 12 6 9)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.two 3 13 5 12 7 8 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.two 3 13 5 12 7 8)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.two 3 13 5 12 8 10 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.two 3 13 5 12 8 10)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.two 3 13 6 9 4 10 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.two 3 13 6 9 4 10)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.two 3 13 6 11 4 10 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.two 3 13 6 11 4 10)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.two 3 13 8 11 11 12 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.two 3 13 8 11 11 12)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.one 3 13 5 7 8 11 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.one 3 13 5 7 8 11)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.one 3 13 12 4 6 9 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.one 3 13 12 4 6 9)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.one 3 13 12 4 6 11 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.one 3 13 12 4 6 11)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.one 3 14 5 4 6 9 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.one 3 14 5 4 6 9)
   exact nilSat
 private def chunk50 : List (List Int) :=
   [[-863, 873, 1677, 2255],
@@ -2109,29 +2110,29 @@ private def chunk50 : List (List Int) :=
 private theorem check50 (h : Coloring) (ctx : Context h) : allSat (assignment h) chunk50 := by
   unfold chunk50
   refine consSat ?_ ?_
-  · exact sat4 (ctx.one 3 14 5 6 8 12 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.one 3 14 5 6 8 12)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.one 3 14 5 6 11 12 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.one 3 14 5 6 11 12)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.one 3 14 5 6 11 13 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.one 3 14 5 6 11 13)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.one 3 14 5 7 8 11 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.one 3 14 5 7 8 11)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.one 3 14 5 9 11 12 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.one 3 14 5 9 11 12)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.one 3 14 5 9 11 13 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.one 3 14 5 9 11 13)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.one 3 14 9 4 6 12 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.one 3 14 9 4 6 12)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.one 3 14 12 4 6 11 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.one 3 14 12 4 6 11)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.one 3 15 5 7 10 11 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.one 3 15 5 7 10 11)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.one 3 15 5 9 11 12 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.one 3 15 5 9 11 12)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.one 3 15 5 9 11 14 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.one 3 15 5 9 11 14)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.one 3 15 5 9 12 14 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.one 3 15 5 9 12 14)
   exact nilSat
 private def chunk51 : List (List Int) :=
   [[-864, 974, 3295, 3568],
@@ -2149,29 +2150,29 @@ private def chunk51 : List (List Int) :=
 private theorem check51 (h : Coloring) (ctx : Context h) : allSat (assignment h) chunk51 := by
   unfold chunk51
   refine consSat ?_ ?_
-  · exact sat4 (ctx.one 3 15 5 12 13 14 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.one 3 15 5 12 13 14)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.one 4 9 5 6 7 8 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.one 4 9 5 6 7 8)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.two 4 10 7 8 6 7 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.two 4 10 7 8 6 7)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.two 4 11 5 9 7 8 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.two 4 11 5 9 7 8)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.two 4 11 5 9 7 10 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.two 4 11 5 9 7 10)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.two 4 11 6 9 7 8 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.two 4 11 6 9 7 8)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.two 4 11 6 9 8 10 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.two 4 11 6 9 8 10)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.two 4 11 8 9 7 8 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.two 4 11 8 9 7 8)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.one 4 11 5 6 8 10 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.one 4 11 5 6 8 10)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.one 4 11 9 5 6 8 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.one 4 11 9 5 6 8)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.one 4 11 9 5 6 10 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.one 4 11 9 5 6 10)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.one 4 11 9 5 7 8 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.one 4 11 9 5 7 8)
   exact nilSat
 private def chunk52 : List (List Int) :=
   [[-1180, 1128, 1657, 1932],
@@ -2189,29 +2190,29 @@ private def chunk52 : List (List Int) :=
 private theorem check52 (h : Coloring) (ctx : Context h) : allSat (assignment h) chunk52 := by
   unfold chunk52
   refine consSat ?_ ?_
-  · exact sat4 (ctx.one 4 11 9 6 7 8 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.one 4 11 9 6 7 8)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.two 4 12 5 6 7 10 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.two 4 12 5 6 7 10)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.two 4 12 5 11 6 8 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.two 4 12 5 11 6 8)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.two 4 12 5 11 7 10 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.two 4 12 5 11 7 10)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.two 4 12 5 11 8 10 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.two 4 12 5 11 8 10)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.two 4 12 9 10 5 6 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.two 4 12 9 10 5 6)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.one 4 12 5 5 9 11 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.one 4 12 5 5 9 11)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.one 4 12 5 7 8 11 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.one 4 12 5 7 8 11)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.one 4 12 5 7 10 11 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.one 4 12 5 7 10 11)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.one 4 12 9 5 6 11 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.one 4 12 9 5 6 11)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.one 4 12 9 5 7 8 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.one 4 12 9 5 7 8)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.one 4 12 11 5 6 8 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.one 4 12 11 5 6 8)
   exact nilSat
 private def chunk53 : List (List Int) :=
   [[-1213, 1113, 1419, 2221],
@@ -2229,29 +2230,29 @@ private def chunk53 : List (List Int) :=
 private theorem check53 (h : Coloring) (ctx : Context h) : allSat (assignment h) chunk53 := by
   unfold chunk53
   refine consSat ?_ ?_
-  · exact sat4 (ctx.one 4 12 11 5 8 10 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.one 4 12 11 5 8 10)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.two 4 13 5 12 6 8 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.two 4 13 5 12 6 8)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.two 4 13 5 12 6 11 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.two 4 13 5 12 6 11)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.two 4 13 5 12 8 10 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.two 4 13 5 12 8 10)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.two 4 13 5 12 9 11 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.two 4 13 5 12 9 11)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.two 4 13 6 11 7 10 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.two 4 13 6 11 7 10)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.two 4 13 9 12 6 7 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.two 4 13 9 12 6 7)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.two 4 13 11 12 9 11 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.two 4 13 11 12 9 11)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.one 4 13 12 5 6 8 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.one 4 13 12 5 6 8)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.one 4 13 12 5 6 11 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.one 4 13 12 5 6 11)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.one 4 13 12 5 9 11 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.one 4 13 12 5 9 11)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.two 4 14 5 9 9 11 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.two 4 14 5 9 9 11)
   exact nilSat
 private def chunk54 : List (List Int) :=
   [[-1117, -1487, 1180, 2495],
@@ -2269,29 +2270,29 @@ private def chunk54 : List (List Int) :=
 private theorem check54 (h : Coloring) (ctx : Context h) : allSat (assignment h) chunk54 := by
   unfold chunk54
   refine consSat ?_ ?_
-  · exact sat4 (ctx.two 4 14 5 12 9 11 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.two 4 14 5 12 9 11)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.two 4 14 6 10 8 13 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.two 4 14 6 10 8 13)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.two 4 14 6 11 8 12 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.two 4 14 6 11 8 12)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.two 4 14 6 11 10 13 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.two 4 14 6 11 10 13)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.two 4 14 6 12 8 13 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.two 4 14 6 12 8 13)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.one 4 14 5 6 8 12 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.one 4 14 5 6 8 12)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.one 4 14 5 7 8 9 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.one 4 14 5 7 8 9)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.one 4 14 5 7 10 11 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.one 4 14 5 7 10 11)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.one 4 14 5 9 11 12 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.one 4 14 5 9 11 12)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.one 4 14 5 9 11 13 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.one 4 14 5 9 11 13)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.one 4 14 9 5 6 12 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.one 4 14 9 5 6 12)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.one 4 14 12 5 9 11 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.one 4 14 12 5 9 11)
   exact nilSat
 private def chunk55 : List (List Int) :=
   [[-1120, 1147, 1964, 2752],
@@ -2309,29 +2310,29 @@ private def chunk55 : List (List Int) :=
 private theorem check55 (h : Coloring) (ctx : Context h) : allSat (assignment h) chunk55 := by
   unfold chunk55
   refine consSat ?_ ?_
-  · exact sat4 (ctx.one 4 15 5 7 10 11 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.one 4 15 5 7 10 11)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.one 4 15 5 9 11 12 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.one 4 15 5 9 11 12)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.one 4 15 5 9 11 14 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.one 4 15 5 9 11 14)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.one 4 15 5 9 12 14 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.one 4 15 5 9 12 14)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.one 4 15 5 9 13 14 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.one 4 15 5 9 13 14)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.one 4 15 5 12 13 14 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.one 4 15 5 12 13 14)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.one 5 11 9 6 8 10 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.one 5 11 9 6 8 10)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.two 5 12 9 11 6 8 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.two 5 12 9 11 6 8)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.two 5 12 9 11 8 10 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.two 5 12 9 11 8 10)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.one 5 12 6 7 8 11 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.one 5 12 6 7 8 11)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.one 5 12 9 7 8 11 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.one 5 12 9 7 8 11)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.two 5 13 9 11 10 12 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.two 5 13 9 11 10 12)
   exact nilSat
 private def chunk56 : List (List Int) :=
   [[-1437, -2510, 1385, 1678],
@@ -2349,29 +2350,29 @@ private def chunk56 : List (List Int) :=
 private theorem check56 (h : Coloring) (ctx : Context h) : allSat (assignment h) chunk56 := by
   unfold chunk56
   refine consSat ?_ ?_
-  · exact sat4 (ctx.two 5 13 9 12 6 8 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.two 5 13 9 12 6 8)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.two 5 13 11 12 9 11 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.two 5 13 11 12 9 11)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.one 5 13 9 7 8 11 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.one 5 13 9 7 8 11)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.one 5 13 12 7 8 11 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.one 5 13 12 7 8 11)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.two 5 14 9 11 12 13 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.two 5 14 9 11 12 13)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.one 5 14 9 6 8 12 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.one 5 14 9 6 8 12)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.one 5 14 9 6 11 12 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.one 5 14 9 6 11 12)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.one 5 14 9 6 11 13 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.one 5 14 9 6 11 13)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.one 5 14 9 7 8 9 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.one 5 14 9 7 8 9)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.one 5 14 9 7 8 11 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.one 5 14 9 7 8 11)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.one 5 14 9 8 12 13 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.one 5 14 9 8 12 13)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.one 5 14 9 11 12 13 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.one 5 14 9 11 12 13)
   exact nilSat
 private def chunk57 : List (List Int) :=
   [[-1471, 1436, 2493, 3023],
@@ -2389,29 +2390,29 @@ private def chunk57 : List (List Int) :=
 private theorem check57 (h : Coloring) (ctx : Context h) : allSat (assignment h) chunk57 := by
   unfold chunk57
   refine consSat ?_ ?_
-  · exact sat4 (ctx.one 5 14 11 9 11 12 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.one 5 14 11 9 11 12)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.one 5 14 11 9 11 13 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.one 5 14 11 9 11 13)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.one 5 14 12 6 12 13 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.one 5 14 12 6 12 13)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.one 5 14 12 7 8 11 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.one 5 14 12 7 8 11)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.one 5 14 12 9 11 12 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.one 5 14 12 9 11 12)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.one 5 14 12 9 11 13 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.one 5 14 12 9 11 13)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.two 5 15 12 14 9 11 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.two 5 15 12 14 9 11)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.one 5 15 9 6 10 14 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.one 5 15 9 6 10 14)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.one 5 15 9 6 11 12 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.one 5 15 9 6 11 12)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.one 5 15 9 6 11 14 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.one 5 15 9 6 11 14)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.one 5 15 9 6 12 14 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.one 5 15 9 6 12 14)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.one 5 15 9 7 8 9 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.one 5 15 9 7 8 9)
   exact nilSat
 private def chunk58 : List (List Int) :=
   [[-1440, 1403, 1964, 2752],
@@ -2429,29 +2430,29 @@ private def chunk58 : List (List Int) :=
 private theorem check58 (h : Coloring) (ctx : Context h) : allSat (assignment h) chunk58 := by
   unfold chunk58
   refine consSat ?_ ?_
-  · exact sat4 (ctx.one 5 15 9 7 10 11 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.one 5 15 9 7 10 11)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.one 5 15 9 11 12 14 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.one 5 15 9 11 12 14)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.one 5 15 9 12 13 14 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.one 5 15 9 12 13 14)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.one 5 15 11 9 11 14 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.one 5 15 11 9 11 14)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.one 5 15 12 9 11 13 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.one 5 15 12 9 11 13)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.one 5 15 12 9 11 14 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.one 5 15 12 9 11 14)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.one 5 15 12 9 13 14 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.one 5 15 12 9 13 14)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.one 5 15 14 9 11 12 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.one 5 15 14 9 11 12)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.one 5 15 14 9 11 13 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.one 5 15 14 9 11 13)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.one 5 15 14 9 12 13 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.one 5 15 14 9 12 13)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.two 6 12 9 11 7 8 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.two 6 12 9 11 7 8)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.two 6 12 9 11 7 10 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.two 6 12 9 11 7 10)
   exact nilSat
 private def chunk59 : List (List Int) :=
   [[-1692, -2493, 1675, 2221],
@@ -2469,29 +2470,29 @@ private def chunk59 : List (List Int) :=
 private theorem check59 (h : Coloring) (ctx : Context h) : allSat (assignment h) chunk59 := by
   unfold chunk59
   refine consSat ?_ ?_
-  · exact sat4 (ctx.two 6 12 9 11 8 10 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.two 6 12 9 11 8 10)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.one 6 12 9 7 8 11 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.one 6 12 9 7 8 11)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.one 6 12 9 7 10 11 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.one 6 12 9 7 10 11)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.two 6 13 9 11 7 8 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.two 6 13 9 11 7 8)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.two 6 13 9 11 7 10 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.two 6 13 9 11 7 10)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.two 6 13 9 11 8 10 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.two 6 13 9 11 8 10)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.two 6 13 9 11 8 12 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.two 6 13 9 11 8 12)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.two 6 13 9 11 10 12 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.two 6 13 9 11 10 12)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.two 6 13 9 12 7 10 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.two 6 13 9 12 7 10)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.two 6 13 9 12 8 10 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.two 6 13 9 12 8 10)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.two 6 13 11 12 7 10 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.two 6 13 11 12 7 10)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.two 6 13 11 12 8 10 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.two 6 13 11 12 8 10)
   exact nilSat
 private def chunk60 : List (List Int) :=
   [[-1694, 1657, 1932, 2238],
@@ -2509,29 +2510,29 @@ private def chunk60 : List (List Int) :=
 private theorem check60 (h : Coloring) (ctx : Context h) : allSat (assignment h) chunk60 := by
   unfold chunk60
   refine consSat ?_ ?_
-  · exact sat4 (ctx.one 6 13 9 7 8 11 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.one 6 13 9 7 8 11)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.one 6 13 12 7 8 11 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.one 6 13 12 7 8 11)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.two 6 14 9 11 7 13 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.two 6 14 9 11 7 13)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.two 6 14 9 11 8 13 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.two 6 14 9 11 8 13)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.two 6 14 9 11 10 13 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.two 6 14 9 11 10 13)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.two 6 14 9 11 12 13 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.two 6 14 9 11 12 13)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.two 6 14 9 12 8 13 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.two 6 14 9 12 8 13)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.two 6 14 9 13 7 10 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.two 6 14 9 13 7 10)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.two 6 14 9 13 8 10 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.two 6 14 9 13 8 10)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.two 6 14 11 12 8 13 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.two 6 14 11 12 8 13)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.two 6 14 11 12 10 13 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.two 6 14 11 12 10 13)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.one 6 14 9 7 8 11 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.one 6 14 9 7 8 11)
   exact nilSat
 private def chunk61 : List (List Int) :=
   [[-1695, 1657, 1933, 2255],
@@ -2549,29 +2550,29 @@ private def chunk61 : List (List Int) :=
 private theorem check61 (h : Coloring) (ctx : Context h) : allSat (assignment h) chunk61 := by
   unfold chunk61
   refine consSat ?_ ?_
-  · exact sat4 (ctx.one 6 14 9 7 8 12 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.one 6 14 9 7 8 12)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.one 6 14 9 7 10 11 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.one 6 14 9 7 10 11)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.one 6 14 9 7 10 13 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.one 6 14 9 7 10 13)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.one 6 14 9 7 12 13 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.one 6 14 9 7 12 13)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.one 6 14 9 8 10 13 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.one 6 14 9 8 10 13)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.one 6 14 9 8 12 13 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.one 6 14 9 8 12 13)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.one 6 14 9 10 12 13 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.one 6 14 9 10 12 13)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.one 6 14 9 11 12 13 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.one 6 14 9 11 12 13)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.one 6 14 12 8 10 13 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.one 6 14 12 8 10 13)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.two 6 15 9 11 10 13 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.two 6 15 9 11 10 13)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.two 6 15 9 11 13 14 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.two 6 15 9 11 13 14)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.two 6 15 9 14 10 13 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.two 6 15 9 14 10 13)
   exact nilSat
 private def chunk62 : List (List Int) :=
   [[-1725, -3024, 1710, 2784],
@@ -2589,29 +2590,29 @@ private def chunk62 : List (List Int) :=
 private theorem check62 (h : Coloring) (ctx : Context h) : allSat (assignment h) chunk62 := by
   unfold chunk62
   refine consSat ?_ ?_
-  · exact sat4 (ctx.two 6 15 11 12 10 13 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.two 6 15 11 12 10 13)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.two 6 15 11 13 10 12 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.two 6 15 11 13 10 12)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.two 6 15 11 13 10 14 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.two 6 15 11 13 10 14)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.two 6 15 11 14 10 13 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.two 6 15 11 14 10 13)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.two 6 15 12 13 8 10 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.two 6 15 12 13 8 10)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.two 6 15 12 14 10 13 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.two 6 15 12 14 10 13)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.two 7 14 9 11 12 13 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.two 7 14 9 11 12 13)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.two 8 13 9 11 10 12 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.two 8 13 9 11 10 12)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.two 8 13 11 12 10 11 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.two 8 13 11 12 10 11)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.two 8 14 9 11 10 13 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.two 8 14 9 11 10 13)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.two 8 14 9 11 12 13 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.two 8 14 9 11 12 13)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.two 8 14 11 12 10 13 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.two 8 14 11 12 10 13)
   exact nilSat
 private def chunk63 : List (List Int) :=
   [[-2238, -3039, 2220, 2751],
@@ -2629,29 +2630,29 @@ private def chunk63 : List (List Int) :=
 private theorem check63 (h : Coloring) (ctx : Context h) : allSat (assignment h) chunk63 := by
   unfold chunk63
   refine consSat ?_ ?_
-  · exact sat4 (ctx.two 8 14 11 13 10 11 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.two 8 14 11 13 10 11)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.one 8 14 9 10 12 13 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.one 8 14 9 10 12 13)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.one 8 14 11 10 12 13 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.one 8 14 11 10 12 13)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.two 8 15 9 14 12 13 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.two 8 15 9 14 12 13)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.two 8 15 11 12 10 13 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.two 8 15 11 12 10 13)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.two 8 15 11 12 13 14 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.two 8 15 11 12 13 14)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.two 8 15 11 13 10 11 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.two 8 15 11 13 10 11)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.two 8 15 11 13 10 12 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.two 8 15 11 13 10 12)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.two 8 15 11 13 10 14 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.two 8 15 11 13 10 14)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.two 8 15 11 14 10 13 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.two 8 15 11 14 10 13)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.two 8 15 11 14 12 13 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.two 8 15 11 14 12 13)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.two 8 15 12 14 10 13 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.two 8 15 12 14 10 13)
   exact nilSat
 private def chunk64 : List (List Int) :=
   [[-2208, 2222, 2783, 3568],
@@ -2669,29 +2670,29 @@ private def chunk64 : List (List Int) :=
 private theorem check64 (h : Coloring) (ctx : Context h) : allSat (assignment h) chunk64 := by
   unfold chunk64
   refine consSat ?_ ?_
-  · exact sat4 (ctx.one 8 15 9 10 13 14 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.one 8 15 9 10 13 14)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.one 8 15 9 12 13 14 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.one 8 15 9 12 13 14)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.one 9 14 11 10 12 13 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.one 9 14 11 10 12 13)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.one 9 14 13 11 12 13 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.one 9 14 13 11 12 13)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.two 9 15 12 14 11 13 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.two 9 15 12 14 11 13)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.one 9 15 11 12 13 14 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.one 9 15 11 12 13 14)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.one 9 15 12 11 13 14 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.one 9 15 12 11 13 14)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.one 9 15 14 11 12 13 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.one 9 15 14 11 12 13)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.two 10 15 11 12 13 14 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.two 10 15 11 12 13 14)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.two 10 15 11 14 12 13 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.two 10 15 11 14 12 13)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.one 10 15 11 12 13 14 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.one 10 15 11 12 13 14)
   refine consSat ?_ ?_
-  · exact sat4 (ctx.one 11 15 14 12 13 14 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  · exact sat4 (ctx.one 11 15 14 12 13 14)
   exact nilSat
 def cnf : List (List Int) :=
   chunk0 ++ chunk1 ++ chunk2 ++ chunk3 ++ chunk4 ++ chunk5 ++ chunk6 ++ chunk7 ++ chunk8 ++ chunk9 ++ chunk10 ++ chunk11 ++ chunk12 ++ chunk13 ++ chunk14 ++ chunk15 ++ chunk16 ++ chunk17 ++ chunk18 ++ chunk19 ++ chunk20 ++ chunk21 ++ chunk22 ++ chunk23 ++ chunk24 ++ chunk25 ++ chunk26 ++ chunk27 ++ chunk28 ++ chunk29 ++ chunk30 ++ chunk31 ++ chunk32 ++ chunk33 ++ chunk34 ++ chunk35 ++ chunk36 ++ chunk37 ++ chunk38 ++ chunk39 ++ chunk40 ++ chunk41 ++ chunk42 ++ chunk43 ++ chunk44 ++ chunk45 ++ chunk46 ++ chunk47 ++ chunk48 ++ chunk49 ++ chunk50 ++ chunk51 ++ chunk52 ++ chunk53 ++ chunk54 ++ chunk55 ++ chunk56 ++ chunk57 ++ chunk58 ++ chunk59 ++ chunk60 ++ chunk61 ++ chunk62 ++ chunk63 ++ chunk64
@@ -2786,12 +2787,7 @@ theorem ofUnsat (cert : ∀ v : ℕ → Bool, (∀ c ∈ cnf, ∃ l ∈ c, v l.n
   · simpa using h8
   · simpa using h9
   · simpa using h11
-  · exact h12
-  · exact hlast.1
-  · exact hlast.2
-end OMA.E107
-
-namespace OMA.E107
+  exacts [h12, hlast.1, hlast.2]
 
 def litHolds (v : Nat → Bool) (l : Int) : Prop := v l.natAbs = decide (0 < l)
 
@@ -2844,7 +2840,7 @@ theorem rupStep_sound (db : Nat → Option (List Int)) (v : Nat → Bool)
           simp at ok
           apply ih (-x :: falses) _ ok.2
           intro z hz
-          rcases List.mem_cons.mp hz with rfl | hz
+          rcases mem_cons.1 hz with rfl | hz
           · exact negLitFalse ok.1 h
           · exact hf z hz
         | cons y ys => simp only [rupStep,hc,he] at ok; contradiction
@@ -2862,7 +2858,7 @@ theorem certRows_sound (v : Nat → Bool) (n : Nat) (xs : List (List Int))
   | zero => simp [certRows]
   | succ n ih =>
     intro block hb c hc
-    rw [certRows, List.mem_cons] at hb
+    rw [certRows, mem_cons] at hb
     rcases hb with rfl | hb
     · apply h c
       exact List.mem_of_mem_take (by simpa using hc)
@@ -2916,7 +2912,7 @@ theorem batchCheck_sound (v : Nat → Bool) (base : Nat → Option (List Int))
     · exact good
     · refine ih (fresh.push c) ?_ ok.2 z ?_
       · intro k hk
-        rcases Array.mem_push.mp hk with hk | rfl
+        rcases Array.mem_push.1 hk with hk | rfl
         · exact hf k hk
         · exact good
       · simpa using hz
@@ -2930,7 +2926,7 @@ theorem extendCert_sound (v : Nat → Bool) (table : Array (Array (List Int)))
     (ok : batchCheck (findCertRow table) first #[] rows = true) :
     ∀ block ∈ extendCert table rows, ∀ c ∈ block, rowHolds v c := by
   intro block hb
-  rcases Array.mem_push.mp hb with hb | rfl
+  rcases Array.mem_push.1 hb with hb | rfl
   · exact h block hb
   · exact batchCheck_sound v _ (findCertRow_sound v table h) first #[] rows (by simp) ok
 
@@ -3993,338 +3989,232 @@ def tab0 : Array (Array (List Int)) := (certRows 49 cnf).toArray
 def tab1 := extendCert tab0 rupTrace0
 
 set_option maxHeartbeats 0 in
+section
 set_option maxRecDepth 100000 in
+section
 theorem valid0 : batchCheck (findCertRow tab0) 784 #[] rupTrace0 = true := by rfl
 
 def tab2 := extendCert tab1 rupTrace1
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
 theorem valid1 : batchCheck (findCertRow tab1) 800 #[] rupTrace1 = true := by rfl
 
 def tab3 := extendCert tab2 rupTrace2
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
 theorem valid2 : batchCheck (findCertRow tab2) 816 #[] rupTrace2 = true := by rfl
 
 def tab4 := extendCert tab3 rupTrace3
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
 theorem valid3 : batchCheck (findCertRow tab3) 832 #[] rupTrace3 = true := by rfl
 
 def tab5 := extendCert tab4 rupTrace4
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
 theorem valid4 : batchCheck (findCertRow tab4) 848 #[] rupTrace4 = true := by rfl
 
 def tab6 := extendCert tab5 rupTrace5
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
 theorem valid5 : batchCheck (findCertRow tab5) 864 #[] rupTrace5 = true := by rfl
 
 def tab7 := extendCert tab6 rupTrace6
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
 theorem valid6 : batchCheck (findCertRow tab6) 880 #[] rupTrace6 = true := by rfl
 
 def tab8 := extendCert tab7 rupTrace7
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
 theorem valid7 : batchCheck (findCertRow tab7) 896 #[] rupTrace7 = true := by rfl
 
 def tab9 := extendCert tab8 rupTrace8
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
 theorem valid8 : batchCheck (findCertRow tab8) 912 #[] rupTrace8 = true := by rfl
 
 def tab10 := extendCert tab9 rupTrace9
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
 theorem valid9 : batchCheck (findCertRow tab9) 928 #[] rupTrace9 = true := by rfl
 
 def tab11 := extendCert tab10 rupTrace10
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
 theorem valid10 : batchCheck (findCertRow tab10) 944 #[] rupTrace10 = true := by rfl
 
 def tab12 := extendCert tab11 rupTrace11
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
 theorem valid11 : batchCheck (findCertRow tab11) 960 #[] rupTrace11 = true := by rfl
 
 def tab13 := extendCert tab12 rupTrace12
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
 theorem valid12 : batchCheck (findCertRow tab12) 976 #[] rupTrace12 = true := by rfl
 
 def tab14 := extendCert tab13 rupTrace13
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
 theorem valid13 : batchCheck (findCertRow tab13) 992 #[] rupTrace13 = true := by rfl
 
 def tab15 := extendCert tab14 rupTrace14
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
 theorem valid14 : batchCheck (findCertRow tab14) 1008 #[] rupTrace14 = true := by rfl
 
 def tab16 := extendCert tab15 rupTrace15
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
 theorem valid15 : batchCheck (findCertRow tab15) 1024 #[] rupTrace15 = true := by rfl
 
 def tab17 := extendCert tab16 rupTrace16
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
 theorem valid16 : batchCheck (findCertRow tab16) 1040 #[] rupTrace16 = true := by rfl
 
 def tab18 := extendCert tab17 rupTrace17
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
 theorem valid17 : batchCheck (findCertRow tab17) 1056 #[] rupTrace17 = true := by rfl
 
 def tab19 := extendCert tab18 rupTrace18
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
 theorem valid18 : batchCheck (findCertRow tab18) 1072 #[] rupTrace18 = true := by rfl
 
 def tab20 := extendCert tab19 rupTrace19
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
 theorem valid19 : batchCheck (findCertRow tab19) 1088 #[] rupTrace19 = true := by rfl
 
 def tab21 := extendCert tab20 rupTrace20
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
 theorem valid20 : batchCheck (findCertRow tab20) 1104 #[] rupTrace20 = true := by rfl
 
 def tab22 := extendCert tab21 rupTrace21
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
 theorem valid21 : batchCheck (findCertRow tab21) 1120 #[] rupTrace21 = true := by rfl
 
 def tab23 := extendCert tab22 rupTrace22
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
 theorem valid22 : batchCheck (findCertRow tab22) 1136 #[] rupTrace22 = true := by rfl
 
 def tab24 := extendCert tab23 rupTrace23
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
 theorem valid23 : batchCheck (findCertRow tab23) 1152 #[] rupTrace23 = true := by rfl
 
 def tab25 := extendCert tab24 rupTrace24
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
 theorem valid24 : batchCheck (findCertRow tab24) 1168 #[] rupTrace24 = true := by rfl
 
 def tab26 := extendCert tab25 rupTrace25
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
 theorem valid25 : batchCheck (findCertRow tab25) 1184 #[] rupTrace25 = true := by rfl
 
 def tab27 := extendCert tab26 rupTrace26
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
 theorem valid26 : batchCheck (findCertRow tab26) 1200 #[] rupTrace26 = true := by rfl
 
 def tab28 := extendCert tab27 rupTrace27
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
 theorem valid27 : batchCheck (findCertRow tab27) 1216 #[] rupTrace27 = true := by rfl
 
 def tab29 := extendCert tab28 rupTrace28
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
 theorem valid28 : batchCheck (findCertRow tab28) 1232 #[] rupTrace28 = true := by rfl
 
 def tab30 := extendCert tab29 rupTrace29
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
 theorem valid29 : batchCheck (findCertRow tab29) 1248 #[] rupTrace29 = true := by rfl
 
 def tab31 := extendCert tab30 rupTrace30
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
 theorem valid30 : batchCheck (findCertRow tab30) 1264 #[] rupTrace30 = true := by rfl
 
 def tab32 := extendCert tab31 rupTrace31
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
 theorem valid31 : batchCheck (findCertRow tab31) 1280 #[] rupTrace31 = true := by rfl
 
 def tab33 := extendCert tab32 rupTrace32
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
 theorem valid32 : batchCheck (findCertRow tab32) 1296 #[] rupTrace32 = true := by rfl
 
 def tab34 := extendCert tab33 rupTrace33
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
 theorem valid33 : batchCheck (findCertRow tab33) 1312 #[] rupTrace33 = true := by rfl
 
 def tab35 := extendCert tab34 rupTrace34
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
 theorem valid34 : batchCheck (findCertRow tab34) 1328 #[] rupTrace34 = true := by rfl
 
 def tab36 := extendCert tab35 rupTrace35
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
 theorem valid35 : batchCheck (findCertRow tab35) 1344 #[] rupTrace35 = true := by rfl
 
 def tab37 := extendCert tab36 rupTrace36
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
 theorem valid36 : batchCheck (findCertRow tab36) 1360 #[] rupTrace36 = true := by rfl
 
 def tab38 := extendCert tab37 rupTrace37
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
 theorem valid37 : batchCheck (findCertRow tab37) 1376 #[] rupTrace37 = true := by rfl
 
 def tab39 := extendCert tab38 rupTrace38
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
 theorem valid38 : batchCheck (findCertRow tab38) 1392 #[] rupTrace38 = true := by rfl
 
 def tab40 := extendCert tab39 rupTrace39
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
 theorem valid39 : batchCheck (findCertRow tab39) 1408 #[] rupTrace39 = true := by rfl
 
 def tab41 := extendCert tab40 rupTrace40
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
 theorem valid40 : batchCheck (findCertRow tab40) 1424 #[] rupTrace40 = true := by rfl
 
 def tab42 := extendCert tab41 rupTrace41
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
 theorem valid41 : batchCheck (findCertRow tab41) 1440 #[] rupTrace41 = true := by rfl
 
 def tab43 := extendCert tab42 rupTrace42
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
 theorem valid42 : batchCheck (findCertRow tab42) 1456 #[] rupTrace42 = true := by rfl
 
 def tab44 := extendCert tab43 rupTrace43
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
 theorem valid43 : batchCheck (findCertRow tab43) 1472 #[] rupTrace43 = true := by rfl
 
 def tab45 := extendCert tab44 rupTrace44
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
 theorem valid44 : batchCheck (findCertRow tab44) 1488 #[] rupTrace44 = true := by rfl
 
 def tab46 := extendCert tab45 rupTrace45
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
 theorem valid45 : batchCheck (findCertRow tab45) 1504 #[] rupTrace45 = true := by rfl
 
 def tab47 := extendCert tab46 rupTrace46
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
 theorem valid46 : batchCheck (findCertRow tab46) 1520 #[] rupTrace46 = true := by rfl
 
 def tab48 := extendCert tab47 rupTrace47
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
 theorem valid47 : batchCheck (findCertRow tab47) 1536 #[] rupTrace47 = true := by rfl
 
 def tab49 := extendCert tab48 rupTrace48
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
 theorem valid48 : batchCheck (findCertRow tab48) 1552 #[] rupTrace48 = true := by rfl
 
 def tab50 := extendCert tab49 rupTrace49
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
 theorem valid49 : batchCheck (findCertRow tab49) 1568 #[] rupTrace49 = true := by rfl
 
 def tab51 := extendCert tab50 rupTrace50
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
 theorem valid50 : batchCheck (findCertRow tab50) 1584 #[] rupTrace50 = true := by rfl
 
 def tab52 := extendCert tab51 rupTrace51
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
 theorem valid51 : batchCheck (findCertRow tab51) 1600 #[] rupTrace51 = true := by rfl
 
 def tab53 := extendCert tab52 rupTrace52
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
 theorem valid52 : batchCheck (findCertRow tab52) 1616 #[] rupTrace52 = true := by rfl
 
 def tab54 := extendCert tab53 rupTrace53
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
 theorem valid53 : batchCheck (findCertRow tab53) 1632 #[] rupTrace53 = true := by rfl
 
 def tab55 := extendCert tab54 rupTrace54
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
 theorem valid54 : batchCheck (findCertRow tab54) 1648 #[] rupTrace54 = true := by rfl
 
 def tab56 := extendCert tab55 rupTrace55
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
 theorem valid55 : batchCheck (findCertRow tab55) 1664 #[] rupTrace55 = true := by rfl
+end
+end
 
 theorem noAssignment (v : Nat → Bool)
     (h : ∀ c ∈ cnf, ∃ l ∈ c, v l.natAbs = decide (0 < l)) : False := by
@@ -4386,7 +4276,7 @@ theorem noAssignment (v : Nat → Bool)
   have s54 := extendCert_sound v tab53 rupTrace53 1632 s53 valid53
   have s55 := extendCert_sound v tab54 rupTrace54 1648 s54 valid54
   have s56 := extendCert_sound v tab55 rupTrace55 1664 s55 valid55
-  have hf := s56 _ (Array.mem_push.mpr (.inr rfl)) [] (by simp [rupTrace55])
+  have hf := s56 _ (Array.mem_push.2 (.inr rfl)) [] (by simp [rupTrace55])
   simpa [rowHolds] using hf
 
 end OMA.E107
