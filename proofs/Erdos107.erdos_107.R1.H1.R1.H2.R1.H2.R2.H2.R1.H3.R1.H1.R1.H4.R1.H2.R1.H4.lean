@@ -1,12 +1,14 @@
 import OMAReductions.R_Erdos107_erdos_107_R1_H1_R1_H2_R1_H2_R2_H2_R1_H3_R1_H1_R1_H4_R1_H2_R1
 import Mathlib
+set_option maxHeartbeats 0 in
+section
+set_option maxRecDepth 100000 in
+section
 
 /-!
 # A finite Erdős–Szekeres signotope case
 
-Credit: @tharunekam. The geometric clauses and the semantic bridge follow the
 W40 and W93 proofs. This certificate resolves the false/false case of the
-16-point reduction by @paulogeyer (upstream PR 168678). Its numeric data
 are a reverse unit propagation refutation checked by the Lean kernel.
 -/
 
@@ -83,35 +85,6 @@ theorem joined35_forbidden {h : Coloring} (hn : ¬ Outcome h) {a b : Point}
   exact hn (Or.inr (Or.inr (Or.inr
     ⟨a, b, x, u, v, w, hax, hxb, hau, huv, hvw, hwb, haxb, hauv, huvw, hvwb⟩)))
 
-theorem prefix3_intro {h : Coloring} {a b c : Point} {s : Bool}
-    (hab : a < b) (hbc : b < c) (hc : h a b c = s) : Prefix3 h b c s :=
-  ⟨a, hab, hbc, hc⟩
-
-theorem prefix4_extend {h : Coloring} {a b c : Point} {s : Bool}
-    (hab : a < b) (hbc : b < c) (hp : Prefix3 h a b s)
-    (hc : h a b c = s) : Prefix4 h b c s := by
-  rcases hp with ⟨x, hxa, _, hxab⟩
-  exact ⟨x, a, hxa, hab, hbc, hxab, hc⟩
-
-theorem prefix5_extend {h : Coloring} {a b c : Point} {s : Bool}
-    (hab : a < b) (hbc : b < c) (hp : Prefix4 h a b s)
-    (hc : h a b c = s) : Prefix5 h b c s := by
-  rcases hp with ⟨x, y, hxy, hya, _, hxya, hyab⟩
-  exact ⟨x, y, a, hxy, hya, hab, hbc, hxya, hyab, hc⟩
-
-theorem true5_forbidden {h : Coloring} (hn : ¬ Outcome h) {a b c : Point}
-    (hab : a < b) (hbc : b < c) (hp : Prefix4 h a b true)
-    (hc : h a b c = true) : False := by
-  rcases hp with ⟨x, y, hxy, hya, _, hxya, hyab⟩
-  exact hn (Or.inl ⟨x, y, a, b, c, hxy, hya, hab, hbc, hxya, hyab, hc⟩)
-
-theorem false6_forbidden {h : Coloring} (hn : ¬ Outcome h) {a b c : Point}
-    (hab : a < b) (hbc : b < c) (hp : Prefix5 h a b false)
-    (hc : h a b c = false) : False := by
-  rcases hp with ⟨x, y, z, hxy, hyz, hza, _, hxyz, hyza, hzab⟩
-  exact hn (Or.inr (Or.inl
-    ⟨x, y, z, a, b, c, hxy, hyz, hza, hab, hbc, hxyz, hyza, hzab, hc⟩))
-
 theorem packet_no_alternation (x y z w : Bool)
     (hp : (x = y ∧ y = z) ∨ (x = y ∧ z = w) ∨ (y = z ∧ z = w)) :
     (x = z → x = y) ∧ (x = w → x = y) ∧
@@ -119,8 +92,6 @@ theorem packet_no_alternation (x y z w : Bool)
   cases x <;> cases y <;> cases z <;> cases w <;> simp_all
 
 end W40Coloring
-
-
 
 namespace W40Atoms
 
@@ -168,30 +139,6 @@ def UnitHolds (h : Coloring) (u : Unit) : Prop :=
 
 def UnitsHold (h : Coloring) (units : List Unit) : Prop :=
   ∀ u ∈ units, UnitHolds h u
-
-def fixedUnits : List Unit :=
-  [((6, 7, 8), false), ((7, 8, 9), false),
-   ((5, 6, 7), true), ((8, 9, 10), true)]
-
-theorem fixedUnits_hold {h : Coloring}
-    (h67 : h 6 7 8 = false) (h78 : h 7 8 9 = false)
-    (hl : h 5 6 7 = true) (hr : h 8 9 10 = true) :
-    UnitsHold h fixedUnits := by
-  intro u hu
-  simp only [fixedUnits, List.mem_cons, List.not_mem_nil, or_false] at hu
-  rcases hu with rfl | rfl | rfl | rfl
-  · exact h67
-  · exact h78
-  · exact hl
-  · exact hr
-
-theorem unitsHold_append {h : Coloring} {first second : List Unit}
-    (hf : UnitsHold h first) (hs : UnitsHold h second) :
-    UnitsHold h (first ++ second) := by
-  intro u hu
-  rcases List.mem_append.mp hu with hu | hu
-  · exact hf u hu
-  · exact hs u hu
 
 inductive Rule where
   | packet (a b c d : W40Coloring.Point) (slot : Fin 4) (bit : Bool)
@@ -259,14 +206,14 @@ theorem clause_of_literal {values : Atom → Bool} {clause : AtomClause}
 
 theorem forced_literal {values : Atom → Bool} {clause : AtomClause}
     {a : Atom} {bit : Bool} (hn : W93Sem.clauseEval values clause ≠ true)
-    (hm : (a, bit) ∈ clause) : values a = !bit := by
+    (hm : (a, bit) ∈ clause := by simp [Rule.clause]) : values a = !bit := by
   have hne : values a ≠ bit := fun he => hn (clause_of_literal hm he)
   cases bit <;> cases he : values a <;> simp_all
 
 theorem orientation_forced {h : Coloring} {clause : AtomClause}
     {a b c : W40Coloring.Point} {bit : Bool}
     (hn : W93Sem.clauseEval (atomValue h) clause ≠ true)
-    (hm : (color a b c, bit) ∈ clause) : h a b c = !bit := by
+    (hm : (color a b c, bit) ∈ clause := by simp [Rule.clause]) : h a b c = !bit := by
   simpa [atomValue, color] using forced_literal hn hm
 
 theorem noABA_clause_sound (values : Atom → Bool) (x y z : Atom) (bit : Bool)
@@ -305,24 +252,17 @@ theorem clause_sound {h : Coloring} {units : List Unit} {r : Rule}
       apply Classical.byContradiction
       intro hbad
       have habc : h a b c = true := orientation_forced (bit := false) hbad
-        (by simp [Rule.clause])
       have hbcd : h b c d = true := orientation_forced (bit := false) hbad
-        (by simp [Rule.clause])
       have hcde : h c d e = true := orientation_forced (bit := false) hbad
-        (by simp [Rule.clause])
       exact hn (Or.inl ⟨a, b, c, d, e, hab, hbc, hcd, hde, habc, hbcd, hcde⟩)
   | noFalse6 a b c d e f =>
       rcases hv with ⟨hab, hbc, hcd, hde, hef⟩
       apply Classical.byContradiction
       intro hbad
       have habc : h a b c = false := orientation_forced (bit := true) hbad
-        (by simp [Rule.clause])
       have hbcd : h b c d = false := orientation_forced (bit := true) hbad
-        (by simp [Rule.clause])
       have hcde : h c d e = false := orientation_forced (bit := true) hbad
-        (by simp [Rule.clause])
       have hdef : h d e f = false := orientation_forced (bit := true) hbad
-        (by simp [Rule.clause])
       exact hn (Or.inr (Or.inl
         ⟨a, b, c, d, e, f, hab, hbc, hcd, hde, hef, habc, hbcd, hcde, hdef⟩))
   | end3True a x b =>
@@ -330,7 +270,6 @@ theorem clause_sound {h : Coloring} {units : List Unit} {r : Rule}
       apply Classical.byContradiction
       intro hbad
       have haxb : h a x b = true := orientation_forced (bit := false) hbad
-        (by simp [Rule.clause])
       have hend : End3 h a b true := end3_intro hax hxb haxb
       apply hbad
       apply clause_of_literal (a := auxiliary 1 a b) (bit := true)
@@ -341,9 +280,7 @@ theorem clause_sound {h : Coloring} {units : List Unit} {r : Rule}
       apply Classical.byContradiction
       intro hbad
       have haxy : h a x y = true := orientation_forced (bit := false) hbad
-        (by simp [Rule.clause])
       have hxyb : h x y b = true := orientation_forced (bit := false) hbad
-        (by simp [Rule.clause])
       have hend : End4 h a b true := end4_intro hax hxy hyb haxy hxyb
       apply hbad
       apply clause_of_literal (a := auxiliary 3 a b) (bit := true)
@@ -354,9 +291,7 @@ theorem clause_sound {h : Coloring} {units : List Unit} {r : Rule}
       apply Classical.byContradiction
       intro hbad
       have haxy : h a x y = false := orientation_forced (bit := true) hbad
-        (by simp [Rule.clause])
       have hxyb : h x y b = false := orientation_forced (bit := true) hbad
-        (by simp [Rule.clause])
       have hend : End4 h a b false := end4_intro hax hxy hyb haxy hxyb
       apply hbad
       apply clause_of_literal (a := auxiliary 2 a b) (bit := true)
@@ -367,11 +302,8 @@ theorem clause_sound {h : Coloring} {units : List Unit} {r : Rule}
       apply Classical.byContradiction
       intro hbad
       have hauv : h a u v = false := orientation_forced (bit := true) hbad
-        (by simp [Rule.clause])
       have huvw : h u v w = false := orientation_forced (bit := true) hbad
-        (by simp [Rule.clause])
       have hvwb : h v w b = false := orientation_forced (bit := true) hbad
-        (by simp [Rule.clause])
       have hend : End5 h a b false := end5_intro hau huv hvw hwb hauv huvw hvwb
       apply hbad
       apply clause_of_literal (a := auxiliary 4 a b) (bit := true)
@@ -381,9 +313,9 @@ theorem clause_sound {h : Coloring} {units : List Unit} {r : Rule}
       apply Classical.byContradiction
       intro hbad
       have hleft : atomValue h (auxiliary 3 a b) = true :=
-        forced_literal (bit := false) hbad (by simp [Rule.clause])
+        forced_literal (bit := false) hbad
       have hright : atomValue h (auxiliary 2 a b) = true :=
-        forced_literal (bit := false) hbad (by simp [Rule.clause])
+        forced_literal (bit := false) hbad
       have hl : End4 h a b true := by
         exact of_decide_eq_true hleft
       have hr : End4 h a b false := by
@@ -393,9 +325,9 @@ theorem clause_sound {h : Coloring} {units : List Unit} {r : Rule}
       apply Classical.byContradiction
       intro hbad
       have hleft : atomValue h (auxiliary 1 a b) = true :=
-        forced_literal (bit := false) hbad (by simp [Rule.clause])
+        forced_literal (bit := false) hbad
       have hright : atomValue h (auxiliary 4 a b) = true :=
-        forced_literal (bit := false) hbad (by simp [Rule.clause])
+        forced_literal (bit := false) hbad
       have hl : End3 h a b true := by
         exact of_decide_eq_true hleft
       have hr : End5 h a b false := by
@@ -407,7 +339,6 @@ theorem clause_sound {h : Coloring} {units : List Unit} {r : Rule}
       · simpa [atomValue, color, UnitHolds] using hu ((a, b, c), bit) hv
 
 end W40Rules
-
 
 namespace W93Rup
 
@@ -505,8 +436,6 @@ theorem replay {p : Nat → Prop} {db hints : Nat → Clause} {opp : Nat → Nat
 
 end W93Rup
 
-
-
 namespace W129Proof
 
 def opp (l : Nat) : Nat := if l % 2 = 0 then l + 1 else l - 1
@@ -572,7 +501,7 @@ def hints (i : Nat) := reasonList (i - 2172)
 def rowOK (i : Nat) : Bool := W93Rup.run db opp i ((db i).foldl W93Rup.mark 0) (hints i)
 def rangeOK (start len : Nat) := (List.range len).all fun t => rowOK (start + t)
 def Slice (start stop : Nat) := ∀ i, start ≤ i → i < stop → rowOK i = true
-theorem sliceOfCheck {start n : Nat} (h : rangeOK start n = true) : Slice start (start+n) := by
+theorem sliceOfCheck {start n : Nat} (h : rangeOK start n = true := by decide +kernel) : Slice start (start+n) := by
   intro i hlo hhi
   have hx : i - start ∈ List.range n := List.mem_range.mpr (by omega)
   have hy := List.all_eq_true.mp h (i-start) hx
@@ -582,153 +511,55 @@ theorem joinSlices {a b c : Nat} (p : Slice a b) (q : Slice b c) : Slice a c := 
   intro i ha hc; by_cases hb : i < b
   · exact p i ha hb
   · exact q i (Nat.le_of_not_lt hb) hc
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-def slice2172 : PLift (Slice 2172 2196) := ⟨sliceOfCheck (n := 24) (by decide +kernel)⟩
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-def slice2196 : PLift (Slice 2196 2220) := ⟨sliceOfCheck (n := 24) (by decide +kernel)⟩
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-def slice2220 : PLift (Slice 2220 2244) := ⟨sliceOfCheck (n := 24) (by decide +kernel)⟩
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-def slice2244 : PLift (Slice 2244 2268) := ⟨sliceOfCheck (n := 24) (by decide +kernel)⟩
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-def slice2268 : PLift (Slice 2268 2292) := ⟨sliceOfCheck (n := 24) (by decide +kernel)⟩
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-def slice2292 : PLift (Slice 2292 2316) := ⟨sliceOfCheck (n := 24) (by decide +kernel)⟩
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-def slice2316 : PLift (Slice 2316 2340) := ⟨sliceOfCheck (n := 24) (by decide +kernel)⟩
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-def slice2340 : PLift (Slice 2340 2364) := ⟨sliceOfCheck (n := 24) (by decide +kernel)⟩
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-def slice2364 : PLift (Slice 2364 2388) := ⟨sliceOfCheck (n := 24) (by decide +kernel)⟩
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-def slice2388 : PLift (Slice 2388 2412) := ⟨sliceOfCheck (n := 24) (by decide +kernel)⟩
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-def slice2412 : PLift (Slice 2412 2436) := ⟨sliceOfCheck (n := 24) (by decide +kernel)⟩
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-def slice2436 : PLift (Slice 2436 2460) := ⟨sliceOfCheck (n := 24) (by decide +kernel)⟩
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-def slice2460 : PLift (Slice 2460 2484) := ⟨sliceOfCheck (n := 24) (by decide +kernel)⟩
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-def slice2484 : PLift (Slice 2484 2508) := ⟨sliceOfCheck (n := 24) (by decide +kernel)⟩
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-def slice2508 : PLift (Slice 2508 2532) := ⟨sliceOfCheck (n := 24) (by decide +kernel)⟩
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-def slice2532 : PLift (Slice 2532 2556) := ⟨sliceOfCheck (n := 24) (by decide +kernel)⟩
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-def slice2556 : PLift (Slice 2556 2580) := ⟨sliceOfCheck (n := 24) (by decide +kernel)⟩
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-def slice2580 : PLift (Slice 2580 2604) := ⟨sliceOfCheck (n := 24) (by decide +kernel)⟩
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-def slice2604 : PLift (Slice 2604 2628) := ⟨sliceOfCheck (n := 24) (by decide +kernel)⟩
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-def slice2628 : PLift (Slice 2628 2652) := ⟨sliceOfCheck (n := 24) (by decide +kernel)⟩
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-def slice2652 : PLift (Slice 2652 2676) := ⟨sliceOfCheck (n := 24) (by decide +kernel)⟩
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-def slice2676 : PLift (Slice 2676 2700) := ⟨sliceOfCheck (n := 24) (by decide +kernel)⟩
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-def slice2700 : PLift (Slice 2700 2724) := ⟨sliceOfCheck (n := 24) (by decide +kernel)⟩
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-def slice2724 : PLift (Slice 2724 2748) := ⟨sliceOfCheck (n := 24) (by decide +kernel)⟩
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-def slice2748 : PLift (Slice 2748 2772) := ⟨sliceOfCheck (n := 24) (by decide +kernel)⟩
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-def slice2772 : PLift (Slice 2772 2796) := ⟨sliceOfCheck (n := 24) (by decide +kernel)⟩
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-def slice2796 : PLift (Slice 2796 2820) := ⟨sliceOfCheck (n := 24) (by decide +kernel)⟩
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-def slice2820 : PLift (Slice 2820 2844) := ⟨sliceOfCheck (n := 24) (by decide +kernel)⟩
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-def slice2844 : PLift (Slice 2844 2868) := ⟨sliceOfCheck (n := 24) (by decide +kernel)⟩
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-def slice2868 : PLift (Slice 2868 2892) := ⟨sliceOfCheck (n := 24) (by decide +kernel)⟩
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-def slice2892 : PLift (Slice 2892 2916) := ⟨sliceOfCheck (n := 24) (by decide +kernel)⟩
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-def slice2916 : PLift (Slice 2916 2940) := ⟨sliceOfCheck (n := 24) (by decide +kernel)⟩
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-def slice2940 : PLift (Slice 2940 2964) := ⟨sliceOfCheck (n := 24) (by decide +kernel)⟩
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-def slice2964 : PLift (Slice 2964 2988) := ⟨sliceOfCheck (n := 24) (by decide +kernel)⟩
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-def slice2988 : PLift (Slice 2988 3012) := ⟨sliceOfCheck (n := 24) (by decide +kernel)⟩
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-def slice3012 : PLift (Slice 3012 3036) := ⟨sliceOfCheck (n := 24) (by decide +kernel)⟩
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-def slice3036 : PLift (Slice 3036 3060) := ⟨sliceOfCheck (n := 24) (by decide +kernel)⟩
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-def slice3060 : PLift (Slice 3060 3084) := ⟨sliceOfCheck (n := 24) (by decide +kernel)⟩
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-def slice3084 : PLift (Slice 3084 3108) := ⟨sliceOfCheck (n := 24) (by decide +kernel)⟩
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-def slice3108 : PLift (Slice 3108 3132) := ⟨sliceOfCheck (n := 24) (by decide +kernel)⟩
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-def slice3132 : PLift (Slice 3132 3156) := ⟨sliceOfCheck (n := 24) (by decide +kernel)⟩
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-def slice3156 : PLift (Slice 3156 3180) := ⟨sliceOfCheck (n := 24) (by decide +kernel)⟩
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-def slice3180 : PLift (Slice 3180 3204) := ⟨sliceOfCheck (n := 24) (by decide +kernel)⟩
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-def slice3204 : PLift (Slice 3204 3228) := ⟨sliceOfCheck (n := 24) (by decide +kernel)⟩
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-def slice3228 : PLift (Slice 3228 3252) := ⟨sliceOfCheck (n := 24) (by decide +kernel)⟩
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-def slice3252 : PLift (Slice 3252 3276) := ⟨sliceOfCheck (n := 24) (by decide +kernel)⟩
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-def slice3276 : PLift (Slice 3276 3300) := ⟨sliceOfCheck (n := 24) (by decide +kernel)⟩
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-def slice3300 : PLift (Slice 3300 3324) := ⟨sliceOfCheck (n := 24) (by decide +kernel)⟩
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-def slice3324 : PLift (Slice 3324 3348) := ⟨sliceOfCheck (n := 24) (by decide +kernel)⟩
+def slice2172 : PLift (Slice 2172 2196) := ⟨sliceOfCheck (n := 24)⟩
+def slice2196 : PLift (Slice 2196 2220) := ⟨sliceOfCheck (n := 24)⟩
+def slice2220 : PLift (Slice 2220 2244) := ⟨sliceOfCheck (n := 24)⟩
+def slice2244 : PLift (Slice 2244 2268) := ⟨sliceOfCheck (n := 24)⟩
+def slice2268 : PLift (Slice 2268 2292) := ⟨sliceOfCheck (n := 24)⟩
+def slice2292 : PLift (Slice 2292 2316) := ⟨sliceOfCheck (n := 24)⟩
+def slice2316 : PLift (Slice 2316 2340) := ⟨sliceOfCheck (n := 24)⟩
+def slice2340 : PLift (Slice 2340 2364) := ⟨sliceOfCheck (n := 24)⟩
+def slice2364 : PLift (Slice 2364 2388) := ⟨sliceOfCheck (n := 24)⟩
+def slice2388 : PLift (Slice 2388 2412) := ⟨sliceOfCheck (n := 24)⟩
+def slice2412 : PLift (Slice 2412 2436) := ⟨sliceOfCheck (n := 24)⟩
+def slice2436 : PLift (Slice 2436 2460) := ⟨sliceOfCheck (n := 24)⟩
+def slice2460 : PLift (Slice 2460 2484) := ⟨sliceOfCheck (n := 24)⟩
+def slice2484 : PLift (Slice 2484 2508) := ⟨sliceOfCheck (n := 24)⟩
+def slice2508 : PLift (Slice 2508 2532) := ⟨sliceOfCheck (n := 24)⟩
+def slice2532 : PLift (Slice 2532 2556) := ⟨sliceOfCheck (n := 24)⟩
+def slice2556 : PLift (Slice 2556 2580) := ⟨sliceOfCheck (n := 24)⟩
+def slice2580 : PLift (Slice 2580 2604) := ⟨sliceOfCheck (n := 24)⟩
+def slice2604 : PLift (Slice 2604 2628) := ⟨sliceOfCheck (n := 24)⟩
+def slice2628 : PLift (Slice 2628 2652) := ⟨sliceOfCheck (n := 24)⟩
+def slice2652 : PLift (Slice 2652 2676) := ⟨sliceOfCheck (n := 24)⟩
+def slice2676 : PLift (Slice 2676 2700) := ⟨sliceOfCheck (n := 24)⟩
+def slice2700 : PLift (Slice 2700 2724) := ⟨sliceOfCheck (n := 24)⟩
+def slice2724 : PLift (Slice 2724 2748) := ⟨sliceOfCheck (n := 24)⟩
+def slice2748 : PLift (Slice 2748 2772) := ⟨sliceOfCheck (n := 24)⟩
+def slice2772 : PLift (Slice 2772 2796) := ⟨sliceOfCheck (n := 24)⟩
+def slice2796 : PLift (Slice 2796 2820) := ⟨sliceOfCheck (n := 24)⟩
+def slice2820 : PLift (Slice 2820 2844) := ⟨sliceOfCheck (n := 24)⟩
+def slice2844 : PLift (Slice 2844 2868) := ⟨sliceOfCheck (n := 24)⟩
+def slice2868 : PLift (Slice 2868 2892) := ⟨sliceOfCheck (n := 24)⟩
+def slice2892 : PLift (Slice 2892 2916) := ⟨sliceOfCheck (n := 24)⟩
+def slice2916 : PLift (Slice 2916 2940) := ⟨sliceOfCheck (n := 24)⟩
+def slice2940 : PLift (Slice 2940 2964) := ⟨sliceOfCheck (n := 24)⟩
+def slice2964 : PLift (Slice 2964 2988) := ⟨sliceOfCheck (n := 24)⟩
+def slice2988 : PLift (Slice 2988 3012) := ⟨sliceOfCheck (n := 24)⟩
+def slice3012 : PLift (Slice 3012 3036) := ⟨sliceOfCheck (n := 24)⟩
+def slice3036 : PLift (Slice 3036 3060) := ⟨sliceOfCheck (n := 24)⟩
+def slice3060 : PLift (Slice 3060 3084) := ⟨sliceOfCheck (n := 24)⟩
+def slice3084 : PLift (Slice 3084 3108) := ⟨sliceOfCheck (n := 24)⟩
+def slice3108 : PLift (Slice 3108 3132) := ⟨sliceOfCheck (n := 24)⟩
+def slice3132 : PLift (Slice 3132 3156) := ⟨sliceOfCheck (n := 24)⟩
+def slice3156 : PLift (Slice 3156 3180) := ⟨sliceOfCheck (n := 24)⟩
+def slice3180 : PLift (Slice 3180 3204) := ⟨sliceOfCheck (n := 24)⟩
+def slice3204 : PLift (Slice 3204 3228) := ⟨sliceOfCheck (n := 24)⟩
+def slice3228 : PLift (Slice 3228 3252) := ⟨sliceOfCheck (n := 24)⟩
+def slice3252 : PLift (Slice 3252 3276) := ⟨sliceOfCheck (n := 24)⟩
+def slice3276 : PLift (Slice 3276 3300) := ⟨sliceOfCheck (n := 24)⟩
+def slice3300 : PLift (Slice 3300 3324) := ⟨sliceOfCheck (n := 24)⟩
+def slice3324 : PLift (Slice 3324 3348) := ⟨sliceOfCheck (n := 24)⟩
 theorem unsat (p : Nat → Prop) (hop : ∀ l, p l → ¬ p (opp l)) (inputs : ∀ j, j < 2172 → W93Rup.Satisfied p (db j)) : False := by
   have hx := W93Rup.replay (last := 3347) hop inputs (fun i lo hi => (joinSlices (joinSlices (joinSlices (joinSlices (joinSlices (joinSlices slice2172.down slice2196.down) (joinSlices slice2220.down slice2244.down)) (joinSlices (joinSlices slice2268.down slice2292.down) (joinSlices slice2316.down slice2340.down))) (joinSlices (joinSlices (joinSlices slice2364.down slice2388.down) (joinSlices slice2412.down slice2436.down)) (joinSlices (joinSlices slice2460.down slice2484.down) (joinSlices slice2508.down slice2532.down)))) (joinSlices (joinSlices (joinSlices (joinSlices slice2556.down slice2580.down) (joinSlices slice2604.down slice2628.down)) (joinSlices (joinSlices slice2652.down slice2676.down) (joinSlices slice2700.down slice2724.down))) (joinSlices (joinSlices (joinSlices slice2748.down slice2772.down) (joinSlices slice2796.down slice2820.down)) (joinSlices (joinSlices slice2844.down slice2868.down) (joinSlices slice2892.down slice2916.down))))) (joinSlices (joinSlices (joinSlices (joinSlices (joinSlices slice2940.down slice2964.down) (joinSlices slice2988.down slice3012.down)) (joinSlices (joinSlices slice3036.down slice3060.down) (joinSlices slice3084.down slice3108.down))) (joinSlices (joinSlices (joinSlices slice3132.down slice3156.down) (joinSlices slice3180.down slice3204.down)) (joinSlices (joinSlices slice3228.down slice3252.down) (joinSlices slice3276.down slice3300.down)))) slice3324.down)) i lo (by omega)) 3347 (by decide)
   have he : db 3347 = [] := by decide +kernel
@@ -803,7 +634,7 @@ theorem sourceSound {h : Coloring} (hp : Packet h) (hn : ¬ Outcome h) (hu : Uni
 
 def SourceSlice (a b : Nat) := ∀ i, a ≤ i → i < b → sourceOK i = true
 theorem sourceChecked {start n : Nat}
-    (h : ((List.range n).all fun k => sourceOK (start+k)) = true) : SourceSlice start (start+n) := by
+    (h : ((List.range n).all fun k => sourceOK (start+k)) = true := by decide +kernel) : SourceSlice start (start+n) := by
   intro i hlo hhi
   have hmem : i-start ∈ List.range n := List.mem_range.mpr (by omega)
   have hy := List.all_eq_true.mp h (i-start) hmem
@@ -817,110 +648,41 @@ theorem sourceJoin {a b c : Nat} (l : SourceSlice a b) (r : SourceSlice b c) : S
 
 end W129Geom
 
-
 namespace W129Geom
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 0 in
-def source0 : PLift (SourceSlice 0 64) := ⟨sourceChecked (n := 64) (by decide +kernel)⟩
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 0 in
-def source64 : PLift (SourceSlice 64 128) := ⟨sourceChecked (n := 64) (by decide +kernel)⟩
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 0 in
-def source128 : PLift (SourceSlice 128 192) := ⟨sourceChecked (n := 64) (by decide +kernel)⟩
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 0 in
-def source192 : PLift (SourceSlice 192 256) := ⟨sourceChecked (n := 64) (by decide +kernel)⟩
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 0 in
-def source256 : PLift (SourceSlice 256 320) := ⟨sourceChecked (n := 64) (by decide +kernel)⟩
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 0 in
-def source320 : PLift (SourceSlice 320 384) := ⟨sourceChecked (n := 64) (by decide +kernel)⟩
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 0 in
-def source384 : PLift (SourceSlice 384 448) := ⟨sourceChecked (n := 64) (by decide +kernel)⟩
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 0 in
-def source448 : PLift (SourceSlice 448 512) := ⟨sourceChecked (n := 64) (by decide +kernel)⟩
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 0 in
-def source512 : PLift (SourceSlice 512 576) := ⟨sourceChecked (n := 64) (by decide +kernel)⟩
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 0 in
-def source576 : PLift (SourceSlice 576 640) := ⟨sourceChecked (n := 64) (by decide +kernel)⟩
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 0 in
-def source640 : PLift (SourceSlice 640 704) := ⟨sourceChecked (n := 64) (by decide +kernel)⟩
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 0 in
-def source704 : PLift (SourceSlice 704 768) := ⟨sourceChecked (n := 64) (by decide +kernel)⟩
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 0 in
-def source768 : PLift (SourceSlice 768 832) := ⟨sourceChecked (n := 64) (by decide +kernel)⟩
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 0 in
-def source832 : PLift (SourceSlice 832 896) := ⟨sourceChecked (n := 64) (by decide +kernel)⟩
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 0 in
-def source896 : PLift (SourceSlice 896 960) := ⟨sourceChecked (n := 64) (by decide +kernel)⟩
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 0 in
-def source960 : PLift (SourceSlice 960 1024) := ⟨sourceChecked (n := 64) (by decide +kernel)⟩
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 0 in
-def source1024 : PLift (SourceSlice 1024 1088) := ⟨sourceChecked (n := 64) (by decide +kernel)⟩
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 0 in
-def source1088 : PLift (SourceSlice 1088 1152) := ⟨sourceChecked (n := 64) (by decide +kernel)⟩
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 0 in
-def source1152 : PLift (SourceSlice 1152 1216) := ⟨sourceChecked (n := 64) (by decide +kernel)⟩
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 0 in
-def source1216 : PLift (SourceSlice 1216 1280) := ⟨sourceChecked (n := 64) (by decide +kernel)⟩
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 0 in
-def source1280 : PLift (SourceSlice 1280 1344) := ⟨sourceChecked (n := 64) (by decide +kernel)⟩
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 0 in
-def source1344 : PLift (SourceSlice 1344 1408) := ⟨sourceChecked (n := 64) (by decide +kernel)⟩
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 0 in
-def source1408 : PLift (SourceSlice 1408 1472) := ⟨sourceChecked (n := 64) (by decide +kernel)⟩
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 0 in
-def source1472 : PLift (SourceSlice 1472 1536) := ⟨sourceChecked (n := 64) (by decide +kernel)⟩
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 0 in
-def source1536 : PLift (SourceSlice 1536 1600) := ⟨sourceChecked (n := 64) (by decide +kernel)⟩
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 0 in
-def source1600 : PLift (SourceSlice 1600 1664) := ⟨sourceChecked (n := 64) (by decide +kernel)⟩
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 0 in
-def source1664 : PLift (SourceSlice 1664 1728) := ⟨sourceChecked (n := 64) (by decide +kernel)⟩
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 0 in
-def source1728 : PLift (SourceSlice 1728 1792) := ⟨sourceChecked (n := 64) (by decide +kernel)⟩
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 0 in
-def source1792 : PLift (SourceSlice 1792 1856) := ⟨sourceChecked (n := 64) (by decide +kernel)⟩
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 0 in
-def source1856 : PLift (SourceSlice 1856 1920) := ⟨sourceChecked (n := 64) (by decide +kernel)⟩
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 0 in
-def source1920 : PLift (SourceSlice 1920 1984) := ⟨sourceChecked (n := 64) (by decide +kernel)⟩
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 0 in
-def source1984 : PLift (SourceSlice 1984 2048) := ⟨sourceChecked (n := 64) (by decide +kernel)⟩
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 0 in
-def source2048 : PLift (SourceSlice 2048 2112) := ⟨sourceChecked (n := 64) (by decide +kernel)⟩
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 0 in
-def source2112 : PLift (SourceSlice 2112 2172) := ⟨sourceChecked (n := 60) (by decide +kernel)⟩
+def source0 : PLift (SourceSlice 0 64) := ⟨sourceChecked (n := 64)⟩
+def source64 : PLift (SourceSlice 64 128) := ⟨sourceChecked (n := 64)⟩
+def source128 : PLift (SourceSlice 128 192) := ⟨sourceChecked (n := 64)⟩
+def source192 : PLift (SourceSlice 192 256) := ⟨sourceChecked (n := 64)⟩
+def source256 : PLift (SourceSlice 256 320) := ⟨sourceChecked (n := 64)⟩
+def source320 : PLift (SourceSlice 320 384) := ⟨sourceChecked (n := 64)⟩
+def source384 : PLift (SourceSlice 384 448) := ⟨sourceChecked (n := 64)⟩
+def source448 : PLift (SourceSlice 448 512) := ⟨sourceChecked (n := 64)⟩
+def source512 : PLift (SourceSlice 512 576) := ⟨sourceChecked (n := 64)⟩
+def source576 : PLift (SourceSlice 576 640) := ⟨sourceChecked (n := 64)⟩
+def source640 : PLift (SourceSlice 640 704) := ⟨sourceChecked (n := 64)⟩
+def source704 : PLift (SourceSlice 704 768) := ⟨sourceChecked (n := 64)⟩
+def source768 : PLift (SourceSlice 768 832) := ⟨sourceChecked (n := 64)⟩
+def source832 : PLift (SourceSlice 832 896) := ⟨sourceChecked (n := 64)⟩
+def source896 : PLift (SourceSlice 896 960) := ⟨sourceChecked (n := 64)⟩
+def source960 : PLift (SourceSlice 960 1024) := ⟨sourceChecked (n := 64)⟩
+def source1024 : PLift (SourceSlice 1024 1088) := ⟨sourceChecked (n := 64)⟩
+def source1088 : PLift (SourceSlice 1088 1152) := ⟨sourceChecked (n := 64)⟩
+def source1152 : PLift (SourceSlice 1152 1216) := ⟨sourceChecked (n := 64)⟩
+def source1216 : PLift (SourceSlice 1216 1280) := ⟨sourceChecked (n := 64)⟩
+def source1280 : PLift (SourceSlice 1280 1344) := ⟨sourceChecked (n := 64)⟩
+def source1344 : PLift (SourceSlice 1344 1408) := ⟨sourceChecked (n := 64)⟩
+def source1408 : PLift (SourceSlice 1408 1472) := ⟨sourceChecked (n := 64)⟩
+def source1472 : PLift (SourceSlice 1472 1536) := ⟨sourceChecked (n := 64)⟩
+def source1536 : PLift (SourceSlice 1536 1600) := ⟨sourceChecked (n := 64)⟩
+def source1600 : PLift (SourceSlice 1600 1664) := ⟨sourceChecked (n := 64)⟩
+def source1664 : PLift (SourceSlice 1664 1728) := ⟨sourceChecked (n := 64)⟩
+def source1728 : PLift (SourceSlice 1728 1792) := ⟨sourceChecked (n := 64)⟩
+def source1792 : PLift (SourceSlice 1792 1856) := ⟨sourceChecked (n := 64)⟩
+def source1856 : PLift (SourceSlice 1856 1920) := ⟨sourceChecked (n := 64)⟩
+def source1920 : PLift (SourceSlice 1920 1984) := ⟨sourceChecked (n := 64)⟩
+def source1984 : PLift (SourceSlice 1984 2048) := ⟨sourceChecked (n := 64)⟩
+def source2048 : PLift (SourceSlice 2048 2112) := ⟨sourceChecked (n := 64)⟩
+def source2112 : PLift (SourceSlice 2112 2172) := ⟨sourceChecked (n := 60)⟩
 theorem finiteOutcome (h : W40Coloring.Coloring) (hp : W40Coloring.Packet h)
     (hu : W40Rules.UnitsHold h units) : W40Coloring.Outcome h := by
   apply Classical.byContradiction
@@ -947,7 +709,6 @@ private theorem card3 {a b c : Point} (ab : a < b) (bc : b < c) :
     ({a, b, c} : Finset Point).card = 3 := by
   simp [Finset.card_insert_of_notMem, ab.ne, (ab.trans bc).ne, bc.ne]
 
-set_option maxHeartbeats 1200000 in
 private theorem on3 {g : Coloring} {t : Bool} {a b c : Point}
     (ab : a < b) (bc : b < c)
     (sabc : g a b c = t) : On g t ({a, b, c} : Finset Point) := by
@@ -966,7 +727,6 @@ private theorem card4 {a b c d : Point} (ab : a < b) (bc : b < c) (cd : c < d) :
     ({a, b, c, d} : Finset Point).card = 4 := by
   simp [Finset.card_insert_of_notMem, ab.ne, (ab.trans bc).ne, bc.ne, ((ab.trans bc).trans cd).ne, (bc.trans cd).ne, cd.ne]
 
-set_option maxHeartbeats 1200000 in
 private theorem on4 {g : Coloring} (hp : Packet g) {t : Bool} {a b c d : Point}
     (ab : a < b) (bc : b < c) (cd : c < d)
     (sabc : g a b c = t)
@@ -991,7 +751,6 @@ private theorem card5 {a b c d e : Point} (ab : a < b) (bc : b < c) (cd : c < d)
     ({a, b, c, d, e} : Finset Point).card = 5 := by
   simp [Finset.card_insert_of_notMem, ab.ne, (ab.trans bc).ne, bc.ne, ((ab.trans bc).trans cd).ne, (bc.trans cd).ne, cd.ne, (((ab.trans bc).trans cd).trans de).ne, ((bc.trans cd).trans de).ne, (cd.trans de).ne, de.ne]
 
-set_option maxHeartbeats 1200000 in
 private theorem on5 {g : Coloring} (hp : Packet g) {t : Bool} {a b c d e : Point}
     (ab : a < b) (bc : b < c) (cd : c < d) (de : d < e)
     (sabc : g a b c = t)
@@ -1025,7 +784,6 @@ private theorem card6 {a b c d e f : Point} (ab : a < b) (bc : b < c) (cd : c < 
     ({a, b, c, d, e, f} : Finset Point).card = 6 := by
   simp [Finset.card_insert_of_notMem, ab.ne, (ab.trans bc).ne, bc.ne, ((ab.trans bc).trans cd).ne, (bc.trans cd).ne, cd.ne, (((ab.trans bc).trans cd).trans de).ne, ((bc.trans cd).trans de).ne, (cd.trans de).ne, de.ne, ((((ab.trans bc).trans cd).trans de).trans ef).ne, (((bc.trans cd).trans de).trans ef).ne, ((cd.trans de).trans ef).ne, (de.trans ef).ne, ef.ne]
 
-set_option maxHeartbeats 1200000 in
 private theorem on6 {g : Coloring} (hp : Packet g) {t : Bool} {a b c d e f : Point}
     (ab : a < b) (bc : b < c) (cd : c < d) (de : d < e) (ef : e < f)
     (sabc : g a b c = t)

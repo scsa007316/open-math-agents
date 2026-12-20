@@ -13,23 +13,16 @@ def IsCentered (p : ℂ[X]) : Prop := p.coeff (p.natDegree - 1) = 0
 
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 60000 in
-theorem isCentered_iff_sum_roots (p : ℂ[X]) (hp : p.Monic) (hn : 0  <  p.natDegree) :
+theorem isCentered_iff_sum_roots (p : ℂ[X]) (hp : p.Monic) (hn : 0  <  p.natDegree := by omega) :
     IsCentered p ↔ p.roots.sum = 0 := by
   rw [IsCentered, ← nextCoeff_of_natDegree_pos hn,
     (IsAlgClosed.splits p).nextCoeff_eq_neg_sum_roots_of_monic hp, neg_eq_zero]
-
 
 end
 end EHP
 
 -- ===== EHP.ElementaryCoefficients =====
 section
-
-
-
-
-
-
 
 noncomputable section
 
@@ -162,11 +155,6 @@ end
 -- ===== EHP.ElementaryMeanBound =====
 section
 
-
-
-
-
-
 noncomputable section
 
 open Polynomial Finset
@@ -284,12 +272,6 @@ end
 -- ===== EHP.ElementaryExpansion =====
 section
 
-
-
-
-
-
-
 noncomputable section
 
 open Polynomial Finset
@@ -345,12 +327,6 @@ end
 
 -- ===== EHP.RootElementaryCoefficients =====
 section
-
-
-
-
-
-
 
 noncomputable section
 
@@ -413,18 +389,11 @@ end
 -- ===== EHP.NewtonRootCoefficientBounds =====
 section
 
-
-
-
-
-
-
 noncomputable section
 
 open Finset Polynomial
 
 namespace EHP
-
 
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 60000 in
@@ -458,45 +427,6 @@ theorem monic_newton_coefficient_bound (G : ℂ[X]) (hG : G.Monic)
       intro j hj
       rw [if_pos (mem_range.mp hj),he j ((mem_range.mp hj).le.trans hk)]
 
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 60000 in
-theorem centered_monic_coefficient_majorant (G : ℂ[X]) (hG : G.Monic) (hc : IsCentered G)
-    (hm : 0 < G.natDegree) (ξ : Fin G.natDegree → ℂ) (hξ : (List.ofFn ξ : Multiset ℂ)=G.roots)
-    (S : ℝ) (hs : ∑ i, ‖ξ i‖ ≤ S) (P B : ℕ → ℝ)
-    (hP : ∀ h, 1 ≤ h → h ≤ G.natDegree → ‖∑ i, ξ i^h‖ ≤ P h)
-    (h₀ : 1 ≤ B 0) (h₁ : 0 ≤ B 1)
-    (hB : ∀ j, 2 ≤ j → j ≤ G.natDegree →
-      min ((G.natDegree.choose j:ℝ)*(S/(G.natDegree:ℝ))^j)
-        ((∑ l∈range j, B l*P (j-l))/(j:ℝ)) ≤ B j) :
-    ∀ j, j ≤ G.natDegree → ‖G.coeff (G.natDegree-j)‖ ≤ B j := by
-  intro j
-  induction j using Nat.strong_induction_on with
-  | h j ih =>
-    intro hj
-    by_cases hj₀ : j=0
-    · subst j
-      simpa [G.coeff_natDegree,hG.leadingCoeff] using h₀
-    by_cases hj₁ : j=1
-    · subst j
-      rw [show G.coeff (G.natDegree-1)=0 from hc,norm_zero]
-      exact h₁
-    have hj₂ : 2 ≤ j := by omega
-    apply le_trans _ (hB j hj₂ hj)
-    refine le_min ?_ ?_
-    · apply (monic_coefficient_root_mean_bound G hG hm ξ hξ j hj).trans
-      have hnn : 0 ≤ ∑ i, ‖ξ i‖ := Finset.sum_nonneg (fun i _ => norm_nonneg _)
-      gcongr
-    · apply (le_div_iff₀ (by positivity : (0:ℝ) < j)).mpr
-      rw [mul_comm]
-      apply (monic_newton_coefficient_bound G hG ξ hξ j hj).trans
-      apply Finset.sum_le_sum
-      intro l hl
-      have hlj := mem_range.mp hl
-      have hleft := ih l hlj (hlj.le.trans hj)
-      exact mul_le_mul hleft (hP (j-l) (by omega) ((Nat.sub_le _ _).trans hj))
-        (norm_nonneg _) ((norm_nonneg _).trans hleft)
-
 end EHP
 
 end
@@ -504,16 +434,10 @@ end
 -- ===== EHP.PeeledPolynomialCoefficients =====
 section
 
-
-
-
-
-
 noncomputable section
 open Polynomial Finset
 
 namespace EHP
-
 
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 60000 in
@@ -549,7 +473,6 @@ theorem labeledPolynomial_of_enumeration (P : ℂ[X]) (hP : P.Monic) {m : ℕ} (
   rw [labeledPolynomial_ofMultiset,hξ]
   exact prod_multiset_X_sub_C_of_monic_of_roots_card_eq hP
     (IsAlgClosed.splits P).natDegree_eq_card_roots.symm
-
 
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 60000 in
@@ -623,10 +546,6 @@ end
 -- ===== EHP.MonicIteratedDerivative =====
 section
 
-
-
-
-
 noncomputable section
 
 open Polynomial
@@ -649,7 +568,7 @@ theorem iterated_derivative_top_coeff (F : ℂ[X]) (hF : F.Monic)
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 60000 in
 theorem monicIteratedDerivative_natDegree (F : ℂ[X]) (hF : F.Monic)
-    (k : ℕ) (hk : k ≤ F.natDegree) :
+    (k : ℕ) (hk : k ≤ F.natDegree := by omega) :
     (monicIteratedDerivative F k).natDegree = F.natDegree-k := by
   have hc : (F.natDegree.descFactorial k : ℂ)  ≠  0 := by
     exact_mod_cast (Nat.descFactorial_pos.mpr hk).ne'
@@ -661,7 +580,7 @@ theorem monicIteratedDerivative_natDegree (F : ℂ[X]) (hF : F.Monic)
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 60000 in
 theorem monicIteratedDerivative_monic (F : ℂ[X]) (hF : F.Monic)
-    (k : ℕ) (hk : k ≤ F.natDegree) : (monicIteratedDerivative F k).Monic := by
+    (k : ℕ) (hk : k ≤ F.natDegree := by omega) : (monicIteratedDerivative F k).Monic := by
   have hc : (F.natDegree.descFactorial k : ℂ)  ≠  0 := by
     exact_mod_cast (Nat.descFactorial_pos.mpr hk).ne'
   change (monicIteratedDerivative F k).leadingCoeff = 1
@@ -672,7 +591,7 @@ theorem monicIteratedDerivative_monic (F : ℂ[X]) (hF : F.Monic)
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 60000 in
 theorem monicIteratedDerivative_centered (F : ℂ[X]) (hF : F.Monic)
-    (hcenter : IsCentered F) (k : ℕ) (hk : k  <  F.natDegree) :
+    (hcenter : IsCentered F) (k : ℕ) (hk : k  <  F.natDegree := by omega) :
     IsCentered (monicIteratedDerivative F k) := by
   change (monicIteratedDerivative F k).coeff ((monicIteratedDerivative F k).natDegree-1) = 0
   rw [monicIteratedDerivative_natDegree F hF k hk.le,
@@ -681,14 +600,6 @@ theorem monicIteratedDerivative_centered (F : ℂ[X]) (hF : F.Monic)
   change F.coeff (F.natDegree-1) = 0 at hcenter
   rw [hcenter, smul_zero, mul_zero]
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 60000 in
-theorem monicIteratedDerivative_identity (F : ℂ[X]) (k : ℕ) (hk : k ≤ F.natDegree) :
-    derivative^[k] F = C (F.natDegree.descFactorial k : ℂ)*monicIteratedDerivative F k := by
-  have hc : (F.natDegree.descFactorial k : ℂ)  ≠  0 := by
-    exact_mod_cast (Nat.descFactorial_pos.mpr hk).ne'
-  rw [monicIteratedDerivative, ← mul_assoc, ← C_mul, mul_inv_cancel₀ hc, C_1, one_mul]
-
 end EHP
 
 end
@@ -696,40 +607,7 @@ end
 -- ===== EHP.InterpolationScalarExpressions =====
 section
 
-
-
-
-
-
 namespace EHP
-
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 60000 in
-def interpolationRootCoefficient {𝕜 : Type*} [Field 𝕜] (m : ℕ) (A : 𝕜) (i : ℕ) : 𝕜 :=
-  let S := 1000*A/433
-  let D := (S+A)/((m:𝕜)-1)
-  match i with
-  | 0 => 1
-  | 1 => 0
-  | 2 => (A^2+(S-A)*D)/2
-  | 3 => (A^3+(S-A)*D^2)/3
-  | j+4 => (Nat.fast_choose m (j+4):𝕜)*(S/(m:𝕜))^(j+4)
-
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 60000 in
-def interpolationSliceBound {𝕜 : Type*} [Field 𝕜] (n k : ℕ) (A s H v : 𝕜) (j : ℕ) : 𝕜 :=
-  s*(2*s)^(k-(j+1))*(n.descFactorial k:𝕜)*v^(n-k)/(j.factorial:𝕜)+
-    (Nat.fast_choose n j:𝕜)*(H+(1000*A/433)/((n-k:ℕ):𝕜))^(n-j)
-
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 60000 in
-def interpolationCoefficientBound {𝕜 : Type*} [Field 𝕜] (n k : ℕ) (A : 𝕜) (U : ℕ → 𝕜)
-    (j : ℕ) : 𝕜 :=
-  if j < k then U j else
-    ((Nat.fast_choose n (n-j):𝕜)/(Nat.fast_choose (n-k) (n-j):𝕜))*interpolationRootCoefficient (n-k) A (n-j)
 
 end EHP
 
@@ -737,10 +615,6 @@ end
 
 -- ===== EHP.Certificates.PeeledCoefficientData =====
 section
-
-
-
-
 
 open Finset
 namespace EHP.Certificates
@@ -762,7 +636,6 @@ set_option maxHeartbeats 0 in
 set_option maxRecDepth 60000 in
 def peelWeight (m k d : ℕ) : ℚ :=
   |(if d=0 then 0 else (Nat.fast_choose k (d-1):ℚ))-(m:ℚ)*Nat.fast_choose k d|
-
 
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 60000 in
@@ -848,7 +721,6 @@ theorem root_enumeration_eval_eq_zero (P : ℂ[X]) {m : ℕ} (ξ : Fin m → ℂ
   simp only [Multiset.mem_coe, List.mem_ofFn]
   exact ⟨j, rfl⟩
 
-
 end
 end EHP
 
@@ -923,19 +795,11 @@ theorem monicIteratedDerivative_coefficient_ratio (F:ℂ[X]) (k j:ℕ)
   field_simp
   linear_combination F.coeff (F.natDegree-j)*he
 
-
 end
 end EHP
 
 -- ===== EHP.PeeledCoefficientMoments =====
 section
-
-
-
-
-
-
-
 
 noncomputable section
 open Polynomial Finset Complex
@@ -949,8 +813,6 @@ variable (hPeel : ∀ (m : ℕ), (0  <  m) → ∀ (ξ : Fin (m+1) → ℂ), (�
       ∀ (i : Fin (m+1)) (A l b s : ℝ), 0  <  A → l*A ≤ ‖ξ i‖ →
       0 ≤ b → b  <  1 → 0 ≤ s → 1 ≤ ((m:ℝ)+1)*(b/(1+(m:ℝ)*b))*l+(1-b)*s →
       E (m+1) ξ A → E m (fun j => ξ (i.succAbove j)+ξ i/(m:ℂ)) (s*A))
-
-
 
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 60000 in
@@ -1073,9 +935,6 @@ end
 -- ===== EHP.PeeledTranslationBound =====
 section
 
-
-
-
 noncomputable section
 open Polynomial Finset Complex
 open scoped ENNReal
@@ -1089,7 +948,6 @@ variable (hPeel : ∀ (m : ℕ), (0  <  m) → ∀ (ξ : Fin (m+1) → ℂ), (�
       0 ≤ b → b  <  1 → 0 ≤ s → 1 ≤ ((m:ℝ)+1)*(b/(1+(m:ℝ)*b))*l+(1-b)*s →
       E (m+1) ξ A → E m (fun j => ξ (i.succAbove j)+ξ i/(m:ℂ)) (s*A))
 
-
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 60000 in
 theorem peelWeight_cast (m k d : ℕ) :
@@ -1097,7 +955,6 @@ theorem peelWeight_cast (m k d : ℕ) :
   rw [Complex.norm_intCast]
   by_cases hd : d=0 <;> simp [peelWeight,peelBinomial,hd,←Nat.choose_eq_fast_choose,
     Rat.cast_abs]
-
 
 include hPeel in
 set_option maxHeartbeats 0 in
@@ -1163,9 +1020,6 @@ end
 -- ===== EHP.PeeledCoefficientInduction =====
 section
 
-
-
-
 noncomputable section
 open Polynomial Finset Complex
 open scoped ENNReal
@@ -1178,7 +1032,6 @@ variable (hPeel : ∀ (m : ℕ), (0  <  m) → ∀ (ξ : Fin (m+1) → ℂ), (�
       ∀ (i : Fin (m+1)) (A l b s : ℝ), 0  <  A → l*A ≤ ‖ξ i‖ →
       0 ≤ b → b  <  1 → 0 ≤ s → 1 ≤ ((m:ℝ)+1)*(b/(1+(m:ℝ)*b))*l+(1-b)*s →
       E (m+1) ξ A → E m (fun j => ξ (i.succAbove j)+ξ i/(m:ℂ)) (s*A))
-
 
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 60000 in
@@ -1243,7 +1096,6 @@ private theorem interval_from_cover (m j : ℕ) (prev curr : Array ℕ) (lo : �
       · simpa using hr₀
     · exact ih c.upper hc.2 (Or.inl (lt_of_not_ge ht))
 
-
 include hRad hPeel in
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 60000 in
@@ -1305,11 +1157,7 @@ end
 -- ===== EHP.Certificates.MarkedMean =====
 section
 
-
-
-
 namespace EHP.Certificates
-
 
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 60000 in
@@ -1326,70 +1174,11 @@ end
 -- ===== EHP.MarkedRootCoefficientMean =====
 section
 
-
-
-
-
 noncomputable section
 open Polynomial Finset
 open EHP.Certificates
 
 namespace EHP
-
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 60000 in
-theorem marked_root_coefficient_mean {k : ℕ} (hk : 0 < k) (ξ : Fin (k+1) → ℂ)
-    (i : Fin (k+1)) (A : ℝ) (hA : 0 < A)
-    (hr : (∑ j, ‖ξ j‖) ≤ (1000/433)*A) (lo hi : ℚ)
-    (hl : (lo:ℝ)*A ≤ ‖ξ i‖) (hh : ‖ξ i‖ ≤ (hi:ℝ)*A)
-    (j : ℕ) (hj : j ≤ k+1) :
-    ‖(labeledPolynomial ξ).coeff (k+1-j)‖ ≤ (markedMeanCap k lo hi j:ℝ)*A^j := by
-  let η : Fin k → ℂ := fun t => ξ (i.succAbove t)
-  let J := labeledPolynomial η
-  have hfac : labeledPolynomial ξ = (X-C (ξ i))*J :=
-    Fin.prod_univ_succAbove (fun t => X-C (ξ t)) i
-  have hsum : (∑ t, ‖η t‖) ≤ (1000/433-(lo:ℝ))*A := by
-    rw [Fin.sum_univ_succAbove (fun t => ‖ξ t‖) i] at hr
-    dsimp only [η]
-    linarith only [hr,hl]
-  let u := (1000/433-(lo:ℝ))/(k:ℝ)
-  have hmean : (∑ t, ‖η t‖)/(k:ℝ) ≤ u*A := by
-    convert div_le_div_of_nonneg_right hsum (Nat.cast_nonneg k : (0:ℝ) ≤ k) using 1 <;> first | rfl | ring
-  have hJ (s : ℕ) (hs : s ≤ k) :
-      ‖J.coeff (k-s)‖ ≤ (k.choose s:ℝ)*(u*A)^s :=
-    (labeled_coefficient_mean hk η s hs).trans
-      (mul_le_mul_of_nonneg_left (pow_le_pow_left₀ (by positivity) hmean _) (by positivity))
-  cases j with
-  | zero =>
-    have hlead : (labeledPolynomial ξ).coeff (k+1) = 1 := by
-      simpa only [labeledPolynomial_degree] using (labeledPolynomial_monic ξ).coeff_natDegree
-    simp [hlead, markedMeanCap]
-  | succ j =>
-    have hjk : j ≤ k := by omega
-    have hprod := mul_le_mul hh (hJ j hjk) (norm_nonneg _)
-      ((norm_nonneg (ξ i)).trans hh)
-    rw [hfac, sub_mul, coeff_sub, coeff_C_mul, Nat.add_sub_add_right]
-    simp only [markedMeanCap, ←Nat.choose_eq_fast_choose, Rat.cast_add,
-      Rat.cast_mul, Rat.cast_pow, Rat.cast_natCast, Rat.cast_div, Rat.cast_sub, Rat.cast_ofNat]
-    change _ ≤ ((k.choose (j+1):ℝ)*u^(j+1)+(hi:ℝ)*k.choose j*u^j)*A^(j+1)
-    by_cases hstep : j < k
-    · have hd : k-j=(k-(j+1))+1 := by omega
-      have hX : (X*J).coeff (k-j) = J.coeff (k-(j+1)) := by
-        rw [hd,coeff_X_mul]
-      rw [hX]
-      refine (norm_sub_le _ _).trans ?_
-      rw [norm_mul]
-      apply (add_le_add (hJ (j+1) (by omega)) hprod).trans_eq
-      rw [mul_pow,mul_pow,pow_succ A]
-      ring
-    · have heq : j=k := by omega
-      subst j
-      rw [Nat.sub_self,coeff_X_mul_zero,zero_sub,norm_neg,norm_mul]
-      rw [Nat.sub_self] at hprod
-      apply hprod.trans_eq
-      rw [Nat.choose_eq_zero_of_lt (by omega : k < k+1),Nat.cast_zero,zero_mul,zero_add,mul_pow,pow_succ A]
-      ring
 
 end EHP
 
@@ -1398,14 +1187,7 @@ end
 -- ===== EHP.Certificates.Generated.PeeledRoots.Degree002 =====
 section
 
-
-
-
-
 namespace EHP.Certificates.PeeledRoots
-
-
-
 
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 60000 in
@@ -1418,14 +1200,7 @@ end
 -- ===== EHP.Certificates.Generated.PeeledRoots.Degree003 =====
 section
 
-
-
-
-
 namespace EHP.Certificates.PeeledRoots
-
-
-
 
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 60000 in
@@ -1463,14 +1238,7 @@ end
 -- ===== EHP.Certificates.Generated.PeeledRoots.Degree004 =====
 section
 
-
-
-
-
 namespace EHP.Certificates.PeeledRoots
-
-
-
 
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 60000 in
@@ -1515,14 +1283,7 @@ end
 -- ===== EHP.Certificates.Generated.PeeledRoots.Degree005 =====
 section
 
-
-
-
-
 namespace EHP.Certificates.PeeledRoots
-
-
-
 
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 60000 in
@@ -1574,14 +1335,7 @@ end
 -- ===== EHP.Certificates.Generated.PeeledRoots.Degree006 =====
 section
 
-
-
-
-
 namespace EHP.Certificates.PeeledRoots
-
-
-
 
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 60000 in
@@ -1640,14 +1394,7 @@ end
 -- ===== EHP.Certificates.Generated.PeeledRoots.Degree007 =====
 section
 
-
-
-
-
 namespace EHP.Certificates.PeeledRoots
-
-
-
 
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 60000 in
@@ -1713,14 +1460,7 @@ end
 -- ===== EHP.Certificates.Generated.PeeledRoots.Degree008 =====
 section
 
-
-
-
-
 namespace EHP.Certificates.PeeledRoots
-
-
-
 
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 60000 in
@@ -1793,14 +1533,7 @@ end
 -- ===== EHP.Certificates.Generated.PeeledRoots.Degree009 =====
 section
 
-
-
-
-
 namespace EHP.Certificates.PeeledRoots
-
-
-
 
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 60000 in
@@ -1880,14 +1613,7 @@ end
 -- ===== EHP.Certificates.Generated.PeeledRoots.Degree010 =====
 section
 
-
-
-
-
 namespace EHP.Certificates.PeeledRoots
-
-
-
 
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 60000 in
@@ -1974,14 +1700,7 @@ end
 -- ===== EHP.Certificates.Generated.PeeledRoots.Degree011 =====
 section
 
-
-
-
-
 namespace EHP.Certificates.PeeledRoots
-
-
-
 
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 60000 in
@@ -2075,14 +1794,7 @@ end
 -- ===== EHP.Certificates.Generated.PeeledRoots.Degree012 =====
 section
 
-
-
-
-
 namespace EHP.Certificates.PeeledRoots
-
-
-
 
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 60000 in
@@ -2183,14 +1895,7 @@ end
 -- ===== EHP.Certificates.Generated.PeeledRoots.Degree013 =====
 section
 
-
-
-
-
 namespace EHP.Certificates.PeeledRoots
-
-
-
 
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 60000 in
@@ -2342,11 +2047,7 @@ end EHP.Certificates.PeeledRoots
 -- ===== EHP.Certificates.Generated.PeeledRoots.Rows =====
 section
 
-
-
-
 namespace EHP.Certificates.PeeledRoots
-
 
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 60000 in
@@ -2375,11 +2076,6 @@ end
 
 -- ===== EHP.Certificates.DerivativeDescentData =====
 section
-
-
-
-
-
 
 open Finset
 namespace EHP.Certificates
@@ -2422,7 +2118,6 @@ set_option maxHeartbeats 0 in
 set_option maxRecDepth 60000 in
 def descentPowerBound (m h : ℕ) : ℚ :=
   if h=1 then 0 else 1+(1000/433-1)*((1000/433+1)/((m:ℚ)-1))^(h-1)
-
 
 structure DerivativeDescentStep where
   k : ℕ
@@ -2485,9 +2180,6 @@ end
 -- ===== EHP.Certificates.RadialSamplingData =====
 section
 
-
-
-
 namespace EHP.Certificates
 
 structure SamplingTrigBounds where
@@ -2504,7 +2196,6 @@ def samplingTrigBounds : ℕ → SamplingTrigBounds
   | 5 => ⟨3090168/10000000, 3090171/10000000, 9510564/10000000⟩
   | _ => ⟨0,0,0⟩
 
-
 structure RadialSamplingRow where
   cutoff : ℚ
   radius : ℚ
@@ -2519,7 +2210,6 @@ def descentRadialRow : ℕ → RadialSamplingRow
   | 4 => ⟨142/100, 62/125, 1327/1000, 359/1000⟩
   | 5 => ⟨145/100, 4757/10000, 1293/1000, 389/1000⟩
   | _ => ⟨0,0,0,0⟩
-
 
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 60000 in
@@ -2573,12 +2263,6 @@ end
 -- ===== EHP.Certificates.ConditionalDescentData =====
 section
 
-
-
-
-
-
-
 open Finset
 
 namespace EHP.Certificates
@@ -2616,7 +2300,6 @@ set_option maxHeartbeats 0 in
 set_option maxRecDepth 60000 in
 def diskSamplingUpper (n k : ℕ) : ℚ :=
   rationalContourSamplingUpper n k (3/2) (descentDiskRate n k)
-
 
 structure DescentRadiusBand where
   upper : ℚ
@@ -2706,16 +2389,9 @@ end
 -- ===== EHP.Certificates.CollinearMomentData =====
 section
 
-
-
-
-
-
-
 open Finset
 
 namespace EHP.Certificates
-
 
 structure CollinearMomentRow where
   threshold : ℚ
@@ -2745,7 +2421,6 @@ set_option maxHeartbeats 0 in
 set_option maxRecDepth 60000 in
 def moment (w : CollinearMomentRow) (large : Bool) (j : ℕ) : ℚ :=
   w.entry (if large then w.largeMoments else w.smallMoments) j
-
 
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 60000 in
@@ -2802,19 +2477,7 @@ end
 -- ===== EHP.Certificates.ConditionalMomentChain =====
 section
 
-
-
-
-
 namespace EHP.Certificates
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 60000 in
-def conditionalDescentCovers (line : ℚ) (w : CollinearMomentRow) (n : ℕ) (old : Array ℕ) :
-    List ConditionalDescentStep → Bool
-  | [] => decide (∀ i : Fin (n-2), let j := (i:ℕ)+2
-      n-j < old.size ∧ descentEntry old (n-j) ≤ w.entry w.coefficients j)
-  | s::steps => decide (s.valid n old line) && conditionalDescentCovers line w n s.after steps
 
 end EHP.Certificates
 
@@ -2823,22 +2486,7 @@ end
 -- ===== EHP.Certificates.DescentMomentChain =====
 section
 
-
-
-
-
 namespace EHP.Certificates
-
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 60000 in
-def descentCoversAt (line : ℚ) (w : CollinearMomentRow) (n : ℕ) (old : Array ℕ) :
-    List DerivativeDescentStep → Bool
-  | [] => decide (∀ i : Fin (n-2), let j := (i:ℕ)+2
-      n-j < old.size ∧ descentEntry old (n-j) ≤ w.entry w.coefficients j)
-  | s::steps => decide (s.valid n old line) && descentCoversAt line w n s.after steps
-
-abbrev descentCovers := descentCoversAt (49/60)
 
 end EHP.Certificates
 
@@ -2846,10 +2494,6 @@ end
 
 -- ===== EHP.CertifiedPeeledCoefficients =====
 section
-
-
-
-
 
 namespace EHP.Certificates.PeeledRoots
 variable (E : (m : ℕ) → (Fin m → ℂ) → ℝ → Prop)
@@ -2859,7 +2503,6 @@ variable (hPeel : ∀ (m : ℕ), (0  <  m) → ∀ (ξ : Fin (m+1) → ℂ), (�
       ∀ (i : Fin (m+1)) (A l b s : ℝ), 0  <  A → l*A ≤ ‖ξ i‖ →
       0 ≤ b → b  <  1 → 0 ≤ s → 1 ≤ ((m:ℝ)+1)*(b/(1+(m:ℝ)*b))*l+(1-b)*s →
       E (m+1) ξ A → E m (fun j => ξ (i.succAbove j)+ξ i/(m:ℂ)) (s*A))
-
 
 include hRad in
 set_option maxHeartbeats 0 in
@@ -2970,17 +2613,11 @@ end
 -- ===== EHP.DerivativeRadiusTest =====
 section
 
-
-
-
-
-
 noncomputable section
 open Polynomial Finset
 open scoped ENNReal
 namespace EHP
 open Certificates
-
 
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 60000 in
@@ -3006,7 +2643,7 @@ theorem root_normalized_coefficient_sum (G : ℂ[X]) (hG : G.Monic) (m : ℕ)
 
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 60000 in
-theorem descent_choose_ratio_pos (n m j : ℕ) (hm : m ≤ n) (hj : j ≤ m) :
+theorem descent_choose_ratio_pos (n m j : ℕ) (hj : j ≤ m) (hm : m ≤ n := by dsimp [m]; omega) :
     0 < (descentChooseRatio n m j:ℝ) := by
   simp only [descentChooseRatio,←Nat.choose_eq_fast_choose,Rat.cast_div,Rat.cast_natCast]
   exact div_pos (by exact_mod_cast Nat.choose_pos (hj.trans hm)) (by exact_mod_cast Nat.choose_pos hj)
@@ -3014,13 +2651,12 @@ theorem descent_choose_ratio_pos (n m j : ℕ) (hm : m ≤ n) (hj : j ≤ m) :
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 60000 in
 theorem descent_derivative_ratio (F : ℂ[X]) (n k j : ℕ) (hd : F.natDegree=n)
-    (hk : k ≤ n) (hj : j ≤ n-k) :
+    (hj : j ≤ n-k) (hk : k ≤ n := by omega) :
     ‖F.coeff (n-j)‖=(descentChooseRatio n (n-k) j:ℝ)*
       ‖(monicIteratedDerivative F k).coeff (n-k-j)‖ := by
   have h := congrArg norm (monicIteratedDerivative_coefficient_ratio F k j (by omega) (by omega))
   simp only [hd,norm_mul,norm_div,Complex.norm_natCast] at h
   simpa only [descentChooseRatio,←Nat.choose_eq_fast_choose,Rat.cast_div,Rat.cast_natCast] using h.symm
-
 
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 60000 in
@@ -3062,11 +2698,6 @@ end EHP
 -- ===== EHP.ConditionalBandCoefficient =====
 section
 
-
-
-
-
-
 noncomputable section
 open Polynomial Finset Complex
 open scoped ENNReal
@@ -3080,33 +2711,6 @@ variable (hPeel : ∀ (m : ℕ), (0  <  m) → ∀ (ξ : Fin (m+1) → ℂ), (�
       0 ≤ b → b  <  1 → 0 ≤ s → 1 ≤ ((m:ℝ)+1)*(b/(1+(m:ℝ)*b))*l+(1-b)*s →
       E (m+1) ξ A → E m (fun j => ξ (i.succAbove j)+ξ i/(m:ℂ)) (s*A))
 
-
-
-include hRad hPeel in
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 60000 in
-theorem bound_labeled (b : DescentRadiusBand) {m : ℕ} (hm : 3 ≤ m) (hm' : m ≤ 13)
-    (ξ : Fin m → ℂ) (hc : ∑ j, ξ j=0) (i : Fin m) (A : ℝ) (hA : 0 < A)
-    (hU : E _ ξ A)
-    (lo : ℚ) (hlo : (lo:ℝ)*A ≤ ‖ξ i‖) (hhi : ‖ξ i‖ ≤ (b.upper:ℝ)*A)
-    (hup : 0 ≤ b.upper) (hb : 0 ≤ b.share) (hb' : b.share < 1) (hs : 0 < b.remaining)
-    (hnum : 1 ≤ (m:ℚ)*(b.share/(1+((m-1:ℕ):ℚ)*b.share))*lo+(1-b.share)*b.remaining)
-    (j : ℕ) (hj : j ≤ m) :
-    ‖(labeledPolynomial ξ).coeff (m-j)‖ ≤ (b.coefficient m j lo:ℝ)*A^j := by
-  cases m with
-  | zero => omega
-  | succ t =>
-    have hu := PeeledRoots.bounds_for_degree E hRad hPeel (t+1) (by omega) hm' ξ A hA hc hU j hj
-    have halloc : 1 ≤ ((t:ℚ)+1)*(b.share/(1+(t:ℚ)*b.share))*lo+(1-b.share)*b.remaining := by
-      simpa only [Nat.cast_succ,Nat.add_sub_cancel] using hnum
-    have ht := peeled_translation_bound E hPeel (by omega : 0 < t) ξ hc i A hA hU
-      (PeeledRoots.peeledRow t) (PeeledRoots.bounds_for_degree E hRad hPeel t (by omega) (by omega))
-      lo b.upper b.share b.remaining hlo hhi hup hb hb' hs halloc j hj
-    have hmarked := marked_root_coefficient_mean (by omega : 0 < t) ξ i A hA
-      (peeled_total_radius E hRad ξ A hA hc hU) lo b.upper hlo hhi j hj
-    simp only [coefficient,Nat.add_sub_cancel,Rat.cast_min,min_mul_of_nonneg _ _ (pow_pos hA j).le]
-    exact le_min (le_min hu ht) hmarked
-
 end EHP.Certificates.DescentRadiusBand
 
 end
@@ -3114,92 +2718,9 @@ end
 -- ===== EHP.ConditionalBandScale =====
 section
 
-
-
-
 noncomputable section
 open Polynomial Finset Complex
 open scoped ENNReal
-
-namespace EHP.Certificates.DescentRadiusBand
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 60000 in
-private theorem root_fraction (b : DescentRadiusBand) (n m : ℕ) (old : Array ℕ)
-    (lo : ℚ) (j : ℕ) (R A c : ℝ) (hlo : 0 < (lo:ℝ)) (hs : 0 < (b.scale:ℝ))
-    (hA : (b.scale:ℝ) ≤ A) (hR : (lo:ℝ)*A ≤ R) (hc : 0 ≤ c)
-    (hnew : c ≤ (b.coefficient m j lo:ℝ)*A^j)
-    (hprevious : j < old.size → c ≤ (descentEntry old j:ℝ)/(descentChooseRatio n m j:ℝ))
-    :
-    c/R^j ≤ (b.rootTerm n m old lo j:ℝ) := by
-  have ha := hs.trans_le hA
-  have hr := (mul_pos hlo ha).trans_le hR
-  have hc' : 0 ≤ (b.coefficient m j lo:ℝ) := by
-    by_contra! h
-    exact (not_lt_of_ge (hc.trans hnew)) (mul_neg_of_neg_of_pos h (pow_pos ha j))
-  have hfresh : c/R^j ≤ (b.coefficient m j lo:ℝ)/(lo:ℝ)^j := by
-    calc
-      _ ≤ ((b.coefficient m j lo:ℝ)*A^j)/R^j :=
-        div_le_div_of_nonneg_right hnew (pow_pos hr j).le
-      _ ≤ ((b.coefficient m j lo:ℝ)*A^j)/((lo:ℝ)*A)^j :=
-        div_le_div_of_nonneg_left (mul_nonneg hc' (pow_pos ha _).le)
-          (pow_pos (mul_pos hlo ha) j) (pow_le_pow_left₀ (mul_pos hlo ha).le hR j)
-      _ = _ := by rw [mul_pow]; field_simp
-  unfold rootTerm
-  split_ifs with hjold
-  · rw [Rat.cast_min]
-    refine le_min (by push_cast; exact hfresh) ?_
-    have hp := hprevious hjold
-    have hd : (lo:ℝ)*(b.scale:ℝ) ≤ R :=
-      (mul_le_mul_of_nonneg_left hA hlo.le).trans hR
-    push_cast
-    exact (div_le_div_of_nonneg_right hp (pow_pos hr j).le).trans
-      (div_le_div_of_nonneg_left (hc.trans hp) (pow_pos (mul_pos hlo hs) j)
-        (pow_le_pow_left₀ (mul_pos hlo hs).le hd j))
-  · push_cast
-    exact hfresh
-
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 60000 in
-theorem bound_scale (b : DescentRadiusBand) (n m : ℕ) (old : Array ℕ)
-    (lo line sample gain : ℚ) (hl : 0 < (line:ℝ)) (he : 0 ≤ (sample:ℝ))
-    (hs : 0 < (b.scale:ℝ)) (G : ℂ[X]) (hG : G.Monic)
-    (hd : G.natDegree=m) (z : ℂ) (hz : G.eval z=0) (A : ℝ) (ha : 0 < A)
-    (hlo : (lo:ℝ)*A ≤ ‖z‖) (hhi : ‖z‖ ≤ (b.upper:ℝ)*A)
-    (hbudget : (913/500:ℝ)*(gain:ℝ)*A ≤ (line:ℝ)+(sample:ℝ)*‖z‖)
-    (hnew : ∀ j, 0 < j → j ≤ m → ‖G.coeff (m-j)‖ ≤ (b.coefficient m j lo:ℝ)*A^j)
-    (hprev : ∀ j, 0 < j → j ≤ m → j < old.size →
-      ‖G.coeff (m-j)‖ ≤ (descentEntry old j:ℝ)/(descentChooseRatio n m j:ℝ))
-    (hchoice : line+sample*b.upper*b.scale ≤ (913/500:ℚ)*gain*b.scale ∨
-      (0 < lo ∧ (∑ i ∈ range m, b.rootTerm n m old lo (m-i)) < 1)) :
-    A ≤ (b.scale:ℝ) := by
-  by_contra! hlarge
-  rcases hchoice with hb | ⟨hpos,hr⟩
-  · have h := (Rat.cast_le (K:=ℝ)).mpr hb
-    push_cast at h
-    have hdiff : 0 < (913/500:ℝ)*(gain:ℝ)-(sample:ℝ)*(b.upper:ℝ) := by
-      by_contra! hno
-      linarith only [h,hl,mul_nonpos_of_nonpos_of_nonneg hno hs.le]
-    have hup := mul_le_mul_of_nonneg_left hhi he
-    linarith only [h,hbudget,hup,mul_pos (sub_pos.mpr hlarge) hdiff]
-  · have hpos' := (Rat.cast_pos (K:=ℝ)).mpr hpos
-    have hR := (mul_pos hpos' ha).trans_le hlo
-    have hlower := root_normalized_coefficient_sum G hG m hd z (norm_pos_iff.mp hR) hz
-    have hupper := Finset.sum_le_sum (s:=range m) (fun i hmem =>
-      root_fraction b n m old lo (m-i) ‖z‖ A ‖G.coeff i‖ hpos' hs hlarge.le hlo
-        (norm_nonneg _) (by
-          have hi := mem_range.mp hmem
-          simpa only [Nat.sub_sub_self hi.le] using hnew (m-i) (by omega) (by omega))
-        (by
-          intro hk
-          have hi := mem_range.mp hmem
-          simpa only [Nat.sub_sub_self hi.le] using hprev (m-i) (by omega) (by omega) hk))
-    have hstrict := (Rat.cast_lt (K:=ℝ)).mpr hr
-    push_cast at hstrict
-    exact (not_lt_of_ge (hlower.trans hupper)) hstrict
-
-end EHP.Certificates.DescentRadiusBand
 
 end
 
@@ -3214,103 +2735,6 @@ variable (hPeel : ∀ (m : ℕ), (0  <  m) → ∀ (ξ : Fin (m+1) → ℂ), (�
       ∀ (i : Fin (m+1)) (A l b s : ℝ), 0  <  A → l*A ≤ ‖ξ i‖ →
       0 ≤ b → b  <  1 → 0 ≤ s → 1 ≤ ((m:ℝ)+1)*(b/(1+(m:ℝ)*b))*l+(1-b)*s →
       E (m+1) ξ A → E m (fun j => ξ (i.succAbove j)+ξ i/(m:ℂ)) (s*A))
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 60000 in
-private theorem radius_band_exists (n m : ℕ) (old after : Array ℕ)
-    (line sample gain : ℚ) (bands : List DescentRadiusBand) (lo : ℚ) (x : ℝ)
-    (hstart : lo < 1) (hlo : (lo:ℝ) ≤ x) (hend : x ≤ 1)
-    (hcover : descentRadiusCover n m old after line sample gain lo bands=true) :
-    ∃ (b : DescentRadiusBand) (lower : ℚ), b.valid n m old after line sample gain lower ∧
-      (lower:ℝ) ≤ x ∧ x ≤ (b.upper:ℝ) := by
-  induction bands generalizing lo with
-  | nil =>
-    simp only [descentRadiusCover,decide_eq_true_eq] at hcover
-    exact ((not_le_of_gt hstart) hcover).elim
-  | cons b bs ih =>
-    simp only [descentRadiusCover,Bool.and_eq_true,decide_eq_true_eq] at hcover
-    by_cases hx : x ≤ (b.upper:ℝ)
-    · exact ⟨b,lo,hcover.1,hlo,hx⟩
-    · have h := (lt_of_not_ge hx).trans_le hend
-      exact ih b.upper (by exact_mod_cast h) (le_of_lt (lt_of_not_ge hx)) hcover.2
-
-include hRad hPeel in
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 60000 in
-theorem propagate_of_witness (s : ConditionalDescentStep) (n : ℕ) (old : Array ℕ)
-    (line : ℚ) (hlinepos : 0 < line) (hk : 2 ≤ s.k) (hkn : s.k+3 ≤ n) (hmax : n-s.k ≤ 13)
-    (he : 0 ≤ s.sample) (hg : 0 < s.gain) (hgain : s.gain ≤ samplingFactorLower s.k)
-    (hsize : s.after.size=n-s.k+1)
-    (hcover : descentRadiusCover n (n-s.k) old s.after line s.sample s.gain 0 s.bands=true)
-    (F : ℂ[X]) (hF : F.Monic) (hd : F.natDegree=n) (hc : IsCentered F)
-    (energy : ∃ ξ : Fin (monicIteratedDerivative F s.k).natDegree → ℂ,
-      (List.ofFn ξ : Multiset ℂ) = (monicIteratedDerivative F s.k).roots ∧
-      ∃ (i : Fin (monicIteratedDerivative F s.k).natDegree) (A : ℝ),
-      0  <  A ∧ ‖ξ i‖ ≤ A ∧ (∀ j, ‖ξ j‖ ≤ ‖ξ i‖) ∧ E _ ξ A ∧
-      (913/500:ℝ)*(s.gain:ℝ)*A ≤ (line:ℝ)+(s.sample:ℝ)*‖ξ i‖)
-    (hold : CoefficientsWithin F n old) : CoefficientsWithin F n s.after := by
-  let m := n-s.k
-  let G := monicIteratedDerivative F s.k
-  have hm : 3 ≤ m := by dsimp [m]; omega
-  have hG := monicIteratedDerivative_monic F hF s.k (by omega)
-  have hGc := monicIteratedDerivative_centered F hF hc s.k (by omega)
-  have hdeg : G.natDegree=m := (monicIteratedDerivative_natDegree F hF s.k (by omega)).trans (by rw [hd])
-  obtain ⟨ξ,hξ,i,A,hA,hrA,hM,hU,hid⟩ := energy
-  let R := ‖ξ i‖
-  have hR₀ : 0 ≤ R := norm_nonneg _
-  have hl := (Rat.cast_pos (K:=ℝ)).mpr hlinepos
-  have he' := (Rat.cast_nonneg (K:=ℝ)).mpr he
-  obtain ⟨b,lo,hb,hstart,hend⟩ := radius_band_exists n m old s.after line s.sample s.gain
-    s.bands 0 (R/A) (by decide) (by simpa only [Rat.cast_zero] using div_nonneg hR₀ hA.le)
-    ((div_le_one hA).mpr hrA) hcover
-  obtain ⟨hlo,horder,_,hshare,hshare',hrem,hsc,halloc,hchoice,hafter⟩ := hb
-  have hstart' := (le_div_iff₀ hA).mp hstart
-  have hend' := (div_le_iff₀ hA).mp hend
-  have hcenter : ∑ j, ξ j=0 := by
-    have h := (isCentered_iff_sum_roots G hG (by omega)).mp hGc
-    rw [←hξ] at h
-    simpa only [Multiset.sum_coe,List.sum_ofFn] using h
-  have hnew (j : ℕ) (hj : j ≤ m) : ‖G.coeff (m-j)‖ ≤ (b.coefficient m j lo:ℝ)*A^j := by
-    have hh := b.bound_labeled E hRad hPeel (m:=G.natDegree) (by omega) (by omega) ξ hcenter i A hA hU
-      lo hstart' hend' (hlo.trans horder) hshare hshare' hrem (by rwa [hdeg]) j (by omega)
-    rwa [labeledPolynomial_of_enumeration G hG ξ hξ,hdeg] at hh
-  have hprev (j : ℕ) (hj : 0 < j) (hjm : j ≤ m) (hknown : j < old.size) :
-      ‖G.coeff (m-j)‖ ≤ (descentEntry old j:ℝ)/(descentChooseRatio n m j:ℝ) := by
-    have hh := hold j hj hknown
-    rw [descent_derivative_ratio F n s.k j hd (by omega) hjm] at hh
-    apply (le_div_iff₀ (descent_choose_ratio_pos n m j (Nat.sub_le _ _) hjm)).mpr
-    simpa only [mul_comm] using hh
-  have hAS := b.bound_scale n m old lo line s.sample s.gain hl he'
-    (Rat.cast_pos.mpr hsc) G hG hdeg (ξ i) (root_enumeration_eval_eq_zero G ξ hξ i)
-    A hA hstart' hend' hid (fun j _ => hnew j) hprev hchoice
-  intro j hj hjend
-  have hjm : j ≤ m := by rw [hsize] at hjend; exact Nat.le_of_lt_succ hjend
-  by_cases hone : j=1
-  · subst j
-    rw [show F.coeff (n-1)=0 by simpa only [IsCentered,hd] using hc,norm_zero]
-    unfold descentEntry
-    positivity
-  have hj₂ : 2 ≤ j := by omega
-  have hfinal := hafter ⟨j-2,by change j-2 < m-1; omega⟩
-  dsimp only at hfinal
-  rw [Nat.sub_add_cancel hj₂] at hfinal
-  apply le_trans _ ((Rat.cast_le (K:=ℝ)).mpr hfinal)
-  have hc₀ : 0 ≤ (b.coefficient m j lo:ℝ) := by
-    by_contra! hneg
-    exact (not_lt_of_ge ((norm_nonneg _).trans (hnew j hjm)))
-      (mul_neg_of_neg_of_pos hneg (pow_pos hA j))
-  have hfresh : ‖F.coeff (n-j)‖ ≤ (descentChooseRatio n m j:ℝ)*(b.coefficient m j lo:ℝ)*(b.scale:ℝ)^j := by
-    rw [descent_derivative_ratio F n s.k j hd (by omega) hjm,mul_assoc]
-    exact mul_le_mul_of_nonneg_left ((hnew j hjm).trans
-      (mul_le_mul_of_nonneg_left (pow_le_pow_left₀ hA.le hAS j) hc₀))
-      (descent_choose_ratio_pos n m j (Nat.sub_le _ _) hjm).le
-  unfold DescentRadiusBand.nextCap
-  split_ifs with hjold
-  · rw [Rat.cast_min]
-    exact le_min (hold j hj hjold) (by push_cast; exact hfresh)
-  · push_cast
-    exact hfresh
-
-
 end
 end EHP.Certificates
 
@@ -3365,8 +2789,8 @@ theorem propagate_peeled_witness (s : DerivativeDescentStep) (n : ℕ) (old : Ar
   let m := n-s.k
   let G := monicIteratedDerivative F s.k
   have hm : 5 ≤ m := by dsimp only [m]; omega
-  have hG : G.Monic := monicIteratedDerivative_monic F hF s.k (by omega)
-  have hdeg : G.natDegree=m := (monicIteratedDerivative_natDegree F hF s.k (by omega)).trans (by rw [hd])
+  have hG : G.Monic := monicIteratedDerivative_monic F hF s.k
+  have hdeg : G.natDegree=m := (monicIteratedDerivative_natDegree F hF s.k).trans (by rw [hd])
   obtain ⟨ξ,hξ,i,A,hA,hrA,hM,hU,hbudget⟩ := energy
   let R := ‖ξ i‖
   have hR₀ : 0 ≤ R := norm_nonneg _
@@ -3378,9 +2802,9 @@ theorem propagate_peeled_witness (s : DerivativeDescentStep) (n : ℕ) (old : Ar
   have hAineq : A ≤ ((line:ℝ)+(s.sample:ℝ)*R)/(913/500) :=
     (le_div_iff₀ (by norm_num : (0:ℝ) < 913/500)).mpr (by nlinarith only [hbudget])
   have hcoeff (j : ℕ) (hj : j ≤ m) : ‖G.coeff (m-j)‖ ≤ (s.unit j:ℝ)*A^j := by
-    have hGc := monicIteratedDerivative_centered F hF hc s.k (by omega)
+    have hGc := monicIteratedDerivative_centered F hF hc s.k
     have hcenter : ∑ l, ξ l=0 := by
-      have hh := (isCentered_iff_sum_roots G hG (by omega)).mp hGc
+      have hh := (isCentered_iff_sum_roots G hG).mp hGc
       rw [←hξ] at hh
       simpa only [Multiset.sum_coe,List.sum_ofFn] using hh
     have hbound := PeeledRoots.bounds_for_degree E hRad hPeel G.natDegree (by omega) (by omega)
@@ -3410,9 +2834,9 @@ theorem propagate_peeled_witness (s : DerivativeDescentStep) (n : ℕ) (old : Ar
         · rw [Rat.cast_min]
           apply le_min _ (by push_cast; exact hf)
           obtain ⟨hj₂,hjo⟩ := hknown
-          have hratio := descent_choose_ratio_pos n m j (by dsimp [m]; omega) hjm
+          have hratio := descent_choose_ratio_pos n m j hjm
           have hco := hold j (by omega) hjo
-          rw [descent_derivative_ratio F n s.k j hd (by omega) hjm] at hco
+          rw [descent_derivative_ratio F n s.k j hd hjm] at hco
           have hp : ‖G.coeff (m-j)‖ ≤ (descentEntry old j:ℝ)/(descentChooseRatio n m j:ℝ) :=
             (le_div_iff₀ hratio).mpr (by simpa only [mul_comm] using hco)
           push_cast
@@ -3448,9 +2872,9 @@ theorem propagate_peeled_witness (s : DerivativeDescentStep) (n : ℕ) (old : Ar
   dsimp only at hrow
   rw [Nat.sub_add_cancel hj2] at hrow
   apply le_trans _ ((Rat.cast_le (K:=ℝ)).mpr hrow)
-  have hratio := descent_choose_ratio_pos n m j (by dsimp [m]; omega) hjm
+  have hratio := descent_choose_ratio_pos n m j hjm
   have hfresh : ‖F.coeff (n-j)‖ ≤ (descentChooseRatio n m j:ℝ)*(s.unit j:ℝ)*(s.energyScale:ℝ)^j := by
-    rw [descent_derivative_ratio F n s.k j hd (by omega) hjm,mul_assoc]
+    rw [descent_derivative_ratio F n s.k j hd hjm,mul_assoc]
     exact mul_le_mul_of_nonneg_left ((hcoeff j hjm).trans
       (mul_le_mul_of_nonneg_left (pow_le_pow_left₀ hA.le hA' j) (s.unit_nonneg j))) hratio.le
   unfold nextCap
@@ -3460,7 +2884,6 @@ theorem propagate_peeled_witness (s : DerivativeDescentStep) (n : ℕ) (old : Ar
   · push_cast
     exact hfresh
 
-
 end Certificates.DerivativeDescentStep
 end
 end EHP
@@ -3468,22 +2891,7 @@ end EHP
 -- ===== EHP.Certificates.Generated.PeeledDescent.Degree015 =====
 section
 
-
-
-
 namespace EHP.Certificates.PeeledDescent
-
-
-
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 60000 in
-def row15 : CollinearMomentRow :=
-  ⟨877/2000, 874821936350759/1125899906842624, 1366543/1000000, 46561402564311/25000000000000, 100000000000000,
-    #[0, 0, 38676585113738, 28237134917, 3262280271, 4531098235, 19020140464, 163238947166, 1089655915372, 5657316904425, 18987660897182, 27260121133487, 36041658870649, 57724023697137, 0],
-    #[0, 0, 1027991833220356, 583152380637, 52348299085, 56494304256, 184261578762, 1228753405261, 6373092346961, 25709357252639, 67045874585648, 74790813317605, 76832528870325, 95612975474312, 0],
-    #[0, 0, 100054974408371, 86499981289558, 130018011510861, 135415148109368, 130353652768763, 139258762453248, 145204162676279, 154367807220865, 161002391251304, 168868338184137, 177096805393490, 252781981408481, 235796328303002, 243029299112030, 261507015908778, 278560894849669, 297956493806502, 313632489099305, 333044165705622, 352999760657466, 374575915820855, 397047317287684, 420832616902924, 446059842202656, 476186588386607, 505029662596572, 535716819102893, 568957309830163, 604218729383652],
-    #[0, 0, 165729157488808, 184398069288780, 356717153941392, 478154054167096, 592384815069710, 814485509340871, 1092999633017048, 1495470336945512, 2007398119718063, 2709751933870518, 3657397394312334, 6718737233626194, 8066008949931953, 10699424399412955]⟩
 
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 60000 in
@@ -3533,11 +2941,6 @@ def step15_2 : DerivativeDescentStep :=
   ⟨2, 24192793/25000000, 182890182467721/50000000000000, 605588352667793/100000000000000,
     PeeledRoots.caps13,
     #[100000000000000, 0, 57724023697137, 36041658870649, 27260121133487, 18987660897182, 5657316904425, 1089655915372, 163238947166, 19020140464, 4531098235, 3262280271, 28237134917, 38676585113738]⟩
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 60000 in
-def steps15 : List DerivativeDescentStep := [step15_8, step15_7, step15_6, step15_5, step15_4, step15_3, step15_2]
-
 
 end EHP.Certificates.PeeledDescent
 

@@ -1,7 +1,10 @@
 import OMAStatements.S_oeis_a220849
+set_option maxHeartbeats 1600000 in
+section
+set_option maxRecDepth 3000 in
+section
 
 -- Problem: A220849
--- Credit: @NotAnonymous33
 -- uses note #2397046
 
 /-!
@@ -33,13 +36,12 @@ noncomputable def loss (m M : ℕ) : ℝ :=
 noncomputable def lag (t : ℝ) : ℝ := (1138/1000)*t - t^2
 
 theorem lag_interval {a b t c : ℝ} (ha : a ≤ t) (hb : t ≤ b)
-    (h1 : c < lag a) (h2 : c < lag b) : c < lag t := by
+    (h1 : c < lag a) (h2 : c < lag b := by norm_num [lag]) : c < lag t := by
   unfold lag at *
   by_cases h : a + t ≤ 1138/1000
   · nlinarith [mul_nonneg (sub_nonneg.mpr ha) (sub_nonneg.mpr h)]
   · nlinarith [mul_nonneg (sub_nonneg.mpr hb) (show 0 ≤ b+t-1138/1000 by linarith)]
 
-set_option maxHeartbeats 1600000 in
 theorem lag_linear {z : ℝ} (hz : 1 ≤ z) (h : z ≤ 5/3) :
     155/1000 * z < lag ((256/1000)/((1 + 1/z)/2)) := by
   have hp : 0 < z := by linarith
@@ -50,8 +52,6 @@ theorem lag_linear {z : ℝ} (hz : 1 ≤ z) (h : z ≤ 5/3) :
   nlinarith [mul_le_mul_of_nonneg_left h hp.le,
     mul_le_mul_of_nonneg_left h (sq_nonneg z)]
 
-set_option maxRecDepth 3000 in
-set_option maxHeartbeats 1600000 in
 theorem loss_lt {m M : ℕ} {R : ℝ} (hm : 3 ≤ m) (hlt : m < M) (hM : 3*M < 5*m)
     (hR3 : m = 3 → 21/64 ≤ R ∧ R ≤ 5/7)
     (hR4 : 4 ≤ m → 33/100 ≤ R ∧ R ≤ (1+(m:ℝ)/M)/2) :
@@ -64,7 +64,7 @@ theorem loss_lt {m M : ℕ} {R : ℝ} (hm : 3 ≤ m) (hlt : m < M) (hM : 3*M < 5
     obtain ⟨l,u⟩ := hR3 h
     exact lag_interval (div_le_div_of_nonneg_left (by norm_num : (0:ℝ) ≤ 256/1000)
       (by linarith : 0 < R) u) (div_le_div_of_nonneg_left (by norm_num)
-      (by norm_num) l) (by norm_num [lag]) (by norm_num [lag])
+      (by norm_num) l) (by norm_num [lag])
   · rename_i h
     obtain ⟨l,u⟩ := hR4 (by omega)
     have p : 0 < R := by linarith
@@ -77,7 +77,7 @@ theorem loss_lt {m M : ℕ} {R : ℝ} (hm : 3 ≤ m) (hlt : m < M) (hM : 3*M < 5
       have u' : R ≤ 9/10 := by linarith
       exact lag_interval (div_le_div_of_nonneg_left (by norm_num : (0:ℝ) ≤ 256/1000)
         p u') (div_le_div_of_nonneg_left (by norm_num) (by norm_num) l)
-        (by norm_num [lag]) (by norm_num [lag])
+        (by norm_num [lag])
     · have h1 : (1:ℝ) ≤ (M:ℝ)/m :=
         (one_le_div hm').mpr (by exact_mod_cast hlt.le)
       have h2 : (M:ℝ)/m ≤ 5/3 := by
@@ -91,7 +91,6 @@ theorem loss_lt {m M : ℕ} {R : ℝ} (hm : 3 ≤ m) (hlt : m < M) (hM : 3*M < 5
         p u) (div_le_div_of_nonneg_left (by norm_num) (by norm_num) l)
         hh (by norm_num [lag]; linarith)
 
-set_option maxHeartbeats 1600000 in
 theorem separation {A h x R ρ c : ℝ} (ha : 569/1000 ≤ A) (hp : 0 < R)
     (hx : x ≠ 0) (hc : c < lag ((256/1000)/R)) :
     c*x^2 + 4*ρ*(256/1000)*h*x < (A*x+2*ρ*R*h)^2 := by
@@ -110,7 +109,6 @@ end DivisorProfiles
 namespace DivisorProfiles
 open Finset
 
-set_option maxHeartbeats 1600000 in
 lemma floor_linear {r : ℝ} (hr : 0 < r) : 2*r/3-1 < unitFloor r := by
   unfold unitFloor
   field_simp
@@ -119,7 +117,6 @@ lemma floor_linear {r : ℝ} (hr : 0 < r) : 2*r/3-1 < unitFloor r := by
 lemma floor_ratio {r : ℝ} (hr : 6 ≤ r) : 1/2*r ≤ unitFloor r := by
   linarith [floor_linear (show 0 < r by linarith)]
 
-set_option maxHeartbeats 1600000 in
 theorem v_increase {a b U V W : ℝ} (ha : 3 ≤ a) (hab : a+1 ≤ b)
     (hdisc : 4 ≤ a → b = 5 ∨ 6 ≤ b) (hs : 2*b < 3*a) (hu : V ≤ U) (hv : unitFloor b ≤ V) (hw : 0 ≤ W) :
     (a = 3 → b = 4 → 21/64 ≤ (U+V+W)/2*a/b^2) ∧
@@ -144,7 +141,6 @@ theorem v_increase {a b U V W : ℝ} (ha : 3 ≤ a) (hab : a+1 ≤ b)
       norm_num [unitFloor]
       linarith
 
-set_option maxHeartbeats 1600000 in
 theorem v_decrease {a b U V W : ℝ} (ha : 3 ≤ b) (hab : b+1 ≤ a)
     (_hs : 3*a < 5*b) (hu : unitFloor a ≤ U) (hv : unitFloor b ≤ V) (hw : 0 ≤ W) :
     (b = 3 → a = 4 → 21/64 ≤ (U+V+W)/2*a/a^2) ∧
@@ -163,7 +159,6 @@ theorem v_decrease {a b U V W : ℝ} (ha : 3 ≤ b) (hab : b+1 ≤ a)
     apply (le_div_iff₀ ha').mpr
     linarith [floor_linear ha', floor_linear hb]
 
-set_option maxHeartbeats 1600000 in
 lemma v_upper {a b M m U V W : ℝ} (ha : 0 < a) (hle : a ≤ M)
     (hm : m+M=a+b) (hu : U ≤ a-1) (hv : V ≤ b-1) (hw : W ≤ 1)
     (hp : 0 ≤ U+V+W) :
@@ -184,8 +179,6 @@ noncomputable def floorGap (a b : ℕ) (U V D E : ℝ) : ℝ :=
 
 noncomputable def drift (D E : ℝ) : ℝ := (E^2-D^2)/(E^2+D^2)
 
-set_option maxRecDepth 3000 in
-set_option maxHeartbeats 1600000 in
 lemma floorGap_facts {a b : ℕ} {D E U V : ℝ}
     (ha : 3 ≤ a) (hb : 3 ≤ b) (hab : a ≠ b)
     (hs : 3*max a b < 5*min a b)
@@ -261,9 +254,8 @@ open Finset
 /-- Four times the valuation of a prefix product. -/
 noncomputable def outVal (D a B : ℝ) : ℝ := D^2*(a-1-B)+D*(a-1)
 
-set_option maxHeartbeats 1600000 in
 theorem order_of_out {D E a b B C : ℝ} (hd : 0 < D) (he : D ≤ E)
-    (ha : 1 ≤ a) (hb : a < b) (hc : 0 ≤ b-1-C) (h : outVal D a B = outVal E b C) :
+    (hb : a < b) (hc : 0 ≤ b-1-C) (h : outVal D a B = outVal E b C) (ha : 1 ≤ a := by linarith) :
     D^2*(a-1-B) > E^2*(b-1-C) ∧ b-1-C ≤ a-1-B := by
   have hz : D*(a-1) < E*(b-1) :=
     lt_of_lt_of_le (mul_lt_mul_of_pos_left (by linarith) hd)
@@ -273,7 +265,6 @@ theorem order_of_out {D E a b B C : ℝ} (hd : 0 < D) (he : D ≤ E)
   exact ⟨hh, le_of_mul_le_mul_left (le_trans
     (mul_le_mul_of_nonneg_right (show D^2 ≤ E^2 by gcongr) hc) hh.le) (by positivity)⟩
 
-set_option maxHeartbeats 1600000 in
 lemma comparison_eq {a b : ℕ} {D E B C d : ℝ}
     (ha : 0 < (a : ℝ)) (hd : 0 < D) (he : 0 < E)
     (h : outVal D a B = outVal E b C) :
@@ -286,8 +277,6 @@ lemma comparison_eq {a b : ℕ} {D E B C d : ℝ}
   field_simp
   linear_combination 2*(D+E) * h
 
-set_option maxRecDepth 3000 in
-set_option maxHeartbeats 1600000 in
 theorem local_comparison {a b : ℕ} {D E B C d : ℝ}
     (ha : 3 ≤ a) (hb : 3 ≤ b) (hab : a ≠ b)
     (hs : 3*max a b < 5*min a b)
@@ -307,7 +296,7 @@ theorem local_comparison {a b : ℕ} {D E B C d : ℝ}
   have he0 := hb0.trans_le hE
   have hm : (0:ℝ) < (max a b : ℕ) := ha0.trans_le (by exact_mod_cast le_max_left a b)
   have hUV : a < b → (b:ℝ)-1-C ≤ (a:ℝ)-1-B := fun hl =>
-    (order_of_out hd0 hDE (by linarith) (by exact_mod_cast hl)
+    (order_of_out hd0 hDE (by exact_mod_cast hl)
       (by linarith [floor_linear hb0]) h).2
   obtain ⟨hp,hc⟩ := floorGap_facts ha hb hab hs hs' hD hE hu hv (by linarith)
     (by linarith) hUV
@@ -329,8 +318,6 @@ open Finset
 lemma floor_pos {a : ℝ} (h : 2 ≤ a) : 0 < unitFloor a := by
   linarith [floor_linear (show 0 < a by linarith)]
 
-set_option maxRecDepth 3000 in
-set_option maxHeartbeats 1600000 in
 lemma raised_side {a b : ℕ} {D E B C : ℝ}
     (ha : 2 ≤ a) (hab : a < b)
     (hd : 0 < D) (he : D ≤ E)
@@ -343,7 +330,7 @@ lemma raised_side {a b : ℕ} {D E B C : ℝ}
   have hb' : (3:ℝ) ≤ b := by linarith
   have hb : (0:ℝ) < b := by linarith
   have hu := floor_pos (a := (b:ℝ)) (by linarith)
-  obtain ⟨h1,h2⟩ := order_of_out hd he (by linarith) (by linarith) (by linarith) h
+  obtain ⟨h1,h2⟩ := order_of_out hd he (by linarith) (by linarith) h
   have h3 : 3 ≤ a := by
     by_contra! ht
     have ht' : (a:ℝ) = 2 := by exact_mod_cast (show a=2 by omega)
@@ -364,7 +351,6 @@ lemma raised_side {a b : ℕ} {D E B C : ℝ}
   field_simp
   linarith
 
-set_option maxHeartbeats 1600000 in
 lemma lowered_side {a b : ℕ} {D E B C : ℝ}
     (hb : 2 ≤ b) (hab : b < a)
     (hd : 0 < D) (he : D ≤ E) (hD : 2*E^2 < 3*D^2)
@@ -444,7 +430,6 @@ lemma some_rising {a b : ι → ℕ} (ha : Valid a) (hb : Valid b)
   by_contra! hr
   exact hne (funext fun i => le_antisymm (hr i) (hh i))
 
-set_option maxHeartbeats 1600000 in
 lemma prod_omit {s : Finset ι} {f : ι → ℝ} (hp : ∀ i, 0 ≤ f i) (hq : ∀ i, f i ≤ 1) :
     1 - (∑ i ∈ s, (1-f i)) ≤ ∏ i ∈ s, f i := by
   induction s using Finset.induction_on with
@@ -455,7 +440,6 @@ lemma prod_omit {s : Finset ι} {f : ι → ℝ} (hp : ∀ i, 0 ≤ f i) (hq : �
     linarith [mul_le_mul_of_nonneg_left ih (hp i),
       mul_le_of_le_one_left hr (hq i)]
 
-set_option maxHeartbeats 1600000 in
 lemma energy_cost {a b : ℕ} {C : ℝ} (ha : 2 ≤ a) (hab : a < b)
     (hc : 3/10+24/10*(1-(a:ℝ)/b) ≤ 3*C/(b:ℝ)) :
     288/100*(1-(a:ℝ)/b) ≤ 9*C^2/((b:ℝ)^2-1) := by
@@ -484,8 +468,6 @@ lemma product_ratio (ha : Valid a) (hb : Valid b) :
   unfold tot
   rw [prod_div_distrib]
 
-set_option maxRecDepth 3000 in
-set_option maxHeartbeats 1600000 in
 theorem lower_ratio (h : Bounds a B) (k : Bounds b C) (hDE : tot a ≤ tot b)
     (heq : ∀ i, outVal (tot a) (a i) (B i) = outVal (tot b) (b i) (C i))
     (hd : 10*(tot a)^2 < 9*(tot b)^2)
@@ -522,7 +504,6 @@ theorem lower_ratio (h : Bounds a B) (k : Bounds b C) (hDE : tot a ≤ tot b)
     linarith
   · exact ht.trans (prod_le_prod (fun i _ => hf i) (fun i _ => min_le_left _ _))
 
-set_option maxHeartbeats 1600000 in
 lemma side_control (h : Bounds a B) (k : Bounds b C) (hDE : tot a ≤ tot b)
     (heq : ∀ i, outVal (tot a) (a i) (B i) = outVal (tot b) (b i) (C i))
     (i : ι) (hi : a i ≠ b i) :
@@ -553,7 +534,6 @@ open Finset
 variable {ι : Type} [Fintype ι] [DecidableEq ι]
 variable {a b : ι → ℕ} {B C : ι → ℝ}
 
-set_option maxHeartbeats 1600000 in
 theorem sum_ratios (ha : Valid a) (hb : Valid b) (h : tot a ≤ tot b) :
     0 ≤ ∑ i, ((b i:ℝ)/a i-1) := by
   have hp : ∀ i, 0 < (b i:ℝ)/a i := fun i => div_pos (hb.pos i) (ha.pos i)
@@ -570,8 +550,6 @@ noncomputable def price (a b : ℕ) : ℝ :=
 noncomputable def residual (a b : ℕ) (B C d : ℝ) : ℝ :=
   (C-B-d*((b:ℝ)-a))/(max a b : ℕ)
 
-set_option maxRecDepth 3000 in
-set_option maxHeartbeats 1600000 in
 theorem box_separation (h : Bounds a B) (k : Bounds b C)
     (hDE : tot a ≤ tot b) (hne : a ≠ b)
     (heq : ∀ i, outVal (tot a) (a i) (B i) = outVal (tot b) (b i) (C i))
@@ -626,7 +604,6 @@ theorem av_le (h : ∀ x ∈ s, f x ≤ g x) : av s f ≤ av s g :=
 theorem av_nonneg (h : ∀ x ∈ s, 0 ≤ f x) : 0 ≤ av s f :=
   div_nonneg (sum_nonneg h) (by positivity)
 
-set_option maxHeartbeats 1600000 in
 theorem av_const {s : Finset α} (hs : s.Nonempty) (v : ℝ) : av s (fun _ => v) = v := by
   have h : 0 < s.card := card_pos.mpr hs
   unfold av
@@ -635,9 +612,6 @@ theorem av_const {s : Finset α} (hs : s.Nonempty) (v : ℝ) : av s (fun _ => v)
 
 theorem av_upper {c : ℝ} (hs : s.Nonempty) (h : ∀ x ∈ s, f x ≤ c) : av s f ≤ c :=
   (av_le (g := fun _ => c) h).trans_eq (av_const hs _)
-
-theorem av_lower {c : ℝ} (hs : s.Nonempty) (h : ∀ x ∈ s, c ≤ f x) : c ≤ av s f :=
-  (av_const hs _).symm.trans_le (av_le h)
 
 theorem av_add (s : Finset α) (f g : α → ℝ) :
     av s (fun x => f x + g x) = av s f + av s g := by
@@ -735,7 +709,6 @@ lemma box_pos {r : ι → ℕ} (h : ∀ i, 0 < r i) : (box r).Nonempty :=
 lemma Valid.box_ne {r : ι → ℕ} (h : Valid r) : (box r).Nonempty :=
   box_pos fun i => by have := h i; omega
 
-set_option maxHeartbeats 1600000 in
 lemma mem_rest {x r : ι → ℕ} {j : ι} :
     x ∈ box (rest r j) ↔ x j = 0 ∧ ∀ i, i ≠ j → x i < r i := by
   rw [mem_box]
@@ -748,7 +721,6 @@ lemma mem_rest {x r : ι → ℕ} {j : ι} :
     · simp [h, rest, e]
     simpa [rest,Function.update_of_ne h] using g i h
 
-set_option maxHeartbeats 1600000 in
 lemma box_split_aux {r : ι → ℕ} (j : ι) (f : (ι → ℕ) → ℝ) :
     ∑ x ∈ box r, f x =
       ∑ x ∈ box (rest r j), ∑ k ∈ range (r j), f (Function.update x j k) := by
@@ -774,7 +746,6 @@ lemma box_split_aux {r : ι → ℕ} (j : ι) (f : (ι → ℕ) → ℝ) :
   · intro x _
     simp
 
-set_option maxHeartbeats 1600000 in
 theorem box_split (r : ι → ℕ) (j : ι) (f : (ι → ℕ) → ℝ) :
     av (box r) f =
       av (box (rest r j)) (fun x => av (range (r j)) (fun k => f (Function.update x j k))) := by
@@ -785,7 +756,6 @@ theorem box_split (r : ι → ℕ) (j : ι) (f : (ι → ℕ) → ℝ) :
   simp only [div_eq_mul_inv, ← sum_mul, mul_inv, mul_assoc]
   ring
 
-set_option maxHeartbeats 1600000 in
 theorem pair_split (r : ι → ℕ) (j : ι) (f : (ι → ℕ) → (ι → ℕ) → ℝ) :
     pairAv (box r) f =
       pairAv (box (rest r j)) fun x y =>
@@ -836,7 +806,6 @@ lemma rest_ne (hr : Valid r) (j : ι) : (box (rest r j)).Nonempty := by
   · simp [h,rest]
   simpa [rest,Function.update_of_ne h] using (show 0 < r i by have := hr i; omega)
 
-set_option maxHeartbeats 1600000 in
 lemma mean_coord (hr : Valid r) (j : ι) :
     av (box r) (fun x => (x j:ℝ)) = (r j - 1)/2 := by
   rw [box_split r j]
@@ -845,7 +814,6 @@ lemma mean_coord (hr : Valid r) (j : ι) :
   rw [av, sum_first, card_range]
   field_simp
 
-set_option maxHeartbeats 1600000 in
 lemma cen_diag (hr : Valid r) (j : ι) :
     av (box r) (fun x => cen r x j * cen r x j) = ((r j:ℝ)^2-1)/12 := by
   rw [box_split r j]
@@ -854,7 +822,6 @@ lemma cen_diag (hr : Valid r) (j : ι) :
   rw [av, center_square, card_range]
   field_simp
 
-set_option maxHeartbeats 1600000 in
 lemma cen_off (hr : Valid r) {i j : ι} (h : j ≠ i) :
     av (box r) (fun x => cen r x i * cen r x j) = 0 := by
   rw [box_split r i]
@@ -866,7 +833,6 @@ lemma cen_off (hr : Valid r) {i j : ι} (h : j ≠ i) :
 noncomputable def linearStat (r : ι → ℕ) (v : ι → ℝ) (x : ι → ℕ) : ℝ :=
   ∑ i, v i * cen r x i
 
-set_option maxHeartbeats 1600000 in
 lemma stat_coord (hr : Valid r) (v : ι → ℝ) (i : ι) :
     av (box r) (fun x => cen r x i * linearStat r v x) = v i * (((r i:ℝ)^2-1)/12) := by
   simp only [linearStat, mul_sum, av_sum]
@@ -876,7 +842,6 @@ lemma stat_coord (hr : Valid r) (v : ι → ℝ) (i : ι) :
     simp_rw [mul_left_comm (cen r _ i) (v j), av_mul, cen_off hr h, mul_zero]
   · simp
 
-set_option maxHeartbeats 1600000 in
 theorem stat_sq (hr : Valid r) (v : ι → ℝ) :
     av (box r) (fun x => linearStat r v x ^ 2) =
       ∑ i, v i ^ 2 * (((r i:ℝ)^2-1)/12) := by
@@ -911,7 +876,6 @@ variable {α : Type}
 noncomputable def rankMean (s : Finset α) (u : α → ℝ) (x : α) :=
   av s fun y => sg (u x - u y)
 
-set_option maxHeartbeats 1600000 in
 lemma rank_bound (s : Finset α) (hs : s.Nonempty) (u : α → ℝ) :
     av s (fun x => rankMean s u x ^ 2) ≤ 1/3 := by
   let t := fun x y z => sg (u x-u y)*sg (u x-u z)
@@ -944,7 +908,6 @@ structure Good (w : ι → ℝ) : Prop where
 noncomputable def bias (w : ι → ℝ) (r : ι → ℕ) (i : ι) : ℝ :=
   pairAv (box r) fun x y => ((x i:ℝ)-y i)*sg (score w x-score w y)
 
-set_option maxHeartbeats 1600000 in
 lemma bias_rank (w : ι → ℝ) (r : ι → ℕ) (i : ι) :
     bias w r i = 2 * av (box r) (fun x => cen r x i * rankMean (box r) (score w) x) := by
   let f := fun x y => cen r x i * sg (score w x-score w y)
@@ -962,7 +925,6 @@ lemma valid_sq {k : ℕ} (hk : 2 ≤ k) : 0 < (k:ℝ)^2-1 := by
   have : (2:ℝ) ≤ k := by exact_mod_cast hk
   nlinarith
 
-set_option maxHeartbeats 1600000 in
 theorem bias_energy (w : ι → ℝ) (hr : Valid r) :
     ∑ i, 9 * bias w r i ^ 2 / ((r i:ℝ)^2-1) ≤ 1 := by
   let v := fun i => bias w r i / ((r i:ℝ)^2-1)
@@ -999,7 +961,6 @@ end DivisorProfiles
 namespace DivisorProfiles
 open Finset
 
-set_option maxHeartbeats 1600000 in
 lemma strict_sum (n : ℕ) (f : ℕ → ℕ → ℝ) :
     (∑ k ∈ range n, ∑ l ∈ range n, if l < k then f k l else 0) =
       ∑ d ∈ range n, ∑ l ∈ range (n-(d+1)), f (l+(d+1)) l := by
@@ -1025,7 +986,6 @@ lemma strict_sum (n : ℕ) (f : ℕ → ℕ → ℝ) :
     change f k l = f (l+(k-l-1+1)) l
     congr 1; omega
 
-set_option maxHeartbeats 1600000 in
 theorem triangle_sum (n : ℕ) (f : ℕ → ℕ → ℝ) :
     (∑ k ∈ range n, ∑ l ∈ range n, f k l) =
       (∑ k ∈ range n, f k k) +
@@ -1049,7 +1009,6 @@ lemma pair_digits (n : ℕ) (f : ℕ → ℕ → ℝ) :
     pairAv (range n) f = ((∑ k ∈ range n, ∑ l ∈ range n, f k l) / (n:ℝ)^2) := by
   simp only [pairAv,av,card_range,div_eq_mul_inv,← sum_mul, mul_assoc, sq,mul_inv]
 
-set_option maxHeartbeats 1600000 in
 lemma triangular (n : ℕ) (f : ℝ → ℝ) :
     pairAv (range n) (fun k l => f ((k:ℝ)-l)) =
       ((n:ℝ) * f 0 + ∑ d ∈ range n, ((n:ℝ)-(d+1))*(f (d+1)+f (-(d+1)))) / (n:ℝ)^2 := by
@@ -1086,7 +1045,6 @@ lemma tail_end {n l : ℕ} (h : n ≤ l) : tailMass n l = 0 := by
   · simp [tailMass,e]
   simp [tailMass,not_le.mpr e]
 
-set_option maxHeartbeats 1600000 in
 lemma weights_tail (n l : ℕ) :
     (∑ d ∈ range n, if l ≤ d then ((n:ℝ)-(d+1))*2 else 0) / (n:ℝ)^2 = tailMass n l := by
   by_cases h : l ≤ n
@@ -1098,7 +1056,6 @@ lemma weights_tail (n l : ℕ) :
   · have : ∀ d ∈ range n, ¬ l ≤ d := fun d hd => by have := mem_range.mp hd; omega
     rw [tail_end (by omega : n ≤ l),sum_eq_zero (fun d hd => if_neg (this d hd)),zero_div]
 
-set_option maxHeartbeats 1600000 in
 lemma weights_first (n l : ℕ) :
     (∑ d ∈ range n, if l ≤ d then ((n:ℝ)-(d+1))*(2*(d+1)) else 0) / (n:ℝ)^2 = gain n l := by
   by_cases h : l ≤ n
@@ -1117,7 +1074,6 @@ def Clean (u : ℝ) := ∀ k : ℕ, 0 < k → |u| ≠ (k:ℝ)
 lemma sg_mul_pos {a : ℝ} (ha : 0 < a) (z : ℝ) : sg (a*z) = sg z := by
   simp [sg,mul_pos_iff_of_pos_left ha, show a*z < 0 ↔ z < 0 by constructor <;> intro h <;> nlinarith]
 
-set_option maxHeartbeats 1600000 in
 lemma sg_digits {u : ℝ} (hu : Clean u) (d : ℕ) :
     sg (u+(d+1)) + sg (u+ -(d+1)) =
       (if ⌊|u|⌋₊ ≤ d then 0 else 2*sg u) ∧
@@ -1151,7 +1107,6 @@ end DivisorProfiles
 namespace DivisorProfiles
 open Finset
 
-set_option maxHeartbeats 1600000 in
 lemma digit_gain {u : ℝ} (hu : Clean u) (n : ℕ) :
     pairAv (range n) (fun k l => ((k:ℝ)-l)*sg (u+((k:ℝ)-l))) = gain n ⌊|u|⌋₊ := by
   rw [triangular n (fun z => z*sg (u+z)), ← weights_first]
@@ -1162,7 +1117,6 @@ lemma digit_gain {u : ℝ} (hu : Clean u) (n : ℕ) :
   rw [(sg_digits hu d).2]
   split <;> simp
 
-set_option maxHeartbeats 1600000 in
 lemma digit_mean {u : ℝ} (hu : Clean u) {n : ℕ} (hn : 0 < n) :
     pairAv (range n) (fun k l => sg (u+((k:ℝ)-l))) =
       sg u * (1-tailMass n ⌊|u|⌋₊) := by
@@ -1187,7 +1141,6 @@ lemma digit_mean {u : ℝ} (hu : Clean u) {n : ℕ} (hn : 0 < n) :
 
 variable {ι : Type} [Fintype ι] [DecidableEq ι] {w : ι → ℝ} {r : ι → ℕ}
 
-set_option maxHeartbeats 1600000 in
 lemma score_edit (w : ι → ℝ) (x : ι → ℕ) (j : ι) (k : ℕ) (h : x j = 0) :
     score w (Function.update x j k) = score w x + w j*k := by
   unfold score
@@ -1201,7 +1154,6 @@ lemma score_edit (w : ι → ℝ) (x : ι → ℕ) (j : ι) (k : ℕ) (h : x j =
 noncomputable def sep (w : ι → ℝ) (j : ι) (x y : ι → ℕ) :=
   (score w x-score w y)/w j
 
-set_option maxHeartbeats 1600000 in
 lemma clean_aux (hw : Good w) {x y : ι → ℕ} {j : ι}
     (hx : x j = 0) (hy : y j = 0) {k : ℕ} (hk : 0 < k) : sep w j x y ≠ k := by
   intro e
@@ -1210,7 +1162,6 @@ lemma clean_aux (hw : Good w) {x y : ι → ℕ} {j : ι}
   have hz := congrFun he j
   simp [hx] at hz; omega
 
-set_option maxHeartbeats 1600000 in
 lemma sep_clean (hw : Good w) {x y : ι → ℕ} {j : ι}
     (hx : x j = 0) (hy : y j = 0) : Clean (sep w j x y) := by
   intro k hk
@@ -1219,7 +1170,6 @@ lemma sep_clean (hw : Good w) {x y : ι → ℕ} {j : ι}
   · rw [abs_of_nonpos h, show -sep w j x y = sep w j y x by unfold sep; ring]
     exact clean_aux hw hy hx hk
 
-set_option maxHeartbeats 1600000 in
 lemma score_sign (hw : Good w) {x y : ι → ℕ} {j : ι}
     (hx : x j = 0) (hy : y j = 0) (k l : ℕ) :
     sg (score w (Function.update x j k)-score w (Function.update y j l)) =
@@ -1231,7 +1181,6 @@ lemma score_sign (hw : Good w) {x y : ι → ℕ} {j : ι}
   field_simp
   <;> ring
 
-set_option maxHeartbeats 1600000 in
 lemma bias_self (hw : Good w) (r : ι → ℕ) (j : ι) :
     bias w r j = pairAv (box (rest r j)) fun x y => gain (r j) ⌊|sep w j x y|⌋₊ := by
   rw [bias,pair_split r j]
@@ -1242,7 +1191,6 @@ lemma bias_self (hw : Good w) (r : ι → ℕ) (j : ι) :
   simp only [Function.update_self,score_sign hw h g]
   exact digit_gain (sep_clean hw h g) _
 
-set_option maxHeartbeats 1600000 in
 lemma bias_other (hw : Good w) (hr : Valid r) {i j : ι} (hi : i ≠ j) :
     bias w r i = pairAv (box (rest r j)) fun x y =>
       ((x i:ℝ)-y i)*(sg (sep w j x y)*(1-tailMass (r j) ⌊|sep w j x y|⌋₊)) := by
@@ -1268,7 +1216,6 @@ lemma gain_pos (n l : ℕ) : 0 ≤ gain n l := by
   have b : 0 ≤ (n:ℝ)-l-1 := by linarith
   positivity
 
-set_option maxHeartbeats 1600000 in
 lemma gain_upper {n : ℕ} (hn : 2 ≤ n) (l : ℕ) :
     gain n l ≤ (n:ℝ)-1-unitFloor n := by
   have hp : (0:ℝ) < n := by exact_mod_cast (show 0 < n by omega)
@@ -1284,7 +1231,6 @@ lemma gain_upper {n : ℕ} (hn : 2 ≤ n) (l : ℕ) :
     mul_nonneg (by positivity) (by linarith)
   linarith only [hz]
 
-set_option maxHeartbeats 1600000 in
 lemma gain_change {m : ℕ} (hm : 3 ≤ m) (l : ℕ) :
     gain (m+1) l - gain m l ≤ 431/1000 := by
   by_cases h : m < l
@@ -1311,7 +1257,6 @@ lemma gain_change {m : ℕ} (hm : 3 ≤ m) (l : ℕ) :
 
 variable {ι : Type} [Fintype ι] [DecidableEq ι] {w : ι → ℝ} {r : ι → ℕ}
 
-set_option maxHeartbeats 1600000 in
 theorem bias_bounds (hw : Good w) (hr : Valid r) : Bounds r (bias w r) := by
   refine ⟨hr, ?_, ?_, bias_energy w hr⟩
   · intro i
@@ -1348,7 +1293,6 @@ theorem delta_diag (hw : Good w) (hr : Valid r) (j : ι) {m : ℕ} (hm : 3 ≤ m
   exact av_upper (rest_ne hr j) fun _ _ =>
     av_upper (rest_ne hr j) fun _ _ => gain_change hm _
 
-set_option maxHeartbeats 1600000 in
 theorem delta_other (hw : Good w) (hr : Valid r) {i j : ι} (hi : i ≠ j) {m : ℕ} (hm : 3 ≤ m) :
     delta w r j m i = pairAv (box (rest r j)) fun x y =>
       -((x i:ℝ)-y i)*sg (sep w j x y)*jump m ⌊|sep w j x y|⌋₊ := by
@@ -1369,7 +1313,6 @@ open Finset
 
 noncomputable def spread (n k l : ℕ) : ℝ := (k:ℝ)+l-((n:ℝ)-1)
 
-set_option maxHeartbeats 1600000 in
 lemma along_sum (n d : ℕ) (hd : d ≤ n) (F : ℝ → ℝ) (C : ℝ → ℝ) :
     (∑ k ∈ range (n-d), F (spread n (k+d) k)*C (((k+d:ℕ):ℝ)-k)) =
       (∑ k ∈ range (n-d), F (2*((k:ℝ)-(((n-d:ℕ):ℝ)-1)/2))) * C d := by
@@ -1379,7 +1322,6 @@ lemma along_sum (n d : ℕ) (hd : d ≤ n) (F : ℝ → ℝ) (C : ℝ → ℝ) :
   rw [spread,Nat.cast_add,Nat.cast_sub hd,add_sub_cancel_left]
   ring_nf
 
-set_option maxHeartbeats 1600000 in
 lemma along_swap (n d : ℕ) (hd : d ≤ n) (F : ℝ → ℝ) (C : ℝ → ℝ) :
     (∑ k ∈ range (n-d), F (spread n k (k+d))*C ((k:ℝ)-((k+d:ℕ):ℝ))) =
       (∑ k ∈ range (n-d), F (2*((k:ℝ)-(((n-d:ℕ):ℝ)-1)/2))) * C (-d) := by
@@ -1389,7 +1331,6 @@ lemma along_swap (n d : ℕ) (hd : d ≤ n) (F : ℝ → ℝ) (C : ℝ → ℝ) 
   rw [spread,Nat.cast_add,Nat.cast_sub hd]
   ring_nf
 
-set_option maxHeartbeats 1600000 in
 theorem slice_formula (n : ℕ) (F C : ℝ → ℝ) :
     pairAv (range n) (fun k l => F (spread n k l)*C ((k:ℝ)-l)) =
       ((∑ k ∈ range n, F (2*((k:ℝ)-(n-1)/2))) * C 0 +
@@ -1411,7 +1352,6 @@ theorem slice_zero (n : ℕ) (C : ℝ → ℝ) :
   rw [slice_formula n (fun t => t) C]
   simp only [← mul_sum,center_sum,mul_zero,zero_mul,sum_const_zero,zero_add,zero_div]
 
-set_option maxHeartbeats 1600000 in
 lemma slice_small (n d : ℕ) (h : d ≤ n) :
     (∑ k ∈ range d, ((2*((k:ℝ)-(d-1)/2))^2-(n:ℝ)^2/3)) ≤ 0 := by
   simp only [sum_sub_distrib,mul_pow,← mul_sum,center_square,sum_const,card_range,nsmul_eq_mul]
@@ -1419,7 +1359,6 @@ lemma slice_small (n d : ℕ) (h : d ≤ n) :
   linarith only [mul_le_mul_of_nonneg_left (show (d:ℝ)^2-1 ≤ (n:ℝ)^2 by linarith)
     (Nat.cast_nonneg (α:=ℝ) d)]
 
-set_option maxHeartbeats 1600000 in
 theorem slice_sq (n : ℕ) (C : ℝ → ℝ) (hC : ∀ z, 0 ≤ C z) :
     pairAv (range n) (fun k l => spread n k l ^ 2*C ((k:ℝ)-l)) ≤
       (n:ℝ)^2/3 * pairAv (range n) (fun k l => C ((k:ℝ)-l)) := by
@@ -1446,7 +1385,6 @@ lemma sep_update (w : ι → ℝ) (j i : ι) {x y : ι → ℕ}
   rw [score_edit w x i k hx, score_edit w y i l hy]
   ring
 
-set_option maxHeartbeats 1600000 in
 lemma weighted_zero (r : ι → ℕ) (w : ι → ℝ) (j i : ι) (C : ℝ → ℝ)
     (T : (ι → ℕ) → (ι → ℕ) → ℝ)
     (hT : ∀ x y k l, T (Function.update x i k) (Function.update y i l) = T x y) :
@@ -1463,7 +1401,6 @@ lemma weighted_zero (r : ι → ℕ) (w : ι → ℝ) (j i : ι) (C : ℝ → �
   rw [pair_congr (g:=fun _ _ => 0) h]
   simp [pairAv,av]
 
-set_option maxHeartbeats 1600000 in
 lemma weighted_variance (r : ι → ℕ) (w : ι → ℝ) (j i : ι) (C : ℝ → ℝ) (hc : ∀ z, 0 ≤ C z) :
     pairAv (box r) (fun x y => spread (r i) (x i) (y i)^2 * C (sep w j x y)) ≤
       (r i:ℝ)^2/3 * pairAv (box r) (fun x y => C (sep w j x y)) := by
@@ -1481,7 +1418,6 @@ lemma linear_add (r : ι → ℕ) (v : ι → ℝ) (x y : ι → ℕ) :
   unfold cen spread
   ring
 
-set_option maxHeartbeats 1600000 in
 lemma weighted_mean (r : ι → ℕ) (w v : ι → ℝ) (j : ι) (C : ℝ → ℝ) :
     pairAv (box r) (fun x y => (linearStat r v x+linearStat r v y)*C (sep w j x y)) = 0 := by
   simp only [linear_add,sum_mul,mul_assoc,pair_sum,pair_mul]
@@ -1490,7 +1426,6 @@ lemma weighted_mean (r : ι → ℕ) (w v : ι → ℝ) (j : ι) (C : ℝ → �
   simp only [mul_one] at h
   rw [h,mul_zero]
 
-set_option maxHeartbeats 1600000 in
 lemma weighted_pair (r : ι → ℕ) (w v : ι → ℝ) (j i : ι) (C : ℝ → ℝ) :
     pairAv (box r) (fun x y => spread (r i) (x i) (y i)*C (sep w j x y)*
       (linearStat r v x+linearStat r v y)) =
@@ -1504,7 +1439,6 @@ lemma weighted_pair (r : ι → ℕ) (w v : ι → ℝ) (j i : ι) (C : ℝ → 
     intros; simp only [Function.update_of_ne hk]
   · simp
 
-set_option maxHeartbeats 1600000 in
 lemma weighted_bound (r : ι → ℕ) (w v : ι → ℝ) (j : ι) (C : ℝ → ℝ)
     (hc : ∀ z, 0 ≤ C z) (hv : ∑ i, ((r i:ℝ)*v i)^2 ≤ 1) :
     pairAv (box r) (fun x y => (linearStat r v x+linearStat r v y)^2*C (sep w j x y)) ≤
@@ -1534,7 +1468,6 @@ open Finset
 
 variable {α : Type}
 
-set_option maxHeartbeats 1600000 in
 lemma gram_min (s : Finset α) (f u : α → ℝ) (b : ℝ) (h : ∀ i ∈ s, b ≤ u i) :
     0 ≤ ∑ i ∈ s, ∑ j ∈ s, f i*f j*(min (u i) (u j)-b) := by
   classical
@@ -1565,7 +1498,6 @@ lemma gram_min (s : Finset α) (f u : α → ℝ) (b : ℝ) (h : ∀ i ∈ s, b 
 
 noncomputable def tent (x : ℝ) := max 0 (1-|x|)
 
-set_option maxHeartbeats 1600000 in
 lemma tent_min (x y b : ℝ) :
     tent (x-y) =
       (min (x+1) (y+1)-b) - (min (x+1) y-b) - (min x (y+1)-b) + (min x y-b) := by
@@ -1582,7 +1514,6 @@ lemma tent_min (x y b : ℝ) :
   · rw [min_eq_left g,max_eq_right (by linarith)]; ring
   rw [min_eq_right g,max_eq_left (by linarith)]; ring
 
-set_option maxHeartbeats 1600000 in
 theorem tent_psd (s : Finset α) (f u : α → ℝ) :
     0 ≤ ∑ i ∈ s, ∑ j ∈ s, f i*f j*tent (u i-u j) := by
   classical
@@ -1632,7 +1563,6 @@ lemma blur_swap (n : ℕ) (F G : ℕ → ℝ) (z : ℝ) : blur n F G (-z) = blur
 lemma tent_one {z : ℝ} (h : 1 ≤ z) : tent z = 0 :=
   max_eq_left (by linarith [le_abs_self z])
 
-set_option maxHeartbeats 1600000 in
 lemma blur_split (n : ℕ) (F G : ℕ → ℝ) {z : ℝ} (hz : 0 ≤ z) :
     blur n F G z = ∑ i ∈ range (n+1), corr n F G i*tent (z-i) := by
   rw [blur,triangle_sum,sum_range_succ',add_comm (∑ _ ∈ _, _) (corr n F G 0 * _)]
@@ -1647,7 +1577,6 @@ lemma blur_split (n : ℕ) (F G : ℕ → ℝ) {z : ℝ} (hz : 0 ≤ z) :
   have e : 1 ≤ z+((i+(d+1):ℕ):ℝ)-i := by push_cast; linarith [Nat.cast_nonneg (α:=ℝ) d]
   rw [tent_one e, mul_zero,zero_add,show z+i-((i+(d+1):ℕ):ℝ) = z-((d+1:ℕ):ℝ) by push_cast; ring]
 
-set_option maxHeartbeats 1600000 in
 lemma tent_two {z : ℝ} (hz : 0 ≤ z) (i : ℕ) :
     tent (z-i) = (if i=⌊z⌋₊ then 1-(z-⌊z⌋₊) else 0) +
       (if i=⌊z⌋₊+1 then z-⌊z⌋₊ else 0) := by
@@ -1666,7 +1595,6 @@ lemma tent_two {z : ℝ} (hz : 0 ≤ z) (i : ℕ) :
     have : (⌊z⌋₊:ℝ)+2 ≤ i := by exact_mod_cast (show ⌊z⌋₊+2 ≤ i by omega)
     rw [if_neg h.ne',if_neg he,tent,max_eq_left (by linarith [neg_le_abs (z-i)])]; ring
 
-set_option maxHeartbeats 1600000 in
 lemma blur_pos (n : ℕ) (F G : ℕ → ℝ) {z : ℝ} (hz : 0 ≤ z) :
     blur n F G z = mix (corr n F G) z := by
   rw [blur_split n F G hz]
@@ -1691,7 +1619,6 @@ open Finset
 noncomputable def skew (n : ℕ) (F G : ℕ → ℝ) (t : ℕ) :=
   (corr n F G t-corr n G F t)/2
 
-set_option maxHeartbeats 1600000 in
 lemma blur_skew (n : ℕ) (F G : ℕ → ℝ) (z : ℝ) :
     blur n F G z - blur n G F z = 2*sg z*mix (skew n F G) |z| := by
   rcases lt_trichotomy z 0 with h|h|h
@@ -1707,7 +1634,6 @@ lemma blur_skew (n : ℕ) (F G : ℕ → ℝ) (z : ℝ) :
   simp only [sg,h,if_pos,mix,skew]
   ring
 
-set_option maxHeartbeats 1600000 in
 lemma blur_expand (n : ℕ) (F G : ℕ → ℝ) (z a b : ℝ) :
     blur n (fun i => 2*a*F i+G i) (fun i => 2*b*F i+G i) z =
       ((a+b)^2-(a-b)^2)*mix (corr n F F) |z|+
@@ -1721,7 +1647,6 @@ lemma blur_expand (n : ℕ) (F G : ℕ → ℝ) (z a b : ℝ) :
   apply sum_congr rfl; intro k _
   ring
 
-set_option maxHeartbeats 1600000 in
 lemma blur_psd {α : Type} (s : Finset α) (u : α → ℝ) (n : ℕ) (D : α → ℕ → ℝ) :
     0 ≤ pairAv s (fun x y => blur n (D x) (D y) (u x-u y)) := by
   classical
@@ -1759,7 +1684,6 @@ def RawKernel (K H L : ℕ → ℝ) : Prop :=
       2*(linearStat r v x-linearStat r v y)*sg (sep w j x y)*mix L |sep w j x y|+
       mix H |sep w j x y|)
 
-set_option maxHeartbeats 1600000 in
 lemma raw_corr (n : ℕ) (F G : ℕ → ℝ) : RawKernel (corr n F F) (corr n G G) (skew n F G) := by
   intro ι _ _ r w v j
   have h := blur_psd (box r) (fun x => score w x / w j) n
@@ -1770,7 +1694,6 @@ lemma raw_corr (n : ℕ) (F G : ℕ → ℝ) : RawKernel (corr n F F) (corr n G 
   simp only [pair_add,pair_sub]
   exact h
 
-set_option maxHeartbeats 1600000 in
 lemma kernel_of_raw {K H L : ℕ → ℝ} (h : RawKernel K H L) (hK : ∀ t, 0 ≤ K t) :
     Kernel K H L := by
   intro ι _ _ r w v j hv
@@ -1830,7 +1753,6 @@ lemma jump_out {m l : ℕ} (h : m ≤ l) : jump m l = 0 := by
   · subst l; simp [jump,tailMass]
   rw [jump,tail_end e,tail_end e.le,sub_self]
 
-set_option maxHeartbeats 1600000 in
 lemma test_bound {K H L z Q : ℝ} {m r l : ℕ} (hk : 0 < K) (h : test m r l K H L) :
     (1/3-Q^2)*K+2*Q*sg z*L+H+2*r*(Q*sg z*jump m l) ≤ 6*coeff m r * gain r l /r := by
   have e : (sg z*(L+r*jump m l))^2 ≤ (L+r*jump m l)^2 := by
@@ -1839,7 +1761,6 @@ lemma test_bound {K H L z Q : ℝ} {m r l : ℕ} (hk : 0 < K) (h : test m r l K 
   apply le_of_mul_le_mul_left _ hk
   linarith only [d,sq_nonneg (K*Q-sg z*(L+r*jump m l))]
 
-set_option maxHeartbeats 1600000 in
 lemma cert_local {K H L : ℕ → ℝ} {m r : ℕ} (a : table m r K H L)
     (b : ∀ t, m < t → K t = 0 ∧ H t = 0 ∧ L t = 0) (z Q : ℝ) :
     expr K H L z Q + 2*r*(Q*sg z*jump m ⌊|z|⌋₊) ≤ 6*coeff m r*gain r ⌊|z|⌋₊/r := by
@@ -1869,7 +1790,6 @@ lemma cert_local {K H L : ℕ → ℝ} {m r : ℕ} (a : table m r K H L)
 
 variable {ι : Type} [Fintype ι] [DecidableEq ι]
 
-set_option maxHeartbeats 1600000 in
 theorem cert_bound (s : ι → ℕ) (w v : ι → ℝ) (j : ι) {m r : ℕ} (hr : 0 < r)
     (h : Cert m r) (hv : ∑ i, ((s i:ℝ)*v i)^2 ≤ 1) :
     pairAv (box s) (fun x y =>
@@ -1910,14 +1830,12 @@ instance (m r l : ℕ) (k h a : ℤ) : Decidable (ztest m r l k h a) := by
   unfold ztest
   infer_instance
 
-set_option maxHeartbeats 1600000 in
 lemma clear_test (k h a M N R S y : ℝ) (hm : 0 < M) (hs : 0 < S)
     (e : (a*M+2000000*y*N)^2*(3*S) ≤ 4*k*M^2*(3000000*R-(k+3*h)*S)) :
     (a/2000000+y*(N/M))^2 ≤ k/1000000 * (R/S - k/1000000/3 - h/1000000) := by
   field_simp
   linarith only [e]
 
-set_option maxHeartbeats 1600000 in
 lemma ztest_real {m r l : ℕ} (hm : 3 ≤ m) (hr : m ≤ r) (hl : l ≤ m)
     {k h a : ℤ} (e : ztest m r l k h a) :
     test m r l ((k:ℝ)/1000000) ((h:ℝ)/1000000) ((a:ℝ)/2000000) := by
@@ -1987,10 +1905,8 @@ end DivisorProfiles
 namespace DivisorProfiles
 open Finset
 
-set_option maxRecDepth 3000 in
-set_option maxHeartbeats 1600000 in
-lemma validData_cert {m r : ℕ} (hm : 3 ≤ m) (hr : m ≤ r) {F G P Q : List ℤ}
-    (hd : validData m r F G P Q) : Cert m r := by
+lemma validData_cert {m r : ℕ} {F G P Q : List ℤ}
+    (hd : validData m r F G P Q) (hm : 3 ≤ m := by decide) (hr : m ≤ r := by decide) : Cert m r := by
   let K := fun t => (iK m F P t:ℝ)/1000000
   let H := fun t => (iK m G Q t:ℝ)/1000000
   let L := fun t => (iL m F G P Q t:ℝ)/2000000
@@ -2008,10 +1924,8 @@ lemma validData_cert {m r : ℕ} (hm : 3 ≤ m) (hr : m ≤ r) {F G P Q : List �
   simp only [K,H,L,iK,iL,Int.cast_add,Int.cast_sub,icorr_eq,
     corr_out (m+1) _ _ (show m+1 ≤ t by omega),sub_zero,add_zero,zero_div,and_self]
 
-set_option maxRecDepth 3000 in
-set_option maxHeartbeats 1600000 in
 theorem tiny3 : Cert 3 3 :=
-  validData_cert (by decide) (by decide)
+  validData_cert
     (show validData 3 3 [-212,129,129,-212] [83,19,-19,-83] [-435,-393,-393,-435] [-471,-150,150,471] from by decide +kernel)
 
 end DivisorProfiles
@@ -2019,46 +1933,44 @@ end DivisorProfiles
 namespace DivisorProfiles
 open Finset
 
-set_option maxRecDepth 3000 in
-set_option maxHeartbeats 1600000 in
 theorem cert_small {m r : ℕ} (hm : 3 ≤ m) (hu : m < 12) (hr : r=m ∨ r=m+1) :
     Cert m r := by
   rcases (show m=3 ∨ m=4 ∨ m=5 ∨ m=6 ∨ m=7 ∨ m=8 ∨ m=9 ∨ m=10 ∨ m=11 by omega) with
     rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl <;> rcases hr with rfl|rfl
   · exact tiny3
-  · exact validData_cert (by decide) (by decide)
+  · exact validData_cert
       (show validData 3 4 [-213,86,86,-213] [182,7,-7,-182] [-516,-407,-407,-516] [-406,-86,86,406] from by decide +kernel)
-  · exact validData_cert (by decide) (by decide)
+  · exact validData_cert
       (show validData 4 4 [-174,11,111,11,-174] [108,-2,0,2,-108] [-415,-292,-416,-292,-415] [-431,-169,0,169,431] from by decide +kernel)
-  · exact validData_cert (by decide) (by decide)
+  · exact validData_cert
       (show validData 4 5 [-180,8,94,8,-180] [158,-3,0,3,-158] [-463,-371,-413,-371,-463] [-390,-143,0,143,390] from by decide +kernel)
-  · exact validData_cert (by decide) (by decide)
+  · exact validData_cert
       (show validData 5 5 [-180,10,60,60,10,-180] [120,0,0,0,0,-120] [-390,-330,-310,-310,-330,-390] [-410,-180,-80,80,180,410] from by decide +kernel)
-  · exact validData_cert (by decide) (by decide)
+  · exact validData_cert
       (show validData 5 6 [-180,10,50,50,10,-180] [140,0,0,0,0,-140] [-420,-380,-330,-330,-380,-420] [-380,-170,-60,60,170,380] from by decide +kernel)
-  · exact validData_cert (by decide) (by decide)
+  · exact validData_cert
       (show validData 6 6 [-190,20,30,40,30,20,-190] [120,0,0,0,0,0,-120] [-370,-350,-240,-290,-240,-350,-370] [-400,-190,-130,0,130,190,400] from by decide +kernel)
-  · exact validData_cert (by decide) (by decide)
+  · exact validData_cert
       (show validData 6 7 [-190,20,30,40,30,20,-190] [140,0,0,0,0,0,-140] [-390,-380,-260,-330,-260,-380,-390] [-370,-180,-110,0,110,180,370] from by decide +kernel)
-  · exact validData_cert (by decide) (by decide)
+  · exact validData_cert
       (show validData 7 7 [-200,30,20,30,30,20,30,-200] [130,0,0,0,0,0,0,-130] [-350,-350,-240,-260,-260,-240,-350,-350] [-390,-190,-130,-60,60,130,190,390] from by decide +kernel)
-  · exact validData_cert (by decide) (by decide)
+  · exact validData_cert
       (show validData 7 8 [-200,20,10,30,30,10,20,-200] [150,0,0,0,0,0,0,-150] [-370,-380,-270,-280,-280,-270,-380,-370] [-370,-180,-130,-50,50,130,180,370] from by decide +kernel)
-  · exact validData_cert (by decide) (by decide)
+  · exact validData_cert
       (show validData 8 8 [-200,30,10,20,20,20,10,30,-200] [130,0,0,0,0,0,0,0,-130] [-330,-350,-260,-220,-240,-220,-260,-350,-330] [-380,-190,-140,-100,0,100,140,190,380] from by decide +kernel)
-  · exact validData_cert (by decide) (by decide)
+  · exact validData_cert
       (show validData 8 9 [-200,20,10,20,30,20,10,20,-200] [140,0,0,0,0,0,0,0,-140] [-350,-370,-280,-230,-260,-230,-280,-370,-350] [-360,-180,-140,-90,0,90,140,180,360] from by decide +kernel)
-  · exact validData_cert (by decide) (by decide)
+  · exact validData_cert
       (show validData 9 9 [-210,30,10,20,10,10,20,10,30,-210] [120,0,0,0,0,0,0,0,0,-120] [-310,-340,-270,-200,-220,-220,-200,-270,-340,-310] [-370,-190,-150,-110,-40,40,110,150,190,370] from by decide +kernel)
-  · exact validData_cert (by decide) (by decide)
+  · exact validData_cert
       (show validData 9 10 [-210,20,10,10,20,20,10,10,20,-210] [140,0,0,0,0,0,0,0,0,-140] [-330,-360,-290,-210,-240,-240,-210,-290,-360,-330] [-350,-180,-140,-110,-40,40,110,140,180,350] from by decide +kernel)
-  · exact validData_cert (by decide) (by decide)
+  · exact validData_cert
       (show validData 10 10 [-210,20,20,10,10,10,10,10,20,20,-210] [120,0,0,0,0,0,0,0,0,0,-120] [-300,-330,-270,-200,-200,-200,-200,-200,-270,-330,-300] [-360,-190,-150,-110,-80,0,80,110,150,190,360] from by decide +kernel)
-  · exact validData_cert (by decide) (by decide)
+  · exact validData_cert
       (show validData 10 11 [-210,20,20,10,10,20,10,10,20,20,-210] [140,0,0,0,0,0,0,0,0,0,-140] [-310,-350,-290,-220,-210,-220,-210,-220,-290,-350,-310] [-350,-180,-140,-110,-70,0,70,110,140,180,350] from by decide +kernel)
-  · exact validData_cert (by decide) (by decide)
+  · exact validData_cert
       (show validData 11 11 [-210,20,20,10,10,10,10,10,10,20,20,-210] [120,0,0,0,0,0,0,0,0,0,0,-120] [-290,-320,-280,-220,-180,-190,-190,-180,-220,-280,-320,-290] [-350,-190,-150,-110,-90,-30,30,90,110,150,190,350] from by decide +kernel)
-  · exact validData_cert (by decide) (by decide)
+  · exact validData_cert
       (show validData 11 12 [-210,20,20,10,10,10,10,10,10,20,20,-210] [130,0,0,0,0,0,0,0,0,0,0,-130] [-300,-340,-290,-230,-190,-210,-210,-190,-230,-290,-340,-300] [-340,-180,-150,-110,-90,-30,30,90,110,150,180,340] from by decide +kernel)
 
 end DivisorProfiles
@@ -2090,8 +2002,6 @@ lemma corr_ends {m t : ℕ} (hm : 0 < m) (ht : t ≤ m) :
     zero_add,edge]
   split_ifs <;> first | omega | norm_num <;> omega
 
-set_option maxRecDepth 3000 in
-set_option maxHeartbeats 1600000 in
 lemma corr_one {m t : ℕ} (ht : t ≤ m) :
     17/(20*((m:ℝ)+1))*corr (m+1) (fun _ => 1) (fun _ => 1) t = longK m t := by
   simp only [corr,one_mul,sum_const,card_range,nsmul_eq_mul,mul_one,
@@ -2099,8 +2009,6 @@ lemma corr_one {m t : ℕ} (ht : t ≤ m) :
   field_simp
   <;> ring
 
-set_option maxRecDepth 3000 in
-set_option maxHeartbeats 1600000 in
 lemma skew_one {m t : ℕ} (ht : t ≤ m) :
     17/(20*((m:ℝ)+1))*skew (m+1) (fun _ => 1) (lineG m) t = longL m t := by
   rw [skew,corr,corr,← sum_sub_distrib]
@@ -2112,8 +2020,6 @@ lemma skew_one {m t : ℕ} (ht : t ≤ m) :
   field_simp
   <;> ring
 
-set_option maxRecDepth 3000 in
-set_option maxHeartbeats 1600000 in
 lemma corr_line {m t : ℕ} (ht : t ≤ m) :
     17/(20*((m:ℝ)+1))*corr (m+1) (lineG m) (lineG m) t +
       17/(60*((m:ℝ)+1))*edge m t = longH m t (edge m t) := by
@@ -2129,8 +2035,6 @@ noncomputable def largeK (m t : ℕ) := if t ≤ m then longK m t else 0
 noncomputable def largeH (m t : ℕ) := if t ≤ m then longH m t (edge m t) else 0
 noncomputable def largeL (m t : ℕ) := if t ≤ m then longL m t else 0
 
-set_option maxRecDepth 3000 in
-set_option maxHeartbeats 1600000 in
 lemma raw_large {m : ℕ} (hm : 0 < m) : RawKernel (largeK m) (largeH m) (largeL m) := by
   have h := raw_add
     (raw_scale (raw_corr (m+1) (fun _ => 1) (lineG m))
@@ -2153,10 +2057,8 @@ def polyTest (m r t l e : ℝ) : Prop :=
   let b := (r-l)*(r-l-1)*(r+2*l+1)/(3*r^2)
   (longL m t + r*g)^2 ≤ longK m t * (6*(390/1000)*b/r-longK m t/3-longH m t e)
 
-set_option maxRecDepth 3000 in
-set_option maxHeartbeats 1600000 in
-lemma long_test {m r t l : ℕ} (hm : 12 ≤ m) (hr : m ≤ r) (hl : l ≤ m)
-    (hp : polyTest m r t l (edge m t)) :
+lemma long_test {m r t l : ℕ} (hl : l ≤ m)
+    (hp : polyTest m r t l (edge m t)) (hm : 12 ≤ m := by omega) (hr : m ≤ r := by omega) :
     test m r l (longK m t) (longH m t (edge m t)) (longL m t) := by
   have e : rate m r = 390 := by simp [rate,show m ≠ 3 by omega,show m ≠ 4 by omega]
   rw [test,coeff,e,jump,gain,if_pos (by omega : l ≤ r),tailMass,tailMass,
@@ -2169,8 +2071,6 @@ end DivisorProfiles
 namespace DivisorProfiles
 open Finset
 
-set_option maxRecDepth 3000 in
-set_option maxHeartbeats 1600000 in
 lemma poly3 (x y : ℝ) (hx : 0 ≤ x) (hy : 0 ≤ y) {r l : ℝ}
     (hr : r=(4+x+y) ∨ r=(4+x+y)+1) (hl : l=(3+x) ∨ l=(3+x)-1) :
     polyTest (4+x+y) r (3+x) l 0 := by
@@ -2188,8 +2088,6 @@ end DivisorProfiles
 namespace DivisorProfiles
 open Finset
 
-set_option maxRecDepth 3000 in
-set_option maxHeartbeats 1600000 in
 lemma poly0 (y : ℝ) (hy : 0 ≤ y) {r : ℝ}
     (hr : r=(12+y) ∨ r=(12+y)+1)  :
     polyTest (12+y) r 0 0 2 := by
@@ -2202,8 +2100,6 @@ lemma poly0 (y : ℝ) (hy : 0 ≤ y) {r : ℝ}
     ring_nf
     positivity
 
-set_option maxRecDepth 3000 in
-set_option maxHeartbeats 1600000 in
 lemma poly1 (y : ℝ) (hy : 0 ≤ y) {r l : ℝ}
     (hr : r=(12+y) ∨ r=(12+y)+1) (hl : l=1 ∨ l=1-1) :
     polyTest (12+y) r 1 l 0 := by
@@ -2216,8 +2112,6 @@ lemma poly1 (y : ℝ) (hy : 0 ≤ y) {r l : ℝ}
     ring_nf
     positivity
 
-set_option maxRecDepth 3000 in
-set_option maxHeartbeats 1600000 in
 lemma poly2 (y : ℝ) (hy : 0 ≤ y) {r l : ℝ}
     (hr : r=(12+y) ∨ r=(12+y)+1) (hl : l=2 ∨ l=2-1) :
     polyTest (12+y) r 2 l 0 := by
@@ -2230,8 +2124,6 @@ lemma poly2 (y : ℝ) (hy : 0 ≤ y) {r l : ℝ}
     ring_nf
     positivity
 
-set_option maxRecDepth 3000 in
-set_option maxHeartbeats 1600000 in
 lemma poly4 (y : ℝ) (hy : 0 ≤ y) {r l : ℝ}
     (hr : r=(12+y) ∨ r=(12+y)+1) (hl : l=(12+y) ∨ l=(12+y)-1) :
     polyTest (12+y) r (12+y) l (-1) := by
@@ -2244,10 +2136,8 @@ lemma poly4 (y : ℝ) (hy : 0 ≤ y) {r l : ℝ}
     ring_nf
     positivity
 
-set_option maxRecDepth 3000 in
-set_option maxHeartbeats 1600000 in
-theorem poly_all {m r t l : ℕ} (hm : 12 ≤ m) (hr : r=m ∨ r=m+1) (ht : t ≤ m)
-    (hl : l ≤ t) (hg : t ≤ l+1) :
+theorem poly_all {m r t l : ℕ} (hr : r=m ∨ r=m+1) (ht : t ≤ m)
+    (hl : l ≤ t) (hm : 12 ≤ m := by omega) (hg : t ≤ l+1 := by omega) :
     polyTest m r t l (edge m t) := by
   have hy : (0:ℝ) ≤ m-12 := by
     have : (12:ℝ) ≤ m := by exact_mod_cast hm
@@ -2288,17 +2178,15 @@ theorem poly_all {m r t l : ℕ} (hm : 12 ≤ m) (hr : r=m ∨ r=m+1) (ht : t �
   rw [hb,hc] at h
   exact h
 
-set_option maxRecDepth 3000 in
-set_option maxHeartbeats 1600000 in
 theorem certificates {m r : ℕ} (hm : 3 ≤ m) (hr : r=m ∨ r=m+1) : Cert m r := by
   by_cases h : m < 12
   · exact cert_small hm h hr
   refine ⟨largeK m,largeH m,largeL m,raw_large (by omega),?_,?_⟩
   · intro t ht
     simp only [largeK,largeH,largeL,if_pos ht]
-    refine ⟨?_,long_test (by omega) (by omega) ht (poly_all (by omega) hr ht le_rfl (by omega)),
-      fun hp => long_test (by omega) (by omega) (by omega)
-        (poly_all (by omega) hr ht (by omega) (by omega))⟩
+    refine ⟨?_,long_test ht (poly_all hr ht le_rfl),
+      fun hp => long_test (by omega)
+        (poly_all hr ht (by omega))⟩
     have hs : (t:ℝ) < m+1 := by exact_mod_cast (show t < m+1 by omega)
     exact mul_pos (by norm_num) (sub_pos.mpr ((div_lt_one (by positivity)).mpr hs))
   intro t ht
@@ -2320,7 +2208,6 @@ lemma linear_diff (s : ι → ℕ) (v : ι → ℝ) (x y : ι → ℕ) :
   unfold cen
   ring
 
-set_option maxHeartbeats 1600000 in
 lemma coord_projection (hw : Good w) (hr : Valid r) (j : ι) {m : ℕ} (hm : 3 ≤ m)
     (hj : r j=m ∨ r j=m+1) (v : ι → ℝ) (hj0 : v j = 0) (hv : ∑ i, ((r i:ℝ)*v i)^2 ≤ 1) :
     ∑ i, v i * (-delta w r j m i) ≤ coeff m (r j) * 3 * bias w r j / (r j:ℝ)^2 := by
@@ -2346,7 +2233,6 @@ noncomputable def lateral (w : ι → ℝ) (r : ι → ℕ) (j : ι) (m : ℕ)
     (v : ι → ℝ) (M : ι → ℕ) :=
   ∑ i, if i=j then 0 else v i / (M i:ℝ) * delta w r j m i
 
-set_option maxHeartbeats 1600000 in
 lemma projection_scaled (hw : Good w) (hr : Valid r) (j : ι) {m : ℕ} (hm : 3 ≤ m)
     (hj : r j=m ∨ r j=m+1) (v : ι → ℝ) (M : ι → ℕ) (hM : ∀ i, r i ≤ M i)
     {c : ℝ} (hc : c^2 * (∑ i, v i^2) ≤ 1) :
@@ -2371,8 +2257,6 @@ lemma projection_scaled (hw : Good w) (hr : Valid r) (j : ι) {m : ℕ} (hm : 3 
   apply sum_le_sum; intro i _
   dsimp [u]; split <;> exact le_of_eq (by ring)
 
-set_option maxRecDepth 3000 in
-set_option maxHeartbeats 1600000 in
 lemma projection_sq (hw : Good w) (hr : Valid r) (j : ι) {m : ℕ} (hm : 3 ≤ m)
     (hj : r j=m ∨ r j=m+1) (v : ι → ℝ) (M : ι → ℕ) (hM : ∀ i, r i ≤ M i) :
     lateral w r j m v M ^ 2 ≤
@@ -2425,7 +2309,6 @@ noncomputable def probe (w v : ι → ℝ) (M r : ι → ℕ) :=
 noncomputable def partialDiff (f : (ι → ℕ) → ℝ) (r : ι → ℕ) (j : ι) (m : ℕ) :=
   f (edit r j (m+1)) - f (edit r j m)
 
-set_option maxHeartbeats 1600000 in
 lemma probe_diff (w v : ι → ℝ) (M r : ι → ℕ) (j : ι) (m : ℕ) :
     partialDiff (probe w v M) r j m = 2*lateral w r j m v M +
       2*(v j / (M j:ℝ)) * (delta w r j m j-431/1000) := by
@@ -2442,7 +2325,6 @@ lemma probe_diff (w v : ι → ℝ) (M r : ι → ℕ) (j : ι) (m : ℕ) :
     push_cast
     ring
 
-set_option maxHeartbeats 1600000 in
 lemma probe_pay (hw : Good w) (hr : Valid r) (j : ι) (m : ℕ)
     (hj : r j=m ∨ r j=m+1) (v : ι → ℝ) (M : ι → ℕ) (hM : ∀ i, r i ≤ M i)
     (d : ℝ) (hm : d ≠ 0 → 3 ≤ m) (hv : 0 ≤ d*v j) :
@@ -2467,7 +2349,6 @@ lemma probe_pay (hw : Good w) (hr : Valid r) (j : ι) (m : ℕ)
   field_simp
   <;> ring
 
-set_option maxHeartbeats 1600000 in
 lemma probe_total (hw : Good w) (hr : Valid r) (k : ι → ℕ)
     (hj : ∀ j, r j=k j ∨ r j=k j+1) (v : ι → ℝ) (M : ι → ℕ) (hM : ∀ i, r i ≤ M i)
     (d : ι → ℝ) (hm : ∀ j, d j ≠ 0 → 3 ≤ k j) (hv : ∀ j, 0 ≤ d j*v j) :
@@ -2524,7 +2405,6 @@ lemma blend_sum {α : Type} (s : Finset α) (F : (ι → ℕ) → α → ℝ) :
     rw [blend,ih,ih,mul_sum,mul_sum,← sum_add_distrib]
     simp only [blend]
 
-set_option maxHeartbeats 1600000 in
 lemma blend_edit {j : ι} (hj : j ∉ l) (n : ℕ) :
     blend k u l (fun y => f (edit y j n)) x = blend k u l f (edit x j n) := by
   induction l generalizing x with
@@ -2545,7 +2425,6 @@ lemma blend_fix {j : ι} (hj : j ∉ l) (F : ℕ → ℝ) :
     simp only [edit,Function.update_of_ne hj.1]
     ring
 
-set_option maxHeartbeats 1600000 in
 lemma blend_coord {j : ι} (hj : j ∈ l) (hl : l.Nodup) (F : ℕ → ℝ) :
     blend k u l (fun y => F (y j)) x =
       (1-(u j-k j))*F (k j)+(u j-k j)*F (k j+1) := by
@@ -2576,7 +2455,6 @@ open Finset
 
 variable {ι : Type} [DecidableEq ι]
 
-set_option maxHeartbeats 1600000 in
 theorem blend_deriv (k : ι → ℕ) (u : ℝ → ι → ℝ) (d : ι → ℝ) (t : ℝ)
     (hu : ∀ i, HasDerivAt (fun z => u z i) (d i) t)
     (l : List ι) (hl : l.Nodup) (f : (ι → ℕ) → ℝ) (x : ι → ℕ) :
@@ -2597,7 +2475,6 @@ theorem blend_deriv (k : ι → ℕ) (u : ℝ → ι → ℝ) (d : ι → ℝ) (
 
 def Cell (k : ι → ℕ) (u : ι → ℝ) : Prop := ∀ i, (k i:ℝ) ≤ u i ∧ u i ≤ (k i:ℝ)+1
 
-set_option maxHeartbeats 1600000 in
 lemma blend_order (k : ι → ℕ) (u : ι → ℝ) (h : Cell k u)
     (l : List ι) (f g : (ι → ℕ) → ℝ) (x : ι → ℕ)
     (H : ∀ y : ι → ℕ, (∀ i ∈ l, y i=k i ∨ (y i=k i+1 ∧ (k i:ℝ) < u i)) →
@@ -2631,7 +2508,6 @@ lemma cell_alternative {a : ℕ} {z : ℝ} (h : (a:ℝ) ≤ z ∧ z ≤ (a:ℝ)+
   · right; refine ⟨e,?_⟩; rw [e,← Nat.cast_add_one,Nat.floor_natCast]
   exact .inl (Nat.floor_eq_iff (le_trans (Nat.cast_nonneg _) h.1) |>.mpr ⟨h.1,e⟩)
 
-set_option maxHeartbeats 1600000 in
 lemma blend_canonical (k : ι → ℕ) (u : ι → ℝ) (h : Cell k u)
     (l : List ι) (f : (ι → ℕ) → ℝ) (x : ι → ℕ) :
     blend k u l f x = blend (fun i => ⌊u i⌋₊) u l f x := by
@@ -2646,7 +2522,6 @@ lemma blend_canonical (k : ι → ℕ) (u : ι → ℝ) (h : Cell k u)
     rw [show u i-(k i:ℝ) = 1 by linarith,show u i-((k i:ℝ)+1)=0 by linarith]
     ring
 
-set_option maxHeartbeats 1600000 in
 lemma blend_integer (a : ι → ℕ) (l : List ι) (f : (ι → ℕ) → ℝ) (x : ι → ℕ)
     (hx : ∀ i ∉ l, x i=a i) : blend a (fun i => (a i:ℝ)) l f x = f a := by
   induction l generalizing x with
@@ -2667,7 +2542,6 @@ end DivisorProfiles
 namespace DivisorProfiles
 open Finset
 
-set_option maxHeartbeats 1600000 in
 lemma stitch (F : ℝ → ℝ) (s : Finset ℝ)
     (h : ∀ p q : ℝ, 0 ≤ p → p < q → q ≤ 1 →
       (∀ t ∈ s, t ≤ p ∨ q ≤ t) → F p ≤ F q) :
@@ -2710,7 +2584,6 @@ lemma pos_deriv (a b : ι → ℕ) (t : ℝ) (i : ι) :
     HasDerivAt (fun z => posAt a b z i) (speed a b i) t := by
   simpa [posAt] using ((hasDerivAt_id' t).mul_const (speed a b i)).const_add (a i:ℝ)
 
-set_option maxHeartbeats 1600000 in
 lemma pos_bounds (a b : ι → ℕ) {t : ℝ} (ht : t ∈ Set.Icc (0:ℝ) 1) (i : ι) :
     ((min (a i) (b i) : ℕ):ℝ) ≤ posAt a b t i ∧ posAt a b t i ≤ (max (a i) (b i) : ℕ) := by
   obtain ⟨ht,hu⟩ := ht
@@ -2722,7 +2595,6 @@ lemma pos_bounds (a b : ι → ℕ) {t : ℝ} (ht : t ∈ Set.Icc (0:ℝ) 1) (i 
   rw [min_eq_right h,max_eq_left h]
   constructor <;> nlinarith
 
-set_option maxHeartbeats 1600000 in
 lemma pos_between (a b : ι → ℕ) {p q t : ℝ} (ht : t ∈ Set.Icc p q) (i : ι) :
     min (posAt a b p i) (posAt a b q i) ≤ posAt a b t i ∧
     posAt a b t i ≤ max (posAt a b p i) (posAt a b q i) := by
@@ -2734,8 +2606,6 @@ lemma pos_between (a b : ι → ℕ) {p q t : ℝ} (ht : t ∈ Set.Icc p q) (i :
 
 variable [Fintype ι]
 
-set_option maxRecDepth 3000 in
-set_option maxHeartbeats 1600000 in
 lemma stitch_cells (a b : ι → ℕ) (F : ℝ → ℝ)
     (h : ∀ p q : ℝ, 0 ≤ p → p < q → q ≤ 1 →
       ∀ k : ι → ℕ, (∀ i, min (a i) (b i) ≤ k i) → (∀ t ∈ Set.Icc p q, Cell k (posAt a b t)) → F p ≤ F q) :
@@ -2808,7 +2678,6 @@ lemma charge_floor {m : ℕ} {z : ℝ} (h : (m:ℝ) ≤ z ∧ z ≤ (m:ℝ)+1) :
   unfold avgFee
   push_cast; ring
 
-set_option maxHeartbeats 1600000 in
 lemma charge_deriv {u : ℝ → ℝ} {d t : ℝ} (h : HasDerivAt u d t) (m : ℕ) :
     HasDerivAt (fun z => charge m (u z)) (d*slopeFee m (u t)) t := by
   have h1 := h.sub_const (m:ℝ)
@@ -2824,7 +2693,6 @@ variable {ι : Type} [Fintype ι] [DecidableEq ι]
 noncomputable def credit (a b k : ι → ℕ) (v : ι → ℝ) (t : ℝ) :=
   t*(∑ i, v i^2)+∑ i, speed a b i * charge (k i) (posAt a b t i)
 
-set_option maxHeartbeats 1600000 in
 lemma credit_deriv (a b k : ι → ℕ) (v : ι → ℝ) (t : ℝ) :
     HasDerivAt (credit a b k v)
       ((∑ i, v i^2)+∑ i, speed a b i ^ 2 * slopeFee (k i) (posAt a b t i)) t := by
@@ -2841,7 +2709,6 @@ def Allowed (a b : ι → ℕ) := Valid a ∧ Valid b ∧
 
 noncomputable def cap (a b : ι → ℕ) (i : ι) := max (a i) (b i)
 
-
 end DivisorProfiles
 
 namespace DivisorProfiles
@@ -2850,8 +2717,6 @@ open Finset
 variable {ι : Type} [Fintype ι] [DecidableEq ι]
 variable {a b k : ι → ℕ} {v w : ι → ℝ}
 
-set_option maxRecDepth 3000 in
-set_option maxHeartbeats 1600000 in
 lemma derivative_bound (hw : Good w) (hab : Allowed a b) (hv : ∀ i, 0 ≤ speed a b i*v i)
     (hk : ∀ i, min (a i) (b i) ≤ k i) {t : ℝ} (ht : t ∈ Set.Icc (0:ℝ) 1)
     (hc : Cell k (posAt a b t)) :
@@ -2894,7 +2759,6 @@ lemma derivative_bound (hw : Good w) (hab : Allowed a b) (hv : ∀ i, 0 ≤ spee
 noncomputable def net (a b k : ι → ℕ) (w v : ι → ℝ) (t : ℝ) :=
   credit a b k v t - blend k (posAt a b t) univ.toList (probe w v (cap a b)) a
 
-set_option maxHeartbeats 1600000 in
 lemma net_mono (hw : Good w) (hab : Allowed a b) (hv : ∀ i, 0 ≤ speed a b i*v i)
     (hk : ∀ i, min (a i) (b i) ≤ k i) {p q : ℝ} (hp : 0 ≤ p) (hq : q ≤ 1)
     (hc : ∀ t ∈ Set.Icc p q, Cell k (posAt a b t)) :
@@ -2913,7 +2777,6 @@ lemma net_mono (hw : Good w) (hab : Allowed a b) (hv : ∀ i, 0 ≤ speed a b i*
   have h := interior_subset ht
   exact sub_nonneg.mpr (derivative_bound hw hab hv hk ⟨hp.trans h.1,h.2.trans hq⟩ (hc t h))
 
-set_option maxHeartbeats 1600000 in
 lemma path_estimate (hw : Good w) (hab : Allowed a b) (hv : ∀ i, 0 ≤ speed a b i*v i) :
     probe w v (cap a b) b - probe w v (cap a b) a ≤
       (∑ i, v i^2)+∑ i, speed a b i * (baseFee (b i)-baseFee (a i)) := by
@@ -2946,7 +2809,6 @@ end DivisorProfiles
 namespace DivisorProfiles
 open Finset
 
-set_option maxHeartbeats 1600000 in
 lemma fee_step {m : ℕ} (hm : 5 ≤ m) :
     avgFee m ≤ 155/1000*(1/(m:ℝ)-1/((m:ℝ)+1)) := by
   have e : ∀ n, rate m n=390 := by
@@ -2960,7 +2822,6 @@ lemma fee_step {m : ℕ} (hm : 5 ≤ m) :
   ring_nf
   positivity
 
-set_option maxHeartbeats 1600000 in
 lemma fee_total {m M : ℕ} (hm : 5 ≤ m) (h : m ≤ M) :
     baseFee M - baseFee m ≤ 155/1000*(1/(m:ℝ)-1/(M:ℝ)) := by
   induction M, h using Nat.le_induction with
@@ -2970,7 +2831,6 @@ lemma fee_total {m M : ℕ} (hm : 5 ≤ m) (h : m ≤ M) :
     rw [e,Nat.cast_add,Nat.cast_one]
     linarith only [ih,fee_step (hm.trans hn)]
 
-set_option maxHeartbeats 1600000 in
 theorem budget_rise {m M : ℕ} (hm : 3 ≤ m) (h : m < M) (hb : 3*M < 5*m) :
     ((M:ℝ)-m)*(baseFee M-baseFee m) ≤ loss m M*(((M:ℝ)-m)/M)^2 := by
   by_cases he : m=3
@@ -2988,7 +2848,6 @@ theorem budget_rise {m M : ℕ} (hm : 3 ≤ m) (h : m < M) (hb : 3*M < 5*m) :
   field_simp
   <;> ring
 
-set_option maxHeartbeats 1600000 in
 theorem budget_one {a b : ℕ}
     (h : a ≠ b → 3 ≤ min a b ∧ 3*max a b < 5*min a b) :
     ((b:ℝ)-a)*(baseFee b-baseFee a) ≤ price a b := by
@@ -3006,7 +2865,6 @@ theorem budget_one {a b : ℕ}
 noncomputable def clip (a b : ℕ) (B C : ℝ) :=
   min (431/1000) ((C-B)/((b:ℝ)-a))
 
-set_option maxHeartbeats 1600000 in
 lemma clip_facts (a b : ℕ) (B C : ℝ) :
     let d := clip a b B C
     let v := residual a b B C d
@@ -3040,7 +2898,6 @@ open Finset
 variable {ι : Type} [Fintype ι] [DecidableEq ι]
 variable {a b : ι → ℕ} {w : ι → ℝ}
 
-set_option maxHeartbeats 1600000 in
 lemma separate_sorted (hw : Good w) (ha : Valid a) (hb : Valid b)
     (hDE : tot a ≤ tot b)
     (heq : ∀ i, outVal (tot a) (a i) (bias w a i) = outVal (tot b) (b i) (bias w b i)) :
@@ -3086,7 +2943,6 @@ variable {ι : Type} [Fintype ι] [DecidableEq ι]
 noncomputable def firstOf (w : ι → ℝ) (i : ι) (x y : ι → ℕ) : ℝ :=
   if score w x ≤ score w y then (x i:ℝ) else 0
 
-set_option maxHeartbeats 1600000 in
 lemma order_pair {w : ι → ℝ} (hw : Good w) (i : ι) (x y : ι → ℕ) :
     2*(firstOf w i x y+firstOf w i y x) =
       ((x i:ℝ)+y i) - ((x i:ℝ)-y i)*sg (score w x-score w y) +
@@ -3102,14 +2958,12 @@ lemma order_pair {w : ι → ℝ} (hw : Good w) (i : ι) (x y : ι → ℕ) :
   rw [firstOf,firstOf,if_neg e.not_ge,if_pos e.le,if_neg en,sg,if_pos (sub_pos.mpr e)]
   ring
 
-set_option maxHeartbeats 1600000 in
 lemma pair_total {α : Type} (s : Finset α) (hs : s.Nonempty) (f : α → α → ℝ) :
     ∑ x ∈ s, ∑ y ∈ s, f x y = (s.card:ℝ)^2*pairAv s f := by
   have h := card_pos.mpr hs
   simp only [pairAv,av,div_eq_mul_inv,← sum_mul]
   field_simp
 
-set_option maxHeartbeats 1600000 in
 lemma order_total {w : ι → ℝ} {r : ι → ℕ} (hw : Good w) (hr : Valid r) (i : ι) :
     4 * (∑ x ∈ box r, ∑ y ∈ box r, firstOf w i x y) = outVal (tot r) (r i) (bias w r i) := by
   have h := hr.box_ne
@@ -3164,7 +3018,6 @@ lemma sides_valid (hs : S=n.primeFactors) : Valid (sides S n) := by
 lemma encode_pos (hp : PrimeSet S) (x : S → ℕ) : 0 < encode S x :=
   prod_pos (fun i _ => pow_pos (hp i).pos _)
 
-set_option maxHeartbeats 1600000 in
 lemma encode_factor (hp : PrimeSet S) (x : S → ℕ) (i : S) :
     (encode S x).factorization i.val = x i := by
   rw [encode,Nat.factorization_prod_apply (fun j _ => pow_ne_zero _ (hp j).ne_zero)]
@@ -3175,7 +3028,6 @@ lemma encode_factor (hp : PrimeSet S) (x : S → ℕ) (i : S) :
       exact fun e => hji (Subtype.ext e))]
   · simp
 
-set_option maxHeartbeats 1600000 in
 lemma encode_outside (hp : PrimeSet S) (x : S → ℕ) {p : ℕ} (he : p ∉ S) :
     (encode S x).factorization p = 0 := by
   rw [encode,Nat.factorization_prod_apply (fun j _ => pow_ne_zero _ (hp j).ne_zero)]
@@ -3213,7 +3065,6 @@ lemma weights_good (hp : PrimeSet S) : Good (weights S) := by
 lemma outside_zero (hs : S=n.primeFactors) {p : ℕ} (he : p ∉ S) : n.factorization p = 0 := by
   rw [← Finsupp.notMem_support_iff,Nat.support_factorization,← hs]; exact he
 
-set_option maxHeartbeats 1600000 in
 lemma reconstruct (hs : S=n.primeFactors) (hd : d ∈ n.divisors) :
     encode S (digits S d) = d := by
   have hp := prime_set hs
@@ -3238,7 +3089,6 @@ lemma digit_mem (hs : S=n.primeFactors) (hd : d ∈ n.divisors) :
   exact Nat.lt_succ_of_le (((Nat.factorization_le_iff_dvd (Nat.pos_of_mem_divisors hd).ne' hb).mpr ha)
     i.val)
 
-set_option maxHeartbeats 1600000 in
 lemma encode_mem (hn : 0 < n) (hs : S=n.primeFactors) {x : S → ℕ} (hx : x ∈ box (sides S n)) :
     encode S x ∈ n.divisors := by
   have hp := prime_set hs
@@ -3250,7 +3100,6 @@ lemma encode_mem (hn : 0 < n) (hs : S=n.primeFactors) {x : S → ℕ} (hx : x �
   rw [encode_outside hp _ h]
   exact Nat.zero_le _
 
-set_option maxHeartbeats 1600000 in
 theorem divisors_sum (hn : 0 < n) (hs : S=n.primeFactors) (f : ℕ → ℝ) :
     ∑ d ∈ n.divisors, f d = ∑ x ∈ box (sides S n), f (encode S x) := by
   symm
@@ -3281,7 +3130,6 @@ lemma self_dvd_prefix {n : ℕ} (hn : 0 < n) : n ∣ (∏ e ∈ n.divisors.filte
   dvd_prod_of_mem id (mem_filter.mpr ⟨Nat.mem_divisors_self n hn.ne', le_rfl⟩) 
 
 -- Source: https://github.com/lefttosolve2/open-math-agents/blob/cf6301851d11f36de39cf1633e29d82c1e61d1db/reductions/oeis-a220849.R1.lean#L38-L46 (via LTS Wiki)
-set_option maxHeartbeats 1600000 in
 lemma support {n : ℕ} (hn : 0 < n) : (a n).primeFactors = n.primeFactors := by
   ext p
   rw [Nat.mem_primeFactors_of_ne_zero (value_pos n).ne', Nat.mem_primeFactors_of_ne_zero hn.ne']
@@ -3292,8 +3140,6 @@ lemma support {n : ℕ} (hn : 0 < n) : (a n).primeFactors = n.primeFactors := by
   · exact hd.trans ((self_dvd_prefix hn).trans
       (dvd_prod_of_mem (fun d => ∏ e ∈ n.divisors.filter (· ≤ d), e) (Nat.mem_divisors_self n hn.ne'))) 
 
-
-set_option maxHeartbeats 1600000 in
 lemma valuation_order {n : ℕ} (hn : 0 < n) {S : Finset ℕ} (hs : S=n.primeFactors) (i : S) :
     4*((a n).factorization i.val:ℝ) =
       outVal (tot (sides S n)) (sides S n i) (bias (weights S) (sides S n) i) := by
@@ -3316,7 +3162,6 @@ lemma valuation_order {n : ℕ} (hn : 0 < n) {S : Finset ℕ} (hs : S=n.primeFac
   intro x _
   simp only [firstOf,score_order hp,encode_factor hp]
 
-set_option maxHeartbeats 1600000 in
 theorem injective_prefix {m n : ℕ} (hm : 0 < m) (hn : 0 < n) (he : a m=a n) : m=n := by
   have hs : m.primeFactors = n.primeFactors := by rw [← support hm,he,support hn]
   have ht : m.primeFactors=m.primeFactors := rfl

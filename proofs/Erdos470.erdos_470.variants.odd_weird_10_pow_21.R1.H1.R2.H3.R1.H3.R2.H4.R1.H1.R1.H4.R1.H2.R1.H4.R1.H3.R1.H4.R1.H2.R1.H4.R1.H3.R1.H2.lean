@@ -1,4 +1,6 @@
 import OMAReductions.R_Erdos470_erdos_470_variants_odd_weird_10_pow_21_R1_H1_R2_H3_R1_H3_R2_H4_R1_H1_R1_H4_R1_H2_R1_H4_R1_H3_R1_H4_R1_H2_R1_H4_R1_H3_R1
+set_option maxHeartbeats 2600000 in
+section
 
 /-
 Formal verification by Astra 6.3 Medium. The parent bound on odd weird
@@ -18,7 +20,7 @@ private def covers (n b S L : ℕ) : Prop :=
   ∀ t, t = S ∨ (L ≤ t ∧ t + L ≤ S) → reaches n b t
 
 private lemma addCoin {n b S L a c : ℕ} (h : covers n b S L)
-    (ha : a ∣ n) (hb : b ≤ a) (hc : a < c) (hs : a + 2*L ≤ S+1) :
+    (hb : b ≤ a) (ha : a ∣ n := by decide) (hc : a < c := by decide) (hs : a + 2*L ≤ S+1 := by decide) :
     covers n c (S+a) L := by
   intro t ht
   by_cases hlow : t + L ≤ S
@@ -130,8 +132,8 @@ private lemma finish {n m S L : ℕ} (h : covers m m S L)
 private def ready (n S L : ℕ) : Prop :=
   covers n n S L ∧ n ≤ 2*S ∧ 300000*L + 2*L ≤ S ∧ 1 ≤ L
 
-private lemma nextPrime {n S L p : ℕ} (h : ready n S L) (hp : 2 < p) (hu : p ≤ 300000)
-    (hc : n.Coprime p) : ready (n*p) (S+p*S+n) L := by
+private lemma nextPrime {n S L p : ℕ} (h : ready n S L) (hp : 2 < p)
+    (hc : n.Coprime p) (hu : p ≤ 300000 := by omega) : ready (n*p) (S+p*S+n) L := by
   obtain ⟨hcov,hn,hs,hl⟩ := h
   have hps := Nat.mul_le_mul_right S (show 3 ≤ p by omega)
   have hns := Nat.mul_le_mul_right p hn
@@ -142,7 +144,6 @@ private lemma nextPrime {n S L p : ℕ} (h : ready n S L) (hp : 2 < p) (hu : p �
 private lemma root_bound {a b k : ℕ} (hk : 0 < k) (h : a^k ≤ b^k) : a ≤ b := by
   by_contra! hab
   exact (not_lt_of_ge h) (Nat.pow_lt_pow_left hab hk.ne')
-
 
 private lemma am4 (a b c d : ℕ) : 256*(a*b*c*d) ≤ (a+b+c+d)^4 := by
   have pair (x y : ℕ) : 4*(x*y) ≤ (x+y)^2 := by
@@ -162,7 +163,6 @@ private lemma reciprocalBound {x y z w m : ℕ} (h : x*y*z*w ≤ m^4) :
     _ ≤ m^4 * (x*y*z+x*y*w+x*z*w+y*z*w)^4 := Nat.mul_le_mul h (am4 _ _ _ _)
     _ = _ := by ring
 
-set_option maxHeartbeats 2400000 in
 private lemma seed : covers 26325 26325 26189 12 := by
   have h0 : covers 26325 27 71 12 := by
     intro t ht
@@ -219,56 +219,55 @@ private lemma seed : covers 26325 26325 26189 12 := by
     · exact ⟨{5, 13, 15, 25}, by decide, by decide⟩
     · exact ⟨{1, 5, 13, 15, 25}, by decide, by decide⟩
   have h1 : covers 26325 39 98 12 :=
-    addCoin (a := 27) h0 (by decide) le_rfl (by decide) (by decide)
+    addCoin (a := 27) h0 le_rfl
   have h2 : covers 26325 45 137 12 :=
-    addCoin (a := 39) h1 (by decide) le_rfl (by decide) (by decide)
+    addCoin (a := 39) h1 le_rfl
   have h3 : covers 26325 65 182 12 :=
-    addCoin (a := 45) h2 (by decide) le_rfl (by decide) (by decide)
+    addCoin (a := 45) h2 le_rfl
   have h4 : covers 26325 75 247 12 :=
-    addCoin (a := 65) h3 (by decide) le_rfl (by decide) (by decide)
+    addCoin (a := 65) h3 le_rfl
   have h5 : covers 26325 81 322 12 :=
-    addCoin (a := 75) h4 (by decide) le_rfl (by decide) (by decide)
+    addCoin (a := 75) h4 le_rfl
   have h6 : covers 26325 117 403 12 :=
-    addCoin (a := 81) h5 (by decide) le_rfl (by decide) (by decide)
+    addCoin (a := 81) h5 le_rfl
   have h7 : covers 26325 135 520 12 :=
-    addCoin (a := 117) h6 (by decide) le_rfl (by decide) (by decide)
+    addCoin (a := 117) h6 le_rfl
   have h8 : covers 26325 195 655 12 :=
-    addCoin (a := 135) h7 (by decide) le_rfl (by decide) (by decide)
+    addCoin (a := 135) h7 le_rfl
   have h9 : covers 26325 225 850 12 :=
-    addCoin (a := 195) h8 (by decide) le_rfl (by decide) (by decide)
+    addCoin (a := 195) h8 le_rfl
   have h10 : covers 26325 325 1075 12 :=
-    addCoin (a := 225) h9 (by decide) le_rfl (by decide) (by decide)
+    addCoin (a := 225) h9 le_rfl
   have h11 : covers 26325 351 1400 12 :=
-    addCoin (a := 325) h10 (by decide) le_rfl (by decide) (by decide)
+    addCoin (a := 325) h10 le_rfl
   have h12 : covers 26325 405 1751 12 :=
-    addCoin (a := 351) h11 (by decide) le_rfl (by decide) (by decide)
+    addCoin (a := 351) h11 le_rfl
   have h13 : covers 26325 585 2156 12 :=
-    addCoin (a := 405) h12 (by decide) le_rfl (by decide) (by decide)
+    addCoin (a := 405) h12 le_rfl
   have h14 : covers 26325 675 2741 12 :=
-    addCoin (a := 585) h13 (by decide) le_rfl (by decide) (by decide)
+    addCoin (a := 585) h13 le_rfl
   have h15 : covers 26325 975 3416 12 :=
-    addCoin (a := 675) h14 (by decide) le_rfl (by decide) (by decide)
+    addCoin (a := 675) h14 le_rfl
   have h16 : covers 26325 1053 4391 12 :=
-    addCoin (a := 975) h15 (by decide) le_rfl (by decide) (by decide)
+    addCoin (a := 975) h15 le_rfl
   have h17 : covers 26325 1755 5444 12 :=
-    addCoin (a := 1053) h16 (by decide) le_rfl (by decide) (by decide)
+    addCoin (a := 1053) h16 le_rfl
   have h18 : covers 26325 2025 7199 12 :=
-    addCoin (a := 1755) h17 (by decide) le_rfl (by decide) (by decide)
+    addCoin (a := 1755) h17 le_rfl
   have h19 : covers 26325 2925 9224 12 :=
-    addCoin (a := 2025) h18 (by decide) le_rfl (by decide) (by decide)
+    addCoin (a := 2025) h18 le_rfl
   have h20 : covers 26325 5265 12149 12 :=
-    addCoin (a := 2925) h19 (by decide) le_rfl (by decide) (by decide)
+    addCoin (a := 2925) h19 le_rfl
   have h21 : covers 26325 8775 17414 12 :=
-    addCoin (a := 5265) h20 (by decide) le_rfl (by decide) (by decide)
+    addCoin (a := 5265) h20 le_rfl
   have h22 : covers 26325 26325 26189 12 :=
-    addCoin (a := 8775) h21 (by decide) le_rfl (by decide) (by decide)
+    addCoin (a := 8775) h21 le_rfl
   exact h22
 
 private lemma start : ready (3^4 * 5^2 * 13^1 * 673^1) 17677711 12 := by
   exact ⟨grow (p := 673) seed (by decide) (by decide) (by decide) (by decide) (by decide),
     by decide, by decide, by decide⟩
 
-set_option maxHeartbeats 2600000 in
 theorem OMA.solution : OMA.R_Erdos470_erdos_470_variants_odd_weird_10_pow_21_R1_H1_R2_H3_R1_H3_R2_H4_R1_H1_R1_H4_R1_H2_R1_H4_R1_H3_R1_H4_R1_H2_R1_H4_R1_H3_R1.H2 := by
   intro xs ys h _
   rcases h with ⟨hs0, ht, hl0⟩
@@ -341,10 +340,10 @@ theorem OMA.solution : OMA.R_Erdos470_erdos_470_variants_odd_weird_10_pow_21_R1_
       (Nat.coprime_primes hxp hwp).mpr (by omega)⟩,
       (Nat.coprime_primes hyp hwp).mpr (by omega)⟩,
       (Nat.coprime_primes hzp hwp).mpr (by omega)⟩
-  have hrx := nextPrime start hx2 (by omega) hcx
-  have hry := nextPrime hrx hy2 (by omega) hcy
-  have hrz := nextPrime hry hz2 (by omega) hcz
-  have hrw := nextPrime hrz hw2 (by omega) hcw
+  have hrx := nextPrime start hx2 hcx
+  have hry := nextPrime hrx hy2 hcy
+  have hrz := nextPrime hry hz2 hcz
+  have hrw := nextPrime hrz hw2 hcw
   apply hweird.2
   refine finish hrw.1 ?_ ?_ hnpos hdiv
   · have hpos : 0 < x * y * z * w := by positivity

@@ -1,5 +1,9 @@
 import OMAStatements.S_oeis_a223963
 import Mathlib
+open Function (iterate_succ_apply')
+open Fin (snocEquiv)
+open List (map_congr_left)
+open Nat (mod_lt)
 
 namespace TMEngine2
 
@@ -20,18 +24,18 @@ theorem sum_sem {α : Type*} [Fintype α] {N : ℕ} (e : α ≃ Fin N)
     rw [← (Equiv.funUnique (Fin 1) α).symm.sum_comp]
     simp only [Function.iterate_zero, id]
     rw [← Fin.sum_univ_eq_sum_range (fun k => w (ι k)), ← e.sum_comp]
-    refine Finset.sum_congr rfl fun c _ => ?_
+    refine sum_congr rfl fun c _ => ?_
     rw [h0]; rfl
   | succ n ih =>
     intro w
-    rw [← (Fin.snocEquiv (fun _ => α)).sum_comp, Fintype.sum_prod_type_right]
-    have : ∀ y : Fin (n + 1) → α, ∑ c : α, w (sem (n + 1) ((Fin.snocEquiv fun _ => α) (c, y)))
+    rw [← (snocEquiv (fun _ => α)).sum_comp, Fintype.sum_prod_type_right]
+    have : ∀ y : Fin (n + 1) → α, ∑ c : α, w (sem (n + 1) ((snocEquiv fun _ => α) (c, y)))
         = W f N w (sem n y) := by
       intro y
       unfold W
       rw [← Fin.sum_univ_eq_sum_range (fun k => w (f (sem n y) k)), ← e.sum_comp]
-      refine Finset.sum_congr rfl fun c _ => ?_
-      rw [hs, show ((Fin.snocEquiv fun _ => α) (c, y)) = Fin.snoc y c from
+      refine sum_congr rfl fun c _ => ?_
+      rw [hs, show ((snocEquiv fun _ => α) (c, y)) = Fin.snoc y c from
         funext fun i => Fin.snocEquiv_apply _ _ i, Fin.init_snoc, Fin.snoc_last]
     simp_rw [this]
     rw [ih, Function.iterate_succ_apply]
@@ -67,9 +71,9 @@ theorem iter_dead (f : ℕ → ℕ → ℕ) (N d : ℕ) (hfd : ∀ k < N, f d k 
   induction j with
   | zero => exact hw
   | succ j ih =>
-    rw [Function.iterate_succ_apply']
+    rw [iterate_succ_apply']
     unfold W
-    exact Finset.sum_eq_zero fun k hk => by rw [hfd k (Finset.mem_range.mp hk)]; exact ih
+    exact sum_eq_zero fun k hk => by rw [hfd k (mem_range.1 hk)]; exact ih
 
 section
 variable (f : ℕ → ℕ → ℕ) (N d : ℕ) (D : List (ℕ × List ℕ))
@@ -86,12 +90,12 @@ theorem iter_table (w : ℕ → ℕ) (hw : w d = 0) (T : ℕ → ℕ → ℕ) (h
   | zero => intro _ p hp; exact h0 p hp
   | succ j ih =>
     intro hj p hp
-    rw [Function.iterate_succ_apply', W_list f N d _ (iter_dead f N d hfd w hw j) p.1 p.2 (hD p hp),
+    rw [iterate_succ_apply', W_list f N d _ (iter_dead f N d hfd w hw j) p.1 p.2 (hD p hp),
       ← hT j (by omega) p hp]
     congr 1
-    apply List.map_congr_left
+    apply map_congr_left
     intro t ht
-    obtain ⟨q, hq, rfl⟩ := List.mem_map.mp (hcl p hp t ht)
+    obtain ⟨q, hq, rfl⟩ := List.mem_map.1 (hcl p hp t ht)
     exact ih (by omega) q hq
 
 /-- A nonnegative linear combination `∑ c * V (m + i) s` over a list of pairs `(c, i)`. -/
@@ -104,8 +108,8 @@ theorem lin_succ (w : ℕ → ℕ) (P : List (ℕ × ℕ)) (m s : ℕ) :
   | nil => simp [lin]
   | cons p P ih =>
     simp only [lin, List.map_cons, List.sum_cons] at ih ⊢
-    rw [ih, Finset.sum_add_distrib, ← Finset.mul_sum,
-      show m + 1 + p.2 = (m + p.2) + 1 by omega, Function.iterate_succ_apply']
+    rw [ih, sum_add_distrib, ← mul_sum,
+      show m + 1 + p.2 = (m + p.2) + 1 by omega, iterate_succ_apply']
     rfl
 
 include hD hcl hfd in
@@ -118,7 +122,7 @@ theorem rec_lift (w : ℕ → ℕ) (hw : w d = 0) (P Q : List (ℕ × ℕ)) (m0 
     unfold lin
     apply List.sum_eq_zero
     intro x hx
-    obtain ⟨q, _, rfl⟩ := List.mem_map.mp hx
+    obtain ⟨q, _, rfl⟩ := List.mem_map.1 hx
     dsimp only
     rw [iter_dead f N d hfd w hw, mul_zero]
   intro m hm
@@ -132,9 +136,9 @@ theorem rec_lift (w : ℕ → ℕ) (hw : w d = 0) (P Q : List (ℕ × ℕ)) (m0 
     change W f N (lin (fun j => (W f N)^[j] w) P m) p.1 = W f N (lin (fun j => (W f N)^[j] w) Q m) p.1
     rw [e1, e2]
     congr 1
-    apply List.map_congr_left
+    apply map_congr_left
     intro t ht
-    obtain ⟨q, hq, rfl⟩ := List.mem_map.mp (hcl p hp t ht)
+    obtain ⟨q, hq, rfl⟩ := List.mem_map.1 (hcl p hp t ht)
     exact ih q hq
 end
 
@@ -145,7 +149,7 @@ theorem lin_sum (V : ℕ → ℕ → ℕ) (ι : ℕ → ℕ) (N : ℕ) (P : List
   | nil => simp [lin]
   | cons p P ih =>
     simp only [lin, List.map_cons, List.sum_cons] at ih ⊢
-    rw [ih, Finset.sum_add_distrib, Finset.mul_sum]
+    rw [ih, sum_add_distrib, mul_sum]
 
 end TMEngine2
 
@@ -198,17 +202,18 @@ def enc : St → ℕ
   | some (some (u0, u2), c) => encC c + 64 * (1 + u0.val + 4 * u2.val)
 
 def decC (k : ℕ) : Col :=
-  (⟨k % 4, Nat.mod_lt _ (by norm_num)⟩, ⟨k / 4 % 4, Nat.mod_lt _ (by norm_num)⟩,
-    ⟨k / 16 % 4, Nat.mod_lt _ (by norm_num)⟩)
+  (⟨k % 4, mod_lt _ (by norm_num)⟩, ⟨k / 4 % 4, mod_lt _ (by norm_num)⟩,
+    ⟨k / 16 % 4, mod_lt _ (by norm_num)⟩)
 
 def dec (s : ℕ) : St :=
   if s < 64 then some (none, decC s)
   else if s < 1088 then
-    some (some (⟨(s / 64 - 1) % 4, Nat.mod_lt _ (by norm_num)⟩, ⟨(s / 64 - 1) / 4 % 4, Nat.mod_lt _ (by norm_num)⟩),
+    some (some (⟨(s / 64 - 1) % 4, mod_lt _ (by norm_num)⟩, ⟨(s / 64 - 1) / 4 % 4, mod_lt _ (by norm_num)⟩),
       decC s)
   else none
 
 set_option maxRecDepth 100000 in
+section
 theorem dec_enc : ∀ t : St, dec (enc t) = t := by decide
 
 def vec (c : Col) : Fin 3 → Fin 4 := ![c.1, c.2.1, c.2.2]
@@ -304,12 +309,12 @@ theorem semS_succ {n : ℕ} (x : Fin (n + 2) → Fin 3 → Fin 4) :
       by_cases hx : Good x
       · rw [if_pos hx, if_pos]
         · rfl
-        · have := (Good_snoc x).mp hx
+        · have := (Good_snoc x).1 hx
           exact ⟨this.2.1, this.2.2.1⟩
       · rw [if_neg hx, if_neg]
         intro h
-        exact hx ((Good_snoc x).mpr ⟨hy, h.1, h.2, hT⟩)
-    · rw [if_neg hy, if_neg (fun h => hy ((Good_snoc x).mp h).1)]
+        exact hx ((Good_snoc x).2 ⟨hy, h.1, h.2, hT⟩)
+    · rw [if_neg hy, if_neg (fun h => hy ((Good_snoc x).1 h).1)]
   | succ m =>
     have hT : (∀ i j : Fin (m + 3), j.val = i.val + 1 → j.val = m + 1 → TriOK (x i) (x j) (x (Fin.last _))) ↔
         TriOK (x ⟨m, by omega⟩) (x ⟨m + 1, by omega⟩) (x (Fin.last _)) := by
@@ -331,15 +336,15 @@ theorem semS_succ {n : ℕ} (x : Fin (n + 2) → Fin 3 → Fin 4) :
       by_cases hx : Good x
       · rw [if_pos hx, if_pos]
         · rfl
-        · have := (Good_snoc x).mp hx
+        · have := (Good_snoc x).1 hx
           refine ⟨this.2.1, this.2.2.1, ?_⟩
           rw [htv]
-          exact hT.mp this.2.2.2
+          exact hT.1 this.2.2.2
       · rw [if_neg hx, if_neg]
         intro h
-        refine hx ((Good_snoc x).mpr ⟨hy, h.1, h.2.1, hT.mpr ?_⟩)
-        exact (htv.mp h.2.2)
-    · rw [if_neg hy, if_neg (fun h => hy ((Good_snoc x).mp h).1)]
+        refine hx ((Good_snoc x).2 ⟨hy, h.1, h.2.1, hT.2 ?_⟩)
+        exact (htv.1 h.2.2)
+    · rw [if_neg hy, if_neg (fun h => hy ((Good_snoc x).1 h).1)]
 
 theorem sem_succ (n : ℕ) (x : Fin (n + 2) → Fin 3 → Fin 4) :
     sem (n + 1) x = f (sem n (Fin.init x)) (e (x (Fin.last _))) := by
@@ -362,8 +367,8 @@ theorem sem_zero (x : Fin 1 → Fin 3 → Fin 4) : sem 0 x = ι (e (x 0)) := by
       · have := i.isLt; have := j.isLt; omega
       · have := i.isLt; have := j.isLt; omega
   by_cases h : LOK (x 0 0, x 0 1, x 0 2)
-  · rw [if_pos (hg.mpr h), if_pos h]
-  · rw [if_neg (fun h' => h (hg.mp h')), if_neg h]
+  · rw [if_pos (hg.2 h), if_pos h]
+  · rw [if_neg (fun h' => h (hg.1 h')), if_neg h]
 
 theorem acc_sem (n : ℕ) (x : Fin (n + 1) → Fin 3 → Fin 4) :
     acc (sem n x) = @ite _ (Good x) (Classical.propDecidable _) 1 0 := by
@@ -383,9 +388,9 @@ theorem acc_sem (n : ℕ) (x : Fin (n + 1) → Fin 3 → Fin 4) :
 theorem a_succ (n : ℕ) : a (n + 1) = ∑ k ∈ range 64, (W f 64)^[n] acc (ι k) := by
   classical
   unfold a
-  rw [Nat.card_eq_fintype_card, Fintype.card_subtype, Finset.card_filter,
+  rw [Nat.card_eq_fintype_card, Fintype.card_subtype, card_filter,
     ← sum_sem e sem f ι sem_zero sem_succ n acc]
-  refine Finset.sum_congr rfl fun x _ => ?_
+  refine sum_congr rfl fun x _ => ?_
   rw [acc_sem]
   try congr 1
 
@@ -403,27 +408,20 @@ def T : ℕ → ℕ → ℕ
 def I0 : List ℕ := [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63]
 
 
-set_option maxRecDepth 100000 in
 theorem hD : ∀ p ∈ D, ((List.range 64).map (f p.1)).filter (fun t => t != 1088) = p.2 := by decide +kernel
 
-set_option maxRecDepth 100000 in
 theorem hcl : ∀ p ∈ D, ∀ t ∈ p.2, t ∈ D.map Prod.fst := by decide +kernel
 
-set_option maxRecDepth 100000 in
 theorem hfd : ∀ k < 64, f 1088 k = 1088 := by decide +kernel
 
-set_option maxRecDepth 100000 in
 theorem hI : ((List.range 64).map ι).filter (fun t => t != 1088) = I0 := by decide +kernel
 
-set_option maxRecDepth 100000 in
 theorem hIcl : ∀ t ∈ I0, t ∈ D.map Prod.fst := by decide +kernel
 
 theorem hacc : acc 1088 = 0 := by decide
 
-set_option maxRecDepth 100000 in
 theorem hT0 : ∀ p ∈ D, acc p.1 = T 0 p.1 := by decide +kernel
 
-set_option maxRecDepth 100000 in
 theorem hT : ∀ j < 13, ∀ p ∈ D, (p.2.map (T j)).sum = T (j + 1) p.1 := by decide +kernel
 
 theorem V_eq : ∀ j ≤ 13, ∀ p ∈ D, (W f 64)^[j] acc p.1 = T j p.1 :=
@@ -436,68 +434,68 @@ theorem sum_I0 (g : ℕ → ℕ) (hg : g 1088 = 0) : ∑ k ∈ range 64, g (ι k
 theorem a_list (m : ℕ) : a (m + 1) = (I0.map ((W f 64)^[m] acc)).sum := by
   rw [a_succ, sum_I0 _ (iter_dead f 64 1088 hfd acc hacc m)]
 
-theorem a_val (m : ℕ) (hm : m ≤ 13) : a (m + 1) = (I0.map (T m)).sum := by
+theorem a_val (m : ℕ) (hm : m ≤ 13 := by norm_num) : a (m + 1) = (I0.map (T m)).sum := by
   rw [a_list]
   congr 1
-  apply List.map_congr_left
+  apply map_congr_left
   intro t ht
-  obtain ⟨q, hq, rfl⟩ := List.mem_map.mp (hIcl t ht)
+  obtain ⟨q, hq, rfl⟩ := List.mem_map.1 (hIcl t ht)
   exact V_eq m hm q hq
 
 theorem hv1 : a 1 = 64 := by
-  rw [a_val 0 (by norm_num)]
+  rw [a_val 0]
   decide +kernel
 
 theorem hv2 : a 2 = 707 := by
-  rw [a_val 1 (by norm_num)]
+  rw [a_val 1]
   decide +kernel
 
 theorem hv3 : a 3 = 3471 := by
-  rw [a_val 2 (by norm_num)]
+  rw [a_val 2]
   decide +kernel
 
 theorem hv4 : a 4 = 12311 := by
-  rw [a_val 3 (by norm_num)]
+  rw [a_val 3]
   decide +kernel
 
 theorem hv5 : a 5 = 36028 := by
-  rw [a_val 4 (by norm_num)]
+  rw [a_val 4]
   decide +kernel
 
 theorem hv6 : a 6 = 92734 := by
-  rw [a_val 5 (by norm_num)]
+  rw [a_val 5]
   decide +kernel
 
 theorem hv7 : a 7 = 217144 := by
-  rw [a_val 6 (by norm_num)]
+  rw [a_val 6]
   decide +kernel
 
 theorem hv8 : a 8 = 471994 := by
-  rw [a_val 7 (by norm_num)]
+  rw [a_val 7]
   decide +kernel
 
 theorem hv9 : a 9 = 965172 := by
-  rw [a_val 8 (by norm_num)]
+  rw [a_val 8]
   decide +kernel
 
 theorem hv10 : a 10 = 1874532 := by
-  rw [a_val 9 (by norm_num)]
+  rw [a_val 9]
   decide +kernel
 
 theorem hv11 : a 11 = 3482781 := by
-  rw [a_val 10 (by norm_num)]
+  rw [a_val 10]
   decide +kernel
 
 theorem hv12 : a 12 = 6225291 := by
-  rw [a_val 11 (by norm_num)]
+  rw [a_val 11]
   decide +kernel
 
 theorem hv13 : a 13 = 10754192 := by
-  rw [a_val 12 (by norm_num)]
+  rw [a_val 12]
   decide +kernel
 
 theorem hv14 : a 14 = 18022648 := by
-  rw [a_val 13 (by norm_num)]
+  rw [a_val 13]
   decide +kernel
 
 def P : List (ℕ × ℕ) := [(1, 10), (45, 8), (210, 6), (210, 4), (45, 2), (1, 0)]
@@ -507,23 +505,23 @@ theorem lin_T (L : List (ℕ × ℕ)) (hL : ∀ q ∈ L, 3 + q.2 ≤ 13) (p : �
     lin (fun j => (W f 64)^[j] acc) L 3 p.1 = (L.map fun q => q.1 * T (3 + q.2) p.1).sum := by
   unfold lin
   congr 1
-  apply List.map_congr_left
+  apply map_congr_left
   intro q hq
   dsimp only
   rw [V_eq _ (hL q hq) p hp]
 
-set_option maxRecDepth 100000 in
 theorem base : ∀ p ∈ D, lin (fun j => (W f 64)^[j] acc) P 3 p.1 = lin (fun j => (W f 64)^[j] acc) Q 3 p.1 := by
   intro p hp
   rw [lin_T P (by decide) p hp, lin_T Q (by decide) p hp]
   revert p
   decide +kernel
+end
 
 theorem lin_dead (L : List (ℕ × ℕ)) (m : ℕ) : lin (fun j => (W f 64)^[j] acc) L m 1088 = 0 := by
   unfold lin
   apply List.sum_eq_zero
   intro x hx
-  obtain ⟨q, _, rfl⟩ := List.mem_map.mp hx
+  obtain ⟨q, _, rfl⟩ := List.mem_map.1 hx
   dsimp only
   rw [iter_dead f 64 1088 hfd acc hacc, mul_zero]
 
@@ -533,26 +531,16 @@ theorem urec (m : ℕ) (hm : 3 ≤ m) :
   rw [TMEngine2.lin_sum (fun j => (W f 64)^[j] acc) ι 64 P m, TMEngine2.lin_sum (fun j => (W f 64)^[j] acc) ι 64 Q m,
     sum_I0 _ (lin_dead P m), sum_I0 _ (lin_dead Q m)]
   congr 1
-  apply List.map_congr_left
+  apply map_congr_left
   intro t ht
-  obtain ⟨q, hq, rfl⟩ := List.mem_map.mp (hIcl t ht)
+  obtain ⟨q, hq, rfl⟩ := List.mem_map.1 (hIcl t ht)
   exact rec_lift f 64 1088 D hD hcl hfd acc hacc P Q 3 base m hm q hq
 
-theorem closed (n : ℕ) (hn : 3 ≤ n) : (a n : ℚ) = (1 / 8640) * ((n : ℕ) : ℚ) ^ 9 + (1 / 320) * ((n : ℕ) : ℚ) ^ 8 + (503 / 10080) * ((n : ℕ) : ℚ) ^ 7 + (659 / 1440) * ((n : ℕ) : ℚ) ^ 6 + (3013 / 960) * ((n : ℕ) : ℚ) ^ 5 + (37141 / 2880) * ((n : ℕ) : ℚ) ^ 4 + (106019 / 2160) * ((n : ℕ) : ℚ) ^ 3 - (18977 / 720) * ((n : ℕ) : ℚ) ^ 2 + (2711 / 70) * ((n : ℕ) : ℚ) - 6 := by
+theorem closed (n : ℕ) (hn : 3 ≤ n := by omega) : (a n : ℚ) = (1 / 8640) * ((n : ℕ) : ℚ) ^ 9 + (1 / 320) * ((n : ℕ) : ℚ) ^ 8 + (503 / 10080) * ((n : ℕ) : ℚ) ^ 7 + (659 / 1440) * ((n : ℕ) : ℚ) ^ 6 + (3013 / 960) * ((n : ℕ) : ℚ) ^ 5 + (37141 / 2880) * ((n : ℕ) : ℚ) ^ 4 + (106019 / 2160) * ((n : ℕ) : ℚ) ^ 3 - (18977 / 720) * ((n : ℕ) : ℚ) ^ 2 + (2711 / 70) * ((n : ℕ) : ℚ) - 6 := by
   induction n using Nat.strong_induction_on with
   | _ n ih =>
     rcases (show n = 3 ∨ n = 4 ∨ n = 5 ∨ n = 6 ∨ n = 7 ∨ n = 8 ∨ n = 9 ∨ n = 10 ∨ n = 11 ∨ n = 12 ∨ n = 13 ∨ 14 ≤ n by omega) with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | hbig
-    · rw [hv3]; norm_num
-    · rw [hv4]; norm_num
-    · rw [hv5]; norm_num
-    · rw [hv6]; norm_num
-    · rw [hv7]; norm_num
-    · rw [hv8]; norm_num
-    · rw [hv9]; norm_num
-    · rw [hv10]; norm_num
-    · rw [hv11]; norm_num
-    · rw [hv12]; norm_num
-    · rw [hv13]; norm_num
+    iterate 11 norm_num [hv3, hv4, hv5, hv6, hv7, hv8, hv9, hv10, hv11, hv12, hv13]
     · obtain ⟨m, rfl⟩ : ∃ m, n = m + 11 := ⟨n - 11, by omega⟩
       have hr := urec m (by omega)
       simp only [P, Q, List.map_cons, List.map_nil, List.sum_cons, List.sum_nil, add_assoc, Nat.reduceAdd] at hr
@@ -568,11 +556,11 @@ end A223963P
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a223963.main := by
   open A223963P OMA.S_oeis_a223963 PowerSeries in
-  refine ⟨fun n hn => ?_, ?_, fun n hn => closed n (by omega)⟩
+  refine ⟨fun n hn => ?_, ?_, fun n hn => closed n⟩
   · obtain ⟨m, rfl⟩ : ∃ m, n = m + 13 := ⟨n - 13, by omega⟩
     rw [show m + 13 - 1 = m + 12 by omega, show m + 13 - 2 = m + 11 by omega, show m + 13 - 3 = m + 10 by omega, show m + 13 - 4 = m + 9 by omega, show m + 13 - 5 = m + 8 by omega, show m + 13 - 6 = m + 7 by omega, show m + 13 - 7 = m + 6 by omega, show m + 13 - 8 = m + 5 by omega, show m + 13 - 9 = m + 4 by omega, show m + 13 - 10 = m + 3 by omega]
     have key : (a (m + 13) : ℚ) = 10 * (a (m + 12) : ℚ) - 45 * (a (m + 11) : ℚ) + 120 * (a (m + 10) : ℚ) - 210 * (a (m + 9) : ℚ) + 252 * (a (m + 8) : ℚ) - 210 * (a (m + 7) : ℚ) + 120 * (a (m + 6) : ℚ) - 45 * (a (m + 5) : ℚ) + 10 * (a (m + 4) : ℚ) - (a (m + 3) : ℚ) := by
-      rw [closed (m + 13) (by omega), closed (m + 12) (by omega), closed (m + 11) (by omega), closed (m + 10) (by omega), closed (m + 9) (by omega), closed (m + 8) (by omega), closed (m + 7) (by omega), closed (m + 6) (by omega), closed (m + 5) (by omega), closed (m + 4) (by omega), closed (m + 3) (by omega)]
+      rw [closed (m + 13), closed (m + 12), closed (m + 11), closed (m + 10), closed (m + 9), closed (m + 8), closed (m + 7), closed (m + 6), closed (m + 5), closed (m + 4), closed (m + 3)]
       push_cast
       ring
     exact_mod_cast key
@@ -586,21 +574,9 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a223963.main := by
     simp only [map_add, map_sub, coeff_C_mul, coeff_X_pow]
     simp only [coeff_mul_X_pow', hFs, coeff_mk]
     rcases (show n = 0 ∨ n = 1 ∨ n = 2 ∨ n = 3 ∨ n = 4 ∨ n = 5 ∨ n = 6 ∨ n = 7 ∨ n = 8 ∨ n = 9 ∨ n = 10 ∨ n = 11 ∨ n = 12 ∨ 13 ≤ n by omega) with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | hbig
-    · norm_num [hv1, hv2, hv3, hv4, hv5, hv6, hv7, hv8, hv9, hv10, hv11, hv12, hv13, hv14]
-    · norm_num [hv1, hv2, hv3, hv4, hv5, hv6, hv7, hv8, hv9, hv10, hv11, hv12, hv13, hv14]
-    · norm_num [hv1, hv2, hv3, hv4, hv5, hv6, hv7, hv8, hv9, hv10, hv11, hv12, hv13, hv14]
-    · norm_num [hv1, hv2, hv3, hv4, hv5, hv6, hv7, hv8, hv9, hv10, hv11, hv12, hv13, hv14]
-    · norm_num [hv1, hv2, hv3, hv4, hv5, hv6, hv7, hv8, hv9, hv10, hv11, hv12, hv13, hv14]
-    · norm_num [hv1, hv2, hv3, hv4, hv5, hv6, hv7, hv8, hv9, hv10, hv11, hv12, hv13, hv14]
-    · norm_num [hv1, hv2, hv3, hv4, hv5, hv6, hv7, hv8, hv9, hv10, hv11, hv12, hv13, hv14]
-    · norm_num [hv1, hv2, hv3, hv4, hv5, hv6, hv7, hv8, hv9, hv10, hv11, hv12, hv13, hv14]
-    · norm_num [hv1, hv2, hv3, hv4, hv5, hv6, hv7, hv8, hv9, hv10, hv11, hv12, hv13, hv14]
-    · norm_num [hv1, hv2, hv3, hv4, hv5, hv6, hv7, hv8, hv9, hv10, hv11, hv12, hv13, hv14]
-    · norm_num [hv1, hv2, hv3, hv4, hv5, hv6, hv7, hv8, hv9, hv10, hv11, hv12, hv13, hv14]
-    · norm_num [hv1, hv2, hv3, hv4, hv5, hv6, hv7, hv8, hv9, hv10, hv11, hv12, hv13, hv14]
-    · norm_num [hv1, hv2, hv3, hv4, hv5, hv6, hv7, hv8, hv9, hv10, hv11, hv12, hv13, hv14]
+    iterate 13 norm_num [hv1, hv2, hv3, hv4, hv5, hv6, hv7, hv8, hv9, hv10, hv11, hv12, hv13, hv14]
     · obtain ⟨m, rfl⟩ : ∃ m, n = m + 13 := ⟨n - 13, by omega⟩
       simp only [show m + 13 ≠ 0 by omega, show 1 ≤ m + 13 by omega, show m + 13 - 1 = m + 12 by omega, show m + 12 ≠ 0 by omega, show 2 ≤ m + 13 by omega, show m + 13 - 2 = m + 11 by omega, show m + 11 ≠ 0 by omega, show 3 ≤ m + 13 by omega, show m + 13 - 3 = m + 10 by omega, show m + 10 ≠ 0 by omega, show 4 ≤ m + 13 by omega, show m + 13 - 4 = m + 9 by omega, show m + 9 ≠ 0 by omega, show 5 ≤ m + 13 by omega, show m + 13 - 5 = m + 8 by omega, show m + 8 ≠ 0 by omega, show 6 ≤ m + 13 by omega, show m + 13 - 6 = m + 7 by omega, show m + 7 ≠ 0 by omega, show 7 ≤ m + 13 by omega, show m + 13 - 7 = m + 6 by omega, show m + 6 ≠ 0 by omega, show 8 ≤ m + 13 by omega, show m + 13 - 8 = m + 5 by omega, show m + 5 ≠ 0 by omega, show 9 ≤ m + 13 by omega, show m + 13 - 9 = m + 4 by omega, show m + 4 ≠ 0 by omega, show 10 ≤ m + 13 by omega, show m + 13 - 10 = m + 3 by omega, show m + 3 ≠ 0 by omega, show m + 13 ≠ 1 by omega, show m + 13 ≠ 2 by omega, show m + 13 ≠ 3 by omega, show m + 13 ≠ 4 by omega, show m + 13 ≠ 5 by omega, show m + 13 ≠ 6 by omega, show m + 13 ≠ 7 by omega, show m + 13 ≠ 8 by omega, show m + 13 ≠ 9 by omega, show m + 13 ≠ 10 by omega, show m + 13 ≠ 11 by omega, show m + 13 ≠ 12 by omega, if_true, if_false]
-      rw [closed (m + 13) (by omega), closed (m + 12) (by omega), closed (m + 11) (by omega), closed (m + 10) (by omega), closed (m + 9) (by omega), closed (m + 8) (by omega), closed (m + 7) (by omega), closed (m + 6) (by omega), closed (m + 5) (by omega), closed (m + 4) (by omega), closed (m + 3) (by omega)]
+      rw [closed (m + 13), closed (m + 12), closed (m + 11), closed (m + 10), closed (m + 9), closed (m + 8), closed (m + 7), closed (m + 6), closed (m + 5), closed (m + 4), closed (m + 3)]
       push_cast
       ring
