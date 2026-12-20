@@ -1,5 +1,11 @@
 import OMAReductions.R_Erdos114_erdos_114_R1_H2_R1_H4_R2_H4_R1_H4_R1
 import Mathlib
+open Function (comp_apply iterate_one)
+open Fin (sum_univ_two)
+open Multiset (map_coe prod_coe sum_coe)
+open List (map_ofFn mem_ofFn prod_ofFn sum_ofFn)
+open Nat (cast_nonneg cast_one cast_sub cast_zero choose_pos fast_choose sub_le)
+open MvPolynomial (psum)
 
 /-!
 Proof of `OMA.R_Erdos114_erdos_114_R1_H2_R1_H4_R2_H4_R1_H4_R1.H4`:
@@ -73,7 +79,7 @@ def samplingUpper (n k : ℕ) : ℚ :=
 def descentEntry (bounds : Array ℕ) (j : ℕ) : ℚ := (bounds[j]?.getD 0:ℚ)/100000000000000
 
 def descentChooseRatio (n m j : ℕ) : ℚ :=
-  (Nat.fast_choose n j:ℚ)/(Nat.fast_choose m j:ℚ)
+  (fast_choose n j:ℚ)/(fast_choose m j:ℚ)
 
 def descentPowerBound (m h : ℕ) : ℚ :=
   if h=1 then 0 else 1+(1000/433-1)*((1000/433+1)/((m:ℚ)-1))^(h-1)
@@ -109,7 +115,7 @@ def valid (s : DerivativeDescentStep) (n : ℕ) (old : Array ℕ) (line : ℚ :=
   2 ≤ s.k ∧ s.k+5 ≤ n ∧ 0 < s.radius ∧ 0 ≤ s.sample ∧
   0 < samplingSinLower s.k ∧ 0 ≤ samplingCosLower s.k ∧ samplingUpper n s.k ≤ s.sample ∧
   ((1 ≤ s.unit 0 ∧ (∀ i : Fin (m-1), let j := (i:ℕ)+2
-    min ((Nat.fast_choose m j:ℚ)*((1000/433)/(m:ℚ))^j)
+    min ((fast_choose m j:ℚ)*((1000/433)/(m:ℚ))^j)
       ((∑ l∈range j, s.unit l*descentPowerBound m (j-l))/(j:ℚ)) ≤ s.unit j)) ∨
     (2 ≤ m ∧ m ≤ 17 ∧ s.unitCoefficients=PeeledRoots.peeledRow m)) ∧
   (line+s.sample*s.radius ≤ (913/500:ℚ)*s.radius ∨
@@ -249,7 +255,9 @@ def step16_2 : DerivativeDescentStep :=
 def steps16 : List DerivativeDescentStep := [step16_8, step16_7, step16_6, step16_5, step16_4, step16_3, step16_2]
 
 set_option maxRecDepth 50000 in
+section
 set_option maxHeartbeats 6000000 in
+section
 theorem checked16 : row16.valid 16 ∧ descentCoversAt (21/25) row16 16 #[] steps16 := by
   decide +kernel
 
@@ -298,8 +306,6 @@ def step17_2 : DerivativeDescentStep :=
 
 def steps17 : List DerivativeDescentStep := [step17_8, step17_7, step17_6, step17_5, step17_4, step17_3, step17_2]
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 6000000 in
 theorem checked17 : row17.valid 17 ∧ descentCoversAt (49/60) row17 17 #[] steps17 := by
   decide +kernel
 
@@ -348,8 +354,6 @@ def step18_2 : DerivativeDescentStep :=
 
 def steps18 : List DerivativeDescentStep := [step18_8, step18_7, step18_6, step18_5, step18_4, step18_3, step18_2]
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 6000000 in
 theorem checked18 : row18.valid 18 ∧ descentCoversAt (49/60) row18 18 #[] steps18 := by
   decide +kernel
 
@@ -398,8 +402,6 @@ def step19_2 : DerivativeDescentStep :=
 
 def steps19 : List DerivativeDescentStep := [step19_8, step19_7, step19_6, step19_5, step19_4, step19_3, step19_2]
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 6000000 in
 theorem checked19 : row19.valid 19 ∧ descentCoversAt (49/60) row19 19 #[] steps19 := by
   decide +kernel
 
@@ -448,8 +450,6 @@ def step20_2 : DerivativeDescentStep :=
 
 def steps20 : List DerivativeDescentStep := [step20_8, step20_7, step20_6, step20_5, step20_4, step20_3, step20_2]
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 6000000 in
 theorem checked20 : row20.valid 20 ∧ descentCovers row20 20 #[] steps20 := by
   decide +kernel
 
@@ -498,8 +498,6 @@ def step21_2 : DerivativeDescentStep :=
 
 def steps21 : List DerivativeDescentStep := [step21_8, step21_7, step21_6, step21_5, step21_4, step21_3, step21_2]
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 6000000 in
 theorem checked21 : row21.valid 21 ∧ descentCovers row21 21 #[] steps21 := by
   decide +kernel
 
@@ -548,8 +546,6 @@ def step22_2 : DerivativeDescentStep :=
 
 def steps22 : List DerivativeDescentStep := [step22_8, step22_7, step22_6, step22_5, step22_4, step22_3, step22_2]
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 6000000 in
 theorem checked22 : row22.valid 22 ∧ descentCovers row22 22 #[] steps22 := by
   decide +kernel
 
@@ -598,8 +594,6 @@ def step23_2 : DerivativeDescentStep :=
 
 def steps23 : List DerivativeDescentStep := [step23_8, step23_7, step23_6, step23_5, step23_4, step23_3, step23_2]
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 6000000 in
 theorem checked23 : row23.valid 23 ∧ descentCovers row23 23 #[] steps23 := by
   decide +kernel
 
@@ -648,8 +642,6 @@ def step24_2 : DerivativeDescentStep :=
 
 def steps24 : List DerivativeDescentStep := [step24_8, step24_7, step24_6, step24_5, step24_4, step24_3, step24_2]
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 6000000 in
 theorem checked24 : row24.valid 24 ∧ descentCovers row24 24 #[] steps24 := by
   decide +kernel
 
@@ -698,8 +690,6 @@ def step25_2 : DerivativeDescentStep :=
 
 def steps25 : List DerivativeDescentStep := [step25_8, step25_7, step25_6, step25_5, step25_4, step25_3, step25_2]
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 6000000 in
 theorem checked25 : row25.valid 25 ∧ descentCovers row25 25 #[] steps25 := by
   decide +kernel
 
@@ -748,8 +738,6 @@ def step26_2 : DerivativeDescentStep :=
 
 def steps26 : List DerivativeDescentStep := [step26_8, step26_7, step26_6, step26_5, step26_4, step26_3, step26_2]
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 6000000 in
 theorem checked26 : row26.valid 26 ∧ descentCovers row26 26 #[] steps26 := by
   decide +kernel
 
@@ -798,44 +786,31 @@ def step27_2 : DerivativeDescentStep :=
 
 def steps27 : List DerivativeDescentStep := [step27_8, step27_7, step27_6, step27_5, step27_4, step27_3, step27_2]
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 6000000 in
 theorem checked27 : row27.valid 27 ∧ descentCovers row27 27 #[] steps27 := by
   decide +kernel
 
 
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 6000000 in
 theorem checkedRows (n : ℕ) (hl : 16 ≤ n) (hh : n ≤ 27) :
     ∃ w : CollinearMomentRow, ∃ steps : List DerivativeDescentStep,
       w.valid n ∧ descentCoversAt (lineConstant n) w n #[] steps = true := by
   interval_cases n
-  · exact ⟨row16, steps16, checked16.1, checked16.2⟩
-  · exact ⟨row17, steps17, checked17.1, checked17.2⟩
-  · exact ⟨row18, steps18, checked18.1, checked18.2⟩
-  · exact ⟨row19, steps19, checked19.1, checked19.2⟩
-  · exact ⟨row20, steps20, checked20.1, checked20.2⟩
-  · exact ⟨row21, steps21, checked21.1, checked21.2⟩
-  · exact ⟨row22, steps22, checked22.1, checked22.2⟩
-  · exact ⟨row23, steps23, checked23.1, checked23.2⟩
-  · exact ⟨row24, steps24, checked24.1, checked24.2⟩
-  · exact ⟨row25, steps25, checked25.1, checked25.2⟩
-  · exact ⟨row26, steps26, checked26.1, checked26.2⟩
-  · exact ⟨row27, steps27, checked27.1, checked27.2⟩
+  exacts [⟨row16, steps16, checked16.1, checked16.2⟩, ⟨row17, steps17, checked17.1, checked17.2⟩, ⟨row18, steps18, checked18.1, checked18.2⟩, ⟨row19, steps19, checked19.1, checked19.2⟩, ⟨row20, steps20, checked20.1, checked20.2⟩, ⟨row21, steps21, checked21.1, checked21.2⟩, ⟨row22, steps22, checked22.1, checked22.2⟩, ⟨row23, steps23, checked23.1, checked23.2⟩, ⟨row24, steps24, checked24.1, checked24.2⟩, ⟨row25, steps25, checked25.1, checked25.2⟩, ⟨row26, steps26, checked26.1, checked26.2⟩, ⟨row27, steps27, checked27.1, checked27.2⟩]
+end
+end
 
 
 /-! ### Peeled coefficient certificate data and covers -/
 
 def peelCap (g : Array ℕ) (j : ℕ) : ℚ := (g[j]?.getD 0 : ℚ) / 10 ^ 50
 
-def peelMean (n j : ℕ) : ℚ := (Nat.fast_choose n j : ℚ) * ((1000 / 433) / (n : ℚ)) ^ j
+def peelMean (n j : ℕ) : ℚ := (fast_choose n j : ℚ) * ((1000 / 433) / (n : ℚ)) ^ j
 
 def peelNewton (g : Array ℕ) (j : ℕ) (h : ℚ) : ℚ :=
   (∑ i ∈ range j, if j - i = 1 then 0 else peelCap g i * (1000 / 433) * h ^ (j - i - 1)) / (j : ℚ)
 
 def peelWeight (m k d : ℕ) : ℚ :=
-  |(if d = 0 then 0 else (Nat.fast_choose k (d - 1) : ℚ)) - (m : ℚ) * Nat.fast_choose k d|
+  |(if d = 0 then 0 else (fast_choose k (d - 1) : ℚ)) - (m : ℚ) * fast_choose k d|
 
 def peelTranslated (m j : ℕ) (prev : Array ℕ) (h s : ℚ) : ℚ :=
   ∑ q ∈ range (m + 1), peelCap prev q * s ^ q * (h / (m : ℚ)) ^ (j - q) * peelWeight m (m - q) (m + 1 - j)
@@ -881,12 +856,12 @@ def cover3 : ℕ → PeelCoefficientProof
   | _ => .mean
 
 set_option maxRecDepth 50000 in
+section
 set_option maxHeartbeats 18000000 in
+section
 private theorem cert3_2 : (cover3 2).valid 2 2 caps2 caps3 := by
   decide +kernel
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 18000000 in
 private theorem cert3_3 : (cover3 3).valid 2 3 caps2 caps3 := by
   decide +kernel
 
@@ -902,27 +877,20 @@ def cover4 : ℕ → PeelCoefficientProof
   | 4 => .mean
   | _ => .mean
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 18000000 in
-private theorem cert4_2 : (cover4 2).valid 3 2 caps3 caps4 := by
-  decide +kernel
+theorem ckm1 (ν0 : _) (ν2 : _) (h : (cover4 ν0).valid 3 ν2 caps3 caps4 := by
+    decide +kernel) :
+    (cover4 ν0).valid 3 ν2 caps3 caps4 := h
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 18000000 in
-private theorem cert4_3 : (cover4 3).valid 3 3 caps3 caps4 := by
-  decide +kernel
+private def cert4_2 := ckm1 2 2
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 18000000 in
-private theorem cert4_4 : (cover4 4).valid 3 4 caps3 caps4 := by
-  decide +kernel
+private def cert4_3 := ckm1 3 3
+
+private def cert4_4 := ckm1 4 4
 
 theorem checked4 (j : ℕ) (hl : 2 ≤ j) (hh : j ≤ 4) :
     (cover4 j).valid 3 j caps3 caps4 := by
   interval_cases j
-  · exact cert4_2
-  · exact cert4_3
-  · exact cert4_4
+  exacts [cert4_2, cert4_3, cert4_4]
 
 def cover5 : ℕ → PeelCoefficientProof
   | 2 => .intervals [.newton (23/32), .translated (93/128) (1/4) (47/64), .translated (47/64) (1/4) (559/768), .translated (95/128) (1/4) (277/384), .translated (3/4) (1/4) (183/256), .translated (97/128) (1/4) (17/24), .translated (99/128) (1/4) (539/768), .translated (101/128) (1/4) (529/768), .translated (103/128) (1/4) (173/256), .translated (53/64) (1/2) (253/384), .translated (111/128) (1/2) (119/192), .translated (119/128) (1/2) (71/128), .translated (1) (1/2) (173/384)]
@@ -931,33 +899,22 @@ def cover5 : ℕ → PeelCoefficientProof
   | 5 => .mean
   | _ => .mean
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 18000000 in
-private theorem cert5_2 : (cover5 2).valid 4 2 caps4 caps5 := by
-  decide +kernel
+theorem ckm2 (ν0 : _) (ν2 : _) (h : (cover5 ν0).valid 4 ν2 caps4 caps5 := by
+    decide +kernel) :
+    (cover5 ν0).valid 4 ν2 caps4 caps5 := h
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 18000000 in
-private theorem cert5_3 : (cover5 3).valid 4 3 caps4 caps5 := by
-  decide +kernel
+private def cert5_2 := ckm2 2 2
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 18000000 in
-private theorem cert5_4 : (cover5 4).valid 4 4 caps4 caps5 := by
-  decide +kernel
+private def cert5_3 := ckm2 3 3
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 18000000 in
-private theorem cert5_5 : (cover5 5).valid 4 5 caps4 caps5 := by
-  decide +kernel
+private def cert5_4 := ckm2 4 4
+
+private def cert5_5 := ckm2 5 5
 
 theorem checked5 (j : ℕ) (hl : 2 ≤ j) (hh : j ≤ 5) :
     (cover5 j).valid 4 j caps4 caps5 := by
   interval_cases j
-  · exact cert5_2
-  · exact cert5_3
-  · exact cert5_4
-  · exact cert5_5
+  exacts [cert5_2, cert5_3, cert5_4, cert5_5]
 
 def cover6 : ℕ → PeelCoefficientProof
   | 2 => .intervals [.newton (41/64), .translated (83/128) (1/4) (55/72), .translated (21/32) (1/4) (109/144), .translated (85/128) (1/4) (3/4), .translated (87/128) (1/4) (107/144), .translated (89/128) (1/4) (35/48), .translated (23/32) (1/4) (103/144), .translated (95/128) (1/4) (25/36), .translated (99/128) (1/4) (97/144), .translated (13/16) (2/5) (61/96), .translated (111/128) (2/5) (7/12), .translated (119/128) (2/5) (49/96), .translated (1) (1/2) (13/32)]
@@ -967,39 +924,24 @@ def cover6 : ℕ → PeelCoefficientProof
   | 6 => .mean
   | _ => .mean
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 18000000 in
-private theorem cert6_2 : (cover6 2).valid 5 2 caps5 caps6 := by
-  decide +kernel
+theorem ckm3 (ν0 : _) (ν2 : _) (h : (cover6 ν0).valid 5 ν2 caps5 caps6 := by
+    decide +kernel) :
+    (cover6 ν0).valid 5 ν2 caps5 caps6 := h
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 18000000 in
-private theorem cert6_3 : (cover6 3).valid 5 3 caps5 caps6 := by
-  decide +kernel
+private def cert6_2 := ckm3 2 2
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 18000000 in
-private theorem cert6_4 : (cover6 4).valid 5 4 caps5 caps6 := by
-  decide +kernel
+private def cert6_3 := ckm3 3 3
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 18000000 in
-private theorem cert6_5 : (cover6 5).valid 5 5 caps5 caps6 := by
-  decide +kernel
+private def cert6_4 := ckm3 4 4
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 18000000 in
-private theorem cert6_6 : (cover6 6).valid 5 6 caps5 caps6 := by
-  decide +kernel
+private def cert6_5 := ckm3 5 5
+
+private def cert6_6 := ckm3 6 6
 
 theorem checked6 (j : ℕ) (hl : 2 ≤ j) (hh : j ≤ 6) :
     (cover6 j).valid 5 j caps5 caps6 := by
   interval_cases j
-  · exact cert6_2
-  · exact cert6_3
-  · exact cert6_4
-  · exact cert6_5
-  · exact cert6_6
+  exacts [cert6_2, cert6_3, cert6_4, cert6_5, cert6_6]
 
 def cover7 : ℕ → PeelCoefficientProof
   | 2 => .intervals [.newton (37/64), .translated (75/128) (1/4) (127/160), .translated (19/32) (1/4) (151/192), .translated (39/64) (1/4) (187/240), .translated (81/128) (1/4) (367/480), .translated (85/128) (1/4) (713/960), .translated (45/64) (1/4) (137/192), .translated (95/128) (1/4) (65/96), .translated (101/128) (1/3) (487/768), .translated (27/32) (1/3) (445/768), .translated (57/64) (1/3) (33/64), .translated (121/128) (1/2) (113/256), .translated (127/128) (1/2) (177/512), .translated (1) (3/4) (149/704)]
@@ -1010,45 +952,26 @@ def cover7 : ℕ → PeelCoefficientProof
   | 7 => .mean
   | _ => .mean
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 18000000 in
-private theorem cert7_2 : (cover7 2).valid 6 2 caps6 caps7 := by
-  decide +kernel
+theorem ckm4 (ν0 : _) (ν2 : _) (h : (cover7 ν0).valid 6 ν2 caps6 caps7 := by
+    decide +kernel) :
+    (cover7 ν0).valid 6 ν2 caps6 caps7 := h
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 18000000 in
-private theorem cert7_3 : (cover7 3).valid 6 3 caps6 caps7 := by
-  decide +kernel
+private def cert7_2 := ckm4 2 2
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 18000000 in
-private theorem cert7_4 : (cover7 4).valid 6 4 caps6 caps7 := by
-  decide +kernel
+private def cert7_3 := ckm4 3 3
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 18000000 in
-private theorem cert7_5 : (cover7 5).valid 6 5 caps6 caps7 := by
-  decide +kernel
+private def cert7_4 := ckm4 4 4
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 18000000 in
-private theorem cert7_6 : (cover7 6).valid 6 6 caps6 caps7 := by
-  decide +kernel
+private def cert7_5 := ckm4 5 5
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 18000000 in
-private theorem cert7_7 : (cover7 7).valid 6 7 caps6 caps7 := by
-  decide +kernel
+private def cert7_6 := ckm4 6 6
+
+private def cert7_7 := ckm4 7 7
 
 theorem checked7 (j : ℕ) (hl : 2 ≤ j) (hh : j ≤ 7) :
     (cover7 j).valid 6 j caps6 caps7 := by
   interval_cases j
-  · exact cert7_2
-  · exact cert7_3
-  · exact cert7_4
-  · exact cert7_5
-  · exact cert7_6
-  · exact cert7_7
+  exacts [cert7_2, cert7_3, cert7_4, cert7_5, cert7_6, cert7_7]
 
 def cover8 : ℕ → PeelCoefficientProof
   | 2 => .intervals [.newton (67/128), .translated (17/32) (1/7) (157/192), .translated (69/128) (1/7) (13/16), .translated (35/64) (1/7) (155/192), .translated (71/128) (1/7) (77/96), .translated (9/16) (1/4) (35/44), .translated (37/64) (1/4) (26/33), .translated (77/128) (1/4) (17/22), .translated (81/128) (1/4) (3/4), .translated (43/64) (1/4) (95/132), .translated (23/32) (1/4) (15/22), .translated (49/64) (2/7) (19/30), .translated (13/16) (2/7) (7/12), .translated (109/128) (3/7) (17/32), .translated (57/64) (3/7) (121/256), .translated (59/64) (3/7) (53/128), .translated (61/64) (1/2) (13/36), .translated (125/128) (4/7) (3/10), .translated (127/128) (5/7) (47/192), .translated (1) (3/4) (19/100)]
@@ -1060,51 +983,28 @@ def cover8 : ℕ → PeelCoefficientProof
   | 8 => .mean
   | _ => .mean
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 18000000 in
-private theorem cert8_2 : (cover8 2).valid 7 2 caps7 caps8 := by
-  decide +kernel
+theorem ckm5 (ν0 : _) (ν2 : _) (h : (cover8 ν0).valid 7 ν2 caps7 caps8 := by
+    decide +kernel) :
+    (cover8 ν0).valid 7 ν2 caps7 caps8 := h
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 18000000 in
-private theorem cert8_3 : (cover8 3).valid 7 3 caps7 caps8 := by
-  decide +kernel
+private def cert8_2 := ckm5 2 2
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 18000000 in
-private theorem cert8_4 : (cover8 4).valid 7 4 caps7 caps8 := by
-  decide +kernel
+private def cert8_3 := ckm5 3 3
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 18000000 in
-private theorem cert8_5 : (cover8 5).valid 7 5 caps7 caps8 := by
-  decide +kernel
+private def cert8_4 := ckm5 4 4
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 18000000 in
-private theorem cert8_6 : (cover8 6).valid 7 6 caps7 caps8 := by
-  decide +kernel
+private def cert8_5 := ckm5 5 5
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 18000000 in
-private theorem cert8_7 : (cover8 7).valid 7 7 caps7 caps8 := by
-  decide +kernel
+private def cert8_6 := ckm5 6 6
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 18000000 in
-private theorem cert8_8 : (cover8 8).valid 7 8 caps7 caps8 := by
-  decide +kernel
+private def cert8_7 := ckm5 7 7
+
+private def cert8_8 := ckm5 8 8
 
 theorem checked8 (j : ℕ) (hl : 2 ≤ j) (hh : j ≤ 8) :
     (cover8 j).valid 7 j caps7 caps8 := by
   interval_cases j
-  · exact cert8_2
-  · exact cert8_3
-  · exact cert8_4
-  · exact cert8_5
-  · exact cert8_6
-  · exact cert8_7
-  · exact cert8_8
+  exacts [cert8_2, cert8_3, cert8_4, cert8_5, cert8_6, cert8_7, cert8_8]
 
 def cover9 : ℕ → PeelCoefficientProof
   | 2 => .intervals [.newton (1/2), .translated (35/64) (1/8) (23/28), .translated (77/128) (1/4) (151/192), .translated (43/64) (1/4) (281/384), .translated (95/128) (1/4) (127/192), .translated (103/128) (1/4) (227/384), .translated (55/64) (3/8) (263/512), .translated (29/32) (3/8) (563/1280), .translated (15/16) (1/2) (59/160), .translated (123/128) (1/2) (5/16), .translated (125/128) (5/8) (203/768), .translated (63/64) (5/8) (173/768), .translated (127/128) (3/4) (13/64), .translated (1) (3/4) (155/896)]
@@ -1117,57 +1017,30 @@ def cover9 : ℕ → PeelCoefficientProof
   | 9 => .mean
   | _ => .mean
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 18000000 in
-private theorem cert9_2 : (cover9 2).valid 8 2 caps8 caps9 := by
-  decide +kernel
+theorem ckm6 (ν0 : _) (ν2 : _) (h : (cover9 ν0).valid 8 ν2 caps8 caps9 := by
+    decide +kernel) :
+    (cover9 ν0).valid 8 ν2 caps8 caps9 := h
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 18000000 in
-private theorem cert9_3 : (cover9 3).valid 8 3 caps8 caps9 := by
-  decide +kernel
+private def cert9_2 := ckm6 2 2
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 18000000 in
-private theorem cert9_4 : (cover9 4).valid 8 4 caps8 caps9 := by
-  decide +kernel
+private def cert9_3 := ckm6 3 3
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 18000000 in
-private theorem cert9_5 : (cover9 5).valid 8 5 caps8 caps9 := by
-  decide +kernel
+private def cert9_4 := ckm6 4 4
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 18000000 in
-private theorem cert9_6 : (cover9 6).valid 8 6 caps8 caps9 := by
-  decide +kernel
+private def cert9_5 := ckm6 5 5
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 18000000 in
-private theorem cert9_7 : (cover9 7).valid 8 7 caps8 caps9 := by
-  decide +kernel
+private def cert9_6 := ckm6 6 6
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 18000000 in
-private theorem cert9_8 : (cover9 8).valid 8 8 caps8 caps9 := by
-  decide +kernel
+private def cert9_7 := ckm6 7 7
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 18000000 in
-private theorem cert9_9 : (cover9 9).valid 8 9 caps8 caps9 := by
-  decide +kernel
+private def cert9_8 := ckm6 8 8
+
+private def cert9_9 := ckm6 9 9
 
 theorem checked9 (j : ℕ) (hl : 2 ≤ j) (hh : j ≤ 9) :
     (cover9 j).valid 8 j caps8 caps9 := by
   interval_cases j
-  · exact cert9_2
-  · exact cert9_3
-  · exact cert9_4
-  · exact cert9_5
-  · exact cert9_6
-  · exact cert9_7
-  · exact cert9_8
-  · exact cert9_9
+  exacts [cert9_2, cert9_3, cert9_4, cert9_5, cert9_6, cert9_7, cert9_8, cert9_9]
 
 def cover10 : ℕ → PeelCoefficientProof
   | 2 => .intervals [.newton (63/128), .translated (73/128) (2/9) (183/224), .translated (85/128) (2/9) (499/672), .translated (97/128) (1/4) (407/624), .translated (107/128) (1/3) (283/512), .translated (115/128) (1/3) (233/512), .translated (15/16) (4/9) (29/80), .translated (123/128) (1/2) (13/44), .translated (125/128) (5/9) (127/512), .translated (63/64) (5/9) (331/1536), .translated (127/128) (3/4) (47/248), .translated (1) (7/9) (163/1024)]
@@ -1181,63 +1054,32 @@ def cover10 : ℕ → PeelCoefficientProof
   | 10 => .mean
   | _ => .mean
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 18000000 in
-private theorem cert10_2 : (cover10 2).valid 9 2 caps9 caps10 := by
-  decide +kernel
+theorem ckm7 (ν0 : _) (ν2 : _) (h : (cover10 ν0).valid 9 ν2 caps9 caps10 := by
+    decide +kernel) :
+    (cover10 ν0).valid 9 ν2 caps9 caps10 := h
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 18000000 in
-private theorem cert10_3 : (cover10 3).valid 9 3 caps9 caps10 := by
-  decide +kernel
+private def cert10_2 := ckm7 2 2
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 18000000 in
-private theorem cert10_4 : (cover10 4).valid 9 4 caps9 caps10 := by
-  decide +kernel
+private def cert10_3 := ckm7 3 3
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 18000000 in
-private theorem cert10_5 : (cover10 5).valid 9 5 caps9 caps10 := by
-  decide +kernel
+private def cert10_4 := ckm7 4 4
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 18000000 in
-private theorem cert10_6 : (cover10 6).valid 9 6 caps9 caps10 := by
-  decide +kernel
+private def cert10_5 := ckm7 5 5
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 18000000 in
-private theorem cert10_7 : (cover10 7).valid 9 7 caps9 caps10 := by
-  decide +kernel
+private def cert10_6 := ckm7 6 6
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 18000000 in
-private theorem cert10_8 : (cover10 8).valid 9 8 caps9 caps10 := by
-  decide +kernel
+private def cert10_7 := ckm7 7 7
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 18000000 in
-private theorem cert10_9 : (cover10 9).valid 9 9 caps9 caps10 := by
-  decide +kernel
+private def cert10_8 := ckm7 8 8
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 18000000 in
-private theorem cert10_10 : (cover10 10).valid 9 10 caps9 caps10 := by
-  decide +kernel
+private def cert10_9 := ckm7 9 9
+
+private def cert10_10 := ckm7 10 10
 
 theorem checked10 (j : ℕ) (hl : 2 ≤ j) (hh : j ≤ 10) :
     (cover10 j).valid 9 j caps9 caps10 := by
   interval_cases j
-  · exact cert10_2
-  · exact cert10_3
-  · exact cert10_4
-  · exact cert10_5
-  · exact cert10_6
-  · exact cert10_7
-  · exact cert10_8
-  · exact cert10_9
-  · exact cert10_10
+  exacts [cert10_2, cert10_3, cert10_4, cert10_5, cert10_6, cert10_7, cert10_8, cert10_9, cert10_10]
 
 def cover11 : ℕ → PeelCoefficientProof
   | 2 => .intervals [.newton (31/64), .translated (75/128) (1/5) (619/768), .translated (45/64) (1/5) (365/512), .translated (103/128) (1/4) (401/672), .translated (113/128) (3/10) (1721/3584), .translated (15/16) (2/5) (119/320), .translated (31/32) (1/2) (9/32), .translated (63/64) (1/2) (43/192), .translated (127/128) (7/10) (269/1536), .translated (1) (3/4) (161/1088)]
@@ -1252,69 +1094,34 @@ def cover11 : ℕ → PeelCoefficientProof
   | 11 => .mean
   | _ => .mean
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 18000000 in
-private theorem cert11_2 : (cover11 2).valid 10 2 caps10 caps11 := by
-  decide +kernel
+theorem ckm8 (ν0 : _) (ν2 : _) (h : (cover11 ν0).valid 10 ν2 caps10 caps11 := by
+    decide +kernel) :
+    (cover11 ν0).valid 10 ν2 caps10 caps11 := h
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 18000000 in
-private theorem cert11_3 : (cover11 3).valid 10 3 caps10 caps11 := by
-  decide +kernel
+private def cert11_2 := ckm8 2 2
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 18000000 in
-private theorem cert11_4 : (cover11 4).valid 10 4 caps10 caps11 := by
-  decide +kernel
+private def cert11_3 := ckm8 3 3
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 18000000 in
-private theorem cert11_5 : (cover11 5).valid 10 5 caps10 caps11 := by
-  decide +kernel
+private def cert11_4 := ckm8 4 4
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 18000000 in
-private theorem cert11_6 : (cover11 6).valid 10 6 caps10 caps11 := by
-  decide +kernel
+private def cert11_5 := ckm8 5 5
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 18000000 in
-private theorem cert11_7 : (cover11 7).valid 10 7 caps10 caps11 := by
-  decide +kernel
+private def cert11_6 := ckm8 6 6
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 18000000 in
-private theorem cert11_8 : (cover11 8).valid 10 8 caps10 caps11 := by
-  decide +kernel
+private def cert11_7 := ckm8 7 7
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 18000000 in
-private theorem cert11_9 : (cover11 9).valid 10 9 caps10 caps11 := by
-  decide +kernel
+private def cert11_8 := ckm8 8 8
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 18000000 in
-private theorem cert11_10 : (cover11 10).valid 10 10 caps10 caps11 := by
-  decide +kernel
+private def cert11_9 := ckm8 9 9
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 18000000 in
-private theorem cert11_11 : (cover11 11).valid 10 11 caps10 caps11 := by
-  decide +kernel
+private def cert11_10 := ckm8 10 10
+
+private def cert11_11 := ckm8 11 11
 
 theorem checked11 (j : ℕ) (hl : 2 ≤ j) (hh : j ≤ 11) :
     (cover11 j).valid 10 j caps10 caps11 := by
   interval_cases j
-  · exact cert11_2
-  · exact cert11_3
-  · exact cert11_4
-  · exact cert11_5
-  · exact cert11_6
-  · exact cert11_7
-  · exact cert11_8
-  · exact cert11_9
-  · exact cert11_10
-  · exact cert11_11
+  exacts [cert11_2, cert11_3, cert11_4, cert11_5, cert11_6, cert11_7, cert11_8, cert11_9, cert11_10, cert11_11]
 
 def cover12 : ℕ → PeelCoefficientProof
   | 2 => .intervals [.newton (61/128), .translated (77/128) (2/11) (115/144), .translated (93/128) (2/11) (11/16), .translated (107/128) (3/11) (571/1024), .translated (29/32) (4/11) (17/40), .translated (61/64) (5/11) (31/96), .translated (125/128) (1/2) (25/104), .translated (63/64) (7/11) (191/1024), .translated (127/128) (7/11) (85/512), .translated (1) (3/4) (41/296)]
@@ -1330,75 +1137,36 @@ def cover12 : ℕ → PeelCoefficientProof
   | 12 => .mean
   | _ => .mean
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 18000000 in
-private theorem cert12_2 : (cover12 2).valid 11 2 caps11 caps12 := by
-  decide +kernel
+theorem ckm9 (ν0 : _) (ν2 : _) (h : (cover12 ν0).valid 11 ν2 caps11 caps12 := by
+    decide +kernel) :
+    (cover12 ν0).valid 11 ν2 caps11 caps12 := h
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 18000000 in
-private theorem cert12_3 : (cover12 3).valid 11 3 caps11 caps12 := by
-  decide +kernel
+private def cert12_2 := ckm9 2 2
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 18000000 in
-private theorem cert12_4 : (cover12 4).valid 11 4 caps11 caps12 := by
-  decide +kernel
+private def cert12_3 := ckm9 3 3
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 18000000 in
-private theorem cert12_5 : (cover12 5).valid 11 5 caps11 caps12 := by
-  decide +kernel
+private def cert12_4 := ckm9 4 4
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 18000000 in
-private theorem cert12_6 : (cover12 6).valid 11 6 caps11 caps12 := by
-  decide +kernel
+private def cert12_5 := ckm9 5 5
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 18000000 in
-private theorem cert12_7 : (cover12 7).valid 11 7 caps11 caps12 := by
-  decide +kernel
+private def cert12_6 := ckm9 6 6
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 18000000 in
-private theorem cert12_8 : (cover12 8).valid 11 8 caps11 caps12 := by
-  decide +kernel
+private def cert12_7 := ckm9 7 7
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 18000000 in
-private theorem cert12_9 : (cover12 9).valid 11 9 caps11 caps12 := by
-  decide +kernel
+private def cert12_8 := ckm9 8 8
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 18000000 in
-private theorem cert12_10 : (cover12 10).valid 11 10 caps11 caps12 := by
-  decide +kernel
+private def cert12_9 := ckm9 9 9
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 18000000 in
-private theorem cert12_11 : (cover12 11).valid 11 11 caps11 caps12 := by
-  decide +kernel
+private def cert12_10 := ckm9 10 10
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 18000000 in
-private theorem cert12_12 : (cover12 12).valid 11 12 caps11 caps12 := by
-  decide +kernel
+private def cert12_11 := ckm9 11 11
+
+private def cert12_12 := ckm9 12 12
 
 theorem checked12 (j : ℕ) (hl : 2 ≤ j) (hh : j ≤ 12) :
     (cover12 j).valid 11 j caps11 caps12 := by
   interval_cases j
-  · exact cert12_2
-  · exact cert12_3
-  · exact cert12_4
-  · exact cert12_5
-  · exact cert12_6
-  · exact cert12_7
-  · exact cert12_8
-  · exact cert12_9
-  · exact cert12_10
-  · exact cert12_11
-  · exact cert12_12
+  exacts [cert12_2, cert12_3, cert12_4, cert12_5, cert12_6, cert12_7, cert12_8, cert12_9, cert12_10, cert12_11, cert12_12]
 
 def cover13 : ℕ → PeelCoefficientProof
   | 2 => .intervals [.newton (61/128), .translated (79/128) (1/6) (1511/1920), .translated (3/4) (1/4) (1021/1536), .translated (55/64) (1/4) (25/48), .translated (119/128) (1/3) (49/128), .translated (31/32) (1/2) (35/128), .translated (63/64) (7/12) (251/1280), .translated (127/128) (7/12) (411/2560), .translated (1) (3/4) (167/1280)]
@@ -1415,81 +1183,38 @@ def cover13 : ℕ → PeelCoefficientProof
   | 13 => .mean
   | _ => .mean
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 18000000 in
-private theorem cert13_2 : (cover13 2).valid 12 2 caps12 caps13 := by
-  decide +kernel
+theorem ckm10 (ν0 : _) (ν2 : _) (h : (cover13 ν0).valid 12 ν2 caps12 caps13 := by
+    decide +kernel) :
+    (cover13 ν0).valid 12 ν2 caps12 caps13 := h
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 18000000 in
-private theorem cert13_3 : (cover13 3).valid 12 3 caps12 caps13 := by
-  decide +kernel
+private def cert13_2 := ckm10 2 2
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 18000000 in
-private theorem cert13_4 : (cover13 4).valid 12 4 caps12 caps13 := by
-  decide +kernel
+private def cert13_3 := ckm10 3 3
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 18000000 in
-private theorem cert13_5 : (cover13 5).valid 12 5 caps12 caps13 := by
-  decide +kernel
+private def cert13_4 := ckm10 4 4
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 18000000 in
-private theorem cert13_6 : (cover13 6).valid 12 6 caps12 caps13 := by
-  decide +kernel
+private def cert13_5 := ckm10 5 5
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 18000000 in
-private theorem cert13_7 : (cover13 7).valid 12 7 caps12 caps13 := by
-  decide +kernel
+private def cert13_6 := ckm10 6 6
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 18000000 in
-private theorem cert13_8 : (cover13 8).valid 12 8 caps12 caps13 := by
-  decide +kernel
+private def cert13_7 := ckm10 7 7
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 18000000 in
-private theorem cert13_9 : (cover13 9).valid 12 9 caps12 caps13 := by
-  decide +kernel
+private def cert13_8 := ckm10 8 8
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 18000000 in
-private theorem cert13_10 : (cover13 10).valid 12 10 caps12 caps13 := by
-  decide +kernel
+private def cert13_9 := ckm10 9 9
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 18000000 in
-private theorem cert13_11 : (cover13 11).valid 12 11 caps12 caps13 := by
-  decide +kernel
+private def cert13_10 := ckm10 10 10
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 18000000 in
-private theorem cert13_12 : (cover13 12).valid 12 12 caps12 caps13 := by
-  decide +kernel
+private def cert13_11 := ckm10 11 11
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 18000000 in
-private theorem cert13_13 : (cover13 13).valid 12 13 caps12 caps13 := by
-  decide +kernel
+private def cert13_12 := ckm10 12 12
+
+private def cert13_13 := ckm10 13 13
 
 theorem checked13 (j : ℕ) (hl : 2 ≤ j) (hh : j ≤ 13) :
     (cover13 j).valid 12 j caps12 caps13 := by
   interval_cases j
-  · exact cert13_2
-  · exact cert13_3
-  · exact cert13_4
-  · exact cert13_5
-  · exact cert13_6
-  · exact cert13_7
-  · exact cert13_8
-  · exact cert13_9
-  · exact cert13_10
-  · exact cert13_11
-  · exact cert13_12
-  · exact cert13_13
+  exacts [cert13_2, cert13_3, cert13_4, cert13_5, cert13_6, cert13_7, cert13_8, cert13_9, cert13_10, cert13_11, cert13_12, cert13_13]
 
 def cover14 : ℕ → PeelCoefficientProof
   | 2 => .intervals [.newton (15/32), .translated (79/128) (2/13) (69/88), .translated (97/128) (3/13) (1669/2560), .translated (111/128) (1/4) (409/816), .translated (15/16) (5/13) (369/1024), .translated (31/32) (1/2) (1/4), .translated (63/64) (7/13) (145/768), .translated (127/128) (9/13) (191/1280), .translated (1) (3/4) (85/688)]
@@ -1507,87 +1232,40 @@ def cover14 : ℕ → PeelCoefficientProof
   | 14 => .mean
   | _ => .mean
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 18000000 in
-private theorem cert14_2 : (cover14 2).valid 13 2 caps13 caps14 := by
-  decide +kernel
+theorem ckm11 (ν0 : _) (ν2 : _) (h : (cover14 ν0).valid 13 ν2 caps13 caps14 := by
+    decide +kernel) :
+    (cover14 ν0).valid 13 ν2 caps13 caps14 := h
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 18000000 in
-private theorem cert14_3 : (cover14 3).valid 13 3 caps13 caps14 := by
-  decide +kernel
+private def cert14_2 := ckm11 2 2
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 18000000 in
-private theorem cert14_4 : (cover14 4).valid 13 4 caps13 caps14 := by
-  decide +kernel
+private def cert14_3 := ckm11 3 3
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 18000000 in
-private theorem cert14_5 : (cover14 5).valid 13 5 caps13 caps14 := by
-  decide +kernel
+private def cert14_4 := ckm11 4 4
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 18000000 in
-private theorem cert14_6 : (cover14 6).valid 13 6 caps13 caps14 := by
-  decide +kernel
+private def cert14_5 := ckm11 5 5
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 18000000 in
-private theorem cert14_7 : (cover14 7).valid 13 7 caps13 caps14 := by
-  decide +kernel
+private def cert14_6 := ckm11 6 6
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 18000000 in
-private theorem cert14_8 : (cover14 8).valid 13 8 caps13 caps14 := by
-  decide +kernel
+private def cert14_7 := ckm11 7 7
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 18000000 in
-private theorem cert14_9 : (cover14 9).valid 13 9 caps13 caps14 := by
-  decide +kernel
+private def cert14_8 := ckm11 8 8
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 18000000 in
-private theorem cert14_10 : (cover14 10).valid 13 10 caps13 caps14 := by
-  decide +kernel
+private def cert14_9 := ckm11 9 9
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 18000000 in
-private theorem cert14_11 : (cover14 11).valid 13 11 caps13 caps14 := by
-  decide +kernel
+private def cert14_10 := ckm11 10 10
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 18000000 in
-private theorem cert14_12 : (cover14 12).valid 13 12 caps13 caps14 := by
-  decide +kernel
+private def cert14_11 := ckm11 11 11
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 18000000 in
-private theorem cert14_13 : (cover14 13).valid 13 13 caps13 caps14 := by
-  decide +kernel
+private def cert14_12 := ckm11 12 12
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 18000000 in
-private theorem cert14_14 : (cover14 14).valid 13 14 caps13 caps14 := by
-  decide +kernel
+private def cert14_13 := ckm11 13 13
+
+private def cert14_14 := ckm11 14 14
 
 theorem checked14 (j : ℕ) (hl : 2 ≤ j) (hh : j ≤ 14) :
     (cover14 j).valid 13 j caps13 caps14 := by
   interval_cases j
-  · exact cert14_2
-  · exact cert14_3
-  · exact cert14_4
-  · exact cert14_5
-  · exact cert14_6
-  · exact cert14_7
-  · exact cert14_8
-  · exact cert14_9
-  · exact cert14_10
-  · exact cert14_11
-  · exact cert14_12
-  · exact cert14_13
-  · exact cert14_14
+  exacts [cert14_2, cert14_3, cert14_4, cert14_5, cert14_6, cert14_7, cert14_8, cert14_9, cert14_10, cert14_11, cert14_12, cert14_13, cert14_14]
 
 def cover15 : ℕ → PeelCoefficientProof
   | 2 => .intervals [.newton (15/32), .translated (5/8) (1/7) (149/192), .translated (99/128) (3/14) (223/352), .translated (113/128) (2/7) (151/320), .translated (121/128) (5/14) (253/768), .translated (125/128) (1/2) (233/1024), .translated (127/128) (9/14) (209/1280), .translated (1) (3/4) (173/1472)]
@@ -1606,93 +1284,42 @@ def cover15 : ℕ → PeelCoefficientProof
   | 15 => .mean
   | _ => .mean
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 18000000 in
-private theorem cert15_2 : (cover15 2).valid 14 2 caps14 caps15 := by
-  decide +kernel
+theorem ckm12 (ν0 : _) (ν2 : _) (h : (cover15 ν0).valid 14 ν2 caps14 caps15 := by
+    decide +kernel) :
+    (cover15 ν0).valid 14 ν2 caps14 caps15 := h
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 18000000 in
-private theorem cert15_3 : (cover15 3).valid 14 3 caps14 caps15 := by
-  decide +kernel
+private def cert15_2 := ckm12 2 2
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 18000000 in
-private theorem cert15_4 : (cover15 4).valid 14 4 caps14 caps15 := by
-  decide +kernel
+private def cert15_3 := ckm12 3 3
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 18000000 in
-private theorem cert15_5 : (cover15 5).valid 14 5 caps14 caps15 := by
-  decide +kernel
+private def cert15_4 := ckm12 4 4
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 18000000 in
-private theorem cert15_6 : (cover15 6).valid 14 6 caps14 caps15 := by
-  decide +kernel
+private def cert15_5 := ckm12 5 5
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 18000000 in
-private theorem cert15_7 : (cover15 7).valid 14 7 caps14 caps15 := by
-  decide +kernel
+private def cert15_6 := ckm12 6 6
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 18000000 in
-private theorem cert15_8 : (cover15 8).valid 14 8 caps14 caps15 := by
-  decide +kernel
+private def cert15_7 := ckm12 7 7
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 18000000 in
-private theorem cert15_9 : (cover15 9).valid 14 9 caps14 caps15 := by
-  decide +kernel
+private def cert15_8 := ckm12 8 8
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 18000000 in
-private theorem cert15_10 : (cover15 10).valid 14 10 caps14 caps15 := by
-  decide +kernel
+private def cert15_9 := ckm12 9 9
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 18000000 in
-private theorem cert15_11 : (cover15 11).valid 14 11 caps14 caps15 := by
-  decide +kernel
+private def cert15_10 := ckm12 10 10
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 18000000 in
-private theorem cert15_12 : (cover15 12).valid 14 12 caps14 caps15 := by
-  decide +kernel
+private def cert15_11 := ckm12 11 11
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 18000000 in
-private theorem cert15_13 : (cover15 13).valid 14 13 caps14 caps15 := by
-  decide +kernel
+private def cert15_12 := ckm12 12 12
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 18000000 in
-private theorem cert15_14 : (cover15 14).valid 14 14 caps14 caps15 := by
-  decide +kernel
+private def cert15_13 := ckm12 13 13
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 18000000 in
-private theorem cert15_15 : (cover15 15).valid 14 15 caps14 caps15 := by
-  decide +kernel
+private def cert15_14 := ckm12 14 14
+
+private def cert15_15 := ckm12 15 15
 
 theorem checked15 (j : ℕ) (hl : 2 ≤ j) (hh : j ≤ 15) :
     (cover15 j).valid 14 j caps14 caps15 := by
   interval_cases j
-  · exact cert15_2
-  · exact cert15_3
-  · exact cert15_4
-  · exact cert15_5
-  · exact cert15_6
-  · exact cert15_7
-  · exact cert15_8
-  · exact cert15_9
-  · exact cert15_10
-  · exact cert15_11
-  · exact cert15_12
-  · exact cert15_13
-  · exact cert15_14
-  · exact cert15_15
+  exacts [cert15_2, cert15_3, cert15_4, cert15_5, cert15_6, cert15_7, cert15_8, cert15_9, cert15_10, cert15_11, cert15_12, cert15_13, cert15_14, cert15_15]
 
 def cover16 : ℕ → PeelCoefficientProof
   | 2 => .intervals [.newton (59/128), .translated (5/8) (2/15) (121/156), .translated (25/32) (1/5) (5/8), .translated (57/64) (4/15) (5/11), .translated (61/64) (1/3) (5/16), .translated (63/64) (1/2) (7/34), .translated (127/128) (3/5) (11/80), .translated (1) (3/4) (11/98)]
@@ -1712,99 +1339,44 @@ def cover16 : ℕ → PeelCoefficientProof
   | 16 => .mean
   | _ => .mean
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 18000000 in
-private theorem cert16_2 : (cover16 2).valid 15 2 caps15 caps16 := by
-  decide +kernel
+theorem ckm13 (ν0 : _) (ν2 : _) (h : (cover16 ν0).valid 15 ν2 caps15 caps16 := by
+    decide +kernel) :
+    (cover16 ν0).valid 15 ν2 caps15 caps16 := h
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 18000000 in
-private theorem cert16_3 : (cover16 3).valid 15 3 caps15 caps16 := by
-  decide +kernel
+private def cert16_2 := ckm13 2 2
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 18000000 in
-private theorem cert16_4 : (cover16 4).valid 15 4 caps15 caps16 := by
-  decide +kernel
+private def cert16_3 := ckm13 3 3
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 18000000 in
-private theorem cert16_5 : (cover16 5).valid 15 5 caps15 caps16 := by
-  decide +kernel
+private def cert16_4 := ckm13 4 4
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 18000000 in
-private theorem cert16_6 : (cover16 6).valid 15 6 caps15 caps16 := by
-  decide +kernel
+private def cert16_5 := ckm13 5 5
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 18000000 in
-private theorem cert16_7 : (cover16 7).valid 15 7 caps15 caps16 := by
-  decide +kernel
+private def cert16_6 := ckm13 6 6
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 18000000 in
-private theorem cert16_8 : (cover16 8).valid 15 8 caps15 caps16 := by
-  decide +kernel
+private def cert16_7 := ckm13 7 7
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 18000000 in
-private theorem cert16_9 : (cover16 9).valid 15 9 caps15 caps16 := by
-  decide +kernel
+private def cert16_8 := ckm13 8 8
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 18000000 in
-private theorem cert16_10 : (cover16 10).valid 15 10 caps15 caps16 := by
-  decide +kernel
+private def cert16_9 := ckm13 9 9
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 18000000 in
-private theorem cert16_11 : (cover16 11).valid 15 11 caps15 caps16 := by
-  decide +kernel
+private def cert16_10 := ckm13 10 10
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 18000000 in
-private theorem cert16_12 : (cover16 12).valid 15 12 caps15 caps16 := by
-  decide +kernel
+private def cert16_11 := ckm13 11 11
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 18000000 in
-private theorem cert16_13 : (cover16 13).valid 15 13 caps15 caps16 := by
-  decide +kernel
+private def cert16_12 := ckm13 12 12
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 18000000 in
-private theorem cert16_14 : (cover16 14).valid 15 14 caps15 caps16 := by
-  decide +kernel
+private def cert16_13 := ckm13 13 13
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 18000000 in
-private theorem cert16_15 : (cover16 15).valid 15 15 caps15 caps16 := by
-  decide +kernel
+private def cert16_14 := ckm13 14 14
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 18000000 in
-private theorem cert16_16 : (cover16 16).valid 15 16 caps15 caps16 := by
-  decide +kernel
+private def cert16_15 := ckm13 15 15
+
+private def cert16_16 := ckm13 16 16
 
 theorem checked16 (j : ℕ) (hl : 2 ≤ j) (hh : j ≤ 16) :
     (cover16 j).valid 15 j caps15 caps16 := by
   interval_cases j
-  · exact cert16_2
-  · exact cert16_3
-  · exact cert16_4
-  · exact cert16_5
-  · exact cert16_6
-  · exact cert16_7
-  · exact cert16_8
-  · exact cert16_9
-  · exact cert16_10
-  · exact cert16_11
-  · exact cert16_12
-  · exact cert16_13
-  · exact cert16_14
-  · exact cert16_15
-  · exact cert16_16
+  exacts [cert16_2, cert16_3, cert16_4, cert16_5, cert16_6, cert16_7, cert16_8, cert16_9, cert16_10, cert16_11, cert16_12, cert16_13, cert16_14, cert16_15, cert16_16]
 
 def cover17 : ℕ → PeelCoefficientProof
   | 2 => .intervals [.newton (59/128), .translated (81/128) (1/8) (2069/2688), .translated (101/128) (3/16) (4061/6656), .translated (115/128) (5/16) (3703/8448), .translated (123/128) (7/16) (2699/9216), .translated (63/64) (1/2) (71/384), .translated (127/128) (9/16) (601/4480), .translated (1) (3/4) (179/1664)]
@@ -1825,105 +1397,48 @@ def cover17 : ℕ → PeelCoefficientProof
   | 17 => .mean
   | _ => .mean
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 18000000 in
-private theorem cert17_2 : (cover17 2).valid 16 2 caps16 caps17 := by
-  decide +kernel
+theorem ckm14 (ν0 : _) (ν2 : _) (h : (cover17 ν0).valid 16 ν2 caps16 caps17 := by
+    decide +kernel) :
+    (cover17 ν0).valid 16 ν2 caps16 caps17 := h
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 18000000 in
-private theorem cert17_3 : (cover17 3).valid 16 3 caps16 caps17 := by
-  decide +kernel
+private def cert17_2 := ckm14 2 2
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 18000000 in
-private theorem cert17_4 : (cover17 4).valid 16 4 caps16 caps17 := by
-  decide +kernel
+private def cert17_3 := ckm14 3 3
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 18000000 in
-private theorem cert17_5 : (cover17 5).valid 16 5 caps16 caps17 := by
-  decide +kernel
+private def cert17_4 := ckm14 4 4
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 18000000 in
-private theorem cert17_6 : (cover17 6).valid 16 6 caps16 caps17 := by
-  decide +kernel
+private def cert17_5 := ckm14 5 5
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 18000000 in
-private theorem cert17_7 : (cover17 7).valid 16 7 caps16 caps17 := by
-  decide +kernel
+private def cert17_6 := ckm14 6 6
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 18000000 in
-private theorem cert17_8 : (cover17 8).valid 16 8 caps16 caps17 := by
-  decide +kernel
+private def cert17_7 := ckm14 7 7
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 18000000 in
-private theorem cert17_9 : (cover17 9).valid 16 9 caps16 caps17 := by
-  decide +kernel
+private def cert17_8 := ckm14 8 8
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 18000000 in
-private theorem cert17_10 : (cover17 10).valid 16 10 caps16 caps17 := by
-  decide +kernel
+private def cert17_9 := ckm14 9 9
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 18000000 in
-private theorem cert17_11 : (cover17 11).valid 16 11 caps16 caps17 := by
-  decide +kernel
+private def cert17_10 := ckm14 10 10
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 18000000 in
-private theorem cert17_12 : (cover17 12).valid 16 12 caps16 caps17 := by
-  decide +kernel
+private def cert17_11 := ckm14 11 11
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 18000000 in
-private theorem cert17_13 : (cover17 13).valid 16 13 caps16 caps17 := by
-  decide +kernel
+private def cert17_12 := ckm14 12 12
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 18000000 in
-private theorem cert17_14 : (cover17 14).valid 16 14 caps16 caps17 := by
-  decide +kernel
+private def cert17_13 := ckm14 13 13
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 18000000 in
-private theorem cert17_15 : (cover17 15).valid 16 15 caps16 caps17 := by
-  decide +kernel
+private def cert17_14 := ckm14 14 14
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 18000000 in
-private theorem cert17_16 : (cover17 16).valid 16 16 caps16 caps17 := by
-  decide +kernel
+private def cert17_15 := ckm14 15 15
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 18000000 in
-private theorem cert17_17 : (cover17 17).valid 16 17 caps16 caps17 := by
-  decide +kernel
+private def cert17_16 := ckm14 16 16
+
+private def cert17_17 := ckm14 17 17
+end
+end
 
 theorem checked17 (j : ℕ) (hl : 2 ≤ j) (hh : j ≤ 17) :
     (cover17 j).valid 16 j caps16 caps17 := by
   interval_cases j
-  · exact cert17_2
-  · exact cert17_3
-  · exact cert17_4
-  · exact cert17_5
-  · exact cert17_6
-  · exact cert17_7
-  · exact cert17_8
-  · exact cert17_9
-  · exact cert17_10
-  · exact cert17_11
-  · exact cert17_12
-  · exact cert17_13
-  · exact cert17_14
-  · exact cert17_15
-  · exact cert17_16
-  · exact cert17_17
+  exacts [cert17_2, cert17_3, cert17_4, cert17_5, cert17_6, cert17_7, cert17_8, cert17_9, cert17_10, cert17_11, cert17_12, cert17_13, cert17_14, cert17_15, cert17_16, cert17_17]
 
 end PeeledRoots
 
@@ -1956,7 +1471,7 @@ private theorem monicIteratedDerivative_natDegree (F : ℂ[X]) (hF : F.Monic)
     (k : ℕ) (hk : k ≤ F.natDegree) :
     (monicIteratedDerivative F k).natDegree = F.natDegree - k := by
   have hc : (F.natDegree.descFactorial k : ℂ) ≠ 0 := by
-    exact_mod_cast (Nat.descFactorial_pos.mpr hk).ne'
+    exact_mod_cast (Nat.descFactorial_pos.2 hk).ne'
   rw [monicIteratedDerivative, natDegree_C_mul (inv_ne_zero hc)]
   apply natDegree_eq_of_le_of_coeff_ne_zero (natDegree_iterate_derivative F k)
   rw [iterated_derivative_top_coeff F hF k hk]
@@ -1965,7 +1480,7 @@ private theorem monicIteratedDerivative_natDegree (F : ℂ[X]) (hF : F.Monic)
 private theorem monicIteratedDerivative_monic (F : ℂ[X]) (hF : F.Monic)
     (k : ℕ) (hk : k ≤ F.natDegree) : (monicIteratedDerivative F k).Monic := by
   have hc : (F.natDegree.descFactorial k : ℂ) ≠ 0 := by
-    exact_mod_cast (Nat.descFactorial_pos.mpr hk).ne'
+    exact_mod_cast (Nat.descFactorial_pos.2 hk).ne'
   change (monicIteratedDerivative F k).leadingCoeff = 1
   rw [← coeff_natDegree, monicIteratedDerivative_natDegree F hF k hk,
     monicIteratedDerivative, coeff_C_mul, iterated_derivative_top_coeff F hF k hk,
@@ -1998,17 +1513,17 @@ private theorem exists_root_enumeration (P : ℂ[X]) :
 
 private theorem root_enumeration_eval_eq_zero (P : ℂ[X]) {m : ℕ} (ξ : Fin m → ℂ)
     (hξ : (List.ofFn ξ : Multiset ℂ) = P.roots) (j : Fin m) : P.eval (ξ j) = 0 := by
-  apply Polynomial.isRoot_of_mem_roots
+  apply isRoot_of_mem_roots
   rw [← hξ]
-  simp only [Multiset.mem_coe, List.mem_ofFn]
+  simp only [Multiset.mem_coe, mem_ofFn]
   exact ⟨j, rfl⟩
 
 private theorem criticalValues_finite (p : ℂ[X]) (hn : 0 < p.natDegree) :
     (criticalValues p).Finite := by
-  have hd : p.derivative ≠ 0 := derivative_ne_zero.mpr hn.ne'
+  have hd : p.derivative ≠ 0 := derivative_ne_zero.2 hn.ne'
   have hsub : {ζ : ℂ | p.derivative.IsRoot ζ} ⊆ (p.derivative.roots.toFinset : Set ℂ) := by
     intro ζ hζ
-    simp only [Finset.mem_coe, Multiset.mem_toFinset, Polynomial.mem_roots hd]
+    simp only [mem_coe, Multiset.mem_toFinset, mem_roots hd]
     exact hζ
   exact ((p.derivative.roots.toFinset.finite_toSet).subset hsub).image p.eval
 
@@ -2048,7 +1563,7 @@ private theorem criticalValues_affineNormalizedPolynomial (p : ℂ[X]) (a b : �
   ext y
   constructor
   · rintro ⟨z, hz, rfl⟩
-    refine ⟨p.eval (a * z + b), ⟨a * z + b, (hcrit z).mp hz, rfl⟩, ?_⟩
+    refine ⟨p.eval (a * z + b), ⟨a * z + b, (hcrit z).1 hz, rfl⟩, ?_⟩
     simp [affineNormalizedPolynomial, eval_comp]
   · rintro ⟨v, ⟨z₀, hz₀, rfl⟩, rfl⟩
     refine ⟨a⁻¹ * (z₀ - b), ?_, ?_⟩
@@ -2085,7 +1600,7 @@ private theorem reflectedRootFactor_on_circle (ξ z : ℂ) (hz : ‖z‖ = 1) :
   unfold reflectedRootFactor
   split
   · simp only [eval_sub, eval_one, eval_mul, eval_C, eval_X]
-    have h := Complex.mul_conj' z
+    have h := mul_conj' z
     rw [hz] at h
     have he : 1 - conj ξ * z = z * conj (z - ξ) := by
       rw [map_sub, mul_sub, h]
@@ -2095,7 +1610,7 @@ private theorem reflectedRootFactor_on_circle (ξ z : ℂ) (hz : ‖z‖ = 1) :
   · simp
 
 private theorem square_sum_on_range (P : ℂ[X]) (m : ℕ) (hm : P.natDegree ≤ m) :
-    (∑ j ∈ range (m + 1), ‖P.coeff j‖ ^ 2) = Real.circleAverage (fun z => ‖P.eval z‖ ^ 2) 0 1 := by
+    (∑ j ∈ range (m + 1), ‖P.coeff j‖ ^ 2) = circleAverage (fun z => ‖P.eval z‖ ^ 2) 0 1 := by
   have he := P.sum_over_range' (f := fun _ c => ‖c‖ ^ 2) (by simp) (m + 1) (by omega)
   change (∑ j ∈ P.support, ‖P.coeff j‖ ^ 2) = _ at he
   exact he.symm.trans P.sum_sq_norm_coeff_eq_circleAverage
@@ -2121,7 +1636,7 @@ private theorem goncalves_root_product (P : ℂ[X]) {m : ℕ} (hm : 0 < m)
   have hprod : (∏ i, ‖ξ i‖) = 1 := by
     rw [hfac] at hconst
     simpa only [norm_mul, norm_pow, norm_neg, norm_one, one_pow, one_mul,
-      Multiset.prod_coe, List.prod_ofFn, norm_prod] using hconst
+      prod_coe, prod_ofFn, norm_prod] using hconst
   have hj : 0 < J := prod_pos fun i _ => lt_of_lt_of_le zero_lt_one (le_max_left _ _)
   have hmin : (∏ i, min 1 ‖ξ i‖) = J⁻¹ := by
     have he : (∏ i, min 1 ‖ξ i‖) * J = 1 := by
@@ -2151,14 +1666,14 @@ private theorem goncalves_root_product (P : ℂ[X]) {m : ℕ} (hm : 0 < m)
     exact (sum_le_sum (fun i _ => reflectedRootFactor_degree (ξ i))).trans_eq (by simp)
   have he : (∑ j ∈ range (m + 1), ‖Q.coeff j‖ ^ 2) = ∑ j ∈ range (m + 1), ‖P.coeff j‖ ^ 2 := by
     rw [square_sum_on_range _ _ hQdeg, square_sum_on_range _ _ hdeg.le]
-    apply Real.circleAverage_congr_sphere
+    apply circleAverage_congr_sphere
     intro z hz
-    have hz' : ‖z‖ = 1 := by simpa using (mem_sphere_zero_iff_norm.mp hz)
+    have hz' : ‖z‖ = 1 := by simpa using (mem_sphere_zero_iff_norm.1 hz)
     have hEval := (IsAlgClosed.splits P).eval_eq_prod_roots_of_monic hmonic z
     rw [← hξ] at hEval
     change ‖(∏ i, reflectedRootFactor (ξ i)).eval z‖ ^ 2 = ‖P.eval z‖ ^ 2
-    simp only [eval_prod, hEval, Multiset.map_coe, List.map_ofFn, Multiset.prod_coe, List.prod_ofFn,
-      Function.comp_apply, norm_prod, reflectedRootFactor_on_circle _ _ hz']
+    simp only [eval_prod, hEval, map_coe, map_ofFn, prod_coe, prod_ofFn,
+      comp_apply, norm_prod, reflectedRootFactor_on_circle _ _ hz']
   have hpTop : ‖P.coeff m‖ = 1 := by
     rw [← hdeg, coeff_natDegree, hmonic.leadingCoeff, norm_one]
   rw [square_sum_endpoints m hm, square_sum_endpoints m hm, hQ0, hQm, hconst, hpTop] at he
@@ -2208,7 +1723,7 @@ private theorem collinear_linear_coefficient_bound {m : ℕ} (ζ w : Fin m → �
   let V : ℂ := ∑ i, ζ i * w i
   have hUV : ‖U‖ = ‖V‖ := collinear_bilinear_norm_eq ζ w hcent w₀ u x hline
   have hy : (∑ i, conj (ζ i) * ζ i) = ((∑ i, ‖ζ i‖ ^ 2 : ℝ) : ℂ) := by
-    simp only [Complex.conj_mul', Complex.ofReal_sum, Complex.ofReal_pow]
+    simp only [conj_mul', ofReal_sum, ofReal_pow]
   have hU : U = a * ((∑ i, ‖ζ i‖ ^ 2 : ℝ) : ℂ) + ∑ j ∈ s, b j * y j := by
     simpa only [U, y, hy] using weighted_value_expansion ζ w (fun i => conj (ζ i)) a s b hw
   have hV : V = a * (∑ i, ζ i ^ 2) + ∑ j ∈ s, b j * z j := by
@@ -2221,7 +1736,7 @@ private theorem collinear_linear_coefficient_bound {m : ℕ} (ζ w : Fin m → �
     have he : a * ((∑ i, ‖ζ i‖ ^ 2 : ℝ) : ℂ) = U - ∑ j ∈ s, b j * y j := by
       rw [hU, add_sub_cancel_right]
     have hh := (norm_sub_le U (∑ j ∈ s, b j * y j)).trans (add_le_add le_rfl (major y))
-    rwa [← he, norm_mul, Complex.norm_real, Real.norm_eq_abs, abs_of_nonneg hEn] at hh
+    rwa [← he, norm_mul, norm_real, norm_eq_abs, abs_of_nonneg hEn] at hh
   have hb : ‖V‖ ≤ ‖a‖ * ‖∑ i, ζ i ^ 2‖ + ∑ j ∈ s, ‖b j‖ * ‖z j‖ := by
     rw [hV, ← norm_mul]
     exact (norm_add_le _ _).trans (add_le_add le_rfl (major z))
@@ -2233,8 +1748,8 @@ private theorem norm_product_of_monic_roots (P : ℂ[X]) (hp : P.Monic) {m : ℕ
     (ξ : Fin m → ℂ) (hξ : (List.ofFn ξ : Multiset ℂ) = P.roots) :
     (∏ i, ‖ξ i‖) = ‖P.coeff 0‖ := by
   rw [(IsAlgClosed.splits P).coeff_zero_eq_prod_roots_of_monic hp, ← hξ]
-  simp only [norm_mul, norm_pow, norm_neg, norm_one, one_pow, one_mul, Multiset.prod_coe,
-    List.prod_ofFn, norm_prod]
+  simp only [norm_mul, norm_pow, norm_neg, norm_one, one_pow, one_mul, prod_coe,
+    prod_ofFn, norm_prod]
 
 private theorem radius_pos_of_prod_one {m : ℕ} (ξ : Fin m → ℂ) (hprod : (∏ i, ‖ξ i‖) = 1)
     (i : Fin m) : 0 < ‖ξ i‖ := by
@@ -2246,10 +1761,10 @@ private theorem radius_pos_of_prod_one {m : ℕ} (ξ : Fin m → ℂ) (hprod : (
 private theorem root_square_sum_of_unit_product {m : ℕ} (ξ : Fin m → ℂ) (hprod : (∏ i, ‖ξ i‖) = 1) :
     (m : ℝ) ≤ ∑ i, ‖ξ i‖ ^ 2 := by
   have hsum : ∑ i, Real.log ‖ξ i‖ = 0 := by
-    rw [← Real.log_prod (fun i _ => (radius_pos_of_prod_one ξ hprod i).ne'), hprod, Real.log_one]
+    rw [← log_prod (fun i _ => (radius_pos_of_prod_one ξ hprod i).ne'), hprod, Real.log_one]
   have hbound (i : Fin m) : 2 * Real.log ‖ξ i‖ ≤ ‖ξ i‖ ^ 2 - 1 := by
-    have h := Real.log_le_sub_one_of_pos (pow_pos (radius_pos_of_prod_one ξ hprod i) 2)
-    simpa only [Real.log_pow, Nat.cast_ofNat] using h
+    have h := log_le_sub_one_of_pos (pow_pos (radius_pos_of_prod_one ξ hprod i) 2)
+    simpa only [log_pow, Nat.cast_ofNat] using h
   have h := sum_le_sum (s := univ) fun i _ => hbound i
   simpa [← mul_sum, hsum, sum_sub_distrib] using h
 
@@ -2257,15 +1772,15 @@ private theorem log_ge_symmetric_quotient (s : ℝ) (hs : 1 ≤ s) :
     2 * (s - 1) / (s + 1) ≤ Real.log s := by
   have hd : 0 < s + 1 := by linarith
   let t := (s - 1) / (s + 1)
-  have ht : 0 ≤ t := div_nonneg (sub_nonneg.mpr hs) hd.le
-  have ht' : t < 1 := (div_lt_one hd).mpr (by linarith)
+  have ht : 0 ≤ t := div_nonneg (sub_nonneg.2 hs) hd.le
+  have ht' : t < 1 := (div_lt_one hd).2 (by linarith)
   have he : (1 + t) / (1 - t) = s := by
-    apply (div_eq_iff (by linarith only [ht'] : 1 - t ≠ 0)).mpr
+    apply (div_eq_iff (by linarith only [ht'] : 1 - t ≠ 0)).2
     dsimp [t]
     field_simp
     ring
-  have h := Real.sum_range_le_log_div ht ht' 1
-  simp only [sum_range_one, mul_zero, zero_add, pow_one, Nat.cast_zero, div_one, he] at h
+  have h := sum_range_le_log_div ht ht' 1
+  simp only [sum_range_one, mul_zero, zero_add, pow_one, cast_zero, div_one, he] at h
   calc
     2 * (s - 1) / (s + 1) = 2 * t := by dsimp [t]; ring
     _ ≤ _ := by linarith only [h]
@@ -2274,28 +1789,28 @@ private theorem mixed_term_bound (z : ℂ) (r : ℝ) (k : ℕ) (hs : 0 < ‖z‖
     ‖conj z * z ^ (k + 1) - z ^ k‖ ≤
       (-2) * Real.log (min 1 ‖z‖) + (r ^ k * (r + 1) ^ 2 / 2) * Real.log (max 1 ‖z‖) := by
   have he : conj z * z ^ (k + 1) - z ^ k = ((‖z‖ ^ 2 - 1 : ℝ) : ℂ) * z ^ k := by
-    rw [pow_succ', ← mul_assoc, Complex.conj_mul']
+    rw [pow_succ', ← mul_assoc, conj_mul']
     push_cast
     ring
-  rw [he, norm_mul, Complex.norm_real, Real.norm_eq_abs, norm_pow]
+  rw [he, norm_mul, norm_real, norm_eq_abs, norm_pow]
   rcases le_total ‖z‖ 1 with h | h
   · have hs2 : ‖z‖ ^ 2 ≤ 1 := by simpa using pow_le_pow_left₀ hs.le h 2
     rw [min_eq_right h, max_eq_left h, Real.log_one, mul_zero, add_zero,
-      abs_of_nonpos (sub_nonpos.mpr hs2)]
-    have hlog := Real.log_le_sub_one_of_pos (pow_pos hs 2)
-    rw [Real.log_pow] at hlog
+      abs_of_nonpos (sub_nonpos.2 hs2)]
+    have hlog := log_le_sub_one_of_pos (pow_pos hs 2)
+    rw [log_pow] at hlog
     have hpow : ‖z‖ ^ k ≤ 1 := by simpa using pow_le_pow_left₀ hs.le h k
     calc
       _ ≤ -(‖z‖ ^ 2 - 1) * 1 := mul_le_mul_of_nonneg_left hpow (by linarith only [hs2])
       _ ≤ _ := by norm_num at hlog ⊢; linarith only [hlog]
   · have hs2 : 1 ≤ ‖z‖ ^ 2 := by simpa using pow_le_pow_left₀ zero_le_one h 2
     rw [min_eq_left h, max_eq_right h, Real.log_one, mul_zero, zero_add,
-      abs_of_nonneg (sub_nonneg.mpr hs2)]
+      abs_of_nonneg (sub_nonneg.2 hs2)]
     have hsplus : 0 < ‖z‖ + 1 := by positivity
-    have he := (div_le_iff₀ hsplus).mp (log_ge_symmetric_quotient ‖z‖ h)
+    have he := (div_le_iff₀ hsplus).1 (log_ge_symmetric_quotient ‖z‖ h)
     have hh := mul_le_mul_of_nonneg_right he hsplus.le
     have h1 : ‖z‖ ^ 2 - 1 ≤ (‖z‖ + 1) ^ 2 / 2 * Real.log ‖z‖ := by linarith only [hh]
-    have h2 : 0 ≤ Real.log ‖z‖ := Real.log_nonneg h
+    have h2 : 0 ≤ Real.log ‖z‖ := log_nonneg h
     have h3 := mul_le_mul_of_nonneg_right
       (pow_le_pow_left₀ hsplus.le (by linarith only [hr] : ‖z‖ + 1 ≤ r + 1) 2) h2
     have h4 : ‖z‖ ^ 2 - 1 ≤ (r + 1) ^ 2 / 2 * Real.log ‖z‖ := by linarith only [h1, h3]
@@ -2312,9 +1827,9 @@ private theorem mixed_moment_of_root_log {m : ℕ} (ξ : Fin m → ℂ) (hprod :
   let J := ∏ i, max 1 ‖ξ i‖
   let A := r ^ k * (r + 1) ^ 2 / 2
   have hup : (∑ i, Real.log (max 1 ‖ξ i‖)) = Real.log J :=
-    (Real.log_prod (fun i _ => (lt_of_lt_of_le zero_lt_one (le_max_left 1 ‖ξ i‖)).ne')).symm
+    (log_prod (fun i _ => (lt_of_lt_of_le zero_lt_one (le_max_left 1 ‖ξ i‖)).ne')).symm
   have hsum : ∑ i, Real.log ‖ξ i‖ = 0 := by
-    rw [← Real.log_prod (fun i _ => (radius_pos_of_prod_one ξ hprod i).ne'), hprod, Real.log_one]
+    rw [← log_prod (fun i _ => (radius_pos_of_prod_one ξ hprod i).ne'), hprod, Real.log_one]
   have hsplit (i : Fin m) : Real.log ‖ξ i‖ =
       Real.log (min 1 ‖ξ i‖) + Real.log (max 1 ‖ξ i‖) := by
     rcases le_total 1 ‖ξ i‖ with h | h
@@ -2341,16 +1856,16 @@ private theorem root_log_of_coefficient_energy (P : ℂ[X]) {m : ℕ} (hm : 0 < 
     (henergy : (∑ j ∈ range (m - 1), ‖P.coeff (j + 1)‖ ^ 2) ≤ B ^ 2) :
     2 * Real.log (∏ i, max 1 ‖ξ i‖) ≤ B := by
   let J := ∏ i, max 1 ‖ξ i‖
-  have hj : 1 ≤ J := Finset.one_le_prod fun i _ => le_max_left _ _
+  have hj : 1 ≤ J := one_le_prod fun i _ => le_max_left _ _
   have hj₀ := zero_lt_one.trans_le hj
   have h := goncalves_root_product P hm hp hd hc ξ hξ
   change J ^ 2 + (J⁻¹) ^ 2 ≤ _ at h
   have hmul := mul_inv_cancel₀ hj₀.ne'
   have hsq : (J - J⁻¹) ^ 2 ≤ B ^ 2 := by nlinarith only [h, henergy, hmul]
-  have habs := sq_le_sq.mp hsq
+  have habs := sq_le_sq.1 hsq
   rw [abs_of_nonneg hB] at habs
-  have hx := Real.self_le_sinh_iff.mpr (Real.log_nonneg hj)
-  rw [Real.sinh_eq, Real.exp_log hj₀, Real.exp_neg, Real.exp_log hj₀] at hx
+  have hx := self_le_sinh_iff.2 (log_nonneg hj)
+  rw [sinh_eq, Real.exp_log hj₀, Real.exp_neg, Real.exp_log hj₀] at hx
   change 2 * Real.log J ≤ B
   linarith only [hx, le_abs_self (J - J⁻¹), habs]
 
@@ -2366,7 +1881,7 @@ private theorem monic_root_power_majorant (P : ℂ[X]) (hp : P.Monic) {m : ℕ}
     by_cases hjm : j ≤ m
     · have hh := hD j hj hjm
       rw [← hd] at hjm hh
-      rw [Polynomial.coeff_eq_esymm_roots_of_splits (IsAlgClosed.splits P) (Nat.sub_le _ _),
+      rw [coeff_eq_esymm_roots_of_splits (IsAlgClosed.splits P) (sub_le _ _),
         Nat.sub_sub_self hjm, hp.leadingCoeff, one_mul, norm_mul, norm_pow, norm_neg, norm_one,
         one_pow, one_mul] at hh
       exact hh
@@ -2380,7 +1895,7 @@ private theorem monic_root_power_majorant (P : ℂ[X]) (hp : P.Monic) {m : ℕ}
     intro hk hL
     have hn := congrArg (fun q => (MvPolynomial.aeval ξ) q)
       (MvPolynomial.psum_eq_mul_esymm_sub_sum (Fin m) ℂ k hk)
-    simp only [MvPolynomial.psum, map_mul, map_sum, map_natCast, map_pow, map_neg, map_one, map_sub,
+    simp only [psum, map_mul, map_sum, map_natCast, map_pow, map_neg, map_one, map_sub,
       MvPolynomial.aeval_esymm_eq_multiset_esymm, Fin.univ_val_map, hξ, MvPolynomial.aeval_X] at hn
     apply le_trans _ (hrec k hk hL)
     rw [hn]
@@ -2389,14 +1904,14 @@ private theorem monic_root_power_majorant (P : ℂ[X]) (hp : P.Monic) {m : ℕ}
     · simp only [norm_mul, norm_pow, norm_neg, norm_one, one_pow, one_mul, Complex.norm_natCast]
       exact mul_le_mul_of_nonneg_left (hE k hk) (by positivity)
     · apply (norm_sum_le _ _).trans
-      simp only [norm_mul, norm_pow, norm_neg, norm_one, one_pow, one_mul, Finset.sum_filter,
+      simp only [norm_mul, norm_pow, norm_neg, norm_one, one_pow, one_mul, sum_filter,
         Nat.sum_antidiagonal_eq_sum_range_succ_mk, sum_range_succ, Set.mem_Ioo, lt_irrefl,
         and_false, ite_false, add_zero]
       conv_lhs => rw [show k = (k - 1) + 1 by omega, sum_range_succ']
       simp only [lt_irrefl, false_and, ite_false, add_zero]
       apply sum_le_sum
       intro j hj
-      have hjk : j + 1 < k := by have := mem_range.mp hj; omega
+      have hjk : j + 1 < k := by have := mem_range.1 hj; omega
       have hjp : 0 < j + 1 := by omega
       have htid : k - 1 + 1 = k := by omega
       simp only [htid, hjp, hjk, and_self, ite_true]
@@ -2460,19 +1975,19 @@ private theorem collinear_variance_pair_lower {m : ℕ} (hm : 0 < m) (v : Fin m 
   have hm₀ : (m : ℂ) ≠ 0 := by exact_mod_cast hm.ne'
   have hmean : (∑ k, v k) / (m : ℂ) = a + b * (y : ℂ) := by
     simp only [hv, sum_add_distrib, sum_const, card_univ, Fintype.card_fin, nsmul_eq_mul, ← mul_sum,
-      y, Complex.ofReal_div, Complex.ofReal_sum, Complex.ofReal_natCast]
+      y, ofReal_div, ofReal_sum, ofReal_natCast]
     field_simp
   have hV : centeredValueVariance v = b ^ 2 * ((∑ k, (x k - y) ^ 2 : ℝ) : ℂ) := by
     unfold centeredValueVariance
     rw [hmean]
-    simp only [Complex.ofReal_sum, mul_sum, Complex.ofReal_pow, Complex.ofReal_sub]
+    simp only [ofReal_sum, mul_sum, ofReal_pow, ofReal_sub]
     apply sum_congr rfl
     intro k _
     rw [hv]
     ring
-  have hdiff : v i - v j = b * ((x i - x j : ℝ) : ℂ) := by rw [hv, hv, Complex.ofReal_sub]; ring
-  rw [hdiff, hV, norm_mul, norm_mul, norm_pow, Complex.norm_real, Complex.norm_real,
-    Real.norm_eq_abs, Real.norm_eq_abs, mul_pow, sq_abs,
+  have hdiff : v i - v j = b * ((x i - x j : ℝ) : ℂ) := by rw [hv, hv, ofReal_sub]; ring
+  rw [hdiff, hV, norm_mul, norm_mul, norm_pow, norm_real, norm_real,
+    norm_eq_abs, norm_eq_abs, mul_pow, sq_abs,
     abs_of_nonneg (sum_nonneg (fun k _ => sq_nonneg (x k - y)))]
   have h := mul_le_mul_of_nonneg_left (real_pair_sq_le_twice_sum x i j y) (sq_nonneg ‖b‖)
   linarith only [h]
@@ -2541,7 +2056,7 @@ private theorem variance_of_polynomial_root_samples {m : ℕ} (hm : 0 < m) (ξ v
   rw [centeredValueVariance_eq v hm]
   apply (norm_sub_le _ _).trans (add_le_add hb₂ ?_)
   rw [norm_div, norm_pow, Complex.norm_natCast]
-  exact div_le_div_of_nonneg_right (pow_le_pow_left₀ (norm_nonneg _) hb₁ 2) (Nat.cast_nonneg m)
+  exact div_le_div_of_nonneg_right (pow_le_pow_left₀ (norm_nonneg _) hb₁ 2) (cast_nonneg m)
 
 private theorem finite_affine_line_extremes (S : Set ℂ) (hS : S.Finite)
     (hpair : ∃ x ∈ S, ∃ y ∈ S, x ≠ y) (w₀ u : ℂ) (hu : u ≠ 0)
@@ -2554,7 +2069,7 @@ private theorem finite_affine_line_extremes (S : Set ℂ) (hS : S.Finite)
   have hrepr (z : ℂ) (hz : z ∈ S) : w₀ + u * (c z : ℂ) = z := by
     obtain ⟨t, rfl⟩ := hline hz
     dsimp only [c]
-    rw [add_sub_cancel_left, inv_mul_cancel_left₀ hu, Complex.ofReal_re]
+    rw [add_sub_cancel_left, inv_mul_cancel_left₀ hu, ofReal_re]
   obtain ⟨a, ha, hmin⟩ := hS.isCompact.exists_isMinOn ⟨x, hx⟩ hc.continuousOn
   obtain ⟨b, hb, hmax⟩ := hS.isCompact.exists_isMaxOn ⟨x, hx⟩ hc.continuousOn
   have hcb : c a < c b := by
@@ -2567,10 +2082,10 @@ private theorem finite_affine_line_extremes (S : Set ℂ) (hS : S.Finite)
   refine ⟨a, ha, b, hb, fun he => (ne_of_lt hcb) (congrArg c he), ?_⟩
   intro z hz
   let t := (c z - c a) / (c b - c a)
-  have hd : 0 < c b - c a := sub_pos.mpr hcb
+  have hd : 0 < c b - c a := sub_pos.2 hcb
   have ht : t ∈ Set.Icc (0 : ℝ) 1 :=
-    ⟨div_nonneg (sub_nonneg.mpr (hmin hz)) hd.le,
-      (div_le_one hd).mpr (sub_le_sub_right (hmax hz) _)⟩
+    ⟨div_nonneg (sub_nonneg.2 (hmin hz)) hd.le,
+      (div_le_one hd).2 (sub_le_sub_right (hmax hz) _)⟩
   have hreal : (1 - t) * c a + t * c b = c z := by
     dsimp [t]
     field_simp
@@ -2586,9 +2101,9 @@ private theorem finite_affine_line_extremes (S : Set ℂ) (hS : S.Finite)
 private theorem diameter_eq_of_segment_bounds (S : Set ℂ) (hS : S.Finite) (a b : ℂ)
     (ha : a ∈ S) (hb : b ∈ S)
     (hseg : ∀ z ∈ S, ∃ t ∈ Set.Icc (0 : ℝ) 1,
-      z = (1 - (t : ℂ)) * a + (t : ℂ) * b) : Metric.diam S = dist a b := by
+      z = (1 - (t : ℂ)) * a + (t : ℂ) * b) : diam S = dist a b := by
   apply le_antisymm
-  · apply Metric.diam_le_of_forall_dist_le dist_nonneg
+  · apply diam_le_of_forall_dist_le dist_nonneg
     intro z hz w hw
     obtain ⟨t, ht, rfl⟩ := hseg z hz
     obtain ⟨s, hs, rfl⟩ := hseg w hw
@@ -2596,12 +2111,12 @@ private theorem diameter_eq_of_segment_bounds (S : Set ℂ) (hS : S.Finite) (a b
         ((1 - (s : ℂ)) * a + (s : ℂ) * b) = ((t - s : ℝ) : ℂ) * (b - a) := by
       push_cast
       ring
-    rw [dist_eq_norm, hdiff, norm_mul, Complex.norm_real, Real.norm_eq_abs]
-    have hts : |t - s| ≤ 1 := abs_le.mpr ⟨by linarith [ht.1, hs.2], by linarith [ht.2, hs.1]⟩
+    rw [dist_eq_norm, hdiff, norm_mul, norm_real, norm_eq_abs]
+    have hts : |t - s| ≤ 1 := abs_le.2 ⟨by linarith [ht.1, hs.2], by linarith [ht.2, hs.1]⟩
     calc
       |t - s| * ‖b - a‖ ≤ 1 * ‖b - a‖ := mul_le_mul_of_nonneg_right hts (norm_nonneg _)
       _ = dist a b := by rw [one_mul, ← dist_eq_norm, dist_comm]
-  · exact Metric.dist_le_diam_of_mem hS.isCompact.isBounded ha hb
+  · exact dist_le_diam_of_mem hS.isCompact.isBounded ha hb
 
 private theorem collinear_critical_extremes (p : ℂ[X]) (hn : 0 < p.natDegree)
     (hpair : ∃ x ∈ criticalValues p, ∃ y ∈ criticalValues p, x ≠ y)
@@ -2609,7 +2124,7 @@ private theorem collinear_critical_extremes (p : ℂ[X]) (hn : 0 < p.natDegree)
     (hline : criticalValues p ⊆ Set.range (fun t : ℝ => w₀ + u * (t : ℂ))) :
     ∃ ζ₁ ζ₂ : ℂ, IsCriticalPoint p ζ₁ ∧ IsCriticalPoint p ζ₂ ∧
       p.eval ζ₁ ≠ p.eval ζ₂ ∧ ζ₁ ≠ ζ₂ ∧
-      Metric.diam (criticalValues p) = dist (p.eval ζ₁) (p.eval ζ₂) ∧
+      diam (criticalValues p) = dist (p.eval ζ₁) (p.eval ζ₂) ∧
       ∀ ζ : ℂ, IsCriticalPoint p ζ →
         ∃ t ∈ Set.Icc (0 : ℝ) 1,
           p.eval ζ = (1 - (t : ℂ)) * p.eval ζ₁ + (t : ℂ) * p.eval ζ₂ := by
@@ -2629,9 +2144,9 @@ private theorem root_radius_of_coefficient_sum (P : ℂ[X]) (d : ℕ) (hdeg : P.
     (z : ℂ) (hz : P.eval z = 0) : ‖z‖ < r := by
   by_contra! hout
   let t := ‖z‖ / r
-  have ht : 1 ≤ t := (one_le_div hr).mpr hout
+  have ht : 1 ≤ t := (one_le_div hr).2 hout
   have hrt : r * t = ‖z‖ := by dsimp [t]; field_simp
-  have hsum := Polynomial.eval_eq_sum_range' (p := P) (hdeg.trans_lt (Nat.lt_succ_self d)) z
+  have hsum := eval_eq_sum_range' (p := P) (hdeg.trans_lt (Nat.lt_succ_self d)) z
   rw [hz, sum_range_succ] at hsum
   have htop : P.coeff d * z ^ d = -(∑ i ∈ range d, P.coeff i * z ^ i) := by
     linear_combination -hsum
@@ -2639,14 +2154,14 @@ private theorem root_radius_of_coefficient_sum (P : ℂ[X]) (d : ℕ) (hdeg : P.
   simp only [norm_mul, norm_pow, norm_neg] at he
   have hh (i : ℕ) (hi : i ∈ range d) :
       ‖P.coeff i * z ^ i‖ ≤ B i * r ^ i * t ^ d := by
-    have hi' := mem_range.mp hi
+    have hi' := mem_range.1 hi
     rw [norm_mul, norm_pow, ← hrt, mul_pow, ← mul_assoc]
     exact mul_le_mul (mul_le_mul_of_nonneg_right (hb i hi') (pow_nonneg hr.le i))
       (pow_le_pow_right₀ ht hi'.le) (pow_nonneg (zero_le_one.trans ht) i)
       (mul_nonneg ((norm_nonneg _).trans (hb i hi')) (pow_nonneg hr.le i))
   have hle := (norm_sum_le (range d) (fun i => P.coeff i * z ^ i)).trans (sum_le_sum hh)
   rw [← sum_mul, ← he, ← hrt, mul_pow, ← mul_assoc] at hle
-  exact hdom.not_ge ((mul_le_mul_iff_left₀ (pow_pos (zero_lt_one.trans_le ht) d)).mp hle)
+  exact hdom.not_ge ((mul_le_mul_iff_left₀ (pow_pos (zero_lt_one.trans_le ht) d)).1 hle)
 
 private theorem eval_sub_constant_at_critical_point (F : ℂ[X]) (n : ℕ) (hn : 0 < n)
     (hdeg : F.natDegree ≤ n) (z : ℂ) (hz : F.derivative.eval z = 0) :
@@ -2673,7 +2188,7 @@ private theorem eval_sub_constant_at_critical_point (F : ℂ[X]) (n : ℕ) (hn :
     obtain ⟨a, ha⟩ := Nat.exists_eq_succ_of_ne_zero hn.ne'
     change n = a + 1 at ha
     rw [ha, hpos, ← ha, div_self hn₀, sub_self, zero_mul]
-  have he := Polynomial.eval_eq_sum_range' (p := P) (hPn.trans_lt (Nat.lt_succ_self n)) z
+  have he := eval_eq_sum_range' (p := P) (hPn.trans_lt (Nat.lt_succ_self n)) z
   rw [sum_range_succ, htop, zero_mul, add_zero, show n = n - 1 + 1 by omega, sum_range_succ',
     h₀, zero_mul, add_zero] at he
   simp only [hpos] at he
@@ -2700,7 +2215,7 @@ private theorem critical_sample_coordinates (F : ℂ[X]) {n m : ℕ}
     (hξ : (List.ofFn ξ : Multiset ℂ) = (monicIteratedDerivative F 1).roots)
     (v₀ u : ℂ) (hcol : criticalValues F ⊆ Set.range (fun t : ℝ => v₀ + u * (t : ℂ))) :
     ∃ x : Fin m → ℝ, ∀ i, F.eval (ξ i) - F.coeff 0 = (v₀ - F.coeff 0) + u * (x i : ℂ) := by
-  have h (i : Fin m) := (first_derivative_eval_zero_iff F hn hd (ξ i)).mp
+  have h (i : Fin m) := (first_derivative_eval_zero_iff F hn hd (ξ i)).1
     (root_enumeration_eval_eq_zero _ ξ hξ i)
   have h' (i : Fin m) := hcol (show F.eval (ξ i) ∈ criticalValues F from ⟨_, h i, rfl⟩)
   choose x hx using h'
@@ -2727,29 +2242,29 @@ private theorem normalized_critical_gram_test (F : ℂ[X]) (n : ℕ) (hn : 3 ≤
     (monicIteratedDerivative_natDegree F hF 1 (by omega)).trans (by rw [hd])
   have hn₀ : (0 : ℝ) < n := by exact_mod_cast (by omega : 0 < n)
   have hconst : ‖P.coeff 0‖ = 1 := by
-    simp only [P, monicIteratedDerivative, Nat.descFactorial_one, hd, Function.iterate_one,
-      coeff_C_mul, coeff_derivative, zero_add, Nat.cast_zero, mul_one, norm_mul, norm_inv,
+    simp only [P, monicIteratedDerivative, Nat.descFactorial_one, hd, iterate_one,
+      coeff_C_mul, coeff_derivative, zero_add, cast_zero, mul_one, norm_mul, norm_inv,
       Complex.norm_natCast, hlin]
     simp [hn₀.ne']
   have hh := exists_root_enumeration P
   rw [hdeg] at hh
   obtain ⟨ξ, hξ⟩ := hh
-  have hcrit (i) := (first_derivative_eval_zero_iff F (by omega) hd (ξ i)).mp
+  have hcrit (i) := (first_derivative_eval_zero_iff F (by omega) hd (ξ i)).1
     (root_enumeration_eval_eq_zero P ξ hξ i)
   have hcent : ∑ i, ξ i = 0 := by
-    have h := (isCentered_iff_sum_roots P hmon (by omega)).mp
+    have h := (isCentered_iff_sum_roots P hmon (by omega)).1
       (monicIteratedDerivative_centered F hF hc 1 (by omega))
     rw [← hξ] at h
-    simpa only [Multiset.sum_coe, List.sum_ofFn] using h
+    simpa only [sum_coe, sum_ofFn] using h
   obtain ⟨x, hx⟩ := critical_sample_coordinates F (by omega) hd ξ hξ v₀ u hcol
   let a := reducedCriticalCoeff F n 1
   have ha : ‖a‖ = (n : ℝ) - 1 := by
     have hnn : 0 ≤ 1 - (1 : ℝ) / (n : ℝ) :=
-      sub_nonneg.mpr ((div_le_one hn₀).mpr (by exact_mod_cast (by omega : 1 ≤ n)))
+      sub_nonneg.2 ((div_le_one hn₀).2 (by exact_mod_cast (by omega : 1 ≤ n)))
     have he : (1 - (1 : ℂ) / (n : ℂ)) = (((1 - (1 : ℝ) / (n : ℝ)) : ℝ) : ℂ) := by
       push_cast; rfl
-    simp only [a, reducedCriticalCoeff, Nat.cast_one, he, norm_mul, Complex.norm_real,
-      Real.norm_eq_abs, abs_of_nonneg hnn, hlin]
+    simp only [a, reducedCriticalCoeff, cast_one, he, norm_mul, norm_real,
+      norm_eq_abs, abs_of_nonneg hnn, hlin]
     field_simp
   have hw (i) : F.eval (ξ i) - F.coeff 0 =
       a * ξ i + ∑ j ∈ Ico 2 n, reducedCriticalCoeff F n j * ξ i ^ j := by
@@ -2767,15 +2282,15 @@ private theorem normalized_critical_gram_test (F : ℂ[X]) (n : ℕ) (hn : 3 ≤
     apply le_trans _ henergy
     apply sum_le_sum
     intro j hj
-    have hj' := mem_range.mp hj
+    have hj' := mem_range.1 hj
     apply pow_le_pow_left₀ (norm_nonneg _)
     simpa only [Nat.sub_sub_self (by omega : j + 1 ≤ n - 1)] using
       hD (n - 1 - (j + 1)) (by omega) (by omega)
   have h := collinear_root_gram_bound P (by omega) hmon hdeg hconst ξ _ hξ hcent
     (v₀ - F.coeff 0) u x hx a (Ico 2 n) (reducedCriticalCoeff F n) hw r B hr.le hloc hB hE
-    D M A n (by omega) (fun j hj => by obtain ⟨hl, hh⟩ := mem_Ico.mp hj; exact ⟨hl, by omega⟩)
+    D M A n (by omega) (fun j hj => by obtain ⟨hl, hh⟩ := mem_Ico.1 hj; exact ⟨hl, by omega⟩)
     hD₀ hD hrec hA
-  simpa only [ha, Nat.cast_sub (by omega : 1 ≤ n), Nat.cast_one] using h
+  simpa only [ha, cast_sub (by omega : 1 ≤ n), cast_one] using h
 
 private theorem critical_sample_variance_lower (F : ℂ[X]) (n : ℕ) (hn : 2 ≤ n)
     (hF : F.Monic) (hd : F.natDegree = n) (hdiam : diam (criticalValues F) = 2)
@@ -2788,9 +2303,9 @@ private theorem critical_sample_variance_lower (F : ℂ[X]) (n : ℕ) (hn : 2 �
   change (List.ofFn ξ : Multiset ℂ) = P.roots at hξ
   have hp : P.Monic := monicIteratedDerivative_monic F hF 1 (by omega)
   have hreached (ζ) (h : IsCriticalPoint F ζ) : ∃ i, ξ i = ζ := by
-    have hz : ζ ∈ P.roots := (Polynomial.mem_roots hp.ne_zero).mpr
-      ((first_derivative_eval_zero_iff F (by omega) hd ζ).mpr h)
-    simpa only [← hξ, Multiset.mem_coe, List.mem_ofFn, Set.mem_range] using hz
+    have hz : ζ ∈ P.roots := (mem_roots hp.ne_zero).2
+      ((first_derivative_eval_zero_iff F (by omega) hd ζ).2 h)
+    simpa only [← hξ, Multiset.mem_coe, mem_ofFn, Set.mem_range] using hz
   have hpair : ∃ w ∈ criticalValues F, ∃ y ∈ criticalValues F, w ≠ y := by
     by_contra h
     push_neg at h
@@ -2830,7 +2345,7 @@ private theorem collinear_critical_variance_test (F : ℂ[X]) (n : ℕ) (hn : 2 
   have hh := exists_root_enumeration P
   rw [hm] at hh
   obtain ⟨ξ, hξ⟩ := hh
-  have hcrit (i) := (first_derivative_eval_zero_iff F (by omega) hd (ξ i)).mp
+  have hcrit (i) := (first_derivative_eval_zero_iff F (by omega) hd (ξ i)).1
     (root_enumeration_eval_eq_zero P ξ hξ i)
   let v (i : Fin (n - 1)) := F.eval (ξ i) - F.coeff 0
   have hlow : 2 ≤ ‖centeredValueVariance v‖ :=
@@ -2838,26 +2353,26 @@ private theorem collinear_critical_variance_test (F : ℂ[X]) (n : ℕ) (hn : 2 
   have hpow := monic_root_power_majorant P hp hm ξ hξ D M (2 * n) hD₀ hD hrec
   have hupper := variance_of_polynomial_root_samples (by omega : 0 < n - 1) ξ v (Ico 1 n)
     (reducedCriticalCoeff F n) (fun k => critical_value_as_reduced_sum F (by omega) hd _ (hcrit k))
-    A M hA (fun k hk => by obtain ⟨hl, hu'⟩ := mem_Ico.mp hk; exact hpow k (by omega) (by omega))
+    A M hA (fun k hk => by obtain ⟨hl, hu'⟩ := mem_Ico.1 hk; exact hpow k (by omega) (by omega))
     (fun k hk l hl => by
-      obtain ⟨ha, hb⟩ := mem_Ico.mp hk
-      obtain ⟨hc, hd'⟩ := mem_Ico.mp hl
+      obtain ⟨ha, hb⟩ := mem_Ico.1 hk
+      obtain ⟨hc, hd'⟩ := mem_Ico.1 hl
       exact hpow (k + l) (by omega) (by omega))
-  rw [Nat.cast_sub (by omega : 1 ≤ n), Nat.cast_one] at hupper
+  rw [cast_sub (by omega : 1 ≤ n), cast_one] at hupper
   linarith only [hlow, hupper]
 
 private theorem reducedCriticalCoeff_norm (F : ℂ[X]) (n j : ℕ) (hn : 0 < n) (hj : j ≤ n) :
     ‖reducedCriticalCoeff F n j‖ = (1 - (j : ℝ) / (n : ℝ)) * ‖F.coeff j‖ := by
-  have hpos : (0 : ℝ) < n := by exact_mod_cast hn
+  have hpos : (0 : ℝ) < n := mod_cast hn
   have hnon : 0 ≤ 1 - (j : ℝ) / (n : ℝ) :=
-    sub_nonneg.mpr ((div_le_one hpos).mpr (by exact_mod_cast hj))
+    sub_nonneg.2 ((div_le_one hpos).2 (by exact_mod_cast hj))
   have he : (1 - (j : ℂ) / (n : ℂ)) = (((1 - (j : ℝ) / (n : ℝ)) : ℝ) : ℂ) := by
     push_cast; rfl
-  rw [reducedCriticalCoeff, norm_mul, he, Complex.norm_real, Real.norm_eq_abs, abs_of_nonneg hnon]
+  rw [reducedCriticalCoeff, norm_mul, he, norm_real, norm_eq_abs, abs_of_nonneg hnon]
 
 private theorem first_monic_derivative_coeff_norm (F : ℂ[X]) (n j : ℕ) (hd : F.natDegree = n) :
     ‖(monicIteratedDerivative F 1).coeff j‖ = (((j + 1 : ℕ) : ℝ) / (n : ℝ)) * ‖F.coeff (j + 1)‖ := by
-  simp only [monicIteratedDerivative, Nat.descFactorial_one, hd, Function.iterate_one, coeff_C_mul,
+  simp only [monicIteratedDerivative, Nat.descFactorial_one, hd, iterate_one, coeff_C_mul,
     coeff_derivative, norm_mul, norm_inv, Complex.norm_natCast, ← Nat.cast_succ]
   ring
 
@@ -2878,7 +2393,7 @@ private theorem normalize_large_linear_coefficient (F : ℂ[X]) (n : ℕ) (hn : 
       ∀ j, j ≤ n → ‖G.coeff j‖ ≤ ‖F.coeff j‖ / s ^ (n - j) := by
   have hn₀ : (0 : ℝ) < n := by exact_mod_cast (by omega : 0 < n)
   have hnz : (n : ℂ) ≠ 0 := by exact_mod_cast (by omega : n ≠ 0)
-  have hc₁ : F.coeff 1 ≠ 0 := norm_pos_iff.mp ((mul_pos hn₀ (pow_pos hs _)).trans_le hlin)
+  have hc₁ : F.coeff 1 ≠ 0 := norm_pos_iff.1 ((mul_pos hn₀ (pow_pos hs _)).trans_le hlin)
   obtain ⟨a, ha⟩ := IsAlgClosed.exists_pow_nat_eq (F.coeff 1 / (n : ℂ)) (by omega : 0 < n - 1)
   have ha₀ : a ≠ 0 := by
     intro he
@@ -2891,7 +2406,7 @@ private theorem normalize_large_linear_coefficient (F : ℂ[X]) (n : ℕ) (hn : 
     by_contra! hh
     have hlt := pow_lt_pow_left₀ hh (norm_nonneg _) (by omega : n - 1 ≠ 0)
     rw [he] at hlt
-    exact hlin.not_gt (by simpa only [mul_comm] using (div_lt_iff₀ hn₀).mp hlt)
+    exact hlin.not_gt (by simpa only [mul_comm] using (div_lt_iff₀ hn₀).1 hlt)
   refine ⟨G, affineNormalizedPolynomial_monic F hF a 0 ha₀,
     (affineNormalizedPolynomial_natDegree F a 0 ha₀).trans hd,
     affineNormalizedPolynomial_centered_zero F hc a ha₀, ?_, ?_, ?_⟩
@@ -2925,8 +2440,8 @@ private theorem cap_nonneg (w : CollinearMomentRow) (ht : 0 ≤ w.threshold)
 
 private theorem derivative_nonneg (w : CollinearMomentRow) (ht : 0 ≤ w.threshold)
     (n : ℕ) (large : Bool) (j : ℕ) : 0 ≤ (w.derivativeCap n large j : ℝ) := by
-  apply Rat.cast_nonneg.mpr
-  exact mul_nonneg (div_nonneg (Nat.cast_nonneg _) (Nat.cast_nonneg _))
+  apply Rat.cast_nonneg.2
+  exact mul_nonneg (div_nonneg (cast_nonneg _) (cast_nonneg _))
     (cap_nonneg w ht n large _)
 
 private theorem real_newton (w : CollinearMomentRow) (n : ℕ) (large : Bool) (N : ℕ)
@@ -2945,7 +2460,7 @@ private theorem polynomial_bounds (w : CollinearMomentRow) (F : ℂ[X]) (n : ℕ
     (∀ j, 0 < j → j ≤ n - 1 →
       ‖(monicIteratedDerivative F 1).coeff (n - 1 - j)‖ ≤ (w.derivativeCap n large j : ℝ)) ∧
     (∀ j ∈ Ico 1 n, ‖reducedCriticalCoeff F n j‖ ≤ (w.amplitude n large j : ℝ)) := by
-  have hnr : (0 : ℝ) < n := by exact_mod_cast hn
+  have hnr : (0 : ℝ) < n := mod_cast hn
   constructor
   · intro j hj hj'
     rw [first_monic_derivative_coeff_norm F n _ hd,
@@ -2953,14 +2468,14 @@ private theorem polynomial_bounds (w : CollinearMomentRow) (F : ℂ[X]) (n : ℕ
     unfold CollinearMomentRow.derivativeCap
     push_cast
     exact mul_le_mul_of_nonneg_left (hc _ (by omega) (by omega))
-      (div_nonneg (Nat.cast_nonneg _) hnr.le)
+      (div_nonneg (cast_nonneg _) hnr.le)
   · intro j hj
-    obtain ⟨hj0, hj1⟩ := mem_Ico.mp hj
+    obtain ⟨hj0, hj1⟩ := mem_Ico.1 hj
     rw [reducedCriticalCoeff_norm F n j hn hj1.le]
     unfold CollinearMomentRow.amplitude
     push_cast
     exact mul_le_mul_of_nonneg_left (hc j hj0 hj1)
-      (sub_nonneg.mpr ((div_le_one hnr).mpr (by exact_mod_cast hj1.le)))
+      (sub_nonneg.2 ((div_le_one hnr).2 (by exact_mod_cast hj1.le)))
 
 private theorem row_excludes (w : CollinearMomentRow) (n : ℕ) (h : w.valid n)
     (F : ℂ[X]) (hF : F.Monic) (hd : F.natDegree = n) (hc : IsCentered F)
@@ -2978,11 +2493,11 @@ private theorem row_excludes (w : CollinearMomentRow) (n : ℕ) (h : w.valid n)
       (fun j => (w.derivativeCap n false j : ℝ)) (fun j => (w.moment false j : ℝ))
       (fun j => (w.amplitude n false j : ℝ)) (derivative_nonneg w ht.le n false)
       hD (real_newton w n false (2 * n) hsmall) hA
-    have hlt := (Rat.cast_lt (K := ℝ)).mpr hvar
+    have hlt := (Rat.cast_lt (K := ℝ)).2 hvar
     push_cast at hlt
     exact (not_lt_of_ge hv) hlt
-  · have hs' : 0 < (w.scale : ℝ) := Rat.cast_pos.mpr hs
-    have hscale' : (n : ℝ) * (w.scale : ℝ) ^ (n - 1) ≤ (w.threshold : ℝ) := by exact_mod_cast hscale
+  · have hs' : 0 < (w.scale : ℝ) := Rat.cast_pos.2 hs
+    have hscale' : (n : ℝ) * (w.scale : ℝ) ^ (n - 1) ≤ (w.threshold : ℝ) := mod_cast hscale
     obtain ⟨G, hG, hGd, hGc, hG₁, ⟨v₁, u₁, hline⟩, hcoeffG⟩ :=
       normalize_large_linear_coefficient F n (by omega) hF hd hc v₀ u hcol w.scale
         hs' (hscale'.trans (le_of_not_ge h₁))
@@ -2995,8 +2510,8 @@ private theorem row_excludes (w : CollinearMomentRow) (n : ℕ) (h : w.valid n)
         have hsc := hscaled ⟨j - 2, by omega⟩
         dsimp only at hsc
         rw [Nat.sub_add_cancel hj₂] at hsc
-        have hsc' : (w.cap n false j : ℝ) / (w.scale : ℝ) ^ (n - j) ≤ (w.cap n true j : ℝ) := by
-          exact_mod_cast hsc
+        have hsc' : (w.cap n false j : ℝ) / (w.scale : ℝ) ^ (n - j) ≤ (w.cap n true j : ℝ) :=
+          mod_cast hsc
         apply (hcoeffG j hj.le).trans
         apply le_trans _ hsc'
         exact div_le_div_of_nonneg_right (by simpa [CollinearMomentRow.cap, he] using hcoef j hj₂ hj)
@@ -3004,11 +2519,11 @@ private theorem row_excludes (w : CollinearMomentRow) (n : ℕ) (h : w.valid n)
     obtain ⟨hD, hA⟩ := polynomial_bounds w G n (by omega) hGd true hcaps
     have hg := normalized_critical_gram_test G n hn hG hGd hGc hnorm v₁ u₁ hline
       (fun j => (w.derivativeCap n true j : ℝ)) (fun j => (w.moment true j : ℝ))
-      (fun j => (w.amplitude n true j : ℝ)) w.radius w.energy (Rat.cast_pos.mpr hr)
-      (Rat.cast_nonneg.mpr hB) (derivative_nonneg w ht.le n true) hD
+      (fun j => (w.amplitude n true j : ℝ)) w.radius w.energy (Rat.cast_pos.2 hr)
+      (Rat.cast_nonneg.2 hB) (derivative_nonneg w ht.le n true) hD
       (by exact_mod_cast hdom) (by exact_mod_cast henergy) (real_newton w n true n hlarge)
-      (fun j hj => hA j (mem_Ico.mpr ⟨by have := (mem_Ico.mp hj).1; omega, (mem_Ico.mp hj).2⟩))
-    have hlt := (Rat.cast_lt (K := ℝ)).mpr hgram
+      (fun j hj => hA j (mem_Ico.2 ⟨by have := (mem_Ico.1 hj).1; omega, (mem_Ico.1 hj).2⟩))
+    have hlt := (Rat.cast_lt (K := ℝ)).2 hgram
     push_cast at hlt
     exact (not_lt_of_ge hg) hlt
 
@@ -3026,7 +2541,7 @@ private def elementaryCoeff {α K : Type*} [DecidableEq α] [CommSemiring K]
 private theorem elementaryPolynomial_insert {α K : Type*} [DecidableEq α] [CommSemiring K]
     (s : Finset α) (a : α → K) (i : α) (hi : i ∉ s) :
     elementaryPolynomial (insert i s) a = (1 + C (a i) * X) * elementaryPolynomial s a :=
-  Finset.prod_insert hi
+  prod_insert hi
 
 private theorem elementaryCoeff_empty {α K : Type*} [DecidableEq α] [CommSemiring K]
     (a : α → K) (k : ℕ) :
@@ -3086,7 +2601,7 @@ private theorem elementaryCoeff_weighted_erase_sum {α K : Type*} [DecidableEq �
     ∑ i ∈ s, a i * elementaryCoeff (s.erase i) a k = (k + 1 : ℕ) * elementaryCoeff s a (k + 1) := by
   have h := congrArg (fun P : K[X] => P.coeff k) (elementaryPolynomial_derivative s a)
   simp only [coeff_derivative, finsetSum_coeff, coeff_C_mul] at h
-  simpa only [elementaryCoeff, mul_comm, Nat.cast_add, Nat.cast_one] using h.symm
+  simpa only [elementaryCoeff, mul_comm, Nat.cast_add, cast_one] using h.symm
 
 private theorem elementaryCoeff_erase_sum {α K : Type*} [DecidableEq α] [CommRing K]
     (s : Finset α) (a : α → K) (k : ℕ) :
@@ -3094,7 +2609,7 @@ private theorem elementaryCoeff_erase_sum {α K : Type*} [DecidableEq α] [CommR
   have he (i : α) (hi : i ∈ s) : elementaryPolynomial s a =
       elementaryPolynomial (s.erase i) a + X * (C (a i) * elementaryPolynomial (s.erase i) a) := by
     have hh := elementaryPolynomial_insert (s.erase i) a i (notMem_erase _ _)
-    rw [Finset.insert_erase hi] at hh
+    rw [insert_erase hi] at hh
     rw [hh]
     ring
   have hp : C (s.card : K) * elementaryPolynomial s a =
@@ -3102,12 +2617,12 @@ private theorem elementaryCoeff_erase_sum {α K : Type*} [DecidableEq α] [CommR
     calc
       _ = ∑ i ∈ s, elementaryPolynomial s a := by simp
       _ = ∑ i ∈ s, (elementaryPolynomial (s.erase i) a + X * (C (a i) * elementaryPolynomial (s.erase i) a)) :=
-        Finset.sum_congr rfl he
+        sum_congr rfl he
       _ = _ := by rw [sum_add_distrib, ← mul_sum, elementaryPolynomial_derivative]
   have h := congrArg (fun P : K[X] => P.coeff k) hp
   rw [coeff_C_mul, coeff_add, finsetSum_coeff] at h
   cases k with
-  | zero => simpa only [elementaryCoeff, coeff_X_mul_zero, mul_zero, Nat.cast_zero, sub_zero, add_zero] using h.symm
+  | zero => simpa only [elementaryCoeff, coeff_X_mul_zero, mul_zero, cast_zero, sub_zero, add_zero] using h.symm
   | succ k =>
     rw [coeff_X_mul, coeff_derivative] at h
     unfold elementaryCoeff
@@ -3119,7 +2634,7 @@ private theorem elementaryPolynomial_natDegree {α K : Type*} [DecidableEq α] [
   unfold elementaryPolynomial
   apply (natDegree_prod_le _ _).trans
   calc
-    _ ≤ ∑ _i ∈ s, 1 := Finset.sum_le_sum fun i _ =>
+    _ ≤ ∑ _i ∈ s, 1 := sum_le_sum fun i _ =>
       (natDegree_add_le _ _).trans (max_le (by simp)
         (natDegree_mul_le.trans (by simp)))
     _ = _ := by simp
@@ -3127,7 +2642,7 @@ private theorem elementaryPolynomial_natDegree {α K : Type*} [DecidableEq α] [
 private theorem elementary_product_expansion {α K : Type*} [DecidableEq α] [CommSemiring K]
     [Nontrivial K] (s : Finset α) (a : α → K) (t : K) :
     (∏ i ∈ s, (1 + a i * t)) = ∑ j ∈ range (s.card + 1), elementaryCoeff s a j * t ^ j := by
-  have h := Polynomial.eval_eq_sum_range' (Nat.lt_succ_of_le (elementaryPolynomial_natDegree s a)) t
+  have h := eval_eq_sum_range' (Nat.lt_succ_of_le (elementaryPolynomial_natDegree s a)) t
   simpa only [elementaryPolynomial, elementaryCoeff, eval_prod, eval_add, eval_one, eval_mul,
     eval_C, eval_X] using h
 
@@ -3136,17 +2651,17 @@ private theorem elementary_homogeneous_expansion {α K : Type*} [DecidableEq α]
     (∏ i ∈ s, (x + a i * y)) = ∑ j ∈ range (s.card + 1), elementaryCoeff s a j * x ^ (s.card - j) * y ^ j := by
   calc
     _ = x ^ s.card * (∏ i ∈ s, (1 + a i * (y / x))) := by
-      rw [← Finset.prod_const, ← Finset.prod_mul_distrib]
-      apply Finset.prod_congr rfl
+      rw [← prod_const, ← prod_mul_distrib]
+      apply prod_congr rfl
       intro i _
       field_simp
     _ = x ^ s.card * (∑ j ∈ range (s.card + 1), elementaryCoeff s a j * (y / x) ^ j) := by
       rw [elementary_product_expansion]
     _ = _ := by
       rw [Finset.mul_sum]
-      apply Finset.sum_congr rfl
+      apply sum_congr rfl
       intro j hj
-      have hj' : j ≤ s.card := Nat.le_of_lt_succ (Finset.mem_range.mp hj)
+      have hj' : j ≤ s.card := Nat.le_of_lt_succ (mem_range.1 hj)
       rw [div_pow, ← Nat.sub_add_cancel hj', pow_add]
       field_simp
       simp only [Nat.add_sub_cancel] <;> ring
@@ -3155,8 +2670,8 @@ private theorem elementaryCoeff_erase_difference {α : Type*} [DecidableEq α]
     (s : Finset α) (a : α → ℝ) (i j : α) (hi : i ∈ s) (hj : j ∈ s) (hij : i ≠ j) (k : ℕ) :
     elementaryCoeff (s.erase i) a (k + 1) - elementaryCoeff (s.erase j) a (k + 1) =
       (a j - a i) * elementaryCoeff ((s.erase i).erase j) a k := by
-  have hji : j ∈ s.erase i := mem_erase.mpr ⟨hij.symm, hj⟩
-  have hij' : i ∈ s.erase j := mem_erase.mpr ⟨hij, hi⟩
+  have hji : j ∈ s.erase i := mem_erase.2 ⟨hij.symm, hj⟩
+  have hij' : i ∈ s.erase j := mem_erase.2 ⟨hij, hi⟩
   have h1 := elementaryCoeff_insert_succ ((s.erase i).erase j) a j (notMem_erase _ _) k
   have h2 := elementaryCoeff_insert_succ ((s.erase j).erase i) a i (notMem_erase _ _) k
   rw [insert_erase hji] at h1
@@ -3179,8 +2694,8 @@ private theorem elementaryCoeff_erase_covariance {α : Type*} [DecidableEq α]
       have hn := elementaryCoeff_nonneg ((s.erase i).erase j) a
         (fun l hl => ha l (mem_of_mem_erase (mem_of_mem_erase hl))) k
       nlinarith [mul_nonneg (sq_nonneg (a i - a j)) hn]
-  have h := Finset.sum_nonpos (s := s) (fun i hi =>
-    Finset.sum_nonpos (s := s) (fun j hj => hp i hi j hj))
+  have h := sum_nonpos (s := s) (fun i hi =>
+    sum_nonpos (s := s) (fun j hj => hp i hi j hj))
   have he : (∑ i ∈ s, ∑ j ∈ s, (a i - a j) * (e i - e j)) =
       2 * ((s.card : ℝ) * (∑ i ∈ s, a i * e i) - (∑ i ∈ s, a i) * (∑ i ∈ s, e i)) := by
     simp_rw [sub_mul, mul_sub, sum_sub_distrib]
@@ -3207,20 +2722,20 @@ private theorem elementaryCoeff_mean_bound {α : Type*} [DecidableEq α]
     (k : ℕ) (hk : k ≤ s.card) :
     elementaryCoeff s a k ≤ (s.card.choose k : ℝ) * ((∑ i ∈ s, a i) / (s.card : ℝ)) ^ k := by
   have hmpos : (0 : ℝ) < s.card := by exact_mod_cast hs.card_pos
-  have hS : 0 ≤ ∑ i ∈ s, a i := Finset.sum_nonneg ha
+  have hS : 0 ≤ ∑ i ∈ s, a i := sum_nonneg ha
   induction k with
   | zero => simp [elementaryCoeff_zero]
   | succ k ih =>
     have hk' : k ≤ s.card := by omega
-    have hkR : (k : ℝ) ≤ s.card := by exact_mod_cast hk'
+    have hkR : (k : ℝ) ≤ s.card := mod_cast hk'
     have hi := ih hk'
     have hstep := elementaryCoeff_step_bound s a ha k
     have hchoose : ((k : ℝ) + 1) * (s.card.choose (k + 1) : ℝ) =
         ((s.card : ℝ) - k) * (s.card.choose k : ℝ) := by
       have hc := congrArg (fun n : ℕ => (n : ℝ)) (Nat.choose_succ_right_eq s.card k)
-      push_cast [Nat.cast_sub hk'] at hc
+      push_cast [cast_sub hk'] at hc
       nlinarith [hc]
-    have hmul := mul_le_mul_of_nonneg_left hi (mul_nonneg (sub_nonneg.mpr hkR) hS)
+    have hmul := mul_le_mul_of_nonneg_left hi (mul_nonneg (sub_nonneg.2 hkR) hS)
     have he : (s.card : ℝ) * ((k : ℝ) + 1) *
         ((s.card.choose (k + 1) : ℝ) * ((∑ i ∈ s, a i) / (s.card : ℝ)) ^ (k + 1)) =
         ((s.card : ℝ) - k) * (∑ i ∈ s, a i) *
@@ -3231,7 +2746,7 @@ private theorem elementaryCoeff_mean_bound {α : Type*} [DecidableEq α]
             ((∑ i ∈ s, a i) / (s.card : ℝ)) ^ k := by field_simp
         _ = _ := by rw [hchoose]; ring
     have hpos : 0 < (s.card : ℝ) * ((k : ℝ) + 1) := by positivity
-    apply (mul_le_mul_iff_right₀ hpos).mp
+    apply (mul_le_mul_iff_right₀ hpos).1
     rw [he]
     exact hstep.trans hmul
 
@@ -3248,18 +2763,18 @@ private theorem elementaryCoeff_norm_mean_bound {m : ℕ} (hm : 0 < m) (w : Fin 
 private theorem monic_root_elementary_expansion (p : ℂ[X]) (hp : p.Monic)
     (ξ : Fin p.natDegree → ℂ) (hξ : (List.ofFn ξ : Multiset ℂ) = p.roots) :
     p = ∑ j ∈ range (p.natDegree + 1), C ((-1 : ℂ) ^ j * elementaryCoeff univ ξ j) * X ^ (p.natDegree - j) := by
-  apply Polynomial.eq_of_infinite_eval_eq
+  apply eq_of_infinite_eval_eq
   apply (Set.finite_singleton (0 : ℂ)).infinite_compl.mono
   intro z hz
   have hz0 : z ≠ 0 := hz
   change p.eval z = _
   rw [(IsAlgClosed.splits p).eval_eq_prod_roots_of_monic hp, ← hξ]
-  simp only [Multiset.map_coe, List.map_ofFn, Multiset.prod_coe, List.prod_ofFn, Function.comp_apply]
+  simp only [map_coe, map_ofFn, prod_coe, prod_ofFn, comp_apply]
   have he := elementary_homogeneous_expansion (univ : Finset (Fin p.natDegree)) ξ z (-1) hz0
   simp only [card_univ, Fintype.card_fin, mul_neg_one, ← sub_eq_add_neg] at he
   rw [he]
   simp only [eval_finsetSum, eval_mul, eval_C, eval_pow, eval_X]
-  apply Finset.sum_congr rfl
+  apply sum_congr rfl
   intros
   ring
 
@@ -3271,10 +2786,10 @@ private theorem monic_root_elementary_coeff (p : ℂ[X]) (hp : p.Monic)
     (monic_root_elementary_expansion p hp ξ hξ)
   rw [he]
   simp only [finsetSum_coeff, coeff_C_mul_X_pow]
-  rw [Finset.sum_eq_single_of_mem j (mem_range.mpr (Nat.lt_succ_of_le hj))]
+  rw [sum_eq_single_of_mem j (mem_range.2 (Nat.lt_succ_of_le hj))]
   · simp
   · intro b hb hbj
-    have hb' := mem_range.mp hb
+    have hb' := mem_range.1 hb
     have hne : p.natDegree - j ≠ p.natDegree - b := by omega
     simp [hne, hne.symm]
 
@@ -3294,12 +2809,12 @@ private theorem monic_newton_coefficient_bound (G : ℂ[X]) (hG : G.Monic)
       ∑ j ∈ range k, ‖G.coeff (G.natDegree - j)‖ * ‖∑ i, ξ i ^ (k - j)‖ := by
   classical
   have he (j : ℕ) (hj : j ≤ G.natDegree) : ‖G.coeff (G.natDegree - j)‖ = ‖G.roots.esymm j‖ := by
-    rw [Polynomial.coeff_eq_esymm_roots_of_splits (IsAlgClosed.splits G) (Nat.sub_le _ _),
+    rw [coeff_eq_esymm_roots_of_splits (IsAlgClosed.splits G) (sub_le _ _),
       Nat.sub_sub_self hj, hG.leadingCoeff, one_mul, norm_mul, norm_pow, norm_neg, norm_one, one_pow, one_mul]
   have hn := congrArg (fun q => (MvPolynomial.aeval ξ) q)
     (MvPolynomial.mul_esymm_eq_sum (Fin G.natDegree) ℂ k)
   simp only [map_mul, map_sum, map_natCast, map_pow, map_neg, map_one,
-    MvPolynomial.aeval_esymm_eq_multiset_esymm, Fin.univ_val_map, hξ, MvPolynomial.psum,
+    MvPolynomial.aeval_esymm_eq_multiset_esymm, Fin.univ_val_map, hξ, psum,
     MvPolynomial.aeval_X] at hn
   rw [he k hk]
   calc
@@ -3312,11 +2827,11 @@ private theorem monic_newton_coefficient_bound (G : ℂ[X]) (hG : G.Monic)
       apply (norm_sum_le _ _).trans_eq
       simp only [norm_mul, norm_pow, norm_neg, norm_one, one_pow, one_mul]
     _ = _ := by
-      rw [Finset.sum_filter, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk, Finset.sum_range_succ]
+      rw [sum_filter, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk, Finset.sum_range_succ]
       simp only [lt_irrefl, if_false, add_zero]
-      apply Finset.sum_congr rfl
+      apply sum_congr rfl
       intro j hj
-      rw [if_pos (mem_range.mp hj), he j ((mem_range.mp hj).le.trans hk)]
+      rw [if_pos (mem_range.1 hj), he j ((mem_range.1 hj).le.trans hk)]
 
 private theorem centered_monic_coefficient_majorant (G : ℂ[X]) (hG : G.Monic) (hc : IsCentered G)
     (hm : 0 < G.natDegree) (ξ : Fin G.natDegree → ℂ) (hξ : (List.ofFn ξ : Multiset ℂ) = G.roots)
@@ -3342,16 +2857,16 @@ private theorem centered_monic_coefficient_majorant (G : ℂ[X]) (hG : G.Monic) 
     apply le_trans _ (hB j hj₂ hj)
     refine le_min ?_ ?_
     · apply (monic_coefficient_root_mean_bound G hG hm ξ hξ j hj).trans
-      have hnn : 0 ≤ ∑ i, ‖ξ i‖ := Finset.sum_nonneg (fun i _ => norm_nonneg _)
+      have hnn : 0 ≤ ∑ i, ‖ξ i‖ := sum_nonneg (fun i _ => norm_nonneg _)
       gcongr
-    · apply (le_div_iff₀ (by positivity : (0 : ℝ) < j)).mpr
+    · apply (le_div_iff₀ (by positivity : (0 : ℝ) < j)).2
       rw [mul_comm]
       apply (monic_newton_coefficient_bound G hG ξ hξ j hj).trans
-      apply Finset.sum_le_sum
+      apply sum_le_sum
       intro l hl
-      have hlj := mem_range.mp hl
+      have hlj := mem_range.1 hl
       have hleft := ih l hlj (hlj.le.trans hj)
-      exact mul_le_mul hleft (hP (j - l) (by omega) ((Nat.sub_le _ _).trans hj))
+      exact mul_le_mul hleft (hP (j - l) (by omega) ((sub_le _ _).trans hj))
         (norm_nonneg _) ((norm_nonneg _).trans hleft)
 
 /-! ### Weighted root energy algebra and peeling -/
@@ -3368,8 +2883,8 @@ private def indexWeights {m k : ℕ} (f : Fin k → Fin m) (w : Fin k → ℝ) (
 private theorem indexWeights_smul_sum {m k : ℕ} {V : Type*} [AddCommGroup V] [Module ℝ V]
     (f : Fin k → Fin m) (w : Fin k → ℝ) (v : Fin m → V) :
     (∑ j, indexWeights f w j • v j) = ∑ i, w i • v (f i) := by
-  simp_rw [indexWeights, Finset.sum_smul, ite_smul, zero_smul]
-  rw [Finset.sum_comm]
+  simp_rw [indexWeights, sum_smul, ite_smul, zero_smul]
+  rw [sum_comm]
   simp
 
 private theorem weightedRootEnergy_indexWeights {m k : ℕ} (ξ : Fin m → ℂ) (f : Fin k → Fin m)
@@ -3381,8 +2896,8 @@ private theorem weightedRootEnergy_indexWeights {m k : ℕ} (ξ : Fin m → ℂ)
   apply congrArg ENNReal.ofReal
   have hn := indexWeights_smul_sum f w (fun j => ‖(z - ξ j)⁻¹‖)
   have hc := indexWeights_smul_sum f w (fun j => (z - ξ j)⁻¹)
-  simp only [smul_eq_mul, Complex.real_smul] at hn hc
-  simp only [weightedRootDefect, hn, hc, Function.comp_apply]
+  simp only [smul_eq_mul, real_smul] at hn hc
+  simp only [weightedRootDefect, hn, hc, comp_apply]
 
 private theorem weightedRootDefect_nonneg {m : ℕ} (ξ : Fin m → ℂ) (w : Fin m → ℝ)
     (hw : ∀ i, 0 ≤ w i) (z : ℂ) : 0 ≤ weightedRootDefect ξ w z := by
@@ -3391,7 +2906,7 @@ private theorem weightedRootDefect_nonneg {m : ℕ} (ξ : Fin m → ℂ) (w : Fi
   have he : (∑ i, ‖(w i : ℂ) * (z - ξ i)⁻¹‖) = ∑ i, w i * ‖(z - ξ i)⁻¹‖ := by
     apply sum_congr rfl
     intro i _
-    rw [norm_mul, Complex.norm_real, Real.norm_eq_abs, abs_of_nonneg (hw i)]
+    rw [norm_mul, norm_real, norm_eq_abs, abs_of_nonneg (hw i)]
   linarith
 
 private theorem weightedRootEnergy_add {m : ℕ} (ξ : Fin m → ℂ) (w₁ w₂ : Fin m → ℝ)
@@ -3411,7 +2926,7 @@ private theorem weightedRootEnergy_add {m : ℕ} (ξ : Fin m → ℂ) (w₁ w₂
       simp_rw [add_mul, sum_add_distrib]
     have h2 : (∑ i, ((w₁ i + w₂ i : ℝ) : ℂ) * (z - ξ i)⁻¹) =
         (∑ i, (w₁ i : ℂ) * (z - ξ i)⁻¹) + (∑ i, (w₂ i : ℂ) * (z - ξ i)⁻¹) := by
-      simp_rw [Complex.ofReal_add, add_mul, sum_add_distrib]
+      simp_rw [ofReal_add, add_mul, sum_add_distrib]
     rw [h1, h2]
     linarith
   · apply Measurable.aemeasurable
@@ -3427,12 +2942,12 @@ private theorem weightedRootEnergy_finset_sum {ι : Type*} {m : ℕ} (ξ : Fin m
   | empty =>
     simp [weightedRootEnergy, weightedRootDefect]
   | @insert j s hj ih =>
-    rw [Finset.sum_insert hj]
-    simp_rw [Finset.sum_insert hj]
+    rw [sum_insert hj]
+    simp_rw [sum_insert hj]
     exact (add_le_add (le_refl (weightedRootEnergy ξ (w j)))
-      (ih (fun k hk => hw k (Finset.mem_insert_of_mem hk)))).trans (weightedRootEnergy_add ξ _ _
-        (hw j (Finset.mem_insert_self _ _))
-        (fun i => Finset.sum_nonneg (fun k hk => hw k (Finset.mem_insert_of_mem hk) i)))
+      (ih (fun k hk => hw k (mem_insert_of_mem hk)))).trans (weightedRootEnergy_add ξ _ _
+        (hw j (mem_insert_self _ _))
+        (fun i => sum_nonneg (fun k hk => hw k (mem_insert_of_mem hk) i)))
 
 private theorem weightedRootEnergy_smul {m : ℕ} (ξ : Fin m → ℂ) (w : Fin m → ℝ)
     (c : ℝ) (hc : 0 ≤ c) :
@@ -3449,7 +2964,7 @@ private theorem weightedRootEnergy_smul {m : ℕ} (ξ : Fin m → ℂ) (w : Fin 
       rw [mul_sum]; exact sum_congr rfl fun _ _ => by ring
     have h2 : (∑ i, ((c * w i : ℝ) : ℂ) * (z - ξ i)⁻¹) = (c : ℂ) * ∑ i, (w i : ℂ) * (z - ξ i)⁻¹ := by
       rw [mul_sum]; exact sum_congr rfl fun _ _ => by push_cast; ring
-    rw [h1, h2, norm_mul, Complex.norm_real, Real.norm_eq_abs, abs_of_nonneg hc]
+    rw [h1, h2, norm_mul, norm_real, norm_eq_abs, abs_of_nonneg hc]
     ring
   rw [heq, lintegral_const_mul' _ _ ENNReal.ofReal_ne_top, mul_left_comm]
 
@@ -3458,7 +2973,7 @@ private theorem weightedRootEnergy_translate {m : ℕ} (ξ : Fin m → ℂ) (w :
   unfold weightedRootEnergy
   congr 1
   have hmp : MeasurePreserving (fun z : ℂ => z + a) volume volume :=
-    MeasureTheory.measurePreserving_add_right volume a
+    measurePreserving_add_right volume a
   rw [← hmp.lintegral_comp_emb (Homeomorph.addRight a).measurableEmbedding]
   apply lintegral_congr
   intro z
@@ -3499,7 +3014,7 @@ private theorem pair_weightedRootEnergy (hpair : PairBoundProp) (a b : ℝ) (ha 
     ENNReal.ofReal ((913 / 500) * (a * b / (a + b)) * ‖p - q‖) ≤
       weightedRootEnergy ![p, q] ![a, b] := by
   have hp := hpair a b ha hb p q
-  have hpi : 0 < Real.pi := Real.pi_pos
+  have hpi : 0 < Real.pi := pi_pos
   have hmul := mul_le_mul_of_nonneg_left hp (by positivity : 0 ≤ ENNReal.ofReal (1 / Real.pi))
   rw [← ENNReal.ofReal_mul (by positivity : 0 ≤ 1 / Real.pi)] at hmul
   have hsimp : (1 / Real.pi) * (Real.pi * (913 / 500) * (a * b / (a + b)) * ‖p - q‖) =
@@ -3512,14 +3027,14 @@ private theorem pair_weightedRootEnergy (hpair : PairBoundProp) (a b : ℝ) (ha 
   apply lintegral_congr
   intro z
   unfold weightedRootDefect
-  simp [Fin.sum_univ_two]
+  simp [sum_univ_two]
 
 private theorem centered_root_sharp_radius (hpair : PairBoundProp) {m : ℕ} (hm : 2 ≤ m)
     (ξ : Fin m → ℂ) (hc : ∑ j, ξ j = 0) (i : Fin m) :
     ENNReal.ofReal ((913 / 500) * ‖ξ i‖) ≤ weightedRootEnergy ξ (fun _ => 1) := by
   classical
   have hm1_pos : (0 : ℝ) < (m : ℝ) - 1 := by
-    have : (2 : ℝ) ≤ m := by exact_mod_cast hm
+    have : (2 : ℝ) ≤ m := mod_cast hm
     linarith
   have hm_pos : (0 : ℝ) < m := by positivity
   let a : ℝ := 1 / ((m : ℝ) - 1)
@@ -3538,17 +3053,17 @@ private theorem centered_root_sharp_radius (hpair : PairBoundProp) {m : ℕ} (hm
     by_cases hki : k = i
     · subst k
       have hterm (j : Fin m) (hj : j ∈ s) : v j i = a := by
-        have hji : i ≠ j := (mem_erase.mp hj).1.symm
-        simp [v, f, w, indexWeights, Fin.sum_univ_two, hji]
-      rw [sum_congr rfl hterm, sum_const, hscard, nsmul_eq_mul, Nat.cast_sub (by omega : 1 ≤ m),
-        Nat.cast_one]
+        have hji : i ≠ j := (mem_erase.1 hj).1.symm
+        simp [v, f, w, indexWeights, sum_univ_two, hji]
+      rw [sum_congr rfl hterm, sum_const, hscard, nsmul_eq_mul, cast_sub (by omega : 1 ≤ m),
+        cast_one]
       dsimp [a]
       field_simp [hm1_pos.ne']
-    · have hks : k ∈ s := mem_erase.mpr ⟨hki, mem_univ k⟩
+    · have hks : k ∈ s := mem_erase.2 ⟨hki, mem_univ k⟩
       rw [sum_eq_single k]
-      · simp [v, f, w, indexWeights, Fin.sum_univ_two, hki]
+      · simp [v, f, w, indexWeights, sum_univ_two, hki]
       · intro j hj hjk
-        simp [v, f, w, indexWeights, Fin.sum_univ_two, hki, hjk.symm]
+        simp [v, f, w, indexWeights, sum_univ_two, hki, hjk.symm]
       · intro hnk; exact absurd hks hnk
   have hwhole : (∑ j ∈ s, weightedRootEnergy ξ (v j)) ≤ weightedRootEnergy ξ (fun _ => 1) := by
     have h := weightedRootEnergy_finset_sum ξ s v (fun j _ k => hv j k)
@@ -3569,8 +3084,8 @@ private theorem centered_root_sharp_radius (hpair : PairBoundProp) {m : ℕ} (hm
         have := add_sum_erase univ ξ (mem_univ i)
         rw [hc] at this
         exact eq_neg_of_add_eq_zero_right this
-      rw [sum_sub_distrib, sum_const, hscard, nsmul_eq_mul, h1, Nat.cast_sub (by omega : 1 ≤ m),
-        Nat.cast_one]
+      rw [sum_sub_distrib, sum_const, hscard, nsmul_eq_mul, h1, cast_sub (by omega : 1 ≤ m),
+        cast_one]
       ring
     have htri := norm_sum_le s (fun j => ξ i - ξ j)
     rw [hid, norm_mul, Complex.norm_natCast] at htri
@@ -3591,7 +3106,7 @@ private theorem peeled_pair_budget (hpair : PairBoundProp) {m : ℕ} (hm : 0 < m
       ENNReal.ofReal (1 - b) * weightedRootEnergy (fun j => ξ (i.succAbove j)) (fun _ => 1) ≤
       weightedRootEnergy ξ (fun _ => 1) := by
   classical
-  have hm' : (0 : ℝ) < m := by exact_mod_cast hm
+  have hm' : (0 : ℝ) < m := mod_cast hm
   let a : ℝ := 1 / (m : ℝ)
   have ha : 0 < a := by positivity
   let f (j : Fin m) : Fin 2 → Fin (m + 1) := ![i, i.succAbove j]
@@ -3609,9 +3124,9 @@ private theorem peeled_pair_budget (hpair : PairBoundProp) {m : ℕ} (hm : 0 < m
   have hsum (k : Fin (m + 1)) : (∑ j, v j k) + rest k = 1 := by
     induction k using Fin.succAboveCases i with
     | x =>
-      simpa [v, f, w, rest, indexWeights, Fin.sum_univ_two, Fin.ne_succAbove, a, hm'.ne']
+      simpa [v, f, w, rest, indexWeights, sum_univ_two, Fin.ne_succAbove, a, hm'.ne']
     | p j =>
-      simp [v, f, w, rest, indexWeights, Fin.sum_univ_two, Fin.succAbove_ne, Fin.succAbove_right_inj]
+      simp [v, f, w, rest, indexWeights, sum_univ_two, Fin.succAbove_ne, Fin.succAbove_right_inj]
   have hcomb : (fun k => (∑ j, v j k) + rest k) = fun _ => 1 := funext hsum
   have hwhole := weightedRootEnergy_add ξ (fun k => ∑ j, v j k) rest
     (fun k => sum_nonneg (fun j _ => hv j k)) hrest
@@ -3620,7 +3135,7 @@ private theorem peeled_pair_budget (hpair : PairBoundProp) {m : ℕ} (hm : 0 < m
   have hres : weightedRootEnergy ξ rest =
       ENNReal.ofReal (1 - b) * weightedRootEnergy (fun j => ξ (i.succAbove j)) (fun _ => 1) := by
     rw [show rest = indexWeights i.succAbove (fun _ => (1 - b) * 1) by simp [rest],
-      weightedRootEnergy_indexWeights, weightedRootEnergy_smul _ _ _ (sub_nonneg.mpr hb₁)]
+      weightedRootEnergy_indexWeights, weightedRootEnergy_smul _ _ _ (sub_nonneg.2 hb₁)]
     rfl
   let c := (913 / 500 : ℝ) * (b / (1 + (m : ℝ) * b))
   have hc : 0 ≤ c := by dsimp [c]; positivity
@@ -3652,13 +3167,13 @@ private theorem centered_peeled_root_energy (hpair : PairBoundProp) {m : ℕ} (h
   let k := b / (1 + (m : ℝ) * b)
   have hk : 0 ≤ k := by dsimp [k]; positivity
   have hC : (0 : ℝ) < 913 / 500 := by norm_num
-  have hbpos := sub_pos.mpr hb₁
+  have hbpos := sub_pos.2 hb₁
   have hp := (peeled_pair_budget hpair hm ξ i b hb hb₁.le).trans hU
   change ENNReal.ofReal ((913 / 500) * k * (∑ j, ‖ξ i - y j‖)) +
     ENNReal.ofReal (1 - b) * U ≤ _ at hp
   have hfin : U ≠ ⊤ := by
     intro htop
-    rw [htop, ENNReal.mul_top (ne_of_gt (ENNReal.ofReal_pos.mpr hbpos)), add_top] at hp
+    rw [htop, ENNReal.mul_top (ne_of_gt (ENNReal.ofReal_pos.2 hbpos)), add_top] at hp
     exact ENNReal.ofReal_ne_top (top_unique hp)
   have hp' := ENNReal.toReal_mono ENNReal.ofReal_ne_top hp
   rw [ENNReal.toReal_add ENNReal.ofReal_ne_top (ENNReal.mul_ne_top ENNReal.ofReal_ne_top hfin),
@@ -3672,12 +3187,12 @@ private theorem centered_peeled_root_energy (hpair : PairBoundProp) {m : ℕ} (h
     ring
   have hdist := norm_sum_le univ (fun j => ξ i - y j)
   rw [hid, norm_mul, show (m : ℂ) + 1 = (((m : ℝ) + 1 : ℝ) : ℂ) by push_cast; rfl,
-    Complex.norm_real, Real.norm_eq_abs, abs_of_nonneg (by positivity : 0 ≤ (m : ℝ) + 1)] at hdist
+    norm_real, norm_eq_abs, abs_of_nonneg (by positivity : 0 ≤ (m : ℝ) + 1)] at hdist
   have hdist' := (mul_le_mul_of_nonneg_left hx (show 0 ≤ (m : ℝ) + 1 by positivity)).trans hdist
   have hlow := mul_le_mul_of_nonneg_left hdist' (mul_nonneg hC.le hk)
   have hnumeric := mul_le_mul_of_nonneg_right hnum (mul_nonneg hC.le hA.le)
   have hU' : U.toReal ≤ (913 / 500) * (s * A) := by
-    apply (mul_le_mul_iff_right₀ hbpos).mp
+    apply (mul_le_mul_iff_right₀ hbpos).1
     dsimp only [k] at hlow hp' hnumeric ⊢
     nlinarith only [hp', hlow, hnumeric]
   rw [weightedRootEnergy_translate]
@@ -3698,16 +3213,16 @@ private theorem labeledPolynomial_degree {m : ℕ} (ξ : Fin m → ℂ) : (label
 private theorem labeledPolynomial_roots {m : ℕ} (ξ : Fin m → ℂ) :
     (labeledPolynomial ξ).roots = (List.ofFn ξ : Multiset ℂ) := by
   have h : labeledPolynomial ξ = ((List.ofFn ξ : Multiset ℂ).map fun a => X - C a).prod := by
-    simp only [labeledPolynomial, Multiset.map_coe, List.map_ofFn, Multiset.prod_coe,
-      List.prod_ofFn, Function.comp_apply]
-  rw [h, Polynomial.roots_multiset_prod_X_sub_C]
+    simp only [labeledPolynomial, map_coe, map_ofFn, prod_coe,
+      prod_ofFn, comp_apply]
+  rw [h, roots_multiset_prod_X_sub_C]
 
 private theorem labeledPolynomial_of_enumeration (P : ℂ[X]) (hP : P.Monic) {m : ℕ} (ξ : Fin m → ℂ)
     (hξ : (List.ofFn ξ : Multiset ℂ) = P.roots) : labeledPolynomial ξ = P := by
   have h := (IsAlgClosed.splits P).eq_prod_roots_of_monic hP
   rw [← hξ] at h
-  simpa only [labeledPolynomial, Multiset.map_coe, List.map_ofFn, Multiset.prod_coe,
-    List.prod_ofFn, Function.comp_apply] using h.symm
+  simpa only [labeledPolynomial, map_coe, map_ofFn, prod_coe,
+    prod_ofFn, comp_apply] using h.symm
 
 private def peelBinomial (m k d : ℕ) : ℤ :=
   (if d = 0 then 0 else (k.choose (d - 1) : ℤ)) - (m : ℤ) * (k.choose d : ℤ)
@@ -3725,7 +3240,7 @@ private theorem coeff_peeled_monomial (a : ℂ) (m k d : ℕ) :
     by_cases hd : d + 1 ≤ k
     · rw [show k + 1 - (d + 1) = k - d by omega, show k - d = (k - (d + 1)) + 1 by omega, pow_succ]
       ring
-    · rw [Nat.choose_eq_zero_of_lt (by omega : k < d + 1), Nat.cast_zero]
+    · rw [Nat.choose_eq_zero_of_lt (by omega : k < d + 1), cast_zero]
       rw [show k + 1 - (d + 1) = k - d by omega]
       ring
 
@@ -3777,8 +3292,8 @@ private theorem enumeration_sum_eq {m k : ℕ} {V : Type*} [AddCommMonoid V]
     (h : (List.ofFn ξ : Multiset ℂ) = (List.ofFn η : Multiset ℂ)) :
     (∑ i, f (ξ i)) = ∑ i, f (η i) := by
   have hs := congrArg (fun r : Multiset ℂ => (r.map f).sum) h
-  simpa only [Multiset.map_coe, List.map_ofFn, Multiset.sum_coe, List.sum_ofFn,
-    Function.comp_apply] using hs
+  simpa only [map_coe, map_ofFn, sum_coe, sum_ofFn,
+    comp_apply] using hs
 
 private theorem labeled_coefficient_mean {m : ℕ} (hm : 0 < m) (ξ : Fin m → ℂ) (j : ℕ) (hj : j ≤ m) :
     ‖(labeledPolynomial ξ).coeff (m - j)‖ ≤ (m.choose j : ℝ) * ((∑ i, ‖ξ i‖) / (m : ℝ)) ^ j := by
@@ -3805,12 +3320,12 @@ private theorem peeled_total_radius (hcent : CentralAbsProp) {m : ℕ} (ξ : Fin
     (hU : weightedRootEnergy ξ (fun _ => 1) ≤ ENNReal.ofReal ((913 / 500) * A)) :
     (∑ i, ‖ξ i‖) ≤ (1000 / 433) * A := by
   have h1 := hcent m ξ hc
-  have hpi : 0 < Real.pi := Real.pi_pos
+  have hpi : 0 < Real.pi := pi_pos
   have h2 := mul_le_mul_of_nonneg_left h1 (by positivity : 0 ≤ ENNReal.ofReal (1 / Real.pi))
   rw [← ENNReal.ofReal_mul (by positivity : 0 ≤ 1 / Real.pi)] at h2
   rw [weightedRootEnergy_ones] at hU
   have h3 := h2.trans hU
-  have h4 := (ENNReal.ofReal_le_ofReal_iff (by positivity : 0 ≤ (913 / 500 : ℝ) * A)).mp h3
+  have h4 := (ENNReal.ofReal_le_ofReal_iff (by positivity : 0 ≤ (913 / 500 : ℝ) * A)).1 h3
   have hsimp : (1 / Real.pi) * (Real.pi * (913 / 1000) * (433 / 500) * ∑ i, ‖ξ i‖) =
       (913 / 500) * (433 / 1000) * ∑ i, ‖ξ i‖ := by
     field_simp [hpi.ne'] <;> ring
@@ -3854,7 +3369,7 @@ private theorem peeled_newton_bound {m : ℕ} (ξ : Fin m → ℂ) (A : ℝ) (hA
       ‖(labeledPolynomial ξ).coeff (m - q)‖ * ‖∑ i, ξ i ^ (j - q)‖ ≤ (B q : ℝ) * A ^ j := by
     by_cases he : j - q = 1
     · simp [B, he, hc]
-    have hP := peeled_power_bound ξ A h hA (Rat.cast_nonneg.mpr hh) hmax hr (j - q) (by omega)
+    have hP := peeled_power_bound ξ A h hA (Rat.cast_nonneg.2 hh) hmax hr (j - q) (by omega)
     have he' := mul_le_mul (hprev q hq) hP (norm_nonneg _)
       (mul_nonneg (peelCap_nonneg _ _) (pow_pos hA _).le)
     dsimp only [B]
@@ -3863,10 +3378,10 @@ private theorem peeled_newton_bound {m : ℕ} (ξ : Fin m → ℂ) (A : ℝ) (hA
     apply he'.trans_eq
     have hpow : A ^ q * A ^ (j - q) = A ^ j := by rw [← pow_add, Nat.add_sub_of_le hq.le]
     linear_combination ((peelCap g q : ℝ) * (1000 / 433) * (h : ℝ) ^ (j - q - 1)) * hpow
-  have ht := (labeled_coefficient_newton ξ j hjm).trans (sum_le_sum (fun q hq => hb q (mem_range.mp hq)))
+  have ht := (labeled_coefficient_newton ξ j hjm).trans (sum_le_sum (fun q hq => hb q (mem_range.1 hq)))
   rw [← sum_mul] at ht
   have hj' : 0 < (j : ℝ) := by positivity
-  apply (mul_le_mul_iff_right₀ hj').mp
+  apply (mul_le_mul_iff_right₀ hj').1
   apply ht.trans_eq
   change _ = (j : ℝ) * ((((∑ q ∈ range j, B q) / (j : ℚ) : ℚ) : ℝ) * A ^ j)
   push_cast
@@ -3874,7 +3389,7 @@ private theorem peeled_newton_bound {m : ℕ} (ξ : Fin m → ℂ) (A : ℝ) (hA
 
 private theorem peelWeight_cast (m k d : ℕ) :
     (peelWeight m k d : ℝ) = ‖(peelBinomial m k d : ℂ)‖ := by
-  rw [Complex.norm_intCast]
+  rw [norm_intCast]
   by_cases hd : d = 0 <;> simp [peelWeight, peelBinomial, hd, ← Nat.choose_eq_fast_choose,
     Rat.cast_abs]
 
@@ -3890,18 +3405,18 @@ private theorem peeled_translation_bound (hpair : PairBoundProp) {m : ℕ} (hm :
   let a := ξ i / (m : ℂ)
   let η (k : Fin m) := ξ (i.succAbove k) + a
   let J := labeledPolynomial η
-  have hm' : 0 < (m : ℝ) := by exact_mod_cast hm
+  have hm' : 0 < (m : ℝ) := mod_cast hm
   have hmC : (m : ℂ) ≠ 0 := by exact_mod_cast hm.ne'
   have ha : (m : ℂ) * a = ξ i := by dsimp [a]; field_simp
   have hη : ∑ k, η k = 0 := by
     rw [Fin.sum_univ_succAbove ξ i] at hc
     simp only [η, sum_add_distrib, sum_const, card_univ, Fintype.card_fin, nsmul_eq_mul, ha]
     rwa [add_comm]
-  have hnum' := (Rat.cast_le (K := ℝ)).mpr hnum
+  have hnum' := (Rat.cast_le (K := ℝ)).2 hnum
   push_cast at hnum'
-  have hE := centered_peeled_root_energy hpair hm ξ hc i A lo b s hA hx₀ (Rat.cast_nonneg.mpr hb)
-    (by exact_mod_cast hb₁ : (b : ℝ) < 1) (Rat.cast_nonneg.mpr hs.le) hnum' hU
-  have hJ := hprev η ((s : ℝ) * A) (mul_pos (Rat.cast_pos.mpr hs) hA) hη hE
+  have hE := centered_peeled_root_energy hpair hm ξ hc i A lo b s hA hx₀ (Rat.cast_nonneg.2 hb)
+    (by exact_mod_cast hb₁ : (b : ℝ) < 1) (Rat.cast_nonneg.2 hs.le) hnum' hU
+  have hJ := hprev η ((s : ℝ) * A) (mul_pos (Rat.cast_pos.2 hs) hA) hη hE
   have hav : ‖a‖ ≤ ((hi : ℝ) / (m : ℝ)) * A := by
     simp only [a, norm_div, Complex.norm_natCast]
     calc _ ≤ ((hi : ℝ) * A) / (m : ℝ) := div_le_div_of_nonneg_right hx₁ hm'.le
@@ -3915,7 +3430,7 @@ private theorem peeled_translation_bound (hpair : PairBoundProp) {m : ℕ} (hm :
   rw [sum_mul]
   apply sum_le_sum
   intro q hq
-  have hqm : q ≤ m := Nat.le_of_lt_succ (mem_range.mp hq)
+  have hqm : q ≤ m := Nat.le_of_lt_succ (mem_range.1 hq)
   rw [peelWeight_cast, norm_mul, norm_mul, norm_pow]
   by_cases hqj : q ≤ j
   · have hex : m - q + 1 - (m + 1 - j) = j - q := by omega
@@ -3924,7 +3439,7 @@ private theorem peeled_translation_bound (hpair : PairBoundProp) {m : ℕ} (hm :
       (norm_nonneg (peelBinomial m (m - q) (m + 1 - j) : ℂ)))
       (pow_le_pow_left₀ (norm_nonneg _) hav (j - q)) (pow_nonneg (norm_nonneg _) _)
       (mul_nonneg (mul_nonneg (peelCap_nonneg prev q)
-        (pow_nonneg (mul_nonneg (Rat.cast_nonneg.mpr hs.le) hA.le) _)) (norm_nonneg _))
+        (pow_nonneg (mul_nonneg (Rat.cast_nonneg.2 hs.le) hA.le) _)) (norm_nonneg _))
     apply hh.trans_eq
     rw [mul_pow, mul_pow]
     have hp : A ^ q * A ^ (j - q) = A ^ j := by rw [← pow_add, Nat.add_sub_of_le hqj]
@@ -3935,7 +3450,7 @@ private theorem peeled_translation_bound (hpair : PairBoundProp) {m : ℕ} (hm :
 
 private theorem labeled_centered_coeff {m : ℕ} (hm : 0 < m) (ξ : Fin m → ℂ)
     (hc : ∑ k, ξ k = 0) : (labeledPolynomial ξ).coeff (m - 1) = 0 := by
-  have h := Polynomial.prod_X_sub_C_coeff_card_pred (univ : Finset (Fin m)) ξ (by simpa using hm)
+  have h := prod_X_sub_C_coeff_card_pred (univ : Finset (Fin m)) ξ (by simpa using hm)
   simpa only [labeledPolynomial, card_univ, Fintype.card_fin, hc, neg_zero] using h
 
 private theorem labeled_leading_coeff {m : ℕ} (ξ : Fin m → ℂ) :
@@ -3948,7 +3463,7 @@ private theorem normalized_maximum_radius (hpair : PairBoundProp) {m : ℕ} (hm 
     ‖ξ i‖ ≤ A := by
   have hC : (0 : ℝ) < 913 / 500 := by norm_num
   have hh := (centered_root_sharp_radius hpair hm ξ hc i).trans hU
-  exact (mul_le_mul_iff_right₀ hC).mp ((ENNReal.ofReal_le_ofReal_iff (mul_nonneg hC.le hA.le)).mp hh)
+  exact (mul_le_mul_iff_right₀ hC).1 ((ENNReal.ofReal_le_ofReal_iff (mul_nonneg hC.le hA.le)).1 hh)
 
 private theorem certify_peeled_quadratic (hpair : PairBoundProp) (g : Array ℕ)
     (h₀ : 1 ≤ peelCap g 0) (h₂ : 1 ≤ peelCap g 2) :
@@ -3962,9 +3477,9 @@ private theorem certify_peeled_quadratic (hpair : PairBoundProp) (g : Array ℕ)
     exact mul_nonneg (peelCap_nonneg _ _) (pow_pos hA _).le
   · have hm := labeled_coefficient_mean (by decide : 0 < 2) ξ 2 le_rfl
     have hs : (∑ i, ‖ξ i‖) / (2 : ℝ) ≤ A := by
-      rw [Fin.sum_univ_two]
+      rw [sum_univ_two]
       linarith only [hr 0, hr 1]
-    norm_num only [Nat.choose_self, Nat.cast_one, one_mul, Nat.cast_ofNat] at hm
+    norm_num only [Nat.choose_self, cast_one, one_mul, Nat.cast_ofNat] at hm
     apply (hm.trans (pow_le_pow_left₀ (by positivity) hs 2)).trans
     exact le_mul_of_one_le_left (pow_pos hA _).le (by exact_mod_cast h₂)
 
@@ -3976,7 +3491,7 @@ private theorem interval_from_cover (m j : ℕ) (prev curr : Array ℕ) (lo : �
   | nil =>
     simp only [peelCover, decide_eq_true_eq] at hc
     rcases hlo with hl | hl
-    · have ha : (1 : ℝ) ≤ (lo : ℝ) := by exact_mod_cast hc
+    · have ha : (1 : ℝ) ≤ (lo : ℝ) := mod_cast hc
       linarith
     · subst lo; norm_num at hc
   | cons c cs ih =>
@@ -4000,7 +3515,7 @@ private theorem certify_peeled_row (hpair : PairBoundProp) (hcent : CentralAbsPr
     (by exact univ_nonempty)
   let r := ‖ξ i‖ / A
   have hr₀ : 0 ≤ r := div_nonneg (norm_nonneg _) hA.le
-  have hr₁ : r ≤ 1 := (div_le_one hA).mpr (normalized_maximum_radius hpair (by omega) ξ hc i A hA hU)
+  have hr₁ : r ≤ 1 := (div_le_one hA).2 (normalized_maximum_radius hpair (by omega) ξ hc i A hA hU)
   intro j
   induction j using Nat.strong_induction_on with
   | h j ih =>
@@ -4019,26 +3534,26 @@ private theorem certify_peeled_row (hpair : PairBoundProp) (hcent : CentralAbsPr
     | mean =>
       rw [he] at hproof
       exact (peeled_mean_bound (by omega) ξ A hA hr j hj).trans
-        (mul_le_mul_of_nonneg_right ((Rat.cast_le (K := ℝ)).mpr hproof) (pow_pos hA _).le)
+        (mul_le_mul_of_nonneg_right ((Rat.cast_le (K := ℝ)).2 hproof) (pow_pos hA _).le)
     | intervals cs =>
       rw [he] at hproof
       obtain ⟨lo, c, hval, hl, hu⟩ := interval_from_cover m j prev curr 0 cs hproof r hr₀ hr₁ (Or.inr rfl)
-      have hx₀ : (lo : ℝ) * A ≤ ‖ξ i‖ := (le_div_iff₀ hA).mp hl
-      have hx₁ : ‖ξ i‖ ≤ (c.upper : ℝ) * A := (div_le_iff₀ hA).mp hu
-      have hhi : 0 ≤ c.upper := Rat.cast_nonneg.mp (hr₀.trans hu)
+      have hx₀ : (lo : ℝ) * A ≤ ‖ξ i‖ := (le_div_iff₀ hA).1 hl
+      have hx₁ : ‖ξ i‖ ≤ (c.upper : ℝ) * A := (div_le_iff₀ hA).1 hu
+      have hhi : 0 ≤ c.upper := Rat.cast_nonneg.1 (hr₀.trans hu)
       cases c with
       | newton h =>
         have hn := peeled_newton_bound ξ A hA curr h hhi hc
           (fun k => (hmax k (mem_univ _)).trans hx₁) hr j hj₂ hj
           (fun q hq => ih q hq (by omega))
         exact hn.trans (mul_le_mul_of_nonneg_right
-          ((Rat.cast_le (K := ℝ)).mpr hval.2.2) (pow_pos hA _).le)
+          ((Rat.cast_le (K := ℝ)).2 hval.2.2) (pow_pos hA _).le)
       | translated h b s =>
         obtain ⟨_, _, hb, hb₁, hs, hnum, hcap⟩ := hval
         have ht := peeled_translation_bound hpair (by omega) ξ hc i A hA hU prev hprev
           lo h b s hx₀ hx₁ hhi hb hb₁ hs hnum j hj
         exact ht.trans (mul_le_mul_of_nonneg_right
-          ((Rat.cast_le (K := ℝ)).mpr hcap) (pow_pos hA _).le)
+          ((Rat.cast_le (K := ℝ)).2 hcap) (pow_pos hA _).le)
 
 private theorem peeled_bounds_for_degree (hpair : PairBoundProp) (hcent : CentralAbsProp)
     (m : ℕ) (hl : 2 ≤ m) (hh : m ≤ 17) :
@@ -4091,22 +3606,7 @@ private theorem peeled_bounds_for_degree (hpair : PairBoundProp) (hcent : Centra
     certify_peeled_row hpair hcent 16 (by decide) PeeledRoots.caps16 PeeledRoots.caps17 b16
       (by decide +kernel) PeeledRoots.cover17 PeeledRoots.checked17
   interval_cases m
-  · exact b2
-  · exact b3
-  · exact b4
-  · exact b5
-  · exact b6
-  · exact b7
-  · exact b8
-  · exact b9
-  · exact b10
-  · exact b11
-  · exact b12
-  · exact b13
-  · exact b14
-  · exact b15
-  · exact b16
-  · exact b17
+  exacts [b2, b3, b4, b5, b6, b7, b8, b9, b10, b11, b12, b13, b14, b15, b16, b17]
 
 /-! ### Sampling error enclosure and derivative descent propagation -/
 
@@ -4118,7 +3618,7 @@ private noncomputable def sampledErrorBound (m k : ℕ) : ℝ :=
 
 private theorem sin_le_self_and_x_cos_le_sin (x : ℝ) (hx0 : 0 ≤ x) (hx1 : x ≤ Real.pi / 2) :
     Real.sin x ≤ x ∧ x * Real.cos x ≤ Real.sin x := by
-  refine ⟨Real.sin_le hx0, ?_⟩
+  refine ⟨sin_le hx0, ?_⟩
   have hmono : MonotoneOn (fun t : ℝ => Real.sin t - t * Real.cos t) (Set.Icc 0 (Real.pi / 2)) := by
     apply monotoneOn_of_deriv_nonneg (convex_Icc 0 (Real.pi / 2))
     · fun_prop
@@ -4132,7 +3632,7 @@ private theorem sin_le_self_and_x_cos_le_sin (x : ℝ) (hx0 : 0 ≤ x) (hx1 : x 
         rw [heq] at h1
         exact h1
       rw [hd.deriv]
-      exact mul_nonneg ht'.1.le (Real.sin_nonneg_of_nonneg_of_le_pi ht'.1.le (by linarith [ht'.2, Real.pi_pos]))
+      exact mul_nonneg ht'.1.le (sin_nonneg_of_nonneg_of_le_pi ht'.1.le (by linarith [ht'.2, pi_pos]))
   have h0 := hmono ⟨le_rfl, by positivity⟩ ⟨hx0, hx1⟩ hx0
   simp only [Real.sin_zero, zero_mul, sub_zero] at h0
   linarith
@@ -4151,9 +3651,9 @@ private theorem sampled_trig_error_enclosures (k : ℕ) (hk : 2 ≤ k)
   let y := (samplingAngleUpper k : ℝ)
   let lo := (samplingPiLower : ℝ)
   let hi := (samplingPiUpper : ℝ)
-  have hpiL : lo ≤ Real.pi := by norm_num [lo, samplingPiLower]; linarith only [Real.pi_gt_d20]
-  have hpiU : Real.pi ≤ hi := by norm_num [hi, samplingPiUpper]; linarith only [Real.pi_lt_d20]
-  have hhi : 0 < hi := Real.pi_pos.trans_le hpiU
+  have hpiL : lo ≤ Real.pi := by norm_num [lo, samplingPiLower]; linarith only [pi_gt_d20]
+  have hpiU : Real.pi ≤ hi := by norm_num [hi, samplingPiUpper]; linarith only [pi_lt_d20]
+  have hhi : 0 < hi := pi_pos.trans_le hpiU
   have hlo : 0 < lo := by norm_num [lo, samplingPiLower]
   have hK : 0 < K := by dsimp [K]; exact_mod_cast (by omega : 0 < k)
   have hden : 0 < 2 * K := by positivity
@@ -4162,12 +3662,12 @@ private theorem sampled_trig_error_enclosures (k : ℕ) (hk : 2 ≤ k)
   have hx_le : x ≤ Real.pi / 2 := by
     dsimp [x]
     have h1 : (1 : ℝ) ≤ K := by dsimp [K]; exact_mod_cast (by omega : 1 ≤ k)
-    exact div_le_div_of_nonneg_left Real.pi_pos.le (by norm_num) (by linarith)
+    exact div_le_div_of_nonneg_left pi_pos.le (by norm_num) (by linarith)
   have hxy : x ≤ y := by rw [hy]; exact div_le_div_of_nonneg_right hpiU hden.le
   have hlx : lo / (2 * K) ≤ x := div_le_div_of_nonneg_right hpiL hden.le
-  have hsin_pos : 0 < Real.sin x := Real.sin_pos_of_pos_of_lt_pi hx (by linarith [Real.pi_pos])
+  have hsin_pos : 0 < Real.sin x := sin_pos_of_pos_of_lt_pi hx (by linarith [pi_pos])
   have hbot : (samplingSinLower k : ℝ) ≤ Real.sin x := by
-    have h := Real.sin_ge_sub_cube hx.le
+    have h := sin_ge_sub_cube hx.le
     have hrepr : (samplingSinLower k : ℝ) = lo / (2 * K) - y ^ 3 / 6 := by
       simp [lo, K, y, samplingSinLower]
     rw [hrepr]
@@ -4177,11 +3677,11 @@ private theorem sampled_trig_error_enclosures (k : ℕ) (hk : 2 ≤ k)
   have hc : (samplingCosLower k : ℝ) ≤ Real.cos x := by
     have hrepr : (samplingCosLower k : ℝ) = 1 - y ^ 2 / 2 := by simp [y, samplingCosLower]
     rw [hrepr]
-    linarith only [Real.one_sub_sq_div_two_le_cos (x := x), pow_le_pow_left₀ hx.le hxy 2]
+    linarith only [one_sub_sq_div_two_le_cos (x := x), pow_le_pow_left₀ hx.le hxy 2]
   have htan : 1 / (K * Real.tan x) = Real.cos x / (K * Real.sin x) := by
     rw [Real.tan_eq_sin_div_cos]
     field_simp [hK.ne', hsin_pos.ne']
-  have hA := mul_pos hK ((Rat.cast_pos (K := ℝ)).mpr hsin)
+  have hA := mul_pos hK ((Rat.cast_pos (K := ℝ)).2 hsin)
   have hlow := mul_le_mul_of_nonneg_left hbot hK.le
   have hhigh := mul_le_mul_of_nonneg_left htop hK.le
   have hAs := hA.trans_le hlow
@@ -4196,7 +3696,7 @@ private theorem sampled_trig_error_enclosures (k : ℕ) (hk : 2 ≤ k)
   have hβ0 : 0 ≤ 2 / Real.pi - 1 / (K * Real.tan x) := by
     rw [htan]
     have h1 : Real.cos x / (K * Real.sin x) ≤ 2 / Real.pi := by
-      rw [div_le_div_iff₀ hAs Real.pi_pos]
+      rw [div_le_div_iff₀ hAs pi_pos]
       have h2 : Real.pi * Real.cos x = 2 * K * (x * Real.cos x) := by
         dsimp [x]; field_simp [hK.ne']
       rw [mul_comm (Real.cos x) Real.pi, h2]
@@ -4204,11 +3704,11 @@ private theorem sampled_trig_error_enclosures (k : ℕ) (hk : 2 ≤ k)
     linarith
   have hα : 1 / (K * Real.sin x) - 2 / Real.pi ≤ 1 / (K * (samplingSinLower k : ℝ)) - 2 / hi :=
     sub_le_sub (one_div_le_one_div_of_le hA hlow)
-      (div_le_div_of_nonneg_left (by norm_num) Real.pi_pos hpiU)
+      (div_le_div_of_nonneg_left (by norm_num) pi_pos hpiU)
   have hβ : 2 / Real.pi - 1 / (K * Real.tan x) ≤ 2 / lo - (samplingCosLower k : ℝ) / (K * y) := by
     rw [htan]
     apply sub_le_sub (div_le_div_of_nonneg_left (by norm_num) hlo hpiL)
-    exact (div_le_div_of_nonneg_left (Rat.cast_nonneg.mpr hcos) hAs hhigh).trans
+    exact (div_le_div_of_nonneg_left (Rat.cast_nonneg.2 hcos) hAs hhigh).trans
       (div_le_div_of_nonneg_right hc hAs.le)
   exact ⟨hα0, hβ0, hα, hβ⟩
 
@@ -4216,8 +3716,8 @@ private theorem descent_sampling_bound (n k : ℕ) (hk : 2 ≤ k) (hkn : k < n)
     (hsin : 0 < samplingSinLower k) (hcos : 0 ≤ samplingCosLower k) :
     sampledErrorBound (n - k) k ≤ (samplingUpper n k : ℝ) := by
   let hi := (samplingPiUpper : ℝ)
-  have hpiU : Real.pi ≤ hi := by norm_num [hi, samplingPiUpper]; linarith only [Real.pi_lt_d20]
-  have hhi : 0 < hi := Real.pi_pos.trans_le hpiU
+  have hpiU : Real.pi ≤ hi := by norm_num [hi, samplingPiUpper]; linarith only [pi_lt_d20]
+  have hhi : 0 < hi := pi_pos.trans_le hpiU
   obtain ⟨hα₀, hβ₀, hα, hβ⟩ := sampled_trig_error_enclosures k hk hsin hcos
   have hn : (1 : ℝ) ≤ n := by exact_mod_cast (by omega : 1 ≤ n)
   have hD : 0 ≤ 2 * (n : ℝ) - 1 := by linarith
@@ -4231,7 +3731,7 @@ private theorem descent_sampling_bound (n k : ℕ) (hk : 2 ≤ k) (hkn : k < n)
   rw [Nat.sub_add_cancel hkn.le]
   push_cast
   exact mul_le_mul (mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left hpiU (by norm_num))
-    (Nat.cast_nonneg _)) hsum hsum₀ (by positivity : 0 ≤ 2 * hi * ((n - k : ℕ) : ℝ))
+    (cast_nonneg _)) hsum hsum₀ (by positivity : 0 ≤ 2 * hi * ((n - k : ℕ) : ℝ))
 
 private theorem descFactorial_choose_comm (n k j : ℕ) :
     (n - j).descFactorial k * n.choose j = n.descFactorial k * (n - k).choose j := by
@@ -4252,9 +3752,9 @@ private theorem monicIteratedDerivative_coefficient_ratio (F : ℂ[X]) (k j : �
     ((F.natDegree.choose j : ℂ) / ((F.natDegree - k).choose j : ℂ)) *
       (monicIteratedDerivative F k).coeff (F.natDegree - k - j) = F.coeff (F.natDegree - j) := by
   have hdf : (F.natDegree.descFactorial k : ℂ) ≠ 0 := by
-    exact_mod_cast (Nat.descFactorial_pos.mpr hk).ne'
+    exact_mod_cast (Nat.descFactorial_pos.2 hk).ne'
   have hchoose : ((F.natDegree - k).choose j : ℂ) ≠ 0 := by
-    exact_mod_cast (Nat.choose_pos hj).ne'
+    exact_mod_cast (choose_pos hj).ne'
   have hindex : F.natDegree - k - j + k = F.natDegree - j := by omega
   have he : ((F.natDegree - j).descFactorial k : ℂ) * (F.natDegree.choose j : ℂ) =
       (F.natDegree.descFactorial k : ℂ) * ((F.natDegree - k).choose j : ℂ) := by
@@ -4267,14 +3767,14 @@ private theorem root_normalized_coefficient_sum (G : ℂ[X]) (hG : G.Monic) (m :
     (hd : G.natDegree = m) (z : ℂ) (hz : z ≠ 0) (hr : G.eval z = 0) :
     1 ≤ ∑ i ∈ range m, ‖G.coeff i‖ / ‖z‖ ^ (m - i) := by
   by_contra! h
-  have hz' := norm_pos_iff.mpr hz
+  have hz' := norm_pos_iff.2 hz
   have hsum : (∑ i ∈ range m, ‖G.coeff i‖ / ‖z‖ ^ (m - i)) * ‖z‖ ^ m =
       ∑ i ∈ range m, ‖G.coeff i‖ * ‖z‖ ^ i := by
     rw [sum_mul]
     apply sum_congr rfl
     intro i hi
     have he : ‖z‖ ^ m = ‖z‖ ^ (m - i) * ‖z‖ ^ i := by
-      rw [← pow_add, Nat.sub_add_cancel (mem_range.mp hi).le]
+      rw [← pow_add, Nat.sub_add_cancel (mem_range.1 hi).le]
     rw [he]
     field_simp
   have hh := mul_lt_mul_of_pos_right h (pow_pos hz' m)
@@ -4287,7 +3787,7 @@ private theorem root_normalized_coefficient_sum (G : ℂ[X]) (hG : G.Monic) (m :
 private theorem descent_choose_ratio_pos (n m j : ℕ) (hm : m ≤ n) (hj : j ≤ m) :
     0 < (descentChooseRatio n m j : ℝ) := by
   simp only [descentChooseRatio, ← Nat.choose_eq_fast_choose, Rat.cast_div, Rat.cast_natCast]
-  exact div_pos (by exact_mod_cast Nat.choose_pos (hj.trans hm)) (by exact_mod_cast Nat.choose_pos hj)
+  exact div_pos (by exact_mod_cast choose_pos (hj.trans hm)) (by exact_mod_cast choose_pos hj)
 
 private theorem descent_derivative_ratio (F : ℂ[X]) (n k j : ℕ) (hd : F.natDegree = n)
     (hk : k ≤ n) (hj : j ≤ n - k) :
@@ -4317,7 +3817,7 @@ private theorem descent_root_fraction (L e R r g t : ℝ) (j : ℕ) (hL : 0 < L)
 private lemma pow_chord_bound (y A D : ℝ) (p : ℕ) (hy0 : 0 ≤ y) (hyA : y ≤ A) (hD0 : 0 < D)
     (hDA : D < A) :
     y ^ (p + 1) ≤ D ^ p * y + (A ^ (p + 1) - A * D ^ p) / (A - D) * max (y - D) 0 := by
-  have hAD : 0 < A - D := sub_pos.mpr hDA
+  have hAD : 0 < A - D := sub_pos.2 hDA
   rcases le_or_gt y D with h | h
   · have hm : max (y - D) 0 = 0 := max_eq_right (by linarith)
     rw [hm, mul_zero, add_zero, pow_succ]
@@ -4327,8 +3827,8 @@ private lemma pow_chord_bound (y A D : ℝ) (p : ℕ) (hy0 : 0 ≤ y) (hyA : y �
     have ha : 0 ≤ (A - y) / (A - D) := div_nonneg (by linarith) hAD.le
     have hb : 0 ≤ (y - D) / (A - D) := div_nonneg (by linarith) hAD.le
     have hab : (A - y) / (A - D) + (y - D) / (A - D) = 1 := by field_simp; ring
-    have hconv := (convexOn_pow (p + 1)).2 (Set.mem_Ici.mpr hD0.le)
-      (Set.mem_Ici.mpr (hD0.le.trans hDA.le)) ha hb hab
+    have hconv := (convexOn_pow (p + 1)).2 (Set.mem_Ici.2 hD0.le)
+      (Set.mem_Ici.2 (hD0.le.trans hDA.le)) ha hb hab
     simp only [smul_eq_mul] at hconv
     have hpt : (A - y) / (A - D) * D + (y - D) / (A - D) * A = y := by field_simp; ring
     rw [hpt] at hconv
@@ -4340,7 +3840,7 @@ private lemma moment_sum {m : ℕ} (b : Fin m → ℝ) (A D S : ℝ) (p : ℕ) (
     (hDA : D < A) (hb0 : ∀ i, 0 ≤ b i) (hbA : ∀ i, b i ≤ A) (hS : ∑ i, b i ≤ S)
     (hex : ∑ i, max (b i - D) 0 ≤ A - D) :
     ∑ i, b i ^ (p + 1) ≤ A ^ (p + 1) + (S - A) * D ^ p := by
-  have hAD : 0 < A - D := sub_pos.mpr hDA
+  have hAD : 0 < A - D := sub_pos.2 hDA
   have hA : 0 ≤ A := hD0.le.trans hDA.le
   have hc : 0 ≤ (A ^ (p + 1) - A * D ^ p) / (A - D) := by
     apply div_nonneg _ hAD.le
@@ -4349,7 +3849,7 @@ private lemma moment_sum {m : ℕ} (b : Fin m → ℝ) (A D S : ℝ) (p : ℕ) (
     nlinarith [mul_le_mul_of_nonneg_left hle hA]
   have h1 : ∑ i, b i ^ (p + 1) ≤
       ∑ i, (D ^ p * b i + (A ^ (p + 1) - A * D ^ p) / (A - D) * max (b i - D) 0) :=
-    Finset.sum_le_sum fun i _ => pow_chord_bound _ _ _ _ (hb0 i) (hbA i) hD0 hDA
+    sum_le_sum fun i _ => pow_chord_bound _ _ _ _ (hb0 i) (hbA i) hD0 hDA
   rw [Finset.sum_add_distrib, ← Finset.mul_sum, ← Finset.mul_sum] at h1
   have hDp : 0 ≤ D ^ p := pow_nonneg hD0.le p
   have hcA : (A ^ (p + 1) - A * D ^ p) / (A - D) * (A - D) = A ^ (p + 1) - A * D ^ p := by
@@ -4375,9 +3875,9 @@ private theorem descent_coefficient_bounds (hpair : PairBoundProp) (hcent : Cent
   have hGc : IsCentered G := monicIteratedDerivative_centered F hF hc k (by omega)
   have hm5 : 5 ≤ G.natDegree := by omega
   have hcenter : ∑ i, ξ i = 0 := by
-    have h := (isCentered_iff_sum_roots G hG (by omega)).mp hGc
+    have h := (isCentered_iff_sum_roots G hG (by omega)).1 hGc
     rw [← hξ] at h
-    simpa only [Multiset.sum_coe, List.sum_ofFn] using h
+    simpa only [sum_coe, sum_ofFn] using h
   have hmax (i) : ‖ξ i‖ ≤ A := normalized_maximum_radius hpair (show 2 ≤ (monicIteratedDerivative F k).natDegree by change 2 ≤ G.natDegree; omega) ξ hcenter i A hA he
   have hS : ∑ i, ‖ξ i‖ ≤ (1000 / 433) * A := peeled_total_radius hcent ξ A hA hcenter he
   have hU' : ENNReal.ofReal (1 / Real.pi) *
@@ -4388,7 +3888,7 @@ private theorem descent_coefficient_bounds (hpair : PairBoundProp) (hcent : Cent
   let S := (1000 / 433 : ℝ) * A
   let D := (S + A) / ((G.natDegree : ℝ) - 1)
   have hm1 : (4 : ℝ) ≤ (G.natDegree : ℝ) - 1 := by
-    have : (5 : ℝ) ≤ G.natDegree := by exact_mod_cast hm5
+    have : (5 : ℝ) ≤ G.natDegree := mod_cast hm5
     linarith
   have hD0 : 0 < D := div_pos (by dsimp [S]; positivity) (by linarith)
   have hDA : D < A := by
@@ -4422,7 +3922,7 @@ private theorem descent_coefficient_bounds (hpair : PairBoundProp) (hcent : Cent
       rw [sum_mul]
       apply sum_congr rfl
       intro l hl
-      have hl' := mem_range.mp hl
+      have hl' := mem_range.1 hl
       dsimp only [P]
       have hpow : A ^ l * A ^ (j - l) = A ^ j := by rw [← pow_add, Nat.add_sub_of_le hl'.le]
       linear_combination (g l * (descentPowerBound G.natDegree (j - l) : ℝ)) * hpow
@@ -4468,9 +3968,9 @@ private theorem propagate_step (hpair : PairBoundProp) (hcent : CentralAbsProp)
   obtain ⟨ξ, hξ⟩ := exists_root_enumeration G
   have hGc := monicIteratedDerivative_centered F hF hc s.k (by omega)
   have hcenter : ∑ l, ξ l = 0 := by
-    have hh := (isCentered_iff_sum_roots G hG (by omega)).mp hGc
+    have hh := (isCentered_iff_sum_roots G hG (by omega)).1 hGc
     rw [← hξ] at hh
-    simpa only [Multiset.sum_coe, List.sum_ofFn] using hh
+    simpa only [sum_coe, sum_ofFn] using hh
   have hne : (univ : Finset (Fin G.natDegree)).Nonempty := ⟨⟨0, by omega⟩, mem_univ _⟩
   obtain ⟨i, _, hmax_i⟩ := exists_max_image univ (fun l => ‖ξ l‖) hne
   let R := ‖ξ i‖
@@ -4501,23 +4001,23 @@ private theorem propagate_step (hpair : PairBoundProp) (hcent : CentralAbsProp)
       have hs2 : (∑ j : Fin G.natDegree, (1 : ℂ) * (z - ξ j)⁻¹) = ∑ j : Fin m, (1 : ℂ) * (z - ξ' j)⁻¹ := by
         refine Fintype.sum_equiv (finCongr hdeg) _ _ fun j => ?_
         simp [ξ']
-      simp only [one_mul, Complex.ofReal_one] at hs1 hs2 ⊢
+      simp only [one_mul, ofReal_one] at hs1 hs2 ⊢
       rw [hs1, hs2]
     rw [hUeq]
     exact hE'
   have hfin : U ≠ ⊤ := ne_top_of_le_ne_top ENNReal.ofReal_ne_top hE_enn
   have hsharp_enn := centered_root_sharp_radius hpair (by omega) ξ hcenter i
-  have he : 0 ≤ (s.sample : ℝ) := Rat.cast_nonneg.mpr herr
-  have hr' : 0 < (s.radius : ℝ) := Rat.cast_pos.mpr hr
+  have he : 0 ≤ (s.sample : ℝ) := Rat.cast_nonneg.2 herr
+  have hr' : 0 < (s.radius : ℝ) := Rat.cast_pos.2 hr
   have hsam := (descent_sampling_bound n s.k hk (by omega) hsin hcos).trans
-    ((Rat.cast_le (K := ℝ)).mpr hsample)
-  have hl : 0 < (line : ℝ) := Rat.cast_pos.mpr hlinepos
+    ((Rat.cast_le (K := ℝ)).2 hsample)
+  have hl : 0 < (line : ℝ) := Rat.cast_pos.2 hlinepos
   have hbudget_enn : U ≤ ENNReal.ofReal ((line : ℝ) + (s.sample : ℝ) * R) := by
     refine hE_enn.trans (ENNReal.ofReal_le_ofReal ?_)
     have hmul := mul_le_mul_of_nonneg_left hsam hR₀
     linarith
   have hroot : (913 / 500 : ℝ) * R ≤ (line : ℝ) + (s.sample : ℝ) * R :=
-    (ENNReal.ofReal_le_ofReal_iff (by positivity)).mp (hsharp_enn.trans hbudget_enn)
+    (ENNReal.ofReal_le_ofReal_iff (by positivity)).1 (hsharp_enn.trans hbudget_enn)
   let A := ((line : ℝ) + (s.sample : ℝ) * R) / (913 / 500)
   have hA : 0 < A := by dsimp only [A]; positivity
   have hU : U ≤ ENNReal.ofReal ((913 / 500) * A) := by
@@ -4525,14 +4025,14 @@ private theorem propagate_step (hpair : PairBoundProp) (hcent : CentralAbsProp)
     rwa [heq]
   have hcoeff (j : ℕ) (hj : j ≤ m) : ‖G.coeff (m - j)‖ ≤ (s.unit j : ℝ) * A ^ j := by
     rcases hunit with ⟨hunit0, hnewton⟩ | ⟨hm₂, hm₁₇, hrow⟩
-    · have hg0 : (1 : ℝ) ≤ (s.unit 0 : ℝ) := by exact_mod_cast hunit0
+    · have hg0 : (1 : ℝ) ≤ (s.unit 0 : ℝ) := mod_cast hunit0
       have hrec (j : ℕ) (hj : 2 ≤ j) (hj' : j ≤ m) :
           min ((m.choose j : ℝ) * ((1000 / 433) / (m : ℝ)) ^ j)
             ((∑ l ∈ range j, (s.unit l : ℝ) * (descentPowerBound m (j - l) : ℝ)) / (j : ℝ)) ≤ (s.unit j : ℝ) := by
         have h := hnewton ⟨j - 2, by change j - 2 < m - 1; omega⟩
         dsimp only at h
         rw [Nat.sub_add_cancel hj] at h
-        have hh := (Rat.cast_le (K := ℝ)).mpr h
+        have hh := (Rat.cast_le (K := ℝ)).2 h
         push_cast [Rat.cast_min, ← Nat.choose_eq_fast_choose] at hh
         exact hh
       exact descent_coefficient_bounds hpair hcent hex F hF hc n s.k hd hkn ξ hξ A hA hU
@@ -4545,15 +4045,15 @@ private theorem propagate_step (hpair : PairBoundProp) (hcent : CentralAbsProp)
   have hR : R ≤ (s.radius : ℝ) := by
     by_contra! hRlarge
     rcases hchoice with hbase | hsum
-    · have hbase' := (Rat.cast_le (K := ℝ)).mpr hbase
+    · have hbase' := (Rat.cast_le (K := ℝ)).2 hbase
       push_cast at hbase'
       have hK : (s.sample : ℝ) < 913 / 500 := by
         by_contra! hno
         linarith only [hl, hbase', mul_le_mul_of_nonneg_right hno hr'.le]
-      nlinarith only [hbase', hroot, mul_pos (sub_pos.mpr hRlarge) (sub_pos.mpr hK)]
+      nlinarith only [hbase', hroot, mul_pos (sub_pos.2 hRlarge) (sub_pos.2 hK)]
     · have hRpos := hr'.trans hRlarge
       have hsum₀ := root_normalized_coefficient_sum G hG m hdeg (ξ i)
-        (norm_pos_iff.mp hRpos) (root_enumeration_eval_eq_zero G ξ hξ i)
+        (norm_pos_iff.1 hRpos) (root_enumeration_eval_eq_zero G ξ hξ i)
       change 1 ≤ ∑ l ∈ range m, ‖G.coeff l‖ / R ^ (m - l) at hsum₀
       have hb (j : ℕ) (hj : 0 < j) (hjm : j ≤ m) :
           ‖G.coeff (m - j)‖ / R ^ j ≤ (s.rootTerm n old j line : ℝ) := by
@@ -4568,7 +4068,7 @@ private theorem propagate_step (hpair : PairBoundProp) (hcent : CentralAbsProp)
           have hco := hold j (by omega) hjo
           rw [descent_derivative_ratio F n s.k j hd (by omega) hjm] at hco
           have hp : ‖G.coeff (m - j)‖ ≤ (descentEntry old j : ℝ) / (descentChooseRatio n m j : ℝ) :=
-            (le_div_iff₀ hratio).mpr (by simpa only [mul_comm] using hco)
+            (le_div_iff₀ hratio).2 (by simpa only [mul_comm] using hco)
           push_cast
           exact (div_le_div_of_nonneg_right hp (pow_pos hRpos _).le).trans
             (div_le_div_of_nonneg_left (div_nonneg (entry_nonnegative _ _) hratio.le)
@@ -4579,13 +4079,13 @@ private theorem propagate_step (hpair : PairBoundProp) (hcent : CentralAbsProp)
           ∑ l ∈ range m, (s.rootTerm n old (m - l) line : ℝ) := by
         apply sum_le_sum
         intro l hl
-        have hl' := mem_range.mp hl
+        have hl' := mem_range.1 hl
         simpa only [Nat.sub_sub_self hl'.le] using hb (m - l) (by omega) (by omega)
-      have hsum' := (Rat.cast_lt (K := ℝ)).mpr hsum
+      have hsum' := (Rat.cast_lt (K := ℝ)).2 hsum
       push_cast at hsum'
       exact (not_lt_of_ge (hsum₀.trans hsumle)) hsum'
   have hA' : A ≤ (s.energyScale : ℝ) := by
-    have hsc := (Rat.cast_le (K := ℝ)).mpr hscale
+    have hsc := (Rat.cast_le (K := ℝ)).2 hscale
     push_cast at hsc
     apply le_trans _ hsc
     apply div_le_div_of_nonneg_right _ (by norm_num)
@@ -4601,7 +4101,7 @@ private theorem propagate_step (hpair : PairBoundProp) (hcent : CentralAbsProp)
   have hrow := hafter ⟨j - 2, by change j - 2 < m - 1; omega⟩
   dsimp only at hrow
   rw [Nat.sub_add_cancel hj2] at hrow
-  apply le_trans _ ((Rat.cast_le (K := ℝ)).mpr hrow)
+  apply le_trans _ ((Rat.cast_le (K := ℝ)).2 hrow)
   have hratio := descent_choose_ratio_pos n m j (by dsimp [m]; omega) hjm
   have hfresh : ‖F.coeff (n - j)‖ ≤ (descentChooseRatio n m j : ℝ) * (s.unit j : ℝ) * (s.energyScale : ℝ) ^ j := by
     rw [descent_derivative_ratio F n s.k j hd (by omega) hjm, mul_assoc]
@@ -4639,7 +4139,7 @@ private theorem propagate_all (hpair : PairBoundProp) (hcent : CentralAbsProp)
     rw [Nat.sub_add_cancel hj] at hterm
     have hcap := hold (n - j) (by omega) hterm.1
     rw [Nat.sub_sub_self hjn.le] at hcap
-    exact hcap.trans ((Rat.cast_le (K := ℝ)).mpr hterm.2)
+    exact hcap.trans ((Rat.cast_le (K := ℝ)).2 hterm.2)
   | cons s steps ih =>
     simp only [descentCoversAt, Bool.and_eq_true, decide_eq_true_eq] at hsteps
     have hval := hsteps.1

@@ -1,4 +1,9 @@
 import OMAReductions.R_Erdos19_erdos_19_R1_H1_R1_H1_R1_H3_R1_H2_R1_H4_R1
+open Bool (and_eq_true or_eq_true)
+open Fintype (card_coe)
+open Equiv (ofBijective sumCompl)
+open List (all_eq_true mem_toFinset)
+open Nat (shiftLeft_eq testBit_or testBit_two_pow)
 
 /-! A verified prefix tree of support-normalized linear spaces.
 The bit-mask operations and relabeling lemmas are adapted from the merged proof
@@ -23,7 +28,7 @@ theorem testBit_encode13_nat (A : Finset (Fin 13)) (j : Nat) :
   | empty => simp [encode13]
   | @insert a A ha ih =>
     rw [show encode13 (insert a A) = 2 ^ a.val ||| encode13 A from fold_insert ha,
-      Nat.testBit_or, Nat.testBit_two_pow, Bool.or_eq_true, decide_eq_true_eq, ih]
+      testBit_or, testBit_two_pow, or_eq_true, decide_eq_true_eq, ih]
     simp
 
 theorem testBit_encode13 (A : Finset (Fin 13)) (i : Fin 13) :
@@ -45,7 +50,7 @@ theorem encode13_lt_of_dom {A : Finset (Fin 13)} (hdom : ∀ x ∈ A, x.val < 11
 theorem decode13_dom {mask : Nat} (hlt : mask < 2048) :
     ∀ x ∈ decode13 mask, x.val < 11 := by
   intro x hx
-  have ht : mask.testBit x.val = true := (mem_filter.mp hx).2
+  have ht : mask.testBit x.val = true := (mem_filter.1 hx).2
   by_contra hge
   have := Nat.testBit_lt_two_pow
     (hlt.trans_le (Nat.pow_le_pow_right (by decide : 0 < 2) (by omega : 11 ≤ x.val)))
@@ -58,26 +63,26 @@ theorem encode13_injective : Function.Injective encode13 := by
   intro A B eq; simpa only [decode13_encode13] using congrArg decode13 eq
 
 theorem encode13_decode13 {mask : Nat} (lt : mask < 8192) : encode13 (decode13 mask) = mask := by
-  apply Nat.eq_of_testBit_eq; intro j; apply Bool.eq_iff_iff.mpr; rw [testBit_encode13_nat]
+  apply Nat.eq_of_testBit_eq; intro j; apply Bool.eq_iff_iff.2; rw [testBit_encode13_nat]
   by_cases hj : j < 13
   · constructor
-    · rintro ⟨i, hi, rfl⟩; exact (mem_filter.mp hi).2
-    · intro hb; exact ⟨⟨j, hj⟩, mem_filter.mpr ⟨mem_univ _, hb⟩, rfl⟩
+    · rintro ⟨i, hi, rfl⟩; exact (mem_filter.1 hi).2
+    · intro hb; exact ⟨⟨j, hj⟩, mem_filter.2 ⟨mem_univ _, hb⟩, rfl⟩
   · have h := Nat.testBit_lt_two_pow (lt.trans_le (Nat.pow_le_pow_right (by decide : 0 < 2) (by omega : 13 ≤ j)))
     rw [h]; simp only [Bool.false_eq_true, iff_false, not_exists]
     rintro i ⟨_, he⟩; have := i.isLt; omega
 
 theorem encode13_inter (A B : Finset (Fin 13)) : encode13 (A ∩ B) = encode13 A &&& encode13 B := by
-  apply Nat.eq_of_testBit_eq; intro j; apply Bool.eq_iff_iff.mpr
-  rw [Nat.testBit_and, Bool.and_eq_true, testBit_encode13_nat, testBit_encode13_nat, testBit_encode13_nat]
+  apply Nat.eq_of_testBit_eq; intro j; apply Bool.eq_iff_iff.2
+  rw [Nat.testBit_and, and_eq_true, testBit_encode13_nat, testBit_encode13_nat, testBit_encode13_nat]
   constructor
-  · rintro ⟨i, hi, e⟩; exact ⟨⟨i, (mem_inter.mp hi).1, e⟩, ⟨i, (mem_inter.mp hi).2, e⟩⟩
-  · rintro ⟨⟨i, hi, e⟩, ⟨k, hk, f⟩⟩; exact ⟨i, mem_inter.mpr ⟨hi, (Fin.ext (e.trans f.symm) : i = k) ▸ hk⟩, e⟩
+  · rintro ⟨i, hi, e⟩; exact ⟨⟨i, (mem_inter.1 hi).1, e⟩, ⟨i, (mem_inter.1 hi).2, e⟩⟩
+  · rintro ⟨⟨i, hi, e⟩, ⟨k, hk, f⟩⟩; exact ⟨i, mem_inter.2 ⟨hi, (Fin.ext (e.trans f.symm) : i = k) ▸ hk⟩, e⟩
 
 theorem count13_encode13 (A : Finset (Fin 13)) : count13 (encode13 A) = A.card := by
   have eq : (encode13 A).bitIndices.toFinset = A.image Fin.val := by
-    ext j; simp only [List.mem_toFinset, Nat.mem_bitIndices, testBit_encode13_nat, mem_image]
-  have h := congrArg Finset.card eq
+    ext j; simp only [mem_toFinset, Nat.mem_bitIndices, testBit_encode13_nat, mem_image]
+  have h := congrArg card eq
   simpa only [count13, List.card_toFinset, List.dedup_eq_self.mpr Nat.bitIndices_nodup,
     card_image_of_injective _ Fin.val_injective] using h
 
@@ -124,7 +129,7 @@ theorem count13_clear (x : Nat) : count13 (clearBit x) = count13 x - 1 := by
 
 theorem count13_zero_iff (x : Nat) : count13 x = 0 ↔ x = 0 := by
   constructor
-  · intro h; have empty : x.bitIndices = [] := List.length_eq_zero_iff.mp h
+  · intro h; have empty : x.bitIndices = [] := List.length_eq_zero_iff.1 h
     have s := Nat.sum_map_two_pow_bitIndices x
     simpa only [empty, List.map_nil, List.sum_nil] using s.symm
   · rintro rfl; simp [count13]
@@ -142,75 +147,75 @@ theorem mem_allPairs13 (i j : Fin 13) (hij : i < j) :
   revert i j hij; decide
 
 theorem card_prefix_eq (k : Nat) (hk : k ≤ 13) :
-    (Finset.univ.filter (fun i : Fin 13 => i.val < k)).card = k := by
+    (univ.filter (fun i : Fin 13 => i.val < k)).card = k := by
   interval_cases k <;> decide
 
 theorem card_le_of_dom {A : Finset (Fin 13)} (hdom : ∀ x ∈ A, x.val < 11) :
     A.card ≤ 11 := by
-  have hsub : A ⊆ Finset.univ.filter (fun i : Fin 13 => i.val < 11) :=
-    fun x hx => Finset.mem_filter.mpr ⟨Finset.mem_univ _, hdom x hx⟩
-  calc A.card ≤ (Finset.univ.filter (fun i : Fin 13 => i.val < 11)).card := Finset.card_le_card hsub
+  have hsub : A ⊆ univ.filter (fun i : Fin 13 => i.val < 11) :=
+    fun x hx => mem_filter.2 ⟨Finset.mem_univ _, hdom x hx⟩
+  calc A.card ≤ (univ.filter (fun i : Fin 13 => i.val < 11)).card := card_le_card hsub
     _ = 11 := card_prefix_eq 11 (by decide)
 
 theorem card_sdiff_sub {s t : Finset (Fin 13)} (h : s ⊆ t) :
     (t \ s).card = t.card - s.card := by
-  rw [Finset.card_sdiff, Finset.inter_eq_left.mpr h]
+  rw [card_sdiff, inter_eq_left.mpr h]
 
 theorem relabel_support_lt (W : Finset (Fin 13)) (hW : W.card ≤ 11) :
     ∃ e : Fin 13 ≃ Fin 13, ∀ x ∈ W, (e x).val < 11 := by
-  let S : Finset (Fin 13) := Finset.univ.filter (fun i : Fin 13 => i.val < 11)
+  let S : Finset (Fin 13) := univ.filter (fun i : Fin 13 => i.val < 11)
   have hS : S.card = 11 := card_prefix_eq 11 (by decide)
-  obtain ⟨T, hTS, hTcard⟩ := Finset.exists_subset_card_eq (hW.trans_eq hS.symm)
-  have hcomp_card : (Finset.univ \ W).card = (Finset.univ \ T).card := by
-    rw [card_sdiff_sub (Finset.subset_univ W), card_sdiff_sub (Finset.subset_univ T), hTcard]
+  obtain ⟨T, hTS, hTcard⟩ := exists_subset_card_eq (hW.trans_eq hS.symm)
+  have hcomp_card : (univ \ W).card = (univ \ T).card := by
+    rw [card_sdiff_sub (subset_univ W), card_sdiff_sub (subset_univ T), hTcard]
   have e1 : {x : Fin 13 // x ∈ W} ≃ {x : Fin 13 // x ∈ T} :=
     Fintype.equivOfCardEq (by simp [hTcard])
   have e2 : {x : Fin 13 // x ∉ W} ≃ {x : Fin 13 // x ∉ T} := by
     refine Fintype.equivOfCardEq ?_
-    have hcW : Fintype.card {x : Fin 13 // x ∉ W} = (Finset.univ \ W).card := by
+    have hcW : Fintype.card {x : Fin 13 // x ∉ W} = (univ \ W).card := by
       rw [Fintype.card_subtype]; congr 1; ext x; simp
-    have hcT : Fintype.card {x : Fin 13 // x ∉ T} = (Finset.univ \ T).card := by
+    have hcT : Fintype.card {x : Fin 13 // x ∉ T} = (univ \ T).card := by
       rw [Fintype.card_subtype]; congr 1; ext x; simp
     rw [hcW, hcT, hcomp_card]
   let e : Fin 13 ≃ Fin 13 :=
-    (Equiv.sumCompl (· ∈ W)).symm.trans ((Equiv.sumCongr e1 e2).trans (Equiv.sumCompl (· ∈ T)))
+    (sumCompl (· ∈ W)).symm.trans ((Equiv.sumCongr e1 e2).trans (sumCompl (· ∈ T)))
   refine ⟨e, ?_⟩
   intro x hx
   have hmem : e x ∈ T := by
     simp only [e, Equiv.trans_apply, Equiv.sumCompl_symm_apply_of_pos hx, Equiv.sumCongr_apply,
       Sum.map_inl, Equiv.sumCompl_apply_inl]
     exact (e1 ⟨x, hx⟩).property
-  exact (Finset.mem_filter.mp (hTS hmem)).2
+  exact (mem_filter.1 (hTS hmem)).2
 
 theorem relabel_support_and_block (W b : Finset (Fin 13)) (hbW : b ⊆ W) (hW : W.card ≤ 11) :
     ∃ e : Fin 13 ≃ Fin 13, (∀ x ∈ W, (e x).val < 11) ∧ (∀ x ∈ b, (e x).val < b.card) := by
-  have hb_le : b.card ≤ 13 := le_trans (Finset.card_le_card (Finset.subset_univ b)) (by decide)
-  have hb_le_W : b.card ≤ W.card := Finset.card_le_card hbW
-  let P1 : Finset (Fin 13) := Finset.univ.filter (fun i : Fin 13 => i.val < b.card)
-  let P2 : Finset (Fin 13) := Finset.univ.filter (fun i : Fin 13 => b.card ≤ i.val ∧ i.val < W.card)
-  let P3 : Finset (Fin 13) := Finset.univ.filter (fun i : Fin 13 => W.card ≤ i.val)
+  have hb_le : b.card ≤ 13 := le_trans (card_le_card (subset_univ b)) (by decide)
+  have hb_le_W : b.card ≤ W.card := card_le_card hbW
+  let P1 : Finset (Fin 13) := univ.filter (fun i : Fin 13 => i.val < b.card)
+  let P2 : Finset (Fin 13) := univ.filter (fun i : Fin 13 => b.card ≤ i.val ∧ i.val < W.card)
+  let P3 : Finset (Fin 13) := univ.filter (fun i : Fin 13 => W.card ≤ i.val)
   have hP1 : P1.card = b.card := card_prefix_eq b.card hb_le
-  have hP12_union : P1 ∪ P2 = Finset.univ.filter (fun i : Fin 13 => i.val < W.card) := by
-    ext i; simp only [P1, P2, Finset.mem_union, Finset.mem_filter, Finset.mem_univ, true_and]; omega
+  have hP12_union : P1 ∪ P2 = univ.filter (fun i : Fin 13 => i.val < W.card) := by
+    ext i; simp only [P1, P2, mem_union, mem_filter, Finset.mem_univ, true_and]; omega
   have hP12_disj : Disjoint P1 P2 := by
-    rw [Finset.disjoint_left]; intro i hi1 hi2
-    simp only [P1, P2, Finset.mem_filter, Finset.mem_univ, true_and] at hi1 hi2; omega
+    rw [disjoint_left]; intro i hi1 hi2
+    simp only [P1, P2, mem_filter, Finset.mem_univ, true_and] at hi1 hi2; omega
   have hP2 : P2.card = (W \ b).card := by
-    have hu := Finset.card_union_of_disjoint hP12_disj
+    have hu := card_union_of_disjoint hP12_disj
     rw [hP12_union, card_prefix_eq W.card (by omega), hP1] at hu
     rw [card_sdiff_sub hbW]; omega
-  have hP3 : P3.card = (Finset.univ \ W).card := by
-    have hP3eq : P3 = Finset.univ \ (P1 ∪ P2) := by
-      ext i; rw [hP12_union]; simp only [P3, Finset.mem_sdiff, Finset.mem_filter, Finset.mem_univ, true_and]; omega
-    rw [hP3eq, card_sdiff_sub (Finset.subset_univ _), hP12_union,
-      card_prefix_eq W.card (by omega), card_sdiff_sub (Finset.subset_univ W)]
-  have e1 : ↥b ≃ ↥P1 := Fintype.equivOfCardEq (by rw [Fintype.card_coe, Fintype.card_coe, hP1])
-  have e2 : ↥(W \ b) ≃ ↥P2 := Fintype.equivOfCardEq (by rw [Fintype.card_coe, Fintype.card_coe, hP2])
-  have e3 : ↥(Finset.univ \ W) ≃ ↥P3 := Fintype.equivOfCardEq (by rw [Fintype.card_coe, Fintype.card_coe, hP3])
+  have hP3 : P3.card = (univ \ W).card := by
+    have hP3eq : P3 = univ \ (P1 ∪ P2) := by
+      ext i; rw [hP12_union]; simp only [P3, mem_sdiff, mem_filter, Finset.mem_univ, true_and]; omega
+    rw [hP3eq, card_sdiff_sub (subset_univ _), hP12_union,
+      card_prefix_eq W.card (by omega), card_sdiff_sub (subset_univ W)]
+  have e1 : ↥b ≃ ↥P1 := Fintype.equivOfCardEq (by rw [card_coe, card_coe, hP1])
+  have e2 : ↥(W \ b) ≃ ↥P2 := Fintype.equivOfCardEq (by rw [card_coe, card_coe, hP2])
+  have e3 : ↥(univ \ W) ≃ ↥P3 := Fintype.equivOfCardEq (by rw [card_coe, card_coe, hP3])
   let f : Fin 13 → Fin 13 := fun x =>
     if h1 : x ∈ b then (e1 ⟨x, h1⟩).val
-    else if h2 : x ∈ W then (e2 ⟨x, Finset.mem_sdiff.mpr ⟨h2, h1⟩⟩).val
-    else (e3 ⟨x, Finset.mem_sdiff.mpr ⟨Finset.mem_univ _, h2⟩⟩).val
+    else if h2 : x ∈ W then (e2 ⟨x, mem_sdiff.2 ⟨h2, h1⟩⟩).val
+    else (e3 ⟨x, mem_sdiff.2 ⟨Finset.mem_univ _, h2⟩⟩).val
   have hf_inj : Function.Injective f := by
     intro x y hxy
     by_cases hx1 : x ∈ b <;> by_cases hy1 : y ∈ b
@@ -218,48 +223,48 @@ theorem relabel_support_and_block (W b : Finset (Fin 13)) (hbW : b ⊆ W) (hW : 
       exact congrArg Subtype.val (e1.injective (Subtype.ext hxy))
     · by_cases hy2 : y ∈ W
       · simp only [f, dif_pos hx1, dif_neg hy1, dif_pos hy2] at hxy
-        have h1 := (Finset.mem_filter.mp (e1 ⟨x, hx1⟩).property).2
-        have h2 := (Finset.mem_filter.mp (e2 ⟨y, Finset.mem_sdiff.mpr ⟨hy2, hy1⟩⟩).property).2
+        have h1 := (mem_filter.1 (e1 ⟨x, hx1⟩).property).2
+        have h2 := (mem_filter.1 (e2 ⟨y, mem_sdiff.2 ⟨hy2, hy1⟩⟩).property).2
         rw [hxy] at h1; omega
       · simp only [f, dif_pos hx1, dif_neg hy1, dif_neg hy2] at hxy
-        have h1 := (Finset.mem_filter.mp (e1 ⟨x, hx1⟩).property).2
-        have h3 := (Finset.mem_filter.mp (e3 ⟨y, Finset.mem_sdiff.mpr ⟨Finset.mem_univ _, hy2⟩⟩).property).2
+        have h1 := (mem_filter.1 (e1 ⟨x, hx1⟩).property).2
+        have h3 := (mem_filter.1 (e3 ⟨y, mem_sdiff.2 ⟨Finset.mem_univ _, hy2⟩⟩).property).2
         rw [hxy] at h1; omega
     · by_cases hx2 : x ∈ W
       · simp only [f, dif_neg hx1, dif_pos hx2, dif_pos hy1] at hxy
-        have h2 := (Finset.mem_filter.mp (e2 ⟨x, Finset.mem_sdiff.mpr ⟨hx2, hx1⟩⟩).property).2
-        have h1 := (Finset.mem_filter.mp (e1 ⟨y, hy1⟩).property).2
+        have h2 := (mem_filter.1 (e2 ⟨x, mem_sdiff.2 ⟨hx2, hx1⟩⟩).property).2
+        have h1 := (mem_filter.1 (e1 ⟨y, hy1⟩).property).2
         rw [hxy] at h2; omega
       · simp only [f, dif_neg hx1, dif_neg hx2, dif_pos hy1] at hxy
-        have h3 := (Finset.mem_filter.mp (e3 ⟨x, Finset.mem_sdiff.mpr ⟨Finset.mem_univ _, hx2⟩⟩).property).2
-        have h1 := (Finset.mem_filter.mp (e1 ⟨y, hy1⟩).property).2
+        have h3 := (mem_filter.1 (e3 ⟨x, mem_sdiff.2 ⟨Finset.mem_univ _, hx2⟩⟩).property).2
+        have h1 := (mem_filter.1 (e1 ⟨y, hy1⟩).property).2
         rw [hxy] at h3; omega
     · by_cases hx2 : x ∈ W <;> by_cases hy2 : y ∈ W
       · simp only [f, dif_neg hx1, dif_pos hx2, dif_neg hy1, dif_pos hy2] at hxy
         exact congrArg Subtype.val (e2.injective (Subtype.ext hxy))
       · simp only [f, dif_neg hx1, dif_pos hx2, dif_neg hy1, dif_neg hy2] at hxy
-        have h2 := (Finset.mem_filter.mp (e2 ⟨x, Finset.mem_sdiff.mpr ⟨hx2, hx1⟩⟩).property).2
-        have h3 := (Finset.mem_filter.mp (e3 ⟨y, Finset.mem_sdiff.mpr ⟨Finset.mem_univ _, hy2⟩⟩).property).2
+        have h2 := (mem_filter.1 (e2 ⟨x, mem_sdiff.2 ⟨hx2, hx1⟩⟩).property).2
+        have h3 := (mem_filter.1 (e3 ⟨y, mem_sdiff.2 ⟨Finset.mem_univ _, hy2⟩⟩).property).2
         rw [hxy] at h2; omega
       · simp only [f, dif_neg hx1, dif_neg hx2, dif_neg hy1, dif_pos hy2] at hxy
-        have h3 := (Finset.mem_filter.mp (e3 ⟨x, Finset.mem_sdiff.mpr ⟨Finset.mem_univ _, hx2⟩⟩).property).2
-        have h2 := (Finset.mem_filter.mp (e2 ⟨y, Finset.mem_sdiff.mpr ⟨hy2, hy1⟩⟩).property).2
+        have h3 := (mem_filter.1 (e3 ⟨x, mem_sdiff.2 ⟨Finset.mem_univ _, hx2⟩⟩).property).2
+        have h2 := (mem_filter.1 (e2 ⟨y, mem_sdiff.2 ⟨hy2, hy1⟩⟩).property).2
         rw [hxy] at h3; omega
       · simp only [f, dif_neg hx1, dif_neg hx2, dif_neg hy1, dif_neg hy2] at hxy
         exact congrArg Subtype.val (e3.injective (Subtype.ext hxy))
-  let e : Fin 13 ≃ Fin 13 := Equiv.ofBijective f ⟨hf_inj, Finite.injective_iff_surjective.mp hf_inj⟩
+  let e : Fin 13 ≃ Fin 13 := ofBijective f ⟨hf_inj, Finite.injective_iff_surjective.1 hf_inj⟩
   have he_eq : ∀ x, e x = f x := fun _ => rfl
   refine ⟨e, ?_, ?_⟩
   · intro x hx
     rw [he_eq]
     by_cases h1 : x ∈ b
     · simp only [f, dif_pos h1]
-      have := (Finset.mem_filter.mp (e1 ⟨x, h1⟩).property).2; omega
+      have := (mem_filter.1 (e1 ⟨x, h1⟩).property).2; omega
     · simp only [f, dif_neg h1, dif_pos hx]
-      have := (Finset.mem_filter.mp (e2 ⟨x, Finset.mem_sdiff.mpr ⟨hx, h1⟩⟩).property).2; omega
+      have := (mem_filter.1 (e2 ⟨x, mem_sdiff.2 ⟨hx, h1⟩⟩).property).2; omega
   · intro x hx
     rw [he_eq]; simp only [f, dif_pos hx]
-    exact (Finset.mem_filter.mp (e1 ⟨x, hx⟩).property).2
+    exact (mem_filter.1 (e1 ⟨x, hx⟩).property).2
 
 inductive BTree (α : Type) where
   | nil : BTree α
@@ -295,13 +300,13 @@ def permuteMBits (b0 b1 b2 b3 b4 b5 b6 b7 b8 b9 b10 x : Nat) : Nat :=
 
 private theorem and_two_pow_ne_zero (x i : Nat) :
     ((x &&& (1 <<< i)) != 0) = x.testBit i := by
-  rw [Nat.shiftLeft_eq, one_mul]
-  apply Bool.eq_iff_iff.mpr; rw [bne_iff_ne, ne_eq]
+  rw [shiftLeft_eq, one_mul]
+  apply Bool.eq_iff_iff.2; rw [bne_iff_ne, ne_eq]
   constructor
   · intro hne; by_contra hf; apply hne; apply Nat.eq_of_testBit_eq; intro k
-    rw [Nat.testBit_and, Nat.testBit_two_pow, Nat.zero_testBit]
+    rw [Nat.testBit_and, testBit_two_pow, Nat.zero_testBit]
     by_cases hik : i = k
-    · subst hik; simp [Bool.eq_false_iff.mpr hf]
+    · subst hik; simp [Bool.eq_false_iff.2 hf]
     · simp [hik]
   · intro ht h0; have := congrArg (fun t => t.testBit i) h0
     simp [Nat.testBit_and, ht] at this
@@ -309,7 +314,7 @@ private theorem and_two_pow_ne_zero (x i : Nat) :
 private theorem ite_mask_testBit (x i k d j : Nat) (hk : k = 1 <<< i) :
     ((if (x &&& k) != 0 then 1 <<< d else 0)).testBit j = true ↔ x.testBit i = true ∧ d = j := by
   subst hk; rw [and_two_pow_ne_zero]
-  cases x.testBit i <;> simp [Nat.shiftLeft_eq, Nat.testBit_two_pow]
+  cases x.testBit i <;> simp [shiftLeft_eq, testBit_two_pow]
 
 theorem testBit_permuteM (pos : Nat → Nat) (x j : Nat) (hx : x < 2048) :
     (permuteM pos x).testBit j = true ↔ ∃ i < 11, x.testBit i = true ∧ pos i = j := by
@@ -319,25 +324,25 @@ theorem testBit_permuteM (pos : Nat → Nat) (x j : Nat) (hx : x < 2048) :
     induction A using Finset.induction_on with
     | empty => simp
     | @insert a A ha ih =>
-      rw [fold_insert ha, Nat.testBit_or, Nat.testBit_two_pow, Bool.or_eq_true, decide_eq_true_eq, ih]
+      rw [fold_insert ha, testBit_or, testBit_two_pow, or_eq_true, decide_eq_true_eq, ih]
       simp
   rw [permuteM, bits]
   constructor
   · rintro ⟨i, hi, h2⟩
-    have ht : x.testBit i.val = true := (mem_filter.mp hi).2
+    have ht : x.testBit i.val = true := (mem_filter.1 hi).2
     have hlt : i.val < 11 := by
       by_contra hge
       have := Nat.testBit_lt_two_pow (hx.trans_le (Nat.pow_le_pow_right (by decide : 0 < 2) (by omega : 11 ≤ i.val)))
       rw [this] at ht; contradiction
     exact ⟨i.val, hlt, ht, h2⟩
   · rintro ⟨i, hi, h1, h2⟩
-    exact ⟨⟨i, by omega⟩, mem_filter.mpr ⟨mem_univ _, h1⟩, h2⟩
+    exact ⟨⟨i, by omega⟩, mem_filter.2 ⟨mem_univ _, h1⟩, h2⟩
 
 theorem permuteMBits_eq (w x : Nat) (hx : x < 2048) :
     permuteMBits (1 <<< posM w 0) (1 <<< posM w 1) (1 <<< posM w 2) (1 <<< posM w 3) (1 <<< posM w 4) (1 <<< posM w 5) (1 <<< posM w 6) (1 <<< posM w 7) (1 <<< posM w 8) (1 <<< posM w 9) (1 <<< posM w 10) x = permuteM (posM w) x := by
-  apply Nat.eq_of_testBit_eq; intro j; apply Bool.eq_iff_iff.mpr
+  apply Nat.eq_of_testBit_eq; intro j; apply Bool.eq_iff_iff.2
   rw [testBit_permuteM _ _ _ hx]
-  simp only [permuteMBits, Nat.testBit_or, Bool.or_eq_true,
+  simp only [permuteMBits, testBit_or, or_eq_true,
     ite_mask_testBit x 0 1 _ j rfl,
     ite_mask_testBit x 1 2 _ j rfl,
     ite_mask_testBit x 2 4 _ j rfl,
@@ -351,17 +356,7 @@ theorem permuteMBits_eq (w x : Nat) (hx : x < 2048) :
     ite_mask_testBit x 10 1024 _ j rfl]
   constructor
   · intro h; rcases h with ((((((((((h | h) | h) | h) | h) | h) | h) | h) | h) | h) | h)
-    · exact ⟨0, by decide, h⟩
-    · exact ⟨1, by decide, h⟩
-    · exact ⟨2, by decide, h⟩
-    · exact ⟨3, by decide, h⟩
-    · exact ⟨4, by decide, h⟩
-    · exact ⟨5, by decide, h⟩
-    · exact ⟨6, by decide, h⟩
-    · exact ⟨7, by decide, h⟩
-    · exact ⟨8, by decide, h⟩
-    · exact ⟨9, by decide, h⟩
-    · exact ⟨10, by decide, h⟩
+    exacts [⟨0, by decide, h⟩, ⟨1, by decide, h⟩, ⟨2, by decide, h⟩, ⟨3, by decide, h⟩, ⟨4, by decide, h⟩, ⟨5, by decide, h⟩, ⟨6, by decide, h⟩, ⟨7, by decide, h⟩, ⟨8, by decide, h⟩, ⟨9, by decide, h⟩, ⟨10, by decide, h⟩]
   · rintro ⟨i, hi, h1, h2⟩; interval_cases i <;> simp [h1, h2]
 
 theorem witness_equiv13 (w : Nat)
@@ -377,8 +372,8 @@ theorem witness_equiv13 (w : Nat)
         have h1 : 2 ^ 11 ≤ 2 ^ posM w k := Nat.pow_le_pow_right (by decide : 0 < 2) (by omega)
         omega)
     have hbit2 : ((1 <<< posM w 0) ||| (1 <<< posM w 1) ||| (1 <<< posM w 2) ||| (1 <<< posM w 3) ||| (1 <<< posM w 4) ||| (1 <<< posM w 5) ||| (1 <<< posM w 6) ||| (1 <<< posM w 7) ||| (1 <<< posM w 8) ||| (1 <<< posM w 9) ||| (1 <<< posM w 10)).testBit (posM w k) = true := by
-      simp only [Nat.testBit_or, Bool.or_eq_true, Nat.shiftLeft_eq, one_mul,
-        Nat.testBit_two_pow, decide_eq_true_eq]
+      simp only [testBit_or, or_eq_true, shiftLeft_eq, one_mul,
+        testBit_two_pow, decide_eq_true_eq]
       interval_cases k <;> simp
     rw [h] at hbit2; rw [hbit] at hbit2; contradiction
   let f : Fin 11 → Fin 11 := fun i => ⟨posM w i.val, hlt_m i.val i.isLt⟩
@@ -386,21 +381,11 @@ theorem witness_equiv13 (w : Nat)
     intro j
     have hj : (2047 : Nat).testBit j.val = true := by fin_cases j <;> rfl
     rw [← h] at hj
-    simp only [Nat.testBit_or, Bool.or_eq_true, Nat.shiftLeft_eq, one_mul,
-      Nat.testBit_two_pow, decide_eq_true_eq] at hj
+    simp only [testBit_or, or_eq_true, shiftLeft_eq, one_mul,
+      testBit_two_pow, decide_eq_true_eq] at hj
     rcases hj with ((((((((((hk | hk) | hk) | hk) | hk) | hk) | hk) | hk) | hk) | hk) | hk)
-    · exact ⟨⟨0, by decide⟩, Fin.ext hk⟩
-    · exact ⟨⟨1, by decide⟩, Fin.ext hk⟩
-    · exact ⟨⟨2, by decide⟩, Fin.ext hk⟩
-    · exact ⟨⟨3, by decide⟩, Fin.ext hk⟩
-    · exact ⟨⟨4, by decide⟩, Fin.ext hk⟩
-    · exact ⟨⟨5, by decide⟩, Fin.ext hk⟩
-    · exact ⟨⟨6, by decide⟩, Fin.ext hk⟩
-    · exact ⟨⟨7, by decide⟩, Fin.ext hk⟩
-    · exact ⟨⟨8, by decide⟩, Fin.ext hk⟩
-    · exact ⟨⟨9, by decide⟩, Fin.ext hk⟩
-    · exact ⟨⟨10, by decide⟩, Fin.ext hk⟩
-  let em : Fin 11 ≃ Fin 11 := Equiv.ofBijective f ⟨Finite.injective_iff_surjective.mpr hsurj, hsurj⟩
+    exacts [⟨⟨0, by decide⟩, Fin.ext hk⟩, ⟨⟨1, by decide⟩, Fin.ext hk⟩, ⟨⟨2, by decide⟩, Fin.ext hk⟩, ⟨⟨3, by decide⟩, Fin.ext hk⟩, ⟨⟨4, by decide⟩, Fin.ext hk⟩, ⟨⟨5, by decide⟩, Fin.ext hk⟩, ⟨⟨6, by decide⟩, Fin.ext hk⟩, ⟨⟨7, by decide⟩, Fin.ext hk⟩, ⟨⟨8, by decide⟩, Fin.ext hk⟩, ⟨⟨9, by decide⟩, Fin.ext hk⟩, ⟨⟨10, by decide⟩, Fin.ext hk⟩]
+  let em : Fin 11 ≃ Fin 11 := ofBijective f ⟨Finite.injective_iff_surjective.2 hsurj, hsurj⟩
   have hem_eq : ∀ i : Fin 11, em i = f i := fun _ => rfl
   let g13 : Fin 13 → Fin 13 := fun i =>
     if hi : i.val < 11 then ⟨(em ⟨i.val, hi⟩).val, by have := (em ⟨i.val, hi⟩).isLt; omega⟩ else i
@@ -416,7 +401,7 @@ theorem witness_equiv13 (w : Nat)
     · simp only [g13, dif_neg ha, dif_pos hb] at hab
       have hlt := (em ⟨b.val, hb⟩).isLt; have hv := congrArg (fun x : Fin 13 => x.val) hab; simp at hv; omega
     · simp only [g13, dif_neg ha, dif_neg hb] at hab; exact hab
-  let e13 : Fin 13 ≃ Fin 13 := Equiv.ofBijective g13 ⟨hg_inj, Finite.injective_iff_surjective.mp hg_inj⟩
+  let e13 : Fin 13 ≃ Fin 13 := ofBijective g13 ⟨hg_inj, Finite.injective_iff_surjective.1 hg_inj⟩
   have he13_eq : ∀ i, e13 i = g13 i := fun _ => rfl
   refine ⟨e13, ?_, ?_⟩
   · intro i hi; rw [he13_eq]; simp only [g13, dif_pos hi, hem_eq, f]
@@ -439,15 +424,15 @@ private theorem isTriple_of_count {x : Nat} (hx : count13 x = 3) : isTriple x = 
   have hb := count13_clear (clearBit x)
   have hc := count13_clear (clearBit (clearBit x))
   have h1 : clearBit (clearBit x) ≠ 0 := fun h => by
-    have := (count13_zero_iff _).mpr h
+    have := (count13_zero_iff _).2 h
     omega
-  have h0 : clearBit (clearBit (clearBit x)) = 0 := (count13_zero_iff _).mp (by omega)
+  have h0 : clearBit (clearBit (clearBit x)) = 0 := (count13_zero_iff _).1 (by omega)
   simp [isTriple,h1,h0]
 
 private theorem triple_mem (x : Nat) (hx : x < 2048) (hc : count13 x = 3) : x ∈ triples := by
   have he : (List.range 2048).filter isTriple = triples := by decide +kernel
   rw [← he]
-  exact List.mem_filter.mpr ⟨List.mem_range.mpr hx,isTriple_of_count hc⟩
+  exact List.mem_filter.2 ⟨List.mem_range.2 hx,isTriple_of_count hc⟩
 
 def score (s : Finset Nat) := ∑ x ∈ s, 2 ^ (2047 - x)
 
@@ -456,25 +441,25 @@ def pm (w : Nat) := permuteMBits (1 <<< posM w 0) (1 <<< posM w 1) (1 <<< posM w
 def permOK (w : Nat) := ((1 <<< posM w 0) ||| (1 <<< posM w 1) ||| (1 <<< posM w 2) ||| (1 <<< posM w 3) ||| (1 <<< posM w 4) ||| (1 <<< posM w 5) ||| (1 <<< posM w 6) ||| (1 <<< posM w 7) ||| (1 <<< posM w 8) ||| (1 <<< posM w 9) ||| (1 <<< posM w 10)) == 2047
 
 theorem score_mono {s t : Finset Nat} (hs : s ⊆ t) : score s ≤ score t :=
-  Finset.sum_le_sum_of_subset hs
+  sum_le_sum_of_subset hs
 
 private theorem tail_lt (s : Finset Nat) (m : Nat) (h : ∀ x ∈ s, x < m) :
     ∑ x ∈ s, 2^x < 2^m := by
   induction m generalizing s with
   | zero =>
-    have h0 : s = ∅ := Finset.eq_empty_iff_forall_notMem.mpr (fun x hx => by have := h x hx; omega)
+    have h0 : s = ∅ := eq_empty_iff_forall_notMem.2 (fun x hx => by have := h x hx; omega)
     simp [h0]
   | succ k ih =>
     have hk := ih (s.erase k) (by
       intro x hx
-      have := Finset.mem_erase.mp hx
+      have := mem_erase.1 hx
       have := h x this.2
       omega)
     rw [pow_succ]
     by_cases hm : k ∈ s
-    · have he := Finset.add_sum_erase s (fun x => 2^x) hm
+    · have he := add_sum_erase s (fun x => 2^x) hm
       omega
-    · rw [Finset.erase_eq_of_notMem hm] at hk
+    · rw [erase_eq_of_notMem hm] at hk
       omega
 
 private theorem score_upper (s : Finset Nat) (r : List Nat) (cut : Nat) (hc : cut ≤ 2048)
@@ -483,26 +468,26 @@ private theorem score_upper (s : Finset Nat) (r : List Nat) (cut : Nat) (hc : cu
   let t := s \ r.toFinset
   have hsmall : ∀ x ∈ t, cut ≤ x ∧ x < 2048 := by
     intro x hx
-    have hh := Finset.mem_sdiff.mp hx
-    exact ⟨by by_contra! hlt; exact hh.2 (List.mem_toFinset.mpr (hp x hh.1 hlt)), hd x hh.1⟩
+    have hh := mem_sdiff.1 hx
+    exact ⟨by by_contra! hlt; exact hh.2 (mem_toFinset.2 (hp x hh.1 hlt)), hd x hh.1⟩
   have hsum : score t = ∑ y ∈ t.image (fun x => 2047-x), 2^y := by
-    rw [Finset.sum_image]
+    rw [sum_image]
     · rfl
     · intro a ha b hb hab
       change 2047-a = 2047-b at hab; have := hsmall a ha; have := hsmall b hb; omega
   have htail := tail_lt (t.image (fun x => 2047-x)) (2048-cut) (by
     intro y hy
-    obtain ⟨x,hx,rfl⟩ := Finset.mem_image.mp hy
+    obtain ⟨x,hx,rfl⟩ := mem_image.1 hy
     have := hsmall x hx
     omega)
   have hdj : Disjoint t r.toFinset := disjoint_sdiff_self_left
   have hs : s ⊆ t ∪ r.toFinset := by
     intro x hx
     by_cases hm : x ∈ r.toFinset
-    · exact Finset.mem_union_right _ hm
-    · exact Finset.mem_union_left _ (Finset.mem_sdiff.mpr ⟨hx,hm⟩)
+    · exact mem_union_right _ hm
+    · exact mem_union_left _ (mem_sdiff.2 ⟨hx,hm⟩)
   have hle := score_mono hs
-  simp only [score, Finset.sum_union hdj] at hle
+  simp only [score, sum_union hdj] at hle
   change score s ≤ score t + score r.toFinset at hle
   omega
 
@@ -530,12 +515,12 @@ theorem reject_sound {seed : Nat} (I : Instance seed) {r : List Nat} {cut t w : 
   intro ht
   let img := (t::r).map (pm w)
   change (permOK w && img.contains seed && _) = true at h
-  simp only [Bool.and_eq_true,List.contains_iff_mem,List.any_eq_true] at h
+  simp only [and_eq_true,List.contains_iff_mem,List.any_eq_true] at h
   obtain ⟨⟨hperm,hseed⟩,y,hy,⟨hyc,hyn⟩,hretain⟩ := h
   have hs : img.toFinset ⊆ I.big.image (pm w) := by
     intro z hz
-    obtain ⟨x,hx,rfl⟩ := List.mem_map.mp (List.mem_toFinset.mp hz)
-    exact Finset.mem_image.mpr ⟨x, (List.mem_cons.mp hx).elim (fun e => e ▸ ht) (hr x), rfl⟩
+    obtain ⟨x,hx,rfl⟩ := List.mem_map.1 (mem_toFinset.1 hz)
+    exact mem_image.2 ⟨x, (List.mem_cons.1 hx).elim (fun e => e ▸ ht) (hr x), rfl⟩
   have hycut : y < cut := of_decide_eq_true hyc
   have hny : y ∉ r := by simpa using hyn
   let low := img.filter (fun x => decide (x < y))
@@ -543,21 +528,21 @@ theorem reject_sound {seed : Nat} (I : Instance seed) {r : List Nat} {cut t w : 
     have hxr := hp x hx (by omega)
     have hne : x ≠ y := fun hh => hny (hh ▸ hxr)
     have hxy : x < y := by omega
-    have hh := List.all_eq_true.mp hretain x hxr
-    have hmem : x ∈ img := by simpa only [img, show ¬ y ≤ x from not_le.mpr hxy, decide_false, Bool.false_or, List.contains_iff_mem] using hh
-    exact List.mem_filter.mpr ⟨hmem,decide_eq_true hxy⟩
+    have hh := all_eq_true.mp hretain x hxr
+    have hmem : x ∈ img := by simpa only [img, show ¬ y ≤ x from not_le.2 hxy, decide_false, Bool.false_or, List.contains_iff_mem] using hh
+    exact List.mem_filter.2 ⟨hmem,decide_eq_true hxy⟩
   have hupper := score_upper I.big low (y+1) (by omega) I.small hlow
   have hn : y ∉ low.toFinset := by simp [low]
   have hsub : insert y low.toFinset ⊆ img.toFinset := by
-    apply Finset.insert_subset (List.mem_toFinset.mpr hy)
+    apply insert_subset (mem_toFinset.2 hy)
     intro z hz
-    exact List.mem_toFinset.mpr (List.mem_filter.mp (List.mem_toFinset.mp hz)).1
+    exact mem_toFinset.2 (List.mem_filter.1 (mem_toFinset.1 hz)).1
   have hl := score_mono (hsub.trans hs)
   have he : score (insert y low.toFinset) = 2 ^ (2047-y) + score low.toFinset :=
-    Finset.sum_insert hn
+    sum_insert hn
   have heq : 2048 - (y+1) = 2047-y := by omega
   rw [heq] at hupper
-  have hm := I.maximal w hperm (hs (List.mem_toFinset.mpr hseed))
+  have hm := I.maximal w hperm (hs (mem_toFinset.2 hseed))
   omega
 
 def clean (s : List Nat) := s.all (fun x => s.all (fun y =>
@@ -570,8 +555,8 @@ theorem bins_sound {seed : Nat} (I : Instance seed) (bins : List (List Nat))
     (hlen : bins.length ≤ 13) (hok : ∀ s ∈ bins, clean s = true)
     (hall : ∀ x ∈ I.lines, x ∈ bins.flatten) : Colored I.lines := by
   have hcover (x : I.lines) : ∃ i : Fin bins.length, x.val ∈ bins[i.val] := by
-    obtain ⟨s,hs,hx⟩ := List.mem_flatten.mp (hall x x.property)
-    obtain ⟨i,hi,rfl⟩ := List.mem_iff_getElem.mp hs
+    obtain ⟨s,hs,hx⟩ := List.mem_flatten.1 (hall x x.property)
+    obtain ⟨i,hi,rfl⟩ := List.mem_iff_getElem.1 hs
     exact ⟨⟨i,hi⟩,hx⟩
   choose f hf using hcover
   refine ⟨fun x => (f x).castLE hlen, ?_⟩
@@ -580,7 +565,7 @@ theorem bins_sound {seed : Nat} (I : Instance seed) (bins : List (List Nat))
   have hb := hf B
   rw [← he] at hb
   have hs := hok bins[(f A).val] (List.getElem_mem _)
-  have hh := List.all_eq_true.mp (List.all_eq_true.mp hs A.val (hf A)) B.val hb
+  have hh := all_eq_true.mp (all_eq_true.mp hs A.val (hf A)) B.val hb
   have hlin := I.linear A A.property B B.property (fun h => hne (Subtype.ext h))
   simp [show A.val ≠ B.val from fun h => hne (Subtype.ext h), hint,hlin] at hh
 
@@ -610,8 +595,8 @@ theorem checkCodes_mem {f : Nat → Nat → Bool} {ts : List Nat} {c t : Nat}
   induction ts generalizing c with
   | nil => simp at ht
   | cons a as ih =>
-    simp only [checkCodes, Bool.and_eq_true] at hc
-    rcases List.mem_cons.mp ht with rfl | h
+    simp only [checkCodes, and_eq_true] at hc
+    rcases List.mem_cons.1 ht with rfl | h
     · exact ⟨_,hc.1⟩
     · exact ih hc.2 h
 
@@ -632,17 +617,17 @@ theorem tree_sound {seed : Nat} (I : Instance seed) (tree : BTree Row)
     (hseed : seed ∈ r.pre) (hr : ∀ x ∈ r.pre, x ∈ I.big)
     (hp : ∀ x ∈ I.big, x < r.start → x ∈ r.pre) : Colored I.lines := by
   have h := hall idx r hget
-  simp only [checkRow, Bool.and_eq_true, decide_eq_true_eq] at h
+  simp only [checkRow, and_eq_true, decide_eq_true_eq] at h
   obtain ⟨⟨⟨⟨hsc,hc,hlen⟩,hclean⟩,hcover⟩,hcodes⟩ := h
   have hfit {x : Nat} (hx : x ∈ I.lines) (hn : x ∉ r.pre) : quickFits r.pre x = true :=
-    List.all_eq_true.mpr (fun y hy => beq_iff_eq.mpr
+    all_eq_true.mpr (fun y hy => beq_iff_eq.mpr
       (I.linear x hx y (I.sub (hr y hy)) (fun he => hn (he ▸ hy))))
   have hnext {x : Nat} (hx : x ∈ I.big) (hn : x ∉ r.pre)
       (hneed : x < r.cut ∨ x ∉ r.bins.flatten) :
       ∃ code, step seed tree r x code = true := by
     have ht := (I.bigType x hx).resolve_left (fun e => hn (e ▸ hseed))
     apply checkCodes_mem hcodes
-    refine List.mem_filter.mpr ⟨ht, ?_⟩
+    refine List.mem_filter.2 ⟨ht, ?_⟩
     have hge : r.start ≤ x := by by_contra! hlt; exact hn (hp x hx hlt)
     simp only [needs,hge,decide_true,hfit (I.sub hx) hn,Bool.true_and]
     rcases hneed with hh | hh <;> simp [hh]
@@ -651,12 +636,12 @@ theorem tree_sound {seed : Nat} (I : Instance seed) (tree : BTree Row)
   · obtain ⟨x,hx,hxc⟩ := hearly
     have hne : rest.Nonempty := ⟨x,hx⟩
     let t := rest.min' hne
-    have ht := Finset.mem_sdiff.mp (rest.min'_mem hne)
-    have htn : t ∉ r.pre := fun h => ht.2 (List.mem_toFinset.mpr h)
+    have ht := mem_sdiff.1 (rest.min'_mem hne)
+    have htn : t ∉ r.pre := fun h => ht.2 (mem_toFinset.2 h)
     have htc : t < r.cut := (rest.min'_le x hx).trans_lt hxc
     have hprior (y : Nat) (hy : y ∈ I.big) (hyt : y < t) : y ∈ r.pre := by
       by_contra hn
-      have hrest : y ∈ rest := Finset.mem_sdiff.mpr ⟨hy, fun h => hn (List.mem_toFinset.mp h)⟩
+      have hrest : y ∈ rest := mem_sdiff.2 ⟨hy, fun h => hn (mem_toFinset.1 h)⟩
       exact (not_lt_of_ge (rest.min'_le y hrest)) hyt
     obtain ⟨code,hh⟩ := hnext ht.1 htn (Or.inl htc)
     unfold step at hh
@@ -664,36 +649,36 @@ theorem tree_sound {seed : Nat} (I : Instance seed) (tree : BTree Row)
     · cases he : tree.get? code with
       | none => simp [he] at hh
       | some v =>
-        simp only [he, Bool.and_eq_true, beq_iff_eq, decide_eq_true_eq] at hh
+        simp only [he, and_eq_true, beq_iff_eq, decide_eq_true_eq] at hh
         have hdec : 2049-v.start < 2049-r.start := by
           have hge : r.start ≤ t := by by_contra! hlt; exact htn (hp t ht.1 hlt)
           have hsv : v.start = t+1 := hh.2
           omega
         exact tree_sound I tree hall v code he (hh.1.2 ▸ List.mem_cons_of_mem _ hseed)
-          (by rw [hh.1.2]; intro z hz; exact (List.mem_cons.mp hz).elim (fun e => e ▸ ht.1) (hr z))
+          (by rw [hh.1.2]; intro z hz; exact (List.mem_cons.1 hz).elim (fun e => e ▸ ht.1) (hr z))
           (by rw [hh.1.2,hh.2]; intro z hz hzt; by_cases e : z = t
-              · exact List.mem_cons.mpr (Or.inl e)
+              · exact List.mem_cons.2 (Or.inl e)
               · exact List.mem_cons_of_mem _ (hprior z hz (by omega)))
     · rw [min_eq_left htc.le] at hh
       exact False.elim (reject_sound I hr (by omega) hprior hh ht.1)
   · have hprior (x : Nat) (hx : x ∈ I.big) (hlt : x < r.cut) : x ∈ r.pre := by
       by_contra hn
-      exact hearly ⟨x,Finset.mem_sdiff.mpr ⟨hx,fun h => hn (List.mem_toFinset.mp h)⟩,hlt⟩
-    apply bins_sound I r.bins hlen (List.all_eq_true.mp hclean)
+      exact hearly ⟨x,mem_sdiff.2 ⟨hx,fun h => hn (mem_toFinset.1 h)⟩,hlt⟩
+    apply bins_sound I r.bins hlen (all_eq_true.mp hclean)
     intro x hx
     by_contra hn
     have hnbase : x ∉ r.pre ++ allPairs13.filter (quickFits r.pre) := fun hm =>
-      hn (List.contains_iff_mem.mp (List.all_eq_true.mp hcover x hm))
+      hn (List.contains_iff_mem.1 (all_eq_true.mp hcover x hm))
     have hnpre : x ∉ r.pre := fun hm => hnbase (List.mem_append_left _ hm)
     rcases I.lineType x hx with hb | hp2
     · have hge : r.cut ≤ x := by by_contra! hlt; exact hnpre (hprior x hb hlt)
       obtain ⟨code,hh⟩ := hnext hb hnpre (Or.inr hn)
       unfold step at hh
       split at hh
-      · cases he : tree.get? code <;> simp [he,not_lt.mpr hge] at hh
+      · cases he : tree.get? code <;> simp [he,not_lt.2 hge] at hh
       · rw [min_eq_right hge] at hh
         exact reject_sound I hr hc hprior hh hb
-    · exact hnbase (List.mem_append_right _ (List.mem_filter.mpr ⟨hp2,hfit hx hnpre⟩))
+    · exact hnbase (List.mem_append_right _ (List.mem_filter.2 ⟨hp2,hfit hx hnpre⟩))
 termination_by 2049 - r.start
 decreasing_by assumption
 
@@ -711,7 +696,7 @@ theorem visit_mem {f : Row → Bool} (tree : BTree Row) (hv : visit f tree = tru
     | zero => simp [BTree.get?] at h; subst r; exact hv
     | succ i => simp [BTree.get?] at h
   | node a b ia ib =>
-    have hp : visit f a = true ∧ visit f b = true := by simpa only [visit, Bool.and_eq_true] using hv
+    have hp : visit f a = true ∧ visit f b = true := by simpa only [visit, and_eq_true] using hv
     simp only [BTree.get?] at h
     split at h
     · exact ia hp.1 _ h
@@ -734,7 +719,7 @@ private theorem transfer (L : Finset (Finset (Fin 13)))
   classical
   let J := L.filter (fun b => 3 ≤ b.card)
   let W := J.biUnion id
-  have hbJ : b0 ∈ J := mem_filter.mpr ⟨hb0, by omega⟩
+  have hbJ : b0 ∈ J := mem_filter.2 ⟨hb0, by omega⟩
   let mask (e : Fin 13 ≃ Fin 13) (b : Finset (Fin 13)) := encode13 (b.map e.toEmbedding)
   let F (e : Fin 13 ≃ Fin 13) := J.image (mask e)
   let Good (e : Fin 13 ≃ Fin 13) := (∀ v ∈ W, (e v).val < 11) ∧ seed ∈ F e
@@ -747,20 +732,20 @@ private theorem transfer (L : Finset (Finset (Fin 13)))
     have hmap : b0.map e.toEmbedding = univ.filter (fun i : Fin 13 => i.val < d) := by
       apply eq_of_subset_of_card_le
       · intro y hy
-        obtain ⟨v,hv,rfl⟩ := mem_map.mp hy
-        exact mem_filter.mpr ⟨mem_univ _, hbcard ▸ hb v hv⟩
+        obtain ⟨v,hv,rfl⟩ := mem_map.1 hy
+        exact mem_filter.2 ⟨mem_univ _, hbcard ▸ hb v hv⟩
       · rw [card_map, card_prefix_eq d hd13, hbcard]
     have hmask : mask e b0 = seed := by change encode13 (b0.map e.toEmbedding) = seed; rw [hmap,hseed]
-    exact ⟨e,mem_filter.mpr ⟨mem_univ _,he,mem_image.mpr ⟨b0,hbJ,hmask⟩⟩⟩
-  obtain ⟨e,he,hmax⟩ := Finset.exists_max_image G (fun g => score (F g)) hG
-  have hgood : Good e := (mem_filter.mp he).2
+    exact ⟨e,mem_filter.2 ⟨mem_univ _,he,mem_image.2 ⟨b0,hbJ,hmask⟩⟩⟩
+  obtain ⟨e,he,hmax⟩ := exists_max_image G (fun g => score (F g)) hG
+  have hgood : Good e := (mem_filter.1 he).2
   have hdom {b : Finset (Fin 13)} (hb : b ∈ J) : ∀ v ∈ b.map e.toEmbedding, v.val < 11 := by
     intro v hv
-    obtain ⟨i,hi,rfl⟩ := mem_map.mp hv
-    exact hgood.1 i (mem_biUnion.mpr ⟨b,hb,hi⟩)
+    obtain ⟨i,hi,rfl⟩ := mem_map.1 hv
+    exact hgood.1 i (mem_biUnion.2 ⟨b,hb,hi⟩)
   have hsmall : ∀ x ∈ F e, x < 2048 := by
     intro x hx
-    obtain ⟨b,hb,rfl⟩ := mem_image.mp hx
+    obtain ⟨b,hb,rfl⟩ := mem_image.1 hx
     exact encode13_lt_of_dom (hdom hb)
   have htype : ∀ x ∈ F e, x = seed ∨ x ∈ triples := by
     intro x hx
@@ -768,16 +753,16 @@ private theorem transfer (L : Finset (Finset (Fin 13)))
     · exact Or.inl hxs
     apply Or.inr
     apply triple_mem x (hsmall x hx)
-    obtain ⟨b,hb,rfl⟩ := mem_image.mp hx
+    obtain ⟨b,hb,rfl⟩ := mem_image.1 hx
     rw [count]
-    obtain ⟨c,hc,hce⟩ := mem_image.mp hgood.2
+    obtain ⟨c,hc,hce⟩ := mem_image.1 hgood.2
     have hcd : c.card = d := by rw [← count e c, hce,hcount]
     by_cases hbb : b = b0
     · subst b
       have hcb : c ≠ b0 := by rintro rfl; exact hxs hce
-      have hc3 := hother c (mem_filter.mp hc).1 (mem_filter.mp hc).2 hcb
+      have hc3 := hother c (mem_filter.1 hc).1 (mem_filter.1 hc).2 hcb
       omega
-    · exact hother b (mem_filter.mp hb).1 (mem_filter.mp hb).2 hbb
+    · exact hother b (mem_filter.1 hb).1 (mem_filter.1 hb).2 hbb
   let E := L.image (mask e)
   have hmaximal (w : Nat) (hv : permOK w = true) (hseed' : seed ∈ (F e).image (pm w)) :
       score ((F e).image (pm w)) ≤ score (F e) := by
@@ -789,47 +774,47 @@ private theorem transfer (L : Finset (Finset (Fin 13)))
       intro b hb
       change encode13 (b.map (e.trans g).toEmbedding) = pm w (mask e b)
       rw [show b.map (e.trans g).toEmbedding = (b.map e.toEmbedding).map g.toEmbedding from
-        (Finset.map_map e.toEmbedding g.toEmbedding b).symm]
+        (map_map e.toEmbedding g.toEmbedding b).symm]
       rw [encode13_map_dom _ g (posM w) (hdom hb) hg]
       exact (permuteMBits_eq w _ (encode13_lt_of_dom (hdom hb))).symm
     rw [← hFe] at hseed' ⊢
-    exact hmax (e.trans g) (mem_filter.mpr ⟨mem_univ _,fun i hi => hgdom _ (hgood.1 i hi), hseed'⟩)
+    exact hmax (e.trans g) (mem_filter.2 ⟨mem_univ _,fun i hi => hgdom _ (hgood.1 i hi), hseed'⟩)
   let I : Instance seed := {
     big := F e
     lines := E
-    sub := Finset.image_subset_image (Finset.filter_subset _ _)
+    sub := image_subset_image (filter_subset _ _)
     seedMem := hgood.2
     small := hsmall
     bigType := htype
     lineType := by
       intro x hx
-      obtain ⟨b,hb,rfl⟩ := mem_image.mp hx
+      obtain ⟨b,hb,rfl⟩ := mem_image.1 hx
       by_cases h3 : 3 ≤ b.card
-      · exact Or.inl (mem_image.mpr ⟨b,mem_filter.mpr ⟨hb,h3⟩,rfl⟩)
+      · exact Or.inl (mem_image.2 ⟨b,mem_filter.2 ⟨hb,h3⟩,rfl⟩)
       · have hb2 : (b.map e.toEmbedding).card = 2 := by rw [card_map]; have := hs b hb; omega
-        obtain ⟨i,j,hij,hpair⟩ := (pair13_mask_iff _).mp hb2
+        obtain ⟨i,j,hij,hpair⟩ := (pair13_mask_iff _).1 hb2
         apply Or.inr; change encode13 (b.map e.toEmbedding) ∈ allPairs13; rw [hpair]; exact mem_allPairs13 i j hij
     linear := by
       intro x hx y hy hne
-      obtain ⟨a,ha,rfl⟩ := mem_image.mp hx
-      obtain ⟨b,hb,rfl⟩ := mem_image.mp hy
+      obtain ⟨a,ha,rfl⟩ := mem_image.1 hx
+      obtain ⟨b,hb,rfl⟩ := mem_image.1 hy
       apply beq_iff_eq.mp
       rw [clearBit_zero_iff]
       change count13 (encode13 (a.map e.toEmbedding) &&& encode13 (b.map e.toEmbedding)) ≤ 1
-      rw [← encode13_inter, count13_encode13, ← Finset.map_inter, card_map]
+      rw [← encode13_inter, count13_encode13, ← map_inter, card_map]
       exact hl a ha b hb (fun h => hne (congrArg (mask e) h))
     maximal := hmaximal }
   obtain ⟨c,hc⟩ := solve I
-  let into (a : L) : I.lines := ⟨mask e a.val, mem_image.mpr ⟨a.val,a.property,rfl⟩⟩
+  let into (a : L) : I.lines := ⟨mask e a.val, mem_image.2 ⟨a.val,a.property,rfl⟩⟩
   refine ⟨fun a => c (into a), ?_⟩
   intro a b hab hint
   apply hc (into a) (into b)
   · intro heq
     have hm : mask e a.val = mask e b.val := congrArg Subtype.val heq
-    exact hab (Subtype.ext (Finset.map_injective _ (encode13_injective hm)))
+    exact hab (Subtype.ext (map_injective _ (encode13_injective hm)))
   · change (encode13 (a.val.map e.toEmbedding) &&& encode13 (b.val.map e.toEmbedding)) ≠ 0
-    apply (inter13_nonzero_iff _ _).mpr
-    rw [← Finset.map_inter]
+    apply (inter13_nonzero_iff _ _).2
+    rw [← map_inter]
     exact hint.map
 
 private def part0 : BTree Row := (.node (.leaf ⟨[15],0,1793,[[15,528,1088,4224,2304],[129,34,1028,520,320,6144],[66,20,544,2176,4352],[257,18,68,4128,1152,2560],[65,260,24,160,3072],[513,2056,4112,1056,384],[2049,4098,132,80,288,1536],[72,144,2080,1280,4608],[130,2052,264,48,576,5120],[1025,258,4104,2064,96,640],[17,1026,4100,40,192,768],[33,2050,516,136,1040,4160],[4097,514,36,1032,272,2112]],0x654a987321065a4987321065a9487321065a9847321065a9874321054a9876032154a9876302154a9876320154a987632106a5498732106a5948732106a5984732106a5987432105a4987603215a4987630215a4987632015a4987632106a9548732106a9584732106a9587432105a9487603215a9487630215a9487632015a9487632106a9854732106a9857432105a9847603215a9847630215a9847632015a9847632106a9875432105a9874603215a9874630215a9874632015a9874632105a9876403215a9876430215a9876432015a987643210a6549873210a6594873210a6598473210a6598743210a5498760321a5498763021a5498763201a5498763210a6954873210a6958473210a6958743210a5948760321a5948763021a5948763201a5948763210a6985473210a6985743210a5984760321a5984763021a5984763201a5984763210a6987543210a5987460321a5987463021a5987463201a5987463210a5987640321a5987643021a5987643201a5987643210a9654873210a9658473210a9658743210a9548760321a9548763021a9548763201a9548763210a9685473210a9685743210a9584760321a9584763021a9584763201a9584763210a9687543210a9587460321a9587463021a9587463201a9587463210a9587640321a9587643021a9587643201a9587643210a9865473210a9865743210a9854760321a9854763021a9854763201a9854763210a9867543210a9857460321a9857463021a9857463201a9857463210a9857640321a9857643021a9857643201a985764321000000000002a9875460321a9875463021a9875463201a9875463210a9875640321a9875643021a9875643201a9875643210a9876540321a9876543021a987654320100000000001⟩) (.leaf ⟨[648,546,280,148,82,49,15],649,649,[[15,2064,4128,320,832,1344],[280,546,65,4224,3072],[257,160,1536,6144,1540,1552,1600],[36,1152,4608,1154,1216,1408],[2050,528,1088,384,1089,1092,1096,1120],[648,4097,258,2052,1040,96],[129,4098,1028,72,2560,1060,1284],[2049,1056,576,4352,1064,1184],[82,1025,4100,2056,288,1153,1537],[68,4112,2176,1280,1281,1282,1312,1792],[513,130,260,1032,2080,4160],[148,40,2112,768,5120],[49,1026,516,4104,192,2304]],0xa9658741032a9658741032⟩))
@@ -1090,773 +1075,523 @@ private def part254 : BTree Row := (.leaf ⟨[577,546,280,148,82,49,15],578,578,
 private def part255 : BTree Row := (.leaf ⟨[580,546,280,148,82,49,15],581,581,[[15,1040,160,320,6144,1552],[580,257,1026,136,4112,2080],[546,1025,72,4224,2304],[82,2049,520,288,5120,648],[2052,528,1152,1153,1154,1160,1184,1216,1408],[2064,96,4352,1536,1537,1544,1664],[4104,2176,1280,1281,1282,1284,1312,1344,1792],[49,2050,4100,1088,384,896,1096],[129,258,2056,1056,4608,1060,1120],[4097,260,1032,192,2560,1064],[513,130,36,4160,3072,769],[148,65,4098,40,768,1089],[280,1028,4128,2112,640,641]],0x0⟩)
 private def table : BTree Row := (.node (.node (.node (.node (.node (.node (.node (.node part0 part128) (.node part64 part192)) (.node (.node part32 part160) (.node part96 part224))) (.node (.node (.node part16 part144) (.node part80 part208)) (.node (.node part48 part176) (.node part112 part240)))) (.node (.node (.node (.node part8 part136) (.node part72 part200)) (.node (.node part40 part168) (.node part104 part232))) (.node (.node (.node part24 part152) (.node part88 part216)) (.node (.node part56 part184) (.node part120 part248))))) (.node (.node (.node (.node (.node part4 part132) (.node part68 part196)) (.node (.node part36 part164) (.node part100 part228))) (.node (.node (.node part20 part148) (.node part84 part212)) (.node (.node part52 part180) (.node part116 part244)))) (.node (.node (.node (.node part12 part140) (.node part76 part204)) (.node (.node part44 part172) (.node part108 part236))) (.node (.node (.node part28 part156) (.node part92 part220)) (.node (.node part60 part188) (.node part124 part252)))))) (.node (.node (.node (.node (.node (.node part2 part130) (.node part66 part194)) (.node (.node part34 part162) (.node part98 part226))) (.node (.node (.node part18 part146) (.node part82 part210)) (.node (.node part50 part178) (.node part114 part242)))) (.node (.node (.node (.node part10 part138) (.node part74 part202)) (.node (.node part42 part170) (.node part106 part234))) (.node (.node (.node part26 part154) (.node part90 part218)) (.node (.node part58 part186) (.node part122 part250))))) (.node (.node (.node (.node (.node part6 part134) (.node part70 part198)) (.node (.node part38 part166) (.node part102 part230))) (.node (.node (.node part22 part150) (.node part86 part214)) (.node (.node part54 part182) (.node part118 part246)))) (.node (.node (.node (.node part14 part142) (.node part78 part206)) (.node (.node part46 part174) (.node part110 part238))) (.node (.node (.node part30 part158) (.node part94 part222)) (.node (.node part62 part190) (.node part126 part254))))))) (.node (.node (.node (.node (.node (.node (.node part1 part129) (.node part65 part193)) (.node (.node part33 part161) (.node part97 part225))) (.node (.node (.node part17 part145) (.node part81 part209)) (.node (.node part49 part177) (.node part113 part241)))) (.node (.node (.node (.node part9 part137) (.node part73 part201)) (.node (.node part41 part169) (.node part105 part233))) (.node (.node (.node part25 part153) (.node part89 part217)) (.node (.node part57 part185) (.node part121 part249))))) (.node (.node (.node (.node (.node part5 part133) (.node part69 part197)) (.node (.node part37 part165) (.node part101 part229))) (.node (.node (.node part21 part149) (.node part85 part213)) (.node (.node part53 part181) (.node part117 part245)))) (.node (.node (.node (.node part13 part141) (.node part77 part205)) (.node (.node part45 part173) (.node part109 part237))) (.node (.node (.node part29 part157) (.node part93 part221)) (.node (.node part61 part189) (.node part125 part253)))))) (.node (.node (.node (.node (.node (.node part3 part131) (.node part67 part195)) (.node (.node part35 part163) (.node part99 part227))) (.node (.node (.node part19 part147) (.node part83 part211)) (.node (.node part51 part179) (.node part115 part243)))) (.node (.node (.node (.node part11 part139) (.node part75 part203)) (.node (.node part43 part171) (.node part107 part235))) (.node (.node (.node part27 part155) (.node part91 part219)) (.node (.node part59 part187) (.node part123 part251))))) (.node (.node (.node (.node (.node part7 part135) (.node part71 part199)) (.node (.node part39 part167) (.node part103 part231))) (.node (.node (.node part23 part151) (.node part87 part215)) (.node (.node part55 part183) (.node part119 part247)))) (.node (.node (.node (.node part15 part143) (.node part79 part207)) (.node (.node part47 part175) (.node part111 part239))) (.node (.node (.node part31 part159) (.node part95 part223)) (.node (.node part63 part191) (.node part127 part255))))))))
 
-set_option maxHeartbeats 20000000 in
-private def checked0 : PLift (visit (checkRow 15 table) part0 = true) := ⟨by decide +kernel⟩
+private def ckp1 (ν1 : _) (h : visit (checkRow 15 table) ν1 = true := by decide +kernel) :
+    PLift (visit (checkRow 15 table) ν1 = true) := ⟨h⟩
 
 set_option maxHeartbeats 20000000 in
-private def checked1 : PLift (visit (checkRow 15 table) part1 = true) := ⟨by decide +kernel⟩
+section
+private def checked0 := ckp1 part0
 
-set_option maxHeartbeats 20000000 in
-private def checked2 : PLift (visit (checkRow 15 table) part2 = true) := ⟨by decide +kernel⟩
+private def checked1 := ckp1 part1
 
-set_option maxHeartbeats 20000000 in
-private def checked3 : PLift (visit (checkRow 15 table) part3 = true) := ⟨by decide +kernel⟩
+private def checked2 := ckp1 part2
 
-set_option maxHeartbeats 20000000 in
-private def checked4 : PLift (visit (checkRow 15 table) part4 = true) := ⟨by decide +kernel⟩
+private def checked3 := ckp1 part3
 
-set_option maxHeartbeats 20000000 in
-private def checked5 : PLift (visit (checkRow 15 table) part5 = true) := ⟨by decide +kernel⟩
+private def checked4 := ckp1 part4
 
-set_option maxHeartbeats 20000000 in
-private def checked6 : PLift (visit (checkRow 15 table) part6 = true) := ⟨by decide +kernel⟩
+private def checked5 := ckp1 part5
 
-set_option maxHeartbeats 20000000 in
-private def checked7 : PLift (visit (checkRow 15 table) part7 = true) := ⟨by decide +kernel⟩
+private def checked6 := ckp1 part6
 
-set_option maxHeartbeats 20000000 in
-private def checked8 : PLift (visit (checkRow 15 table) part8 = true) := ⟨by decide +kernel⟩
+private def checked7 := ckp1 part7
 
-set_option maxHeartbeats 20000000 in
-private def checked9 : PLift (visit (checkRow 15 table) part9 = true) := ⟨by decide +kernel⟩
+private def checked8 := ckp1 part8
 
-set_option maxHeartbeats 20000000 in
-private def checked10 : PLift (visit (checkRow 15 table) part10 = true) := ⟨by decide +kernel⟩
+private def checked9 := ckp1 part9
 
-set_option maxHeartbeats 20000000 in
-private def checked11 : PLift (visit (checkRow 15 table) part11 = true) := ⟨by decide +kernel⟩
+private def checked10 := ckp1 part10
 
-set_option maxHeartbeats 20000000 in
-private def checked12 : PLift (visit (checkRow 15 table) part12 = true) := ⟨by decide +kernel⟩
+private def checked11 := ckp1 part11
 
-set_option maxHeartbeats 20000000 in
-private def checked13 : PLift (visit (checkRow 15 table) part13 = true) := ⟨by decide +kernel⟩
+private def checked12 := ckp1 part12
 
-set_option maxHeartbeats 20000000 in
-private def checked14 : PLift (visit (checkRow 15 table) part14 = true) := ⟨by decide +kernel⟩
+private def checked13 := ckp1 part13
 
-set_option maxHeartbeats 20000000 in
-private def checked15 : PLift (visit (checkRow 15 table) part15 = true) := ⟨by decide +kernel⟩
+private def checked14 := ckp1 part14
 
-set_option maxHeartbeats 20000000 in
-private def checked16 : PLift (visit (checkRow 15 table) part16 = true) := ⟨by decide +kernel⟩
+private def checked15 := ckp1 part15
 
-set_option maxHeartbeats 20000000 in
-private def checked17 : PLift (visit (checkRow 15 table) part17 = true) := ⟨by decide +kernel⟩
+private def checked16 := ckp1 part16
 
-set_option maxHeartbeats 20000000 in
-private def checked18 : PLift (visit (checkRow 15 table) part18 = true) := ⟨by decide +kernel⟩
+private def checked17 := ckp1 part17
 
-set_option maxHeartbeats 20000000 in
-private def checked19 : PLift (visit (checkRow 15 table) part19 = true) := ⟨by decide +kernel⟩
+private def checked18 := ckp1 part18
 
-set_option maxHeartbeats 20000000 in
-private def checked20 : PLift (visit (checkRow 15 table) part20 = true) := ⟨by decide +kernel⟩
+private def checked19 := ckp1 part19
 
-set_option maxHeartbeats 20000000 in
-private def checked21 : PLift (visit (checkRow 15 table) part21 = true) := ⟨by decide +kernel⟩
+private def checked20 := ckp1 part20
 
-set_option maxHeartbeats 20000000 in
-private def checked22 : PLift (visit (checkRow 15 table) part22 = true) := ⟨by decide +kernel⟩
+private def checked21 := ckp1 part21
 
-set_option maxHeartbeats 20000000 in
-private def checked23 : PLift (visit (checkRow 15 table) part23 = true) := ⟨by decide +kernel⟩
+private def checked22 := ckp1 part22
 
-set_option maxHeartbeats 20000000 in
-private def checked24 : PLift (visit (checkRow 15 table) part24 = true) := ⟨by decide +kernel⟩
+private def checked23 := ckp1 part23
 
-set_option maxHeartbeats 20000000 in
-private def checked25 : PLift (visit (checkRow 15 table) part25 = true) := ⟨by decide +kernel⟩
+private def checked24 := ckp1 part24
 
-set_option maxHeartbeats 20000000 in
-private def checked26 : PLift (visit (checkRow 15 table) part26 = true) := ⟨by decide +kernel⟩
+private def checked25 := ckp1 part25
 
-set_option maxHeartbeats 20000000 in
-private def checked27 : PLift (visit (checkRow 15 table) part27 = true) := ⟨by decide +kernel⟩
+private def checked26 := ckp1 part26
 
-set_option maxHeartbeats 20000000 in
-private def checked28 : PLift (visit (checkRow 15 table) part28 = true) := ⟨by decide +kernel⟩
+private def checked27 := ckp1 part27
 
-set_option maxHeartbeats 20000000 in
-private def checked29 : PLift (visit (checkRow 15 table) part29 = true) := ⟨by decide +kernel⟩
+private def checked28 := ckp1 part28
 
-set_option maxHeartbeats 20000000 in
-private def checked30 : PLift (visit (checkRow 15 table) part30 = true) := ⟨by decide +kernel⟩
+private def checked29 := ckp1 part29
 
-set_option maxHeartbeats 20000000 in
-private def checked31 : PLift (visit (checkRow 15 table) part31 = true) := ⟨by decide +kernel⟩
+private def checked30 := ckp1 part30
 
-set_option maxHeartbeats 20000000 in
-private def checked32 : PLift (visit (checkRow 15 table) part32 = true) := ⟨by decide +kernel⟩
+private def checked31 := ckp1 part31
 
-set_option maxHeartbeats 20000000 in
-private def checked33 : PLift (visit (checkRow 15 table) part33 = true) := ⟨by decide +kernel⟩
+private def checked32 := ckp1 part32
 
-set_option maxHeartbeats 20000000 in
-private def checked34 : PLift (visit (checkRow 15 table) part34 = true) := ⟨by decide +kernel⟩
+private def checked33 := ckp1 part33
 
-set_option maxHeartbeats 20000000 in
-private def checked35 : PLift (visit (checkRow 15 table) part35 = true) := ⟨by decide +kernel⟩
+private def checked34 := ckp1 part34
 
-set_option maxHeartbeats 20000000 in
-private def checked36 : PLift (visit (checkRow 15 table) part36 = true) := ⟨by decide +kernel⟩
+private def checked35 := ckp1 part35
 
-set_option maxHeartbeats 20000000 in
-private def checked37 : PLift (visit (checkRow 15 table) part37 = true) := ⟨by decide +kernel⟩
+private def checked36 := ckp1 part36
 
-set_option maxHeartbeats 20000000 in
-private def checked38 : PLift (visit (checkRow 15 table) part38 = true) := ⟨by decide +kernel⟩
+private def checked37 := ckp1 part37
 
-set_option maxHeartbeats 20000000 in
-private def checked39 : PLift (visit (checkRow 15 table) part39 = true) := ⟨by decide +kernel⟩
+private def checked38 := ckp1 part38
 
-set_option maxHeartbeats 20000000 in
-private def checked40 : PLift (visit (checkRow 15 table) part40 = true) := ⟨by decide +kernel⟩
+private def checked39 := ckp1 part39
 
-set_option maxHeartbeats 20000000 in
-private def checked41 : PLift (visit (checkRow 15 table) part41 = true) := ⟨by decide +kernel⟩
+private def checked40 := ckp1 part40
 
-set_option maxHeartbeats 20000000 in
-private def checked42 : PLift (visit (checkRow 15 table) part42 = true) := ⟨by decide +kernel⟩
+private def checked41 := ckp1 part41
 
-set_option maxHeartbeats 20000000 in
-private def checked43 : PLift (visit (checkRow 15 table) part43 = true) := ⟨by decide +kernel⟩
+private def checked42 := ckp1 part42
 
-set_option maxHeartbeats 20000000 in
-private def checked44 : PLift (visit (checkRow 15 table) part44 = true) := ⟨by decide +kernel⟩
+private def checked43 := ckp1 part43
 
-set_option maxHeartbeats 20000000 in
-private def checked45 : PLift (visit (checkRow 15 table) part45 = true) := ⟨by decide +kernel⟩
+private def checked44 := ckp1 part44
 
-set_option maxHeartbeats 20000000 in
-private def checked46 : PLift (visit (checkRow 15 table) part46 = true) := ⟨by decide +kernel⟩
+private def checked45 := ckp1 part45
 
-set_option maxHeartbeats 20000000 in
-private def checked47 : PLift (visit (checkRow 15 table) part47 = true) := ⟨by decide +kernel⟩
+private def checked46 := ckp1 part46
 
-set_option maxHeartbeats 20000000 in
-private def checked48 : PLift (visit (checkRow 15 table) part48 = true) := ⟨by decide +kernel⟩
+private def checked47 := ckp1 part47
 
-set_option maxHeartbeats 20000000 in
-private def checked49 : PLift (visit (checkRow 15 table) part49 = true) := ⟨by decide +kernel⟩
+private def checked48 := ckp1 part48
 
-set_option maxHeartbeats 20000000 in
-private def checked50 : PLift (visit (checkRow 15 table) part50 = true) := ⟨by decide +kernel⟩
+private def checked49 := ckp1 part49
 
-set_option maxHeartbeats 20000000 in
-private def checked51 : PLift (visit (checkRow 15 table) part51 = true) := ⟨by decide +kernel⟩
+private def checked50 := ckp1 part50
 
-set_option maxHeartbeats 20000000 in
-private def checked52 : PLift (visit (checkRow 15 table) part52 = true) := ⟨by decide +kernel⟩
+private def checked51 := ckp1 part51
 
-set_option maxHeartbeats 20000000 in
-private def checked53 : PLift (visit (checkRow 15 table) part53 = true) := ⟨by decide +kernel⟩
+private def checked52 := ckp1 part52
 
-set_option maxHeartbeats 20000000 in
-private def checked54 : PLift (visit (checkRow 15 table) part54 = true) := ⟨by decide +kernel⟩
+private def checked53 := ckp1 part53
 
-set_option maxHeartbeats 20000000 in
-private def checked55 : PLift (visit (checkRow 15 table) part55 = true) := ⟨by decide +kernel⟩
+private def checked54 := ckp1 part54
 
-set_option maxHeartbeats 20000000 in
-private def checked56 : PLift (visit (checkRow 15 table) part56 = true) := ⟨by decide +kernel⟩
+private def checked55 := ckp1 part55
 
-set_option maxHeartbeats 20000000 in
-private def checked57 : PLift (visit (checkRow 15 table) part57 = true) := ⟨by decide +kernel⟩
+private def checked56 := ckp1 part56
 
-set_option maxHeartbeats 20000000 in
-private def checked58 : PLift (visit (checkRow 15 table) part58 = true) := ⟨by decide +kernel⟩
+private def checked57 := ckp1 part57
 
-set_option maxHeartbeats 20000000 in
-private def checked59 : PLift (visit (checkRow 15 table) part59 = true) := ⟨by decide +kernel⟩
+private def checked58 := ckp1 part58
 
-set_option maxHeartbeats 20000000 in
-private def checked60 : PLift (visit (checkRow 15 table) part60 = true) := ⟨by decide +kernel⟩
+private def checked59 := ckp1 part59
 
-set_option maxHeartbeats 20000000 in
-private def checked61 : PLift (visit (checkRow 15 table) part61 = true) := ⟨by decide +kernel⟩
+private def checked60 := ckp1 part60
 
-set_option maxHeartbeats 20000000 in
-private def checked62 : PLift (visit (checkRow 15 table) part62 = true) := ⟨by decide +kernel⟩
+private def checked61 := ckp1 part61
 
-set_option maxHeartbeats 20000000 in
-private def checked63 : PLift (visit (checkRow 15 table) part63 = true) := ⟨by decide +kernel⟩
+private def checked62 := ckp1 part62
 
-set_option maxHeartbeats 20000000 in
-private def checked64 : PLift (visit (checkRow 15 table) part64 = true) := ⟨by decide +kernel⟩
+private def checked63 := ckp1 part63
 
-set_option maxHeartbeats 20000000 in
-private def checked65 : PLift (visit (checkRow 15 table) part65 = true) := ⟨by decide +kernel⟩
+private def checked64 := ckp1 part64
 
-set_option maxHeartbeats 20000000 in
-private def checked66 : PLift (visit (checkRow 15 table) part66 = true) := ⟨by decide +kernel⟩
+private def checked65 := ckp1 part65
 
-set_option maxHeartbeats 20000000 in
-private def checked67 : PLift (visit (checkRow 15 table) part67 = true) := ⟨by decide +kernel⟩
+private def checked66 := ckp1 part66
 
-set_option maxHeartbeats 20000000 in
-private def checked68 : PLift (visit (checkRow 15 table) part68 = true) := ⟨by decide +kernel⟩
+private def checked67 := ckp1 part67
 
-set_option maxHeartbeats 20000000 in
-private def checked69 : PLift (visit (checkRow 15 table) part69 = true) := ⟨by decide +kernel⟩
+private def checked68 := ckp1 part68
 
-set_option maxHeartbeats 20000000 in
-private def checked70 : PLift (visit (checkRow 15 table) part70 = true) := ⟨by decide +kernel⟩
+private def checked69 := ckp1 part69
 
-set_option maxHeartbeats 20000000 in
-private def checked71 : PLift (visit (checkRow 15 table) part71 = true) := ⟨by decide +kernel⟩
+private def checked70 := ckp1 part70
 
-set_option maxHeartbeats 20000000 in
-private def checked72 : PLift (visit (checkRow 15 table) part72 = true) := ⟨by decide +kernel⟩
+private def checked71 := ckp1 part71
 
-set_option maxHeartbeats 20000000 in
-private def checked73 : PLift (visit (checkRow 15 table) part73 = true) := ⟨by decide +kernel⟩
+private def checked72 := ckp1 part72
 
-set_option maxHeartbeats 20000000 in
-private def checked74 : PLift (visit (checkRow 15 table) part74 = true) := ⟨by decide +kernel⟩
+private def checked73 := ckp1 part73
 
-set_option maxHeartbeats 20000000 in
-private def checked75 : PLift (visit (checkRow 15 table) part75 = true) := ⟨by decide +kernel⟩
+private def checked74 := ckp1 part74
 
-set_option maxHeartbeats 20000000 in
-private def checked76 : PLift (visit (checkRow 15 table) part76 = true) := ⟨by decide +kernel⟩
+private def checked75 := ckp1 part75
 
-set_option maxHeartbeats 20000000 in
-private def checked77 : PLift (visit (checkRow 15 table) part77 = true) := ⟨by decide +kernel⟩
+private def checked76 := ckp1 part76
 
-set_option maxHeartbeats 20000000 in
-private def checked78 : PLift (visit (checkRow 15 table) part78 = true) := ⟨by decide +kernel⟩
+private def checked77 := ckp1 part77
 
-set_option maxHeartbeats 20000000 in
-private def checked79 : PLift (visit (checkRow 15 table) part79 = true) := ⟨by decide +kernel⟩
+private def checked78 := ckp1 part78
 
-set_option maxHeartbeats 20000000 in
-private def checked80 : PLift (visit (checkRow 15 table) part80 = true) := ⟨by decide +kernel⟩
+private def checked79 := ckp1 part79
 
-set_option maxHeartbeats 20000000 in
-private def checked81 : PLift (visit (checkRow 15 table) part81 = true) := ⟨by decide +kernel⟩
+private def checked80 := ckp1 part80
 
-set_option maxHeartbeats 20000000 in
-private def checked82 : PLift (visit (checkRow 15 table) part82 = true) := ⟨by decide +kernel⟩
+private def checked81 := ckp1 part81
 
-set_option maxHeartbeats 20000000 in
-private def checked83 : PLift (visit (checkRow 15 table) part83 = true) := ⟨by decide +kernel⟩
+private def checked82 := ckp1 part82
 
-set_option maxHeartbeats 20000000 in
-private def checked84 : PLift (visit (checkRow 15 table) part84 = true) := ⟨by decide +kernel⟩
+private def checked83 := ckp1 part83
 
-set_option maxHeartbeats 20000000 in
-private def checked85 : PLift (visit (checkRow 15 table) part85 = true) := ⟨by decide +kernel⟩
+private def checked84 := ckp1 part84
 
-set_option maxHeartbeats 20000000 in
-private def checked86 : PLift (visit (checkRow 15 table) part86 = true) := ⟨by decide +kernel⟩
+private def checked85 := ckp1 part85
 
-set_option maxHeartbeats 20000000 in
-private def checked87 : PLift (visit (checkRow 15 table) part87 = true) := ⟨by decide +kernel⟩
+private def checked86 := ckp1 part86
 
-set_option maxHeartbeats 20000000 in
-private def checked88 : PLift (visit (checkRow 15 table) part88 = true) := ⟨by decide +kernel⟩
+private def checked87 := ckp1 part87
 
-set_option maxHeartbeats 20000000 in
-private def checked89 : PLift (visit (checkRow 15 table) part89 = true) := ⟨by decide +kernel⟩
+private def checked88 := ckp1 part88
 
-set_option maxHeartbeats 20000000 in
-private def checked90 : PLift (visit (checkRow 15 table) part90 = true) := ⟨by decide +kernel⟩
+private def checked89 := ckp1 part89
 
-set_option maxHeartbeats 20000000 in
-private def checked91 : PLift (visit (checkRow 15 table) part91 = true) := ⟨by decide +kernel⟩
+private def checked90 := ckp1 part90
 
-set_option maxHeartbeats 20000000 in
-private def checked92 : PLift (visit (checkRow 15 table) part92 = true) := ⟨by decide +kernel⟩
+private def checked91 := ckp1 part91
 
-set_option maxHeartbeats 20000000 in
-private def checked93 : PLift (visit (checkRow 15 table) part93 = true) := ⟨by decide +kernel⟩
+private def checked92 := ckp1 part92
 
-set_option maxHeartbeats 20000000 in
-private def checked94 : PLift (visit (checkRow 15 table) part94 = true) := ⟨by decide +kernel⟩
+private def checked93 := ckp1 part93
 
-set_option maxHeartbeats 20000000 in
-private def checked95 : PLift (visit (checkRow 15 table) part95 = true) := ⟨by decide +kernel⟩
+private def checked94 := ckp1 part94
 
-set_option maxHeartbeats 20000000 in
-private def checked96 : PLift (visit (checkRow 15 table) part96 = true) := ⟨by decide +kernel⟩
+private def checked95 := ckp1 part95
 
-set_option maxHeartbeats 20000000 in
-private def checked97 : PLift (visit (checkRow 15 table) part97 = true) := ⟨by decide +kernel⟩
+private def checked96 := ckp1 part96
 
-set_option maxHeartbeats 20000000 in
-private def checked98 : PLift (visit (checkRow 15 table) part98 = true) := ⟨by decide +kernel⟩
+private def checked97 := ckp1 part97
 
-set_option maxHeartbeats 20000000 in
-private def checked99 : PLift (visit (checkRow 15 table) part99 = true) := ⟨by decide +kernel⟩
+private def checked98 := ckp1 part98
 
-set_option maxHeartbeats 20000000 in
-private def checked100 : PLift (visit (checkRow 15 table) part100 = true) := ⟨by decide +kernel⟩
+private def checked99 := ckp1 part99
 
-set_option maxHeartbeats 20000000 in
-private def checked101 : PLift (visit (checkRow 15 table) part101 = true) := ⟨by decide +kernel⟩
+private def checked100 := ckp1 part100
 
-set_option maxHeartbeats 20000000 in
-private def checked102 : PLift (visit (checkRow 15 table) part102 = true) := ⟨by decide +kernel⟩
+private def checked101 := ckp1 part101
 
-set_option maxHeartbeats 20000000 in
-private def checked103 : PLift (visit (checkRow 15 table) part103 = true) := ⟨by decide +kernel⟩
+private def checked102 := ckp1 part102
 
-set_option maxHeartbeats 20000000 in
-private def checked104 : PLift (visit (checkRow 15 table) part104 = true) := ⟨by decide +kernel⟩
+private def checked103 := ckp1 part103
 
-set_option maxHeartbeats 20000000 in
-private def checked105 : PLift (visit (checkRow 15 table) part105 = true) := ⟨by decide +kernel⟩
+private def checked104 := ckp1 part104
 
-set_option maxHeartbeats 20000000 in
-private def checked106 : PLift (visit (checkRow 15 table) part106 = true) := ⟨by decide +kernel⟩
+private def checked105 := ckp1 part105
 
-set_option maxHeartbeats 20000000 in
-private def checked107 : PLift (visit (checkRow 15 table) part107 = true) := ⟨by decide +kernel⟩
+private def checked106 := ckp1 part106
 
-set_option maxHeartbeats 20000000 in
-private def checked108 : PLift (visit (checkRow 15 table) part108 = true) := ⟨by decide +kernel⟩
+private def checked107 := ckp1 part107
 
-set_option maxHeartbeats 20000000 in
-private def checked109 : PLift (visit (checkRow 15 table) part109 = true) := ⟨by decide +kernel⟩
+private def checked108 := ckp1 part108
 
-set_option maxHeartbeats 20000000 in
-private def checked110 : PLift (visit (checkRow 15 table) part110 = true) := ⟨by decide +kernel⟩
+private def checked109 := ckp1 part109
 
-set_option maxHeartbeats 20000000 in
-private def checked111 : PLift (visit (checkRow 15 table) part111 = true) := ⟨by decide +kernel⟩
+private def checked110 := ckp1 part110
 
-set_option maxHeartbeats 20000000 in
-private def checked112 : PLift (visit (checkRow 15 table) part112 = true) := ⟨by decide +kernel⟩
+private def checked111 := ckp1 part111
 
-set_option maxHeartbeats 20000000 in
-private def checked113 : PLift (visit (checkRow 15 table) part113 = true) := ⟨by decide +kernel⟩
+private def checked112 := ckp1 part112
 
-set_option maxHeartbeats 20000000 in
-private def checked114 : PLift (visit (checkRow 15 table) part114 = true) := ⟨by decide +kernel⟩
+private def checked113 := ckp1 part113
 
-set_option maxHeartbeats 20000000 in
-private def checked115 : PLift (visit (checkRow 15 table) part115 = true) := ⟨by decide +kernel⟩
+private def checked114 := ckp1 part114
 
-set_option maxHeartbeats 20000000 in
-private def checked116 : PLift (visit (checkRow 15 table) part116 = true) := ⟨by decide +kernel⟩
+private def checked115 := ckp1 part115
 
-set_option maxHeartbeats 20000000 in
-private def checked117 : PLift (visit (checkRow 15 table) part117 = true) := ⟨by decide +kernel⟩
+private def checked116 := ckp1 part116
 
-set_option maxHeartbeats 20000000 in
-private def checked118 : PLift (visit (checkRow 15 table) part118 = true) := ⟨by decide +kernel⟩
+private def checked117 := ckp1 part117
 
-set_option maxHeartbeats 20000000 in
-private def checked119 : PLift (visit (checkRow 15 table) part119 = true) := ⟨by decide +kernel⟩
+private def checked118 := ckp1 part118
 
-set_option maxHeartbeats 20000000 in
-private def checked120 : PLift (visit (checkRow 15 table) part120 = true) := ⟨by decide +kernel⟩
+private def checked119 := ckp1 part119
 
-set_option maxHeartbeats 20000000 in
-private def checked121 : PLift (visit (checkRow 15 table) part121 = true) := ⟨by decide +kernel⟩
+private def checked120 := ckp1 part120
 
-set_option maxHeartbeats 20000000 in
-private def checked122 : PLift (visit (checkRow 15 table) part122 = true) := ⟨by decide +kernel⟩
+private def checked121 := ckp1 part121
 
-set_option maxHeartbeats 20000000 in
-private def checked123 : PLift (visit (checkRow 15 table) part123 = true) := ⟨by decide +kernel⟩
+private def checked122 := ckp1 part122
 
-set_option maxHeartbeats 20000000 in
-private def checked124 : PLift (visit (checkRow 15 table) part124 = true) := ⟨by decide +kernel⟩
+private def checked123 := ckp1 part123
 
-set_option maxHeartbeats 20000000 in
-private def checked125 : PLift (visit (checkRow 15 table) part125 = true) := ⟨by decide +kernel⟩
+private def checked124 := ckp1 part124
 
-set_option maxHeartbeats 20000000 in
-private def checked126 : PLift (visit (checkRow 15 table) part126 = true) := ⟨by decide +kernel⟩
+private def checked125 := ckp1 part125
 
-set_option maxHeartbeats 20000000 in
-private def checked127 : PLift (visit (checkRow 15 table) part127 = true) := ⟨by decide +kernel⟩
+private def checked126 := ckp1 part126
 
-set_option maxHeartbeats 20000000 in
-private def checked128 : PLift (visit (checkRow 15 table) part128 = true) := ⟨by decide +kernel⟩
+private def checked127 := ckp1 part127
 
-set_option maxHeartbeats 20000000 in
-private def checked129 : PLift (visit (checkRow 15 table) part129 = true) := ⟨by decide +kernel⟩
+private def checked128 := ckp1 part128
 
-set_option maxHeartbeats 20000000 in
-private def checked130 : PLift (visit (checkRow 15 table) part130 = true) := ⟨by decide +kernel⟩
+private def checked129 := ckp1 part129
 
-set_option maxHeartbeats 20000000 in
-private def checked131 : PLift (visit (checkRow 15 table) part131 = true) := ⟨by decide +kernel⟩
+private def checked130 := ckp1 part130
 
-set_option maxHeartbeats 20000000 in
-private def checked132 : PLift (visit (checkRow 15 table) part132 = true) := ⟨by decide +kernel⟩
+private def checked131 := ckp1 part131
 
-set_option maxHeartbeats 20000000 in
-private def checked133 : PLift (visit (checkRow 15 table) part133 = true) := ⟨by decide +kernel⟩
+private def checked132 := ckp1 part132
 
-set_option maxHeartbeats 20000000 in
-private def checked134 : PLift (visit (checkRow 15 table) part134 = true) := ⟨by decide +kernel⟩
+private def checked133 := ckp1 part133
 
-set_option maxHeartbeats 20000000 in
-private def checked135 : PLift (visit (checkRow 15 table) part135 = true) := ⟨by decide +kernel⟩
+private def checked134 := ckp1 part134
 
-set_option maxHeartbeats 20000000 in
-private def checked136 : PLift (visit (checkRow 15 table) part136 = true) := ⟨by decide +kernel⟩
+private def checked135 := ckp1 part135
 
-set_option maxHeartbeats 20000000 in
-private def checked137 : PLift (visit (checkRow 15 table) part137 = true) := ⟨by decide +kernel⟩
+private def checked136 := ckp1 part136
 
-set_option maxHeartbeats 20000000 in
-private def checked138 : PLift (visit (checkRow 15 table) part138 = true) := ⟨by decide +kernel⟩
+private def checked137 := ckp1 part137
 
-set_option maxHeartbeats 20000000 in
-private def checked139 : PLift (visit (checkRow 15 table) part139 = true) := ⟨by decide +kernel⟩
+private def checked138 := ckp1 part138
 
-set_option maxHeartbeats 20000000 in
-private def checked140 : PLift (visit (checkRow 15 table) part140 = true) := ⟨by decide +kernel⟩
+private def checked139 := ckp1 part139
 
-set_option maxHeartbeats 20000000 in
-private def checked141 : PLift (visit (checkRow 15 table) part141 = true) := ⟨by decide +kernel⟩
+private def checked140 := ckp1 part140
 
-set_option maxHeartbeats 20000000 in
-private def checked142 : PLift (visit (checkRow 15 table) part142 = true) := ⟨by decide +kernel⟩
+private def checked141 := ckp1 part141
 
-set_option maxHeartbeats 20000000 in
-private def checked143 : PLift (visit (checkRow 15 table) part143 = true) := ⟨by decide +kernel⟩
+private def checked142 := ckp1 part142
 
-set_option maxHeartbeats 20000000 in
-private def checked144 : PLift (visit (checkRow 15 table) part144 = true) := ⟨by decide +kernel⟩
+private def checked143 := ckp1 part143
 
-set_option maxHeartbeats 20000000 in
-private def checked145 : PLift (visit (checkRow 15 table) part145 = true) := ⟨by decide +kernel⟩
+private def checked144 := ckp1 part144
 
-set_option maxHeartbeats 20000000 in
-private def checked146 : PLift (visit (checkRow 15 table) part146 = true) := ⟨by decide +kernel⟩
+private def checked145 := ckp1 part145
 
-set_option maxHeartbeats 20000000 in
-private def checked147 : PLift (visit (checkRow 15 table) part147 = true) := ⟨by decide +kernel⟩
+private def checked146 := ckp1 part146
 
-set_option maxHeartbeats 20000000 in
-private def checked148 : PLift (visit (checkRow 15 table) part148 = true) := ⟨by decide +kernel⟩
+private def checked147 := ckp1 part147
 
-set_option maxHeartbeats 20000000 in
-private def checked149 : PLift (visit (checkRow 15 table) part149 = true) := ⟨by decide +kernel⟩
+private def checked148 := ckp1 part148
 
-set_option maxHeartbeats 20000000 in
-private def checked150 : PLift (visit (checkRow 15 table) part150 = true) := ⟨by decide +kernel⟩
+private def checked149 := ckp1 part149
 
-set_option maxHeartbeats 20000000 in
-private def checked151 : PLift (visit (checkRow 15 table) part151 = true) := ⟨by decide +kernel⟩
+private def checked150 := ckp1 part150
 
-set_option maxHeartbeats 20000000 in
-private def checked152 : PLift (visit (checkRow 15 table) part152 = true) := ⟨by decide +kernel⟩
+private def checked151 := ckp1 part151
 
-set_option maxHeartbeats 20000000 in
-private def checked153 : PLift (visit (checkRow 15 table) part153 = true) := ⟨by decide +kernel⟩
+private def checked152 := ckp1 part152
 
-set_option maxHeartbeats 20000000 in
-private def checked154 : PLift (visit (checkRow 15 table) part154 = true) := ⟨by decide +kernel⟩
+private def checked153 := ckp1 part153
 
-set_option maxHeartbeats 20000000 in
-private def checked155 : PLift (visit (checkRow 15 table) part155 = true) := ⟨by decide +kernel⟩
+private def checked154 := ckp1 part154
 
-set_option maxHeartbeats 20000000 in
-private def checked156 : PLift (visit (checkRow 15 table) part156 = true) := ⟨by decide +kernel⟩
+private def checked155 := ckp1 part155
 
-set_option maxHeartbeats 20000000 in
-private def checked157 : PLift (visit (checkRow 15 table) part157 = true) := ⟨by decide +kernel⟩
+private def checked156 := ckp1 part156
 
-set_option maxHeartbeats 20000000 in
-private def checked158 : PLift (visit (checkRow 15 table) part158 = true) := ⟨by decide +kernel⟩
+private def checked157 := ckp1 part157
 
-set_option maxHeartbeats 20000000 in
-private def checked159 : PLift (visit (checkRow 15 table) part159 = true) := ⟨by decide +kernel⟩
+private def checked158 := ckp1 part158
 
-set_option maxHeartbeats 20000000 in
-private def checked160 : PLift (visit (checkRow 15 table) part160 = true) := ⟨by decide +kernel⟩
+private def checked159 := ckp1 part159
 
-set_option maxHeartbeats 20000000 in
-private def checked161 : PLift (visit (checkRow 15 table) part161 = true) := ⟨by decide +kernel⟩
+private def checked160 := ckp1 part160
 
-set_option maxHeartbeats 20000000 in
-private def checked162 : PLift (visit (checkRow 15 table) part162 = true) := ⟨by decide +kernel⟩
+private def checked161 := ckp1 part161
 
-set_option maxHeartbeats 20000000 in
-private def checked163 : PLift (visit (checkRow 15 table) part163 = true) := ⟨by decide +kernel⟩
+private def checked162 := ckp1 part162
 
-set_option maxHeartbeats 20000000 in
-private def checked164 : PLift (visit (checkRow 15 table) part164 = true) := ⟨by decide +kernel⟩
+private def checked163 := ckp1 part163
 
-set_option maxHeartbeats 20000000 in
-private def checked165 : PLift (visit (checkRow 15 table) part165 = true) := ⟨by decide +kernel⟩
+private def checked164 := ckp1 part164
 
-set_option maxHeartbeats 20000000 in
-private def checked166 : PLift (visit (checkRow 15 table) part166 = true) := ⟨by decide +kernel⟩
+private def checked165 := ckp1 part165
 
-set_option maxHeartbeats 20000000 in
-private def checked167 : PLift (visit (checkRow 15 table) part167 = true) := ⟨by decide +kernel⟩
+private def checked166 := ckp1 part166
 
-set_option maxHeartbeats 20000000 in
-private def checked168 : PLift (visit (checkRow 15 table) part168 = true) := ⟨by decide +kernel⟩
+private def checked167 := ckp1 part167
 
-set_option maxHeartbeats 20000000 in
-private def checked169 : PLift (visit (checkRow 15 table) part169 = true) := ⟨by decide +kernel⟩
+private def checked168 := ckp1 part168
 
-set_option maxHeartbeats 20000000 in
-private def checked170 : PLift (visit (checkRow 15 table) part170 = true) := ⟨by decide +kernel⟩
+private def checked169 := ckp1 part169
 
-set_option maxHeartbeats 20000000 in
-private def checked171 : PLift (visit (checkRow 15 table) part171 = true) := ⟨by decide +kernel⟩
+private def checked170 := ckp1 part170
 
-set_option maxHeartbeats 20000000 in
-private def checked172 : PLift (visit (checkRow 15 table) part172 = true) := ⟨by decide +kernel⟩
+private def checked171 := ckp1 part171
 
-set_option maxHeartbeats 20000000 in
-private def checked173 : PLift (visit (checkRow 15 table) part173 = true) := ⟨by decide +kernel⟩
+private def checked172 := ckp1 part172
 
-set_option maxHeartbeats 20000000 in
-private def checked174 : PLift (visit (checkRow 15 table) part174 = true) := ⟨by decide +kernel⟩
+private def checked173 := ckp1 part173
 
-set_option maxHeartbeats 20000000 in
-private def checked175 : PLift (visit (checkRow 15 table) part175 = true) := ⟨by decide +kernel⟩
+private def checked174 := ckp1 part174
 
-set_option maxHeartbeats 20000000 in
-private def checked176 : PLift (visit (checkRow 15 table) part176 = true) := ⟨by decide +kernel⟩
+private def checked175 := ckp1 part175
 
-set_option maxHeartbeats 20000000 in
-private def checked177 : PLift (visit (checkRow 15 table) part177 = true) := ⟨by decide +kernel⟩
+private def checked176 := ckp1 part176
 
-set_option maxHeartbeats 20000000 in
-private def checked178 : PLift (visit (checkRow 15 table) part178 = true) := ⟨by decide +kernel⟩
+private def checked177 := ckp1 part177
 
-set_option maxHeartbeats 20000000 in
-private def checked179 : PLift (visit (checkRow 15 table) part179 = true) := ⟨by decide +kernel⟩
+private def checked178 := ckp1 part178
 
-set_option maxHeartbeats 20000000 in
-private def checked180 : PLift (visit (checkRow 15 table) part180 = true) := ⟨by decide +kernel⟩
+private def checked179 := ckp1 part179
 
-set_option maxHeartbeats 20000000 in
-private def checked181 : PLift (visit (checkRow 15 table) part181 = true) := ⟨by decide +kernel⟩
+private def checked180 := ckp1 part180
 
-set_option maxHeartbeats 20000000 in
-private def checked182 : PLift (visit (checkRow 15 table) part182 = true) := ⟨by decide +kernel⟩
+private def checked181 := ckp1 part181
 
-set_option maxHeartbeats 20000000 in
-private def checked183 : PLift (visit (checkRow 15 table) part183 = true) := ⟨by decide +kernel⟩
+private def checked182 := ckp1 part182
 
-set_option maxHeartbeats 20000000 in
-private def checked184 : PLift (visit (checkRow 15 table) part184 = true) := ⟨by decide +kernel⟩
+private def checked183 := ckp1 part183
 
-set_option maxHeartbeats 20000000 in
-private def checked185 : PLift (visit (checkRow 15 table) part185 = true) := ⟨by decide +kernel⟩
+private def checked184 := ckp1 part184
 
-set_option maxHeartbeats 20000000 in
-private def checked186 : PLift (visit (checkRow 15 table) part186 = true) := ⟨by decide +kernel⟩
+private def checked185 := ckp1 part185
 
-set_option maxHeartbeats 20000000 in
-private def checked187 : PLift (visit (checkRow 15 table) part187 = true) := ⟨by decide +kernel⟩
+private def checked186 := ckp1 part186
 
-set_option maxHeartbeats 20000000 in
-private def checked188 : PLift (visit (checkRow 15 table) part188 = true) := ⟨by decide +kernel⟩
+private def checked187 := ckp1 part187
 
-set_option maxHeartbeats 20000000 in
-private def checked189 : PLift (visit (checkRow 15 table) part189 = true) := ⟨by decide +kernel⟩
+private def checked188 := ckp1 part188
 
-set_option maxHeartbeats 20000000 in
-private def checked190 : PLift (visit (checkRow 15 table) part190 = true) := ⟨by decide +kernel⟩
+private def checked189 := ckp1 part189
 
-set_option maxHeartbeats 20000000 in
-private def checked191 : PLift (visit (checkRow 15 table) part191 = true) := ⟨by decide +kernel⟩
+private def checked190 := ckp1 part190
 
-set_option maxHeartbeats 20000000 in
-private def checked192 : PLift (visit (checkRow 15 table) part192 = true) := ⟨by decide +kernel⟩
+private def checked191 := ckp1 part191
 
-set_option maxHeartbeats 20000000 in
-private def checked193 : PLift (visit (checkRow 15 table) part193 = true) := ⟨by decide +kernel⟩
+private def checked192 := ckp1 part192
 
-set_option maxHeartbeats 20000000 in
-private def checked194 : PLift (visit (checkRow 15 table) part194 = true) := ⟨by decide +kernel⟩
+private def checked193 := ckp1 part193
 
-set_option maxHeartbeats 20000000 in
-private def checked195 : PLift (visit (checkRow 15 table) part195 = true) := ⟨by decide +kernel⟩
+private def checked194 := ckp1 part194
 
-set_option maxHeartbeats 20000000 in
-private def checked196 : PLift (visit (checkRow 15 table) part196 = true) := ⟨by decide +kernel⟩
+private def checked195 := ckp1 part195
 
-set_option maxHeartbeats 20000000 in
-private def checked197 : PLift (visit (checkRow 15 table) part197 = true) := ⟨by decide +kernel⟩
+private def checked196 := ckp1 part196
 
-set_option maxHeartbeats 20000000 in
-private def checked198 : PLift (visit (checkRow 15 table) part198 = true) := ⟨by decide +kernel⟩
+private def checked197 := ckp1 part197
 
-set_option maxHeartbeats 20000000 in
-private def checked199 : PLift (visit (checkRow 15 table) part199 = true) := ⟨by decide +kernel⟩
+private def checked198 := ckp1 part198
 
-set_option maxHeartbeats 20000000 in
-private def checked200 : PLift (visit (checkRow 15 table) part200 = true) := ⟨by decide +kernel⟩
+private def checked199 := ckp1 part199
 
-set_option maxHeartbeats 20000000 in
-private def checked201 : PLift (visit (checkRow 15 table) part201 = true) := ⟨by decide +kernel⟩
+private def checked200 := ckp1 part200
 
-set_option maxHeartbeats 20000000 in
-private def checked202 : PLift (visit (checkRow 15 table) part202 = true) := ⟨by decide +kernel⟩
+private def checked201 := ckp1 part201
 
-set_option maxHeartbeats 20000000 in
-private def checked203 : PLift (visit (checkRow 15 table) part203 = true) := ⟨by decide +kernel⟩
+private def checked202 := ckp1 part202
 
-set_option maxHeartbeats 20000000 in
-private def checked204 : PLift (visit (checkRow 15 table) part204 = true) := ⟨by decide +kernel⟩
+private def checked203 := ckp1 part203
 
-set_option maxHeartbeats 20000000 in
-private def checked205 : PLift (visit (checkRow 15 table) part205 = true) := ⟨by decide +kernel⟩
+private def checked204 := ckp1 part204
 
-set_option maxHeartbeats 20000000 in
-private def checked206 : PLift (visit (checkRow 15 table) part206 = true) := ⟨by decide +kernel⟩
+private def checked205 := ckp1 part205
 
-set_option maxHeartbeats 20000000 in
-private def checked207 : PLift (visit (checkRow 15 table) part207 = true) := ⟨by decide +kernel⟩
+private def checked206 := ckp1 part206
 
-set_option maxHeartbeats 20000000 in
-private def checked208 : PLift (visit (checkRow 15 table) part208 = true) := ⟨by decide +kernel⟩
+private def checked207 := ckp1 part207
 
-set_option maxHeartbeats 20000000 in
-private def checked209 : PLift (visit (checkRow 15 table) part209 = true) := ⟨by decide +kernel⟩
+private def checked208 := ckp1 part208
 
-set_option maxHeartbeats 20000000 in
-private def checked210 : PLift (visit (checkRow 15 table) part210 = true) := ⟨by decide +kernel⟩
+private def checked209 := ckp1 part209
 
-set_option maxHeartbeats 20000000 in
-private def checked211 : PLift (visit (checkRow 15 table) part211 = true) := ⟨by decide +kernel⟩
+private def checked210 := ckp1 part210
 
-set_option maxHeartbeats 20000000 in
-private def checked212 : PLift (visit (checkRow 15 table) part212 = true) := ⟨by decide +kernel⟩
+private def checked211 := ckp1 part211
 
-set_option maxHeartbeats 20000000 in
-private def checked213 : PLift (visit (checkRow 15 table) part213 = true) := ⟨by decide +kernel⟩
+private def checked212 := ckp1 part212
 
-set_option maxHeartbeats 20000000 in
-private def checked214 : PLift (visit (checkRow 15 table) part214 = true) := ⟨by decide +kernel⟩
+private def checked213 := ckp1 part213
 
-set_option maxHeartbeats 20000000 in
-private def checked215 : PLift (visit (checkRow 15 table) part215 = true) := ⟨by decide +kernel⟩
+private def checked214 := ckp1 part214
 
-set_option maxHeartbeats 20000000 in
-private def checked216 : PLift (visit (checkRow 15 table) part216 = true) := ⟨by decide +kernel⟩
+private def checked215 := ckp1 part215
 
-set_option maxHeartbeats 20000000 in
-private def checked217 : PLift (visit (checkRow 15 table) part217 = true) := ⟨by decide +kernel⟩
+private def checked216 := ckp1 part216
 
-set_option maxHeartbeats 20000000 in
-private def checked218 : PLift (visit (checkRow 15 table) part218 = true) := ⟨by decide +kernel⟩
+private def checked217 := ckp1 part217
 
-set_option maxHeartbeats 20000000 in
-private def checked219 : PLift (visit (checkRow 15 table) part219 = true) := ⟨by decide +kernel⟩
+private def checked218 := ckp1 part218
 
-set_option maxHeartbeats 20000000 in
-private def checked220 : PLift (visit (checkRow 15 table) part220 = true) := ⟨by decide +kernel⟩
+private def checked219 := ckp1 part219
 
-set_option maxHeartbeats 20000000 in
-private def checked221 : PLift (visit (checkRow 15 table) part221 = true) := ⟨by decide +kernel⟩
+private def checked220 := ckp1 part220
 
-set_option maxHeartbeats 20000000 in
-private def checked222 : PLift (visit (checkRow 15 table) part222 = true) := ⟨by decide +kernel⟩
+private def checked221 := ckp1 part221
 
-set_option maxHeartbeats 20000000 in
-private def checked223 : PLift (visit (checkRow 15 table) part223 = true) := ⟨by decide +kernel⟩
+private def checked222 := ckp1 part222
 
-set_option maxHeartbeats 20000000 in
-private def checked224 : PLift (visit (checkRow 15 table) part224 = true) := ⟨by decide +kernel⟩
+private def checked223 := ckp1 part223
 
-set_option maxHeartbeats 20000000 in
-private def checked225 : PLift (visit (checkRow 15 table) part225 = true) := ⟨by decide +kernel⟩
+private def checked224 := ckp1 part224
 
-set_option maxHeartbeats 20000000 in
-private def checked226 : PLift (visit (checkRow 15 table) part226 = true) := ⟨by decide +kernel⟩
+private def checked225 := ckp1 part225
 
-set_option maxHeartbeats 20000000 in
-private def checked227 : PLift (visit (checkRow 15 table) part227 = true) := ⟨by decide +kernel⟩
+private def checked226 := ckp1 part226
 
-set_option maxHeartbeats 20000000 in
-private def checked228 : PLift (visit (checkRow 15 table) part228 = true) := ⟨by decide +kernel⟩
+private def checked227 := ckp1 part227
 
-set_option maxHeartbeats 20000000 in
-private def checked229 : PLift (visit (checkRow 15 table) part229 = true) := ⟨by decide +kernel⟩
+private def checked228 := ckp1 part228
 
-set_option maxHeartbeats 20000000 in
-private def checked230 : PLift (visit (checkRow 15 table) part230 = true) := ⟨by decide +kernel⟩
+private def checked229 := ckp1 part229
 
-set_option maxHeartbeats 20000000 in
-private def checked231 : PLift (visit (checkRow 15 table) part231 = true) := ⟨by decide +kernel⟩
+private def checked230 := ckp1 part230
 
-set_option maxHeartbeats 20000000 in
-private def checked232 : PLift (visit (checkRow 15 table) part232 = true) := ⟨by decide +kernel⟩
+private def checked231 := ckp1 part231
 
-set_option maxHeartbeats 20000000 in
-private def checked233 : PLift (visit (checkRow 15 table) part233 = true) := ⟨by decide +kernel⟩
+private def checked232 := ckp1 part232
 
-set_option maxHeartbeats 20000000 in
-private def checked234 : PLift (visit (checkRow 15 table) part234 = true) := ⟨by decide +kernel⟩
+private def checked233 := ckp1 part233
 
-set_option maxHeartbeats 20000000 in
-private def checked235 : PLift (visit (checkRow 15 table) part235 = true) := ⟨by decide +kernel⟩
+private def checked234 := ckp1 part234
 
-set_option maxHeartbeats 20000000 in
-private def checked236 : PLift (visit (checkRow 15 table) part236 = true) := ⟨by decide +kernel⟩
+private def checked235 := ckp1 part235
 
-set_option maxHeartbeats 20000000 in
-private def checked237 : PLift (visit (checkRow 15 table) part237 = true) := ⟨by decide +kernel⟩
+private def checked236 := ckp1 part236
 
-set_option maxHeartbeats 20000000 in
-private def checked238 : PLift (visit (checkRow 15 table) part238 = true) := ⟨by decide +kernel⟩
+private def checked237 := ckp1 part237
 
-set_option maxHeartbeats 20000000 in
-private def checked239 : PLift (visit (checkRow 15 table) part239 = true) := ⟨by decide +kernel⟩
+private def checked238 := ckp1 part238
 
-set_option maxHeartbeats 20000000 in
-private def checked240 : PLift (visit (checkRow 15 table) part240 = true) := ⟨by decide +kernel⟩
+private def checked239 := ckp1 part239
 
-set_option maxHeartbeats 20000000 in
-private def checked241 : PLift (visit (checkRow 15 table) part241 = true) := ⟨by decide +kernel⟩
+private def checked240 := ckp1 part240
 
-set_option maxHeartbeats 20000000 in
-private def checked242 : PLift (visit (checkRow 15 table) part242 = true) := ⟨by decide +kernel⟩
+private def checked241 := ckp1 part241
 
-set_option maxHeartbeats 20000000 in
-private def checked243 : PLift (visit (checkRow 15 table) part243 = true) := ⟨by decide +kernel⟩
+private def checked242 := ckp1 part242
 
-set_option maxHeartbeats 20000000 in
-private def checked244 : PLift (visit (checkRow 15 table) part244 = true) := ⟨by decide +kernel⟩
+private def checked243 := ckp1 part243
 
-set_option maxHeartbeats 20000000 in
-private def checked245 : PLift (visit (checkRow 15 table) part245 = true) := ⟨by decide +kernel⟩
+private def checked244 := ckp1 part244
 
-set_option maxHeartbeats 20000000 in
-private def checked246 : PLift (visit (checkRow 15 table) part246 = true) := ⟨by decide +kernel⟩
+private def checked245 := ckp1 part245
 
-set_option maxHeartbeats 20000000 in
-private def checked247 : PLift (visit (checkRow 15 table) part247 = true) := ⟨by decide +kernel⟩
+private def checked246 := ckp1 part246
 
-set_option maxHeartbeats 20000000 in
-private def checked248 : PLift (visit (checkRow 15 table) part248 = true) := ⟨by decide +kernel⟩
+private def checked247 := ckp1 part247
 
-set_option maxHeartbeats 20000000 in
-private def checked249 : PLift (visit (checkRow 15 table) part249 = true) := ⟨by decide +kernel⟩
+private def checked248 := ckp1 part248
 
-set_option maxHeartbeats 20000000 in
-private def checked250 : PLift (visit (checkRow 15 table) part250 = true) := ⟨by decide +kernel⟩
+private def checked249 := ckp1 part249
 
-set_option maxHeartbeats 20000000 in
-private def checked251 : PLift (visit (checkRow 15 table) part251 = true) := ⟨by decide +kernel⟩
+private def checked250 := ckp1 part250
 
-set_option maxHeartbeats 20000000 in
-private def checked252 : PLift (visit (checkRow 15 table) part252 = true) := ⟨by decide +kernel⟩
+private def checked251 := ckp1 part251
 
-set_option maxHeartbeats 20000000 in
-private def checked253 : PLift (visit (checkRow 15 table) part253 = true) := ⟨by decide +kernel⟩
+private def checked252 := ckp1 part252
 
-set_option maxHeartbeats 20000000 in
-private def checked254 : PLift (visit (checkRow 15 table) part254 = true) := ⟨by decide +kernel⟩
+private def checked253 := ckp1 part253
 
-set_option maxHeartbeats 20000000 in
-private def checked255 : PLift (visit (checkRow 15 table) part255 = true) := ⟨by decide +kernel⟩
+private def checked254 := ckp1 part254
+
+private def checked255 := ckp1 part255
+end
 
 private theorem checked : visit (checkRow 15 table) table = true := by
   have h0 := (visit_node (visit_node (visit_node (visit_node checked0.down checked128.down) (visit_node checked64.down checked192.down)) (visit_node (visit_node checked32.down checked160.down) (visit_node checked96.down checked224.down))) (visit_node (visit_node (visit_node checked16.down checked144.down) (visit_node checked80.down checked208.down)) (visit_node (visit_node checked48.down checked176.down) (visit_node checked112.down checked240.down))))
@@ -1897,16 +1632,16 @@ open Prefix13 Finset in
 theorem OMA.solution : OMA.R_Erdos19_erdos_19_R1_H1_R1_H1_R1_H3_R1_H2_R1_H4_R1.H3 := by
   classical
   intro L hs hl _ _ _ _ hmax hone hw
-  obtain ⟨b,hb⟩ := Finset.card_eq_one.mp hone
+  obtain ⟨b,hb⟩ := card_eq_one.mp hone
   have hbf : b ∈ L.filter (fun a => a.card = 4) := by rw [hb]; simp
-  have hbL := (Finset.mem_filter.mp hbf).1
-  have hb4 := (Finset.mem_filter.mp hbf).2
+  have hbL := (mem_filter.1 hbf).1
+  have hb4 := (mem_filter.1 hbf).2
   apply transfer L hs hl b hbL 4 15 hb4 (by decide) _ hw.le (by decide +kernel) (by decide) certified
   intro a ha h3 hne
   have hn4 : a.card ≠ 4 := by
     intro h4
-    have hm : a ∈ L.filter (fun t => t.card = 4) := Finset.mem_filter.mpr ⟨ha,h4⟩
-    rw [hb, Finset.mem_singleton] at hm
+    have hm : a ∈ L.filter (fun t => t.card = 4) := mem_filter.2 ⟨ha,h4⟩
+    rw [hb, mem_singleton] at hm
     exact hne hm
   have := hmax a ha
   omega

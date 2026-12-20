@@ -1,7 +1,6 @@
 import OMAReductions.R_Erdos114_erdos_114_R1_H2_R1_H4_R2_H3_R1_H3_R1_H3_R1_H4_R1_H1_R1_H2_R1_H2_R1_H3_R1
 import Mathlib
 
-
 noncomputable section
 namespace EHP
 open Polynomial Complex Finset Metric Set
@@ -18,50 +17,8 @@ def imaginaryPart (p : ℂ[X]) : ℝ[X] :=
 
 set_option maxHeartbeats 12000000 in
 set_option maxRecDepth 24000 in
-theorem imaginaryPart_natDegree_le (p : ℂ[X]) :
-    (imaginaryPart p).natDegree  ≤  p.natDegree := by
-  apply natDegree_le_iff_coeff_eq_zero.mpr
-  intro j hj
-  simp [coeff_eq_zero_of_natDegree_lt hj]
-
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
-theorem imaginaryPart_eval (p : ℂ[X]) (x : ℝ) :
-    (imaginaryPart p).eval x = (p.eval (x : ℂ)).im := by
-  rw [eval_eq_sum_range' ((imaginaryPart_natDegree_le p).trans_lt (Nat.lt_succ_self _)),
-    eval_eq_sum_range]
-  simp only [imaginaryPart_coeff, Complex.im_sum, ← Complex.ofReal_pow,
-    Complex.mul_im, Complex.ofReal_im, Complex.ofReal_re, mul_zero, zero_add]
-
-
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
-def realSlice (p : ℂ[X]) (u : ℂ) (h : ℝ) : ℝ[X] :=
-  imaginaryPart (p.comp (C u * X + C (u * (h : ℂ) * Complex.I)))
-
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
-theorem realSlice_eval (p : ℂ[X]) (u : ℂ) (h x : ℝ) :
-    (realSlice p u h).eval x = (p.eval (u * ((x : ℂ) + (h : ℂ) * Complex.I))).im := by
-  rw [realSlice, imaginaryPart_eval, eval_comp]
-  congr 2
-  simp only [eval_add, eval_mul, eval_C, eval_X]
-  ring
-
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
-theorem realSlice_natDegree_le (p : ℂ[X]) (u : ℂ) (h : ℝ) :
-    (realSlice p u h).natDegree  ≤  p.natDegree := by
-  refine (imaginaryPart_natDegree_le _).trans (natDegree_comp_le.trans ?_)
-  have hl : (C u * X + C (u * (h : ℂ) * Complex.I)).natDegree  ≤  1 :=
-    natDegree_linear_le
-  simpa using Nat.mul_le_mul_left p.natDegree hl
-
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
 def rotatedHasseSlice (p : ℂ[X]) (d : ℕ) (u : ℂ) : ℂ[X] :=
   C ((p.natDegree.choose d : ℂ)⁻¹) * hasseDeriv d (p.comp (C u * X))
-
 
 set_option maxHeartbeats 12000000 in
 set_option maxRecDepth 24000 in
@@ -88,7 +45,7 @@ private theorem rotatedHasseSlice_natDegree_le (p : ℂ[X]) (d : ℕ) (u : ℂ) 
 set_option maxHeartbeats 12000000 in
 set_option maxRecDepth 24000 in
 theorem realHasseSlice_coeff_sum (p : ℂ[X]) (d : ℕ) (u : ℂ) (h : ℝ) (j M : ℕ)
-    (hM : p.natDegree  ≤  j+M+d) :
+    (hM : p.natDegree  ≤  j+M+d := by omega) :
     (realHasseSlice p d u h).coeff j =
       (∑ l ∈ range (M+1), (((l+j).choose j:ℂ)*(rotatedHasseSlice p d u).coeff (l+j)) *
         ((h:ℂ)*I)^l).im := by
@@ -107,253 +64,19 @@ theorem source_rotation_pow (θ : ℝ) (n : ℕ) :
   push_cast
   ring
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
-theorem exists_absolute_sine_phase (z : ℂ) :
-    ∃ γ ∈ Set.Icc (0:ℝ) Real.pi, ∀ θ : ℝ,
-      |(z*Complex.exp ((θ:ℂ)*I)).im| = ‖z‖*|Real.sin (θ+γ)| := by
-  have eqn (θ : ℝ) : |(z*Complex.exp ((θ:ℂ)*I)).im| = ‖z‖*|Real.sin (θ+z.arg)| := by
-    have he : z*Complex.exp ((θ:ℂ)*I) =
-        (‖z‖:ℂ)*Complex.exp (((θ+z.arg:ℝ):ℂ)*I) := by
-      conv_lhs => lhs; rw [←Complex.norm_mul_exp_arg_mul_I z]
-      rw [Complex.ofReal_add,add_mul,Complex.exp_add]
-      ring
-    rw [he,Complex.mul_im,Complex.ofReal_re,Complex.ofReal_im,zero_mul,add_zero,
-      Complex.exp_ofReal_mul_I_im,abs_mul,abs_of_nonneg (norm_nonneg _)]
-  by_cases hs : 0  ≤  z.arg
-  · exact ⟨z.arg, ⟨hs,Complex.arg_le_pi z⟩, eqn⟩
-  · refine ⟨z.arg+Real.pi, ⟨by linarith only [Complex.neg_pi_lt_arg z], by linarith⟩, ?_⟩
-    intro θ
-    rw [eqn, ←add_assoc θ, Real.sin_add_pi, abs_neg]
-
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
-theorem exists_closed_strip_cell (N : ℕ) (hN : 0 < N) (a x : ℝ) (hx : 0  ≤  x)
-    (ht : x  ≤  (N:ℝ)*a) :
-    ∃ i < N, (i:ℝ)*a  ≤  x ∧ x  ≤  (i+1:ℕ)*a := by
-  induction N with
-  | zero => omega
-  | succ n ih =>
-    by_cases hn : (n:ℝ)*a  ≤  x
-    · exact ⟨n, Nat.lt_succ_self _, hn, ht⟩
-    · have hn0 : 0 < n := by
-        apply Nat.pos_of_ne_zero
-        intro hz
-        exact hn (by simpa only [hz,Nat.cast_zero,zero_mul] using hx)
-      obtain ⟨i,hi,hh⟩ := ih hn0 (le_of_not_ge hn)
-      exact ⟨i, Nat.lt_succ_of_lt hi, hh⟩
-
-
 end EHP
 
 namespace EHP.Certificates
 
+end EHP.Certificates
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
-def stripAngleMargin (N start width : ℕ) : ℕ :=
-  min (start % N) (N - start % N - width)
-
-
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
-def stripSineLower (N d : ℕ) : ℚ :=
-  let t := (d:ℚ)/N
-  max (2*t) (3*t-(3*t)^3/6)
+namespace EHP.Certificates
 
 end EHP.Certificates
 
 namespace EHP.Certificates
 
-
-
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
-theorem stripSineLower_nonneg (N d : ℕ) : 0  ≤  stripSineLower N d :=
-  (by positivity : 0  ≤  2*((d:ℚ)/N)).trans (le_max_left ..)
-
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
-private theorem sine_margin {x t : ℝ} (ht : 0  ≤  t)
-    (hlo : Real.pi*t  ≤  x) (hhi : x  ≤  Real.pi-Real.pi*t) :
-    max (2*t) (3*t-(3*t)^3/6)  ≤  |Real.sin x| := by
-  let y := min x (Real.pi-x)
-  have hmin : Real.pi*t  ≤  y := le_min hlo (by linarith)
-  have hy0 : 0  ≤  y := (mul_nonneg Real.pi_pos.le ht).trans hmin
-  have hyπ : y  ≤  Real.pi/2 := by
-    rcases le_total x (Real.pi/2) with h|h
-    · exact (min_le_left ..).trans h
-    · exact (min_le_right ..).trans (by linarith)
-  have hsin : Real.sin y = Real.sin x := by
-    rcases le_total x (Real.pi-x) with h|h
-    · simp only [y,min_eq_left h]
-    · simp only [y,min_eq_right h,Real.sin_pi_sub]
-  rw [←hsin, abs_of_nonneg (Real.sin_nonneg_of_nonneg_of_le_pi hy0 (by linarith only [hyπ,Real.pi_pos]))]
-  refine max_le ?_ ?_
-  · apply le_trans _ (Real.mul_le_sin hy0 hyπ)
-    have := mul_le_mul_of_nonneg_left hmin (by positivity : 0  ≤  2/Real.pi)
-    convert this using 1 <;> field_simp <;> ring
-  · have h3 : 3*t  ≤  y := (mul_le_mul_of_nonneg_right Real.pi_gt_three.le ht).trans hmin
-    exact (Real.sin_ge_sub_cube (mul_nonneg (by norm_num) ht)).trans
-      (Real.sin_le_sin_of_le_of_le_pi_div_two (by linarith only [ht,Real.pi_pos]) hyπ h3)
-
-
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
-theorem stripSineLower_le {N start width d : ℕ} (hN : 0 < N)
-    (hd : d  ≤  stripAngleMargin N start width) (θ : ℝ)
-    (hlo : start*(Real.pi/(N:ℝ))  ≤  θ)
-    (hhi : θ  ≤  (start+width:ℕ)*(Real.pi/(N:ℝ))) :
-    (stripSineLower N d : ℝ)  ≤  |Real.sin θ| := by
-  by_cases hd0 : d=0
-  · simp [hd0,stripSineLower, abs_nonneg]
-  have hNat := Nat.mod_add_div start N
-  have hr := Nat.mod_lt start hN
-  have h₁ := hd.trans (min_le_left (start%N) (N-start%N-width))
-  have h₂ := hd.trans (min_le_right (start%N) (N-start%N-width))
-  have hsum : d + start%N + width  ≤  N := by omega
-  have hlowNat : N*(start/N)+d  ≤  start := by omega
-  have hhighNat : start+width+d  ≤  N*(start/N)+N := by omega
-  let a := Real.pi/(N:ℝ)
-  let k := start/N
-  have ha : 0 < a := div_pos Real.pi_pos (by exact_mod_cast hN)
-  have hNa : (N:ℝ)*a = Real.pi := by dsimp only [a]; field_simp
-  have hk : (N*k:ℕ)*a = (k:ℝ)*Real.pi := by push_cast; rw [←hNa]; ring
-  have h₃ := mul_le_mul_of_nonneg_right (show ((N*k+d:ℕ):ℝ)  ≤  start by exact_mod_cast hlowNat) ha.le
-  have h₄ := mul_le_mul_of_nonneg_right (show ((start+width+d:ℕ):ℝ)  ≤  (N*k+N:ℕ) by exact_mod_cast hhighNat) ha.le
-  simp only [Nat.cast_add, add_mul, hk, hNa] at h₃ h₄
-  change (start:ℝ)*a  ≤  θ at hlo
-  change θ  ≤  (start+width:ℕ)*a at hhi
-  push_cast at hhi
-  have he : Real.pi*((d:ℝ)/N) = d*a := by dsimp only [a]; ring
-  have h := sine_margin (x := θ-(k:ℝ)*Real.pi) (t := (d:ℝ)/N) (by positivity)
-    (by rw [he]; linarith only [h₃,hlo]) (by rw [he]; linarith only [h₄,hhi])
-  have hperiod : |Real.sin θ| = |Real.sin (θ-(k:ℝ)*Real.pi)| := by
-    have hx := Real.sin_add_nat_mul_pi (θ-(k:ℝ)*Real.pi) k
-    rw [sub_add_cancel] at hx
-    rw [hx,abs_mul,abs_pow]; norm_num
-  rw [hperiod]
-  simpa only [stripSineLower,Rat.cast_max,Rat.cast_mul,Rat.cast_div,Rat.cast_sub,Rat.cast_pow,
-    Rat.cast_ofNat,Rat.cast_natCast] using h
-
 end EHP.Certificates
-
-namespace EHP.Certificates
-
-
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
-def stripSignedBin (N P Q i start width : ℕ) : ℕ :=
-  if (i/P)%2=(start/N)%2 ∧ start%N+width ≤ N then
-    1+(2*Q*stripAngleMargin N start width)/N else 0
-
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
-def stripSignedUpper {K : Type*} [Field K] (Q bin : ℕ) (B b₀ b₁ X : K) : K :=
-  if bin=0 then 2*B*b₁ else -(2*B*b₀*X*((bin-1:ℕ):K)/(Q:K))
-
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
-private theorem signed_sine_on_strip {N start width : ℕ} (hN : 0<N)
-    (cover : start%N+width ≤ N) (t : ℝ)
-    (hl : start*(Real.pi/N) ≤ t) (hr : t ≤ (start+width:ℕ)*(Real.pi/N)) :
-    Real.sin t=(-1:ℝ)^((start/N)%2)*|Real.sin t| := by
-  let k := start/N
-  let a := Real.pi/(N:ℝ)
-  have ha : 0 ≤ a := by dsimp only [a]; positivity
-  have hNa : (N:ℝ)*a=Real.pi := by dsimp [a]; field_simp
-  have hk : ((N*k:ℕ):ℝ)*a=(k:ℝ)*Real.pi := by push_cast; rw [←hNa]; ring
-  have rem := Nat.mod_add_div start N
-  have hlo : N*k ≤ start := by dsimp only [k]; omega
-  have hhi : start+width ≤ N*k+N := by dsimp only [k]; omega
-  have l := mul_le_mul_of_nonneg_right (show ((N*k:ℕ):ℝ) ≤ (start:ℝ) by exact_mod_cast hlo) ha
-  have r := mul_le_mul_of_nonneg_right
-    (show ((start+width:ℕ):ℝ) ≤ ((N*k+N:ℕ):ℝ) by exact_mod_cast hhi) ha
-  change (start:ℝ)*a ≤ t at hl
-  change t ≤ ((start+width:ℕ):ℝ)*a at hr
-  rw [hk] at l
-  have rkey : ((N*k+N:ℕ):ℝ)*a=(k:ℝ)*Real.pi+Real.pi := by rw [Nat.cast_add,add_mul,hk,hNa]
-  rw [rkey] at r
-  have nonneg := Real.sin_nonneg_of_nonneg_of_le_pi (show 0 ≤ t-k*Real.pi by linarith only [hl,l])
-    (show t-k*Real.pi ≤ Real.pi by linarith only [hr,r])
-  have eqn := Real.sin_add_nat_mul_pi (t-(k:ℝ)*Real.pi) k
-  rw [sub_add_cancel] at eqn
-  have mag : |Real.sin t|=Real.sin (t-k*Real.pi) := by
-    rw [eqn,abs_mul,abs_pow,abs_neg,abs_one,one_pow,one_mul,abs_of_nonneg nonneg]
-  rw [mag,eqn,neg_one_pow_eq_pow_mod_two k]
-
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
-theorem stripSignedBin_le (N P Q i start width : ℕ) (hN : 0<N) :
-    stripSignedBin N P Q i start width  ≤  Q+1 := by
-  unfold stripSignedBin
-  split_ifs
-  · have h := Nat.mod_lt start hN
-    have h₁ := min_le_left (start%N) (N-start%N-width)
-    have h₂ := min_le_right (start%N) (N-start%N-width)
-    have hmin : 2*stripAngleMargin N start width ≤ N := by
-      unfold stripAngleMargin; omega
-    have num : 2*Q*stripAngleMargin N start width ≤ Q*N := by
-      calc _=Q*(2*stripAngleMargin N start width) := by ring
-           _ ≤ _ := Nat.mul_le_mul_left Q hmin
-    have hb := Nat.div_le_div_right (c:=N) num
-    rw [Nat.mul_div_cancel _ hN] at hb
-    omega
-  · omega
-
-
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
-theorem stripSignedUpper_sound {N P Q i start width : ℕ} (hN : 0<N) (hP : 0<P) (hQ : 0<Q)
-    (t v X B b₀ b b₁ : ℝ)
-    (hl : (i:ℝ)*(Real.pi/P) ≤ t) (hr : t ≤ (i+1:ℕ)*(Real.pi/P))
-    (vl : (start:ℝ)*(Real.pi/N) ≤ v) (vr : v ≤ (start+width:ℕ)*(Real.pi/N))
-    (hX : 0 ≤ X) (hx : X ≤ |Real.sin t|) (hB : 0 ≤ B) (hb₀ : 0 ≤ b₀) (hb : b₀ ≤ b) (hb₁ : b ≤ b₁) :
-    -(2*Real.sin t*(B*(b*Real.sin v)))  ≤ 
-      stripSignedUpper Q (stripSignedBin N P Q i start width) B b₀ b₁ X := by
-  have bpos := hb₀.trans hb
-  have b₁pos := bpos.trans hb₁
-  by_cases ok : (i/P)%2=(start/N)%2 ∧ start%N+width ≤ N
-  · let M := stripAngleMargin N start width
-    let J := 2*Q*M/N
-    have nonnegSin := stripSineLower_le (start:=start) (width:=width) hN le_rfl v vl vr
-    have l : 2*((M:ℚ)/N)  ≤  stripSineLower N M := le_max_left ..
-    have lr : ((2*((M:ℚ)/N):ℚ):ℝ)  ≤  (stripSineLower N M:ℝ) := Rat.cast_le.mpr l
-    push_cast at lr
-    have l' : 2*((M:ℝ)/N)  ≤  |Real.sin v| := lr.trans nonnegSin
-    have jj : J*N ≤ 2*Q*M := Nat.div_mul_le_self _ _
-    have jy : (J:ℝ)/Q  ≤  2*((M:ℝ)/N) := by
-      have jj' : (J:ℝ)*N ≤ 2*Q*M := by exact_mod_cast jj
-      rw [div_le_iff₀ (by exact_mod_cast hQ : (0:ℝ)<Q)]
-      field_simp [show (0:ℝ)<N by exact_mod_cast hN] at jj' ⊢
-      linarith only [jj']
-    have tphase := signed_sine_on_strip (start:=i) (width:=1) hP (by have := Nat.mod_lt i hP; omega) t hl hr
-    have vphase := signed_sine_on_strip hN ok.2 v vl vr
-    have product : Real.sin t*Real.sin v=|Real.sin t| * |Real.sin v| := by
-      conv_lhs => rw [tphase,vphase,ok.1]
-      calc _=((-1:ℝ)^((start/N)%2))^2*(|Real.sin t| * |Real.sin v|) := by ring
-           _=_ := by rw [pow_right_comm]; norm_num
-    have ordered : 2*B*b₀*X*((J:ℝ)/Q)  ≤  2*B*b*(|Real.sin t| * |Real.sin v|) := by
-      rw [←mul_assoc]
-      exact mul_le_mul (mul_le_mul (mul_le_mul_of_nonneg_left hb (by positivity : 0 ≤ 2*B)) hx hX
-        (mul_nonneg (by positivity) bpos)) (jy.trans l') (by positivity) (by positivity)
-    simp only [stripSignedBin,if_pos ok,stripSignedUpper,Nat.add_eq_zero_iff,
-      Nat.one_ne_zero,false_and,if_false,Nat.add_sub_cancel_left] 
-    change -(2*Real.sin t*(B*(b*Real.sin v)))  ≤  -(2*B*b₀*X*(J:ℝ)/Q)
-    calc _ = -(2*B*b*(Real.sin t*Real.sin v)) := by ring
-         _  ≤  _ := by rw [product,mul_div_assoc]; linarith only [ordered]
-  · simp only [stripSignedBin,if_neg ok,stripSignedUpper,if_pos rfl]
-    have absprod : |2*Real.sin t*(B*(b*Real.sin v))|  ≤  2*B*b₁ := by
-      rw [abs_mul,abs_mul,abs_mul,abs_mul,abs_of_nonneg hB,abs_of_nonneg bpos,
-        abs_of_nonneg (by norm_num : (0:ℝ) ≤ 2)]
-      have ht : |Real.sin t| ≤ 1 := abs_le.mpr ⟨Real.neg_one_le_sin t,Real.sin_le_one t⟩
-      have hv : |Real.sin v| ≤ 1 := abs_le.mpr ⟨Real.neg_one_le_sin v,Real.sin_le_one v⟩
-      calc _  ≤  2*1*(B*(b₁*1)) := by gcongr
-           _ = _ := by ring
-    exact (neg_le_abs _).trans absprod
-
-end EHP.Certificates
-
 
 noncomputable section
 
@@ -447,7 +170,6 @@ private theorem split_forward_sum_numerator (q : ℝ[X]) (hs : q.Splits) (hm : 2
     coeff_reverse, revAt_le hm] at h
   exact h
 
-
 set_option maxHeartbeats 12000000 in
 set_option maxRecDepth 24000 in
 theorem split_real_centered_sum_nonneg (q : ℝ[X]) (hs : q.Splits) (hm : 2  ≤  q.natDegree) :
@@ -467,11 +189,10 @@ theorem split_real_centered_sum_nonneg (q : ℝ[X]) (hs : q.Splits) (hm : 2  ≤
       mul_le_mul_of_nonneg_left hsum (sq_nonneg _)
     _ = _ := by ring
 
-
 set_option maxHeartbeats 12000000 in
 set_option maxRecDepth 24000 in
-theorem split_real_root_moments (q : ℝ[X]) (hs : q.Splits) (hm : 2  ≤  q.natDegree)
-    (hzero : q.coeff 0  ≠  0) :
+theorem split_real_root_moments (q : ℝ[X]) (hs : q.Splits)
+    (hzero : q.coeff 0  ≠  0) (hm : 2  ≤  q.natDegree := by omega) :
     ∃ r : Fin q.natDegree → ℝ, (List.ofFn r : Multiset ℝ) = q.roots ∧
       (∀ i, r i  ≠  0) ∧ q.coeff 0 = q.leadingCoeff * ∏ i, -r i ∧
       (∑ i, r i ^ 2) =
@@ -509,7 +230,6 @@ theorem split_real_root_moments (q : ℝ[X]) (hs : q.Splits) (hm : 2  ≤  q.nat
         (eq_div_iff (pow_ne_zero _ hzero)).mpr (by linarith only [h])
       _ = _ := by field_simp [hzero]
 
-
 set_option maxHeartbeats 12000000 in
 set_option maxRecDepth 24000 in
 theorem split_real_reciprocal_moment_bound (q : ℝ[X]) (hs : q.Splits)
@@ -518,30 +238,11 @@ theorem split_real_reciprocal_moment_bound (q : ℝ[X]) (hs : q.Splits)
       ((q.coeff (q.natDegree - 1) / q.leadingCoeff) ^ 2 -
         2 * q.coeff (q.natDegree - 2) / q.leadingCoeff) *
       ((q.coeff 1 / q.coeff 0) ^ 2 - 2 * q.coeff 2 / q.coeff 0) := by
-  obtain ⟨r, _, hnz, _, h₂, hneg⟩ := split_real_root_moments q hs hm hzero
+  obtain ⟨r, _, hnz, _, h₂, hneg⟩ := split_real_root_moments q hs hzero hm
   rw [← h₂, ← hneg]
   have h := Finset.sum_mul_sq_le_sq_mul_sq univ r (fun i => (r i)⁻¹)
   simpa only [mul_inv_cancel₀ (hnz _), sum_const, card_univ, Fintype.card_fin,
     nsmul_eq_mul, mul_one] using h
-
-
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
-theorem real_root_count_add_two_le_of_not_splits (q : ℝ[X]) (hs : ¬q.Splits) :
-    q.roots.toFinset.card + 2  ≤  q.natDegree := by
-  classical
-  obtain ⟨g, he, hd, _⟩ := q.exists_prod_multiset_X_sub_C_mul
-  have hg : 2  ≤  g.natDegree := by
-    by_contra! hh
-    apply hs
-    rw [← he]
-    apply Splits.mul _ (Splits.of_natDegree_le_one (by omega))
-    apply Splits.multisetProd
-    intro f hf
-    obtain ⟨a, _, rfl⟩ := Multiset.mem_map.mp hf
-    exact Splits.X_sub_C _
-  have := Multiset.toFinset_card_le q.roots
-  omega
 
 end EHP
 
@@ -568,7 +269,6 @@ private theorem inverse_moment_upper (q : ℝ[X]) {D A B : ℝ} (hD : 0 < D)
   rw [sq_abs] at hp
   linarith only [hp, h2]
 
-
 set_option maxHeartbeats 12000000 in
 set_option maxRecDepth 24000 in
 theorem not_splits_of_reciprocal_moment_test (q : ℝ[X]) (hm : 2  ≤  q.natDegree)
@@ -579,7 +279,7 @@ theorem not_splits_of_reciprocal_moment_test (q : ℝ[X]) (hm : 2  ≤  q.natDeg
     (htest : T * (A^2 + D*B) < (q.natDegree : ℝ)^2 * D^2) : ¬q.Splits := by
   intro hs
   have hzero := abs_pos.mp (hD.trans_le hd)
-  obtain ⟨r, _, _, _, _, he⟩ := split_real_root_moments q hs hm hzero
+  obtain ⟨r, _, _, _, _, he⟩ := split_real_root_moments q hs hzero hm
   have hnn : 0  ≤  (q.coeff 1 / q.coeff 0)^2 - 2 * q.coeff 2 / q.coeff 0 := by
     rw [← he]
     positivity
@@ -590,7 +290,6 @@ theorem not_splits_of_reciprocal_moment_test (q : ℝ[X]) (hm : 2  ≤  q.natDeg
   rw [heq] at h
   exact (not_lt_of_ge ((le_div_iff₀ (sq_pos_of_pos hD)).mp h)) htest
 
-
 set_option maxHeartbeats 12000000 in
 set_option maxRecDepth 24000 in
 theorem split_real_reciprocal_product_bound (q : ℝ[X]) (hs : q.Splits)
@@ -598,7 +297,7 @@ theorem split_real_reciprocal_product_bound (q : ℝ[X]) (hs : q.Splits)
     (q.natDegree : ℝ)^q.natDegree * (q.leadingCoeff / q.coeff 0)^2  ≤ 
       ((q.coeff 1 / q.coeff 0)^2 - 2*q.coeff 2 / q.coeff 0)^q.natDegree := by
   classical
-  obtain ⟨r, _, hnz, hconst, _, hsecond⟩ := split_real_root_moments q hs hm hzero
+  obtain ⟨r, _, hnz, hconst, _, hsecond⟩ := split_real_root_moments q hs hzero hm
   have hdeg : 0 < q.natDegree := by omega
   have hdeg' : (0:ℝ) < q.natDegree := by exact_mod_cast hdeg
   have hp : ∏ i, (r i)⁻¹ ^ 2 = (q.leadingCoeff / q.coeff 0)^2 := by
@@ -630,7 +329,6 @@ open Polynomial
 
 namespace EHP
 
-
 set_option maxHeartbeats 12000000 in
 set_option maxRecDepth 24000 in
 theorem not_splits_of_reciprocal_product_test (q : ℝ[X]) (hm : 2  ≤  q.natDegree)
@@ -646,7 +344,7 @@ theorem not_splits_of_reciprocal_product_test (q : ℝ[X]) (hm : 2  ≤  q.natDe
   have hz := abs_pos.mp hpos
   have hprod := split_real_reciprocal_product_bound q hs hm hz
   change _  ≤  v^q.natDegree at hprod
-  obtain ⟨r, _, _, _, _, hv⟩ := split_real_root_moments q hs hm hz
+  obtain ⟨r, _, _, _, _, hv⟩ := split_real_root_moments q hs hz hm
   have hnn : 0  ≤  v := by dsimp [v]; rw [←hv]; positivity
   have hsquare : (q.coeff 0)^2 = s^2 := (sq_abs _).symm
   have hratio : (q.leadingCoeff/q.coeff 0)^2 * s^2 = |q.leadingCoeff|^2 := by
@@ -685,7 +383,6 @@ open Polynomial Finset
 
 namespace EHP
 
-
 set_option maxHeartbeats 12000000 in
 set_option maxRecDepth 24000 in
 theorem split_real_forward_product_bound (q : ℝ[X]) (hs : q.Splits)
@@ -694,7 +391,7 @@ theorem split_real_forward_product_bound (q : ℝ[X]) (hs : q.Splits)
       ((q.coeff (q.natDegree-1)/q.leadingCoeff)^2 -
         2*q.coeff (q.natDegree-2)/q.leadingCoeff)^q.natDegree := by
   classical
-  obtain ⟨r, _, _, hconst, hsums, _⟩ := split_real_root_moments q hs hm hzero
+  obtain ⟨r, _, _, hconst, hsums, _⟩ := split_real_root_moments q hs hzero hm
   have hm' : 0 < q.natDegree := by omega
   have hlc : q.leadingCoeff  ≠  0 := leadingCoeff_ne_zero.mpr (fun e => hzero (by simp [e]))
   have hp : (∏ i, r i ^ 2) = (q.coeff 0 / q.leadingCoeff)^2 := by
@@ -711,48 +408,12 @@ theorem split_real_forward_product_bound (q : ℝ[X]) (hs : q.Splits)
   rw [mul_comm]
   exact (le_div_iff₀ (pow_pos (by exact_mod_cast hm' : (0:ℝ)<q.natDegree) _)).mp hpow
 
-
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
-theorem not_splits_of_forward_product_test (q : ℝ[X]) (hm : 2  ≤  q.natDegree)
-    {X D T : ℝ} (hX : 0<X) (hx : X ≤ |q.leadingCoeff|) (hD : 0<D)
-    (hd : D ≤ |q.coeff 0|)
-    (htop : |q.leadingCoeff| * ((q.coeff (q.natDegree-1)/q.leadingCoeff)^2 -
-      2*q.coeff (q.natDegree-2)/q.leadingCoeff)  ≤  T)
-    (htest : T^q.natDegree < (q.natDegree:ℝ)^q.natDegree * X^(q.natDegree-2) * D^2) :
-    ¬q.Splits := by
-  intro hs
-  let a := |q.leadingCoeff|
-  let v := (q.coeff (q.natDegree-1)/q.leadingCoeff)^2 -
-    2*q.coeff (q.natDegree-2)/q.leadingCoeff
-  have ha : 0<a := hX.trans_le hx
-  have hz := abs_pos.mp (hD.trans_le hd)
-  obtain ⟨r,_,_,_,hr,_⟩ := split_real_root_moments q hs hm hz
-  have hv : 0 ≤ v := by dsimp only [v]; rw [←hr]; positivity
-  have he := split_real_forward_product_bound q hs hm hz
-  change _  ≤  v^q.natDegree at he
-  have hqa : q.leadingCoeff^2=a^2 := (sq_abs _).symm
-  have hpow : a^(q.natDegree-2)*a^2=a^q.natDegree := by rw [←pow_add,Nat.sub_add_cancel hm]
-  have hcancel : (q.coeff 0/q.leadingCoeff)^2 * a^2 = |q.coeff 0|^2 := by
-    rw [div_pow,hqa,div_mul_cancel₀ _ (pow_ne_zero _ ha.ne'),sq_abs]
-  have hid : ((q.natDegree:ℝ)^q.natDegree*(q.coeff 0/q.leadingCoeff)^2) * a^q.natDegree =
-      (q.natDegree:ℝ)^q.natDegree * a^(q.natDegree-2) * |q.coeff 0|^2 := by
-    rw [←hpow,←hcancel]
-    ring
-  have hscl := mul_le_mul_of_nonneg_right he (pow_nonneg ha.le q.natDegree)
-  rw [hid,←mul_pow,mul_comm v a] at hscl
-  have hb := hscl.trans (pow_le_pow_left₀ (mul_nonneg ha.le hv) htop _)
-  have hlow : (q.natDegree:ℝ)^q.natDegree*X^(q.natDegree-2)*D^2  ≤ 
-      (q.natDegree:ℝ)^q.natDegree*a^(q.natDegree-2)*|q.coeff 0|^2 := by gcongr
-  exact (not_lt_of_ge (hlow.trans hb)) htest
-
 end EHP
 
 noncomputable section
 open Polynomial Complex Finset
 
 namespace EHP
-
 
 set_option maxHeartbeats 12000000 in
 set_option maxRecDepth 24000 in
@@ -778,9 +439,9 @@ theorem realHasseSlice_top (p : ℂ[X]) (hp : p.Monic) {d m : ℕ} (hm : 2 ≤ m
     dsimp only [G]
     rw [rotatedHasseSlice_coeff,hc₁]
     ring
-  have top := realHasseSlice_coeff_sum p d u h m 0 (by omega)
-  have sub := realHasseSlice_coeff_sum p d u h (m-1) 1 (by omega)
-  have third := realHasseSlice_coeff_sum p d u h (m-2) 2 (by omega)
+  have top := realHasseSlice_coeff_sum p d u h m 0
+  have sub := realHasseSlice_coeff_sum p d u h (m-1) 1
+  have third := realHasseSlice_coeff_sum p d u h (m-2) 2
   change (realHasseSlice p d u h).coeff _ =
     (∑ l ∈ range _, (((l+_).choose _ : ℂ)*G.coeff (l+_))*((h:ℂ)*I)^l).im at top sub third
   simp only [sum_range_succ,sum_range_zero,zero_add,Nat.choose_self,Nat.cast_one,
@@ -812,7 +473,7 @@ theorem realHasseSlice_natDegree_of_im_ne_zero (p : ℂ[X]) (hp : p.Monic) {d m 
   have ht := (realHasseSlice_top p hp hm hd hc u h).1
   refine le_antisymm (natDegree_le_iff_coeff_eq_zero.mpr ?_) (le_natDegree_of_ne_zero (ht ▸ ha))
   intro j hj
-  rw [realHasseSlice_coeff_sum p d u h j 0 (by omega)]
+  rw [realHasseSlice_coeff_sum p d u h j 0]
   simp only [zero_add,sum_range_one,Nat.choose_self,Nat.cast_one,one_mul,pow_zero,mul_one,
     rotatedHasseSlice_coeff,coeff_eq_zero_of_natDegree_lt (by omega : p.natDegree<j+d),mul_zero,
     zero_mul,Complex.zero_im]
@@ -831,7 +492,6 @@ theorem realHasseSlice_moment (p : ℂ[X]) (hp : p.Monic) {d m : ℕ} (hm : 2 �
   rw [norm_pow,hu,one_pow,one_pow] at hunit
   rw [hb,he,mul_pow,mul_pow,←hunit]
   ring
-
 
 set_option maxHeartbeats 12000000 in
 set_option maxRecDepth 24000 in
@@ -852,7 +512,6 @@ theorem signed_centered_moment_nonneg_of_hasse_splits (p : ℂ[X]) (hp : p.Monic
   apply (mul_nonneg_iff_of_pos_left hp₀).mp
   linarith only [hv]
 
-
 set_option maxHeartbeats 12000000 in
 set_option maxRecDepth 24000 in
 theorem nonsplit_hasse_of_signed_product (p : ℂ[X]) (hp : p.Monic) {d m : ℕ}
@@ -870,7 +529,7 @@ theorem nonsplit_hasse_of_signed_product (p : ℂ[X]) (hp : p.Monic) {d m : ℕ}
     (realHasseSlice_top p hp hm hd hc u h).1
   let V := (q.coeff (m-1)/a)^2 - 2*q.coeff (m-2)/a
   have hV : 0 ≤ V := by
-    obtain ⟨r,_,_,_,hsum,_⟩ := split_real_root_moments q hs (by omega) (abs_pos.mp (hD.trans_le hDq))
+    obtain ⟨r,_,_,_,hsum,_⟩ := split_real_root_moments q hs (abs_pos.mp (hD.trans_le hDq))
     have hpos : 0 ≤ (q.coeff (q.natDegree-1)/q.leadingCoeff)^2-
         2*q.coeff (q.natDegree-2)/q.leadingCoeff := hsum ▸ Finset.sum_nonneg (fun _ _ => sq_nonneg _)
     simpa only [deg,top,V] using hpos
@@ -899,7 +558,6 @@ noncomputable section
 open Polynomial Complex Finset
 
 namespace EHP
-
 
 set_option maxHeartbeats 12000000 in
 set_option maxRecDepth 24000 in
@@ -932,7 +590,7 @@ private theorem realHasseSlice_constant_sum (p : ℂ[X]) (d m : ℕ) (hd : p.nat
     (realHasseSlice p d u h).coeff 0 =
       (∑ j ∈ range (m+1), (rotatedHasseSlice p d u).coeff j*((h:ℂ)*I)^j).im := by
   simpa only [Nat.add_zero,Nat.choose_zero_right,Nat.cast_one,one_mul] using
-    realHasseSlice_coeff_sum p d u h 0 m (by omega)
+    realHasseSlice_coeff_sum p d u h 0 m
 
 set_option maxHeartbeats 12000000 in
 set_option maxRecDepth 24000 in
@@ -941,7 +599,6 @@ theorem rotatedHasseSlice_constant_im (p : ℂ[X]) (d : ℕ) (u : ℂ) :
   rw [rotatedHasseSlice_coeff,zero_add,Nat.choose_self,Nat.cast_one,one_div,mul_assoc,
     ←Complex.ofReal_natCast,←Complex.ofReal_inv,Complex.mul_im,Complex.ofReal_re,Complex.ofReal_im]
   ring
-
 
 set_option maxHeartbeats 12000000 in
 set_option maxRecDepth 24000 in
@@ -964,7 +621,6 @@ theorem hasse_eval_tail_bound (P : ℂ[X]) (k j : ℕ) (hp : P.natDegree < k) (h
   have hpos := (norm_nonneg _).trans ht
   exact mul_le_mul (mul_le_mul_of_nonneg_left ht (Nat.cast_nonneg _))
     (pow_le_pow_left₀ (norm_nonneg _) hw _) (pow_nonneg (norm_nonneg _) _) (by positivity)
-
 
 set_option maxHeartbeats 12000000 in
 set_option maxRecDepth 24000 in
@@ -999,7 +655,6 @@ theorem hasse_constant_lower (p : ℂ[X]) (d m : ℕ) (hd : p.natDegree=m+d) (u 
   have hab := abs_sub_abs_le_abs_sub (G.coeff 0).im (G.eval t).im
   rw [abs_sub_comm] at hab
   linarith only [hab,hn]
-
 
 set_option maxHeartbeats 12000000 in
 set_option maxRecDepth 24000 in
@@ -1049,7 +704,6 @@ open Polynomial Complex Finset
 
 namespace EHP
 
-
 set_option maxHeartbeats 12000000 in
 set_option maxRecDepth 24000 in
 def hasseHeightCoefficient {K : Type*} [CommSemiring K] (m j : ℕ) (B : ℕ → K) (H : K) : K :=
@@ -1061,7 +715,7 @@ theorem realHasseSlice_abs_coeff_le (p : ℂ[X]) {d m j : ℕ} (hd : p.natDegree
     (hj : 1 ≤ j) (hm : j ≤ m) (u : ℂ) {h H : ℝ} (hh : |h| ≤ H) (B : ℕ→ℝ)
     (hB : ∀ k, 0<k → k ≤ m → ‖(rotatedHasseSlice p d u).coeff k‖ ≤ B k) :
     |(realHasseSlice p d u h).coeff j|  ≤  hasseHeightCoefficient m j B H := by
-  rw [realHasseSlice_coeff_sum p d u h j (m-j) (by omega)]
+  rw [realHasseSlice_coeff_sum p d u h j (m-j)]
   refine (abs_im_le_norm _).trans ((norm_sum_le ..).trans (sum_le_sum ?_))
   intro l hl
   have hk : l+j ≤ m := by have := mem_range.mp hl; omega
@@ -1069,7 +723,6 @@ theorem realHasseSlice_abs_coeff_le (p : ℂ[X]) {d m j : ℕ} (hd : p.natDegree
   exact mul_le_mul (mul_le_mul_of_nonneg_left (hB _ (by omega) hk) (Nat.cast_nonneg _))
     (pow_le_pow_left₀ (abs_nonneg h) hh l) (pow_nonneg (abs_nonneg _) _)
     (mul_nonneg (Nat.cast_nonneg _) ((norm_nonneg _).trans (hB _ (by omega) hk)))
-
 
 set_option maxHeartbeats 12000000 in
 set_option maxRecDepth 24000 in
@@ -1089,7 +742,6 @@ theorem signedHasseStripTest_cast (m : ℕ) (H X A D W Z : ℚ)
   unfold signedHasseStripTest at ht ⊢
   dsimp only at ht ⊢
   exact_mod_cast ht
-
 
 set_option maxHeartbeats 12000000 in
 set_option maxRecDepth 24000 in
@@ -1137,7 +789,7 @@ theorem nonsplit_hasse_of_strip_test (p : ℂ[X]) (hp : p.Monic) {d m : ℕ} (hm
   · exact nonsplit_hasse_of_signed_product p hp hm hd hc u hu h X D T hx hX hD hDq hT hf
   · intro hs
     let V := (q.coeff (m-1)/a)^2-2*q.coeff (m-2)/a
-    obtain ⟨r,_,_,_,hv,_⟩ := split_real_root_moments q hs (by omega) (abs_pos.mp (hD.trans_le hDq))
+    obtain ⟨r,_,_,_,hv,_⟩ := split_real_root_moments q hs (abs_pos.mp (hD.trans_le hDq))
     have vnonneg : 0 ≤ V := by
       have hn : 0  ≤  (q.coeff (q.natDegree-1)/q.leadingCoeff)^2-
           2*q.coeff (q.natDegree-2)/q.leadingCoeff := hv ▸ sum_nonneg (fun _ _ => sq_nonneg _)
@@ -1152,24 +804,6 @@ theorem nonsplit_hasse_of_strip_test (p : ℂ[X]) (hp : p.Monic) {d m : ℕ} (hm
       (vnonneg.trans vbound) _ _ hs
     · simpa only [deg,top] using vbound
     · simpa only [deg] using hM
-
-
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
-theorem signed_coefficient_envelope {x X X₁ b b₀ b₁ j j₀ B : ℝ}
-    (hB : 0 ≤ B) (hX : 0 ≤ X) (hx : X ≤ x) (hx₁ : x ≤ X₁)
-    (hb₀ : 0 ≤ b₀) (hb : b₀ ≤ b) (hb₁ : b ≤ b₁) (hj : j₀ ≤ j) :
-    -(2*B*b*x*j)  ≤  if 0 ≤ j₀ then -(2*B*b₀*X*j₀) else -(2*B*b₁*X₁*j₀) := by
-  have hb' : 0 ≤ b := hb₀.trans hb
-  have hx' : 0 ≤ x := hX.trans hx
-  have base := mul_le_mul_of_nonneg_left hj (mul_nonneg (mul_nonneg (by positivity) hb') hx')
-  split_ifs with hz
-  · have v : 2*B*b₀*X*j₀  ≤  2*B*b*x*j₀ := by gcongr
-    linarith only [base,v]
-  · have v := mul_le_mul_of_nonpos_right
-      (mul_le_mul (mul_le_mul_of_nonneg_left hb₁ (by positivity : 0 ≤ 2*B)) hx₁ hx'
-        (mul_nonneg (by positivity) (hb'.trans hb₁))) (le_of_not_ge hz)
-    linarith only [base,v]
 
 end EHP
 
@@ -1204,7 +838,6 @@ theorem rotatedHasseSlice_coeff_norm (p : ℂ[X]) (d : ℕ) (u : ℂ) (hu : ‖u
     ‖(rotatedHasseSlice p d u).coeff j‖ =
       hasseRatio ℝ p.natDegree d (j+d)*‖p.coeff (j+d)‖ := by
   simp [rotatedHasseSlice_coeff,hasseRatio,norm_mul,norm_div,norm_pow,hu]
-
 
 set_option maxHeartbeats 12000000 in
 set_option maxRecDepth 24000 in
@@ -1284,7 +917,6 @@ open Finset
 
 /-! Draft verifier for the outward-rounded midpoint screen. Not kernel checked. -/
 
-
 namespace EHP.Certificates
 
 /-- Closed real interval with integer endpoints. Products are exact at
@@ -1297,11 +929,9 @@ structure IntSpan where
 namespace IntSpan
 
 def Contains (I : IntSpan) (x : ℝ) : Prop := (I.lo:ℝ)  ≤  x ∧ x  ≤  (I.hi:ℝ)
-def point (a : ℤ) : IntSpan := ⟨a,a⟩
 def add (I J : IntSpan) : IntSpan := ⟨I.lo+J.lo,I.hi+J.hi⟩
 def sub (I J : IntSpan) : IntSpan := ⟨I.lo-J.hi,I.hi-J.lo⟩
 def neg (I : IntSpan) : IntSpan := ⟨-I.hi,-I.lo⟩
-def scale (n : ℕ) (I : IntSpan) : IntSpan := ⟨(n:ℤ)*I.lo,(n:ℤ)*I.hi⟩
 def mul (I J : IntSpan) : IntSpan :=
   let a := I.lo*J.lo
   let b := I.lo*J.hi
@@ -1309,11 +939,6 @@ def mul (I J : IntSpan) : IntSpan :=
   let d := I.hi*J.hi
   ⟨min (min a b) (min c d),max (max a b) (max c d)⟩
 def absLo (I : IntSpan) : ℤ := max 0 (max I.lo (-I.hi))
-def absHi (I : IntSpan) : ℤ := max (-I.lo) I.hi
-def square (I : IntSpan) : IntSpan := ⟨I.absLo^2,I.absHi^2⟩
-
-theorem point_mem (a : ℤ) : (point a).Contains (a:ℝ) := ⟨le_rfl,le_rfl⟩
-
 theorem add_mem {I J : IntSpan} {x y : ℝ} (hx : I.Contains x) (hy : J.Contains y) :
     (I.add J).Contains (x+y) := by
   simpa only [Contains,add,Int.cast_add] using ⟨add_le_add hx.1 hy.1,add_le_add hx.2 hy.2⟩
@@ -1321,16 +946,6 @@ theorem add_mem {I J : IntSpan} {x y : ℝ} (hx : I.Contains x) (hy : J.Contains
 theorem sub_mem {I J : IntSpan} {x y : ℝ} (hx : I.Contains x) (hy : J.Contains y) :
     (I.sub J).Contains (x-y) := by
   simpa only [Contains,sub,Int.cast_sub] using ⟨sub_le_sub hx.1 hy.2,sub_le_sub hx.2 hy.1⟩
-
-theorem neg_mem {I : IntSpan} {x : ℝ} (hx : I.Contains x) :
-    I.neg.Contains (-x) := by
-  simpa only [Contains,neg,Int.cast_neg] using ⟨neg_le_neg hx.2,neg_le_neg hx.1⟩
-
-theorem scale_mem (n : ℕ) {I : IntSpan} {x : ℝ} (hx : I.Contains x) :
-    (scale n I).Contains ((n:ℝ)*x) := by
-  simpa only [Contains,scale,Int.cast_mul,Int.cast_natCast] using
-    ⟨mul_le_mul_of_nonneg_left hx.1 (Nat.cast_nonneg n : (0:ℝ) ≤ n),
-     mul_le_mul_of_nonneg_left hx.2 (Nat.cast_nonneg n : (0:ℝ) ≤ n)⟩
 
 private theorem between_mul {u v t L U : ℝ} (k : ℝ) (hu : u ≤ t) (hv : t ≤ v)
     (hl : L ≤ u*k ∧ L ≤ v*k) (hh : u*k ≤ U ∧ v*k ≤ U) : L ≤ t*k ∧ t*k ≤ U := by
@@ -1358,20 +973,6 @@ theorem mul_mem {I J : IntSpan} {x y : ℝ} (hx : I.Contains x) (hy : J.Contains
   rw [mul_comm y] at l r
   exact between_mul y hx.1 hx.2 ⟨l.1,r.1⟩ ⟨l.2,r.2⟩
 
-theorem square_mem {I : IntSpan} {x : ℝ} (hx : I.Contains x) :
-    I.square.Contains (x^2) := by
-  have hl : (I.absLo:ℝ) ≤ |x| := by
-    simp only [absLo,Int.cast_max,Int.cast_zero,Int.cast_neg,max_le_iff]
-    exact ⟨abs_nonneg _,hx.1.trans (le_abs_self _),(neg_le_neg hx.2).trans (neg_le_abs _)⟩
-  have hu : |x| ≤ (I.absHi:ℝ) := by
-    simp only [absHi,Int.cast_max,Int.cast_neg]
-    exact abs_le.mpr ⟨(neg_le_neg (le_max_left (-(I.lo:ℝ)) (I.hi:ℝ))).trans
-      (by simpa using hx.1),hx.2.trans (le_max_right _ _)⟩
-  have h₀ : (0:ℝ) ≤ (I.absLo:ℝ) := by exact_mod_cast (le_max_left 0 (max I.lo (-I.hi)))
-  constructor
-  · simpa only [square,Int.cast_pow,sq_abs] using (pow_le_pow_left₀ h₀ hl 2)
-  · simpa only [square,Int.cast_pow,sq_abs] using (pow_le_pow_left₀ (abs_nonneg x) hu 2)
-
 end IntSpan
 
 /-- Both coordinates have the same implicit scale, supplied by the caller. -/
@@ -1383,36 +984,16 @@ structure IntRectangle where
 namespace IntRectangle
 
 def Contains (I : IntRectangle) (z : ℂ) : Prop := I.re.Contains z.re ∧ I.im.Contains z.im
-def realPoint (a : ℤ) : IntRectangle := ⟨.point a,.point 0⟩
 def add (I J : IntRectangle) : IntRectangle := ⟨I.re.add J.re,I.im.add J.im⟩
 def sub (I J : IntRectangle) : IntRectangle := ⟨I.re.sub J.re,I.im.sub J.im⟩
 def neg (I : IntRectangle) : IntRectangle := ⟨I.re.neg,I.im.neg⟩
-def scale (n : ℕ) (I : IntRectangle) : IntRectangle := ⟨.scale n I.re,.scale n I.im⟩
 def mul (I J : IntRectangle) : IntRectangle :=
   ⟨(I.re.mul J.re).sub (I.im.mul J.im),(I.re.mul J.im).add (I.im.mul J.re)⟩
-def square (I : IntRectangle) : IntRectangle :=
-  ⟨I.re.square.sub I.im.square,.scale 2 (I.re.mul I.im)⟩
-def normSq (I : IntRectangle) : IntSpan := I.re.square.add I.im.square
-def det (I J : IntRectangle) : IntSpan := (I.re.mul J.im).sub (I.im.mul J.re)
-
-theorem realPoint_mem (a : ℤ) : (realPoint a).Contains (a:ℂ) := by
-  simpa only [Contains,realPoint,Complex.intCast_re,Complex.intCast_im,Int.cast_zero] using
-    And.intro (IntSpan.point_mem a) (IntSpan.point_mem 0)
-
 theorem add_mem {I J : IntRectangle} {z w : ℂ} (hz : I.Contains z) (hw : J.Contains w) :
     (I.add J).Contains (z+w) := ⟨IntSpan.add_mem hz.1 hw.1,IntSpan.add_mem hz.2 hw.2⟩
 
 theorem sub_mem {I J : IntRectangle} {z w : ℂ} (hz : I.Contains z) (hw : J.Contains w) :
     (I.sub J).Contains (z-w) := ⟨IntSpan.sub_mem hz.1 hw.1,IntSpan.sub_mem hz.2 hw.2⟩
-
-theorem neg_mem {I : IntRectangle} {z : ℂ} (hz : I.Contains z) :
-    I.neg.Contains (-z) := ⟨IntSpan.neg_mem hz.1,IntSpan.neg_mem hz.2⟩
-
-theorem scale_mem (n : ℕ) {I : IntRectangle} {z : ℂ} (hz : I.Contains z) :
-    (scale n I).Contains ((n:ℂ)*z) := by
-  simpa only [Contains,scale,Complex.mul_re,Complex.mul_im,Complex.natCast_re,
-    Complex.natCast_im,zero_mul,sub_zero,zero_add,add_zero] using
-    And.intro (IntSpan.scale_mem n hz.1) (IntSpan.scale_mem n hz.2)
 
 theorem mul_mem {I J : IntRectangle} {z w : ℂ} (hz : I.Contains z) (hw : J.Contains w) :
     (I.mul J).Contains (z*w) := by
@@ -1420,28 +1001,8 @@ theorem mul_mem {I J : IntRectangle} {z w : ℂ} (hz : I.Contains z) (hw : J.Con
   exact ⟨IntSpan.sub_mem (IntSpan.mul_mem hz.1 hw.1) (IntSpan.mul_mem hz.2 hw.2),
     IntSpan.add_mem (IntSpan.mul_mem hz.1 hw.2) (IntSpan.mul_mem hz.2 hw.1)⟩
 
-theorem square_mem {I : IntRectangle} {z : ℂ} (hz : I.Contains z) :
-    I.square.Contains (z^2) := by
-  have hr := IntSpan.sub_mem (IntSpan.square_mem hz.1) (IntSpan.square_mem hz.2)
-  have hi := IntSpan.scale_mem 2 (IntSpan.mul_mem hz.1 hz.2)
-  simp only [Contains,square,pow_two,Complex.mul_re,Complex.mul_im]
-  constructor
-  · simpa only [sq] using hr
-  · rw [show z.re*z.im+z.im*z.re=2*(z.re*z.im) by ring]
-    exact hi
-
-theorem normSq_mem {I : IntRectangle} {z : ℂ} (hz : I.Contains z) :
-    I.normSq.Contains (‖z‖^2) := by
-  rw [Complex.sq_norm,Complex.normSq_apply,←sq,←sq]
-  exact IntSpan.add_mem (IntSpan.square_mem hz.1) (IntSpan.square_mem hz.2)
-
-theorem det_mem {I J : IntRectangle} {z w : ℂ} (hz : I.Contains z) (hw : J.Contains w) :
-    (I.det J).Contains (z.re*w.im-z.im*w.re) :=
-  IntSpan.sub_mem (IntSpan.mul_mem hz.1 hw.2) (IntSpan.mul_mem hz.2 hw.1)
-
 end IntRectangle
 end EHP.Certificates
-
 
 noncomputable section
 
@@ -1466,9 +1027,6 @@ theorem trigZeroCoeff_spec (n : ℕ) :
 
 def sinTaylor (n : ℕ) (x : ℝ) : ℝ :=
   ∑ k ∈ Finset.range (n + 1), ((trigZeroCoeff k).1 : ℝ) * x ^ k / (k.factorial : ℝ)
-
-def cosTaylor (n : ℕ) (x : ℝ) : ℝ :=
-  ∑ k ∈ Finset.range (n + 1), ((trigZeroCoeff k).2 : ℝ) * x ^ k / (k.factorial : ℝ)
 
 /-- A Taylor bound with the factorial of the first omitted degree. -/
 theorem taylor_at_zero_bound (f : ℝ → ℝ) (n : ℕ) (x : ℝ)
@@ -1513,48 +1071,7 @@ theorem sinTaylor_error (n : ℕ) (x : ℝ) :
     taylor_at_zero_bound Real.sin n x Real.contDiff_sin
       (Real.abs_iteratedDeriv_sin_le_one (n + 1))
 
-theorem cosTaylor_error (n : ℕ) (x : ℝ) :
-    |Real.cos x - cosTaylor n x|  ≤  |x| ^ (n + 1) / ((n + 1).factorial : ℝ) := by
-  simpa only [cosTaylor, (trigZeroCoeff_spec _).2] using
-    taylor_at_zero_bound Real.cos n x Real.contDiff_cos
-      (Real.abs_iteratedDeriv_cos_le_one (n + 1))
-
-/-- Rational data enclose a sine value once the polynomial and remainder
-bounds have been checked. -/
-theorem sin_mem_of_taylor (n : ℕ) (x a b e : ℝ)
-    (ha : a + e  ≤  sinTaylor n x) (hb : sinTaylor n x  ≤  b - e)
-    (he : |x| ^ (n + 1) / ((n + 1).factorial : ℝ)  ≤  e) :
-    Real.sin x ∈ Set.Icc a b := by
-  have H := abs_le.mp ((sinTaylor_error n x).trans he)
-  constructor <;> linarith
-
-theorem cos_mem_of_taylor (n : ℕ) (x a b e : ℝ)
-    (ha : a + e  ≤  cosTaylor n x) (hb : cosTaylor n x  ≤  b - e)
-    (he : |x| ^ (n + 1) / ((n + 1).factorial : ℝ)  ≤  e) :
-    Real.cos x ∈ Set.Icc a b := by
-  have H := abs_le.mp ((cosTaylor_error n x).trans he)
-  constructor <;> linarith
-
-/-- Evaluation at a rational center also encloses a nearby irrational
-argument. The displacement is controlled by the exact Lipschitz constant. -/
-theorem sin_mem_of_taylor_center (n : ℕ) (x y a b e δ : ℝ)
-    (ha : a + e + δ  ≤  sinTaylor n y) (hb : sinTaylor n y  ≤  b - e - δ)
-    (he : |y| ^ (n + 1) / ((n + 1).factorial : ℝ)  ≤  e)
-    (hδ : |x - y|  ≤  δ) : Real.sin x ∈ Set.Icc a b := by
-  have happrox := abs_le.mp ((sinTaylor_error n y).trans he)
-  have hnear := abs_le.mp ((Real.abs_sin_sub_sin_le x y).trans hδ)
-  constructor <;> linarith
-
-theorem cos_mem_of_taylor_center (n : ℕ) (x y a b e δ : ℝ)
-    (ha : a + e + δ  ≤  cosTaylor n y) (hb : cosTaylor n y  ≤  b - e - δ)
-    (he : |y| ^ (n + 1) / ((n + 1).factorial : ℝ)  ≤  e)
-    (hδ : |x - y|  ≤  δ) : Real.cos x ∈ Set.Icc a b := by
-  have happrox := abs_le.mp ((cosTaylor_error n y).trans he)
-  have hnear := abs_le.mp ((Real.abs_cos_sub_cos_le x y).trans hδ)
-  constructor <;> linarith
-
 end EHP
-
 
 namespace EHP.Certificates.QuinticSineGrid
 
@@ -1667,20 +1184,6 @@ theorem sample_correct (a : ℕ → ℤ) (hv : (List.range 257).all (quarterChec
       -(65536*Real.sin (angle (1024-r))-(a (1024-r):ℝ)) by ring,abs_neg]
     exact H
 
-def span (a : ℕ → ℤ) (k : ℕ) : IntSpan := ⟨sample a k - 2,sample a k + 2⟩
-
-theorem sin_mem (a : ℕ → ℤ) (hv : (List.range 257).all (quarterCheck a)=true) (k : ℕ) :
-    (span a k).Contains (65536*Real.sin (angle k)) := by
-  have hh := abs_le.mp (sample_correct a hv k)
-  simp only [IntSpan.Contains,span,Int.cast_add,Int.cast_sub,Int.cast_ofNat]
-  constructor <;> linarith only [hh.1,hh.2]
-
-theorem cos_mem (a : ℕ → ℤ) (hv : (List.range 257).all (quarterCheck a)=true) (k : ℕ) :
-    (span a (k+256)).Contains (65536*Real.cos (angle k)) := by
-  have h := sin_mem a hv (k+256)
-  rw [show angle (k+256)=angle k+Real.pi/2 by unfold angle; push_cast; ring,Real.sin_add_pi_div_two] at h
-  exact h
-
 end EHP.Certificates.QuinticSineGrid
 
 namespace EHP.Certificates.QuinticPaired
@@ -1715,7 +1218,6 @@ theorem quarter_valid : (List.range 257).all (QuinticSineGrid.quarterCheck quart
 
 end EHP.Certificates.QuinticPaired
 
-
 namespace EHP
 open Polynomial Complex
 set_option maxHeartbeats 12000000 in
@@ -1728,7 +1230,6 @@ theorem coefficient_phase_projection (z : ℂ) (k : ℕ) (θ φ : ℝ)
     ←Complex.ofReal_add,add_comm φ]
   simp only [Complex.mul_im,Complex.ofReal_re,Complex.ofReal_im,zero_mul,add_zero,
     Complex.exp_ofReal_mul_I_im]
-
 
 end EHP
 
@@ -1828,7 +1329,6 @@ theorem sinBox_mem (N l w : ℕ) (hN : 0 < N) (t : ℝ)
 
 end FineStrip
 end EHP.Certificates
-
 
 namespace EHP.Certificates.FineStrip
 
@@ -1945,7 +1445,6 @@ instance (g : Grid) (m d : ℕ) (caps : ℕ→ℚ) (lower top : ℚ) (s : Bin)
 
 end EHP.Certificates.FineStrip
 
-
 noncomputable section
 open Polynomial Complex Set Finset
 open EHP.Certificates EHP.Certificates.FineStrip
@@ -2044,7 +1543,6 @@ theorem Grid.slice_of_test (g : Grid) (gN : 0 < g.count) (gx : 0 < g.xDen)
 
 end EHP.Certificates.FineStrip
 
-
 namespace EHP.Certificates.FineStrip
 open Polynomial Complex Set Finset
 noncomputable section
@@ -2058,9 +1556,9 @@ instance (g : Grid) (m : ℕ) (caps : ℕ → ℚ) (v top : ℚ) (b : Phase)
   unfold localCheck
   infer_instance
 
-theorem localWitness (g : Grid) (gN : 0 < g.count) (gx : 0 < g.xDen)
-    (gy : 0 < g.yDen) (ga : 0 < g.prodDen) (gh : 0 < g.heightDen)
-    (m : ℕ) (hm : 3 ≤ m) (caps : ℕ → ℚ) (v top : ℚ) (htop : 0 ≤ top)
+theorem localWitness (g : Grid)
+    
+    (m : ℕ) (caps : ℕ → ℚ) (v top : ℚ)
     (b : Phase) (heights : ℕ → ℕ × ℕ) (units : ℕ)
     (checked : ∀ i < g.count, localCheck g m caps v top b heights i)
     (mass : units ≤ ∑ i ∈ range g.count, ((heights i).1+(heights i).2))
@@ -2068,8 +1566,8 @@ theorem localWitness (g : Grid) (gN : 0 < g.count) (gx : 0 < g.xDen)
     (hcap : ∀ j, 1 < j → j ≤ m+1 → ‖p.coeff j‖ ≤ (caps j:ℝ))
     (hlin : (v:ℝ) ≤ ‖p.coeff 1‖) (hsmall : (top:ℝ) ≤ ‖p.coeff (m+1-2)‖)
     (φ γ : ℝ) (phase : p.coeff (m+1-2)=(‖p.coeff (m+1-2)‖:ℂ)*exp ((φ:ℂ)*I))
-    (low : ∀ t : ℝ, |(p.coeff 1*exp ((t:ℂ)*I)).im|=‖p.coeff 1‖*|Real.sin (t+γ)|)
-    (hb : b.Contains (Real.pi/g.count) φ γ) :
+    
+    (hb : b.Contains (Real.pi/g.count) φ γ) (gN : 0 < g.count := by decide) (gx : 0 < g.xDen := by decide) (gy : 0 < g.yDen := by decide) (ga : 0 < g.prodDen := by decide) (gh : 0 < g.heightDen := by decide) (hm : 3 ≤ m := by decide) (htop : 0 ≤ top := by norm_num) (low : ∀ t : ℝ, |(p.coeff 1*exp ((t:ℂ)*I)).im|=‖p.coeff 1‖*|Real.sin (t+γ)| := by simpa using hlow) :
     ∃ A C : ℕ → ℝ,
       (∀ i < g.count, 0 ≤ A i ∧ A i ≤ C i) ∧
       (let bad := fun θ h : ℝ => ¬(realHasseSlice p 1 (exp ((θ:ℂ)*I)) h).Splits
@@ -4865,28 +4363,28 @@ theorem OMA.solution : OMA.R_Erdos114_erdos_114_R1_H2_R1_H4_R2_H3_R1_H3_R1_H3_R1
       · have hL2 : φ ∈ Icc ((88:ℝ)*(Real.pi/768)) ((96:ℝ)*(Real.pi/768)) := ⟨hφ.1,hcut2⟩
         have hb : localPhase0.Contains (Real.pi/localGrid.count) φ γ := by
           simpa [Phase.Contains,localPhase0,localGrid] using And.intro hL2 hL1
-        have w := localWitness localGrid (by decide) (by decide) (by decide) (by decide) (by decide)
-          5 (by decide) localCaps (575/1000) (600/1000) (by norm_num) localPhase0 localHeights0
+        have w := localWitness localGrid
+          5 localCaps (575/1000) (600/1000) localPhase0 localHeights0
           182741 checked0 mass0 F hF hd hcenter hcap hlin hsmall φ γ hphase
-          (by simpa using hlow) hb
+          hb
         simpa [localGrid,EHP.realHasseSlice,EHP.rotatedHasseSlice,EHP.imaginaryPart,hd] using w
       · have hR2 : φ ∈ Icc ((96:ℝ)*(Real.pi/768)) ((128:ℝ)*(Real.pi/768)) := ⟨(lt_of_not_ge hcut2).le,hφ.2⟩
         by_cases hcut3 : φ ≤ ((112:ℝ)*(Real.pi/768))
         · have hL3 : φ ∈ Icc ((96:ℝ)*(Real.pi/768)) ((112:ℝ)*(Real.pi/768)) := ⟨hR2.1,hcut3⟩
           have hb : localPhase1.Contains (Real.pi/localGrid.count) φ γ := by
             simpa [Phase.Contains,localPhase1,localGrid] using And.intro hL3 hL1
-          have w := localWitness localGrid (by decide) (by decide) (by decide) (by decide) (by decide)
-            5 (by decide) localCaps (575/1000) (600/1000) (by norm_num) localPhase1 localHeights1
+          have w := localWitness localGrid
+            5 localCaps (575/1000) (600/1000) localPhase1 localHeights1
             182741 checked1 mass1 F hF hd hcenter hcap hlin hsmall φ γ hphase
-            (by simpa using hlow) hb
+            hb
           simpa [localGrid,EHP.realHasseSlice,EHP.rotatedHasseSlice,EHP.imaginaryPart,hd] using w
         · have hR3 : φ ∈ Icc ((112:ℝ)*(Real.pi/768)) ((128:ℝ)*(Real.pi/768)) := ⟨(lt_of_not_ge hcut3).le,hR2.2⟩
           have hb : localPhase2.Contains (Real.pi/localGrid.count) φ γ := by
             simpa [Phase.Contains,localPhase2,localGrid] using And.intro hR3 hL1
-          have w := localWitness localGrid (by decide) (by decide) (by decide) (by decide) (by decide)
-            5 (by decide) localCaps (575/1000) (600/1000) (by norm_num) localPhase2 localHeights2
+          have w := localWitness localGrid
+            5 localCaps (575/1000) (600/1000) localPhase2 localHeights2
             182741 checked2 mass2 F hF hd hcenter hcap hlin hsmall φ γ hphase
-            (by simpa using hlow) hb
+            hb
           simpa [localGrid,EHP.realHasseSlice,EHP.rotatedHasseSlice,EHP.imaginaryPart,hd] using w
     · have hR1 : γ ∈ Icc ((402:ℝ)*(Real.pi/768)) ((408:ℝ)*(Real.pi/768)) := ⟨(lt_of_not_ge hcut1).le,hL0.2⟩
       by_cases hcut2 : φ ≤ ((104:ℝ)*(Real.pi/768))
@@ -4895,36 +4393,36 @@ theorem OMA.solution : OMA.R_Erdos114_erdos_114_R1_H2_R1_H4_R2_H3_R1_H3_R1_H3_R1
         · have hL3 : φ ∈ Icc ((88:ℝ)*(Real.pi/768)) ((96:ℝ)*(Real.pi/768)) := ⟨hL2.1,hcut3⟩
           have hb : localPhase3.Contains (Real.pi/localGrid.count) φ γ := by
             simpa [Phase.Contains,localPhase3,localGrid] using And.intro hL3 hR1
-          have w := localWitness localGrid (by decide) (by decide) (by decide) (by decide) (by decide)
-            5 (by decide) localCaps (575/1000) (600/1000) (by norm_num) localPhase3 localHeights3
+          have w := localWitness localGrid
+            5 localCaps (575/1000) (600/1000) localPhase3 localHeights3
             182741 checked3 mass3 F hF hd hcenter hcap hlin hsmall φ γ hphase
-            (by simpa using hlow) hb
+            hb
           simpa [localGrid,EHP.realHasseSlice,EHP.rotatedHasseSlice,EHP.imaginaryPart,hd] using w
         · have hR3 : φ ∈ Icc ((96:ℝ)*(Real.pi/768)) ((104:ℝ)*(Real.pi/768)) := ⟨(lt_of_not_ge hcut3).le,hL2.2⟩
           have hb : localPhase4.Contains (Real.pi/localGrid.count) φ γ := by
             simpa [Phase.Contains,localPhase4,localGrid] using And.intro hR3 hR1
-          have w := localWitness localGrid (by decide) (by decide) (by decide) (by decide) (by decide)
-            5 (by decide) localCaps (575/1000) (600/1000) (by norm_num) localPhase4 localHeights4
+          have w := localWitness localGrid
+            5 localCaps (575/1000) (600/1000) localPhase4 localHeights4
             182741 checked4 mass4 F hF hd hcenter hcap hlin hsmall φ γ hphase
-            (by simpa using hlow) hb
+            hb
           simpa [localGrid,EHP.realHasseSlice,EHP.rotatedHasseSlice,EHP.imaginaryPart,hd] using w
       · have hR2 : φ ∈ Icc ((104:ℝ)*(Real.pi/768)) ((128:ℝ)*(Real.pi/768)) := ⟨(lt_of_not_ge hcut2).le,hφ.2⟩
         by_cases hcut3 : φ ≤ ((112:ℝ)*(Real.pi/768))
         · have hL3 : φ ∈ Icc ((104:ℝ)*(Real.pi/768)) ((112:ℝ)*(Real.pi/768)) := ⟨hR2.1,hcut3⟩
           have hb : localPhase5.Contains (Real.pi/localGrid.count) φ γ := by
             simpa [Phase.Contains,localPhase5,localGrid] using And.intro hL3 hR1
-          have w := localWitness localGrid (by decide) (by decide) (by decide) (by decide) (by decide)
-            5 (by decide) localCaps (575/1000) (600/1000) (by norm_num) localPhase5 localHeights5
+          have w := localWitness localGrid
+            5 localCaps (575/1000) (600/1000) localPhase5 localHeights5
             182741 checked5 mass5 F hF hd hcenter hcap hlin hsmall φ γ hphase
-            (by simpa using hlow) hb
+            hb
           simpa [localGrid,EHP.realHasseSlice,EHP.rotatedHasseSlice,EHP.imaginaryPart,hd] using w
         · have hR3 : φ ∈ Icc ((112:ℝ)*(Real.pi/768)) ((128:ℝ)*(Real.pi/768)) := ⟨(lt_of_not_ge hcut3).le,hR2.2⟩
           have hb : localPhase6.Contains (Real.pi/localGrid.count) φ γ := by
             simpa [Phase.Contains,localPhase6,localGrid] using And.intro hR3 hR1
-          have w := localWitness localGrid (by decide) (by decide) (by decide) (by decide) (by decide)
-            5 (by decide) localCaps (575/1000) (600/1000) (by norm_num) localPhase6 localHeights6
+          have w := localWitness localGrid
+            5 localCaps (575/1000) (600/1000) localPhase6 localHeights6
             182741 checked6 mass6 F hF hd hcenter hcap hlin hsmall φ γ hphase
-            (by simpa using hlow) hb
+            hb
           simpa [localGrid,EHP.realHasseSlice,EHP.rotatedHasseSlice,EHP.imaginaryPart,hd] using w
   · have hR0 : γ ∈ Icc ((408:ℝ)*(Real.pi/768)) ((414:ℝ)*(Real.pi/768)) := ⟨(lt_of_not_ge hcut0).le,hγ.2⟩
     by_cases hcut1 : φ ≤ ((104:ℝ)*(Real.pi/768))
@@ -4933,44 +4431,44 @@ theorem OMA.solution : OMA.R_Erdos114_erdos_114_R1_H2_R1_H4_R2_H3_R1_H3_R1_H3_R1
       · have hL2 : φ ∈ Icc ((88:ℝ)*(Real.pi/768)) ((96:ℝ)*(Real.pi/768)) := ⟨hL1.1,hcut2⟩
         have hb : localPhase7.Contains (Real.pi/localGrid.count) φ γ := by
           simpa [Phase.Contains,localPhase7,localGrid] using And.intro hL2 hR0
-        have w := localWitness localGrid (by decide) (by decide) (by decide) (by decide) (by decide)
-          5 (by decide) localCaps (575/1000) (600/1000) (by norm_num) localPhase7 localHeights7
+        have w := localWitness localGrid
+          5 localCaps (575/1000) (600/1000) localPhase7 localHeights7
           182741 checked7 mass7 F hF hd hcenter hcap hlin hsmall φ γ hphase
-          (by simpa using hlow) hb
+          hb
         simpa [localGrid,EHP.realHasseSlice,EHP.rotatedHasseSlice,EHP.imaginaryPart,hd] using w
       · have hR2 : φ ∈ Icc ((96:ℝ)*(Real.pi/768)) ((104:ℝ)*(Real.pi/768)) := ⟨(lt_of_not_ge hcut2).le,hL1.2⟩
         have hb : localPhase8.Contains (Real.pi/localGrid.count) φ γ := by
           simpa [Phase.Contains,localPhase8,localGrid] using And.intro hR2 hR0
-        have w := localWitness localGrid (by decide) (by decide) (by decide) (by decide) (by decide)
-          5 (by decide) localCaps (575/1000) (600/1000) (by norm_num) localPhase8 localHeights8
+        have w := localWitness localGrid
+          5 localCaps (575/1000) (600/1000) localPhase8 localHeights8
           182741 checked8 mass8 F hF hd hcenter hcap hlin hsmall φ γ hphase
-          (by simpa using hlow) hb
+          hb
         simpa [localGrid,EHP.realHasseSlice,EHP.rotatedHasseSlice,EHP.imaginaryPart,hd] using w
     · have hR1 : φ ∈ Icc ((104:ℝ)*(Real.pi/768)) ((128:ℝ)*(Real.pi/768)) := ⟨(lt_of_not_ge hcut1).le,hφ.2⟩
       by_cases hcut2 : φ ≤ ((112:ℝ)*(Real.pi/768))
       · have hL2 : φ ∈ Icc ((104:ℝ)*(Real.pi/768)) ((112:ℝ)*(Real.pi/768)) := ⟨hR1.1,hcut2⟩
         have hb : localPhase9.Contains (Real.pi/localGrid.count) φ γ := by
           simpa [Phase.Contains,localPhase9,localGrid] using And.intro hL2 hR0
-        have w := localWitness localGrid (by decide) (by decide) (by decide) (by decide) (by decide)
-          5 (by decide) localCaps (575/1000) (600/1000) (by norm_num) localPhase9 localHeights9
+        have w := localWitness localGrid
+          5 localCaps (575/1000) (600/1000) localPhase9 localHeights9
           182741 checked9 mass9 F hF hd hcenter hcap hlin hsmall φ γ hphase
-          (by simpa using hlow) hb
+          hb
         simpa [localGrid,EHP.realHasseSlice,EHP.rotatedHasseSlice,EHP.imaginaryPart,hd] using w
       · have hR2 : φ ∈ Icc ((112:ℝ)*(Real.pi/768)) ((128:ℝ)*(Real.pi/768)) := ⟨(lt_of_not_ge hcut2).le,hR1.2⟩
         by_cases hcut3 : φ ≤ ((120:ℝ)*(Real.pi/768))
         · have hL3 : φ ∈ Icc ((112:ℝ)*(Real.pi/768)) ((120:ℝ)*(Real.pi/768)) := ⟨hR2.1,hcut3⟩
           have hb : localPhase10.Contains (Real.pi/localGrid.count) φ γ := by
             simpa [Phase.Contains,localPhase10,localGrid] using And.intro hL3 hR0
-          have w := localWitness localGrid (by decide) (by decide) (by decide) (by decide) (by decide)
-            5 (by decide) localCaps (575/1000) (600/1000) (by norm_num) localPhase10 localHeights10
+          have w := localWitness localGrid
+            5 localCaps (575/1000) (600/1000) localPhase10 localHeights10
             182741 checked10 mass10 F hF hd hcenter hcap hlin hsmall φ γ hphase
-            (by simpa using hlow) hb
+            hb
           simpa [localGrid,EHP.realHasseSlice,EHP.rotatedHasseSlice,EHP.imaginaryPart,hd] using w
         · have hR3 : φ ∈ Icc ((120:ℝ)*(Real.pi/768)) ((128:ℝ)*(Real.pi/768)) := ⟨(lt_of_not_ge hcut3).le,hR2.2⟩
           have hb : localPhase11.Contains (Real.pi/localGrid.count) φ γ := by
             simpa [Phase.Contains,localPhase11,localGrid] using And.intro hR3 hR0
-          have w := localWitness localGrid (by decide) (by decide) (by decide) (by decide) (by decide)
-            5 (by decide) localCaps (575/1000) (600/1000) (by norm_num) localPhase11 localHeights11
+          have w := localWitness localGrid
+            5 localCaps (575/1000) (600/1000) localPhase11 localHeights11
             182741 checked11 mass11 F hF hd hcenter hcap hlin hsmall φ γ hphase
-            (by simpa using hlow) hb
+            hb
           simpa [localGrid,EHP.realHasseSlice,EHP.rotatedHasseSlice,EHP.imaginaryPart,hd] using w

@@ -1,5 +1,7 @@
 import OMAReductions.R_PoincareConjecture_poincare_conjecture_R1_H3_R2_H1_R1_H1_R1_H1_R1_H1_R1_H2_R1
 import Mathlib
+set_option maxHeartbeats 2000000 in
+section
 /-!
 Proof of the invariance-of-domain step `H3` of the reduction above. The development below is derived from
 `liao9yuan/differential-geometry-mathdb` (`9f65eaf95b9ff5f1b39cfb2d2d24e51aed891568`, Apache-2.0,
@@ -10,23 +12,11 @@ with Mathlib definitions backported where the site's Mathlib differs (credits be
 /- Singular simplicial set, geometric realization and singular homology built on Convexity.StdSimplex (primed names below): backported from Mathlib (Apache 2.0), Copyright (c) 2023-2026 Johan Commelin, Kim Morrison, Adam Topaz, Andrew Yang, Joël Riou, Fabian Odermatt. -/
 section
 
-theorem ite_eq_left {α} {p : Prop} {_ : Decidable p} {a b : α} (h : p) : (if p then a else b) = a := if_pos h
-theorem ite_eq_right {α} {p : Prop} {_ : Decidable p} {a b : α} (h : ¬p) : (if p then a else b) = b := if_neg h
 theorem dite_eq_left {α} {p : Prop} {_ : Decidable p} {a : p → α} {b : ¬p → α} (h : p) :
     dite p a b = a h := dif_pos h
-theorem dite_eq_right {α} {p : Prop} {_ : Decidable p} {a : p → α} {b : ¬p → α} (h : ¬p) :
-    dite p a b = b h := dif_neg h
-
 theorem Finsupp.mapDomain_fintype {α β M : Type*} [AddCommMonoid M] [Fintype α] (f : α → β)
     (g : α →₀ M) : Finsupp.mapDomain f g = ∑ a, Finsupp.single (f a) (g a) :=
   Finsupp.sum_fintype _ _ (by simp)
-
-lemma Finsupp.sum_finsetSum {ι α A B : Type*} [AddCommMonoid A] [AddCommMonoid B]
-    (f : ι → (α →₀ A)) (s : Finset ι) (g : α → A → B)
-    (h₁ : ∀ a, g a 0 = 0)
-    (h₂ : ∀ a m₁ m₂, g a (m₁ + m₂) = g a m₁ + g a m₂) :
-    (∑ i ∈ s, f i).sum g = ∑ i ∈ s, (f i).sum g :=
-  map_sum (Finsupp.liftAddHom (fun a ↦ { toFun := g a, map_zero' := h₁ a, map_add' := h₂ a })) f s
 
 lemma Finset.sum_eq_of_subset {ι M : Type*} [AddCommMonoid M]
     {s₁ s₂ : Finset ι} (h : s₁ ⊆ s₂) (f : ι → M) (hf : ∀ (i : ι), i ∈ s₂ → i ∉ s₁ → f i = 0) :
@@ -64,48 +54,6 @@ lemma map_id' : map (R := R) (id : X → X) = id := by funext f; exact map_id f
 lemma map_comp' (g₁ : X → Y) (g₂ : Y → Z) :
     map (R := R) (g₂ ∘ g₁) = map g₂ ∘ map g₁ := by
   funext f; exact map_comp f g₁ g₂
-lemma mem_range_map_iff
-    (f : X → Y) (s : StdSimplex R Y) :
-    s ∈ Set.range (map f) ↔ ∀ (x : Y), x ∉ Set.range f → s.weights x = 0 := by
-  refine ⟨?_, fun h ↦ ?_⟩
-  · rintro ⟨s, rfl⟩
-    intro x hx
-    simpa using Finsupp.mapDomain_of_notMem_range s.weights x hx
-  · have (i : s.weights.support) : ∃ (m : X), f m = i := by grind
-    choose m hm using this
-    refine ⟨{
-      weights := ∑ (y : s.weights.support), .single (m y) (s.weights y)
-      nonneg x := by
-        simp only [Finsupp.coe_finsetSum, Finset.sum_apply,
-          Finsupp.coe_zero, Pi.zero_apply]
-        refine Finset.sum_nonneg fun y ↦ ?_
-        obtain rfl | hy := eq_or_ne (m y) x <;> simp [*]
-      total := by
-        rw [Finsupp.sum_finsetSum _ _ _ (by simp) (by simp), ← s.total]
-        conv_rhs => dsimp [Finsupp.sum]; rw [← Finset.sum_attach]
-        congr
-        ext
-        simp }, ?_⟩
-    ext y
-    by_cases hy : y ∈ s.weights.support
-    · simp only [Finset.univ_eq_attach, weights_map, Finsupp.mapDomain, Finsupp.sum_apply]
-      rw [Finsupp.sum_finsetSum _ _ _ (by simp) (by simp),
-        Finset.sum_eq_single ⟨y, hy⟩ ?_ (by simp)]
-      · simp [hm]
-      · intro z hz hz'
-        simp only [hm, Finsupp.single_zero, Finsupp.coe_zero, Pi.zero_apply,
-          Finsupp.sum_single_index]
-        aesop
-    · rw [Finsupp.notMem_support_iff] at hy
-      rw [hy]
-      refine Finsupp.mapDomain_of_not_mem_image_support ?_
-      simp only [Finset.univ_eq_attach, Set.mem_image, SetLike.mem_coe, Finsupp.mem_support_iff,
-        Finsupp.coe_finsetSum, Finset.sum_apply, ne_eq, not_exists, not_and]
-      intro x hx rfl
-      refine hx (Finset.sum_eq_zero (fun z hz ↦ Finsupp.single_eq_of_ne ?_))
-      intro rfl
-      simp only [hm, ← Finsupp.notMem_support_iff] at hy
-      exact hy z.prop
 end Convexity.StdSimplex
 
 universe u v
@@ -220,18 +168,6 @@ lemma continuous_map {M : Type*} {N : Type v} (f : M → N) :
   convert (H (f ∘ e.symm)).comp this
   rw [← map_comp', Function.comp_assoc, Equiv.symm_comp_self, Function.comp_id]
 
-open Classical in
-/-- Same as `StdSimplex.continuous_iff` but we only consider inclusions of
-finite subsets of `M` instead of all maps `ι → M` for arbitrary finite types `ι`. -/
-lemma continuous_iff'
-    {M T : Type*} [TopologicalSpace T] (f : StdSimplex R M → T) :
-    Continuous f ↔ ∀ (s : Finset M), Continuous (f ∘ map (Subtype.val : s → M)) := by
-  rw [continuous_iff]
-  refine ⟨fun h s ↦ h _ _, fun h ι _ g ↦ ?_⟩
-  have := Fintype.ofFinite ι
-  have := (h (Finset.image g .univ)).comp (continuous_map R (fun i ↦ ⟨g i, by grind⟩))
-  rwa [Function.comp_assoc, ← map_comp'] at this
-
 open topologicalSpaceInduced in
 lemma continuous_weights_apply {M : Type*} (m : M) :
     Continuous (fun (t : StdSimplex R M) ↦ t.weights m) := by
@@ -245,41 +181,7 @@ lemma isEmbedding_toFun_comp_weights (M : Type*) [Finite M] :
   eq_induced := by rw [topologicalSpace_eq]
   injective _ _ h := by ext; apply congr_fun h
 
-lemma isClosedEmbedding_toFun_comp_weights
-    [OrderClosedTopology R] (M : Type*) [Finite M] :
-    IsClosedEmbedding (fun t ↦ t.weights : StdSimplex R M → M → R) where
-  toIsEmbedding := isEmbedding_toFun_comp_weights R M
-  isClosed_range := by
-    have := Fintype.ofFinite M
-    rw [range_toFun_comp_weights]
-    refine IsClosed.inter (isClosed_iInter (fun _ ↦ isClosed_le ?_ ?_))
-      (isClosed_eq ?_ ?_)
-    all_goals fun_prop
-
 end Convexity.StdSimplex
-
-theorem Homeomorph.locallyPathConnectedSpace {X Y : Type*} [TopologicalSpace X] [TopologicalSpace Y]
-    [LocallyPathConnectedSpace X] (h : X ≃ₜ Y) : LocallyPathConnectedSpace Y :=
-  h.symm.isOpenEmbedding.locallyPathConnectedSpace
-
-theorem finiteDimensional_iff_finite (k : Type*) {V P ι : Type*} [DivisionRing k] [AddCommGroup V]
-    [Module k V] [AddTorsor V P] {p : ι → P} (hi : AffineIndependent k p) :
-    FiniteDimensional k (vectorSpan k (Set.range p)) ↔ Finite ι := by
-  refine ⟨fun _ ↦ ?_, fun _ ↦ finiteDimensional_vectorSpan_range _ _⟩
-  nontriviality ι; inhabit ι
-  rw [affineIndependent_iff_linearIndependent_vsub k p default] at hi
-  refine (Set.finite_singleton default).finite_of_compl (Set.finite_coe_iff.mp ?_)
-  exact (LinearIndependent.of_comp (vectorSpan k (Set.range p)).subtype
-    (v := fun i : {x : ι // x ≠ default} => (⟨p i -ᵥ p default,
-      vsub_mem_vectorSpan k (Set.mem_range_self _) (Set.mem_range_self _)⟩ : vectorSpan k (Set.range p))) hi).finite
-
-theorem finiteDimensional_iff_setFinite (k : Type*) {V P ι : Type*} [DivisionRing k] [AddCommGroup V]
-    [Module k V] [AddTorsor V P] {s : Set ι} {f : s → P}
-    (hi : AffineIndependent k f) : FiniteDimensional k (vectorSpan k (Set.range f)) ↔ s.Finite := by
-  refine ⟨fun _ ↦ ?_, fun h ↦ ?_⟩
-  · exact @s.toFinite _ (finiteDimensional_iff_finite k hi |>.mp inferInstance)
-  · have := h.to_subtype
-    exact finiteDimensional_vectorSpan_range k f
 
 instance stdSimplex.contractibleSpace' {ι : Type*} [Fintype ι] [DecidableEq ι] [Nonempty ι] :
     ContractibleSpace (stdSimplex ℝ ι) :=
@@ -496,23 +398,12 @@ noncomputable def SSet.toTopSimplex' :
     SSet.stdSimplex.{u} ⋙ SSet.toTop' ≅ SimplexCategory.toTop' :=
   Presheaf.isExtensionAlongULiftYoneda.{0} _
 
-lemma sSetTopAdj_unit_app_app_down' (S : SSet) (m : SimplexCategoryᵒᵖ) (a : S.obj m) :
-    ((sSetTopAdj'.unit.app S).app m a).down =
-      CategoryTheory.CategoryStruct.comp (SSet.toTopSimplex'.inv.app _) (SSet.toTop'.map (SSet.yonedaEquiv.symm a)) := by
-  cat_disch
-
 /-- The singular simplicial set of a totally disconnected space is the constant simplicial set. -/
 noncomputable def TopCat.toSSetIsoConst' (X : TopCat.{u}) [TotallyDisconnectedSpace X] :
     TopCat.toSSet'.obj X ≅ (Functor.const _).obj X :=
   (NatIso.ofComponents (fun n ↦ Equiv.toIso
     ((TotallyDisconnectedSpace.continuousMapEquivOfConnectedSpace _ X).symm.trans
       (X.toSSetObjEquiv' n).symm))).symm
-
-/-- The canonical map `Δ[n] ⟶ Simp(Δₜ[n])`. -/
-noncomputable def SSet.stdSimplexToTop' :
-    SSet.stdSimplex.{u} ⟶ SimplexCategory.toTop' ⋙ TopCat.toSSet' :=
-  CategoryTheory.CategoryStruct.comp (SSet.stdSimplex.whiskerLeft sSetTopAdj'.unit)
-    (Functor.whiskerRight SSet.toTopSimplex'.hom TopCat.toSSet')
 
 noncomputable instance : TopCat.toSSet'.{u}.Monoidal := .ofChosenFiniteProducts _
 
@@ -540,19 +431,6 @@ lemma toTopHomeo_naturality_apply' {n m : SimplexCategory} (f : n ⟶ m)
     m.toTopHomeo' ((SSet.toTop'.{u}.map (SSet.stdSimplex.map f) x)) =
       (StdSimplex.map f) (n.toTopHomeo' x) :=
   congr_fun (toTopHomeo_naturality' f) x
-
-lemma toTopHomeo_symm_naturality' {n m : SimplexCategory} (f : n ⟶ m) :
-    m.toTopHomeo'.symm ∘ StdSimplex.map f =
-      (SSet.toTop'.{u}.map (SSet.stdSimplex.map f)).hom ∘ n.toTopHomeo'.symm := by
-  ext x : 1
-  exact ConcreteCategory.congr_hom ((forget _).congr_map
-    (toTopSimplex'.inv.naturality f)) _
-
-lemma toTopHomeo_symm_naturality_apply' {n m : SimplexCategory} (f : n ⟶ m)
-    (x : StdSimplex ℝ (Fin (n.len + 1))) :
-    m.toTopHomeo'.symm (StdSimplex.map f x) =
-      SSet.toTop'.{u}.map (SSet.stdSimplex.map f) (n.toTopHomeo'.symm x) :=
-  congr_fun (toTopHomeo_symm_naturality' f) x
 
 end SimplexCategory
 
@@ -584,12 +462,6 @@ lemma toSSetObj₀Equiv'_symm_apply {X : TopCat.{u}} (x : X) :
 lemma toSSet'_map_const (X : TopCat.{u}) {Y : TopCat.{u}} (y : Y) :
     toSSet'.map (TopCat.const (X := X) y) =
       SSet.const (toSSetObj₀Equiv'.symm y) :=
-  rfl
-
-lemma toSSetObjEquiv'_symm_naturality {X : TopCat.{u}} {n m : SimplexCategory} (f : n ⟶ m)
-    (g : C((StdSimplex ℝ (Fin (m.len + 1))), X)) :
-    (toSSet'.obj X).map f.op ((X.toSSetObjEquiv' _).symm g) =
-      (X.toSSetObjEquiv' _).symm (g.comp ⟨StdSimplex.map f, StdSimplex.continuous_map ℝ f⟩) :=
   rfl
 
 @[simp]
@@ -726,9 +598,6 @@ lemma TopCat.stdSimplexHomeomorphI'_symm_one :
 namespace TopCat
 
 variable {X : TopCat.{u}}
-
-lemma toSSetObj₀Equiv'_apply (x : toSSet'.obj X _⦋0⦌) :
-    toSSetObj₀Equiv' x = (toSSetObjEquiv' X _ x) default := rfl
 
 /-- The bijection between `1`-simplices of the singular simplicial set of `X`
 and the type of morphisms `I ⟶ X`. -/
@@ -880,16 +749,6 @@ lemma isZero_singularHomologyFunctor_of_totallyDisconnectedSpace'
   have : HasZeroObject C := ⟨_, initialIsInitial.isZero⟩
   (singularChainComplexFunctor_exactAt_of_totallyDisconnectedSpace' C n R X hn).isZero_homology
 
-/-- The zeroth singular homology of a totally disconnected space. -/
-def singularHomologyFunctorZeroOfTotallyDisconnectedSpace' [CategoryWithHomology C] :
-    ((singularHomologyFunctor' C 0).obj R).obj X ≅ ∐ fun _ : X ↦ R :=
-  have : HasZeroObject C :=
-    have := hasCoproducts_shrink.{0, w} (C := C)
-    ⟨_, initialIsInitial.isZero⟩
-  (HomologicalComplex.homologyFunctor _ _ 0).mapIso
-      (singularChainComplexFunctorIsoOfTotallyDisconnectedSpace' C R X) ≪≫
-    ChainComplex.alternatingConstHomologyZero _
-
 end TotallyDisconnectedSpace
 
 end AlgebraicTopology
@@ -931,13 +790,6 @@ end Convexity.StdSimplex
 -- module DifferentialGeometry.External.CanonicalTopology.Topology.Homology.Integral
 section
 
-
-
-
-
-
-
-
 noncomputable section
 
 open CategoryTheory CategoryTheory.Limits AlgebraicTopology ContinuousMap
@@ -946,26 +798,20 @@ universe u
 
 namespace DifferentialGeometry.Topology
 
-
 abbrev integralSingularCoefficients : ModuleCat.{u} ℤ := ModuleCat.of ℤ (ULift.{u} ℤ)
-
-
 
 abbrev integralSingularChains (X : Type u) [TopologicalSpace X] : ChainComplex (ModuleCat.{u} ℤ) ℕ :=
   ((singularChainComplexFunctor' (ModuleCat.{u} ℤ)).obj integralSingularCoefficients).obj (TopCat.of X)
-
 
 abbrev integralSingularHomology (n : ℕ) (X : Type u) [TopologicalSpace X] : ModuleCat.{u} ℤ :=
   (integralSingularChains X).homology n
 
 variable {X Y Z : Type u} [TopologicalSpace X] [TopologicalSpace Y] [TopologicalSpace Z]
 
-
 def integralSingularHomologyMap (n : ℕ) (f : C(X, Y)) :
     integralSingularHomology n X →ₗ[ℤ] integralSingularHomology n Y :=
   (((singularHomologyFunctor' (ModuleCat.{u} ℤ) n).obj integralSingularCoefficients).map
     (TopCat.ofHom f)).hom
-
 
 theorem integralSingularHomologyMap_id (n : ℕ) :
     integralSingularHomologyMap n (.id X) = LinearMap.id :=
@@ -973,15 +819,12 @@ theorem integralSingularHomologyMap_id (n : ℕ) :
     (((singularHomologyFunctor' (ModuleCat.{u} ℤ) n).obj integralSingularCoefficients).map_id
       (TopCat.of X))
 
-
 theorem integralSingularHomologyMap_comp (n : ℕ) (f : C(X, Y)) (g : C(Y, Z)) :
     integralSingularHomologyMap n (g.comp f) =
       (integralSingularHomologyMap n g).comp (integralSingularHomologyMap n f) :=
   congrArg ModuleCat.Hom.hom
     (((singularHomologyFunctor' (ModuleCat.{u} ℤ) n).obj integralSingularCoefficients).map_comp
       (TopCat.ofHom f) (TopCat.ofHom g))
-
-
 
 theorem integralSingularHomologyMap_homotopic (n : ℕ) {f g : C(X, Y)} (h : f.Homotopic g) :
     integralSingularHomologyMap n f = integralSingularHomologyMap n g := by
@@ -991,16 +834,12 @@ theorem integralSingularHomologyMap_homotopic (n : ℕ) {f g : C(X, Y)} (h : f.H
       _ _ _ (TopCat.of X) (TopCat.of Y) (TopCat.ofHom f) (TopCat.ofHom g) _ H
         integralSingularCoefficients n)
 
-
-
 end DifferentialGeometry.Topology
 
 end
 end
 -- module DifferentialGeometry.External.CanonicalTopology.Topology.Homology.Homotopy
 section
-
-
 
 noncomputable section
 
@@ -1012,8 +851,6 @@ universe u
 namespace DifferentialGeometry.Topology
 
 variable {X Y : Type u} [TopologicalSpace X] [TopologicalSpace Y]
-
-
 
 def integralSingularHomologyHomotopyEquiv (n : ℕ) (e : X ≃ₕ Y) :
     integralSingularHomology n X ≃ₗ[ℤ] integralSingularHomology n Y where
@@ -1028,16 +865,12 @@ def integralSingularHomologyHomotopyEquiv (n : ℕ) (e : X ≃ₕ Y) :
       ((integralSingularHomologyMap_homotopic n e.right_inv).trans (integralSingularHomologyMap_id n))
     exact LinearMap.congr_fun h a
 
-
-
 theorem integralSingularHomology_subsingleton_of_totallyDisconnected (n : ℕ) (hn : n ≠ 0)
     (X : Type u) [TopologicalSpace X] [TotallyDisconnectedSpace X] :
     Subsingleton (integralSingularHomology n X) :=
   ModuleCat.subsingleton_of_isZero
     (isZero_singularHomologyFunctor_of_totallyDisconnectedSpace' (ModuleCat.{u} ℤ) n
       integralSingularCoefficients (TopCat.of X) hn)
-
-
 
 theorem integralSingularHomologyMap_const (n : ℕ) (hn : n ≠ 0) (y : Y) :
     integralSingularHomologyMap n (ContinuousMap.const X y) = 0 := by
@@ -1050,17 +883,14 @@ theorem integralSingularHomologyMap_const (n : ℕ) (hn : n ≠ 0) (y : Y) :
   have ha : integralSingularHomologyMap n f a = 0 := Subsingleton.elim _ _
   simp only [LinearMap.comp_apply, ha, map_zero, LinearMap.zero_apply]
 
-
 theorem integralSingularHomologyMap_nullhomotopic (n : ℕ) (hn : n ≠ 0)
     {f : C(X, Y)} (h : f.Nullhomotopic) : integralSingularHomologyMap n f = 0 := by
   obtain ⟨y, hy⟩ := h
   exact (integralSingularHomologyMap_homotopic n hy).trans
     (integralSingularHomologyMap_const n hn y)
 
-
-
-theorem integralSingularHomology_subsingleton_of_contractible (n : ℕ) (hn : n ≠ 0)
-    (X : Type u) [TopologicalSpace X] [ContractibleSpace X] :
+theorem integralSingularHomology_subsingleton_of_contractible (n : ℕ)
+    (X : Type u) (hn : n ≠ 0 := by omega) [TopologicalSpace X] [ContractibleSpace X] :
     Subsingleton (integralSingularHomology n X) := by
   have h := (integralSingularHomologyMap_id (X := X) n).symm.trans
     (integralSingularHomologyMap_nullhomotopic n hn (id_nullhomotopic X))
@@ -1074,14 +904,6 @@ end
 -- module DifferentialGeometry.External.CanonicalTopology.Topology.Homology.Relative
 section
 
-
-
-
-
-
-
-
-
 noncomputable section
 
 open CategoryTheory CategoryTheory.Limits AlgebraicTopology ContinuousMap
@@ -1092,13 +914,10 @@ namespace DifferentialGeometry.Topology
 
 variable {X Y : Type u} [TopologicalSpace X] [TopologicalSpace Y]
 
-
 abbrev integralSingularChainMap (f : C(X, Y)) : integralSingularChains X ⟶ integralSingularChains Y :=
   ((singularChainComplexFunctor' (ModuleCat.{u} ℤ)).obj integralSingularCoefficients).map (TopCat.ofHom f)
 
-
 def singularSubspaceInclusion (A : Set X) : C(A, X) := ⟨Subtype.val, continuous_subtype_val⟩
-
 
 instance integralSingularChainMap_subspace_mono (A : Set X) :
     Mono (integralSingularChainMap (singularSubspaceInclusion A)) := by
@@ -1106,16 +925,12 @@ instance integralSingularChainMap_subspace_mono (A : Set X) :
     (TopCat.mono_iff_injective _).mpr Subtype.val_injective
   exact Functor.map_mono _ _
 
-
-
 def integralRelativeChains (A : Set X) : ChainComplex (ModuleCat.{u} ℤ) ℕ :=
   cokernel (integralSingularChainMap (singularSubspaceInclusion A))
-
 
 def integralRelativeChainSequence (A : Set X) : ShortComplex (ChainComplex (ModuleCat.{u} ℤ) ℕ) :=
   ShortComplex.mk (integralSingularChainMap (singularSubspaceInclusion A))
     (cokernel.π _) (cokernel.condition _)
-
 
 theorem integralRelativeChainSequence_shortExact (A : Set X) :
     (integralRelativeChainSequence A).ShortExact where
@@ -1123,26 +938,12 @@ theorem integralRelativeChainSequence_shortExact (A : Set X) :
   mono_f := integralSingularChainMap_subspace_mono A
   epi_g := inferInstanceAs (Epi (cokernel.π (integralSingularChainMap (singularSubspaceInclusion A))))
 
-
 abbrev integralRelativeHomology (n : ℕ) (A : Set X) : ModuleCat.{u} ℤ :=
   (integralRelativeChains A).homology n
-
-
-def integralAbsoluteToRelative (n : ℕ) (A : Set X) :
-    integralSingularHomology n X →ₗ[ℤ] integralRelativeHomology n A :=
-  (HomologicalComplex.homologyMap (integralRelativeChainSequence A).g n).hom
-
 
 def integralRelativeConnecting (n : ℕ) (A : Set X) :
     integralRelativeHomology (n + 1) A →ₗ[ℤ] integralSingularHomology n A :=
   ((integralRelativeChainSequence_shortExact A).δ (n + 1) n (by simp)).hom
-
-
-theorem integralRelative_exact_relative (n : ℕ) (A : Set X) :
-    Function.Exact (integralAbsoluteToRelative (n + 1) A) (integralRelativeConnecting n A) :=
-  (ShortComplex.ShortExact.moduleCat_exact_iff_function_exact _).mp
-    ((integralRelativeChainSequence_shortExact A).homology_exact₃ (n + 1) n (by simp))
-
 
 theorem integralRelative_exact_subspace (n : ℕ) (A : Set X) :
     Function.Exact (integralRelativeConnecting n A)
@@ -1150,13 +951,11 @@ theorem integralRelative_exact_subspace (n : ℕ) (A : Set X) :
   (ShortComplex.ShortExact.moduleCat_exact_iff_function_exact _).mp
     ((integralRelativeChainSequence_shortExact A).homology_exact₁ (n + 1) n (by simp))
 
-
-
 def integralRelativeConnectingEquivOfContractible [ContractibleSpace X]
     (n : ℕ) (hn : n ≠ 0) (A : Set X) :
     integralRelativeHomology (n + 1) A ≃ₗ[ℤ] integralSingularHomology n A := by
-  let := integralSingularHomology_subsingleton_of_contractible n hn X
-  let := integralSingularHomology_subsingleton_of_contractible (n + 1) (by omega) X
+  let := integralSingularHomology_subsingleton_of_contractible n X hn
+  let := integralSingularHomology_subsingleton_of_contractible (n + 1) X
   exact ((integralRelativeChainSequence_shortExact A).δIso (n + 1) n (by simp)
     (ModuleCat.isZero_of_subsingleton (integralSingularHomology (n + 1) X))
     (ModuleCat.isZero_of_subsingleton (integralSingularHomology n X))).toLinearEquiv
@@ -1168,8 +967,6 @@ end
 -- module DifferentialGeometry.External.CanonicalTopology.Topology.Homology.SimplexBasis
 section
 
-
-
 noncomputable section
 
 open CategoryTheory CategoryTheory.Limits AlgebraicTopology ContinuousMap Module
@@ -1179,16 +976,12 @@ universe u
 
 namespace DifferentialGeometry.Topology
 
-
 abbrev integralSingularSimplex (n : ℕ) (X : Type u) [TopologicalSpace X] :=
   (TopCat.toSSet'.obj (TopCat.of X)).obj (Opposite.op ⦋n⦌)
-
 
 def integralSingularSimplexEquiv (n : ℕ) (X : Type u) [TopologicalSpace X] :
     integralSingularSimplex n X ≃ C(Convexity.StdSimplex ℝ (Fin (n + 1)), X) :=
   (TopCat.of X).toSSetObjEquiv' (Opposite.op ⦋n⦌)
-
-
 
 def integralSingularChainFinsuppIso (n : ℕ) (X : Type u) [TopologicalSpace X] :
     (integralSingularChains X).X n ≅
@@ -1197,19 +990,14 @@ def integralSingularChainFinsuppIso (n : ℕ) (X : Type u) [TopologicalSpace X] 
     integralSingularCoefficients n).coconePointUniqueUpToIso
       (ModuleCat.finsuppCoconeIsColimit ℤ (ULift.{u} ℤ) (integralSingularSimplex n X))
 
-
-
 def integralSingularChainRepr (n : ℕ) (X : Type u) [TopologicalSpace X] :
     (integralSingularChains X).X n ≃ₗ[ℤ] (integralSingularSimplex n X →₀ ℤ) :=
   (integralSingularChainFinsuppIso n X).toLinearEquiv.trans
     (Finsupp.mapRange.linearEquiv ULift.moduleEquiv)
 
-
-
 def integralSingularChainBasis (n : ℕ) (X : Type u) [TopologicalSpace X] :
     Basis (integralSingularSimplex n X) ℤ ((integralSingularChains X).X n) :=
   Basis.ofRepr (integralSingularChainRepr n X)
-
 
 end DifferentialGeometry.Topology
 
@@ -1217,8 +1005,6 @@ end
 end
 -- module DifferentialGeometry.External.CanonicalTopology.Topology.Homology.SimplexBoundary
 section
-
-
 
 noncomputable section
 
@@ -1231,11 +1017,9 @@ namespace DifferentialGeometry.Topology
 
 variable {X : Type u} [TopologicalSpace X]
 
-
 def integralSimplexChain (n : ℕ) (σ : integralSingularSimplex n X) :
     (integralSingularChains X).X n :=
   (TopCat.toSSet'.obj (TopCat.of X)).ιChainComplex (R := integralSingularCoefficients) σ (ULift.up 1)
-
 
 theorem integralSingularChainRepr_simplex (n : ℕ) (σ : integralSingularSimplex n X) :
     integralSingularChainRepr n X (integralSimplexChain n σ) = Finsupp.single σ 1 := by
@@ -1248,13 +1032,11 @@ theorem integralSingularChainRepr_simplex (n : ℕ) (σ : integralSingularSimple
     (integralSimplexChain n σ)) = _
   rw [he, Finsupp.mapRange_single]
 
-
 theorem integralSingularChainBasis_apply (n : ℕ) (σ : integralSingularSimplex n X) :
     integralSingularChainBasis n X σ = integralSimplexChain n σ := by
   apply (integralSingularChainRepr n X).injective
   rw [integralSingularChainRepr_simplex]
   exact (integralSingularChainBasis n X).repr_self σ
-
 
 theorem integralSimplexChain_boundary (n : ℕ) (σ : integralSingularSimplex (n + 1) X) :
     (integralSingularChains X).d (n + 1) n (integralSimplexChain (n + 1) σ) =
@@ -1275,14 +1057,11 @@ theorem integralSimplexChain_boundary (n : ℕ) (σ : integralSingularSimplex (n
   intro i _
   exact map_zsmul ev _ _
 
-
-
 theorem integralSimplexChain_boundary_one (σ : integralSingularSimplex 1 X) :
     (integralSingularChains X).d 1 0 (integralSimplexChain 1 σ) =
       integralSimplexChain 0 ((TopCat.toSSet'.obj (TopCat.of X)).δ 0 σ) -
         integralSimplexChain 0 ((TopCat.toSSet'.obj (TopCat.of X)).δ 1 σ) := by
   simpa [Fin.sum_univ_two, sub_eq_add_neg] using integralSimplexChain_boundary 0 σ
-
 
 end DifferentialGeometry.Topology
 
@@ -1290,8 +1069,6 @@ end
 end
 -- module DifferentialGeometry.External.CanonicalTopology.Topology.Homology.SimplexMaps
 section
-
-
 
 noncomputable section
 
@@ -1304,17 +1081,13 @@ namespace DifferentialGeometry.Topology
 
 variable {X Y : Type u} [TopologicalSpace X] [TopologicalSpace Y]
 
-
 def integralSingularSimplexMap (n : ℕ) (f : C(X, Y)) (σ : integralSingularSimplex n X) :
     integralSingularSimplex n Y :=
   (TopCat.toSSet'.map (TopCat.ofHom f)).app (Opposite.op ⦋n⦌) σ
 
-
 theorem integralSingularSimplexMap_apply (n : ℕ) (f : C(X, Y)) (σ : integralSingularSimplex n X) :
     integralSingularSimplexEquiv n Y (integralSingularSimplexMap n f σ) =
       f.comp (integralSingularSimplexEquiv n X σ) := rfl
-
-
 
 theorem integralSimplexChain_map (n : ℕ) (f : C(X, Y)) (σ : integralSingularSimplex n X) :
     (integralSingularChainMap f).f n (integralSimplexChain n σ) =
@@ -1332,8 +1105,6 @@ end
 -- module DifferentialGeometry.External.CanonicalTopology.Topology.Homology.AffineSimplex
 section
 
-
-
 noncomputable section
 
 open CategoryTheory AlgebraicTopology ContinuousMap Set Module
@@ -1345,12 +1116,10 @@ namespace DifferentialGeometry.Topology
 
 variable {E : Type u} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
-
 def affineSimplexMap {ι : Type*} [Fintype ι] (v : ι → E) : C(Convexity.StdSimplex ℝ ι, E) :=
   ⟨fun t => ∑ i, t.weights i • v i,
     continuous_finsetSum _ (fun i _ =>
       (Convexity.StdSimplex.continuous_weights_apply ℝ i).smul continuous_const)⟩
-
 
 theorem affineSimplexMap_vertex {ι : Type*} [Fintype ι]
     (v : ι → E) (i : ι) : affineSimplexMap v (Convexity.StdSimplex.single i) = v i := by
@@ -1358,14 +1127,10 @@ theorem affineSimplexMap_vertex {ι : Type*} [Fintype ι]
   change ∑ j, (Finsupp.single i (1 : ℝ)) j • v j = v i
   simp [Finsupp.single_apply]
 
-
-
 theorem affineSimplexMap_mem_convexHull {ι : Type*} [Fintype ι] (v : ι → E)
     (t : Convexity.StdSimplex ℝ ι) : affineSimplexMap v t ∈ convexHull ℝ (range v) :=
   (convex_convexHull ℝ (range v)).sum_mem (fun i _ => t.weights_nonneg i) t.total_of_fintype
     (fun i _ => subset_convexHull ℝ (range v) ⟨i, rfl⟩)
-
-
 
 theorem affineSimplexMap_map {ι κ : Type*} [Fintype ι] [Fintype κ]
     (f : ι → κ) (v : κ → E) (t : Convexity.StdSimplex ℝ ι) :
@@ -1381,10 +1146,8 @@ theorem affineSimplexMap_map {ι κ : Type*} [Fintype ι] [Fintype κ]
       Finsupp.sum_mapDomain_index (fun _ => zero_smul ℝ _) (fun _ _ _ => add_smul _ _ _)
     _ = ∑ i, t.weights i • v (f i) := Finsupp.sum_fintype _ _ (by simp)
 
-
 def affineSingularSimplex (n : ℕ) (v : Fin (n + 1) → E) : integralSingularSimplex n E :=
   (integralSingularSimplexEquiv n E).symm (affineSimplexMap v)
-
 
 theorem affineSingularSimplex_face (n : ℕ) (v : Fin (n + 2) → E) (i : Fin (n + 2)) :
     (TopCat.toSSet'.obj (TopCat.of E)).δ i (affineSingularSimplex (n + 1) v) =
@@ -1410,8 +1173,6 @@ end
 -- module DifferentialGeometry.External.CanonicalTopology.Topology.Homology.AffineChains
 section
 
-
-
 noncomputable section
 
 open CategoryTheory AlgebraicTopology ContinuousMap Set Module
@@ -1423,10 +1184,8 @@ namespace DifferentialGeometry.Topology
 
 variable {E : Type u} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
-
 def affineSingularChain (n : ℕ) (v : Fin (n + 1) → E) : (integralSingularChains E).X n :=
   integralSimplexChain n (affineSingularSimplex n v)
-
 
 theorem affineSingularChain_boundary (n : ℕ) (v : Fin (n + 2) → E) :
     (integralSingularChains E).d (n + 1) n (affineSingularChain (n + 1) v) =
@@ -1434,7 +1193,6 @@ theorem affineSingularChain_boundary (n : ℕ) (v : Fin (n + 2) → E) :
   unfold affineSingularChain
   rw [integralSimplexChain_boundary]
   simp only [affineSingularSimplex_face]
-
 
 theorem affineSingularSimplex_injective (n : ℕ) :
     Function.Injective (affineSingularSimplex (E := E) n) := by
@@ -1447,8 +1205,6 @@ theorem affineSingularSimplex_injective (n : ℕ) :
   funext i
   simpa only [affineSimplexMap_vertex] using congrArg
     (fun F : C(Convexity.StdSimplex ℝ (Fin (n + 1)), E) => F (Convexity.StdSimplex.single i)) he
-
-
 
 theorem affineSingularChain_cone_boundary (n : ℕ) (a : E) (v : Fin (n + 2) → E) :
     (integralSingularChains E).d (n + 2) (n + 1)
@@ -1476,8 +1232,6 @@ end
 -- module DifferentialGeometry.External.CanonicalTopology.Topology.Homology.AffineCones
 section
 
-
-
 noncomputable section
 
 open CategoryTheory AlgebraicTopology ContinuousMap Set Module
@@ -1489,14 +1243,11 @@ namespace DifferentialGeometry.Topology
 
 variable {E : Type u} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
-
-
 def affineSingularConeBasis (n : ℕ) (a : E) (σ : integralSingularSimplex n E) :
     (integralSingularChains E).X (n + 1) := by
   classical
   exact if h : ∃ v, affineSingularSimplex n v = σ then
     affineSingularChain (n + 1) (Fin.cons a h.choose) else 0
-
 
 theorem affineSingularConeBasis_affine (n : ℕ) (a : E) (v : Fin (n + 1) → E) :
     affineSingularConeBasis n a (affineSingularSimplex n v) =
@@ -1506,12 +1257,10 @@ theorem affineSingularConeBasis_affine (n : ℕ) (a : E) (v : Fin (n + 1) → E)
   let h : ∃ w, affineSingularSimplex n w = affineSingularSimplex n v := ⟨v, rfl⟩
   rw [dite_eq_left h, affineSingularSimplex_injective n h.choose_spec]
 
-
 def affineSingularCone (n : ℕ) (a : E) :
     (integralSingularChains E).X n →ₗ[ℤ] (integralSingularChains E).X (n + 1) :=
   (integralSingularChainBasis n E).constr (M' := (integralSingularChains E).X (n + 1)) ℕ
     (affineSingularConeBasis n a)
-
 
 theorem affineSingularCone_affine (n : ℕ) (a : E) (v : Fin (n + 1) → E) :
     affineSingularCone n a (affineSingularChain n v) =
@@ -1520,7 +1269,6 @@ theorem affineSingularCone_affine (n : ℕ) (a : E) (v : Fin (n + 1) → E) :
   rw [← integralSingularChainBasis_apply]
   exact ((integralSingularChainBasis n E).constr_basis ℕ _ (affineSingularSimplex n v)).trans
     (affineSingularConeBasis_affine n a v)
-
 
 theorem affineSingularCone_boundary_affine (n : ℕ) (a : E) (v : Fin (n + 2) → E) :
     (integralSingularChains E).d (n + 2) (n + 1)
@@ -1541,8 +1289,6 @@ end
 -- module DifferentialGeometry.External.CanonicalTopology.Topology.Homology.ChainsIn
 section
 
-
-
 noncomputable section
 
 open CategoryTheory AlgebraicTopology ContinuousMap Set Module
@@ -1554,20 +1300,16 @@ namespace DifferentialGeometry.Topology
 
 variable {X : Type u} [TopologicalSpace X]
 
-
-
 def integralSingularChainsIn (n : ℕ) (A : Set X) :
     Submodule ℤ ((integralSingularChains X).X n) :=
   Submodule.span ℤ {c | ∃ σ : integralSingularSimplex n X,
     range (integralSingularSimplexEquiv n X σ) ⊆ A ∧ c = integralSimplexChain n σ}
-
 
 def integralSingularSimplexRestriction (n : ℕ) (A : Set X) (σ : integralSingularSimplex n X)
     (hσ : range (integralSingularSimplexEquiv n X σ) ⊆ A) : integralSingularSimplex n A :=
   (integralSingularSimplexEquiv n A).symm
     ⟨fun t => ⟨integralSingularSimplexEquiv n X σ t, hσ ⟨t, rfl⟩⟩,
       (integralSingularSimplexEquiv n X σ).continuous.subtype_mk _⟩
-
 
 theorem integralSingularSimplexRestriction_inclusion (n : ℕ) (A : Set X)
     (σ : integralSingularSimplex n X) (hσ : range (integralSingularSimplexEquiv n X σ) ⊆ A) :
@@ -1578,8 +1320,6 @@ theorem integralSingularSimplexRestriction_inclusion (n : ℕ) (A : Set X)
   unfold integralSingularSimplexRestriction
   rw [Equiv.apply_symm_apply]
   rfl
-
-
 
 theorem integralSingularChainsIn_eq_range (n : ℕ) (A : Set X) :
     integralSingularChainsIn n A =
@@ -1609,7 +1349,6 @@ theorem integralSingularChainsIn_eq_range (n : ℕ) (A : Set X) :
       ((integralSingularChainMap (singularSubspaceInclusion A)).f n).hom
         (integralSingularChainsIn n A) from htop.symm ▸ Submodule.mem_top
 
-
 theorem integralSingularChainsIn_boundary (n : ℕ) (A : Set X)
     {c : (integralSingularChains X).X (n + 1)} (hc : c ∈ integralSingularChainsIn (n + 1) A) :
     (integralSingularChains X).d (n + 1) n c ∈ integralSingularChainsIn n A := by
@@ -1627,8 +1366,6 @@ end
 -- module DifferentialGeometry.External.CanonicalTopology.Topology.Homology.ChainSupport
 section
 
-
-
 noncomputable section
 
 open CategoryTheory AlgebraicTopology ContinuousMap Set Module
@@ -1640,8 +1377,6 @@ namespace DifferentialGeometry.Topology
 
 variable {X : Type u} [TopologicalSpace X]
 
-
-
 theorem integralSingularChainsIn_eq_span_basis (n : ℕ) (A : Set X) :
     integralSingularChainsIn n A = Submodule.span ℤ
       (integralSingularChainBasis n X ''
@@ -1649,13 +1384,9 @@ theorem integralSingularChainsIn_eq_span_basis (n : ℕ) (A : Set X) :
   unfold integralSingularChainsIn
   congr 1
   ext c
-  constructor
-  · rintro ⟨σ, hσ, rfl⟩
-    exact ⟨σ, hσ, integralSingularChainBasis_apply n σ⟩
-  · rintro ⟨σ, hσ, rfl⟩
-    exact ⟨σ, hσ, integralSingularChainBasis_apply n σ⟩
-
-
+  constructor <;> (
+    rintro ⟨σ, hσ, rfl⟩
+    exact ⟨σ, hσ, integralSingularChainBasis_apply n σ⟩)
 
 theorem integralSingularChainsIn_mem_iff (n : ℕ) (A : Set X)
     (c : (integralSingularChains X).X n) :
@@ -1671,14 +1402,11 @@ theorem integralSingularChainsIn_mem_iff (n : ℕ) (A : Set X)
   · intro h σ hσ
     exact h σ (Finsupp.mem_support_iff.mp hσ)
 
-
 theorem integralSingularChainsIn_mono (n : ℕ) {A B : Set X} (h : A ⊆ B) :
     integralSingularChainsIn n A ≤ integralSingularChainsIn n B := by
   intro c hc
   rw [integralSingularChainsIn_mem_iff] at hc ⊢
   exact fun σ hσ => (hc σ hσ).trans h
-
-
 
 theorem integralSingularChainsIn_inter (n : ℕ) (A B : Set X) :
     integralSingularChainsIn n (A ∩ B) =
@@ -1692,15 +1420,12 @@ theorem integralSingularChainsIn_inter (n : ℕ) (A B : Set X) :
     exact subset_inter ((integralSingularChainsIn_mem_iff n A c).mp hc.1 σ hσ)
       ((integralSingularChainsIn_mem_iff n B c).mp hc.2 σ hσ)
 
-
 end DifferentialGeometry.Topology
 
 end
 end
 -- module DifferentialGeometry.External.CanonicalTopology.Topology.Homology.AffineCarriers
 section
-
-
 
 noncomputable section
 
@@ -1713,18 +1438,14 @@ namespace DifferentialGeometry.Topology
 
 variable {E : Type u} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
-
 def affineSingularChainsIn (n : ℕ) (A : Set E) :
     Submodule ℤ ((integralSingularChains E).X n) :=
   Submodule.span ℤ {c | ∃ v : Fin (n + 1) → E,
     (∀ i, v i ∈ A) ∧ c = affineSingularChain n v}
 
-
 theorem affineSingularChain_mem (n : ℕ) (A : Set E) (v : Fin (n + 1) → E)
     (hv : ∀ i, v i ∈ A) : affineSingularChain n v ∈ affineSingularChainsIn n A :=
   Submodule.subset_span ⟨v, hv, rfl⟩
-
-
 
 theorem affineSingularChainsIn_le (n : ℕ) {A : Set E} (hA : Convex ℝ A) :
     affineSingularChainsIn n A ≤ integralSingularChainsIn n A := by
@@ -1737,7 +1458,6 @@ theorem affineSingularChainsIn_le (n : ℕ) {A : Set E} (hA : Convex ℝ A) :
     (affineSimplexMap v)) t ∈ A
   rw [Equiv.apply_symm_apply]
   exact (convexHull_min (range_subset_iff.mpr hv) hA) (affineSimplexMap_mem_convexHull v t)
-
 
 theorem affineSingularChainsIn_boundary (n : ℕ) (A : Set E)
     {c : (integralSingularChains E).X (n + 1)} (hc : c ∈ affineSingularChainsIn (n + 1) A) :
@@ -1753,7 +1473,6 @@ theorem affineSingularChainsIn_boundary (n : ℕ) (A : Set E)
         (affineSingularChain_mem n A (v ∘ i.succAbove) (fun j => hv _)) _)
   exact h hc
 
-
 theorem affineSingularCone_mem (n : ℕ) {A : Set E} {a : E} (ha : a ∈ A)
     {c : (integralSingularChains E).X n} (hc : c ∈ affineSingularChainsIn n A) :
     affineSingularCone n a c ∈ affineSingularChainsIn (n + 1) A := by
@@ -1765,8 +1484,6 @@ theorem affineSingularCone_mem (n : ℕ) {A : Set E} {a : E} (ha : a ∈ A)
     rw [affineSingularCone_affine]
     exact affineSingularChain_mem (n + 1) A (Fin.cons a v) (Fin.cases ha hv)
   exact h hc
-
-
 
 theorem affineSingularCone_boundary (n : ℕ) (a : E) (A : Set E)
     {c : (integralSingularChains E).X (n + 1)} (hc : c ∈ affineSingularChainsIn (n + 1) A) :
@@ -1788,8 +1505,6 @@ end
 -- module DifferentialGeometry.External.CanonicalTopology.Topology.Homology.Augmentation
 section
 
-
-
 noncomputable section
 
 open CategoryTheory AlgebraicTopology ContinuousMap Module
@@ -1801,16 +1516,13 @@ namespace DifferentialGeometry.Topology
 
 variable {X : Type u} [TopologicalSpace X]
 
-
 def integralSingularAugmentation : (integralSingularChains X).X 0 →ₗ[ℤ] ℤ :=
   (integralSingularChainBasis 0 X).constr (M' := ℤ) ℕ (fun _ => 1)
-
 
 theorem integralSingularAugmentation_simplex (σ : integralSingularSimplex 0 X) :
     integralSingularAugmentation (integralSimplexChain 0 σ) = 1 := by
   rw [← integralSingularChainBasis_apply]
   exact (integralSingularChainBasis 0 X).constr_basis ℕ _ σ
-
 
 theorem integralSingularAugmentation_boundary :
     integralSingularAugmentation.comp ((integralSingularChains X).d 1 0).hom = 0 := by
@@ -1829,8 +1541,6 @@ end
 -- module DifferentialGeometry.External.CanonicalTopology.Topology.Homology.AffineZeroCone
 section
 
-
-
 noncomputable section
 
 open CategoryTheory AlgebraicTopology ContinuousMap Set Module
@@ -1841,7 +1551,6 @@ universe u
 namespace DifferentialGeometry.Topology
 
 variable {E : Type u} [NormedAddCommGroup E] [NormedSpace ℝ E]
-
 
 def affineSingularAugmentationChain (a : E) :
     (integralSingularChains E).X 0 →ₗ[ℤ] (integralSingularChains E).X 0 where
@@ -1854,15 +1563,12 @@ def affineSingularAugmentationChain (a : E) :
     exact (mul_zsmul _ _ _).trans
       (int_smul_eq_zsmul ((integralSingularChains E).X 0).isModule k _).symm
 
-
-
 theorem affineSingularAugmentationChain_affine (a : E) (v : Fin 1 → E) :
     affineSingularAugmentationChain a (affineSingularChain 0 v) =
       affineSingularChain 0 (fun _ => a) := by
   change integralSingularAugmentation (integralSimplexChain 0 (affineSingularSimplex 0 v)) •
     affineSingularChain 0 (fun _ => a) = _
   rw [integralSingularAugmentation_simplex, one_zsmul]
-
 
 theorem affineSingularCone_boundary_zero_affine (a : E) (v : Fin 1 → E) :
     (integralSingularChains E).d 1 0 (affineSingularCone 0 a (affineSingularChain 0 v)) =
@@ -1878,7 +1584,6 @@ theorem affineSingularCone_boundary_zero_affine (a : E) (v : Fin 1 → E) :
   simp only [Fin.val_zero, Fin.val_one, pow_zero, pow_one, one_zsmul, neg_one_zsmul,
     sub_eq_add_neg]
 
-
 theorem affineSingularCone_boundary_zero (a : E) (A : Set E)
     {c : (integralSingularChains E).X 0} (hc : c ∈ affineSingularChainsIn 0 A) :
     (integralSingularChains E).d 1 0 (affineSingularCone 0 a c) =
@@ -1891,7 +1596,6 @@ theorem affineSingularCone_boundary_zero (a : E) (A : Set E)
     change F (affineSingularChain 0 v) = 0
     exact sub_eq_zero.mpr (affineSingularCone_boundary_zero_affine a v)
   exact sub_eq_zero.mp (h hc)
-
 
 theorem affineSingularCone_bounds_zero (a : E) (A : Set E)
     {c : (integralSingularChains E).X 0} (hc : c ∈ affineSingularChainsIn 0 A)
@@ -1910,8 +1614,6 @@ end
 -- module DifferentialGeometry.External.CanonicalTopology.Topology.Homology.AffineSubdivision
 section
 
-
-
 noncomputable section
 
 open CategoryTheory AlgebraicTopology ContinuousMap Set Module
@@ -1923,17 +1625,12 @@ namespace DifferentialGeometry.Topology
 
 variable {E : Type u} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
-
 def affineSimplexBarycenter (n : ℕ) (v : Fin (n + 1) → E) : E :=
   affineSimplexMap v Convexity.StdSimplex.barycenter
-
 
 theorem affineSimplexBarycenter_mem (n : ℕ) (v : Fin (n + 1) → E)
     {A : Set E} (hA : Convex ℝ A) (hv : ∀ i, v i ∈ A) : affineSimplexBarycenter n v ∈ A :=
   convexHull_min (range_subset_iff.mpr hv) hA (affineSimplexMap_mem_convexHull v _)
-
-
-
 
 def affineSingularSubdivision (n : ℕ) :
     (integralSingularChains E).X n →ₗ[ℤ] (integralSingularChains E).X n :=
@@ -1948,11 +1645,8 @@ def affineSingularSubdivision (n : ℕ) :
             (affineSingularSubdivision n ((integralSingularChains E).d (n + 1) n
               (integralSimplexChain (n + 1) σ))) else 0)
 
-
 theorem affineSingularSubdivision_zero (c : (integralSingularChains E).X 0) :
     affineSingularSubdivision 0 c = c := rfl
-
-
 
 theorem affineSingularSubdivision_succ (n : ℕ) (v : Fin (n + 2) → E) :
     affineSingularSubdivision (n + 1) (affineSingularChain (n + 1) v) =
@@ -1968,7 +1662,6 @@ theorem affineSingularSubdivision_succ (n : ℕ) (v : Fin (n + 2) → E) :
   let h : ∃ w, affineSingularSimplex (n + 1) w = affineSingularSimplex (n + 1) v := ⟨v, rfl⟩
   rw [dite_eq_left h, affineSingularSimplex_injective (n + 1) h.choose_spec]
   rfl
-
 
 theorem affineSingularSubdivision_mem (n : ℕ) {A : Set E} (hA : Convex ℝ A)
     {c : (integralSingularChains E).X n} (hc : c ∈ affineSingularChainsIn n A) :
@@ -1994,8 +1687,6 @@ end
 -- module DifferentialGeometry.External.CanonicalTopology.Topology.Homology.BarycenterBounds
 section
 
-
-
 noncomputable section
 
 open Set
@@ -2005,8 +1696,6 @@ universe u
 namespace DifferentialGeometry.Topology
 
 variable {E : Type u} [NormedAddCommGroup E] [NormedSpace ℝ E]
-
-
 
 theorem affineSimplexBarycenter_sub (n : ℕ) (v : Fin (n + 1) → E) (x : E) :
     affineSimplexBarycenter n v - x = ((n + 1 : ℝ)⁻¹) • ∑ i, (v i - x) := by
@@ -2021,7 +1710,6 @@ theorem affineSimplexBarycenter_sub (n : ℕ) (v : Fin (n + 1) → E) (x : E) :
 
 omit [NormedSpace ℝ E] in
 
-
 theorem affineSimplex_vertex_distance_sum (n : ℕ) (v : Fin (n + 1) → E) (j : Fin (n + 1)) :
     (∑ i, ‖v i - v j‖) ≤ (n : ℝ) * Metric.diam (range v) := by
   rw [Fin.sum_univ_succAbove _ j]
@@ -2034,8 +1722,6 @@ theorem affineSimplex_vertex_distance_sum (n : ℕ) (v : Fin (n + 1) → E) (j :
       exact Metric.dist_le_diam_of_mem (finite_range v).isBounded ⟨j.succAbove i, rfl⟩ ⟨j, rfl⟩
     _ = (n : ℝ) * Metric.diam (range v) := by simp
 
-
-
 theorem affineSimplexBarycenter_dist_vertex (n : ℕ) (v : Fin (n + 1) → E) (j : Fin (n + 1)) :
     dist (affineSimplexBarycenter n v) (v j) ≤
       ((n : ℝ) / (n + 1)) * Metric.diam (range v) := by
@@ -2047,7 +1733,6 @@ theorem affineSimplexBarycenter_dist_vertex (n : ℕ) (v : Fin (n + 1) → E) (j
       mul_le_mul_of_nonneg_left ((norm_sum_le _ _).trans (affineSimplex_vertex_distance_sum n v j))
         (by positivity)
     _ = _ := by ring
-
 
 theorem affineSimplexBarycenter_dist_convexHull (n : ℕ) (v : Fin (n + 1) → E)
     {x : E} (hx : x ∈ convexHull ℝ (range v)) :
@@ -2064,8 +1749,6 @@ end
 -- module DifferentialGeometry.External.CanonicalTopology.Topology.Homology.AffineMesh
 section
 
-
-
 noncomputable section
 
 open CategoryTheory Set Module
@@ -2076,19 +1759,15 @@ namespace DifferentialGeometry.Topology
 
 variable {E : Type u} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
-
-
 def affineSingularMesh (n : ℕ) (A : Set E) (δ : ℝ) :
     Submodule ℤ ((integralSingularChains E).X n) :=
   Submodule.span ℤ {c | ∃ v : Fin (n + 1) → E,
     (∀ i, v i ∈ A) ∧ Metric.diam (range v) ≤ δ ∧ c = affineSingularChain n v}
 
-
 theorem affineSingularMesh_generator (n : ℕ) (A : Set E) (δ : ℝ) (v : Fin (n + 1) → E)
     (hv : ∀ i, v i ∈ A) (hd : Metric.diam (range v) ≤ δ) :
     affineSingularChain n v ∈ affineSingularMesh n A δ :=
   Submodule.subset_span ⟨v, hv, hd, rfl⟩
-
 
 theorem affineSingularMesh_mono (n : ℕ) {A B : Set E} {δ ε : ℝ} (hAB : A ⊆ B) (hδε : δ ≤ ε) :
     affineSingularMesh n A δ ≤ affineSingularMesh n B ε := by
@@ -2096,13 +1775,11 @@ theorem affineSingularMesh_mono (n : ℕ) {A B : Set E} {δ ε : ℝ} (hAB : A �
   rintro _ ⟨v, hv, hd, rfl⟩
   exact affineSingularMesh_generator n B ε v (fun i => hAB (hv i)) (hd.trans hδε)
 
-
 theorem affineSingularMesh_le (n : ℕ) (A : Set E) (δ : ℝ) :
     affineSingularMesh n A δ ≤ affineSingularChainsIn n A := by
   apply Submodule.span_le.mpr
   rintro _ ⟨v, hv, _, rfl⟩
   exact affineSingularChain_mem n A v hv
-
 
 theorem affineSingularChainsIn_zero_mesh (A : Set E) :
     affineSingularChainsIn 0 A ≤ affineSingularMesh 0 A 0 := by
@@ -2118,8 +1795,6 @@ theorem affineSingularChainsIn_zero_mesh (A : Set E) :
     · rintro rfl
       exact ⟨0, rfl⟩
   rw [hr, Metric.diam_singleton]
-
-
 
 theorem affineSingularMesh_cone (n : ℕ) {A : Set E} {δ : ℝ} {a : E}
     (ha : a ∈ A) (hδ : 0 ≤ δ) (hD : ∀ x ∈ A, dist a x ≤ δ)
@@ -2150,8 +1825,6 @@ end
 -- module DifferentialGeometry.External.CanonicalTopology.Topology.Homology.SubdivisionBoundary
 section
 
-
-
 noncomputable section
 
 open CategoryTheory AlgebraicTopology ContinuousMap Set Module
@@ -2161,8 +1834,6 @@ universe u
 namespace DifferentialGeometry.Topology
 
 variable {E : Type u} [NormedAddCommGroup E] [NormedSpace ℝ E]
-
-
 
 theorem affineSingularSubdivision_boundary (n : ℕ) {A : Set E} (hA : Convex ℝ A)
     {c : (integralSingularChains E).X (n + 1)} (hc : c ∈ affineSingularChainsIn (n + 1) A) :
@@ -2217,8 +1888,6 @@ end
 -- module DifferentialGeometry.External.CanonicalTopology.Topology.Homology.SubdivisionHomotopy
 section
 
-
-
 noncomputable section
 
 open CategoryTheory AlgebraicTopology ContinuousMap Set Module
@@ -2228,8 +1897,6 @@ universe u
 namespace DifferentialGeometry.Topology
 
 variable {E : Type u} [NormedAddCommGroup E] [NormedSpace ℝ E]
-
-
 
 def affineSubdivisionHomotopy (n : ℕ) :
     (integralSingularChains E).X n →ₗ[ℤ] (integralSingularChains E).X (n + 1) :=
@@ -2246,11 +1913,8 @@ def affineSubdivisionHomotopy (n : ℕ) :
               affineSubdivisionHomotopy n ((integralSingularChains E).d (n + 1) n
                 (integralSimplexChain (n + 1) σ))) else 0)
 
-
 theorem affineSubdivisionHomotopy_zero (c : (integralSingularChains E).X 0) :
     affineSubdivisionHomotopy 0 c = 0 := rfl
-
-
 
 theorem affineSubdivisionHomotopy_succ (n : ℕ) (v : Fin (n + 2) → E) :
     affineSubdivisionHomotopy (n + 1) (affineSingularChain (n + 1) v) =
@@ -2268,7 +1932,6 @@ theorem affineSubdivisionHomotopy_succ (n : ℕ) (v : Fin (n + 2) → E) :
   let h : ∃ w, affineSingularSimplex (n + 1) w = affineSingularSimplex (n + 1) v := ⟨v, rfl⟩
   rw [dite_eq_left h, affineSingularSimplex_injective (n + 1) h.choose_spec]
   rfl
-
 
 theorem affineSubdivisionHomotopy_mem (n : ℕ) {A : Set E} (hA : Convex ℝ A)
     {c : (integralSingularChains E).X n} (hc : c ∈ affineSingularChainsIn n A) :
@@ -2297,8 +1960,6 @@ end
 -- module DifferentialGeometry.External.CanonicalTopology.Topology.Homology.SubdivisionHomotopyIdentity
 section
 
-
-
 noncomputable section
 
 open CategoryTheory AlgebraicTopology ContinuousMap Set Module
@@ -2308,8 +1969,6 @@ universe u
 namespace DifferentialGeometry.Topology
 
 variable {E : Type u} [NormedAddCommGroup E] [NormedSpace ℝ E]
-
-
 
 theorem affineSubdivisionHomotopy_boundary (n : ℕ) {A : Set E} (hA : Convex ℝ A)
     {c : (integralSingularChains E).X (n + 1)} (hc : c ∈ affineSingularChainsIn (n + 1) A) :
@@ -2382,8 +2041,6 @@ end
 -- module DifferentialGeometry.External.CanonicalTopology.Topology.Homology.AffineNaturality
 section
 
-
-
 noncomputable section
 
 open CategoryTheory AlgebraicTopology ContinuousMap Set Module
@@ -2395,7 +2052,6 @@ namespace DifferentialGeometry.Topology
 variable {E F : Type u} [NormedAddCommGroup E] [NormedSpace ℝ E]
   [NormedAddCommGroup F] [NormedSpace ℝ F]
 
-
 theorem affineSimplexMap_linear {ι : Type*} [Fintype ι] (f : E →L[ℝ] F)
     (v : ι → E) (t : Convexity.StdSimplex ℝ ι) :
     f (affineSimplexMap v t) = affineSimplexMap (f ∘ v) t := by
@@ -2404,7 +2060,6 @@ theorem affineSimplexMap_linear {ι : Type*} [Fintype ι] (f : E →L[ℝ] F)
   apply Finset.sum_congr rfl
   intro i _
   exact f.map_smul _ _
-
 
 theorem affineSingularSimplex_linear (n : ℕ) (f : E →L[ℝ] F) (v : Fin (n + 1) → E) :
     integralSingularSimplexMap n ⟨f, f.continuous⟩ (affineSingularSimplex n v) =
@@ -2417,29 +2072,11 @@ theorem affineSingularSimplex_linear (n : ℕ) (f : E →L[ℝ] F) (v : Fin (n +
   intro t
   exact affineSimplexMap_linear f v t
 
-
 theorem affineSingularChain_linear (n : ℕ) (f : E →L[ℝ] F) (v : Fin (n + 1) → E) :
     (integralSingularChainMap ⟨f, f.continuous⟩).f n (affineSingularChain n v) =
       affineSingularChain n (f ∘ v) := by
   unfold affineSingularChain
   rw [integralSimplexChain_map, affineSingularSimplex_linear]
-
-
-theorem affineSingularChainsIn_linear (n : ℕ) (f : E →L[ℝ] F) (A : Set E)
-    {c : (integralSingularChains E).X n} (hc : c ∈ affineSingularChainsIn n A) :
-    (integralSingularChainMap ⟨f, f.continuous⟩).f n c ∈ affineSingularChainsIn n (f '' A) := by
-  have h : affineSingularChainsIn n A ≤
-      Submodule.comap ((integralSingularChainMap ⟨f, f.continuous⟩).f n).hom
-        (affineSingularChainsIn n (f '' A)) := by
-    apply Submodule.span_le.mpr
-    rintro _ ⟨v, hv, rfl⟩
-    change (integralSingularChainMap ⟨f, f.continuous⟩).f n (affineSingularChain n v) ∈
-      affineSingularChainsIn n (f '' A)
-    rw [affineSingularChain_linear]
-    exact affineSingularChain_mem n (f '' A) (f ∘ v) (fun i => ⟨v i, hv i, rfl⟩)
-  exact h hc
-
-
 
 theorem affineSingularCone_linear (n : ℕ) (f : E →L[ℝ] F) (a : E) (A : Set E)
     {c : (integralSingularChains E).X n} (hc : c ∈ affineSingularChainsIn n A) :
@@ -2463,7 +2100,6 @@ theorem affineSingularCone_linear (n : ℕ) (f : E →L[ℝ] F) (a : E) (A : Set
     exact Fin.cases rfl (fun _ => rfl) i
   exact sub_eq_zero.mp (h hc)
 
-
 theorem affineSimplexBarycenter_linear (n : ℕ) (f : E →L[ℝ] F) (v : Fin (n + 1) → E) :
     f (affineSimplexBarycenter n v) = affineSimplexBarycenter n (f ∘ v) :=
   affineSimplexMap_linear f v _
@@ -2475,8 +2111,6 @@ end
 -- module DifferentialGeometry.External.CanonicalTopology.Topology.Homology.SubdivisionNaturality
 section
 
-
-
 noncomputable section
 
 open CategoryTheory AlgebraicTopology ContinuousMap Set Module
@@ -2484,7 +2118,6 @@ open CategoryTheory AlgebraicTopology ContinuousMap Set Module
 universe u
 
 namespace DifferentialGeometry.Topology
-
 
 theorem integralSingularChainMap_boundary {X Y : Type u} [TopologicalSpace X] [TopologicalSpace Y]
     (n : ℕ) (f : C(X, Y)) (c : (integralSingularChains X).X (n + 1)) :
@@ -2495,8 +2128,6 @@ theorem integralSingularChainMap_boundary {X Y : Type u} [TopologicalSpace X] [T
 
 variable {E F : Type u} [NormedAddCommGroup E] [NormedSpace ℝ E]
   [NormedAddCommGroup F] [NormedSpace ℝ F]
-
-
 
 theorem affineSingularSubdivision_linear (n : ℕ) (f : E →L[ℝ] F)
     {A : Set E} (hA : Convex ℝ A)
@@ -2533,8 +2164,6 @@ end
 -- module DifferentialGeometry.External.CanonicalTopology.Topology.Homology.CarrierRestriction
 section
 
-
-
 noncomputable section
 
 open CategoryTheory AlgebraicTopology ContinuousMap Set Module
@@ -2545,16 +2174,12 @@ namespace DifferentialGeometry.Topology
 
 variable {X : Type u} [TopologicalSpace X]
 
-
 instance integralSingularChainsInModule (n : ℕ) (A : Set X) :
     Module ℤ (integralSingularChainsIn n A) := (integralSingularChainsIn n A).module
-
 
 theorem integralSingularChainInclusion_injective (n : ℕ) (A : Set X) :
     Function.Injective ((integralSingularChainMap (singularSubspaceInclusion A)).f n) :=
   (ModuleCat.mono_iff_injective _).mp inferInstance
-
-
 
 def integralSingularChainCarrierEquiv (n : ℕ) (A : Set X) :
     (integralSingularChains A).X n ≃ₗ[ℤ] integralSingularChainsIn n A :=
@@ -2562,25 +2187,15 @@ def integralSingularChainCarrierEquiv (n : ℕ) (A : Set X) :
     (integralSingularChainInclusion_injective n A)).trans
       (LinearEquiv.ofEq _ _ (integralSingularChainsIn_eq_range n A).symm)
 
-
-theorem integralSingularChainCarrierEquiv_coe (n : ℕ) (A : Set X)
-    (c : (integralSingularChains A).X n) :
-    (integralSingularChainCarrierEquiv n A c).val =
-      (integralSingularChainMap (singularSubspaceInclusion A)).f n c := rfl
-
-
 def integralSingularChainRestriction (n : ℕ) (A : Set X) :
     integralSingularChainsIn n A →ₗ[ℤ] (integralSingularChains A).X n :=
   (integralSingularChainCarrierEquiv n A).symm.toLinearMap
-
 
 theorem integralSingularChainRestriction_inclusion (n : ℕ) (A : Set X)
     (c : integralSingularChainsIn n A) :
     (integralSingularChainMap (singularSubspaceInclusion A)).f n
       (integralSingularChainRestriction n A c) = c.val :=
   congrArg Subtype.val ((integralSingularChainCarrierEquiv n A).apply_symm_apply c)
-
-
 
 theorem integralSingularChainRestriction_boundary (n : ℕ) (A : Set X)
     (c : integralSingularChainsIn (n + 1) A) :
@@ -2598,8 +2213,6 @@ end
 -- module DifferentialGeometry.External.CanonicalTopology.Topology.Homology.RelativeMaps
 section
 
-
-
 noncomputable section
 
 open CategoryTheory CategoryTheory.Limits AlgebraicTopology ContinuousMap
@@ -2610,16 +2223,13 @@ namespace DifferentialGeometry.Topology
 
 variable {X Y Z : Type u} [TopologicalSpace X] [TopologicalSpace Y] [TopologicalSpace Z]
 
-
 theorem integralSingularChainMap_comp (f : C(X, Y)) (g : C(Y, Z)) :
     integralSingularChainMap (g.comp f) = CategoryTheory.CategoryStruct.comp (integralSingularChainMap f) (integralSingularChainMap g) :=
   ((singularChainComplexFunctor' (ModuleCat.{u} ℤ)).obj integralSingularCoefficients).map_comp
     (TopCat.ofHom f) (TopCat.ofHom g)
 
-
 def singularPairRestriction (f : C(X, Y)) {A : Set X} {B : Set Y} (hf : Set.MapsTo f A B) : C(A, B) :=
   ⟨fun x => ⟨f x.val, hf x.property⟩, (f.continuous.comp continuous_subtype_val).subtype_mk _⟩
-
 
 theorem integralSingularChainMap_pair_square (f : C(X, Y))
     {A : Set X} {B : Set Y} (hf : Set.MapsTo f A B) :
@@ -2629,12 +2239,10 @@ theorem integralSingularChainMap_pair_square (f : C(X, Y))
   rw [← integralSingularChainMap_comp, ← integralSingularChainMap_comp]
   rfl
 
-
 def integralRelativeChainMap (f : C(X, Y)) {A : Set X} {B : Set Y} (hf : Set.MapsTo f A B) :
     integralRelativeChains A ⟶ integralRelativeChains B :=
   cokernel.map _ _ (integralSingularChainMap (singularPairRestriction f hf))
     (integralSingularChainMap f) (integralSingularChainMap_pair_square f hf)
-
 
 end DifferentialGeometry.Topology
 
@@ -2642,8 +2250,6 @@ end
 end
 -- module DifferentialGeometry.External.CanonicalTopology.Topology.Homology.CarrierMaps
 section
-
-
 
 noncomputable section
 
@@ -2654,8 +2260,6 @@ universe u
 namespace DifferentialGeometry.Topology
 
 variable {X Y : Type u} [TopologicalSpace X] [TopologicalSpace Y]
-
-
 
 theorem integralSingularChainsIn_map (n : ℕ) (f : C(X, Y)) {A : Set X} {B : Set Y}
     (hf : MapsTo f A B) {c : (integralSingularChains X).X n} (hc : c ∈ integralSingularChainsIn n A) :
@@ -2673,11 +2277,9 @@ theorem integralSingularChainsIn_map (n : ℕ) (f : C(X, Y)) {A : Set X} {B : Se
     exact hf (hσ ⟨t, rfl⟩)
   exact h hc
 
-
 def singularCarrierMap (n : ℕ) (f : C(X, Y)) {A : Set X} {B : Set Y} (hf : MapsTo f A B) :
     integralSingularChainsIn n A →ₗ[ℤ] integralSingularChainsIn n B :=
   ((integralSingularChainMap f).f n).hom.restrict (fun _ hc => integralSingularChainsIn_map n f hf hc)
-
 
 theorem integralSingularChainRestriction_map (n : ℕ) (f : C(X, Y)) {A : Set X} {B : Set Y}
     (hf : MapsTo f A B) (c : integralSingularChainsIn n A) :
@@ -2702,8 +2304,6 @@ end
 -- module DifferentialGeometry.External.CanonicalTopology.Topology.Homology.ChainCokernelElements
 section
 
-
-
 noncomputable section
 
 open CategoryTheory CategoryTheory.Limits HomologicalComplex
@@ -2714,13 +2314,9 @@ namespace DifferentialGeometry.Topology
 
 variable {R : Type u} [Ring R] {K L K' L' : ChainComplex (ModuleCat.{v} R) ℕ}
 
-
-
 theorem chainCokernelπ_surjective (f : K ⟶ L) (n : ℕ) :
     Function.Surjective ((cokernel.π f).f n) :=
   (ModuleCat.epi_iff_surjective _).mp inferInstance
-
-
 
 theorem chainCokernelπ_eq_zero_iff (f : K ⟶ L) (n : ℕ) (c : L.X n) :
     (cokernel.π f).f n c = 0 ↔ ∃ b : K.X n, f.f n b = c := by
@@ -2732,20 +2328,14 @@ theorem chainCokernelπ_eq_zero_iff (f : K ⟶ L) (n : ℕ) (c : L.X n) :
   · rintro ⟨b, rfl⟩
     exact congrArg (fun k : K ⟶ cokernel f => k.f n b) (cokernel.condition f)
 
-
 theorem chainCokernelπ_eq_iff (f : K ⟶ L) (n : ℕ) (c d : L.X n) :
     (cokernel.π f).f n c = (cokernel.π f).f n d ↔ ∃ b : K.X n, f.f n b = c - d := by
   rw [← sub_eq_zero, ← map_sub, chainCokernelπ_eq_zero_iff]
-
-
 
 theorem chainCokernelMap_π (f : K ⟶ L) (g : K' ⟶ L') (p : K ⟶ K') (q : L ⟶ L')
     (h : CategoryTheory.CategoryStruct.comp f q = CategoryTheory.CategoryStruct.comp p g) (n : ℕ) (c : L.X n) :
     (cokernel.map f g p q h).f n ((cokernel.π f).f n c) = (cokernel.π g).f n (q.f n c) :=
   congrArg (fun k : L ⟶ cokernel g => k.f n c) (cokernel.π_desc f _ _)
-
-
-
 
 theorem isIso_chainCokernelMap_of_representatives (f : K ⟶ L) (g : K' ⟶ L')
     (p : K ⟶ K') (q : L ⟶ L') (h : CategoryTheory.CategoryStruct.comp f q = CategoryTheory.CategoryStruct.comp p g)
@@ -2779,8 +2369,6 @@ end
 -- module DifferentialGeometry.External.CanonicalTopology.Topology.Homology.ModuleHomologyClasses
 section
 
-
-
 noncomputable section
 
 open CategoryTheory CategoryTheory.Limits
@@ -2791,13 +2379,9 @@ namespace DifferentialGeometry.Topology
 
 variable {R : Type u} [Ring R]
 
-
-
 def moduleHomologyClass (S : ShortComplex (ModuleCat.{v} R)) :
     LinearMap.ker S.g.hom →ₗ[R] S.homology :=
   S.homologyπ.hom.comp S.moduleCatCyclesIso.inv.hom
-
-
 
 theorem moduleHomologyClass_quotient (S : ShortComplex (ModuleCat.{v} R))
     (c : LinearMap.ker S.g.hom) :
@@ -2807,11 +2391,9 @@ theorem moduleHomologyClass_quotient (S : ShortComplex (ModuleCat.{v} R))
   rw [S.moduleCatCyclesIso_inv_π_assoc, Iso.inv_hom_id, Category.comp_id]
   rfl
 
-
 theorem moduleHomologyClass_surjective (S : ShortComplex (ModuleCat.{v} R)) :
     Function.Surjective (moduleHomologyClass S) :=
   (ModuleCat.epi_iff_surjective (CategoryTheory.CategoryStruct.comp S.moduleCatCyclesIso.inv S.homologyπ)).mp inferInstance
-
 
 theorem moduleHomologyClass_eq_zero_iff (S : ShortComplex (ModuleCat.{v} R))
     (c : LinearMap.ker S.g.hom) :
@@ -2825,8 +2407,6 @@ theorem moduleHomologyClass_eq_zero_iff (S : ShortComplex (ModuleCat.{v} R))
     exact ⟨b, congrArg Subtype.val hb⟩
   · rintro ⟨b, hb⟩
     exact ⟨b, Subtype.ext hb⟩
-
-
 
 theorem moduleHomologyClass_eq_iff (S : ShortComplex (ModuleCat.{v} R))
     (c d : LinearMap.ker S.g.hom) :
@@ -2842,8 +2422,6 @@ end
 -- module DifferentialGeometry.External.CanonicalTopology.Topology.Homology.ModuleHomologyMaps
 section
 
-
-
 noncomputable section
 
 open CategoryTheory CategoryTheory.Limits
@@ -2854,14 +2432,12 @@ namespace DifferentialGeometry.Topology
 
 variable {R : Type u} [Ring R] {S T : ShortComplex (ModuleCat.{v} R)}
 
-
 def moduleCycleMap (φ : S ⟶ T) : LinearMap.ker S.g.hom →ₗ[R] LinearMap.ker T.g.hom :=
   (φ.τ₂.hom.comp (LinearMap.ker S.g.hom).subtype).codRestrict _ (fun c => by
     have h := congrArg (fun f : S.X₂ ⟶ T.X₃ => f c.val) φ.comm₂₃
     change T.g (φ.τ₂ c.val) = φ.τ₃ (S.g c.val) at h
     rw [show S.g c.val = 0 from c.property, map_zero] at h
     exact h)
-
 
 theorem moduleCycleMap_cyclesIso (φ : S ⟶ T) (c : LinearMap.ker S.g.hom) :
     ShortComplex.cyclesMap φ (S.moduleCatCyclesIso.inv c) =
@@ -2878,8 +2454,6 @@ theorem moduleCycleMap_cyclesIso (φ : S ⟶ T) (c : LinearMap.ker S.g.hom) :
   change S.iCycles (S.moduleCatCyclesIso.inv c) = c.val at hs
   change T.iCycles (T.moduleCatCyclesIso.inv (moduleCycleMap φ c)) = φ.τ₂ c.val at ht
   rw [h, hs, ht]
-
-
 
 theorem moduleHomologyClass_map (φ : S ⟶ T) (c : LinearMap.ker S.g.hom) :
     ShortComplex.homologyMap φ (moduleHomologyClass S c) =
@@ -2898,8 +2472,6 @@ end
 -- module DifferentialGeometry.External.CanonicalTopology.Topology.Homology.PathChains
 section
 
-
-
 noncomputable section
 
 open CategoryTheory CategoryTheory.Limits AlgebraicTopology ContinuousMap Module
@@ -2911,18 +2483,14 @@ namespace DifferentialGeometry.Topology
 
 variable {X : Type u} [TopologicalSpace X] {x y : X}
 
-
 def integralVertexChain (x : X) : (integralSingularChains X).X 0 :=
   integralSimplexChain 0 (TopCat.toSSetObj₀Equiv'.symm x)
-
 
 def integralPathSimplex (p : Path x y) : integralSingularSimplex 1 X :=
   TopCat.toSSetObj₁Equiv'.symm (TopCat.pathEquiv.symm p).hom
 
-
 def integralPathChain (p : Path x y) : (integralSingularChains X).X 1 :=
   integralSimplexChain 1 (integralPathSimplex p)
-
 
 theorem integralPathChain_boundary (p : Path x y) :
     (integralSingularChains X).d 1 0 (integralPathChain p) =
@@ -2934,7 +2502,6 @@ theorem integralPathChain_boundary (p : Path x y) :
   change integralVertexChain (p 1) - integralVertexChain (p 0) = _
   rw [Path.target, Path.source]
 
-
 def integralSimplexPath (σ : integralSingularSimplex 1 X) :
     Path (TopCat.toSSetObj₀Equiv' ((TopCat.toSSet'.obj (TopCat.of X)).δ 1 σ))
       (TopCat.toSSetObj₀Equiv' ((TopCat.toSSet'.obj (TopCat.of X)).δ 0 σ)) where
@@ -2942,8 +2509,6 @@ def integralSimplexPath (σ : integralSingularSimplex 1 X) :
   continuous_toFun := (TopCat.toSSetObj₁Equiv' σ).hom.continuous.comp TopCat.I.homeomorph.symm.continuous
   source' := TopCat.toSSetObj₁Equiv'_apply_zero σ
   target' := TopCat.toSSetObj₁Equiv'_apply_one σ
-
-
 
 theorem integralPathSimplex_simplexPath (σ : integralSingularSimplex 1 X) :
     integralPathSimplex (integralSimplexPath σ) = σ := by
@@ -2955,8 +2520,6 @@ theorem integralPathSimplex_simplexPath (σ : integralSingularSimplex 1 X) :
   change TopCat.toSSetObj₁Equiv' σ (TopCat.I.homeomorph.symm (TopCat.I.homeomorph t)) =
     TopCat.toSSetObj₁Equiv' σ t
   rw [Homeomorph.symm_apply_apply]
-
-
 
 theorem integralPathChain_simplexPath (σ : integralSingularSimplex 1 X) :
     integralPathChain (integralSimplexPath σ) = integralSimplexChain 1 σ := by
@@ -2970,8 +2533,6 @@ end
 -- module DifferentialGeometry.External.CanonicalTopology.Topology.Homology.ZeroChainClasses
 section
 
-
-
 noncomputable section
 
 open CategoryTheory CategoryTheory.Limits AlgebraicTopology ContinuousMap
@@ -2982,10 +2543,8 @@ namespace DifferentialGeometry.Topology
 
 variable {X Y : Type u} [TopologicalSpace X] [TopologicalSpace Y]
 
-
 instance integralZeroCyclesModule : Module ℤ (LinearMap.ker ((integralSingularChains X).sc 0).g.hom) :=
   (LinearMap.ker ((integralSingularChains X).sc 0).g.hom).module
-
 
 def integralZeroCycleInclusion : (integralSingularChains X).X 0 →ₗ[ℤ]
     LinearMap.ker ((integralSingularChains X).sc 0).g.hom :=
@@ -2995,16 +2554,13 @@ def integralZeroCycleInclusion : (integralSingularChains X).X 0 →ₗ[ℤ]
     rw [ChainComplex.next_nat_zero, (integralSingularChains X).shape 0 0 (by simp)]
     rfl)
 
-
 def integralZeroChainClass : (integralSingularChains X).X 0 →ₗ[ℤ] integralSingularHomology 0 X :=
   (moduleHomologyClass ((integralSingularChains X).sc 0)).comp integralZeroCycleInclusion
-
 
 theorem integralZeroChainClass_surjective : Function.Surjective (integralZeroChainClass (X := X)) := by
   intro a
   obtain ⟨c, hc⟩ := moduleHomologyClass_surjective ((integralSingularChains X).sc 0) a
   exact ⟨c.val, hc⟩
-
 
 theorem integralZeroChainClass_eq_zero_iff (c : (integralSingularChains X).X 0) :
     integralZeroChainClass c = 0 ↔ ∃ b : (integralSingularChains X).X 1,
@@ -3015,13 +2571,10 @@ theorem integralZeroChainClass_eq_zero_iff (c : (integralSingularChains X).X 0) 
   exact h.trans (congrArg (fun i => ∃ b : (integralSingularChains X).X i,
     (integralSingularChains X).d i 0 b = c) (ChainComplex.prev ℕ 0)).to_iff
 
-
 theorem integralZeroChainClass_eq_iff (c d : (integralSingularChains X).X 0) :
     integralZeroChainClass c = integralZeroChainClass d ↔ ∃ b : (integralSingularChains X).X 1,
       (integralSingularChains X).d 1 0 b = c - d := by
   rw [← sub_eq_zero, ← map_sub, integralZeroChainClass_eq_zero_iff]
-
-
 
 theorem integralZeroChainClass_map (f : C(X, Y)) (c : (integralSingularChains X).X 0) :
     integralSingularHomologyMap 0 f (integralZeroChainClass c) =
@@ -3037,8 +2590,6 @@ end
 -- module DifferentialGeometry.External.CanonicalTopology.Topology.Homology.ZeroHomologyMaps
 section
 
-
-
 noncomputable section
 
 open CategoryTheory CategoryTheory.Limits AlgebraicTopology ContinuousMap Module
@@ -3049,12 +2600,10 @@ namespace DifferentialGeometry.Topology
 
 variable {X Y : Type u} [TopologicalSpace X] [TopologicalSpace Y]
 
-
 theorem integralSimplexChain_zero_vertex (σ : integralSingularSimplex 0 X) :
     integralSimplexChain 0 σ = integralVertexChain (TopCat.toSSetObj₀Equiv' σ) := by
   unfold integralVertexChain
   rw [Equiv.symm_apply_apply]
-
 
 theorem integralVertexChain_map (f : C(X, Y)) (x : X) :
     (integralSingularChainMap f).f 0 (integralVertexChain x) = integralVertexChain (f x) := by
@@ -3062,16 +2611,11 @@ theorem integralVertexChain_map (f : C(X, Y)) (x : X) :
   rw [integralSimplexChain_map]
   rfl
 
-
-
 theorem integralZeroVertexClass_eq_of_joined {x y : X} (h : Joined x y) :
     integralZeroChainClass (integralVertexChain x) = integralZeroChainClass (integralVertexChain y) := by
   obtain ⟨p⟩ := h
   exact ((integralZeroChainClass_eq_iff (integralVertexChain y) (integralVertexChain x)).mpr
     ⟨integralPathChain p, integralPathChain_boundary p⟩).symm
-
-
-
 
 theorem integralSingularHomologyMap_zero_eq_of_joined (f g : C(X, Y))
     (h : ∀ x, Joined (f x) (g x)) : integralSingularHomologyMap 0 f = integralSingularHomologyMap 0 g := by
@@ -3095,8 +2639,6 @@ end
 -- module DifferentialGeometry.External.CanonicalTopology.Topology.Homology.ConnectedZeroHomology
 section
 
-
-
 noncomputable section
 
 open CategoryTheory CategoryTheory.Limits AlgebraicTopology ContinuousMap
@@ -3107,9 +2649,6 @@ namespace DifferentialGeometry.Topology
 
 variable {X Y : Type u} [TopologicalSpace X] [TopologicalSpace Y]
   [PathConnectedSpace X] [PathConnectedSpace Y]
-
-
-
 
 def integralSingularHomologyZeroMapEquiv (f : C(X, Y)) :
     integralSingularHomology 0 X ≃ₗ[ℤ] integralSingularHomology 0 Y where
@@ -3128,8 +2667,6 @@ def integralSingularHomologyZeroMapEquiv (f : C(X, Y)) :
         (fun y => ⟨PathConnectedSpace.somePath _ _⟩)).trans (integralSingularHomologyMap_id 0))
     exact LinearMap.congr_fun he a
 
-
-
 theorem integralSingularHomologyZeroMap_isIso (f : C(X, Y)) :
     IsIso (HomologicalComplex.homologyMap (integralSingularChainMap f) 0) := by
   rw [ConcreteCategory.isIso_iff_bijective]
@@ -3142,8 +2679,6 @@ end
 -- module DifferentialGeometry.External.CanonicalTopology.Topology.Homology.LiftedSimplex
 section
 
-
-
 noncomputable section
 
 open CategoryTheory AlgebraicTopology ContinuousMap Set Module
@@ -3152,18 +2687,14 @@ universe u
 
 namespace DifferentialGeometry.Topology
 
-
 abbrev liftedSimplexSpace (n : ℕ) := ULift.{u} (Fin (n + 1) → ℝ)
-
 
 def liftedSimplexBody (n : ℕ) : Set (liftedSimplexSpace.{u} n) :=
   range (fun t : Convexity.StdSimplex ℝ (Fin (n + 1)) =>
     ULift.up.{u} (t.weights : Fin (n + 1) → ℝ))
 
-
 def liftedSimplexVertex (n : ℕ) (i : Fin (n + 1)) : liftedSimplexSpace.{u} n :=
   ULift.up (Pi.single i 1)
-
 
 theorem convex_liftedSimplexBody (n : ℕ) : Convex ℝ (liftedSimplexBody.{u} n) := by
   rintro _ ⟨s, rfl⟩ _ ⟨t, rfl⟩ a b ha hb hab
@@ -3173,21 +2704,16 @@ theorem convex_liftedSimplexBody (n : ℕ) : Convex ℝ (liftedSimplexBody.{u} n
     a • (⇑s.weights) + b • (⇑t.weights)
   simp only [Convexity.StdSimplex.weights_convexCombPair, Finsupp.coe_add, Finsupp.coe_smul]
 
-
 theorem liftedSimplexVertex_mem (n : ℕ) (i : Fin (n + 1)) :
     liftedSimplexVertex.{u} n i ∈ liftedSimplexBody n := by
   refine ⟨Convexity.StdSimplex.single i, ?_⟩
   apply ULift.ext
   exact Finsupp.single_eq_pi_single i (1 : ℝ)
 
-
-
 def liftedSimplexHomeomorph (n : ℕ) :
     Convexity.StdSimplex ℝ (Fin (n + 1)) ≃ₜ liftedSimplexBody.{u} n :=
   ((Homeomorph.ulift : liftedSimplexSpace.{u} n ≃ₜ (Fin (n + 1) → ℝ)).symm.isEmbedding.comp
     (Convexity.StdSimplex.isEmbedding_toFun_comp_weights ℝ (Fin (n + 1)))).toHomeomorph
-
-
 
 theorem affineSimplexMap_liftedSimplexVertex (n : ℕ) (t : Convexity.StdSimplex ℝ (Fin (n + 1))) :
     affineSimplexMap (liftedSimplexVertex.{u} n) t = ULift.up t.weights := by
@@ -3198,7 +2724,6 @@ theorem affineSimplexMap_liftedSimplexVertex (n : ℕ) (t : Convexity.StdSimplex
   simp only [map_smul]
   funext j
   simp [Finset.sum_apply, liftedSimplexVertex, Pi.single_apply]
-
 
 theorem liftedSimplexChain_mem (n : ℕ) :
     affineSingularChain n (liftedSimplexVertex.{u} n) ∈ affineSingularChainsIn n (liftedSimplexBody n) :=
@@ -3211,8 +2736,6 @@ end
 -- module DifferentialGeometry.External.CanonicalTopology.Topology.Homology.SimplexEvaluation
 section
 
-
-
 noncomputable section
 
 open CategoryTheory AlgebraicTopology ContinuousMap Set Module
@@ -3221,11 +2744,9 @@ universe u
 
 namespace DifferentialGeometry.Topology
 
-
 def liftedSimplexIdentity (n : ℕ) : integralSingularSimplex n (liftedSimplexBody.{u} n) :=
   (integralSingularSimplexEquiv n _).symm ⟨liftedSimplexHomeomorph.{u} n,
     (liftedSimplexHomeomorph.{u} n).continuous⟩
-
 
 theorem liftedSimplexIdentity_inclusion (n : ℕ) :
     integralSingularSimplexMap n (singularSubspaceInclusion (liftedSimplexBody.{u} n))
@@ -3238,8 +2759,6 @@ theorem liftedSimplexIdentity_inclusion (n : ℕ) :
   intro t
   exact (affineSimplexMap_liftedSimplexVertex n t).symm
 
-
-
 theorem liftedSimplexChain_restriction (n : ℕ) :
     integralSingularChainRestriction n (liftedSimplexBody.{u} n)
       ⟨affineSingularChain n (liftedSimplexVertex n),
@@ -3251,13 +2770,10 @@ theorem liftedSimplexChain_restriction (n : ℕ) :
 
 variable {X : Type u} [TopologicalSpace X]
 
-
 def singularSimplexEvaluation (n : ℕ) (σ : integralSingularSimplex n X) :
     C(liftedSimplexBody.{u} n, X) :=
   (integralSingularSimplexEquiv n X σ).comp
     ⟨(liftedSimplexHomeomorph.{u} n).symm, (liftedSimplexHomeomorph.{u} n).symm.continuous⟩
-
-
 
 theorem singularSimplexEvaluation_identity (n : ℕ) (σ : integralSingularSimplex n X) :
     integralSingularSimplexMap n (singularSimplexEvaluation n σ) (liftedSimplexIdentity n) = σ := by
@@ -3271,13 +2787,10 @@ theorem singularSimplexEvaluation_identity (n : ℕ) (σ : integralSingularSimpl
     ((liftedSimplexHomeomorph.{u} n).symm (liftedSimplexHomeomorph.{u} n t)) = _
   rw [Homeomorph.symm_apply_apply]
 
-
-
 def singularSimplexChainPush (n k : ℕ) (σ : integralSingularSimplex n X) :
     integralSingularChainsIn k (liftedSimplexBody.{u} n) →ₗ[ℤ] (integralSingularChains X).X k :=
   ((integralSingularChainMap (singularSimplexEvaluation n σ)).f k).hom.comp
     (integralSingularChainRestriction k (liftedSimplexBody n))
-
 
 theorem singularSimplexChainPush_identity (n : ℕ) (σ : integralSingularSimplex n X) :
     singularSimplexChainPush n n σ
@@ -3287,7 +2800,6 @@ theorem singularSimplexChainPush_identity (n : ℕ) (σ : integralSingularSimple
   unfold singularSimplexChainPush
   rw [LinearMap.comp_apply, liftedSimplexChain_restriction, integralSimplexChain_map,
     singularSimplexEvaluation_identity]
-
 
 theorem singularSimplexChainPush_boundary (n k : ℕ) (σ : integralSingularSimplex n X)
     (c : integralSingularChainsIn (k + 1) (liftedSimplexBody.{u} n)) :
@@ -3307,8 +2819,6 @@ end
 -- module DifferentialGeometry.External.CanonicalTopology.Topology.Homology.SubdivisionHomotopyNaturality
 section
 
-
-
 noncomputable section
 
 open CategoryTheory AlgebraicTopology ContinuousMap Set Module
@@ -3319,8 +2829,6 @@ namespace DifferentialGeometry.Topology
 
 variable {E F : Type u} [NormedAddCommGroup E] [NormedSpace ℝ E]
   [NormedAddCommGroup F] [NormedSpace ℝ F]
-
-
 
 theorem affineSubdivisionHomotopy_linear (n : ℕ) (f : E →L[ℝ] F)
     {A : Set E} (hA : Convex ℝ A)
@@ -3362,8 +2870,6 @@ end
 -- module DifferentialGeometry.External.CanonicalTopology.Topology.Homology.SingularSubdivision
 section
 
-
-
 noncomputable section
 
 open CategoryTheory AlgebraicTopology ContinuousMap Set Module
@@ -3372,13 +2878,10 @@ universe u
 
 namespace DifferentialGeometry.Topology
 
-
-
 def universalSimplexSubdivision (n : ℕ) : integralSingularChainsIn n (liftedSimplexBody.{u} n) :=
   ⟨affineSingularSubdivision n (affineSingularChain n (liftedSimplexVertex n)),
     affineSingularChainsIn_le n (convex_liftedSimplexBody n)
       (affineSingularSubdivision_mem n (convex_liftedSimplexBody n) (liftedSimplexChain_mem n))⟩
-
 
 def universalSimplexHomotopy (n : ℕ) : integralSingularChainsIn (n + 1) (liftedSimplexBody.{u} n) :=
   ⟨affineSubdivisionHomotopy n (affineSingularChain n (liftedSimplexVertex n)),
@@ -3387,13 +2890,10 @@ def universalSimplexHomotopy (n : ℕ) : integralSingularChainsIn (n + 1) (lifte
 
 variable {X : Type u} [TopologicalSpace X]
 
-
-
 def integralSingularSubdivision (n : ℕ) :
     (integralSingularChains X).X n →ₗ[ℤ] (integralSingularChains X).X n :=
   (integralSingularChainBasis n X).constr (M' := (integralSingularChains X).X n) ℕ
     (fun σ => singularSimplexChainPush n n σ (universalSimplexSubdivision n))
-
 
 theorem integralSingularSubdivision_simplex (n : ℕ) (σ : integralSingularSimplex n X) :
     integralSingularSubdivision n (integralSimplexChain n σ) =
@@ -3401,19 +2901,16 @@ theorem integralSingularSubdivision_simplex (n : ℕ) (σ : integralSingularSimp
   rw [← integralSingularChainBasis_apply]
   exact (integralSingularChainBasis n X).constr_basis ℕ _ σ
 
-
 def integralSingularSubdivisionHomotopy (n : ℕ) :
     (integralSingularChains X).X n →ₗ[ℤ] (integralSingularChains X).X (n + 1) :=
   (integralSingularChainBasis n X).constr (M' := (integralSingularChains X).X (n + 1)) ℕ
     (fun σ => singularSimplexChainPush n (n + 1) σ (universalSimplexHomotopy n))
-
 
 theorem integralSingularSubdivisionHomotopy_simplex (n : ℕ) (σ : integralSingularSimplex n X) :
     integralSingularSubdivisionHomotopy n (integralSimplexChain n σ) =
       singularSimplexChainPush n (n + 1) σ (universalSimplexHomotopy n) := by
   rw [← integralSingularChainBasis_apply]
   exact (integralSingularChainBasis n X).constr_basis ℕ _ σ
-
 
 theorem integralSingularSubdivision_zero :
     integralSingularSubdivision (X := X) 0 = LinearMap.id := by
@@ -3422,15 +2919,12 @@ theorem integralSingularSubdivision_zero :
   rw [integralSingularChainBasis_apply, integralSingularSubdivision_simplex]
   exact singularSimplexChainPush_identity 0 σ
 
-
 end DifferentialGeometry.Topology
 
 end
 end
 -- module DifferentialGeometry.External.CanonicalTopology.Topology.Homology.LiftedFaces
 section
-
-
 
 noncomputable section
 
@@ -3440,8 +2934,6 @@ universe u
 
 namespace DifferentialGeometry.Topology
 
-
-
 def liftedSimplexLinearMap (n m : ℕ) (f : Fin (n + 1) → Fin (m + 1)) :
     liftedSimplexSpace.{u} n →L[ℝ] liftedSimplexSpace.{u} m :=
   (ContinuousLinearEquiv.ulift : liftedSimplexSpace.{u} m ≃L[ℝ] (Fin (m + 1) → ℝ)).symm.toContinuousLinearMap ∘L
@@ -3449,12 +2941,10 @@ def liftedSimplexLinearMap (n m : ℕ) (f : Fin (n + 1) → Fin (m + 1)) :
       (Fin (n + 1) → ℝ) →L[ℝ] (Fin (m + 1) → ℝ)) ∘L
         (ContinuousLinearEquiv.ulift : liftedSimplexSpace.{u} n ≃L[ℝ] (Fin (n + 1) → ℝ)).toContinuousLinearMap
 
-
 theorem liftedSimplexLinearMap_vertex (n m : ℕ) (f : Fin (n + 1) → Fin (m + 1)) (i : Fin (n + 1)) :
     liftedSimplexLinearMap.{u} n m f (liftedSimplexVertex n i) = liftedSimplexVertex m (f i) := by
   apply ULift.ext
   exact FunOnFinite.linearMap_piSingle ℝ ℝ f i 1
-
 
 theorem liftedSimplexLinearMap_body (n m : ℕ) (f : Fin (n + 1) → Fin (m + 1)) :
     MapsTo (liftedSimplexLinearMap.{u} n m f) (liftedSimplexBody n) (liftedSimplexBody m) := by
@@ -3466,13 +2956,10 @@ theorem liftedSimplexLinearMap_body (n m : ℕ) (f : Fin (n + 1) → Fin (m + 1)
   rw [Finsupp.equivFunOnFinite_symm_coe]
   rfl
 
-
 def liftedSimplexBodyMap (n m : ℕ) (f : Fin (n + 1) → Fin (m + 1)) :
     C(liftedSimplexBody.{u} n, liftedSimplexBody.{u} m) :=
   singularPairRestriction ⟨liftedSimplexLinearMap n m f, (liftedSimplexLinearMap n m f).continuous⟩
     (liftedSimplexLinearMap_body n m f)
-
-
 
 theorem liftedSimplexBodyMap_apply (n m : ℕ) (f : Fin (n + 1) → Fin (m + 1))
     (t : Convexity.StdSimplex ℝ (Fin (n + 1))) :
@@ -3493,8 +2980,6 @@ end
 -- module DifferentialGeometry.External.CanonicalTopology.Topology.Homology.SimplexPushFaces
 section
 
-
-
 noncomputable section
 
 open CategoryTheory AlgebraicTopology ContinuousMap Set Module
@@ -3504,8 +2989,6 @@ universe u
 namespace DifferentialGeometry.Topology
 
 variable {X : Type u} [TopologicalSpace X]
-
-
 
 theorem singularSimplexEvaluation_face (n : ℕ) (σ : integralSingularSimplex (n + 1) X)
     (i : Fin (n + 2)) :
@@ -3522,8 +3005,6 @@ theorem singularSimplexEvaluation_face (n : ℕ) (σ : integralSingularSimplex (
         (liftedSimplexHomeomorph.{u} (n + 1) (Convexity.StdSimplex.map i.succAbove t)))
   simp only [Homeomorph.symm_apply_apply]
   exact TopCat.toSSetObjEquiv'_δ_apply σ i t
-
-
 
 theorem singularSimplexChainPush_face (n k : ℕ) (σ : integralSingularSimplex (n + 1) X)
     (i : Fin (n + 2)) (c : integralSingularChainsIn k (liftedSimplexBody.{u} n)) :
@@ -3549,8 +3030,6 @@ end
 -- module DifferentialGeometry.External.CanonicalTopology.Topology.Homology.UniversalSubdivisionFaces
 section
 
-
-
 noncomputable section
 
 open CategoryTheory AlgebraicTopology ContinuousMap Set Module
@@ -3558,8 +3037,6 @@ open CategoryTheory AlgebraicTopology ContinuousMap Set Module
 universe u
 
 namespace DifferentialGeometry.Topology
-
-
 
 theorem universalSimplexSubdivision_face (n : ℕ) (i : Fin (n + 2)) :
     affineSingularSubdivision n
@@ -3577,7 +3054,6 @@ theorem universalSimplexSubdivision_face (n : ℕ) (i : Fin (n + 2)) :
     funext (liftedSimplexLinearMap_vertex n (n + 1) i.succAbove)
   rw [hv]
 
-
 theorem universalSimplexHomotopy_face (n : ℕ) (i : Fin (n + 2)) :
     affineSubdivisionHomotopy n
       (affineSingularChain n (liftedSimplexVertex.{u} (n + 1) ∘ i.succAbove)) =
@@ -3593,8 +3069,6 @@ theorem universalSimplexHomotopy_face (n : ℕ) (i : Fin (n + 2)) :
       liftedSimplexVertex (n + 1) ∘ i.succAbove :=
     funext (liftedSimplexLinearMap_vertex n (n + 1) i.succAbove)
   rw [hv]
-
-
 
 theorem universalSimplexSubdivision_boundary (n : ℕ) :
     (⟨(integralSingularChains (liftedSimplexSpace.{u} (n + 1))).d (n + 1) n
@@ -3626,8 +3100,6 @@ end
 -- module DifferentialGeometry.External.CanonicalTopology.Topology.Homology.SingularSubdivisionBoundary
 section
 
-
-
 noncomputable section
 
 open CategoryTheory AlgebraicTopology ContinuousMap Set Module
@@ -3637,8 +3109,6 @@ universe u
 namespace DifferentialGeometry.Topology
 
 variable {X : Type u} [TopologicalSpace X]
-
-
 
 theorem integralSingularSubdivision_boundary_simplex (n : ℕ)
     (σ : integralSingularSimplex (n + 1) X) :
@@ -3652,8 +3122,6 @@ theorem integralSingularSubdivision_boundary_simplex (n : ℕ)
   intro i _
   rw [map_zsmul, map_zsmul, singularSimplexChainPush_face, integralSingularSubdivision_simplex]
 
-
-
 theorem integralSingularSubdivision_boundary (n : ℕ) :
     ((integralSingularChains X).d (n + 1) n).hom.comp (integralSingularSubdivision (n + 1)) =
       (integralSingularSubdivision n).comp ((integralSingularChains X).d (n + 1) n).hom := by
@@ -3662,16 +3130,12 @@ theorem integralSingularSubdivision_boundary (n : ℕ) :
   rw [integralSingularChainBasis_apply]
   exact integralSingularSubdivision_boundary_simplex n σ
 
-
-
 end DifferentialGeometry.Topology
 
 end
 end
 -- module DifferentialGeometry.External.CanonicalTopology.Topology.Homology.UniversalHomotopyBoundary
 section
-
-
 
 noncomputable section
 
@@ -3680,8 +3144,6 @@ open CategoryTheory AlgebraicTopology ContinuousMap Set Module
 universe u
 
 namespace DifferentialGeometry.Topology
-
-
 
 theorem universalSimplexHomotopy_boundary (n : ℕ) :
     (⟨(integralSingularChains (liftedSimplexSpace.{u} (n + 1))).d (n + 2) (n + 1)
@@ -3726,8 +3188,6 @@ end
 -- module DifferentialGeometry.External.CanonicalTopology.Topology.Homology.SingularSubdivisionHomotopy
 section
 
-
-
 noncomputable section
 
 open CategoryTheory AlgebraicTopology ContinuousMap Set Module
@@ -3737,7 +3197,6 @@ universe u
 namespace DifferentialGeometry.Topology
 
 variable {X : Type u} [TopologicalSpace X]
-
 
 theorem integralSingularSubdivisionHomotopy_boundary_simplex (n : ℕ)
     (σ : integralSingularSimplex (n + 1) X) :
@@ -3756,8 +3215,6 @@ theorem integralSingularSubdivisionHomotopy_boundary_simplex (n : ℕ)
   intro i _
   rw [singularSimplexChainPush_face, map_zsmul, integralSingularSubdivisionHomotopy_simplex]
 
-
-
 theorem integralSingularSubdivisionHomotopy_boundary (n : ℕ) :
     ((integralSingularChains X).d (n + 2) (n + 1)).hom.comp (integralSingularSubdivisionHomotopy (n + 1)) =
       LinearMap.id - integralSingularSubdivision (n + 1) -
@@ -3767,16 +3224,12 @@ theorem integralSingularSubdivisionHomotopy_boundary (n : ℕ) :
   rw [integralSingularChainBasis_apply]
   exact integralSingularSubdivisionHomotopy_boundary_simplex n σ
 
-
-
 end DifferentialGeometry.Topology
 
 end
 end
 -- module DifferentialGeometry.External.CanonicalTopology.Topology.Homology.SingularSubdivisionNaturality
 section
-
-
 
 noncomputable section
 
@@ -3788,7 +3241,6 @@ namespace DifferentialGeometry.Topology
 
 variable {X Y : Type u} [TopologicalSpace X] [TopologicalSpace Y]
 
-
 theorem singularSimplexEvaluation_map (n : ℕ) (f : C(X, Y))
     (σ : integralSingularSimplex n X) :
     singularSimplexEvaluation n (integralSingularSimplexMap n f σ) =
@@ -3796,7 +3248,6 @@ theorem singularSimplexEvaluation_map (n : ℕ) (f : C(X, Y))
   unfold singularSimplexEvaluation
   rw [integralSingularSimplexMap_apply]
   rfl
-
 
 theorem singularSimplexChainPush_map (n k : ℕ) (f : C(X, Y))
     (σ : integralSingularSimplex n X)
@@ -3806,7 +3257,6 @@ theorem singularSimplexChainPush_map (n k : ℕ) (f : C(X, Y))
   unfold singularSimplexChainPush
   rw [singularSimplexEvaluation_map, integralSingularChainMap_comp]
   rfl
-
 
 theorem integralSingularSubdivision_map (n : ℕ) (f : C(X, Y))
     (c : (integralSingularChains X).X n) :
@@ -3822,7 +3272,6 @@ theorem integralSingularSubdivision_map (n : ℕ) (f : C(X, Y))
     rw [integralSimplexChain_map, integralSingularSubdivision_simplex,
       singularSimplexChainPush_map, integralSingularSubdivision_simplex]
   exact LinearMap.congr_fun h c
-
 
 theorem integralSingularSubdivisionHomotopy_map (n : ℕ) (f : C(X, Y))
     (c : (integralSingularChains X).X n) :
@@ -3847,8 +3296,6 @@ end
 -- module DifferentialGeometry.External.CanonicalTopology.Topology.Homology.SmallChains
 section
 
-
-
 noncomputable section
 
 open CategoryTheory AlgebraicTopology ContinuousMap Set Module
@@ -3860,43 +3307,9 @@ namespace DifferentialGeometry.Topology
 
 variable {X : Type u} [TopologicalSpace X] {ι : Type v}
 
-
-
 def integralSingularSmallChains (n : ℕ) (U : ι → Set X) :
     Submodule ℤ ((integralSingularChains X).X n) :=
   ⨆ i, integralSingularChainsIn n (U i)
-
-
-
-theorem integralSingularSmallChains_eq_span_basis (n : ℕ) (U : ι → Set X) :
-    integralSingularSmallChains n U = Submodule.span ℤ
-      (integralSingularChainBasis n X ''
-        {σ | ∃ i, range (integralSingularSimplexEquiv n X σ) ⊆ U i}) := by
-  unfold integralSingularSmallChains
-  simp_rw [integralSingularChainsIn_eq_span_basis]
-  rw [← Submodule.span_iUnion, ← Set.image_iUnion]
-  have hs : (⋃ i, {σ | range (integralSingularSimplexEquiv n X σ) ⊆ U i}) =
-      {σ | ∃ i, range (integralSingularSimplexEquiv n X σ) ⊆ U i} := by
-    ext σ
-    simp
-  rw [hs]
-
-
-
-theorem integralSingularSmallChains_mem_iff (n : ℕ) (U : ι → Set X)
-    (c : (integralSingularChains X).X n) :
-    c ∈ integralSingularSmallChains n U ↔
-      ∀ σ : integralSingularSimplex n X, integralSingularChainRepr n X c σ ≠ 0 →
-        ∃ i, range (integralSingularSimplexEquiv n X σ) ⊆ U i := by
-  rw [integralSingularSmallChains_eq_span_basis, (integralSingularChainBasis n X).mem_span_image]
-  change (↑(integralSingularChainRepr n X c).support : Set _) ⊆
-    {σ | ∃ i, range (integralSingularSimplexEquiv n X σ) ⊆ U i} ↔ _
-  constructor
-  · intro h σ hσ
-    exact h (Finsupp.mem_support_iff.mpr hσ)
-  · intro h σ hσ
-    exact h σ (Finsupp.mem_support_iff.mp hσ)
-
 
 theorem integralSingularSmallChains_boundary (n : ℕ) (U : ι → Set X)
     {c : (integralSingularChains X).X (n + 1)} (hc : c ∈ integralSingularSmallChains (n + 1) U) :
@@ -3909,8 +3322,6 @@ theorem integralSingularSmallChains_boundary (n : ℕ) (U : ι → Set X)
     exact Submodule.mem_iSup_of_mem i (integralSingularChainsIn_boundary n (U i) hb)
   exact h hc
 
-
-
 theorem integralSingularSmallChains_d (i j : ℕ) (U : ι → Set X)
     {c : (integralSingularChains X).X i} (hc : c ∈ integralSingularSmallChains i U) :
     (integralSingularChains X).d i j c ∈ integralSingularSmallChains j U := by
@@ -3920,15 +3331,12 @@ theorem integralSingularSmallChains_d (i j : ℕ) (U : ι → Set X)
   · rw [(integralSingularChains X).shape i j h]
     exact Submodule.zero_mem _
 
-
 end DifferentialGeometry.Topology
 
 end
 end
 -- module DifferentialGeometry.External.CanonicalTopology.Topology.Homology.SubdivisionCarriers
 section
-
-
 
 noncomputable section
 
@@ -3940,7 +3348,6 @@ namespace DifferentialGeometry.Topology
 
 variable {X : Type u} [TopologicalSpace X] {ι : Type v}
 
-
 theorem integralSingularSubdivision_mem (n : ℕ) (A : Set X)
     {c : (integralSingularChains X).X n} (hc : c ∈ integralSingularChainsIn n A) :
     integralSingularSubdivision n c ∈ integralSingularChainsIn n A := by
@@ -3948,14 +3355,12 @@ theorem integralSingularSubdivision_mem (n : ℕ) (A : Set X)
   obtain ⟨b, rfl⟩ := hc
   exact ⟨integralSingularSubdivision n b, (integralSingularSubdivision_map n _ b).symm⟩
 
-
 theorem integralSingularSubdivisionHomotopy_mem (n : ℕ) (A : Set X)
     {c : (integralSingularChains X).X n} (hc : c ∈ integralSingularChainsIn n A) :
     integralSingularSubdivisionHomotopy n c ∈ integralSingularChainsIn (n + 1) A := by
   rw [integralSingularChainsIn_eq_range] at hc ⊢
   obtain ⟨b, rfl⟩ := hc
   exact ⟨integralSingularSubdivisionHomotopy n b, (integralSingularSubdivisionHomotopy_map n _ b).symm⟩
-
 
 theorem integralSingularSubdivision_small (n : ℕ) (U : ι → Set X)
     {c : (integralSingularChains X).X n} (hc : c ∈ integralSingularSmallChains n U) :
@@ -3966,7 +3371,6 @@ theorem integralSingularSubdivision_small (n : ℕ) (U : ι → Set X)
     intro i b hb
     exact Submodule.mem_iSup_of_mem i (integralSingularSubdivision_mem n (U i) hb)
   exact h hc
-
 
 theorem integralSingularSubdivisionHomotopy_small (n : ℕ) (U : ι → Set X)
     {c : (integralSingularChains X).X n} (hc : c ∈ integralSingularSmallChains n U) :
@@ -3985,8 +3389,6 @@ end
 -- module DifferentialGeometry.External.CanonicalTopology.Topology.Homology.MeshBoundary
 section
 
-
-
 noncomputable section
 
 open CategoryTheory Set Module
@@ -3996,8 +3398,6 @@ universe u
 namespace DifferentialGeometry.Topology
 
 variable {E : Type u} [NormedAddCommGroup E] [NormedSpace ℝ E]
-
-
 
 theorem affineSingularMesh_boundary (n : ℕ) (A : Set E) (δ : ℝ)
     {c : (integralSingularChains E).X (n + 1)} (hc : c ∈ affineSingularMesh (n + 1) A δ) :
@@ -4026,8 +3426,6 @@ end
 -- module DifferentialGeometry.External.CanonicalTopology.Topology.Homology.SubdivisionMesh
 section
 
-
-
 noncomputable section
 
 open CategoryTheory Set Module
@@ -4036,20 +3434,16 @@ universe u
 
 namespace DifferentialGeometry.Topology
 
-
 def affineSubdivisionFactor (n : ℕ) : ℝ := (n : ℝ) / (n + 1)
-
 
 theorem affineSubdivisionFactor_nonneg (n : ℕ) : 0 ≤ affineSubdivisionFactor n := by
   unfold affineSubdivisionFactor
   positivity
 
-
 theorem affineSubdivisionFactor_lt_one (n : ℕ) : affineSubdivisionFactor n < 1 := by
   unfold affineSubdivisionFactor
   rw [div_lt_one (by positivity)]
   linarith
-
 
 theorem affineSubdivisionFactor_le_succ (n : ℕ) :
     affineSubdivisionFactor n ≤ affineSubdivisionFactor (n + 1) := by
@@ -4059,8 +3453,6 @@ theorem affineSubdivisionFactor_le_succ (n : ℕ) :
   nlinarith
 
 variable {E : Type u} [NormedAddCommGroup E] [NormedSpace ℝ E]
-
-
 
 theorem affineSingularSubdivision_mesh (n : ℕ) {A : Set E} (hA : Convex ℝ A) (δ : ℝ)
     {c : (integralSingularChains E).X n} (hc : c ∈ affineSingularMesh n A δ) :
@@ -4106,8 +3498,6 @@ end
 -- module DifferentialGeometry.External.CanonicalTopology.Topology.Homology.MeshIteration
 section
 
-
-
 noncomputable section
 
 open CategoryTheory Set Module
@@ -4117,8 +3507,6 @@ universe u
 namespace DifferentialGeometry.Topology
 
 variable {E : Type u} [NormedAddCommGroup E] [NormedSpace ℝ E]
-
-
 
 theorem affineSingularChainsIn_exists_mesh (n : ℕ) (A : Set E)
     {c : (integralSingularChains E).X n} (hc : c ∈ affineSingularChainsIn n A) :
@@ -4140,18 +3528,15 @@ theorem affineSingularChainsIn_exists_mesh (n : ℕ) (A : Set E)
     obtain ⟨δ, hδ, hc⟩ := hc
     exact ⟨δ, hδ, Submodule.smul_mem _ a hc⟩
 
-
 def affineSubdivisionIterate (n k : ℕ) :
     (integralSingularChains E).X n →ₗ[ℤ] (integralSingularChains E).X n :=
   (affineSingularSubdivision n) ^ k
-
 
 theorem affineSubdivisionIterate_succ (n k : ℕ) (c : (integralSingularChains E).X n) :
     affineSubdivisionIterate n (k + 1) c = affineSingularSubdivision n (affineSubdivisionIterate n k c) := by
   unfold affineSubdivisionIterate
   rw [pow_succ']
   rfl
-
 
 theorem affineSubdivisionIterate_mesh (n k : ℕ) {A : Set E} (hA : Convex ℝ A) (δ : ℝ)
     {c : (integralSingularChains E).X n} (hc : c ∈ affineSingularMesh n A δ) :
@@ -4166,8 +3551,6 @@ theorem affineSubdivisionIterate_mesh (n k : ℕ) {A : Set E} (hA : Convex ℝ A
     have he : affineSubdivisionFactor n * (affineSubdivisionFactor n ^ k * δ) =
         affineSubdivisionFactor n ^ (k + 1) * δ := by rw [pow_succ']; ring
     rwa [he] at h
-
-
 
 theorem exists_affineSubdivisionIterate_fine (n : ℕ) {A : Set E} (hA : Convex ℝ A)
     {c : (integralSingularChains E).X n} (hc : c ∈ affineSingularChainsIn n A)
@@ -4185,8 +3568,6 @@ end
 -- module DifferentialGeometry.External.CanonicalTopology.Topology.Homology.SubdivisionAffineAgreement
 section
 
-
-
 noncomputable section
 
 open CategoryTheory AlgebraicTopology ContinuousMap Set Module
@@ -4197,8 +3578,6 @@ namespace DifferentialGeometry.Topology
 
 variable {E : Type u} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
-
-
 def liftedAffineSimplexLinearMap (n : ℕ) (v : Fin (n + 1) → E) :
     liftedSimplexSpace.{u} n →L[ℝ] E where
   toFun x := ∑ i, x.down i • v i
@@ -4207,13 +3586,10 @@ def liftedAffineSimplexLinearMap (n : ℕ) (v : Fin (n + 1) → E) :
   cont := continuous_finsetSum _ (fun i _ =>
     ((continuous_apply i).comp Homeomorph.ulift.continuous).smul continuous_const)
 
-
 theorem liftedAffineSimplexLinearMap_vertex (n : ℕ) (v : Fin (n + 1) → E) (i : Fin (n + 1)) :
     liftedAffineSimplexLinearMap n v (liftedSimplexVertex n i) = v i := by
   change ∑ j, (Pi.single i (1 : ℝ) : Fin (n + 1) → ℝ) j • v j = v i
   simp [Pi.single_apply]
-
-
 
 theorem singularSimplexEvaluation_affine (n : ℕ) (v : Fin (n + 1) → E) :
     singularSimplexEvaluation n (affineSingularSimplex n v) =
@@ -4229,8 +3605,6 @@ theorem singularSimplexEvaluation_affine (n : ℕ) (v : Fin (n + 1) → E) :
     affineSimplexMap v t
   rw [Homeomorph.symm_apply_apply]
 
-
-
 theorem singularSimplexChainPush_affine (n k : ℕ) (v : Fin (n + 1) → E)
     (c : integralSingularChainsIn k (liftedSimplexBody.{u} n)) :
     singularSimplexChainPush n k (affineSingularSimplex n v) c =
@@ -4242,8 +3616,6 @@ theorem singularSimplexChainPush_affine (n k : ℕ) (v : Fin (n + 1) → E)
     ((integralSingularChainMap (singularSubspaceInclusion (liftedSimplexBody n))).f k
       (integralSingularChainRestriction k (liftedSimplexBody n) c)) = _
   rw [integralSingularChainRestriction_inclusion]
-
-
 
 theorem integralSingularSubdivision_affine_simplex (n : ℕ) (v : Fin (n + 1) → E) :
     integralSingularSubdivision n (affineSingularChain n v) =
@@ -4257,7 +3629,6 @@ theorem integralSingularSubdivision_affine_simplex (n : ℕ) (v : Fin (n + 1) �
   have hv : liftedAffineSimplexLinearMap n v ∘ liftedSimplexVertex n = v :=
     funext (liftedAffineSimplexLinearMap_vertex n v)
   rw [hv]
-
 
 theorem integralSingularSubdivision_affine (n : ℕ) (A : Set E)
     {c : (integralSingularChains E).X n} (hc : c ∈ affineSingularChainsIn n A) :
@@ -4276,8 +3647,6 @@ end
 -- module DifferentialGeometry.External.CanonicalTopology.Topology.Homology.SingularSubdivisionIteration
 section
 
-
-
 noncomputable section
 
 open CategoryTheory AlgebraicTopology ContinuousMap Set Module
@@ -4288,11 +3657,9 @@ namespace DifferentialGeometry.Topology
 
 variable {X Y : Type u} [TopologicalSpace X] [TopologicalSpace Y] {ι : Type v}
 
-
 def integralSingularSubdivisionIterate (n k : ℕ) :
     (integralSingularChains X).X n →ₗ[ℤ] (integralSingularChains X).X n :=
   (integralSingularSubdivision n) ^ k
-
 
 theorem integralSingularSubdivisionIterate_succ (n k : ℕ) (c : (integralSingularChains X).X n) :
     integralSingularSubdivisionIterate n (k + 1) c =
@@ -4300,7 +3667,6 @@ theorem integralSingularSubdivisionIterate_succ (n k : ℕ) (c : (integralSingul
   unfold integralSingularSubdivisionIterate
   rw [pow_succ']
   rfl
-
 
 theorem integralSingularSubdivisionIterate_map (n k : ℕ) (f : C(X, Y))
     (c : (integralSingularChains X).X n) :
@@ -4311,7 +3677,6 @@ theorem integralSingularSubdivisionIterate_map (n k : ℕ) (f : C(X, Y))
   | succ k ih =>
     rw [integralSingularSubdivisionIterate_succ, ih, integralSingularSubdivision_map,
       integralSingularSubdivisionIterate_succ]
-
 
 theorem integralSingularSubdivisionIterate_boundary (n k : ℕ)
     (c : (integralSingularChains X).X (n + 1)) :
@@ -4329,7 +3694,6 @@ theorem integralSingularSubdivisionIterate_boundary (n k : ℕ)
           (integralSingularSubdivisionIterate (n + 1) k c)) at h
     rw [h, ih, integralSingularSubdivisionIterate_succ]
 
-
 theorem integralSingularSubdivisionIterate_mem (n k : ℕ) (A : Set X)
     {c : (integralSingularChains X).X n} (hc : c ∈ integralSingularChainsIn n A) :
     integralSingularSubdivisionIterate n k c ∈ integralSingularChainsIn n A := by
@@ -4339,7 +3703,6 @@ theorem integralSingularSubdivisionIterate_mem (n k : ℕ) (A : Set X)
     rw [integralSingularSubdivisionIterate_succ]
     exact integralSingularSubdivision_mem n A ih
 
-
 theorem integralSingularSubdivisionIterate_small (n k : ℕ) (U : ι → Set X)
     {c : (integralSingularChains X).X n} (hc : c ∈ integralSingularSmallChains n U) :
     integralSingularSubdivisionIterate n k c ∈ integralSingularSmallChains n U := by
@@ -4348,8 +3711,6 @@ theorem integralSingularSubdivisionIterate_small (n k : ℕ) (U : ι → Set X)
   | succ k ih =>
     rw [integralSingularSubdivisionIterate_succ]
     exact integralSingularSubdivision_small n U ih
-
-
 
 theorem integralSingularSubdivisionIterate_affine {E : Type u} [NormedAddCommGroup E]
     [NormedSpace ℝ E] (n k : ℕ) {A : Set E} (hA : Convex ℝ A)
@@ -4370,8 +3731,6 @@ end
 -- module DifferentialGeometry.External.CanonicalTopology.Topology.Homology.SubdivisionIterationHomotopy
 section
 
-
-
 noncomputable section
 
 open CategoryTheory AlgebraicTopology ContinuousMap Set Module
@@ -4382,15 +3741,12 @@ namespace DifferentialGeometry.Topology
 
 variable {X : Type u} [TopologicalSpace X] {ι : Type v}
 
-
-
 def integralSingularSubdivisionIterateHomotopy (n k : ℕ) :
     (integralSingularChains X).X n →ₗ[ℤ] (integralSingularChains X).X (n + 1) :=
   match k with
   | 0 => 0
   | k + 1 => integralSingularSubdivisionIterateHomotopy n k +
       (integralSingularSubdivisionHomotopy n).comp (integralSingularSubdivisionIterate n k)
-
 
 theorem integralSingularSubdivisionIterateHomotopy_boundary (n k : ℕ)
     (c : (integralSingularChains X).X (n + 1)) :
@@ -4412,26 +3768,12 @@ theorem integralSingularSubdivisionIterateHomotopy_boundary (n k : ℕ)
     rw [h, integralSingularSubdivisionIterate_boundary, integralSingularSubdivisionIterate_succ]
     abel
 
-
-
 theorem integralSingularSubdivisionIterateHomotopy_cycle (n k : ℕ)
     (c : (integralSingularChains X).X (n + 1)) (hc : (integralSingularChains X).d (n + 1) n c = 0) :
     (integralSingularChains X).d (n + 2) (n + 1)
       (integralSingularSubdivisionIterateHomotopy (n + 1) k c) =
         c - integralSingularSubdivisionIterate (n + 1) k c := by
   rw [integralSingularSubdivisionIterateHomotopy_boundary, hc, map_zero, sub_zero]
-
-
-theorem integralSingularSubdivisionIterateHomotopy_mem (n k : ℕ) (A : Set X)
-    {c : (integralSingularChains X).X n} (hc : c ∈ integralSingularChainsIn n A) :
-    integralSingularSubdivisionIterateHomotopy n k c ∈ integralSingularChainsIn (n + 1) A := by
-  induction k with
-  | zero => exact Submodule.zero_mem _
-  | succ k ih =>
-    exact Submodule.add_mem _ ih (integralSingularSubdivisionHomotopy_mem n A
-      (integralSingularSubdivisionIterate_mem n k A hc))
-
-
 
 theorem integralSingularSubdivisionIterateHomotopy_small (n k : ℕ) (U : ι → Set X)
     {c : (integralSingularChains X).X n} (hc : c ∈ integralSingularSmallChains n U) :
@@ -4449,8 +3791,6 @@ end
 -- module DifferentialGeometry.External.CanonicalTopology.Topology.Homology.FineAffineImages
 section
 
-
-
 noncomputable section
 
 open CategoryTheory AlgebraicTopology ContinuousMap Set Module
@@ -4462,7 +3802,6 @@ namespace DifferentialGeometry.Topology
 variable {E X : Type u} [NormedAddCommGroup E] [NormedSpace ℝ E]
   [TopologicalSpace X] {ι : Type v}
 
-
 theorem integralSingularChainRestriction_simplex (n : ℕ) (A : Set X)
     (σ : integralSingularSimplex n X) (hσ : range (integralSingularSimplexEquiv n X σ) ⊆ A) :
     integralSingularChainRestriction n A
@@ -4472,8 +3811,6 @@ theorem integralSingularChainRestriction_simplex (n : ℕ) (A : Set X)
   rw [integralSingularChainRestriction_inclusion, integralSimplexChain_map,
     integralSingularSimplexRestriction_inclusion]
 
-
-
 theorem affineSimplexMap_dist_vertex_zero (n : ℕ) (v : Fin (n + 1) → E)
     (t : Convexity.StdSimplex ℝ (Fin (n + 1))) :
     dist (affineSimplexMap v t) (v 0) ≤ Metric.diam (range v) := by
@@ -4481,9 +3818,6 @@ theorem affineSimplexMap_dist_vertex_zero (n : ℕ) (v : Fin (n + 1) → E)
     isBounded_convexHull.mpr (Set.finite_range v).isBounded
   simpa only [convexHull_diam] using Metric.dist_le_diam_of_mem hb
     (affineSimplexMap_mem_convexHull v t) (subset_convexHull ℝ (range v) ⟨0, rfl⟩)
-
-
-
 
 theorem fineAffineChain_image_small (n : ℕ) {A : Set E} (hA : Convex ℝ A)
     (f : C(A, X)) (U : ι → Set X) {δ ε : ℝ} (hεδ : ε < δ)
@@ -4531,8 +3865,6 @@ end
 -- module DifferentialGeometry.External.CanonicalTopology.Topology.Homology.UniversalSubdivisionIteration
 section
 
-
-
 noncomputable section
 
 open CategoryTheory AlgebraicTopology ContinuousMap Set Module
@@ -4543,7 +3875,6 @@ namespace DifferentialGeometry.Topology
 
 variable {X : Type u} [TopologicalSpace X]
 
-
 theorem integralSingularSubdivisionIterate_restriction (n k : ℕ) (A : Set X)
     (c : integralSingularChainsIn n A) :
     integralSingularChainRestriction n A
@@ -4552,7 +3883,6 @@ theorem integralSingularSubdivisionIterate_restriction (n k : ℕ) (A : Set X)
   apply integralSingularChainInclusion_injective n A
   rw [integralSingularChainRestriction_inclusion, ← integralSingularSubdivisionIterate_map,
     integralSingularChainRestriction_inclusion]
-
 
 theorem singularSimplexChainPush_iterate (n m k : ℕ) (σ : integralSingularSimplex n X)
     (c : integralSingularChainsIn m (liftedSimplexBody.{u} n)) :
@@ -4564,8 +3894,6 @@ theorem singularSimplexChainPush_iterate (n m k : ℕ) (σ : integralSingularSim
   rw [LinearMap.comp_apply, integralSingularSubdivisionIterate_restriction,
     ← integralSingularSubdivisionIterate_map]
   rfl
-
-
 
 theorem integralSingularSubdivisionIterate_simplex (n k : ℕ) (σ : integralSingularSimplex n X) :
     integralSingularSubdivisionIterate n k (integralSimplexChain n σ) =
@@ -4591,8 +3919,6 @@ end
 -- module DifferentialGeometry.External.CanonicalTopology.Topology.Homology.SubdivisionSmallness
 section
 
-
-
 noncomputable section
 
 open CategoryTheory AlgebraicTopology ContinuousMap Set Module
@@ -4602,8 +3928,6 @@ universe u v
 namespace DifferentialGeometry.Topology
 
 variable {X : Type u} [TopologicalSpace X] {ι : Type v}
-
-
 
 theorem exists_integralSingularSubdivisionIterate_simplex_small (n : ℕ) (U : ι → Set X)
     (hU : ∀ i, IsOpen (U i)) (hcover : ∀ x, ∃ i, x ∈ U i)
@@ -4625,16 +3949,12 @@ theorem exists_integralSingularSubdivisionIterate_simplex_small (n : ℕ) (U : �
       obtain ⟨i, hi⟩ := hball a (mem_univ a)
       exact ⟨i, fun b hb => hi hb⟩) hk _
 
-
-
 theorem integralSingularSubdivisionIterate_add (n k l : ℕ) (c : (integralSingularChains X).X n) :
     integralSingularSubdivisionIterate n (k + l) c =
       integralSingularSubdivisionIterate n l (integralSingularSubdivisionIterate n k c) := by
   unfold integralSingularSubdivisionIterate
   rw [Nat.add_comm k l, pow_add]
   rfl
-
-
 
 theorem integralSingularSubdivisionIterate_small_of_le (n k l : ℕ) (U : ι → Set X)
     (hkl : k ≤ l) {c : (integralSingularChains X).X n}
@@ -4643,9 +3963,6 @@ theorem integralSingularSubdivisionIterate_small_of_le (n k l : ℕ) (U : ι →
   obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le hkl
   rw [integralSingularSubdivisionIterate_add]
   exact integralSingularSubdivisionIterate_small n m U hc
-
-
-
 
 theorem exists_integralSingularSubdivisionIterate_small (n : ℕ) (U : ι → Set X)
     (hU : ∀ i, IsOpen (U i)) (hcover : ∀ x, ∃ i, x ∈ U i)
@@ -4684,8 +4001,6 @@ end
 -- module DifferentialGeometry.External.CanonicalTopology.Topology.Homology.SmallComplex
 section
 
-
-
 noncomputable section
 
 open CategoryTheory AlgebraicTopology ContinuousMap Set Module
@@ -4696,16 +4011,13 @@ namespace DifferentialGeometry.Topology
 
 variable {X : Type u} [TopologicalSpace X] {ι : Type v}
 
-
 instance integralSingularSmallChainsModule (n : ℕ) (U : ι → Set X) :
     Module ℤ (integralSingularSmallChains n U) := (integralSingularSmallChains n U).module
-
 
 def integralSingularSmallBoundary (i j : ℕ) (U : ι → Set X) :
     integralSingularSmallChains i U →ₗ[ℤ] integralSingularSmallChains j U :=
   ((integralSingularChains X).d i j).hom.restrict
     (fun _ hc => integralSingularSmallChains_d i j U hc)
-
 
 def integralSingularSmallComplex (U : ι → Set X) : ChainComplex (ModuleCat.{u} ℤ) ℕ where
   X n := ModuleCat.of ℤ (integralSingularSmallChains n U)
@@ -4727,12 +4039,10 @@ def integralSingularSmallComplex (U : ι → Set X) : ChainComplex (ModuleCat.{u
     exact congrArg (fun f : (integralSingularChains X).X i ⟶
       (integralSingularChains X).X k => f c.val) ((integralSingularChains X).d_comp_d i j k)
 
-
 def integralSingularSmallInclusion (U : ι → Set X) :
     integralSingularSmallComplex U ⟶ integralSingularChains X where
   f n := ModuleCat.ofHom (integralSingularSmallChains n U).subtype
   comm' _ _ _ := rfl
-
 
 instance integralSingularSmallInclusion_mono (U : ι → Set X) :
     Mono (integralSingularSmallInclusion U) :=
@@ -4746,8 +4056,6 @@ end
 -- module DifferentialGeometry.External.CanonicalTopology.Topology.Homology.SmallCycles
 section
 
-
-
 noncomputable section
 
 open CategoryTheory AlgebraicTopology ContinuousMap Set Module
@@ -4757,8 +4065,6 @@ universe u v
 namespace DifferentialGeometry.Topology
 
 variable {X : Type u} [TopologicalSpace X] {ι : Type v}
-
-
 
 theorem exists_small_cycle_representative (n : ℕ) (U : ι → Set X)
     (hU : ∀ i, IsOpen (U i)) (hcover : ∀ x, ∃ i, x ∈ U i)
@@ -4771,8 +4077,6 @@ theorem exists_small_cycle_representative (n : ℕ) (U : ι → Set X)
     integralSingularSubdivisionIterateHomotopy (n + 1) k c,
     integralSingularSubdivisionIterateHomotopy_cycle n k c hc⟩
   rw [integralSingularSubdivisionIterate_boundary, hc, map_zero]
-
-
 
 theorem exists_small_boundary_of_boundary (n : ℕ) (U : ι → Set X)
     (hU : ∀ i, IsOpen (U i)) (hcover : ∀ x, ∃ i, x ∈ U i)
@@ -4789,13 +4093,11 @@ theorem exists_small_boundary_of_boundary (n : ℕ) (U : ι → Set X)
     integralSingularSubdivisionIterateHomotopy_cycle n k c hc]
   abel
 
-
 theorem integralSingularSubdivisionIterate_zero (k : ℕ) :
     integralSingularSubdivisionIterate (X := X) 0 k = LinearMap.id := by
   unfold integralSingularSubdivisionIterate
   rw [integralSingularSubdivision_zero]
   exact one_pow k
-
 
 theorem integralSingularSmallChains_zero_all (U : ι → Set X)
     (hU : ∀ i, IsOpen (U i)) (hcover : ∀ x, ∃ i, x ∈ U i)
@@ -4803,8 +4105,6 @@ theorem integralSingularSmallChains_zero_all (U : ι → Set X)
   obtain ⟨k, hk⟩ := exists_integralSingularSubdivisionIterate_small 0 U hU hcover c
   have h := hk k le_rfl
   rwa [integralSingularSubdivisionIterate_zero, LinearMap.id_apply] at h
-
-
 
 theorem exists_small_zero_boundary_of_boundary (U : ι → Set X)
     (hU : ∀ i, IsOpen (U i)) (hcover : ∀ x, ∃ i, x ∈ U i)
@@ -4824,8 +4124,6 @@ end
 -- module DifferentialGeometry.External.CanonicalTopology.Topology.Homology.ModuleHomologyCriterion
 section
 
-
-
 noncomputable section
 
 open CategoryTheory CategoryTheory.Limits
@@ -4835,8 +4133,6 @@ universe u v
 namespace DifferentialGeometry.Topology
 
 variable {R : Type u} [Ring R] {S T : ShortComplex (ModuleCat.{v} R)}
-
-
 
 theorem isIso_moduleHomologyMap_of_cycles (φ : S ⟶ T)
     (hinj : ∀ c : LinearMap.ker S.g.hom, ∀ b : T.X₁, T.f b = φ.τ₂ c.val →
@@ -4867,8 +4163,6 @@ end
 -- module DifferentialGeometry.External.CanonicalTopology.Topology.Homology.SmallHomology
 section
 
-
-
 noncomputable section
 
 open CategoryTheory CategoryTheory.Limits AlgebraicTopology ContinuousMap Set Module
@@ -4878,8 +4172,6 @@ universe u v
 namespace DifferentialGeometry.Topology
 
 variable {X : Type u} [TopologicalSpace X] {ι : Type v}
-
-
 
 theorem integralSingularSmallInclusion_quasiIsoAt_succ (n : ℕ) (U : ι → Set X)
     (hU : ∀ i, IsOpen (U i)) (hcover : ∀ x, ∃ i, x ∈ U i) :
@@ -4896,7 +4188,6 @@ theorem integralSingularSmallInclusion_quasiIsoAt_succ (n : ℕ) (U : ι → Set
   · intro d
     obtain ⟨s, hs, hcycle, b, hb⟩ := exists_small_cycle_representative n U hU hcover d.val d.property
     exact ⟨⟨⟨s, hs⟩, Subtype.ext hcycle⟩, b, hb⟩
-
 
 theorem integralSingularSmallInclusion_quasiIsoAt_zero (U : ι → Set X)
     (hU : ∀ i, IsOpen (U i)) (hcover : ∀ x, ∃ i, x ∈ U i) :
@@ -4915,8 +4206,6 @@ theorem integralSingularSmallInclusion_quasiIsoAt_zero (U : ι → Set X)
     rw [map_zero, sub_self]
     rfl
 
-
-
 theorem integralSingularSmallInclusion_quasiIso (U : ι → Set X)
     (hU : ∀ i, IsOpen (U i)) (hcover : ∀ x, ∃ i, x ∈ U i) :
     QuasiIso (integralSingularSmallInclusion U) := by
@@ -4926,16 +4215,12 @@ theorem integralSingularSmallInclusion_quasiIso (U : ι → Set X)
   | zero => exact integralSingularSmallInclusion_quasiIsoAt_zero U hU hcover
   | succ n => exact integralSingularSmallInclusion_quasiIsoAt_succ n U hU hcover
 
-
-
 end DifferentialGeometry.Topology
 
 end
 end
 -- module DifferentialGeometry.External.CanonicalTopology.Topology.Homology.SmallSubspaceInclusion
 section
-
-
 
 noncomputable section
 
@@ -4947,15 +4232,12 @@ namespace DifferentialGeometry.Topology
 
 variable {X : Type u} [TopologicalSpace X] {ι : Type v}
 
-
-
 theorem integralSingularChainToSmall_mem (n : ℕ) (U : ι → Set X) (i : ι)
     (c : (integralSingularChains (U i)).X n) :
     (integralSingularChainMap (singularSubspaceInclusion (U i))).f n c ∈ integralSingularSmallChains n U := by
   apply Submodule.mem_iSup_of_mem i
   rw [integralSingularChainsIn_eq_range]
   exact ⟨c, rfl⟩
-
 
 def integralSingularChainToSmall (U : ι → Set X) (i : ι) :
     integralSingularChains (U i) ⟶ integralSingularSmallComplex U where
@@ -4969,11 +4251,9 @@ def integralSingularChainToSmall (U : ι → Set X) (i : ι) :
     exact congrArg (fun f : (integralSingularChains (U i)).X j ⟶ (integralSingularChains X).X k => f c)
       ((integralSingularChainMap (singularSubspaceInclusion (U i))).comm j k)
 
-
 theorem integralSingularChainToSmall_inclusion (U : ι → Set X) (i : ι) :
     CategoryTheory.CategoryStruct.comp (integralSingularChainToSmall U i) (integralSingularSmallInclusion U) =
       integralSingularChainMap (singularSubspaceInclusion (U i)) := rfl
-
 
 instance integralSingularChainToSmall_mono (U : ι → Set X) (i : ι) :
     Mono (integralSingularChainToSmall U i) := by
@@ -4991,8 +4271,6 @@ end
 -- module DifferentialGeometry.External.CanonicalTopology.Topology.Homology.SmallRelative
 section
 
-
-
 noncomputable section
 
 open CategoryTheory CategoryTheory.Limits AlgebraicTopology ContinuousMap Set Module
@@ -5003,16 +4281,12 @@ namespace DifferentialGeometry.Topology
 
 variable {X : Type u} [TopologicalSpace X] {ι : Type v}
 
-
-
 def integralSmallRelativeChains (U : ι → Set X) (i : ι) : ChainComplex (ModuleCat.{u} ℤ) ℕ :=
   cokernel (integralSingularChainToSmall U i)
-
 
 def integralSmallRelativeSequence (U : ι → Set X) (i : ι) :
     ShortComplex (ChainComplex (ModuleCat.{u} ℤ) ℕ) :=
   ShortComplex.mk (integralSingularChainToSmall U i) (cokernel.π _) (cokernel.condition _)
-
 
 theorem integralSmallRelativeSequence_shortExact (U : ι → Set X) (i : ι) :
     (integralSmallRelativeSequence U i).ShortExact where
@@ -5020,13 +4294,10 @@ theorem integralSmallRelativeSequence_shortExact (U : ι → Set X) (i : ι) :
   mono_f := integralSingularChainToSmall_mono U i
   epi_g := inferInstanceAs (Epi (cokernel.π (integralSingularChainToSmall U i)))
 
-
-
 def integralSmallRelativeComparison (U : ι → Set X) (i : ι) :
     integralSmallRelativeChains U i ⟶ integralRelativeChains (U i) :=
   cokernel.map _ _ (𝟙 _) (integralSingularSmallInclusion U)
     (by rw [integralSingularChainToSmall_inclusion, Category.id_comp])
-
 
 def integralSmallRelativeSequenceComparison (U : ι → Set X) (i : ι) :
     integralSmallRelativeSequence U i ⟶ integralRelativeChainSequence (U i) where
@@ -5039,8 +4310,6 @@ def integralSmallRelativeSequenceComparison (U : ι → Set X) (i : ι) :
     rw [Category.id_comp, integralSingularChainToSmall_inclusion]
   comm₂₃ := (cokernel.π_desc _ _ _).symm
 
-
-
 theorem integralSmallRelativeComparison_quasiIso (U : ι → Set X) (i : ι)
     (hU : ∀ j, IsOpen (U j)) (hcover : ∀ x, ∃ j, x ∈ U j) :
     QuasiIso (integralSmallRelativeComparison U i) := by
@@ -5051,16 +4320,12 @@ theorem integralSmallRelativeComparison_quasiIso (U : ι → Set X) (i : ι)
     (inferInstanceAs (QuasiIso (𝟙 (integralSingularChains (U i)))))
     (integralSingularSmallInclusion_quasiIso U hU hcover)
 
-
-
 end DifferentialGeometry.Topology
 
 end
 end
 -- module DifferentialGeometry.External.CanonicalTopology.Topology.Homology.SubspaceCarriers
 section
-
-
 
 noncomputable section
 
@@ -5072,10 +4337,7 @@ namespace DifferentialGeometry.Topology
 
 variable {X : Type u} [TopologicalSpace X]
 
-
 def subspaceIntersection (A B : Set X) : Set B := {b | b.val ∈ A}
-
-
 
 theorem integralSingularChainsIn_subspace_iff (n : ℕ) (A B : Set X)
     (c : (integralSingularChains B).X n) :
@@ -5117,8 +4379,6 @@ end
 -- module DifferentialGeometry.External.CanonicalTopology.Topology.Homology.TwoSetSmallChains
 section
 
-
-
 noncomputable section
 
 open CategoryTheory CategoryTheory.Limits AlgebraicTopology ContinuousMap Set Module
@@ -5129,16 +4389,12 @@ namespace DifferentialGeometry.Topology
 
 variable {X : Type u} [TopologicalSpace X]
 
-
 abbrev twoSetCover (A B : Set X) : Bool → Set X := fun b => if b then B else A
-
 
 theorem integralSingularTwoSetSmallChains_eq (n : ℕ) (A B : Set X) :
     integralSingularSmallChains n (twoSetCover A B) =
       integralSingularChainsIn n A ⊔ integralSingularChainsIn n B := by
   simp [integralSingularSmallChains, twoSetCover, iSup_bool_eq, sup_comm]
-
-
 
 theorem integralSingularTwoSetSmallChains_decompose (n : ℕ) (A B : Set X)
     (c : integralSingularSmallChains n (twoSetCover A B)) :
@@ -5153,10 +4409,8 @@ theorem integralSingularTwoSetSmallChains_decompose (n : ℕ) (A B : Set X)
   obtain ⟨b', rfl⟩ := hb
   exact ⟨a', b', hab⟩
 
-
 theorem subspaceIntersection_mapsTo (A B : Set X) :
     MapsTo (singularSubspaceInclusion B) (subspaceIntersection A B) A := fun _ h => h
-
 
 theorem integralSingularTwoSetSmall_square (A B : Set X) :
     CategoryTheory.CategoryStruct.comp (integralSingularChainMap (singularSubspaceInclusion (subspaceIntersection A B)))
@@ -5173,8 +4427,6 @@ end
 -- module DifferentialGeometry.External.CanonicalTopology.Topology.Homology.ExcisionQuotient
 section
 
-
-
 noncomputable section
 
 open CategoryTheory CategoryTheory.Limits AlgebraicTopology ContinuousMap Set Module
@@ -5185,8 +4437,6 @@ namespace DifferentialGeometry.Topology
 
 variable {X : Type u} [TopologicalSpace X]
 
-
-
 def integralExcisionSmallMap (A B : Set X) :
     integralRelativeChains (subspaceIntersection A B) ⟶ integralSmallRelativeChains (twoSetCover A B) false :=
   cokernel.map _ _
@@ -5194,9 +4444,6 @@ def integralExcisionSmallMap (A B : Set X) :
       (subspaceIntersection_mapsTo A B)))
     (integralSingularChainToSmall (twoSetCover A B) true)
     (integralSingularTwoSetSmall_square A B)
-
-
-
 
 instance integralExcisionSmallMap_isIso (A B : Set X) :
     IsIso (integralExcisionSmallMap A B) := by
@@ -5224,9 +4471,6 @@ instance integralExcisionSmallMap_isIso (A B : Set X) :
     rw [← hab]
     abel
 
-
-
-set_option maxHeartbeats 2000000 in
 theorem integralExcisionSmallMap_comparison (A B : Set X) :
     CategoryTheory.CategoryStruct.comp (integralExcisionSmallMap A B) (integralSmallRelativeComparison (twoSetCover A B) false) =
       integralRelativeChainMap (singularSubspaceInclusion B) (subspaceIntersection_mapsTo A B) := by
@@ -5244,8 +4488,6 @@ end
 -- module DifferentialGeometry.External.CanonicalTopology.Topology.Homology.OpenExcision
 section
 
-
-
 noncomputable section
 
 open CategoryTheory CategoryTheory.Limits AlgebraicTopology ContinuousMap Set Module
@@ -5255,9 +4497,6 @@ universe u
 namespace DifferentialGeometry.Topology
 
 variable {X : Type u} [TopologicalSpace X]
-
-
-
 
 theorem integralRelativeChainMap_openExcision (A B : Set X)
     (hA : IsOpen A) (hB : IsOpen B) (hcover : A ∪ B = univ) :
@@ -5277,8 +4516,6 @@ theorem integralRelativeChainMap_openExcision (A B : Set X)
   rw [← integralExcisionSmallMap_comparison]
   infer_instance
 
-
-
 def integralRelativeOpenExcisionIso (n : ℕ) (A B : Set X)
     (hA : IsOpen A) (hB : IsOpen B) (hcover : A ∪ B = univ) :
     integralRelativeHomology n (subspaceIntersection A B) ≅ integralRelativeHomology n A := by
@@ -5286,15 +4523,12 @@ def integralRelativeOpenExcisionIso (n : ℕ) (A B : Set X)
   exact asIso (HomologicalComplex.homologyMap
     (integralRelativeChainMap (singularSubspaceInclusion B) (subspaceIntersection_mapsTo A B)) n)
 
-
 end DifferentialGeometry.Topology
 
 end
 end
 -- module DifferentialGeometry.External.CanonicalTopology.Topology.Homology.ContractiblePair
 section
-
-
 
 noncomputable section
 
@@ -5306,12 +4540,10 @@ namespace DifferentialGeometry.Topology
 
 variable {X : Type u} [TopologicalSpace X]
 
-
-
 theorem integralAbsoluteToRelative_isIso_of_contractible (n : ℕ) (A : Set X) [ContractibleSpace A] :
     IsIso (HomologicalComplex.homologyMap (integralRelativeChainSequence A).g (n + 2)) := by
-  let := integralSingularHomology_subsingleton_of_contractible (n + 2) (by omega) A
-  let := integralSingularHomology_subsingleton_of_contractible (n + 1) (by omega) A
+  let := integralSingularHomology_subsingleton_of_contractible (n + 2) A
+  let := integralSingularHomology_subsingleton_of_contractible (n + 1) A
   have hz₂ := ModuleCat.isZero_of_subsingleton (integralSingularHomology (n + 2) A)
   have hz₁ := ModuleCat.isZero_of_subsingleton (integralSingularHomology (n + 1) A)
   have hm := ((integralRelativeChainSequence_shortExact A).homology_exact₂ (n + 2)).mono_g
@@ -5320,14 +4552,10 @@ theorem integralAbsoluteToRelative_isIso_of_contractible (n : ℕ) (A : Set X) [
     (hz₁.eq_of_tgt _ _)
   exact isIso_of_mono_of_epi _
 
-
 def integralAbsoluteToRelativeIsoOfContractible (n : ℕ) (A : Set X) [ContractibleSpace A] :
     integralSingularHomology (n + 2) X ≅ integralRelativeHomology (n + 2) A := by
   exact @asIso _ _ _ _ (HomologicalComplex.homologyMap (integralRelativeChainSequence A).g (n + 2))
     (integralAbsoluteToRelative_isIso_of_contractible n A)
-
-
-
 
 def integralHomologyContractibleCoverEquiv (n : ℕ) (A B : Set X)
     [ContractibleSpace A] [ContractibleSpace B]
@@ -5344,8 +4572,6 @@ end
 -- module DifferentialGeometry.External.CanonicalTopology.Topology.Homology.ContractiblePairOne
 section
 
-
-
 noncomputable section
 
 open CategoryTheory CategoryTheory.Limits AlgebraicTopology ContinuousMap Set Module
@@ -5356,12 +4582,10 @@ namespace DifferentialGeometry.Topology
 
 variable {X : Type u} [TopologicalSpace X]
 
-
-
 theorem integralAbsoluteToRelative_one_isIso_of_contractible [PathConnectedSpace X]
     (A : Set X) [ContractibleSpace A] :
     IsIso (HomologicalComplex.homologyMap (integralRelativeChainSequence A).g 1) := by
-  let := integralSingularHomology_subsingleton_of_contractible 1 (by omega) A
+  let := integralSingularHomology_subsingleton_of_contractible 1 A
   have hz := ModuleCat.isZero_of_subsingleton (integralSingularHomology 1 A)
   have hm := ((integralRelativeChainSequence_shortExact A).homology_exact₂ 1).mono_g (hz.eq_of_src _ _)
   have hi := integralSingularHomologyZeroMap_isIso (singularSubspaceInclusion A)
@@ -5371,18 +4595,15 @@ theorem integralAbsoluteToRelative_one_isIso_of_contractible [PathConnectedSpace
   have he := ((integralRelativeChainSequence_shortExact A).homology_exact₃ 1 0 (by simp)).epi_f hδ
   exact isIso_of_mono_of_epi _
 
-
 def integralAbsoluteToRelativeOneIsoOfContractible [PathConnectedSpace X]
     (A : Set X) [ContractibleSpace A] :
     integralSingularHomology 1 X ≅ integralRelativeHomology 1 A :=
   @asIso _ _ _ _ (HomologicalComplex.homologyMap (integralRelativeChainSequence A).g 1)
     (integralAbsoluteToRelative_one_isIso_of_contractible A)
 
-
-
 theorem integralRelativeConnecting_zero_injective [ContractibleSpace X] (A : Set X) :
     Function.Injective (integralRelativeConnecting 0 A) := by
-  let := integralSingularHomology_subsingleton_of_contractible 1 (by omega) X
+  let := integralSingularHomology_subsingleton_of_contractible 1 X
   have hz := ModuleCat.isZero_of_subsingleton (integralSingularHomology 1 X)
   have hm := ((integralRelativeChainSequence_shortExact A).homology_exact₃ 1 0 (by simp)).mono_g
     (hz.eq_of_src _ _)
@@ -5395,8 +4616,6 @@ end
 -- module DifferentialGeometry.External.CanonicalTopology.Topology.Homology.ContractibleCoverOne
 section
 
-
-
 noncomputable section
 
 open CategoryTheory CategoryTheory.Limits AlgebraicTopology ContinuousMap Set Module
@@ -5407,12 +4626,9 @@ namespace DifferentialGeometry.Topology
 
 variable {X : Type u} [TopologicalSpace X]
 
-
 instance integralRelativeZeroKernelModule (A : Set X) :
     Module ℤ (LinearMap.ker (integralSingularHomologyMap 0 (singularSubspaceInclusion A))) :=
   (LinearMap.ker (integralSingularHomologyMap 0 (singularSubspaceInclusion A))).module
-
-
 
 def integralRelativeConnectingZeroKernelEquiv [ContractibleSpace X] (A : Set X) :
     integralRelativeHomology 1 A ≃ₗ[ℤ]
@@ -5420,9 +4636,6 @@ def integralRelativeConnectingZeroKernelEquiv [ContractibleSpace X] (A : Set X) 
   (LinearEquiv.ofInjective (integralRelativeConnecting 0 A)
     (integralRelativeConnecting_zero_injective A)).trans
       (LinearEquiv.ofEq _ _ ((LinearMap.exact_iff.mp (integralRelative_exact_subspace 0 A)).symm))
-
-
-
 
 def integralHomologyOneContractibleCoverEquiv [PathConnectedSpace X] (A B : Set X)
     [ContractibleSpace A] [ContractibleSpace B]
@@ -5440,8 +4653,6 @@ end
 -- module DifferentialGeometry.External.CanonicalTopology.Topology.Homology.RadialHomotopy
 section
 
-
-
 noncomputable section
 
 open CategoryTheory ContinuousMap Set Metric
@@ -5450,9 +4661,6 @@ open scoped Topology
 universe u
 
 namespace DifferentialGeometry.Topology
-
-
-
 
 def positiveRadiusProdHomotopyEquiv (X : Type u) [TopologicalSpace X] :
     (X × Ioi (0 : ℝ)) ≃ₕ X where
@@ -5477,12 +4685,9 @@ def positiveRadiusProdHomotopyEquiv (X : Type u) [TopologicalSpace X] :
 
 variable (E : Type u) [NormedAddCommGroup E] [NormedSpace ℝ E]
 
-
-
 def puncturedSpaceSphereHomotopyEquiv : ({0}ᶜ : Set E) ≃ₕ sphere (0 : E) 1 :=
   (homeomorphUnitSphereProd E).toHomotopyEquiv.trans
     (positiveRadiusProdHomotopyEquiv (sphere (0 : E) 1))
-
 
 end DifferentialGeometry.Topology
 
@@ -5490,8 +4695,6 @@ end
 end
 -- module DifferentialGeometry.External.CanonicalTopology.Topology.Homology.SpherePuncture
 section
-
-
 
 noncomputable section
 
@@ -5508,7 +4711,6 @@ section
 
 variable [NormedSpace ℝ E]
 
-
 theorem unitSphere_ne_antipode (v : sphere (0 : E) 1) : v ≠ -v := by
   intro h
   have he : (v : E) = -(v : E) := congrArg Subtype.val h
@@ -5524,24 +4726,14 @@ end
 
 variable [InnerProductSpace ℝ E]
 
-
-
 def spherePunctureHomeomorph (v : sphere (0 : E) 1) :
     ({v}ᶜ : Set (sphere (0 : E) 1)) ≃ₜ (ℝ ∙ (v : E))ᗮ :=
   (stereographic (norm_eq_of_mem_sphere v)).toHomeomorphSourceTarget.trans
     (Homeomorph.Set.univ _)
 
-
-theorem spherePunctureHomeomorph_apply (v : sphere (0 : E) 1)
-    (x : ({v}ᶜ : Set (sphere (0 : E) 1))) :
-    spherePunctureHomeomorph v x = stereographic (norm_eq_of_mem_sphere v) x.val := rfl
-
-
 theorem spherePuncture_contractible (v : sphere (0 : E) 1) :
     ContractibleSpace ({v}ᶜ : Set (sphere (0 : E) 1)) :=
   (spherePunctureHomeomorph v).contractibleSpace
-
-
 
 theorem spherePunctures_cover (v : sphere (0 : E) 1) :
     ({v}ᶜ : Set (sphere (0 : E) 1)) ∪ {-v}ᶜ = univ := by
@@ -5550,8 +4742,6 @@ theorem spherePunctures_cover (v : sphere (0 : E) 1) :
   by_cases h : x = v
   · exact Or.inr (h ▸ unitSphere_ne_antipode v)
   · exact Or.inl h
-
-
 
 def sphereDoublePunctureHomeomorph (v : sphere (0 : E) 1) :
     {x : ({-v}ᶜ : Set (sphere (0 : E) 1)) | x.val ≠ v} ≃ₜ
@@ -5575,8 +4765,6 @@ end
 -- module DifferentialGeometry.External.CanonicalTopology.Topology.Homology.OneDimensionalSphere
 section
 
-
-
 noncomputable section
 
 open Set Metric Module
@@ -5586,8 +4774,6 @@ universe u
 namespace DifferentialGeometry.Topology
 
 variable {E : Type u} [NormedAddCommGroup E] [NormedSpace ℝ E]
-
-
 
 theorem oneDimUnitSphere_eq_or_antipode (hd : finrank ℝ E = 1)
     (v x : sphere (0 : E) 1) : x = v ∨ x = -v := by
@@ -5612,7 +4798,6 @@ theorem oneDimUnitSphere_eq_or_antipode (hd : finrank ℝ E = 1)
     apply Subtype.ext
     simpa [h] using hr.symm
 
-
 def oneDimUnitSphereEquivBool (hd : finrank ℝ E = 1) (v : sphere (0 : E) 1) :
     sphere (0 : E) 1 ≃ Bool := (Equiv.ofBijective (fun b : Bool => if b then -v else v) (by
   constructor
@@ -5622,7 +4807,6 @@ def oneDimUnitSphereEquivBool (hd : finrank ℝ E = 1) (v : sphere (0 : E) 1) :
     rcases oneDimUnitSphere_eq_or_antipode hd v x with h | h
     · exact ⟨false, h.symm⟩
     · exact ⟨true, h.symm⟩)).symm
-
 
 theorem oneDimUnitSphere_finite (hd : finrank ℝ E = 1) (v : sphere (0 : E) 1) :
     Finite (sphere (0 : E) 1) := Finite.of_equiv Bool (oneDimUnitSphereEquivBool hd v).symm
@@ -5634,8 +4818,6 @@ end
 -- module DifferentialGeometry.External.CanonicalTopology.Topology.Homology.TotallyDisconnectedZero
 section
 
-
-
 noncomputable section
 
 open CategoryTheory ContinuousMap Module
@@ -5646,12 +4828,9 @@ namespace DifferentialGeometry.Topology
 
 variable {X : Type u} [TopologicalSpace X] [TotallyDisconnectedSpace X]
 
-
 theorem path_endpoints_eq_of_totallyDisconnected {x y : X} (p : Path x y) : x = y := by
   have hs := (isPreconnected_range p.continuous).subsingleton
   exact hs ⟨0, p.source⟩ ⟨1, p.target⟩
-
-
 
 theorem integralBoundary_one_eq_zero_of_totallyDisconnected :
     ((integralSingularChains X).d 1 0).hom = 0 := by
@@ -5663,8 +4842,6 @@ theorem integralBoundary_one_eq_zero_of_totallyDisconnected :
   rw [path_endpoints_eq_of_totallyDisconnected (integralSimplexPath σ)]
   exact sub_self _
 
-
-
 theorem integralZeroChainClass_bijective_of_totallyDisconnected :
     Function.Bijective (integralZeroChainClass (X := X)) := by
   refine ⟨?_, integralZeroChainClass_surjective⟩
@@ -5674,15 +4851,11 @@ theorem integralZeroChainClass_bijective_of_totallyDisconnected :
     LinearMap.congr_fun integralBoundary_one_eq_zero_of_totallyDisconnected b
   exact sub_eq_zero.mp (hb.symm.trans hz)
 
-
-
 def integralTotallyDisconnectedZeroEquiv :
     integralSingularHomology 0 X ≃ₗ[ℤ] (X →₀ ℤ) :=
   (LinearEquiv.ofBijective integralZeroChainClass
     integralZeroChainClass_bijective_of_totallyDisconnected).symm.trans
       ((integralSingularChainRepr 0 X).trans (Finsupp.domLCongr TopCat.toSSetObj₀Equiv'))
-
-
 
 theorem integralTotallyDisconnectedZeroEquiv_vertex (x : X) :
     integralTotallyDisconnectedZeroEquiv (integralZeroChainClass (integralVertexChain x)) =
@@ -5708,8 +4881,6 @@ end
 -- module DifferentialGeometry.External.CanonicalTopology.Topology.Homology.ZeroAugmentation
 section
 
-
-
 noncomputable section
 
 open CategoryTheory ContinuousMap
@@ -5718,18 +4889,15 @@ universe u
 
 namespace DifferentialGeometry.Topology
 
-
 def integralPointZeroEquiv :
     integralSingularHomology 0 PUnit.{u + 1} ≃ₗ[ℤ] ℤ :=
   integralTotallyDisconnectedZeroEquiv.trans (Finsupp.uniqueLinearEquiv ℤ ℤ PUnit.unit)
 
 variable {X Y : Type u} [TopologicalSpace X] [TopologicalSpace Y]
 
-
 def integralZeroAugmentation : integralSingularHomology 0 X →ₗ[ℤ] ℤ :=
   integralPointZeroEquiv.toLinearMap.comp
     (integralSingularHomologyMap 0 (ContinuousMap.const X PUnit.unit))
-
 
 theorem integralZeroAugmentation_vertex (x : X) :
     integralZeroAugmentation (integralZeroChainClass (integralVertexChain x)) = 1 := by
@@ -5742,7 +4910,6 @@ theorem integralZeroAugmentation_vertex (x : X) :
   rw [integralTotallyDisconnectedZeroEquiv_vertex]
   simp [Finsupp.uniqueLinearEquiv]
 
-
 theorem integralZeroAugmentation_natural (f : C(X, Y)) :
     integralZeroAugmentation.comp (integralSingularHomologyMap 0 f) =
       integralZeroAugmentation := by
@@ -5750,13 +4917,10 @@ theorem integralZeroAugmentation_natural (f : C(X, Y)) :
   rw [LinearMap.comp_assoc, ← integralSingularHomologyMap_comp]
   rfl
 
-
-
 def integralConnectedZeroAugmentationEquiv [PathConnectedSpace X] :
     integralSingularHomology 0 X ≃ₗ[ℤ] ℤ :=
   (integralSingularHomologyZeroMapEquiv (ContinuousMap.const X PUnit.unit)).trans
     integralPointZeroEquiv
-
 
 theorem integralConnectedZeroAugmentationEquiv_toLinearMap [PathConnectedSpace X] :
     (integralConnectedZeroAugmentationEquiv (X := X)).toLinearMap = integralZeroAugmentation := rfl
@@ -5768,8 +4932,6 @@ end
 -- module DifferentialGeometry.External.CanonicalTopology.Topology.Homology.ReducedZero
 section
 
-
-
 noncomputable section
 
 open CategoryTheory ContinuousMap
@@ -5777,7 +4939,6 @@ open CategoryTheory ContinuousMap
 universe u
 
 namespace DifferentialGeometry.Topology
-
 
 abbrev integralReducedHomologyZero (X : Type u) [TopologicalSpace X] :=
   LinearMap.ker (integralZeroAugmentation (X := X))
@@ -5791,8 +4952,6 @@ instance integralZeroMapKernelModule (f : C(X, Y)) :
     Module ℤ (LinearMap.ker (integralSingularHomologyMap 0 f)) :=
   (LinearMap.ker (integralSingularHomologyMap 0 f)).module
 
-
-
 theorem integralZeroMap_kernel_eq_reduced [PathConnectedSpace Y] (f : C(X, Y)) :
     LinearMap.ker (integralSingularHomologyMap 0 f) = integralReducedHomologyZero X := by
   have h := (integralConnectedZeroAugmentationEquiv (X := Y)).ker_comp
@@ -5800,12 +4959,9 @@ theorem integralZeroMap_kernel_eq_reduced [PathConnectedSpace Y] (f : C(X, Y)) :
   rw [integralConnectedZeroAugmentationEquiv_toLinearMap, integralZeroAugmentation_natural] at h
   exact h.symm
 
-
 def integralZeroMapKernelReducedEquiv [PathConnectedSpace Y] (f : C(X, Y)) :
     LinearMap.ker (integralSingularHomologyMap 0 f) ≃ₗ[ℤ] integralReducedHomologyZero X :=
   LinearEquiv.ofEq _ _ (integralZeroMap_kernel_eq_reduced f)
-
-
 
 def integralReducedZeroHomotopyEquiv (e : X ≃ₕ Y) :
     integralReducedHomologyZero X ≃ₗ[ℤ] integralReducedHomologyZero Y := by
@@ -5819,15 +4975,12 @@ def integralReducedZeroHomotopyEquiv (e : X ≃ₕ Y) :
     exact (congrArg (fun b : ℤ => b = 0) ha.symm).to_iff
   exact (LinearEquiv.ofEq _ _ he).trans (h.ofSubmodule' (integralReducedHomologyZero Y))
 
-
 end DifferentialGeometry.Topology
 
 end
 end
 -- module DifferentialGeometry.External.CanonicalTopology.Topology.Homology.SphereHomologyShift
 section
-
-
 
 noncomputable section
 
@@ -5839,16 +4992,11 @@ namespace DifferentialGeometry.Topology
 
 variable {E : Type u} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
 
-
-
 def spherePoleIntersectionHomotopyEquiv (v : sphere (0 : E) 1) :
     subspaceIntersection ({v}ᶜ : Set (sphere (0 : E) 1)) {-v}ᶜ ≃ₕ
       sphere (0 : (ℝ ∙ ((-v : sphere (0 : E) 1) : E))ᗮ) 1 :=
   (sphereDoublePunctureHomeomorph v).toHomotopyEquiv.trans
     (puncturedSpaceSphereHomotopyEquiv _)
-
-
-
 
 def integralSphereHomologyShiftEquiv (n : ℕ) (v : sphere (0 : E) 1) :
     integralSingularHomology (n + 2) (sphere (0 : E) 1) ≃ₗ[ℤ]
@@ -5858,8 +5006,6 @@ def integralSphereHomologyShiftEquiv (n : ℕ) (v : sphere (0 : E) 1) :
   exact (integralHomologyContractibleCoverEquiv n {v}ᶜ {-v}ᶜ
     isOpen_compl_singleton isOpen_compl_singleton (spherePunctures_cover v)).trans
       (integralSingularHomologyHomotopyEquiv (n + 1) (spherePoleIntersectionHomotopyEquiv v))
-
-
 
 def integralSphereHomologyOneKernelEquiv [PathConnectedSpace (sphere (0 : E) 1)]
     (v : sphere (0 : E) 1) :
@@ -5878,8 +5024,6 @@ end
 -- module DifferentialGeometry.External.CanonicalTopology.Topology.Homology.SphereHomologyOne
 section
 
-
-
 noncomputable section
 
 open ContinuousMap Set Metric
@@ -5890,8 +5034,6 @@ namespace DifferentialGeometry.Topology
 
 variable {E : Type u} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
 
-
-
 def integralSphereHomologyOneReducedEquiv [PathConnectedSpace (sphere (0 : E) 1)]
     (v : sphere (0 : E) 1) :
     integralSingularHomology 1 (sphere (0 : E) 1) ≃ₗ[ℤ]
@@ -5901,8 +5043,6 @@ def integralSphereHomologyOneReducedEquiv [PathConnectedSpace (sphere (0 : E) 1)
     (integralZeroMapKernelReducedEquiv (singularSubspaceInclusion
       (subspaceIntersection ({v}ᶜ : Set (sphere (0 : E) 1)) {-v}ᶜ)))).trans
         (integralReducedZeroHomotopyEquiv (spherePoleIntersectionHomotopyEquiv v))
-
-
 
 theorem unitSphere_pathConnected_of_rank (h : 1 < Module.rank ℝ E) :
     PathConnectedSpace (sphere (0 : E) 1) :=
@@ -5915,8 +5055,6 @@ end
 -- module DifferentialGeometry.External.CanonicalTopology.Topology.Homology.TwoPointReducedZero
 section
 
-
-
 noncomputable section
 
 open ContinuousMap Module
@@ -5927,12 +5065,10 @@ namespace DifferentialGeometry.Topology
 
 variable {X : Type u} [TopologicalSpace X] [TotallyDisconnectedSpace X]
 
-
 def integralZeroTwoCoordinates (e : X ≃ Bool) :
     integralSingularHomology 0 X ≃ₗ[ℤ] (Bool → ℤ) :=
   integralTotallyDisconnectedZeroEquiv.trans
     ((Finsupp.domLCongr e).trans (Finsupp.linearEquivFunOnFinite ℤ ℤ Bool))
-
 
 theorem integralZeroTwoCoordinates_vertex (e : X ≃ Bool) (x : X) (b : Bool) :
     integralZeroTwoCoordinates e (integralZeroChainClass (integralVertexChain x)) b =
@@ -5941,7 +5077,6 @@ theorem integralZeroTwoCoordinates_vertex (e : X ≃ Bool) (x : X) (b : Bool) :
     (integralTotallyDisconnectedZeroEquiv (integralZeroChainClass (integralVertexChain x)))) b = _
   rw [integralTotallyDisconnectedZeroEquiv_vertex, Finsupp.domLCongr_single]
   exact Finsupp.single_apply
-
 
 theorem integralZeroAugmentation_twoCoordinates (e : X ≃ Bool)
     (a : integralSingularHomology 0 X) :
@@ -5963,7 +5098,6 @@ theorem integralZeroAugmentation_twoCoordinates (e : X ≃ Bool)
   obtain ⟨c, rfl⟩ := integralZeroChainClass_surjective a
   exact LinearMap.congr_fun h c
 
-
 def twoCoordinateSumKernelEquiv :
     LinearMap.ker ((LinearMap.proj false : (Bool → ℤ) →ₗ[ℤ] ℤ) + (LinearMap.proj true : (Bool → ℤ) →ₗ[ℤ] ℤ) : (Bool → ℤ) →ₗ[ℤ] ℤ) ≃ₗ[ℤ] ℤ where
   toFun a := a.val true
@@ -5979,8 +5113,6 @@ def twoCoordinateSumKernelEquiv :
   right_inv _ := rfl
   map_add' _ _ := rfl
   map_smul' _ _ := rfl
-
-
 
 def integralTwoPointReducedZeroEquiv (e : X ≃ Bool) :
     integralReducedHomologyZero X ≃ₗ[ℤ] ℤ := by
@@ -6002,8 +5134,6 @@ end
 -- module DifferentialGeometry.External.CanonicalTopology.Topology.Homology.SphereRank
 section
 
-
-
 noncomputable section
 
 open Set Metric Module
@@ -6018,13 +5148,10 @@ section
 
 variable [NormedSpace ℝ E]
 
-
 def unitSpherePointOfFinrankPos (h : 0 < finrank ℝ E) : sphere (0 : E) 1 := by
   letI := Module.nontrivial_of_finrank_pos h
   exact ⟨(NormedSpace.sphere_nonempty (E := E) (x := 0)).mpr (by norm_num) |>.choose,
     (NormedSpace.sphere_nonempty (E := E) (x := 0)).mpr (by norm_num) |>.choose_spec⟩
-
-
 
 def integralZeroSphereReducedEquiv (hd : finrank ℝ E = 1) :
     integralReducedHomologyZero (sphere (0 : E) 1) ≃ₗ[ℤ] ℤ := by
@@ -6047,7 +5174,6 @@ theorem unitSpherePoleHyperplane_finrank (n : ℕ) (hd : finrank ℝ E = n + 1)
   rw [h, norm_zero] at hn
   norm_num at hn
 
-
 theorem unitSphere_pathConnected_of_finrank (hd : 1 < finrank ℝ E) :
     PathConnectedSpace (sphere (0 : E) 1) := by
   apply unitSphere_pathConnected_of_rank
@@ -6061,8 +5187,6 @@ end
 -- module DifferentialGeometry.External.CanonicalTopology.Topology.Homology.SphereTopHomology
 section
 
-
-
 noncomputable section
 
 open Metric Module
@@ -6070,10 +5194,6 @@ open Metric Module
 universe u
 
 namespace DifferentialGeometry.Topology
-
-
-
-
 
 def integralSphereTopHomologyEquiv (n : ℕ) (E : Type u)
     [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
@@ -6098,18 +5218,11 @@ end
 -- module DifferentialGeometry.External.ClassificationOfSurfaces.Moise.Brouwer
 section
 
-
-
-
-
-
 namespace DifferentialGeometry.Topology.FixedPoint
 
 open scoped InnerProductSpace
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
-
-
 
 noncomputable def fixedPointRayScale (p x : E) : ℝ :=
   let d := x - p
@@ -6259,7 +5372,6 @@ private lemma continuous_fixedPointRayScale
     exact Real.continuous_sqrt.comp hdisc
   exact (hb.neg.add hsqrt).div ha hdenom
 
-
 theorem exists_retraction_closedBall_sphere_of_continuous_of_no_fixedPoint
     (f : Metric.closedBall (0 : E) 1 → Metric.closedBall (0 : E) 1)
     (hf : Continuous f) (hne : ∀ x, f x ≠ x) :
@@ -6306,48 +5418,6 @@ end
 -- module DifferentialGeometry.External.ClassificationOfSurfaces.Topology.InvarianceOfDomain
 section
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 namespace DifferentialGeometry.Topology
 
 open MeasureTheory Metric Set ContinuousLinearMap LinearMap _root_.Topology Polynomial
@@ -6355,13 +5425,9 @@ open MeasureTheory Metric Set ContinuousLinearMap LinearMap _root_.Topology Poly
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
 variable (E) in
 
-
-
-
 class BrouwerFixedPoint : Prop where
   brouwer_fixed_point (f : (closedBall (0 : E) 1) → (closedBall 0 1))
     (hf : Continuous f) : ∃ x, f x = x
-
 
 theorem differentiable_approx_of_continuous {δ : ℝ} (hδ : 0 < δ) {U : Set E}
     (hUcompact : IsCompact U) (G : E → E) (hG_cont : Continuous G) [Nontrivial E] :
@@ -6468,8 +5534,6 @@ theorem differentiable_approx_of_continuous {δ : ℝ} (hδ : 0 < δ) {U : Set E
 variable [BrouwerFixedPoint E]
 omit [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] in
 
-
-
 lemma stability_of_zero (f : E → E) (hf_cont : ContinuousOn f (closedBall 0 1))
     (G : C(E, E)) (hG_left_inv : ∀ x ∈ closedBall 0 1, G (f x) = x)
     (Gtilde : E → E) (hGtilde_cont : ContinuousOn Gtilde (f '' closedBall 0 1))
@@ -6504,9 +5568,6 @@ private theorem radialProjection_mem_sep_union_sphere (c : E) {epsilon : ℝ}
       (one_le_div (norm_pos_iff.mpr (sub_ne_zero.mpr hy_neq_c.symm))).mpr h
     rw [max_eq_left hleft]
     simp [norm_smul, sub_ne_zero_of_ne hy_neq_c.symm, hepsilon.le]
-
-
-
 
 theorem invariance_of_domain_interior (f : E → E)
     (hf_cont : ContinuousOn f (closedBall 0 1)) (hf_inj : Set.InjOn f (closedBall 0 1))
@@ -6761,8 +5822,6 @@ theorem invariance_of_domain_interior (f : E → E)
   obtain ⟨y, hy1, hy2⟩ := (((hStability_of_zero)) Gtilde hGtilde_cont) hpeturb_bound
   exact hGtilde_nonzero y hy1 hy2
 
-
-
 theorem invariance_of_domain_open_map (f : E → E) (U : Set E) (hU : IsOpen U)
     (hf_cont : ContinuousOn f U) (hf_inj : Set.InjOn f U) : IsOpen (f '' U) := by
   rw [isOpen_iff_forall_mem_open]
@@ -6798,8 +5857,6 @@ theorem invariance_of_domain_open_map (f : E → E) (U : Set E) (hU : IsOpen U)
   grw [hfx, hclosedball] at h_interior
   exact h_interior
 
-
-
 theorem invariance_of_domain_partial_equiv {x : E} {s : Set E} {f : PartialEquiv E E}
     (hCont : ContinuousOn f f.source) : s ∈ nhds x → s ⊆ f.source →
     f '' s ∈ nhds (f x) := by
@@ -6811,21 +5868,16 @@ theorem invariance_of_domain_partial_equiv {x : E} {s : Set E} {f : PartialEquiv
 
 open Function ModelWithCorners TopologicalSpace
 
-
-
 class HasInvarianceOfDomain (X : Type*) [TopologicalSpace X] : Prop where
   invariance_of_domain {x : X} {s : Set X} {f : PartialEquiv X X}
       (hCont : ContinuousOn f f.source) :
     s ∈ nhds x → s ⊆ f.source → f '' s ∈ nhds (f x)
-
 
 theorem maps_nhds_to_nhds (X : Type*) [TopologicalSpace X]
     [instID : HasInvarianceOfDomain X] {x : X} {s : Set X} {f : PartialEquiv X X}
     (hCont : ContinuousOn f f.source) :
     s ∈ nhds x → s ⊆ f.source → f '' s ∈ nhds (f x) :=
   instID.invariance_of_domain hCont
-
-
 
 instance instHasInvarianceOfDomainOfBrouwerFixedPoint : HasInvarianceOfDomain E where
   invariance_of_domain := invariance_of_domain_partial_equiv
@@ -6835,117 +5887,6 @@ variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
   {H : Type*} [TopologicalSpace H]
   {I : ModelWithCorners 𝕜 E H}
   {M : Type*} [TopologicalSpace M] [ChartedSpace H M]
-
-omit [ChartedSpace H M] in
-variable (I) (M) in
-
-
-theorem independence_of_interior [HasInvarianceOfDomain E] {x : M}
-    {f g : OpenPartialHomeomorph M H} (hfSource : x ∈ f.source) (hgSource : x ∈ g.source) :
-    I (f x) ∈ interior (range I) → I (g x) ∈ interior (range I) := by
-  intro hfInterior
-  apply mem_interior_iff_mem_nhds.mp at hfInterior
-  apply mem_interior_iff_mem_nhds.mpr
-  let f' : PartialEquiv M E := f.toPartialEquiv.trans I.toPartialEquiv
-  have hf'symmCont : ContinuousOn f'.symm f'.target := by
-    apply ContinuousOn.comp (OpenPartialHomeomorph.continuousOn f.symm) ?_ ?_
-    · simp only [PartialEquiv.restr_coe_symm, toPartialEquiv_coe_symm]
-      exact continuousOn_symm I
-    · simp only [PartialEquiv.symm_source, PartialEquiv.restr_coe_symm,
-        toPartialEquiv_coe_symm, OpenPartialHomeomorph.symm_toPartialEquiv]
-      simp only [f', PartialEquiv.trans_target, target_eq, toPartialEquiv_coe_symm]
-      exact fun _ hy ↦ mem_preimage.mp <| mem_of_mem_inter_right hy
-  let U₀ : Set M := f.source ∩ g.source
-  have hU₀nhds : U₀ ∈ nhds x := by
-    apply IsOpen.mem_nhds (IsOpen.inter f.open_source g.open_source) ⟨hfSource, hgSource⟩
-  let U : Set E := (f') '' U₀
-  have hUf'target : U ⊆ f'.target := by
-    rw [← f'.image_source_eq_target]
-    apply image_mono
-    simpa only [f', PartialEquiv.trans_source, source_eq, preimage_univ, inter_univ] using
-      (inter_subset_left : U₀ ⊆ f.source)
-  have hf'MapsToU : MapsTo f'.symm U U₀ := by
-    intro _ ⟨_, _, hzy⟩
-    subst hzy
-    simp_all [f', U₀]
-  let g' : PartialEquiv M E := g.toPartialEquiv.trans I.toPartialEquiv
-  have hg'Cont : ContinuousOn g' U₀ := by
-    apply ContinuousOn.mono ?_ <| show U₀ ⊆ g.source by exact inter_subset_right
-    apply ContinuousOn.comp ?_ g.continuousOn g.mapsTo
-    apply ContinuousOn.mono ?_ (fun _ _ ↦ trivial)
-    exact continuousOn_univ.mpr <| I.continuous
-  let φ : PartialEquiv E E := f'.symm.trans g'
-  have hφCont : ContinuousOn φ U := by
-    simp only [PartialEquiv.coe_trans, φ]
-    apply ContinuousOn.comp (g := g') hg'Cont ?_ hf'MapsToU
-    exact ContinuousOn.mono hf'symmCont hUf'target
-  rw [← show φ (I (f x)) = I (g x)
-      by simp [φ, f', g', OpenPartialHomeomorph.left_inv f hfSource]]
-  have hUφsource : U ⊆ φ.source := by
-    rw [PartialEquiv.trans_source]
-    simp only [PartialEquiv.symm_source, subset_inter_iff]
-    simp_all only [PartialEquiv.coe_trans_symm, OpenPartialHomeomorph.coe_toPartialEquiv_symm,
-      toPartialEquiv_coe_symm, PartialEquiv.trans_target, target_eq, Filter.inter_mem_iff,
-      PartialEquiv.coe_trans, toPartialEquiv_coe, OpenPartialHomeomorph.toFun_eq_coe, comp_apply,
-      subset_inter_iff, image_subset_iff, mapsTo_inter, mapsTo_image_iff, and_self,
-      PartialEquiv.trans_source, source_eq, preimage_univ, inter_univ, true_and, f', U₀, U, g', φ]
-    exact hf'MapsToU.2
-  have hUNhds : U ∈ nhds (I (f x)) := by
-    apply nhds_of_nhdsWithin_of_nhds hfInterior
-    rw [show U = I '' (f '' U₀) by rw [← image_comp I f U₀]; rfl]
-    apply image_mem_nhdsWithin I
-    exact OpenPartialHomeomorph.image_mem_nhds f hfSource hU₀nhds
-  let φ' : PartialEquiv E E := φ.restr U
-  have hφCont'U : ContinuousOn φ' U := by
-    simpa only [φ', PartialEquiv.restr_coe] using hφCont
-  have hφ'Cont : ContinuousOn φ' φ'.source := by
-    rw [PartialEquiv.restr_source φ U]
-    exact ContinuousOn.mono hφCont'U inter_subset_right
-  have : U ⊆ φ'.source := by
-    rw [PartialEquiv.restr_source]
-    exact subset_inter hUφsource fun _ a ↦ a
-  obtain hMapsNhds := maps_nhds_to_nhds E hφ'Cont hUNhds this
-  have : (φ') '' U ⊆ range I := by
-    rintro _ ⟨z, _, hzy⟩
-    rw [← hzy]
-    exact mem_range_self (g (f'.symm z))
-  exact Filter.mem_of_superset hMapsNhds this
-
-variable (I) in
-
-
-theorem isInteriorPoint_iff_any_chart {x : M} [HasInvarianceOfDomain E]
-    {f : OpenPartialHomeomorph M H} (hfSource : x ∈ f.source) :
-    I.IsInteriorPoint x ↔ I (f x) ∈ interior (range I) := by
-  constructor <;> intro hx
-  · apply isInteriorPoint_iff.mp at hx
-    exact (independence_of_interior I M (ChartedSpace.mem_chart_source x) hfSource)
-          (by exact (interior_mono <| extChartAt_target_subset_range x) hx)
-  · apply isInteriorPoint_iff.mpr
-    apply (chartAt H x).mem_interior_extend_target
-          ((chartAt H x).map_source <| ChartedSpace.mem_chart_source x)
-    exact independence_of_interior I M hfSource (ChartedSpace.mem_chart_source x) hx
-
-variable (I) in
-
-
-theorem isBoundaryPoint_iff_any_chart {x : M} [HasInvarianceOfDomain E]
-    {f : OpenPartialHomeomorph M H} (hfSource : x ∈ f.source) :
-    (I.IsBoundaryPoint x ↔ I (f x) ∈ frontier (range I)) := by
-  apply not_iff_not.mp
-  apply Iff.trans <| Iff.symm <| I.isInteriorPoint_iff_not_isBoundaryPoint x
-  obtain hInt := isInteriorPoint_iff_any_chart I hfSource
-  rw [← self_sdiff_frontier] at hInt
-  constructor <;> intro hx
-  · exact notMem_of_mem_sdiff <| hInt.mp hx
-  · exact hInt.mpr <| mem_sdiff_of_mem (mem_range_self (f x)) hx
-
-
-
-
-
-
-
 
 theorem isOpen_range_of_isOpen_of_continuous_injective
     (I : ModelWithCorners 𝕜 E H) [HasInvarianceOfDomain E]
@@ -7028,18 +5969,11 @@ theorem isOpen_range_of_isOpen_of_continuous_injective
     exact hyf₀.symm
   exact Filter.mem_of_superset (hZopen.mem_nhds hfuZ) hZrange
 
-
-
 end DifferentialGeometry.Topology
 
 end
 -- module DifferentialGeometry.Topology.FixedPoint.NoRetraction
 section
-
-
-
-
-
 
 open Metric Module
 
@@ -7067,7 +6001,7 @@ theorem not_exists_retraction_closedBall_sphere {E : Type*}
   · let n := finrank ℝ E - 2
     have hn : finrank ℝ E = n + 2 := by omega
     let := integralSingularHomology_subsingleton_of_contractible (n + 1)
-      (by omega) (closedBall (0 : E) 1)
+      (closedBall (0 : E) 1)
     let p : C(closedBall (0 : E) 1, sphere (0 : E) 1) := ⟨r, hr⟩
     have hcomp : p.comp i = ContinuousMap.id (sphere (0 : E) 1) := by
       apply ContinuousMap.ext
@@ -7087,11 +6021,6 @@ end DifferentialGeometry.Topology.FixedPoint
 end
 -- module DifferentialGeometry.Topology.FixedPoint.Brouwer
 section
-
-
-
-
-
 
 namespace DifferentialGeometry.Topology.FixedPoint
 
@@ -7121,11 +6050,6 @@ end DifferentialGeometry.Topology.FixedPoint
 end
 -- module DifferentialGeometry.Topology.InvarianceOfDomainManifold
 section
-
-
-
-
-
 
 open Set
 open scoped Topology

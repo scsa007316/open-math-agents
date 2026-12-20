@@ -1,5 +1,8 @@
 import OMAReductions.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H2_R1_H4_R2_H1_R1_H1_R1_H1_R1
 import Mathlib.NumberTheory.Multiplicity
+open List (all_eq_true not_mem_nil)
+open Set (InjOn)
+open Nat (cast_mul cast_ofNat cast_pow dvd_prime prime_two)
 
 /-! Arithmetic restrictions and residual balance equations in the repeated-257 branch of Erdős 1052. -/
 
@@ -33,11 +36,11 @@ theorem dyadic_limits {a e i j : ℕ} {P X : Finset ℕ}
   obtain ⟨Z,zP,k,l,k',l',ez,ec,kt,lt,_⟩ := unique_allocation pr E
   obtain ⟨_,_,jl⟩ := source_unique (fun p hp => pr p (sub hp)) (fun p hp => pr p (zP hp)) eq ez
   obtain ⟨da,_,_⟩ := dyadic_index (fun p hp => (pr p (zP hp)).1.pos)
-    (fun p hp => (pr p (mem_sdiff.mp hp).1).1.pos) ez ec kt lt
+    (fun p hp => (pr p (mem_sdiff.1 hp).1).1.pos) ez ec kt lt
   have expo : 2^(8*l) ≤ 257^l := by
     rw [pow_mul]
     exact Nat.pow_le_pow_left (by decide) l
-  have logs : 8*l≤(257^l).log2 := (Nat.le_log2 (by positivity)).mpr expo
+  have logs : 8*l≤(257^l).log2 := (Nat.le_log2 (by positivity)).2 expo
   omega
 
 theorem seed_valuation {a : ℕ} (ha : a%16=8) :
@@ -68,9 +71,9 @@ theorem weight_formula {a i j : ℕ} {X : Finset ℕ} (ha : a%16=8)
   have ev := congrArg (fun n : ℕ => n.factorization 257) eq
   change ((2^a+1)*(∏p∈X,(p+1))).factorization 257 =
     (2^i*257^j*(∏p∈X,p)).factorization 257 at ev
-  rw [Nat.factorization_mul (by positivity) (prod_ne_zero_iff.mpr plus),Finsupp.add_apply,
+  rw [Nat.factorization_mul (by positivity) (prod_ne_zero_iff.2 plus),Finsupp.add_apply,
       Nat.factorization_prod_apply plus,seed_valuation ha,
-      Nat.factorization_mul (by positivity) (prod_ne_zero_iff.mpr nz),Finsupp.add_apply,
+      Nat.factorization_mul (by positivity) (prod_ne_zero_iff.2 nz),Finsupp.add_apply,
       Nat.factorization_mul (by positivity) (by positivity),Finsupp.add_apply,off2,
       Nat.factorization_pow_self hp,Nat.factorization_prod_apply nz,sum_eq_zero off] at ev
   omega
@@ -85,12 +88,12 @@ theorem original_balance {n : ℕ} (h : Erdos1052.IsUnitaryPerfect n)
   classical
   have hz : Nat.Prime 257 := by norm_num
   obtain ⟨hd,simple⟩ := simple_of_unique_repeated h.2.ne' unique
-  obtain ⟨prime,bal⟩ := kernel_balance_one h (Nat.mem_primeFactors.mpr ⟨hz,hd,h.2.ne'⟩) (by decide) simple
+  obtain ⟨prime,bal⟩ := kernel_balance_one h (Nat.mem_primeFactors.2 ⟨hz,hd,h.2.ne'⟩) (by decide) simple
   refine ⟨?_,?_,hz.factorization_pos_of_dvd h.2.ne' hd,?_⟩
   · intro p hp
-    exact ⟨(prime p hp).1,(prime p hp).2,by simpa using (mem_filter.mp hp).2⟩
-  · exact mem_filter.mpr ⟨mem_erase.mpr ⟨by decide,Nat.mem_primeFactors.mpr ⟨Nat.prime_five,hf,h.2.ne'⟩⟩,by decide⟩
-  · simpa only [Nat.factorization_def n Nat.prime_two,Nat.add_comm 1] using bal
+    exact ⟨(prime p hp).1,(prime p hp).2,by simpa using (mem_filter.1 hp).2⟩
+  · exact mem_filter.2 ⟨mem_erase.2 ⟨by decide,Nat.mem_primeFactors.2 ⟨Nat.prime_five,hf,h.2.ne'⟩⟩,by decide⟩
+  · simpa only [Nat.factorization_def n prime_two,Nat.add_comm 1] using bal
 
 end OMA.Weight257
 
@@ -172,7 +175,7 @@ theorem seed_has_one_copy {a e : ℕ} {P : Finset ℕ}
   have p5 : p≠5 := by rintro rfl; exact five pd
   have pz : p∉({257}:Finset ℕ) := by
     intro mem
-    exact special ((mem_singleton.mp mem) ▸ pd)
+    exact special ((mem_singleton.1 mem) ▸ pd)
   have hK : ∀c : ℕ, c.Prime → c∣257^e → c∈({257}:Finset ℕ) :=
     prime_dvd_prime_pow (by norm_num)
   obtain ⟨_,seed,unique,_⟩ := facts pr hK bal
@@ -189,7 +192,6 @@ end OMA.Weight257Sieve
 
 The finite path bound, the Mersenne product estimate, and the geometric
 product for roots supported on two primes are the Graham-type lemmas in
-the accepted ancestor by @studer. For the path starting at 3 we retain its
 unique successor 5 and the lower bound 19 on the next successor. -/
 
 namespace OMA.Weight257Forest
@@ -223,11 +225,11 @@ theorem leaf_product {z : ℕ} (hz : z.Prime) (hz4 : 4≤z) (L : Finset ℕ)
   classical
   let M := L.filter (fun p => ∃ k, p+1=2^k)
   let Z := L.filter (fun p => ¬ ∃ k, p+1=2^k)
-  have hm (p : ℕ) (h : p∈M) := (Finset.mem_filter.mp h).1
-  have hzmem (p : ℕ) (h : p∈Z) := (Finset.mem_filter.mp h).1
+  have hm (p : ℕ) (h : p∈M) := (mem_filter.1 h).1
+  have hzmem (p : ℕ) (h : p∈Z) := (mem_filter.1 h).1
   have m : (∏ p∈M, weight p) ≤ 16/9*(16/15)*(64/63)*(2048/2047) := by
     have bound := mersenne_bound weight M (fun p hp => (hL p (hm p hp)).1)
-      (fun p hp => (Finset.mem_filter.mp hp).2)
+      (fun p hp => (mem_filter.1 hp).2)
       (fun p hp => ⟨weight_pos (hL p (hm p hp)).1 (hL p (hm p hp)).2.2,
         (weight_bounds (hL p (hm p hp)).1 (hL p (hm p hp)).2.2).2⟩)
       (by norm_num [weight])
@@ -236,19 +238,19 @@ theorem leaf_product {z : ℕ} (hz : z.Prime) (hz4 : 4≤z) (L : Finset ℕ)
   have zbound : (∏ p∈Z, weight p) ≤ ((z:ℚ)/(z-3)) := by
     calc
       _ ≤ ∏ p∈Z, (((p:ℚ)+1)/((p:ℚ)-1)) :=
-        Finset.prod_le_prod (fun p hp => (weight_pos (hL p (hzmem p hp)).1
+        prod_le_prod (fun p hp => (weight_pos (hL p (hzmem p hp)).1
           (hL p (hzmem p hp)).2.2).le) (fun p hp => (weight_bounds (hL p (hzmem p hp)).1
           (hL p (hzmem p hp)).2.2).2)
       _ ≤ _ := by
         have bound := zleaf_bound (z:=z) hz4 1 (by decide) Z (fun p hp =>
           zleaf_form hz (by omega) (hL p (hzmem p hp)).1 (hL p (hzmem p hp)).2.1
-            (leaf p (hzmem p hp)) (Finset.mem_filter.mp hp).2)
+            (leaf p (hzmem p hp)) (mem_filter.1 hp).2)
         simpa using bound
   have e : (∏ p∈M,weight p) * (∏ p∈Z,weight p) = ∏ p∈L,weight p :=
-    Finset.prod_filter_mul_prod_filter_not L _ _
+    prod_filter_mul_prod_filter_not L _ _
   rw [← e]
   exact mul_le_mul m zbound
-    (Finset.prod_nonneg fun p hp => (weight_pos (hL p (hzmem p hp)).1 (hL p (hzmem p hp)).2.2).le)
+    (prod_nonneg fun p hp => (weight_pos (hL p (hzmem p hp)).1 (hL p (hzmem p hp)).2.2).le)
     (by norm_num)
 
 /-- Every such simple-prime support contains 7, independently of the allocation
@@ -296,7 +298,7 @@ theorem seven_mem {a e : ℕ} {P : Finset ℕ} (pr : ∀ p∈P,p.Prime ∧ p≠2
   have left : (1+1/(2:ℚ)^a)*(((1+257^e:ℕ):ℚ)/((257^e:ℕ):ℚ)) ≤
       (257/256:ℚ)*(258/257) := mul_le_mul (by linarith) he' (by positivity) (by norm_num)
   have pos : 0 ≤ ∏p∈L,weight p :=
-    Finset.prod_nonneg fun p hp => (weight_pos (pr p (sub hp)).1 (ne7 (sub hp))).le
+    prod_nonneg fun p hp => (weight_pos (pr p (sub hp)).1 (ne7 (sub hp))).le
   have all := mul_le_mul left cap pos (by norm_num)
   have rat : (257/256 * (258/257) : ℚ)*
       ((16/9*(16/15)*(64/63)*(2048/2047)) * (257/(257-3))) < 2 := by norm_num
@@ -305,7 +307,6 @@ theorem seven_mem {a e : ℕ} {P : Finset ℕ} (pr : ∀ p∈P,p.Prime ∧ p≠2
 end OMA.Weight257Forest
 
 /- Uniform weight certificates for the branch with one repeated odd prime 257.
-The finite path and root estimates are from the accepted ancestor by @studer.
 The concrete certificate forces at least one of 13, 19, 31 when 5 is present. -/
 
 namespace OMA.Weight257Profiles
@@ -326,23 +327,23 @@ theorem roots {z : ℕ} (hz : z.Prime) (hz4 : 4≤z) (L : Finset ℕ) (w : ℕ �
   classical
   let M := L.filter (fun p => ∃ k, p+1=2^k)
   let Z := L.filter (fun p => ¬ ∃ k, p+1=2^k)
-  have hm (p : ℕ) (hp : p∈M) : p∈L := (Finset.mem_filter.mp hp).1
-  have hzp (p : ℕ) (hp : p∈Z) : p∈L := (Finset.mem_filter.mp hp).1
+  have hm (p : ℕ) (hp : p∈M) : p∈L := (mem_filter.1 hp).1
+  have hzp (p : ℕ) (hp : p∈Z) : p∈L := (mem_filter.1 hp).1
   have hM := mersenne_bound w M (fun p hp => (pr p (hm p hp)).1)
-    (fun p hp => (Finset.mem_filter.mp hp).2) (fun p hp => pw p (hm p hp)) small
+    (fun p hp => (mem_filter.1 hp).2) (fun p hp => pw p (hm p hp)) small
   have hZ : (∏ p∈Z,w p) ≤ ((z:ℚ)/(z-3)) := by
-    calc _ ≤ ∏p∈Z,B p := Finset.prod_le_prod (fun p hp => (pw p (hzp p hp)).1.le)
+    calc _ ≤ ∏p∈Z,B p := prod_le_prod (fun p hp => (pw p (hzp p hp)).1.le)
                           (fun p hp => (pw p (hzp p hp)).2)
          _ ≤ _ := by
            have h := zleaf_bound (z:=z) hz4 1 (by decide) Z (fun p hp =>
              zleaf_form hz (by omega) (pr p (hzp p hp)).1 (pr p (hzp p hp)).2
-               (leaf p (hzp p hp)) (Finset.mem_filter.mp hp).2)
+               (leaf p (hzp p hp)) (mem_filter.1 hp).2)
            simpa using h
   have split : (∏p∈M,w p)*(∏p∈Z,w p) = ∏p∈L,w p :=
-    Finset.prod_filter_mul_prod_filter_not L _ _
+    prod_filter_mul_prod_filter_not L _ _
   rw [←split]
   obtain ⟨p3,p7,p31,p127⟩ := small
-  exact mul_le_mul hM hZ (Finset.prod_nonneg fun p hp => (pw p (hzp p hp)).1.le) (by positivity)
+  exact mul_le_mul hM hZ (prod_nonneg fun p hp => (pw p (hzp p hp)).1.le) (by positivity)
 
 /-- Any admissible path-weight certificate bounds the exact balance. -/
 theorem certificate {a e : ℕ} {P : Finset ℕ} (pr : ∀ p∈P,p.Prime ∧ p≠2)
@@ -373,7 +374,7 @@ theorem certificate {a e : ℕ} {P : Finset ℕ} (pr : ∀ p∈P,p.Prime ∧ p�
     linarith
   have left : (1+1/(2:ℚ)^a)*(((1+257^e:ℕ):ℚ)/((257^e:ℕ):ℚ)) ≤
       (257/256:ℚ)*(258/257) := mul_le_mul (by linarith) he' (by positivity) (by norm_num)
-  exact ineq.trans (mul_le_mul left rh (Finset.prod_nonneg fun p hp => (pw p hp).1.le) (by norm_num))
+  exact ineq.trans (mul_le_mul left rh (prod_nonneg fun p hp => (pw p hp).1.le) (by norm_num))
 
 private def w (p : ℕ) : ℚ :=
   if p=3 then (8/5)*(80/78) else if p=5 then (6/5)*(80/78)
@@ -455,14 +456,14 @@ theorem total_weight {a e : ℕ} {P : Finset ℕ} (ep : 0<e)
     Nat.factorization_eq_zero_of_not_dvd (fun d => (by decide : ¬257∣2) (hp.dvd_of_dvd_pow d))
   have other : (257^e+1).factorization 257=0 :=
     Nat.factorization_eq_zero_of_not_dvd
-      (fun d => (by decide : ¬257∣1) ((Nat.dvd_add_right (dvd_pow_self 257 ep.ne')).mp d))
+      (fun d => (by decide : ¬257∣1) ((Nat.dvd_add_right (dvd_pow_self 257 ep.ne')).1 d))
   have val := congrArg (fun n : ℕ => n.factorization 257) bal
   change ((2^a+1)*(257^e+1)*(∏p∈P,(p+1))).factorization 257 =
     (2^(a+1)*257^e*(∏p∈P,p)).factorization 257 at val
-  rw [Nat.factorization_mul (by positivity) (prod_ne_zero_iff.mpr plus),Finsupp.add_apply,
+  rw [Nat.factorization_mul (by positivity) (prod_ne_zero_iff.2 plus),Finsupp.add_apply,
       Nat.factorization_mul (by positivity) (by positivity),Finsupp.add_apply,
       Nat.factorization_prod_apply plus,seed,other,
-      Nat.factorization_mul (by positivity) (prod_ne_zero_iff.mpr nz),Finsupp.add_apply,
+      Nat.factorization_mul (by positivity) (prod_ne_zero_iff.2 nz),Finsupp.add_apply,
       Nat.factorization_mul (by positivity) (by positivity),Finsupp.add_apply,two,
       Nat.factorization_pow_self hp,Nat.factorization_prod_apply nz,sum_eq_zero off] at val
   omega
@@ -510,7 +511,6 @@ square or a second supplier of 3. Consequently a = 8 or a ≥ 488.
 
 The Lucas certificates and modular-power verifier are extracted from the
 checked earlier exponent-eleven index proof (ElevenPratt and ElevenLowPrimes).
-The original index work credits @nerotulip90, @huurou and @VanyaGlazunov.
 All primality and divisibility claims used here are verified by the kernel.
 -/
 
@@ -549,7 +549,7 @@ theorem certify {p g : ℕ} (fs : List ℕ) (hf : fs.prod=p-1)
     (steps : ∀ r∈fs, r.Prime ∧ (g : ZMod p)^((p-1)/r)≠1) : p.Prime := by
   apply lucas_primality p (g : ZMod p) one
   intro q hq hdiv
-  obtain ⟨r,hr,hd⟩ := (Nat.prime_iff.mp hq).dvd_prod_iff.mp (hf ▸ hdiv)
+  obtain ⟨r,hr,hd⟩ := (Nat.prime_iff.1 hq).dvd_prod_iff.1 (hf ▸ hdiv)
   have eq := (Nat.prime_dvd_prime_iff_eq hq (steps r hr).1).mp hd
   exact eq ▸ (steps r hr).2
 
@@ -558,47 +558,50 @@ end Pratt
 namespace PrimeCert
 
 
-theorem p2 : Nat.Prime 2 := by norm_num
+theorem ckd1 (ν0 : _) (h : Nat.Prime ν0 := by norm_num) :
+    Nat.Prime ν0 := h
 
-theorem p3 : Nat.Prime 3 := by norm_num
+def p2 := ckd1 2
 
-theorem p5 : Nat.Prime 5 := by norm_num
+def p3 := ckd1 3
 
-theorem p7 : Nat.Prime 7 := by norm_num
+def p5 := ckd1 5
 
-theorem p11 : Nat.Prime 11 := by norm_num
+def p7 := ckd1 7
 
-theorem p13 : Nat.Prime 13 := by norm_num
+def p11 := ckd1 11
 
-theorem p17 : Nat.Prime 17 := by norm_num
+def p13 := ckd1 13
 
-theorem p23 : Nat.Prime 23 := by norm_num
+def p17 := ckd1 17
 
-theorem p41 : Nat.Prime 41 := by norm_num
+def p23 := ckd1 23
 
-theorem p47 : Nat.Prime 47 := by norm_num
+def p41 := ckd1 41
 
-theorem p97 : Nat.Prime 97 := by norm_num
+def p47 := ckd1 47
 
-theorem p137 : Nat.Prime 137 := by norm_num
+def p97 := ckd1 97
 
-theorem p193 : Nat.Prime 193 := by norm_num
+def p137 := ckd1 137
 
-theorem p241 : Nat.Prime 241 := by norm_num
+def p193 := ckd1 193
 
-theorem p673 : Nat.Prime 673 := by norm_num
+def p241 := ckd1 241
 
-theorem p65537 : Nat.Prime 65537 := by norm_num
+def p673 := ckd1 673
 
-theorem p70313 : Nat.Prime 70313 := by norm_num
+def p65537 := ckd1 65537
 
-theorem p115903 : Nat.Prime 115903 := by norm_num
+def p70313 := ckd1 70313
 
-theorem p140627 : Nat.Prime 140627 := by norm_num
+def p115903 := ckd1 115903
 
-theorem p3299941 : Nat.Prime 3299941 := by norm_num
+def p140627 := ckd1 140627
 
-theorem p22253377 : Nat.Prime 22253377 := by norm_num
+def p3299941 := ckd1 3299941
+
+def p22253377 := ckd1 22253377
 
 theorem p2139127681 : Nat.Prime 2139127681 := by
   let fs : List ℕ := [2,2,2,2,2,2,2,3,5,17,65537]
@@ -868,9 +871,6 @@ theorem p78919881726271091143763623681 : Nat.Prime 78919881726271091143763623681
       rw [Pratt.binary_pow (p:=78919881726271091143763623681) (g:=47) (r:=28547152273361814519905640550) 72 (by decide +kernel) (by decide +kernel)]
       decide +kernel
 end PrimeCert
-end OMA.Weight257LowStrong
-
-namespace OMA.Weight257LowStrong
 open Finset
 open OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1 (facts prime_dvd_prime_pow exists_prime_mod3)
 
@@ -878,7 +878,7 @@ private theorem lift_index {a r : ℕ} (ha : a%16=8) (hd : r ∣ a/8) :
     2^(8*r)+1 ∣ 2^a+1 := by
   obtain ⟨t,ht⟩ := hd
   have odd : Odd (a/8) := ⟨a/16,by omega⟩
-  have oddT : Odd t := (Nat.odd_mul.mp (ht ▸ odd)).2
+  have oddT : Odd t := (Nat.odd_mul.1 (ht ▸ odd)).2
   have form : a=(8*r)*t := calc
     a = 8*(a/8) := by omega
     _ = _ := by rw [ht]; ring
@@ -896,7 +896,7 @@ private theorem bad_divisor {P : Finset ℕ} {d : ℕ} (h : bad d)
   have n2 : p≠2 := by rintro rfl; exact h.2.1 pd
   have nz : p∉({257}:Finset ℕ) := by
     intro hp
-    exact h.2.2.2 ((mem_singleton.mp hp) ▸ pd)
+    exact h.2.2.2 ((mem_singleton.1 hp) ▸ pd)
   have n5 : p≠5 := by rintro rfl; exact h.2.2.1 pd
   exact n5 (unique p (inside p pp n2 nz pd) (by omega))
 
@@ -922,7 +922,7 @@ theorem exclusions {a e : ℕ} {P : Finset ℕ} (ha : a%16=8)
   have badChild {p d : ℕ} (hp : p∈P) (hb : bad d) (div : d∣p+1) : False :=
     bad_divisor hb only5 fun q pq n2 nz qd => step hp pq ⟨n2,nz⟩ (qd.trans div)
   intro r mem hd
-  simp only [List.mem_cons,List.not_mem_nil,or_false] at mem
+  simp only [List.mem_cons,not_mem_nil,or_false] at mem
   rcases mem with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
   · have src := root (p:=97) hd (by norm_num) (by decide) (by decide +kernel)
     exact square 7 (by decide) (by decide) (by decide) 97 src (by decide)
@@ -952,9 +952,7 @@ theorem exclusions {a e : ℕ} {P : Finset ℕ} (ha : a%16=8)
     exact badChild (d:=83) src (by decide) (by decide +kernel)
   · have src := root (p:=4129) hd (by norm_num) (by decide) (by decide +kernel)
     exact badChild (d:=59) src (by decide) (by decide +kernel)
-  · exact badSeed (d:=3308801) hd (by decide) (by decide +kernel)
-  · exact badSeed (d:=1697) hd (by decide) (by decide +kernel)
-  · exact badSeed (d:=25342605037666235678081) hd (by decide +kernel) (by decide +kernel)
+  exacts [badSeed (d:=3308801) hd (by decide) (by decide +kernel), badSeed (d:=1697) hd (by decide) (by decide +kernel), badSeed (d:=25342605037666235678081) hd (by decide +kernel) (by decide +kernel)]
 
 theorem low_prime_cutoff {a e : ℕ} {P : Finset ℕ} (ha : a%16=8)
     (pr : ∀ p∈P, p.Prime ∧ p≠2) (m5 : 5∈P)
@@ -1027,7 +1025,7 @@ private theorem product_of_complements {ι : Type*} (s : Finset ι) (w : ι → 
     rw [sum_insert ha,prod_insert ha]
     calc
       _ ≤ (1-w a)*(1-∑ i∈s,w i) := by nlinarith [mul_nonneg wa.1 nonneg]
-      _ ≤ _ := mul_le_mul_of_nonneg_left (ih ws) (sub_nonneg.mpr wa.2)
+      _ ≤ _ := mul_le_mul_of_nonneg_left (ih ws) (sub_nonneg.2 wa.2)
 
 private theorem product_bound (s : Finset ℕ) {b : ℚ} (h : ∀p∈s,2≤p)
     (hb : b<1) (sum_bound : ∑ p∈s,deficit p ≤ b) :
@@ -1038,7 +1036,7 @@ private theorem product_bound (s : Finset ℕ) {b : ℚ} (h : ∀p∈s,2≤p)
     constructor
     · unfold deficit; positivity
     · unfold deficit
-      apply (div_le_iff₀ (by positivity)).mpr
+      apply (div_le_iff₀ (by positivity)).2
       linarith
   have comp := product_of_complements s deficit wd
   have bridge : ∏ p∈s,beta p = (∏ p∈s,(1-deficit p))⁻¹ := by
@@ -1052,7 +1050,7 @@ private theorem product_bound (s : Finset ℕ) {b : ℚ} (h : ∀p∈s,2≤p)
       ring
     rw [eqn,inv_div]
   rw [bridge, ← one_div]
-  exact one_div_le_one_div_of_le (sub_pos.mpr hb) ((sub_le_sub_left sum_bound 1).trans comp)
+  exact one_div_le_one_div_of_le (sub_pos.2 hb) ((sub_le_sub_left sum_bound 1).trans comp)
 
 private theorem sum_powers (s : Finset ℕ) (m : ℕ) {x : ℚ}
     (hx : 0≤x) (h1 : x<1) (hm : ∀k∈s,m≤k) :
@@ -1061,7 +1059,7 @@ private theorem sum_powers (s : Finset ℕ) (m : ℕ) {x : ℚ}
   have sub : s ⊆ Ico m n := by
     intro k hk
     have bound : k ≤ s.sup id := le_sup (f:=id) hk
-    exact mem_Ico.mpr ⟨hm k hk,by dsimp [n]; omega⟩
+    exact mem_Ico.2 ⟨hm k hk,by dsimp [n]; omega⟩
   exact (sum_le_sum_of_subset_of_nonneg sub fun i _ _ => pow_nonneg hx i).trans
     (geom_sum_Ico_le_of_lt_one hx h1)
 
@@ -1074,15 +1072,15 @@ private theorem rectangle_mass (s : Finset (ℕ×ℕ)) (K L : ℕ)
   let B := s.image Prod.snd
   have hA := sum_powers A K (x:=(1/2:ℚ)) (by norm_num) (by norm_num) (by
     intro k hk
-    obtain ⟨u,hu,rfl⟩ := mem_image.mp hk
+    obtain ⟨u,hu,rfl⟩ := mem_image.1 hk
     exact (h u hu).1)
   have hB := sum_powers B L (x:=(1/257:ℚ)) (by norm_num) (by norm_num) (by
     intro k hk
-    obtain ⟨u,hu,rfl⟩ := mem_image.mp hk
+    obtain ⟨u,hu,rfl⟩ := mem_image.1 hk
     exact (h u hu).2)
   have sub : s ⊆ A ×ˢ B := by
     intro z hz
-    exact mem_product.mpr ⟨mem_image_of_mem _ hz, mem_image_of_mem _ hz⟩
+    exact mem_product.2 ⟨mem_image_of_mem _ hz, mem_image_of_mem _ hz⟩
   calc
     _ ≤ ∑ z∈A ×ˢ B, 2*((1/2:ℚ)^z.1*(1/257:ℚ)^z.2) :=
       sum_le_sum_of_subset_of_nonneg sub (by intros; positivity)
@@ -1094,7 +1092,7 @@ private theorem rectangle_mass (s : Finset (ℕ×ℕ)) (K L : ℕ)
 
 private theorem mixed_repr {p k l : ℕ} (h : p+1=2^k*257^l) :
     deficit p = 2*((1/2:ℚ)^k*(1/257:ℚ)^l) := by
-  have e : (p:ℚ)+1=(2:ℚ)^k*(257:ℚ)^l := by exact_mod_cast h
+  have e : (p:ℚ)+1=(2:ℚ)^k*(257:ℚ)^l := mod_cast h
   rw [deficit,e]
   simp [div_eq_mul_inv,mul_comm]
 
@@ -1109,7 +1107,7 @@ theorem mixed_sum_from (s : Finset ℕ) (K L : ℕ)
       exact ⟨(k,l),fun _ => ⟨hk,hl,e⟩⟩
     · exact ⟨(0,0),fun h => (hp h).elim⟩
   choose f hf using ex
-  have inj : Set.InjOn f (↑s : Set ℕ) := by
+  have inj : InjOn f (↑s : Set ℕ) := by
     intro p hp q hq eqf
     have a := (hf p hp).2.2
     have b := (hf q hq).2.2
@@ -1121,7 +1119,7 @@ theorem mixed_sum_from (s : Finset ℕ) (K L : ℕ)
   rw [terms]
   exact rectangle_mass (s.image f) K L (by
     intro z hz
-    obtain ⟨p,hp,rfl⟩ := mem_image.mp hz
+    obtain ⟨p,hp,rfl⟩ := mem_image.1 hz
     exact ⟨(hf p hp).1,(hf p hp).2.1⟩)
 
 private theorem mersenne_sum (s : Finset ℕ) (pr : ∀p∈s,p.Prime)
@@ -1134,7 +1132,7 @@ private theorem mersenne_sum (s : Finset ℕ) (pr : ∀p∈s,p.Prime)
       exact ⟨k,fun _ => hk⟩
     · exact ⟨0,fun h => (hp h).elim⟩
   choose f hf using ex
-  have inj : Set.InjOn f (↑s : Set ℕ) := by
+  have inj : InjOn f (↑s : Set ℕ) := by
     intro p hp q hq heq
     have ep := hf p hp
     have eq := hf q hq
@@ -1148,20 +1146,20 @@ private theorem mersenne_sum (s : Finset ℕ) (pr : ∀p∈s,p.Prime)
   have subset : A ⊆ small ∪ H := by
     intro k hk
     by_cases high : 11≤k
-    · exact mem_union_right _ (mem_filter.mpr ⟨hk,high⟩)
-    obtain ⟨p,hp,rfl⟩ := mem_image.mp hk
+    · exact mem_union_right _ (mem_filter.2 ⟨hk,high⟩)
+    obtain ⟨p,hp,rfl⟩ := mem_image.1 hk
     have ep := hf p hp
     have sub : 2^f p-1=p := by omega
     have small7 := small_table ⟨f p,by omega⟩ (sub ▸ low p hp) (sub ▸ pr p hp)
     exact mem_union_left _ (by simpa [small] using small7)
   have dis : Disjoint small H := by
-    apply disjoint_left.mpr
+    apply disjoint_left.2
     intro k lo hi
-    have := (mem_filter.mp hi).2
+    have := (mem_filter.1 hi).2
     simp only [small,mem_insert,mem_singleton] at lo
     omega
   have tailBound := sum_powers H 11 (x:=(1/2:ℚ)) (by norm_num) (by norm_num)
-      (fun k hk => (mem_filter.mp hk).2)
+      (fun k hk => (mem_filter.1 hk).2)
   have small_sum : (∑ k∈small,(1/2:ℚ)^k)=5/128 := by decide +kernel
   have total := sum_le_sum_of_subset_of_nonneg (f:=fun k => (1/2:ℚ)^k) subset (by intros; positivity)
   rw [sum_union dis,small_sum] at total
@@ -1201,20 +1199,20 @@ theorem layer_threshold (s : Finset ℕ) {D M : ℕ} (hd : 0<D) (hm : 0<M)
       exact ⟨k,fun _ => hk⟩
     · exact ⟨0,fun h => (hs h).elim⟩
   choose f hf using ex
-  have inj : Set.InjOn f (↑s : Set ℕ) := by
+  have inj : InjOn f (↑s : Set ℕ) := by
     intro p hp q hq hh
     have ep := hf p hp
     rw [hh,← hf q hq] at ep
     omega
   let A := s.image f
-  have nonempty : A.Nonempty := (Finset.nonempty_iff_ne_empty.mpr empty).image f
+  have nonempty : A.Nonempty := (nonempty_iff_ne_empty.2 empty).image f
   let k0 := A.min' nonempty
   have k0mem : k0∈A := A.min'_mem nonempty
-  obtain ⟨p0,p0m,p0e⟩ := mem_image.mp k0mem
+  obtain ⟨p0,p0m,p0e⟩ := mem_image.1 k0mem
   have max_val : M ≤ 2^k0*D := by
     rw [← p0e, ← hf p0 p0m]
     exact large p0 p0m
-  have maxQ : (M:ℚ) ≤ (2:ℚ)^k0*D := by exact_mod_cast max_val
+  have maxQ : (M:ℚ) ≤ (2:ℚ)^k0*D := mod_cast max_val
   have sumA := sum_powers A k0 (x:=(1/2:ℚ)) (by norm_num) (by norm_num) (fun k hk => A.min'_le k hk)
   have conv : (∑ p∈s,deficit p) = 2/(D:ℚ)*(∑ k∈A,(1/2:ℚ)^k) := by
     rw [mul_sum,sum_image inj]
@@ -1249,7 +1247,7 @@ theorem mixed_threshold (s : Finset ℕ) {M L : ℕ} (hm : 0<M) (cut : M≤257^(
   let u := s.filter fun p => (f p).2≤L
   have sub : u⊆s := filter_subset _ _
   have small_l (p : ℕ) (hp : p∈u) : (f p).2 ∈ Icc 1 L :=
-    mem_Icc.mpr ⟨(hf p (sub hp)).2.1, (mem_filter.mp hp).2⟩
+    mem_Icc.2 ⟨(hf p (sub hp)).2.1, (mem_filter.1 hp).2⟩
   have small : ∑ p∈u,deficit p ≤ (L:ℚ)*(4/(M:ℚ)) := by
     rw [← sum_fiberwise_of_maps_to small_l deficit]
     calc
@@ -1258,18 +1256,18 @@ theorem mixed_threshold (s : Finset ℕ) {M L : ℕ} (hm : 0<M) (cut : M≤257^(
         intro l _
         apply layer_threshold _ (D:=257^l) (by positivity) hm
         · intro p hp
-          obtain ⟨pu,eq⟩ := mem_filter.mp hp
+          obtain ⟨pu,eq⟩ := mem_filter.1 hp
           exact ⟨(f p).1,by simpa only [← eq] using (hf p (sub pu)).2.2⟩
-        · exact fun p hp => large p (sub (mem_filter.mp hp).1)
+        · exact fun p hp => large p (sub (mem_filter.1 hp).1)
       _ = _ := by simp
   have extra := mixed_sum_from (s\u) 1 (L+1) (by
     intro p hp
-    obtain ⟨hs,hu⟩ := mem_sdiff.mp hp
+    obtain ⟨hs,hu⟩ := mem_sdiff.1 hp
     have e := hf p hs
     exact ⟨(f p).1,(f p).2,e.1,by
       by_contra! short
-      exact hu (mem_filter.mpr ⟨hs,by omega⟩),e.2.2⟩)
-  have cutQ : (M:ℚ)≤(257:ℚ)^(L+1) := by exact_mod_cast cut
+      exact hu (mem_filter.2 ⟨hs,by omega⟩),e.2.2⟩)
+  have cutQ : (M:ℚ)≤(257:ℚ)^(L+1) := mod_cast cut
   have high : ∑ p∈s\u, deficit p ≤ 3/(M:ℚ) := calc
     _ ≤ _ := extra
     _ = (257/128:ℚ)/(257:ℚ)^(L+1) := by
@@ -1295,30 +1293,30 @@ theorem combined_threshold (s : Finset ℕ) {M L : ℕ} (hm : 0<M)
   have sub : u⊆s := filter_subset _ _
   have pure := layer_threshold u (D:=1) (by decide) hm (by
     intro p hp
-    obtain ⟨k,e⟩ := (mem_filter.mp hp).2
+    obtain ⟨k,e⟩ := (mem_filter.1 hp).2
     exact ⟨k,by simpa using e⟩) (fun p hp => large p (sub hp))
   have mixed := mixed_threshold (s\u) hm cut (by
     intro p hp
-    obtain ⟨hs,hu⟩ := mem_sdiff.mp hp
+    obtain ⟨hs,hu⟩ := mem_sdiff.1 hp
     rcases repr p hs with yes|yes
-    · exact (hu (mem_filter.mpr ⟨hs,yes⟩)).elim
-    · exact yes) (fun p hp => large p (mem_sdiff.mp hp).1)
+    · exact (hu (mem_filter.2 ⟨hs,yes⟩)).elim
+    · exact yes) (fun p hp => large p (mem_sdiff.1 hp).1)
   have eqn := sum_sdiff sub (f:=deficit)
-  have w : (4:ℚ)*L+7<M := by exact_mod_cast room
-  have pos : (0:ℚ)<M := by exact_mod_cast hm
+  have w : (4:ℚ)*L+7<M := mod_cast room
+  have pos : (0:ℚ)<M := mod_cast hm
   have mass : ∑ p∈s,deficit p ≤ (4*(L:ℚ)+7)/(M:ℚ) := by
     rw [show (4*(L:ℚ)+7)/(M:ℚ) = (4*(L:ℚ)+3)/M+4/M by ring]
     rw [← eqn]
     exact add_le_add mixed pure
   have r := product_bound s low (b:=(4*(L:ℚ)+7)/(M:ℚ)) (by
-    apply (div_lt_iff₀ pos).mpr
+    apply (div_lt_iff₀ pos).2
     simpa using w) mass
   refine r.trans_eq ?_
   have den : (M:ℚ)-4*(L:ℚ)-7 ≠ 0 := by linarith
-  have den' : 1-((4:ℚ)*L+7)/M ≠ 0 := sub_ne_zero.mpr (ne_of_gt (a:=1) (by
-    apply (div_lt_iff₀ pos).mpr
+  have den' : 1-((4:ℚ)*L+7)/M ≠ 0 := sub_ne_zero.2 (ne_of_gt (a:=1) (by
+    apply (div_lt_iff₀ pos).2
     simpa using w))
-  apply (div_eq_div_iff den' den).mpr
+  apply (div_eq_div_iff den' den).2
   field_simp [pos.ne']
   ring
 
@@ -1328,7 +1326,6 @@ end OMA.Weight257Roots
 
 The finite path bound, the Mersenne product estimate, and the geometric
 product for roots supported on two primes are the Graham-type lemmas in
-the accepted ancestor by @studer. For the path starting at 3 we retain its
 unique successor 5 and the lower bound 19 on the next successor. -/
 
 
@@ -1361,8 +1358,8 @@ theorem W_key {t : List (ℕ × ℚ)} {p : ℕ} (h : W t p≠B p) : p∈t.map Pr
   | nil => exact (h rfl).elim
   | cons x xs ih =>
     by_cases e : x.1=p
-    · exact List.mem_cons.mpr (Or.inl e.symm)
-    · exact List.mem_cons.mpr (Or.inr (ih (by simpa [W,e] using h)))
+    · exact List.mem_cons.2 (Or.inl e.symm)
+    · exact List.mem_cons.2 (Or.inr (ih (by simpa [W,e] using h)))
 
 structure Rules (P : Finset ℕ) : Prop where
   prime : ∀p∈P,p.Prime
@@ -1389,10 +1386,10 @@ theorem buildRules {a e : ℕ} {P : Finset ℕ} (pr : ∀p∈P,p.Prime ∧ p≠2
     fun {p c} hp hc h2 h257 => sq c hc h2 (by simpa using h257) p hp,
     fun {p} hp hd => u 3 (by decide) (by decide) (by decide) p hp 5 h5 hd (by decide),?_⟩
   intro S hS
-  have hpos : 0<(∏p∈P,(p:ℚ)) := Finset.prod_pos fun p hp => by exact_mod_cast (pr p hp).1.pos
+  have hpos : 0<(∏p∈P,(p:ℚ)) := prod_pos fun p hp => by exact_mod_cast (pr p hp).1.pos
   have eq : (∏p∈P,A p) = (∏p∈P,((p:ℚ)+1))/(∏p∈P,(p:ℚ)) := by
-    rw [←Finset.prod_div_distrib]
-    apply Finset.prod_congr rfl
+    rw [←prod_div_distrib]
+    apply prod_congr rfl
     intro p hp
     have hn : (0:ℚ)<p := by exact_mod_cast (pr p hp).1.pos
     unfold A
@@ -1400,14 +1397,14 @@ theorem buildRules {a e : ℕ} {P : Finset ℕ} (pr : ∀p∈P,p.Prime ∧ p≠2
   have cast := congrArg (Nat.cast : ℕ → ℚ) bal
   push_cast at cast
   rw [pow_succ] at cast
-  have hprod : 0<(∏p∈P,((p:ℚ)+1)) := Finset.prod_pos fun p hp => by positivity
+  have hprod : 0<(∏p∈P,((p:ℚ)+1)) := prod_pos fun p hp => by positivity
   have low : (∏p∈P,A p)<2 := by
     rw [eq,div_lt_iff₀ hpos]
     by_contra! h
     have hmul := mul_le_mul_of_nonneg_left h (show (0:ℚ)≤2^a*257^e by positivity)
     nlinarith only [cast,hmul,hprod,mul_pos (by positivity : (0:ℚ)<2^a) hprod,
       mul_pos (by positivity : (0:ℚ)<257^e) hprod]
-  exact lt_of_le_of_lt (Finset.prod_le_prod_of_subset_of_one_le hS
+  exact lt_of_le_of_lt (prod_le_prod_of_subset_of_one_le hS
     (fun i _ => by unfold A; positivity) (fun i _ _ => le_add_of_nonneg_right (by positivity))) low
 
 def optionOK (c k d : ℕ) (xs : List ℕ) : Prop :=
@@ -1425,7 +1422,7 @@ theorem window {P : Finset ℕ} (r : Rules P) {p c K : ℕ} (xs hints : List ℕ
     (checked : (List.range K).all (fun k => decide (optionOK c k (hints[k]?.getD 1) xs))=true) : p∈xs := by
   obtain ⟨k,eq⟩ := edge
   have h : k<K := by rwa [eq,Nat.mul_lt_mul_left pos] at far
-  have v := of_decide_eq_true (List.all_eq_true.mp checked k (List.mem_range.mpr h))
+  have v := of_decide_eq_true (all_eq_true.mp checked k (List.mem_range.2 h))
   have shift : c*k-1=p := by omega
   unfold optionOK at v
   simp only [shift] at v
@@ -1433,7 +1430,7 @@ theorem window {P : Finset ℕ} (r : Rules P) {p c K : ℕ} (xs hints : List ℕ
   · exact hv
   · have := (r.prime p hp).two_le; omega
   · exact (not5 (r.three hp h3)).elim
-  · rcases (Nat.dvd_prime (r.prime p hp)).mp dv with u|u <;> omega
+  · rcases (dvd_prime (r.prime p hp)).1 dv with u|u <;> omega
   · exact (Nat.not_lt_of_ge (least _ pr n2 (by simpa using n257) dv) lt).elim
 
 def smallRoots : Finset ℕ := {3,7,31,127,4111,8191,16447,131071}
@@ -1465,7 +1462,7 @@ private def rootDiv : ℕ → ℕ → ℕ
 private theorem finite_roots {q : ℕ} (pr : q.Prime) (odd : q≠2) (sm : q<262144)
     (leaf : ∀ c, c.Prime → c≠2 → c∣q+1 → c∈({257}:Finset ℕ)) : q∈smallRoots := by
   obtain ⟨k,j,h⟩ := two_pow_mul_pow_of_odd_primes_eq (M:=q+1) (z:=257) (by omega)
-    (fun c hc h2 hd => Finset.mem_singleton.mp (leaf c hc h2 hd))
+    (fun c hc h2 hd => mem_singleton.1 (leaf c hc h2 hd))
   have kp : 1≤2^k := Nat.one_le_two_pow
   have jp : 1≤257^j := Nat.one_le_pow j 257 (by decide)
   have ksmall : k<20 := by
@@ -1489,7 +1486,7 @@ private theorem finite_roots {q : ℕ} (pr : q.Prime) (odd : q≠2) (sm : q<2621
   · have := pr.two_le; omega
   · exact (odd two).elim
   · obtain ⟨une,lt,div⟩ := cop
-    rcases (Nat.dvd_prime pr).mp div with h|h <;> omega
+    rcases (dvd_prime pr).1 div with h|h <;> omega
   · have := leaf 3 (by decide) (by decide) th
     norm_num at this
 
@@ -1505,26 +1502,26 @@ theorem cap {a e : ℕ} {P R : Finset ℕ} (pr : ∀p∈P,p.Prime ∧ p≠2) (ha
   obtain ⟨L,sub,leaf,ineq⟩ := master_gen pr hK (by positivity) balance w bounds steps
   let U := L.filter (fun p => p<262144)
   let V := L.filter (fun p => ¬p<262144)
-  have vp (p : ℕ) (hp : p∈V) : p∈P := sub (Finset.mem_filter.mp hp).1
+  have vp (p : ℕ) (hp : p∈V) : p∈P := sub (mem_filter.1 hp).1
   have wpos (p : ℕ) (hp : p∈P) : 0≤w p := by
     apply le_trans _ (bounds p hp).1
     unfold A
     positivity
-  have low : ∏p∈U,w p ≤ ∏p∈R,w p := Finset.prod_le_prod_of_subset_of_one_le
-    (fun p hp => let v := Finset.mem_filter.mp hp; keep p (sub v.1)
+  have low : ∏p∈U,w p ≤ ∏p∈R,w p := prod_le_prod_of_subset_of_one_le
+    (fun p hp => let v := mem_filter.1 hp; keep p (sub v.1)
       (finite_roots (pr p (sub v.1)).1 (pr p (sub v.1)).2 v.2 (leaf p v.1)))
-    (fun p hp => wpos p (sub (Finset.mem_filter.mp hp).1)) (fun p hp _ => ones p hp)
+    (fun p hp => wpos p (sub (mem_filter.1 hp).1)) (fun p hp _ => ones p hp)
   have upper : ∏p∈V,w p ≤ (262144/262129:ℚ) := by
-    calc _ ≤ ∏p∈V,OMA.Weight257Roots.beta p := Finset.prod_le_prod
+    calc _ ≤ ∏p∈V,OMA.Weight257Roots.beta p := prod_le_prod
             (fun p hp => wpos p (vp p hp)) (fun p hp => (bounds p (vp p hp)).2)
          _ ≤ _ := by
            have h := OMA.Weight257Roots.combined_threshold V (M:=262144) (L:=2) (by decide)
              (by decide) (by decide) (fun p hp => (pr p (vp p hp)).1.two_le)
-             (fun p hp => by have := (Finset.mem_filter.mp hp).2; omega) (fun p hp => by
+             (fun p hp => by have := (mem_filter.1 hp).2; omega) (fun p hp => by
                by_cases h : ∃k,p+1=2^k
                · exact Or.inl h
                · exact Or.inr (zleaf_form (by decide +kernel : Nat.Prime 257) (by decide)
-                   (pr p (vp p hp)).1 (pr p (vp p hp)).2 (leaf p (Finset.mem_filter.mp hp).1) h))
+                   (pr p (vp p hp)).1 (pr p (vp p hp)).2 (leaf p (mem_filter.1 hp).1) h))
            norm_num at h ⊢
            exact h
   have fac : (1+1/(2:ℚ)^a)*(((1+257^e:ℕ):ℚ)/((257^e:ℕ):ℚ)) ≤ (4294967297/4294967296:ℚ)^2 := by
@@ -1540,14 +1537,14 @@ theorem cap {a e : ℕ} {P R : Finset ℕ} (pr : ∀p∈P,p.Prime ∧ p≠2) (ha
       rw [div_le_div_iff₀ (by positivity) (by norm_num)]; linarith
     rw [pow_two]
     exact mul_le_mul (by linarith) w₂ (by positivity) (by norm_num)
-  have prodR : 0≤∏p∈R,w p := Finset.prod_nonneg fun p hp => (zero_le_one.trans (ones p hp))
-  have sEq : (∏p∈U,w p)*(∏p∈V,w p)=∏p∈L,w p := Finset.prod_filter_mul_prod_filter_not L _ _
+  have prodR : 0≤∏p∈R,w p := prod_nonneg fun p hp => (zero_le_one.trans (ones p hp))
+  have sEq : (∏p∈U,w p)*(∏p∈V,w p)=∏p∈L,w p := prod_filter_mul_prod_filter_not L _ _
   rw [←sEq] at ineq
   refine ineq.trans ?_
   rw [mul_assoc ((4294967297/4294967296:ℚ)^2)]
-  exact mul_le_mul fac (mul_le_mul low upper (Finset.prod_nonneg fun p hp => wpos p (vp p hp)) prodR)
-    (mul_nonneg (Finset.prod_nonneg fun p hp => wpos p (sub (Finset.mem_filter.mp hp).1))
-      (Finset.prod_nonneg fun p hp => wpos p (vp p hp))) (by positivity)
+  exact mul_le_mul fac (mul_le_mul low upper (prod_nonneg fun p hp => wpos p (vp p hp)) prodR)
+    (mul_nonneg (prod_nonneg fun p hp => wpos p (sub (mem_filter.1 hp).1))
+      (prod_nonneg fun p hp => wpos p (vp p hp))) (by positivity)
 
 end OMA.Weight257Strong
 
@@ -1557,7 +1554,7 @@ open Finset OMA.Weight257Strong
 abbrev PrimeEdge (c p : ℕ) := c.Prime ∧ c≠2 ∧ c≠257 ∧ c∣p+1
 
 theorem threeOut {P : Finset ℕ} (r : Rules P) {p : ℕ}
-    (h : 3∣p+1 ∧ p≠5) : p∉P :=
+    (h : 3∣p+1 ∧ p≠5 := by decide) : p∉P :=
   fun hp => h.2 (r.three hp h.1)
 
 theorem childOut {P : Finset ℕ} (r : Rules P) {p c : ℕ}
@@ -1565,22 +1562,22 @@ theorem childOut {P : Finset ℕ} (r : Rules P) {p c : ℕ}
   fun hp => absent (r.child hp e.1 e.2.1 e.2.2.1 e.2.2.2)
 
 theorem squareOut {P : Finset ℕ} (r : Rules P) {p c : ℕ}
-    (h : c.Prime ∧ c≠2 ∧ c≠257 ∧ c*c∣p+1) : p∉P :=
+    (h : c.Prime ∧ c≠2 ∧ c≠257 ∧ c*c∣p+1 := by decide) : p∉P :=
   fun hp => r.square hp h.1 h.2.1 h.2.2.1 h.2.2.2
 
 theorem sameOut {P : Finset ℕ} (r : Rules P) {p q c : ℕ} (known : q∈P)
-    (h : PrimeEdge c p ∧ c∣q+1 ∧ p≠q) : p∉P :=
+    (h : PrimeEdge c p ∧ c∣q+1 ∧ p≠q := by decide) : p∉P :=
   fun hp => h.2.2 (r.same hp known h.1.1 h.1.2.1 h.1.2.2.1 h.1.2.2.2 h.2.1)
 
 theorem heavyOut {P : Finset ℕ} {yes no : List ℕ} (h : Known P yes no)
     (p : ℕ) (small : List ℕ)
-    (contains : small.all (fun q => decide (q=p ∨ q∈yes))=true)
-    (heavy : 2 ≤ ∏q∈small.toFinset,A q) : p∉P := by
+    (contains : small.all (fun q => decide (q=p ∨ q∈yes))=true := by decide)
+    (heavy : 2 ≤ ∏q∈small.toFinset,A q := by decide +kernel) : p∉P := by
   intro hp
   apply (not_le_of_gt (h.r.light _ ?_)) heavy
   intro q hq
   have mem : q∈small := by simpa using hq
-  have entry := of_decide_eq_true (List.all_eq_true.mp contains q mem)
+  have entry := of_decide_eq_true (all_eq_true.mp contains q mem)
   obtain eq|eq := entry
   · exact eq ▸ hp
   · exact h.has q eq
@@ -1599,9 +1596,9 @@ theorem windowHint {P : Finset ℕ} (r : Rules P) {p c K : ℕ} (xs : List ℕ) 
     (far : p+1<c*K) (pos : 0<c)
     (checked : (List.range K).all (fun j => decide (optionOK c j (pick j) xs))=true) : p∈xs := by
   apply window r xs ((List.range K).map pick) hp edge least far pos
-  apply List.all_eq_true.mpr
+  apply all_eq_true.mpr
   intro j hj
-  simpa only [List.getElem?_map,List.getElem?_range (List.mem_range.mp hj),Option.map_some,
+  simpa only [List.getElem?_map,List.getElem?_range (List.mem_range.1 hj),Option.map_some,
     Option.getD_some] using List.all_eq_true.mp checked j hj
 
 /-- Most factors are immediate from the residue class of the multiplier modulo six. -/
@@ -1615,16 +1612,16 @@ def hintAt (special : List ℕ) (j : ℕ) : ℕ :=
 theorem hintStep {P : Finset ℕ} (r : Rules P) {t : List (ℕ × ℚ)}
     (rows : t.all (fun x => decide (A x.1≤x.2 ∧ x.2≤B x.1))=true) {p c : ℕ} (K : ℕ) (xs sp : List ℕ)
     (hp : p∈P) (edge : c∣p+1) (least : ∀ d : ℕ, d.Prime → d≠2 → d∉({257}:Finset ℕ) → d∣p+1 → c≤d)
-    (cap : 2≤c*K-1 ∧ A c*B (c*K-1)≤W t c)
-    (checked : (List.range K).all (fun j => decide (optionOK c j (hintAt sp j) xs))=true)
-    (rest : p∈xs → A c*W t p≤W t c) : A c*W t p≤W t c := by
+ 
+ 
+    (rest : p∈xs → A c*W t p≤W t c) (cap : 2≤c*K-1 ∧ A c*B (c*K-1)≤W t c := by decide +kernel) (checked : (List.range K).all (fun j => decide (optionOK c j (hintAt sp j) xs))=true := by decide +kernel) : A c*W t p≤W t c := by
   by_cases far : c*K ≤ p+1
   · exact farWeight r rows hp cap.1 (by omega) cap.2
   · exact rest (windowHint r xs (hintAt sp) hp edge least (by omega) (Nat.pos_of_dvd_of_pos edge p.succ_pos) checked)
 
 theorem sameStep {P : Finset ℕ} {yes no : List ℕ} (h : Known P yes no) {t : List (ℕ × ℚ)} {p c : ℕ} (q : ℕ)
-    (hp : p∈P) (edge : c∣p+1) (hq : q∈yes) (cp : c.Prime) (e : c≠2 ∧ c≠257 ∧ c∣q+1)
-    (v : A c*W t q≤W t c) : A c*W t p≤W t c := by
+    (hp : p∈P) (edge : c∣p+1) (hq : q∈yes := by decide) (cp : c.Prime := by norm_num) (e : c≠2 ∧ c≠257 ∧ c∣q+1 := by decide)
+    (v : A c*W t q≤W t c := by decide +kernel) : A c*W t p≤W t c := by
   rwa [h.r.same hp (h.has q hq) cp e.1 e.2.1 edge e.2.2]
 
 end OMA.Weight257ProofTable
@@ -1656,38 +1653,38 @@ private theorem rows : tbl.all (fun x => decide (A x.1≤x.2 ∧ x.2≤B x.1))=t
 theorem reject {a e : ℕ} {P : Finset ℕ} (h : H P) (pr : ∀p∈P,p.Prime ∧ p≠2)
     (ha : 32≤a) (he : 32≤e)
     (bal : (2^a+1)*(1+257^e)*(∏p∈P,(p+1))=2^(a+1)*257^e*(∏p∈P,p)) : False := by
-  have bad103 : 103∉P := heavyOut h 103 [3,5,7,13,79,103] (by decide) (by decide +kernel)
-  have bad337 : 337∉P := squareOut h.r (c:=13) (by decide)
-  have bad17 : 17∉P := threeOut h.r (by decide)
+  have bad103 : 103∉P := heavyOut h 103 [3,5,7,13,79,103]
+  have bad337 : 337∉P := squareOut h.r (c:=13)
+  have bad17 : 17∉P := threeOut h.r
   have bad883 : 883∉P := childOut h.r (c:=17) (by decide) bad17
-  have bad11 : 11∉P := threeOut h.r (by decide)
+  have bad11 : 11∉P := threeOut h.r
   have bad43 : 43∉P := childOut h.r (c:=11) (by decide) bad11
   have bad1117 : 1117∉P := childOut h.r (c:=43) (by decide) bad43
   have bad67 : 67∉P := childOut h.r (c:=17) (by decide) bad17
   have bad1741 : 1741∉P := childOut h.r (c:=67) (by decide) bad67
-  have bad41 : 41∉P := threeOut h.r (by decide)
+  have bad41 : 41∉P := threeOut h.r
   have bad2131 : 2131∉P := childOut h.r (c:=41) (by decide) bad41
-  have bad97 : 97∉P := squareOut h.r (c:=7) (by decide)
+  have bad97 : 97∉P := squareOut h.r (c:=7)
   have bad2521 : 2521∉P := childOut h.r (c:=97) (by decide) bad97
   have bad2677 : 2677∉P := childOut h.r (c:=103) (by decide) bad103
-  have bad109 : 109∉P := sameOut h.r (c:=5) (h.has 79 (by decide)) (by decide)
+  have bad109 : 109∉P := sameOut h.r (c:=5) (h.has 79 (by decide))
   have bad2833 : 2833∉P := childOut h.r (c:=109) (by decide) bad109
-  have bad59 : 59∉P := threeOut h.r (by decide)
+  have bad59 : 59∉P := threeOut h.r
   have bad3067 : 3067∉P := childOut h.r (c:=59) (by decide) bad59
-  have bad157 : 157∉P := heavyOut h 157 [3,5,7,13,79,157] (by decide) (by decide +kernel)
-  have bad31 : 31∉P := heavyOut h 31 [3,5,7,13,31] (by decide) (by decide +kernel)
-  have bad127 : 127∉P := heavyOut h 127 [3,5,7,13,79,127] (by decide) (by decide +kernel)
+  have bad157 : 157∉P := heavyOut h 157 [3,5,7,13,79,157]
+  have bad31 : 31∉P := heavyOut h 31 [3,5,7,13,31]
+  have bad127 : 127∉P := heavyOut h 127 [3,5,7,13,79,127]
   have final := cap (R:=({3,7,4111,8191,16447,131071}:Finset ℕ)) pr ha he bal (W tbl) (fun p hp => W_bounds rows (pr p hp).1.two_le)
     (fun p hp c hc edge least special => by
       have key := W_key special
       change c∈[3,5,7,13,79,631,1663,2053,4111,8191,8221,16381,16447] at key
-      simp only [List.mem_cons,List.not_mem_nil,or_false] at key
+      simp only [List.mem_cons,not_mem_nil,or_false] at key
       rcases key with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl
-      · exact sameStep h 5 hp edge (by decide) (by norm_num) (by decide) (by decide +kernel)
-      · exact sameStep h 79 hp edge (by decide) (by norm_num) (by decide) (by decide +kernel)
-      · exact sameStep h 13 hp edge (by decide) (by norm_num) (by decide) (by decide +kernel)
-      · exact hintStep h.r rows 253 [103,337,883,1117,1663,1741,2053,2131,2521,2677,2833,3067] [5,1,7,7,1,5,17,11,11,7,5,1,31,5,1,5,19,7,5,11,5,1,1,17,7,5,1,1,47,11,5,7,1,23,1,5,1,41,7,1,5,11] hp edge least (by decide +kernel) (by decide +kernel) fun small => by
-          simp only [List.mem_cons,List.not_mem_nil,or_false] at small
+      · exact sameStep h 5 hp edge
+      · exact sameStep h 79 hp edge
+      · exact sameStep h 13 hp edge
+      · exact hintStep h.r rows 253 [103,337,883,1117,1663,1741,2053,2131,2521,2677,2833,3067] [5,1,7,7,1,5,17,11,11,7,5,1,31,5,1,5,19,7,5,11,5,1,1,17,7,5,1,1,47,11,5,7,1,23,1,5,1,41,7,1,5,11] hp edge least fun small => by
+          simp only [List.mem_cons,not_mem_nil,or_false] at small
           rcases small with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl
           · exact (bad103 hp).elim
           · exact (bad337 hp).elim
@@ -1696,32 +1693,28 @@ theorem reject {a e : ℕ} {P : Finset ℕ} (h : H P) (pr : ∀p∈P,p.Prime ∧
           · decide +kernel
           · exact (bad1741 hp).elim
           · decide +kernel
-          · exact (bad2131 hp).elim
-          · exact (bad2521 hp).elim
-          · exact (bad2677 hp).elim
-          · exact (bad2833 hp).elim
-          · exact (bad3067 hp).elim
-      · exact hintStep h.r rows 16 [157,631] [1,1,5] hp edge least (by decide +kernel) (by decide +kernel) fun small => by
-          simp only [List.mem_cons,List.not_mem_nil,or_false] at small
+          exacts [(bad2131 hp).elim, (bad2521 hp).elim, (bad2677 hp).elim, (bad2833 hp).elim, (bad3067 hp).elim]
+      · exact hintStep h.r rows 16 [157,631] [1,1,5] hp edge least fun small => by
+          simp only [List.mem_cons,not_mem_nil,or_false] at small
           rcases small with rfl|rfl
           · exact (bad157 hp).elim
           · decide +kernel
-      · exact hintStep h.r rows 397 [] [13,7,11,5,5,61,19,11,7,5,19,107,53,11,5,7,7,137,31,5,23,17,7,5,5,19,13,41,5,5,41,313,163,5,5,11,7,281,17,5,311,31,83,7,5,59,11,71,19,5,7,109,13,5,5,17,271,7,269,5,181,23,409,5,5,13] hp edge least (by decide +kernel) (by decide +kernel) (by simp)
-      · exact hintStep h.r rows 151 [] [5,53,31,79,13,5,13,7,11,23,5,17,109,5,7,5,7,97,5,11,5,7,67,5,73] hp edge least (by decide +kernel) (by decide +kernel) (by simp)
-      · exact hintStep h.r rows 123 [] [5,11,41,19,13,5,13,103,23,7,5,137,7,5,43,5,7,89,5,7,5] hp edge least (by decide +kernel) (by decide +kernel) (by simp)
-      · exact hintStep h.r rows 4 [8221] [1] hp edge least (by decide +kernel) (by decide +kernel) fun small => by
-          simp only [List.mem_cons,List.not_mem_nil,or_false] at small
+      · exact hintStep h.r rows 397 [] [13,7,11,5,5,61,19,11,7,5,19,107,53,11,5,7,7,137,31,5,23,17,7,5,5,19,13,41,5,5,41,313,163,5,5,11,7,281,17,5,311,31,83,7,5,59,11,71,19,5,7,109,13,5,5,17,271,7,269,5,181,23,409,5,5,13] hp edge least (by simp)
+      · exact hintStep h.r rows 151 [] [5,53,31,79,13,5,13,7,11,23,5,17,109,5,7,5,7,97,5,11,5,7,67,5,73] hp edge least (by simp)
+      · exact hintStep h.r rows 123 [] [5,11,41,19,13,5,13,103,23,7,5,137,7,5,43,5,7,89,5,7,5] hp edge least (by simp)
+      · exact hintStep h.r rows 4 [8221] [1] hp edge least fun small => by
+          simp only [List.mem_cons,not_mem_nil,or_false] at small
           rcases small with rfl
           · decide +kernel
-      · exact hintStep h.r rows 4 [16381] [1] hp edge least (by decide +kernel) (by decide +kernel) fun small => by
-          simp only [List.mem_cons,List.not_mem_nil,or_false] at small
+      · exact hintStep h.r rows 4 [16381] [1] hp edge least fun small => by
+          simp only [List.mem_cons,not_mem_nil,or_false] at small
           rcases small with rfl
           · decide +kernel
-      · exact hintStep h.r rows 31 [] [41,13,11,5,5] hp edge least (by decide +kernel) (by decide +kernel) (by simp)
-      · exact hintStep h.r rows 16 [] [181,7,13] hp edge least (by decide +kernel) (by decide +kernel) (by simp)
-      · exact hintStep h.r rows 16 [] [7,5,7] hp edge least (by decide +kernel) (by decide +kernel) (by simp))
+      · exact hintStep h.r rows 31 [] [41,13,11,5,5] hp edge least (by simp)
+      · exact hintStep h.r rows 16 [] [181,7,13] hp edge least (by simp)
+      · exact hintStep h.r rows 16 [] [7,5,7] hp edge least (by simp))
     (fun p hp hx => by
-      simp only [smallRoots,Finset.mem_insert,Finset.mem_singleton] at hx
+      simp only [smallRoots,Finset.mem_insert,mem_singleton] at hx
       rcases hx with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl
       · decide +kernel
       · decide +kernel
@@ -1765,46 +1758,46 @@ theorem reject {a e : ℕ} {P : Finset ℕ} (h : H P) (pr : ∀p∈P,p.Prime ∧
     exact h.lacks 19 (by decide)
   have bad79 : 79∉P := by
     exact h.lacks 79 (by decide)
-  have bad11 : 11∉P := threeOut h.r (by decide)
+  have bad11 : 11∉P := threeOut h.r
   have bad109 : 109∉P := childOut h.r (c:=11) (by decide) bad11
-  have bad139 : 139∉P := sameOut h.r (c:=7) (h.has 13 (by decide)) (by decide)
-  have bad199 : 199∉P := squareOut h.r (c:=5) (by decide)
-  have bad23 : 23∉P := threeOut h.r (by decide)
+  have bad139 : 139∉P := sameOut h.r (c:=7) (h.has 13 (by decide))
+  have bad199 : 199∉P := squareOut h.r (c:=5)
+  have bad23 : 23∉P := threeOut h.r
   have bad229 : 229∉P := childOut h.r (c:=23) (by decide) bad23
-  have bad349 : 349∉P := squareOut h.r (c:=5) (by decide)
+  have bad349 : 349∉P := squareOut h.r (c:=5)
   have bad379 : 379∉P := childOut h.r (c:=19) (by decide) bad19
-  have bad41 : 41∉P := threeOut h.r (by decide)
+  have bad41 : 41∉P := threeOut h.r
   have bad409 : 409∉P := childOut h.r (c:=41) (by decide) bad41
   have bad439 : 439∉P := childOut h.r (c:=11) (by decide) bad11
-  have bad499 : 499∉P := squareOut h.r (c:=5) (by decide)
-  have bad31 : 31∉P := heavyOut h 31 [3,5,7,13,31] (by decide) (by decide +kernel)
+  have bad499 : 499∉P := squareOut h.r (c:=5)
+  have bad31 : 31∉P := heavyOut h 31 [3,5,7,13,31]
   have bad619 : 619∉P := childOut h.r (c:=31) (by decide) bad31
-  have bad71 : 71∉P := threeOut h.r (by decide)
+  have bad71 : 71∉P := threeOut h.r
   have bad709 : 709∉P := childOut h.r (c:=71) (by decide) bad71
   have bad37 : 37∉P := childOut h.r (c:=19) (by decide) bad19
   have bad739 : 739∉P := childOut h.r (c:=37) (by decide) bad37
-  have bad769 : 769∉P := sameOut h.r (c:=7) (h.has 13 (by decide)) (by decide)
-  have bad83 : 83∉P := threeOut h.r (by decide)
+  have bad769 : 769∉P := sameOut h.r (c:=7) (h.has 13 (by decide))
+  have bad83 : 83∉P := threeOut h.r
   have bad829 : 829∉P := childOut h.r (c:=83) (by decide) bad83
   have bad43 : 43∉P := childOut h.r (c:=11) (by decide) bad11
   have bad859 : 859∉P := childOut h.r (c:=43) (by decide) bad43
   have bad919 : 919∉P := childOut h.r (c:=23) (by decide) bad23
-  have bad101 : 101∉P := threeOut h.r (by decide)
+  have bad101 : 101∉P := threeOut h.r
   have bad1009 : 1009∉P := childOut h.r (c:=101) (by decide) bad101
-  have bad1039 : 1039∉P := sameOut h.r (c:=13) (h.has 103 (by decide)) (by decide)
-  have bad107 : 107∉P := threeOut h.r (by decide)
+  have bad1039 : 1039∉P := sameOut h.r (c:=13) (h.has 103 (by decide))
+  have bad107 : 107∉P := threeOut h.r
   have bad1069 : 1069∉P := childOut h.r (c:=107) (by decide) bad107
-  have bad113 : 113∉P := threeOut h.r (by decide)
+  have bad113 : 113∉P := threeOut h.r
   have bad1129 : 1129∉P := childOut h.r (c:=113) (by decide) bad113
-  have bad1249 : 1249∉P := squareOut h.r (c:=5) (by decide)
-  have bad127 : 127∉P := heavyOut h 127 [3,5,7,13,103,127] (by decide) (by decide +kernel)
+  have bad1249 : 1249∉P := squareOut h.r (c:=5)
+  have bad127 : 127∉P := heavyOut h 127 [3,5,7,13,103,127]
   have final := cap (R:=({3,7,4111,8191,16447,131071}:Finset ℕ)) pr ha he bal (W tbl) (fun p hp => W_bounds rows (pr p hp).1.two_le)
     (fun p hp c hc edge least special => by
       have key := W_key special
       change c∈[3,5,7,13,103,823,1279,2557,4111,5113,8191,8221,16381,16447] at key
-      simp only [List.mem_cons,List.not_mem_nil,or_false] at key
+      simp only [List.mem_cons,not_mem_nil,or_false] at key
       rcases key with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl
-      · exact sameStep h 5 hp edge (by decide) (by norm_num) (by decide) (by decide +kernel)
+      · exact sameStep h 5 hp edge
       · by_cases far : 5*278 ≤ p+1
         · exact farWeight h.r rows hp (q:=1389) (by decide) (by omega) (by decide +kernel)
         · let hints : List ℕ := [1,2,3,1,1,2,1,2,3,1,7,2,1,2,3,1,1,2,1,2,3,1,1,2,1,2,3,1,1,2,1,2,3,1,13,2,1,2,3,1,1,2,1,2,3,1,1,2,1,2,3,1,7,2,1,2,3,1,17,2,1,2,3,1,11,2,1,2,3,1,1,2,1,2,3,1,1,2,1,2,3,1,1,2,1,2,3,1,1,2,1,2,3,1,7,2,1,2,3,1,1,2,1,2,3,1,23,2,1,2,3,1,13,2,1,2,3,1,19,2,1,2,3,1,1,2,1,2,3,1,11,2,1,2,3,1,7,2,1,2,3,1,1,2,1,2,3,1,1,2,1,2,3,1,1,2,1,2,3,1,17,2,1,2,3,1,1,2,1,2,3,1,1,2,1,2,3,1,7,2,1,2,3,1,1,2,1,2,3,1,13,2,1,2,3,1,11,2,1,2,3,1,1,2,1,2,3,1,1,2,1,2,3,1,1,2,1,2,3,1,7,2,1,2,3,1,1,2,1,2,3,1,19,2,1,2,3,1,29,2,1,2,3,1,23,2,1,2,3,1,1,2,1,2,3,1,1,2,1,2,3,1,7,2,1,2,3,1,13,2,1,2,3,1,37,2,1,2]
@@ -1812,7 +1805,7 @@ theorem reject {a e : ℕ} {P : Finset ℕ} (h : H P) (pr : ∀p∈P,p.Prime ∧
           let candidates : List ℕ := [19,79,109,139,199,229,349,379,409,439,499,619,709,739,769,829,859,919,1009,1039,1069,1129,1249,1279]
           have tabulated : (List.range 278).all (fun j => decide (optionOK 5 j (pick j) candidates))=true := by decide +kernel
           have small := windowHint h.r candidates pick hp edge least (by omega : p+1<5*278) (by decide) tabulated
-          simp only [List.mem_cons,List.not_mem_nil,or_false,candidates] at small
+          simp only [List.mem_cons,not_mem_nil,or_false,candidates] at small
           rcases small with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl
           · exact (bad19 hp).elim
           · exact (bad79 hp).elim
@@ -1838,35 +1831,35 @@ theorem reject {a e : ℕ} {P : Finset ℕ} (h : H P) (pr : ∀p∈P,p.Prime ∧
           · exact (bad1129 hp).elim
           · exact (bad1249 hp).elim
           · decide +kernel
-      · exact sameStep h 13 hp edge (by decide) (by norm_num) (by decide) (by decide +kernel)
-      · exact sameStep h 103 hp edge (by decide) (by norm_num) (by decide) (by decide +kernel)
-      · exact hintStep h.r rows 16 [823] [5,1,11] hp edge least (by decide +kernel) (by decide +kernel) fun small => by
-          simp only [List.mem_cons,List.not_mem_nil,or_false] at small
+      · exact sameStep h 13 hp edge
+      · exact sameStep h 103 hp edge
+      · exact hintStep h.r rows 16 [823] [5,1,11] hp edge least fun small => by
+          simp only [List.mem_cons,not_mem_nil,or_false] at small
           rcases small with rfl
           · decide +kernel
-      · exact hintStep h.r rows 49 [] [5,29,41,109,13,5,11,7] hp edge least (by decide +kernel) (by decide +kernel) (by simp)
-      · exact hintStep h.r rows 3 [2557] [1] hp edge least (by decide +kernel) (by decide +kernel) fun small => by
-          simp only [List.mem_cons,List.not_mem_nil,or_false] at small
+      · exact hintStep h.r rows 49 [] [5,29,41,109,13,5,11,7] hp edge least (by simp)
+      · exact hintStep h.r rows 3 [2557] [1] hp edge least fun small => by
+          simp only [List.mem_cons,not_mem_nil,or_false] at small
           rcases small with rfl
           · decide +kernel
-      · exact hintStep h.r rows 3 [5113] [1] hp edge least (by decide +kernel) (by decide +kernel) fun small => by
-          simp only [List.mem_cons,List.not_mem_nil,or_false] at small
+      · exact hintStep h.r rows 3 [5113] [1] hp edge least fun small => by
+          simp only [List.mem_cons,not_mem_nil,or_false] at small
           rcases small with rfl
           · decide +kernel
-      · exact hintStep h.r rows 3 [8221] [1] hp edge least (by decide +kernel) (by decide +kernel) fun small => by
-          simp only [List.mem_cons,List.not_mem_nil,or_false] at small
+      · exact hintStep h.r rows 3 [8221] [1] hp edge least fun small => by
+          simp only [List.mem_cons,not_mem_nil,or_false] at small
           rcases small with rfl
           · decide +kernel
-      · exact hintStep h.r rows 6 [] [5] hp edge least (by decide +kernel) (by decide +kernel) (by simp)
-      · exact hintStep h.r rows 3 [16381] [1] hp edge least (by decide +kernel) (by decide +kernel) fun small => by
-          simp only [List.mem_cons,List.not_mem_nil,or_false] at small
+      · exact hintStep h.r rows 6 [] [5] hp edge least (by simp)
+      · exact hintStep h.r rows 3 [16381] [1] hp edge least fun small => by
+          simp only [List.mem_cons,not_mem_nil,or_false] at small
           rcases small with rfl
           · decide +kernel
-      · exact hintStep h.r rows 5 [] [41] hp edge least (by decide +kernel) (by decide +kernel) (by simp)
-      · exact hintStep h.r rows 3 [] [181] hp edge least (by decide +kernel) (by decide +kernel) (by simp)
-      · exact hintStep h.r rows 3 [] [7] hp edge least (by decide +kernel) (by decide +kernel) (by simp))
+      · exact hintStep h.r rows 5 [] [41] hp edge least (by simp)
+      · exact hintStep h.r rows 3 [] [181] hp edge least (by simp)
+      · exact hintStep h.r rows 3 [] [7] hp edge least (by simp))
     (fun p hp hx => by
-      simp only [smallRoots,Finset.mem_insert,Finset.mem_singleton] at hx
+      simp only [smallRoots,Finset.mem_insert,mem_singleton] at hx
       rcases hx with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl
       · decide +kernel
       · decide +kernel
@@ -1909,48 +1902,48 @@ theorem reject {a e : ℕ} {P : Finset ℕ} (h : H P) (pr : ∀p∈P,p.Prime ∧
     exact h.lacks 19 (by decide)
   have bad79 : 79∉P := by
     exact h.lacks 79 (by decide)
-  have bad11 : 11∉P := threeOut h.r (by decide)
+  have bad11 : 11∉P := threeOut h.r
   have bad109 : 109∉P := childOut h.r (c:=11) (by decide) bad11
-  have bad139 : 139∉P := sameOut h.r (c:=7) (h.has 13 (by decide)) (by decide)
-  have bad199 : 199∉P := squareOut h.r (c:=5) (by decide)
-  have bad23 : 23∉P := threeOut h.r (by decide)
+  have bad139 : 139∉P := sameOut h.r (c:=7) (h.has 13 (by decide))
+  have bad199 : 199∉P := squareOut h.r (c:=5)
+  have bad23 : 23∉P := threeOut h.r
   have bad229 : 229∉P := childOut h.r (c:=23) (by decide) bad23
-  have bad349 : 349∉P := squareOut h.r (c:=5) (by decide)
+  have bad349 : 349∉P := squareOut h.r (c:=5)
   have bad379 : 379∉P := childOut h.r (c:=19) (by decide) bad19
-  have bad41 : 41∉P := threeOut h.r (by decide)
+  have bad41 : 41∉P := threeOut h.r
   have bad409 : 409∉P := childOut h.r (c:=41) (by decide) bad41
   have bad439 : 439∉P := childOut h.r (c:=11) (by decide) bad11
-  have bad499 : 499∉P := squareOut h.r (c:=5) (by decide)
-  have bad31 : 31∉P := heavyOut h 31 [3,5,7,13,31] (by decide) (by decide +kernel)
+  have bad499 : 499∉P := squareOut h.r (c:=5)
+  have bad31 : 31∉P := heavyOut h 31 [3,5,7,13,31]
   have bad619 : 619∉P := childOut h.r (c:=31) (by decide) bad31
-  have bad71 : 71∉P := threeOut h.r (by decide)
+  have bad71 : 71∉P := threeOut h.r
   have bad709 : 709∉P := childOut h.r (c:=71) (by decide) bad71
   have bad37 : 37∉P := childOut h.r (c:=19) (by decide) bad19
   have bad739 : 739∉P := childOut h.r (c:=37) (by decide) bad37
-  have bad769 : 769∉P := sameOut h.r (c:=7) (h.has 13 (by decide)) (by decide)
-  have bad83 : 83∉P := threeOut h.r (by decide)
+  have bad769 : 769∉P := sameOut h.r (c:=7) (h.has 13 (by decide))
+  have bad83 : 83∉P := threeOut h.r
   have bad829 : 829∉P := childOut h.r (c:=83) (by decide) bad83
   have bad43 : 43∉P := childOut h.r (c:=11) (by decide) bad11
   have bad859 : 859∉P := childOut h.r (c:=43) (by decide) bad43
   have bad919 : 919∉P := childOut h.r (c:=23) (by decide) bad23
-  have bad101 : 101∉P := threeOut h.r (by decide)
+  have bad101 : 101∉P := threeOut h.r
   have bad1009 : 1009∉P := childOut h.r (c:=101) (by decide) bad101
-  have bad107 : 107∉P := threeOut h.r (by decide)
+  have bad107 : 107∉P := threeOut h.r
   have bad1069 : 1069∉P := childOut h.r (c:=107) (by decide) bad107
-  have bad113 : 113∉P := threeOut h.r (by decide)
+  have bad113 : 113∉P := threeOut h.r
   have bad1129 : 1129∉P := childOut h.r (c:=113) (by decide) bad113
-  have bad1249 : 1249∉P := squareOut h.r (c:=5) (by decide)
+  have bad1249 : 1249∉P := squareOut h.r (c:=5)
   have bad103 : 103∉P := by
     exact h.lacks 103 (by decide)
-  have bad337 : 337∉P := squareOut h.r (c:=13) (by decide)
-  have bad17 : 17∉P := threeOut h.r (by decide)
+  have bad337 : 337∉P := squareOut h.r (c:=13)
+  have bad17 : 17∉P := threeOut h.r
   have bad883 : 883∉P := childOut h.r (c:=17) (by decide) bad17
   have bad1117 : 1117∉P := childOut h.r (c:=43) (by decide) bad43
   have bad67 : 67∉P := childOut h.r (c:=17) (by decide) bad17
   have bad1741 : 1741∉P := childOut h.r (c:=67) (by decide) bad67
   have bad2053 : 2053∉P := childOut h.r (c:=79) (by decide) bad79
   have bad2131 : 2131∉P := childOut h.r (c:=41) (by decide) bad41
-  have bad97 : 97∉P := squareOut h.r (c:=7) (by decide)
+  have bad97 : 97∉P := squareOut h.r (c:=7)
   have bad2521 : 2521∉P := childOut h.r (c:=97) (by decide) bad97
   have bad2677 : 2677∉P := childOut h.r (c:=103) (by decide) bad103
   have bad2833 : 2833∉P := childOut h.r (c:=109) (by decide) bad109
@@ -1958,9 +1951,9 @@ theorem reject {a e : ℕ} {P : Finset ℕ} (h : H P) (pr : ∀p∈P,p.Prime ∧
     (fun p hp c hc edge least special => by
       have key := W_key special
       change c∈[3,5,7,13,127,1039,1279,1663,2557,4111,5113,8221,8311] at key
-      simp only [List.mem_cons,List.not_mem_nil,or_false] at key
+      simp only [List.mem_cons,not_mem_nil,or_false] at key
       rcases key with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl
-      · exact sameStep h 5 hp edge (by decide) (by norm_num) (by decide) (by decide +kernel)
+      · exact sameStep h 5 hp edge
       · by_cases far : 5*270 ≤ p+1
         · exact farWeight h.r rows hp (q:=1349) (by decide) (by omega) (by decide +kernel)
         · let hints : List ℕ := [1,2,3,1,1,2,1,2,3,1,7,2,1,2,3,1,1,2,1,2,3,1,1,2,1,2,3,1,1,2,1,2,3,1,13,2,1,2,3,1,1,2,1,2,3,1,1,2,1,2,3,1,7,2,1,2,3,1,17,2,1,2,3,1,11,2,1,2,3,1,1,2,1,2,3,1,1,2,1,2,3,1,1,2,1,2,3,1,1,2,1,2,3,1,7,2,1,2,3,1,1,2,1,2,3,1,23,2,1,2,3,1,13,2,1,2,3,1,19,2,1,2,3,1,1,2,1,2,3,1,11,2,1,2,3,1,7,2,1,2,3,1,1,2,1,2,3,1,1,2,1,2,3,1,1,2,1,2,3,1,17,2,1,2,3,1,1,2,1,2,3,1,1,2,1,2,3,1,7,2,1,2,3,1,1,2,1,2,3,1,13,2,1,2,3,1,11,2,1,2,3,1,1,2,1,2,3,1,1,2,1,2,3,1,1,2,1,2,3,1,7,2,1,2,3,1,1,2,1,2,3,1,19,2,1,2,3,1,29,2,1,2,3,1,23,2,1,2,3,1,1,2,1,2,3,1,1,2,1,2,3,1,7,2,1,2,3,1,13,2]
@@ -1968,7 +1961,7 @@ theorem reject {a e : ℕ} {P : Finset ℕ} (h : H P) (pr : ∀p∈P,p.Prime ∧
           let candidates : List ℕ := [19,79,109,139,199,229,349,379,409,439,499,619,709,739,769,829,859,919,1009,1039,1069,1129,1249,1279]
           have tabulated : (List.range 270).all (fun j => decide (optionOK 5 j (pick j) candidates))=true := by decide +kernel
           have small := windowHint h.r candidates pick hp edge least (by omega : p+1<5*270) (by decide) tabulated
-          simp only [List.mem_cons,List.not_mem_nil,or_false,candidates] at small
+          simp only [List.mem_cons,not_mem_nil,or_false,candidates] at small
           rcases small with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl
           · exact (bad19 hp).elim
           · exact (bad79 hp).elim
@@ -1994,52 +1987,44 @@ theorem reject {a e : ℕ} {P : Finset ℕ} (h : H P) (pr : ∀p∈P,p.Prime ∧
           · exact (bad1129 hp).elim
           · exact (bad1249 hp).elim
           · decide +kernel
-      · exact sameStep h 13 hp edge (by decide) (by norm_num) (by decide) (by decide +kernel)
-      · exact hintStep h.r rows 223 [103,337,883,1117,1663,1741,2053,2131,2521,2677,2833] [5,1,7,7,1,5,17,11,11,7,5,1,31,5,1,5,19,7,5,11,5,1,1,17,7,5,1,1,47,11,5,7,1,23,1,5,1] hp edge least (by decide +kernel) (by decide +kernel) fun small => by
-          simp only [List.mem_cons,List.not_mem_nil,or_false] at small
+      · exact sameStep h 13 hp edge
+      · exact hintStep h.r rows 223 [103,337,883,1117,1663,1741,2053,2131,2521,2677,2833] [5,1,7,7,1,5,17,11,11,7,5,1,31,5,1,5,19,7,5,11,5,1,1,17,7,5,1,1,47,11,5,7,1,23,1,5,1] hp edge least fun small => by
+          simp only [List.mem_cons,not_mem_nil,or_false] at small
           rcases small with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl
           · exact (bad103 hp).elim
           · exact (bad337 hp).elim
           · exact (bad883 hp).elim
           · exact (bad1117 hp).elim
           · decide +kernel
-          · exact (bad1741 hp).elim
-          · exact (bad2053 hp).elim
-          · exact (bad2131 hp).elim
-          · exact (bad2521 hp).elim
-          · exact (bad2677 hp).elim
-          · exact (bad2833 hp).elim
-      · exact hintStep h.r rows 175 [] [11,5,7,5,13,17,5,37,7,13,31,5,37,5,67,7,5,47,61,29,61,5,7,23,73,97,5,59,5] hp edge least (by decide +kernel) (by decide +kernel) (by simp)
-      · exact hintStep h.r rows 10 [8311] [31,1] hp edge least (by decide +kernel) (by decide +kernel) fun small => by
-          simp only [List.mem_cons,List.not_mem_nil,or_false] at small
+          exacts [(bad1741 hp).elim, (bad2053 hp).elim, (bad2131 hp).elim, (bad2521 hp).elim, (bad2677 hp).elim, (bad2833 hp).elim]
+      · exact hintStep h.r rows 175 [] [11,5,7,5,13,17,5,37,7,13,31,5,37,5,67,7,5,47,61,29,61,5,7,23,73,97,5,59,5] hp edge least (by simp)
+      · exact hintStep h.r rows 10 [8311] [31,1] hp edge least fun small => by
+          simp only [List.mem_cons,not_mem_nil,or_false] at small
           rcases small with rfl
           · decide +kernel
-      · exact hintStep h.r rows 3 [2557] [1] hp edge least (by decide +kernel) (by decide +kernel) fun small => by
-          simp only [List.mem_cons,List.not_mem_nil,or_false] at small
+      · exact hintStep h.r rows 3 [2557] [1] hp edge least fun small => by
+          simp only [List.mem_cons,not_mem_nil,or_false] at small
           rcases small with rfl
           · decide +kernel
-      · exact hintStep h.r rows 14 [] [5,53] hp edge least (by decide +kernel) (by decide +kernel) (by simp)
-      · exact hintStep h.r rows 3 [5113] [1] hp edge least (by decide +kernel) (by decide +kernel) fun small => by
-          simp only [List.mem_cons,List.not_mem_nil,or_false] at small
+      · exact hintStep h.r rows 14 [] [5,53] hp edge least (by simp)
+      · exact hintStep h.r rows 3 [5113] [1] hp edge least fun small => by
+          simp only [List.mem_cons,not_mem_nil,or_false] at small
           rcases small with rfl
           · decide +kernel
-      · exact hintStep h.r rows 3 [8221] [1] hp edge least (by decide +kernel) (by decide +kernel) fun small => by
-          simp only [List.mem_cons,List.not_mem_nil,or_false] at small
+      · exact hintStep h.r rows 3 [8221] [1] hp edge least fun small => by
+          simp only [List.mem_cons,not_mem_nil,or_false] at small
           rcases small with rfl
           · decide +kernel
-      · exact hintStep h.r rows 4 [] [5] hp edge least (by decide +kernel) (by decide +kernel) (by simp)
-      · exact hintStep h.r rows 3 [] [41] hp edge least (by decide +kernel) (by decide +kernel) (by simp)
-      · exact hintStep h.r rows 3 [] [11] hp edge least (by decide +kernel) (by decide +kernel) (by simp))
+      · exact hintStep h.r rows 4 [] [5] hp edge least (by simp)
+      · exact hintStep h.r rows 3 [] [41] hp edge least (by simp)
+      · exact hintStep h.r rows 3 [] [11] hp edge least (by simp))
     (fun p hp hx => by
-      simp only [smallRoots,Finset.mem_insert,Finset.mem_singleton] at hx
+      simp only [smallRoots,Finset.mem_insert,mem_singleton] at hx
       rcases hx with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl
       · decide +kernel
       · decide +kernel
       · exact (bad31 hp).elim
-      · decide +kernel
-      · decide +kernel
-      · decide +kernel
-      · decide +kernel
+      iterate 4 decide +kernel
       · decide +kernel)
     (by decide +kernel)
   exact (not_lt_of_ge final) (by decide +kernel)
@@ -2077,17 +2062,17 @@ theorem reject {a e : ℕ} {P : Finset ℕ} (h : H P) (pr : ∀p∈P,p.Prime ∧
     exact h.lacks 19 (by decide)
   have bad13 : 13∉P := by
     exact h.lacks 13 (by decide)
-  have bad97 : 97∉P := squareOut h.r (c:=7) (by decide)
+  have bad97 : 97∉P := squareOut h.r (c:=7)
   have bad181 : 181∉P := childOut h.r (c:=13) (by decide) bad13
-  have bad11 : 11∉P := threeOut h.r (by decide)
+  have bad11 : 11∉P := threeOut h.r
   have bad307 : 307∉P := childOut h.r (c:=11) (by decide) bad11
   have final := cap (R:=({3,7,31,127,4111,8191,16447,131071}:Finset ℕ)) pr ha he bal (W tbl) (fun p hp => W_bounds rows (pr p hp).1.two_le)
     (fun p hp c hc edge least special => by
       have key := W_key special
       change c∈[3,5,7,31,61,79,127,157,223,313,487,1783,2503,4111,8221,15583] at key
-      simp only [List.mem_cons,List.not_mem_nil,or_false] at key
+      simp only [List.mem_cons,not_mem_nil,or_false] at key
       rcases key with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl
-      · exact sameStep h 5 hp edge (by decide) (by norm_num) (by decide) (by decide +kernel)
+      · exact sameStep h 5 hp edge
       · by_cases far : 5*18 ≤ p+1
         · exact farWeight h.r rows hp (q:=89) (by decide) (by omega) (by decide +kernel)
         · let hints : List ℕ := [1,2,3,1,1,2,1,2,3,1,7,2,1,2,3,1,1,2]
@@ -2095,65 +2080,59 @@ theorem reject {a e : ℕ} {P : Finset ℕ} (h : H P) (pr : ∀p∈P,p.Prime ∧
           let candidates : List ℕ := [19,79]
           have tabulated : (List.range 18).all (fun j => decide (optionOK 5 j (pick j) candidates))=true := by decide +kernel
           have small := windowHint h.r candidates pick hp edge least (by omega : p+1<5*18) (by decide) tabulated
-          simp only [List.mem_cons,List.not_mem_nil,or_false,candidates] at small
+          simp only [List.mem_cons,not_mem_nil,or_false,candidates] at small
           rcases small with rfl|rfl
           · exact (bad19 hp).elim
           · decide +kernel
-      · exact hintStep h.r rows 57 [13,97,181,223,307] [1,5,1,5,1,1,5,1,5,17] hp edge least (by decide +kernel) (by decide +kernel) fun small => by
-          simp only [List.mem_cons,List.not_mem_nil,or_false] at small
+      · exact hintStep h.r rows 57 [13,97,181,223,307] [1,5,1,5,1,1,5,1,5,17] hp edge least fun small => by
+          simp only [List.mem_cons,not_mem_nil,or_false] at small
           rcases small with rfl|rfl|rfl|rfl|rfl
           · exact (bad13 hp).elim
           · exact (bad97 hp).elim
           · exact (bad181 hp).elim
           · decide +kernel
           · exact (bad307 hp).elim
-      · exact hintStep h.r rows 4 [61] [1] hp edge least (by decide +kernel) (by decide +kernel) fun small => by
-          simp only [List.mem_cons,List.not_mem_nil,or_false] at small
+      · exact hintStep h.r rows 4 [61] [1] hp edge least fun small => by
+          simp only [List.mem_cons,not_mem_nil,or_false] at small
           rcases small with rfl
           · decide +kernel
-      · exact hintStep h.r rows 16 [487] [11,1,7] hp edge least (by decide +kernel) (by decide +kernel) fun small => by
-          simp only [List.mem_cons,List.not_mem_nil,or_false] at small
+      · exact hintStep h.r rows 16 [487] [11,1,7] hp edge least fun small => by
+          simp only [List.mem_cons,not_mem_nil,or_false] at small
           rcases small with rfl
           · decide +kernel
-      · exact hintStep h.r rows 3 [157] [1] hp edge least (by decide +kernel) (by decide +kernel) fun small => by
-          simp only [List.mem_cons,List.not_mem_nil,or_false] at small
+      · exact hintStep h.r rows 3 [157] [1] hp edge least fun small => by
+          simp only [List.mem_cons,not_mem_nil,or_false] at small
           rcases small with rfl
           · decide +kernel
-      · exact hintStep h.r rows 181 [] [11,5,7,5,13,17,5,37,7,13,31,5,37,5,67,7,5,47,61,29,61,5,7,23,73,97,5,59,5,7] hp edge least (by decide +kernel) (by decide +kernel) (by simp)
-      · exact hintStep h.r rows 4 [313] [1] hp edge least (by decide +kernel) (by decide +kernel) fun small => by
-          simp only [List.mem_cons,List.not_mem_nil,or_false] at small
+      · exact hintStep h.r rows 181 [] [11,5,7,5,13,17,5,37,7,13,31,5,37,5,67,7,5,47,61,29,61,5,7,23,73,97,5,59,5,7] hp edge least (by simp)
+      · exact hintStep h.r rows 4 [313] [1] hp edge least fun small => by
+          simp only [List.mem_cons,not_mem_nil,or_false] at small
           rcases small with rfl
           · decide +kernel
-      · exact hintStep h.r rows 15 [1783] [5,1,7] hp edge least (by decide +kernel) (by decide +kernel) fun small => by
-          simp only [List.mem_cons,List.not_mem_nil,or_false] at small
+      · exact hintStep h.r rows 15 [1783] [5,1,7] hp edge least fun small => by
+          simp only [List.mem_cons,not_mem_nil,or_false] at small
           rcases small with rfl
           · decide +kernel
-      · exact hintStep h.r rows 13 [2503] [5,1] hp edge least (by decide +kernel) (by decide +kernel) fun small => by
-          simp only [List.mem_cons,List.not_mem_nil,or_false] at small
+      · exact hintStep h.r rows 13 [2503] [5,1] hp edge least fun small => by
+          simp only [List.mem_cons,not_mem_nil,or_false] at small
           rcases small with rfl
           · decide +kernel
-      · exact hintStep h.r rows 33 [15583] [7,5,17,5,11,1] hp edge least (by decide +kernel) (by decide +kernel) fun small => by
-          simp only [List.mem_cons,List.not_mem_nil,or_false] at small
+      · exact hintStep h.r rows 33 [15583] [7,5,17,5,11,1] hp edge least fun small => by
+          simp only [List.mem_cons,not_mem_nil,or_false] at small
           rcases small with rfl
           · decide +kernel
-      · exact hintStep h.r rows 18 [] [5,17,109] hp edge least (by decide +kernel) (by decide +kernel) (by simp)
-      · exact hintStep h.r rows 7 [] [5] hp edge least (by decide +kernel) (by decide +kernel) (by simp)
-      · exact hintStep h.r rows 3 [8221] [1] hp edge least (by decide +kernel) (by decide +kernel) fun small => by
-          simp only [List.mem_cons,List.not_mem_nil,or_false] at small
+      · exact hintStep h.r rows 18 [] [5,17,109] hp edge least (by simp)
+      · exact hintStep h.r rows 7 [] [5] hp edge least (by simp)
+      · exact hintStep h.r rows 3 [8221] [1] hp edge least fun small => by
+          simp only [List.mem_cons,not_mem_nil,or_false] at small
           rcases small with rfl
           · decide +kernel
-      · exact hintStep h.r rows 4 [] [41] hp edge least (by decide +kernel) (by decide +kernel) (by simp)
-      · exact hintStep h.r rows 3 [] [5] hp edge least (by decide +kernel) (by decide +kernel) (by simp))
+      · exact hintStep h.r rows 4 [] [41] hp edge least (by simp)
+      · exact hintStep h.r rows 3 [] [5] hp edge least (by simp))
     (fun p hp hx => by
-      simp only [smallRoots,Finset.mem_insert,Finset.mem_singleton] at hx
+      simp only [smallRoots,Finset.mem_insert,mem_singleton] at hx
       rcases hx with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl
-      · decide +kernel
-      · decide +kernel
-      · decide +kernel
-      · decide +kernel
-      · decide +kernel
-      · decide +kernel
-      · decide +kernel
+      iterate 7 decide +kernel
       · decide +kernel)
     (by decide +kernel)
   exact (not_lt_of_ge final) (by decide +kernel)
@@ -2185,49 +2164,49 @@ private theorem rows : tbl.all (fun x => decide (A x.1≤x.2 ∧ x.2≤B x.1))=t
 theorem reject {a e : ℕ} {P : Finset ℕ} (h : H P) (pr : ∀p∈P,p.Prime ∧ p≠2)
     (ha : 32≤a) (he : 32≤e)
     (bal : (2^a+1)*(1+257^e)*(∏p∈P,(p+1))=2^(a+1)*257^e*(∏p∈P,p)) : False := by
-  have bad13 : 13∉P := heavyOut h 13 [3,5,7,13,19] (by decide) (by decide +kernel)
-  have bad97 : 97∉P := squareOut h.r (c:=7) (by decide)
+  have bad13 : 13∉P := heavyOut h 13 [3,5,7,13,19]
+  have bad97 : 97∉P := squareOut h.r (c:=7)
   have bad181 : 181∉P := childOut h.r (c:=13) (by decide) bad13
-  have bad223 : 223∉P := heavyOut h 223 [3,5,7,19,37,127,223] (by decide) (by decide +kernel)
-  have bad11 : 11∉P := threeOut h.r (by decide)
+  have bad223 : 223∉P := heavyOut h 223 [3,5,7,19,37,127,223]
+  have bad11 : 11∉P := threeOut h.r
   have bad307 : 307∉P := childOut h.r (c:=11) (by decide) bad11
   have bad31 : 31∉P := by
     exact h.lacks 31 (by decide)
   have bad433 : 433∉P := childOut h.r (c:=31) (by decide) bad31
   have bad43 : 43∉P := childOut h.r (c:=11) (by decide) bad11
   have bad601 : 601∉P := childOut h.r (c:=43) (by decide) bad43
-  have bad23 : 23∉P := threeOut h.r (by decide)
+  have bad23 : 23∉P := threeOut h.r
   have bad643 : 643∉P := childOut h.r (c:=23) (by decide) bad23
   have bad727 : 727∉P := childOut h.r (c:=13) (by decide) bad13
-  have bad29 : 29∉P := threeOut h.r (by decide)
+  have bad29 : 29∉P := threeOut h.r
   have bad811 : 811∉P := childOut h.r (c:=29) (by decide) bad29
   have bad61 : 61∉P := childOut h.r (c:=31) (by decide) bad31
   have bad853 : 853∉P := childOut h.r (c:=61) (by decide) bad61
-  have bad17 : 17∉P := threeOut h.r (by decide)
+  have bad17 : 17∉P := threeOut h.r
   have bad67 : 67∉P := childOut h.r (c:=17) (by decide) bad17
   have bad937 : 937∉P := childOut h.r (c:=67) (by decide) bad67
-  have bad73 : 73∉P := heavyOut h 73 [3,5,7,19,37,73] (by decide) (by decide +kernel)
+  have bad73 : 73∉P := heavyOut h 73 [3,5,7,19,37,73]
   have bad1021 : 1021∉P := childOut h.r (c:=73) (by decide) bad73
-  have bad1063 : 1063∉P := sameOut h.r (c:=19) (h.has 37 (by decide)) (by decide)
+  have bad1063 : 1063∉P := sameOut h.r (c:=19) (h.has 37 (by decide))
   have bad1231 : 1231∉P := childOut h.r (c:=11) (by decide) bad11
-  have bad53 : 53∉P := threeOut h.r (by decide)
+  have bad53 : 53∉P := threeOut h.r
   have bad1483 : 1483∉P := childOut h.r (c:=53) (by decide) bad53
-  have bad1567 : 1567∉P := squareOut h.r (c:=7) (by decide)
-  have bad1693 : 1693∉P := squareOut h.r (c:=11) (by decide)
-  have bad1861 : 1861∉P := squareOut h.r (c:=7) (by decide)
-  have bad71 : 71∉P := threeOut h.r (by decide)
+  have bad1567 : 1567∉P := squareOut h.r (c:=7)
+  have bad1693 : 1693∉P := squareOut h.r (c:=11)
+  have bad1861 : 1861∉P := squareOut h.r (c:=7)
+  have bad71 : 71∉P := threeOut h.r
   have bad1987 : 1987∉P := childOut h.r (c:=71) (by decide) bad71
-  have bad151 : 151∉P := sameOut h.r (c:=19) (h.has 37 (by decide)) (by decide)
+  have bad151 : 151∉P := sameOut h.r (c:=19) (h.has 37 (by decide))
   have bad2113 : 2113∉P := childOut h.r (c:=151) (by decide) bad151
-  have bad41 : 41∉P := threeOut h.r (by decide)
+  have bad41 : 41∉P := threeOut h.r
   have bad163 : 163∉P := childOut h.r (c:=41) (by decide) bad41
   have bad2281 : 2281∉P := childOut h.r (c:=163) (by decide +kernel) bad163
   have bad2617 : 2617∉P := childOut h.r (c:=11) (by decide) bad11
   have bad211 : 211∉P := childOut h.r (c:=53) (by decide) bad53
   have bad2953 : 2953∉P := childOut h.r (c:=211) (by decide +kernel) bad211
-  have bad3037 : 3037∉P := squareOut h.r (c:=7) (by decide)
+  have bad3037 : 3037∉P := squareOut h.r (c:=7)
   have bad3121 : 3121∉P := childOut h.r (c:=223) (by decide +kernel) bad223
-  have bad113 : 113∉P := threeOut h.r (by decide)
+  have bad113 : 113∉P := threeOut h.r
   have bad3163 : 3163∉P := childOut h.r (c:=113) (by decide) bad113
   have bad3181 : 3181∉P := childOut h.r (c:=43) (by decide) bad43
   have bad4513 : 4513∉P := childOut h.r (c:=61) (by decide) bad61
@@ -2236,22 +2215,22 @@ theorem reject {a e : ℕ} {P : Finset ℕ} (h : H P) (pr : ∀p∈P,p.Prime ∧
   have bad7177 : 7177∉P := childOut h.r (c:=97) (by decide) bad97
   have bad103 : 103∉P := childOut h.r (c:=13) (by decide) bad13
   have bad7621 : 7621∉P := childOut h.r (c:=103) (by decide) bad103
-  have bad59 : 59∉P := threeOut h.r (by decide)
+  have bad59 : 59∉P := threeOut h.r
   have bad8731 : 8731∉P := childOut h.r (c:=59) (by decide) bad59
-  have bad32257 : 32257∉P := squareOut h.r (c:=127) (by decide)
-  have bad79 : 79∉P := sameOut h.r (c:=5) (h.has 19 (by decide)) (by decide)
+  have bad32257 : 32257∉P := squareOut h.r (c:=127)
+  have bad79 : 79∉P := sameOut h.r (c:=5) (h.has 19 (by decide))
   have bad157 : 157∉P := childOut h.r (c:=79) (by decide) bad79
   have bad39877 : 39877∉P := childOut h.r (c:=157) (by decide +kernel) bad157
   have final := cap (R:=({3,7,127,4111,8191,16447,131071}:Finset ℕ)) pr ha he bal (W tbl) (fun p hp => W_bounds rows (pr p hp).1.two_le)
     (fun p hp c hc edge least special => by
       have key := W_key special
       change c∈[3,5,7,19,37,127,1777,4111,8191,8221,9397,16381,16447,18793] at key
-      simp only [List.mem_cons,List.not_mem_nil,or_false] at key
+      simp only [List.mem_cons,not_mem_nil,or_false] at key
       rcases key with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl
-      · exact sameStep h 5 hp edge (by decide) (by norm_num) (by decide) (by decide +kernel)
-      · exact sameStep h 19 hp edge (by decide) (by norm_num) (by decide) (by decide +kernel)
-      · exact hintStep h.r rows 469 [13,97,181,223,307,433,601,643,727,811,853,937,1021,1063,1231,1483,1567,1693,1777,1861,1987,2113,2281,2617,2953,3037,3121,3163] [1,5,1,5,1,1,5,1,5,17,1,5,11,13,1,1,5,1,5,1,1,5,1,11,1,1,5,31,29,1,19,5,23,5,11,1,5,1,5,13,1,5,1,17,1,11,5,1,5,19,1,5,13,5,1,23,5,29,31,47,17,5,1,5,37,13,5,11,19,41,1,5,1,5,1,1,5,17] hp edge least (by decide +kernel) (by decide +kernel) fun small => by
-          simp only [List.mem_cons,List.not_mem_nil,or_false] at small
+      · exact sameStep h 5 hp edge
+      · exact sameStep h 19 hp edge
+      · exact hintStep h.r rows 469 [13,97,181,223,307,433,601,643,727,811,853,937,1021,1063,1231,1483,1567,1693,1777,1861,1987,2113,2281,2617,2953,3037,3121,3163] [1,5,1,5,1,1,5,1,5,17,1,5,11,13,1,1,5,1,5,1,1,5,1,11,1,1,5,31,29,1,19,5,23,5,11,1,5,1,5,13,1,5,1,17,1,11,5,1,5,19,1,5,13,5,1,23,5,29,31,47,17,5,1,5,37,13,5,11,19,41,1,5,1,5,1,1,5,17] hp edge least fun small => by
+          simp only [List.mem_cons,not_mem_nil,or_false] at small
           rcases small with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl
           · exact (bad13 hp).elim
           · exact (bad97 hp).elim
@@ -2272,18 +2251,10 @@ theorem reject {a e : ℕ} {P : Finset ℕ} (h : H P) (pr : ∀p∈P,p.Prime ∧
           · exact (bad1567 hp).elim
           · exact (bad1693 hp).elim
           · decide +kernel
-          · exact (bad1861 hp).elim
-          · exact (bad1987 hp).elim
-          · exact (bad2113 hp).elim
-          · exact (bad2281 hp).elim
-          · exact (bad2617 hp).elim
-          · exact (bad2953 hp).elim
-          · exact (bad3037 hp).elim
-          · exact (bad3121 hp).elim
-          · exact (bad3163 hp).elim
-      · exact sameStep h 37 hp edge (by decide) (by norm_num) (by decide) (by decide +kernel)
-      · exact hintStep h.r rows 255 [73,3181,4513,4957,6067,7177,7621,8731,9397] [1,5,11,5,31,7,5,11,43,19,31,5,7,11,1,41,5,13,13,7,1,5,1,5,11,19,5,1,19,17,7,5,1,7,1,11,5,7,67,1,7,5,1] hp edge least (by decide +kernel) (by decide +kernel) fun small => by
-          simp only [List.mem_cons,List.not_mem_nil,or_false] at small
+          exacts [(bad1861 hp).elim, (bad1987 hp).elim, (bad2113 hp).elim, (bad2281 hp).elim, (bad2617 hp).elim, (bad2953 hp).elim, (bad3037 hp).elim, (bad3121 hp).elim, (bad3163 hp).elim]
+      · exact sameStep h 37 hp edge
+      · exact hintStep h.r rows 255 [73,3181,4513,4957,6067,7177,7621,8731,9397] [1,5,11,5,31,7,5,11,43,19,31,5,7,11,1,41,5,13,13,7,1,5,1,5,11,19,5,1,19,17,7,5,1,7,1,11,5,7,67,1,7,5,1] hp edge least fun small => by
+          simp only [List.mem_cons,not_mem_nil,or_false] at small
           rcases small with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl
           · exact (bad73 hp).elim
           · exact (bad3181 hp).elim
@@ -2294,38 +2265,35 @@ theorem reject {a e : ℕ} {P : Finset ℕ} (h : H P) (pr : ∀p∈P,p.Prime ∧
           · exact (bad7621 hp).elim
           · exact (bad8731 hp).elim
           · decide +kernel
-      · exact hintStep h.r rows 336 [32257,39877] [11,5,7,5,13,17,5,37,7,13,31,5,37,5,67,7,5,47,61,29,61,5,7,23,73,97,5,59,5,7,29,5,71,11,103,13,5,7,5,17,73,5,1,7,11,17,5,71,13,37,7,5,1,5,19,11] hp edge least (by decide +kernel) (by decide +kernel) fun small => by
-          simp only [List.mem_cons,List.not_mem_nil,or_false] at small
+      · exact hintStep h.r rows 336 [32257,39877] [11,5,7,5,13,17,5,37,7,13,31,5,37,5,67,7,5,47,61,29,61,5,7,23,73,97,5,59,5,7,29,5,71,11,103,13,5,7,5,17,73,5,1,7,11,17,5,71,13,37,7,5,1,5,19,11] hp edge least fun small => by
+          simp only [List.mem_cons,not_mem_nil,or_false] at small
           rcases small with rfl|rfl
           · exact (bad32257 hp).elim
           · exact (bad39877 hp).elim
-      · exact hintStep h.r rows 25 [] [11,5,7,7] hp edge least (by decide +kernel) (by decide +kernel) (by simp)
-      · exact hintStep h.r rows 3 [8221] [1] hp edge least (by decide +kernel) (by decide +kernel) fun small => by
-          simp only [List.mem_cons,List.not_mem_nil,or_false] at small
+      · exact hintStep h.r rows 25 [] [11,5,7,7] hp edge least (by simp)
+      · exact hintStep h.r rows 3 [8221] [1] hp edge least fun small => by
+          simp only [List.mem_cons,not_mem_nil,or_false] at small
           rcases small with rfl
           · decide +kernel
-      · exact hintStep h.r rows 3 [16381] [1] hp edge least (by decide +kernel) (by decide +kernel) fun small => by
-          simp only [List.mem_cons,List.not_mem_nil,or_false] at small
+      · exact hintStep h.r rows 3 [16381] [1] hp edge least fun small => by
+          simp only [List.mem_cons,not_mem_nil,or_false] at small
           rcases small with rfl
           · decide +kernel
-      · exact hintStep h.r rows 6 [] [41] hp edge least (by decide +kernel) (by decide +kernel) (by simp)
-      · exact hintStep h.r rows 3 [18793] [1] hp edge least (by decide +kernel) (by decide +kernel) fun small => by
-          simp only [List.mem_cons,List.not_mem_nil,or_false] at small
+      · exact hintStep h.r rows 6 [] [41] hp edge least (by simp)
+      · exact hintStep h.r rows 3 [18793] [1] hp edge least fun small => by
+          simp only [List.mem_cons,not_mem_nil,or_false] at small
           rcases small with rfl
           · decide +kernel
-      · exact hintStep h.r rows 3 [] [181] hp edge least (by decide +kernel) (by decide +kernel) (by simp)
-      · exact hintStep h.r rows 3 [] [7] hp edge least (by decide +kernel) (by decide +kernel) (by simp)
-      · exact hintStep h.r rows 3 [] [5] hp edge least (by decide +kernel) (by decide +kernel) (by simp))
+      · exact hintStep h.r rows 3 [] [181] hp edge least (by simp)
+      · exact hintStep h.r rows 3 [] [7] hp edge least (by simp)
+      · exact hintStep h.r rows 3 [] [5] hp edge least (by simp))
     (fun p hp hx => by
-      simp only [smallRoots,Finset.mem_insert,Finset.mem_singleton] at hx
+      simp only [smallRoots,Finset.mem_insert,mem_singleton] at hx
       rcases hx with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl
       · decide +kernel
       · decide +kernel
       · exact (bad31 hp).elim
-      · decide +kernel
-      · decide +kernel
-      · decide +kernel
-      · decide +kernel
+      iterate 4 decide +kernel
       · decide +kernel)
     (by decide +kernel)
   exact (not_lt_of_ge final) (by decide +kernel)
@@ -2352,88 +2320,75 @@ private theorem rows : tbl.all (fun x => decide (A x.1≤x.2 ∧ x.2≤B x.1))=t
 theorem reject {a e : ℕ} {P : Finset ℕ} (h : H P) (pr : ∀p∈P,p.Prime ∧ p≠2)
     (ha : 32≤a) (he : 32≤e)
     (bal : (2^a+1)*(1+257^e)*(∏p∈P,(p+1))=2^(a+1)*257^e*(∏p∈P,p)) : False := by
-  have bad13 : 13∉P := heavyOut h 13 [3,5,7,13,19] (by decide) (by decide +kernel)
-  have bad97 : 97∉P := squareOut h.r (c:=7) (by decide)
+  have bad13 : 13∉P := heavyOut h 13 [3,5,7,13,19]
+  have bad97 : 97∉P := squareOut h.r (c:=7)
   have bad181 : 181∉P := childOut h.r (c:=13) (by decide) bad13
-  have bad11 : 11∉P := threeOut h.r (by decide)
+  have bad11 : 11∉P := threeOut h.r
   have bad307 : 307∉P := childOut h.r (c:=11) (by decide) bad11
-  have bad73 : 73∉P := heavyOut h 73 [3,5,7,19,37,73] (by decide) (by decide +kernel)
+  have bad73 : 73∉P := heavyOut h 73 [3,5,7,19,37,73]
   have bad43 : 43∉P := childOut h.r (c:=11) (by decide) bad11
   have bad3181 : 3181∉P := childOut h.r (c:=43) (by decide) bad43
   have bad31 : 31∉P := by
     exact h.lacks 31 (by decide)
   have bad61 : 61∉P := childOut h.r (c:=31) (by decide) bad31
   have bad4513 : 4513∉P := childOut h.r (c:=61) (by decide) bad61
-  have bad17 : 17∉P := threeOut h.r (by decide)
+  have bad17 : 17∉P := threeOut h.r
   have bad67 : 67∉P := childOut h.r (c:=17) (by decide) bad17
   have bad4957 : 4957∉P := childOut h.r (c:=67) (by decide) bad67
-  have bad41 : 41∉P := threeOut h.r (by decide)
+  have bad41 : 41∉P := threeOut h.r
   have bad6067 : 6067∉P := childOut h.r (c:=41) (by decide) bad41
   have bad7177 : 7177∉P := childOut h.r (c:=97) (by decide) bad97
   have bad103 : 103∉P := childOut h.r (c:=13) (by decide) bad13
   have bad7621 : 7621∉P := childOut h.r (c:=103) (by decide) bad103
-  have bad59 : 59∉P := threeOut h.r (by decide)
+  have bad59 : 59∉P := threeOut h.r
   have bad8731 : 8731∉P := childOut h.r (c:=59) (by decide) bad59
   have bad127 : 127∉P := by
     exact h.lacks 127 (by decide)
   have bad9397 : 9397∉P := childOut h.r (c:=127) (by decide) bad127
-  have bad151 : 151∉P := sameOut h.r (c:=19) (h.has 37 (by decide)) (by decide)
+  have bad151 : 151∉P := sameOut h.r (c:=19) (h.has 37 (by decide))
   have bad11173 : 11173∉P := childOut h.r (c:=151) (by decide) bad151
-  have bad79 : 79∉P := sameOut h.r (c:=5) (h.has 19 (by decide)) (by decide)
+  have bad79 : 79∉P := sameOut h.r (c:=5) (h.has 19 (by decide))
   have bad157 : 157∉P := childOut h.r (c:=79) (by decide) bad79
   have bad11617 : 11617∉P := childOut h.r (c:=157) (by decide +kernel) bad157
-  have bad89 : 89∉P := threeOut h.r (by decide)
+  have bad89 : 89∉P := threeOut h.r
   have bad13171 : 13171∉P := childOut h.r (c:=89) (by decide) bad89
   have bad193 : 193∉P := childOut h.r (c:=97) (by decide) bad97
   have bad14281 : 14281∉P := childOut h.r (c:=193) (by decide +kernel) bad193
-  have bad101 : 101∉P := threeOut h.r (by decide)
+  have bad101 : 101∉P := threeOut h.r
   have bad14947 : 14947∉P := childOut h.r (c:=101) (by decide) bad101
   have final := cap (R:=({3,7,4111,8191,16447,131071}:Finset ℕ)) pr ha he bal (W tbl) (fun p hp => W_bounds rows (pr p hp).1.two_le)
     (fun p hp c hc edge least special => by
       have key := W_key special
       change c∈[3,5,7,19,37,223,1783,4111,8221] at key
-      simp only [List.mem_cons,List.not_mem_nil,or_false] at key
+      simp only [List.mem_cons,not_mem_nil,or_false] at key
       rcases key with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl
-      · exact sameStep h 5 hp edge (by decide) (by norm_num) (by decide) (by decide +kernel)
-      · exact sameStep h 19 hp edge (by decide) (by norm_num) (by decide) (by decide +kernel)
-      · exact hintStep h.r rows 56 [13,97,181,223,307] [1,5,1,5,1,1,5,1,5] hp edge least (by decide +kernel) (by decide +kernel) fun small => by
-          simp only [List.mem_cons,List.not_mem_nil,or_false] at small
+      · exact sameStep h 5 hp edge
+      · exact sameStep h 19 hp edge
+      · exact hintStep h.r rows 56 [13,97,181,223,307] [1,5,1,5,1,1,5,1,5] hp edge least fun small => by
+          simp only [List.mem_cons,not_mem_nil,or_false] at small
           rcases small with rfl|rfl|rfl|rfl|rfl
           · exact (bad13 hp).elim
           · exact (bad97 hp).elim
           · exact (bad181 hp).elim
           · decide +kernel
           · exact (bad307 hp).elim
-      · exact sameStep h 37 hp edge (by decide) (by norm_num) (by decide) (by decide +kernel)
-      · exact hintStep h.r rows 476 [73,3181,4513,4957,6067,7177,7621,8731,9397,11173,11617,13171,14281,14947] [1,5,11,5,31,7,5,11,43,19,31,5,7,11,1,41,5,13,13,7,1,5,1,5,11,19,5,1,19,17,7,5,1,7,1,11,5,7,67,1,7,5,1,5,13,29,5,7,5,47,1,5,1,5,7,71,5,11,23,1,59,5,101,17,1,7,5,1,7,13,13,5,7,73,29,7,5,29,5] hp edge least (by decide +kernel) (by decide +kernel) fun small => by
-          simp only [List.mem_cons,List.not_mem_nil,or_false] at small
+      · exact sameStep h 37 hp edge
+      · exact hintStep h.r rows 476 [73,3181,4513,4957,6067,7177,7621,8731,9397,11173,11617,13171,14281,14947] [1,5,11,5,31,7,5,11,43,19,31,5,7,11,1,41,5,13,13,7,1,5,1,5,11,19,5,1,19,17,7,5,1,7,1,11,5,7,67,1,7,5,1,5,13,29,5,7,5,47,1,5,1,5,7,71,5,11,23,1,59,5,101,17,1,7,5,1,7,13,13,5,7,73,29,7,5,29,5] hp edge least fun small => by
+          simp only [List.mem_cons,not_mem_nil,or_false] at small
           rcases small with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl
-          · exact (bad73 hp).elim
-          · exact (bad3181 hp).elim
-          · exact (bad4513 hp).elim
-          · exact (bad4957 hp).elim
-          · exact (bad6067 hp).elim
-          · exact (bad7177 hp).elim
-          · exact (bad7621 hp).elim
-          · exact (bad8731 hp).elim
-          · exact (bad9397 hp).elim
-          · exact (bad11173 hp).elim
-          · exact (bad11617 hp).elim
-          · exact (bad13171 hp).elim
-          · exact (bad14281 hp).elim
-          · exact (bad14947 hp).elim
-      · exact hintStep h.r rows 14 [1783] [5,1] hp edge least (by decide +kernel) (by decide +kernel) fun small => by
-          simp only [List.mem_cons,List.not_mem_nil,or_false] at small
+          exacts [(bad73 hp).elim, (bad3181 hp).elim, (bad4513 hp).elim, (bad4957 hp).elim, (bad6067 hp).elim, (bad7177 hp).elim, (bad7621 hp).elim, (bad8731 hp).elim, (bad9397 hp).elim, (bad11173 hp).elim, (bad11617 hp).elim, (bad13171 hp).elim, (bad14281 hp).elim, (bad14947 hp).elim]
+      · exact hintStep h.r rows 14 [1783] [5,1] hp edge least fun small => by
+          simp only [List.mem_cons,not_mem_nil,or_false] at small
           rcases small with rfl
           · decide +kernel
-      · exact hintStep h.r rows 11 [] [5,17] hp edge least (by decide +kernel) (by decide +kernel) (by simp)
-      · exact hintStep h.r rows 3 [8221] [1] hp edge least (by decide +kernel) (by decide +kernel) fun small => by
-          simp only [List.mem_cons,List.not_mem_nil,or_false] at small
+      · exact hintStep h.r rows 11 [] [5,17] hp edge least (by simp)
+      · exact hintStep h.r rows 3 [8221] [1] hp edge least fun small => by
+          simp only [List.mem_cons,not_mem_nil,or_false] at small
           rcases small with rfl
           · decide +kernel
-      · exact hintStep h.r rows 3 [] [41] hp edge least (by decide +kernel) (by decide +kernel) (by simp))
+      · exact hintStep h.r rows 3 [] [41] hp edge least (by simp))
     (fun p hp hx => by
-      simp only [smallRoots,Finset.mem_insert,Finset.mem_singleton] at hx
+      simp only [smallRoots,Finset.mem_insert,mem_singleton] at hx
       rcases hx with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl
       · decide +kernel
       · decide +kernel
@@ -2467,10 +2422,10 @@ private theorem rows : tbl.all (fun x => decide (A x.1≤x.2 ∧ x.2≤B x.1))=t
 theorem reject {a e : ℕ} {P : Finset ℕ} (h : H P) (pr : ∀p∈P,p.Prime ∧ p≠2)
     (ha : 32≤a) (he : 32≤e)
     (bal : (2^a+1)*(1+257^e)*(∏p∈P,(p+1))=2^(a+1)*257^e*(∏p∈P,p)) : False := by
-  have bad13 : 13∉P := heavyOut h 13 [3,5,7,13,19] (by decide) (by decide +kernel)
-  have bad97 : 97∉P := squareOut h.r (c:=7) (by decide)
+  have bad13 : 13∉P := heavyOut h 13 [3,5,7,13,19]
+  have bad97 : 97∉P := squareOut h.r (c:=7)
   have bad181 : 181∉P := childOut h.r (c:=13) (by decide) bad13
-  have bad11 : 11∉P := threeOut h.r (by decide)
+  have bad11 : 11∉P := threeOut h.r
   have bad307 : 307∉P := childOut h.r (c:=11) (by decide) bad11
   have bad37 : 37∉P := by
     exact h.lacks 37 (by decide)
@@ -2480,40 +2435,37 @@ theorem reject {a e : ℕ} {P : Finset ℕ} (h : H P) (pr : ∀p∈P,p.Prime ∧
     (fun p hp c hc edge least special => by
       have key := W_key special
       change c∈[3,5,7,19,127,151,223,1783] at key
-      simp only [List.mem_cons,List.not_mem_nil,or_false] at key
+      simp only [List.mem_cons,not_mem_nil,or_false] at key
       rcases key with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl
-      · exact sameStep h 5 hp edge (by decide) (by norm_num) (by decide) (by decide +kernel)
-      · exact sameStep h 19 hp edge (by decide) (by norm_num) (by decide) (by decide +kernel)
-      · exact hintStep h.r rows 54 [13,97,181,223,307] [1,5,1,5,1,1,5,1,5] hp edge least (by decide +kernel) (by decide +kernel) fun small => by
-          simp only [List.mem_cons,List.not_mem_nil,or_false] at small
+      · exact sameStep h 5 hp edge
+      · exact sameStep h 19 hp edge
+      · exact hintStep h.r rows 54 [13,97,181,223,307] [1,5,1,5,1,1,5,1,5] hp edge least fun small => by
+          simp only [List.mem_cons,not_mem_nil,or_false] at small
           rcases small with rfl|rfl|rfl|rfl|rfl
           · exact (bad13 hp).elim
           · exact (bad97 hp).elim
           · exact (bad181 hp).elim
           · decide +kernel
           · exact (bad307 hp).elim
-      · exact hintStep h.r rows 15 [37,151] [1,1,5] hp edge least (by decide +kernel) (by decide +kernel) fun small => by
-          simp only [List.mem_cons,List.not_mem_nil,or_false] at small
+      · exact hintStep h.r rows 15 [37,151] [1,1,5] hp edge least fun small => by
+          simp only [List.mem_cons,not_mem_nil,or_false] at small
           rcases small with rfl|rfl
           · exact (bad37 hp).elim
           · decide +kernel
-      · exact hintStep h.r rows 52 [] [11,5,7,5,13,17,5,37,7] hp edge least (by decide +kernel) (by decide +kernel) (by simp)
-      · exact hintStep h.r rows 22 [] [7,17,7,5] hp edge least (by decide +kernel) (by decide +kernel) (by simp)
-      · exact hintStep h.r rows 11 [1783] [5,1] hp edge least (by decide +kernel) (by decide +kernel) fun small => by
-          simp only [List.mem_cons,List.not_mem_nil,or_false] at small
+      · exact hintStep h.r rows 52 [] [11,5,7,5,13,17,5,37,7] hp edge least (by simp)
+      · exact hintStep h.r rows 22 [] [7,17,7,5] hp edge least (by simp)
+      · exact hintStep h.r rows 11 [1783] [5,1] hp edge least fun small => by
+          simp only [List.mem_cons,not_mem_nil,or_false] at small
           rcases small with rfl
           · decide +kernel
-      · exact hintStep h.r rows 4 [] [5] hp edge least (by decide +kernel) (by decide +kernel) (by simp))
+      · exact hintStep h.r rows 4 [] [5] hp edge least (by simp))
     (fun p hp hx => by
-      simp only [smallRoots,Finset.mem_insert,Finset.mem_singleton] at hx
+      simp only [smallRoots,Finset.mem_insert,mem_singleton] at hx
       rcases hx with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl
       · decide +kernel
       · decide +kernel
       · exact (bad31 hp).elim
-      · decide +kernel
-      · decide +kernel
-      · decide +kernel
-      · decide +kernel
+      iterate 4 decide +kernel
       · decide +kernel)
     (by decide +kernel)
   exact (not_lt_of_ge final) (by decide +kernel)
@@ -2545,20 +2497,20 @@ private theorem rows : tbl.all (fun x => decide (A x.1≤x.2 ∧ x.2≤B x.1))=t
 theorem reject {a e : ℕ} {P : Finset ℕ} (h : H P) (pr : ∀p∈P,p.Prime ∧ p≠2)
     (ha : 32≤a) (he : 32≤e)
     (bal : (2^a+1)*(1+257^e)*(∏p∈P,(p+1))=2^(a+1)*257^e*(∏p∈P,p)) : False := by
-  have bad37 : 37∉P := heavyOut h 37 [3,5,7,19,31,37] (by decide) (by decide +kernel)
-  have bad151 : 151∉P := heavyOut h 151 [3,5,7,19,31,151] (by decide) (by decide +kernel)
-  have bad127 : 127∉P := heavyOut h 127 [3,5,7,19,31,127] (by decide) (by decide +kernel)
+  have bad37 : 37∉P := heavyOut h 37 [3,5,7,19,31,37]
+  have bad151 : 151∉P := heavyOut h 151 [3,5,7,19,31,151]
+  have bad127 : 127∉P := heavyOut h 127 [3,5,7,19,31,127]
   have final := cap (R:=({3,7,31,4111,8191,16447,131071}:Finset ℕ)) pr ha he bal (W tbl) (fun p hp => W_bounds rows (pr p hp).1.two_le)
     (fun p hp c hc edge least special => by
       have key := W_key special
       change c∈[3,5,7,19,31,433,607,1213,3463,4111,8191,8221,16381,16447] at key
-      simp only [List.mem_cons,List.not_mem_nil,or_false] at key
+      simp only [List.mem_cons,not_mem_nil,or_false] at key
       rcases key with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl
-      · exact sameStep h 5 hp edge (by decide) (by norm_num) (by decide) (by decide +kernel)
-      · exact sameStep h 19 hp edge (by decide) (by norm_num) (by decide) (by decide +kernel)
-      · exact sameStep h 433 hp edge (by decide) (by norm_num) (by decide) (by decide +kernel)
-      · exact hintStep h.r rows 43 [37,151,607] [1,1,5,5,17,1,7] hp edge least (by decide +kernel) (by decide +kernel) fun small => by
-          simp only [List.mem_cons,List.not_mem_nil,or_false] at small
+      · exact sameStep h 5 hp edge
+      · exact sameStep h 19 hp edge
+      · exact sameStep h 433 hp edge
+      · exact hintStep h.r rows 43 [37,151,607] [1,1,5,5,17,1,7] hp edge least fun small => by
+          simp only [List.mem_cons,not_mem_nil,or_false] at small
           rcases small with rfl|rfl|rfl
           · exact (bad37 hp).elim
           · exact (bad151 hp).elim
@@ -2567,29 +2519,29 @@ theorem reject {a e : ℕ} {P : Finset ℕ} (h : H P) (pr : ∀p∈P,p.Prime ∧
         subst p
         have := least 7 (by norm_num) (by decide) (by decide) (by decide)
         omega
-      · exact hintStep h.r rows 15 [3463] [5,1,11] hp edge least (by decide +kernel) (by decide +kernel) fun small => by
-          simp only [List.mem_cons,List.not_mem_nil,or_false] at small
+      · exact hintStep h.r rows 15 [3463] [5,1,11] hp edge least fun small => by
+          simp only [List.mem_cons,not_mem_nil,or_false] at small
           rcases small with rfl
           · decide +kernel
-      · exact hintStep h.r rows 4 [1213] [1] hp edge least (by decide +kernel) (by decide +kernel) fun small => by
-          simp only [List.mem_cons,List.not_mem_nil,or_false] at small
+      · exact hintStep h.r rows 4 [1213] [1] hp edge least fun small => by
+          simp only [List.mem_cons,not_mem_nil,or_false] at small
           rcases small with rfl
           · decide +kernel
-      · exact hintStep h.r rows 80 [] [5,31,7,17,11,5,19,19,5,7,5,17,7] hp edge least (by decide +kernel) (by decide +kernel) (by simp)
-      · exact hintStep h.r rows 28 [] [5,13,7,5,179] hp edge least (by decide +kernel) (by decide +kernel) (by simp)
-      · exact hintStep h.r rows 4 [8221] [1] hp edge least (by decide +kernel) (by decide +kernel) fun small => by
-          simp only [List.mem_cons,List.not_mem_nil,or_false] at small
+      · exact hintStep h.r rows 80 [] [5,31,7,17,11,5,19,19,5,7,5,17,7] hp edge least (by simp)
+      · exact hintStep h.r rows 28 [] [5,13,7,5,179] hp edge least (by simp)
+      · exact hintStep h.r rows 4 [8221] [1] hp edge least fun small => by
+          simp only [List.mem_cons,not_mem_nil,or_false] at small
           rcases small with rfl
           · decide +kernel
-      · exact hintStep h.r rows 3 [16381] [1] hp edge least (by decide +kernel) (by decide +kernel) fun small => by
-          simp only [List.mem_cons,List.not_mem_nil,or_false] at small
+      · exact hintStep h.r rows 3 [16381] [1] hp edge least fun small => by
+          simp only [List.mem_cons,not_mem_nil,or_false] at small
           rcases small with rfl
           · decide +kernel
-      · exact hintStep h.r rows 12 [] [41,13] hp edge least (by decide +kernel) (by decide +kernel) (by simp)
-      · exact hintStep h.r rows 6 [] [181] hp edge least (by decide +kernel) (by decide +kernel) (by simp)
-      · exact hintStep h.r rows 6 [] [7] hp edge least (by decide +kernel) (by decide +kernel) (by simp))
+      · exact hintStep h.r rows 12 [] [41,13] hp edge least (by simp)
+      · exact hintStep h.r rows 6 [] [181] hp edge least (by simp)
+      · exact hintStep h.r rows 6 [] [7] hp edge least (by simp))
     (fun p hp hx => by
-      simp only [smallRoots,Finset.mem_insert,Finset.mem_singleton] at hx
+      simp only [smallRoots,Finset.mem_insert,mem_singleton] at hx
       rcases hx with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl
       · decide +kernel
       · decide +kernel
@@ -2630,51 +2582,51 @@ private theorem rows : tbl.all (fun x => decide (A x.1≤x.2 ∧ x.2≤B x.1))=t
 theorem reject {a e : ℕ} {P : Finset ℕ} (h : H P) (pr : ∀p∈P,p.Prime ∧ p≠2)
     (ha : 32≤a) (he : 32≤e)
     (bal : (2^a+1)*(1+257^e)*(∏p∈P,(p+1))=2^(a+1)*257^e*(∏p∈P,p)) : False := by
-  have bad13 : 13∉P := heavyOut h 13 [3,5,7,13,19] (by decide) (by decide +kernel)
-  have bad97 : 97∉P := squareOut h.r (c:=7) (by decide)
+  have bad13 : 13∉P := heavyOut h 13 [3,5,7,13,19]
+  have bad97 : 97∉P := squareOut h.r (c:=7)
   have bad181 : 181∉P := childOut h.r (c:=13) (by decide) bad13
   have bad223 : 223∉P := by
     exact h.lacks 223 (by decide)
-  have bad11 : 11∉P := threeOut h.r (by decide)
+  have bad11 : 11∉P := threeOut h.r
   have bad307 : 307∉P := childOut h.r (c:=11) (by decide) bad11
   have bad433 : 433∉P := by
     exact h.lacks 433 (by decide)
   have bad43 : 43∉P := childOut h.r (c:=11) (by decide) bad11
   have bad601 : 601∉P := childOut h.r (c:=43) (by decide) bad43
-  have bad23 : 23∉P := threeOut h.r (by decide)
+  have bad23 : 23∉P := threeOut h.r
   have bad643 : 643∉P := childOut h.r (c:=23) (by decide) bad23
   have bad727 : 727∉P := childOut h.r (c:=13) (by decide) bad13
-  have bad29 : 29∉P := threeOut h.r (by decide)
+  have bad29 : 29∉P := threeOut h.r
   have bad811 : 811∉P := childOut h.r (c:=29) (by decide) bad29
-  have bad61 : 61∉P := heavyOut h 61 [3,5,7,19,31,61] (by decide) (by decide +kernel)
+  have bad61 : 61∉P := heavyOut h 61 [3,5,7,19,31,61]
   have bad853 : 853∉P := childOut h.r (c:=61) (by decide) bad61
-  have bad17 : 17∉P := threeOut h.r (by decide)
+  have bad17 : 17∉P := threeOut h.r
   have bad67 : 67∉P := childOut h.r (c:=17) (by decide) bad17
   have bad937 : 937∉P := childOut h.r (c:=67) (by decide) bad67
-  have bad37 : 37∉P := heavyOut h 37 [3,5,7,19,31,37] (by decide) (by decide +kernel)
+  have bad37 : 37∉P := heavyOut h 37 [3,5,7,19,31,37]
   have bad73 : 73∉P := childOut h.r (c:=37) (by decide) bad37
   have bad1021 : 1021∉P := childOut h.r (c:=73) (by decide) bad73
   have bad1231 : 1231∉P := childOut h.r (c:=11) (by decide) bad11
-  have bad53 : 53∉P := threeOut h.r (by decide)
+  have bad53 : 53∉P := threeOut h.r
   have bad1483 : 1483∉P := childOut h.r (c:=53) (by decide) bad53
-  have bad1567 : 1567∉P := squareOut h.r (c:=7) (by decide)
-  have bad1693 : 1693∉P := squareOut h.r (c:=11) (by decide)
-  have bad127 : 127∉P := heavyOut h 127 [3,5,7,19,31,127] (by decide) (by decide +kernel)
+  have bad1567 : 1567∉P := squareOut h.r (c:=7)
+  have bad1693 : 1693∉P := squareOut h.r (c:=11)
+  have bad127 : 127∉P := heavyOut h 127 [3,5,7,19,31,127]
   have bad1777 : 1777∉P := childOut h.r (c:=127) (by decide) bad127
-  have bad1861 : 1861∉P := squareOut h.r (c:=7) (by decide)
-  have bad71 : 71∉P := threeOut h.r (by decide)
+  have bad1861 : 1861∉P := squareOut h.r (c:=7)
+  have bad71 : 71∉P := threeOut h.r
   have bad1987 : 1987∉P := childOut h.r (c:=71) (by decide) bad71
-  have bad151 : 151∉P := heavyOut h 151 [3,5,7,19,31,151] (by decide) (by decide +kernel)
+  have bad151 : 151∉P := heavyOut h 151 [3,5,7,19,31,151]
   have final := cap (R:=({3,7,31,4111,8191,16447,131071}:Finset ℕ)) pr ha he bal (W tbl) (fun p hp => W_bounds rows (pr p hp).1.two_le)
     (fun p hp c hc edge least special => by
       have key := W_key special
       change c∈[3,5,7,19,31,607,991,1063,1213,4111,7927,8191,8221,16381,16447] at key
-      simp only [List.mem_cons,List.not_mem_nil,or_false] at key
+      simp only [List.mem_cons,not_mem_nil,or_false] at key
       rcases key with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl
-      · exact sameStep h 5 hp edge (by decide) (by norm_num) (by decide) (by decide +kernel)
-      · exact sameStep h 19 hp edge (by decide) (by norm_num) (by decide) (by decide +kernel)
-      · exact hintStep h.r rows 295 [13,97,181,223,307,433,601,643,727,811,853,937,1021,1063,1231,1483,1567,1693,1777,1861,1987] [1,5,1,5,1,1,5,1,5,17,1,5,11,13,1,1,5,1,5,1,1,5,1,11,1,1,5,31,29,1,19,5,23,5,11,1,5,1,5,13,1,5,1,17,1,11,5,1,5] hp edge least (by decide +kernel) (by decide +kernel) fun small => by
-          simp only [List.mem_cons,List.not_mem_nil,or_false] at small
+      · exact sameStep h 5 hp edge
+      · exact sameStep h 19 hp edge
+      · exact hintStep h.r rows 295 [13,97,181,223,307,433,601,643,727,811,853,937,1021,1063,1231,1483,1567,1693,1777,1861,1987] [1,5,1,5,1,1,5,1,5,17,1,5,11,13,1,1,5,1,5,1,1,5,1,11,1,1,5,31,29,1,19,5,23,5,11,1,5,1,5,13,1,5,1,17,1,11,5,1,5] hp edge least fun small => by
+          simp only [List.mem_cons,not_mem_nil,or_false] at small
           rcases small with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl
           · exact (bad13 hp).elim
           · exact (bad97 hp).elim
@@ -2690,48 +2642,42 @@ theorem reject {a e : ℕ} {P : Finset ℕ} (h : H P) (pr : ∀p∈P,p.Prime ∧
           · exact (bad937 hp).elim
           · exact (bad1021 hp).elim
           · decide +kernel
-          · exact (bad1231 hp).elim
-          · exact (bad1483 hp).elim
-          · exact (bad1567 hp).elim
-          · exact (bad1693 hp).elim
-          · exact (bad1777 hp).elim
-          · exact (bad1861 hp).elim
-          · exact (bad1987 hp).elim
-      · exact hintStep h.r rows 43 [37,151,607] [1,1,5,5,17,1,7] hp edge least (by decide +kernel) (by decide +kernel) fun small => by
-          simp only [List.mem_cons,List.not_mem_nil,or_false] at small
+          exacts [(bad1231 hp).elim, (bad1483 hp).elim, (bad1567 hp).elim, (bad1693 hp).elim, (bad1777 hp).elim, (bad1861 hp).elim, (bad1987 hp).elim]
+      · exact hintStep h.r rows 43 [37,151,607] [1,1,5,5,17,1,7] hp edge least fun small => by
+          simp only [List.mem_cons,not_mem_nil,or_false] at small
           rcases small with rfl|rfl|rfl
           · exact (bad37 hp).elim
           · exact (bad151 hp).elim
           · decide +kernel
-      · exact hintStep h.r rows 56 [61,991] [1,13,7,5,5,1,11,29,5] hp edge least (by decide +kernel) (by decide +kernel) fun small => by
-          simp only [List.mem_cons,List.not_mem_nil,or_false] at small
+      · exact hintStep h.r rows 56 [61,991] [1,13,7,5,5,1,11,29,5] hp edge least fun small => by
+          simp only [List.mem_cons,not_mem_nil,or_false] at small
           rcases small with rfl|rfl
           · exact (bad61 hp).elim
           · decide +kernel
-      · exact hintStep h.r rows 4 [1213] [1] hp edge least (by decide +kernel) (by decide +kernel) fun small => by
-          simp only [List.mem_cons,List.not_mem_nil,or_false] at small
+      · exact hintStep h.r rows 4 [1213] [1] hp edge least fun small => by
+          simp only [List.mem_cons,not_mem_nil,or_false] at small
           rcases small with rfl
           · decide +kernel
-      · exact hintStep h.r rows 13 [7927] [7,1] hp edge least (by decide +kernel) (by decide +kernel) fun small => by
-          simp only [List.mem_cons,List.not_mem_nil,or_false] at small
+      · exact hintStep h.r rows 13 [7927] [7,1] hp edge least fun small => by
+          simp only [List.mem_cons,not_mem_nil,or_false] at small
           rcases small with rfl
           · decide +kernel
-      · exact hintStep h.r rows 65 [] [5,11,23,7,29,5,31,11,5,13,5] hp edge least (by decide +kernel) (by decide +kernel) (by simp)
-      · exact hintStep h.r rows 57 [] [5,31,7,17,11,5,19,19,5,7] hp edge least (by decide +kernel) (by decide +kernel) (by simp)
-      · exact hintStep h.r rows 4 [8221] [1] hp edge least (by decide +kernel) (by decide +kernel) fun small => by
-          simp only [List.mem_cons,List.not_mem_nil,or_false] at small
+      · exact hintStep h.r rows 65 [] [5,11,23,7,29,5,31,11,5,13,5] hp edge least (by simp)
+      · exact hintStep h.r rows 57 [] [5,31,7,17,11,5,19,19,5,7] hp edge least (by simp)
+      · exact hintStep h.r rows 4 [8221] [1] hp edge least fun small => by
+          simp only [List.mem_cons,not_mem_nil,or_false] at small
           rcases small with rfl
           · decide +kernel
-      · exact hintStep h.r rows 9 [] [83,5] hp edge least (by decide +kernel) (by decide +kernel) (by simp)
-      · exact hintStep h.r rows 3 [16381] [1] hp edge least (by decide +kernel) (by decide +kernel) fun small => by
-          simp only [List.mem_cons,List.not_mem_nil,or_false] at small
+      · exact hintStep h.r rows 9 [] [83,5] hp edge least (by simp)
+      · exact hintStep h.r rows 3 [16381] [1] hp edge least fun small => by
+          simp only [List.mem_cons,not_mem_nil,or_false] at small
           rcases small with rfl
           · decide +kernel
-      · exact hintStep h.r rows 9 [] [41,13] hp edge least (by decide +kernel) (by decide +kernel) (by simp)
-      · exact hintStep h.r rows 5 [] [181] hp edge least (by decide +kernel) (by decide +kernel) (by simp)
-      · exact hintStep h.r rows 5 [] [7] hp edge least (by decide +kernel) (by decide +kernel) (by simp))
+      · exact hintStep h.r rows 9 [] [41,13] hp edge least (by simp)
+      · exact hintStep h.r rows 5 [] [181] hp edge least (by simp)
+      · exact hintStep h.r rows 5 [] [7] hp edge least (by simp))
     (fun p hp hx => by
-      simp only [smallRoots,Finset.mem_insert,Finset.mem_singleton] at hx
+      simp only [smallRoots,Finset.mem_insert,mem_singleton] at hx
       rcases hx with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl
       · decide +kernel
       · decide +kernel
@@ -2767,10 +2713,10 @@ theorem forced_support {a e : ℕ} {P : Finset ℕ}
         apply OMA.Weight257Branch0.reject (a:=a) (e:=e) (P:=P) _ pr ha he balance
         refine ⟨rules,?_,?_⟩
         · intro q hq
-          simp only [List.mem_cons,List.not_mem_nil,or_false] at hq
+          simp only [List.mem_cons,not_mem_nil,or_false] at hq
           rcases hq with rfl|rfl|rfl|rfl|rfl <;> assumption
         · intro q hq
-          simp only [List.mem_cons,List.not_mem_nil,or_false] at hq
+          simp only [List.mem_cons,not_mem_nil,or_false] at hq
           rcases hq with rfl
           assumption
       ·
@@ -2779,28 +2725,28 @@ theorem forced_support {a e : ℕ} {P : Finset ℕ}
           apply OMA.Weight257Branch1.reject (a:=a) (e:=e) (P:=P) _ pr ha he balance
           refine ⟨rules,?_,?_⟩
           · intro q hq
-            simp only [List.mem_cons,List.not_mem_nil,or_false] at hq
+            simp only [List.mem_cons,not_mem_nil,or_false] at hq
             rcases hq with rfl|rfl|rfl|rfl|rfl <;> assumption
           · intro q hq
-            simp only [List.mem_cons,List.not_mem_nil,or_false] at hq
+            simp only [List.mem_cons,not_mem_nil,or_false] at hq
             rcases hq with rfl|rfl <;> assumption
         ·
           apply OMA.Weight257Branch2.reject (a:=a) (e:=e) (P:=P) _ pr ha he balance
           refine ⟨rules,?_,?_⟩
           · intro q hq
-            simp only [List.mem_cons,List.not_mem_nil,or_false] at hq
+            simp only [List.mem_cons,not_mem_nil,or_false] at hq
             rcases hq with rfl|rfl|rfl|rfl <;> assumption
           · intro q hq
-            simp only [List.mem_cons,List.not_mem_nil,or_false] at hq
+            simp only [List.mem_cons,not_mem_nil,or_false] at hq
             rcases hq with rfl|rfl|rfl <;> assumption
     ·
       apply OMA.Weight257Branch3.reject (a:=a) (e:=e) (P:=P) _ pr ha he balance
       refine ⟨rules,?_,?_⟩
       · intro q hq
-        simp only [List.mem_cons,List.not_mem_nil,or_false] at hq
+        simp only [List.mem_cons,not_mem_nil,or_false] at hq
         rcases hq with rfl|rfl|rfl <;> assumption
       · intro q hq
-        simp only [List.mem_cons,List.not_mem_nil,or_false] at hq
+        simp only [List.mem_cons,not_mem_nil,or_false] at hq
         rcases hq with rfl|rfl <;> assumption
   have m31 : 31∈P := by
     by_contra n31
@@ -2811,29 +2757,29 @@ theorem forced_support {a e : ℕ} {P : Finset ℕ}
         apply OMA.Weight257Branch4.reject (a:=a) (e:=e) (P:=P) _ pr ha he balance
         refine ⟨rules,?_,?_⟩
         · intro q hq
-          simp only [List.mem_cons,List.not_mem_nil,or_false] at hq
+          simp only [List.mem_cons,not_mem_nil,or_false] at hq
           rcases hq with rfl|rfl|rfl|rfl|rfl|rfl <;> assumption
         · intro q hq
-          simp only [List.mem_cons,List.not_mem_nil,or_false] at hq
+          simp only [List.mem_cons,not_mem_nil,or_false] at hq
           rcases hq with rfl
           assumption
       ·
         apply OMA.Weight257Branch5.reject (a:=a) (e:=e) (P:=P) _ pr ha he balance
         refine ⟨rules,?_,?_⟩
         · intro q hq
-          simp only [List.mem_cons,List.not_mem_nil,or_false] at hq
+          simp only [List.mem_cons,not_mem_nil,or_false] at hq
           rcases hq with rfl|rfl|rfl|rfl|rfl <;> assumption
         · intro q hq
-          simp only [List.mem_cons,List.not_mem_nil,or_false] at hq
+          simp only [List.mem_cons,not_mem_nil,or_false] at hq
           rcases hq with rfl|rfl <;> assumption
     ·
       apply OMA.Weight257Branch6.reject (a:=a) (e:=e) (P:=P) _ pr ha he balance
       refine ⟨rules,?_,?_⟩
       · intro q hq
-        simp only [List.mem_cons,List.not_mem_nil,or_false] at hq
+        simp only [List.mem_cons,not_mem_nil,or_false] at hq
         rcases hq with rfl|rfl|rfl|rfl <;> assumption
       · intro q hq
-        simp only [List.mem_cons,List.not_mem_nil,or_false] at hq
+        simp only [List.mem_cons,not_mem_nil,or_false] at hq
         rcases hq with rfl|rfl <;> assumption
   have m223 : 223∈P := by
     by_contra n223
@@ -2842,23 +2788,23 @@ theorem forced_support {a e : ℕ} {P : Finset ℕ}
       apply OMA.Weight257Branch7.reject (a:=a) (e:=e) (P:=P) _ pr ha he balance
       refine ⟨rules,?_,?_⟩
       · intro q hq
-        simp only [List.mem_cons,List.not_mem_nil,or_false] at hq
+        simp only [List.mem_cons,not_mem_nil,or_false] at hq
         rcases hq with rfl|rfl|rfl|rfl|rfl|rfl <;> assumption
       · intro q hq
-        simp only [List.mem_cons,List.not_mem_nil,or_false] at hq
+        simp only [List.mem_cons,not_mem_nil,or_false] at hq
         rcases hq with rfl
         assumption
     ·
       apply OMA.Weight257Branch8.reject (a:=a) (e:=e) (P:=P) _ pr ha he balance
       refine ⟨rules,?_,?_⟩
       · intro q hq
-        simp only [List.mem_cons,List.not_mem_nil,or_false] at hq
+        simp only [List.mem_cons,not_mem_nil,or_false] at hq
         rcases hq with rfl|rfl|rfl|rfl|rfl <;> assumption
       · intro q hq
-        simp only [List.mem_cons,List.not_mem_nil,or_false] at hq
+        simp only [List.mem_cons,not_mem_nil,or_false] at hq
         rcases hq with rfl|rfl <;> assumption
   intro q hq
-  simp only [Finset.mem_insert,Finset.mem_singleton] at hq
+  simp only [Finset.mem_insert,mem_singleton] at hq
   rcases hq with rfl|rfl|rfl|rfl|rfl|rfl <;> assumption
 end OMA.Weight257Strong
 
@@ -2890,111 +2836,111 @@ private theorem rows : tbl.all (fun x => decide (A x.1≤x.2 ∧ x.2≤B x.1))=t
 theorem reject {a e : ℕ} {P : Finset ℕ} (h : H P) (pr : ∀p∈P,p.Prime ∧ p≠2)
     (ha : 32≤a) (he : 32≤e)
     (bal : (2^a+1)*(1+257^e)*(∏p∈P,(p+1))=2^(a+1)*257^e*(∏p∈P,p)) : False := by
-  have bad37 : 37∉P := heavyOut h 37 [3,5,7,19,31,37] (by decide) (by decide +kernel)
-  have bad151 : 151∉P := heavyOut h 151 [3,5,7,19,31,151] (by decide) (by decide +kernel)
+  have bad37 : 37∉P := heavyOut h 37 [3,5,7,19,31,37]
+  have bad151 : 151∉P := heavyOut h 151 [3,5,7,19,31,151]
   have bad607 : 607∉P := by
     exact h.lacks 607 (by decide)
-  have bad23 : 23∉P := threeOut h.r (by decide)
+  have bad23 : 23∉P := threeOut h.r
   have bad1747 : 1747∉P := childOut h.r (c:=23) (by decide) bad23
-  have bad29 : 29∉P := threeOut h.r (by decide)
+  have bad29 : 29∉P := threeOut h.r
   have bad2203 : 2203∉P := childOut h.r (c:=29) (by decide) bad29
-  have bad2887 : 2887∉P := squareOut h.r (c:=19) (by decide)
-  have bad79 : 79∉P := sameOut h.r (c:=5) (h.has 19 (by decide)) (by decide)
+  have bad2887 : 2887∉P := squareOut h.r (c:=19)
+  have bad79 : 79∉P := sameOut h.r (c:=5) (h.has 19 (by decide))
   have bad3001 : 3001∉P := childOut h.r (c:=79) (by decide) bad79
-  have bad47 : 47∉P := threeOut h.r (by decide)
+  have bad47 : 47∉P := threeOut h.r
   have bad3571 : 3571∉P := childOut h.r (c:=47) (by decide) bad47
-  have bad53 : 53∉P := threeOut h.r (by decide)
+  have bad53 : 53∉P := threeOut h.r
   have bad4027 : 4027∉P := childOut h.r (c:=53) (by decide) bad53
-  have bad59 : 59∉P := threeOut h.r (by decide)
+  have bad59 : 59∉P := threeOut h.r
   have bad4483 : 4483∉P := childOut h.r (c:=59) (by decide) bad59
-  have bad139 : 139∉P := sameOut h.r (c:=5) (h.has 19 (by decide)) (by decide)
+  have bad139 : 139∉P := sameOut h.r (c:=5) (h.has 19 (by decide))
   have bad5281 : 5281∉P := childOut h.r (c:=139) (by decide) bad139
   have bad5623 : 5623∉P := childOut h.r (c:=37) (by decide) bad37
   have bad5737 : 5737∉P := childOut h.r (c:=151) (by decide) bad151
-  have bad89 : 89∉P := threeOut h.r (by decide)
+  have bad89 : 89∉P := threeOut h.r
   have bad6763 : 6763∉P := childOut h.r (c:=89) (by decide) bad89
   have bad6991 : 6991∉P := childOut h.r (c:=23) (by decide) bad23
-  have bad97 : 97∉P := squareOut h.r (c:=7) (by decide)
+  have bad97 : 97∉P := squareOut h.r (c:=7)
   have bad193 : 193∉P := childOut h.r (c:=97) (by decide) bad97
   have bad7333 : 7333∉P := childOut h.r (c:=193) (by decide +kernel) bad193
-  have bad199 : 199∉P := squareOut h.r (c:=5) (by decide)
+  have bad199 : 199∉P := squareOut h.r (c:=5)
   have bad7561 : 7561∉P := childOut h.r (c:=199) (by decide +kernel) bad199
   have bad211 : 211∉P := childOut h.r (c:=53) (by decide) bad53
   have bad8017 : 8017∉P := childOut h.r (c:=211) (by decide +kernel) bad211
-  have bad241 : 241∉P := squareOut h.r (c:=11) (by decide)
+  have bad241 : 241∉P := squareOut h.r (c:=11)
   have bad9157 : 9157∉P := childOut h.r (c:=241) (by decide +kernel) bad241
-  have bad71 : 71∉P := threeOut h.r (by decide)
+  have bad71 : 71∉P := threeOut h.r
   have bad283 : 283∉P := childOut h.r (c:=71) (by decide) bad71
   have bad10753 : 10753∉P := childOut h.r (c:=283) (by decide +kernel) bad283
-  have bad11551 : 11551∉P := squareOut h.r (c:=19) (by decide)
+  have bad11551 : 11551∉P := squareOut h.r (c:=19)
   have bad12007 : 12007∉P := childOut h.r (c:=79) (by decide) bad79
-  have bad83 : 83∉P := threeOut h.r (by decide)
+  have bad83 : 83∉P := threeOut h.r
   have bad331 : 331∉P := childOut h.r (c:=83) (by decide) bad83
   have bad12577 : 12577∉P := childOut h.r (c:=331) (by decide +kernel) bad331
-  have bad173 : 173∉P := threeOut h.r (by decide)
+  have bad173 : 173∉P := threeOut h.r
   have bad13147 : 13147∉P := childOut h.r (c:=173) (by decide +kernel) bad173
-  have bad11 : 11∉P := threeOut h.r (by decide)
+  have bad11 : 11∉P := threeOut h.r
   have bad373 : 373∉P := childOut h.r (c:=11) (by decide) bad11
   have bad14173 : 14173∉P := childOut h.r (c:=373) (by decide +kernel) bad373
-  have bad379 : 379∉P := sameOut h.r (c:=5) (h.has 19 (by decide)) (by decide)
+  have bad379 : 379∉P := sameOut h.r (c:=5) (h.has 19 (by decide))
   have bad14401 : 14401∉P := childOut h.r (c:=379) (by decide +kernel) bad379
-  have bad409 : 409∉P := sameOut h.r (c:=5) (h.has 19 (by decide)) (by decide)
+  have bad409 : 409∉P := sameOut h.r (c:=5) (h.has 19 (by decide))
   have bad15541 : 15541∉P := childOut h.r (c:=409) (by decide +kernel) bad409
   have bad16111 : 16111∉P := childOut h.r (c:=53) (by decide) bad53
-  have bad433 : 433∉P := sameOut h.r (c:=7) (h.has 223 (by decide)) (by decide)
+  have bad433 : 433∉P := sameOut h.r (c:=7) (h.has 223 (by decide))
   have bad16453 : 16453∉P := childOut h.r (c:=433) (by decide +kernel) bad433
-  have bad109 : 109∉P := sameOut h.r (c:=5) (h.has 19 (by decide)) (by decide)
+  have bad109 : 109∉P := sameOut h.r (c:=5) (h.has 19 (by decide))
   have bad16567 : 16567∉P := childOut h.r (c:=109) (by decide) bad109
-  have bad233 : 233∉P := threeOut h.r (by decide)
+  have bad233 : 233∉P := threeOut h.r
   have bad17707 : 17707∉P := childOut h.r (c:=233) (by decide +kernel) bad233
-  have bad20101 : 20101∉P := squareOut h.r (c:=23) (by decide)
-  have bad269 : 269∉P := threeOut h.r (by decide)
+  have bad20101 : 20101∉P := squareOut h.r (c:=23)
+  have bad269 : 269∉P := threeOut h.r
   have bad20443 : 20443∉P := childOut h.r (c:=269) (by decide +kernel) bad269
-  have bad22381 : 22381∉P := squareOut h.r (c:=19) (by decide)
-  have bad307 : 307∉P := sameOut h.r (c:=7) (h.has 223 (by decide)) (by decide)
+  have bad22381 : 22381∉P := squareOut h.r (c:=19)
+  have bad307 : 307∉P := sameOut h.r (c:=7) (h.has 223 (by decide))
   have bad613 : 613∉P := childOut h.r (c:=307) (by decide +kernel) bad307
   have bad23293 : 23293∉P := childOut h.r (c:=613) (by decide +kernel) bad613
   have bad631 : 631∉P := childOut h.r (c:=79) (by decide) bad79
   have bad23977 : 23977∉P := childOut h.r (c:=631) (by decide +kernel) bad631
-  have bad317 : 317∉P := threeOut h.r (by decide)
+  have bad317 : 317∉P := threeOut h.r
   have bad24091 : 24091∉P := childOut h.r (c:=317) (by decide +kernel) bad317
   have bad661 : 661∉P := childOut h.r (c:=331) (by decide +kernel) bad331
   have bad25117 : 25117∉P := childOut h.r (c:=661) (by decide +kernel) bad661
-  have bad347 : 347∉P := threeOut h.r (by decide)
+  have bad347 : 347∉P := threeOut h.r
   have bad26371 : 26371∉P := childOut h.r (c:=347) (by decide +kernel) bad347
-  have bad26713 : 26713∉P := squareOut h.r (c:=19) (by decide)
-  have bad359 : 359∉P := threeOut h.r (by decide)
+  have bad26713 : 26713∉P := squareOut h.r (c:=19)
+  have bad359 : 359∉P := threeOut h.r
   have bad27283 : 27283∉P := childOut h.r (c:=359) (by decide +kernel) bad359
   have bad27967 : 27967∉P := childOut h.r (c:=23) (by decide) bad23
-  have bad739 : 739∉P := sameOut h.r (c:=5) (h.has 19 (by decide)) (by decide)
+  have bad739 : 739∉P := sameOut h.r (c:=5) (h.has 19 (by decide))
   have bad28081 : 28081∉P := childOut h.r (c:=739) (by decide +kernel) bad739
   have bad751 : 751∉P := childOut h.r (c:=47) (by decide) bad47
   have bad28537 : 28537∉P := childOut h.r (c:=751) (by decide +kernel) bad751
-  have bad769 : 769∉P := sameOut h.r (c:=5) (h.has 19 (by decide)) (by decide)
+  have bad769 : 769∉P := sameOut h.r (c:=5) (h.has 19 (by decide))
   have bad29221 : 29221∉P := childOut h.r (c:=769) (by decide +kernel) bad769
-  have bad101 : 101∉P := threeOut h.r (by decide)
+  have bad101 : 101∉P := threeOut h.r
   have bad30703 : 30703∉P := childOut h.r (c:=101) (by decide) bad101
-  have bad811 : 811∉P := sameOut h.r (c:=7) (h.has 223 (by decide)) (by decide)
+  have bad811 : 811∉P := sameOut h.r (c:=7) (h.has 223 (by decide))
   have bad30817 : 30817∉P := childOut h.r (c:=811) (by decide +kernel) bad811
-  have bad61 : 61∉P := heavyOut h 61 [3,5,7,19,31,61] (by decide) (by decide +kernel)
+  have bad61 : 61∉P := heavyOut h 61 [3,5,7,19,31,61]
   have bad991 : 991∉P := by
     exact h.lacks 991 (by decide)
   have bad2293 : 2293∉P := childOut h.r (c:=37) (by decide) bad37
-  have bad17 : 17∉P := threeOut h.r (by decide)
+  have bad17 : 17∉P := threeOut h.r
   have bad67 : 67∉P := childOut h.r (c:=17) (by decide) bad17
   have bad4153 : 4153∉P := childOut h.r (c:=67) (by decide) bad67
-  have bad127 : 127∉P := heavyOut h 127 [3,5,7,19,31,127] (by decide) (by decide +kernel)
+  have bad127 : 127∉P := heavyOut h 127 [3,5,7,19,31,127]
   have final := cap (R:=({3,7,31,4111,8191,16447,131071}:Finset ℕ)) pr ha he bal (W tbl) (fun p hp => W_bounds rows (pr p hp).1.two_le)
     (fun p hp c hc edge least special => by
       have key := W_key special
       change c∈[3,5,7,19,31,223,1783,3967,4111,7933,8191,8221,16381,16447,19531,63463] at key
-      simp only [List.mem_cons,List.not_mem_nil,or_false] at key
+      simp only [List.mem_cons,not_mem_nil,or_false] at key
       rcases key with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl
-      · exact sameStep h 5 hp edge (by decide) (by norm_num) (by decide) (by decide +kernel)
-      · exact sameStep h 19 hp edge (by decide) (by norm_num) (by decide) (by decide +kernel)
-      · exact sameStep h 223 hp edge (by decide) (by norm_num) (by decide) (by decide +kernel)
-      · exact hintStep h.r rows 1623 [37,151,607,1747,2203,2887,3001,3571,4027,4483,5281,5623,5737,6763,6991,7333,7561,8017,9157,10753,11551,12007,12577,13147,14173,14401,15541,16111,16453,16567,17707,19531,20101,20443,22381,23293,23977,24091,25117,26371,26713,27283,27967,28081,28537,29221,30703,30817] [1,1,5,5,17,1,7,5,13,7,11,17,5,7,23,1,7,5,5,1,7,11,5,5,47,1,1,5,5,11,7,1,5,29,7,1,41,5,17,1,11,7,5,11,31,17,1,5,7,1,1,7,5,5,11,7,13,5,61,1,13,1,5,5,1,11,1,5,5,7,1,47,5,13,37,31,7,5,5,7,1,73,5,7,11,71,13,5,5,17,7,29,5,5,1,11,79,5,11,13,7,1,5,5,7,1,17,5,53,11,1,7,5,5,7,1,89,5,7,61,11,7,5,17,1,7,1,5,5,23,83,11,5,5,13,7,1,5,13,7,17,1,5,5,1,1,7,5,37,29,11,13,5,7,73,1,71,5,5,41,7,53,5,43,11,47,67,5,31,97,7,1,5,5,7,11,1,5,29,1,61,7,5,5,7,37,11,5,7,113,13,17,5,5,11,7,1,5,23,31,41,59,5,13,1,89,43,5,11,7,1,1,5,83,53,17,7,5,5,11,1,23,5,7,107,17,7,5,5,13,7,1,5,67,1,139,29,5,101,1,7,11,5,5,7,1,1,5,5,43,1,7,5,5,79,13,1,5,7,17,59,31,5,11,13,7,97,5,13,1,1] hp edge least (by decide +kernel) (by decide +kernel) fun small => by
-          simp only [List.mem_cons,List.not_mem_nil,or_false] at small
+      · exact sameStep h 5 hp edge
+      · exact sameStep h 19 hp edge
+      · exact sameStep h 223 hp edge
+      · exact hintStep h.r rows 1623 [37,151,607,1747,2203,2887,3001,3571,4027,4483,5281,5623,5737,6763,6991,7333,7561,8017,9157,10753,11551,12007,12577,13147,14173,14401,15541,16111,16453,16567,17707,19531,20101,20443,22381,23293,23977,24091,25117,26371,26713,27283,27967,28081,28537,29221,30703,30817] [1,1,5,5,17,1,7,5,13,7,11,17,5,7,23,1,7,5,5,1,7,11,5,5,47,1,1,5,5,11,7,1,5,29,7,1,41,5,17,1,11,7,5,11,31,17,1,5,7,1,1,7,5,5,11,7,13,5,61,1,13,1,5,5,1,11,1,5,5,7,1,47,5,13,37,31,7,5,5,7,1,73,5,7,11,71,13,5,5,17,7,29,5,5,1,11,79,5,11,13,7,1,5,5,7,1,17,5,53,11,1,7,5,5,7,1,89,5,7,61,11,7,5,17,1,7,1,5,5,23,83,11,5,5,13,7,1,5,13,7,17,1,5,5,1,1,7,5,37,29,11,13,5,7,73,1,71,5,5,41,7,53,5,43,11,47,67,5,31,97,7,1,5,5,7,11,1,5,29,1,61,7,5,5,7,37,11,5,7,113,13,17,5,5,11,7,1,5,23,31,41,59,5,13,1,89,43,5,11,7,1,1,5,83,53,17,7,5,5,11,1,23,5,7,107,17,7,5,5,13,7,1,5,67,1,139,29,5,101,1,7,11,5,5,7,1,1,5,5,43,1,7,5,5,79,13,1,5,7,17,59,31,5,11,13,7,97,5,13,1,1] hp edge least fun small => by
+          simp only [List.mem_cons,not_mem_nil,or_false] at small
           rcases small with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl
           · exact (bad37 hp).elim
           · exact (bad151 hp).elim
@@ -3028,58 +2974,43 @@ theorem reject {a e : ℕ} {P : Finset ℕ} (h : H P) (pr : ∀p∈P,p.Prime ∧
           · exact (bad16567 hp).elim
           · exact (bad17707 hp).elim
           · decide +kernel
-          · exact (bad20101 hp).elim
-          · exact (bad20443 hp).elim
-          · exact (bad22381 hp).elim
-          · exact (bad23293 hp).elim
-          · exact (bad23977 hp).elim
-          · exact (bad24091 hp).elim
-          · exact (bad25117 hp).elim
-          · exact (bad26371 hp).elim
-          · exact (bad26713 hp).elim
-          · exact (bad27283 hp).elim
-          · exact (bad27967 hp).elim
-          · exact (bad28081 hp).elim
-          · exact (bad28537 hp).elim
-          · exact (bad29221 hp).elim
-          · exact (bad30703 hp).elim
-          · exact (bad30817 hp).elim
-      · exact hintStep h.r rows 159 [61,991,2293,3967,4153] [1,13,7,5,5,1,11,29,5,5,17,7,1,37,5,23,7,11,7,5,19,1,1,5,5,7,59] hp edge least (by decide +kernel) (by decide +kernel) fun small => by
-          simp only [List.mem_cons,List.not_mem_nil,or_false] at small
+          exacts [(bad20101 hp).elim, (bad20443 hp).elim, (bad22381 hp).elim, (bad23293 hp).elim, (bad23977 hp).elim, (bad24091 hp).elim, (bad25117 hp).elim, (bad26371 hp).elim, (bad26713 hp).elim, (bad27283 hp).elim, (bad27967 hp).elim, (bad28081 hp).elim, (bad28537 hp).elim, (bad29221 hp).elim, (bad30703 hp).elim, (bad30817 hp).elim]
+      · exact hintStep h.r rows 159 [61,991,2293,3967,4153] [1,13,7,5,5,1,11,29,5,5,17,7,1,37,5,23,7,11,7,5,19,1,1,5,5,7,59] hp edge least fun small => by
+          simp only [List.mem_cons,not_mem_nil,or_false] at small
           rcases small with rfl|rfl|rfl|rfl|rfl
           · exact (bad61 hp).elim
           · exact (bad991 hp).elim
           · exact (bad2293 hp).elim
           · decide +kernel
           · exact (bad4153 hp).elim
-      · exact hintStep h.r rows 16 [1783] [5,1,7] hp edge least (by decide +kernel) (by decide +kernel) fun small => by
-          simp only [List.mem_cons,List.not_mem_nil,or_false] at small
+      · exact hintStep h.r rows 16 [1783] [5,1,7] hp edge least fun small => by
+          simp only [List.mem_cons,not_mem_nil,or_false] at small
           rcases small with rfl
           · decide +kernel
-      · exact hintStep h.r rows 76 [] [5,17,109,13,151,5,7,19,59,11,5,263,37] hp edge least (by decide +kernel) (by decide +kernel) (by simp)
-      · exact hintStep h.r rows 4 [7933] [1] hp edge least (by decide +kernel) (by decide +kernel) fun small => by
-          simp only [List.mem_cons,List.not_mem_nil,or_false] at small
+      · exact hintStep h.r rows 76 [] [5,17,109,13,151,5,7,19,59,11,5,263,37] hp edge least (by simp)
+      · exact hintStep h.r rows 4 [7933] [1] hp edge least fun small => by
+          simp only [List.mem_cons,not_mem_nil,or_false] at small
           rcases small with rfl
           · decide +kernel
-      · exact hintStep h.r rows 4 [8221] [1] hp edge least (by decide +kernel) (by decide +kernel) fun small => by
-          simp only [List.mem_cons,List.not_mem_nil,or_false] at small
+      · exact hintStep h.r rows 4 [8221] [1] hp edge least fun small => by
+          simp only [List.mem_cons,not_mem_nil,or_false] at small
           rcases small with rfl
           · decide +kernel
-      · exact hintStep h.r rows 9 [63463] [5,1] hp edge least (by decide +kernel) (by decide +kernel) fun small => by
-          simp only [List.mem_cons,List.not_mem_nil,or_false] at small
+      · exact hintStep h.r rows 9 [63463] [5,1] hp edge least fun small => by
+          simp only [List.mem_cons,not_mem_nil,or_false] at small
           rcases small with rfl
           · decide +kernel
-      · exact hintStep h.r rows 4 [16381] [1] hp edge least (by decide +kernel) (by decide +kernel) fun small => by
-          simp only [List.mem_cons,List.not_mem_nil,or_false] at small
+      · exact hintStep h.r rows 4 [16381] [1] hp edge least fun small => by
+          simp only [List.mem_cons,not_mem_nil,or_false] at small
           rcases small with rfl
           · decide +kernel
-      · exact hintStep h.r rows 18 [] [41,13,11] hp edge least (by decide +kernel) (by decide +kernel) (by simp)
-      · exact hintStep h.r rows 9 [] [181,7] hp edge least (by decide +kernel) (by decide +kernel) (by simp)
-      · exact hintStep h.r rows 9 [] [7,5] hp edge least (by decide +kernel) (by decide +kernel) (by simp)
-      · exact hintStep h.r rows 8 [] [11] hp edge least (by decide +kernel) (by decide +kernel) (by simp)
-      · exact hintStep h.r rows 3 [] [5] hp edge least (by decide +kernel) (by decide +kernel) (by simp))
+      · exact hintStep h.r rows 18 [] [41,13,11] hp edge least (by simp)
+      · exact hintStep h.r rows 9 [] [181,7] hp edge least (by simp)
+      · exact hintStep h.r rows 9 [] [7,5] hp edge least (by simp)
+      · exact hintStep h.r rows 8 [] [11] hp edge least (by simp)
+      · exact hintStep h.r rows 3 [] [5] hp edge least (by simp))
     (fun p hp hx => by
-      simp only [smallRoots,Finset.mem_insert,Finset.mem_singleton] at hx
+      simp only [smallRoots,Finset.mem_insert,mem_singleton] at hx
       rcases hx with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl
       · decide +kernel
       · decide +kernel
@@ -3116,114 +3047,114 @@ private theorem rows : tbl.all (fun x => decide (A x.1≤x.2 ∧ x.2≤B x.1))=t
 theorem reject {a e : ℕ} {P : Finset ℕ} (h : H P) (pr : ∀p∈P,p.Prime ∧ p≠2)
     (ha : 32≤a) (he : 32≤e)
     (bal : (2^a+1)*(1+257^e)*(∏p∈P,(p+1))=2^(a+1)*257^e*(∏p∈P,p)) : False := by
-  have bad37 : 37∉P := heavyOut h 37 [3,5,7,19,31,37] (by decide) (by decide +kernel)
-  have bad151 : 151∉P := heavyOut h 151 [3,5,7,19,31,151] (by decide) (by decide +kernel)
-  have bad607 : 607∉P := heavyOut h 607 [3,5,7,19,31,223,607,991] (by decide) (by decide +kernel)
-  have bad23 : 23∉P := threeOut h.r (by decide)
+  have bad37 : 37∉P := heavyOut h 37 [3,5,7,19,31,37]
+  have bad151 : 151∉P := heavyOut h 151 [3,5,7,19,31,151]
+  have bad607 : 607∉P := heavyOut h 607 [3,5,7,19,31,223,607,991]
+  have bad23 : 23∉P := threeOut h.r
   have bad1747 : 1747∉P := childOut h.r (c:=23) (by decide) bad23
-  have bad29 : 29∉P := threeOut h.r (by decide)
+  have bad29 : 29∉P := threeOut h.r
   have bad2203 : 2203∉P := childOut h.r (c:=29) (by decide) bad29
-  have bad2887 : 2887∉P := squareOut h.r (c:=19) (by decide)
-  have bad79 : 79∉P := sameOut h.r (c:=5) (h.has 19 (by decide)) (by decide)
+  have bad2887 : 2887∉P := squareOut h.r (c:=19)
+  have bad79 : 79∉P := sameOut h.r (c:=5) (h.has 19 (by decide))
   have bad3001 : 3001∉P := childOut h.r (c:=79) (by decide) bad79
-  have bad47 : 47∉P := threeOut h.r (by decide)
+  have bad47 : 47∉P := threeOut h.r
   have bad3571 : 3571∉P := childOut h.r (c:=47) (by decide) bad47
-  have bad53 : 53∉P := threeOut h.r (by decide)
+  have bad53 : 53∉P := threeOut h.r
   have bad4027 : 4027∉P := childOut h.r (c:=53) (by decide) bad53
-  have bad59 : 59∉P := threeOut h.r (by decide)
+  have bad59 : 59∉P := threeOut h.r
   have bad4483 : 4483∉P := childOut h.r (c:=59) (by decide) bad59
-  have bad139 : 139∉P := sameOut h.r (c:=5) (h.has 19 (by decide)) (by decide)
+  have bad139 : 139∉P := sameOut h.r (c:=5) (h.has 19 (by decide))
   have bad5281 : 5281∉P := childOut h.r (c:=139) (by decide) bad139
   have bad5623 : 5623∉P := childOut h.r (c:=37) (by decide) bad37
   have bad5737 : 5737∉P := childOut h.r (c:=151) (by decide) bad151
-  have bad89 : 89∉P := threeOut h.r (by decide)
+  have bad89 : 89∉P := threeOut h.r
   have bad6763 : 6763∉P := childOut h.r (c:=89) (by decide) bad89
   have bad6991 : 6991∉P := childOut h.r (c:=23) (by decide) bad23
-  have bad97 : 97∉P := squareOut h.r (c:=7) (by decide)
+  have bad97 : 97∉P := squareOut h.r (c:=7)
   have bad193 : 193∉P := childOut h.r (c:=97) (by decide) bad97
   have bad7333 : 7333∉P := childOut h.r (c:=193) (by decide +kernel) bad193
-  have bad199 : 199∉P := squareOut h.r (c:=5) (by decide)
+  have bad199 : 199∉P := squareOut h.r (c:=5)
   have bad7561 : 7561∉P := childOut h.r (c:=199) (by decide +kernel) bad199
   have bad211 : 211∉P := childOut h.r (c:=53) (by decide) bad53
   have bad8017 : 8017∉P := childOut h.r (c:=211) (by decide +kernel) bad211
-  have bad241 : 241∉P := squareOut h.r (c:=11) (by decide)
+  have bad241 : 241∉P := squareOut h.r (c:=11)
   have bad9157 : 9157∉P := childOut h.r (c:=241) (by decide +kernel) bad241
-  have bad71 : 71∉P := threeOut h.r (by decide)
+  have bad71 : 71∉P := threeOut h.r
   have bad283 : 283∉P := childOut h.r (c:=71) (by decide) bad71
   have bad10753 : 10753∉P := childOut h.r (c:=283) (by decide +kernel) bad283
-  have bad11551 : 11551∉P := squareOut h.r (c:=19) (by decide)
+  have bad11551 : 11551∉P := squareOut h.r (c:=19)
   have bad12007 : 12007∉P := childOut h.r (c:=79) (by decide) bad79
-  have bad83 : 83∉P := threeOut h.r (by decide)
+  have bad83 : 83∉P := threeOut h.r
   have bad331 : 331∉P := childOut h.r (c:=83) (by decide) bad83
   have bad12577 : 12577∉P := childOut h.r (c:=331) (by decide +kernel) bad331
-  have bad173 : 173∉P := threeOut h.r (by decide)
+  have bad173 : 173∉P := threeOut h.r
   have bad13147 : 13147∉P := childOut h.r (c:=173) (by decide +kernel) bad173
-  have bad11 : 11∉P := threeOut h.r (by decide)
+  have bad11 : 11∉P := threeOut h.r
   have bad373 : 373∉P := childOut h.r (c:=11) (by decide) bad11
   have bad14173 : 14173∉P := childOut h.r (c:=373) (by decide +kernel) bad373
-  have bad379 : 379∉P := sameOut h.r (c:=5) (h.has 19 (by decide)) (by decide)
+  have bad379 : 379∉P := sameOut h.r (c:=5) (h.has 19 (by decide))
   have bad14401 : 14401∉P := childOut h.r (c:=379) (by decide +kernel) bad379
-  have bad409 : 409∉P := sameOut h.r (c:=5) (h.has 19 (by decide)) (by decide)
+  have bad409 : 409∉P := sameOut h.r (c:=5) (h.has 19 (by decide))
   have bad15541 : 15541∉P := childOut h.r (c:=409) (by decide +kernel) bad409
   have bad16111 : 16111∉P := childOut h.r (c:=53) (by decide) bad53
-  have bad433 : 433∉P := sameOut h.r (c:=7) (h.has 223 (by decide)) (by decide)
+  have bad433 : 433∉P := sameOut h.r (c:=7) (h.has 223 (by decide))
   have bad16453 : 16453∉P := childOut h.r (c:=433) (by decide +kernel) bad433
-  have bad109 : 109∉P := sameOut h.r (c:=5) (h.has 19 (by decide)) (by decide)
+  have bad109 : 109∉P := sameOut h.r (c:=5) (h.has 19 (by decide))
   have bad16567 : 16567∉P := childOut h.r (c:=109) (by decide) bad109
-  have bad233 : 233∉P := threeOut h.r (by decide)
+  have bad233 : 233∉P := threeOut h.r
   have bad17707 : 17707∉P := childOut h.r (c:=233) (by decide +kernel) bad233
-  have bad20101 : 20101∉P := squareOut h.r (c:=23) (by decide)
-  have bad269 : 269∉P := threeOut h.r (by decide)
+  have bad20101 : 20101∉P := squareOut h.r (c:=23)
+  have bad269 : 269∉P := threeOut h.r
   have bad20443 : 20443∉P := childOut h.r (c:=269) (by decide +kernel) bad269
-  have bad22381 : 22381∉P := squareOut h.r (c:=19) (by decide)
-  have bad307 : 307∉P := sameOut h.r (c:=7) (h.has 223 (by decide)) (by decide)
+  have bad22381 : 22381∉P := squareOut h.r (c:=19)
+  have bad307 : 307∉P := sameOut h.r (c:=7) (h.has 223 (by decide))
   have bad613 : 613∉P := childOut h.r (c:=307) (by decide +kernel) bad307
   have bad23293 : 23293∉P := childOut h.r (c:=613) (by decide +kernel) bad613
   have bad631 : 631∉P := childOut h.r (c:=79) (by decide) bad79
   have bad23977 : 23977∉P := childOut h.r (c:=631) (by decide +kernel) bad631
-  have bad317 : 317∉P := threeOut h.r (by decide)
+  have bad317 : 317∉P := threeOut h.r
   have bad24091 : 24091∉P := childOut h.r (c:=317) (by decide +kernel) bad317
   have bad661 : 661∉P := childOut h.r (c:=331) (by decide +kernel) bad331
   have bad25117 : 25117∉P := childOut h.r (c:=661) (by decide +kernel) bad661
-  have bad347 : 347∉P := threeOut h.r (by decide)
+  have bad347 : 347∉P := threeOut h.r
   have bad26371 : 26371∉P := childOut h.r (c:=347) (by decide +kernel) bad347
-  have bad26713 : 26713∉P := squareOut h.r (c:=19) (by decide)
-  have bad359 : 359∉P := threeOut h.r (by decide)
+  have bad26713 : 26713∉P := squareOut h.r (c:=19)
+  have bad359 : 359∉P := threeOut h.r
   have bad27283 : 27283∉P := childOut h.r (c:=359) (by decide +kernel) bad359
   have bad27967 : 27967∉P := childOut h.r (c:=23) (by decide) bad23
-  have bad739 : 739∉P := sameOut h.r (c:=5) (h.has 19 (by decide)) (by decide)
+  have bad739 : 739∉P := sameOut h.r (c:=5) (h.has 19 (by decide))
   have bad28081 : 28081∉P := childOut h.r (c:=739) (by decide +kernel) bad739
   have bad751 : 751∉P := childOut h.r (c:=47) (by decide) bad47
   have bad28537 : 28537∉P := childOut h.r (c:=751) (by decide +kernel) bad751
-  have bad769 : 769∉P := sameOut h.r (c:=5) (h.has 19 (by decide)) (by decide)
+  have bad769 : 769∉P := sameOut h.r (c:=5) (h.has 19 (by decide))
   have bad29221 : 29221∉P := childOut h.r (c:=769) (by decide +kernel) bad769
-  have bad101 : 101∉P := threeOut h.r (by decide)
+  have bad101 : 101∉P := threeOut h.r
   have bad30703 : 30703∉P := childOut h.r (c:=101) (by decide) bad101
-  have bad811 : 811∉P := sameOut h.r (c:=7) (h.has 223 (by decide)) (by decide)
+  have bad811 : 811∉P := sameOut h.r (c:=7) (h.has 223 (by decide))
   have bad30817 : 30817∉P := childOut h.r (c:=811) (by decide +kernel) bad811
-  have bad31957 : 31957∉P := squareOut h.r (c:=29) (by decide)
+  have bad31957 : 31957∉P := squareOut h.r (c:=29)
   have bad1783 : 1783∉P := by
     exact h.lacks 1783 (by decide)
   have bad157 : 157∉P := childOut h.r (c:=79) (by decide) bad79
   have bad313 : 313∉P := childOut h.r (c:=157) (by decide +kernel) bad157
   have bad139597 : 139597∉P := childOut h.r (c:=313) (by decide +kernel) bad313
-  have bad337 : 337∉P := squareOut h.r (c:=13) (by decide)
+  have bad337 : 337∉P := squareOut h.r (c:=13)
   have bad150301 : 150301∉P := childOut h.r (c:=337) (by decide +kernel) bad337
-  have bad349 : 349∉P := squareOut h.r (c:=5) (by decide)
+  have bad349 : 349∉P := squareOut h.r (c:=5)
   have bad155653 : 155653∉P := childOut h.r (c:=349) (by decide +kernel) bad349
   have bad166357 : 166357∉P := childOut h.r (c:=373) (by decide +kernel) bad373
-  have bad127 : 127∉P := heavyOut h 127 [3,5,7,19,31,127] (by decide) (by decide +kernel)
+  have bad127 : 127∉P := heavyOut h 127 [3,5,7,19,31,127]
   have final := cap (R:=({3,7,31,4111,8191,16447,131071}:Finset ℕ)) pr ha he bal (W tbl) (fun p hp => W_bounds rows (pr p hp).1.two_le)
     (fun p hp c hc edge least special => by
       have key := W_key special
       change c∈[3,5,7,19,31,223,991,4111,7927,8191,8221,16381,16447,19531] at key
-      simp only [List.mem_cons,List.not_mem_nil,or_false] at key
+      simp only [List.mem_cons,not_mem_nil,or_false] at key
       rcases key with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl
-      · exact sameStep h 5 hp edge (by decide) (by norm_num) (by decide) (by decide +kernel)
-      · exact sameStep h 19 hp edge (by decide) (by norm_num) (by decide) (by decide +kernel)
-      · exact sameStep h 223 hp edge (by decide) (by norm_num) (by decide) (by decide +kernel)
-      · exact hintStep h.r rows 1702 [37,151,607,1747,2203,2887,3001,3571,4027,4483,5281,5623,5737,6763,6991,7333,7561,8017,9157,10753,11551,12007,12577,13147,14173,14401,15541,16111,16453,16567,17707,19531,20101,20443,22381,23293,23977,24091,25117,26371,26713,27283,27967,28081,28537,29221,30703,30817,31957] [1,1,5,5,17,1,7,5,13,7,11,17,5,7,23,1,7,5,5,1,7,11,5,5,47,1,1,5,5,11,7,1,5,29,7,1,41,5,17,1,11,7,5,11,31,17,1,5,7,1,1,7,5,5,11,7,13,5,61,1,13,1,5,5,1,11,1,5,5,7,1,47,5,13,37,31,7,5,5,7,1,73,5,7,11,71,13,5,5,17,7,29,5,5,1,11,79,5,11,13,7,1,5,5,7,1,17,5,53,11,1,7,5,5,7,1,89,5,7,61,11,7,5,17,1,7,1,5,5,23,83,11,5,5,13,7,1,5,13,7,17,1,5,5,1,1,7,5,37,29,11,13,5,7,73,1,71,5,5,41,7,53,5,43,11,47,67,5,31,97,7,1,5,5,7,11,1,5,29,1,61,7,5,5,7,37,11,5,7,113,13,17,5,5,11,7,1,5,23,31,41,59,5,13,1,89,43,5,11,7,1,1,5,83,53,17,7,5,5,11,1,23,5,7,107,17,7,5,5,13,7,1,5,67,1,139,29,5,101,1,7,11,5,5,7,1,1,5,5,43,1,7,5,5,79,13,1,5,7,17,59,31,5,11,13,7,97,5,13,1,1,11,5,5,11,7,17,5,5,7,1,13,5,5] hp edge least (by decide +kernel) (by decide +kernel) fun small => by
-          simp only [List.mem_cons,List.not_mem_nil,or_false] at small
+      · exact sameStep h 5 hp edge
+      · exact sameStep h 19 hp edge
+      · exact sameStep h 223 hp edge
+      · exact hintStep h.r rows 1702 [37,151,607,1747,2203,2887,3001,3571,4027,4483,5281,5623,5737,6763,6991,7333,7561,8017,9157,10753,11551,12007,12577,13147,14173,14401,15541,16111,16453,16567,17707,19531,20101,20443,22381,23293,23977,24091,25117,26371,26713,27283,27967,28081,28537,29221,30703,30817,31957] [1,1,5,5,17,1,7,5,13,7,11,17,5,7,23,1,7,5,5,1,7,11,5,5,47,1,1,5,5,11,7,1,5,29,7,1,41,5,17,1,11,7,5,11,31,17,1,5,7,1,1,7,5,5,11,7,13,5,61,1,13,1,5,5,1,11,1,5,5,7,1,47,5,13,37,31,7,5,5,7,1,73,5,7,11,71,13,5,5,17,7,29,5,5,1,11,79,5,11,13,7,1,5,5,7,1,17,5,53,11,1,7,5,5,7,1,89,5,7,61,11,7,5,17,1,7,1,5,5,23,83,11,5,5,13,7,1,5,13,7,17,1,5,5,1,1,7,5,37,29,11,13,5,7,73,1,71,5,5,41,7,53,5,43,11,47,67,5,31,97,7,1,5,5,7,11,1,5,29,1,61,7,5,5,7,37,11,5,7,113,13,17,5,5,11,7,1,5,23,31,41,59,5,13,1,89,43,5,11,7,1,1,5,83,53,17,7,5,5,11,1,23,5,7,107,17,7,5,5,13,7,1,5,67,1,139,29,5,101,1,7,11,5,5,7,1,1,5,5,43,1,7,5,5,79,13,1,5,7,17,59,31,5,11,13,7,97,5,13,1,1,11,5,5,11,7,17,5,5,7,1,13,5,5] hp edge least fun small => by
+          simp only [List.mem_cons,not_mem_nil,or_false] at small
           rcases small with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl
           · exact (bad37 hp).elim
           · exact (bad151 hp).elim
@@ -3257,51 +3188,31 @@ theorem reject {a e : ℕ} {P : Finset ℕ} (h : H P) (pr : ∀p∈P,p.Prime ∧
           · exact (bad16567 hp).elim
           · exact (bad17707 hp).elim
           · decide +kernel
-          · exact (bad20101 hp).elim
-          · exact (bad20443 hp).elim
-          · exact (bad22381 hp).elim
-          · exact (bad23293 hp).elim
-          · exact (bad23977 hp).elim
-          · exact (bad24091 hp).elim
-          · exact (bad25117 hp).elim
-          · exact (bad26371 hp).elim
-          · exact (bad26713 hp).elim
-          · exact (bad27283 hp).elim
-          · exact (bad27967 hp).elim
-          · exact (bad28081 hp).elim
-          · exact (bad28537 hp).elim
-          · exact (bad29221 hp).elim
-          · exact (bad30703 hp).elim
-          · exact (bad30817 hp).elim
-          · exact (bad31957 hp).elim
-      · exact sameStep h 991 hp edge (by decide) (by norm_num) (by decide) (by decide +kernel)
-      · exact hintStep h.r rows 840 [1783,139597,150301,155653,166357] [5,1,7,7,11,5,37,11,5,7,5,59,29,5,127,5,13,7,19,29,5,17,67,5,7,5,11,41,167,13,5,7,97,103,71,5,173,11,7,59,5,29,13,37,23,5,47,71,11,149,5,7,7,5,139,5,19,41,5,7,5,137,11,101,193,5,7,23,13,13,5,107,17,7,271,5,109,29,163,179,5,11,13,43,53,5,7,7,5,17,5,137,11,47,7,5,61,31,41,29,5,7,269,11,1,5,17,13,7,241,5,181,1,19,11,5,1,37,5,179,5,7,7,17,1,5,43,191,29,7,5,197,19,13,13,5,7,53,5,41] hp edge least (by decide +kernel) (by decide +kernel) fun small => by
-          simp only [List.mem_cons,List.not_mem_nil,or_false] at small
+          exacts [(bad20101 hp).elim, (bad20443 hp).elim, (bad22381 hp).elim, (bad23293 hp).elim, (bad23977 hp).elim, (bad24091 hp).elim, (bad25117 hp).elim, (bad26371 hp).elim, (bad26713 hp).elim, (bad27283 hp).elim, (bad27967 hp).elim, (bad28081 hp).elim, (bad28537 hp).elim, (bad29221 hp).elim, (bad30703 hp).elim, (bad30817 hp).elim, (bad31957 hp).elim]
+      · exact sameStep h 991 hp edge
+      · exact hintStep h.r rows 840 [1783,139597,150301,155653,166357] [5,1,7,7,11,5,37,11,5,7,5,59,29,5,127,5,13,7,19,29,5,17,67,5,7,5,11,41,167,13,5,7,97,103,71,5,173,11,7,59,5,29,13,37,23,5,47,71,11,149,5,7,7,5,139,5,19,41,5,7,5,137,11,101,193,5,7,23,13,13,5,107,17,7,271,5,109,29,163,179,5,11,13,43,53,5,7,7,5,17,5,137,11,47,7,5,61,31,41,29,5,7,269,11,1,5,17,13,7,241,5,181,1,19,11,5,1,37,5,179,5,7,7,17,1,5,43,191,29,7,5,197,19,13,13,5,7,53,5,41] hp edge least fun small => by
+          simp only [List.mem_cons,not_mem_nil,or_false] at small
           rcases small with rfl|rfl|rfl|rfl|rfl
-          · exact (bad1783 hp).elim
-          · exact (bad139597 hp).elim
-          · exact (bad150301 hp).elim
-          · exact (bad155653 hp).elim
-          · exact (bad166357 hp).elim
-      · exact hintStep h.r rows 15 [7927] [7,1,7] hp edge least (by decide +kernel) (by decide +kernel) fun small => by
-          simp only [List.mem_cons,List.not_mem_nil,or_false] at small
+          exacts [(bad1783 hp).elim, (bad139597 hp).elim, (bad150301 hp).elim, (bad155653 hp).elim, (bad166357 hp).elim]
+      · exact hintStep h.r rows 15 [7927] [7,1,7] hp edge least fun small => by
+          simp only [List.mem_cons,not_mem_nil,or_false] at small
           rcases small with rfl
           · decide +kernel
-      · exact hintStep h.r rows 4 [8221] [1] hp edge least (by decide +kernel) (by decide +kernel) fun small => by
-          simp only [List.mem_cons,List.not_mem_nil,or_false] at small
+      · exact hintStep h.r rows 4 [8221] [1] hp edge least fun small => by
+          simp only [List.mem_cons,not_mem_nil,or_false] at small
           rcases small with rfl
           · decide +kernel
-      · exact hintStep h.r rows 24 [] [83,5,7,23] hp edge least (by decide +kernel) (by decide +kernel) (by simp)
-      · exact hintStep h.r rows 4 [16381] [1] hp edge least (by decide +kernel) (by decide +kernel) fun small => by
-          simp only [List.mem_cons,List.not_mem_nil,or_false] at small
+      · exact hintStep h.r rows 24 [] [83,5,7,23] hp edge least (by simp)
+      · exact hintStep h.r rows 4 [16381] [1] hp edge least fun small => by
+          simp only [List.mem_cons,not_mem_nil,or_false] at small
           rcases small with rfl
           · decide +kernel
-      · exact hintStep h.r rows 23 [] [41,13,11,5] hp edge least (by decide +kernel) (by decide +kernel) (by simp)
-      · exact hintStep h.r rows 12 [] [181,7] hp edge least (by decide +kernel) (by decide +kernel) (by simp)
-      · exact hintStep h.r rows 12 [] [7,5] hp edge least (by decide +kernel) (by decide +kernel) (by simp)
-      · exact hintStep h.r rows 10 [] [11,7] hp edge least (by decide +kernel) (by decide +kernel) (by simp))
+      · exact hintStep h.r rows 23 [] [41,13,11,5] hp edge least (by simp)
+      · exact hintStep h.r rows 12 [] [181,7] hp edge least (by simp)
+      · exact hintStep h.r rows 12 [] [7,5] hp edge least (by simp)
+      · exact hintStep h.r rows 10 [] [11,7] hp edge least (by simp))
     (fun p hp hx => by
-      simp only [smallRoots,Finset.mem_insert,Finset.mem_singleton] at hx
+      simp only [smallRoots,Finset.mem_insert,mem_singleton] at hx
       rcases hx with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl
       · decide +kernel
       · decide +kernel
@@ -3332,7 +3243,7 @@ theorem one_of_607_991 {a e : ℕ} {P : Finset ℕ}
     intro h991
     have h := facts.light ({3,5,7,19,31,223,607,991}:Finset ℕ) (by
       intro p hp
-      simp only [Finset.mem_insert,Finset.mem_singleton] at hp
+      simp only [Finset.mem_insert,mem_singleton] at hp
       rcases hp with h|h|h|h|h|h|h|h <;> subst p <;> first | exact h607 | exact h991 | exact base (by decide))
     exact (not_le_of_gt h) (by decide +kernel)
   · right
@@ -3342,9 +3253,9 @@ theorem one_of_607_991 {a e : ℕ} {P : Finset ℕ}
     refine ⟨facts,?_,?_⟩
     · intro p hp
       apply base
-      simpa only [Finset.mem_insert,Finset.mem_singleton,List.mem_cons,List.not_mem_nil,or_false] using hp
+      simpa only [Finset.mem_insert,mem_singleton,List.mem_cons,not_mem_nil,or_false] using hp
     · intro p hp
-      simp only [List.mem_cons,List.not_mem_nil,or_false] at hp
+      simp only [List.mem_cons,not_mem_nil,or_false] at hp
       obtain h|h := hp
       · exact h ▸ h607
       · exact h ▸ h991
@@ -3408,9 +3319,9 @@ private theorem prime_in_source {X : Finset ℕ} {s i j q r : ℕ}
   have all : r∣s*(∏p∈X,(p+1)) :=
     (edge.trans (dvd_prod_of_mem (fun p : ℕ => p+1) hq)).trans (dvd_mul_left _ _)
   rw [bx] at all
-  rcases pr.dvd_mul.mp all with const|member
-  · rcases pr.dvd_mul.mp const with t|u
-    · exact (r2 ((Nat.prime_dvd_prime_iff_eq pr Nat.prime_two).mp (pr.dvd_of_dvd_pow t))).elim
+  rcases pr.dvd_mul.1 all with const|member
+  · rcases pr.dvd_mul.1 const with t|u
+    · exact (r2 ((Nat.prime_dvd_prime_iff_eq pr prime_two).mp (pr.dvd_of_dvd_pow t))).elim
     · exact (r257 ((Nat.prime_dvd_prime_iff_eq pr (by decide +kernel : Nat.Prime 257)).mp
         (pr.dvd_of_dvd_pow u))).elim
   · obtain ⟨p,hp,hdiv⟩ := pr.prime.exists_mem_finset_dvd member
@@ -3421,12 +3332,12 @@ private theorem source_quota {X : Finset ℕ} {U V : ℕ} (hu : 0<U)
     mass X < (V:ℚ)/(U:ℚ) := by
   have e : ((U:ℚ)+1)*(∏p∈X,((p:ℚ)+1))=(V:ℚ)*(∏p∈X,(p:ℚ)) := by
     have conv := congrArg (fun t : ℕ => (t:ℚ)) eq
-    simpa only [Nat.cast_mul,Nat.cast_add,Nat.cast_one,Nat.cast_prod] using conv
+    simpa only [cast_mul,Nat.cast_add,Nat.cast_one,Nat.cast_prod] using conv
   have dpos : 0 < ∏p∈X,(p:ℚ) := prod_pos (fun p hp => by exact_mod_cast pos p hp)
   have npos : 0 < ∏p∈X,((p:ℚ)+1) := prod_pos (by intros; positivity)
   unfold mass quota
   rw [prod_div_distrib]
-  apply (div_lt_div_iff₀ dpos (by exact_mod_cast hu)).mpr
+  apply (div_lt_div_iff₀ dpos (by exact_mod_cast hu)).2
   nlinarith
 
 private theorem quota_mono {A X : Finset ℕ} (sub : A⊆X) (prime : ∀p∈X,p.Prime) :
@@ -3458,22 +3369,22 @@ theorem split_bands {a e i j i' j' : ℕ} {X Y : Finset ℕ}
   have ax : A⊆X := inter_subset_right
   have bys : B⊆Y := by
     intro p hp
-    obtain ⟨pf,na⟩ := mem_sdiff.mp hp
-    rcases mem_union.mp (support pf) with h|h
-    · exact (na (mem_inter.mpr ⟨pf,h⟩)).elim
+    obtain ⟨pf,na⟩ := mem_sdiff.1 hp
+    rcases mem_union.1 (support pf) with h|h
+    · exact (na (mem_inter.2 ⟨pf,h⟩)).elim
     · exact h
   have same (q r : ℕ) (qf : q∈fixed) (rf : r∈fixed) (rp : r.Prime)
       (r2 : r≠2) (r257 : r≠257) (edge : r∣q+1) : q∈A ↔ r∈A := by
     constructor
-    · exact fun h => mem_inter.mpr ⟨rf,prime_in_source xp bx (ax h) rp r2 r257 edge⟩
+    · exact fun h => mem_inter.2 ⟨rf,prime_in_source xp bx (ax h) rp r2 r257 edge⟩
     · intro hr
-      rcases mem_union.mp (support qf) with qx|qy
-      · exact mem_inter.mpr ⟨qf,qx⟩
-      · exact (disjoint_left.mp dis (ax hr) (prime_in_source yp by' qy rp r2 r257 edge)).elim
+      rcases mem_union.1 (support qf) with qx|qy
+      · exact mem_inter.2 ⟨qf,qx⟩
+      · exact (disjoint_left.1 dis (ax hr) (prime_in_source yp by' qy rp r2 r257 edge)).elim
   have blocks : Blocks A := ⟨same 5 3 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide),
     same 19 5 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide),
     same 223 7 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)⟩
-  have list := finite_bands ⟨A,mem_powerset.mpr af⟩ blocks
+  have list := finite_bands ⟨A,mem_powerset.2 af⟩ blocks
   have xquota := source_quota (U:=2^a) (by positivity) (fun p hp => (xp p hp).pos) bx
   have yquota := source_quota (U:=257^e) (by positivity) (fun p hp => (yp p hp).pos) by'
   obtain ⟨dle,ei,ei'⟩ := dyadic_index (fun p hp => (xp p hp).pos)
@@ -3481,11 +3392,11 @@ theorem split_bands {a e i j i' j' : ℕ} {X Y : Finset ℕ}
   have aeq : a=i+(257^j).log2 := by omega
   have xscale : (↑(2^i*257^j : ℕ):ℚ)/↑(2^a : ℕ) = weight j := by
     rw [aeq]
-    simp only [Nat.cast_mul,Nat.cast_pow,Nat.cast_ofNat,weight,pow_add]
+    simp only [cast_mul,cast_pow,cast_ofNat,weight,pow_add]
     field_simp
   have yscale : (↑(2^i'*257^j' : ℕ):ℚ)/↑(257^e : ℕ) = 2/weight j := by
     rw [← hj,ei']
-    simp only [Nat.cast_mul,Nat.cast_pow,Nat.cast_ofNat,weight,pow_add,pow_one]
+    simp only [cast_mul,cast_pow,cast_ofNat,weight,pow_add,pow_one]
     field_simp
   rw [xscale] at xquota
   rw [yscale] at yquota
@@ -3500,7 +3411,7 @@ theorem split_bands {a e i j i' j' : ℕ} {X Y : Finset ℕ}
     _ = mass fixed := prod_sdiff af
     _ = _ := by decide +kernel
   have upper : mass B * weight j < 2 :=
-    (lt_div_iff₀ wpos).mp ((quota_mono bys yp).trans_lt yquota)
+    (lt_div_iff₀ wpos).1 ((quota_mono bys yp).trans_lt yquota)
   have all : (262144/131347:ℚ)*weight j < 2*mass A := by
     rw [← whole]
     nlinarith [mul_lt_mul_of_pos_right upper mpos]
@@ -3520,7 +3431,7 @@ three indices. Each has a unique weight from the eight listed endpoints. -/
 theorem small_indices {j : ℕ} (hj : j<178) {L : ℚ} (lst : L∈bands)
     (lo : L<weight j) (hi : weight j<L*width) :
     (j=44 ∧ L=8192/6913) ∨ (j=134 ∧ L=32/19) ∨ (j=142 ∧ L=1024/589) :=
-  checked_indices ⟨j,hj⟩ ⟨L,List.mem_toFinset.mpr lst⟩ lo hi
+  checked_indices ⟨j,hj⟩ ⟨L,List.mem_toFinset.2 lst⟩ lo hi
 
 private def Allocation (j : ℕ) (A : Finset ℕ) : Prop :=
   (j=44 ∧ A={7,31,223}) ∨ (j=134 ∧ A={3,5,19}) ∨ (j=142 ∧ A={3,5,19,31})
@@ -3544,11 +3455,9 @@ theorem split_small {a e i j i' j' : ℕ} {X Y : Finset ℕ}
     (j=44 ∧ A={7,31,223}) ∨ (j=134 ∧ A={3,5,19}) ∨
       (j=142 ∧ A={3,5,19,31}) := by
   obtain ⟨blocks,list,lo,up⟩ := split_bands xp yp dis support bx by' hi hj
-  have eqs := unique_endpoints ⟨fixed∩X,mem_powerset.mpr inter_subset_left⟩ blocks
+  have eqs := unique_endpoints ⟨fixed∩X,mem_powerset.2 inter_subset_left⟩ blocks
   rcases small_indices lt list lo up with ⟨rfl,eq⟩|⟨rfl,eq⟩|⟨rfl,eq⟩
-  · exact eqs.1 eq
-  · exact eqs.2.1 eq
-  · exact eqs.2.2 eq
+  exacts [eqs.1 eq, eqs.2.1 eq, eqs.2.2 eq]
 
 /-- Transfer to an arbitrary proposed first source. The existence and uniqueness
 in #45660 reconstruct its compatible odd source. -/
@@ -3571,10 +3480,10 @@ theorem global_bands {a e i j : ℕ} {P X : Finset ℕ}
     intro p hp
     by_cases h : p∈X
     · exact mem_union_left _ h
-    · exact mem_union_right _ (mem_sdiff.mpr ⟨support hp,h⟩)
-  have dis : Disjoint X (P\X) := disjoint_left.mpr (fun _ hx' hy => (mem_sdiff.mp hy).2 hx')
+    · exact mem_union_right _ (mem_sdiff.2 ⟨support hp,h⟩)
+  have dis : Disjoint X (P\X) := disjoint_left.2 (fun _ hx' hy => (mem_sdiff.1 hy).2 hx')
   have px (p : ℕ) (hp : p∈X) := (prime p (hx hp)).1
-  have py (p : ℕ) (hp : p∈P\X) := (prime p (mem_sdiff.mp hp).1).1
+  have py (p : ℕ) (hp : p∈P\X) := (prime p (mem_sdiff.1 hp).1).1
   obtain ⟨groups,list,lower,upper⟩ := split_bands px py dis cover bx by' hi hj
   exact ⟨groups,list,lower,upper,split_small px py dis cover bx by' hi hj⟩
 
@@ -3595,9 +3504,9 @@ theorem child {X : Finset ℕ} {s i j q r : ℕ}
   have all : r∣s*(∏p∈X,(p+1)) :=
     (edge.trans (dvd_prod_of_mem (fun p : ℕ => p+1) hq)).trans (dvd_mul_left _ _)
   rw [bx] at all
-  rcases pr.dvd_mul.mp all with const|member
-  · rcases pr.dvd_mul.mp const with t|u
-    · exact (r2 ((Nat.prime_dvd_prime_iff_eq pr Nat.prime_two).mp (pr.dvd_of_dvd_pow t))).elim
+  rcases pr.dvd_mul.1 all with const|member
+  · rcases pr.dvd_mul.1 const with t|u
+    · exact (r2 ((Nat.prime_dvd_prime_iff_eq pr prime_two).mp (pr.dvd_of_dvd_pow t))).elim
     · exact (r257 ((Nat.prime_dvd_prime_iff_eq pr (by decide +kernel : Nat.Prime 257)).mp
         (pr.dvd_of_dvd_pow u))).elim
   · obtain ⟨p,hp,hdiv⟩ := pr.prime.exists_mem_finset_dvd member
@@ -3608,12 +3517,12 @@ private theorem source_quota {X : Finset ℕ} {U V : ℕ} (hu : 0<U)
     mass X < (V:ℚ)/(U:ℚ) := by
   have e : ((U:ℚ)+1)*(∏p∈X,((p:ℚ)+1))=(V:ℚ)*(∏p∈X,(p:ℚ)) := by
     have conv := congrArg (fun t : ℕ => (t:ℚ)) eq
-    simpa only [Nat.cast_mul,Nat.cast_add,Nat.cast_one,Nat.cast_prod] using conv
+    simpa only [cast_mul,Nat.cast_add,Nat.cast_one,Nat.cast_prod] using conv
   have dpos : 0 < ∏p∈X,(p:ℚ) := prod_pos (fun p hp => by exact_mod_cast pos p hp)
   have npos : 0 < ∏p∈X,((p:ℚ)+1) := prod_pos (by intros; positivity)
   unfold mass quota
   rw [prod_div_distrib]
-  apply (div_lt_div_iff₀ dpos (by exact_mod_cast hu)).mpr
+  apply (div_lt_div_iff₀ dpos (by exact_mod_cast hu)).2
   nlinarith
 
 theorem monotone {A X : Finset ℕ} (sub : A⊆X) (prime : ∀p∈X,p.Prime) :
@@ -3652,26 +3561,26 @@ theorem source_caps {a e i j i' j' X Y} (s : Sources a e i j i' j' X Y) :
   have ae : a=i+(257^j).log2 := by omega
   have xs : (↑(2^i*257^j : ℕ):ℚ)/↑(2^a : ℕ)=weight j := by
     rw [ae]
-    simp only [Nat.cast_mul,Nat.cast_pow,Nat.cast_ofNat,weight,pow_add]
+    simp only [cast_mul,cast_pow,cast_ofNat,weight,pow_add]
     field_simp
   have ys : (↑(2^i'*257^j' : ℕ):ℚ)/↑(257^e : ℕ)=2/weight j := by
     rw [← s.odd,ei']
-    simp only [Nat.cast_mul,Nat.cast_pow,Nat.cast_ofNat,weight,pow_add,pow_one]
+    simp only [cast_mul,cast_pow,cast_ofNat,weight,pow_add,pow_one]
     field_simp
   rw [xs] at xl
   rw [ys] at yl
   have wp : 0 < weight j := by unfold weight; positivity
   exact ⟨fun _ h => (monotone h s.xp).trans_lt xl,
-    fun _ h => (lt_div_iff₀ wp).mp ((monotone h s.yp).trans_lt yl)⟩
+    fun _ h => (lt_div_iff₀ wp).1 ((monotone h s.yp).trans_lt yl)⟩
 
 theorem same_side {a e i j i' j' X Y p c} (s : Sources a e i j i' j' X Y)
     (hp : p∈X∪Y) (pc : c.Prime) (c2 : c≠2) (cz : c≠257) (ed : c∣p+1) : p∈X ↔ c∈X := by
   constructor
   · exact fun m => child s.xp s.left m pc c2 cz ed
   · intro cx
-    rcases mem_union.mp hp with m|m
+    rcases mem_union.1 hp with m|m
     · exact m
-    · exact (disjoint_left.mp s.dis cx (child s.yp s.right m pc c2 cz ed)).elim
+    · exact (disjoint_left.1 s.dis cx (child s.yp s.right m pc c2 cz ed)).elim
 
 private theorem needed {a e i j i' j' X Y p c} (s : Sources a e i j i' j' X Y)
     (hp : p∈X∪Y) (cf : c∈fixed) (pc : c.Prime) (c2 : c≠2) (cz : c≠257)
@@ -3680,16 +3589,16 @@ private theorem needed {a e i j i' j' X Y p c} (s : Sources a e i j i' j' X Y)
   have sc := source_caps s
   constructor
   · intro h
-    exact sc.1 _ (insert_subset_iff.mpr ⟨both.mpr (mem_inter.mp h).2,inter_subset_right⟩)
+    exact sc.1 _ (insert_subset_iff.2 ⟨both.2 (mem_inter.1 h).2,inter_subset_right⟩)
   · intro h
-    have ny : p∉X := fun m => h (mem_inter.mpr ⟨cf,both.mp m⟩)
-    have py := (mem_union.mp hp).resolve_left ny
+    have ny : p∉X := fun m => h (mem_inter.2 ⟨cf,both.1 m⟩)
+    have py := (mem_union.1 hp).resolve_left ny
     apply sc.2
-    apply insert_subset_iff.mpr
+    apply insert_subset_iff.2
     refine ⟨py,?_⟩
     intro z hz
-    obtain ⟨f,nx⟩ := mem_sdiff.mp hz
-    exact (mem_union.mp (s.supp f)).resolve_left (fun x => nx (mem_inter.mpr ⟨f,x⟩))
+    obtain ⟨f,nx⟩ := mem_sdiff.1 hz
+    exact (mem_union.1 (s.supp f)).resolve_left (fun x => nx (mem_inter.2 ⟨f,x⟩))
 
 private theorem impossible :
     (¬Fits {7,31,223} 607 19 44) ∧
@@ -3709,8 +3618,8 @@ theorem only_44 {a e i j i' j' X Y} (s : Sources a e i j i' j' X Y) (lt : j<178)
     s.left s.right s.two s.odd lt
   · have absent : 607∉X∪Y := fun h => impossible.1 (set ▸ a607 h)
     have present := extra.resolve_left absent
-    have m31 : 31∈X := (mem_inter.mp (show 31∈fixed∩X from set ▸ (by decide))).2
-    exact ⟨rfl,set,absent,(same_side s present (c:=31) (by decide) (by decide) (by decide) (by decide)).mpr m31⟩
+    have m31 : 31∈X := (mem_inter.1 (show 31∈fixed∩X from set ▸ (by decide))).2
+    exact ⟨rfl,set,absent,(same_side s present (c:=31) (by decide) (by decide) (by decide) (by decide)).2 m31⟩
   · exact (extra.elim (fun h => impossible.2.1.1 (set ▸ a607 h))
       (fun h => impossible.2.1.2 (set ▸ a991 h))).elim
   · exact (extra.elim (fun h => impossible.2.2.1 (set ▸ a607 h))
@@ -3755,7 +3664,7 @@ theorem window {P : Finset ℕ} (r : Rules P) {p c K : ℕ} (xs : List ℕ)
   split at hw
   · exact (hw.2 (r.three hp hw.1)).elim
   split at hw
-  · rcases (Nat.dvd_prime (r.prime p hp)).mp hw.2.2 with h1|hp'
+  · rcases (dvd_prime (r.prime p hp)).1 hw.2.2 with h1|hp'
     · omega
     · omega
   · exact (Nat.not_le_of_lt hw.2.2.2.1) (least _ hw.1 hw.2.1 (by simpa using hw.2.2.1) hw.2.2.2.2)|>.elim
@@ -3775,7 +3684,7 @@ theorem fastStep {P : Finset ℕ} (r : Rules P) {t : List (ℕ × ℚ)}
   by_cases far : c*K ≤ p+1
   · exact OMA.Weight257ProofTable.farWeight r rows hp cap.1 (by omega) cap.2
   · exact rest (window r xs hp edge least (K:=K) (by omega) (Nat.pos_of_dvd_of_pos edge p.succ_pos)
-      fun k h => ⟨_,of_decide_eq_true (List.all_eq_true.mp tab k (List.mem_range.mpr h))⟩)
+      fun k h => ⟨_,of_decide_eq_true (all_eq_true.mp tab k (List.mem_range.2 h))⟩)
 
 end OMA.Weight257FastRows
 
@@ -3834,7 +3743,7 @@ private def rootDiv : ℕ → ℕ → ℕ
 private theorem finite_roots {q : ℕ} (pr : q.Prime) (odd : q≠2) (sm : q<33554432)
     (leaf : ∀ c, c.Prime → c≠2 → c∣q+1 → c∈({257}:Finset ℕ)) : q∈smallRoots := by
   obtain ⟨k,j,h⟩ := two_pow_mul_pow_of_odd_primes_eq (M:=q+1) (z:=257) (by omega)
-    (fun c hc h2 hd => Finset.mem_singleton.mp (leaf c hc h2 hd))
+    (fun c hc h2 hd => mem_singleton.1 (leaf c hc h2 hd))
   have kp : 1≤2^k := Nat.one_le_two_pow
   have jp : 1≤257^j := Nat.one_le_pow j 257 (by decide)
   have ksmall : k<27 := by
@@ -3858,7 +3767,7 @@ private theorem finite_roots {q : ℕ} (pr : q.Prime) (odd : q≠2) (sm : q<3355
   · have := pr.two_le; omega
   · exact (odd two).elim
   · obtain ⟨une,lt,div⟩ := cop
-    rcases (Nat.dvd_prime pr).mp div with h|h <;> omega
+    rcases (dvd_prime pr).1 div with h|h <;> omega
   · have := leaf 3 (by decide) (by decide) th
     norm_num at this
 
@@ -3874,26 +3783,26 @@ theorem cap {a : ℕ} {P R : Finset ℕ} (pr : ∀p∈P,p.Prime ∧ p≠2) (ha :
   obtain ⟨L,sub,leaf,ineq⟩ := master_gen pr hK (by positivity) balance w bounds steps
   let U := L.filter (fun p => p<33554432)
   let V := L.filter (fun p => ¬p<33554432)
-  have vp (p : ℕ) (hp : p∈V) : p∈P := sub (Finset.mem_filter.mp hp).1
+  have vp (p : ℕ) (hp : p∈V) : p∈P := sub (mem_filter.1 hp).1
   have wpos (p : ℕ) (hp : p∈P) : 0≤w p := by
     apply le_trans _ (bounds p hp).1
     unfold A
     positivity
-  have low : ∏p∈U,w p ≤ ∏p∈R,w p := Finset.prod_le_prod_of_subset_of_one_le
-    (fun p hp => let v := Finset.mem_filter.mp hp; keep p (sub v.1)
+  have low : ∏p∈U,w p ≤ ∏p∈R,w p := prod_le_prod_of_subset_of_one_le
+    (fun p hp => let v := mem_filter.1 hp; keep p (sub v.1)
       (finite_roots (pr p (sub v.1)).1 (pr p (sub v.1)).2 v.2 (leaf p v.1)))
-    (fun p hp => wpos p (sub (Finset.mem_filter.mp hp).1)) (fun p hp _ => ones p hp)
+    (fun p hp => wpos p (sub (mem_filter.1 hp).1)) (fun p hp _ => ones p hp)
   have upper : ∏p∈V,w p ≤ (33554432/33554413:ℚ) := by
-    calc _ ≤ ∏p∈V,OMA.Weight257Roots.beta p := Finset.prod_le_prod
+    calc _ ≤ ∏p∈V,OMA.Weight257Roots.beta p := prod_le_prod
             (fun p hp => wpos p (vp p hp)) (fun p hp => (bounds p (vp p hp)).2)
          _ ≤ _ := by
            have h := OMA.Weight257Roots.combined_threshold V (M:=33554432) (L:=3) (by decide)
              (by decide) (by decide) (fun p hp => (pr p (vp p hp)).1.two_le)
-             (fun p hp => by have := (Finset.mem_filter.mp hp).2; omega) (fun p hp => by
+             (fun p hp => by have := (mem_filter.1 hp).2; omega) (fun p hp => by
                by_cases h : ∃k,p+1=2^k
                · exact Or.inl h
                · exact Or.inr (zleaf_form (by decide +kernel : Nat.Prime 257) (by decide)
-                   (pr p (vp p hp)).1 (pr p (vp p hp)).2 (leaf p (Finset.mem_filter.mp hp).1) h))
+                   (pr p (vp p hp)).1 (pr p (vp p hp)).2 (leaf p (mem_filter.1 hp).1) h))
            norm_num at h ⊢
            exact h
   have x : (4294967296:ℚ)≤2^a := by
@@ -3905,14 +3814,14 @@ theorem cap {a : ℕ} {P R : Finset ℕ} (pr : ∀p∈P,p.Prime ∧ p≠2) (ha :
     push_cast
     apply mul_le_mul_of_nonneg_right _ (by positivity)
     linarith
-  have prodR : 0≤∏p∈R,w p := Finset.prod_nonneg fun p hp => (zero_le_one.trans (ones p hp))
-  have sEq : (∏p∈U,w p)*(∏p∈V,w p)=∏p∈L,w p := Finset.prod_filter_mul_prod_filter_not L _ _
+  have prodR : 0≤∏p∈R,w p := prod_nonneg fun p hp => (zero_le_one.trans (ones p hp))
+  have sEq : (∏p∈U,w p)*(∏p∈V,w p)=∏p∈L,w p := prod_filter_mul_prod_filter_not L _ _
   rw [←sEq] at ineq
   refine ineq.trans ?_
   rw [mul_assoc ((4294967297/4294967296:ℚ)*(2^353/257^44))]
-  exact mul_le_mul fac (mul_le_mul low upper (Finset.prod_nonneg fun p hp => wpos p (vp p hp)) prodR)
-    (mul_nonneg (Finset.prod_nonneg fun p hp => wpos p (sub (Finset.mem_filter.mp hp).1))
-      (Finset.prod_nonneg fun p hp => wpos p (vp p hp))) (by positivity)
+  exact mul_le_mul fac (mul_le_mul low upper (prod_nonneg fun p hp => wpos p (vp p hp)) prodR)
+    (mul_nonneg (prod_nonneg fun p hp => wpos p (sub (mem_filter.1 hp).1))
+      (prod_nonneg fun p hp => wpos p (vp p hp))) (by positivity)
 
 end OMA.Weight257SourceCap
 
@@ -3948,7 +3857,7 @@ theorem reject {a : ℕ} {P : Finset ℕ} (h : H P) (pr : ∀p∈P,p.Prime ∧ p
     intro hp
     have cap := h.strict ({7,31,127}:Finset ℕ) (by
       intro y hy
-      simp only [Finset.mem_insert,Finset.mem_singleton] at hy
+      simp only [Finset.mem_insert,mem_singleton] at hy
       rcases hy with rfl|rfl|rfl
       · exact (h.has 7 (by decide))
       · exact (h.has 31 (by decide))
@@ -3960,7 +3869,7 @@ theorem reject {a : ℕ} {P : Finset ℕ} (h : H P) (pr : ∀p∈P,p.Prime ∧ p
     intro hp
     have cap := h.strict ({7,31,223,991,1783,7927,8191}:Finset ℕ) (by
       intro y hy
-      simp only [Finset.mem_insert,Finset.mem_singleton] at hy
+      simp only [Finset.mem_insert,mem_singleton] at hy
       rcases hy with rfl|rfl|rfl|rfl|rfl|rfl|rfl
       · exact (h.has 7 (by decide))
       · exact (h.has 31 (by decide))
@@ -3974,14 +3883,14 @@ theorem reject {a : ℕ} {P : Finset ℕ} (h : H P) (pr : ∀p∈P,p.Prime ∧ p
     (fun p hp c hc edge least special => by
       have key := W_key special
       change c∈[7,31,223,991,1783,7927,16447,131071,228223,263167,524287,528391,1048573] at key
-      simp only [List.mem_cons,List.not_mem_nil,or_false] at key
+      simp only [List.mem_cons,not_mem_nil,or_false] at key
       rcases key with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl
-      · exact sameStep h.1 223 hp edge (by decide) (by norm_num) (by decide) (by decide +kernel)
-      · exact sameStep h.1 991 hp edge (by decide) (by norm_num) (by decide) (by decide +kernel)
-      · exact sameStep h.1 1783 hp edge (by decide) (by norm_num) (by decide) (by decide +kernel)
-      · exact sameStep h.1 7927 hp edge (by decide) (by norm_num) (by decide) (by decide +kernel)
+      · exact sameStep h.1 223 hp edge
+      · exact sameStep h.1 991 hp edge
+      · exact sameStep h.1 1783 hp edge
+      · exact sameStep h.1 7927 hp edge
       · exact OMA.Weight257FastRows.fastStep h.r rows 228 [228223] [10,34,218,26,302,10,14,38,118,22,10,526,75,14,87,10,26,214,34,59,10,0,135,46,147,10,38,14,122,26,10,22,382,86,14,10,219,15] hp edge least (by decide +kernel) (by decide +kernel) fun small => by
-          simp only [List.mem_cons,List.not_mem_nil,or_false] at small
+          simp only [List.mem_cons,not_mem_nil,or_false] at small
           rcases small with rfl
           · decide +kernel
       · exact OMA.Weight257FastRows.fastStep h.r rows 464 [] [166,10,15,46,14,58,10,82,11,26,38,10,22,11,62,34,10,118,14,59,1306,10,26,22,147,14,10,83,446,38,106,10,14,11,22,26,10,15,142,14,458,10,255,718,254,22,10,134,26,34,694,10,315,14,94,802,10,87,262,179,14,10,23,58,122,15,10,14,86,3602,423,10,46,74,14,278,10] hp edge least (by decide +kernel) (by decide +kernel) (by simp)
@@ -3990,13 +3899,13 @@ theorem reject {a : ℕ} {P : Finset ℕ} (h : H P) (pr : ∀p∈P,p.Prime ∧ p
       · exact OMA.Weight257FastRows.fastStep h.r rows 17 [] [10,34,15] hp edge least (by decide +kernel) (by decide +kernel) (by simp)
       · exact OMA.Weight257FastRows.fastStep h.r rows 14 [] [214,10] hp edge least (by decide +kernel) (by decide +kernel) (by simp)
       · exact OMA.Weight257FastRows.fastStep h.r rows 3 [1048573] [] hp edge least (by decide +kernel) (by decide +kernel) fun small => by
-          simp only [List.mem_cons,List.not_mem_nil,or_false] at small
+          simp only [List.mem_cons,not_mem_nil,or_false] at small
           rcases small with rfl
           · decide +kernel
       · exact OMA.Weight257FastRows.fastStep h.r rows 7 [] [22] hp edge least (by decide +kernel) (by decide +kernel) (by simp)
       · exact OMA.Weight257FastRows.fastStep h.r rows 4 [] [10] hp edge least (by decide +kernel) (by decide +kernel) (by simp))
     (fun p hp hx => by
-      simp only [OMA.Weight257SourceCap.smallRoots,Finset.mem_insert,Finset.mem_singleton] at hx
+      simp only [OMA.Weight257SourceCap.smallRoots,Finset.mem_insert,mem_singleton] at hx
       rcases hx with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl
       · exact (bad3 hp).elim
       · decide +kernel
@@ -4004,12 +3913,7 @@ theorem reject {a : ℕ} {P : Finset ℕ} (h : H P) (pr : ∀p∈P,p.Prime ∧ p
       · exact (bad127 hp).elim
       · exact (bad4111 hp).elim
       · exact (bad8191 hp).elim
-      · decide +kernel
-      · decide +kernel
-      · decide +kernel
-      · decide +kernel
-      · decide +kernel
-      · decide +kernel
+      iterate 6 decide +kernel
       · decide +kernel)
     (by decide +kernel)
   exact (not_lt_of_ge final) (by decide +kernel)
@@ -4058,7 +3962,7 @@ theorem reject {a : ℕ} {P : Finset ℕ} (h : H P) (pr : ∀p∈P,p.Prime ∧ p
     intro hp
     have cap := h.strict ({7,31,223,991,1783,8191,16381,16447}:Finset ℕ) (by
       intro y hy
-      simp only [Finset.mem_insert,Finset.mem_singleton] at hy
+      simp only [Finset.mem_insert,mem_singleton] at hy
       rcases hy with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl
       · exact (h.has 7 (by decide))
       · exact (h.has 31 (by decide))
@@ -4075,7 +3979,7 @@ theorem reject {a : ℕ} {P : Finset ℕ} (h : H P) (pr : ∀p∈P,p.Prime ∧ p
     intro hp
     have cap := h.strict ({7,31,127}:Finset ℕ) (by
       intro y hy
-      simp only [Finset.mem_insert,Finset.mem_singleton] at hy
+      simp only [Finset.mem_insert,mem_singleton] at hy
       rcases hy with rfl|rfl|rfl
       · exact (h.has 7 (by decide))
       · exact (h.has 31 (by decide))
@@ -4087,22 +3991,22 @@ theorem reject {a : ℕ} {P : Finset ℕ} (h : H P) (pr : ∀p∈P,p.Prime ∧ p
     (fun p hp c hc edge least special => by
       have key := W_key special
       change c∈[7,31,223,991,1783,8191,16447,131071,228223,262111,263167,524221,524287,528391,1048573] at key
-      simp only [List.mem_cons,List.not_mem_nil,or_false] at key
+      simp only [List.mem_cons,not_mem_nil,or_false] at key
       rcases key with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl
-      · exact sameStep h.1 223 hp edge (by decide) (by norm_num) (by decide) (by decide +kernel)
-      · exact sameStep h.1 991 hp edge (by decide) (by norm_num) (by decide) (by decide +kernel)
-      · exact sameStep h.1 1783 hp edge (by decide) (by norm_num) (by decide) (by decide +kernel)
+      · exact sameStep h.1 223 hp edge
+      · exact sameStep h.1 991 hp edge
+      · exact sameStep h.1 1783 hp edge
       · exact OMA.Weight257FastRows.fastStep h.r rows 2032 [7927,1976053] [14,0,15,11,10,38,39,14,11,10,63,158,26,11,10,34,15,46,134,10,22,14,74,11,10,26,159,83,14,10,15,22,34,94,10,14,219,278,26,10,46,358,14,38,10,206,62,862,118,10,303,26,315,22,10,146,14,87,11,10,122,47,38,14,10,15,34,298,11,10,14,215,15,542,10,22,459,14,58,10,94,38,27,34,10,134,22,263,866,10,26,14,555,11,10,23,74,22,14,10,34,922,166,26,10,14,23,58,22,10,82,335,14,11,10,1142,26,34,86,10,422,122,1546,11,10,95,14,94,146,10,22,538,46,14,10,1514,58,386,38,10,14,22,26,11,10,219,879,14,206,10,23,34,22,11,10,26,15,38,11,10,27,14,975,22,10,58,118,503,14,10,62,214,23,11,10,14,38,15,46,10,254,26,14,11,10,22,27,563,346,10,1143,15,82,11,10,38,14,75,11,10,1538,46,34,14,10,1874,1239,22,11,10,14,635,562,11,10,35,178,14,22,10,26,94,1198,58,10,118,15,982,11,10,1383,14,62,26,10,394,34,179,14,10,22,502,1455,122,10,14,26,46,158,10,1503,22,14,34,10,718,142,387,11,10,23,15,22,62,10,399,14,803,94,10,34,38,26,14,10,1934,1659,27,214,10,14,58,15,566,10,26,134,14,1082,10,38,39,1762,46,10,22,554,447,26,10,202,14,1815,662,10,178,22,254,14,10,58,26,706,194,10,14,46,22,74,10,63,34,14,398,10,62,23,142,22,10,386,422,0,86,10,914,14,26,34] hp edge least (by decide +kernel) (by decide +kernel) fun small => by
-          simp only [List.mem_cons,List.not_mem_nil,or_false] at small
+          simp only [List.mem_cons,not_mem_nil,or_false] at small
           rcases small with rfl|rfl
           · exact (bad7927 hp).elim
           · exact (bad1976053 hp).elim
       · exact OMA.Weight257FastRows.fastStep h.r rows 230 [228223] [10,34,218,26,302,10,14,38,118,22,10,526,75,14,87,10,26,214,34,59,10,0,135,46,147,10,38,14,122,26,10,22,382,86,14,10,219,15] hp edge least (by decide +kernel) (by decide +kernel) fun small => by
-          simp only [List.mem_cons,List.not_mem_nil,or_false] at small
+          simp only [List.mem_cons,not_mem_nil,or_false] at small
           rcases small with rfl
           · decide +kernel
       · exact OMA.Weight257FastRows.fastStep h.r rows 40 [16381,262111] [0,14,26,11,10,0,58] hp edge least (by decide +kernel) (by decide +kernel) fun small => by
-          simp only [List.mem_cons,List.not_mem_nil,or_false] at small
+          simp only [List.mem_cons,not_mem_nil,or_false] at small
           rcases small with rfl|rfl
           · exact (bad16381 hp).elim
           · decide +kernel
@@ -4110,32 +4014,26 @@ theorem reject {a : ℕ} {P : Finset ℕ} (h : H P) (pr : ∀p∈P,p.Prime ∧ p
       · exact OMA.Weight257FastRows.fastStep h.r rows 31 [] [22,26,15,622,10] hp edge least (by decide +kernel) (by decide +kernel) (by simp)
       · exact OMA.Weight257FastRows.fastStep h.r rows 18 [] [10,34,15] hp edge least (by decide +kernel) (by decide +kernel) (by simp)
       · exact OMA.Weight257FastRows.fastStep h.r rows 4 [524221] [] hp edge least (by decide +kernel) (by decide +kernel) fun small => by
-          simp only [List.mem_cons,List.not_mem_nil,or_false] at small
+          simp only [List.mem_cons,not_mem_nil,or_false] at small
           rcases small with rfl
           · decide +kernel
       · exact OMA.Weight257FastRows.fastStep h.r rows 16 [] [214,10,15] hp edge least (by decide +kernel) (by decide +kernel) (by simp)
       · exact OMA.Weight257FastRows.fastStep h.r rows 8 [] [34] hp edge least (by decide +kernel) (by decide +kernel) (by simp)
       · exact OMA.Weight257FastRows.fastStep h.r rows 3 [1048573] [] hp edge least (by decide +kernel) (by decide +kernel) fun small => by
-          simp only [List.mem_cons,List.not_mem_nil,or_false] at small
+          simp only [List.mem_cons,not_mem_nil,or_false] at small
           rcases small with rfl
           · decide +kernel
       · exact OMA.Weight257FastRows.fastStep h.r rows 8 [] [22] hp edge least (by decide +kernel) (by decide +kernel) (by simp)
       · exact OMA.Weight257FastRows.fastStep h.r rows 4 [] [10] hp edge least (by decide +kernel) (by decide +kernel) (by simp))
     (fun p hp hx => by
-      simp only [OMA.Weight257SourceCap.smallRoots,Finset.mem_insert,Finset.mem_singleton] at hx
+      simp only [OMA.Weight257SourceCap.smallRoots,Finset.mem_insert,mem_singleton] at hx
       rcases hx with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl
       · exact (bad3 hp).elim
       · decide +kernel
       · decide +kernel
       · exact (bad127 hp).elim
       · exact (bad4111 hp).elim
-      · decide +kernel
-      · decide +kernel
-      · decide +kernel
-      · decide +kernel
-      · decide +kernel
-      · decide +kernel
-      · decide +kernel
+      iterate 7 decide +kernel
       · decide +kernel)
     (by decide +kernel)
   exact (not_lt_of_ge final) (by decide +kernel)
@@ -4175,7 +4073,7 @@ theorem reject {a : ℕ} {P : Finset ℕ} (h : H P) (pr : ∀p∈P,p.Prime ∧ p
     intro hp
     have cap := h.strict ({7,31,127}:Finset ℕ) (by
       intro y hy
-      simp only [Finset.mem_insert,Finset.mem_singleton] at hy
+      simp only [Finset.mem_insert,mem_singleton] at hy
       rcases hy with rfl|rfl|rfl
       · exact (h.has 7 (by decide))
       · exact (h.has 31 (by decide))
@@ -4189,21 +4087,21 @@ theorem reject {a : ℕ} {P : Finset ℕ} (h : H P) (pr : ∀p∈P,p.Prime ∧ p
     (fun p hp c hc edge least special => by
       have key := W_key special
       change c∈[7,31,223,991,1783,8191,16381,131071,228223,263167,524287,528391,1048573] at key
-      simp only [List.mem_cons,List.not_mem_nil,or_false] at key
+      simp only [List.mem_cons,not_mem_nil,or_false] at key
       rcases key with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl
-      · exact sameStep h.1 223 hp edge (by decide) (by norm_num) (by decide) (by decide +kernel)
-      · exact sameStep h.1 991 hp edge (by decide) (by norm_num) (by decide) (by decide +kernel)
-      · exact sameStep h.1 1783 hp edge (by decide) (by norm_num) (by decide) (by decide +kernel)
+      · exact sameStep h.1 223 hp edge
+      · exact sameStep h.1 991 hp edge
+      · exact sameStep h.1 1783 hp edge
       · exact OMA.Weight257FastRows.fastStep h.r rows 1848 [7927] [14,0,15,11,10,38,39,14,11,10,63,158,26,11,10,34,15,46,134,10,22,14,74,11,10,26,159,83,14,10,15,22,34,94,10,14,219,278,26,10,46,358,14,38,10,206,62,862,118,10,303,26,315,22,10,146,14,87,11,10,122,47,38,14,10,15,34,298,11,10,14,215,15,542,10,22,459,14,58,10,94,38,27,34,10,134,22,263,866,10,26,14,555,11,10,23,74,22,14,10,34,922,166,26,10,14,23,58,22,10,82,335,14,11,10,1142,26,34,86,10,422,122,1546,11,10,95,14,94,146,10,22,538,46,14,10,1514,58,386,38,10,14,22,26,11,10,219,879,14,206,10,23,34,22,11,10,26,15,38,11,10,27,14,975,22,10,58,118,503,14,10,62,214,23,11,10,14,38,15,46,10,254,26,14,11,10,22,27,563,346,10,1143,15,82,11,10,38,14,75,11,10,1538,46,34,14,10,1874,1239,22,11,10,14,635,562,11,10,35,178,14,22,10,26,94,1198,58,10,118,15,982,11,10,1383,14,62,26,10,394,34,179,14,10,22,502,1455,122,10,14,26,46,158,10,1503,22,14,34,10,718,142,387,11,10,23,15,22,62,10,399,14,803,94,10,34,38,26,14,10,1934,1659,27,214,10,14,58,15,566,10,26,134,14,1082,10,38,39,1762,46,10,22,554,447,26,10,202,14,1815,662,10,178,22,254] hp edge least (by decide +kernel) (by decide +kernel) fun small => by
-          simp only [List.mem_cons,List.not_mem_nil,or_false] at small
+          simp only [List.mem_cons,not_mem_nil,or_false] at small
           rcases small with rfl
           · exact (bad7927 hp).elim
       · exact OMA.Weight257FastRows.fastStep h.r rows 226 [228223] [10,34,218,26,302,10,14,38,118,22,10,526,75,14,87,10,26,214,34,59,10,0,135,46,147,10,38,14,122,26,10,22,382,86,14,10,219,15] hp edge least (by decide +kernel) (by decide +kernel) fun small => by
-          simp only [List.mem_cons,List.not_mem_nil,or_false] at small
+          simp only [List.mem_cons,not_mem_nil,or_false] at small
           rcases small with rfl
           · decide +kernel
       · exact OMA.Weight257FastRows.fastStep h.r rows 4 [16381] [] hp edge least (by decide +kernel) (by decide +kernel) fun small => by
-          simp only [List.mem_cons,List.not_mem_nil,or_false] at small
+          simp only [List.mem_cons,not_mem_nil,or_false] at small
           rcases small with rfl
           · decide +kernel
       · exact OMA.Weight257FastRows.fastStep h.r rows 204 [] [362,14,26,11,10,38,39,23,14,10,1366,146,62,34,10,14,122,1018,82,10,74,466,14,1966,10,46,626,83,26,10,22,95,195,11] hp edge least (by decide +kernel) (by decide +kernel) (by simp)
@@ -4211,13 +4109,13 @@ theorem reject {a : ℕ} {P : Finset ℕ} (h : H P) (pr : ∀p∈P,p.Prime ∧ p
       · exact OMA.Weight257FastRows.fastStep h.r rows 15 [] [10,34,15] hp edge least (by decide +kernel) (by decide +kernel) (by simp)
       · exact OMA.Weight257FastRows.fastStep h.r rows 13 [] [214,10] hp edge least (by decide +kernel) (by decide +kernel) (by simp)
       · exact OMA.Weight257FastRows.fastStep h.r rows 3 [1048573] [] hp edge least (by decide +kernel) (by decide +kernel) fun small => by
-          simp only [List.mem_cons,List.not_mem_nil,or_false] at small
+          simp only [List.mem_cons,not_mem_nil,or_false] at small
           rcases small with rfl
           · decide +kernel
       · exact OMA.Weight257FastRows.fastStep h.r rows 7 [] [22] hp edge least (by decide +kernel) (by decide +kernel) (by simp)
       · exact OMA.Weight257FastRows.fastStep h.r rows 4 [] [10] hp edge least (by decide +kernel) (by decide +kernel) (by simp))
     (fun p hp hx => by
-      simp only [OMA.Weight257SourceCap.smallRoots,Finset.mem_insert,Finset.mem_singleton] at hx
+      simp only [OMA.Weight257SourceCap.smallRoots,Finset.mem_insert,mem_singleton] at hx
       rcases hx with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl
       · exact (bad3 hp).elim
       · decide +kernel
@@ -4226,11 +4124,7 @@ theorem reject {a : ℕ} {P : Finset ℕ} (h : H P) (pr : ∀p∈P,p.Prime ∧ p
       · exact (bad4111 hp).elim
       · decide +kernel
       · exact (bad16447 hp).elim
-      · decide +kernel
-      · decide +kernel
-      · decide +kernel
-      · decide +kernel
-      · decide +kernel
+      iterate 5 decide +kernel
       · decide +kernel)
     (by decide +kernel)
   exact (not_lt_of_ge final) (by decide +kernel)
@@ -4266,7 +4160,7 @@ theorem reject {a : ℕ} {P : Finset ℕ} (h : H P) (pr : ∀p∈P,p.Prime ∧ p
     intro hp
     have cap := h.strict ({7,31,127}:Finset ℕ) (by
       intro y hy
-      simp only [Finset.mem_insert,Finset.mem_singleton] at hy
+      simp only [Finset.mem_insert,mem_singleton] at hy
       rcases hy with rfl|rfl|rfl
       · exact (h.has 7 (by decide))
       · exact (h.has 31 (by decide))
@@ -4280,17 +4174,17 @@ theorem reject {a : ℕ} {P : Finset ℕ} (h : H P) (pr : ∀p∈P,p.Prime ∧ p
     (fun p hp c hc edge least special => by
       have key := W_key special
       change c∈[7,31,223,991,1783,16447,131071,228223,263167] at key
-      simp only [List.mem_cons,List.not_mem_nil,or_false] at key
+      simp only [List.mem_cons,not_mem_nil,or_false] at key
       rcases key with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl
-      · exact sameStep h.1 223 hp edge (by decide) (by norm_num) (by decide) (by decide +kernel)
-      · exact sameStep h.1 991 hp edge (by decide) (by norm_num) (by decide) (by decide +kernel)
-      · exact sameStep h.1 1783 hp edge (by decide) (by norm_num) (by decide) (by decide +kernel)
+      · exact sameStep h.1 223 hp edge
+      · exact sameStep h.1 991 hp edge
+      · exact sameStep h.1 1783 hp edge
       · exact OMA.Weight257FastRows.fastStep h.r rows 645 [7927] [14,0,15,11,10,38,39,14,11,10,63,158,26,11,10,34,15,46,134,10,22,14,74,11,10,26,159,83,14,10,15,22,34,94,10,14,219,278,26,10,46,358,14,38,10,206,62,862,118,10,303,26,315,22,10,146,14,87,11,10,122,47,38,14,10,15,34,298,11,10,14,215,15,542,10,22,459,14,58,10,94,38,27,34,10,134,22,263,866,10,26,14,555,11,10,23,74,22,14,10,34,922,166,26,10,14,23,58] hp edge least (by decide +kernel) (by decide +kernel) fun small => by
-          simp only [List.mem_cons,List.not_mem_nil,or_false] at small
+          simp only [List.mem_cons,not_mem_nil,or_false] at small
           rcases small with rfl
           · exact (bad7927 hp).elim
       · exact OMA.Weight257FastRows.fastStep h.r rows 160 [228223] [10,34,218,26,302,10,14,38,118,22,10,526,75,14,87,10,26,214,34,59,10,0,135,46,147,10,38] hp edge least (by decide +kernel) (by decide +kernel) fun small => by
-          simp only [List.mem_cons,List.not_mem_nil,or_false] at small
+          simp only [List.mem_cons,not_mem_nil,or_false] at small
           rcases small with rfl
           · decide +kernel
       · exact OMA.Weight257FastRows.fastStep h.r rows 47 [] [14,10,15,26,27,34,10,14] hp edge least (by decide +kernel) (by decide +kernel) (by simp)
@@ -4298,7 +4192,7 @@ theorem reject {a : ℕ} {P : Finset ℕ} (h : H P) (pr : ∀p∈P,p.Prime ∧ p
       · exact OMA.Weight257FastRows.fastStep h.r rows 4 [] [10] hp edge least (by decide +kernel) (by decide +kernel) (by simp)
       · exact OMA.Weight257FastRows.fastStep h.r rows 3 [] [214] hp edge least (by decide +kernel) (by decide +kernel) (by simp))
     (fun p hp hx => by
-      simp only [OMA.Weight257SourceCap.smallRoots,Finset.mem_insert,Finset.mem_singleton] at hx
+      simp only [OMA.Weight257SourceCap.smallRoots,Finset.mem_insert,mem_singleton] at hx
       rcases hx with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl
       · exact (bad3 hp).elim
       · decide +kernel
@@ -4306,12 +4200,7 @@ theorem reject {a : ℕ} {P : Finset ℕ} (h : H P) (pr : ∀p∈P,p.Prime ∧ p
       · exact (bad127 hp).elim
       · exact (bad4111 hp).elim
       · exact (bad8191 hp).elim
-      · decide +kernel
-      · decide +kernel
-      · decide +kernel
-      · decide +kernel
-      · decide +kernel
-      · decide +kernel
+      iterate 6 decide +kernel
       · decide +kernel)
     (by decide +kernel)
   exact (not_lt_of_ge final) (by decide +kernel)
@@ -4359,10 +4248,10 @@ theorem reject_source {a e i i' j' : ℕ} {X Y : Finset ℕ}
     exact (source_caps s).1 S sub
   have good {p : ℕ} (hp : p∈({7,31,223}:Finset ℕ)) : p∈X := by
     rw [←set] at hp
-    exact (mem_inter.mp hp).2
+    exact (mem_inter.1 hp).2
   have bad {p : ℕ} (pf : p∈fixed) (hp : p∉({7,31,223}:Finset ℕ)) : p∉X := by
     rw [←set] at hp
-    exact fun h => hp (mem_inter.mpr ⟨pf,h⟩)
+    exact fun h => hp (mem_inter.2 ⟨pf,h⟩)
   have m7 := good (p:=7) (by decide)
   have m31 := good (p:=31) (by decide)
   have m223 := good (p:=223) (by decide)
@@ -4371,47 +4260,47 @@ theorem reject_source {a e i i' j' : ℕ} {X Y : Finset ℕ}
   have n19 := bad (p:=19) (by decide) (by decide)
   have n607 (h : 607∈X) := no607 (inP h)
   have m1783 : 1783∈X := (same_side s p1783 (c:=223) (by decide +kernel) (by decide)
-    (by decide) (by decide)).mpr m223
+    (by decide) (by decide)).2 m223
   have n4111 (h : 4111∈X) : False := by
     have b := strict {7,31,223,991,1783,4111} (by
       intro p hp
-      simp only [Finset.mem_insert,Finset.mem_singleton] at hp
+      simp only [Finset.mem_insert,mem_singleton] at hp
       rcases hp with rfl|rfl|rfl|rfl|rfl|rfl <;> assumption)
     exact (not_le_of_gt b) (by decide +kernel)
   by_cases m7927 : 7927∈X
   · apply Weight257ColorRow0.reject (P:=X) ?_ pr ha bal
     refine ⟨⟨rx,?_,?_⟩,strict⟩
     · intro p hp
-      simp only [List.mem_cons,List.not_mem_nil,or_false] at hp
+      simp only [List.mem_cons,not_mem_nil,or_false] at hp
       rcases hp with rfl|rfl|rfl|rfl|rfl|rfl <;> assumption
     · intro p hp
-      simp only [List.mem_cons,List.not_mem_nil,or_false] at hp
+      simp only [List.mem_cons,not_mem_nil,or_false] at hp
       rcases hp with rfl|rfl|rfl|rfl|rfl <;> assumption
   · by_cases m8191 : 8191∈X
     · by_cases m16447 : 16447∈X
       · apply Weight257ColorRow1.reject (P:=X) ?_ pr ha bal
         refine ⟨⟨rx,?_,?_⟩,strict⟩
         · intro p hp
-          simp only [List.mem_cons,List.not_mem_nil,or_false] at hp
+          simp only [List.mem_cons,not_mem_nil,or_false] at hp
           rcases hp with rfl|rfl|rfl|rfl|rfl|rfl|rfl <;> assumption
         · intro p hp
-          simp only [List.mem_cons,List.not_mem_nil,or_false] at hp
+          simp only [List.mem_cons,not_mem_nil,or_false] at hp
           rcases hp with rfl|rfl|rfl|rfl|rfl|rfl <;> assumption
       · apply Weight257ColorRow2.reject (P:=X) ?_ pr ha bal
         refine ⟨⟨rx,?_,?_⟩,strict⟩
         · intro p hp
-          simp only [List.mem_cons,List.not_mem_nil,or_false] at hp
+          simp only [List.mem_cons,not_mem_nil,or_false] at hp
           rcases hp with rfl|rfl|rfl|rfl|rfl|rfl <;> assumption
         · intro p hp
-          simp only [List.mem_cons,List.not_mem_nil,or_false] at hp
+          simp only [List.mem_cons,not_mem_nil,or_false] at hp
           rcases hp with rfl|rfl|rfl|rfl|rfl|rfl|rfl <;> assumption
     · apply Weight257ColorRow3.reject (P:=X) ?_ pr ha bal
       refine ⟨⟨rx,?_,?_⟩,strict⟩
       · intro p hp
-        simp only [List.mem_cons,List.not_mem_nil,or_false] at hp
+        simp only [List.mem_cons,not_mem_nil,or_false] at hp
         rcases hp with rfl|rfl|rfl|rfl|rfl <;> assumption
       · intro p hp
-        simp only [List.mem_cons,List.not_mem_nil,or_false] at hp
+        simp only [List.mem_cons,not_mem_nil,or_false] at hp
         rcases hp with rfl|rfl|rfl|rfl|rfl|rfl|rfl <;> assumption
 
 /- The union balance supplies 1783 from its already checked forest
@@ -4428,7 +4317,7 @@ theorem no_44 {a e i i' j' : ℕ} {X Y : Finset ℕ}
     apply OMA.Weight257Branch11.reject (P:=X∪Y) ?_ prime ha he full
     refine ⟨r,?_,?_⟩
     · intro p hp
-      simp only [List.mem_cons,List.not_mem_nil,or_false] at hp
+      simp only [List.mem_cons,not_mem_nil,or_false] at hp
       rcases hp with rfl|rfl|rfl|rfl|rfl|rfl|rfl
       all_goals first | exact mem_union_left _ m991 | exact s.supp (by decide)
     · simpa using no
@@ -4495,7 +4384,7 @@ theorem same_valuation (X : Finset ℕ) :
   have sub : A⊆X := inter_subset_right
   have each : ∀ p∈fixed, (p+1).factorization 257=0 := by decide +kernel
   have zero : (∑p∈A,(p+1).factorization 257)=0 :=
-    sum_eq_zero fun p hp => each p (mem_inter.mp hp).1
+    sum_eq_zero fun p hp => each p (mem_inter.1 hp).1
   have split := sum_sdiff sub (f:=fun p : ℕ => (p+1).factorization 257)
   rw [zero,add_zero] at split
   simpa only [A,erase_fixed] using split.symm
@@ -4510,7 +4399,7 @@ theorem source_residual {a i j : ℕ} {X : Finset ℕ}
   let A := fixed∩X
   have af : A⊆fixed := inter_subset_left
   have ax : A⊆X := inter_subset_right
-  obtain ⟨w,mem,equ⟩ := finite_ratios ⟨A,mem_powerset.mpr af⟩ groups
+  obtain ⟨w,mem,equ⟩ := finite_ratios ⟨A,mem_powerset.2 af⟩ groups
   have hp : ∀p∈fixed,0<p := by decide +kernel
   have res := strip ax (fun p h => hp p (af h)) source equ
   exact ⟨w,mem,by simpa only [A,erase_fixed] using res⟩
@@ -4597,7 +4486,7 @@ theorem residual_primes {a e : ℕ} {P : Finset ℕ}
   have hK : ∀c : ℕ, c.Prime → c∣257^e → c∈({257}:Finset ℕ) := prime_dvd_prime_pow (by norm_num)
   obtain ⟨child,_,unique,_⟩ := facts (fun p hp => ⟨(pr p hp).1,(pr p hp).2.1⟩) hK bal
   intro r hr
-  obtain ⟨rp,rf⟩ := mem_sdiff.mp hr
+  obtain ⟨rp,rf⟩ := mem_sdiff.1 hr
   have used (c s : ℕ) (cp : c.Prime) (c2 : c≠2) (cz : c∉({257}:Finset ℕ))
       (sf : s∈fixed) (cs : c∣s+1) : ¬c∣r+1 := by
     intro dv
@@ -4610,7 +4499,7 @@ theorem residual_primes {a e : ℕ} {P : Finset ℕ}
   by_contra! small
   obtain ⟨c,yes,dv⟩ := small_table ⟨r,small⟩ (floor r hr) (pr r rp).1 no3 no5 no7
   obtain ⟨cp,c2,cz,out,below⟩ := admissible c yes
-  exact (Nat.not_le_of_lt below) (floor c (mem_sdiff.mpr ⟨child c cp c2 cz r rp dv,out⟩))
+  exact (Nat.not_le_of_lt below) (floor c (mem_sdiff.2 ⟨child c cp c2 cz r rp dv,out⟩))
 
 end OMA.Weight257AfterSix
 
@@ -4630,10 +4519,10 @@ def SevenLarge : Prop := ∀ (a e : ℕ) (P : Finset ℕ), 128≤a → 128≤e �
   (607∈P ∧ 991∉P) ∨ (607∉P ∧ 991∈P)
 
 private theorem mem607 (S : Finset ℕ) : 607∈S\fixed ↔ 607∈S :=
-  ⟨fun h => (mem_sdiff.mp h).1, fun h => mem_sdiff.mpr ⟨h,by decide⟩⟩
+  ⟨fun h => (mem_sdiff.1 h).1, fun h => mem_sdiff.2 ⟨h,by decide⟩⟩
 
 private theorem mem991 (S : Finset ℕ) : 991∈S\fixed ↔ 991∈S :=
-  ⟨fun h => (mem_sdiff.mp h).1, fun h => mem_sdiff.mpr ⟨h,by decide⟩⟩
+  ⟨fun h => (mem_sdiff.1 h).1, fun h => mem_sdiff.2 ⟨h,by decide⟩⟩
 
 def NoSmall : Prop := ∀ (a e i j i' j' : ℕ) (X Y : Finset ℕ),
   Weight257SmallCases.Sources a e i j i' j' X Y → (∀p∈X∪Y,p.Prime ∧ p≠2) → 257∉X∪Y →
@@ -4653,10 +4542,10 @@ private theorem global_lower (none : NoSmall) {a e i j : ℕ} {P X : Finset ℕ}
   subst Z
   subst i0
   subst j0
-  have union := Finset.union_sdiff_of_subset hx
+  have union := union_sdiff_of_subset hx
   have s : Weight257SmallCases.Sources a e i j i1 j1 X (P\X) :=
-    ⟨fun p hp => (prime p (hx hp)).1,fun p hp => (prime p (mem_sdiff.mp hp).1).1,
-      disjoint_left.mpr (fun _ h k => (mem_sdiff.mp k).2 h),
+    ⟨fun p hp => (prime p (hx hp)).1,fun p hp => (prime p (mem_sdiff.1 hp).1).1,
+      disjoint_left.2 (fun _ h k => (mem_sdiff.1 k).2 h),
       by rwa [union],bx,by',hi,hj⟩
   apply none a e i j i1 j1 X (P\X) s _ _ ha he _ _ lt
   · rw [union]
@@ -4726,10 +4615,10 @@ theorem actual_normalization :
   · exact allWeights.trans (congrArg (fun k : ℕ => 1+k)
       (Weight257Residual.same_valuation ((n.primeFactors.erase 2).filter (fun p => ¬p∈({257}:Finset ℕ)))))
   · rcases more with left|right
-    · exact Or.inl ⟨(mem607 _).mpr left.1,fun h => left.2 ((mem991 _).mp h)⟩
-    · exact Or.inr ⟨fun h => right.1 ((mem607 _).mp h),(mem991 _).mpr right.2⟩
+    · exact Or.inl ⟨(mem607 _).2 left.1,fun h => left.2 ((mem991 _).1 h)⟩
+    · exact Or.inr ⟨fun h => right.1 ((mem607 _).1 h),(mem991 _).2 right.2⟩
   · rwa [cost] at weight
-  · simpa only [Weight257Residual.coefficients,Finset.mem_insert,Finset.mem_singleton,List.mem_cons,List.not_mem_nil,or_false] using mw
+  · simpa only [Weight257Residual.coefficients,Finset.mem_insert,mem_singleton,List.mem_cons,not_mem_nil,or_false] using mw
 
 end OMA.Weight257Normal
 
