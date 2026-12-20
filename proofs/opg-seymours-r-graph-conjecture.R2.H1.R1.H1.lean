@@ -1,6 +1,5 @@
 import OMAReductions.R_opg_seymours_r_graph_conjecture_R2_H1_R1
 
--- Credit: @granaria
 -- Source: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/opg-seymours-r-graph-conjecture.R2.H2.lean (via LTS Wiki)
 -- Note: Reuses the ShannonColouring / GoldbergSeymour Tashkinov-tree formalization from the merged sibling proof and connects it to the missing-colour closure C s c {(p e).1, (p e).2}.
 -- Copyright (c) 2026 Juan Pablo Traverso Gianini. SPDX-License-Identifier: Apache-2.0.
@@ -312,13 +311,6 @@ section
 namespace GoldbergSeymour
 open ShannonColouring Finset
 variable {V ι : Type*} [DecidableEq V]
-def edgesIn (ends : ι → V × V) (s : Finset ι) (U : Finset V) : Finset ι :=
-  s.filter fun i => (ends i).1 ∈ U ∧ (ends i).2 ∈ U
-def DensityLe [Fintype ι] (ends : ι → V × V) (k : ℕ) : Prop :=
-  ∀ U : Finset V, Odd U.card → 3 ≤ U.card → 2 * (edgesIn ends univ U).card ≤ k * (U.card - 1)
-theorem edgesIn_mono (ends : ι → V × V) {s t : Finset ι} (h : s ⊆ t) (U : Finset V) :
-    edgesIn ends s U ⊆ edgesIn ends t U :=
-  filter_subset_filter _ h
 variable {ends : ι → V × V} {k : ℕ}
 end GoldbergSeymour
 end
@@ -333,183 +325,7 @@ def Elementary (ends : ι → V × V) (s : Finset ι) {k : ℕ} (c : ι → Fin 
   ∀ x ∈ X, ∀ y ∈ X, x ≠ y → ∀ β, Misses ends s c x β → ¬ Misses ends s c y β
 def Closed (ends : ι → V × V) (s : Finset ι) {k : ℕ} (c : ι → Fin k) (X : Finset V) : Prop :=
   ∀ i ∈ s, IsBoundary ends X i → ∀ x ∈ X, ¬ Misses ends s c x (c i)
-def StronglyClosed (ends : ι → V × V) (s : Finset ι) {k : ℕ} (c : ι → Fin k) (X : Finset V) :
-    Prop :=
-  Closed ends s c X ∧ ∀ β, (s.filter fun i => IsBoundary ends X i ∧ c i = β).card ≤ 1
 variable {ends : ι → V × V} {k : ℕ}
-theorem card_ends_in (hloop : ∀ i, (ends i).1 ≠ (ends i).2) (X : Finset V) (i : ι) :
-    (X.filter fun x => Incident ends i x).card =
-      2 * (if (ends i).1 ∈ X ∧ (ends i).2 ∈ X then 1 else 0) +
-        (if IsBoundary ends X i then 1 else 0) := by
-  have hX : (X.filter fun x => Incident ends i x) =
-      X ∩ {(ends i).1, (ends i).2} := by
-    ext x
-    rw [mem_filter, mem_inter, mem_insert, mem_singleton]
-    unfold Incident
-    constructor
-    · rintro ⟨h1, h2 | h2⟩
-      · exact ⟨h1, Or.inl h2.symm⟩
-      · exact ⟨h1, Or.inr h2.symm⟩
-    · rintro ⟨h1, h2 | h2⟩
-      · exact ⟨h1, Or.inl h2.symm⟩
-      · exact ⟨h1, Or.inr h2.symm⟩
-  rw [hX]
-  have hne := hloop i
-  by_cases h1 : (ends i).1 ∈ X <;> by_cases h2 : (ends i).2 ∈ X
-  · have : X ∩ {(ends i).1, (ends i).2} = {(ends i).1, (ends i).2} :=
-      inter_eq_right.mpr (insert_subset_iff.mpr ⟨h1, singleton_subset_iff.mpr h2⟩)
-    rw [this, card_pair hne]
-    simp [IsBoundary, h1, h2]
-  · have : X ∩ {(ends i).1, (ends i).2} = {(ends i).1} := by
-      ext x; simp only [mem_inter, mem_insert, mem_singleton]
-      constructor
-      · rintro ⟨hx, rfl | rfl⟩
-        · rfl
-        · exact absurd hx h2
-      · rintro rfl; exact ⟨h1, Or.inl rfl⟩
-    rw [this, card_singleton]; simp [IsBoundary, h1, h2]
-  · have : X ∩ {(ends i).1, (ends i).2} = {(ends i).2} := by
-      ext x; simp only [mem_inter, mem_insert, mem_singleton]
-      constructor
-      · rintro ⟨hx, rfl | rfl⟩
-        · exact absurd hx h1
-        · rfl
-      · rintro rfl; exact ⟨h2, Or.inr rfl⟩
-    rw [this, card_singleton]; simp [IsBoundary, h1, h2]
-  · have : X ∩ {(ends i).1, (ends i).2} = ∅ := by
-      ext x; simp only [mem_inter, mem_insert, mem_singleton, notMem_empty, iff_false]
-      rintro ⟨hx, rfl | rfl⟩
-      · exact h1 hx
-      · exact h2 hx
-    rw [this, card_empty]; simp [IsBoundary, h1, h2]
-omit [DecidableEq V] in
-theorem card_colour_at {s : Finset ι} {c : ι → Fin k} (hc : ProperOn ends s c) (x : V)
-    (β : Fin k) :
-    ((s.filter fun i => c i = β).filter fun i => Incident ends i x).card =
-      if Misses ends s c x β then 0 else 1 := by
-  split_ifs with hm
-  · rw [card_eq_zero, filter_eq_empty_iff]
-    intro i hi hix
-    rw [mem_filter] at hi
-    exact hm i hi.1 hix hi.2
-  · simp only [Misses, not_forall, not_not] at hm
-    obtain ⟨i, hi, hix, hci⟩ := hm
-    rw [card_eq_one]
-    refine ⟨i, ?_⟩
-    ext j
-    simp only [mem_filter, mem_singleton]
-    constructor
-    · rintro ⟨⟨hj, hcj⟩, hjx⟩
-      by_contra hji
-      exact hc j hj i hi hji ⟨x, hjx, hix⟩ (hcj.trans hci.symm)
-    · rintro rfl; exact ⟨⟨hi, hci⟩, hix⟩
-theorem card_eq_colour (hloop : ∀ i, (ends i).1 ≠ (ends i).2) {s : Finset ι} {c : ι → Fin k}
-    (hc : ProperOn ends s c) (X : Finset V) (β : Fin k) :
-    X.card = (X.filter fun x => Misses ends s c x β).card +
-      2 * ((edgesIn ends s X).filter fun i => c i = β).card +
-      (s.filter fun i => IsBoundary ends X i ∧ c i = β).card := by
-  set S := s.filter fun i => c i = β with hS
-  have hdc : ∑ x ∈ X, (S.filter fun i => Incident ends i x).card =
-      ∑ i ∈ S, (X.filter fun x => Incident ends i x).card := by
-    simp only [card_filter]
-    exact sum_comm
-  have hleft : ∑ x ∈ X, (S.filter fun i => Incident ends i x).card +
-      (X.filter fun x => Misses ends s c x β).card = X.card := by
-    rw [sum_congr rfl (fun x _ => card_colour_at hc x β), card_filter, ← sum_add_distrib,
-      card_eq_sum_ones]
-    exact sum_congr rfl fun x _ => by split_ifs <;> rfl
-  have hright : ∑ i ∈ S, (X.filter fun x => Incident ends i x).card =
-      2 * ((edgesIn ends s X).filter fun i => c i = β).card +
-        (s.filter fun i => IsBoundary ends X i ∧ c i = β).card := by
-    have e1 : (S.filter fun i => (ends i).1 ∈ X ∧ (ends i).2 ∈ X) =
-        (edgesIn ends s X).filter fun i => c i = β := by
-      ext i; simp only [S, edgesIn, mem_filter]; tauto
-    have e2 : (S.filter fun i => IsBoundary ends X i) =
-        s.filter fun i => IsBoundary ends X i ∧ c i = β := by
-      ext i; simp only [S, mem_filter]; tauto
-    rw [sum_congr rfl (fun i _ => card_ends_in hloop X i), sum_add_distrib, ← mul_sum,
-      ← card_filter, ← card_filter, e1, e2]
-  omega
-theorem density_of_elementary_stronglyClosed (hloop : ∀ i, (ends i).1 ≠ (ends i).2)
-    {s : Finset ι} {c : ι → Fin k} (hc : ProperOn ends s c) {e : ι} (he : e ∉ s)
-    {X : Finset V} (heX : (ends e).1 ∈ X ∧ (ends e).2 ∈ X) {β₀ : Fin k}
-    (hβ₀ : Misses ends s c (ends e).1 β₀) (hel : Elementary ends s c X)
-    (hsc : StronglyClosed ends s c X) :
-    Odd X.card ∧ k * (X.card - 1) < 2 * (edgesIn ends (insert e s) X).card := by
-  set u := (ends e).1
-  have hM1 : ∀ β, (X.filter fun x => Misses ends s c x β).card ≤ 1 := by
-    intro β
-    rw [card_le_one]
-    intro a ha b hb
-    rw [mem_filter] at ha hb
-    by_contra hab
-    exact hel a ha.1 b hb.1 hab β ha.2 hb.2
-  have hB0 : ∀ β, ∀ x ∈ X, Misses ends s c x β →
-      (s.filter fun i => IsBoundary ends X i ∧ c i = β).card = 0 := by
-    intro β x hx hm
-    rw [card_eq_zero, filter_eq_empty_iff]
-    rintro i hi ⟨hb, rfl⟩
-    exact hsc.1 i hi hb x hx hm
-  have hodd : Odd X.card := by
-    have h := card_eq_colour hloop hc X β₀
-    have h1 : (X.filter fun x => Misses ends s c x β₀).card = 1 := by
-      have := hM1 β₀
-      have hpos : 0 < (X.filter fun x => Misses ends s c x β₀).card :=
-        card_pos.mpr ⟨u, mem_filter.mpr ⟨heX.1, hβ₀⟩⟩
-      omega
-    rw [h1, hB0 β₀ u heX.1 hβ₀] at h
-    exact ⟨((edgesIn ends s X).filter fun i => c i = β₀).card, by omega⟩
-  have hcls : ∀ β, 2 * ((edgesIn ends s X).filter fun i => c i = β).card = X.card - 1 := by
-    intro β
-    have h := card_eq_colour hloop hc X β
-    have hm := hM1 β
-    have hb := hsc.2 β
-    obtain ⟨m, hm'⟩ := hodd
-    by_cases hz : (X.filter fun x => Misses ends s c x β).card = 0
-    · omega
-    · obtain ⟨x, hx⟩ := card_pos.mp (Nat.pos_of_ne_zero hz)
-      rw [mem_filter] at hx
-      have := hB0 β x hx.1 hx.2
-      omega
-  have hsum : 2 * (edgesIn ends s X).card = k * (X.card - 1) := by
-    have hsplit : (edgesIn ends s X).card =
-        ∑ β : Fin k, ((edgesIn ends s X).filter fun i => c i = β).card :=
-      card_eq_sum_card_fiberwise (fun i _ => mem_univ (c i))
-    rw [hsplit, mul_sum, sum_congr rfl (fun β _ => hcls β), sum_const, card_univ,
-      Fintype.card_fin, smul_eq_mul]
-  have hins : edgesIn ends (insert e s) X = insert e (edgesIn ends s X) := by
-    ext i
-    simp only [edgesIn, mem_filter, mem_insert]
-    constructor
-    · rintro ⟨rfl | h, h'⟩
-      · exact Or.inl rfl
-      · exact Or.inr ⟨h, h'⟩
-    · rintro (rfl | ⟨h, h'⟩)
-      · exact ⟨Or.inl rfl, heX⟩
-      · exact ⟨Or.inr h, h'⟩
-  have hnot : e ∉ edgesIn ends s X := fun h => he (mem_filter.mp h).1
-  rw [hins, card_insert_of_notMem hnot]
-  exact ⟨hodd, by omega⟩
-theorem not_elementary_stronglyClosed [Fintype ι] (hloop : ∀ i, (ends i).1 ≠ (ends i).2)
-    (hρ : DensityLe ends k) {s : Finset ι} {c : ι → Fin k} (hc : ProperOn ends s c) {e : ι}
-    (he : e ∉ s) {X : Finset V} (heX : (ends e).1 ∈ X ∧ (ends e).2 ∈ X) {β₀ : Fin k}
-    (hβ₀ : Misses ends s c (ends e).1 β₀) (hel : Elementary ends s c X)
-    (hsc : StronglyClosed ends s c X) : False := by
-  obtain ⟨hodd, hlt⟩ := density_of_elementary_stronglyClosed hloop hc he heX hβ₀ hel hsc
-  have h2 : 2 ≤ X.card := by
-    have : ({(ends e).1, (ends e).2} : Finset V) ⊆ X := by
-      intro x hx; simp only [mem_insert, mem_singleton] at hx
-      rcases hx with rfl | rfl
-      · exact heX.1
-      · exact heX.2
-    have := card_le_card this
-    rwa [card_pair (hloop e)] at this
-  have h3 : 3 ≤ X.card := by
-    obtain ⟨m, hm⟩ := hodd
-    omega
-  have hle := hρ X hodd h3
-  have hsub := card_le_card (edgesIn_mono ends (subset_univ (insert e s)) X)
-  omega
 end GoldbergSeymour
 end
 section
@@ -789,11 +605,11 @@ theorem exists_chainPath {α γ : Fin k} (S : Set V) {w v : V}
 variable {e : ι} {y : ℕ → V} {f : ℕ → ι} {p : ℕ}
 def graftV (y : ℕ → V) (x : ℕ → V) (r : ℕ) : ℕ → V := fun n => if n ≤ r then y n else x (n - r)
 def graftE (f : ℕ → ι) (g : ℕ → ι) (r : ℕ) : ℕ → ι := fun n => if n ≤ r then f n else g (n - r)
-theorem graftV_of_le {x : ℕ → V} {r n : ℕ} (h : n ≤ r) : graftV y x r n = y n := if_pos h
-theorem graftV_of_gt {x : ℕ → V} {r n : ℕ} (h : r < n) : graftV y x r n = x (n - r) :=
+theorem graftV_of_le {x : ℕ → V} {r n : ℕ} (h : n ≤ r := by omega) : graftV y x r n = y n := if_pos h
+theorem graftV_of_gt {x : ℕ → V} {r n : ℕ} (h : r < n := by omega) : graftV y x r n = x (n - r) :=
   if_neg (by omega)
 theorem graftE_of_le {g : ℕ → ι} {r n : ℕ} (h : n ≤ r) : graftE f g r n = f n := if_pos h
-theorem graftE_of_gt {g : ℕ → ι} {r n : ℕ} (h : r < n) : graftE f g r n = g (n - r) :=
+theorem graftE_of_gt {g : ℕ → ι} {r n : ℕ} (h : r < n := by omega) : graftE f g r n = g (n - r) :=
   if_neg (by omega)
 theorem IsTT.graft (hT : IsTT ends s c e y f p) {r : ℕ} (hr1 : 1 ≤ r) (hrp : r ≤ p)
     {α γ : Fin k} {a b : ℕ} (ha : a ≤ r) (hb : b ≤ r) (hma : Misses ends s c (y a) α)
@@ -810,12 +626,12 @@ theorem IsTT.graft (hT : IsTT ends s c e y f p) {r : ℕ} (hr1 : 1 ≤ r) (hrp :
         by_cases hur : u ≤ r <;> by_cases hvr : v ≤ r
         · rw [graftV_of_le hur, graftV_of_le hvr] at huv
           exact hT.inj u (hur.trans hrp) v (hvr.trans hrp) huv
-        · rw [graftV_of_le hur, graftV_of_gt (by omega)] at huv
+        · rw [graftV_of_le hur, graftV_of_gt] at huv
           exact absurd huv.symm (hout (v - r) (by omega) (by omega) u hur)
-        · rw [graftV_of_gt (by omega), graftV_of_le hvr] at huv
+        · rw [graftV_of_gt, graftV_of_le hvr] at huv
           exact absurd huv (hout (u - r) (by omega) (by omega) v hvr)
 
-        · rw [graftV_of_gt (by omega), graftV_of_gt (by omega)] at huv
+        · rw [graftV_of_gt, graftV_of_gt] at huv
           have := hP.inj (u - r) (by omega) (v - r) (by omega) huv
           omega
       first := by rw [graftE_of_le hr1]; exact hT.first
@@ -825,15 +641,15 @@ theorem IsTT.graft (hT : IsTT ends s c e y f p) {r : ℕ} (hr1 : 1 ≤ r) (hrp :
         intro j h2 hj
         by_cases hjr : j ≤ r
         · rw [graftE_of_le hjr]; exact hT.mem j h2 (hjr.trans hrp)
-        · rw [graftE_of_gt (by omega)]; exact hP.mem (j - r) (by omega) (by omega)
+        · rw [graftE_of_gt]; exact hP.mem (j - r) (by omega) (by omega)
       joins := by
         intro j h2 hj
         by_cases hjr : j ≤ r
         · obtain ⟨r', hr', hJ⟩ := hT.joins j h2 (hjr.trans hrp)
           refine ⟨r', hr', ?_⟩
-          rw [graftE_of_le hjr, graftV_of_le hjr, graftV_of_le (by omega)]; exact hJ
+          rw [graftE_of_le hjr, graftV_of_le hjr, graftV_of_le]; exact hJ
         · have hJ := hP.joins (j - r) (by omega) (by omega)
-          rw [graftE_of_gt (by omega), graftV_of_gt (by omega)]
+          rw [graftE_of_gt, graftV_of_gt]
           by_cases hj1 : j = r + 1
           · subst hj1
 
@@ -841,33 +657,33 @@ theorem IsTT.graft (hT : IsTT ends s c e y f p) {r : ℕ} (hr1 : 1 ≤ r) (hrp :
             rw [graftV_of_le hi₀, ← hx0]
             simpa using hJ
           · refine ⟨j - 1, by omega, ?_⟩
-            rw [graftV_of_gt (by omega), show j - 1 - r = j - r - 1 by omega]
+            rw [graftV_of_gt, show j - 1 - r = j - r - 1 by omega]
             exact hJ
       col := by
         intro j h2 hj
         by_cases hjr : j ≤ r
         · obtain ⟨l, hl, hm⟩ := hT.col j h2 (hjr.trans hrp)
           refine ⟨l, hl, ?_⟩
-          rw [graftE_of_le hjr, graftV_of_le (by omega)]; exact hm
-        · rw [graftE_of_gt (by omega)]
+          rw [graftE_of_le hjr, graftV_of_le]; exact hm
+        · rw [graftE_of_gt]
           rcases hP.col (j - r) (by omega) (by omega) with h | h
           · exact ⟨a, by omega, by rw [graftV_of_le ha, h]; exact hma⟩
           · exact ⟨b, by omega, by rw [graftV_of_le hb, h]; exact hmb⟩ }
   refine ⟨hTT, ?_, ?_⟩
   · intro j hj hjm
     have hJ := hP.joins (j - r) (by omega) (by omega)
-    rw [graftE_of_gt (by omega), graftV_of_gt (by omega), graftV_of_gt (by omega),
+    rw [graftE_of_gt, graftV_of_gt, graftV_of_gt,
       show j - 1 - r = j - r - 1 by omega]
     exact hJ
   · rintro rfl j hj hjm
     by_cases hj1 : j = i₀ + 1
     · subst hj1
       have hJ := hP.joins 1 le_rfl (by omega)
-      rw [graftE_of_gt (by omega), graftV_of_gt (by omega), Nat.add_sub_cancel,
+      rw [graftE_of_gt, graftV_of_gt, Nat.add_sub_cancel,
         graftV_of_le le_rfl, Nat.add_sub_cancel_left, ← hx0]
       simpa using hJ
     · have hJ := hP.joins (j - i₀) (by omega) (by omega)
-      rw [graftE_of_gt (by omega), graftV_of_gt (by omega), graftV_of_gt (by omega),
+      rw [graftE_of_gt, graftV_of_gt, graftV_of_gt,
         show j - 1 - i₀ = j - i₀ - 1 by omega]
       exact hJ
 end GoldbergSeymour
@@ -992,105 +808,6 @@ namespace GoldbergSeymour
 open ShannonColouring Finset Classical
 variable {V ι : Type*} [DecidableEq V] {ends : ι → V × V} {s : Finset ι} {k : ℕ}
   {c : ι → Fin k}
-theorem three_in_two {X : Type*} {γ β a b d : X} (ha : a = γ ∨ a = β) (hb : b = γ ∨ b = β)
-    (hd : d = γ ∨ d = β) (hab : a ≠ b) (had : a ≠ d) (hbd : b ≠ d) : False := by
-  rcases ha with rfl | rfl <;> rcases hb with rfl | rfl <;> rcases hd with rfl | rfl <;>
-    simp_all
-def pathSet (x : ℕ → V) (m : ℕ) : Set V := {v | ∃ l ≤ m, x l = v}
-theorem mem_pathSet {x : ℕ → V} {m : ℕ} {v : V} : v ∈ pathSet x m ↔ ∃ l ≤ m, x l = v :=
-  Iff.rfl
-theorem IsChainPath.eq_of_incident (hc : ProperOn ends s c) {γ β : Fin k} {x : ℕ → V}
-    {g : ℕ → ι} {m : ℕ} (hP : IsChainPath ends s c γ β x g m) (hm1 : 1 ≤ m)
-    (h0 : MissAB ends s c γ β (x 0)) (hm : MissAB ends s c γ β (x m)) {i : ι} (hi : i ∈ s)
-    (hcol : c i = γ ∨ c i = β) {l : ℕ} (hl : l ≤ m) (hix : Incident ends i (x l)) :
-    (1 ≤ l ∧ i = g l) ∨ (l + 1 ≤ m ∧ i = g (l + 1)) := by
-  have hin1 : 1 ≤ l → Incident ends (g l) (x l) := fun h => (hP.joins l h hl).incident_left
-  have hin2 : l + 1 ≤ m → Incident ends (g (l + 1)) (x l) := fun h => by
-    have := (hP.joins (l + 1) (by omega) h).incident_right
-    simpa using this
-  have same : ∀ j, j ∈ s → Incident ends j (x l) → c i = c j → i = j := by
-    intro j hj hjx hcij
-    by_contra hne
-    exact hc i hi j hj hne ⟨x l, hix, hjx⟩ hcij
-  by_cases hA : 1 ≤ l ∧ c i = c (g l)
-  · exact Or.inl ⟨hA.1, same _ (hP.mem l hA.1 hl) (hin1 hA.1) hA.2⟩
-  by_cases hB : l + 1 ≤ m ∧ c i = c (g (l + 1))
-  · exact Or.inr ⟨hB.1, same _ (hP.mem (l + 1) (by omega) hB.1) (hin2 hB.1) hB.2⟩
-  exfalso
-  have hnm : ∀ μ, Misses ends s c (x l) μ → c i ≠ μ := fun μ h => h i hi hix
-  by_cases hl0 : l = 0
-  · subst hl0
-    have hg := hP.col 1 le_rfl hm1
-    have hgx : Incident ends (g 1) (x 0) := by simpa using hin2 hm1
-    have hgm : ∀ μ, Misses ends s c (x 0) μ → c (g 1) ≠ μ := fun μ h =>
-      h (g 1) (hP.mem 1 le_rfl hm1) hgx
-    have hne : c i ≠ c (g 1) := fun h => hB ⟨hm1, by simpa using h⟩
-    rcases h0 with h | h
-    · exact three_in_two hcol hg (Or.inl rfl) hne (hnm _ h) (hgm _ h)
-    · exact three_in_two hcol hg (Or.inr rfl) hne (hnm _ h) (hgm _ h)
-  by_cases hlm : l = m
-  · subst hlm
-    have hg := hP.col l (by omega) le_rfl
-    have hgm : ∀ μ, Misses ends s c (x l) μ → c (g l) ≠ μ := fun μ h =>
-      h (g l) (hP.mem l (by omega) le_rfl) (hin1 (by omega))
-    have hne : c i ≠ c (g l) := fun h => hA ⟨by omega, h⟩
-    rcases hm with h | h
-    · exact three_in_two hcol hg (Or.inl rfl) hne (hnm _ h) (hgm _ h)
-    · exact three_in_two hcol hg (Or.inr rfl) hne (hnm _ h) (hgm _ h)
-  · have h1 := hP.col l (by omega) hl
-    have h2 := hP.col (l + 1) (by omega) (by omega)
-    have hne12 : c (g l) ≠ c (g (l + 1)) := by
-      intro heq
-      have hgg : g l ≠ g (l + 1) := by
-        intro hgg
-        have hJ1 := hP.joins l (by omega) hl
-        have hJ2 := hP.joins (l + 1) (by omega) (by omega)
-        rw [hgg] at hJ1
-        have hinc : Incident ends (g (l + 1)) (x (l - 1)) := hJ1.incident_right
-        rcases hJ2.eq_or_eq_of_incident hinc with h | h
-        · have := hP.inj (l - 1) (by omega) (l + 1) (by omega) h; omega
-        · have := hP.inj (l - 1) (by omega) (l + 1 - 1) (by omega) h; omega
-      exact hc _ (hP.mem l (by omega) hl) _ (hP.mem (l + 1) (by omega) (by omega)) hgg
-        ⟨x l, hin1 (by omega), hin2 (by omega)⟩ heq
-    exact three_in_two hcol h1 h2 (fun h => hA ⟨by omega, h⟩) (fun h => hB ⟨by omega, h⟩) hne12
-theorem IsChainPath.kempeClosed (hc : ProperOn ends s c) {γ β : Fin k} {x : ℕ → V}
-    {g : ℕ → ι} {m : ℕ} (hP : IsChainPath ends s c γ β x g m) (hm1 : 1 ≤ m)
-    (h0 : MissAB ends s c γ β (x 0)) (hm : MissAB ends s c γ β (x m)) :
-    KempeClosed ends s c γ β (pathSet x m) := by
-  have key : ∀ i ∈ s, (c i = γ ∨ c i = β) → ∀ v, Incident ends i v → v ∈ pathSet x m →
-      (ends i).1 ∈ pathSet x m ∧ (ends i).2 ∈ pathSet x m := by
-    intro i hi hcol v hv hvP
-    obtain ⟨l, hl, rfl⟩ := mem_pathSet.mp hvP
-    rcases hP.eq_of_incident hc hm1 h0 hm hi hcol hl hv with ⟨h1, rfl⟩ | ⟨h1, rfl⟩
-    · rcases hP.joins l h1 hl with ⟨e1, e2⟩ | ⟨e1, e2⟩
-      · exact ⟨mem_pathSet.mpr ⟨l, hl, e1.symm⟩, mem_pathSet.mpr ⟨l - 1, by omega, e2.symm⟩⟩
-      · exact ⟨mem_pathSet.mpr ⟨l - 1, by omega, e1.symm⟩, mem_pathSet.mpr ⟨l, hl, e2.symm⟩⟩
-    · rcases hP.joins (l + 1) (by omega) h1 with ⟨e1, e2⟩ | ⟨e1, e2⟩
-      · exact ⟨mem_pathSet.mpr ⟨l + 1, h1, e1.symm⟩,
-          mem_pathSet.mpr ⟨l + 1 - 1, by omega, e2.symm⟩⟩
-      · exact ⟨mem_pathSet.mpr ⟨l + 1 - 1, by omega, e1.symm⟩,
-          mem_pathSet.mpr ⟨l + 1, h1, e2.symm⟩⟩
-  intro i hi hcol
-  constructor
-  · intro h1
-    exact (key i hi hcol _ (Or.inl rfl) h1).2
-  · intro h2
-    exact (key i hi hcol _ (Or.inr rfl) h2).1
-theorem IsChainPath.mem_iff_of_closed {γ β : Fin k} {x : ℕ → V} {g : ℕ → ι} {m : ℕ}
-    (hP : IsChainPath ends s c γ β x g m) {C : Set V} (hC : KempeClosed ends s c γ β C) :
-    ∀ l ≤ m, (x l ∈ C ↔ x 0 ∈ C) := by
-  intro l
-  induction l with
-  | zero => intro _; exact Iff.rfl
-  | succ l ih =>
-    intro hl
-    have hJ := hP.joins (l + 1) (by omega) hl
-    have hcl := hC (g (l + 1)) (hP.mem (l + 1) (by omega) hl) (hP.col (l + 1) (by omega) hl)
-    rw [Nat.add_sub_cancel] at hJ
-    rw [← ih (by omega)]
-    rcases hJ with ⟨e1, e2⟩ | ⟨e1, e2⟩
-    · rw [← e1, ← e2]; exact hcl
-    · rw [← e1, ← e2]; exact hcl.symm
 end GoldbergSeymour
 end
 section
@@ -1346,8 +1063,8 @@ theorem case2b (hloop : ∀ i, (ends i).1 ≠ (ends i).2) (hdeg : ∀ v, degree 
     (hno : NoExt ends s e k) (he : e ∉ s) (hIn : ∀ p' < p, TQ ends s e k q p')
     (hP : PathFrom ends y f q p) (hqp : q < p) {c : ι → Fin k} (hc : ProperOn ends s c)
     (hT : IsTT ends s c e y f p) (hel : ElemUpTo ends s c y (p - 1)) {i : ℕ} {α : Fin k}
-    (hiq : i < q) (hmi : Misses ends s c (y i) α) (hmp : Misses ends s c (y p) α)
-    (hun : ¬ Used c f q α) : False := by
+    (hmi : Misses ends s c (y i) α) (hmp : Misses ends s c (y p) α)
+    (hun : ¬ Used c f q α) (hiq : i < q := by omega) : False := by
   obtain ⟨β, hβ⟩ := exists_misses hdeg s c (y q)
   have hunβ : ¬ Used c f q β := by
     rintro ⟨h, h2, hh, hcol⟩
@@ -1402,12 +1119,12 @@ theorem case2c (hloop : ∀ i, (ends i).1 ≠ (ends i).2) (hdeg : ∀ v, degree 
     (hmi : Misses ends s c (y i) α) (hmp : Misses ends s c (y p) α) : False := by
   by_cases hun : Used c f q α
   swap
-  · exact case2b hloop hdeg hno he hIn hP hqp hc hT hel (by omega) hmi hmp hun
+  · exact case2b hloop hdeg hno he hIn hP hqp hc hT hel hmi hmp hun
   obtain ⟨γ, j, hj, hmj, hγun, hγα⟩ := exists_free_colour hdeg he hT (r := q - 2) (R := q)
     (by omega) (hel.mono (by omega)) {α} (by rw [card_singleton]; omega) (by omega)
   rw [mem_singleton] at hγα
   by_cases hγp : Misses ends s c (y p) γ
-  · exact case2b hloop hdeg hno he hIn hP hqp hc hT hel (by omega) hmj hγp hγun
+  · exact case2b hloop hdeg hno he hIn hP hqp hc hT hel hmj hγp hγun
   let C := chain ends s c α γ (y p)
   have hC : KempeClosed ends s c α γ C := chain_closed hloop s c α γ (y p)
   have hpC : y p ∈ C := mem_chain_self s c α γ (y p)
@@ -1428,15 +1145,15 @@ theorem case2c (hloop : ∀ i, (ends i).1 ≠ (ends i).2) (hdeg : ∀ v, degree 
         (by rw [show q - 1 = q - 2 + 1 by omega]; exact hPF)
       exact hE i (by omega) (q - 2 + m) le_rfl (by omega) α
         (by rw [graftV_of_le hiq]; exact hmi)
-        (by rw [graftV_of_gt (by omega), Nat.add_sub_cancel_left]; exact hmp')
+        (by rw [graftV_of_gt, Nat.add_sub_cancel_left]; exact hmp')
     · have hi₀' : i₀ = q - 1 := by omega
       obtain ⟨hTT, -, hPF⟩ := hT.graft (r := q - 1) (by omega) (by omega)
         (show i ≤ q - 1 by omega) (show j ≤ q - 1 by omega) hmi hmj hCP (le_of_eq hi₀')
         hx0'.symm (fun l h1 h2 n hn h => hout l h1 h2 ⟨n, hn, h.symm⟩)
       have hE := hOut (q - 1) (by omega) (q - 1 + m) c _ _ hc hTT (hPF hi₀')
       exact hE i (by omega) (q - 1 + m) le_rfl (by omega) α
-        (by rw [graftV_of_le (by omega)]; exact hmi)
-        (by rw [graftV_of_gt (by omega), Nat.add_sub_cancel_left]; exact hmp')
+        (by rw [graftV_of_le]; exact hmi)
+        (by rw [graftV_of_gt, Nat.add_sub_cancel_left]; exact hmp')
   · push_neg at hint
     have hc1 := hc.kempeSwap hC
     have hfix : ∀ h, 2 ≤ h → h ≤ q → kempeSwap ends c α γ C (f h) = c (f h) := by
@@ -1484,7 +1201,7 @@ theorem case2c (hloop : ∀ i, (ends i).1 ≠ (ends i).2) (hdeg : ∀ v, degree 
     have hγun1 : ¬ Used (kempeSwap ends c α γ C) f q γ := by
       rintro ⟨h, h2, hh, hcol⟩
       exact hγun ⟨h, h2, hh, by rw [← hfix h h2 hh]; exact hcol⟩
-    exact case2b hloop hdeg hno he hIn hP hqp hc1 hT1 hel1 (by omega) hγj1 hγp1 hγun1
+    exact case2b hloop hdeg hno he hIn hP hqp hc1 hT1 hel1 hγj1 hγp1 hγun1
 theorem case2d (hloop : ∀ i, (ends i).1 ≠ (ends i).2) (hdeg : ∀ v, degree ends v + 1 ≤ k)
     (hno : NoExt ends s e k) (he : e ∉ s) (hOut : ∀ q' < q, ∀ p', TQ ends s e k q' p')
     (hIn : ∀ p' < p, TQ ends s e k q p') (hP : PathFrom ends y f q p) (hq3 : 3 ≤ q)
@@ -1597,7 +1314,7 @@ theorem case1a (hOut : ∀ q' < p, ∀ p', TQ ends s e k q' p') (hp3 : 3 ≤ p) 
   have hE := hOut (p - 1) (by omega) (p - 2 + 1) c _ _ hc hTT
     (by rw [show p - 1 = p - 2 + 1 by omega]; exact hPF)
   exact hE i (by omega) (p - 2 + 1) le_rfl (by omega) α (by rw [graftV_of_le hi]; exact hmi)
-    (by rw [graftV_of_gt (by omega), Nat.add_sub_cancel_left]; simpa [x] using hmp)
+    (by rw [graftV_of_gt, Nat.add_sub_cancel_left]; simpa [x] using hmp)
 theorem case1b (hloop : ∀ i, (ends i).1 ≠ (ends i).2) (hdeg : ∀ v, degree ends v + 1 ≤ k)
     (he : e ∉ s) (hOut : ∀ q' < p, ∀ p', TQ ends s e k q' p') (hp3 : 3 ≤ p) {c : ι → Fin k}
     (hc : ProperOn ends s c) (hT : IsTT ends s c e y f p) (hel : ElemUpTo ends s c y (p - 1))
@@ -1758,15 +1475,15 @@ theorem case1d (hloop : ∀ i, (ends i).1 ≠ (ends i).2) (hdeg : ∀ v, degree 
         (by rw [show p - 1 = p - 2 + 1 by omega]; exact hPF)
       exact hE i (by omega) (p - 2 + m) le_rfl (by omega) α
         (by rw [graftV_of_le hi]; exact hmi)
-        (by rw [graftV_of_gt (by omega), Nat.add_sub_cancel_left]; exact hmp')
+        (by rw [graftV_of_gt, Nat.add_sub_cancel_left]; exact hmp')
     · have hi₀' : i₀ = p - 1 := by omega
       obtain ⟨hTT, -, hPF⟩ := hT.graft (r := p - 1) (by omega) (by omega)
         (show i ≤ p - 1 by omega) (show j ≤ p - 1 by omega) hmi hmj hCP (le_of_eq hi₀')
         hx0'.symm (fun l h1 h2 n hn h' => hout l h1 h2 ⟨n, hn, h'.symm⟩)
       have hE := hOut (p - 1) (by omega) (p - 1 + m) c _ _ hc hTT (hPF hi₀')
       exact hE i (by omega) (p - 1 + m) le_rfl (by omega) α
-        (by rw [graftV_of_le (by omega)]; exact hmi)
-        (by rw [graftV_of_gt (by omega), Nat.add_sub_cancel_left]; exact hmp')
+        (by rw [graftV_of_le]; exact hmi)
+        (by rw [graftV_of_gt, Nat.add_sub_cancel_left]; exact hmp')
   · push_neg at hint
     have hc1 := hc.kempeSwap hC
     have hfix : ∀ h', 2 ≤ h' → h' ≤ p → kempeSwap ends c α γ C (f h') = c (f h') := by

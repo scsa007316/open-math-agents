@@ -260,21 +260,6 @@ theorem coordinate_avoiding_three (hk : 4 ≤ k) (a b c : Fin k) :
   simp only [Fin.ext_iff] at h0 h1 h2 h3
   omega
 
-/-- The long-path impossibility used in L13: a fixed row cannot be followed
-by three one-star rows in an increasing potential chain when k ≥ 4. -/
-theorem no_fixed_three_star_chain (hk : 4 ≤ k)
-    (a b c d : InitialRow (Fin k)) (ha : Fixed a)
-    (hb : OneStar b) (hc : OneStar c) (hd : OneStar d)
-    (hab : PotentialBelow a b) (hbc : PotentialBelow b c)
-    (hcd : PotentialBelow c d) : False := by
-  obtain ⟨ib, _, hub⟩ := hb
-  obtain ⟨ic, _, huc⟩ := hc
-  obtain ⟨id, _, hud⟩ := hd
-  obtain ⟨i, hib, hic, hid⟩ := coordinate_avoiding_three hk ib ic id
-  exact no_four_nonstar a b c d i (ha i)
-    (fun h => hib (hub i h)) (fun h => hic (huc i h))
-    (fun h => hid (hud i h)) hab hbc hcd
-
 /-- The two-intermediate-row impossibility used in L13. -/
 theorem no_fixed_two_star_fixed_chain (hk : 4 ≤ k)
     (a b c d : InitialRow (Fin k)) (ha : Fixed a)
@@ -379,32 +364,9 @@ theorem forced_zero_iff_direct (hk : 4 ≤ k) (rows : V → InitialRow (Fin k)) 
   · rintro ⟨b, ho, hz⟩
     exact ⟨b, Forced.seed ho, hz⟩
 
-theorem rank_choice_exists_iff (hk : 4 ≤ k) (rows : V → InitialRow (Fin k)) :
-    (∃ t, ValidChoice (DirectOne rows) (DirectZero rows) (Implies rows) t) ↔
-      ¬ ∃ b, DirectOne rows b ∧ DirectZero rows b := by
-  rw [choice_exists_iff, forced_zero_iff_direct hk rows]
-
 def Feasible (rows : V → InitialRow I) : Prop :=
   ∃ r : V → CompletedRow I, (∀ b, Completes (rows b) (r b)) ∧
     ∀ b c, ¬ StrictBelow (r b) (r c)
-
-/-- With a nonempty coordinate type, including equal row indices in `Feasible`
-is equivalent to the manuscript's restriction to distinct vertices. -/
-theorem feasible_iff_distinct [Nonempty I] (rows : V → InitialRow I) :
-    Feasible rows ↔ ∃ r : V → CompletedRow I,
-      (∀ b, Completes (rows b) (r b)) ∧
-        ∀ b c, b ≠ c → ¬ StrictBelow (r b) (r c) := by
-  constructor
-  · rintro ⟨r, hr, hn⟩
-    exact ⟨r, hr, fun b c _ => hn b c⟩
-  · rintro ⟨r, hr, hn⟩
-    refine ⟨r, hr, ?_⟩
-    intro b c hlt
-    by_cases hbc : b = c
-    · subst c
-      obtain ⟨i⟩ := ‹Nonempty I›
-      exact Nat.lt_irrefl _ (hlt i)
-    · exact hn b c hbc hlt
 
 def NoFixedPair (rows : V → InitialRow I) : Prop :=
   ∀ b c, Fixed (rows b) → Fixed (rows c) → ¬ PotentialBelow (rows b) (rows c)
@@ -487,12 +449,6 @@ theorem feasible_iff_constraints (rows : V → InitialRow I) :
       · have hone := ht.2.2 c b ⟨hcs, hbs, hpot⟩ (htc (oneStar_hasStar hcs))
         simp [hzero] at hone
 
-/-- L12: complete obstruction classification for arbitrary rank families, k ≥ 4. -/
-theorem feasible_iff_no_obstructions (hk : 4 ≤ k) (rows : V → InitialRow (Fin k)) :
-    Feasible rows ↔ NoFixedPair rows ∧
-      ¬ ∃ b, DirectOne rows b ∧ DirectZero rows b := by
-  rw [feasible_iff_constraints, rank_choice_exists_iff hk rows]
-
 /-- The rank pattern in the central row obstruction is forced: off its star,
 the lower, central and upper prescribed ranks are exactly 1,2,3. -/
 theorem central_triple_values (l c u : InitialRow I) (j : I)
@@ -515,7 +471,6 @@ theorem central_triple_values (l c u : InitialRow I) (j : I)
           (hlc i lv cv el ec) (hcu i cv uv ec eu)
         exact ⟨congrArg some (Fin.ext h0),
           congrArg some (Fin.ext h1), congrArg some (Fin.ext h2)⟩
-
 
 end Crown.Ranks
 
@@ -694,7 +649,6 @@ theorem feasible_coordinate_orders (hk : 2 ≤ k)
   obtain ⟨π, hπ, hm, hb⟩ := coordinate_orders hk r (fun b c _ => hn b c)
   exact ⟨r, π, hr, hπ, hm, hb⟩
 
-
 end Crown.Orders
 
 /-!
@@ -730,33 +684,6 @@ def Represents {V : Type*} [DecidableEq V] (G : SimpleGraph V)
 def KRepresentable {V : Type*} [DecidableEq V] (G : SimpleGraph V) (k : ℕ) : Prop :=
   ∃ w, Represents G k w
 
-/-- Existence of a positive uniform word representation. -/
-def Representable {V : Type*} [DecidableEq V] (G : SimpleGraph V) : Prop :=
-  ∃ k, KRepresentable G k
-
-/-- Least positive uniform multiplicity, or zero for a nonrepresentable graph.
-Results using this invariant must establish representability independently. -/
-noncomputable def representationNumber {V : Type*} [DecidableEq V]
-    (G : SimpleGraph V) : ℕ := by
-  classical
-  exact if h : Representable G then Nat.find h else 0
-
-/-- The crown has two sides of size `n`, with only equal-index cross edges deleted. -/
-def crownGraph (n : ℕ) : SimpleGraph (Bool × Fin n) where
-  Adj a b := a.1 ≠ b.1 ∧ a.2 ≠ b.2
-  symm := ⟨fun _ _ h => ⟨Ne.symm h.1, Ne.symm h.2⟩⟩
-  loopless := ⟨fun _ h => h.1 rfl⟩
-
-/-- Natural-number ceiling of division by four. -/
-def quarterCeil (n : ℕ) : ℕ := (n + 3) / 4
-
-/-- Natural-number ceiling of division by two. -/
-def halfCeil (n : ℕ) : ℕ := (n + 1) / 2
-
-/-- Exact crown value claimed in the manuscript, including all small orders. -/
-def crownValue (n : ℕ) : ℕ :=
-  if n ≤ 3 then 2 else if n = 4 then 3 else halfCeil n
-
 end Crown
 
 /-!
@@ -778,50 +705,6 @@ theorem restrictPair_comm (w : List V) (a b : V) :
 theorem alternates_comm (w : List V) (a b : V) :
     Alternates w a b ↔ Alternates w b a := by
   rw [Alternates, Alternates, restrictPair_comm]
-
-theorem kRepresentable_pos {G : SimpleGraph V} {k : ℕ}
-    (h : KRepresentable G k) : 0 < k := by
-  obtain ⟨w, hw⟩ := h
-  exact hw.1
-
-theorem representationNumber_spec {G : SimpleGraph V} (h : Representable G) :
-    KRepresentable G (representationNumber G) := by
-  classical
-  simpa [representationNumber, h] using Nat.find_spec h
-
-theorem representationNumber_pos {G : SimpleGraph V} (h : Representable G) :
-    0 < representationNumber G :=
-  kRepresentable_pos (representationNumber_spec h)
-
-theorem representationNumber_le {G : SimpleGraph V} {k : ℕ}
-    (h : KRepresentable G k) : representationNumber G ≤ k := by
-  classical
-  have hex : Representable G := ⟨k, h⟩
-  simpa [representationNumber, hex] using Nat.find_min' hex h
-
-theorem representationNumber_eq_zero_iff {G : SimpleGraph V} :
-    representationNumber G = 0 ↔ ¬Representable G := by
-  classical
-  constructor
-  · intro hz hr
-    have := representationNumber_pos hr
-    omega
-  · intro hr
-    simp [representationNumber, hr]
-
-theorem sum_counts [Fintype V] (w : List V) :
-    (∑ v : V, w.count v) = w.length := by
-  induction w with
-  | nil => simp
-  | cons a w ih =>
-    simp [List.count_cons, Finset.sum_add_distrib, ih]
-
-theorem uniform_length [Fintype V] {k : ℕ} {w : List V}
-    (h : Uniform k w) : w.length = Fintype.card V * k := by
-  calc
-    w.length = ∑ v : V, w.count v := (sum_counts w).symm
-    _ = ∑ _v : V, k := Finset.sum_congr rfl (fun v _ => h v)
-    _ = Fintype.card V * k := by simp
 
 theorem restrictPair_append (u w : List V) (a b : V) :
     restrictPair (u ++ w) a b = restrictPair u a b ++ restrictPair w a b := by
@@ -869,7 +752,6 @@ theorem represents_equiv {W : Type*} [DecidableEq W]
     obtain ⟨b, rfl⟩ := e.surjective b
     rw [he, alternates_map e e.injective]
     exact h.2.2 a b (fun hh => hab (congrArg e hh))
-
 
 /-- Deletion of all letters outside a vertex predicate, with the retained
 letters regarded as vertices of the induced graph. -/
@@ -930,27 +812,6 @@ theorem kRepresentable_induce {G : SimpleGraph V} {k : ℕ}
   obtain ⟨w, hw⟩ := h
   exact ⟨restrictVertices p w, represents_induce hw p⟩
 
-
-/-- Multiplicity one forces every distinct pair to be adjacent. -/
-theorem one_uniform_complete {G : SimpleGraph V} (h : KRepresentable G 1) :
-    ∀ a b, a ≠ b → G.Adj a b := by
-  obtain ⟨w, hw⟩ := h
-  have hnd : w.Nodup := List.nodup_iff_count.mpr (fun a => by rw [hw.2.1 a])
-  intro a b hab
-  apply (hw.2.2 a b hab).mpr
-  exact (hnd.filter _).isChain
-
-theorem two_le_representationNumber_of_nonedge {G : SimpleGraph V}
-    (hr : Representable G) {a b : V} (hab : a ≠ b) (hn : ¬G.Adj a b) :
-    2 ≤ representationNumber G := by
-  have hp := representationNumber_pos hr
-  have hs := representationNumber_spec hr
-  by_contra h
-  have he : representationNumber G = 1 := by omega
-  rw [he] at hs
-  exact hn (one_uniform_complete hs a b hab)
-
-
 /-- A representation of a larger graph restricts along any induced embedding. -/
 theorem kRepresentable_of_inducedEmbedding {W : Type*} [DecidableEq W]
     {G : SimpleGraph V} {H : SimpleGraph W} (f : V ↪ W)
@@ -964,21 +825,6 @@ theorem kRepresentable_of_inducedEmbedding {W : Type*} [DecidableEq W]
   have ha : f (e.symm a) = a.val := congrArg Subtype.val (e.apply_symm_apply a)
   have hb : f (e.symm b) = b.val := congrArg Subtype.val (e.apply_symm_apply b)
   simpa only [SimpleGraph.induce_adj, ha, hb] using he (e.symm a) (e.symm b)
-
-
-/-- The least multiplicity gives the least length among all positive uniform
-representations, with an attaining word. -/
-theorem minimum_uniform_length [Fintype V] {G : SimpleGraph V}
-    (hr : Representable G) :
-    ∃ w, Represents G (representationNumber G) w ∧
-      w.length = Fintype.card V * representationNumber G ∧
-      ∀ k u, Represents G k u → w.length ≤ u.length := by
-  obtain ⟨w, hw⟩ := representationNumber_spec hr
-  refine ⟨w, hw, uniform_length hw.2.1, ?_⟩
-  intro k u hu
-  rw [uniform_length hw.2.1, uniform_length hu.2.1]
-  exact Nat.mul_le_mul_left _ (representationNumber_le ⟨u, hu⟩)
-
 
 end Crown
 
@@ -1693,7 +1539,6 @@ theorem feasible_representable [Fintype B] (hk : 3 ≤ k)
   rw [← completion_graph_eq rows r hr]
   exact ⟨word r π, word_represents_rankGraph hk r π hπ hm ho⟩
 
-
 end Crown.Blocks
 
 namespace Crown.Orientations
@@ -1872,7 +1717,6 @@ theorem matrix_representable [Fintype B] [DecidableEq B] (k : ℕ) (hk : 2 ≤ k
     | inl b => cases b with | mk i s => cases s <;> rfl
     | inr b => rfl
 
-
 end Crown.Baseline
 
 /-! With one distinguished coordinate restricted to star or rank one, the
@@ -1974,7 +1818,6 @@ theorem feasible_iff (hsp : ∀ b, rows b z = none ∨ rows b z = some 0)
     (hk : 3 ≤ k) :
     Feasible rows ↔ NoFixedPair rows ∧ ¬ ∃ b, DirectOne rows b ∧ DirectZero rows b := by
   rw [feasible_iff_constraints, choice_exists_iff, forced_zero_iff_direct rows z hsp hk]
-
 
 end Crown.SpecialRows
 
@@ -2083,16 +1926,6 @@ theorem obstruction_shape (hk : 3 ≤ k) (N : B → Orientations.NeighbourRow (F
   · simp [hlz]
   · simp [huz]
 
-theorem feasible_of_safe (hk : 4 ≤ k) (N : B → Orientations.NeighbourRow (Fin k))
-    (z : Fin k) (hsp : ∀ b, (N b z).2 = false) (hsafe : Safe N z) : Feasible (rows N) := by
-  apply (feasible_iff_no_obstructions hk _).mpr
-  refine ⟨no_fixed_pair N z hsp, ?_⟩
-  rintro ⟨c, hone, hzero⟩
-  obtain ⟨l,u,hlu,hc,hl,hu,hlz,huz⟩ := obstruction_shape (by omega) N z hsp c hone hzero
-  rcases hsafe with hnone | hone
-  · exact hnone ⟨c,hc⟩
-  · exact hlu (hone l u hl hu hlz huz)
-
 /-- The distinguished isolated endpoint also permits the three-pair case. -/
 theorem feasible_of_safe_three (hk : 3 ≤ k) (N : B → Orientations.NeighbourRow (Fin k))
     (z : Fin k) (hsp : ∀ b, (N b z).2 = false) (hsafe : Safe N z) : Feasible (rows N) := by
@@ -2109,7 +1942,6 @@ theorem feasible_of_safe_three (hk : 3 ≤ k) (N : B → Orientations.NeighbourR
   rcases hsafe with hnone | hone
   · exact hnone ⟨c,hc⟩
   · exact hlu (hone l u hl hu hlz huz)
-
 
 end Crown.OddRanks
 
@@ -2176,16 +2008,6 @@ theorem exists_safe_odd_vertex_three {A B : Type*} [Fintype A] [Fintype B]
   · push_neg at hall
     obtain ⟨a, ha⟩ := hall
     exact ⟨a, Or.inl (by simpa using ha)⟩
-
-theorem exists_safe_odd_vertex {A B : Type*} [Fintype A] [Fintype B]
-    [DecidableEq A] [DecidableEq B] (k : ℕ) (hk : 4 ≤ k)
-    (hA : Fintype.card A = 2*k-1)
-    (hB : Fintype.card B ≤ Fintype.card A + 2) (N : B → Finset A) :
-    ∃ a : A, (¬ ∃ c : B, N c = Finset.univ.erase a) ∨
-      ∀ l u : B, (N l).card = k → (N u).card = k →
-        a ∈ N l → a ∈ N u → l = u :=
-  exists_safe_odd_vertex_three k (by omega) hA hB N
-
 
 end Crown
 
@@ -2335,12 +2157,6 @@ theorem matrix_representable (k : ℕ) (hk : 4 ≤ k) (hA : Fintype.card A = 2*k
     (hB : Fintype.card B ≤ Fintype.card A + 2) (M : A → B → Bool) :
     Crown.KRepresentable (BalancedLarge.matrixGraph M) k :=
   matrix_representable_three k (by omega) hA hB M
-
-/-- The five-by-seven finite case follows from the distinguished-coordinate argument. -/
-theorem five_seven (M : Fin 5 → Fin 7 → Bool) :
-    Crown.KRepresentable (BalancedLarge.matrixGraph M) 3 :=
-  matrix_representable_three 3 (by decide) (by simp) (by simp) M
-
 
 end Crown.OddGraphs
 

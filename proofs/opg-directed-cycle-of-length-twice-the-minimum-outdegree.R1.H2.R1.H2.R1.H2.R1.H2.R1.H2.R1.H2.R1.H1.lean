@@ -2,7 +2,6 @@ import OMAReductions.R_opg_directed_cycle_of_length_twice_the_minimum_outdegree_
 import Mathlib
 
 -- Transfer of the girth bound to the remaining high-girth leaf of R1.
--- The entire OMA.GirthWindow development below is by @zxcipo753, PR #284006.
 -- Source: https://github.com/lefttosolve2/open-math-agents/blob/dbc47ccc88624366672116724f2d6dff48fb074a/reductions/opg-directed-cycle-of-length-twice-the-minimum-outdegree.R4.lean
 -- Reproduced under Apache-2.0 because the leaf cannot import the other reduction.
 -- The application to this leaf follows the end of OMA.GirthWindow.Main.
@@ -30,7 +29,7 @@ theorem suffix_cycle {V : Type} {G : Digraph V} {m a : ℕ} {q : ℕ → V}
   · simpa [show a+(m-a)=m by omega] using arc
 
 theorem simple_path_prefix {V : Type} {G : Digraph V} {q : ℕ → V} {m n : ℕ}
-    (hn : n ≤ m) (p : SimplePath G m q) : HasDirectedPathOfLength G n := by
+    (p : SimplePath G m q) (hn : n ≤ m := by omega) : HasDirectedPathOfLength G n := by
   refine ⟨fun i => q i, ?_, fun i => p.2 i (by omega)⟩
   intro i j same
   apply Fin.ext
@@ -163,7 +162,7 @@ theorem outside_independent {V : Type} {G : Digraph V} {n k : ℕ} [NeZero n]
       · apply hzOut
         exact ⟨_, by simpa [f, prependVertex, zj] using eq⟩
     have extend := prependVertex_path hf fresh (by simpa [hf0] using ez)
-    exact noPath (simple_path_prefix (by omega) extend)
+    exact noPath (simple_path_prefix extend)
   have all := connected T ⟨y, target⟩ outClosed
   have e : p 0 ∈ T := all.symm ▸ Set.mem_univ (p 0)
   exact e.1 ⟨0, rfl⟩
@@ -233,7 +232,7 @@ theorem no_cycle_order_2k {V : Type} [Fintype V] (G : Digraph V) [DecidableRel G
       simpa [q] using congrArg p e
     have fresh : ∀ i ≤ r, q i ≠ w := fun i _ h => outside ((mem w).mpr ⟨_,h⟩)
     obtain ⟨q', hq'⟩ := extend_simple_path path fresh (by simpa [endv] using arc)
-    exact noPath (simple_path_prefix (by omega) hq')
+    exact noPath (simple_path_prefix hq')
   have nonempty : image.Nonempty := ⟨p 0, (mem _).mpr ⟨0,rfl⟩⟩
   have enough := closed_set_card G k oriented degree image nonempty closed
   simp [image, Finset.card_image_of_injective _ inj] at enough
@@ -281,7 +280,7 @@ theorem chord_distance_general {V : Type} (G : Digraph V) {g n : ℕ} [NeZero n]
 theorem cycle_displacement {n : ℕ} [NeZero n] (z : Fin n) :
     cycleIndex z.val = z := Fin.ext (Nat.mod_eq_of_lt z.isLt)
 
-theorem cycleIndex_val {n j : ℕ} [NeZero n] (h : j < n) :
+theorem cycleIndex_val {n j : ℕ} [NeZero n] (h : j < n := by omega) :
     (cycleIndex (n:=n) j).val = j := Nat.mod_eq_of_lt h
 
 theorem opposite_distances {n : ℕ} [NeZero n] {u v : Fin n} (different : u ≠ v) :
@@ -316,7 +315,7 @@ theorem cycle_not_bigger_than_path_bound {V : Type} [Fintype V] (G : Digraph V)
   by_contra! large
   by_cases exactLen : r+1 = 2*k
   · exact no_cycle_order_2k G exactLen oriented degree noPath cycle
-  · exact noPath (simple_path_prefix (by omega) cycle.choose_spec.1)
+  · exact noPath (simple_path_prefix cycle.choose_spec.1)
 
 end OMA.GirthWindow.Cycles
 
@@ -402,7 +401,7 @@ theorem offset_pairs_card {n lo hi : ℕ} [NeZero n] (below : hi < n)
   · intro z hz
     have h := Finset.mem_product.mp hz
     have hm := Finset.mem_Icc.mp h.2
-    have hv : (cycleIndex (n:=n) z.2).val = z.2 := cycleIndex_val (by omega)
+    have hv : (cycleIndex (n:=n) z.2).val = z.2 := cycleIndex_val
     exact Finset.mem_filter.mpr ⟨Finset.mem_product.mpr ⟨h.1,Finset.mem_univ _⟩,
       by simpa [add_comm,hv] using hm⟩
   · intro z hz w hw eq
@@ -413,7 +412,7 @@ theorem offset_pairs_card {n lo hi : ℕ} [NeZero n] (below : hi < n)
     change z.1+cycleIndex z.2 = w.1+cycleIndex w.2 at l
     rw [same] at l
     have d := congrArg Fin.val (add_left_cancel l)
-    rw [cycleIndex_val (by omega),cycleIndex_val (by omega)] at d
+    rw [cycleIndex_val,cycleIndex_val] at d
     exact Prod.ext same d
   · intro z hz
     have hh := Finset.mem_filter.mp hz
@@ -421,8 +420,8 @@ theorem offset_pairs_card {n lo hi : ℕ} [NeZero n] (below : hi < n)
     exact ⟨(z.1,(z.2-z.1).val), Finset.mem_product.mpr ⟨h,Finset.mem_Icc.mpr hh.2⟩,
       Prod.ext rfl (by simp [cycle_displacement])⟩
 
-theorem forward_interval_card {n lo hi : ℕ} [NeZero n] (below : hi < n)
-    (u : Fin n) :
+theorem forward_interval_card {n lo hi : ℕ} [NeZero n]
+    (u : Fin n) (below : hi < n := by omega) :
     (Finset.univ.filter (fun j : Fin n => lo ≤ (j-u).val ∧ (j-u).val ≤ hi)).card =
       hi+1-lo := by
   have pair := offset_pairs_card (lo:=lo) below ({u}:Finset (Fin n))
@@ -524,22 +523,7 @@ theorem odd_successors_forbidden {V : Type} [Fintype V] (G : Digraph V)
       ⟨f,path,by simpa [f,prependVertex,last] using exit⟩
   · obtain ⟨r,pr⟩ := extend_simple_path path
       (fun j _ => prepend_outside_fresh oz (fun e => same e.symm) j) (by simpa [last] using exit)
-    exact noPath (simple_path_prefix (by omega) pr)
-
-private abbrev nearBack {n : ℕ} (k : ℕ) (b a : Fin n) : Prop :=
-  1 ≤ (b-a).val ∧ (b-a).val ≤ k-3
-
-theorem nearBack_oriented {k n : ℕ} [NeZero n] (len : n=2*k-1) :
-    ∀ a b : Fin n, nearBack k a b → ¬ nearBack k b a := by
-  intro a b ab ba
-  have neq : a ≠ b := by
-    intro h
-    subst b
-    simp [nearBack] at ab
-  have sum := opposite_distances neq
-  rcases ab with ⟨a1,a2⟩
-  rcases ba with ⟨b1,b2⟩
-  omega
+    exact noPath (simple_path_prefix pr)
 
 theorem succ_back_distance {n : ℕ} [NeZero n] {a b : Fin n} (one : 1 < n)
     (different : a ≠ b) : (a-(b+1)).val = (a-b).val-1 := by
@@ -557,17 +541,6 @@ namespace OMA.GirthWindow.Cycles
 open OMA.S_opg_directed_cycle_of_length_twice_the_minimum_outdegree
 
 open OMA.GirthWindow.Boundary
-
-theorem no_cycle_shorter_than_three {V : Type} {G : Digraph V} (oriented : IsOriented G)
-    (r : ℕ) (short : r+1 < 3) : ¬ HasCycle G r := by
-  intro cycle
-  obtain ⟨p,pp,closes⟩ := cycle
-  have small : r=0 ∨ r=1 := by omega
-  rcases small with h | h
-  · subst r
-    exact oriented _ _ closes closes
-  · subst r
-    exact oriented _ _ (pp.2 0 (by omega)) closes
 
 end OMA.GirthWindow.Cycles
 
@@ -590,11 +563,11 @@ theorem joined_right {V : Type} {p q : ℕ → V} (m i : ℕ) :
   simp [joined, show ¬ m+1+i ≤ m by omega, show m+1+i-(m+1)=i by omega]
 
 theorem simple_truncated {V : Type} {G : Digraph V} {p : ℕ → V} {m n : ℕ}
-    (hp : SimplePath G m p) (h : n ≤ m) : SimplePath G n p := by
+    (hp : SimplePath G m p) (h : n ≤ m := by omega) : SimplePath G n p := by
   exact ⟨fun i j hi hj => hp.1 i j (by omega) (by omega), fun i hi => hp.2 i (by omega)⟩
 
 theorem simple_shifted {V : Type} {G : Digraph V} {p : ℕ → V} {m j r : ℕ}
-    (hp : SimplePath G m p) (h : j+r ≤ m) :
+    (hp : SimplePath G m p) (h : j+r ≤ m := by omega) :
     SimplePath G r (fun i => p (j+i)) := by
   refine ⟨?_, ?_⟩
   · intro i i' hi hi' eq
@@ -650,40 +623,18 @@ theorem verts_join {V : Type} {p q : ℕ → V} {m n : ℕ} :
     · exact ⟨i,by omega,joined_left hi⟩
     · exact ⟨m+1+i,by omega,joined_right m i⟩
 
-theorem verts_card {V : Type} [Fintype V] {G : Digraph V} {p : ℕ → V} {m : ℕ}
-    (hp : SimplePath G m p) : (verts m p).ncard = m+1 := by
-  classical
-  let S := (Finset.range (m+1)).image p
-  have eq : (S : Set V) = verts m p := by
-    ext v
-    simp [S,verts,show ∀ i : ℕ, i < m+1 ↔ i ≤ m by intro; omega]
-  rw [← eq, Set.ncard_coe_finset, Finset.card_image_of_injOn, Finset.card_range]
-  intro i hi j hj
-  exact hp.1 i j (by simp at hi; omega)
-    (by simp at hj; omega)
-
-theorem verts_cyclic_run {V : Type} {n : ℕ} [NeZero n] (p : Fin n → V) (s : Fin n) :
-    verts (n-1) (fun i => p (s+cycleIndex i)) = Set.range p := by
-  ext v
-  constructor
-  · rintro ⟨i,_,rfl⟩
-    exact ⟨_,rfl⟩
-  · rintro ⟨j,rfl⟩
-    exact ⟨(j-s).val,by have := (j-s).isLt; omega,
-      by change p (s+cycleIndex (j-s).val) = p j; rw [cycle_displacement]; simp⟩
-
 theorem cyclic_run_end {V : Type} {n : ℕ} [NeZero n] (p : Fin n → V) (b : Fin n) :
     (fun i => p ((b+1)+cycleIndex i)) (n-1) = p b := congrArg p (cyclic_end b)
 
 theorem path_is_bounded {V : Type} {G : Digraph V} {k m : ℕ} {p : ℕ → V}
     (noPath : ¬ HasDirectedPathOfLength G (2*k)) (hp : SimplePath G m p) : m ≤ 2*k-1 := by
   by_contra! h
-  exact noPath (simple_path_prefix (by omega) hp)
+  exact noPath (simple_path_prefix hp)
 
 theorem enough_degree_neighbor_inside {V : Type} [Fintype V] (G : Digraph V)
     [DecidableRel G.Adj] {m k : ℕ} {p : ℕ → V}
-    (degree : k ≤ outdegree G (p m)) (positive : 0 < k)
-    (inside : ∀ x, G.Adj (p m) x → x ∈ verts m p) :
+    (degree : k ≤ outdegree G (p m))
+    (inside : ∀ x, G.Adj (p m) x → x ∈ verts m p) (positive : 0 < k := by omega) :
     ∃ a ≤ m, G.Adj (p m) (p a) := by
   classical
   have hn := Finset.card_pos.mp (positive.trans_le degree)
@@ -714,7 +665,6 @@ theorem path_backedge_count {V : Type} [Fintype V] (G : Digraph V)
   have hb := degree.trans (Finset.card_le_card incl)
   exact hb.trans (Finset.card_image_le.trans_eq (Finset.card_range _))
 
-
 end OMA.GirthWindow.Paths
 
 /-! ## Bridge -/
@@ -724,14 +674,6 @@ namespace OMA.GirthWindow.Paths
 open OMA.S_opg_directed_cycle_of_length_twice_the_minimum_outdegree
 open OMA.GirthWindow.Boundary
 open OMA.GirthWindow.Cycles
-
-theorem forward_connected_exit {V : Type} {G : Digraph V} (connected : ForwardConnected G)
-    {U : Set V} (nonempty : U.Nonempty) (proper : U ≠ Set.univ) :
-    ∃ u ∈ U, ∃ v ∉ U, G.Adj u v := by
-  by_contra! h
-  exact proper (connected U nonempty (fun u hu v arc => by
-    by_contra hv
-    exact h u hu v hv arc))
 
 theorem shortest_bridge {V : Type} {G : Digraph V} (connected : ForwardConnected G)
     {A B : Set V} (nonemptyA : A.Nonempty) (nonemptyB : B.Nonempty)
@@ -768,11 +710,11 @@ theorem shortest_bridge {V : Type} {G : Digraph V} (connected : ForwardConnected
     exact Set.disjoint_left.mp dis hpa hpb
   refine ⟨n,p,hp,hpos,hpa,hpb,?_,?_⟩
   · intro i hip hin hi
-    have smaller : P (n-i) := ⟨fun j => p (i+j),simple_shifted hp (by omega),
+    have smaller : P (n-i) := ⟨fun j => p (i+j),simple_shifted hp,
       by simpa using hi,by simpa [show i+(n-i)=n by omega] using hpb⟩
     exact Nat.find_min ex (show n-i < n by omega) smaller
   · intro i hin hi
-    have smaller : P i := ⟨p,simple_truncated hp (by omega),hpa,hi⟩
+    have smaller : P i := ⟨p,simple_truncated hp,hpa,hi⟩
     exact Nat.find_min ex hin smaller
 
 theorem simple_glue {V : Type} {G : Digraph V} {p q : ℕ → V} {m n : ℕ}
@@ -787,7 +729,7 @@ theorem simple_glue {V : Type} {G : Digraph V} {p q : ℕ → V} {m n : ℕ}
       fun i hi => by
         simpa [joined_left (show i ≤ m by omega),joined_left (show i+1 ≤ m by omega)]
           using hp.2 i (by omega)⟩
-  · have h := simple_join hp (simple_shifted (j:=1) (r:=n-1) hq (by omega))
+  · have h := simple_join hp (simple_shifted (j:=1) (r:=n-1) hq)
       (fun i hi j hj => fresh i hi (1+j) (by omega) (by omega))
       (by rw [eq]; simpa using hq.2 0 (by omega))
     rwa [show m+1+(n-1)=m+n by omega] at h
@@ -844,8 +786,7 @@ theorem two_cycles_excluded {V : Type} {G : Digraph V} {n h k : ℕ} [NeZero n] 
         have c := hg.1 0 j (by omega) jh eq'
         omega
       · exact noD t (by omega) ⟨_,eq.symm.trans same⟩)
-  exact noPath (simple_path_prefix (by omega) joinedAll)
-
+  exact noPath (simple_path_prefix joinedAll)
 
 end OMA.GirthWindow.Paths
 
@@ -890,8 +831,8 @@ theorem max_break_exists {V : Type} [Fintype V] [Nonempty V] (G : Digraph V)
     by_contra! later
     exact Nat.findGreatest_is_greatest (P:=P) (n:=2*k-1) later (path_is_bounded noPath hq) ⟨q,hq⟩
   let B (a : ℕ) := ∃ q, SimplePath G m q ∧ a ≤ m ∧ G.Adj (q m) (q a)
-  obtain ⟨b,hb,edge⟩ := enough_degree_neighbor_inside G (degree (p m)) hk
-    (endpoint_inside hp maximal)
+  obtain ⟨b,hb,edge⟩ := enough_degree_neighbor_inside G (degree (p m))
+    (endpoint_inside hp maximal) hk
   have ex : ∃ a, B a := ⟨b,p,hp,hb,edge⟩
   let a := Nat.find ex
   obtain ⟨q,hq,ha,back⟩ : B a := Nat.find_spec ex
@@ -960,7 +901,7 @@ theorem MaxBreak.predecessor_closed {V : Type} {G : Digraph V}
   let q := joined (b.a-1) b.p r
   have qlen : b.a-1+1+(b.order-1) = b.m := by unfold MaxBreak.order; omega
   have hq : SimplePath G b.m q := qlen ▸ simple_join
-    (simple_truncated b.path (by omega)) hr
+    (simple_truncated b.path) hr
     (fun j hj t _ eq => b.prefix_outside_cycle (show j < b.a by omega) ⟨_,eq.symm⟩)
     (by simpa [r,cycleIndex_zero] using arc)
   have qend : q b.m = b.cycle i := by
@@ -979,7 +920,6 @@ theorem MaxBreak.predecessor_closed {V : Type} {G : Digraph V}
       conv_lhs => rw [ej]
       exact joined_right _ _
     exact ⟨_,(show b.cycle (i+1+cycleIndex (j-b.a))=q j from qe.symm).trans eq⟩
-
 
 end OMA.GirthWindow.Paths
 
@@ -1033,7 +973,6 @@ theorem MaxBreak.prefix_endpoint_only_cycle {V : Type} {G : Digraph V}
     exact (girth (b.a-1-i) (by omega) h).elim
   · exact b.cycle_mem.mpr ⟨i,by omega,hi,rfl⟩
 
-
 end OMA.GirthWindow.Paths
 
 /-! ## SmallSet -/
@@ -1063,111 +1002,9 @@ theorem some_cycle {V : Type} [Fintype V] [Nonempty V] (G : Digraph V)
     by_contra! h
     have bound := path_order_le hq
     exact Nat.findGreatest_is_greatest (P:=P) (n:=M) h (by unfold M; omega) ⟨q,hq⟩
-  obtain ⟨i,hi,e⟩ := enough_degree_neighbor_inside G (k:=1) (positive _) (by omega)
+  obtain ⟨i,hi,e⟩ := enough_degree_neighbor_inside G (k:=1) (positive _)
     (endpoint_inside hp maximal)
   exact ⟨n-i,suffix_cycle hp hi e⟩
-
-theorem shortest_one_outer_step {V : Type} {G : Digraph V} {n : ℕ} [NeZero n]
-    (oriented : IsOriented G) (shortest : ∀ r, r+1 < n → ¬ HasCycle G r)
-    {c : Fin n → V} (inj : Function.Injective c) (arcs : ∀ i, G.Adj (c i) (c (i+1)))
-    {x : V} (out : x ∉ Set.range c) {i j : Fin n}
-    (leave : G.Adj (c i) x) (enter : G.Adj x (c j)) :
-    1 ≤ (j-i).val ∧ (j-i).val ≤ 2 := by
-  have ne : i ≠ j := by
-    intro e
-    subst j
-    exact oriented _ _ leave enter
-  have pos : 0 < (j-i).val := by
-    by_contra! h
-    have e : j-i=0 := Fin.ext (by simpa using h)
-    exact ne (sub_eq_zero.mp e).symm
-  refine ⟨pos,?_⟩
-  by_contra! long
-  let d := (i-j).val
-  have bound : d < n := (i-j).isLt
-  have opposite := opposite_distances ne
-  let p := prependVertex (fun t => c (j+cycleIndex t)) x
-  have ps : SimplePath G (d+1) p := simple_truncated (enter_cycle inj arcs j x out enter) (by omega)
-  have eq : p (d+1) = c i := by
-    change (if d+1=0 then x else c (j+cycleIndex (d+1-1))) = _
-    simp [d,cycle_displacement]
-  have e0 : p 0=x := by simp [p,prependVertex]
-  exact shortest (d+1) (by omega) ⟨p,ps,by simpa [eq,e0] using leave⟩
-
-theorem one_add_one_fin {n : ℕ} [NeZero n] : (1 : Fin n)+1=2 := by
-  apply Fin.ext
-  rw [Fin.val_add, Fin.val_one']
-  change (1%n+1%n)%n=2%n
-  exact (Nat.add_mod 1 1 n).symm
-
-theorem within_two_successors {n : ℕ} [NeZero n] {i j : Fin n}
-    (hlo : 1 ≤ (j-i).val) (hhi : (j-i).val ≤ 2) : j=i+1 ∨ j=i+2 := by
-  have e := cycle_displacement (j-i)
-  rcases (show (j-i).val=1 ∨ (j-i).val=2 by omega) with one | two
-  · rw [one] at e
-    have c : cycleIndex (n:=n) 1=1 := by simpa [cycleIndex_zero] using cycleIndex_succ (n:=n) 0
-    left
-    rw [c] at e
-    calc j = i+(j-i) := by abel
-         _ = _ := by rw [← e]
-  · rw [two] at e
-    have c1 : cycleIndex (n:=n) 1=1 := by simpa [cycleIndex_zero] using cycleIndex_succ (n:=n) 0
-    have c : cycleIndex (n:=n) 2=2 := by
-      have hh := cycleIndex_succ (n:=n) 1
-      rw [c1] at hh
-      exact hh.trans one_add_one_fin
-    right
-    rw [c] at e
-    calc j = i+(j-i) := by abel
-         _ = _ := by rw [← e]
-
-theorem within_two_predecessors {n : ℕ} [NeZero n] {i j : Fin n}
-    (hlo : 1 ≤ (j-i).val) (hhi : (j-i).val ≤ 2) : i=j-1 ∨ i=j-2 := by
-  rcases within_two_successors hlo hhi with h | h
-  · exact Or.inl (by rw [h]; abel)
-  · exact Or.inr (by rw [h]; abel)
-
-theorem two_succ_pair_unique {n : ℕ} [NeZero n] (big : 4 ≤ n) {i j : Fin n}
-    (h : ({i+1,i+2} : Finset (Fin n)) = {j+1,j+2}) : i=j := by
-  have ni : (1 : Fin n) ≠ 0 := by
-    intro e
-    have he := congrArg Fin.val e
-    rw [Fin.val_one', Fin.val_zero, Nat.mod_eq_of_lt (by omega)] at he
-    omega
-  have nt : (2 : Fin n) ≠ 0 := by
-    intro e
-    have he := congrArg Fin.val e
-    change 2%n=0 at he
-    rw [Nat.mod_eq_of_lt (by omega)] at he
-    omega
-  have a : i+1=j+1 ∨ i+1=j+2 := by
-    have hm : i+1 ∈ ({i+1,i+2} : Finset (Fin n)) := by simp
-    rwa [h,Finset.mem_insert,Finset.mem_singleton] at hm
-  have b : i+2=j+1 ∨ i+2=j+2 := by
-    have hm : i+2 ∈ ({i+1,i+2} : Finset (Fin n)) := by simp
-    rwa [h,Finset.mem_insert,Finset.mem_singleton] at hm
-  rcases a with aa | aa
-  · exact add_right_cancel aa
-  · have eq : i=j+1 := by
-      apply add_right_cancel (b:=(1:Fin n))
-      simpa [add_assoc,one_add_one_fin] using aa
-    rcases b with bb | bb
-    · rw [eq,add_assoc,add_left_cancel_iff] at bb
-      exfalso
-      apply nt
-      apply add_left_cancel (a:=(1:Fin n))
-      simpa using bb
-    · have ej := add_right_cancel bb
-      have h : j+1=j+0 := by rw [← eq,add_zero]; exact ej
-      exact (ni (add_left_cancel h)).elim
-
-theorem outdegree_le_one_of_only_neighbor {V : Type} [Fintype V] (G : Digraph V)
-    [DecidableRel G.Adj] {x y : V} (only : ∀ z, G.Adj x z → z=y) : outdegree G x ≤ 1 := by
-  classical
-  have sub : Finset.univ.filter (G.Adj x) ⊆ {y} := by
-    intro a ha
-    exact Finset.mem_singleton.mpr (only a (Finset.mem_filter.mp ha).2)
-  simpa [outdegree] using Finset.card_le_card sub
 
 end OMA.GirthWindow.Paths
 
@@ -1223,8 +1060,6 @@ end OMA.GirthWindow.Paths
 namespace OMA.GirthWindow.Cycles
 open OMA.GirthWindow.Boundary
 
-theorem cycleIndex_one {n : ℕ} [NeZero n] : cycleIndex (n:=n) 1 = 1 := Fin.ext rfl
-
 theorem cycleIndex_sub {n : ℕ} [NeZero n] {a b : ℕ} (hab : b ≤ a) :
     cycleIndex (n:=n) (a-b) = cycleIndex a - cycleIndex b := by
   apply Fin.ext
@@ -1241,17 +1076,7 @@ namespace OMA.GirthWindow.Cycles
 open OMA.S_opg_directed_cycle_of_length_twice_the_minimum_outdegree
 open OMA.GirthWindow.Boundary
 
-theorem cycleAfterOutside {V : Type} {G : Digraph V} {n : ℕ} [NeZero n]
-    {p : Fin n → V} (inj : Function.Injective p)
-    (cycleArcs : ∀ i, G.Adj (p i) (p (i+1))) {start : Fin n}
-    {x y : V} (outX : x ∉ Set.range p) (outY : y ∉ Set.range p) (ne : y ≠ x)
-    (xy : G.Adj x y) (into : G.Adj y (p start)) :
-    SimplePath G (n+1) (prependVertex (prependVertex (fun i => p (start+cycleIndex i)) y) x) := by
-  have f := enter_cycle inj cycleArcs start y outY into
-  exact prependVertex_path f (fun i _ => prepend_outside_fresh outX ne i)
-    (by simpa [prependVertex] using xy)
 end OMA.GirthWindow.Cycles
-
 
 /-! ## Small sets of large girth -/
 
@@ -1263,7 +1088,7 @@ open OMA.GirthWindow.Cycles
 open OMA.GirthWindow.Paths
 
 theorem backward_interval_card {n lo hi : ℕ} [NeZero n]
-    (h : hi<n) (b : Fin n) :
+    (b : Fin n) (h : hi<n := by omega) :
     (Finset.univ.filter (fun i : Fin n => lo≤(b-i).val ∧ (b-i).val≤hi)).card=hi+1-lo := by
   classical
   let X := Finset.univ.filter (fun i : Fin n => lo≤(b-i).val ∧ (b-i).val≤hi)
@@ -1286,7 +1111,6 @@ theorem backward_interval_card {n lo hi : ℕ} [NeZero n]
       cycleIndex_val ((Finset.mem_Icc.mp hc).2.trans_lt h)] at hs
   change X.card=_
   rw [← eq,Finset.card_image_of_injOn inj,Nat.card_Icc]
-
 
 /-- A path of `t` arcs outside a shortest cycle, entered from `c i` and left towards `c v`,
 returns at most `t+2` steps ahead of `i`. -/
@@ -1422,7 +1246,7 @@ theorem small_set_window {W : Type} [Fintype W] [Nonempty W] (H : Digraph W)
   have bc : (Finset.univ.filter (fun i : Fin (r+1) => 1 ≤ (v-i).val ∧ (v-i).val ≤ j+1)).card
       = j+1 := by
     have := backward_interval_card (n := r+1) (lo := 1) (hi := j+1)
-      (by omega) v
+      v
     simpa using this
   omega
 
@@ -1498,7 +1322,7 @@ theorem prefix_endpoint_stays {V : Type} [Fintype V] (G : Digraph V)
     (U:=(verts b.m b.p)ᶜ) (x:=x) outside
   let w := joined (b.a-1) b.p q
   let L := b.a-1+1+n
-  have hw : SimplePath G L w := simple_join (simple_truncated b.path (by omega)) hq
+  have hw : SimplePath G L w := simple_join (simple_truncated b.path) hq
     (fun i hi j hj eq => off j hj ⟨i,by omega,eq⟩)
     (by rwa [q0])
   have wEnd : w L=q n := joined_right _ _
@@ -1530,7 +1354,7 @@ theorem prefix_endpoint_stays {V : Type} [Fintype V] (G : Digraph V)
       · obtain ⟨j,rfl⟩ := b.cycle_mem.mpr ⟨i,by omega,hi,eq⟩
         exact (noInto j ay).elim
     · exact Or.inr (stay y inP ay)
-  obtain ⟨j,hj,ej⟩ := enough_degree_neighbor_inside G (degree (w L)) (by omega) allBack
+  obtain ⟨j,hj,ej⟩ := enough_degree_neighbor_inside G (degree (w L)) allBack
   let P (i : ℕ) := i≤L ∧ G.Adj (w L) (w i)
   have ex : ∃ i, P i := ⟨j,hj,ej⟩
   let t := Nat.find ex
@@ -1562,9 +1386,6 @@ theorem prefix_endpoint_stays {V : Type} [Fintype V] (G : Digraph V)
     exact Set.disjoint_left.mp disjW (show d i ∈ verts L w from mem_verts (show t+i.val≤L by omega)) hc
   have : NeZero (L-t+1) := ⟨by omega⟩
   exact two_cycles_excluded noPath connected b.cycle_inj b.cycle_arcs dint darcs disj (by omega) (by omega)
-
-
-
 
 theorem circumference_window {V : Type} [Fintype V] [Nonempty V]
     (G : Digraph V) [DecidableRel G.Adj] {k j : ℕ} (hk : j*j+2*j+3 ≤ k)
@@ -1628,8 +1449,6 @@ theorem circumference_window {V : Type} [Fintype V] [Nonempty V]
   have complement := Finset.card_sdiff_of_subset sub
   have order : b.order=b.m-b.a+1 := rfl
   exact ⟨b.m-b.a,by omega,suffix_cycle b.path b.a_le b.edge⟩
-
-
 
 end OMA.GirthWindow.Main
 
@@ -1766,7 +1585,7 @@ theorem nonexit_row_omissions {V : Type} [Fintype V] (G : Digraph V) [DecidableR
   classical
   let A := Finset.univ.filter (fun v : Fin n => 1 ≤ (v-u).val ∧ (v-u).val ≤ k+jw)
   let N := Finset.univ.filter (fun v : Fin n => G.Adj (p u) (p v))
-  have card := forward_interval_card (n:=n) (lo:=1) (hi:=k+jw) (by omega) u
+  have card := forward_interval_card (n:=n) (lo:=1) (hi:=k+jw) u
   have lower : k ≤ N.card := card_outneighbors_on_index G p (p u) (degree _)
     (no_exit_means_inside (Finset.mem_compl.mp hu))
   have sub : N ⊆ A := by
@@ -1780,7 +1599,6 @@ theorem nonexit_row_omissions {V : Type} [Fintype V] (G : Digraph V) [DecidableR
   rw [e,Finset.card_sdiff_of_subset sub]
   change A.card = k+jw+1-1 at card
   omega
-
 
 theorem link_row_bound {n k jw : ℕ} [NeZero n] (len : n=2*k-1)
     (B : Finset (Fin n)) (row : ∀ u ∈ B, B.card ≤ (B.filter (link k jw u)).card+(jw+1)) :
@@ -1819,7 +1637,7 @@ theorem long_return_forbidden {V : Type} {n k jw t : ℕ} [NeZero n] (G : Digrap
     have e : s-cycleIndex t+cycleIndex i = v := ip eq
     have e' : s-v=cycleIndex (t-i) := by rw [← e,cycleIndex_sub hi]; abel
     have vd := congrArg Fin.val e'
-    rw [cycleIndex_val (by omega)] at vd
+    rw [cycleIndex_val] at vd
     omega
   have aa : a=v+cycleIndex (n-(v-s).val-t) := by
     have e : n-(v-s).val=(s-v).val := by omega
@@ -1855,14 +1673,14 @@ theorem long_incoming_none {V : Type} [Fintype V] (G : Digraph V) [DecidableRel 
       obtain ⟨range,abs⟩ := Finset.mem_filter.mp hd
       obtain ⟨lo,hi⟩ := Finset.mem_Icc.mp range
       have dv : (f d-v).val=d := by
-        rw [show f d-v=cycleIndex d by dsimp [f]; abel,cycleIndex_val (by omega)]
+        rw [show f d-v=cycleIndex d by dsimp [f]; abel,cycleIndex_val]
       exact Finset.mem_filter.mpr ⟨Finset.mem_univ _,⟨by omega,by omega⟩,abs⟩)
     have inj : Set.InjOn f M := by
       intro x hx y hy e
       have hxL := (Finset.mem_Icc.mp (Finset.mem_filter.mp hx).1).2
       have hyL := (Finset.mem_Icc.mp (Finset.mem_filter.mp hy).1).2
       have h := congrArg Fin.val (add_left_cancel e)
-      rwa [cycleIndex_val (by omega),cycleIndex_val (by omega)] at h
+      rwa [cycleIndex_val,cycleIndex_val] at h
     rw [Finset.card_image_of_injOn inj] at leI
     exact leI.trans (nonexit_row_omissions G hk len ori degree girth p ip ap v vA)
   have forb {s : Fin n} (hs : longStep k jw s v ∧ G.Adj (p s) (p v)) (t : ℕ)
@@ -1886,7 +1704,6 @@ theorem long_incoming_none {V : Type} [Fintype V] (G : Digraph V) [DecidableRel 
   rw [Nat.card_Icc] at c
   omega
 
-
 theorem long_outgoing_min {V : Type} [Fintype V] (G : Digraph V) [DecidableRel G.Adj]
     {n k jw : ℕ} [NeZero n] (hk : 2*jw+3≤k) (len : n=2*k-1)
     (ori : IsOriented G) (degree : ∀ x, k≤outdegree G x)
@@ -1905,7 +1722,7 @@ theorem long_outgoing_min {V : Type} [Fintype V] (G : Digraph V) [DecidableRel G
     by_cases o : (v-u).val≤jw+1
     · exact Finset.mem_union_left _ (Finset.mem_filter.mpr ⟨Finset.mem_univ _,lo,o⟩)
     · exact Finset.mem_union_right _ (Finset.mem_filter.mpr ⟨Finset.mem_univ _,⟨by omega,by omega⟩,arc⟩)
-  have cardS : S.card=jw+1 := forward_interval_card (by omega) u
+  have cardS : S.card=jw+1 := forward_interval_card u
   have cardN : k≤N.card := card_outneighbors_on_index G p _ (degree _) (no_exit_means_inside (Finset.mem_compl.mp uA))
   have ct := (cardN.trans (Finset.card_le_card sub)).trans (Finset.card_union_le _ _)
   change k-jw-1≤L.card
@@ -1943,7 +1760,6 @@ theorem two_row_doublecount {n lo aCap bCap : ℕ} [NeZero n]
   exact ((lower.trans (Finset.card_le_card sub)).trans (Finset.card_union_le _ _)).trans
     (Nat.add_le_add ua ub)
 
-
 theorem no_odd_cycle_window {V : Type} [Fintype V] (G : Digraph V)
     [DecidableRel G.Adj] {n k jw : ℕ} [NeZero n] (hk : jw*jw+2*jw+3≤k) (len : n=2*k-1)
     (ori : IsOriented G) (degree : ∀ v, k≤outdegree G v)
@@ -1974,7 +1790,7 @@ theorem no_odd_cycle_window {V : Type} [Fintype V] (G : Digraph V)
       intro u hu
       exact Finset.mem_filter.mpr ⟨Finset.mem_univ _,(Finset.mem_filter.mp hu).2.1⟩
     have ct := Finset.card_le_card sub
-    have cap := backward_interval_card (lo:=jw+2) (hi:=k+jw) (by omega) b
+    have cap := backward_interval_card (lo:=jw+2) (hi:=k+jw) b
     have e : k+jw+1-(jw+2)=k-1 := by omega
     exact ct.trans_eq (cap.trans e)
   have cnt := two_row_doublecount B R out inboundA inboundB
@@ -2054,7 +1870,6 @@ theorem girth_window {V : Type} [Fintype V] [Nonempty V] (G : Digraph V)
     simp [← memt v, tq, v.property]
   obtain ⟨p, hInj, path⟩ := window_connected H hk hOr hDegree hGirth hConnected
   exact ⟨fun i => (p i).val, fun _ _ e => hInj (Subtype.ext e), path⟩
-
 
 open OMA.S_opg_directed_cycle_of_length_twice_the_minimum_outdegree
 open OMA.GirthWindow.Boundary

@@ -1,5 +1,7 @@
 import OMAReductions.R_oeis_a325480_R1
 import Mathlib
+set_option maxRecDepth 100000 in
+section
 
 /-!
 # A325480, lengths 3 to 20: maximality of the listed terms
@@ -97,8 +99,8 @@ theorem a325480h2_pcs {m n : ℕ} (hm : m ∈ S n) :
   exact a325480h2_swb hm
 
 /-- A set of naturals in `[lo, lo + L)` whose elements are pairwise at least `G` apart. -/
-theorem a325480h2_sparse (G : ℕ) (hG : 0 < G) (S : Finset ℕ) (lo L : ℕ)
-    (hS : ∀ a ∈ S, lo ≤ a ∧ a < lo + L) (hgap : ∀ a ∈ S, ∀ b ∈ S, a < b → a + G ≤ b) :
+theorem a325480h2_sparse (G : ℕ) (S : Finset ℕ) (lo L : ℕ)
+    (hS : ∀ a ∈ S, lo ≤ a ∧ a < lo + L) (hgap : ∀ a ∈ S, ∀ b ∈ S, a < b → a + G ≤ b := by intro a ha b hb hab; exact hgap a (mem_filter.mp ha).1 b (mem_filter.mp hb).1 hab) (hG : 0 < G := by norm_num) :
     S.card ≤ (L + G - 1) / G := by
   have h := card_le_card_of_injOn (s := S) (t := range ((L + G - 1) / G)) (fun a => (a - lo) / G)
     (by
@@ -137,13 +139,12 @@ theorem a325480h2_sparse (G : ℕ) (hG : 0 < G) (S : Finset ℕ) (lo L : ℕ)
 /-- Pairwise `3`-separated subsets of `range n` with more than `(n+1)/3` elements, `3 ∣ n - 1`,
 contain every multiple of `3` below `n`. -/
 theorem a325480h2_ap (A : Finset ℕ) (n : ℕ) (hA : A ⊆ range n)
-    (hgap : ∀ a ∈ A, ∀ b ∈ A, a < b → a + 3 ≤ b) (hn : n % 3 = 1) (hc : (n + 1) / 3 < A.card)
-    (k : ℕ) (hk : 3 * k < n) : 3 * k ∈ A := by
+    (hgap : ∀ a ∈ A, ∀ b ∈ A, a < b → a + 3 ≤ b)
+    (k : ℕ) (hk : 3 * k < n) (hn : n % 3 = 1 := by norm_num) (hc : (n + 1) / 3 < A.card := by omega) : 3 * k ∈ A := by
   by_contra h
-  have h1 := a325480h2_sparse 3 (by norm_num) (A.filter (· < 3 * k)) 0 (3 * k)
+  have h1 := a325480h2_sparse 3 (A.filter (· < 3 * k)) 0 (3 * k)
     (by intro a ha; rw [mem_filter] at ha; omega)
-    (by intro a ha b hb hab; exact hgap a (mem_filter.mp ha).1 b (mem_filter.mp hb).1 hab)
-  have h2 := a325480h2_sparse 3 (by norm_num) (A.filter (fun a => ¬ a < 3 * k)) (3 * k + 1)
+  have h2 := a325480h2_sparse 3 (A.filter (fun a => ¬ a < 3 * k)) (3 * k + 1)
     (n - 3 * k - 1)
     (by
       intro a ha
@@ -151,7 +152,6 @@ theorem a325480h2_ap (A : Finset ℕ) (n : ℕ) (hA : A ⊆ range n)
       have := mem_range.mp (hA ha.1)
       have : a ≠ 3 * k := fun e => h (e ▸ ha.1)
       omega)
-    (by intro a ha b hb hab; exact hgap a (mem_filter.mp ha).1 b (mem_filter.mp hb).1 hab)
   have h3 := Finset.card_filter_add_card_filter_not (s := A) (fun a => a < 3 * k)
   omega
 
@@ -448,9 +448,7 @@ theorem a325480h2_st_not_pow (D x1 y1 s2 s3 B : ℕ) (cs : List (ℕ × ℕ × �
   · rw [a325480h2_st_x_sq] at hx
     have h2a' : (2 * s2 * s2 : ℤ) < x1 + 1 := by exact_mod_cast h2a
     have h2b' : (x1 + 1 : ℤ) < 2 * (s2 + 1) * (s2 + 1) := by exact_mod_cast h2b
-    rcases le_or_gt ζ.x s2 with h | h
-    · nlinarith
-    · nlinarith
+    rcases le_or_gt ζ.x s2 with h | h <;> nlinarith
   · rw [a325480h2_st_x_cube] at hx
     have h3a' : (4 * s3 * s3 * s3 : ℤ) < x1 + 3 * s3 := by exact_mod_cast h3a
     have h3b' : (x1 + 3 * (s3 + 1) : ℤ) < 4 * (s3 + 1) * (s3 + 1) * (s3 + 1) := by
@@ -967,7 +965,6 @@ def a325480h2_st_T : List (ℕ × ℕ × ℕ × ℕ × ℕ × ℕ × List (ℕ �
   (4849845, 888484511162249, 403446481020, 21077055, 60561, 4, []),
   (9699690, 69158780182494876719, 22205900901368228, 5880424312, 2585805, 5, [(5, 31, 10)])]
 
-set_option maxRecDepth 100000 in
 theorem a325480h2_st_T_ok : a325480h2_st_T.all (fun e => a325480h2_st_ok e.1 e.2.1 e.2.2.1 e.2.2.2.1
     e.2.2.2.2.1 e.2.2.2.2.2.1 e.2.2.2.2.2.2) = true := by
   decide +kernel
@@ -1000,145 +997,121 @@ theorem a325480h2_ecert (p q d A0 M T1 T2 : ℕ) (hT1 : 0 < T1) (hT2 : 0 < T2)
   apply hc (c % T1) (Nat.mod_lt _ hT1) (a % T2) (Nat.mod_lt _ hT2)
   have : (p ^ a + d) % M = (p ^ (a % T2) + d) % M := by rw [Nat.add_mod, hp a, ← Nat.add_mod]
   rw [← this, h, hq c]
-set_option maxRecDepth 100000 in
 theorem a325480h2_e5_7_6 (a b : ℕ) (h : 5 ^ a + 6 = 7 ^ b) : 7 ^ b ≤ 2197 := by
   have hb := a325480h2_ecert 5 7 6 2 1421 7 42 (by norm_num) (by norm_num) (by decide)
     (by decide) (by decide +kernel) a b h
   interval_cases b <;> norm_num
 
-set_option maxRecDepth 100000 in
 theorem a325480h2_e5_7_12 (a b : ℕ) (h : 5 ^ a + 12 = 7 ^ b) : 7 ^ b ≤ 2197 := by
   have hb := a325480h2_ecert 5 7 12 1 56 2 6 (by norm_num) (by norm_num) (by decide)
     (by decide) (by decide +kernel) a b h
   interval_cases b <;> norm_num
 
-set_option maxRecDepth 100000 in
 theorem a325480h2_e5_11_6 (a b : ℕ) (h : 5 ^ a + 6 = 11 ^ b) : 11 ^ b ≤ 2197 := by
   have hb := a325480h2_ecert 5 11 6 2 11132 22 110 (by norm_num) (by norm_num) (by decide)
     (by decide) (by decide +kernel) a b h
   interval_cases b <;> norm_num
 
-set_option maxRecDepth 100000 in
 theorem a325480h2_e5_11_12 (a b : ℕ) (h : 5 ^ a + 12 = 11 ^ b) : 11 ^ b ≤ 2197 := by
   have hb := a325480h2_ecert 5 11 12 1 22 1 5 (by norm_num) (by norm_num) (by decide)
     (by decide) (by decide +kernel) a b h
   interval_cases b <;> norm_num
 
-set_option maxRecDepth 100000 in
 theorem a325480h2_e5_13_6 (a b : ℕ) (h : 5 ^ a + 6 = 13 ^ b) : 13 ^ b ≤ 2197 := by
   have hb := a325480h2_ecert 5 13 6 1 26 1 4 (by norm_num) (by norm_num) (by decide)
     (by decide) (by decide +kernel) a b h
   interval_cases b <;> norm_num
 
-set_option maxRecDepth 100000 in
 theorem a325480h2_e5_13_12 (a b : ℕ) (h : 5 ^ a + 12 = 13 ^ b) : 13 ^ b ≤ 2197 := by
   have hb := a325480h2_ecert 5 13 12 2 8957 13 52 (by norm_num) (by norm_num) (by decide)
     (by decide) (by decide +kernel) a b h
   interval_cases b <;> norm_num
 
-set_option maxRecDepth 100000 in
 theorem a325480h2_e7_5_6 (a b : ℕ) (h : 7 ^ a + 6 = 5 ^ b) : 5 ^ b ≤ 2197 := by
   have hb := a325480h2_ecert 7 5 6 1 20 1 4 (by norm_num) (by norm_num) (by decide)
     (by decide) (by decide +kernel) a b h
   interval_cases b <;> norm_num
 
-set_option maxRecDepth 100000 in
 theorem a325480h2_e7_5_12 (a b : ℕ) (h : 7 ^ a + 12 = 5 ^ b) : 5 ^ b ≤ 2197 := by
   have hb := a325480h2_ecert 7 5 12 1 20 1 4 (by norm_num) (by norm_num) (by decide)
     (by decide) (by decide +kernel) a b h
   interval_cases b <;> norm_num
 
-set_option maxRecDepth 100000 in
 theorem a325480h2_e7_11_6 (a b : ℕ) (h : 7 ^ a + 6 = 11 ^ b) : 11 ^ b ≤ 2197 := by
   have hb := a325480h2_ecert 7 11 6 1 55 1 20 (by norm_num) (by norm_num) (by decide)
     (by decide) (by decide +kernel) a b h
   interval_cases b <;> norm_num
 
-set_option maxRecDepth 100000 in
 theorem a325480h2_e7_11_12 (a b : ℕ) (h : 7 ^ a + 12 = 11 ^ b) : 11 ^ b ≤ 2197 := by
   have hb := a325480h2_ecert 7 11 12 1 55 1 20 (by norm_num) (by norm_num) (by decide)
     (by decide) (by decide +kernel) a b h
   interval_cases b <;> norm_num
 
-set_option maxRecDepth 100000 in
 theorem a325480h2_e7_13_6 (a b : ℕ) (h : 7 ^ a + 6 = 13 ^ b) : 13 ^ b ≤ 2197 := by
   have hb := a325480h2_ecert 7 13 6 2 8957 13 156 (by norm_num) (by norm_num) (by decide)
     (by decide) (by decide +kernel) a b h
   interval_cases b <;> norm_num
 
-set_option maxRecDepth 100000 in
 theorem a325480h2_e7_13_12 (a b : ℕ) (h : 7 ^ a + 12 = 13 ^ b) : 13 ^ b ≤ 2197 := by
   have hb := a325480h2_ecert 7 13 12 2 8957 13 156 (by norm_num) (by norm_num) (by decide)
     (by decide) (by decide +kernel) a b h
   interval_cases b <;> norm_num
 
-set_option maxRecDepth 100000 in
 theorem a325480h2_e11_5_6 (a b : ℕ) (h : 11 ^ a + 6 = 5 ^ b) : 5 ^ b ≤ 2197 := by
   have hb := a325480h2_ecert 11 5 6 1 10 1 1 (by norm_num) (by norm_num) (by decide)
     (by decide) (by decide +kernel) a b h
   interval_cases b <;> norm_num
 
-set_option maxRecDepth 100000 in
 theorem a325480h2_e11_5_12 (a b : ℕ) (h : 11 ^ a + 12 = 5 ^ b) : 5 ^ b ≤ 2197 := by
   have hb := a325480h2_ecert 11 5 12 1 10 1 1 (by norm_num) (by norm_num) (by decide)
     (by decide) (by decide +kernel) a b h
   interval_cases b <;> norm_num
 
-set_option maxRecDepth 100000 in
 theorem a325480h2_e11_7_6 (a b : ℕ) (h : 11 ^ a + 6 = 7 ^ b) : 7 ^ b ≤ 2197 := by
   have hb := a325480h2_ecert 11 7 6 2 2107 6 21 (by norm_num) (by norm_num) (by decide)
     (by decide) (by decide +kernel) a b h
   interval_cases b <;> norm_num
 
-set_option maxRecDepth 100000 in
 theorem a325480h2_e11_7_12 (a b : ℕ) (h : 11 ^ a + 12 = 7 ^ b) : 7 ^ b ≤ 2197 := by
   have hb := a325480h2_ecert 11 7 12 1 133 3 3 (by norm_num) (by norm_num) (by decide)
     (by decide) (by decide +kernel) a b h
   interval_cases b <;> norm_num
 
-set_option maxRecDepth 100000 in
 theorem a325480h2_e11_13_6 (a b : ℕ) (h : 11 ^ a + 6 = 13 ^ b) : 13 ^ b ≤ 2197 := by
   have hb := a325480h2_ecert 11 13 6 1 39 1 12 (by norm_num) (by norm_num) (by decide)
     (by decide) (by decide +kernel) a b h
   interval_cases b <;> norm_num
 
-set_option maxRecDepth 100000 in
 theorem a325480h2_e11_13_12 (a b : ℕ) (h : 11 ^ a + 12 = 13 ^ b) : 13 ^ b ≤ 2197 := by
   have hb := a325480h2_ecert 11 13 12 2 8957 13 156 (by norm_num) (by norm_num) (by decide)
     (by decide) (by decide +kernel) a b h
   interval_cases b <;> norm_num
 
-set_option maxRecDepth 100000 in
 theorem a325480h2_e13_5_6 (a b : ℕ) (h : 13 ^ a + 6 = 5 ^ b) : 5 ^ b ≤ 2197 := by
   have hb := a325480h2_ecert 13 5 6 1 20 1 4 (by norm_num) (by norm_num) (by decide)
     (by decide) (by decide +kernel) a b h
   interval_cases b <;> norm_num
 
-set_option maxRecDepth 100000 in
 theorem a325480h2_e13_5_12 (a b : ℕ) (h : 13 ^ a + 12 = 5 ^ b) : 5 ^ b ≤ 2197 := by
   have hb := a325480h2_ecert 13 5 12 3 12625 25 100 (by norm_num) (by norm_num) (by decide)
     (by decide) (by decide +kernel) a b h
   interval_cases b <;> norm_num
 
-set_option maxRecDepth 100000 in
 theorem a325480h2_e13_7_6 (a b : ℕ) (h : 13 ^ a + 6 = 7 ^ b) : 7 ^ b ≤ 2197 := by
   have hb := a325480h2_ecert 13 7 6 2 1421 7 14 (by norm_num) (by norm_num) (by decide)
     (by decide) (by decide +kernel) a b h
   interval_cases b <;> norm_num
 
-set_option maxRecDepth 100000 in
 theorem a325480h2_e13_7_12 (a b : ℕ) (h : 13 ^ a + 12 = 7 ^ b) : 7 ^ b ≤ 2197 := by
   have hb := a325480h2_ecert 13 7 12 1 14 1 2 (by norm_num) (by norm_num) (by decide)
     (by decide) (by decide +kernel) a b h
   interval_cases b <;> norm_num
 
-set_option maxRecDepth 100000 in
 theorem a325480h2_e13_11_6 (a b : ℕ) (h : 13 ^ a + 6 = 11 ^ b) : 11 ^ b ≤ 2197 := by
   have hb := a325480h2_ecert 13 11 6 1 55 1 20 (by norm_num) (by norm_num) (by decide)
     (by decide) (by decide +kernel) a b h
   interval_cases b <;> norm_num
 
-set_option maxRecDepth 100000 in
 theorem a325480h2_e13_11_12 (a b : ℕ) (h : 13 ^ a + 12 = 11 ^ b) : 11 ^ b ≤ 2197 := by
   have hb := a325480h2_ecert 13 11 12 1 55 1 20 (by norm_num) (by norm_num) (by decide)
     (by decide) (by decide +kernel) a b h
@@ -1182,7 +1155,7 @@ theorem a325480h2_eqb (p q d a b : ℕ) (hp : p = 5 ∨ p = 7 ∨ p = 11 ∨ p =
   · exact absurd rfl hpq
   · exact absurd rfl hpq
 
-theorem a325480h2_X (X : ℕ) (hX : 2 ≤ X) (hs : a325480h2_st_sm (X ^ 2 - 1)) : X ≤ 23718421 := by
+theorem a325480h2_X (X : ℕ) (hs : a325480h2_st_sm (X ^ 2 - 1)) (hX : 2 ≤ X := by omega) : X ≤ 23718421 := by
   have h4 : 4 ≤ X ^ 2 := by nlinarith
   have hN : 0 < X ^ 2 - 1 := by omega
   obtain ⟨D, y, hD0, hy0, hDy, hDsq⟩ := Nat.sq_mul_squarefree_of_pos hN
@@ -1212,7 +1185,7 @@ theorem a325480h2_pair1 (x : ℕ) (hx : 0 < x) (h1 : a325480h2_st_sm x)
     (h2 : a325480h2_st_sm (x + 1)) : x ≤ 11859210 := by
   have e0 : (2 * x + 1) ^ 2 = 4 * (x * (x + 1)) + 1 := by ring
   have e : (2 * x + 1) ^ 2 - 1 = 4 * (x * (x + 1)) := by omega
-  have := a325480h2_X (2 * x + 1) (by omega) (by
+  have := a325480h2_X (2 * x + 1) (by
     rw [e]
     intro p hp hpd
     rcases (Nat.Prime.dvd_mul hp).1 hpd with h | h
@@ -1231,7 +1204,7 @@ theorem a325480h2_pair2 (x : ℕ) (hx : 0 < x) (h1 : a325480h2_st_sm x)
     omega
   · have e0 : (x + 1) ^ 2 = x * (x + 2) + 1 := by ring
     have e : (x + 1) ^ 2 - 1 = x * (x + 2) := by omega
-    have := a325480h2_X (x + 1) (by omega) (by
+    have := a325480h2_X (x + 1) (by
       rw [e]
       intro p hp hpd
       rcases (Nat.Prime.dvd_mul hp).1 hpd with h | h
@@ -1254,7 +1227,7 @@ theorem a325480h2_ppow (u : ℕ) (hu : u ≠ 0) (h1 : u.primeFactors.card = 1) :
 
 def a325480h2_S4 : Finset ℕ := {5, 7, 11, 13}
 
-theorem a325480h2_disj (u d : ℕ) (hd : d = 6 ∨ d = 12) (hs : u.primeFactors ⊆ a325480h2_S4) :
+theorem a325480h2_disj (u d : ℕ) (hs : u.primeFactors ⊆ a325480h2_S4) (hd : d = 6 ∨ d = 12 := by norm_num) :
     Disjoint u.primeFactors (u + d).primeFactors := by
   rw [Finset.disjoint_left]
   intro q hq1 hq2
@@ -1272,13 +1245,13 @@ theorem a325480h2_two (u d : ℕ) (hu : u ≠ 0) (hd : d = 6 ∨ d = 12)
   obtain ⟨q, hq, b, hb, hvb⟩ := a325480h2_ppow (u + d) (by omega) h2
   have hpq : p ≠ q := by
     rintro rfl
-    exact Finset.disjoint_left.mp (a325480h2_disj u d hd hsu) hp hq
+    exact Finset.disjoint_left.mp (a325480h2_disj u d hsu hd) hp hq
   have mem4 : ∀ r ∈ a325480h2_S4, r = 5 ∨ r = 7 ∨ r = 11 ∨ r = 13 := by
     intro r hr; simpa [a325480h2_S4] using hr
   rw [hvb]
   exact a325480h2_eqb p q d a b (mem4 p (hsu hp)) (mem4 q (hsv hq)) hpq hd (by rw [← hua, ← hvb])
 
-theorem a325480h2_card_pos (u : ℕ) (hu : 1 < u) : 1 ≤ u.primeFactors.card :=
+theorem a325480h2_card_pos (u : ℕ) (hu : 1 < u := by omega) : 1 ≤ u.primeFactors.card :=
   Finset.card_pos.mpr (Nat.nonempty_primeFactors.mpr hu)
 
 theorem a325480h2_card_union (A B : Finset ℕ) (h : Disjoint A B) : (A ∪ B).card = A.card + B.card := by
@@ -1291,14 +1264,14 @@ theorem a325480h2_triple (o : ℕ) (h0 : 0 < o) (s0 : o.primeFactors ⊆ a325480
     o ≤ 2197 := by
   by_cases ho : o = 1
   · omega
-  have c0 := a325480h2_card_pos o (by omega)
-  have c6 := a325480h2_card_pos (o + 6) (by omega)
-  have c12 := a325480h2_card_pos (o + 12) (by omega)
-  have d1 := a325480h2_disj o 6 (by norm_num) s0
+  have c0 := a325480h2_card_pos o
+  have c6 := a325480h2_card_pos (o + 6)
+  have c12 := a325480h2_card_pos (o + 12)
+  have d1 := a325480h2_disj o 6 s0
   have d2 : Disjoint (o + 6).primeFactors (o + 12).primeFactors := by
-    have := a325480h2_disj (o + 6) 6 (by norm_num) s6
+    have := a325480h2_disj (o + 6) 6 s6
     rwa [show o + 6 + 6 = o + 12 by omega] at this
-  have d3 := a325480h2_disj o 12 (by norm_num) s0
+  have d3 := a325480h2_disj o 12 s0
   have u1 := a325480h2_card_union _ _ d1
   have u2 := a325480h2_card_union (o.primeFactors ∪ (o + 6).primeFactors) (o + 12).primeFactors
     (Finset.disjoint_union_left.mpr ⟨d3, d2⟩)
@@ -1320,10 +1293,10 @@ theorem a325480h2_pairT (o : ℕ) (h0 : 0 < o) (s0 : o.primeFactors ⊆ {5, 7})
     (s6 : (o + 6).primeFactors ⊆ {5, 7}) : o ≤ 2197 := by
   by_cases ho : o = 1
   · omega
-  have c0 := a325480h2_card_pos o (by omega)
-  have c6 := a325480h2_card_pos (o + 6) (by omega)
+  have c0 := a325480h2_card_pos o
+  have c6 := a325480h2_card_pos (o + 6)
   have sub : ({5, 7} : Finset ℕ) ⊆ a325480h2_S4 := by decide
-  have d1 := a325480h2_disj o 6 (by norm_num) (s0.trans sub)
+  have d1 := a325480h2_disj o 6 (s0.trans sub)
   have u1 := a325480h2_card_union _ _ d1
   have h4 := Finset.card_le_card (Finset.union_subset s0 s6)
   have h2 : ({5, 7} : Finset ℕ).card = 2 := by decide
@@ -1393,7 +1366,7 @@ theorem a325480h2_bound (n m : ℕ) (hn3 : 3 ≤ n) (hn20 : n ≤ 20) (hm : m �
   push Not at hg
   have hgap : ∀ a ∈ A, ∀ b ∈ A, a < b → a + 3 ≤ b := fun a ha b hb hab => by
     have := hg a ha b hb hab; omega
-  have hsp := a325480h2_sparse 3 (by norm_num) A 0 n
+  have hsp := a325480h2_sparse 3 A 0 n
     (fun a ha => by have := ((memA a).1 ha).1; omega) hgap
   have h3case : ∀ k, 3 * k + 3 < n → 3 * k ∈ A → 3 * k + 3 ∈ A → 3 ∣ m → m ≤ 35577630 := by
     intro k hk h0 h1 h3m
@@ -1409,7 +1382,7 @@ theorem a325480h2_bound (n m : ℕ) (hn3 : 3 ≤ n) (hn20 : n ≤ 20) (hm : m �
   rcases hcase with h | rfl | rfl | rfl
   · omega
   · have hpc : Nat.primeCounting 4 = 2 := by decide
-    have hap := fun k hk => a325480h2_ap A 4 (filter_subset _ _) hgap (by norm_num) (by omega) k hk
+    have hap := fun k hk => a325480h2_ap A 4 (filter_subset _ _) hgap k hk
     have p0 : 0 ∈ A := hap 0 (by norm_num)
     have p3 : 3 ∈ A := hap 1 (by norm_num)
     by_cases h3m : 3 ∣ m
@@ -1420,7 +1393,7 @@ theorem a325480h2_bound (n m : ℕ) (hn3 : 3 ≤ n) (hn20 : n ≤ 20) (hm : m �
     · have := a325480h2_one m (by omega) (hn2 _ (by omega)) h3m (by simpa using ((memA 0).1 p0).2)
       omega
   · have hpc : Nat.primeCounting 10 = 4 := by decide
-    have hap := fun k hk => a325480h2_ap A 10 (filter_subset _ _) hgap (by norm_num) (by omega) k hk
+    have hap := fun k hk => a325480h2_ap A 10 (filter_subset _ _) hgap k hk
     have p0 : 0 ∈ A := hap 0 (by norm_num)
     have p3 : 3 ∈ A := hap 1 (by norm_num)
     have p6 : 6 ∈ A := hap 2 (by norm_num)
@@ -1438,7 +1411,7 @@ theorem a325480h2_bound (n m : ℕ) (hn3 : 3 ≤ n) (hn20 : n ≤ 20) (hm : m �
         (a325480h2_sub57 _ (hn2 _ (by omega)) (hn3' 2 h3m) ((memA 6).1 p6).2)
       omega
   · have hpc : Nat.primeCounting 16 = 6 := by decide
-    have hap := fun k hk => a325480h2_ap A 16 (filter_subset _ _) hgap (by norm_num) (by omega) k hk
+    have hap := fun k hk => a325480h2_ap A 16 (filter_subset _ _) hgap k hk
     have p0 : 0 ∈ A := hap 0 (by norm_num)
     have p3 : 3 ∈ A := hap 1 (by norm_num)
     have p6 : 6 ∈ A := hap 2 (by norm_num)
@@ -1508,7 +1481,6 @@ def a325480h2_leaf (x : ℕ) : Bool :=
     (Bool.or (Nat.ble x 1715) (a325480h2_LV.all (fun e =>
       Nat.blt (a325480h2_cnt (a325480h2_qp e.1) (Nat.sub x 18) 38) e.2)))
 
-
 theorem a325480h2_dvd_pow {v Q : ℕ} (hv : v ≠ 0) (hv2 : v < 2 ^ 34) (hQ : Q ≠ 0)
     (h : ∀ p ∈ v.primeFactors, p ∣ Q) : v ∣ Q ^ 34 := by
   rw [← Nat.factorization_le_iff_dvd hv (pow_ne_zero _ hQ)]
@@ -1545,8 +1517,8 @@ theorem a325480h2_qb_pos (n : ℕ) : a325480h2_qb n ≠ 0 := by
   unfold a325480h2_qb
   split_ifs <;> decide
 
-theorem a325480h2_fb_one (n v : ℕ) (hn : n ≤ 20) (hv : v ≠ 0) (hv2 : v < 2 ^ 34)
-    (h : ∀ p ∈ v.primeFactors, p ≤ n) : a325480h2_fb (a325480h2_qp n) v = 1 := by
+theorem a325480h2_fb_one (n v : ℕ) (hn : n ≤ 20)
+    (h : ∀ p ∈ v.primeFactors, p ≤ n) (hv : v ≠ 0 := by omega) (hv2 : v < 2 ^ 34 := by omega) : a325480h2_fb (a325480h2_qp n) v = 1 := by
   have hd := a325480h2_dvd_pow hv hv2 (a325480h2_qb_pos n)
     (fun p hp => a325480h2_qb_dvd n p hn (Nat.prime_of_mem_primeFactors hp) (h p hp))
   have : Nat.mod (a325480h2_qp n) v = 0 := Nat.mod_eq_zero_of_dvd hd
@@ -1557,9 +1529,6 @@ theorem a325480h2_Q_eq : a325480h2_Q = a325480h2_qp 19 := by decide
 
 theorem a325480h2_cnt_succ (Q c L : ℕ) :
     a325480h2_cnt Q c (L + 1) = a325480h2_cnt Q c L + a325480h2_fb Q (c + L) := rfl
-
-theorem a325480h2_fb_le (Q v : ℕ) : a325480h2_fb Q v ≤ 1 := by
-  unfold a325480h2_fb; cases Nat.beq (Nat.mod Q v) 0 <;> simp
 
 /-- The Boolean count bounds the true count. -/
 theorem a325480h2_cnt_ge (P : ℕ → Prop) [DecidablePred P] (Q c : ℕ)
@@ -1712,7 +1681,6 @@ theorem a325480h2_fb_mod (Q v : ℕ) (h : a325480h2_fb Q v = 1) : Q % v = 0 := b
   · rw [hb] at h; exact absurd h (by decide)
   · exact Nat.eq_of_beq_eq_true hb
 
-
 theorem a325480h2_leaf_spec (x : ℕ) (h : a325480h2_leaf x = true)
     (hor : a325480h2_Q % (x + 1) = 0 ∨ a325480h2_Q % (x + 2) = 0 ∨ a325480h2_Q % (x + 3) = 0)
     (hx : ¬ x ≤ 1715) :
@@ -1740,7 +1708,7 @@ theorem a325480h2_leaf_spec (x : ℕ) (h : a325480h2_leaf x = true)
   simpa [Nat.blt_eq] using this
 
 theorem a325480h2_too_many {m n : ℕ}
-    (hs : n < ((range n).biUnion (fun j => (m+j).primeFactors)).card) :
+    (hs : n < ((range n).biUnion (fun j => (m+j).primeFactors)).card := by decide +kernel) :
     m ∉ S n := by
   intro he
   apply (not_lt_of_ge ?_) hs
@@ -1750,20 +1718,13 @@ theorem a325480h2_too_many {m n : ℕ}
   apply Nat.primeFactors_mono (Finset.dvd_prod_of_mem (fun i => m+i) hj)
   exact (Finset.prod_pos (fun i _ => Nat.add_pos_left (by have := he.1; omega : 0 < m) i)).ne'
 
-set_option maxRecDepth 16384 in
-theorem a325480h2_x1 : 243 ∉ S 10 := a325480h2_too_many (by decide +kernel)
-set_option maxRecDepth 16384 in
-theorem a325480h2_x2 : 240 ∉ S 11 := a325480h2_too_many (by decide +kernel)
-set_option maxRecDepth 16384 in
-theorem a325480h2_x3 : 242 ∉ S 11 := a325480h2_too_many (by decide +kernel)
-set_option maxRecDepth 16384 in
-theorem a325480h2_x4 : 239 ∉ S 12 := a325480h2_too_many (by decide +kernel)
-set_option maxRecDepth 16384 in
-theorem a325480h2_x5 : 240 ∉ S 12 := a325480h2_too_many (by decide +kernel)
-set_option maxRecDepth 16384 in
-theorem a325480h2_x6 : 241 ∉ S 12 := a325480h2_too_many (by decide +kernel)
-set_option maxRecDepth 16384 in
-theorem a325480h2_x7 : 242 ∉ S 12 := a325480h2_too_many (by decide +kernel)
+theorem a325480h2_x1 : 243 ∉ S 10 := a325480h2_too_many
+theorem a325480h2_x2 : 240 ∉ S 11 := a325480h2_too_many
+theorem a325480h2_x3 : 242 ∉ S 11 := a325480h2_too_many
+theorem a325480h2_x4 : 239 ∉ S 12 := a325480h2_too_many
+theorem a325480h2_x5 : 240 ∉ S 12 := a325480h2_too_many
+theorem a325480h2_x6 : 241 ∉ S 12 := a325480h2_too_many
+theorem a325480h2_x7 : 242 ∉ S 12 := a325480h2_too_many
 
 theorem a325480h2_excl {n m : ℕ} (h : (n, m) ∈ a325480h2_exL) : m ∉ S n := by
   simp only [a325480h2_exL, List.mem_cons, List.not_mem_nil, or_false, Prod.mk.injEq] at h
@@ -1776,13 +1737,13 @@ theorem a325480h2_excl {n m : ℕ} (h : (n, m) ∈ a325480h2_exL) : m ∉ S n :=
   · exact a325480h2_x6
   · exact a325480h2_x7
 
-theorem a325480h2_main_n (i T lev pl : ℕ) (h1 : 3 ≤ i + 3) (h2 : i + 3 ≤ 20)
-    (hlv : (lev, pl) ∈ a325480h2_LV) (hq : a325480h2_qp (i + 3) = a325480h2_qp lev)
-    (hpl : pl ≤ (i + 3).primeCounting) (hpl2 : (i + 3 + 3) / 4 < pl)
+theorem a325480h2_main_n (i T lev pl : ℕ)
+    
+    
     (hG : ∀ m', T < m' → m' ≤ 1715 →
       a325480h2_cnt (a325480h2_qp (i + 3)) m' (i + 3) < pl ∨ a325480h2_ex (i + 3) m' = true)
     (hTop : ∀ z, 0 < z → z ≤ a325480h2_NB → (∀ p ∈ z.primeFactors, p ≤ 19) →
-      a325480h2_leaf z = true) :
+      a325480h2_leaf z = true) (h1 : 3 ≤ i + 3 := by norm_num) (h2 : i + 3 ≤ 20 := by norm_num) (hlv : (lev, pl) ∈ a325480h2_LV := by decide) (hq : a325480h2_qp (i + 3) = a325480h2_qp lev := by decide) (hpl : pl ≤ (i + 3).primeCounting := by decide) (hpl2 : (i + 3 + 3) / 4 < pl := by norm_num) :
     ∀ m ∈ S (i + 3), m ≤ T := by
   intro m hm
   by_contra hTm
@@ -1794,16 +1755,15 @@ theorem a325480h2_main_n (i T lev pl : ℕ) (h1 : 3 ≤ i + 3) (h2 : i + 3 ≤ 2
   · rcases hG m hTm hM with h | h
     · have hle := a325480h2_cnt_ge (fun v => ∀ p ∈ v.primeFactors, p ≤ (i + 3))
         (a325480h2_qp (i + 3)) m (i + 3) (fun t ht hP =>
-          a325480h2_fb_one (i + 3) (m + t) h2 (by omega) (by omega) hP)
+          a325480h2_fb_one (i + 3) (m + t) h2 hP)
       omega
     · exact a325480h2_excl (of_decide_eq_true h) hm
   · set A := (range (i + 3)).filter (fun j => (∀ p ∈ (m + j).primeFactors, p ≤ (i + 3))) with hA
     have hpair : ∃ a ∈ A, ∃ b ∈ A, a < b ∧ b ≤ a + 3 := by
       by_contra hg
       push Not at hg
-      have := a325480h2_sparse 4 (by norm_num) A 0 (i + 3)
-        (fun a ha => by have := (mem_range.mp (mem_filter.mp ha).1); omega)
-        (fun a ha b hb hab => by have := hg a ha b hb hab; omega)
+      have := a325480h2_sparse 4 A 0 (i + 3)
+        (fun a ha => by have := (mem_range.mp (mem_filter.mp ha).1); omega) (fun a ha b hb hab => by have := hg a ha b hb hab; omega)
       omega
     obtain ⟨a, ha, b, hb, hab, hgap⟩ := hpair
     rw [hA, mem_filter, mem_range] at ha hb
@@ -1816,7 +1776,7 @@ theorem a325480h2_main_n (i T lev pl : ℕ) (h1 : 3 ≤ i + 3) (h2 : i + 3 ≤ 2
     have hleaf := hTop (m + a) (by omega) (by unfold a325480h2_NB; omega) (w19 _ ha.2)
     have hQy : a325480h2_Q % (m + b) = 0 := by
       rw [a325480h2_Q_eq]
-      exact a325480h2_fb_mod _ _ (a325480h2_fb_one 19 (m + b) (by norm_num) (by omega) (by omega)
+      exact a325480h2_fb_mod _ _ (a325480h2_fb_one 19 (m + b) (by norm_num)
         (w19 _ hb.2))
     have hor : a325480h2_Q % (m + a + 1) = 0 ∨ a325480h2_Q % (m + a + 2) = 0 ∨
         a325480h2_Q % (m + a + 3) = 0 := by
@@ -1830,147 +1790,112 @@ theorem a325480h2_main_n (i T lev pl : ℕ) (h1 : 3 ≤ i + 3) (h2 : i + 3 ≤ 2
       (m + a - 18) 38 (by omega) (by omega)
     have c3 := a325480h2_cnt_ge (fun v => ∀ p ∈ v.primeFactors, p ≤ (i + 3))
       (a325480h2_qp (i + 3)) (m + a - 18) 38
-      (fun t ht hP => a325480h2_fb_one (i + 3) _ h2 (by omega) (by omega) hP)
+      (fun t ht hP => a325480h2_fb_one (i + 3) _ h2 hP)
     have hlt' : a325480h2_cnt (a325480h2_qp (i + 3)) (m + a - 18) 38 < pl := hlt
     have c2' : A.card ≤ _ := c2
     omega
-set_option maxRecDepth 100000 in
 def a325480h2_cA0 : 1 * 2 ^ 0 ≤ a325480h2_NB → a325480h2_W a325480h2_NB a325480h2_leaf a325480h2_P7 (1 * 2 ^ 0) = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
 def a325480h2_cA1 : 1 * 2 ^ 1 ≤ a325480h2_NB → a325480h2_W a325480h2_NB a325480h2_leaf a325480h2_P7 (1 * 2 ^ 1) = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
 def a325480h2_cA2 : 1 * 2 ^ 2 ≤ a325480h2_NB → a325480h2_W a325480h2_NB a325480h2_leaf a325480h2_P7 (1 * 2 ^ 2) = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
 def a325480h2_cA3 : 1 * 2 ^ 3 ≤ a325480h2_NB → a325480h2_W a325480h2_NB a325480h2_leaf a325480h2_P7 (1 * 2 ^ 3) = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
 def a325480h2_cA4 : 1 * 2 ^ 4 ≤ a325480h2_NB → a325480h2_W a325480h2_NB a325480h2_leaf a325480h2_P7 (1 * 2 ^ 4) = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
 def a325480h2_cA5 : 1 * 2 ^ 5 ≤ a325480h2_NB → a325480h2_W a325480h2_NB a325480h2_leaf a325480h2_P7 (1 * 2 ^ 5) = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
 def a325480h2_cA6 : 1 * 2 ^ 6 ≤ a325480h2_NB → a325480h2_W a325480h2_NB a325480h2_leaf a325480h2_P7 (1 * 2 ^ 6) = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
 def a325480h2_cA7 : 1 * 2 ^ 7 ≤ a325480h2_NB → a325480h2_W a325480h2_NB a325480h2_leaf a325480h2_P7 (1 * 2 ^ 7) = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
 def a325480h2_cA8 : 1 * 2 ^ 8 ≤ a325480h2_NB → a325480h2_W a325480h2_NB a325480h2_leaf a325480h2_P7 (1 * 2 ^ 8) = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
 def a325480h2_cA9 : 1 * 2 ^ 9 ≤ a325480h2_NB → a325480h2_W a325480h2_NB a325480h2_leaf a325480h2_P7 (1 * 2 ^ 9) = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
 def a325480h2_cA10 : 1 * 2 ^ 10 ≤ a325480h2_NB → a325480h2_W a325480h2_NB a325480h2_leaf a325480h2_P7 (1 * 2 ^ 10) = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
 def a325480h2_cA11 : 1 * 2 ^ 11 ≤ a325480h2_NB → a325480h2_W a325480h2_NB a325480h2_leaf a325480h2_P7 (1 * 2 ^ 11) = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
 def a325480h2_cA12 : 1 * 2 ^ 12 ≤ a325480h2_NB → a325480h2_W a325480h2_NB a325480h2_leaf a325480h2_P7 (1 * 2 ^ 12) = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
 def a325480h2_cA13 : 1 * 2 ^ 13 ≤ a325480h2_NB → a325480h2_W a325480h2_NB a325480h2_leaf a325480h2_P7 (1 * 2 ^ 13) = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
 def a325480h2_cA14 : 1 * 2 ^ 14 ≤ a325480h2_NB → a325480h2_W a325480h2_NB a325480h2_leaf a325480h2_P7 (1 * 2 ^ 14) = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
 def a325480h2_cA15 : 1 * 2 ^ 15 ≤ a325480h2_NB → a325480h2_W a325480h2_NB a325480h2_leaf a325480h2_P7 (1 * 2 ^ 15) = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
 def a325480h2_cA16 : 1 * 2 ^ 16 ≤ a325480h2_NB → a325480h2_W a325480h2_NB a325480h2_leaf a325480h2_P7 (1 * 2 ^ 16) = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
 def a325480h2_cA17 : 1 * 2 ^ 17 ≤ a325480h2_NB → a325480h2_W a325480h2_NB a325480h2_leaf a325480h2_P7 (1 * 2 ^ 17) = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
 def a325480h2_cA18 : 1 * 2 ^ 18 ≤ a325480h2_NB → a325480h2_W a325480h2_NB a325480h2_leaf a325480h2_P7 (1 * 2 ^ 18) = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
 def a325480h2_cA19 : 1 * 2 ^ 19 ≤ a325480h2_NB → a325480h2_W a325480h2_NB a325480h2_leaf a325480h2_P7 (1 * 2 ^ 19) = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
 def a325480h2_cA20 : 1 * 2 ^ 20 ≤ a325480h2_NB → a325480h2_W a325480h2_NB a325480h2_leaf a325480h2_P7 (1 * 2 ^ 20) = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
 def a325480h2_cA21 : 1 * 2 ^ 21 ≤ a325480h2_NB → a325480h2_W a325480h2_NB a325480h2_leaf a325480h2_P7 (1 * 2 ^ 21) = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
 def a325480h2_cA22 : 1 * 2 ^ 22 ≤ a325480h2_NB → a325480h2_W a325480h2_NB a325480h2_leaf a325480h2_P7 (1 * 2 ^ 22) = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
 def a325480h2_cA23 : 1 * 2 ^ 23 ≤ a325480h2_NB → a325480h2_W a325480h2_NB a325480h2_leaf a325480h2_P7 (1 * 2 ^ 23) = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
 def a325480h2_cA24 : 1 * 2 ^ 24 ≤ a325480h2_NB → a325480h2_W a325480h2_NB a325480h2_leaf a325480h2_P7 (1 * 2 ^ 24) = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
 def a325480h2_cA25 : 1 * 2 ^ 25 ≤ a325480h2_NB → a325480h2_W a325480h2_NB a325480h2_leaf a325480h2_P7 (1 * 2 ^ 25) = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
 def a325480h2_cA26 : 1 * 2 ^ 26 ≤ a325480h2_NB → a325480h2_W a325480h2_NB a325480h2_leaf a325480h2_P7 (1 * 2 ^ 26) = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
 def a325480h2_cA27 : 1 * 2 ^ 27 ≤ a325480h2_NB → a325480h2_W a325480h2_NB a325480h2_leaf a325480h2_P7 (1 * 2 ^ 27) = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
 def a325480h2_cA28 : 1 * 2 ^ 28 ≤ a325480h2_NB → a325480h2_W a325480h2_NB a325480h2_leaf a325480h2_P7 (1 * 2 ^ 28) = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
 def a325480h2_cA29 : 1 * 2 ^ 29 ≤ a325480h2_NB → a325480h2_W a325480h2_NB a325480h2_leaf a325480h2_P7 (1 * 2 ^ 29) = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
 def a325480h2_cA30 : 1 * 2 ^ 30 ≤ a325480h2_NB → a325480h2_W a325480h2_NB a325480h2_leaf a325480h2_P7 (1 * 2 ^ 30) = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
 def a325480h2_cA31 : 1 * 2 ^ 31 ≤ a325480h2_NB → a325480h2_W a325480h2_NB a325480h2_leaf a325480h2_P7 (1 * 2 ^ 31) = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
 def a325480h2_cA32 : 1 * 2 ^ 32 ≤ a325480h2_NB → a325480h2_W a325480h2_NB a325480h2_leaf a325480h2_P7 (1 * 2 ^ 32) = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
 def a325480h2_cA33 : 1 * 2 ^ 33 ≤ a325480h2_NB → a325480h2_W a325480h2_NB a325480h2_leaf a325480h2_P7 (1 * 2 ^ 33) = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
 def a325480h2_cA34 : 1 * 2 ^ 34 ≤ a325480h2_NB → a325480h2_W a325480h2_NB a325480h2_leaf a325480h2_P7 (1 * 2 ^ 34) = true := by
   decide +kernel
 
@@ -2032,7 +1957,6 @@ theorem a325480h2_top : ∀ z, 0 < z → z ≤ a325480h2_NB → (∀ p ∈ z.pri
       interval_cases q <;> first | (norm_num at hqp; done) | simp) (by omega)
   simpa using this
 
-set_option maxRecDepth 100000 in
 def a325480h2_g3 : a325480h2_sl (a325480h2_qp (0 + 3)) (0 + 3) 2 (a325480h2_ex (0 + 3)) 1699 17
     (a325480h2_cnt (a325480h2_qp (0 + 3)) 17 (0 + 3)) = true := by decide +kernel
 
@@ -2041,7 +1965,6 @@ theorem a325480h2_G3 : ∀ m', 16 < m' → m' ≤ 1715 →
   intro m' h1 h2
   exact a325480h2_sl_sound _ _ _ _ 1699 17 _ rfl a325480h2_g3 m' (by omega) (by omega)
 
-set_option maxRecDepth 100000 in
 def a325480h2_g4 : a325480h2_sl (a325480h2_qp (1 + 3)) (1 + 3) 2 (a325480h2_ex (1 + 3)) 1691 25
     (a325480h2_cnt (a325480h2_qp (1 + 3)) 25 (1 + 3)) = true := by decide +kernel
 
@@ -2050,7 +1973,6 @@ theorem a325480h2_G4 : ∀ m', 24 < m' → m' ≤ 1715 →
   intro m' h1 h2
   exact a325480h2_sl_sound _ _ _ _ 1691 25 _ rfl a325480h2_g4 m' (by omega) (by omega)
 
-set_option maxRecDepth 100000 in
 def a325480h2_g5 : a325480h2_sl (a325480h2_qp (2 + 3)) (2 + 3) 3 (a325480h2_ex (2 + 3)) 1691 25
     (a325480h2_cnt (a325480h2_qp (2 + 3)) 25 (2 + 3)) = true := by decide +kernel
 
@@ -2059,7 +1981,6 @@ theorem a325480h2_G5 : ∀ m', 24 < m' → m' ≤ 1715 →
   intro m' h1 h2
   exact a325480h2_sl_sound _ _ _ _ 1691 25 _ rfl a325480h2_g5 m' (by omega) (by omega)
 
-set_option maxRecDepth 100000 in
 def a325480h2_g6 : a325480h2_sl (a325480h2_qp (3 + 3)) (3 + 3) 3 (a325480h2_ex (3 + 3)) 1670 46
     (a325480h2_cnt (a325480h2_qp (3 + 3)) 46 (3 + 3)) = true := by decide +kernel
 
@@ -2068,7 +1989,6 @@ theorem a325480h2_G6 : ∀ m', 45 < m' → m' ≤ 1715 →
   intro m' h1 h2
   exact a325480h2_sl_sound _ _ _ _ 1670 46 _ rfl a325480h2_g6 m' (by omega) (by omega)
 
-set_option maxRecDepth 100000 in
 def a325480h2_g7 : a325480h2_sl (a325480h2_qp (4 + 3)) (4 + 3) 4 (a325480h2_ex (4 + 3)) 1667 49
     (a325480h2_cnt (a325480h2_qp (4 + 3)) 49 (4 + 3)) = true := by decide +kernel
 
@@ -2077,7 +1997,6 @@ theorem a325480h2_G7 : ∀ m', 48 < m' → m' ≤ 1715 →
   intro m' h1 h2
   exact a325480h2_sl_sound _ _ _ _ 1667 49 _ rfl a325480h2_g7 m' (by omega) (by omega)
 
-set_option maxRecDepth 100000 in
 def a325480h2_g8 : a325480h2_sl (a325480h2_qp (5 + 3)) (5 + 3) 4 (a325480h2_ex (5 + 3)) 1666 50
     (a325480h2_cnt (a325480h2_qp (5 + 3)) 50 (5 + 3)) = true := by decide +kernel
 
@@ -2086,7 +2005,6 @@ theorem a325480h2_G8 : ∀ m', 49 < m' → m' ≤ 1715 →
   intro m' h1 h2
   exact a325480h2_sl_sound _ _ _ _ 1666 50 _ rfl a325480h2_g8 m' (by omega) (by omega)
 
-set_option maxRecDepth 100000 in
 def a325480h2_g9 : a325480h2_sl (a325480h2_qp (6 + 3)) (6 + 3) 4 (a325480h2_ex (6 + 3)) 1595 121
     (a325480h2_cnt (a325480h2_qp (6 + 3)) 121 (6 + 3)) = true := by decide +kernel
 
@@ -2095,7 +2013,6 @@ theorem a325480h2_G9 : ∀ m', 120 < m' → m' ≤ 1715 →
   intro m' h1 h2
   exact a325480h2_sl_sound _ _ _ _ 1595 121 _ rfl a325480h2_g9 m' (by omega) (by omega)
 
-set_option maxRecDepth 100000 in
 def a325480h2_g10 : a325480h2_sl (a325480h2_qp (7 + 3)) (7 + 3) 4 (a325480h2_ex (7 + 3)) 1595 121
     (a325480h2_cnt (a325480h2_qp (7 + 3)) 121 (7 + 3)) = true := by decide +kernel
 
@@ -2104,7 +2021,6 @@ theorem a325480h2_G10 : ∀ m', 120 < m' → m' ≤ 1715 →
   intro m' h1 h2
   exact a325480h2_sl_sound _ _ _ _ 1595 121 _ rfl a325480h2_g10 m' (by omega) (by omega)
 
-set_option maxRecDepth 100000 in
 def a325480h2_g11 : a325480h2_sl (a325480h2_qp (8 + 3)) (8 + 3) 5 (a325480h2_ex (8 + 3)) 1590 126
     (a325480h2_cnt (a325480h2_qp (8 + 3)) 126 (8 + 3)) = true := by decide +kernel
 
@@ -2113,7 +2029,6 @@ theorem a325480h2_G11 : ∀ m', 125 < m' → m' ≤ 1715 →
   intro m' h1 h2
   exact a325480h2_sl_sound _ _ _ _ 1590 126 _ rfl a325480h2_g11 m' (by omega) (by omega)
 
-set_option maxRecDepth 100000 in
 def a325480h2_g12 : a325480h2_sl (a325480h2_qp (9 + 3)) (9 + 3) 5 (a325480h2_ex (9 + 3)) 1526 190
     (a325480h2_cnt (a325480h2_qp (9 + 3)) 190 (9 + 3)) = true := by decide +kernel
 
@@ -2122,7 +2037,6 @@ theorem a325480h2_G12 : ∀ m', 189 < m' → m' ≤ 1715 →
   intro m' h1 h2
   exact a325480h2_sl_sound _ _ _ _ 1526 190 _ rfl a325480h2_g12 m' (by omega) (by omega)
 
-set_option maxRecDepth 100000 in
 def a325480h2_g13 : a325480h2_sl (a325480h2_qp (10 + 3)) (10 + 3) 6 (a325480h2_ex (10 + 3)) 1475 241
     (a325480h2_cnt (a325480h2_qp (10 + 3)) 241 (10 + 3)) = true := by decide +kernel
 
@@ -2131,7 +2045,6 @@ theorem a325480h2_G13 : ∀ m', 240 < m' → m' ≤ 1715 →
   intro m' h1 h2
   exact a325480h2_sl_sound _ _ _ _ 1475 241 _ rfl a325480h2_g13 m' (by omega) (by omega)
 
-set_option maxRecDepth 100000 in
 def a325480h2_g14 : a325480h2_sl (a325480h2_qp (11 + 3)) (11 + 3) 6 (a325480h2_ex (11 + 3)) 1475 241
     (a325480h2_cnt (a325480h2_qp (11 + 3)) 241 (11 + 3)) = true := by decide +kernel
 
@@ -2140,7 +2053,6 @@ theorem a325480h2_G14 : ∀ m', 240 < m' → m' ≤ 1715 →
   intro m' h1 h2
   exact a325480h2_sl_sound _ _ _ _ 1475 241 _ rfl a325480h2_g14 m' (by omega) (by omega)
 
-set_option maxRecDepth 100000 in
 def a325480h2_g15 : a325480h2_sl (a325480h2_qp (12 + 3)) (12 + 3) 6 (a325480h2_ex (12 + 3)) 1365 351
     (a325480h2_cnt (a325480h2_qp (12 + 3)) 351 (12 + 3)) = true := by decide +kernel
 
@@ -2149,7 +2061,6 @@ theorem a325480h2_G15 : ∀ m', 350 < m' → m' ≤ 1715 →
   intro m' h1 h2
   exact a325480h2_sl_sound _ _ _ _ 1365 351 _ rfl a325480h2_g15 m' (by omega) (by omega)
 
-set_option maxRecDepth 100000 in
 def a325480h2_g16 : a325480h2_sl (a325480h2_qp (13 + 3)) (13 + 3) 6 (a325480h2_ex (13 + 3)) 1365 351
     (a325480h2_cnt (a325480h2_qp (13 + 3)) 351 (13 + 3)) = true := by decide +kernel
 
@@ -2158,7 +2069,6 @@ theorem a325480h2_G16 : ∀ m', 350 < m' → m' ≤ 1715 →
   intro m' h1 h2
   exact a325480h2_sl_sound _ _ _ _ 1365 351 _ rfl a325480h2_g16 m' (by omega) (by omega)
 
-set_option maxRecDepth 100000 in
 def a325480h2_g17 : a325480h2_sl (a325480h2_qp (14 + 3)) (14 + 3) 7 (a325480h2_ex (14 + 3)) 1365 351
     (a325480h2_cnt (a325480h2_qp (14 + 3)) 351 (14 + 3)) = true := by decide +kernel
 
@@ -2167,7 +2077,6 @@ theorem a325480h2_G17 : ∀ m', 350 < m' → m' ≤ 1715 →
   intro m' h1 h2
   exact a325480h2_sl_sound _ _ _ _ 1365 351 _ rfl a325480h2_g17 m' (by omega) (by omega)
 
-set_option maxRecDepth 100000 in
 def a325480h2_g18 : a325480h2_sl (a325480h2_qp (15 + 3)) (15 + 3) 7 (a325480h2_ex (15 + 3)) 1365 351
     (a325480h2_cnt (a325480h2_qp (15 + 3)) 351 (15 + 3)) = true := by decide +kernel
 
@@ -2176,7 +2085,6 @@ theorem a325480h2_G18 : ∀ m', 350 < m' → m' ≤ 1715 →
   intro m' h1 h2
   exact a325480h2_sl_sound _ _ _ _ 1365 351 _ rfl a325480h2_g18 m' (by omega) (by omega)
 
-set_option maxRecDepth 100000 in
 def a325480h2_g19 : a325480h2_sl (a325480h2_qp (16 + 3)) (16 + 3) 8 (a325480h2_ex (16 + 3)) 1341 375
     (a325480h2_cnt (a325480h2_qp (16 + 3)) 375 (16 + 3)) = true := by decide +kernel
 
@@ -2185,7 +2093,6 @@ theorem a325480h2_G19 : ∀ m', 374 < m' → m' ≤ 1715 →
   intro m' h1 h2
   exact a325480h2_sl_sound _ _ _ _ 1341 375 _ rfl a325480h2_g19 m' (by omega) (by omega)
 
-set_option maxRecDepth 100000 in
 def a325480h2_g20 : a325480h2_sl (a325480h2_qp (17 + 3)) (17 + 3) 8 (a325480h2_ex (17 + 3)) 1221 495
     (a325480h2_cnt (a325480h2_qp (17 + 3)) 495 (17 + 3)) = true := by decide +kernel
 
@@ -2198,39 +2105,39 @@ open OMA.R_oeis_a325480_R1 in
 theorem OMA.solution : OMA.R_oeis_a325480_R1.H2 := by
   intro i hi
   interval_cases i
-  · exact a325480h2_main_n 0 16 3 2 (by norm_num) (by norm_num) (by decide) (by decide)
-      (by decide) (by norm_num) a325480h2_G3 a325480h2_top
-  · exact a325480h2_main_n 1 24 3 2 (by norm_num) (by norm_num) (by decide) (by decide)
-      (by decide) (by norm_num) a325480h2_G4 a325480h2_top
-  · exact a325480h2_main_n 2 24 5 3 (by norm_num) (by norm_num) (by decide) (by decide)
-      (by decide) (by norm_num) a325480h2_G5 a325480h2_top
-  · exact a325480h2_main_n 3 45 5 3 (by norm_num) (by norm_num) (by decide) (by decide)
-      (by decide) (by norm_num) a325480h2_G6 a325480h2_top
-  · exact a325480h2_main_n 4 48 7 4 (by norm_num) (by norm_num) (by decide) (by decide)
-      (by decide) (by norm_num) a325480h2_G7 a325480h2_top
-  · exact a325480h2_main_n 5 49 7 4 (by norm_num) (by norm_num) (by decide) (by decide)
-      (by decide) (by norm_num) a325480h2_G8 a325480h2_top
-  · exact a325480h2_main_n 6 120 7 4 (by norm_num) (by norm_num) (by decide) (by decide)
-      (by decide) (by norm_num) a325480h2_G9 a325480h2_top
-  · exact a325480h2_main_n 7 120 7 4 (by norm_num) (by norm_num) (by decide) (by decide)
-      (by decide) (by norm_num) a325480h2_G10 a325480h2_top
-  · exact a325480h2_main_n 8 125 11 5 (by norm_num) (by norm_num) (by decide) (by decide)
-      (by decide) (by norm_num) a325480h2_G11 a325480h2_top
-  · exact a325480h2_main_n 9 189 11 5 (by norm_num) (by norm_num) (by decide) (by decide)
-      (by decide) (by norm_num) a325480h2_G12 a325480h2_top
-  · exact a325480h2_main_n 10 240 13 6 (by norm_num) (by norm_num) (by decide) (by decide)
-      (by decide) (by norm_num) a325480h2_G13 a325480h2_top
-  · exact a325480h2_main_n 11 240 13 6 (by norm_num) (by norm_num) (by decide) (by decide)
-      (by decide) (by norm_num) a325480h2_G14 a325480h2_top
-  · exact a325480h2_main_n 12 350 13 6 (by norm_num) (by norm_num) (by decide) (by decide)
-      (by decide) (by norm_num) a325480h2_G15 a325480h2_top
-  · exact a325480h2_main_n 13 350 13 6 (by norm_num) (by norm_num) (by decide) (by decide)
-      (by decide) (by norm_num) a325480h2_G16 a325480h2_top
-  · exact a325480h2_main_n 14 350 17 7 (by norm_num) (by norm_num) (by decide) (by decide)
-      (by decide) (by norm_num) a325480h2_G17 a325480h2_top
-  · exact a325480h2_main_n 15 350 17 7 (by norm_num) (by norm_num) (by decide) (by decide)
-      (by decide) (by norm_num) a325480h2_G18 a325480h2_top
-  · exact a325480h2_main_n 16 374 19 8 (by norm_num) (by norm_num) (by decide) (by decide)
-      (by decide) (by norm_num) a325480h2_G19 a325480h2_top
-  · exact a325480h2_main_n 17 494 19 8 (by norm_num) (by norm_num) (by decide) (by decide)
-      (by decide) (by norm_num) a325480h2_G20 a325480h2_top
+  · exact a325480h2_main_n 0 16 3 2
+      a325480h2_G3 a325480h2_top
+  · exact a325480h2_main_n 1 24 3 2
+      a325480h2_G4 a325480h2_top
+  · exact a325480h2_main_n 2 24 5 3
+      a325480h2_G5 a325480h2_top
+  · exact a325480h2_main_n 3 45 5 3
+      a325480h2_G6 a325480h2_top
+  · exact a325480h2_main_n 4 48 7 4
+      a325480h2_G7 a325480h2_top
+  · exact a325480h2_main_n 5 49 7 4
+      a325480h2_G8 a325480h2_top
+  · exact a325480h2_main_n 6 120 7 4
+      a325480h2_G9 a325480h2_top
+  · exact a325480h2_main_n 7 120 7 4
+      a325480h2_G10 a325480h2_top
+  · exact a325480h2_main_n 8 125 11 5
+      a325480h2_G11 a325480h2_top
+  · exact a325480h2_main_n 9 189 11 5
+      a325480h2_G12 a325480h2_top
+  · exact a325480h2_main_n 10 240 13 6
+      a325480h2_G13 a325480h2_top
+  · exact a325480h2_main_n 11 240 13 6
+      a325480h2_G14 a325480h2_top
+  · exact a325480h2_main_n 12 350 13 6
+      a325480h2_G15 a325480h2_top
+  · exact a325480h2_main_n 13 350 13 6
+      a325480h2_G16 a325480h2_top
+  · exact a325480h2_main_n 14 350 17 7
+      a325480h2_G17 a325480h2_top
+  · exact a325480h2_main_n 15 350 17 7
+      a325480h2_G18 a325480h2_top
+  · exact a325480h2_main_n 16 374 19 8
+      a325480h2_G19 a325480h2_top
+  · exact a325480h2_main_n 17 494 19 8
+      a325480h2_G20 a325480h2_top

@@ -5,7 +5,6 @@ import Mathlib
 -- Root text verbatim up to the end of namespace Shift595; the tail derives H1 from
 -- Shift595.erdos595_theorem_one with the painter-free root graph and the colouring g x y := paint y (past y) x.
 
-
 /- SPDX-License-Identifier: Apache-2.0
 Erdős 595. Submitted by Toktatop.
 Adapted from https://github.com/Toktatop/erdos-595 (review draft 1).
@@ -203,33 +202,7 @@ theorem stabilize [Nonempty T] (ck : Closed K s) (ct : Closed K t)
   · exact h
   · exact (diff h eq.symm).elim
 
-
-/-- The mask version of the argument. Each possible incoming vector
-indexes a step. An attempt to avoid them all leaves a final mask. -/
-theorem denseClass (ck : Closed K s) (b : K B)
-    (inh : ∀ U, K U → ∃ p, U p) (f : P → S) :
-    ∃ C i, K C ∧ ∀ D, K D → sub D C → ∃ p, D p ∧ f p = i := by
-  classical
-  apply Classical.byContradiction
-  intro no
-  let rule := fun (i : S) (_ : ∀ j, s.lt j i → Move P Unit) (m : Move P Unit) =>
-    ∀ p, m.region p → f p ≠ i
-  have can : ∀ i prev, K (before (s := s) B (i := i) prev) →
-      ∃ m, K m.region ∧ sub m.region (before (s := s) B prev) ∧ rule i prev m := by
-    intro i prev hk
-    have deny : ¬ ∀ D, K D → sub D (before (s := s) B (i := i) prev) →
-        ∃ p, D p ∧ f p = i := fun h => no ⟨_,i,hk,h⟩
-    obtain ⟨D,h⟩ := Classical.not_forall.mp deny
-    obtain ⟨k,z⟩ := Classical.not_imp.mp h
-    obtain ⟨a,y⟩ := Classical.not_imp.mp z
-    exact ⟨⟨D,fun _ => ()⟩,k,a,fun p l eq => y ⟨p,l,eq⟩⟩
-  obtain ⟨F,k,ok⟩ := play ck b rule can
-  obtain ⟨p,hp⟩ := inh _ k
-  exact (ok (f p)).2.2 p (hp.2 (f p)) rfl
-
-
 end ConeFusion
-
 
 /- 2. Orders -/
 /-
@@ -414,7 +387,6 @@ theorem bigger (A : Type) : ∃ (B : Type) (s : Schedule B),
 
 end Foundation
 
-
 /- 3. MaskBits -/
 /- Prescribing every hit and miss on a list of fresh coordinates in
 a dense fiber of a binary assignment on a subset. The cardinal inputs are
@@ -476,7 +448,6 @@ theorem realize {valid : (U → Prop) → Prop}
   exact ⟨s,v,(inside s t).2⟩
 
 end MaskBits
-
 
 /- 4. MaskInter -/
 /- Closure of assignment cylinders under nested intersections. -/
@@ -582,7 +553,6 @@ theorem closed (s : Schedule S)
 
 end MaskInter
 
-
 /- 5. Rows -/
 /-
 For a fixed coloring of all subsets of a rectangle by its first
@@ -612,7 +582,6 @@ theorem rows (I A : Type) :
 
 end Foundation
 
-
 /- 6. MaskPair -/
 /- Reading one mask at a time after the incoming color tables have
 been fixed. The ordered indices here already lie in the homogeneous
@@ -623,35 +592,7 @@ variable {I M D B : Type} [LT I]
 def Bounded (B : Type) (s : I → Prop) :=
   ∃ f : I → B, ∀ u v, s u → s v → f u = f v → u = v
 
-def Good (B : Type) (valid : I → M → Prop) (hit : I → M → I → Prop)
-    (read : I → M → I → D) (i j z : I) :=
-  ∃ m, valid i m ∧ Bounded B (hit i m) ∧ hit i m j ∧ hit i m z ∧
-    read i m j = read i m z
-
 variable {valid : I → M → Prop} {hit : I → M → I → Prop} {read : I → M → I → D}
-
-/-- Prescribe the whole small tail before applying pigeonhole to the
-stabilized colors read from this one mask. -/
-theorem oneGood (i : I) (tail : I → Prop)
-    (later : ∀ j, tail j → i < j)
-    (small : Bounded B tail)
-    (realize : ∀ s : I → Prop, Bounded B s → (∀ j, s j → i < j) →
-      ∃ m, valid i m ∧ ∀ j, hit i m j ↔ s j)
-    (pigeon : ∀ f : I → D, ∃ j z, tail j ∧ tail z ∧ j < z ∧ f j = f z) :
-    ∃ j z, i < j ∧ j < z ∧ Good B valid hit read i j z := by
-  obtain ⟨m,vm,trace⟩ := realize tail small later
-  obtain ⟨j,z,tj,tz,jz,same⟩ := pigeon (read i m)
-  refine ⟨j,z,later j tj,jz,m,vm,?_,(trace j).mpr tj,(trace z).mpr tz,same⟩
-  obtain ⟨f,inj⟩ := small
-  exact ⟨f,fun u v hu hv e => inj u v ((trace u).mp hu) ((trace v).mp hv) e⟩
-
-theorem allGood {flag : Prop}
-    (const : ∀ i j z, i < j → j < z → (Good B valid hit read i j z ↔ flag))
-    (one : ∃ i j z, i < j ∧ j < z ∧ Good B valid hit read i j z) :
-    ∀ i j z, i < j → j < z → Good B valid hit read i j z := by
-  obtain ⟨i,j,z,ij,jz,g⟩ := one
-  have flagged := (const _ _ _ ij jz).mp g
-  exact fun a b c ab bc => (const _ _ _ ab bc).mpr flagged
 
 /-- The extra index can be in one of three gaps to the right of i. -/
 inductive Position where
@@ -704,7 +645,6 @@ theorem exactTrace
 
 end MaskPair
 
-
 /- 7. MaskShift -/
 /-
 Working proof 31. Once the positions and masks have been chosen, one
@@ -754,17 +694,6 @@ variable {B} (C : B.Cone) {i j k l : I} {x y w : V}
 
 def Valid (i j : I) := B.lt i j ∧ B.lt j C.top
 def Rim (x : V) := ∃ i j, C.Valid i j ∧ C.site i j = x
-
-theorem distinct (a : C.Valid i j) (b : C.Valid k l)
-    (e : C.site i j = C.site k l) : i = k ∧ j = l := by
-  have eq := (C.level _ _ a.1 a.2).symm.trans
-    ((congrArg B.layer e).trans (C.level _ _ b.1 b.2))
-  subst k
-  have s := (C.support i j a.1 a.2 j a.1 (Or.inl a.2)).mpr (Or.inl rfl)
-  rw [e] at s
-  rcases (C.support i l b.1 b.2 j a.1 (Or.inl a.2)).mp s with h | h
-  · exact ⟨rfl,h⟩
-  · exact (B.irr _ (h ▸ a.2)).elim
 
 theorem shift (a : C.Valid i j) (b : C.Valid k l) :
     B.Arc (C.site i j) (C.site k l) ↔ j = k := by
@@ -844,7 +773,6 @@ end Cone
 end Board
 end MaskShift
 
-
 /- 8. BinaryStar -/
 /-
 Working proof 31. The vertices are actual pairs of visible positions
@@ -894,9 +822,7 @@ theorem projects (h : S.Adj a b) : S.graph a.1 b.1 := by
     exact S.symm (S.spoke e.tail)
 
 theorem change (h : S.Adj a b) : ∃ t, a.2 t ≠ b.2 t := by
-  rcases h with ⟨s,e⟩ | ⟨s,e⟩
-  · exact ⟨s,by rw [e.low,e.high]; decide⟩
-  · exact ⟨s,by rw [e.low,e.high]; decide⟩
+  rcases h with ⟨s,e⟩ | ⟨s,e⟩ <;> (exact ⟨s,by rw [e.low,e.high]; decide⟩)
 
 theorem key (h : S.Cross a b s) (p : S.Same a.2 b.2 t)
     (d : a.2 t ≠ b.2 t) : s = t := by
@@ -964,21 +890,8 @@ theorem noFour (x : Fin 4 → Vertex I K)
 def Palette (g : Vertex I K → Vertex I K → D) (W : Path K → Prop) (i j : I) (d : D) :=
   ∃ p q, W p ∧ W q ∧ S.Arc (i,p) (j,q) ∧ g (i,p) (j,q) = d
 
-/-- The scheduling input supplies a coordinate in the unfixed tail,
-and the density input realizes both bits after the same prefix. -/
-theorem nonempty (g : Vertex I K → Vertex I K → D) (W : Path K → Prop)
-    (tail : K → Prop) (i j : I)
-    (schedule : ∃ t, tail t ∧ S.leaf t i ∧ j = S.center t)
-    (dense : ∀ t, tail t → ∃ p q, W p ∧ W q ∧ S.Same p q t ∧
-      p t = false ∧ q t = true) :
-    ∃ d, S.Palette g W i j d := by
-  obtain ⟨u,h,f,r⟩ := schedule
-  obtain ⟨p,q,a,b,l,m,n⟩ := dense u h
-  exact ⟨g (i,p) (j,q),p,q,a,b,⟨u,l,m,n,f,r⟩,rfl⟩
-
 end System
 end BinaryStar
-
 
 /- 9. StarAssembly -/
 /-
@@ -1070,7 +983,6 @@ theorem arrow (visible : Host S J D) (sched : Scheduled S P)
   exact transfer g visible sched enc inj b ok
 
 end StarAssembly
-
 
 /- 10. StarCylinders -/
 /-
@@ -1189,7 +1101,6 @@ theorem result (visible : Host S J D) (cf : Cofinal S small)
 
 end StarCylinders
 
-
 /- 11. Shared -/
 namespace Foundation
 open ConeFusion
@@ -1215,7 +1126,6 @@ def Layers (I V : Type) (r : Schedule I) (E : V → V → Prop) :=
     (∀ i (a : I → Prop), ∃ x, B.live x ∧ B.layer x = i ∧
       ∀ j, r.lt i j → (B.hit x j ↔ a j))
 end Foundation
-
 
 /- 12. Ramsey -/
 /- An existence version of the finite-arity partition theorem for arity four.
@@ -1382,7 +1292,6 @@ theorem erFour (J C : Type) (s : Schedule J) [Nonempty C] :
 
 end Foundation
 
-
 /- 13. Layers -/
 /-
 Construct the auxiliary graph before the coloring. The coordinate
@@ -1518,7 +1427,6 @@ theorem makeLayers {I : Type} [Nonempty I] (r : Schedule I) :
   exact ⟨V,E,point,fun _ _ e => e.symm,irr,layers h⟩
 
 end Foundation
-
 
 /- 14. Thinning -/
 /- A homogeneous four-entry table produces a complete visible
@@ -1857,7 +1765,6 @@ theorem thinning :
 
 end Foundation
 
-
 /- 15. StarBuild -/
 /-
 Turn a visible graph into an actual binary star graph. The sizes are
@@ -2099,7 +2006,6 @@ theorem liftGraph (I J : Type) [Nonempty I] (E : I → I → Prop)
 
 end Foundation
 
-
 /- 16. Conclusion -/
 /-
 The actual ordered conclusion, starting from the graph arrow property.
@@ -2221,28 +2127,7 @@ theorem finish (a : Arrow G) :
   obtain ⟨x,y,_,b,_,_,_,e⟩ := a.2.2.2 (fun i _ => f i)
   exact a.2.1 x ((inj e) ▸ b)
 
-/-- A countable cover by triangle-free subgraphs would contradict Arrow.
-The cover may overlap. Only edge membership in a class is required. -/
-theorem noCover (a : Arrow G) (R : Nat → V → V → Prop)
-    (free : ∀ n x y z, R n x y → R n y z → R n x z → False) :
-    ¬ ∀ x y, G x y → ∃ n, R n x y := by
-  classical
-  intro cover
-  let c := fun x y => if e : G x y then Classical.choose (cover x y e) else 0
-  have read : ∀ x y, G x y → R (c x y) x y := by
-    intro x y e
-    unfold c
-    rw [takeDependentThen e]
-    exact Classical.choose_spec (cover x y e)
-  obtain ⟨x,y,z,xy,yz,xz,b,t⟩ := a.2.2.2 c
-  have h := read x y xy
-  have k := read y z yz
-  rw [b] at h
-  rw [t] at k
-  exact free _ x y z h k (read x z xz)
-
 end Foundation
-
 
 /- 17. Erdos595 -/
 /-
@@ -2278,58 +2163,9 @@ theorem erdos595_theorem_one :
   obtain ⟨V,G,a⟩ := erdos595_arrow
   exact ⟨V,G,(finish a).1,fun _ _ e => a.1 e,a.2.1,a.2.2.1,⟨wo V⟩,eachOrder a⟩
 
-/-- The cover formulation of Erdős 595. The first clause even rules
-out countability. The last clause excludes any countable cover by
-triangle-free relations, allowing overlaps and arbitrary extra edges. -/
-theorem cover595 :
-    ∃ (V : Type) (G : V → V → Prop),
-      (¬ ∃ f : V → Nat, Function.Injective f) ∧
-      (∀ x y, G x y → G y x) ∧ (∀ x, ¬ G x x) ∧
-      (∀ v : Fin 4 → V, (∀ i j, i ≠ j → G (v i) (v j)) → False) ∧
-      ¬ ∃ R : Nat → V → V → Prop,
-        (∀ n x y z, R n x y → R n y z → R n x z → False) ∧
-        (∀ x y, G x y → ∃ n, R n x y) := by
-  obtain ⟨V,G,a⟩ := erdos595_arrow
-  refine ⟨V,G,(finish a).1,fun _ _ e => a.1 e,a.2.1,a.2.2.1,?_⟩
-  rintro ⟨R,free,cover⟩
-  exact noCover a R free cover
-
 open SimpleGraph Set
 
 universe u
-
-theorem fromRelation :
-    ∃ (V : Type u) (_ : Infinite V) (G : SimpleGraph V),
-      G.CliqueFree 4 ∧ ¬Erdos595.IsCountableUnionOfTriangleFree G := by
-  classical
-  obtain ⟨V, E, unc, sym, irr, k4, noCover⟩ := cover595
-  let G : SimpleGraph (ULift.{u} V) :=
-    { Adj := fun x y => E x.down y.down
-      symm := ⟨fun x y => sym x.down y.down⟩
-      loopless := ⟨fun x => irr x.down⟩ }
-  refine ⟨ULift.{u} V, ?_, G, ?_, ?_⟩
-  · refine ⟨fun h => ?_⟩
-    let _ : Finite (ULift.{u} V) := h
-    let _ := Fintype.ofFinite (ULift.{u} V)
-    let e := Fintype.equivFin (ULift.{u} V)
-    exact unc ⟨fun x => (e ⟨x⟩).val,
-      fun _ _ he => congrArg ULift.down (e.injective (Fin.ext he))⟩
-  · intro s hs
-    let e := (Finset.equivFinOfCardEq hs.card_eq).symm
-    apply k4 (fun i => (e i).val.down)
-    intro i j hij
-    have hp : (↑s : Set (ULift.{u} V)).Pairwise G.Adj := hs.isClique
-    exact hp (e i).property (e j).property
-      (fun he => hij (e.injective (Subtype.ext he)))
-  · rintro ⟨H, free, cov⟩
-    refine noCover ⟨fun n x y => (H n).Adj ⟨x⟩ ⟨y⟩, ?_, ?_⟩
-    · intro n x y z xy yz xz
-      exact free n {ULift.up x, ULift.up y, ULift.up z}
-        (is3Clique_triple_iff.mpr ⟨xy, xz, yz⟩)
-    · intro x y h
-      have adj : G.Adj ⟨x⟩ ⟨y⟩ := h
-      rw [cov] at adj
-      exact iSup_adj.mp adj
 
 end Shift595
 
