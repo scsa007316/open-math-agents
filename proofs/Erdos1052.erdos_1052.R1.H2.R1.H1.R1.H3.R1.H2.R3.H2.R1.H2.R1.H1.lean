@@ -1,4 +1,5 @@
 import OMAReductions.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H3_R1_H2_R3_H2_R1_H2_R1
+open Nat (cast_one mem_primeFactors)
 
 /-! A finite weighted-prime proof excluding exactly three repeated odd primes. -/
 
@@ -48,7 +49,7 @@ theorem eligible_of_prime {p : ℕ} (hp : p.Prime) (h7 : 7 ≤ p) (h6 : p%6=1) (
   · exact Or.inl e
   · right
     intro h0
-    have h := (Nat.dvd_prime hp).mp (Nat.dvd_of_mod_eq_zero h0)
+    have h := (Nat.dvd_prime hp).1 (Nat.dvd_of_mod_eq_zero h0)
     omega
 
 theorem weight_large {p : ℕ} (h : 200<p) : weight p=((p:ℚ)+1)/((p:ℚ)-1) := by
@@ -121,23 +122,23 @@ theorem geometric_sum {x : ℚ} (hx : 0 ≤ x) (hlt : x < 1) (n : ℕ) :
   induction n with
   | zero =>
     intro s a h _
-    rw [Finset.card_eq_zero.mp h]
+    rw [card_eq_zero.1 h]
     simpa using div_nonneg (pow_nonneg hx a) (by linarith : 0 ≤ 1-x)
   | succ n ih =>
     intro s a h ha
-    have ne : s.Nonempty := Finset.card_pos.mp (by omega)
+    have ne : s.Nonempty := card_pos.1 (by omega)
     let m := s.min' ne
     have hm := s.min'_mem ne
     have ham : a ≤ m := ha m hm
-    have rest := ih (s.erase m) (m+1) (by rw [Finset.card_erase_of_mem hm,h]; rfl) (by
+    have rest := ih (s.erase m) (m+1) (by rw [card_erase_of_mem hm,h]; rfl) (by
       intro i hi
-      have hl : m ≤ i := s.min'_le _ (Finset.mem_of_mem_erase hi)
-      have hne := Finset.ne_of_mem_erase hi
+      have hl : m ≤ i := s.min'_le _ (mem_of_mem_erase hi)
+      have hne := ne_of_mem_erase hi
       omega)
-    rw [←Finset.add_sum_erase _ _ hm]
+    rw [←add_sum_erase _ _ hm]
     calc
       _ ≤ x^m+x^(m+1)/(1-x) := add_le_add le_rfl rest
-      _ = x^m/(1-x) := by rw [pow_succ]; field_simp [ne_of_gt (sub_pos.mpr hlt)] <;> ring
+      _ = x^m/(1-x) := by rw [pow_succ]; field_simp [ne_of_gt (sub_pos.2 hlt)] <;> ring
       _ ≤ _ := div_le_div_of_nonneg_right (pow_le_pow_of_le_one hx hlt.le ham) (by linarith)
 
 theorem prod_bound_by_sum {ι : Type*} (F : Finset ι) (x : ι → ℚ)
@@ -150,15 +151,15 @@ theorem prod_bound_by_sum {ι : Type*} (F : Finset ι) (x : ι → ℚ)
     | empty => simp
     | @insert t G ht ih =>
       intro hg
-      have g : G ⊆ F := (Finset.subset_insert _ _).trans hg
-      have v := hx t (hg (Finset.mem_insert_self ..))
-      have s : 0≤ ∑ i∈G,x i := Finset.sum_nonneg fun i hi => hx i (g hi)
-      have pos : 0 ≤ ∏ i∈G,(1+x i) := Finset.prod_nonneg fun i hi => by have := hx i (g hi); linarith
+      have g : G ⊆ F := (subset_insert _ _).trans hg
+      have v := hx t (hg (mem_insert_self ..))
+      have s : 0≤ ∑ i∈G,x i := sum_nonneg fun i hi => hx i (g hi)
+      have pos : 0 ≤ ∏ i∈G,(1+x i) := prod_nonneg fun i hi => by have := hx i (g hi); linarith
       have step : (1-(x t+∑ i∈G,x i))*(1+x t) ≤ 1-∑ i∈G,x i := by nlinarith [mul_nonneg v s,sq_nonneg (x t)]
-      rw [Finset.sum_insert ht,Finset.prod_insert ht,←mul_assoc]
+      rw [sum_insert ht,prod_insert ht,←mul_assoc]
       exact (mul_le_mul_of_nonneg_right step pos).trans (ih g)
-  have pos : 0≤∏ i∈F,(1+x i) := Finset.prod_nonneg fun i hi => by have := hx i hi; linarith
-  apply (le_div_iff₀ (by linarith : 0<1-C)).mpr
+  have pos : 0≤∏ i∈F,(1+x i) := prod_nonneg fun i hi => by have := hx i hi; linarith
+  apply (le_div_iff₀ (by linarith : 0<1-C)).2
   rw [mul_comm]
   exact (mul_le_mul_of_nonneg_right (by linarith) pos).trans (main F (Finset.Subset.refl F))
 
@@ -175,11 +176,11 @@ theorem product_of_projection_sums {α β : Type*} [DecidableEq α] [DecidableEq
     ∑ t∈F, u t.1*v t.2 ≤
       (∑ a∈F.image Prod.fst,u a)*(∑ b∈F.image Prod.snd,v b) := by
   have sub : F ⊆ F.image Prod.fst ×ˢ F.image Prod.snd :=
-    fun t ht => mem_product.mpr ⟨mem_image_of_mem _ ht,mem_image_of_mem _ ht⟩
+    fun t ht => mem_product.2 ⟨mem_image_of_mem _ ht,mem_image_of_mem _ ht⟩
   calc
     _ ≤ ∑ t∈F.image Prod.fst ×ˢ F.image Prod.snd, u t.1*v t.2 :=
       sum_le_sum_of_subset_of_nonneg sub (fun t _ _ => mul_nonneg (hu _) (hv _))
-    _ = _ := by rw [Finset.sum_mul_sum,Finset.sum_product]
+    _ = _ := by rw [sum_mul_sum,sum_product]
 
 end NoFiveThirdTail
 
@@ -212,19 +213,19 @@ theorem forest {n : ℕ} {S : Finset ℕ} (hn : Erdos1052.IsUnitaryPerfect n)
     have pos := fact_pos hq
     by_contra he
     have pp := Nat.prime_of_mem_primeFactors hq
-    have mem := (squares q).mpr ⟨pp,hq2,(pp.pow_dvd_iff_le_factorization hn.2.ne').mpr (by omega)⟩
-    exact hout (Finset.mem_insert_of_mem mem)
+    have mem := (squares q).2 ⟨pp,hq2,(pp.pow_dvd_iff_le_factorization hn.2.ne').2 (by omega)⟩
+    exact hout (mem_insert_of_mem mem)
   have hP (p) (hp : p∈P) : p.Prime ∧ 7≤p ∧ p%6=1 ∧ p%5≠4 ∧ p∉S := by
-    obtain ⟨he,ho⟩ := Finset.mem_filter.mp hp
-    obtain ⟨h2,hm⟩ := Finset.mem_erase.mp he
-    have ⟨pp,pn,_⟩ := Nat.mem_primeFactors.mp hm
+    obtain ⟨he,ho⟩ := mem_filter.1 hp
+    obtain ⟨h2,hm⟩ := mem_erase.1 he
+    have ⟨pp,pn,_⟩ := mem_primeFactors.1 hm
     have pe := simp_exp p hm h2 ho
     have pm := simple p hm h2 pe
     have h3 : p≠3 := by intro h; subst p; exact ho (by simp [N])
     have hmod : p%3≠0 := by
       intro heq
-      exact h3 ((Nat.prime_dvd_prime_iff_eq Nat.prime_three pp).mp (Nat.dvd_of_mod_eq_zero heq)).symm
-    have oddp := Nat.odd_iff.mp (pp.odd_of_ne_two h2)
+      exact h3 ((Nat.prime_dvd_prime_iff_eq Nat.prime_three pp).1 (Nat.dvd_of_mod_eq_zero heq)).symm
+    have oddp := Nat.odd_iff.1 (pp.odd_of_ne_two h2)
     have pbig := pp.two_le
     have pf : p%5≠4 := by
       intro m
@@ -232,20 +233,20 @@ theorem forest {n : ℕ} {S : Finset ℕ} (hn : Erdos1052.IsUnitaryPerfect n)
       apply Erdos1052H2R3.factor_dvd_n (d:=1) hn pp pn (by decide : Nat.Prime 5) (by decide)
       · simp [pe]
       · rw [pow_one,Nat.dvd_iff_mod_eq_zero]; omega
-    exact ⟨pp,by omega,by omega,pf,fun h => ho (Finset.mem_insert_of_mem h)⟩
+    exact ⟨pp,by omega,by omega,pf,fun h => ho (mem_insert_of_mem h)⟩
   have ap {p : ℕ} (hp : p∈P) : allowed p := by
-    obtain ⟨he,ho⟩ := Finset.mem_filter.mp hp
-    obtain ⟨ntwo,hm⟩ := Finset.mem_erase.mp he
-    exact allowed_of p hm ntwo (fun h => ho (by simp [N,h])) (fun h => ho (Finset.mem_insert_of_mem h))
+    obtain ⟨he,ho⟩ := mem_filter.1 hp
+    obtain ⟨ntwo,hm⟩ := mem_erase.1 he
+    exact allowed_of p hm ntwo (fun h => ho (by simp [N,h])) (fun h => ho (mem_insert_of_mem h))
   have E := kernel_balance hn (two_dvd_of_isUnitaryPerfect hn) simp_exp
   have hprime : ∀ p∈P, p.Prime ∧ p≠2 := fun p hp => ⟨(hP p hp).1,by have := (hP p hp).2.1; omega⟩
   have base : ∀ c : ℕ, c.Prime →
       c ∣ (∏ v∈(n.primeFactors.erase 2).filter (fun v => v∈N), v^n.factorization v) → c∈N := by
     intro c hc hd
-    obtain ⟨v,hv,hcv⟩ := (hc.prime.dvd_finsetProd_iff _).mp hd
-    obtain ⟨hv',hvn⟩ := Finset.mem_filter.mp hv
-    have vp := Nat.prime_of_mem_primeFactors (Finset.mem_of_mem_erase hv')
-    have eq := (Nat.prime_dvd_prime_iff_eq hc vp).mp (hc.dvd_of_dvd_pow hcv)
+    obtain ⟨v,hv,hcv⟩ := (hc.prime.dvd_finsetProd_iff _).1 hd
+    obtain ⟨hv',hvn⟩ := mem_filter.1 hv
+    have vp := Nat.prime_of_mem_primeFactors (mem_of_mem_erase hv')
+    have eq := (Nat.prime_dvd_prime_iff_eq hc vp).1 (hc.dvd_of_dvd_pow hcv)
     exact eq.symm ▸ hvn
   have hf := facts hprime base E
   obtain ⟨g,hg⟩ := exists_child N
@@ -272,9 +273,9 @@ theorem forest {n : ℕ} {S : Finset ℕ} (hn : Erdos1052.IsUnitaryPerfect n)
     obtain ⟨cp,cb,cm,cf,_⟩ := hP _ hgp
     obtain ⟨pp,pb,pm,pf,_⟩ := hP _ hp
     exact step _ p cp cb cm cf pp pb pm pf (hg p).1 (ap hgp) (ap hp))
-  refine ⟨L,Finset.filter_subset _ _,?_,pbound⟩
+  refine ⟨L,filter_subset _ _,?_,pbound⟩
   intro p hp
-  obtain ⟨hpP,hnot⟩ := Finset.mem_filter.mp hp
+  obtain ⟨hpP,hnot⟩ := mem_filter.1 hp
   obtain ⟨pp,big,modd,modf,outsideS⟩ := hP p hpP
   have hg1 : g p=1 := by by_contra he; exact hnot (ge hpP he)
   refine ⟨pp,big,modd,modf,outsideS,ap hpP,?_⟩
@@ -307,12 +308,12 @@ theorem general_abundance {n b : ℕ} {S : Finset ℕ} (hn : Erdos1052.IsUnitary
   let f := fun p : ℕ => (1+(p:ℚ)^n.factorization p)/(p:ℚ)^n.factorization p
   have st : S⊆T := by
     intro q hq
-    obtain ⟨qp,ntwo,dd⟩ := (squares q).mp hq
+    obtain ⟨qp,ntwo,dd⟩ := (squares q).1 hq
     have n3 : q≠3 := by
       rintro rfl
-      have := (qp.pow_dvd_iff_le_factorization hn.2.ne').mp dd
+      have := (qp.pow_dvd_iff_le_factorization hn.2.ne').1 dd
       omega
-    exact mem_erase.mpr ⟨n3,mem_erase.mpr ⟨ntwo,Nat.mem_primeFactors.mpr
+    exact mem_erase.2 ⟨n3,mem_erase.2 ⟨ntwo,mem_primeFactors.2
       ⟨qp,dvd_trans (dvd_pow_self q (by decide : 2≠0)) dd,hn.2.ne'⟩⟩⟩
   have fs : T.filter (fun q => q∈S)=S := by ext q; simp only [mem_filter]; exact and_iff_right_of_imp (fun h => st h)
   have fp : T.filter (fun q => q∉S)=P := by ext q; simp [T,P,and_left_comm,and_assoc,and_comm]
@@ -321,23 +322,23 @@ theorem general_abundance {n b : ℕ} {S : Finset ℕ} (hn : Erdos1052.IsUnitary
     dsimp [f]
     field_simp <;> ring
   have same {p} (hp : p∈P) : f p=1+1/(p:ℚ) := by
-    obtain ⟨he,hout⟩ := mem_filter.mp hp
-    obtain ⟨h2,hm⟩ := mem_erase.mp he
+    obtain ⟨he,hout⟩ := mem_filter.1 hp
+    obtain ⟨h2,hm⟩ := mem_erase.1 he
     have pp := Nat.prime_of_mem_primeFactors hm
     have e : n.factorization p=1 := by
       have pos := fact_pos hm
       by_contra hh
-      exact hout (mem_insert_of_mem ((squares p).mpr
-        ⟨pp,h2,(pp.pow_dvd_iff_le_factorization hn.2.ne').mpr (by omega)⟩))
+      exact hout (mem_insert_of_mem ((squares p).2
+        ⟨pp,h2,(pp.pow_dvd_iff_le_factorization hn.2.ne').2 (by omega)⟩))
     rw [ff pp.one_lt,e,pow_one]
   have sb {q} (hq : q∈S) : f q≤1+1/(q:ℚ)^E q := by
-    have qp := ((squares q).mp hq).1
+    have qp := ((squares q).1 hq).1
     have g : (1:ℚ) ≤ q := by exact_mod_cast qp.one_lt.le
     rw [ff qp.one_lt]
     gcongr
     exact hE q hq
-  have split := Finset.prod_filter_mul_prod_filter_not T (fun q => q∈S) f
-  rw [fs,fp,Finset.prod_congr (s₂:=P) rfl (fun p hp => same hp)] at split
+  have split := prod_filter_mul_prod_filter_not T (fun q => q∈S) f
+  rw [fs,fp,prod_congr (s₂:=P) rfl (fun p hp => same hp)] at split
   have exactProd : 2 = (1+(1:ℚ)/2^a)*(4/3)*(∏ p∈T,f p) := by
     change 2 = (1+(1:ℚ)/2^a)*(4/3)*(∏ p∈(n.primeFactors.erase 2).erase 3,
       ((1+(p:ℚ)^n.factorization p)/(p:ℚ)^n.factorization p))
@@ -363,7 +364,7 @@ theorem root_budget {n r : ℕ} (hn : Erdos1052.IsUnitaryPerfect n) (rp : r.Prim
     ∑ p∈L,(p+1).factorization r ≤ n.factorization r := by
   have eq := congrArg (fun x : ℕ => x.factorization r) (prod_eq_two_mul hn)
   change (∏ p∈n.primeFactors, (1+p^n.factorization p)).factorization r=(2*n).factorization r at eq
-  have nr2 : ¬r∣2 := fun h => r2 ((Nat.prime_dvd_prime_iff_eq rp Nat.prime_two).mp h)
+  have nr2 : ¬r∣2 := fun h => r2 ((Nat.prime_dvd_prime_iff_eq rp Nat.prime_two).1 h)
   rw [Nat.factorization_prod_apply (fun _ _ => by positivity),Nat.factorization_mul (by decide) hn.2.ne',
     Finsupp.add_apply,Nat.factorization_eq_zero_of_not_dvd nr2,zero_add] at eq
   calc
@@ -372,7 +373,7 @@ theorem root_budget {n r : ℕ} (hn : Erdos1052.IsUnitaryPerfect n) (rp : r.Prim
       intro p hp
       rw [simple p hp,pow_one,add_comm]
     _ ≤ ∑ p∈n.primeFactors,(1+p^n.factorization p).factorization r :=
-      Finset.sum_le_sum_of_subset_of_nonneg sub (by intros; omega)
+      sum_le_sum_of_subset_of_nonneg sub (by intros; omega)
     _ = _ := eq
 
 end NoFiveArbitrary
@@ -393,17 +394,17 @@ theorem four_form {p r z t : ℕ} (hp : Odd p) (hr : 7≤r) (hz : r<z) (ht : z<t
   have h0 : p+1≠0 := by omega
   have sub : (p+1).primeFactors⊆s := by
     intro d hd
-    obtain ⟨dp,dd,_⟩ := Nat.mem_primeFactors.mp hd
+    obtain ⟨dp,dd,_⟩ := mem_primeFactors.1 hd
     simpa [s] using h d dp dd
   have eq : (∏ q∈(p+1).primeFactors,q^f q)=∏ q∈s,q^f q := by
-    apply Finset.prod_subset sub
+    apply prod_subset sub
     intro q _ hnq
     have zero : f q=0 := by
       by_contra hh
-      exact hnq (by rw [←Nat.support_factorization]; exact Finsupp.mem_support_iff.mpr hh)
+      exact hnq (by rw [←Nat.support_factorization]; exact Finsupp.mem_support_iff.2 hh)
     simp [zero]
   have hd : 2∣p+1 := by obtain ⟨v,hv⟩ := hp; exact ⟨v+1,by omega⟩
-  have pos : 1≤f 2 := (Nat.prime_two.pow_dvd_iff_le_factorization h0).mp (by simpa using hd)
+  have pos : 1≤f 2 := (Nat.prime_two.pow_dvd_iff_le_factorization h0).1 (by simpa using hd)
   refine ⟨f 2-1,f r,f z,f t,?_⟩
   rw [Nat.sub_add_cancel pos]
   have h2r : (2:ℕ)≠r := by omega
@@ -438,27 +439,27 @@ theorem pair_sum (F : Finset (ℕ×ℕ)) {x y : ℚ} (xp : 0≤x) (xl : x<1) (yp
 
 theorem total (F : Finset ((ℕ×ℕ)×(ℕ×ℕ))) {r z t : ℕ} (hr : 2≤r) (hz : 2≤z) (ht : 2≤t) :
     ∑ v∈F, (1:ℚ)/(cell r z t v) ≤ mass r z t := by
-  have pr : (1:ℚ)<r := by exact_mod_cast hr
-  have pz : (1:ℚ)<z := by exact_mod_cast hz
-  have pt : (1:ℚ)<t := by exact_mod_cast ht
+  have pr : (1:ℚ)<r := mod_cast hr
+  have pz : (1:ℚ)<z := mod_cast hz
+  have pt : (1:ℚ)<t := mod_cast ht
   let f := fun v : ℕ×ℕ => (1/2:ℚ)^v.1*(1/(r:ℚ))^v.2
   let g := fun v : ℕ×ℕ => (1/(z:ℚ))^v.1*(1/(t:ℚ))^v.2
   have b := NoFiveThirdTail.product_of_projection_sums F f g
     (fun _ => by dsimp [f]; positivity) (fun _ => by dsimp [g]; positivity)
   have ab := pair_sum (F.image Prod.fst) (x:=1/2) (y:=1/r) (by norm_num) (by norm_num)
-    (by positivity) ((div_lt_one (by positivity)).mpr pr)
-  have cd := pair_sum (F.image Prod.snd) (x:=1/z) (y:=1/t) (by positivity) ((div_lt_one (by positivity)).mpr pz)
-    (by positivity) ((div_lt_one (by positivity)).mpr pt)
+    (by positivity) ((div_lt_one (by positivity)).2 pr)
+  have cd := pair_sum (F.image Prod.snd) (x:=1/z) (y:=1/t) (by positivity) ((div_lt_one (by positivity)).2 pz)
+    (by positivity) ((div_lt_one (by positivity)).2 pt)
   have abpos : (0:ℚ)≤(1/(1-1/2))*(1/(1-1/(r:ℚ))) := by
     apply mul_nonneg (by norm_num)
     apply div_nonneg zero_le_one
-    exact sub_nonneg.mpr ((div_lt_one (by positivity)).mpr pr).le
+    exact sub_nonneg.2 ((div_lt_one (by positivity)).2 pr).le
   have both := b.trans (mul_le_mul ab cd (sum_nonneg fun _ _ => by dsimp [g]; positivity) abpos)
   have eq (v) : (1:ℚ)/cell r z t v = (1/2)*(f v.1*g v.2) := by
     simp only [cell,Nat.cast_mul,Nat.cast_pow,Nat.cast_ofNat,pow_succ,f,g,div_pow,one_pow]
     ring
   simp_rw [eq]
-  rw [←Finset.mul_sum]
+  rw [←mul_sum]
   apply (mul_le_mul_of_nonneg_left both (by norm_num : (0:ℚ)≤1/2)).trans
   unfold mass
   have ident {q : ℚ} (hq : 1<q) : 1/(1-1/q)=q/(q-1) := by
@@ -481,25 +482,25 @@ theorem grid_bound {α : Type*} [DecidableEq α] (T U : Finset α)
   classical
   let A := T.filter fun v => v∈U
   let B := T.filter fun v => v∉U
-  have sub (v) (h : v∈A) := (mem_filter.mp h).2
+  have sub (v) (h : v∈A) := (mem_filter.1 h).2
   have i1 : (∏ v∈A,w v)≤∏ v∈U,cap v := by
-    apply (prod_le_prod (s:=A) (fun v hv => zero_le_one.trans (nonneg v (mem_filter.mp hv).1))
-      (fun v hv => inside v (mem_filter.mp hv).1 (sub v hv))).trans
+    apply (prod_le_prod (s:=A) (fun v hv => zero_le_one.trans (nonneg v (mem_filter.1 hv).1))
+      (fun v hv => inside v (mem_filter.1 hv).1 (sub v hv))).trans
     exact prod_le_prod_of_subset_of_one_le sub (fun v hv => zero_le_one.trans (cap_lo v (sub v hv))) (fun v hv _ => cap_lo v hv)
-  have dis : Disjoint B U := disjoint_left.mpr (fun _ h e => (mem_filter.mp h).2 e)
+  have dis : Disjoint B U := disjoint_left.2 (fun _ h e => (mem_filter.1 h).2 e)
   have costs := total_le (B∪U)
   rw [sum_union dis] at costs
   have mx : ∑ v∈B,(w v-1) ≤ 4*(totalCost-∑ v∈U,cost v) := by
-    have h := sum_le_sum (s:=B) (fun v hv => outside v (mem_filter.mp hv).1 (mem_filter.mp hv).2)
+    have h := sum_le_sum (s:=B) (fun v hv => outside v (mem_filter.1 hv).1 (mem_filter.1 hv).2)
     rw [←mul_sum] at h
     linarith
   have i2 := NoFive.prod_bound_by_sum B (fun v => w v-1)
-    (fun v hv => sub_nonneg.mpr (nonneg v (mem_filter.mp hv).1)) mx small
+    (fun v hv => sub_nonneg.2 (nonneg v (mem_filter.1 hv).1)) mx small
   simp only [add_sub_cancel] at i2
   rw [←prod_filter_mul_prod_filter_not T (fun v => v∈U) w]
   change (∏ v∈A,w v)*(∏ v∈B,w v)≤_
   simpa only [mul_one_div] using mul_le_mul i1 i2
-    (prod_nonneg fun v hv => zero_le_one.trans (nonneg v (mem_filter.mp hv).1))
+    (prod_nonneg fun v hv => zero_le_one.trans (nonneg v (mem_filter.1 hv).1))
     (prod_nonneg fun v hv => zero_le_one.trans (cap_lo v hv))
 
 end NoFiveGrid
@@ -598,13 +599,13 @@ theorem cap_sound {R Z T k r z t p : ℕ} (h : Covers R Z T k r z t) (v : Index)
     next big =>
       have anti := B_anti (a:=m-1) (b:=p) (by omega) (by omega)
       apply (weight_bounds el).2.trans (anti.trans ?_)
-      rw [Nat.cast_sub (by omega : 1 ≤ m),Nat.cast_one]
+      rw [Nat.cast_sub (by omega : 1 ≤ m),cast_one]
       apply le_of_eq
       congr 1 <;> ring
     next =>
       apply (weight_bounds el).2.trans
-      have pq : (7:ℚ)≤p := by exact_mod_cast pb
-      apply (div_le_iff₀ (by linarith)).mpr
+      have pq : (7:ℚ)≤p := mod_cast pb
+      apply (div_le_iff₀ (by linarith)).2
       linarith
   next nf =>
     have e := fixed_cell h v nf
@@ -616,13 +617,13 @@ theorem cap_sound {R Z T k r z t p : ℕ} (h : Covers R Z T k r z t) (v : Index)
 theorem root_tail {R Z T k r z t p : ℕ} (h : Covers R Z T k r z t) (v : Index)
     (ep : eligible p) (pb : 7≤p) (form : p+1=cell r z t v) :
     weight p - 1 ≤ 4*((1:ℚ)/cell R Z T v) := by
-  have pq : (7:ℚ)≤p := by exact_mod_cast pb
+  have pq : (7:ℚ)≤p := mod_cast pb
   have lo : 0<cell R Z T v := by
     have := h.baseR; have := h.baseZ; have := h.baseT
     unfold cell
     positivity
   have le := (lower_cell h v).trans_eq form.symm
-  have lq : (cell R Z T v:ℚ)≤p+1 := by exact_mod_cast le
+  have lq : (cell R Z T v:ℚ)≤p+1 := mod_cast le
   have b : ((p:ℚ)+1)/((p:ℚ)-1) ≤ 1+4/((p:ℚ)+1) := by
     field_simp [(show (0:ℚ)<p-1 by linarith),(show (0:ℚ)<p+1 by linarith)]
     nlinarith
@@ -665,22 +666,22 @@ theorem interval_product {R Z T k K r z t : ℕ} (h : Covers R Z T k r z t)
   have lt := h.lowT
   have cap := grid_bound F U w (slotCap R Z T k) (fun v => (1:ℚ)/cell R Z T v) (mass R Z T)
     (fun A => total A (by omega) (by omega) (by omega))
-    (by intro v hv; obtain ⟨p,hp,rfl⟩ := mem_image.mp hv
+    (by intro v hv; obtain ⟨p,hp,rfl⟩ := mem_image.1 hv
         simp only [w,eqp hp]
         exact (le_add_of_nonneg_right (by positivity : (0:ℚ)≤1/p)).trans (weight_bounds (roots p hp).1).1)
     (fun v _ => slot_ge_one R Z T k v)
-    (by intro v hv _; obtain ⟨p,hp,rfl⟩ := mem_image.mp hv
+    (by intro v hv _; obtain ⟨p,hp,rfl⟩ := mem_image.1 hv
         obtain ⟨el,pb,pr,pz,pt,_⟩ := roots p hp
         simpa only [w,eqp hp] using cap_sound h (g p) el pb pr pz pt (form p hp))
-    (by intro v hv _; obtain ⟨p,hp,rfl⟩ := mem_image.mp hv
+    (by intro v hv _; obtain ⟨p,hp,rfl⟩ := mem_image.1 hv
         simpa only [w,eqp hp] using root_tail h (g p) (roots p hp).1 (roots p hp).2.1 (form p hp))
     checked'.1
   rw [bij] at cap
   change _ ≤ (∏ v∈U,slotCap R Z T k v)/(1-d) at cap
   have lead : leading r z t≤leading R Z T := by
-    have rq : (R:ℚ)≤r := by exact_mod_cast lr
-    have zq : (Z:ℚ)≤z := by exact_mod_cast lz
-    have tq : (T:ℚ)≤t := by exact_mod_cast lt
+    have rq : (R:ℚ)≤r := mod_cast lr
+    have zq : (Z:ℚ)≤z := mod_cast lz
+    have tq : (T:ℚ)≤t := mod_cast lt
     unfold leading
     gcongr
   have lp : 0≤∏ p∈L,weight p := prod_nonneg fun p hp =>
@@ -688,7 +689,7 @@ theorem interval_product {R Z T k K r z t : ℕ} (h : Covers R Z T k r z t)
   have b := mul_le_mul lead cap lp (by unfold leading; positivity)
   apply lt_of_le_of_lt b
   rw [←mul_div_assoc]
-  exact (div_lt_iff₀ (by linarith [checked'.1])).mpr checked'.2
+  exact (div_lt_iff₀ (by linarith [checked'.1])).2 checked'.2
 
 end NoFiveGrid
 
@@ -714,15 +715,15 @@ theorem feasible_of_perfect {n r z t : ℕ} (hn : Erdos1052.IsUnitaryPerfect n)
   have ha := Erdos1052H2R3.a_ge_23_of_not_five hn hs hc h3 odd ro.1 ro.2.1 nf
   have low := NoFiveArbitrary.general_abundance (b:=23) hn h3 (by decide) ha hs (fun _ => 2)
     (fun q hq => by
-      obtain ⟨pr,_,dd⟩ := (hs q).mp hq
-      exact (pr.pow_dvd_iff_le_factorization hn.2.ne').mp dd)
+      obtain ⟨pr,_,dd⟩ := (hs q).1 hq
+      exact (pr.pow_dvd_iff_le_factorization hn.2.ne').1 dd)
   obtain ⟨L,_,roots,forestBound⟩ := NoFiveArbitrary.forest hn hs nf ro.2.1 (fun _ => True)
     (fun _ _ _ _ _ => trivial) weight (fun _ hp h7 h6 h5 _ => (weight_bounds (eligible_of_prime hp h7 h6 h5)).1)
     (fun _ _ cp cb cm cf pp pb pm pf div _ _ => weight_step cp cb cm cf pp pb pm pf div)
   have large := low.trans (mul_le_mul_of_nonneg_left forestBound (by positivity))
   refine ⟨L,?_,?_⟩
-  · simpa only [leading,S,Finset.prod_insert (by simp [hz.ne,(hz.trans ht).ne] : r∉({z,t}:Finset ℕ)),
-      Finset.prod_insert (by simp [ht.ne] : z∉({t}:Finset ℕ)),Finset.prod_singleton,←mul_assoc] using large
+  · simpa only [leading,S,prod_insert (by simp [hz.ne,(hz.trans ht).ne] : r∉({z,t}:Finset ℕ)),
+      prod_insert (by simp [ht.ne] : z∉({t}:Finset ℕ)),prod_singleton,←mul_assoc] using large
   intro p hp
   obtain ⟨pp,pb,pm,pf,hout,_,sup⟩ := roots p hp
   obtain ⟨i,j,k,h,he⟩ := NoFiveThirdActual.four_form (pp.odd_of_ne_two (by omega)) hr hz ht sup
@@ -737,404 +738,277 @@ end NoFiveGrid
 
 namespace NoFiveGrid
 
-set_option maxRecDepth 16000 in
-theorem c0 : checked 7 11 13 3 500 := by decide +kernel
+theorem ckd1 (ν0 : _) (ν1 : _) (ν2 : _) (ν3 : _) (ν4 : _) (h : checked ν0 ν1 ν2 ν3 ν4 := by decide +kernel) :
+    checked ν0 ν1 ν2 ν3 ν4 := h
 
 set_option maxRecDepth 16000 in
-theorem c1 : checked 7 11 17 3 3000 := by decide +kernel
+section
+def c0 := ckd1 7 11 13 3 500
 
-set_option maxRecDepth 16000 in
-theorem c2 : checked 7 11 19 2 30000 := by decide +kernel
+def c1 := ckd1 7 11 17 3 3000
 
-set_option maxRecDepth 16000 in
-theorem c3 : checked 7 13 17 2 3000 := by decide +kernel
+def c2 := ckd1 7 11 19 2 30000
 
-set_option maxRecDepth 16000 in
-theorem c4 : checked 7 17 19 2 3000 := by decide +kernel
+def c3 := ckd1 7 13 17 2 3000
 
-set_option maxRecDepth 16000 in
-theorem c5 : checked 7 19 23 2 3000 := by decide +kernel
+def c4 := ckd1 7 17 19 2 3000
 
-set_option maxRecDepth 16000 in
-theorem c6 : checked 7 23 29 1 30000 := by decide +kernel
+def c5 := ckd1 7 19 23 2 3000
 
-set_option maxRecDepth 16000 in
-theorem c7 : checked 11 13 17 3 30000 := by decide +kernel
+def c6 := ckd1 7 23 29 1 30000
 
-set_option maxRecDepth 16000 in
-theorem c8 : checked 11 13 23 3 3000 := by decide +kernel
+def c7 := ckd1 11 13 17 3 30000
 
-set_option maxRecDepth 16000 in
-theorem c9 : checked 11 13 29 3 3000 := by decide +kernel
+def c8 := ckd1 11 13 23 3 3000
 
-set_option maxRecDepth 16000 in
-theorem c10 : checked 11 13 31 3 3000 := by decide +kernel
+def c9 := ckd1 11 13 29 3 3000
 
-set_option maxRecDepth 16000 in
-theorem c11 : checked 11 13 37 3 3000 := by decide +kernel
+def c10 := ckd1 11 13 31 3 3000
 
-set_option maxRecDepth 16000 in
-theorem c12 : checked 11 13 41 3 3000 := by decide +kernel
+def c11 := ckd1 11 13 37 3 3000
 
-set_option maxRecDepth 16000 in
-theorem c13 : checked 11 13 43 3 3000 := by decide +kernel
+def c12 := ckd1 11 13 41 3 3000
 
-set_option maxRecDepth 16000 in
-theorem c14 : checked 11 13 47 3 3000 := by decide +kernel
+def c13 := ckd1 11 13 43 3 3000
 
-set_option maxRecDepth 16000 in
-theorem c15 : checked 11 13 53 2 100000 := by decide +kernel
+def c14 := ckd1 11 13 47 3 3000
 
-set_option maxRecDepth 16000 in
-theorem c16 : checked 11 17 23 3 3000 := by decide +kernel
+def c15 := ckd1 11 13 53 2 100000
 
-set_option maxRecDepth 16000 in
-theorem c17 : checked 11 17 29 3 3000 := by decide +kernel
+def c16 := ckd1 11 17 23 3 3000
 
-set_option maxRecDepth 16000 in
-theorem c18 : checked 11 17 31 3 3000 := by decide +kernel
+def c17 := ckd1 11 17 29 3 3000
 
-set_option maxRecDepth 16000 in
-theorem c19 : checked 11 17 37 3 30000 := by decide +kernel
+def c18 := ckd1 11 17 31 3 3000
 
-set_option maxRecDepth 16000 in
-theorem c20 : checked 11 17 41 3 3000 := by decide +kernel
+def c19 := ckd1 11 17 37 3 30000
 
-set_option maxRecDepth 16000 in
-theorem c21 : checked 11 17 43 3 3000 := by decide +kernel
+def c20 := ckd1 11 17 41 3 3000
 
-set_option maxRecDepth 16000 in
-theorem c22 : checked 11 17 47 3 3000 := by decide +kernel
+def c21 := ckd1 11 17 43 3 3000
 
-set_option maxRecDepth 16000 in
-theorem c23 : checked 11 17 53 3 3000 := by decide +kernel
+def c22 := ckd1 11 17 47 3 3000
 
-set_option maxRecDepth 16000 in
-theorem c24 : checked 11 17 59 3 3000 := by decide +kernel
+def c23 := ckd1 11 17 53 3 3000
 
-set_option maxRecDepth 16000 in
-theorem c25 : checked 11 17 61 3 3000 := by decide +kernel
+def c24 := ckd1 11 17 59 3 3000
 
-set_option maxRecDepth 16000 in
-theorem c26 : checked 11 17 67 2 30000 := by decide +kernel
+def c25 := ckd1 11 17 61 3 3000
 
-set_option maxRecDepth 16000 in
-theorem c27 : checked 11 19 23 3 30000 := by decide +kernel
+def c26 := ckd1 11 17 67 2 30000
 
-set_option maxRecDepth 16000 in
-theorem c28 : checked 11 19 29 3 30000 := by decide +kernel
+def c27 := ckd1 11 19 23 3 30000
 
-set_option maxRecDepth 16000 in
-theorem c29 : checked 11 19 31 3 3000 := by decide +kernel
+def c28 := ckd1 11 19 29 3 30000
 
-set_option maxRecDepth 16000 in
-theorem c30 : checked 11 19 37 3 3000 := by decide +kernel
+def c29 := ckd1 11 19 31 3 3000
 
-set_option maxRecDepth 16000 in
-theorem c31 : checked 11 19 41 3 30000 := by decide +kernel
+def c30 := ckd1 11 19 37 3 3000
 
-set_option maxRecDepth 16000 in
-theorem c32 : checked 11 19 43 3 3000 := by decide +kernel
+def c31 := ckd1 11 19 41 3 30000
 
-set_option maxRecDepth 16000 in
-theorem c33 : checked 11 19 47 3 30000 := by decide +kernel
+def c32 := ckd1 11 19 43 3 3000
 
-set_option maxRecDepth 16000 in
-theorem c34 : checked 11 19 53 3 30000 := by decide +kernel
+def c33 := ckd1 11 19 47 3 30000
 
-set_option maxRecDepth 16000 in
-theorem c35 : checked 11 19 59 3 30000 := by decide +kernel
+def c34 := ckd1 11 19 53 3 30000
 
-set_option maxRecDepth 16000 in
-theorem c36 : checked 11 19 61 3 30000 := by decide +kernel
+def c35 := ckd1 11 19 59 3 30000
 
-set_option maxRecDepth 16000 in
-theorem c37 : checked 11 19 67 3 30000 := by decide +kernel
+def c36 := ckd1 11 19 61 3 30000
 
-set_option maxRecDepth 16000 in
-theorem c38 : checked 11 19 71 3 30000 := by decide +kernel
+def c37 := ckd1 11 19 67 3 30000
 
-set_option maxRecDepth 16000 in
-theorem c39 : checked 11 19 73 3 30000 := by decide +kernel
+def c38 := ckd1 11 19 71 3 30000
 
-set_option maxRecDepth 16000 in
-theorem c40 : checked 11 19 79 3 100000 := by decide +kernel
+def c39 := ckd1 11 19 73 3 30000
 
-set_option maxRecDepth 16000 in
-theorem c41 : checked 11 19 83 3 30000 := by decide +kernel
+def c40 := ckd1 11 19 79 3 100000
 
-set_option maxRecDepth 16000 in
-theorem c42 : checked 11 19 89 3 30000 := by decide +kernel
+def c41 := ckd1 11 19 83 3 30000
 
-set_option maxRecDepth 16000 in
-theorem c43 : checked 11 19 97 3 30000 := by decide +kernel
+def c42 := ckd1 11 19 89 3 30000
 
-set_option maxRecDepth 16000 in
-theorem c44 : checked 11 19 101 3 30000 := by decide +kernel
+def c43 := ckd1 11 19 97 3 30000
 
-set_option maxRecDepth 16000 in
-theorem c45 : checked 11 19 103 3 30000 := by decide +kernel
+def c44 := ckd1 11 19 101 3 30000
 
-set_option maxRecDepth 16000 in
-theorem c46 : checked 11 19 107 3 30000 := by decide +kernel
+def c45 := ckd1 11 19 103 3 30000
 
-set_option maxRecDepth 16000 in
-theorem c47 : checked 11 19 109 3 30000 := by decide +kernel
+def c46 := ckd1 11 19 107 3 30000
 
-set_option maxRecDepth 16000 in
-theorem c48 : checked 11 19 113 3 30000 := by decide +kernel
+def c47 := ckd1 11 19 109 3 30000
 
-set_option maxRecDepth 16000 in
-theorem c49 : checked 11 19 127 2 100000 := by decide +kernel
+def c48 := ckd1 11 19 113 3 30000
 
-set_option maxRecDepth 16000 in
-theorem c50 : checked 11 23 29 3 3000 := by decide +kernel
+def c49 := ckd1 11 19 127 2 100000
 
-set_option maxRecDepth 16000 in
-theorem c51 : checked 11 23 31 3 3000 := by decide +kernel
+def c50 := ckd1 11 23 29 3 3000
 
-set_option maxRecDepth 16000 in
-theorem c52 : checked 11 23 37 2 30000 := by decide +kernel
+def c51 := ckd1 11 23 31 3 3000
 
-set_option maxRecDepth 16000 in
-theorem c53 : checked 11 29 31 3 500 := by decide +kernel
+def c52 := ckd1 11 23 37 2 30000
 
-set_option maxRecDepth 16000 in
-theorem c54 : checked 11 29 37 2 30000 := by decide +kernel
+def c53 := ckd1 11 29 31 3 500
 
-set_option maxRecDepth 16000 in
-theorem c55 : checked 11 31 37 2 3000 := by decide +kernel
+def c54 := ckd1 11 29 37 2 30000
 
-set_option maxRecDepth 16000 in
-theorem c56 : checked 11 37 41 2 30000 := by decide +kernel
+def c55 := ckd1 11 31 37 2 3000
 
-set_option maxRecDepth 16000 in
-theorem c57 : checked 11 41 43 2 30000 := by decide +kernel
+def c56 := ckd1 11 37 41 2 30000
 
-set_option maxRecDepth 16000 in
-theorem c58 : checked 11 43 47 2 3000 := by decide +kernel
+def c57 := ckd1 11 41 43 2 30000
 
-set_option maxRecDepth 16000 in
-theorem c59 : checked 11 47 53 2 3000 := by decide +kernel
+def c58 := ckd1 11 43 47 2 3000
 
-set_option maxRecDepth 16000 in
-theorem c60 : checked 11 53 59 2 3000 := by decide +kernel
+def c59 := ckd1 11 47 53 2 3000
 
-set_option maxRecDepth 16000 in
-theorem c61 : checked 11 59 61 1 30000 := by decide +kernel
+def c60 := ckd1 11 53 59 2 3000
 
-set_option maxRecDepth 16000 in
-theorem c62 : checked 13 17 19 3 100000 := by decide +kernel
+def c61 := ckd1 11 59 61 1 30000
 
-set_option maxRecDepth 16000 in
-theorem c63 : checked 13 17 23 3 3000 := by decide +kernel
+def c62 := ckd1 13 17 19 3 100000
 
-set_option maxRecDepth 16000 in
-theorem c64 : checked 13 17 29 3 3000 := by decide +kernel
+def c63 := ckd1 13 17 23 3 3000
 
-set_option maxRecDepth 16000 in
-theorem c65 : checked 13 17 31 3 3000 := by decide +kernel
+def c64 := ckd1 13 17 29 3 3000
 
-set_option maxRecDepth 16000 in
-theorem c66 : checked 13 17 37 3 3000 := by decide +kernel
+def c65 := ckd1 13 17 31 3 3000
 
-set_option maxRecDepth 16000 in
-theorem c67 : checked 13 17 41 2 30000 := by decide +kernel
+def c66 := ckd1 13 17 37 3 3000
 
-set_option maxRecDepth 16000 in
-theorem c68 : checked 13 19 23 3 3000 := by decide +kernel
+def c67 := ckd1 13 17 41 2 30000
 
-set_option maxRecDepth 16000 in
-theorem c69 : checked 13 19 29 3 3000 := by decide +kernel
+def c68 := ckd1 13 19 23 3 3000
 
-set_option maxRecDepth 16000 in
-theorem c70 : checked 13 19 31 3 3000 := by decide +kernel
+def c69 := ckd1 13 19 29 3 3000
 
-set_option maxRecDepth 16000 in
-theorem c71 : checked 13 19 37 3 3000 := by decide +kernel
+def c70 := ckd1 13 19 31 3 3000
 
-set_option maxRecDepth 16000 in
-theorem c72 : checked 13 19 41 3 3000 := by decide +kernel
+def c71 := ckd1 13 19 37 3 3000
 
-set_option maxRecDepth 16000 in
-theorem c73 : checked 13 19 43 3 3000 := by decide +kernel
+def c72 := ckd1 13 19 41 3 3000
 
-set_option maxRecDepth 16000 in
-theorem c74 : checked 13 19 47 3 3000 := by decide +kernel
+def c73 := ckd1 13 19 43 3 3000
 
-set_option maxRecDepth 16000 in
-theorem c75 : checked 13 19 53 3 3000 := by decide +kernel
+def c74 := ckd1 13 19 47 3 3000
 
-set_option maxRecDepth 16000 in
-theorem c76 : checked 13 19 59 2 100000 := by decide +kernel
+def c75 := ckd1 13 19 53 3 3000
 
-set_option maxRecDepth 16000 in
-theorem c77 : checked 13 23 29 2 30000 := by decide +kernel
+def c76 := ckd1 13 19 59 2 100000
 
-set_option maxRecDepth 16000 in
-theorem c78 : checked 13 29 31 2 30000 := by decide +kernel
+def c77 := ckd1 13 23 29 2 30000
 
-set_option maxRecDepth 16000 in
-theorem c79 : checked 13 31 37 2 3000 := by decide +kernel
+def c78 := ckd1 13 29 31 2 30000
 
-set_option maxRecDepth 16000 in
-theorem c80 : checked 13 37 41 2 3000 := by decide +kernel
+def c79 := ckd1 13 31 37 2 3000
 
-set_option maxRecDepth 16000 in
-theorem c81 : checked 13 41 43 2 3000 := by decide +kernel
+def c80 := ckd1 13 37 41 2 3000
 
-set_option maxRecDepth 16000 in
-theorem c82 : checked 13 43 47 2 3000 := by decide +kernel
+def c81 := ckd1 13 41 43 2 3000
 
-set_option maxRecDepth 16000 in
-theorem c83 : checked 13 47 53 1 30000 := by decide +kernel
+def c82 := ckd1 13 43 47 2 3000
 
-set_option maxRecDepth 16000 in
-theorem c84 : checked 17 19 23 3 30000 := by decide +kernel
+def c83 := ckd1 13 47 53 1 30000
 
-set_option maxRecDepth 16000 in
-theorem c85 : checked 17 19 29 3 3000 := by decide +kernel
+def c84 := ckd1 17 19 23 3 30000
 
-set_option maxRecDepth 16000 in
-theorem c86 : checked 17 19 31 3 3000 := by decide +kernel
+def c85 := ckd1 17 19 29 3 3000
 
-set_option maxRecDepth 16000 in
-theorem c87 : checked 17 19 37 3 3000 := by decide +kernel
+def c86 := ckd1 17 19 31 3 3000
 
-set_option maxRecDepth 16000 in
-theorem c88 : checked 17 19 41 3 3000 := by decide +kernel
+def c87 := ckd1 17 19 37 3 3000
 
-set_option maxRecDepth 16000 in
-theorem c89 : checked 17 19 43 3 3000 := by decide +kernel
+def c88 := ckd1 17 19 41 3 3000
 
-set_option maxRecDepth 16000 in
-theorem c90 : checked 17 19 47 3 3000 := by decide +kernel
+def c89 := ckd1 17 19 43 3 3000
 
-set_option maxRecDepth 16000 in
-theorem c91 : checked 17 19 53 3 30000 := by decide +kernel
+def c90 := ckd1 17 19 47 3 3000
 
-set_option maxRecDepth 16000 in
-theorem c92 : checked 17 19 59 3 3000 := by decide +kernel
+def c91 := ckd1 17 19 53 3 30000
 
-set_option maxRecDepth 16000 in
-theorem c93 : checked 17 19 61 3 3000 := by decide +kernel
+def c92 := ckd1 17 19 59 3 3000
 
-set_option maxRecDepth 16000 in
-theorem c94 : checked 17 19 67 3 3000 := by decide +kernel
+def c93 := ckd1 17 19 61 3 3000
 
-set_option maxRecDepth 16000 in
-theorem c95 : checked 17 19 71 3 3000 := by decide +kernel
+def c94 := ckd1 17 19 67 3 3000
 
-set_option maxRecDepth 16000 in
-theorem c96 : checked 17 19 73 3 3000 := by decide +kernel
+def c95 := ckd1 17 19 71 3 3000
 
-set_option maxRecDepth 16000 in
-theorem c97 : checked 17 19 79 2 100000 := by decide +kernel
+def c96 := ckd1 17 19 73 3 3000
 
-set_option maxRecDepth 16000 in
-theorem c98 : checked 17 23 29 3 3000 := by decide +kernel
+def c97 := ckd1 17 19 79 2 100000
 
-set_option maxRecDepth 16000 in
-theorem c99 : checked 17 23 31 2 30000 := by decide +kernel
+def c98 := ckd1 17 23 29 3 3000
 
-set_option maxRecDepth 16000 in
-theorem c100 : checked 17 29 31 2 30000 := by decide +kernel
+def c99 := ckd1 17 23 31 2 30000
 
-set_option maxRecDepth 16000 in
-theorem c101 : checked 17 31 37 2 3000 := by decide +kernel
+def c100 := ckd1 17 29 31 2 30000
 
-set_option maxRecDepth 16000 in
-theorem c102 : checked 17 37 41 2 3000 := by decide +kernel
+def c101 := ckd1 17 31 37 2 3000
 
-set_option maxRecDepth 16000 in
-theorem c103 : checked 17 41 43 2 3000 := by decide +kernel
+def c102 := ckd1 17 37 41 2 3000
 
-set_option maxRecDepth 16000 in
-theorem c104 : checked 17 43 47 2 3000 := by decide +kernel
+def c103 := ckd1 17 41 43 2 3000
 
-set_option maxRecDepth 16000 in
-theorem c105 : checked 17 47 53 1 100000 := by decide +kernel
+def c104 := ckd1 17 43 47 2 3000
 
-set_option maxRecDepth 16000 in
-theorem c106 : checked 19 23 29 3 3000 := by decide +kernel
+def c105 := ckd1 17 47 53 1 100000
 
-set_option maxRecDepth 16000 in
-theorem c107 : checked 19 23 31 3 3000 := by decide +kernel
+def c106 := ckd1 19 23 29 3 3000
 
-set_option maxRecDepth 16000 in
-theorem c108 : checked 19 23 37 3 3000 := by decide +kernel
+def c107 := ckd1 19 23 31 3 3000
 
-set_option maxRecDepth 16000 in
-theorem c109 : checked 19 23 41 3 3000 := by decide +kernel
+def c108 := ckd1 19 23 37 3 3000
 
-set_option maxRecDepth 16000 in
-theorem c110 : checked 19 23 43 2 30000 := by decide +kernel
+def c109 := ckd1 19 23 41 3 3000
 
-set_option maxRecDepth 16000 in
-theorem c111 : checked 19 29 31 3 500 := by decide +kernel
+def c110 := ckd1 19 23 43 2 30000
 
-set_option maxRecDepth 16000 in
-theorem c112 : checked 19 29 37 3 3000 := by decide +kernel
+def c111 := ckd1 19 29 31 3 500
 
-set_option maxRecDepth 16000 in
-theorem c113 : checked 19 29 41 2 30000 := by decide +kernel
+def c112 := ckd1 19 29 37 3 3000
 
-set_option maxRecDepth 16000 in
-theorem c114 : checked 19 31 37 2 3000 := by decide +kernel
+def c113 := ckd1 19 29 41 2 30000
 
-set_option maxRecDepth 16000 in
-theorem c115 : checked 19 37 41 2 3000 := by decide +kernel
+def c114 := ckd1 19 31 37 2 3000
 
-set_option maxRecDepth 16000 in
-theorem c116 : checked 19 41 43 2 30000 := by decide +kernel
+def c115 := ckd1 19 37 41 2 3000
 
-set_option maxRecDepth 16000 in
-theorem c117 : checked 19 43 47 2 3000 := by decide +kernel
+def c116 := ckd1 19 41 43 2 30000
 
-set_option maxRecDepth 16000 in
-theorem c118 : checked 19 47 53 2 3000 := by decide +kernel
+def c117 := ckd1 19 43 47 2 3000
 
-set_option maxRecDepth 16000 in
-theorem c119 : checked 19 53 59 2 3000 := by decide +kernel
+def c118 := ckd1 19 47 53 2 3000
 
-set_option maxRecDepth 16000 in
-theorem c120 : checked 19 59 61 2 3000 := by decide +kernel
+def c119 := ckd1 19 53 59 2 3000
 
-set_option maxRecDepth 16000 in
-theorem c121 : checked 19 61 67 2 3000 := by decide +kernel
+def c120 := ckd1 19 59 61 2 3000
 
-set_option maxRecDepth 16000 in
-theorem c122 : checked 19 67 71 1 30000 := by decide +kernel
+def c121 := ckd1 19 61 67 2 3000
 
-set_option maxRecDepth 16000 in
-theorem c123 : checked 23 29 31 2 3000 := by decide +kernel
+def c122 := ckd1 19 67 71 1 30000
 
-set_option maxRecDepth 16000 in
-theorem c124 : checked 23 31 37 2 500 := by decide +kernel
+def c123 := ckd1 23 29 31 2 3000
 
-set_option maxRecDepth 16000 in
-theorem c125 : checked 23 37 41 1 100000 := by decide +kernel
+def c124 := ckd1 23 31 37 2 500
 
-set_option maxRecDepth 16000 in
-theorem c126 : checked 29 31 37 2 500 := by decide +kernel
+def c125 := ckd1 23 37 41 1 100000
 
-set_option maxRecDepth 16000 in
-theorem c127 : checked 29 37 41 1 30000 := by decide +kernel
+def c126 := ckd1 29 31 37 2 500
 
-set_option maxRecDepth 16000 in
-theorem c128 : checked 31 37 41 1 3000 := by decide +kernel
+def c127 := ckd1 29 37 41 1 30000
 
-set_option maxRecDepth 16000 in
-theorem c129 : checked 37 41 43 1 30000 := by decide +kernel
+def c128 := ckd1 31 37 41 1 3000
 
-set_option maxRecDepth 16000 in
-theorem c130 : checked 41 43 47 1 3000 := by decide +kernel
+def c129 := ckd1 37 41 43 1 30000
 
-set_option maxRecDepth 16000 in
-theorem c131 : checked 43 47 53 1 3000 := by decide +kernel
+def c130 := ckd1 41 43 47 1 3000
 
-set_option maxRecDepth 16000 in
-theorem c132 : checked 47 53 59 0 30000 := by decide +kernel
+def c131 := ckd1 43 47 53 1 3000
+
+def c132 := ckd1 47 53 59 0 30000
+end
 
 end NoFiveGrid
 
@@ -2756,13 +2630,13 @@ theorem exponents {n : ℕ} (hn : Erdos1052.IsUnitaryPerfect n) (h3 : n.factoriz
       4≤n.factorization 17 ∧ 4≤n.factorization 19 := by
   have even := (branch_odd hn sqrs h3 odd).2.2.1
   have repdata {q : ℕ} (hq : q∈({11,17,19}:Finset ℕ)) : q∣n ∧ 2≤n.factorization q := by
-    obtain ⟨pr,_,dd⟩ := (sqrs q).mp hq
-    exact ⟨dvd_trans (dvd_pow_self q (by decide : 2≠0)) dd,(pr.pow_dvd_iff_le_factorization hn.2.ne').mp dd⟩
+    obtain ⟨pr,_,dd⟩ := (sqrs q).1 hq
+    exact ⟨dvd_trans (dvd_pow_self q (by decide : 2≠0)) dd,(pr.pow_dvd_iff_le_factorization hn.2.ne').1 dd⟩
   have simple {q : ℕ} (qp : q.Prime) (q2 : q≠2) (out : q∉({11,17,19}:Finset ℕ))
       (dq : q∣n) : n.factorization q=1 := by
-    have pos := fact_pos (Nat.mem_primeFactors.mpr ⟨qp,dq,hn.2.ne'⟩)
+    have pos := fact_pos (mem_primeFactors.2 ⟨qp,dq,hn.2.ne'⟩)
     by_contra hh
-    exact out ((sqrs q).mpr ⟨qp,q2,(qp.pow_dvd_iff_le_factorization hn.2.ne').mpr (by omega)⟩)
+    exact out ((sqrs q).2 ⟨qp,q2,(qp.pow_dvd_iff_le_factorization hn.2.ne').2 (by omega)⟩)
   have r11 := repdata (q:=11) (by decide)
   have r17 := repdata (q:=17) (by decide)
   have r19 := repdata (q:=19) (by decide)
@@ -2786,11 +2660,11 @@ theorem exponents {n : ℕ} (hn : Erdos1052.IsUnitaryPerfect n) (h3 : n.factoriz
     have d13 := Erdos1052H2R3.factor_dvd_n (d:=1) hn (by decide : Nat.Prime 181) d181
       (by decide : Nat.Prime 13) (by decide) (by rw [s181]) (by decide)
     have s13 := simple (by decide : Nat.Prime 13) (by decide) (by decide) d13
-    have twice := two_src (c:=7) hn (Nat.mem_primeFactors.mpr ⟨by decide,d181,hn.2.ne'⟩)
-      (Nat.mem_primeFactors.mpr ⟨by decide,d13,hn.2.ne'⟩) (by decide)
+    have twice := two_src (c:=7) hn (mem_primeFactors.2 ⟨by decide,d181,hn.2.ne'⟩)
+      (mem_primeFactors.2 ⟨by decide,d13,hn.2.ne'⟩) (by decide)
       (by rw [s181] <;> decide) (by rw [s13] <;> decide)
     have le := le_fact_of_sq hn.2.ne' (by decide : Nat.Prime 7) (by decide) twice
-    have inS := (sqrs 7).mpr ⟨by decide,by decide,((by decide : Nat.Prime 7).pow_dvd_iff_le_factorization hn.2.ne').mpr le⟩
+    have inS := (sqrs 7).2 ⟨by decide,by decide,((by decide : Nat.Prime 7).pow_dvd_iff_le_factorization hn.2.ne').2 le⟩
     exact (by decide : 7∉({11,17,19}:Finset ℕ)) inS
 
 end NoFiveLastTriple
@@ -2820,7 +2694,7 @@ theorem ok_of_prime {z p : ℕ} (pr : p.Prime) (hb : 7≤p) (hm : p%6=1) (hf : p
   · exact Or.inl e
   · right
     intro h
-    have := (Nat.dvd_prime pr).mp (Nat.dvd_of_mod_eq_zero h)
+    have := (Nat.dvd_prime pr).1 (Nat.dvd_of_mod_eq_zero h)
     omega
 
 def env (p : ℕ) : ℚ := ((p:ℚ)+1)/((p:ℚ)-1)
@@ -2905,20 +2779,18 @@ def Edges (z : ℕ) : Prop := ∀ c : Fin (D z+1), ok z c.val → ∀ u : Fin (H
   p≤H z → ok z p → (1+1/(c.val:ℚ))*w z p ≤ w z c.val
 
 set_option maxRecDepth 24000 in
+section
 set_option maxHeartbeats 8000000 in
+section
 theorem small_13 : Small 13 := by unfold Small; decide +kernel
 
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 8000000 in
 theorem small_17 : Small 17 := by unfold Small; decide +kernel
 
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 8000000 in
 theorem edges_13 : Edges 13 := by unfold Edges; decide +kernel
 
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 8000000 in
 theorem edges_17 : Edges 17 := by unfold Edges; decide +kernel
+end
+end
 
 theorem bounds {z p : ℕ} (zz : z=13 ∨ z=17) (hb : 7≤p) (hp : ok z p) :
     1+1/(p:ℚ)≤w z p ∧ w z p≤env p := by
@@ -2943,7 +2815,7 @@ theorem step {z c p : ℕ} (zz : z=13 ∨ z=17) (cp : c.Prime) (cb : 7≤c) (cm 
     have Hbig : 7≤H z := by rcases zz with rfl|rfl <;> decide
     have anti := B_anti (a:=H z+1) (b:=p) (by omega) (by omega)
     have eq : env (H z+1)=((H z:ℚ)+2)/(H z:ℚ) := by
-      simp only [env,Nat.cast_add,Nat.cast_one]
+      simp only [env,Nat.cast_add,cast_one]
       congr 1 <;> ring
     change env p≤env (H z+1) at anti
     rw [eq] at anti
@@ -2986,16 +2858,16 @@ def checkedLocal (z e f g K B : ℕ) (x : ℚ) : Bool :=
   decide (d<1 ∧ lead z e f g*x^B*(∏ v∈U,cap z x v)<2*(1-d))
 
 set_option maxRecDepth 20000 in
+section
 set_option maxHeartbeats 3200000 in
+section
 theorem final_13 : checkedLocal 13 2 2 2 10000 0 1 := by decide +kernel
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 3200000 in
 theorem final_17_large : checkedLocal 17 4 4 4 100000 0 1 := by decide +kernel
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 3200000 in
 theorem final_17_two : checkedLocal 17 2 4 4 100000 2 (1003/1000) := by decide +kernel
+end
+end
 
 theorem local_bound {z e f g K B : ℕ} {x : ℚ} (zz : z=13 ∨ z=17)
     (xx : 1≤x) (chk : checkedLocal z e f g K B x) (L : Finset ℕ)
@@ -3032,19 +2904,19 @@ theorem local_bound {z e f g K B : ℕ} {x : ℚ} (zz : z=13 ∨ z=17)
     (mass 11 z 19) (fun A => total A (by decide) (by omega) (by decide))
     (fun _ _ => le_max_left ..)
     (fun v hv => by unfold cap; split <;> first | exact le_max_left .. | exact le_rfl)
-    (by intro v hv _; obtain ⟨p,hp,rfl⟩ := mem_image.mp hv
+    (by intro v hv _; obtain ⟨p,hp,rfl⟩ := mem_image.1 hv
         simp only [cap,eqp hp,if_pos (roots p hp).1]; exact le_rfl)
     (by
       intro v hv _
-      obtain ⟨p,hp,rfl⟩ := mem_image.mp hv
+      obtain ⟨p,hp,rfl⟩ := mem_image.1 hv
       have pb := (roots p hp).2.1
-      have pq : (7:ℚ)≤p := by exact_mod_cast pb
+      have pq : (7:ℚ)≤p := mod_cast pb
       have hi := (bounds zz pb (roots p hp).1).2
       have b : env p ≤ 1+4/((p:ℚ)+1) := by
         unfold env
         field_simp [(show (0:ℚ)<p-1 by linarith),(show (0:ℚ)<p+1 by linarith)]
         nlinarith
-      rw [←form p hp,Nat.cast_add,Nat.cast_one,mul_one_div]
+      rw [←form p hp,Nat.cast_add,cast_one,mul_one_div]
       linarith [adj hp])
     chk'.1
   change (∏ v∈F,adjusted z x v) ≤ (∏ v∈U,cap z x v)/(1-d) at ub
@@ -3058,7 +2930,7 @@ theorem local_bound {z e f g K B : ℕ} {x : ℚ} (zz : z=13 ∨ z=17)
     apply le_trans _ hb
     apply sum_le_sum
     intro p hp
-    apply ((by decide : Nat.Prime 11).pow_dvd_iff_le_factorization (by omega : p+1≠0)).mp
+    apply ((by decide : Nat.Prime 11).pow_dvd_iff_le_factorization (by omega : p+1≠0)).1
     rw [form p hp]
     unfold cell
     exact dvd_mul_of_dvd_left (dvd_mul_of_dvd_left (dvd_mul_left ..) _) _
@@ -3071,12 +2943,12 @@ theorem local_bound {z e f g K B : ℕ} {x : ℚ} (zz : z=13 ∨ z=17)
       have bound : w z p/x^(idx p).1.2 ≤ adjusted z x (idx p) := by
         simp only [adjusted,eqp hp]
         exact le_max_right .. 
-      simpa only [mul_comm] using (div_le_iff₀ (pow_pos xp _)).mp bound
+      simpa only [mul_comm] using (div_le_iff₀ (pow_pos xp _)).1 bound
   have est := lb.trans (mul_le_mul bp ub (prod_nonneg fun _ _ => zero_le_one.trans (le_max_left ..)) (by positivity))
   have step := mul_le_mul_of_nonneg_left est (by unfold lead; positivity : 0≤lead z e f g)
   apply lt_of_le_of_lt step
   rw [←mul_assoc,←mul_div_assoc]
-  exact (div_lt_iff₀ (by linarith [chk'.1])).mpr chk'.2
+  exact (div_lt_iff₀ (by linarith [chk'.1])).2 chk'.2
 
 end NoFiveLocal
 
@@ -3113,7 +2985,7 @@ theorem finish_case {n z e f g K B : ℕ} {x : ℚ}
   let good := fun p : ℕ => p≠11 ∧ p≠z ∧ p≠19
   have good_iff {p} : good p ↔ p∉S := by simp [good,S,not_or]
   obtain ⟨L,sub,roots,forestBound⟩ := NoFiveArbitrary.forest hn hs nf ro.2.1 good
-    (fun _ _ _ _ ho => good_iff.mpr ho) (w z)
+    (fun _ _ _ _ ho => good_iff.2 ho) (w z)
     (fun p pp pb pm pf gg => (NoFiveLocal.bounds zz pb (ok_of_prime pp pb pm pf gg.1 gg.2.1 gg.2.2)).1)
     (fun c p cp cb cm cf pp pb pm pf div cg pg => NoFiveLocal.step zz cp cb cm pp pb pm div
       (ok_of_prime cp cb cm cf cg.1 cg.2.1 cg.2.2) (ok_of_prime pp pb pm pf pg.1 pg.2.1 pg.2.2))
@@ -3127,13 +2999,13 @@ theorem finish_case {n z e f g K B : ℕ} {x : ℚ}
     right
     apply le_trans _ h
     apply NoFiveArbitrary.root_budget hn (by decide : Nat.Prime 11) (by decide) L
-    · exact fun p hp => mem_of_mem_erase (mem_filter.mp (sub hp)).1
+    · exact fun p hp => mem_of_mem_erase (mem_filter.1 (sub hp)).1
     · intro p hp
       obtain ⟨pp,pb,_,_,out,_⟩ := roots p hp
-      have mem := mem_of_mem_erase (mem_filter.mp (sub hp)).1
+      have mem := mem_of_mem_erase (mem_filter.1 (sub hp)).1
       have pos := OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H3_R1.fact_pos mem
       by_contra bad
-      exact out ((hs p).mpr ⟨pp,by omega,(pp.pow_dvd_iff_le_factorization hn.2.ne').mpr (by omega)⟩))
+      exact out ((hs p).2 ⟨pp,by omega,(pp.pow_dvd_iff_le_factorization hn.2.ne').2 (by omega)⟩))
   apply not_le_of_gt upper
   have big := low.trans (mul_le_mul_of_nonneg_left forestBound (by positivity))
   simpa [lead,S,E,hz.ne,hz.ne',ht.ne,ht.ne',mul_assoc] using big
@@ -3143,12 +3015,12 @@ theorem no_three {n r z t : ℕ} (hn : Erdos1052.IsUnitaryPerfect n)
     (hr : 7≤r) (hz : r<z) (ht : z<t)
     (sqrs : ∀ q,q∈({r,z,t}:Finset ℕ) ↔ q.Prime ∧ q≠2 ∧ q^2∣n) : False := by
   have feasible := NoFiveGrid.feasible_of_perfect hn h3 nf odd hr hz ht sqrs
-  have prime (q) (mem : q∈({r,z,t}:Finset ℕ)) := ((sqrs q).mp mem).1
+  have prime (q) (mem : q∈({r,z,t}:Finset ℕ)) := ((sqrs q).1 mem).1
   obtain ⟨rfl,hz',rfl⟩ := NoFiveGrid.case_7 (prime r (by simp)) (prime z (by simp))
     (prime t (by simp)) hz ht hr feasible
   have sq (q) (mem : q∈({11,z,19}:Finset ℕ)) : 2≤n.factorization q := by
-    obtain ⟨pr,_,dd⟩ := (sqrs q).mp mem
-    exact (pr.pow_dvd_iff_le_factorization hn.2.ne').mp dd
+    obtain ⟨pr,_,dd⟩ := (sqrs q).1 mem
+    exact (pr.pow_dvd_iff_le_factorization hn.2.ne').1 dd
   rcases hz' with rfl|rfl
   · exact finish_case hn h3 nf odd (Or.inl rfl) sqrs (sq 11 (by decide)) (sq 13 (by decide))
       (sq 19 (by decide)) NoFiveLocal.final_13 (by norm_num) (Or.inl rfl)
@@ -3179,17 +3051,15 @@ theorem card_ne_three {n : ℕ} {S : Finset ℕ} (hn : Erdos1052.IsUnitaryPerfec
     · intro hp
       simp only [mem_insert,mem_singleton] at hp
       rcases hp with rfl|rfl|rfl
-      · exact (v 0).property
-      · exact (v 1).property
-      · exact (v 2).property
-  have ⟨rp,r2,rd⟩ := (sqrs r).mp (v 0).property
+      exacts [(v 0).property, (v 1).property, (v 2).property]
+  have ⟨rp,r2,rd⟩ := (sqrs r).1 (v 0).property
   have hr : 7≤r := by
     by_contra hh
     have r5 : r≠5 := by intro e; rw [e] at rd; exact nf (dvd_trans (by decide : 5∣5^2) rd)
     have r3 : r≠3 := by
       intro e
       rw [e] at rd
-      have := (Nat.prime_three.pow_dvd_iff_le_factorization hn.2.ne').mp rd
+      have := (Nat.prime_three.pow_dvd_iff_le_factorization hn.2.ne').1 rd
       omega
     interval_cases r <;> first | omega | norm_num at rp
   exact no_three hn h3 nf odd hr hz ht (eq ▸ sqrs)

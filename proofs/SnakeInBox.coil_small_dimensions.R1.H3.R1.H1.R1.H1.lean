@@ -1,4 +1,7 @@
 import OMAReductions.R_SnakeInBox_coil_small_dimensions_R1_H3_R1_H1_R1
+open List (not_mem_nil)
+open Nat
+open Finset
 
 /-!
 # Proof of `SnakeInBox.coil_small_dimensions.R1.H3.R1.H1.R1.H1`
@@ -92,7 +95,7 @@ private lemma ValidPath.map (s : GoodSwap) {p : ℕ → BitVec 6} (hp : ValidPat
     have hmap : ([p i ^^^ p (i + 1), p (i + 1) ^^^ p (i + 2), p (i + 2) ^^^ p (i + 3),
         p (i + 3) ^^^ p (i + 4), p (i + 4) ^^^ p (i + 5)].map s.f).Nodup := by
       simpa only [List.map_cons, List.map_nil, s.xor_hom] using hnodup
-    exact (List.nodup_map_iff s.inj).mp hmap
+    exact (List.nodup_map_iff s.inj).1 hmap
 
 private lemma swap34_val :
     (∀ x : BitVec 6, x.toNat = 16 → (swap34.f x).toNat = 8) ∧
@@ -117,17 +120,17 @@ private lemma normalize_high {p : ℕ → BitVec 6} (hp : ValidPath p) :
   have step1 : ∃ p1 : ℕ → BitVec 6, ValidPath p1 ∧
       (∀ k < 44, ((p1 k ^^^ p1 (k + 1)).toNat = 16 ∨ (p1 k ^^^ p1 (k + 1)).toNat = 32) →
         ∃ j < k, (p1 j ^^^ p1 (j + 1)).toNat = 8) := by
-    let S1 := (Finset.range 44).filter (fun k =>
+    let S1 := (range 44).filter (fun k =>
       (p k ^^^ p (k + 1)).toNat = 8 ∨ (p k ^^^ p (k + 1)).toNat = 16 ∨ (p k ^^^ p (k + 1)).toNat = 32)
     by_cases hne : S1.Nonempty
     · let k1 := S1.min' hne
-      have hk1_mem : k1 ∈ S1 := Finset.min'_mem S1 hne
-      have hk1_lt : k1 < 44 := Finset.mem_range.mp (Finset.mem_filter.mp hk1_mem).1
-      have hk1_d := (Finset.mem_filter.mp hk1_mem).2
-      have hk1_le : ∀ k ∈ S1, k1 ≤ k := fun k hk => Finset.min'_le S1 k hk
+      have hk1_mem : k1 ∈ S1 := min'_mem S1 hne
+      have hk1_lt : k1 < 44 := mem_range.1 (mem_filter.1 hk1_mem).1
+      have hk1_d := (mem_filter.1 hk1_mem).2
+      have hk1_le : ∀ k ∈ S1, k1 ≤ k := fun k hk => min'_le S1 k hk
       rcases hk1_d with hd8 | hd16 | hd32
       · refine ⟨p, hp, fun k hk hd => ⟨k1, ?_, hd8⟩⟩
-        have hkm : k ∈ S1 := Finset.mem_filter.mpr ⟨Finset.mem_range.mpr hk, Or.inr hd⟩
+        have hkm : k ∈ S1 := mem_filter.2 ⟨mem_range.2 hk, Or.inr hd⟩
         have hle := hk1_le k hkm
         have hne_k : k ≠ k1 := by
           rintro rfl
@@ -144,7 +147,7 @@ private lemma normalize_high {p : ℕ → BitVec 6} (hp : ValidPath p) :
               have hinv := swap34_val.2.2 _ h
               rw [swap34.invol] at hinv
               exact Or.inr hinv
-          have hkm : k ∈ S1 := Finset.mem_filter.mpr ⟨Finset.mem_range.mpr hk, by tauto⟩
+          have hkm : k ∈ S1 := mem_filter.2 ⟨mem_range.2 hk, by tauto⟩
           have hle := hk1_le k hkm
           have hne_k : k ≠ k1 := by
             rintro rfl
@@ -163,7 +166,7 @@ private lemma normalize_high {p : ℕ → BitVec 6} (hp : ValidPath p) :
               have hinv := swap35_val.1 _ h
               rw [swap35.invol] at hinv
               exact Or.inr hinv
-          have hkm : k ∈ S1 := Finset.mem_filter.mpr ⟨Finset.mem_range.mpr hk, by tauto⟩
+          have hkm : k ∈ S1 := mem_filter.2 ⟨mem_range.2 hk, by tauto⟩
           have hle := hk1_le k hkm
           have hne_k : k ≠ k1 := by
             rintro rfl
@@ -173,19 +176,19 @@ private lemma normalize_high {p : ℕ → BitVec 6} (hp : ValidPath p) :
           exact swap35_val.1 _ hd32
     · refine ⟨p, hp, fun k hk hd => ?_⟩
       exfalso
-      exact hne ⟨k, Finset.mem_filter.mpr ⟨Finset.mem_range.mpr hk, Or.inr hd⟩⟩
+      exact hne ⟨k, mem_filter.2 ⟨mem_range.2 hk, Or.inr hd⟩⟩
   rcases step1 with ⟨p1, hp1, h8⟩
   -- Step 2: ensure first direction in {16, 32} is 16
-  let S2 := (Finset.range 44).filter (fun k =>
+  let S2 := (range 44).filter (fun k =>
     (p1 k ^^^ p1 (k + 1)).toNat = 16 ∨ (p1 k ^^^ p1 (k + 1)).toNat = 32)
   by_cases hne : S2.Nonempty
   · let k2 := S2.min' hne
-    have hk2_mem : k2 ∈ S2 := Finset.min'_mem S2 hne
-    have hk2_d := (Finset.mem_filter.mp hk2_mem).2
-    have hk2_le : ∀ k ∈ S2, k2 ≤ k := fun k hk => Finset.min'_le S2 k hk
+    have hk2_mem : k2 ∈ S2 := min'_mem S2 hne
+    have hk2_d := (mem_filter.1 hk2_mem).2
+    have hk2_le : ∀ k ∈ S2, k2 ≤ k := fun k hk => min'_le S2 k hk
     rcases hk2_d with hd16 | hd32
     · refine ⟨p1, hp1, fun k hk h16 => h8 k hk (Or.inl h16), fun k hk h32 => ⟨k2, ?_, hd16⟩⟩
-      have hkm : k ∈ S2 := Finset.mem_filter.mpr ⟨Finset.mem_range.mpr hk, Or.inr h32⟩
+      have hkm : k ∈ S2 := mem_filter.2 ⟨mem_range.2 hk, Or.inr h32⟩
       have hle := hk2_le k hkm
       have hne_k : k ≠ k2 := by rintro rfl; omega
       omega
@@ -204,15 +207,15 @@ private lemma normalize_high {p : ℕ → BitVec 6} (hp : ValidPath p) :
         have h16 : (p1 k ^^^ p1 (k + 1)).toNat = 16 := by
           have := swap45_val.2.2 _ h32
           rwa [swap45.invol] at this
-        have hkm : k ∈ S2 := Finset.mem_filter.mpr ⟨Finset.mem_range.mpr hk, Or.inl h16⟩
+        have hkm : k ∈ S2 := mem_filter.2 ⟨mem_range.2 hk, Or.inl h16⟩
         have hle := hk2_le k hkm
         have hne_k : k ≠ k2 := by rintro rfl; omega
         refine ⟨k2, by omega, ?_⟩
         rw [← swap45.xor_hom]
         exact swap45_val.2.2 _ hd32
   · refine ⟨p1, hp1, fun k hk h16 => ?_, fun k hk h32 => ?_⟩
-    · exfalso; exact hne ⟨k, Finset.mem_filter.mpr ⟨Finset.mem_range.mpr hk, Or.inl h16⟩⟩
-    · exfalso; exact hne ⟨k, Finset.mem_filter.mpr ⟨Finset.mem_range.mpr hk, Or.inr h32⟩⟩
+    · exfalso; exact hne ⟨k, mem_filter.2 ⟨mem_range.2 hk, Or.inl h16⟩⟩
+    · exfalso; exact hne ⟨k, mem_filter.2 ⟨mem_range.2 hk, Or.inr h32⟩⟩
 
 private def star (x : ℕ) : ℕ :=
   (1 <<< x) ||| (1 <<< (x ^^^ 1)) ||| (1 <<< (x ^^^ 2)) |||
@@ -295,7 +298,7 @@ private lemma nodup5_of_distinct (a b c d e : BitVec 6)
     (h4 : b.toNat ≠ c.toNat) (h5 : b.toNat ≠ d.toNat) (h6 : c.toNat ≠ d.toNat)
     (h7 : e.toNat ≠ a.toNat) (h8 : e.toNat ≠ b.toNat) (h9 : e.toNat ≠ c.toNat)
     (h10 : e.toNat ≠ d.toNat) : [a, b, c, d, e].Nodup := by
-  simp only [List.nodup_cons, List.mem_cons, List.not_mem_nil, or_false, not_or, List.nodup_nil,
+  simp only [List.nodup_cons, List.mem_cons, not_mem_nil, or_false, not_or, List.nodup_nil,
     not_false_eq_true, and_true]
   refine ⟨⟨fun h => h1 (congrArg BitVec.toNat h), fun h => h2 (congrArg BitVec.toNat h),
     fun h => h3 (congrArg BitVec.toNat h), fun h => h7 (congrArg BitVec.toNat h).symm⟩,
@@ -338,7 +341,7 @@ private lemma dfs_complete {p : ℕ → BitVec 6} (hp : ValidPath p)
         simp only [four, Bool.and_eq_true, bne_iff_ne] at hfour
         rcases hfour with ⟨⟨⟨⟨⟨h12, h13⟩, h14⟩, h23⟩, h24⟩, h34⟩
         by_contra hnot
-        simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hnot
+        simp only [List.mem_cons, not_mem_nil, or_false, not_or] at hnot
         rcases hnot with ⟨hn1, hn2, hn3, hn4⟩
         have hnd := nodup5_of_distinct (p (k - 4) ^^^ p (k - 3)) (p (k - 3) ^^^ p (k - 2))
           (p (k - 2) ^^^ p (k - 1)) (p (k - 1) ^^^ p k) (p k ^^^ p (k + 1))
@@ -354,19 +357,19 @@ private lemma dfs_complete {p : ℕ → BitVec 6} (hp : ValidPath p)
         rw [heq1, heq2, heq3, heq4, heq5] at hno
         exact hno hnd
       · rw [if_neg hfour]
-        simp only [C, List.mem_cons, List.not_mem_nil, or_false] at hdirC
+        simp only [C, List.mem_cons, not_mem_nil, or_false] at hdirC
         match used, hu0, hu1, hnot16_if_u0, hnot32_if_u1 with
         | 0, _, _, hn16, hn32 =>
-          simp only [dirs, List.mem_cons, List.not_mem_nil, or_false]
+          simp only [dirs, List.mem_cons, not_mem_nil, or_false]
           have h16' := hn16 rfl
           have h32' := hn32 (by omega)
           rcases hdirC with h | h | h | h | h | h | h <;> omega
         | 1, _, _, _, hn32 =>
-          simp only [dirs, List.mem_cons, List.not_mem_nil, or_false]
+          simp only [dirs, List.mem_cons, not_mem_nil, or_false]
           have h32' := hn32 (by omega)
           rcases hdirC with h | h | h | h | h | h | h <;> omega
         | n + 2, _, _, _, _ =>
-          simp only [dirs, List.mem_cons, List.not_mem_nil, or_false]
+          simp only [dirs, List.mem_cons, not_mem_nil, or_false]
           exact hdirC
     -- banThis does not ban nxt
     have hnxt : cur ^^^ dir = (p (k + 1)).toNat := by
@@ -399,7 +402,7 @@ private lemma dfs_complete {p : ℕ → BitVec 6} (hp : ValidPath p)
       · simpa [show k + 1 - 2 = k - 1 by omega, show k + 1 - 1 = k by omega] using hd4
       · simp [dir]
       · intro v hv
-        simp only [banThis', Nat.testBit_or, Bool.or_eq_true] at hv
+        simp only [banThis', testBit_or, Bool.or_eq_true] at hv
         rcases hv with hv1 | hv2
         · obtain ⟨j, hjk, hc⟩ := hbo v hv1
           refine ⟨j, by omega, ?_⟩
@@ -408,7 +411,7 @@ private lemma dfs_complete {p : ℕ → BitVec 6} (hp : ValidPath p)
           have heq := one_shift_sound (p k) v hv2
           exact ⟨k, by omega, Or.inl ⟨by omega, heq⟩⟩
       · intro v hv
-        simp only [banOther', Nat.testBit_or, Bool.or_eq_true] at hv
+        simp only [banOther', testBit_or, Bool.or_eq_true] at hv
         rcases hv with hv1 | hv2
         · obtain ⟨j, hjk, hc⟩ := hbt v hv1
           exact ⟨j, by omega, hc⟩
@@ -457,11 +460,11 @@ private lemma cut : ∀ m n s, dfs (m + n) s = true → ∃ t ∈ fringe m s, df
     exact ⟨s, by simp [fringe], by simpa using hs⟩
   | succ m ih =>
     intro n s hs
-    rw [Nat.succ_add] at hs
+    rw [succ_add] at hs
     simp only [dfs, List.any_eq_true] at hs
     obtain ⟨u, hu, hdu⟩ := hs
     obtain ⟨t, ht, hdt⟩ := ih n u hdu
-    exact ⟨t, List.mem_flatMap.mpr ⟨u, hu, ht⟩, hdt⟩
+    exact ⟨t, List.mem_flatMap.2 ⟨u, hu, ht⟩, hdt⟩
 
 private lemma root_valid {p : ℕ → BitVec 6} (hp : ValidPath p) : ValidState p 4 rootState := by
   rcases hp with ⟨h0, h1, h2, h3, h4, _, _, _, _⟩
@@ -546,125 +549,72 @@ private def fList : List State := [fs0, fs1, fs2, fs3, fs4, fs5, fs6, fs7, fs8, 
 
 private lemma fringe_eq : fringe 9 rootState = fList := rfl
 
-private lemma g0 : dfs 31 fs0 = false := by decide +kernel
-private lemma g1 : dfs 31 fs1 = false := by decide +kernel
-private lemma g2 : dfs 31 fs2 = false := by decide +kernel
-private lemma g3 : dfs 31 fs3 = false := by decide +kernel
-private lemma g4 : dfs 31 fs4 = false := by decide +kernel
-private lemma g5 : dfs 31 fs5 = false := by decide +kernel
-private lemma g6 : dfs 31 fs6 = false := by decide +kernel
-private lemma g7 : dfs 31 fs7 = false := by decide +kernel
-private lemma g8 : dfs 31 fs8 = false := by decide +kernel
-private lemma g9 : dfs 31 fs9 = false := by decide +kernel
-private lemma g10 : dfs 31 fs10 = false := by decide +kernel
-private lemma g11 : dfs 31 fs11 = false := by decide +kernel
-private lemma g12 : dfs 31 fs12 = false := by decide +kernel
-private lemma g13 : dfs 31 fs13 = false := by decide +kernel
-private lemma g14 : dfs 31 fs14 = false := by decide +kernel
-private lemma g15 : dfs 31 fs15 = false := by decide +kernel
-private lemma g16 : dfs 31 fs16 = false := by decide +kernel
-private lemma g17 : dfs 31 fs17 = false := by decide +kernel
-private lemma g18 : dfs 31 fs18 = false := by decide +kernel
-private lemma g19 : dfs 31 fs19 = false := by decide +kernel
-private lemma g20 : dfs 31 fs20 = false := by decide +kernel
-private lemma g21 : dfs 31 fs21 = false := by decide +kernel
-private lemma g22 : dfs 31 fs22 = false := by decide +kernel
-private lemma g23 : dfs 31 fs23 = false := by decide +kernel
-private lemma g24 : dfs 31 fs24 = false := by decide +kernel
-private lemma g25 : dfs 31 fs25 = false := by decide +kernel
-private lemma g26 : dfs 31 fs26 = false := by decide +kernel
-private lemma g27 : dfs 31 fs27 = false := by decide +kernel
-private lemma g28 : dfs 31 fs28 = false := by decide +kernel
-private lemma g29 : dfs 31 fs29 = false := by decide +kernel
-private lemma g30 : dfs 31 fs30 = false := by decide +kernel
-private lemma g31 : dfs 31 fs31 = false := by decide +kernel
-private lemma g32 : dfs 31 fs32 = false := by decide +kernel
-private lemma g33 : dfs 31 fs33 = false := by decide +kernel
-private lemma g34 : dfs 31 fs34 = false := by decide +kernel
-private lemma g35 : dfs 31 fs35 = false := by decide +kernel
-private lemma g36 : dfs 31 fs36 = false := by decide +kernel
-private lemma g37 : dfs 31 fs37 = false := by decide +kernel
-private lemma g38 : dfs 31 fs38 = false := by decide +kernel
-private lemma g39 : dfs 31 fs39 = false := by decide +kernel
-private lemma g40 : dfs 31 fs40 = false := by decide +kernel
-private lemma g41 : dfs 31 fs41 = false := by decide +kernel
-private lemma g42 : dfs 31 fs42 = false := by decide +kernel
-private lemma g43 : dfs 31 fs43 = false := by decide +kernel
-private lemma g44 : dfs 31 fs44 = false := by decide +kernel
-private lemma g45 : dfs 31 fs45 = false := by decide +kernel
-private lemma g46 : dfs 31 fs46 = false := by decide +kernel
-private lemma g47 : dfs 31 fs47 = false := by decide +kernel
-private lemma g48 : dfs 31 fs48 = false := by decide +kernel
-private lemma g49 : dfs 31 fs49 = false := by decide +kernel
-private lemma g50 : dfs 31 fs50 = false := by decide +kernel
-private lemma g51 : dfs 31 fs51 = false := by decide +kernel
-private lemma g52 : dfs 31 fs52 = false := by decide +kernel
-private lemma g53 : dfs 31 fs53 = false := by decide +kernel
-private lemma g54 : dfs 31 fs54 = false := by decide +kernel
-private lemma g55 : dfs 31 fs55 = false := by decide +kernel
-private lemma g56 : dfs 31 fs56 = false := by decide +kernel
+theorem ckd1 (ν1 : _) (h : dfs 31 ν1 = false := by decide +kernel) :
+    dfs 31 ν1 = false := h
+
+private def g0 := ckd1 fs0
+private def g1 := ckd1 fs1
+private def g2 := ckd1 fs2
+private def g3 := ckd1 fs3
+private def g4 := ckd1 fs4
+private def g5 := ckd1 fs5
+private def g6 := ckd1 fs6
+private def g7 := ckd1 fs7
+private def g8 := ckd1 fs8
+private def g9 := ckd1 fs9
+private def g10 := ckd1 fs10
+private def g11 := ckd1 fs11
+private def g12 := ckd1 fs12
+private def g13 := ckd1 fs13
+private def g14 := ckd1 fs14
+private def g15 := ckd1 fs15
+private def g16 := ckd1 fs16
+private def g17 := ckd1 fs17
+private def g18 := ckd1 fs18
+private def g19 := ckd1 fs19
+private def g20 := ckd1 fs20
+private def g21 := ckd1 fs21
+private def g22 := ckd1 fs22
+private def g23 := ckd1 fs23
+private def g24 := ckd1 fs24
+private def g25 := ckd1 fs25
+private def g26 := ckd1 fs26
+private def g27 := ckd1 fs27
+private def g28 := ckd1 fs28
+private def g29 := ckd1 fs29
+private def g30 := ckd1 fs30
+private def g31 := ckd1 fs31
+private def g32 := ckd1 fs32
+private def g33 := ckd1 fs33
+private def g34 := ckd1 fs34
+private def g35 := ckd1 fs35
+private def g36 := ckd1 fs36
+private def g37 := ckd1 fs37
+private def g38 := ckd1 fs38
+private def g39 := ckd1 fs39
+private def g40 := ckd1 fs40
+private def g41 := ckd1 fs41
+private def g42 := ckd1 fs42
+private def g43 := ckd1 fs43
+private def g44 := ckd1 fs44
+private def g45 := ckd1 fs45
+private def g46 := ckd1 fs46
+private def g47 := ckd1 fs47
+private def g48 := ckd1 fs48
+private def g49 := ckd1 fs49
+private def g50 := ckd1 fs50
+private def g51 := ckd1 fs51
+private def g52 := ckd1 fs52
+private def g53 := ckd1 fs53
+private def g54 := ckd1 fs54
+private def g55 := ckd1 fs55
+private def g56 := ckd1 fs56
 
 private lemma all_false : ∀ t ∈ fList, dfs 31 t = false := by
   intro t ht
-  simp only [fList, List.mem_cons, List.not_mem_nil, or_false] at ht
+  simp only [fList, List.mem_cons, not_mem_nil, or_false] at ht
   rcases ht with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-  · exact g0
-  · exact g1
-  · exact g2
-  · exact g3
-  · exact g4
-  · exact g5
-  · exact g6
-  · exact g7
-  · exact g8
-  · exact g9
-  · exact g10
-  · exact g11
-  · exact g12
-  · exact g13
-  · exact g14
-  · exact g15
-  · exact g16
-  · exact g17
-  · exact g18
-  · exact g19
-  · exact g20
-  · exact g21
-  · exact g22
-  · exact g23
-  · exact g24
-  · exact g25
-  · exact g26
-  · exact g27
-  · exact g28
-  · exact g29
-  · exact g30
-  · exact g31
-  · exact g32
-  · exact g33
-  · exact g34
-  · exact g35
-  · exact g36
-  · exact g37
-  · exact g38
-  · exact g39
-  · exact g40
-  · exact g41
-  · exact g42
-  · exact g43
-  · exact g44
-  · exact g45
-  · exact g46
-  · exact g47
-  · exact g48
-  · exact g49
-  · exact g50
-  · exact g51
-  · exact g52
-  · exact g53
-  · exact g54
-  · exact g55
-  · exact g56
+  exacts [g0, g1, g2, g3, g4, g5, g6, g7, g8, g9, g10, g11, g12, g13, g14, g15, g16, g17, g18, g19, g20, g21, g22, g23, g24, g25, g26, g27, g28, g29, g30, g31, g32, g33, g34, g35, g36, g37, g38, g39, g40, g41, g42, g43, g44, g45, g46, g47, g48, g49, g50, g51, g52, g53, g54, g55, g56]
 
 private lemma checked : dfs 40 rootState = false := by
   cases h : dfs 40 rootState

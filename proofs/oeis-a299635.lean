@@ -1,4 +1,9 @@
 import OMAStatements.S_oeis_a299635
+open Bool (eq_false_iff)
+open Real (log_two_gt_d9 log_two_lt_d9 norm_eq_abs)
+open Nat (lt_succ_self testBit_two_pow)
+open intervalIntegral (integral_Ioi_sub_Ioi)
+open Metric
 
 /-!
 Ported from the merged proof of oeis-a299634 by Robert Leshner (the same statement); only the statement
@@ -15,7 +20,7 @@ namespace Complementary
 open OMA.S_oeis_a299635
 
 private lemma q0 (m n j : ℕ) : (put m n).testBit j = true ↔ m.testBit j = true ∨ n=j := by
-  simp [put,Nat.shiftLeft_eq,Nat.testBit_two_pow]
+  simp [put,Nat.shiftLeft_eq,testBit_two_pow]
 
 private lemma q1 (s : Round) (j : ℕ) :
     (occupied s).testBit j = true ↔ s.as.testBit j = true ∨ s.bs.testBit j = true ∨ s.cs.testBit j = true := by
@@ -69,19 +74,19 @@ private theorem q5 : Good (prefixRound 0) := by
   · decide
   · intro j hj
     change (2^1:ℕ).testBit j = true at hj
-    simp only [Nat.testBit_two_pow,decide_eq_true_eq] at hj
+    simp only [testBit_two_pow,decide_eq_true_eq] at hj
     simp [prefixRound,← hj]
   · intro j hj
     change (2^2:ℕ).testBit j = true at hj
-    simp only [Nat.testBit_two_pow,decide_eq_true_eq] at hj
+    simp only [testBit_two_pow,decide_eq_true_eq] at hj
     simp [prefixRound,← hj]
   · intro j hj
     change (2^3:ℕ).testBit j = true at hj
-    simp only [Nat.testBit_two_pow,decide_eq_true_eq] at hj
+    simp only [testBit_two_pow,decide_eq_true_eq] at hj
     simp [prefixRound,← hj]
   · intro j hj
     change (2^3:ℕ).testBit j = true at hj
-    simp only [Nat.testBit_two_pow,decide_eq_true_eq] at hj
+    simp only [testBit_two_pow,decide_eq_true_eq] at hj
     subst j; decide
   · intro j hj hl
     change j ≤ 2 at hl; interval_cases j <;> decide
@@ -95,7 +100,7 @@ private lemma q6 {s : Round} (hs : Good s) :
   refine ⟨ha,?_,hb⟩
   by_cases h : (occupied s).testBit x=true
   · apply q4 (by omega)
-    apply Bool.eq_false_iff.mpr
+    apply eq_false_iff.2
     intro hh
     obtain h₀|h₀|h₀ := (q1 _ _).1 h
     · have := hs.aTop _ h₀; dsimp [x] at this; have := hs.aBound; omega
@@ -104,7 +109,7 @@ private lemma q6 {s : Round} (hs : Good s) :
     · have := hs.aTop _ h₁; dsimp [x] at this; have := hs.aBound; omega
     · have := hs.bTop _ h₁; dsimp [x] at this; omega
     have := hs.cSep _ h₀; simp_all
-  · exact (q4 (le_refl x) (Bool.eq_false_iff.mpr h)).trans (by omega)
+  · exact (q4 (le_refl x) (eq_false_iff.2 h)).trans (by omega)
 
 private lemma q7 {s : Round} (hs : Good s) : Good (advance s) := by
   obtain ⟨ha,ha',hb⟩ := q6 hs
@@ -114,21 +119,21 @@ private lemma q7 {s : Round} (hs : Good s) : Good (advance s) := by
     have := hs.cEq; omega
   refine ⟨by omega,by omega,by omega,rfl,?_,?_,?_,?_,?_⟩
   · intro j hj
-    obtain h|h := (q0 _ _ _).mp hj
+    obtain h|h := (q0 _ _ _).1 hj
     · exact (hs.aTop _ h).trans hA.le
     · exact le_of_eq h.symm
   · intro j hj
-    obtain h|h := (q0 _ _ _).mp hj
+    obtain h|h := (q0 _ _ _).1 hj
     · exact (hs.bTop _ h).trans hb.le
     · exact le_of_eq h.symm
   · intro j hj
-    obtain h|h := (q0 _ _ _).mp hj
+    obtain h|h := (q0 _ _ _).1 hj
     · have := hs.cTop _ h; omega
     · exact le_of_eq h.symm
   · intro j hj
-    apply Bool.eq_false_iff.mpr
+    apply eq_false_iff.2
     intro hh
-    obtain h|h := (q0 _ _ _).mp hj <;> obtain h'|h' := (q0 _ _ _).mp hh
+    obtain h|h := (q0 _ _ _).1 hj <;> obtain h'|h' := (q0 _ _ _).1 hh
     · have := hs.cSep _ h; simp_all
     · change (advance s).c = j+1 at h'
       have := hs.cTop _ h; omega
@@ -170,13 +175,13 @@ private theorem q13 : StrictMono q10 := strictMono_nat_of_lt_succ (fun n ↦ (q6
 private theorem q14 : StrictMono q9 := strictMono_nat_of_lt_succ
   (fun n ↦ (q8 n).aBound.trans_le (q12 n).1)
 private theorem q15 : StrictMono q11 := strictMono_nat_of_lt_succ (fun n ↦ by
-  have h := q14 (Nat.lt_succ_self n)
-  have g := q13 (Nat.lt_succ_self n)
+  have h := q14 (lt_succ_self n)
+  have g := q13 (lt_succ_self n)
   exact (q8 n).cEq.trans_lt (show q9 n+q10 n < q9 (n+1)+q10 (n+1) from add_lt_add h g))
 
 private theorem q16 (n : ℕ) : 3*q10 n < q11 (n+1) ∧ q11 (n+1) < 3*q10 (n+1) := by
   have h := q12 n
-  have hb : q10 n < q10 (n+1) := q13 (Nat.lt_succ_self n)
+  have hb : q10 n < q10 (n+1) := q13 (lt_succ_self n)
   change 3*q10 n < q9 (n+1)+q10 (n+1) ∧ q9 (n+1)+q10 (n+1)<3*q10 (n+1)
   omega
 
@@ -192,14 +197,14 @@ private theorem q18 (n : ℕ) : q17 (prefixRound n) := by
     change ¬((2^1 : ℕ).testBit j=true ∧ (2^2 : ℕ).testBit j=true) ∧
       ¬((2^1 : ℕ).testBit j=true ∧ (2^3 : ℕ).testBit j=true) ∧
       ¬((2^2 : ℕ).testBit j=true ∧ (2^3 : ℕ).testBit j=true)
-    simp only [Nat.testBit_two_pow,decide_eq_true_eq]; omega
+    simp only [testBit_two_pow,decide_eq_true_eq]; omega
   | succ n ih =>
     let s := prefixRound n
     let t := advance s
     have hga := q3 (occupied s) (2*s.b)
     have hgb := q3 (put (occupied s) t.a) (s.b+1)
     have hA : ¬(occupied s).testBit t.a = true := by simp [t,advance,hga.2.1]
-    have hB : ¬(put (occupied s) t.a).testBit t.b = true := by exact Bool.eq_false_iff.mp hgb.2.1
+    have hB : ¬(put (occupied s) t.a).testBit t.b = true := by exact eq_false_iff.1 hgb.2.1
     rw [q0,q1] at hB
     rw [q1] at hA
     have h : Good s := q8 n
@@ -207,7 +212,7 @@ private theorem q18 (n : ℕ) : q17 (prefixRound n) := by
     have hAB : t.a ≠ t.b := fun he ↦ hB (.inr he)
     have hTA : s.a<t.a := h.aBound.trans_le hg.1
     have hTB : s.b<t.b := hg.2.2
-    have hcs : s.c < t.c := q15 (Nat.lt_succ_self n)
+    have hcs : s.c < t.c := q15 (lt_succ_self n)
     have hCA : t.a < t.c := by change t.a<t.a+t.b; omega
     have hCB : t.b < t.c := by change t.b<t.a+t.b; omega
     have hOldC : ¬s.as.testBit t.c=true ∧ ¬s.bs.testBit t.c=true ∧ ¬s.cs.testBit t.c=true := by
@@ -252,27 +257,27 @@ private lemma q20 (n j : ℕ) : (prefixRound n).as.testBit j=true ↔ ∃ i ≤ 
   apply q19 Round.a Round.as
   · intro k
     change (2^1:ℕ).testBit k=true ↔ 1=k
-    simp only [Nat.testBit_two_pow,decide_eq_true_eq]
+    simp only [testBit_two_pow,decide_eq_true_eq]
   · exact fun s k ↦ q0 _ _ _
 
 private lemma q21 (n j : ℕ) : (prefixRound n).bs.testBit j=true ↔ ∃ i ≤ n, q10 i=j := by
   apply q19 Round.b Round.bs
   · intro k
     change (2^2:ℕ).testBit k=true ↔ 2=k
-    simp only [Nat.testBit_two_pow,decide_eq_true_eq]
+    simp only [testBit_two_pow,decide_eq_true_eq]
   · exact fun s k ↦ q0 _ _ _
 
 private lemma q22 (n j : ℕ) : (prefixRound n).cs.testBit j=true ↔ ∃ i ≤ n, q11 i=j := by
   apply q19 Round.c Round.cs
   · intro k
     change (2^3:ℕ).testBit k=true ↔ 3=k
-    simp only [Nat.testBit_two_pow,decide_eq_true_eq]
+    simp only [testBit_two_pow,decide_eq_true_eq]
   · exact fun s k ↦ q0 _ _ _
 
 private lemma q23 {f : ℕ → ℕ} (hf : StrictMono f) (j : ℕ) : j ≤ f j := by
   induction j with
   | zero => omega
-  | succ j ih => exact Nat.succ_le_of_lt (ih.trans_lt (hf (Nat.lt_succ_self j)))
+  | succ j ih => exact Nat.succ_le_of_lt (ih.trans_lt (hf (lt_succ_self j)))
 
 private lemma q24 {f : ℕ → ℕ} (hf : StrictMono f) (j : ℕ) :
     (∃ i ≤ j, f i=j) ↔ ∃ i, f i=j := by
@@ -301,7 +306,7 @@ namespace Complementary
 open OMA.S_oeis_a299635
 
 private noncomputable def q26 (f : ℕ → ℕ) (hf : StrictMono f) (x : ℕ) : ℕ :=
-  Nat.find (show ∃ n, x<f n from ⟨x+1, (Nat.lt_succ_self _).trans_le (q23 hf _)⟩)
+  Nat.find (show ∃ n, x<f n from ⟨x+1, (lt_succ_self _).trans_le (q23 hf _)⟩)
 
 private lemma q27 {f : ℕ → ℕ} (hf : StrictMono f) (x : ℕ) : x < f (q26 f hf x) := by
   unfold q26; apply Nat.find_spec (p := fun n ↦ x < f n)
@@ -409,7 +414,7 @@ private lemma q39 : Measurable q38 :=
   ((measurable_from_nat (f := fun n ↦ (q32 n:ℝ))).comp Nat.measurable_floor).sub (by fun_prop)
 
 private lemma q40 (x : ℝ) (hx : x<1) : q38 x = -6*x/11 := by
-  have h := Nat.floor_eq_zero.mpr hx
+  have h := Nat.floor_eq_zero.2 hx
   simp [q38,h,q32,q30 q13 (by decide)]; ring
 
 private lemma q41 (x : ℝ) (hx : 0 ≤ x) :
@@ -434,13 +439,13 @@ private theorem q42 (hu : ¬∃ M : ℝ, ∀ x : ℝ, 0 ≤ x → |q38 x| ≤ M)
         rw [hj]; norm_num; linarith [abs_nonneg ((K:ℝ)/11)]
       have hle : q10 (j-1) ≤ ⌊x⌋₊ := (q28 q13 _ _).1 (by change j-1<j; omega)
       have h := hb (j-1)
-      have hb' : -(K:ℝ) ≤ 6*(q10 (j-1):ℝ)-11*((j-1:ℕ):ℝ) := by exact_mod_cast h
+      have hb' : -(K:ℝ) ≤ 6*(q10 (j-1):ℝ)-11*((j-1:ℕ):ℝ) := mod_cast h
       have hle' : (q10 (j-1):ℝ) ≤ x := (by exact_mod_cast hle : (q10 (j-1):ℝ) ≤ (⌊x⌋₊:ℝ)).trans (Nat.floor_le hx)
       rw [Nat.cast_sub (by omega : 1 ≤ j),Nat.cast_one] at hb'
       change (j:ℝ)-6*x/11 ≤ _
       linarith [le_abs_self ((K:ℝ)/11)]
     apply hu
-    refine ⟨3+2*(|(K:ℝ)/11|+1),fun x hx ↦ abs_le.mpr ⟨?_,?_⟩⟩
+    refine ⟨3+2*(|(K:ℝ)/11|+1),fun x hx ↦ abs_le.2 ⟨?_,?_⟩⟩
     · have h := (q41 x hx).1
       have h₁ := ub (x/2) (by positivity)
       have h₂ := ub (x/3) (by positivity)
@@ -450,12 +455,12 @@ private theorem q42 (hu : ¬∃ M : ℝ, ∀ x : ℝ, 0 ≤ x → |q38 x| ≤ M)
     have lb (x : ℝ) (hx : 0 ≤ x) : -(K:ℝ)/11-1 ≤ q38 x := by
       let j := q32 ⌊x⌋₊
       have hle : ⌊x⌋₊ < q10 j := q27 q13 _
-      have hle' : x < (q10 j:ℝ) := (Nat.floor_lt hx).mp hle
+      have hle' : x < (q10 j:ℝ) := (Nat.floor_lt hx).1 hle
       have hb' : 6*(q10 j:ℝ)-11*(j:ℝ) ≤ (K:ℝ) := by exact_mod_cast hb j
       change _ ≤ (j:ℝ)-6*x/11
       linarith
     apply hu
-    refine ⟨3+2*(|-(K:ℝ)/11-1|),fun x hx ↦ abs_le.mpr ⟨?_,?_⟩⟩
+    refine ⟨3+2*(|-(K:ℝ)/11-1|),fun x hx ↦ abs_le.2 ⟨?_,?_⟩⟩
     · linarith [lb x hx,neg_abs_le (-(K:ℝ)/11-1),abs_nonneg (-(K:ℝ)/11-1)]
     · have h := (q41 x hx).2
       have h₁ := lb (x/2) (by positivity)
@@ -480,7 +485,7 @@ private theorem q44 (q38 : ℝ → ℝ) (T d : ℝ) (s : ℂ) (hd : 0 < d) :
   have point : ∀ v ∈ Ioi (1:ℝ), q43 q38 T d s (d*v) =
       (d:ℂ)^(-s-1) * q43 q38 T 1 s v := by
     intro v hv
-    have hv' : 0 ≤ v := by have := mem_Ioi.mp hv; linarith
+    have hv' : 0 ≤ v := by have := mem_Ioi.1 hv; linarith
     simp only [q43, div_one, Complex.ofReal_mul]
     rw [show T*(d*v)/d=T*v by field_simp, Complex.mul_cpow_ofReal_nonneg hd.le hv']
     ring
@@ -489,7 +494,7 @@ private theorem q44 (q38 : ℝ → ℝ) (T d : ℝ) (s : ℂ) (hd : 0 < d) :
   congr 1
   calc
     (d:ℂ) * (d:ℂ)^(-s-1) = (d:ℂ)^((1:ℂ)+(-s-1)) := by
-      rw [Complex.cpow_add _ _ (Complex.ofReal_ne_zero.mpr hd.ne'), Complex.cpow_one]
+      rw [Complex.cpow_add _ _ (Complex.ofReal_ne_zero.2 hd.ne'), Complex.cpow_one]
     _ = _ := by congr 1; ring
 
 /-- q31 bounded discrepancy under dilation forces this finite-window bound at
@@ -507,7 +512,7 @@ theorem q45 (q38 : ℝ → ℝ) (T : ℝ) (s : ℂ)
     apply (integrableOn_Ioi_cpow_of_lt he (by norm_num : (0:ℝ)<1)).bdd_mul (c:=M)
     · exact (Complex.measurable_ofReal.comp (hm.comp (measurable_const.mul measurable_id |>.div_const d))).aestronglyMeasurable
     · filter_upwards [ae_restrict_mem (μ:=volume) measurableSet_Ioi] with v hv
-      have hv' : 0 ≤ v := by have := mem_Ioi.mp hv; linarith
+      have hv' : 0 ≤ v := by have := mem_Ioi.1 hv; linarith
       simpa using hM (T*v/d) (div_nonneg (mul_nonneg hT.le hv') hd.le)
   let I (d q9 : ℝ) := ∫ v in Ioi q9, q43 q38 T d s v
   have h2 := q44 q38 T 2 s (by norm_num)
@@ -519,8 +524,8 @@ theorem q45 (q38 : ℝ → ℝ) (T : ℝ) (s : ℂ)
     linear_combination (I 1 1) * hz
   change ‖(∫ v in (1:ℝ)..2, q43 q38 T 2 s v) +
     (∫ v in (1:ℝ)..3, q43 q38 T 3 s v)‖ ≤ _
-  rw [← intervalIntegral.integral_Ioi_sub_Ioi (hint 2 (by norm_num)) (by norm_num : (1:ℝ)≤2),
-      ← intervalIntegral.integral_Ioi_sub_Ioi (hint 3 (by norm_num)) (by norm_num : (1:ℝ)≤3)]
+  rw [← integral_Ioi_sub_Ioi (hint 2 (by norm_num)) (by norm_num : (1:ℝ)≤2),
+      ← integral_Ioi_sub_Ioi (hint 3 (by norm_num)) (by norm_num : (1:ℝ)≤3)]
   change ‖(I 2 1-I 2 2)+(I 3 1-I 3 3)‖ ≤ _
   rw [show (I 2 1-I 2 2)+(I 3 1-I 3 3)=I 1 1+I 2 1+I 3 1 by linear_combination -zero]
   dsimp only [I]
@@ -531,9 +536,9 @@ theorem q45 (q38 : ℝ → ℝ) (T : ℝ) (s : ℂ)
     _ ≤ ∫ v in Ioi (1:ℝ), 3*v^(-s.re-1) := by
       apply norm_integral_le_of_norm_le ((integrableOn_Ioi_rpow_of_lt (by linarith : -s.re-1 < -1) (by norm_num : (0:ℝ)<1)).const_mul 3)
       filter_upwards [ae_restrict_mem (μ:=volume) measurableSet_Ioi] with v hv
-      have hv' : 0 < v := by have := mem_Ioi.mp hv; linarith
+      have hv' : 0 < v := by have := mem_Ioi.1 hv; linarith
       simp only [q43, div_one, ← add_mul, ← Complex.ofReal_add, norm_mul,
-        Complex.norm_real, Real.norm_eq_abs, Complex.norm_cpow_eq_rpow_re_of_pos hv',
+        Complex.norm_real, norm_eq_abs, Complex.norm_cpow_eq_rpow_re_of_pos hv',
         Complex.sub_re, Complex.neg_re, Complex.one_re]
       exact mul_le_mul_of_nonneg_right (hH _ (mul_pos hT hv')) (Real.rpow_nonneg hv'.le _)
     _ = _ := by
@@ -566,8 +571,8 @@ private lemma q50 (u : q46) (n : ℕ) :
     have hm : q47 (q49 u (n+1)).1 = q47 ((q49 u n).1) * q47 u / (n+1) := by
       rw [show (n:ℂ)+1 = ((n+1:ℕ):ℂ) by simp]
       apply Complex.ext
-      · rw [Complex.div_natCast_re,Complex.mul_re]; dsimp [q49,q47,q48]; push_cast; ring
-      · rw [Complex.div_natCast_im,Complex.mul_im]; dsimp [q49,q47,q48]; push_cast; ring
+      · rw [div_natCast_re,mul_re]; dsimp [q49,q47,q48]; push_cast; ring
+      · rw [div_natCast_im,mul_im]; dsimp [q49,q47,q48]; push_cast; ring
     have ha : q47 (q49 u (n+1)).2 = q47 ((q49 u n).2) + q47 ((q49 u n).1) := by
       apply Complex.ext <;> simp [q49,q47]
     rw [hm,ha,hp,hs,Finset.sum_range_succ,pow_succ,Nat.factorial_succ]
@@ -583,7 +588,7 @@ private def q54 := q52 (1098612289/1000000000) 5
 private noncomputable def q55 : ℝ := 693147181/1000000000
 private noncomputable def q56 : ℝ := 1098612289/1000000000
 
-private lemma q57 : q51.re=0.73323483 ∧ q51.im=13.97439287 := by norm_num [q51,Complex.mul_re,Complex.mul_im]
+private lemma q57 : q51.re=0.73323483 ∧ q51.im=13.97439287 := by norm_num [q51,mul_re,mul_im]
 private lemma q58 : ‖q51‖ ≤ 15 := (norm_le_abs_re_add_abs_im _).trans (by rw [q57.1,q57.2]; norm_num)
 
 private lemma q59 (u : q46) (h : |u.1| + |u.2| ≤ 2) : ‖q47 u‖ ≤ 2 := by
@@ -595,7 +600,7 @@ private lemma q60 (u : q46) (hu : |u.1|+|u.2| ≤ 2) :
     ‖exp (q47 u)-q47 (q49 u 16).2‖ ≤ 1/100000000 := by
   rw [(q50 u 16).2]
   have h := q59 u hu
-  have hh := Complex.exp_bound' (x := q47 u) (n := 16) (by norm_num; linarith)
+  have hh := exp_bound' (x := q47 u) (n := 16) (by norm_num; linarith)
   apply hh.trans
   have ht := pow_le_pow_left₀ (norm_nonneg _) h 16
   norm_num [Nat.factorial] at *; linarith
@@ -605,8 +610,8 @@ private lemma q61 :
   have h : |1-((q49 q53 16).2).1-((q49 q54 16).2).1| +
       |0-((q49 q53 16).2).2-((q49 q54 16).2).2| ≤ 1/100000000 := by decide +kernel
   apply (norm_le_abs_re_add_abs_im _).trans
-  simp only [Complex.sub_re,Complex.one_re,Complex.sub_im,Complex.one_im,q47]
-  have hh := (Rat.cast_le (K := ℝ)).mpr h
+  simp only [sub_re,one_re,sub_im,one_im,q47]
+  have hh := (Rat.cast_le (K := ℝ)).2 h
   push_cast at hh
   linarith
 
@@ -621,8 +626,8 @@ private lemma q62 (l l' : ℝ) (m : ℕ) (u : q46)
     rw [hu]; push_cast; ring
   rw [H]
   apply (norm_add_le _ _).trans
-  simp only [norm_mul,norm_neg,Complex.norm_real,Real.norm_eq_abs,Complex.norm_natCast,Complex.norm_I,mul_one]
-  have hm' : (m:ℝ) ≤ 5 := by exact_mod_cast hm
+  simp only [norm_mul,norm_neg,norm_real,norm_eq_abs,Complex.norm_natCast,norm_I,mul_one]
+  have hm' : (m:ℝ) ≤ 5 := mod_cast hm
   nlinarith [mul_le_mul hl q58 (norm_nonneg q51) (by norm_num : (0:ℝ) ≤ 1/1000000000),
     mul_le_mul hm' hp (abs_nonneg (Real.pi-3141592654/1000000000)) (by norm_num : (0:ℝ) ≤ 5)]
 
@@ -635,11 +640,11 @@ private lemma q64 (l : ℝ) (m : ℕ) (u : q46) (oddM : (-1:ℂ)^m = -1)
   let d := (-(l:ℂ)*q51 + m*((Real.pi:ℂ)*I))-q47 u
   have hd : ‖d‖ ≤ 1/40000000 := h
   have he : ‖exp (q47 u)‖ ≤ 1 := by
-    rw [Complex.norm_exp,Real.exp_le_one_iff]; change (u.1:ℝ) ≤ 0; exact_mod_cast hre
-  have he' := Complex.norm_exp_sub_one_le (x := d) (by linarith)
+    rw [norm_exp,Real.exp_le_one_iff]; change (u.1:ℝ) ≤ 0; exact_mod_cast hre
+  have he' := norm_exp_sub_one_le (x := d) (by linarith)
   have hident : exp (q47 u)*exp d = - q63 l q51 := by
-    rw [← Complex.exp_add,show q47 u+d=-(l:ℂ)*q51+m*((Real.pi:ℂ)*I) by dsimp[d];ring,
-      Complex.exp_add,Complex.exp_nat_mul,Complex.exp_pi_mul_I,oddM,q63,mul_neg_one]
+    rw [← exp_add,show q47 u+d=-(l:ℂ)*q51+m*((Real.pi:ℂ)*I) by dsimp[d];ring,
+      exp_add,exp_nat_mul,exp_pi_mul_I,oddM,q63,mul_neg_one]
   have heq : q63 l q51 + q47 (q49 u 16).2 =
       -(exp (q47 u)*(exp d-1)) -(exp (q47 u)-q47 (q49 u 16).2) := by
     rw [mul_sub,hident]; ring
@@ -654,12 +659,12 @@ private noncomputable def q65 (z : ℂ) : ℂ := 1+q63 (Real.log 2) z+q63 (Real.
 private lemma q66 : ‖q65 q51‖ ≤ 1/1000000 := by
   have h₂ := q64 (Real.log 2) 3 q53 (by norm_num) (by decide +kernel) (by decide +kernel) (by
     apply q62 (Real.log 2) q55 3 q53
-    · apply Complex.ext <;> norm_num [q47,q53,q52,q55,q51,Complex.mul_re,Complex.mul_im]
-    · rw [abs_le]; dsimp [q55]; constructor <;> linarith [Real.log_two_lt_d9,Real.log_two_gt_d9]
+    · apply Complex.ext <;> norm_num [q47,q53,q52,q55,q51,mul_re,mul_im]
+    · rw [abs_le]; dsimp [q55]; constructor <;> linarith [log_two_lt_d9,log_two_gt_d9]
     · decide)
   have h₃ := q64 (Real.log 3) 5 q54 (by norm_num) (by decide +kernel) (by decide +kernel) (by
     apply q62 (Real.log 3) q56 5 q54
-    · apply Complex.ext <;> norm_num [q47,q54,q52,q56,q51,Complex.mul_re,Complex.mul_im]
+    · apply Complex.ext <;> norm_num [q47,q54,q52,q56,q51,mul_re,mul_im]
     · rw [abs_le]; dsimp [q56]; constructor <;> linarith [Real.log_three_lt_d9,Real.log_three_gt_d9]
     · decide)
   rw [show q65 q51 = (1-q47 (q49 q53 16).2-q47 (q49 q54 16).2) +
@@ -669,8 +674,8 @@ private lemma q66 : ‖q65 q51‖ ≤ 1/1000000 := by
   linarith [q61]
 
 private lemma q67 {l : ℝ} (hl : 0 ≤ l) : ‖q63 l q51‖ ≤ 1 := by
-  rw [q63,Complex.norm_exp,Real.exp_le_one_iff]
-  simp [Complex.neg_re,Complex.mul_re,q57.1]
+  rw [q63,norm_exp,Real.exp_le_one_iff]
+  simp [neg_re,mul_re,q57.1]
   positivity
 
 private noncomputable def q68 : ℂ :=
@@ -683,10 +688,10 @@ private lemma q69 : 1/2 ≤ ‖q68‖ := by
   have h := norm_sub_le (q68 + (Real.log 3:ℂ)*q65 q51) (((Real.log 3:ℂ)-(Real.log 2:ℂ))*q63 (Real.log 2) q51)
   rw [← iden] at h
   have h' := norm_add_le q68 ((Real.log 3:ℂ)*q65 q51)
-  have q31 := Real.log_two_gt_d9; have q32 := Real.log_three_gt_d9
-  have D := Real.log_three_lt_d9; have E := Real.log_two_lt_d9
+  have q31 := log_two_gt_d9; have q32 := Real.log_three_gt_d9
+  have D := Real.log_three_lt_d9; have E := log_two_lt_d9
   have hp := q67 (l := Real.log 2) (by linarith)
-  simp only [norm_mul,← Complex.ofReal_sub,Complex.norm_real,Real.norm_eq_abs,
+  simp only [norm_mul,← ofReal_sub,norm_real,norm_eq_abs,
     abs_of_nonneg (show 0 ≤ Real.log 3 by linarith),
     abs_of_nonneg (show 0 ≤ Real.log 3-Real.log 2 by linarith)] at h h'
   nlinarith [mul_le_mul_of_nonneg_left hp (show 0 ≤ Real.log 3-Real.log 2 by linarith),
@@ -697,10 +702,10 @@ private lemma q70 (l : ℝ) (hl : 0 ≤ l) (hu : l ≤ 2) (h : ℂ)
     ‖q63 l (q51+h) - q63 l q51 - (-(l:ℂ)*q63 l q51)*h‖ ≤ (2/100000)^2 := by
   let q : ℂ := -(l:ℂ)*h
   have hq : ‖q‖ ≤ 2/100000 := by
-    dsimp [q]; rw [norm_mul,norm_neg,Complex.norm_real,Real.norm_eq_abs,abs_of_nonneg hl,hh]; linarith
-  have e := Complex.norm_exp_sub_one_sub_id_le (x := q) (by linarith)
+    dsimp [q]; rw [norm_mul,norm_neg,norm_real,norm_eq_abs,abs_of_nonneg hl,hh]; linarith
+  have e := norm_exp_sub_one_sub_id_le (x := q) (by linarith)
   have iden : q63 l (q51+h) - q63 l q51 - (-(l:ℂ)*q63 l q51)*h =
-      q63 l q51 * (Complex.exp q-1-q) := by dsimp [q63,q]; rw [mul_add,Complex.exp_add]; ring
+      q63 l q51 * (exp q-1-q) := by dsimp [q63,q]; rw [mul_add,exp_add]; ring
   rw [iden,norm_mul]
   apply (mul_le_mul_of_nonneg_right (q67 hl) (norm_nonneg _)).trans
   rw [one_mul]
@@ -709,7 +714,7 @@ private lemma q70 (l : ℝ) (hl : 0 ≤ l) (hu : l ≤ 2) (h : ℂ)
 private lemma q71 {z : ℂ} (hz : ‖z-q51‖ = 1/100000) : 1/500000 ≤ ‖q65 z‖ := by
   let h := z-q51
   let e (l : ℝ) := q63 l (q51+h)-q63 l q51-(-(l:ℂ)*q63 l q51)*h
-  have h₂ : ‖e (Real.log 2)‖ ≤ (2/100000)^2 := q70 _ (by linarith [Real.log_two_gt_d9]) (by linarith [Real.log_two_lt_d9]) h hz
+  have h₂ : ‖e (Real.log 2)‖ ≤ (2/100000)^2 := q70 _ (by linarith [log_two_gt_d9]) (by linarith [log_two_lt_d9]) h hz
   have h₃ : ‖e (Real.log 3)‖ ≤ (2/100000)^2 := q70 _ (by linarith [Real.log_three_gt_d9]) (by linarith [Real.log_three_lt_d9]) h hz
   have iden : q68 * h = q65 z - (q65 q51 + e (Real.log 2) + e (Real.log 3)) := by
     dsimp [q68,e,h,q65]; rw [show q51+(z-q51)=z by ring]; ring
@@ -724,31 +729,31 @@ private theorem q72 : ∃ s : ℂ,
     obtain ⟨s,hs,hh⟩ := H
     refine ⟨s,hs,?_⟩
     rw [cpow_def_of_ne_zero (by norm_num : (2:ℂ) ≠ 0),cpow_def_of_ne_zero (by norm_num : (3:ℂ) ≠ 0)]
-    have h₂ : Complex.log (2:ℂ) = (Real.log 2:ℂ) := by
+    have h₂ : log (2:ℂ) = (Real.log 2:ℂ) := by
       simp
-    have h₃ : Complex.log (3:ℂ) = (Real.log 3:ℂ) := by
+    have h₃ : log (3:ℂ) = (Real.log 3:ℂ) := by
       simp
     rw [h₂,h₃]
     simpa [q65,q63,mul_neg,neg_mul] using hh
   by_contra! h
   let r : ℝ := 1/100000
   have hr : 0<r := by norm_num [r]
-  have hc : ∀ z ∈ closure (Metric.ball q51 r), q65 z ≠ 0 := by
+  have hc : ∀ z ∈ closure (ball q51 r), q65 z ≠ 0 := by
     rw [closure_ball q51 hr.ne']; intro z hz
-    exact h z (by simpa [Metric.mem_closedBall,dist_eq_norm,r] using hz)
+    exact h z (by simpa [mem_closedBall,dist_eq_norm,r] using hz)
   have hd : Differentiable ℂ q65 := by unfold q65 q63; fun_prop
-  have hi : DifferentiableOn ℂ (fun z ↦ (q65 z)⁻¹) (closure (Metric.ball q51 r)) :=
+  have hi : DifferentiableOn ℂ (fun z ↦ (q65 z)⁻¹) (closure (ball q51 r)) :=
     hd.differentiableOn.inv hc
   have hmax : ‖(q65 q51)⁻¹‖ ≤ 500000 := by
-    apply Complex.norm_le_of_forall_mem_frontier_norm_le Metric.isBounded_ball hi.diffContOnCl
+    apply norm_le_of_forall_mem_frontier_norm_le isBounded_ball hi.diffContOnCl
     · intro z hz
-      rw [frontier_ball q51 hr.ne',Metric.mem_sphere,dist_eq_norm] at hz
+      rw [frontier_ball q51 hr.ne',mem_sphere,dist_eq_norm] at hz
       have H := q71 hz
       rw [norm_inv,inv_le_comm₀ (by linarith : 0<‖q65 z‖) (by norm_num)]
       linarith
-    · exact subset_closure (Metric.mem_ball_self hr)
+    · exact subset_closure (mem_ball_self hr)
   have hp := h q51 (by simp)
-  rw [norm_inv,inv_le_comm₀ (norm_pos_iff.mpr hp) (by norm_num)] at hmax
+  rw [norm_inv,inv_le_comm₀ (norm_pos_iff.2 hp) (by norm_num)] at hmax
   linarith [q66]
 
 end Complementary
@@ -772,12 +777,12 @@ private theorem q80 (q9 q10 : ℤ) (hb : 0<q10) : |((q9/q10:ℤ):ℝ) - (q9:ℝ)
   have h := Int.mul_ediv_add_emod q9 q10
   have hn := Int.emod_nonneg q9 (by omega : q10 ≠ 0)
   have hl := Int.emod_lt_of_pos q9 hb
-  have h₁ : ((q10:ℝ)*(q9/q10:ℤ)+(q9%q10:ℤ)) = q9 := by exact_mod_cast h
-  have h₂ : (0:ℝ) ≤ (q9%q10:ℤ) := by exact_mod_cast hn
-  have h₃ : ((q9%q10:ℤ):ℝ)<q10 := by exact_mod_cast hl
-  have hb' : 0<(q10:ℝ) := by exact_mod_cast hb
-  have hlo : (q9:ℝ)/q10 ≤ (q9/q10:ℤ)+1 := (div_le_iff₀ hb').mpr (by nlinarith)
-  have hhi : ((q9/q10:ℤ):ℝ) ≤ (q9:ℝ)/q10 := (le_div_iff₀ hb').mpr (by nlinarith)
+  have h₁ : ((q10:ℝ)*(q9/q10:ℤ)+(q9%q10:ℤ)) = q9 := mod_cast h
+  have h₂ : (0:ℝ) ≤ (q9%q10:ℤ) := mod_cast hn
+  have h₃ : ((q9%q10:ℤ):ℝ)<q10 := mod_cast hl
+  have hb' : 0<(q10:ℝ) := mod_cast hb
+  have hlo : (q9:ℝ)/q10 ≤ (q9/q10:ℤ)+1 := (div_le_iff₀ hb').2 (by nlinarith)
+  have hhi : ((q9/q10:ℤ):ℝ) ≤ (q9:ℝ)/q10 := (le_div_iff₀ hb').2 (by nlinarith)
   rw [abs_le]; constructor <;> linarith
 
 private lemma q81 (i : ℕ) (hi : 0 < i) (u : q77) :
@@ -791,13 +796,13 @@ private lemma q81 (i : ℕ) (hi : 0 < i) (u : q77) :
   have ii : (i:ℝ) ≠ 0 := by exact_mod_cast hi.ne'
   have hRe : (q78 (q79 i u)-q78 u*(1-(q51+1)/(i:ℂ))).re =
       -(((q31/D:ℤ):ℝ)-(q31:ℝ)/D)/(q73:ℝ) := by
-    simp only [Complex.sub_re,Complex.mul_re,Complex.sub_im,Complex.one_re,Complex.one_im,
-      Complex.div_natCast_re,Complex.div_natCast_im,Complex.add_re,Complex.add_im,q57.1,q57.2]
+    simp only [sub_re,mul_re,sub_im,one_re,one_im,
+      div_natCast_re,div_natCast_im,add_re,add_im,q57.1,q57.2]
     dsimp [q78,q79,q31,q32,D]; push_cast; field_simp; ring
   have hIm : (q78 (q79 i u)-q78 u*(1-(q51+1)/(i:ℂ))).im =
       -(((q32/D:ℤ):ℝ)-(q32:ℝ)/D)/(q73:ℝ) := by
-    simp only [Complex.sub_re,Complex.mul_im,Complex.sub_im,Complex.one_re,Complex.one_im,
-      Complex.div_natCast_re,Complex.div_natCast_im,Complex.add_re,Complex.add_im,q57.1,q57.2]
+    simp only [sub_re,mul_im,sub_im,one_re,one_im,
+      div_natCast_re,div_natCast_im,add_re,add_im,q57.1,q57.2]
     dsimp [q78,q79,q31,q32,D]; push_cast; field_simp; ring
   apply (norm_le_abs_re_add_abs_im _).trans
   rw [hRe,hIm,abs_div,abs_div,abs_neg,abs_neg]
@@ -809,10 +814,10 @@ private lemma q83 (s : ℂ) : q82 s 1=1 := by simp [q82]
 private lemma q84 (s : ℂ) {x y : ℝ} (hx : 0 ≤ x) (hy : 0 ≤ y) :
     q82 s (x*y)=q82 s x*q82 s y := by
   unfold q82
-  rw [Complex.ofReal_mul,Complex.mul_cpow_ofReal_nonneg hx hy]
+  rw [ofReal_mul,mul_cpow_ofReal_nonneg hx hy]
 
 private lemma q85 {s : ℂ} (hs : 0<s.re) {v : ℝ} (hv : 1 ≤ v) : ‖q82 s v‖ ≤ 1 := by
-  rw [q82,Complex.norm_cpow_eq_rpow_re_of_pos (by linarith)]
+  rw [q82,norm_cpow_eq_rpow_re_of_pos (by linarith)]
   exact Real.rpow_le_one_of_one_le_of_nonpos hv (by simp; linarith)
 
 private lemma q86 (s : ℂ) (hs : ‖s+1‖ ≤ 16) (x : ℝ) (hx : 0≤x) (hx' : x ≤ 1/4096) :
@@ -828,28 +833,28 @@ private lemma q86 (s : ℂ) (hs : ‖s+1‖ ≤ 16) (x : ℝ) (hx : 0≤x) (hx' 
     nlinarith [mul_le_mul_of_nonneg_right hlog' hx,sq_nonneg x]
   let w : ℂ := -(s+1)*(L:ℂ)
   have hw : ‖w‖ ≤ 16*x := by
-    dsimp [w]; rw [norm_mul,norm_neg,Complex.norm_real,Real.norm_eq_abs,abs_of_nonneg hlog]
+    dsimp [w]; rw [norm_mul,norm_neg,norm_real,norm_eq_abs,abs_of_nonneg hlog]
     exact mul_le_mul hs hlog' hlog (by norm_num)
-  have he : q82 s (1+x) = Complex.exp w := by
-    rw [q82,Complex.cpow_def_of_ne_zero (Complex.ofReal_ne_zero.mpr hp.ne')]
-    rw [← Complex.ofReal_log hp.le]
+  have he : q82 s (1+x) = exp w := by
+    rw [q82,cpow_def_of_ne_zero (ofReal_ne_zero.2 hp.ne')]
+    rw [← ofReal_log hp.le]
     congr 1; dsimp [w,L]; ring
   rw [he]
-  refine ⟨(Complex.norm_exp_sub_one_le (by linarith)).trans (by linarith),?_⟩
-  have H := Complex.norm_exp_sub_one_sub_id_le (x := w) (by linarith)
-  have iden : Complex.exp w - (1 - (s+1)*(x:ℂ)) =
-      (Complex.exp w-1-w)+(s+1)*((x-L:ℝ):ℂ) := by dsimp [w]; push_cast; ring
+  refine ⟨(norm_exp_sub_one_le (by linarith)).trans (by linarith),?_⟩
+  have H := norm_exp_sub_one_sub_id_le (x := w) (by linarith)
+  have iden : exp w - (1 - (s+1)*(x:ℂ)) =
+      (exp w-1-w)+(s+1)*((x-L:ℝ):ℂ) := by dsimp [w]; push_cast; ring
   rw [iden]
   apply (norm_add_le _ _).trans
-  rw [norm_mul,Complex.norm_real,Real.norm_eq_abs,abs_of_nonneg (by linarith : 0 ≤ x-L)]
+  rw [norm_mul,norm_real,norm_eq_abs,abs_of_nonneg (by linarith : 0 ≤ x-L)]
   nlinarith [pow_le_pow_left₀ (norm_nonneg _) hw 2,mul_le_mul hs hlog'' (by linarith : 0≤x-L) (by norm_num : (0:ℝ)≤16)]
 
 private lemma q87 (i : ℕ) (hi : 4096 ≤ i) : ‖1-(q51+1)/(i:ℂ)‖ ≤ 1 := by
-  have I : (4096:ℝ) ≤ i := by exact_mod_cast hi
+  have I : (4096:ℝ) ≤ i := mod_cast hi
   have hn : ‖1-(q51+1)/(i:ℂ)‖^2 = (1-1.73323483/(i:ℝ))^2 + (-13.97439287/(i:ℝ))^2 := by
-    rw [Complex.sq_norm,Complex.normSq_apply]
-    simp only [Complex.sub_re,Complex.sub_im,Complex.one_re,Complex.one_im,
-      Complex.div_natCast_re,Complex.div_natCast_im,Complex.add_re,Complex.add_im,q57.1,q57.2]
+    rw [Complex.sq_norm,normSq_apply]
+    simp only [sub_re,sub_im,one_re,one_im,
+      div_natCast_re,div_natCast_im,add_re,add_im,q57.1,q57.2]
     ring
   have h : (1-1.73323483/(i:ℝ))^2+(-13.97439287/(i:ℝ))^2≤1 := by
     have hz : (0:ℝ) < i := by linarith
@@ -864,13 +869,13 @@ private abbrev q88 (L : ℕ) : ℕ → q77
 private lemma q89 {s : ℂ} (hs : ‖s-q51‖ ≤ 1/100000) (L k : ℕ) (hL : 4096≤L) (hk : k≤8192) :
     ‖q78 (q88 L k) - q82 s (((L+k:ℕ):ℝ)/L)‖ ≤ k*(1/60000:ℝ) := by
   have sre : 0<s.re := by
-    have := (abs_le.1 ((Complex.abs_re_le_norm (s-q51)).trans hs)).1
-    rw [Complex.sub_re,q57.1] at this; linarith
+    have := (abs_le.1 ((abs_re_le_norm (s-q51)).trans hs)).1
+    rw [sub_re,q57.1] at this; linarith
   have sN : ‖s+1‖ ≤ 16 := by
     have hh := norm_add_le (s-q51) (q51+1)
     rw [show s-q51+(q51+1)=s+1 by ring] at hh
-    have H := Complex.norm_le_abs_re_add_abs_im (q51+1)
-    simp only [Complex.add_re,Complex.one_re,Complex.add_im,Complex.one_im,q57.1,q57.2] at H
+    have H := norm_le_abs_re_add_abs_im (q51+1)
+    simp only [add_re,one_re,add_im,one_im,q57.1,q57.2] at H
     norm_num at H; linarith
   induction k with
   | zero =>
@@ -882,18 +887,18 @@ private lemma q89 {s : ℂ} (hs : ‖s-q51‖ ≤ 1/100000) (L k : ℕ) (hL : 40
     let v := q82 s ((i:ℝ)/L)
     let t := 1/(i:ℝ)
     have hi : 4096 ≤ i := by dsimp [i]; omega
-    have hir : (4096:ℝ) ≤ i := by exact_mod_cast hi
-    have hLr : (4096:ℝ) ≤ L := by exact_mod_cast hL
+    have hir : (4096:ℝ) ≤ i := mod_cast hi
+    have hLr : (4096:ℝ) ≤ L := mod_cast hL
     have tpos : 0 ≤ t := by dsimp [t]; positivity
     have tmax : t ≤ 1/4096 := by dsimp [t]; gcongr
-    have v1 : ‖v‖ ≤ 1 := q85 sre ((one_le_div (by linarith)).mpr (by dsimp [i]; push_cast; linarith))
+    have v1 : ‖v‖ ≤ 1 := q85 sre ((one_le_div (by linarith)).2 (by dsimp [i]; push_cast; linarith))
     have wt := (q86 s sN t tpos tmax).2
     have ho := q81 i (by omega) (q88 L k)
     let m := 1-(q51+1)/(i:ℂ)
     have hm : ‖m‖ ≤ 1 := q87 i hi
     have hround : ‖m - (1-(s+1)*(t:ℂ))‖ ≤ 1/100000*t := by
       have iden : m - (1-(s+1)*(t:ℂ))=(s-q51)*(t:ℂ) := by dsimp [m,t]; push_cast; ring
-      rw [iden,norm_mul,Complex.norm_real,Real.norm_eq_abs,abs_of_nonneg tpos]
+      rw [iden,norm_mul,norm_real,norm_eq_abs,abs_of_nonneg tpos]
       exact mul_le_mul_of_nonneg_right hs tpos
     have he : ‖m-q82 s (1+t)‖ ≤ 1/100000*t+272*t^2 := by
       rw [norm_sub_rev] at wt
@@ -931,8 +936,8 @@ private lemma q91 {s : ℂ} (hs : ‖s-q51‖ ≤ 1/100000) {L k : ℕ} (hL : 40
     ‖q82 s v-q78 (q88 L k)‖ ≤ 3/20 := by
   let i : ℕ := L+k
   have hi : 4096 ≤ i := by dsimp [i]; omega
-  have hir : (4096:ℝ) ≤ i := by exact_mod_cast hi
-  have hLr : (4096:ℝ) ≤ L := by exact_mod_cast hL
+  have hir : (4096:ℝ) ≤ i := mod_cast hi
+  have hLr : (4096:ℝ) ≤ L := mod_cast hL
   have ip : (0:ℝ) < i := by linarith
   have Lp : (0:ℝ)<L := by linarith
   have vmin : (i:ℝ)/L ≤ v := by simpa [i] using hv
@@ -947,27 +952,27 @@ private lemma q91 {s : ℂ} (hs : ‖s-q51‖ ≤ 1/100000) {L k : ℕ} (hL : 40
     exact hh.trans (by gcongr)
   have fac : v=((i:ℝ)/L)*(1+t) := by dsimp [t]; field_simp; ring
   have sr : 0<s.re := by
-    have h := (abs_le.1 ((Complex.abs_re_le_norm (s-q51)).trans hs)).1
-    rw [Complex.sub_re,q57.1] at h; linarith
+    have h := (abs_le.1 ((abs_re_le_norm (s-q51)).trans hs)).1
+    rw [sub_re,q57.1] at h; linarith
   have sn : ‖s+1‖ ≤ 16 := by
     have h := norm_add_le (s-q51) (q51+1)
     rw [show s-q51+(q51+1)=s+1 by ring] at h
-    have H := Complex.norm_le_abs_re_add_abs_im (q51+1)
-    simp only [Complex.add_re,Complex.one_re,Complex.add_im,Complex.one_im,q57.1,q57.2] at H
+    have H := norm_le_abs_re_add_abs_im (q51+1)
+    simp only [add_re,one_re,add_im,one_im,q57.1,q57.2] at H
     norm_num at H; linarith
   have hw : ‖q82 s v-q82 s ((i:ℝ)/L)‖ ≤ 32*t := by
     rw [fac,q84 _ (by positivity : 0 ≤ (i:ℝ)/L) (by linarith : 0≤1+t),← mul_sub_one,norm_mul]
-    have h1 := q85 sr (v := (i:ℝ)/L) ((one_le_div Lp).mpr (by dsimp [i]; push_cast; linarith))
+    have h1 := q85 sr (v := (i:ℝ)/L) ((one_le_div Lp).2 (by dsimp [i]; push_cast; linarith))
     exact (mul_le_mul_of_nonneg_right h1 (norm_nonneg _)).trans (by simpa using (q86 s sn t t0 tmax).1)
   have hr := q89 hs L k hL hk
   have hR : ‖q82 s ((i:ℝ)/L) - q78 (q88 L k)‖ ≤ k*(1/60000:ℝ) := by simpa [i,norm_sub_rev] using hr
   exact (norm_sub_le_norm_sub_add_norm_sub _ (q82 s ((i:ℝ)/L)) _).trans (by
-    have K : (k:ℝ) ≤ 8192 := by exact_mod_cast hk
+    have K : (k:ℝ) ≤ 8192 := mod_cast hk
     linarith)
 
 private lemma q92 {i : ℕ} {L v : ℝ} (hl : (i:ℝ) ≤ L*v) (hr : L*v < (i:ℝ)+1) :
     q38 (L*v) = q32 i - 6*L*v/11 := by
-  have H : ⌊L*v⌋₊=i := (Nat.floor_eq_iff (by linarith [Nat.cast_nonneg (α := ℝ) i] : 0 ≤ L*v)).mpr ⟨hl,hr⟩
+  have H : ⌊L*v⌋₊=i := (Nat.floor_eq_iff (by linarith [Nat.cast_nonneg (α := ℝ) i] : 0 ≤ L*v)).2 ⟨hl,hr⟩
   rw [q38,H]; ring
 
 private noncomputable def q93 (L k : ℕ) : ℝ := ((L:ℝ)+k)/L
@@ -979,7 +984,7 @@ private lemma q95 (s : ℂ) {q9 q10 : ℝ} (ha : 0<q9) (_hab : q9≤q10) :
     ContinuousOn (q82 s) (Icc q9 q10) := by
   intro x hx
   apply ContinuousAt.continuousWithinAt
-  apply Complex.continuousAt_ofReal_cpow_const
+  apply continuousAt_ofReal_cpow_const
   exact Or.inr (by linarith [hx.1])
 
 private lemma q96 {s : ℂ} (hs : ‖s-q51‖ ≤ 1/100000) {L : ℕ} (hL : 4096 ≤ L) (k : ℕ) (hk : k ≤ 8192) :
@@ -1002,8 +1007,8 @@ private lemma q96 {s : ℂ} (hs : ‖s-q51‖ ≤ 1/100000) {L : ℕ} (hL : 4096
   have hd : hi-lo=1/(L:ℝ) := by rw [lr,hr]; ring
   have G : ∀ v ∈ Ioo lo hi, q38 (L*v)=g v := by
     intro v hv; apply q92
-    · rw [lr] at hv; linarith [(div_lt_iff₀ Lp).mp hv.1]
-    · rw [hr] at hv; linarith [(lt_div_iff₀ Lp).mp hv.2]
+    · rw [lr] at hv; linarith [(div_lt_iff₀ Lp).1 hv.1]
+    · rw [hr] at hv; linarith [(lt_div_iff₀ Lp).1 hv.2]
   rw [intervalIntegral.integral_congr_Ioo_of_le hlh.le (g := fun v ↦ (g v:ℂ)*q82 s v)
     (fun v hv ↦ by rw [G v hv])]
   have hW : ContinuousOn (q82 s) (Icc lo hi) := q95 s (by rw [lr]; exact div_pos (by dsimp [i]; positivity) Lp) hlh.le
@@ -1029,14 +1034,14 @@ private lemma q96 {s : ℂ} (hs : ‖s-q51‖ ≤ 1/100000) {L : ℕ} (hL : 4096
     rw [uIoc_of_le hlh.le] at hv
     have hw := q91 hs hL hk v hv.1.le (by simpa [hi,q93,Nat.cast_add,Nat.cast_one,add_assoc] using hv.2)
     have hh : ‖(g v:ℂ)‖ ≤ ((|q90 i|:ℝ)+3)/11 := by
-      rw [Complex.norm_real,Real.norm_eq_abs,abs_le]
+      rw [norm_real,norm_eq_abs,abs_le]
       have E : (q90 i:ℝ) = 11*(q32 i:ℝ)-6*(i:ℝ)-3 := by unfold q90; push_cast; ring
-      have I₁ : (i:ℝ) ≤ v*L := (div_le_iff₀ Lp).mp (lr ▸ hv.1.le)
-      have I₂ : v*L ≤ (i:ℝ)+1 := (le_div_iff₀ Lp).mp (hr ▸ hv.2)
+      have I₁ : (i:ℝ) ≤ v*L := (div_le_iff₀ Lp).1 (lr ▸ hv.1.le)
+      have I₂ : v*L ≤ (i:ℝ)+1 := (le_div_iff₀ Lp).1 (hr ▸ hv.2)
       dsimp [g]; constructor <;> linarith [le_abs_self (q90 i:ℝ),neg_abs_le (q90 i:ℝ)]
     rw [← mul_sub,norm_mul]; exact mul_le_mul hh hw (norm_nonneg _) (by positivity)
   have h := intervalIntegral.norm_integral_le_of_norm_le_const hem
-  rw [abs_of_pos (sub_pos.mpr hlh),hd] at h
+  rw [abs_of_pos (sub_pos.2 hlh),hd] at h
   convert h using 1; ring
 
 end Complementary
@@ -1100,7 +1105,7 @@ private lemma q110 {s t : Round} (h : q107 s t=true) : advance s=t := by
   dsimp [advance]
   rw [q109 hA,q109 hB,← hc,← ha,← hb,← hC]
 
-private lemma q111 (j k : ℕ) (h : q108 j k=true) (i : ℕ) (hi : j ≤ i) (hi' : i<j+k) :
+private lemma q111 (j k : ℕ) (h : q108 j k=true) (i : ℕ) (hi : j ≤ i := by omega) (hi' : i<j+k := by omega) :
     advance (q105 i)=q105 (i+1) := by
   induction k with
   | zero => omega
@@ -1189,141 +1194,141 @@ private theorem q183 (i : ℕ) (h : i < q101) : advance (q105 i)=q105 (i+1) := b
       · by_cases h384 : i<384
         · by_cases h192 : i<192
           · by_cases h96 : i<96
-            · exact q111 0 96 q112 i (by omega) (by omega)
-            · exact q111 96 96 q113 i (by omega) (by omega)
+            · exact q111 0 96 q112 i
+            · exact q111 96 96 q113 i
           · by_cases h288 : i<288
-            · exact q111 192 96 q114 i (by omega) (by omega)
-            · exact q111 288 96 q115 i (by omega) (by omega)
+            · exact q111 192 96 q114 i
+            · exact q111 288 96 q115 i
         · by_cases h576 : i<576
           · by_cases h480 : i<480
-            · exact q111 384 96 q116 i (by omega) (by omega)
-            · exact q111 480 96 q117 i (by omega) (by omega)
+            · exact q111 384 96 q116 i
+            · exact q111 480 96 q117 i
           · by_cases h672 : i<672
-            · exact q111 576 96 q118 i (by omega) (by omega)
-            · exact q111 672 96 q119 i (by omega) (by omega)
+            · exact q111 576 96 q118 i
+            · exact q111 672 96 q119 i
       · by_cases h1152 : i<1152
         · by_cases h960 : i<960
           · by_cases h864 : i<864
-            · exact q111 768 96 q120 i (by omega) (by omega)
-            · exact q111 864 96 q121 i (by omega) (by omega)
+            · exact q111 768 96 q120 i
+            · exact q111 864 96 q121 i
           · by_cases h1056 : i<1056
-            · exact q111 960 96 q122 i (by omega) (by omega)
-            · exact q111 1056 96 q123 i (by omega) (by omega)
+            · exact q111 960 96 q122 i
+            · exact q111 1056 96 q123 i
         · by_cases h1344 : i<1344
           · by_cases h1248 : i<1248
-            · exact q111 1152 96 q124 i (by omega) (by omega)
-            · exact q111 1248 96 q125 i (by omega) (by omega)
+            · exact q111 1152 96 q124 i
+            · exact q111 1248 96 q125 i
           · by_cases h1440 : i<1440
-            · exact q111 1344 96 q126 i (by omega) (by omega)
+            · exact q111 1344 96 q126 i
             · by_cases h1536 : i<1536
-              · exact q111 1440 96 q127 i (by omega) (by omega)
-              · exact q111 1536 96 q128 i (by omega) (by omega)
+              · exact q111 1440 96 q127 i
+              · exact q111 1536 96 q128 i
     · by_cases h2496 : i<2496
       · by_cases h2016 : i<2016
         · by_cases h1824 : i<1824
           · by_cases h1728 : i<1728
-            · exact q111 1632 96 q129 i (by omega) (by omega)
-            · exact q111 1728 96 q130 i (by omega) (by omega)
+            · exact q111 1632 96 q129 i
+            · exact q111 1728 96 q130 i
           · by_cases h1920 : i<1920
-            · exact q111 1824 96 q131 i (by omega) (by omega)
-            · exact q111 1920 96 q132 i (by omega) (by omega)
+            · exact q111 1824 96 q131 i
+            · exact q111 1920 96 q132 i
         · by_cases h2208 : i<2208
           · by_cases h2112 : i<2112
-            · exact q111 2016 96 q133 i (by omega) (by omega)
-            · exact q111 2112 96 q134 i (by omega) (by omega)
+            · exact q111 2016 96 q133 i
+            · exact q111 2112 96 q134 i
           · by_cases h2304 : i<2304
-            · exact q111 2208 96 q135 i (by omega) (by omega)
+            · exact q111 2208 96 q135 i
             · by_cases h2400 : i<2400
-              · exact q111 2304 96 q136 i (by omega) (by omega)
-              · exact q111 2400 96 q137 i (by omega) (by omega)
+              · exact q111 2304 96 q136 i
+              · exact q111 2400 96 q137 i
       · by_cases h2880 : i<2880
         · by_cases h2688 : i<2688
           · by_cases h2592 : i<2592
-            · exact q111 2496 96 q138 i (by omega) (by omega)
-            · exact q111 2592 96 q139 i (by omega) (by omega)
+            · exact q111 2496 96 q138 i
+            · exact q111 2592 96 q139 i
           · by_cases h2784 : i<2784
-            · exact q111 2688 96 q140 i (by omega) (by omega)
-            · exact q111 2784 96 q141 i (by omega) (by omega)
+            · exact q111 2688 96 q140 i
+            · exact q111 2784 96 q141 i
         · by_cases h3072 : i<3072
           · by_cases h2976 : i<2976
-            · exact q111 2880 96 q142 i (by omega) (by omega)
-            · exact q111 2976 96 q143 i (by omega) (by omega)
+            · exact q111 2880 96 q142 i
+            · exact q111 2976 96 q143 i
           · by_cases h3168 : i<3168
-            · exact q111 3072 96 q144 i (by omega) (by omega)
+            · exact q111 3072 96 q144 i
             · by_cases h3264 : i<3264
-              · exact q111 3168 96 q145 i (by omega) (by omega)
-              · exact q111 3264 96 q146 i (by omega) (by omega)
+              · exact q111 3168 96 q145 i
+              · exact q111 3264 96 q146 i
   · by_cases h5088 : i<5088
     · by_cases h4224 : i<4224
       · by_cases h3744 : i<3744
         · by_cases h3552 : i<3552
           · by_cases h3456 : i<3456
-            · exact q111 3360 96 q147 i (by omega) (by omega)
-            · exact q111 3456 96 q148 i (by omega) (by omega)
+            · exact q111 3360 96 q147 i
+            · exact q111 3456 96 q148 i
           · by_cases h3648 : i<3648
-            · exact q111 3552 96 q149 i (by omega) (by omega)
-            · exact q111 3648 96 q150 i (by omega) (by omega)
+            · exact q111 3552 96 q149 i
+            · exact q111 3648 96 q150 i
         · by_cases h3936 : i<3936
           · by_cases h3840 : i<3840
-            · exact q111 3744 96 q151 i (by omega) (by omega)
-            · exact q111 3840 96 q152 i (by omega) (by omega)
+            · exact q111 3744 96 q151 i
+            · exact q111 3840 96 q152 i
           · by_cases h4032 : i<4032
-            · exact q111 3936 96 q153 i (by omega) (by omega)
+            · exact q111 3936 96 q153 i
             · by_cases h4128 : i<4128
-              · exact q111 4032 96 q154 i (by omega) (by omega)
-              · exact q111 4128 96 q155 i (by omega) (by omega)
+              · exact q111 4032 96 q154 i
+              · exact q111 4128 96 q155 i
       · by_cases h4608 : i<4608
         · by_cases h4416 : i<4416
           · by_cases h4320 : i<4320
-            · exact q111 4224 96 q156 i (by omega) (by omega)
-            · exact q111 4320 96 q157 i (by omega) (by omega)
+            · exact q111 4224 96 q156 i
+            · exact q111 4320 96 q157 i
           · by_cases h4512 : i<4512
-            · exact q111 4416 96 q158 i (by omega) (by omega)
-            · exact q111 4512 96 q159 i (by omega) (by omega)
+            · exact q111 4416 96 q158 i
+            · exact q111 4512 96 q159 i
         · by_cases h4800 : i<4800
           · by_cases h4704 : i<4704
-            · exact q111 4608 96 q160 i (by omega) (by omega)
-            · exact q111 4704 96 q161 i (by omega) (by omega)
+            · exact q111 4608 96 q160 i
+            · exact q111 4704 96 q161 i
           · by_cases h4896 : i<4896
-            · exact q111 4800 96 q162 i (by omega) (by omega)
+            · exact q111 4800 96 q162 i
             · by_cases h4992 : i<4992
-              · exact q111 4896 96 q163 i (by omega) (by omega)
-              · exact q111 4992 96 q164 i (by omega) (by omega)
+              · exact q111 4896 96 q163 i
+              · exact q111 4992 96 q164 i
     · by_cases h5952 : i<5952
       · by_cases h5472 : i<5472
         · by_cases h5280 : i<5280
           · by_cases h5184 : i<5184
-            · exact q111 5088 96 q165 i (by omega) (by omega)
-            · exact q111 5184 96 q166 i (by omega) (by omega)
+            · exact q111 5088 96 q165 i
+            · exact q111 5184 96 q166 i
           · by_cases h5376 : i<5376
-            · exact q111 5280 96 q167 i (by omega) (by omega)
-            · exact q111 5376 96 q168 i (by omega) (by omega)
+            · exact q111 5280 96 q167 i
+            · exact q111 5376 96 q168 i
         · by_cases h5664 : i<5664
           · by_cases h5568 : i<5568
-            · exact q111 5472 96 q169 i (by omega) (by omega)
-            · exact q111 5568 96 q170 i (by omega) (by omega)
+            · exact q111 5472 96 q169 i
+            · exact q111 5568 96 q170 i
           · by_cases h5760 : i<5760
-            · exact q111 5664 96 q171 i (by omega) (by omega)
+            · exact q111 5664 96 q171 i
             · by_cases h5856 : i<5856
-              · exact q111 5760 96 q172 i (by omega) (by omega)
-              · exact q111 5856 96 q173 i (by omega) (by omega)
+              · exact q111 5760 96 q172 i
+              · exact q111 5856 96 q173 i
       · by_cases h6336 : i<6336
         · by_cases h6144 : i<6144
           · by_cases h6048 : i<6048
-            · exact q111 5952 96 q174 i (by omega) (by omega)
-            · exact q111 6048 96 q175 i (by omega) (by omega)
+            · exact q111 5952 96 q174 i
+            · exact q111 6048 96 q175 i
           · by_cases h6240 : i<6240
-            · exact q111 6144 96 q176 i (by omega) (by omega)
-            · exact q111 6240 96 q177 i (by omega) (by omega)
+            · exact q111 6144 96 q176 i
+            · exact q111 6240 96 q177 i
         · by_cases h6528 : i<6528
           · by_cases h6432 : i<6432
-            · exact q111 6336 96 q178 i (by omega) (by omega)
-            · exact q111 6432 96 q179 i (by omega) (by omega)
+            · exact q111 6336 96 q178 i
+            · exact q111 6432 96 q179 i
           · by_cases h6624 : i<6624
-            · exact q111 6528 96 q180 i (by omega) (by omega)
+            · exact q111 6528 96 q180 i
             · by_cases h6720 : i<6720
-              · exact q111 6624 96 q181 i (by omega) (by omega)
-              · exact q111 6720 22 q182 i (by omega) (by omega)
+              · exact q111 6624 96 q181 i
+              · exact q111 6720 22 q182 i
 
 private theorem q184 (n : ℕ) (hn : n ≤ q101) : prefixRound n=q105 n := by
   induction n with
@@ -1384,7 +1389,7 @@ private lemma q190 (i m n : ℕ) (q : Sample) :
     change q188 (i+(m+n)) (q189 i q (m+n))=q188 ((i+m)+n) (q189 (i+m) (q189 i q m) n)
     rw [ih,add_assoc]
 
-private lemma q191 {L k n : ℕ} {q187₀ u v : Sample} (h : q189 L q187₀ k=u) (g : q189 (L+k) u n=v) :
+private lemma q191 {L k n : ℕ} {q187₀ u v : Sample} (h : q189 L q187₀ k=u) (g : q189 (L+k) u n=v := by decide +kernel) :
     q189 L q187₀ (k+n)=v := by rw [q190,h,g]
 
 private lemma q192 (L K N : ℕ) (hK : L+K ≤ 12288) (hN : q32 L=N) :
@@ -1416,195 +1421,195 @@ private theorem q193 : Complementary.q32 6144=3331 := by
 private theorem q194 : q189 6144 (q187 3331) 64 = ⟨(4174993612,(-609080442)),3356,(-78599310844622),18733⟩ := by
   decide +kernel
 private theorem q195 : q189 6144 (q187 3331) 128 = ⟨(3974470730,(-1178441442)),3400,(-153559398219730),37259⟩ := by
-  exact q191 (k := 64) (n := 64) q194 (by decide +kernel)
+  exact q191 (k := 64) (n := 64) q194
 private theorem q196 : q189 6144 (q187 3331) 192 = ⟨(3702671330,(-1698877997)),3441,(-205266406322842),50870⟩ := by
-  exact q191 (k := 128) (n := 64) q195 (by decide +kernel)
+  exact q191 (k := 128) (n := 64) q195
 private theorem q197 : q189 6144 (q187 3331) 256 = ⟨(3369590538,(-2162963601)),3477,(-243119626067403),61744⟩ := by
-  exact q191 (k := 192) (n := 64) q196 (by decide +kernel)
+  exact q191 (k := 192) (n := 64) q196
 private theorem q198 : q189 6144 (q187 3331) 320 = ⟨(2985660767,(-2565029613)),3511,(-275546444266727),72136⟩ := by
-  exact q191 (k := 256) (n := 64) q197 (by decide +kernel)
+  exact q191 (k := 256) (n := 64) q197
 private theorem q199 : q189 6144 (q187 3331) 384 = ⟨(2561490669,(-2901108633)),3550,(-300664505228805),81320⟩ := by
-  exact q191 (k := 320) (n := 64) q198 (by decide +kernel)
+  exact q191 (k := 320) (n := 64) q198
 private theorem q200 : q189 6144 (q187 3331) 448 = ⟨(2107630759,(-3168848025)),3583,(-317389565078118),88691⟩ := by
-  exact q191 (k := 384) (n := 64) q199 (by decide +kernel)
+  exact q191 (k := 384) (n := 64) q199
 private theorem q201 : q189 6144 (q187 3331) 512 = ⟨(1634367429,(-3367399506)),3617,(-337821402642414),99760⟩ := by
-  exact q191 (k := 448) (n := 64) q200 (by decide +kernel)
+  exact q191 (k := 448) (n := 64) q200
 private theorem q202 : q189 6144 (q187 3331) 576 = ⟨(1151546014,(-3497290350)),3661,(-346098023970246),105694⟩ := by
-  exact q191 (k := 512) (n := 64) q201 (by decide +kernel)
+  exact q191 (k := 512) (n := 64) q201
 private theorem q203 : q189 6144 (q187 3331) 640 = ⟨(668422898,(-3560281383)),3700,(-348686302680557),108561⟩ := by
-  exact q191 (k := 576) (n := 64) q202 (by decide +kernel)
+  exact q191 (k := 576) (n := 64) q202
 private theorem q204 : q189 6144 (q187 3331) 704 = ⟨(193545967,(-3559216470)),3739,(-348627407854561),109494⟩ := by
-  exact q191 (k := 640) (n := 64) q203 (by decide +kernel)
+  exact q191 (k := 640) (n := 64) q203
 private theorem q205 : q189 6144 (q187 3331) 768 = ⟨((-265337764),(-3497867659)),3776,(-348851694697571),113013⟩ := by
-  exact q191 (k := 704) (n := 64) q204 (by decide +kernel)
+  exact q191 (k := 704) (n := 64) q204
 private theorem q206 : q189 6144 (q187 3331) 832 = ⟨((-701348982),(-3380779711)),3815,(-351306494244947),118092⟩ := by
-  exact q191 (k := 768) (n := 64) q205 (by decide +kernel)
+  exact q191 (k := 768) (n := 64) q205
 private theorem q207 : q189 6144 (q187 3331) 896 = ⟨((-1108519244),(-3213117130)),3851,(-357878726946193),125468⟩ := by
-  exact q191 (k := 832) (n := 64) q206 (by decide +kernel)
+  exact q191 (k := 832) (n := 64) q206
 private theorem q208 : q189 6144 (q187 3331) 960 = ⟨((-1481812689),(-3000516378)),3885,(-367849214797754),133414⟩ := by
-  exact q191 (k := 896) (n := 64) q207 (by decide +kernel)
+  exact q191 (k := 896) (n := 64) q207
 private theorem q209 : q189 6144 (q187 3331) 1024 = ⟨((-1817128414),(-2748945476)),3917,(-377173609418038),139290⟩ := by
-  exact q191 (k := 960) (n := 64) q208 (by decide +kernel)
+  exact q191 (k := 960) (n := 64) q208
 private theorem q210 : q189 6144 (q187 3331) 1088 = ⟨((-2111286013),(-2464572669)),3950,(-383849604528728),142887⟩ := by
-  exact q191 (k := 1024) (n := 64) q209 (by decide +kernel)
+  exact q191 (k := 1024) (n := 64) q209
 private theorem q211 : q189 6144 (q187 3331) 1152 = ⟨((-2361996499),(-2153645513)),3987,(-390961704624108),146251⟩ := by
-  exact q191 (k := 1088) (n := 64) q210 (by decide +kernel)
+  exact q191 (k := 1088) (n := 64) q210
 private theorem q212 : q189 6144 (q187 3331) 1216 = ⟨((-2567820934),(-1822381289)),4025,(-403161789769816),151373⟩ := by
-  exact q191 (k := 1152) (n := 64) q211 (by decide +kernel)
+  exact q191 (k := 1152) (n := 64) q211
 private theorem q213 : q189 6144 (q187 3331) 1280 = ⟨((-2728118997),(-1476869365)),4061,(-420024273583204),157923⟩ := by
-  exact q191 (k := 1216) (n := 64) q212 (by decide +kernel)
+  exact q191 (k := 1216) (n := 64) q212
 private theorem q214 : q189 6144 (q187 3331) 1344 = ⟨((-2842989633),(-1122985742)),4101,(-447298310463288),167892⟩ := by
-  exact q191 (k := 1280) (n := 64) q213 (by decide +kernel)
+  exact q191 (k := 1280) (n := 64) q213
 private theorem q215 : q189 6144 (q187 3331) 1408 = ⟨((-2913205641),(-766319866)),4136,(-478948994890809),179069⟩ := by
-  exact q191 (k := 1344) (n := 64) q214 (by decide +kernel)
+  exact q191 (k := 1344) (n := 64) q214
 private theorem q216 : q189 6144 (q187 3331) 1472 = ⟨((-2940144106),(-412113465)),4173,(-512196210556084),190607⟩ := by
-  exact q191 (k := 1408) (n := 64) q215 (by decide +kernel)
+  exact q191 (k := 1408) (n := 64) q215
 private theorem q217 : q189 6144 (q187 3331) 1536 = ⟨((-2925714317),(-65211055)),4211,(-552318106762595),204464⟩ := by
-  exact q191 (k := 1472) (n := 64) q216 (by decide +kernel)
+  exact q191 (k := 1472) (n := 64) q216
 private theorem q218 : q189 6144 (q187 3331) 1600 = ⟨((-2872284572),269978424),4249,(-599180031844421),220805⟩ := by
-  exact q191 (k := 1536) (n := 64) q217 (by decide +kernel)
+  exact q191 (k := 1536) (n := 64) q217
 private theorem q219 : q189 6144 (q187 3331) 1664 = ⟨((-2782609279),589509523),4281,(-646120503036316),237573⟩ := by
-  exact q191 (k := 1600) (n := 64) q218 (by decide +kernel)
+  exact q191 (k := 1600) (n := 64) q218
 private theorem q220 : q189 6144 (q187 3331) 1728 = ⟨((-2659757358),889918461),4314,(-688078530394015),253151⟩ := by
-  exact q191 (k := 1664) (n := 64) q219 (by decide +kernel)
+  exact q191 (k := 1664) (n := 64) q219
 private theorem q221 : q189 6144 (q187 3331) 1792 = ⟨((-2507043058),1168232419),4352,(-727635748316531),268639⟩ := by
-  exact q191 (k := 1728) (n := 64) q220 (by decide +kernel)
+  exact q191 (k := 1728) (n := 64) q220
 private theorem q222 : q189 6144 (q187 3331) 1856 = ⟨((-2327959845),1421970755),4390,(-770831429145923),286688⟩ := by
-  exact q191 (k := 1792) (n := 64) q221 (by decide +kernel)
+  exact q191 (k := 1792) (n := 64) q221
 private theorem q223 : q189 6144 (q187 3331) 1920 = ⟨((-2126118097),1649139071),4424,(-812373609569471),305494⟩ := by
-  exact q191 (k := 1856) (n := 64) q222 (by decide +kernel)
+  exact q191 (k := 1856) (n := 64) q222
 private theorem q224 : q189 6144 (q187 3331) 1984 = ⟨((-1905187086),1848216970),4460,(-849057257648959),323869⟩ := by
-  exact q191 (k := 1920) (n := 64) q223 (by decide +kernel)
+  exact q191 (k := 1920) (n := 64) q223
 private theorem q225 : q189 6144 (q187 3331) 2048 = ⟨((-1668841648),2018140395),4495,(-882359785523407),342660⟩ := by
-  exact q191 (k := 1984) (n := 64) q224 (by decide +kernel)
+  exact q191 (k := 1984) (n := 64) q224
 private theorem q226 : q189 6144 (q187 3331) 2112 = ⟨((-1420713780),2158279375),4535,(-915408004953441),364276⟩ := by
-  exact q191 (k := 2048) (n := 64) q225 (by decide +kernel)
+  exact q191 (k := 2048) (n := 64) q225
 private theorem q227 : q189 6144 (q187 3331) 2176 = ⟨((-1164349336),2268412003),4566,(-942011801032329),384977⟩ := by
-  exact q191 (k := 2112) (n := 64) q226 (by decide +kernel)
+  exact q191 (k := 2112) (n := 64) q226
 private theorem q228 : q189 6144 (q187 3331) 2240 = ⟨((-903169856),2348695429),4600,(-962022255601805),404488⟩ := by
-  exact q191 (k := 2176) (n := 64) q227 (by decide +kernel)
+  exact q191 (k := 2176) (n := 64) q227
 private theorem q229 : q189 6144 (q187 3331) 2304 = ⟨((-640439548),2399634536),4634,(-975899986554574),422556⟩ := by
-  exact q191 (k := 2240) (n := 64) q228 (by decide +kernel)
+  exact q191 (k := 2240) (n := 64) q228
 private theorem q230 : q189 6144 (q187 3331) 2368 = ⟨((-379237314),2422049020),4668,(-984603489119777),439786⟩ := by
-  exact q191 (k := 2304) (n := 64) q229 (by decide +kernel)
+  exact q191 (k := 2304) (n := 64) q229
 private theorem q231 : q189 6144 (q187 3331) 2432 = ⟨((-122433608),2417039447),4703,(-989256367891164),458422⟩ := by
-  exact q191 (k := 2368) (n := 64) q230 (by decide +kernel)
+  exact q191 (k := 2368) (n := 64) q230
 private theorem q232 : q189 6144 (q187 3331) 2496 = ⟨(127327940,2385952874),4734,(-989309967126441),475395⟩ := by
-  exact q191 (k := 2432) (n := 64) q231 (by decide +kernel)
+  exact q191 (k := 2432) (n := 64) q231
 private theorem q233 : q189 6144 (q187 3331) 2560 = ⟨(367644549,2330348476),4763,(-986037668723627),489066⟩ := by
-  exact q191 (k := 2496) (n := 64) q232 (by decide +kernel)
+  exact q191 (k := 2496) (n := 64) q232
 private theorem q234 : q189 6144 (q187 3331) 2624 = ⟨(596364104,2251963681),4802,(-980376167079287),500876⟩ := by
-  exact q191 (k := 2560) (n := 64) q233 (by decide +kernel)
+  exact q191 (k := 2560) (n := 64) q233
 private theorem q235 : q189 6144 (q187 3331) 2688 = ⟨(811591099,2152681117),4836,(-970602038437833),514928⟩ := by
-  exact q191 (k := 2624) (n := 64) q234 (by decide +kernel)
+  exact q191 (k := 2624) (n := 64) q234
 private theorem q236 : q189 6144 (q187 3331) 2752 = ⟨(1011689074,2034496754),4860,(-961833227082093),524886⟩ := by
-  exact q191 (k := 2688) (n := 64) q235 (by decide +kernel)
+  exact q191 (k := 2688) (n := 64) q235
 private theorem q237 : q189 6144 (q187 3331) 2816 = ⟨(1195279820,1899489512),4895,(-956949959010903),529507⟩ := by
-  exact q191 (k := 2752) (n := 64) q236 (by decide +kernel)
+  exact q191 (k := 2752) (n := 64) q236
 private theorem q238 : q189 6144 (q187 3331) 2880 = ⟨(1361239670,1749792516),4919,(-955129189456371),532278⟩ := by
-  exact q191 (k := 2816) (n := 64) q237 (by decide +kernel)
+  exact q191 (k := 2816) (n := 64) q237
 private theorem q239 : q189 6144 (q187 3331) 2944 = ⟨(1508693268,1587566190),4951,(-960000235751905),535855⟩ := by
-  exact q191 (k := 2880) (n := 64) q238 (by decide +kernel)
+  exact q191 (k := 2880) (n := 64) q238
 private theorem q240 : q189 6144 (q187 3331) 3008 = ⟨(1637005096,1414973383),4982,(-968586716477852),541480⟩ := by
-  exact q191 (k := 2944) (n := 64) q239 (by decide +kernel)
+  exact q191 (k := 2944) (n := 64) q239
 private theorem q241 : q189 6144 (q187 3331) 3072 = ⟨(1745769042,1234156503),5014,(-983399447492738),550418⟩ := by
-  exact q191 (k := 3008) (n := 64) q240 (by decide +kernel)
+  exact q191 (k := 3008) (n := 64) q240
 private theorem q242 : q189 6144 (q187 3331) 3136 = ⟨(1834796419,1047216837),5043,(-1002147154155077),561052⟩ := by
-  exact q191 (k := 3072) (n := 64) q241 (by decide +kernel)
+  exact q191 (k := 3072) (n := 64) q241
 private theorem q243 : q189 6144 (q187 3331) 3200 = ⟨(1904102617,856196019),5075,(-1031180322828364),576759⟩ := by
-  exact q191 (k := 3136) (n := 64) q242 (by decide +kernel)
+  exact q191 (k := 3136) (n := 64) q242
 private theorem q244 : q189 6144 (q187 3331) 3264 = ⟨(1953892747,663059669),5114,(-1057678809202213),590686⟩ := by
-  exact q191 (k := 3200) (n := 64) q243 (by decide +kernel)
+  exact q191 (k := 3200) (n := 64) q243
 private theorem q245 : q189 6144 (q187 3331) 3328 = ⟨(1984546424,469683141),5156,(-1076737362308682),600556⟩ := by
-  exact q191 (k := 3264) (n := 64) q244 (by decide +kernel)
+  exact q191 (k := 3264) (n := 64) q244
 private theorem q246 : q189 6144 (q187 3331) 3392 = ⟨(1996602103,277839385),5196,(-1089289195093851),607051⟩ := by
-  exact q191 (k := 3328) (n := 64) q245 (by decide +kernel)
+  exact q191 (k := 3328) (n := 64) q245
 private theorem q247 : q189 6144 (q187 3331) 3456 = ⟨(1990740973,89188837),5229,(-1099871318377512),612547⟩ := by
-  exact q191 (k := 3392) (n := 64) q246 (by decide +kernel)
+  exact q191 (k := 3392) (n := 64) q246
 private theorem q248 : q189 6144 (q187 3331) 3520 = ⟨(1967770814,(-94728780)),5267,(-1106224763188023),615944⟩ := by
-  exact q191 (k := 3456) (n := 64) q247 (by decide +kernel)
+  exact q191 (k := 3456) (n := 64) q247
 private theorem q249 : q189 6144 (q187 3331) 3584 = ⟨(1928609834,(-272500785)),5300,(-1114419654952541),620344⟩ := by
-  exact q191 (k := 3520) (n := 64) q248 (by decide +kernel)
+  exact q191 (k := 3520) (n := 64) q248
 private theorem q250 : q189 6144 (q187 3331) 3648 = ⟨(1874270768,(-442846145)),5335,(-1122202459459266),624625⟩ := by
-  exact q191 (k := 3584) (n := 64) q249 (by decide +kernel)
+  exact q191 (k := 3584) (n := 64) q249
 private theorem q251 : q189 6144 (q187 3331) 3712 = ⟨(1805845278,(-604618427)),5370,(-1129091885880788),628556⟩ := by
-  exact q191 (k := 3648) (n := 64) q250 (by decide +kernel)
+  exact q191 (k := 3648) (n := 64) q250
 private theorem q252 : q189 6144 (q187 3331) 3776 = ⟨(1724488877,(-756807283)),5400,(-1139026147916411),634392⟩ := by
-  exact q191 (k := 3712) (n := 64) q251 (by decide +kernel)
+  exact q191 (k := 3712) (n := 64) q251
 private theorem q253 : q189 6144 (q187 3331) 3840 = ⟨(1631406402,(-898538505)),5432,(-1153656232998608),643299⟩ := by
-  exact q191 (k := 3776) (n := 64) q252 (by decide +kernel)
+  exact q191 (k := 3776) (n := 64) q252
 private theorem q254 : q189 6144 (q187 3331) 3904 = ⟨(1527838156,(-1029072830)),5476,(-1164303541396025),650184⟩ := by
-  exact q191 (k := 3840) (n := 64) q253 (by decide +kernel)
+  exact q191 (k := 3840) (n := 64) q253
 private theorem q255 : q189 6144 (q187 3331) 3968 = ⟨(1415046837,(-1147803630)),5512,(-1168754146863681),653386⟩ := by
-  exact q191 (k := 3904) (n := 64) q254 (by decide +kernel)
+  exact q191 (k := 3904) (n := 64) q254
 private theorem q256 : q189 6144 (q187 3331) 4032 = ⟨(1294305232,(-1254253553)),5548,(-1173520479296575),657096⟩ := by
-  exact q191 (k := 3968) (n := 64) q255 (by decide +kernel)
+  exact q191 (k := 3968) (n := 64) q255
 private theorem q257 : q189 6144 (q187 3331) 4096 = ⟨(1166884736,(-1348070273)),5578,(-1178116695746717),661039⟩ := by
-  exact q191 (k := 4032) (n := 64) q256 (by decide +kernel)
+  exact q191 (k := 4032) (n := 64) q256
 private theorem q258 : q189 6144 (q187 3331) 4160 = ⟨(1034044815,(-1429021489)),5619,(-1181867871999299),664599⟩ := by
-  exact q191 (k := 4096) (n := 64) q257 (by decide +kernel)
+  exact q191 (k := 4096) (n := 64) q257
 private theorem q259 : q189 6144 (q187 3331) 4224 = ⟨(897023318,(-1496989227)),5655,(-1182690243682764),665917⟩ := by
-  exact q191 (k := 4160) (n := 64) q258 (by decide +kernel)
+  exact q191 (k := 4160) (n := 64) q258
 private theorem q260 : q189 6144 (q187 3331) 4288 = ⟨(757027720,(-1551963613)),5693,(-1182490718614334),666583⟩ := by
-  exact q191 (k := 4224) (n := 64) q259 (by decide +kernel)
+  exact q191 (k := 4224) (n := 64) q259
 private theorem q261 : q189 6144 (q187 3331) 4352 = ⟨(615227263,(-1594036176)),5732,(-1180305707364946),670012⟩ := by
-  exact q191 (k := 4288) (n := 64) q260 (by decide +kernel)
+  exact q191 (k := 4288) (n := 64) q260
 private theorem q262 : q189 6144 (q187 3331) 4416 = ⟨(472745996,(-1623392819)),5766,(-1177920513859212),674594⟩ := by
-  exact q191 (k := 4352) (n := 64) q261 (by decide +kernel)
+  exact q191 (k := 4352) (n := 64) q261
 private theorem q263 : q189 6144 (q187 3331) 4480 = ⟨(330656718,(-1640306490)),5799,(-1176351231390192),678635⟩ := by
-  exact q191 (k := 4416) (n := 64) q262 (by decide +kernel)
+  exact q191 (k := 4416) (n := 64) q262
 private theorem q264 : q189 6144 (q187 3331) 4544 = ⟨(189975775,(-1645129710)),5832,(-1175640320219859),681552⟩ := by
-  exact q191 (k := 4480) (n := 64) q263 (by decide +kernel)
+  exact q191 (k := 4480) (n := 64) q263
 private theorem q265 : q189 6144 (q187 3331) 4608 = ⟨(51658669,(-1638287005)),5868,(-1175354366101807),684115⟩ := by
-  exact q191 (k := 4544) (n := 64) q264 (by decide +kernel)
+  exact q191 (k := 4544) (n := 64) q264
 private theorem q266 : q189 6144 (q187 3331) 4672 = ⟨((-83403506),(-1620267292)),5900,(-1175317475937047),685257⟩ := by
-  exact q191 (k := 4608) (n := 64) q265 (by decide +kernel)
+  exact q191 (k := 4608) (n := 64) q265
 private theorem q267 : q189 6144 (q187 3331) 4736 = ⟨((-214386865),(-1591616284)),5937,(-1175394946585656),686024⟩ := by
-  exact q191 (k := 4672) (n := 64) q266 (by decide +kernel)
+  exact q191 (k := 4672) (n := 64) q266
 private theorem q268 : q189 6144 (q187 3331) 4800 = ⟨((-340536817),(-1552929057)),5970,(-1175294776073453),686913⟩ := by
-  exact q191 (k := 4736) (n := 64) q267 (by decide +kernel)
+  exact q191 (k := 4736) (n := 64) q267
 private theorem q269 : q189 6144 (q187 3331) 4864 = ⟨((-461169476),(-1504842705)),6004,(-1174773680772270),688382⟩ := by
-  exact q191 (k := 4800) (n := 64) q268 (by decide +kernel)
+  exact q191 (k := 4800) (n := 64) q268
 private theorem q270 : q189 6144 (q187 3331) 4928 = ⟨((-575672429),(-1448029227)),6040,(-1175141617943122),689486⟩ := by
-  exact q191 (k := 4864) (n := 64) q269 (by decide +kernel)
+  exact q191 (k := 4864) (n := 64) q269
 private theorem q271 : q189 6144 (q187 3331) 4992 = ⟨((-683504900),(-1383188636)),6076,(-1175223545009028),690078⟩ := by
-  exact q191 (k := 4928) (n := 64) q270 (by decide +kernel)
+  exact q191 (k := 4928) (n := 64) q270
 private theorem q272 : q189 6144 (q187 3331) 5056 = ⟨((-784197372),(-1311042342)),6114,(-1177462183616976),693309⟩ := by
-  exact q191 (k := 4992) (n := 64) q271 (by decide +kernel)
+  exact q191 (k := 4992) (n := 64) q271
 private theorem q273 : q189 6144 (q187 3331) 5120 = ⟨((-877350736),(-1232326843)),6150,(-1180089117942742),696648⟩ := by
-  exact q191 (k := 5056) (n := 64) q272 (by decide +kernel)
+  exact q191 (k := 5056) (n := 64) q272
 private theorem q274 : q189 6144 (q187 3331) 5184 = ⟨((-962634952),(-1147787741)),6188,(-1184136433103496),701228⟩ := by
-  exact q191 (k := 5120) (n := 64) q273 (by decide +kernel)
+  exact q191 (k := 5120) (n := 64) q273
 private theorem q275 : q189 6144 (q187 3331) 5248 = ⟨((-1039787340),(-1058174100)),6219,(-1188498010314002),705784⟩ := by
-  exact q191 (k := 5184) (n := 64) q274 (by decide +kernel)
+  exact q191 (k := 5184) (n := 64) q274
 private theorem q276 : q189 6144 (q187 3331) 5312 = ⟨((-1108610472),(-964233151)),6259,(-1194755471026844),711779⟩ := by
-  exact q191 (k := 5248) (n := 64) q275 (by decide +kernel)
+  exact q191 (k := 5248) (n := 64) q275
 private theorem q277 : q189 6144 (q187 3331) 5376 = ⟨((-1168969783),(-866705415)),6299,(-1204565943353025),720566⟩ := by
-  exact q191 (k := 5312) (n := 64) q276 (by decide +kernel)
+  exact q191 (k := 5312) (n := 64) q276
 private theorem q278 : q189 6144 (q187 3331) 5440 = ⟨((-1220790872),(-766320140)),6337,(-1217953388192711),731958⟩ := by
-  exact q191 (k := 5376) (n := 64) q277 (by decide +kernel)
+  exact q191 (k := 5376) (n := 64) q277
 private theorem q279 : q189 6144 (q187 3331) 5504 = ⟨((-1264056620),(-663791172)),6375,(-1237139999531840),747583⟩ := by
-  exact q191 (k := 5440) (n := 64) q278 (by decide +kernel)
+  exact q191 (k := 5440) (n := 64) q278
 private theorem q280 : q189 6144 (q187 3331) 5568 = ⟨((-1298804039),(-559813175)),6409,(-1255788724925091),762326⟩ := by
-  exact q191 (k := 5504) (n := 64) q279 (by decide +kernel)
+  exact q191 (k := 5504) (n := 64) q279
 private theorem q281 : q189 6144 (q187 3331) 5632 = ⟨((-1325121046),(-455058252)),6446,(-1276748459438254),778486⟩ := by
-  exact q191 (k := 5568) (n := 64) q280 (by decide +kernel)
+  exact q191 (k := 5568) (n := 64) q280
 private theorem q282 : q189 6144 (q187 3331) 5696 = ⟨((-1343143039),(-350172932)),6485,(-1300088637584144),796162⟩ := by
-  exact q191 (k := 5632) (n := 64) q281 (by decide +kernel)
+  exact q191 (k := 5632) (n := 64) q281
 private theorem q283 : q189 6144 (q187 3331) 5760 = ⟨((-1353049445),(-245775520)),6521,(-1327078993298163),816366⟩ := by
-  exact q191 (k := 5696) (n := 64) q282 (by decide +kernel)
+  exact q191 (k := 5696) (n := 64) q282
 private theorem q284 : q189 6144 (q187 3331) 5824 = ⟨((-1355060162),(-142453801)),6562,(-1355751276214354),837723⟩ := by
-  exact q191 (k := 5760) (n := 64) q283 (by decide +kernel)
+  exact q191 (k := 5760) (n := 64) q283
 private theorem q285 : q189 6144 (q187 3331) 5888 = ⟨((-1349432005),(-40763110)),6602,(-1390854859592743),863863⟩ := by
-  exact q191 (k := 5824) (n := 64) q284 (by decide +kernel)
+  exact q191 (k := 5824) (n := 64) q284
 private theorem q286 : q189 6144 (q187 3331) 5952 = ⟨((-1336455118),58775294),6635,(-1426665824422221),890705⟩ := by
-  exact q191 (k := 5888) (n := 64) q285 (by decide +kernel)
+  exact q191 (k := 5888) (n := 64) q285
 private theorem q287 : q189 6144 (q187 3331) 6016 = ⟨((-1316449431),155675503),6672,(-1460832940802192),916643⟩ := by
-  exact q191 (k := 5952) (n := 64) q286 (by decide +kernel)
+  exact q191 (k := 5952) (n := 64) q286
 private theorem q288 : q189 6144 (q187 3331) 6080 = ⟨((-1289761145),249487969),6709,(-1497564918590480),945010⟩ := by
-  exact q191 (k := 6016) (n := 64) q287 (by decide +kernel)
+  exact q191 (k := 6016) (n := 64) q287
 private theorem q289 : q189 6144 (q187 3331) 6144 = ⟨((-1256759277),339800198),6742,(-1534557950151267),974233⟩ := by
-  exact q191 (k := 6080) (n := 64) q288 (by decide +kernel)
+  exact q191 (k := 6080) (n := 64) q288
 private theorem q290 :
     (∑ k ∈ range 6144, q90 (6144+k)*(q88 6144 k).1) = -1534557950151267 ∧
     (∑ k ∈ range 6144, (|q90 (6144+k)|+3)) = 974233 := by
@@ -1621,259 +1626,259 @@ private theorem q291 : Complementary.q32 4096=2214 := by
 private theorem q292 : q189 4096 (q187 2214) 64 = ⟨(4084695013,(-899608189)),2248,(-69272543784565),16656⟩ := by
   decide +kernel
 private theorem q293 : q189 4096 (q187 2214) 128 = ⟨(3703413534,(-1699559878)),2285,(-124399609197190),30927⟩ := by
-  exact q191 (k := 64) (n := 64) q292 (by decide +kernel)
+  exact q191 (k := 64) (n := 64) q292
 private theorem q294 : q189 4096 (q187 2214) 192 = ⟨(3184160274,(-2373219368)),2320,(-169049256703309),44045⟩ := by
-  exact q191 (k := 128) (n := 64) q293 (by decide +kernel)
+  exact q191 (k := 128) (n := 64) q293
 private theorem q295 : q189 4096 (q187 2214) 256 = ⟨(2562232166,(-2902813188)),2361,(-203829208186272),56219⟩ := by
-  exact q191 (k := 192) (n := 64) q294 (by decide +kernel)
+  exact q191 (k := 192) (n := 64) q294
 private theorem q296 : q189 4096 (q187 2214) 320 = ⟨(1873254211,(-3278955887)),2392,(-228463646517324),67592⟩ := by
-  exact q191 (k := 256) (n := 64) q295 (by decide +kernel)
+  exact q191 (k := 256) (n := 64) q295
 private theorem q297 : q189 4096 (q187 2214) 384 = ⟨(1151558937,(-3499867554)),2434,(-241451782704420),76052⟩ := by
-  exact q191 (k := 320) (n := 64) q296 (by decide +kernel)
+  exact q191 (k := 320) (n := 64) q296
 private theorem q298 : q189 4096 (q187 2214) 448 = ⟨(428893990,(-3570379363)),2478,(-244460441009991),79520⟩ := by
-  exact q191 (k := 384) (n := 64) q297 (by decide +kernel)
+  exact q191 (k := 384) (n := 64) q297
 private theorem q299 : q189 4096 (q187 2214) 512 = ⟨((-266544647),(-3500813230)),2517,(-244580134097296),80878⟩ := by
-  exact q191 (k := 448) (n := 64) q298 (by decide +kernel)
+  exact q191 (k := 448) (n := 64) q298
 private theorem q300 : q189 4096 (q187 2214) 576 = ⟨((-910771273),(-3305809434)),2557,(-247064843068666),84863⟩ := by
-  exact q191 (k := 512) (n := 64) q299 (by decide +kernel)
+  exact q191 (k := 512) (n := 64) q299
 private theorem q301 : q189 4096 (q187 2214) 640 = ⟨((-1484389114),(-3003163104)),2586,(-251995360661058),89319⟩ := by
-  exact q191 (k := 576) (n := 64) q300 (by decide +kernel)
+  exact q191 (k := 576) (n := 64) q300
 private theorem q302 : q189 4096 (q187 2214) 704 = ⟨((-1972723847),(-2612717404)),2620,(-253989297111375),90713⟩ := by
-  exact q191 (k := 640) (n := 64) q301 (by decide +kernel)
+  exact q191 (k := 640) (n := 64) q301
 private theorem q303 : q189 4096 (q187 2214) 768 = ⟨((-2365750676),(-2155349133)),2655,(-253974714281404),91640⟩ := by
-  exact q191 (k := 704) (n := 64) q302 (by decide +kernel)
+  exact q191 (k := 704) (n := 64) q302
 private theorem q304 : q189 4096 (q187 2214) 832 = ⟨((-2657854616),(-1652071283)),2691,(-257043764274948),93043⟩ := by
-  exact q191 (k := 768) (n := 64) q303 (by decide +kernel)
+  exact q191 (k := 768) (n := 64) q303
 private theorem q305 : q189 4096 (q187 2214) 896 = ⟨((-2847462758),(-1123267224)),2731,(-266389581392990),96600⟩ := by
-  exact q191 (k := 832) (n := 64) q304 (by decide +kernel)
+  exact q191 (k := 832) (n := 64) q304
 private theorem q306 : q189 4096 (q187 2214) 960 = ⟨((-2936584789),(-588063173)),2761,(-275346462445382),99891⟩ := by
-  exact q191 (k := 896) (n := 64) q305 (by decide +kernel)
+  exact q191 (k := 896) (n := 64) q305
 private theorem q307 : q189 4096 (q187 2214) 1024 = ⟨((-2930294790),(-63838605)),2800,(-285424592000310),103510⟩ := by
-  exact q191 (k := 960) (n := 64) q306 (by decide +kernel)
+  exact q191 (k := 960) (n := 64) q306
 private theorem q308 : q189 4096 (q187 2214) 1088 = ⟨((-2836183127),434130862),2832,(-296269004366812),107446⟩ := by
-  exact q191 (k := 1024) (n := 64) q307 (by decide +kernel)
+  exact q191 (k := 1024) (n := 64) q307
 private theorem q309 : q189 4096 (q187 2214) 1152 = ⟨((-2663803021),892907640),2862,(-299941158606356),109193⟩ := by
-  exact q191 (k := 1088) (n := 64) q308 (by decide +kernel)
+  exact q191 (k := 1088) (n := 64) q308
 private theorem q310 : q189 4096 (q187 2214) 1216 = ⟨((-2424131879),1302015571),2900,(-300912547477471),109981⟩ := by
-  exact q191 (k := 1152) (n := 64) q309 (by decide +kernel)
+  exact q191 (k := 1152) (n := 64) q309
 private theorem q311 : q189 4096 (q187 2214) 1280 = ⟨((-2129063306),1653466587),2934,(-304057779797565),111546⟩ := by
-  exact q191 (k := 1216) (n := 64) q310 (by decide +kernel)
+  exact q191 (k := 1216) (n := 64) q310
 private theorem q312 : q189 4096 (q187 2214) 1344 = ⟨((-1790941627),1941705361),2969,(-308126701131358),113813⟩ := by
-  exact q191 (k := 1280) (n := 64) q311 (by decide +kernel)
+  exact q191 (k := 1280) (n := 64) q311
 private theorem q313 : q189 4096 (q187 2214) 1408 = ⟨((-1422147221),2163486945),3007,(-312897125466985),117024⟩ := by
-  exact q191 (k := 1344) (n := 64) q312 (by decide +kernel)
+  exact q191 (k := 1344) (n := 64) q312
 private theorem q314 : q189 4096 (q187 2214) 1472 = ⟨((-1034737732),2317701797),3042,(-316491104947989),120156⟩ := by
-  exact q191 (k := 1408) (n := 64) q313 (by decide +kernel)
+  exact q191 (k := 1408) (n := 64) q313
 private theorem q315 : q189 4096 (q187 2214) 1536 = ⟨((-640147486),2405161996),3075,(-318466550635565),122692⟩ := by
-  exact q191 (k := 1472) (n := 64) q314 (by decide +kernel)
+  exact q191 (k := 1472) (n := 64) q314
 private theorem q316 : q189 4096 (q187 2214) 1600 = ⟨((-248945200),2428361003),3111,(-319375890400418),124984⟩ := by
-  exact q191 (k := 1536) (n := 64) q315 (by decide +kernel)
+  exact q191 (k := 1536) (n := 64) q315
 private theorem q317 : q189 4096 (q187 2214) 1664 = ⟨(129351798,2391218201),3140,(-319540956801182),126256⟩ := by
-  exact q191 (k := 1600) (n := 64) q316 (by decide +kernel)
+  exact q191 (k := 1600) (n := 64) q316
 private theorem q318 : q189 4096 (q187 2214) 1728 = ⟨(486410071,2298817952),3172,(-320602022303989),129533⟩ := by
-  exact q191 (k := 1664) (n := 64) q317 (by decide +kernel)
+  exact q191 (k := 1664) (n := 64) q317
 private theorem q319 : q189 4096 (q187 2214) 1792 = ⟨(815163496,2157151273),3204,(-323514608841853),134121⟩ := by
-  exact q191 (k := 1728) (n := 64) q318 (by decide +kernel)
+  exact q191 (k := 1728) (n := 64) q318
 private theorem q320 : q189 4096 (q187 2214) 1856 = ⟨(1109852653,1972867056),3235,(-331068609431398),142055⟩ := by
-  exact q191 (k := 1792) (n := 64) q319 (by decide +kernel)
+  exact q191 (k := 1792) (n := 64) q319
 private theorem q321 : q189 4096 (q187 2214) 1920 = ⟨(1366025568,1753038027),3262,(-344464054433026),152950⟩ := by
-  exact q191 (k := 1856) (n := 64) q320 (by decide +kernel)
+  exact q191 (k := 1856) (n := 64) q320
 private theorem q322 : q189 4096 (q187 2214) 1984 = ⟨(1580505430,1504945619),3297,(-363756375378272),166234⟩ := by
-  exact q191 (k := 1920) (n := 64) q321 (by decide +kernel)
+  exact q191 (k := 1920) (n := 64) q321
 private theorem q323 : q189 4096 (q187 2214) 2048 = ⟨(1751330869,1235886579),3331,(-389160247880971),181643⟩ := by
-  exact q191 (k := 1984) (n := 64) q322 (by decide +kernel)
+  exact q191 (k := 1984) (n := 64) q322
 private theorem q324 : q189 4096 (q187 2214) 2112 = ⟨(1877674288,953003116),3356,(-422929571114987),200376⟩ := by
-  exact q191 (k := 2048) (n := 64) q323 (by decide +kernel)
+  exact q191 (k := 2048) (n := 64) q323
 private theorem q325 : q189 4096 (q187 2214) 2176 = ⟨(1959743323,663137578),3400,(-458116481559514),218902⟩ := by
-  exact q191 (k := 2112) (n := 64) q324 (by decide +kernel)
+  exact q191 (k := 2112) (n := 64) q324
 private theorem q326 : q189 4096 (q187 2214) 2240 = ⟨(1998670279,372711658),3441,(-484705421031608),232513⟩ := by
-  exact q191 (k := 2176) (n := 64) q325 (by decide +kernel)
+  exact q191 (k := 2176) (n := 64) q325
 private theorem q327 : q189 4096 (q187 2214) 2304 = ⟨(1996393809,87629736),3477,(-506079109874714),243387⟩ := by
-  exact q191 (k := 2240) (n := 64) q326 (by decide +kernel)
+  exact q191 (k := 2240) (n := 64) q326
 private theorem q328 : q189 4096 (q187 2214) 2368 = ⟨(1955536697,(-186794776)),3511,(-526262696291753),253779⟩ := by
-  exact q191 (k := 2304) (n := 64) q327 (by decide +kernel)
+  exact q191 (k := 2304) (n := 64) q327
 private theorem q329 : q189 4096 (q187 2214) 2432 = ⟨(1879283139,(-445891448)),3550,(-543556504281399),262963⟩ := by
-  exact q191 (k := 2368) (n := 64) q328 (by decide +kernel)
+  exact q191 (k := 2368) (n := 64) q328
 private theorem q330 : q189 4096 (q187 2214) 2496 = ⟨(1771258279,(-685665031)),3583,(-556666069795034),270334⟩ := by
-  exact q191 (k := 2432) (n := 64) q329 (by decide +kernel)
+  exact q191 (k := 2432) (n := 64) q329
 private theorem q331 : q189 4096 (q187 2214) 2560 = ⟨(1635412429,(-902809692)),3617,(-575236695017292),281403⟩ := by
-  exact q191 (k := 2496) (n := 64) q330 (by decide +kernel)
+  exact q191 (k := 2496) (n := 64) q330
 private theorem q332 : q189 4096 (q187 2214) 2624 = ⟨(1475911888,(-1094707416)),3661,(-584270181366309),287337⟩ := by
-  exact q191 (k := 2560) (n := 64) q331 (by decide +kernel)
+  exact q191 (k := 2560) (n := 64) q331
 private theorem q333 : q189 4096 (q187 2214) 2688 = ⟨(1297037745,(-1259412655)),3700,(-588040367216941),290204⟩ := by
-  exact q191 (k := 2624) (n := 64) q332 (by decide +kernel)
+  exact q191 (k := 2624) (n := 64) q332
 private theorem q334 : q189 4096 (q187 2214) 2752 = ⟨(1103093849,(-1395625358)),3739,(-587648294867209),291137⟩ := by
-  exact q191 (k := 2688) (n := 64) q333 (by decide +kernel)
+  exact q191 (k := 2688) (n := 64) q333
 private theorem q335 : q189 4096 (q187 2214) 2816 = ⟨(898324564,(-1502654408)),3776,(-584360980883617),294656⟩ := by
-  exact q191 (k := 2752) (n := 64) q334 (by decide +kernel)
+  exact q191 (k := 2752) (n := 64) q334
 private theorem q336 : q189 4096 (q187 2214) 2880 = ⟨(686842792,(-1580373457)),3815,(-580525751621943),299735⟩ := by
-  exact q191 (k := 2816) (n := 64) q335 (by decide +kernel)
+  exact q191 (k := 2816) (n := 64) q335
 private theorem q337 : q189 4096 (q187 2214) 2944 = ⟨(472568333,(-1629170964)),3851,(-576388002756171),307111⟩ := by
-  exact q191 (k := 2880) (n := 64) q336 (by decide +kernel)
+  exact q191 (k := 2880) (n := 64) q336
 private theorem q338 : q189 4096 (q187 2214) 3008 = ⟨(259176546,(-1649896196)),3885,(-573497810897228),315057⟩ := by
-  exact q191 (k := 2944) (n := 64) q337 (by decide +kernel)
+  exact q191 (k := 2944) (n := 64) q337
 private theorem q339 : q189 4096 (q187 2214) 3072 = ⟨(50056933,(-1643802648)),3917,(-572578016029283),320933⟩ := by
-  exact q191 (k := 3008) (n := 64) q338 (by decide +kernel)
+  exact q191 (k := 3008) (n := 64) q338
 private theorem q340 : q189 4096 (q187 2214) 3136 = ⟨((-151718725),(-1612490338)),3950,(-572737222965373),324530⟩ := by
-  exact q191 (k := 3072) (n := 64) q339 (by decide +kernel)
+  exact q191 (k := 3072) (n := 64) q339
 private theorem q341 : q189 4096 (q187 2214) 3200 = ⟨((-343419307),(-1557848126)),3987,(-573530447531182),327894⟩ := by
-  exact q191 (k := 3136) (n := 64) q340 (by decide +kernel)
+  exact q191 (k := 3136) (n := 64) q340
 private theorem q342 : q189 4096 (q187 2214) 3264 = ⟨((-522669036),(-1481997135)),4025,(-575697067072199),333016⟩ := by
-  exact q191 (k := 3200) (n := 64) q341 (by decide +kernel)
+  exact q191 (k := 3200) (n := 64) q341
 private theorem q343 : q189 4096 (q187 2214) 3328 = ⟨((-687454587),(-1387236129)),4061,(-579555235469742),339566⟩ := by
-  exact q191 (k := 3264) (n := 64) q342 (by decide +kernel)
+  exact q191 (k := 3264) (n := 64) q342
 private theorem q344 : q189 4096 (q187 2214) 3392 = ⟨((-836125463),(-1275989611)),4101,(-587020774290125),349535⟩ := by
-  exact q191 (k := 3328) (n := 64) q343 (by decide +kernel)
+  exact q191 (k := 3328) (n := 64) q343
 private theorem q345 : q189 4096 (q187 2214) 3456 = ⟨((-967388413),(-1150759111)),4136,(-596933156114791),360712⟩ := by
-  exact q191 (k := 3392) (n := 64) q344 (by decide +kernel)
+  exact q191 (k := 3392) (n := 64) q344
 private theorem q346 : q189 4096 (q187 2214) 3520 = ⟨((-1080296646),(-1014078287)),4173,(-608573445770909),372250⟩ := by
-  exact q191 (k := 3456) (n := 64) q345 (by decide +kernel)
+  exact q191 (k := 3456) (n := 64) q345
 private theorem q347 : q189 4096 (q187 2214) 3584 = ⟨((-1174234675),(-868471949)),4211,(-624010132520970),386107⟩ := by
-  exact q191 (k := 3520) (n := 64) q346 (by decide +kernel)
+  exact q191 (k := 3520) (n := 64) q346
 private theorem q348 : q189 4096 (q187 2214) 3648 = ⟨((-1248899526),(-716419394)),4249,(-643607753787419),402448⟩ := by
-  exact q191 (k := 3584) (n := 64) q347 (by decide +kernel)
+  exact q191 (k := 3584) (n := 64) q347
 private theorem q349 : q189 4096 (q187 2214) 3712 = ⟨((-1304279024),(-560322010)),4281,(-664779806729345),419216⟩ := by
-  exact q191 (k := 3648) (n := 64) q348 (by decide +kernel)
+  exact q191 (k := 3648) (n := 64) q348
 private theorem q350 : q189 4096 (q187 2214) 3776 = ⟨((-1340627863),(-402475297)),4314,(-685136655742393),434794⟩ := by
-  exact q191 (k := 3712) (n := 64) q349 (by decide +kernel)
+  exact q191 (k := 3712) (n := 64) q349
 private theorem q351 : q189 4096 (q187 2214) 3840 = ⟨((-1358442036),(-245045143)),4352,(-705801794029164),450282⟩ := by
-  exact q191 (k := 3776) (n := 64) q350 (by decide +kernel)
+  exact q191 (k := 3776) (n := 64) q350
 private theorem q352 : q189 4096 (q187 2214) 3904 = ⟨((-1358432236),(-90048312)),4390,(-730085446822280),468331⟩ := by
-  exact q191 (k := 3840) (n := 64) q351 (by decide +kernel)
+  exact q191 (k := 3840) (n := 64) q351
 private theorem q353 : q189 4096 (q187 2214) 3968 = ⟨((-1341496751),60663060),4424,(-755243924557691),487137⟩ := by
-  exact q191 (k := 3904) (n := 64) q352 (by decide +kernel)
+  exact q191 (k := 3904) (n := 64) q352
 private theorem q354 : q189 4096 (q187 2214) 4032 = ⟨((-1308694281),205413165),4460,(-779362508180693),505512⟩ := by
-  exact q191 (k := 3968) (n := 64) q353 (by decide +kernel)
+  exact q191 (k := 3968) (n := 64) q353
 private theorem q355 : q189 4096 (q187 2214) 4096 = ⟨((-1261217100),342710674),4495,(-803292258298858),524303⟩ := by
-  exact q191 (k := 4032) (n := 64) q354 (by decide +kernel)
+  exact q191 (k := 4032) (n := 64) q354
 private theorem q356 : q189 4096 (q187 2214) 4160 = ⟨((-1200364936),471253597),4535,(-829667619035540),545919⟩ := by
-  exact q191 (k := 4096) (n := 64) q355 (by decide +kernel)
+  exact q191 (k := 4096) (n := 64) q355
 private theorem q357 : q189 4096 (q187 2214) 4224 = ⟨((-1127519792),589931118),4566,(-853582064361011),566620⟩ := by
-  exact q191 (k := 4160) (n := 64) q356 (by decide +kernel)
+  exact q191 (k := 4160) (n := 64) q356
 private theorem q358 : q189 4096 (q187 2214) 4288 = ⟨((-1044122081),697822766),4600,(-874585773428656),586131⟩ := by
-  exact q191 (k := 4224) (n := 64) q357 (by decide +kernel)
+  exact q191 (k := 4224) (n := 64) q357
 private theorem q359 : q189 4096 (q187 2214) 4352 = ⟨((-951648106),794195123),4634,(-892464800668664),604199⟩ := by
-  exact q191 (k := 4288) (n := 64) q358 (by decide +kernel)
+  exact q191 (k := 4288) (n := 64) q358
 private theorem q360 : q189 4096 (q187 2214) 4416 = ⟨((-851589191),878496473),4668,(-907844291042310),621429⟩ := by
-  exact q191 (k := 4352) (n := 64) q359 (by decide +kernel)
+  exact q191 (k := 4352) (n := 64) q359
 private theorem q361 : q189 4096 (q187 2214) 4480 = ⟨((-745432504),950349609),4703,(-922594968228478),640065⟩ := by
-  exact q191 (k := 4416) (n := 64) q360 (by decide +kernel)
+  exact q191 (k := 4416) (n := 64) q360
 private theorem q362 : q189 4096 (q187 2214) 4544 = ⟨((-634643634),1009543100),4734,(-934227142877978),657038⟩ := by
-  exact q191 (k := 4480) (n := 64) q361 (by decide +kernel)
+  exact q191 (k := 4480) (n := 64) q361
 private theorem q363 : q189 4096 (q187 2214) 4608 = ⟨((-520650999),1056021319),4763,(-942051897253641),670709⟩ := by
-  exact q191 (k := 4544) (n := 64) q362 (by decide +kernel)
+  exact q191 (k := 4544) (n := 64) q362
 private theorem q364 : q189 4096 (q187 2214) 4672 = ⟨((-404832109),1089873445),4802,(-947404251647323),682519⟩ := by
-  exact q191 (k := 4608) (n := 64) q363 (by decide +kernel)
+  exact q191 (k := 4608) (n := 64) q363
 private theorem q365 : q189 4096 (q187 2214) 4736 = ⟨((-288501615),1111321704),4836,(-952208722448539),696571⟩ := by
-  exact q191 (k := 4672) (n := 64) q364 (by decide +kernel)
+  exact q191 (k := 4672) (n := 64) q364
 private theorem q366 : q189 4096 (q187 2214) 4800 = ⟨((-172901143),1120709090),4860,(-954545715403429),706529⟩ := by
-  exact q191 (k := 4736) (n := 64) q365 (by decide +kernel)
+  exact q191 (k := 4736) (n := 64) q365
 private theorem q367 : q189 4096 (q187 2214) 4864 = ⟨((-59190893),1118486722),4895,(-955065084543962),711150⟩ := by
-  exact q191 (k := 4800) (n := 64) q366 (by decide +kernel)
+  exact q191 (k := 4800) (n := 64) q366
 private theorem q368 : q189 4096 (q187 2214) 4928 = ⟨(51557129,1105201079),4919,(-955156068614777),713921⟩ := by
-  exact q191 (k := 4864) (n := 64) q367 (by decide +kernel)
+  exact q191 (k := 4864) (n := 64) q367
 private theorem q369 : q189 4096 (q187 2214) 4992 = ⟨(158364321,1081481220),4951,(-955518639824892),717498⟩ := by
-  exact q191 (k := 4928) (n := 64) q368 (by decide +kernel)
+  exact q191 (k := 4928) (n := 64) q368
 private theorem q370 : q189 4096 (q187 2214) 5056 = ⟨(260349178,1048026199),4982,(-956684262682183),723123⟩ := by
-  exact q191 (k := 4992) (n := 64) q369 (by decide +kernel)
+  exact q191 (k := 4992) (n := 64) q369
 private theorem q371 : q189 4096 (q187 2214) 5120 = ⟨(356729618,1005592755),5014,(-959391745398203),732061⟩ := by
-  exact q191 (k := 5056) (n := 64) q370 (by decide +kernel)
+  exact q191 (k := 5056) (n := 64) q370
 private theorem q372 : q189 4096 (q187 2214) 5184 = ⟨(446824055,954983419),5043,(-963629798497050),742695⟩ := by
-  exact q191 (k := 5120) (n := 64) q371 (by decide +kernel)
+  exact q191 (k := 5120) (n := 64) q371
 private theorem q373 : q189 4096 (q187 2214) 5248 = ⟨(530051275,897035128),5075,(-971220789341683),758402⟩ := by
-  exact q191 (k := 5184) (n := 64) q372 (by decide +kernel)
+  exact q191 (k := 5184) (n := 64) q372
 private theorem q374 : q189 4096 (q187 2214) 5312 = ⟨(605929302,832608398),5114,(-979002986898504),772329⟩ := by
-  exact q191 (k := 5248) (n := 64) q373 (by decide +kernel)
+  exact q191 (k := 5248) (n := 64) q373
 private theorem q375 : q189 4096 (q187 2214) 5376 = ⟨(674073297,762577178),5156,(-985170641949060),782199⟩ := by
-  exact q191 (k := 5312) (n := 64) q374 (by decide +kernel)
+  exact q191 (k := 5312) (n := 64) q374
 private theorem q376 : q189 4096 (q187 2214) 5440 = ⟨(734192645,687819349),5196,(-989590955265172),788694⟩ := by
-  exact q191 (k := 5376) (n := 64) q375 (by decide +kernel)
+  exact q191 (k := 5376) (n := 64) q375
 private theorem q377 : q189 4096 (q187 2214) 5504 = ⟨(786087322,609207991),5229,(-993630441930098),794190⟩ := by
-  exact q191 (k := 5440) (n := 64) q376 (by decide +kernel)
+  exact q191 (k := 5440) (n := 64) q376
 private theorem q378 : q189 4096 (q187 2214) 5568 = ⟨(829643650,527603387),5267,(-996211222707125),797587⟩ := by
-  exact q191 (k := 5504) (n := 64) q377 (by decide +kernel)
+  exact q191 (k := 5504) (n := 64) q377
 private theorem q379 : q189 4096 (q187 2214) 5632 = ⟨(864829543,443845796),5300,(-999787160456978),801987⟩ := by
-  exact q191 (k := 5568) (n := 64) q378 (by decide +kernel)
+  exact q191 (k := 5568) (n := 64) q378
 private theorem q380 : q189 4096 (q187 2214) 5696 = ⟨(891689326,358748986),5335,(-1003379756593293),806268⟩ := by
-  exact q191 (k := 5632) (n := 64) q379 (by decide +kernel)
+  exact q191 (k := 5632) (n := 64) q379
 private theorem q381 : q189 4096 (q187 2214) 5760 = ⟨(910338263,273094563),5370,(-1006749553477548),810199⟩ := by
-  exact q191 (k := 5696) (n := 64) q380 (by decide +kernel)
+  exact q191 (k := 5696) (n := 64) q380
 private theorem q382 : q189 4096 (q187 2214) 5824 = ⟨(920956792,187627010),5400,(-1011925410931616),816035⟩ := by
-  exact q191 (k := 5760) (n := 64) q381 (by decide +kernel)
+  exact q191 (k := 5760) (n := 64) q381
 private theorem q383 : q189 4096 (q187 2214) 5888 = ⟨(923784648,103049493),5432,(-1019969422998878),824942⟩ := by
-  exact q191 (k := 5824) (n := 64) q382 (by decide +kernel)
+  exact q191 (k := 5824) (n := 64) q382
 private theorem q384 : q189 4096 (q187 2214) 5952 = ⟨(919114854,20020355),5476,(-1026143883006238),831827⟩ := by
-  exact q191 (k := 5888) (n := 64) q383 (by decide +kernel)
+  exact q191 (k := 5888) (n := 64) q383
 private theorem q385 : q189 4096 (q187 2214) 6016 = ⟨(907287739,(-60849692)),5512,(-1028896362201998),835029⟩ := by
-  exact q191 (k := 5952) (n := 64) q384 (by decide +kernel)
+  exact q191 (k := 5952) (n := 64) q384
 private theorem q386 : q189 4096 (q187 2214) 6080 = ⟨(888684934,(-138999762)),5548,(-1032057297153103),838739⟩ := by
-  exact q191 (k := 6016) (n := 64) q385 (by decide +kernel)
+  exact q191 (k := 6016) (n := 64) q385
 private theorem q387 : q189 4096 (q187 2214) 6144 = ⟨(863723488,(-213920336)),5578,(-1035341655817349),842682⟩ := by
-  exact q191 (k := 6080) (n := 64) q386 (by decide +kernel)
+  exact q191 (k := 6080) (n := 64) q386
 private theorem q388 : q189 4096 (q187 2214) 6208 = ⟨(832850121,(-285154276)),5619,(-1038210340644765),846242⟩ := by
-  exact q191 (k := 6144) (n := 64) q387 (by decide +kernel)
+  exact q191 (k := 6144) (n := 64) q387
 private theorem q389 : q189 4096 (q187 2214) 6272 = ⟨(796535632,(-352297290)),5655,(-1038885700394581),847560⟩ := by
-  exact q191 (k := 6208) (n := 64) q388 (by decide +kernel)
+  exact q191 (k := 6208) (n := 64) q388
 private theorem q390 : q189 4096 (q187 2214) 6336 = ⟨(755269542,(-414997896)),5693,(-1038689513933860),848226⟩ := by
-  exact q191 (k := 6272) (n := 64) q389 (by decide +kernel)
+  exact q191 (k := 6272) (n := 64) q389
 private theorem q391 : q189 4096 (q187 2214) 6400 = ⟨(709554970,(-472956963)),5732,(-1036329214107889),851655⟩ := by
-  exact q191 (k := 6336) (n := 64) q390 (by decide +kernel)
+  exact q191 (k := 6336) (n := 64) q390
 private theorem q392 : q189 4096 (q187 2214) 6464 = ⟨(659903752,(-525926843)),5766,(-1033322907021043),856237⟩ := by
-  exact q191 (k := 6400) (n := 64) q391 (by decide +kernel)
+  exact q191 (k := 6400) (n := 64) q391
 private theorem q393 : q189 4096 (q187 2214) 6528 = ⟨(606831879,(-573710138)),5799,(-1030875306456543),860278⟩ := by
-  exact q191 (k := 6464) (n := 64) q392 (by decide +kernel)
+  exact q191 (k := 6464) (n := 64) q392
 private theorem q394 : q189 4096 (q187 2214) 6592 = ⟨(550855219,(-616158136)),5832,(-1029296519659676),863195⟩ := by
-  exact q191 (k := 6528) (n := 64) q393 (by decide +kernel)
+  exact q191 (k := 6528) (n := 64) q393
 private theorem q395 : q189 4096 (q187 2214) 6656 = ⟨(492485553,(-653169000)),5868,(-1028059144509966),865758⟩ := by
-  exact q191 (k := 6592) (n := 64) q394 (by decide +kernel)
+  exact q191 (k := 6592) (n := 64) q394
 private theorem q396 : q189 4096 (q187 2214) 6720 = ⟨(432226915,(-684685669)),5900,(-1028009864863304),866900⟩ := by
-  exact q191 (k := 6656) (n := 64) q395 (by decide +kernel)
+  exact q191 (k := 6656) (n := 64) q395
 private theorem q397 : q189 4096 (q187 2214) 6784 = ⟨(370572293,(-710693598)),5937,(-1027843015942734),867667⟩ := by
-  exact q191 (k := 6720) (n := 64) q396 (by decide +kernel)
+  exact q191 (k := 6720) (n := 64) q396
 private theorem q398 : q189 4096 (q187 2214) 6848 = ⟨(308000613,(-731218303)),5970,(-1027935115386004),868556⟩ := by
-  exact q191 (k := 6784) (n := 64) q397 (by decide +kernel)
+  exact q191 (k := 6784) (n := 64) q397
 private theorem q399 : q189 4096 (q187 2214) 6912 = ⟨(244974066,(-746322771)),6004,(-1028268224923944),870025⟩ := by
-  exact q191 (k := 6848) (n := 64) q398 (by decide +kernel)
+  exact q191 (k := 6848) (n := 64) q398
 private theorem q400 : q189 4096 (q187 2214) 6976 = ⟨(181935739,(-756104798)),6040,(-1028121299263425),871129⟩ := by
-  exact q191 (k := 6912) (n := 64) q399 (by decide +kernel)
+  exact q191 (k := 6912) (n := 64) q399
 private theorem q401 : q189 4096 (q187 2214) 7040 = ⟨(119307570,(-760694220)),6076,(-1028103824274696),871721⟩ := by
-  exact q191 (k := 6976) (n := 64) q400 (by decide +kernel)
+  exact q191 (k := 6976) (n := 64) q400
 private theorem q402 : q189 4096 (q187 2214) 7104 = ⟨(57488594,(-760250089)),6114,(-1027839391673828),874952⟩ := by
-  exact q191 (k := 7040) (n := 64) q401 (by decide +kernel)
+  exact q191 (k := 7040) (n := 64) q401
 private theorem q403 : q189 4096 (q187 2214) 7168 = ⟨((-3146509),(-754957882)),6150,(-1027761047704870),878291⟩ := by
-  exact q191 (k := 7104) (n := 64) q402 (by decide +kernel)
+  exact q191 (k := 7104) (n := 64) q402
 private theorem q404 : q189 4096 (q187 2214) 7232 = ⟨((-62248616),(-745026654)),6188,(-1027910321866918),882871⟩ := by
-  exact q191 (k := 7168) (n := 64) q403 (by decide +kernel)
+  exact q191 (k := 7168) (n := 64) q403
 private theorem q405 : q189 4096 (q187 2214) 7296 = ⟨((-119495071),(-730686260)),6219,(-1028299714472974),887427⟩ := by
-  exact q191 (k := 7232) (n := 64) q404 (by decide +kernel)
+  exact q191 (k := 7232) (n := 64) q404
 private theorem q406 : q189 4096 (q187 2214) 7360 = ⟨((-174590353),(-712184593)),6259,(-1029169893936709),893422⟩ := by
-  exact q191 (k := 7296) (n := 64) q405 (by decide +kernel)
+  exact q191 (k := 7296) (n := 64) q405
 private theorem q407 : q189 4096 (q187 2214) 7424 = ⟨((-227266500),(-689784878)),6299,(-1030913105118249),902209⟩ := by
-  exact q191 (k := 7360) (n := 64) q406 (by decide +kernel)
+  exact q191 (k := 7360) (n := 64) q406
 private theorem q408 : q189 4096 (q187 2214) 7488 = ⟨((-277283345),(-663763073)),6337,(-1033738112136360),913601⟩ := by
-  exact q191 (k := 7424) (n := 64) q407 (by decide +kernel)
+  exact q191 (k := 7424) (n := 64) q407
 private theorem q409 : q189 4096 (q187 2214) 7552 = ⟨((-324428479),(-634405322)),6375,(-1038386241897740),929226⟩ := by
-  exact q191 (k := 7488) (n := 64) q408 (by decide +kernel)
+  exact q191 (k := 7488) (n := 64) q408
 private theorem q410 : q189 4096 (q187 2214) 7616 = ⟨((-368517120),(-602005543)),6409,(-1043421964998650),943969⟩ := by
-  exact q191 (k := 7552) (n := 64) q409 (by decide +kernel)
+  exact q191 (k := 7552) (n := 64) q409
 private theorem q411 : q189 4096 (q187 2214) 7680 = ⟨((-409391701),(-566863096)),6446,(-1049635673469836),960129⟩ := by
-  exact q191 (k := 7616) (n := 64) q410 (by decide +kernel)
+  exact q191 (k := 7616) (n := 64) q410
 private theorem q412 : q189 4096 (q187 2214) 7744 = ⟨((-446921400),(-529280568)),6485,(-1057131210314179),977805⟩ := by
-  exact q191 (k := 7680) (n := 64) q411 (by decide +kernel)
+  exact q191 (k := 7680) (n := 64) q411
 private theorem q413 : q189 4096 (q187 2214) 7808 = ⟨((-481001465),(-489561711)),6521,(-1066417854202159),998009⟩ := by
-  exact q191 (k := 7744) (n := 64) q412 (by decide +kernel)
+  exact q191 (k := 7744) (n := 64) q412
 private theorem q414 : q189 4096 (q187 2214) 7872 = ⟨((-511552426),(-448009481)),6562,(-1076928045218457),1019366⟩ := by
-  exact q191 (k := 7808) (n := 64) q413 (by decide +kernel)
+  exact q191 (k := 7808) (n := 64) q413
 private theorem q415 : q189 4096 (q187 2214) 7936 = ⟨((-538519193),(-404924217)),6602,(-1090563092133867),1045506⟩ := by
-  exact q191 (k := 7872) (n := 64) q414 (by decide +kernel)
+  exact q191 (k := 7872) (n := 64) q414
 private theorem q416 : q189 4096 (q187 2214) 8000 = ⟨((-561870095),(-360601967)),6635,(-1105223813136034),1072348⟩ := by
-  exact q191 (k := 7936) (n := 64) q415 (by decide +kernel)
+  exact q191 (k := 7936) (n := 64) q415
 private theorem q417 : q189 4096 (q187 2214) 8064 = ⟨((-581595762),(-315332925)),6672,(-1119949720459683),1098286⟩ := by
-  exact q191 (k := 8000) (n := 64) q416 (by decide +kernel)
+  exact q191 (k := 8000) (n := 64) q416
 private theorem q418 : q189 4096 (q187 2214) 8128 = ⟨((-597708005),(-269400018)),6709,(-1136570521521259),1126653⟩ := by
-  exact q191 (k := 8064) (n := 64) q417 (by decide +kernel)
+  exact q191 (k := 8064) (n := 64) q417
 private theorem q419 : q189 4096 (q187 2214) 8192 = ⟨((-610238596),(-223077632)),6742,(-1154107743656237),1155876⟩ := by
-  exact q191 (k := 8128) (n := 64) q418 (by decide +kernel)
+  exact q191 (k := 8128) (n := 64) q418
 private theorem q420 :
     (∑ k ∈ range 8192, q90 (4096+k)*(q88 4096 k).1) = -1154107743656237 ∧
     (∑ k ∈ range 8192, (|q90 (4096+k)|+3)) = 1155876 := by
@@ -1905,31 +1910,31 @@ private lemma q421 (s : ℂ) (hs : ‖s-q51‖ ≤ 1/100000) (L K : ℕ)
     apply (hg.intervalIntegrable_of_Icc hl.le).congr_uIoo
     rw [uIoo_of_le hl.le]
     intro v hv
-    have h₁ := (div_lt_iff₀ Lp).mp hv.1
-    have h₂ := (lt_div_iff₀ Lp).mp hv.2
+    have h₁ := (div_lt_iff₀ Lp).1 hv.1
+    have h₂ := (lt_div_iff₀ Lp).1 hv.2
     have H : q38 (L*v) = (q32 (L+k):ℝ)-6*L*v/11 := by
       apply q92 <;> push_cast at * <;> linarith
     dsimp [f,g]; rw [H]; push_cast; ring
   have split := intervalIntegral.sum_integral_adjacent_intervals (a := q93 L) (n := K) (fun k _ ↦ hint k)
   change (∫ v in q93 L 0..q93 L K, f v).re ≤ _
-  rw [← split,Complex.re_sum]
+  rw [← split,re_sum]
   have hc (k : ℕ) (hk : k<K) :
       (∫ v in q93 L k..q93 L (k+1), f v).re ≤
         ((q90 (L+k)*(q88 L k).1:ℤ):ℝ)/(11*q73*L) +
         (3/20)*((|q90 (L+k)|+3:ℤ):ℝ)/(11*L) := by
     have he := q96 hs hL k (by omega)
     dsimp only at he
-    have H := (abs_le.mp ((Complex.abs_re_le_norm _).trans he)).2
+    have H := (abs_le.1 ((abs_re_le_norm _).trans he)).2
     change (∫ v in q93 L k..q93 L (k+1), f v).re ≤ _
-    rw [Complex.sub_re] at H
+    rw [sub_re] at H
     have hn : ((q90 (L+k):ℂ) * q78 (q88 L k) / (11*L)).re =
         ((q90 (L+k)*(q88 L k).1:ℤ):ℝ)/(11*q73*L) := by
-      rw [show (11*(L:ℂ))=((11*L:ℕ):ℂ) by push_cast; ring,Complex.div_natCast_re,
-        Complex.mul_re]; simp [q78,q73]; ring
+      rw [show (11*(L:ℂ))=((11*L:ℕ):ℂ) by push_cast; ring,div_natCast_re,
+        mul_re]; simp [q78,q73]; ring
     rw [hn] at H
     push_cast; push_cast at H; linarith
-  apply (Finset.sum_le_sum fun k hk ↦ hc k (mem_range.mp hk)).trans
-  rw [Finset.sum_add_distrib,← Finset.sum_div,← Finset.sum_div,← Finset.mul_sum,
+  apply (sum_le_sum fun k hk ↦ hc k (mem_range.1 hk)).trans
+  rw [sum_add_distrib,← sum_div,← sum_div,← mul_sum,
     ← Int.cast_sum,← Int.cast_sum,hW,hM]
 
 private theorem q422 : ¬ ∃ M : ℝ, ∀ x : ℝ, 0 ≤ x → |q38 x| ≤ M := by
@@ -1937,10 +1942,10 @@ private theorem q422 : ¬ ∃ M : ℝ, ∀ x : ℝ, 0 ≤ x → |q38 x| ≤ M :=
   obtain ⟨s,hs,hz⟩ := q72
   change ‖s-q51‖ ≤ _ at hs
   have sr : 0.73 < s.re := by
-    have hr := (abs_le.mp ((Complex.abs_re_le_norm (s-q51)).trans hs)).1
-    rw [Complex.sub_re,q57.1] at hr; linarith
+    have hr := (abs_le.1 ((abs_re_le_norm (s-q51)).trans hs)).1
+    rw [sub_re,q57.1] at hr; linarith
   have hu := q45 q38 12288 s (by norm_num) (by linarith) q39 hQ
-    (fun x hx ↦ by obtain ⟨l,u⟩ := q41 x hx.le; exact abs_le.mpr ⟨l,by linarith⟩) hz
+    (fun x hx ↦ by obtain ⟨l,u⟩ := q41 x hx.le; exact abs_le.2 ⟨l,by linarith⟩) hz
   let z₂ := ∫ v in (1:ℝ)..2, (q38 (6144*v):ℂ)*q82 s v
   let z₃ := ∫ v in (1:ℝ)..3, (q38 (4096*v):ℂ)*q82 s v
   have Hb : ‖z₂+z₃‖ ≤ 3/s.re := by
@@ -1952,9 +1957,9 @@ private theorem q422 : ¬ ∃ M : ℝ, ∀ x : ℝ, 0 ≤ x → |q38 x| ≤ M :=
   norm_num [q93,q73] at h₂ h₃
   have H₂ : z₂.re ≤ -5.28+0.15*14.42 := by dsimp [z₂]; linarith
   have H₃ : z₃.re ≤ -5.96+0.15*25.66 := by dsimp [z₃]; linarith
-  have H := (abs_le.mp (Complex.abs_re_le_norm (z₂+z₃))).1
-  rw [Complex.add_re] at H
-  have h' : 3/s.re < 4.11 := (div_lt_iff₀ (by linarith)).mpr (by linarith)
+  have H := (abs_le.1 (abs_re_le_norm (z₂+z₃))).1
+  rw [add_re] at H
+  have h' : 3/s.re < 4.11 := (div_lt_iff₀ (by linarith)).2 (by linarith)
   linarith
 
 theorem q423 : OMA.S_oeis_a299635.Statement := by

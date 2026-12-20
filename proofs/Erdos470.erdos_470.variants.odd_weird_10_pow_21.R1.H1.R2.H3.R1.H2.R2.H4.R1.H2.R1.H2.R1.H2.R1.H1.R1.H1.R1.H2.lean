@@ -1,4 +1,9 @@
 import OMAReductions.R_Erdos470_erdos_470_variants_odd_weird_10_pow_21_R1_H1_R2_H3_R1_H2_R2_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H1_R1
+open Bool (and_eq_true)
+open List (any_eq_true head length_cons mem_nil_iff)
+open Nat (beq beq_eq ble ble_eq blt blt_eq le_of_dvd mem_properDivisors)
+open Finset (mem_image mul_sum range sdiff_subset sum_image sum_insert sum_sdiff sum_union)
+open ArithmeticFunction (sigma sigma_apply)
 
 namespace S105
 
@@ -17,7 +22,7 @@ private lemma sigmaPE_ge_pow (p e : ℕ) : p ^ e ≤ sigmaPE p e := by
   | succ e => simp only [sigmaPE]; exact Nat.le_add_left _ _
 
 private lemma sigmaPE_eq_sum (p e : ℕ) :
-    sigmaPE p e = ∑ i ∈ Finset.range (e + 1), p ^ i := by
+    sigmaPE p e = ∑ i ∈ range (e + 1), p ^ i := by
   induction e with
   | zero => simp [sigmaPE]
   | succ e ih => rw [sigmaPE, Finset.sum_range_succ, ih]
@@ -78,10 +83,10 @@ private lemma sigmaPE_mul_sub_lt_of_le {p b : ℕ} (hb : 2 ≤ b) (hbp : b ≤ p
   exact Nat.lt_of_mul_lt_mul_right h3
 private lemma sum_divisors_mul_coprime {a b : ℕ} (h : Nat.Coprime a b) :
     ∑ d ∈ (a * b).divisors, d = (∑ d ∈ a.divisors, d) * (∑ d ∈ b.divisors, d) := by
-  have h1 : (ArithmeticFunction.sigma 1) (a * b) =
-      (ArithmeticFunction.sigma 1) a * (ArithmeticFunction.sigma 1) b :=
+  have h1 : (sigma 1) (a * b) =
+      (sigma 1) a * (sigma 1) b :=
     ArithmeticFunction.isMultiplicative_sigma.map_mul_of_coprime h
-  simpa [ArithmeticFunction.sigma_apply] using h1
+  simpa [sigma_apply] using h1
 
 private lemma coprime_prod_prime_pow {p : ℕ} {l : List (ℕ × ℕ)} (hp : p.Prime)
     (hl : ∀ x ∈ l, x.1.Prime ∧ p < x.1) :
@@ -92,7 +97,7 @@ private lemma coprime_prod_prime_pow {p : ℕ} {l : List (ℕ × ℕ)} (hp : p.P
     simp only [List.map_cons, List.prod_cons]
     have hhd := hl hd (List.mem_cons_self ..)
     have hcop_hd : Nat.Coprime p (hd.1 ^ hd.2) :=
-      ((Nat.coprime_primes hp hhd.1).mpr (by omega)).pow_right hd.2
+      ((Nat.coprime_primes hp hhd.1).2 (by omega)).pow_right hd.2
     exact hcop_hd.mul_right (ih fun x hx => hl x (List.mem_cons_of_mem _ hx))
 
 private lemma sum_divisors_eq_prod_sigmaPE : ∀ (l : List (ℕ × ℕ)),
@@ -103,7 +108,7 @@ private lemma sum_divisors_eq_prod_sigmaPE : ∀ (l : List (ℕ × ℕ)),
   | (p, e) :: tl, hprimes, hpw => by
     simp only [List.map_cons, List.prod_cons]
     have hp : p.Prime := hprimes (p, e) (List.mem_cons_self ..)
-    have hpw' := List.pairwise_cons.mp hpw
+    have hpw' := List.pairwise_cons.1 hpw
     have htl_primes : ∀ x ∈ tl, x.1.Prime := fun x hx => hprimes x (List.mem_cons_of_mem _ hx)
     have hcop : Nat.Coprime (p ^ e) (tl.map fun (q, k) => q ^ k).prod :=
       (coprime_prod_prime_pow hp fun x hx => ⟨htl_primes x hx, hpw'.1 x hx⟩).pow_left e
@@ -136,13 +141,13 @@ private lemma validIvs_pushIv {S : Finset ℕ} {iv : ℕ × ℕ} {acc : List (�
     dsimp only [pushIv]
     split_ifs with h
     · intro j hj t ht1 ht2
-      rcases List.mem_cons.mp hj with rfl | htl
+      rcases List.mem_cons.1 hj with rfl | htl
       · by_cases htb : t ≤ b
         · exact hacc (a, b) (List.mem_cons_self ..) t ht1 htb
         · exact hiv t (by omega) (by omega)
       · exact hacc j (List.mem_cons_of_mem _ htl) t ht1 ht2
     · intro j hj t ht1 ht2
-      rcases List.mem_cons.mp hj with rfl | htl
+      rcases List.mem_cons.1 hj with rfl | htl
       · exact hiv t ht1 ht2
       · exact hacc j htl t ht1 ht2
 
@@ -163,9 +168,7 @@ private lemma validIvs_mergeIvsRev {S : Finset ℕ} :
     intro j hj t ht1 ht2
     simp only [mergeIvsRev, List.mem_append] at hj
     rcases hj with (h | h) | h
-    · exact hxs j h t ht1 ht2
-    · exact hys j h t ht1 ht2
-    · exact hacc j h t ht1 ht2
+    exacts [hxs j h t ht1 ht2, hys j h t ht1 ht2, hacc j h t ht1 ht2]
   | _ + 1, [], [], acc, _, _, hacc => hacc
   | fuel + 1, x :: xs, [], acc, hxs, _, hacc =>
     validIvs_mergeIvsRev fuel xs [] (pushIv x acc)
@@ -194,7 +197,7 @@ private lemma validIvs_mergeIvs {S : Finset ℕ} {xs ys : List (ℕ × ℕ)}
     (hxs : ValidIvs S xs) (hys : ValidIvs S ys) :
     ValidIvs S (mergeIvs xs ys) := by
   intro j hj t ht1 ht2
-  exact validIvs_mergeIvsRev _ xs ys [] hxs hys (fun _ h => nomatch h) j (List.mem_reverse.mp hj) t ht1 ht2
+  exact validIvs_mergeIvsRev _ xs ys [] hxs hys (fun _ h => nomatch h) j (List.mem_reverse.1 hj) t ht1 ht2
 
 private def stepIvs (ivs : List (ℕ × ℕ)) (x : ℕ) : List (ℕ × ℕ) :=
   mergeIvs ivs (ivs.map fun iv => (iv.1 + x, iv.2 + x))
@@ -207,11 +210,11 @@ private lemma validIvs_stepIvs {S : Finset ℕ} {x : ℕ} {ivs : List (ℕ × �
     obtain ⟨T, hT, hs⟩ := h j hj t ht1 ht2
     exact ⟨T, Finset.Subset.trans hT (Finset.subset_insert x S), hs⟩
   · intro j hj t ht1 ht2
-    obtain ⟨iv, hiv, rfl⟩ := List.mem_map.mp hj
+    obtain ⟨iv, hiv, rfl⟩ := List.mem_map.1 hj
     obtain ⟨T, hT, hs⟩ := h iv hiv (t - x) (by omega) (by omega)
     have hnx : x ∉ T := fun hxt => hx (hT hxt)
     refine ⟨insert x T, Finset.insert_subset_insert x hT, ?_⟩
-    rw [Finset.sum_insert hnx, hs]; omega
+    rw [sum_insert hnx, hs]; omega
 
 private def subsetSumIvs : List ℕ → List (ℕ × ℕ)
   | [] => [(0, 0)]
@@ -225,7 +228,7 @@ private lemma validIvs_subsetSumIvs : ∀ (l : List ℕ), l.Nodup → ValidIvs l
     refine ⟨∅, Finset.empty_subset _, ?_⟩
     simp; omega
   | x :: xs, hnd => by
-    obtain ⟨hx, hnd'⟩ := List.nodup_cons.mp hnd
+    obtain ⟨hx, hnd'⟩ := List.nodup_cons.1 hnd
     have hnot : x ∉ xs.toFinset := by simpa [List.mem_toFinset] using hx
     have ih := validIvs_subsetSumIvs xs hnd'
     have hstep := validIvs_stepIvs hnot ih
@@ -238,10 +241,10 @@ private def nodupBool : List ℕ → Bool
 private lemma nodup_of_nodupBool : ∀ {l : List ℕ}, nodupBool l = true → l.Nodup
   | [], _ => List.nodup_nil
   | x :: xs, h => by
-    simp only [nodupBool, Bool.and_eq_true, Bool.not_eq_true'] at h
-    refine List.nodup_cons.mpr ⟨?_, nodup_of_nodupBool h.2⟩
+    simp only [nodupBool, and_eq_true, Bool.not_eq_true'] at h
+    refine List.nodup_cons.2 ⟨?_, nodup_of_nodupBool h.2⟩
     intro hmem
-    have : xs.contains x = true := List.contains_iff_mem.mpr hmem
+    have : xs.contains x = true := List.contains_iff_mem.2 hmem
     rw [h.1] at this; cases this
 
 
@@ -251,9 +254,9 @@ private lemma pseudoperfect_of_complement {n : ℕ} (hn : 0 < n)
     (hsum : ∑ d ∈ T, d = (∑ d ∈ n.divisors, d) - 2 * n) :
     n.Pseudoperfect := by
   have hsplit : ∑ d ∈ n.divisors, d = (∑ d ∈ n.properDivisors, d) + n := by
-    rw [← Nat.insert_self_properDivisors hn.ne', Finset.sum_insert Nat.self_notMem_properDivisors]; omega
-  refine ⟨hn, n.properDivisors \ T, Finset.sdiff_subset, ?_⟩
-  have hsdiff := Finset.sum_sdiff (f := fun d : ℕ => d) hT
+    rw [← Nat.insert_self_properDivisors hn.ne', sum_insert Nat.self_notMem_properDivisors]; omega
+  refine ⟨hn, n.properDivisors \ T, sdiff_subset, ?_⟩
+  have hsdiff := sum_sdiff (f := fun d : ℕ => d) hT
   omega
 
 
@@ -296,17 +299,17 @@ private lemma sol_total (D : ℕ) : ∀ (ys : List (ℕ × ℕ)) (u s lo : ℕ),
     · have h1 : lo ^ ys.length ≤ (q + 2) ^ ys.length := Nat.pow_le_pow_left (by omega) _
       have h2 : lo ≤ q ^ e := le_trans hlo hqe
       calc lo ^ ((q, e) :: ys).length = lo * lo ^ ys.length := by
-            simp [List.length_cons, pow_succ, Nat.mul_comm]
+            simp [length_cons, pow_succ, Nat.mul_comm]
         _ ≤ q ^ e * T := Nat.mul_le_mul h2 (le_trans h1 hpow)
     · intro b hb hblo
       have hA : sigmaPE q e * (b - 1) < q ^ e * b := sigmaPE_mul_sub_lt_of_le hb (by omega) e
       have hB := hrat b hb (by omega)
       calc sigmaPE q e * W * (b - 1) ^ ((q, e) :: ys).length
           = (sigmaPE q e * (b - 1)) * (W * (b - 1) ^ ys.length) := by
-            simp only [List.length_cons, pow_succ]; ring
+            simp only [length_cons, pow_succ]; ring
         _ ≤ (q ^ e * b) * (T * b ^ ys.length) := Nat.mul_le_mul hA.le hB
         _ = q ^ e * T * b ^ ((q, e) :: ys).length := by
-            simp only [List.length_cons, pow_succ]; ring
+            simp only [length_cons, pow_succ]; ring
     · exact Nat.mul_pos (pow_pos hq.pos e) hT
     · intro x hx
       simp only [List.head?_cons, Option.mem_def, Option.some.injEq] at hx
@@ -318,7 +321,7 @@ private lemma sol_lo {D u s lo lo' q e : ℕ} {ys : List (ℕ × ℕ)}
   ⟨hl, h.2⟩
 
 private lemma Ds_pos {D : ℕ} (hD : D ∈ Ds) : 0 < D ∧ D < 27 ∧ D ∣ 90 := by
-  simp only [Ds, List.mem_cons, List.mem_nil_iff, or_false] at hD
+  simp only [Ds, List.mem_cons, mem_nil_iff, or_false] at hD
   rcases hD with rfl | rfl | rfl | rfl | rfl <;> decide
 
 /- abundance and size consequences at a loop position q ≤ lo -/
@@ -354,15 +357,15 @@ private lemma sol_filter {D u s lo : ℕ} {ys : List (ℕ × ℕ)} (hD : D ∈ D
     have h1 : 27 ∣ s * W := Dvd.dvd.mul_right (Nat.dvd_of_mod_eq_zero h27) W
     rw [hW] at h1
     have h2 : 27 ∣ 2 * (27 * (u * T)) := ⟨2 * (u * T), by ring⟩
-    have h3 : 27 ∣ D := (Nat.dvd_add_right h2).mp h1
-    have := Nat.le_of_dvd hD0 h3
+    have h3 : 27 ∣ D := (Nat.dvd_add_right h2).1 h1
+    have := le_of_dvd hD0 h3
     omega
   · set g := Nat.gcd s u
     have hgs : g ∣ s * W := Dvd.dvd.mul_right (Nat.gcd_dvd_left s u) W
     rw [hW] at hgs
     have hgu : g ∣ 2 * (27 * (u * T)) :=
       Dvd.dvd.mul_left (Dvd.dvd.mul_left (Dvd.dvd.mul_right (Nat.gcd_dvd_right s u) T) _) _
-    have hgD : g ∣ D := (Nat.dvd_add_right hgu).mp hgs
+    have hgD : g ∣ D := (Nat.dvd_add_right hgu).1 hgs
     have hg90 : Nat.Coprime g 90 := Nat.Coprime.coprime_dvd_left (Nat.gcd_dvd_right s u) hu
     exact Nat.Coprime.eq_one_of_dvd hg90 (dvd_trans hgD hD90)
 
@@ -370,39 +373,39 @@ private lemma prime_coprime90 {q : ℕ} (hq : q.Prime) (h17 : 17 ≤ q) : Nat.Co
   rw [Nat.Prime.coprime_iff_not_dvd hq]
   intro h
   have h' : q ∣ 2 * 3 * 3 * 5 := by simpa using h
-  rcases (Nat.Prime.dvd_mul hq).mp h' with h1 | h1
-  · rcases (Nat.Prime.dvd_mul hq).mp h1 with h2 | h2
-    · rcases (Nat.Prime.dvd_mul hq).mp h2 with h3 | h3
-      · have := Nat.le_of_dvd (by norm_num) h3; omega
-      · have := Nat.le_of_dvd (by norm_num) h3; omega
-    · have := Nat.le_of_dvd (by norm_num) h2; omega
-  · have := Nat.le_of_dvd (by norm_num) h1; omega
+  rcases (Nat.Prime.dvd_mul hq).1 h' with h1 | h1
+  · rcases (Nat.Prime.dvd_mul hq).1 h1 with h2 | h2
+    · rcases (Nat.Prime.dvd_mul hq).1 h2 with h3 | h3
+      · have := le_of_dvd (by norm_num) h3; omega
+      · have := le_of_dvd (by norm_num) h3; omega
+    · have := le_of_dvd (by norm_num) h2; omega
+  · have := le_of_dvd (by norm_num) h1; omega
 
 /- ### Near-perfect search: checker -/
 
 private def wheelB (q : ℕ) : Bool :=
-  !(Nat.beq (q % 3) 0) && !(Nat.beq (q % 5) 0) && !(Nat.beq (q % 7) 0) &&
-    !(Nat.beq (q % 11) 0) && !(Nat.beq (q % 13) 0)
+  !(beq (q % 3) 0) && !(beq (q % 5) 0) && !(beq (q % 7) 0) &&
+    !(beq (q % 11) 0) && !(beq (q % 13) 0)
 
 private def okB (u s : ℕ) : Bool :=
-  !(Nat.beq (s % 27) 0) && Nat.beq (Nat.gcd s u) 1 && Nat.blt s (2 * (27 * u))
+  !(beq (s % 27) 0) && beq (Nat.gcd s u) 1 && blt s (2 * (27 * u))
 
 private def lastE (m s D q : ℕ) : ℕ → ℕ → ℕ → Bool
   | 0, _, _ => false
   | f + 1, pe, se =>
-    if Nat.blt (m * pe) NB then
-      !(Nat.beq (s * se) (2 * m * pe + D)) && lastE m s D q f (pe * q) (se + pe * q)
+    if blt (m * pe) NB then
+      !(beq (s * se) (2 * m * pe + D)) && lastE m s D q f (pe * q) (se + pe * q)
     else true
 
 private def lastQ (m s D qhi : ℕ) : ℕ → ℕ → Bool
-  | 0, q => Nat.blt qhi q
-  | f + 1, q => if Nat.ble q qhi then lastE m s D q 80 q (1 + q) && lastQ m s D qhi f (q + 1) else true
+  | 0, q => blt qhi q
+  | f + 1, q => if ble q qhi then lastE m s D q 80 q (1 + q) && lastQ m s D qhi f (q + 1) else true
 
 private def lastD (u s lo D : ℕ) : Bool :=
   let m := 27 * u
   let d := 2 * m - s
   let q0 := (s - D + d - 1) / d
-  let qlo := if Nat.ble lo q0 then q0 else lo
+  let qlo := if ble lo q0 then q0 else lo
   let qhi := (s - 1) / d + 1
   lastQ m s D qhi (qhi + 2 - qlo) qlo
 
@@ -410,12 +413,12 @@ private def leafB (u s lo : ℕ) : Bool :=
   lastD u s lo 2 && lastD u s lo 5 && lastD u s lo 6 && lastD u s lo 15 && lastD u s lo 18
 
 private def condB (k u s q : ℕ) : Bool :=
-  Nat.blt (2 * (27 * u) * (q - 1) ^ k) (s * q ^ k) && Nat.blt (27 * u * q ^ k) NB
+  blt (2 * (27 * u) * (q - 1) ^ k) (s * q ^ k) && blt (27 * u * q ^ k) NB
 
 private def eLoop (k u s : ℕ) (next : ℕ → ℕ → ℕ → Bool) (q : ℕ) : ℕ → ℕ → ℕ → Bool
   | 0, _, _ => false
   | f + 1, pe, se =>
-    if Nat.blt (27 * u * pe * q ^ (k - 1)) NB then
+    if blt (27 * u * pe * q ^ (k - 1)) NB then
       (if okB (u * pe) (s * se) then next (u * pe) (s * se) (q + 2) else true) &&
         eLoop k u s next q f (pe * q) (se + pe * q)
     else true
@@ -423,12 +426,12 @@ private def eLoop (k u s : ℕ) (next : ℕ → ℕ → ℕ → Bool) (q : ℕ) 
 private def qLoop (k u s hi : ℕ) (next : ℕ → ℕ → ℕ → Bool) : ℕ → ℕ → Bool
   | 0, _ => false
   | f + 1, q =>
-    if Nat.blt q hi && condB k u s q then
+    if blt q hi && condB k u s q then
       (if wheelB q then eLoop k u s next q 80 q (1 + q) else true) && qLoop k u s hi next f (q + 2)
     else true
 
 private def skipB (sk : List (ℕ × ℕ × ℕ × ℕ)) (k u s lo : ℕ) : Bool :=
-  sk.any fun x => Nat.beq x.1 k && Nat.beq x.2.1 u && Nat.beq x.2.2.1 s && Nat.beq x.2.2.2 lo
+  sk.any fun x => beq x.1 k && beq x.2.1 u && beq x.2.2.1 s && beq x.2.2.2 lo
 
 private def chkN (sk : List (ℕ × ℕ × ℕ × ℕ)) : ℕ → ℕ → ℕ → ℕ → ℕ → Bool
   | 0, _, _, _, _ => false
@@ -439,19 +442,19 @@ private def chkN (sk : List (ℕ × ℕ × ℕ × ℕ)) : ℕ → ℕ → ℕ �
 
 /- ### Near-perfect search: soundness -/
 
-private lemma beqF {a b : ℕ} (h : a ≠ b) : Nat.beq a b = false := by
-  cases h' : Nat.beq a b
+private lemma beqF {a b : ℕ} (h : a ≠ b) : beq a b = false := by
+  cases h' : beq a b
   · rfl
   · exact absurd (Nat.eq_of_beq_eq_true h') h
 
 private lemma okB_of {u s : ℕ} (h1 : s % 27 ≠ 0) (h2 : Nat.gcd s u = 1) (h3 : s < 2 * (27 * u)) :
     okB u s = true := by
-  simp only [okB, beqF h1, h2, Nat.beq_refl, Nat.blt_eq.mpr h3]; rfl
+  simp only [okB, beqF h1, h2, Nat.beq_refl, blt_eq.mpr h3]; rfl
 
 private lemma wheelB_of {q : ℕ} (hq : q.Prime) (h17 : 17 ≤ q) : wheelB q = true := by
   have hne : ∀ p, p.Prime → p ≤ 13 → q % p ≠ 0 := by
     intro p hp hp13 h0
-    have := (Nat.prime_dvd_prime_iff_eq hp hq).mp (Nat.dvd_of_mod_eq_zero h0)
+    have := (Nat.prime_dvd_prime_iff_eq hp hq).1 (Nat.dvd_of_mod_eq_zero h0)
     omega
   have h3 := hne 3 (by norm_num) (by norm_num)
   have h5 := hne 5 (by norm_num) (by norm_num)
@@ -467,7 +470,7 @@ private lemma lastE_sound {m s D q e : ℕ} (hq : 1 ≤ q) (hsz : m * q ^ e < NB
   | f + 1, j, pe, se, hpe, hse, hj, h => by
     simp only [lastE] at h
     split_ifs at h with hb
-    · rw [Bool.and_eq_true] at h
+    · rw [and_eq_true] at h
       rcases Nat.eq_or_lt_of_le hj with rfl | hlt
       · intro heq
         have h1 := h.1
@@ -479,20 +482,20 @@ private lemma lastE_sound {m s D q e : ℕ} (hq : 1 ≤ q) (hsz : m * q ^ e < NB
     · exfalso
       have h1 : m * q ^ j ≤ m * q ^ e := Nat.mul_le_mul_left _ (Nat.pow_le_pow_right hq hj)
       rw [hpe] at hb
-      simp only [Nat.blt_eq] at hb
+      simp only [blt_eq] at hb
       omega
 
 private lemma lastQ_sound {m s D qhi : ℕ} : ∀ (f q0 : ℕ), lastQ m s D qhi f q0 = true →
     ∀ q, q0 ≤ q → q ≤ qhi → lastE m s D q 80 q (1 + q) = true
-  | 0, q0, h, q, h1, h2 => by simp only [lastQ, Nat.blt_eq] at h; omega
+  | 0, q0, h, q, h1, h2 => by simp only [lastQ, blt_eq] at h; omega
   | f + 1, q0, h, q, h1, h2 => by
     simp only [lastQ] at h
     split_ifs at h with hb
-    · rw [Bool.and_eq_true] at h
+    · rw [and_eq_true] at h
       rcases Nat.eq_or_lt_of_le h1 with rfl | hlt
       · exact h.1
       · exact lastQ_sound f (q0 + 1) h.2 q hlt h2
-    · simp only [Nat.ble_eq] at hb; omega
+    · simp only [ble_eq] at hb; omega
 
 private lemma leaf_window {m s D q e : ℕ} (hD : 0 < D) (hs : s < 2 * m) (hq : 2 ≤ q) (he : 1 ≤ e)
     (heq : s * sigmaPE q e = 2 * m * q ^ e + D) :
@@ -545,8 +548,8 @@ private lemma leaf_sound {u s lo hi : ℕ} (h : leafB u s lo = true) : Good 1 u 
   · simp at hlen
   · obtain ⟨hlo, hq, he, _, heq, hsz⟩ := hsol
     have hD' : lastD u s lo D = true := by
-      simp only [leafB, Bool.and_eq_true] at h
-      simp only [Ds, List.mem_cons, List.mem_nil_iff, or_false] at hD
+      simp only [leafB, and_eq_true] at h
+      simp only [Ds, List.mem_cons, mem_nil_iff, or_false] at hD
       rcases hD with rfl | rfl | rfl | rfl | rfl <;> tauto
     obtain ⟨hD0, -, -⟩ := Ds_pos hD
     have heq' : s * sigmaPE q e = 2 * (27 * u) * q ^ e + D := by
@@ -556,7 +559,7 @@ private lemma leaf_sound {u s lo hi : ℕ} (h : leafB u s lo = true) : Good 1 u 
         _ < NB := hsz
     obtain ⟨hw1, hw2⟩ := leaf_window hD0 hdef hq.two_le he heq'
     simp only [lastD] at hD'
-    have hq0 : (if Nat.ble lo ((s - D + (2 * (27 * u) - s) - 1) / (2 * (27 * u) - s)) = true then
+    have hq0 : (if ble lo ((s - D + (2 * (27 * u) - s) - 1) / (2 * (27 * u) - s)) = true then
         (s - D + (2 * (27 * u) - s) - 1) / (2 * (27 * u) - s) else lo) ≤ q := by
       split_ifs <;> omega
     have hE := lastQ_sound _ _ hD' q hq0 hw2
@@ -578,8 +581,8 @@ private lemma eLoop_sound {k' u s q : ℕ} {next : ℕ → ℕ → ℕ → Bool}
     have hq1 : 1 ≤ q := hq.one_lt.le
     obtain ⟨W, T, hW, hsz, hpow, -, hT, hhd⟩ := sol_total D ys _ _ _ hsol
     subst hpe hse
-    by_cases hb : Nat.blt (27 * u * q ^ j * q ^ k') NB = true
-    · rw [if_pos hb, Bool.and_eq_true] at h
+    by_cases hb : blt (27 * u * q ^ j * q ^ k') NB = true
+    · rw [if_pos hb, and_eq_true] at h
       rcases Nat.eq_or_lt_of_le hj with rfl | hlt
       · have hcop : Nat.Coprime (u * q ^ j) 90 :=
           Nat.Coprime.mul_left hu (Nat.Coprime.pow_left j (prime_coprime90 hq hq17))
@@ -604,7 +607,7 @@ private lemma eLoop_sound {k' u s q : ℕ} {next : ℕ → ℕ → ℕ → Bool}
           (by rw [pow_succ]) (by simp only [sigmaPE]; rw [pow_succ])
           h.2 D hD e ys hlt hlen hdef hsol
     · exfalso
-      rw [Nat.blt_eq] at hb
+      rw [blt_eq] at hb
       have h1 : q ^ j ≤ q ^ e := Nat.pow_le_pow_right hq1 hj
       have h2 : q ^ k' ≤ T := by
         rw [← hlen]; exact le_trans (Nat.pow_le_pow_left (by omega) _) hpow
@@ -627,8 +630,8 @@ private lemma qLoop_sound {k' u s hi : ℕ} {next : ℕ → ℕ → ℕ → Bool
     · simp at hlen
     have hlen' : ys.length = k' := by simpa using hlen
     have hhd' : q1 < hi := hhd (q1, e1) (by simp)
-    by_cases hb : (Nat.blt q hi && condB (k' + 1) u s q) = true
-    · rw [if_pos hb, Bool.and_eq_true] at h
+    by_cases hb : (blt q hi && condB (k' + 1) u s q) = true
+    · rw [if_pos hb, and_eq_true] at h
       obtain ⟨hlo, hq, he, hdefq, hrest⟩ := hsol
       rcases Nat.eq_or_lt_of_le hlo with rfl | hlt
       · have h1 := h.1
@@ -647,10 +650,10 @@ private lemma qLoop_sound {k' u s hi : ℕ} {next : ℕ → ℕ → ℕ → Bool
       apply hb
       have hD0 := (Ds_pos hD).1
       obtain ⟨c1, c2⟩ := sol_cond (lo := q) (q := q) hD0 (by omega) le_rfl hsol
-      simp only [List.length_cons] at c1 c2
+      simp only [length_cons] at c1 c2
       rw [hlen'] at c1 c2
       have hqh : q < hi := lt_of_le_of_lt hsol.1 hhd'
-      simp only [condB, Bool.and_eq_true, Nat.blt_eq]
+      simp only [condB, and_eq_true, blt_eq]
       exact ⟨hqh, c1, c2⟩
 
 private lemma chkN_sound (sk : List (ℕ × ℕ × ℕ × ℕ))
@@ -662,9 +665,9 @@ private lemma chkN_sound (sk : List (ℕ × ℕ × ℕ × ℕ))
     intro hu hdef D hD ys hlen hhd hsol
     refine qLoop_sound (k' := k + 1) (by omega) hu ?_ 1000000000 lo hodd h17 h D hD ys hlen hhd hsol
     intro q u' s' hq hq17 hn
-    rcases Bool.or_eq_true_iff.mp hn with hskp | hc
-    · obtain ⟨x, hx, hxe⟩ := List.any_eq_true.mp hskp
-      simp only [Bool.and_eq_true, Nat.beq_eq] at hxe
+    rcases Bool.or_eq_true_iff.1 hn with hskp | hc
+    · obtain ⟨x, hx, hxe⟩ := any_eq_true.1 hskp
+      simp only [and_eq_true, beq_eq] at hxe
       obtain ⟨⟨⟨h1, h2⟩, h3⟩, h4⟩ := hxe
       have := hsk x hx
       rw [h1, h2, h3, h4] at this
@@ -702,677 +705,681 @@ private lemma good_of_okB {k u s lo hi : ℕ} (h : okB u s = false) : Good k u s
   rw [okB_of h1 h2 hdef] at h
   cases h
 
+private theorem cN (sk : List (ℕ × ℕ × ℕ × ℕ)) (hsk : ∀ x ∈ sk, Good x.1 x.2.1 x.2.2.1 x.2.2.2 NB) (k u s lo hi : ℕ)
+    (h : chkN sk k u s lo hi = true := by decide +kernel) (h2 : lo % 2 = 1 := by exact rfl) (h3 : 17 ≤ lo := by decide) :
+    Good k u s lo hi := chkN_sound sk hsk k u s lo hi h h2 h3
+
 private def h0 : Good 2 574712047 30975956160 43 NB :=
-  (good_split (chkN_sound [] (sk_nil) 2 574712047 30975956160 43 1009 (by decide +kernel) rfl (by decide))
-    (chkN_sound [] (sk_nil) 2 574712047 30975956160 1009 NB (by decide +kernel) rfl (by decide)))
+  (good_split (cN [] (sk_nil) 2 574712047 30975956160 43 1009)
+    (cN [] (sk_nil) 2 574712047 30975956160 1009 NB))
 private def h1 : Good 2 966090951007 52071337377600 43 NB :=
-  chkN_sound [] (sk_nil) 2 966090951007 52071337377600 43 NB (by decide +kernel) rfl (by decide)
+  cN [] (sk_nil) 2 966090951007 52071337377600 43 NB
 private def h2 : Good 2 14701141 791028480 45 NB :=
-  chkN_sound [] (sk_nil) 2 14701141 791028480 45 NB (by decide +kernel) rfl (by decide)
+  cN [] (sk_nil) 2 14701141 791028480 45 NB
 private def h3 : Good 2 632149063 34032202560 45 NB :=
-  chkN_sound [] (sk_nil) 2 632149063 34032202560 45 NB (by decide +kernel) rfl (by decide)
+  cN [] (sk_nil) 2 632149063 34032202560 45 NB
 private def h4 : Good 2 27182409709 1463402688000 45 NB :=
-  chkN_sound [] (sk_nil) 2 27182409709 1463402688000 45 NB (by decide +kernel) rfl (by decide)
+  cN [] (sk_nil) 2 27182409709 1463402688000 45 NB
 private def h5 : Good 2 1168843617487 62926333561920 45 NB :=
-  chkN_sound [] (sk_nil) 2 1168843617487 62926333561920 45 NB (by decide +kernel) rfl (by decide)
+  cN [] (sk_nil) 2 1168843617487 62926333561920 45 NB
 private def h6 : Good 2 16068689 862940160 49 NB :=
-  chkN_sound [] (sk_nil) 2 16068689 862940160 49 NB (by decide +kernel) rfl (by decide)
+  cN [] (sk_nil) 2 16068689 862940160 49 NB
 private def h7 : Good 2 755228383 40576165440 49 NB :=
-  chkN_sound [] (sk_nil) 2 755228383 40576165440 49 NB (by decide +kernel) rfl (by decide)
+  cN [] (sk_nil) 2 755228383 40576165440 49 NB
 private def h8 : Good 2 1668299498047 89633612397120 49 NB :=
-  chkN_sound [] (sk_nil) 2 1668299498047 89633612397120 49 NB (by decide +kernel) rfl (by decide)
+  cN [] (sk_nil) 2 1668299498047 89633612397120 49 NB
 private def h9 : Good 2 2697652877647 144582405760320 55 NB :=
-  chkN_sound [] (sk_nil) 2 2697652877647 144582405760320 55 NB (by decide +kernel) rfl (by decide)
+  cN [] (sk_nil) 2 2697652877647 144582405760320 55 NB
 private def h10 : Good 2 20171333 1078675200 61 NB :=
-  chkN_sound [] (sk_nil) 2 20171333 1078675200 61 NB (by decide +kernel) rfl (by decide)
+  cN [] (sk_nil) 2 20171333 1078675200 61 NB
 private def h11 : Good 2 1190108647 63659814720 61 NB :=
-  chkN_sound [] (sk_nil) 2 1190108647 63659814720 61 NB (by decide +kernel) rfl (by decide)
+  cN [] (sk_nil) 2 1190108647 63659814720 61 NB
 private def h12 : Good 2 70216410173 3755947046400 61 NB :=
-  chkN_sound [] (sk_nil) 2 70216410173 3755947046400 61 NB (by decide +kernel) rfl (by decide)
+  cN [] (sk_nil) 2 70216410173 3755947046400 61 NB
 private def h13 : Good 2 4142768200207 221600893715520 61 NB :=
-  chkN_sound [] (sk_nil) 2 4142768200207 221600893715520 61 NB (by decide +kernel) rfl (by decide)
+  cN [] (sk_nil) 2 4142768200207 221600893715520 61 NB
 private def h14 : Good 2 6889406305327 367764259782720 69 NB :=
-  chkN_sound [] (sk_nil) 2 6889406305327 367764259782720 69 NB (by decide +kernel) rfl (by decide)
+  cN [] (sk_nil) 2 6889406305327 367764259782720 69 NB
 private def h15 : Good 2 1723452367 91921104960 73 NB :=
-  chkN_sound [] (sk_nil) 2 1723452367 91921104960 73 NB (by decide +kernel) rfl (by decide)
+  cN [] (sk_nil) 2 1723452367 91921104960 73 NB
 private def h16 : Good 2 24957751 1330366080 75 NB :=
-  chkN_sound [] (sk_nil) 2 24957751 1330366080 75 NB (by decide +kernel) rfl (by decide)
+  cN [] (sk_nil) 2 24957751 1330366080 75 NB
 private def h17 : Good 2 1821915823 97134701760 75 NB :=
-  chkN_sound [] (sk_nil) 2 1821915823 97134701760 75 NB (by decide +kernel) rfl (by decide)
+  cN [] (sk_nil) 2 1821915823 97134701760 75 NB
 private def h18 : Good 2 27009073 1438233600 81 NB :=
-  chkN_sound [] (sk_nil) 2 27009073 1438233600 81 NB (by decide +kernel) rfl (by decide)
+  cN [] (sk_nil) 2 27009073 1438233600 81 NB
 private def h19 : Good 2 2355259543 125360036160 85 NB :=
-  chkN_sound [] (sk_nil) 2 2355259543 125360036160 85 NB (by decide +kernel) rfl (by decide)
+  cN [] (sk_nil) 2 2355259543 125360036160 85 NB
 private def h20 : Good 3 341887 17977920 19 NB :=
-  chkN_sound [(2, 574712047, 30975956160, 43), (2, 966090951007, 52071337377600, 43), (2, 14701141, 791028480, 45), (2, 632149063, 34032202560, 45), (2, 27182409709, 1463402688000, 45), (2, 1168843617487, 62926333561920, 45), (2, 16068689, 862940160, 49), (2, 755228383, 40576165440, 49), (2, 1668299498047, 89633612397120, 49), (2, 2697652877647, 144582405760320, 55), (2, 20171333, 1078675200, 61), (2, 1190108647, 63659814720, 61), (2, 70216410173, 3755947046400, 61), (2, 4142768200207, 221600893715520, 61), (2, 6889406305327, 367764259782720, 69), (2, 1723452367, 91921104960, 73), (2, 24957751, 1330366080, 75), (2, 1821915823, 97134701760, 75), (2, 27009073, 1438233600, 81), (2, 2355259543, 125360036160, 85)] (sk_cons h0 (sk_cons h1 (sk_cons h2 (sk_cons h3 (sk_cons h4 (sk_cons h5 (sk_cons h6 (sk_cons h7 (sk_cons h8 (sk_cons h9 (sk_cons h10 (sk_cons h11 (sk_cons h12 (sk_cons h13 (sk_cons h14 (sk_cons h15 (sk_cons h16 (sk_cons h17 (sk_cons h18 (sk_cons h19 (sk_nil))))))))))))))))))))) 3 341887 17977920 19 NB (by decide +kernel) rfl (by decide)
+  cN [(2, 574712047, 30975956160, 43), (2, 966090951007, 52071337377600, 43), (2, 14701141, 791028480, 45), (2, 632149063, 34032202560, 45), (2, 27182409709, 1463402688000, 45), (2, 1168843617487, 62926333561920, 45), (2, 16068689, 862940160, 49), (2, 755228383, 40576165440, 49), (2, 1668299498047, 89633612397120, 49), (2, 2697652877647, 144582405760320, 55), (2, 20171333, 1078675200, 61), (2, 1190108647, 63659814720, 61), (2, 70216410173, 3755947046400, 61), (2, 4142768200207, 221600893715520, 61), (2, 6889406305327, 367764259782720, 69), (2, 1723452367, 91921104960, 73), (2, 24957751, 1330366080, 75), (2, 1821915823, 97134701760, 75), (2, 27009073, 1438233600, 81), (2, 2355259543, 125360036160, 85)] (sk_cons h0 (sk_cons h1 (sk_cons h2 (sk_cons h3 (sk_cons h4 (sk_cons h5 (sk_cons h6 (sk_cons h7 (sk_cons h8 (sk_cons h9 (sk_cons h10 (sk_cons h11 (sk_cons h12 (sk_cons h13 (sk_cons h14 (sk_cons h15 (sk_cons h16 (sk_cons h17 (sk_cons h18 (sk_cons h19 (sk_nil))))))))))))))))))))) 3 341887 17977920 19 NB
 private def h21 : Good 2 166091781583 8953867510080 43 NB :=
-  chkN_sound [] (sk_nil) 2 166091781583 8953867510080 43 NB (by decide +kernel) rfl (by decide)
+  cN [] (sk_nil) 2 166091781583 8953867510080 43 NB
 private def h22 : Good 2 4248629749 228653610240 45 NB :=
-  chkN_sound [] (sk_nil) 2 4248629749 228653610240 45 NB (by decide +kernel) rfl (by decide)
+  cN [] (sk_nil) 2 4248629749 228653610240 45 NB
 private def h23 : Good 2 182691079207 9837301913280 45 NB :=
-  chkN_sound [] (sk_nil) 2 182691079207 9837301913280 45 NB (by decide +kernel) rfl (by decide)
+  cN [] (sk_nil) 2 182691079207 9837301913280 45 NB
 private def h24 : Good 2 7855716405901 423009178944000 45 NB :=
-  chkN_sound [] (sk_nil) 2 7855716405901 423009178944000 45 NB (by decide +kernel) rfl (by decide)
+  cN [] (sk_nil) 2 7855716405901 423009178944000 45 NB
 private def h25 : Good 2 4643851121 249440302080 49 NB :=
-  chkN_sound [] (sk_nil) 2 4643851121 249440302080 49 NB (by decide +kernel) rfl (by decide)
+  cN [] (sk_nil) 2 4643851121 249440302080 49 NB
 private def h26 : Good 2 218261002687 11728890870720 49 NB :=
-  chkN_sound [] (sk_nil) 2 218261002687 11728890870720 49 NB (by decide +kernel) rfl (by decide)
+  cN [] (sk_nil) 2 218261002687 11728890870720 49 NB
 private def h27 : Good 2 5829515237 311800377600 61 NB :=
-  chkN_sound [] (sk_nil) 2 5829515237 311800377600 61 NB (by decide +kernel) rfl (by decide)
+  cN [] (sk_nil) 2 5829515237 311800377600 61 NB
 private def h28 : Good 2 343941398983 18401418951360 61 NB :=
-  chkN_sound [] (sk_nil) 2 343941398983 18401418951360 61 NB (by decide +kernel) rfl (by decide)
+  cN [] (sk_nil) 2 343941398983 18401418951360 61 NB
 private def h29 : Good 2 498077734063 26570588844480 73 NB :=
-  chkN_sound [] (sk_nil) 2 498077734063 26570588844480 73 NB (by decide +kernel) rfl (by decide)
+  cN [] (sk_nil) 2 498077734063 26570588844480 73 NB
 private def h30 : Good 2 7212790039 384553799040 75 NB :=
-  chkN_sound [] (sk_nil) 2 7212790039 384553799040 75 NB (by decide +kernel) rfl (by decide)
+  cN [] (sk_nil) 2 7212790039 384553799040 75 NB
 private def h31 : Good 2 7805622097 415733836800 81 NB :=
-  chkN_sound [] (sk_nil) 2 7805622097 415733836800 81 NB (by decide +kernel) rfl (by decide)
+  cN [] (sk_nil) 2 7805622097 415733836800 81 NB
 private def h32 : Good 3 98805343 5196672960 19 NB :=
-  chkN_sound [(2, 166091781583, 8953867510080, 43), (2, 4248629749, 228653610240, 45), (2, 182691079207, 9837301913280, 45), (2, 7855716405901, 423009178944000, 45), (2, 4643851121, 249440302080, 49), (2, 218261002687, 11728890870720, 49), (2, 5829515237, 311800377600, 61), (2, 343941398983, 18401418951360, 61), (2, 498077734063, 26570588844480, 73), (2, 7212790039, 384553799040, 75), (2, 7805622097, 415733836800, 81)] (sk_cons h21 (sk_cons h22 (sk_cons h23 (sk_cons h24 (sk_cons h25 (sk_cons h26 (sk_cons h27 (sk_cons h28 (sk_cons h29 (sk_cons h30 (sk_cons h31 (sk_nil)))))))))))) 3 98805343 5196672960 19 NB (by decide +kernel) rfl (by decide)
+  cN [(2, 166091781583, 8953867510080, 43), (2, 4248629749, 228653610240, 45), (2, 182691079207, 9837301913280, 45), (2, 7855716405901, 423009178944000, 45), (2, 4643851121, 249440302080, 49), (2, 218261002687, 11728890870720, 49), (2, 5829515237, 311800377600, 61), (2, 343941398983, 18401418951360, 61), (2, 498077734063, 26570588844480, 73), (2, 7212790039, 384553799040, 75), (2, 7805622097, 415733836800, 81)] (sk_cons h21 (sk_cons h22 (sk_cons h23 (sk_cons h24 (sk_cons h25 (sk_cons h26 (sk_cons h27 (sk_cons h28 (sk_cons h29 (sk_cons h30 (sk_cons h31 (sk_nil)))))))))))) 3 98805343 5196672960 19 NB
 private def h33 : Good 2 48000524877487 2587669526592960 43 NB :=
-  chkN_sound [] (sk_nil) 2 48000524877487 2587669526592960 43 NB (by decide +kernel) rfl (by decide)
+  cN [] (sk_nil) 2 48000524877487 2587669526592960 43 NB
 private def h34 : Good 2 1227853997461 66080939738880 45 NB :=
-  chkN_sound [] (sk_nil) 2 1227853997461 66080939738880 45 NB (by decide +kernel) rfl (by decide)
+  cN [] (sk_nil) 2 1227853997461 66080939738880 45 NB
 private def h35 : Good 2 52797721890823 2842982248311360 45 NB :=
-  chkN_sound [] (sk_nil) 2 52797721890823 2842982248311360 45 NB (by decide +kernel) rfl (by decide)
+  cN [] (sk_nil) 2 52797721890823 2842982248311360 45 NB
 private def h36 : Good 2 63077429776543 3389651840696640 49 NB :=
-  chkN_sound [] (sk_nil) 2 63077429776543 3389651840696640 49 NB (by decide +kernel) rfl (by decide)
+  cN [] (sk_nil) 2 63077429776543 3389651840696640 49 NB
 private def h37 : Good 3 28554744127 1501839539520 19 NB :=
-  chkN_sound [(2, 48000524877487, 2587669526592960, 43), (2, 1227853997461, 66080939738880, 45), (2, 52797721890823, 2842982248311360, 45), (2, 63077429776543, 3389651840696640, 49)] (sk_cons h33 (sk_cons h34 (sk_cons h35 (sk_cons h36 (sk_nil))))) 3 28554744127 1501839539520 19 NB (by decide +kernel) rfl (by decide)
+  cN [(2, 48000524877487, 2587669526592960, 43), (2, 1227853997461, 66080939738880, 45), (2, 52797721890823, 2842982248311360, 45), (2, 63077429776543, 3389651840696640, 49)] (sk_cons h33 (sk_cons h34 (sk_cons h35 (sk_cons h36 (sk_nil))))) 3 28554744127 1501839539520 19 NB
 private def h38 : Good 3 8252321052703 434031627975360 19 NB :=
-  chkN_sound [] (sk_nil) 3 8252321052703 434031627975360 19 NB (by decide +kernel) rfl (by decide)
+  cN [] (sk_nil) 3 8252321052703 434031627975360 19 NB
 private def h39 : Good 2 651833 35136000 31 NB :=
-  (good_split (chkN_sound [] (sk_nil) 2 651833 35136000 31 991 (by decide +kernel) rfl (by decide))
-    (chkN_sound [] (sk_nil) 2 651833 35136000 991 NB (by decide +kernel) rfl (by decide)))
+  (good_split (cN [] (sk_nil) 2 651833 35136000 31 991)
+    (cN [] (sk_nil) 2 651833 35136000 991 NB))
 private def h40 : Good 2 548191553 29584512000 31 NB :=
-  (good_split (good_split (chkN_sound [] (sk_nil) 2 548191553 29584512000 31 2047 (by decide +kernel) rfl (by decide))
-    (chkN_sound [] (sk_nil) 2 548191553 29584512000 2047 3083 (by decide +kernel) rfl (by decide)))
-    (chkN_sound [] (sk_nil) 2 548191553 29584512000 3083 NB (by decide +kernel) rfl (by decide)))
+  (good_split (good_split (cN [] (sk_nil) 2 548191553 29584512000 31 2047)
+    (cN [] (sk_nil) 2 548191553 29584512000 2047 3083))
+    (cN [] (sk_nil) 2 548191553 29584512000 3083 NB))
 private def h41 : Good 2 15897555037 857952019200 31 NB :=
-  (good_split (chkN_sound [] (sk_nil) 2 15897555037 857952019200 31 2179 (by decide +kernel) rfl (by decide))
-    (chkN_sound [] (sk_nil) 2 15897555037 857952019200 2179 NB (by decide +kernel) rfl (by decide)))
+  (good_split (cN [] (sk_nil) 2 15897555037 857952019200 31 2179)
+    (cN [] (sk_nil) 2 15897555037 857952019200 2179 NB))
 private def h42 : Good 2 696787 37478400 33 NB :=
-  chkN_sound [] (sk_nil) 2 696787 37478400 33 NB (by decide +kernel) rfl (by decide)
+  cN [] (sk_nil) 2 696787 37478400 33 NB
 private def h43 : Good 2 21600397 1163001600 33 NB :=
-  chkN_sound [] (sk_nil) 2 21600397 1163001600 33 NB (by decide +kernel) rfl (by decide)
+  cN [] (sk_nil) 2 21600397 1163001600 33 NB
 private def h44 : Good 2 20757981517 1117682016000 33 NB :=
-  chkN_sound [] (sk_nil) 2 20757981517 1117682016000 33 NB (by decide +kernel) rfl (by decide)
+  cN [] (sk_nil) 2 20757981517 1117682016000 33 NB
 private def h45 : Good 2 19948420237837 1074092454854400 33 NB :=
-  chkN_sound [] (sk_nil) 2 19948420237837 1074092454854400 33 NB (by decide +kernel) rfl (by decide)
+  cN [] (sk_nil) 2 19948420237837 1074092454854400 33 NB
 private def h46 : Good 2 42125516797 2255990035200 39 NB :=
-  chkN_sound [] (sk_nil) 2 42125516797 2255990035200 39 NB (by decide +kernel) rfl (by decide)
+  cN [] (sk_nil) 2 42125516797 2255990035200 39 NB
 private def h47 : Good 2 57669832495093 3088450402694400 39 NB :=
-  chkN_sound [] (sk_nil) 2 57669832495093 3088450402694400 39 NB (by decide +kernel) rfl (by decide)
+  cN [] (sk_nil) 2 57669832495093 3088450402694400 39 NB
 private def h48 : Good 2 37783837 2017977600 43 NB :=
-  chkN_sound [] (sk_nil) 2 37783837 2017977600 43 NB (by decide +kernel) rfl (by decide)
+  cN [] (sk_nil) 2 37783837 2017977600 43 NB
 private def h49 : Good 2 63514629997 3392269536000 43 NB :=
-  chkN_sound [] (sk_nil) 2 63514629997 3392269536000 43 NB (by decide +kernel) rfl (by decide)
+  cN [] (sk_nil) 2 63514629997 3392269536000 43 NB
 private def h50 : Good 2 966511 51532800 45 NB :=
-  chkN_sound [] (sk_nil) 2 966511 51532800 45 NB (by decide +kernel) rfl (by decide)
+  cN [] (sk_nil) 2 966511 51532800 45 NB
 private def h51 : Good 2 41559973 2217081600 45 NB :=
-  chkN_sound [] (sk_nil) 2 41559973 2217081600 45 NB (by decide +kernel) rfl (by decide)
+  cN [] (sk_nil) 2 41559973 2217081600 45 NB
 private def h52 : Good 2 1787078839 95335680000 45 NB :=
-  chkN_sound [] (sk_nil) 2 1787078839 95335680000 45 NB (by decide +kernel) rfl (by decide)
+  cN [] (sk_nil) 2 1787078839 95335680000 45 NB
 private def h53 : Good 2 76844390077 4099435411200 45 NB :=
-  chkN_sound [] (sk_nil) 2 76844390077 4099435411200 45 NB (by decide +kernel) rfl (by decide)
+  cN [] (sk_nil) 2 76844390077 4099435411200 45 NB
 private def h54 : Good 2 1056419 56217600 49 NB :=
-  chkN_sound [] (sk_nil) 2 1056419 56217600 49 NB (by decide +kernel) rfl (by decide)
+  cN [] (sk_nil) 2 1056419 56217600 49 NB
 private def h55 : Good 2 49651693 2643398400 49 NB :=
-  chkN_sound [] (sk_nil) 2 49651693 2643398400 49 NB (by decide +kernel) rfl (by decide)
+  cN [] (sk_nil) 2 49651693 2643398400 49 NB
 private def h56 : Good 2 109680589837 5839323283200 49 NB :=
-  chkN_sound [] (sk_nil) 2 109680589837 5839323283200 49 NB (by decide +kernel) rfl (by decide)
+  cN [] (sk_nil) 2 109680589837 5839323283200 49 NB
 private def h57 : Good 2 177354341437 9419049235200 55 NB :=
-  chkN_sound [] (sk_nil) 2 177354341437 9419049235200 55 NB (by decide +kernel) rfl (by decide)
+  cN [] (sk_nil) 2 177354341437 9419049235200 55 NB
 private def h58 : Good 2 1326143 70272000 61 NB :=
-  chkN_sound [] (sk_nil) 2 1326143 70272000 61 NB (by decide +kernel) rfl (by decide)
+  cN [] (sk_nil) 2 1326143 70272000 61 NB
 private def h59 : Good 2 78242437 4147219200 61 NB :=
-  chkN_sound [] (sk_nil) 2 78242437 4147219200 61 NB (by decide +kernel) rfl (by decide)
+  cN [] (sk_nil) 2 78242437 4147219200 61 NB
 private def h60 : Good 2 1505959 79641600 69 NB :=
-  chkN_sound [] (sk_nil) 2 1505959 79641600 69 NB (by decide +kernel) rfl (by decide)
+  cN [] (sk_nil) 2 1505959 79641600 69 NB
 private def h61 : Good 3 22477 1171200 21 NB :=
-  chkN_sound [(2, 651833, 35136000, 31), (2, 548191553, 29584512000, 31), (2, 15897555037, 857952019200, 31), (2, 696787, 37478400, 33), (2, 21600397, 1163001600, 33), (2, 20757981517, 1117682016000, 33), (2, 19948420237837, 1074092454854400, 33), (2, 42125516797, 2255990035200, 39), (2, 57669832495093, 3088450402694400, 39), (2, 37783837, 2017977600, 43), (2, 63514629997, 3392269536000, 43), (2, 966511, 51532800, 45), (2, 41559973, 2217081600, 45), (2, 1787078839, 95335680000, 45), (2, 76844390077, 4099435411200, 45), (2, 1056419, 56217600, 49), (2, 49651693, 2643398400, 49), (2, 109680589837, 5839323283200, 49), (2, 177354341437, 9419049235200, 55), (2, 1326143, 70272000, 61), (2, 78242437, 4147219200, 61), (2, 1505959, 79641600, 69)] (sk_cons h39 (sk_cons h40 (sk_cons h41 (sk_cons h42 (sk_cons h43 (sk_cons h44 (sk_cons h45 (sk_cons h46 (sk_cons h47 (sk_cons h48 (sk_cons h49 (sk_cons h50 (sk_cons h51 (sk_cons h52 (sk_cons h53 (sk_cons h54 (sk_cons h55 (sk_cons h56 (sk_cons h57 (sk_cons h58 (sk_cons h59 (sk_cons h60 (sk_nil))))))))))))))))))))))) 3 22477 1171200 21 NB (by decide +kernel) rfl (by decide)
+  cN [(2, 651833, 35136000, 31), (2, 548191553, 29584512000, 31), (2, 15897555037, 857952019200, 31), (2, 696787, 37478400, 33), (2, 21600397, 1163001600, 33), (2, 20757981517, 1117682016000, 33), (2, 19948420237837, 1074092454854400, 33), (2, 42125516797, 2255990035200, 39), (2, 57669832495093, 3088450402694400, 39), (2, 37783837, 2017977600, 43), (2, 63514629997, 3392269536000, 43), (2, 966511, 51532800, 45), (2, 41559973, 2217081600, 45), (2, 1787078839, 95335680000, 45), (2, 76844390077, 4099435411200, 45), (2, 1056419, 56217600, 49), (2, 49651693, 2643398400, 49), (2, 109680589837, 5839323283200, 49), (2, 177354341437, 9419049235200, 55), (2, 1326143, 70272000, 61), (2, 78242437, 4147219200, 61), (2, 1505959, 79641600, 69)] (sk_cons h39 (sk_cons h40 (sk_cons h41 (sk_cons h42 (sk_cons h43 (sk_cons h44 (sk_cons h45 (sk_cons h46 (sk_cons h47 (sk_cons h48 (sk_cons h49 (sk_cons h50 (sk_cons h51 (sk_cons h52 (sk_cons h53 (sk_cons h54 (sk_cons h55 (sk_cons h56 (sk_cons h57 (sk_cons h58 (sk_cons h59 (sk_cons h60 (sk_nil))))))))))))))))))))))) 3 22477 1171200 21 NB
 private def h62 : Good 2 13238953 713963520 33 NB :=
-  (good_split (chkN_sound [] (sk_nil) 2 13238953 713963520 33 1249 (by decide +kernel) rfl (by decide))
-    (chkN_sound [] (sk_nil) 2 13238953 713963520 1249 NB (by decide +kernel) rfl (by decide)))
+  (good_split (cN [] (sk_nil) 2 13238953 713963520 33 1249)
+    (cN [] (sk_nil) 2 13238953 713963520 1249 NB))
 private def h63 : Good 2 394401648823 21291842404800 33 NB :=
-  (good_split (good_split (good_split (chkN_sound [] (sk_nil) 2 394401648823 21291842404800 33 3575 (by decide +kernel) rfl (by decide))
-    (chkN_sound [] (sk_nil) 2 394401648823 21291842404800 3575 5437 (by decide +kernel) rfl (by decide)))
-    (chkN_sound [] (sk_nil) 2 394401648823 21291842404800 5437 7081 (by decide +kernel) rfl (by decide)))
-    (chkN_sound [] (sk_nil) 2 394401648823 21291842404800 7081 NB (by decide +kernel) rfl (by decide)))
+  (good_split (good_split (good_split (cN [] (sk_nil) 2 394401648823 21291842404800 33 3575)
+    (cN [] (sk_nil) 2 394401648823 21291842404800 3575 5437))
+    (cN [] (sk_nil) 2 394401648823 21291842404800 5437 7081))
+    (cN [] (sk_nil) 2 394401648823 21291842404800 7081 NB))
 private def h64 : Good 2 800384819143 42976610170560 39 NB :=
-  chkN_sound [] (sk_nil) 2 800384819143 42976610170560 39 NB (by decide +kernel) rfl (by decide)
+  cN [] (sk_nil) 2 800384819143 42976610170560 39 NB
 private def h65 : Good 2 717892903 38442473280 43 NB :=
-  chkN_sound [] (sk_nil) 2 717892903 38442473280 43 NB (by decide +kernel) rfl (by decide)
+  cN [] (sk_nil) 2 717892903 38442473280 43 NB
 private def h66 : Good 2 1206777969943 64622734660800 43 NB :=
-  chkN_sound [] (sk_nil) 2 1206777969943 64622734660800 43 NB (by decide +kernel) rfl (by decide)
+  cN [] (sk_nil) 2 1206777969943 64622734660800 43 NB
 private def h67 : Good 2 18363709 981699840 45 NB :=
-  chkN_sound [] (sk_nil) 2 18363709 981699840 45 NB (by decide +kernel) rfl (by decide)
+  cN [] (sk_nil) 2 18363709 981699840 45 NB
 private def h68 : Good 2 33954497941 1816144704000 45 NB :=
-  chkN_sound [] (sk_nil) 2 33954497941 1816144704000 45 NB (by decide +kernel) rfl (by decide)
+  cN [] (sk_nil) 2 33954497941 1816144704000 45 NB
 private def h69 : Good 2 943382167 50356739520 49 NB :=
-  chkN_sound [] (sk_nil) 2 943382167 50356739520 49 NB (by decide +kernel) rfl (by decide)
+  cN [] (sk_nil) 2 943382167 50356739520 49 NB
 private def h70 : Good 2 1486606303 79004525760 61 NB :=
-  chkN_sound [] (sk_nil) 2 1486606303 79004525760 61 NB (by decide +kernel) rfl (by decide)
+  cN [] (sk_nil) 2 1486606303 79004525760 61 NB
 private def h71 : Good 2 28613221 1517172480 69 NB :=
-  chkN_sound [] (sk_nil) 2 28613221 1517172480 69 NB (by decide +kernel) rfl (by decide)
+  cN [] (sk_nil) 2 28613221 1517172480 69 NB
 private def h72 : Good 3 427063 22311360 21 NB :=
-  chkN_sound [(2, 13238953, 713963520, 33), (2, 394401648823, 21291842404800, 33), (2, 800384819143, 42976610170560, 39), (2, 717892903, 38442473280, 43), (2, 1206777969943, 64622734660800, 43), (2, 18363709, 981699840, 45), (2, 33954497941, 1816144704000, 45), (2, 943382167, 50356739520, 49), (2, 1486606303, 79004525760, 61), (2, 28613221, 1517172480, 69)] (sk_cons h62 (sk_cons h63 (sk_cons h64 (sk_cons h65 (sk_cons h66 (sk_cons h67 (sk_cons h68 (sk_cons h69 (sk_cons h70 (sk_cons h71 (sk_nil))))))))))) 3 427063 22311360 21 NB (by decide +kernel) rfl (by decide)
+  cN [(2, 13238953, 713963520, 33), (2, 394401648823, 21291842404800, 33), (2, 800384819143, 42976610170560, 39), (2, 717892903, 38442473280, 43), (2, 1206777969943, 64622734660800, 43), (2, 18363709, 981699840, 45), (2, 33954497941, 1816144704000, 45), (2, 943382167, 50356739520, 49), (2, 1486606303, 79004525760, 61), (2, 28613221, 1517172480, 69)] (sk_cons h62 (sk_cons h63 (sk_cons h64 (sk_cons h65 (sk_cons h66 (sk_cons h67 (sk_cons h68 (sk_cons h69 (sk_cons h70 (sk_cons h71 (sk_nil))))))))))) 3 427063 22311360 21 NB
 private def h73 : Good 2 251540107 13567180800 33 NB :=
-  (good_split (chkN_sound [] (sk_nil) 2 251540107 13567180800 33 1283 (by decide +kernel) rfl (by decide))
-    (chkN_sound [] (sk_nil) 2 251540107 13567180800 1283 NB (by decide +kernel) rfl (by decide)))
+  (good_split (cN [] (sk_nil) 2 251540107 13567180800 33 1283)
+    (cN [] (sk_nil) 2 251540107 13567180800 1283 NB))
 private def h74 : Good 2 7797743317 421006579200 33 NB :=
-  (good_split (good_split (good_split (good_split (good_split (chkN_sound [] (sk_nil) 2 7797743317 421006579200 33 3061 (by decide +kernel) rfl (by decide))
-    (chkN_sound [] (sk_nil) 2 7797743317 421006579200 3061 6301 (by decide +kernel) rfl (by decide)))
-    (chkN_sound [] (sk_nil) 2 7797743317 421006579200 6301 7963 (by decide +kernel) rfl (by decide)))
-    (chkN_sound [] (sk_nil) 2 7797743317 421006579200 7963 9649 (by decide +kernel) rfl (by decide)))
-    (chkN_sound [] (sk_nil) 2 7797743317 421006579200 9649 11299 (by decide +kernel) rfl (by decide)))
-    (chkN_sound [] (sk_nil) 2 7797743317 421006579200 11299 NB (by decide +kernel) rfl (by decide)))
+  (good_split (good_split (good_split (good_split (good_split (cN [] (sk_nil) 2 7797743317 421006579200 33 3061)
+    (cN [] (sk_nil) 2 7797743317 421006579200 3061 6301))
+    (cN [] (sk_nil) 2 7797743317 421006579200 6301 7963))
+    (cN [] (sk_nil) 2 7797743317 421006579200 7963 9649))
+    (cN [] (sk_nil) 2 7797743317 421006579200 9649 11299))
+    (cN [] (sk_nil) 2 7797743317 421006579200 11299 NB))
 private def h75 : Good 2 7493631327637 404600889792000 33 NB :=
-  chkN_sound [] (sk_nil) 2 7493631327637 404600889792000 33 NB (by decide +kernel) rfl (by decide)
+  cN [] (sk_nil) 2 7493631327637 404600889792000 33 NB
 private def h76 : Good 2 15207311563717 816668392742400 39 NB :=
-  chkN_sound [] (sk_nil) 2 15207311563717 816668392742400 39 NB (by decide +kernel) rfl (by decide)
+  cN [] (sk_nil) 2 15207311563717 816668392742400 39 NB
 private def h77 : Good 2 13639965157 730507891200 43 NB :=
-  chkN_sound [] (sk_nil) 2 13639965157 730507891200 43 NB (by decide +kernel) rfl (by decide)
+  cN [] (sk_nil) 2 13639965157 730507891200 43 NB
 private def h78 : Good 2 22928781428917 1228001572032000 43 NB :=
-  chkN_sound [] (sk_nil) 2 22928781428917 1228001572032000 43 NB (by decide +kernel) rfl (by decide)
+  cN [] (sk_nil) 2 22928781428917 1228001572032000 43 NB
 private def h79 : Good 2 348910471 18654873600 45 NB :=
-  chkN_sound [] (sk_nil) 2 348910471 18654873600 45 NB (by decide +kernel) rfl (by decide)
+  cN [] (sk_nil) 2 348910471 18654873600 45 NB
 private def h80 : Good 2 15003150253 802583539200 45 NB :=
-  chkN_sound [] (sk_nil) 2 15003150253 802583539200 45 NB (by decide +kernel) rfl (by decide)
+  cN [] (sk_nil) 2 15003150253 802583539200 45 NB
 private def h81 : Good 2 645135460879 34511516160000 45 NB :=
-  chkN_sound [] (sk_nil) 2 645135460879 34511516160000 45 NB (by decide +kernel) rfl (by decide)
+  cN [] (sk_nil) 2 645135460879 34511516160000 45 NB
 private def h82 : Good 2 381367259 20350771200 49 NB :=
-  chkN_sound [] (sk_nil) 2 381367259 20350771200 49 NB (by decide +kernel) rfl (by decide)
+  cN [] (sk_nil) 2 381367259 20350771200 49 NB
 private def h83 : Good 2 17924261173 956910220800 49 NB :=
-  chkN_sound [] (sk_nil) 2 17924261173 956910220800 49 NB (by decide +kernel) rfl (by decide)
+  cN [] (sk_nil) 2 17924261173 956910220800 49 NB
 private def h84 : Good 2 478737623 25438464000 61 NB :=
-  chkN_sound [] (sk_nil) 2 478737623 25438464000 61 NB (by decide +kernel) rfl (by decide)
+  cN [] (sk_nil) 2 478737623 25438464000 61 NB
 private def h85 : Good 2 28245519757 1501293350400 61 NB :=
-  chkN_sound [] (sk_nil) 2 28245519757 1501293350400 61 NB (by decide +kernel) rfl (by decide)
+  cN [] (sk_nil) 2 28245519757 1501293350400 61 NB
 private def h86 : Good 2 543651199 28830259200 69 NB :=
-  chkN_sound [] (sk_nil) 2 543651199 28830259200 69 NB (by decide +kernel) rfl (by decide)
+  cN [] (sk_nil) 2 543651199 28830259200 69 NB
 private def h87 : Good 3 8114197 423974400 21 NB :=
-  chkN_sound [(2, 251540107, 13567180800, 33), (2, 7797743317, 421006579200, 33), (2, 7493631327637, 404600889792000, 33), (2, 15207311563717, 816668392742400, 39), (2, 13639965157, 730507891200, 43), (2, 22928781428917, 1228001572032000, 43), (2, 348910471, 18654873600, 45), (2, 15003150253, 802583539200, 45), (2, 645135460879, 34511516160000, 45), (2, 381367259, 20350771200, 49), (2, 17924261173, 956910220800, 49), (2, 478737623, 25438464000, 61), (2, 28245519757, 1501293350400, 61), (2, 543651199, 28830259200, 69)] (sk_cons h73 (sk_cons h74 (sk_cons h75 (sk_cons h76 (sk_cons h77 (sk_cons h78 (sk_cons h79 (sk_cons h80 (sk_cons h81 (sk_cons h82 (sk_cons h83 (sk_cons h84 (sk_cons h85 (sk_cons h86 (sk_nil))))))))))))))) 3 8114197 423974400 21 NB (by decide +kernel) rfl (by decide)
+  cN [(2, 251540107, 13567180800, 33), (2, 7797743317, 421006579200, 33), (2, 7493631327637, 404600889792000, 33), (2, 15207311563717, 816668392742400, 39), (2, 13639965157, 730507891200, 43), (2, 22928781428917, 1228001572032000, 43), (2, 348910471, 18654873600, 45), (2, 15003150253, 802583539200, 45), (2, 645135460879, 34511516160000, 45), (2, 381367259, 20350771200, 49), (2, 17924261173, 956910220800, 49), (2, 478737623, 25438464000, 61), (2, 28245519757, 1501293350400, 61), (2, 543651199, 28830259200, 69)] (sk_cons h73 (sk_cons h74 (sk_cons h75 (sk_cons h76 (sk_cons h77 (sk_cons h78 (sk_cons h79 (sk_cons h80 (sk_cons h81 (sk_cons h82 (sk_cons h83 (sk_cons h84 (sk_cons h85 (sk_cons h86 (sk_nil))))))))))))))) 3 8114197 423974400 21 NB
 private def h88 : Good 2 4779262033 257778309120 33 NB :=
-  (good_split (chkN_sound [] (sk_nil) 2 4779262033 257778309120 33 1357 (by decide +kernel) rfl (by decide))
-    (chkN_sound [] (sk_nil) 2 4779262033 257778309120 1357 NB (by decide +kernel) rfl (by decide)))
+  (good_split (cN [] (sk_nil) 2 4779262033 257778309120 33 1357)
+    (cN [] (sk_nil) 2 4779262033 257778309120 1357 NB))
 private def h89 : Good 2 148157123023 7999183154880 33 NB :=
-  (good_split (good_split (good_split (good_split (good_split (chkN_sound [] (sk_nil) 2 148157123023 7999183154880 33 3499 (by decide +kernel) rfl (by decide))
-    (chkN_sound [] (sk_nil) 2 148157123023 7999183154880 3499 6703 (by decide +kernel) rfl (by decide)))
-    (chkN_sound [] (sk_nil) 2 148157123023 7999183154880 6703 8491 (by decide +kernel) rfl (by decide)))
-    (chkN_sound [] (sk_nil) 2 148157123023 7999183154880 8491 10183 (by decide +kernel) rfl (by decide)))
-    (chkN_sound [] (sk_nil) 2 148157123023 7999183154880 10183 11835 (by decide +kernel) rfl (by decide)))
-    (chkN_sound [] (sk_nil) 2 148157123023 7999183154880 11835 NB (by decide +kernel) rfl (by decide)))
+  (good_split (good_split (good_split (good_split (good_split (cN [] (sk_nil) 2 148157123023 7999183154880 33 3499)
+    (cN [] (sk_nil) 2 148157123023 7999183154880 3499 6703))
+    (cN [] (sk_nil) 2 148157123023 7999183154880 6703 8491))
+    (cN [] (sk_nil) 2 148157123023 7999183154880 8491 10183))
+    (cN [] (sk_nil) 2 148157123023 7999183154880 10183 11835))
+    (cN [] (sk_nil) 2 148157123023 7999183154880 11835 NB))
 private def h90 : Good 2 142378995225103 7687472790148800 33 NB :=
-  chkN_sound [] (sk_nil) 2 142378995225103 7687472790148800 33 NB (by decide +kernel) rfl (by decide)
+  cN [] (sk_nil) 2 142378995225103 7687472790148800 33 NB
 private def h91 : Good 2 288938919710623 15516812261607360 39 NB :=
-  chkN_sound [] (sk_nil) 2 288938919710623 15516812261607360 39 NB (by decide +kernel) rfl (by decide)
+  cN [] (sk_nil) 2 288938919710623 15516812261607360 39 NB
 private def h92 : Good 2 259159337983 13879750831680 43 NB :=
-  chkN_sound [] (sk_nil) 2 259159337983 13879750831680 43 NB (by decide +kernel) rfl (by decide)
+  cN [] (sk_nil) 2 259159337983 13879750831680 43 NB
 private def h93 : Good 2 435646847149423 23332199482084800 43 NB :=
-  chkN_sound [] (sk_nil) 2 435646847149423 23332199482084800 43 NB (by decide +kernel) rfl (by decide)
+  cN [] (sk_nil) 2 435646847149423 23332199482084800 43 NB
 private def h94 : Good 2 6629298949 354445175040 45 NB :=
-  chkN_sound [] (sk_nil) 2 6629298949 354445175040 45 NB (by decide +kernel) rfl (by decide)
+  cN [] (sk_nil) 2 6629298949 354445175040 45 NB
 private def h95 : Good 2 285059854807 15249198098880 45 NB :=
-  chkN_sound [] (sk_nil) 2 285059854807 15249198098880 45 NB (by decide +kernel) rfl (by decide)
+  cN [] (sk_nil) 2 285059854807 15249198098880 45 NB
 private def h96 : Good 2 12257573756701 655723573824000 45 NB :=
-  chkN_sound [] (sk_nil) 2 12257573756701 655723573824000 45 NB (by decide +kernel) rfl (by decide)
+  cN [] (sk_nil) 2 12257573756701 655723573824000 45 NB
 private def h97 : Good 2 7245977921 386667463680 49 NB :=
-  chkN_sound [] (sk_nil) 2 7245977921 386667463680 49 NB (by decide +kernel) rfl (by decide)
+  cN [] (sk_nil) 2 7245977921 386667463680 49 NB
 private def h98 : Good 2 340560962287 18181426365120 49 NB :=
-  chkN_sound [] (sk_nil) 2 340560962287 18181426365120 49 NB (by decide +kernel) rfl (by decide)
+  cN [] (sk_nil) 2 340560962287 18181426365120 49 NB
 private def h99 : Good 3 154169743 8055572160 21 NB :=
-  chkN_sound [(2, 4779262033, 257778309120, 33), (2, 148157123023, 7999183154880, 33), (2, 142378995225103, 7687472790148800, 33), (2, 288938919710623, 15516812261607360, 39), (2, 259159337983, 13879750831680, 43), (2, 435646847149423, 23332199482084800, 43), (2, 6629298949, 354445175040, 45), (2, 285059854807, 15249198098880, 45), (2, 12257573756701, 655723573824000, 45), (2, 7245977921, 386667463680, 49), (2, 340560962287, 18181426365120, 49)] (sk_cons h88 (sk_cons h89 (sk_cons h90 (sk_cons h91 (sk_cons h92 (sk_cons h93 (sk_cons h94 (sk_cons h95 (sk_cons h96 (sk_cons h97 (sk_cons h98 (sk_nil)))))))))))) 3 154169743 8055572160 21 NB (by decide +kernel) rfl (by decide)
+  cN [(2, 4779262033, 257778309120, 33), (2, 148157123023, 7999183154880, 33), (2, 142378995225103, 7687472790148800, 33), (2, 288938919710623, 15516812261607360, 39), (2, 259159337983, 13879750831680, 43), (2, 435646847149423, 23332199482084800, 43), (2, 6629298949, 354445175040, 45), (2, 285059854807, 15249198098880, 45), (2, 12257573756701, 655723573824000, 45), (2, 7245977921, 386667463680, 49), (2, 340560962287, 18181426365120, 49)] (sk_cons h88 (sk_cons h89 (sk_cons h90 (sk_cons h91 (sk_cons h92 (sk_cons h93 (sk_cons h94 (sk_cons h95 (sk_cons h96 (sk_cons h97 (sk_cons h98 (sk_nil)))))))))))) 3 154169743 8055572160 21 NB
 private def h100 : Good 2 1725313593913 93058007070720 33 NB :=
-  chkN_sound [] (sk_nil) 2 1725313593913 93058007070720 33 NB (by decide +kernel) rfl (by decide)
+  cN [] (sk_nil) 2 1725313593913 93058007070720 33 NB
 private def h101 : Good 2 53484721411303 2887706281913280 33 NB :=
-  chkN_sound [] (sk_nil) 2 53484721411303 2887706281913280 33 NB (by decide +kernel) rfl (by decide)
+  cN [] (sk_nil) 2 53484721411303 2887706281913280 33 NB
 private def h102 : Good 3 55655277223 2908062720960 21 NB :=
-  chkN_sound [(2, 1725313593913, 93058007070720, 33), (2, 53484721411303, 2887706281913280, 33)] (sk_cons h100 (sk_cons h101 (sk_nil))) 3 55655277223 2908062720960 21 NB (by decide +kernel) rfl (by decide)
+  cN [(2, 1725313593913, 93058007070720, 33), (2, 53484721411303, 2887706281913280, 33)] (sk_cons h100 (sk_cons h101 (sk_nil))) 3 55655277223 2908062720960 21 NB
 private def h103 : Good 3 1057450267237 55253191756800 21 NB :=
-  chkN_sound [] (sk_nil) 3 1057450267237 55253191756800 21 NB (by decide +kernel) rfl (by decide)
+  cN [] (sk_nil) 3 1057450267237 55253191756800 21 NB
 private def h104 : Good 2 19244408729 1029542423040 31 NB :=
-  chkN_sound [] (sk_nil) 2 19244408729 1029542423040 31 NB (by decide +kernel) rfl (by decide)
+  cN [] (sk_nil) 2 19244408729 1029542423040 31 NB
 private def h105 : Good 2 843479 44974080 33 NB :=
-  chkN_sound [] (sk_nil) 2 843479 44974080 33 NB (by decide +kernel) rfl (by decide)
+  cN [] (sk_nil) 2 843479 44974080 33 NB
 private def h106 : Good 2 25128082889 1341218419200 33 NB :=
-  chkN_sound [] (sk_nil) 2 25128082889 1341218419200 33 NB (by decide +kernel) rfl (by decide)
+  cN [] (sk_nil) 2 25128082889 1341218419200 33 NB
 private def h107 : Good 2 1006733 53406720 39 NB :=
-  chkN_sound [] (sk_nil) 2 1006733 53406720 39 NB (by decide +kernel) rfl (by decide)
+  cN [] (sk_nil) 2 1006733 53406720 39 NB
 private def h108 : Good 2 1378217477 73167206400 39 NB :=
-  chkN_sound [] (sk_nil) 2 1378217477 73167206400 39 NB (by decide +kernel) rfl (by decide)
+  cN [] (sk_nil) 2 1378217477 73167206400 39 NB
 private def h109 : Good 2 45738329 2421573120 43 NB :=
-  chkN_sound [] (sk_nil) 2 45738329 2421573120 43 NB (by decide +kernel) rfl (by decide)
+  cN [] (sk_nil) 2 45738329 2421573120 43 NB
 private def h110 : Good 2 1169987 61839360 45 NB :=
-  chkN_sound [] (sk_nil) 2 1169987 61839360 45 NB (by decide +kernel) rfl (by decide)
+  cN [] (sk_nil) 2 1169987 61839360 45 NB
 private def h111 : Good 2 60104681 3172078080 49 NB :=
-  chkN_sound [] (sk_nil) 2 60104681 3172078080 49 NB (by decide +kernel) rfl (by decide)
+  cN [] (sk_nil) 2 60104681 3172078080 49 NB
 private def h112 : Good 3 27209 1405440 25 NB :=
-  chkN_sound [(2, 19244408729, 1029542423040, 31), (2, 843479, 44974080, 33), (2, 25128082889, 1341218419200, 33), (2, 1006733, 53406720, 39), (2, 1378217477, 73167206400, 39), (2, 45738329, 2421573120, 43), (2, 1169987, 61839360, 45), (2, 60104681, 3172078080, 49)] (sk_cons h104 (sk_cons h105 (sk_cons h106 (sk_cons h107 (sk_cons h108 (sk_cons h109 (sk_cons h110 (sk_cons h111 (sk_nil))))))))) 3 27209 1405440 25 NB (by decide +kernel) rfl (by decide)
+  cN [(2, 19244408729, 1029542423040, 31), (2, 843479, 44974080, 33), (2, 25128082889, 1341218419200, 33), (2, 1006733, 53406720, 39), (2, 1378217477, 73167206400, 39), (2, 45738329, 2421573120, 43), (2, 1169987, 61839360, 45), (2, 60104681, 3172078080, 49)] (sk_cons h104 (sk_cons h105 (sk_cons h106 (sk_cons h107 (sk_cons h108 (sk_cons h109 (sk_cons h110 (sk_cons h111 (sk_nil))))))))) 3 27209 1405440 25 NB
 private def h113 : Good 2 446200391 23836262400 33 NB :=
-  chkN_sound [] (sk_nil) 2 446200391 23836262400 33 NB (by decide +kernel) rfl (by decide)
+  cN [] (sk_nil) 2 446200391 23836262400 33 NB
 private def h114 : Good 2 532561757 28305561600 39 NB :=
-  chkN_sound [] (sk_nil) 2 532561757 28305561600 39 NB (by decide +kernel) rfl (by decide)
+  cN [] (sk_nil) 2 532561757 28305561600 39 NB
 private def h115 : Good 2 618923123 32774860800 45 NB :=
-  chkN_sound [] (sk_nil) 2 618923123 32774860800 45 NB (by decide +kernel) rfl (by decide)
+  cN [] (sk_nil) 2 618923123 32774860800 45 NB
 private def h116 : Good 3 14393561 744883200 25 NB :=
-  chkN_sound [(2, 446200391, 23836262400, 33), (2, 532561757, 28305561600, 39), (2, 618923123, 32774860800, 45)] (sk_cons h113 (sk_cons h114 (sk_cons h115 (sk_nil)))) 3 14393561 744883200 25 NB (by decide +kernel) rfl (by decide)
+  cN [(2, 446200391, 23836262400, 33), (2, 532561757, 28305561600, 39), (2, 618923123, 32774860800, 45)] (sk_cons h113 (sk_cons h114 (sk_cons h115 (sk_nil)))) 3 14393561 744883200 25 NB
 private def h117 : Good 2 9600505187 513971164800 31 NB :=
-  chkN_sound [] (sk_nil) 2 9600505187 513971164800 31 NB (by decide +kernel) rfl (by decide)
+  cN [] (sk_nil) 2 9600505187 513971164800 31 NB
 private def h118 : Good 2 8074024862267 432763720761600 31 NB :=
-  chkN_sound [] (sk_nil) 2 8074024862267 432763720761600 31 NB (by decide +kernel) rfl (by decide)
+  cN [] (sk_nil) 2 8074024862267 432763720761600 31 NB
 private def h119 : Good 2 234146721005743 12550165034458560 31 NB :=
-  chkN_sound [] (sk_nil) 2 234146721005743 12550165034458560 31 NB (by decide +kernel) rfl (by decide)
+  cN [] (sk_nil) 2 234146721005743 12550165034458560 31 NB
 private def h120 : Good 2 10262608993 548235909120 33 NB :=
-  chkN_sound [] (sk_nil) 2 10262608993 548235909120 33 NB (by decide +kernel) rfl (by decide)
+  cN [] (sk_nil) 2 10262608993 548235909120 33 NB
 private def h121 : Good 2 318140878783 17012445554880 33 NB :=
-  chkN_sound [] (sk_nil) 2 318140878783 17012445554880 33 NB (by decide +kernel) rfl (by decide)
+  cN [] (sk_nil) 2 318140878783 17012445554880 33 NB
 private def h122 : Good 2 12248920411 651030142080 39 NB :=
-  chkN_sound [] (sk_nil) 2 12248920411 651030142080 39 NB (by decide +kernel) rfl (by decide)
+  cN [] (sk_nil) 2 12248920411 651030142080 39 NB
 private def h123 : Good 2 556498248943 29519077231680 43 NB :=
-  chkN_sound [] (sk_nil) 2 556498248943 29519077231680 43 NB (by decide +kernel) rfl (by decide)
+  cN [] (sk_nil) 2 556498248943 29519077231680 43 NB
 private def h124 : Good 2 14235231829 753824375040 45 NB :=
-  chkN_sound [] (sk_nil) 2 14235231829 753824375040 45 NB (by decide +kernel) rfl (by decide)
+  cN [] (sk_nil) 2 14235231829 753824375040 45 NB
 private def h125 : Good 3 331051903 17132372160 25 NB :=
-  chkN_sound [(2, 9600505187, 513971164800, 31), (2, 8074024862267, 432763720761600, 31), (2, 234146721005743, 12550165034458560, 31), (2, 10262608993, 548235909120, 33), (2, 318140878783, 17012445554880, 33), (2, 12248920411, 651030142080, 39), (2, 556498248943, 29519077231680, 43), (2, 14235231829, 753824375040, 45)] (sk_cons h117 (sk_cons h118 (sk_cons h119 (sk_cons h120 (sk_cons h121 (sk_cons h122 (sk_cons h123 (sk_cons h124 (sk_nil))))))))) 3 331051903 17132372160 25 NB (by decide +kernel) rfl (by decide)
+  cN [(2, 9600505187, 513971164800, 31), (2, 8074024862267, 432763720761600, 31), (2, 234146721005743, 12550165034458560, 31), (2, 10262608993, 548235909120, 33), (2, 318140878783, 17012445554880, 33), (2, 12248920411, 651030142080, 39), (2, 556498248943, 29519077231680, 43), (2, 14235231829, 753824375040, 45)] (sk_cons h117 (sk_cons h118 (sk_cons h119 (sk_cons h120 (sk_cons h121 (sk_cons h122 (sk_cons h123 (sk_cons h124 (sk_nil))))))))) 3 331051903 17132372160 25 NB
 private def h126 : Good 3 175126456687 9063026278080 25 NB :=
-  chkN_sound [] (sk_nil) 3 175126456687 9063026278080 25 NB (by decide +kernel) rfl (by decide)
+  cN [] (sk_nil) 3 175126456687 9063026278080 25 NB
 private def h127 : Good 2 1063517 56217600 33 NB :=
-  chkN_sound [] (sk_nil) 2 1063517 56217600 33 NB (by decide +kernel) rfl (by decide)
+  cN [] (sk_nil) 2 1063517 56217600 33 NB
 private def h128 : Good 3 34307 1756800 31 NB :=
-  chkN_sound [(2, 1063517, 56217600, 33)] (sk_cons h127 (sk_nil)) 3 34307 1756800 31 NB (by decide +kernel) rfl (by decide)
+  cN [(2, 1063517, 56217600, 33)] (sk_cons h127 (sk_nil)) 3 34307 1756800 31 NB
 private def h129 : Good 3 28852187 1479225600 31 NB :=
-  chkN_sound [] (sk_nil) 3 28852187 1479225600 31 NB (by decide +kernel) rfl (by decide)
+  cN [] (sk_nil) 3 28852187 1479225600 31 NB
 private def h130 : Good 3 836713423 42897600960 31 NB :=
-  chkN_sound [] (sk_nil) 3 836713423 42897600960 31 NB (by decide +kernel) rfl (by decide)
+  cN [] (sk_nil) 3 836713423 42897600960 31 NB
 private def h131 : Good 3 36673 1873920 33 NB :=
-  chkN_sound [] (sk_nil) 3 36673 1873920 33 NB (by decide +kernel) rfl (by decide)
+  cN [] (sk_nil) 3 36673 1873920 33 NB
 private def h132 : Good 3 1136863 58150080 33 NB :=
-  chkN_sound [] (sk_nil) 3 1136863 58150080 33 NB (by decide +kernel) rfl (by decide)
+  cN [] (sk_nil) 3 1136863 58150080 33 NB
 private def h133 : Good 3 1092525343 55884100800 33 NB :=
-  chkN_sound [] (sk_nil) 3 1092525343 55884100800 33 NB (by decide +kernel) rfl (by decide)
+  cN [] (sk_nil) 3 1092525343 55884100800 33 NB
 private def h134 : Good 3 43771 2225280 39 NB :=
-  chkN_sound [] (sk_nil) 3 43771 2225280 39 NB (by decide +kernel) rfl (by decide)
+  cN [] (sk_nil) 3 43771 2225280 39 NB
 private def g_4_1183_58560_17 : Good 4 1183 58560 17 NB :=
-  chkN_sound [(3, 341887, 17977920, 19), (3, 98805343, 5196672960, 19), (3, 28554744127, 1501839539520, 19), (3, 8252321052703, 434031627975360, 19), (3, 22477, 1171200, 21), (3, 427063, 22311360, 21), (3, 8114197, 423974400, 21), (3, 154169743, 8055572160, 21), (3, 55655277223, 2908062720960, 21), (3, 1057450267237, 55253191756800, 21), (3, 27209, 1405440, 25), (3, 14393561, 744883200, 25), (3, 331051903, 17132372160, 25), (3, 175126456687, 9063026278080, 25), (3, 34307, 1756800, 31), (3, 28852187, 1479225600, 31), (3, 836713423, 42897600960, 31), (3, 36673, 1873920, 33), (3, 1136863, 58150080, 33), (3, 1092525343, 55884100800, 33), (3, 43771, 2225280, 39)] (sk_cons h20 (sk_cons h32 (sk_cons h37 (sk_cons h38 (sk_cons h61 (sk_cons h72 (sk_cons h87 (sk_cons h99 (sk_cons h102 (sk_cons h103 (sk_cons h112 (sk_cons h116 (sk_cons h125 (sk_cons h126 (sk_cons h128 (sk_cons h129 (sk_cons h130 (sk_cons h131 (sk_cons h132 (sk_cons h133 (sk_cons h134 (sk_nil)))))))))))))))))))))) 4 1183 58560 17 NB (by decide +kernel) rfl (by decide)
+  cN [(3, 341887, 17977920, 19), (3, 98805343, 5196672960, 19), (3, 28554744127, 1501839539520, 19), (3, 8252321052703, 434031627975360, 19), (3, 22477, 1171200, 21), (3, 427063, 22311360, 21), (3, 8114197, 423974400, 21), (3, 154169743, 8055572160, 21), (3, 55655277223, 2908062720960, 21), (3, 1057450267237, 55253191756800, 21), (3, 27209, 1405440, 25), (3, 14393561, 744883200, 25), (3, 331051903, 17132372160, 25), (3, 175126456687, 9063026278080, 25), (3, 34307, 1756800, 31), (3, 28852187, 1479225600, 31), (3, 836713423, 42897600960, 31), (3, 36673, 1873920, 33), (3, 1136863, 58150080, 33), (3, 1092525343, 55884100800, 33), (3, 43771, 2225280, 39)] (sk_cons h20 (sk_cons h32 (sk_cons h37 (sk_cons h38 (sk_cons h61 (sk_cons h72 (sk_cons h87 (sk_cons h99 (sk_cons h102 (sk_cons h103 (sk_cons h112 (sk_cons h116 (sk_cons h125 (sk_cons h126 (sk_cons h128 (sk_cons h129 (sk_cons h130 (sk_cons h131 (sk_cons h132 (sk_cons h133 (sk_cons h134 (sk_nil)))))))))))))))))))))) 4 1183 58560 17 NB
 private def h135 : Good 2 125754083 6772366080 39 NB :=
-  chkN_sound [] (sk_nil) 2 125754083 6772366080 39 NB (by decide +kernel) rfl (by decide)
+  cN [] (sk_nil) 2 125754083 6772366080 39 NB
 private def h136 : Good 2 172157339627 9278141529600 39 NB :=
-  chkN_sound [] (sk_nil) 2 172157339627 9278141529600 39 NB (by decide +kernel) rfl (by decide)
+  cN [] (sk_nil) 2 172157339627 9278141529600 39 NB
 private def h137 : Good 2 6369821566199 343291414815360 39 NB :=
-  chkN_sound [] (sk_nil) 2 6369821566199 343291414815360 39 NB (by decide +kernel) rfl (by decide)
+  cN [] (sk_nil) 2 6369821566199 343291414815360 39 NB
 private def h138 : Good 2 5713313879 307073335680 43 NB :=
-  chkN_sound [] (sk_nil) 2 5713313879 307073335680 43 NB (by decide +kernel) rfl (by decide)
+  cN [] (sk_nil) 2 5713313879 307073335680 43 NB
 private def h139 : Good 2 9604080630599 516197762524800 43 NB :=
-  chkN_sound [] (sk_nil) 2 9604080630599 516197762524800 43 NB (by decide +kernel) rfl (by decide)
+  cN [] (sk_nil) 2 9604080630599 516197762524800 43 NB
 private def h140 : Good 2 146146637 7841687040 45 NB :=
-  chkN_sound [] (sk_nil) 2 146146637 7841687040 45 NB (by decide +kernel) rfl (by decide)
+  cN [] (sk_nil) 2 146146637 7841687040 45 NB
 private def h141 : Good 2 270225131813 14507121024000 45 NB :=
-  chkN_sound [] (sk_nil) 2 270225131813 14507121024000 45 NB (by decide +kernel) rfl (by decide)
+  cN [] (sk_nil) 2 270225131813 14507121024000 45 NB
 private def h142 : Good 2 11619680667959 623806382252160 45 NB :=
-  chkN_sound [] (sk_nil) 2 11619680667959 623806382252160 45 NB (by decide +kernel) rfl (by decide)
+  cN [] (sk_nil) 2 11619680667959 623806382252160 45 NB
 private def h143 : Good 2 7507858631 402242901120 49 NB :=
-  chkN_sound [] (sk_nil) 2 7507858631 402242901120 49 NB (by decide +kernel) rfl (by decide)
+  cN [] (sk_nil) 2 7507858631 402242901120 49 NB
 private def h144 : Good 2 11831080079 631077586560 61 NB :=
-  chkN_sound [] (sk_nil) 2 11831080079 631077586560 61 NB (by decide +kernel) rfl (by decide)
+  cN [] (sk_nil) 2 11831080079 631077586560 61 NB
 private def h145 : Good 2 207324299 11049649920 63 NB :=
-  chkN_sound [] (sk_nil) 2 207324299 11049649920 63 NB (by decide +kernel) rfl (by decide)
+  cN [] (sk_nil) 2 207324299 11049649920 63 NB
 private def h146 : Good 2 248109407 13188291840 75 NB :=
-  chkN_sound [] (sk_nil) 2 248109407 13188291840 75 NB (by decide +kernel) rfl (by decide)
+  cN [] (sk_nil) 2 248109407 13188291840 75 NB
 private def h147 : Good 3 3398759 178220160 19 NB :=
-  chkN_sound [(2, 125754083, 6772366080, 39), (2, 172157339627, 9278141529600, 39), (2, 6369821566199, 343291414815360, 39), (2, 5713313879, 307073335680, 43), (2, 9604080630599, 516197762524800, 43), (2, 146146637, 7841687040, 45), (2, 270225131813, 14507121024000, 45), (2, 11619680667959, 623806382252160, 45), (2, 7507858631, 402242901120, 49), (2, 11831080079, 631077586560, 61), (2, 207324299, 11049649920, 63), (2, 248109407, 13188291840, 75)] (sk_cons h135 (sk_cons h136 (sk_cons h137 (sk_cons h138 (sk_cons h139 (sk_cons h140 (sk_cons h141 (sk_cons h142 (sk_cons h143 (sk_cons h144 (sk_cons h145 (sk_cons h146 (sk_nil))))))))))))) 3 3398759 178220160 19 NB (by decide +kernel) rfl (by decide)
+  cN [(2, 125754083, 6772366080, 39), (2, 172157339627, 9278141529600, 39), (2, 6369821566199, 343291414815360, 39), (2, 5713313879, 307073335680, 43), (2, 9604080630599, 516197762524800, 43), (2, 146146637, 7841687040, 45), (2, 270225131813, 14507121024000, 45), (2, 11619680667959, 623806382252160, 45), (2, 7507858631, 402242901120, 49), (2, 11831080079, 631077586560, 61), (2, 207324299, 11049649920, 63), (2, 248109407, 13188291840, 75)] (sk_cons h135 (sk_cons h136 (sk_cons h137 (sk_cons h138 (sk_cons h139 (sk_cons h140 (sk_cons h141 (sk_cons h142 (sk_cons h143 (sk_cons h144 (sk_cons h145 (sk_cons h146 (sk_nil))))))))))))) 3 3398759 178220160 19 NB
 private def h148 : Good 2 97126335943 5237306336320 43 NB :=
-  chkN_sound [] (sk_nil) 2 97126335943 5237306336320 43 NB (by decide +kernel) rfl (by decide)
+  cN [] (sk_nil) 2 97126335943 5237306336320 43 NB
 private def h149 : Good 2 163269370720183 8804039616395200 43 NB :=
-  chkN_sound [] (sk_nil) 2 163269370720183 8804039616395200 43 NB (by decide +kernel) rfl (by decide)
+  cN [] (sk_nil) 2 163269370720183 8804039616395200 43 NB
 private def h150 : Good 2 2484492829 133744328960 45 NB :=
-  chkN_sound [] (sk_nil) 2 2484492829 133744328960 45 NB (by decide +kernel) rfl (by decide)
+  cN [] (sk_nil) 2 2484492829 133744328960 45 NB
 private def h151 : Good 2 106833191647 5754045789120 45 NB :=
-  chkN_sound [] (sk_nil) 2 106833191647 5754045789120 45 NB (by decide +kernel) rfl (by decide)
+  cN [] (sk_nil) 2 106833191647 5754045789120 45 NB
 private def h152 : Good 2 4593827240821 247427008576000 45 NB :=
-  chkN_sound [] (sk_nil) 2 4593827240821 247427008576000 45 NB (by decide +kernel) rfl (by decide)
+  cN [] (sk_nil) 2 4593827240821 247427008576000 45 NB
 private def h153 : Good 2 197534571355303 10639364408411840 45 NB :=
-  chkN_sound [] (sk_nil) 2 197534571355303 10639364408411840 45 NB (by decide +kernel) rfl (by decide)
+  cN [] (sk_nil) 2 197534571355303 10639364408411840 45 NB
 private def h154 : Good 2 2715608441 145902904320 49 NB :=
-  chkN_sound [] (sk_nil) 2 2715608441 145902904320 49 NB (by decide +kernel) rfl (by decide)
+  cN [] (sk_nil) 2 2715608441 145902904320 49 NB
 private def h155 : Good 2 127633596727 6860476146880 49 NB :=
-  chkN_sound [] (sk_nil) 2 127633596727 6860476146880 49 NB (by decide +kernel) rfl (by decide)
+  cN [] (sk_nil) 2 127633596727 6860476146880 49 NB
 private def h156 : Good 2 281942615169943 15154937711362240 49 NB :=
-  chkN_sound [] (sk_nil) 2 281942615169943 15154937711362240 49 NB (by decide +kernel) rfl (by decide)
+  cN [] (sk_nil) 2 281942615169943 15154937711362240 49 NB
 private def h157 : Good 2 455903336322343 24445487522568640 55 NB :=
-  chkN_sound [] (sk_nil) 2 455903336322343 24445487522568640 55 NB (by decide +kernel) rfl (by decide)
+  cN [] (sk_nil) 2 455903336322343 24445487522568640 55 NB
 private def h158 : Good 2 3408955277 182378630400 61 NB :=
-  chkN_sound [] (sk_nil) 2 3408955277 182378630400 61 NB (by decide +kernel) rfl (by decide)
+  cN [] (sk_nil) 2 3408955277 182378630400 61 NB
 private def h159 : Good 2 201128361343 10763378837440 61 NB :=
-  chkN_sound [] (sk_nil) 2 201128361343 10763378837440 61 NB (by decide +kernel) rfl (by decide)
+  cN [] (sk_nil) 2 201128361343 10763378837440 61 NB
 private def h160 : Good 2 11866573319237 635042391052800 61 NB :=
-  chkN_sound [] (sk_nil) 2 11866573319237 635042391052800 61 NB (by decide +kernel) rfl (by decide)
+  cN [] (sk_nil) 2 11866573319237 635042391052800 61 NB
 private def h161 : Good 2 3524513083 188457918080 63 NB :=
-  chkN_sound [] (sk_nil) 2 3524513083 188457918080 63 NB (by decide +kernel) rfl (by decide)
+  cN [] (sk_nil) 2 3524513083 188457918080 63 NB
 private def h162 : Good 2 13114713181843 701440371093760 63 NB :=
-  chkN_sound [] (sk_nil) 2 13114713181843 701440371093760 63 NB (by decide +kernel) rfl (by decide)
+  cN [] (sk_nil) 2 13114713181843 701440371093760 63 NB
 private def h163 : Good 2 4102302113 218854356480 73 NB :=
-  chkN_sound [] (sk_nil) 2 4102302113 218854356480 73 NB (by decide +kernel) rfl (by decide)
+  cN [] (sk_nil) 2 4102302113 218854356480 73 NB
 private def h164 : Good 2 291263450023 15541698953920 73 NB :=
-  chkN_sound [] (sk_nil) 2 291263450023 15541698953920 73 NB (by decide +kernel) rfl (by decide)
+  cN [] (sk_nil) 2 291263450023 15541698953920 73 NB
 private def h165 : Good 2 4217859919 224933644160 75 NB :=
-  chkN_sound [] (sk_nil) 2 4217859919 224933644160 75 NB (by decide +kernel) rfl (by decide)
+  cN [] (sk_nil) 2 4217859919 224933644160 75 NB
 private def h166 : Good 2 307903774087 16423195667520 75 NB :=
-  chkN_sound [] (sk_nil) 2 307903774087 16423195667520 75 NB (by decide +kernel) rfl (by decide)
+  cN [] (sk_nil) 2 307903774087 16423195667520 75 NB
 private def h167 : Good 2 4564533337 243171507200 81 NB :=
-  chkN_sound [] (sk_nil) 2 4564533337 243171507200 81 NB (by decide +kernel) rfl (by decide)
+  cN [] (sk_nil) 2 4564533337 243171507200 81 NB
 private def h168 : Good 3 57778903 3039643840 19 NB :=
-  chkN_sound [(2, 97126335943, 5237306336320, 43), (2, 163269370720183, 8804039616395200, 43), (2, 2484492829, 133744328960, 45), (2, 106833191647, 5754045789120, 45), (2, 4593827240821, 247427008576000, 45), (2, 197534571355303, 10639364408411840, 45), (2, 2715608441, 145902904320, 49), (2, 127633596727, 6860476146880, 49), (2, 281942615169943, 15154937711362240, 49), (2, 455903336322343, 24445487522568640, 55), (2, 3408955277, 182378630400, 61), (2, 201128361343, 10763378837440, 61), (2, 11866573319237, 635042391052800, 61), (2, 3524513083, 188457918080, 63), (2, 13114713181843, 701440371093760, 63), (2, 4102302113, 218854356480, 73), (2, 291263450023, 15541698953920, 73), (2, 4217859919, 224933644160, 75), (2, 307903774087, 16423195667520, 75), (2, 4564533337, 243171507200, 81)] (sk_cons h148 (sk_cons h149 (sk_cons h150 (sk_cons h151 (sk_cons h152 (sk_cons h153 (sk_cons h154 (sk_cons h155 (sk_cons h156 (sk_cons h157 (sk_cons h158 (sk_cons h159 (sk_cons h160 (sk_cons h161 (sk_cons h162 (sk_cons h163 (sk_cons h164 (sk_cons h165 (sk_cons h166 (sk_cons h167 (sk_nil))))))))))))))))))))) 3 57778903 3039643840 19 NB (by decide +kernel) rfl (by decide)
+  cN [(2, 97126335943, 5237306336320, 43), (2, 163269370720183, 8804039616395200, 43), (2, 2484492829, 133744328960, 45), (2, 106833191647, 5754045789120, 45), (2, 4593827240821, 247427008576000, 45), (2, 197534571355303, 10639364408411840, 45), (2, 2715608441, 145902904320, 49), (2, 127633596727, 6860476146880, 49), (2, 281942615169943, 15154937711362240, 49), (2, 455903336322343, 24445487522568640, 55), (2, 3408955277, 182378630400, 61), (2, 201128361343, 10763378837440, 61), (2, 11866573319237, 635042391052800, 61), (2, 3524513083, 188457918080, 63), (2, 13114713181843, 701440371093760, 63), (2, 4102302113, 218854356480, 73), (2, 291263450023, 15541698953920, 73), (2, 4217859919, 224933644160, 75), (2, 307903774087, 16423195667520, 75), (2, 4564533337, 243171507200, 81)] (sk_cons h148 (sk_cons h149 (sk_cons h150 (sk_cons h151 (sk_cons h152 (sk_cons h153 (sk_cons h154 (sk_cons h155 (sk_cons h156 (sk_cons h157 (sk_cons h158 (sk_cons h159 (sk_cons h160 (sk_cons h161 (sk_cons h162 (sk_cons h163 (sk_cons h164 (sk_cons h165 (sk_cons h166 (sk_cons h167 (sk_nil))))))))))))))))))))) 3 57778903 3039643840 19 NB
 private def h169 : Good 2 1651147711031 89051267347200 43 NB :=
-  chkN_sound [] (sk_nil) 2 1651147711031 89051267347200 43 NB (by decide +kernel) rfl (by decide)
+  cN [] (sk_nil) 2 1651147711031 89051267347200 43 NB
 private def h170 : Good 2 42236378093 2274089241600 45 NB :=
-  chkN_sound [] (sk_nil) 2 42236378093 2274089241600 45 NB (by decide +kernel) rfl (by decide)
+  cN [] (sk_nil) 2 42236378093 2274089241600 45 NB
 private def h171 : Good 2 78095063093957 4207065096960000 45 NB :=
-  chkN_sound [] (sk_nil) 2 78095063093957 4207065096960000 45 NB (by decide +kernel) rfl (by decide)
+  cN [] (sk_nil) 2 78095063093957 4207065096960000 45 NB
 private def h172 : Good 2 2169771144359 116650441324800 49 NB :=
-  chkN_sound [] (sk_nil) 2 2169771144359 116650441324800 49 NB (by decide +kernel) rfl (by decide)
+  cN [] (sk_nil) 2 2169771144359 116650441324800 49 NB
 private def h173 : Good 3 982241351 51683846400 19 NB :=
-  chkN_sound [(2, 1651147711031, 89051267347200, 43), (2, 42236378093, 2274089241600, 45), (2, 78095063093957, 4207065096960000, 45), (2, 2169771144359, 116650441324800, 49)] (sk_cons h169 (sk_cons h170 (sk_cons h171 (sk_cons h172 (sk_nil))))) 3 982241351 51683846400 19 NB (by decide +kernel) rfl (by decide)
+  cN [(2, 1651147711031, 89051267347200, 43), (2, 42236378093, 2274089241600, 45), (2, 78095063093957, 4207065096960000, 45), (2, 2169771144359, 116650441324800, 49)] (sk_cons h169 (sk_cons h170 (sk_cons h171 (sk_cons h172 (sk_nil))))) 3 982241351 51683846400 19 NB
 private def h174 : Good 2 28069511087527 1513888604532160 43 NB :=
-  chkN_sound [] (sk_nil) 2 28069511087527 1513888604532160 43 NB (by decide +kernel) rfl (by decide)
+  cN [] (sk_nil) 2 28069511087527 1513888604532160 43 NB
 private def h175 : Good 2 718018427581 38659952756480 45 NB :=
-  chkN_sound [] (sk_nil) 2 718018427581 38659952756480 45 NB (by decide +kernel) rfl (by decide)
+  cN [] (sk_nil) 2 718018427581 38659952756480 45 NB
 private def h176 : Good 2 30874792385983 1663256603818560 45 NB :=
-  chkN_sound [] (sk_nil) 2 30874792385983 1663256603818560 45 NB (by decide +kernel) rfl (by decide)
+  cN [] (sk_nil) 2 30874792385983 1663256603818560 45 NB
 private def h177 : Good 2 784810839449 42174493916160 49 NB :=
-  chkN_sound [] (sk_nil) 2 784810839449 42174493916160 49 NB (by decide +kernel) rfl (by decide)
+  cN [] (sk_nil) 2 784810839449 42174493916160 49 NB
 private def h178 : Good 2 36886109454103 1983079849349440 49 NB :=
-  chkN_sound [] (sk_nil) 2 36886109454103 1983079849349440 49 NB (by decide +kernel) rfl (by decide)
+  cN [] (sk_nil) 2 36886109454103 1983079849349440 49 NB
 private def h179 : Good 2 985188075053 52718117395200 61 NB :=
-  chkN_sound [] (sk_nil) 2 985188075053 52718117395200 61 NB (by decide +kernel) rfl (by decide)
+  cN [] (sk_nil) 2 985188075053 52718117395200 61 NB
 private def h180 : Good 2 1018584280987 54475387975040 63 NB :=
-  chkN_sound [] (sk_nil) 2 1018584280987 54475387975040 63 NB (by decide +kernel) rfl (by decide)
+  cN [] (sk_nil) 2 1018584280987 54475387975040 63 NB
 private def h181 : Good 3 16698102967 878635289920 19 NB :=
-  chkN_sound [(2, 28069511087527, 1513888604532160, 43), (2, 718018427581, 38659952756480, 45), (2, 30874792385983, 1663256603818560, 45), (2, 784810839449, 42174493916160, 49), (2, 36886109454103, 1983079849349440, 49), (2, 985188075053, 52718117395200, 61), (2, 1018584280987, 54475387975040, 63)] (sk_cons h174 (sk_cons h175 (sk_cons h176 (sk_cons h177 (sk_cons h178 (sk_cons h179 (sk_cons h180 (sk_nil)))))))) 3 16698102967 878635289920 19 NB (by decide +kernel) rfl (by decide)
+  cN [(2, 28069511087527, 1513888604532160, 43), (2, 718018427581, 38659952756480, 45), (2, 30874792385983, 1663256603818560, 45), (2, 784810839449, 42174493916160, 49), (2, 36886109454103, 1983079849349440, 49), (2, 985188075053, 52718117395200, 61), (2, 1018584280987, 54475387975040, 63)] (sk_cons h174 (sk_cons h175 (sk_cons h176 (sk_cons h177 (sk_cons h178 (sk_cons h179 (sk_cons h180 (sk_nil)))))))) 3 16698102967 878635289920 19 NB
 private def h182 : Good 3 4825751757463 253925777007040 19 NB :=
-  chkN_sound [] (sk_nil) 3 4825751757463 253925777007040 19 NB (by decide +kernel) rfl (by decide)
+  cN [] (sk_nil) 3 4825751757463 253925777007040 19 NB
 private def h183 : Good 2 110159777 5940672000 31 NB :=
-  (good_split (chkN_sound [] (sk_nil) 2 110159777 5940672000 31 1163 (by decide +kernel) rfl (by decide))
-    (chkN_sound [] (sk_nil) 2 110159777 5940672000 1163 NB (by decide +kernel) rfl (by decide)))
+  (good_split (cN [] (sk_nil) 2 110159777 5940672000 31 1163)
+    (cN [] (sk_nil) 2 110159777 5940672000 1163 NB))
 private def h184 : Good 2 92644372457 5002045824000 31 NB :=
-  (good_split (good_split (good_split (good_split (good_split (good_split (good_split (chkN_sound [] (sk_nil) 2 92644372457 5002045824000 31 3439 (by decide +kernel) rfl (by decide))
-    (chkN_sound [] (sk_nil) 2 92644372457 5002045824000 3439 6847 (by decide +kernel) rfl (by decide)))
-    (chkN_sound [] (sk_nil) 2 92644372457 5002045824000 6847 8221 (by decide +kernel) rfl (by decide)))
-    (chkN_sound [] (sk_nil) 2 92644372457 5002045824000 8221 9407 (by decide +kernel) rfl (by decide)))
-    (chkN_sound [] (sk_nil) 2 92644372457 5002045824000 9407 10631 (by decide +kernel) rfl (by decide)))
-    (chkN_sound [] (sk_nil) 2 92644372457 5002045824000 10631 11839 (by decide +kernel) rfl (by decide)))
-    (chkN_sound [] (sk_nil) 2 92644372457 5002045824000 11839 13007 (by decide +kernel) rfl (by decide)))
-    (chkN_sound [] (sk_nil) 2 92644372457 5002045824000 13007 NB (by decide +kernel) rfl (by decide)))
+  (good_split (good_split (good_split (good_split (good_split (good_split (good_split (cN [] (sk_nil) 2 92644372457 5002045824000 31 3439)
+    (cN [] (sk_nil) 2 92644372457 5002045824000 3439 6847))
+    (cN [] (sk_nil) 2 92644372457 5002045824000 6847 8221))
+    (cN [] (sk_nil) 2 92644372457 5002045824000 8221 9407))
+    (cN [] (sk_nil) 2 92644372457 5002045824000 9407 10631))
+    (cN [] (sk_nil) 2 92644372457 5002045824000 10631 11839))
+    (cN [] (sk_nil) 2 92644372457 5002045824000 11839 13007))
+    (cN [] (sk_nil) 2 92644372457 5002045824000 13007 NB))
 private def h185 : Good 2 2686686801253 145059526918400 31 NB :=
-  (good_split (chkN_sound [] (sk_nil) 2 2686686801253 145059526918400 31 3659 (by decide +kernel) rfl (by decide))
-    (chkN_sound [] (sk_nil) 2 2686686801253 145059526918400 3659 NB (by decide +kernel) rfl (by decide)))
+  (good_split (cN [] (sk_nil) 2 2686686801253 145059526918400 31 3659)
+    (cN [] (sk_nil) 2 2686686801253 145059526918400 3659 NB))
 private def h186 : Good 2 117757003 6336716800 33 NB :=
-  chkN_sound [] (sk_nil) 2 117757003 6336716800 33 NB (by decide +kernel) rfl (by decide)
+  cN [] (sk_nil) 2 117757003 6336716800 33 NB
 private def h187 : Good 2 3650467093 196636243200 33 NB :=
-  chkN_sound [] (sk_nil) 2 3650467093 196636243200 33 NB (by decide +kernel) rfl (by decide)
+  cN [] (sk_nil) 2 3650467093 196636243200 33 NB
 private def h188 : Good 2 3508098876373 188973766432000 33 NB :=
-  chkN_sound [] (sk_nil) 2 3508098876373 188973766432000 33 NB (by decide +kernel) rfl (by decide)
+  cN [] (sk_nil) 2 3508098876373 188973766432000 33 NB
 private def h189 : Good 2 7119212338693 381434905350400 39 NB :=
-  chkN_sound [] (sk_nil) 2 7119212338693 381434905350400 39 NB (by decide +kernel) rfl (by decide)
+  cN [] (sk_nil) 2 7119212338693 381434905350400 39 NB
 private def h190 : Good 2 6385468453 341192595200 43 NB :=
-  chkN_sound [] (sk_nil) 2 6385468453 341192595200 43 NB (by decide +kernel) rfl (by decide)
+  cN [] (sk_nil) 2 6385468453 341192595200 43 NB
 private def h191 : Good 2 10733972469493 573553069472000 43 NB :=
-  chkN_sound [] (sk_nil) 2 10733972469493 573553069472000 43 NB (by decide +kernel) rfl (by decide)
+  cN [] (sk_nil) 2 10733972469493 573553069472000 43 NB
 private def h192 : Good 2 163340359 8712985600 45 NB :=
-  chkN_sound [] (sk_nil) 2 163340359 8712985600 45 NB (by decide +kernel) rfl (by decide)
+  cN [] (sk_nil) 2 163340359 8712985600 45 NB
 private def h193 : Good 2 7023635437 374856403200 45 NB :=
-  chkN_sound [] (sk_nil) 2 7023635437 374856403200 45 NB (by decide +kernel) rfl (by decide)
+  cN [] (sk_nil) 2 7023635437 374856403200 45 NB
 private def h194 : Good 2 302016323791 16119023360000 45 NB :=
-  chkN_sound [] (sk_nil) 2 302016323791 16119023360000 45 NB (by decide +kernel) rfl (by decide)
+  cN [] (sk_nil) 2 302016323791 16119023360000 45 NB
 private def h195 : Good 2 12986701923013 693118202502400 45 NB :=
-  chkN_sound [] (sk_nil) 2 12986701923013 693118202502400 45 NB (by decide +kernel) rfl (by decide)
+  cN [] (sk_nil) 2 12986701923013 693118202502400 45 NB
 private def h196 : Good 2 178534811 9505075200 49 NB :=
-  chkN_sound [] (sk_nil) 2 178534811 9505075200 49 NB (by decide +kernel) rfl (by decide)
+  cN [] (sk_nil) 2 178534811 9505075200 49 NB
 private def h197 : Good 2 8391136117 446936556800 49 NB :=
-  chkN_sound [] (sk_nil) 2 8391136117 446936556800 49 NB (by decide +kernel) rfl (by decide)
+  cN [] (sk_nil) 2 8391136117 446936556800 49 NB
 private def h198 : Good 2 224118167 11881344000 61 NB :=
-  chkN_sound [] (sk_nil) 2 224118167 11881344000 61 NB (by decide +kernel) rfl (by decide)
+  cN [] (sk_nil) 2 224118167 11881344000 61 NB
 private def h199 : Good 2 13222971853 701197318400 61 NB :=
-  chkN_sound [] (sk_nil) 2 13222971853 701197318400 61 NB (by decide +kernel) rfl (by decide)
+  cN [] (sk_nil) 2 13222971853 701197318400 61 NB
 private def h200 : Good 2 231715393 12277388800 63 NB :=
-  chkN_sound [] (sk_nil) 2 231715393 12277388800 63 NB (by decide +kernel) rfl (by decide)
+  cN [] (sk_nil) 2 231715393 12277388800 63 NB
 private def h201 : Good 2 254507071 13465523200 69 NB :=
-  chkN_sound [] (sk_nil) 2 254507071 13465523200 69 NB (by decide +kernel) rfl (by decide)
+  cN [] (sk_nil) 2 254507071 13465523200 69 NB
 private def h202 : Good 3 3798613 198022400 21 NB :=
-  chkN_sound [(2, 110159777, 5940672000, 31), (2, 92644372457, 5002045824000, 31), (2, 2686686801253, 145059526918400, 31), (2, 117757003, 6336716800, 33), (2, 3650467093, 196636243200, 33), (2, 3508098876373, 188973766432000, 33), (2, 7119212338693, 381434905350400, 39), (2, 6385468453, 341192595200, 43), (2, 10733972469493, 573553069472000, 43), (2, 163340359, 8712985600, 45), (2, 7023635437, 374856403200, 45), (2, 302016323791, 16119023360000, 45), (2, 12986701923013, 693118202502400, 45), (2, 178534811, 9505075200, 49), (2, 8391136117, 446936556800, 49), (2, 224118167, 11881344000, 61), (2, 13222971853, 701197318400, 61), (2, 231715393, 12277388800, 63), (2, 254507071, 13465523200, 69)] (sk_cons h183 (sk_cons h184 (sk_cons h185 (sk_cons h186 (sk_cons h187 (sk_cons h188 (sk_cons h189 (sk_cons h190 (sk_cons h191 (sk_cons h192 (sk_cons h193 (sk_cons h194 (sk_cons h195 (sk_cons h196 (sk_cons h197 (sk_cons h198 (sk_cons h199 (sk_cons h200 (sk_cons h201 (sk_nil)))))))))))))))))))) 3 3798613 198022400 21 NB (by decide +kernel) rfl (by decide)
+  cN [(2, 110159777, 5940672000, 31), (2, 92644372457, 5002045824000, 31), (2, 2686686801253, 145059526918400, 31), (2, 117757003, 6336716800, 33), (2, 3650467093, 196636243200, 33), (2, 3508098876373, 188973766432000, 33), (2, 7119212338693, 381434905350400, 39), (2, 6385468453, 341192595200, 43), (2, 10733972469493, 573553069472000, 43), (2, 163340359, 8712985600, 45), (2, 7023635437, 374856403200, 45), (2, 302016323791, 16119023360000, 45), (2, 12986701923013, 693118202502400, 45), (2, 178534811, 9505075200, 49), (2, 8391136117, 446936556800, 49), (2, 224118167, 11881344000, 61), (2, 13222971853, 701197318400, 61), (2, 231715393, 12277388800, 63), (2, 254507071, 13465523200, 69)] (sk_cons h183 (sk_cons h184 (sk_cons h185 (sk_cons h186 (sk_cons h187 (sk_cons h188 (sk_cons h189 (sk_cons h190 (sk_cons h191 (sk_cons h192 (sk_cons h193 (sk_cons h194 (sk_cons h195 (sk_cons h196 (sk_cons h197 (sk_cons h198 (sk_cons h199 (sk_cons h200 (sk_cons h201 (sk_nil)))))))))))))))))))) 3 3798613 198022400 21 NB
 private def h203 : Good 2 2237383057 120714455040 33 NB :=
-  (good_split (good_split (chkN_sound [] (sk_nil) 2 2237383057 120714455040 33 1567 (by decide +kernel) rfl (by decide))
-    (chkN_sound [] (sk_nil) 2 2237383057 120714455040 1567 2269 (by decide +kernel) rfl (by decide)))
-    (chkN_sound [] (sk_nil) 2 2237383057 120714455040 2269 NB (by decide +kernel) rfl (by decide)))
+  (good_split (good_split (cN [] (sk_nil) 2 2237383057 120714455040 33 1567)
+    (cN [] (sk_nil) 2 2237383057 120714455040 1567 2269))
+    (cN [] (sk_nil) 2 2237383057 120714455040 2269 NB))
 private def h204 : Good 2 135265034435167 7266334946925120 39 NB :=
-  chkN_sound [] (sk_nil) 2 135265034435167 7266334946925120 39 NB (by decide +kernel) rfl (by decide)
+  cN [] (sk_nil) 2 135265034435167 7266334946925120 39 NB
 private def h205 : Good 2 121323900607 6499718938560 43 NB :=
-  chkN_sound [] (sk_nil) 2 121323900607 6499718938560 43 NB (by decide +kernel) rfl (by decide)
+  cN [] (sk_nil) 2 121323900607 6499718938560 43 NB
 private def h206 : Good 2 203945476920367 10926185973441600 43 NB :=
-  chkN_sound [] (sk_nil) 2 203945476920367 10926185973441600 43 NB (by decide +kernel) rfl (by decide)
+  cN [] (sk_nil) 2 203945476920367 10926185973441600 43 NB
 private def h207 : Good 2 3103466821 165982375680 45 NB :=
-  chkN_sound [] (sk_nil) 2 3103466821 165982375680 45 NB (by decide +kernel) rfl (by decide)
+  cN [] (sk_nil) 2 3103466821 165982375680 45 NB
 private def h208 : Good 2 133449073303 7141014480960 45 NB :=
-  chkN_sound [] (sk_nil) 2 133449073303 7141014480960 45 NB (by decide +kernel) rfl (by decide)
+  cN [] (sk_nil) 2 133449073303 7141014480960 45 NB
 private def h209 : Good 2 5738310152029 307067395008000 45 NB :=
-  chkN_sound [] (sk_nil) 2 5738310152029 307067395008000 45 NB (by decide +kernel) rfl (by decide)
+  cN [] (sk_nil) 2 5738310152029 307067395008000 45 NB
 private def h210 : Good 2 3392161409 181071682560 49 NB :=
-  chkN_sound [] (sk_nil) 2 3392161409 181071682560 49 NB (by decide +kernel) rfl (by decide)
+  cN [] (sk_nil) 2 3392161409 181071682560 49 NB
 private def h211 : Good 2 159431586223 8514141407040 49 NB :=
-  chkN_sound [] (sk_nil) 2 159431586223 8514141407040 49 NB (by decide +kernel) rfl (by decide)
+  cN [] (sk_nil) 2 159431586223 8514141407040 49 NB
 private def h212 : Good 2 4258245173 226339603200 61 NB :=
-  chkN_sound [] (sk_nil) 2 4258245173 226339603200 61 NB (by decide +kernel) rfl (by decide)
+  cN [] (sk_nil) 2 4258245173 226339603200 61 NB
 private def h213 : Good 2 4402592467 233884256640 63 NB :=
-  chkN_sound [] (sk_nil) 2 4402592467 233884256640 63 NB (by decide +kernel) rfl (by decide)
+  cN [] (sk_nil) 2 4402592467 233884256640 63 NB
 private def h214 : Good 2 4835634349 256518216960 69 NB :=
-  chkN_sound [] (sk_nil) 2 4835634349 256518216960 69 NB (by decide +kernel) rfl (by decide)
+  cN [] (sk_nil) 2 4835634349 256518216960 69 NB
 private def h215 : Good 3 72173647 3772326720 21 NB :=
-  chkN_sound [(2, 2237383057, 120714455040, 33), (2, 135265034435167, 7266334946925120, 39), (2, 121323900607, 6499718938560, 43), (2, 203945476920367, 10926185973441600, 43), (2, 3103466821, 165982375680, 45), (2, 133449073303, 7141014480960, 45), (2, 5738310152029, 307067395008000, 45), (2, 3392161409, 181071682560, 49), (2, 159431586223, 8514141407040, 49), (2, 4258245173, 226339603200, 61), (2, 4402592467, 233884256640, 63), (2, 4835634349, 256518216960, 69)] (sk_cons h203 (sk_cons h204 (sk_cons h205 (sk_cons h206 (sk_cons h207 (sk_cons h208 (sk_cons h209 (sk_cons h210 (sk_cons h211 (sk_cons h212 (sk_cons h213 (sk_cons h214 (sk_nil))))))))))))) 3 72173647 3772326720 21 NB (by decide +kernel) rfl (by decide)
+  cN [(2, 2237383057, 120714455040, 33), (2, 135265034435167, 7266334946925120, 39), (2, 121323900607, 6499718938560, 43), (2, 203945476920367, 10926185973441600, 43), (2, 3103466821, 165982375680, 45), (2, 133449073303, 7141014480960, 45), (2, 5738310152029, 307067395008000, 45), (2, 3392161409, 181071682560, 49), (2, 159431586223, 8514141407040, 49), (2, 4258245173, 226339603200, 61), (2, 4402592467, 233884256640, 63), (2, 4835634349, 256518216960, 69)] (sk_cons h203 (sk_cons h204 (sk_cons h205 (sk_cons h206 (sk_cons h207 (sk_cons h208 (sk_cons h209 (sk_cons h210 (sk_cons h211 (sk_cons h212 (sk_cons h213 (sk_cons h214 (sk_nil))))))))))))) 3 72173647 3772326720 21 NB
 private def h216 : Good 2 42510278083 2293891481600 33 NB :=
-  (good_split (chkN_sound [] (sk_nil) 2 42510278083 2293891481600 33 1951 (by decide +kernel) rfl (by decide))
-    (chkN_sound [] (sk_nil) 2 42510278083 2293891481600 1951 NB (by decide +kernel) rfl (by decide)))
+  (good_split (cN [] (sk_nil) 2 42510278083 2293891481600 33 1951)
+    (cN [] (sk_nil) 2 42510278083 2293891481600 1951 NB))
 private def h217 : Good 2 2305154111533 123511719462400 43 NB :=
-  chkN_sound [] (sk_nil) 2 2305154111533 123511719462400 43 NB (by decide +kernel) rfl (by decide)
+  cN [] (sk_nil) 2 2305154111533 123511719462400 43 NB
 private def h218 : Good 2 58965869599 3154100787200 45 NB :=
-  chkN_sound [] (sk_nil) 2 58965869599 3154100787200 45 NB (by decide +kernel) rfl (by decide)
+  cN [] (sk_nil) 2 58965869599 3154100787200 45 NB
 private def h219 : Good 2 2535532392757 135698017958400 45 NB :=
-  chkN_sound [] (sk_nil) 2 2535532392757 135698017958400 45 NB (by decide +kernel) rfl (by decide)
+  cN [] (sk_nil) 2 2535532392757 135698017958400 45 NB
 private def h220 : Good 2 64451066771 3440837222400 49 NB :=
-  chkN_sound [] (sk_nil) 2 64451066771 3440837222400 49 NB (by decide +kernel) rfl (by decide)
+  cN [] (sk_nil) 2 64451066771 3440837222400 49 NB
 private def h221 : Good 2 3029200138237 161791033561600 49 NB :=
-  chkN_sound [] (sk_nil) 2 3029200138237 161791033561600 49 NB (by decide +kernel) rfl (by decide)
+  cN [] (sk_nil) 2 3029200138237 161791033561600 49 NB
 private def h222 : Good 2 80906658287 4301046528000 61 NB :=
-  chkN_sound [] (sk_nil) 2 80906658287 4301046528000 61 NB (by decide +kernel) rfl (by decide)
+  cN [] (sk_nil) 2 80906658287 4301046528000 61 NB
 private def h223 : Good 2 83649256873 4444414745600 63 NB :=
-  chkN_sound [] (sk_nil) 2 83649256873 4444414745600 63 NB (by decide +kernel) rfl (by decide)
+  cN [] (sk_nil) 2 83649256873 4444414745600 63 NB
 private def h224 : Good 3 1371299293 71684108800 21 NB :=
-  chkN_sound [(2, 42510278083, 2293891481600, 33), (2, 2305154111533, 123511719462400, 43), (2, 58965869599, 3154100787200, 45), (2, 2535532392757, 135698017958400, 45), (2, 64451066771, 3440837222400, 49), (2, 3029200138237, 161791033561600, 49), (2, 80906658287, 4301046528000, 61), (2, 83649256873, 4444414745600, 63)] (sk_cons h216 (sk_cons h217 (sk_cons h218 (sk_cons h219 (sk_cons h220 (sk_cons h221 (sk_cons h222 (sk_cons h223 (sk_nil))))))))) 3 1371299293 71684108800 21 NB (by decide +kernel) rfl (by decide)
+  cN [(2, 42510278083, 2293891481600, 33), (2, 2305154111533, 123511719462400, 43), (2, 58965869599, 3154100787200, 45), (2, 2535532392757, 135698017958400, 45), (2, 64451066771, 3440837222400, 49), (2, 3029200138237, 161791033561600, 49), (2, 80906658287, 4301046528000, 61), (2, 83649256873, 4444414745600, 63)] (sk_cons h216 (sk_cons h217 (sk_cons h218 (sk_cons h219 (sk_cons h220 (sk_cons h221 (sk_cons h222 (sk_cons h223 (sk_nil))))))))) 3 1371299293 71684108800 21 NB
 private def h225 : Good 2 807695283577 43584254986240 33 NB :=
-  (good_split (chkN_sound [] (sk_nil) 2 807695283577 43584254986240 33 2053 (by decide +kernel) rfl (by decide))
-    (chkN_sound [] (sk_nil) 2 807695283577 43584254986240 2053 NB (by decide +kernel) rfl (by decide)))
+  (good_split (cN [] (sk_nil) 2 807695283577 43584254986240 33 2053)
+    (cN [] (sk_nil) 2 807695283577 43584254986240 2053 NB))
 private def h226 : Good 2 1120351522381 59928350606080 45 NB :=
-  chkN_sound [] (sk_nil) 2 1120351522381 59928350606080 45 NB (by decide +kernel) rfl (by decide)
+  cN [] (sk_nil) 2 1120351522381 59928350606080 45 NB
 private def h227 : Good 2 1224570268649 65376382479360 49 NB :=
-  chkN_sound [] (sk_nil) 2 1224570268649 65376382479360 49 NB (by decide +kernel) rfl (by decide)
+  cN [] (sk_nil) 2 1224570268649 65376382479360 49 NB
 private def h228 : Good 3 26054686567 1362007968320 21 NB :=
-  chkN_sound [(2, 807695283577, 43584254986240, 33), (2, 1120351522381, 59928350606080, 45), (2, 1224570268649, 65376382479360, 49)] (sk_cons h225 (sk_cons h226 (sk_cons h227 (sk_nil)))) 3 26054686567 1362007968320 21 NB (by decide +kernel) rfl (by decide)
+  cN [(2, 807695283577, 43584254986240, 33), (2, 1120351522381, 59928350606080, 45), (2, 1224570268649, 65376382479360, 49)] (sk_cons h225 (sk_cons h226 (sk_cons h227 (sk_nil)))) 3 26054686567 1362007968320 21 NB
 private def h229 : Good 3 9405741850687 491685074585920 21 NB :=
-  chkN_sound [] (sk_nil) 3 9405741850687 491685074585920 21 NB (by decide +kernel) rfl (by decide)
+  cN [] (sk_nil) 3 9405741850687 491685074585920 21 NB
 private def h230 : Good 2 133351309 7128806400 31 NB :=
-  chkN_sound [] (sk_nil) 2 133351309 7128806400 31 NB (by decide +kernel) rfl (by decide)
+  cN [] (sk_nil) 2 133351309 7128806400 31 NB
 private def h231 : Good 2 112148450869 6002454988800 31 NB :=
-  chkN_sound [] (sk_nil) 2 112148450869 6002454988800 31 NB (by decide +kernel) rfl (by decide)
+  cN [] (sk_nil) 2 112148450869 6002454988800 31 NB
 private def h232 : Good 2 3252305075201 174071432302080 31 NB :=
-  chkN_sound [] (sk_nil) 2 3252305075201 174071432302080 31 NB (by decide +kernel) rfl (by decide)
+  cN [] (sk_nil) 2 3252305075201 174071432302080 31 NB
 private def h233 : Good 2 142547951 7604060160 33 NB :=
-  chkN_sound [] (sk_nil) 2 142547951 7604060160 33 NB (by decide +kernel) rfl (by decide)
+  cN [] (sk_nil) 2 142547951 7604060160 33 NB
 private def h234 : Good 2 4418986481 235963491840 33 NB :=
-  chkN_sound [] (sk_nil) 2 4418986481 235963491840 33 NB (by decide +kernel) rfl (by decide)
+  cN [] (sk_nil) 2 4418986481 235963491840 33 NB
 private def h235 : Good 2 4246646008241 226768519718400 33 NB :=
-  chkN_sound [] (sk_nil) 2 4246646008241 226768519718400 33 NB (by decide +kernel) rfl (by decide)
+  cN [] (sk_nil) 2 4246646008241 226768519718400 33 NB
 private def h236 : Good 2 170137877 9029821440 39 NB :=
-  chkN_sound [] (sk_nil) 2 170137877 9029821440 39 NB (by decide +kernel) rfl (by decide)
+  cN [] (sk_nil) 2 170137877 9029821440 39 NB
 private def h237 : Good 2 232918753613 12370855372800 39 NB :=
-  chkN_sound [] (sk_nil) 2 232918753613 12370855372800 39 NB (by decide +kernel) rfl (by decide)
+  cN [] (sk_nil) 2 232918753613 12370855372800 39 NB
 private def h238 : Good 2 7729777601 409431114240 43 NB :=
-  chkN_sound [] (sk_nil) 2 7729777601 409431114240 43 NB (by decide +kernel) rfl (by decide)
+  cN [] (sk_nil) 2 7729777601 409431114240 43 NB
 private def h239 : Good 2 197727803 10455582720 45 NB :=
-  chkN_sound [] (sk_nil) 2 197727803 10455582720 45 NB (by decide +kernel) rfl (by decide)
+  cN [] (sk_nil) 2 197727803 10455582720 45 NB
 private def h240 : Good 2 8502295529 449827683840 45 NB :=
-  chkN_sound [] (sk_nil) 2 8502295529 449827683840 45 NB (by decide +kernel) rfl (by decide)
+  cN [] (sk_nil) 2 8502295529 449827683840 45 NB
 private def h241 : Good 2 216121087 11406090240 49 NB :=
-  chkN_sound [] (sk_nil) 2 216121087 11406090240 49 NB (by decide +kernel) rfl (by decide)
+  cN [] (sk_nil) 2 216121087 11406090240 49 NB
 private def h242 : Good 2 10157691089 536323868160 49 NB :=
-  chkN_sound [] (sk_nil) 2 10157691089 536323868160 49 NB (by decide +kernel) rfl (by decide)
+  cN [] (sk_nil) 2 10157691089 536323868160 49 NB
 private def h243 : Good 3 4598321 237626880 25 NB :=
-  chkN_sound [(2, 133351309, 7128806400, 31), (2, 112148450869, 6002454988800, 31), (2, 3252305075201, 174071432302080, 31), (2, 142547951, 7604060160, 33), (2, 4418986481, 235963491840, 33), (2, 4246646008241, 226768519718400, 33), (2, 170137877, 9029821440, 39), (2, 232918753613, 12370855372800, 39), (2, 7729777601, 409431114240, 43), (2, 197727803, 10455582720, 45), (2, 8502295529, 449827683840, 45), (2, 216121087, 11406090240, 49), (2, 10157691089, 536323868160, 49)] (sk_cons h230 (sk_cons h231 (sk_cons h232 (sk_cons h233 (sk_cons h234 (sk_cons h235 (sk_cons h236 (sk_cons h237 (sk_cons h238 (sk_cons h239 (sk_cons h240 (sk_cons h241 (sk_cons h242 (sk_nil)))))))))))))) 3 4598321 237626880 25 NB (by decide +kernel) rfl (by decide)
+  cN [(2, 133351309, 7128806400, 31), (2, 112148450869, 6002454988800, 31), (2, 3252305075201, 174071432302080, 31), (2, 142547951, 7604060160, 33), (2, 4418986481, 235963491840, 33), (2, 4246646008241, 226768519718400, 33), (2, 170137877, 9029821440, 39), (2, 232918753613, 12370855372800, 39), (2, 7729777601, 409431114240, 43), (2, 197727803, 10455582720, 45), (2, 8502295529, 449827683840, 45), (2, 216121087, 11406090240, 49), (2, 10157691089, 536323868160, 49)] (sk_cons h230 (sk_cons h231 (sk_cons h232 (sk_cons h233 (sk_cons h234 (sk_cons h235 (sk_cons h236 (sk_cons h237 (sk_cons h238 (sk_cons h239 (sk_cons h240 (sk_cons h241 (sk_cons h242 (sk_nil)))))))))))))) 3 4598321 237626880 25 NB
 private def h244 : Good 2 70542842461 3778267392000 31 NB :=
-  chkN_sound [] (sk_nil) 2 70542842461 3778267392000 31 NB (by decide +kernel) rfl (by decide)
+  cN [] (sk_nil) 2 70542842461 3778267392000 31 NB
 private def h245 : Good 2 75407866079 4030151884800 33 NB :=
-  chkN_sound [] (sk_nil) 2 75407866079 4030151884800 33 NB (by decide +kernel) rfl (by decide)
+  cN [] (sk_nil) 2 75407866079 4030151884800 33 NB
 private def h246 : Good 2 2337643848449 125060650675200 33 NB :=
-  chkN_sound [] (sk_nil) 2 2337643848449 125060650675200 33 NB (by decide +kernel) rfl (by decide)
+  cN [] (sk_nil) 2 2337643848449 125060650675200 33 NB
 private def h247 : Good 2 90002936933 4785805363200 39 NB :=
-  chkN_sound [] (sk_nil) 2 90002936933 4785805363200 39 NB (by decide +kernel) rfl (by decide)
+  cN [] (sk_nil) 2 90002936933 4785805363200 39 NB
 private def h248 : Good 2 104598007787 5541458841600 45 NB :=
-  chkN_sound [] (sk_nil) 2 104598007787 5541458841600 45 NB (by decide +kernel) rfl (by decide)
+  cN [] (sk_nil) 2 104598007787 5541458841600 45 NB
 private def h249 : Good 3 2432511809 125942246400 25 NB :=
-  chkN_sound [(2, 70542842461, 3778267392000, 31), (2, 75407866079, 4030151884800, 33), (2, 2337643848449, 125060650675200, 33), (2, 90002936933, 4785805363200, 39), (2, 104598007787, 5541458841600, 45)] (sk_cons h244 (sk_cons h245 (sk_cons h246 (sk_cons h247 (sk_cons h248 (sk_nil)))))) 3 2432511809 125942246400 25 NB (by decide +kernel) rfl (by decide)
+  cN [(2, 70542842461, 3778267392000, 31), (2, 75407866079, 4030151884800, 33), (2, 2337643848449, 125060650675200, 33), (2, 90002936933, 4785805363200, 39), (2, 104598007787, 5541458841600, 45)] (sk_cons h244 (sk_cons h245 (sk_cons h246 (sk_cons h247 (sk_cons h248 (sk_nil)))))) 3 2432511809 125942246400 25 NB
 private def h250 : Good 2 1622485376603 86900447049600 31 NB :=
-  chkN_sound [] (sk_nil) 2 1622485376603 86900447049600 31 NB (by decide +kernel) rfl (by decide)
+  cN [] (sk_nil) 2 1622485376603 86900447049600 31 NB
 private def h251 : Good 2 1734380919817 92693810186240 33 NB :=
-  chkN_sound [] (sk_nil) 2 1734380919817 92693810186240 33 NB (by decide +kernel) rfl (by decide)
+  cN [] (sk_nil) 2 1734380919817 92693810186240 33 NB
 private def h252 : Good 3 55947771607 2896681568320 25 NB :=
-  chkN_sound [(2, 1622485376603, 86900447049600, 31), (2, 1734380919817, 92693810186240, 33)] (sk_cons h250 (sk_cons h251 (sk_nil))) 3 55947771607 2896681568320 25 NB (by decide +kernel) rfl (by decide)
+  cN [(2, 1622485376603, 86900447049600, 31), (2, 1734380919817, 92693810186240, 33)] (sk_cons h250 (sk_cons h251 (sk_nil))) 3 55947771607 2896681568320 25 NB
 private def h253 : Good 3 29596371180103 1532344787268160 25 NB :=
-  chkN_sound [] (sk_nil) 3 29596371180103 1532344787268160 25 NB (by decide +kernel) rfl (by decide)
+  cN [] (sk_nil) 3 29596371180103 1532344787268160 25 NB
 private def h254 : Good 2 179734373 9505075200 33 NB :=
-  chkN_sound [] (sk_nil) 2 179734373 9505075200 33 NB (by decide +kernel) rfl (by decide)
+  cN [] (sk_nil) 2 179734373 9505075200 33 NB
 private def h255 : Good 2 5571765563 294954364800 33 NB :=
-  chkN_sound [] (sk_nil) 2 5571765563 294954364800 33 NB (by decide +kernel) rfl (by decide)
+  cN [] (sk_nil) 2 5571765563 294954364800 33 NB
 private def h256 : Good 2 214521671 11287276800 39 NB :=
-  chkN_sound [] (sk_nil) 2 214521671 11287276800 39 NB (by decide +kernel) rfl (by decide)
+  cN [] (sk_nil) 2 214521671 11287276800 39 NB
 private def h257 : Good 3 5797883 297033600 31 NB :=
-  chkN_sound [(2, 179734373, 9505075200, 33), (2, 5571765563, 294954364800, 33), (2, 214521671, 11287276800, 39)] (sk_cons h254 (sk_cons h255 (sk_cons h256 (sk_nil)))) 3 5797883 297033600 31 NB (by decide +kernel) rfl (by decide)
+  cN [(2, 179734373, 9505075200, 33), (2, 5571765563, 294954364800, 33), (2, 214521671, 11287276800, 39)] (sk_cons h254 (sk_cons h255 (sk_cons h256 (sk_nil)))) 3 5797883 297033600 31 NB
 private def h258 : Good 3 4876019603 250102291200 31 NB :=
-  chkN_sound [] (sk_nil) 3 4876019603 250102291200 31 NB (by decide +kernel) rfl (by decide)
+  cN [] (sk_nil) 3 4876019603 250102291200 31 NB
 private def h259 : Good 3 141404568487 7252976345920 31 NB :=
-  chkN_sound [] (sk_nil) 3 141404568487 7252976345920 31 NB (by decide +kernel) rfl (by decide)
+  cN [] (sk_nil) 3 141404568487 7252976345920 31 NB
 private def h260 : Good 3 6197737 316835840 33 NB :=
-  chkN_sound [] (sk_nil) 3 6197737 316835840 33 NB (by decide +kernel) rfl (by decide)
+  cN [] (sk_nil) 3 6197737 316835840 33 NB
 private def h261 : Good 3 192129847 9831812160 33 NB :=
-  chkN_sound [] (sk_nil) 3 192129847 9831812160 33 NB (by decide +kernel) rfl (by decide)
+  cN [] (sk_nil) 3 192129847 9831812160 33 NB
 private def g_4_199927_9901120_17 : Good 4 199927 9901120 17 NB :=
-  chkN_sound [(3, 3398759, 178220160, 19), (3, 57778903, 3039643840, 19), (3, 982241351, 51683846400, 19), (3, 16698102967, 878635289920, 19), (3, 4825751757463, 253925777007040, 19), (3, 3798613, 198022400, 21), (3, 72173647, 3772326720, 21), (3, 1371299293, 71684108800, 21), (3, 26054686567, 1362007968320, 21), (3, 9405741850687, 491685074585920, 21), (3, 4598321, 237626880, 25), (3, 2432511809, 125942246400, 25), (3, 55947771607, 2896681568320, 25), (3, 29596371180103, 1532344787268160, 25), (3, 5797883, 297033600, 31), (3, 4876019603, 250102291200, 31), (3, 141404568487, 7252976345920, 31), (3, 6197737, 316835840, 33), (3, 192129847, 9831812160, 33)] (sk_cons h147 (sk_cons h168 (sk_cons h173 (sk_cons h181 (sk_cons h182 (sk_cons h202 (sk_cons h215 (sk_cons h224 (sk_cons h228 (sk_cons h229 (sk_cons h243 (sk_cons h249 (sk_cons h252 (sk_cons h253 (sk_cons h257 (sk_cons h258 (sk_cons h259 (sk_cons h260 (sk_cons h261 (sk_nil)))))))))))))))))))) 4 199927 9901120 17 NB (by decide +kernel) rfl (by decide)
+  cN [(3, 3398759, 178220160, 19), (3, 57778903, 3039643840, 19), (3, 982241351, 51683846400, 19), (3, 16698102967, 878635289920, 19), (3, 4825751757463, 253925777007040, 19), (3, 3798613, 198022400, 21), (3, 72173647, 3772326720, 21), (3, 1371299293, 71684108800, 21), (3, 26054686567, 1362007968320, 21), (3, 9405741850687, 491685074585920, 21), (3, 4598321, 237626880, 25), (3, 2432511809, 125942246400, 25), (3, 55947771607, 2896681568320, 25), (3, 29596371180103, 1532344787268160, 25), (3, 5797883, 297033600, 31), (3, 4876019603, 250102291200, 31), (3, 141404568487, 7252976345920, 31), (3, 6197737, 316835840, 33), (3, 192129847, 9831812160, 33)] (sk_cons h147 (sk_cons h168 (sk_cons h173 (sk_cons h181 (sk_cons h182 (sk_cons h202 (sk_cons h215 (sk_cons h224 (sk_cons h228 (sk_cons h229 (sk_cons h243 (sk_cons h249 (sk_cons h252 (sk_cons h253 (sk_cons h257 (sk_cons h258 (sk_cons h259 (sk_cons h260 (sk_cons h261 (sk_nil)))))))))))))))))))) 4 199927 9901120 17 NB
 private def h262 : Good 2 21252440027 1144532931840 39 NB :=
-  chkN_sound [] (sk_nil) 2 21252440027 1144532931840 39 NB (by decide +kernel) rfl (by decide)
+  cN [] (sk_nil) 2 21252440027 1144532931840 39 NB
 private def h263 : Good 2 29094590396963 1568010116620800 39 NB :=
-  chkN_sound [] (sk_nil) 2 29094590396963 1568010116620800 39 NB (by decide +kernel) rfl (by decide)
+  cN [] (sk_nil) 2 29094590396963 1568010116620800 39 NB
 private def h264 : Good 2 965550045551 51895532672640 43 NB :=
-  chkN_sound [] (sk_nil) 2 965550045551 51895532672640 43 NB (by decide +kernel) rfl (by decide)
+  cN [] (sk_nil) 2 965550045551 51895532672640 43 NB
 private def h265 : Good 2 24698781653 1325248657920 45 NB :=
-  chkN_sound [] (sk_nil) 2 24698781653 1325248657920 45 NB (by decide +kernel) rfl (by decide)
+  cN [] (sk_nil) 2 24698781653 1325248657920 45 NB
 private def h266 : Good 3 574390271 30119287680 19 NB :=
-  chkN_sound [(2, 21252440027, 1144532931840, 39), (2, 29094590396963, 1568010116620800, 39), (2, 965550045551, 51895532672640, 43), (2, 24698781653, 1325248657920, 45)] (sk_cons h262 (sk_cons h263 (sk_cons h264 (sk_cons h265 (sk_nil))))) 3 574390271 30119287680 19 NB (by decide +kernel) rfl (by decide)
+  cN [(2, 21252440027, 1144532931840, 39), (2, 29094590396963, 1568010116620800, 39), (2, 965550045551, 51895532672640, 43), (2, 24698781653, 1325248657920, 45)] (sk_cons h262 (sk_cons h263 (sk_cons h264 (sk_cons h265 (sk_nil))))) 3 574390271 30119287680 19 NB
 private def h267 : Good 2 16414350774367 885107140583360 43 NB :=
-  chkN_sound [] (sk_nil) 2 16414350774367 885107140583360 43 NB (by decide +kernel) rfl (by decide)
+  cN [] (sk_nil) 2 16414350774367 885107140583360 43 NB
 private def h268 : Good 2 419879288101 22602852110080 45 NB :=
-  chkN_sound [] (sk_nil) 2 419879288101 22602852110080 45 NB (by decide +kernel) rfl (by decide)
+  cN [] (sk_nil) 2 419879288101 22602852110080 45 NB
 private def h269 : Good 2 18054809388343 972436341917760 45 NB :=
-  chkN_sound [] (sk_nil) 2 18054809388343 972436341917760 45 NB (by decide +kernel) rfl (by decide)
+  cN [] (sk_nil) 2 18054809388343 972436341917760 45 NB
 private def h270 : Good 2 458937826529 24657656847360 49 NB :=
-  chkN_sound [] (sk_nil) 2 458937826529 24657656847360 49 NB (by decide +kernel) rfl (by decide)
+  cN [] (sk_nil) 2 458937826529 24657656847360 49 NB
 private def h271 : Good 2 21570077846863 1159423573010240 49 NB :=
-  chkN_sound [] (sk_nil) 2 21570077846863 1159423573010240 49 NB (by decide +kernel) rfl (by decide)
+  cN [] (sk_nil) 2 21570077846863 1159423573010240 49 NB
 private def h272 : Good 2 576113441813 30822071059200 61 NB :=
-  chkN_sound [] (sk_nil) 2 576113441813 30822071059200 61 NB (by decide +kernel) rfl (by decide)
+  cN [] (sk_nil) 2 576113441813 30822071059200 61 NB
 private def h273 : Good 2 595642711027 31849473427840 63 NB :=
-  chkN_sound [] (sk_nil) 2 595642711027 31849473427840 63 NB (by decide +kernel) rfl (by decide)
+  cN [] (sk_nil) 2 595642711027 31849473427840 63 NB
 private def h274 : Good 3 9764634607 513701184320 19 NB :=
-  chkN_sound [(2, 16414350774367, 885107140583360, 43), (2, 419879288101, 22602852110080, 45), (2, 18054809388343, 972436341917760, 45), (2, 458937826529, 24657656847360, 49), (2, 21570077846863, 1159423573010240, 49), (2, 576113441813, 30822071059200, 61), (2, 595642711027, 31849473427840, 63)] (sk_cons h267 (sk_cons h268 (sk_cons h269 (sk_cons h270 (sk_cons h271 (sk_cons h272 (sk_cons h273 (sk_nil)))))))) 3 9764634607 513701184320 19 NB (by decide +kernel) rfl (by decide)
+  cN [(2, 16414350774367, 885107140583360, 43), (2, 419879288101, 22602852110080, 45), (2, 18054809388343, 972436341917760, 45), (2, 458937826529, 24657656847360, 49), (2, 21570077846863, 1159423573010240, 49), (2, 576113441813, 30822071059200, 61), (2, 595642711027, 31849473427840, 63)] (sk_cons h267 (sk_cons h268 (sk_cons h269 (sk_cons h270 (sk_cons h271 (sk_cons h272 (sk_cons h273 (sk_nil)))))))) 3 9764634607 513701184320 19 NB
 private def h275 : Good 3 165998788319 8734593427200 19 NB :=
-  chkN_sound [] (sk_nil) 3 165998788319 8734593427200 19 NB (by decide +kernel) rfl (by decide)
+  cN [] (sk_nil) 3 165998788319 8734593427200 19 NB
 private def h276 : Good 3 2821979401423 148489761556160 19 NB :=
-  chkN_sound [] (sk_nil) 3 2821979401423 148489761556160 19 NB (by decide +kernel) rfl (by decide)
+  cN [] (sk_nil) 3 2821979401423 148489761556160 19 NB
 private def h277 : Good 2 18617002313 1003976256000 31 NB :=
-  (good_split (chkN_sound [] (sk_nil) 2 18617002313 1003976256000 31 1343 (by decide +kernel) rfl (by decide))
-    (chkN_sound [] (sk_nil) 2 18617002313 1003976256000 1343 NB (by decide +kernel) rfl (by decide)))
+  (good_split (cN [] (sk_nil) 2 18617002313 1003976256000 31 1343)
+    (cN [] (sk_nil) 2 18617002313 1003976256000 1343 NB))
 private def h278 : Good 2 15656898945233 845348007552000 31 NB :=
-  chkN_sound [] (sk_nil) 2 15656898945233 845348007552000 31 NB (by decide +kernel) rfl (by decide)
+  cN [] (sk_nil) 2 15656898945233 845348007552000 31 NB
 private def h279 : Good 2 19900933507 1070908006400 33 NB :=
-  chkN_sound [] (sk_nil) 2 19900933507 1070908006400 33 NB (by decide +kernel) rfl (by decide)
+  cN [] (sk_nil) 2 19900933507 1070908006400 33 NB
 private def h280 : Good 2 616928938717 33231614073600 33 NB :=
-  chkN_sound [] (sk_nil) 2 616928938717 33231614073600 33 NB (by decide +kernel) rfl (by decide)
+  cN [] (sk_nil) 2 616928938717 33231614073600 33 NB
 private def h281 : Good 2 1079144168557 57661702969600 43 NB :=
-  chkN_sound [] (sk_nil) 2 1079144168557 57661702969600 43 NB (by decide +kernel) rfl (by decide)
+  cN [] (sk_nil) 2 1079144168557 57661702969600 43 NB
 private def h282 : Good 2 27604520671 1472498508800 45 NB :=
-  chkN_sound [] (sk_nil) 2 27604520671 1472498508800 45 NB (by decide +kernel) rfl (by decide)
+  cN [] (sk_nil) 2 27604520671 1472498508800 45 NB
 private def h283 : Good 2 1186994388853 63350901753600 45 NB :=
-  chkN_sound [] (sk_nil) 2 1186994388853 63350901753600 45 NB (by decide +kernel) rfl (by decide)
+  cN [] (sk_nil) 2 1186994388853 63350901753600 45 NB
 private def h284 : Good 2 30172383059 1606362009600 49 NB :=
-  chkN_sound [] (sk_nil) 2 30172383059 1606362009600 49 NB (by decide +kernel) rfl (by decide)
+  cN [] (sk_nil) 2 30172383059 1606362009600 49 NB
 private def h285 : Good 2 1418102003773 75532480326400 49 NB :=
-  chkN_sound [] (sk_nil) 2 1418102003773 75532480326400 49 NB (by decide +kernel) rfl (by decide)
+  cN [] (sk_nil) 2 1418102003773 75532480326400 49 NB
 private def h286 : Good 2 37875970223 2007952512000 61 NB :=
-  chkN_sound [] (sk_nil) 2 37875970223 2007952512000 61 NB (by decide +kernel) rfl (by decide)
+  cN [] (sk_nil) 2 37875970223 2007952512000 61 NB
 private def h287 : Good 2 39159901417 2074884262400 63 NB :=
-  chkN_sound [] (sk_nil) 2 39159901417 2074884262400 63 NB (by decide +kernel) rfl (by decide)
+  cN [] (sk_nil) 2 39159901417 2074884262400 63 NB
 private def h288 : Good 3 641965597 33465875200 21 NB :=
-  chkN_sound [(2, 18617002313, 1003976256000, 31), (2, 15656898945233, 845348007552000, 31), (2, 19900933507, 1070908006400, 33), (2, 616928938717, 33231614073600, 33), (2, 1079144168557, 57661702969600, 43), (2, 27604520671, 1472498508800, 45), (2, 1186994388853, 63350901753600, 45), (2, 30172383059, 1606362009600, 49), (2, 1418102003773, 75532480326400, 49), (2, 37875970223, 2007952512000, 61), (2, 39159901417, 2074884262400, 63)] (sk_cons h277 (sk_cons h278 (sk_cons h279 (sk_cons h280 (sk_cons h281 (sk_cons h282 (sk_cons h283 (sk_cons h284 (sk_cons h285 (sk_cons h286 (sk_cons h287 (sk_nil)))))))))))) 3 641965597 33465875200 21 NB (by decide +kernel) rfl (by decide)
+  cN [(2, 18617002313, 1003976256000, 31), (2, 15656898945233, 845348007552000, 31), (2, 19900933507, 1070908006400, 33), (2, 616928938717, 33231614073600, 33), (2, 1079144168557, 57661702969600, 43), (2, 27604520671, 1472498508800, 45), (2, 1186994388853, 63350901753600, 45), (2, 30172383059, 1606362009600, 49), (2, 1418102003773, 75532480326400, 49), (2, 37875970223, 2007952512000, 61), (2, 39159901417, 2074884262400, 63)] (sk_cons h277 (sk_cons h278 (sk_cons h279 (sk_cons h280 (sk_cons h281 (sk_cons h282 (sk_cons h283 (sk_cons h284 (sk_cons h285 (sk_cons h286 (sk_cons h287 (sk_nil)))))))))))) 3 641965597 33465875200 21 NB
 private def h289 : Good 2 378117736633 20400797521920 33 NB :=
-  (good_split (chkN_sound [] (sk_nil) 2 378117736633 20400797521920 33 1919 (by decide +kernel) rfl (by decide))
-    (chkN_sound [] (sk_nil) 2 378117736633 20400797521920 1919 NB (by decide +kernel) rfl (by decide)))
+  (good_split (cN [] (sk_nil) 2 378117736633 20400797521920 33 1919)
+    (cN [] (sk_nil) 2 378117736633 20400797521920 1919 NB))
 private def h290 : Good 2 20503739202583 1098455441570880 43 NB :=
-  chkN_sound [] (sk_nil) 2 20503739202583 1098455441570880 43 NB (by decide +kernel) rfl (by decide)
+  cN [] (sk_nil) 2 20503739202583 1098455441570880 43 NB
 private def h291 : Good 2 524485892749 28051096592640 45 NB :=
-  chkN_sound [] (sk_nil) 2 524485892749 28051096592640 45 NB (by decide +kernel) rfl (by decide)
+  cN [] (sk_nil) 2 524485892749 28051096592640 45 NB
 private def h292 : Good 3 12197346343 637524922560 21 NB :=
-  chkN_sound [(2, 378117736633, 20400797521920, 33), (2, 20503739202583, 1098455441570880, 43), (2, 524485892749, 28051096592640, 45)] (sk_cons h289 (sk_cons h290 (sk_cons h291 (sk_nil)))) 3 12197346343 637524922560 21 NB (by decide +kernel) rfl (by decide)
+  cN [(2, 378117736633, 20400797521920, 33), (2, 20503739202583, 1098455441570880, 43), (2, 524485892749, 28051096592640, 45)] (sk_cons h289 (sk_cons h290 (sk_cons h291 (sk_nil)))) 3 12197346343 637524922560 21 NB
 private def h293 : Good 2 7184236996027 387668698316800 33 NB :=
-  (good_split (chkN_sound [] (sk_nil) 2 7184236996027 387668698316800 33 2217 (by decide +kernel) rfl (by decide))
-    (chkN_sound [] (sk_nil) 2 7184236996027 387668698316800 2217 NB (by decide +kernel) rfl (by decide)))
+  (good_split (cN [] (sk_nil) 2 7184236996027 387668698316800 33 2217)
+    (cN [] (sk_nil) 2 7184236996027 387668698316800 2217 NB))
 private def h294 : Good 2 9965231962231 533044460185600 45 NB :=
-  chkN_sound [] (sk_nil) 2 9965231962231 533044460185600 45 NB (by decide +kernel) rfl (by decide)
+  cN [] (sk_nil) 2 9965231962231 533044460185600 45 NB
 private def h295 : Good 3 231749580517 12114646822400 21 NB :=
-  chkN_sound [(2, 7184236996027, 387668698316800, 33), (2, 9965231962231, 533044460185600, 45)] (sk_cons h293 (sk_cons h294 (sk_nil))) 3 231749580517 12114646822400 21 NB (by decide +kernel) rfl (by decide)
+  cN [(2, 7184236996027, 387668698316800, 33), (2, 9965231962231, 533044460185600, 45)] (sk_cons h293 (sk_cons h294 (sk_nil))) 3 231749580517 12114646822400 21 NB
 private def h296 : Good 3 4403242029823 230179962919360 21 NB :=
-  chkN_sound [] (sk_nil) 3 4403242029823 230179962919360 21 NB (by decide +kernel) rfl (by decide)
+  cN [] (sk_nil) 3 4403242029823 230179962919360 21 NB
 private def h297 : Good 2 22536371221 1204771507200 31 NB :=
-  chkN_sound [] (sk_nil) 2 22536371221 1204771507200 31 NB (by decide +kernel) rfl (by decide)
+  cN [] (sk_nil) 2 22536371221 1204771507200 31 NB
 private def h298 : Good 2 549639557708969 29418150821859840 31 NB :=
-  chkN_sound [] (sk_nil) 2 549639557708969 29418150821859840 31 NB (by decide +kernel) rfl (by decide)
+  cN [] (sk_nil) 2 549639557708969 29418150821859840 31 NB
 private def h299 : Good 2 24090603719 1285089607680 33 NB :=
-  chkN_sound [] (sk_nil) 2 24090603719 1285089607680 33 NB (by decide +kernel) rfl (by decide)
+  cN [] (sk_nil) 2 24090603719 1285089607680 33 NB
 private def h300 : Good 2 746808715289 39877936888320 33 NB :=
-  chkN_sound [] (sk_nil) 2 746808715289 39877936888320 33 NB (by decide +kernel) rfl (by decide)
+  cN [] (sk_nil) 2 746808715289 39877936888320 33 NB
 private def h301 : Good 2 28753301213 1526043909120 39 NB :=
-  chkN_sound [] (sk_nil) 2 28753301213 1526043909120 39 NB (by decide +kernel) rfl (by decide)
+  cN [] (sk_nil) 2 28753301213 1526043909120 39 NB
 private def h302 : Good 2 1306332414569 69194043563520 43 NB :=
-  chkN_sound [] (sk_nil) 2 1306332414569 69194043563520 43 NB (by decide +kernel) rfl (by decide)
+  cN [] (sk_nil) 2 1306332414569 69194043563520 43 NB
 private def h303 : Good 2 33415998707 1766998210560 45 NB :=
-  chkN_sound [] (sk_nil) 2 33415998707 1766998210560 45 NB (by decide +kernel) rfl (by decide)
+  cN [] (sk_nil) 2 33415998707 1766998210560 45 NB
 private def h304 : Good 3 777116249 40159050240 25 NB :=
-  chkN_sound [(2, 22536371221, 1204771507200, 31), (2, 549639557708969, 29418150821859840, 31), (2, 24090603719, 1285089607680, 33), (2, 746808715289, 39877936888320, 33), (2, 28753301213, 1526043909120, 39), (2, 1306332414569, 69194043563520, 43), (2, 33415998707, 1766998210560, 45)] (sk_cons h297 (sk_cons h298 (sk_cons h299 (sk_cons h300 (sk_cons h301 (sk_cons h302 (sk_cons h303 (sk_nil)))))))) 3 777116249 40159050240 25 NB (by decide +kernel) rfl (by decide)
+  cN [(2, 22536371221, 1204771507200, 31), (2, 549639557708969, 29418150821859840, 31), (2, 24090603719, 1285089607680, 33), (2, 746808715289, 39877936888320, 33), (2, 28753301213, 1526043909120, 39), (2, 1306332414569, 69194043563520, 43), (2, 33415998707, 1766998210560, 45)] (sk_cons h297 (sk_cons h298 (sk_cons h299 (sk_cons h300 (sk_cons h301 (sk_cons h302 (sk_cons h303 (sk_nil)))))))) 3 777116249 40159050240 25 NB
 private def h305 : Good 3 411094495721 21284296627200 25 NB :=
-  chkN_sound [] (sk_nil) 3 411094495721 21284296627200 25 NB (by decide +kernel) rfl (by decide)
+  cN [] (sk_nil) 3 411094495721 21284296627200 25 NB
 private def h306 : Good 3 9455173401583 489540495719360 25 NB :=
-  chkN_sound [] (sk_nil) 3 9455173401583 489540495719360 25 NB (by decide +kernel) rfl (by decide)
+  cN [] (sk_nil) 3 9455173401583 489540495719360 25 NB
 private def h307 : Good 3 979842227 50198812800 31 NB :=
-  chkN_sound [] (sk_nil) 3 979842227 50198812800 31 NB (by decide +kernel) rfl (by decide)
+  cN [] (sk_nil) 3 979842227 50198812800 31 NB
 private def h308 : Good 3 824047312907 42267400377600 31 NB :=
-  chkN_sound [] (sk_nil) 3 824047312907 42267400377600 31 NB (by decide +kernel) rfl (by decide)
+  cN [] (sk_nil) 3 824047312907 42267400377600 31 NB
 private def h309 : Good 3 1047417553 53545400320 33 NB :=
-  chkN_sound [] (sk_nil) 3 1047417553 53545400320 33 NB (by decide +kernel) rfl (by decide)
+  cN [] (sk_nil) 3 1047417553 53545400320 33 NB
 private def g_4_33787663_1673293760_17 : Good 4 33787663 1673293760 17 NB :=
-  chkN_sound [(3, 574390271, 30119287680, 19), (3, 9764634607, 513701184320, 19), (3, 165998788319, 8734593427200, 19), (3, 2821979401423, 148489761556160, 19), (3, 641965597, 33465875200, 21), (3, 12197346343, 637524922560, 21), (3, 231749580517, 12114646822400, 21), (3, 4403242029823, 230179962919360, 21), (3, 777116249, 40159050240, 25), (3, 411094495721, 21284296627200, 25), (3, 9455173401583, 489540495719360, 25), (3, 979842227, 50198812800, 31), (3, 824047312907, 42267400377600, 31), (3, 1047417553, 53545400320, 33)] (sk_cons h266 (sk_cons h274 (sk_cons h275 (sk_cons h276 (sk_cons h288 (sk_cons h292 (sk_cons h295 (sk_cons h296 (sk_cons h304 (sk_cons h305 (sk_cons h306 (sk_cons h307 (sk_cons h308 (sk_cons h309 (sk_nil))))))))))))))) 4 33787663 1673293760 17 NB (by decide +kernel) rfl (by decide)
+  cN [(3, 574390271, 30119287680, 19), (3, 9764634607, 513701184320, 19), (3, 165998788319, 8734593427200, 19), (3, 2821979401423, 148489761556160, 19), (3, 641965597, 33465875200, 21), (3, 12197346343, 637524922560, 21), (3, 231749580517, 12114646822400, 21), (3, 4403242029823, 230179962919360, 21), (3, 777116249, 40159050240, 25), (3, 411094495721, 21284296627200, 25), (3, 9455173401583, 489540495719360, 25), (3, 979842227, 50198812800, 31), (3, 824047312907, 42267400377600, 31), (3, 1047417553, 53545400320, 33)] (sk_cons h266 (sk_cons h274 (sk_cons h275 (sk_cons h276 (sk_cons h288 (sk_cons h292 (sk_cons h295 (sk_cons h296 (sk_cons h304 (sk_cons h305 (sk_cons h306 (sk_cons h307 (sk_cons h308 (sk_cons h309 (sk_nil))))))))))))))) 4 33787663 1673293760 17 NB
 private def h310 : Good 3 108492185893 5655732998400 21 NB :=
-  chkN_sound [] (sk_nil) 3 108492185893 5655732998400 21 NB (by decide +kernel) rfl (by decide)
+  cN [] (sk_nil) 3 108492185893 5655732998400 21 NB
 private def g_4_5710115047_282786649920_17 : Good 4 5710115047 282786649920 17 NB :=
-  chkN_sound [(3, 108492185893, 5655732998400, 21)] (sk_cons h310 (sk_nil)) 4 5710115047 282786649920 17 NB (by decide +kernel) rfl (by decide)
+  cN [(3, 108492185893, 5655732998400, 21)] (sk_cons h310 (sk_nil)) 4 5710115047 282786649920 17 NB
 private def g_4_965009442943_47790943840960_17 : Good 4 965009442943 47790943840960 17 NB :=
-  chkN_sound [] (sk_nil) 4 965009442943 47790943840960 17 NB (by decide +kernel) rfl (by decide)
+  cN [] (sk_nil) 4 965009442943 47790943840960 17 NB
 private def g_4_163086595857367_8076669509126720_17 : Good 4 163086595857367 8076669509126720 17 NB :=
-  chkN_sound [] (sk_nil) 4 163086595857367 8076669509126720 17 NB (by decide +kernel) rfl (by decide)
+  cN [] (sk_nil) 4 163086595857367 8076669509126720 17 NB
 
 /- ### Coverage of proper divisors -/
 
@@ -1381,13 +1388,13 @@ private def Cov (N : ℕ) : Prop :=
 
 private lemma propsum {N : ℕ} (hN : 0 < N) :
     ∑ d ∈ N.properDivisors, d + N = ∑ d ∈ N.divisors, d := by
-  rw [← Nat.insert_self_properDivisors hN.ne', Finset.sum_insert Nat.self_notMem_properDivisors]
+  rw [← Nat.insert_self_properDivisors hN.ne', sum_insert Nat.self_notMem_properDivisors]
   ring
 
 private lemma prop_mono {d N : ℕ} (h : d ∣ N) (hN : N ≠ 0) : d.properDivisors ⊆ N.properDivisors := by
   intro x hx
-  rw [Nat.mem_properDivisors] at hx ⊢
-  exact ⟨hx.1.trans h, lt_of_lt_of_le hx.2 (Nat.le_of_dvd (Nat.pos_of_ne_zero hN) h)⟩
+  rw [mem_properDivisors] at hx ⊢
+  exact ⟨hx.1.trans h, lt_of_lt_of_le hx.2 (le_of_dvd (Nat.pos_of_ne_zero hN) h)⟩
 
 private lemma propsum_mono {d N : ℕ} (h : d ∣ N) (hN : N ≠ 0) :
     ∑ x ∈ d.properDivisors, x ≤ ∑ x ∈ N.properDivisors, x :=
@@ -1396,7 +1403,7 @@ private lemma propsum_mono {d N : ℕ} (h : d ∣ N) (hN : N ≠ 0) :
 private lemma sig_mul_pow {m p : ℕ} (hp : p.Prime) (hnd : ¬ p ∣ m) (k : ℕ) :
     ∑ d ∈ (m * p ^ k).divisors, d = (∑ d ∈ m.divisors, d) * sigmaPE p k := by
   have hcop : Nat.Coprime m (p ^ k) :=
-    Nat.Coprime.pow_right k ((Nat.Prime.coprime_iff_not_dvd hp).mpr hnd).symm
+    Nat.Coprime.pow_right k ((Nat.Prime.coprime_iff_not_dvd hp).2 hnd).symm
   rw [sum_divisors_mul_coprime hcop, sum_divisors_prime_pow_eq_sigmaPE hp]
 
 private lemma lift_core {A X : Finset ℕ} {p W : ℕ} (hp : 0 < p)
@@ -1412,14 +1419,14 @@ private lemma lift_core {A X : Finset ℕ} {p W : ℕ} (hp : 0 < p)
     Nat.eq_of_mul_eq_mul_left hp h
   have himg : ∀ S ⊆ X, ∑ d ∈ S.image (p * ·), d = p * ∑ d ∈ S, d := by
     intro S hS
-    rw [Finset.sum_image (fun x hx y hy h => hinj x (hS hx) y (hS hy) h), Finset.mul_sum]
+    rw [sum_image (fun x hx y hy h => hinj x (hS hx) y (hS hy) h), mul_sum]
   have hdisj : Disjoint A (X.image (p * ·)) := by
     rw [Finset.disjoint_left]
     intro d hd himg'
-    obtain ⟨y, _, rfl⟩ := Finset.mem_image.mp himg'
+    obtain ⟨y, _, rfl⟩ := mem_image.1 himg'
     exact hdis _ hd (dvd_mul_right p y)
   have hsum : ∑ d ∈ A ∪ X.image (p * ·), d = ∑ d ∈ A, d + p * ∑ d ∈ X, d := by
-    rw [Finset.sum_union hdisj, himg X (Finset.Subset.refl X)]
+    rw [sum_union hdisj, himg X (Finset.Subset.refl X)]
   refine ⟨hsum, ?_⟩
   have half : ∀ t, 19 ≤ t → 2 * t ≤ ∑ d ∈ A, d + p * ∑ d ∈ X, d →
       ∃ T ⊆ A ∪ X.image (p * ·), ∑ d ∈ T, d = t := by
@@ -1428,7 +1435,7 @@ private lemma lift_core {A X : Finset ℕ} {p W : ℕ} (hp : 0 < p)
     · exact hlow t ht1 hl
     · obtain ⟨R, hR, hRW, hRc⟩ := hres (t % p) (Nat.mod_lt _ hp)
       have hrt : ∑ d ∈ R, d ≤ t := by omega
-      have hdiv : p ∣ t - ∑ d ∈ R, d := (Nat.modEq_iff_dvd' hrt).mp hRc
+      have hdiv : p ∣ t - ∑ d ∈ R, d := (Nat.modEq_iff_dvd' hrt).1 hRc
       obtain ⟨x, hx⟩ := hdiv
       have hx1 : 19 ≤ x := by
         have h0 : p * 19 = 19 * p := Nat.mul_comm p 19
@@ -1443,14 +1450,14 @@ private lemma lift_core {A X : Finset ℕ} {p W : ℕ} (hp : 0 < p)
       have hsub : T2.image (p * ·) ⊆ X.image (p * ·) := Finset.image_subset_image hT2
       have hdj : Disjoint R (T2.image (p * ·)) := Disjoint.mono hR hsub hdisj
       refine ⟨R ∪ T2.image (p * ·), Finset.union_subset_union hR hsub, ?_⟩
-      rw [Finset.sum_union hdj, himg T2 hT2, hs2]
+      rw [sum_union hdj, himg T2 hT2, hs2]
       omega
   intro t ht1 ht2
   by_cases hh : 2 * t ≤ ∑ d ∈ A, d + p * ∑ d ∈ X, d
   · exact half t ht1 hh
   · obtain ⟨T, hT, hs⟩ := half (∑ d ∈ A, d + p * ∑ d ∈ X, d - t) (by omega) (by omega)
-    refine ⟨(A ∪ X.image (p * ·)) \ T, Finset.sdiff_subset, ?_⟩
-    have := Finset.sum_sdiff (f := fun d : ℕ => d) hT
+    refine ⟨(A ∪ X.image (p * ·)) \ T, sdiff_subset, ?_⟩
+    have := sum_sdiff (f := fun d : ℕ => d) hT
     omega
 
 private lemma prop_eq {m p k : ℕ} (hp : p.Prime) (hnd : ¬ p ∣ m) (hm : 0 < m) :
@@ -1465,17 +1472,17 @@ private lemma prop_eq {m p k : ℕ} (hp : p.Prime) (hnd : ¬ p ∣ m) (hm : 0 < 
   set Y := m.divisors ∪ ((m * p ^ k).properDivisors).image (p * ·)
   have hsub : Y ⊆ (m * p ^ (k + 1)).properDivisors := by
     intro d hd
-    rcases Finset.mem_union.mp hd with h | h
+    rcases Finset.mem_union.1 hd with h | h
     · rw [Nat.mem_divisors] at h
-      rw [Nat.mem_properDivisors]
+      rw [mem_properDivisors]
       refine ⟨h.1.trans ⟨p ^ (k + 1), rfl⟩, ?_⟩
-      have := Nat.le_of_dvd hm h.1
+      have := le_of_dvd hm h.1
       have : m < m * p ^ (k + 1) := by
         have h2 : 2 ≤ p ^ (k + 1) := le_trans hp2 (Nat.le_self_pow (by omega) p)
         nlinarith
       omega
-    · obtain ⟨y, hy, rfl⟩ := Finset.mem_image.mp h
-      rw [Nat.mem_properDivisors] at hy ⊢
+    · obtain ⟨y, hy, rfl⟩ := mem_image.1 h
+      rw [mem_properDivisors] at hy ⊢
       rw [hpow]
       exact ⟨Nat.mul_dvd_mul_left p hy.1, Nat.mul_lt_mul_of_pos_left hy.2 hp.pos⟩
   have hsig1 := sig_mul_pow hp hnd (k + 1)
@@ -1486,11 +1493,11 @@ private lemma prop_eq {m p k : ℕ} (hp : p.Prime) (hnd : ¬ p ∣ m) (hm : 0 < 
   have hdisj : Disjoint m.divisors (((m * p ^ k).properDivisors).image (p * ·)) := by
     rw [Finset.disjoint_left]
     intro d hd himg'
-    obtain ⟨y, _, rfl⟩ := Finset.mem_image.mp himg'
+    obtain ⟨y, _, rfl⟩ := mem_image.1 himg'
     exact hnd ((dvd_mul_right p y).trans (Nat.dvd_of_mem_divisors hd))
   have hYsum : ∑ d ∈ Y, d = ∑ d ∈ m.divisors, d + p * ∑ d ∈ (m * p ^ k).properDivisors, d := by
-    rw [Finset.sum_union hdisj, Finset.sum_image (fun x _ y _ h => Nat.eq_of_mul_eq_mul_left hp.pos h),
-      Finset.mul_sum]
+    rw [sum_union hdisj, sum_image (fun x _ y _ h => Nat.eq_of_mul_eq_mul_left hp.pos h),
+      mul_sum]
   have hPsum : ∑ d ∈ (m * p ^ (k + 1)).properDivisors, d =
       ∑ d ∈ m.divisors, d + p * ∑ d ∈ (m * p ^ k).properDivisors, d := by
     have e1 : ∑ d ∈ (m * p ^ (k + 1)).properDivisors, d + p * (m * p ^ k) =
@@ -1504,10 +1511,10 @@ private lemma prop_eq {m p k : ℕ} (hp : p.Prime) (hnd : ¬ p ∣ m) (hm : 0 < 
   apply Finset.Subset.antisymm _ hsub
   intro d hd
   by_contra hnot
-  have hsd := Finset.sum_sdiff (f := fun d : ℕ => d) hsub
+  have hsd := sum_sdiff (f := fun d : ℕ => d) hsub
   have hpos : 0 < ∑ x ∈ (m * p ^ (k + 1)).properDivisors \ Y, x :=
     Finset.sum_pos' (fun x _ => Nat.zero_le x)
-      ⟨d, Finset.mem_sdiff.mpr ⟨hd, hnot⟩, Nat.pos_of_mem_properDivisors hd⟩
+      ⟨d, Finset.mem_sdiff.2 ⟨hd, hnot⟩, Nat.pos_of_mem_properDivisors hd⟩
   omega
 
 private lemma cov_lift {m p k : ℕ} (hp : p.Prime) (hnd : ¬ p ∣ m) (hm : 0 < m) (W : ℕ)
@@ -1529,7 +1536,7 @@ private lemma cov_lift {m p k : ℕ} (hp : p.Prime) (hnd : ¬ p ∣ m) (hm : 0 <
 private lemma three_le_prop {M : ℕ} (h3 : 3 ∣ M) (hM : 0 < M) : M ≤ 3 * ∑ d ∈ M.properDivisors, d := by
   obtain ⟨j, rfl⟩ := h3
   have hj : j ∈ (3 * j).properDivisors := by
-    rw [Nat.mem_properDivisors]; exact ⟨⟨3, by ring⟩, by omega⟩
+    rw [mem_properDivisors]; exact ⟨⟨3, by ring⟩, by omega⟩
   have := Finset.single_le_sum (f := fun d : ℕ => d) (fun _ _ => Nat.zero_le _) hj
   omega
 
@@ -1560,27 +1567,27 @@ private lemma cov_qlift {M q : ℕ} (hq : q.Prime) (hq17 : 17 ≤ q) (hnd : ¬ q
 private def baseL : List ℕ := [819, 351, 273, 189, 117, 91, 63, 39, 27, 21, 13, 9, 7, 3, 1]
 
 private def baseChk : Bool :=
-  nodupBool baseL && baseL.all (fun d => Nat.beq (2457 % d) 0 && Nat.blt d 2457) &&
-    (subsetSumIvs baseL).any (fun iv => Nat.ble iv.1 19 && Nat.ble 2004 iv.2)
+  nodupBool baseL && baseL.all (fun d => beq (2457 % d) 0 && blt d 2457) &&
+    (subsetSumIvs baseL).any (fun iv => ble iv.1 19 && ble 2004 iv.2)
 
 private def baseChk_ok : baseChk = true := by decide +kernel
 
 private lemma base_facts :
     ∀ t, 19 ≤ t → t ≤ 2004 → ∃ T ⊆ (2457 : ℕ).properDivisors, ∑ d ∈ T, d = t := by
   have h := baseChk_ok
-  simp only [baseChk, Bool.and_eq_true] at h
+  simp only [baseChk, and_eq_true] at h
   obtain ⟨⟨h1, h2⟩, h3⟩ := h
   have hV := validIvs_subsetSumIvs baseL (nodup_of_nodupBool h1)
   have hsub : baseL.toFinset ⊆ (2457 : ℕ).properDivisors := by
     intro d hd
     rw [List.mem_toFinset] at hd
-    have := List.all_eq_true.mp h2 d hd
-    simp only [Bool.and_eq_true, Nat.beq_eq, Nat.blt_eq] at this
-    rw [Nat.mem_properDivisors]
+    have := List.all_eq_true.1 h2 d hd
+    simp only [and_eq_true, beq_eq, blt_eq] at this
+    rw [mem_properDivisors]
     exact ⟨Nat.dvd_of_mod_eq_zero this.1, this.2⟩
   intro t ht1 ht2
-  obtain ⟨iv, hiv, hc⟩ := List.any_eq_true.mp h3
-  simp only [Bool.and_eq_true, Nat.ble_eq] at hc
+  obtain ⟨iv, hiv, hc⟩ := any_eq_true.1 h3
+  simp only [and_eq_true, ble_eq] at hc
   obtain ⟨T, hT, hs⟩ := hV iv hiv t (by omega) (by omega)
   exact ⟨T, hT.trans hsub, hs⟩
 
@@ -1589,26 +1596,14 @@ private lemma small_sub {T : Finset ℕ} (h : ∀ d ∈ T, 2457 % d = 0 ∧ d < 
   intro d hd
   obtain ⟨h1, h2⟩ := h d hd
   have : d ∈ (2457 : ℕ).properDivisors :=
-    Nat.mem_properDivisors.mpr ⟨Nat.dvd_of_mod_eq_zero h1, h2⟩
+    mem_properDivisors.2 ⟨Nat.dvd_of_mod_eq_zero h1, h2⟩
   exact prop_mono hN hN0 this
 
 private lemma small_cases {N : ℕ} (hN : 2457 ∣ N) (hN0 : N ≠ 0) (t : ℕ) (ht : t < 19)
     (hD : t ≠ 0 ∧ t ≠ 2 ∧ t ≠ 5 ∧ t ≠ 6 ∧ t ≠ 15 ∧ t ≠ 18) :
     ∃ T ⊆ N.properDivisors, ∑ d ∈ T, d = t := by
   interval_cases t <;> simp at hD
-  · exact ⟨{1}, small_sub (by decide) hN hN0, by decide⟩
-  · exact ⟨{3}, small_sub (by decide) hN hN0, by decide⟩
-  · exact ⟨{1, 3}, small_sub (by decide) hN hN0, by decide⟩
-  · exact ⟨{7}, small_sub (by decide) hN hN0, by decide⟩
-  · exact ⟨{1, 7}, small_sub (by decide) hN hN0, by decide⟩
-  · exact ⟨{9}, small_sub (by decide) hN hN0, by decide⟩
-  · exact ⟨{1, 9}, small_sub (by decide) hN hN0, by decide⟩
-  · exact ⟨{1, 3, 7}, small_sub (by decide) hN hN0, by decide⟩
-  · exact ⟨{3, 9}, small_sub (by decide) hN hN0, by decide⟩
-  · exact ⟨{13}, small_sub (by decide) hN hN0, by decide⟩
-  · exact ⟨{1, 13}, small_sub (by decide) hN hN0, by decide⟩
-  · exact ⟨{3, 13}, small_sub (by decide) hN hN0, by decide⟩
-  · exact ⟨{1, 3, 13}, small_sub (by decide) hN hN0, by decide⟩
+  exacts [⟨{1}, small_sub (by decide) hN hN0, by decide⟩, ⟨{3}, small_sub (by decide) hN hN0, by decide⟩, ⟨{1, 3}, small_sub (by decide) hN hN0, by decide⟩, ⟨{7}, small_sub (by decide) hN hN0, by decide⟩, ⟨{1, 7}, small_sub (by decide) hN hN0, by decide⟩, ⟨{9}, small_sub (by decide) hN hN0, by decide⟩, ⟨{1, 9}, small_sub (by decide) hN hN0, by decide⟩, ⟨{1, 3, 7}, small_sub (by decide) hN hN0, by decide⟩, ⟨{3, 9}, small_sub (by decide) hN hN0, by decide⟩, ⟨{13}, small_sub (by decide) hN hN0, by decide⟩, ⟨{1, 13}, small_sub (by decide) hN hN0, by decide⟩, ⟨{3, 13}, small_sub (by decide) hN hN0, by decide⟩, ⟨{1, 3, 13}, small_sub (by decide) hN hN0, by decide⟩]
 
 private lemma sig27 : ∑ d ∈ Nat.divisors 27, d = 40 := by
   rw [show (27 : ℕ) = 3 ^ 3 by norm_num, sum_divisors_prime_pow_eq_sigmaPE (by norm_num)]
@@ -1635,24 +1630,12 @@ private lemma base_low {N : ℕ} (h : 2457 ∣ N) (hN : N ≠ 0) :
   exact ⟨T, hT.trans (prop_mono h hN), hs⟩
 
 private lemma sub189 {R : Finset ℕ} (h : ∀ d ∈ R, d ∣ 189) : R ⊆ Nat.divisors 189 :=
-  fun d hd => Nat.mem_divisors.mpr ⟨h d hd, by norm_num⟩
+  fun d hd => Nat.mem_divisors.2 ⟨h d hd, by norm_num⟩
 
 private lemma res13 : ∀ c, c < 13 → ∃ R ⊆ Nat.divisors 189, ∑ d ∈ R, d ≤ 320 ∧ (∑ d ∈ R, d) % 13 = c := by
   intro c hc
   interval_cases c
-  · exact ⟨∅, sub189 (by decide), by decide⟩
-  · exact ⟨{1}, sub189 (by decide), by decide⟩
-  · exact ⟨{1, 27}, sub189 (by decide), by decide⟩
-  · exact ⟨{3}, sub189 (by decide), by decide⟩
-  · exact ⟨{1, 3}, sub189 (by decide), by decide⟩
-  · exact ⟨{7, 63}, sub189 (by decide), by decide⟩
-  · exact ⟨{21, 63}, sub189 (by decide), by decide⟩
-  · exact ⟨{7}, sub189 (by decide), by decide⟩
-  · exact ⟨{21}, sub189 (by decide), by decide⟩
-  · exact ⟨{9}, sub189 (by decide), by decide⟩
-  · exact ⟨{1, 9}, sub189 (by decide), by decide⟩
-  · exact ⟨{63}, sub189 (by decide), by decide⟩
-  · exact ⟨{1, 63}, sub189 (by decide), by decide⟩
+  exacts [⟨∅, sub189 (by decide), by decide⟩, ⟨{1}, sub189 (by decide), by decide⟩, ⟨{1, 27}, sub189 (by decide), by decide⟩, ⟨{3}, sub189 (by decide), by decide⟩, ⟨{1, 3}, sub189 (by decide), by decide⟩, ⟨{7, 63}, sub189 (by decide), by decide⟩, ⟨{21, 63}, sub189 (by decide), by decide⟩, ⟨{7}, sub189 (by decide), by decide⟩, ⟨{21}, sub189 (by decide), by decide⟩, ⟨{9}, sub189 (by decide), by decide⟩, ⟨{1, 9}, sub189 (by decide), by decide⟩, ⟨{63}, sub189 (by decide), by decide⟩, ⟨{1, 63}, sub189 (by decide), by decide⟩]
 
 private lemma cov_base : Cov 2457 := by
   intro t h1 h2
@@ -1684,10 +1667,10 @@ private lemma pow_ge_self {q e : ℕ} (hq : 1 ≤ q) (he : 1 ≤ e) : q ≤ q ^ 
   calc q = q ^ 1 := (pow_one q).symm
     _ ≤ q ^ e := Nat.pow_le_pow_right hq he
 
-private def okL (x : ℕ) : Bool := Nat.blt (27 * x * x) NB
+private def okL (x : ℕ) : Bool := blt (27 * x * x) NB
 
 private lemma okL_mono {x y : ℕ} (h : x ≤ y) (hy : okL y = true) : okL x = true := by
-  simp only [okL, Nat.blt_eq] at hy ⊢
+  simp only [okL, blt_eq] at hy ⊢
   have : 27 * x * x ≤ 27 * y * y := Nat.mul_le_mul (Nat.mul_le_mul_left _ h) h
   omega
 
@@ -1753,17 +1736,17 @@ private lemma csol_total : ∀ (ys : List (ℕ × ℕ)) (u s lo : ℕ), CSol u s
     · have h1 : lo ^ (y :: ys).length ≤ (q + 2) ^ (y :: ys).length := Nat.pow_le_pow_left (by omega) _
       have h2 : lo ≤ q ^ e := le_trans hlo (pow_ge_self hq.one_lt.le he)
       calc lo ^ ((q, e) :: y :: ys).length = lo * lo ^ (y :: ys).length := by
-            simp only [List.length_cons, pow_succ]; ring
+            simp only [length_cons, pow_succ]; ring
         _ ≤ q ^ e * T := Nat.mul_le_mul h2 (le_trans h1 hpow)
     · intro b hb hblo
       have hA : sigmaPE q e * (b - 1) < q ^ e * b := sigmaPE_mul_sub_lt_of_le hb (by omega) e
       have hB := hrat b hb (by omega)
       calc sigmaPE q e * W * (b - 1) ^ ((q, e) :: y :: ys).length
           = (sigmaPE q e * (b - 1)) * (W * (b - 1) ^ (y :: ys).length) := by
-            simp only [List.length_cons, pow_succ]; ring
+            simp only [length_cons, pow_succ]; ring
         _ ≤ (q ^ e * b) * (T * b ^ (y :: ys).length) := Nat.mul_le_mul hA.le hB
         _ = q ^ e * T * b ^ ((q, e) :: y :: ys).length := by
-            simp only [List.length_cons, pow_succ]; ring
+            simp only [length_cons, pow_succ]; ring
 
 private lemma inv49 {u s q e : ℕ} (h : 49 * u ≤ s) : 49 * (u * q ^ e) ≤ s * sigmaPE q e := by
   calc 49 * (u * q ^ e) = (49 * u) * q ^ e := by ring
@@ -1778,7 +1761,7 @@ private lemma deep : ∀ (ys : List (ℕ × ℕ)) (u s lo : ℕ), 49 * u ≤ s �
     have hqT : q ≤ T := le_trans (Nat.le_self_pow (by simp) q) hpow
     have hNB : NB ≤ 27 * u * u := by
       by_contra hlt
-      have : okL u = true := Nat.blt_eq.mpr (by omega)
+      have : okL u = true := blt_eq.mpr (by omega)
       rw [this] at hok
       cases hok
     refine ⟨?_, ?_⟩
@@ -1797,7 +1780,7 @@ private lemma deep : ∀ (ys : List (ℕ × ℕ)) (u s lo : ℕ), 49 * u ≤ s �
 private lemma condB_of_csol {u s lo t : ℕ} {ys : List (ℕ × ℕ)} (hc : CSol u s lo ys)
     (ht2 : 2 ≤ t) (htlo : t ≤ lo) : condB ys.length u s t = true := by
   obtain ⟨W, T, hab, hsz, hpow, hrat, hT⟩ := csol_total ys u s lo hc
-  simp only [condB, Bool.and_eq_true, Nat.blt_eq]
+  simp only [condB, and_eq_true, blt_eq]
   have htT : t ^ ys.length ≤ T := le_trans (Nat.pow_le_pow_left htlo _) hpow
   constructor
   · have hr := hrat t ht2 htlo
@@ -1839,7 +1822,7 @@ private def leLoop (u s : ℕ) (next : ℕ → ℕ → ℕ → Bool) (q : ℕ) :
   | 0, _, _ => false
   | f + 1, pe, se =>
     if okL (u * pe) then
-      (if Nat.blt (s * se) (2 * (27 * (u * pe))) then next (u * pe) (s * se) (q + 2) else true) &&
+      (if blt (s * se) (2 * (27 * (u * pe))) then next (u * pe) (s * se) (q + 2) else true) &&
         leLoop u s next q f (pe * q) (se + pe * q)
     else true
 
@@ -1858,10 +1841,10 @@ private lemma leLoop_sound {k' u s q : ℕ} {next : ℕ → ℕ → ℕ → Bool
     have hinv' : 49 * (u * q ^ e) ≤ s * sigmaPE q e := inv49 hinv
     subst hpe hse
     by_cases hb : okL (u * q ^ j) = true
-    · rw [if_pos hb, Bool.and_eq_true] at h
+    · rw [if_pos hb, and_eq_true] at h
       rcases Nat.eq_or_lt_of_le hj with rfl | hlt
       · have h1 := h.1
-        rw [if_pos (Nat.blt_eq.mpr hdef)] at h1
+        rw [if_pos (blt_eq.mpr hdef)] at h1
         exact hnext _ _ hinv' h1 ys hlen hc
       · exact leLoop_sound hq hinv hnext f (j + 1) (q ^ j * q) (sigmaPE q j + q ^ j * q)
           (by rw [pow_succ]) (by simp only [sigmaPE]; rw [pow_succ]) h.2 e ys hlt hlen hdef hc
@@ -1876,7 +1859,7 @@ private def LGh (k u s lo hi : ℕ) : Prop :=
 private def lqLoop (k u s hi : ℕ) (next : ℕ → ℕ → ℕ → Bool) : ℕ → ℕ → Bool
   | 0, _ => false
   | f + 1, q =>
-    if ((Nat.beq hi 0 || Nat.blt q hi) && condB k u s q && okL (u * q)) = true then
+    if ((beq hi 0 || blt q hi) && condB k u s q && okL (u * q)) = true then
       (if wheelB q then leLoop u s next q 80 q (1 + q) else true) && lqLoop k u s hi next f (q + 2)
     else true
 
@@ -1891,12 +1874,12 @@ private lemma lqLoop_sound {k' u s hi : ℕ} {next : ℕ → ℕ → ℕ → Boo
     intro q1 e1 ys hlen hhi hc
     simp only [lqLoop] at h
     obtain ⟨hlo, hq1, he1⟩ := csol_head hc
-    have hh : (Nat.beq hi 0 || Nat.blt q hi) = true := by
+    have hh : (beq hi 0 || blt q hi) = true := by
       rcases hhi with rfl | hlt
       · rfl
-      · simp [Nat.blt_eq.mpr (lt_of_le_of_lt hlo hlt)]
-    by_cases hb : ((Nat.beq hi 0 || Nat.blt q hi) && condB (k' + 1) u s q && okL (u * q)) = true
-    · rw [if_pos hb, Bool.and_eq_true] at h
+      · simp [blt_eq.mpr (lt_of_le_of_lt hlo hlt)]
+    by_cases hb : ((beq hi 0 || blt q hi) && condB (k' + 1) u s q && okL (u * q)) = true
+    · rw [if_pos hb, and_eq_true] at h
       rcases Nat.eq_or_lt_of_le hlo with rfl | hlt
       · have h1 := h.1
         rw [if_pos (wheelB_of hq1 h17)] at h1
@@ -1957,7 +1940,7 @@ private lemma lchk_sound (sk : List (ℕ × ℕ × ℕ × ℕ))
     intro hinv ys hlen hhd hc
     change (nodeOK (k + 2) u s lo && lqLoop (k + 2) u s hi
       (fun u' s' lo' => skipB sk (k + 1) u' s' lo' || lchk sk (k + 1) u' s' lo' 0) 1000000 lo) = true at h
-    rw [Bool.and_eq_true] at h
+    rw [and_eq_true] at h
     rcases ys with _ | ⟨⟨q, e⟩, ys⟩
     · exact False.elim hc
     · refine ⟨nodeOK_sound h.1 (by omega) hlen hc, ?_⟩
@@ -1965,9 +1948,9 @@ private lemma lchk_sound (sk : List (ℕ × ℕ × ℕ × ℕ))
       refine lqLoop_sound (k' := k + 1) hinv ?_ 1000000 lo hodd h17 h.2 q e ys hl
         (hhd (q, e) (by simp)) hc
       intro q' u' s' hqo hq17 hinv' hn ys' hlen' hc'
-      rcases Bool.or_eq_true_iff.mp hn with hskp | hc2
-      · obtain ⟨x, hx, hxe⟩ := List.any_eq_true.mp hskp
-        simp only [Bool.and_eq_true, Nat.beq_eq] at hxe
+      rcases Bool.or_eq_true_iff.1 hn with hskp | hc2
+      · obtain ⟨x, hx, hxe⟩ := any_eq_true.1 hskp
+        simp only [and_eq_true, beq_eq] at hxe
         obtain ⟨⟨⟨h1, h2⟩, h3⟩, h4⟩ := hxe
         have := hsk x hx
         rw [h1, h2, h3, h4] at this
@@ -2007,62 +1990,59 @@ private lemma inv_root (b : ℕ) (hb : 1 ≤ b) : 49 * (7 * 13 ^ b) ≤ 320 * si
   generalize sigmaPE 13 j = Y at *
   omega
 
+private theorem lN (sk : List (ℕ × ℕ × ℕ × ℕ)) (hsk : ∀ x ∈ sk, LGh x.1 x.2.1 x.2.2.1 x.2.2.2 0) (k u s lo hi : ℕ)
+    (h : lchk sk k u s lo hi = true := by decide +kernel) (h2 : lo % 2 = 1 := by norm_num) (h3 : 17 ≤ lo := by norm_num) :
+    LGh k u s lo hi := lchk_sound sk hsk k u s lo hi h h2 h3
+
 private def lc1 : LGh 2 1301027 70237440 31 0 :=
-  lchk_sound [] (lsk_nil) 2 1301027 70237440 31 0 (by decide +kernel) (by norm_num) (by norm_num)
+  lN [] (lsk_nil) 2 1301027 70237440 31 0
 private def lc2 : LGh 3 1547 80640 19 0 :=
-  lchk_sound [(2, 1301027, 70237440, 31)] (lsk_cons lc1 (lsk_nil)) 3 1547 80640 19 0 (by decide +kernel) (by norm_num) (by norm_num)
+  lN [(2, 1301027, 70237440, 31)] (lsk_cons lc1 (lsk_nil)) 3 1547 80640 19 0
 private def lc3 : LGh 2 815269 44011520 33 6195 :=
-  lchk_sound [] (lsk_nil) 2 815269 44011520 33 6195 (by decide +kernel) (by norm_num) (by norm_num)
+  lN [] (lsk_nil) 2 815269 44011520 33 6195
 private def lc4 : LGh 2 815269 44011520 6195 0 :=
-  lchk_sound [] (lsk_nil) 2 815269 44011520 6195 0 (by decide +kernel) (by norm_num) (by norm_num)
+  lN [] (lsk_nil) 2 815269 44011520 6195 0
 private def ln5 : LGh 2 815269 44011520 33 0 := (lg_split lc3 lc4 (by norm_num))
 private def lc6 : LGh 3 1729 89600 21 0 :=
-  lchk_sound [] (lsk_nil) 3 1729 89600 21 0 (by decide +kernel) (by norm_num) (by norm_num)
+  lN [] (lsk_nil) 3 1729 89600 21 0
 private def lc7 : LGh 3 32851 1706880 21 0 :=
-  lchk_sound [] (lsk_nil) 3 32851 1706880 21 0 (by decide +kernel) (by norm_num) (by norm_num)
+  lN [] (lsk_nil) 3 32851 1706880 21 0
 private def lc8 : LGh 4 91 4480 17 23 :=
-  lchk_sound [(3, 1547, 80640, 19), (2, 815269, 44011520, 33), (3, 1729, 89600, 21), (3, 32851, 1706880, 21)] (lsk_cons lc2 (lsk_cons ln5 (lsk_cons lc6 (lsk_cons lc7 (lsk_nil))))) 4 91 4480 17 23 (by decide +kernel) (by norm_num) (by norm_num)
+  lN [(3, 1547, 80640, 19), (2, 815269, 44011520, 33), (3, 1729, 89600, 21), (3, 32851, 1706880, 21)] (lsk_cons lc2 (lsk_cons ln5 (lsk_cons lc6 (lsk_cons lc7 (lsk_nil))))) 4 91 4480 17 23
 private def lc9 : LGh 4 91 4480 23 0 :=
-  lchk_sound [] (lsk_nil) 4 91 4480 23 0 (by decide +kernel) (by norm_num) (by norm_num)
+  lN [] (lsk_nil) 4 91 4480 23 0
 private def ln10 : LGh 4 91 4480 17 0 := (lg_split lc8 lc9 (by norm_num))
 private def lc11 : LGh 3 20111 1054080 19 0 :=
-  lchk_sound [] (lsk_nil) 3 20111 1054080 19 0 (by decide +kernel) (by norm_num) (by norm_num)
+  lN [] (lsk_nil) 3 20111 1054080 19 0
 private def lc12 : LGh 3 341887 17977920 19 0 :=
-  lchk_sound [] (lsk_nil) 3 341887 17977920 19 0 (by decide +kernel) (by norm_num) (by norm_num)
+  lN [] (lsk_nil) 3 341887 17977920 19 0
 private def lc13 : LGh 3 22477 1171200 21 0 :=
-  lchk_sound [] (lsk_nil) 3 22477 1171200 21 0 (by decide +kernel) (by norm_num) (by norm_num)
+  lN [] (lsk_nil) 3 22477 1171200 21 0
 private def lc14 : LGh 4 1183 58560 17 0 :=
-  lchk_sound [(3, 20111, 1054080, 19), (3, 341887, 17977920, 19), (3, 22477, 1171200, 21)] (lsk_cons lc11 (lsk_cons lc12 (lsk_cons lc13 (lsk_nil)))) 4 1183 58560 17 0 (by decide +kernel) (by norm_num) (by norm_num)
+  lN [(3, 20111, 1054080, 19), (3, 341887, 17977920, 19), (3, 22477, 1171200, 21)] (lsk_cons lc11 (lsk_cons lc12 (lsk_cons lc13 (lsk_nil)))) 4 1183 58560 17 0
 private def lc15 : LGh 3 261443 13708800 19 0 :=
-  lchk_sound [] (lsk_nil) 3 261443 13708800 19 0 (by decide +kernel) (by norm_num) (by norm_num)
+  lN [] (lsk_nil) 3 261443 13708800 19 0
 private def lc16 : LGh 3 292201 15232000 21 0 :=
-  lchk_sound [] (lsk_nil) 3 292201 15232000 21 0 (by decide +kernel) (by norm_num) (by norm_num)
+  lN [] (lsk_nil) 3 292201 15232000 21 0
 private def lc17 : LGh 4 15379 761600 17 0 :=
-  lchk_sound [(3, 261443, 13708800, 19), (3, 292201, 15232000, 21)] (lsk_cons lc15 (lsk_cons lc16 (lsk_nil))) 4 15379 761600 17 0 (by decide +kernel) (by norm_num) (by norm_num)
+  lN [(3, 261443, 13708800, 19), (3, 292201, 15232000, 21)] (lsk_cons lc15 (lsk_cons lc16 (lsk_nil))) 4 15379 761600 17 0
 private def lc18 : LGh 4 199927 9901120 17 0 :=
-  lchk_sound [] (lsk_nil) 4 199927 9901120 17 0 (by decide +kernel) (by norm_num) (by norm_num)
+  lN [] (lsk_nil) 4 199927 9901120 17 0
 private def lc19 : LGh 4 2599051 128714880 17 0 :=
-  lchk_sound [] (lsk_nil) 4 2599051 128714880 17 0 (by decide +kernel) (by norm_num) (by norm_num)
+  lN [] (lsk_nil) 4 2599051 128714880 17 0
 private def lc20 : LGh 4 33787663 1673293760 17 0 :=
-  lchk_sound [] (lsk_nil) 4 33787663 1673293760 17 0 (by decide +kernel) (by norm_num) (by norm_num)
+  lN [] (lsk_nil) 4 33787663 1673293760 17 0
 private def lc21 : LGh 4 439239619 21752819200 17 0 :=
-  lchk_sound [] (lsk_nil) 4 439239619 21752819200 17 0 (by decide +kernel) (by norm_num) (by norm_num)
+  lN [] (lsk_nil) 4 439239619 21752819200 17 0
 private def lc22 : LGh 4 5710115047 282786649920 17 0 :=
-  lchk_sound [] (lsk_nil) 4 5710115047 282786649920 17 0 (by decide +kernel) (by norm_num) (by norm_num)
+  lN [] (lsk_nil) 4 5710115047 282786649920 17 0
 
 private lemma lift_root {b : ℕ} (hb : 1 ≤ b) : LG 4 (7 * 13 ^ b) (320 * sigmaPE 13 b) 17 := by
   have hinv := inv_root b hb
   by_cases hb8 : b ≤ 8
   · have key : LGh 4 (7 * 13 ^ b) (320 * sigmaPE 13 b) 17 0 := by
       obtain rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl : b = 1 ∨ b = 2 ∨ b = 3 ∨ b = 4 ∨ b = 5 ∨ b = 6 ∨ b = 7 ∨ b = 8 := by omega
-      · exact lg_eq (by norm_num) (by decide +kernel) ln10
-      · exact lg_eq (by norm_num) (by decide +kernel) lc14
-      · exact lg_eq (by norm_num) (by decide +kernel) lc17
-      · exact lg_eq (by norm_num) (by decide +kernel) lc18
-      · exact lg_eq (by norm_num) (by decide +kernel) lc19
-      · exact lg_eq (by norm_num) (by decide +kernel) lc20
-      · exact lg_eq (by norm_num) (by decide +kernel) lc21
-      · exact lg_eq (by norm_num) (by decide +kernel) lc22
+      exacts [lg_eq (by norm_num) (by decide +kernel) ln10, lg_eq (by norm_num) (by decide +kernel) lc14, lg_eq (by norm_num) (by decide +kernel) lc17, lg_eq (by norm_num) (by decide +kernel) lc18, lg_eq (by norm_num) (by decide +kernel) lc19, lg_eq (by norm_num) (by decide +kernel) lc20, lg_eq (by norm_num) (by decide +kernel) lc21, lg_eq (by norm_num) (by decide +kernel) lc22]
     intro ys hlen hc
     exact key hinv ys hlen (fun _ _ => Or.inl rfl) hc
   · intro ys hlen hc
@@ -2076,7 +2056,7 @@ private lemma lift_root {b : ℕ} (hb : 1 ≤ b) : LG 4 (7 * 13 ^ b) (320 * sigm
 /- ### Assembly of the cases -/
 
 private lemma not_dvd_pow {q p e : ℕ} (hq : q.Prime) (hp : p.Prime) (hne : q ≠ p) : ¬ q ∣ p ^ e :=
-  fun h => hne ((Nat.prime_dvd_prime_iff_eq hq hp).mp (hq.dvd_of_dvd_pow h))
+  fun h => hne ((Nat.prime_dvd_prime_iff_eq hq hp).1 (hq.dvd_of_dvd_pow h))
 
 private lemma sig_step {u s q e : ℕ} (hq : q.Prime) (hnd : ¬ q ∣ 27 * u)
     (hs : ∑ d ∈ (27 * u).divisors, d = s) :
@@ -2087,7 +2067,7 @@ private lemma nd_step {q u p k : ℕ} (hq : q.Prime) (hp : p.Prime) (hne : q ≠
     (h : ¬ q ∣ 27 * u) : ¬ q ∣ 27 * (u * p ^ k) := by
   rw [show 27 * (u * p ^ k) = 27 * u * p ^ k by ring]
   intro hd
-  rcases hq.dvd_mul.mp hd with h1 | h1
+  rcases hq.dvd_mul.1 hd with h1 | h1
   · exact h h1
   · exact not_dvd_pow hq hp hne h1
 
@@ -2095,8 +2075,8 @@ private lemma nd_zero {q b : ℕ} (hq : q.Prime) (h17 : 17 ≤ q) :
     ¬ q ∣ 27 * (7 * 13 ^ b) := by
   rw [show 27 * (7 * 13 ^ b) = 3 ^ 3 * 7 ^ 1 * 13 ^ b by ring]
   intro hd
-  rcases hq.dvd_mul.mp hd with h1 | h1
-  · rcases hq.dvd_mul.mp h1 with h2 | h2
+  rcases hq.dvd_mul.1 hd with h1 | h1
+  · rcases hq.dvd_mul.1 h1 with h2 | h2
     · exact not_dvd_pow hq (by norm_num) (by omega) h2
     · exact not_dvd_pow hq (by norm_num) (by omega) h2
   · exact not_dvd_pow hq (by norm_num) (by omega) h1
@@ -2106,7 +2086,7 @@ private lemma sig_zero (b : ℕ) :
   rw [show 27 * (7 * 13 ^ b) = 189 * 13 ^ b by ring, sig_mul_pow (by norm_num) (by norm_num), sig189]
 
 private lemma mem_prop_mul {m k : ℕ} (hm : 0 < m) (hk : 2 ≤ k) : m ∈ (m * k).properDivisors := by
-  rw [Nat.mem_properDivisors]
+  rw [mem_properDivisors]
   exact ⟨dvd_mul_right m k, by nlinarith⟩
 
 private lemma def_sig {d : ℕ} (hd0 : 0 < d) (h : d.Deficient) : ∑ x ∈ d.divisors, x < 2 * d := by
@@ -2217,7 +2197,7 @@ private lemma core_gen {u0 S0 q1 e1 q2 e2 q3 e3 q4 e4 : ℕ}
     exact hq1N
   by_cases hsm : S0 * sigmaPE q1 e1 * sigmaPE q2 e2 * sigmaPE q3 e3 * sigmaPE q4 e4 -
       2 * (27 * (u0 * q1 ^ e1 * q2 ^ e2 * q3 ^ e3 * q4 ^ e4)) < 19
-  · simp only [Ds, List.mem_cons, List.mem_nil_iff, or_false, not_or] at hDs
+  · simp only [Ds, List.mem_cons, mem_nil_iff, or_false, not_or] at hDs
     obtain ⟨T, hT, hs⟩ := small_cases (dvd_trans h2457 hdvd1) (by omega) _ hsm
       ⟨by omega, hDs.1, hDs.2.1, hDs.2.2.1, hDs.2.2.2.1, hDs.2.2.2.2⟩
     exact finish T hT hs
@@ -2279,18 +2259,7 @@ private lemma root_good {b : ℕ} (hb : 1 ≤ b) :
     have h0 : NB ≤ 27 * (7 * 13 ^ 13) * 17 ^ 4 := by decide +kernel
     exact le_trans h0 (Nat.mul_le_mul_right _ (Nat.mul_le_mul_left _ (Nat.mul_le_mul_left _ h1)))
   obtain rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl : b = 1 ∨ b = 2 ∨ b = 3 ∨ b = 4 ∨ b = 5 ∨ b = 6 ∨ b = 7 ∨ b = 8 ∨ b = 9 ∨ b = 10 ∨ b = 11 ∨ b = 12 := by omega
-  · exact good_of_okB (by decide +kernel)
-  · exact good_eq (by norm_num) (by decide +kernel) g_4_1183_58560_17
-  · exact good_of_okB (by decide +kernel)
-  · exact good_eq (by norm_num) (by decide +kernel) g_4_199927_9901120_17
-  · exact good_of_okB (by decide +kernel)
-  · exact good_eq (by norm_num) (by decide +kernel) g_4_33787663_1673293760_17
-  · exact good_of_okB (by decide +kernel)
-  · exact good_eq (by norm_num) (by decide +kernel) g_4_5710115047_282786649920_17
-  · exact good_of_okB (by decide +kernel)
-  · exact good_eq (by norm_num) (by decide +kernel) g_4_965009442943_47790943840960_17
-  · exact good_of_okB (by decide +kernel)
-  · exact good_eq (by norm_num) (by decide +kernel) g_4_163086595857367_8076669509126720_17
+  exacts [good_of_okB (by decide +kernel), good_eq (by norm_num) (by decide +kernel) g_4_1183_58560_17, good_of_okB (by decide +kernel), good_eq (by norm_num) (by decide +kernel) g_4_199927_9901120_17, good_of_okB (by decide +kernel), good_eq (by norm_num) (by decide +kernel) g_4_33787663_1673293760_17, good_of_okB (by decide +kernel), good_eq (by norm_num) (by decide +kernel) g_4_5710115047_282786649920_17, good_of_okB (by decide +kernel), good_eq (by norm_num) (by decide +kernel) g_4_965009442943_47790943840960_17, good_of_okB (by decide +kernel), good_eq (by norm_num) (by decide +kernel) g_4_163086595857367_8076669509126720_17]
 
 private def Closes (slots : List (ℕ × ℕ × Bool)) (next remaining bound : ℕ) : Prop :=
   ∀ xs ys : List (ℕ × ℕ),
@@ -2305,10 +2274,10 @@ private def Closes (slots : List (ℕ × ℕ × Bool)) (next remaining bound : �
 
 private lemma box : Closes [(3,3,true),(7,1,true),(13,2,true)] 19 4 (10^21) := by
   intro xs ys ⟨hxs, hys, hlen⟩ _
-  rcases List.forall₂_cons_left_iff.mp hxs with ⟨⟨p3', e3⟩, xs1, h3, hxs1, rfl⟩
-  rcases List.forall₂_cons_left_iff.mp hxs1 with ⟨⟨p7', a⟩, xs2, h7, hxs2, rfl⟩
-  rcases List.forall₂_cons_left_iff.mp hxs2 with ⟨⟨p13', b⟩, xs3, h13, hxs3, rfl⟩
-  rcases List.forall₂_nil_left_iff.mp hxs3 with rfl
+  rcases List.forall₂_cons_left_iff.1 hxs with ⟨⟨p3', e3⟩, xs1, h3, hxs1, rfl⟩
+  rcases List.forall₂_cons_left_iff.1 hxs1 with ⟨⟨p7', a⟩, xs2, h7, hxs2, rfl⟩
+  rcases List.forall₂_cons_left_iff.1 hxs2 with ⟨⟨p13', b⟩, xs3, h13, hxs3, rfl⟩
+  rcases List.forall₂_nil_left_iff.1 hxs3 with rfl
   rcases h3 with ⟨_, rfl, _, he3_eq⟩
   rcases h7 with ⟨_, rfl, _, ha_eq⟩
   rcases h13 with ⟨_, rfl, hb_lo, hb_eq⟩

@@ -12,6 +12,8 @@ import Mathlib.Algebra.Order.Field.Basic
 import Mathlib.Algebra.Order.BigOperators.Ring.Finset
 import Mathlib.Data.Nat.Squarefree
 import Mathlib.Data.Nat.Prime.Factorial
+open Set (InjOn)
+open Nat (cast_nonneg cast_sub mem_primeFactors mul_mod prime_two)
 
 -- Derived from the merged proof of Erdos1052.erdos_1052.R1.H2.R1.H2.R1.H1.R1.H1.R1.H3.R2.H1.R1.H3.R1.H1 for descendant step Erdos1052.erdos_1052.R1.H2.R1.H2.R1.H1.R1.H1.R1.H3.R2.H1.R1.H3.R1.H1.R1.H2.
 
@@ -19,7 +21,6 @@ import Mathlib.Data.Nat.Prime.Factorial
 
 /-!
 The half-order obstructions, the nine forced seed primes, and the bounds
-on the repeated support are due to @Draconna in #60860. The proofs and
 their primality certificates below are reproduced from the signed commit
 9ab66e63c27bb9eea4415ae8d898bc3c8de4411c. Prime candidates in that
 work came from FactorDB and the certificates are checked in Lean.
@@ -39,7 +40,7 @@ private theorem simple_factorization {n q : ℕ} {S : Finset ℕ} (hn : n ≠ 0)
     n.factorization q = 1 := by
   have hp := hq.factorization_pos_of_dvd hn hd
   have hlt : ¬ 2 ≤ n.factorization q :=
-    fun h => hnot ((hS q).mpr ⟨hq, hq2, (hq.pow_dvd_iff_le_factorization hn).mpr h⟩)
+    fun h => hnot ((hS q).2 ⟨hq, hq2, (hq.pow_dvd_iff_le_factorization hn).2 h⟩)
   omega
 
 private theorem no_repeated_small_supplier {n b q c : ℕ} {S : Finset ℕ}
@@ -52,8 +53,8 @@ private theorem no_repeated_small_supplier {n b q c : ℕ} {S : Finset ℕ}
   let f := fun x : ℕ => 1 + x ^ n.factorization x
   have hbout : b ∉ S := fun hh => (not_le_of_gt hbmin) (hmin _ hh)
   have he := simple_factorization hn.2.ne' hS hb hb2 hbd hbout
-  have hbmem := Nat.mem_primeFactors.mpr ⟨hb, hbd, hn.2.ne'⟩
-  have hqmem := Finset.mem_erase.mpr ⟨hqb, Nat.mem_primeFactors.mpr ⟨hq, hqd, hn.2.ne'⟩⟩
+  have hbmem := mem_primeFactors.2 ⟨hb, hbd, hn.2.ne'⟩
+  have hqmem := Finset.mem_erase.2 ⟨hqb, mem_primeFactors.2 ⟨hq, hqd, hn.2.ne'⟩⟩
   have hfirst : c ∣ f b := by simpa [f, he, add_comm] using hsrc
   have hsecond : c ∣ ∏ x ∈ n.primeFactors.erase b, f x :=
     (by simpa only [f, add_comm] using hdup : c ∣ f q).trans (Finset.dvd_prod_of_mem f hqmem)
@@ -61,14 +62,14 @@ private theorem no_repeated_small_supplier {n b q c : ℕ} {S : Finset ℕ}
     rw [← prod_eq_two_mul hn, ← Finset.mul_prod_erase n.primeFactors f hbmem]
     simpa [pow_two] using mul_dvd_mul hfirst hsecond
   have hcop : (c ^ 2).Coprime 2 :=
-    (hc.coprime_iff_not_dvd.mpr
-      (fun h => hc2 ((Nat.prime_dvd_prime_iff_eq hc Nat.prime_two).mp h))).pow_left 2
+    (hc.coprime_iff_not_dvd.2
+      (fun h => hc2 ((Nat.prime_dvd_prime_iff_eq hc prime_two).mp h))).pow_left 2
   have hcn : c ^ 2 ∣ n := hcop.dvd_of_dvd_mul_left hsq
-  exact (not_le_of_gt hcmin) (hmin _ ((hS c).mpr ⟨hc, hc2, hcn⟩))
+  exact (not_le_of_gt hcmin) (hmin _ ((hS c).2 ⟨hc, hc2, hcn⟩))
 
 private theorem seed_two_dvd {n : ℕ} (ha : 0 < padicValNat 2 n) : 2 ∣ n := by
   apply Nat.dvd_of_factorization_pos
-  rw [Nat.factorization_def n Nat.prime_two]
+  rw [Nat.factorization_def n prime_two]
   exact ha.ne'
 
 private theorem member_after_excluding_simple {n q : ℕ} {S : Finset ℕ} (hn : n ≠ 0)
@@ -88,8 +89,8 @@ theorem charge_repeats {n p : ℕ} {S : Finset ℕ}
     (by decide) h5 h5out
   have hpe := simple_factorization hn.2.ne' hS hp hp2 hpn hpout
   have h5prime : Nat.Prime 5 := by norm_num
-  have h5mem := Nat.mem_primeFactors.mpr ⟨h5prime, h5, hn.2.ne'⟩
-  have hpmem := Finset.mem_erase.mpr ⟨hp5, Nat.mem_primeFactors.mpr ⟨hp, hpn, hn.2.ne'⟩⟩
+  have h5mem := mem_primeFactors.2 ⟨h5prime, h5, hn.2.ne'⟩
+  have hpmem := Finset.mem_erase.2 ⟨hp5, mem_primeFactors.2 ⟨hp, hpn, hn.2.ne'⟩⟩
   let f := fun q : ℕ => 1 + q^n.factorization q
   have h5src : 3 ∣ f 5 := by simp only [f, h5e, pow_one]; decide
   have hpsrc : 3 ∣ f p := by
@@ -102,7 +103,7 @@ theorem charge_repeats {n p : ℕ} {S : Finset ℕ}
     rw [← prod_eq_two_mul hn, ← Finset.mul_prod_erase n.primeFactors f h5mem]
     simpa [pow_two] using mul_dvd_mul h5src hd
   have h3 := (by decide : (3^2 : ℕ).Coprime 2).dvd_of_dvd_mul_left hrep
-  exact (by decide : ¬128 ≤ (3 : ℕ)) (hmin 3 ((hS 3).mpr ⟨by norm_num, by decide, h3⟩))
+  exact (by decide : ¬128 ≤ (3 : ℕ)) (hmin 3 ((hS 3).2 ⟨by norm_num, by decide, h3⟩))
 
 private def bitsOf (e width : ℕ) : List Bool :=
   (List.range width).reverse.map (fun j => e.testBit j)
@@ -136,16 +137,16 @@ private def weight (S : Finset ℕ) (p : ℕ) : ℚ :=
 
 private theorem weight_den {S : Finset ℕ} {p : ℕ} (hp : S.card+3 ≤ p) :
     0 < (p : ℚ)-2-(S.card : ℚ) := by
-  have h : (S.card : ℚ)+3 ≤ p := by exact_mod_cast hp
+  have h : (S.card : ℚ)+3 ≤ p := mod_cast hp
   linarith
 
 private theorem one_le_weight {S : Finset ℕ} {p : ℕ} (hp : S.card+3 ≤ p) : 1 ≤ weight S p :=
-  (le_div_iff₀ (weight_den hp)).mpr (by linarith [Nat.cast_nonneg (α := ℚ) S.card])
+  (le_div_iff₀ (weight_den hp)).2 (by linarith [cast_nonneg (α := ℚ) S.card])
 
 private theorem weight_num_bound {S : Finset ℕ} (hdom : ∀ p ∈ S, S.card+3 ≤ p)
     (hcap : ∏ p ∈ S, weight S p ≤ 2101 / 2097) {p : ℕ} (hp : p ∈ S) :
       (p : ℚ)+1 ≤ (2101/2097) * ((p : ℚ)-2-(S.card : ℚ)) := by
-  apply (div_le_iff₀ (weight_den (hdom p hp))).mp
+  apply (div_le_iff₀ (weight_den (hdom p hp))).1
   calc
     weight S p ≤ ∏ q ∈ S, weight S q := by
       rw [← Finset.mul_prod_erase S (weight S) hp]
@@ -156,8 +157,8 @@ private theorem weight_num_bound {S : Finset ℕ} (hdom : ∀ p ∈ S, S.card+3 
 theorem seed_member {n d p : ℕ} (hn : Erdos1052.IsUnitaryPerfect n)
     (ha : 0 < padicValNat 2 n) (hres : padicValNat 2 n % (2*d) = d)
     (hp : p.Prime) (hp2 : p ≠ 2) (hd : p ∣ 2^d+1) : p ∣ n := by
-  apply component_dvd hn Nat.prime_two (seed_two_dvd ha) hp hp2
-  rw [Nat.factorization_def n Nat.prime_two]
+  apply component_dvd hn prime_two (seed_two_dvd ha) hp hp2
+  rw [Nat.factorization_def n prime_two]
   exact lift_odd_dvd hres hd
 
 private theorem next_prime {n p q : ℕ} (hn : Erdos1052.IsUnitaryPerfect n)
@@ -183,7 +184,7 @@ private theorem card_add_two {S T : Finset ℕ} {k : ℕ} (hsub : T ⊆ S) (hT :
 theorem subset_weight {S T : Finset ℕ} {k : ℕ} (hsub : T ⊆ S) (hk : k ≤ S.card)
     (hdom : ∀ p ∈ S, S.card+3 ≤ p) (hcap : ∏ p ∈ S, weight S p ≤ 2101 / 2097) :
     ∏ p ∈ T, ((p : ℚ)+1)/((p : ℚ)-2-(k : ℚ)) ≤ 2101 / 2097 := by
-  have hK : (k : ℚ) ≤ S.card := by exact_mod_cast hk
+  have hK : (k : ℚ) ≤ S.card := mod_cast hk
   calc
     _ ≤ ∏ p ∈ T, weight S p := by
       apply Finset.prod_le_prod
@@ -203,369 +204,342 @@ private abbrev represents (e : ℕ) : Prop :=
   (bitsOf e (powerWidth e)).foldl (fun x bit => if bit then 2*x+1 else 2*x) 0 = e
 
 private theorem lucas_table (n g : ℕ) (rows : List (ℕ × ℕ))
-    (hfull : represents (n-1) ∧ modCheck n g (n-1) (powerWidth (n-1)) = 1)
-    (hfac : (rows.map (fun r => r.1 ^ r.2)).prod = n-1)
+ 
+ 
     (hrows : ∀ r ∈ rows,
       let e := (n-1)/r.1
       represents e ∧ modCheck n g e (powerWidth e) % n ≠ 1 % n)
-    (hprime : ∀ q ∈ rows.map Prod.fst, q.Prime) : n.Prime := by
+    (hprime : ∀ q ∈ rows.map Prod.fst, q.Prime) (hfull : represents (n-1) ∧ modCheck n g (n-1) (powerWidth (n-1)) = 1 := by decide +kernel) (hfac : (rows.map (fun r => r.1 ^ r.2)).prod = n-1 := by decide +kernel) : n.Prime := by
   apply lucas_primality n (g : ZMod n)
   · exact check_power_one (powerWidth (n-1)) hfull.1 hfull.2
   · intro p hp hd
     rw [←hfac] at hd
-    obtain ⟨x,hx,hpx⟩ := (Prime.dvd_prod_iff hp.prime).mp hd
-    obtain ⟨⟨q,k⟩,hq,rfl⟩ := List.mem_map.mp hx
-    have hqPrime := hprime q (List.mem_map.mpr ⟨(q,k),hq,rfl⟩)
+    obtain ⟨x,hx,hpx⟩ := (Prime.dvd_prod_iff hp.prime).1 hd
+    obtain ⟨⟨q,k⟩,hq,rfl⟩ := List.mem_map.1 hx
+    have hqPrime := hprime q (List.mem_map.2 ⟨(q,k),hq,rfl⟩)
     have he := (Nat.prime_dvd_prime_iff_eq hp hqPrime).mp (hp.dvd_of_dvd_pow hpx)
     subst p
     have htest := hrows (q,k) hq
     exact check_power_ne_one (powerWidth ((n-1)/q)) htest.1 rfl htest.2
 
-private theorem q1 : Nat.Prime 23569921 := lucas_table _ 13 [(2,9), (3,3), (5,1), (11,1), (31,1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) (by norm_num)
+private theorem q1 : Nat.Prime 23569921 := lucas_table _ 13 [(2,9), (3,3), (5,1), (11,1), (31,1)] (by decide +kernel) (by norm_num)
 
-private theorem q2 : Nat.Prime 52937 := lucas_table _ 5 [(2,3), (13,1), (509,1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) (by norm_num)
+private theorem q2 : Nat.Prime 52937 := lucas_table _ 5 [(2,3), (13,1), (509,1)] (by decide +kernel) (by norm_num)
 
-private theorem q3 : Nat.Prime 85329633085441 := lucas_table _ 14 [(2,11), (3,1), (5,1), (137,1), (383,1), (52937,1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) (by simp [q2] <;> norm_num)
+private theorem q3 : Nat.Prime 85329633085441 := lucas_table _ 14 [(2,11), (3,1), (5,1), (137,1), (383,1), (52937,1)] (by decide +kernel) (by simp [q2] <;> norm_num)
 
-private theorem q4 : Nat.Prime 52673 := lucas_table _ 3 [(2,6), (823,1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) (by norm_num)
+private theorem q4 : Nat.Prime 52673 := lucas_table _ 3 [(2,6), (823,1)] (by decide +kernel) (by norm_num)
 
-private theorem q5 : Nat.Prime 1896229 := lucas_table _ 2 [(2,2), (3,2), (52673,1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) (by simp [q4] <;> norm_num)
+private theorem q5 : Nat.Prime 1896229 := lucas_table _ 2 [(2,2), (3,2), (52673,1)] (by decide +kernel) (by simp [q4] <;> norm_num)
 
-private theorem q6 : Nat.Prime 18533742247 := lucas_table _ 6 [(2,1), (3,3), (181,1), (1896229,1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) (by simp [q5] <;> norm_num)
+private theorem q6 : Nat.Prime 18533742247 := lucas_table _ 6 [(2,1), (3,3), (181,1), (1896229,1)] (by decide +kernel) (by simp [q5] <;> norm_num)
 
-private theorem q7 : Nat.Prime 116503103764643 := lucas_table _ 2 [(2,1), (7,1), (449,1), (18533742247,1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) (by simp [q6] <;> norm_num)
+private theorem q7 : Nat.Prime 116503103764643 := lucas_table _ 2 [(2,1), (7,1), (449,1), (18533742247,1)] (by decide +kernel) (by simp [q6] <;> norm_num)
 
-private theorem q8 : Nat.Prime 59649589127497217 := lucas_table _ 3 [(2,9), (116503103764643,1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) (by simp [q7] <;> norm_num)
+private theorem q8 : Nat.Prime 59649589127497217 := lucas_table _ 3 [(2,9), (116503103764643,1)] (by decide +kernel) (by simp [q7] <;> norm_num)
 
-private theorem q9 : Nat.Prime 4909 := lucas_table _ 6 [(2,2), (3,1), (409,1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) (by norm_num)
+private theorem q9 : Nat.Prime 4909 := lucas_table _ 6 [(2,2), (3,1), (409,1)] (by decide +kernel) (by norm_num)
 
-private theorem q10 : Nat.Prime 14083481 := lucas_table _ 3 [(2,3), (5,1), (17,1), (139,1), (149,1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) (by norm_num)
-
-set_option maxRecDepth 8192 in
-private theorem q11 : Nat.Prime 3288416281349499632641 := lucas_table _ 19 [(2,10), (3,1), (5,1), (7,1), (11,1), (37,1), (71,1), (223,1), (337,1), (14083481,1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) (by simp [q10] <;> norm_num)
-
-private theorem q12 : Nat.Prime 3229 := lucas_table _ 6 [(2,2), (3,1), (269,1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) (by norm_num)
-
-private theorem q13 : Nat.Prime 71821 := lucas_table _ 2 [(2,2), (3,3), (5,1), (7,1), (19,1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) (by norm_num)
-
-private theorem q14 : Nat.Prime 675979253 := lucas_table _ 3 [(2,2), (13,1), (181,1), (71821,1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) (by simp [q13] <;> norm_num)
-
-private theorem q15 : Nat.Prime 55042286654779 := lucas_table _ 7 [(2,1), (3,1), (41,1), (331,1), (675979253,1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) (by simp [q14] <;> norm_num)
+private theorem q10 : Nat.Prime 14083481 := lucas_table _ 3 [(2,3), (5,1), (17,1), (139,1), (149,1)] (by decide +kernel) (by norm_num)
 
 set_option maxRecDepth 8192 in
-private theorem q16 : Nat.Prime 945929930653739550435841 := lucas_table _ 19 [(2,9), (3,3), (5,1), (7,1), (11,1), (3229,1), (55042286654779,1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) (by simp [q12, q15] <;> norm_num)
+section
+private theorem q11 : Nat.Prime 3288416281349499632641 := lucas_table _ 19 [(2,10), (3,1), (5,1), (7,1), (11,1), (37,1), (71,1), (223,1), (337,1), (14083481,1)] (by decide +kernel) (by simp [q10] <;> norm_num)
 
-private theorem q17 : Nat.Prime 6961 := lucas_table _ 13 [(2,4), (3,1), (5,1), (29,1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) (by norm_num)
+private theorem q12 : Nat.Prime 3229 := lucas_table _ 6 [(2,2), (3,1), (269,1)] (by decide +kernel) (by norm_num)
 
-private theorem q18 : Nat.Prime 3812929517 := lucas_table _ 2 [(2,2), (11,1), (59,1), (211,1), (6961,1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) (by simp [q17] <;> norm_num)
+private theorem q13 : Nat.Prime 71821 := lucas_table _ 2 [(2,2), (3,3), (5,1), (7,1), (19,1)] (by decide +kernel) (by norm_num)
 
-private theorem q19 : Nat.Prime 897601 := lucas_table _ 14 [(2,6), (3,1), (5,2), (11,1), (17,1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) (by norm_num)
+private theorem q14 : Nat.Prime 675979253 := lucas_table _ 3 [(2,2), (13,1), (181,1), (71821,1)] (by decide +kernel) (by simp [q13] <;> norm_num)
 
-private theorem q20 : Nat.Prime 15140717 := lucas_table _ 2 [(2,2), (23,1), (199,1), (827,1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) (by norm_num)
+private theorem q15 : Nat.Prime 55042286654779 := lucas_table _ 7 [(2,1), (3,1), (41,1), (331,1), (675979253,1)] (by decide +kernel) (by simp [q14] <;> norm_num)
 
-private theorem q21 : Nat.Prime 3391520609 := lucas_table _ 3 [(2,5), (7,1), (15140717,1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) (by simp [q20] <;> norm_num)
+private theorem q16 : Nat.Prime 945929930653739550435841 := lucas_table _ 19 [(2,9), (3,3), (5,1), (7,1), (11,1), (3229,1), (55042286654779,1)] (by decide +kernel) (by simp [q12, q15] <;> norm_num)
 
-private theorem q22 : Nat.Prime 6088464580318019 := lucas_table _ 2 [(2,1), (897601,1), (3391520609,1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) (by simp [q19, q21] <;> norm_num)
+private theorem q17 : Nat.Prime 6961 := lucas_table _ 13 [(2,4), (3,1), (5,1), (29,1)] (by decide +kernel) (by norm_num)
 
-set_option maxRecDepth 8192 in
-private theorem q23 : Nat.Prime 17242531691460629809 := lucas_table _ 7 [(2,4), (3,1), (59,1), (6088464580318019,1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) (by simp [q22] <;> norm_num)
+private theorem q18 : Nat.Prime 3812929517 := lucas_table _ 2 [(2,2), (11,1), (59,1), (211,1), (6961,1)] (by decide +kernel) (by simp [q17] <;> norm_num)
 
-set_option maxRecDepth 8192 in
-private theorem q24 : Nat.Prime 1614314787081310005237817 := lucas_table _ 7 [(2,3), (3,1), (47,1), (83,1), (17242531691460629809,1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) (by simp [q23] <;> norm_num)
+private theorem q19 : Nat.Prime 897601 := lucas_table _ 14 [(2,6), (3,1), (5,2), (11,1), (17,1)] (by decide +kernel) (by norm_num)
 
-set_option maxRecDepth 8192 in
-private theorem q25 : Nat.Prime 349621839326921795694385454593 := lucas_table _ 5 [(2,9), (3,2), (47,1), (1614314787081310005237817,1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) (by simp [q24] <;> norm_num)
+private theorem q20 : Nat.Prime 15140717 := lucas_table _ 2 [(2,2), (23,1), (199,1), (827,1)] (by decide +kernel) (by norm_num)
 
-private theorem q26 : Nat.Prime 1019 := lucas_table _ 2 [(2,1), (509,1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) (by norm_num)
+private theorem q21 : Nat.Prime 3391520609 := lucas_table _ 3 [(2,5), (7,1), (15140717,1)] (by decide +kernel) (by simp [q20] <;> norm_num)
 
-private theorem q27 : Nat.Prime 1931 := lucas_table _ 2 [(2,1), (5,1), (193,1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) (by norm_num)
+private theorem q22 : Nat.Prime 6088464580318019 := lucas_table _ 2 [(2,1), (897601,1), (3391520609,1)] (by decide +kernel) (by simp [q19, q21] <;> norm_num)
 
-private theorem q28 : Nat.Prime 34759 := lucas_table _ 6 [(2,1), (3,2), (1931,1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) (by simp [q27] <;> norm_num)
+private theorem q23 : Nat.Prime 17242531691460629809 := lucas_table _ 7 [(2,4), (3,1), (59,1), (6088464580318019,1)] (by decide +kernel) (by simp [q22] <;> norm_num)
 
-private theorem q29 : Nat.Prime 3323 := lucas_table _ 2 [(2,1), (11,1), (151,1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) (by norm_num)
+private theorem q24 : Nat.Prime 1614314787081310005237817 := lucas_table _ 7 [(2,3), (3,1), (47,1), (83,1), (17242531691460629809,1)] (by decide +kernel) (by simp [q23] <;> norm_num)
 
-private theorem q30 : Nat.Prime 2312809 := lucas_table _ 13 [(2,3), (3,1), (29,1), (3323,1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) (by simp [q29] <;> norm_num)
+private theorem q25 : Nat.Prime 349621839326921795694385454593 := lucas_table _ 5 [(2,9), (3,2), (47,1), (1614314787081310005237817,1)] (by decide +kernel) (by simp [q24] <;> norm_num)
 
-private theorem q31 : Nat.Prime 1035435153039281 := lucas_table _ 3 [(2,4), (5,1), (7,1), (23,1), (34759,1), (2312809,1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) (by simp [q28, q30] <;> norm_num)
+private theorem q26 : Nat.Prime 1019 := lucas_table _ 2 [(2,1), (509,1)] (by decide +kernel) (by norm_num)
 
-set_option maxRecDepth 8192 in
-private theorem q32 : Nat.Prime 44314553679775148239 := lucas_table _ 3 [(2,1), (3,1), (7,1), (1019,1), (1035435153039281,1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) (by simp [q26, q31] <;> norm_num)
+private theorem q27 : Nat.Prime 1931 := lucas_table _ 2 [(2,1), (5,1), (193,1)] (by decide +kernel) (by norm_num)
 
-set_option maxRecDepth 8192 in
-private theorem q33 : Nat.Prime 256315378483819457414377 := lucas_table _ 5 [(2,3), (3,1), (241,1), (44314553679775148239,1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) (by simp [q32] <;> norm_num)
+private theorem q28 : Nat.Prime 34759 := lucas_table _ 6 [(2,1), (3,2), (1931,1)] (by decide +kernel) (by simp [q27] <;> norm_num)
 
-set_option maxRecDepth 8192 in
-private theorem q34 : Nat.Prime 7771646317471635593256655841281 := lucas_table _ 13 [(2,11), (3,2), (5,1), (7,1), (47,1), (256315378483819457414377,1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) (by simp [q33] <;> norm_num)
+private theorem q29 : Nat.Prime 3323 := lucas_table _ 2 [(2,1), (11,1), (151,1)] (by decide +kernel) (by norm_num)
 
-private theorem q35 : Nat.Prime 2683 := lucas_table _ 2 [(2,1), (3,2), (149,1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) (by norm_num)
+private theorem q30 : Nat.Prime 2312809 := lucas_table _ 13 [(2,3), (3,1), (29,1), (3323,1)] (by decide +kernel) (by simp [q29] <;> norm_num)
 
-private theorem q36 : Nat.Prime 127951 := lucas_table _ 3 [(2,1), (3,1), (5,2), (853,1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) (by norm_num)
+private theorem q31 : Nat.Prime 1035435153039281 := lucas_table _ 3 [(2,4), (5,1), (7,1), (23,1), (34759,1), (2312809,1)] (by decide +kernel) (by simp [q28, q30] <;> norm_num)
 
-private theorem q37 : Nat.Prime 1823 := lucas_table _ 5 [(2,1), (911,1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) (by norm_num)
+private theorem q32 : Nat.Prime 44314553679775148239 := lucas_table _ 3 [(2,1), (3,1), (7,1), (1019,1), (1035435153039281,1)] (by decide +kernel) (by simp [q26, q31] <;> norm_num)
 
-private theorem q38 : Nat.Prime 473981 := lucas_table _ 2 [(2,2), (5,1), (13,1), (1823,1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) (by simp [q37] <;> norm_num)
+private theorem q33 : Nat.Prime 256315378483819457414377 := lucas_table _ 5 [(2,3), (3,1), (241,1), (44314553679775148239,1)] (by decide +kernel) (by simp [q32] <;> norm_num)
 
-private theorem q39 : Nat.Prime 18193902879301 := lucas_table _ 2 [(2,2), (3,1), (5,2), (127951,1), (473981,1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) (by simp [q36, q38] <;> norm_num)
+private theorem q34 : Nat.Prime 7771646317471635593256655841281 := lucas_table _ 13 [(2,11), (3,2), (5,1), (7,1), (47,1), (256315378483819457414377,1)] (by decide +kernel) (by simp [q33] <;> norm_num)
 
-private theorem q40 : Nat.Prime 4481 := lucas_table _ 3 [(2,7), (5,1), (7,1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) (by norm_num)
+private theorem q35 : Nat.Prime 2683 := lucas_table _ 2 [(2,1), (3,2), (149,1)] (by decide +kernel) (by norm_num)
 
-private theorem q41 : Nat.Prime 8963 := lucas_table _ 2 [(2,1), (4481,1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) (by simp [q40] <;> norm_num)
+private theorem q36 : Nat.Prime 127951 := lucas_table _ 3 [(2,1), (3,1), (5,2), (853,1)] (by decide +kernel) (by norm_num)
 
-private theorem q42 : Nat.Prime 9907 := lucas_table _ 2 [(2,1), (3,1), (13,1), (127,1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) (by norm_num)
+private theorem q37 : Nat.Prime 1823 := lucas_table _ 5 [(2,1), (911,1)] (by decide +kernel) (by norm_num)
 
-private theorem q43 : Nat.Prime 22909481779 := lucas_table _ 2 [(2,1), (3,1), (43,1), (8963,1), (9907,1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) (by simp [q41, q42] <;> norm_num)
+private theorem q38 : Nat.Prime 473981 := lucas_table _ 2 [(2,2), (5,1), (13,1), (1823,1)] (by decide +kernel) (by simp [q37] <;> norm_num)
 
-private theorem q44 : Nat.Prime 599266224375083 := lucas_table _ 2 [(2,1), (11,1), (29,1), (41,1), (22909481779,1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) (by simp [q43] <;> norm_num)
+private theorem q39 : Nat.Prime 18193902879301 := lucas_table _ 2 [(2,2), (3,1), (5,2), (127951,1), (473981,1)] (by decide +kernel) (by simp [q36, q38] <;> norm_num)
 
-private theorem q45 : Nat.Prime 125845907118767431 := lucas_table _ 3 [(2,1), (3,1), (5,1), (7,1), (599266224375083,1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) (by simp [q44] <;> norm_num)
+private theorem q40 : Nat.Prime 4481 := lucas_table _ 3 [(2,7), (5,1), (7,1)] (by decide +kernel) (by norm_num)
 
-set_option maxRecDepth 8192 in
-private theorem q46 : Nat.Prime 50371820661280557468591822606083 := lucas_table _ 2 [(2,1), (11,1), (18193902879301,1), (125845907118767431,1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) (by simp [q39, q45] <;> norm_num)
+private theorem q41 : Nat.Prime 8963 := lucas_table _ 2 [(2,1), (4481,1)] (by decide +kernel) (by simp [q40] <;> norm_num)
 
-set_option maxRecDepth 8192 in
-private theorem q47 : Nat.Prime 5189667641633884250428103426001434457601 := lucas_table _ 11 [(2,9), (3,1), (5,2), (2683,1), (50371820661280557468591822606083,1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) (by simp [q35, q46] <;> norm_num)
+private theorem q42 : Nat.Prime 9907 := lucas_table _ 2 [(2,1), (3,1), (13,1), (127,1)] (by decide +kernel) (by norm_num)
 
-private theorem q48 : Nat.Prime 1847 := lucas_table _ 5 [(2,1), (13,1), (71,1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) (by norm_num)
+private theorem q43 : Nat.Prime 22909481779 := lucas_table _ 2 [(2,1), (3,1), (43,1), (8963,1), (9907,1)] (by decide +kernel) (by simp [q41, q42] <;> norm_num)
 
-private theorem q49 : Nat.Prime 55411 := lucas_table _ 2 [(2,1), (3,1), (5,1), (1847,1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) (by simp [q48] <;> norm_num)
+private theorem q44 : Nat.Prime 599266224375083 := lucas_table _ 2 [(2,1), (11,1), (29,1), (41,1), (22909481779,1)] (by decide +kernel) (by simp [q43] <;> norm_num)
 
-private theorem q50 : Nat.Prime 914941 := lucas_table _ 6 [(2,2), (3,2), (5,1), (13,1), (17,1), (23,1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) (by norm_num)
+private theorem q45 : Nat.Prime 125845907118767431 := lucas_table _ 3 [(2,1), (3,1), (5,1), (7,1), (599266224375083,1)] (by decide +kernel) (by simp [q44] <;> norm_num)
 
-private theorem q51 : Nat.Prime 21139 := lucas_table _ 2 [(2,1), (3,1), (13,1), (271,1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) (by norm_num)
+private theorem q46 : Nat.Prime 50371820661280557468591822606083 := lucas_table _ 2 [(2,1), (11,1), (18193902879301,1), (125845907118767431,1)] (by decide +kernel) (by simp [q39, q45] <;> norm_num)
 
-private theorem q52 : Nat.Prime 4500779702563 := lucas_table _ 2 [(2,1), (3,2), (11,1), (13,1), (181,1), (457,1), (21139,1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) (by simp [q51] <;> norm_num)
+private theorem q47 : Nat.Prime 5189667641633884250428103426001434457601 := lucas_table _ 11 [(2,9), (3,1), (5,2), (2683,1), (50371820661280557468591822606083,1)] (by decide +kernel) (by simp [q35, q46] <;> norm_num)
 
-private theorem q53 : Nat.Prime 6163 := lucas_table _ 3 [(2,1), (3,1), (13,1), (79,1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) (by norm_num)
+private theorem q48 : Nat.Prime 1847 := lucas_table _ 5 [(2,1), (13,1), (71,1)] (by decide +kernel) (by norm_num)
 
-private theorem q54 : Nat.Prime 7219 := lucas_table _ 2 [(2,1), (3,2), (401,1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) (by norm_num)
+private theorem q49 : Nat.Prime 55411 := lucas_table _ 2 [(2,1), (3,1), (5,1), (1847,1)] (by decide +kernel) (by simp [q48] <;> norm_num)
 
-private theorem q55 : Nat.Prime 35474167 := lucas_table _ 3 [(2,1), (3,3), (7,1), (13,1), (7219,1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) (by simp [q54] <;> norm_num)
+private theorem q50 : Nat.Prime 914941 := lucas_table _ 6 [(2,2), (3,2), (5,1), (13,1), (17,1), (23,1)] (by decide +kernel) (by norm_num)
 
-private theorem q56 : Nat.Prime 141896669 := lucas_table _ 2 [(2,2), (35474167,1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) (by simp [q55] <;> norm_num)
+private theorem q51 : Nat.Prime 21139 := lucas_table _ 2 [(2,1), (3,1), (13,1), (271,1)] (by decide +kernel) (by norm_num)
 
-set_option maxRecDepth 8192 in
-private theorem q57 : Nat.Prime 3592994388016967449 := lucas_table _ 7 [(2,3), (3,1), (193,1), (887,1), (6163,1), (141896669,1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) (by simp [q53, q56] <;> norm_num)
+private theorem q52 : Nat.Prime 4500779702563 := lucas_table _ 2 [(2,1), (3,2), (11,1), (13,1), (181,1), (457,1), (21139,1)] (by decide +kernel) (by simp [q51] <;> norm_num)
 
-set_option maxRecDepth 8192 in
-private theorem q58 : Nat.Prime 331192380488114152600457428497953408512758882817 := lucas_table _ 5 [(2,9), (3,1), (263,1), (55411,1), (914941,1), (4500779702563,1), (3592994388016967449,1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) (by simp [q49, q50, q52, q57] <;> norm_num)
+private theorem q53 : Nat.Prime 6163 := lucas_table _ 3 [(2,1), (3,1), (13,1), (79,1)] (by decide +kernel) (by norm_num)
 
-private theorem q59 : Nat.Prime 2161 := lucas_table _ 23 [(2,4), (3,3), (5,1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) (by norm_num)
+private theorem q54 : Nat.Prime 7219 := lucas_table _ 2 [(2,1), (3,2), (401,1)] (by decide +kernel) (by norm_num)
 
-private theorem q60 : Nat.Prime 60509 := lucas_table _ 2 [(2,2), (7,1), (2161,1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) (by simp [q59] <;> norm_num)
+private theorem q55 : Nat.Prime 35474167 := lucas_table _ 3 [(2,1), (3,3), (7,1), (13,1), (7219,1)] (by decide +kernel) (by simp [q54] <;> norm_num)
 
-private theorem q61 : Nat.Prime 726109 := lucas_table _ 2 [(2,2), (3,1), (60509,1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) (by simp [q60] <;> norm_num)
+private theorem q56 : Nat.Prime 141896669 := lucas_table _ 2 [(2,2), (35474167,1)] (by decide +kernel) (by simp [q55] <;> norm_num)
 
-private theorem q62 : Nat.Prime 495206339 := lucas_table _ 2 [(2,1), (11,1), (31,1), (726109,1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) (by simp [q61] <;> norm_num)
+private theorem q57 : Nat.Prime 3592994388016967449 := lucas_table _ 7 [(2,3), (3,1), (193,1), (887,1), (6163,1), (141896669,1)] (by decide +kernel) (by simp [q53, q56] <;> norm_num)
 
-private theorem q63 : Nat.Prime 3121 := lucas_table _ 7 [(2,4), (3,1), (5,1), (13,1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) (by norm_num)
+private theorem q58 : Nat.Prime 331192380488114152600457428497953408512758882817 := lucas_table _ 5 [(2,9), (3,1), (263,1), (55411,1), (914941,1), (4500779702563,1), (3592994388016967449,1)] (by decide +kernel) (by simp [q49, q50, q52, q57] <;> norm_num)
 
-private theorem q64 : Nat.Prime 7691 := lucas_table _ 2 [(2,1), (5,1), (769,1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) (by norm_num)
+private theorem q59 : Nat.Prime 2161 := lucas_table _ 23 [(2,4), (3,3), (5,1)] (by decide +kernel) (by norm_num)
 
-private theorem q65 : Nat.Prime 15383 := lucas_table _ 5 [(2,1), (7691,1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) (by simp [q64] <;> norm_num)
+private theorem q60 : Nat.Prime 60509 := lucas_table _ 2 [(2,2), (7,1), (2161,1)] (by decide +kernel) (by simp [q59] <;> norm_num)
 
-private theorem q66 : Nat.Prime 949131101 := lucas_table _ 2 [(2,2), (5,2), (617,1), (15383,1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) (by simp [q65] <;> norm_num)
+private theorem q61 : Nat.Prime 726109 := lucas_table _ 2 [(2,2), (3,1), (60509,1)] (by decide +kernel) (by simp [q60] <;> norm_num)
 
-private theorem q67 : Nat.Prime 884977 := lucas_table _ 5 [(2,4), (3,1), (103,1), (179,1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) (by norm_num)
+private theorem q62 : Nat.Prime 495206339 := lucas_table _ 2 [(2,1), (11,1), (31,1), (726109,1)] (by decide +kernel) (by simp [q61] <;> norm_num)
 
-private theorem q68 : Nat.Prime 8761272301 := lucas_table _ 7 [(2,2), (3,2), (5,2), (11,1), (884977,1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) (by simp [q67] <;> norm_num)
+private theorem q63 : Nat.Prime 3121 := lucas_table _ 7 [(2,4), (3,1), (5,1), (13,1)] (by decide +kernel) (by norm_num)
 
-set_option maxRecDepth 8192 in
-private theorem q69 : Nat.Prime 66524768201671467209 := lucas_table _ 3 [(2,3), (949131101,1), (8761272301,1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) (by simp [q66, q68] <;> norm_num)
+private theorem q64 : Nat.Prime 7691 := lucas_table _ 2 [(2,1), (5,1), (769,1)] (by decide +kernel) (by norm_num)
 
-private theorem q70 : Nat.Prime 119311 := lucas_table _ 3 [(2,1), (3,1), (5,1), (41,1), (97,1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) (by norm_num)
+private theorem q65 : Nat.Prime 15383 := lucas_table _ 5 [(2,1), (7691,1)] (by decide +kernel) (by simp [q64] <;> norm_num)
 
-private theorem q71 : Nat.Prime 1229 := lucas_table _ 2 [(2,2), (307,1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) (by norm_num)
+private theorem q66 : Nat.Prime 949131101 := lucas_table _ 2 [(2,2), (5,2), (617,1), (15383,1)] (by decide +kernel) (by simp [q65] <;> norm_num)
 
-private theorem q72 : Nat.Prime 2459 := lucas_table _ 2 [(2,1), (1229,1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) (by simp [q71] <;> norm_num)
+private theorem q67 : Nat.Prime 884977 := lucas_table _ 5 [(2,4), (3,1), (103,1), (179,1)] (by decide +kernel) (by norm_num)
 
-private theorem q73 : Nat.Prime 439492153 := lucas_table _ 10 [(2,3), (3,1), (11,1), (677,1), (2459,1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) (by simp [q72] <;> norm_num)
+private theorem q68 : Nat.Prime 8761272301 := lucas_table _ 7 [(2,2), (3,2), (5,2), (11,1), (884977,1)] (by decide +kernel) (by simp [q67] <;> norm_num)
 
-private theorem q74 : Nat.Prime 2273 := lucas_table _ 3 [(2,5), (71,1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) (by norm_num)
+private theorem q69 : Nat.Prime 66524768201671467209 := lucas_table _ 3 [(2,3), (949131101,1), (8761272301,1)] (by decide +kernel) (by simp [q66, q68] <;> norm_num)
 
-private theorem q75 : Nat.Prime 1691113 := lucas_table _ 5 [(2,3), (3,1), (31,1), (2273,1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) (by simp [q74] <;> norm_num)
+private theorem q70 : Nat.Prime 119311 := lucas_table _ 3 [(2,1), (3,1), (5,1), (41,1), (97,1)] (by decide +kernel) (by norm_num)
 
-private theorem q76 : Nat.Prime 27852631111 := lucas_table _ 7 [(2,1), (3,3), (5,1), (61,1), (1691113,1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) (by simp [q75] <;> norm_num)
+private theorem q71 : Nat.Prime 1229 := lucas_table _ 2 [(2,2), (307,1)] (by decide +kernel) (by norm_num)
 
-private theorem q77 : Nat.Prime 14783 := lucas_table _ 5 [(2,1), (19,1), (389,1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) (by norm_num)
+private theorem q72 : Nat.Prime 2459 := lucas_table _ 2 [(2,1), (1229,1)] (by decide +kernel) (by simp [q71] <;> norm_num)
 
-private theorem q78 : Nat.Prime 6652351 := lucas_table _ 6 [(2,1), (3,2), (5,2), (14783,1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) (by simp [q77] <;> norm_num)
+private theorem q73 : Nat.Prime 439492153 := lucas_table _ 10 [(2,3), (3,1), (11,1), (677,1), (2459,1)] (by decide +kernel) (by simp [q72] <;> norm_num)
 
-private theorem q79 : Nat.Prime 361329096917 := lucas_table _ 2 [(2,2), (37,1), (367,1), (6652351,1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) (by simp [q78] <;> norm_num)
+private theorem q74 : Nat.Prime 2273 := lucas_table _ 3 [(2,5), (71,1)] (by decide +kernel) (by norm_num)
 
-private theorem q80 : Nat.Prime 40123 := lucas_table _ 2 [(2,1), (3,3), (743,1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) (by norm_num)
+private theorem q75 : Nat.Prime 1691113 := lucas_table _ 5 [(2,3), (3,1), (31,1), (2273,1)] (by decide +kernel) (by simp [q74] <;> norm_num)
 
-private theorem q81 : Nat.Prime 18938057 := lucas_table _ 3 [(2,3), (59,1), (40123,1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) (by simp [q80] <;> norm_num)
+private theorem q76 : Nat.Prime 27852631111 := lucas_table _ 7 [(2,1), (3,3), (5,1), (61,1), (1691113,1)] (by decide +kernel) (by simp [q75] <;> norm_num)
 
-private theorem q82 : Nat.Prime 52274642984873 := lucas_table _ 3 [(2,3), (7,1), (11,1), (4481,1), (18938057,1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) (by simp [q40, q81] <;> norm_num)
+private theorem q77 : Nat.Prime 14783 := lucas_table _ 5 [(2,1), (19,1), (389,1)] (by decide +kernel) (by norm_num)
 
-set_option maxRecDepth 8192 in
-private theorem q83 : Nat.Prime 1054369591746980719012335693168393564449456027067610687031 := lucas_table _ 11 [(2,1), (5,1), (7,1), (13,1), (97,1), (433,1), (119311,1), (439492153,1), (27852631111,1), (361329096917,1), (52274642984873,1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) (by simp [q70, q73, q76, q79, q82] <;> norm_num)
+private theorem q78 : Nat.Prime 6652351 := lucas_table _ 6 [(2,1), (3,2), (5,2), (14783,1)] (by decide +kernel) (by simp [q77] <;> norm_num)
 
-set_option maxRecDepth 8192 in
-private theorem q84 : Nat.Prime 682903246656598566441741132722599149164735938797642314940046667267680752881513216029271 := lucas_table _ 7 [(2,1), (5,1), (29,1), (31,1), (347,1), (3121,1), (66524768201671467209,1), (1054369591746980719012335693168393564449456027067610687031,1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) (by simp [q63, q69, q83] <;> norm_num)
+private theorem q79 : Nat.Prime 361329096917 := lucas_table _ 2 [(2,2), (37,1), (367,1), (6652351,1)] (by decide +kernel) (by simp [q78] <;> norm_num)
 
-set_option maxRecDepth 8192 in
-private theorem q85 : Nat.Prime 262317923969056088020274313179507820667858659897788619063609576754672981894479390024861022338322705921 := lucas_table _ 19 [(2,9), (3,1), (5,1), (101,1), (495206339,1), (682903246656598566441741132722599149164735938797642314940046667267680752881513216029271,1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) (by simp [q62, q84] <;> norm_num)
+private theorem q80 : Nat.Prime 40123 := lucas_table _ 2 [(2,1), (3,3), (743,1)] (by decide +kernel) (by norm_num)
 
-set_option maxRecDepth 8192 in
-private theorem q86 : Nat.Prime 524635847938112176040548626359015641335717319795577238127219153509345963788958780049722044676645411841 := lucas_table _ 17 [(2,10), (3,1), (5,1), (101,1), (495206339,1), (682903246656598566441741132722599149164735938797642314940046667267680752881513216029271,1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) (by simp [q62, q84] <;> norm_num)
+private theorem q81 : Nat.Prime 18938057 := lucas_table _ 3 [(2,3), (59,1), (40123,1)] (by decide +kernel) (by simp [q80] <;> norm_num)
 
-private theorem q87 : Nat.Prime 2689 := lucas_table _ 19 [(2,7), (3,1), (7,1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) (by norm_num)
+private theorem q82 : Nat.Prime 52274642984873 := lucas_table _ 3 [(2,3), (7,1), (11,1), (4481,1), (18938057,1)] (by decide +kernel) (by simp [q40, q81] <;> norm_num)
 
-private theorem q88 : Nat.Prime 758299 := lucas_table _ 2 [(2,1), (3,1), (47,1), (2689,1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) (by simp [q87] <;> norm_num)
+private theorem q83 : Nat.Prime 1054369591746980719012335693168393564449456027067610687031 := lucas_table _ 11 [(2,1), (5,1), (7,1), (13,1), (97,1), (433,1), (119311,1), (439492153,1), (27852631111,1), (361329096917,1), (52274642984873,1)] (by decide +kernel) (by simp [q70, q73, q76, q79, q82] <;> norm_num)
 
-private theorem q89 : Nat.Prime 48919385089 := lucas_table _ 47 [(2,10), (3,2), (7,1), (758299,1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) (by simp [q88] <;> norm_num)
+private theorem q84 : Nat.Prime 682903246656598566441741132722599149164735938797642314940046667267680752881513216029271 := lucas_table _ 7 [(2,1), (5,1), (29,1), (31,1), (347,1), (3121,1), (66524768201671467209,1), (1054369591746980719012335693168393564449456027067610687031,1)] (by decide +kernel) (by simp [q63, q69, q83] <;> norm_num)
 
-private theorem q90 : Nat.Prime 1663 := lucas_table _ 3 [(2,1), (3,1), (277,1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) (by norm_num)
+private theorem q85 : Nat.Prime 262317923969056088020274313179507820667858659897788619063609576754672981894479390024861022338322705921 := lucas_table _ 19 [(2,9), (3,1), (5,1), (101,1), (495206339,1), (682903246656598566441741132722599149164735938797642314940046667267680752881513216029271,1)] (by decide +kernel) (by simp [q62, q84] <;> norm_num)
 
-private theorem q91 : Nat.Prime 635267 := lucas_table _ 2 [(2,1), (191,1), (1663,1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) (by simp [q90] <;> norm_num)
+private theorem q86 : Nat.Prime 524635847938112176040548626359015641335717319795577238127219153509345963788958780049722044676645411841 := lucas_table _ 17 [(2,10), (3,1), (5,1), (101,1), (495206339,1), (682903246656598566441741132722599149164735938797642314940046667267680752881513216029271,1)] (by decide +kernel) (by simp [q62, q84] <;> norm_num)
 
-set_option maxRecDepth 8192 in
-private theorem q92 : Nat.Prime 39257233394241687553 := lucas_table _ 5 [(2,12), (3,3), (7,1), (13,1), (83,1), (167,1), (443,1), (635267,1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) (by simp [q91] <;> norm_num)
+private theorem q87 : Nat.Prime 2689 := lucas_table _ 19 [(2,7), (3,1), (7,1)] (by decide +kernel) (by norm_num)
 
-private theorem q93 : Nat.Prime 2129 := lucas_table _ 3 [(2,4), (7,1), (19,1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) (by norm_num)
+private theorem q88 : Nat.Prime 758299 := lucas_table _ 2 [(2,1), (3,1), (47,1), (2689,1)] (by decide +kernel) (by simp [q87] <;> norm_num)
 
-private theorem q94 : Nat.Prime 1637 := lucas_table _ 2 [(2,2), (409,1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) (by norm_num)
+private theorem q89 : Nat.Prime 48919385089 := lucas_table _ 47 [(2,10), (3,2), (7,1), (758299,1)] (by decide +kernel) (by simp [q88] <;> norm_num)
 
-private theorem q95 : Nat.Prime 3192151 := lucas_table _ 3 [(2,1), (3,1), (5,2), (13,1), (1637,1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) (by simp [q94] <;> norm_num)
+private theorem q90 : Nat.Prime 1663 := lucas_table _ 3 [(2,1), (3,1), (277,1)] (by decide +kernel) (by norm_num)
 
-private theorem q96 : Nat.Prime 2483493479 := lucas_table _ 11 [(2,1), (389,1), (3192151,1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) (by simp [q95] <;> norm_num)
+private theorem q91 : Nat.Prime 635267 := lucas_table _ 2 [(2,1), (191,1), (1663,1)] (by decide +kernel) (by simp [q90] <;> norm_num)
 
-private theorem q97 : Nat.Prime 39929 := lucas_table _ 3 [(2,3), (7,1), (23,1), (31,1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) (by norm_num)
+private theorem q92 : Nat.Prime 39257233394241687553 := lucas_table _ 5 [(2,12), (3,3), (7,1), (13,1), (83,1), (167,1), (443,1), (635267,1)] (by decide +kernel) (by simp [q91] <;> norm_num)
 
-private theorem q98 : Nat.Prime 2707 := lucas_table _ 2 [(2,1), (3,1), (11,1), (41,1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) (by norm_num)
+private theorem q93 : Nat.Prime 2129 := lucas_table _ 3 [(2,4), (7,1), (19,1)] (by decide +kernel) (by norm_num)
 
-private theorem q99 : Nat.Prime 1231 := lucas_table _ 3 [(2,1), (3,1), (5,1), (41,1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) (by norm_num)
+private theorem q94 : Nat.Prime 1637 := lucas_table _ 2 [(2,2), (409,1)] (by decide +kernel) (by norm_num)
 
-private theorem q100 : Nat.Prime 71399 := lucas_table _ 11 [(2,1), (29,1), (1231,1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) (by simp [q99] <;> norm_num)
+private theorem q95 : Nat.Prime 3192151 := lucas_table _ 3 [(2,1), (3,1), (5,2), (13,1), (1637,1)] (by decide +kernel) (by simp [q94] <;> norm_num)
 
-private theorem q101 : Nat.Prime 142799 := lucas_table _ 13 [(2,1), (71399,1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) (by simp [q100] <;> norm_num)
+private theorem q96 : Nat.Prime 2483493479 := lucas_table _ 11 [(2,1), (389,1), (3192151,1)] (by decide +kernel) (by simp [q95] <;> norm_num)
 
-private theorem q102 : Nat.Prime 3637500363131 := lucas_table _ 2 [(2,1), (5,1), (941,1), (2707,1), (142799,1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) (by simp [q98, q101] <;> norm_num)
+private theorem q97 : Nat.Prime 39929 := lucas_table _ 3 [(2,3), (7,1), (23,1), (31,1)] (by decide +kernel) (by norm_num)
 
-set_option maxRecDepth 8192 in
-private theorem q103 : Nat.Prime 1452417519994576991 := lucas_table _ 11 [(2,1), (5,1), (39929,1), (3637500363131,1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) (by simp [q97, q102] <;> norm_num)
+private theorem q98 : Nat.Prime 2707 := lucas_table _ 2 [(2,1), (3,1), (11,1), (41,1)] (by decide +kernel) (by norm_num)
 
-set_option maxRecDepth 8192 in
-private theorem q104 : Nat.Prime 11619340159956615929 := lucas_table _ 3 [(2,3), (1452417519994576991,1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) (by simp [q103] <;> norm_num)
+private theorem q99 : Nat.Prime 1231 := lucas_table _ 3 [(2,1), (3,1), (5,1), (41,1)] (by decide +kernel) (by norm_num)
 
-set_option maxRecDepth 8192 in
-private theorem q105 : Nat.Prime 328516339886958171419482857961643272193 := lucas_table _ 3 [(2,11), (7,1), (373,1), (2129,1), (2483493479,1), (11619340159956615929,1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) (by simp [q93, q96, q104] <;> norm_num)
+private theorem q100 : Nat.Prime 71399 := lucas_table _ 11 [(2,1), (29,1), (1231,1)] (by decide +kernel) (by simp [q99] <;> norm_num)
 
-private theorem q106 : Nat.Prime 8431 := lucas_table _ 3 [(2,1), (3,1), (5,1), (281,1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) (by norm_num)
+private theorem q101 : Nat.Prime 142799 := lucas_table _ 13 [(2,1), (71399,1)] (by decide +kernel) (by simp [q100] <;> norm_num)
 
-private theorem q107 : Nat.Prime 82981 := lucas_table _ 2 [(2,2), (3,2), (5,1), (461,1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) (by norm_num)
+private theorem q102 : Nat.Prime 3637500363131 := lucas_table _ 2 [(2,1), (5,1), (941,1), (2707,1), (142799,1)] (by decide +kernel) (by simp [q98, q101] <;> norm_num)
 
-private theorem q108 : Nat.Prime 1091 := lucas_table _ 2 [(2,1), (5,1), (109,1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) (by norm_num)
+private theorem q103 : Nat.Prime 1452417519994576991 := lucas_table _ 11 [(2,1), (5,1), (39929,1), (3637500363131,1)] (by decide +kernel) (by simp [q97, q102] <;> norm_num)
 
-private theorem q109 : Nat.Prime 2686043 := lucas_table _ 2 [(2,1), (1091,1), (1231,1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) (by simp [q108, q99] <;> norm_num)
+private theorem q104 : Nat.Prime 11619340159956615929 := lucas_table _ 3 [(2,3), (1452417519994576991,1)] (by decide +kernel) (by simp [q103] <;> norm_num)
 
-private theorem q110 : Nat.Prime 150418409 := lucas_table _ 6 [(2,3), (7,1), (2686043,1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) (by simp [q109] <;> norm_num)
+private theorem q105 : Nat.Prime 328516339886958171419482857961643272193 := lucas_table _ 3 [(2,11), (7,1), (373,1), (2129,1), (2483493479,1), (11619340159956615929,1)] (by decide +kernel) (by simp [q93, q96, q104] <;> norm_num)
 
-private theorem q111 : Nat.Prime 1087 := lucas_table _ 3 [(2,1), (3,1), (181,1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) (by norm_num)
+private theorem q106 : Nat.Prime 8431 := lucas_table _ 3 [(2,1), (3,1), (5,1), (281,1)] (by decide +kernel) (by norm_num)
 
-private theorem q112 : Nat.Prime 1278859849 := lucas_table _ 13 [(2,3), (3,1), (7,1), (47,1), (149,1), (1087,1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) (by simp [q111] <;> norm_num)
+private theorem q107 : Nat.Prime 82981 := lucas_table _ 2 [(2,2), (3,2), (5,1), (461,1)] (by decide +kernel) (by norm_num)
 
-private theorem q113 : Nat.Prime 1129 := lucas_table _ 11 [(2,3), (3,1), (47,1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) (by norm_num)
+private theorem q108 : Nat.Prime 1091 := lucas_table _ 2 [(2,1), (5,1), (109,1)] (by decide +kernel) (by norm_num)
 
-private theorem q114 : Nat.Prime 4517 := lucas_table _ 2 [(2,2), (1129,1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) (by simp [q113] <;> norm_num)
+private theorem q109 : Nat.Prime 2686043 := lucas_table _ 2 [(2,1), (1091,1), (1231,1)] (by decide +kernel) (by simp [q108, q99] <;> norm_num)
 
-private theorem q115 : Nat.Prime 81307 := lucas_table _ 2 [(2,1), (3,2), (4517,1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) (by simp [q114] <;> norm_num)
+private theorem q110 : Nat.Prime 150418409 := lucas_table _ 6 [(2,3), (7,1), (2686043,1)] (by decide +kernel) (by simp [q109] <;> norm_num)
 
-private theorem q116 : Nat.Prime 487843 := lucas_table _ 2 [(2,1), (3,1), (81307,1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) (by simp [q115] <;> norm_num)
+private theorem q111 : Nat.Prime 1087 := lucas_table _ 3 [(2,1), (3,1), (181,1)] (by decide +kernel) (by norm_num)
 
-private theorem q117 : Nat.Prime 80981939 := lucas_table _ 2 [(2,1), (83,1), (487843,1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) (by simp [q116] <;> norm_num)
+private theorem q112 : Nat.Prime 1278859849 := lucas_table _ 13 [(2,3), (3,1), (7,1), (47,1), (149,1), (1087,1)] (by decide +kernel) (by simp [q111] <;> norm_num)
 
-private theorem q118 : Nat.Prime 6802482877 := lucas_table _ 5 [(2,2), (3,1), (7,1), (80981939,1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) (by simp [q117] <;> norm_num)
+private theorem q113 : Nat.Prime 1129 := lucas_table _ 11 [(2,3), (3,1), (47,1)] (by decide +kernel) (by norm_num)
 
-set_option maxRecDepth 8192 in
-private theorem q119 : Nat.Prime 8560231469306820683833 := lucas_table _ 5 [(2,3), (3,1), (41,1), (1278859849,1), (6802482877,1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) (by simp [q112, q118] <;> norm_num)
+private theorem q114 : Nat.Prime 4517 := lucas_table _ 2 [(2,2), (1129,1)] (by decide +kernel) (by simp [q113] <;> norm_num)
 
-set_option maxRecDepth 8192 in
-private theorem q120 : Nat.Prime 12914340854285079433782775726161803964147713 := lucas_table _ 3 [(2,11), (7,1), (8431,1), (82981,1), (150418409,1), (8560231469306820683833,1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) (by simp [q106, q107, q110, q119] <;> norm_num)
+private theorem q115 : Nat.Prime 81307 := lucas_table _ 2 [(2,1), (3,2), (4517,1)] (by decide +kernel) (by simp [q114] <;> norm_num)
 
-private theorem q121 : Nat.Prime 764789 := lucas_table _ 3 [(2,2), (19,1), (29,1), (347,1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) (by norm_num)
+private theorem q116 : Nat.Prime 487843 := lucas_table _ 2 [(2,1), (3,1), (81307,1)] (by decide +kernel) (by simp [q115] <;> norm_num)
 
-private theorem q122 : Nat.Prime 5569 := lucas_table _ 13 [(2,6), (3,1), (29,1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) (by norm_num)
+private theorem q117 : Nat.Prime 80981939 := lucas_table _ 2 [(2,1), (83,1), (487843,1)] (by decide +kernel) (by simp [q116] <;> norm_num)
 
-private theorem q123 : Nat.Prime 44263 := lucas_table _ 3 [(2,1), (3,2), (2459,1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) (by simp [q72] <;> norm_num)
+private theorem q118 : Nat.Prime 6802482877 := lucas_table _ 5 [(2,2), (3,1), (7,1), (80981939,1)] (by decide +kernel) (by simp [q117] <;> norm_num)
 
-private theorem q124 : Nat.Prime 25761067 := lucas_table _ 2 [(2,1), (3,1), (97,1), (44263,1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) (by simp [q123] <;> norm_num)
+private theorem q119 : Nat.Prime 8560231469306820683833 := lucas_table _ 5 [(2,3), (3,1), (41,1), (1278859849,1), (6802482877,1)] (by decide +kernel) (by simp [q112, q118] <;> norm_num)
 
-private theorem q125 : Nat.Prime 103044269 := lucas_table _ 2 [(2,2), (25761067,1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) (by simp [q124] <;> norm_num)
+private theorem q120 : Nat.Prime 12914340854285079433782775726161803964147713 := lucas_table _ 3 [(2,11), (7,1), (8431,1), (82981,1), (150418409,1), (8560231469306820683833,1)] (by decide +kernel) (by simp [q106, q107, q110, q119] <;> norm_num)
 
-private theorem q126 : Nat.Prime 37095936841 := lucas_table _ 17 [(2,3), (3,2), (5,1), (103044269,1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) (by simp [q125] <;> norm_num)
+private theorem q121 : Nat.Prime 764789 := lucas_table _ 3 [(2,2), (19,1), (29,1), (347,1)] (by decide +kernel) (by norm_num)
 
-private theorem q127 : Nat.Prime 18149 := lucas_table _ 2 [(2,2), (13,1), (349,1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) (by norm_num)
+private theorem q122 : Nat.Prime 5569 := lucas_table _ 13 [(2,6), (3,1), (29,1)] (by decide +kernel) (by norm_num)
 
-private theorem q128 : Nat.Prime 35837 := lucas_table _ 2 [(2,2), (17,2), (31,1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) (by norm_num)
+private theorem q123 : Nat.Prime 44263 := lucas_table _ 3 [(2,1), (3,2), (2459,1)] (by decide +kernel) (by simp [q72] <;> norm_num)
 
-private theorem q129 : Nat.Prime 172662667 := lucas_table _ 3 [(2,1), (3,1), (11,1), (73,1), (35837,1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) (by simp [q128] <;> norm_num)
+private theorem q124 : Nat.Prime 25761067 := lucas_table _ 2 [(2,1), (3,1), (97,1), (44263,1)] (by decide +kernel) (by simp [q123] <;> norm_num)
 
-private theorem q130 : Nat.Prime 169217356142683 := lucas_table _ 3 [(2,1), (3,3), (18149,1), (172662667,1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) (by simp [q127, q129] <;> norm_num)
+private theorem q125 : Nat.Prime 103044269 := lucas_table _ 2 [(2,2), (25761067,1)] (by decide +kernel) (by simp [q124] <;> norm_num)
 
-set_option maxRecDepth 8192 in
-private theorem q131 : Nat.Prime 1398326081033594952090873612281 := lucas_table _ 3 [(2,3), (5,1), (5569,1), (37095936841,1), (169217356142683,1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) (by simp [q122, q126, q130] <;> norm_num)
+private theorem q126 : Nat.Prime 37095936841 := lucas_table _ 17 [(2,3), (3,2), (5,1), (103044269,1)] (by decide +kernel) (by simp [q125] <;> norm_num)
 
-set_option maxRecDepth 8192 in
-private theorem q132 : Nat.Prime 2796652162067189904181747224563 := lucas_table _ 2 [(2,1), (1398326081033594952090873612281,1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) (by simp [q131] <;> norm_num)
+private theorem q127 : Nat.Prime 18149 := lucas_table _ 2 [(2,2), (13,1), (349,1)] (by decide +kernel) (by norm_num)
 
-set_option maxRecDepth 8192 in
-private theorem q133 : Nat.Prime 77338582801985556033595814340666648061420033 := lucas_table _ 5 [(2,9), (3,2), (7,1), (19,1), (59,1), (764789,1), (2796652162067189904181747224563,1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) (by simp [q121, q132] <;> norm_num)
+private theorem q128 : Nat.Prime 35837 := lucas_table _ 2 [(2,2), (17,2), (31,1)] (by decide +kernel) (by norm_num)
 
-private theorem q134 : Nat.Prime 1201 := lucas_table _ 11 [(2,4), (3,1), (5,2)] (by decide +kernel) (by decide +kernel) (by decide +kernel) (by norm_num)
+private theorem q129 : Nat.Prime 172662667 := lucas_table _ 3 [(2,1), (3,1), (11,1), (73,1), (35837,1)] (by decide +kernel) (by simp [q128] <;> norm_num)
 
-private theorem q135 : Nat.Prime 192161 := lucas_table _ 3 [(2,5), (5,1), (1201,1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) (by simp [q134] <;> norm_num)
+private theorem q130 : Nat.Prime 169217356142683 := lucas_table _ 3 [(2,1), (3,3), (18149,1), (172662667,1)] (by decide +kernel) (by simp [q127, q129] <;> norm_num)
 
-private theorem q136 : Nat.Prime 21977 := lucas_table _ 3 [(2,3), (41,1), (67,1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) (by norm_num)
+private theorem q131 : Nat.Prime 1398326081033594952090873612281 := lucas_table _ 3 [(2,3), (5,1), (5569,1), (37095936841,1), (169217356142683,1)] (by decide +kernel) (by simp [q122, q126, q130] <;> norm_num)
 
-private theorem q137 : Nat.Prime 1361 := lucas_table _ 3 [(2,4), (5,1), (17,1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) (by norm_num)
+private theorem q132 : Nat.Prime 2796652162067189904181747224563 := lucas_table _ 2 [(2,1), (1398326081033594952090873612281,1)] (by decide +kernel) (by simp [q131] <;> norm_num)
 
-private theorem q138 : Nat.Prime 7921021 := lucas_table _ 2 [(2,2), (3,1), (5,1), (97,1), (1361,1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) (by simp [q137] <;> norm_num)
+private theorem q133 : Nat.Prime 77338582801985556033595814340666648061420033 := lucas_table _ 5 [(2,9), (3,2), (7,1), (19,1), (59,1), (764789,1), (2796652162067189904181747224563,1)] (by decide +kernel) (by simp [q121, q132] <;> norm_num)
 
-private theorem q139 : Nat.Prime 316840841 := lucas_table _ 6 [(2,3), (5,1), (7921021,1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) (by simp [q138] <;> norm_num)
+private theorem q134 : Nat.Prime 1201 := lucas_table _ 11 [(2,4), (3,1), (5,2)] (by decide +kernel) (by norm_num)
 
-private theorem q140 : Nat.Prime 34852492511 := lucas_table _ 7 [(2,1), (5,1), (11,1), (316840841,1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) (by simp [q139] <;> norm_num)
+private theorem q135 : Nat.Prime 192161 := lucas_table _ 3 [(2,5), (5,1), (1201,1)] (by decide +kernel) (by simp [q134] <;> norm_num)
 
-private theorem q141 : Nat.Prime 375317081677981031 := lucas_table _ 7 [(2,1), (5,1), (7,2), (21977,1), (34852492511,1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) (by simp [q136, q140] <;> norm_num)
+private theorem q136 : Nat.Prime 21977 := lucas_table _ 3 [(2,3), (41,1), (67,1)] (by decide +kernel) (by norm_num)
 
-set_option maxRecDepth 8192 in
-private theorem q142 : Nat.Prime 8658565074311022385171 := lucas_table _ 2 [(2,1), (3,1), (5,1), (769,1), (375317081677981031,1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) (by simp [q141] <;> norm_num)
+private theorem q137 : Nat.Prime 1361 := lucas_table _ 3 [(2,4), (5,1), (17,1)] (by decide +kernel) (by norm_num)
 
-private theorem q143 : Nat.Prime 1753 := lucas_table _ 7 [(2,3), (3,1), (73,1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) (by norm_num)
+private theorem q138 : Nat.Prime 7921021 := lucas_table _ 2 [(2,2), (3,1), (5,1), (97,1), (1361,1)] (by decide +kernel) (by simp [q137] <;> norm_num)
 
-private theorem q144 : Nat.Prime 178807 := lucas_table _ 5 [(2,1), (3,1), (17,1), (1753,1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) (by simp [q143] <;> norm_num)
+private theorem q139 : Nat.Prime 316840841 := lucas_table _ 6 [(2,3), (5,1), (7921021,1)] (by decide +kernel) (by simp [q138] <;> norm_num)
 
-private theorem q145 : Nat.Prime 62224837 := lucas_table _ 2 [(2,2), (3,1), (29,1), (178807,1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) (by simp [q144] <;> norm_num)
+private theorem q140 : Nat.Prime 34852492511 := lucas_table _ 7 [(2,1), (5,1), (11,1), (316840841,1)] (by decide +kernel) (by simp [q139] <;> norm_num)
 
-private theorem q146 : Nat.Prime 1399 := lucas_table _ 13 [(2,1), (3,1), (233,1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) (by norm_num)
+private theorem q141 : Nat.Prime 375317081677981031 := lucas_table _ 7 [(2,1), (5,1), (7,2), (21977,1), (34852492511,1)] (by decide +kernel) (by simp [q136, q140] <;> norm_num)
 
-private theorem q147 : Nat.Prime 647557 := lucas_table _ 6 [(2,2), (3,1), (7,1), (13,1), (593,1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) (by norm_num)
+private theorem q142 : Nat.Prime 8658565074311022385171 := lucas_table _ 2 [(2,1), (3,1), (5,1), (769,1), (375317081677981031,1)] (by decide +kernel) (by simp [q141] <;> norm_num)
 
-private theorem q148 : Nat.Prime 1123 := lucas_table _ 2 [(2,1), (3,1), (11,1), (17,1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) (by norm_num)
+private theorem q143 : Nat.Prime 1753 := lucas_table _ 7 [(2,3), (3,1), (73,1)] (by decide +kernel) (by norm_num)
 
-private theorem q149 : Nat.Prime 1078081 := lucas_table _ 19 [(2,6), (3,1), (5,1), (1123,1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) (by simp [q148] <;> norm_num)
+private theorem q144 : Nat.Prime 178807 := lucas_table _ 5 [(2,1), (3,1), (17,1), (1753,1)] (by decide +kernel) (by simp [q143] <;> norm_num)
 
-private theorem q150 : Nat.Prime 7018307311 := lucas_table _ 6 [(2,1), (3,1), (5,1), (7,1), (31,1), (1078081,1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) (by simp [q149] <;> norm_num)
+private theorem q145 : Nat.Prime 62224837 := lucas_table _ 2 [(2,2), (3,1), (29,1), (178807,1)] (by decide +kernel) (by simp [q144] <;> norm_num)
 
-private theorem q151 : Nat.Prime 2428334329607 := lucas_table _ 5 [(2,1), (173,1), (7018307311,1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) (by simp [q150] <;> norm_num)
+private theorem q146 : Nat.Prime 1399 := lucas_table _ 13 [(2,1), (3,1), (233,1)] (by decide +kernel) (by norm_num)
 
-set_option maxRecDepth 8192 in
-private theorem q152 : Nat.Prime 6507323030553372081125959 := lucas_table _ 3 [(2,1), (3,1), (17,1), (29,1), (1399,1), (647557,1), (2428334329607,1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) (by simp [q146, q147, q151] <;> norm_num)
+private theorem q147 : Nat.Prime 647557 := lucas_table _ 6 [(2,2), (3,1), (7,1), (13,1), (593,1)] (by decide +kernel) (by norm_num)
 
-set_option maxRecDepth 8192 in
-private theorem q153 : Nat.Prime 200124615191081898173937731774136911189 := lucas_table _ 2 [(2,2), (157,1), (787,1), (62224837,1), (6507323030553372081125959,1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) (by simp [q145, q152] <;> norm_num)
+private theorem q148 : Nat.Prime 1123 := lucas_table _ 2 [(2,1), (3,1), (11,1), (17,1)] (by decide +kernel) (by norm_num)
 
-set_option maxRecDepth 8192 in
-private theorem q154 : Nat.Prime 229129451218312636212271855141890456413162628857895305855807471764733953 := lucas_table _ 19 [(2,15), (3,1), (7,1), (192161,1), (8658565074311022385171,1), (200124615191081898173937731774136911189,1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) (by simp [q135, q142, q153] <;> norm_num)
+private theorem q149 : Nat.Prime 1078081 := lucas_table _ 19 [(2,6), (3,1), (5,1), (1123,1)] (by decide +kernel) (by simp [q148] <;> norm_num)
 
-private theorem q155 : Nat.Prime 17921 := lucas_table _ 3 [(2,9), (5,1), (7,1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) (by norm_num)
+private theorem q150 : Nat.Prime 7018307311 := lucas_table _ 6 [(2,1), (3,1), (5,1), (7,1), (31,1), (1078081,1)] (by decide +kernel) (by simp [q149] <;> norm_num)
 
-private theorem q156 : Nat.Prime 18433 := lucas_table _ 5 [(2,11), (3,2)] (by decide +kernel) (by decide +kernel) (by decide +kernel) (by norm_num)
+private theorem q151 : Nat.Prime 2428334329607 := lucas_table _ 5 [(2,1), (173,1), (7018307311,1)] (by decide +kernel) (by simp [q150] <;> norm_num)
 
-private theorem q157 : Nat.Prime 19457 := lucas_table _ 3 [(2,10), (19,1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) (by norm_num)
+private theorem q152 : Nat.Prime 6507323030553372081125959 := lucas_table _ 3 [(2,1), (3,1), (17,1), (29,1), (1399,1), (647557,1), (2428334329607,1)] (by decide +kernel) (by simp [q146, q147, q151] <;> norm_num)
 
-private theorem q158 : Nat.Prime 136193 := lucas_table _ 3 [(2,10), (7,1), (19,1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) (by norm_num)
+private theorem q153 : Nat.Prime 200124615191081898173937731774136911189 := lucas_table _ 2 [(2,2), (157,1), (787,1), (62224837,1), (6507323030553372081125959,1)] (by decide +kernel) (by simp [q145, q152] <;> norm_num)
+
+private theorem q154 : Nat.Prime 229129451218312636212271855141890456413162628857895305855807471764733953 := lucas_table _ 19 [(2,15), (3,1), (7,1), (192161,1), (8658565074311022385171,1), (200124615191081898173937731774136911189,1)] (by decide +kernel) (by simp [q135, q142, q153] <;> norm_num)
+end
+
+private theorem q155 : Nat.Prime 17921 := lucas_table _ 3 [(2,9), (5,1), (7,1)] (by decide +kernel) (by norm_num)
+
+private theorem q156 : Nat.Prime 18433 := lucas_table _ 5 [(2,11), (3,2)] (by decide +kernel) (by norm_num)
+
+private theorem q157 : Nat.Prime 19457 := lucas_table _ 3 [(2,10), (19,1)] (by decide +kernel) (by norm_num)
+
+private theorem q158 : Nat.Prime 136193 := lucas_table _ 3 [(2,10), (7,1), (19,1)] (by decide +kernel) (by norm_num)
 
 set_option maxRecDepth 4096 in
 set_option maxHeartbeats 1000000 in
@@ -611,7 +585,7 @@ theorem no_half_order_1920 {n : ℕ} {S : Finset ℕ}
   have hsmall4909 : 4909 ∉ S := by
     intro hp
     have hw := weight_num_bound (fun p hp => (hmin p hp).2) hcap hp
-    have hh : (9 : ℚ) ≤ S.card := by exact_mod_cast hcard9
+    have hh : (9 : ℚ) ≤ S.card := mod_cast hcard9
     linarith only [hw, hh]
   have hp328 : 3288416281349499632641 ∈ S := by
     have hp := q11
@@ -712,7 +686,7 @@ theorem half_order_896_restrictions {n : ℕ} {S : Finset ℕ}
   have h2767 : 2767 ∉ S := by
     intro h
     have hw := weight_num_bound hdom hcap h
-    have hk : (8 : ℚ) ≤ S.card := by exact_mod_cast height
+    have hk : (8 : ℚ) ≤ S.card := mod_cast height
     linarith only [hw, hk]
   have hs773 : 77338582801985556033595814340666648061420033 ∈ S := by
     have hp := q133
@@ -738,7 +712,7 @@ theorem half_order_896_restrictions {n : ℕ} {S : Finset ℕ}
       (hqOut : q ∉ support896) (hne : p ≠ q)
       (hbad : ¬ (∏ z ∈ ({10753,p} : Finset ℕ), ((z : ℚ)+1)/((z : ℚ)-2-(11 : ℚ))) ≤ 2101/2097) : False := by
     have hcard := card_add_two hsupport hsize hp hq hpOut hqOut hne
-    have hsub : ({10753,p} : Finset ℕ) ⊆ S := Finset.insert_subset hr (Finset.singleton_subset_iff.mpr hp)
+    have hsub : ({10753,p} : Finset ℕ) ⊆ S := Finset.insert_subset hr (Finset.singleton_subset_iff.2 hp)
     exact hbad (subset_weight hsub hcard hdom hcap)
   refine ⟨hsupport,h9,h17,?_,?_,?_⟩
   · intro hd
@@ -775,7 +749,7 @@ theorem support896_floor {p : ℕ} (hp : p ∈ support896) :
   simp only [support896, Finset.mem_insert, Finset.mem_singleton] at hp
   rcases hp with h|h|h|h|h|h|h|h|h <;> subst p <;> decide
 
-/-- Apply the two half-order results of @Draconna to the registered alternative. -/
+/-- Apply the two half-order results of  to the registered alternative. -/
 theorem draconna_cases {n r : ℕ} {S : Finset ℕ}
     (hn : Erdos1052.IsUnitaryPerfect n)
     (hS : ∀ p, p ∈ S ↔ p.Prime ∧ p ≠ 2 ∧ p^2 ∣ n)
@@ -824,17 +798,17 @@ private theorem rational_balance {a K K' : ℕ} {P : Finset ℕ} (hK0 : 0 < K)
     (1 + 1/(2:ℚ)^a) * ((K':ℚ)/K) * (∏ p ∈ P, (1 + 1/(p:ℚ))) = 2 := by
   -- The rational conversion in the ancestor's master theorem, extracted
   -- without its additional global product hypotheses (lines 950--969).
-  have hKq : (0:ℚ) < K := by exact_mod_cast hK0
+  have hKq : (0:ℚ) < K := mod_cast hK0
   have hY : (0 : ℚ) < ∏ p ∈ P, (p : ℚ) :=
-    Finset.prod_pos fun p hp => by exact_mod_cast hpos p hp
+    prod_pos fun p hp => by exact_mod_cast hpos p hp
   have hcast : ((2 : ℚ) ^ a + 1) * K' * ∏ p ∈ P, ((p : ℚ) + 1) =
       2 ^ (a + 1) * K * ∏ p ∈ P, (p : ℚ) := by
     have h := congrArg (Nat.cast : ℕ → ℚ) E
     push_cast at h
     exact h
   have e : ∏ p ∈ P, (1 + 1 / (p : ℚ)) = (∏ p ∈ P, ((p : ℚ) + 1)) / ∏ p ∈ P, (p : ℚ) := by
-    rw [← Finset.prod_div_distrib]
-    refine Finset.prod_congr rfl fun p hp => ?_
+    rw [← prod_div_distrib]
+    refine prod_congr rfl fun p hp => ?_
     have : (0 : ℚ) < p := by exact_mod_cast hpos p hp
     field_simp
   have h2 : (0 : ℚ) < (2 : ℚ) ^ a := by positivity
@@ -848,7 +822,7 @@ theorem core_dvd {n : ℕ} (h3 : 3 ∣ n) (h5 : 5 ∣ n) (h7 : 7 ∣ n)
     (h19 : 19 ∣ n) (h31 : 31 ∣ n) (h223 : 223 ∣ n) (h991 : 991 ∣ n)
     (h1783 : 1783 ∣ n) : ∀ q ∈ core, q ∣ n := by
   intro q hq
-  simp only [core, Finset.mem_insert, Finset.mem_singleton] at hq
+  simp only [core, mem_insert, mem_singleton] at hq
   rcases hq with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl <;> assumption
 
 set_option maxRecDepth 12000 in
@@ -866,27 +840,27 @@ theorem setup_forest {n : ℕ} {S : Finset ℕ} (h : Erdos1052.IsUnitaryPerfect 
   obtain ⟨hclosed,_,hu,_,_,hsq,_,_⟩ := facts hP hK E
   have hN : ∀ z ∈ S, z.Prime ∧ 128 ≤ z ∧ S.card+3 ≤ z := by
     intro z hz
-    exact ⟨((hS z).mp hz).1, le_trans (by decide) (hmin z hz), hcard z hz⟩
+    exact ⟨((hS z).1 hz).1, le_trans (by decide) (hmin z hz), hcard z hz⟩
   have hc : core ⊆ P := by
     have tab : ∀ q ∈ core, Nat.Prime q ∧ q ≠ 2 ∧ q < 1899 := by decide
     intro q hq
     obtain ⟨hp,h2,hlt⟩ := tab q hq
-    exact (hmem q).mpr ⟨hp,h2,hcore q hq,fun hs => (Nat.not_le_of_lt hlt) (hmin q hs)⟩
+    exact (hmem q).2 ⟨hp,h2,hcore q hq,fun hs => (Nat.not_le_of_lt hlt) (hmin q hs)⟩
   have huniq : ∀ q ∈ P, ∀ p ∈ P, ∀ r ∈ P, q ∣ p+1 → q ∣ r+1 → p=r := by
     intro q hq
-    obtain ⟨hp,h2,_,hs⟩ := (hmem q).mp hq
+    obtain ⟨hp,h2,_,hs⟩ := (hmem q).1 hq
     exact hu q hp h2 hs
   have h3 : 3 ∈ P := hc (by decide : 3 ∈ core)
   have h5 : 5 ∈ P := hc (by decide : 5 ∈ core)
   refine ⟨P,⟨hmem,hc,?_,?_,?_,huniq,?_,?_⟩⟩
   · intro p hp hout
     by_contra! hlt
-    obtain ⟨hprime,h2,hd,_⟩ := (hmem p).mp hp
+    obtain ⟨hprime,h2,hd,_⟩ := (hmem p).1 hp
     rcases hsmall p hprime hd hlt with h|h|h|h|h|h|h|h|h
     · exact h2 h
     all_goals (subst p; exact hout (by decide))
   · intro p hp hout
-    obtain ⟨hprime,_,_,_⟩ := (hmem p).mp hp
+    obtain ⟨hprime,_,_,_⟩ := (hmem p).1 hp
     have h0 : p%3 ≠ 0 := by
       intro h0
       have hd := Nat.dvd_of_mod_eq_zero h0
@@ -903,16 +877,16 @@ theorem setup_forest {n : ℕ} {S : Finset ℕ} (h : Erdos1052.IsUnitaryPerfect 
     · exact Or.inl hs
     · exact Or.inr (hclosed q hq h2 hs p hp hd)
   · intro q hq
-    obtain ⟨hprime,h2,_,hs⟩ := (hmem q).mp hq
+    obtain ⟨hprime,h2,_,hs⟩ := (hmem q).1 hq
     exact hsq q hprime h2 hs
   · have bal := rational_balance (K_pos hN hK) (fun p hp => (hP p hp).1.pos) E
     have hnon : 0 ≤ ∏ p ∈ P, (1 + 1 / (p:ℚ)) :=
-      Finset.prod_nonneg fun p _ => add_nonneg zero_le_one (one_div_nonneg.mpr (Nat.cast_nonneg p))
+      prod_nonneg fun p _ => add_nonneg zero_le_one (one_div_nonneg.2 (cast_nonneg p))
     have hmajor := mul_le_mul_of_nonneg_right
-      (mul_le_mul_of_nonneg_left hKr (add_nonneg (zero_le_one : (0:ℚ) ≤ 1) (one_div_nonneg.mpr (pow_nonneg (by decide : (0:ℚ) ≤ 2) (padicValNat 2 n))))) hnon
+      (mul_le_mul_of_nonneg_left hKr (add_nonneg (zero_le_one : (0:ℚ) ≤ 1) (one_div_nonneg.2 (pow_nonneg (by decide : (0:ℚ) ≤ 2) (padicValNat 2 n))))) hnon
     rw [bal] at hmajor
-    rw [← Finset.prod_sdiff hc (f := fun p : ℕ => 1+1/(p:ℚ))] at hmajor
-    have coregain : (∏ p ∈ core, (1 + 1/(p:ℚ))) = 67108864/33572107 := by norm_num [core, Finset.prod_insert]
+    rw [← prod_sdiff hc (f := fun p : ℕ => 1+1/(p:ℚ))] at hmajor
+    have coregain : (∏ p ∈ core, (1 + 1/(p:ℚ))) = 67108864/33572107 := by norm_num [core, prod_insert]
     rw [coregain] at hmajor
     simpa only [mul_assoc] using hmajor
 
@@ -930,7 +904,7 @@ theorem outside_donor_bans {n : ℕ} {S P : Finset ℕ} (h : SimpleData n S P)
       omega
   · have qs : ({3,5,7,31,223} : Finset ℕ) ⊆ core := by decide
     have hq' : q ∈ ({3,5,7,31,223} : Finset ℕ) := by
-      simp only [Finset.mem_insert, Finset.mem_singleton] at hq ⊢
+      simp only [mem_insert, mem_singleton] at hq ⊢
       tauto
     have tab : ∀ c ∈ ({3,5,7,31,223} : Finset ℕ), ∃ t ∈ core, c ∣ t+1 := by decide
     obtain ⟨t,ht,hdt⟩ := tab q hq'
@@ -974,7 +948,7 @@ theorem base_budget {X : Finset ℕ} (hX : X ⊆ optional) (hc : compatible X) :
   have verify : ∀ X ∈ optional.powerset, compatible X →
       (∑ p ∈ X, 1/(p:ℚ)) + (∑ q ∈ free X, 2/((threshold q:ℚ)-1)) +
       2/(2^19-2:ℚ) + 2001/(1000*2^23:ℚ) ≤ 343/1000000 := by decide +kernel
-  exact verify X (mem_powerset.mpr hX) hc
+  exact verify X (mem_powerset.2 hX) hc
 
 /- A head with only simple odd divisors has a squarefree odd part in the terminal set. -/
 set_option maxRecDepth 1000000 in
@@ -1007,7 +981,7 @@ theorem lower_of_terminal_subset {p q u : ℕ} {D : Finset ℕ}
   obtain ⟨_, _, lim⟩ := terminal_min (dsub contains)
   have mult : 1 ≤ ∏ x ∈ D, x := by
     apply Nat.succ_le_of_lt
-    apply Finset.prod_pos (f:=fun x : ℕ => x)
+    apply prod_pos (f:=fun x : ℕ => x)
     intro x hx
     have hx' := dsub hx
     have h : ∀ z ∈ terminals, 0 < z := by decide
@@ -1021,20 +995,20 @@ theorem lower_of_terminal_subset {p q u : ℕ} {D : Finset ℕ}
     change 16777216 ≤ 2^u at hpow
     omega
   have eq : 2^u * (∏ x ∈ D, x) - 1 = p := by omega
-  have cert := terminal_sieve D (mem_powerset.mpr dsub) u (mem_range.mpr uk)
+  have cert := terminal_sieve D (mem_powerset.2 dsub) u (mem_range.2 uk)
   dsimp only at cert
   rw [eq] at cert
   exact cert pos large res outside q contains small pp
 
 /-- Sum a cost over heads with distinct available terminals. -/
 theorem charge_to_terminals {H Q : Finset ℕ} {pick : ℕ → ℕ} {w : ℕ → ℚ}
-    (mem : ∀ p ∈ H, pick p ∈ Q) (uniq : Set.InjOn pick H)
+    (mem : ∀ p ∈ H, pick p ∈ Q) (uniq : InjOn pick H)
     (bound : ∀ p ∈ H, w p ≤ 2 / ((threshold (pick p) : ℚ)-1))
     (ht : Q ⊆ terminals) :
     (∑ p ∈ H, w p) ≤ ∑ q ∈ Q, 2/((threshold q : ℚ)-1) := by
   have sub : H.image pick ⊆ Q := by
     intro q hq
-    obtain ⟨p,hp,rfl⟩ := mem_image.mp hq
+    obtain ⟨p,hp,rfl⟩ := mem_image.1 hq
     exact mem p hp
   calc
     _ ≤ ∑ p ∈ H, 2 / ((threshold (pick p):ℚ)-1) := sum_le_sum bound
@@ -1057,19 +1031,19 @@ theorem root_sum_bound (P : Finset ℕ) (g : ℕ → ℕ) (w U : ℕ → ℚ)
   let D := P.filter (fun p => g p ∈ P)
   have sub : D.image g ⊆ P := by
     intro q hq
-    obtain ⟨p,hp,rfl⟩ := Finset.mem_image.mp hq
-    exact (Finset.mem_filter.mp hp).2
-  have inj : Set.InjOn g (D : Set ℕ) := by
+    obtain ⟨p,hp,rfl⟩ := Finset.mem_image.1 hq
+    exact (Finset.mem_filter.1 hp).2
+  have inj : InjOn g (D : Set ℕ) := by
     intro p hp r hr he
-    exact unique p (Finset.mem_filter.mp hp).1 r (Finset.mem_filter.mp hr).1
-      (Finset.mem_filter.mp hp).2 he
+    exact unique p (Finset.mem_filter.1 hp).1 r (Finset.mem_filter.1 hr).1
+      (Finset.mem_filter.1 hp).2 he
   have compare : (∑ p ∈ D, U p) ≤ ∑ q ∈ P, (U q - w q) := calc
     _ ≤ ∑ p ∈ D, (U (g p) - w (g p)) := by
       apply Finset.sum_le_sum
       intro p hp
-      linarith only [edge p (Finset.mem_filter.mp hp).1 (Finset.mem_filter.mp hp).2]
+      linarith only [edge p (Finset.mem_filter.1 hp).1 (Finset.mem_filter.1 hp).2]
     _ = ∑ q ∈ D.image g, (U q - w q) := (Finset.sum_image (f := fun q => U q - w q) inj).symm
-    _ ≤ _ := Finset.sum_le_sum_of_subset_of_nonneg sub (fun q hq _ => sub_nonneg.mpr (node q hq))
+    _ ≤ _ := Finset.sum_le_sum_of_subset_of_nonneg sub (fun q hq _ => sub_nonneg.2 (node q hq))
   rw [Finset.sum_sub_distrib] at compare
   have split := Finset.sum_filter_add_sum_filter_not P (fun p => g p ∈ P) U
   change (∑ p ∈ D, U p) + (∑ p ∈ P.filter (fun p => g p ∉ P), U p) = _ at split
@@ -1091,7 +1065,7 @@ theorem successor_root_sum (P : Finset ℕ) (U : ℕ → ℚ)
     · simp [g,h,h.choose_spec.1]
     · simp [g,h,zero]
   have dvd {p : ℕ} (hp : g p ∈ P) : g p ∣ p+1 := by
-    have h := member.mp hp
+    have h := member.1 hp
     simpa only [g,dif_pos h] using h.choose_spec.2
   have eq : P.filter (fun p => g p ∉ P) = P.filter (fun p => ∀ q ∈ P, ¬ q ∣ p+1) := by
     ext p
@@ -1108,14 +1082,14 @@ theorem successor_root_sum (P : Finset ℕ) (U : ℕ → ℚ)
 its reciprocal sum is absorbed by the indicated rational budget. -/
 theorem doubling_step (q p : ℕ) (hq : 2 ≤ q) (hp : 2*q ≤ p+1) :
     1/(q:ℚ) + 2/((p:ℚ)-1) ≤ 2/((q:ℚ)-1) := by
-  have hq' : (2:ℚ) ≤ q := by exact_mod_cast hq
-  have hp' : 2*(q:ℚ) ≤ p+1 := by exact_mod_cast hp
+  have hq' : (2:ℚ) ≤ q := mod_cast hq
+  have hp' : 2*(q:ℚ) ≤ p+1 := mod_cast hp
   have h₁ : (0:ℚ) < q-1 := by linarith
   have h₂ : (0:ℚ) < p-1 := by linarith
   have left : 1/(q:ℚ) ≤ 1/((q:ℚ)-1) :=
-    (div_le_div_iff₀ (by linarith) h₁).mpr (by linarith)
+    (div_le_div_iff₀ (by linarith) h₁).2 (by linarith)
   have right : 2/((p:ℚ)-1) ≤ 1/((q:ℚ)-1) :=
-    (div_le_div_iff₀ h₂ h₁).mpr (by linarith)
+    (div_le_div_iff₀ h₂ h₁).2 (by linarith)
   linarith [show 2/((q:ℚ)-1) = 1/((q:ℚ)-1)+1/((q:ℚ)-1) by ring]
 
 /-- A rational alternative to exponentiating a bound on the sum of the reciprocals. -/
@@ -1143,7 +1117,7 @@ theorem product_le_of_sum (P : Finset ℕ) (w : ℕ → ℚ) (s : ℚ)
     (∏ p ∈ P, (1+w p)) ≤ 1/(1-s) := by
   have hprod : 0 ≤ ∏ p ∈ P, (1+w p) :=
     Finset.prod_nonneg (fun p hp => by linarith [nonneg p hp])
-  apply (le_div_iff₀ (by linarith)).mpr
+  apply (le_div_iff₀ (by linarith)).2
   exact (mul_le_mul_of_nonneg_left (sub_le_sub_left bound 1) hprod).trans
     (product_times_one_sub_sum P w nonneg)
 
@@ -1160,20 +1134,20 @@ def bound (eligible : ℕ → Bool) : ℕ → ℕ → ℚ
     1/(p:ℚ) + max (cap (38*p-1)) (max (child 2) (max (child 8) (child 32)))
 
 private theorem cap_nonneg {p : ℕ} (hp : 2 ≤ p) : 0 ≤ cap p := by
-  have h : (2:ℚ) ≤ p := by exact_mod_cast hp
+  have h : (2:ℚ) ≤ p := mod_cast hp
   exact div_nonneg (by decide) (by linarith)
 
 private theorem cap_anti {a b : ℕ} (ha : 2 ≤ a) (hab : a ≤ b) : cap b ≤ cap a := by
-  have x : (2:ℚ) ≤ a := by exact_mod_cast ha
-  have y : (a:ℚ) ≤ b := by exact_mod_cast hab
-  exact (div_le_div_iff₀ (by linarith) (by linarith)).mpr (by linarith)
+  have x : (2:ℚ) ≤ a := mod_cast ha
+  have y : (a:ℚ) ≤ b := mod_cast hab
+  exact (div_le_div_iff₀ (by linarith) (by linarith)).2 (by linarith)
 
 private theorem cap_step {p t : ℕ} (hp : 2 ≤ p) (ht : 2*p ≤ t+1) :
     1/(p:ℚ) + cap t ≤ cap p := by
-  have x : (2:ℚ) ≤ p := by exact_mod_cast hp
-  have y : 2*(p:ℚ) ≤ t+1 := by exact_mod_cast ht
-  have u : 1/(p:ℚ) ≤ 1/((p:ℚ)-1) := (div_le_div_iff₀ (by linarith) (by linarith)).mpr (by linarith)
-  have v : cap t ≤ 1/((p:ℚ)-1) := (div_le_div_iff₀ (by linarith) (by linarith)).mpr (by linarith)
+  have x : (2:ℚ) ≤ p := mod_cast hp
+  have y : 2*(p:ℚ) ≤ t+1 := mod_cast ht
+  have u : 1/(p:ℚ) ≤ 1/((p:ℚ)-1) := (div_le_div_iff₀ (by linarith) (by linarith)).2 (by linarith)
+  have v : cap t ≤ 1/((p:ℚ)-1) := (div_le_div_iff₀ (by linarith) (by linarith)).2 (by linarith)
   unfold cap at *
   linarith [show 2/((p:ℚ)-1) = 1/((p:ℚ)-1) + 1/((p:ℚ)-1) by ring]
 
@@ -1263,9 +1237,9 @@ theorem geometric_tail (f : ℕ → ℚ) (nonneg : ∀ n, 0 ≤ f n)
     intro n hn
     have l := lo n hn
     have up : n ≤ T.sup id := Finset.le_sup (f:=id) hn
-    exact Finset.mem_image.mpr ⟨n-k,Finset.mem_range.mpr (by dsimp [M]; omega),by dsimp [g]; omega⟩
+    exact Finset.mem_image.2 ⟨n-k,Finset.mem_range.2 (by dsimp [M]; omega),by dsimp [g]; omega⟩
   have h := Finset.sum_le_sum_of_subset_of_nonneg (f:=f) sub (fun n _ _ => nonneg n)
-  rw [Finset.sum_image (by intro i hi j hj hij; dsimp [g] at hij; omega : Set.InjOn g (Finset.range M))] at h
+  rw [Finset.sum_image (by intro i hi j hj hij; dsimp [g] at hij; omega : InjOn g (Finset.range M))] at h
   exact h.trans (range_bound M k)
 
 theorem single_head_tail (z : ℕ) (hz : 3 ≤ z) (T : Finset ℕ) (k : ℕ)
@@ -1275,7 +1249,7 @@ theorem single_head_tail (z : ℕ) (hz : 3 ≤ z) (T : Finset ℕ) (k : ℕ)
     le_trans hz (by simpa only [one_mul] using Nat.mul_le_mul_right z (Nat.one_le_two_pow (n:=u)))
   have eq (u : ℕ) : cap (2^u*z-1) = 2/((2:ℚ)^u*z-2) := by
     unfold cap
-    rw [Nat.cast_sub (by have := span u; omega)]
+    rw [cast_sub (by have := span u; omega)]
     push_cast
     ring
   have pos (u : ℕ) : (0:ℚ) < 2^u*z-2 := by
@@ -1283,7 +1257,7 @@ theorem single_head_tail (z : ℕ) (hz : 3 ≤ z) (T : Finset ℕ) (k : ℕ)
     linarith
   have half (u : ℕ) : 2*cap (2^(u+1)*z-1) ≤ cap (2^u*z-1) := by
     rw [eq,eq,← mul_div_assoc]
-    apply (div_le_div_iff₀ (pos _) (pos _)).mpr
+    apply (div_le_div_iff₀ (pos _) (pos _)).2
     rw [pow_succ]
     ring_nf
     linarith
@@ -1334,14 +1308,14 @@ theorem up_upper (n d : ℕ) (hd : 0 < d) : (unit:ℚ) * ((n:ℚ)/d) ≤ up n d 
   have h := Nat.div_add_mod (n*unit+d-1) d
   have hr := Nat.mod_lt (n*unit+d-1) hd
   have hu : n*unit ≤ d*up n d := by unfold up; omega
-  have hc : (n:ℚ)*unit ≤ (d:ℚ)*(up n d) := by exact_mod_cast hu
+  have hc : (n:ℚ)*unit ≤ (d:ℚ)*(up n d) := mod_cast hu
   calc
     _ = ((n:ℚ)*unit)/d := by ring
-    _ ≤ _ := (div_le_iff₀ (by exact_mod_cast hd)).mpr (by linarith only [hc, mul_comm (d:ℚ) (up n d)])
+    _ ≤ _ := (div_le_iff₀ (by exact_mod_cast hd)).2 (by linarith only [hc, mul_comm (d:ℚ) (up n d)])
 
 private theorem cap_upper {q : ℕ} (hq : 2 ≤ q) : (unit:ℚ)*cap q ≤ up 2 (q-1) := by
   have h := up_upper 2 (q-1) (by omega)
-  simpa only [cap,Nat.cast_sub (by omega : 1 ≤ q),Nat.cast_one,Nat.cast_ofNat] using h
+  simpa only [cap,cast_sub (by omega : 1 ≤ q),Nat.cast_one,Nat.cast_ofNat] using h
 
 private theorem max_upper {x y : ℚ} {a b : ℕ}
     (hx : (unit:ℚ)*x ≤ a) (hy : (unit:ℚ)*y ≤ b) : (unit:ℚ)*max x y ≤ (max a b : ℕ) := by
@@ -1379,25 +1353,25 @@ theorem selection_upper (T : Finset ℕ) (z : ℕ) (hz : 3 ≤ z)
     let I := (Finset.range 10).image (fun i : ℕ => i+1)
     have sub : E ⊆ I := by
       intro u hu
-      have ⟨mem,short⟩ := Finset.mem_filter.mp hu
+      have ⟨mem,short⟩ := Finset.mem_filter.1 hu
       have pos := (adm u mem).1
-      exact Finset.mem_image.mpr ⟨u-1,Finset.mem_range.mpr (by omega),by omega⟩
+      exact Finset.mem_image.2 ⟨u-1,Finset.mem_range.2 (by omega),by omega⟩
     have le : (∑ u∈E, (unit:ℚ)*bound eligible 4 (2^u*z-1)) ≤ ∑ u∈I, (termN z u : ℚ) := calc
       _ ≤ ∑ u∈E, (termN z u : ℚ) := by
         apply Finset.sum_le_sum
         intro u hu
-        have h := adm u (Finset.mem_filter.mp hu).1
+        have h := adm u (Finset.mem_filter.1 hu).1
         simpa [termN,h.2.1,h.2.2] using bound_upper 4 (2^u*z-1) (by have := span u; omega)
-      _ ≤ _ := Finset.sum_le_sum_of_subset_of_nonneg sub (fun u _ _ => Nat.cast_nonneg _)
+      _ ≤ _ := Finset.sum_le_sum_of_subset_of_nonneg sub (fun u _ _ => cast_nonneg _)
     dsimp only [I] at le
-    rw [Finset.sum_image (by intro i hi j hj h; change i+1=j+1 at h; omega : Set.InjOn (fun i : ℕ => i+1) (Finset.range 10))] at le
+    rw [Finset.sum_image (by intro i hi j hj h; change i+1=j+1 at h; omega : InjOn (fun i : ℕ => i+1) (Finset.range 10))] at le
     exact_mod_cast le
   have tail : (unit:ℚ)*(∑ u∈L, bound eligible 4 (2^u*z-1)) ≤ up 4 (2048*z-2) := by
-    have h := single_head_tail z hz L 11 (fun u h => by have := (Finset.mem_filter.mp h).2; omega)
+    have h := single_head_tail z hz L 11 (fun u h => by have := (Finset.mem_filter.1 h).2; omega)
     have b : (∑ u∈L, bound eligible 4 (2^u*z-1)) ≤ 4/((2:ℚ)^11*z-2) :=
       (Finset.sum_le_sum (fun u _ => bound_le_cap _ 4 _ (by have := span u; omega))).trans h
     have castD : ((2048*z-2:ℕ):ℚ) = (2:ℚ)^11*z-2 := by
-      rw [Nat.cast_sub (by omega)]
+      rw [cast_sub (by omega)]
       push_cast
       norm_num
     have u := up_upper 4 (2048*z-2) (by omega)
@@ -1412,11 +1386,11 @@ private theorem two_mod (u : ℕ) : 2^u % 3 = if u%2=0 then 1 else 2 := by
   induction u with
   | zero => decide
   | succ u ih =>
-    rw [pow_succ,Nat.mul_mod,ih]
+    rw [pow_succ,mul_mod,ih]
     split <;> split <;> omega
 
 private theorem cap_nn {p : ℕ} (hp : 2 ≤ p) : 0 ≤ cap p := by
-  have h : (2:ℚ) ≤ p := by exact_mod_cast hp
+  have h : (2:ℚ) ≤ p := mod_cast hp
   exact div_nonneg (by decide) (by linarith)
 
 private theorem cap_formula (z : ℕ) (hz : 3 ≤ z) (u : ℕ) :
@@ -1424,7 +1398,7 @@ private theorem cap_formula (z : ℕ) (hz : 3 ≤ z) (u : ℕ) :
   have h : 3 ≤ 2^u*z := hz.trans
     (by simpa only [one_mul] using Nat.mul_le_mul_right z (Nat.one_le_two_pow (n:=u)))
   unfold cap
-  rw [Nat.cast_sub (by omega : 1 ≤ 2^u*z)]
+  rw [cast_sub (by omega : 1 ≤ 2^u*z)]
   push_cast
   ring
 
@@ -1443,7 +1417,7 @@ theorem parity_selection (T : Finset ℕ) (ok : ℕ → Bool) (d z b : ℕ) (hz 
     have hd (u : ℕ) : 0 < (2:ℚ)^u*z-2 := by
       have h : (3:ℚ) ≤ 2^u*z := by exact_mod_cast span u
       linarith
-    apply (div_le_div_iff₀ (hd _) (hd _)).mpr
+    apply (div_le_div_iff₀ (hd _) (hd _)).2
     rw [show b+2*(j+1)=(b+2*j)+2 by omega, pow_add]
     ring_nf
     linarith
@@ -1463,13 +1437,13 @@ theorem parity_selection (T : Finset ℕ) (ok : ℕ → Bool) (d z b : ℕ) (hz 
     intro u hu
     obtain ⟨j,he⟩ := indices u hu
     have hb : u ≤ T.sup id := Finset.le_sup (f:=id) hu
-    exact Finset.mem_image.mpr ⟨j,Finset.mem_range.mpr (by dsimp [N]; omega),he.symm⟩
+    exact Finset.mem_image.2 ⟨j,Finset.mem_range.2 (by dsimp [N]; omega),he.symm⟩
   calc
     _ ≤ ∑ u∈T, cap (2^u*z-1) := Finset.sum_le_sum (fun u _ => bound_le_cap _ d _ (by have := span u; omega))
     _ ≤ ∑ u∈I, cap (2^u*z-1) := Finset.sum_le_sum_of_subset_of_nonneg sub
       (fun u _ _ => cap_nn (by have := span u; omega))
     _ = ∑ i∈Finset.range N, f i := Finset.sum_image
-      (by intro i hi j hj h; change b+2*i=b+2*j at h; omega : Set.InjOn (fun i : ℕ => b+2*i) (Finset.range N))
+      (by intro i hi j hj h; change b+2*i=b+2*j at h; omega : InjOn (fun i : ℕ => b+2*i) (Finset.range N))
     _ ≤ _ := by simpa [f] using segment_bound N 0
 
 theorem general_selection (T : Finset ℕ) (ok : ℕ → Bool) (d z : ℕ) (hz : 5700 ≤ z)
@@ -1479,9 +1453,9 @@ theorem general_selection (T : Finset ℕ) (ok : ℕ → Bool) (d z : ℕ) (hz :
   have modp {u : ℕ} (hu : u∈T) : (2^u%3)*(z%3)%3=2 := by
     obtain ⟨_,hq⟩ := adm u hu
     have hi : z ≤ 2^u*z := by simpa only [one_mul] using Nat.mul_le_mul_right z (Nat.one_le_two_pow (n:=u))
-    rw [←Nat.mul_mod]
+    rw [←mul_mod]
     omega
-  have zq : (5700:ℚ) ≤ z := by exact_mod_cast hz
+  have zq : (5700:ℚ) ≤ z := mod_cast hz
   by_cases h : z%3=2
   · rw [if_pos h]
     have sel := parity_selection T ok d z 2 (by omega) (fun u hu => by
@@ -1493,7 +1467,7 @@ theorem general_selection (T : Finset ℕ) (ok : ℕ → Bool) (d z : ℕ) (hz :
     apply sel.trans
     rw [cap_formula z (by omega),←mul_div_assoc]
     norm_num
-    apply (div_le_div_iff₀ (by linarith) (by linarith)).mpr
+    apply (div_le_div_iff₀ (by linarith) (by linarith)).2
     linarith
   · rw [if_neg h]
     have sel := parity_selection T ok d z 1 (by omega) (fun u hu => by
@@ -1507,7 +1481,7 @@ theorem general_selection (T : Finset ℕ) (ok : ℕ → Bool) (d z : ℕ) (hz :
     apply sel.trans
     rw [cap_formula z (by omega),←mul_div_assoc]
     norm_num
-    apply (div_le_div_iff₀ (by linarith) (by linarith)).mpr
+    apply (div_le_div_iff₀ (by linarith) (by linarith)).2
     linarith
 
 
@@ -1535,21 +1509,21 @@ theorem group_by_base (H S : Finset ℕ)
   let fiber (z : ℕ) := H.filter (fun p => zOf p=z)
   let T (z : ℕ) := (fiber z).image uOf
   have original {p z : ℕ} (hp : p∈fiber z) : 2^(uOf p)*z-1=p := by
-    obtain ⟨hm,hz⟩ := mem_filter.mp hp
+    obtain ⟨hm,hz⟩ := mem_filter.1 hp
     have eq := (number hm).2
     rw [hz] at eq
     omega
   refine ⟨T,?_,?_⟩
   · intro z _ u hu
-    obtain ⟨p,hp,rfl⟩ := mem_image.mp hu
+    obtain ⟨p,hp,rfl⟩ := mem_image.1 hu
     rw [original hp]
-    have hm := (mem_filter.mp hp).1
+    have hm := (mem_filter.1 hp).1
     exact ⟨(number hm).1,valid p hm⟩
   · rw [←sum_fiberwise_of_maps_to (fun p hp => index hp) (fun p => bound eligible 4 p)]
     apply sum_congr rfl
     intro z _
     change (∑ p∈fiber z, bound eligible 4 p) = ∑ u∈(fiber z).image uOf, bound eligible 4 (2^u*z-1)
-    have inject : Set.InjOn uOf (fiber z : Set ℕ) := by
+    have inject : InjOn uOf (fiber z : Set ℕ) := by
       intro p hp q hq h
       exact (original hp).symm.trans ((congrArg (fun u : ℕ => 2^u*z-1) h).trans (original hq))
     rw [sum_image (f:=fun u => bound eligible 4 (2^u*z-1)) inject]
@@ -1574,18 +1548,18 @@ theorem single_heads (H S : Finset ℕ)
   obtain ⟨T,admissible,he⟩ := SingleFiber49169.group_by_base H S repr valid
   let w (z : ℕ) := ∑ u∈T z, bound eligible 4 (2^u*z-1)
   have generic (z : ℕ) (hz : z ∈ S.erase 10753) : w z ≤ (1334/1000:ℚ)*(1/z) := by
-    have hs := (mem_erase.mp hz).2
+    have hs := (mem_erase.1 hz).2
     have h := general_selection (T z) eligible 4 z (floor z hs) (fun u hu =>
       ⟨(admissible z hs u hu).1,(admissible z hs u hu).2.1⟩)
     rw [mul_one_div]
-    exact h.trans (div_le_div_of_nonneg_right (by split <;> norm_num) (Nat.cast_nonneg z))
+    exact h.trans (div_le_div_of_nonneg_right (by split <;> norm_num) (cast_nonneg z))
   have special : w 10753 ≤ 946418/1000000000000 := by
     have b := selection_upper (T 10753) 10753 (by decide) (admissible 10753 hr)
     change (unit:ℚ)*w 10753 ≤ ↑(singleN 10753) at b
     rw [special_cost] at b
     norm_num [unit] at b
     linarith only [b]
-  have cardR : (9:ℚ) ≤ S.card := by exact_mod_cast hk
+  have cardR : (9:ℚ) ≤ S.card := mod_cast hk
   have rat : 4/(2097*((S.card:ℚ)+3)) ≤ (4:ℚ)/(2097*12) :=
     div_le_div_of_nonneg_left (by norm_num) (by norm_num) (by linarith)
   have hrange := budget.trans rat
@@ -1631,8 +1605,8 @@ theorem mixed_rectangle (U J : ℕ) :
   calc
     _ = (21/7200000 : ℚ) * ((∑ u ∈ range U, (1/2 : ℚ)^u) *
           ∑ j ∈ range J, (1/600 : ℚ)^j) := by
-      simp only [Finset.mul_sum, Finset.sum_mul, pow_add]
-      rw [Finset.sum_comm (s := range J)]
+      simp only [mul_sum, sum_mul, pow_add]
+      rw [sum_comm (s := range J)]
       apply sum_congr rfl
       intro u _
       apply sum_congr rfl
@@ -1660,7 +1634,7 @@ theorem word_budget (k : ℕ) (hk : 0 < k) (j : ℕ) :
 theorem repeated_budget (S : Finset ℕ) (hk : 8 ≤ S.card)
     (hz : ∀ z ∈ S, 600*S.card ≤ z) :
     (∑ z ∈ S, 1 / (z : ℚ)^2) ≤ 1/2880000 := by
-  have hkQ : (8:ℚ) ≤ S.card := by exact_mod_cast hk
+  have hkQ : (8:ℚ) ≤ S.card := mod_cast hk
   have hkpos : (0:ℚ) < S.card := by linarith
   have hS : (∑ z ∈ S, 1/(z:ℚ)^2) ≤ ∑ _z ∈ S, 1/(600*(S.card:ℚ))^2 := by
     apply sum_le_sum
@@ -1699,10 +1673,10 @@ theorem word_card (S : Finset ℕ) (j : ℕ) : (wordProducts S j).card ≤ S.car
 theorem word_min {S : Finset ℕ} {b : ℕ} (hz : ∀ z ∈ S, b ≤ z)
     {j M : ℕ} (h : M ∈ wordProducts S j) : b^j ≤ M := by
   induction j generalizing M with
-  | zero => simpa [wordProducts] using (mem_singleton.mp h).ge
+  | zero => simpa [wordProducts] using (mem_singleton.1 h).ge
   | succ j ih =>
-    obtain ⟨⟨z,m⟩, hzm, rfl⟩ := mem_image.mp h
-    obtain ⟨hz', hm⟩ := mem_product.mp hzm
+    obtain ⟨⟨z,m⟩, hzm, rfl⟩ := mem_image.1 h
+    obtain ⟨hz', hm⟩ := mem_product.1 hzm
     rw [pow_succ']
     exact Nat.mul_le_mul (hz _ hz') (ih hm)
 
@@ -1711,8 +1685,8 @@ theorem list_mem_words {S : Finset ℕ} (l : List ℕ) (h : ∀ z ∈ l, z ∈ S
   induction l with
   | nil => simp [wordProducts]
   | cons z l ih =>
-    apply mem_image.mpr
-    exact ⟨(z,l.prod), mem_product.mpr ⟨h _ (by simp), ih (fun a ha => h _ (by simp [ha]))⟩, rfl⟩
+    apply mem_image.2
+    exact ⟨(z,l.prod), mem_product.2 ⟨h _ (by simp), ih (fun a ha => h _ (by simp [ha]))⟩, rfl⟩
 
 /-- Sharp enough individual minimum, using only the thin product from the assigned theorem. -/
 theorem prime_floor (S : Finset ℕ) (hk20 : S.card ≤ 20) (hsize : ∀ z ∈ S, S.card + 3 ≤ z)
@@ -1729,14 +1703,14 @@ theorem prime_floor (S : Finset ℕ) (hk20 : S.card ≤ 20) (hsize : ∀ z ∈ S
     linarith
   intro z hz
   have h1 : (∏ x ∈ ({z}:Finset ℕ), f x) ≤ ∏ x ∈ S, f x :=
-    prod_le_prod_of_subset_of_one_le (singleton_subset_iff.mpr hz)
-      (by intro x hx; obtain rfl := mem_singleton.mp hx; exact zero_le_one.trans (hone _ hz)) (fun x hx _ => hone _ hx)
+    prod_le_prod_of_subset_of_one_le (singleton_subset_iff.2 hz)
+      (by intro x hx; obtain rfl := mem_singleton.1 hx; exact zero_le_one.trans (hone _ hz)) (fun x hx _ => hone _ hx)
   simp only [prod_singleton] at h1
   have h2 : f z ≤ 2101/2097 := h1.trans hthin
   dsimp [f] at h2
   rw [div_le_iff₀ (hd z hz)] at h2
   have hc : (0:ℚ) ≤ S.card := by positivity
-  have h20 : (S.card:ℚ) ≤ 20 := by exact_mod_cast hk20
+  have h20 : (S.card:ℚ) ≤ 20 := mod_cast hk20
   have h3 : 600 * (S.card:ℚ) ≤ z := by linarith
   exact_mod_cast h3
 
@@ -1746,7 +1720,7 @@ theorem single_fibre (S B : Finset ℕ) (u j : ℕ) (m : ℕ → ℕ)
     (hp : ∀ p ∈ B, p+1 = 2^(u+1)*m p) :
     (∑ p ∈ B, 2/((p:ℚ)-1)) ≤ (21/10 : ℚ)*(1/2)^(u+1)*(1/600)^(j+2) := by
   let k := S.card
-  have hk' : (0:ℚ)<k := by exact_mod_cast hk
+  have hk' : (0:ℚ)<k := mod_cast hk
   have hcount : B.card ≤ k^(j+2) := by
     apply le_trans (card_le_card_of_injOn m hm ?_) (word_card S (j+2))
     intro x hx y hy he
@@ -1756,7 +1730,7 @@ theorem single_fibre (S B : Finset ℕ) (u j : ℕ) (m : ℕ → ℕ)
   have hD : (0:ℚ)<D := by dsimp [D]; positivity
   have hD42 : 42 ≤ D := by
     have hn : 1 ≤ (2:ℚ)^(u+1) := one_le_pow₀ (by norm_num)
-    have h1 : (1:ℚ) ≤ k := by exact_mod_cast hk
+    have h1 : (1:ℚ) ≤ k := mod_cast hk
     have hb : 1 ≤ (600*(k:ℚ))^j := one_le_pow₀ (by linarith)
     have hmin : 600 ≤ 600*(k:ℚ) := by linarith
     have hs := pow_le_pow_left₀ (by norm_num : (0:ℚ)≤600) hmin 2
@@ -1794,9 +1768,9 @@ theorem mixed_heads (S H : Finset ℕ) (u j m : ℕ → ℕ) (hk : 0 < S.card)
   let U := H.sup u + 1
   let J := H.sup j + 1
   have hu : ∀ p ∈ H, u p ∈ range U := fun _ h =>
-    mem_range.mpr (Nat.lt_succ_of_le (le_sup h))
+    mem_range.2 (Nat.lt_succ_of_le (le_sup h))
   have hj : ∀ p ∈ H, j p ∈ range J := fun _ h =>
-    mem_range.mpr (Nat.lt_succ_of_le (le_sup h))
+    mem_range.2 (Nat.lt_succ_of_le (le_sup h))
   let w : ℕ → ℚ := fun p => 2/((p:ℚ)-1)
   change (∑ p ∈ H, w p) ≤ _
   rw [← sum_fiberwise_of_maps_to hu w]
@@ -1804,18 +1778,18 @@ theorem mixed_heads (S H : Finset ℕ) (u j m : ℕ → ℕ) (hk : 0 < S.card)
   apply sum_le_sum
   intro v _
   let V := H.filter (fun p => u p = v)
-  have hsub : ∀ p ∈ V, j p ∈ range J := fun p h => hj p (mem_filter.mp h).1
+  have hsub : ∀ p ∈ V, j p ∈ range J := fun p h => hj p (mem_filter.1 h).1
   change (∑ p ∈ V, w p) ≤ _
   rw [← sum_fiberwise_of_maps_to hsub w]
   apply sum_le_sum
   intro l _
   apply single_fibre S _ v l m hk hz
   · intro p h
-    obtain ⟨hv,hj'⟩ := mem_filter.mp h
-    have hH := (mem_filter.mp hv).1
+    obtain ⟨hv,hj'⟩ := mem_filter.1 h
+    have hH := (mem_filter.1 hv).1
     simpa only [← hj'] using hm p hH
   · intro p h
-    obtain ⟨hH,hu'⟩ := mem_filter.mp (mem_filter.mp h).1
+    obtain ⟨hH,hu'⟩ := mem_filter.1 (mem_filter.1 h).1
     simpa only [← hu'] using hp p hH
 
 /-- Apply the mixed-head bound directly to a list of the odd prime factors of each
@@ -1855,7 +1829,7 @@ theorem additive_lower (S : Finset ℕ) (w : ℕ → ℚ) (hw : ∀ z ∈ S, 0 �
   | @insert t T ht ih =>
     have ht' := hw t (mem_insert_self _ _)
     have hT : ∀ z ∈ T, 0 ≤ w z := fun z hz => hw _ (mem_insert_of_mem hz)
-    have hsum := Finset.sum_nonneg hT
+    have hsum := sum_nonneg hT
     rw [sum_insert ht,prod_insert ht]
     calc
       _ ≤ (1+w t)*(1+∑ z ∈ T, w z) := by nlinarith [mul_nonneg ht' hsum]
@@ -1889,13 +1863,13 @@ theorem reciprocal_sum (S : Finset ℕ) (hsize : ∀ z ∈ S, S.card + 3 ≤ z)
   have A : (k+3)*(∑ z ∈ S, 1/(z:ℚ)) ≤ ∑ z ∈ S, w z := by
     rw [mul_sum]
     exact sum_le_sum lower
-  apply (le_div_iff₀ (show 0 < 2097 * (k+3) by linarith)).mpr
+  apply (le_div_iff₀ (show 0 < 2097 * (k+3) by linarith)).2
   linarith
 
 theorem floor5700 (S : Finset ℕ) (hk : 8 ≤ S.card) (hsize : ∀ z ∈ S, S.card + 3 ≤ z)
     (hthin : ∏ z ∈ S, (((z:ℚ)+1)/(z-2-(S.card:ℚ))) ≤ 2101/2097) :
     ∀ z ∈ S, 5700 ≤ z := by
-  have hk' : (8:ℚ) ≤ S.card := by exact_mod_cast hk
+  have hk' : (8:ℚ) ≤ S.card := mod_cast hk
   have hsum := reciprocal_sum S hsize hthin
   intro z hz
   have zl : (0:ℚ) < z := by
@@ -1952,13 +1926,13 @@ theorem dyadic_indices (T : Finset ℕ)
   let L := T.filter (fun u => ¬u < 24)
   have hd : M ⊆ {19} := by
     intro u hu
-    obtain ⟨hT,lim⟩ := mem_filter.mp hu
+    obtain ⟨hT,lim⟩ := mem_filter.1 hu
     obtain ⟨hi,ho,pass⟩ := perm u hT
-    exact mem_singleton.mpr (BaseCertificate49169.mersenne_sieve u (mem_range.mpr lim) hi ho pass)
+    exact mem_singleton.2 (BaseCertificate49169.mersenne_sieve u (mem_range.2 lim) hi ho pass)
   have small : (∑ u∈M, cap (2^u-1)) ≤ 2/(2^19-2:ℚ) := by
     have h := sum_le_sum_of_subset_of_nonneg (f:=fun u => cap (2^u-1)) hd (by
       intro p hp _
-      have e := mem_singleton.mp hp
+      have e := mem_singleton.1 hp
       subst p; norm_num [cap])
     simpa only [sum_singleton] using h.trans_eq (by norm_num [cap])
   let f (u : ℕ) : ℚ := (2001/1000)/(2:ℚ)^u
@@ -1967,17 +1941,17 @@ theorem dyadic_indices (T : Finset ℕ)
     rw [pow_succ]
     have hpos : (2:ℚ)^i≠0 := pow_ne_zero _ (by norm_num)
     field_simp
-    norm_num) L 24 (fun u hu => by have h := (mem_filter.mp hu).2; omega)
+    norm_num) L 24 (fun u hu => by have h := (mem_filter.1 hu).2; omega)
   have big : (∑ u∈L, cap (2^u-1)) ≤ 2001/(1000*2^23:ℚ) := by
     apply (sum_le_sum (g:=f) ?_).trans (geometric.trans_eq (by norm_num [f]))
     intro u hu
-    have lim : 24 ≤ u := by have h := (mem_filter.mp hu).2; omega
+    have lim : 24 ≤ u := by have h := (mem_filter.1 hu).2; omega
     have span : (16777216:ℕ) ≤ 2^u := Nat.pow_le_pow_right (by decide : 0<2) lim
-    have pos : (16777216:ℚ) ≤ 2^u := by exact_mod_cast span
+    have pos : (16777216:ℚ) ≤ 2^u := mod_cast span
     unfold cap f
-    rw [Nat.cast_sub (by omega : 1 ≤ 2^u)]
+    rw [cast_sub (by omega : 1 ≤ 2^u)]
     push_cast
-    apply (div_le_div_iff₀ (by linarith) (by linarith)).mpr
+    apply (div_le_div_iff₀ (by linarith) (by linarith)).2
     linarith
   have split := sum_filter_add_sum_filter_not T (fun u => u < 24) (fun u => cap (2^u-1))
   rw [←split]
@@ -1991,12 +1965,12 @@ theorem dyadic_heads (H : Finset ℕ) (w : ℕ → ℚ)
   classical
   let exponent (p : ℕ) := if h : p∈H then (repr p h).choose else 0
   have val {p : ℕ} (hp : p∈H) : p=2^(exponent p)-1 := by simpa [exponent,hp] using (repr p hp).choose_spec
-  have inj : Set.InjOn exponent (H : Set ℕ) := by
+  have inj : InjOn exponent (H : Set ℕ) := by
     intro p hp q hq he
     exact (val hp).trans ((congrArg (fun u : ℕ => 2^u-1) he).trans (val hq).symm)
   have h := dyadic_indices (H.image exponent) (by
     intro u hu
-    obtain ⟨p,hp,rfl⟩ := mem_image.mp hu
+    obtain ⟨p,hp,rfl⟩ := mem_image.1 hu
     rw [←val hp]
     exact perm p hp)
   rw [sum_image (f:=fun u => cap (2^u-1)) inj] at h
@@ -2009,7 +1983,7 @@ private theorem union_cost (A B : Finset ℕ) (w : ℕ → ℚ)
   classical
   have h := sum_union_inter (s₁:=A) (s₂:=B) (f:=w)
   have hpos : 0 ≤ ∑ p∈A∩B, w p := sum_nonneg
-    (fun p hp => nn p (mem_union_left _ (mem_inter.mp hp).1))
+    (fun p hp => nn p (mem_union_left _ (mem_inter.1 hp).1))
   linarith only [h,hpos]
 
 /-- Assemble the charges for the four possible kinds of head, together with
@@ -2028,7 +2002,7 @@ theorem residual_cost (R X P Hterm Hpow Hsingle Hmulti : Finset ℕ)
     (∑ p∈R, 1/(p:ℚ)) ≤ (∑ p∈X, 1/(p:ℚ)) + (((tc+pc)+sc)+mc) := by
   classical
   have nn : ∀ p∈(((Hterm∪Hpow)∪Hsingle)∪Hmulti), 0 ≤ U p :=
-    fun p hp => le_trans (div_nonneg zero_le_one (Nat.cast_nonneg p) : (0:ℚ) ≤ 1/(p:ℚ)) (node p (inside hp))
+    fun p hp => le_trans (div_nonneg zero_le_one (cast_nonneg p) : (0:ℚ) ≤ 1/(p:ℚ)) (node p (inside hp))
   have nn₁ : ∀ p∈(Hterm∪Hpow)∪Hsingle, 0 ≤ U p := fun p hp => nn p (mem_union_left _ hp)
   have nn₂ : ∀ p∈Hterm∪Hpow, 0 ≤ U p := fun p hp => nn₁ p (mem_union_left _ hp)
   have h₁ := union_cost Hterm Hpow U nn₂
@@ -2066,9 +2040,9 @@ def terminalHeads (P : Finset ℕ) :=
 theorem chosen_sub (P : Finset ℕ) : chosen P ⊆ optional := inter_subset_right
 theorem rest_sub (P : Finset ℕ) : rest P ⊆ P := sdiff_subset
 theorem rest_ne_core {P : Finset ℕ} {p : ℕ} (h : p ∈ rest P) : p ∉ core :=
-  fun m => (mem_sdiff.mp h).2 (mem_union_left _ m)
+  fun m => (mem_sdiff.1 h).2 (mem_union_left _ m)
 theorem rest_ne_optional {P : Finset ℕ} {p : ℕ} (h : p ∈ rest P) : p ∉ optional :=
-  fun m => (mem_sdiff.mp h).2 (mem_union_right _ (mem_inter.mpr ⟨(mem_sdiff.mp h).1,m⟩))
+  fun m => (mem_sdiff.1 h).2 (mem_union_right _ (mem_inter.2 ⟨(mem_sdiff.1 h).1,m⟩))
 
 private theorem selected_sub {n : ℕ} {S P : Finset ℕ} (h : Support n S P) :
     core ∪ chosen P ⊆ P := by
@@ -2078,44 +2052,44 @@ private theorem selected_sub {n : ℕ} {S P : Finset ℕ} (h : Support n S P) :
 theorem compatible_chosen {n : ℕ} {S P : Finset ℕ} (h : Support n S P) :
     compatible (chosen P) := by
   intro q hq
-  apply Finset.card_le_one.mpr
+  apply card_le_one.2
   intro p hp r hr
-  obtain ⟨hp,hd⟩ := mem_filter.mp hp
-  obtain ⟨hr,he⟩ := mem_filter.mp hr
+  obtain ⟨hp,hd⟩ := mem_filter.1 hp
+  obtain ⟨hr,he⟩ := mem_filter.1 hr
   exact h.unique_supplier q (selected_sub h hq) p (selected_sub h hp) r (selected_sub h hr) hd he
 
 theorem passes_prime {p : ℕ} (prime : p.Prime) (large : 1899 ≤ p) : passes p := by
   intro d hd dv
   have tab : ∀ d ∈ divisors, 2 ≤ d ∧ d < 1899 := by decide
   obtain ⟨lo,hi⟩ := tab _ hd
-  rcases (Nat.dvd_prime prime).mp dv with h|h <;> omega
+  rcases (Nat.dvd_prime prime).1 dv with h|h <;> omega
 
 private theorem free_sub (P : Finset ℕ) : free (chosen P) ⊆ terminals := by
   intro q hq
-  rcases mem_union.mp (mem_filter.mp hq).1 with m|m
+  rcases mem_union.1 (mem_filter.1 hq).1 with m|m
   · exact mem_union_left _ m
   · exact mem_union_right _ ((chosen_sub P) m)
 
 /-- Every simple divisor of a root's successor is an unused terminal. -/
 theorem free_of_dvd {n p q : ℕ} {S P : Finset ℕ} (h : Support n S P)
     (hp : p ∈ heads P) (hq : q ∈ P) (dv : q ∣ p+1) : q ∈ free (chosen P) := by
-  obtain ⟨hpL,hroot⟩ := mem_filter.mp hp
+  obtain ⟨hpL,hroot⟩ := mem_filter.1 hp
   have notRest : q ∉ rest P := fun m => hroot _ m dv
   have base : q ∈ core ∪ chosen P := by
     by_contra hn
-    exact notRest (mem_sdiff.mpr ⟨hq,hn⟩)
+    exact notRest (mem_sdiff.2 ⟨hq,hn⟩)
   have unused : ∀ r ∈ core ∪ chosen P, ¬q ∣ r+1 := by
     intro r hr d
     have eq := h.unique_supplier q hq p (rest_sub P hpL) r (selected_sub h hr) dv d
-    exact (mem_sdiff.mp hpL).2 (eq ▸ hr)
+    exact (mem_sdiff.1 hpL).2 (eq ▸ hr)
   have initial_or : q ∈ initial ∪ chosen P := by
-    rcases mem_union.mp base with hqC|hqX
+    rcases mem_union.1 base with hqC|hqX
     · have tab : ∀ q ∈ core, q ∈ initial ∨ ∃ r ∈ core, q ∣ r+1 := by decide
       rcases tab q hqC with m|⟨r,hr,he⟩
       · exact mem_union_left _ m
       · exact False.elim (unused _ (mem_union_left _ hr) he)
     · exact mem_union_right _ hqX
-  exact mem_filter.mpr ⟨initial_or, unused⟩
+  exact mem_filter.2 ⟨initial_or, unused⟩
 
 /-- List the full odd factorization of a residual head. -/
 theorem head_words {n p : ℕ} {S P : Finset ℕ} (h : Support n S P)
@@ -2123,17 +2097,17 @@ theorem head_words {n p : ℕ} {S P : Finset ℕ} (h : Support n S P)
     p+1 = 2^(u+1)*l.prod ∧ (∀ z ∈ l, z.Prime ∧ z ∣ p+1 ∧
       (z ∈ S ∨ z ∈ free (chosen P))) ∧
     (∀ z, z.Prime → z ≠ 2 → z ∣ p+1 → z ∈ l) := by
-  have hpP := rest_sub P (mem_filter.mp hp).1
-  have ⟨pp,p2,_,_⟩ := (h.mem_iff p).mp hpP
+  have hpP := rest_sub P (mem_filter.1 hp).1
+  have ⟨pp,p2,_,_⟩ := (h.mem_iff p).1 hpP
   have ev : 2 ∣ p+1 := by rcases pp.eq_two_or_odd with he|he <;> omega
   let x := p+1
   let u := x.factorization 2
   let m := x / 2^u
   have hx : x ≠ 0 := Nat.succ_ne_zero _
   have mp : 0 < m := Nat.ordCompl_pos 2 hx
-  have oddm : ¬2 ∣ m := Nat.not_dvd_ordCompl Nat.prime_two hx
+  have oddm : ¬2 ∣ m := Nat.not_dvd_ordCompl prime_two hx
   have mix : x = 2^u*m := (Nat.ordProj_mul_ordCompl_eq_self x 2).symm
-  have pos : 1 ≤ u := Nat.prime_two.factorization_pos_of_dvd hx ev
+  have pos : 1 ≤ u := prime_two.factorization_pos_of_dvd hx ev
   refine ⟨u-1,m.primeFactorsList,?_,?_,?_⟩
   · rw [Nat.prod_primeFactorsList mp.ne',show u-1+1=u by omega]
     exact mix
@@ -2147,11 +2121,11 @@ theorem head_words {n p : ℕ} {S P : Finset ℕ} (h : Support n S P)
   · intro z hzp z2 d
     have dzm : z ∣ m := by
       have hd : z ∣ 2^u*m := mix ▸ d
-      rcases hzp.dvd_mul.mp hd with t|t
+      rcases hzp.dvd_mul.1 hd with t|t
       · have dz := hzp.dvd_of_dvd_pow t
-        exact False.elim (z2 ((Nat.prime_dvd_prime_iff_eq hzp Nat.prime_two).mp dz))
+        exact False.elim (z2 ((Nat.prime_dvd_prime_iff_eq hzp prime_two).mp dz))
       · exact t
-    exact (Nat.mem_primeFactorsList mp.ne').mpr ⟨hzp,dzm⟩
+    exact (Nat.mem_primeFactorsList mp.ne').2 ⟨hzp,dzm⟩
 
 end RootClasses49169
 
@@ -2164,25 +2138,25 @@ theorem terminal_lower {n p q : ℕ} {S P : Finset ℕ}
     (h : Support n S P) (hp : p ∈ heads P) (hq : q ∈ free (chosen P))
     (qd : q ∣ p+1) (smin : ∀ z ∈ S, 5700 ≤ z) (sprime : ∀ z ∈ S, z.Prime) :
     threshold q ≤ p := by
-  have hrest := (mem_filter.mp hp).1
+  have hrest := (mem_filter.1 hp).1
   have hpP := rest_sub P hrest
-  have ⟨pp,p2,_,_⟩ := (h.mem_iff p).mp hpP
+  have ⟨pp,p2,_,_⟩ := (h.mem_iff p).1 hpP
   have terms := free_sub P hq
   have hqP : q ∈ P := by
-    rcases mem_union.mp (mem_filter.mp hq).1 with m|m
+    rcases mem_union.1 (mem_filter.1 hq).1 with m|m
     · have inc : initial ⊆ core := by decide
       exact h.core_sub (inc m)
-    · exact (mem_inter.mp m).1
-  have ⟨qp,q2,_,qS⟩ := (h.mem_iff q).mp hqP
+    · exact (mem_inter.1 m).1
+  have ⟨qp,q2,_,qS⟩ := (h.mem_iff q).1 hqP
   have ev : 2 ∣ p+1 := by rcases pp.eq_two_or_odd with he|he <;> omega
   by_cases repeated : ∃ z ∈ S, z ∣ p+1
   · obtain ⟨z,hz,zd⟩ := repeated
     have zp := sprime _ hz
     have zlow := smin _ hz
     have z2 : z ≠ 2 := by omega
-    have cqz : q.Coprime z := (Nat.coprime_primes qp zp).mpr (fun he => qS (he ▸ hz))
-    have c2q : Nat.Coprime 2 q := (Nat.coprime_primes Nat.prime_two qp).mpr (Ne.symm q2)
-    have c2z : Nat.Coprime 2 z := (Nat.coprime_primes Nat.prime_two zp).mpr (Ne.symm z2)
+    have cqz : q.Coprime z := (Nat.coprime_primes qp zp).2 (fun he => qS (he ▸ hz))
+    have c2q : Nat.Coprime 2 q := (Nat.coprime_primes prime_two qp).2 (Ne.symm q2)
+    have c2z : Nat.Coprime 2 z := (Nat.coprime_primes prime_two zp).2 (Ne.symm z2)
     have dd : 2*(q*z) ∣ p+1 := (c2q.mul_right c2z).mul_dvd_of_dvd_of_dvd ev (cqz.mul_dvd_of_dvd_of_dvd qd zd)
     have low := Nat.le_of_dvd (Nat.succ_pos p) dd
     have m := Nat.mul_le_mul_left (2*q) zlow
@@ -2192,7 +2166,7 @@ theorem terminal_lower {n p q : ℕ} {S P : Finset ℕ}
     have h0 : p+1 ≠ 0 := Nat.succ_ne_zero _
     have md : m ∣ p+1 := Nat.ordCompl_dvd (p+1) 2
     have mpos : 0 < m := Nat.ordCompl_pos 2 h0
-    have m2 : ¬2 ∣ m := Nat.not_dvd_ordCompl Nat.prime_two h0
+    have m2 : ¬2 ∣ m := Nat.not_dvd_ordCompl prime_two h0
     have mix : p+1 = 2^(p+1).factorization 2*m :=
       (Nat.ordProj_mul_ordCompl_eq_self (p+1) 2).symm
     have key (z : ℕ) (zp : z.Prime) (dz : z ∣ m) : z ∈ P ∧ z ∈ terminals := by
@@ -2201,7 +2175,7 @@ theorem terminal_lower {n p q : ℕ} {S P : Finset ℕ}
       rcases h.divisor_mem p hpP z zp z2 d with s|simple
       · exact (repeated ⟨z,s,d⟩).elim
       · exact ⟨simple,free_sub P (free_of_dvd h hp simple d)⟩
-    have square : Squarefree m := Nat.squarefree_iff_prime_squarefree.mpr (by
+    have square : Squarefree m := Nat.squarefree_iff_prime_squarefree.2 (by
       intro z zp bad
       have dz : z ∣ m := (dvd_mul_right z z).trans bad
       exact h.square_free_at z (key z zp dz).1 p hpP (bad.trans md))
@@ -2209,14 +2183,14 @@ theorem terminal_lower {n p q : ℕ} {S P : Finset ℕ}
       intro z hz
       exact (key z (Nat.prime_of_mem_primeFactors hz) (Nat.dvd_of_mem_primeFactors hz)).2
     have qmem : q ∈ m.primeFactors := by
-      refine Nat.mem_primeFactors.mpr ⟨qp,?_,mpos.ne'⟩
+      refine mem_primeFactors.2 ⟨qp,?_,mpos.ne'⟩
       have dz : q ∣ 2^(p+1).factorization 2*m := mix ▸ qd
-      rcases qp.dvd_mul.mp dz with hd|hd
-      · exact False.elim (q2 ((Nat.prime_dvd_prime_iff_eq qp Nat.prime_two).mp (qp.dvd_of_dvd_pow hd)))
+      rcases qp.dvd_mul.1 dz with hd|hd
+      · exact False.elim (q2 ((Nat.prime_dvd_prime_iff_eq qp prime_two).mp (qp.dvd_of_dvd_pow hd)))
       · exact hd
     have pbig := h.large p hpP (rest_ne_core hrest)
     apply lower_of_terminal_subset (passes_prime pp pbig) pbig
-      (Nat.prime_two.factorization_pos_of_dvd h0 ev) (h.residue p hpP (rest_ne_core hrest))
+      (prime_two.factorization_pos_of_dvd h0 ev) (h.residue p hpP (rest_ne_core hrest))
       (rest_ne_optional hrest) smallset qmem
     rwa [Nat.prod_primeFactors_of_squarefree square]
 
@@ -2238,7 +2212,7 @@ theorem classes_without_terminal {p n : ℕ} {S P : Finset ℕ} (h : Support n S
     intro z hz
     obtain ⟨_,dz,s|t⟩ := info z hz
     · exact s
-    · exact False.elim (ht (mem_filter.mpr ⟨hp,z,t,dz⟩))
+    · exact False.elim (ht (mem_filter.2 ⟨hp,z,t,dz⟩))
   cases l with
   | nil => exact Or.inl ⟨u,by simpa using eq⟩
   | cons z tl =>
@@ -2253,8 +2227,8 @@ theorem edge_shape {n : ℕ} {S P : Finset ℕ} (h : Support n S P)
   have hqP := rest_sub P hq
   have hpC := rest_ne_core hp
   have hqC := rest_ne_core hq
-  obtain ⟨pp,pne,_,_⟩ := (h.mem_iff p).mp hpP
-  obtain ⟨qp,qne,_,_⟩ := (h.mem_iff q).mp hqP
+  obtain ⟨pp,pne,_,_⟩ := (h.mem_iff p).1 hpP
+  obtain ⟨qp,qne,_,_⟩ := (h.mem_iff q).1 hqP
   have pm := h.residue p hpP hpC
   have qm := h.residue q hqP hqC
   have po : p%2=1 := by rcases pp.eq_two_or_odd with eq|odd <;> omega
@@ -2263,9 +2237,9 @@ theorem edge_shape {n : ℕ} {S P : Finset ℕ} (h : Support n S P)
   have two := congrArg (fun x : ℕ => x%2) heq
   have three := congrArg (fun x : ℕ => x%3) heq
   change (p+1)%2 = (q*j)%2 at two
-  rw [Nat.mul_mod,qo,Nat.one_mul,Nat.mod_mod] at two
+  rw [mul_mod,qo,Nat.one_mul,Nat.mod_mod] at two
   change (p+1)%3 = (q*j)%3 at three
-  rw [Nat.mul_mod,qm,Nat.one_mul,Nat.mod_mod] at three
+  rw [mul_mod,qm,Nat.one_mul,Nat.mod_mod] at three
   have ban (d : ℕ) (hd : d ∈ ({3,5,7,13,31,223} : Finset ℕ)) : ¬d ∣ j := by
     intro dd
     apply h.bans h13 p hpP hpC d hd
@@ -2279,7 +2253,7 @@ theorem edge_shape {n : ℕ} {S P : Finset ℕ} (h : Support n S P)
     · exact Or.inr (Or.inr (Or.inr high))
     have tab : ∀ k ∈ range 38, k%2=0 → k%3=2 → ¬5 ∣ k → ¬7 ∣ k → ¬13 ∣ k →
         k=2 ∨ k=8 ∨ k=32 := by decide
-    rcases tab j (mem_range.mpr (by omega)) (by omega) (by omega) n5 n7 n13 with h|h|h <;> tauto
+    rcases tab j (mem_range.2 (by omega)) (by omega) (by omega) n5 n7 n13 with h|h|h <;> tauto
   rcases choices with eq|eq|eq|hi
   · left; rw [eq,Nat.mul_comm] at heq; omega
   · right; left; rw [eq,Nat.mul_comm] at heq; omega
@@ -2311,80 +2285,78 @@ theorem residual {n : ℕ} {S P : Finset ℕ}
     p+1=2^(u+1)*l.prod ∧ 2 ≤ l.length ∧ ∀ z ∈ l, z ∈ S)
   have pinfo (p : ℕ) (hp : p ∈ rest P) : p.Prime ∧ 1899≤p ∧ p%3=1 ∧ eligible p=true := by
     have m := rest_sub P hp
-    have a := ((h.mem_iff p).mp m).1
+    have a := ((h.mem_iff p).1 m).1
     have b := h.large p m (rest_ne_core hp)
     exact ⟨a,b,h.residue p m (rest_ne_core hp),wheel_ok a (by omega)⟩
   have hcap (p : ℕ) (hp : p ∈ heads P) : U p ≤ cap p :=
-    HeadForest49169.bound_le_cap eligible 4 p (le_trans (by decide) (pinfo p (mem_filter.mp hp).1).2.1)
+    HeadForest49169.bound_le_cap eligible 4 p (le_trans (by decide) (pinfo p (mem_filter.1 hp).1).2.1)
   have co : Disjoint core optional := by decide
   have parts : P\core = chosen P ∪ rest P := by
     ext p
     simp only [chosen,rest,mem_sdiff,mem_union,mem_inter,not_or]
     by_cases c : p ∈ core
-    · have : p ∉ optional := fun m => Finset.disjoint_left.mp co c m
+    · have : p ∉ optional := fun m => disjoint_left.1 co c m
       tauto
     · tauto
   have disj : Disjoint (chosen P) (rest P) := by
-    rw [Finset.disjoint_left]
+    rw [disjoint_left]
     intro p m r
-    exact (mem_sdiff.mp r).2 (mem_union_right _ m)
+    exact (mem_sdiff.1 r).2 (mem_union_right _ m)
   have cover : heads P ⊆ (((terminalHeads P ∪ Hd) ∪ Hs) ∪ Hm) := by
     intro p hp
     by_cases term : p ∈ terminalHeads P
     · exact mem_union_left _ (mem_union_left _ (mem_union_left _ term))
     rcases classes_without_terminal h hp term with ⟨u,he⟩|⟨u,z,hz,he⟩|hm
-    · exact mem_union_left _ (mem_union_left _ (mem_union_right _ (mem_filter.mpr ⟨hp,u+1,he⟩)))
-    · exact mem_union_left _ (mem_union_right _ (mem_filter.mpr ⟨hp,z,hz,u+1,Nat.succ_pos _,he⟩))
-    · exact mem_union_right _ (mem_filter.mpr ⟨hp,hm⟩)
+    exacts [mem_union_left _ (mem_union_left _ (mem_union_right _ (mem_filter.2 ⟨hp,u+1,he⟩))), mem_union_left _ (mem_union_right _ (mem_filter.2 ⟨hp,z,hz,u+1,Nat.succ_pos _,he⟩)), mem_union_right _ (mem_filter.2 ⟨hp,hm⟩)]
   have inside : (((terminalHeads P ∪ Hd) ∪ Hs) ∪ Hm) ⊆ rest P := by
     refine union_subset (union_subset (union_subset ?_ ?_) ?_) ?_ <;>
-      exact fun _ m => (mem_filter.mp (mem_filter.mp m).1).1
+      exact fun _ m => (mem_filter.1 (mem_filter.1 m).1).1
   let T := free (chosen P)
   have terms : (∑ p∈terminalHeads P, U p) ≤ ∑ q∈T, 2/((threshold q:ℚ)-1) := by
     let H := terminalHeads P
-    have sel (p : ℕ) (hp : p ∈ H) : ∃ q ∈ T, q ∣ p+1 := (mem_filter.mp hp).2
+    have sel (p : ℕ) (hp : p ∈ H) : ∃ q ∈ T, q ∣ p+1 := (mem_filter.1 hp).2
     let pick (p : ℕ) := if m : p ∈ H then (sel p m).choose else 0
     have spec (p : ℕ) (m : p ∈ H) : pick p ∈ T ∧ pick p ∣ p+1 := by
       simpa only [pick,dif_pos m] using (sel p m).choose_spec
     have Tsub : T ⊆ terminals := by
       intro q hq
-      rcases mem_union.mp (mem_filter.mp hq).1 with m|m
+      rcases mem_union.1 (mem_filter.1 hq).1 with m|m
       · exact mem_union_left _ m
       · exact mem_union_right _ (chosen_sub P m)
     have inP (q : ℕ) (m : q ∈ T) : q ∈ P := by
-      rcases mem_union.mp (mem_filter.mp m).1 with a|b
+      rcases mem_union.1 (mem_filter.1 m).1 with a|b
       · have sc : initial ⊆ core := by decide
         exact h.core_sub (sc a)
-      · exact (mem_inter.mp b).1
+      · exact (mem_inter.1 b).1
     apply charge_to_terminals (pick:=pick) (fun p hp => (spec p hp).1) _ _ Tsub
     · intro a ha b hb eq
-      apply h.unique_supplier (pick a) (inP _ (spec a ha).1) a (rest_sub P (mem_filter.mp (mem_filter.mp ha).1).1)
-        b (rest_sub P (mem_filter.mp (mem_filter.mp hb).1).1) (spec a ha).2
+      apply h.unique_supplier (pick a) (inP _ (spec a ha).1) a (rest_sub P (mem_filter.1 (mem_filter.1 ha).1).1)
+        b (rest_sub P (mem_filter.1 (mem_filter.1 hb).1).1) (spec a ha).2
       rw [eq]
       exact (spec b hb).2
     · intro p hp
-      have hm := (mem_filter.mp hp).1
+      have hm := (mem_filter.1 hp).1
       obtain ⟨hq,hd⟩ := spec p hp
       have lb := terminal_lower h hm hq hd hr hs
       have lq := (terminal_min (Tsub hq)).2.1
-      have lq' : (2:ℚ) ≤ threshold (pick p) := by exact_mod_cast lq
-      have lp' : (threshold (pick p):ℚ) ≤ p := by exact_mod_cast lb
-      exact (hcap _ hm).trans ((div_le_div_iff₀ (by linarith) (by linarith)).mpr (by linarith))
+      have lq' : (2:ℚ) ≤ threshold (pick p) := mod_cast lq
+      have lp' : (threshold (pick p):ℚ) ≤ p := mod_cast lb
+      exact (hcap _ hm).trans ((div_le_div_iff₀ (by linarith) (by linarith)).2 (by linarith))
   have dyadic := ForestAssembly49169.dyadic_heads Hd U (by
     intro p hp
-    obtain ⟨u,he⟩ := (mem_filter.mp hp).2
+    obtain ⟨u,he⟩ := (mem_filter.1 hp).2
     exact ⟨u,by omega⟩) (by
     intro p hp
-    have m := (mem_filter.mp (mem_filter.mp hp).1).1
+    have m := (mem_filter.1 (mem_filter.1 hp).1).1
     have data := pinfo p m
     exact ⟨data.2.1,rest_ne_optional m,passes_prime data.1 data.2.1⟩)
-    (fun p hp => hcap p (mem_filter.mp hp).1)
+    (fun p hp => hcap p (mem_filter.1 hp).1)
   have single := SingleFiber51509.single_heads Hs S
-    (fun _ m => (mem_filter.mp m).2) (fun p m => (pinfo p (mem_filter.mp (mem_filter.mp m).1).1).2.2)
+    (fun _ m => (mem_filter.1 m).2) (fun p m => (pinfo p (mem_filter.1 (mem_filter.1 m).1).1).2.2)
     h10753 hk hr thin
-  have multi := MixedHeads49169.mixed_of_words S Hm (by omega) hrk (fun _ m => (mem_filter.mp m).2)
+  have multi := MixedHeads49169.mixed_of_words S Hm (by omega) hrk (fun _ m => (mem_filter.1 m).2)
   have multi' : (∑ p∈Hm, U p) ≤ 21/3594000 :=
-    (sum_le_sum (fun p m => hcap p (mem_filter.mp m).1)).trans multi
+    (sum_le_sum (fun p m => hcap p (mem_filter.1 m).1)).trans multi
   have no13 : 13 ∉ S := fun m => by have := hr _ m; omega
   have total := ForestAssembly49169.residual_cost (P\core) (chosen P) (rest P) (terminalHeads P) Hd Hs Hm U
     _ _ _ _ parts disj
@@ -2429,7 +2401,7 @@ private theorem anc_solved :
     ⟨data.mem_iff, data.core_sub, data.large, data.residue, data.divisor_mem,
      data.unique_supplier, data.square_free_at,
      fun h13 _ hp ho _ hq => UnitaryCore49169.outside_donor_bans data h13 hp ho hq⟩
-  have bound := RootCost51509.residual supp hk9 (fun z hz => ((hS z).mp hz).1)
+  have bound := RootCost51509.residual supp hk9 (fun z hz => ((hS z).1 hz).1)
     hmin hminK (Thin49169.reciprocal_sum S hcard hthin) h10753
   exact False.elim (Deficit49169.contradiction data.abundance
     (MixedHeads49169.binary_budget _ ha32) (MixedHeads49169.repeated_budget S hk8 hminK)

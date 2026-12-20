@@ -7,10 +7,4 @@ import Mathlib
 theorem OMA.solution : OMA.R_oeis_a356380_R1.H1 := by
   intro m hm h7
   interval_cases m
-  · exact ⟨0, by decide⟩
-  · exact ⟨7, by decide⟩
-  · exact ⟨1, by decide⟩
-  · exact ⟨4, by decide⟩
-  · exact ⟨2, by decide⟩
-  · exact ⟨3, by decide⟩
-  · exact ⟨8, by decide⟩
+  exacts [⟨0, by decide⟩, ⟨7, by decide⟩, ⟨1, by decide⟩, ⟨4, by decide⟩, ⟨2, by decide⟩, ⟨3, by decide⟩, ⟨8, by decide⟩]
