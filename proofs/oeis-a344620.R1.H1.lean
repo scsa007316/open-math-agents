@@ -1,5 +1,7 @@
 import OMAReductions.R_oeis_a344620_R1
 import Mathlib
+open Nat (ModEq ble ble_eq factorial)
+open Finset
 
 -- Step oeis-a344620.R1.H1: hypothesis H1 of reduction oeis-a344620.R1 (all primes 828 < p ≤ 10^6)
 
@@ -24,7 +26,7 @@ def pm (m : ℕ) : ℕ → ℕ → ℕ → ℕ → ℕ
 def eu (n x : ℕ) : Bool := pm n 20 (x % n) (n / 2) 1 == 1
 
 def good (n a : ℕ) : Bool :=
-  Nat.ble 2 a && Nat.ble (a * a + 2) n && eu n (2 * a) && eu n (a * a - 1) && eu n (a * a + 1)
+  ble 2 a && ble (a * a + 2) n && eu n (2 * a) && eu n (a * a - 1) && eu n (a * a + 1)
 
 def wit : List ℕ := [18, 50, 8, 2, 32, 98, 72, 25, 15, 27, 20, 71, 17, 57, 51, 70, 78, 12, 80, 16, 35, 13, 19, 11, 33, 77, 29, 55, 87, 74, 28, 41, 48, 44, 42, 95, 66, 90, 21, 14, 45, 54, 23, 85, 10, 24, 83, 4, 6, 9, 62]
 
@@ -33,315 +35,219 @@ def bigP : ℕ := 19590340644999083431262508198206381046123972390589368223882605
 def smallQ : ℕ := 200560490130
 
 def ok (n : ℕ) : Bool :=
-  !(Nat.gcd n (bif Nat.ble n 1000 then smallQ else bigP) == 1) || wit.any (good n)
+  !(Nat.gcd n (bif ble n 1000 then smallQ else bigP) == 1) || wit.any (good n)
 
 def allOk : ℕ → ℕ → Bool
   | 0, _ => true
   | k + 1, n => ok n && allOk k (n + 2)
 
-def blk0 : allOk 5000 (829 + 10000 * 0) = true := by decide +kernel
+theorem ckd1 (ν3 : _) (h : allOk 5000 (829 + 10000 * ν3) = true := by decide +kernel) :
+    allOk 5000 (829 + 10000 * ν3) = true := h
 
-def blk1 : allOk 5000 (829 + 10000 * 1) = true := by decide +kernel
+def blk0 := ckd1 0
 
-def blk2 : allOk 5000 (829 + 10000 * 2) = true := by decide +kernel
+def blk1 := ckd1 1
 
-def blk3 : allOk 5000 (829 + 10000 * 3) = true := by decide +kernel
+def blk2 := ckd1 2
 
-def blk4 : allOk 5000 (829 + 10000 * 4) = true := by decide +kernel
+def blk3 := ckd1 3
 
-def blk5 : allOk 5000 (829 + 10000 * 5) = true := by decide +kernel
+def blk4 := ckd1 4
 
-def blk6 : allOk 5000 (829 + 10000 * 6) = true := by decide +kernel
+def blk5 := ckd1 5
 
-def blk7 : allOk 5000 (829 + 10000 * 7) = true := by decide +kernel
+def blk6 := ckd1 6
 
-def blk8 : allOk 5000 (829 + 10000 * 8) = true := by decide +kernel
+def blk7 := ckd1 7
 
-def blk9 : allOk 5000 (829 + 10000 * 9) = true := by decide +kernel
+def blk8 := ckd1 8
 
-def blk10 : allOk 5000 (829 + 10000 * 10) = true := by decide +kernel
+def blk9 := ckd1 9
 
-def blk11 : allOk 5000 (829 + 10000 * 11) = true := by decide +kernel
+def blk10 := ckd1 10
 
-def blk12 : allOk 5000 (829 + 10000 * 12) = true := by decide +kernel
+def blk11 := ckd1 11
 
-def blk13 : allOk 5000 (829 + 10000 * 13) = true := by decide +kernel
+def blk12 := ckd1 12
 
-def blk14 : allOk 5000 (829 + 10000 * 14) = true := by decide +kernel
+def blk13 := ckd1 13
 
-def blk15 : allOk 5000 (829 + 10000 * 15) = true := by decide +kernel
+def blk14 := ckd1 14
 
-def blk16 : allOk 5000 (829 + 10000 * 16) = true := by decide +kernel
+def blk15 := ckd1 15
 
-def blk17 : allOk 5000 (829 + 10000 * 17) = true := by decide +kernel
+def blk16 := ckd1 16
 
-def blk18 : allOk 5000 (829 + 10000 * 18) = true := by decide +kernel
+def blk17 := ckd1 17
 
-def blk19 : allOk 5000 (829 + 10000 * 19) = true := by decide +kernel
+def blk18 := ckd1 18
 
-def blk20 : allOk 5000 (829 + 10000 * 20) = true := by decide +kernel
+def blk19 := ckd1 19
 
-def blk21 : allOk 5000 (829 + 10000 * 21) = true := by decide +kernel
+def blk20 := ckd1 20
 
-def blk22 : allOk 5000 (829 + 10000 * 22) = true := by decide +kernel
+def blk21 := ckd1 21
 
-def blk23 : allOk 5000 (829 + 10000 * 23) = true := by decide +kernel
+def blk22 := ckd1 22
 
-def blk24 : allOk 5000 (829 + 10000 * 24) = true := by decide +kernel
+def blk23 := ckd1 23
 
-def blk25 : allOk 5000 (829 + 10000 * 25) = true := by decide +kernel
+def blk24 := ckd1 24
 
-def blk26 : allOk 5000 (829 + 10000 * 26) = true := by decide +kernel
+def blk25 := ckd1 25
 
-def blk27 : allOk 5000 (829 + 10000 * 27) = true := by decide +kernel
+def blk26 := ckd1 26
 
-def blk28 : allOk 5000 (829 + 10000 * 28) = true := by decide +kernel
+def blk27 := ckd1 27
 
-def blk29 : allOk 5000 (829 + 10000 * 29) = true := by decide +kernel
+def blk28 := ckd1 28
 
-def blk30 : allOk 5000 (829 + 10000 * 30) = true := by decide +kernel
+def blk29 := ckd1 29
 
-def blk31 : allOk 5000 (829 + 10000 * 31) = true := by decide +kernel
+def blk30 := ckd1 30
 
-def blk32 : allOk 5000 (829 + 10000 * 32) = true := by decide +kernel
+def blk31 := ckd1 31
 
-def blk33 : allOk 5000 (829 + 10000 * 33) = true := by decide +kernel
+def blk32 := ckd1 32
 
-def blk34 : allOk 5000 (829 + 10000 * 34) = true := by decide +kernel
+def blk33 := ckd1 33
 
-def blk35 : allOk 5000 (829 + 10000 * 35) = true := by decide +kernel
+def blk34 := ckd1 34
 
-def blk36 : allOk 5000 (829 + 10000 * 36) = true := by decide +kernel
+def blk35 := ckd1 35
 
-def blk37 : allOk 5000 (829 + 10000 * 37) = true := by decide +kernel
+def blk36 := ckd1 36
 
-def blk38 : allOk 5000 (829 + 10000 * 38) = true := by decide +kernel
+def blk37 := ckd1 37
 
-def blk39 : allOk 5000 (829 + 10000 * 39) = true := by decide +kernel
+def blk38 := ckd1 38
 
-def blk40 : allOk 5000 (829 + 10000 * 40) = true := by decide +kernel
+def blk39 := ckd1 39
 
-def blk41 : allOk 5000 (829 + 10000 * 41) = true := by decide +kernel
+def blk40 := ckd1 40
 
-def blk42 : allOk 5000 (829 + 10000 * 42) = true := by decide +kernel
+def blk41 := ckd1 41
 
-def blk43 : allOk 5000 (829 + 10000 * 43) = true := by decide +kernel
+def blk42 := ckd1 42
 
-def blk44 : allOk 5000 (829 + 10000 * 44) = true := by decide +kernel
+def blk43 := ckd1 43
 
-def blk45 : allOk 5000 (829 + 10000 * 45) = true := by decide +kernel
+def blk44 := ckd1 44
 
-def blk46 : allOk 5000 (829 + 10000 * 46) = true := by decide +kernel
+def blk45 := ckd1 45
 
-def blk47 : allOk 5000 (829 + 10000 * 47) = true := by decide +kernel
+def blk46 := ckd1 46
 
-def blk48 : allOk 5000 (829 + 10000 * 48) = true := by decide +kernel
+def blk47 := ckd1 47
 
-def blk49 : allOk 5000 (829 + 10000 * 49) = true := by decide +kernel
+def blk48 := ckd1 48
 
-def blk50 : allOk 5000 (829 + 10000 * 50) = true := by decide +kernel
+def blk49 := ckd1 49
 
-def blk51 : allOk 5000 (829 + 10000 * 51) = true := by decide +kernel
+def blk50 := ckd1 50
 
-def blk52 : allOk 5000 (829 + 10000 * 52) = true := by decide +kernel
+def blk51 := ckd1 51
 
-def blk53 : allOk 5000 (829 + 10000 * 53) = true := by decide +kernel
+def blk52 := ckd1 52
 
-def blk54 : allOk 5000 (829 + 10000 * 54) = true := by decide +kernel
+def blk53 := ckd1 53
 
-def blk55 : allOk 5000 (829 + 10000 * 55) = true := by decide +kernel
+def blk54 := ckd1 54
 
-def blk56 : allOk 5000 (829 + 10000 * 56) = true := by decide +kernel
+def blk55 := ckd1 55
 
-def blk57 : allOk 5000 (829 + 10000 * 57) = true := by decide +kernel
+def blk56 := ckd1 56
 
-def blk58 : allOk 5000 (829 + 10000 * 58) = true := by decide +kernel
+def blk57 := ckd1 57
 
-def blk59 : allOk 5000 (829 + 10000 * 59) = true := by decide +kernel
+def blk58 := ckd1 58
 
-def blk60 : allOk 5000 (829 + 10000 * 60) = true := by decide +kernel
+def blk59 := ckd1 59
 
-def blk61 : allOk 5000 (829 + 10000 * 61) = true := by decide +kernel
+def blk60 := ckd1 60
 
-def blk62 : allOk 5000 (829 + 10000 * 62) = true := by decide +kernel
+def blk61 := ckd1 61
 
-def blk63 : allOk 5000 (829 + 10000 * 63) = true := by decide +kernel
+def blk62 := ckd1 62
 
-def blk64 : allOk 5000 (829 + 10000 * 64) = true := by decide +kernel
+def blk63 := ckd1 63
 
-def blk65 : allOk 5000 (829 + 10000 * 65) = true := by decide +kernel
+def blk64 := ckd1 64
 
-def blk66 : allOk 5000 (829 + 10000 * 66) = true := by decide +kernel
+def blk65 := ckd1 65
 
-def blk67 : allOk 5000 (829 + 10000 * 67) = true := by decide +kernel
+def blk66 := ckd1 66
 
-def blk68 : allOk 5000 (829 + 10000 * 68) = true := by decide +kernel
+def blk67 := ckd1 67
 
-def blk69 : allOk 5000 (829 + 10000 * 69) = true := by decide +kernel
+def blk68 := ckd1 68
 
-def blk70 : allOk 5000 (829 + 10000 * 70) = true := by decide +kernel
+def blk69 := ckd1 69
 
-def blk71 : allOk 5000 (829 + 10000 * 71) = true := by decide +kernel
+def blk70 := ckd1 70
 
-def blk72 : allOk 5000 (829 + 10000 * 72) = true := by decide +kernel
+def blk71 := ckd1 71
 
-def blk73 : allOk 5000 (829 + 10000 * 73) = true := by decide +kernel
+def blk72 := ckd1 72
 
-def blk74 : allOk 5000 (829 + 10000 * 74) = true := by decide +kernel
+def blk73 := ckd1 73
 
-def blk75 : allOk 5000 (829 + 10000 * 75) = true := by decide +kernel
+def blk74 := ckd1 74
 
-def blk76 : allOk 5000 (829 + 10000 * 76) = true := by decide +kernel
+def blk75 := ckd1 75
 
-def blk77 : allOk 5000 (829 + 10000 * 77) = true := by decide +kernel
+def blk76 := ckd1 76
 
-def blk78 : allOk 5000 (829 + 10000 * 78) = true := by decide +kernel
+def blk77 := ckd1 77
 
-def blk79 : allOk 5000 (829 + 10000 * 79) = true := by decide +kernel
+def blk78 := ckd1 78
 
-def blk80 : allOk 5000 (829 + 10000 * 80) = true := by decide +kernel
+def blk79 := ckd1 79
 
-def blk81 : allOk 5000 (829 + 10000 * 81) = true := by decide +kernel
+def blk80 := ckd1 80
 
-def blk82 : allOk 5000 (829 + 10000 * 82) = true := by decide +kernel
+def blk81 := ckd1 81
 
-def blk83 : allOk 5000 (829 + 10000 * 83) = true := by decide +kernel
+def blk82 := ckd1 82
 
-def blk84 : allOk 5000 (829 + 10000 * 84) = true := by decide +kernel
+def blk83 := ckd1 83
 
-def blk85 : allOk 5000 (829 + 10000 * 85) = true := by decide +kernel
+def blk84 := ckd1 84
 
-def blk86 : allOk 5000 (829 + 10000 * 86) = true := by decide +kernel
+def blk85 := ckd1 85
 
-def blk87 : allOk 5000 (829 + 10000 * 87) = true := by decide +kernel
+def blk86 := ckd1 86
 
-def blk88 : allOk 5000 (829 + 10000 * 88) = true := by decide +kernel
+def blk87 := ckd1 87
 
-def blk89 : allOk 5000 (829 + 10000 * 89) = true := by decide +kernel
+def blk88 := ckd1 88
 
-def blk90 : allOk 5000 (829 + 10000 * 90) = true := by decide +kernel
+def blk89 := ckd1 89
 
-def blk91 : allOk 5000 (829 + 10000 * 91) = true := by decide +kernel
+def blk90 := ckd1 90
 
-def blk92 : allOk 5000 (829 + 10000 * 92) = true := by decide +kernel
+def blk91 := ckd1 91
 
-def blk93 : allOk 5000 (829 + 10000 * 93) = true := by decide +kernel
+def blk92 := ckd1 92
 
-def blk94 : allOk 5000 (829 + 10000 * 94) = true := by decide +kernel
+def blk93 := ckd1 93
 
-def blk95 : allOk 5000 (829 + 10000 * 95) = true := by decide +kernel
+def blk94 := ckd1 94
 
-def blk96 : allOk 5000 (829 + 10000 * 96) = true := by decide +kernel
+def blk95 := ckd1 95
 
-def blk97 : allOk 5000 (829 + 10000 * 97) = true := by decide +kernel
+def blk96 := ckd1 96
 
-def blk98 : allOk 5000 (829 + 10000 * 98) = true := by decide +kernel
+def blk97 := ckd1 97
 
-def blk99 : allOk 5000 (829 + 10000 * 99) = true := by decide +kernel
+def blk98 := ckd1 98
+
+def blk99 := ckd1 99
 
 lemma blocks : ∀ i < 100, allOk 5000 (829 + 10000 * i) = true := by
   intro i hi
   interval_cases i
-  · exact blk0
-  · exact blk1
-  · exact blk2
-  · exact blk3
-  · exact blk4
-  · exact blk5
-  · exact blk6
-  · exact blk7
-  · exact blk8
-  · exact blk9
-  · exact blk10
-  · exact blk11
-  · exact blk12
-  · exact blk13
-  · exact blk14
-  · exact blk15
-  · exact blk16
-  · exact blk17
-  · exact blk18
-  · exact blk19
-  · exact blk20
-  · exact blk21
-  · exact blk22
-  · exact blk23
-  · exact blk24
-  · exact blk25
-  · exact blk26
-  · exact blk27
-  · exact blk28
-  · exact blk29
-  · exact blk30
-  · exact blk31
-  · exact blk32
-  · exact blk33
-  · exact blk34
-  · exact blk35
-  · exact blk36
-  · exact blk37
-  · exact blk38
-  · exact blk39
-  · exact blk40
-  · exact blk41
-  · exact blk42
-  · exact blk43
-  · exact blk44
-  · exact blk45
-  · exact blk46
-  · exact blk47
-  · exact blk48
-  · exact blk49
-  · exact blk50
-  · exact blk51
-  · exact blk52
-  · exact blk53
-  · exact blk54
-  · exact blk55
-  · exact blk56
-  · exact blk57
-  · exact blk58
-  · exact blk59
-  · exact blk60
-  · exact blk61
-  · exact blk62
-  · exact blk63
-  · exact blk64
-  · exact blk65
-  · exact blk66
-  · exact blk67
-  · exact blk68
-  · exact blk69
-  · exact blk70
-  · exact blk71
-  · exact blk72
-  · exact blk73
-  · exact blk74
-  · exact blk75
-  · exact blk76
-  · exact blk77
-  · exact blk78
-  · exact blk79
-  · exact blk80
-  · exact blk81
-  · exact blk82
-  · exact blk83
-  · exact blk84
-  · exact blk85
-  · exact blk86
-  · exact blk87
-  · exact blk88
-  · exact blk89
-  · exact blk90
-  · exact blk91
-  · exact blk92
-  · exact blk93
-  · exact blk94
-  · exact blk95
-  · exact blk96
-  · exact blk97
-  · exact blk98
-  · exact blk99
+  exacts [blk0, blk1, blk2, blk3, blk4, blk5, blk6, blk7, blk8, blk9, blk10, blk11, blk12, blk13, blk14, blk15, blk16, blk17, blk18, blk19, blk20, blk21, blk22, blk23, blk24, blk25, blk26, blk27, blk28, blk29, blk30, blk31, blk32, blk33, blk34, blk35, blk36, blk37, blk38, blk39, blk40, blk41, blk42, blk43, blk44, blk45, blk46, blk47, blk48, blk49, blk50, blk51, blk52, blk53, blk54, blk55, blk56, blk57, blk58, blk59, blk60, blk61, blk62, blk63, blk64, blk65, blk66, blk67, blk68, blk69, blk70, blk71, blk72, blk73, blk74, blk75, blk76, blk77, blk78, blk79, blk80, blk81, blk82, blk83, blk84, blk85, blk86, blk87, blk88, blk89, blk90, blk91, blk92, blk93, blk94, blk95, blk96, blk97, blk98, blk99]
 
 lemma pm_spec (m : ℕ) : ∀ f b e acc, e < 2 ^ f → pm m f b e acc ≡ acc * b ^ e [MOD m] := by
   intro f
@@ -350,12 +256,12 @@ lemma pm_spec (m : ℕ) : ∀ f b e acc, e < 2 ^ f → pm m f b e acc ≡ acc * 
     intro b e acc he
     have : e = 0 := by simpa using he
     subst this
-    simp [pm, Nat.ModEq]
+    simp [pm, ModEq]
   | succ f ih =>
     intro b e acc he
     by_cases h0 : e = 0
     · subst h0
-      simp [pm, Nat.ModEq]
+      simp [pm, ModEq]
     · have hlt : e / 2 < 2 ^ f := by
         rw [Nat.div_lt_iff_lt_mul (by norm_num)]
         rw [pow_succ] at he
@@ -422,21 +328,21 @@ lemma allOk_spec : ∀ k n, allOk k n = true → ∀ j < k, ok (n + 2 * j) = tru
       rw [show n + 2 * (j + 1) = n + 2 + 2 * j by ring]
       exact this
 
-lemma bigP_dvd : bigP ∣ Nat.factorial 1000 := Nat.dvd_of_mod_eq_zero (by decide +kernel)
+lemma bigP_dvd : bigP ∣ factorial 1000 := Nat.dvd_of_mod_eq_zero (by decide +kernel)
 
-lemma smallQ_dvd : smallQ ∣ Nat.factorial 31 := Nat.dvd_of_mod_eq_zero (by decide +kernel)
+lemma smallQ_dvd : smallQ ∣ factorial 31 := Nat.dvd_of_mod_eq_zero (by decide +kernel)
 
 lemma gcd_one {p : ℕ} (hp : p.Prime) (h : 829 ≤ p) :
-    Nat.gcd p (bif Nat.ble p 1000 then smallQ else bigP) = 1 := by
-  have key : ∀ (N M : ℕ), N ∣ Nat.factorial M → M < p → Nat.gcd p N = 1 := by
+    Nat.gcd p (bif ble p 1000 then smallQ else bigP) = 1 := by
+  have key : ∀ (N M : ℕ), N ∣ factorial M → M < p → Nat.gcd p N = 1 := by
     intro N M hN hM
-    exact (Nat.Prime.coprime_iff_not_dvd hp).mpr fun hd =>
-      absurd ((hp.dvd_factorial).mp (hd.trans hN)) (by omega)
+    exact (Nat.Prime.coprime_iff_not_dvd hp).2 fun hd =>
+      absurd ((hp.dvd_factorial).1 (hd.trans hN)) (by omega)
   by_cases hb : p ≤ 1000
-  · have : Nat.ble p 1000 = true := Nat.ble_eq.mpr hb
+  · have : ble p 1000 = true := ble_eq.mpr hb
     rw [this]
     exact key _ _ smallQ_dvd (by omega)
-  · have : Nat.ble p 1000 = false := Bool.eq_false_iff.mpr fun h => hb (Nat.ble_eq.mp h)
+  · have : ble p 1000 = false := Bool.eq_false_iff.2 fun h => hb (ble_eq.mp h)
     rw [this]
     exact key _ _ bigP_dvd (by omega)
 
@@ -453,9 +359,9 @@ theorem solution : ∀ p : ℕ, p.Prime → 828 < p → p ≤ 1000000 →
   simp only [ok, gcd_one hp (by omega), beq_self_eq_true, Bool.not_true, Bool.false_or,
     List.any_eq_true] at hok
   obtain ⟨a, -, ha⟩ := hok
-  simp only [good, Bool.and_eq_true, Nat.ble_eq] at ha
+  simp only [good, Bool.and_eq_true, ble_eq] at ha
   obtain ⟨⟨⟨⟨h2a, hsq⟩, e1⟩, e2⟩, e3⟩ := ha
-  refine ⟨a, Finset.mem_Icc.mpr ⟨h2a, Nat.le_sqrt.mpr (by omega)⟩, ?_⟩
+  refine ⟨a, mem_Icc.2 ⟨h2a, Nat.le_sqrt.2 (by omega)⟩, ?_⟩
   rw [sq, euler hp (by omega) (eu_spec h2 e1), euler hp (by omega) (eu_spec h2 e2),
     euler hp (by omega) (eu_spec h2 e3)]
   norm_num

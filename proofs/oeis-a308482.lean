@@ -1,4 +1,6 @@
 import OMAStatements.S_oeis_a308482
+open Nat (ModEq mod_modEq)
+open Finset
 
 /-!
 # Disproof of oeis-a308482
@@ -84,7 +86,7 @@ def runV (n M : ℕ) : ℕ → ℕ × ℕ × ℕ × ℕ × ℕ → Option (ℕ �
 /-- The invariant carried by the state. -/
 def Inv (n M : ℕ) (st : ℕ × ℕ × ℕ × ℕ × ℕ) : Prop :=
   ∃ D W : ℕ, Nat.Coprime D 21 ∧ D * term n st.1 = 3 ^ st.2.1 * 7 ^ st.2.2.1 * W ∧
-    W % M = st.2.2.2.1 ∧ (D * ∑ j ∈ Finset.range st.1, term n j) % M = st.2.2.2.2
+    W % M = st.2.2.2.1 ∧ (D * ∑ j ∈ range st.1, term n j) % M = st.2.2.2.2
 
 lemma coprime21 {q : ℕ} (h3 : q % 3 ≠ 0) (h7 : q % 7 ≠ 0) : Nat.Coprime q 21 := by
   rw [show (21 : ℕ) = 3 * 7 by norm_num]
@@ -135,13 +137,13 @@ lemma stepV_inv {n M : ℕ} {st st' : ℕ × ℕ × ℕ × ℕ × ℕ} (h : step
     rw [← hW, Nat.mod_mul_mod]
   · simp only
     rw [Finset.sum_range_succ]
-    have : D * y7.2 * (∑ j ∈ Finset.range k, term n j + term n k) =
-        y7.2 * (D * ∑ j ∈ Finset.range k, term n j) + y7.2 * (3 ^ a * 7 ^ b * W) := by
+    have : D * y7.2 * (∑ j ∈ range k, term n j + term n k) =
+        y7.2 * (D * ∑ j ∈ range k, term n j) + y7.2 * (3 ^ a * 7 ^ b * W) := by
       rw [← hDW]; ring
     rw [this, ← hS, ← hW]
-    show Nat.ModEq M _ _
-    exact Nat.ModEq.add (Nat.ModEq.mul_left _ (Nat.mod_modEq _ _).symm)
-      (Nat.ModEq.mul_left _ (Nat.ModEq.mul_left _ (Nat.mod_modEq _ _).symm))
+    show ModEq M _ _
+    exact Nat.ModEq.add (Nat.ModEq.mul_left _ (mod_modEq _ _).symm)
+      (Nat.ModEq.mul_left _ (Nat.ModEq.mul_left _ (mod_modEq _ _).symm))
 
 lemma runV_inv {n M j : ℕ} {st st' : ℕ × ℕ × ℕ × ℕ × ℕ} (h : runV n M j st = some st')
     (hi : Inv n M st) : Inv n M st' ∧ st'.1 = st.1 + j := by
@@ -162,22 +164,22 @@ lemma dvd_T_of_inv {n M K : ℕ} {st : ℕ × ℕ × ℕ × ℕ × ℕ} (hn : n 
     (hfin : (st.2.2.2.2 + 3 ^ st.2.1 * 7 ^ st.2.2.1 * st.2.2.2.1) % M = 0) : M ∣ T n := by
   obtain ⟨D, W, hD, hDW, hW, hS⟩ := hi
   rw [hk] at hDW hS
-  have hT : T n = ∑ j ∈ Finset.range (K + 1), term n j := by
+  have hT : T n = ∑ j ∈ range (K + 1), term n j := by
     unfold T
-    rw [show n + 1 = (K + 1) + (n - K) by omega, Finset.sum_range_add]
-    have : ∑ x ∈ Finset.range (n - K), n.choose (2 * (K + 1 + x)) * (2 * (K + 1 + x)).choose (K + 1 + x) = 0 := by
-      apply Finset.sum_eq_zero
+    rw [show n + 1 = (K + 1) + (n - K) by omega, sum_range_add]
+    have : ∑ x ∈ range (n - K), n.choose (2 * (K + 1 + x)) * (2 * (K + 1 + x)).choose (K + 1 + x) = 0 := by
+      apply sum_eq_zero
       intro x _
       rw [Nat.choose_eq_zero_of_lt (by omega), zero_mul]
     rw [this, add_zero]; rfl
-  have hdiv : M ∣ (∑ j ∈ Finset.range (K + 1), term n j) * D := by
+  have hdiv : M ∣ (∑ j ∈ range (K + 1), term n j) * D := by
     apply Nat.dvd_of_mod_eq_zero
-    have : (∑ j ∈ Finset.range (K + 1), term n j) * D =
-        D * ∑ j ∈ Finset.range K, term n j + 3 ^ st.2.1 * 7 ^ st.2.2.1 * W := by
+    have : (∑ j ∈ range (K + 1), term n j) * D =
+        D * ∑ j ∈ range K, term n j + 3 ^ st.2.1 * 7 ^ st.2.2.1 * W := by
       rw [Finset.sum_range_succ, ← hDW]; ring
     rw [this, ← hfin, ← hS, ← hW]
-    show Nat.ModEq M _ _
-    exact Nat.ModEq.add (Nat.mod_modEq _ _).symm (Nat.ModEq.mul_left _ (Nat.mod_modEq _ _).symm)
+    show ModEq M _ _
+    exact Nat.ModEq.add (mod_modEq _ _).symm (Nat.ModEq.mul_left _ (mod_modEq _ _).symm)
   have hcop : Nat.Coprime M D := ((Nat.Coprime.pow_right 20 hD).coprime_dvd_right hM).symm
   rw [hT]; exact hcop.dvd_of_dvd_mul_right hdiv
 
@@ -194,17 +196,20 @@ def X9 : ℕ × ℕ × ℕ × ℕ × ℕ := (180000, 3, 7, 107445516970, 1012232
 def X10 : ℕ × ℕ × ℕ × ℕ × ℕ := (200000, 1, 6, 67168244063, 86882232612)
 def X11 : ℕ × ℕ × ℕ × ℕ × ℕ := (206671, 0, 3, 109729221002, 121265474743)
 
-lemma c0 : runV 413342 170852435649 20000 X0 = some X1 := by decide +kernel
-lemma c1 : runV 413342 170852435649 20000 X1 = some X2 := by decide +kernel
-lemma c2 : runV 413342 170852435649 20000 X2 = some X3 := by decide +kernel
-lemma c3 : runV 413342 170852435649 20000 X3 = some X4 := by decide +kernel
-lemma c4 : runV 413342 170852435649 20000 X4 = some X5 := by decide +kernel
-lemma c5 : runV 413342 170852435649 20000 X5 = some X6 := by decide +kernel
-lemma c6 : runV 413342 170852435649 20000 X6 = some X7 := by decide +kernel
-lemma c7 : runV 413342 170852435649 20000 X7 = some X8 := by decide +kernel
-lemma c8 : runV 413342 170852435649 20000 X8 = some X9 := by decide +kernel
-lemma c9 : runV 413342 170852435649 20000 X9 = some X10 := by decide +kernel
-lemma c10 : runV 413342 170852435649 6671 X10 = some X11 := by decide +kernel
+theorem ckd1 (ν2 : _) (ν3 : _) (ν4 : _) (h : runV 413342 170852435649 ν2 ν3 = some ν4 := by decide +kernel) :
+    runV 413342 170852435649 ν2 ν3 = some ν4 := h
+
+def c0 := ckd1 20000 X0 X1
+def c1 := ckd1 20000 X1 X2
+def c2 := ckd1 20000 X2 X3
+def c3 := ckd1 20000 X3 X4
+def c4 := ckd1 20000 X4 X5
+def c5 := ckd1 20000 X5 X6
+def c6 := ckd1 20000 X6 X7
+def c7 := ckd1 20000 X7 X8
+def c8 := ckd1 20000 X8 X9
+def c9 := ckd1 20000 X9 X10
+def c10 := ckd1 6671 X10 X11
 
 lemma T_witness : T 413342 % 413343 ^ 2 = 0 := by
   rw [show (413343 : ℕ) ^ 2 = 170852435649 by norm_num]

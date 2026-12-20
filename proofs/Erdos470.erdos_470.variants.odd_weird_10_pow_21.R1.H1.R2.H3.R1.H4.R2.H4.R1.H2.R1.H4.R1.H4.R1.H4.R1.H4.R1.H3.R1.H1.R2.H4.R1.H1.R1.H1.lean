@@ -1,4 +1,9 @@
 import OMAReductions.R_Erdos470_erdos_470_variants_odd_weird_10_pow_21_R1_H1_R2_H3_R1_H4_R2_H4_R1_H2_R1_H4_R1_H4_R1_H4_R1_H4_R1_H3_R1_H1_R2_H4_R1_H1_R1
+open Bool (and_eq_true or_eq_true)
+open List (all_eq_true foldr_cons mem_range'_1 mem_toFinset nodup_cons nodup_nil range')
+open Nat (Deficient blt le_of_dvd mem_properDivisors mod_lt one_le_pow)
+open Finset (mem_image range sdiff_subset sum_insert sum_sdiff)
+open ArithmeticFunction (sigma sigma_apply)
 
 /-! Proof of Erdos470.erdos_470.variants.odd_weird_10_pow_21.R1.H1.R2.H3.R1.H4.R2.H4.R1.H2.R1.H4.R1.H4.R1.H4.R1.H4.R1.H3.R1.H1.R2.H4.R1.H1.R1.H1 (s199, the s185 and s188 general gap method as extended by s193 and s199). The link fixes the prefix and leaves 6 more primes, the first at least 39. Premises of this step cover the listed first primes and exponent cases. Otherwise a kernel table checks, for every exponent box of the prefix, either abundance of the prefix, or a subset-sum interval for its proper divisors (threshold 27, small sums other than 2, 5, 6, 26 come from divisors of 505197) and, for every first prime and exponent, either a gcd g of sigma(n1) and 2 n1 with g at least 14 and no hole a multiple of g, or a bounded search over the later primes (s199) in which every branch ends in a non-deficient proper divisor, a gcd test as above, or a last-prime check: abundance bounds the last prime, at exponent 2 or more it is forced, and the subset-sum gap left at the last step is not a hole. The gap argument then grows the subset sums along each later prime and closes with the complement lemma. Divisor-sum lemmas, subset-sum intervals and the complement lemma follow the box proofs of bdolan02 (PRs 235310, 235023) and the s185 and s188 files. -/
 namespace Erdos470S199A130
@@ -18,7 +23,7 @@ private lemma sigmaPE_ge_pow (p e : ℕ) : p ^ e ≤ sigmaPE p e := by
   | succ e => simp only [sigmaPE]; exact Nat.le_add_left _ _
 
 private lemma sigmaPE_eq_sum (p e : ℕ) :
-    sigmaPE p e = ∑ i ∈ Finset.range (e + 1), p ^ i := by
+    sigmaPE p e = ∑ i ∈ range (e + 1), p ^ i := by
   induction e with
   | zero => simp [sigmaPE]
   | succ e ih => rw [sigmaPE, Finset.sum_range_succ, ih]
@@ -39,10 +44,10 @@ private lemma sigmaPE_succ_eq (p e : ℕ) :
 
 private lemma sum_divisors_mul_coprime {a b : ℕ} (h : Nat.Coprime a b) :
     ∑ d ∈ (a * b).divisors, d = (∑ d ∈ a.divisors, d) * (∑ d ∈ b.divisors, d) := by
-  have h1 : (ArithmeticFunction.sigma 1) (a * b) =
-      (ArithmeticFunction.sigma 1) a * (ArithmeticFunction.sigma 1) b :=
+  have h1 : (sigma 1) (a * b) =
+      (sigma 1) a * (sigma 1) b :=
     ArithmeticFunction.isMultiplicative_sigma.map_mul_of_coprime h
-  simpa [ArithmeticFunction.sigma_apply] using h1
+  simpa [sigma_apply] using h1
 
 private lemma pseudoperfect_of_complement {n : ℕ} (hn : 0 < n)
     (hAb : 2 * n < ∑ d ∈ n.divisors, d)
@@ -50,9 +55,9 @@ private lemma pseudoperfect_of_complement {n : ℕ} (hn : 0 < n)
     (hsum : ∑ d ∈ T, d = (∑ d ∈ n.divisors, d) - 2 * n) :
     n.Pseudoperfect := by
   have hsplit : ∑ d ∈ n.divisors, d = (∑ d ∈ n.properDivisors, d) + n := by
-    rw [← Nat.insert_self_properDivisors hn.ne', Finset.sum_insert Nat.self_notMem_properDivisors]; omega
-  refine ⟨hn, n.properDivisors \ T, Finset.sdiff_subset, ?_⟩
-  have hsdiff := Finset.sum_sdiff (f := fun d : ℕ => d) hT
+    rw [← Nat.insert_self_properDivisors hn.ne', sum_insert Nat.self_notMem_properDivisors]; omega
+  refine ⟨hn, n.properDivisors \ T, sdiff_subset, ?_⟩
+  have hsdiff := sum_sdiff (f := fun d : ℕ => d) hT
   omega
 
 private def ValidIvs (S : Finset ℕ) (ivs : List (ℕ × ℕ)) : Prop :=
@@ -79,13 +84,13 @@ private lemma validIvs_pushIv {S : Finset ℕ} {iv : ℕ × ℕ} {acc : List (�
     dsimp only [pushIv]
     split_ifs with h
     · intro j hj t ht1 ht2
-      rcases List.mem_cons.mp hj with rfl | htl
+      rcases List.mem_cons.1 hj with rfl | htl
       · by_cases htb : t ≤ b
         · exact hacc (a, b) (List.mem_cons_self ..) t ht1 htb
         · exact hiv t (by omega) (by omega)
       · exact hacc j (List.mem_cons_of_mem _ htl) t ht1 ht2
     · intro j hj t ht1 ht2
-      rcases List.mem_cons.mp hj with rfl | htl
+      rcases List.mem_cons.1 hj with rfl | htl
       · exact hiv t ht1 ht2
       · exact hacc j htl t ht1 ht2
 
@@ -106,9 +111,7 @@ private lemma validIvs_mergeIvsRev {S : Finset ℕ} :
     intro j hj t ht1 ht2
     simp only [mergeIvsRev, List.mem_append] at hj
     rcases hj with (h | h) | h
-    · exact hxs j h t ht1 ht2
-    · exact hys j h t ht1 ht2
-    · exact hacc j h t ht1 ht2
+    exacts [hxs j h t ht1 ht2, hys j h t ht1 ht2, hacc j h t ht1 ht2]
   | _ + 1, [], [], acc, _, _, hacc => hacc
   | fuel + 1, x :: xs, [], acc, hxs, _, hacc =>
     validIvs_mergeIvsRev fuel xs [] (pushIv x acc)
@@ -137,7 +140,7 @@ private lemma validIvs_mergeIvs {S : Finset ℕ} {xs ys : List (ℕ × ℕ)}
     (hxs : ValidIvs S xs) (hys : ValidIvs S ys) :
     ValidIvs S (mergeIvs xs ys) := by
   intro j hj t ht1 ht2
-  exact validIvs_mergeIvsRev _ xs ys [] hxs hys (fun _ h => nomatch h) j (List.mem_reverse.mp hj) t ht1 ht2
+  exact validIvs_mergeIvsRev _ xs ys [] hxs hys (fun _ h => nomatch h) j (List.mem_reverse.1 hj) t ht1 ht2
 
 private def stepIvs (ivs : List (ℕ × ℕ)) (x : ℕ) : List (ℕ × ℕ) :=
   mergeIvs ivs (ivs.map fun iv => (iv.1 + x, iv.2 + x))
@@ -150,11 +153,11 @@ private lemma validIvs_stepIvs {S : Finset ℕ} {x : ℕ} {ivs : List (ℕ × �
     obtain ⟨T, hT, hs⟩ := h j hj t ht1 ht2
     exact ⟨T, Finset.Subset.trans hT (Finset.subset_insert x S), hs⟩
   · intro j hj t ht1 ht2
-    obtain ⟨iv, hiv, rfl⟩ := List.mem_map.mp hj
+    obtain ⟨iv, hiv, rfl⟩ := List.mem_map.1 hj
     obtain ⟨T, hT, hs⟩ := h iv hiv (t - x) (by omega) (by omega)
     have hnx : x ∉ T := fun hxt => hx (hT hxt)
     refine ⟨insert x T, Finset.insert_subset_insert x hT, ?_⟩
-    rw [Finset.sum_insert hnx, hs]; omega
+    rw [sum_insert hnx, hs]; omega
 
 private def subsetSumIvs : List ℕ → List (ℕ × ℕ)
   | [] => [(0, 0)]
@@ -168,8 +171,8 @@ private lemma validIvs_subsetSumIvs : ∀ (l : List ℕ), l.Nodup → ValidIvs l
     refine ⟨∅, Finset.empty_subset _, ?_⟩
     simp; omega
   | x :: xs, hnd => by
-    obtain ⟨hx, hnd'⟩ := List.nodup_cons.mp hnd
-    have hnot : x ∉ xs.toFinset := by simpa [List.mem_toFinset] using hx
+    obtain ⟨hx, hnd'⟩ := nodup_cons.1 hnd
+    have hnot : x ∉ xs.toFinset := by simpa [mem_toFinset] using hx
     have ih := validIvs_subsetSumIvs xs hnd'
     have hstep := validIvs_stepIvs hnot ih
     simpa [subsetSumIvs, List.toFinset_cons] using hstep
@@ -179,12 +182,12 @@ private def nodupBool : List ℕ → Bool
   | x :: xs => !(xs.contains x) && nodupBool xs
 
 private lemma nodup_of_nodupBool : ∀ {l : List ℕ}, nodupBool l = true → l.Nodup
-  | [], _ => List.nodup_nil
+  | [], _ => nodup_nil
   | x :: xs, h => by
-    simp only [nodupBool, Bool.and_eq_true, Bool.not_eq_true'] at h
-    refine List.nodup_cons.mpr ⟨?_, nodup_of_nodupBool h.2⟩
+    simp only [nodupBool, and_eq_true, Bool.not_eq_true'] at h
+    refine nodup_cons.2 ⟨?_, nodup_of_nodupBool h.2⟩
     intro hmem
-    have : xs.contains x = true := List.contains_iff_mem.mpr hmem
+    have : xs.contains x = true := List.contains_iff_mem.2 hmem
     rw [h.1] at this; cases this
 
 private lemma validIvs_sub {A B : Finset ℕ} {ivs : List (ℕ × ℕ)} (hAB : A ⊆ B) (h : ValidIvs A ivs) :
@@ -206,13 +209,13 @@ private def containedB (ivs' ivs : List (ℕ × ℕ)) : Bool :=
 private lemma validIvs_contained {S : Finset ℕ} {ivs ivs' : List (ℕ × ℕ)} (hv : ValidIvs S ivs)
     (hc : containedB ivs' ivs = true) : ValidIvs S ivs' := by
   intro iv hiv t h1 h2
-  obtain ⟨iv0, hiv0, h0⟩ := List.any_eq_true.mp (List.all_eq_true.mp hc iv hiv)
-  simp only [Bool.and_eq_true, decide_eq_true_eq] at h0
+  obtain ⟨iv0, hiv0, h0⟩ := List.any_eq_true.1 (all_eq_true.1 hc iv hiv)
+  simp only [and_eq_true, decide_eq_true_eq] at h0
   exact hv iv0 hiv0 t (by omega) (by omega)
 
 private lemma sum_div_split {n : ℕ} (hn : 0 < n) :
     ∑ d ∈ n.divisors, d = (∑ d ∈ n.properDivisors, d) + n := by
-  rw [← Nat.insert_self_properDivisors hn.ne', Finset.sum_insert Nat.self_notMem_properDivisors]
+  rw [← Nat.insert_self_properDivisors hn.ne', sum_insert Nat.self_notMem_properDivisors]
   omega
 
 private lemma combine {A q B : ℕ} (hA : 0 < A) (hq : q.Prime) (hqA : ¬ q ∣ A) (hAB : A ∣ B)
@@ -220,30 +223,30 @@ private lemma combine {A q B : ℕ} (hA : 0 < A) (hq : q.Prime) (hqA : ¬ q ∣ 
     ∃ T ⊆ (q * B).properDivisors, ∑ d ∈ T, d = ∑ d ∈ U, d + q * ∑ d ∈ V, d := by
   refine ⟨U ∪ V.image (fun v => q * v), ?_, ?_⟩
   · intro x hx
-    rcases Finset.mem_union.mp hx with hx | hx
-    · have hxA := Nat.mem_divisors.mp (hU hx)
-      have h1 := Nat.le_of_dvd hA hxA.1
-      have h2 := Nat.le_of_dvd hB hAB
+    rcases Finset.mem_union.1 hx with hx | hx
+    · have hxA := Nat.mem_divisors.1 (hU hx)
+      have h1 := le_of_dvd hA hxA.1
+      have h2 := le_of_dvd hB hAB
       have h3 := hq.two_le
-      rw [Nat.mem_properDivisors]
+      rw [mem_properDivisors]
       refine ⟨dvd_trans hxA.1 (dvd_trans hAB (dvd_mul_left B q)), ?_⟩
       nlinarith
-    · obtain ⟨v, hv, rfl⟩ := Finset.mem_image.mp hx
-      have hv' := Nat.mem_properDivisors.mp (hV hv)
-      rw [Nat.mem_properDivisors]
+    · obtain ⟨v, hv, rfl⟩ := mem_image.1 hx
+      have hv' := mem_properDivisors.1 (hV hv)
+      rw [mem_properDivisors]
       exact ⟨Nat.mul_dvd_mul_left q hv'.1, Nat.mul_lt_mul_of_pos_left hv'.2 hq.pos⟩
   · have hdisj : Disjoint U (V.image (fun v => q * v)) := by
       rw [Finset.disjoint_left]
       intro x hxU hxV
-      obtain ⟨v, _, rfl⟩ := Finset.mem_image.mp hxV
-      exact hqA (dvd_trans (dvd_mul_right q v) (Nat.mem_divisors.mp (hU hxU)).1)
+      obtain ⟨v, _, rfl⟩ := mem_image.1 hxV
+      exact hqA (dvd_trans (dvd_mul_right q v) (Nat.mem_divisors.1 (hU hxU)).1)
     rw [Finset.sum_union hdisj, Finset.sum_image
       (fun a _ b _ h => Nat.eq_of_mul_eq_mul_left hq.pos h), Finset.mul_sum]
 
 private lemma sig_mul_pow {A q : ℕ} (hq : q.Prime) (hqA : ¬ q ∣ A) (j : ℕ) :
     ∑ d ∈ (A * q ^ j).divisors, d = (∑ d ∈ A.divisors, d) * sigmaPE q j := by
   rw [sum_divisors_mul_coprime
-    (Nat.Coprime.pow_right _ ((Nat.Prime.coprime_iff_not_dvd hq).mpr hqA).symm),
+    (Nat.Coprime.pow_right _ ((Nat.Prime.coprime_iff_not_dvd hq).2 hqA).symm),
     sum_divisors_prime_pow_eq_sigmaPE hq]
 
 
@@ -303,8 +306,8 @@ private lemma holes_bad {g G : ℕ} (hh : holesOK g = true) (hd : g ∣ G) : bad
   cases hb : bad G
   · rfl
   · exfalso
-    have hm : G ∈ holes := List.contains_iff_mem.mp hb
-    have h2 := List.all_eq_true.mp hh G hm
+    have hm : G ∈ holes := List.contains_iff_mem.1 hb
+    have h2 := all_eq_true.1 hh G hm
     rw [Nat.mod_eq_zero_of_dvd hd] at h2
     exact absurd h2 (by decide)
 
@@ -313,8 +316,8 @@ private lemma small_rep {B b : ℕ} (hP0 : 505197 ∣ B) (hB : 505197 ≤ B) (hb
   obtain ⟨hs, hnd, hx⟩ := rep_ok b hb hbad
   refine ⟨(rep b).toFinset, ?_, ?_⟩
   · intro x hxm
-    have hx' := hx x (List.mem_toFinset.mp hxm)
-    rw [Nat.mem_properDivisors]
+    have hx' := hx x (mem_toFinset.1 hxm)
+    rw [mem_properDivisors]
     exact ⟨dvd_trans (Nat.dvd_of_mod_eq_zero hx'.1) hP0, by omega⟩
   · rw [List.sum_toFinset _ hnd]
     simpa using hs
@@ -329,7 +332,7 @@ private lemma half_core {A q B : ℕ} (hA : 505197 ≤ A) (hP0 : 505197 ∣ A) (
     ∃ U ⊆ (q * B).properDivisors, ∑ d ∈ U, d = t := by
   have hq2 := hq.two_le
   have hdm := Nat.div_add_mod (t - 27) q
-  have hml := Nat.mod_lt (t - 27) hq.pos
+  have hml := mod_lt (t - 27) hq.pos
   obtain ⟨a, b, hab, ha3, haq, hbb, hbt⟩ : ∃ a b, t = a + q * b ∧ 27 ≤ a ∧ a ≤ 3 * q + 26 ∧
       (b < 27 → bad b = false) ∧ q * b + 27 ≤ t := by
     by_cases hbad : (t - 27) / q < 27 ∧ bad ((t - 27) / q) = true
@@ -371,7 +374,7 @@ private lemma step {A q : ℕ} (hA : 505197 ≤ A) (hP0 : 505197 ∣ A) (hq : q.
   | zero => simpa using hP
   | succ j ih =>
     have hq2 := hq.two_le
-    have hX : 1 ≤ q ^ j := Nat.one_le_pow _ _ hq.pos
+    have hX : 1 ≤ q ^ j := one_le_pow _ _ hq.pos
     have hXY := sigmaPE_ge_pow q j
     have hBpos : 0 < A * q ^ j := Nat.mul_pos (by omega) (by omega)
     have hAleB : A ≤ A * q ^ j := Nat.le_mul_of_pos_right A hX
@@ -401,8 +404,8 @@ private lemma step {A q : ℕ} (hA : 505197 ≤ A) (hP0 : 505197 ∣ A) (hq : q.
     · obtain ⟨U, hU, hUs⟩ := half_core hA hP0 hq hqA (dvd_mul_right A _) hAleB hP ih h1 h2 hmono
         ((∑ d ∈ A.divisors, d) + q * (∑ d ∈ (A * q ^ j).divisors, d) - q * (A * q ^ j) - t)
         (by omega) (by omega)
-      refine ⟨(q * (A * q ^ j)).properDivisors \ U, Finset.sdiff_subset, ?_⟩
-      have := Finset.sum_sdiff (f := fun d : ℕ => d) hU
+      refine ⟨(q * (A * q ^ j)).properDivisors \ U, sdiff_subset, ?_⟩
+      have := sum_sdiff (f := fun d : ℕ => d) hU
       omega
 
 /- ### Growing the base: the condition h2 comes from the ratio sigma(A)/A >= 1870/1000 -/
@@ -456,18 +459,18 @@ private lemma finish {A r e g : ℕ} (hA : 505197 ≤ A) (hP0 : 505197 ∣ A) (h
     (A * r ^ e).Pseudoperfect := by
   obtain ⟨k, rfl⟩ : ∃ k, e = k + 1 := ⟨e - 1, by omega⟩
   have hr2 := hr.two_le
-  have hX : 1 ≤ r ^ k := Nat.one_le_pow _ _ hr.pos
+  have hX : 1 ≤ r ^ k := one_le_pow _ _ hr.pos
   have hApos : 0 < A := by omega
   have hBpos : 0 < A * r ^ k := Nat.mul_pos hApos (by omega)
   have hN : A * r ^ (k + 1) = r * (A * r ^ k) := by rw [pow_succ]; ring
   have hNpos : 0 < A * r ^ (k + 1) := by rw [hN]; exact Nat.mul_pos hr.pos hBpos
   have hBmem : A * r ^ k ∈ (A * r ^ (k + 1)).properDivisors := by
-    rw [Nat.mem_properDivisors, hN]
+    rw [mem_properDivisors, hN]
     refine ⟨dvd_mul_left _ _, ?_⟩
     have := Nat.mul_le_mul_right (A * r ^ k) hr2
     omega
   have hBdef := hdef _ hBmem
-  unfold Nat.Deficient at hBdef
+  unfold Deficient at hBdef
   unfold Nat.Abundant at hab
   have hsB := sum_div_split hBpos
   have hsN := sum_div_split hNpos
@@ -478,10 +481,10 @@ private lemma finish {A r e g : ℕ} (hA : 505197 ≤ A) (hP0 : 505197 ∣ A) (h
   have gB := carry (e := k) hr hrA hg1 hg2
   have gN := carry (e := k + 1) hr hrA hg1 hg2
   have gD : g ∣ 2 * (A * r ^ k) - ∑ d ∈ (A * r ^ k).divisors, d := Nat.dvd_sub gB.2 gB.1
-  have hDg : g ≤ 2 * (A * r ^ k) - ∑ d ∈ (A * r ^ k).divisors, d := Nat.le_of_dvd (by omega) gD
+  have hDg : g ≤ 2 * (A * r ^ k) - ∑ d ∈ (A * r ^ k).divisors, d := le_of_dvd (by omega) gD
   have gG : g ∣ (∑ d ∈ (A * r ^ (k + 1)).divisors, d) - 2 * (A * r ^ (k + 1)) := Nat.dvd_sub gN.1 gN.2
   have hGg : g ≤ (∑ d ∈ (A * r ^ (k + 1)).divisors, d) - 2 * (A * r ^ (k + 1)) :=
-    Nat.le_of_dvd (by omega) gG
+    le_of_dvd (by omega) gG
   have k1 : r * g ≤ r * (2 * (A * r ^ k) - ∑ d ∈ (A * r ^ k).divisors, d) := Nat.mul_le_mul_left r hDg
   have k2 : r * (2 * (A * r ^ k) - ∑ d ∈ (A * r ^ k).divisors, d) + r * ∑ d ∈ (A * r ^ k).divisors, d =
       r * (2 * (A * r ^ k)) := by
@@ -502,30 +505,30 @@ private lemma finish {A r e g : ℕ} (hA : 505197 ≤ A) (hP0 : 505197 ∣ A) (h
 /- ### Base boxes: subset sums of the proper divisors by intervals -/
 
 private def descB : List ℕ → Bool
-  | x :: y :: ys => Nat.blt y x && descB (y :: ys)
+  | x :: y :: ys => blt y x && descB (y :: ys)
   | _ => true
 
 private lemma descB_lt : ∀ {x : ℕ} {l : List ℕ}, descB (x :: l) = true → ∀ z ∈ l, z < x
   | _, [], _, z, hz => by simp at hz
   | x, y :: ys, h, z, hz => by
-    simp only [descB, Bool.and_eq_true, Nat.blt_eq] at h
-    rcases List.mem_cons.mp hz with rfl | hz
+    simp only [descB, and_eq_true, Nat.blt_eq] at h
+    rcases List.mem_cons.1 hz with rfl | hz
     · exact h.1
     · exact lt_trans (descB_lt h.2 z hz) h.1
 
 private lemma nodup_of_descB : ∀ {l : List ℕ}, descB l = true → l.Nodup
-  | [], _ => List.nodup_nil
+  | [], _ => nodup_nil
   | x :: l, h => by
-    refine List.nodup_cons.mpr ⟨fun hx => lt_irrefl x (descB_lt h x hx), ?_⟩
+    refine nodup_cons.2 ⟨fun hx => lt_irrefl x (descB_lt h x hx), ?_⟩
     cases l with
-    | nil => exact List.nodup_nil
+    | nil => exact nodup_nil
     | cons y ys =>
-      simp only [descB, Bool.and_eq_true] at h
+      simp only [descB, and_eq_true] at h
       exact nodup_of_descB h.2
 
 private def mergeD : List ℕ → List ℕ → List ℕ
   | [], ys => ys
-  | x :: xs, ys => ys.takeWhile (fun y => Nat.blt x y) ++ x :: mergeD xs (ys.dropWhile (fun y => Nat.blt x y))
+  | x :: xs, ys => ys.takeWhile (fun y => blt x y) ++ x :: mergeD xs (ys.dropWhile (fun y => blt x y))
 
 private def ppowD (p : ℕ) (L : List ℕ) : ℕ → List ℕ
   | 0 => L
@@ -543,17 +546,17 @@ private def baseOK (P S : ℕ) (fs : List (ℕ × ℕ)) : Bool :=
 private lemma pp_of_baseOK {P S : ℕ} {fs : List (ℕ × ℕ)} (hS : ∑ d ∈ P.divisors, d = S)
     (hok : baseOK P S fs = true) : PP P ∧ 1870 * P ≤ 1000 * ∑ d ∈ P.divisors, d := by
   unfold baseOK at hok
-  simp only [Bool.and_eq_true, Bool.or_eq_true] at hok
+  simp only [and_eq_true, or_eq_true] at hok
   obtain ⟨⟨⟨hnd, hdv⟩, hc⟩, hr⟩ := hok
   refine ⟨?_, by rw [hS]; exact of_decide_eq_true hr⟩
   have hv : ValidIvs P.properDivisors
       (subsetSumIvs ((divsS fs).filter (fun d => decide (d < P)))) := by
     refine validIvs_sub ?_ (validIvs_subsetSumIvs _ ((nodup_of_descB hnd).filter _))
     intro d hd
-    rw [List.mem_toFinset] at hd
-    have h4 := of_decide_eq_true (List.all_eq_true.mp hdv d hd)
-    have h5 := of_decide_eq_true (List.mem_filter.mp hd).2
-    exact Nat.mem_properDivisors.mpr ⟨Nat.dvd_of_mod_eq_zero h4, h5⟩
+    rw [mem_toFinset] at hd
+    have h4 := of_decide_eq_true (all_eq_true.1 hdv d hd)
+    have h5 := of_decide_eq_true (List.mem_filter.1 hd).2
+    exact mem_properDivisors.2 ⟨Nat.dvd_of_mod_eq_zero h4, h5⟩
   intro t ht htle
   rw [hS] at htle
   rcases hc with hc | hc
@@ -564,8 +567,8 @@ private lemma pp_of_baseOK {P S : ℕ} {fs : List (ℕ × ℕ)} (hS : ∑ d ∈ 
 private lemma nd_contra {N d : ℕ} (hdef : ∀ x ∈ N.properDivisors, x.Deficient) (hd : d ∣ N)
     (hlt : d < N) (h : 2 * d ≤ ∑ x ∈ d.divisors, x) : False := by
   have hdp : 0 < d := Nat.pos_of_dvd_of_pos hd (by omega)
-  have h1 := hdef d (Nat.mem_properDivisors.mpr ⟨hd, hlt⟩)
-  unfold Nat.Deficient at h1
+  have h1 := hdef d (mem_properDivisors.2 ⟨hd, hlt⟩)
+  unfold Deficient at h1
   have := sum_div_split hdp
   omega
 
@@ -575,16 +578,16 @@ private lemma smallDiv_false {q : ℕ} (hq : q.Prime) : smallDiv q = false := by
   unfold smallDiv
   rw [List.any_eq_false]
   intro d _ hc
-  simp only [Bool.and_eq_true, decide_eq_true_eq, beq_iff_eq] at hc
+  simp only [and_eq_true, decide_eq_true_eq, beq_iff_eq] at hc
   obtain ⟨⟨hd2, hdq'⟩, hm⟩ := hc
   have hdq : d ∣ q := Nat.dvd_of_mod_eq_zero hm
   rcases hq.eq_one_or_self_of_dvd d hdq with h1 | h1 <;> omega
 
 private lemma ndvd_mul2 {q a b : ℕ} (hq : q.Prime) (h1 : ¬ q ∣ a) (h2 : ¬ q ∣ b) : ¬ q ∣ a * b :=
-  fun h => ((Nat.Prime.dvd_mul hq).mp h).elim h1 h2
+  fun h => ((Nat.Prime.dvd_mul hq).1 h).elim h1 h2
 
 private lemma ndvd_pow {q p e : ℕ} (hq : q.Prime) (hp : p.Prime) (hne : q ≠ p) : ¬ q ∣ p ^ e :=
-  fun h => hne ((Nat.prime_dvd_prime_iff_eq hq hp).mp (hq.dvd_of_dvd_pow h))
+  fun h => hne ((Nat.prime_dvd_prime_iff_eq hq hp).1 (hq.dvd_of_dvd_pow h))
 
 /- ### s199: small-gcd cases by a tree over the middle primes and a direct check on the last prime -/
 
@@ -596,7 +599,7 @@ private lemma sv_false {q : ℕ} (hq : q.Prime) : sv q = false := by
   rw [List.any_eq_false]
   intro d hd hc
   have h2 : 2 ≤ d := by simp only [List.mem_cons, List.not_mem_nil, or_false] at hd; omega
-  simp only [Bool.and_eq_true, decide_eq_true_eq, beq_iff_eq] at hc
+  simp only [and_eq_true, decide_eq_true_eq, beq_iff_eq] at hc
   obtain ⟨hdq', hm⟩ := hc
   have hdq : d ∣ q := Nat.dvd_of_mod_eq_zero hm
   rcases hq.eq_one_or_self_of_dvd d hdq with h1 | h1 <;> omega
@@ -642,7 +645,7 @@ private lemma qloop_seg (rec : ℕ → ℕ → ℕ → ℕ → Bool) (j cap num 
       qloop rec j m (q + 2 * n) cap num den = true → qloop rec j (m + n) q cap num den = true
   | 0, m, q, _, h => by simpa using h
   | n + 1, m, q, hs, h => by
-    simp only [segQ, Bool.and_eq_true] at hs
+    simp only [segQ, and_eq_true] at hs
     have h' := qloop_seg rec j cap num den n m (q + 2) hs.2
       (by rwa [show q + 2 + 2 * n = q + 2 * (n + 1) by ring])
     rw [show m + (n + 1) = (m + n) + 1 by ring, qloop, h', hs.1]
@@ -695,7 +698,7 @@ private lemma gcd_tail : ∀ (k lo A N g : ℕ), tailC k lo A N → 505197 ≤ A
   | k + 1, lo, A, N, g, h, hA, hP0, hlo, hg1, hg2, hgm, hho, hab, hdef => by
     obtain ⟨q, e, hq, hqlo, hqA, he, ht⟩ := h
     have c := carry (e := e) hq hqA hg1 hg2
-    have hX : 1 ≤ q ^ e := Nat.one_le_pow _ _ hq.pos
+    have hX : 1 ≤ q ^ e := one_le_pow _ _ hq.pos
     exact gcd_tail k (q + 2) (A * q ^ e) N g ht (le_trans hA (Nat.le_mul_of_pos_right A hX))
       (Dvd.dvd.mul_right hP0 _) (by omega) c.1 c.2 hgm hho hab hdef
 
@@ -729,7 +732,7 @@ private lemma floop_ok {S A r cap : ℕ} (hr : 1 ≤ r) : ∀ (n f F : ℕ),
     bad (S * sigmaPE r F - 2 * (A * r ^ F)) = false
   | 0, f, F, h, _, _ => by simp [floop] at h
   | n + 1, f, F, h, hfF, hF => by
-    simp only [floop, Bool.or_eq_true, Bool.and_eq_true, decide_eq_true_eq, Bool.not_eq_true'] at h
+    simp only [floop, or_eq_true, and_eq_true, decide_eq_true_eq, Bool.not_eq_true'] at h
     rcases h with h | ⟨h1, h2⟩
     · exfalso
       have := Nat.pow_le_pow_right hr hfF
@@ -748,9 +751,9 @@ private lemma leaf_bad {lo cap S A r f : ℕ} (hr2 : 2 ≤ r) (hlo : lo ≤ r) (
   unfold leafOK at hok
   generalize hdd : 2 * A - S = d at hok hkey
   have hd0 : 0 < d := by omega
-  have hrd : r ≤ (2 * A - 1) / d := (Nat.le_div_iff_mul_le hd0).mpr (by omega)
+  have hrd : r ≤ (2 * A - 1) / d := (Nat.le_div_iff_mul_le hd0).2 (by omega)
   unfold leafD at hok
-  simp only [Bool.or_eq_true, Bool.and_eq_true, decide_eq_true_eq, beq_iff_eq] at hok
+  simp only [or_eq_true, and_eq_true, decide_eq_true_eq, beq_iff_eq] at hok
   rcases hok with ((ha | hb) | hc) | ⟨⟨hD, hE⟩, hF⟩
   · omega
   · omega
@@ -771,16 +774,16 @@ private lemma leaf_bad {lo cap S A r f : ℕ} (hr2 : 2 ≤ r) (hlo : lo ≤ r) (
     cases hb : bad gap
     · rfl
     · exfalso
-      have hm : gap ∈ holes := List.contains_iff_mem.mp hb
-      have h2 := List.all_eq_true.mp hE gap hm
+      have hm : gap ∈ holes := List.contains_iff_mem.1 hb
+      have h2 := all_eq_true.1 hE gap hm
       rw [show S - gap = r * d by omega, Nat.mul_mod_left, Nat.mul_div_cancel r hd0] at h2
-      simp only [Bool.or_eq_true, decide_eq_true_eq, bne_iff_ne, ne_eq, not_true_eq_false, or_false] at h2
+      simp only [or_eq_true, decide_eq_true_eq, bne_iff_ne, ne_eq, not_true_eq_false, or_false] at h2
       rcases h2 with (h | h) | h <;> omega
   · have k2 := K2 hf2
     have hSr : S < r * d := by omega
     have hm := Nat.mod_add_div S d
-    have hml := Nat.mod_lt S hd0
-    have hlt1 : S / d < r := (Nat.div_lt_iff_lt_mul hd0).mpr hSr
+    have hml := mod_lt S hd0
+    have hlt1 : S / d < r := (Nat.div_lt_iff_lt_mul hd0).2 hSr
     have hreq : S / d + 1 = r := by
       by_contra hne
       have c1 : S / d + 2 ≤ r := by omega
@@ -810,12 +813,12 @@ private lemma leaf_sound {lo cap A r f : ℕ} (hA : 505197 ≤ A) (hP0 : 505197 
   have hrf : r ≤ r ^ f := Nat.le_self_pow hf.ne' r
   have hNpos : 0 < A * r ^ f := Nat.mul_pos hApos (by omega)
   have hAmem : A ∈ (A * r ^ f).properDivisors := by
-    rw [Nat.mem_properDivisors]
+    rw [mem_properDivisors]
     refine ⟨dvd_mul_right _ _, ?_⟩
     have := Nat.mul_le_mul_left A (show 2 ≤ r ^ f by omega)
     omega
   have hAdef := hdef _ hAmem
-  unfold Nat.Deficient at hAdef
+  unfold Deficient at hAdef
   have hsA := sum_div_split hApos
   have hσN := sig_mul_pow hr hrA f
   unfold Nat.Abundant at hab
@@ -825,7 +828,7 @@ private lemma leaf_sound {lo cap A r f : ℕ} (hA : 505197 ≤ A) (hP0 : 505197 
     intro hf2
     have hBpos : 0 < A * r := Nat.mul_pos hApos (by omega)
     have hBmem : A * r ∈ (A * r ^ f).properDivisors := by
-      rw [Nat.mem_properDivisors]
+      rw [mem_properDivisors]
       have k1 : r ^ 2 ≤ r ^ f := Nat.pow_le_pow_right (by omega) hf2
       have k2 : r * 2 ≤ r ^ 2 := by rw [pow_two]; exact Nat.mul_le_mul_left r hr2
       refine ⟨Nat.mul_dvd_mul_left A (dvd_pow_self r (by omega)), ?_⟩
@@ -833,7 +836,7 @@ private lemma leaf_sound {lo cap A r f : ℕ} (hA : 505197 ≤ A) (hP0 : 505197 
       rw [show A * (r * 2) = A * r * 2 by ring] at this
       omega
     have hBdef := hdef _ hBmem
-    unfold Nat.Deficient at hBdef
+    unfold Deficient at hBdef
     have hsB := sum_div_split hBpos
     have hσB := sig_mul_pow hr hrA 1
     rw [pow_one, sigmaPE_one] at hσB
@@ -891,7 +894,7 @@ private lemma gBB_sound : ∀ (k lo cap A N : ℕ), gBB k lo cap (∑ d ∈ A.di
       rw [← hσq] at hh
       rcases hh with hg | hg
       · unfold gtest at hg
-        simp only [Bool.or_eq_true, Bool.and_eq_true, decide_eq_true_eq] at hg
+        simp only [or_eq_true, and_eq_true, decide_eq_true_eq] at hg
         rcases hg with hg | ⟨hgm, hho⟩
         · exact (nd_contra hdef hdvN hltN hg).elim
         · exact gcd_tail k (q + 2) (A * q ^ e) N _ ht' hAq (Dvd.dvd.mul_right hP0 _) (by omega)
@@ -909,7 +912,7 @@ private lemma gBB_sound : ∀ (k lo cap A N : ℕ), gBB k lo cap (∑ d ∈ A.di
       | succ n ihn =>
         intro e' pw s hpw hs he0 hee h
         subst hpw hs
-        simp only [eloop, Bool.or_eq_true, Bool.and_eq_true, decide_eq_true_eq] at h
+        simp only [eloop, or_eq_true, and_eq_true, decide_eq_true_eq] at h
         rcases h with h | ⟨h1, h2⟩
         · exfalso
           have c1 : q ^ e' ≤ q ^ e := Nat.pow_le_pow_right hq.pos hee
@@ -926,7 +929,7 @@ private lemma gBB_sound : ∀ (k lo cap A N : ℕ), gBB k lo cap (∑ d ∈ A.di
       | zero => intro q' _ _ h; simp [qloop] at h
       | succ n ihn =>
         intro q' hq'o hq'q h
-        simp only [qloop, Bool.or_eq_true, Bool.and_eq_true, decide_eq_true_eq] at h
+        simp only [qloop, or_eq_true, and_eq_true, decide_eq_true_eq] at h
         rcases h with h | ⟨h1, h2⟩
         · exfalso
           have c1 : q' ^ (k + 1 + 1) ≤ q ^ (k + 1 + 1) := Nat.pow_le_pow_left hq'q _
@@ -985,7 +988,7 @@ private def caseOK (b1 b2 q e : ℕ) : Bool :=
   gBB 4 (q + 2) ((10 ^ 21 - 1) / (PF b1 b2 * q ^ e)) (SF b1 b2 * sigmaPE q e) (PF b1 b2 * q ^ e)
 
 private def qsR (b1 b2 lo cnt : ℕ) : Bool :=
-  (List.range' lo cnt 2).all (fun q => smallDiv q || (List.range' 1 4).all (fun e => caseOK b1 b2 q e))
+  (range' lo cnt 2).all (fun q => smallDiv q || (range' 1 4).all (fun e => caseOK b1 b2 q e))
 
 private def qsOK (b1 b2 : ℕ) : Bool := qsR b1 b2 39 156
 
@@ -1008,545 +1011,551 @@ private lemma caseOK_of {b1 b2 q e : ℕ} (h : gBB 4 (q + 2) ((10 ^ 21 - 1) / (P
   simp only [h, Bool.or_true]
 
 private def XB1 : PLift (baseB 1 1 = true) := ⟨by decide +kernel⟩
-private def QS2 : PLift (qsR 1 1 39 1 = true) := ⟨by decide +kernel⟩
-private def C3 : PLift (caseOK 1 1 41 1 = true) := ⟨by decide +kernel⟩
-private def T4 : PLift (qloop (gBB 1) 2 99704 661 288115674 6862721019648 3470828173659 = true) := ⟨by decide +kernel⟩
-private def S5 : PLift (segQ (gBB 1) 2 288115674 6862721019648 3470828173659 60 541 = true) := ⟨by decide +kernel⟩
-private def S6 : PLift (segQ (gBB 1) 2 288115674 6862721019648 3470828173659 86 369 = true) := ⟨by decide +kernel⟩
-private def S7 : PLift (segQ (gBB 1) 2 288115674 6862721019648 3470828173659 46 277 = true) := ⟨by decide +kernel⟩
-private def S8 : PLift (segQ (gBB 1) 2 288115674 6862721019648 3470828173659 39 199 = true) := ⟨by decide +kernel⟩
-private def S9 : PLift (segQ (gBB 1) 2 288115674 6862721019648 3470828173659 24 151 = true) := ⟨by decide +kernel⟩
-private def S10 : PLift (segQ (gBB 1) 2 288115674 6862721019648 3470828173659 41 69 = true) := ⟨by decide +kernel⟩
+private def ckp1 (ν0 : _) (ν2 : _) (ν3 : _) (h : qsR ν0 1 ν2 ν3 = true := by decide +kernel) :
+    PLift (qsR ν0 1 ν2 ν3 = true) := ⟨h⟩
+
+private def QS2 := ckp1 1 39 1
+private def ckp2 (ν0 : _) (ν2 : _) (ν3 : _) (h : caseOK ν0 1 ν2 ν3 = true := by decide +kernel) :
+    PLift (caseOK ν0 1 ν2 ν3 = true) := ⟨h⟩
+
+private def C3 := ckp2 1 41 1
+private def ckp3 (ν0 : _) (ν1 : _) (ν2 : _) (ν3 : _) (ν4 : _) (ν5 : _) (ν6 : _) (h : qloop (gBB ν0) ν1 ν2 ν3 ν4 ν5 ν6 = true := by decide +kernel) :
+    PLift (qloop (gBB ν0) ν1 ν2 ν3 ν4 ν5 ν6 = true) := ⟨h⟩
+
+private def T4 := ckp3 1 2 99704 661 288115674 6862721019648 3470828173659
+private def ckp4 (ν0 : _) (ν1 : _) (ν2 : _) (ν3 : _) (ν4 : _) (ν5 : _) (ν6 : _) (h : segQ (gBB ν0) ν1 ν2 ν3 ν4 ν5 ν6 = true := by decide +kernel) :
+    PLift (segQ (gBB ν0) ν1 ν2 ν3 ν4 ν5 ν6 = true) := ⟨h⟩
+
+private def S5 := ckp4 1 2 288115674 6862721019648 3470828173659 60 541
+private def S6 := ckp4 1 2 288115674 6862721019648 3470828173659 86 369
+private def S7 := ckp4 1 2 288115674 6862721019648 3470828173659 46 277
+private def S8 := ckp4 1 2 288115674 6862721019648 3470828173659 39 199
+private def S9 := ckp4 1 2 288115674 6862721019648 3470828173659 24 151
+private def S10 := ckp4 1 2 288115674 6862721019648 3470828173659 41 69
 private lemma O11 : gBB 2 69 288115674 6862721019648 3470828173659 = true :=
   gBB_succ (k := 1) (qloop_seg (gBB 1) 2 288115674 6862721019648 3470828173659 41 99959 69 S10.down (qloop_seg (gBB 1) 2 288115674 6862721019648 3470828173659 24 99935 151 S9.down (qloop_seg (gBB 1) 2 288115674 6862721019648 3470828173659 39 99896 199 S8.down (qloop_seg (gBB 1) 2 288115674 6862721019648 3470828173659 46 99850 277 S7.down (qloop_seg (gBB 1) 2 288115674 6862721019648 3470828173659 86 99764 369 S6.down (qloop_seg (gBB 1) 2 288115674 6862721019648 3470828173659 60 99704 541 S5.down T4.down))))))
 
-private def H12 : PLift ((gtest 459903230684352 232545487635153 || gBB 2 69 4300233 459903230684352 232545487635153) = true) := ⟨by decide +kernel⟩
-private def E13 : PLift (eloop (gBB 2) 3 67 19303750185 100922367936 51803405577 98 300763 305320 = true) := ⟨by decide +kernel⟩
-private def T14 : PLift (qloop (gBB 1) 2 99716 643 264434934 7468255227264 3781648607121 = true) := ⟨by decide +kernel⟩
-private def S15 : PLift (segQ (gBB 1) 2 264434934 7468255227264 3781648607121 90 463 = true) := ⟨by decide +kernel⟩
-private def S16 : PLift (segQ (gBB 1) 2 264434934 7468255227264 3781648607121 66 331 = true) := ⟨by decide +kernel⟩
-private def S17 : PLift (segQ (gBB 1) 2 264434934 7468255227264 3781648607121 53 225 = true) := ⟨by decide +kernel⟩
-private def S18 : PLift (segQ (gBB 1) 2 264434934 7468255227264 3781648607121 36 153 = true) := ⟨by decide +kernel⟩
-private def S19 : PLift (segQ (gBB 1) 2 264434934 7468255227264 3781648607121 39 75 = true) := ⟨by decide +kernel⟩
+private def ckp5 (ν0 : _) (ν1 : _) (ν2 : _) (ν3 : _) (ν4 : _) (ν5 : _) (ν6 : _) (h : (gtest ν0 ν1 || gBB ν2 ν3 ν4 ν5 ν6) = true := by decide +kernel) :
+    PLift ((gtest ν0 ν1 || gBB ν2 ν3 ν4 ν5 ν6) = true) := ⟨h⟩
+
+private def H12 := ckp5 459903230684352 232545487635153 2 69 4300233 459903230684352 232545487635153
+private def ckp6 (ν0 : _) (ν1 : _) (ν2 : _) (ν3 : _) (ν4 : _) (ν5 : _) (ν6 : _) (ν7 : _) (ν8 : _) (h : eloop (gBB ν0) ν1 ν2 ν3 ν4 ν5 ν6 ν7 ν8 = true := by decide +kernel) :
+    PLift (eloop (gBB ν0) ν1 ν2 ν3 ν4 ν5 ν6 ν7 ν8 = true) := ⟨h⟩
+
+private def E13 := ckp6 2 3 67 19303750185 100922367936 51803405577 98 300763 305320
+private def T14 := ckp3 1 2 99716 643 264434934 7468255227264 3781648607121
+private def S15 := ckp4 1 2 264434934 7468255227264 3781648607121 90 463
+private def S16 := ckp4 1 2 264434934 7468255227264 3781648607121 66 331
+private def S17 := ckp4 1 2 264434934 7468255227264 3781648607121 53 225
+private def S18 := ckp4 1 2 264434934 7468255227264 3781648607121 36 153
+private def S19 := ckp4 1 2 264434934 7468255227264 3781648607121 39 75
 private lemma O20 : gBB 2 75 264434934 7468255227264 3781648607121 = true :=
   gBB_succ (k := 1) (qloop_seg (gBB 1) 2 264434934 7468255227264 3781648607121 39 99961 75 S19.down (qloop_seg (gBB 1) 2 264434934 7468255227264 3781648607121 36 99925 153 S18.down (qloop_seg (gBB 1) 2 264434934 7468255227264 3781648607121 53 99872 225 S17.down (qloop_seg (gBB 1) 2 264434934 7468255227264 3781648607121 66 99806 331 S16.down (qloop_seg (gBB 1) 2 264434934 7468255227264 3781648607121 90 99716 463 S15.down T14.down)))))
 
-private def H21 : PLift ((gtest 545283553958208 276060348319833 || gBB 2 75 3622396 545283553958208 276060348319833) = true) := ⟨by decide +kernel⟩
-private def E22 : PLift (eloop (gBB 2) 3 73 19303750185 100922367936 51803405577 98 389017 394420 = true) := ⟨by decide +kernel⟩
-private def T23 : PLift (qloop (gBB 1) 2 99727 627 244351268 8073789434880 4092469040583 = true) := ⟨by decide +kernel⟩
-private def S24 : PLift (segQ (gBB 1) 2 244351268 8073789434880 4092469040583 38 551 = true) := ⟨by decide +kernel⟩
-private def S25 : PLift (segQ (gBB 1) 2 244351268 8073789434880 4092469040583 92 367 = true) := ⟨by decide +kernel⟩
-private def S26 : PLift (segQ (gBB 1) 2 244351268 8073789434880 4092469040583 48 271 = true) := ⟨by decide +kernel⟩
-private def S27 : PLift (segQ (gBB 1) 2 244351268 8073789434880 4092469040583 52 167 = true) := ⟨by decide +kernel⟩
-private def S28 : PLift (segQ (gBB 1) 2 244351268 8073789434880 4092469040583 43 81 = true) := ⟨by decide +kernel⟩
+private def H21 := ckp5 545283553958208 276060348319833 2 75 3622396 545283553958208 276060348319833
+private def E22 := ckp6 2 3 73 19303750185 100922367936 51803405577 98 389017 394420
+private def T23 := ckp3 1 2 99727 627 244351268 8073789434880 4092469040583
+private def S24 := ckp4 1 2 244351268 8073789434880 4092469040583 38 551
+private def S25 := ckp4 1 2 244351268 8073789434880 4092469040583 92 367
+private def S26 := ckp4 1 2 244351268 8073789434880 4092469040583 48 271
+private def S27 := ckp4 1 2 244351268 8073789434880 4092469040583 52 167
+private def S28 := ckp4 1 2 244351268 8073789434880 4092469040583 43 81
 private lemma O29 : gBB 2 81 244351268 8073789434880 4092469040583 = true :=
   gBB_succ (k := 1) (qloop_seg (gBB 1) 2 244351268 8073789434880 4092469040583 43 99957 81 S28.down (qloop_seg (gBB 1) 2 244351268 8073789434880 4092469040583 52 99905 167 S27.down (qloop_seg (gBB 1) 2 244351268 8073789434880 4092469040583 48 99857 271 S26.down (qloop_seg (gBB 1) 2 244351268 8073789434880 4092469040583 92 99765 367 S25.down (qloop_seg (gBB 1) 2 244351268 8073789434880 4092469040583 38 99727 551 S24.down T23.down)))))
 
-private def H30 : PLift ((gtest 637930287723456 323305054206057 || gBB 2 81 3093054 637930287723456 323305054206057) = true) := ⟨by decide +kernel⟩
-private def E31 : PLift (eloop (gBB 2) 3 79 19303750185 100922367936 51803405577 98 493039 499360 = true) := ⟨by decide +kernel⟩
-private def T32 : PLift (qloop (gBB 1) 2 99766 573 187415050 10495926265344 5335750774431 = true) := ⟨by decide +kernel⟩
-private def S33 : PLift (segQ (gBB 1) 2 187415050 10495926265344 5335750774431 86 401 = true) := ⟨by decide +kernel⟩
-private def S34 : PLift (segQ (gBB 1) 2 187415050 10495926265344 5335750774431 62 277 = true) := ⟨by decide +kernel⟩
-private def S35 : PLift (segQ (gBB 1) 2 187415050 10495926265344 5335750774431 42 193 = true) := ⟨by decide +kernel⟩
-private def S36 : PLift (segQ (gBB 1) 2 187415050 10495926265344 5335750774431 44 105 = true) := ⟨by decide +kernel⟩
+private def H30 := ckp5 637930287723456 323305054206057 2 81 3093054 637930287723456 323305054206057
+private def E31 := ckp6 2 3 79 19303750185 100922367936 51803405577 98 493039 499360
+private def T32 := ckp3 1 2 99766 573 187415050 10495926265344 5335750774431
+private def S33 := ckp4 1 2 187415050 10495926265344 5335750774431 86 401
+private def S34 := ckp4 1 2 187415050 10495926265344 5335750774431 62 277
+private def S35 := ckp4 1 2 187415050 10495926265344 5335750774431 42 193
+private def S36 := ckp4 1 2 187415050 10495926265344 5335750774431 44 105
 private lemma O37 : gBB 2 105 187415050 10495926265344 5335750774431 = true :=
   gBB_succ (k := 1) (qloop_seg (gBB 1) 2 187415050 10495926265344 5335750774431 44 99956 105 S36.down (qloop_seg (gBB 1) 2 187415050 10495926265344 5335750774431 42 99914 193 S35.down (qloop_seg (gBB 1) 2 187415050 10495926265344 5335750774431 62 99852 277 S34.down (qloop_seg (gBB 1) 2 187415050 10495926265344 5335750774431 86 99766 401 S33.down T32.down))))
 
-private def H38 : PLift ((gtest 1081181327698368 549582329766393 || gBB 2 105 1819563 1081181327698368 549582329766393) = true) := ⟨by decide +kernel⟩
-private def E39 : PLift (eloop (gBB 2) 3 103 19303750185 100922367936 51803405577 98 1092727 1103440 = true) := ⟨by decide +kernel⟩
-private def T40 : PLift (qloop (gBB 1) 2 99797 535 151998032 12918063095808 6579032508279 = true) := ⟨by decide +kernel⟩
-private def S41 : PLift (segQ (gBB 1) 2 151998032 12918063095808 6579032508279 84 367 = true) := ⟨by decide +kernel⟩
-private def S42 : PLift (segQ (gBB 1) 2 151998032 12918063095808 6579032508279 70 227 = true) := ⟨by decide +kernel⟩
-private def S43 : PLift (segQ (gBB 1) 2 151998032 12918063095808 6579032508279 49 129 = true) := ⟨by decide +kernel⟩
+private def H38 := ckp5 1081181327698368 549582329766393 2 105 1819563 1081181327698368 549582329766393
+private def E39 := ckp6 2 3 103 19303750185 100922367936 51803405577 98 1092727 1103440
+private def T40 := ckp3 1 2 99797 535 151998032 12918063095808 6579032508279
+private def S41 := ckp4 1 2 151998032 12918063095808 6579032508279 84 367
+private def S42 := ckp4 1 2 151998032 12918063095808 6579032508279 70 227
+private def S43 := ckp4 1 2 151998032 12918063095808 6579032508279 49 129
 private lemma O44 : gBB 2 129 151998032 12918063095808 6579032508279 = true :=
   gBB_succ (k := 1) (qloop_seg (gBB 1) 2 151998032 12918063095808 6579032508279 49 99951 129 S43.down (qloop_seg (gBB 1) 2 151998032 12918063095808 6579032508279 70 99881 227 S42.down (qloop_seg (gBB 1) 2 151998032 12918063095808 6579032508279 84 99797 367 S41.down T40.down)))
 
-private def E45 : PLift (eloop (gBB 2) 3 127 19303750185 100922367936 51803405577 99 16129 16257 = true) := ⟨by decide +kernel⟩
-private def T46 : PLift (qloop (gBB 1) 2 99824 505 127839405 15340199926272 7822314242127 = true) := ⟨by decide +kernel⟩
-private def S47 : PLift (segQ (gBB 1) 2 127839405 15340199926272 7822314242127 33 439 = true) := ⟨by decide +kernel⟩
-private def S48 : PLift (segQ (gBB 1) 2 127839405 15340199926272 7822314242127 84 271 = true) := ⟨by decide +kernel⟩
-private def S49 : PLift (segQ (gBB 1) 2 127839405 15340199926272 7822314242127 59 153 = true) := ⟨by decide +kernel⟩
+private def E45 := ckp6 2 3 127 19303750185 100922367936 51803405577 99 16129 16257
+private def T46 := ckp3 1 2 99824 505 127839405 15340199926272 7822314242127
+private def S47 := ckp4 1 2 127839405 15340199926272 7822314242127 33 439
+private def S48 := ckp4 1 2 127839405 15340199926272 7822314242127 84 271
+private def S49 := ckp4 1 2 127839405 15340199926272 7822314242127 59 153
 private lemma O50 : gBB 2 153 127839405 15340199926272 7822314242127 = true :=
   gBB_succ (k := 1) (qloop_seg (gBB 1) 2 127839405 15340199926272 7822314242127 59 99941 153 S49.down (qloop_seg (gBB 1) 2 127839405 15340199926272 7822314242127 84 99857 271 S48.down (qloop_seg (gBB 1) 2 127839405 15340199926272 7822314242127 33 99824 439 S47.down T46.down)))
 
-private def E51 : PLift (eloop (gBB 2) 3 151 19303750185 100922367936 51803405577 99 22801 22953 = true) := ⟨by decide +kernel⟩
-private def T52 : PLift (qloop (gBB 2) 3 99845 373 19303750185 100922367936 51803405577 = true) := ⟨by decide +kernel⟩
-private def S53 : PLift (segQ (gBB 2) 3 19303750185 100922367936 51803405577 35 303 = true) := ⟨by decide +kernel⟩
-private def S54 : PLift (segQ (gBB 2) 3 19303750185 100922367936 51803405577 38 227 = true) := ⟨by decide +kernel⟩
-private def S55 : PLift (segQ (gBB 2) 3 19303750185 100922367936 51803405577 14 199 = true) := ⟨by decide +kernel⟩
-private def S56 : PLift (segQ (gBB 2) 3 19303750185 100922367936 51803405577 13 173 = true) := ⟨by decide +kernel⟩
-private def S57 : PLift (segQ (gBB 2) 3 19303750185 100922367936 51803405577 10 153 = true) := ⟨by decide +kernel⟩
-private def S58 : PLift (segQ (gBB 2) 3 19303750185 100922367936 51803405577 11 129 = true) := ⟨by decide +kernel⟩
-private def S59 : PLift (segQ (gBB 2) 3 19303750185 100922367936 51803405577 11 105 = true) := ⟨by decide +kernel⟩
-private def S60 : PLift (segQ (gBB 2) 3 19303750185 100922367936 51803405577 11 81 = true) := ⟨by decide +kernel⟩
-private def S61 : PLift (segQ (gBB 2) 3 19303750185 100922367936 51803405577 2 75 = true) := ⟨by decide +kernel⟩
-private def S62 : PLift (segQ (gBB 2) 3 19303750185 100922367936 51803405577 2 69 = true) := ⟨by decide +kernel⟩
-private def S63 : PLift (segQ (gBB 2) 3 19303750185 100922367936 51803405577 2 63 = true) := ⟨by decide +kernel⟩
+private def E51 := ckp6 2 3 151 19303750185 100922367936 51803405577 99 22801 22953
+private def T52 := ckp3 2 3 99845 373 19303750185 100922367936 51803405577
+private def S53 := ckp4 2 3 19303750185 100922367936 51803405577 35 303
+private def S54 := ckp4 2 3 19303750185 100922367936 51803405577 38 227
+private def S55 := ckp4 2 3 19303750185 100922367936 51803405577 14 199
+private def S56 := ckp4 2 3 19303750185 100922367936 51803405577 13 173
+private def S57 := ckp4 2 3 19303750185 100922367936 51803405577 10 153
+private def S58 := ckp4 2 3 19303750185 100922367936 51803405577 11 129
+private def S59 := ckp4 2 3 19303750185 100922367936 51803405577 11 105
+private def S60 := ckp4 2 3 19303750185 100922367936 51803405577 11 81
+private def S61 := ckp4 2 3 19303750185 100922367936 51803405577 2 75
+private def S62 := ckp4 2 3 19303750185 100922367936 51803405577 2 69
+private def S63 := ckp4 2 3 19303750185 100922367936 51803405577 2 63
 private lemma O64 : gBB 3 63 19303750185 100922367936 51803405577 = true :=
   gBB_succ (k := 2) (qloop_seg (gBB 2) 3 19303750185 100922367936 51803405577 2 99998 63 S63.down (qloop_seg (gBB 2) 3 19303750185 100922367936 51803405577 1 99997 67 (seg_one1 (rec := (gBB 2)) (j := 3) (cap := 19303750185) (num := 100922367936) (den := 51803405577) (q := 67) (eloop_cons (rec := (gBB 2)) (j := 3) (q := 67) (cap := 19303750185) (num := 100922367936) (den := 51803405577) (n := 99) (pw := 67) (s := 68) (rec_ok (a := gtest 6862721019648 3470828173659) O11) (eloop_cons (rec := (gBB 2)) (j := 3) (q := 67) (cap := 19303750185) (num := 100922367936) (den := 51803405577) (n := 98) (pw := 4489) (s := 4557) H12.down E13.down))) (qloop_seg (gBB 2) 3 19303750185 100922367936 51803405577 2 99995 69 S62.down (qloop_seg (gBB 2) 3 19303750185 100922367936 51803405577 1 99994 73 (seg_one1 (rec := (gBB 2)) (j := 3) (cap := 19303750185) (num := 100922367936) (den := 51803405577) (q := 73) (eloop_cons (rec := (gBB 2)) (j := 3) (q := 73) (cap := 19303750185) (num := 100922367936) (den := 51803405577) (n := 99) (pw := 73) (s := 74) (rec_ok (a := gtest 7468255227264 3781648607121) O20) (eloop_cons (rec := (gBB 2)) (j := 3) (q := 73) (cap := 19303750185) (num := 100922367936) (den := 51803405577) (n := 98) (pw := 5329) (s := 5403) H21.down E22.down))) (qloop_seg (gBB 2) 3 19303750185 100922367936 51803405577 2 99992 75 S61.down (qloop_seg (gBB 2) 3 19303750185 100922367936 51803405577 1 99991 79 (seg_one1 (rec := (gBB 2)) (j := 3) (cap := 19303750185) (num := 100922367936) (den := 51803405577) (q := 79) (eloop_cons (rec := (gBB 2)) (j := 3) (q := 79) (cap := 19303750185) (num := 100922367936) (den := 51803405577) (n := 99) (pw := 79) (s := 80) (rec_ok (a := gtest 8073789434880 4092469040583) O29) (eloop_cons (rec := (gBB 2)) (j := 3) (q := 79) (cap := 19303750185) (num := 100922367936) (den := 51803405577) (n := 98) (pw := 6241) (s := 6321) H30.down E31.down))) (qloop_seg (gBB 2) 3 19303750185 100922367936 51803405577 11 99980 81 S60.down (qloop_seg (gBB 2) 3 19303750185 100922367936 51803405577 1 99979 103 (seg_one1 (rec := (gBB 2)) (j := 3) (cap := 19303750185) (num := 100922367936) (den := 51803405577) (q := 103) (eloop_cons (rec := (gBB 2)) (j := 3) (q := 103) (cap := 19303750185) (num := 100922367936) (den := 51803405577) (n := 99) (pw := 103) (s := 104) (rec_ok (a := gtest 10495926265344 5335750774431) O37) (eloop_cons (rec := (gBB 2)) (j := 3) (q := 103) (cap := 19303750185) (num := 100922367936) (den := 51803405577) (n := 98) (pw := 10609) (s := 10713) H38.down E39.down))) (qloop_seg (gBB 2) 3 19303750185 100922367936 51803405577 11 99968 105 S59.down (qloop_seg (gBB 2) 3 19303750185 100922367936 51803405577 1 99967 127 (seg_one1 (rec := (gBB 2)) (j := 3) (cap := 19303750185) (num := 100922367936) (den := 51803405577) (q := 127) (eloop_cons (rec := (gBB 2)) (j := 3) (q := 127) (cap := 19303750185) (num := 100922367936) (den := 51803405577) (n := 99) (pw := 127) (s := 128) (rec_ok (a := gtest 12918063095808 6579032508279) O44) E45.down)) (qloop_seg (gBB 2) 3 19303750185 100922367936 51803405577 11 99956 129 S58.down (qloop_seg (gBB 2) 3 19303750185 100922367936 51803405577 1 99955 151 (seg_one1 (rec := (gBB 2)) (j := 3) (cap := 19303750185) (num := 100922367936) (den := 51803405577) (q := 151) (eloop_cons (rec := (gBB 2)) (j := 3) (q := 151) (cap := 19303750185) (num := 100922367936) (den := 51803405577) (n := 99) (pw := 151) (s := 152) (rec_ok (a := gtest 15340199926272 7822314242127) O50) E51.down)) (qloop_seg (gBB 2) 3 19303750185 100922367936 51803405577 10 99945 153 S57.down (qloop_seg (gBB 2) 3 19303750185 100922367936 51803405577 13 99932 173 S56.down (qloop_seg (gBB 2) 3 19303750185 100922367936 51803405577 14 99918 199 S55.down (qloop_seg (gBB 2) 3 19303750185 100922367936 51803405577 38 99880 227 S54.down (qloop_seg (gBB 2) 3 19303750185 100922367936 51803405577 35 99845 303 S53.down T52.down)))))))))))))))))
 
-private def H65 : PLift ((gtest 6157892224224 3160007740197 || gBB 3 63 316454921 6157892224224 3160007740197) = true) := ⟨by decide +kernel⟩
-private def E66 : PLift (eloop (gBB 3) 4 61 1177528761296 1627780128 849236157 98 226981 230764 = true) := ⟨by decide +kernel⟩
-private def T67 : PLift (qloop (gBB 1) 2 99726 623 240754193 8190989604096 4153614043887 = true) := ⟨by decide +kernel⟩
-private def S68 : PLift (segQ (gBB 1) 2 240754193 8190989604096 4153614043887 94 435 = true) := ⟨by decide +kernel⟩
-private def S69 : PLift (segQ (gBB 1) 2 240754193 8190989604096 4153614043887 64 307 = true) := ⟨by decide +kernel⟩
-private def S70 : PLift (segQ (gBB 1) 2 240754193 8190989604096 4153614043887 48 211 = true) := ⟨by decide +kernel⟩
-private def S71 : PLift (segQ (gBB 1) 2 240754193 8190989604096 4153614043887 30 151 = true) := ⟨by decide +kernel⟩
-private def S72 : PLift (segQ (gBB 1) 2 240754193 8190989604096 4153614043887 38 75 = true) := ⟨by decide +kernel⟩
+private def H65 := ckp5 6157892224224 3160007740197 3 63 316454921 6157892224224 3160007740197
+private def E66 := ckp6 3 4 61 1177528761296 1627780128 849236157 98 226981 230764
+private def T67 := ckp3 1 2 99726 623 240754193 8190989604096 4153614043887
+private def S68 := ckp4 1 2 240754193 8190989604096 4153614043887 94 435
+private def S69 := ckp4 1 2 240754193 8190989604096 4153614043887 64 307
+private def S70 := ckp4 1 2 240754193 8190989604096 4153614043887 48 211
+private def S71 := ckp4 1 2 240754193 8190989604096 4153614043887 30 151
+private def S72 := ckp4 1 2 240754193 8190989604096 4153614043887 38 75
 private lemma O73 : gBB 2 75 240754193 8190989604096 4153614043887 = true :=
   gBB_succ (k := 1) (qloop_seg (gBB 1) 2 240754193 8190989604096 4153614043887 38 99962 75 S72.down (qloop_seg (gBB 1) 2 240754193 8190989604096 4153614043887 30 99932 151 S71.down (qloop_seg (gBB 1) 2 240754193 8190989604096 4153614043887 48 99884 211 S70.down (qloop_seg (gBB 1) 2 240754193 8190989604096 4153614043887 64 99820 307 S69.down (qloop_seg (gBB 1) 2 240754193 8190989604096 4153614043887 94 99726 435 S68.down T67.down)))))
 
-private def H74 : PLift ((gtest 598052930147712 303213825203751 || gBB 2 75 3298002 598052930147712 303213825203751) = true) := ⟨by decide +kernel⟩
-private def E75 : PLift (eloop (gBB 2) 3 73 17575056138 110689048704 56898822519 98 389017 394420 = true) := ⟨by decide +kernel⟩
-private def T76 : PLift (qloop (gBB 1) 2 99737 607 222469065 8855123896320 4495006979001 = true) := ⟨by decide +kernel⟩
-private def S77 : PLift (segQ (gBB 1) 2 222469065 8855123896320 4495006979001 30 547 = true) := ⟨by decide +kernel⟩
-private def S78 : PLift (segQ (gBB 1) 2 222469065 8855123896320 4495006979001 90 367 = true) := ⟨by decide +kernel⟩
-private def S79 : PLift (segQ (gBB 1) 2 222469065 8855123896320 4495006979001 48 271 = true) := ⟨by decide +kernel⟩
-private def S80 : PLift (segQ (gBB 1) 2 222469065 8855123896320 4495006979001 52 167 = true) := ⟨by decide +kernel⟩
-private def S81 : PLift (segQ (gBB 1) 2 222469065 8855123896320 4495006979001 43 81 = true) := ⟨by decide +kernel⟩
+private def H74 := ckp5 598052930147712 303213825203751 2 75 3298002 598052930147712 303213825203751
+private def E75 := ckp6 2 3 73 17575056138 110689048704 56898822519 98 389017 394420
+private def T76 := ckp3 1 2 99737 607 222469065 8855123896320 4495006979001
+private def S77 := ckp4 1 2 222469065 8855123896320 4495006979001 30 547
+private def S78 := ckp4 1 2 222469065 8855123896320 4495006979001 90 367
+private def S79 := ckp4 1 2 222469065 8855123896320 4495006979001 48 271
+private def S80 := ckp4 1 2 222469065 8855123896320 4495006979001 52 167
+private def S81 := ckp4 1 2 222469065 8855123896320 4495006979001 43 81
 private lemma O82 : gBB 2 81 222469065 8855123896320 4495006979001 = true :=
   gBB_succ (k := 1) (qloop_seg (gBB 1) 2 222469065 8855123896320 4495006979001 43 99957 81 S81.down (qloop_seg (gBB 1) 2 222469065 8855123896320 4495006979001 52 99905 167 S80.down (qloop_seg (gBB 1) 2 222469065 8855123896320 4495006979001 48 99857 271 S79.down (qloop_seg (gBB 1) 2 222469065 8855123896320 4495006979001 90 99767 367 S78.down (qloop_seg (gBB 1) 2 222469065 8855123896320 4495006979001 30 99737 547 S77.down T76.down)))))
 
-private def H83 : PLift ((gtest 699665476857984 355105551341079 || gBB 2 81 2816064 699665476857984 355105551341079) = true) := ⟨by decide +kernel⟩
-private def E84 : PLift (eloop (gBB 2) 3 79 17575056138 110689048704 56898822519 98 493039 499360 = true) := ⟨by decide +kernel⟩
-private def T85 : PLift (qloop (gBB 1) 2 99775 555 170631612 11511661065216 5860578719457 = true) := ⟨by decide +kernel⟩
-private def S86 : PLift (segQ (gBB 1) 2 170631612 11511661065216 5860578719457 41 473 = true) := ⟨by decide +kernel⟩
-private def S87 : PLift (segQ (gBB 1) 2 170631612 11511661065216 5860578719457 87 299 = true) := ⟨by decide +kernel⟩
-private def S88 : PLift (segQ (gBB 1) 2 170631612 11511661065216 5860578719457 50 199 = true) := ⟨by decide +kernel⟩
-private def S89 : PLift (segQ (gBB 1) 2 170631612 11511661065216 5860578719457 47 105 = true) := ⟨by decide +kernel⟩
+private def H83 := ckp5 699665476857984 355105551341079 2 81 2816064 699665476857984 355105551341079
+private def E84 := ckp6 2 3 79 17575056138 110689048704 56898822519 98 493039 499360
+private def T85 := ckp3 1 2 99775 555 170631612 11511661065216 5860578719457
+private def S86 := ckp4 1 2 170631612 11511661065216 5860578719457 41 473
+private def S87 := ckp4 1 2 170631612 11511661065216 5860578719457 87 299
+private def S88 := ckp4 1 2 170631612 11511661065216 5860578719457 50 199
+private def S89 := ckp4 1 2 170631612 11511661065216 5860578719457 47 105
 private lemma O90 : gBB 2 105 170631612 11511661065216 5860578719457 = true :=
   gBB_succ (k := 1) (qloop_seg (gBB 1) 2 170631612 11511661065216 5860578719457 47 99953 105 S89.down (qloop_seg (gBB 1) 2 170631612 11511661065216 5860578719457 50 99903 199 S88.down (qloop_seg (gBB 1) 2 170631612 11511661065216 5860578719457 87 99816 299 S87.down (qloop_seg (gBB 1) 2 170631612 11511661065216 5860578719457 41 99775 473 S86.down T85.down))))
 
-private def H91 : PLift ((gtest 1185811778765952 603639608104071 || gBB 2 105 1656617 1185811778765952 603639608104071) = true) := ⟨by decide +kernel⟩
-private def E92 : PLift (eloop (gBB 2) 3 103 17575056138 110689048704 56898822519 98 1092727 1103440 = true) := ⟨by decide +kernel⟩
-private def T93 : PLift (qloop (gBB 1) 2 99805 519 138386268 14168198234112 7226150459913 = true) := ⟨by decide +kernel⟩
-private def S94 : PLift (segQ (gBB 1) 2 138386268 14168198234112 7226150459913 76 367 = true) := ⟨by decide +kernel⟩
-private def S95 : PLift (segQ (gBB 1) 2 138386268 14168198234112 7226150459913 69 229 = true) := ⟨by decide +kernel⟩
-private def S96 : PLift (segQ (gBB 1) 2 138386268 14168198234112 7226150459913 50 129 = true) := ⟨by decide +kernel⟩
+private def H91 := ckp5 1185811778765952 603639608104071 2 105 1656617 1185811778765952 603639608104071
+private def E92 := ckp6 2 3 103 17575056138 110689048704 56898822519 98 1092727 1103440
+private def T93 := ckp3 1 2 99805 519 138386268 14168198234112 7226150459913
+private def S94 := ckp4 1 2 138386268 14168198234112 7226150459913 76 367
+private def S95 := ckp4 1 2 138386268 14168198234112 7226150459913 69 229
+private def S96 := ckp4 1 2 138386268 14168198234112 7226150459913 50 129
 private lemma O97 : gBB 2 129 138386268 14168198234112 7226150459913 = true :=
   gBB_succ (k := 1) (qloop_seg (gBB 1) 2 138386268 14168198234112 7226150459913 50 99950 129 S96.down (qloop_seg (gBB 1) 2 138386268 14168198234112 7226150459913 69 99881 229 S95.down (qloop_seg (gBB 1) 2 138386268 14168198234112 7226150459913 76 99805 367 S94.down T93.down)))
 
-private def E98 : PLift (eloop (gBB 2) 3 127 17575056138 110689048704 56898822519 99 16129 16257 = true) := ⟨by decide +kernel⟩
-private def T99 : PLift (qloop (gBB 1) 2 99832 489 116391100 16824735403008 8591722200369 = true) := ⟨by decide +kernel⟩
-private def S100 : PLift (segQ (gBB 1) 2 116391100 16824735403008 8591722200369 19 451 = true) := ⟨by decide +kernel⟩
-private def S101 : PLift (segQ (gBB 1) 2 116391100 16824735403008 8591722200369 90 271 = true) := ⟨by decide +kernel⟩
-private def S102 : PLift (segQ (gBB 1) 2 116391100 16824735403008 8591722200369 59 153 = true) := ⟨by decide +kernel⟩
+private def E98 := ckp6 2 3 127 17575056138 110689048704 56898822519 99 16129 16257
+private def T99 := ckp3 1 2 99832 489 116391100 16824735403008 8591722200369
+private def S100 := ckp4 1 2 116391100 16824735403008 8591722200369 19 451
+private def S101 := ckp4 1 2 116391100 16824735403008 8591722200369 90 271
+private def S102 := ckp4 1 2 116391100 16824735403008 8591722200369 59 153
 private lemma O103 : gBB 2 153 116391100 16824735403008 8591722200369 = true :=
   gBB_succ (k := 1) (qloop_seg (gBB 1) 2 116391100 16824735403008 8591722200369 59 99941 153 S102.down (qloop_seg (gBB 1) 2 116391100 16824735403008 8591722200369 90 99851 271 S101.down (qloop_seg (gBB 1) 2 116391100 16824735403008 8591722200369 19 99832 451 S100.down T99.down)))
 
-private def E104 : PLift (eloop (gBB 2) 3 151 17575056138 110689048704 56898822519 99 22801 22953 = true) := ⟨by decide +kernel⟩
-private def T105 : PLift (qloop (gBB 2) 3 99852 365 17575056138 110689048704 56898822519 = true) := ⟨by decide +kernel⟩
-private def S106 : PLift (segQ (gBB 2) 3 17575056138 110689048704 56898822519 19 327 = true) := ⟨by decide +kernel⟩
-private def S107 : PLift (segQ (gBB 2) 3 17575056138 110689048704 56898822519 49 229 = true) := ⟨by decide +kernel⟩
-private def S108 : PLift (segQ (gBB 2) 3 17575056138 110689048704 56898822519 15 199 = true) := ⟨by decide +kernel⟩
-private def S109 : PLift (segQ (gBB 2) 3 17575056138 110689048704 56898822519 10 179 = true) := ⟨by decide +kernel⟩
-private def S110 : PLift (segQ (gBB 2) 3 17575056138 110689048704 56898822519 13 153 = true) := ⟨by decide +kernel⟩
-private def S111 : PLift (segQ (gBB 2) 3 17575056138 110689048704 56898822519 11 129 = true) := ⟨by decide +kernel⟩
-private def S112 : PLift (segQ (gBB 2) 3 17575056138 110689048704 56898822519 11 105 = true) := ⟨by decide +kernel⟩
-private def S113 : PLift (segQ (gBB 2) 3 17575056138 110689048704 56898822519 11 81 = true) := ⟨by decide +kernel⟩
-private def S114 : PLift (segQ (gBB 2) 3 17575056138 110689048704 56898822519 2 75 = true) := ⟨by decide +kernel⟩
-private def S115 : PLift (segQ (gBB 2) 3 17575056138 110689048704 56898822519 2 69 = true) := ⟨by decide +kernel⟩
+private def E104 := ckp6 2 3 151 17575056138 110689048704 56898822519 99 22801 22953
+private def T105 := ckp3 2 3 99852 365 17575056138 110689048704 56898822519
+private def S106 := ckp4 2 3 17575056138 110689048704 56898822519 19 327
+private def S107 := ckp4 2 3 17575056138 110689048704 56898822519 49 229
+private def S108 := ckp4 2 3 17575056138 110689048704 56898822519 15 199
+private def S109 := ckp4 2 3 17575056138 110689048704 56898822519 10 179
+private def S110 := ckp4 2 3 17575056138 110689048704 56898822519 13 153
+private def S111 := ckp4 2 3 17575056138 110689048704 56898822519 11 129
+private def S112 := ckp4 2 3 17575056138 110689048704 56898822519 11 105
+private def S113 := ckp4 2 3 17575056138 110689048704 56898822519 11 81
+private def S114 := ckp4 2 3 17575056138 110689048704 56898822519 2 75
+private def S115 := ckp4 2 3 17575056138 110689048704 56898822519 2 69
 private lemma O116 : gBB 3 69 17575056138 110689048704 56898822519 = true :=
   gBB_succ (k := 2) (qloop_seg (gBB 2) 3 17575056138 110689048704 56898822519 2 99998 69 S115.down (qloop_seg (gBB 2) 3 17575056138 110689048704 56898822519 1 99997 73 (seg_one1 (rec := (gBB 2)) (j := 3) (cap := 17575056138) (num := 110689048704) (den := 56898822519) (q := 73) (eloop_cons (rec := (gBB 2)) (j := 3) (q := 73) (cap := 17575056138) (num := 110689048704) (den := 56898822519) (n := 99) (pw := 73) (s := 74) (rec_ok (a := gtest 8190989604096 4153614043887) O73) (eloop_cons (rec := (gBB 2)) (j := 3) (q := 73) (cap := 17575056138) (num := 110689048704) (den := 56898822519) (n := 98) (pw := 5329) (s := 5403) H74.down E75.down))) (qloop_seg (gBB 2) 3 17575056138 110689048704 56898822519 2 99995 75 S114.down (qloop_seg (gBB 2) 3 17575056138 110689048704 56898822519 1 99994 79 (seg_one1 (rec := (gBB 2)) (j := 3) (cap := 17575056138) (num := 110689048704) (den := 56898822519) (q := 79) (eloop_cons (rec := (gBB 2)) (j := 3) (q := 79) (cap := 17575056138) (num := 110689048704) (den := 56898822519) (n := 99) (pw := 79) (s := 80) (rec_ok (a := gtest 8855123896320 4495006979001) O82) (eloop_cons (rec := (gBB 2)) (j := 3) (q := 79) (cap := 17575056138) (num := 110689048704) (den := 56898822519) (n := 98) (pw := 6241) (s := 6321) H83.down E84.down))) (qloop_seg (gBB 2) 3 17575056138 110689048704 56898822519 11 99983 81 S113.down (qloop_seg (gBB 2) 3 17575056138 110689048704 56898822519 1 99982 103 (seg_one1 (rec := (gBB 2)) (j := 3) (cap := 17575056138) (num := 110689048704) (den := 56898822519) (q := 103) (eloop_cons (rec := (gBB 2)) (j := 3) (q := 103) (cap := 17575056138) (num := 110689048704) (den := 56898822519) (n := 99) (pw := 103) (s := 104) (rec_ok (a := gtest 11511661065216 5860578719457) O90) (eloop_cons (rec := (gBB 2)) (j := 3) (q := 103) (cap := 17575056138) (num := 110689048704) (den := 56898822519) (n := 98) (pw := 10609) (s := 10713) H91.down E92.down))) (qloop_seg (gBB 2) 3 17575056138 110689048704 56898822519 11 99971 105 S112.down (qloop_seg (gBB 2) 3 17575056138 110689048704 56898822519 1 99970 127 (seg_one1 (rec := (gBB 2)) (j := 3) (cap := 17575056138) (num := 110689048704) (den := 56898822519) (q := 127) (eloop_cons (rec := (gBB 2)) (j := 3) (q := 127) (cap := 17575056138) (num := 110689048704) (den := 56898822519) (n := 99) (pw := 127) (s := 128) (rec_ok (a := gtest 14168198234112 7226150459913) O97) E98.down)) (qloop_seg (gBB 2) 3 17575056138 110689048704 56898822519 11 99959 129 S111.down (qloop_seg (gBB 2) 3 17575056138 110689048704 56898822519 1 99958 151 (seg_one1 (rec := (gBB 2)) (j := 3) (cap := 17575056138) (num := 110689048704) (den := 56898822519) (q := 151) (eloop_cons (rec := (gBB 2)) (j := 3) (q := 151) (cap := 17575056138) (num := 110689048704) (den := 56898822519) (n := 99) (pw := 151) (s := 152) (rec_ok (a := gtest 16824735403008 8591722200369) O103) E104.down)) (qloop_seg (gBB 2) 3 17575056138 110689048704 56898822519 13 99945 153 S110.down (qloop_seg (gBB 2) 3 17575056138 110689048704 56898822519 10 99935 179 S109.down (qloop_seg (gBB 2) 3 17575056138 110689048704 56898822519 15 99920 199 S108.down (qloop_seg (gBB 2) 3 17575056138 110689048704 56898822519 49 99871 229 S107.down (qloop_seg (gBB 2) 3 17575056138 110689048704 56898822519 19 99852 327 S106.down T105.down)))))))))))))))
 
-private def H117 : PLift ((gtest 7417794043296 3812221108773 || gBB 3 69 262314270 7417794043296 3812221108773) = true) := ⟨by decide +kernel⟩
-private def E118 : PLift (eloop (gBB 3) 4 67 1177528761296 1627780128 849236157 98 300763 305320 = true) := ⟨by decide +kernel⟩
-private def T119 : PLift (qloop (gBB 1) 2 99746 589 204183936 9636458357760 4897544917419 = true) := ⟨by decide +kernel⟩
-private def S120 : PLift (segQ (gBB 1) 2 204183936 9636458357760 4897544917419 96 397 = true) := ⟨by decide +kernel⟩
-private def S121 : PLift (segQ (gBB 1) 2 204183936 9636458357760 4897544917419 60 277 = true) := ⟨by decide +kernel⟩
-private def S122 : PLift (segQ (gBB 1) 2 204183936 9636458357760 4897544917419 48 181 = true) := ⟨by decide +kernel⟩
-private def S123 : PLift (segQ (gBB 1) 2 204183936 9636458357760 4897544917419 50 81 = true) := ⟨by decide +kernel⟩
+private def H117 := ckp5 7417794043296 3812221108773 3 69 262314270 7417794043296 3812221108773
+private def E118 := ckp6 3 4 67 1177528761296 1627780128 849236157 98 300763 305320
+private def T119 := ckp3 1 2 99746 589 204183936 9636458357760 4897544917419
+private def S120 := ckp4 1 2 204183936 9636458357760 4897544917419 96 397
+private def S121 := ckp4 1 2 204183936 9636458357760 4897544917419 60 277
+private def S122 := ckp4 1 2 204183936 9636458357760 4897544917419 48 181
+private def S123 := ckp4 1 2 204183936 9636458357760 4897544917419 50 81
 private lemma O124 : gBB 2 81 204183936 9636458357760 4897544917419 = true :=
   gBB_succ (k := 1) (qloop_seg (gBB 1) 2 204183936 9636458357760 4897544917419 50 99950 81 S123.down (qloop_seg (gBB 1) 2 204183936 9636458357760 4897544917419 48 99902 181 S122.down (qloop_seg (gBB 1) 2 204183936 9636458357760 4897544917419 60 99842 277 S121.down (qloop_seg (gBB 1) 2 204183936 9636458357760 4897544917419 96 99746 397 S120.down T119.down))))
 
-private def H125 : PLift ((gtest 761400665992512 386906048476101 || gBB 2 81 2584606 761400665992512 386906048476101) = true) := ⟨by decide +kernel⟩
-private def E126 : PLift (eloop (gBB 2) 3 79 16130530976 120455729472 61994239461 98 493039 499360 = true) := ⟨by decide +kernel⟩
-private def T127 : PLift (qloop (gBB 1) 2 99782 541 156607096 12527395865088 6385406664483 = true) := ⟨by decide +kernel⟩
-private def S128 : PLift (segQ (gBB 1) 2 156607096 12527395865088 6385406664483 21 499 = true) := ⟨by decide +kernel⟩
-private def S129 : PLift (segQ (gBB 1) 2 156607096 12527395865088 6385406664483 94 311 = true) := ⟨by decide +kernel⟩
-private def S130 : PLift (segQ (gBB 1) 2 156607096 12527395865088 6385406664483 56 199 = true) := ⟨by decide +kernel⟩
-private def S131 : PLift (segQ (gBB 1) 2 156607096 12527395865088 6385406664483 47 105 = true) := ⟨by decide +kernel⟩
+private def H125 := ckp5 761400665992512 386906048476101 2 81 2584606 761400665992512 386906048476101
+private def E126 := ckp6 2 3 79 16130530976 120455729472 61994239461 98 493039 499360
+private def T127 := ckp3 1 2 99782 541 156607096 12527395865088 6385406664483
+private def S128 := ckp4 1 2 156607096 12527395865088 6385406664483 21 499
+private def S129 := ckp4 1 2 156607096 12527395865088 6385406664483 94 311
+private def S130 := ckp4 1 2 156607096 12527395865088 6385406664483 56 199
+private def S131 := ckp4 1 2 156607096 12527395865088 6385406664483 47 105
 private lemma O132 : gBB 2 105 156607096 12527395865088 6385406664483 = true :=
   gBB_succ (k := 1) (qloop_seg (gBB 1) 2 156607096 12527395865088 6385406664483 47 99953 105 S131.down (qloop_seg (gBB 1) 2 156607096 12527395865088 6385406664483 56 99897 199 S130.down (qloop_seg (gBB 1) 2 156607096 12527395865088 6385406664483 94 99803 311 S129.down (qloop_seg (gBB 1) 2 156607096 12527395865088 6385406664483 21 99782 499 S128.down T127.down))))
 
-private def H133 : PLift ((gtest 1290442229833536 657696886441749 || gBB 2 105 1520457 1290442229833536 657696886441749) = true) := ⟨by decide +kernel⟩
-private def E134 : PLift (eloop (gBB 2) 3 103 16130530976 120455729472 61994239461 98 1092727 1103440 = true) := ⟨by decide +kernel⟩
-private def T135 : PLift (qloop (gBB 1) 2 99813 503 127012054 15418333372416 7873268411547 = true) := ⟨by decide +kernel⟩
-private def S136 : PLift (segQ (gBB 1) 2 127012054 15418333372416 7873268411547 62 379 = true) := ⟨by decide +kernel⟩
-private def S137 : PLift (segQ (gBB 1) 2 127012054 15418333372416 7873268411547 75 229 = true) := ⟨by decide +kernel⟩
-private def S138 : PLift (segQ (gBB 1) 2 127012054 15418333372416 7873268411547 50 129 = true) := ⟨by decide +kernel⟩
+private def H133 := ckp5 1290442229833536 657696886441749 2 105 1520457 1290442229833536 657696886441749
+private def E134 := ckp6 2 3 103 16130530976 120455729472 61994239461 98 1092727 1103440
+private def T135 := ckp3 1 2 99813 503 127012054 15418333372416 7873268411547
+private def S136 := ckp4 1 2 127012054 15418333372416 7873268411547 62 379
+private def S137 := ckp4 1 2 127012054 15418333372416 7873268411547 75 229
+private def S138 := ckp4 1 2 127012054 15418333372416 7873268411547 50 129
 private lemma O139 : gBB 2 129 127012054 15418333372416 7873268411547 = true :=
   gBB_succ (k := 1) (qloop_seg (gBB 1) 2 127012054 15418333372416 7873268411547 50 99950 129 S138.down (qloop_seg (gBB 1) 2 127012054 15418333372416 7873268411547 75 99875 229 S137.down (qloop_seg (gBB 1) 2 127012054 15418333372416 7873268411547 62 99813 379 S136.down T135.down)))
 
-private def E140 : PLift (eloop (gBB 2) 3 127 16130530976 120455729472 61994239461 99 16129 16257 = true) := ⟨by decide +kernel⟩
-private def T141 : PLift (qloop (gBB 1) 2 99839 475 106824708 18309270879744 9361130158611 = true) := ⟨by decide +kernel⟩
-private def S142 : PLift (segQ (gBB 1) 2 106824708 18309270879744 9361130158611 99 277 = true) := ⟨by decide +kernel⟩
-private def S143 : PLift (segQ (gBB 1) 2 106824708 18309270879744 9361130158611 62 153 = true) := ⟨by decide +kernel⟩
+private def E140 := ckp6 2 3 127 16130530976 120455729472 61994239461 99 16129 16257
+private def T141 := ckp3 1 2 99839 475 106824708 18309270879744 9361130158611
+private def S142 := ckp4 1 2 106824708 18309270879744 9361130158611 99 277
+private def S143 := ckp4 1 2 106824708 18309270879744 9361130158611 62 153
 private lemma O144 : gBB 2 153 106824708 18309270879744 9361130158611 = true :=
   gBB_succ (k := 1) (qloop_seg (gBB 1) 2 106824708 18309270879744 9361130158611 62 99938 153 S143.down (qloop_seg (gBB 1) 2 106824708 18309270879744 9361130158611 99 99839 277 S142.down T141.down))
 
-private def E145 : PLift (eloop (gBB 2) 3 151 16130530976 120455729472 61994239461 99 22801 22953 = true) := ⟨by decide +kernel⟩
-private def T146 : PLift (qloop (gBB 2) 3 99859 357 16130530976 120455729472 61994239461 = true) := ⟨by decide +kernel⟩
-private def S147 : PLift (segQ (gBB 2) 3 16130530976 120455729472 61994239461 64 229 = true) := ⟨by decide +kernel⟩
-private def S148 : PLift (segQ (gBB 2) 3 16130530976 120455729472 61994239461 15 199 = true) := ⟨by decide +kernel⟩
-private def S149 : PLift (segQ (gBB 2) 3 16130530976 120455729472 61994239461 3 193 = true) := ⟨by decide +kernel⟩
-private def S150 : PLift (segQ (gBB 2) 3 16130530976 120455729472 61994239461 20 153 = true) := ⟨by decide +kernel⟩
-private def S151 : PLift (segQ (gBB 2) 3 16130530976 120455729472 61994239461 11 129 = true) := ⟨by decide +kernel⟩
-private def S152 : PLift (segQ (gBB 2) 3 16130530976 120455729472 61994239461 11 105 = true) := ⟨by decide +kernel⟩
-private def S153 : PLift (segQ (gBB 2) 3 16130530976 120455729472 61994239461 11 81 = true) := ⟨by decide +kernel⟩
-private def S154 : PLift (segQ (gBB 2) 3 16130530976 120455729472 61994239461 2 75 = true) := ⟨by decide +kernel⟩
+private def E145 := ckp6 2 3 151 16130530976 120455729472 61994239461 99 22801 22953
+private def T146 := ckp3 2 3 99859 357 16130530976 120455729472 61994239461
+private def S147 := ckp4 2 3 16130530976 120455729472 61994239461 64 229
+private def S148 := ckp4 2 3 16130530976 120455729472 61994239461 15 199
+private def S149 := ckp4 2 3 16130530976 120455729472 61994239461 3 193
+private def S150 := ckp4 2 3 16130530976 120455729472 61994239461 20 153
+private def S151 := ckp4 2 3 16130530976 120455729472 61994239461 11 129
+private def S152 := ckp4 2 3 16130530976 120455729472 61994239461 11 105
+private def S153 := ckp4 2 3 16130530976 120455729472 61994239461 11 81
+private def S154 := ckp4 2 3 16130530976 120455729472 61994239461 2 75
 private lemma O155 : gBB 3 75 16130530976 120455729472 61994239461 = true :=
   gBB_succ (k := 2) (qloop_seg (gBB 2) 3 16130530976 120455729472 61994239461 2 99998 75 S154.down (qloop_seg (gBB 2) 3 16130530976 120455729472 61994239461 1 99997 79 (seg_one1 (rec := (gBB 2)) (j := 3) (cap := 16130530976) (num := 120455729472) (den := 61994239461) (q := 79) (eloop_cons (rec := (gBB 2)) (j := 3) (q := 79) (cap := 16130530976) (num := 120455729472) (den := 61994239461) (n := 99) (pw := 79) (s := 80) (rec_ok (a := gtest 9636458357760 4897544917419) O124) (eloop_cons (rec := (gBB 2)) (j := 3) (q := 79) (cap := 16130530976) (num := 120455729472) (den := 61994239461) (n := 98) (pw := 6241) (s := 6321) H125.down E126.down))) (qloop_seg (gBB 2) 3 16130530976 120455729472 61994239461 11 99986 81 S153.down (qloop_seg (gBB 2) 3 16130530976 120455729472 61994239461 1 99985 103 (seg_one1 (rec := (gBB 2)) (j := 3) (cap := 16130530976) (num := 120455729472) (den := 61994239461) (q := 103) (eloop_cons (rec := (gBB 2)) (j := 3) (q := 103) (cap := 16130530976) (num := 120455729472) (den := 61994239461) (n := 99) (pw := 103) (s := 104) (rec_ok (a := gtest 12527395865088 6385406664483) O132) (eloop_cons (rec := (gBB 2)) (j := 3) (q := 103) (cap := 16130530976) (num := 120455729472) (den := 61994239461) (n := 98) (pw := 10609) (s := 10713) H133.down E134.down))) (qloop_seg (gBB 2) 3 16130530976 120455729472 61994239461 11 99974 105 S152.down (qloop_seg (gBB 2) 3 16130530976 120455729472 61994239461 1 99973 127 (seg_one1 (rec := (gBB 2)) (j := 3) (cap := 16130530976) (num := 120455729472) (den := 61994239461) (q := 127) (eloop_cons (rec := (gBB 2)) (j := 3) (q := 127) (cap := 16130530976) (num := 120455729472) (den := 61994239461) (n := 99) (pw := 127) (s := 128) (rec_ok (a := gtest 15418333372416 7873268411547) O139) E140.down)) (qloop_seg (gBB 2) 3 16130530976 120455729472 61994239461 11 99962 129 S151.down (qloop_seg (gBB 2) 3 16130530976 120455729472 61994239461 1 99961 151 (seg_one1 (rec := (gBB 2)) (j := 3) (cap := 16130530976) (num := 120455729472) (den := 61994239461) (q := 151) (eloop_cons (rec := (gBB 2)) (j := 3) (q := 151) (cap := 16130530976) (num := 120455729472) (den := 61994239461) (n := 99) (pw := 151) (s := 152) (rec_ok (a := gtest 18309270879744 9361130158611) O144) E145.down)) (qloop_seg (gBB 2) 3 16130530976 120455729472 61994239461 20 99941 153 S150.down (qloop_seg (gBB 2) 3 16130530976 120455729472 61994239461 3 99938 193 S149.down (qloop_seg (gBB 2) 3 16130530976 120455729472 61994239461 15 99923 199 S148.down (qloop_seg (gBB 2) 3 16130530976 120455729472 61994239461 64 99859 229 S147.down T146.down))))))))))))
 
-private def H156 : PLift ((gtest 8794896031584 4525579480653 || gBB 3 75 220966177 8794896031584 4525579480653) = true) := ⟨by decide +kernel⟩
-private def E157 : PLift (eloop (gBB 3) 4 73 1177528761296 1627780128 849236157 98 389017 394420 = true) := ⟨by decide +kernel⟩
-private def T158 : PLift (qloop (gBB 1) 2 99789 527 144712886 13543130664960 6910234609509 = true) := ⟨by decide +kernel⟩
-private def S159 : PLift (segQ (gBB 1) 2 144712886 13543130664960 6910234609509 95 337 = true) := ⟨by decide +kernel⟩
-private def S160 : PLift (segQ (gBB 1) 2 144712886 13543130664960 6910234609509 63 211 = true) := ⟨by decide +kernel⟩
-private def S161 : PLift (segQ (gBB 1) 2 144712886 13543130664960 6910234609509 53 105 = true) := ⟨by decide +kernel⟩
+private def H156 := ckp5 8794896031584 4525579480653 3 75 220966177 8794896031584 4525579480653
+private def E157 := ckp6 3 4 73 1177528761296 1627780128 849236157 98 389017 394420
+private def T158 := ckp3 1 2 99789 527 144712886 13543130664960 6910234609509
+private def S159 := ckp4 1 2 144712886 13543130664960 6910234609509 95 337
+private def S160 := ckp4 1 2 144712886 13543130664960 6910234609509 63 211
+private def S161 := ckp4 1 2 144712886 13543130664960 6910234609509 53 105
 private lemma O162 : gBB 2 105 144712886 13543130664960 6910234609509 = true :=
   gBB_succ (k := 1) (qloop_seg (gBB 1) 2 144712886 13543130664960 6910234609509 53 99947 105 S161.down (qloop_seg (gBB 1) 2 144712886 13543130664960 6910234609509 63 99884 211 S160.down (qloop_seg (gBB 1) 2 144712886 13543130664960 6910234609509 95 99789 337 S159.down T158.down)))
 
-private def H163 : PLift ((gtest 1395072680901120 711754164779427 || gBB 2 105 1404979 1395072680901120 711754164779427) = true) := ⟨by decide +kernel⟩
-private def E164 : PLift (eloop (gBB 2) 3 103 14905427358 130222410240 67089656403 98 1092727 1103440 = true) := ⟨by decide +kernel⟩
-private def T165 : PLift (qloop (gBB 1) 2 99819 491 117365569 16668468510720 8520386363181 = true) := ⟨by decide +kernel⟩
-private def S166 : PLift (segQ (gBB 1) 2 117365569 16668468510720 8520386363181 17 457 = true) := ⟨by decide +kernel⟩
-private def S167 : PLift (segQ (gBB 1) 2 117365569 16668468510720 8520386363181 93 271 = true) := ⟨by decide +kernel⟩
-private def S168 : PLift (segQ (gBB 1) 2 117365569 16668468510720 8520386363181 71 129 = true) := ⟨by decide +kernel⟩
+private def H163 := ckp5 1395072680901120 711754164779427 2 105 1404979 1395072680901120 711754164779427
+private def E164 := ckp6 2 3 103 14905427358 130222410240 67089656403 98 1092727 1103440
+private def T165 := ckp3 1 2 99819 491 117365569 16668468510720 8520386363181
+private def S166 := ckp4 1 2 117365569 16668468510720 8520386363181 17 457
+private def S167 := ckp4 1 2 117365569 16668468510720 8520386363181 93 271
+private def S168 := ckp4 1 2 117365569 16668468510720 8520386363181 71 129
 private lemma O169 : gBB 2 129 117365569 16668468510720 8520386363181 = true :=
   gBB_succ (k := 1) (qloop_seg (gBB 1) 2 117365569 16668468510720 8520386363181 71 99929 129 S168.down (qloop_seg (gBB 1) 2 117365569 16668468510720 8520386363181 93 99836 271 S167.down (qloop_seg (gBB 1) 2 117365569 16668468510720 8520386363181 17 99819 457 S166.down T165.down)))
 
-private def E170 : PLift (eloop (gBB 2) 3 127 14905427358 130222410240 67089656403 99 16129 16257 = true) := ⟨by decide +kernel⟩
-private def T171 : PLift (qloop (gBB 2) 3 99865 351 14905427358 130222410240 67089656403 = true) := ⟨by decide +kernel⟩
-private def S172 : PLift (segQ (gBB 2) 3 14905427358 130222410240 67089656403 34 283 = true) := ⟨by decide +kernel⟩
-private def S173 : PLift (segQ (gBB 2) 3 14905427358 130222410240 67089656403 40 203 = true) := ⟨by decide +kernel⟩
-private def S174 : PLift (segQ (gBB 2) 3 14905427358 130222410240 67089656403 10 183 = true) := ⟨by decide +kernel⟩
-private def S175 : PLift (segQ (gBB 2) 3 14905427358 130222410240 67089656403 27 129 = true) := ⟨by decide +kernel⟩
-private def S176 : PLift (segQ (gBB 2) 3 14905427358 130222410240 67089656403 11 105 = true) := ⟨by decide +kernel⟩
-private def S177 : PLift (segQ (gBB 2) 3 14905427358 130222410240 67089656403 11 81 = true) := ⟨by decide +kernel⟩
+private def E170 := ckp6 2 3 127 14905427358 130222410240 67089656403 99 16129 16257
+private def T171 := ckp3 2 3 99865 351 14905427358 130222410240 67089656403
+private def S172 := ckp4 2 3 14905427358 130222410240 67089656403 34 283
+private def S173 := ckp4 2 3 14905427358 130222410240 67089656403 40 203
+private def S174 := ckp4 2 3 14905427358 130222410240 67089656403 10 183
+private def S175 := ckp4 2 3 14905427358 130222410240 67089656403 27 129
+private def S176 := ckp4 2 3 14905427358 130222410240 67089656403 11 105
+private def S177 := ckp4 2 3 14905427358 130222410240 67089656403 11 81
 private lemma O178 : gBB 3 81 14905427358 130222410240 67089656403 = true :=
   gBB_succ (k := 2) (qloop_seg (gBB 2) 3 14905427358 130222410240 67089656403 11 99989 81 S177.down (qloop_seg (gBB 2) 3 14905427358 130222410240 67089656403 1 99988 103 (seg_one1 (rec := (gBB 2)) (j := 3) (cap := 14905427358) (num := 130222410240) (den := 67089656403) (q := 103) (eloop_cons (rec := (gBB 2)) (j := 3) (q := 103) (cap := 14905427358) (num := 130222410240) (den := 67089656403) (n := 99) (pw := 103) (s := 104) (rec_ok (a := gtest 13543130664960 6910234609509) O162) (eloop_cons (rec := (gBB 2)) (j := 3) (q := 103) (cap := 14905427358) (num := 130222410240) (den := 67089656403) (n := 98) (pw := 10609) (s := 10713) H163.down E164.down))) (qloop_seg (gBB 2) 3 14905427358 130222410240 67089656403 11 99977 105 S176.down (qloop_seg (gBB 2) 3 14905427358 130222410240 67089656403 1 99976 127 (seg_one1 (rec := (gBB 2)) (j := 3) (cap := 14905427358) (num := 130222410240) (den := 67089656403) (q := 127) (eloop_cons (rec := (gBB 2)) (j := 3) (q := 127) (cap := 14905427358) (num := 130222410240) (den := 67089656403) (n := 99) (pw := 127) (s := 128) (rec_ok (a := gtest 16668468510720 8520386363181) O169) E170.down)) (qloop_seg (gBB 2) 3 14905427358 130222410240 67089656403 27 99949 129 S175.down (qloop_seg (gBB 2) 3 14905427358 130222410240 67089656403 10 99939 183 S174.down (qloop_seg (gBB 2) 3 14905427358 130222410240 67089656403 40 99899 203 S173.down (qloop_seg (gBB 2) 3 14905427358 130222410240 67089656403 34 99865 283 S172.down T171.down))))))))
 
-private def H179 : PLift ((gtest 10289198189088 5300082855837 || gBB 3 81 188676295 10289198189088 5300082855837) = true) := ⟨by decide +kernel⟩
-private def E180 : PLift (eloop (gBB 3) 4 79 1177528761296 1627780128 849236157 98 493039 499360 = true) := ⟨by decide +kernel⟩
-private def T181 : PLift (qloop (gBB 1) 2 99840 449 90018252 21669009063936 11108858169717 = true) := ⟨by decide +kernel⟩
-private def S182 : PLift (segQ (gBB 1) 2 90018252 21669009063936 11108858169717 93 263 = true) := ⟨by decide +kernel⟩
-private def S183 : PLift (segQ (gBB 1) 2 90018252 21669009063936 11108858169717 67 129 = true) := ⟨by decide +kernel⟩
+private def H179 := ckp5 10289198189088 5300082855837 3 81 188676295 10289198189088 5300082855837
+private def E180 := ckp6 3 4 79 1177528761296 1627780128 849236157 98 493039 499360
+private def T181 := ckp3 1 2 99840 449 90018252 21669009063936 11108858169717
+private def S182 := ckp4 1 2 90018252 21669009063936 11108858169717 93 263
+private def S183 := ckp4 1 2 90018252 21669009063936 11108858169717 67 129
 private lemma O184 : gBB 2 129 90018252 21669009063936 11108858169717 = true :=
   gBB_succ (k := 1) (qloop_seg (gBB 1) 2 90018252 21669009063936 11108858169717 67 99933 129 S183.down (qloop_seg (gBB 1) 2 90018252 21669009063936 11108858169717 93 99840 263 S182.down T181.down))
 
-private def E185 : PLift (eloop (gBB 2) 3 127 11432318070 169289133312 87471324171 99 16129 16257 = true) := ⟨by decide +kernel⟩
-private def T186 : PLift (qloop (gBB 2) 3 99889 327 11432318070 169289133312 87471324171 = true) := ⟨by decide +kernel⟩
-private def S187 : PLift (segQ (gBB 2) 3 11432318070 169289133312 87471324171 49 229 = true) := ⟨by decide +kernel⟩
-private def S188 : PLift (segQ (gBB 2) 3 11432318070 169289133312 87471324171 18 193 = true) := ⟨by decide +kernel⟩
-private def S189 : PLift (segQ (gBB 2) 3 11432318070 169289133312 87471324171 18 157 = true) := ⟨by decide +kernel⟩
-private def S190 : PLift (segQ (gBB 2) 3 11432318070 169289133312 87471324171 14 129 = true) := ⟨by decide +kernel⟩
-private def S191 : PLift (segQ (gBB 2) 3 11432318070 169289133312 87471324171 11 105 = true) := ⟨by decide +kernel⟩
+private def E185 := ckp6 2 3 127 11432318070 169289133312 87471324171 99 16129 16257
+private def T186 := ckp3 2 3 99889 327 11432318070 169289133312 87471324171
+private def S187 := ckp4 2 3 11432318070 169289133312 87471324171 49 229
+private def S188 := ckp4 2 3 11432318070 169289133312 87471324171 18 193
+private def S189 := ckp4 2 3 11432318070 169289133312 87471324171 18 157
+private def S190 := ckp4 2 3 11432318070 169289133312 87471324171 14 129
+private def S191 := ckp4 2 3 11432318070 169289133312 87471324171 11 105
 private lemma O192 : gBB 3 105 11432318070 169289133312 87471324171 = true :=
   gBB_succ (k := 2) (qloop_seg (gBB 2) 3 11432318070 169289133312 87471324171 11 99989 105 S191.down (qloop_seg (gBB 2) 3 11432318070 169289133312 87471324171 1 99988 127 (seg_one1 (rec := (gBB 2)) (j := 3) (cap := 11432318070) (num := 169289133312) (den := 87471324171) (q := 127) (eloop_cons (rec := (gBB 2)) (j := 3) (q := 127) (cap := 11432318070) (num := 169289133312) (den := 87471324171) (n := 99) (pw := 127) (s := 128) (rec_ok (a := gtest 21669009063936 11108858169717) O184) E185.down)) (qloop_seg (gBB 2) 3 11432318070 169289133312 87471324171 14 99974 129 S190.down (qloop_seg (gBB 2) 3 11432318070 169289133312 87471324171 18 99956 157 S189.down (qloop_seg (gBB 2) 3 11432318070 169289133312 87471324171 18 99938 193 S188.down (qloop_seg (gBB 2) 3 11432318070 169289133312 87471324171 49 99889 229 S187.down T186.down))))))
 
-private def E193 : PLift (eloop (gBB 3) 4 103 1177528761296 1627780128 849236157 99 10609 10713 = true) := ⟨by decide +kernel⟩
-private def T194 : PLift (qloop (gBB 2) 3 99909 311 9271880010 208355856384 107852991939 = true) := ⟨by decide +kernel⟩
-private def S195 : PLift (segQ (gBB 2) 3 9271880010 208355856384 107852991939 56 199 = true) := ⟨by decide +kernel⟩
-private def S196 : PLift (segQ (gBB 2) 3 9271880010 208355856384 107852991939 21 157 = true) := ⟨by decide +kernel⟩
-private def S197 : PLift (segQ (gBB 2) 3 9271880010 208355856384 107852991939 14 129 = true) := ⟨by decide +kernel⟩
+private def E193 := ckp6 3 4 103 1177528761296 1627780128 849236157 99 10609 10713
+private def T194 := ckp3 2 3 99909 311 9271880010 208355856384 107852991939
+private def S195 := ckp4 2 3 9271880010 208355856384 107852991939 56 199
+private def S196 := ckp4 2 3 9271880010 208355856384 107852991939 21 157
+private def S197 := ckp4 2 3 9271880010 208355856384 107852991939 14 129
 private lemma O198 : gBB 3 129 9271880010 208355856384 107852991939 = true :=
   gBB_succ (k := 2) (qloop_seg (gBB 2) 3 9271880010 208355856384 107852991939 14 99986 129 S197.down (qloop_seg (gBB 2) 3 9271880010 208355856384 107852991939 21 99965 157 S196.down (qloop_seg (gBB 2) 3 9271880010 208355856384 107852991939 56 99909 199 S195.down T194.down)))
 
-private def E199 : PLift (eloop (gBB 3) 4 127 1177528761296 1627780128 849236157 99 16129 16257 = true) := ⟨by decide +kernel⟩
-private def T200 : PLift (qloop (gBB 2) 3 99927 299 7798203717 247422579456 128234659707 = true) := ⟨by decide +kernel⟩
-private def S201 : PLift (segQ (gBB 2) 3 7798203717 247422579456 128234659707 44 211 = true) := ⟨by decide +kernel⟩
-private def S202 : PLift (segQ (gBB 2) 3 7798203717 247422579456 128234659707 29 153 = true) := ⟨by decide +kernel⟩
+private def E199 := ckp6 3 4 127 1177528761296 1627780128 849236157 99 16129 16257
+private def T200 := ckp3 2 3 99927 299 7798203717 247422579456 128234659707
+private def S201 := ckp4 2 3 7798203717 247422579456 128234659707 44 211
+private def S202 := ckp4 2 3 7798203717 247422579456 128234659707 29 153
 private lemma O203 : gBB 3 153 7798203717 247422579456 128234659707 = true :=
   gBB_succ (k := 2) (qloop_seg (gBB 2) 3 7798203717 247422579456 128234659707 29 99971 153 S202.down (qloop_seg (gBB 2) 3 7798203717 247422579456 128234659707 44 99927 211 S201.down T200.down))
 
-private def E204 : PLift (eloop (gBB 3) 4 151 1177528761296 1627780128 849236157 99 22801 22953 = true) := ⟨by decide +kernel⟩
-private def T205 : PLift (qloop (gBB 3) 4 99891 261 1177528761296 1627780128 849236157 = true) := ⟨by decide +kernel⟩
-private def S206 : PLift (segQ (gBB 3) 4 1177528761296 1627780128 849236157 25 211 = true) := ⟨by decide +kernel⟩
-private def S207 : PLift (segQ (gBB 3) 4 1177528761296 1627780128 849236157 29 153 = true) := ⟨by decide +kernel⟩
-private def S208 : PLift (segQ (gBB 3) 4 1177528761296 1627780128 849236157 11 129 = true) := ⟨by decide +kernel⟩
-private def S209 : PLift (segQ (gBB 3) 4 1177528761296 1627780128 849236157 11 105 = true) := ⟨by decide +kernel⟩
-private def S210 : PLift (segQ (gBB 3) 4 1177528761296 1627780128 849236157 11 81 = true) := ⟨by decide +kernel⟩
-private def S211 : PLift (segQ (gBB 3) 4 1177528761296 1627780128 849236157 2 75 = true) := ⟨by decide +kernel⟩
-private def S212 : PLift (segQ (gBB 3) 4 1177528761296 1627780128 849236157 2 69 = true) := ⟨by decide +kernel⟩
-private def S213 : PLift (segQ (gBB 3) 4 1177528761296 1627780128 849236157 2 63 = true) := ⟨by decide +kernel⟩
-private def S214 : PLift (segQ (gBB 3) 4 1177528761296 1627780128 849236157 9 43 = true) := ⟨by decide +kernel⟩
+private def E204 := ckp6 3 4 151 1177528761296 1627780128 849236157 99 22801 22953
+private def T205 := ckp3 3 4 99891 261 1177528761296 1627780128 849236157
+private def S206 := ckp4 3 4 1177528761296 1627780128 849236157 25 211
+private def S207 := ckp4 3 4 1177528761296 1627780128 849236157 29 153
+private def S208 := ckp4 3 4 1177528761296 1627780128 849236157 11 129
+private def S209 := ckp4 3 4 1177528761296 1627780128 849236157 11 105
+private def S210 := ckp4 3 4 1177528761296 1627780128 849236157 11 81
+private def S211 := ckp4 3 4 1177528761296 1627780128 849236157 2 75
+private def S212 := ckp4 3 4 1177528761296 1627780128 849236157 2 69
+private def S213 := ckp4 3 4 1177528761296 1627780128 849236157 2 63
+private def S214 := ckp4 3 4 1177528761296 1627780128 849236157 9 43
 private lemma O215 : gBB 4 43 1177528761296 1627780128 849236157 = true :=
   gBB_succ (k := 3) (qloop_seg (gBB 3) 4 1177528761296 1627780128 849236157 9 99991 43 S214.down (qloop_seg (gBB 3) 4 1177528761296 1627780128 849236157 1 99990 61 (seg_one1 (rec := (gBB 3)) (j := 4) (cap := 1177528761296) (num := 1627780128) (den := 849236157) (q := 61) (eloop_cons (rec := (gBB 3)) (j := 4) (q := 61) (cap := 1177528761296) (num := 1627780128) (den := 849236157) (n := 99) (pw := 61) (s := 62) (rec_ok (a := gtest 100922367936 51803405577) O64) (eloop_cons (rec := (gBB 3)) (j := 4) (q := 61) (cap := 1177528761296) (num := 1627780128) (den := 849236157) (n := 98) (pw := 3721) (s := 3783) H65.down E66.down))) (qloop_seg (gBB 3) 4 1177528761296 1627780128 849236157 2 99988 63 S213.down (qloop_seg (gBB 3) 4 1177528761296 1627780128 849236157 1 99987 67 (seg_one1 (rec := (gBB 3)) (j := 4) (cap := 1177528761296) (num := 1627780128) (den := 849236157) (q := 67) (eloop_cons (rec := (gBB 3)) (j := 4) (q := 67) (cap := 1177528761296) (num := 1627780128) (den := 849236157) (n := 99) (pw := 67) (s := 68) (rec_ok (a := gtest 110689048704 56898822519) O116) (eloop_cons (rec := (gBB 3)) (j := 4) (q := 67) (cap := 1177528761296) (num := 1627780128) (den := 849236157) (n := 98) (pw := 4489) (s := 4557) H117.down E118.down))) (qloop_seg (gBB 3) 4 1177528761296 1627780128 849236157 2 99985 69 S212.down (qloop_seg (gBB 3) 4 1177528761296 1627780128 849236157 1 99984 73 (seg_one1 (rec := (gBB 3)) (j := 4) (cap := 1177528761296) (num := 1627780128) (den := 849236157) (q := 73) (eloop_cons (rec := (gBB 3)) (j := 4) (q := 73) (cap := 1177528761296) (num := 1627780128) (den := 849236157) (n := 99) (pw := 73) (s := 74) (rec_ok (a := gtest 120455729472 61994239461) O155) (eloop_cons (rec := (gBB 3)) (j := 4) (q := 73) (cap := 1177528761296) (num := 1627780128) (den := 849236157) (n := 98) (pw := 5329) (s := 5403) H156.down E157.down))) (qloop_seg (gBB 3) 4 1177528761296 1627780128 849236157 2 99982 75 S211.down (qloop_seg (gBB 3) 4 1177528761296 1627780128 849236157 1 99981 79 (seg_one1 (rec := (gBB 3)) (j := 4) (cap := 1177528761296) (num := 1627780128) (den := 849236157) (q := 79) (eloop_cons (rec := (gBB 3)) (j := 4) (q := 79) (cap := 1177528761296) (num := 1627780128) (den := 849236157) (n := 99) (pw := 79) (s := 80) (rec_ok (a := gtest 130222410240 67089656403) O178) (eloop_cons (rec := (gBB 3)) (j := 4) (q := 79) (cap := 1177528761296) (num := 1627780128) (den := 849236157) (n := 98) (pw := 6241) (s := 6321) H179.down E180.down))) (qloop_seg (gBB 3) 4 1177528761296 1627780128 849236157 11 99970 81 S210.down (qloop_seg (gBB 3) 4 1177528761296 1627780128 849236157 1 99969 103 (seg_one1 (rec := (gBB 3)) (j := 4) (cap := 1177528761296) (num := 1627780128) (den := 849236157) (q := 103) (eloop_cons (rec := (gBB 3)) (j := 4) (q := 103) (cap := 1177528761296) (num := 1627780128) (den := 849236157) (n := 99) (pw := 103) (s := 104) (rec_ok (a := gtest 169289133312 87471324171) O192) E193.down)) (qloop_seg (gBB 3) 4 1177528761296 1627780128 849236157 11 99958 105 S209.down (qloop_seg (gBB 3) 4 1177528761296 1627780128 849236157 1 99957 127 (seg_one1 (rec := (gBB 3)) (j := 4) (cap := 1177528761296) (num := 1627780128) (den := 849236157) (q := 127) (eloop_cons (rec := (gBB 3)) (j := 4) (q := 127) (cap := 1177528761296) (num := 1627780128) (den := 849236157) (n := 99) (pw := 127) (s := 128) (rec_ok (a := gtest 208355856384 107852991939) O198) E199.down)) (qloop_seg (gBB 3) 4 1177528761296 1627780128 849236157 11 99946 129 S208.down (qloop_seg (gBB 3) 4 1177528761296 1627780128 849236157 1 99945 151 (seg_one1 (rec := (gBB 3)) (j := 4) (cap := 1177528761296) (num := 1627780128) (den := 849236157) (q := 151) (eloop_cons (rec := (gBB 3)) (j := 4) (q := 151) (cap := 1177528761296) (num := 1627780128) (den := 849236157) (n := 99) (pw := 151) (s := 152) (rec_ok (a := gtest 247422579456 128234659707) O203) E204.down)) (qloop_seg (gBB 3) 4 1177528761296 1627780128 849236157 29 99916 153 S207.down (qloop_seg (gBB 3) 4 1177528761296 1627780128 849236157 25 99891 211 S206.down T205.down))))))))))))))))
 
-private def C216 : PLift (caseOK 1 1 41 3 = true) := ⟨by decide +kernel⟩
-private def C217 : PLift (caseOK 1 1 41 4 = true) := ⟨by decide +kernel⟩
+private def C216 := ckp2 1 41 3
+private def C217 := ckp2 1 41 4
 private lemma QH218 : qsR 1 1 41 1 = true := by
-  have hE : ∀ e ∈ List.range' 1 4, caseOK 1 1 41 e = true := by
+  have hE : ∀ e ∈ range' 1 4, caseOK 1 1 41 e = true := by
     intro e he
-    rw [List.mem_range'_1] at he
+    rw [mem_range'_1] at he
     obtain ⟨h1, h2⟩ := he
     interval_cases e
-    · exact C3.down
-    · exact (caseOK_of (q := 41) (e := 2) O215)
-    · exact C216.down
-    · exact C217.down
-  show (smallDiv 41 || (List.range' 1 4).all (fun e => caseOK 1 1 41 e)) && true = true
-  rw [List.all_eq_true.mpr hE]
+    exacts [C3.down, (caseOK_of (q := 41) (e := 2) O215), C216.down, C217.down]
+  show (smallDiv 41 || (range' 1 4).all (fun e => caseOK 1 1 41 e)) && true = true
+  rw [all_eq_true.2 hE]
   simp
 
-private def QS219 : PLift (qsR 1 1 43 154 = true) := ⟨by decide +kernel⟩
+private def QS219 := ckp1 1 43 154
 private def X0 : PLift (boxOK 1 1 = true) := ⟨box_of XB1.down (qs_split 39 1 155 QS2.down (qs_split 41 1 154 QH218 QS219.down))⟩
 
-private def X1 : PLift (boxOK 1 2 = true) := ⟨by decide +kernel⟩
-private def X2 : PLift (boxOK 1 3 = true) := ⟨by decide +kernel⟩
-private def X3 : PLift (boxOK 1 4 = true) := ⟨by decide +kernel⟩
-private def X4 : PLift (boxOK 1 5 = true) := ⟨by decide +kernel⟩
-private def X5 : PLift (boxOK 1 6 = true) := ⟨by decide +kernel⟩
-private def X6 : PLift (boxOK 2 1 = true) := ⟨by decide +kernel⟩
-private def X7 : PLift (boxOK 2 2 = true) := ⟨by decide +kernel⟩
-private def X8 : PLift (boxOK 2 3 = true) := ⟨by decide +kernel⟩
-private def X9 : PLift (boxOK 2 4 = true) := ⟨by decide +kernel⟩
-private def X10 : PLift (boxOK 2 5 = true) := ⟨by decide +kernel⟩
+private def ckp7 (ν0 : _) (ν1 : _) (h : boxOK ν0 ν1 = true := by decide +kernel) :
+    PLift (boxOK ν0 ν1 = true) := ⟨h⟩
+
+private def X1 := ckp7 1 2
+private def X2 := ckp7 1 3
+private def X3 := ckp7 1 4
+private def X4 := ckp7 1 5
+private def X5 := ckp7 1 6
+private def X6 := ckp7 2 1
+private def X7 := ckp7 2 2
+private def X8 := ckp7 2 3
+private def X9 := ckp7 2 4
+private def X10 := ckp7 2 5
 private def XB220 : PLift (baseB 3 1 = true) := ⟨by decide +kernel⟩
-private def QS221 : PLift (qsR 3 1 39 11 = true) := ⟨by decide +kernel⟩
-private def T222 : PLift (qloop (gBB 2) 3 99876 317 9884131605 199150348800 101172266811 = true) := ⟨by decide +kernel⟩
-private def S223 : PLift (segQ (gBB 2) 3 9884131605 199150348800 101172266811 59 199 = true) := ⟨by decide +kernel⟩
-private def S224 : PLift (segQ (gBB 2) 3 9884131605 199150348800 101172266811 18 163 = true) := ⟨by decide +kernel⟩
-private def S225 : PLift (segQ (gBB 2) 3 9884131605 199150348800 101172266811 3 157 = true) := ⟨by decide +kernel⟩
-private def S226 : PLift (segQ (gBB 2) 3 9884131605 199150348800 101172266811 3 151 = true) := ⟨by decide +kernel⟩
-private def S227 : PLift (segQ (gBB 2) 3 9884131605 199150348800 101172266811 12 127 = true) := ⟨by decide +kernel⟩
-private def S228 : PLift (segQ (gBB 2) 3 9884131605 199150348800 101172266811 29 69 = true) := ⟨by decide +kernel⟩
+private def QS221 := ckp1 3 39 11
+private def T222 := ckp3 2 3 99876 317 9884131605 199150348800 101172266811
+private def S223 := ckp4 2 3 9884131605 199150348800 101172266811 59 199
+private def S224 := ckp4 2 3 9884131605 199150348800 101172266811 18 163
+private def S225 := ckp4 2 3 9884131605 199150348800 101172266811 3 157
+private def S226 := ckp4 2 3 9884131605 199150348800 101172266811 3 151
+private def S227 := ckp4 2 3 9884131605 199150348800 101172266811 12 127
+private def S228 := ckp4 2 3 9884131605 199150348800 101172266811 29 69
 private lemma O229 : gBB 3 69 9884131605 199150348800 101172266811 = true :=
   gBB_succ (k := 2) (qloop_seg (gBB 2) 3 9884131605 199150348800 101172266811 29 99971 69 S228.down (qloop_seg (gBB 2) 3 9884131605 199150348800 101172266811 12 99959 127 S227.down (qloop_seg (gBB 2) 3 9884131605 199150348800 101172266811 3 99956 151 S226.down (qloop_seg (gBB 2) 3 9884131605 199150348800 101172266811 3 99953 157 S225.down (qloop_seg (gBB 2) 3 9884131605 199150348800 101172266811 18 99935 163 S224.down (qloop_seg (gBB 2) 3 9884131605 199150348800 101172266811 59 99876 199 S223.down T222.down))))))
 
-private def H230 : PLift ((gtest 13346002051200 6778541876337 || gBB 3 69 147524352 13346002051200 6778541876337) = true) := ⟨by decide +kernel⟩
-private def E231 : PLift (eloop (gBB 3) 4 67 662236817577 2928681600 1510033833 98 300763 305320 = true) := ⟨by decide +kernel⟩
-private def T232 : PLift (qloop (gBB 2) 3 99883 309 9071737227 216722438400 110232469809 = true) := ⟨by decide +kernel⟩
-private def S233 : PLift (segQ (gBB 2) 3 9071737227 216722438400 110232469809 31 247 = true) := ⟨by decide +kernel⟩
-private def S234 : PLift (segQ (gBB 2) 3 9071737227 216722438400 110232469809 38 171 = true) := ⟨by decide +kernel⟩
-private def S235 : PLift (segQ (gBB 2) 3 9071737227 216722438400 110232469809 7 157 = true) := ⟨by decide +kernel⟩
-private def S236 : PLift (segQ (gBB 2) 3 9071737227 216722438400 110232469809 3 151 = true) := ⟨by decide +kernel⟩
-private def S237 : PLift (segQ (gBB 2) 3 9071737227 216722438400 110232469809 12 127 = true) := ⟨by decide +kernel⟩
-private def S238 : PLift (segQ (gBB 2) 3 9071737227 216722438400 110232469809 26 75 = true) := ⟨by decide +kernel⟩
+private def H230 := ckp5 13346002051200 6778541876337 3 69 147524352 13346002051200 6778541876337
+private def E231 := ckp6 3 4 67 662236817577 2928681600 1510033833 98 300763 305320
+private def T232 := ckp3 2 3 99883 309 9071737227 216722438400 110232469809
+private def S233 := ckp4 2 3 9071737227 216722438400 110232469809 31 247
+private def S234 := ckp4 2 3 9071737227 216722438400 110232469809 38 171
+private def S235 := ckp4 2 3 9071737227 216722438400 110232469809 7 157
+private def S236 := ckp4 2 3 9071737227 216722438400 110232469809 3 151
+private def S237 := ckp4 2 3 9071737227 216722438400 110232469809 12 127
+private def S238 := ckp4 2 3 9071737227 216722438400 110232469809 26 75
 private lemma O239 : gBB 3 75 9071737227 216722438400 110232469809 = true :=
   gBB_succ (k := 2) (qloop_seg (gBB 2) 3 9071737227 216722438400 110232469809 26 99974 75 S238.down (qloop_seg (gBB 2) 3 9071737227 216722438400 110232469809 12 99962 127 S237.down (qloop_seg (gBB 2) 3 9071737227 216722438400 110232469809 3 99959 151 S236.down (qloop_seg (gBB 2) 3 9071737227 216722438400 110232469809 7 99952 157 S235.down (qloop_seg (gBB 2) 3 9071737227 216722438400 110232469809 38 99914 171 S234.down (qloop_seg (gBB 2) 3 9071737227 216722438400 110232469809 31 99883 247 S233.down T232.down))))))
 
-private def H240 : PLift ((gtest 15823666684800 8046970296057 || gBB 3 75 124270372 15823666684800 8046970296057) = true) := ⟨by decide +kernel⟩
-private def E241 : PLift (eloop (gBB 3) 4 73 662236817577 2928681600 1510033833 98 389017 394420 = true) := ⟨by decide +kernel⟩
-private def T242 : PLift (qloop (gBB 2) 3 99889 303 8382744526 234294528000 119292672807 = true) := ⟨by decide +kernel⟩
-private def S243 : PLift (segQ (gBB 2) 3 8382744526 234294528000 119292672807 51 201 = true) := ⟨by decide +kernel⟩
-private def S244 : PLift (segQ (gBB 2) 3 8382744526 234294528000 119292672807 19 163 = true) := ⟨by decide +kernel⟩
-private def S245 : PLift (segQ (gBB 2) 3 8382744526 234294528000 119292672807 6 151 = true) := ⟨by decide +kernel⟩
-private def S246 : PLift (segQ (gBB 2) 3 8382744526 234294528000 119292672807 12 127 = true) := ⟨by decide +kernel⟩
-private def S247 : PLift (segQ (gBB 2) 3 8382744526 234294528000 119292672807 23 81 = true) := ⟨by decide +kernel⟩
+private def H240 := ckp5 15823666684800 8046970296057 3 75 124270372 15823666684800 8046970296057
+private def E241 := ckp6 3 4 73 662236817577 2928681600 1510033833 98 389017 394420
+private def T242 := ckp3 2 3 99889 303 8382744526 234294528000 119292672807
+private def S243 := ckp4 2 3 8382744526 234294528000 119292672807 51 201
+private def S244 := ckp4 2 3 8382744526 234294528000 119292672807 19 163
+private def S245 := ckp4 2 3 8382744526 234294528000 119292672807 6 151
+private def S246 := ckp4 2 3 8382744526 234294528000 119292672807 12 127
+private def S247 := ckp4 2 3 8382744526 234294528000 119292672807 23 81
 private lemma O248 : gBB 3 81 8382744526 234294528000 119292672807 = true :=
   gBB_succ (k := 2) (qloop_seg (gBB 2) 3 8382744526 234294528000 119292672807 23 99977 81 S247.down (qloop_seg (gBB 2) 3 8382744526 234294528000 119292672807 12 99965 127 S246.down (qloop_seg (gBB 2) 3 8382744526 234294528000 119292672807 6 99959 151 S245.down (qloop_seg (gBB 2) 3 8382744526 234294528000 119292672807 19 99940 163 S244.down (qloop_seg (gBB 2) 3 8382744526 234294528000 119292672807 51 99889 201 S243.down T242.down)))))
 
-private def H249 : PLift ((gtest 18512196393600 9424121151753 || gBB 3 81 106110690 18512196393600 9424121151753) = true) := ⟨by decide +kernel⟩
-private def E250 : PLift (eloop (gBB 3) 4 79 662236817577 2928681600 1510033833 98 493039 499360 = true) := ⟨by decide +kernel⟩
-private def T251 : PLift (qloop (gBB 2) 3 99910 285 6429483665 304582886400 155533484799 = true) := ⟨by decide +kernel⟩
-private def S252 : PLift (segQ (gBB 2) 3 6429483665 304582886400 155533484799 14 257 = true) := ⟨by decide +kernel⟩
-private def S253 : PLift (segQ (gBB 2) 3 6429483665 304582886400 155533484799 47 163 = true) := ⟨by decide +kernel⟩
-private def S254 : PLift (segQ (gBB 2) 3 6429483665 304582886400 155533484799 6 151 = true) := ⟨by decide +kernel⟩
-private def S255 : PLift (segQ (gBB 2) 3 6429483665 304582886400 155533484799 23 105 = true) := ⟨by decide +kernel⟩
+private def H249 := ckp5 18512196393600 9424121151753 3 81 106110690 18512196393600 9424121151753
+private def E250 := ckp6 3 4 79 662236817577 2928681600 1510033833 98 493039 499360
+private def T251 := ckp3 2 3 99910 285 6429483665 304582886400 155533484799
+private def S252 := ckp4 2 3 6429483665 304582886400 155533484799 14 257
+private def S253 := ckp4 2 3 6429483665 304582886400 155533484799 47 163
+private def S254 := ckp4 2 3 6429483665 304582886400 155533484799 6 151
+private def S255 := ckp4 2 3 6429483665 304582886400 155533484799 23 105
 private lemma O256 : gBB 3 105 6429483665 304582886400 155533484799 = true :=
   gBB_succ (k := 2) (qloop_seg (gBB 2) 3 6429483665 304582886400 155533484799 23 99977 105 S255.down (qloop_seg (gBB 2) 3 6429483665 304582886400 155533484799 6 99971 151 S254.down (qloop_seg (gBB 2) 3 6429483665 304582886400 155533484799 47 99924 163 S253.down (qloop_seg (gBB 2) 3 6429483665 304582886400 155533484799 14 99910 257 S252.down T251.down))))
 
-private def E257 : PLift (eloop (gBB 3) 4 103 662236817577 2928681600 1510033833 99 10609 10713 = true) := ⟨by decide +kernel⟩
-private def T258 : PLift (qloop (gBB 2) 3 99930 269 5214463130 374871244800 191774296791 = true) := ⟨by decide +kernel⟩
-private def S259 : PLift (segQ (gBB 2) 3 5214463130 374871244800 191774296791 51 167 = true) := ⟨by decide +kernel⟩
-private def S260 : PLift (segQ (gBB 2) 3 5214463130 374871244800 191774296791 19 129 = true) := ⟨by decide +kernel⟩
+private def E257 := ckp6 3 4 103 662236817577 2928681600 1510033833 99 10609 10713
+private def T258 := ckp3 2 3 99930 269 5214463130 374871244800 191774296791
+private def S259 := ckp4 2 3 5214463130 374871244800 191774296791 51 167
+private def S260 := ckp4 2 3 5214463130 374871244800 191774296791 19 129
 private lemma O261 : gBB 3 129 5214463130 374871244800 191774296791 = true :=
   gBB_succ (k := 2) (qloop_seg (gBB 2) 3 5214463130 374871244800 191774296791 19 99981 129 S260.down (qloop_seg (gBB 2) 3 5214463130 374871244800 191774296791 51 99930 167 S259.down T258.down))
 
-private def E262 : PLift (eloop (gBB 3) 4 127 662236817577 2928681600 1510033833 99 16129 16257 = true) := ⟨by decide +kernel⟩
-private def T263 : PLift (qloop (gBB 3) 4 99915 233 662236817577 2928681600 1510033833 = true) := ⟨by decide +kernel⟩
-private def S264 : PLift (segQ (gBB 3) 4 662236817577 2928681600 1510033833 35 163 = true) := ⟨by decide +kernel⟩
-private def S265 : PLift (segQ (gBB 3) 4 662236817577 2928681600 1510033833 17 129 = true) := ⟨by decide +kernel⟩
-private def S266 : PLift (segQ (gBB 3) 4 662236817577 2928681600 1510033833 11 105 = true) := ⟨by decide +kernel⟩
-private def S267 : PLift (segQ (gBB 3) 4 662236817577 2928681600 1510033833 11 81 = true) := ⟨by decide +kernel⟩
-private def S268 : PLift (segQ (gBB 3) 4 662236817577 2928681600 1510033833 2 75 = true) := ⟨by decide +kernel⟩
-private def S269 : PLift (segQ (gBB 3) 4 662236817577 2928681600 1510033833 2 69 = true) := ⟨by decide +kernel⟩
-private def S270 : PLift (segQ (gBB 3) 4 662236817577 2928681600 1510033833 2 63 = true) := ⟨by decide +kernel⟩
+private def E262 := ckp6 3 4 127 662236817577 2928681600 1510033833 99 16129 16257
+private def T263 := ckp3 3 4 99915 233 662236817577 2928681600 1510033833
+private def S264 := ckp4 3 4 662236817577 2928681600 1510033833 35 163
+private def S265 := ckp4 3 4 662236817577 2928681600 1510033833 17 129
+private def S266 := ckp4 3 4 662236817577 2928681600 1510033833 11 105
+private def S267 := ckp4 3 4 662236817577 2928681600 1510033833 11 81
+private def S268 := ckp4 3 4 662236817577 2928681600 1510033833 2 75
+private def S269 := ckp4 3 4 662236817577 2928681600 1510033833 2 69
+private def S270 := ckp4 3 4 662236817577 2928681600 1510033833 2 63
 private lemma O271 : gBB 4 63 662236817577 2928681600 1510033833 = true :=
   gBB_succ (k := 3) (qloop_seg (gBB 3) 4 662236817577 2928681600 1510033833 2 99998 63 S270.down (qloop_seg (gBB 3) 4 662236817577 2928681600 1510033833 1 99997 67 (seg_one1 (rec := (gBB 3)) (j := 4) (cap := 662236817577) (num := 2928681600) (den := 1510033833) (q := 67) (eloop_cons (rec := (gBB 3)) (j := 4) (q := 67) (cap := 662236817577) (num := 2928681600) (den := 1510033833) (n := 99) (pw := 67) (s := 68) (rec_ok (a := gtest 199150348800 101172266811) O229) (eloop_cons (rec := (gBB 3)) (j := 4) (q := 67) (cap := 662236817577) (num := 2928681600) (den := 1510033833) (n := 98) (pw := 4489) (s := 4557) H230.down E231.down))) (qloop_seg (gBB 3) 4 662236817577 2928681600 1510033833 2 99995 69 S269.down (qloop_seg (gBB 3) 4 662236817577 2928681600 1510033833 1 99994 73 (seg_one1 (rec := (gBB 3)) (j := 4) (cap := 662236817577) (num := 2928681600) (den := 1510033833) (q := 73) (eloop_cons (rec := (gBB 3)) (j := 4) (q := 73) (cap := 662236817577) (num := 2928681600) (den := 1510033833) (n := 99) (pw := 73) (s := 74) (rec_ok (a := gtest 216722438400 110232469809) O239) (eloop_cons (rec := (gBB 3)) (j := 4) (q := 73) (cap := 662236817577) (num := 2928681600) (den := 1510033833) (n := 98) (pw := 5329) (s := 5403) H240.down E241.down))) (qloop_seg (gBB 3) 4 662236817577 2928681600 1510033833 2 99992 75 S268.down (qloop_seg (gBB 3) 4 662236817577 2928681600 1510033833 1 99991 79 (seg_one1 (rec := (gBB 3)) (j := 4) (cap := 662236817577) (num := 2928681600) (den := 1510033833) (q := 79) (eloop_cons (rec := (gBB 3)) (j := 4) (q := 79) (cap := 662236817577) (num := 2928681600) (den := 1510033833) (n := 99) (pw := 79) (s := 80) (rec_ok (a := gtest 234294528000 119292672807) O248) (eloop_cons (rec := (gBB 3)) (j := 4) (q := 79) (cap := 662236817577) (num := 2928681600) (den := 1510033833) (n := 98) (pw := 6241) (s := 6321) H249.down E250.down))) (qloop_seg (gBB 3) 4 662236817577 2928681600 1510033833 11 99980 81 S267.down (qloop_seg (gBB 3) 4 662236817577 2928681600 1510033833 1 99979 103 (seg_one1 (rec := (gBB 3)) (j := 4) (cap := 662236817577) (num := 2928681600) (den := 1510033833) (q := 103) (eloop_cons (rec := (gBB 3)) (j := 4) (q := 103) (cap := 662236817577) (num := 2928681600) (den := 1510033833) (n := 99) (pw := 103) (s := 104) (rec_ok (a := gtest 304582886400 155533484799) O256) E257.down)) (qloop_seg (gBB 3) 4 662236817577 2928681600 1510033833 11 99968 105 S266.down (qloop_seg (gBB 3) 4 662236817577 2928681600 1510033833 1 99967 127 (seg_one1 (rec := (gBB 3)) (j := 4) (cap := 662236817577) (num := 2928681600) (den := 1510033833) (q := 127) (eloop_cons (rec := (gBB 3)) (j := 4) (q := 127) (cap := 662236817577) (num := 2928681600) (den := 1510033833) (n := 99) (pw := 127) (s := 128) (rec_ok (a := gtest 374871244800 191774296791) O261) E262.down)) (qloop_seg (gBB 3) 4 662236817577 2928681600 1510033833 17 99950 129 S265.down (qloop_seg (gBB 3) 4 662236817577 2928681600 1510033833 35 99915 163 S264.down T263.down))))))))))))
 
-private def C272 : PLift (caseOK 3 1 61 2 = true) := ⟨by decide +kernel⟩
-private def C273 : PLift (caseOK 3 1 61 3 = true) := ⟨by decide +kernel⟩
-private def C274 : PLift (caseOK 3 1 61 4 = true) := ⟨by decide +kernel⟩
+private def C272 := ckp2 3 61 2
+private def C273 := ckp2 3 61 3
+private def C274 := ckp2 3 61 4
 private lemma QH275 : qsR 3 1 61 1 = true := by
-  have hE : ∀ e ∈ List.range' 1 4, caseOK 3 1 61 e = true := by
+  have hE : ∀ e ∈ range' 1 4, caseOK 3 1 61 e = true := by
     intro e he
-    rw [List.mem_range'_1] at he
+    rw [mem_range'_1] at he
     obtain ⟨h1, h2⟩ := he
     interval_cases e
-    · exact (caseOK_of (q := 61) (e := 1) O271)
-    · exact C272.down
-    · exact C273.down
-    · exact C274.down
-  show (smallDiv 61 || (List.range' 1 4).all (fun e => caseOK 3 1 61 e)) && true = true
-  rw [List.all_eq_true.mpr hE]
+    exacts [(caseOK_of (q := 61) (e := 1) O271), C272.down, C273.down, C274.down]
+  show (smallDiv 61 || (range' 1 4).all (fun e => caseOK 3 1 61 e)) && true = true
+  rw [all_eq_true.2 hE]
   simp
 
-private def QS276 : PLift (qsR 3 1 63 2 = true) := ⟨by decide +kernel⟩
-private def T277 : PLift (qloop (gBB 2) 3 99886 303 8259342848 237695577600 121075007823 = true) := ⟨by decide +kernel⟩
-private def S278 : PLift (segQ (gBB 2) 3 8259342848 237695577600 121075007823 5 293 = true) := ⟨by decide +kernel⟩
-private def S279 : PLift (segQ (gBB 2) 3 8259342848 237695577600 121075007823 51 191 = true) := ⟨by decide +kernel⟩
-private def S280 : PLift (segQ (gBB 2) 3 8259342848 237695577600 121075007823 17 157 = true) := ⟨by decide +kernel⟩
-private def S281 : PLift (segQ (gBB 2) 3 8259342848 237695577600 121075007823 3 151 = true) := ⟨by decide +kernel⟩
-private def S282 : PLift (segQ (gBB 2) 3 8259342848 237695577600 121075007823 18 115 = true) := ⟨by decide +kernel⟩
-private def S283 : PLift (segQ (gBB 2) 3 8259342848 237695577600 121075007823 6 103 = true) := ⟨by decide +kernel⟩
-private def S284 : PLift (segQ (gBB 2) 3 8259342848 237695577600 121075007823 14 75 = true) := ⟨by decide +kernel⟩
+private def QS276 := ckp1 3 63 2
+private def T277 := ckp3 2 3 99886 303 8259342848 237695577600 121075007823
+private def S278 := ckp4 2 3 8259342848 237695577600 121075007823 5 293
+private def S279 := ckp4 2 3 8259342848 237695577600 121075007823 51 191
+private def S280 := ckp4 2 3 8259342848 237695577600 121075007823 17 157
+private def S281 := ckp4 2 3 8259342848 237695577600 121075007823 3 151
+private def S282 := ckp4 2 3 8259342848 237695577600 121075007823 18 115
+private def S283 := ckp4 2 3 8259342848 237695577600 121075007823 6 103
+private def S284 := ckp4 2 3 8259342848 237695577600 121075007823 14 75
 private lemma O285 : gBB 3 75 8259342848 237695577600 121075007823 = true :=
   gBB_succ (k := 2) (qloop_seg (gBB 2) 3 8259342848 237695577600 121075007823 14 99986 75 S284.down (qloop_seg (gBB 2) 3 8259342848 237695577600 121075007823 6 99980 103 S283.down (qloop_seg (gBB 2) 3 8259342848 237695577600 121075007823 18 99962 115 S282.down (qloop_seg (gBB 2) 3 8259342848 237695577600 121075007823 3 99959 151 S281.down (qloop_seg (gBB 2) 3 8259342848 237695577600 121075007823 17 99942 157 S280.down (qloop_seg (gBB 2) 3 8259342848 237695577600 121075007823 51 99891 191 S279.down (qloop_seg (gBB 2) 3 8259342848 237695577600 121075007823 5 99886 293 S278.down T277.down)))))))
 
-private def H286 : PLift ((gtest 17354989267200 8838475571079 || gBB 3 75 113141682 17354989267200 8838475571079) = true) := ⟨by decide +kernel⟩
-private def E287 : PLift (eloop (gBB 3) 4 73 602932027943 3212102400 1658561751 98 389017 394420 = true) := ⟨by decide +kernel⟩
-private def T288 : PLift (qloop (gBB 2) 3 99892 297 7632050986 256968192000 131026378329 = true) := ⟨by decide +kernel⟩
-private def S289 : PLift (segQ (gBB 2) 3 7632050986 256968192000 131026378329 56 185 = true) := ⟨by decide +kernel⟩
-private def S290 : PLift (segQ (gBB 2) 3 7632050986 256968192000 131026378329 17 151 = true) := ⟨by decide +kernel⟩
-private def S291 : PLift (segQ (gBB 2) 3 7632050986 256968192000 131026378329 12 127 = true) := ⟨by decide +kernel⟩
-private def S292 : PLift (segQ (gBB 2) 3 7632050986 256968192000 131026378329 12 103 = true) := ⟨by decide +kernel⟩
-private def S293 : PLift (segQ (gBB 2) 3 7632050986 256968192000 131026378329 11 81 = true) := ⟨by decide +kernel⟩
+private def H286 := ckp5 17354989267200 8838475571079 3 75 113141682 17354989267200 8838475571079
+private def E287 := ckp6 3 4 73 602932027943 3212102400 1658561751 98 389017 394420
+private def T288 := ckp3 2 3 99892 297 7632050986 256968192000 131026378329
+private def S289 := ckp4 2 3 7632050986 256968192000 131026378329 56 185
+private def S290 := ckp4 2 3 7632050986 256968192000 131026378329 17 151
+private def S291 := ckp4 2 3 7632050986 256968192000 131026378329 12 127
+private def S292 := ckp4 2 3 7632050986 256968192000 131026378329 12 103
+private def S293 := ckp4 2 3 7632050986 256968192000 131026378329 11 81
 private lemma O294 : gBB 3 81 7632050986 256968192000 131026378329 = true :=
   gBB_succ (k := 2) (qloop_seg (gBB 2) 3 7632050986 256968192000 131026378329 11 99989 81 S293.down (qloop_seg (gBB 2) 3 7632050986 256968192000 131026378329 12 99977 103 S292.down (qloop_seg (gBB 2) 3 7632050986 256968192000 131026378329 12 99965 127 S291.down (qloop_seg (gBB 2) 3 7632050986 256968192000 131026378329 17 99948 151 S290.down (qloop_seg (gBB 2) 3 7632050986 256968192000 131026378329 56 99892 185 S289.down T288.down)))))
 
-private def H295 : PLift ((gtest 20303699270400 10351083887991 || gBB 3 81 96608240 20303699270400 10351083887991) = true) := ⟨by decide +kernel⟩
-private def E296 : PLift (eloop (gBB 3) 4 79 602932027943 3212102400 1658561751 98 493039 499360 = true) := ⟨by decide +kernel⟩
-private def T297 : PLift (qloop (gBB 2) 3 99914 277 5853709009 334058649600 170831860353 = true) := ⟨by decide +kernel⟩
-private def S298 : PLift (segQ (gBB 2) 3 5853709009 334058649600 170831860353 57 163 = true) := ⟨by decide +kernel⟩
-private def S299 : PLift (segQ (gBB 2) 3 5853709009 334058649600 170831860353 6 151 = true) := ⟨by decide +kernel⟩
-private def S300 : PLift (segQ (gBB 2) 3 5853709009 334058649600 170831860353 23 105 = true) := ⟨by decide +kernel⟩
+private def H295 := ckp5 20303699270400 10351083887991 3 81 96608240 20303699270400 10351083887991
+private def E296 := ckp6 3 4 79 602932027943 3212102400 1658561751 98 493039 499360
+private def T297 := ckp3 2 3 99914 277 5853709009 334058649600 170831860353
+private def S298 := ckp4 2 3 5853709009 334058649600 170831860353 57 163
+private def S299 := ckp4 2 3 5853709009 334058649600 170831860353 6 151
+private def S300 := ckp4 2 3 5853709009 334058649600 170831860353 23 105
 private lemma O301 : gBB 3 105 5853709009 334058649600 170831860353 = true :=
   gBB_succ (k := 2) (qloop_seg (gBB 2) 3 5853709009 334058649600 170831860353 23 99977 105 S300.down (qloop_seg (gBB 2) 3 5853709009 334058649600 170831860353 6 99971 151 S299.down (qloop_seg (gBB 2) 3 5853709009 334058649600 170831860353 57 99914 163 S298.down T297.down)))
 
-private def E302 : PLift (eloop (gBB 3) 4 103 602932027943 3212102400 1658561751 99 10609 10713 = true) := ⟨by decide +kernel⟩
-private def T303 : PLift (qloop (gBB 2) 3 99933 263 4747496283 411149107200 210637342377 = true) := ⟨by decide +kernel⟩
-private def S304 : PLift (segQ (gBB 2) 3 4747496283 411149107200 210637342377 35 193 = true) := ⟨by decide +kernel⟩
-private def S305 : PLift (segQ (gBB 2) 3 4747496283 411149107200 210637342377 32 129 = true) := ⟨by decide +kernel⟩
+private def E302 := ckp6 3 4 103 602932027943 3212102400 1658561751 99 10609 10713
+private def T303 := ckp3 2 3 99933 263 4747496283 411149107200 210637342377
+private def S304 := ckp4 2 3 4747496283 411149107200 210637342377 35 193
+private def S305 := ckp4 2 3 4747496283 411149107200 210637342377 32 129
 private lemma O306 : gBB 3 129 4747496283 411149107200 210637342377 = true :=
   gBB_succ (k := 2) (qloop_seg (gBB 2) 3 4747496283 411149107200 210637342377 32 99968 129 S305.down (qloop_seg (gBB 2) 3 4747496283 411149107200 210637342377 35 99933 193 S304.down T303.down))
 
-private def E307 : PLift (eloop (gBB 3) 4 127 602932027943 3212102400 1658561751 99 16129 16257 = true) := ⟨by decide +kernel⟩
-private def T308 : PLift (qloop (gBB 3) 4 99920 229 602932027943 3212102400 1658561751 = true) := ⟨by decide +kernel⟩
-private def S309 : PLift (segQ (gBB 3) 4 602932027943 3212102400 1658561751 27 175 = true) := ⟨by decide +kernel⟩
-private def S310 : PLift (segQ (gBB 3) 4 602932027943 3212102400 1658561751 23 129 = true) := ⟨by decide +kernel⟩
-private def S311 : PLift (segQ (gBB 3) 4 602932027943 3212102400 1658561751 11 105 = true) := ⟨by decide +kernel⟩
-private def S312 : PLift (segQ (gBB 3) 4 602932027943 3212102400 1658561751 11 81 = true) := ⟨by decide +kernel⟩
-private def S313 : PLift (segQ (gBB 3) 4 602932027943 3212102400 1658561751 2 75 = true) := ⟨by decide +kernel⟩
-private def S314 : PLift (segQ (gBB 3) 4 602932027943 3212102400 1658561751 2 69 = true) := ⟨by decide +kernel⟩
+private def E307 := ckp6 3 4 127 602932027943 3212102400 1658561751 99 16129 16257
+private def T308 := ckp3 3 4 99920 229 602932027943 3212102400 1658561751
+private def S309 := ckp4 3 4 602932027943 3212102400 1658561751 27 175
+private def S310 := ckp4 3 4 602932027943 3212102400 1658561751 23 129
+private def S311 := ckp4 3 4 602932027943 3212102400 1658561751 11 105
+private def S312 := ckp4 3 4 602932027943 3212102400 1658561751 11 81
+private def S313 := ckp4 3 4 602932027943 3212102400 1658561751 2 75
+private def S314 := ckp4 3 4 602932027943 3212102400 1658561751 2 69
 private lemma O315 : gBB 4 69 602932027943 3212102400 1658561751 = true :=
   gBB_succ (k := 3) (qloop_seg (gBB 3) 4 602932027943 3212102400 1658561751 2 99998 69 S314.down (qloop_seg (gBB 3) 4 602932027943 3212102400 1658561751 1 99997 73 (seg_one1 (rec := (gBB 3)) (j := 4) (cap := 602932027943) (num := 3212102400) (den := 1658561751) (q := 73) (eloop_cons (rec := (gBB 3)) (j := 4) (q := 73) (cap := 602932027943) (num := 3212102400) (den := 1658561751) (n := 99) (pw := 73) (s := 74) (rec_ok (a := gtest 237695577600 121075007823) O285) (eloop_cons (rec := (gBB 3)) (j := 4) (q := 73) (cap := 602932027943) (num := 3212102400) (den := 1658561751) (n := 98) (pw := 5329) (s := 5403) H286.down E287.down))) (qloop_seg (gBB 3) 4 602932027943 3212102400 1658561751 2 99995 75 S313.down (qloop_seg (gBB 3) 4 602932027943 3212102400 1658561751 1 99994 79 (seg_one1 (rec := (gBB 3)) (j := 4) (cap := 602932027943) (num := 3212102400) (den := 1658561751) (q := 79) (eloop_cons (rec := (gBB 3)) (j := 4) (q := 79) (cap := 602932027943) (num := 3212102400) (den := 1658561751) (n := 99) (pw := 79) (s := 80) (rec_ok (a := gtest 256968192000 131026378329) O294) (eloop_cons (rec := (gBB 3)) (j := 4) (q := 79) (cap := 602932027943) (num := 3212102400) (den := 1658561751) (n := 98) (pw := 6241) (s := 6321) H295.down E296.down))) (qloop_seg (gBB 3) 4 602932027943 3212102400 1658561751 11 99983 81 S312.down (qloop_seg (gBB 3) 4 602932027943 3212102400 1658561751 1 99982 103 (seg_one1 (rec := (gBB 3)) (j := 4) (cap := 602932027943) (num := 3212102400) (den := 1658561751) (q := 103) (eloop_cons (rec := (gBB 3)) (j := 4) (q := 103) (cap := 602932027943) (num := 3212102400) (den := 1658561751) (n := 99) (pw := 103) (s := 104) (rec_ok (a := gtest 334058649600 170831860353) O301) E302.down)) (qloop_seg (gBB 3) 4 602932027943 3212102400 1658561751 11 99971 105 S311.down (qloop_seg (gBB 3) 4 602932027943 3212102400 1658561751 1 99970 127 (seg_one1 (rec := (gBB 3)) (j := 4) (cap := 602932027943) (num := 3212102400) (den := 1658561751) (q := 127) (eloop_cons (rec := (gBB 3)) (j := 4) (q := 127) (cap := 602932027943) (num := 3212102400) (den := 1658561751) (n := 99) (pw := 127) (s := 128) (rec_ok (a := gtest 411149107200 210637342377) O306) E307.down)) (qloop_seg (gBB 3) 4 602932027943 3212102400 1658561751 23 99947 129 S310.down (qloop_seg (gBB 3) 4 602932027943 3212102400 1658561751 27 99920 175 S309.down T308.down))))))))))
 
-private def C316 : PLift (caseOK 3 1 67 2 = true) := ⟨by decide +kernel⟩
-private def C317 : PLift (caseOK 3 1 67 3 = true) := ⟨by decide +kernel⟩
-private def C318 : PLift (caseOK 3 1 67 4 = true) := ⟨by decide +kernel⟩
+private def C316 := ckp2 3 67 2
+private def C317 := ckp2 3 67 3
+private def C318 := ckp2 3 67 4
 private lemma QH319 : qsR 3 1 67 1 = true := by
-  have hE : ∀ e ∈ List.range' 1 4, caseOK 3 1 67 e = true := by
+  have hE : ∀ e ∈ range' 1 4, caseOK 3 1 67 e = true := by
     intro e he
-    rw [List.mem_range'_1] at he
+    rw [mem_range'_1] at he
     obtain ⟨h1, h2⟩ := he
     interval_cases e
-    · exact (caseOK_of (q := 67) (e := 1) O315)
-    · exact C316.down
-    · exact C317.down
-    · exact C318.down
-  show (smallDiv 67 || (List.range' 1 4).all (fun e => caseOK 3 1 67 e)) && true = true
-  rw [List.all_eq_true.mpr hE]
+    exacts [(caseOK_of (q := 67) (e := 1) O315), C316.down, C317.down, C318.down]
+  show (smallDiv 67 || (range' 1 4).all (fun e => caseOK 3 1 67 e)) && true = true
+  rw [all_eq_true.2 hE]
   simp
 
-private def QS320 : PLift (qsR 3 1 69 2 = true) := ⟨by decide +kernel⟩
-private def T321 : PLift (qloop (gBB 2) 3 99895 291 7004759124 279641856000 142760083851 = true) := ⟨by decide +kernel⟩
-private def S322 : PLift (segQ (gBB 2) 3 7004759124 279641856000 142760083851 49 193 = true) := ⟨by decide +kernel⟩
-private def S323 : PLift (segQ (gBB 2) 3 7004759124 279641856000 142760083851 21 151 = true) := ⟨by decide +kernel⟩
-private def S324 : PLift (segQ (gBB 2) 3 7004759124 279641856000 142760083851 22 107 = true) := ⟨by decide +kernel⟩
-private def S325 : PLift (segQ (gBB 2) 3 7004759124 279641856000 142760083851 13 81 = true) := ⟨by decide +kernel⟩
+private def QS320 := ckp1 3 69 2
+private def T321 := ckp3 2 3 99895 291 7004759124 279641856000 142760083851
+private def S322 := ckp4 2 3 7004759124 279641856000 142760083851 49 193
+private def S323 := ckp4 2 3 7004759124 279641856000 142760083851 21 151
+private def S324 := ckp4 2 3 7004759124 279641856000 142760083851 22 107
+private def S325 := ckp4 2 3 7004759124 279641856000 142760083851 13 81
 private lemma O326 : gBB 3 81 7004759124 279641856000 142760083851 = true :=
   gBB_succ (k := 2) (qloop_seg (gBB 2) 3 7004759124 279641856000 142760083851 13 99987 81 S325.down (qloop_seg (gBB 2) 3 7004759124 279641856000 142760083851 22 99965 107 S324.down (qloop_seg (gBB 2) 3 7004759124 279641856000 142760083851 21 99944 151 S323.down (qloop_seg (gBB 2) 3 7004759124 279641856000 142760083851 49 99895 193 S322.down T321.down))))
 
-private def H327 : PLift ((gtest 22095202147200 11278046624229 || gBB 3 81 88667837 22095202147200 11278046624229) = true) := ⟨by decide +kernel⟩
-private def E328 : PLift (eloop (gBB 3) 4 79 553375970852 3495523200 1807089669 98 493039 499360 = true) := ⟨by decide +kernel⟩
-private def T329 : PLift (qloop (gBB 2) 3 99917 271 5372582241 363534412800 186130235907 = true) := ⟨by decide +kernel⟩
-private def S330 : PLift (segQ (gBB 2) 3 5372582241 363534412800 186130235907 49 173 = true) := ⟨by decide +kernel⟩
-private def S331 : PLift (segQ (gBB 2) 3 5372582241 363534412800 186130235907 11 151 = true) := ⟨by decide +kernel⟩
-private def S332 : PLift (segQ (gBB 2) 3 5372582241 363534412800 186130235907 23 105 = true) := ⟨by decide +kernel⟩
+private def H327 := ckp5 22095202147200 11278046624229 3 81 88667837 22095202147200 11278046624229
+private def E328 := ckp6 3 4 79 553375970852 3495523200 1807089669 98 493039 499360
+private def T329 := ckp3 2 3 99917 271 5372582241 363534412800 186130235907
+private def S330 := ckp4 2 3 5372582241 363534412800 186130235907 49 173
+private def S331 := ckp4 2 3 5372582241 363534412800 186130235907 11 151
+private def S332 := ckp4 2 3 5372582241 363534412800 186130235907 23 105
 private lemma O333 : gBB 3 105 5372582241 363534412800 186130235907 = true :=
   gBB_succ (k := 2) (qloop_seg (gBB 2) 3 5372582241 363534412800 186130235907 23 99977 105 S332.down (qloop_seg (gBB 2) 3 5372582241 363534412800 186130235907 11 99966 151 S331.down (qloop_seg (gBB 2) 3 5372582241 363534412800 186130235907 49 99917 173 S330.down T329.down)))
 
-private def E334 : PLift (eloop (gBB 3) 4 103 553375970852 3495523200 1807089669 99 10609 10713 = true) := ⟨by decide +kernel⟩
-private def T335 : PLift (qloop (gBB 3) 4 99925 225 553375970852 3495523200 1807089669 = true) := ⟨by decide +kernel⟩
-private def S336 : PLift (segQ (gBB 3) 4 553375970852 3495523200 1807089669 4 217 = true) := ⟨by decide +kernel⟩
-private def S337 : PLift (segQ (gBB 3) 4 553375970852 3495523200 1807089669 37 143 = true) := ⟨by decide +kernel⟩
-private def S338 : PLift (segQ (gBB 3) 4 553375970852 3495523200 1807089669 19 105 = true) := ⟨by decide +kernel⟩
-private def S339 : PLift (segQ (gBB 3) 4 553375970852 3495523200 1807089669 11 81 = true) := ⟨by decide +kernel⟩
-private def S340 : PLift (segQ (gBB 3) 4 553375970852 3495523200 1807089669 2 75 = true) := ⟨by decide +kernel⟩
+private def E334 := ckp6 3 4 103 553375970852 3495523200 1807089669 99 10609 10713
+private def T335 := ckp3 3 4 99925 225 553375970852 3495523200 1807089669
+private def S336 := ckp4 3 4 553375970852 3495523200 1807089669 4 217
+private def S337 := ckp4 3 4 553375970852 3495523200 1807089669 37 143
+private def S338 := ckp4 3 4 553375970852 3495523200 1807089669 19 105
+private def S339 := ckp4 3 4 553375970852 3495523200 1807089669 11 81
+private def S340 := ckp4 3 4 553375970852 3495523200 1807089669 2 75
 private lemma O341 : gBB 4 75 553375970852 3495523200 1807089669 = true :=
   gBB_succ (k := 3) (qloop_seg (gBB 3) 4 553375970852 3495523200 1807089669 2 99998 75 S340.down (qloop_seg (gBB 3) 4 553375970852 3495523200 1807089669 1 99997 79 (seg_one1 (rec := (gBB 3)) (j := 4) (cap := 553375970852) (num := 3495523200) (den := 1807089669) (q := 79) (eloop_cons (rec := (gBB 3)) (j := 4) (q := 79) (cap := 553375970852) (num := 3495523200) (den := 1807089669) (n := 99) (pw := 79) (s := 80) (rec_ok (a := gtest 279641856000 142760083851) O326) (eloop_cons (rec := (gBB 3)) (j := 4) (q := 79) (cap := 553375970852) (num := 3495523200) (den := 1807089669) (n := 98) (pw := 6241) (s := 6321) H327.down E328.down))) (qloop_seg (gBB 3) 4 553375970852 3495523200 1807089669 11 99986 81 S339.down (qloop_seg (gBB 3) 4 553375970852 3495523200 1807089669 1 99985 103 (seg_one1 (rec := (gBB 3)) (j := 4) (cap := 553375970852) (num := 3495523200) (den := 1807089669) (q := 103) (eloop_cons (rec := (gBB 3)) (j := 4) (q := 103) (cap := 553375970852) (num := 3495523200) (den := 1807089669) (n := 99) (pw := 103) (s := 104) (rec_ok (a := gtest 363534412800 186130235907) O333) E334.down)) (qloop_seg (gBB 3) 4 553375970852 3495523200 1807089669 19 99966 105 S338.down (qloop_seg (gBB 3) 4 553375970852 3495523200 1807089669 37 99929 143 S337.down (qloop_seg (gBB 3) 4 553375970852 3495523200 1807089669 4 99925 217 S336.down T335.down)))))))
 
-private def C342 : PLift (caseOK 3 1 73 2 = true) := ⟨by decide +kernel⟩
-private def C343 : PLift (caseOK 3 1 73 3 = true) := ⟨by decide +kernel⟩
-private def C344 : PLift (caseOK 3 1 73 4 = true) := ⟨by decide +kernel⟩
+private def C342 := ckp2 3 73 2
+private def C343 := ckp2 3 73 3
+private def C344 := ckp2 3 73 4
 private lemma QH345 : qsR 3 1 73 1 = true := by
-  have hE : ∀ e ∈ List.range' 1 4, caseOK 3 1 73 e = true := by
+  have hE : ∀ e ∈ range' 1 4, caseOK 3 1 73 e = true := by
     intro e he
-    rw [List.mem_range'_1] at he
+    rw [mem_range'_1] at he
     obtain ⟨h1, h2⟩ := he
     interval_cases e
-    · exact (caseOK_of (q := 73) (e := 1) O341)
-    · exact C342.down
-    · exact C343.down
-    · exact C344.down
-  show (smallDiv 73 || (List.range' 1 4).all (fun e => caseOK 3 1 73 e)) && true = true
-  rw [List.all_eq_true.mpr hE]
+    exacts [(caseOK_of (q := 73) (e := 1) O341), C342.down, C343.down, C344.down]
+  show (smallDiv 73 || (range' 1 4).all (fun e => caseOK 3 1 73 e)) && true = true
+  rw [all_eq_true.2 hE]
   simp
 
-private def QS346 : PLift (qsR 3 1 75 2 = true) := ⟨by decide +kernel⟩
-private def T347 : PLift (qloop (gBB 2) 3 99919 267 4964538020 393010176000 201428611461 = true) := ⟨by decide +kernel⟩
-private def S348 : PLift (segQ (gBB 2) 3 4964538020 393010176000 201428611461 52 163 = true) := ⟨by decide +kernel⟩
-private def S349 : PLift (segQ (gBB 2) 3 4964538020 393010176000 201428611461 29 105 = true) := ⟨by decide +kernel⟩
+private def QS346 := ckp1 3 75 2
+private def T347 := ckp3 2 3 99919 267 4964538020 393010176000 201428611461
+private def S348 := ckp4 2 3 4964538020 393010176000 201428611461 52 163
+private def S349 := ckp4 2 3 4964538020 393010176000 201428611461 29 105
 private lemma O350 : gBB 3 105 4964538020 393010176000 201428611461 = true :=
   gBB_succ (k := 2) (qloop_seg (gBB 2) 3 4964538020 393010176000 201428611461 29 99971 105 S349.down (qloop_seg (gBB 2) 3 4964538020 393010176000 201428611461 52 99919 163 S348.down T347.down))
 
-private def E351 : PLift (eloop (gBB 3) 4 103 511347416104 3778944000 1955617587 99 10609 10713 = true) := ⟨by decide +kernel⟩
-private def T352 : PLift (qloop (gBB 3) 4 99930 221 511347416104 3778944000 1955617587 = true) := ⟨by decide +kernel⟩
-private def S353 : PLift (segQ (gBB 3) 4 511347416104 3778944000 1955617587 25 171 = true) := ⟨by decide +kernel⟩
-private def S354 : PLift (segQ (gBB 3) 4 511347416104 3778944000 1955617587 33 105 = true) := ⟨by decide +kernel⟩
-private def S355 : PLift (segQ (gBB 3) 4 511347416104 3778944000 1955617587 11 81 = true) := ⟨by decide +kernel⟩
+private def E351 := ckp6 3 4 103 511347416104 3778944000 1955617587 99 10609 10713
+private def T352 := ckp3 3 4 99930 221 511347416104 3778944000 1955617587
+private def S353 := ckp4 3 4 511347416104 3778944000 1955617587 25 171
+private def S354 := ckp4 3 4 511347416104 3778944000 1955617587 33 105
+private def S355 := ckp4 3 4 511347416104 3778944000 1955617587 11 81
 private lemma O356 : gBB 4 81 511347416104 3778944000 1955617587 = true :=
   gBB_succ (k := 3) (qloop_seg (gBB 3) 4 511347416104 3778944000 1955617587 11 99989 81 S355.down (qloop_seg (gBB 3) 4 511347416104 3778944000 1955617587 1 99988 103 (seg_one1 (rec := (gBB 3)) (j := 4) (cap := 511347416104) (num := 3778944000) (den := 1955617587) (q := 103) (eloop_cons (rec := (gBB 3)) (j := 4) (q := 103) (cap := 511347416104) (num := 3778944000) (den := 1955617587) (n := 99) (pw := 103) (s := 104) (rec_ok (a := gtest 393010176000 201428611461) O350) E351.down)) (qloop_seg (gBB 3) 4 511347416104 3778944000 1955617587 33 99955 105 S354.down (qloop_seg (gBB 3) 4 511347416104 3778944000 1955617587 25 99930 171 S353.down T352.down))))
 
-private def C357 : PLift (caseOK 3 1 79 2 = true) := ⟨by decide +kernel⟩
-private def C358 : PLift (caseOK 3 1 79 3 = true) := ⟨by decide +kernel⟩
-private def C359 : PLift (caseOK 3 1 79 4 = true) := ⟨by decide +kernel⟩
+private def C357 := ckp2 3 79 2
+private def C358 := ckp2 3 79 3
+private def C359 := ckp2 3 79 4
 private lemma QH360 : qsR 3 1 79 1 = true := by
-  have hE : ∀ e ∈ List.range' 1 4, caseOK 3 1 79 e = true := by
+  have hE : ∀ e ∈ range' 1 4, caseOK 3 1 79 e = true := by
     intro e he
-    rw [List.mem_range'_1] at he
+    rw [mem_range'_1] at he
     obtain ⟨h1, h2⟩ := he
     interval_cases e
-    · exact (caseOK_of (q := 79) (e := 1) O356)
-    · exact C357.down
-    · exact C358.down
-    · exact C359.down
-  show (smallDiv 79 || (List.range' 1 4).all (fun e => caseOK 3 1 79 e)) && true = true
-  rw [List.all_eq_true.mpr hE]
+    exacts [(caseOK_of (q := 79) (e := 1) O356), C357.down, C358.down, C359.down]
+  show (smallDiv 79 || (range' 1 4).all (fun e => caseOK 3 1 79 e)) && true = true
+  rw [all_eq_true.2 hE]
   simp
 
-private def QS361 : PLift (qsR 3 1 81 19 = true) := ⟨by decide +kernel⟩
-private def QS362 : PLift (qsR 3 1 119 116 = true) := ⟨by decide +kernel⟩
+private def QS361 := ckp1 3 81 19
+private def QS362 := ckp1 3 119 116
 private def X11 : PLift (boxOK 3 1 = true) := ⟨box_of XB220.down (qs_split 39 11 145 QS221.down (qs_split 61 1 144 QH275 (qs_split 63 2 142 QS276.down (qs_split 67 1 141 QH319 (qs_split 69 2 139 QS320.down (qs_split 73 1 138 QH345 (qs_split 75 2 136 QS346.down (qs_split 79 1 135 QH360 (qs_split 81 19 116 QS361.down QS362.down)))))))))⟩
 
-private def X12 : PLift (boxOK 3 2 = true) := ⟨by decide +kernel⟩
-private def X13 : PLift (boxOK 3 3 = true) := ⟨by decide +kernel⟩
-private def X14 : PLift (boxOK 3 4 = true) := ⟨by decide +kernel⟩
+private def X12 := ckp7 3 2
+private def X13 := ckp7 3 3
+private def X14 := ckp7 3 4
 private def XB363 : PLift (baseB 4 1 = true) := ⟨by decide +kernel⟩
-private def QS364 : PLift (qsR 4 1 39 17 = true) := ⟨by decide +kernel⟩
-private def QS365 : PLift (qsR 4 1 73 139 = true) := ⟨by decide +kernel⟩
+private def QS364 := ckp1 4 39 17
+private def QS365 := ckp1 4 73 139
 private def X15 : PLift (boxOK 4 1 = true) := ⟨box_of XB363.down (qs_split 39 17 139 QS364.down QS365.down)⟩
 
-private def X16 : PLift (boxOK 4 2 = true) := ⟨by decide +kernel⟩
-private def X17 : PLift (boxOK 4 3 = true) := ⟨by decide +kernel⟩
-private def X18 : PLift (boxOK 5 1 = true) := ⟨by decide +kernel⟩
-private def X19 : PLift (boxOK 5 2 = true) := ⟨by decide +kernel⟩
-private def X20 : PLift (boxOK 6 1 = true) := ⟨by decide +kernel⟩
-private def X21 : PLift (boxOK 6 2 = true) := ⟨by decide +kernel⟩
-private def X22 : PLift (boxOK 7 1 = true) := ⟨by decide +kernel⟩
+private def X16 := ckp7 4 2
+private def X17 := ckp7 4 3
+private def X18 := ckp7 5 1
+private def X19 := ckp7 5 2
+private def X20 := ckp7 6 1
+private def X21 := ckp7 6 2
+private def X22 := ckp7 7 1
 
 private def boxL : List ℕ → Bool
   | [b1, b2] => boxOK b1 b2
@@ -1560,10 +1569,10 @@ private def liveL0 : List (List ℕ) :=
   [[1, 1], [1, 2], [1, 3], [1, 4], [1, 5], [1, 6]]
 
 private lemma LC0 : ∀ l ∈ liveL0, boxL l = true :=
-  List.forall_mem_cons.mpr ⟨X0.down, List.forall_mem_cons.mpr ⟨X1.down, List.forall_mem_cons.mpr ⟨X2.down, List.forall_mem_cons.mpr ⟨X3.down, List.forall_mem_cons.mpr ⟨X4.down, List.forall_mem_cons.mpr ⟨X5.down, fun _ h => nomatch h⟩⟩⟩⟩⟩⟩
+  List.forall_mem_cons.2 ⟨X0.down, List.forall_mem_cons.2 ⟨X1.down, List.forall_mem_cons.2 ⟨X2.down, List.forall_mem_cons.2 ⟨X3.down, List.forall_mem_cons.2 ⟨X4.down, List.forall_mem_cons.2 ⟨X5.down, fun _ h => nomatch h⟩⟩⟩⟩⟩⟩
 
 private def allB1 : List (List ℕ) :=
-  (List.range' 1 6).map (fun b2 => [1, b2])
+  (range' 1 6).map (fun b2 => [1, b2])
 
 private lemma cover1 : (allB1).filter liveP = liveL0 := by decide +kernel
 
@@ -1574,21 +1583,21 @@ private lemma boxv1 {b2 : ℕ} (hb2 : 1 ≤ b2) (hna : SF 1 b2 < 2 * PF 1 b2) (h
     have k2 : 10 ^ 21 ≤ PF 1 7 * 7125631695 := by norm_num [PF]
     have k3 := Nat.mul_le_mul_right 7125631695 k1
     omega
-  have hm : [1, b2] ∈ allB1 := List.mem_map.mpr ⟨b2, List.mem_range'_1.mpr ⟨hb2, by omega⟩, rfl⟩
+  have hm : [1, b2] ∈ allB1 := List.mem_map.2 ⟨b2, mem_range'_1.2 ⟨hb2, by omega⟩, rfl⟩
   have hlv : [1, b2] ∈ liveL0 := by
     rw [← cover1]
-    refine List.mem_filter.mpr ⟨hm, ?_⟩
-    simp only [liveP, decide_eq_true hs, decide_eq_false (Nat.not_le.mpr hna), Bool.not_false, Bool.and_self]
+    refine List.mem_filter.2 ⟨hm, ?_⟩
+    simp only [liveP, decide_eq_true hs, decide_eq_false (Nat.not_le.2 hna), Bool.not_false, Bool.and_self]
   exact LC0 _ hlv
 
 private def liveL1 : List (List ℕ) :=
   [[2, 1], [2, 2], [2, 3], [2, 4], [2, 5]]
 
 private lemma LC1 : ∀ l ∈ liveL1, boxL l = true :=
-  List.forall_mem_cons.mpr ⟨X6.down, List.forall_mem_cons.mpr ⟨X7.down, List.forall_mem_cons.mpr ⟨X8.down, List.forall_mem_cons.mpr ⟨X9.down, List.forall_mem_cons.mpr ⟨X10.down, fun _ h => nomatch h⟩⟩⟩⟩⟩
+  List.forall_mem_cons.2 ⟨X6.down, List.forall_mem_cons.2 ⟨X7.down, List.forall_mem_cons.2 ⟨X8.down, List.forall_mem_cons.2 ⟨X9.down, List.forall_mem_cons.2 ⟨X10.down, fun _ h => nomatch h⟩⟩⟩⟩⟩
 
 private def allB2 : List (List ℕ) :=
-  (List.range' 1 5).map (fun b2 => [2, b2])
+  (range' 1 5).map (fun b2 => [2, b2])
 
 private lemma cover2 : (allB2).filter liveP = liveL1 := by decide +kernel
 
@@ -1599,21 +1608,21 @@ private lemma boxv2 {b2 : ℕ} (hb2 : 1 ≤ b2) (hna : SF 2 b2 < 2 * PF 2 b2) (h
     have k2 : 10 ^ 21 ≤ PF 2 6 * 7125631695 := by norm_num [PF]
     have k3 := Nat.mul_le_mul_right 7125631695 k1
     omega
-  have hm : [2, b2] ∈ allB2 := List.mem_map.mpr ⟨b2, List.mem_range'_1.mpr ⟨hb2, by omega⟩, rfl⟩
+  have hm : [2, b2] ∈ allB2 := List.mem_map.2 ⟨b2, mem_range'_1.2 ⟨hb2, by omega⟩, rfl⟩
   have hlv : [2, b2] ∈ liveL1 := by
     rw [← cover2]
-    refine List.mem_filter.mpr ⟨hm, ?_⟩
-    simp only [liveP, decide_eq_true hs, decide_eq_false (Nat.not_le.mpr hna), Bool.not_false, Bool.and_self]
+    refine List.mem_filter.2 ⟨hm, ?_⟩
+    simp only [liveP, decide_eq_true hs, decide_eq_false (Nat.not_le.2 hna), Bool.not_false, Bool.and_self]
   exact LC1 _ hlv
 
 private def liveL2 : List (List ℕ) :=
   [[3, 1], [3, 2], [3, 3], [3, 4]]
 
 private lemma LC2 : ∀ l ∈ liveL2, boxL l = true :=
-  List.forall_mem_cons.mpr ⟨X11.down, List.forall_mem_cons.mpr ⟨X12.down, List.forall_mem_cons.mpr ⟨X13.down, List.forall_mem_cons.mpr ⟨X14.down, fun _ h => nomatch h⟩⟩⟩⟩
+  List.forall_mem_cons.2 ⟨X11.down, List.forall_mem_cons.2 ⟨X12.down, List.forall_mem_cons.2 ⟨X13.down, List.forall_mem_cons.2 ⟨X14.down, fun _ h => nomatch h⟩⟩⟩⟩
 
 private def allB3 : List (List ℕ) :=
-  (List.range' 1 4).map (fun b2 => [3, b2])
+  (range' 1 4).map (fun b2 => [3, b2])
 
 private lemma cover3 : (allB3).filter liveP = liveL2 := by decide +kernel
 
@@ -1624,21 +1633,21 @@ private lemma boxv3 {b2 : ℕ} (hb2 : 1 ≤ b2) (hna : SF 3 b2 < 2 * PF 3 b2) (h
     have k2 : 10 ^ 21 ≤ PF 3 5 * 7125631695 := by norm_num [PF]
     have k3 := Nat.mul_le_mul_right 7125631695 k1
     omega
-  have hm : [3, b2] ∈ allB3 := List.mem_map.mpr ⟨b2, List.mem_range'_1.mpr ⟨hb2, by omega⟩, rfl⟩
+  have hm : [3, b2] ∈ allB3 := List.mem_map.2 ⟨b2, mem_range'_1.2 ⟨hb2, by omega⟩, rfl⟩
   have hlv : [3, b2] ∈ liveL2 := by
     rw [← cover3]
-    refine List.mem_filter.mpr ⟨hm, ?_⟩
-    simp only [liveP, decide_eq_true hs, decide_eq_false (Nat.not_le.mpr hna), Bool.not_false, Bool.and_self]
+    refine List.mem_filter.2 ⟨hm, ?_⟩
+    simp only [liveP, decide_eq_true hs, decide_eq_false (Nat.not_le.2 hna), Bool.not_false, Bool.and_self]
   exact LC2 _ hlv
 
 private def liveL3 : List (List ℕ) :=
   [[4, 1], [4, 2], [4, 3]]
 
 private lemma LC3 : ∀ l ∈ liveL3, boxL l = true :=
-  List.forall_mem_cons.mpr ⟨X15.down, List.forall_mem_cons.mpr ⟨X16.down, List.forall_mem_cons.mpr ⟨X17.down, fun _ h => nomatch h⟩⟩⟩
+  List.forall_mem_cons.2 ⟨X15.down, List.forall_mem_cons.2 ⟨X16.down, List.forall_mem_cons.2 ⟨X17.down, fun _ h => nomatch h⟩⟩⟩
 
 private def allB4 : List (List ℕ) :=
-  (List.range' 1 3).map (fun b2 => [4, b2])
+  (range' 1 3).map (fun b2 => [4, b2])
 
 private lemma cover4 : (allB4).filter liveP = liveL3 := by decide +kernel
 
@@ -1649,21 +1658,21 @@ private lemma boxv4 {b2 : ℕ} (hb2 : 1 ≤ b2) (hna : SF 4 b2 < 2 * PF 4 b2) (h
     have k2 : 10 ^ 21 ≤ PF 4 4 * 7125631695 := by norm_num [PF]
     have k3 := Nat.mul_le_mul_right 7125631695 k1
     omega
-  have hm : [4, b2] ∈ allB4 := List.mem_map.mpr ⟨b2, List.mem_range'_1.mpr ⟨hb2, by omega⟩, rfl⟩
+  have hm : [4, b2] ∈ allB4 := List.mem_map.2 ⟨b2, mem_range'_1.2 ⟨hb2, by omega⟩, rfl⟩
   have hlv : [4, b2] ∈ liveL3 := by
     rw [← cover4]
-    refine List.mem_filter.mpr ⟨hm, ?_⟩
-    simp only [liveP, decide_eq_true hs, decide_eq_false (Nat.not_le.mpr hna), Bool.not_false, Bool.and_self]
+    refine List.mem_filter.2 ⟨hm, ?_⟩
+    simp only [liveP, decide_eq_true hs, decide_eq_false (Nat.not_le.2 hna), Bool.not_false, Bool.and_self]
   exact LC3 _ hlv
 
 private def liveL4 : List (List ℕ) :=
   [[5, 1], [5, 2]]
 
 private lemma LC4 : ∀ l ∈ liveL4, boxL l = true :=
-  List.forall_mem_cons.mpr ⟨X18.down, List.forall_mem_cons.mpr ⟨X19.down, fun _ h => nomatch h⟩⟩
+  List.forall_mem_cons.2 ⟨X18.down, List.forall_mem_cons.2 ⟨X19.down, fun _ h => nomatch h⟩⟩
 
 private def allB5 : List (List ℕ) :=
-  (List.range' 1 2).map (fun b2 => [5, b2])
+  (range' 1 2).map (fun b2 => [5, b2])
 
 private lemma cover5 : (allB5).filter liveP = liveL4 := by decide +kernel
 
@@ -1674,21 +1683,21 @@ private lemma boxv5 {b2 : ℕ} (hb2 : 1 ≤ b2) (hna : SF 5 b2 < 2 * PF 5 b2) (h
     have k2 : 10 ^ 21 ≤ PF 5 3 * 7125631695 := by norm_num [PF]
     have k3 := Nat.mul_le_mul_right 7125631695 k1
     omega
-  have hm : [5, b2] ∈ allB5 := List.mem_map.mpr ⟨b2, List.mem_range'_1.mpr ⟨hb2, by omega⟩, rfl⟩
+  have hm : [5, b2] ∈ allB5 := List.mem_map.2 ⟨b2, mem_range'_1.2 ⟨hb2, by omega⟩, rfl⟩
   have hlv : [5, b2] ∈ liveL4 := by
     rw [← cover5]
-    refine List.mem_filter.mpr ⟨hm, ?_⟩
-    simp only [liveP, decide_eq_true hs, decide_eq_false (Nat.not_le.mpr hna), Bool.not_false, Bool.and_self]
+    refine List.mem_filter.2 ⟨hm, ?_⟩
+    simp only [liveP, decide_eq_true hs, decide_eq_false (Nat.not_le.2 hna), Bool.not_false, Bool.and_self]
   exact LC4 _ hlv
 
 private def liveL5 : List (List ℕ) :=
   [[6, 1], [6, 2]]
 
 private lemma LC5 : ∀ l ∈ liveL5, boxL l = true :=
-  List.forall_mem_cons.mpr ⟨X20.down, List.forall_mem_cons.mpr ⟨X21.down, fun _ h => nomatch h⟩⟩
+  List.forall_mem_cons.2 ⟨X20.down, List.forall_mem_cons.2 ⟨X21.down, fun _ h => nomatch h⟩⟩
 
 private def allB6 : List (List ℕ) :=
-  (List.range' 1 2).map (fun b2 => [6, b2])
+  (range' 1 2).map (fun b2 => [6, b2])
 
 private lemma cover6 : (allB6).filter liveP = liveL5 := by decide +kernel
 
@@ -1699,21 +1708,21 @@ private lemma boxv6 {b2 : ℕ} (hb2 : 1 ≤ b2) (hna : SF 6 b2 < 2 * PF 6 b2) (h
     have k2 : 10 ^ 21 ≤ PF 6 3 * 7125631695 := by norm_num [PF]
     have k3 := Nat.mul_le_mul_right 7125631695 k1
     omega
-  have hm : [6, b2] ∈ allB6 := List.mem_map.mpr ⟨b2, List.mem_range'_1.mpr ⟨hb2, by omega⟩, rfl⟩
+  have hm : [6, b2] ∈ allB6 := List.mem_map.2 ⟨b2, mem_range'_1.2 ⟨hb2, by omega⟩, rfl⟩
   have hlv : [6, b2] ∈ liveL5 := by
     rw [← cover6]
-    refine List.mem_filter.mpr ⟨hm, ?_⟩
-    simp only [liveP, decide_eq_true hs, decide_eq_false (Nat.not_le.mpr hna), Bool.not_false, Bool.and_self]
+    refine List.mem_filter.2 ⟨hm, ?_⟩
+    simp only [liveP, decide_eq_true hs, decide_eq_false (Nat.not_le.2 hna), Bool.not_false, Bool.and_self]
   exact LC5 _ hlv
 
 private def liveL6 : List (List ℕ) :=
   [[7, 1]]
 
 private lemma LC6 : ∀ l ∈ liveL6, boxL l = true :=
-  List.forall_mem_cons.mpr ⟨X22.down, fun _ h => nomatch h⟩
+  List.forall_mem_cons.2 ⟨X22.down, fun _ h => nomatch h⟩
 
 private def allB7 : List (List ℕ) :=
-  (List.range' 1 1).map (fun b2 => [7, b2])
+  (range' 1 1).map (fun b2 => [7, b2])
 
 private lemma cover7 : (allB7).filter liveP = liveL6 := by decide +kernel
 
@@ -1724,11 +1733,11 @@ private lemma boxv7 {b2 : ℕ} (hb2 : 1 ≤ b2) (hna : SF 7 b2 < 2 * PF 7 b2) (h
     have k2 : 10 ^ 21 ≤ PF 7 2 * 7125631695 := by norm_num [PF]
     have k3 := Nat.mul_le_mul_right 7125631695 k1
     omega
-  have hm : [7, b2] ∈ allB7 := List.mem_map.mpr ⟨b2, List.mem_range'_1.mpr ⟨hb2, by omega⟩, rfl⟩
+  have hm : [7, b2] ∈ allB7 := List.mem_map.2 ⟨b2, mem_range'_1.2 ⟨hb2, by omega⟩, rfl⟩
   have hlv : [7, b2] ∈ liveL6 := by
     rw [← cover7]
-    refine List.mem_filter.mpr ⟨hm, ?_⟩
-    simp only [liveP, decide_eq_true hs, decide_eq_false (Nat.not_le.mpr hna), Bool.not_false, Bool.and_self]
+    refine List.mem_filter.2 ⟨hm, ?_⟩
+    simp only [liveP, decide_eq_true hs, decide_eq_false (Nat.not_le.2 hna), Bool.not_false, Bool.and_self]
   exact LC6 _ hlv
 
 private lemma box_all {b1 b2 : ℕ} (hb1 : 1 ≤ b1) (hb2 : 1 ≤ b2) (hs : PF b1 b2 * 7125631695 < 10 ^ 21) : boxOK b1 b2 = true := by
@@ -1740,13 +1749,7 @@ private lemma box_all {b1 b2 : ℕ} (hb1 : 1 ≤ b1) (hb2 : 1 ≤ b2) (hs : PF b
     omega
   rcases Nat.lt_or_ge (SF b1 b2) (2 * PF b1 b2) with hna | hab
   · interval_cases b1
-    · exact boxv1 hb2 hna hs
-    · exact boxv2 hb2 hna hs
-    · exact boxv3 hb2 hna hs
-    · exact boxv4 hb2 hna hs
-    · exact boxv5 hb2 hna hs
-    · exact boxv6 hb2 hna hs
-    · exact boxv7 hb2 hna hs
+    exacts [boxv1 hb2 hna hs, boxv2 hb2 hna hs, boxv3 hb2 hna hs, boxv4 hb2 hna hs, boxv5 hb2 hna hs, boxv6 hb2 hna hs, boxv7 hb2 hna hs]
   · simp only [boxOK, decide_eq_true hab, Bool.or_true, Bool.true_or]
 
 private lemma qs_dec {b1 b2 q e : ℕ} (h : qsOK b1 b2 = true) (hq : q.Prime) (hlo : 39 ≤ q) (hodd : q % 2 = 1)
@@ -1768,11 +1771,11 @@ private lemma qs_dec {b1 b2 q e : ℕ} (h : qsOK b1 b2 = true) (hq : q.Prime) (h
       Nat.mul_le_mul (Nat.mul_le_mul hP k1) (RQ_mono hlo)
     have k4 : 10 ^ 21 ≤ 505197 * 39 ^ 5 * RQ 39 := by norm_num [RQ]
     omega
-  have hmem : q ∈ List.range' 39 156 2 := List.mem_range'.mpr ⟨(q - 39) / 2, by omega, by omega⟩
-  have h1 := List.all_eq_true.mp h q hmem
+  have hmem : q ∈ range' 39 156 2 := List.mem_range'.2 ⟨(q - 39) / 2, by omega, by omega⟩
+  have h1 := all_eq_true.1 h q hmem
   have h2 : smallDiv q = false := smallDiv_false hq
   simp only [h2, Bool.false_or] at h1
-  exact List.all_eq_true.mp h1 e (List.mem_range'_1.mpr ⟨by omega, by omega⟩)
+  exact all_eq_true.1 h1 e (mem_range'_1.2 ⟨by omega, by omega⟩)
 
 private lemma case_dec {b1 b2 q e : ℕ} (h : caseOK b1 b2 q e = true) (hs : PF b1 b2 * q ^ e * RQ q < 10 ^ 21)
     (hc : covB b1 b2 q = false) :
@@ -1781,13 +1784,13 @@ private lemma case_dec {b1 b2 q e : ℕ} (h : caseOK b1 b2 q e = true) (hs : PF 
     gBB 4 (q + 2) ((10 ^ 21 - 1) / (PF b1 b2 * q ^ e)) (SF b1 b2 * sigmaPE q e) (PF b1 b2 * q ^ e) = true := by
   unfold caseOK at h
   rw [hc, decide_eq_true hs] at h
-  simpa only [Bool.not_true, Bool.false_or, Bool.or_eq_true, Bool.and_eq_true, decide_eq_true_eq] using h
+  simpa only [Bool.not_true, Bool.false_or, or_eq_true, and_eq_true, decide_eq_true_eq] using h
 
 private lemma box_dec {b1 b2 : ℕ} (h : boxOK b1 b2 = true) (hs : PF b1 b2 * 7125631695 < 10 ^ 21) :
     2 * PF b1 b2 ≤ SF b1 b2 ∨ (baseOK (PF b1 b2) (SF b1 b2) [(3, 8), (7, b1), (11, b2)] = true ∧ qsOK b1 b2 = true) := by
   unfold boxOK at h
   rw [decide_eq_true hs] at h
-  simpa only [Bool.not_true, Bool.false_or, Bool.or_eq_true, Bool.and_eq_true, decide_eq_true_eq] using h
+  simpa only [Bool.not_true, Bool.false_or, or_eq_true, and_eq_true, decide_eq_true_eq] using h
 
 private lemma mainC {b1 b2 q1 q2 q3 q4 q5 q6 f1 f2 f3 f4 f5 f6 : ℕ} (hb1 : 1 ≤ b1) (hb2 : 1 ≤ b2)
     (hp1 : q1.Prime) (hp2 : q2.Prime) (hp3 : q3.Prime) (hp4 : q4.Prime) (hp5 : q5.Prime) (hp6 : q6.Prime)
@@ -1866,7 +1869,7 @@ private lemma mainC {b1 b2 q1 q2 q3 q4 q5 q6 f1 f2 f3 f4 f5 f6 : ℕ} (hb1 : 1 �
   have hlt2 : PF b1 b2 * q1 ^ f1 * q2 ^ f2 * q3 ^ f3 * q4 ^ f4 * q5 ^ f5 * 2 ≤ PF b1 b2 * q1 ^ f1 * q2 ^ f2 * q3 ^ f3 * q4 ^ f4 * q5 ^ f5 * q6 ^ f6 := Nat.mul_le_mul_left _ (by omega)
   have hPA : PF b1 b2 ∣ PF b1 b2 * q1 ^ f1 * q2 ^ f2 * q3 ^ f3 * q4 ^ f4 * q5 ^ f5 := Dvd.dvd.mul_right (Dvd.dvd.mul_right (Dvd.dvd.mul_right (Dvd.dvd.mul_right (Dvd.dvd.mul_right (dvd_refl _) _) _) _) _) _
   rcases box_dec (box_all hb1 hb2 s0) s0 with hab0 | ⟨hbase, hqs⟩
-  · have := Nat.le_of_dvd hApos hPA
+  · have := le_of_dvd hApos hPA
     exact nd_contra hdef (d := PF b1 b2) (Dvd.dvd.mul_right hPA _) (by omega) (by rw [sigPF]; exact hab0)
   obtain ⟨PB, RB⟩ := pp_of_baseOK (sigPF b1 b2) hbase
   have hcase := case_dec (qs_dec hqs hp1 l1 hodd hf1 s1 hP) s1 hcov
@@ -1920,22 +1923,22 @@ theorem OMA.solution : OMA.R_Erdos470_erdos_470_variants_odd_weird_10_pow_21_R1_
   rcases ys with _ | ⟨⟨q1, f1⟩, ys⟩
   · simp at hl
   have ht' := ht
-  simp only [List.foldr_cons] at ht'
+  simp only [foldr_cons] at ht'
   obtain ⟨hc1, h2q1, hp1, hodd1, hf1, hrest⟩ := ht'
   by_cases hcv : Erdos470S199A130.covB b1 b2 q1 = true
-  · simp only [Erdos470S199A130.covB, Bool.or_eq_true, Bool.and_eq_true, beq_iff_eq, decide_eq_true_eq] at hcv
+  · simp only [Erdos470S199A130.covB, or_eq_true, and_eq_true, beq_iff_eq, decide_eq_true_eq] at hcv
     rcases hcv with hx0 | ⟨hx0, hx1⟩
     · subst hx0
       exact prem0 [(3, 8), (7, b1), (11, b2), (47, f1)] ys ⟨List.Forall₂.cons ⟨by norm_num, rfl, by norm_num, fun _ => rfl⟩ (List.Forall₂.cons ⟨hpa1, rfl, by omega, fun h => absurd h (by decide)⟩ (List.Forall₂.cons ⟨hpa2, rfl, by omega, fun h => absurd h (by decide)⟩ (List.Forall₂.cons ⟨hp1, rfl, show 1 ≤ f1 by omega, fun h => absurd h (by decide)⟩ (List.Forall₂.nil)))), hrest, by simpa using hl⟩ hpw
     · exact prem1 [(3, 8), (7, b1), (11, b2)] ((q1, f1) :: ys) ⟨List.Forall₂.cons ⟨by norm_num, rfl, by norm_num, fun _ => rfl⟩ (List.Forall₂.cons ⟨hpa1, rfl, by omega, fun _ => hx0.symm⟩ (List.Forall₂.cons ⟨hpa2, rfl, by omega, fun h => absurd h (by decide)⟩ (List.Forall₂.nil))),
-        by simp only [List.foldr_cons]; exact ⟨by omega, h2q1, hp1, hodd1, hf1, hrest⟩, hl⟩ hpw
+        by simp only [foldr_cons]; exact ⟨by omega, h2q1, hp1, hodd1, hf1, hrest⟩, hl⟩ hpw
   · have hcv' : Erdos470S199A130.covB b1 b2 q1 = false := by simpa using hcv
     rcases ys with _ | ⟨⟨q2, f2⟩, _ | ⟨⟨q3, f3⟩, _ | ⟨⟨q4, f4⟩, _ | ⟨⟨q5, f5⟩, _ | ⟨⟨q6, f6⟩, _ | ⟨y7, ys⟩⟩⟩⟩⟩⟩ <;> simp at hl
-    simp only [List.foldr_cons, List.foldr_nil] at hrest
+    simp only [foldr_cons, List.foldr_nil] at hrest
     obtain ⟨hc2, -, hp2, -, hf2, hc3, -, hp3, -, hf3, hc4, -, hp4, -, hf4, hc5, -, hp5, -, hf5, hc6, -, hp6, -, hf6, -⟩ := hrest
     suffices H : ∀ N : ℕ, N = Erdos470S199A130.PF b1 b2 * q1 ^ f1 * q2 ^ f2 * q3 ^ f3 * q4 ^ f4 * q5 ^ f5 * q6 ^ f6 → N < 10 ^ 21 → N.Weird →
         (∀ d ∈ N.properDivisors, d.Deficient) → False by
       exact H _ (by simp only [Erdos470S199A130.PF, List.cons_append, List.nil_append, List.map_cons, List.map_nil,
         List.prod_cons, List.prod_nil]; ring)
     rintro N rfl hlt hw hdef
-    exact Erdos470S199A130.mainC hb1 hb2 hp1 hp2 hp3 hp4 hp5 hp6 hc1 hc2 hc3 hc4 hc5 hc6 hf1 hf2 hf3 hf4 hf5 hf6 (Nat.odd_iff.mp hodd1) hcv' hlt hw hdef
+    exact Erdos470S199A130.mainC hb1 hb2 hp1 hp2 hp3 hp4 hp5 hp6 hc1 hc2 hc3 hc4 hc5 hc6 hf1 hf2 hf3 hf4 hf5 hf6 (Nat.odd_iff.1 hodd1) hcv' hlt hw hdef

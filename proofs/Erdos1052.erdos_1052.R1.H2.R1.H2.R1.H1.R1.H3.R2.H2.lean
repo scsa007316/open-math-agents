@@ -1,4 +1,9 @@
 import OMAReductions.R_Erdos1052_erdos_1052_R1_H2_R1_H2_R1_H1_R1_H3_R2
+open Bool (and_eq_true)
+open List (not_mem_nil toFinset_cons)
+open Set (InjOn)
+open Nat (cast_mul cast_sub fermatNumber le_log2 le_of_dvd log2 mem_primeFactors minFac_dvd mod_lt one_le_iff_ne_zero prime_two reduceDiv reduceSub succ_ne_zero succ_pos)
+open Finset (mem_erase mem_filter mem_image mem_insert mem_of_mem_erase mem_sdiff mem_singleton mul_prod_erase ne_of_mem_erase prod_congr prod_empty prod_image prod_insert prod_le_prod prod_nonneg prod_pos prod_sdiff)
 
 /-!
 # The singleton 607 branch of Erdos 1052 (S = {z}, z | F_k, k >= 8) has no solutions
@@ -38,10 +43,10 @@ lemma prod_one_le {s : Finset ℕ} {f : ℕ → ℚ} (h : ∀ i ∈ s, 1 ≤ f i
 
 lemma prod_mono_set {s t : Finset ℕ} (f : ℕ → ℚ) (hst : s ⊆ t) (h1 : ∀ i ∈ t, 1 ≤ f i) :
     ∏ i ∈ s, f i ≤ ∏ i ∈ t, f i := by
-  rw [← Finset.prod_sdiff hst]
-  have hA : 1 ≤ ∏ i ∈ t \ s, f i := prod_one_le (fun i hi => h1 i (Finset.mem_sdiff.mp hi).1)
+  rw [← prod_sdiff hst]
+  have hA : 1 ≤ ∏ i ∈ t \ s, f i := prod_one_le (fun i hi => h1 i (mem_sdiff.1 hi).1)
   have hB : 0 ≤ ∏ i ∈ s, f i :=
-    Finset.prod_nonneg (fun i hi => le_trans zero_le_one (h1 i (hst hi)))
+    prod_nonneg (fun i hi => le_trans zero_le_one (h1 i (hst hi)))
   exact le_mul_of_one_le_left hB hA
 
 lemma list_prod_ge_finset (l : List ℕ) (g : ℕ → ℚ) (h1 : ∀ i, 1 ≤ g i) :
@@ -49,17 +54,17 @@ lemma list_prod_ge_finset (l : List ℕ) (g : ℕ → ℚ) (h1 : ∀ i, 1 ≤ g 
   induction l with
   | nil => simp
   | cons a t ih =>
-    rw [List.toFinset_cons, List.map_cons, List.prod_cons]
+    rw [toFinset_cons, List.map_cons, List.prod_cons]
     by_cases ha : a ∈ t.toFinset
     · rw [Finset.insert_eq_of_mem ha]
       have h0 : 0 ≤ (t.map g).prod := by
         apply List.prod_nonneg
         intro x hx
-        obtain ⟨y, _, rfl⟩ := List.mem_map.mp hx
+        obtain ⟨y, _, rfl⟩ := List.mem_map.1 hx
         exact le_trans zero_le_one (h1 y)
       calc ∏ i ∈ t.toFinset, g i ≤ (t.map g).prod := ih
         _ ≤ g a * (t.map g).prod := le_mul_of_one_le_left h0 (h1 a)
-    · rw [Finset.prod_insert ha]
+    · rw [prod_insert ha]
       exact mul_le_mul_of_nonneg_left ih (le_trans zero_le_one (h1 a))
 
 lemma fq_one_le {x : ℕ} (hx : 2 ≤ x) : 1 ≤ fq x := by
@@ -138,61 +143,61 @@ lemma spacing (s : Finset ℕ) : ∀ V : ℕ, 5 ≤ V → (∀ W ∈ s, V ≤ W)
     by_cases hs : s.Nonempty
     · have hm : s.min' hs ∈ s := s.min'_mem hs
       have hVm : V ≤ s.min' hs := hle _ hm
-      rw [← Finset.mul_prod_erase s _ hm]
+      rw [← mul_prod_erase s _ hm]
       have h1 : ∏ W ∈ s.erase (s.min' hs), hq W ≤ h2q (2 * s.min' hs) := by
         apply ih (s.erase (s.min' hs)) (Finset.erase_ssubset hm) (2 * s.min' hs) (by omega)
         · intro W hW
-          have hWs := Finset.mem_of_mem_erase hW
-          have hne := Finset.ne_of_mem_erase hW
+          have hWs := mem_of_mem_erase hW
+          have hne := ne_of_mem_erase hW
           have : s.min' hs ≤ W := s.min'_le W hWs
           exact hsp _ hm W hWs (lt_of_le_of_ne this (Ne.symm hne))
         · intro W hW W' hW' hlt
-          exact hsp W (Finset.mem_of_mem_erase hW) W' (Finset.mem_of_mem_erase hW') hlt
+          exact hsp W (mem_of_mem_erase hW) W' (mem_of_mem_erase hW') hlt
       have hmpos : 0 ≤ hq (s.min' hs) := le_trans zero_le_one (one_le_hq (by omega))
       calc hq (s.min' hs) * ∏ W ∈ s.erase (s.min' hs), hq W
           ≤ hq (s.min' hs) * h2q (2 * s.min' hs) := mul_le_mul_of_nonneg_left h1 hmpos
         _ ≤ h2q (s.min' hs) := hq_mul_h2q (by omega)
         _ ≤ h2q V := h2q_anti hV hVm
-    · rw [Finset.not_nonempty_iff_eq_empty.mp hs, Finset.prod_empty]
+    · rw [Finset.not_nonempty_iff_eq_empty.1 hs, prod_empty]
       exact one_le_h2q hV
 
 /-- Telescoping along an injective smallest-child map. -/
 lemma telescope (X Y : Finset ℕ) (c : ℕ → ℕ) (hY : Y ⊆ X) (hX2 : ∀ q ∈ X, 2 ≤ q)
-    (hcX : ∀ p ∈ Y, c p ∈ X) (hinj : Set.InjOn c Y) (hcle : ∀ p ∈ Y, 2 * c p ≤ p + 1) :
+    (hcX : ∀ p ∈ Y, c p ∈ X) (hinj : InjOn c Y) (hcle : ∀ p ∈ Y, 2 * c p ≤ p + 1) :
     ∏ q ∈ X, (1 + 1 / (q : ℚ)) ≤ ∏ q ∈ X \ Y, fq q := by
   have hcY : Y.image c ⊆ X := by
     intro x hx
-    obtain ⟨p, hp, rfl⟩ := Finset.mem_image.mp hx
+    obtain ⟨p, hp, rfl⟩ := mem_image.1 hx
     exact hcX p hp
   have hfpos : ∀ q ∈ X, 0 < fq q := fun q hq => lt_of_lt_of_le zero_lt_one (fq_one_le (hX2 q hq))
-  have hYpos : 0 < ∏ q ∈ Y, fq q := Finset.prod_pos (fun q hq => hfpos q (hY hq))
+  have hYpos : 0 < ∏ q ∈ Y, fq q := prod_pos (fun q hq => hfpos q (hY hq))
   have key : (∏ q ∈ X, (1 + 1 / (q : ℚ))) * ∏ q ∈ Y, fq q ≤ ∏ q ∈ X, fq q := by
-    rw [← Finset.prod_sdiff hcY, Finset.prod_image hinj]
-    rw [← Finset.prod_sdiff hcY (f := fq), Finset.prod_image hinj (f := fq)]
+    rw [← prod_sdiff hcY, prod_image hinj]
+    rw [← prod_sdiff hcY (f := fq), prod_image hinj (f := fq)]
     rw [mul_assoc, ← Finset.prod_mul_distrib]
     apply mul_le_mul
-    · apply Finset.prod_le_prod
+    · apply prod_le_prod
       · intro i hi
         have : (0 : ℚ) ≤ (i : ℚ) := by positivity
         positivity
       · intro i hi
-        exact one_add_le_fq (hX2 i (Finset.mem_sdiff.mp hi).1)
-    · apply Finset.prod_le_prod
+        exact one_add_le_fq (hX2 i (mem_sdiff.1 hi).1)
+    · apply prod_le_prod
       · intro i hi
         have h1 : (0 : ℚ) ≤ (c i : ℚ) := by positivity
         have h2 := hfpos i (hY hi)
         positivity
       · intro i hi
         exact tele_step (hX2 _ (hcX i hi)) (hcle i hi)
-    · apply Finset.prod_nonneg
+    · apply prod_nonneg
       intro i hi
       have h1 : (0 : ℚ) ≤ (c i : ℚ) := by positivity
       have h2 := hfpos i (hY hi)
       positivity
-    · apply Finset.prod_nonneg
+    · apply prod_nonneg
       intro i hi
-      exact le_of_lt (hfpos i (Finset.mem_sdiff.mp hi).1)
-  rw [← Finset.prod_sdiff hY (f := fq)] at key
+      exact le_of_lt (hfpos i (mem_sdiff.1 hi).1)
+  rw [← prod_sdiff hY (f := fq)] at key
   exact le_of_mul_le_mul_right key hYpos
 
 
@@ -201,25 +206,25 @@ def gQ (K Z : ℕ) : ℚ := if (K + 3) / 2 ≤ Z then h2q Z else hq ((K + 3) / 2
 lemma fact_z_of {z b c : ℕ} (hz : z.Prime) (hz2 : z ≠ 2) : (2 ^ b * z ^ c).factorization z = c := by
   rw [Nat.factorization_mul (by positivity) (pow_ne_zero _ hz.ne_zero), Nat.factorization_pow,
     Nat.factorization_pow]
-  simp [hz.factorization, Nat.prime_two.factorization, hz2]
+  simp [hz.factorization, prime_two.factorization, hz2]
 
 lemma pow_family_bound (z c0 : ℕ) (hz : 5 ≤ z) (hc0 : 1 ≤ c0) (D : Finset ℕ) (hD : ∀ c ∈ D, c0 ≤ c) :
     ∏ c ∈ D, hq (z ^ c) ≤ h2q (z ^ c0) := by
-  have hinj : Set.InjOn (fun c => z ^ c) (D : Set ℕ) := by
+  have hinj : InjOn (fun c => z ^ c) (D : Set ℕ) := by
     intro a _ b _ hab
     exact Nat.pow_right_injective (by omega) hab
-  rw [← Finset.prod_image (f := hq) hinj]
+  rw [← prod_image (f := hq) hinj]
   apply spacing
   · calc 5 ≤ z := hz
       _ = z ^ 1 := (pow_one z).symm
       _ ≤ z ^ c0 := Nat.pow_le_pow_right (by omega) hc0
   · intro W hW
-    obtain ⟨c, hc, rfl⟩ := Finset.mem_image.mp hW
+    obtain ⟨c, hc, rfl⟩ := mem_image.1 hW
     exact Nat.pow_le_pow_right (by omega) (hD c hc)
   · intro W hW W' hW' hlt
-    obtain ⟨c, hc, rfl⟩ := Finset.mem_image.mp hW
-    obtain ⟨c', hc', rfl⟩ := Finset.mem_image.mp hW'
-    have hcc : c < c' := (Nat.pow_lt_pow_iff_right (by omega)).mp hlt
+    obtain ⟨c, hc, rfl⟩ := mem_image.1 hW
+    obtain ⟨c', hc', rfl⟩ := mem_image.1 hW'
+    have hcc : c < c' := (Nat.pow_lt_pow_iff_right (by omega)).1 hlt
     calc 2 * z ^ c ≤ z * z ^ c := Nat.mul_le_mul_right _ (by omega)
       _ = z ^ (c + 1) := by ring
       _ ≤ z ^ c' := Nat.pow_le_pow_right (by omega) hcc
@@ -227,14 +232,14 @@ lemma pow_family_bound (z c0 : ℕ) (hz : 5 ≤ z) (hc0 : 1 ≤ c0) (D : Finset 
 lemma leaves_bound (z Z K : ℕ) (hz : z.Prime) (hz2 : z ≠ 2) (hK : 151 ≤ K) (hZ5 : 5 ≤ Z)
     (hmode : (Z ≤ z ∧ (K + 3) / 2 ≤ Z) ∨ (z = Z ∧ (K + 3) / 2 ≤ Z ^ 2))
     (L : Finset ℕ) (hL : ∀ W ∈ L, K + 2 ≤ W ∧ ∃ b c, 1 ≤ b ∧ W = 2 ^ b * z ^ c) :
-    ∏ W ∈ L, hq W ≤ hq (2 ^ Nat.log2 (K + 1)) * gQ K Z := by
+    ∏ W ∈ L, hq W ≤ hq (2 ^ log2 (K + 1)) * gQ K Z := by
   have hzZ : Z ≤ z := by rcases hmode with h | h <;> omega
-  have hV : 128 ≤ 2 ^ Nat.log2 (K + 1) := by
-    have : 7 ≤ Nat.log2 (K + 1) := (Nat.le_log2 (by omega)).mpr (by omega)
+  have hV : 128 ≤ 2 ^ log2 (K + 1) := by
+    have : 7 ≤ log2 (K + 1) := (le_log2 (by omega)).2 (by omega)
     calc 128 = 2 ^ 7 := by norm_num
-      _ ≤ 2 ^ Nat.log2 (K + 1) := Nat.pow_le_pow_right (by omega) this
-  have hVle : 2 ^ Nat.log2 (K + 1) ≤ K + 1 := Nat.log2_self_le (by omega)
-  set V := 2 ^ Nat.log2 (K + 1) with hVdef
+      _ ≤ 2 ^ log2 (K + 1) := Nat.pow_le_pow_right (by omega) this
+  have hVle : 2 ^ log2 (K + 1) ≤ K + 1 := Nat.log2_self_le (by omega)
+  set V := 2 ^ log2 (K + 1) with hVdef
   set W0 := (K + 3) / 2 with hW0
   let B : ℕ → ℚ := fun c => if c = 0 then hq V else hq (max W0 (z ^ c))
   have hB1 : ∀ c, 1 ≤ B c := by
@@ -249,7 +254,7 @@ lemma leaves_bound (z Z K : ℕ) (hz : z.Prime) (hz2 : z ≠ 2) (hK : 151 ≤ K)
     have hform : ∀ W ∈ L.filter (fun W => W.factorization z = c),
         K + 2 ≤ W ∧ ∃ b, 1 ≤ b ∧ W = 2 ^ b * z ^ c := by
       intro W hW
-      obtain ⟨hWL, hWc⟩ := Finset.mem_filter.mp hW
+      obtain ⟨hWL, hWc⟩ := mem_filter.1 hW
       obtain ⟨h1, b, c', hb, rfl⟩ := hL W hWL
       rw [fact_z_of hz hz2] at hWc
       subst hWc
@@ -261,7 +266,7 @@ lemma leaves_bound (z Z K : ℕ) (hz : z.Prime) (hz2 : z ≠ 2) (hK : 151 ≤ K)
       obtain ⟨_, b', _, rfl⟩ := hform W' hW'
       have hzc : 0 < z ^ c := pow_pos hz.pos c
       have hbb : 2 ^ b < 2 ^ b' := lt_of_mul_lt_mul_right hlt (Nat.zero_le _)
-      have hbb' : b < b' := (Nat.pow_lt_pow_iff_right (by omega)).mp hbb
+      have hbb' : b < b' := (Nat.pow_lt_pow_iff_right (by omega)).1 hbb
       have : 2 * 2 ^ b ≤ 2 ^ b' := by
         calc 2 * 2 ^ b = 2 ^ (b + 1) := by ring
           _ ≤ 2 ^ b' := Nat.pow_le_pow_right (by omega) hbb'
@@ -276,10 +281,10 @@ lemma leaves_bound (z Z K : ℕ) (hz : z.Prime) (hz2 : z ≠ 2) (hK : 151 ≤ K)
       obtain ⟨h1, b, hb, hWe⟩ := hform W hW
       rw [pow_zero, mul_one] at hWe
       subst hWe
-      have : Nat.log2 (K + 1) < b := by
-        have : 2 ^ Nat.log2 (K + 1) < 2 ^ b := by omega
-        exact (Nat.pow_lt_pow_iff_right (by omega)).mp this
-      calc 2 * V = 2 ^ (Nat.log2 (K + 1) + 1) := by rw [hVdef]; ring
+      have : log2 (K + 1) < b := by
+        have : 2 ^ log2 (K + 1) < 2 ^ b := by omega
+        exact (Nat.pow_lt_pow_iff_right (by omega)).1 this
+      calc 2 * V = 2 ^ (log2 (K + 1) + 1) := by rw [hVdef]; ring
         _ ≤ 2 ^ b := Nat.pow_le_pow_right (by omega) this
     · have hB : B c = hq (max W0 (z ^ c)) := by simp [B, hc]
       have hzc : z ≤ z ^ c := by
@@ -305,17 +310,17 @@ lemma leaves_bound (z Z K : ℕ) (hz : z.Prime) (hz2 : z ≠ 2) (hK : 151 ≤ K)
   rw [← Finset.prod_fiberwise_of_maps_to hmaps]
   set C := L.image (fun W => W.factorization z)
   have step1 : ∏ c ∈ C, ∏ W ∈ L with W.factorization z = c, hq W ≤ ∏ c ∈ C, B c := by
-    apply Finset.prod_le_prod
+    apply prod_le_prod
     · intro c _
-      apply Finset.prod_nonneg
+      apply prod_nonneg
       intro W hW
-      have := (hL W (Finset.mem_filter.mp hW).1).1
+      have := (hL W (mem_filter.1 hW).1).1
       exact le_trans zero_le_one (one_le_hq (by omega))
     · intro c _
       exact hfib c
   refine le_trans step1 ?_
   have step2 : ∏ c ∈ C, B c ≤ B 0 * ∏ c ∈ C.erase 0, B c := by
-    rw [← Finset.erase_insert_eq_erase, Finset.mul_prod_erase _ _ (Finset.mem_insert_self 0 C)]
+    rw [← Finset.erase_insert_eq_erase, mul_prod_erase _ _ (Finset.mem_insert_self 0 C)]
     exact prod_mono_set B (Finset.subset_insert 0 C) (fun i _ => hB1 i)
   refine le_trans step2 ?_
   have hB0 : B 0 = hq V := by simp [B]
@@ -323,10 +328,10 @@ lemma leaves_bound (z Z K : ℕ) (hz : z.Prime) (hz2 : z ≠ 2) (hK : 151 ≤ K)
   apply mul_le_mul_of_nonneg_left _ (le_trans zero_le_one (one_le_hq (by omega)))
   have hD : ∀ c ∈ C.erase 0, B c = hq (max W0 (z ^ c)) := by
     intro c hc
-    simp [B, Finset.ne_of_mem_erase hc]
-  rw [Finset.prod_congr rfl hD]
+    simp [B, ne_of_mem_erase hc]
+  rw [prod_congr rfl hD]
   set D := C.erase 0
-  have hD1 : ∀ c ∈ D, 1 ≤ c := fun c hc => Nat.one_le_iff_ne_zero.mpr (Finset.ne_of_mem_erase hc)
+  have hD1 : ∀ c ∈ D, 1 ≤ c := fun c hc => one_le_iff_ne_zero.2 (ne_of_mem_erase hc)
   by_cases hW0Z : W0 ≤ Z
   · have hg : gQ K Z = h2q Z := by simp [gQ, ← hW0, hW0Z]
     rw [hg]
@@ -336,7 +341,7 @@ lemma leaves_bound (z Z K : ℕ) (hz : z.Prime) (hz2 : z ≠ 2) (hK : 151 ≤ K)
         calc z = z ^ 1 := (pow_one z).symm
           _ ≤ z ^ c := Nat.pow_le_pow_right hz.pos (hD1 c hc)
       rw [max_eq_right (by omega)]
-    rw [Finset.prod_congr rfl hcongr]
+    rw [prod_congr rfl hcongr]
     calc ∏ c ∈ D, hq (z ^ c) ≤ h2q (z ^ 1) := pow_family_bound z 1 (by omega) le_rfl D hD1
       _ = h2q z := by rw [pow_one]
       _ ≤ h2q Z := h2q_anti hZ5 hzZ
@@ -347,7 +352,7 @@ lemma leaves_bound (z Z K : ℕ) (hz : z.Prime) (hz2 : z ≠ 2) (hK : 151 ≤ K)
     subst hzeq
     have hstep : ∏ c ∈ D, hq (max W0 (z ^ c)) ≤
         hq (max W0 (z ^ 1)) * ∏ c ∈ D.erase 1, hq (max W0 (z ^ c)) := by
-      rw [← Finset.erase_insert_eq_erase, Finset.mul_prod_erase _ (fun c => hq (max W0 (z ^ c)))
+      rw [← Finset.erase_insert_eq_erase, mul_prod_erase _ (fun c => hq (max W0 (z ^ c)))
         (Finset.mem_insert_self 1 D)]
       exact prod_mono_set _ (Finset.subset_insert 1 D) (fun i _ => one_le_hq (by omega))
     refine le_trans hstep ?_
@@ -356,14 +361,14 @@ lemma leaves_bound (z Z K : ℕ) (hz : z.Prime) (hz2 : z ≠ 2) (hK : 151 ≤ K)
     apply mul_le_mul_of_nonneg_left _ (le_trans zero_le_one (one_le_hq (by omega)))
     have hD2 : ∀ c ∈ D.erase 1, 2 ≤ c := by
       intro c hc
-      have := hD1 c (Finset.mem_of_mem_erase hc)
-      have := Finset.ne_of_mem_erase hc
+      have := hD1 c (mem_of_mem_erase hc)
+      have := ne_of_mem_erase hc
       omega
     have hcongr : ∀ c ∈ D.erase 1, hq (max W0 (z ^ c)) = hq (z ^ c) := by
       intro c hc
       have : z ^ 2 ≤ z ^ c := Nat.pow_le_pow_right hz.pos (hD2 c hc)
       rw [max_eq_right (by omega)]
-    rw [Finset.prod_congr rfl hcongr]
+    rw [prod_congr rfl hcongr]
     exact pow_family_bound z 2 hZ5 (by omega) _ hD2
 
 
@@ -386,7 +391,7 @@ lemma dpart_ne_zero (z : ℕ) {N : ℕ} (hN : N ≠ 0) : dpart z N ≠ 0 := by
 
 lemma dpart_not_two (z : ℕ) {N : ℕ} (hN : N ≠ 0) : ¬ 2 ∣ dpart z N := by
   intro h
-  exact Nat.not_dvd_ordCompl Nat.prime_two hN (h.trans (Nat.ordCompl_dvd _ z))
+  exact Nat.not_dvd_ordCompl prime_two hN (h.trans (Nat.ordCompl_dvd _ z))
 
 lemma dpart_not_z {z N : ℕ} (hz : z.Prime) (hN : N ≠ 0) : ¬ z ∣ dpart z N := by
   have h2 : N / 2 ^ N.factorization 2 ≠ 0 := (Nat.ordCompl_pos 2 hN).ne'
@@ -395,9 +400,9 @@ lemma dpart_not_z {z N : ℕ} (hz : z.Prime) (hN : N ≠ 0) : ¬ z ∣ dpart z N
 lemma dvd_dpart {z N r : ℕ} (hz : z.Prime) (hr : r.Prime) (hr2 : r ≠ 2) (hrz : r ≠ z)
     (hrN : r ∣ N) : r ∣ dpart z N := by
   rw [dpart_decomp z N] at hrN
-  rcases (Nat.Prime.dvd_mul hr).mp hrN with h | h
-  · rcases (Nat.Prime.dvd_mul hr).mp h with h' | h'
-    · exact absurd ((Nat.prime_dvd_prime_iff_eq hr Nat.prime_two).mp (hr.dvd_of_dvd_pow h')) hr2
+  rcases (Nat.Prime.dvd_mul hr).1 hrN with h | h
+  · rcases (Nat.Prime.dvd_mul hr).1 h with h' | h'
+    · exact absurd ((Nat.prime_dvd_prime_iff_eq hr prime_two).mp (hr.dvd_of_dvd_pow h')) hr2
     · exact absurd ((Nat.prime_dvd_prime_iff_eq hr hz).mp (hr.dvd_of_dvd_pow h')) hrz
   · exact h
 
@@ -410,64 +415,64 @@ theorem chain_bound (z Z K : ℕ) (hz : z.Prime) (hz2 : z ≠ 2) (hK : 151 ≤ K
     (hPU : ∀ q ∈ X, ∀ q' ∈ X, ∀ r, r.Prime → r ≠ 2 → r ≠ z → r ∣ q + 1 → r ∣ q' + 1 → q = q') :
     ∏ q ∈ X, (1 + 1 / (q : ℚ)) ≤
       (slots.map (fun s => fq (max (K + 1) (2 * s - 1)))).prod *
-        (hq (2 ^ Nat.log2 (K + 1)) * gQ K Z) := by
+        (hq (2 ^ log2 (K + 1)) * gQ K Z) := by
   let d : ℕ → ℕ := fun q => dpart z (q + 1)
   let c : ℕ → ℕ := fun q => (d q).minFac
   have hcp : ∀ q, d q ≠ 1 → (c q).Prime := fun q h => Nat.minFac_prime h
-  have hcdvd : ∀ q, c q ∣ q + 1 := fun q => (Nat.minFac_dvd _).trans (dpart_dvd z (q + 1))
+  have hcdvd : ∀ q, c q ∣ q + 1 := fun q => (minFac_dvd _).trans (dpart_dvd z (q + 1))
   have hc2 : ∀ q, c q ≠ 2 := by
     intro q h
-    have : 2 ∣ d q := h ▸ Nat.minFac_dvd (d q)
-    exact dpart_not_two z (Nat.succ_ne_zero q) this
+    have : 2 ∣ d q := h ▸ minFac_dvd (d q)
+    exact dpart_not_two z (succ_ne_zero q) this
   have hcz : ∀ q, c q ≠ z := by
     intro q h
-    have : z ∣ d q := h ▸ Nat.minFac_dvd (d q)
-    exact dpart_not_z hz (Nat.succ_ne_zero q) this
+    have : z ∣ d q := h ▸ minFac_dvd (d q)
+    exact dpart_not_z hz (succ_ne_zero q) this
   have h2c : ∀ q ∈ X, d q ≠ 1 → 2 * c q ≤ q + 1 := by
     intro q hq hd
     have hcop : Nat.Coprime 2 (c q) :=
-      (Nat.coprime_primes Nat.prime_two (hcp q hd)).mpr (Ne.symm (hc2 q))
+      (Nat.coprime_primes prime_two (hcp q hd)).2 (Ne.symm (hc2 q))
     have h2 : 2 ∣ q + 1 := by
       have := hXodd q hq
       omega
-    exact Nat.le_of_dvd (Nat.succ_pos q) (Nat.Coprime.mul_dvd_of_dvd_of_dvd hcop h2 (hcdvd q))
+    exact le_of_dvd (succ_pos q) (Nat.Coprime.mul_dvd_of_dvd_of_dvd hcop h2 (hcdvd q))
   have hinj : ∀ q ∈ X, ∀ q' ∈ X, d q ≠ 1 → d q' ≠ 1 → c q = c q' → q = q' := by
     intro q hq q' hq' hd hd' hcc
     exact hPU q hq q' hq' (c q) (hcp q hd) (hc2 q) (hcz q) (hcdvd q) (hcc ▸ hcdvd q')
   let Y := X.filter (fun q => d q ≠ 1 ∧ c q ∈ X)
   have hYX : Y ⊆ X := Finset.filter_subset _ _
   have htel := telescope X Y c hYX (fun q hq => by have := hXK q hq; omega)
-    (fun p hp => (Finset.mem_filter.mp hp).2.2)
-    (fun p hp p' hp' h => hinj p (Finset.mem_filter.mp hp).1 p' (Finset.mem_filter.mp hp').1
-      (Finset.mem_filter.mp hp).2.1 (Finset.mem_filter.mp hp').2.1 h)
-    (fun p hp => h2c p (Finset.mem_filter.mp hp).1 (Finset.mem_filter.mp hp).2.1)
+    (fun p hp => (mem_filter.1 hp).2.2)
+    (fun p hp p' hp' h => hinj p (mem_filter.1 hp).1 p' (mem_filter.1 hp').1
+      (mem_filter.1 hp).2.1 (mem_filter.1 hp').2.1 h)
+    (fun p hp => h2c p (mem_filter.1 hp).1 (mem_filter.1 hp).2.1)
   refine le_trans htel ?_
   rw [← Finset.prod_filter_mul_prod_filter_not (X \ Y) (fun q => d q = 1)]
   set Lv := (X \ Y).filter (fun q => d q = 1)
   set Bt := (X \ Y).filter (fun q => ¬ d q = 1)
-  have hLvX : ∀ q ∈ Lv, q ∈ X := fun q hq => (Finset.mem_sdiff.mp (Finset.mem_filter.mp hq).1).1
-  have hBtX : ∀ q ∈ Bt, q ∈ X := fun q hq => (Finset.mem_sdiff.mp (Finset.mem_filter.mp hq).1).1
+  have hLvX : ∀ q ∈ Lv, q ∈ X := fun q hq => (mem_sdiff.1 (mem_filter.1 hq).1).1
+  have hBtX : ∀ q ∈ Bt, q ∈ X := fun q hq => (mem_sdiff.1 (mem_filter.1 hq).1).1
   -- leaves
-  have hleaf : ∏ q ∈ Lv, fq q ≤ hq (2 ^ Nat.log2 (K + 1)) * gQ K Z := by
+  have hleaf : ∏ q ∈ Lv, fq q ≤ hq (2 ^ log2 (K + 1)) * gQ K Z := by
     have hfh : ∀ q ∈ Lv, fq q = hq (q + 1) := by
       intro q _
       unfold fq hq
       push_cast
       ring_nf
-    rw [Finset.prod_congr rfl hfh]
-    have hinj1 : Set.InjOn (fun q => q + 1) (Lv : Set ℕ) := fun a _ b _ h => by simpa using h
-    rw [← Finset.prod_image (f := hq) hinj1]
+    rw [prod_congr rfl hfh]
+    have hinj1 : InjOn (fun q => q + 1) (Lv : Set ℕ) := fun a _ b _ h => by simpa using h
+    rw [← prod_image (f := hq) hinj1]
     apply leaves_bound z Z K hz hz2 hK hZ5 hmode
     intro W hW
-    obtain ⟨q, hq, rfl⟩ := Finset.mem_image.mp hW
+    obtain ⟨q, hq, rfl⟩ := mem_image.1 hW
     have hqX := hLvX q hq
-    have hd1 : d q = 1 := (Finset.mem_filter.mp hq).2
+    have hd1 : d q = 1 := (mem_filter.1 hq).2
     refine ⟨by have := hXK q hqX; omega, (q + 1).factorization 2,
       ((q + 1) / 2 ^ (q + 1).factorization 2).factorization z, ?_, ?_⟩
     · have h2 : 2 ∣ q + 1 := by
         have := hXodd q hqX
         omega
-      exact Nat.prime_two.factorization_pos_of_dvd (Nat.succ_ne_zero q) h2
+      exact prime_two.factorization_pos_of_dvd (succ_ne_zero q) h2
     · have := dpart_decomp z (q + 1)
       simp only [d] at hd1
       rw [hd1, mul_one] at this
@@ -477,49 +482,49 @@ theorem chain_bound (z Z K : ℕ) (hz : z.Prime) (hz2 : z ≠ 2) (hK : 151 ≤ K
     have hslot : ∀ q ∈ Bt, c q ∈ slots := by
       intro q hq
       have hqX := hBtX q hq
-      have hd : ¬ d q = 1 := (Finset.mem_filter.mp hq).2
-      have hnY : q ∉ Y := (Finset.mem_sdiff.mp (Finset.mem_filter.mp hq).1).2
+      have hd : ¬ d q = 1 := (mem_filter.1 hq).2
+      have hnY : q ∉ Y := (mem_sdiff.1 (mem_filter.1 hq).1).2
       have hcX : c q ∉ X := by
         intro h
-        exact hnY (Finset.mem_filter.mpr ⟨hqX, hd, h⟩)
+        exact hnY (mem_filter.2 ⟨hqX, hd, h⟩)
       rcases hc q hqX (c q) (hcp q hd) (hcdvd q) (hc2 q) (hcz q) with h | h
       · exact absurd h hcX
       · exact h
     have step1 : ∏ q ∈ Bt, fq q ≤ ∏ q ∈ Bt, fq (max (K + 1) (2 * c q - 1)) := by
-      apply Finset.prod_le_prod
+      apply prod_le_prod
       · intro q hq
         exact le_trans zero_le_one (fq_one_le (by have := hXK q (hBtX q hq); omega))
       · intro q hq
         have hqX := hBtX q hq
-        have hd : ¬ d q = 1 := (Finset.mem_filter.mp hq).2
+        have hd : ¬ d q = 1 := (mem_filter.1 hq).2
         have := h2c q hqX hd
         have := hXK q hqX
         exact fq_anti (by omega) (by omega)
     refine le_trans step1 ?_
-    have hinjB : Set.InjOn c (Bt : Set ℕ) := by
+    have hinjB : InjOn c (Bt : Set ℕ) := by
       intro q hq q' hq' h
-      exact hinj q (hBtX q hq) q' (hBtX q' hq') (Finset.mem_filter.mp hq).2
-        (Finset.mem_filter.mp hq').2 h
-    rw [← Finset.prod_image (f := fun s => fq (max (K + 1) (2 * s - 1))) hinjB]
+      exact hinj q (hBtX q hq) q' (hBtX q' hq') (mem_filter.1 hq).2
+        (mem_filter.1 hq').2 h
+    rw [← prod_image (f := fun s => fq (max (K + 1) (2 * s - 1))) hinjB]
     have hsub : Bt.image c ⊆ slots.toFinset := by
       intro s hs
-      obtain ⟨q, hq, rfl⟩ := Finset.mem_image.mp hs
-      exact List.mem_toFinset.mpr (hslot q hq)
+      obtain ⟨q, hq, rfl⟩ := mem_image.1 hs
+      exact List.mem_toFinset.2 (hslot q hq)
     refine le_trans (prod_mono_set _ hsub (fun i _ => fq_one_le (by omega))) ?_
     exact list_prod_ge_finset slots _ (fun i => fq_one_le (by omega))
   have hLvpos : 0 ≤ ∏ q ∈ Lv, fq q :=
-    Finset.prod_nonneg (fun q hq => le_trans zero_le_one
+    prod_nonneg (fun q hq => le_trans zero_le_one
       (fq_one_le (by have := hXK q (hLvX q hq); omega)))
   have hlistpos : 0 ≤ (slots.map (fun s => fq (max (K + 1) (2 * s - 1)))).prod := by
     apply List.prod_nonneg
     intro x hx
-    obtain ⟨y, _, rfl⟩ := List.mem_map.mp hx
+    obtain ⟨y, _, rfl⟩ := List.mem_map.1 hx
     exact le_trans zero_le_one (fq_one_le (by omega))
-  have hgpos : 0 ≤ hq (2 ^ Nat.log2 (K + 1)) * gQ K Z := le_trans hLvpos hleaf
+  have hgpos : 0 ≤ hq (2 ^ log2 (K + 1)) * gQ K Z := le_trans hLvpos hleaf
   calc (∏ q ∈ Lv, fq q) * ∏ q ∈ Bt, fq q
-      ≤ (hq (2 ^ Nat.log2 (K + 1)) * gQ K Z) *
+      ≤ (hq (2 ^ log2 (K + 1)) * gQ K Z) *
           (slots.map (fun s => fq (max (K + 1) (2 * s - 1)))).prod :=
-        mul_le_mul hleaf hbot (Finset.prod_nonneg (fun q hq => le_trans zero_le_one
+        mul_le_mul hleaf hbot (prod_nonneg (fun q hq => le_trans zero_le_one
           (fq_one_le (by have := hXK q (hBtX q hq); omega)))) hgpos
     _ = _ := mul_comm _ _
 
@@ -552,8 +557,8 @@ def ubD (K : Nat) (slots : List Nat) : Nat := (slots.map (fun s => max (K+1) (2*
 def gN (K Z : Nat) : Nat := if (K+3)/2 ≤ Z then Z else (K+3)/2 * Z^2
 def gD (K Z : Nat) : Nat := if (K+3)/2 ≤ Z then Z - 4 else ((K+3)/2 - 2) * (Z^2 - 4)
 
-def mN (K : Nat) : Nat := 2 ^ Nat.log2 (K+1)
-def mD (K : Nat) : Nat := 2 ^ Nat.log2 (K+1) - 2
+def mN (K : Nat) : Nat := 2 ^ log2 (K+1)
+def mD (K : Nat) : Nat := 2 ^ log2 (K+1) - 2
 
 def lowN (Z : Nat) : Nat := 131719 * 2^256 * Z^2
 def lowD (Z : Nat) : Nat := 131072 * (2^256 + 1) * (Z^2 + 1)
@@ -581,29 +586,29 @@ lemma ub_cast (K : ℕ) (slots : List ℕ) :
   | cons a t ih =>
     simp only [ubN, ubD, List.map_cons, List.prod_cons] at ih ⊢
     have h1 : 1 ≤ max (K + 1) (2 * a - 1) := le_trans (by omega) (le_max_left _ _)
-    rw [Nat.cast_mul, Nat.cast_mul, ← ih, mul_div_mul_comm, Nat.cast_add, Nat.cast_one,
-      Nat.cast_sub h1, Nat.cast_one]
+    rw [cast_mul, cast_mul, ← ih, mul_div_mul_comm, Nat.cast_add, Nat.cast_one,
+      cast_sub h1, Nat.cast_one]
     unfold fq
     rfl
 
-lemma m_cast (K : ℕ) (hK : 151 ≤ K) : (mN K : ℚ) / (mD K) = hq (2 ^ Nat.log2 (K + 1)) := by
-  have hV : 128 ≤ 2 ^ Nat.log2 (K + 1) := by
-    have : 7 ≤ Nat.log2 (K + 1) := (Nat.le_log2 (by omega)).mpr (by omega)
+lemma m_cast (K : ℕ) (hK : 151 ≤ K) : (mN K : ℚ) / (mD K) = hq (2 ^ log2 (K + 1)) := by
+  have hV : 128 ≤ 2 ^ log2 (K + 1) := by
+    have : 7 ≤ log2 (K + 1) := (le_log2 (by omega)).2 (by omega)
     calc 128 = 2 ^ 7 := by norm_num
-      _ ≤ 2 ^ Nat.log2 (K + 1) := Nat.pow_le_pow_right (by omega) this
+      _ ≤ 2 ^ log2 (K + 1) := Nat.pow_le_pow_right (by omega) this
   unfold mN mD hq
-  rw [Nat.cast_sub (by omega)]
+  rw [cast_sub (by omega)]
   push_cast
   rfl
 
 lemma g_cast (K Z : ℕ) (hK : 151 ≤ K) (hZ : 5 ≤ Z) : (gN K Z : ℚ) / (gD K Z) = gQ K Z := by
   unfold gN gD gQ hq h2q
   split_ifs with h
-  · rw [Nat.cast_sub (by omega)]
+  · rw [cast_sub (by omega)]
     push_cast
     rfl
   · have hZ2 : 25 ≤ Z ^ 2 := by nlinarith
-    rw [Nat.cast_mul, Nat.cast_mul, Nat.cast_sub (by omega), Nat.cast_sub (by omega)]
+    rw [cast_mul, cast_mul, cast_sub (by omega), cast_sub (by omega)]
     push_cast
     rw [div_mul_div_comm]
 
@@ -683,27 +688,27 @@ lemma mem_sl (K last Z : ℕ) (hZ : 1 ≤ Z) (b c : ℕ) (hb : 1 ≤ b) (hb64 : 
     have hF0 : F = ∅ := by
       simpa using hF
     subst hF0
-    simp only [Finset.prod_empty, mul_one] at h1 h2 h3 ⊢
+    simp only [prod_empty, mul_one] at h1 h2 h3 ⊢
     exact mem_cl K last Z hZ c 64 m hc64 b hb hb64 h1 h2 h3
   | cons s rest ih =>
     intro m F hF hF1 h1 h2 h3
     by_cases hs : s ∈ F
     · have hprod : m * ∏ p ∈ F, p = (m * s) * ∏ p ∈ F.erase s, p := by
-        rw [← Finset.mul_prod_erase F (fun p => p) hs]
+        rw [← mul_prod_erase F (fun p => p) hs]
         ring
       have hF' : F.erase s ⊆ rest.toFinset := by
         intro x hx
-        have hxF := Finset.mem_of_mem_erase hx
-        have hxs := Finset.ne_of_mem_erase hx
+        have hxF := mem_of_mem_erase hx
+        have hxs := ne_of_mem_erase hx
         have := hF hxF
-        simp only [List.toFinset_cons, Finset.mem_insert, List.mem_toFinset] at this
+        simp only [toFinset_cons, mem_insert, List.mem_toFinset] at this
         rcases this with h | h
         · exact absurd h hxs
-        · exact List.mem_toFinset.mpr h
+        · exact List.mem_toFinset.2 h
       rw [hprod] at h1 h2 h3 ⊢
       have hP1 : 1 ≤ ∏ p ∈ F.erase s, p :=
-        Nat.one_le_iff_ne_zero.mpr (Finset.prod_ne_zero_iff.mpr
-          (fun p hp => Nat.one_le_iff_ne_zero.mp (hF1 p (Finset.mem_of_mem_erase hp))))
+        one_le_iff_ne_zero.2 (Finset.prod_ne_zero_iff.2
+          (fun p hp => one_le_iff_ne_zero.1 (hF1 p (mem_of_mem_erase hp))))
       have h2b : 2 ≤ 2 ^ b := by
         calc 2 = 2 ^ 1 := by norm_num
           _ ≤ 2 ^ b := Nat.pow_le_pow_right (by omega) hb
@@ -715,14 +720,14 @@ lemma mem_sl (K last Z : ℕ) (hZ : 1 ≤ Z) (b c : ℕ) (hb : 1 ≤ b) (hb64 : 
         omega
       simp only [sl, if_pos hcond]
       exact List.mem_append_right _ (ih (m * s) (F.erase s) hF'
-        (fun p hp => hF1 p (Finset.mem_of_mem_erase hp)) h1 h2 h3)
+        (fun p hp => hF1 p (mem_of_mem_erase hp)) h1 h2 h3)
     · have hF' : F ⊆ rest.toFinset := by
         intro x hx
         have := hF hx
-        simp only [List.toFinset_cons, Finset.mem_insert, List.mem_toFinset] at this
+        simp only [toFinset_cons, mem_insert, List.mem_toFinset] at this
         rcases this with h | h
         · exact absurd (h ▸ hx) hs
-        · exact List.mem_toFinset.mpr h
+        · exact List.mem_toFinset.2 h
       simp only [sl]
       exact List.mem_append_left _ (ih m F hF' hF1 h1 h2 h3)
 
@@ -737,7 +742,7 @@ lemma exists_zip {α β : Type} : ∀ (l1 : List α) (l2 : List β) (x : α), x 
     | nil => simp at hlen
     | cons b u =>
       simp only [List.length_cons, Nat.add_right_cancel_iff] at hlen
-      rcases List.mem_cons.mp hx with h | h
+      rcases List.mem_cons.1 hx with h | h
       · exact ⟨b, by rw [h]; simp⟩
       · obtain ⟨y, hy⟩ := ih u x h hlen
         exact ⟨y, by simp [hy]⟩
@@ -765,9 +770,9 @@ theorem chk_sound (Z : ℕ) (uni : Bool) (z : ℕ) (Q six : Finset ℕ)
     linarith
   have h2le : ∀ q ∈ Q, ∀ r, r.Prime → r ≠ 2 → r ∣ q + 1 → 2 * r ≤ q + 1 := by
     intro q hq r hr hr2 hrd
-    have hcop : Nat.Coprime 2 r := (Nat.coprime_primes Nat.prime_two hr).mpr (Ne.symm hr2)
+    have hcop : Nat.Coprime 2 r := (Nat.coprime_primes prime_two hr).2 (Ne.symm hr2)
     have h2 : 2 ∣ q + 1 := by have := hQodd q hq; omega
-    exact Nat.le_of_dvd (Nat.succ_pos q) (Nat.Coprime.mul_dvd_of_dvd_of_dvd hcop h2 hrd)
+    exact le_of_dvd (succ_pos q) (Nat.Coprime.mul_dvd_of_dvd_of_dvd hcop h2 hrd)
   intro fuel
   induction fuel with
   | zero => intro cert Pn Pd last slots h; simp [chk] at h
@@ -777,9 +782,9 @@ theorem chk_sound (Z : ℕ) (uni : Bool) (z : ℕ) (Q six : Finset ℕ)
     | comp d => simp [chk] at h
     | prune => simp [chk] at h
     | node K acts =>
-      simp only [chk, Bool.and_eq_true] at h
+      simp only [chk, and_eq_true] at h
       obtain ⟨⟨hnode, hlen⟩, hall⟩ := h
-      simp only [nodeOK, Bool.and_eq_true, decide_eq_true_eq] at hnode
+      simp only [nodeOK, and_eq_true, decide_eq_true_eq] at hnode
       obtain ⟨⟨⟨⟨hineq, hK⟩, hK63⟩, hKZ2⟩, huni⟩ := hnode
       have huni' : uni = true → (K + 3) / 2 ≤ Z := by
         intro hu
@@ -798,9 +803,9 @@ theorem chk_sound (Z : ℕ) (uni : Bool) (z : ℕ) (Q six : Finset ℕ)
           · exact Or.inl ⟨hzZ, huni' hu⟩
           · exact Or.inr ⟨hzZ, hKZ2⟩
         have hXQ : ∀ q ∈ Q.filter (fun q => ¬ q ≤ last), q ∈ Q :=
-          fun q hq => (Finset.mem_filter.mp hq).1
+          fun q hq => (mem_filter.1 hq).1
         have hXl : ∀ q ∈ Q.filter (fun q => ¬ q ≤ last), last < q :=
-          fun q hq => by have := (Finset.mem_filter.mp hq).2; omega
+          fun q hq => by have := (mem_filter.1 hq).2; omega
         have hcb := chain_bound z Z K hz hz2 hK hZ5 hmode' (Q.filter (fun q => ¬ q ≤ last)) slots
           hbig (fun q hq => hQodd q (hXQ q hq))
           (by
@@ -808,20 +813,20 @@ theorem chk_sound (Z : ℕ) (uni : Bool) (z : ℕ) (Q six : Finset ℕ)
             rcases hdiv q (hXQ q hq) r hr hrd hr2 hrz with hrQ | hr6
             · by_cases hrl : r ≤ last
               · exact Or.inr (hI r hr hr2 hrz (Or.inl ⟨hrQ, hrl⟩) q (hXQ q hq) (hXl q hq) hrd)
-              · exact Or.inl (Finset.mem_filter.mpr ⟨hrQ, hrl⟩)
+              · exact Or.inl (mem_filter.2 ⟨hrQ, hrl⟩)
             · exact Or.inr (hI r hr hr2 hrz (Or.inr hr6) q (hXQ q hq) (hXl q hq) hrd))
           (fun q hq q' hq' r hr hr2 hrz h1 h2 =>
             hPU q (hXQ q hq) q' (hXQ q' hq') r hr hr2 hrz h1 h2)
         rw [← ub_cast, ← m_cast K hK, ← g_cast K Z hK hZ5] at hcb
-        have hV : 128 ≤ 2 ^ Nat.log2 (K + 1) := by
-          have : 7 ≤ Nat.log2 (K + 1) := (Nat.le_log2 (by omega)).mpr (by omega)
+        have hV : 128 ≤ 2 ^ log2 (K + 1) := by
+          have : 7 ≤ log2 (K + 1) := (le_log2 (by omega)).2 (by omega)
           calc 128 = 2 ^ 7 := by norm_num
-            _ ≤ 2 ^ Nat.log2 (K + 1) := Nat.pow_le_pow_right (by omega) this
+            _ ≤ 2 ^ log2 (K + 1) := Nat.pow_le_pow_right (by omega) this
         have hubD : 0 < ubD K slots := by
           unfold ubD
           apply List.prod_pos
           intro x hx
-          obtain ⟨y, _, rfl⟩ := List.mem_map.mp hx
+          obtain ⟨y, _, rfl⟩ := List.mem_map.1 hx
           have := le_max_left (K + 1) (2 * y - 1)
           omega
         have hmD : 0 < mD K := by unfold mD; omega
@@ -860,22 +865,22 @@ theorem chk_sound (Z : ℕ) (uni : Bool) (z : ℕ) (Q six : Finset ℕ)
         have hXne : (Q.filter (fun q => ¬ q ≤ last)).Nonempty := ⟨q0, hq0X⟩
         have hqsX := (Q.filter (fun q => ¬ q ≤ last)).min'_mem hXne
         set qs := (Q.filter (fun q => ¬ q ≤ last)).min' hXne with hqsdef
-        have hqsQ : qs ∈ Q := (Finset.mem_filter.mp hqsX).1
-        have hqsl : last < qs := by have := (Finset.mem_filter.mp hqsX).2; omega
+        have hqsQ : qs ∈ Q := (mem_filter.1 hqsX).1
+        have hqsl : last < qs := by have := (mem_filter.1 hqsX).2; omega
         have hqsK : qs ≤ K := le_trans ((Q.filter (fun q => ¬ q ≤ last)).min'_le q0 hq0X) hq0K
         have hmin : ∀ q ∈ Q, last < q → qs ≤ q := fun q hq hql =>
-          (Q.filter (fun q => ¬ q ≤ last)).min'_le q (Finset.mem_filter.mpr ⟨hq, by omega⟩)
+          (Q.filter (fun q => ¬ q ≤ last)).min'_le q (mem_filter.2 ⟨hq, by omega⟩)
         have hqsp := hQp qs hqsQ
         have hnot : qs ∉ Q.filter (fun q => q ≤ last) := by
-          simp only [Finset.mem_filter, not_and, not_le]
+          simp only [mem_filter, not_and, not_le]
           intro _
           exact hqsl
         -- completeness of the candidate list
         have hmem : qs ∈ cands K last Z slots := by
-          have hN0 : qs + 1 ≠ 0 := Nat.succ_ne_zero qs
+          have hN0 : qs + 1 ≠ 0 := succ_ne_zero qs
           have hdec := dpart_decomp z (qs + 1)
           have ha1 : 1 ≤ (qs + 1).factorization 2 :=
-            Nat.prime_two.factorization_pos_of_dvd hN0 (by have := hQodd qs hqsQ; omega)
+            prime_two.factorization_pos_of_dvd hN0 (by have := hQodd qs hqsQ; omega)
           have hsqd : Squarefree (dpart z (qs + 1)) := by
             rw [Nat.squarefree_iff_prime_squarefree]
             intro r hr hrr
@@ -892,7 +897,7 @@ theorem chk_sound (Z : ℕ) (uni : Bool) (z : ℕ) (Q six : Finset ℕ)
             have hrN : r ∣ qs + 1 := hrd.trans (dpart_dvd z (qs + 1))
             have hr2 : r ≠ 2 := fun h => dpart_not_two z hN0 (h ▸ hrd)
             have hrz : r ≠ z := fun h => dpart_not_z hz hN0 (h ▸ hrd)
-            apply List.mem_toFinset.mpr
+            apply List.mem_toFinset.2
             rcases hdiv qs hqsQ r hrp hrN hr2 hrz with hrQ | hr6
             · have hlt : r < qs := by
                 have := h2le qs hqsQ r hrp hr2 hrN
@@ -908,10 +913,10 @@ theorem chk_sound (Z : ℕ) (uni : Bool) (z : ℕ) (Q six : Finset ℕ)
             Nat.prod_primeFactors_of_squarefree hsqd
           have hF1 : ∀ p ∈ (dpart z (qs + 1)).primeFactors, 1 ≤ p :=
             fun p hp => (Nat.prime_of_mem_primeFactors hp).one_lt.le
-          have hdpos : 1 ≤ dpart z (qs + 1) := Nat.one_le_iff_ne_zero.mpr (dpart_ne_zero z hN0)
+          have hdpos : 1 ≤ dpart z (qs + 1) := one_le_iff_ne_zero.2 (dpart_ne_zero z hN0)
           have h2a : 2 ^ (qs + 1).factorization 2 ≤ qs + 1 := by
             have : 2 ^ (qs + 1).factorization 2 ∣ qs + 1 := Nat.ordProj_dvd (qs + 1) 2
-            exact Nat.le_of_dvd (Nat.succ_pos qs) this
+            exact le_of_dvd (succ_pos qs) this
           have ha64 : (qs + 1).factorization 2 < 64 := by
             by_contra hc
             have : 2 ^ 64 ≤ 2 ^ (qs + 1).factorization 2 := Nat.pow_le_pow_right (by omega) (by omega)
@@ -920,7 +925,7 @@ theorem chk_sound (Z : ℕ) (uni : Bool) (z : ℕ) (Q six : Finset ℕ)
             have : z ^ ((qs + 1) / 2 ^ (qs + 1).factorization 2).factorization z ∣ qs + 1 := by
               conv_rhs => rw [hdec]
               exact Dvd.dvd.mul_right (Dvd.intro_left _ rfl) _
-            exact Nat.le_of_dvd (Nat.succ_pos qs) this
+            exact le_of_dvd (succ_pos qs) this
           have hq3 : (qs + 1 - 1) % 3 = 1 := by simpa using hQ3 qs hqsQ
           unfold cands
           rcases hmode with ⟨hu, hzZ⟩ | hzZ
@@ -969,7 +974,7 @@ theorem chk_sound (Z : ℕ) (uni : Bool) (z : ℕ) (Q six : Finset ℕ)
         have hx := hall (qs, act) hact
         cases act with
         | comp dd =>
-          simp only [Bool.and_eq_true, decide_eq_true_eq, beq_iff_eq] at hx
+          simp only [and_eq_true, decide_eq_true_eq, beq_iff_eq] at hx
           obtain ⟨⟨h1, h2⟩, h3⟩ := hx
           have : dd ∣ qs := Nat.dvd_of_mod_eq_zero h3
           rcases hqsp.eq_one_or_self_of_dvd dd this with h | h <;> omega
@@ -978,11 +983,11 @@ theorem chk_sound (Z : ℕ) (uni : Bool) (z : ℕ) (Q six : Finset ℕ)
           have hxQ : (Pd : ℚ) * qs * 131719 ≤ Pn * (qs + 1) * 131072 := by exact_mod_cast hx
           have hsub : insert qs (Q.filter (fun q => q ≤ last)) ⊆ Q := by
             intro q hq
-            rcases Finset.mem_insert.mp hq with h | h
+            rcases mem_insert.1 hq with h | h
             · rw [h]; exact hqsQ
-            · exact (Finset.mem_filter.mp h).1
+            · exact (mem_filter.1 h).1
           have h1 := prod_mono_set (fun q => 1 + 1 / (q : ℚ)) hsub hQ1
-          rw [Finset.prod_insert hnot, ← hP] at h1
+          rw [prod_insert hnot, ← hP] at h1
           have hqpos : (0 : ℚ) < qs := by exact_mod_cast hqsp.pos
           have hPdpos : (0 : ℚ) < Pd := by exact_mod_cast hPd
           have h2 : (131719 : ℚ) / 131072 ≤ (1 + 1 / (qs : ℚ)) * ((Pn : ℚ) / Pd) := by
@@ -998,7 +1003,7 @@ theorem chk_sound (Z : ℕ) (uni : Bool) (z : ℕ) (Q six : Finset ℕ)
           · exact Nat.mul_pos hPd hqsp.pos
           · have hfilt : Q.filter (fun q => q ≤ qs) = insert qs (Q.filter (fun q => q ≤ last)) := by
               ext q
-              simp only [Finset.mem_filter, Finset.mem_insert]
+              simp only [mem_filter, mem_insert]
               constructor
               · rintro ⟨hq, hqq⟩
                 by_cases hql : q ≤ last
@@ -1009,7 +1014,7 @@ theorem chk_sound (Z : ℕ) (uni : Bool) (z : ℕ) (Q six : Finset ℕ)
               · rintro (h | ⟨hq, hql⟩)
                 · rw [h]; exact ⟨hqsQ, le_rfl⟩
                 · exact ⟨hq, by omega⟩
-            rw [hfilt, Finset.prod_insert hnot, ← hP]
+            rw [hfilt, prod_insert hnot, ← hP]
             have hqpos : (0 : ℚ) < qs := by exact_mod_cast hqsp.pos
             have hPdpos : (0 : ℚ) < Pd := by exact_mod_cast hPd
             push_cast
@@ -1037,8 +1042,8 @@ theorem chk_sound (Z : ℕ) (uni : Bool) (z : ℕ) (Q six : Finset ℕ)
 
 def F14 : ℕ := 2 ^ 16384 + 1
 
-lemma F14_eq : Nat.fermatNumber 14 = F14 := by
-  unfold Nat.fermatNumber F14
+lemma F14_eq : fermatNumber 14 = F14 := by
+  unfold fermatNumber F14
   norm_num
 
 def scanG (g : ℕ → Bool) (step : ℕ) : ℕ → ℕ → Bool
@@ -1052,7 +1057,7 @@ lemma scanG_sound (g : ℕ → Bool) (step : ℕ) :
   | zero => intro z _ i hi; omega
   | succ c ih =>
     intro z h i hi
-    simp only [scanG, Bool.and_eq_true] at h
+    simp only [scanG, and_eq_true] at h
     cases i with
     | zero => simpa using h.1
     | succ i =>
@@ -1067,7 +1072,7 @@ def g14 (F z : ℕ) : Bool := (F % z != 0) && (F % (z + 196608) != 0) && (F % (z
   (F % (z + 1769472) != 0)
 
 lemma g14_sound (F z : ℕ) (h : g14 F z = true) : ∀ r < 10, F % (z + 196608 * r) ≠ 0 := by
-  simp only [g14, Bool.and_eq_true, bne_iff_ne, ne_eq] at h
+  simp only [g14, and_eq_true, bne_iff_ne, ne_eq] at h
   obtain ⟨⟨⟨⟨⟨⟨⟨⟨⟨h0, h1⟩, h2⟩, h3⟩, h4⟩, h5⟩, h6⟩, h7⟩, h8⟩, h9⟩ := h
   intro r hr
   interval_cases r <;> simp only [Nat.mul_zero, Nat.add_zero, Nat.reduceMul] <;> assumption
@@ -1076,7 +1081,7 @@ lemma scan14_sound (c z : ℕ) (h : scanG (g14 F14) 1966080 c z = true) :
     ∀ i < 10 * c, F14 % (z + 196608 * i) ≠ 0 := by
   intro i hi
   have h1 := scanG_sound (g14 F14) 1966080 c z h (i / 10) (by omega)
-  have h2 := g14_sound F14 _ h1 (i % 10) (Nat.mod_lt _ (by norm_num))
+  have h2 := g14_sound F14 _ h1 (i % 10) (mod_lt _ (by norm_num))
   have he : z + 1966080 * (i / 10) + 196608 * (i % 10) = z + 196608 * i := by omega
   rw [he] at h2
   exact h2
@@ -1117,7 +1122,7 @@ lemma allK_sound (z : ℕ) : ∀ c y, allK z c y = true → ∀ j < c, sqm z j y
   | zero => intro y _ j hj; omega
   | succ c ih =>
     intro y h j hj
-    simp only [allK, Bool.and_eq_true, bne_iff_ne, ne_eq] at h
+    simp only [allK, and_eq_true, bne_iff_ne, ne_eq] at h
     cases j with
     | zero => simpa [sqm] using h.1
     | succ j =>
@@ -1126,13 +1131,13 @@ lemma allK_sound (z : ℕ) : ∀ c y, allK z c y = true → ∀ j < c, sqm z j y
 
 def chk20 (z : ℕ) : Bool := (z == 167772161) || allK z 17 (sqm z 20 2)
 
-lemma fermat_mod {z k : ℕ} (hz : 2 ≤ z) (hF : z ∣ Nat.fermatNumber k) : 2 ^ (2 ^ k) % z = z - 1 := by
-  unfold Nat.fermatNumber at hF
+lemma fermat_mod {z k : ℕ} (hz : 2 ≤ z) (hF : z ∣ fermatNumber k) : 2 ^ (2 ^ k) % z = z - 1 := by
+  unfold fermatNumber at hF
   have h0 : (2 ^ 2 ^ k + 1) % z = 0 := Nat.mod_eq_zero_of_dvd hF
   have h1 : (2 ^ 2 ^ k % z + 1) % z = 0 := by
     rw [Nat.add_mod, Nat.mod_mod, ← Nat.add_mod]
     exact h0
-  have hlt := Nat.mod_lt (2 ^ 2 ^ k) (by omega : 0 < z)
+  have hlt := mod_lt (2 ^ 2 ^ k) (by omega : 0 < z)
   by_contra hne
   have : 2 ^ 2 ^ k % z + 1 < z := by omega
   rw [Nat.mod_eq_of_lt this] at h1
@@ -1140,15 +1145,15 @@ lemma fermat_mod {z k : ℕ} (hz : 2 ≤ z) (hF : z ∣ Nat.fermatNumber k) : 2 
 
 -- uses note #251968 (cole-dexter)
 /-- One repeated-squaring step in ZMod p for 2^(2^k). -/
-lemma sq_step {p k a b : ℕ} (h : (2 : ZMod p) ^ (2 ^ k) = (a : ZMod p))
-    (hsq : (a * a) % p = b) : (2 : ZMod p) ^ (2 ^ (k + 1)) = (b : ZMod p) := by
-  rw [pow_succ, pow_mul, h, sq, ← Nat.cast_mul, ← ZMod.natCast_mod, hsq]
+lemma sq_step (p k a b : ℕ) (h : (2 : ZMod p) ^ (2 ^ k) = (a : ZMod p))
+    (hsq : (a * a) % p = b := by decide) : (2 : ZMod p) ^ (2 ^ (k + 1)) = (b : ZMod p) := by
+  rw [pow_succ, pow_mul, h, sq, ← cast_mul, ← ZMod.natCast_mod, hsq]
 
 /-- Divisibility of a Fermat number from 2^(2^k) = p - 1 in ZMod p. -/
 lemma dvd_fermat_of_neg_one {p k : ℕ}
-    (h : (2 : ZMod p) ^ (2 ^ k) = ((p - 1 : ℕ) : ZMod p)) (hp : 1 ≤ p) :
-    p ∣ Nat.fermatNumber k := by
-  rw [Nat.fermatNumber, ← ZMod.natCast_eq_zero_iff]
+    (h : (2 : ZMod p) ^ (2 ^ k) = ((p - 1 : ℕ) : ZMod p)) (hp : 1 ≤ p := by decide) :
+    p ∣ fermatNumber k := by
+  rw [fermatNumber, ← ZMod.natCast_eq_zero_iff]
   push_cast
   rw [h]
   have hsum : ((p - 1 : ℕ) : ZMod p) + 1 = ((p : ℕ) : ZMod p) := by
@@ -1162,453 +1167,439 @@ lemma dvd_fermat_of_neg_one {p k : ℕ}
 lemma prime_3853149761 : Nat.Prime 3853149761 := by
   apply lucas_certificate (a := 6) [(2, 6), (5, 1), (719, 1), (16747, 1)] (by decide)
   · intro f hf
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hf
+    simp only [List.mem_cons, not_mem_nil, or_false] at hf
     rcases hf with rfl | rfl | rfl | rfl
-    · norm_num
-    · norm_num
-    · norm_num
-    · norm_num
-  · norm_num only [Nat.reduceSub]
+    all_goals norm_num
+  · norm_num only [reduceSub]
     reduce_mod_char
   · intro f hf
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hf
+    simp only [List.mem_cons, not_mem_nil, or_false] at hf
     rcases hf with rfl | rfl | rfl | rfl
     all_goals
-      norm_num only [Prod.fst, Nat.reduceSub, Nat.reduceDiv]
+      norm_num only [Prod.fst, reduceSub, reduceDiv]
       reduce_mod_char
       decide
 
 lemma prime_1238926361552897 : Nat.Prime 1238926361552897 := by
   apply lucas_certificate (a := 3) [(2, 11), (157, 1), (3853149761, 1)] (by decide)
   · intro f hf
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hf
+    simp only [List.mem_cons, not_mem_nil, or_false] at hf
     rcases hf with rfl | rfl | rfl
     · norm_num
     · norm_num
     · exact prime_3853149761
-  · norm_num only [Nat.reduceSub]
+  · norm_num only [reduceSub]
     reduce_mod_char
   · intro f hf
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hf
+    simp only [List.mem_cons, not_mem_nil, or_false] at hf
     rcases hf with rfl | rfl | rfl
     all_goals
-      norm_num only [Prod.fst, Nat.reduceSub, Nat.reduceDiv]
+      norm_num only [Prod.fst, reduceSub, reduceDiv]
       reduce_mod_char
       decide
 
 lemma prime_6487031809 : Nat.Prime 6487031809 := by
   apply lucas_certificate (a := 7) [(2, 14), (3, 2), (29, 1), (37, 1), (41, 1)] (by decide)
   · intro f hf
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hf
+    simp only [List.mem_cons, not_mem_nil, or_false] at hf
     rcases hf with rfl | rfl | rfl | rfl | rfl
-    · norm_num
-    · norm_num
-    · norm_num
-    · norm_num
-    · norm_num
-  · norm_num only [Nat.reduceSub]
+    all_goals norm_num
+  · norm_num only [reduceSub]
     reduce_mod_char
   · intro f hf
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hf
+    simp only [List.mem_cons, not_mem_nil, or_false] at hf
     rcases hf with rfl | rfl | rfl | rfl | rfl
     all_goals
-      norm_num only [Prod.fst, Nat.reduceSub, Nat.reduceDiv]
+      norm_num only [Prod.fst, reduceSub, reduceDiv]
       reduce_mod_char
       decide
 
 lemma prime_1214251009 : Nat.Prime 1214251009 := by
   apply lucas_certificate (a := 7) [(2, 21), (3, 1), (193, 1)] (by decide)
   · intro f hf
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hf
+    simp only [List.mem_cons, not_mem_nil, or_false] at hf
     rcases hf with rfl | rfl | rfl
-    · norm_num
-    · norm_num
-    · norm_num
-  · norm_num only [Nat.reduceSub]
+    all_goals norm_num
+  · norm_num only [reduceSub]
     reduce_mod_char
   · intro f hf
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hf
+    simp only [List.mem_cons, not_mem_nil, or_false] at hf
     rcases hf with rfl | rfl | rfl
     all_goals
-      norm_num only [Prod.fst, Nat.reduceSub, Nat.reduceDiv]
+      norm_num only [Prod.fst, reduceSub, reduceDiv]
       reduce_mod_char
       decide
 
 lemma prime_825753601 : Nat.Prime 825753601 := by
   apply lucas_certificate (a := 23) [(2, 19), (3, 2), (5, 2), (7, 1)] (by decide)
   · intro f hf
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hf
+    simp only [List.mem_cons, not_mem_nil, or_false] at hf
     rcases hf with rfl | rfl | rfl | rfl
-    · norm_num
-    · norm_num
-    · norm_num
-    · norm_num
-  · norm_num only [Nat.reduceSub]
+    all_goals norm_num
+  · norm_num only [reduceSub]
     reduce_mod_char
   · intro f hf
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hf
+    simp only [List.mem_cons, not_mem_nil, or_false] at hf
     rcases hf with rfl | rfl | rfl | rfl
     all_goals
-      norm_num only [Prod.fst, Nat.reduceSub, Nat.reduceDiv]
+      norm_num only [Prod.fst, reduceSub, reduceDiv]
       reduce_mod_char
       decide
 
 lemma prime_2821517 : Nat.Prime 2821517 := by
   apply lucas_certificate (a := 2) [(2, 2), (449, 1), (1571, 1)] (by decide)
   · intro f hf
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hf
+    simp only [List.mem_cons, not_mem_nil, or_false] at hf
     rcases hf with rfl | rfl | rfl
-    · norm_num
-    · norm_num
-    · norm_num
-  · norm_num only [Nat.reduceSub]
+    all_goals norm_num
+  · norm_num only [reduceSub]
     reduce_mod_char
   · intro f hf
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hf
+    simp only [List.mem_cons, not_mem_nil, or_false] at hf
     rcases hf with rfl | rfl | rfl
     all_goals
-      norm_num only [Prod.fst, Nat.reduceSub, Nat.reduceDiv]
+      norm_num only [Prod.fst, reduceSub, reduceDiv]
       reduce_mod_char
       decide
 
 lemma prime_31065037602817 : Nat.Prime 31065037602817 := by
   apply lucas_certificate (a := 5) [(2, 19), (3, 1), (7, 1), (2821517, 1)] (by decide)
   · intro f hf
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hf
+    simp only [List.mem_cons, not_mem_nil, or_false] at hf
     rcases hf with rfl | rfl | rfl | rfl
     · norm_num
     · norm_num
     · norm_num
     · exact prime_2821517
-  · norm_num only [Nat.reduceSub]
+  · norm_num only [reduceSub]
     reduce_mod_char
   · intro f hf
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hf
+    simp only [List.mem_cons, not_mem_nil, or_false] at hf
     rcases hf with rfl | rfl | rfl | rfl
     all_goals
-      norm_num only [Prod.fst, Nat.reduceSub, Nat.reduceDiv]
+      norm_num only [Prod.fst, reduceSub, reduceDiv]
       reduce_mod_char
       decide
 
-lemma dvd_F8_1238926361552897 : 1238926361552897 ∣ Nat.fermatNumber 8 := by
-  apply dvd_fermat_of_neg_one (p := 1238926361552897) (k := 8) ?_ (by decide)
+lemma dvd_F8_1238926361552897 : 1238926361552897 ∣ fermatNumber 8 := by
+  apply dvd_fermat_of_neg_one (p := 1238926361552897) (k := 8) ?_
   have h0 : (2 : ZMod 1238926361552897) ^ (2 ^ 0) = ((2 : ℕ) : ZMod 1238926361552897) := by simp
-  have h1 := sq_step (p := 1238926361552897) (k := 0) (a := 2) (b := 4) h0 (by decide)
-  have h2 := sq_step (p := 1238926361552897) (k := 1) (a := 4) (b := 16) h1 (by decide)
-  have h3 := sq_step (p := 1238926361552897) (k := 2) (a := 16) (b := 256) h2 (by decide)
-  have h4 := sq_step (p := 1238926361552897) (k := 3) (a := 256) (b := 65536) h3 (by decide)
-  have h5 := sq_step (p := 1238926361552897) (k := 4) (a := 65536) (b := 4294967296) h4 (by decide)
-  have h6 := sq_step (p := 1238926361552897) (k := 5) (a := 4294967296) (b := 369476548468183) h5 (by decide)
-  have h7 := sq_step (p := 1238926361552897) (k := 6) (a := 369476548468183) (b := 536649842807837) h6 (by decide)
-  have h8 := sq_step (p := 1238926361552897) (k := 7) (a := 536649842807837) (b := 1238926361552896) h7 (by decide)
+  have h1 := sq_step 1238926361552897 0 2 4 h0
+  have h2 := sq_step 1238926361552897 1 4 16 h1
+  have h3 := sq_step 1238926361552897 2 16 256 h2
+  have h4 := sq_step 1238926361552897 3 256 65536 h3
+  have h5 := sq_step 1238926361552897 4 65536 4294967296 h4
+  have h6 := sq_step 1238926361552897 5 4294967296 369476548468183 h5
+  have h7 := sq_step 1238926361552897 6 369476548468183 536649842807837 h6
+  have h8 := sq_step 1238926361552897 7 536649842807837 1238926361552896 h7
   simpa using h8
 
-lemma dvd_F9_2424833 : 2424833 ∣ Nat.fermatNumber 9 := by
-  apply dvd_fermat_of_neg_one (p := 2424833) (k := 9) ?_ (by decide)
+lemma dvd_F9_2424833 : 2424833 ∣ fermatNumber 9 := by
+  apply dvd_fermat_of_neg_one (p := 2424833) (k := 9) ?_
   have h0 : (2 : ZMod 2424833) ^ (2 ^ 0) = ((2 : ℕ) : ZMod 2424833) := by simp
-  have h1 := sq_step (p := 2424833) (k := 0) (a := 2) (b := 4) h0 (by decide)
-  have h2 := sq_step (p := 2424833) (k := 1) (a := 4) (b := 16) h1 (by decide)
-  have h3 := sq_step (p := 2424833) (k := 2) (a := 16) (b := 256) h2 (by decide)
-  have h4 := sq_step (p := 2424833) (k := 3) (a := 256) (b := 65536) h3 (by decide)
-  have h5 := sq_step (p := 2424833) (k := 4) (a := 65536) (b := 588053) h4 (by decide)
-  have h6 := sq_step (p := 2424833) (k := 5) (a := 588053) (b := 896679) h5 (by decide)
-  have h7 := sq_step (p := 2424833) (k := 6) (a := 896679) (b := 2253235) h6 (by decide)
-  have h8 := sq_step (p := 2424833) (k := 7) (a := 2253235) (b := 1126485) h7 (by decide)
-  have h9 := sq_step (p := 2424833) (k := 8) (a := 1126485) (b := 2424832) h8 (by decide)
+  have h1 := sq_step 2424833 0 2 4 h0
+  have h2 := sq_step 2424833 1 4 16 h1
+  have h3 := sq_step 2424833 2 16 256 h2
+  have h4 := sq_step 2424833 3 256 65536 h3
+  have h5 := sq_step 2424833 4 65536 588053 h4
+  have h6 := sq_step 2424833 5 588053 896679 h5
+  have h7 := sq_step 2424833 6 896679 2253235 h6
+  have h8 := sq_step 2424833 7 2253235 1126485 h7
+  have h9 := sq_step 2424833 8 1126485 2424832 h8
   simpa using h9
 
-lemma dvd_F9_f2 : 7455602825647884208337395736200454918783366342657 ∣ Nat.fermatNumber 9 := by
-  apply dvd_fermat_of_neg_one (p := 7455602825647884208337395736200454918783366342657) (k := 9) ?_ (by decide)
+lemma dvd_F9_f2 : 7455602825647884208337395736200454918783366342657 ∣ fermatNumber 9 := by
+  apply dvd_fermat_of_neg_one (p := 7455602825647884208337395736200454918783366342657) (k := 9) ?_
   have h0 : (2 : ZMod 7455602825647884208337395736200454918783366342657) ^ (2 ^ 0) = ((2 : ℕ) : ZMod 7455602825647884208337395736200454918783366342657) := by simp
-  have h1 := sq_step (p := 7455602825647884208337395736200454918783366342657) (k := 0) (a := 2) (b := 4) h0 (by decide)
-  have h2 := sq_step (p := 7455602825647884208337395736200454918783366342657) (k := 1) (a := 4) (b := 16) h1 (by decide)
-  have h3 := sq_step (p := 7455602825647884208337395736200454918783366342657) (k := 2) (a := 16) (b := 256) h2 (by decide)
-  have h4 := sq_step (p := 7455602825647884208337395736200454918783366342657) (k := 3) (a := 256) (b := 65536) h3 (by decide)
-  have h5 := sq_step (p := 7455602825647884208337395736200454918783366342657) (k := 4) (a := 65536) (b := 4294967296) h4 (by decide)
-  have h6 := sq_step (p := 7455602825647884208337395736200454918783366342657) (k := 5) (a := 4294967296) (b := 18446744073709551616) h5 (by decide)
-  have h7 := sq_step (p := 7455602825647884208337395736200454918783366342657) (k := 6) (a := 18446744073709551616) (b := 340282366920938463463374607431768211456) h6 (by decide)
-  have h8 := sq_step (p := 7455602825647884208337395736200454918783366342657) (k := 7) (a := 340282366920938463463374607431768211456) (b := 7269532623614071092258058543823933517401990161470) h7 (by decide)
-  have h9 := sq_step (p := 7455602825647884208337395736200454918783366342657) (k := 8) (a := 7269532623614071092258058543823933517401990161470) (b := 7455602825647884208337395736200454918783366342656) h8 (by decide)
+  have h1 := sq_step 7455602825647884208337395736200454918783366342657 0 2 4 h0
+  have h2 := sq_step 7455602825647884208337395736200454918783366342657 1 4 16 h1
+  have h3 := sq_step 7455602825647884208337395736200454918783366342657 2 16 256 h2
+  have h4 := sq_step 7455602825647884208337395736200454918783366342657 3 256 65536 h3
+  have h5 := sq_step 7455602825647884208337395736200454918783366342657 4 65536 4294967296 h4
+  have h6 := sq_step 7455602825647884208337395736200454918783366342657 5 4294967296 18446744073709551616 h5
+  have h7 := sq_step 7455602825647884208337395736200454918783366342657 6 18446744073709551616 340282366920938463463374607431768211456 h6
+  have h8 := sq_step 7455602825647884208337395736200454918783366342657 7 340282366920938463463374607431768211456 7269532623614071092258058543823933517401990161470 h7
+  have h9 := sq_step 7455602825647884208337395736200454918783366342657 8 7269532623614071092258058543823933517401990161470 7455602825647884208337395736200454918783366342656 h8
   simpa using h9
 
-lemma dvd_F10_6487031809 : 6487031809 ∣ Nat.fermatNumber 10 := by
-  apply dvd_fermat_of_neg_one (p := 6487031809) (k := 10) ?_ (by decide)
+lemma dvd_F10_6487031809 : 6487031809 ∣ fermatNumber 10 := by
+  apply dvd_fermat_of_neg_one (p := 6487031809) (k := 10) ?_
   have h0 : (2 : ZMod 6487031809) ^ (2 ^ 0) = ((2 : ℕ) : ZMod 6487031809) := by simp
-  have h1 := sq_step (p := 6487031809) (k := 0) (a := 2) (b := 4) h0 (by decide)
-  have h2 := sq_step (p := 6487031809) (k := 1) (a := 4) (b := 16) h1 (by decide)
-  have h3 := sq_step (p := 6487031809) (k := 2) (a := 16) (b := 256) h2 (by decide)
-  have h4 := sq_step (p := 6487031809) (k := 3) (a := 256) (b := 65536) h3 (by decide)
-  have h5 := sq_step (p := 6487031809) (k := 4) (a := 65536) (b := 4294967296) h4 (by decide)
-  have h6 := sq_step (p := 6487031809) (k := 5) (a := 4294967296) (b := 5270345414) h5 (by decide)
-  have h7 := sq_step (p := 6487031809) (k := 6) (a := 5270345414) (b := 6215265871) h6 (by decide)
-  have h8 := sq_step (p := 6487031809) (k := 7) (a := 6215265871) (b := 6133425661) h7 (by decide)
-  have h9 := sq_step (p := 6487031809) (k := 8) (a := 6133425661) (b := 3318068028) h8 (by decide)
-  have h10 := sq_step (p := 6487031809) (k := 9) (a := 3318068028) (b := 6487031808) h9 (by decide)
+  have h1 := sq_step 6487031809 0 2 4 h0
+  have h2 := sq_step 6487031809 1 4 16 h1
+  have h3 := sq_step 6487031809 2 16 256 h2
+  have h4 := sq_step 6487031809 3 256 65536 h3
+  have h5 := sq_step 6487031809 4 65536 4294967296 h4
+  have h6 := sq_step 6487031809 5 4294967296 5270345414 h5
+  have h7 := sq_step 6487031809 6 5270345414 6215265871 h6
+  have h8 := sq_step 6487031809 7 6215265871 6133425661 h7
+  have h9 := sq_step 6487031809 8 6133425661 3318068028 h8
+  have h10 := sq_step 6487031809 9 3318068028 6487031808 h9
   simpa using h10
 
-lemma dvd_F11_974849 : 974849 ∣ Nat.fermatNumber 11 := by
-  apply dvd_fermat_of_neg_one (p := 974849) (k := 11) ?_ (by decide)
+lemma dvd_F11_974849 : 974849 ∣ fermatNumber 11 := by
+  apply dvd_fermat_of_neg_one (p := 974849) (k := 11) ?_
   have h0 : (2 : ZMod 974849) ^ (2 ^ 0) = ((2 : ℕ) : ZMod 974849) := by simp
-  have h1 := sq_step (p := 974849) (k := 0) (a := 2) (b := 4) h0 (by decide)
-  have h2 := sq_step (p := 974849) (k := 1) (a := 4) (b := 16) h1 (by decide)
-  have h3 := sq_step (p := 974849) (k := 2) (a := 16) (b := 256) h2 (by decide)
-  have h4 := sq_step (p := 974849) (k := 3) (a := 256) (b := 65536) h3 (by decide)
-  have h5 := sq_step (p := 974849) (k := 4) (a := 65536) (b := 757451) h4 (by decide)
-  have h6 := sq_step (p := 974849) (k := 5) (a := 757451) (b := 236035) h5 (by decide)
-  have h7 := sq_step (p := 974849) (k := 6) (a := 236035) (b := 875724) h6 (by decide)
-  have h8 := sq_step (p := 974849) (k := 7) (a := 875724) (b := 262554) h7 (by decide)
-  have h9 := sq_step (p := 974849) (k := 8) (a := 262554) (b := 105579) h8 (by decide)
-  have h10 := sq_step (p := 974849) (k := 9) (a := 105579) (b := 501775) h9 (by decide)
-  have h11 := sq_step (p := 974849) (k := 10) (a := 501775) (b := 974848) h10 (by decide)
+  have h1 := sq_step 974849 0 2 4 h0
+  have h2 := sq_step 974849 1 4 16 h1
+  have h3 := sq_step 974849 2 16 256 h2
+  have h4 := sq_step 974849 3 256 65536 h3
+  have h5 := sq_step 974849 4 65536 757451 h4
+  have h6 := sq_step 974849 5 757451 236035 h5
+  have h7 := sq_step 974849 6 236035 875724 h6
+  have h8 := sq_step 974849 7 875724 262554 h7
+  have h9 := sq_step 974849 8 262554 105579 h8
+  have h10 := sq_step 974849 9 105579 501775 h9
+  have h11 := sq_step 974849 10 501775 974848 h10
   simpa using h11
 
-lemma dvd_F11_f4 : 3560841906445833920513 ∣ Nat.fermatNumber 11 := by
-  apply dvd_fermat_of_neg_one (p := 3560841906445833920513) (k := 11) ?_ (by decide)
+lemma dvd_F11_f4 : 3560841906445833920513 ∣ fermatNumber 11 := by
+  apply dvd_fermat_of_neg_one (p := 3560841906445833920513) (k := 11) ?_
   have h0 : (2 : ZMod 3560841906445833920513) ^ (2 ^ 0) = ((2 : ℕ) : ZMod 3560841906445833920513) := by simp
-  have h1 := sq_step (p := 3560841906445833920513) (k := 0) (a := 2) (b := 4) h0 (by decide)
-  have h2 := sq_step (p := 3560841906445833920513) (k := 1) (a := 4) (b := 16) h1 (by decide)
-  have h3 := sq_step (p := 3560841906445833920513) (k := 2) (a := 16) (b := 256) h2 (by decide)
-  have h4 := sq_step (p := 3560841906445833920513) (k := 3) (a := 256) (b := 65536) h3 (by decide)
-  have h5 := sq_step (p := 3560841906445833920513) (k := 4) (a := 65536) (b := 4294967296) h4 (by decide)
-  have h6 := sq_step (p := 3560841906445833920513) (k := 5) (a := 4294967296) (b := 18446744073709551616) h5 (by decide)
-  have h7 := sq_step (p := 3560841906445833920513) (k := 6) (a := 18446744073709551616) (b := 3069296506375449095284) h6 (by decide)
-  have h8 := sq_step (p := 3560841906445833920513) (k := 7) (a := 3069296506375449095284) (b := 2357136660529220622262) h7 (by decide)
-  have h9 := sq_step (p := 3560841906445833920513) (k := 8) (a := 2357136660529220622262) (b := 1355227689250626971162) h8 (by decide)
-  have h10 := sq_step (p := 3560841906445833920513) (k := 9) (a := 1355227689250626971162) (b := 1569071231249504001526) h9 (by decide)
-  have h11 := sq_step (p := 3560841906445833920513) (k := 10) (a := 1569071231249504001526) (b := 3560841906445833920512) h10 (by decide)
+  have h1 := sq_step 3560841906445833920513 0 2 4 h0
+  have h2 := sq_step 3560841906445833920513 1 4 16 h1
+  have h3 := sq_step 3560841906445833920513 2 16 256 h2
+  have h4 := sq_step 3560841906445833920513 3 256 65536 h3
+  have h5 := sq_step 3560841906445833920513 4 65536 4294967296 h4
+  have h6 := sq_step 3560841906445833920513 5 4294967296 18446744073709551616 h5
+  have h7 := sq_step 3560841906445833920513 6 18446744073709551616 3069296506375449095284 h6
+  have h8 := sq_step 3560841906445833920513 7 3069296506375449095284 2357136660529220622262 h7
+  have h9 := sq_step 3560841906445833920513 8 2357136660529220622262 1355227689250626971162 h8
+  have h10 := sq_step 3560841906445833920513 9 1355227689250626971162 1569071231249504001526 h9
+  have h11 := sq_step 3560841906445833920513 10 1569071231249504001526 3560841906445833920512 h10
   simpa using h11
 
-lemma dvd_F12_114689 : 114689 ∣ Nat.fermatNumber 12 := by
-  apply dvd_fermat_of_neg_one (p := 114689) (k := 12) ?_ (by decide)
+lemma dvd_F12_114689 : 114689 ∣ fermatNumber 12 := by
+  apply dvd_fermat_of_neg_one (p := 114689) (k := 12) ?_
   have h0 : (2 : ZMod 114689) ^ (2 ^ 0) = ((2 : ℕ) : ZMod 114689) := by simp
-  have h1 := sq_step (p := 114689) (k := 0) (a := 2) (b := 4) h0 (by decide)
-  have h2 := sq_step (p := 114689) (k := 1) (a := 4) (b := 16) h1 (by decide)
-  have h3 := sq_step (p := 114689) (k := 2) (a := 16) (b := 256) h2 (by decide)
-  have h4 := sq_step (p := 114689) (k := 3) (a := 256) (b := 65536) h3 (by decide)
-  have h5 := sq_step (p := 114689) (k := 4) (a := 65536) (b := 93624) h4 (by decide)
-  have h6 := sq_step (p := 114689) (k := 5) (a := 93624) (b := 2484) h5 (by decide)
-  have h7 := sq_step (p := 114689) (k := 6) (a := 2484) (b := 91739) h6 (by decide)
-  have h8 := sq_step (p := 114689) (k := 7) (a := 91739) (b := 50612) h7 (by decide)
-  have h9 := sq_step (p := 114689) (k := 8) (a := 50612) (b := 110418) h8 (by decide)
-  have h10 := sq_step (p := 114689) (k := 9) (a := 110418) (b := 5890) h9 (by decide)
-  have h11 := sq_step (p := 114689) (k := 10) (a := 5890) (b := 56022) h10 (by decide)
-  have h12 := sq_step (p := 114689) (k := 11) (a := 56022) (b := 114688) h11 (by decide)
+  have h1 := sq_step 114689 0 2 4 h0
+  have h2 := sq_step 114689 1 4 16 h1
+  have h3 := sq_step 114689 2 16 256 h2
+  have h4 := sq_step 114689 3 256 65536 h3
+  have h5 := sq_step 114689 4 65536 93624 h4
+  have h6 := sq_step 114689 5 93624 2484 h5
+  have h7 := sq_step 114689 6 2484 91739 h6
+  have h8 := sq_step 114689 7 91739 50612 h7
+  have h9 := sq_step 114689 8 50612 110418 h8
+  have h10 := sq_step 114689 9 110418 5890 h9
+  have h11 := sq_step 114689 10 5890 56022 h10
+  have h12 := sq_step 114689 11 56022 114688 h11
   simpa using h12
 
-lemma dvd_F12_26017793 : 26017793 ∣ Nat.fermatNumber 12 := by
-  apply dvd_fermat_of_neg_one (p := 26017793) (k := 12) ?_ (by decide)
+lemma dvd_F12_26017793 : 26017793 ∣ fermatNumber 12 := by
+  apply dvd_fermat_of_neg_one (p := 26017793) (k := 12) ?_
   have h0 : (2 : ZMod 26017793) ^ (2 ^ 0) = ((2 : ℕ) : ZMod 26017793) := by simp
-  have h1 := sq_step (p := 26017793) (k := 0) (a := 2) (b := 4) h0 (by decide)
-  have h2 := sq_step (p := 26017793) (k := 1) (a := 4) (b := 16) h1 (by decide)
-  have h3 := sq_step (p := 26017793) (k := 2) (a := 16) (b := 256) h2 (by decide)
-  have h4 := sq_step (p := 26017793) (k := 3) (a := 256) (b := 65536) h3 (by decide)
-  have h5 := sq_step (p := 26017793) (k := 4) (a := 65536) (b := 2031451) h4 (by decide)
-  have h6 := sq_step (p := 26017793) (k := 5) (a := 2031451) (b := 6946499) h5 (by decide)
-  have h7 := sq_step (p := 26017793) (k := 6) (a := 6946499) (b := 605137) h6 (by decide)
-  have h8 := sq_step (p := 26017793) (k := 7) (a := 605137) (b := 16370087) h7 (by decide)
-  have h9 := sq_step (p := 26017793) (k := 8) (a := 16370087) (b := 18907417) h8 (by decide)
-  have h10 := sq_step (p := 26017793) (k := 9) (a := 18907417) (b := 9735085) h9 (by decide)
-  have h11 := sq_step (p := 26017793) (k := 10) (a := 9735085) (b := 13549078) h10 (by decide)
-  have h12 := sq_step (p := 26017793) (k := 11) (a := 13549078) (b := 26017792) h11 (by decide)
+  have h1 := sq_step 26017793 0 2 4 h0
+  have h2 := sq_step 26017793 1 4 16 h1
+  have h3 := sq_step 26017793 2 16 256 h2
+  have h4 := sq_step 26017793 3 256 65536 h3
+  have h5 := sq_step 26017793 4 65536 2031451 h4
+  have h6 := sq_step 26017793 5 2031451 6946499 h5
+  have h7 := sq_step 26017793 6 6946499 605137 h6
+  have h8 := sq_step 26017793 7 605137 16370087 h7
+  have h9 := sq_step 26017793 8 16370087 18907417 h8
+  have h10 := sq_step 26017793 9 18907417 9735085 h9
+  have h11 := sq_step 26017793 10 9735085 13549078 h10
+  have h12 := sq_step 26017793 11 13549078 26017792 h11
   simpa using h12
 
-lemma dvd_F13_f1 : 2710954639361 ∣ Nat.fermatNumber 13 := by
-  apply dvd_fermat_of_neg_one (p := 2710954639361) (k := 13) ?_ (by decide)
+lemma dvd_F13_f1 : 2710954639361 ∣ fermatNumber 13 := by
+  apply dvd_fermat_of_neg_one (p := 2710954639361) (k := 13) ?_
   have h0 : (2 : ZMod 2710954639361) ^ (2 ^ 0) = ((2 : ℕ) : ZMod 2710954639361) := by simp
-  have h1 := sq_step (p := 2710954639361) (k := 0) (a := 2) (b := 4) h0 (by decide)
-  have h2 := sq_step (p := 2710954639361) (k := 1) (a := 4) (b := 16) h1 (by decide)
-  have h3 := sq_step (p := 2710954639361) (k := 2) (a := 16) (b := 256) h2 (by decide)
-  have h4 := sq_step (p := 2710954639361) (k := 3) (a := 256) (b := 65536) h3 (by decide)
-  have h5 := sq_step (p := 2710954639361) (k := 4) (a := 65536) (b := 4294967296) h4 (by decide)
-  have h6 := sq_step (p := 2710954639361) (k := 5) (a := 4294967296) (b := 1722039479257) h5 (by decide)
-  have h7 := sq_step (p := 2710954639361) (k := 6) (a := 1722039479257) (b := 116939979071) h6 (by decide)
-  have h8 := sq_step (p := 2710954639361) (k := 7) (a := 116939979071) (b := 2648737067683) h7 (by decide)
-  have h9 := sq_step (p := 2710954639361) (k := 8) (a := 2648737067683) (b := 1574622026290) h8 (by decide)
-  have h10 := sq_step (p := 2710954639361) (k := 9) (a := 1574622026290) (b := 917487127022) h9 (by decide)
-  have h11 := sq_step (p := 2710954639361) (k := 10) (a := 917487127022) (b := 1439319910768) h10 (by decide)
-  have h12 := sq_step (p := 2710954639361) (k := 11) (a := 1439319910768) (b := 2080789819822) h11 (by decide)
-  have h13 := sq_step (p := 2710954639361) (k := 12) (a := 2080789819822) (b := 2710954639360) h12 (by decide)
+  have h1 := sq_step 2710954639361 0 2 4 h0
+  have h2 := sq_step 2710954639361 1 4 16 h1
+  have h3 := sq_step 2710954639361 2 16 256 h2
+  have h4 := sq_step 2710954639361 3 256 65536 h3
+  have h5 := sq_step 2710954639361 4 65536 4294967296 h4
+  have h6 := sq_step 2710954639361 5 4294967296 1722039479257 h5
+  have h7 := sq_step 2710954639361 6 1722039479257 116939979071 h6
+  have h8 := sq_step 2710954639361 7 116939979071 2648737067683 h7
+  have h9 := sq_step 2710954639361 8 2648737067683 1574622026290 h8
+  have h10 := sq_step 2710954639361 9 1574622026290 917487127022 h9
+  have h11 := sq_step 2710954639361 10 917487127022 1439319910768 h10
+  have h12 := sq_step 2710954639361 11 1439319910768 2080789819822 h11
+  have h13 := sq_step 2710954639361 12 2080789819822 2710954639360 h12
   simpa using h13
 
-lemma dvd_F13_f2 : 2663848877152141313 ∣ Nat.fermatNumber 13 := by
-  apply dvd_fermat_of_neg_one (p := 2663848877152141313) (k := 13) ?_ (by decide)
+lemma dvd_F13_f2 : 2663848877152141313 ∣ fermatNumber 13 := by
+  apply dvd_fermat_of_neg_one (p := 2663848877152141313) (k := 13) ?_
   have h0 : (2 : ZMod 2663848877152141313) ^ (2 ^ 0) = ((2 : ℕ) : ZMod 2663848877152141313) := by simp
-  have h1 := sq_step (p := 2663848877152141313) (k := 0) (a := 2) (b := 4) h0 (by decide)
-  have h2 := sq_step (p := 2663848877152141313) (k := 1) (a := 4) (b := 16) h1 (by decide)
-  have h3 := sq_step (p := 2663848877152141313) (k := 2) (a := 16) (b := 256) h2 (by decide)
-  have h4 := sq_step (p := 2663848877152141313) (k := 3) (a := 256) (b := 65536) h3 (by decide)
-  have h5 := sq_step (p := 2663848877152141313) (k := 4) (a := 65536) (b := 4294967296) h4 (by decide)
-  have h6 := sq_step (p := 2663848877152141313) (k := 5) (a := 4294967296) (b := 2463650810796703738) h5 (by decide)
-  have h7 := sq_step (p := 2663848877152141313) (k := 6) (a := 2463650810796703738) (b := 1219222423055755081) h6 (by decide)
-  have h8 := sq_step (p := 2663848877152141313) (k := 7) (a := 1219222423055755081) (b := 2646224227946674161) h7 (by decide)
-  have h9 := sq_step (p := 2663848877152141313) (k := 8) (a := 2646224227946674161) (b := 1020437421519370238) h8 (by decide)
-  have h10 := sq_step (p := 2663848877152141313) (k := 9) (a := 1020437421519370238) (b := 1645259443175892308) h9 (by decide)
-  have h11 := sq_step (p := 2663848877152141313) (k := 10) (a := 1645259443175892308) (b := 1890768205728257391) h10 (by decide)
-  have h12 := sq_step (p := 2663848877152141313) (k := 11) (a := 1890768205728257391) (b := 1007126374703831118) h11 (by decide)
-  have h13 := sq_step (p := 2663848877152141313) (k := 12) (a := 1007126374703831118) (b := 2663848877152141312) h12 (by decide)
+  have h1 := sq_step 2663848877152141313 0 2 4 h0
+  have h2 := sq_step 2663848877152141313 1 4 16 h1
+  have h3 := sq_step 2663848877152141313 2 16 256 h2
+  have h4 := sq_step 2663848877152141313 3 256 65536 h3
+  have h5 := sq_step 2663848877152141313 4 65536 4294967296 h4
+  have h6 := sq_step 2663848877152141313 5 4294967296 2463650810796703738 h5
+  have h7 := sq_step 2663848877152141313 6 2463650810796703738 1219222423055755081 h6
+  have h8 := sq_step 2663848877152141313 7 1219222423055755081 2646224227946674161 h7
+  have h9 := sq_step 2663848877152141313 8 2646224227946674161 1020437421519370238 h8
+  have h10 := sq_step 2663848877152141313 9 1020437421519370238 1645259443175892308 h9
+  have h11 := sq_step 2663848877152141313 10 1645259443175892308 1890768205728257391 h10
+  have h12 := sq_step 2663848877152141313 11 1890768205728257391 1007126374703831118 h11
+  have h13 := sq_step 2663848877152141313 12 1007126374703831118 2663848877152141312 h12
   simpa using h13
 
-lemma dvd_F15_1214251009 : 1214251009 ∣ Nat.fermatNumber 15 := by
-  apply dvd_fermat_of_neg_one (p := 1214251009) (k := 15) ?_ (by decide)
+lemma dvd_F15_1214251009 : 1214251009 ∣ fermatNumber 15 := by
+  apply dvd_fermat_of_neg_one (p := 1214251009) (k := 15) ?_
   have h0 : (2 : ZMod 1214251009) ^ (2 ^ 0) = ((2 : ℕ) : ZMod 1214251009) := by simp
-  have h1 := sq_step (p := 1214251009) (k := 0) (a := 2) (b := 4) h0 (by decide)
-  have h2 := sq_step (p := 1214251009) (k := 1) (a := 4) (b := 16) h1 (by decide)
-  have h3 := sq_step (p := 1214251009) (k := 2) (a := 16) (b := 256) h2 (by decide)
-  have h4 := sq_step (p := 1214251009) (k := 3) (a := 256) (b := 65536) h3 (by decide)
-  have h5 := sq_step (p := 1214251009) (k := 4) (a := 65536) (b := 652214269) h4 (by decide)
-  have h6 := sq_step (p := 1214251009) (k := 5) (a := 652214269) (b := 201225188) h5 (by decide)
-  have h7 := sq_step (p := 1214251009) (k := 6) (a := 201225188) (b := 101305731) h6 (by decide)
-  have h8 := sq_step (p := 1214251009) (k := 7) (a := 101305731) (b := 391125352) h7 (by decide)
-  have h9 := sq_step (p := 1214251009) (k := 8) (a := 391125352) (b := 511906844) h8 (by decide)
-  have h10 := sq_step (p := 1214251009) (k := 9) (a := 511906844) (b := 499081137) h9 (by decide)
-  have h11 := sq_step (p := 1214251009) (k := 10) (a := 499081137) (b := 480822969) h10 (by decide)
-  have h12 := sq_step (p := 1214251009) (k := 11) (a := 480822969) (b := 685339716) h11 (by decide)
-  have h13 := sq_step (p := 1214251009) (k := 12) (a := 685339716) (b := 424107494) h12 (by decide)
-  have h14 := sq_step (p := 1214251009) (k := 13) (a := 424107494) (b := 579903821) h13 (by decide)
-  have h15 := sq_step (p := 1214251009) (k := 14) (a := 579903821) (b := 1214251008) h14 (by decide)
+  have h1 := sq_step 1214251009 0 2 4 h0
+  have h2 := sq_step 1214251009 1 4 16 h1
+  have h3 := sq_step 1214251009 2 16 256 h2
+  have h4 := sq_step 1214251009 3 256 65536 h3
+  have h5 := sq_step 1214251009 4 65536 652214269 h4
+  have h6 := sq_step 1214251009 5 652214269 201225188 h5
+  have h7 := sq_step 1214251009 6 201225188 101305731 h6
+  have h8 := sq_step 1214251009 7 101305731 391125352 h7
+  have h9 := sq_step 1214251009 8 391125352 511906844 h8
+  have h10 := sq_step 1214251009 9 511906844 499081137 h9
+  have h11 := sq_step 1214251009 10 499081137 480822969 h10
+  have h12 := sq_step 1214251009 11 480822969 685339716 h11
+  have h13 := sq_step 1214251009 12 685339716 424107494 h12
+  have h14 := sq_step 1214251009 13 424107494 579903821 h13
+  have h15 := sq_step 1214251009 14 579903821 1214251008 h14
   simpa using h15
 
-lemma dvd_F16_825753601 : 825753601 ∣ Nat.fermatNumber 16 := by
-  apply dvd_fermat_of_neg_one (p := 825753601) (k := 16) ?_ (by decide)
+lemma dvd_F16_825753601 : 825753601 ∣ fermatNumber 16 := by
+  apply dvd_fermat_of_neg_one (p := 825753601) (k := 16) ?_
   have h0 : (2 : ZMod 825753601) ^ (2 ^ 0) = ((2 : ℕ) : ZMod 825753601) := by simp
-  have h1 := sq_step (p := 825753601) (k := 0) (a := 2) (b := 4) h0 (by decide)
-  have h2 := sq_step (p := 825753601) (k := 1) (a := 4) (b := 16) h1 (by decide)
-  have h3 := sq_step (p := 825753601) (k := 2) (a := 16) (b := 256) h2 (by decide)
-  have h4 := sq_step (p := 825753601) (k := 3) (a := 256) (b := 65536) h3 (by decide)
-  have h5 := sq_step (p := 825753601) (k := 4) (a := 65536) (b := 166199291) h4 (by decide)
-  have h6 := sq_step (p := 825753601) (k := 5) (a := 166199291) (b := 719950978) h5 (by decide)
-  have h7 := sq_step (p := 825753601) (k := 6) (a := 719950978) (b := 113806991) h6 (by decide)
-  have h8 := sq_step (p := 825753601) (k := 7) (a := 113806991) (b := 90414577) h7 (by decide)
-  have h9 := sq_step (p := 825753601) (k := 8) (a := 90414577) (b := 234909129) h8 (by decide)
-  have h10 := sq_step (p := 825753601) (k := 9) (a := 234909129) (b := 726734450) h9 (by decide)
-  have h11 := sq_step (p := 825753601) (k := 10) (a := 726734450) (b := 444887051) h10 (by decide)
-  have h12 := sq_step (p := 825753601) (k := 11) (a := 444887051) (b := 582500677) h11 (by decide)
-  have h13 := sq_step (p := 825753601) (k := 12) (a := 582500677) (b := 547762015) h12 (by decide)
-  have h14 := sq_step (p := 825753601) (k := 13) (a := 547762015) (b := 218604178) h13 (by decide)
-  have h15 := sq_step (p := 825753601) (k := 14) (a := 218604178) (b := 498470358) h14 (by decide)
-  have h16 := sq_step (p := 825753601) (k := 15) (a := 498470358) (b := 825753600) h15 (by decide)
+  have h1 := sq_step 825753601 0 2 4 h0
+  have h2 := sq_step 825753601 1 4 16 h1
+  have h3 := sq_step 825753601 2 16 256 h2
+  have h4 := sq_step 825753601 3 256 65536 h3
+  have h5 := sq_step 825753601 4 65536 166199291 h4
+  have h6 := sq_step 825753601 5 166199291 719950978 h5
+  have h7 := sq_step 825753601 6 719950978 113806991 h6
+  have h8 := sq_step 825753601 7 113806991 90414577 h7
+  have h9 := sq_step 825753601 8 90414577 234909129 h8
+  have h10 := sq_step 825753601 9 234909129 726734450 h9
+  have h11 := sq_step 825753601 10 726734450 444887051 h10
+  have h12 := sq_step 825753601 11 444887051 582500677 h11
+  have h13 := sq_step 825753601 12 582500677 547762015 h12
+  have h14 := sq_step 825753601 13 547762015 218604178 h13
+  have h15 := sq_step 825753601 14 218604178 498470358 h14
+  have h16 := sq_step 825753601 15 498470358 825753600 h15
   simpa using h16
 
-lemma dvd_F17_31065037602817 : 31065037602817 ∣ Nat.fermatNumber 17 := by
-  apply dvd_fermat_of_neg_one (p := 31065037602817) (k := 17) ?_ (by decide)
+lemma dvd_F17_31065037602817 : 31065037602817 ∣ fermatNumber 17 := by
+  apply dvd_fermat_of_neg_one (p := 31065037602817) (k := 17) ?_
   have h0 : (2 : ZMod 31065037602817) ^ (2 ^ 0) = ((2 : ℕ) : ZMod 31065037602817) := by simp
-  have h1 := sq_step (p := 31065037602817) (k := 0) (a := 2) (b := 4) h0 (by decide)
-  have h2 := sq_step (p := 31065037602817) (k := 1) (a := 4) (b := 16) h1 (by decide)
-  have h3 := sq_step (p := 31065037602817) (k := 2) (a := 16) (b := 256) h2 (by decide)
-  have h4 := sq_step (p := 31065037602817) (k := 3) (a := 256) (b := 65536) h3 (by decide)
-  have h5 := sq_step (p := 31065037602817) (k := 4) (a := 65536) (b := 4294967296) h4 (by decide)
-  have h6 := sq_step (p := 31065037602817) (k := 5) (a := 4294967296) (b := 14094780788846) h5 (by decide)
-  have h7 := sq_step (p := 31065037602817) (k := 6) (a := 14094780788846) (b := 23863838007525) h6 (by decide)
-  have h8 := sq_step (p := 31065037602817) (k := 7) (a := 23863838007525) (b := 2948439122828) h7 (by decide)
-  have h9 := sq_step (p := 31065037602817) (k := 8) (a := 2948439122828) (b := 12495367303868) h8 (by decide)
-  have h10 := sq_step (p := 31065037602817) (k := 9) (a := 12495367303868) (b := 146254547590) h9 (by decide)
-  have h11 := sq_step (p := 31065037602817) (k := 10) (a := 146254547590) (b := 14756822583080) h10 (by decide)
-  have h12 := sq_step (p := 31065037602817) (k := 11) (a := 14756822583080) (b := 10718684629945) h11 (by decide)
-  have h13 := sq_step (p := 31065037602817) (k := 12) (a := 10718684629945) (b := 24345465612770) h12 (by decide)
-  have h14 := sq_step (p := 31065037602817) (k := 13) (a := 24345465612770) (b := 28610940716071) h13 (by decide)
-  have h15 := sq_step (p := 31065037602817) (k := 14) (a := 28610940716071) (b := 652724177539) h14 (by decide)
-  have h16 := sq_step (p := 31065037602817) (k := 15) (a := 652724177539) (b := 12660474327985) h15 (by decide)
-  have h17 := sq_step (p := 31065037602817) (k := 16) (a := 12660474327985) (b := 31065037602816) h16 (by decide)
+  have h1 := sq_step 31065037602817 0 2 4 h0
+  have h2 := sq_step 31065037602817 1 4 16 h1
+  have h3 := sq_step 31065037602817 2 16 256 h2
+  have h4 := sq_step 31065037602817 3 256 65536 h3
+  have h5 := sq_step 31065037602817 4 65536 4294967296 h4
+  have h6 := sq_step 31065037602817 5 4294967296 14094780788846 h5
+  have h7 := sq_step 31065037602817 6 14094780788846 23863838007525 h6
+  have h8 := sq_step 31065037602817 7 23863838007525 2948439122828 h7
+  have h9 := sq_step 31065037602817 8 2948439122828 12495367303868 h8
+  have h10 := sq_step 31065037602817 9 12495367303868 146254547590 h9
+  have h11 := sq_step 31065037602817 10 146254547590 14756822583080 h10
+  have h12 := sq_step 31065037602817 11 14756822583080 10718684629945 h11
+  have h13 := sq_step 31065037602817 12 10718684629945 24345465612770 h12
+  have h14 := sq_step 31065037602817 13 24345465612770 28610940716071 h13
+  have h15 := sq_step 31065037602817 14 28610940716071 652724177539 h14
+  have h16 := sq_step 31065037602817 15 652724177539 12660474327985 h15
+  have h17 := sq_step 31065037602817 16 12660474327985 31065037602816 h16
   simpa using h17
 
-lemma dvd_F18_13631489 : 13631489 ∣ Nat.fermatNumber 18 := by
-  apply dvd_fermat_of_neg_one (p := 13631489) (k := 18) ?_ (by decide)
+lemma dvd_F18_13631489 : 13631489 ∣ fermatNumber 18 := by
+  apply dvd_fermat_of_neg_one (p := 13631489) (k := 18) ?_
   have h0 : (2 : ZMod 13631489) ^ (2 ^ 0) = ((2 : ℕ) : ZMod 13631489) := by simp
-  have h1 := sq_step (p := 13631489) (k := 0) (a := 2) (b := 4) h0 (by decide)
-  have h2 := sq_step (p := 13631489) (k := 1) (a := 4) (b := 16) h1 (by decide)
-  have h3 := sq_step (p := 13631489) (k := 2) (a := 16) (b := 256) h2 (by decide)
-  have h4 := sq_step (p := 13631489) (k := 3) (a := 256) (b := 65536) h3 (by decide)
-  have h5 := sq_step (p := 13631489) (k := 4) (a := 65536) (b := 1048261) h4 (by decide)
-  have h6 := sq_step (p := 13631489) (k := 5) (a := 1048261) (b := 3164342) h5 (by decide)
-  have h7 := sq_step (p := 13631489) (k := 6) (a := 3164342) (b := 9153547) h6 (by decide)
-  have h8 := sq_step (p := 13631489) (k := 7) (a := 9153547) (b := 3341897) h7 (by decide)
-  have h9 := sq_step (p := 13631489) (k := 8) (a := 3341897) (b := 10252398) h8 (by decide)
-  have h10 := sq_step (p := 13631489) (k := 9) (a := 10252398) (b := 2803299) h9 (by decide)
-  have h11 := sq_step (p := 13631489) (k := 10) (a := 2803299) (b := 32346) h10 (by decide)
-  have h12 := sq_step (p := 13631489) (k := 11) (a := 32346) (b := 10270552) h11 (by decide)
-  have h13 := sq_step (p := 13631489) (k := 12) (a := 10270552) (b := 580251) h12 (by decide)
-  have h14 := sq_step (p := 13631489) (k := 13) (a := 580251) (b := 7076190) h13 (by decide)
-  have h15 := sq_step (p := 13631489) (k := 14) (a := 7076190) (b := 11792823) h14 (by decide)
-  have h16 := sq_step (p := 13631489) (k := 15) (a := 11792823) (b := 1598622) h15 (by decide)
-  have h17 := sq_step (p := 13631489) (k := 16) (a := 1598622) (b := 1635631) h16 (by decide)
-  have h18 := sq_step (p := 13631489) (k := 17) (a := 1635631) (b := 13631488) h17 (by decide)
+  have h1 := sq_step 13631489 0 2 4 h0
+  have h2 := sq_step 13631489 1 4 16 h1
+  have h3 := sq_step 13631489 2 16 256 h2
+  have h4 := sq_step 13631489 3 256 65536 h3
+  have h5 := sq_step 13631489 4 65536 1048261 h4
+  have h6 := sq_step 13631489 5 1048261 3164342 h5
+  have h7 := sq_step 13631489 6 3164342 9153547 h6
+  have h8 := sq_step 13631489 7 9153547 3341897 h7
+  have h9 := sq_step 13631489 8 3341897 10252398 h8
+  have h10 := sq_step 13631489 9 10252398 2803299 h9
+  have h11 := sq_step 13631489 10 2803299 32346 h10
+  have h12 := sq_step 13631489 11 32346 10270552 h11
+  have h13 := sq_step 13631489 12 10270552 580251 h12
+  have h14 := sq_step 13631489 13 580251 7076190 h13
+  have h15 := sq_step 13631489 14 7076190 11792823 h14
+  have h16 := sq_step 13631489 15 11792823 1598622 h15
+  have h17 := sq_step 13631489 16 1598622 1635631 h16
+  have h18 := sq_step 13631489 17 1635631 13631488 h17
   simpa using h18
 
-lemma dvd_F18_f2 : 81274690703860512587777 ∣ Nat.fermatNumber 18 := by
-  apply dvd_fermat_of_neg_one (p := 81274690703860512587777) (k := 18) ?_ (by decide)
+lemma dvd_F18_f2 : 81274690703860512587777 ∣ fermatNumber 18 := by
+  apply dvd_fermat_of_neg_one (p := 81274690703860512587777) (k := 18) ?_
   have h0 : (2 : ZMod 81274690703860512587777) ^ (2 ^ 0) = ((2 : ℕ) : ZMod 81274690703860512587777) := by simp
-  have h1 := sq_step (p := 81274690703860512587777) (k := 0) (a := 2) (b := 4) h0 (by decide)
-  have h2 := sq_step (p := 81274690703860512587777) (k := 1) (a := 4) (b := 16) h1 (by decide)
-  have h3 := sq_step (p := 81274690703860512587777) (k := 2) (a := 16) (b := 256) h2 (by decide)
-  have h4 := sq_step (p := 81274690703860512587777) (k := 3) (a := 256) (b := 65536) h3 (by decide)
-  have h5 := sq_step (p := 81274690703860512587777) (k := 4) (a := 65536) (b := 4294967296) h4 (by decide)
-  have h6 := sq_step (p := 81274690703860512587777) (k := 5) (a := 4294967296) (b := 18446744073709551616) h5 (by decide)
-  have h7 := sq_step (p := 81274690703860512587777) (k := 6) (a := 18446744073709551616) (b := 25855605151777247597751) h6 (by decide)
-  have h8 := sq_step (p := 81274690703860512587777) (k := 7) (a := 25855605151777247597751) (b := 29861937464182673973188) h7 (by decide)
-  have h9 := sq_step (p := 81274690703860512587777) (k := 8) (a := 29861937464182673973188) (b := 54682363270937173604437) h8 (by decide)
-  have h10 := sq_step (p := 81274690703860512587777) (k := 9) (a := 54682363270937173604437) (b := 72615204318521639508108) h9 (by decide)
-  have h11 := sq_step (p := 81274690703860512587777) (k := 10) (a := 72615204318521639508108) (b := 28566458183629092520628) h10 (by decide)
-  have h12 := sq_step (p := 81274690703860512587777) (k := 11) (a := 28566458183629092520628) (b := 6908221700960968684588) h11 (by decide)
-  have h13 := sq_step (p := 81274690703860512587777) (k := 12) (a := 6908221700960968684588) (b := 73379524006391106697565) h12 (by decide)
-  have h14 := sq_step (p := 81274690703860512587777) (k := 13) (a := 73379524006391106697565) (b := 8172464363536267207547) h13 (by decide)
-  have h15 := sq_step (p := 81274690703860512587777) (k := 14) (a := 8172464363536267207547) (b := 66256524079696495488677) h14 (by decide)
-  have h16 := sq_step (p := 81274690703860512587777) (k := 15) (a := 66256524079696495488677) (b := 80887735892844728548425) h15 (by decide)
-  have h17 := sq_step (p := 81274690703860512587777) (k := 16) (a := 80887735892844728548425) (b := 66567317205068245190383) h16 (by decide)
-  have h18 := sq_step (p := 81274690703860512587777) (k := 17) (a := 66567317205068245190383) (b := 81274690703860512587776) h17 (by decide)
+  have h1 := sq_step 81274690703860512587777 0 2 4 h0
+  have h2 := sq_step 81274690703860512587777 1 4 16 h1
+  have h3 := sq_step 81274690703860512587777 2 16 256 h2
+  have h4 := sq_step 81274690703860512587777 3 256 65536 h3
+  have h5 := sq_step 81274690703860512587777 4 65536 4294967296 h4
+  have h6 := sq_step 81274690703860512587777 5 4294967296 18446744073709551616 h5
+  have h7 := sq_step 81274690703860512587777 6 18446744073709551616 25855605151777247597751 h6
+  have h8 := sq_step 81274690703860512587777 7 25855605151777247597751 29861937464182673973188 h7
+  have h9 := sq_step 81274690703860512587777 8 29861937464182673973188 54682363270937173604437 h8
+  have h10 := sq_step 81274690703860512587777 9 54682363270937173604437 72615204318521639508108 h9
+  have h11 := sq_step 81274690703860512587777 10 72615204318521639508108 28566458183629092520628 h10
+  have h12 := sq_step 81274690703860512587777 11 28566458183629092520628 6908221700960968684588 h11
+  have h13 := sq_step 81274690703860512587777 12 6908221700960968684588 73379524006391106697565 h12
+  have h14 := sq_step 81274690703860512587777 13 73379524006391106697565 8172464363536267207547 h13
+  have h15 := sq_step 81274690703860512587777 14 8172464363536267207547 66256524079696495488677 h14
+  have h16 := sq_step 81274690703860512587777 15 66256524079696495488677 80887735892844728548425 h15
+  have h17 := sq_step 81274690703860512587777 16 80887735892844728548425 66567317205068245190383 h16
+  have h18 := sq_step 81274690703860512587777 17 66567317205068245190383 81274690703860512587776 h17
   simpa using h18
 
-lemma dvd_F19_70525124609 : 70525124609 ∣ Nat.fermatNumber 19 := by
-  apply dvd_fermat_of_neg_one (p := 70525124609) (k := 19) ?_ (by decide)
+lemma dvd_F19_70525124609 : 70525124609 ∣ fermatNumber 19 := by
+  apply dvd_fermat_of_neg_one (p := 70525124609) (k := 19) ?_
   have h0 : (2 : ZMod 70525124609) ^ (2 ^ 0) = ((2 : ℕ) : ZMod 70525124609) := by simp
-  have h1 := sq_step (p := 70525124609) (k := 0) (a := 2) (b := 4) h0 (by decide)
-  have h2 := sq_step (p := 70525124609) (k := 1) (a := 4) (b := 16) h1 (by decide)
-  have h3 := sq_step (p := 70525124609) (k := 2) (a := 16) (b := 256) h2 (by decide)
-  have h4 := sq_step (p := 70525124609) (k := 3) (a := 256) (b := 65536) h3 (by decide)
-  have h5 := sq_step (p := 70525124609) (k := 4) (a := 65536) (b := 4294967296) h4 (by decide)
-  have h6 := sq_step (p := 70525124609) (k := 5) (a := 4294967296) (b := 17914453655) h5 (by decide)
-  have h7 := sq_step (p := 70525124609) (k := 6) (a := 17914453655) (b := 53638755428) h6 (by decide)
-  have h8 := sq_step (p := 70525124609) (k := 7) (a := 53638755428) (b := 9063827964) h7 (by decide)
-  have h9 := sq_step (p := 70525124609) (k := 8) (a := 9063827964) (b := 52464261589) h8 (by decide)
-  have h10 := sq_step (p := 70525124609) (k := 9) (a := 52464261589) (b := 22031873826) h9 (by decide)
-  have h11 := sq_step (p := 70525124609) (k := 10) (a := 22031873826) (b := 60560501547) h10 (by decide)
-  have h12 := sq_step (p := 70525124609) (k := 11) (a := 60560501547) (b := 62625610890) h11 (by decide)
-  have h13 := sq_step (p := 70525124609) (k := 12) (a := 62625610890) (b := 63745862117) h12 (by decide)
-  have h14 := sq_step (p := 70525124609) (k := 13) (a := 63745862117) (b := 53742094424) h13 (by decide)
-  have h15 := sq_step (p := 70525124609) (k := 14) (a := 53742094424) (b := 42002089058) h14 (by decide)
-  have h16 := sq_step (p := 70525124609) (k := 15) (a := 42002089058) (b := 45617700793) h15 (by decide)
-  have h17 := sq_step (p := 70525124609) (k := 16) (a := 45617700793) (b := 15503258458) h16 (by decide)
-  have h18 := sq_step (p := 70525124609) (k := 17) (a := 15503258458) (b := 58006288948) h17 (by decide)
-  have h19 := sq_step (p := 70525124609) (k := 18) (a := 58006288948) (b := 70525124608) h18 (by decide)
+  have h1 := sq_step 70525124609 0 2 4 h0
+  have h2 := sq_step 70525124609 1 4 16 h1
+  have h3 := sq_step 70525124609 2 16 256 h2
+  have h4 := sq_step 70525124609 3 256 65536 h3
+  have h5 := sq_step 70525124609 4 65536 4294967296 h4
+  have h6 := sq_step 70525124609 5 4294967296 17914453655 h5
+  have h7 := sq_step 70525124609 6 17914453655 53638755428 h6
+  have h8 := sq_step 70525124609 7 53638755428 9063827964 h7
+  have h9 := sq_step 70525124609 8 9063827964 52464261589 h8
+  have h10 := sq_step 70525124609 9 52464261589 22031873826 h9
+  have h11 := sq_step 70525124609 10 22031873826 60560501547 h10
+  have h12 := sq_step 70525124609 11 60560501547 62625610890 h11
+  have h13 := sq_step 70525124609 12 62625610890 63745862117 h12
+  have h14 := sq_step 70525124609 13 63745862117 53742094424 h13
+  have h15 := sq_step 70525124609 14 53742094424 42002089058 h14
+  have h16 := sq_step 70525124609 15 42002089058 45617700793 h15
+  have h17 := sq_step 70525124609 16 45617700793 15503258458 h16
+  have h18 := sq_step 70525124609 17 15503258458 58006288948 h17
+  have h19 := sq_step 70525124609 18 58006288948 70525124608 h18
   simpa using h19
 
-lemma dvd_F19_f3 : 37590055514133754286524446080499713 ∣ Nat.fermatNumber 19 := by
-  apply dvd_fermat_of_neg_one (p := 37590055514133754286524446080499713) (k := 19) ?_ (by decide)
+lemma dvd_F19_f3 : 37590055514133754286524446080499713 ∣ fermatNumber 19 := by
+  apply dvd_fermat_of_neg_one (p := 37590055514133754286524446080499713) (k := 19) ?_
   have h0 : (2 : ZMod 37590055514133754286524446080499713) ^ (2 ^ 0) = ((2 : ℕ) : ZMod 37590055514133754286524446080499713) := by simp
-  have h1 := sq_step (p := 37590055514133754286524446080499713) (k := 0) (a := 2) (b := 4) h0 (by decide)
-  have h2 := sq_step (p := 37590055514133754286524446080499713) (k := 1) (a := 4) (b := 16) h1 (by decide)
-  have h3 := sq_step (p := 37590055514133754286524446080499713) (k := 2) (a := 16) (b := 256) h2 (by decide)
-  have h4 := sq_step (p := 37590055514133754286524446080499713) (k := 3) (a := 256) (b := 65536) h3 (by decide)
-  have h5 := sq_step (p := 37590055514133754286524446080499713) (k := 4) (a := 65536) (b := 4294967296) h4 (by decide)
-  have h6 := sq_step (p := 37590055514133754286524446080499713) (k := 5) (a := 4294967296) (b := 18446744073709551616) h5 (by decide)
-  have h7 := sq_step (p := 37590055514133754286524446080499713) (k := 6) (a := 18446744073709551616) (b := 17184406999719661755321511084809380) h6 (by decide)
-  have h8 := sq_step (p := 37590055514133754286524446080499713) (k := 7) (a := 17184406999719661755321511084809380) (b := 33813868812760709496222565272778439) h7 (by decide)
-  have h9 := sq_step (p := 37590055514133754286524446080499713) (k := 8) (a := 33813868812760709496222565272778439) (b := 2720424525854456000263575705033188) h8 (by decide)
-  have h10 := sq_step (p := 37590055514133754286524446080499713) (k := 9) (a := 2720424525854456000263575705033188) (b := 35281900354631469724507162529124995) h9 (by decide)
-  have h11 := sq_step (p := 37590055514133754286524446080499713) (k := 10) (a := 35281900354631469724507162529124995) (b := 7168422852765542804992854073801472) h10 (by decide)
-  have h12 := sq_step (p := 37590055514133754286524446080499713) (k := 11) (a := 7168422852765542804992854073801472) (b := 1261318785571326256777487964852034) h11 (by decide)
-  have h13 := sq_step (p := 37590055514133754286524446080499713) (k := 12) (a := 1261318785571326256777487964852034) (b := 2230333700614629722535985510663553) h12 (by decide)
-  have h14 := sq_step (p := 37590055514133754286524446080499713) (k := 13) (a := 2230333700614629722535985510663553) (b := 10592642766246551293887240061561919) h13 (by decide)
-  have h15 := sq_step (p := 37590055514133754286524446080499713) (k := 14) (a := 10592642766246551293887240061561919) (b := 17033430172537861606387587059918407) h14 (by decide)
-  have h16 := sq_step (p := 37590055514133754286524446080499713) (k := 15) (a := 17033430172537861606387587059918407) (b := 5456307150096128012886335843745776) h15 (by decide)
-  have h17 := sq_step (p := 37590055514133754286524446080499713) (k := 16) (a := 5456307150096128012886335843745776) (b := 24233620761838337248607024050852669) h16 (by decide)
-  have h18 := sq_step (p := 37590055514133754286524446080499713) (k := 17) (a := 24233620761838337248607024050852669) (b := 1749356434540586322680518150010252) h17 (by decide)
-  have h19 := sq_step (p := 37590055514133754286524446080499713) (k := 18) (a := 1749356434540586322680518150010252) (b := 37590055514133754286524446080499712) h18 (by decide)
+  have h1 := sq_step 37590055514133754286524446080499713 0 2 4 h0
+  have h2 := sq_step 37590055514133754286524446080499713 1 4 16 h1
+  have h3 := sq_step 37590055514133754286524446080499713 2 16 256 h2
+  have h4 := sq_step 37590055514133754286524446080499713 3 256 65536 h3
+  have h5 := sq_step 37590055514133754286524446080499713 4 65536 4294967296 h4
+  have h6 := sq_step 37590055514133754286524446080499713 5 4294967296 18446744073709551616 h5
+  have h7 := sq_step 37590055514133754286524446080499713 6 18446744073709551616 17184406999719661755321511084809380 h6
+  have h8 := sq_step 37590055514133754286524446080499713 7 17184406999719661755321511084809380 33813868812760709496222565272778439 h7
+  have h9 := sq_step 37590055514133754286524446080499713 8 33813868812760709496222565272778439 2720424525854456000263575705033188 h8
+  have h10 := sq_step 37590055514133754286524446080499713 9 2720424525854456000263575705033188 35281900354631469724507162529124995 h9
+  have h11 := sq_step 37590055514133754286524446080499713 10 35281900354631469724507162529124995 7168422852765542804992854073801472 h10
+  have h12 := sq_step 37590055514133754286524446080499713 11 7168422852765542804992854073801472 1261318785571326256777487964852034 h11
+  have h13 := sq_step 37590055514133754286524446080499713 12 1261318785571326256777487964852034 2230333700614629722535985510663553 h12
+  have h14 := sq_step 37590055514133754286524446080499713 13 2230333700614629722535985510663553 10592642766246551293887240061561919 h13
+  have h15 := sq_step 37590055514133754286524446080499713 14 10592642766246551293887240061561919 17033430172537861606387587059918407 h14
+  have h16 := sq_step 37590055514133754286524446080499713 15 17033430172537861606387587059918407 5456307150096128012886335843745776 h15
+  have h17 := sq_step 37590055514133754286524446080499713 16 5456307150096128012886335843745776 24233620761838337248607024050852669 h16
+  have h18 := sq_step 37590055514133754286524446080499713 17 24233620761838337248607024050852669 1749356434540586322680518150010252 h17
+  have h19 := sq_step 37590055514133754286524446080499713 18 1749356434540586322680518150010252 37590055514133754286524446080499712 h18
   simpa using h19
 
 /-- Any odd divisor of F_k divides n when v_2(n) = 2^k * t with t odd. -/
 lemma fermat_dvd_n {n k t m : ℕ} (hn : Erdos1052.IsUnitaryPerfect n)
     (ht : Odd t) (ha : padicValNat 2 n = 2 ^ k * t)
-    (hm_odd : m.Coprime 2) (hmF : m ∣ Nat.fermatNumber k) : m ∣ n := by
+    (hm_odd : m.Coprime 2) (hmF : m ∣ fermatNumber k) : m ∣ n := by
   have htpos : 0 < t := by
     obtain ⟨u, hu⟩ := ht
     omega
@@ -1616,12 +1607,12 @@ lemma fermat_dvd_n {n k t m : ℕ} (hn : Erdos1052.IsUnitaryPerfect n)
     rw [ha]
     exact Nat.mul_pos (by positivity) htpos
   have h2 : 2 ∣ n := dvd_of_one_le_padicValNat (by omega)
-  have hmul : Nat.fermatNumber k ∣ 2 ^ padicValNat 2 n + 1 := by
+  have hmul : fermatNumber k ∣ 2 ^ padicValNat 2 n + 1 := by
     have h1 := ht.nat_add_dvd_pow_add_pow ((2 : ℕ) ^ 2 ^ k) 1
     rw [one_pow, ← pow_mul, ← ha] at h1
     exact h1
-  exact component_divisor hn Nat.prime_two h2 hm_odd
-    (by rw [Nat.factorization_def _ Nat.prime_two]; exact hmF.trans hmul)
+  exact component_divisor hn prime_two h2 hm_odd
+    (by rw [Nat.factorization_def _ prime_two]; exact hmF.trans hmul)
 
 /-- Every odd prime p != 5 dividing n with p % 3 = 2 must equal the unique repeated prime z. -/
 lemma two_mod_three_eq_z {n z p : ℕ} (hn : Erdos1052.IsUnitaryPerfect n)
@@ -1647,7 +1638,7 @@ lemma coprime_two_mod_three_obstruction {n k t z a b : ℕ}
     (ha3 : a % 3 = 2) (hb3 : b % 3 = 2)
     (ha5 : ¬ 5 ∣ a) (hb5 : ¬ 5 ∣ b)
     (hcop : a.Coprime b)
-    (haF : a ∣ Nat.fermatNumber k) (hbF : b ∣ Nat.fermatNumber k) : False := by
+    (haF : a ∣ fermatNumber k) (hbF : b ∣ fermatNumber k) : False := by
   obtain ⟨p, hpp, hpa, hp3⟩ := OMA.R_Erdos1052_erdos_1052_R1_H2_R1.exists_prime_mod3 a ha3
   obtain ⟨q, hqp, hqb, hq3⟩ := OMA.R_Erdos1052_erdos_1052_R1_H2_R1.exists_prime_mod3 b hb3
   have han : a ∣ n := fermat_dvd_n hn ht ha ha_odd haF
@@ -1672,7 +1663,7 @@ lemma coprime_two_mod_three_obstruction {n k t z a b : ℕ}
   subst hpq
   have hdvd : p ∣ Nat.gcd a b := Nat.dvd_gcd hpa hqb
   rw [hcop.gcd_eq_one] at hdvd
-  exact hpp.ne_one (Nat.dvd_one.mp hdvd)
+  exact hpp.ne_one (Nat.dvd_one.1 hdvd)
 
 /-- A prime p | F_k with p % 3 = 1 whose successor p + 1 is divisible by a forbidden odd prime q
 cannot be simple and cannot equal z (since z % 3 = 2). -/
@@ -1682,7 +1673,7 @@ lemma one_mod_three_forbidden_obstruction {n k t z p q : ℕ}
     (hz3 : z % 3 = 2)
     (ht : Odd t) (ha : padicValNat 2 n = 2 ^ k * t)
     (hp : p.Prime) (hp2 : p ≠ 2) (hp_odd : p.Coprime 2) (hp3 : p % 3 = 1)
-    (hpF : p ∣ Nat.fermatNumber k)
+    (hpF : p ∣ fermatNumber k)
     (hq_odd : q.Coprime 2) (hqp : q ∣ p + 1) (hqn : ¬ q ∣ n) : False := by
   have hpn : p ∣ n := fermat_dvd_n hn ht ha hp_odd hpF
   have hpz : p ≠ z := by omega
@@ -1697,7 +1688,7 @@ lemma one_mod_three_five_obstruction {n k t z p : ℕ}
     (hz3 : z % 3 = 2) (h19 : 19 ∣ n) (h19sq : ¬ 19 ^ 2 ∣ n) (h5sq : ¬ 5 ^ 2 ∣ n)
     (ht : Odd t) (ha : padicValNat 2 n = 2 ^ k * t)
     (hp : p.Prime) (hp2 : p ≠ 2) (hp19 : p ≠ 19) (hp_odd : p.Coprime 2) (hp3 : p % 3 = 1)
-    (hpF : p ∣ Nat.fermatNumber k) (h5p : 5 ∣ p + 1) : False := by
+    (hpF : p ∣ fermatNumber k) (h5p : 5 ∣ p + 1) : False := by
   have hpn : p ∣ n := fermat_dvd_n hn ht ha hp_odd hpF
   have hpz : p ≠ z := by omega
   have h1 : n.factorization p % 2 ≠ 1 :=
@@ -1726,7 +1717,7 @@ lemma residual_euler_product {n : ℕ} (hn : Erdos1052.IsUnitaryPerfect n)
       push_cast
       field_simp
       ring
-    rw [Finset.prod_congr rfl hterm, Finset.prod_div_distrib]
+    rw [prod_congr rfl hterm, Finset.prod_div_distrib]
     have hnum : (∏ p ∈ n.primeFactors, ((1 + p ^ n.factorization p : ℕ) : ℚ)) = (2 * n : ℚ) := by
       rw [← Nat.cast_prod, hprod_nat]
       push_cast
@@ -1739,18 +1730,13 @@ lemma residual_euler_product {n : ℕ} (hn : Erdos1052.IsUnitaryPerfect n)
   let F : Finset ℕ := {3, 5, 7, 19, 31, 607}
   have hFsub : F ⊆ n.primeFactors := by
     intro p hp
-    simp only [F, Finset.mem_insert, Finset.mem_singleton] at hp
+    simp only [F, mem_insert, mem_singleton] at hp
     rcases hp with rfl | rfl | rfl | rfl | rfl | rfl
-    · exact Nat.mem_primeFactors.mpr ⟨by norm_num, h3, hpos.ne'⟩
-    · exact Nat.mem_primeFactors.mpr ⟨by norm_num, h5, hpos.ne'⟩
-    · exact Nat.mem_primeFactors.mpr ⟨by norm_num, h7, hpos.ne'⟩
-    · exact Nat.mem_primeFactors.mpr ⟨by norm_num, h19, hpos.ne'⟩
-    · exact Nat.mem_primeFactors.mpr ⟨by norm_num, h31, hpos.ne'⟩
-    · exact Nat.mem_primeFactors.mpr ⟨by norm_num, h607, hpos.ne'⟩
+    exacts [mem_primeFactors.2 ⟨by norm_num, h3, hpos.ne'⟩, mem_primeFactors.2 ⟨by norm_num, h5, hpos.ne'⟩, mem_primeFactors.2 ⟨by norm_num, h7, hpos.ne'⟩, mem_primeFactors.2 ⟨by norm_num, h19, hpos.ne'⟩, mem_primeFactors.2 ⟨by norm_num, h31, hpos.ne'⟩, mem_primeFactors.2 ⟨by norm_num, h607, hpos.ne'⟩]
   have hfac1 (p : ℕ) (hp : p.Prime) (hpn : p ∣ n) (hpsq : ¬ p ^ 2 ∣ n) :
       n.factorization p = 1 := by
     have hge := hp.factorization_pos_of_dvd hpos.ne' hpn
-    have hlt := mt (hp.pow_dvd_iff_le_factorization hpos.ne').mpr hpsq
+    have hlt := mt (hp.pow_dvd_iff_le_factorization hpos.ne').2 hpsq
     omega
   have hf3 : n.factorization 3 = 1 := hfac1 3 (by norm_num) h3 (hsq 3 (by decide))
   have hf5 : n.factorization 5 = 1 := hfac1 5 (by norm_num) h5 (hsq 5 (by decide))
@@ -1759,11 +1745,11 @@ lemma residual_euler_product {n : ℕ} (hn : Erdos1052.IsUnitaryPerfect n)
   have hf31 : n.factorization 31 = 1 := hfac1 31 (by norm_num) h31 (hsq 31 (by decide))
   have hf607 : n.factorization 607 = 1 := hfac1 607 (by norm_num) h607 (hsq 607 (by decide))
   have hFprod : ∏ p ∈ F, (1 + 1 / ((p : ℚ) ^ n.factorization p)) = 262144 / 131719 := by
-    simp only [F, Finset.prod_insert, Finset.mem_insert, Finset.mem_singleton,
+    simp only [F, prod_insert, mem_insert, mem_singleton,
       Finset.prod_singleton, Nat.reduceEqDiff, or_self, not_false_eq_true,
       hf3, hf5, hf7, hf19, hf31, hf607]
     norm_num
-  have hsplit := Finset.prod_sdiff (f := fun p : ℕ => (1 + 1 / ((p : ℚ) ^ n.factorization p))) hFsub
+  have hsplit := prod_sdiff (f := fun p : ℕ => (1 + 1 / ((p : ℚ) ^ n.factorization p))) hFsub
   rw [hfull, hFprod] at hsplit
   dsimp only [F] at hsplit
   linarith
@@ -1771,7 +1757,7 @@ lemma residual_euler_product {n : ℕ} (hn : Erdos1052.IsUnitaryPerfect n)
 lemma fac_one {n p : ℕ} (hn0 : n ≠ 0) (hp : p.Prime) (hpn : p ∣ n) (hpsq : ¬ p ^ 2 ∣ n) :
     n.factorization p = 1 := by
   have hge := hp.factorization_pos_of_dvd hn0 hpn
-  have hlt := mt (hp.pow_dvd_iff_le_factorization hn0).mpr hpsq
+  have hlt := mt (hp.pow_dvd_iff_le_factorization hn0).2 hpsq
   omega
 
 set_option maxHeartbeats 4000000 in
@@ -1799,17 +1785,17 @@ theorem search_n (Z : ℕ) (uni : Bool) (cert : Cert)
   have h19sq : ¬ 19 ^ 2 ∣ n := huniq 19 (by norm_num) (by decide) (by omega)
   have h607sq : ¬ 607 ^ 2 ∣ n := huniq 607 (by norm_num) (by decide) (by omega)
   have hodd : ∀ r, r.Prime → r ≠ 2 → Nat.Coprime r 2 :=
-    fun r hr hr2 => (Nat.coprime_primes hr Nat.prime_two).mpr hr2
+    fun r hr hr2 => (Nat.coprime_primes hr prime_two).2 hr2
   have hQmem : ∀ q ∈ ((n.primeFactors \ {3, 5, 7, 19, 31, 607}).erase 2).erase z,
       q.Prime ∧ q ∣ n ∧ q ≠ 2 ∧ q ≠ z ∧ q ∉ ({3, 5, 7, 19, 31, 607} : Finset ℕ) := by
     intro q hq
-    simp only [Finset.mem_erase, Finset.mem_sdiff, Nat.mem_primeFactors] at hq
+    simp only [mem_erase, mem_sdiff, mem_primeFactors] at hq
     exact ⟨hq.2.2.1.1, hq.2.2.1.2.1, hq.2.1, hq.1, hq.2.2.2⟩
   have hQin : ∀ r, r.Prime → r ∣ n → r ≠ 2 → r ≠ z →
       r ∉ ({3, 5, 7, 19, 31, 607} : Finset ℕ) →
       r ∈ ((n.primeFactors \ {3, 5, 7, 19, 31, 607}).erase 2).erase z := by
     intro r hr hrn hr2 hrz hr6
-    simp only [Finset.mem_erase, Finset.mem_sdiff, Nat.mem_primeFactors]
+    simp only [mem_erase, mem_sdiff, mem_primeFactors]
     exact ⟨hrz, hr2, ⟨hr, hrn, hn0⟩, hr6⟩
   set Q := ((n.primeFactors \ {3, 5, 7, 19, 31, 607}).erase 2).erase z with hQdef
   have hQsq : ∀ q ∈ Q, ¬ q ^ 2 ∣ n := fun q hq =>
@@ -1871,21 +1857,21 @@ theorem search_n (Z : ℕ) (uni : Bool) (cert : Cert)
     · exact hq2 h
     all_goals exact hq6 (by rw [h]; decide)
   -- the Euler product over Q
-  have hfac2 : n.factorization 2 = padicValNat 2 n := Nat.factorization_def n Nat.prime_two
+  have hfac2 : n.factorization 2 = padicValNat 2 n := Nat.factorization_def n prime_two
   have h2mem : 2 ∈ n.primeFactors \ {3, 5, 7, 19, 31, 607} := by
-    simp only [Finset.mem_sdiff, Nat.mem_primeFactors]
-    exact ⟨⟨Nat.prime_two, dvd_of_one_le_padicValNat (Nat.one_le_iff_ne_zero.mpr hapos), hn0⟩, by decide⟩
+    simp only [mem_sdiff, mem_primeFactors]
+    exact ⟨⟨prime_two, dvd_of_one_le_padicValNat (one_le_iff_ne_zero.2 hapos), hn0⟩, by decide⟩
   have hzmem : z ∈ (n.primeFactors \ {3, 5, 7, 19, 31, 607}).erase 2 := by
-    simp only [Finset.mem_erase, Finset.mem_sdiff, Nat.mem_primeFactors, Finset.mem_insert,
-      Finset.mem_singleton]
+    simp only [mem_erase, mem_sdiff, mem_primeFactors, mem_insert,
+      mem_singleton]
     refine ⟨hz2, ⟨hzp, hzn, hn0⟩, by omega⟩
-  rw [← Finset.mul_prod_erase _ _ h2mem, ← Finset.mul_prod_erase _ _ hzmem] at hres
+  rw [← mul_prod_erase _ _ h2mem, ← mul_prod_erase _ _ hzmem] at hres
   have hQprod : ∏ p ∈ Q, (1 + 1 / ((p : ℚ) ^ n.factorization p)) = ∏ q ∈ Q, (1 + 1 / (q : ℚ)) :=
-    Finset.prod_congr rfl (fun q hq => by rw [hQf q hq, pow_one])
+    prod_congr rfl (fun q hq => by rw [hQf q hq, pow_one])
   rw [hQprod, hfac2] at hres
-  have hw2 : 2 ≤ n.factorization z := (hzp.pow_dvd_iff_le_factorization hn0).mp hzsq
-  have hv256 : 256 ≤ padicValNat 2 n := Nat.le_of_dvd (Nat.pos_of_ne_zero hapos) h256
-  have hApos : 0 < ∏ q ∈ Q, (1 + 1 / (q : ℚ)) := Finset.prod_pos (fun q _ => by positivity)
+  have hw2 : 2 ≤ n.factorization z := (hzp.pow_dvd_iff_le_factorization hn0).1 hzsq
+  have hv256 : 256 ≤ padicValNat 2 n := le_of_dvd (Nat.pos_of_ne_zero hapos) h256
+  have hApos : 0 < ∏ q ∈ Q, (1 + 1 / (q : ℚ)) := prod_pos (fun q _ => by positivity)
   have ha1 : (0 : ℚ) < 1 / (2 : ℚ) ^ padicValNat 2 n := by positivity
   have hzpos : (0 : ℚ) < z := by exact_mod_cast hzp.pos
   have hb1 : (0 : ℚ) < 1 / (z : ℚ) ^ n.factorization z := by positivity
@@ -1926,18 +1912,18 @@ theorem search_n (Z : ℕ) (uni : Bool) (cert : Cert)
     (fun q hq => (hQmem q hq).1) hQ3 hdiv hsqf hPU hlow hup 30 cert 1 1 151 [7, 31, 607] hchk
     one_pos
   · have hemp : Q.filter (fun q => q ≤ 151) = ∅ := by
-      apply Finset.filter_eq_empty_iff.mpr
+      apply Finset.filter_eq_empty_iff.2
       intro q hq
       have := hQ151 q hq
       omega
-    rw [hemp, Finset.prod_empty]
+    rw [hemp, prod_empty]
     norm_num
   · exact le_rfl
   · intro s hs hs2 hsz hcase p hp hlp hsp
     rcases hcase with ⟨hsQ, hsle⟩ | hs6
     · have := hQ151 s hsQ
       omega
-    · simp only [Finset.mem_insert, Finset.mem_singleton] at hs6
+    · simp only [mem_insert, mem_singleton] at hs6
       rcases hs6 with h | h | h | h | h | h <;> subst h
       · have := hQ3 p hp
         omega
@@ -1947,92 +1933,71 @@ theorem search_n (Z : ℕ) (uni : Bool) (cert : Cert)
       · simp
       · simp
 
-theorem c14_0 : scanG (g14 F14) 1966080 10000 (65537 + 19660800000 * 0) = true := by
-  decide +kernel
+theorem ckm1 (ν5 : _) (h : scanG (g14 F14) 1966080 10000 (65537 + 19660800000 * ν5) = true := by
+    decide +kernel) :
+    scanG (g14 F14) 1966080 10000 (65537 + 19660800000 * ν5) = true := h
 
-theorem c14_1 : scanG (g14 F14) 1966080 10000 (65537 + 19660800000 * 1) = true := by
-  decide +kernel
+def c14_0 := ckm1 0
 
-theorem c14_2 : scanG (g14 F14) 1966080 10000 (65537 + 19660800000 * 2) = true := by
-  decide +kernel
+def c14_1 := ckm1 1
 
-theorem c14_3 : scanG (g14 F14) 1966080 10000 (65537 + 19660800000 * 3) = true := by
-  decide +kernel
+def c14_2 := ckm1 2
 
-theorem c14_4 : scanG (g14 F14) 1966080 10000 (65537 + 19660800000 * 4) = true := by
-  decide +kernel
+def c14_3 := ckm1 3
 
-theorem c14_5 : scanG (g14 F14) 1966080 10000 (65537 + 19660800000 * 5) = true := by
-  decide +kernel
+def c14_4 := ckm1 4
 
-theorem c14_6 : scanG (g14 F14) 1966080 10000 (65537 + 19660800000 * 6) = true := by
-  decide +kernel
+def c14_5 := ckm1 5
 
-theorem c14_7 : scanG (g14 F14) 1966080 10000 (65537 + 19660800000 * 7) = true := by
-  decide +kernel
+def c14_6 := ckm1 6
 
-theorem c14_8 : scanG (g14 F14) 1966080 10000 (65537 + 19660800000 * 8) = true := by
-  decide +kernel
+def c14_7 := ckm1 7
 
-theorem c14_9 : scanG (g14 F14) 1966080 10000 (65537 + 19660800000 * 9) = true := by
-  decide +kernel
+def c14_8 := ckm1 8
 
-theorem c14_10 : scanG (g14 F14) 1966080 10000 (65537 + 19660800000 * 10) = true := by
-  decide +kernel
+def c14_9 := ckm1 9
 
-theorem c14_11 : scanG (g14 F14) 1966080 10000 (65537 + 19660800000 * 11) = true := by
-  decide +kernel
+def c14_10 := ckm1 10
 
-theorem c14_12 : scanG (g14 F14) 1966080 10000 (65537 + 19660800000 * 12) = true := by
-  decide +kernel
+def c14_11 := ckm1 11
 
-theorem c14_13 : scanG (g14 F14) 1966080 10000 (65537 + 19660800000 * 13) = true := by
-  decide +kernel
+def c14_12 := ckm1 12
 
-theorem c14_14 : scanG (g14 F14) 1966080 10000 (65537 + 19660800000 * 14) = true := by
-  decide +kernel
+def c14_13 := ckm1 13
 
-theorem c14_15 : scanG (g14 F14) 1966080 10000 (65537 + 19660800000 * 15) = true := by
-  decide +kernel
+def c14_14 := ckm1 14
 
-theorem c14_16 : scanG (g14 F14) 1966080 10000 (65537 + 19660800000 * 16) = true := by
-  decide +kernel
+def c14_15 := ckm1 15
 
-theorem c14_17 : scanG (g14 F14) 1966080 10000 (65537 + 19660800000 * 17) = true := by
-  decide +kernel
+def c14_16 := ckm1 16
 
-theorem c14_18 : scanG (g14 F14) 1966080 10000 (65537 + 19660800000 * 18) = true := by
-  decide +kernel
+def c14_17 := ckm1 17
 
-theorem c14_19 : scanG (g14 F14) 1966080 10000 (65537 + 19660800000 * 19) = true := by
-  decide +kernel
+def c14_18 := ckm1 18
 
-theorem c14_20 : scanG (g14 F14) 1966080 10000 (65537 + 19660800000 * 20) = true := by
-  decide +kernel
+def c14_19 := ckm1 19
 
-theorem c20_0 : scanG chk20 12582912 4000 (4194305 + 50331648000 * 0) = true := by
-  decide +kernel
+def c14_20 := ckm1 20
 
-theorem c20_1 : scanG chk20 12582912 4000 (4194305 + 50331648000 * 1) = true := by
-  decide +kernel
+theorem ckm2 (ν5 : _) (h : scanG chk20 12582912 4000 (4194305 + 50331648000 * ν5) = true := by
+    decide +kernel) :
+    scanG chk20 12582912 4000 (4194305 + 50331648000 * ν5) = true := h
 
-theorem c20_2 : scanG chk20 12582912 4000 (4194305 + 50331648000 * 2) = true := by
-  decide +kernel
+def c20_0 := ckm2 0
 
-theorem c20_3 : scanG chk20 12582912 4000 (4194305 + 50331648000 * 3) = true := by
-  decide +kernel
+def c20_1 := ckm2 1
 
-theorem c20_4 : scanG chk20 12582912 4000 (4194305 + 50331648000 * 4) = true := by
-  decide +kernel
+def c20_2 := ckm2 2
 
-theorem c20_5 : scanG chk20 12582912 4000 (4194305 + 50331648000 * 5) = true := by
-  decide +kernel
+def c20_3 := ckm2 3
 
-theorem c20_6 : scanG chk20 12582912 4000 (4194305 + 50331648000 * 6) = true := by
-  decide +kernel
+def c20_4 := ckm2 4
 
-theorem c20_7 : scanG chk20 12582912 4000 (4194305 + 50331648000 * 7) = true := by
-  decide +kernel
+def c20_5 := ckm2 5
+
+def c20_6 := ckm2 6
+
+def c20_7 := ckm2 7
 
 def certU : Cert :=
   .node 2020 [.comp 7, .node 2047 [.comp 23, .comp 5], .comp 13, .node 2047 [.comp 23, .comp 7, .node 2837 [.comp 23, .comp 5, .comp 7]], .node 18308 [.comp 7, .comp 23, .node 32767 [.comp 7, .node 38903 [.comp 7, .comp 181, .comp 17, .node 51897 [.comp 7, .comp 5, .comp 181, .comp 17], .node 37634 []], .comp 17, .node 36650 [.comp 7, .comp 17], .comp 59, .comp 5], .comp 5, .prune, .comp 5, .prune, .comp 5, .comp 13, .prune, .node 43888 [.node 132428 [.comp 7, .node 177182 [], .node 740066 [.comp 7, .node 1965495 [.node 2902685 [.comp 7, .node 3773080 [.comp 7, .comp 5, .comp 233, .node 4194303 [.comp 7, .comp 5, .comp 5, .node 4194303 [], .comp 233], .comp 5, .node 3823763 [.comp 7, .comp 13, .comp 5, .comp 233], .comp 5, .comp 13], .comp 13, .comp 233, .node 3175192 [.comp 7, .comp 233], .comp 5, .node 2663382 [.comp 7, .comp 233], .comp 5, .comp 13], .comp 11, .comp 13, .comp 19, .comp 5, .comp 13, .comp 5, .node 1769282 [], .comp 11, .comp 5, .comp 11, .comp 13], .node 1048575 [.node 1048575 []], .comp 181, .comp 7, .comp 19, .comp 5, .node 1653001 [.prune, .node 2573336 [.comp 7, .node 3410258 [.comp 7, .comp 5, .comp 233, .comp 5, .comp 5, .comp 13], .comp 211, .comp 233, .comp 5, .comp 5, .comp 13], .comp 5, .comp 211, .comp 7, .comp 19, .comp 13, .comp 11, .comp 5, .comp 11, .comp 13], .comp 5, .comp 17, .comp 5, .comp 13, .prune, .comp 5, .comp 11, .comp 11], .comp 7, .comp 5, .node 134363 [.node 204108 []], .comp 17, .comp 5, .node 483221 [.comp 7, .node 784875 [.node 1048575 [.node 1048575 [], .comp 13, .comp 5, .node 1048575 [.node 1048575 [], .comp 13]], .comp 11, .node 1217651 [.node 1903196 [.node 2097151 [.comp 7, .comp 5, .comp 89, .node 2097151 [.comp 7, .comp 5], .comp 5, .node 1836309 []], .comp 89, .comp 13, .node 2097151 [.comp 7, .node 2097151 [.comp 7], .node 2242408 [.comp 7, .comp 5, .node 2273969 [.comp 7, .comp 5], .comp 89, .node 2290057 [.comp 7, .comp 5, .node 2344040 [.comp 7, .comp 5]], .comp 5, .node 2097151 [.comp 7, .comp 5, .node 2097151 [.comp 7, .comp 5]]], .comp 89, .comp 13, .node 2097151 [.comp 7, .node 2097151 [.comp 7]], .comp 5, .node 1836437 []], .comp 5, .node 1769282 []], .comp 5, .comp 11, .comp 13, .node 2097151 [.node 3484638 [.comp 7, .node 4194303 [.comp 7, .comp 5, .comp 13, .comp 89, .node 4194303 [], .node 4849457 [.comp 7, .comp 5, .comp 5, .comp 13, .node 5005850 [.comp 5]], .comp 5, .node 4194303 [.comp 7, .comp 13, .comp 5, .comp 13, .node 4194303 []]], .comp 13, .comp 89, .comp 13, .node 4065946 [.comp 7, .comp 5, .comp 13], .comp 5, .node 3458288 [.comp 7, .comp 13]], .comp 7, .node 2904067 [.node 5961450 [.comp 7, .node 9247308 [.comp 7, .comp 47, .comp 5, .comp 7, .comp 41, .comp 89, .comp 5, .node 11328722 [.comp 47, .comp 7, .comp 7, .comp 5, .comp 5, .comp 17, .node 10300598 [.comp 47, .comp 7, .comp 7]], .node 14900693 [.comp 7, .comp 47, .comp 5, .comp 5, .comp 7, .comp 41, .comp 5, .node 17489638 [.comp 47, .comp 7, .node 17760894 [.comp 1447], .comp 7, .comp 1447, .comp 5, .comp 17], .comp 17], .comp 5, .comp 5, .comp 17, .node 13652367 [.comp 7, .comp 47, .comp 13, .comp 5, .comp 7, .comp 41, .comp 5, .node 16777215 [.comp 47, .comp 7, .node 16950509 [.comp 1447], .comp 7, .comp 1447, .comp 5]], .node 8388607 [.comp 47, .comp 7]], .comp 5, .comp 17, .comp 41, .comp 89, .comp 5, .comp 13, .node 6510027 [.comp 5, .comp 5], .node 7891675 [.comp 7, .comp 5, .comp 5, .comp 41, .comp 5, .node 8388607 [.comp 47, .comp 7, .comp 5, .comp 5, .comp 17], .comp 17], .comp 5, .node 6907357 [.comp 7, .comp 13, .comp 5, .comp 41, .comp 5, .node 8239856 [.comp 5, .comp 5]]], .comp 7, .comp 17, .comp 89, .comp 13, .node 3253673 [.comp 7], .comp 5, .node 2593985 [.comp 7]], .comp 13, .comp 5, .comp 89, .comp 11, .comp 13, .comp 5, .node 2097151 [.comp 7, .comp 13], .comp 13, .comp 5, .node 1836570 []], .node 1268844 [.comp 89, .comp 13], .comp 5, .comp 13], .comp 5, .node 1048575 [.node 1344432 [.node 1424837 [], .comp 13, .comp 5], .node 1120390 [.node 1709862 [.node 1956657 [.comp 5, .node 1769282 []], .comp 17, .comp 13, .comp 5], .comp 17, .comp 13, .comp 5], .comp 11, .comp 13, .comp 5, .comp 5, .comp 13], .comp 5, .comp 13], .comp 5, .node 574110 [.node 790521 [], .comp 5, .node 790558 [.node 1048575 [.node 1048575 []], .node 951739 [.node 1217753 [.node 1268937 [.comp 89], .comp 17]], .comp 5, .comp 5, .comp 13], .comp 5, .comp 13], .comp 7, .node 524287 [.node 627923 [.comp 5], .node 524287 [.node 672251 [.comp 5]], .comp 5, .comp 13], .comp 5, .node 640370 [.node 1476952 [.node 2097151 [.comp 7, .node 2467435 [.comp 7, .comp 5, .comp 5], .comp 13, .comp 211, .comp 5, .node 2467493 [.comp 7, .node 2557909 [.comp 7, .comp 11], .node 3069400 [.comp 7, .comp 5, .node 3383218 [.comp 7, .comp 5, .comp 11], .comp 11, .comp 5], .comp 13, .comp 5], .comp 5], .comp 11, .comp 13, .comp 5, .comp 211, .node 5664041 [.node 43572044 [.comp 7, .comp 47, .comp 31, .prune, .comp 5, .node 55606738 [.comp 31, .comp 5, .comp 7, .comp 5], .comp 89, .comp 5, .comp 7, .comp 13, .node 146898596 [.comp 47, .comp 31, .comp 7, .comp 7, .node 231274268 [.comp 31, .comp 7, .comp 17, .comp 5, .comp 5, .comp 5, .comp 11, .node 268435455 [.comp 7, .comp 5, .comp 5, .comp 7, .node 268435455 [.comp 5, .comp 7, .comp 7], .comp 7], .comp 23, .comp 59, .comp 3041, .comp 5], .comp 229, .comp 5, .node 406300027 [.comp 31, .comp 7, .comp 5, .comp 19, .node 2147483647 [.comp 31, .comp 7, .comp 233, .node 2255553193 [], .comp 17, .comp 5, .node 2255556312 [.node 2734187310 [.comp 5], .comp 5, .comp 17, .comp 5, .comp 5, .comp 13, .node 2263298575 [.node 2867788557 [.comp 7], .comp 7, .comp 5, .comp 17, .comp 5]], .comp 5, .comp 19, .comp 5, .comp 17, .comp 5, .comp 37, .comp 5, .comp 5, .node 4294967295 [.comp 233, .node 5821049545 [.comp 9241, .comp 5, .node 5963444170 [], .comp 33601, .comp 5, .comp 19379, .comp 13], .comp 5, .comp 4021, .comp 5, .node 6187493670 [.node 8589934591 [.comp 7, .comp 9241, .comp 17, .comp 5, .comp 5, .node 9134083651 [.comp 7, .comp 17, .comp 5, .comp 5, .comp 5, .comp 7], .comp 33601, .comp 5, .comp 5, .comp 7, .comp 19379, .comp 13], .comp 5, .comp 4021, .comp 17, .comp 5, .node 6465832189 [], .comp 33601, .comp 5, .comp 13, .node 8589934591 [.node 14912389287 [.comp 7, .comp 9241, .comp 7, .comp 5, .comp 17, .comp 5, .comp 5, .comp 33601], .comp 7, .comp 7, .comp 5, .comp 17, .comp 4021, .comp 5, .comp 17, .comp 5, .comp 33601], .comp 19379, .comp 13], .comp 5, .comp 5, .comp 17, .comp 37, .comp 5, .comp 7, .comp 19, .comp 33601, .comp 5, .comp 5, .comp 13, .comp 31, .node 5079079756 [.node 7982973332 [.comp 9241, .comp 7, .comp 5, .comp 33601], .comp 7, .comp 4021, .comp 5, .comp 17, .comp 33601], .comp 5, .comp 13], .comp 5, .comp 11, .comp 7, .comp 19, .comp 5, .prune, .comp 5, .comp 13, .comp 23, .comp 31, .node 2147483647 [.node 2263294807 [.comp 7], .comp 17, .comp 5], .comp 59, .comp 3041, .comp 7, .comp 5, .node 4294967295 [.comp 233, .node 6077683017 [.comp 9241, .comp 5, .node 6322583096 [], .node 6695102746 [.comp 9241, .comp 5, .node 7267280362 []]], .comp 5, .comp 47, .comp 5, .node 6627924279 [.node 9404850500 [.comp 7, .comp 9241, .comp 17, .comp 5, .comp 5, .node 11115896604 [.comp 7, .comp 5, .comp 17, .comp 5, .comp 5], .node 11588228983 [.comp 7, .comp 5, .comp 9241, .comp 17, .comp 5, .comp 5, .node 14300504041 [.comp 7, .comp 5, .comp 5, .comp 17, .comp 5, .comp 5]]], .comp 5, .comp 47, .comp 17, .comp 5, .node 7168693904 [], .node 7782400851 [.comp 5, .node 8589934591 [.comp 7, .comp 5, .comp 17, .comp 5, .comp 5]]], .comp 5, .comp 5, .comp 17, .comp 37, .comp 5, .prune, .comp 5, .node 4294967295 [.comp 5]], .comp 5], .comp 229, .comp 7, .comp 5, .comp 37, .comp 5, .node 457835560 [.comp 37, .comp 7, .comp 31], .comp 11, .comp 7, .comp 5, .node 536870911 [.comp 7, .comp 233, .comp 5, .comp 19, .comp 5, .comp 229, .comp 7, .comp 37, .node 575249288 [.comp 233, .comp 5, .comp 5, .comp 7, .comp 37, .comp 7], .comp 7], .comp 23, .comp 31, .comp 59, .comp 3041, .comp 5, .node 381303773 [.comp 37, .node 451544528 [.comp 37]]], .comp 5, .comp 5, .comp 7, .comp 5, .node 434842274 [.comp 31, .comp 7, .comp 5, .comp 2239, .node 2782341800 [.comp 31, .comp 7, .comp 233, .node 3548625378 [.comp 5], .comp 17, .comp 5, .node 3548633097 [.node 4294967295 [.comp 9241, .comp 59, .comp 33601, .comp 5, .comp 107, .comp 13], .comp 5, .node 4132285138 [.node 4826294525 [.comp 9241, .comp 5, .comp 59, .comp 33601, .comp 5, .comp 107, .comp 19379, .comp 13], .comp 5, .comp 5, .comp 107, .comp 13], .comp 5, .comp 5, .comp 5, .comp 13, .node 4032715828 [.node 4839258994 [.comp 9241, .comp 7, .comp 59, .comp 33601], .comp 7, .comp 5, .node 4294967295 [.node 6003269134 [.comp 9241, .comp 5, .comp 7, .comp 59, .comp 33601], .comp 5, .comp 7, .comp 5, .comp 59, .comp 33601]]], .comp 2239, .comp 5, .node 2983918058 [.node 4132272579 [.comp 5, .comp 107, .comp 13], .comp 5], .comp 5, .comp 7, .comp 5, .comp 5, .comp 37, .comp 5, .comp 11, .comp 7, .comp 19, .comp 5, .prune, .comp 5, .comp 13, .comp 13, .comp 113, .comp 23, .comp 31, .node 2931649971 [.node 4032703867 [.comp 7], .comp 7, .node 3266061708 [.node 4294967295 [.comp 9241, .comp 5, .comp 7, .comp 5, .comp 59, .comp 33601], .comp 7]], .comp 5, .node 13618095866 [.comp 233, .node 31163077280 [.comp 7, .comp 9241, .comp 5, .comp 5, .comp 7, .comp 5, .comp 17, .comp 5, .comp 59, .comp 5, .node 48607309550 [.comp 7, .comp 31, .comp 5, .comp 281, .comp 5, .comp 5, .comp 7, .comp 17, .comp 5, .comp 7, .comp 5], .comp 5], .comp 7, .comp 5, .comp 47, .comp 5, .comp 5, .node 350363241654 [.prune, .comp 7, .comp 31, .comp 223, .comp 5, .comp 17, .comp 5, .comp 7, .comp 47, .comp 5, .comp 7, .comp 5, .prune, .comp 5, .comp 7, .comp 5, .comp 5, .comp 59, .comp 5, .comp 20897, .comp 5, .comp 5, .prune, .comp 5, .comp 7, .comp 5, .comp 7], .comp 5, .comp 5, .node 27032523665 [.node 704191385180 [.comp 7, .comp 31, .comp 223, .comp 7, .comp 9241, .comp 5, .comp 17, .comp 5, .comp 5, .comp 11, .comp 5, .comp 13, .comp 5, .comp 7, .comp 5, .node 777364535957 [.comp 7, .comp 11], .comp 5, .comp 17, .comp 5, .comp 79, .comp 59, .comp 5, .comp 20897, .comp 5, .prune, .comp 5, .comp 7, .comp 5, .comp 7, .comp 11], .comp 7, .comp 5, .comp 11, .comp 5, .comp 5, .comp 17, .comp 59, .comp 5, .node 43153645981 [.comp 7, .comp 31, .comp 5, .comp 281, .comp 11, .comp 5, .comp 7, .comp 17, .comp 5], .comp 5], .comp 5, .comp 7, .comp 5, .comp 59, .comp 37, .comp 5, .node 17179869183 [.comp 7, .comp 5, .comp 5, .comp 17, .comp 5, .comp 5]], .comp 5], .comp 229, .prune, .comp 5, .comp 7, .comp 7, .comp 5, .comp 37, .comp 1531, .comp 11, .comp 7, .comp 5, .node 536870911 [.comp 7, .comp 233, .comp 5, .comp 2239, .comp 5, .comp 229, .comp 7, .comp 7, .comp 37, .comp 7], .comp 13, .comp 23, .comp 31, .comp 5, .node 420123146 [.comp 7, .comp 37]], .comp 5, .comp 1531, .comp 11, .comp 17, .comp 5, .node 154840136 [.comp 7, .comp 229], .comp 23, .comp 59, .comp 37, .comp 5], .comp 71, .comp 211, .comp 5, .node 56110799 [.comp 31, .comp 5, .node 67108863 [.comp 31, .comp 5, .comp 5, .comp 7, .node 67108863 [], .comp 11, .comp 5, .comp 5, .comp 5], .comp 7, .comp 71, .comp 1531, .comp 5], .prune, .comp 7, .comp 1531, .comp 5, .comp 17, .comp 5, .comp 5, .comp 37], .comp 7, .comp 5, .comp 89, .comp 5, .comp 11, .comp 13, .node 6207888 [.comp 5], .comp 5, .comp 211, .comp 5, .prune, .node 9522437 [.comp 7, .comp 47, .node 16777215 [.comp 7, .comp 47, .comp 5, .comp 7, .comp 5, .node 22024288 [.comp 47, .comp 7, .comp 7, .comp 5, .comp 7, .node 24172293 [.comp 7, .comp 7], .comp 17], .comp 71, .comp 5, .node 16777215 [.comp 7, .comp 71], .comp 17], .comp 5, .comp 89, .comp 5, .comp 13, .node 12319355 [.comp 47, .comp 7, .comp 5, .comp 5, .comp 17], .comp 5, .comp 5, .comp 17], .comp 7, .comp 13, .comp 5, .comp 5], .comp 5, .node 2558064 [.node 4841261 [.comp 7, .node 7868768 [.comp 7, .comp 5, .comp 13, .node 8388607 [.comp 47, .comp 7, .comp 7, .comp 137, .comp 17], .comp 5, .comp 11, .comp 5, .comp 17], .comp 5, .comp 13, .comp 13, .node 4995374 [.comp 5], .comp 211, .comp 5, .comp 5, .comp 11, .comp 5], .comp 7, .node 4194303 [.node 14823582 [.comp 7, .comp 47, .node 151206341 [.comp 7, .comp 47, .comp 31, .comp 7, .comp 5, .comp 7, .comp 5, .comp 13, .comp 41, .comp 1447, .comp 29, .prune, .comp 71, .node 186160586 [.comp 7, .comp 31, .comp 13, .comp 5, .node 211174465 [.comp 7, .comp 31, .comp 13, .comp 5], .comp 7], .comp 5, .node 474890935 [.comp 31, .comp 7, .comp 5, .comp 2239, .comp 5, .comp 13, .comp 1447, .comp 29, .comp 17, .comp 71, .node 851488052 [.comp 7, .comp 233, .comp 31, .node 964538136 [.comp 233, .comp 5, .node 1073741823 [.comp 29, .comp 43, .comp 13], .comp 13, .node 887545263 []], .comp 2239, .comp 5, .comp 13, .comp 5, .comp 17, .comp 5, .node 913195418 [], .node 1621076713 [.comp 7, .comp 233, .comp 5, .comp 17, .comp 31, .node 2147483647 [.comp 233, .node 2166132216 [], .comp 29, .comp 17, .node 2147483647 [.node 2184258437 [], .node 2147483647 [.node 2193651381 []]], .comp 5, .node 2147483647 [.node 2169902119 []], .comp 43, .node 2449008403 [.node 3023721261 [], .comp 5, .comp 29, .comp 17, .node 2539149148 [.node 3325568614 [], .node 2660457248 [.node 3854159891 [.comp 5]]], .node 2519769409 [.node 3292403774 []], .comp 43]], .comp 2239, .comp 5, .comp 13, .comp 5, .comp 17, .comp 43, .comp 5, .node 2057867520 [.comp 5, .comp 17, .comp 43]], .comp 5, .comp 17, .comp 5, .comp 7, .node 762955651 []], .comp 11, .comp 2693, .comp 5, .comp 5, .node 587052059 [.comp 7, .comp 233, .comp 5, .comp 2239, .comp 5, .comp 13, .comp 5, .comp 17, .comp 11, .comp 5], .comp 5, .comp 17, .comp 5, .comp 5, .comp 11, .comp 97, .comp 7], .comp 5, .comp 11, .comp 5, .comp 2693, .comp 5, .comp 17, .comp 5, .node 160628416 [.comp 7, .comp 13, .comp 5], .comp 5, .comp 59, .prune, .comp 97, .comp 7], .comp 5, .comp 17, .comp 41, .comp 13, .node 17383499 [.comp 47, .comp 7, .comp 5, .node 17510060 [], .comp 1447, .node 17629749 [.node 17856604 [], .comp 1447], .comp 5, .comp 17, .node 17395183 [.node 17412739 [], .node 17556864 [.node 17635429 []], .comp 1447, .node 17707537 [.node 17838720 [], .node 18041016 [.node 18421510 []], .comp 1447]]], .comp 211, .comp 5, .comp 5, .comp 11, .comp 5, .comp 5, .comp 17, .node 13825406 []], .comp 7, .comp 17, .comp 41, .comp 13, .node 4194303 [], .comp 211, .comp 5, .comp 5, .comp 11, .comp 5], .comp 13, .comp 11, .comp 13, .comp 211, .comp 5, .comp 11, .comp 13, .comp 5], .node 1645035 [.comp 13], .comp 13], .node 921864 [.comp 5], .comp 5, .node 1048575 [.node 1650959 [.node 1927836 [.comp 89, .comp 5], .comp 89, .comp 211, .node 1927942 [.node 2097151 [.comp 7, .comp 5, .node 2097151 [.comp 7, .comp 5], .comp 89, .comp 5], .comp 89, .comp 5]], .comp 5, .comp 5, .comp 211, .node 1928052 [.node 3129313 [.comp 7, .node 4194303 [.comp 7, .comp 5, .comp 13, .comp 89, .comp 5, .comp 5], .comp 13, .comp 89, .comp 211, .comp 5], .node 2503638 [.node 5666248 [.comp 7, .node 9527637 [.comp 7, .comp 47, .comp 5, .comp 7, .comp 41, .comp 89, .comp 5, .comp 5, .comp 5, .comp 17], .comp 5, .comp 17, .comp 41, .comp 89, .comp 5, .comp 211, .comp 5, .comp 5], .comp 7, .comp 17, .comp 89, .comp 211, .comp 5], .comp 5, .comp 89, .comp 211, .comp 13, .comp 5], .node 1048575 [], .comp 13], .comp 5, .node 921913 [.node 1152391 [.node 1181640 [], .comp 211, .comp 5], .node 1048575 [.node 1477102 [.node 1645190 [], .comp 17, .comp 211, .comp 5], .comp 17, .comp 211, .comp 5], .comp 5, .comp 13], .comp 13], .comp 17, .comp 5, .comp 13], .comp 5], .comp 7, .node 131071 [.prune, .comp 7, .node 145697 [], .comp 5, .node 147481 [.node 235996 [], .comp 5, .comp 5, .comp 5], .comp 17, .comp 5, .node 476736 [.comp 7, .node 912111 [.node 1140138 [.node 1165584 [], .comp 13, .comp 5, .node 1176256 [.node 1226019 [], .comp 13]], .comp 11, .node 1885670 [.node 3040578 [.comp 7, .node 4194303 [.comp 7, .comp 5, .comp 89, .node 4194303 [], .comp 5, .comp 5, .comp 11], .comp 89, .comp 13, .node 4194303 [.comp 7, .comp 5, .node 5472861 [.comp 7, .comp 5, .comp 5, .comp 89, .comp 5, .node 5924360 [.comp 5], .comp 5], .comp 5, .comp 89, .comp 13, .node 4194303 [.comp 5], .comp 5], .comp 5], .comp 5, .comp 89, .comp 11, .comp 13, .comp 5, .node 2097151 [.comp 7, .comp 5, .comp 89, .comp 13, .comp 5], .comp 13, .comp 5], .comp 5, .comp 5, .comp 13], .comp 5, .node 602132 [.node 975627 [], .comp 5, .comp 5, .comp 13], .node 2097151 [.prune, .node 4194303 [.comp 7, .node 7142645 [.comp 7, .comp 5, .comp 5, .comp 11, .comp 5], .comp 5, .comp 5, .comp 5, .comp 11, .comp 5], .comp 7, .comp 5, .comp 7, .comp 5, .prune, .comp 5, .comp 5, .comp 13, .comp 5], .comp 5, .comp 17, .comp 5, .comp 13], .comp 5], .comp 5, .comp 5, .comp 17, .comp 5, .node 65535 [.comp 7, .comp 5, .comp 5, .comp 17]], .comp 59, .comp 5], .comp 5, .node 2438 [.comp 7, .comp 23, .comp 5, .node 4095 [.comp 23, .comp 5, .node 4095 []]], .comp 5]
@@ -2065,7 +2030,7 @@ lemma scan14_all : ∀ i < 2034505, F14 % (65537 + 196608 * i) ≠ 0 := by
 lemma scan20_all : ∀ i < 31789, chk20 (4194305 + 12582912 * i) = true := by
   intro i hi
   have h1 := scanG_sound chk20 12582912 4000 _ (c20 (i / 4000) (by omega)) (i % 4000)
-    (Nat.mod_lt _ (by norm_num))
+    (mod_lt _ (by norm_num))
   have he : 4194305 + 50331648000 * (i / 4000) + 12582912 * (i % 4000) = 4194305 + 12582912 * i := by
     omega
   rw [he] at h1
@@ -2073,7 +2038,7 @@ lemma scan20_all : ∀ i < 31789, chk20 (4194305 + 12582912 * i) = true := by
 
 /-- Layer k = 14: no admissible repeated prime below the uniform threshold divides F_14. -/
 lemma no_k14 (z : ℕ) (h2100 : 2100 ≤ z) (hlt : z < 400000000000) (hz3 : z % 3 = 2)
-    (hF : z ∣ Nat.fermatNumber 14) (hmod : 2 ^ 16 ∣ z - 1) : False := by
+    (hF : z ∣ fermatNumber 14) (hmod : 2 ^ 16 ∣ z - 1) : False := by
   obtain ⟨j, hj⟩ := hmod
   rw [show (2 : ℕ) ^ 16 = 65536 by norm_num] at hj
   have hz : z = 65537 + 196608 * (j / 3) := by omega
@@ -2087,12 +2052,12 @@ lemma no_k14 (z : ℕ) (h2100 : 2100 ≤ z) (hlt : z < 400000000000) (hz3 : z % 
 set_option maxHeartbeats 4000000 in
 /-- Layers k >= 20 below the uniform threshold: only z = 167772161 (a factor of F_23) survives. -/
 lemma k20_eq (z k : ℕ) (h2100 : 2100 ≤ z) (hlt : z < 400000000000) (hz3 : z % 3 = 2)
-    (hk : 20 ≤ k) (hF : z ∣ Nat.fermatNumber k) (hmod : 2 ^ (k + 2) ∣ z - 1) :
+    (hk : 20 ≤ k) (hF : z ∣ fermatNumber k) (hmod : 2 ^ (k + 2) ∣ z - 1) :
     z = 167772161 := by
   have hk36 : k ≤ 36 := by
     by_contra hc
     have h1 : 2 ^ 39 ≤ 2 ^ (k + 2) := Nat.pow_le_pow_right (by norm_num) (by omega)
-    have h2 : 2 ^ (k + 2) ≤ z - 1 := Nat.le_of_dvd (by omega) hmod
+    have h2 : 2 ^ (k + 2) ≤ z - 1 := le_of_dvd (by omega) hmod
     have h3 : (2 : ℕ) ^ 39 = 549755813888 := by norm_num
     omega
   have h22 : 2 ^ 22 ∣ z - 1 := (Nat.pow_dvd_pow 2 (by omega : 22 ≤ k + 2)).trans hmod
@@ -2117,9 +2082,9 @@ theorem final : OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H2_R1_H1_R1_H3_R2.H2 := by
   exfalso
   obtain ⟨k, t, z, hk8, ht, ha, hzS, hz3, hzF, hzmod⟩ := hferm
   have hN : ∀ w ∈ S, w.Prime ∧ 128 ≤ w ∧ S.card + 3 ≤ w :=
-    fun w hw => ⟨((hS w).mp hw).1, hadm w hw⟩
+    fun w hw => ⟨((hS w).1 hw).1, hadm w hw⟩
   have hge2100 := OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H2_R1_H1_R1.adm_ge_2100 hN hlim
-  have hz_spec := (hS z).mp hzS
+  have hz_spec := (hS z).1 hzS
   have hzp : z.Prime := hz_spec.1
   have hz2 : z ≠ 2 := hz_spec.2.1
   have hzsq : z ^ 2 ∣ n := hz_spec.2.2
@@ -2127,11 +2092,11 @@ theorem final : OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H2_R1_H1_R1_H3_R2.H2 := by
   have hz2100 : 2100 ≤ z := hge2100 z hzS
   have huniq : ∀ p, p.Prime → p ≠ 2 → p ≠ z → ¬ p ^ 2 ∣ n := by
     intro p hp hp2 hpz hpsq
-    have hpS : p ∈ S := (hS p).mpr ⟨hp, hp2, hpsq⟩
-    exact hpz (Finset.card_le_one_iff.mp hcard.le hpS hzS)
+    have hpS : p ∈ S := (hS p).2 ⟨hp, hp2, hpsq⟩
+    exact hpz (Finset.card_le_one_iff.1 hcard.le hpS hzS)
   have hsq6 : ∀ p ∈ ([3, 5, 7, 19, 31, 607] : List ℕ), ¬ p ^ 2 ∣ n := by
     intro p hp
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hp
+    simp only [List.mem_cons, not_mem_nil, or_false] at hp
     rcases hp with rfl | rfl | rfl | rfl | rfl | rfl
     all_goals
       exact huniq _ (by norm_num) (by decide) ((lt_of_lt_of_le (by decide) hz2100).ne)
@@ -2144,14 +2109,14 @@ theorem final : OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H2_R1_H1_R1_H3_R2.H2 := by
     refine mul_ne_zero (pow_ne_zero k (by decide)) ?_
     obtain ⟨u, hu⟩ := ht
     rw [hu]
-    exact Nat.succ_ne_zero _
+    exact succ_ne_zero _
   by_cases hzbig : 400000000000 ≤ z
   · exact search_n 400000000000 true certU okU (by norm_num) n z hn huniq hzp (by omega)
       (Or.inl ⟨rfl, hzbig⟩) hzn hzsq h256 hapos h3 h5 h7 h19 h31 h607 hgap hres_prod
   have hzlt : z < 400000000000 := Nat.lt_of_not_ge hzbig
   have hsmall : ∀ q ∈ ([17, 67, 113] : List ℕ), ¬ q ∣ n := by
     intro q hq hqn
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
+    simp only [List.mem_cons, not_mem_nil, or_false] at hq
     rcases hq with rfl | rfl | rfl
     all_goals
       have h := hgap _ (by norm_num) hqn (by decide)

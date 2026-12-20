@@ -1,6 +1,11 @@
 import OMAReductions.R_oeis_a371512_R1
 import Mathlib.NumberTheory.LucasPrimality
 import Mathlib.Data.List.Prime
+open Bool (and_eq_true)
+open Multiset (sum_coe)
+open List (Sublist all_eq_true)
+open Nat (ofDigits)
+open ZMod
 
 /-!
 # Digit sums of the least qualifying primes in bases 4 to 40
@@ -29,15 +34,15 @@ private theorem mandatory_card (b : ℕ) : (mandatory b).card = b - 2 := by
 private theorem mandatory_sum_twice {b : ℕ} (hb : 3 < b) :
     (mandatory b).sum * 2 = (b - 1) * (b - 2) := by
   have hsum : (∑ i ∈ Finset.Icc 1 (b - 2), i) = (mandatory b).sum := by
-    simp only [Finset.sum_eq_multiset_sum, Multiset.map_id', mandatory]
+    simp only [sum_eq_multiset_sum, Multiset.map_id', mandatory]
   rw [← hsum]
-  rw [← show (∑ i ∈ Finset.range (b - 1), i) * 2 = (b - 1) * (b - 2) by
-    rw [Finset.sum_range_id_mul_two]; congr 1]
-  have he : Finset.range (b - 1) = insert 0 (Finset.Icc 1 (b - 2)) := by
+  rw [← show (∑ i ∈ range (b - 1), i) * 2 = (b - 1) * (b - 2) by
+    rw [sum_range_id_mul_two]; congr 1]
+  have he : range (b - 1) = insert 0 (Finset.Icc 1 (b - 2)) := by
     ext i
-    simp only [Finset.mem_range, Finset.mem_insert, Finset.mem_Icc]
+    simp only [mem_range, mem_insert, mem_Icc]
     omega
-  rw [he, Finset.sum_insert (by simp)]
+  rw [he, sum_insert (by simp)]
   simp
 
 private theorem mandatory_sum {b : ℕ} (hb : 3 < b) :
@@ -48,8 +53,8 @@ private theorem mandatory_sum {b : ℕ} (hb : 3 < b) :
 
 private theorem decomposition {b p : ℕ} (hp : Good b p) :
     ∃ r : Multiset ℕ, (Nat.digits b p : Multiset ℕ) = mandatory b + r := by
-  apply Multiset.le_iff_exists_add.mp
-  apply (Multiset.le_iff_subset (Finset.Icc 1 (b - 2)).nodup).mpr
+  apply Multiset.le_iff_exists_add.1
+  apply (Multiset.le_iff_subset (Finset.Icc 1 (b - 2)).nodup).2
   intro d hd
   exact hp.2.1 d hd
 
@@ -70,7 +75,7 @@ private theorem full_length {b p : ℕ} (hb : 3 < b) (hp : Good b p)
       _ = _ := by rw [hr, Multiset.card_add, mandatory_card]
   have hlen := (Nat.digits_length_le_iff (by omega : 1 < b) p).2 hu
   have hp_big : b ≤ p := by
-    simpa using (Nat.lt_digits_length_iff (k := 1) (by omega : 1 < b) p).mp (by omega)
+    simpa using (Nat.lt_digits_length_iff (k := 1) (by omega : 1 < b) p).1 (by omega)
   have hrpos : 0 < r.card := by
     by_contra! h
     have hz : r = 0 := Multiset.card_eq_zero.mp (by omega)
@@ -89,7 +94,7 @@ private theorem full_length {b p : ℕ} (hb : 3 < b) (hp : Good b p)
       rw [hsum, mul_comm 2, mandatory_sum_twice hb]
       exact dvd_mul_right _ _
     have hcop : (b - 1).Coprime p :=
-      (hp.1.coprime_iff_not_dvd.mpr (fun h => by
+      (hp.1.coprime_iff_not_dvd.2 (fun h => by
         have := Nat.le_of_dvd (by omega : 0 < b - 1) h
         omega)).symm
     have := Nat.le_of_dvd (by decide : 0 < 2) (hcop.dvd_of_dvd_mul_right hd)
@@ -99,7 +104,7 @@ private theorem full_length {b p : ℕ} (hb : 3 < b) (hp : Good b p)
 
 private theorem repeated_digit {b e d : ℕ} {l : List ℕ}
     (h : (l : Multiset ℕ) = mandatory b + {e}) (hd : 2 ≤ l.count d) : e = d := by
-  have hbound := (Multiset.nodup_iff_count_le_one.mp (Finset.Icc 1 (b - 2)).nodup) d
+  have hbound := (Multiset.nodup_iff_count_le_one.1 (Finset.Icc 1 (b - 2)).nodup) d
   change Multiset.count d (mandatory b) ≤ 1 at hbound
   rw [← Multiset.coe_count] at hd
   by_contra hne
@@ -109,8 +114,8 @@ private theorem repeated_digit {b e d : ℕ} {l : List ℕ}
 
 private theorem drop_value_lt {b p k t : ℕ}
     (hk : k ≤ (Nat.digits b p).length) (hp : p < t * b ^ k) :
-    Nat.ofDigits b ((Nat.digits b p).drop k) < t := by
-  have h := congrArg (Nat.ofDigits b) (List.take_append_drop k (Nat.digits b p))
+    ofDigits b ((Nat.digits b p).drop k) < t := by
+  have h := congrArg (ofDigits b) (List.take_append_drop k (Nat.digits b p))
   rw [Nat.ofDigits_append, List.length_take, min_eq_left hk, Nat.ofDigits_digits] at h
   apply Nat.lt_of_mul_lt_mul_left (a := b ^ k)
   rw [mul_comm (b ^ k) t]
@@ -129,7 +134,7 @@ private theorem exclude_extra_one {b p e : ℕ} (hb : 3 < b) (hb4 : b % 4 = 3)
     (he : (Nat.digits b p : Multiset ℕ) = mandatory b + {e}) : e ≠ 1 := by
   rintro rfl
   have hsum := congrArg Multiset.sum he
-  simp only [Multiset.sum_coe, Multiset.sum_add, Multiset.sum_singleton] at hsum
+  simp only [sum_coe, Multiset.sum_add, Multiset.sum_singleton] at hsum
   rw [mandatory_sum hb] at hsum
   let k := b / 4
   have hkb : b = 4 * k + 3 := by dsimp [k]; omega
@@ -140,7 +145,7 @@ private theorem exclude_extra_one {b p e : ℕ} (hb : 3 < b) (hb4 : b % 4 = 3)
     apply (Nat.dvd_iff_dvd_digits_sum 2 b (by omega) p).2
     rw [hsum, hside]
     exact ⟨4*k^2 + 3*k + 1, by ring⟩
-  have hh := ((Nat.dvd_prime hp.1).mp hd).resolve_left (by decide)
+  have hh := ((Nat.dvd_prime hp.1).1 hd).resolve_left (by decide)
   omega
 
 private def prefixBound (b : ℕ) : ℕ :=
@@ -152,7 +157,7 @@ private theorem repeated_of_prefix {b p e : ℕ} (hb : 3 < b) (hp : Good b p)
     (he : (Nat.digits b p : Multiset ℕ) = mandatory b + {e}) :
     e = if b % 4 = 3 then 2 else 1 := by
   have hp_big : b ≤ p := by
-    simpa using (Nat.lt_digits_length_iff (k := 1) (by omega : 1 < b) p).mp (by omega)
+    simpa using (Nat.lt_digits_length_iff (k := 1) (by omega : 1 < b) p).1 (by omega)
   by_cases hb4 : b % 4 = 3
   · have hn1 := exclude_extra_one hb hb4 hp hp_big he
     simp only [prefixBound, if_pos hb4] at hu ⊢
@@ -161,12 +166,12 @@ private theorem repeated_of_prefix {b p e : ℕ} (hb : 3 < b) (hp : Good b p)
       rw [List.length_drop, show l.length = b - 1 from hlen]
       omega
     obtain ⟨x,y,z,hd⟩ := list_length_three _ htail
-    have hs : List.Sublist [z,y,x] l := hd ▸ List.drop_sublist (b-4) l
+    have hs : Sublist [z,y,x] l := hd ▸ List.drop_sublist (b-4) l
     have hx : 0 < x := positive_digit hp (hs.subset (by simp))
     have hy : 0 < y := positive_digit hp (hs.subset (by simp))
     have hz : 0 < z := positive_digit hp (hs.subset (by simp))
     have hv := drop_value_lt (k := b-4) (by omega : b-4 ≤ (Nat.digits b p).length) hu
-    change Nat.ofDigits b (l.drop (b-4)) < _ at hv
+    change ofDigits b (l.drop (b-4)) < _ at hv
     rw [hd] at hv
     simp only [Nat.ofDigits_cons, Nat.ofDigits_nil, mul_zero, add_zero] at hv
     rw [show z + b * (y + b * x) = z + b*y + b^2*x by ring] at hv
@@ -183,14 +188,14 @@ private theorem repeated_of_prefix {b p e : ℕ} (hb : 3 < b) (hp : Good b p)
       have hy1 : y = 1 := by omega
       subst y
       apply hn1 (repeated_digit he ?_)
-      have hsub : List.Sublist [1,1] [z,1,1] := List.Sublist.cons z (List.Sublist.refl _)
+      have hsub : Sublist [1,1] [z,1,1] := List.Sublist.cons z (List.Sublist.refl _)
       exact (by decide : 2 ≤ ([1,1] : List ℕ).count 1).trans ((hsub.trans hs).count_le 1)
     have hz2 : 2 ≤ z := by
       by_contra! h
       have hz1 : z = 1 := by omega
       subst z
       apply hn1 (repeated_digit he ?_)
-      have hsub : List.Sublist [1,1] [1,y,1] :=
+      have hsub : Sublist [1,1] [1,y,1] :=
         List.Sublist.cons_cons 1 (List.Sublist.cons y (List.Sublist.refl _))
       exact (by decide : 2 ≤ ([1,1] : List ℕ).count 1).trans ((hsub.trans hs).count_le 1)
     have hy_eq : y = 2 := by
@@ -209,11 +214,11 @@ private theorem repeated_of_prefix {b p e : ℕ} (hb : 3 < b) (hp : Good b p)
       rw [List.length_drop, show l.length = b - 1 from hlen]
       omega
     obtain ⟨x,y,hd⟩ := list_length_two _ htail
-    have hs : List.Sublist [y,x] l := hd ▸ List.drop_sublist (b-3) l
+    have hs : Sublist [y,x] l := hd ▸ List.drop_sublist (b-3) l
     have hx : 0 < x := positive_digit hp (hs.subset (by simp))
     have hy : 0 < y := positive_digit hp (hs.subset (by simp))
     have hv := drop_value_lt (k := b-3) (by omega : b-3 ≤ (Nat.digits b p).length) hu
-    change Nat.ofDigits b (l.drop (b-3)) < _ at hv
+    change ofDigits b (l.drop (b-3)) < _ at hv
     rw [hd] at hv
     simp only [Nat.ofDigits_cons, Nat.ofDigits_nil, mul_zero, add_zero] at hv
     have hx1 : x = 1 := by
@@ -234,7 +239,7 @@ private theorem sum_of_witness {b w : ℕ} (hb : 3 < b) (hw : Good b w)
   have hle : a b ≤ w := Nat.sInf_le (s := {v | Good b v}) hw
   obtain ⟨hlen, e, he⟩ := full_length hb hgood (hle.trans_lt hwlen)
   have hs := congrArg Multiset.sum he
-  simp only [Multiset.sum_coe, Multiset.sum_add, Multiset.sum_singleton] at hs
+  simp only [sum_coe, Multiset.sum_add, Multiset.sum_singleton] at hs
   rw [hs, mandatory_sum hb, repeated_of_prefix hb hgood hlen (hle.trans_lt hwpref) he, add_comm]
 
 /-- Repeated squaring. The fuel bounds the number of bits in the exponent. -/
@@ -253,7 +258,7 @@ private theorem modPow_correct (m a f e : ℕ) (h : e < 2 ^ f) :
     simp [modPow, he]
   | succ f ih =>
     have h' : e / 2 < 2 ^ f := by
-      exact (Nat.div_lt_iff_lt_mul (by decide : 0 < 2)).mpr (by simpa [pow_succ] using h)
+      exact (Nat.div_lt_iff_lt_mul (by decide : 0 < 2)).2 (by simpa [pow_succ] using h)
     by_cases hz : e = 0
     · simp [modPow, hz]
     rw [modPow, if_neg hz, ih _ h']
@@ -276,18 +281,18 @@ private def rowValid (known : List ℕ) (r : Row) : Bool :=
 
 private theorem row_sound {known : List ℕ} (hknown : ∀ q ∈ known, q.Prime)
     {r : Row} (hr : rowValid known r = true) : r.p.Prime := by
-  simp only [rowValid, Bool.and_eq_true, decide_eq_true_eq, List.all_eq_true,
+  simp only [rowValid, and_eq_true, decide_eq_true_eq, all_eq_true,
     List.contains_iff_mem] at hr
   rcases hr with ⟨⟨⟨⟨hp, hbound⟩, hprod⟩, hfull⟩, htests⟩
   have hpw (e : ℕ) (he : e ≤ r.p) :
       ((r.a : ZMod r.p) ^ e = 1) ↔ modPow r.p r.a 256 e = 1 := by
     rw [modPow_correct _ _ _ _ (he.trans_lt hbound), ← Nat.cast_pow, ← Nat.cast_one,
-      ZMod.natCast_eq_natCast_iff', Nat.mod_eq_of_lt hp]
+      natCast_eq_natCast_iff', Nat.mod_eq_of_lt hp]
   apply lucas_primality r.p (r.a : ZMod r.p) ((hpw _ (by omega)).2 hfull)
   intro q hq hqd
   have hmem : q ∈ r.factors := by
-    apply mem_list_primes_of_dvd_prod (Nat.prime_iff.mp hq)
-    · exact fun b hb => Nat.prime_iff.mp (hknown b (htests b hb).1)
+    apply mem_list_primes_of_dvd_prod (Nat.prime_iff.1 hq)
+    · exact fun b hb => Nat.prime_iff.1 (hknown b (htests b hb).1)
     · rwa [hprod]
   intro htest
   exact (htests q hmem).2 ((hpw _ ((Nat.div_le_self _ _).trans (by omega))).1 htest)
@@ -302,12 +307,12 @@ private theorem valid_sound {known : List ℕ} {rows : List Row}
   induction rows generalizing known with
   | nil => simpa using hknown
   | cons r rs ih =>
-    simp only [valid, Bool.and_eq_true] at h
+    simp only [valid, and_eq_true] at h
     obtain ⟨hr, hrs⟩ := h
     have hp := row_sound hknown hr
     have hnext : ∀ p ∈ r.p :: known, p.Prime := by
       intro p hp'
-      rcases List.mem_cons.mp hp' with rfl | hmem
+      rcases List.mem_cons.1 hp' with rfl | hmem
       · exact hp
       · exact hknown _ hmem
     intro p hmem
@@ -323,8 +328,8 @@ private def digitTest (b : ℕ) (l : List ℕ) : Bool :=
 private theorem digitTest_iff {b : ℕ} {l : List ℕ} :
     digitTest b l = true ↔
       (∀ d ∈ Finset.Icc 1 (b - 2), d ∈ l) ∧ 0 ∉ l ∧ b - 1 ∉ l := by
-  simp only [digitTest, Bool.and_eq_true, decide_eq_true_eq, List.all_eq_true,
-    List.mem_range, Finset.mem_Icc]
+  simp only [digitTest, and_eq_true, decide_eq_true_eq, all_eq_true,
+    List.mem_range, mem_Icc]
   constructor
   · rintro ⟨⟨hc, h0⟩, hb⟩
     refine ⟨fun d hd => ?_, h0, hb⟩
@@ -844,13 +849,15 @@ private def witnesses : Array (ℕ × List ℕ) := #[
 private def entry (i : Fin 36) : ℕ × List ℕ := witnesses[i.val]?.getD (0, [])
 
 set_option maxRecDepth 10000 in
+section
 set_option maxHeartbeats 0 in
+section
 private theorem small_check : small.all (fun p => decide p.Prime) = true := by
   decide +kernel
 
 private theorem known0_sound : ∀ p ∈ small, p.Prime := by
   intro p hp
-  exact of_decide_eq_true (List.all_eq_true.mp small_check p hp)
+  exact of_decide_eq_true (all_eq_true.mp small_check p hp)
 
 private theorem known_extend {known : List ℕ} {block : List Row}
     (hknown : ∀ p ∈ known, p.Prime) (hblock : valid known block = true) :
@@ -858,231 +865,153 @@ private theorem known_extend {known : List ℕ} {block : List Row}
   intro p hp
   exact valid_sound hknown hblock p (by simpa using hp)
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
 private theorem block1_check : valid small block1 = true := by
   decide +kernel
 
 private theorem known1_sound : ∀ p ∈ known1, p.Prime :=
   known_extend known0_sound block1_check
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
-private theorem block2_check : valid known1 block2 = true := by
-  decide +kernel
+theorem ckm1 (ν0 : _) (ν1 : _) (h : valid ν0 ν1 = true := by
+    decide +kernel) :
+    valid ν0 ν1 = true := h
+
+private def block2_check := ckm1 known1 block2
 
 private theorem known2_sound : ∀ p ∈ known2, p.Prime :=
   known_extend known1_sound block2_check
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
-private theorem block3_check : valid known2 block3 = true := by
-  decide +kernel
+private def block3_check := ckm1 known2 block3
 
 private theorem known3_sound : ∀ p ∈ known3, p.Prime :=
   known_extend known2_sound block3_check
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
-private theorem block4_check : valid known3 block4 = true := by
-  decide +kernel
+private def block4_check := ckm1 known3 block4
 
 private theorem known4_sound : ∀ p ∈ known4, p.Prime :=
   known_extend known3_sound block4_check
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
-private theorem block5_check : valid known4 block5 = true := by
-  decide +kernel
+private def block5_check := ckm1 known4 block5
 
 private theorem known5_sound : ∀ p ∈ known5, p.Prime :=
   known_extend known4_sound block5_check
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
-private theorem block6_check : valid known5 block6 = true := by
-  decide +kernel
+private def block6_check := ckm1 known5 block6
 
 private theorem known6_sound : ∀ p ∈ known6, p.Prime :=
   known_extend known5_sound block6_check
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
-private theorem block7_check : valid known6 block7 = true := by
-  decide +kernel
+private def block7_check := ckm1 known6 block7
 
 private theorem known7_sound : ∀ p ∈ known7, p.Prime :=
   known_extend known6_sound block7_check
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
-private theorem block8_check : valid known7 block8 = true := by
-  decide +kernel
+private def block8_check := ckm1 known7 block8
 
 private theorem known8_sound : ∀ p ∈ known8, p.Prime :=
   known_extend known7_sound block8_check
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
-private theorem block9_check : valid known8 block9 = true := by
-  decide +kernel
+private def block9_check := ckm1 known8 block9
 
 private theorem known9_sound : ∀ p ∈ known9, p.Prime :=
   known_extend known8_sound block9_check
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
-private theorem block10_check : valid known9 block10 = true := by
-  decide +kernel
+private def block10_check := ckm1 known9 block10
 
 private theorem known10_sound : ∀ p ∈ known10, p.Prime :=
   known_extend known9_sound block10_check
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
-private theorem block11_check : valid known10 block11 = true := by
-  decide +kernel
+private def block11_check := ckm1 known10 block11
 
 private theorem known11_sound : ∀ p ∈ known11, p.Prime :=
   known_extend known10_sound block11_check
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
-private theorem block12_check : valid known11 block12 = true := by
-  decide +kernel
+private def block12_check := ckm1 known11 block12
 
 private theorem known12_sound : ∀ p ∈ known12, p.Prime :=
   known_extend known11_sound block12_check
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
-private theorem block13_check : valid known12 block13 = true := by
-  decide +kernel
+private def block13_check := ckm1 known12 block13
 
 private theorem known13_sound : ∀ p ∈ known13, p.Prime :=
   known_extend known12_sound block13_check
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
-private theorem block14_check : valid known13 block14 = true := by
-  decide +kernel
+private def block14_check := ckm1 known13 block14
 
 private theorem known14_sound : ∀ p ∈ known14, p.Prime :=
   known_extend known13_sound block14_check
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
-private theorem block15_check : valid known14 block15 = true := by
-  decide +kernel
+private def block15_check := ckm1 known14 block15
 
 private theorem known15_sound : ∀ p ∈ known15, p.Prime :=
   known_extend known14_sound block15_check
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
-private theorem block16_check : valid known15 block16 = true := by
-  decide +kernel
+private def block16_check := ckm1 known15 block16
 
 private theorem known16_sound : ∀ p ∈ known16, p.Prime :=
   known_extend known15_sound block16_check
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
-private theorem block17_check : valid known16 block17 = true := by
-  decide +kernel
+private def block17_check := ckm1 known16 block17
 
 private theorem known17_sound : ∀ p ∈ known17, p.Prime :=
   known_extend known16_sound block17_check
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
-private theorem block18_check : valid known17 block18 = true := by
-  decide +kernel
+private def block18_check := ckm1 known17 block18
 
 private theorem known18_sound : ∀ p ∈ known18, p.Prime :=
   known_extend known17_sound block18_check
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
-private theorem block19_check : valid known18 block19 = true := by
-  decide +kernel
+private def block19_check := ckm1 known18 block19
 
 private theorem known19_sound : ∀ p ∈ known19, p.Prime :=
   known_extend known18_sound block19_check
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
-private theorem block20_check : valid known19 block20 = true := by
-  decide +kernel
+private def block20_check := ckm1 known19 block20
 
 private theorem known20_sound : ∀ p ∈ known20, p.Prime :=
   known_extend known19_sound block20_check
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
-private theorem block21_check : valid known20 block21 = true := by
-  decide +kernel
+private def block21_check := ckm1 known20 block21
 
 private theorem known21_sound : ∀ p ∈ known21, p.Prime :=
   known_extend known20_sound block21_check
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
-private theorem block22_check : valid known21 block22 = true := by
-  decide +kernel
+private def block22_check := ckm1 known21 block22
 
 private theorem known22_sound : ∀ p ∈ known22, p.Prime :=
   known_extend known21_sound block22_check
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
-private theorem block23_check : valid known22 block23 = true := by
-  decide +kernel
+private def block23_check := ckm1 known22 block23
 
 private theorem known23_sound : ∀ p ∈ known23, p.Prime :=
   known_extend known22_sound block23_check
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
-private theorem block24_check : valid known23 block24 = true := by
-  decide +kernel
+private def block24_check := ckm1 known23 block24
 
 private theorem known24_sound : ∀ p ∈ known24, p.Prime :=
   known_extend known23_sound block24_check
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
-private theorem block25_check : valid known24 block25 = true := by
-  decide +kernel
+private def block25_check := ckm1 known24 block25
 
 private theorem known25_sound : ∀ p ∈ known25, p.Prime :=
   known_extend known24_sound block25_check
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
-private theorem block26_check : valid known25 block26 = true := by
-  decide +kernel
+private def block26_check := ckm1 known25 block26
 
 private theorem known26_sound : ∀ p ∈ known26, p.Prime :=
   known_extend known25_sound block26_check
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
-private theorem block27_check : valid known26 block27 = true := by
-  decide +kernel
+private def block27_check := ckm1 known26 block27
 
 private theorem known27_sound : ∀ p ∈ known27, p.Prime :=
   known_extend known26_sound block27_check
 
 private theorem certified_sound : ∀ p ∈ certified, p.Prime := known27_sound
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
 private theorem witness_check : ∀ i : Fin 36, let b := i.val + 5
     b ≠ 6 →
     digitTest b (entry i).2 = true ∧
     (entry i).2.all (fun d => decide (d < b)) = true ∧
-    Nat.ofDigits b (entry i).2 = (entry i).1 ∧
+    ofDigits b (entry i).2 = (entry i).1 ∧
     (entry i).1 ∈ certified ∧
     (entry i).1 < b ^ (b - 1) ∧
     (entry i).1 < prefixBound b := by
@@ -1093,17 +1022,17 @@ private theorem witnessed (i : Fin 36) (h6 : i.val + 5 ≠ 6) :
     (entry i).1 < (i.val + 5) ^ (i.val + 5 - 1) ∧
     (entry i).1 < prefixBound (i.val + 5) := by
   obtain ⟨ht, htlt, hval, hcert, hlen, hpref⟩ := witness_check i h6
-  have hnz := (digitTest_iff.mp ht).2.1
+  have hnz := (digitTest_iff.1 ht).2.1
   have hd : Nat.digits (i.val + 5) (entry i).1 = (entry i).2 := by
     rw [← hval]
     apply Nat.digits_ofDigits _ (by omega)
     · intro d hd
-      exact of_decide_eq_true (List.all_eq_true.mp htlt d hd)
+      exact of_decide_eq_true (all_eq_true.mp htlt d hd)
     · intro hne hzero
       apply hnz
       rw [← hzero]
       exact List.getLast_mem hne
-  refine ⟨good_iff.mpr ⟨certified_sound _ hcert, ?_⟩, hlen, hpref⟩
+  refine ⟨good_iff.2 ⟨certified_sound _ hcert, ?_⟩, hlen, hpref⟩
   rwa [hd]
 
 /-- Bases four and six do not have a witness with the general leading prefix. -/
@@ -1118,23 +1047,23 @@ private theorem small_base {b w s : ℕ} (hb : 3 < b) (hw : Good b w) (hwu : w <
   have hlen := (full_length hb hgood (hle.trans_lt hwu)).1
   have hlo : b^(b-2) ≤ a b :=
     (Nat.lt_digits_length_iff (by omega : 1 < b) _).1 (by omega)
-  have hc := List.all_eq_true.mp h (a b - b^(b-2)) (List.mem_range.mpr (by omega))
+  have hc := all_eq_true.mp h (a b - b^(b-2)) (List.mem_range.2 (by omega))
   dsimp only at hc
   rw [Nat.add_sub_of_le hlo] at hc
   have hvalid : (digitTest b (Nat.digits b (a b)) && decide (a b).Prime) = true := by
-    exact Bool.and_eq_true_iff.mpr ⟨(good_iff.mp hgood).2, decide_eq_true hgood.1⟩
+    exact Bool.and_eq_true_iff.2 ⟨(good_iff.1 hgood).2, decide_eq_true hgood.1⟩
   rw [hvalid] at hc
   exact of_decide_eq_true (by simpa using hc)
 
 private theorem base_four : (Nat.digits 4 (a 4)).sum = 4 := by
-  apply small_base (w := 37) (by decide) (good_iff.mpr ⟨by decide, by decide⟩) (by decide)
+  apply small_base (w := 37) (by decide) (good_iff.2 ⟨by decide, by decide⟩) (by decide)
   decide +kernel
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
 private theorem base_six : (Nat.digits 6 (a 6)).sum = 11 := by
-  apply small_base (w := 1861) (by decide) (good_iff.mpr ⟨by decide, by decide⟩) (by decide)
+  apply small_base (w := 1861) (by decide) (good_iff.2 ⟨by decide, by decide⟩) (by decide)
   decide +kernel
+end
+end
 
 private theorem finite_digit_sum : OMA.R_oeis_a371512_R1.H1 := by
   intro b hb hle

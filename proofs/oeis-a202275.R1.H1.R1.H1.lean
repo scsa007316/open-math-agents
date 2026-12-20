@@ -1,4 +1,5 @@
 import OMAReductions.R_oeis_a202275_R1_H1_R1
+open Nat (mem_divisors)
 
 /-! For the first 320 endpoints, inject the attained divisor sums into a
 monotone rank table. Count inputs directly at the first nine endpoints,
@@ -23,7 +24,7 @@ private theorem leftover {n : ℕ} (lb : 2 ≤ n) (ub : n ≤ 159743) (sel : pic
     rw [pow_two] at sq
     omega
   have inside := covers ⟨n.minFac,small⟩ hp
-  have no := List.find?_eq_none.mp sel n.minFac inside
+  have no := List.find?_eq_none.1 sel n.minFac inside
   simp [Nat.mod_eq_zero_of_dvd (Nat.minFac_dvd n)] at no
 
 def exponent (p : ℕ) : ℕ → ℕ → ℕ
@@ -89,8 +90,8 @@ open scoped Pointwise
 
 theorem sum_div_mul {A : Type*} [AddCommMonoid A] (f : ℕ → A) {m n : ℕ} (hc : m.Coprime n) :
     ∑ x ∈ (m*n).divisors, f x = ∑ i ∈ m.divisors, ∑ j ∈ n.divisors, f (i*j) := by
-  rw [Nat.divisors_mul,Finset.mul_def,Finset.sum_image]
-  · exact Finset.sum_product ..
+  rw [Nat.divisors_mul,mul_def,sum_image]
+  · exact sum_product ..
   · exact hc.mul_injOn_divisors
 
 def op (m : ℕ) (f : ℕ → ℤ) := ∑ g ∈ m.divisors,
@@ -102,12 +103,12 @@ theorem op_mul {m n : ℕ} (hc : m.Coprime n) (f : ℕ → ℤ) :
   rw [sum_div_mul _ hc]
   apply sum_congr rfl
   intro i hi
-  have di := (Nat.mem_divisors.mp hi).1
+  have di := (mem_divisors.1 hi).1
   have point (j : ℕ) (hj : j∈n.divisors) :
       (∑ d ∈ (m*n/(i*j)).divisors, moebius d * f (sigma 1 (i*j)*d)) =
       ∑ a ∈ (m/i).divisors, ∑ b ∈ (n/j).divisors,
         moebius a * (moebius b * f ((sigma 1 i*a)*(sigma 1 j*b))) := by
-    have dj := (Nat.mem_divisors.mp hj).1
+    have dj := (mem_divisors.1 hj).1
     have u := Nat.div_dvd_of_dvd di
     have v := Nat.div_dvd_of_dvd dj
     have cop := (hc.coprime_dvd_left u).coprime_dvd_right v
@@ -122,14 +123,14 @@ theorem op_mul {m n : ℕ} (hc : m.Coprime n) (f : ℕ → ℤ) :
     intro a ha
     apply sum_congr rfl
     intro b hb
-    have cab := (cop.coprime_dvd_left (Nat.mem_divisors.mp ha).1).coprime_dvd_right (Nat.mem_divisors.mp hb).1
+    have cab := (cop.coprime_dvd_left (mem_divisors.1 ha).1).coprime_dvd_right (mem_divisors.1 hb).1
     rw [isMultiplicative_moebius.map_mul_of_coprime cab,
       (isMultiplicative_sigma (k:=1)).map_mul_of_coprime ((hc.coprime_dvd_left di).coprime_dvd_right dj)]
     simp only [mul_assoc,mul_left_comm,mul_comm]
-  rw [sum_congr rfl point,Finset.sum_comm]
+  rw [sum_congr rfl point,sum_comm]
   apply sum_congr rfl
   intro a _
-  simp only [Finset.mul_sum]
+  simp only [mul_sum]
 end M4Inputs
 namespace M4Inputs
 open ArithmeticFunction Finset
@@ -209,11 +210,11 @@ open ArithmeticFunction OMA.S_oeis_a202275 Finset
 
 theorem count_op {m : ℕ} (hm : 0 < m) (n : ℕ) :
     (countSigmaLe n : ℤ) ≤ op m (fun d => (↑(n/d):ℤ)) := by
-  apply le_trans (Int.ofNat_le.mpr (Krizek.countSigmaLe_divisor_classes m n hm))
+  apply le_trans (Int.ofNat_le.2 (Krizek.countSigmaLe_divisor_classes m n hm))
   rw [Nat.cast_sum]
-  apply Finset.sum_le_sum
+  apply sum_le_sum
   intro g hg
-  have hq := Nat.div_pos (Nat.le_of_dvd hm (Nat.mem_divisors.mp hg).1) (Nat.pos_of_mem_divisors hg)
+  have hq := Nat.div_pos (Nat.le_of_dvd hm (mem_divisors.1 hg).1) (Nat.pos_of_mem_divisors hg)
   rw [Krizek.coprimeInputs_sum _ _ hq]
   simp only [Nat.div_div_eq_div_mul,le_refl]
 
@@ -388,9 +389,9 @@ theorem smallImage (ok : ∀ j, 1 ≤ j → j ≤ 32767 → rankTest j = true) (
         simp only [rankTest,Bool.and_eq_true,decide_eq_true_eq] at st
         exact (ih (by omega) (by omega)).trans (by simpa only [Nat.add_sub_cancel] using st.1)
   have props {y : ℕ} (hy : y∈smallValues u) : 0 < y ∧ y ≤ u ∧ imageRank (y-1) < imageRank y := by
-    obtain ⟨j,hj,rfl⟩ := mem_image.mp hy
-    obtain ⟨hj,yu⟩ := mem_filter.mp hj
-    obtain ⟨jp,ju⟩ := mem_Icc.mp hj
+    obtain ⟨j,hj,rfl⟩ := mem_image.1 hy
+    obtain ⟨hj,yu⟩ := mem_filter.1 hj
+    obtain ⟨jp,ju⟩ := mem_Icc.1 hj
     have st := step jp (ju.trans hu)
     simp only [rankTest,sigmaFast_eq,Bool.and_eq_true, Bool.or_eq_true,decide_eq_true_eq] at st
     have strict := st.2.resolve_left (by omega)
@@ -404,7 +405,7 @@ theorem smallImage (ok : ∀ j, 1 ≤ j → j ≤ 32767 → rankTest j = true) (
     apply card_le_card_of_injOn imageRank
     · intro y hy
       have h := props hy
-      exact mem_Icc.mpr ⟨by omega,mono h.2.1 hu⟩
+      exact mem_Icc.2 ⟨by omega,mono h.2.1 hu⟩
     · intro x hx y hy eq
       have a := props hx
       have b := props hy
@@ -422,11 +423,11 @@ theorem groups_cover {f : ℕ → Bool} {cap width groups : ℕ}
     ∀ i < cap, f i = true := by
   intro i hi
   let g := i/width
-  have lim : g < groups := (Nat.div_lt_iff_lt_mul pos).mpr (hi.trans_le fit)
+  have lim : g < groups := (Nat.div_lt_iff_lt_mul pos).2 (hi.trans_le fit)
   have h := ok g lim
   rw [testGroup,List.all_eq_true] at h
   apply h i
-  apply List.mem_range'.mpr
+  apply List.mem_range'.2
   refine ⟨i%width,?_,?_⟩
   · have eq := Nat.mod_add_div i width
     rw [Nat.mul_comm width] at eq
@@ -454,430 +455,132 @@ def row (i : ℕ) : Bool :=
   decide (n ≤ 32767 ∧ inputBound n + (imageRank n : ℤ) < (((i%64+64)*2^(i/64+4):ℕ):ℤ))
 
 def flag (i : ℕ) := rankTest (i+1)
+theorem ckd1 (ν2 : _) (h : testGroup row 320 8 ν2 = true := by decide +kernel) :
+    testGroup row 320 8 ν2 = true := h
+
 set_option maxRecDepth 20000 in
+section
 set_option maxHeartbeats 0 in
-theorem row_0 : testGroup row 320 8 0 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 0 in
-theorem row_1 : testGroup row 320 8 1 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 0 in
-theorem row_2 : testGroup row 320 8 2 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 0 in
-theorem row_3 : testGroup row 320 8 3 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 0 in
-theorem row_4 : testGroup row 320 8 4 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 0 in
-theorem row_5 : testGroup row 320 8 5 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 0 in
-theorem row_6 : testGroup row 320 8 6 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 0 in
-theorem row_7 : testGroup row 320 8 7 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 0 in
-theorem row_8 : testGroup row 320 8 8 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 0 in
-theorem row_9 : testGroup row 320 8 9 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 0 in
-theorem row_10 : testGroup row 320 8 10 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 0 in
-theorem row_11 : testGroup row 320 8 11 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 0 in
-theorem row_12 : testGroup row 320 8 12 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 0 in
-theorem row_13 : testGroup row 320 8 13 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 0 in
-theorem row_14 : testGroup row 320 8 14 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 0 in
-theorem row_15 : testGroup row 320 8 15 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 0 in
-theorem row_16 : testGroup row 320 8 16 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 0 in
-theorem row_17 : testGroup row 320 8 17 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 0 in
-theorem row_18 : testGroup row 320 8 18 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 0 in
-theorem row_19 : testGroup row 320 8 19 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 0 in
-theorem row_20 : testGroup row 320 8 20 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 0 in
-theorem row_21 : testGroup row 320 8 21 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 0 in
-theorem row_22 : testGroup row 320 8 22 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 0 in
-theorem row_23 : testGroup row 320 8 23 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 0 in
-theorem row_24 : testGroup row 320 8 24 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 0 in
-theorem row_25 : testGroup row 320 8 25 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 0 in
-theorem row_26 : testGroup row 320 8 26 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 0 in
-theorem row_27 : testGroup row 320 8 27 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 0 in
-theorem row_28 : testGroup row 320 8 28 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 0 in
-theorem row_29 : testGroup row 320 8 29 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 0 in
-theorem row_30 : testGroup row 320 8 30 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 0 in
-theorem row_31 : testGroup row 320 8 31 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 0 in
-theorem row_32 : testGroup row 320 8 32 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 0 in
-theorem row_33 : testGroup row 320 8 33 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 0 in
-theorem row_34 : testGroup row 320 8 34 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 0 in
-theorem row_35 : testGroup row 320 8 35 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 0 in
-theorem row_36 : testGroup row 320 8 36 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 0 in
-theorem row_37 : testGroup row 320 8 37 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 0 in
-theorem row_38 : testGroup row 320 8 38 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 0 in
-theorem row_39 : testGroup row 320 8 39 = true := by decide +kernel
+section
+def row_0 := ckd1 0
+def row_1 := ckd1 1
+def row_2 := ckd1 2
+def row_3 := ckd1 3
+def row_4 := ckd1 4
+def row_5 := ckd1 5
+def row_6 := ckd1 6
+def row_7 := ckd1 7
+def row_8 := ckd1 8
+def row_9 := ckd1 9
+def row_10 := ckd1 10
+def row_11 := ckd1 11
+def row_12 := ckd1 12
+def row_13 := ckd1 13
+def row_14 := ckd1 14
+def row_15 := ckd1 15
+def row_16 := ckd1 16
+def row_17 := ckd1 17
+def row_18 := ckd1 18
+def row_19 := ckd1 19
+def row_20 := ckd1 20
+def row_21 := ckd1 21
+def row_22 := ckd1 22
+def row_23 := ckd1 23
+def row_24 := ckd1 24
+def row_25 := ckd1 25
+def row_26 := ckd1 26
+def row_27 := ckd1 27
+def row_28 := ckd1 28
+def row_29 := ckd1 29
+def row_30 := ckd1 30
+def row_31 := ckd1 31
+def row_32 := ckd1 32
+def row_33 := ckd1 33
+def row_34 := ckd1 34
+def row_35 := ckd1 35
+def row_36 := ckd1 36
+def row_37 := ckd1 37
+def row_38 := ckd1 38
+def row_39 := ckd1 39
 theorem row_all : ∀ i < 320, row i = true := by
   apply groups_cover (width:=8) (groups:=40) (by decide) (by decide)
   intro g hg
   interval_cases g
-  · exact row_0
-  · exact row_1
-  · exact row_2
-  · exact row_3
-  · exact row_4
-  · exact row_5
-  · exact row_6
-  · exact row_7
-  · exact row_8
-  · exact row_9
-  · exact row_10
-  · exact row_11
-  · exact row_12
-  · exact row_13
-  · exact row_14
-  · exact row_15
-  · exact row_16
-  · exact row_17
-  · exact row_18
-  · exact row_19
-  · exact row_20
-  · exact row_21
-  · exact row_22
-  · exact row_23
-  · exact row_24
-  · exact row_25
-  · exact row_26
-  · exact row_27
-  · exact row_28
-  · exact row_29
-  · exact row_30
-  · exact row_31
-  · exact row_32
-  · exact row_33
-  · exact row_34
-  · exact row_35
-  · exact row_36
-  · exact row_37
-  · exact row_38
-  · exact row_39
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 0 in
-theorem flag_0 : testGroup flag 32767 512 0 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 0 in
-theorem flag_1 : testGroup flag 32767 512 1 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 0 in
-theorem flag_2 : testGroup flag 32767 512 2 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 0 in
-theorem flag_3 : testGroup flag 32767 512 3 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 0 in
-theorem flag_4 : testGroup flag 32767 512 4 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 0 in
-theorem flag_5 : testGroup flag 32767 512 5 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 0 in
-theorem flag_6 : testGroup flag 32767 512 6 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 0 in
-theorem flag_7 : testGroup flag 32767 512 7 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 0 in
-theorem flag_8 : testGroup flag 32767 512 8 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 0 in
-theorem flag_9 : testGroup flag 32767 512 9 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 0 in
-theorem flag_10 : testGroup flag 32767 512 10 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 0 in
-theorem flag_11 : testGroup flag 32767 512 11 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 0 in
-theorem flag_12 : testGroup flag 32767 512 12 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 0 in
-theorem flag_13 : testGroup flag 32767 512 13 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 0 in
-theorem flag_14 : testGroup flag 32767 512 14 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 0 in
-theorem flag_15 : testGroup flag 32767 512 15 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 0 in
-theorem flag_16 : testGroup flag 32767 512 16 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 0 in
-theorem flag_17 : testGroup flag 32767 512 17 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 0 in
-theorem flag_18 : testGroup flag 32767 512 18 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 0 in
-theorem flag_19 : testGroup flag 32767 512 19 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 0 in
-theorem flag_20 : testGroup flag 32767 512 20 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 0 in
-theorem flag_21 : testGroup flag 32767 512 21 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 0 in
-theorem flag_22 : testGroup flag 32767 512 22 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 0 in
-theorem flag_23 : testGroup flag 32767 512 23 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 0 in
-theorem flag_24 : testGroup flag 32767 512 24 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 0 in
-theorem flag_25 : testGroup flag 32767 512 25 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 0 in
-theorem flag_26 : testGroup flag 32767 512 26 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 0 in
-theorem flag_27 : testGroup flag 32767 512 27 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 0 in
-theorem flag_28 : testGroup flag 32767 512 28 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 0 in
-theorem flag_29 : testGroup flag 32767 512 29 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 0 in
-theorem flag_30 : testGroup flag 32767 512 30 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 0 in
-theorem flag_31 : testGroup flag 32767 512 31 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 0 in
-theorem flag_32 : testGroup flag 32767 512 32 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 0 in
-theorem flag_33 : testGroup flag 32767 512 33 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 0 in
-theorem flag_34 : testGroup flag 32767 512 34 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 0 in
-theorem flag_35 : testGroup flag 32767 512 35 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 0 in
-theorem flag_36 : testGroup flag 32767 512 36 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 0 in
-theorem flag_37 : testGroup flag 32767 512 37 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 0 in
-theorem flag_38 : testGroup flag 32767 512 38 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 0 in
-theorem flag_39 : testGroup flag 32767 512 39 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 0 in
-theorem flag_40 : testGroup flag 32767 512 40 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 0 in
-theorem flag_41 : testGroup flag 32767 512 41 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 0 in
-theorem flag_42 : testGroup flag 32767 512 42 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 0 in
-theorem flag_43 : testGroup flag 32767 512 43 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 0 in
-theorem flag_44 : testGroup flag 32767 512 44 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 0 in
-theorem flag_45 : testGroup flag 32767 512 45 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 0 in
-theorem flag_46 : testGroup flag 32767 512 46 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 0 in
-theorem flag_47 : testGroup flag 32767 512 47 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 0 in
-theorem flag_48 : testGroup flag 32767 512 48 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 0 in
-theorem flag_49 : testGroup flag 32767 512 49 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 0 in
-theorem flag_50 : testGroup flag 32767 512 50 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 0 in
-theorem flag_51 : testGroup flag 32767 512 51 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 0 in
-theorem flag_52 : testGroup flag 32767 512 52 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 0 in
-theorem flag_53 : testGroup flag 32767 512 53 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 0 in
-theorem flag_54 : testGroup flag 32767 512 54 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 0 in
-theorem flag_55 : testGroup flag 32767 512 55 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 0 in
-theorem flag_56 : testGroup flag 32767 512 56 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 0 in
-theorem flag_57 : testGroup flag 32767 512 57 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 0 in
-theorem flag_58 : testGroup flag 32767 512 58 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 0 in
-theorem flag_59 : testGroup flag 32767 512 59 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 0 in
-theorem flag_60 : testGroup flag 32767 512 60 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 0 in
-theorem flag_61 : testGroup flag 32767 512 61 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 0 in
-theorem flag_62 : testGroup flag 32767 512 62 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 0 in
-theorem flag_63 : testGroup flag 32767 512 63 = true := by decide +kernel
+  exacts [row_0, row_1, row_2, row_3, row_4, row_5, row_6, row_7, row_8, row_9, row_10, row_11, row_12, row_13, row_14, row_15, row_16, row_17, row_18, row_19, row_20, row_21, row_22, row_23, row_24, row_25, row_26, row_27, row_28, row_29, row_30, row_31, row_32, row_33, row_34, row_35, row_36, row_37, row_38, row_39]
+theorem ckd2 (ν2 : _) (h : testGroup flag 32767 512 ν2 = true := by decide +kernel) :
+    testGroup flag 32767 512 ν2 = true := h
+
+def flag_0 := ckd2 0
+def flag_1 := ckd2 1
+def flag_2 := ckd2 2
+def flag_3 := ckd2 3
+def flag_4 := ckd2 4
+def flag_5 := ckd2 5
+def flag_6 := ckd2 6
+def flag_7 := ckd2 7
+def flag_8 := ckd2 8
+def flag_9 := ckd2 9
+def flag_10 := ckd2 10
+def flag_11 := ckd2 11
+def flag_12 := ckd2 12
+def flag_13 := ckd2 13
+def flag_14 := ckd2 14
+def flag_15 := ckd2 15
+def flag_16 := ckd2 16
+def flag_17 := ckd2 17
+def flag_18 := ckd2 18
+def flag_19 := ckd2 19
+def flag_20 := ckd2 20
+def flag_21 := ckd2 21
+def flag_22 := ckd2 22
+def flag_23 := ckd2 23
+def flag_24 := ckd2 24
+def flag_25 := ckd2 25
+def flag_26 := ckd2 26
+def flag_27 := ckd2 27
+def flag_28 := ckd2 28
+def flag_29 := ckd2 29
+def flag_30 := ckd2 30
+def flag_31 := ckd2 31
+def flag_32 := ckd2 32
+def flag_33 := ckd2 33
+def flag_34 := ckd2 34
+def flag_35 := ckd2 35
+def flag_36 := ckd2 36
+def flag_37 := ckd2 37
+def flag_38 := ckd2 38
+def flag_39 := ckd2 39
+def flag_40 := ckd2 40
+def flag_41 := ckd2 41
+def flag_42 := ckd2 42
+def flag_43 := ckd2 43
+def flag_44 := ckd2 44
+def flag_45 := ckd2 45
+def flag_46 := ckd2 46
+def flag_47 := ckd2 47
+def flag_48 := ckd2 48
+def flag_49 := ckd2 49
+def flag_50 := ckd2 50
+def flag_51 := ckd2 51
+def flag_52 := ckd2 52
+def flag_53 := ckd2 53
+def flag_54 := ckd2 54
+def flag_55 := ckd2 55
+def flag_56 := ckd2 56
+def flag_57 := ckd2 57
+def flag_58 := ckd2 58
+def flag_59 := ckd2 59
+def flag_60 := ckd2 60
+def flag_61 := ckd2 61
+def flag_62 := ckd2 62
+def flag_63 := ckd2 63
 theorem flag_all : ∀ i < 32767, flag i = true := by
   apply groups_cover (width:=512) (groups:=64) (by decide) (by decide)
   intro g hg
   interval_cases g
-  · exact flag_0
-  · exact flag_1
-  · exact flag_2
-  · exact flag_3
-  · exact flag_4
-  · exact flag_5
-  · exact flag_6
-  · exact flag_7
-  · exact flag_8
-  · exact flag_9
-  · exact flag_10
-  · exact flag_11
-  · exact flag_12
-  · exact flag_13
-  · exact flag_14
-  · exact flag_15
-  · exact flag_16
-  · exact flag_17
-  · exact flag_18
-  · exact flag_19
-  · exact flag_20
-  · exact flag_21
-  · exact flag_22
-  · exact flag_23
-  · exact flag_24
-  · exact flag_25
-  · exact flag_26
-  · exact flag_27
-  · exact flag_28
-  · exact flag_29
-  · exact flag_30
-  · exact flag_31
-  · exact flag_32
-  · exact flag_33
-  · exact flag_34
-  · exact flag_35
-  · exact flag_36
-  · exact flag_37
-  · exact flag_38
-  · exact flag_39
-  · exact flag_40
-  · exact flag_41
-  · exact flag_42
-  · exact flag_43
-  · exact flag_44
-  · exact flag_45
-  · exact flag_46
-  · exact flag_47
-  · exact flag_48
-  · exact flag_49
-  · exact flag_50
-  · exact flag_51
-  · exact flag_52
-  · exact flag_53
-  · exact flag_54
-  · exact flag_55
-  · exact flag_56
-  · exact flag_57
-  · exact flag_58
-  · exact flag_59
-  · exact flag_60
-  · exact flag_61
-  · exact flag_62
-  · exact flag_63
+  exacts [flag_0, flag_1, flag_2, flag_3, flag_4, flag_5, flag_6, flag_7, flag_8, flag_9, flag_10, flag_11, flag_12, flag_13, flag_14, flag_15, flag_16, flag_17, flag_18, flag_19, flag_20, flag_21, flag_22, flag_23, flag_24, flag_25, flag_26, flag_27, flag_28, flag_29, flag_30, flag_31, flag_32, flag_33, flag_34, flag_35, flag_36, flag_37, flag_38, flag_39, flag_40, flag_41, flag_42, flag_43, flag_44, flag_45, flag_46, flag_47, flag_48, flag_49, flag_50, flag_51, flag_52, flag_53, flag_54, flag_55, flag_56, flag_57, flag_58, flag_59, flag_60, flag_61, flag_62, flag_63]
+end
+end
 
 end M4Compact
 

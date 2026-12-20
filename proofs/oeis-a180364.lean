@@ -1,4 +1,7 @@
 import OMAStatements.S_oeis_a180364
+open Real (exp sq_sqrt sqrt_nonneg)
+open Nat (cast_add cast_one)
+open Function
 
 /-!
 # Ratio and root-ratio monotonicity for Sun's weighted binomial sums
@@ -23,7 +26,7 @@ private lemma shiftN (n k : ℕ) :
     (n.choose k : ℝ) * (n+1) = ((n+1).choose k : ℝ) * (n+1-(k:ℝ)) := by
   by_cases h : k ≤ n+1
   · have eq := congrArg (fun a : ℕ => (a:ℝ)) (Nat.choose_mul_succ_eq n k)
-    simpa only [Nat.cast_mul, Nat.cast_add, Nat.cast_one, Nat.cast_sub h] using eq
+    simpa only [Nat.cast_mul, cast_add, cast_one, Nat.cast_sub h] using eq
   · simp [Nat.choose_eq_zero_of_lt (show n<k by omega),Nat.choose_eq_zero_of_lt (show n+1<k by omega)]
 
 private lemma shiftK (n k : ℕ) :
@@ -36,7 +39,7 @@ private lemma shiftK (n k : ℕ) :
 
 lemma row_shift (n k : ℕ) :
     U n k = U (n+1) k * ((n:ℝ)+1-k)/(n+k+1) := by
-  apply (eq_div_iff (by positivity)).mpr
+  apply (eq_div_iff (by positivity)).2
   unfold U
   rw [show n+1+k=n+k+1 by omega]
   have h := shiftN (n+k) k
@@ -45,7 +48,7 @@ lemma row_shift (n k : ℕ) :
 
 lemma col_shift (n k : ℕ) :
     U n (k+1) = U n k * ((n:ℝ)-k)*(n+k+1)/(k+1)^2 := by
-  apply (eq_div_iff (by positivity)).mpr
+  apply (eq_div_iff (by positivity)).2
   unfold U
   rw [show n+(k+1)=n+k+1 by omega]
   have h := congrArg (fun a : ℕ => (a:ℝ)) (Nat.add_one_mul_choose_eq (n+k) k)
@@ -127,16 +130,19 @@ private def cA (x : ℝ) := (2*x+3)*(6*x^2+18*x-7)
 private def cB (x : ℝ) := (x+1)*(2*x^2+10*x+11)
 private def cC (x : ℝ) := (x+2)*(2*x^2+2*x-1)
 
+theorem ckh1 (ν0 : _) (ν1 : _) (h : 0 < (ν0 + ν1 * Real.sqrt 2) := by linarith only [lb,ub]) :
+    0 < (ν0 + ν1 * Real.sqrt 2) := h
+
 private theorem lo_pos (x : ℝ) (hx : 6 ≤ x) :
     0 < loNum x := by
   obtain ⟨y, hy, rfl⟩ : ∃ y : ℝ, 0 ≤ y ∧ x = y+6 := ⟨x-6, by linarith, by ring⟩
-  have sq := Real.sq_sqrt (show 0 ≤ (2:ℝ) by norm_num)
-  have lb : 1414213/1000000 < Real.sqrt 2 := by nlinarith only [sq,Real.sqrt_nonneg 2]
-  have ub : Real.sqrt 2 < 1414214/1000000 := by nlinarith only [sq,Real.sqrt_nonneg 2]
-  have hc0 : 0 < (192 + 128 * Real.sqrt 2) := by linarith only [lb,ub]
-  have hc1 : 0 < (3744 + 2496 * Real.sqrt 2) := by linarith only [lb,ub]
-  have hc2 : 0 < (23968 + 15966 * Real.sqrt 2) := by linarith only [lb,ub]
-  have hc3 : 0 < (50637 + 33731 * Real.sqrt 2) := by linarith only [lb,ub]
+  have sq := sq_sqrt (show 0 ≤ (2:ℝ) by norm_num)
+  have lb : 1414213/1000000 < Real.sqrt 2 := by nlinarith only [sq,sqrt_nonneg 2]
+  have ub : Real.sqrt 2 < 1414214/1000000 := by nlinarith only [sq,sqrt_nonneg 2]
+  have hc0 := ckh1 192 128
+  have hc1 := ckh1 3744 2496
+  have hc2 := ckh1 23968 15966
+  have hc3 := ckh1 50637 33731
   have H : 0 < ((((192 + 128 * Real.sqrt 2)*y + (3744 + 2496 * Real.sqrt 2))*y + (23968 + 15966 * Real.sqrt 2))*y + (50637 + 33731 * Real.sqrt 2)) := by positivity
   calc
     0 < ((((192 + 128 * Real.sqrt 2)*y + (3744 + 2496 * Real.sqrt 2))*y + (23968 + 15966 * Real.sqrt 2))*y + (50637 + 33731 * Real.sqrt 2)) := H
@@ -147,9 +153,9 @@ private theorem lo_pos (x : ℝ) (hx : 6 ≤ x) :
 private theorem cA_pos (x : ℝ) (hx : 6 ≤ x) :
     0 < cA x := by
   obtain ⟨y, hy, rfl⟩ : ∃ y : ℝ, 0 ≤ y ∧ x = y+6 := ⟨x-6, by linarith, by ring⟩
-  have sq := Real.sq_sqrt (show 0 ≤ (2:ℝ) by norm_num)
-  have lb : 1414213/1000000 < Real.sqrt 2 := by nlinarith only [sq,Real.sqrt_nonneg 2]
-  have ub : Real.sqrt 2 < 1414214/1000000 := by nlinarith only [sq,Real.sqrt_nonneg 2]
+  have sq := sq_sqrt (show 0 ≤ (2:ℝ) by norm_num)
+  have lb : 1414213/1000000 < Real.sqrt 2 := by nlinarith only [sq,sqrt_nonneg 2]
+  have ub : Real.sqrt 2 < 1414214/1000000 := by nlinarith only [sq,sqrt_nonneg 2]
   have H : 0 < (((12*y + 270)*y + 1984)*y + 4755) := by positivity
   calc
     0 < (((12*y + 270)*y + 1984)*y + 4755) := H
@@ -160,9 +166,9 @@ private theorem cA_pos (x : ℝ) (hx : 6 ≤ x) :
 private theorem cB_pos (x : ℝ) (hx : 6 ≤ x) :
     0 < cB x := by
   obtain ⟨y, hy, rfl⟩ : ∃ y : ℝ, 0 ≤ y ∧ x = y+6 := ⟨x-6, by linarith, by ring⟩
-  have sq := Real.sq_sqrt (show 0 ≤ (2:ℝ) by norm_num)
-  have lb : 1414213/1000000 < Real.sqrt 2 := by nlinarith only [sq,Real.sqrt_nonneg 2]
-  have ub : Real.sqrt 2 < 1414214/1000000 := by nlinarith only [sq,Real.sqrt_nonneg 2]
+  have sq := sq_sqrt (show 0 ≤ (2:ℝ) by norm_num)
+  have lb : 1414213/1000000 < Real.sqrt 2 := by nlinarith only [sq,sqrt_nonneg 2]
+  have ub : Real.sqrt 2 < 1414214/1000000 := by nlinarith only [sq,sqrt_nonneg 2]
   have H : 0 < (((2*y + 48)*y + 381)*y + 1001) := by positivity
   calc
     0 < (((2*y + 48)*y + 381)*y + 1001) := H
@@ -173,9 +179,9 @@ private theorem cB_pos (x : ℝ) (hx : 6 ≤ x) :
 private theorem cC_pos (x : ℝ) (hx : 6 ≤ x) :
     0 < cC x := by
   obtain ⟨y, hy, rfl⟩ : ∃ y : ℝ, 0 ≤ y ∧ x = y+6 := ⟨x-6, by linarith, by ring⟩
-  have sq := Real.sq_sqrt (show 0 ≤ (2:ℝ) by norm_num)
-  have lb : 1414213/1000000 < Real.sqrt 2 := by nlinarith only [sq,Real.sqrt_nonneg 2]
-  have ub : Real.sqrt 2 < 1414214/1000000 := by nlinarith only [sq,Real.sqrt_nonneg 2]
+  have sq := sq_sqrt (show 0 ≤ (2:ℝ) by norm_num)
+  have lb : 1414213/1000000 < Real.sqrt 2 := by nlinarith only [sq,sqrt_nonneg 2]
+  have ub : Real.sqrt 2 < 1414214/1000000 := by nlinarith only [sq,sqrt_nonneg 2]
   have H : 0 < (((2*y + 42)*y + 291)*y + 664) := by positivity
   calc
     0 < (((2*y + 42)*y + 291)*y + 664) := H
@@ -183,19 +189,22 @@ private theorem cC_pos (x : ℝ) (hx : 6 ≤ x) :
       unfold cC
       ring
 
+theorem ckh2 (ν0 : _) (ν1 : _) (h : 0 < ((-ν0) + ν1 * Real.sqrt 2) := by linarith only [lb,ub]) :
+    0 < ((-ν0) + ν1 * Real.sqrt 2) := h
+
 private theorem next_lo_pos (x : ℝ) (hx : 6 ≤ x) :
     0 < cA x*loNum x*den (x+1) - cB x*den x*den (x+1) - cC x*loNum x*loNum (x+1) := by
   obtain ⟨y, hy, rfl⟩ : ∃ y : ℝ, 0 ≤ y ∧ x = y+6 := ⟨x-6, by linarith, by ring⟩
-  have sq := Real.sq_sqrt (show 0 ≤ (2:ℝ) by norm_num)
-  have lb : 1414213/1000000 < Real.sqrt 2 := by nlinarith only [sq,Real.sqrt_nonneg 2]
-  have ub : Real.sqrt 2 < 1414214/1000000 := by nlinarith only [sq,Real.sqrt_nonneg 2]
+  have sq := sq_sqrt (show 0 ≤ (2:ℝ) by norm_num)
+  have lb : 1414213/1000000 < Real.sqrt 2 := by nlinarith only [sq,sqrt_nonneg 2]
+  have ub : Real.sqrt 2 < 1414214/1000000 := by nlinarith only [sq,sqrt_nonneg 2]
   have hc0 : 0 < (32768 * Real.sqrt 2) := by linarith only [lb,ub]
-  have hc1 : 0 < ((-212368) + 1277952 * Real.sqrt 2) := by linarith only [lb,ub]
-  have hc2 : 0 < ((-7076528) + 20805480 * Real.sqrt 2) := by linarith only [lb,ub]
-  have hc3 : 0 < ((-93892630) + 181233504 * Real.sqrt 2) := by linarith only [lb,ub]
-  have hc4 : 0 < ((-620288838) + 891890772 * Real.sqrt 2) := by linarith only [lb,ub]
-  have hc5 : 0 < ((-2041134829) + 2352982820 * Real.sqrt 2) := by linarith only [lb,ub]
-  have hc6 : 0 < ((-2677317544) + 2600901088 * Real.sqrt 2) := by linarith only [lb,ub]
+  have hc1 := ckh2 212368 1277952
+  have hc2 := ckh2 7076528 20805480
+  have hc3 := ckh2 93892630 181233504
+  have hc4 := ckh2 620288838 891890772
+  have hc5 := ckh2 2041134829 2352982820
+  have hc6 := ckh2 2677317544 2600901088
   have H : 0 < (((((((32768 * Real.sqrt 2)*y + ((-212368) + 1277952 * Real.sqrt 2))*y + ((-7076528) + 20805480 * Real.sqrt 2))*y + ((-93892630) + 181233504 * Real.sqrt 2))*y + ((-620288838) + 891890772 * Real.sqrt 2))*y + ((-2041134829) + 2352982820 * Real.sqrt 2))*y + ((-2677317544) + 2600901088 * Real.sqrt 2)) := by positivity
   calc
     0 < (((((((32768 * Real.sqrt 2)*y + ((-212368) + 1277952 * Real.sqrt 2))*y + ((-7076528) + 20805480 * Real.sqrt 2))*y + ((-93892630) + 181233504 * Real.sqrt 2))*y + ((-620288838) + 891890772 * Real.sqrt 2))*y + ((-2041134829) + 2352982820 * Real.sqrt 2))*y + ((-2677317544) + 2600901088 * Real.sqrt 2)) := H
@@ -206,16 +215,16 @@ private theorem next_lo_pos (x : ℝ) (hx : 6 ≤ x) :
 private theorem next_hi_pos (x : ℝ) (hx : 6 ≤ x) :
     0 < cC x*hiNum x*hiNum (x+1) - cA x*hiNum x*den (x+1) + cB x*den x*den (x+1) := by
   obtain ⟨y, hy, rfl⟩ : ∃ y : ℝ, 0 ≤ y ∧ x = y+6 := ⟨x-6, by linarith, by ring⟩
-  have sq := Real.sq_sqrt (show 0 ≤ (2:ℝ) by norm_num)
-  have lb : 1414213/1000000 < Real.sqrt 2 := by nlinarith only [sq,Real.sqrt_nonneg 2]
-  have ub : Real.sqrt 2 < 1414214/1000000 := by nlinarith only [sq,Real.sqrt_nonneg 2]
+  have sq := sq_sqrt (show 0 ≤ (2:ℝ) by norm_num)
+  have lb : 1414213/1000000 < Real.sqrt 2 := by nlinarith only [sq,sqrt_nonneg 2]
+  have ub : Real.sqrt 2 < 1414214/1000000 := by nlinarith only [sq,sqrt_nonneg 2]
   have hc0 : 0 < (32768 * Real.sqrt 2) := by linarith only [lb,ub]
-  have hc1 : 0 < (64912 + 1474560 * Real.sqrt 2) := by linarith only [lb,ub]
-  have hc2 : 0 < (1915568 + 27182232 * Real.sqrt 2) := by linarith only [lb,ub]
-  have hc3 : 0 < (21932566 + 263366816 * Real.sqrt 2) := by linarith only [lb,ub]
-  have hc4 : 0 < (120847686 + 1417290156 * Real.sqrt 2) := by linarith only [lb,ub]
-  have hc5 : 0 < (316237293 + 4023163612 * Real.sqrt 2) := by linarith only [lb,ub]
-  have hc6 : 0 < (306427816 + 4712830496 * Real.sqrt 2) := by linarith only [lb,ub]
+  have hc1 := ckh1 64912 1474560
+  have hc2 := ckh1 1915568 27182232
+  have hc3 := ckh1 21932566 263366816
+  have hc4 := ckh1 120847686 1417290156
+  have hc5 := ckh1 316237293 4023163612
+  have hc6 := ckh1 306427816 4712830496
   have H : 0 < (((((((32768 * Real.sqrt 2)*y + (64912 + 1474560 * Real.sqrt 2))*y + (1915568 + 27182232 * Real.sqrt 2))*y + (21932566 + 263366816 * Real.sqrt 2))*y + (120847686 + 1417290156 * Real.sqrt 2))*y + (316237293 + 4023163612 * Real.sqrt 2))*y + (306427816 + 4712830496 * Real.sqrt 2)) := by positivity
   calc
     0 < (((((((32768 * Real.sqrt 2)*y + (64912 + 1474560 * Real.sqrt 2))*y + (1915568 + 27182232 * Real.sqrt 2))*y + (21932566 + 263366816 * Real.sqrt 2))*y + (120847686 + 1417290156 * Real.sqrt 2))*y + (316237293 + 4023163612 * Real.sqrt 2))*y + (306427816 + 4712830496 * Real.sqrt 2)) := H
@@ -226,14 +235,14 @@ private theorem next_hi_pos (x : ℝ) (hx : 6 ≤ x) :
 private theorem drop_pos (x : ℝ) (hx : 6 ≤ x) :
     0 < loNum x*den (x+1) - hiNum (x+1)*den x := by
   obtain ⟨y, hy, rfl⟩ : ∃ y : ℝ, 0 ≤ y ∧ x = y+6 := ⟨x-6, by linarith, by ring⟩
-  have sq := Real.sq_sqrt (show 0 ≤ (2:ℝ) by norm_num)
-  have lb : 1414213/1000000 < Real.sqrt 2 := by nlinarith only [sq,Real.sqrt_nonneg 2]
-  have ub : Real.sqrt 2 < 1414214/1000000 := by nlinarith only [sq,Real.sqrt_nonneg 2]
-  have hc0 : 0 < (18432 + 12288 * Real.sqrt 2) := by linarith only [lb,ub]
-  have hc1 : 0 < (442368 + 298752 * Real.sqrt 2) := by linarith only [lb,ub]
-  have hc2 : 0 < (3983808 + 2731968 * Real.sqrt 2) := by linarith only [lb,ub]
-  have hc3 : 0 < (15967936 + 11152320 * Real.sqrt 2) := by linarith only [lb,ub]
-  have hc4 : 0 < (24063168 + 17177408 * Real.sqrt 2) := by linarith only [lb,ub]
+  have sq := sq_sqrt (show 0 ≤ (2:ℝ) by norm_num)
+  have lb : 1414213/1000000 < Real.sqrt 2 := by nlinarith only [sq,sqrt_nonneg 2]
+  have ub : Real.sqrt 2 < 1414214/1000000 := by nlinarith only [sq,sqrt_nonneg 2]
+  have hc0 := ckh1 18432 12288
+  have hc1 := ckh1 442368 298752
+  have hc2 := ckh1 3983808 2731968
+  have hc3 := ckh1 15967936 11152320
+  have hc4 := ckh1 24063168 17177408
   have H : 0 < (((((18432 + 12288 * Real.sqrt 2)*y + (442368 + 298752 * Real.sqrt 2))*y + (3983808 + 2731968 * Real.sqrt 2))*y + (15967936 + 11152320 * Real.sqrt 2))*y + (24063168 + 17177408 * Real.sqrt 2)) := by positivity
   calc
     0 < (((((18432 + 12288 * Real.sqrt 2)*y + (442368 + 298752 * Real.sqrt 2))*y + (3983808 + 2731968 * Real.sqrt 2))*y + (15967936 + 11152320 * Real.sqrt 2))*y + (24063168 + 17177408 * Real.sqrt 2)) := H
@@ -244,19 +253,19 @@ private theorem drop_pos (x : ℝ) (hx : 6 ≤ x) :
 private theorem convex_pos (x : ℝ) (hx : 6 ≤ x) :
     0 < loNum x*loNum (x+2)*den (x+1)^2 - hiNum (x+1)^2*den x*den (x+2) := by
   obtain ⟨y, hy, rfl⟩ : ∃ y : ℝ, 0 ≤ y ∧ x = y+6 := ⟨x-6, by linarith, by ring⟩
-  have sq := Real.sq_sqrt (show 0 ≤ (2:ℝ) by norm_num)
-  have lb : 1414213/1000000 < Real.sqrt 2 := by nlinarith only [sq,Real.sqrt_nonneg 2]
-  have ub : Real.sqrt 2 < 1414214/1000000 := by nlinarith only [sq,Real.sqrt_nonneg 2]
-  have hc0 : 0 < (654311424 + 469762048 * Real.sqrt 2) := by linarith only [lb,ub]
-  have hc1 : 0 < (39485177856 + 28377612288 * Real.sqrt 2) := by linarith only [lb,ub]
-  have hc2 : 0 < (1057146011648 + 760618156032 * Real.sqrt 2) := by linarith only [lb,ub]
-  have hc3 : 0 < (16484658118656 + 11875327672320 * Real.sqrt 2) := by linarith only [lb,ub]
-  have hc4 : 0 < (165036654821376 + 119049051586560 * Real.sqrt 2) := by linarith only [lb,ub]
-  have hc5 : 0 < (1100443580502016 + 794951001038848 * Real.sqrt 2) := by linarith only [lb,ub]
-  have hc6 : 0 < (4888841701113856 + 3537146181304320 * Real.sqrt 2) := by linarith only [lb,ub]
-  have hc7 : 0 < (13960302477856768 + 10117249795350528 * Real.sqrt 2) := by linarith only [lb,ub]
-  have hc8 : 0 < (23262909456146432 + 16888661186772992 * Real.sqrt 2) := by linarith only [lb,ub]
-  have hc9 : 0 < (17245557660659712 + 12543223484096512 * Real.sqrt 2) := by linarith only [lb,ub]
+  have sq := sq_sqrt (show 0 ≤ (2:ℝ) by norm_num)
+  have lb : 1414213/1000000 < Real.sqrt 2 := by nlinarith only [sq,sqrt_nonneg 2]
+  have ub : Real.sqrt 2 < 1414214/1000000 := by nlinarith only [sq,sqrt_nonneg 2]
+  have hc0 := ckh1 654311424 469762048
+  have hc1 := ckh1 39485177856 28377612288
+  have hc2 := ckh1 1057146011648 760618156032
+  have hc3 := ckh1 16484658118656 11875327672320
+  have hc4 := ckh1 165036654821376 119049051586560
+  have hc5 := ckh1 1100443580502016 794951001038848
+  have hc6 := ckh1 4888841701113856 3537146181304320
+  have hc7 := ckh1 13960302477856768 10117249795350528
+  have hc8 := ckh1 23262909456146432 16888661186772992
+  have hc9 := ckh1 17245557660659712 12543223484096512
   have H : 0 < ((((((((((654311424 + 469762048 * Real.sqrt 2)*y + (39485177856 + 28377612288 * Real.sqrt 2))*y + (1057146011648 + 760618156032 * Real.sqrt 2))*y + (16484658118656 + 11875327672320 * Real.sqrt 2))*y + (165036654821376 + 119049051586560 * Real.sqrt 2))*y + (1100443580502016 + 794951001038848 * Real.sqrt 2))*y + (4888841701113856 + 3537146181304320 * Real.sqrt 2))*y + (13960302477856768 + 10117249795350528 * Real.sqrt 2))*y + (23262909456146432 + 16888661186772992 * Real.sqrt 2))*y + (17245557660659712 + 12543223484096512 * Real.sqrt 2)) := by positivity
   calc
     0 < ((((((((((654311424 + 469762048 * Real.sqrt 2)*y + (39485177856 + 28377612288 * Real.sqrt 2))*y + (1057146011648 + 760618156032 * Real.sqrt 2))*y + (16484658118656 + 11875327672320 * Real.sqrt 2))*y + (165036654821376 + 119049051586560 * Real.sqrt 2))*y + (1100443580502016 + 794951001038848 * Real.sqrt 2))*y + (4888841701113856 + 3537146181304320 * Real.sqrt 2))*y + (13960302477856768 + 10117249795350528 * Real.sqrt 2))*y + (23262909456146432 + 16888661186772992 * Real.sqrt 2))*y + (17245557660659712 + 12543223484096512 * Real.sqrt 2)) := H
@@ -264,9 +273,6 @@ private theorem convex_pos (x : ℝ) (hx : 6 ≤ x) :
       unfold hiNum loNum den
       linear_combination -((((((((((201326592*y + 12324962304)*y + 335045197824)*y + 5309480337408)*y + 54067959545856)*y + 367016656711680)*y + 1661221244567552)*y + 4836407547850752)*y + 8221291818246144)*y + 6219537468936192)) * sq
 
-end OMA.A180364
-
-namespace OMA.A180364
 open Filter Topology OMA.S_oeis_a180364
 
 noncomputable def lo (x : ℝ) := loNum x / den x
@@ -323,7 +329,7 @@ def RatRec : Prop := ∀ n : ℕ,
 
 private theorem ratio_step (rec : RatRec) {n : ℕ} (hn : 6 ≤ n) :
     r (n+1) = advance n (r n) := by
-  have hx : (6:ℝ) ≤ n := by exact_mod_cast hn
+  have hx : (6:ℝ) ≤ n := mod_cast hn
   have hp : (0:ℝ) < a n := by exact_mod_cast apos n
   have hq : (0:ℝ) < a (n+1) := by exact_mod_cast apos (n+1)
   have hr := rec n
@@ -342,9 +348,9 @@ theorem envelope (rec : RatRec) {n : ℕ} (hn : 6 ≤ n) :
   induction n,hn using Nat.le_induction with
   | base =>
     obtain ⟨_,_,_,_,_,_,v6,v7,_⟩ := first_vals
-    have sq := Real.sq_sqrt (show 0 ≤ (2:ℝ) by norm_num)
-    have lb : 1414213/1000000 < Real.sqrt 2 := by nlinarith only [sq,Real.sqrt_nonneg 2]
-    have ub : Real.sqrt 2 < 1414214/1000000 := by nlinarith only [sq,Real.sqrt_nonneg 2]
+    have sq := sq_sqrt (show 0 ≤ (2:ℝ) by norm_num)
+    have lb : 1414213/1000000 < Real.sqrt 2 := by nlinarith only [sq,sqrt_nonneg 2]
+    have ub : Real.sqrt 2 < 1414214/1000000 := by nlinarith only [sq,sqrt_nonneg 2]
     constructor <;> norm_num [lo, hi, loNum, hiNum, den, r, v6, v7] <;> linarith only [lb,ub]
   | succ n hn ih =>
     rw [ratio_step rec hn]
@@ -353,7 +359,7 @@ theorem envelope (rec : RatRec) {n : ℕ} (hn : 6 ≤ n) :
 
 theorem ratio_decreases (rec : RatRec) (n : ℕ) : r (n+1) < r n := by
   by_cases h : 6 ≤ n
-  · have big : (6:ℝ) ≤ n := by exact_mod_cast h
+  · have big : (6:ℝ) ≤ n := mod_cast h
     have h1 := (envelope rec (n:=n+1) (by omega)).2
     push_cast at h1
     exact (h1.trans_lt (envelope_drop big)).trans_le (envelope rec h).1
@@ -363,7 +369,7 @@ theorem ratio_decreases (rec : RatRec) (n : ℕ) : r (n+1) < r n := by
 
 theorem ratio_log_convex (rec : RatRec) (n : ℕ) : r (n+1)^2 < r n * r (n+2) := by
   by_cases h : 6 ≤ n
-  · have big : (6:ℝ) ≤ n := by exact_mod_cast h
+  · have big : (6:ℝ) ≤ n := mod_cast h
     have h1 := (envelope rec (n:=n+1) (by omega)).2
     have h2 := (envelope rec (n:=n+2) (by omega)).1
     push_cast at h1 h2
@@ -436,7 +442,7 @@ theorem convex_averages (b x : ℕ → ℝ) (h₀ : b 0 = 0)
   have step (j : ℕ) : curvature b x j < curvature b x (j+1) := by
     have hpos : 0 < ((j:ℝ)+1)*((j:ℝ)+2)*(x j+x (j+2)-2*x (j+1)) :=
       mul_pos (by positivity) (by linarith [hx j])
-    simp only [curvature, Nat.cast_add, Nat.cast_one, hb j]
+    simp only [curvature, cast_add, cast_one, hb j]
     linarith only [hpos]
   have hcurv := (strictMono_nat_of_lt_succ step) (show 0 < n by omega)
   simp only [curvature, h₀, Nat.cast_zero, zero_mul, sub_zero, mul_zero] at hcurv
@@ -464,13 +470,13 @@ theorem root_conclusions (a r : ℕ → ℝ) (L : ℝ) (ha : ∀ n, 0 < a n) (a�
     have h := Real.log_lt_log (sq_pos_of_pos (rp (n+1))) (convex n)
     simpa [Real.log_pow, Real.log_mul (rp _).ne' (rp _).ne', x] using h
   let avg (n : ℕ) := b n / (n : ℝ)
-  have root (n) : rootRatio a n = Real.exp (avg (n+1) - avg n) := by
-    simp only [rootRatio, avg, b, Real.rpow_def_of_pos (ha _), Nat.cast_add, Nat.cast_one,
+  have root (n) : rootRatio a n = exp (avg (n+1) - avg n) := by
+    simp only [rootRatio, avg, b, Real.rpow_def_of_pos (ha _), cast_add, cast_one,
       Real.exp_sub, mul_one_div]
   constructor
   · intro n hn
     rw [root n, root (n+1), Real.exp_lt_exp]
-    simpa [avg, Nat.cast_add, add_assoc] using convex_averages b x hb₀ hb hx n hn
+    simpa [avg, cast_add, add_assoc] using convex_averages b x hb₀ hb hx n hn
   · have hsum (n) : (∑ j ∈ range n, x j) = b n := by
       induction n with
       | zero => simp [hb₀]
@@ -480,7 +486,7 @@ theorem root_conclusions (a r : ℕ → ℝ) (L : ℝ) (ha : ∀ n, 0 < a n) (a�
       simpa only [avg, hsum, div_eq_inv_mul] using hlog.cesaro
     have hshift := havg.comp (tendsto_add_atTop_nat 1)
     have hd := (Real.continuous_exp.tendsto _).comp (hshift.sub havg)
-    simpa [Function.comp_def, sub_self, ← root] using hd
+    simpa [comp_def, sub_self, ← root] using hd
 
 end OMA.A180364
 
@@ -498,7 +504,7 @@ theorem registered_root_conclusions
     (∀ n : ℕ, 1 ≤ n → s n < s (n+1)) ∧ Tendsto s atTop (𝓝 1) := by
   have hp (n : ℕ) : 0 < (a n : ℝ) := by
     have h := single_le_sum (f := fun k => n.choose k * (n+k).choose k * (2*k+1)^2)
-      (fun i (_ : i ∈ range (n+1)) => Nat.zero_le _) (mem_range.mpr (Nat.zero_lt_succ n))
+      (fun i (_ : i ∈ range (n+1)) => Nat.zero_le _) (mem_range.2 (Nat.zero_lt_succ n))
     have h₁ : 1 ≤ a n := by simpa [a] using h
     exact_mod_cast (show 0 < a n by omega)
   exact root_conclusions (fun n => a n) r _ hp (by norm_num [a]) (fun _ => rfl)

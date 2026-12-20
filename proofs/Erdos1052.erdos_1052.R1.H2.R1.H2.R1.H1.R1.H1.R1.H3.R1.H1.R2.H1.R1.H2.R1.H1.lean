@@ -1,4 +1,8 @@
 import OMAReductions.R_Erdos1052_erdos_1052_R1_H2_R1_H2_R1_H1_R1_H1_R1_H3_R1_H1_R2_H1_R1_H2_R1
+open Bool (or_eq_true)
+open List (all_eq_true mem_toFinset not_mem_nil)
+open Nat (dvd_of_mod_eq_zero le_of_dvd minFac_dvd minFac_le mod_lt not_even_iff_odd prime_two)
+open Finset (card_eq_one mem_filter mem_insert mem_sdiff mem_singleton mem_union mem_union_left prod_congr prod_empty prod_insert prod_le_prod prod_nonneg prod_pos prod_singleton sum_insert sum_le_sum sum_mul sum_nonneg)
 
 
 namespace Erdos1052SizeFour.TerminalBounds
@@ -7,11 +11,11 @@ theorem odd_prime_factor {m : ℕ} (hmo : Odd m) (hm1 : m ≠ 1) :
     ∃ r k : ℕ, r.Prime ∧ r ≠ 2 ∧ m = r * k ∧ 1 ≤ k := by
   have hm0 : 0 < m := hmo.pos
   refine ⟨m.minFac, m / m.minFac, Nat.minFac_prime hm1, fun h => ?_, ?_, ?_⟩
-  · have := Nat.minFac_dvd m
+  · have := minFac_dvd m
     rw [h] at this
-    exact (Nat.not_even_iff_odd.mpr hmo) (even_iff_two_dvd.mpr this)
-  · exact (Nat.mul_div_cancel' (Nat.minFac_dvd m)).symm
-  · exact Nat.div_pos (Nat.minFac_le hm0) (Nat.minFac_pos m)
+    exact (not_even_iff_odd.2 hmo) (even_iff_two_dvd.2 this)
+  · exact (Nat.mul_div_cancel' (minFac_dvd m)).symm
+  · exact Nat.div_pos (minFac_le hm0) (Nat.minFac_pos m)
 
 -- p + 1 = 2 * c * (2^e * m) with m odd, for an odd prime p and an odd c ∣ p + 1.
 theorem split_odd {p c : ℕ} (hp : p.Prime) (hp2 : p ≠ 2) (hc : Nat.Coprime 2 c) (hd : c ∣ p + 1) :
@@ -55,7 +59,7 @@ theorem pure_parent_19 {p e : ℕ} (hp : p.Prime)
     generalize 2 ^ e = x at heq
     norm_num
     omega
-  have he : e < 11 := (Nat.pow_lt_pow_iff_right (by norm_num)).mp hpow
+  have he : e < 11 := (Nat.pow_lt_pow_iff_right (by norm_num)).1 hpow
   obtain rfl : p = 2 * 19 * 2 ^ e - 1 := by omega
   clear heq hlt
   interval_cases e <;> first
@@ -71,7 +75,7 @@ theorem pure_parent_7927 {p e : ℕ} (hp : p.Prime)
     generalize 2 ^ e = x at heq
     norm_num
     omega
-  have he : e < 12 := (Nat.pow_lt_pow_iff_right (by norm_num)).mp hpow
+  have he : e < 12 := (Nat.pow_lt_pow_iff_right (by norm_num)).1 hpow
   obtain rfl : p = 2 * 7927 * 2 ^ e - 1 := by omega
   clear heq hlt
   interval_cases e <;> norm_num at hp
@@ -109,7 +113,7 @@ theorem mem_le_fold_max {xs : List ℚ} {x : ℚ} (hx : x ∈ xs) (a : ℚ) :
   induction xs generalizing a with
   | nil => simp at hx
   | cons y ys ih =>
-    rcases List.mem_cons.mp hx with rfl | h
+    rcases List.mem_cons.1 hx with rfl | h
     · exact (le_max_right a x).trans (init_le_fold_max ys (max a x))
     · exact ih h (max a y)
 
@@ -148,24 +152,24 @@ theorem weight_bounds
       have hf : ((children c).map (weight children tail d)).foldl max (generic (tail c)) ≤ bound := by
         apply fold_max_le (init_le_fold_max _ _)
         intro x hx
-        obtain ⟨p, hp, rfl⟩ := List.mem_map.mp hx
-        exact (hfun p hp).trans (mem_le_fold_max (List.mem_map.mpr ⟨p, hp, rfl⟩) _)
+        obtain ⟨p, hp, rfl⟩ := List.mem_map.1 hx
+        exact (hfun p hp).trans (mem_le_fold_max (List.mem_map.2 ⟨p, hp, rfl⟩) _)
       refine (mul_le_mul_of_nonneg_left hf hbase).trans ?_
       have hpos : 0 < 1 + 1 / (c : ℚ) := by positivity
       change (1 + 1 / (c : ℚ)) * bound ≤ generic c
       rw [mul_comm, ← le_div_iff₀ hpos]
       change ((children c).map generic).foldl max (generic (tail c)) ≤ _
       apply fold_max_le
-      · exact (le_div_iff₀ hpos).mpr (by simpa [mul_comm, generic] using B_step hc ht)
+      · exact (le_div_iff₀ hpos).2 (by simpa [mul_comm, generic] using B_step hc ht)
       · intro x hx
-        obtain ⟨p, hp, rfl⟩ := List.mem_map.mp hx
-        exact (le_div_iff₀ hpos).mpr
+        obtain ⟨p, hp, rfl⟩ := List.mem_map.1 hx
+        exact (le_div_iff₀ hpos).2
           (by simpa [mul_comm, generic] using B_step hc (hchildren c hc p hp))
 
 theorem weight_step_of_child {c p d : ℕ} (hp : p ∈ children c) :
     (1 + 1 / (c : ℚ)) * weight children tail d p ≤ weight children tail (d + 1) c := by
   exact mul_le_mul_of_nonneg_left
-    (mem_le_fold_max (List.mem_map.mpr ⟨p, hp, rfl⟩) _) (by positivity)
+    (mem_le_fold_max (List.mem_map.2 ⟨p, hp, rfl⟩) _) (by positivity)
 
 theorem weight_step_of_tail {c p d : ℕ} (ht : 2 ≤ tail c) (hp : tail c ≤ p) :
     (1 + 1 / (c : ℚ)) * generic p ≤ weight children tail (d + 1) c := by
@@ -183,9 +187,9 @@ theorem weight_antitone_succ
     simp only [weight]
     apply mul_le_mul_of_nonneg_left _ (by positivity)
     refine fold_max_le (init_le_fold_max _ _) fun x hx => ?_
-    obtain ⟨p, hp, rfl⟩ := List.mem_map.mp hx
+    obtain ⟨p, hp, rfl⟩ := List.mem_map.1 hx
     have hcp := hchildren c hc p hp
-    exact (ih (by omega : 2 ≤ p)).trans (mem_le_fold_max (List.mem_map.mpr ⟨p, hp, rfl⟩) _)
+    exact (ih (by omega : 2 ≤ p)).trans (mem_le_fold_max (List.mem_map.2 ⟨p, hp, rfl⟩) _)
 
 end Erdos1052SizeFour.PathEnvelope
 
@@ -250,24 +254,24 @@ theorem head_tail (Q H : Finset ℕ) (β : ℕ → ℚ) (X : ℕ)
   let large := Q.filter (fun p => ¬ p + 1 < X)
   have hsplit : (∏ p ∈ small, β p) * (∏ p ∈ large, β p) = ∏ p ∈ Q, β p :=
     Finset.prod_filter_mul_prod_filter_not Q (fun p => p + 1 < X) β
-  have hs : small ⊆ H := fun p hp => hhead p (Finset.mem_filter.mp hp).1
-    (Finset.mem_filter.mp hp).2
+  have hs : small ⊆ H := fun p hp => hhead p (mem_filter.1 hp).1
+    (mem_filter.1 hp).2
   have hsmall : ∏ p ∈ small, β p ≤ ∏ p ∈ H, β p :=
     Finset.prod_le_prod_of_subset_of_one_le hs
-      (fun p hp => (zero_le_one.trans (hβ1 p (Finset.mem_union_left _ (Finset.mem_filter.mp hp).1))))
+      (fun p hp => (zero_le_one.trans (hβ1 p (mem_union_left _ (mem_filter.1 hp).1))))
       (fun p hp _ => hβ1 p (Finset.mem_union_right _ hp))
   have hlarge : ∏ p ∈ large, β p ≤ 3 * (X : ℚ) / (3 * (X : ℚ) - 8) := by
-    refine (Finset.prod_le_prod (g := generic)
-      (fun p hp => zero_le_one.trans (hβ1 p (Finset.mem_union_left _ (Finset.mem_filter.mp hp).1)))
-      (fun p hp => hβG p (Finset.mem_filter.mp hp).1)).trans ?_
+    refine (prod_le_prod (g := generic)
+      (fun p hp => zero_le_one.trans (hβ1 p (mem_union_left _ (mem_filter.1 hp).1)))
+      (fun p hp => hβG p (mem_filter.1 hp).1)).trans ?_
     exact quad_tail large.card large X rfl hX
-      (fun p hp => Nat.le_of_not_gt (Finset.mem_filter.mp hp).2)
-      (fun p hp q hq => hspace p (Finset.mem_filter.mp hp).1 q (Finset.mem_filter.mp hq).1)
+      (fun p hp => Nat.le_of_not_gt (mem_filter.1 hp).2)
+      (fun p hp q hq => hspace p (mem_filter.1 hp).1 q (mem_filter.1 hq).1)
   rw [← hsplit]
   exact mul_le_mul hsmall hlarge
-    (Finset.prod_nonneg fun p hp => zero_le_one.trans
-      (hβ1 p (Finset.mem_union_left _ (Finset.mem_filter.mp hp).1)))
-    (Finset.prod_nonneg fun p hp => zero_le_one.trans
+    (prod_nonneg fun p hp => zero_le_one.trans
+      (hβ1 p (mem_union_left _ (mem_filter.1 hp).1)))
+    (prod_nonneg fun p hp => zero_le_one.trans
       (hβ1 p (Finset.mem_union_right _ hp)))
 
 theorem of_fibers (L : Finset ℕ) (f : ℕ → ℕ) (β : ℕ → ℚ) (w : ℕ → ℚ) (D : ℚ)
@@ -279,12 +283,12 @@ theorem of_fibers (L : Finset ℕ) (f : ℕ → ℕ) (β : ℕ → ℚ) (w : ℕ
   classical
   rw [← Finset.prod_fiberwise_of_maps_to (g := f) (t := L.image f)
     (fun p hp => Finset.mem_image_of_mem f hp)]
-  refine (Finset.prod_le_prod
-    (fun u _ => Finset.prod_nonneg fun p hp => hβ p (Finset.mem_filter.mp hp).1)
+  refine (prod_le_prod
+    (fun u _ => prod_nonneg fun p hp => hβ p (mem_filter.1 hp).1)
     hfiber).trans ?_
   have hprod := one_sub_sum_mul_prod_le (L.image f) w hw
   have hnonneg : 0 ≤ ∏ u ∈ L.image f, (1 + w u) :=
-    Finset.prod_nonneg fun u hu => by linarith [hw u hu]
+    prod_nonneg fun u hu => by linarith [hw u hu]
   rw [le_div_iff₀ (by linarith)]
   have hfactor : 1 - D ≤ 1 - ∑ u ∈ L.image f, w u := by linarith
   calc
@@ -310,18 +314,18 @@ theorem composite_mass (N U : Finset ℕ) (hN : ∀ p ∈ N, p.Prime)
   classical
   have h1N : 1 ∉ N := fun h => Nat.not_prime_one (hN 1 h)
   have h1U : 1 ∉ U := fun h => (hU 1 h).2.1 rfl
-  have hd : Disjoint N U := Finset.disjoint_left.mpr fun p hp hu => (hU p hu).2.2.1 hp
+  have hd : Disjoint N U := Finset.disjoint_left.2 fun p hp hu => (hU p hu).2.2.1 hp
   have hs := smooth_recip N hN (insert 1 (N ∪ U)) (fun u hu => by
-    rcases Finset.mem_insert.mp hu with he | hu
+    rcases mem_insert.1 hu with he | hu
     · subst u
-      exact ⟨one_ne_zero, fun p hp hdiv => False.elim (hp.ne_one (Nat.dvd_one.mp hdiv))⟩
-    rcases Finset.mem_union.mp hu with hn | hu
+      exact ⟨one_ne_zero, fun p hp hdiv => False.elim (hp.ne_one (Nat.dvd_one.1 hdiv))⟩
+    rcases mem_union.1 hu with hn | hu
     · exact ⟨(hN u hn).ne_zero, fun p hp hdiv => by
-        have he := (Nat.prime_dvd_prime_iff_eq hp (hN u hn)).mp hdiv
+        have he := (Nat.prime_dvd_prime_iff_eq hp (hN u hn)).1 hdiv
         simpa [he] using hn⟩
     · exact ⟨(hU u hu).1, (hU u hu).2.2.2⟩)
   have h1union : 1 ∉ N ∪ U := by simp [h1N, h1U]
-  rw [Finset.sum_insert h1union, Finset.sum_union hd] at hs
+  rw [sum_insert h1union, Finset.sum_union hd] at hs
   simp only [Nat.cast_one, div_one] at hs
   linarith
 
@@ -335,14 +339,14 @@ theorem weight_sum_le (N U : Finset ℕ) (w : ℕ → ℚ) (C : ℚ)
   classical
   rw [← Finset.sum_filter_add_sum_filter_not U (fun u => u ∈ N) w]
   apply add_le_add
-  · exact Finset.sum_le_sum_of_subset_of_nonneg (fun u hu => (Finset.mem_filter.mp hu).2)
+  · exact Finset.sum_le_sum_of_subset_of_nonneg (fun u hu => (mem_filter.1 hu).2)
       (fun u hu _ => hNw u hu)
   · have ht := composite_mass N (U.filter (fun u => u ∉ N)) hN (fun u hu => by
-      obtain ⟨hmem, hnot⟩ := Finset.mem_filter.mp hu
+      obtain ⟨hmem, hnot⟩ := mem_filter.1 hu
       exact ⟨(hU u hmem).1, (hU u hmem).2.1, hnot, (hU u hmem).2.2⟩)
     calc
       (∑ u ∈ U with u ∉ N, w u) ≤ ∑ u ∈ U with u ∉ N, C * (1 / (u : ℚ)) :=
-        Finset.sum_le_sum fun u hu => hUw u (Finset.mem_filter.mp hu).1 (Finset.mem_filter.mp hu).2
+        sum_le_sum fun u hu => hUw u (mem_filter.1 hu).1 (mem_filter.1 hu).2
       _ = C * (∑ u ∈ U with u ∉ N, 1 / (u : ℚ)) := by rw [Finset.mul_sum]
       _ ≤ _ := mul_le_mul_of_nonneg_left ht hC
 
@@ -354,9 +358,6 @@ namespace Erdos1052SizeFour.HigherCertificate
 
 private def scale : ℕ := 1000000000
 
-end Erdos1052SizeFour.HigherCertificate
-
-namespace Erdos1052SizeFour.HigherCertificate
 
 open FourthCertificate
 
@@ -367,12 +368,12 @@ private def divUp (n d : ℕ) : ℕ := (n + d - 1) / d
 theorem le_divUp_mul (n d : ℕ) (hd : 0 < d) : n ≤ divUp n d * d := by
   unfold divUp
   have h1 := Nat.div_add_mod (n + d - 1) d
-  have h2 := Nat.mod_lt (n + d - 1) hd
+  have h2 := mod_lt (n + d - 1) hd
   rw [Nat.mul_comm] at h1
   omega
 
 theorem le_divUp (n d : ℕ) (hd : 0 < d) : (n : ℚ) / d ≤ divUp n d := by
-  apply (div_le_iff₀ (by exact_mod_cast hd)).mpr
+  apply (div_le_iff₀ (by exact_mod_cast hd)).2
   exact_mod_cast le_divUp_mul n d hd
 
 private def roundedGeneric (p : ℕ) : ℕ := precision + divUp (2 * precision) (p-1)
@@ -422,7 +423,7 @@ theorem rounded_product_aux (L : List ℕ) (f : ℕ → ℚ) (g : ℕ → ℕ) (
     push_cast at hdiv
     refine le_trans ?_ hdiv
     have hprec : 0 < (precision : ℚ) := by decide
-    apply (le_div_iff₀ hprec).mpr
+    apply (le_div_iff₀ hprec).2
     calc
       _ = ((precision : ℚ) * a) * ((precision : ℚ) * f p) := by ring
       _ ≤ _ := mul_le_mul hab hfr (by positivity) (by positivity)
@@ -442,14 +443,14 @@ private def passesTrial (p : ℕ) : Bool := trialDivisors.all fun d => p % d != 
 theorem trial_of_prime {p : ℕ} (hp : p.Prime) (h : 2017 < p) :
     passesTrial p = true := by
   unfold passesTrial
-  apply List.all_eq_true.mpr
+  apply all_eq_true.2
   intro d hd
   have hsmall : trialDivisors.all (fun x => decide (2 ≤ x ∧ x ≤ 2017)) = true := by decide
-  have hs : decide (2 ≤ d ∧ d ≤ 2017) = true := List.all_eq_true.mp hsmall d hd
+  have hs : decide (2 ≤ d ∧ d ≤ 2017) = true := all_eq_true.1 hsmall d hd
   obtain ⟨hd2, hdl⟩ := of_decide_eq_true hs
   simp only [bne_iff_ne, ne_eq]
   intro hz
-  rcases (Nat.dvd_prime hp).mp (Nat.dvd_of_mod_eq_zero hz) with hs | hs <;> omega
+  rcases (Nat.dvd_prime hp).1 (dvd_of_mod_eq_zero hz) with hs | hs <;> omega
 
 private def children (p : ℕ) : List ℕ :=
   ([1, 3, 5, 7].map fun j => 2 ^ j * p - 1).filter passesTrial
@@ -462,8 +463,8 @@ theorem path_eq (d p : ℕ) : pathWeight d p = weight children cutoff d p := rfl
 
 theorem child_size (c : ℕ) (hc : 2 ≤ c) (p : ℕ) (hp : p ∈ children c) :
     2 * c ≤ p + 1 := by
-  have hm := (List.mem_filter.mp hp).1
-  obtain ⟨j, hj, rfl⟩ := List.mem_map.mp hm
+  have hm := (List.mem_filter.1 hp).1
+  obtain ⟨j, hj, rfl⟩ := List.mem_map.1 hm
   have hj1 : 1 ≤ j := by simp at hj; omega
   have hm : 2 ^ 1 ≤ 2 ^ j := Nat.pow_le_pow_right (by decide) hj1
   have := Nat.mul_le_mul_right c hm
@@ -482,10 +483,10 @@ theorem parent_mem_or_large {c p : ℕ} (hc : c.Prime) (hcg : 3931 ≤ c)
   · exact Or.inr hbig
   left
   have hcop : Nat.Coprime 2 c := by
-    apply Nat.coprime_two_left.mpr
+    apply Nat.coprime_two_left.2
     rcases hc.eq_two_or_odd with h | h
     · omega
-    · exact Nat.odd_iff.mpr h
+    · exact Nat.odd_iff.2 h
   obtain ⟨e, m, hodd, he⟩ := split_odd hp hp2 hcop hd
   have hm : m = 1 := by
     by_contra hn
@@ -511,18 +512,18 @@ theorem parent_mem_or_large {c p : ℕ} (hc : c.Prime) (hcg : 3931 ≤ c)
   have hpgt : 2017 < p := by
     have hh := two_mul_le hc (by omega : c ≠ 2) hp hp2 hd
     omega
-  refine List.mem_filter.mpr ⟨?_, trial_of_prime hp hpgt⟩
+  refine List.mem_filter.2 ⟨?_, trial_of_prime hp hpgt⟩
   have hpure : p = 2 ^ (e + 1) * c - 1 := by
     have hh : 2 ^ (e + 1) * c = 2 * c * 2 ^ e := by rw [pow_succ]; ring
     omega
   interval_cases e <;> norm_num at hpure heq
-  · exact List.mem_map.mpr ⟨1, by simp, hpure.symm⟩
+  · exact List.mem_map.2 ⟨1, by simp, hpure.symm⟩
   · omega
-  · exact List.mem_map.mpr ⟨3, by simp, hpure.symm⟩
+  · exact List.mem_map.2 ⟨3, by simp, hpure.symm⟩
   · omega
-  · exact List.mem_map.mpr ⟨5, by simp, hpure.symm⟩
+  · exact List.mem_map.2 ⟨5, by simp, hpure.symm⟩
   · omega
-  · exact List.mem_map.mpr ⟨7, by simp, hpure.symm⟩
+  · exact List.mem_map.2 ⟨7, by simp, hpure.symm⟩
   · omega
 
 theorem pruned_step {c p : ℕ} (hc : c.Prime) (hcg : 3931 ≤ c)
@@ -573,7 +574,7 @@ theorem capped_step_of {β : ℕ → ℚ} {p c : ℕ}
         (h : 3 ∣ n + 1 → n = 5) : n % 3 = 1 := by
       have hneq : n ≠ 3 := by omega
       have hn3 : ¬ 3 ∣ n := fun hd =>
-        hneq ((Nat.prime_dvd_prime_iff_eq (by norm_num : Nat.Prime 3) hn).mp hd).symm
+        hneq ((Nat.prime_dvd_prime_iff_eq (by norm_num : Nat.Prime 3) hn).1 hd).symm
       have hn2 : ¬ 3 ∣ n + 1 := fun hd => by have he := h hd; omega
       omega
     have hpw : capped β p ≤ pathWeight 2 p := by simp [capped, hpg]
@@ -658,7 +659,7 @@ theorem rounded_path (d : ℕ) {p : ℕ} (hp : 2 ≤ p) :
     change (precision : ℚ) * ((1 + 1 / (p : ℚ)) * A) ≤ divUp ((p+1)*B) p
     have hB : (precision : ℚ) * A ≤ B :=
       fold_max_round L _ _ _ _ (generic_round (by omega)) (fun q hq => by
-        obtain ⟨j, hj, rfl⟩ := List.mem_map.mp (List.mem_filter.mp hq).1
+        obtain ⟨j, hj, rfl⟩ := List.mem_map.1 (List.mem_filter.1 hq).1
         have hj' : 1 ≤ j := by simp at hj; omega
         have hh := Nat.mul_le_mul_right p (Nat.pow_le_pow_right (by decide : 0 < 2) hj')
         exact ih (by omega))
@@ -700,7 +701,7 @@ theorem rounded_leaf {u : ℕ} (hu : 2 ≤ u) :
   have hB : (precision : ℚ) * A ≤ B := by
     have h := rounded_product_aux L (pathWeight 3) (roundedPath 3) 1 precision
       zero_le_one (by simp) (fun p hp => by
-        obtain ⟨j, hj, rfl⟩ := List.mem_map.mp (List.mem_filter.mp hp).1
+        obtain ⟨j, hj, rfl⟩ := List.mem_map.1 (List.mem_filter.1 hp).1
         have hj' : 1 ≤ j := powers_pos hj
         have hh := Nat.mul_le_mul_right u (Nat.pow_le_pow_right (by decide : 0 < 2) hj')
         have hp : 2 ≤ 2 ^ j * u - 1 := by omega
@@ -715,7 +716,7 @@ theorem rounded_leaf {u : ℕ} (hu : 2 ≤ u) :
       divUp (3 * cutoff * B) (3 * cutoff - 8) := by
     apply le_trans (mul_le_mul_of_nonneg_right hB (div_nonneg (by positivity) (by linarith)))
     simpa only [div_eq_mul_inv, mul_assoc, mul_left_comm, mul_comm] using hdiv
-  have hsub := Nat.sub_le_iff_le_add.mp (le_rfl (a := divUp (3 * cutoff * B) (3 * cutoff - 8) - precision))
+  have hsub := Nat.sub_le_iff_le_add.1 (le_rfl (a := divUp (3 * cutoff * B) (3 * cutoff - 8) - precision))
   have hsub' : (divUp (3 * cutoff * B) (3 * cutoff - 8) : ℚ) ≤
       ((divUp (3 * cutoff * B) (3 * cutoff - 8) - precision : ℕ) : ℚ) + precision := by
     exact_mod_cast hsub
@@ -742,15 +743,15 @@ private def trial (p : ℕ) : Bool := Nat.gcd modulus p == 1
 theorem trial_eq (p : ℕ) : trial p = passesTrial p := by
   have hprod : trialDivisors.prod = modulus := by decide
   have hprimes : trialDivisors.all (fun p => decide p.Prime) = true := by decide +kernel
-  apply Bool.eq_iff_iff.mpr
-  rw [trial, beq_iff_eq, passesTrial, List.all_eq_true, ← hprod]
+  apply Bool.eq_iff_iff.2
+  rw [trial, beq_iff_eq, passesTrial, all_eq_true, ← hprod]
   change Nat.Coprime trialDivisors.prod p ↔ _
   rw [Nat.coprime_list_prod_left_iff]
   constructor <;> intro h d hd
-  · have hp := of_decide_eq_true (List.all_eq_true.mp hprimes d hd)
-    simpa [Nat.dvd_iff_mod_eq_zero] using hp.coprime_iff_not_dvd.mp (h d hd)
-  · have hp := of_decide_eq_true (List.all_eq_true.mp hprimes d hd)
-    apply hp.coprime_iff_not_dvd.mpr
+  · have hp := of_decide_eq_true (all_eq_true.1 hprimes d hd)
+    simpa [Nat.dvd_iff_mod_eq_zero] using hp.coprime_iff_not_dvd.1 (h d hd)
+  · have hp := of_decide_eq_true (all_eq_true.1 hprimes d hd)
+    apply hp.coprime_iff_not_dvd.2
     simpa [Nat.dvd_iff_mod_eq_zero] using h d hd
 
 private def fastPath : ℕ → ℕ → ℕ
@@ -847,10 +848,10 @@ theorem bounded_fiber_three {u : ℕ} (hu : 3931 ≤ u) (hu3 : u % 3 ≠ 0) (Q :
     split <;> decide
   have hH : H.Nodup := hraw.filter _
   have hsize (p : ℕ) (hp : p ∈ Q ∪ H.toFinset) : 2 ≤ p := by
-    rcases Finset.mem_union.mp hp with hp | hp
+    rcases mem_union.1 hp with hp | hp
     · exact (hQ p hp).1.two_le
-    have hh := (List.mem_filter.mp (List.mem_toFinset.mp hp)).1
-    obtain ⟨j, hj, rfl⟩ := List.mem_map.mp hh
+    have hh := (List.mem_filter.1 (mem_toFinset.1 hp)).1
+    obtain ⟨j, hj, rfl⟩ := List.mem_map.1 hh
     have h2 := Nat.mul_le_mul_right u (Nat.pow_le_pow_right (by decide : 0 < 2) (size j hj))
     omega
   have hX : 4 ≤ leafCutoff u := by unfold leafCutoff cutoffFactor; split <;> omega
@@ -866,9 +867,9 @@ theorem bounded_fiber_three {u : ℕ} (hu : 3931 ≤ u) (hu3 : u % 3 ≠ 0) (Q :
       obtain ⟨hprime, hmod, k, hk, he⟩ := hQ p hp
       have hh := Nat.mul_le_mul_right u (Nat.pow_le_pow_right (by decide : 0 < 2) hk)
       have hgt : 2017 < p := by omega
-      apply List.mem_toFinset.mpr
-      apply List.mem_filter.mpr
-      exact ⟨List.mem_map.mpr ⟨k, small_exponent hu hu3 hk he hmod hsmall, by omega⟩,
+      apply mem_toFinset.2
+      apply List.mem_filter.2
+      exact ⟨List.mem_map.2 ⟨k, small_exponent hu hu3 hk he hmod hsmall, by omega⟩,
         trial_of_prime hprime hgt⟩)
     (fun p hp q hq hlt => by
       obtain ⟨_, hp3, j, _, he⟩ := hQ p hp
@@ -923,7 +924,7 @@ private def children (X : List ℕ) (p : ℕ) : List ℕ :=
 private def pathWeight (X : List ℕ) (d p : ℕ) : ℚ := weight (children X) cutoff d p
 
 theorem child_size (X : List ℕ) (p : ℕ) (hp : 2 ≤ p) (c : ℕ) (hc : c ∈ children X p) :
-    2 * p ≤ c + 1 := SimplePath.child_size p hp c (List.mem_filter.mp hc).1
+    2 * p ≤ c + 1 := SimplePath.child_size p hp c (List.mem_filter.1 hc).1
 
 theorem pruned_step {X : List ℕ} {c p : ℕ} (hc : c.Prime) (hcg : 3931 ≤ c)
     (hp : p.Prime) (hp2 : p ≠ 2) (hc3 : c % 3 = 1) (hp3 : p % 3 = 1)
@@ -937,7 +938,7 @@ theorem pruned_step {X : List ℕ} {c p : ℕ} (hc : c.Prime) (hcg : 3931 ≤ c)
   rcases parent_mem_or_large hc hcg hp hp2 hc3 hp3 hd hother with hm | hl
   · exact (mul_le_mul_of_nonneg_left
       (weight_antitone_succ (child_size X) cutoff_size 2 hpge) (by positivity)).trans
-      (weight_step_of_child (List.mem_filter.mpr ⟨hm, by simp [hn]⟩))
+      (weight_step_of_child (List.mem_filter.2 ⟨hm, by simp [hn]⟩))
   · exact (mul_le_mul_of_nonneg_left
       (weight_bounds (child_size X) cutoff_size 3 hpge).2 (by positivity)).trans
       (weight_step_of_tail (by unfold cutoff; omega) hl)
@@ -1003,10 +1004,10 @@ theorem bounded_fiber_three (X : List ℕ) {u : ℕ} (hu : 3931 ≤ u) (hu3 : u 
     split <;> decide
   have hH : H.Nodup := hraw.filter _
   have hsize (p : ℕ) (hp : p ∈ Q ∪ H.toFinset) : 2 ≤ p := by
-    rcases Finset.mem_union.mp hp with hp | hp
+    rcases mem_union.1 hp with hp | hp
     · exact (hQ p hp).1.two_le
-    have hh := (List.mem_filter.mp (List.mem_toFinset.mp hp)).1
-    obtain ⟨j, hj, rfl⟩ := List.mem_map.mp hh
+    have hh := (List.mem_filter.1 (mem_toFinset.1 hp)).1
+    obtain ⟨j, hj, rfl⟩ := List.mem_map.1 hh
     have h2 := Nat.mul_le_mul_right u (Nat.pow_le_pow_right (by decide : 0 < 2) (size j hj))
     omega
   have hX : 4 ≤ leafCutoff u := by unfold leafCutoff cutoffFactor; split <;> omega
@@ -1022,9 +1023,9 @@ theorem bounded_fiber_three (X : List ℕ) {u : ℕ} (hu : 3931 ≤ u) (hu3 : u 
       obtain ⟨hprime, hmod, k, hk, he⟩ := hQ p hp
       have hh := Nat.mul_le_mul_right u (Nat.pow_le_pow_right (by decide : 0 < 2) hk)
       have hgt : 2017 < p := by omega
-      apply List.mem_toFinset.mpr
-      apply List.mem_filter.mpr
-      exact ⟨List.mem_map.mpr ⟨k, small_exponent hu hu3 hk he hmod hsmall, by omega⟩,
+      apply mem_toFinset.2
+      apply List.mem_filter.2
+      exact ⟨List.mem_map.2 ⟨k, small_exponent hu hu3 hk he hmod hsmall, by omega⟩,
         passes_of_prime hprime hgt (hXQ p hp)⟩)
     (fun p hp q hq hlt => by
       obtain ⟨_, hp3, j, _, he⟩ := hQ p hp
@@ -1077,7 +1078,7 @@ theorem capped_step_of {X : List ℕ} {β : ℕ → ℚ} {p c : ℕ}
         (h : 3 ∣ n + 1 → n = 5) : n % 3 = 1 := by
       have hneq : n ≠ 3 := by omega
       have hn3 : ¬ 3 ∣ n := fun hd =>
-        hneq ((Nat.prime_dvd_prime_iff_eq (by norm_num : Nat.Prime 3) hn).mp hd).symm
+        hneq ((Nat.prime_dvd_prime_iff_eq (by norm_num : Nat.Prime 3) hn).1 hd).symm
       have hn2 : ¬ 3 ∣ n + 1 := fun hd => by have he := h hd; omega
       omega
     have hpw : capped X β p ≤ pathWeight X 3 p := by simp [capped, hpg]
@@ -1097,9 +1098,9 @@ theorem path_le_plain (X : List ℕ) (d p : ℕ) : pathWeight X d p ≤ SimplePa
     apply mul_le_mul_of_nonneg_left _ (by positivity)
     refine fold_max_le (init_le_fold_max _ _) ?_
     intro x hx
-    obtain ⟨i, hi, rfl⟩ := List.mem_map.mp hx
-    exact (ih i).trans (mem_le_fold_max (List.mem_map.mpr
-      ⟨i, (List.mem_filter.mp hi).1, rfl⟩) _)
+    obtain ⟨i, hi, rfl⟩ := List.mem_map.1 hx
+    exact (ih i).trans (mem_le_fold_max (List.mem_map.2
+      ⟨i, (List.mem_filter.1 hi).1, rfl⟩) _)
 
 set_option maxRecDepth 30000 in
 theorem cap4159 :
@@ -1108,7 +1109,7 @@ theorem cap4159 :
 
 theorem exclusions4159 (p : ℕ) (hp : p.Prime) :
     p ∉ ([532351, 266173, 4258783] : List ℕ) := by
-  simp only [List.mem_cons, List.not_mem_nil, or_false]
+  simp only [List.mem_cons, not_mem_nil, or_false]
   rintro (rfl | rfl | rfl) <;> norm_num at hp
 
 end Erdos1052SizeFour.SimplePathExclusions
@@ -1211,19 +1212,19 @@ theorem balance_from_leaves_at_ratio {m K K' : ℕ} {N P : Finset ℕ} (hP : ∀
   -- a path starts at a prime q such that every odd prime factor of q + 1 lies in N
   have hleaf : ∀ q ∈ P.filter (fun q => g q ∉ P),
       ∀ c : ℕ, c.Prime → c ≠ 2 → c ∣ q + 1 → c ∈ N := fun q hq => by
-    obtain ⟨hqP, hgq⟩ := Finset.mem_filter.mp hq
+    obtain ⟨hqP, hgq⟩ := mem_filter.1 hq
     by_cases h : g q = 1
     · exact (hg q).2.1 h
     · exact absurd (hgP q hqP h) hgq
-  have hLP : ∀ q ∈ P.filter (fun q => g q ∉ P), q ∈ P := fun q hq => (Finset.mem_filter.mp hq).1
+  have hLP : ∀ q ∈ P.filter (fun q => g q ∉ P), q ∈ P := fun q hq => (mem_filter.1 hq).1
   have hsplit := Finset.prod_filter_mul_prod_filter_not (P.filter (fun q => g q ∉ P))
     (fun q => (q + 1) / 2 ^ (q + 1).factorization 2 ≠ 1) β
   have hs0 : (0 : ℚ) ≤ (N.card : ℚ) := Nat.cast_nonneg _
   have hzleaves : ∏ q ∈ (P.filter (fun q => g q ∉ P)).filter
         (fun q => (q + 1) / 2 ^ (q + 1).factorization 2 ≠ 1), β q ≤
       1 / (1 - D) := by
-    refine hD _ (fun q hq => hLP q (Finset.mem_filter.mp hq).1) (fun q hq => ?_)
-    obtain ⟨hqL, hne⟩ := Finset.mem_filter.mp hq
+    refine hD _ (fun q hq => hLP q (mem_filter.1 hq).1) (fun q hq => ?_)
+    obtain ⟨hqL, hne⟩ := mem_filter.1 hq
     have hqP := hP q (hLP q hqL)
     have h2 : 2 ∣ q + 1 := by
       rcases hqP.1.eq_two_or_odd with h | h
@@ -1235,21 +1236,21 @@ theorem balance_from_leaves_at_ratio {m K K' : ℕ} {N P : Finset ℕ} (hP : ∀
       have := hNb 3 h3N
       omega
     have hq3 : ¬ 3 ∣ q := fun h3 => by
-      have hq3' : q = 3 := ((Nat.prime_dvd_prime_iff_eq (by norm_num) hqP.1).mp h3).symm
+      have hq3' : q = 3 := ((Nat.prime_dvd_prime_iff_eq (by norm_num) hqP.1).1 h3).symm
       apply hne
       subst hq3'
       have hd : (3 + 1) / 2 ^ (3 + 1).factorization 2 ∣ 4 := Nat.ordCompl_dvd (3 + 1) 2
       have hodd : ¬ 2 ∣ (3 + 1) / 2 ^ (3 + 1).factorization 2 :=
-        Nat.not_dvd_ordCompl Nat.prime_two (by norm_num)
-      have hle := Nat.le_of_dvd (by norm_num) hd
+        Nat.not_dvd_ordCompl prime_two (by norm_num)
+      have hle := le_of_dvd (by norm_num) hd
       generalize (3 + 1) / 2 ^ (3 + 1).factorization 2 = d at hd hodd hle
       interval_cases d <;> omega
     exact ⟨h2, by omega, hne, hleaf q hqL⟩
   have hmleaves : ∏ q ∈ (P.filter (fun q => g q ∉ P)).filter
         (fun q => ¬ (q + 1) / 2 ^ (q + 1).factorization 2 ≠ 1), β q ≤ M := by
-    refine hM _ (fun q hq => hLP q (Finset.mem_filter.mp hq).1) (fun q hq => ?_)
-    obtain ⟨hqL, hzd⟩ := Finset.mem_filter.mp hq
-    have h1' : (q + 1) / 2 ^ (q + 1).factorization 2 = 1 := not_not.mp hzd
+    refine hM _ (fun q hq => hLP q (mem_filter.1 hq).1) (fun q hq => ?_)
+    obtain ⟨hqL, hzd⟩ := mem_filter.1 hq
+    have h1' : (q + 1) / 2 ^ (q + 1).factorization 2 = 1 := not_not.1 hzd
     have hmul := Nat.ordProj_mul_ordCompl_eq_self (q + 1) 2
     rw [h1', mul_one] at hmul
     exact ⟨(q + 1).factorization 2, hmul.symm⟩
@@ -1259,12 +1260,12 @@ theorem balance_from_leaves_at_ratio {m K K' : ℕ} {N P : Finset ℕ} (hP : ∀
         M := by
     rw [← hsplit]
     refine mul_le_mul hzleaves hmleaves ?_ hNL0
-    exact Finset.prod_nonneg fun q hq =>
-      (hβpos q (hLP q (Finset.mem_filter.mp hq).1)).le
+    exact prod_nonneg fun q hq =>
+      (hβpos q (hLP q (mem_filter.1 hq).1)).le
   have hKq : (0 : ℚ) < K := by exact_mod_cast hK0
   have hEq : (1 + 1 / (2 : ℚ) ^ m) * ((K' : ℚ) / K) * ∏ p ∈ P, (1 + 1 / (p : ℚ)) = 2 := by
     have hY : (0 : ℚ) < ∏ p ∈ P, (p : ℚ) :=
-      Finset.prod_pos fun p hp => by exact_mod_cast hpos p hp
+      prod_pos fun p hp => by exact_mod_cast hpos p hp
     have hcast : ((2 : ℚ) ^ m + 1) * K' * ∏ p ∈ P, ((p : ℚ) + 1) =
         2 ^ (m + 1) * K * ∏ p ∈ P, (p : ℚ) := by
       have h := congrArg (Nat.cast : ℕ → ℚ) E
@@ -1272,7 +1273,7 @@ theorem balance_from_leaves_at_ratio {m K K' : ℕ} {N P : Finset ℕ} (hP : ∀
       exact h
     have e : ∏ p ∈ P, (1 + 1 / (p : ℚ)) = (∏ p ∈ P, ((p : ℚ) + 1)) / ∏ p ∈ P, (p : ℚ) := by
       rw [← Finset.prod_div_distrib]
-      refine Finset.prod_congr rfl fun p hp => ?_
+      refine prod_congr rfl fun p hp => ?_
       have : (0 : ℚ) < p := by exact_mod_cast hpos p hp
       field_simp
     have h2 : (0 : ℚ) < (2 : ℚ) ^ m := by positivity
@@ -1289,7 +1290,7 @@ theorem balance_from_leaves_at_ratio {m K K' : ℕ} {N P : Finset ℕ} (hP : ∀
   have hA : (1 + 1 / (2 : ℚ) ^ m) * ((K' : ℚ) / K) ≤ ((2 ^ 48 + 1 : ℚ) / 2 ^ 48) * R :=
     mul_le_mul hT hKr hKr0 (by norm_num)
   have hC := mul_le_mul hA (hpath.trans hprodL)
-    (Finset.prod_nonneg fun p _ => by positivity) (mul_nonneg (by norm_num) hR)
+    (prod_nonneg fun p _ => by positivity) (mul_nonneg (by norm_num) hR)
   have e2 : ((2 ^ 48 + 1 : ℚ) / 2 ^ 48) * R *
       ((1 / (1 - D)) *
         M) =
@@ -1409,26 +1410,26 @@ theorem product_bound (L : Finset ℕ) (β c : ℕ → ℚ)
   let S := L.filter (fun p => p < 8388607)
   let T := L.filter (fun p => ¬ p < 8388607)
   have hsub : S ⊆ small := fun p hp => by
-    obtain ⟨hL, hlt⟩ := Finset.mem_filter.mp hp
+    obtain ⟨hL, hlt⟩ := mem_filter.1 hp
     obtain ⟨k, hk⟩ := hM p hL
     exact small_mem (hP p hL) hk hlt
   have hhead : (∏ p ∈ S, β p) ≤ ∏ p ∈ small, c p := by
-    refine (Finset.prod_le_prod
-      (fun p hp => (hB p (Finset.mem_filter.mp hp).1).1)
-      (fun p hp => hcap p (Finset.mem_filter.mp hp).1 (hsub hp))).trans ?_
+    refine (prod_le_prod
+      (fun p hp => (hB p (mem_filter.1 hp).1).1)
+      (fun p hp => hcap p (mem_filter.1 hp).1 (hsub hp))).trans ?_
     exact Finset.prod_le_prod_of_subset_of_one_le hsub
       (fun p hp => zero_le_one.trans (hc p (hsub hp))) (fun p hp _ => hc p hp)
   have htail : (∏ p ∈ T, β p) ≤ (8388608 / 8388604 : ℚ) := by
-    refine (Finset.prod_le_prod
-      (fun p hp => (hB p (Finset.mem_filter.mp hp).1).1)
-      (fun p hp => (hB p (Finset.mem_filter.mp hp).1).2)).trans ?_
-    exact tail_factor T (fun p hp => hM p (Finset.mem_filter.mp hp).1)
-      (fun p hp => Nat.le_of_not_gt (Finset.mem_filter.mp hp).2)
+    refine (prod_le_prod
+      (fun p hp => (hB p (mem_filter.1 hp).1).1)
+      (fun p hp => (hB p (mem_filter.1 hp).1).2)).trans ?_
+    exact tail_factor T (fun p hp => hM p (mem_filter.1 hp).1)
+      (fun p hp => Nat.le_of_not_gt (mem_filter.1 hp).2)
   have hsplit : (∏ p ∈ S, β p) * ∏ p ∈ T, β p = ∏ p ∈ L, β p :=
     Finset.prod_filter_mul_prod_filter_not L (fun p => p < 8388607) β
   rw [← hsplit]
-  exact mul_le_mul hhead htail (Finset.prod_nonneg fun p hp => (hB p (Finset.mem_filter.mp hp).1).1)
-    (Finset.prod_nonneg fun p hp => zero_le_one.trans (hc p hp))
+  exact mul_le_mul hhead htail (prod_nonneg fun p hp => (hB p (mem_filter.1 hp).1).1)
+    (prod_nonneg fun p hp => zero_le_one.trans (hc p hp))
 
 end Erdos1052SizeFour.SimpleMersenneBound
 
@@ -1450,12 +1451,12 @@ theorem free_prime_floor {m K K' : ℕ} {P A : Finset ℕ}
     k ≤ p := by
   classical
   have hab := S_abund hP hK hKK hE (Finset.insert_subset hp hA)
-  rw [Finset.prod_insert hfree, Finset.prod_insert hfree] at hab
+  rw [prod_insert hfree, prod_insert hfree] at hab
   let a := ∏ r ∈ A, (r + 1)
   let b := ∏ r ∈ A, r
   change (p + 1) * a < 2 * (p * b) at hab
   change 2 * (k - 1) * b ≤ k * a at hbound
-  have hb : 0 < b := Finset.prod_pos fun r hr => (hP r (hA hr)).1.pos
+  have hb : 0 < b := prod_pos fun r hr => (hP r (hA hr)).1.pos
   have hδ : a < 2 * b := by
     by_contra! h
     have h' := Nat.mul_le_mul_right p h
@@ -1541,11 +1542,11 @@ theorem node_simple_four {m K K' : ℕ} {N P : Finset ℕ} (hP : ∀ p ∈ P, p.
     S2 991 (by norm_num) (by norm_num) (big_notMem hNb (by norm_num)) p hp 7927 h7927 hd (by norm_num)
   have hA : SimpleAbundanceFloor.smallSimple ⊆ P := by
     intro x hx
-    simp only [SimpleAbundanceFloor.smallSimple, Finset.mem_insert, Finset.mem_singleton] at hx
+    simp only [SimpleAbundanceFloor.smallSimple, mem_insert, mem_singleton] at hx
     rcases hx with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> assumption
   have mod3 (p : ℕ) (hp : p ∈ P) (hlarge : 1783 ≤ p) : p % 3 = 1 := by
     have hdiv : ¬ 3 ∣ p := fun h => by
-      have he := (Nat.prime_dvd_prime_iff_eq (by norm_num : Nat.Prime 3) (hP p hp).1).mp h
+      have he := (Nat.prime_dvd_prime_iff_eq (by norm_num : Nat.Prime 3) (hP p hp).1).1 h
       omega
     have hnext : ¬ 3 ∣ p + 1 := fun h => by have := T3 p hp h; omega
     omega
@@ -1633,12 +1634,9 @@ theorem node_simple_four {m K K' : ℕ} {N P : Finset ℕ} (hP : ∀ p ∈ P, p.
         swap
         · exact Or.inr (SimpleAbundanceFloor.free_prime_floor hP (K_pos hN hK) hKK1 E
             hA hrP hmA SimpleAbundanceFloor.smallSimple_witness)
-        simp only [SimpleAbundanceFloor.smallSimple, Finset.mem_insert, Finset.mem_singleton] at hmA
+        simp only [SimpleAbundanceFloor.smallSimple, mem_insert, mem_singleton] at hmA
         rcases hmA with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-        · omega
-        · omega
-        · omega
-        · omega
+        iterate 4 omega
         · have he := T31 p hp hrd
           norm_num [he] at hd
         · have he := T223 p hp hrd
@@ -1719,7 +1717,7 @@ theorem node_simple_four {m K K' : ℕ} {N P : Finset ℕ} (hP : ∀ p ∈ P, p.
     else if p = 524287 then mersenne524287 else β p
   let M := (∏ p ∈ SimpleMersenneBound.small, cM p) * remainingMersenne
   have hcM (p : ℕ) (hp : p ∈ SimpleMersenneBound.small) : 1 ≤ cM p := by
-    simp only [SimpleMersenneBound.small, Finset.mem_insert, Finset.mem_singleton] at hp
+    simp only [SimpleMersenneBound.small, mem_insert, mem_singleton] at hp
     rcases hp with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
       norm_num [cM, b3, b7, b31, b127, mersenne8191, mersenne131071, mersenne524287,
         continuation1783, generic] <;> linarith only [hC₁, hM₀]
@@ -1756,9 +1754,9 @@ theorem node_simple_four {m K K' : ℕ} {N P : Finset ℕ} (hP : ∀ p ∈ P, p.
   · have hEq : M = β 3 * β 7 * β 31 * β 127 *
         (M₀ * mersenne131071 * mersenne524287 * remainingMersenne) := by
       unfold M SimpleMersenneBound.small
-      rw [Finset.prod_insert (by decide), Finset.prod_insert (by decide), Finset.prod_insert (by decide),
-        Finset.prod_insert (by decide), Finset.prod_insert (by decide), Finset.prod_insert (by decide),
-        Finset.prod_singleton]
+      rw [prod_insert (by decide), prod_insert (by decide), prod_insert (by decide),
+        prod_insert (by decide), prod_insert (by decide), prod_insert (by decide),
+        prod_singleton]
       norm_num [cM] <;> ring
     rw [hEq, b3, b7, b31, b127]
     simpa only [mul_one, mul_assoc] using hfin
@@ -1770,9 +1768,6 @@ open scoped BigOperators
 namespace Erdos1052SizeFour.HigherCertificate
 
 private def fixed : Finset ℕ := {65537, 414721, 44479210368001}
-end Erdos1052SizeFour.HigherCertificate
-
-namespace Erdos1052SizeFour.HigherCertificate
 
 open OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H2_R1_H1_R1_H1_R1.Erdos1052C7
 
@@ -1789,8 +1784,8 @@ theorem composites_small (S : Finset ℕ) (hmin : ∀ p ∈ S, 4538 ≤ p)
   change X ≤ _ at hsum
   have hpos (p : ℕ) (hp : p ∈ S) : (4538 : ℚ) ≤ p := by exact_mod_cast (hmin p hp)
   have hn (p : ℕ) (hp : p ∈ S) : 0 ≤ x p := div_nonneg (by norm_num) (by linarith [hpos p hp])
-  have hX : 0 ≤ X := Finset.sum_nonneg hn
-  have hfac : (∏ p ∈ S, (1 + x p)) = P := Finset.prod_congr rfl fun p hp => by
+  have hX : 0 ≤ X := sum_nonneg hn
+  have hfac : (∏ p ∈ S, (1 + x p)) = P := prod_congr rfl fun p hp => by
     dsimp [x]
     have hd : (p : ℚ) - 1 ≠ 0 := by linarith [hpos p hp]
     field_simp
@@ -1805,8 +1800,8 @@ theorem composites_small (S : Finset ℕ) (hmin : ∀ p ∈ S, 4538 ≤ p)
   have hPX := le_of_mul_le_mul_left he (show 0 < 1-X by linarith)
   have hsub : X - Y ≤ X / 4538 := by
     dsimp [X, Y]
-    rw [← Finset.sum_sub_distrib, div_eq_mul_one_div (∑ p ∈ S, x p), Finset.sum_mul]
-    apply Finset.sum_le_sum
+    rw [← Finset.sum_sub_distrib, div_eq_mul_one_div (∑ p ∈ S, x p), sum_mul]
+    apply sum_le_sum
     intro p hp
     have hq : (p : ℚ) ≠ 0 := by linarith [hpos p hp]
     have hd : (p : ℚ) - 1 ≠ 0 := by linarith [hpos p hp]
@@ -1836,9 +1831,9 @@ theorem ratio_bound (S : Finset ℕ) (hcard : S.card = 4) (hfixed : fixed ⊆ S)
   have hcard' : (S \ fixed).card = 1 := by
     rw [Finset.card_sdiff_of_subset hfixed, hcard]
     decide
-  obtain ⟨q, hq⟩ := Finset.card_eq_one.mp hcard'
+  obtain ⟨q, hq⟩ := card_eq_one.1 hcard'
   have hqm : q ∈ S \ fixed := by rw [hq]; simp
-  have hq' : (3931 : ℚ) ≤ q := by exact_mod_cast hmin q (Finset.mem_sdiff.mp hqm).1
+  have hq' : (3931 : ℚ) ≤ q := by exact_mod_cast hmin q (mem_sdiff.1 hqm).1
   have hpow : (3931 : ℚ) ^ 2 ≤ (q : ℚ) ^ 2 :=
     pow_le_pow_left₀ (by norm_num) hq' _
   have hqf : f q ≤ f 3931 := by
@@ -1847,10 +1842,10 @@ theorem ratio_bound (S : Finset ℕ) (hcard : S.card = 4) (hfixed : fixed ⊆ S)
       (one_div_le_one_div_of_le (by norm_num : (0 : ℚ) < 3931 ^ 2) hpow)
   have hfixed' : ∏ p ∈ fixed, f p = f 65537 * f 414721 * f 44479210368001 := by
     unfold fixed
-    rw [Finset.prod_insert (by decide), Finset.prod_insert (by decide), Finset.prod_singleton]
+    rw [prod_insert (by decide), prod_insert (by decide), prod_singleton]
     ring
   change (∏ p ∈ S, f p) ≤ _
-  rw [← Finset.prod_sdiff hfixed, hq, Finset.prod_singleton, hfixed']
+  rw [← Finset.prod_sdiff hfixed, hq, prod_singleton, hfixed']
   refine (mul_le_mul_of_nonneg_right hqf (by positivity)).trans ?_
   norm_num [f]
 
@@ -1884,7 +1879,7 @@ theorem weight_nonneg (S : Finset ℕ) {u : ℕ} (hu : 4538 ≤ u) (hu3 : u % 3 
   unfold weight
   split
   · have h := SimpleResidueFiber.bounded_fiber_three (show 3931 ≤ u by omega) hu3 ∅ (by simp)
-    simp only [Finset.prod_empty] at h
+    simp only [prod_empty] at h
     linarith
   · have hh : (4538 : ℚ) ≤ u := by exact_mod_cast hu
     split_ifs <;> apply div_nonneg <;> linarith
@@ -1904,7 +1899,7 @@ private theorem fixed_bound (S : Finset ℕ) (hfixed : fixed ⊆ S) :
   have hL : weight S 44479210368001 = (4 / (3 * 44479210368001 - 4) : ℚ) := by
     simp [weight, detailed, large, fixed]
   unfold fixed
-  rw [Finset.sum_insert (by decide), Finset.sum_insert (by decide), Finset.sum_singleton]
+  rw [sum_insert (by decide), sum_insert (by decide), Finset.sum_singleton]
   rw [weight, if_pos hf]
   change leafProduct 65537 - 1 + (weight S 414721 + weight S 44479210368001) + _ ≤ _
   rw [show weight S 414721 = leafProduct 414721 - 1 by rw [weight, if_pos hm], hL]
@@ -1938,8 +1933,8 @@ private theorem composites_small (S : Finset ℕ) (hmin : ∀ p ∈ S, 3931 ≤ 
   change X ≤ _ at hsum
   have hpos (p : ℕ) (hp : p ∈ S) : (3931 : ℚ) ≤ p := by exact_mod_cast (hmin p hp)
   have hn (p : ℕ) (hp : p ∈ S) : 0 ≤ x p := div_nonneg (by norm_num) (by linarith [hpos p hp])
-  have hX : 0 ≤ X := Finset.sum_nonneg hn
-  have hfac : (∏ p ∈ S, (1 + x p)) = P := Finset.prod_congr rfl fun p hp => by
+  have hX : 0 ≤ X := sum_nonneg hn
+  have hfac : (∏ p ∈ S, (1 + x p)) = P := prod_congr rfl fun p hp => by
     dsimp [x]
     have hd : (p : ℚ) - 1 ≠ 0 := by linarith [hpos p hp]
     field_simp
@@ -1954,8 +1949,8 @@ private theorem composites_small (S : Finset ℕ) (hmin : ∀ p ∈ S, 3931 ≤ 
   have hPX := le_of_mul_le_mul_left he (show 0 < 1-X by linarith)
   have hsub : X - Y ≤ X / 3931 := by
     dsimp [X, Y]
-    rw [← Finset.sum_sub_distrib, div_eq_mul_one_div (∑ p ∈ S, x p), Finset.sum_mul]
-    apply Finset.sum_le_sum
+    rw [← Finset.sum_sub_distrib, div_eq_mul_one_div (∑ p ∈ S, x p), sum_mul]
+    apply sum_le_sum
     intro p hp
     have hq : (p : ℚ) ≠ 0 := by linarith [hpos p hp]
     have hd : (p : ℚ) - 1 ≠ 0 := by linarith [hpos p hp]
@@ -1974,7 +1969,7 @@ private def weight (X : List ℕ) (q : ℕ) (S : Finset ℕ) (p : ℕ) : ℚ :=
 
 private theorem member_floor {q : ℕ} (hq : 3931 ≤ q) (p : ℕ) (hp : p ∈ insert q fixed) :
     3931 ≤ p := by
-  simp only [fixed, Finset.mem_insert, Finset.mem_singleton] at hp
+  simp only [fixed, mem_insert, mem_singleton] at hp
   rcases hp with rfl | rfl | rfl | rfl <;> omega
 
 private theorem mass {q : ℕ} (hlo : 3931 ≤ q) (hn : q ∉ fixed) :
@@ -1982,9 +1977,9 @@ private theorem mass {q : ℕ} (hlo : 3931 ≤ q) (hn : q ∉ fixed) :
   have hq : (3931 : ℚ) ≤ q := by exact_mod_cast hlo
   have hle := one_div_le_one_div_of_le (by norm_num : (0 : ℚ) < 3931 - 1)
     (show (3931 : ℚ) - 1 ≤ (q : ℚ) - 1 by linarith)
-  rw [Finset.sum_insert hn]
+  rw [sum_insert hn]
   unfold fixed
-  rw [Finset.sum_insert (by decide), Finset.sum_insert (by decide), Finset.sum_singleton]
+  rw [sum_insert (by decide), sum_insert (by decide), Finset.sum_singleton]
   norm_num at hle ⊢
   linarith
 
@@ -2000,12 +1995,12 @@ theorem smooth_weight_bound (X : List ℕ) {q : ℕ} (hlo : 3931 ≤ q) (hn : q 
   let C : ℚ := 4 * 3931 / (3 * 3931 - 4)
   have hC : 0 ≤ C := by norm_num [C]
   have hUlower (u : ℕ) (hu : u ∈ U) : 3931 ≤ u :=
-    (member_floor hlo _ ((hU u hu).2.2 _ (Nat.minFac_prime (hU u hu).2.1) (Nat.minFac_dvd u))).trans
-      (Nat.minFac_le (Nat.pos_of_ne_zero (hU u hu).1))
+    (member_floor hlo _ ((hU u hu).2.2 _ (Nat.minFac_prime (hU u hu).2.1) (minFac_dvd u))).trans
+      (minFac_le (Nat.pos_of_ne_zero (hU u hu).1))
   have h3 (p : ℕ) (hp : p ∈ S) : p % 3 ≠ 0 := by
     intro hh
-    have he := (Nat.prime_dvd_prime_iff_eq (by norm_num : Nat.Prime 3) (hprime p hp)).mp
-      (Nat.dvd_of_mod_eq_zero hh)
+    have he := (Nat.prime_dvd_prime_iff_eq (by norm_num : Nat.Prime 3) (hprime p hp)).1
+      (dvd_of_mod_eq_zero hh)
     have hh := member_floor hlo p hp
     omega
   have hcoef : 4 / 3 * (3 * ((3931 : ℕ) : ℚ) / (3 * ((3931 : ℕ) : ℚ) - 4)) = C := by norm_num [C]
@@ -2018,14 +2013,14 @@ theorem smooth_weight_bound (X : List ℕ) {q : ℕ} (hlo : 3931 ≤ q) (hn : q 
     by_cases he : p = q
     · subst p
       have h := SimplePathExclusions.bounded_fiber_three X hlo (h3 q hp) ∅ (by simp) (by simp)
-      simp only [Finset.prod_empty] at h
+      simp only [prod_empty] at h
       rw [weight, if_pos rfl]
       linarith
     · rw [weight, if_neg he]
       by_cases heF : p ∈ fixed
       · have hh : p = 65537 ∨ p = 414721 ∨ p = 44479210368001 := by simpa [fixed] using heF
         exact SimpleEightBudget.weight_nonneg S (by omega) (h3 p hp)
-      · exact False.elim (heF ((Finset.mem_insert.mp hp).resolve_left he))
+      · exact False.elim (heF ((mem_insert.1 hp).resolve_left he))
   have hweights := weight_sum_le S U (weight X q S) C hC hprime hU hnonneg
     (fun u hu hnot => hle u (hUlower u hu) hnot)
   have hcomp := composites_small S (member_floor hlo) (mass hlo hn)
@@ -2036,7 +2031,7 @@ theorem smooth_weight_bound (X : List ℕ) {q : ℕ} (hlo : 3931 ≤ q) (hn : q 
   have hEq : ∑ p ∈ S, weight X q S p =
       (SimplePathExclusions.leafProduct X q - 1) + ∑ p ∈ fixed, SimpleEightBudget.weight S p := by
     conv_lhs => change ∑ p ∈ insert q fixed, weight X q S p
-    rw [Finset.sum_insert hn, hfixedEq, weight, if_pos rfl]
+    rw [sum_insert hn, hfixedEq, weight, if_pos rfl]
   rw [hEq] at hweights
   norm_num [C, scale] at hweights hcomp hfixedBudget hcap ⊢
   linarith
@@ -2068,28 +2063,28 @@ theorem simple_four_leaves (X : List ℕ) (N L : Finset ℕ) (q : ℕ) (hshape :
   classical
   have hNge (p : ℕ) (hp : p ∈ N) : 3931 ≤ p := by
     rw [hshape] at hp
-    simp only [fixed, Finset.mem_insert, Finset.mem_singleton] at hp
+    simp only [fixed, mem_insert, mem_singleton] at hp
     rcases hp with rfl | rfl | rfl | rfl <;> omega
   let oddPart (p : ℕ) := (p + 1) / 2 ^ (p + 1).factorization 2
   have hfact (p : ℕ) (hp : p ∈ L) :
       1 ≤ (p + 1).factorization 2 ∧ p + 1 = 2 ^ (p + 1).factorization 2 * oddPart p :=
-    ⟨Nat.prime_two.factorization_pos_of_dvd (by omega) (hL p hp).1,
+    ⟨prime_two.factorization_pos_of_dvd (by omega) (hL p hp).1,
       (Nat.ordProj_mul_ordCompl_eq_self (p + 1) 2).symm⟩
   let U := L.image oddPart
   have hU (u : ℕ) (hu : u ∈ U) :
       u ≠ 0 ∧ u ≠ 1 ∧ ∀ p : ℕ, p.Prime → p ∣ u → p ∈ N := by
-    obtain ⟨p, hp, rfl⟩ := Finset.mem_image.mp hu
+    obtain ⟨p, hp, rfl⟩ := Finset.mem_image.1 hu
     have h0 : p + 1 ≠ 0 := by omega
     refine ⟨(Nat.ordCompl_pos 2 h0).ne', (hL p hp).2.2.1, fun r hr hd => ?_⟩
-    have hodd := Nat.not_dvd_ordCompl Nat.prime_two h0
+    have hodd := Nat.not_dvd_ordCompl prime_two h0
     have hr2 : r ≠ 2 := by rintro rfl; exact hodd hd
     exact (hL p hp).2.2.2 r hr hr2 (hd.trans (Nat.ordCompl_dvd (p + 1) 2))
   have hUge (u : ℕ) (hu : u ∈ U) : 3931 ≤ u :=
-    (hNge _ ((hU u hu).2.2 _ (Nat.minFac_prime (hU u hu).2.1) (Nat.minFac_dvd u))).trans
-      (Nat.minFac_le (Nat.pos_of_ne_zero (hU u hu).1))
+    (hNge _ ((hU u hu).2.2 _ (Nat.minFac_prime (hU u hu).2.1) (minFac_dvd u))).trans
+      (minFac_le (Nat.pos_of_ne_zero (hU u hu).1))
   have hU3 (u : ℕ) (hu : u ∈ U) : u % 3 ≠ 0 := by
     intro h
-    have hmem := (hU u hu).2.2 3 (by norm_num) (Nat.dvd_of_mod_eq_zero h)
+    have hmem := (hU u hu).2.2 3 (by norm_num) (dvd_of_mod_eq_zero h)
     have hs := hNge 3 hmem
     omega
   apply of_fibers L oddPart β (weight X q N) D
@@ -2100,40 +2095,40 @@ theorem simple_four_leaves (X : List ℕ) (N L : Finset ℕ) (q : ℕ) (hshape :
     · rename_i eq
       subst u
       have h := SimplePathExclusions.bounded_fiber_three X hlo (hU3 q hu) ∅ (by simp) (by simp)
-      simp only [Finset.prod_empty] at h
+      simp only [prod_empty] at h
       linarith
     · unfold SimpleEightBudget.weight
       split
       · have h := SimpleResidueFiber.bounded_fiber_three (hUge u hu) (hU3 u hu) ∅ (by simp)
-        simp only [Finset.prod_empty] at h
+        simp only [prod_empty] at h
         linarith
       · have h : (3931 : ℚ) ≤ u := by exact_mod_cast hUge u hu
         split_ifs <;> apply div_nonneg <;> linarith
   · intro u hu
     have hF (p : ℕ) (hp : p ∈ L.filter (fun p => oddPart p = u)) :
         p.Prime ∧ (p + 1) % 3 = 2 ∧ ∃ k, 1 ≤ k ∧ p + 1 = 2 ^ k * u := by
-      obtain ⟨hpL, he⟩ := Finset.mem_filter.mp hp
+      obtain ⟨hpL, he⟩ := mem_filter.1 hp
       obtain ⟨hk, hf⟩ := hfact p hpL
       exact ⟨hLprime p hpL, (hL p hpL).2.1, _, hk, he ▸ hf⟩
     have hprod : ∏ p ∈ L.filter (fun p => oddPart p = u), β p ≤
         ∏ p ∈ L.filter (fun p => oddPart p = u), SimplePathExclusions.pathWeight X 3 p := by
-      refine Finset.prod_le_prod (fun p hp => (hβ p (Finset.mem_filter.mp hp).1).1) (fun p hp => ?_)
+      refine prod_le_prod (fun p hp => (hβ p (mem_filter.1 hp).1).1) (fun p hp => ?_)
       obtain ⟨_, _, k, hk, he⟩ := hF p hp
       have hg := hUge u hu
       have hh := Nat.mul_le_mul_right u (Nat.pow_le_pow_right (by decide : 0 < 2) hk)
-      exact hβpath p (Finset.mem_filter.mp hp).1 (by omega)
+      exact hβpath p (mem_filter.1 hp).1 (by omega)
     unfold weight
     split
     · rename_i eq
       subst u
       have hb := hprod.trans (SimplePathExclusions.bounded_fiber_three X hlo (hU3 q hu) _ hF
-        (fun p hp => hX p (Finset.mem_filter.mp hp).1))
+        (fun p hp => hX p (mem_filter.1 hp).1))
       linarith
     · unfold SimpleEightBudget.weight
       split
       · have hp : ∏ p ∈ L.filter (fun p => oddPart p = u), SimplePathExclusions.pathWeight X 3 p ≤
             ∏ p ∈ L.filter (fun p => oddPart p = u), SimplePath.pathWeight 3 p := by
-          refine Finset.prod_le_prod (fun p hp => ?_) (fun p _ => SimplePathExclusions.path_le_plain X 3 p)
+          refine prod_le_prod (fun p hp => ?_) (fun p _ => SimplePathExclusions.path_le_plain X 3 p)
           have hge := (hF p hp).1.two_le
           have hb := (PathEnvelope.weight_bounds (SimplePathExclusions.child_size X) SimplePath.cutoff_size 3 hge).1
           exact (by positivity : (0 : ℚ) ≤ 1 + 1 / (p : ℚ)).trans hb
@@ -2143,12 +2138,12 @@ theorem simple_four_leaves (X : List ℕ) (N L : Finset ℕ) (q : ℕ) (hshape :
         · rename_i hl
           obtain ⟨hmem, hlarge, hn⟩ := hl
           rw [hshape] at hmem
-          obtain he | he := Finset.mem_insert.mp hmem
+          obtain he | he := mem_insert.1 hmem
           · omega
           · exact False.elim (hn he)
-        · refine (Finset.prod_le_prod
-            (fun p hp => (hβ p (Finset.mem_filter.mp hp).1).1)
-            (fun p hp => (hβ p (Finset.mem_filter.mp hp).1).2)).trans ?_
+        · refine (prod_le_prod
+            (fun p hp => (hβ p (mem_filter.1 hp).1).1)
+            (fun p hp => (hβ p (mem_filter.1 hp).1).2)).trans ?_
           exact fiber3 ((by decide : 3 ≤ 3931).trans (hUge u hu)) (hU3 u hu) _
             (fun p hp => (hF p hp).2)
 
@@ -2166,25 +2161,20 @@ private def valid (c d : ℚ) : Prop :=
       (mersenne8191 * mersenne131071 * mersenne524287 * remainingMersenne) *
       ((1 + 1 / 10000000) * (1 / (1 - d / 1000000000))) < 2
 
-theorem ordinary : valid (generic 149377) 187700 := by
-  unfold valid
-  decide +kernel
+theorem ckm1 (ν0 : _) (ν1 : _) (h : valid (generic ν0) ν1 := by
+    unfold valid
+    decide +kernel) :
+    valid (generic ν0) ν1 := h
 
-theorem choice4159 : valid (generic 240000) 192570 := by
-  unfold valid
-  decide +kernel
+def ordinary := ckm1 149377 187700
 
-theorem choice4951 : valid (generic 188137) 190360 := by
-  unfold valid
-  decide +kernel
+def choice4159 := ckm1 240000 192570
 
-theorem choice4261 : valid (generic 400000) 196084 := by
-  unfold valid
-  decide +kernel
+def choice4951 := ckm1 188137 190360
 
-theorem choice4231 : valid (generic 500000) 196548 := by
-  unfold valid
-  decide +kernel
+def choice4261 := ckm1 400000 196084
+
+def choice4231 := ckm1 500000 196548
 
 end Erdos1052SizeFour.SimpleFourNumerics
 
@@ -2218,20 +2208,21 @@ theorem cap4261 :
   decide +kernel
 
 theorem composites4261 (p : ℕ) (h : p.Prime) : p ∉ ([465193,7443103] : List ℕ) := by
-  simp only [List.mem_cons, List.not_mem_nil, or_false]
+  simp only [List.mem_cons, not_mem_nil, or_false]
   rintro (rfl | rfl) <;> norm_num at h
 
 theorem cap4231 : leafProduct [] 4231 - 1 ≤ (196548 - 4108 : ℚ) / 1000000000 := by
   decide +kernel
 
-theorem cap4231_no8191 : leafProduct [8191] 4231 - 1 ≤ (196548 - 4108 : ℚ) / 1000000000 := by
-  decide +kernel
+theorem ckm2 (ν0 : _) (ν3 : _) (h : leafProduct [ν0] 4231 - 1 ≤ (ν3 - 4108 : ℚ) / 1000000000 := by
+    decide +kernel) :
+    leafProduct [ν0] 4231 - 1 ≤ (ν3 - 4108 : ℚ) / 1000000000 := h
 
-theorem cap4231_no8461 : leafProduct [8461] 4231 - 1 ≤ (12000 - 4108 : ℚ) / 1000000000 := by
-  decide +kernel
+def cap4231_no8191 := ckm2 8191 196548
 
-theorem cap4231_no16381 : leafProduct [16381] 4231 - 1 ≤ (196548 - 4108 : ℚ) / 1000000000 := by
-  decide +kernel
+def cap4231_no8461 := ckm2 8461 12000
+
+def cap4231_no16381 := ckm2 16381 196548
 
 theorem cap8191_no16381 : pathWeight [16381] 3 8191 ≤ (1 + 127928 / 1000000000 : ℚ) := by
   decide +kernel
@@ -2287,8 +2278,8 @@ theorem bridge {p : ℕ} (hp : p.Prime) (hl : 3931 ≤ p) (hu : p < 16046)
   let s := i % 32
   have hq : p = 3931 + 2 * (32 * j + s) := by dsimp [i, j, s]; omega
   have hj : j < 190 := by dsimp [i, j]; omega
-  have hs : s < 32 := Nat.mod_lt _ (by decide)
-  have hh := List.all_eq_true.mp (hchunks j hj) s (List.mem_range.mpr hs)
+  have hs : s < 32 := mod_lt _ (by decide)
+  have hh := all_eq_true.1 (hchunks j hj) s (List.mem_range.2 hs)
   change (decide (16046 ≤ 3931 + 2 * (32 * j + s)) ||
     exceptional (3931 + 2 * (32 * j + s)) ||
     roundedCovered [(0,183592)] 4 (3931 + 2 * (32 * j + s))) = true at hh
@@ -2296,7 +2287,7 @@ theorem bridge {p : ℕ} (hp : p.Prime) (hl : 3931 ≤ p) (hu : p < 16046)
   have hcases : p = 4159 ∨ p = 4231 ∨ p = 4261 ∨ p = 4951 ∨
       scale * roundedLeaf p ≤ precision * 183592 := by
     simpa [exceptional, roundedCovered, show ¬ 16046 ≤ p by omega, show p < 48000 by omega,
-      htrial, Bool.or_eq_true, or_assoc] using hh
+      htrial, or_eq_true, or_assoc] using hh
   rcases hcases with he | he | he | he | he
   · exact Or.inl he
   · exact Or.inr (Or.inl he)
@@ -2305,15 +2296,12 @@ theorem bridge {p : ℕ} (hp : p.Prime) (hl : 3931 ≤ p) (hu : p < 16046)
   · right; right; right; right
     have heq : (scale : ℚ) * roundedLeaf p ≤ (precision : ℚ) * 183592 := by exact_mod_cast he
     have hr := mul_le_mul_of_nonneg_left (rounded_leaf hp.two_le) (show 0 ≤ (scale : ℚ) by positivity)
-    apply (le_div_iff₀ (by decide : 0 < (scale : ℚ))).mpr
+    apply (le_div_iff₀ (by decide : 0 < (scale : ℚ))).2
     apply le_of_mul_le_mul_left _ (show 0 < (precision : ℚ) by decide)
     calc
       _ = (scale : ℚ) * ((precision : ℚ) * (leafProduct p - 1)) := by ring
       _ ≤ _ := hr.trans heq
 
-end Erdos1052SizeFour.SimpleFourCoverage
-
-namespace Erdos1052SizeFour.SimpleFourCoverage
 
 private def fastCheckChunk (j : ℕ) : Bool :=
   (List.range 32).all fun i =>
@@ -2349,22 +2337,22 @@ theorem allowed {p : ℕ} (hp : p.Prime) (hlarge : 1783 ≤ p)
     passes p = true := by
   have hbounds : divisors.all (fun d => decide (1 < d ∧ d ≤ 397)) = true := by decide
   have hprime : divisors.all (fun d => p % d != 0) = true := by
-    apply List.all_eq_true.mpr
+    apply all_eq_true.2
     intro d hd
-    have hc := List.all_eq_true.mp hbounds d hd
+    have hc := all_eq_true.1 hbounds d hd
     simp only [decide_eq_true_eq] at hc
-    apply bne_iff_ne.mpr
+    apply bne_iff_ne.2
     intro he
-    have hcases := (Nat.dvd_prime hp).mp (Nat.dvd_of_mod_eq_zero he)
+    have hcases := (Nat.dvd_prime hp).1 (dvd_of_mod_eq_zero he)
     omega
   have hsv : forbidden.all (fun d => (p + 1) % d != 0) = true := by
-    exact List.all_eq_true.mpr fun d hd =>
-      bne_iff_ne.mpr fun he => hnot d hd (Nat.dvd_of_mod_eq_zero he)
-  simp only [passes, hprime, hsv, Bool.true_and, Bool.and_eq_true, Bool.or_eq_true,
+    exact all_eq_true.2 fun d hd =>
+      bne_iff_ne.2 fun he => hnot d hd (dvd_of_mod_eq_zero he)
+  simp only [passes, hprime, hsv, Bool.true_and, Bool.and_eq_true, or_eq_true,
     beq_iff_eq, bne_iff_ne]
-  exact ⟨⟨or_iff_not_imp_right.mpr (fun hd => h5 (Nat.dvd_of_mod_eq_zero (not_not.mp hd))),
-    or_iff_not_imp_right.mpr (fun hd => h7 (Nat.dvd_of_mod_eq_zero (not_not.mp hd)))⟩,
-    or_iff_not_imp_right.mpr (fun hd => h31 (Nat.dvd_of_mod_eq_zero (not_not.mp hd)))⟩
+  exact ⟨⟨or_iff_not_imp_right.2 (fun hd => h5 (dvd_of_mod_eq_zero (not_not.1 hd))),
+    or_iff_not_imp_right.2 (fun hd => h7 (dvd_of_mod_eq_zero (not_not.1 hd)))⟩,
+    or_iff_not_imp_right.2 (fun hd => h31 (dvd_of_mod_eq_zero (not_not.1 hd)))⟩
 
 private def test (r : ℕ) : Bool :=
   decide (6316 ≤ r) || !(passes r && passes (38 * r - 1)) || (r == 6073 || r == 6121)
@@ -2387,11 +2375,11 @@ theorem two_candidates {r : ℕ} (hlo : 2497 ≤ r) (hhi : r < 6316) (hodd : r %
     dsimp [i, j, s]
     omega
   have hj : j < 60 := by dsimp [i, j]; omega
-  have hs : s < 32 := Nat.mod_lt _ (by decide)
-  have ht := List.all_eq_true.mp (all_chunks j hj) s (List.mem_range.mpr hs)
+  have hs : s < 32 := mod_lt _ (by decide)
+  have ht := all_eq_true.1 (all_chunks j hj) s (List.mem_range.2 hs)
   change test (2497 + 2 * (32 * j + s)) = true at ht
   rw [← hh] at ht
-  simpa [test, hr, hp, Bool.or_eq_true, show ¬6316 ≤ r by omega] using ht
+  simpa [test, hr, hp, or_eq_true, show ¬6316 ≤ r by omega] using ht
 
 open OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H2_R1_H1_R1_H1_R1.Erdos1052C9
 
@@ -2400,9 +2388,6 @@ theorem small_path_caps :
       FourthCertificate.pathWeight 2 232597 ≤ FourthCertificate.generic 240000 := by
   decide +kernel
 
-end Erdos1052SizeFour.SimpleParent19Screen
-
-namespace Erdos1052SizeFour.SimpleParent19Screen
 
 open OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H2_R1_H1_R1_H1_R1.Erdos1052C9
 
@@ -2453,16 +2438,16 @@ theorem small_parent_cofactor {p : ℕ} (hp : p.Prime) (hlo : 67753 ≤ p) (hhi 
   have ht1 : t = 1 := by
     by_contra ht1
     have hto : Odd t := by
-      apply Nat.not_even_iff_odd.mp
+      apply not_even_iff_odd.1
       intro heven
-      exact (Nat.not_even_iff_odd.mpr hodd) (even_iff_two_dvd.mpr
-        (dvd_trans (even_iff_two_dvd.mp heven) ⟨r, by rw [hmt, mul_comm]⟩))
+      exact (not_even_iff_odd.2 hodd) (even_iff_two_dvd.2
+        (dvd_trans (even_iff_two_dvd.1 heven) ⟨r, by rw [hmt, mul_comm]⟩))
     obtain ⟨s, l, hs, hs2, htl, hl⟩ := odd_prime_factor hto ht1
     have hstd : s ∣ t := ⟨l, htl⟩
     have hsdm := hstd.trans (show t ∣ m from ⟨r, by rw [hmt, mul_comm]⟩)
     have hs19 : s ≠ 19 := fun h => hm19 (h ▸ hsdm)
     have hslo : 1783 ≤ s := hmin s hs hs2 hs19 (hsdm.trans hdiv)
-    have hsl := Nat.le_of_dvd (show 0 < t by omega) hstd
+    have hsl := le_of_dvd (show 0 < t by omega) hstd
     have hprod := Nat.mul_le_mul hrlo (hslo.trans hsl)
     norm_num at hprod
     rw [← hmt] at hprod
@@ -2525,21 +2510,19 @@ theorem from_chunks {q lower limit p : ℕ} {mandatory X : List ℕ}
   let s := i % 32
   have hrEq : r = 1783 + 2 * (32 * j + s) := by dsimp [i, j, s]; omega
   have hj : j < 178 := by dsimp [i, j]; omega
-  have hs : s < 32 := Nat.mod_lt _ (by decide)
-  have hc := List.all_eq_true.mp (hchunks j hj) s (List.mem_range.mpr hs)
+  have hs : s < 32 := mod_lt _ (by decide)
+  have hc := all_eq_true.1 (hchunks j hj) s (List.mem_range.2 hs)
   change (!(plausible q lower mandatory (1783 + 2 * (32 * j + s))) ||
       ([38,76,152] : List ℕ).all (checkParent limit X (1783 + 2 * (32 * j + s)))) = true at hc
   rw [← hrEq] at hc
   simp only [hpl, Bool.not_true, Bool.false_or] at hc
   have hb (a : ℕ) (ham : a ∈ ([38,76,152] : List ℕ)) (he : p + 1 = a * r) :
       pathWeight X 3 p ≤ generic limit := by
-    have hh := List.all_eq_true.mp hc a ham
+    have hh := all_eq_true.1 hc a ham
     have hep : a * r - 1 = p := by omega
     simpa [checkParent, hep, hu, hpass, htp] using hh
   rcases ha with ha | ha | ha
-  · exact hb 38 (by decide) ha
-  · exact hb 76 (by decide) ha
-  · exact hb 152 (by decide) ha
+  exacts [hb 38 (by decide) ha, hb 76 (by decide) ha, hb 152 (by decide) ha]
 
 end Erdos1052SizeFour.SimpleFourParentTable
 
@@ -2592,16 +2575,16 @@ theorem parent_candidates_with_extra {p q : ℕ} (hp : p.Prime) (hlo : 67753 ≤
   have ht1 : t = 1 := by
     by_contra ht1
     have hto : Odd t := by
-      apply Nat.not_even_iff_odd.mp
+      apply not_even_iff_odd.1
       intro heven
-      exact (Nat.not_even_iff_odd.mpr hodd) (even_iff_two_dvd.mpr
-        (dvd_trans (even_iff_two_dvd.mp heven) ⟨r, by rw [hmt, mul_comm]⟩))
+      exact (not_even_iff_odd.2 hodd) (even_iff_two_dvd.2
+        (dvd_trans (even_iff_two_dvd.1 heven) ⟨r, by rw [hmt, mul_comm]⟩))
     obtain ⟨s, l, hs, hs2, htl, hl⟩ := odd_prime_factor hto ht1
     have hstd : s ∣ t := ⟨l, htl⟩
     have hsdm := hstd.trans (show t ∣ m from ⟨r, by rw [hmt, mul_comm]⟩)
     have hs19 : s ≠ 19 := fun h => hm19 (h ▸ hsdm)
     have hslo : 1783 ≤ s := by rcases hmin s hs hs2 hs19 (hsdm.trans hdiv) with h | h <;> omega
-    have hsl := Nat.le_of_dvd (show 0 < t by omega) hstd
+    have hsl := le_of_dvd (show 0 < t by omega) hstd
     have hprod := Nat.mul_le_mul hrlo (hslo.trans hsl)
     norm_num at hprod
     rw [← hmt] at hprod
@@ -2624,7 +2607,7 @@ theorem parent_candidates_with_extra {p q : ℕ} (hp : p.Prime) (hlo : 67753 ≤
       subst p
       norm_num at hp
     · have hp' : p = 38 * r - 1 := by omega
-      have hodd' : r % 2 = 1 := by rw [hm] at hodd; exact Nat.odd_iff.mp hodd
+      have hodd' : r % 2 = 1 := by rw [hm] at hodd; exact Nat.odd_iff.1 hodd
       rcases hgood with hgood | rfl
       · rcases two_candidates hrlo' hrhi hodd' hgood.1 (hp' ▸ hpass) with rfl | rfl
         · exact Or.inl (by omega)
@@ -2699,7 +2682,7 @@ open Erdos1052SizeFour.HigherCertificate
 private theorem simple_mod_three {p : ℕ} (hp : p.Prime) (hl : 1783 ≤ p)
     (hn : ¬ 3 ∣ p + 1) : p % 3 = 1 := by
   have hdiv : ¬ 3 ∣ p := fun hd => by
-    have he := (Nat.prime_dvd_prime_iff_eq (by norm_num : Nat.Prime 3) hp).mp hd
+    have he := (Nat.prime_dvd_prime_iff_eq (by norm_num : Nat.Prime 3) hp).1 hd
     omega
   omega
 
@@ -2733,12 +2716,12 @@ theorem four_impossible_of_simple_given_chunks
   have h2 : 2 ∣ n := dvd_of_one_le_padicValNat (p := 2) (n := n)
     ((by decide : 1 ≤ 48).trans hm)
   have hNS : ∀ z ∈ S, z.Prime ∧ 128 ≤ z ∧ S.card + 3 ≤ z :=
-    fun z hz => ⟨((hS z).mp hz).1, hadm1 z hz⟩
+    fun z hz => ⟨((hS z).1 hz).1, hadm1 z hz⟩
   have hNb := adm_ge_2100 hNS hadm2
   obtain ⟨K, K', P, hP, hK, hKK1, hKr0, E, hmem⟩ := setup7 h hS h2
   obtain ⟨_, _, S2, _, _, _, _, _⟩ := facts hP hK E
   have mem (q : ℕ) (hq : q.Prime) (hqn : q ∣ n) (hlt : q < 2100) (hq2 : q ≠ 2) : q ∈ P :=
-    (hmem q).mpr ⟨hq, hq2, hqn, big_notMem hNb hlt⟩
+    (hmem q).2 ⟨hq, hq2, hqn, big_notMem hNb hlt⟩
   have m3 := mem 3 (by norm_num) h3 (by norm_num) (by norm_num)
   have m5 := mem 5 (by norm_num) h5 (by norm_num) (by norm_num)
   have m7 := mem 7 (by norm_num) h7 (by norm_num) (by norm_num)
@@ -2754,35 +2737,35 @@ theorem four_impossible_of_simple_given_chunks
   have hcat : ∀ q ∈ P, q < 1899 →
       q = 3 ∨ q = 5 ∨ q = 7 ∨ q = 19 ∨ q = 31 ∨ q = 223 ∨ q = 991 ∨ q = 1783 := by
     intro q hq hlt
-    obtain ⟨hqp, hq2, hqn, _⟩ := (hmem q).mp hq
+    obtain ⟨hqp, hq2, hqn, _⟩ := (hmem q).1 hq
     exact (hsmall q hqp hqn hlt).resolve_left hq2
   have n607 : 607 ∉ P := by
     intro hx
-    obtain ⟨hp, _, hd, _⟩ := (hmem 607).mp hx
+    obtain ⟨hp, _, hd, _⟩ := (hmem 607).1 hx
     have hc := hsmall 607 hp hd (by norm_num)
     norm_num at hc
   have m7927 : 7927 ∈ P :=
-    (hmem 7927).mpr ⟨by norm_num, by decide, hsimple.1, hsimple.2⟩
+    (hmem 7927).2 ⟨by norm_num, by decide, hsimple.1, hsimple.2⟩
   have h61 : ¬ 61 ∣ n := by
     intro h61
     have hh := hsmall 61 (by norm_num) h61 (by decide)
     norm_num at hh
   have hL := Erdos1052.TerminalBounds.force_large_prime h hS hadm1 hadm2 ha32 ha5 h61
-  have hFmem := (hS 65537).mpr
+  have hFmem := (hS 65537).2
     ⟨OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H2_R1_H1_R1_H1_R1_H3_R1_H1_R2.prime_65537, by decide, hF⟩
-  have hMmem := (hS 414721).mpr
+  have hMmem := (hS 414721).2
     ⟨OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H2_R1_H1_R1_H1_R1_H3_R1_H1_R2.prime_414721, by decide, hM⟩
   have hfixed : fixed ⊆ S := by
     intro p hp
-    simp only [fixed, Finset.mem_insert, Finset.mem_singleton] at hp
+    simp only [fixed, mem_insert, mem_singleton] at hp
     rcases hp with rfl | rfl | rfl <;> assumption
   have hmin : ∀ p ∈ S, S.card + 3 ≤ p := fun p hp => (hadm1 p hp).2
   have hex : (S \ fixed).card = 1 := by
     rw [Finset.card_sdiff_of_subset hfixed, hcard]
     decide
-  obtain ⟨q, hq⟩ := Finset.card_eq_one.mp hex
+  obtain ⟨q, hq⟩ := card_eq_one.1 hex
   have hdq : q ∈ S \ fixed := by rw [hq]; simp
-  obtain ⟨hqs, hqnot⟩ := Finset.mem_sdiff.mp hdq
+  obtain ⟨hqs, hqnot⟩ := mem_sdiff.1 hdq
   have hshape : S = insert q fixed := by
     have hu := Finset.sdiff_union_of_subset hfixed
     rw [hq, Finset.singleton_union] at hu
@@ -2792,21 +2775,19 @@ theorem four_impossible_of_simple_given_chunks
   have hth := hthick
   have hf : 65537 ∉ ({414721, 44479210368001} : Finset ℕ) := by decide
   have hg : 414721 ∉ ({44479210368001} : Finset ℕ) := by decide
-  rw [hcard, hshape, Finset.prod_insert hqnot] at hc
-  rw [hshape, Finset.prod_insert hqnot] at hth
+  rw [hcard, hshape, prod_insert hqnot] at hc
+  rw [hshape, prod_insert hqnot] at hth
   unfold fixed at hc hth
-  rw [Finset.prod_insert hf, Finset.prod_insert hg, Finset.prod_singleton] at hc hth
+  rw [prod_insert hf, prod_insert hg, prod_singleton] at hc hth
   obtain ⟨hql, hqu⟩ := fourth_interval hq7
     (by convert hc using 1 <;> ring)
     (by convert hth using 1 <;> ring)
   have hfloor (p : ℕ) (hp : p ∈ S) : 3931 ≤ p := by
     rw [hshape] at hp
-    simp only [fixed, Finset.mem_insert, Finset.mem_singleton] at hp
+    simp only [fixed, mem_insert, mem_singleton] at hp
     rcases hp with rfl | rfl | rfl | rfl
     · exact hql
-    · decide
-    · decide
-    · decide
+    all_goals decide
   have hratio := hKr0.trans (SimpleFourKernel.ratio_bound S hcard hfixed hfloor)
   have hsetPrime (p : ℕ) (hp : p ∈ insert q fixed) : p.Prime :=
     (hNS p (hshape ▸ hp)).1
@@ -2825,7 +2806,7 @@ theorem four_impossible_of_simple_given_chunks
     apply SimpleParent19Screen.allowed (hP p hp).1 hlo _ (T5 p hp) (T7 p hp) (T31 p hp)
     intro d hd hdp
     have hrList : d.Prime ∧ d ≠ 2 ∧ d < 1899 ∧ d ∉ SimpleAbundanceFloor.smallSimple := by
-      simp only [SimpleParent19Screen.forbidden, List.mem_cons, List.not_mem_nil, or_false] at hd
+      simp only [SimpleParent19Screen.forbidden, List.mem_cons, not_mem_nil, or_false] at hd
       rcases hd with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
         rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
         norm_num [SimpleAbundanceFloor.smallSimple]
@@ -2836,12 +2817,10 @@ theorem four_impossible_of_simple_given_chunks
     rcases hh with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide
   have hfixedCases (r : ℕ) (hr : r ∈ S) (hrl : r < 13158) : r = q := by
     rw [hshape] at hr
-    simp only [fixed, Finset.mem_insert, Finset.mem_singleton] at hr
+    simp only [fixed, mem_insert, mem_singleton] at hr
     rcases hr with rfl | rfl | rfl | rfl
     · rfl
-    · exact False.elim ((by decide : ¬ 65537 < 13158) hrl)
-    · exact False.elim ((by decide : ¬ 414721 < 13158) hrl)
-    · exact False.elim ((by decide : ¬ 44479210368001 < 13158) hrl)
+    exacts [False.elim ((by decide : ¬ 65537 < 13158) hrl), False.elim ((by decide : ¬ 414721 < 13158) hrl), False.elim ((by decide : ¬ 44479210368001 < 13158) hrl)]
   have coarse (p : ℕ) (hp : p ∈ P) (hd : 19 ∣ p + 1) (hsq : ¬19 * 19 ∣ p + 1)
       (hl : 67753 ≤ p) (hu : p < 240000)
       (hmins : ∀ r : ℕ, r.Prime → r ≠ 2 → r ≠ 19 → r ∣ p + 1 → r = 1783 ∨ 2497 ≤ r) :
@@ -2889,7 +2868,7 @@ theorem four_impossible_of_simple_given_chunks
     have excluded (r : ℕ) (hr : r.Prime) (hr2 : r ≠ 2) (hrl : r < 1899)
         (hbad : r ≠ 3 ∧ r ≠ 5 ∧ r ≠ 7 ∧ r ≠ 19 ∧ r ≠ 31 ∧ r ≠ 223 ∧ r ≠ 991 ∧ r ≠ 1783)
         (hdiv : (p + 1) % r = 0) : False := by
-      have hrP := S1 r hr hr2 (big_notMem hNb (hrl.trans (by decide))) p hp (Nat.dvd_of_mod_eq_zero hdiv)
+      have hrP := S1 r hr hr2 (big_notMem hNb (hrl.trans (by decide))) p hp (dvd_of_mod_eq_zero hdiv)
       obtain ⟨a,b,c,d,e,f,g,i⟩ := hbad
       rcases hcat r hrP hrl with h | h | h | h | h | h | h | h
       exacts [a h, b h, c h, d h, e h, f h, g h, i h]
@@ -2933,7 +2912,7 @@ theorem four_impossible_of_simple_given_chunks
       unfold generic
       rw [le_div_iff₀ (by linarith only [ht'])]
       linarith only [ht']
-    have hd' : d / (1000000000 : ℚ) < 1 := (div_lt_iff₀ (by norm_num)).mpr (by linarith only [hd])
+    have hd' : d / (1000000000 : ℚ) < 1 := (div_lt_iff₀ (by norm_num)).2 (by linarith only [hd])
     refine node_simple_four hP hNS hK hratio hKK1 hfloor X hX (generic t)
       (d / 1000000000) m₀ hgen (generic_antitone (by decide) ht) hd' ?_
       E hm T3 T5 hcat m3 m5 m7 m19 m31 m223 m991 m1783 m7927 hsimple.2 n607
@@ -2984,14 +2963,14 @@ theorem four_impossible_of_simple_given_chunks
         cap4231_no16381 (broad _) (fun _ => cap8191_no16381) (by norm_num) no16381
     have hForced : forced ⊆ P := by
       intro r hr
-      simp only [forced, Finset.mem_insert, Finset.mem_singleton] at hr
+      simp only [forced, mem_insert, mem_singleton] at hr
       rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> assumption
     refine use_case [] 500000 196548 _ (by decide) (by decide) (by simp) cap4231
       (table [] [7927,8191,8461,16381] 10084 500000 (by decide) (by decide)
         hchunks4231 ?_) (mersenneDefault _) mersenneOne SimpleFourNumerics.choice4231
     intro p hp r hr hr2 hr19 hrd hrP hrl
     by_cases hh : r ∈ forced
-    · simp only [forced, Finset.mem_insert, Finset.mem_singleton] at hh
+    · simp only [forced, mem_insert, mem_singleton] at hh
       rcases hh with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
         norm_num at hrl <;> norm_num
     · exact Or.inr (Or.inr (SimpleAbundanceFloor.free_prime_floor hP (K_pos hNS hK) hKK1 E
@@ -3013,125 +2992,76 @@ end Erdos1052SizeFour.TerminalBounds
 namespace Erdos1052SizeFour.SimpleFourCoverage
 
 set_option maxRecDepth 100000 in
+section
 set_option maxHeartbeats 6000000 in
+section
 theorem block_0 (j : ℕ) (hlo : 0 ≤ j) (hhi : j < 18) :
     checkChunk j = true := by
   rw [← fast_check_chunk_eq]
   interval_cases j <;> rfl
 
-end Erdos1052SizeFour.SimpleFourCoverage
 
-namespace Erdos1052SizeFour.SimpleFourCoverage
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 6000000 in
 theorem block_18 (j : ℕ) (hlo : 18 ≤ j) (hhi : j < 36) :
     checkChunk j = true := by
   rw [← fast_check_chunk_eq]
   interval_cases j <;> rfl
 
-end Erdos1052SizeFour.SimpleFourCoverage
 
-namespace Erdos1052SizeFour.SimpleFourCoverage
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 6000000 in
 theorem block_36 (j : ℕ) (hlo : 36 ≤ j) (hhi : j < 54) :
     checkChunk j = true := by
   rw [← fast_check_chunk_eq]
   interval_cases j <;> rfl
 
-end Erdos1052SizeFour.SimpleFourCoverage
 
-namespace Erdos1052SizeFour.SimpleFourCoverage
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 6000000 in
 theorem block_54 (j : ℕ) (hlo : 54 ≤ j) (hhi : j < 72) :
     checkChunk j = true := by
   rw [← fast_check_chunk_eq]
   interval_cases j <;> rfl
 
-end Erdos1052SizeFour.SimpleFourCoverage
 
-namespace Erdos1052SizeFour.SimpleFourCoverage
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 6000000 in
 theorem block_72 (j : ℕ) (hlo : 72 ≤ j) (hhi : j < 90) :
     checkChunk j = true := by
   rw [← fast_check_chunk_eq]
   interval_cases j <;> rfl
 
-end Erdos1052SizeFour.SimpleFourCoverage
 
-namespace Erdos1052SizeFour.SimpleFourCoverage
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 6000000 in
 theorem block_90 (j : ℕ) (hlo : 90 ≤ j) (hhi : j < 108) :
     checkChunk j = true := by
   rw [← fast_check_chunk_eq]
   interval_cases j <;> rfl
 
-end Erdos1052SizeFour.SimpleFourCoverage
 
-namespace Erdos1052SizeFour.SimpleFourCoverage
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 6000000 in
 theorem block_108 (j : ℕ) (hlo : 108 ≤ j) (hhi : j < 126) :
     checkChunk j = true := by
   rw [← fast_check_chunk_eq]
   interval_cases j <;> rfl
 
-end Erdos1052SizeFour.SimpleFourCoverage
 
-namespace Erdos1052SizeFour.SimpleFourCoverage
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 6000000 in
 theorem block_126 (j : ℕ) (hlo : 126 ≤ j) (hhi : j < 144) :
     checkChunk j = true := by
   rw [← fast_check_chunk_eq]
   interval_cases j <;> rfl
 
-end Erdos1052SizeFour.SimpleFourCoverage
 
-namespace Erdos1052SizeFour.SimpleFourCoverage
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 6000000 in
 theorem block_144 (j : ℕ) (hlo : 144 ≤ j) (hhi : j < 162) :
     checkChunk j = true := by
   rw [← fast_check_chunk_eq]
   interval_cases j <;> rfl
 
-end Erdos1052SizeFour.SimpleFourCoverage
 
-namespace Erdos1052SizeFour.SimpleFourCoverage
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 6000000 in
 theorem block_162 (j : ℕ) (hlo : 162 ≤ j) (hhi : j < 180) :
     checkChunk j = true := by
   rw [← fast_check_chunk_eq]
   interval_cases j <;> rfl
 
-end Erdos1052SizeFour.SimpleFourCoverage
 
-namespace Erdos1052SizeFour.SimpleFourCoverage
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 6000000 in
 theorem block_180 (j : ℕ) (hlo : 180 ≤ j) (hhi : j < 190) :
     checkChunk j = true := by
   rw [← fast_check_chunk_eq]
   interval_cases j <;> rfl
+end
+end
 
-end Erdos1052SizeFour.SimpleFourCoverage
-
-namespace Erdos1052SizeFour.SimpleFourCoverage
 
 theorem all_chunks (j : ℕ) (hj : j < 190) : checkChunk j = true := by
   by_cases h18 : j < 18
@@ -3161,304 +3091,160 @@ end Erdos1052SizeFour.SimpleFourCoverage
 namespace Erdos1052SizeFour.SimpleFourParentTable
 
 set_option maxRecDepth 100000 in
+section
 set_option maxHeartbeats 6000000 in
+section
 theorem block_4231_0 (j : ℕ) (hlo : 0 ≤ j) (hhi : j < 12) :
     checkChunk 4231 10084 500000 [7927,8191,8461,16381] [] j = true := by
   interval_cases j <;> decide +kernel
 
-end Erdos1052SizeFour.SimpleFourParentTable
 
-namespace Erdos1052SizeFour.SimpleFourParentTable
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 6000000 in
 theorem block_4231_12 (j : ℕ) (hlo : 12 ≤ j) (hhi : j < 24) :
     checkChunk 4231 10084 500000 [7927,8191,8461,16381] [] j = true := by
   interval_cases j <;> decide +kernel
 
-end Erdos1052SizeFour.SimpleFourParentTable
 
-namespace Erdos1052SizeFour.SimpleFourParentTable
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 6000000 in
 theorem block_4231_24 (j : ℕ) (hlo : 24 ≤ j) (hhi : j < 36) :
     checkChunk 4231 10084 500000 [7927,8191,8461,16381] [] j = true := by
   interval_cases j <;> decide +kernel
 
-end Erdos1052SizeFour.SimpleFourParentTable
 
-namespace Erdos1052SizeFour.SimpleFourParentTable
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 6000000 in
 theorem block_4231_36 (j : ℕ) (hlo : 36 ≤ j) (hhi : j < 48) :
     checkChunk 4231 10084 500000 [7927,8191,8461,16381] [] j = true := by
   interval_cases j <;> decide +kernel
 
-end Erdos1052SizeFour.SimpleFourParentTable
 
-namespace Erdos1052SizeFour.SimpleFourParentTable
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 6000000 in
 theorem block_4231_48 (j : ℕ) (hlo : 48 ≤ j) (hhi : j < 60) :
     checkChunk 4231 10084 500000 [7927,8191,8461,16381] [] j = true := by
   interval_cases j <;> decide +kernel
 
-end Erdos1052SizeFour.SimpleFourParentTable
 
-namespace Erdos1052SizeFour.SimpleFourParentTable
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 6000000 in
 theorem block_4231_60 (j : ℕ) (hlo : 60 ≤ j) (hhi : j < 72) :
     checkChunk 4231 10084 500000 [7927,8191,8461,16381] [] j = true := by
   interval_cases j <;> decide +kernel
 
-end Erdos1052SizeFour.SimpleFourParentTable
 
-namespace Erdos1052SizeFour.SimpleFourParentTable
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 6000000 in
 theorem block_4231_72 (j : ℕ) (hlo : 72 ≤ j) (hhi : j < 84) :
     checkChunk 4231 10084 500000 [7927,8191,8461,16381] [] j = true := by
   interval_cases j <;> decide +kernel
 
-end Erdos1052SizeFour.SimpleFourParentTable
 
-namespace Erdos1052SizeFour.SimpleFourParentTable
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 6000000 in
 theorem block_4231_84 (j : ℕ) (hlo : 84 ≤ j) (hhi : j < 96) :
     checkChunk 4231 10084 500000 [7927,8191,8461,16381] [] j = true := by
   interval_cases j <;> decide +kernel
 
-end Erdos1052SizeFour.SimpleFourParentTable
 
-namespace Erdos1052SizeFour.SimpleFourParentTable
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 6000000 in
 theorem block_4231_96 (j : ℕ) (hlo : 96 ≤ j) (hhi : j < 108) :
     checkChunk 4231 10084 500000 [7927,8191,8461,16381] [] j = true := by
   interval_cases j <;> decide +kernel
 
-end Erdos1052SizeFour.SimpleFourParentTable
 
-namespace Erdos1052SizeFour.SimpleFourParentTable
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 6000000 in
 theorem block_4231_108 (j : ℕ) (hlo : 108 ≤ j) (hhi : j < 120) :
     checkChunk 4231 10084 500000 [7927,8191,8461,16381] [] j = true := by
   interval_cases j <;> decide +kernel
 
-end Erdos1052SizeFour.SimpleFourParentTable
 
-namespace Erdos1052SizeFour.SimpleFourParentTable
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 6000000 in
 theorem block_4231_120 (j : ℕ) (hlo : 120 ≤ j) (hhi : j < 132) :
     checkChunk 4231 10084 500000 [7927,8191,8461,16381] [] j = true := by
   interval_cases j <;> decide +kernel
 
-end Erdos1052SizeFour.SimpleFourParentTable
 
-namespace Erdos1052SizeFour.SimpleFourParentTable
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 6000000 in
 theorem block_4231_132 (j : ℕ) (hlo : 132 ≤ j) (hhi : j < 144) :
     checkChunk 4231 10084 500000 [7927,8191,8461,16381] [] j = true := by
   interval_cases j <;> decide +kernel
 
-end Erdos1052SizeFour.SimpleFourParentTable
 
-namespace Erdos1052SizeFour.SimpleFourParentTable
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 6000000 in
 theorem block_4231_144 (j : ℕ) (hlo : 144 ≤ j) (hhi : j < 156) :
     checkChunk 4231 10084 500000 [7927,8191,8461,16381] [] j = true := by
   interval_cases j <;> decide +kernel
 
-end Erdos1052SizeFour.SimpleFourParentTable
 
-namespace Erdos1052SizeFour.SimpleFourParentTable
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 6000000 in
 theorem block_4231_156 (j : ℕ) (hlo : 156 ≤ j) (hhi : j < 168) :
     checkChunk 4231 10084 500000 [7927,8191,8461,16381] [] j = true := by
   interval_cases j <;> decide +kernel
 
-end Erdos1052SizeFour.SimpleFourParentTable
 
-namespace Erdos1052SizeFour.SimpleFourParentTable
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 6000000 in
 theorem block_4231_168 (j : ℕ) (hlo : 168 ≤ j) (hhi : j < 178) :
     checkChunk 4231 10084 500000 [7927,8191,8461,16381] [] j = true := by
   interval_cases j <;> decide +kernel
 
-end Erdos1052SizeFour.SimpleFourParentTable
 
-namespace Erdos1052SizeFour.SimpleFourParentTable
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 6000000 in
 theorem block_4261_0 (j : ℕ) (hlo : 0 ≤ j) (hhi : j < 12) :
     checkChunk 4261 2497 400000 [] [465193,7443103] j = true := by
   interval_cases j <;> decide +kernel
 
-end Erdos1052SizeFour.SimpleFourParentTable
 
-namespace Erdos1052SizeFour.SimpleFourParentTable
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 6000000 in
 theorem block_4261_12 (j : ℕ) (hlo : 12 ≤ j) (hhi : j < 24) :
     checkChunk 4261 2497 400000 [] [465193,7443103] j = true := by
   interval_cases j <;> decide +kernel
 
-end Erdos1052SizeFour.SimpleFourParentTable
 
-namespace Erdos1052SizeFour.SimpleFourParentTable
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 6000000 in
 theorem block_4261_24 (j : ℕ) (hlo : 24 ≤ j) (hhi : j < 36) :
     checkChunk 4261 2497 400000 [] [465193,7443103] j = true := by
   interval_cases j <;> decide +kernel
 
-end Erdos1052SizeFour.SimpleFourParentTable
 
-namespace Erdos1052SizeFour.SimpleFourParentTable
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 6000000 in
 theorem block_4261_36 (j : ℕ) (hlo : 36 ≤ j) (hhi : j < 48) :
     checkChunk 4261 2497 400000 [] [465193,7443103] j = true := by
   interval_cases j <;> decide +kernel
 
-end Erdos1052SizeFour.SimpleFourParentTable
 
-namespace Erdos1052SizeFour.SimpleFourParentTable
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 6000000 in
 theorem block_4261_48 (j : ℕ) (hlo : 48 ≤ j) (hhi : j < 60) :
     checkChunk 4261 2497 400000 [] [465193,7443103] j = true := by
   interval_cases j <;> decide +kernel
 
-end Erdos1052SizeFour.SimpleFourParentTable
 
-namespace Erdos1052SizeFour.SimpleFourParentTable
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 6000000 in
 theorem block_4261_60 (j : ℕ) (hlo : 60 ≤ j) (hhi : j < 72) :
     checkChunk 4261 2497 400000 [] [465193,7443103] j = true := by
   interval_cases j <;> decide +kernel
 
-end Erdos1052SizeFour.SimpleFourParentTable
 
-namespace Erdos1052SizeFour.SimpleFourParentTable
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 6000000 in
 theorem block_4261_72 (j : ℕ) (hlo : 72 ≤ j) (hhi : j < 84) :
     checkChunk 4261 2497 400000 [] [465193,7443103] j = true := by
   interval_cases j <;> decide +kernel
 
-end Erdos1052SizeFour.SimpleFourParentTable
 
-namespace Erdos1052SizeFour.SimpleFourParentTable
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 6000000 in
 theorem block_4261_84 (j : ℕ) (hlo : 84 ≤ j) (hhi : j < 96) :
     checkChunk 4261 2497 400000 [] [465193,7443103] j = true := by
   interval_cases j <;> decide +kernel
 
-end Erdos1052SizeFour.SimpleFourParentTable
 
-namespace Erdos1052SizeFour.SimpleFourParentTable
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 6000000 in
 theorem block_4261_96 (j : ℕ) (hlo : 96 ≤ j) (hhi : j < 108) :
     checkChunk 4261 2497 400000 [] [465193,7443103] j = true := by
   interval_cases j <;> decide +kernel
 
-end Erdos1052SizeFour.SimpleFourParentTable
 
-namespace Erdos1052SizeFour.SimpleFourParentTable
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 6000000 in
 theorem block_4261_108 (j : ℕ) (hlo : 108 ≤ j) (hhi : j < 120) :
     checkChunk 4261 2497 400000 [] [465193,7443103] j = true := by
   interval_cases j <;> decide +kernel
 
-end Erdos1052SizeFour.SimpleFourParentTable
 
-namespace Erdos1052SizeFour.SimpleFourParentTable
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 6000000 in
 theorem block_4261_120 (j : ℕ) (hlo : 120 ≤ j) (hhi : j < 132) :
     checkChunk 4261 2497 400000 [] [465193,7443103] j = true := by
   interval_cases j <;> decide +kernel
 
-end Erdos1052SizeFour.SimpleFourParentTable
 
-namespace Erdos1052SizeFour.SimpleFourParentTable
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 6000000 in
 theorem block_4261_132 (j : ℕ) (hlo : 132 ≤ j) (hhi : j < 144) :
     checkChunk 4261 2497 400000 [] [465193,7443103] j = true := by
   interval_cases j <;> decide +kernel
 
-end Erdos1052SizeFour.SimpleFourParentTable
 
-namespace Erdos1052SizeFour.SimpleFourParentTable
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 6000000 in
 theorem block_4261_144 (j : ℕ) (hlo : 144 ≤ j) (hhi : j < 156) :
     checkChunk 4261 2497 400000 [] [465193,7443103] j = true := by
   interval_cases j <;> decide +kernel
 
-end Erdos1052SizeFour.SimpleFourParentTable
 
-namespace Erdos1052SizeFour.SimpleFourParentTable
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 6000000 in
 theorem block_4261_156 (j : ℕ) (hlo : 156 ≤ j) (hhi : j < 168) :
     checkChunk 4261 2497 400000 [] [465193,7443103] j = true := by
   interval_cases j <;> decide +kernel
 
-end Erdos1052SizeFour.SimpleFourParentTable
 
-namespace Erdos1052SizeFour.SimpleFourParentTable
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 6000000 in
 theorem block_4261_168 (j : ℕ) (hlo : 168 ≤ j) (hhi : j < 178) :
     checkChunk 4261 2497 400000 [] [465193,7443103] j = true := by
   interval_cases j <;> decide +kernel
+end
+end
 
-end Erdos1052SizeFour.SimpleFourParentTable
-
-namespace Erdos1052SizeFour.SimpleFourParentTable
 
 theorem chunks_4231 (j : ℕ) (hj : j < 178) : checkChunk 4231 10084 500000 [7927,8191,8461,16381] [] j = true := by
   by_cases h12 : j < 12

@@ -1,4 +1,7 @@
 import OMAReductions.R_oeis_a238643_R1
+open Bool (and_eq_true)
+open Nat (count)
+open Set
 
 /-!
 Finite witness certificate for A238643.
@@ -50,7 +53,7 @@ private theorem trialComplete (x fuel d : ℕ)
     trial x fuel d = true := by
   induction fuel generalizing d with
   | zero =>
-      have hlt : x < d * d := Nat.sqrt_lt.mp (by omega)
+      have hlt : x < d * d := Nat.sqrt_lt.1 (by omega)
       simp [trial, hlt]
   | succ fuel ih =>
       by_cases hlt : x < d * d
@@ -76,18 +79,18 @@ private theorem primeB_spec (x : ℕ) :
     refine ⟨hh.1, ?_⟩
     intro d hd hs
     exact trialSound x (x.sqrt + 1) 2 hh.2 d hd
-      (Nat.le_sqrt.mp hs)
+      (Nat.le_sqrt.1 hs)
   · rintro ⟨hx, hp⟩
     have ht : trial x (x.sqrt + 1) 2 = true :=
       trialComplete x (x.sqrt + 1) 2 (by decide) (by omega)
-        (fun d hd hs => hp d hd (Nat.le_sqrt.mpr hs))
+        (fun d hd hs => hp d hd (Nat.le_sqrt.2 hs))
     simp [primeB, hx, ht]
 
 private def rawCount (n : ℕ) : ℕ :=
   (List.range n).countP primeB
 
 private theorem rawCount_eq (n : ℕ) :
-    Nat.count Nat.Prime n = rawCount n := by
+    count Nat.Prime n = rawCount n := by
   have he :
       (fun x : ℕ => decide (Nat.Prime x)) = primeB := by
     funext x
@@ -123,9 +126,9 @@ private def eligible (r p : ℕ) : Bool :=
   primeB p && primeB (2 * rawCount (p + 1) + 2 * r - 1)
 
 set_option maxRecDepth 4000 in
+section
 private theorem even_ok : evenCandidates.all (eligible 0) = true := by decide +kernel
 
-set_option maxRecDepth 4000 in
 private theorem odd_ok : oddCandidates.all (eligible 1) = true := by decide +kernel
 
 private def allowed (r : ℕ) : List ℕ :=
@@ -144,13 +147,13 @@ private def checkWitness (n p : ℕ) : Bool :=
 
 private theorem witness_pos {n p : ℕ} (h : checkWitness n p = true) :
     0 < OMA.S_oeis_a238643.a n := by
-  simp only [checkWitness, Bool.and_eq_true, decide_eq_true_eq, List.contains_iff_mem] at h
+  simp only [checkWitness, and_eq_true, decide_eq_true_eq, List.contains_iff_mem] at h
   have he := eligible_of_mem h.1.2
-  simp only [eligible, Bool.and_eq_true, primeB_spec] at he
+  simp only [eligible, and_eq_true, primeB_spec] at he
   unfold OMA.S_oeis_a238643.a
-  apply (Set.ncard_pos ((Set.finite_Iic n).subset (fun q hq => hq.2.1))).2
+  apply (ncard_pos ((finite_Iic n).subset (fun q hq => hq.2.1))).2
   refine ⟨p, he.1, h.1.1, ?_, (primeB_spec _).1 h.2⟩
-  change (2 * Nat.count Nat.Prime (p + 1) + 2 * (n % 2) - 1).Prime
+  change (2 * count Nat.Prime (p + 1) + 2 * (n % 2) - 1).Prime
   rw [rawCount_eq]
   exact he.2
 
@@ -167,7 +170,7 @@ private theorem cover_of_verify (lo : ℕ) (ps : List ℕ) (h : verify lo ps = t
   induction ps generalizing lo with
   | nil => intro n h₁ h₂; simp at h₂; omega
   | cons p ps ih =>
-    simp only [verify, Bool.and_eq_true] at h
+    simp only [verify, and_eq_true] at h
     intro n hn htop
     rcases eq_or_lt_of_le hn with rfl | hlt
     · exact witness_pos h.1
@@ -182,7 +185,6 @@ private theorem join {lo mid hi : ℕ} (a : Covers lo mid) (b : Covers mid hi) :
   · exact b n (by omega) hhi
 
 
-set_option maxRecDepth 4000 in
 private theorem block3 : Covers 3 103 :=
   cover_of_verify 3
     [3, 3, 3, 3, 3, 3, 5, 3, 3, 5, 3, 3, 3, 3, 5, 3, 19, 3, 3, 5,
@@ -191,7 +193,6 @@ private theorem block3 : Covers 3 103 :=
      5, 3, 3, 3, 3, 13, 11, 5, 3, 5, 13, 67, 3, 3, 3, 3, 19, 3, 3, 5,
      11, 3, 13, 3, 5, 3, 5, 3, 3, 7, 3, 3, 3, 5, 13, 3, 11, 5, 5, 5] (by decide +kernel)
 
-set_option maxRecDepth 4000 in
 private theorem block103 : Covers 103 203 :=
   cover_of_verify 103
     [3, 3, 3, 3, 23, 73, 19, 7, 3, 89, 3, 5, 13, 3, 3, 3, 5, 3, 13, 7,
@@ -200,7 +201,6 @@ private theorem block103 : Covers 103 203 :=
      3, 3, 5, 5, 3, 3, 19, 3, 5, 5, 5, 3, 3, 7, 5, 23, 101, 7, 3, 37,
      3, 5, 23, 3, 43, 3, 31, 3, 3, 37, 3, 13, 11, 3, 5, 3, 19, 3, 3, 5] (by decide +kernel)
 
-set_option maxRecDepth 4000 in
 private theorem block203 : Covers 203 303 :=
   cover_of_verify 203
     [3, 5, 3, 3, 3, 5, 11, 5, 3, 7, 5, 3, 3, 3, 13, 3, 5, 3, 3, 5,
@@ -209,7 +209,6 @@ private theorem block203 : Covers 203 303 :=
      3, 5, 43, 3, 13, 23, 11, 3, 3, 67, 11, 3, 3, 3, 3, 13, 11, 3, 11, 5,
      13, 7, 3, 3, 3, 3, 61, 7, 5, 5, 3, 3, 3, 3, 5, 5, 5, 5, 13, 7] (by decide +kernel)
 
-set_option maxRecDepth 4000 in
 private theorem block303 : Covers 303 403 :=
   cover_of_verify 303
     [3, 3, 5, 7, 3, 13, 5, 3, 5, 5, 3, 3, 11, 3, 5, 3, 31, 7, 11, 5,
@@ -218,7 +217,6 @@ private theorem block303 : Covers 303 403 :=
      3, 3, 3, 3, 19, 3, 11, 3, 11, 17, 3, 7, 3, 5, 3, 5, 61, 7, 13, 89,
      5, 3, 3, 37, 5, 3, 71, 5, 3, 37, 13, 3, 5, 3, 19, 3, 5, 5, 3, 17] (by decide +kernel)
 
-set_option maxRecDepth 4000 in
 private theorem block403 : Covers 403 503 :=
   cover_of_verify 403
     [13, 37, 3, 3, 113, 3, 109, 3, 3, 197, 3, 5, 13, 13, 3, 5, 251, 3, 13, 7,
@@ -227,7 +225,6 @@ private theorem block403 : Covers 403 503 :=
      73, 37, 11, 29, 3, 5, 31, 3, 11, 29, 47, 47, 3, 3, 3, 3, 5, 3, 19, 7,
      3, 3, 3, 13, 3, 13, 109, 17, 3, 5, 61, 3, 3, 3, 3, 3, 19, 3, 5, 29] (by decide +kernel)
 
-set_option maxRecDepth 4000 in
 private theorem block503 : Covers 503 603 :=
   cover_of_verify 503
     [11, 3, 13, 7, 19, 3, 5, 5, 3, 7, 11, 17, 3, 5, 3, 3, 5, 3, 23, 5,
@@ -236,7 +233,6 @@ private theorem block503 : Covers 503 603 :=
      47, 5, 3, 3, 3, 23, 5, 3, 19, 7, 11, 3, 3, 5, 13, 3, 11, 17, 3, 5,
      3, 13, 3, 23, 3, 5, 31, 7, 5, 29, 3, 5, 3, 3, 3, 29, 47, 5, 3, 37] (by decide +kernel)
 
-set_option maxRecDepth 4000 in
 private theorem block603 : Covers 603 703 :=
   cover_of_verify 603
     [31, 3, 5, 7, 43, 3, 47, 5, 3, 7, 31, 7, 11, 3, 5, 5, 307, 7, 3, 5,
@@ -245,7 +241,6 @@ private theorem block603 : Covers 603 703 :=
      3, 5, 3, 3, 3, 3, 5, 29, 3, 5, 3, 13, 5, 3, 3, 5, 19, 3, 11, 17,
      5, 7, 3, 7, 5, 3, 11, 3, 19, 37, 5, 3, 3, 3, 3, 139, 11, 3, 251, 17] (by decide +kernel)
 
-set_option maxRecDepth 4000 in
 private theorem block703 : Covers 703 803 :=
   cover_of_verify 703
     [13, 3, 3, 5, 5, 5, 19, 3, 3, 5, 3, 3, 3, 7, 5, 3, 5, 7, 3, 37,
@@ -254,7 +249,6 @@ private theorem block703 : Covers 703 803 :=
      3, 7, 3, 3, 5, 29, 241, 3, 3, 197, 5, 7, 19, 7, 13, 3, 137, 3, 3, 37,
      3, 3, 5, 3, 19, 13, 5, 23, 3, 17, 3, 3, 3, 23, 3, 3, 31, 3, 5, 17] (by decide +kernel)
 
-set_option maxRecDepth 4000 in
 private theorem block803 : Covers 803 903 :=
   cover_of_verify 803
     [5, 3, 13, 3, 19, 3, 101, 5, 43, 7, 3, 3, 5, 3, 43, 79, 5, 3, 11, 67,
@@ -263,7 +257,6 @@ private theorem block803 : Covers 803 903 :=
      11, 3, 3, 13, 179, 5, 47, 3, 13, 151, 3, 3, 5, 7, 13, 3, 19, 53, 11, 5,
      3, 13, 5, 3, 3, 3, 19, 7, 3, 29, 3, 7, 3, 3, 3, 3, 5, 3, 19, 79] (by decide +kernel)
 
-set_option maxRecDepth 4000 in
 private theorem block903 : Covers 903 1003 :=
   cover_of_verify 903
     [3, 3, 3, 13, 3, 103, 101, 3, 3, 47, 13, 3, 19, 23, 3, 3, 109, 13, 5, 29,
@@ -272,7 +265,6 @@ private theorem block903 : Covers 903 1003 :=
      3, 23, 11, 3, 13, 3, 11, 3, 113, 7, 3, 37, 11, 3, 23, 5, 31, 3, 5, 5,
      47, 5, 3, 3, 5, 3, 5, 3, 3, 67, 13, 5, 5, 7, 13, 13, 5, 3, 3, 5] (by decide +kernel)
 
-set_option maxRecDepth 4000 in
 private theorem block1003 : Covers 1003 1103 :=
   cover_of_verify 1003
     [13, 3, 5, 29, 3, 3, 31, 7, 11, 5, 3, 3, 73, 37, 3, 239, 251, 5, 3, 37,
@@ -281,7 +273,6 @@ private theorem block1003 : Covers 1003 1103 :=
      3, 3, 5, 17, 5, 3, 241, 3, 11, 17, 3, 3, 229, 67, 3, 23, 5, 5, 13, 7,
      5, 3, 3, 3, 3, 13, 5, 5, 3, 7, 13, 13, 11, 5, 5, 23, 19, 3, 3, 29] (by decide +kernel)
 
-set_option maxRecDepth 4000 in
 private theorem block1103 : Covers 1103 1203 :=
   cover_of_verify 1103
     [3, 5, 3, 7, 3, 3, 11, 3, 3, 37, 5, 5, 3, 3, 13, 13, 31, 3, 3, 7,
@@ -290,7 +281,6 @@ private theorem block1103 : Covers 1103 1203 :=
      5, 3, 19, 7, 3, 5, 5, 5, 3, 139, 3, 5, 11, 3, 3, 3, 11, 3, 3, 7,
      3, 7, 5, 3, 3, 5, 31, 7, 3, 89, 11, 3, 3, 79, 13, 3, 11, 17, 19, 139] (by decide +kernel)
 
-set_option maxRecDepth 4000 in
 private theorem block1203 : Covers 1203 1303 :=
   cover_of_verify 1203
     [3, 23, 3, 3, 43, 3, 5, 29, 3, 37, 3, 37, 3, 5, 83, 5, 19, 3, 19, 17,
@@ -299,7 +289,6 @@ private theorem block1203 : Covers 1203 1303 :=
      13, 17, 3, 3, 19, 3, 5, 17, 5, 5, 13, 3, 3, 5, 47, 3, 61, 79, 13, 227,
      3, 3, 3, 7, 13, 3, 11, 5, 19, 7, 3, 3, 5, 17, 3, 151, 47, 29, 23, 17] (by decide +kernel)
 
-set_option maxRecDepth 4000 in
 private theorem block1303 : Covers 1303 1403 :=
   cover_of_verify 1303
     [3, 3, 13, 3, 3, 3, 31, 3, 3, 17, 5, 5, 3, 3, 43, 23, 47, 5, 19, 151,
@@ -308,7 +297,6 @@ private theorem block1303 : Covers 1303 1403 :=
      73, 3, 3, 5, 3, 13, 31, 349, 3, 47, 5, 5, 43, 3, 3, 3, 47, 3, 19, 37,
      13, 53, 3, 3, 3, 13, 11, 5, 11, 5, 3, 13, 13, 29, 5, 53, 151, 13, 3, 17] (by decide +kernel)
 
-set_option maxRecDepth 4000 in
 private theorem block1403 : Covers 1403 1503 :=
   cover_of_verify 1403
     [5, 3, 19, 3, 3, 5, 5, 3, 3, 7, 11, 3, 3, 5, 19, 3, 11, 3, 3, 5,
@@ -317,7 +305,6 @@ private theorem block1403 : Covers 1403 1503 :=
      11, 3, 31, 3, 5, 29, 71, 3, 13, 7, 43, 3, 3, 7, 229, 13, 5, 23, 3, 37,
      3, 3, 11, 3, 5, 3, 19, 7, 13, 5, 11, 3, 3, 13, 23, 3, 11, 5, 19, 7] (by decide +kernel)
 
-set_option maxRecDepth 4000 in
 private theorem block1503 : Covers 1503 1603 :=
   cover_of_verify 1503
     [3, 23, 3, 3, 3, 3, 19, 5, 11, 5, 31, 7, 5, 3, 3, 5, 19, 7, 3, 17,
@@ -326,7 +313,6 @@ private theorem block1503 : Covers 1503 1603 :=
      11, 3, 5, 5, 13, 3, 11, 23, 5, 7, 31, 3, 3, 5, 3, 3, 31, 7, 11, 17,
      113, 3, 19, 67, 3, 23, 11, 5, 13, 67, 5, 53, 3, 3, 3, 3, 5, 3, 3, 5] (by decide +kernel)
 
-set_option maxRecDepth 4000 in
 private theorem block1603 : Covers 1603 1703 :=
   cover_of_verify 1603
     [43, 67, 3, 3, 47, 5, 31, 13, 3, 5, 23, 5, 151, 7, 13, 5, 5, 13, 3, 7,
@@ -335,7 +321,6 @@ private theorem block1603 : Covers 1603 1703 :=
      3, 67, 3, 5, 3, 3, 61, 3, 3, 29, 5, 3, 3, 7, 13, 5, 149, 3, 13, 37,
      23, 3, 5, 5, 3, 13, 5, 17, 23, 37, 3, 3, 19, 3, 47, 13, 31, 3, 3, 17] (by decide +kernel)
 
-set_option maxRecDepth 4000 in
 private theorem block1703 : Covers 1703 1803 :=
   cover_of_verify 1703
     [3, 7, 3, 7, 3, 5, 5, 7, 19, 139, 5, 17, 5, 3, 19, 3, 101, 5, 23, 5,
@@ -344,7 +329,6 @@ private theorem block1703 : Covers 1703 1803 :=
      11, 5, 13, 3, 23, 3, 11, 3, 13, 37, 5, 23, 3, 13, 13, 3, 5, 17, 23, 7,
      3, 3, 5, 5, 5, 73, 31, 13, 11, 47, 5, 3, 13, 3, 19, 3, 47, 3, 19, 7] (by decide +kernel)
 
-set_option maxRecDepth 4000 in
 private theorem block1803 : Covers 1803 1903 :=
   cover_of_verify 1803
     [3, 23, 3, 3, 3, 181, 5, 5, 3, 5, 3, 3, 3, 17, 3, 13, 151, 7, 5, 5,
@@ -353,7 +337,6 @@ private theorem block1803 : Covers 1803 1903 :=
      31, 3, 5, 17, 43, 79, 5, 5, 83, 7, 31, 37, 3, 17, 113, 13, 61, 3, 3, 29,
      3, 3, 3, 3, 3, 5, 101, 3, 73, 37, 5, 47, 3, 5, 3, 3, 11, 17, 3, 7] (by decide +kernel)
 
-set_option maxRecDepth 4000 in
 private theorem block1903 : Covers 1903 2003 :=
   cover_of_verify 1903
     [31, 3, 13, 3, 5, 5, 19, 73, 11, 17, 3, 3, 3, 7, 3, 29, 11, 23, 13, 157,
@@ -362,7 +345,6 @@ private theorem block1903 : Covers 1903 2003 :=
      43, 103, 11, 3, 5, 3, 19, 7, 13, 5, 11, 37, 3, 3, 5, 89, 11, 3, 31, 7,
      31, 23, 3, 5, 43, 79, 31, 5, 71, 17, 31, 3, 5, 3, 83, 23, 31, 7, 23, 5] (by decide +kernel)
 
-set_option maxRecDepth 4000 in
 private theorem block2003 : Covers 2003 2103 :=
   cover_of_verify 2003
     [3, 3, 193, 67, 47, 5, 47, 3, 13, 7, 3, 5, 3, 3, 19, 3, 5, 5, 5, 7,
@@ -371,7 +353,6 @@ private theorem block2003 : Covers 2003 2103 :=
      5, 7, 19, 3, 3, 3, 5, 7, 3, 7, 3, 3, 47, 13, 3, 73, 19, 5, 83, 17,
      3, 13, 13, 3, 5, 3, 109, 3, 3, 5, 3, 7, 109, 3, 13, 113, 11, 3, 3, 7] (by decide +kernel)
 
-set_option maxRecDepth 4000 in
 private theorem block2103 : Covers 2103 2203 :=
   cover_of_verify 2103
     [5, 3, 23, 3, 19, 3, 11, 3, 83, 5, 3, 7, 3, 29, 47, 3, 31, 3, 3, 17,
@@ -380,7 +361,6 @@ private theorem block2103 : Covers 2103 2203 :=
      23, 3, 11, 7, 43, 13, 11, 29, 5, 5, 151, 3, 23, 23, 3, 5, 19, 7, 5, 5,
      3, 3, 3, 103, 13, 3, 11, 3, 3, 139, 3, 3, 5, 5, 13, 13, 5, 3, 5, 7] (by decide +kernel)
 
-set_option maxRecDepth 4000 in
 private theorem block2203 : Covers 2203 2303 :=
   cover_of_verify 2203
     [3, 7, 13, 17, 3, 13, 19, 13, 31, 5, 3, 5, 13, 7, 5, 3, 5, 3, 3, 67,
@@ -389,7 +369,6 @@ private theorem block2203 : Covers 2203 2303 :=
      61, 3, 3, 5, 83, 3, 61, 7, 5, 47, 443, 5, 3, 3, 3, 3, 5, 5, 3, 7,
      11, 47, 5, 3, 19, 3, 5, 3, 3, 29, 31, 7, 3, 23, 5, 5, 61, 3, 5, 17] (by decide +kernel)
 
-set_option maxRecDepth 4000 in
 private theorem block2303 : Covers 2303 2403 :=
   cover_of_verify 2303
     [3, 3, 19, 3, 13, 29, 149, 5, 43, 7, 23, 173, 11, 3, 3, 13, 5, 3, 3, 7,
@@ -398,7 +377,6 @@ private theorem block2303 : Covers 2303 2403 :=
      5, 7, 43, 7, 5, 3, 47, 3, 61, 7, 5, 3, 23, 3, 3, 79, 109, 17, 5, 5,
      13, 3, 5, 23, 3, 5, 19, 7, 5, 5, 3, 5, 19, 3, 13, 3, 11, 37, 109, 37] (by decide +kernel)
 
-set_option maxRecDepth 4000 in
 private theorem block2403 : Covers 2403 2503 :=
   cover_of_verify 2403
     [3, 3, 3, 13, 3, 73, 5, 3, 71, 7, 3, 37, 3, 3, 23, 3, 19, 127, 23, 5,
@@ -407,7 +385,6 @@ private theorem block2403 : Covers 2403 2503 :=
      11, 17, 3, 5, 13, 13, 5, 23, 3, 17, 3, 7, 5, 5, 83, 3, 31, 7, 13, 5,
      5, 3, 13, 3, 3, 23, 47, 13, 13, 7, 3, 3, 5, 3, 3, 73, 11, 3, 5, 17] (by decide +kernel)
 
-set_option maxRecDepth 4000 in
 private theorem block2503 : Covers 2503 2603 :=
   cover_of_verify 2503
     [3, 37, 13, 3, 113, 3, 307, 3, 5, 17, 3, 3, 13, 3, 3, 5, 167, 3, 3, 127,
@@ -416,7 +393,6 @@ private theorem block2503 : Covers 2503 2603 :=
      3, 3, 5, 5, 3, 3, 19, 7, 5, 29, 3, 13, 3, 3, 113, 5, 5, 5, 3, 67,
      11, 5, 3, 3, 3, 139, 11, 17, 5, 5, 43, 13, 5, 5, 3, 3, 31, 7, 5, 5] (by decide +kernel)
 
-set_option maxRecDepth 4000 in
 private theorem block2603 : Covers 2603 2703 :=
   cover_of_verify 2603
     [11, 13, 13, 3, 5, 3, 5, 3, 13, 37, 5, 3, 101, 7, 13, 3, 5, 5, 5, 5,
@@ -425,7 +401,6 @@ private theorem block2603 : Covers 2603 2703 :=
      5, 13, 3, 7, 19, 5, 47, 3, 3, 727, 3, 197, 11, 7, 109, 73, 31, 3, 503, 7,
      13, 7, 3, 29, 3, 29, 31, 3, 11, 17, 5, 3, 19, 3, 3, 3, 47, 5, 3, 7] (by decide +kernel)
 
-set_option maxRecDepth 4000 in
 private theorem block2703 : Covers 2703 2803 :=
   cover_of_verify 2703
     [5, 3, 5, 3, 19, 3, 47, 53, 5, 17, 13, 13, 11, 3, 83, 73, 19, 67, 3, 17,
@@ -434,7 +409,6 @@ private theorem block2703 : Covers 2703 2803 :=
      3, 3, 3, 3, 13, 13, 19, 23, 3, 5, 3, 7, 5, 5, 3, 89, 109, 37, 5, 17,
      5, 13, 3, 7, 5, 3, 11, 3, 43, 7, 3, 17, 23, 3, 3, 13, 31, 5, 11, 5] (by decide +kernel)
 
-set_option maxRecDepth 4000 in
 private theorem block2803 : Covers 2803 2903 :=
   cover_of_verify 2803
     [151, 13, 11, 5, 3, 3, 151, 3, 3, 29, 11, 7, 3, 3, 5, 269, 47, 7, 3, 7,
@@ -443,7 +417,6 @@ private theorem block2803 : Covers 2803 2903 :=
      13, 7, 5, 3, 3, 23, 31, 3, 13, 17, 11, 5, 3, 3, 3, 5, 11, 23, 3, 7,
      3, 5, 5, 7, 13, 3, 47, 3, 11, 67, 3, 3, 13, 5, 3, 3, 19, 3, 5, 17] (by decide +kernel)
 
-set_option maxRecDepth 4000 in
 private theorem block2903 : Covers 2903 3001 :=
   cover_of_verify 2903
     [3, 5, 3, 7, 3, 23, 5, 5, 3, 67, 3, 3, 11, 3, 43, 3, 5, 17, 3, 29,
@@ -451,6 +424,7 @@ private theorem block2903 : Covers 2903 3001 :=
      5, 3, 5, 3, 3, 79, 137, 3, 5, 5, 31, 3, 3, 3, 5, 13, 61, 7, 11, 269,
      3, 7, 3, 13, 13, 53, 5, 7, 109, 157, 43, 5, 3, 5, 3, 3, 19, 23, 3, 7,
      151, 3, 5, 5, 23, 3, 31, 3, 3, 29, 71, 5, 13, 67, 5, 89, 11, 3] (by decide +kernel)
+end
 
 private theorem covered : Covers 3 3001 :=
   join block3 <| join block103 <| join block203 <| join block303 <|

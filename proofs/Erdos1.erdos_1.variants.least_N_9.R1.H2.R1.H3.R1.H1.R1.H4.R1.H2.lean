@@ -1,4 +1,6 @@
 import OMAReductions.R_Erdos1_erdos_1_variants_least_N_9_R1_H2_R1_H3_R1_H1_R1_H4_R1
+open Bool (and_eq_true)
+open Nat (land testBit_and testBit_succ)
 set_option maxRecDepth 10000 in
 section
 set_option maxHeartbeats 0 in
@@ -29,7 +31,7 @@ theorem rank_insert {a : ℕ} {A : Finset ℕ} (ha : a ∉ A) (t : ℤ) :
   rw [sum_powerset_insert ha]
   congr 1
   refine sum_congr rfl fun s hs ↦ ?_
-  rw [sum_insert (fun hh => ha (mem_powerset.mp hs hh)), id_eq, Nat.cast_add]
+  rw [sum_insert (fun hh => ha (mem_powerset.1 hs hh)), id_eq, Nat.cast_add]
   change (if (a : ℤ) + ↑(s.sum id : ℕ) ≤ t then _ else _) =
     (if ↑(s.sum id : ℕ) ≤ t - ↑a then _ else _)
   split_ifs <;> omega
@@ -53,7 +55,7 @@ theorem rank_count {A : Finset ℕ} {N : ℕ} (h : Erdos1.IsSumDistinctSet A N) 
   have inj : Set.InjOn (fun S : Finset ℕ => ((S.sum id : ℕ) : ℤ)) (A.powerset : Set _) := by
     intro S hs T ht he
     change ((S.sum id : ℕ) : ℤ) = ((T.sum id : ℕ) : ℤ) at he
-    exact congrArg Subtype.val (@h.2 ⟨S, hs⟩ ⟨T, ht⟩ (Int.ofNat_inj.mp he))
+    exact congrArg Subtype.val (@h.2 ⟨S, hs⟩ ⟨T, ht⟩ (Int.ofNat_inj.1 he))
   rw [card_filter]
   unfold rank sums
   rw [sum_image inj]
@@ -64,10 +66,10 @@ theorem window {A : Finset ℕ} {N : ℕ} (h : Erdos1.IsSumDistinctSet A N)
   let B := sums A
   have hs : B.filter (· ≤ t+w) ⊆ B.filter (· ≤ t) ∪ Ioc t (t+w) := by
     intro x hx
-    obtain ⟨hx, hhi⟩ := mem_filter.mp hx
+    obtain ⟨hx, hhi⟩ := mem_filter.1 hx
     by_cases hl : x ≤ t
-    · exact mem_union_left _ (mem_filter.mpr ⟨hx,hl⟩)
-    · exact mem_union_right _ (mem_Ioc.mpr ⟨by omega,hhi⟩)
+    · exact mem_union_left _ (mem_filter.2 ⟨hx,hl⟩)
+    · exact mem_union_right _ (mem_Ioc.2 ⟨by omega,hhi⟩)
   have hh := (card_le_card hs).trans (card_union_le _ _)
   simpa [B] using hh
 
@@ -76,7 +78,7 @@ theorem exists_rank {A : Finset ℕ} {N : ℕ} (h : Erdos1.IsSumDistinctSet A N)
   have htotal : rank A (A.sum id : ℕ) = 2 ^ A.card := by
     unfold rank
     have he (s : Finset ℕ) (hs : s ∈ A.powerset) : ((s.sum id : ℕ) : ℤ) ≤ (A.sum id : ℕ) := by
-      exact_mod_cast sum_le_sum_of_subset (mem_powerset.mp hs)
+      exact_mod_cast sum_le_sum_of_subset (mem_powerset.1 hs)
     rw [sum_congr rfl (fun s hs => if_pos (he s hs))]
     simp
   have hex : ∃ n : ℕ, m ≤ rank A ((n:ℤ)-1) :=
@@ -118,7 +120,7 @@ theorem every_spec {p : ℕ → Bool} {n : ℕ} (h : every p n = true)
   induction n with
   | zero => omega
   | succ n ih =>
-    have hh : p n = true ∧ every p n = true := by simpa only [every, Bool.and_eq_true] using h
+    have hh : p n = true ∧ every p n = true := by simpa only [every, and_eq_true] using h
     by_cases he : i=n
     · simpa [he] using hh.1
     · exact ih hh.2 (by omega)
@@ -128,7 +130,7 @@ theorem every_intro {p : ℕ → Bool} {n : ℕ} (h : ∀ i, i < n → p i = tru
   induction n with
   | zero => rfl
   | succ n ih =>
-    simp only [every,Bool.and_eq_true]
+    simp only [every,and_eq_true]
     exact ⟨h n (Nat.lt_succ_self n),ih fun i hi => h i (Nat.lt_succ_of_lt hi)⟩
 
 /-- The same test on the block lo, lo+1, ..., lo+n-1. -/
@@ -145,9 +147,9 @@ theorem every_append {p : ℕ → Bool} {a n : ℕ} (c : ℕ) (h1 : every p a = 
   | zero => exact h1
   | succ n ih =>
     have hh : p (a+n) = true ∧ everyFrom p a n = true := by
-      simpa only [everyFrom,Bool.and_eq_true] using h2
+      simpa only [everyFrom,and_eq_true] using h2
     change every p (a+n+1) = true
-    simp only [every,Bool.and_eq_true]
+    simp only [every,and_eq_true]
     exact ⟨hh.1,ih hh.2⟩
 
 def rowCheck (n : ℕ) : Bool :=
@@ -227,8 +229,8 @@ theorem envelope_sound (P B : Finset ℕ) (hd : Disjoint P B)
     omega
   | @insert a P ha ih =>
     let U := P ∪ B
-    have haB : a ∉ B := fun hx => disjoint_left.mp hd (mem_insert_self _ _) hx
-    have haU : a ∉ U := fun hx => (mem_union.mp hx).elim ha haB
+    have haB : a ∉ B := fun hx => disjoint_left.1 hd (mem_insert_self _ _) hx
+    have haU : a ∉ U := fun hx => (mem_union.1 hx).elim ha haB
     have hdis : Disjoint P B := hd.mono_left (subset_insert _ _)
     have hcard : U.card = r+P.card := by rw [card_union_of_disjoint hdis,hr,Nat.add_comm]
     have hsmall : U.card ≤ 8 := by
@@ -236,7 +238,7 @@ theorem envelope_sound (P B : Finset ℕ) (hd : Disjoint P B)
       omega
     have hU : ∀ x ∈ U, x ≤ M := by
       intro x hx
-      exact (mem_union.mp hx).elim (fun h => hP _ (mem_insert_of_mem h)) (fun h => (hw _ h).trans hwM)
+      exact (mem_union.1 hx).elim (fun h => hP _ (mem_insert_of_mem h)) (fun h => (hw _ h).trans hwM)
     have haM := hP _ (mem_insert_self _ _)
     let i := rank U t
     let j := rank U (t-a)
@@ -382,7 +384,7 @@ theorem bound_on_subset {st : ℕ → ℕ → ℕ × ℕ × ℕ × ℕ} {cut bou
     (hc : A.card = 9) (hB : B ⊆ A) (hne : B.Nonempty) (h8 : B.card ≤ 8) :
     bound B.card ≤ B.max' hne := by
   let r := B.card
-  have hr : 1 ≤ r := card_pos.mpr hne
+  have hr : 1 ≤ r := card_pos.2 hne
   have hr8 : r ≤ 8 := h8
   have hm : cut r ≤ 512 := hcut r hr hr8
   obtain ⟨t,ht⟩ := exists_rank h (m := cut r) (by rw [hc]; exact hm)
@@ -390,10 +392,10 @@ theorem bound_on_subset {st : ℕ → ℕ → ℕ × ℕ × ℕ × ℕ} {cut bou
   have hU : P ∪ B = A := sdiff_union_of_subset hB
   have hp : P.card = 9-r := by rw [card_sdiff_of_subset hB,hc]
   let w := B.max' hne
-  have hwM := (mem_Icc.mp (h.1 (hB (max'_mem B hne)))).2
+  have hwM := (mem_Icc.1 (h.1 (hB (max'_mem B hne)))).2
   have hh := envelope_sound P B disjoint_sdiff_self_left r w N rfl h8
     (fun x hx => le_max' B x hx) hwM
-    (fun _ hx => (mem_Icc.mp (h.1 (mem_sdiff.mp hx).1)).2) (by rw [hU,hc]) t N
+    (fun _ hx => (mem_Icc.1 (h.1 (mem_sdiff.1 hx).1)).2) (by rw [hU,hc]) t N
     (by rw [hU]; exact window h _ _)
   rw [hU,hp,ht] at hh
   have hwidth := window h t w
@@ -412,17 +414,17 @@ def FZ (c : Nat) : Nat := Nat.sub (Nat.sub (Nat.pow 2 (2*c+1)) 1) (Nat.pow 2 c)
 def F0 : Nat := FZ 1450
 
 /-- Add the element a, given as p = 2^a. -/
-def fcommon (F p : Nat) : Nat := Nat.land (Nat.land F (Nat.mul F p)) (Nat.div F p)
+def fcommon (F p : Nat) : Nat := land (land F (Nat.mul F p)) (Nat.div F p)
 
 /-- Candidates x with l = 2^lo ≤ 2^x < p = 2^hi that are free in F. -/
-def fopts (l p F : Nat) : Nat := Nat.land (Nat.shiftRight F 1450) (Nat.sub p l)
+def fopts (l p F : Nat) : Nat := land (Nat.shiftRight F 1450) (Nat.sub p l)
 
 /-- Existential over the set bits of bits, lowest first, in continuation-passing style. -/
 noncomputable def pickK (q : Nat → Bool → Bool) (fuel bits : Nat) (k : Bool) : Bool :=
   Nat.rec (motive := fun _ => Nat → Bool)
     (fun bits => Nat.rec (motive := fun _ => Bool) k (fun _ _ => true) bits)
     (fun _ ih bits => Nat.rec (motive := fun _ => Bool) k
-        (fun m _ => q (Nat.sub bits (Nat.land bits m)) (ih (Nat.land bits m))) bits) fuel bits
+        (fun m _ => q (Nat.sub bits (land bits m)) (ih (land bits m))) bits) fuel bits
 
 noncomputable def k1 (l1 p F : Nat) (k : Bool) : Bool :=
   Nat.rec (motive := fun _ => Bool) k (fun _ _ => true) (fopts l1 p F)
@@ -459,38 +461,38 @@ theorem low_bit (b : ℕ) : ∀ i, (b+1).testBit i = true →
       have e : (b+1) &&& b = b := by
         apply Nat.eq_of_testBit_eq
         intro j
-        rw [Nat.testBit_and]
+        rw [testBit_and]
         cases j with
         | zero => simp [Nat.testBit_zero]; omega
         | succ j =>
-          rw [Nat.testBit_succ,Nat.testBit_succ,show (b+1)/2 = b/2 by omega]
+          rw [testBit_succ,testBit_succ,show (b+1)/2 = b/2 by omega]
           simp
       rw [e]
       cases i with
       | zero => right; simp
       | succ i =>
         left
-        rw [Nat.testBit_succ] at hi ⊢
+        rw [testBit_succ] at hi ⊢
         rwa [show (b+1)/2 = b/2 by omega] at hi
     · -- b+1 = 2(h+1) is even
       have e : (b+1) &&& b = 2 * ((h+1) &&& h) := by
         apply Nat.eq_of_testBit_eq
         intro j
-        rw [Nat.testBit_and]
+        rw [testBit_and]
         cases j with
         | zero => simp [Nat.testBit_zero]; omega
         | succ j =>
-          rw [Nat.testBit_succ,Nat.testBit_succ,Nat.testBit_succ,
+          rw [testBit_succ,testBit_succ,testBit_succ,
             show (b+1)/2 = h+1 by omega,show b/2 = h by omega,
-            show 2 * ((h+1) &&& h) / 2 = (h+1) &&& h by omega,Nat.testBit_and]
+            show 2 * ((h+1) &&& h) / 2 = (h+1) &&& h by omega,testBit_and]
       rw [e]
       cases i with
       | zero => simp [Nat.testBit_zero] at hi; omega
       | succ i =>
-        rw [Nat.testBit_succ,show (b+1)/2 = h+1 by omega] at hi
+        rw [testBit_succ,show (b+1)/2 = h+1 by omega] at hi
         rcases ih h (by omega) i hi with h1 | h1
         · left
-          rw [Nat.testBit_succ,show 2 * ((h+1) &&& h) / 2 = (h+1) &&& h by omega]
+          rw [testBit_succ,show 2 * ((h+1) &&& h) / 2 = (h+1) &&& h by omega]
           exact h1
         · right
           rw [pow_succ]
@@ -567,7 +569,7 @@ theorem fcommon_bit (F a n : ℕ) : (fcommon F (2^a)).testBit n =
   have e : fcommon F (2^a) = F &&& (F <<< a) &&& (F >>> a) := by
     rw [Nat.shiftLeft_eq,Nat.shiftRight_eq_div_pow]; rfl
   rw [e]
-  simp only [Nat.testBit_and,Nat.testBit_shiftLeft,Nat.testBit_shiftRight,ge_iff_le]
+  simp only [testBit_and,Nat.testBit_shiftLeft,Nat.testBit_shiftRight,ge_iff_le]
 
 theorem free_insert {P : Finset ℕ} {F a : ℕ} (h : FreeSound P F) (ha : a ∉ P) :
     FreeSound (insert a P) (fcommon F (2^a)) := by
@@ -598,8 +600,8 @@ theorem fopts_bit {lo hi F x : ℕ} (h1 : lo ≤ x) (h2 : x < hi)
     rw [Nat.mul_sub,mul_one,← pow_add]
     congr 2
     omega
-  rw [e,e2,Nat.testBit_and,Nat.testBit_shiftRight,hf,Nat.testBit_two_pow_mul]
-  simp only [Nat.testBit_two_pow_sub_one,Bool.true_and,Bool.and_eq_true,decide_eq_true_eq]
+  rw [e,e2,testBit_and,Nat.testBit_shiftRight,hf,Nat.testBit_two_pow_mul]
+  simp only [Nat.testBit_two_pow_sub_one,Bool.true_and,and_eq_true,decide_eq_true_eq]
   omega
 
 /-- The standing assumptions: A is a nine-element set with distinct subset sums inside
@@ -613,23 +615,23 @@ theorem free_allowed {A P : Finset ℕ} {N F x : ℕ} {bd : ℕ → ℕ} (c : Ct
     F.testBit (1450+x) = true := by
   obtain ⟨h,hc,hN,_⟩ := c
   have hsum : (insert x P).sum id ≤ 1440 := by
-    have hsub : insert x P ⊆ A := insert_subset_iff.mpr ⟨hxA,hP⟩
+    have hsub : insert x P ⊆ A := insert_subset_iff.2 ⟨hxA,hP⟩
     have h1 : (insert x P).sum id ≤ A.sum id := sum_le_sum_of_subset hsub
     have h2 : A.sum id ≤ A.card • N :=
-      sum_le_card_nsmul A id N fun y hy => (mem_Icc.mp (h.1 hy)).2
+      sum_le_card_nsmul A id N fun y hy => (mem_Icc.1 (h.1 hy)).2
     rw [hc,smul_eq_mul] at h2
     omega
   have hs : (insert x P).sum id = x + P.sum id := sum_insert hxP
   rw [hs] at hsum
   by_contra hb
   obtain ⟨S,hS,T,hT,he⟩ := hF (1450+x) (by omega) (by omega) (by simpa using hb)
-  have hT' : insert x T ⊆ A := insert_subset_iff.mpr ⟨hxA,hT.trans hP⟩
+  have hT' : insert x T ⊆ A := insert_subset_iff.2 ⟨hxA,hT.trans hP⟩
   have hSum : S.sum id = (insert x T).sum id := by
     have hs' : (insert x T).sum id = x + T.sum id := sum_insert (fun hx => hxP (hT hx))
     rw [hs']
     omega
-  have eqST := congrArg Subtype.val (@h.2 ⟨S,mem_powerset.mpr (hS.trans hP)⟩
-    ⟨insert x T,mem_powerset.mpr hT'⟩ hSum)
+  have eqST := congrArg Subtype.val (@h.2 ⟨S,mem_powerset.2 (hS.trans hP)⟩
+    ⟨insert x T,mem_powerset.2 hT'⟩ hSum)
   change S = insert x T at eqST
   exact hxP (hS (eqST.symm ▸ mem_insert_self x T))
 
@@ -640,24 +642,24 @@ def St (A : Finset ℕ) (j hi F : ℕ) : Prop :=
     ∀ x ∈ B, x < hi
 
 theorem st_step {A : Finset ℕ} {N : ℕ} {bd : ℕ → ℕ} (c : Ctx A N bd) {j hi F : ℕ}
-    (hj : j+1 ≤ 8) (h : St A (j+1) hi F) :
+ (h : St A (j+1) hi F) (hj : j+1 ≤ 8 := by decide) :
     ∃ a, bd (j+1) ≤ a ∧ a < hi ∧ F.testBit (1450+a) = true ∧
       St A j a (fcommon F (Nat.pow 2 a)) := by
   obtain ⟨B,P,hk,hB,hP,hdis,hF,hhi⟩ := h
-  have hne : B.Nonempty := card_pos.mp (by omega)
+  have hne : B.Nonempty := card_pos.1 (by omega)
   have ha := max'_mem B hne
-  have haP : B.max' hne ∉ P := disjoint_left.mp hdis ha
+  have haP : B.max' hne ∉ P := disjoint_left.1 hdis ha
   have hl := c.2.2.2 B hB hne (by omega)
   rw [hk] at hl
   refine ⟨B.max' hne,hl,hhi _ ha,free_allowed c hP hF haP (hB ha),
     B.erase (B.max' hne),insert (B.max' hne) P,?_,(erase_subset _ _).trans hB,
-    insert_subset_iff.mpr ⟨hB ha,hP⟩,?_,free_insert hF haP,?_⟩
+    insert_subset_iff.2 ⟨hB ha,hP⟩,?_,free_insert hF haP,?_⟩
   · rw [card_erase_of_mem ha,hk]; rfl
-  · refine disjoint_left.mpr fun x hx hp => ?_
-    exact (mem_insert.mp hp).elim (mem_erase.mp hx).1
-      (disjoint_left.mp hdis (mem_of_mem_erase hx))
+  · refine disjoint_left.2 fun x hx hp => ?_
+    exact (mem_insert.1 hp).elim (mem_erase.1 hx).1
+      (disjoint_left.1 hdis (mem_of_mem_erase hx))
   · intro x hx
-    exact lt_of_le_of_ne (le_max' B x (mem_of_mem_erase hx)) (mem_erase.mp hx).1
+    exact lt_of_le_of_ne (le_max' B x (mem_of_mem_erase hx)) (mem_erase.1 hx).1
 
 def Complete (A : Finset ℕ) (j : ℕ) (nxt : Nat → Nat → Bool → Bool) : Prop :=
   ∀ hi F, St A j hi F → ∀ k, nxt (Nat.pow 2 hi) F k = true
@@ -679,7 +681,7 @@ theorem level_complete {A : Finset ℕ} {N : ℕ} {bd : ℕ → ℕ} (c : Ctx A 
     (hj : j+1 ≤ 8) {nxt : Nat → Nat → Bool → Bool} (hc : Complete A j nxt) (hm : Mono nxt) :
     Complete A (j+1) (levelK nxt (Nat.pow 2 (bd (j+1)))) := by
   intro hi F h k
-  obtain ⟨a,h1,h2,hf,hst⟩ := st_step c hj h
+  obtain ⟨a,h1,h2,hf,hst⟩ := st_step c h hj
   exact range_true hc hm h1 h2 hf hst k
 
 theorem k1_mono (l : ℕ) : Mono (k1 l) := by
@@ -690,7 +692,7 @@ theorem k1_mono (l : ℕ) : Mono (k1 l) := by
 theorem k1_complete {A : Finset ℕ} {N : ℕ} {bd : ℕ → ℕ} (c : Ctx A N bd) :
     Complete A 1 (k1 (Nat.pow 2 (bd 1))) := by
   intro hi F h k
-  obtain ⟨a,h1,h2,hf,_⟩ := st_step c (by decide) h
+  obtain ⟨a,h1,h2,hf,_⟩ := st_step c h
   have hb := fopts_bit h1 h2 hf
   change (fopts (2^(bd 1)) (2^hi) F).testBit a = true at hb
   change Nat.rec (motive := fun _ => Bool) k (fun _ _ => true) (fopts (2^(bd 1)) (2^hi) F) = true
@@ -700,12 +702,12 @@ theorem k1_complete {A : Finset ℕ} {N : ℕ} {bd : ℕ → ℕ} (c : Ctx A N b
 
 theorem st_start {A : Finset ℕ} {N : ℕ} {bd : ℕ → ℕ} (c : Ctx A N bd) (hN : N ∈ A) :
     St A 8 N (fcommon F0 (Nat.pow 2 N)) := by
-  refine ⟨A.erase N,{N},?_,erase_subset _ _,singleton_subset_iff.mpr hN,?_,?_,?_⟩
+  refine ⟨A.erase N,{N},?_,erase_subset _ _,singleton_subset_iff.2 hN,?_,?_,?_⟩
   · rw [card_erase_of_mem hN,c.2.1]
   · simp
   · exact free_insert free_empty (notMem_empty _)
   · intro x hx
-    exact lt_of_le_of_ne (mem_Icc.mp (c.1.1 (mem_of_mem_erase hx))).2 (mem_erase.mp hx).1
+    exact lt_of_le_of_ne (mem_Icc.1 (c.1.1 (mem_of_mem_erase hx))).2 (mem_erase.1 hx).1
 
 theorem k2_mono (l1 l2 : ℕ) : Mono (k2 l1 l2) := level_mono (k1_mono l1) l2
 theorem k3_mono (l1 l2 l3 : ℕ) : Mono (k3 l1 l2 l3) := level_mono (k2_mono l1 l2) l3
@@ -758,11 +760,11 @@ theorem collision_fast {st : ℕ → ℕ → ℕ × ℕ × ℕ × ℕ} {cut cb s
     (h8 : f8 ≤ b) (h7 : ∃ x ∈ C, f7 ≤ x) :
     ∃ S ⊆ insert N (insert b C), ∃ T ⊆ insert N (insert b C), S ≠ T ∧ S.sum id = T.sum id := by
   by_contra hno
-  have hlt : ∀ x ∈ C, 1 ≤ x ∧ x < b := fun x hx => mem_Ico.mp (hsub hx)
+  have hlt : ∀ x ∈ C, 1 ≤ x ∧ x < b := fun x hx => mem_Ico.1 (hsub hx)
   have hbC : b ∉ C := fun hx => by have := (hlt b hx).2; omega
   have hNbC : N ∉ insert b C := by
     intro hx
-    rcases mem_insert.mp hx with e | hx
+    rcases mem_insert.1 hx with e | hx
     · omega
     · have := (hlt N hx).2; omega
   let A := insert N (insert b C)
@@ -775,25 +777,25 @@ theorem collision_fast {st : ℕ → ℕ → ℕ × ℕ × ℕ × ℕ} {cut cb s
   have hb1 : 1 ≤ b := by have := hlt x0 hx0; omega
   have h : Erdos1.IsSumDistinctSet A N := by
     refine ⟨fun x hx => ?_,?_⟩
-    · rcases mem_insert.mp hx with e | hx
-      · exact mem_Icc.mpr ⟨by omega,by omega⟩
-      rcases mem_insert.mp hx with e | hx
-      · exact mem_Icc.mpr ⟨by omega,by omega⟩
+    · rcases mem_insert.1 hx with e | hx
+      · exact mem_Icc.2 ⟨by omega,by omega⟩
+      rcases mem_insert.1 hx with e | hx
+      · exact mem_Icc.2 ⟨by omega,by omega⟩
       · have := hlt x hx
-        exact mem_Icc.mpr ⟨by omega,by omega⟩
+        exact mem_Icc.2 ⟨by omega,by omega⟩
     · rintro ⟨S,hS⟩ ⟨T,hT⟩ heq
       apply Subtype.ext
       by_contra hne
-      exact hno ⟨S,mem_powerset.mp hS,T,mem_powerset.mp hT,hne,heq⟩
+      exact hno ⟨S,mem_powerset.1 hS,T,mem_powerset.1 hT,hne,heq⟩
   have split : ∀ x ∈ A, x = N ∨ x = b ∨ x ∈ C := fun x hx => by
-    rcases mem_insert.mp hx with e | hx
+    rcases mem_insert.1 hx with e | hx
     · exact Or.inl e
-    · exact Or.inr (mem_insert.mp hx)
+    · exact Or.inr (mem_insert.1 hx)
   have hbound : ∀ (B : Finset ℕ), B ⊆ A → ∀ hne : B.Nonempty, B.card ≤ 8 →
       sb B.card ≤ B.max' hne := by
     intro B hB hne hB8
     have h0 := bound_on_subset hcut hv hcert h hc hB hne hB8
-    rcases hsb B.card (card_pos.mpr hne) hB8 with h1 | ⟨hr,h1⟩ | ⟨hr,h1⟩
+    rcases hsb B.card (card_pos.2 hne) hB8 with h1 | ⟨hr,h1⟩ | ⟨hr,h1⟩
     · exact h1.trans h0
     · by_cases hNB : N ∈ B
       · have := le_max' B N hNB; omega
@@ -801,9 +803,7 @@ theorem collision_fast {st : ℕ → ℕ → ℕ × ℕ × ℕ × ℕ} {cut cb s
       · have := le_max' B b hbB; omega
       have hBC : B ⊆ C := fun x hx => by
         rcases split x (hB hx) with e | e | e
-        · exact absurd (e ▸ hx) hNB
-        · exact absurd (e ▸ hx) hbB
-        · exact e
+        exacts [absurd (e ▸ hx) hNB, absurd (e ▸ hx) hbB, e]
       have := card_le_card hBC
       omega
     · by_cases hNB : N ∈ B
@@ -814,9 +814,7 @@ theorem collision_fast {st : ℕ → ℕ → ℕ × ℕ × ℕ × ℕ} {cut cb s
       · have := le_max' B x0 hxB; omega
       have hBC : B ⊆ C.erase x0 := fun x hx => by
         rcases split x (hB hx) with e | e | e
-        · exact absurd (e ▸ hx) hNB
-        · exact absurd (e ▸ hx) hbB
-        · exact mem_erase.mpr ⟨fun e' => hxB (e' ▸ hx),e⟩
+        exacts [absurd (e ▸ hx) hNB, absurd (e ▸ hx) hbB, mem_erase.2 ⟨fun e' => hxB (e' ▸ hx),e⟩]
       have := card_le_card hBC
       rw [card_erase_of_mem hx0] at this
       omega
@@ -841,11 +839,11 @@ theorem slice_core {st : ℕ → ℕ → ℕ × ℕ × ℕ × ℕ} {cut cb sb : 
       (fcommon (fcommon F0 (Nat.pow 2 N)) (Nat.pow 2 b)).testBit (1450+a) = true ∧
       St (insert N (insert b C)) 6 a
         (fcommon (fcommon (fcommon F0 (Nat.pow 2 N)) (Nat.pow 2 b)) (Nat.pow 2 a)) := by
-  have hlt : ∀ x ∈ C, 1 ≤ x ∧ x < b := fun x hx => mem_Ico.mp (hsub hx)
+  have hlt : ∀ x ∈ C, 1 ≤ x ∧ x < b := fun x hx => mem_Ico.1 (hsub hx)
   have hbC : b ∉ C := fun hx => by have := (hlt b hx).2; omega
   have hNbC : N ∉ insert b C := by
     intro hx
-    rcases mem_insert.mp hx with e | hx
+    rcases mem_insert.1 hx with e | hx
     · omega
     · have := (hlt N hx).2; omega
   let A := insert N (insert b C)
@@ -858,25 +856,25 @@ theorem slice_core {st : ℕ → ℕ → ℕ × ℕ × ℕ × ℕ} {cut cb sb : 
   have hb1 : 1 ≤ b := by have := hlt x0 hx0; omega
   have h : Erdos1.IsSumDistinctSet A N := by
     refine ⟨fun x hx => ?_,?_⟩
-    · rcases mem_insert.mp hx with e | hx
-      · exact mem_Icc.mpr ⟨by omega,by omega⟩
-      rcases mem_insert.mp hx with e | hx
-      · exact mem_Icc.mpr ⟨by omega,by omega⟩
+    · rcases mem_insert.1 hx with e | hx
+      · exact mem_Icc.2 ⟨by omega,by omega⟩
+      rcases mem_insert.1 hx with e | hx
+      · exact mem_Icc.2 ⟨by omega,by omega⟩
       · have := hlt x hx
-        exact mem_Icc.mpr ⟨by omega,by omega⟩
+        exact mem_Icc.2 ⟨by omega,by omega⟩
     · rintro ⟨S,hS⟩ ⟨T,hT⟩ heq
       apply Subtype.ext
       by_contra hne
-      exact hno ⟨S,mem_powerset.mp hS,T,mem_powerset.mp hT,hne,heq⟩
+      exact hno ⟨S,mem_powerset.1 hS,T,mem_powerset.1 hT,hne,heq⟩
   have split : ∀ x ∈ A, x = N ∨ x = b ∨ x ∈ C := fun x hx => by
-    rcases mem_insert.mp hx with e | hx
+    rcases mem_insert.1 hx with e | hx
     · exact Or.inl e
-    · exact Or.inr (mem_insert.mp hx)
+    · exact Or.inr (mem_insert.1 hx)
   have hbound : ∀ (B : Finset ℕ), B ⊆ A → ∀ hne : B.Nonempty, B.card ≤ 8 →
       sb B.card ≤ B.max' hne := by
     intro B hB hne hB8
     have h0 := bound_on_subset hcut hv hcert h hc hB hne hB8
-    rcases hsb B.card (card_pos.mpr hne) hB8 with h1 | ⟨hr,h1⟩ | ⟨hr,h1⟩
+    rcases hsb B.card (card_pos.2 hne) hB8 with h1 | ⟨hr,h1⟩ | ⟨hr,h1⟩
     · exact h1.trans h0
     · by_cases hNB : N ∈ B
       · have := le_max' B N hNB; omega
@@ -884,9 +882,7 @@ theorem slice_core {st : ℕ → ℕ → ℕ × ℕ × ℕ × ℕ} {cut cb sb : 
       · have := le_max' B b hbB; omega
       have hBC : B ⊆ C := fun x hx => by
         rcases split x (hB hx) with e | e | e
-        · exact absurd (e ▸ hx) hNB
-        · exact absurd (e ▸ hx) hbB
-        · exact e
+        exacts [absurd (e ▸ hx) hNB, absurd (e ▸ hx) hbB, e]
       have := card_le_card hBC
       omega
     · by_cases hNB : N ∈ B
@@ -897,41 +893,39 @@ theorem slice_core {st : ℕ → ℕ → ℕ × ℕ × ℕ × ℕ} {cut cb sb : 
       · have := le_max' B x0 hxB; omega
       have hBC : B ⊆ C.erase x0 := fun x hx => by
         rcases split x (hB hx) with e | e | e
-        · exact absurd (e ▸ hx) hNB
-        · exact absurd (e ▸ hx) hbB
-        · exact mem_erase.mpr ⟨fun e' => hxB (e' ▸ hx),e⟩
+        exacts [absurd (e ▸ hx) hNB, absurd (e ▸ hx) hbB, mem_erase.2 ⟨fun e' => hxB (e' ▸ hx),e⟩]
       have := card_le_card hBC
       rw [card_erase_of_mem hx0] at this
       omega
   have c : Ctx A N sb := ⟨h,hc,hN,hbound⟩
-  have hne : C.Nonempty := card_pos.mp (by omega)
+  have hne : C.Nonempty := card_pos.1 (by omega)
   have ha := max'_mem C hne
-  have hbN : b ∉ ({N} : Finset ℕ) := fun hx => by have := mem_singleton.mp hx; omega
+  have hbN : b ∉ ({N} : Finset ℕ) := fun hx => by have := mem_singleton.1 hx; omega
   have hPA : insert b ({N} : Finset ℕ) ⊆ A :=
-    insert_subset_iff.mpr ⟨hbA,singleton_subset_iff.mpr hmem⟩
+    insert_subset_iff.2 ⟨hbA,singleton_subset_iff.2 hmem⟩
   have hF : FreeSound (insert b ({N} : Finset ℕ)) (fcommon (fcommon F0 (Nat.pow 2 N)) (Nat.pow 2 b)) :=
     free_insert (free_insert free_empty (notMem_empty _)) hbN
   have haP : C.max' hne ∉ insert b ({N} : Finset ℕ) := by
     intro hp
-    rcases mem_insert.mp hp with e | hp
+    rcases mem_insert.1 hp with e | hp
     · exact hbC (e ▸ ha)
-    · have := mem_singleton.mp hp; have := (hlt _ ha).2; omega
+    · have := mem_singleton.1 hp; have := (hlt _ ha).2; omega
   have hl := hbound C hCA hne (by omega)
   rw [hC] at hl
   refine ⟨C.max' hne,c,ha,fun x hx => le_max' C x hx,hl,
     free_allowed c hPA hF haP (hCA ha),
     C.erase (C.max' hne),insert (C.max' hne) (insert b {N}),?_,
-    (erase_subset _ _).trans hCA,insert_subset_iff.mpr ⟨hCA ha,hPA⟩,?_,free_insert hF haP,?_⟩
+    (erase_subset _ _).trans hCA,insert_subset_iff.2 ⟨hCA ha,hPA⟩,?_,free_insert hF haP,?_⟩
   · rw [card_erase_of_mem ha,hC]
-  · refine disjoint_left.mpr fun x hx hp => ?_
+  · refine disjoint_left.2 fun x hx hp => ?_
     have hxC := mem_of_mem_erase hx
-    rcases mem_insert.mp hp with e | hp
-    · exact (mem_erase.mp hx).1 e
-    rcases mem_insert.mp hp with e | hp
+    rcases mem_insert.1 hp with e | hp
+    · exact (mem_erase.1 hx).1 e
+    rcases mem_insert.1 hp with e | hp
     · exact hbC (e ▸ hxC)
-    · have := mem_singleton.mp hp; have := (hlt x hxC).2; omega
+    · have := mem_singleton.1 hp; have := (hlt x hxC).2; omega
   · intro x hx
-    exact lt_of_le_of_ne (le_max' C x (mem_of_mem_erase hx)) (mem_erase.mp hx).1
+    exact lt_of_le_of_ne (le_max' C x (mem_of_mem_erase hx)) (mem_erase.1 hx).1
 
 
 namespace St0
@@ -979,63 +973,66 @@ def F (r k : ℕ) : ℕ → ℕ → ℕ := fun m b => bell (r+k) m b (certified 
 
 def RO (r k : ℕ) : ℕ → Bool := rowOK (stages r (k+1)) (F r k)
 
-def v_1_0_0 : Holds (everyFrom (RO 1 0) 0 1 = true) := ⟨by decide +kernel⟩
+private def ckp1 (ν0 : _) (ν1 : _) (ν2 : _) (ν3 : _) (h : everyFrom (RO ν0 ν1) ν2 ν3 = true := by decide +kernel) :
+    Holds (everyFrom (RO ν0 ν1) ν2 ν3 = true) := ⟨h⟩
 
-def v_1_0_1 : Holds (everyFrom (RO 1 0) 1 1 = true) := ⟨by decide +kernel⟩
+def v_1_0_0 := ckp1 1 0 0 1
+
+def v_1_0_1 := ckp1 1 0 1 1
 
 theorem v_1_0 : verifyStage (stages 1 (0+1)) (F 1 0) = true :=
   verifyStage_of_rows (stages 1 (0+1)) (F 1 0) 2 rfl
     (every_append 2 (every_append 1 (every_zero (RO 1 0)) v_1_0_0.out rfl) v_1_0_1.out rfl)
 
-def v_1_1_0 : Holds (everyFrom (RO 1 1) 0 1 = true) := ⟨by decide +kernel⟩
+def v_1_1_0 := ckp1 1 1 0 1
 
-def v_1_1_1 : Holds (everyFrom (RO 1 1) 1 1 = true) := ⟨by decide +kernel⟩
+def v_1_1_1 := ckp1 1 1 1 1
 
 theorem v_1_1 : verifyStage (stages 1 (1+1)) (F 1 1) = true :=
   verifyStage_of_rows (stages 1 (1+1)) (F 1 1) 2 rfl
     (every_append 2 (every_append 1 (every_zero (RO 1 1)) v_1_1_0.out rfl) v_1_1_1.out rfl)
 
-def v_1_2_0 : Holds (everyFrom (RO 1 2) 0 1 = true) := ⟨by decide +kernel⟩
+def v_1_2_0 := ckp1 1 2 0 1
 
-def v_1_2_1 : Holds (everyFrom (RO 1 2) 1 1 = true) := ⟨by decide +kernel⟩
+def v_1_2_1 := ckp1 1 2 1 1
 
 theorem v_1_2 : verifyStage (stages 1 (2+1)) (F 1 2) = true :=
   verifyStage_of_rows (stages 1 (2+1)) (F 1 2) 2 rfl
     (every_append 2 (every_append 1 (every_zero (RO 1 2)) v_1_2_0.out rfl) v_1_2_1.out rfl)
 
-def v_1_3_0 : Holds (everyFrom (RO 1 3) 0 1 = true) := ⟨by decide +kernel⟩
+def v_1_3_0 := ckp1 1 3 0 1
 
-def v_1_3_1 : Holds (everyFrom (RO 1 3) 1 1 = true) := ⟨by decide +kernel⟩
+def v_1_3_1 := ckp1 1 3 1 1
 
 theorem v_1_3 : verifyStage (stages 1 (3+1)) (F 1 3) = true :=
   verifyStage_of_rows (stages 1 (3+1)) (F 1 3) 2 rfl
     (every_append 2 (every_append 1 (every_zero (RO 1 3)) v_1_3_0.out rfl) v_1_3_1.out rfl)
 
-def v_1_4_0 : Holds (everyFrom (RO 1 4) 0 1 = true) := ⟨by decide +kernel⟩
+def v_1_4_0 := ckp1 1 4 0 1
 
-def v_1_4_1 : Holds (everyFrom (RO 1 4) 1 1 = true) := ⟨by decide +kernel⟩
+def v_1_4_1 := ckp1 1 4 1 1
 
 theorem v_1_4 : verifyStage (stages 1 (4+1)) (F 1 4) = true :=
   verifyStage_of_rows (stages 1 (4+1)) (F 1 4) 2 rfl
     (every_append 2 (every_append 1 (every_zero (RO 1 4)) v_1_4_0.out rfl) v_1_4_1.out rfl)
 
-def v_1_5_0 : Holds (everyFrom (RO 1 5) 0 1 = true) := ⟨by decide +kernel⟩
+def v_1_5_0 := ckp1 1 5 0 1
 
-def v_1_5_1 : Holds (everyFrom (RO 1 5) 1 1 = true) := ⟨by decide +kernel⟩
+def v_1_5_1 := ckp1 1 5 1 1
 
 theorem v_1_5 : verifyStage (stages 1 (5+1)) (F 1 5) = true :=
   verifyStage_of_rows (stages 1 (5+1)) (F 1 5) 2 rfl
     (every_append 2 (every_append 1 (every_zero (RO 1 5)) v_1_5_0.out rfl) v_1_5_1.out rfl)
 
-def v_1_6_0 : Holds (everyFrom (RO 1 6) 0 1 = true) := ⟨by decide +kernel⟩
+def v_1_6_0 := ckp1 1 6 0 1
 
-def v_1_6_1 : Holds (everyFrom (RO 1 6) 1 1 = true) := ⟨by decide +kernel⟩
+def v_1_6_1 := ckp1 1 6 1 1
 
 theorem v_1_6 : verifyStage (stages 1 (6+1)) (F 1 6) = true :=
   verifyStage_of_rows (stages 1 (6+1)) (F 1 6) 2 rfl
     (every_append 2 (every_append 1 (every_zero (RO 1 6)) v_1_6_0.out rfl) v_1_6_1.out rfl)
 
-def v_1_7_0 : Holds (everyFrom (RO 1 7) 0 2 = true) := ⟨by decide +kernel⟩
+def v_1_7_0 := ckp1 1 7 0 2
 
 theorem v_1_7 : verifyStage (stages 1 (7+1)) (F 1 7) = true :=
   verifyStage_of_rows (stages 1 (7+1)) (F 1 7) 2 rfl
@@ -1045,60 +1042,53 @@ theorem verified_1 : verifiedLayers stages 1 = true := by
   apply verifiedLayers_intro
   intro k hk
   interval_cases k
-  · exact v_1_0
-  · exact v_1_1
-  · exact v_1_2
-  · exact v_1_3
-  · exact v_1_4
-  · exact v_1_5
-  · exact v_1_6
-  · exact v_1_7
+  exacts [v_1_0, v_1_1, v_1_2, v_1_3, v_1_4, v_1_5, v_1_6, v_1_7]
 
-def v_2_0_0 : Holds (everyFrom (RO 2 0) 0 8 = true) := ⟨by decide +kernel⟩
+def v_2_0_0 := ckp1 2 0 0 8
 
 theorem v_2_0 : verifyStage (stages 2 (0+1)) (F 2 0) = true :=
   verifyStage_of_rows (stages 2 (0+1)) (F 2 0) 8 rfl
     (every_append 8 (every_zero (RO 2 0)) v_2_0_0.out rfl)
 
-def v_2_1_0 : Holds (everyFrom (RO 2 1) 0 16 = true) := ⟨by decide +kernel⟩
+def v_2_1_0 := ckp1 2 1 0 16
 
 theorem v_2_1 : verifyStage (stages 2 (1+1)) (F 2 1) = true :=
   verifyStage_of_rows (stages 2 (1+1)) (F 2 1) 16 rfl
     (every_append 16 (every_zero (RO 2 1)) v_2_1_0.out rfl)
 
-def v_2_2_0 : Holds (everyFrom (RO 2 2) 0 32 = true) := ⟨by decide +kernel⟩
+def v_2_2_0 := ckp1 2 2 0 32
 
 theorem v_2_2 : verifyStage (stages 2 (2+1)) (F 2 2) = true :=
   verifyStage_of_rows (stages 2 (2+1)) (F 2 2) 32 rfl
     (every_append 32 (every_zero (RO 2 2)) v_2_2_0.out rfl)
 
-def v_2_3_0 : Holds (everyFrom (RO 2 3) 0 58 = true) := ⟨by decide +kernel⟩
+def v_2_3_0 := ckp1 2 3 0 58
 
 theorem v_2_3 : verifyStage (stages 2 (3+1)) (F 2 3) = true :=
   verifyStage_of_rows (stages 2 (3+1)) (F 2 3) 58 rfl
     (every_append 58 (every_zero (RO 2 3)) v_2_3_0.out rfl)
 
-def v_2_4_0 : Holds (everyFrom (RO 2 4) 0 61 = true) := ⟨by decide +kernel⟩
+def v_2_4_0 := ckp1 2 4 0 61
 
-def v_2_4_1 : Holds (everyFrom (RO 2 4) 61 28 = true) := ⟨by decide +kernel⟩
+def v_2_4_1 := ckp1 2 4 61 28
 
 theorem v_2_4 : verifyStage (stages 2 (4+1)) (F 2 4) = true :=
   verifyStage_of_rows (stages 2 (4+1)) (F 2 4) 89 rfl
     (every_append 89 (every_append 61 (every_zero (RO 2 4)) v_2_4_0.out rfl) v_2_4_1.out rfl)
 
-def v_2_5_0 : Holds (everyFrom (RO 2 5) 0 82 = true) := ⟨by decide +kernel⟩
+def v_2_5_0 := ckp1 2 5 0 82
 
-def v_2_5_1 : Holds (everyFrom (RO 2 5) 82 27 = true) := ⟨by decide +kernel⟩
+def v_2_5_1 := ckp1 2 5 82 27
 
-def v_2_5_2 : Holds (everyFrom (RO 2 5) 109 12 = true) := ⟨by decide +kernel⟩
+def v_2_5_2 := ckp1 2 5 109 12
 
-def v_2_5_3 : Holds (everyFrom (RO 2 5) 121 8 = true) := ⟨by decide +kernel⟩
+def v_2_5_3 := ckp1 2 5 121 8
 
 theorem v_2_5 : verifyStage (stages 2 (5+1)) (F 2 5) = true :=
   verifyStage_of_rows (stages 2 (5+1)) (F 2 5) 129 rfl
     (every_append 129 (every_append 121 (every_append 109 (every_append 82 (every_zero (RO 2 5)) v_2_5_0.out rfl) v_2_5_1.out rfl) v_2_5_2.out rfl) v_2_5_3.out rfl)
 
-def v_2_6_0 : Holds (everyFrom (RO 2 6) 0 170 = true) := ⟨by decide +kernel⟩
+def v_2_6_0 := ckp1 2 6 0 170
 
 theorem v_2_6 : verifyStage (stages 2 (6+1)) (F 2 6) = true :=
   verifyStage_of_rows (stages 2 (6+1)) (F 2 6) 170 rfl
@@ -1117,55 +1107,55 @@ theorem verified_2 : verifiedLayers stages 2 = true := by
   · exact v_2_6
   · rfl
 
-def v_3_0_0 : Holds (everyFrom (RO 3 0) 0 16 = true) := ⟨by decide +kernel⟩
+def v_3_0_0 := ckp1 3 0 0 16
 
 theorem v_3_0 : verifyStage (stages 3 (0+1)) (F 3 0) = true :=
   verifyStage_of_rows (stages 3 (0+1)) (F 3 0) 16 rfl
     (every_append 16 (every_zero (RO 3 0)) v_3_0_0.out rfl)
 
-def v_3_1_0 : Holds (everyFrom (RO 3 1) 0 32 = true) := ⟨by decide +kernel⟩
+def v_3_1_0 := ckp1 3 1 0 32
 
 theorem v_3_1 : verifyStage (stages 3 (1+1)) (F 3 1) = true :=
   verifyStage_of_rows (stages 3 (1+1)) (F 3 1) 32 rfl
     (every_append 32 (every_zero (RO 3 1)) v_3_1_0.out rfl)
 
-def v_3_2_0 : Holds (everyFrom (RO 3 2) 0 62 = true) := ⟨by decide +kernel⟩
+def v_3_2_0 := ckp1 3 2 0 62
 
 theorem v_3_2 : verifyStage (stages 3 (2+1)) (F 3 2) = true :=
   verifyStage_of_rows (stages 3 (2+1)) (F 3 2) 62 rfl
     (every_append 62 (every_zero (RO 3 2)) v_3_2_0.out rfl)
 
-def v_3_3_0 : Holds (everyFrom (RO 3 3) 0 44 = true) := ⟨by decide +kernel⟩
+def v_3_3_0 := ckp1 3 3 0 44
 
-def v_3_3_1 : Holds (everyFrom (RO 3 3) 44 11 = true) := ⟨by decide +kernel⟩
+def v_3_3_1 := ckp1 3 3 44 11
 
-def v_3_3_2 : Holds (everyFrom (RO 3 3) 55 34 = true) := ⟨by decide +kernel⟩
+def v_3_3_2 := ckp1 3 3 55 34
 
-def v_3_3_3 : Holds (everyFrom (RO 3 3) 89 12 = true) := ⟨by decide +kernel⟩
+def v_3_3_3 := ckp1 3 3 89 12
 
 theorem v_3_3 : verifyStage (stages 3 (3+1)) (F 3 3) = true :=
   verifyStage_of_rows (stages 3 (3+1)) (F 3 3) 101 rfl
     (every_append 101 (every_append 89 (every_append 55 (every_append 44 (every_zero (RO 3 3)) v_3_3_0.out rfl) v_3_3_1.out rfl) v_3_3_2.out rfl) v_3_3_3.out rfl)
 
-def v_3_4_0 : Holds (everyFrom (RO 3 4) 0 67 = true) := ⟨by decide +kernel⟩
+def v_3_4_0 := ckp1 3 4 0 67
 
-def v_3_4_1 : Holds (everyFrom (RO 3 4) 67 12 = true) := ⟨by decide +kernel⟩
+def v_3_4_1 := ckp1 3 4 67 12
 
-def v_3_4_2 : Holds (everyFrom (RO 3 4) 79 16 = true) := ⟨by decide +kernel⟩
+def v_3_4_2 := ckp1 3 4 79 16
 
-def v_3_4_3 : Holds (everyFrom (RO 3 4) 95 31 = true) := ⟨by decide +kernel⟩
+def v_3_4_3 := ckp1 3 4 95 31
 
-def v_3_4_4 : Holds (everyFrom (RO 3 4) 126 10 = true) := ⟨by decide +kernel⟩
+def v_3_4_4 := ckp1 3 4 126 10
 
-def v_3_4_5 : Holds (everyFrom (RO 3 4) 136 6 = true) := ⟨by decide +kernel⟩
+def v_3_4_5 := ckp1 3 4 136 6
 
-def v_3_4_6 : Holds (everyFrom (RO 3 4) 142 8 = true) := ⟨by decide +kernel⟩
+def v_3_4_6 := ckp1 3 4 142 8
 
 theorem v_3_4 : verifyStage (stages 3 (4+1)) (F 3 4) = true :=
   verifyStage_of_rows (stages 3 (4+1)) (F 3 4) 150 rfl
     (every_append 150 (every_append 142 (every_append 136 (every_append 126 (every_append 95 (every_append 79 (every_append 67 (every_zero (RO 3 4)) v_3_4_0.out rfl) v_3_4_1.out rfl) v_3_4_2.out rfl) v_3_4_3.out rfl) v_3_4_4.out rfl) v_3_4_5.out rfl) v_3_4_6.out rfl)
 
-def v_3_5_0 : Holds (everyFrom (RO 3 5) 0 206 = true) := ⟨by decide +kernel⟩
+def v_3_5_0 := ckp1 3 5 0 206
 
 theorem v_3_5 : verifyStage (stages 3 (5+1)) (F 3 5) = true :=
   verifyStage_of_rows (stages 3 (5+1)) (F 3 5) 206 rfl
@@ -1184,57 +1174,57 @@ theorem verified_3 : verifiedLayers stages 3 = true := by
   · rfl
   · rfl
 
-def v_4_0_0 : Holds (everyFrom (RO 4 0) 0 32 = true) := ⟨by decide +kernel⟩
+def v_4_0_0 := ckp1 4 0 0 32
 
 theorem v_4_0 : verifyStage (stages 4 (0+1)) (F 4 0) = true :=
   verifyStage_of_rows (stages 4 (0+1)) (F 4 0) 32 rfl
     (every_append 32 (every_zero (RO 4 0)) v_4_0_0.out rfl)
 
-def v_4_1_0 : Holds (everyFrom (RO 4 1) 0 26 = true) := ⟨by decide +kernel⟩
+def v_4_1_0 := ckp1 4 1 0 26
 
-def v_4_1_1 : Holds (everyFrom (RO 4 1) 26 35 = true) := ⟨by decide +kernel⟩
+def v_4_1_1 := ckp1 4 1 26 35
 
 theorem v_4_1 : verifyStage (stages 4 (1+1)) (F 4 1) = true :=
   verifyStage_of_rows (stages 4 (1+1)) (F 4 1) 61 rfl
     (every_append 61 (every_append 26 (every_zero (RO 4 1)) v_4_1_0.out rfl) v_4_1_1.out rfl)
 
-def v_4_2_0 : Holds (everyFrom (RO 4 2) 0 34 = true) := ⟨by decide +kernel⟩
+def v_4_2_0 := ckp1 4 2 0 34
 
-def v_4_2_1 : Holds (everyFrom (RO 4 2) 34 6 = true) := ⟨by decide +kernel⟩
+def v_4_2_1 := ckp1 4 2 34 6
 
-def v_4_2_2 : Holds (everyFrom (RO 4 2) 40 17 = true) := ⟨by decide +kernel⟩
+def v_4_2_2 := ckp1 4 2 40 17
 
-def v_4_2_3 : Holds (everyFrom (RO 4 2) 57 22 = true) := ⟨by decide +kernel⟩
+def v_4_2_3 := ckp1 4 2 57 22
 
-def v_4_2_4 : Holds (everyFrom (RO 4 2) 79 14 = true) := ⟨by decide +kernel⟩
+def v_4_2_4 := ckp1 4 2 79 14
 
 theorem v_4_2 : verifyStage (stages 4 (2+1)) (F 4 2) = true :=
   verifyStage_of_rows (stages 4 (2+1)) (F 4 2) 93 rfl
     (every_append 93 (every_append 79 (every_append 57 (every_append 40 (every_append 34 (every_zero (RO 4 2)) v_4_2_0.out rfl) v_4_2_1.out rfl) v_4_2_2.out rfl) v_4_2_3.out rfl) v_4_2_4.out rfl)
 
-def v_4_3_0 : Holds (everyFrom (RO 4 3) 0 52 = true) := ⟨by decide +kernel⟩
+def v_4_3_0 := ckp1 4 3 0 52
 
-def v_4_3_1 : Holds (everyFrom (RO 4 3) 52 8 = true) := ⟨by decide +kernel⟩
+def v_4_3_1 := ckp1 4 3 52 8
 
-def v_4_3_2 : Holds (everyFrom (RO 4 3) 60 24 = true) := ⟨by decide +kernel⟩
+def v_4_3_2 := ckp1 4 3 60 24
 
-def v_4_3_3 : Holds (everyFrom (RO 4 3) 84 9 = true) := ⟨by decide +kernel⟩
+def v_4_3_3 := ckp1 4 3 84 9
 
-def v_4_3_4 : Holds (everyFrom (RO 4 3) 93 19 = true) := ⟨by decide +kernel⟩
+def v_4_3_4 := ckp1 4 3 93 19
 
-def v_4_3_5 : Holds (everyFrom (RO 4 3) 112 7 = true) := ⟨by decide +kernel⟩
+def v_4_3_5 := ckp1 4 3 112 7
 
-def v_4_3_6 : Holds (everyFrom (RO 4 3) 119 4 = true) := ⟨by decide +kernel⟩
+def v_4_3_6 := ckp1 4 3 119 4
 
-def v_4_3_7 : Holds (everyFrom (RO 4 3) 123 4 = true) := ⟨by decide +kernel⟩
+def v_4_3_7 := ckp1 4 3 123 4
 
-def v_4_3_8 : Holds (everyFrom (RO 4 3) 127 5 = true) := ⟨by decide +kernel⟩
+def v_4_3_8 := ckp1 4 3 127 5
 
 theorem v_4_3 : verifyStage (stages 4 (3+1)) (F 4 3) = true :=
   verifyStage_of_rows (stages 4 (3+1)) (F 4 3) 132 rfl
     (every_append 132 (every_append 127 (every_append 123 (every_append 119 (every_append 112 (every_append 93 (every_append 84 (every_append 60 (every_append 52 (every_zero (RO 4 3)) v_4_3_0.out rfl) v_4_3_1.out rfl) v_4_3_2.out rfl) v_4_3_3.out rfl) v_4_3_4.out rfl) v_4_3_5.out rfl) v_4_3_6.out rfl) v_4_3_7.out rfl) v_4_3_8.out rfl)
 
-def v_4_4_0 : Holds (everyFrom (RO 4 4) 0 177 = true) := ⟨by decide +kernel⟩
+def v_4_4_0 := ckp1 4 4 0 177
 
 theorem v_4_4 : verifyStage (stages 4 (4+1)) (F 4 4) = true :=
   verifyStage_of_rows (stages 4 (4+1)) (F 4 4) 177 rfl
@@ -1249,67 +1239,65 @@ theorem verified_4 : verifiedLayers stages 4 = true := by
   · exact v_4_2
   · exact v_4_3
   · exact v_4_4
-  · rfl
-  · rfl
-  · rfl
+  all_goals rfl
 
-def v_5_0_0 : Holds (everyFrom (RO 5 0) 0 20 = true) := ⟨by decide +kernel⟩
+def v_5_0_0 := ckp1 5 0 0 20
 
-def v_5_0_1 : Holds (everyFrom (RO 5 0) 20 6 = true) := ⟨by decide +kernel⟩
+def v_5_0_1 := ckp1 5 0 20 6
 
-def v_5_0_2 : Holds (everyFrom (RO 5 0) 26 14 = true) := ⟨by decide +kernel⟩
+def v_5_0_2 := ckp1 5 0 26 14
 
-def v_5_0_3 : Holds (everyFrom (RO 5 0) 40 21 = true) := ⟨by decide +kernel⟩
+def v_5_0_3 := ckp1 5 0 40 21
 
 theorem v_5_0 : verifyStage (stages 5 (0+1)) (F 5 0) = true :=
   verifyStage_of_rows (stages 5 (0+1)) (F 5 0) 61 rfl
     (every_append 61 (every_append 40 (every_append 26 (every_append 20 (every_zero (RO 5 0)) v_5_0_0.out rfl) v_5_0_1.out rfl) v_5_0_2.out rfl) v_5_0_3.out rfl)
 
-def v_5_1_0 : Holds (everyFrom (RO 5 1) 0 26 = true) := ⟨by decide +kernel⟩
+def v_5_1_0 := ckp1 5 1 0 26
 
-def v_5_1_1 : Holds (everyFrom (RO 5 1) 26 7 = true) := ⟨by decide +kernel⟩
+def v_5_1_1 := ckp1 5 1 26 7
 
-def v_5_1_2 : Holds (everyFrom (RO 5 1) 33 4 = true) := ⟨by decide +kernel⟩
+def v_5_1_2 := ckp1 5 1 33 4
 
-def v_5_1_3 : Holds (everyFrom (RO 5 1) 37 5 = true) := ⟨by decide +kernel⟩
+def v_5_1_3 := ckp1 5 1 37 5
 
-def v_5_1_4 : Holds (everyFrom (RO 5 1) 42 12 = true) := ⟨by decide +kernel⟩
+def v_5_1_4 := ckp1 5 1 42 12
 
-def v_5_1_5 : Holds (everyFrom (RO 5 1) 54 9 = true) := ⟨by decide +kernel⟩
+def v_5_1_5 := ckp1 5 1 54 9
 
-def v_5_1_6 : Holds (everyFrom (RO 5 1) 63 15 = true) := ⟨by decide +kernel⟩
+def v_5_1_6 := ckp1 5 1 63 15
 
-def v_5_1_7 : Holds (everyFrom (RO 5 1) 78 13 = true) := ⟨by decide +kernel⟩
+def v_5_1_7 := ckp1 5 1 78 13
 
 theorem v_5_1 : verifyStage (stages 5 (1+1)) (F 5 1) = true :=
   verifyStage_of_rows (stages 5 (1+1)) (F 5 1) 91 rfl
     (every_append 91 (every_append 78 (every_append 63 (every_append 54 (every_append 42 (every_append 37 (every_append 33 (every_append 26 (every_zero (RO 5 1)) v_5_1_0.out rfl) v_5_1_1.out rfl) v_5_1_2.out rfl) v_5_1_3.out rfl) v_5_1_4.out rfl) v_5_1_5.out rfl) v_5_1_6.out rfl) v_5_1_7.out rfl)
 
-def v_5_2_0 : Holds (everyFrom (RO 5 2) 0 49 = true) := ⟨by decide +kernel⟩
+def v_5_2_0 := ckp1 5 2 0 49
 
-def v_5_2_1 : Holds (everyFrom (RO 5 2) 49 7 = true) := ⟨by decide +kernel⟩
+def v_5_2_1 := ckp1 5 2 49 7
 
-def v_5_2_2 : Holds (everyFrom (RO 5 2) 56 19 = true) := ⟨by decide +kernel⟩
+def v_5_2_2 := ckp1 5 2 56 19
 
-def v_5_2_3 : Holds (everyFrom (RO 5 2) 75 9 = true) := ⟨by decide +kernel⟩
+def v_5_2_3 := ckp1 5 2 75 9
 
-def v_5_2_4 : Holds (everyFrom (RO 5 2) 84 10 = true) := ⟨by decide +kernel⟩
+def v_5_2_4 := ckp1 5 2 84 10
 
-def v_5_2_5 : Holds (everyFrom (RO 5 2) 94 19 = true) := ⟨by decide +kernel⟩
+def v_5_2_5 := ckp1 5 2 94 19
 
-def v_5_2_6 : Holds (everyFrom (RO 5 2) 113 5 = true) := ⟨by decide +kernel⟩
+def v_5_2_6 := ckp1 5 2 113 5
 
-def v_5_2_7 : Holds (everyFrom (RO 5 2) 118 4 = true) := ⟨by decide +kernel⟩
+def v_5_2_7 := ckp1 5 2 118 4
 
-def v_5_2_8 : Holds (everyFrom (RO 5 2) 122 7 = true) := ⟨by decide +kernel⟩
+def v_5_2_8 := ckp1 5 2 122 7
 
-def v_5_2_9 : Holds (everyFrom (RO 5 2) 129 1 = true) := ⟨by decide +kernel⟩
+def v_5_2_9 := ckp1 5 2 129 1
 
 theorem v_5_2 : verifyStage (stages 5 (2+1)) (F 5 2) = true :=
   verifyStage_of_rows (stages 5 (2+1)) (F 5 2) 130 rfl
     (every_append 130 (every_append 129 (every_append 122 (every_append 118 (every_append 113 (every_append 94 (every_append 84 (every_append 75 (every_append 56 (every_append 49 (every_zero (RO 5 2)) v_5_2_0.out rfl) v_5_2_1.out rfl) v_5_2_2.out rfl) v_5_2_3.out rfl) v_5_2_4.out rfl) v_5_2_5.out rfl) v_5_2_6.out rfl) v_5_2_7.out rfl) v_5_2_8.out rfl) v_5_2_9.out rfl)
 
-def v_5_3_0 : Holds (everyFrom (RO 5 3) 0 174 = true) := ⟨by decide +kernel⟩
+def v_5_3_0 := ckp1 5 3 0 174
 
 theorem v_5_3 : verifyStage (stages 5 (3+1)) (F 5 3) = true :=
   verifyStage_of_rows (stages 5 (3+1)) (F 5 3) 174 rfl
@@ -1323,64 +1311,61 @@ theorem verified_5 : verifiedLayers stages 5 = true := by
   · exact v_5_1
   · exact v_5_2
   · exact v_5_3
-  · rfl
-  · rfl
-  · rfl
-  · rfl
+  all_goals rfl
 
-def v_6_0_0 : Holds (everyFrom (RO 6 0) 0 19 = true) := ⟨by decide +kernel⟩
+def v_6_0_0 := ckp1 6 0 0 19
 
-def v_6_0_1 : Holds (everyFrom (RO 6 0) 19 8 = true) := ⟨by decide +kernel⟩
+def v_6_0_1 := ckp1 6 0 19 8
 
-def v_6_0_2 : Holds (everyFrom (RO 6 0) 27 6 = true) := ⟨by decide +kernel⟩
+def v_6_0_2 := ckp1 6 0 27 6
 
-def v_6_0_3 : Holds (everyFrom (RO 6 0) 33 4 = true) := ⟨by decide +kernel⟩
+def v_6_0_3 := ckp1 6 0 33 4
 
-def v_6_0_4 : Holds (everyFrom (RO 6 0) 37 4 = true) := ⟨by decide +kernel⟩
+def v_6_0_4 := ckp1 6 0 37 4
 
-def v_6_0_5 : Holds (everyFrom (RO 6 0) 41 6 = true) := ⟨by decide +kernel⟩
+def v_6_0_5 := ckp1 6 0 41 6
 
-def v_6_0_6 : Holds (everyFrom (RO 6 0) 47 9 = true) := ⟨by decide +kernel⟩
+def v_6_0_6 := ckp1 6 0 47 9
 
-def v_6_0_7 : Holds (everyFrom (RO 6 0) 56 6 = true) := ⟨by decide +kernel⟩
+def v_6_0_7 := ckp1 6 0 56 6
 
-def v_6_0_8 : Holds (everyFrom (RO 6 0) 62 8 = true) := ⟨by decide +kernel⟩
+def v_6_0_8 := ckp1 6 0 62 8
 
-def v_6_0_9 : Holds (everyFrom (RO 6 0) 70 7 = true) := ⟨by decide +kernel⟩
+def v_6_0_9 := ckp1 6 0 70 7
 
-def v_6_0_10 : Holds (everyFrom (RO 6 0) 77 5 = true) := ⟨by decide +kernel⟩
+def v_6_0_10 := ckp1 6 0 77 5
 
-def v_6_0_11 : Holds (everyFrom (RO 6 0) 82 12 = true) := ⟨by decide +kernel⟩
+def v_6_0_11 := ckp1 6 0 82 12
 
 theorem v_6_0 : verifyStage (stages 6 (0+1)) (F 6 0) = true :=
   verifyStage_of_rows (stages 6 (0+1)) (F 6 0) 94 rfl
     (every_append 94 (every_append 82 (every_append 77 (every_append 70 (every_append 62 (every_append 56 (every_append 47 (every_append 41 (every_append 37 (every_append 33 (every_append 27 (every_append 19 (every_zero (RO 6 0)) v_6_0_0.out rfl) v_6_0_1.out rfl) v_6_0_2.out rfl) v_6_0_3.out rfl) v_6_0_4.out rfl) v_6_0_5.out rfl) v_6_0_6.out rfl) v_6_0_7.out rfl) v_6_0_8.out rfl) v_6_0_9.out rfl) v_6_0_10.out rfl) v_6_0_11.out rfl)
 
-def v_6_1_0 : Holds (everyFrom (RO 6 1) 0 52 = true) := ⟨by decide +kernel⟩
+def v_6_1_0 := ckp1 6 1 0 52
 
-def v_6_1_1 : Holds (everyFrom (RO 6 1) 52 5 = true) := ⟨by decide +kernel⟩
+def v_6_1_1 := ckp1 6 1 52 5
 
-def v_6_1_2 : Holds (everyFrom (RO 6 1) 57 17 = true) := ⟨by decide +kernel⟩
+def v_6_1_2 := ckp1 6 1 57 17
 
-def v_6_1_3 : Holds (everyFrom (RO 6 1) 74 14 = true) := ⟨by decide +kernel⟩
+def v_6_1_3 := ckp1 6 1 74 14
 
-def v_6_1_4 : Holds (everyFrom (RO 6 1) 88 8 = true) := ⟨by decide +kernel⟩
+def v_6_1_4 := ckp1 6 1 88 8
 
-def v_6_1_5 : Holds (everyFrom (RO 6 1) 96 19 = true) := ⟨by decide +kernel⟩
+def v_6_1_5 := ckp1 6 1 96 19
 
-def v_6_1_6 : Holds (everyFrom (RO 6 1) 115 6 = true) := ⟨by decide +kernel⟩
+def v_6_1_6 := ckp1 6 1 115 6
 
-def v_6_1_7 : Holds (everyFrom (RO 6 1) 121 3 = true) := ⟨by decide +kernel⟩
+def v_6_1_7 := ckp1 6 1 121 3
 
-def v_6_1_8 : Holds (everyFrom (RO 6 1) 124 3 = true) := ⟨by decide +kernel⟩
+def v_6_1_8 := ckp1 6 1 124 3
 
-def v_6_1_9 : Holds (everyFrom (RO 6 1) 127 6 = true) := ⟨by decide +kernel⟩
+def v_6_1_9 := ckp1 6 1 127 6
 
 theorem v_6_1 : verifyStage (stages 6 (1+1)) (F 6 1) = true :=
   verifyStage_of_rows (stages 6 (1+1)) (F 6 1) 133 rfl
     (every_append 133 (every_append 127 (every_append 124 (every_append 121 (every_append 115 (every_append 96 (every_append 88 (every_append 74 (every_append 57 (every_append 52 (every_zero (RO 6 1)) v_6_1_0.out rfl) v_6_1_1.out rfl) v_6_1_2.out rfl) v_6_1_3.out rfl) v_6_1_4.out rfl) v_6_1_5.out rfl) v_6_1_6.out rfl) v_6_1_7.out rfl) v_6_1_8.out rfl) v_6_1_9.out rfl)
 
-def v_6_2_0 : Holds (everyFrom (RO 6 2) 0 180 = true) := ⟨by decide +kernel⟩
+def v_6_2_0 := ckp1 6 2 0 180
 
 theorem v_6_2 : verifyStage (stages 6 (2+1)) (F 6 2) = true :=
   verifyStage_of_rows (stages 6 (2+1)) (F 6 2) 180 rfl
@@ -1393,37 +1378,33 @@ theorem verified_6 : verifiedLayers stages 6 = true := by
   · exact v_6_0
   · exact v_6_1
   · exact v_6_2
-  · rfl
-  · rfl
-  · rfl
-  · rfl
-  · rfl
+  all_goals rfl
 
-def v_7_0_0 : Holds (everyFrom (RO 7 0) 0 56 = true) := ⟨by decide +kernel⟩
+def v_7_0_0 := ckp1 7 0 0 56
 
-def v_7_0_1 : Holds (everyFrom (RO 7 0) 56 5 = true) := ⟨by decide +kernel⟩
+def v_7_0_1 := ckp1 7 0 56 5
 
-def v_7_0_2 : Holds (everyFrom (RO 7 0) 61 18 = true) := ⟨by decide +kernel⟩
+def v_7_0_2 := ckp1 7 0 61 18
 
-def v_7_0_3 : Holds (everyFrom (RO 7 0) 79 13 = true) := ⟨by decide +kernel⟩
+def v_7_0_3 := ckp1 7 0 79 13
 
-def v_7_0_4 : Holds (everyFrom (RO 7 0) 92 6 = true) := ⟨by decide +kernel⟩
+def v_7_0_4 := ckp1 7 0 92 6
 
-def v_7_0_5 : Holds (everyFrom (RO 7 0) 98 17 = true) := ⟨by decide +kernel⟩
+def v_7_0_5 := ckp1 7 0 98 17
 
-def v_7_0_6 : Holds (everyFrom (RO 7 0) 115 10 = true) := ⟨by decide +kernel⟩
+def v_7_0_6 := ckp1 7 0 115 10
 
-def v_7_0_7 : Holds (everyFrom (RO 7 0) 125 3 = true) := ⟨by decide +kernel⟩
+def v_7_0_7 := ckp1 7 0 125 3
 
-def v_7_0_8 : Holds (everyFrom (RO 7 0) 128 3 = true) := ⟨by decide +kernel⟩
+def v_7_0_8 := ckp1 7 0 128 3
 
-def v_7_0_9 : Holds (everyFrom (RO 7 0) 131 6 = true) := ⟨by decide +kernel⟩
+def v_7_0_9 := ckp1 7 0 131 6
 
 theorem v_7_0 : verifyStage (stages 7 (0+1)) (F 7 0) = true :=
   verifyStage_of_rows (stages 7 (0+1)) (F 7 0) 137 rfl
     (every_append 137 (every_append 131 (every_append 128 (every_append 125 (every_append 115 (every_append 98 (every_append 92 (every_append 79 (every_append 61 (every_append 56 (every_zero (RO 7 0)) v_7_0_0.out rfl) v_7_0_1.out rfl) v_7_0_2.out rfl) v_7_0_3.out rfl) v_7_0_4.out rfl) v_7_0_5.out rfl) v_7_0_6.out rfl) v_7_0_7.out rfl) v_7_0_8.out rfl) v_7_0_9.out rfl)
 
-def v_7_1_0 : Holds (everyFrom (RO 7 1) 0 186 = true) := ⟨by decide +kernel⟩
+def v_7_1_0 := ckp1 7 1 0 186
 
 theorem v_7_1 : verifyStage (stages 7 (1+1)) (F 7 1) = true :=
   verifyStage_of_rows (stages 7 (1+1)) (F 7 1) 186 rfl
@@ -1435,14 +1416,9 @@ theorem verified_7 : verifiedLayers stages 7 = true := by
   interval_cases k
   · exact v_7_0
   · exact v_7_1
-  · rfl
-  · rfl
-  · rfl
-  · rfl
-  · rfl
-  · rfl
+  all_goals rfl
 
-def v_8_0_0 : Holds (everyFrom (RO 8 0) 0 179 = true) := ⟨by decide +kernel⟩
+def v_8_0_0 := ckp1 8 0 0 179
 
 theorem v_8_0 : verifyStage (stages 8 (0+1)) (F 8 0) = true :=
   verifyStage_of_rows (stages 8 (0+1)) (F 8 0) 179 rfl
@@ -1453,24 +1429,11 @@ theorem verified_8 : verifiedLayers stages 8 = true := by
   intro k hk
   interval_cases k
   · exact v_8_0
-  · rfl
-  · rfl
-  · rfl
-  · rfl
-  · rfl
-  · rfl
-  · rfl
+  all_goals rfl
 
 theorem verified (r : ℕ) (h1 : 1 ≤ r) (h8 : r ≤ 8) : verifiedLayers stages r = true := by
   interval_cases r
-  · exact verified_1
-  · exact verified_2
-  · exact verified_3
-  · exact verified_4
-  · exact verified_5
-  · exact verified_6
-  · exact verified_7
-  · exact verified_8
+  exacts [verified_1, verified_2, verified_3, verified_4, verified_5, verified_6, verified_7, verified_8]
 
 end St0
 
@@ -1540,8 +1503,8 @@ theorem comp4 {A : Finset ℕ} (c : Ctx A 159 cb) : Complete A 4 K4 := by
 
 theorem R4 {A : Finset ℕ} (c : Ctx A 159 cb) {lo hi a F : ℕ}
     (hch : levelK K4 (Nat.pow 2 lo) (Nat.pow 2 hi) F false = false)
-    (h1 : lo ≤ a) (h2 : a < hi) (hf : F.testBit (1450+a) = true)
-    (hst : St A 4 a (fcommon F (Nat.pow 2 a))) : False :=
+ (hf : F.testBit (1450+a) = true)
+    (hst : St A 4 a (fcommon F (Nat.pow 2 a))) (h1 : lo ≤ a := by omega) (h2 : a < hi := by omega) : False :=
   Bool.false_ne_true (hch.symm.trans (range_true (comp4 c) (k4_mono _ _ _ _) h1 h2 hf hst false))
 
 noncomputable def K5 : ℕ → ℕ → Bool → Bool := k5 (Nat.pow 2 1) (Nat.pow 2 15) (Nat.pow 2 33) (Nat.pow 2 61) (Nat.pow 2 84)
@@ -1553,8 +1516,8 @@ theorem comp5 {A : Finset ℕ} (c : Ctx A 159 cb) : Complete A 5 K5 := by
 
 theorem R5 {A : Finset ℕ} (c : Ctx A 159 cb) {lo hi a F : ℕ}
     (hch : levelK K5 (Nat.pow 2 lo) (Nat.pow 2 hi) F false = false)
-    (h1 : lo ≤ a) (h2 : a < hi) (hf : F.testBit (1450+a) = true)
-    (hst : St A 5 a (fcommon F (Nat.pow 2 a))) : False :=
+ (hf : F.testBit (1450+a) = true)
+    (hst : St A 5 a (fcommon F (Nat.pow 2 a))) (h1 : lo ≤ a := by omega) (h2 : a < hi := by omega) : False :=
   Bool.false_ne_true (hch.symm.trans (range_true (comp5 c) (k5_mono _ _ _ _ _) h1 h2 hf hst false))
 
 noncomputable def K6 : ℕ → ℕ → Bool → Bool := k6 (Nat.pow 2 1) (Nat.pow 2 15) (Nat.pow 2 33) (Nat.pow 2 61) (Nat.pow 2 84) (Nat.pow 2 107)
@@ -1583,211 +1546,217 @@ theorem R7 {A : Finset ℕ} (c : Ctx A 159 cb) {lo hi a F : ℕ}
     (hst : St A 7 a (fcommon F (Nat.pow 2 a))) : False :=
   Bool.false_ne_true (hch.symm.trans (range_true (comp7 c) (k7_mono _ _ _ _ _ _ _) h1 h2 hf hst false))
 
-def b149_146_c0 : Holds (levelK K5 (Nat.pow 2 107) (Nat.pow 2 111) (fcommon (fcommon (fcommon F0 (Nat.pow 2 159)) (Nat.pow 2 149)) (Nat.pow 2 146)) false = false) := ⟨by decide +kernel⟩
+private def ckp2 (ν1 : _) (ν3 : _) (ν9 : _) (h : levelK K5 (Nat.pow 2 ν1) (Nat.pow 2 ν3) (fcommon (fcommon (fcommon F0 (Nat.pow 2 159)) (Nat.pow 2 149)) (Nat.pow 2 ν9)) false = false := by decide +kernel) :
+    Holds (levelK K5 (Nat.pow 2 ν1) (Nat.pow 2 ν3) (fcommon (fcommon (fcommon F0 (Nat.pow 2 159)) (Nat.pow 2 149)) (Nat.pow 2 ν9)) false = false) := ⟨h⟩
 
-def b149_146_c1 : Holds (levelK K5 (Nat.pow 2 111) (Nat.pow 2 114) (fcommon (fcommon (fcommon F0 (Nat.pow 2 159)) (Nat.pow 2 149)) (Nat.pow 2 146)) false = false) := ⟨by decide +kernel⟩
+def b149_146_c0 := ckp2 107 111 146
 
-def b149_146_c2 : Holds (levelK K5 (Nat.pow 2 114) (Nat.pow 2 116) (fcommon (fcommon (fcommon F0 (Nat.pow 2 159)) (Nat.pow 2 149)) (Nat.pow 2 146)) false = false) := ⟨by decide +kernel⟩
+def b149_146_c1 := ckp2 111 114 146
 
-def b149_146_c3 : Holds (levelK K5 (Nat.pow 2 116) (Nat.pow 2 118) (fcommon (fcommon (fcommon F0 (Nat.pow 2 159)) (Nat.pow 2 149)) (Nat.pow 2 146)) false = false) := ⟨by decide +kernel⟩
+def b149_146_c2 := ckp2 114 116 146
 
-def b149_146_c4 : Holds (levelK K5 (Nat.pow 2 118) (Nat.pow 2 120) (fcommon (fcommon (fcommon F0 (Nat.pow 2 159)) (Nat.pow 2 149)) (Nat.pow 2 146)) false = false) := ⟨by decide +kernel⟩
+def b149_146_c3 := ckp2 116 118 146
 
-def b149_146_c5 : Holds (levelK K5 (Nat.pow 2 120) (Nat.pow 2 122) (fcommon (fcommon (fcommon F0 (Nat.pow 2 159)) (Nat.pow 2 149)) (Nat.pow 2 146)) false = false) := ⟨by decide +kernel⟩
+def b149_146_c4 := ckp2 118 120 146
 
-def b149_146_c6 : Holds (levelK K5 (Nat.pow 2 122) (Nat.pow 2 123) (fcommon (fcommon (fcommon F0 (Nat.pow 2 159)) (Nat.pow 2 149)) (Nat.pow 2 146)) false = false) := ⟨by decide +kernel⟩
+def b149_146_c5 := ckp2 120 122 146
 
-def b149_146_c7 : Holds (levelK K5 (Nat.pow 2 123) (Nat.pow 2 124) (fcommon (fcommon (fcommon F0 (Nat.pow 2 159)) (Nat.pow 2 149)) (Nat.pow 2 146)) false = false) := ⟨by decide +kernel⟩
+def b149_146_c6 := ckp2 122 123 146
 
-def b149_146_c8 : Holds (levelK K5 (Nat.pow 2 124) (Nat.pow 2 125) (fcommon (fcommon (fcommon F0 (Nat.pow 2 159)) (Nat.pow 2 149)) (Nat.pow 2 146)) false = false) := ⟨by decide +kernel⟩
+def b149_146_c7 := ckp2 123 124 146
 
-def b149_146_c9 : Holds (levelK K5 (Nat.pow 2 125) (Nat.pow 2 126) (fcommon (fcommon (fcommon F0 (Nat.pow 2 159)) (Nat.pow 2 149)) (Nat.pow 2 146)) false = false) := ⟨by decide +kernel⟩
+def b149_146_c8 := ckp2 124 125 146
 
-def b149_146_c10 : Holds (levelK K5 (Nat.pow 2 126) (Nat.pow 2 127) (fcommon (fcommon (fcommon F0 (Nat.pow 2 159)) (Nat.pow 2 149)) (Nat.pow 2 146)) false = false) := ⟨by decide +kernel⟩
+def b149_146_c9 := ckp2 125 126 146
 
-def b149_146_c11 : Holds (levelK K5 (Nat.pow 2 127) (Nat.pow 2 128) (fcommon (fcommon (fcommon F0 (Nat.pow 2 159)) (Nat.pow 2 149)) (Nat.pow 2 146)) false = false) := ⟨by decide +kernel⟩
+def b149_146_c10 := ckp2 126 127 146
 
-def b149_146_c12 : Holds (levelK K5 (Nat.pow 2 128) (Nat.pow 2 129) (fcommon (fcommon (fcommon F0 (Nat.pow 2 159)) (Nat.pow 2 149)) (Nat.pow 2 146)) false = false) := ⟨by decide +kernel⟩
+def b149_146_c11 := ckp2 127 128 146
 
-def b149_146_c13 : Holds (levelK K5 (Nat.pow 2 129) (Nat.pow 2 130) (fcommon (fcommon (fcommon F0 (Nat.pow 2 159)) (Nat.pow 2 149)) (Nat.pow 2 146)) false = false) := ⟨by decide +kernel⟩
+def b149_146_c12 := ckp2 128 129 146
 
-def b149_146_c14 : Holds (levelK K5 (Nat.pow 2 130) (Nat.pow 2 131) (fcommon (fcommon (fcommon F0 (Nat.pow 2 159)) (Nat.pow 2 149)) (Nat.pow 2 146)) false = false) := ⟨by decide +kernel⟩
+def b149_146_c13 := ckp2 129 130 146
 
-def b149_146_c15 : Holds (levelK K5 (Nat.pow 2 131) (Nat.pow 2 132) (fcommon (fcommon (fcommon F0 (Nat.pow 2 159)) (Nat.pow 2 149)) (Nat.pow 2 146)) false = false) := ⟨by decide +kernel⟩
+def b149_146_c14 := ckp2 130 131 146
 
-def b149_146_c16 : Holds (levelK K5 (Nat.pow 2 132) (Nat.pow 2 133) (fcommon (fcommon (fcommon F0 (Nat.pow 2 159)) (Nat.pow 2 149)) (Nat.pow 2 146)) false = false) := ⟨by decide +kernel⟩
+def b149_146_c15 := ckp2 131 132 146
 
-def b149_146_133_c0 : Holds (levelK K4 (Nat.pow 2 84) (Nat.pow 2 121) (fcommon (fcommon (fcommon (fcommon F0 (Nat.pow 2 159)) (Nat.pow 2 149)) (Nat.pow 2 146)) (Nat.pow 2 133)) false = false) := ⟨by decide +kernel⟩
+def b149_146_c16 := ckp2 132 133 146
 
-def b149_146_133_c1 : Holds (levelK K4 (Nat.pow 2 121) (Nat.pow 2 133) (fcommon (fcommon (fcommon (fcommon F0 (Nat.pow 2 159)) (Nat.pow 2 149)) (Nat.pow 2 146)) (Nat.pow 2 133)) false = false) := ⟨by decide +kernel⟩
+private def ckp3 (ν1 : _) (ν3 : _) (ν9 : _) (ν11 : _) (h : levelK K4 (Nat.pow 2 ν1) (Nat.pow 2 ν3) (fcommon (fcommon (fcommon (fcommon F0 (Nat.pow 2 159)) (Nat.pow 2 149)) (Nat.pow 2 ν9)) (Nat.pow 2 ν11)) false = false := by decide +kernel) :
+    Holds (levelK K4 (Nat.pow 2 ν1) (Nat.pow 2 ν3) (fcommon (fcommon (fcommon (fcommon F0 (Nat.pow 2 159)) (Nat.pow 2 149)) (Nat.pow 2 ν9)) (Nat.pow 2 ν11)) false = false) := ⟨h⟩
+
+def b149_146_133_c0 := ckp3 84 121 146 133
+
+def b149_146_133_c1 := ckp3 121 133 146 133
 
 theorem b149_146_133 {A : Finset ℕ} (c : Ctx A 159 cb) : ¬ St A 5 133 (fcommon (fcommon (fcommon (fcommon F0 (Nat.pow 2 159)) (Nat.pow 2 149)) (Nat.pow 2 146)) (Nat.pow 2 133)) := by
   intro h
-  obtain ⟨a,h1,h2,hf,hst⟩ := st_step c (by decide) h
+  obtain ⟨a,h1,h2,hf,hst⟩ := st_step c h
   have h1 : 84 ≤ a := h1
   rcases Nat.lt_or_ge a 121 with g | g
   ·
-    exact R4 c b149_146_133_c0.out (by omega) (by omega) hf hst
+    exact R4 c b149_146_133_c0.out hf hst
   ·
-    exact R4 c b149_146_133_c1.out (by omega) (by omega) hf hst
+    exact R4 c b149_146_133_c1.out hf hst
 
-def b149_146_134_c0 : Holds (levelK K4 (Nat.pow 2 84) (Nat.pow 2 133) (fcommon (fcommon (fcommon (fcommon F0 (Nat.pow 2 159)) (Nat.pow 2 149)) (Nat.pow 2 146)) (Nat.pow 2 134)) false = false) := ⟨by decide +kernel⟩
+def b149_146_134_c0 := ckp3 84 133 146 134
 
-def b149_146_134_c1 : Holds (levelK K4 (Nat.pow 2 133) (Nat.pow 2 134) (fcommon (fcommon (fcommon (fcommon F0 (Nat.pow 2 159)) (Nat.pow 2 149)) (Nat.pow 2 146)) (Nat.pow 2 134)) false = false) := ⟨by decide +kernel⟩
+def b149_146_134_c1 := ckp3 133 134 146 134
 
 theorem b149_146_134 {A : Finset ℕ} (c : Ctx A 159 cb) : ¬ St A 5 134 (fcommon (fcommon (fcommon (fcommon F0 (Nat.pow 2 159)) (Nat.pow 2 149)) (Nat.pow 2 146)) (Nat.pow 2 134)) := by
   intro h
-  obtain ⟨a,h1,h2,hf,hst⟩ := st_step c (by decide) h
+  obtain ⟨a,h1,h2,hf,hst⟩ := st_step c h
   have h1 : 84 ≤ a := h1
   rcases Nat.lt_or_ge a 133 with g | g
   ·
-    exact R4 c b149_146_134_c0.out (by omega) (by omega) hf hst
+    exact R4 c b149_146_134_c0.out hf hst
   ·
-    exact R4 c b149_146_134_c1.out (by omega) (by omega) hf hst
+    exact R4 c b149_146_134_c1.out hf hst
 
-def b149_146_c19 : Holds (levelK K5 (Nat.pow 2 135) (Nat.pow 2 137) (fcommon (fcommon (fcommon F0 (Nat.pow 2 159)) (Nat.pow 2 149)) (Nat.pow 2 146)) false = false) := ⟨by decide +kernel⟩
+def b149_146_c19 := ckp2 135 137 146
 
-def b149_146_137_c0 : Holds (levelK K4 (Nat.pow 2 84) (Nat.pow 2 135) (fcommon (fcommon (fcommon (fcommon F0 (Nat.pow 2 159)) (Nat.pow 2 149)) (Nat.pow 2 146)) (Nat.pow 2 137)) false = false) := ⟨by decide +kernel⟩
+def b149_146_137_c0 := ckp3 84 135 146 137
 
-def b149_146_137_c1 : Holds (levelK K4 (Nat.pow 2 135) (Nat.pow 2 137) (fcommon (fcommon (fcommon (fcommon F0 (Nat.pow 2 159)) (Nat.pow 2 149)) (Nat.pow 2 146)) (Nat.pow 2 137)) false = false) := ⟨by decide +kernel⟩
+def b149_146_137_c1 := ckp3 135 137 146 137
 
 theorem b149_146_137 {A : Finset ℕ} (c : Ctx A 159 cb) : ¬ St A 5 137 (fcommon (fcommon (fcommon (fcommon F0 (Nat.pow 2 159)) (Nat.pow 2 149)) (Nat.pow 2 146)) (Nat.pow 2 137)) := by
   intro h
-  obtain ⟨a,h1,h2,hf,hst⟩ := st_step c (by decide) h
+  obtain ⟨a,h1,h2,hf,hst⟩ := st_step c h
   have h1 : 84 ≤ a := h1
   rcases Nat.lt_or_ge a 135 with g | g
   ·
-    exact R4 c b149_146_137_c0.out (by omega) (by omega) hf hst
+    exact R4 c b149_146_137_c0.out hf hst
   ·
-    exact R4 c b149_146_137_c1.out (by omega) (by omega) hf hst
+    exact R4 c b149_146_137_c1.out hf hst
 
-def b149_146_138_c0 : Holds (levelK K4 (Nat.pow 2 84) (Nat.pow 2 133) (fcommon (fcommon (fcommon (fcommon F0 (Nat.pow 2 159)) (Nat.pow 2 149)) (Nat.pow 2 146)) (Nat.pow 2 138)) false = false) := ⟨by decide +kernel⟩
+def b149_146_138_c0 := ckp3 84 133 146 138
 
-def b149_146_138_c1 : Holds (levelK K4 (Nat.pow 2 133) (Nat.pow 2 138) (fcommon (fcommon (fcommon (fcommon F0 (Nat.pow 2 159)) (Nat.pow 2 149)) (Nat.pow 2 146)) (Nat.pow 2 138)) false = false) := ⟨by decide +kernel⟩
+def b149_146_138_c1 := ckp3 133 138 146 138
 
 theorem b149_146_138 {A : Finset ℕ} (c : Ctx A 159 cb) : ¬ St A 5 138 (fcommon (fcommon (fcommon (fcommon F0 (Nat.pow 2 159)) (Nat.pow 2 149)) (Nat.pow 2 146)) (Nat.pow 2 138)) := by
   intro h
-  obtain ⟨a,h1,h2,hf,hst⟩ := st_step c (by decide) h
+  obtain ⟨a,h1,h2,hf,hst⟩ := st_step c h
   have h1 : 84 ≤ a := h1
   rcases Nat.lt_or_ge a 133 with g | g
   ·
-    exact R4 c b149_146_138_c0.out (by omega) (by omega) hf hst
+    exact R4 c b149_146_138_c0.out hf hst
   ·
-    exact R4 c b149_146_138_c1.out (by omega) (by omega) hf hst
+    exact R4 c b149_146_138_c1.out hf hst
 
-def b149_146_139_c0 : Holds (levelK K4 (Nat.pow 2 84) (Nat.pow 2 121) (fcommon (fcommon (fcommon (fcommon F0 (Nat.pow 2 159)) (Nat.pow 2 149)) (Nat.pow 2 146)) (Nat.pow 2 139)) false = false) := ⟨by decide +kernel⟩
+def b149_146_139_c0 := ckp3 84 121 146 139
 
-def b149_146_139_c1 : Holds (levelK K4 (Nat.pow 2 121) (Nat.pow 2 135) (fcommon (fcommon (fcommon (fcommon F0 (Nat.pow 2 159)) (Nat.pow 2 149)) (Nat.pow 2 146)) (Nat.pow 2 139)) false = false) := ⟨by decide +kernel⟩
+def b149_146_139_c1 := ckp3 121 135 146 139
 
-def b149_146_139_c2 : Holds (levelK K4 (Nat.pow 2 135) (Nat.pow 2 139) (fcommon (fcommon (fcommon (fcommon F0 (Nat.pow 2 159)) (Nat.pow 2 149)) (Nat.pow 2 146)) (Nat.pow 2 139)) false = false) := ⟨by decide +kernel⟩
+def b149_146_139_c2 := ckp3 135 139 146 139
 
 theorem b149_146_139 {A : Finset ℕ} (c : Ctx A 159 cb) : ¬ St A 5 139 (fcommon (fcommon (fcommon (fcommon F0 (Nat.pow 2 159)) (Nat.pow 2 149)) (Nat.pow 2 146)) (Nat.pow 2 139)) := by
   intro h
-  obtain ⟨a,h1,h2,hf,hst⟩ := st_step c (by decide) h
+  obtain ⟨a,h1,h2,hf,hst⟩ := st_step c h
   have h1 : 84 ≤ a := h1
   rcases Nat.lt_or_ge a 121 with g | g
   ·
-    exact R4 c b149_146_139_c0.out (by omega) (by omega) hf hst
+    exact R4 c b149_146_139_c0.out hf hst
   ·
     rcases Nat.lt_or_ge a 135 with g | g
     ·
-      exact R4 c b149_146_139_c1.out (by omega) (by omega) hf hst
+      exact R4 c b149_146_139_c1.out hf hst
     ·
-      exact R4 c b149_146_139_c2.out (by omega) (by omega) hf hst
+      exact R4 c b149_146_139_c2.out hf hst
 
-def b149_146_140_c0 : Holds (levelK K4 (Nat.pow 2 84) (Nat.pow 2 135) (fcommon (fcommon (fcommon (fcommon F0 (Nat.pow 2 159)) (Nat.pow 2 149)) (Nat.pow 2 146)) (Nat.pow 2 140)) false = false) := ⟨by decide +kernel⟩
+def b149_146_140_c0 := ckp3 84 135 146 140
 
-def b149_146_140_c1 : Holds (levelK K4 (Nat.pow 2 135) (Nat.pow 2 140) (fcommon (fcommon (fcommon (fcommon F0 (Nat.pow 2 159)) (Nat.pow 2 149)) (Nat.pow 2 146)) (Nat.pow 2 140)) false = false) := ⟨by decide +kernel⟩
+def b149_146_140_c1 := ckp3 135 140 146 140
 
 theorem b149_146_140 {A : Finset ℕ} (c : Ctx A 159 cb) : ¬ St A 5 140 (fcommon (fcommon (fcommon (fcommon F0 (Nat.pow 2 159)) (Nat.pow 2 149)) (Nat.pow 2 146)) (Nat.pow 2 140)) := by
   intro h
-  obtain ⟨a,h1,h2,hf,hst⟩ := st_step c (by decide) h
+  obtain ⟨a,h1,h2,hf,hst⟩ := st_step c h
   have h1 : 84 ≤ a := h1
   rcases Nat.lt_or_ge a 135 with g | g
   ·
-    exact R4 c b149_146_140_c0.out (by omega) (by omega) hf hst
+    exact R4 c b149_146_140_c0.out hf hst
   ·
-    exact R4 c b149_146_140_c1.out (by omega) (by omega) hf hst
+    exact R4 c b149_146_140_c1.out hf hst
 
-def b149_146_141_c0 : Holds (levelK K4 (Nat.pow 2 84) (Nat.pow 2 132) (fcommon (fcommon (fcommon (fcommon F0 (Nat.pow 2 159)) (Nat.pow 2 149)) (Nat.pow 2 146)) (Nat.pow 2 141)) false = false) := ⟨by decide +kernel⟩
+def b149_146_141_c0 := ckp3 84 132 146 141
 
-def b149_146_141_c1 : Holds (levelK K4 (Nat.pow 2 132) (Nat.pow 2 141) (fcommon (fcommon (fcommon (fcommon F0 (Nat.pow 2 159)) (Nat.pow 2 149)) (Nat.pow 2 146)) (Nat.pow 2 141)) false = false) := ⟨by decide +kernel⟩
+def b149_146_141_c1 := ckp3 132 141 146 141
 
 theorem b149_146_141 {A : Finset ℕ} (c : Ctx A 159 cb) : ¬ St A 5 141 (fcommon (fcommon (fcommon (fcommon F0 (Nat.pow 2 159)) (Nat.pow 2 149)) (Nat.pow 2 146)) (Nat.pow 2 141)) := by
   intro h
-  obtain ⟨a,h1,h2,hf,hst⟩ := st_step c (by decide) h
+  obtain ⟨a,h1,h2,hf,hst⟩ := st_step c h
   have h1 : 84 ≤ a := h1
   rcases Nat.lt_or_ge a 132 with g | g
   ·
-    exact R4 c b149_146_141_c0.out (by omega) (by omega) hf hst
+    exact R4 c b149_146_141_c0.out hf hst
   ·
-    exact R4 c b149_146_141_c1.out (by omega) (by omega) hf hst
+    exact R4 c b149_146_141_c1.out hf hst
 
-def b149_146_142_c0 : Holds (levelK K4 (Nat.pow 2 84) (Nat.pow 2 138) (fcommon (fcommon (fcommon (fcommon F0 (Nat.pow 2 159)) (Nat.pow 2 149)) (Nat.pow 2 146)) (Nat.pow 2 142)) false = false) := ⟨by decide +kernel⟩
+def b149_146_142_c0 := ckp3 84 138 146 142
 
-def b149_146_142_c1 : Holds (levelK K4 (Nat.pow 2 138) (Nat.pow 2 142) (fcommon (fcommon (fcommon (fcommon F0 (Nat.pow 2 159)) (Nat.pow 2 149)) (Nat.pow 2 146)) (Nat.pow 2 142)) false = false) := ⟨by decide +kernel⟩
+def b149_146_142_c1 := ckp3 138 142 146 142
 
 theorem b149_146_142 {A : Finset ℕ} (c : Ctx A 159 cb) : ¬ St A 5 142 (fcommon (fcommon (fcommon (fcommon F0 (Nat.pow 2 159)) (Nat.pow 2 149)) (Nat.pow 2 146)) (Nat.pow 2 142)) := by
   intro h
-  obtain ⟨a,h1,h2,hf,hst⟩ := st_step c (by decide) h
+  obtain ⟨a,h1,h2,hf,hst⟩ := st_step c h
   have h1 : 84 ≤ a := h1
   rcases Nat.lt_or_ge a 138 with g | g
   ·
-    exact R4 c b149_146_142_c0.out (by omega) (by omega) hf hst
+    exact R4 c b149_146_142_c0.out hf hst
   ·
-    exact R4 c b149_146_142_c1.out (by omega) (by omega) hf hst
+    exact R4 c b149_146_142_c1.out hf hst
 
-def b149_146_143_c0 : Holds (levelK K4 (Nat.pow 2 84) (Nat.pow 2 121) (fcommon (fcommon (fcommon (fcommon F0 (Nat.pow 2 159)) (Nat.pow 2 149)) (Nat.pow 2 146)) (Nat.pow 2 143)) false = false) := ⟨by decide +kernel⟩
+def b149_146_143_c0 := ckp3 84 121 146 143
 
-def b149_146_143_c1 : Holds (levelK K4 (Nat.pow 2 121) (Nat.pow 2 137) (fcommon (fcommon (fcommon (fcommon F0 (Nat.pow 2 159)) (Nat.pow 2 149)) (Nat.pow 2 146)) (Nat.pow 2 143)) false = false) := ⟨by decide +kernel⟩
+def b149_146_143_c1 := ckp3 121 137 146 143
 
-def b149_146_143_c2 : Holds (levelK K4 (Nat.pow 2 137) (Nat.pow 2 143) (fcommon (fcommon (fcommon (fcommon F0 (Nat.pow 2 159)) (Nat.pow 2 149)) (Nat.pow 2 146)) (Nat.pow 2 143)) false = false) := ⟨by decide +kernel⟩
+def b149_146_143_c2 := ckp3 137 143 146 143
 
 theorem b149_146_143 {A : Finset ℕ} (c : Ctx A 159 cb) : ¬ St A 5 143 (fcommon (fcommon (fcommon (fcommon F0 (Nat.pow 2 159)) (Nat.pow 2 149)) (Nat.pow 2 146)) (Nat.pow 2 143)) := by
   intro h
-  obtain ⟨a,h1,h2,hf,hst⟩ := st_step c (by decide) h
+  obtain ⟨a,h1,h2,hf,hst⟩ := st_step c h
   have h1 : 84 ≤ a := h1
   rcases Nat.lt_or_ge a 121 with g | g
   ·
-    exact R4 c b149_146_143_c0.out (by omega) (by omega) hf hst
+    exact R4 c b149_146_143_c0.out hf hst
   ·
     rcases Nat.lt_or_ge a 137 with g | g
     ·
-      exact R4 c b149_146_143_c1.out (by omega) (by omega) hf hst
+      exact R4 c b149_146_143_c1.out hf hst
     ·
-      exact R4 c b149_146_143_c2.out (by omega) (by omega) hf hst
+      exact R4 c b149_146_143_c2.out hf hst
 
-def b149_146_144_c0 : Holds (levelK K4 (Nat.pow 2 84) (Nat.pow 2 138) (fcommon (fcommon (fcommon (fcommon F0 (Nat.pow 2 159)) (Nat.pow 2 149)) (Nat.pow 2 146)) (Nat.pow 2 144)) false = false) := ⟨by decide +kernel⟩
+def b149_146_144_c0 := ckp3 84 138 146 144
 
-def b149_146_144_c1 : Holds (levelK K4 (Nat.pow 2 138) (Nat.pow 2 144) (fcommon (fcommon (fcommon (fcommon F0 (Nat.pow 2 159)) (Nat.pow 2 149)) (Nat.pow 2 146)) (Nat.pow 2 144)) false = false) := ⟨by decide +kernel⟩
+def b149_146_144_c1 := ckp3 138 144 146 144
 
 theorem b149_146_144 {A : Finset ℕ} (c : Ctx A 159 cb) : ¬ St A 5 144 (fcommon (fcommon (fcommon (fcommon F0 (Nat.pow 2 159)) (Nat.pow 2 149)) (Nat.pow 2 146)) (Nat.pow 2 144)) := by
   intro h
-  obtain ⟨a,h1,h2,hf,hst⟩ := st_step c (by decide) h
+  obtain ⟨a,h1,h2,hf,hst⟩ := st_step c h
   have h1 : 84 ≤ a := h1
   rcases Nat.lt_or_ge a 138 with g | g
   ·
-    exact R4 c b149_146_144_c0.out (by omega) (by omega) hf hst
+    exact R4 c b149_146_144_c0.out hf hst
   ·
-    exact R4 c b149_146_144_c1.out (by omega) (by omega) hf hst
+    exact R4 c b149_146_144_c1.out hf hst
 
-def b149_146_145_c0 : Holds (levelK K4 (Nat.pow 2 84) (Nat.pow 2 134) (fcommon (fcommon (fcommon (fcommon F0 (Nat.pow 2 159)) (Nat.pow 2 149)) (Nat.pow 2 146)) (Nat.pow 2 145)) false = false) := ⟨by decide +kernel⟩
+def b149_146_145_c0 := ckp3 84 134 146 145
 
-def b149_146_145_c1 : Holds (levelK K4 (Nat.pow 2 134) (Nat.pow 2 145) (fcommon (fcommon (fcommon (fcommon F0 (Nat.pow 2 159)) (Nat.pow 2 149)) (Nat.pow 2 146)) (Nat.pow 2 145)) false = false) := ⟨by decide +kernel⟩
+def b149_146_145_c1 := ckp3 134 145 146 145
 
 theorem b149_146_145 {A : Finset ℕ} (c : Ctx A 159 cb) : ¬ St A 5 145 (fcommon (fcommon (fcommon (fcommon F0 (Nat.pow 2 159)) (Nat.pow 2 149)) (Nat.pow 2 146)) (Nat.pow 2 145)) := by
   intro h
-  obtain ⟨a,h1,h2,hf,hst⟩ := st_step c (by decide) h
+  obtain ⟨a,h1,h2,hf,hst⟩ := st_step c h
   have h1 : 84 ≤ a := h1
   rcases Nat.lt_or_ge a 134 with g | g
   ·
-    exact R4 c b149_146_145_c0.out (by omega) (by omega) hf hst
+    exact R4 c b149_146_145_c0.out hf hst
   ·
-    exact R4 c b149_146_145_c1.out (by omega) (by omega) hf hst
+    exact R4 c b149_146_145_c1.out hf hst
 
 theorem b149_146 {A : Finset ℕ} (c : Ctx A 159 cb) : ¬ St A 6 146 (fcommon (fcommon (fcommon F0 (Nat.pow 2 159)) (Nat.pow 2 149)) (Nat.pow 2 146)) := by
   intro h
-  obtain ⟨a,h1,h2,hf,hst⟩ := st_step c (by decide) h
+  obtain ⟨a,h1,h2,hf,hst⟩ := st_step c h
   have h1 : 107 ≤ a := h1
   rcases Nat.lt_or_ge a 130 with g | g
   ·
@@ -1797,53 +1766,53 @@ theorem b149_146 {A : Finset ℕ} (c : Ctx A 159 cb) : ¬ St A 6 146 (fcommon (f
       ·
         rcases Nat.lt_or_ge a 111 with g | g
         ·
-          exact R5 c b149_146_c0.out (by omega) (by omega) hf hst
+          exact R5 c b149_146_c0.out hf hst
         ·
           rcases Nat.lt_or_ge a 114 with g | g
           ·
-            exact R5 c b149_146_c1.out (by omega) (by omega) hf hst
+            exact R5 c b149_146_c1.out hf hst
           ·
-            exact R5 c b149_146_c2.out (by omega) (by omega) hf hst
+            exact R5 c b149_146_c2.out hf hst
       ·
         rcases Nat.lt_or_ge a 120 with g | g
         ·
           rcases Nat.lt_or_ge a 118 with g | g
           ·
-            exact R5 c b149_146_c3.out (by omega) (by omega) hf hst
+            exact R5 c b149_146_c3.out hf hst
           ·
-            exact R5 c b149_146_c4.out (by omega) (by omega) hf hst
+            exact R5 c b149_146_c4.out hf hst
         ·
           rcases Nat.lt_or_ge a 122 with g | g
           ·
-            exact R5 c b149_146_c5.out (by omega) (by omega) hf hst
+            exact R5 c b149_146_c5.out hf hst
           ·
-            exact R5 c b149_146_c6.out (by omega) (by omega) hf hst
+            exact R5 c b149_146_c6.out hf hst
     ·
       rcases Nat.lt_or_ge a 126 with g | g
       ·
         rcases Nat.lt_or_ge a 124 with g | g
         ·
-          exact R5 c b149_146_c7.out (by omega) (by omega) hf hst
+          exact R5 c b149_146_c7.out hf hst
         ·
           rcases Nat.lt_or_ge a 125 with g | g
           ·
-            exact R5 c b149_146_c8.out (by omega) (by omega) hf hst
+            exact R5 c b149_146_c8.out hf hst
           ·
-            exact R5 c b149_146_c9.out (by omega) (by omega) hf hst
+            exact R5 c b149_146_c9.out hf hst
       ·
         rcases Nat.lt_or_ge a 128 with g | g
         ·
           rcases Nat.lt_or_ge a 127 with g | g
           ·
-            exact R5 c b149_146_c10.out (by omega) (by omega) hf hst
+            exact R5 c b149_146_c10.out hf hst
           ·
-            exact R5 c b149_146_c11.out (by omega) (by omega) hf hst
+            exact R5 c b149_146_c11.out hf hst
         ·
           rcases Nat.lt_or_ge a 129 with g | g
           ·
-            exact R5 c b149_146_c12.out (by omega) (by omega) hf hst
+            exact R5 c b149_146_c12.out hf hst
           ·
-            exact R5 c b149_146_c13.out (by omega) (by omega) hf hst
+            exact R5 c b149_146_c13.out hf hst
   ·
     rcases Nat.lt_or_ge a 138 with g | g
     ·
@@ -1851,13 +1820,13 @@ theorem b149_146 {A : Finset ℕ} (c : Ctx A 159 cb) : ¬ St A 6 146 (fcommon (f
       ·
         rcases Nat.lt_or_ge a 131 with g | g
         ·
-          exact R5 c b149_146_c14.out (by omega) (by omega) hf hst
+          exact R5 c b149_146_c14.out hf hst
         ·
           rcases Nat.lt_or_ge a 132 with g | g
           ·
-            exact R5 c b149_146_c15.out (by omega) (by omega) hf hst
+            exact R5 c b149_146_c15.out hf hst
           ·
-            exact R5 c b149_146_c16.out (by omega) (by omega) hf hst
+            exact R5 c b149_146_c16.out hf hst
       ·
         rcases Nat.lt_or_ge a 135 with g | g
         ·
@@ -1871,7 +1840,7 @@ theorem b149_146 {A : Finset ℕ} (c : Ctx A 159 cb) : ¬ St A 6 146 (fcommon (f
         ·
           rcases Nat.lt_or_ge a 137 with g | g
           ·
-            exact R5 c b149_146_c19.out (by omega) (by omega) hf hst
+            exact R5 c b149_146_c19.out hf hst
           ·
             obtain rfl : a = 137 := by omega
             exact b149_146_137 c hst
@@ -1914,193 +1883,193 @@ theorem b149_146 {A : Finset ℕ} (c : Ctx A 159 cb) : ¬ St A 6 146 (fcommon (f
             obtain rfl : a = 145 := by omega
             exact b149_146_145 c hst
 
-def b149_147_c0 : Holds (levelK K5 (Nat.pow 2 107) (Nat.pow 2 111) (fcommon (fcommon (fcommon F0 (Nat.pow 2 159)) (Nat.pow 2 149)) (Nat.pow 2 147)) false = false) := ⟨by decide +kernel⟩
+def b149_147_c0 := ckp2 107 111 147
 
-def b149_147_c1 : Holds (levelK K5 (Nat.pow 2 111) (Nat.pow 2 114) (fcommon (fcommon (fcommon F0 (Nat.pow 2 159)) (Nat.pow 2 149)) (Nat.pow 2 147)) false = false) := ⟨by decide +kernel⟩
+def b149_147_c1 := ckp2 111 114 147
 
-def b149_147_c2 : Holds (levelK K5 (Nat.pow 2 114) (Nat.pow 2 117) (fcommon (fcommon (fcommon F0 (Nat.pow 2 159)) (Nat.pow 2 149)) (Nat.pow 2 147)) false = false) := ⟨by decide +kernel⟩
+def b149_147_c2 := ckp2 114 117 147
 
-def b149_147_c3 : Holds (levelK K5 (Nat.pow 2 117) (Nat.pow 2 119) (fcommon (fcommon (fcommon F0 (Nat.pow 2 159)) (Nat.pow 2 149)) (Nat.pow 2 147)) false = false) := ⟨by decide +kernel⟩
+def b149_147_c3 := ckp2 117 119 147
 
-def b149_147_c4 : Holds (levelK K5 (Nat.pow 2 119) (Nat.pow 2 121) (fcommon (fcommon (fcommon F0 (Nat.pow 2 159)) (Nat.pow 2 149)) (Nat.pow 2 147)) false = false) := ⟨by decide +kernel⟩
+def b149_147_c4 := ckp2 119 121 147
 
-def b149_147_c5 : Holds (levelK K5 (Nat.pow 2 121) (Nat.pow 2 123) (fcommon (fcommon (fcommon F0 (Nat.pow 2 159)) (Nat.pow 2 149)) (Nat.pow 2 147)) false = false) := ⟨by decide +kernel⟩
+def b149_147_c5 := ckp2 121 123 147
 
-def b149_147_c6 : Holds (levelK K5 (Nat.pow 2 123) (Nat.pow 2 125) (fcommon (fcommon (fcommon F0 (Nat.pow 2 159)) (Nat.pow 2 149)) (Nat.pow 2 147)) false = false) := ⟨by decide +kernel⟩
+def b149_147_c6 := ckp2 123 125 147
 
-def b149_147_c7 : Holds (levelK K5 (Nat.pow 2 125) (Nat.pow 2 126) (fcommon (fcommon (fcommon F0 (Nat.pow 2 159)) (Nat.pow 2 149)) (Nat.pow 2 147)) false = false) := ⟨by decide +kernel⟩
+def b149_147_c7 := ckp2 125 126 147
 
-def b149_147_c8 : Holds (levelK K5 (Nat.pow 2 126) (Nat.pow 2 127) (fcommon (fcommon (fcommon F0 (Nat.pow 2 159)) (Nat.pow 2 149)) (Nat.pow 2 147)) false = false) := ⟨by decide +kernel⟩
+def b149_147_c8 := ckp2 126 127 147
 
-def b149_147_c9 : Holds (levelK K5 (Nat.pow 2 127) (Nat.pow 2 128) (fcommon (fcommon (fcommon F0 (Nat.pow 2 159)) (Nat.pow 2 149)) (Nat.pow 2 147)) false = false) := ⟨by decide +kernel⟩
+def b149_147_c9 := ckp2 127 128 147
 
-def b149_147_c10 : Holds (levelK K5 (Nat.pow 2 128) (Nat.pow 2 129) (fcommon (fcommon (fcommon F0 (Nat.pow 2 159)) (Nat.pow 2 149)) (Nat.pow 2 147)) false = false) := ⟨by decide +kernel⟩
+def b149_147_c10 := ckp2 128 129 147
 
-def b149_147_c11 : Holds (levelK K5 (Nat.pow 2 129) (Nat.pow 2 130) (fcommon (fcommon (fcommon F0 (Nat.pow 2 159)) (Nat.pow 2 149)) (Nat.pow 2 147)) false = false) := ⟨by decide +kernel⟩
+def b149_147_c11 := ckp2 129 130 147
 
-def b149_147_c12 : Holds (levelK K5 (Nat.pow 2 130) (Nat.pow 2 131) (fcommon (fcommon (fcommon F0 (Nat.pow 2 159)) (Nat.pow 2 149)) (Nat.pow 2 147)) false = false) := ⟨by decide +kernel⟩
+def b149_147_c12 := ckp2 130 131 147
 
-def b149_147_c13 : Holds (levelK K5 (Nat.pow 2 131) (Nat.pow 2 132) (fcommon (fcommon (fcommon F0 (Nat.pow 2 159)) (Nat.pow 2 149)) (Nat.pow 2 147)) false = false) := ⟨by decide +kernel⟩
+def b149_147_c13 := ckp2 131 132 147
 
-def b149_147_c14 : Holds (levelK K5 (Nat.pow 2 132) (Nat.pow 2 133) (fcommon (fcommon (fcommon F0 (Nat.pow 2 159)) (Nat.pow 2 149)) (Nat.pow 2 147)) false = false) := ⟨by decide +kernel⟩
+def b149_147_c14 := ckp2 132 133 147
 
-def b149_147_c15 : Holds (levelK K5 (Nat.pow 2 133) (Nat.pow 2 134) (fcommon (fcommon (fcommon F0 (Nat.pow 2 159)) (Nat.pow 2 149)) (Nat.pow 2 147)) false = false) := ⟨by decide +kernel⟩
+def b149_147_c15 := ckp2 133 134 147
 
-def b149_147_c16 : Holds (levelK K5 (Nat.pow 2 134) (Nat.pow 2 135) (fcommon (fcommon (fcommon F0 (Nat.pow 2 159)) (Nat.pow 2 149)) (Nat.pow 2 147)) false = false) := ⟨by decide +kernel⟩
+def b149_147_c16 := ckp2 134 135 147
 
-def b149_147_135_c0 : Holds (levelK K4 (Nat.pow 2 84) (Nat.pow 2 126) (fcommon (fcommon (fcommon (fcommon F0 (Nat.pow 2 159)) (Nat.pow 2 149)) (Nat.pow 2 147)) (Nat.pow 2 135)) false = false) := ⟨by decide +kernel⟩
+def b149_147_135_c0 := ckp3 84 126 147 135
 
-def b149_147_135_c1 : Holds (levelK K4 (Nat.pow 2 126) (Nat.pow 2 135) (fcommon (fcommon (fcommon (fcommon F0 (Nat.pow 2 159)) (Nat.pow 2 149)) (Nat.pow 2 147)) (Nat.pow 2 135)) false = false) := ⟨by decide +kernel⟩
+def b149_147_135_c1 := ckp3 126 135 147 135
 
 theorem b149_147_135 {A : Finset ℕ} (c : Ctx A 159 cb) : ¬ St A 5 135 (fcommon (fcommon (fcommon (fcommon F0 (Nat.pow 2 159)) (Nat.pow 2 149)) (Nat.pow 2 147)) (Nat.pow 2 135)) := by
   intro h
-  obtain ⟨a,h1,h2,hf,hst⟩ := st_step c (by decide) h
+  obtain ⟨a,h1,h2,hf,hst⟩ := st_step c h
   have h1 : 84 ≤ a := h1
   rcases Nat.lt_or_ge a 126 with g | g
   ·
-    exact R4 c b149_147_135_c0.out (by omega) (by omega) hf hst
+    exact R4 c b149_147_135_c0.out hf hst
   ·
-    exact R4 c b149_147_135_c1.out (by omega) (by omega) hf hst
+    exact R4 c b149_147_135_c1.out hf hst
 
-def b149_147_136_c0 : Holds (levelK K4 (Nat.pow 2 84) (Nat.pow 2 135) (fcommon (fcommon (fcommon (fcommon F0 (Nat.pow 2 159)) (Nat.pow 2 149)) (Nat.pow 2 147)) (Nat.pow 2 136)) false = false) := ⟨by decide +kernel⟩
+def b149_147_136_c0 := ckp3 84 135 147 136
 
-def b149_147_136_c1 : Holds (levelK K4 (Nat.pow 2 135) (Nat.pow 2 136) (fcommon (fcommon (fcommon (fcommon F0 (Nat.pow 2 159)) (Nat.pow 2 149)) (Nat.pow 2 147)) (Nat.pow 2 136)) false = false) := ⟨by decide +kernel⟩
+def b149_147_136_c1 := ckp3 135 136 147 136
 
 theorem b149_147_136 {A : Finset ℕ} (c : Ctx A 159 cb) : ¬ St A 5 136 (fcommon (fcommon (fcommon (fcommon F0 (Nat.pow 2 159)) (Nat.pow 2 149)) (Nat.pow 2 147)) (Nat.pow 2 136)) := by
   intro h
-  obtain ⟨a,h1,h2,hf,hst⟩ := st_step c (by decide) h
+  obtain ⟨a,h1,h2,hf,hst⟩ := st_step c h
   have h1 : 84 ≤ a := h1
   rcases Nat.lt_or_ge a 135 with g | g
   ·
-    exact R4 c b149_147_136_c0.out (by omega) (by omega) hf hst
+    exact R4 c b149_147_136_c0.out hf hst
   ·
-    exact R4 c b149_147_136_c1.out (by omega) (by omega) hf hst
+    exact R4 c b149_147_136_c1.out hf hst
 
-def b149_147_c19 : Holds (levelK K5 (Nat.pow 2 137) (Nat.pow 2 138) (fcommon (fcommon (fcommon F0 (Nat.pow 2 159)) (Nat.pow 2 149)) (Nat.pow 2 147)) false = false) := ⟨by decide +kernel⟩
+def b149_147_c19 := ckp2 137 138 147
 
-def b149_147_138_c0 : Holds (levelK K4 (Nat.pow 2 84) (Nat.pow 2 135) (fcommon (fcommon (fcommon (fcommon F0 (Nat.pow 2 159)) (Nat.pow 2 149)) (Nat.pow 2 147)) (Nat.pow 2 138)) false = false) := ⟨by decide +kernel⟩
+def b149_147_138_c0 := ckp3 84 135 147 138
 
-def b149_147_138_c1 : Holds (levelK K4 (Nat.pow 2 135) (Nat.pow 2 138) (fcommon (fcommon (fcommon (fcommon F0 (Nat.pow 2 159)) (Nat.pow 2 149)) (Nat.pow 2 147)) (Nat.pow 2 138)) false = false) := ⟨by decide +kernel⟩
+def b149_147_138_c1 := ckp3 135 138 147 138
 
 theorem b149_147_138 {A : Finset ℕ} (c : Ctx A 159 cb) : ¬ St A 5 138 (fcommon (fcommon (fcommon (fcommon F0 (Nat.pow 2 159)) (Nat.pow 2 149)) (Nat.pow 2 147)) (Nat.pow 2 138)) := by
   intro h
-  obtain ⟨a,h1,h2,hf,hst⟩ := st_step c (by decide) h
+  obtain ⟨a,h1,h2,hf,hst⟩ := st_step c h
   have h1 : 84 ≤ a := h1
   rcases Nat.lt_or_ge a 135 with g | g
   ·
-    exact R4 c b149_147_138_c0.out (by omega) (by omega) hf hst
+    exact R4 c b149_147_138_c0.out hf hst
   ·
-    exact R4 c b149_147_138_c1.out (by omega) (by omega) hf hst
+    exact R4 c b149_147_138_c1.out hf hst
 
-def b149_147_139_c0 : Holds (levelK K4 (Nat.pow 2 84) (Nat.pow 2 126) (fcommon (fcommon (fcommon (fcommon F0 (Nat.pow 2 159)) (Nat.pow 2 149)) (Nat.pow 2 147)) (Nat.pow 2 139)) false = false) := ⟨by decide +kernel⟩
+def b149_147_139_c0 := ckp3 84 126 147 139
 
-def b149_147_139_c1 : Holds (levelK K4 (Nat.pow 2 126) (Nat.pow 2 139) (fcommon (fcommon (fcommon (fcommon F0 (Nat.pow 2 159)) (Nat.pow 2 149)) (Nat.pow 2 147)) (Nat.pow 2 139)) false = false) := ⟨by decide +kernel⟩
+def b149_147_139_c1 := ckp3 126 139 147 139
 
 theorem b149_147_139 {A : Finset ℕ} (c : Ctx A 159 cb) : ¬ St A 5 139 (fcommon (fcommon (fcommon (fcommon F0 (Nat.pow 2 159)) (Nat.pow 2 149)) (Nat.pow 2 147)) (Nat.pow 2 139)) := by
   intro h
-  obtain ⟨a,h1,h2,hf,hst⟩ := st_step c (by decide) h
+  obtain ⟨a,h1,h2,hf,hst⟩ := st_step c h
   have h1 : 84 ≤ a := h1
   rcases Nat.lt_or_ge a 126 with g | g
   ·
-    exact R4 c b149_147_139_c0.out (by omega) (by omega) hf hst
+    exact R4 c b149_147_139_c0.out hf hst
   ·
-    exact R4 c b149_147_139_c1.out (by omega) (by omega) hf hst
+    exact R4 c b149_147_139_c1.out hf hst
 
-def b149_147_140_c0 : Holds (levelK K4 (Nat.pow 2 84) (Nat.pow 2 134) (fcommon (fcommon (fcommon (fcommon F0 (Nat.pow 2 159)) (Nat.pow 2 149)) (Nat.pow 2 147)) (Nat.pow 2 140)) false = false) := ⟨by decide +kernel⟩
+def b149_147_140_c0 := ckp3 84 134 147 140
 
-def b149_147_140_c1 : Holds (levelK K4 (Nat.pow 2 134) (Nat.pow 2 140) (fcommon (fcommon (fcommon (fcommon F0 (Nat.pow 2 159)) (Nat.pow 2 149)) (Nat.pow 2 147)) (Nat.pow 2 140)) false = false) := ⟨by decide +kernel⟩
+def b149_147_140_c1 := ckp3 134 140 147 140
 
 theorem b149_147_140 {A : Finset ℕ} (c : Ctx A 159 cb) : ¬ St A 5 140 (fcommon (fcommon (fcommon (fcommon F0 (Nat.pow 2 159)) (Nat.pow 2 149)) (Nat.pow 2 147)) (Nat.pow 2 140)) := by
   intro h
-  obtain ⟨a,h1,h2,hf,hst⟩ := st_step c (by decide) h
+  obtain ⟨a,h1,h2,hf,hst⟩ := st_step c h
   have h1 : 84 ≤ a := h1
   rcases Nat.lt_or_ge a 134 with g | g
   ·
-    exact R4 c b149_147_140_c0.out (by omega) (by omega) hf hst
+    exact R4 c b149_147_140_c0.out hf hst
   ·
-    exact R4 c b149_147_140_c1.out (by omega) (by omega) hf hst
+    exact R4 c b149_147_140_c1.out hf hst
 
-def b149_147_c23 : Holds (levelK K5 (Nat.pow 2 141) (Nat.pow 2 142) (fcommon (fcommon (fcommon F0 (Nat.pow 2 159)) (Nat.pow 2 149)) (Nat.pow 2 147)) false = false) := ⟨by decide +kernel⟩
+def b149_147_c23 := ckp2 141 142 147
 
-def b149_147_142_c0 : Holds (levelK K4 (Nat.pow 2 84) (Nat.pow 2 131) (fcommon (fcommon (fcommon (fcommon F0 (Nat.pow 2 159)) (Nat.pow 2 149)) (Nat.pow 2 147)) (Nat.pow 2 142)) false = false) := ⟨by decide +kernel⟩
+def b149_147_142_c0 := ckp3 84 131 147 142
 
-def b149_147_142_c1 : Holds (levelK K4 (Nat.pow 2 131) (Nat.pow 2 142) (fcommon (fcommon (fcommon (fcommon F0 (Nat.pow 2 159)) (Nat.pow 2 149)) (Nat.pow 2 147)) (Nat.pow 2 142)) false = false) := ⟨by decide +kernel⟩
+def b149_147_142_c1 := ckp3 131 142 147 142
 
 theorem b149_147_142 {A : Finset ℕ} (c : Ctx A 159 cb) : ¬ St A 5 142 (fcommon (fcommon (fcommon (fcommon F0 (Nat.pow 2 159)) (Nat.pow 2 149)) (Nat.pow 2 147)) (Nat.pow 2 142)) := by
   intro h
-  obtain ⟨a,h1,h2,hf,hst⟩ := st_step c (by decide) h
+  obtain ⟨a,h1,h2,hf,hst⟩ := st_step c h
   have h1 : 84 ≤ a := h1
   rcases Nat.lt_or_ge a 131 with g | g
   ·
-    exact R4 c b149_147_142_c0.out (by omega) (by omega) hf hst
+    exact R4 c b149_147_142_c0.out hf hst
   ·
-    exact R4 c b149_147_142_c1.out (by omega) (by omega) hf hst
+    exact R4 c b149_147_142_c1.out hf hst
 
-def b149_147_143_c0 : Holds (levelK K4 (Nat.pow 2 84) (Nat.pow 2 138) (fcommon (fcommon (fcommon (fcommon F0 (Nat.pow 2 159)) (Nat.pow 2 149)) (Nat.pow 2 147)) (Nat.pow 2 143)) false = false) := ⟨by decide +kernel⟩
+def b149_147_143_c0 := ckp3 84 138 147 143
 
-def b149_147_143_c1 : Holds (levelK K4 (Nat.pow 2 138) (Nat.pow 2 143) (fcommon (fcommon (fcommon (fcommon F0 (Nat.pow 2 159)) (Nat.pow 2 149)) (Nat.pow 2 147)) (Nat.pow 2 143)) false = false) := ⟨by decide +kernel⟩
+def b149_147_143_c1 := ckp3 138 143 147 143
 
 theorem b149_147_143 {A : Finset ℕ} (c : Ctx A 159 cb) : ¬ St A 5 143 (fcommon (fcommon (fcommon (fcommon F0 (Nat.pow 2 159)) (Nat.pow 2 149)) (Nat.pow 2 147)) (Nat.pow 2 143)) := by
   intro h
-  obtain ⟨a,h1,h2,hf,hst⟩ := st_step c (by decide) h
+  obtain ⟨a,h1,h2,hf,hst⟩ := st_step c h
   have h1 : 84 ≤ a := h1
   rcases Nat.lt_or_ge a 138 with g | g
   ·
-    exact R4 c b149_147_143_c0.out (by omega) (by omega) hf hst
+    exact R4 c b149_147_143_c0.out hf hst
   ·
-    exact R4 c b149_147_143_c1.out (by omega) (by omega) hf hst
+    exact R4 c b149_147_143_c1.out hf hst
 
-def b149_147_144_c0 : Holds (levelK K4 (Nat.pow 2 84) (Nat.pow 2 139) (fcommon (fcommon (fcommon (fcommon F0 (Nat.pow 2 159)) (Nat.pow 2 149)) (Nat.pow 2 147)) (Nat.pow 2 144)) false = false) := ⟨by decide +kernel⟩
+def b149_147_144_c0 := ckp3 84 139 147 144
 
-def b149_147_144_c1 : Holds (levelK K4 (Nat.pow 2 139) (Nat.pow 2 144) (fcommon (fcommon (fcommon (fcommon F0 (Nat.pow 2 159)) (Nat.pow 2 149)) (Nat.pow 2 147)) (Nat.pow 2 144)) false = false) := ⟨by decide +kernel⟩
+def b149_147_144_c1 := ckp3 139 144 147 144
 
 theorem b149_147_144 {A : Finset ℕ} (c : Ctx A 159 cb) : ¬ St A 5 144 (fcommon (fcommon (fcommon (fcommon F0 (Nat.pow 2 159)) (Nat.pow 2 149)) (Nat.pow 2 147)) (Nat.pow 2 144)) := by
   intro h
-  obtain ⟨a,h1,h2,hf,hst⟩ := st_step c (by decide) h
+  obtain ⟨a,h1,h2,hf,hst⟩ := st_step c h
   have h1 : 84 ≤ a := h1
   rcases Nat.lt_or_ge a 139 with g | g
   ·
-    exact R4 c b149_147_144_c0.out (by omega) (by omega) hf hst
+    exact R4 c b149_147_144_c0.out hf hst
   ·
-    exact R4 c b149_147_144_c1.out (by omega) (by omega) hf hst
+    exact R4 c b149_147_144_c1.out hf hst
 
-def b149_147_145_c0 : Holds (levelK K4 (Nat.pow 2 84) (Nat.pow 2 125) (fcommon (fcommon (fcommon (fcommon F0 (Nat.pow 2 159)) (Nat.pow 2 149)) (Nat.pow 2 147)) (Nat.pow 2 145)) false = false) := ⟨by decide +kernel⟩
+def b149_147_145_c0 := ckp3 84 125 147 145
 
-def b149_147_145_c1 : Holds (levelK K4 (Nat.pow 2 125) (Nat.pow 2 140) (fcommon (fcommon (fcommon (fcommon F0 (Nat.pow 2 159)) (Nat.pow 2 149)) (Nat.pow 2 147)) (Nat.pow 2 145)) false = false) := ⟨by decide +kernel⟩
+def b149_147_145_c1 := ckp3 125 140 147 145
 
-def b149_147_145_c2 : Holds (levelK K4 (Nat.pow 2 140) (Nat.pow 2 145) (fcommon (fcommon (fcommon (fcommon F0 (Nat.pow 2 159)) (Nat.pow 2 149)) (Nat.pow 2 147)) (Nat.pow 2 145)) false = false) := ⟨by decide +kernel⟩
+def b149_147_145_c2 := ckp3 140 145 147 145
 
 theorem b149_147_145 {A : Finset ℕ} (c : Ctx A 159 cb) : ¬ St A 5 145 (fcommon (fcommon (fcommon (fcommon F0 (Nat.pow 2 159)) (Nat.pow 2 149)) (Nat.pow 2 147)) (Nat.pow 2 145)) := by
   intro h
-  obtain ⟨a,h1,h2,hf,hst⟩ := st_step c (by decide) h
+  obtain ⟨a,h1,h2,hf,hst⟩ := st_step c h
   have h1 : 84 ≤ a := h1
   rcases Nat.lt_or_ge a 125 with g | g
   ·
-    exact R4 c b149_147_145_c0.out (by omega) (by omega) hf hst
+    exact R4 c b149_147_145_c0.out hf hst
   ·
     rcases Nat.lt_or_ge a 140 with g | g
     ·
-      exact R4 c b149_147_145_c1.out (by omega) (by omega) hf hst
+      exact R4 c b149_147_145_c1.out hf hst
     ·
-      exact R4 c b149_147_145_c2.out (by omega) (by omega) hf hst
+      exact R4 c b149_147_145_c2.out hf hst
 
-def b149_147_146_c0 : Holds (levelK K4 (Nat.pow 2 84) (Nat.pow 2 138) (fcommon (fcommon (fcommon (fcommon F0 (Nat.pow 2 159)) (Nat.pow 2 149)) (Nat.pow 2 147)) (Nat.pow 2 146)) false = false) := ⟨by decide +kernel⟩
+def b149_147_146_c0 := ckp3 84 138 147 146
 
-def b149_147_146_c1 : Holds (levelK K4 (Nat.pow 2 138) (Nat.pow 2 146) (fcommon (fcommon (fcommon (fcommon F0 (Nat.pow 2 159)) (Nat.pow 2 149)) (Nat.pow 2 147)) (Nat.pow 2 146)) false = false) := ⟨by decide +kernel⟩
+def b149_147_146_c1 := ckp3 138 146 147 146
 
 theorem b149_147_146 {A : Finset ℕ} (c : Ctx A 159 cb) : ¬ St A 5 146 (fcommon (fcommon (fcommon (fcommon F0 (Nat.pow 2 159)) (Nat.pow 2 149)) (Nat.pow 2 147)) (Nat.pow 2 146)) := by
   intro h
-  obtain ⟨a,h1,h2,hf,hst⟩ := st_step c (by decide) h
+  obtain ⟨a,h1,h2,hf,hst⟩ := st_step c h
   have h1 : 84 ≤ a := h1
   rcases Nat.lt_or_ge a 138 with g | g
   ·
-    exact R4 c b149_147_146_c0.out (by omega) (by omega) hf hst
+    exact R4 c b149_147_146_c0.out hf hst
   ·
-    exact R4 c b149_147_146_c1.out (by omega) (by omega) hf hst
+    exact R4 c b149_147_146_c1.out hf hst
 
 theorem b149_147 {A : Finset ℕ} (c : Ctx A 159 cb) : ¬ St A 6 147 (fcommon (fcommon (fcommon F0 (Nat.pow 2 159)) (Nat.pow 2 149)) (Nat.pow 2 147)) := by
   intro h
-  obtain ⟨a,h1,h2,hf,hst⟩ := st_step c (by decide) h
+  obtain ⟨a,h1,h2,hf,hst⟩ := st_step c h
   have h1 : 107 ≤ a := h1
   rcases Nat.lt_or_ge a 132 with g | g
   ·
@@ -2110,53 +2079,53 @@ theorem b149_147 {A : Finset ℕ} (c : Ctx A 159 cb) : ¬ St A 6 147 (fcommon (f
       ·
         rcases Nat.lt_or_ge a 111 with g | g
         ·
-          exact R5 c b149_147_c0.out (by omega) (by omega) hf hst
+          exact R5 c b149_147_c0.out hf hst
         ·
           rcases Nat.lt_or_ge a 114 with g | g
           ·
-            exact R5 c b149_147_c1.out (by omega) (by omega) hf hst
+            exact R5 c b149_147_c1.out hf hst
           ·
-            exact R5 c b149_147_c2.out (by omega) (by omega) hf hst
+            exact R5 c b149_147_c2.out hf hst
       ·
         rcases Nat.lt_or_ge a 121 with g | g
         ·
           rcases Nat.lt_or_ge a 119 with g | g
           ·
-            exact R5 c b149_147_c3.out (by omega) (by omega) hf hst
+            exact R5 c b149_147_c3.out hf hst
           ·
-            exact R5 c b149_147_c4.out (by omega) (by omega) hf hst
+            exact R5 c b149_147_c4.out hf hst
         ·
           rcases Nat.lt_or_ge a 123 with g | g
           ·
-            exact R5 c b149_147_c5.out (by omega) (by omega) hf hst
+            exact R5 c b149_147_c5.out hf hst
           ·
-            exact R5 c b149_147_c6.out (by omega) (by omega) hf hst
+            exact R5 c b149_147_c6.out hf hst
     ·
       rcases Nat.lt_or_ge a 128 with g | g
       ·
         rcases Nat.lt_or_ge a 126 with g | g
         ·
-          exact R5 c b149_147_c7.out (by omega) (by omega) hf hst
+          exact R5 c b149_147_c7.out hf hst
         ·
           rcases Nat.lt_or_ge a 127 with g | g
           ·
-            exact R5 c b149_147_c8.out (by omega) (by omega) hf hst
+            exact R5 c b149_147_c8.out hf hst
           ·
-            exact R5 c b149_147_c9.out (by omega) (by omega) hf hst
+            exact R5 c b149_147_c9.out hf hst
       ·
         rcases Nat.lt_or_ge a 130 with g | g
         ·
           rcases Nat.lt_or_ge a 129 with g | g
           ·
-            exact R5 c b149_147_c10.out (by omega) (by omega) hf hst
+            exact R5 c b149_147_c10.out hf hst
           ·
-            exact R5 c b149_147_c11.out (by omega) (by omega) hf hst
+            exact R5 c b149_147_c11.out hf hst
         ·
           rcases Nat.lt_or_ge a 131 with g | g
           ·
-            exact R5 c b149_147_c12.out (by omega) (by omega) hf hst
+            exact R5 c b149_147_c12.out hf hst
           ·
-            exact R5 c b149_147_c13.out (by omega) (by omega) hf hst
+            exact R5 c b149_147_c13.out hf hst
   ·
     rcases Nat.lt_or_ge a 139 with g | g
     ·
@@ -2164,13 +2133,13 @@ theorem b149_147 {A : Finset ℕ} (c : Ctx A 159 cb) : ¬ St A 6 147 (fcommon (f
       ·
         rcases Nat.lt_or_ge a 133 with g | g
         ·
-          exact R5 c b149_147_c14.out (by omega) (by omega) hf hst
+          exact R5 c b149_147_c14.out hf hst
         ·
           rcases Nat.lt_or_ge a 134 with g | g
           ·
-            exact R5 c b149_147_c15.out (by omega) (by omega) hf hst
+            exact R5 c b149_147_c15.out hf hst
           ·
-            exact R5 c b149_147_c16.out (by omega) (by omega) hf hst
+            exact R5 c b149_147_c16.out hf hst
       ·
         rcases Nat.lt_or_ge a 137 with g | g
         ·
@@ -2184,7 +2153,7 @@ theorem b149_147 {A : Finset ℕ} (c : Ctx A 159 cb) : ¬ St A 6 147 (fcommon (f
         ·
           rcases Nat.lt_or_ge a 138 with g | g
           ·
-            exact R5 c b149_147_c19.out (by omega) (by omega) hf hst
+            exact R5 c b149_147_c19.out hf hst
           ·
             obtain rfl : a = 138 := by omega
             exact b149_147_138 c hst
@@ -2203,7 +2172,7 @@ theorem b149_147 {A : Finset ℕ} (c : Ctx A 159 cb) : ¬ St A 6 147 (fcommon (f
         ·
           rcases Nat.lt_or_ge a 142 with g | g
           ·
-            exact R5 c b149_147_c23.out (by omega) (by omega) hf hst
+            exact R5 c b149_147_c23.out hf hst
           ·
             obtain rfl : a = 142 := by omega
             exact b149_147_142 c hst
@@ -2226,229 +2195,229 @@ theorem b149_147 {A : Finset ℕ} (c : Ctx A 159 cb) : ¬ St A 6 147 (fcommon (f
             obtain rfl : a = 146 := by omega
             exact b149_147_146 c hst
 
-def b149_148_c0 : Holds (levelK K5 (Nat.pow 2 107) (Nat.pow 2 111) (fcommon (fcommon (fcommon F0 (Nat.pow 2 159)) (Nat.pow 2 149)) (Nat.pow 2 148)) false = false) := ⟨by decide +kernel⟩
+def b149_148_c0 := ckp2 107 111 148
 
-def b149_148_c1 : Holds (levelK K5 (Nat.pow 2 111) (Nat.pow 2 114) (fcommon (fcommon (fcommon F0 (Nat.pow 2 159)) (Nat.pow 2 149)) (Nat.pow 2 148)) false = false) := ⟨by decide +kernel⟩
+def b149_148_c1 := ckp2 111 114 148
 
-def b149_148_c2 : Holds (levelK K5 (Nat.pow 2 114) (Nat.pow 2 116) (fcommon (fcommon (fcommon F0 (Nat.pow 2 159)) (Nat.pow 2 149)) (Nat.pow 2 148)) false = false) := ⟨by decide +kernel⟩
+def b149_148_c2 := ckp2 114 116 148
 
-def b149_148_c3 : Holds (levelK K5 (Nat.pow 2 116) (Nat.pow 2 118) (fcommon (fcommon (fcommon F0 (Nat.pow 2 159)) (Nat.pow 2 149)) (Nat.pow 2 148)) false = false) := ⟨by decide +kernel⟩
+def b149_148_c3 := ckp2 116 118 148
 
-def b149_148_c4 : Holds (levelK K5 (Nat.pow 2 118) (Nat.pow 2 120) (fcommon (fcommon (fcommon F0 (Nat.pow 2 159)) (Nat.pow 2 149)) (Nat.pow 2 148)) false = false) := ⟨by decide +kernel⟩
+def b149_148_c4 := ckp2 118 120 148
 
-def b149_148_c5 : Holds (levelK K5 (Nat.pow 2 120) (Nat.pow 2 122) (fcommon (fcommon (fcommon F0 (Nat.pow 2 159)) (Nat.pow 2 149)) (Nat.pow 2 148)) false = false) := ⟨by decide +kernel⟩
+def b149_148_c5 := ckp2 120 122 148
 
-def b149_148_c6 : Holds (levelK K5 (Nat.pow 2 122) (Nat.pow 2 123) (fcommon (fcommon (fcommon F0 (Nat.pow 2 159)) (Nat.pow 2 149)) (Nat.pow 2 148)) false = false) := ⟨by decide +kernel⟩
+def b149_148_c6 := ckp2 122 123 148
 
-def b149_148_c7 : Holds (levelK K5 (Nat.pow 2 123) (Nat.pow 2 124) (fcommon (fcommon (fcommon F0 (Nat.pow 2 159)) (Nat.pow 2 149)) (Nat.pow 2 148)) false = false) := ⟨by decide +kernel⟩
+def b149_148_c7 := ckp2 123 124 148
 
-def b149_148_c8 : Holds (levelK K5 (Nat.pow 2 124) (Nat.pow 2 125) (fcommon (fcommon (fcommon F0 (Nat.pow 2 159)) (Nat.pow 2 149)) (Nat.pow 2 148)) false = false) := ⟨by decide +kernel⟩
+def b149_148_c8 := ckp2 124 125 148
 
-def b149_148_c9 : Holds (levelK K5 (Nat.pow 2 125) (Nat.pow 2 126) (fcommon (fcommon (fcommon F0 (Nat.pow 2 159)) (Nat.pow 2 149)) (Nat.pow 2 148)) false = false) := ⟨by decide +kernel⟩
+def b149_148_c9 := ckp2 125 126 148
 
-def b149_148_c10 : Holds (levelK K5 (Nat.pow 2 126) (Nat.pow 2 127) (fcommon (fcommon (fcommon F0 (Nat.pow 2 159)) (Nat.pow 2 149)) (Nat.pow 2 148)) false = false) := ⟨by decide +kernel⟩
+def b149_148_c10 := ckp2 126 127 148
 
-def b149_148_c11 : Holds (levelK K5 (Nat.pow 2 127) (Nat.pow 2 128) (fcommon (fcommon (fcommon F0 (Nat.pow 2 159)) (Nat.pow 2 149)) (Nat.pow 2 148)) false = false) := ⟨by decide +kernel⟩
+def b149_148_c11 := ckp2 127 128 148
 
-def b149_148_c12 : Holds (levelK K5 (Nat.pow 2 128) (Nat.pow 2 129) (fcommon (fcommon (fcommon F0 (Nat.pow 2 159)) (Nat.pow 2 149)) (Nat.pow 2 148)) false = false) := ⟨by decide +kernel⟩
+def b149_148_c12 := ckp2 128 129 148
 
-def b149_148_c13 : Holds (levelK K5 (Nat.pow 2 129) (Nat.pow 2 130) (fcommon (fcommon (fcommon F0 (Nat.pow 2 159)) (Nat.pow 2 149)) (Nat.pow 2 148)) false = false) := ⟨by decide +kernel⟩
+def b149_148_c13 := ckp2 129 130 148
 
-def b149_148_c14 : Holds (levelK K5 (Nat.pow 2 130) (Nat.pow 2 131) (fcommon (fcommon (fcommon F0 (Nat.pow 2 159)) (Nat.pow 2 149)) (Nat.pow 2 148)) false = false) := ⟨by decide +kernel⟩
+def b149_148_c14 := ckp2 130 131 148
 
-def b149_148_c15 : Holds (levelK K5 (Nat.pow 2 131) (Nat.pow 2 132) (fcommon (fcommon (fcommon F0 (Nat.pow 2 159)) (Nat.pow 2 149)) (Nat.pow 2 148)) false = false) := ⟨by decide +kernel⟩
+def b149_148_c15 := ckp2 131 132 148
 
-def b149_148_c16 : Holds (levelK K5 (Nat.pow 2 132) (Nat.pow 2 133) (fcommon (fcommon (fcommon F0 (Nat.pow 2 159)) (Nat.pow 2 149)) (Nat.pow 2 148)) false = false) := ⟨by decide +kernel⟩
+def b149_148_c16 := ckp2 132 133 148
 
-def b149_148_c17 : Holds (levelK K5 (Nat.pow 2 133) (Nat.pow 2 134) (fcommon (fcommon (fcommon F0 (Nat.pow 2 159)) (Nat.pow 2 149)) (Nat.pow 2 148)) false = false) := ⟨by decide +kernel⟩
+def b149_148_c17 := ckp2 133 134 148
 
-def b149_148_c18 : Holds (levelK K5 (Nat.pow 2 134) (Nat.pow 2 135) (fcommon (fcommon (fcommon F0 (Nat.pow 2 159)) (Nat.pow 2 149)) (Nat.pow 2 148)) false = false) := ⟨by decide +kernel⟩
+def b149_148_c18 := ckp2 134 135 148
 
-def b149_148_135_c0 : Holds (levelK K4 (Nat.pow 2 84) (Nat.pow 2 133) (fcommon (fcommon (fcommon (fcommon F0 (Nat.pow 2 159)) (Nat.pow 2 149)) (Nat.pow 2 148)) (Nat.pow 2 135)) false = false) := ⟨by decide +kernel⟩
+def b149_148_135_c0 := ckp3 84 133 148 135
 
-def b149_148_135_c1 : Holds (levelK K4 (Nat.pow 2 133) (Nat.pow 2 135) (fcommon (fcommon (fcommon (fcommon F0 (Nat.pow 2 159)) (Nat.pow 2 149)) (Nat.pow 2 148)) (Nat.pow 2 135)) false = false) := ⟨by decide +kernel⟩
+def b149_148_135_c1 := ckp3 133 135 148 135
 
 theorem b149_148_135 {A : Finset ℕ} (c : Ctx A 159 cb) : ¬ St A 5 135 (fcommon (fcommon (fcommon (fcommon F0 (Nat.pow 2 159)) (Nat.pow 2 149)) (Nat.pow 2 148)) (Nat.pow 2 135)) := by
   intro h
-  obtain ⟨a,h1,h2,hf,hst⟩ := st_step c (by decide) h
+  obtain ⟨a,h1,h2,hf,hst⟩ := st_step c h
   have h1 : 84 ≤ a := h1
   rcases Nat.lt_or_ge a 133 with g | g
   ·
-    exact R4 c b149_148_135_c0.out (by omega) (by omega) hf hst
+    exact R4 c b149_148_135_c0.out hf hst
   ·
-    exact R4 c b149_148_135_c1.out (by omega) (by omega) hf hst
+    exact R4 c b149_148_135_c1.out hf hst
 
-def b149_148_c20 : Holds (levelK K5 (Nat.pow 2 136) (Nat.pow 2 137) (fcommon (fcommon (fcommon F0 (Nat.pow 2 159)) (Nat.pow 2 149)) (Nat.pow 2 148)) false = false) := ⟨by decide +kernel⟩
+def b149_148_c20 := ckp2 136 137 148
 
-def b149_148_137_c0 : Holds (levelK K4 (Nat.pow 2 84) (Nat.pow 2 119) (fcommon (fcommon (fcommon (fcommon F0 (Nat.pow 2 159)) (Nat.pow 2 149)) (Nat.pow 2 148)) (Nat.pow 2 137)) false = false) := ⟨by decide +kernel⟩
+def b149_148_137_c0 := ckp3 84 119 148 137
 
-def b149_148_137_c1 : Holds (levelK K4 (Nat.pow 2 119) (Nat.pow 2 134) (fcommon (fcommon (fcommon (fcommon F0 (Nat.pow 2 159)) (Nat.pow 2 149)) (Nat.pow 2 148)) (Nat.pow 2 137)) false = false) := ⟨by decide +kernel⟩
+def b149_148_137_c1 := ckp3 119 134 148 137
 
-def b149_148_137_c2 : Holds (levelK K4 (Nat.pow 2 134) (Nat.pow 2 137) (fcommon (fcommon (fcommon (fcommon F0 (Nat.pow 2 159)) (Nat.pow 2 149)) (Nat.pow 2 148)) (Nat.pow 2 137)) false = false) := ⟨by decide +kernel⟩
+def b149_148_137_c2 := ckp3 134 137 148 137
 
 theorem b149_148_137 {A : Finset ℕ} (c : Ctx A 159 cb) : ¬ St A 5 137 (fcommon (fcommon (fcommon (fcommon F0 (Nat.pow 2 159)) (Nat.pow 2 149)) (Nat.pow 2 148)) (Nat.pow 2 137)) := by
   intro h
-  obtain ⟨a,h1,h2,hf,hst⟩ := st_step c (by decide) h
+  obtain ⟨a,h1,h2,hf,hst⟩ := st_step c h
   have h1 : 84 ≤ a := h1
   rcases Nat.lt_or_ge a 119 with g | g
   ·
-    exact R4 c b149_148_137_c0.out (by omega) (by omega) hf hst
+    exact R4 c b149_148_137_c0.out hf hst
   ·
     rcases Nat.lt_or_ge a 134 with g | g
     ·
-      exact R4 c b149_148_137_c1.out (by omega) (by omega) hf hst
+      exact R4 c b149_148_137_c1.out hf hst
     ·
-      exact R4 c b149_148_137_c2.out (by omega) (by omega) hf hst
+      exact R4 c b149_148_137_c2.out hf hst
 
-def b149_148_c22 : Holds (levelK K5 (Nat.pow 2 138) (Nat.pow 2 139) (fcommon (fcommon (fcommon F0 (Nat.pow 2 159)) (Nat.pow 2 149)) (Nat.pow 2 148)) false = false) := ⟨by decide +kernel⟩
+def b149_148_c22 := ckp2 138 139 148
 
-def b149_148_139_c0 : Holds (levelK K4 (Nat.pow 2 84) (Nat.pow 2 120) (fcommon (fcommon (fcommon (fcommon F0 (Nat.pow 2 159)) (Nat.pow 2 149)) (Nat.pow 2 148)) (Nat.pow 2 139)) false = false) := ⟨by decide +kernel⟩
+def b149_148_139_c0 := ckp3 84 120 148 139
 
-def b149_148_139_c1 : Holds (levelK K4 (Nat.pow 2 120) (Nat.pow 2 135) (fcommon (fcommon (fcommon (fcommon F0 (Nat.pow 2 159)) (Nat.pow 2 149)) (Nat.pow 2 148)) (Nat.pow 2 139)) false = false) := ⟨by decide +kernel⟩
+def b149_148_139_c1 := ckp3 120 135 148 139
 
-def b149_148_139_c2 : Holds (levelK K4 (Nat.pow 2 135) (Nat.pow 2 139) (fcommon (fcommon (fcommon (fcommon F0 (Nat.pow 2 159)) (Nat.pow 2 149)) (Nat.pow 2 148)) (Nat.pow 2 139)) false = false) := ⟨by decide +kernel⟩
+def b149_148_139_c2 := ckp3 135 139 148 139
 
 theorem b149_148_139 {A : Finset ℕ} (c : Ctx A 159 cb) : ¬ St A 5 139 (fcommon (fcommon (fcommon (fcommon F0 (Nat.pow 2 159)) (Nat.pow 2 149)) (Nat.pow 2 148)) (Nat.pow 2 139)) := by
   intro h
-  obtain ⟨a,h1,h2,hf,hst⟩ := st_step c (by decide) h
+  obtain ⟨a,h1,h2,hf,hst⟩ := st_step c h
   have h1 : 84 ≤ a := h1
   rcases Nat.lt_or_ge a 120 with g | g
   ·
-    exact R4 c b149_148_139_c0.out (by omega) (by omega) hf hst
+    exact R4 c b149_148_139_c0.out hf hst
   ·
     rcases Nat.lt_or_ge a 135 with g | g
     ·
-      exact R4 c b149_148_139_c1.out (by omega) (by omega) hf hst
+      exact R4 c b149_148_139_c1.out hf hst
     ·
-      exact R4 c b149_148_139_c2.out (by omega) (by omega) hf hst
+      exact R4 c b149_148_139_c2.out hf hst
 
-def b149_148_140_c0 : Holds (levelK K4 (Nat.pow 2 84) (Nat.pow 2 137) (fcommon (fcommon (fcommon (fcommon F0 (Nat.pow 2 159)) (Nat.pow 2 149)) (Nat.pow 2 148)) (Nat.pow 2 140)) false = false) := ⟨by decide +kernel⟩
+def b149_148_140_c0 := ckp3 84 137 148 140
 
-def b149_148_140_c1 : Holds (levelK K4 (Nat.pow 2 137) (Nat.pow 2 140) (fcommon (fcommon (fcommon (fcommon F0 (Nat.pow 2 159)) (Nat.pow 2 149)) (Nat.pow 2 148)) (Nat.pow 2 140)) false = false) := ⟨by decide +kernel⟩
+def b149_148_140_c1 := ckp3 137 140 148 140
 
 theorem b149_148_140 {A : Finset ℕ} (c : Ctx A 159 cb) : ¬ St A 5 140 (fcommon (fcommon (fcommon (fcommon F0 (Nat.pow 2 159)) (Nat.pow 2 149)) (Nat.pow 2 148)) (Nat.pow 2 140)) := by
   intro h
-  obtain ⟨a,h1,h2,hf,hst⟩ := st_step c (by decide) h
+  obtain ⟨a,h1,h2,hf,hst⟩ := st_step c h
   have h1 : 84 ≤ a := h1
   rcases Nat.lt_or_ge a 137 with g | g
   ·
-    exact R4 c b149_148_140_c0.out (by omega) (by omega) hf hst
+    exact R4 c b149_148_140_c0.out hf hst
   ·
-    exact R4 c b149_148_140_c1.out (by omega) (by omega) hf hst
+    exact R4 c b149_148_140_c1.out hf hst
 
-def b149_148_141_c0 : Holds (levelK K4 (Nat.pow 2 84) (Nat.pow 2 134) (fcommon (fcommon (fcommon (fcommon F0 (Nat.pow 2 159)) (Nat.pow 2 149)) (Nat.pow 2 148)) (Nat.pow 2 141)) false = false) := ⟨by decide +kernel⟩
+def b149_148_141_c0 := ckp3 84 134 148 141
 
-def b149_148_141_c1 : Holds (levelK K4 (Nat.pow 2 134) (Nat.pow 2 141) (fcommon (fcommon (fcommon (fcommon F0 (Nat.pow 2 159)) (Nat.pow 2 149)) (Nat.pow 2 148)) (Nat.pow 2 141)) false = false) := ⟨by decide +kernel⟩
+def b149_148_141_c1 := ckp3 134 141 148 141
 
 theorem b149_148_141 {A : Finset ℕ} (c : Ctx A 159 cb) : ¬ St A 5 141 (fcommon (fcommon (fcommon (fcommon F0 (Nat.pow 2 159)) (Nat.pow 2 149)) (Nat.pow 2 148)) (Nat.pow 2 141)) := by
   intro h
-  obtain ⟨a,h1,h2,hf,hst⟩ := st_step c (by decide) h
+  obtain ⟨a,h1,h2,hf,hst⟩ := st_step c h
   have h1 : 84 ≤ a := h1
   rcases Nat.lt_or_ge a 134 with g | g
   ·
-    exact R4 c b149_148_141_c0.out (by omega) (by omega) hf hst
+    exact R4 c b149_148_141_c0.out hf hst
   ·
-    exact R4 c b149_148_141_c1.out (by omega) (by omega) hf hst
+    exact R4 c b149_148_141_c1.out hf hst
 
-def b149_148_142_c0 : Holds (levelK K4 (Nat.pow 2 84) (Nat.pow 2 135) (fcommon (fcommon (fcommon (fcommon F0 (Nat.pow 2 159)) (Nat.pow 2 149)) (Nat.pow 2 148)) (Nat.pow 2 142)) false = false) := ⟨by decide +kernel⟩
+def b149_148_142_c0 := ckp3 84 135 148 142
 
-def b149_148_142_c1 : Holds (levelK K4 (Nat.pow 2 135) (Nat.pow 2 142) (fcommon (fcommon (fcommon (fcommon F0 (Nat.pow 2 159)) (Nat.pow 2 149)) (Nat.pow 2 148)) (Nat.pow 2 142)) false = false) := ⟨by decide +kernel⟩
+def b149_148_142_c1 := ckp3 135 142 148 142
 
 theorem b149_148_142 {A : Finset ℕ} (c : Ctx A 159 cb) : ¬ St A 5 142 (fcommon (fcommon (fcommon (fcommon F0 (Nat.pow 2 159)) (Nat.pow 2 149)) (Nat.pow 2 148)) (Nat.pow 2 142)) := by
   intro h
-  obtain ⟨a,h1,h2,hf,hst⟩ := st_step c (by decide) h
+  obtain ⟨a,h1,h2,hf,hst⟩ := st_step c h
   have h1 : 84 ≤ a := h1
   rcases Nat.lt_or_ge a 135 with g | g
   ·
-    exact R4 c b149_148_142_c0.out (by omega) (by omega) hf hst
+    exact R4 c b149_148_142_c0.out hf hst
   ·
-    exact R4 c b149_148_142_c1.out (by omega) (by omega) hf hst
+    exact R4 c b149_148_142_c1.out hf hst
 
-def b149_148_143_c0 : Holds (levelK K4 (Nat.pow 2 84) (Nat.pow 2 130) (fcommon (fcommon (fcommon (fcommon F0 (Nat.pow 2 159)) (Nat.pow 2 149)) (Nat.pow 2 148)) (Nat.pow 2 143)) false = false) := ⟨by decide +kernel⟩
+def b149_148_143_c0 := ckp3 84 130 148 143
 
-def b149_148_143_c1 : Holds (levelK K4 (Nat.pow 2 130) (Nat.pow 2 143) (fcommon (fcommon (fcommon (fcommon F0 (Nat.pow 2 159)) (Nat.pow 2 149)) (Nat.pow 2 148)) (Nat.pow 2 143)) false = false) := ⟨by decide +kernel⟩
+def b149_148_143_c1 := ckp3 130 143 148 143
 
 theorem b149_148_143 {A : Finset ℕ} (c : Ctx A 159 cb) : ¬ St A 5 143 (fcommon (fcommon (fcommon (fcommon F0 (Nat.pow 2 159)) (Nat.pow 2 149)) (Nat.pow 2 148)) (Nat.pow 2 143)) := by
   intro h
-  obtain ⟨a,h1,h2,hf,hst⟩ := st_step c (by decide) h
+  obtain ⟨a,h1,h2,hf,hst⟩ := st_step c h
   have h1 : 84 ≤ a := h1
   rcases Nat.lt_or_ge a 130 with g | g
   ·
-    exact R4 c b149_148_143_c0.out (by omega) (by omega) hf hst
+    exact R4 c b149_148_143_c0.out hf hst
   ·
-    exact R4 c b149_148_143_c1.out (by omega) (by omega) hf hst
+    exact R4 c b149_148_143_c1.out hf hst
 
-def b149_148_144_c0 : Holds (levelK K4 (Nat.pow 2 84) (Nat.pow 2 137) (fcommon (fcommon (fcommon (fcommon F0 (Nat.pow 2 159)) (Nat.pow 2 149)) (Nat.pow 2 148)) (Nat.pow 2 144)) false = false) := ⟨by decide +kernel⟩
+def b149_148_144_c0 := ckp3 84 137 148 144
 
-def b149_148_144_c1 : Holds (levelK K4 (Nat.pow 2 137) (Nat.pow 2 144) (fcommon (fcommon (fcommon (fcommon F0 (Nat.pow 2 159)) (Nat.pow 2 149)) (Nat.pow 2 148)) (Nat.pow 2 144)) false = false) := ⟨by decide +kernel⟩
+def b149_148_144_c1 := ckp3 137 144 148 144
 
 theorem b149_148_144 {A : Finset ℕ} (c : Ctx A 159 cb) : ¬ St A 5 144 (fcommon (fcommon (fcommon (fcommon F0 (Nat.pow 2 159)) (Nat.pow 2 149)) (Nat.pow 2 148)) (Nat.pow 2 144)) := by
   intro h
-  obtain ⟨a,h1,h2,hf,hst⟩ := st_step c (by decide) h
+  obtain ⟨a,h1,h2,hf,hst⟩ := st_step c h
   have h1 : 84 ≤ a := h1
   rcases Nat.lt_or_ge a 137 with g | g
   ·
-    exact R4 c b149_148_144_c0.out (by omega) (by omega) hf hst
+    exact R4 c b149_148_144_c0.out hf hst
   ·
-    exact R4 c b149_148_144_c1.out (by omega) (by omega) hf hst
+    exact R4 c b149_148_144_c1.out hf hst
 
-def b149_148_145_c0 : Holds (levelK K4 (Nat.pow 2 84) (Nat.pow 2 137) (fcommon (fcommon (fcommon (fcommon F0 (Nat.pow 2 159)) (Nat.pow 2 149)) (Nat.pow 2 148)) (Nat.pow 2 145)) false = false) := ⟨by decide +kernel⟩
+def b149_148_145_c0 := ckp3 84 137 148 145
 
-def b149_148_145_c1 : Holds (levelK K4 (Nat.pow 2 137) (Nat.pow 2 145) (fcommon (fcommon (fcommon (fcommon F0 (Nat.pow 2 159)) (Nat.pow 2 149)) (Nat.pow 2 148)) (Nat.pow 2 145)) false = false) := ⟨by decide +kernel⟩
+def b149_148_145_c1 := ckp3 137 145 148 145
 
 theorem b149_148_145 {A : Finset ℕ} (c : Ctx A 159 cb) : ¬ St A 5 145 (fcommon (fcommon (fcommon (fcommon F0 (Nat.pow 2 159)) (Nat.pow 2 149)) (Nat.pow 2 148)) (Nat.pow 2 145)) := by
   intro h
-  obtain ⟨a,h1,h2,hf,hst⟩ := st_step c (by decide) h
+  obtain ⟨a,h1,h2,hf,hst⟩ := st_step c h
   have h1 : 84 ≤ a := h1
   rcases Nat.lt_or_ge a 137 with g | g
   ·
-    exact R4 c b149_148_145_c0.out (by omega) (by omega) hf hst
+    exact R4 c b149_148_145_c0.out hf hst
   ·
-    exact R4 c b149_148_145_c1.out (by omega) (by omega) hf hst
+    exact R4 c b149_148_145_c1.out hf hst
 
-def b149_148_146_c0 : Holds (levelK K4 (Nat.pow 2 84) (Nat.pow 2 137) (fcommon (fcommon (fcommon (fcommon F0 (Nat.pow 2 159)) (Nat.pow 2 149)) (Nat.pow 2 148)) (Nat.pow 2 146)) false = false) := ⟨by decide +kernel⟩
+def b149_148_146_c0 := ckp3 84 137 148 146
 
-def b149_148_146_c1 : Holds (levelK K4 (Nat.pow 2 137) (Nat.pow 2 146) (fcommon (fcommon (fcommon (fcommon F0 (Nat.pow 2 159)) (Nat.pow 2 149)) (Nat.pow 2 148)) (Nat.pow 2 146)) false = false) := ⟨by decide +kernel⟩
+def b149_148_146_c1 := ckp3 137 146 148 146
 
 theorem b149_148_146 {A : Finset ℕ} (c : Ctx A 159 cb) : ¬ St A 5 146 (fcommon (fcommon (fcommon (fcommon F0 (Nat.pow 2 159)) (Nat.pow 2 149)) (Nat.pow 2 148)) (Nat.pow 2 146)) := by
   intro h
-  obtain ⟨a,h1,h2,hf,hst⟩ := st_step c (by decide) h
+  obtain ⟨a,h1,h2,hf,hst⟩ := st_step c h
   have h1 : 84 ≤ a := h1
   rcases Nat.lt_or_ge a 137 with g | g
   ·
-    exact R4 c b149_148_146_c0.out (by omega) (by omega) hf hst
+    exact R4 c b149_148_146_c0.out hf hst
   ·
-    exact R4 c b149_148_146_c1.out (by omega) (by omega) hf hst
+    exact R4 c b149_148_146_c1.out hf hst
 
-def b149_148_147_c0 : Holds (levelK K4 (Nat.pow 2 84) (Nat.pow 2 121) (fcommon (fcommon (fcommon (fcommon F0 (Nat.pow 2 159)) (Nat.pow 2 149)) (Nat.pow 2 148)) (Nat.pow 2 147)) false = false) := ⟨by decide +kernel⟩
+def b149_148_147_c0 := ckp3 84 121 148 147
 
-def b149_148_147_c1 : Holds (levelK K4 (Nat.pow 2 121) (Nat.pow 2 134) (fcommon (fcommon (fcommon (fcommon F0 (Nat.pow 2 159)) (Nat.pow 2 149)) (Nat.pow 2 148)) (Nat.pow 2 147)) false = false) := ⟨by decide +kernel⟩
+def b149_148_147_c1 := ckp3 121 134 148 147
 
-def b149_148_147_c2 : Holds (levelK K4 (Nat.pow 2 134) (Nat.pow 2 143) (fcommon (fcommon (fcommon (fcommon F0 (Nat.pow 2 159)) (Nat.pow 2 149)) (Nat.pow 2 148)) (Nat.pow 2 147)) false = false) := ⟨by decide +kernel⟩
+def b149_148_147_c2 := ckp3 134 143 148 147
 
-def b149_148_147_c3 : Holds (levelK K4 (Nat.pow 2 143) (Nat.pow 2 147) (fcommon (fcommon (fcommon (fcommon F0 (Nat.pow 2 159)) (Nat.pow 2 149)) (Nat.pow 2 148)) (Nat.pow 2 147)) false = false) := ⟨by decide +kernel⟩
+def b149_148_147_c3 := ckp3 143 147 148 147
 
 theorem b149_148_147 {A : Finset ℕ} (c : Ctx A 159 cb) : ¬ St A 5 147 (fcommon (fcommon (fcommon (fcommon F0 (Nat.pow 2 159)) (Nat.pow 2 149)) (Nat.pow 2 148)) (Nat.pow 2 147)) := by
   intro h
-  obtain ⟨a,h1,h2,hf,hst⟩ := st_step c (by decide) h
+  obtain ⟨a,h1,h2,hf,hst⟩ := st_step c h
   have h1 : 84 ≤ a := h1
   rcases Nat.lt_or_ge a 134 with g | g
   ·
     rcases Nat.lt_or_ge a 121 with g | g
     ·
-      exact R4 c b149_148_147_c0.out (by omega) (by omega) hf hst
+      exact R4 c b149_148_147_c0.out hf hst
     ·
-      exact R4 c b149_148_147_c1.out (by omega) (by omega) hf hst
+      exact R4 c b149_148_147_c1.out hf hst
   ·
     rcases Nat.lt_or_ge a 143 with g | g
     ·
-      exact R4 c b149_148_147_c2.out (by omega) (by omega) hf hst
+      exact R4 c b149_148_147_c2.out hf hst
     ·
-      exact R4 c b149_148_147_c3.out (by omega) (by omega) hf hst
+      exact R4 c b149_148_147_c3.out hf hst
 
 theorem b149_148 {A : Finset ℕ} (c : Ctx A 159 cb) : ¬ St A 6 148 (fcommon (fcommon (fcommon F0 (Nat.pow 2 159)) (Nat.pow 2 149)) (Nat.pow 2 148)) := by
   intro h
-  obtain ⟨a,h1,h2,hf,hst⟩ := st_step c (by decide) h
+  obtain ⟨a,h1,h2,hf,hst⟩ := st_step c h
   have h1 : 107 ≤ a := h1
   rcases Nat.lt_or_ge a 132 with g | g
   ·
@@ -2460,29 +2429,29 @@ theorem b149_148 {A : Finset ℕ} (c : Ctx A 159 cb) : ¬ St A 6 148 (fcommon (f
         ·
           rcases Nat.lt_or_ge a 111 with g | g
           ·
-            exact R5 c b149_148_c0.out (by omega) (by omega) hf hst
+            exact R5 c b149_148_c0.out hf hst
           ·
-            exact R5 c b149_148_c1.out (by omega) (by omega) hf hst
+            exact R5 c b149_148_c1.out hf hst
         ·
           rcases Nat.lt_or_ge a 116 with g | g
           ·
-            exact R5 c b149_148_c2.out (by omega) (by omega) hf hst
+            exact R5 c b149_148_c2.out hf hst
           ·
-            exact R5 c b149_148_c3.out (by omega) (by omega) hf hst
+            exact R5 c b149_148_c3.out hf hst
       ·
         rcases Nat.lt_or_ge a 122 with g | g
         ·
           rcases Nat.lt_or_ge a 120 with g | g
           ·
-            exact R5 c b149_148_c4.out (by omega) (by omega) hf hst
+            exact R5 c b149_148_c4.out hf hst
           ·
-            exact R5 c b149_148_c5.out (by omega) (by omega) hf hst
+            exact R5 c b149_148_c5.out hf hst
         ·
           rcases Nat.lt_or_ge a 123 with g | g
           ·
-            exact R5 c b149_148_c6.out (by omega) (by omega) hf hst
+            exact R5 c b149_148_c6.out hf hst
           ·
-            exact R5 c b149_148_c7.out (by omega) (by omega) hf hst
+            exact R5 c b149_148_c7.out hf hst
     ·
       rcases Nat.lt_or_ge a 128 with g | g
       ·
@@ -2490,29 +2459,29 @@ theorem b149_148 {A : Finset ℕ} (c : Ctx A 159 cb) : ¬ St A 6 148 (fcommon (f
         ·
           rcases Nat.lt_or_ge a 125 with g | g
           ·
-            exact R5 c b149_148_c8.out (by omega) (by omega) hf hst
+            exact R5 c b149_148_c8.out hf hst
           ·
-            exact R5 c b149_148_c9.out (by omega) (by omega) hf hst
+            exact R5 c b149_148_c9.out hf hst
         ·
           rcases Nat.lt_or_ge a 127 with g | g
           ·
-            exact R5 c b149_148_c10.out (by omega) (by omega) hf hst
+            exact R5 c b149_148_c10.out hf hst
           ·
-            exact R5 c b149_148_c11.out (by omega) (by omega) hf hst
+            exact R5 c b149_148_c11.out hf hst
       ·
         rcases Nat.lt_or_ge a 130 with g | g
         ·
           rcases Nat.lt_or_ge a 129 with g | g
           ·
-            exact R5 c b149_148_c12.out (by omega) (by omega) hf hst
+            exact R5 c b149_148_c12.out hf hst
           ·
-            exact R5 c b149_148_c13.out (by omega) (by omega) hf hst
+            exact R5 c b149_148_c13.out hf hst
         ·
           rcases Nat.lt_or_ge a 131 with g | g
           ·
-            exact R5 c b149_148_c14.out (by omega) (by omega) hf hst
+            exact R5 c b149_148_c14.out hf hst
           ·
-            exact R5 c b149_148_c15.out (by omega) (by omega) hf hst
+            exact R5 c b149_148_c15.out hf hst
   ·
     rcases Nat.lt_or_ge a 140 with g | g
     ·
@@ -2522,13 +2491,13 @@ theorem b149_148 {A : Finset ℕ} (c : Ctx A 159 cb) : ¬ St A 6 148 (fcommon (f
         ·
           rcases Nat.lt_or_ge a 133 with g | g
           ·
-            exact R5 c b149_148_c16.out (by omega) (by omega) hf hst
+            exact R5 c b149_148_c16.out hf hst
           ·
-            exact R5 c b149_148_c17.out (by omega) (by omega) hf hst
+            exact R5 c b149_148_c17.out hf hst
         ·
           rcases Nat.lt_or_ge a 135 with g | g
           ·
-            exact R5 c b149_148_c18.out (by omega) (by omega) hf hst
+            exact R5 c b149_148_c18.out hf hst
           ·
             obtain rfl : a = 135 := by omega
             exact b149_148_135 c hst
@@ -2537,14 +2506,14 @@ theorem b149_148 {A : Finset ℕ} (c : Ctx A 159 cb) : ¬ St A 6 148 (fcommon (f
         ·
           rcases Nat.lt_or_ge a 137 with g | g
           ·
-            exact R5 c b149_148_c20.out (by omega) (by omega) hf hst
+            exact R5 c b149_148_c20.out hf hst
           ·
             obtain rfl : a = 137 := by omega
             exact b149_148_137 c hst
         ·
           rcases Nat.lt_or_ge a 139 with g | g
           ·
-            exact R5 c b149_148_c22.out (by omega) (by omega) hf hst
+            exact R5 c b149_148_c22.out hf hst
           ·
             obtain rfl : a = 139 := by omega
             exact b149_148_139 c hst
@@ -2597,7 +2566,7 @@ theorem s149 (C : Finset ℕ) (hC : C.card = 7) (hsub : C ⊆ Finset.Ico 1 149)
   have h1 : 130 ≤ a := h1
   have h2 := hmax x0 hx0
   have h3 := hhi a haC
-  have h4 := (Finset.mem_Ico.mp (hsub haC)).2
+  have h4 := (mem_Ico.1 (hsub haC)).2
   rcases Nat.lt_or_ge a 147 with g | g
   ·
     obtain rfl : a = 146 := by omega

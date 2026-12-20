@@ -1,9 +1,10 @@
 import OMAReductions.R_OeisA38098_conjecture2_R3
 import Mathlib
+open Bool (and_eq_true or_eq_true)
+open Nat (beq count mod_eq_of_lt mod_lt ofDigits ofDigits_cons)
 
 /-!
 Step OeisA38098.conjecture2.R2.H2: hypothesis H2 of reduction OeisA38098.conjecture2.R2.
-Credit: @RGerhardt-Pressmind
 
 Claim: `pi (15648 ^ 2) / 15648 ^ 2` is smaller than `pi (m ^ 2) / m ^ 2` for `2 ≤ m ≤ 15646` (`pi` counts the primes up to its argument).
 
@@ -49,23 +50,23 @@ theorem chunks_lt {B : ℕ} (hB : 0 < B) : ∀ (m X x : ℕ), x ∈ chunks B m X
     intro X x hx
     simp only [chunks, List.mem_cons] at hx
     rcases hx with rfl | hx
-    · exact Nat.mod_lt _ hB
+    · exact mod_lt _ hB
     · exact ih _ _ hx
 
-theorem ofDigits_chunks (B : ℕ) : ∀ (m X : ℕ), Nat.ofDigits B (chunks B m X) = X % B ^ m := by
+theorem ofDigits_chunks (B : ℕ) : ∀ (m X : ℕ), ofDigits B (chunks B m X) = X % B ^ m := by
   intro m
   induction m with
   | zero => intro X; simp [chunks, Nat.mod_one]
   | succ m ih =>
     intro X
-    rw [chunks, Nat.ofDigits_cons, ih, pow_succ', Nat.mod_mul]
+    rw [chunks, ofDigits_cons, ih, pow_succ', Nat.mod_mul]
 
 theorem ofDigits_chunks_of_lt {B m X : ℕ} (h : X < B ^ m) :
-    Nat.ofDigits B (chunks B m X) = X := by
-  rw [ofDigits_chunks, Nat.mod_eq_of_lt h]
+    ofDigits B (chunks B m X) = X := by
+  rw [ofDigits_chunks, mod_eq_of_lt h]
 
 theorem chunks_ofDigits {B : ℕ} : ∀ (l : List ℕ), (∀ x ∈ l, x < B) →
-    chunks B l.length (Nat.ofDigits B l) = l := by
+    chunks B l.length (ofDigits B l) = l := by
   intro l
   induction l with
   | nil => intro _; rfl
@@ -74,47 +75,47 @@ theorem chunks_ofDigits {B : ℕ} : ∀ (l : List ℕ), (∀ x ∈ l, x < B) →
     have ha : a < B := h a (by simp)
     have hl : ∀ x ∈ l, x < B := fun x hx => h x (by simp [hx])
     have hB : 0 < B := lt_of_le_of_lt (Nat.zero_le _) ha
-    simp only [List.length_cons, chunks, Nat.ofDigits_cons]
-    rw [Nat.add_mul_mod_self_left, Nat.mod_eq_of_lt ha, Nat.add_mul_div_left _ _ hB,
+    simp only [List.length_cons, chunks, ofDigits_cons]
+    rw [Nat.add_mul_mod_self_left, mod_eq_of_lt ha, Nat.add_mul_div_left _ _ hB,
       Nat.div_eq_of_lt ha, zero_add, ih hl]
 
 theorem chunks_ofDigits' {B m : ℕ} (l : List ℕ) (hm : l.length = m) (h : ∀ x ∈ l, x < B) :
-    chunks B m (Nat.ofDigits B l) = l := by
+    chunks B m (ofDigits B l) = l := by
   subst hm; exact chunks_ofDigits l h
 
 theorem ofDigits_map_add (B : ℕ) (f g : ℕ → ℕ) (l : List ℕ) :
-    Nat.ofDigits B (l.map fun u => f u + g u) =
-      Nat.ofDigits B (l.map f) + Nat.ofDigits B (l.map g) := by
+    ofDigits B (l.map fun u => f u + g u) =
+      ofDigits B (l.map f) + ofDigits B (l.map g) := by
   induction l with
   | nil => simp
   | cons a l ih =>
-    simp only [List.map_cons, Nat.ofDigits_cons, ih]
+    simp only [List.map_cons, ofDigits_cons, ih]
     ring
 
 theorem ofDigits_map_mul (B c : ℕ) (f : ℕ → ℕ) (l : List ℕ) :
-    Nat.ofDigits B (l.map fun u => c * f u) = c * Nat.ofDigits B (l.map f) := by
+    ofDigits B (l.map fun u => c * f u) = c * ofDigits B (l.map f) := by
   induction l with
   | nil => simp
   | cons a l ih =>
-    simp only [List.map_cons, Nat.ofDigits_cons, ih]
+    simp only [List.map_cons, ofDigits_cons, ih]
     ring
 
 theorem ofDigits_replicate_one (B m : ℕ) :
-    Nat.ofDigits B (List.replicate m 1) = ∑ k ∈ Finset.range m, B ^ k := by
+    ofDigits B (List.replicate m 1) = ∑ k ∈ Finset.range m, B ^ k := by
   induction m with
   | zero => simp
   | succ m ih =>
-    rw [List.replicate_succ, Nat.ofDigits_cons, ih, Finset.sum_range_succ', Finset.mul_sum]
+    rw [List.replicate_succ, ofDigits_cons, ih, Finset.sum_range_succ', Finset.mul_sum]
     simp [pow_succ, mul_comm, add_comm]
 
-theorem ones_eq (w m : ℕ) (hw : 0 < w) : ones w m = Nat.ofDigits (2 ^ w) (List.replicate m 1) := by
+theorem ones_eq (w m : ℕ) (hw : 0 < w) : ones w m = ofDigits (2 ^ w) (List.replicate m 1) := by
   have h2 : 2 ≤ 2 ^ w := by
     calc 2 = 2 ^ 1 := by norm_num
       _ ≤ 2 ^ w := Nat.pow_le_pow_right (by norm_num) hw
   rw [ofDigits_replicate_one, Nat.geomSum_eq h2, ones, pow_mul]
 
 theorem mul_ones_eq (w m c : ℕ) (hw : 0 < w) :
-    c * ones w m = Nat.ofDigits (2 ^ w) (List.replicate m c) := by
+    c * ones w m = ofDigits (2 ^ w) (List.replicate m c) := by
   rw [ones_eq w m hw]
   have := ofDigits_map_mul (2 ^ w) c (fun u => u) (List.replicate m 1)
   simpa [List.map_replicate] using this.symm
@@ -158,18 +159,18 @@ theorem chunks_sq (b : ℕ) : ∀ (m X : ℕ), chunks b (2 * m) X =
     rw [ih, Nat.mod_mul_right_mod, Nat.mod_mul_right_div_self, Nat.div_div_eq_div_mul]
 
 theorem ofDigits_flatMap_pair (D : ℕ) (f g : ℕ → ℕ) (l : List ℕ) :
-    Nat.ofDigits D (l.flatMap fun v => [f v, g v]) =
-      Nat.ofDigits (D * D) (l.map fun v => f v + D * g v) := by
+    ofDigits D (l.flatMap fun v => [f v, g v]) =
+      ofDigits (D * D) (l.map fun v => f v + D * g v) := by
   induction l with
   | nil => simp
   | cons a l ih =>
     simp only [List.flatMap_cons, List.cons_append, List.nil_append, List.map_cons,
-      Nat.ofDigits_cons, ih]
+      ofDigits_cons, ih]
     ring
 
 /-- The combination step as a digit list. -/
 theorem up1_eq (h m D P : ℕ) (hh : 0 < h) (hP : P < (2 ^ (2 * h)) ^ m) :
-    up1 h m D P = Nat.ofDigits (2 ^ (2 * h))
+    up1 h m D P = ofDigits (2 ^ (2 * h))
       ((chunks (2 ^ (2 * h)) m P).map fun u => u % 2 ^ h + D * (u / 2 ^ h)) := by
   have h2 : 0 < 2 * h := by omega
   have hb : 0 < 2 ^ h := by positivity
@@ -184,14 +185,14 @@ theorem up1_eq (h m D P : ℕ) (hh : 0 < h) (hP : P < (2 ^ (2 * h)) ^ m) :
   have hElt : P &&& ((2 ^ h - 1) * ones (2 * h) m) < (2 ^ (2 * h)) ^ m :=
     lt_of_le_of_lt Nat.and_le_left hP
   have hE : P &&& ((2 ^ h - 1) * ones (2 * h) m) =
-      Nat.ofDigits (2 ^ (2 * h)) (l.map (fun x => x % 2 ^ h)) := by
+      ofDigits (2 ^ (2 * h)) (l.map (fun x => x % 2 ^ h)) := by
     rw [← hEl, ofDigits_chunks_of_lt hElt]
-  have hPl : P = Nat.ofDigits (2 ^ (2 * h)) (l.map fun u => u % 2 ^ h + 2 ^ h * (u / 2 ^ h)) := by
+  have hPl : P = ofDigits (2 ^ (2 * h)) (l.map fun u => u % 2 ^ h + 2 ^ h * (u / 2 ^ h)) := by
     have : (l.map fun u => u % 2 ^ h + 2 ^ h * (u / 2 ^ h)) = l := by
       simp [Nat.mod_add_div]
     rw [this, hl, ofDigits_chunks_of_lt hP]
   have hPE : P - (P &&& ((2 ^ h - 1) * ones (2 * h) m)) =
-      2 ^ h * Nat.ofDigits (2 ^ (2 * h)) (l.map fun u => u / 2 ^ h) := by
+      2 ^ h * ofDigits (2 ^ (2 * h)) (l.map fun u => u / 2 ^ h) := by
     rw [hE]
     conv_lhs => rw [hPl]
     rw [ofDigits_map_add, ofDigits_map_mul]
@@ -203,18 +204,18 @@ theorem up1_eq (h m D P : ℕ) (hh : 0 < h) (hP : P < (2 ^ (2 * h)) ^ m) :
 
 theorem up1_spec (h m D P : ℕ) (hh : 0 < h) (hD : D < 2 ^ h) (hP : P < (2 ^ (2 * h)) ^ m) :
     up1 h m D P < (2 ^ (2 * h)) ^ m ∧
-    Nat.ofDigits (D * D) (chunks (2 ^ (2 * h)) m (up1 h m D P)) =
-      Nat.ofDigits D (chunks (2 ^ h) (2 * m) P) := by
+    ofDigits (D * D) (chunks (2 ^ (2 * h)) m (up1 h m D P)) =
+      ofDigits D (chunks (2 ^ h) (2 * m) P) := by
   have hb : 0 < 2 ^ h := by positivity
   have hBB : (2 : ℕ) ^ (2 * h) = 2 ^ h * 2 ^ h := by rw [two_mul, pow_add]
   have hB1 : 1 < 2 ^ (2 * h) := Nat.one_lt_two_pow (by omega)
   set l := chunks (2 ^ (2 * h)) m P with hl
   have hlt : ∀ x ∈ l.map (fun u => u % 2 ^ h + D * (u / 2 ^ h)), x < 2 ^ (2 * h) := by
     intro x hx
-    obtain ⟨u, hu, rfl⟩ := List.mem_map.mp hx
+    obtain ⟨u, hu, rfl⟩ := List.mem_map.1 hx
     have hu' : u < 2 ^ h * 2 ^ h := by
       rw [← hBB]; exact chunks_lt (by positivity) m P u hu
-    have h1 : u % 2 ^ h < 2 ^ h := Nat.mod_lt _ hb
+    have h1 : u % 2 ^ h < 2 ^ h := mod_lt _ hb
     have h2 : u / 2 ^ h < 2 ^ h := Nat.div_lt_of_lt_mul hu'
     rw [hBB]
     nlinarith [Nat.mul_le_mul (Nat.le_of_lt_succ (Nat.lt_succ_of_le (Nat.le_sub_one_of_lt hD)))
@@ -233,13 +234,13 @@ def popL : ℕ → ℕ → ℕ → ℕ
   | j + 1, h, x => popL j (2 * h) (up1 h (2 ^ j) 1 x)
 
 theorem popL_spec : ∀ (j h x : ℕ), 0 < h → x < (2 ^ h) ^ 2 ^ j →
-    popL j h x = Nat.ofDigits 1 (chunks (2 ^ h) (2 ^ j) x) := by
+    popL j h x = ofDigits 1 (chunks (2 ^ h) (2 ^ j) x) := by
   intro j
   induction j with
   | zero =>
     intro h x _ hx
     simp only [pow_zero, pow_one] at hx
-    simp [popL, chunks, Nat.mod_eq_of_lt hx]
+    simp [popL, chunks, mod_eq_of_lt hx]
   | succ j ih =>
     intro h x hh hx
     have hx' : x < (2 ^ (2 * h)) ^ 2 ^ j := by
@@ -252,14 +253,14 @@ theorem popL_spec : ∀ (j h x : ℕ), 0 < h → x < (2 ^ h) ^ 2 ^ j →
     rw [Nat.mul_one] at h2
     rw [h2, show 2 * 2 ^ j = 2 ^ (j + 1) by ring]
 
-theorem chunks_two_sum : ∀ (n x : ℕ), Nat.ofDigits 1 (chunks 2 n x) =
+theorem chunks_two_sum : ∀ (n x : ℕ), ofDigits 1 (chunks 2 n x) =
     ((Finset.range n).filter (fun i => x.testBit i = true)).card := by
   intro n
   induction n with
   | zero => intro x; simp [chunks]
   | succ n ih =>
     intro x
-    rw [chunks, Nat.ofDigits_cons, ih, Finset.card_filter, Finset.card_filter,
+    rw [chunks, ofDigits_cons, ih, Finset.card_filter, Finset.card_filter,
       Finset.sum_range_succ']
     have h0 : (if x.testBit 0 = true then 1 else 0) = x % 2 := by
       rw [Nat.testBit_zero]
@@ -333,7 +334,7 @@ theorem gs_testBit (d : ℕ) (hd : 0 < d) : ∀ (c i : ℕ),
       rw [decide_eq_false_iff_not]
       rintro ⟨⟨t, rfl⟩, hq⟩
       rw [Nat.mul_div_cancel_left t hd] at hq
-      have h2 : d * t ≤ d * c := Nat.mul_le_mul_left d (Nat.lt_succ_iff.mp hq)
+      have h2 : d * t ≤ d * c := Nat.mul_le_mul_left d (Nat.lt_succ_iff.1 hq)
       omega
 
 /-- Bit `i` is set iff `d ∣ s + i`, for `i < W`. -/
@@ -347,10 +348,10 @@ theorem mask_testBit (W s d i : ℕ) (hd : 0 < d) (hi : i < W) :
     rcases Nat.eq_zero_or_pos (s % d) with h0 | h0
     · rw [h0]
       simp
-    · have h1 : s % d < d := Nat.mod_lt _ hd
-      rw [Nat.mod_eq_of_lt (show d - s % d < d by omega), show s % d + (d - s % d) = d by omega,
+    · have h1 : s % d < d := mod_lt _ hd
+      rw [mod_eq_of_lt (show d - s % d < d by omega), show s % d + (d - s % d) = d by omega,
         Nat.mod_self]
-  have ha : (d - s % d) % d < d := Nat.mod_lt _ hd
+  have ha : (d - s % d) % d < d := mod_lt _ hd
   unfold mask
   rw [Nat.testBit_shiftLeft, repk_spec, gs_testBit d hd]
   generalize (d - s % d) % d = a at hsa ha
@@ -523,7 +524,7 @@ def plOK : Bool :=
   PL.all (fun d => decide (2 ≤ d) && decide (d ≤ 15648)) &&
   (List.range 15647).all (fun t =>
     (PL.foldl (fun acc p => acc ||| 1 <<< p) 0).testBit (t + 2) ||
-    (PL.take 30).any (fun e => Nat.ble (e * e) (t + 2) && Nat.beq ((t + 2) % e) 0))
+    (PL.take 30).any (fun e => Nat.ble (e * e) (t + 2) && beq ((t + 2) % e) 0))
 
 /-- The number of primes in `(m ^ 2, (m + 1) ^ 2]` for `m < 15648`: 11 bits each, 256 per row. -/
 def ROWS : List ℕ :=
@@ -595,18 +596,18 @@ theorem plOK_true : plOK = true := by decide +kernel
 theorem pl_range {d : ℕ} (hd : d ∈ PL) : 2 ≤ d ∧ d ≤ 15648 := by
   have h := plOK_true
   unfold plOK at h
-  rw [Bool.and_eq_true, List.all_eq_true] at h
+  rw [and_eq_true, List.all_eq_true] at h
   have h1 := h.1 d hd
-  rw [Bool.and_eq_true, decide_eq_true_eq, decide_eq_true_eq] at h1
+  rw [and_eq_true, decide_eq_true_eq, decide_eq_true_eq] at h1
   exact h1
 
 theorem pl_complete {p : ℕ} (hp : p.Prime) (hle : p ≤ 15648) : p ∈ PL := by
   have h := plOK_true
   unfold plOK at h
-  rw [Bool.and_eq_true, List.all_eq_true, List.all_eq_true] at h
+  rw [and_eq_true, List.all_eq_true, List.all_eq_true] at h
   have hp2 := hp.two_le
-  have h1 := h.2 (p - 2) (List.mem_range.mpr (by omega))
-  rw [show p - 2 + 2 = p by omega, Bool.or_eq_true] at h1
+  have h1 := h.2 (p - 2) (List.mem_range.2 (by omega))
+  rw [show p - 2 + 2 = p by omega, or_eq_true] at h1
   rcases h1 with h1 | h1
   · rw [foldl_or_testBit, Nat.zero_testBit, Bool.false_or, List.any_eq_true] at h1
     obtain ⟨q, hq, h2⟩ := h1
@@ -616,11 +617,11 @@ theorem pl_complete {p : ℕ} (hp : p.Prime) (hle : p ≤ 15648) : p ∈ PL := b
   · exfalso
     rw [List.any_eq_true] at h1
     obtain ⟨e, he, h2⟩ := h1
-    rw [Bool.and_eq_true] at h2
+    rw [and_eq_true] at h2
     have he2 := (pl_range (List.mem_of_mem_take he)).1
     have hee := Nat.le_of_ble_eq_true h2.1
     have hmod := Nat.eq_of_beq_eq_true h2.2
-    rcases (Nat.dvd_prime hp).mp (Nat.dvd_of_mod_eq_zero hmod) with h3 | h3
+    rcases (Nat.dvd_prime hp).1 (Nat.dvd_of_mod_eq_zero hmod) with h3 | h3
     · omega
     · rw [h3] at hee he2
       have h4 : 2 * p ≤ p * p := Nat.mul_le_mul he2 (le_refl p)
@@ -633,7 +634,7 @@ def tbl (m : ℕ) : ℕ := (ROWS.getD (m / 256) 0 >>> (11 * (m % 256))) % 2048
 def segLoop (S lo : ℕ) : ℕ → ℕ → Bool
   | 0, _ => true
   | t + 1, m =>
-    Nat.beq (2 * m + 1 - pop 15 ((S >>> (m ^ 2 - lo ^ 2)) % 2 ^ (2 * m + 1))) (tbl m) &&
+    beq (2 * m + 1 - pop 15 ((S >>> (m ^ 2 - lo ^ 2)) % 2 ^ (2 * m + 1))) (tbl m) &&
       segLoop S lo t (m + 1)
 
 /-- The table is right for `lo ≤ m < hi`. -/
@@ -649,7 +650,7 @@ theorem segLoop_spec (S lo : ℕ) : ∀ (t m : ℕ), segLoop S lo t m = true →
   | zero => intro m _ k h1 h2; omega
   | succ t ih =>
     intro m h k h1 h2
-    rw [segLoop, Bool.and_eq_true] at h
+    rw [segLoop, and_eq_true] at h
     rcases Nat.eq_or_lt_of_le h1 with h3 | h3
     · subst h3
       exact Nat.eq_of_beq_eq_true h.1
@@ -664,14 +665,14 @@ theorem sieve_prime (lo hi n : ℕ) (h2 : 2 * hi ≤ lo ^ 2 + 1) (hhi : hi ≤ 1
       (n - (lo ^ 2 + 1)) = true ↔ ¬ n.Prime := by
   have hL : ∀ d ∈ PL.filter (fun d => decide (d ≤ hi)), 0 < d := by
     intro d hd
-    have := pl_range (List.mem_filter.mp hd).1
+    have := pl_range (List.mem_filter.1 hd).1
     omega
   rw [sieve_testBit _ _ _ _ (by omega) hL, show lo ^ 2 + 1 + (n - (lo ^ 2 + 1)) = n by omega]
   constructor
   · rintro ⟨d, hd, hdv⟩ hp
     rw [List.mem_filter, decide_eq_true_eq] at hd
     have hr := pl_range hd.1
-    rcases (Nat.dvd_prime hp).mp hdv with h3 | h3 <;> omega
+    rcases (Nat.dvd_prime hp).1 hdv with h3 | h3 <;> omega
   · intro hnp
     have hn0 : 0 < n := by omega
     have hn' : n ≠ 1 := by
@@ -687,14 +688,14 @@ theorem sieve_prime (lo hi n : ℕ) (h2 : 2 * hi ≤ lo ^ 2 + 1) (hhi : hi ≤ 1
       rw [not_le] at hc
       have := Nat.pow_lt_pow_left hc (by norm_num : (2 : ℕ) ≠ 0)
       omega
-    exact ⟨n.minFac, List.mem_filter.mpr ⟨pl_complete hpp (by omega), by simpa using hle⟩,
+    exact ⟨n.minFac, List.mem_filter.2 ⟨pl_complete hpp (by omega), by simpa using hle⟩,
       Nat.minFac_dvd n⟩
 
 theorem segOK_spec (lo hi : ℕ) (h : segOK lo hi = true) : ∀ m, lo ≤ m → m < hi →
-    Nat.count (fun k => Nat.Prime (m ^ 2 + 1 + k)) (2 * m + 1) = tbl m := by
+    count (fun k => Nat.Prime (m ^ 2 + 1 + k)) (2 * m + 1) = tbl m := by
   intro m hm1 hm2
   unfold segOK at h
-  rw [Bool.and_eq_true, Bool.and_eq_true, Bool.and_eq_true, decide_eq_true_eq, decide_eq_true_eq,
+  rw [and_eq_true, and_eq_true, and_eq_true, decide_eq_true_eq, decide_eq_true_eq,
     decide_eq_true_eq] at h
   obtain ⟨⟨⟨h2, hhi⟩, -⟩, hloop⟩ := h
   have hs := segLoop_spec _ lo (hi - lo) lo hloop m hm1 (by omega)
@@ -711,21 +712,21 @@ theorem segOK_spec (lo hi : ℕ) (h : segOK lo hi = true) : ∀ m, lo ≤ m → 
     have : (2 : ℕ) ^ 15 = 32768 := by norm_num
     omega
   have hx : (S >>> (m ^ 2 - lo ^ 2)) % 2 ^ (2 * m + 1) < 2 ^ 2 ^ 15 :=
-    lt_of_lt_of_le (Nat.mod_lt _ (by positivity)) (Nat.pow_le_pow_right (by norm_num) hlen)
+    lt_of_lt_of_le (mod_lt _ (by positivity)) (Nat.pow_le_pow_right (by norm_num) hlen)
   rw [pop_spec 15 _ hx]
   have hset : (Finset.range (2 ^ 15)).filter
       (fun i => ((S >>> (m ^ 2 - lo ^ 2)) % 2 ^ (2 * m + 1)).testBit i = true) =
       (Finset.range (2 * m + 1)).filter (fun k => ¬ Nat.Prime (m ^ 2 + 1 + k)) := by
     ext i
     simp only [Finset.mem_filter, Finset.mem_range, Nat.testBit_mod_two_pow,
-      Nat.testBit_shiftRight, Bool.and_eq_true, decide_eq_true_eq]
+      Nat.testBit_shiftRight, and_eq_true, decide_eq_true_eq]
     rw [hb3 i]
     constructor
     · rintro ⟨-, hi1, hb⟩
-      exact ⟨hi1, (sieve_prime lo hi (m ^ 2 + 1 + i) h2 hhi (hb1 i) (hb2 i hi1)).mp hb⟩
+      exact ⟨hi1, (sieve_prime lo hi (m ^ 2 + 1 + i) h2 hhi (hb1 i) (hb2 i hi1)).1 hb⟩
     · rintro ⟨hi1, hnp⟩
       exact ⟨lt_of_lt_of_le hi1 hlen, hi1,
-        (sieve_prime lo hi (m ^ 2 + 1 + i) h2 hhi (hb1 i) (hb2 i hi1)).mpr hnp⟩
+        (sieve_prime lo hi (m ^ 2 + 1 + i) h2 hhi (hb1 i) (hb2 i hi1)).2 hnp⟩
   rw [hset, Nat.count_eq_card_filter_range]
   have hsum := Finset.card_filter_add_card_filter_not (s := Finset.range (2 * m + 1))
     (fun k => Nat.Prime (m ^ 2 + 1 + k))
@@ -734,7 +735,7 @@ theorem segOK_spec (lo hi : ℕ) (h : segOK lo hi = true) : ∀ m, lo ≤ m → 
 
 /-- The table is right for `3 ≤ m < n`. -/
 def Upto (n : ℕ) : Prop :=
-  ∀ m, 3 ≤ m → m < n → Nat.count (fun k => Nat.Prime (m ^ 2 + 1 + k)) (2 * m + 1) = tbl m
+  ∀ m, 3 ≤ m → m < n → count (fun k => Nat.Prime (m ^ 2 + 1 + k)) (2 * m + 1) = tbl m
 
 theorem upto3 : Upto 3 := fun m h1 h2 => by omega
 
@@ -749,1517 +750,1518 @@ def ps (m : ℕ) : ℕ := ∑ j ∈ Finset.range m, tbl j
 
 theorem ps_succ (m : ℕ) : ps (m + 1) = ps m + tbl m := Finset.sum_range_succ _ _
 
-def sg0 : segOK 3 5 = true := by decide +kernel
+theorem ckd1 (ν0 : _) (ν1 : _) (h : segOK ν0 ν1 = true := by decide +kernel) :
+    segOK ν0 ν1 = true := h
+
+def sg0 := ckd1 3 5
 
 theorem u0 : Upto 5 := upto_step 3 5 upto3 sg0
 
-def sg1 : segOK 5 13 = true := by decide +kernel
+def sg1 := ckd1 5 13
 
 theorem u1 : Upto 13 := upto_step 5 13 u0 sg1
 
-def sg2 : segOK 13 85 = true := by decide +kernel
+def sg2 := ckd1 13 85
 
 theorem u2 : Upto 85 := upto_step 13 85 u1 sg2
 
-def sg3 : segOK 85 1763 = true := by decide +kernel
+def sg3 := ckd1 85 1763
 
 theorem u3 : Upto 1763 := upto_step 85 1763 u2 sg3
 
-def sg4 : segOK 1763 2354 = true := by decide +kernel
+def sg4 := ckd1 1763 2354
 
 theorem u4 : Upto 2354 := upto_step 1763 2354 u3 sg4
 
-def sg5 : segOK 2354 2766 = true := by decide +kernel
+def sg5 := ckd1 2354 2766
 
 theorem u5 : Upto 2766 := upto_step 2354 2766 u4 sg5
 
-def sg6 : segOK 2766 3094 = true := by decide +kernel
+def sg6 := ckd1 2766 3094
 
 theorem u6 : Upto 3094 := upto_step 2766 3094 u5 sg6
 
-def sg7 : segOK 3094 3370 = true := by decide +kernel
+def sg7 := ckd1 3094 3370
 
 theorem u7 : Upto 3370 := upto_step 3094 3370 u6 sg7
 
-def sg8 : segOK 3370 3611 = true := by decide +kernel
+def sg8 := ckd1 3370 3611
 
 theorem u8 : Upto 3611 := upto_step 3370 3611 u7 sg8
 
-def sg9 : segOK 3611 3826 = true := by decide +kernel
+def sg9 := ckd1 3611 3826
 
 theorem u9 : Upto 3826 := upto_step 3611 3826 u8 sg9
 
-def sg10 : segOK 3826 4020 = true := by decide +kernel
+def sg10 := ckd1 3826 4020
 
 theorem u10 : Upto 4020 := upto_step 3826 4020 u9 sg10
 
-def sg11 : segOK 4020 4200 = true := by decide +kernel
+def sg11 := ckd1 4020 4200
 
 theorem u11 : Upto 4200 := upto_step 4020 4200 u10 sg11
 
-def sg12 : segOK 4200 4366 = true := by decide +kernel
+def sg12 := ckd1 4200 4366
 
 theorem u12 : Upto 4366 := upto_step 4200 4366 u11 sg12
 
-def sg13 : segOK 4366 4521 = true := by decide +kernel
+def sg13 := ckd1 4366 4521
 
 theorem u13 : Upto 4521 := upto_step 4366 4521 u12 sg13
 
-def sg14 : segOK 4521 4667 = true := by decide +kernel
+def sg14 := ckd1 4521 4667
 
 theorem u14 : Upto 4667 := upto_step 4521 4667 u13 sg14
 
-def sg15 : segOK 4667 4805 = true := by decide +kernel
+def sg15 := ckd1 4667 4805
 
 theorem u15 : Upto 4805 := upto_step 4667 4805 u14 sg15
 
-def sg16 : segOK 4805 4937 = true := by decide +kernel
+def sg16 := ckd1 4805 4937
 
 theorem u16 : Upto 4937 := upto_step 4805 4937 u15 sg16
 
-def sg17 : segOK 4937 5062 = true := by decide +kernel
+def sg17 := ckd1 4937 5062
 
 theorem u17 : Upto 5062 := upto_step 4937 5062 u16 sg17
 
-def sg18 : segOK 5062 5182 = true := by decide +kernel
+def sg18 := ckd1 5062 5182
 
 theorem u18 : Upto 5182 := upto_step 5062 5182 u17 sg18
 
-def sg19 : segOK 5182 5297 = true := by decide +kernel
+def sg19 := ckd1 5182 5297
 
 theorem u19 : Upto 5297 := upto_step 5182 5297 u18 sg19
 
-def sg20 : segOK 5297 5408 = true := by decide +kernel
+def sg20 := ckd1 5297 5408
 
 theorem u20 : Upto 5408 := upto_step 5297 5408 u19 sg20
 
-def sg21 : segOK 5408 5514 = true := by decide +kernel
+def sg21 := ckd1 5408 5514
 
 theorem u21 : Upto 5514 := upto_step 5408 5514 u20 sg21
 
-def sg22 : segOK 5514 5617 = true := by decide +kernel
+def sg22 := ckd1 5514 5617
 
 theorem u22 : Upto 5617 := upto_step 5514 5617 u21 sg22
 
-def sg23 : segOK 5617 5716 = true := by decide +kernel
+def sg23 := ckd1 5617 5716
 
 theorem u23 : Upto 5716 := upto_step 5617 5716 u22 sg23
 
-def sg24 : segOK 5716 5812 = true := by decide +kernel
+def sg24 := ckd1 5716 5812
 
 theorem u24 : Upto 5812 := upto_step 5716 5812 u23 sg24
 
-def sg25 : segOK 5812 5905 = true := by decide +kernel
+def sg25 := ckd1 5812 5905
 
 theorem u25 : Upto 5905 := upto_step 5812 5905 u24 sg25
 
-def sg26 : segOK 5905 5996 = true := by decide +kernel
+def sg26 := ckd1 5905 5996
 
 theorem u26 : Upto 5996 := upto_step 5905 5996 u25 sg26
 
-def sg27 : segOK 5996 6084 = true := by decide +kernel
+def sg27 := ckd1 5996 6084
 
 theorem u27 : Upto 6084 := upto_step 5996 6084 u26 sg27
 
-def sg28 : segOK 6084 6170 = true := by decide +kernel
+def sg28 := ckd1 6084 6170
 
 theorem u28 : Upto 6170 := upto_step 6084 6170 u27 sg28
 
-def sg29 : segOK 6170 6254 = true := by decide +kernel
+def sg29 := ckd1 6170 6254
 
 theorem u29 : Upto 6254 := upto_step 6170 6254 u28 sg29
 
-def sg30 : segOK 6254 6335 = true := by decide +kernel
+def sg30 := ckd1 6254 6335
 
 theorem u30 : Upto 6335 := upto_step 6254 6335 u29 sg30
 
-def sg31 : segOK 6335 6414 = true := by decide +kernel
+def sg31 := ckd1 6335 6414
 
 theorem u31 : Upto 6414 := upto_step 6335 6414 u30 sg31
 
-def sg32 : segOK 6414 6492 = true := by decide +kernel
+def sg32 := ckd1 6414 6492
 
 theorem u32 : Upto 6492 := upto_step 6414 6492 u31 sg32
 
-def sg33 : segOK 6492 6568 = true := by decide +kernel
+def sg33 := ckd1 6492 6568
 
 theorem u33 : Upto 6568 := upto_step 6492 6568 u32 sg33
 
-def sg34 : segOK 6568 6643 = true := by decide +kernel
+def sg34 := ckd1 6568 6643
 
 theorem u34 : Upto 6643 := upto_step 6568 6643 u33 sg34
 
-def sg35 : segOK 6643 6716 = true := by decide +kernel
+def sg35 := ckd1 6643 6716
 
 theorem u35 : Upto 6716 := upto_step 6643 6716 u34 sg35
 
-def sg36 : segOK 6716 6788 = true := by decide +kernel
+def sg36 := ckd1 6716 6788
 
 theorem u36 : Upto 6788 := upto_step 6716 6788 u35 sg36
 
-def sg37 : segOK 6788 6858 = true := by decide +kernel
+def sg37 := ckd1 6788 6858
 
 theorem u37 : Upto 6858 := upto_step 6788 6858 u36 sg37
 
-def sg38 : segOK 6858 6927 = true := by decide +kernel
+def sg38 := ckd1 6858 6927
 
 theorem u38 : Upto 6927 := upto_step 6858 6927 u37 sg38
 
-def sg39 : segOK 6927 6994 = true := by decide +kernel
+def sg39 := ckd1 6927 6994
 
 theorem u39 : Upto 6994 := upto_step 6927 6994 u38 sg39
 
-def sg40 : segOK 6994 7060 = true := by decide +kernel
+def sg40 := ckd1 6994 7060
 
 theorem u40 : Upto 7060 := upto_step 6994 7060 u39 sg40
 
-def sg41 : segOK 7060 7125 = true := by decide +kernel
+def sg41 := ckd1 7060 7125
 
 theorem u41 : Upto 7125 := upto_step 7060 7125 u40 sg41
 
-def sg42 : segOK 7125 7189 = true := by decide +kernel
+def sg42 := ckd1 7125 7189
 
 theorem u42 : Upto 7189 := upto_step 7125 7189 u41 sg42
 
-def sg43 : segOK 7189 7252 = true := by decide +kernel
+def sg43 := ckd1 7189 7252
 
 theorem u43 : Upto 7252 := upto_step 7189 7252 u42 sg43
 
-def sg44 : segOK 7252 7314 = true := by decide +kernel
+def sg44 := ckd1 7252 7314
 
 theorem u44 : Upto 7314 := upto_step 7252 7314 u43 sg44
 
-def sg45 : segOK 7314 7375 = true := by decide +kernel
+def sg45 := ckd1 7314 7375
 
 theorem u45 : Upto 7375 := upto_step 7314 7375 u44 sg45
 
-def sg46 : segOK 7375 7435 = true := by decide +kernel
+def sg46 := ckd1 7375 7435
 
 theorem u46 : Upto 7435 := upto_step 7375 7435 u45 sg46
 
-def sg47 : segOK 7435 7494 = true := by decide +kernel
+def sg47 := ckd1 7435 7494
 
 theorem u47 : Upto 7494 := upto_step 7435 7494 u46 sg47
 
-def sg48 : segOK 7494 7552 = true := by decide +kernel
+def sg48 := ckd1 7494 7552
 
 theorem u48 : Upto 7552 := upto_step 7494 7552 u47 sg48
 
-def sg49 : segOK 7552 7609 = true := by decide +kernel
+def sg49 := ckd1 7552 7609
 
 theorem u49 : Upto 7609 := upto_step 7552 7609 u48 sg49
 
-def sg50 : segOK 7609 7666 = true := by decide +kernel
+def sg50 := ckd1 7609 7666
 
 theorem u50 : Upto 7666 := upto_step 7609 7666 u49 sg50
 
-def sg51 : segOK 7666 7722 = true := by decide +kernel
+def sg51 := ckd1 7666 7722
 
 theorem u51 : Upto 7722 := upto_step 7666 7722 u50 sg51
 
-def sg52 : segOK 7722 7777 = true := by decide +kernel
+def sg52 := ckd1 7722 7777
 
 theorem u52 : Upto 7777 := upto_step 7722 7777 u51 sg52
 
-def sg53 : segOK 7777 7832 = true := by decide +kernel
+def sg53 := ckd1 7777 7832
 
 theorem u53 : Upto 7832 := upto_step 7777 7832 u52 sg53
 
-def sg54 : segOK 7832 7886 = true := by decide +kernel
+def sg54 := ckd1 7832 7886
 
 theorem u54 : Upto 7886 := upto_step 7832 7886 u53 sg54
 
-def sg55 : segOK 7886 7939 = true := by decide +kernel
+def sg55 := ckd1 7886 7939
 
 theorem u55 : Upto 7939 := upto_step 7886 7939 u54 sg55
 
-def sg56 : segOK 7939 7992 = true := by decide +kernel
+def sg56 := ckd1 7939 7992
 
 theorem u56 : Upto 7992 := upto_step 7939 7992 u55 sg56
 
-def sg57 : segOK 7992 8044 = true := by decide +kernel
+def sg57 := ckd1 7992 8044
 
 theorem u57 : Upto 8044 := upto_step 7992 8044 u56 sg57
 
-def sg58 : segOK 8044 8095 = true := by decide +kernel
+def sg58 := ckd1 8044 8095
 
 theorem u58 : Upto 8095 := upto_step 8044 8095 u57 sg58
 
-def sg59 : segOK 8095 8146 = true := by decide +kernel
+def sg59 := ckd1 8095 8146
 
 theorem u59 : Upto 8146 := upto_step 8095 8146 u58 sg59
 
-def sg60 : segOK 8146 8196 = true := by decide +kernel
+def sg60 := ckd1 8146 8196
 
 theorem u60 : Upto 8196 := upto_step 8146 8196 u59 sg60
 
-def sg61 : segOK 8196 8245 = true := by decide +kernel
+def sg61 := ckd1 8196 8245
 
 theorem u61 : Upto 8245 := upto_step 8196 8245 u60 sg61
 
-def sg62 : segOK 8245 8294 = true := by decide +kernel
+def sg62 := ckd1 8245 8294
 
 theorem u62 : Upto 8294 := upto_step 8245 8294 u61 sg62
 
-def sg63 : segOK 8294 8342 = true := by decide +kernel
+def sg63 := ckd1 8294 8342
 
 theorem u63 : Upto 8342 := upto_step 8294 8342 u62 sg63
 
-def sg64 : segOK 8342 8390 = true := by decide +kernel
+def sg64 := ckd1 8342 8390
 
 theorem u64 : Upto 8390 := upto_step 8342 8390 u63 sg64
 
-def sg65 : segOK 8390 8437 = true := by decide +kernel
+def sg65 := ckd1 8390 8437
 
 theorem u65 : Upto 8437 := upto_step 8390 8437 u64 sg65
 
-def sg66 : segOK 8437 8484 = true := by decide +kernel
+def sg66 := ckd1 8437 8484
 
 theorem u66 : Upto 8484 := upto_step 8437 8484 u65 sg66
 
-def sg67 : segOK 8484 8530 = true := by decide +kernel
+def sg67 := ckd1 8484 8530
 
 theorem u67 : Upto 8530 := upto_step 8484 8530 u66 sg67
 
-def sg68 : segOK 8530 8576 = true := by decide +kernel
+def sg68 := ckd1 8530 8576
 
 theorem u68 : Upto 8576 := upto_step 8530 8576 u67 sg68
 
-def sg69 : segOK 8576 8622 = true := by decide +kernel
+def sg69 := ckd1 8576 8622
 
 theorem u69 : Upto 8622 := upto_step 8576 8622 u68 sg69
 
-def sg70 : segOK 8622 8667 = true := by decide +kernel
+def sg70 := ckd1 8622 8667
 
 theorem u70 : Upto 8667 := upto_step 8622 8667 u69 sg70
 
-def sg71 : segOK 8667 8712 = true := by decide +kernel
+def sg71 := ckd1 8667 8712
 
 theorem u71 : Upto 8712 := upto_step 8667 8712 u70 sg71
 
-def sg72 : segOK 8712 8756 = true := by decide +kernel
+def sg72 := ckd1 8712 8756
 
 theorem u72 : Upto 8756 := upto_step 8712 8756 u71 sg72
 
-def sg73 : segOK 8756 8800 = true := by decide +kernel
+def sg73 := ckd1 8756 8800
 
 theorem u73 : Upto 8800 := upto_step 8756 8800 u72 sg73
 
-def sg74 : segOK 8800 8843 = true := by decide +kernel
+def sg74 := ckd1 8800 8843
 
 theorem u74 : Upto 8843 := upto_step 8800 8843 u73 sg74
 
-def sg75 : segOK 8843 8886 = true := by decide +kernel
+def sg75 := ckd1 8843 8886
 
 theorem u75 : Upto 8886 := upto_step 8843 8886 u74 sg75
 
-def sg76 : segOK 8886 8928 = true := by decide +kernel
+def sg76 := ckd1 8886 8928
 
 theorem u76 : Upto 8928 := upto_step 8886 8928 u75 sg76
 
-def sg77 : segOK 8928 8970 = true := by decide +kernel
+def sg77 := ckd1 8928 8970
 
 theorem u77 : Upto 8970 := upto_step 8928 8970 u76 sg77
 
-def sg78 : segOK 8970 9012 = true := by decide +kernel
+def sg78 := ckd1 8970 9012
 
 theorem u78 : Upto 9012 := upto_step 8970 9012 u77 sg78
 
-def sg79 : segOK 9012 9053 = true := by decide +kernel
+def sg79 := ckd1 9012 9053
 
 theorem u79 : Upto 9053 := upto_step 9012 9053 u78 sg79
 
-def sg80 : segOK 9053 9094 = true := by decide +kernel
+def sg80 := ckd1 9053 9094
 
 theorem u80 : Upto 9094 := upto_step 9053 9094 u79 sg80
 
-def sg81 : segOK 9094 9135 = true := by decide +kernel
+def sg81 := ckd1 9094 9135
 
 theorem u81 : Upto 9135 := upto_step 9094 9135 u80 sg81
 
-def sg82 : segOK 9135 9175 = true := by decide +kernel
+def sg82 := ckd1 9135 9175
 
 theorem u82 : Upto 9175 := upto_step 9135 9175 u81 sg82
 
-def sg83 : segOK 9175 9215 = true := by decide +kernel
+def sg83 := ckd1 9175 9215
 
 theorem u83 : Upto 9215 := upto_step 9175 9215 u82 sg83
 
-def sg84 : segOK 9215 9255 = true := by decide +kernel
+def sg84 := ckd1 9215 9255
 
 theorem u84 : Upto 9255 := upto_step 9215 9255 u83 sg84
 
-def sg85 : segOK 9255 9294 = true := by decide +kernel
+def sg85 := ckd1 9255 9294
 
 theorem u85 : Upto 9294 := upto_step 9255 9294 u84 sg85
 
-def sg86 : segOK 9294 9333 = true := by decide +kernel
+def sg86 := ckd1 9294 9333
 
 theorem u86 : Upto 9333 := upto_step 9294 9333 u85 sg86
 
-def sg87 : segOK 9333 9372 = true := by decide +kernel
+def sg87 := ckd1 9333 9372
 
 theorem u87 : Upto 9372 := upto_step 9333 9372 u86 sg87
 
-def sg88 : segOK 9372 9410 = true := by decide +kernel
+def sg88 := ckd1 9372 9410
 
 theorem u88 : Upto 9410 := upto_step 9372 9410 u87 sg88
 
-def sg89 : segOK 9410 9448 = true := by decide +kernel
+def sg89 := ckd1 9410 9448
 
 theorem u89 : Upto 9448 := upto_step 9410 9448 u88 sg89
 
-def sg90 : segOK 9448 9486 = true := by decide +kernel
+def sg90 := ckd1 9448 9486
 
 theorem u90 : Upto 9486 := upto_step 9448 9486 u89 sg90
 
-def sg91 : segOK 9486 9523 = true := by decide +kernel
+def sg91 := ckd1 9486 9523
 
 theorem u91 : Upto 9523 := upto_step 9486 9523 u90 sg91
 
-def sg92 : segOK 9523 9560 = true := by decide +kernel
+def sg92 := ckd1 9523 9560
 
 theorem u92 : Upto 9560 := upto_step 9523 9560 u91 sg92
 
-def sg93 : segOK 9560 9597 = true := by decide +kernel
+def sg93 := ckd1 9560 9597
 
 theorem u93 : Upto 9597 := upto_step 9560 9597 u92 sg93
 
-def sg94 : segOK 9597 9634 = true := by decide +kernel
+def sg94 := ckd1 9597 9634
 
 theorem u94 : Upto 9634 := upto_step 9597 9634 u93 sg94
 
-def sg95 : segOK 9634 9670 = true := by decide +kernel
+def sg95 := ckd1 9634 9670
 
 theorem u95 : Upto 9670 := upto_step 9634 9670 u94 sg95
 
-def sg96 : segOK 9670 9706 = true := by decide +kernel
+def sg96 := ckd1 9670 9706
 
 theorem u96 : Upto 9706 := upto_step 9670 9706 u95 sg96
 
-def sg97 : segOK 9706 9742 = true := by decide +kernel
+def sg97 := ckd1 9706 9742
 
 theorem u97 : Upto 9742 := upto_step 9706 9742 u96 sg97
 
-def sg98 : segOK 9742 9778 = true := by decide +kernel
+def sg98 := ckd1 9742 9778
 
 theorem u98 : Upto 9778 := upto_step 9742 9778 u97 sg98
 
-def sg99 : segOK 9778 9813 = true := by decide +kernel
+def sg99 := ckd1 9778 9813
 
 theorem u99 : Upto 9813 := upto_step 9778 9813 u98 sg99
 
-def sg100 : segOK 9813 9848 = true := by decide +kernel
+def sg100 := ckd1 9813 9848
 
 theorem u100 : Upto 9848 := upto_step 9813 9848 u99 sg100
 
-def sg101 : segOK 9848 9883 = true := by decide +kernel
+def sg101 := ckd1 9848 9883
 
 theorem u101 : Upto 9883 := upto_step 9848 9883 u100 sg101
 
-def sg102 : segOK 9883 9918 = true := by decide +kernel
+def sg102 := ckd1 9883 9918
 
 theorem u102 : Upto 9918 := upto_step 9883 9918 u101 sg102
 
-def sg103 : segOK 9918 9952 = true := by decide +kernel
+def sg103 := ckd1 9918 9952
 
 theorem u103 : Upto 9952 := upto_step 9918 9952 u102 sg103
 
-def sg104 : segOK 9952 9986 = true := by decide +kernel
+def sg104 := ckd1 9952 9986
 
 theorem u104 : Upto 9986 := upto_step 9952 9986 u103 sg104
 
-def sg105 : segOK 9986 10020 = true := by decide +kernel
+def sg105 := ckd1 9986 10020
 
 theorem u105 : Upto 10020 := upto_step 9986 10020 u104 sg105
 
-def sg106 : segOK 10020 10054 = true := by decide +kernel
+def sg106 := ckd1 10020 10054
 
 theorem u106 : Upto 10054 := upto_step 10020 10054 u105 sg106
 
-def sg107 : segOK 10054 10088 = true := by decide +kernel
+def sg107 := ckd1 10054 10088
 
 theorem u107 : Upto 10088 := upto_step 10054 10088 u106 sg107
 
-def sg108 : segOK 10088 10121 = true := by decide +kernel
+def sg108 := ckd1 10088 10121
 
 theorem u108 : Upto 10121 := upto_step 10088 10121 u107 sg108
 
-def sg109 : segOK 10121 10154 = true := by decide +kernel
+def sg109 := ckd1 10121 10154
 
 theorem u109 : Upto 10154 := upto_step 10121 10154 u108 sg109
 
-def sg110 : segOK 10154 10187 = true := by decide +kernel
+def sg110 := ckd1 10154 10187
 
 theorem u110 : Upto 10187 := upto_step 10154 10187 u109 sg110
 
-def sg111 : segOK 10187 10220 = true := by decide +kernel
+def sg111 := ckd1 10187 10220
 
 theorem u111 : Upto 10220 := upto_step 10187 10220 u110 sg111
 
-def sg112 : segOK 10220 10253 = true := by decide +kernel
+def sg112 := ckd1 10220 10253
 
 theorem u112 : Upto 10253 := upto_step 10220 10253 u111 sg112
 
-def sg113 : segOK 10253 10285 = true := by decide +kernel
+def sg113 := ckd1 10253 10285
 
 theorem u113 : Upto 10285 := upto_step 10253 10285 u112 sg113
 
-def sg114 : segOK 10285 10317 = true := by decide +kernel
+def sg114 := ckd1 10285 10317
 
 theorem u114 : Upto 10317 := upto_step 10285 10317 u113 sg114
 
-def sg115 : segOK 10317 10349 = true := by decide +kernel
+def sg115 := ckd1 10317 10349
 
 theorem u115 : Upto 10349 := upto_step 10317 10349 u114 sg115
 
-def sg116 : segOK 10349 10381 = true := by decide +kernel
+def sg116 := ckd1 10349 10381
 
 theorem u116 : Upto 10381 := upto_step 10349 10381 u115 sg116
 
-def sg117 : segOK 10381 10413 = true := by decide +kernel
+def sg117 := ckd1 10381 10413
 
 theorem u117 : Upto 10413 := upto_step 10381 10413 u116 sg117
 
-def sg118 : segOK 10413 10444 = true := by decide +kernel
+def sg118 := ckd1 10413 10444
 
 theorem u118 : Upto 10444 := upto_step 10413 10444 u117 sg118
 
-def sg119 : segOK 10444 10475 = true := by decide +kernel
+def sg119 := ckd1 10444 10475
 
 theorem u119 : Upto 10475 := upto_step 10444 10475 u118 sg119
 
-def sg120 : segOK 10475 10506 = true := by decide +kernel
+def sg120 := ckd1 10475 10506
 
 theorem u120 : Upto 10506 := upto_step 10475 10506 u119 sg120
 
-def sg121 : segOK 10506 10537 = true := by decide +kernel
+def sg121 := ckd1 10506 10537
 
 theorem u121 : Upto 10537 := upto_step 10506 10537 u120 sg121
 
-def sg122 : segOK 10537 10568 = true := by decide +kernel
+def sg122 := ckd1 10537 10568
 
 theorem u122 : Upto 10568 := upto_step 10537 10568 u121 sg122
 
-def sg123 : segOK 10568 10599 = true := by decide +kernel
+def sg123 := ckd1 10568 10599
 
 theorem u123 : Upto 10599 := upto_step 10568 10599 u122 sg123
 
-def sg124 : segOK 10599 10629 = true := by decide +kernel
+def sg124 := ckd1 10599 10629
 
 theorem u124 : Upto 10629 := upto_step 10599 10629 u123 sg124
 
-def sg125 : segOK 10629 10659 = true := by decide +kernel
+def sg125 := ckd1 10629 10659
 
 theorem u125 : Upto 10659 := upto_step 10629 10659 u124 sg125
 
-def sg126 : segOK 10659 10689 = true := by decide +kernel
+def sg126 := ckd1 10659 10689
 
 theorem u126 : Upto 10689 := upto_step 10659 10689 u125 sg126
 
-def sg127 : segOK 10689 10719 = true := by decide +kernel
+def sg127 := ckd1 10689 10719
 
 theorem u127 : Upto 10719 := upto_step 10689 10719 u126 sg127
 
-def sg128 : segOK 10719 10749 = true := by decide +kernel
+def sg128 := ckd1 10719 10749
 
 theorem u128 : Upto 10749 := upto_step 10719 10749 u127 sg128
 
-def sg129 : segOK 10749 10779 = true := by decide +kernel
+def sg129 := ckd1 10749 10779
 
 theorem u129 : Upto 10779 := upto_step 10749 10779 u128 sg129
 
-def sg130 : segOK 10779 10808 = true := by decide +kernel
+def sg130 := ckd1 10779 10808
 
 theorem u130 : Upto 10808 := upto_step 10779 10808 u129 sg130
 
-def sg131 : segOK 10808 10837 = true := by decide +kernel
+def sg131 := ckd1 10808 10837
 
 theorem u131 : Upto 10837 := upto_step 10808 10837 u130 sg131
 
-def sg132 : segOK 10837 10866 = true := by decide +kernel
+def sg132 := ckd1 10837 10866
 
 theorem u132 : Upto 10866 := upto_step 10837 10866 u131 sg132
 
-def sg133 : segOK 10866 10895 = true := by decide +kernel
+def sg133 := ckd1 10866 10895
 
 theorem u133 : Upto 10895 := upto_step 10866 10895 u132 sg133
 
-def sg134 : segOK 10895 10924 = true := by decide +kernel
+def sg134 := ckd1 10895 10924
 
 theorem u134 : Upto 10924 := upto_step 10895 10924 u133 sg134
 
-def sg135 : segOK 10924 10953 = true := by decide +kernel
+def sg135 := ckd1 10924 10953
 
 theorem u135 : Upto 10953 := upto_step 10924 10953 u134 sg135
 
-def sg136 : segOK 10953 10982 = true := by decide +kernel
+def sg136 := ckd1 10953 10982
 
 theorem u136 : Upto 10982 := upto_step 10953 10982 u135 sg136
 
-def sg137 : segOK 10982 11010 = true := by decide +kernel
+def sg137 := ckd1 10982 11010
 
 theorem u137 : Upto 11010 := upto_step 10982 11010 u136 sg137
 
-def sg138 : segOK 11010 11038 = true := by decide +kernel
+def sg138 := ckd1 11010 11038
 
 theorem u138 : Upto 11038 := upto_step 11010 11038 u137 sg138
 
-def sg139 : segOK 11038 11066 = true := by decide +kernel
+def sg139 := ckd1 11038 11066
 
 theorem u139 : Upto 11066 := upto_step 11038 11066 u138 sg139
 
-def sg140 : segOK 11066 11094 = true := by decide +kernel
+def sg140 := ckd1 11066 11094
 
 theorem u140 : Upto 11094 := upto_step 11066 11094 u139 sg140
 
-def sg141 : segOK 11094 11122 = true := by decide +kernel
+def sg141 := ckd1 11094 11122
 
 theorem u141 : Upto 11122 := upto_step 11094 11122 u140 sg141
 
-def sg142 : segOK 11122 11150 = true := by decide +kernel
+def sg142 := ckd1 11122 11150
 
 theorem u142 : Upto 11150 := upto_step 11122 11150 u141 sg142
 
-def sg143 : segOK 11150 11178 = true := by decide +kernel
+def sg143 := ckd1 11150 11178
 
 theorem u143 : Upto 11178 := upto_step 11150 11178 u142 sg143
 
-def sg144 : segOK 11178 11206 = true := by decide +kernel
+def sg144 := ckd1 11178 11206
 
 theorem u144 : Upto 11206 := upto_step 11178 11206 u143 sg144
 
-def sg145 : segOK 11206 11233 = true := by decide +kernel
+def sg145 := ckd1 11206 11233
 
 theorem u145 : Upto 11233 := upto_step 11206 11233 u144 sg145
 
-def sg146 : segOK 11233 11260 = true := by decide +kernel
+def sg146 := ckd1 11233 11260
 
 theorem u146 : Upto 11260 := upto_step 11233 11260 u145 sg146
 
-def sg147 : segOK 11260 11287 = true := by decide +kernel
+def sg147 := ckd1 11260 11287
 
 theorem u147 : Upto 11287 := upto_step 11260 11287 u146 sg147
 
-def sg148 : segOK 11287 11314 = true := by decide +kernel
+def sg148 := ckd1 11287 11314
 
 theorem u148 : Upto 11314 := upto_step 11287 11314 u147 sg148
 
-def sg149 : segOK 11314 11341 = true := by decide +kernel
+def sg149 := ckd1 11314 11341
 
 theorem u149 : Upto 11341 := upto_step 11314 11341 u148 sg149
 
-def sg150 : segOK 11341 11368 = true := by decide +kernel
+def sg150 := ckd1 11341 11368
 
 theorem u150 : Upto 11368 := upto_step 11341 11368 u149 sg150
 
-def sg151 : segOK 11368 11395 = true := by decide +kernel
+def sg151 := ckd1 11368 11395
 
 theorem u151 : Upto 11395 := upto_step 11368 11395 u150 sg151
 
-def sg152 : segOK 11395 11422 = true := by decide +kernel
+def sg152 := ckd1 11395 11422
 
 theorem u152 : Upto 11422 := upto_step 11395 11422 u151 sg152
 
-def sg153 : segOK 11422 11448 = true := by decide +kernel
+def sg153 := ckd1 11422 11448
 
 theorem u153 : Upto 11448 := upto_step 11422 11448 u152 sg153
 
-def sg154 : segOK 11448 11474 = true := by decide +kernel
+def sg154 := ckd1 11448 11474
 
 theorem u154 : Upto 11474 := upto_step 11448 11474 u153 sg154
 
-def sg155 : segOK 11474 11500 = true := by decide +kernel
+def sg155 := ckd1 11474 11500
 
 theorem u155 : Upto 11500 := upto_step 11474 11500 u154 sg155
 
-def sg156 : segOK 11500 11526 = true := by decide +kernel
+def sg156 := ckd1 11500 11526
 
 theorem u156 : Upto 11526 := upto_step 11500 11526 u155 sg156
 
-def sg157 : segOK 11526 11552 = true := by decide +kernel
+def sg157 := ckd1 11526 11552
 
 theorem u157 : Upto 11552 := upto_step 11526 11552 u156 sg157
 
-def sg158 : segOK 11552 11578 = true := by decide +kernel
+def sg158 := ckd1 11552 11578
 
 theorem u158 : Upto 11578 := upto_step 11552 11578 u157 sg158
 
-def sg159 : segOK 11578 11604 = true := by decide +kernel
+def sg159 := ckd1 11578 11604
 
 theorem u159 : Upto 11604 := upto_step 11578 11604 u158 sg159
 
-def sg160 : segOK 11604 11630 = true := by decide +kernel
+def sg160 := ckd1 11604 11630
 
 theorem u160 : Upto 11630 := upto_step 11604 11630 u159 sg160
 
-def sg161 : segOK 11630 11656 = true := by decide +kernel
+def sg161 := ckd1 11630 11656
 
 theorem u161 : Upto 11656 := upto_step 11630 11656 u160 sg161
 
-def sg162 : segOK 11656 11681 = true := by decide +kernel
+def sg162 := ckd1 11656 11681
 
 theorem u162 : Upto 11681 := upto_step 11656 11681 u161 sg162
 
-def sg163 : segOK 11681 11706 = true := by decide +kernel
+def sg163 := ckd1 11681 11706
 
 theorem u163 : Upto 11706 := upto_step 11681 11706 u162 sg163
 
-def sg164 : segOK 11706 11731 = true := by decide +kernel
+def sg164 := ckd1 11706 11731
 
 theorem u164 : Upto 11731 := upto_step 11706 11731 u163 sg164
 
-def sg165 : segOK 11731 11756 = true := by decide +kernel
+def sg165 := ckd1 11731 11756
 
 theorem u165 : Upto 11756 := upto_step 11731 11756 u164 sg165
 
-def sg166 : segOK 11756 11781 = true := by decide +kernel
+def sg166 := ckd1 11756 11781
 
 theorem u166 : Upto 11781 := upto_step 11756 11781 u165 sg166
 
-def sg167 : segOK 11781 11806 = true := by decide +kernel
+def sg167 := ckd1 11781 11806
 
 theorem u167 : Upto 11806 := upto_step 11781 11806 u166 sg167
 
-def sg168 : segOK 11806 11831 = true := by decide +kernel
+def sg168 := ckd1 11806 11831
 
 theorem u168 : Upto 11831 := upto_step 11806 11831 u167 sg168
 
-def sg169 : segOK 11831 11856 = true := by decide +kernel
+def sg169 := ckd1 11831 11856
 
 theorem u169 : Upto 11856 := upto_step 11831 11856 u168 sg169
 
-def sg170 : segOK 11856 11881 = true := by decide +kernel
+def sg170 := ckd1 11856 11881
 
 theorem u170 : Upto 11881 := upto_step 11856 11881 u169 sg170
 
-def sg171 : segOK 11881 11906 = true := by decide +kernel
+def sg171 := ckd1 11881 11906
 
 theorem u171 : Upto 11906 := upto_step 11881 11906 u170 sg171
 
-def sg172 : segOK 11906 11930 = true := by decide +kernel
+def sg172 := ckd1 11906 11930
 
 theorem u172 : Upto 11930 := upto_step 11906 11930 u171 sg172
 
-def sg173 : segOK 11930 11954 = true := by decide +kernel
+def sg173 := ckd1 11930 11954
 
 theorem u173 : Upto 11954 := upto_step 11930 11954 u172 sg173
 
-def sg174 : segOK 11954 11978 = true := by decide +kernel
+def sg174 := ckd1 11954 11978
 
 theorem u174 : Upto 11978 := upto_step 11954 11978 u173 sg174
 
-def sg175 : segOK 11978 12002 = true := by decide +kernel
+def sg175 := ckd1 11978 12002
 
 theorem u175 : Upto 12002 := upto_step 11978 12002 u174 sg175
 
-def sg176 : segOK 12002 12026 = true := by decide +kernel
+def sg176 := ckd1 12002 12026
 
 theorem u176 : Upto 12026 := upto_step 12002 12026 u175 sg176
 
-def sg177 : segOK 12026 12050 = true := by decide +kernel
+def sg177 := ckd1 12026 12050
 
 theorem u177 : Upto 12050 := upto_step 12026 12050 u176 sg177
 
-def sg178 : segOK 12050 12074 = true := by decide +kernel
+def sg178 := ckd1 12050 12074
 
 theorem u178 : Upto 12074 := upto_step 12050 12074 u177 sg178
 
-def sg179 : segOK 12074 12098 = true := by decide +kernel
+def sg179 := ckd1 12074 12098
 
 theorem u179 : Upto 12098 := upto_step 12074 12098 u178 sg179
 
-def sg180 : segOK 12098 12122 = true := by decide +kernel
+def sg180 := ckd1 12098 12122
 
 theorem u180 : Upto 12122 := upto_step 12098 12122 u179 sg180
 
-def sg181 : segOK 12122 12146 = true := by decide +kernel
+def sg181 := ckd1 12122 12146
 
 theorem u181 : Upto 12146 := upto_step 12122 12146 u180 sg181
 
-def sg182 : segOK 12146 12169 = true := by decide +kernel
+def sg182 := ckd1 12146 12169
 
 theorem u182 : Upto 12169 := upto_step 12146 12169 u181 sg182
 
-def sg183 : segOK 12169 12192 = true := by decide +kernel
+def sg183 := ckd1 12169 12192
 
 theorem u183 : Upto 12192 := upto_step 12169 12192 u182 sg183
 
-def sg184 : segOK 12192 12215 = true := by decide +kernel
+def sg184 := ckd1 12192 12215
 
 theorem u184 : Upto 12215 := upto_step 12192 12215 u183 sg184
 
-def sg185 : segOK 12215 12238 = true := by decide +kernel
+def sg185 := ckd1 12215 12238
 
 theorem u185 : Upto 12238 := upto_step 12215 12238 u184 sg185
 
-def sg186 : segOK 12238 12261 = true := by decide +kernel
+def sg186 := ckd1 12238 12261
 
 theorem u186 : Upto 12261 := upto_step 12238 12261 u185 sg186
 
-def sg187 : segOK 12261 12284 = true := by decide +kernel
+def sg187 := ckd1 12261 12284
 
 theorem u187 : Upto 12284 := upto_step 12261 12284 u186 sg187
 
-def sg188 : segOK 12284 12307 = true := by decide +kernel
+def sg188 := ckd1 12284 12307
 
 theorem u188 : Upto 12307 := upto_step 12284 12307 u187 sg188
 
-def sg189 : segOK 12307 12330 = true := by decide +kernel
+def sg189 := ckd1 12307 12330
 
 theorem u189 : Upto 12330 := upto_step 12307 12330 u188 sg189
 
-def sg190 : segOK 12330 12353 = true := by decide +kernel
+def sg190 := ckd1 12330 12353
 
 theorem u190 : Upto 12353 := upto_step 12330 12353 u189 sg190
 
-def sg191 : segOK 12353 12376 = true := by decide +kernel
+def sg191 := ckd1 12353 12376
 
 theorem u191 : Upto 12376 := upto_step 12353 12376 u190 sg191
 
-def sg192 : segOK 12376 12399 = true := by decide +kernel
+def sg192 := ckd1 12376 12399
 
 theorem u192 : Upto 12399 := upto_step 12376 12399 u191 sg192
 
-def sg193 : segOK 12399 12422 = true := by decide +kernel
+def sg193 := ckd1 12399 12422
 
 theorem u193 : Upto 12422 := upto_step 12399 12422 u192 sg193
 
-def sg194 : segOK 12422 12445 = true := by decide +kernel
+def sg194 := ckd1 12422 12445
 
 theorem u194 : Upto 12445 := upto_step 12422 12445 u193 sg194
 
-def sg195 : segOK 12445 12467 = true := by decide +kernel
+def sg195 := ckd1 12445 12467
 
 theorem u195 : Upto 12467 := upto_step 12445 12467 u194 sg195
 
-def sg196 : segOK 12467 12489 = true := by decide +kernel
+def sg196 := ckd1 12467 12489
 
 theorem u196 : Upto 12489 := upto_step 12467 12489 u195 sg196
 
-def sg197 : segOK 12489 12511 = true := by decide +kernel
+def sg197 := ckd1 12489 12511
 
 theorem u197 : Upto 12511 := upto_step 12489 12511 u196 sg197
 
-def sg198 : segOK 12511 12533 = true := by decide +kernel
+def sg198 := ckd1 12511 12533
 
 theorem u198 : Upto 12533 := upto_step 12511 12533 u197 sg198
 
-def sg199 : segOK 12533 12555 = true := by decide +kernel
+def sg199 := ckd1 12533 12555
 
 theorem u199 : Upto 12555 := upto_step 12533 12555 u198 sg199
 
-def sg200 : segOK 12555 12577 = true := by decide +kernel
+def sg200 := ckd1 12555 12577
 
 theorem u200 : Upto 12577 := upto_step 12555 12577 u199 sg200
 
-def sg201 : segOK 12577 12599 = true := by decide +kernel
+def sg201 := ckd1 12577 12599
 
 theorem u201 : Upto 12599 := upto_step 12577 12599 u200 sg201
 
-def sg202 : segOK 12599 12621 = true := by decide +kernel
+def sg202 := ckd1 12599 12621
 
 theorem u202 : Upto 12621 := upto_step 12599 12621 u201 sg202
 
-def sg203 : segOK 12621 12643 = true := by decide +kernel
+def sg203 := ckd1 12621 12643
 
 theorem u203 : Upto 12643 := upto_step 12621 12643 u202 sg203
 
-def sg204 : segOK 12643 12665 = true := by decide +kernel
+def sg204 := ckd1 12643 12665
 
 theorem u204 : Upto 12665 := upto_step 12643 12665 u203 sg204
 
-def sg205 : segOK 12665 12687 = true := by decide +kernel
+def sg205 := ckd1 12665 12687
 
 theorem u205 : Upto 12687 := upto_step 12665 12687 u204 sg205
 
-def sg206 : segOK 12687 12709 = true := by decide +kernel
+def sg206 := ckd1 12687 12709
 
 theorem u206 : Upto 12709 := upto_step 12687 12709 u205 sg206
 
-def sg207 : segOK 12709 12730 = true := by decide +kernel
+def sg207 := ckd1 12709 12730
 
 theorem u207 : Upto 12730 := upto_step 12709 12730 u206 sg207
 
-def sg208 : segOK 12730 12751 = true := by decide +kernel
+def sg208 := ckd1 12730 12751
 
 theorem u208 : Upto 12751 := upto_step 12730 12751 u207 sg208
 
-def sg209 : segOK 12751 12772 = true := by decide +kernel
+def sg209 := ckd1 12751 12772
 
 theorem u209 : Upto 12772 := upto_step 12751 12772 u208 sg209
 
-def sg210 : segOK 12772 12793 = true := by decide +kernel
+def sg210 := ckd1 12772 12793
 
 theorem u210 : Upto 12793 := upto_step 12772 12793 u209 sg210
 
-def sg211 : segOK 12793 12814 = true := by decide +kernel
+def sg211 := ckd1 12793 12814
 
 theorem u211 : Upto 12814 := upto_step 12793 12814 u210 sg211
 
-def sg212 : segOK 12814 12835 = true := by decide +kernel
+def sg212 := ckd1 12814 12835
 
 theorem u212 : Upto 12835 := upto_step 12814 12835 u211 sg212
 
-def sg213 : segOK 12835 12856 = true := by decide +kernel
+def sg213 := ckd1 12835 12856
 
 theorem u213 : Upto 12856 := upto_step 12835 12856 u212 sg213
 
-def sg214 : segOK 12856 12877 = true := by decide +kernel
+def sg214 := ckd1 12856 12877
 
 theorem u214 : Upto 12877 := upto_step 12856 12877 u213 sg214
 
-def sg215 : segOK 12877 12898 = true := by decide +kernel
+def sg215 := ckd1 12877 12898
 
 theorem u215 : Upto 12898 := upto_step 12877 12898 u214 sg215
 
-def sg216 : segOK 12898 12919 = true := by decide +kernel
+def sg216 := ckd1 12898 12919
 
 theorem u216 : Upto 12919 := upto_step 12898 12919 u215 sg216
 
-def sg217 : segOK 12919 12940 = true := by decide +kernel
+def sg217 := ckd1 12919 12940
 
 theorem u217 : Upto 12940 := upto_step 12919 12940 u216 sg217
 
-def sg218 : segOK 12940 12961 = true := by decide +kernel
+def sg218 := ckd1 12940 12961
 
 theorem u218 : Upto 12961 := upto_step 12940 12961 u217 sg218
 
-def sg219 : segOK 12961 12982 = true := by decide +kernel
+def sg219 := ckd1 12961 12982
 
 theorem u219 : Upto 12982 := upto_step 12961 12982 u218 sg219
 
-def sg220 : segOK 12982 13003 = true := by decide +kernel
+def sg220 := ckd1 12982 13003
 
 theorem u220 : Upto 13003 := upto_step 12982 13003 u219 sg220
 
-def sg221 : segOK 13003 13024 = true := by decide +kernel
+def sg221 := ckd1 13003 13024
 
 theorem u221 : Upto 13024 := upto_step 13003 13024 u220 sg221
 
-def sg222 : segOK 13024 13044 = true := by decide +kernel
+def sg222 := ckd1 13024 13044
 
 theorem u222 : Upto 13044 := upto_step 13024 13044 u221 sg222
 
-def sg223 : segOK 13044 13064 = true := by decide +kernel
+def sg223 := ckd1 13044 13064
 
 theorem u223 : Upto 13064 := upto_step 13044 13064 u222 sg223
 
-def sg224 : segOK 13064 13084 = true := by decide +kernel
+def sg224 := ckd1 13064 13084
 
 theorem u224 : Upto 13084 := upto_step 13064 13084 u223 sg224
 
-def sg225 : segOK 13084 13104 = true := by decide +kernel
+def sg225 := ckd1 13084 13104
 
 theorem u225 : Upto 13104 := upto_step 13084 13104 u224 sg225
 
-def sg226 : segOK 13104 13124 = true := by decide +kernel
+def sg226 := ckd1 13104 13124
 
 theorem u226 : Upto 13124 := upto_step 13104 13124 u225 sg226
 
-def sg227 : segOK 13124 13144 = true := by decide +kernel
+def sg227 := ckd1 13124 13144
 
 theorem u227 : Upto 13144 := upto_step 13124 13144 u226 sg227
 
-def sg228 : segOK 13144 13164 = true := by decide +kernel
+def sg228 := ckd1 13144 13164
 
 theorem u228 : Upto 13164 := upto_step 13144 13164 u227 sg228
 
-def sg229 : segOK 13164 13184 = true := by decide +kernel
+def sg229 := ckd1 13164 13184
 
 theorem u229 : Upto 13184 := upto_step 13164 13184 u228 sg229
 
-def sg230 : segOK 13184 13204 = true := by decide +kernel
+def sg230 := ckd1 13184 13204
 
 theorem u230 : Upto 13204 := upto_step 13184 13204 u229 sg230
 
-def sg231 : segOK 13204 13224 = true := by decide +kernel
+def sg231 := ckd1 13204 13224
 
 theorem u231 : Upto 13224 := upto_step 13204 13224 u230 sg231
 
-def sg232 : segOK 13224 13244 = true := by decide +kernel
+def sg232 := ckd1 13224 13244
 
 theorem u232 : Upto 13244 := upto_step 13224 13244 u231 sg232
 
-def sg233 : segOK 13244 13264 = true := by decide +kernel
+def sg233 := ckd1 13244 13264
 
 theorem u233 : Upto 13264 := upto_step 13244 13264 u232 sg233
 
-def sg234 : segOK 13264 13284 = true := by decide +kernel
+def sg234 := ckd1 13264 13284
 
 theorem u234 : Upto 13284 := upto_step 13264 13284 u233 sg234
 
-def sg235 : segOK 13284 13304 = true := by decide +kernel
+def sg235 := ckd1 13284 13304
 
 theorem u235 : Upto 13304 := upto_step 13284 13304 u234 sg235
 
-def sg236 : segOK 13304 13324 = true := by decide +kernel
+def sg236 := ckd1 13304 13324
 
 theorem u236 : Upto 13324 := upto_step 13304 13324 u235 sg236
 
-def sg237 : segOK 13324 13344 = true := by decide +kernel
+def sg237 := ckd1 13324 13344
 
 theorem u237 : Upto 13344 := upto_step 13324 13344 u236 sg237
 
-def sg238 : segOK 13344 13364 = true := by decide +kernel
+def sg238 := ckd1 13344 13364
 
 theorem u238 : Upto 13364 := upto_step 13344 13364 u237 sg238
 
-def sg239 : segOK 13364 13384 = true := by decide +kernel
+def sg239 := ckd1 13364 13384
 
 theorem u239 : Upto 13384 := upto_step 13364 13384 u238 sg239
 
-def sg240 : segOK 13384 13403 = true := by decide +kernel
+def sg240 := ckd1 13384 13403
 
 theorem u240 : Upto 13403 := upto_step 13384 13403 u239 sg240
 
-def sg241 : segOK 13403 13422 = true := by decide +kernel
+def sg241 := ckd1 13403 13422
 
 theorem u241 : Upto 13422 := upto_step 13403 13422 u240 sg241
 
-def sg242 : segOK 13422 13441 = true := by decide +kernel
+def sg242 := ckd1 13422 13441
 
 theorem u242 : Upto 13441 := upto_step 13422 13441 u241 sg242
 
-def sg243 : segOK 13441 13460 = true := by decide +kernel
+def sg243 := ckd1 13441 13460
 
 theorem u243 : Upto 13460 := upto_step 13441 13460 u242 sg243
 
-def sg244 : segOK 13460 13479 = true := by decide +kernel
+def sg244 := ckd1 13460 13479
 
 theorem u244 : Upto 13479 := upto_step 13460 13479 u243 sg244
 
-def sg245 : segOK 13479 13498 = true := by decide +kernel
+def sg245 := ckd1 13479 13498
 
 theorem u245 : Upto 13498 := upto_step 13479 13498 u244 sg245
 
-def sg246 : segOK 13498 13517 = true := by decide +kernel
+def sg246 := ckd1 13498 13517
 
 theorem u246 : Upto 13517 := upto_step 13498 13517 u245 sg246
 
-def sg247 : segOK 13517 13536 = true := by decide +kernel
+def sg247 := ckd1 13517 13536
 
 theorem u247 : Upto 13536 := upto_step 13517 13536 u246 sg247
 
-def sg248 : segOK 13536 13555 = true := by decide +kernel
+def sg248 := ckd1 13536 13555
 
 theorem u248 : Upto 13555 := upto_step 13536 13555 u247 sg248
 
-def sg249 : segOK 13555 13574 = true := by decide +kernel
+def sg249 := ckd1 13555 13574
 
 theorem u249 : Upto 13574 := upto_step 13555 13574 u248 sg249
 
-def sg250 : segOK 13574 13593 = true := by decide +kernel
+def sg250 := ckd1 13574 13593
 
 theorem u250 : Upto 13593 := upto_step 13574 13593 u249 sg250
 
-def sg251 : segOK 13593 13612 = true := by decide +kernel
+def sg251 := ckd1 13593 13612
 
 theorem u251 : Upto 13612 := upto_step 13593 13612 u250 sg251
 
-def sg252 : segOK 13612 13631 = true := by decide +kernel
+def sg252 := ckd1 13612 13631
 
 theorem u252 : Upto 13631 := upto_step 13612 13631 u251 sg252
 
-def sg253 : segOK 13631 13650 = true := by decide +kernel
+def sg253 := ckd1 13631 13650
 
 theorem u253 : Upto 13650 := upto_step 13631 13650 u252 sg253
 
-def sg254 : segOK 13650 13669 = true := by decide +kernel
+def sg254 := ckd1 13650 13669
 
 theorem u254 : Upto 13669 := upto_step 13650 13669 u253 sg254
 
-def sg255 : segOK 13669 13688 = true := by decide +kernel
+def sg255 := ckd1 13669 13688
 
 theorem u255 : Upto 13688 := upto_step 13669 13688 u254 sg255
 
-def sg256 : segOK 13688 13707 = true := by decide +kernel
+def sg256 := ckd1 13688 13707
 
 theorem u256 : Upto 13707 := upto_step 13688 13707 u255 sg256
 
-def sg257 : segOK 13707 13726 = true := by decide +kernel
+def sg257 := ckd1 13707 13726
 
 theorem u257 : Upto 13726 := upto_step 13707 13726 u256 sg257
 
-def sg258 : segOK 13726 13745 = true := by decide +kernel
+def sg258 := ckd1 13726 13745
 
 theorem u258 : Upto 13745 := upto_step 13726 13745 u257 sg258
 
-def sg259 : segOK 13745 13763 = true := by decide +kernel
+def sg259 := ckd1 13745 13763
 
 theorem u259 : Upto 13763 := upto_step 13745 13763 u258 sg259
 
-def sg260 : segOK 13763 13781 = true := by decide +kernel
+def sg260 := ckd1 13763 13781
 
 theorem u260 : Upto 13781 := upto_step 13763 13781 u259 sg260
 
-def sg261 : segOK 13781 13799 = true := by decide +kernel
+def sg261 := ckd1 13781 13799
 
 theorem u261 : Upto 13799 := upto_step 13781 13799 u260 sg261
 
-def sg262 : segOK 13799 13817 = true := by decide +kernel
+def sg262 := ckd1 13799 13817
 
 theorem u262 : Upto 13817 := upto_step 13799 13817 u261 sg262
 
-def sg263 : segOK 13817 13835 = true := by decide +kernel
+def sg263 := ckd1 13817 13835
 
 theorem u263 : Upto 13835 := upto_step 13817 13835 u262 sg263
 
-def sg264 : segOK 13835 13853 = true := by decide +kernel
+def sg264 := ckd1 13835 13853
 
 theorem u264 : Upto 13853 := upto_step 13835 13853 u263 sg264
 
-def sg265 : segOK 13853 13871 = true := by decide +kernel
+def sg265 := ckd1 13853 13871
 
 theorem u265 : Upto 13871 := upto_step 13853 13871 u264 sg265
 
-def sg266 : segOK 13871 13889 = true := by decide +kernel
+def sg266 := ckd1 13871 13889
 
 theorem u266 : Upto 13889 := upto_step 13871 13889 u265 sg266
 
-def sg267 : segOK 13889 13907 = true := by decide +kernel
+def sg267 := ckd1 13889 13907
 
 theorem u267 : Upto 13907 := upto_step 13889 13907 u266 sg267
 
-def sg268 : segOK 13907 13925 = true := by decide +kernel
+def sg268 := ckd1 13907 13925
 
 theorem u268 : Upto 13925 := upto_step 13907 13925 u267 sg268
 
-def sg269 : segOK 13925 13943 = true := by decide +kernel
+def sg269 := ckd1 13925 13943
 
 theorem u269 : Upto 13943 := upto_step 13925 13943 u268 sg269
 
-def sg270 : segOK 13943 13961 = true := by decide +kernel
+def sg270 := ckd1 13943 13961
 
 theorem u270 : Upto 13961 := upto_step 13943 13961 u269 sg270
 
-def sg271 : segOK 13961 13979 = true := by decide +kernel
+def sg271 := ckd1 13961 13979
 
 theorem u271 : Upto 13979 := upto_step 13961 13979 u270 sg271
 
-def sg272 : segOK 13979 13997 = true := by decide +kernel
+def sg272 := ckd1 13979 13997
 
 theorem u272 : Upto 13997 := upto_step 13979 13997 u271 sg272
 
-def sg273 : segOK 13997 14015 = true := by decide +kernel
+def sg273 := ckd1 13997 14015
 
 theorem u273 : Upto 14015 := upto_step 13997 14015 u272 sg273
 
-def sg274 : segOK 14015 14033 = true := by decide +kernel
+def sg274 := ckd1 14015 14033
 
 theorem u274 : Upto 14033 := upto_step 14015 14033 u273 sg274
 
-def sg275 : segOK 14033 14051 = true := by decide +kernel
+def sg275 := ckd1 14033 14051
 
 theorem u275 : Upto 14051 := upto_step 14033 14051 u274 sg275
 
-def sg276 : segOK 14051 14069 = true := by decide +kernel
+def sg276 := ckd1 14051 14069
 
 theorem u276 : Upto 14069 := upto_step 14051 14069 u275 sg276
 
-def sg277 : segOK 14069 14087 = true := by decide +kernel
+def sg277 := ckd1 14069 14087
 
 theorem u277 : Upto 14087 := upto_step 14069 14087 u276 sg277
 
-def sg278 : segOK 14087 14105 = true := by decide +kernel
+def sg278 := ckd1 14087 14105
 
 theorem u278 : Upto 14105 := upto_step 14087 14105 u277 sg278
 
-def sg279 : segOK 14105 14123 = true := by decide +kernel
+def sg279 := ckd1 14105 14123
 
 theorem u279 : Upto 14123 := upto_step 14105 14123 u278 sg279
 
-def sg280 : segOK 14123 14141 = true := by decide +kernel
+def sg280 := ckd1 14123 14141
 
 theorem u280 : Upto 14141 := upto_step 14123 14141 u279 sg280
 
-def sg281 : segOK 14141 14159 = true := by decide +kernel
+def sg281 := ckd1 14141 14159
 
 theorem u281 : Upto 14159 := upto_step 14141 14159 u280 sg281
 
-def sg282 : segOK 14159 14176 = true := by decide +kernel
+def sg282 := ckd1 14159 14176
 
 theorem u282 : Upto 14176 := upto_step 14159 14176 u281 sg282
 
-def sg283 : segOK 14176 14193 = true := by decide +kernel
+def sg283 := ckd1 14176 14193
 
 theorem u283 : Upto 14193 := upto_step 14176 14193 u282 sg283
 
-def sg284 : segOK 14193 14210 = true := by decide +kernel
+def sg284 := ckd1 14193 14210
 
 theorem u284 : Upto 14210 := upto_step 14193 14210 u283 sg284
 
-def sg285 : segOK 14210 14227 = true := by decide +kernel
+def sg285 := ckd1 14210 14227
 
 theorem u285 : Upto 14227 := upto_step 14210 14227 u284 sg285
 
-def sg286 : segOK 14227 14244 = true := by decide +kernel
+def sg286 := ckd1 14227 14244
 
 theorem u286 : Upto 14244 := upto_step 14227 14244 u285 sg286
 
-def sg287 : segOK 14244 14261 = true := by decide +kernel
+def sg287 := ckd1 14244 14261
 
 theorem u287 : Upto 14261 := upto_step 14244 14261 u286 sg287
 
-def sg288 : segOK 14261 14278 = true := by decide +kernel
+def sg288 := ckd1 14261 14278
 
 theorem u288 : Upto 14278 := upto_step 14261 14278 u287 sg288
 
-def sg289 : segOK 14278 14295 = true := by decide +kernel
+def sg289 := ckd1 14278 14295
 
 theorem u289 : Upto 14295 := upto_step 14278 14295 u288 sg289
 
-def sg290 : segOK 14295 14312 = true := by decide +kernel
+def sg290 := ckd1 14295 14312
 
 theorem u290 : Upto 14312 := upto_step 14295 14312 u289 sg290
 
-def sg291 : segOK 14312 14329 = true := by decide +kernel
+def sg291 := ckd1 14312 14329
 
 theorem u291 : Upto 14329 := upto_step 14312 14329 u290 sg291
 
-def sg292 : segOK 14329 14346 = true := by decide +kernel
+def sg292 := ckd1 14329 14346
 
 theorem u292 : Upto 14346 := upto_step 14329 14346 u291 sg292
 
-def sg293 : segOK 14346 14363 = true := by decide +kernel
+def sg293 := ckd1 14346 14363
 
 theorem u293 : Upto 14363 := upto_step 14346 14363 u292 sg293
 
-def sg294 : segOK 14363 14380 = true := by decide +kernel
+def sg294 := ckd1 14363 14380
 
 theorem u294 : Upto 14380 := upto_step 14363 14380 u293 sg294
 
-def sg295 : segOK 14380 14397 = true := by decide +kernel
+def sg295 := ckd1 14380 14397
 
 theorem u295 : Upto 14397 := upto_step 14380 14397 u294 sg295
 
-def sg296 : segOK 14397 14414 = true := by decide +kernel
+def sg296 := ckd1 14397 14414
 
 theorem u296 : Upto 14414 := upto_step 14397 14414 u295 sg296
 
-def sg297 : segOK 14414 14431 = true := by decide +kernel
+def sg297 := ckd1 14414 14431
 
 theorem u297 : Upto 14431 := upto_step 14414 14431 u296 sg297
 
-def sg298 : segOK 14431 14448 = true := by decide +kernel
+def sg298 := ckd1 14431 14448
 
 theorem u298 : Upto 14448 := upto_step 14431 14448 u297 sg298
 
-def sg299 : segOK 14448 14465 = true := by decide +kernel
+def sg299 := ckd1 14448 14465
 
 theorem u299 : Upto 14465 := upto_step 14448 14465 u298 sg299
 
-def sg300 : segOK 14465 14482 = true := by decide +kernel
+def sg300 := ckd1 14465 14482
 
 theorem u300 : Upto 14482 := upto_step 14465 14482 u299 sg300
 
-def sg301 : segOK 14482 14499 = true := by decide +kernel
+def sg301 := ckd1 14482 14499
 
 theorem u301 : Upto 14499 := upto_step 14482 14499 u300 sg301
 
-def sg302 : segOK 14499 14516 = true := by decide +kernel
+def sg302 := ckd1 14499 14516
 
 theorem u302 : Upto 14516 := upto_step 14499 14516 u301 sg302
 
-def sg303 : segOK 14516 14533 = true := by decide +kernel
+def sg303 := ckd1 14516 14533
 
 theorem u303 : Upto 14533 := upto_step 14516 14533 u302 sg303
 
-def sg304 : segOK 14533 14550 = true := by decide +kernel
+def sg304 := ckd1 14533 14550
 
 theorem u304 : Upto 14550 := upto_step 14533 14550 u303 sg304
 
-def sg305 : segOK 14550 14567 = true := by decide +kernel
+def sg305 := ckd1 14550 14567
 
 theorem u305 : Upto 14567 := upto_step 14550 14567 u304 sg305
 
-def sg306 : segOK 14567 14584 = true := by decide +kernel
+def sg306 := ckd1 14567 14584
 
 theorem u306 : Upto 14584 := upto_step 14567 14584 u305 sg306
 
-def sg307 : segOK 14584 14601 = true := by decide +kernel
+def sg307 := ckd1 14584 14601
 
 theorem u307 : Upto 14601 := upto_step 14584 14601 u306 sg307
 
-def sg308 : segOK 14601 14618 = true := by decide +kernel
+def sg308 := ckd1 14601 14618
 
 theorem u308 : Upto 14618 := upto_step 14601 14618 u307 sg308
 
-def sg309 : segOK 14618 14634 = true := by decide +kernel
+def sg309 := ckd1 14618 14634
 
 theorem u309 : Upto 14634 := upto_step 14618 14634 u308 sg309
 
-def sg310 : segOK 14634 14650 = true := by decide +kernel
+def sg310 := ckd1 14634 14650
 
 theorem u310 : Upto 14650 := upto_step 14634 14650 u309 sg310
 
-def sg311 : segOK 14650 14666 = true := by decide +kernel
+def sg311 := ckd1 14650 14666
 
 theorem u311 : Upto 14666 := upto_step 14650 14666 u310 sg311
 
-def sg312 : segOK 14666 14682 = true := by decide +kernel
+def sg312 := ckd1 14666 14682
 
 theorem u312 : Upto 14682 := upto_step 14666 14682 u311 sg312
 
-def sg313 : segOK 14682 14698 = true := by decide +kernel
+def sg313 := ckd1 14682 14698
 
 theorem u313 : Upto 14698 := upto_step 14682 14698 u312 sg313
 
-def sg314 : segOK 14698 14714 = true := by decide +kernel
+def sg314 := ckd1 14698 14714
 
 theorem u314 : Upto 14714 := upto_step 14698 14714 u313 sg314
 
-def sg315 : segOK 14714 14730 = true := by decide +kernel
+def sg315 := ckd1 14714 14730
 
 theorem u315 : Upto 14730 := upto_step 14714 14730 u314 sg315
 
-def sg316 : segOK 14730 14746 = true := by decide +kernel
+def sg316 := ckd1 14730 14746
 
 theorem u316 : Upto 14746 := upto_step 14730 14746 u315 sg316
 
-def sg317 : segOK 14746 14762 = true := by decide +kernel
+def sg317 := ckd1 14746 14762
 
 theorem u317 : Upto 14762 := upto_step 14746 14762 u316 sg317
 
-def sg318 : segOK 14762 14778 = true := by decide +kernel
+def sg318 := ckd1 14762 14778
 
 theorem u318 : Upto 14778 := upto_step 14762 14778 u317 sg318
 
-def sg319 : segOK 14778 14794 = true := by decide +kernel
+def sg319 := ckd1 14778 14794
 
 theorem u319 : Upto 14794 := upto_step 14778 14794 u318 sg319
 
-def sg320 : segOK 14794 14810 = true := by decide +kernel
+def sg320 := ckd1 14794 14810
 
 theorem u320 : Upto 14810 := upto_step 14794 14810 u319 sg320
 
-def sg321 : segOK 14810 14826 = true := by decide +kernel
+def sg321 := ckd1 14810 14826
 
 theorem u321 : Upto 14826 := upto_step 14810 14826 u320 sg321
 
-def sg322 : segOK 14826 14842 = true := by decide +kernel
+def sg322 := ckd1 14826 14842
 
 theorem u322 : Upto 14842 := upto_step 14826 14842 u321 sg322
 
-def sg323 : segOK 14842 14858 = true := by decide +kernel
+def sg323 := ckd1 14842 14858
 
 theorem u323 : Upto 14858 := upto_step 14842 14858 u322 sg323
 
-def sg324 : segOK 14858 14874 = true := by decide +kernel
+def sg324 := ckd1 14858 14874
 
 theorem u324 : Upto 14874 := upto_step 14858 14874 u323 sg324
 
-def sg325 : segOK 14874 14890 = true := by decide +kernel
+def sg325 := ckd1 14874 14890
 
 theorem u325 : Upto 14890 := upto_step 14874 14890 u324 sg325
 
-def sg326 : segOK 14890 14906 = true := by decide +kernel
+def sg326 := ckd1 14890 14906
 
 theorem u326 : Upto 14906 := upto_step 14890 14906 u325 sg326
 
-def sg327 : segOK 14906 14922 = true := by decide +kernel
+def sg327 := ckd1 14906 14922
 
 theorem u327 : Upto 14922 := upto_step 14906 14922 u326 sg327
 
-def sg328 : segOK 14922 14938 = true := by decide +kernel
+def sg328 := ckd1 14922 14938
 
 theorem u328 : Upto 14938 := upto_step 14922 14938 u327 sg328
 
-def sg329 : segOK 14938 14954 = true := by decide +kernel
+def sg329 := ckd1 14938 14954
 
 theorem u329 : Upto 14954 := upto_step 14938 14954 u328 sg329
 
-def sg330 : segOK 14954 14970 = true := by decide +kernel
+def sg330 := ckd1 14954 14970
 
 theorem u330 : Upto 14970 := upto_step 14954 14970 u329 sg330
 
-def sg331 : segOK 14970 14986 = true := by decide +kernel
+def sg331 := ckd1 14970 14986
 
 theorem u331 : Upto 14986 := upto_step 14970 14986 u330 sg331
 
-def sg332 : segOK 14986 15002 = true := by decide +kernel
+def sg332 := ckd1 14986 15002
 
 theorem u332 : Upto 15002 := upto_step 14986 15002 u331 sg332
 
-def sg333 : segOK 15002 15018 = true := by decide +kernel
+def sg333 := ckd1 15002 15018
 
 theorem u333 : Upto 15018 := upto_step 15002 15018 u332 sg333
 
-def sg334 : segOK 15018 15034 = true := by decide +kernel
+def sg334 := ckd1 15018 15034
 
 theorem u334 : Upto 15034 := upto_step 15018 15034 u333 sg334
 
-def sg335 : segOK 15034 15050 = true := by decide +kernel
+def sg335 := ckd1 15034 15050
 
 theorem u335 : Upto 15050 := upto_step 15034 15050 u334 sg335
 
-def sg336 : segOK 15050 15066 = true := by decide +kernel
+def sg336 := ckd1 15050 15066
 
 theorem u336 : Upto 15066 := upto_step 15050 15066 u335 sg336
 
-def sg337 : segOK 15066 15082 = true := by decide +kernel
+def sg337 := ckd1 15066 15082
 
 theorem u337 : Upto 15082 := upto_step 15066 15082 u336 sg337
 
-def sg338 : segOK 15082 15097 = true := by decide +kernel
+def sg338 := ckd1 15082 15097
 
 theorem u338 : Upto 15097 := upto_step 15082 15097 u337 sg338
 
-def sg339 : segOK 15097 15112 = true := by decide +kernel
+def sg339 := ckd1 15097 15112
 
 theorem u339 : Upto 15112 := upto_step 15097 15112 u338 sg339
 
-def sg340 : segOK 15112 15127 = true := by decide +kernel
+def sg340 := ckd1 15112 15127
 
 theorem u340 : Upto 15127 := upto_step 15112 15127 u339 sg340
 
-def sg341 : segOK 15127 15142 = true := by decide +kernel
+def sg341 := ckd1 15127 15142
 
 theorem u341 : Upto 15142 := upto_step 15127 15142 u340 sg341
 
-def sg342 : segOK 15142 15157 = true := by decide +kernel
+def sg342 := ckd1 15142 15157
 
 theorem u342 : Upto 15157 := upto_step 15142 15157 u341 sg342
 
-def sg343 : segOK 15157 15172 = true := by decide +kernel
+def sg343 := ckd1 15157 15172
 
 theorem u343 : Upto 15172 := upto_step 15157 15172 u342 sg343
 
-def sg344 : segOK 15172 15187 = true := by decide +kernel
+def sg344 := ckd1 15172 15187
 
 theorem u344 : Upto 15187 := upto_step 15172 15187 u343 sg344
 
-def sg345 : segOK 15187 15202 = true := by decide +kernel
+def sg345 := ckd1 15187 15202
 
 theorem u345 : Upto 15202 := upto_step 15187 15202 u344 sg345
 
-def sg346 : segOK 15202 15217 = true := by decide +kernel
+def sg346 := ckd1 15202 15217
 
 theorem u346 : Upto 15217 := upto_step 15202 15217 u345 sg346
 
-def sg347 : segOK 15217 15232 = true := by decide +kernel
+def sg347 := ckd1 15217 15232
 
 theorem u347 : Upto 15232 := upto_step 15217 15232 u346 sg347
 
-def sg348 : segOK 15232 15247 = true := by decide +kernel
+def sg348 := ckd1 15232 15247
 
 theorem u348 : Upto 15247 := upto_step 15232 15247 u347 sg348
 
-def sg349 : segOK 15247 15262 = true := by decide +kernel
+def sg349 := ckd1 15247 15262
 
 theorem u349 : Upto 15262 := upto_step 15247 15262 u348 sg349
 
-def sg350 : segOK 15262 15277 = true := by decide +kernel
+def sg350 := ckd1 15262 15277
 
 theorem u350 : Upto 15277 := upto_step 15262 15277 u349 sg350
 
-def sg351 : segOK 15277 15292 = true := by decide +kernel
+def sg351 := ckd1 15277 15292
 
 theorem u351 : Upto 15292 := upto_step 15277 15292 u350 sg351
 
-def sg352 : segOK 15292 15307 = true := by decide +kernel
+def sg352 := ckd1 15292 15307
 
 theorem u352 : Upto 15307 := upto_step 15292 15307 u351 sg352
 
-def sg353 : segOK 15307 15322 = true := by decide +kernel
+def sg353 := ckd1 15307 15322
 
 theorem u353 : Upto 15322 := upto_step 15307 15322 u352 sg353
 
-def sg354 : segOK 15322 15337 = true := by decide +kernel
+def sg354 := ckd1 15322 15337
 
 theorem u354 : Upto 15337 := upto_step 15322 15337 u353 sg354
 
-def sg355 : segOK 15337 15352 = true := by decide +kernel
+def sg355 := ckd1 15337 15352
 
 theorem u355 : Upto 15352 := upto_step 15337 15352 u354 sg355
 
-def sg356 : segOK 15352 15367 = true := by decide +kernel
+def sg356 := ckd1 15352 15367
 
 theorem u356 : Upto 15367 := upto_step 15352 15367 u355 sg356
 
-def sg357 : segOK 15367 15382 = true := by decide +kernel
+def sg357 := ckd1 15367 15382
 
 theorem u357 : Upto 15382 := upto_step 15367 15382 u356 sg357
 
-def sg358 : segOK 15382 15397 = true := by decide +kernel
+def sg358 := ckd1 15382 15397
 
 theorem u358 : Upto 15397 := upto_step 15382 15397 u357 sg358
 
-def sg359 : segOK 15397 15412 = true := by decide +kernel
+def sg359 := ckd1 15397 15412
 
 theorem u359 : Upto 15412 := upto_step 15397 15412 u358 sg359
 
-def sg360 : segOK 15412 15427 = true := by decide +kernel
+def sg360 := ckd1 15412 15427
 
 theorem u360 : Upto 15427 := upto_step 15412 15427 u359 sg360
 
-def sg361 : segOK 15427 15442 = true := by decide +kernel
+def sg361 := ckd1 15427 15442
 
 theorem u361 : Upto 15442 := upto_step 15427 15442 u360 sg361
 
-def sg362 : segOK 15442 15457 = true := by decide +kernel
+def sg362 := ckd1 15442 15457
 
 theorem u362 : Upto 15457 := upto_step 15442 15457 u361 sg362
 
-def sg363 : segOK 15457 15472 = true := by decide +kernel
+def sg363 := ckd1 15457 15472
 
 theorem u363 : Upto 15472 := upto_step 15457 15472 u362 sg363
 
-def sg364 : segOK 15472 15487 = true := by decide +kernel
+def sg364 := ckd1 15472 15487
 
 theorem u364 : Upto 15487 := upto_step 15472 15487 u363 sg364
 
-def sg365 : segOK 15487 15502 = true := by decide +kernel
+def sg365 := ckd1 15487 15502
 
 theorem u365 : Upto 15502 := upto_step 15487 15502 u364 sg365
 
-def sg366 : segOK 15502 15517 = true := by decide +kernel
+def sg366 := ckd1 15502 15517
 
 theorem u366 : Upto 15517 := upto_step 15502 15517 u365 sg366
 
-def sg367 : segOK 15517 15532 = true := by decide +kernel
+def sg367 := ckd1 15517 15532
 
 theorem u367 : Upto 15532 := upto_step 15517 15532 u366 sg367
 
-def sg368 : segOK 15532 15547 = true := by decide +kernel
+def sg368 := ckd1 15532 15547
 
 theorem u368 : Upto 15547 := upto_step 15532 15547 u367 sg368
 
-def sg369 : segOK 15547 15562 = true := by decide +kernel
+def sg369 := ckd1 15547 15562
 
 theorem u369 : Upto 15562 := upto_step 15547 15562 u368 sg369
 
-def sg370 : segOK 15562 15577 = true := by decide +kernel
+def sg370 := ckd1 15562 15577
 
 theorem u370 : Upto 15577 := upto_step 15562 15577 u369 sg370
 
-def sg371 : segOK 15577 15592 = true := by decide +kernel
+def sg371 := ckd1 15577 15592
 
 theorem u371 : Upto 15592 := upto_step 15577 15592 u370 sg371
 
-def sg372 : segOK 15592 15606 = true := by decide +kernel
+def sg372 := ckd1 15592 15606
 
 theorem u372 : Upto 15606 := upto_step 15592 15606 u371 sg372
 
-def sg373 : segOK 15606 15620 = true := by decide +kernel
+def sg373 := ckd1 15606 15620
 
 theorem u373 : Upto 15620 := upto_step 15606 15620 u372 sg373
 
-def sg374 : segOK 15620 15634 = true := by decide +kernel
+def sg374 := ckd1 15620 15634
 
 theorem u374 : Upto 15634 := upto_step 15620 15634 u373 sg374
 
-def sg375 : segOK 15634 15648 = true := by decide +kernel
+def sg375 := ckd1 15634 15648
 
 theorem u375 : Upto 15648 := upto_step 15634 15648 u374 sg375
 
 theorem allD (m : ℕ) (hm : m < 15648) :
-    Nat.count (fun k => Nat.Prime (m ^ 2 + 1 + k)) (2 * m + 1) = tbl m := by
+    count (fun k => Nat.Prime (m ^ 2 + 1 + k)) (2 * m + 1) = tbl m := by
   by_cases h0 : m < 3
   · interval_cases m
-    · decide +kernel
-    · decide +kernel
-    · decide +kernel
+    all_goals decide +kernel
   · exact u375 m (by omega) hm
 
 theorem pi_sq : ∀ m, m ≤ 15648 → Nat.primeCounting (m ^ 2) = ps m := by
@@ -2277,7 +2279,7 @@ theorem pi_sq : ∀ m, m ≤ 15648 → Nat.primeCounting (m ^ 2) = ps m := by
 /-- `13413353 * m ^ 2 < a * 15648 ^ 2` for the values `m` in `[2, 15646]`, and the table sums to
 `13413353`; here `a` is the sum of the table entries below `m`. -/
 def run2 : ℕ → ℕ → ℕ → Bool
-  | 0, m, a => Nat.beq m 15648 && Nat.beq a 13413353
+  | 0, m, a => beq m 15648 && beq a 13413353
   | n + 1, m, a =>
     (decide (m < 2) || decide (15646 < m) || decide (13413353 * m ^ 2 < a * 15648 ^ 2)) &&
       run2 n (m + 1) (a + tbl m)
@@ -2289,20 +2291,20 @@ theorem run2_spec : ∀ (n m : ℕ), run2 n m (ps m) = true →
   induction n with
   | zero =>
     intro m h
-    rw [run2, Bool.and_eq_true] at h
+    rw [run2, and_eq_true] at h
     have h1 := Nat.eq_of_beq_eq_true h.1
     have h2 := Nat.eq_of_beq_eq_true h.2
     subst h1
     exact ⟨⟨rfl, h2⟩, fun k h3 h4 => by omega⟩
   | succ n ih =>
     intro m h
-    rw [run2, Bool.and_eq_true, ← ps_succ] at h
+    rw [run2, and_eq_true, ← ps_succ] at h
     obtain ⟨⟨e, hps⟩, hall⟩ := ih (m + 1) h.2
     refine ⟨⟨by omega, hps⟩, fun k h3 h4 h5 h6 => ?_⟩
     rcases Nat.eq_or_lt_of_le h3 with h7 | h7
     · subst h7
       have h8 := h.1
-      rw [Bool.or_eq_true, Bool.or_eq_true, decide_eq_true_eq, decide_eq_true_eq,
+      rw [or_eq_true, or_eq_true, decide_eq_true_eq, decide_eq_true_eq,
         decide_eq_true_eq] at h8
       rcases h8 with (h8 | h8) | h8
       · omega

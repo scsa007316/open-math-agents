@@ -1,5 +1,8 @@
 import OMAStatements.S_oeis_a277150
 import Mathlib
+open Bool (and_eq_true)
+open List (range)
+open Nat (mod_lt rec testBit testBit_land)
 
 namespace OMA.Aux277150
 
@@ -11,8 +14,8 @@ def Wp2 : ℕ := 0x1000020100080200000080400240000001010000000000000000100000008
 
 /-- the letter code of the periodic block word at position p < 6865 (7 marks the separator) -/
 def wcode (p : ℕ) : ℕ :=
-  (if Nat.testBit Wp0 p then 1 else 0) + (if Nat.testBit Wp1 p then 2 else 0) +
-    (if Nat.testBit Wp2 p then 4 else 0)
+  (if testBit Wp0 p then 1 else 0) + (if testBit Wp1 p then 2 else 0) +
+    (if testBit Wp2 p then 4 else 0)
 
 def bm (j : ℕ) : ℕ := if j < 2 then j else wcode ((j - 2) % 6865)
 
@@ -23,16 +26,16 @@ def B1 : ℕ := rep3 Wp1 <<< 2
 def B2 : ℕ := rep3 Wp2 <<< 2
 
 def code (j : ℕ) : ℕ :=
-  (if Nat.testBit B0 j then 1 else 0) + (if Nat.testBit B1 j then 2 else 0) +
-    (if Nat.testBit B2 j then 4 else 0)
+  (if testBit B0 j then 1 else 0) + (if testBit B1 j then 2 else 0) +
+    (if testBit B2 j then 4 else 0)
 
 def Wp0_lt : Wp0 < 2 ^ 6865 := by decide +kernel
 def Wp1_lt : Wp1 < 2 ^ 6865 := by decide +kernel
 def Wp2_lt : Wp2 < 2 ^ 6865 := by decide +kernel
 
 def testBit_rep3 (M x : ℕ) (hM : M < 2 ^ 6865) (hx : x < 20595) :
-    Nat.testBit (rep3 M) x = Nat.testBit M (x % 6865) := by
-  have hz : ∀ y, 6865 ≤ y → Nat.testBit M y = false := fun y hy =>
+    testBit (rep3 M) x = testBit M (x % 6865) := by
+  have hz : ∀ y, 6865 ≤ y → testBit M y = false := fun y hy =>
     Nat.testBit_lt_two_pow (lt_of_lt_of_le hM (Nat.pow_le_pow_right (by norm_num) hy))
   unfold rep3
   simp only [Nat.testBit_lor, Nat.testBit_shiftLeft]
@@ -45,9 +48,9 @@ def testBit_rep3 (M x : ℕ) (hM : M < 2 ^ 6865) (hx : x < 20595) :
 
 def testBit_B (W pre : ℕ) (hW : W < 2 ^ 6865) (hpre : pre < 4) (j : ℕ) (hj : 2 ≤ j)
     (hj2 : j < 20597) :
-    Nat.testBit (pre ||| (rep3 W <<< 2)) j = Nat.testBit W ((j - 2) % 6865) := by
+    testBit (pre ||| (rep3 W <<< 2)) j = testBit W ((j - 2) % 6865) := by
   rw [Nat.testBit_lor, Nat.testBit_shiftLeft, testBit_rep3 W _ hW (by omega)]
-  have : Nat.testBit pre j = false :=
+  have : testBit pre j = false :=
     Nat.testBit_lt_two_pow (lt_of_lt_of_le hpre (by
       calc 4 = 2 ^ 2 := by norm_num
         _ ≤ 2 ^ j := Nat.pow_le_pow_right (by norm_num) hj))
@@ -86,11 +89,11 @@ def cp_bits (a0 a1 a2 c0 c1 c2 : Bool) :
   revert a0 a1 a2 c0 c1 c2; decide
 
 def compatW_bit (s L x : ℕ) (hx : x < 6867 + L) (h : cp (code x) (code (x + s))) :
-    Nat.testBit (compatW s L) x = true := by
+    testBit (compatW s L) x = true := by
   unfold code at h
   have h' := cp_bits _ _ _ _ _ _ h
   unfold compatW
-  simp only [Nat.testBit_land, Nat.testBit_lor, Nat.testBit_xor, Nat.testBit_shiftRight,
+  simp only [testBit_land, Nat.testBit_lor, Nat.testBit_xor, Nat.testBit_shiftRight,
     Nat.testBit_two_pow_sub_one, hx, decide_true, Bool.true_and, Nat.add_comm s x]
   simpa using h'
 
@@ -98,27 +101,27 @@ def pw (C : ℕ) : ℕ → ℕ
   | 0 => C
   | k + 1 => pw C k &&& (pw C k >>> 2 ^ k)
 
-def pw_bit (C : ℕ) : ∀ k x, (∀ j < 2 ^ k, Nat.testBit C (x + j) = true) →
-    Nat.testBit (pw C k) x = true := by
+def pw_bit (C : ℕ) : ∀ k x, (∀ j < 2 ^ k, testBit C (x + j) = true) →
+    testBit (pw C k) x = true := by
   intro k
   induction k with
   | zero => intro x h; simpa [pw] using h 0 (by norm_num)
   | succ k ih =>
     intro x h
-    simp only [pw, Nat.testBit_land, Nat.testBit_shiftRight, Bool.and_eq_true]
+    simp only [pw, testBit_land, Nat.testBit_shiftRight, and_eq_true]
     refine ⟨ih x (fun j hj => h j (by rw [pow_succ]; omega)), ih (2 ^ k + x) (fun j hj => ?_)⟩
     rw [show 2 ^ k + x + j = x + (2 ^ k + j) by omega]
     exact h _ (by rw [pow_succ]; omega)
 
 def win (C L : ℕ) : ℕ := pw C L.log2 &&& (pw C L.log2 >>> (L - 2 ^ L.log2))
 
-def win_bit (C L x : ℕ) (hL : 1 ≤ L) (h : ∀ j < L, Nat.testBit C (x + j) = true) :
-    Nat.testBit (win C L) x = true := by
+def win_bit (C L x : ℕ) (hL : 1 ≤ L) (h : ∀ j < L, testBit C (x + j) = true) :
+    testBit (win C L) x = true := by
   have h1 : 2 ^ L.log2 ≤ L := Nat.log2_self_le (by omega)
   have h2 : L < 2 ^ (L.log2 + 1) := Nat.lt_log2_self
   rw [pow_succ] at h2
   unfold win
-  simp only [Nat.testBit_land, Nat.testBit_shiftRight, Bool.and_eq_true]
+  simp only [testBit_land, Nat.testBit_shiftRight, and_eq_true]
   refine ⟨pw_bit C _ x (fun j hj => h j (by omega)), pw_bit C _ _ (fun j hj => ?_)⟩
   rw [show L - 2 ^ L.log2 + x + j = x + (L - 2 ^ L.log2 + j) by omega]
   exact h _ (by omega)
@@ -132,13 +135,13 @@ def check_sound (s L : ℕ) (hc : checkShift s L = true) (hL : 1 ≤ L) (x : ℕ
   have hw := win_bit (compatW s L) L x hL (fun j hj => compatW_bit s L (x + j) (by omega) (hne j hj))
   unfold checkShift at hc
   have h0 : win (compatW s L) L &&& (2 ^ 6867 - 1) = 0 := by simpa using hc
-  have := congrArg (fun n => Nat.testBit n x) h0
-  simp only [Nat.testBit_land, hw, Nat.testBit_two_pow_sub_one, hx, decide_true,
+  have := congrArg (fun n => testBit n x) h0
+  simp only [testBit_land, hw, Nat.testBit_two_pow_sub_one, hx, decide_true,
     Bool.and_true, Nat.zero_testBit] at this
   exact Bool.noConfusion this
 
 def allFrom (f : ℕ → Bool) (a n : ℕ) : Bool :=
-  Nat.rec (motive := fun _ => ℕ → Bool) (fun _ => true) (fun _ ih a => f a && ih (a + 1)) n a
+  rec (motive := fun _ => ℕ → Bool) (fun _ => true) (fun _ ih a => f a && ih (a + 1)) n a
 
 def allFrom_succ (f : ℕ → Bool) (a n : ℕ) :
     allFrom f a (n + 1) = (f a && allFrom f (a + 1) n) := rfl
@@ -150,7 +153,7 @@ def allFrom_spec (f : ℕ → Bool) : ∀ n a, allFrom f a n = true → ∀ i, a
   | zero => intro a _ i h1 h2; omega
   | succ n ih =>
     intro a h i h1 h2
-    rw [allFrom_succ, Bool.and_eq_true] at h
+    rw [allFrom_succ, and_eq_true] at h
     rcases Nat.eq_or_lt_of_le h1 with e | e
     · subst e; exact h.1
     · exact ih (a + 1) h.2 i (by omega) (by omega)
@@ -163,96 +166,102 @@ def allFrom_cat (f : ℕ → Bool) : ∀ n1 a n2, allFrom f a n1 = true →
   | succ n ih =>
     intro a n2 h1 h2
     rw [show n + 1 + n2 = (n + n2) + 1 by omega, allFrom_succ]
-    rw [allFrom_succ, Bool.and_eq_true] at h1
+    rw [allFrom_succ, and_eq_true] at h1
     refine Bool.and_eq_true_iff.2 ⟨h1.1, ih (a + 1) n2 h1.2 ?_⟩
     rw [show a + 1 + n = a + (n + 1) by omega]; exact h2
 
 def sh (d : ℕ) : ℕ := if d < 2 then d + 6865 else d
 
 
-def chkD0 : allFrom (fun d => checkShift (sh d) 1330) 1 100 = true := by decide +kernel
-def chkD1 : allFrom (fun d => checkShift (sh d) 1330) 101 100 = true := by decide +kernel
-def chkD2 : allFrom (fun d => checkShift (sh d) 1330) 201 100 = true := by decide +kernel
-def chkD3 : allFrom (fun d => checkShift (sh d) 1330) 301 100 = true := by decide +kernel
-def chkD4 : allFrom (fun d => checkShift (sh d) 1330) 401 100 = true := by decide +kernel
-def chkD5 : allFrom (fun d => checkShift (sh d) 1330) 501 100 = true := by decide +kernel
-def chkD6 : allFrom (fun d => checkShift (sh d) 1330) 601 100 = true := by decide +kernel
-def chkD7 : allFrom (fun d => checkShift (sh d) 1330) 701 100 = true := by decide +kernel
-def chkD8 : allFrom (fun d => checkShift (sh d) 1330) 801 100 = true := by decide +kernel
-def chkD9 : allFrom (fun d => checkShift (sh d) 1330) 901 100 = true := by decide +kernel
-def chkD10 : allFrom (fun d => checkShift (sh d) 1330) 1001 100 = true := by decide +kernel
-def chkD11 : allFrom (fun d => checkShift (sh d) 1330) 1101 100 = true := by decide +kernel
-def chkD12 : allFrom (fun d => checkShift (sh d) 1330) 1201 100 = true := by decide +kernel
-def chkD13 : allFrom (fun d => checkShift (sh d) 1330) 1301 100 = true := by decide +kernel
-def chkD14 : allFrom (fun d => checkShift (sh d) 1330) 1401 100 = true := by decide +kernel
-def chkD15 : allFrom (fun d => checkShift (sh d) 1330) 1501 100 = true := by decide +kernel
-def chkD16 : allFrom (fun d => checkShift (sh d) 1330) 1601 100 = true := by decide +kernel
-def chkD17 : allFrom (fun d => checkShift (sh d) 1330) 1701 100 = true := by decide +kernel
-def chkD18 : allFrom (fun d => checkShift (sh d) 1330) 1801 100 = true := by decide +kernel
-def chkD19 : allFrom (fun d => checkShift (sh d) 1330) 1901 100 = true := by decide +kernel
-def chkD20 : allFrom (fun d => checkShift (sh d) 1330) 2001 100 = true := by decide +kernel
-def chkD21 : allFrom (fun d => checkShift (sh d) 1330) 2101 100 = true := by decide +kernel
-def chkD22 : allFrom (fun d => checkShift (sh d) 1330) 2201 100 = true := by decide +kernel
-def chkD23 : allFrom (fun d => checkShift (sh d) 1330) 2301 100 = true := by decide +kernel
-def chkD24 : allFrom (fun d => checkShift (sh d) 1330) 2401 100 = true := by decide +kernel
-def chkD25 : allFrom (fun d => checkShift (sh d) 1330) 2501 100 = true := by decide +kernel
-def chkD26 : allFrom (fun d => checkShift (sh d) 1330) 2601 100 = true := by decide +kernel
-def chkD27 : allFrom (fun d => checkShift (sh d) 1330) 2701 100 = true := by decide +kernel
-def chkD28 : allFrom (fun d => checkShift (sh d) 1330) 2801 100 = true := by decide +kernel
-def chkD29 : allFrom (fun d => checkShift (sh d) 1330) 2901 100 = true := by decide +kernel
-def chkD30 : allFrom (fun d => checkShift (sh d) 1330) 3001 100 = true := by decide +kernel
-def chkD31 : allFrom (fun d => checkShift (sh d) 1330) 3101 100 = true := by decide +kernel
-def chkD32 : allFrom (fun d => checkShift (sh d) 1330) 3201 100 = true := by decide +kernel
-def chkD33 : allFrom (fun d => checkShift (sh d) 1330) 3301 100 = true := by decide +kernel
-def chkD34 : allFrom (fun d => checkShift (sh d) 1330) 3401 100 = true := by decide +kernel
-def chkD35 : allFrom (fun d => checkShift (sh d) 1330) 3501 100 = true := by decide +kernel
-def chkD36 : allFrom (fun d => checkShift (sh d) 1330) 3601 100 = true := by decide +kernel
-def chkD37 : allFrom (fun d => checkShift (sh d) 1330) 3701 100 = true := by decide +kernel
-def chkD38 : allFrom (fun d => checkShift (sh d) 1330) 3801 100 = true := by decide +kernel
-def chkD39 : allFrom (fun d => checkShift (sh d) 1330) 3901 100 = true := by decide +kernel
-def chkD40 : allFrom (fun d => checkShift (sh d) 1330) 4001 100 = true := by decide +kernel
-def chkD41 : allFrom (fun d => checkShift (sh d) 1330) 4101 100 = true := by decide +kernel
-def chkD42 : allFrom (fun d => checkShift (sh d) 1330) 4201 100 = true := by decide +kernel
-def chkD43 : allFrom (fun d => checkShift (sh d) 1330) 4301 100 = true := by decide +kernel
-def chkD44 : allFrom (fun d => checkShift (sh d) 1330) 4401 100 = true := by decide +kernel
-def chkD45 : allFrom (fun d => checkShift (sh d) 1330) 4501 100 = true := by decide +kernel
-def chkD46 : allFrom (fun d => checkShift (sh d) 1330) 4601 100 = true := by decide +kernel
-def chkD47 : allFrom (fun d => checkShift (sh d) 1330) 4701 100 = true := by decide +kernel
-def chkD48 : allFrom (fun d => checkShift (sh d) 1330) 4801 100 = true := by decide +kernel
-def chkD49 : allFrom (fun d => checkShift (sh d) 1330) 4901 100 = true := by decide +kernel
-def chkD50 : allFrom (fun d => checkShift (sh d) 1330) 5001 100 = true := by decide +kernel
-def chkD51 : allFrom (fun d => checkShift (sh d) 1330) 5101 100 = true := by decide +kernel
-def chkD52 : allFrom (fun d => checkShift (sh d) 1330) 5201 100 = true := by decide +kernel
-def chkD53 : allFrom (fun d => checkShift (sh d) 1330) 5301 100 = true := by decide +kernel
-def chkD54 : allFrom (fun d => checkShift (sh d) 1330) 5401 100 = true := by decide +kernel
-def chkD55 : allFrom (fun d => checkShift (sh d) 1330) 5501 100 = true := by decide +kernel
-def chkD56 : allFrom (fun d => checkShift (sh d) 1330) 5601 100 = true := by decide +kernel
-def chkD57 : allFrom (fun d => checkShift (sh d) 1330) 5701 100 = true := by decide +kernel
-def chkD58 : allFrom (fun d => checkShift (sh d) 1330) 5801 100 = true := by decide +kernel
-def chkD59 : allFrom (fun d => checkShift (sh d) 1330) 5901 100 = true := by decide +kernel
-def chkD60 : allFrom (fun d => checkShift (sh d) 1330) 6001 100 = true := by decide +kernel
-def chkD61 : allFrom (fun d => checkShift (sh d) 1330) 6101 100 = true := by decide +kernel
-def chkD62 : allFrom (fun d => checkShift (sh d) 1330) 6201 100 = true := by decide +kernel
-def chkD63 : allFrom (fun d => checkShift (sh d) 1330) 6301 100 = true := by decide +kernel
-def chkD64 : allFrom (fun d => checkShift (sh d) 1330) 6401 100 = true := by decide +kernel
-def chkD65 : allFrom (fun d => checkShift (sh d) 1330) 6501 100 = true := by decide +kernel
-def chkD66 : allFrom (fun d => checkShift (sh d) 1330) 6601 100 = true := by decide +kernel
-def chkD67 : allFrom (fun d => checkShift (sh d) 1330) 6701 100 = true := by decide +kernel
-def chkD68 : allFrom (fun d => checkShift (sh d) 1330) 6801 64 = true := by decide +kernel
-def chkM0 : allFrom (fun m => checkShift (sh (6 * m % 6865)) m) 1 100 = true := by decide +kernel
-def chkM1 : allFrom (fun m => checkShift (sh (6 * m % 6865)) m) 101 100 = true := by decide +kernel
-def chkM2 : allFrom (fun m => checkShift (sh (6 * m % 6865)) m) 201 100 = true := by decide +kernel
-def chkM3 : allFrom (fun m => checkShift (sh (6 * m % 6865)) m) 301 100 = true := by decide +kernel
-def chkM4 : allFrom (fun m => checkShift (sh (6 * m % 6865)) m) 401 100 = true := by decide +kernel
-def chkM5 : allFrom (fun m => checkShift (sh (6 * m % 6865)) m) 501 100 = true := by decide +kernel
-def chkM6 : allFrom (fun m => checkShift (sh (6 * m % 6865)) m) 601 100 = true := by decide +kernel
-def chkM7 : allFrom (fun m => checkShift (sh (6 * m % 6865)) m) 701 100 = true := by decide +kernel
-def chkM8 : allFrom (fun m => checkShift (sh (6 * m % 6865)) m) 801 100 = true := by decide +kernel
-def chkM9 : allFrom (fun m => checkShift (sh (6 * m % 6865)) m) 901 100 = true := by decide +kernel
-def chkM10 : allFrom (fun m => checkShift (sh (6 * m % 6865)) m) 1001 100 = true := by decide +kernel
-def chkM11 : allFrom (fun m => checkShift (sh (6 * m % 6865)) m) 1101 100 = true := by decide +kernel
-def chkM12 : allFrom (fun m => checkShift (sh (6 * m % 6865)) m) 1201 100 = true := by decide +kernel
-def chkM13 : allFrom (fun m => checkShift (sh (6 * m % 6865)) m) 1301 29 = true := by decide +kernel
+theorem ckd1 (ν1 : _) (ν2 : _) (h : allFrom (fun d => checkShift (sh d) 1330) ν1 ν2 = true := by decide +kernel) :
+    allFrom (fun d => checkShift (sh d) 1330) ν1 ν2 = true := h
+
+def chkD0 := ckd1 1 100
+def chkD1 := ckd1 101 100
+def chkD2 := ckd1 201 100
+def chkD3 := ckd1 301 100
+def chkD4 := ckd1 401 100
+def chkD5 := ckd1 501 100
+def chkD6 := ckd1 601 100
+def chkD7 := ckd1 701 100
+def chkD8 := ckd1 801 100
+def chkD9 := ckd1 901 100
+def chkD10 := ckd1 1001 100
+def chkD11 := ckd1 1101 100
+def chkD12 := ckd1 1201 100
+def chkD13 := ckd1 1301 100
+def chkD14 := ckd1 1401 100
+def chkD15 := ckd1 1501 100
+def chkD16 := ckd1 1601 100
+def chkD17 := ckd1 1701 100
+def chkD18 := ckd1 1801 100
+def chkD19 := ckd1 1901 100
+def chkD20 := ckd1 2001 100
+def chkD21 := ckd1 2101 100
+def chkD22 := ckd1 2201 100
+def chkD23 := ckd1 2301 100
+def chkD24 := ckd1 2401 100
+def chkD25 := ckd1 2501 100
+def chkD26 := ckd1 2601 100
+def chkD27 := ckd1 2701 100
+def chkD28 := ckd1 2801 100
+def chkD29 := ckd1 2901 100
+def chkD30 := ckd1 3001 100
+def chkD31 := ckd1 3101 100
+def chkD32 := ckd1 3201 100
+def chkD33 := ckd1 3301 100
+def chkD34 := ckd1 3401 100
+def chkD35 := ckd1 3501 100
+def chkD36 := ckd1 3601 100
+def chkD37 := ckd1 3701 100
+def chkD38 := ckd1 3801 100
+def chkD39 := ckd1 3901 100
+def chkD40 := ckd1 4001 100
+def chkD41 := ckd1 4101 100
+def chkD42 := ckd1 4201 100
+def chkD43 := ckd1 4301 100
+def chkD44 := ckd1 4401 100
+def chkD45 := ckd1 4501 100
+def chkD46 := ckd1 4601 100
+def chkD47 := ckd1 4701 100
+def chkD48 := ckd1 4801 100
+def chkD49 := ckd1 4901 100
+def chkD50 := ckd1 5001 100
+def chkD51 := ckd1 5101 100
+def chkD52 := ckd1 5201 100
+def chkD53 := ckd1 5301 100
+def chkD54 := ckd1 5401 100
+def chkD55 := ckd1 5501 100
+def chkD56 := ckd1 5601 100
+def chkD57 := ckd1 5701 100
+def chkD58 := ckd1 5801 100
+def chkD59 := ckd1 5901 100
+def chkD60 := ckd1 6001 100
+def chkD61 := ckd1 6101 100
+def chkD62 := ckd1 6201 100
+def chkD63 := ckd1 6301 100
+def chkD64 := ckd1 6401 100
+def chkD65 := ckd1 6501 100
+def chkD66 := ckd1 6601 100
+def chkD67 := ckd1 6701 100
+def chkD68 := ckd1 6801 64
+theorem ckd2 (ν2 : _) (ν3 : _) (h : allFrom (fun m => checkShift (sh (6 * m % 6865)) m) ν2 ν3 = true := by decide +kernel) :
+    allFrom (fun m => checkShift (sh (6 * m % 6865)) m) ν2 ν3 = true := h
+
+def chkM0 := ckd2 1 100
+def chkM1 := ckd2 101 100
+def chkM2 := ckd2 201 100
+def chkM3 := ckd2 301 100
+def chkM4 := ckd2 401 100
+def chkM5 := ckd2 501 100
+def chkM6 := ckd2 601 100
+def chkM7 := ckd2 701 100
+def chkM8 := ckd2 801 100
+def chkM9 := ckd2 901 100
+def chkM10 := ckd2 1001 100
+def chkM11 := ckd2 1101 100
+def chkM12 := ckd2 1201 100
+def chkM13 := ckd2 1301 29
 
 def chkDall (d : ℕ) (h1 : 1 ≤ d) (h2 : d < 6865) : checkShift (sh d) 1330 = true := by
   rcases Nat.lt_or_ge d 3401 with hb1 | hb1
@@ -492,7 +501,7 @@ def sync (k m : ℕ) (hm : 1 ≤ m) (hP : ¬ 6865 ∣ m) :
     apply hP
     have h6 : (6865 : ℕ) ∣ m * 6 := by rw [Nat.mul_comm]; exact Nat.dvd_of_mod_eq_zero h
     exact (Nat.Coprime.dvd_of_dvd_mul_right (by norm_num) h6)
-  have hd' : 6 * m % 6865 < 6865 := Nat.mod_lt _ (by norm_num)
+  have hd' : 6 * m % 6865 < 6865 := mod_lt _ (by norm_num)
   obtain ⟨hs1, hs2, hs4⟩ := sh_spec _ hd' hd
   have hs3 : 2 ≤ sh (6 * m % 6865) ∧ 2 ≤ 6 * m := ⟨hs4, by omega⟩
   · by_cases hml : m < 1330
@@ -525,8 +534,8 @@ def wcode7_aux (B0 B1 B2 : Bool) (p : ℕ) (h : (B0 && B1 && B2) = decide (6864 
   cases B0 <;> cases B1 <;> cases B2 <;> simp at h ⊢ <;> omega
 
 def wcode7 (p : ℕ) : wcode p = 7 ↔ p = 6864 := by
-  have h := congrArg (fun n => Nat.testBit n p) Wp_and
-  simp only [Nat.testBit_land, Nat.testBit_two_pow] at h
+  have h := congrArg (fun n => testBit n p) Wp_and
+  simp only [testBit_land, Nat.testBit_two_pow] at h
   exact wcode7_aux _ _ _ p h
 
 def bm7 (j : ℕ) : bm j = 7 ↔ 2 ≤ j ∧ (j - 2) % 6865 = 6864 := by
@@ -604,7 +613,7 @@ def nopow : ∀ m, 1 ≤ m → ∀ i, ∃ t < m, c (i + t) ≠ c (i + 6 * m + t)
         (((i % 36 + t) % 6 = 5 ∧ (if m < 6 then m else 6 + m % 6) ≤ 2) ∨ ((i % 36 + t) % 6 < 5 ∧
         R ((i % 36 + t) / 6 % 6) ((i % 36 + t) % 6) ≠
           R (((i % 36 + t) / 6 + (if m < 6 then m else 6 + m % 6)) % 6) ((i % 36 + t) % 6))) := by
-      rcases tableT1 (i % 36) (Nat.mod_lt _ (by norm_num)) (if m < 6 then m else 6 + m % 6)
+      rcases tableT1 (i % 36) (mod_lt _ (by norm_num)) (if m < 6 then m else 6 + m % 6)
         (by split_ifs <;> omega) with h | h | h
       · exfalso; split_ifs at h <;> omega
       · exfalso; split_ifs at h <;> omega
@@ -632,7 +641,7 @@ def nopow : ∀ m, 1 ≤ m → ∀ i, ∃ t < m, c (i + t) ≠ c (i + 6 * m + t)
 def topK (K : ℕ) : ℕ := if bm K = 7 then 3 else bm K
 
 def anyFrom (f : ℕ → Bool) (a n : ℕ) : Bool :=
-  Nat.rec (motive := fun _ => ℕ → Bool) (fun _ => false) (fun _ ih a => f a || ih (a + 1)) n a
+  rec (motive := fun _ => ℕ → Bool) (fun _ => false) (fun _ ih a => f a || ih (a + 1)) n a
 
 def anyFrom_spec (f : ℕ → Bool) : ∀ n a, anyFrom f a n = true → ∃ i, a ≤ i ∧ i < a + n ∧
     f i = true := by
@@ -665,17 +674,17 @@ def WP (K d : ℕ) : Prop :=
 
 def witB_sound (K d : ℕ) (h : witB K d = true) : WP K d := by
   unfold witB at h
-  simp only [Bool.or_eq_true, Bool.and_eq_true, decide_eq_true_eq, beq_iff_eq] at h
+  simp only [Bool.or_eq_true, and_eq_true, decide_eq_true_eq, beq_iff_eq] at h
   rcases h with (h | h) | h
   · exact Or.inl h
   · exact Or.inr (Or.inl h)
   · right; right
     obtain ⟨M, hM1, hM2, hM3⟩ := anyFrom_spec _ _ _ h
     unfold w3b at hM3
-    simp only [Bool.and_eq_true, decide_eq_true_eq] at hM3
+    simp only [and_eq_true, decide_eq_true_eq] at hM3
     refine ⟨M, hM3.1.1, by omega, hM3.1.2, fun t ht => ?_⟩
     have := allFrom_spec _ _ _ hM3.2 t (by omega) (by omega)
-    simp only [Bool.and_eq_true, bne_iff_ne, ne_eq, beq_iff_eq] at this
+    simp only [and_eq_true, bne_iff_ne, ne_eq, beq_iff_eq] at this
     exact this
 
 def WP_transfer (K d : ℕ) (hK : 13732 ≤ K) (h : WP ((K - 2) % 6865 + 6867) d) : WP K d := by
@@ -697,75 +706,78 @@ def WP_transfer (K d : ℕ) (hK : 13732 ≤ K) (h : WP ((K - 2) % 6865 + 6867) d
     exact this
 
 
-def bwB0 : allFrom (bwOK) 0 200 = true := by decide +kernel
-def bwB1 : allFrom (bwOK) 200 200 = true := by decide +kernel
-def bwB2 : allFrom (bwOK) 400 200 = true := by decide +kernel
-def bwB3 : allFrom (bwOK) 600 200 = true := by decide +kernel
-def bwB4 : allFrom (bwOK) 800 200 = true := by decide +kernel
-def bwB5 : allFrom (bwOK) 1000 200 = true := by decide +kernel
-def bwB6 : allFrom (bwOK) 1200 200 = true := by decide +kernel
-def bwB7 : allFrom (bwOK) 1400 200 = true := by decide +kernel
-def bwB8 : allFrom (bwOK) 1600 200 = true := by decide +kernel
-def bwB9 : allFrom (bwOK) 1800 200 = true := by decide +kernel
-def bwB10 : allFrom (bwOK) 2000 200 = true := by decide +kernel
-def bwB11 : allFrom (bwOK) 2200 200 = true := by decide +kernel
-def bwB12 : allFrom (bwOK) 2400 200 = true := by decide +kernel
-def bwB13 : allFrom (bwOK) 2600 200 = true := by decide +kernel
-def bwB14 : allFrom (bwOK) 2800 200 = true := by decide +kernel
-def bwB15 : allFrom (bwOK) 3000 200 = true := by decide +kernel
-def bwB16 : allFrom (bwOK) 3200 200 = true := by decide +kernel
-def bwB17 : allFrom (bwOK) 3400 200 = true := by decide +kernel
-def bwB18 : allFrom (bwOK) 3600 200 = true := by decide +kernel
-def bwB19 : allFrom (bwOK) 3800 200 = true := by decide +kernel
-def bwB20 : allFrom (bwOK) 4000 200 = true := by decide +kernel
-def bwB21 : allFrom (bwOK) 4200 200 = true := by decide +kernel
-def bwB22 : allFrom (bwOK) 4400 200 = true := by decide +kernel
-def bwB23 : allFrom (bwOK) 4600 200 = true := by decide +kernel
-def bwB24 : allFrom (bwOK) 4800 200 = true := by decide +kernel
-def bwB25 : allFrom (bwOK) 5000 200 = true := by decide +kernel
-def bwB26 : allFrom (bwOK) 5200 200 = true := by decide +kernel
-def bwB27 : allFrom (bwOK) 5400 200 = true := by decide +kernel
-def bwB28 : allFrom (bwOK) 5600 200 = true := by decide +kernel
-def bwB29 : allFrom (bwOK) 5800 200 = true := by decide +kernel
-def bwB30 : allFrom (bwOK) 6000 200 = true := by decide +kernel
-def bwB31 : allFrom (bwOK) 6200 200 = true := by decide +kernel
-def bwB32 : allFrom (bwOK) 6400 200 = true := by decide +kernel
-def bwB33 : allFrom (bwOK) 6600 200 = true := by decide +kernel
-def bwB34 : allFrom (bwOK) 6800 200 = true := by decide +kernel
-def bwB35 : allFrom (bwOK) 7000 200 = true := by decide +kernel
-def bwB36 : allFrom (bwOK) 7200 200 = true := by decide +kernel
-def bwB37 : allFrom (bwOK) 7400 200 = true := by decide +kernel
-def bwB38 : allFrom (bwOK) 7600 200 = true := by decide +kernel
-def bwB39 : allFrom (bwOK) 7800 200 = true := by decide +kernel
-def bwB40 : allFrom (bwOK) 8000 200 = true := by decide +kernel
-def bwB41 : allFrom (bwOK) 8200 200 = true := by decide +kernel
-def bwB42 : allFrom (bwOK) 8400 200 = true := by decide +kernel
-def bwB43 : allFrom (bwOK) 8600 200 = true := by decide +kernel
-def bwB44 : allFrom (bwOK) 8800 200 = true := by decide +kernel
-def bwB45 : allFrom (bwOK) 9000 200 = true := by decide +kernel
-def bwB46 : allFrom (bwOK) 9200 200 = true := by decide +kernel
-def bwB47 : allFrom (bwOK) 9400 200 = true := by decide +kernel
-def bwB48 : allFrom (bwOK) 9600 200 = true := by decide +kernel
-def bwB49 : allFrom (bwOK) 9800 200 = true := by decide +kernel
-def bwB50 : allFrom (bwOK) 10000 200 = true := by decide +kernel
-def bwB51 : allFrom (bwOK) 10200 200 = true := by decide +kernel
-def bwB52 : allFrom (bwOK) 10400 200 = true := by decide +kernel
-def bwB53 : allFrom (bwOK) 10600 200 = true := by decide +kernel
-def bwB54 : allFrom (bwOK) 10800 200 = true := by decide +kernel
-def bwB55 : allFrom (bwOK) 11000 200 = true := by decide +kernel
-def bwB56 : allFrom (bwOK) 11200 200 = true := by decide +kernel
-def bwB57 : allFrom (bwOK) 11400 200 = true := by decide +kernel
-def bwB58 : allFrom (bwOK) 11600 200 = true := by decide +kernel
-def bwB59 : allFrom (bwOK) 11800 200 = true := by decide +kernel
-def bwB60 : allFrom (bwOK) 12000 200 = true := by decide +kernel
-def bwB61 : allFrom (bwOK) 12200 200 = true := by decide +kernel
-def bwB62 : allFrom (bwOK) 12400 200 = true := by decide +kernel
-def bwB63 : allFrom (bwOK) 12600 200 = true := by decide +kernel
-def bwB64 : allFrom (bwOK) 12800 200 = true := by decide +kernel
-def bwB65 : allFrom (bwOK) 13000 200 = true := by decide +kernel
-def bwB66 : allFrom (bwOK) 13200 200 = true := by decide +kernel
-def bwB67 : allFrom (bwOK) 13400 200 = true := by decide +kernel
-def bwB68 : allFrom (bwOK) 13600 132 = true := by decide +kernel
+theorem ckd3 (ν0 : _) (ν1 : _) (h : allFrom (bwOK) ν0 ν1 = true := by decide +kernel) :
+    allFrom (bwOK) ν0 ν1 = true := h
+
+def bwB0 := ckd3 0 200
+def bwB1 := ckd3 200 200
+def bwB2 := ckd3 400 200
+def bwB3 := ckd3 600 200
+def bwB4 := ckd3 800 200
+def bwB5 := ckd3 1000 200
+def bwB6 := ckd3 1200 200
+def bwB7 := ckd3 1400 200
+def bwB8 := ckd3 1600 200
+def bwB9 := ckd3 1800 200
+def bwB10 := ckd3 2000 200
+def bwB11 := ckd3 2200 200
+def bwB12 := ckd3 2400 200
+def bwB13 := ckd3 2600 200
+def bwB14 := ckd3 2800 200
+def bwB15 := ckd3 3000 200
+def bwB16 := ckd3 3200 200
+def bwB17 := ckd3 3400 200
+def bwB18 := ckd3 3600 200
+def bwB19 := ckd3 3800 200
+def bwB20 := ckd3 4000 200
+def bwB21 := ckd3 4200 200
+def bwB22 := ckd3 4400 200
+def bwB23 := ckd3 4600 200
+def bwB24 := ckd3 4800 200
+def bwB25 := ckd3 5000 200
+def bwB26 := ckd3 5200 200
+def bwB27 := ckd3 5400 200
+def bwB28 := ckd3 5600 200
+def bwB29 := ckd3 5800 200
+def bwB30 := ckd3 6000 200
+def bwB31 := ckd3 6200 200
+def bwB32 := ckd3 6400 200
+def bwB33 := ckd3 6600 200
+def bwB34 := ckd3 6800 200
+def bwB35 := ckd3 7000 200
+def bwB36 := ckd3 7200 200
+def bwB37 := ckd3 7400 200
+def bwB38 := ckd3 7600 200
+def bwB39 := ckd3 7800 200
+def bwB40 := ckd3 8000 200
+def bwB41 := ckd3 8200 200
+def bwB42 := ckd3 8400 200
+def bwB43 := ckd3 8600 200
+def bwB44 := ckd3 8800 200
+def bwB45 := ckd3 9000 200
+def bwB46 := ckd3 9200 200
+def bwB47 := ckd3 9400 200
+def bwB48 := ckd3 9600 200
+def bwB49 := ckd3 9800 200
+def bwB50 := ckd3 10000 200
+def bwB51 := ckd3 10200 200
+def bwB52 := ckd3 10400 200
+def bwB53 := ckd3 10600 200
+def bwB54 := ckd3 10800 200
+def bwB55 := ckd3 11000 200
+def bwB56 := ckd3 11200 200
+def bwB57 := ckd3 11400 200
+def bwB58 := ckd3 11600 200
+def bwB59 := ckd3 11800 200
+def bwB60 := ckd3 12000 200
+def bwB61 := ckd3 12200 200
+def bwB62 := ckd3 12400 200
+def bwB63 := ckd3 12600 200
+def bwB64 := ckd3 12800 200
+def bwB65 := ckd3 13000 200
+def bwB66 := ckd3 13200 200
+def bwB67 := ckd3 13400 200
+def bwB68 := ckd3 13600 132
 
 def bwAll (K : ℕ) (h1 : 0 ≤ K) (h2 : K < 13732) : bwOK K = true := by
   rcases Nat.lt_or_ge K 6800 with hb1 | hb1
@@ -940,7 +952,7 @@ def greedy_row (N d : ℕ) (hN : N % 6 < 5) (hd : d < c N) : ∃ m, 1 ≤ m ∧ 
   have e1 : (6 * K + j) / 6 % 6 = K % 6 := by omega
   have e2 : (6 * K + j) % 6 = j := by omega
   rw [e1, e2] at hd
-  rcases tableT2 (K % 6) (Nat.mod_lt _ (by norm_num)) j hj d hd with ⟨h1, h2⟩ | ⟨h1, h2, h3, h4⟩
+  rcases tableT2 (K % 6) (mod_lt _ (by norm_num)) j hj d hd with ⟨h1, h2⟩ | ⟨h1, h2, h3, h4⟩
   · refine ⟨1, le_refl _, by omega, fun t ht => ?_⟩
     have t0 : t = 0 := by omega
     subst t0
@@ -1046,7 +1058,7 @@ def greedy_local (N d : ℕ) (h5 : N % 6 = 5) (htop : d < topK (N / 6)) : ∃ m,
       rw [if_neg (by omega), c_row _ (by omega), c_row _ (by omega),
         show (6 * K + 5 + 1 - 7 * 2 + 0) % 6 = 4 by omega,
         show (6 * K + 5 + 1 - 7 * 2 + 0 + 6 * 2) % 6 = 4 by omega,
-        R4 _ (Nat.mod_lt _ (by norm_num)), R4 _ (Nat.mod_lt _ (by norm_num))]
+        R4 _ (mod_lt _ (by norm_num)), R4 _ (mod_lt _ (by norm_num))]
       omega
     · subst e
       rw [if_pos (by omega), c_five _ (by omega), show (6 * K + 5 + 1 - 7 * 2 + 1) / 6 = K - 2 by omega,
@@ -1103,7 +1115,7 @@ def greedy : ∀ N d, d < c N → ∃ m, 1 ≤ m ∧ 7 * m ≤ N + 1 ∧
       · rw [if_neg h7]; rw [if_neg h7] at hd; exact hd
 
 
-def getD_L (N x j : ℕ) (hj : j ≤ N) : ((List.range N).map c ++ [x]).getD j 0 = setC N x j := by
+def getD_L (N x j : ℕ) (hj : j ≤ N) : ((range N).map c ++ [x]).getD j 0 = setC N x j := by
   unfold setC
   rcases Nat.lt_or_ge j N with h | h
   · rw [if_neg (by omega), List.getD_append _ _ _ _ (by simpa using h)]
@@ -1113,9 +1125,9 @@ def getD_L (N x j : ℕ) (hj : j ≤ N) : ((List.range N).map c ++ [x]).getD j 0
     rw [if_pos rfl, List.getD_append_right _ _ _ _ (by simp)]
     simp
 
-def next_eq (N : ℕ) : OMA.S_oeis_a277150.next ((List.range N).map c) = c N := by
+def next_eq (N : ℕ) : OMA.S_oeis_a277150.next ((range N).map c) = c N := by
   unfold OMA.S_oeis_a277150.next
-  have hmem : c N ∈ {x : ℕ | OMA.S_oeis_a277150.Avoids ((List.range N).map c ++ [x])} := by
+  have hmem : c N ∈ {x : ℕ | OMA.S_oeis_a277150.Avoids ((range N).map c ++ [x])} := by
     intro i m hm hlen hall
     simp only [List.length_append, List.length_map, List.length_range, List.length_singleton] at hlen
     obtain ⟨t, ht, hne⟩ := nopow m hm i
@@ -1129,7 +1141,7 @@ def next_eq (N : ℕ) : OMA.S_oeis_a277150.next ((List.range N).map c) = c N := 
     · by_cases h2 : i + t + 6 * m = N
       · rw [if_neg h1, if_pos (by omega)] at this; rw [h2]; exact this
       · rw [if_neg h1, if_neg (by omega)] at this; exact this
-  have hlow : ∀ d < c N, d ∉ {x : ℕ | OMA.S_oeis_a277150.Avoids ((List.range N).map c ++ [x])} := by
+  have hlow : ∀ d < c N, d ∉ {x : ℕ | OMA.S_oeis_a277150.Avoids ((range N).map c ++ [x])} := by
     intro d hd hav
     obtain ⟨m, hm1, hm2, hwin⟩ := greedy N d hd
     apply hav (N + 1 - 7 * m) m hm1 (by simp; omega)
@@ -1146,7 +1158,7 @@ def next_eq (N : ℕ) : OMA.S_oeis_a277150.next ((List.range N).map c) = c N := 
   push Not at hlt
   exact hlow _ hlt (Nat.sInf_mem ⟨_, hmem⟩)
 
-def pre_eq : ∀ N, OMA.S_oeis_a277150.pre N = (List.range N).map c := by
+def pre_eq : ∀ N, OMA.S_oeis_a277150.pre N = (range N).map c := by
   intro N
   induction N with
   | zero => rfl

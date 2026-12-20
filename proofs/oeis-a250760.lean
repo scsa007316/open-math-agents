@@ -1,7 +1,11 @@
 import OMAStatements.S_oeis_a250760
 import Mathlib
+open Equiv (funUnique)
+open Fin (consEquiv)
+open List (mem_range'_1)
+open PowerSeries (coeff_mk)
+open Finset
 
--- Proof of the conjectures in OEIS A250760 (statement by @ivillar).
 -- Idea: the conditions only involve 2 X 2 blocks, so the count is a walk count on the columns of the
 -- array (transfer matrix). The 729 states are lumped into 27 classes with constant numbers of successors in
 -- each class (checked by decide), which gives a linear system for the class counts W n c. The recurrence
@@ -120,29 +124,29 @@ def F (n : ℕ) (s : R) : ℕ := ∑ y : Fin (n + 1) → R, if Walk y ∧ y 0 = 
 
 theorem F_zero (s : R) : F 0 s = if ok s then 1 else 0 := by
   unfold F
-  rw [← (Equiv.funUnique (Fin 1) R).symm.sum_comp]
-  have h : ∀ r : R, (if Walk ((Equiv.funUnique (Fin 1) R).symm r) ∧
-      (Equiv.funUnique (Fin 1) R).symm r 0 = s then 1 else 0) = if r = s then (if ok s then 1 else 0) else 0 := by
+  rw [← (funUnique (Fin 1) R).symm.sum_comp]
+  have h : ∀ r : R, (if Walk ((funUnique (Fin 1) R).symm r) ∧
+      (funUnique (Fin 1) R).symm r 0 = s then 1 else 0) = if r = s then (if ok s then 1 else 0) else 0 := by
     intro r
     simp only [Equiv.funUnique_symm_apply, Walk, IsEmpty.forall_iff, and_true]
     by_cases hr : r = s
     · subst hr; simp
     · simp [hr]
-  rw [Finset.sum_congr rfl (fun r _ => h r), Finset.sum_ite_eq']
+  rw [sum_congr rfl (fun r _ => h r), sum_ite_eq']
   simp
 
 theorem F_succ (n : ℕ) (s : R) :
     F (n + 1) s = ∑ t : R, if ok s ∧ compat s t then F n t else 0 := by
   have lhs : F (n + 1) s = ∑ y : Fin (n + 1) → R, if ok s ∧ compat s (y 0) ∧ Walk y then 1 else 0 := by
     unfold F
-    rw [← (Fin.consEquiv (fun _ : Fin (n + 2) => R)).sum_comp, Fintype.sum_prod_type, Finset.sum_comm]
-    apply Finset.sum_congr rfl
+    rw [← (consEquiv (fun _ : Fin (n + 2) => R)).sum_comp, Fintype.sum_prod_type, sum_comm]
+    apply sum_congr rfl
     intro y _
-    have h : ∀ r : R, (if Walk ((Fin.consEquiv (fun _ : Fin (n + 2) => R)) (r, y)) ∧
-        (Fin.consEquiv (fun _ : Fin (n + 2) => R)) (r, y) 0 = s then 1 else 0) =
+    have h : ∀ r : R, (if Walk ((consEquiv (fun _ : Fin (n + 2) => R)) (r, y)) ∧
+        (consEquiv (fun _ : Fin (n + 2) => R)) (r, y) 0 = s then 1 else 0) =
         if r = s then (if ok s ∧ compat s (y 0) ∧ Walk y then 1 else 0) else 0 := by
       intro r
-      rw [show (Fin.consEquiv (fun _ : Fin (n + 2) => R)) (r, y) = (Fin.cons r y : Fin (n + 2) → R)
+      rw [show (consEquiv (fun _ : Fin (n + 2) => R)) (r, y) = (Fin.cons r y : Fin (n + 2) → R)
         from rfl]
       simp only [walk_cons, Fin.cons_zero]
       by_cases hr : r = s
@@ -150,7 +154,7 @@ theorem F_succ (n : ℕ) (s : R) :
         rw [if_pos rfl]
         exact if_congr ⟨fun h => h.1, fun h => ⟨h, rfl⟩⟩ rfl rfl
       · rw [if_neg hr, if_neg (show ¬((ok r ∧ compat r (y 0) ∧ Walk y) ∧ r = s) from fun h => hr h.2)]
-    rw [Finset.sum_congr rfl (fun r _ => h r), Finset.sum_ite_eq', if_pos (Finset.mem_univ _)]
+    rw [sum_congr rfl (fun r _ => h r), sum_ite_eq', if_pos (mem_univ _)]
   rw [lhs]
   unfold F
   have h2 : ∀ t : R, (if ok s ∧ compat s t then
@@ -158,7 +162,7 @@ theorem F_succ (n : ℕ) (s : R) :
       ∑ y : Fin (n + 1) → R, if y 0 = t then (if ok s ∧ compat s (y 0) ∧ Walk y then 1 else 0) else 0 := by
     intro t
     split_ifs with ht
-    · apply Finset.sum_congr rfl
+    · apply sum_congr rfl
       intro y _
       by_cases hy : y 0 = t
       · subst hy
@@ -166,15 +170,15 @@ theorem F_succ (n : ℕ) (s : R) :
         exact if_congr ⟨fun h => ⟨ht.1, ht.2, h.1⟩, fun h => ⟨h.2.2, rfl⟩⟩ rfl rfl
       · rw [if_neg hy, if_neg (show ¬(Walk y ∧ y 0 = t) from fun h => hy h.2)]
     · symm
-      apply Finset.sum_eq_zero
+      apply sum_eq_zero
       intro y _
       by_cases hy : y 0 = t
       · subst hy; rw [if_pos rfl, if_neg (fun h => ht ⟨h.1, h.2.1⟩)]
       · rw [if_neg hy]
-  rw [Finset.sum_congr rfl (fun t _ => h2 t), Finset.sum_comm]
-  apply Finset.sum_congr rfl
+  rw [sum_congr rfl (fun t _ => h2 t), sum_comm]
+  apply sum_congr rfl
   intro y _
-  rw [Finset.sum_ite_eq, if_pos (Finset.mem_univ _)]
+  rw [sum_ite_eq, if_pos (mem_univ _)]
 
 /-- The classes of the states, one byte per state. -/
 def clsTab : ℕ := 31726672644278044934414012109246894224898406989145400205220479616918357910569514857302431326567929765360996454673800809196691550555455542073526381467154670717299362776852922326666213120638742098194710406292270734133787337341900738120139230201456757538594905048971488523984228888253912909904321567181241887201489172011112988333793557524923616515742255983383163557146135406739568656382295762020574458462317900933402390295281965002855295356195874230757318537972292368660878033630127072795359639143800931537349109964201115488753276766150019043669808420690603744721828780867217296395328111574336954882555639283146500044283060002491323265086570617419234388302239709843072173794505065477775992188755791632427477775380380261579983922843990383064989268433225123330290241009027920150628504798456302311401213220029204482091641188859578408533955867998502834358970129857891145857343799412700918466107408977665790016383182887057728107434608352384494738547342978573279256615844386274525005711171104302128768738823652945964259874326526401312693561349988225278094229804474333034989795782850520941148867150422856104240532985829399821683972486785975327339076566890584794523838656282634115966549370175892902710274760042655373791159314993211939295073878769613580689571894963231741246475764894948865177868851635499033459936750247450768201252228636387932815366403959967564965195338638611742753594884392095532952191511803882565099625341770388084791816248490188159989841106090700416184316507733586417229524723260381200094376889540240976668155708181570692884734444520393581558627477637918692040437355339344054060988331400132150388930591169945551781674475771856623565321824745240399137791607040703167828203544643094278647119045645308018073319102659884976400065066606407636465227008
@@ -230,131 +234,134 @@ abbrev T (off len : ℕ) : Prop :=
   ∀ a ∈ List.range' off len, ∀ c : Fin 27,
     (((mem c).filter (fun b => compatB a b)).length : ℤ) = Mat (clsF a) c
 
+theorem ckh1 (ν0 : _) (ν1 : _) (h : T ν0 ν1 := by decide +kernel) :
+    T ν0 ν1 := h
+
 set_option maxHeartbeats 0 in
 theorem cntN : ∀ s : R, ∀ c : Fin 27,
     (((mem c).filter (fun a => compatB s.val a)).length : ℤ) = Mat (cls s) c := by
-  have h_0 : T 0 6 := by decide +kernel
-  have h_1 : T 6 6 := by decide +kernel
-  have h_2 : T 12 6 := by decide +kernel
-  have h_3 : T 18 6 := by decide +kernel
-  have h_4 : T 24 6 := by decide +kernel
-  have h_5 : T 30 6 := by decide +kernel
-  have h_6 : T 36 6 := by decide +kernel
-  have h_7 : T 42 6 := by decide +kernel
-  have h_8 : T 48 6 := by decide +kernel
-  have h_9 : T 54 6 := by decide +kernel
-  have h_10 : T 60 6 := by decide +kernel
-  have h_11 : T 66 6 := by decide +kernel
-  have h_12 : T 72 6 := by decide +kernel
-  have h_13 : T 78 6 := by decide +kernel
-  have h_14 : T 84 6 := by decide +kernel
-  have h_15 : T 90 6 := by decide +kernel
-  have h_16 : T 96 6 := by decide +kernel
-  have h_17 : T 102 6 := by decide +kernel
-  have h_18 : T 108 6 := by decide +kernel
-  have h_19 : T 114 6 := by decide +kernel
-  have h_20 : T 120 6 := by decide +kernel
-  have h_21 : T 126 6 := by decide +kernel
-  have h_22 : T 132 6 := by decide +kernel
-  have h_23 : T 138 6 := by decide +kernel
-  have h_24 : T 144 6 := by decide +kernel
-  have h_25 : T 150 6 := by decide +kernel
-  have h_26 : T 156 6 := by decide +kernel
-  have h_27 : T 162 6 := by decide +kernel
-  have h_28 : T 168 6 := by decide +kernel
-  have h_29 : T 174 6 := by decide +kernel
-  have h_30 : T 180 6 := by decide +kernel
-  have h_31 : T 186 6 := by decide +kernel
-  have h_32 : T 192 6 := by decide +kernel
-  have h_33 : T 198 6 := by decide +kernel
-  have h_34 : T 204 6 := by decide +kernel
-  have h_35 : T 210 6 := by decide +kernel
-  have h_36 : T 216 6 := by decide +kernel
-  have h_37 : T 222 6 := by decide +kernel
-  have h_38 : T 228 6 := by decide +kernel
-  have h_39 : T 234 6 := by decide +kernel
-  have h_40 : T 240 6 := by decide +kernel
-  have h_41 : T 246 6 := by decide +kernel
-  have h_42 : T 252 6 := by decide +kernel
-  have h_43 : T 258 6 := by decide +kernel
-  have h_44 : T 264 6 := by decide +kernel
-  have h_45 : T 270 6 := by decide +kernel
-  have h_46 : T 276 6 := by decide +kernel
-  have h_47 : T 282 6 := by decide +kernel
-  have h_48 : T 288 6 := by decide +kernel
-  have h_49 : T 294 6 := by decide +kernel
-  have h_50 : T 300 6 := by decide +kernel
-  have h_51 : T 306 6 := by decide +kernel
-  have h_52 : T 312 6 := by decide +kernel
-  have h_53 : T 318 6 := by decide +kernel
-  have h_54 : T 324 6 := by decide +kernel
-  have h_55 : T 330 6 := by decide +kernel
-  have h_56 : T 336 6 := by decide +kernel
-  have h_57 : T 342 6 := by decide +kernel
-  have h_58 : T 348 6 := by decide +kernel
-  have h_59 : T 354 6 := by decide +kernel
-  have h_60 : T 360 6 := by decide +kernel
-  have h_61 : T 366 6 := by decide +kernel
-  have h_62 : T 372 6 := by decide +kernel
-  have h_63 : T 378 6 := by decide +kernel
-  have h_64 : T 384 6 := by decide +kernel
-  have h_65 : T 390 6 := by decide +kernel
-  have h_66 : T 396 6 := by decide +kernel
-  have h_67 : T 402 6 := by decide +kernel
-  have h_68 : T 408 6 := by decide +kernel
-  have h_69 : T 414 6 := by decide +kernel
-  have h_70 : T 420 6 := by decide +kernel
-  have h_71 : T 426 6 := by decide +kernel
-  have h_72 : T 432 6 := by decide +kernel
-  have h_73 : T 438 6 := by decide +kernel
-  have h_74 : T 444 6 := by decide +kernel
-  have h_75 : T 450 6 := by decide +kernel
-  have h_76 : T 456 6 := by decide +kernel
-  have h_77 : T 462 6 := by decide +kernel
-  have h_78 : T 468 6 := by decide +kernel
-  have h_79 : T 474 6 := by decide +kernel
-  have h_80 : T 480 6 := by decide +kernel
-  have h_81 : T 486 6 := by decide +kernel
-  have h_82 : T 492 6 := by decide +kernel
-  have h_83 : T 498 6 := by decide +kernel
-  have h_84 : T 504 6 := by decide +kernel
-  have h_85 : T 510 6 := by decide +kernel
-  have h_86 : T 516 6 := by decide +kernel
-  have h_87 : T 522 6 := by decide +kernel
-  have h_88 : T 528 6 := by decide +kernel
-  have h_89 : T 534 6 := by decide +kernel
-  have h_90 : T 540 6 := by decide +kernel
-  have h_91 : T 546 6 := by decide +kernel
-  have h_92 : T 552 6 := by decide +kernel
-  have h_93 : T 558 6 := by decide +kernel
-  have h_94 : T 564 6 := by decide +kernel
-  have h_95 : T 570 6 := by decide +kernel
-  have h_96 : T 576 6 := by decide +kernel
-  have h_97 : T 582 6 := by decide +kernel
-  have h_98 : T 588 6 := by decide +kernel
-  have h_99 : T 594 6 := by decide +kernel
-  have h_100 : T 600 6 := by decide +kernel
-  have h_101 : T 606 6 := by decide +kernel
-  have h_102 : T 612 6 := by decide +kernel
-  have h_103 : T 618 6 := by decide +kernel
-  have h_104 : T 624 6 := by decide +kernel
-  have h_105 : T 630 6 := by decide +kernel
-  have h_106 : T 636 6 := by decide +kernel
-  have h_107 : T 642 6 := by decide +kernel
-  have h_108 : T 648 6 := by decide +kernel
-  have h_109 : T 654 6 := by decide +kernel
-  have h_110 : T 660 6 := by decide +kernel
-  have h_111 : T 666 6 := by decide +kernel
-  have h_112 : T 672 6 := by decide +kernel
-  have h_113 : T 678 6 := by decide +kernel
-  have h_114 : T 684 6 := by decide +kernel
-  have h_115 : T 690 6 := by decide +kernel
-  have h_116 : T 696 6 := by decide +kernel
-  have h_117 : T 702 6 := by decide +kernel
-  have h_118 : T 708 6 := by decide +kernel
-  have h_119 : T 714 6 := by decide +kernel
-  have h_120 : T 720 6 := by decide +kernel
-  have h_121 : T 726 3 := by decide +kernel
+  have h_0 := ckh1 0 6
+  have h_1 := ckh1 6 6
+  have h_2 := ckh1 12 6
+  have h_3 := ckh1 18 6
+  have h_4 := ckh1 24 6
+  have h_5 := ckh1 30 6
+  have h_6 := ckh1 36 6
+  have h_7 := ckh1 42 6
+  have h_8 := ckh1 48 6
+  have h_9 := ckh1 54 6
+  have h_10 := ckh1 60 6
+  have h_11 := ckh1 66 6
+  have h_12 := ckh1 72 6
+  have h_13 := ckh1 78 6
+  have h_14 := ckh1 84 6
+  have h_15 := ckh1 90 6
+  have h_16 := ckh1 96 6
+  have h_17 := ckh1 102 6
+  have h_18 := ckh1 108 6
+  have h_19 := ckh1 114 6
+  have h_20 := ckh1 120 6
+  have h_21 := ckh1 126 6
+  have h_22 := ckh1 132 6
+  have h_23 := ckh1 138 6
+  have h_24 := ckh1 144 6
+  have h_25 := ckh1 150 6
+  have h_26 := ckh1 156 6
+  have h_27 := ckh1 162 6
+  have h_28 := ckh1 168 6
+  have h_29 := ckh1 174 6
+  have h_30 := ckh1 180 6
+  have h_31 := ckh1 186 6
+  have h_32 := ckh1 192 6
+  have h_33 := ckh1 198 6
+  have h_34 := ckh1 204 6
+  have h_35 := ckh1 210 6
+  have h_36 := ckh1 216 6
+  have h_37 := ckh1 222 6
+  have h_38 := ckh1 228 6
+  have h_39 := ckh1 234 6
+  have h_40 := ckh1 240 6
+  have h_41 := ckh1 246 6
+  have h_42 := ckh1 252 6
+  have h_43 := ckh1 258 6
+  have h_44 := ckh1 264 6
+  have h_45 := ckh1 270 6
+  have h_46 := ckh1 276 6
+  have h_47 := ckh1 282 6
+  have h_48 := ckh1 288 6
+  have h_49 := ckh1 294 6
+  have h_50 := ckh1 300 6
+  have h_51 := ckh1 306 6
+  have h_52 := ckh1 312 6
+  have h_53 := ckh1 318 6
+  have h_54 := ckh1 324 6
+  have h_55 := ckh1 330 6
+  have h_56 := ckh1 336 6
+  have h_57 := ckh1 342 6
+  have h_58 := ckh1 348 6
+  have h_59 := ckh1 354 6
+  have h_60 := ckh1 360 6
+  have h_61 := ckh1 366 6
+  have h_62 := ckh1 372 6
+  have h_63 := ckh1 378 6
+  have h_64 := ckh1 384 6
+  have h_65 := ckh1 390 6
+  have h_66 := ckh1 396 6
+  have h_67 := ckh1 402 6
+  have h_68 := ckh1 408 6
+  have h_69 := ckh1 414 6
+  have h_70 := ckh1 420 6
+  have h_71 := ckh1 426 6
+  have h_72 := ckh1 432 6
+  have h_73 := ckh1 438 6
+  have h_74 := ckh1 444 6
+  have h_75 := ckh1 450 6
+  have h_76 := ckh1 456 6
+  have h_77 := ckh1 462 6
+  have h_78 := ckh1 468 6
+  have h_79 := ckh1 474 6
+  have h_80 := ckh1 480 6
+  have h_81 := ckh1 486 6
+  have h_82 := ckh1 492 6
+  have h_83 := ckh1 498 6
+  have h_84 := ckh1 504 6
+  have h_85 := ckh1 510 6
+  have h_86 := ckh1 516 6
+  have h_87 := ckh1 522 6
+  have h_88 := ckh1 528 6
+  have h_89 := ckh1 534 6
+  have h_90 := ckh1 540 6
+  have h_91 := ckh1 546 6
+  have h_92 := ckh1 552 6
+  have h_93 := ckh1 558 6
+  have h_94 := ckh1 564 6
+  have h_95 := ckh1 570 6
+  have h_96 := ckh1 576 6
+  have h_97 := ckh1 582 6
+  have h_98 := ckh1 588 6
+  have h_99 := ckh1 594 6
+  have h_100 := ckh1 600 6
+  have h_101 := ckh1 606 6
+  have h_102 := ckh1 612 6
+  have h_103 := ckh1 618 6
+  have h_104 := ckh1 624 6
+  have h_105 := ckh1 630 6
+  have h_106 := ckh1 636 6
+  have h_107 := ckh1 642 6
+  have h_108 := ckh1 648 6
+  have h_109 := ckh1 654 6
+  have h_110 := ckh1 660 6
+  have h_111 := ckh1 666 6
+  have h_112 := ckh1 672 6
+  have h_113 := ckh1 678 6
+  have h_114 := ckh1 684 6
+  have h_115 := ckh1 690 6
+  have h_116 := ckh1 696 6
+  have h_117 := ckh1 702 6
+  have h_118 := ckh1 708 6
+  have h_119 := ckh1 714 6
+  have h_120 := ckh1 720 6
+  have h_121 := ckh1 726 3
   exact fun s c =>
     if h61 : s.val < 366 then
       if h30 : s.val < 180 then
@@ -362,364 +369,364 @@ theorem cntN : ∀ s : R, ∀ c : Fin 27,
           if h7 : s.val < 42 then
             if h3 : s.val < 18 then
               if h1 : s.val < 6 then
-                h_0 s.val (List.mem_range'_1.mpr ⟨(Nat.zero_le _), h1⟩) c
+                h_0 s.val (mem_range'_1.2 ⟨(Nat.zero_le _), h1⟩) c
               else
                 if h2 : s.val < 12 then
-                  h_1 s.val (List.mem_range'_1.mpr ⟨(Nat.le_of_not_lt h1), h2⟩) c
+                  h_1 s.val (mem_range'_1.2 ⟨(Nat.le_of_not_lt h1), h2⟩) c
                 else
-                  h_2 s.val (List.mem_range'_1.mpr ⟨(Nat.le_of_not_lt h2), h3⟩) c
+                  h_2 s.val (mem_range'_1.2 ⟨(Nat.le_of_not_lt h2), h3⟩) c
             else
               if h5 : s.val < 30 then
                 if h4 : s.val < 24 then
-                  h_3 s.val (List.mem_range'_1.mpr ⟨(Nat.le_of_not_lt h3), h4⟩) c
+                  h_3 s.val (mem_range'_1.2 ⟨(Nat.le_of_not_lt h3), h4⟩) c
                 else
-                  h_4 s.val (List.mem_range'_1.mpr ⟨(Nat.le_of_not_lt h4), h5⟩) c
+                  h_4 s.val (mem_range'_1.2 ⟨(Nat.le_of_not_lt h4), h5⟩) c
               else
                 if h6 : s.val < 36 then
-                  h_5 s.val (List.mem_range'_1.mpr ⟨(Nat.le_of_not_lt h5), h6⟩) c
+                  h_5 s.val (mem_range'_1.2 ⟨(Nat.le_of_not_lt h5), h6⟩) c
                 else
-                  h_6 s.val (List.mem_range'_1.mpr ⟨(Nat.le_of_not_lt h6), h7⟩) c
+                  h_6 s.val (mem_range'_1.2 ⟨(Nat.le_of_not_lt h6), h7⟩) c
           else
             if h11 : s.val < 66 then
               if h9 : s.val < 54 then
                 if h8 : s.val < 48 then
-                  h_7 s.val (List.mem_range'_1.mpr ⟨(Nat.le_of_not_lt h7), h8⟩) c
+                  h_7 s.val (mem_range'_1.2 ⟨(Nat.le_of_not_lt h7), h8⟩) c
                 else
-                  h_8 s.val (List.mem_range'_1.mpr ⟨(Nat.le_of_not_lt h8), h9⟩) c
+                  h_8 s.val (mem_range'_1.2 ⟨(Nat.le_of_not_lt h8), h9⟩) c
               else
                 if h10 : s.val < 60 then
-                  h_9 s.val (List.mem_range'_1.mpr ⟨(Nat.le_of_not_lt h9), h10⟩) c
+                  h_9 s.val (mem_range'_1.2 ⟨(Nat.le_of_not_lt h9), h10⟩) c
                 else
-                  h_10 s.val (List.mem_range'_1.mpr ⟨(Nat.le_of_not_lt h10), h11⟩) c
+                  h_10 s.val (mem_range'_1.2 ⟨(Nat.le_of_not_lt h10), h11⟩) c
             else
               if h13 : s.val < 78 then
                 if h12 : s.val < 72 then
-                  h_11 s.val (List.mem_range'_1.mpr ⟨(Nat.le_of_not_lt h11), h12⟩) c
+                  h_11 s.val (mem_range'_1.2 ⟨(Nat.le_of_not_lt h11), h12⟩) c
                 else
-                  h_12 s.val (List.mem_range'_1.mpr ⟨(Nat.le_of_not_lt h12), h13⟩) c
+                  h_12 s.val (mem_range'_1.2 ⟨(Nat.le_of_not_lt h12), h13⟩) c
               else
                 if h14 : s.val < 84 then
-                  h_13 s.val (List.mem_range'_1.mpr ⟨(Nat.le_of_not_lt h13), h14⟩) c
+                  h_13 s.val (mem_range'_1.2 ⟨(Nat.le_of_not_lt h13), h14⟩) c
                 else
-                  h_14 s.val (List.mem_range'_1.mpr ⟨(Nat.le_of_not_lt h14), h15⟩) c
+                  h_14 s.val (mem_range'_1.2 ⟨(Nat.le_of_not_lt h14), h15⟩) c
         else
           if h22 : s.val < 132 then
             if h18 : s.val < 108 then
               if h16 : s.val < 96 then
-                h_15 s.val (List.mem_range'_1.mpr ⟨(Nat.le_of_not_lt h15), h16⟩) c
+                h_15 s.val (mem_range'_1.2 ⟨(Nat.le_of_not_lt h15), h16⟩) c
               else
                 if h17 : s.val < 102 then
-                  h_16 s.val (List.mem_range'_1.mpr ⟨(Nat.le_of_not_lt h16), h17⟩) c
+                  h_16 s.val (mem_range'_1.2 ⟨(Nat.le_of_not_lt h16), h17⟩) c
                 else
-                  h_17 s.val (List.mem_range'_1.mpr ⟨(Nat.le_of_not_lt h17), h18⟩) c
+                  h_17 s.val (mem_range'_1.2 ⟨(Nat.le_of_not_lt h17), h18⟩) c
             else
               if h20 : s.val < 120 then
                 if h19 : s.val < 114 then
-                  h_18 s.val (List.mem_range'_1.mpr ⟨(Nat.le_of_not_lt h18), h19⟩) c
+                  h_18 s.val (mem_range'_1.2 ⟨(Nat.le_of_not_lt h18), h19⟩) c
                 else
-                  h_19 s.val (List.mem_range'_1.mpr ⟨(Nat.le_of_not_lt h19), h20⟩) c
+                  h_19 s.val (mem_range'_1.2 ⟨(Nat.le_of_not_lt h19), h20⟩) c
               else
                 if h21 : s.val < 126 then
-                  h_20 s.val (List.mem_range'_1.mpr ⟨(Nat.le_of_not_lt h20), h21⟩) c
+                  h_20 s.val (mem_range'_1.2 ⟨(Nat.le_of_not_lt h20), h21⟩) c
                 else
-                  h_21 s.val (List.mem_range'_1.mpr ⟨(Nat.le_of_not_lt h21), h22⟩) c
+                  h_21 s.val (mem_range'_1.2 ⟨(Nat.le_of_not_lt h21), h22⟩) c
           else
             if h26 : s.val < 156 then
               if h24 : s.val < 144 then
                 if h23 : s.val < 138 then
-                  h_22 s.val (List.mem_range'_1.mpr ⟨(Nat.le_of_not_lt h22), h23⟩) c
+                  h_22 s.val (mem_range'_1.2 ⟨(Nat.le_of_not_lt h22), h23⟩) c
                 else
-                  h_23 s.val (List.mem_range'_1.mpr ⟨(Nat.le_of_not_lt h23), h24⟩) c
+                  h_23 s.val (mem_range'_1.2 ⟨(Nat.le_of_not_lt h23), h24⟩) c
               else
                 if h25 : s.val < 150 then
-                  h_24 s.val (List.mem_range'_1.mpr ⟨(Nat.le_of_not_lt h24), h25⟩) c
+                  h_24 s.val (mem_range'_1.2 ⟨(Nat.le_of_not_lt h24), h25⟩) c
                 else
-                  h_25 s.val (List.mem_range'_1.mpr ⟨(Nat.le_of_not_lt h25), h26⟩) c
+                  h_25 s.val (mem_range'_1.2 ⟨(Nat.le_of_not_lt h25), h26⟩) c
             else
               if h28 : s.val < 168 then
                 if h27 : s.val < 162 then
-                  h_26 s.val (List.mem_range'_1.mpr ⟨(Nat.le_of_not_lt h26), h27⟩) c
+                  h_26 s.val (mem_range'_1.2 ⟨(Nat.le_of_not_lt h26), h27⟩) c
                 else
-                  h_27 s.val (List.mem_range'_1.mpr ⟨(Nat.le_of_not_lt h27), h28⟩) c
+                  h_27 s.val (mem_range'_1.2 ⟨(Nat.le_of_not_lt h27), h28⟩) c
               else
                 if h29 : s.val < 174 then
-                  h_28 s.val (List.mem_range'_1.mpr ⟨(Nat.le_of_not_lt h28), h29⟩) c
+                  h_28 s.val (mem_range'_1.2 ⟨(Nat.le_of_not_lt h28), h29⟩) c
                 else
-                  h_29 s.val (List.mem_range'_1.mpr ⟨(Nat.le_of_not_lt h29), h30⟩) c
+                  h_29 s.val (mem_range'_1.2 ⟨(Nat.le_of_not_lt h29), h30⟩) c
       else
         if h45 : s.val < 270 then
           if h37 : s.val < 222 then
             if h33 : s.val < 198 then
               if h31 : s.val < 186 then
-                h_30 s.val (List.mem_range'_1.mpr ⟨(Nat.le_of_not_lt h30), h31⟩) c
+                h_30 s.val (mem_range'_1.2 ⟨(Nat.le_of_not_lt h30), h31⟩) c
               else
                 if h32 : s.val < 192 then
-                  h_31 s.val (List.mem_range'_1.mpr ⟨(Nat.le_of_not_lt h31), h32⟩) c
+                  h_31 s.val (mem_range'_1.2 ⟨(Nat.le_of_not_lt h31), h32⟩) c
                 else
-                  h_32 s.val (List.mem_range'_1.mpr ⟨(Nat.le_of_not_lt h32), h33⟩) c
+                  h_32 s.val (mem_range'_1.2 ⟨(Nat.le_of_not_lt h32), h33⟩) c
             else
               if h35 : s.val < 210 then
                 if h34 : s.val < 204 then
-                  h_33 s.val (List.mem_range'_1.mpr ⟨(Nat.le_of_not_lt h33), h34⟩) c
+                  h_33 s.val (mem_range'_1.2 ⟨(Nat.le_of_not_lt h33), h34⟩) c
                 else
-                  h_34 s.val (List.mem_range'_1.mpr ⟨(Nat.le_of_not_lt h34), h35⟩) c
+                  h_34 s.val (mem_range'_1.2 ⟨(Nat.le_of_not_lt h34), h35⟩) c
               else
                 if h36 : s.val < 216 then
-                  h_35 s.val (List.mem_range'_1.mpr ⟨(Nat.le_of_not_lt h35), h36⟩) c
+                  h_35 s.val (mem_range'_1.2 ⟨(Nat.le_of_not_lt h35), h36⟩) c
                 else
-                  h_36 s.val (List.mem_range'_1.mpr ⟨(Nat.le_of_not_lt h36), h37⟩) c
+                  h_36 s.val (mem_range'_1.2 ⟨(Nat.le_of_not_lt h36), h37⟩) c
           else
             if h41 : s.val < 246 then
               if h39 : s.val < 234 then
                 if h38 : s.val < 228 then
-                  h_37 s.val (List.mem_range'_1.mpr ⟨(Nat.le_of_not_lt h37), h38⟩) c
+                  h_37 s.val (mem_range'_1.2 ⟨(Nat.le_of_not_lt h37), h38⟩) c
                 else
-                  h_38 s.val (List.mem_range'_1.mpr ⟨(Nat.le_of_not_lt h38), h39⟩) c
+                  h_38 s.val (mem_range'_1.2 ⟨(Nat.le_of_not_lt h38), h39⟩) c
               else
                 if h40 : s.val < 240 then
-                  h_39 s.val (List.mem_range'_1.mpr ⟨(Nat.le_of_not_lt h39), h40⟩) c
+                  h_39 s.val (mem_range'_1.2 ⟨(Nat.le_of_not_lt h39), h40⟩) c
                 else
-                  h_40 s.val (List.mem_range'_1.mpr ⟨(Nat.le_of_not_lt h40), h41⟩) c
+                  h_40 s.val (mem_range'_1.2 ⟨(Nat.le_of_not_lt h40), h41⟩) c
             else
               if h43 : s.val < 258 then
                 if h42 : s.val < 252 then
-                  h_41 s.val (List.mem_range'_1.mpr ⟨(Nat.le_of_not_lt h41), h42⟩) c
+                  h_41 s.val (mem_range'_1.2 ⟨(Nat.le_of_not_lt h41), h42⟩) c
                 else
-                  h_42 s.val (List.mem_range'_1.mpr ⟨(Nat.le_of_not_lt h42), h43⟩) c
+                  h_42 s.val (mem_range'_1.2 ⟨(Nat.le_of_not_lt h42), h43⟩) c
               else
                 if h44 : s.val < 264 then
-                  h_43 s.val (List.mem_range'_1.mpr ⟨(Nat.le_of_not_lt h43), h44⟩) c
+                  h_43 s.val (mem_range'_1.2 ⟨(Nat.le_of_not_lt h43), h44⟩) c
                 else
-                  h_44 s.val (List.mem_range'_1.mpr ⟨(Nat.le_of_not_lt h44), h45⟩) c
+                  h_44 s.val (mem_range'_1.2 ⟨(Nat.le_of_not_lt h44), h45⟩) c
         else
           if h53 : s.val < 318 then
             if h49 : s.val < 294 then
               if h47 : s.val < 282 then
                 if h46 : s.val < 276 then
-                  h_45 s.val (List.mem_range'_1.mpr ⟨(Nat.le_of_not_lt h45), h46⟩) c
+                  h_45 s.val (mem_range'_1.2 ⟨(Nat.le_of_not_lt h45), h46⟩) c
                 else
-                  h_46 s.val (List.mem_range'_1.mpr ⟨(Nat.le_of_not_lt h46), h47⟩) c
+                  h_46 s.val (mem_range'_1.2 ⟨(Nat.le_of_not_lt h46), h47⟩) c
               else
                 if h48 : s.val < 288 then
-                  h_47 s.val (List.mem_range'_1.mpr ⟨(Nat.le_of_not_lt h47), h48⟩) c
+                  h_47 s.val (mem_range'_1.2 ⟨(Nat.le_of_not_lt h47), h48⟩) c
                 else
-                  h_48 s.val (List.mem_range'_1.mpr ⟨(Nat.le_of_not_lt h48), h49⟩) c
+                  h_48 s.val (mem_range'_1.2 ⟨(Nat.le_of_not_lt h48), h49⟩) c
             else
               if h51 : s.val < 306 then
                 if h50 : s.val < 300 then
-                  h_49 s.val (List.mem_range'_1.mpr ⟨(Nat.le_of_not_lt h49), h50⟩) c
+                  h_49 s.val (mem_range'_1.2 ⟨(Nat.le_of_not_lt h49), h50⟩) c
                 else
-                  h_50 s.val (List.mem_range'_1.mpr ⟨(Nat.le_of_not_lt h50), h51⟩) c
+                  h_50 s.val (mem_range'_1.2 ⟨(Nat.le_of_not_lt h50), h51⟩) c
               else
                 if h52 : s.val < 312 then
-                  h_51 s.val (List.mem_range'_1.mpr ⟨(Nat.le_of_not_lt h51), h52⟩) c
+                  h_51 s.val (mem_range'_1.2 ⟨(Nat.le_of_not_lt h51), h52⟩) c
                 else
-                  h_52 s.val (List.mem_range'_1.mpr ⟨(Nat.le_of_not_lt h52), h53⟩) c
+                  h_52 s.val (mem_range'_1.2 ⟨(Nat.le_of_not_lt h52), h53⟩) c
           else
             if h57 : s.val < 342 then
               if h55 : s.val < 330 then
                 if h54 : s.val < 324 then
-                  h_53 s.val (List.mem_range'_1.mpr ⟨(Nat.le_of_not_lt h53), h54⟩) c
+                  h_53 s.val (mem_range'_1.2 ⟨(Nat.le_of_not_lt h53), h54⟩) c
                 else
-                  h_54 s.val (List.mem_range'_1.mpr ⟨(Nat.le_of_not_lt h54), h55⟩) c
+                  h_54 s.val (mem_range'_1.2 ⟨(Nat.le_of_not_lt h54), h55⟩) c
               else
                 if h56 : s.val < 336 then
-                  h_55 s.val (List.mem_range'_1.mpr ⟨(Nat.le_of_not_lt h55), h56⟩) c
+                  h_55 s.val (mem_range'_1.2 ⟨(Nat.le_of_not_lt h55), h56⟩) c
                 else
-                  h_56 s.val (List.mem_range'_1.mpr ⟨(Nat.le_of_not_lt h56), h57⟩) c
+                  h_56 s.val (mem_range'_1.2 ⟨(Nat.le_of_not_lt h56), h57⟩) c
             else
               if h59 : s.val < 354 then
                 if h58 : s.val < 348 then
-                  h_57 s.val (List.mem_range'_1.mpr ⟨(Nat.le_of_not_lt h57), h58⟩) c
+                  h_57 s.val (mem_range'_1.2 ⟨(Nat.le_of_not_lt h57), h58⟩) c
                 else
-                  h_58 s.val (List.mem_range'_1.mpr ⟨(Nat.le_of_not_lt h58), h59⟩) c
+                  h_58 s.val (mem_range'_1.2 ⟨(Nat.le_of_not_lt h58), h59⟩) c
               else
                 if h60 : s.val < 360 then
-                  h_59 s.val (List.mem_range'_1.mpr ⟨(Nat.le_of_not_lt h59), h60⟩) c
+                  h_59 s.val (mem_range'_1.2 ⟨(Nat.le_of_not_lt h59), h60⟩) c
                 else
-                  h_60 s.val (List.mem_range'_1.mpr ⟨(Nat.le_of_not_lt h60), h61⟩) c
+                  h_60 s.val (mem_range'_1.2 ⟨(Nat.le_of_not_lt h60), h61⟩) c
     else
       if h91 : s.val < 546 then
         if h76 : s.val < 456 then
           if h68 : s.val < 408 then
             if h64 : s.val < 384 then
               if h62 : s.val < 372 then
-                h_61 s.val (List.mem_range'_1.mpr ⟨(Nat.le_of_not_lt h61), h62⟩) c
+                h_61 s.val (mem_range'_1.2 ⟨(Nat.le_of_not_lt h61), h62⟩) c
               else
                 if h63 : s.val < 378 then
-                  h_62 s.val (List.mem_range'_1.mpr ⟨(Nat.le_of_not_lt h62), h63⟩) c
+                  h_62 s.val (mem_range'_1.2 ⟨(Nat.le_of_not_lt h62), h63⟩) c
                 else
-                  h_63 s.val (List.mem_range'_1.mpr ⟨(Nat.le_of_not_lt h63), h64⟩) c
+                  h_63 s.val (mem_range'_1.2 ⟨(Nat.le_of_not_lt h63), h64⟩) c
             else
               if h66 : s.val < 396 then
                 if h65 : s.val < 390 then
-                  h_64 s.val (List.mem_range'_1.mpr ⟨(Nat.le_of_not_lt h64), h65⟩) c
+                  h_64 s.val (mem_range'_1.2 ⟨(Nat.le_of_not_lt h64), h65⟩) c
                 else
-                  h_65 s.val (List.mem_range'_1.mpr ⟨(Nat.le_of_not_lt h65), h66⟩) c
+                  h_65 s.val (mem_range'_1.2 ⟨(Nat.le_of_not_lt h65), h66⟩) c
               else
                 if h67 : s.val < 402 then
-                  h_66 s.val (List.mem_range'_1.mpr ⟨(Nat.le_of_not_lt h66), h67⟩) c
+                  h_66 s.val (mem_range'_1.2 ⟨(Nat.le_of_not_lt h66), h67⟩) c
                 else
-                  h_67 s.val (List.mem_range'_1.mpr ⟨(Nat.le_of_not_lt h67), h68⟩) c
+                  h_67 s.val (mem_range'_1.2 ⟨(Nat.le_of_not_lt h67), h68⟩) c
           else
             if h72 : s.val < 432 then
               if h70 : s.val < 420 then
                 if h69 : s.val < 414 then
-                  h_68 s.val (List.mem_range'_1.mpr ⟨(Nat.le_of_not_lt h68), h69⟩) c
+                  h_68 s.val (mem_range'_1.2 ⟨(Nat.le_of_not_lt h68), h69⟩) c
                 else
-                  h_69 s.val (List.mem_range'_1.mpr ⟨(Nat.le_of_not_lt h69), h70⟩) c
+                  h_69 s.val (mem_range'_1.2 ⟨(Nat.le_of_not_lt h69), h70⟩) c
               else
                 if h71 : s.val < 426 then
-                  h_70 s.val (List.mem_range'_1.mpr ⟨(Nat.le_of_not_lt h70), h71⟩) c
+                  h_70 s.val (mem_range'_1.2 ⟨(Nat.le_of_not_lt h70), h71⟩) c
                 else
-                  h_71 s.val (List.mem_range'_1.mpr ⟨(Nat.le_of_not_lt h71), h72⟩) c
+                  h_71 s.val (mem_range'_1.2 ⟨(Nat.le_of_not_lt h71), h72⟩) c
             else
               if h74 : s.val < 444 then
                 if h73 : s.val < 438 then
-                  h_72 s.val (List.mem_range'_1.mpr ⟨(Nat.le_of_not_lt h72), h73⟩) c
+                  h_72 s.val (mem_range'_1.2 ⟨(Nat.le_of_not_lt h72), h73⟩) c
                 else
-                  h_73 s.val (List.mem_range'_1.mpr ⟨(Nat.le_of_not_lt h73), h74⟩) c
+                  h_73 s.val (mem_range'_1.2 ⟨(Nat.le_of_not_lt h73), h74⟩) c
               else
                 if h75 : s.val < 450 then
-                  h_74 s.val (List.mem_range'_1.mpr ⟨(Nat.le_of_not_lt h74), h75⟩) c
+                  h_74 s.val (mem_range'_1.2 ⟨(Nat.le_of_not_lt h74), h75⟩) c
                 else
-                  h_75 s.val (List.mem_range'_1.mpr ⟨(Nat.le_of_not_lt h75), h76⟩) c
+                  h_75 s.val (mem_range'_1.2 ⟨(Nat.le_of_not_lt h75), h76⟩) c
         else
           if h83 : s.val < 498 then
             if h79 : s.val < 474 then
               if h77 : s.val < 462 then
-                h_76 s.val (List.mem_range'_1.mpr ⟨(Nat.le_of_not_lt h76), h77⟩) c
+                h_76 s.val (mem_range'_1.2 ⟨(Nat.le_of_not_lt h76), h77⟩) c
               else
                 if h78 : s.val < 468 then
-                  h_77 s.val (List.mem_range'_1.mpr ⟨(Nat.le_of_not_lt h77), h78⟩) c
+                  h_77 s.val (mem_range'_1.2 ⟨(Nat.le_of_not_lt h77), h78⟩) c
                 else
-                  h_78 s.val (List.mem_range'_1.mpr ⟨(Nat.le_of_not_lt h78), h79⟩) c
+                  h_78 s.val (mem_range'_1.2 ⟨(Nat.le_of_not_lt h78), h79⟩) c
             else
               if h81 : s.val < 486 then
                 if h80 : s.val < 480 then
-                  h_79 s.val (List.mem_range'_1.mpr ⟨(Nat.le_of_not_lt h79), h80⟩) c
+                  h_79 s.val (mem_range'_1.2 ⟨(Nat.le_of_not_lt h79), h80⟩) c
                 else
-                  h_80 s.val (List.mem_range'_1.mpr ⟨(Nat.le_of_not_lt h80), h81⟩) c
+                  h_80 s.val (mem_range'_1.2 ⟨(Nat.le_of_not_lt h80), h81⟩) c
               else
                 if h82 : s.val < 492 then
-                  h_81 s.val (List.mem_range'_1.mpr ⟨(Nat.le_of_not_lt h81), h82⟩) c
+                  h_81 s.val (mem_range'_1.2 ⟨(Nat.le_of_not_lt h81), h82⟩) c
                 else
-                  h_82 s.val (List.mem_range'_1.mpr ⟨(Nat.le_of_not_lt h82), h83⟩) c
+                  h_82 s.val (mem_range'_1.2 ⟨(Nat.le_of_not_lt h82), h83⟩) c
           else
             if h87 : s.val < 522 then
               if h85 : s.val < 510 then
                 if h84 : s.val < 504 then
-                  h_83 s.val (List.mem_range'_1.mpr ⟨(Nat.le_of_not_lt h83), h84⟩) c
+                  h_83 s.val (mem_range'_1.2 ⟨(Nat.le_of_not_lt h83), h84⟩) c
                 else
-                  h_84 s.val (List.mem_range'_1.mpr ⟨(Nat.le_of_not_lt h84), h85⟩) c
+                  h_84 s.val (mem_range'_1.2 ⟨(Nat.le_of_not_lt h84), h85⟩) c
               else
                 if h86 : s.val < 516 then
-                  h_85 s.val (List.mem_range'_1.mpr ⟨(Nat.le_of_not_lt h85), h86⟩) c
+                  h_85 s.val (mem_range'_1.2 ⟨(Nat.le_of_not_lt h85), h86⟩) c
                 else
-                  h_86 s.val (List.mem_range'_1.mpr ⟨(Nat.le_of_not_lt h86), h87⟩) c
+                  h_86 s.val (mem_range'_1.2 ⟨(Nat.le_of_not_lt h86), h87⟩) c
             else
               if h89 : s.val < 534 then
                 if h88 : s.val < 528 then
-                  h_87 s.val (List.mem_range'_1.mpr ⟨(Nat.le_of_not_lt h87), h88⟩) c
+                  h_87 s.val (mem_range'_1.2 ⟨(Nat.le_of_not_lt h87), h88⟩) c
                 else
-                  h_88 s.val (List.mem_range'_1.mpr ⟨(Nat.le_of_not_lt h88), h89⟩) c
+                  h_88 s.val (mem_range'_1.2 ⟨(Nat.le_of_not_lt h88), h89⟩) c
               else
                 if h90 : s.val < 540 then
-                  h_89 s.val (List.mem_range'_1.mpr ⟨(Nat.le_of_not_lt h89), h90⟩) c
+                  h_89 s.val (mem_range'_1.2 ⟨(Nat.le_of_not_lt h89), h90⟩) c
                 else
-                  h_90 s.val (List.mem_range'_1.mpr ⟨(Nat.le_of_not_lt h90), h91⟩) c
+                  h_90 s.val (mem_range'_1.2 ⟨(Nat.le_of_not_lt h90), h91⟩) c
       else
         if h106 : s.val < 636 then
           if h98 : s.val < 588 then
             if h94 : s.val < 564 then
               if h92 : s.val < 552 then
-                h_91 s.val (List.mem_range'_1.mpr ⟨(Nat.le_of_not_lt h91), h92⟩) c
+                h_91 s.val (mem_range'_1.2 ⟨(Nat.le_of_not_lt h91), h92⟩) c
               else
                 if h93 : s.val < 558 then
-                  h_92 s.val (List.mem_range'_1.mpr ⟨(Nat.le_of_not_lt h92), h93⟩) c
+                  h_92 s.val (mem_range'_1.2 ⟨(Nat.le_of_not_lt h92), h93⟩) c
                 else
-                  h_93 s.val (List.mem_range'_1.mpr ⟨(Nat.le_of_not_lt h93), h94⟩) c
+                  h_93 s.val (mem_range'_1.2 ⟨(Nat.le_of_not_lt h93), h94⟩) c
             else
               if h96 : s.val < 576 then
                 if h95 : s.val < 570 then
-                  h_94 s.val (List.mem_range'_1.mpr ⟨(Nat.le_of_not_lt h94), h95⟩) c
+                  h_94 s.val (mem_range'_1.2 ⟨(Nat.le_of_not_lt h94), h95⟩) c
                 else
-                  h_95 s.val (List.mem_range'_1.mpr ⟨(Nat.le_of_not_lt h95), h96⟩) c
+                  h_95 s.val (mem_range'_1.2 ⟨(Nat.le_of_not_lt h95), h96⟩) c
               else
                 if h97 : s.val < 582 then
-                  h_96 s.val (List.mem_range'_1.mpr ⟨(Nat.le_of_not_lt h96), h97⟩) c
+                  h_96 s.val (mem_range'_1.2 ⟨(Nat.le_of_not_lt h96), h97⟩) c
                 else
-                  h_97 s.val (List.mem_range'_1.mpr ⟨(Nat.le_of_not_lt h97), h98⟩) c
+                  h_97 s.val (mem_range'_1.2 ⟨(Nat.le_of_not_lt h97), h98⟩) c
           else
             if h102 : s.val < 612 then
               if h100 : s.val < 600 then
                 if h99 : s.val < 594 then
-                  h_98 s.val (List.mem_range'_1.mpr ⟨(Nat.le_of_not_lt h98), h99⟩) c
+                  h_98 s.val (mem_range'_1.2 ⟨(Nat.le_of_not_lt h98), h99⟩) c
                 else
-                  h_99 s.val (List.mem_range'_1.mpr ⟨(Nat.le_of_not_lt h99), h100⟩) c
+                  h_99 s.val (mem_range'_1.2 ⟨(Nat.le_of_not_lt h99), h100⟩) c
               else
                 if h101 : s.val < 606 then
-                  h_100 s.val (List.mem_range'_1.mpr ⟨(Nat.le_of_not_lt h100), h101⟩) c
+                  h_100 s.val (mem_range'_1.2 ⟨(Nat.le_of_not_lt h100), h101⟩) c
                 else
-                  h_101 s.val (List.mem_range'_1.mpr ⟨(Nat.le_of_not_lt h101), h102⟩) c
+                  h_101 s.val (mem_range'_1.2 ⟨(Nat.le_of_not_lt h101), h102⟩) c
             else
               if h104 : s.val < 624 then
                 if h103 : s.val < 618 then
-                  h_102 s.val (List.mem_range'_1.mpr ⟨(Nat.le_of_not_lt h102), h103⟩) c
+                  h_102 s.val (mem_range'_1.2 ⟨(Nat.le_of_not_lt h102), h103⟩) c
                 else
-                  h_103 s.val (List.mem_range'_1.mpr ⟨(Nat.le_of_not_lt h103), h104⟩) c
+                  h_103 s.val (mem_range'_1.2 ⟨(Nat.le_of_not_lt h103), h104⟩) c
               else
                 if h105 : s.val < 630 then
-                  h_104 s.val (List.mem_range'_1.mpr ⟨(Nat.le_of_not_lt h104), h105⟩) c
+                  h_104 s.val (mem_range'_1.2 ⟨(Nat.le_of_not_lt h104), h105⟩) c
                 else
-                  h_105 s.val (List.mem_range'_1.mpr ⟨(Nat.le_of_not_lt h105), h106⟩) c
+                  h_105 s.val (mem_range'_1.2 ⟨(Nat.le_of_not_lt h105), h106⟩) c
         else
           if h114 : s.val < 684 then
             if h110 : s.val < 660 then
               if h108 : s.val < 648 then
                 if h107 : s.val < 642 then
-                  h_106 s.val (List.mem_range'_1.mpr ⟨(Nat.le_of_not_lt h106), h107⟩) c
+                  h_106 s.val (mem_range'_1.2 ⟨(Nat.le_of_not_lt h106), h107⟩) c
                 else
-                  h_107 s.val (List.mem_range'_1.mpr ⟨(Nat.le_of_not_lt h107), h108⟩) c
+                  h_107 s.val (mem_range'_1.2 ⟨(Nat.le_of_not_lt h107), h108⟩) c
               else
                 if h109 : s.val < 654 then
-                  h_108 s.val (List.mem_range'_1.mpr ⟨(Nat.le_of_not_lt h108), h109⟩) c
+                  h_108 s.val (mem_range'_1.2 ⟨(Nat.le_of_not_lt h108), h109⟩) c
                 else
-                  h_109 s.val (List.mem_range'_1.mpr ⟨(Nat.le_of_not_lt h109), h110⟩) c
+                  h_109 s.val (mem_range'_1.2 ⟨(Nat.le_of_not_lt h109), h110⟩) c
             else
               if h112 : s.val < 672 then
                 if h111 : s.val < 666 then
-                  h_110 s.val (List.mem_range'_1.mpr ⟨(Nat.le_of_not_lt h110), h111⟩) c
+                  h_110 s.val (mem_range'_1.2 ⟨(Nat.le_of_not_lt h110), h111⟩) c
                 else
-                  h_111 s.val (List.mem_range'_1.mpr ⟨(Nat.le_of_not_lt h111), h112⟩) c
+                  h_111 s.val (mem_range'_1.2 ⟨(Nat.le_of_not_lt h111), h112⟩) c
               else
                 if h113 : s.val < 678 then
-                  h_112 s.val (List.mem_range'_1.mpr ⟨(Nat.le_of_not_lt h112), h113⟩) c
+                  h_112 s.val (mem_range'_1.2 ⟨(Nat.le_of_not_lt h112), h113⟩) c
                 else
-                  h_113 s.val (List.mem_range'_1.mpr ⟨(Nat.le_of_not_lt h113), h114⟩) c
+                  h_113 s.val (mem_range'_1.2 ⟨(Nat.le_of_not_lt h113), h114⟩) c
           else
             if h118 : s.val < 708 then
               if h116 : s.val < 696 then
                 if h115 : s.val < 690 then
-                  h_114 s.val (List.mem_range'_1.mpr ⟨(Nat.le_of_not_lt h114), h115⟩) c
+                  h_114 s.val (mem_range'_1.2 ⟨(Nat.le_of_not_lt h114), h115⟩) c
                 else
-                  h_115 s.val (List.mem_range'_1.mpr ⟨(Nat.le_of_not_lt h115), h116⟩) c
+                  h_115 s.val (mem_range'_1.2 ⟨(Nat.le_of_not_lt h115), h116⟩) c
               else
                 if h117 : s.val < 702 then
-                  h_116 s.val (List.mem_range'_1.mpr ⟨(Nat.le_of_not_lt h116), h117⟩) c
+                  h_116 s.val (mem_range'_1.2 ⟨(Nat.le_of_not_lt h116), h117⟩) c
                 else
-                  h_117 s.val (List.mem_range'_1.mpr ⟨(Nat.le_of_not_lt h117), h118⟩) c
+                  h_117 s.val (mem_range'_1.2 ⟨(Nat.le_of_not_lt h117), h118⟩) c
             else
               if h120 : s.val < 720 then
                 if h119 : s.val < 714 then
-                  h_118 s.val (List.mem_range'_1.mpr ⟨(Nat.le_of_not_lt h118), h119⟩) c
+                  h_118 s.val (mem_range'_1.2 ⟨(Nat.le_of_not_lt h118), h119⟩) c
                 else
-                  h_119 s.val (List.mem_range'_1.mpr ⟨(Nat.le_of_not_lt h119), h120⟩) c
+                  h_119 s.val (mem_range'_1.2 ⟨(Nat.le_of_not_lt h119), h120⟩) c
               else
                 if h121 : s.val < 726 then
-                  h_120 s.val (List.mem_range'_1.mpr ⟨(Nat.le_of_not_lt h120), h121⟩) c
+                  h_120 s.val (mem_range'_1.2 ⟨(Nat.le_of_not_lt h120), h121⟩) c
                 else
-                  h_121 s.val (List.mem_range'_1.mpr ⟨(Nat.le_of_not_lt h121), s.isLt⟩) c
+                  h_121 s.val (mem_range'_1.2 ⟨(Nat.le_of_not_lt h121), s.isLt⟩) c
 
 /-- U i: the row vector (class sizes) * Mat^i. -/
 def U : Fin 5 → Fin 27 → ℤ :=
@@ -732,11 +739,11 @@ def U : Fin 5 → Fin 27 → ℤ :=
 theorem totN : ∀ c : Fin 27, ((mem c).length : ℤ) = U 0 c := by decide +kernel
 
 theorem card_cls (c : Fin 27) (P : ℕ → Prop) [DecidablePred P] :
-    (Finset.univ.filter (fun t : R => cls t = c ∧ P t.val)).card = ((mem c).filter (fun a => P a)).length := by
-  have key : (Finset.univ.filter (fun t : R => cls t = c ∧ P t.val)).map Fin.valEmbedding =
+    (univ.filter (fun t : R => cls t = c ∧ P t.val)).card = ((mem c).filter (fun a => P a)).length := by
+  have key : (univ.filter (fun t : R => cls t = c ∧ P t.val)).map Fin.valEmbedding =
       ((mem c).filter (fun a => P a)).toFinset := by
     ext a
-    simp only [Finset.mem_map, Finset.mem_filter, Finset.mem_univ, true_and, Fin.valEmbedding_apply,
+    simp only [mem_map, mem_filter, mem_univ, true_and, Fin.valEmbedding_apply,
       List.mem_toFinset, List.mem_filter, decide_eq_true_eq]
     rw [hmem c]
     simp only [List.mem_filter, List.mem_range, decide_eq_true_eq]
@@ -748,14 +755,14 @@ theorem card_cls (c : Fin 27) (P : ℕ → Prop) [DecidablePred P] :
   have hnd : (mem c).Nodup := by
     rw [hmem c]
     exact List.Nodup.filter _ (by first | exact List.nodup_range | exact List.nodup_range _)
-  rw [← Finset.card_map Fin.valEmbedding, key, List.toFinset_card_of_nodup (hnd.filter _)]
+  rw [← card_map Fin.valEmbedding, key, List.toFinset_card_of_nodup (hnd.filter _)]
 
 theorem cnt : ∀ s : R, ∀ c : Fin 27,
-    ((Finset.univ.filter (fun t : R => cls t = c ∧ (ok s ∧ compat s t))).card : ℤ) = Mat (cls s) c := by
+    ((univ.filter (fun t : R => cls t = c ∧ (ok s ∧ compat s t))).card : ℤ) = Mat (cls s) c := by
   intro s c
-  have h2 : Finset.univ.filter (fun t : R => cls t = c ∧ (ok s ∧ compat s t)) =
-      Finset.univ.filter (fun t : R => cls t = c ∧ compatN s.val t.val) :=
-    Finset.filter_congr (fun t _ => ⟨fun h => ⟨h.1, h.2.2⟩, fun h => ⟨h.1, trivial, h.2⟩⟩)
+  have h2 : univ.filter (fun t : R => cls t = c ∧ (ok s ∧ compat s t)) =
+      univ.filter (fun t : R => cls t = c ∧ compatN s.val t.val) :=
+    filter_congr (fun t _ => ⟨fun h => ⟨h.1, h.2.2⟩, fun h => ⟨h.1, trivial, h.2⟩⟩)
   rw [h2, card_cls c (fun a => compatN s.val a)]
   have h3 : (mem c).filter (fun a => decide (compatN s.val a)) = (mem c).filter (fun a => compatB s.val a) :=
     List.filter_congr (fun a _ => by simp only [compatN, Bool.decide_eq_true])
@@ -764,29 +771,29 @@ theorem cnt : ∀ s : R, ∀ c : Fin 27,
     | (simpa [compatN] using cntN s c)
 
 theorem tot : ∀ c : Fin 27,
-    ((Finset.univ.filter (fun t : R => cls t = c ∧ init t)).card : ℤ) = U 0 c := by
+    ((univ.filter (fun t : R => cls t = c ∧ init t)).card : ℤ) = U 0 c := by
   intro c
-  have h2 : Finset.univ.filter (fun t : R => cls t = c ∧ init t) =
-      Finset.univ.filter (fun t : R => cls t = c ∧ (fun _ : ℕ => True) t.val) :=
-    Finset.filter_congr (fun t _ => Iff.rfl)
+  have h2 : univ.filter (fun t : R => cls t = c ∧ init t) =
+      univ.filter (fun t : R => cls t = c ∧ (fun _ : ℕ => True) t.val) :=
+    filter_congr (fun t _ => Iff.rfl)
   rw [h2, card_cls c (fun _ : ℕ => True)]
   simpa using totN c
 
-theorem hU0 : ∀ d : Fin 27, ∑ c, U 0 c * Mat c d = U 1 d := by decide +kernel
+theorem ckd1 (ν1 : _) (ν2 : _) (h : ∀ d : Fin 27, ∑ c, U ν1 c * Mat c d = U ν2 d := by decide +kernel) :
+    ∀ d : Fin 27, ∑ c, U ν1 c * Mat c d = U ν2 d := h
 
-theorem hU1 : ∀ d : Fin 27, ∑ c, U 1 c * Mat c d = U 2 d := by decide +kernel
+def hU0 := ckd1 0 1
 
-theorem hU2 : ∀ d : Fin 27, ∑ c, U 2 c * Mat c d = U 3 d := by decide +kernel
+def hU1 := ckd1 1 2
 
-theorem hU3 : ∀ d : Fin 27, ∑ c, U 3 c * Mat c d = U 4 d := by decide +kernel
+def hU2 := ckd1 2 3
+
+def hU3 := ckd1 3 4
 
 theorem hU : ∀ (i : Fin 4) (d : Fin 27), ∑ c, U i.castSucc c * Mat c d = U i.succ d := by
   intro i d
   fin_cases i
-  · exact hU0 d
-  · exact hU1 d
-  · exact hU2 d
-  · exact hU3 d
+  exacts [hU0 d, hU1 d, hU2 d, hU3 d]
 
 /-- Coefficients of the recurrence. -/
 def L : Fin 5 → ℤ := ![-1, 3, -3, 1, 0]
@@ -812,14 +819,14 @@ theorem hV : ∀ i : Fin 5, ∑ c, U i c = vals i := by decide +kernel
 
 theorem sum_cls (g : Fin 27 → ℤ) (P : R → Prop) [DecidablePred P] :
     (∑ t : R, if P t then g (cls t) else 0) =
-      ∑ c : Fin 27, ((Finset.univ.filter (fun t => cls t = c ∧ P t)).card : ℤ) * g c := by
-  rw [← Finset.sum_fiberwise Finset.univ cls]
-  apply Finset.sum_congr rfl
+      ∑ c : Fin 27, ((univ.filter (fun t => cls t = c ∧ P t)).card : ℤ) * g c := by
+  rw [← sum_fiberwise univ cls]
+  apply sum_congr rfl
   intro c _
-  have h : ∑ t ∈ Finset.univ.filter (fun t => cls t = c), (if P t then g (cls t) else 0) =
-      ∑ t ∈ Finset.univ.filter (fun t => cls t = c), (if P t then g c else 0) :=
-    Finset.sum_congr rfl (fun t ht => by rw [(Finset.mem_filter.mp ht).2])
-  rw [h, ← Finset.sum_filter, Finset.filter_filter, Finset.sum_const, nsmul_eq_mul]
+  have h : ∑ t ∈ univ.filter (fun t => cls t = c), (if P t then g (cls t) else 0) =
+      ∑ t ∈ univ.filter (fun t => cls t = c), (if P t then g c else 0) :=
+    sum_congr rfl (fun t ht => by rw [(mem_filter.1 ht).2])
+  rw [h, ← sum_filter, filter_filter, sum_const, nsmul_eq_mul]
 
 theorem F_eq (n : ℕ) : ∀ s : R, (F n s : ℤ) = W n (cls s) := by
   induction n with
@@ -841,12 +848,12 @@ theorem swap_sum (f : Fin 27 → ℤ) (n : ℕ) :
   have h : ∀ c, f c * W (n + 1) c = ∑ d, f c * Mat c d * W n d := by
     intro c
     show f c * ∑ d, Mat c d * W n d = _
-    rw [Finset.mul_sum]
-    apply Finset.sum_congr rfl
+    rw [mul_sum]
+    apply sum_congr rfl
     intro d _
     ring
-  simp only [h, Finset.sum_mul]
-  rw [Finset.sum_comm]
+  simp only [h, sum_mul]
+  rw [sum_comm]
 
 theorem W_inv : ∀ (n : ℕ) (l : Fin 1), ∑ c, Rm l c * W n c = 0 := by
   intro n
@@ -857,15 +864,15 @@ theorem W_inv : ∀ (n : ℕ) (l : Fin 1), ∑ c, Rm l c * W n c = 0 := by
   | succ n ih =>
     intro l
     rw [swap_sum]
-    simp only [hRA, Finset.sum_mul]
-    rw [Finset.sum_comm]
+    simp only [hRA, sum_mul]
+    rw [sum_comm]
     have h : ∀ l', ∑ d, Am l l' * Rm l' d * W n d = Am l l' * ∑ d, Rm l' d * W n d := by
       intro l'
-      rw [Finset.mul_sum]
-      apply Finset.sum_congr rfl
+      rw [mul_sum]
+      apply sum_congr rfl
       intro d _
       ring
-    simp only [h, ih, mul_zero, Finset.sum_const_zero]
+    simp only [h, ih, mul_zero, sum_const_zero]
 
 theorem W_shift : ∀ (i : Fin 5) (n : ℕ), ∑ c, U 0 c * W (n + i) c = ∑ c, U i c * W n c := by
   intro i
@@ -884,21 +891,21 @@ theorem a_eq (n : ℕ) : (a n : ℤ) = ∑ c, U 0 c * W n c := by
       (p := fun x : Fin 6 → Fin (n + 1) → Fin 3 => ∀ i : Fin 5, ∀ j : Fin n,
         Blk (x i.castSucc j.castSucc) (x i.castSucc j.succ) (x i.succ j.castSucc) (x i.succ j.succ))
       (q := fun y : Fin (n + 1) → R => Walk y)
-      (fun x => ⟨fun h => ⟨fun _ => trivial, fun j => (compat_enc _ _).mpr (fun i => h i j)⟩,
-        fun h i j => (compat_enc _ _).mp (h.2 j) i⟩)), Nat.card_eq_fintype_card,
-    Fintype.card_subtype, Finset.card_filter]
+      (fun x => ⟨fun h => ⟨fun _ => trivial, fun j => (compat_enc _ _).2 (fun i => h i j)⟩,
+        fun h i j => (compat_enc _ _).1 (h.2 j) i⟩)), Nat.card_eq_fintype_card,
+    Fintype.card_subtype, card_filter]
   have h1 : (∑ x : Fin (n + 1) → R, if Walk x then 1 else 0) = ∑ s : R, if init s then F n s else 0 := by
     unfold F
     simp only [init, if_true]
-    rw [Finset.sum_comm]
-    apply Finset.sum_congr rfl
+    rw [sum_comm]
+    apply sum_congr rfl
     intro y _
     have hh : ∀ s : R, (if Walk y ∧ y 0 = s then 1 else 0) = if y 0 = s then (if Walk y then 1 else 0) else 0 := by
       intro s
       by_cases h : y 0 = s
       · rw [if_pos h]; exact if_congr ⟨fun hh => hh.1, fun hh => ⟨hh, h⟩⟩ rfl rfl
       · rw [if_neg h, if_neg (show ¬(Walk y ∧ y 0 = s) from fun hh => h hh.2)]
-    rw [Finset.sum_congr rfl (fun s _ => hh s), Finset.sum_ite_eq, if_pos (Finset.mem_univ _)]
+    rw [sum_congr rfl (fun s _ => hh s), sum_ite_eq, if_pos (mem_univ _)]
   rw [h1]
   push_cast
   simp only [F_eq]
@@ -909,12 +916,12 @@ theorem a_shift (i : Fin 5) (n : ℕ) : (a (n + i) : ℤ) = ∑ c, U i c * W n c
   rw [a_eq, W_shift]
 
 theorem a_rec (n : ℕ) : ∑ i : Fin 5, L i * (a (n + i) : ℤ) = 0 := by
-  simp only [a_shift, Finset.mul_sum]
-  rw [Finset.sum_comm]
+  simp only [a_shift, mul_sum]
+  rw [sum_comm]
   have h : ∀ c, ∑ i, L i * (U i c * W n c) = Rm 0 c * W n c := by
     intro c
-    rw [← hL c, Finset.sum_mul]
-    apply Finset.sum_congr rfl
+    rw [← hL c, sum_mul]
+    apply sum_congr rfl
     intro i _
     ring
   simp only [h]
@@ -924,7 +931,7 @@ theorem a_val (i : Fin 5) : (a i : ℤ) = vals i := by
   have h := a_shift i 0
   rw [Nat.zero_add] at h
   rw [h, ← hV i]
-  apply Finset.sum_congr rfl
+  apply sum_congr rfl
   intro c _
   simp [W]
 
@@ -986,7 +993,7 @@ theorem conj2 : PowerSeries.mk (fun n => if n = 0 then (0 : ℚ) else (a n : ℚ
     ring
   rw [e1, e2]
   ext n
-  simp only [F', map_sub, map_add, PowerSeries.coeff_C_mul, PowerSeries.coeff_mk,
+  simp only [F', map_sub, map_add, PowerSeries.coeff_C_mul, coeff_mk,
     PowerSeries.coeff_X_pow_mul', PowerSeries.coeff_X_pow]
   by_cases hn : n ≤ 3
   · interval_cases n <;> norm_num [v0, v1, v2, v3]
