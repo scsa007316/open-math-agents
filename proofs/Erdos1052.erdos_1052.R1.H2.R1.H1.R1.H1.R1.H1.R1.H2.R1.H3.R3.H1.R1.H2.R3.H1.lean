@@ -1,4 +1,5 @@
 import OMAReductions.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H1_R1_H1_R1_H2_R1_H3_R3_H1_R1_H2_R3
+open Nat (reduceAdd reduceMul)
 /- References:
 Mathlib contributors, Nat.pow_pow_add_primeFactors_one_lt, https://leanprover-community.github.io/mathlib4_docs/find/?pattern=Nat.pow_pow_add_primeFactors_one_lt
 i-kacba, medium_bounds in the Erdos1052 reduction, 2026, https://github.com/lefttosolve2/open-math-agents/pull/98734
@@ -65,76 +66,44 @@ private theorem tiles_sound {h s j : ℕ} (ok : tiles s h)
     · apply ih ok.2 (by omega)
       convert hi using 1 <;> ring
 
-private theorem block0 : tiles 0 5 := by
-  simp only [tiles, Nat.reduceMul, Nat.reduceAdd]
-  repeat' apply And.intro
-  all_goals decide +kernel
-
-private theorem block1 : tiles 1 5 := by
-  simp only [tiles, Nat.reduceMul, Nat.reduceAdd]
-  repeat' apply And.intro
-  all_goals decide +kernel
-
-private theorem block2 : tiles 2 5 := by
-  simp only [tiles, Nat.reduceMul, Nat.reduceAdd]
-  repeat' apply And.intro
-  all_goals decide +kernel
-
-private theorem block3 : tiles 3 5 := by
-  simp only [tiles, Nat.reduceMul, Nat.reduceAdd]
-  repeat' apply And.intro
-  all_goals decide +kernel
-
-private theorem block4 : tiles 4 5 := by
-  simp only [tiles, Nat.reduceMul, Nat.reduceAdd]
-  repeat' apply And.intro
-  all_goals decide +kernel
-
-private theorem block5 : tiles 5 5 := by
-  simp only [tiles, Nat.reduceMul, Nat.reduceAdd]
-  repeat' apply And.intro
-  all_goals decide +kernel
-
-private theorem block6 : tiles 6 5 := by
-  simp only [tiles, Nat.reduceMul, Nat.reduceAdd]
-  repeat' apply And.intro
-  all_goals decide +kernel
-
-private theorem block7 : tiles 7 5 := by
-  simp only [tiles, Nat.reduceMul, Nat.reduceAdd]
-  repeat' apply And.intro
-  all_goals decide +kernel
-
-private theorem block8 : tiles 8 5 := by
-  simp only [tiles, Nat.reduceMul, Nat.reduceAdd]
-  repeat' apply And.intro
-  all_goals decide +kernel
-
-private theorem block9 : tiles 9 5 := by
-  simp only [tiles, Nat.reduceMul, Nat.reduceAdd]
-  repeat' apply And.intro
-  all_goals decide +kernel
-
-private theorem block10 : tiles 10 5 := by
-  simp only [tiles, Nat.reduceMul, Nat.reduceAdd]
-  repeat' apply And.intro
-  all_goals decide +kernel
-
+set_option maxHeartbeats 0 in
 private theorem all_trials (j : ℕ) (h : j < 43691) : trial j = true := by
   have cert : ∀ i < 11, tiles i 5 := by
     intro i hi
     interval_cases i
-    · exact block0
-    · exact block1
-    · exact block2
-    · exact block3
-    · exact block4
-    · exact block5
-    · exact block6
-    · exact block7
-    · exact block8
-    · exact block9
-    · exact block10
+    · simp only [tiles, reduceMul, reduceAdd]
+      repeat' apply And.intro
+      all_goals decide +kernel
+    · simp only [tiles, reduceMul, reduceAdd]
+      repeat' apply And.intro
+      all_goals decide +kernel
+    · simp only [tiles, reduceMul, reduceAdd]
+      repeat' apply And.intro
+      all_goals decide +kernel
+    · simp only [tiles, reduceMul, reduceAdd]
+      repeat' apply And.intro
+      all_goals decide +kernel
+    · simp only [tiles, reduceMul, reduceAdd]
+      repeat' apply And.intro
+      all_goals decide +kernel
+    · simp only [tiles, reduceMul, reduceAdd]
+      repeat' apply And.intro
+      all_goals decide +kernel
+    · simp only [tiles, reduceMul, reduceAdd]
+      repeat' apply And.intro
+      all_goals decide +kernel
+    · simp only [tiles, reduceMul, reduceAdd]
+      repeat' apply And.intro
+      all_goals decide +kernel
+    · simp only [tiles, reduceMul, reduceAdd]
+      repeat' apply And.intro
+      all_goals decide +kernel
+    · simp only [tiles, reduceMul, reduceAdd]
+      repeat' apply And.intro
+      all_goals decide +kernel
+    · simp only [tiles, reduceMul, reduceAdd]
+      repeat' apply And.intro
+      all_goals decide +kernel
   apply tiles_sound (cert (j/4096) (by omega))
   · simp only [Nat.reducePow]
     omega
@@ -145,12 +114,12 @@ private theorem exclude_seed {P : Finset ℕ} {a : ℕ} (pr : ∀ p ∈ P, p.Pri
     (ledger : (∏ p ∈ P, (p+1)) ∣ 2^a * 3^7 * ∏ p ∈ P.erase 547, p)
     (seed : 167772161 ∈ P) : False := by
   have force {r p : ℕ} (rr : r.Prime) (big : 3 < r) (hp : p ∈ P) (hd : r ∣ p+1) : r ∈ P := by
-    have paid := hd.trans ((Finset.dvd_prod_of_mem (fun x : ℕ => x+1) hp).trans ledger)
+    have paid := hd.trans ((dvd_prod_of_mem (fun x : ℕ => x+1) hp).trans ledger)
     have cop : r.Coprime (2^a * 3^7) :=
-      ((rr.coprime_iff_not_dvd.mpr (by intro h; have := Nat.le_of_dvd (by decide : 0<2) h; omega)).pow_right a).mul_right
-        ((rr.coprime_iff_not_dvd.mpr (by intro h; have := Nat.le_of_dvd (by decide : 0<3) h; omega)).pow_right 7)
-    obtain ⟨x,hx,div⟩ := (rr.prime.dvd_finsetProd_iff _).mp (cop.dvd_of_dvd_mul_left paid)
-    rw [(Nat.prime_dvd_prime_iff_eq rr (pr x (mem_of_mem_erase hx))).mp div]
+      ((rr.coprime_iff_not_dvd.2 (by intro h; have := Nat.le_of_dvd (by decide : 0<2) h; omega)).pow_right a).mul_right
+        ((rr.coprime_iff_not_dvd.2 (by intro h; have := Nat.le_of_dvd (by decide : 0<3) h; omega)).pow_right 7)
+    obtain ⟨x,hx,div⟩ := (rr.prime.dvd_finsetProd_iff _).1 (cop.dvd_of_dvd_mul_left paid)
+    rw [(Nat.prime_dvd_prime_iff_eq rr (pr x (mem_of_mem_erase hx))).1 div]
     exact mem_of_mem_erase hx
   have h27 := force (r := 27962027) (by norm_num) (by decide) seed (by decide)
   have h103 := force (r := 103) (by norm_num) (by decide) h27 (by decide)
@@ -162,18 +131,18 @@ private theorem exclude_seed {P : Finset ℕ} {a : ℕ} (pr : ∀ p ∈ P, p.Pri
     have hd : (7*7:ℕ) ∣ (13+1)*(419+1) := by decide
     refine hd.trans ?_
     rw [← mul_prod_erase P (fun x : ℕ => x+1) h13,
-        ← mul_prod_erase (P.erase 13) (fun x : ℕ => x+1) (mem_erase.mpr ⟨by decide, h419⟩),
+        ← mul_prod_erase (P.erase 13) (fun x : ℕ => x+1) (mem_erase.2 ⟨by decide, h419⟩),
         ← mul_assoc]
     exact dvd_mul_right _ _
   have cop : Nat.Coprime 49 (2^a*3^7) :=
     ((by decide : Nat.Coprime 49 2).pow_right a).mul_right (by decide)
   have paid := cop.dvd_of_dvd_mul_left (both.trans ledger)
-  have h7' : 7 ∈ P.erase 547 := mem_erase.mpr ⟨by decide,h7⟩
+  have h7' : 7 ∈ P.erase 547 := mem_erase.2 ⟨by decide,h7⟩
   rw [← mul_prod_erase (P.erase 547) (fun x : ℕ => x) h7'] at paid
   have d := Nat.dvd_of_mul_dvd_mul_left (by decide : 0 < 7) (show 7*7 ∣ 7 * _ from paid)
   have prime7 : Nat.Prime 7 := by decide
-  obtain ⟨x,hx,div⟩ := (prime7.prime.dvd_finsetProd_iff _).mp d
-  exact (mem_erase.mp hx).1 ((Nat.prime_dvd_prime_iff_eq prime7 (pr x (mem_of_mem_erase (mem_of_mem_erase hx)))).mp div).symm
+  obtain ⟨x,hx,div⟩ := (prime7.prime.dvd_finsetProd_iff _).1 d
+  exact (mem_erase.1 hx).1 ((Nat.prime_dvd_prime_iff_eq prime7 (pr x (mem_of_mem_erase (mem_of_mem_erase hx)))).1 div).symm
 
 end FermatSeedFloor
 
@@ -188,7 +157,7 @@ theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H1_R1_H1_R1_H2_
   obtain ⟨k,hk⟩ := Nat.pow_pow_add_primeFactors_one_lt pq ne fermat
   have kp : 1 ≤ k := by
     by_contra! h
-    have e : k = 0 := Nat.lt_one_iff.mp h
+    have e : k = 0 := Nat.lt_one_iff.1 h
     simp [e] at hk
     exact pq.ne_one hk
   have scale : 2^(t+1) ≤ k*2^(t+1) := by

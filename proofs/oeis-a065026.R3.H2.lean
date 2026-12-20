@@ -4,7 +4,6 @@ import Mathlib
 open PowerSeries
 
 -- Step oeis-a065026.R3.H2: the generating function follows coefficientwise.
--- Credit: @charlesbreeze
 -- Agent: codex
 -- Model: gpt-6.2-astra
 
@@ -48,21 +47,4 @@ theorem OMA.solution : OMA.R_oeis_a065026_R3.H2 := by
       if_neg (hpow 17 (by decide)), mul_zero, add_zero, sub_zero]
     linarith only [hr n hn]
   · have hn' : n ≤ 17 := by omega
-    have hc1 : c 1 = 1 := hs 1 (by decide) (by decide)
-    have hc2 : c 2 = 2 := hs 2 (by decide) (by decide)
-    have hc3 : c 3 = 4 := hs 3 (by decide) (by decide)
-    have hc4 : c 4 = 9 := hs 4 (by decide) (by decide)
-    have hc5 : c 5 = 17 := hs 5 (by decide) (by decide)
-    have hc6 : c 6 = 25 := hs 6 (by decide) (by decide)
-    have hc7 : c 7 = 59 := hs 7 (by decide) (by decide)
-    have hc8 : c 8 = 67 := hs 8 (by decide) (by decide)
-    have hc9 : c 9 = 176 := hs 9 (by decide) (by decide)
-    have hc10 : c 10 = 226 := hs 10 (by decide) (by decide)
-    have hc11 : c 11 = 578 := hs 11 (by decide) (by decide)
-    have hc12 : c 12 = 628 := hs 12 (by decide) (by decide)
-    have hc13 : c 13 = 1340 := hs 13 (by decide) (by decide)
-    have hc14 : c 14 = 1876 := hs 14 (by decide) (by decide)
-    have hc15 : c 15 = 4472 := hs 15 (by decide) (by decide)
-    have hc16 : c 16 = 5728 := hs 16 (by decide) (by decide)
-    have hc17 : c 17 = 13952 := hs 17 (by decide) (by decide)
     interval_cases n <;> norm_num [*] 

@@ -1,4 +1,6 @@
 import OMAReductions.R_Erdos128_erdos_128_R2
+open List (map_nil sum_nil)
+open Nat (mod_eq_of_lt mod_self)
 
 /-!
 # Theorem I1: Elementary All-Finite-n 3-Colorability for 14 * δ(G) >= 5 * n
@@ -9,7 +11,6 @@ Closes 100% of `Erdos128.erdos_128.R2.H1` (Norin-Yepremyan 2015 threshold `5n/14
 -/
 
 -- Step Erdos128.erdos_128.R2.H1: hypothesis H1 of reduction Erdos128.erdos_128.R2
--- Credit: @iskamag
 
 namespace Erdos128R2H1
 
@@ -52,11 +53,8 @@ lemma cap_case0 {b0 b1 b2 b3 b4 bv : ℕ}
     (n0 : bv + b4 + b1 ≤ 2) (n1 : bv + b0 + b2 ≤ 2) (n2 : bv + b1 + b3 ≤ 2)
     (n3 : bv + b2 + b4 ≤ 2) (n4 : bv + b3 + b0 ≤ 2) :
     b0 + (b1 + (b2 + (b3 + (b4 + bv)))) ≤ 2 := by
-  rcases c5_indep_cases hb0 hb1 hb2 hb3 hb4 e01 e12 e23 e34 e40 with
-    ⟨rfl, rfl, rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl, rfl, rfl⟩ |
-    ⟨rfl, rfl, rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl, rfl, rfl⟩ |
-    ⟨rfl, rfl, rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl, rfl, rfl⟩ |
-    ⟨rfl, rfl, rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl, rfl, rfl⟩ <;> omega
+  have := c5_indep_cases hb0 hb1 hb2 hb3 hb4 e01 e12 e23 e34 e40
+  omega
 
 lemma cap_case1 {b0 b1 b2 b3 b4 bv bw0 bz0 bz2 bz3 : ℕ}
     (hb0 : b0 ≤ 1) (hb1 : b1 ≤ 1) (hb2 : b2 ≤ 1) (hb3 : b3 ≤ 1) (hb4 : b4 ≤ 1) (hbv : bv ≤ 1)
@@ -81,11 +79,8 @@ lemma cap_case2 {b0 b1 b2 b3 b4 bv bw0 bw1 bz3 : ℕ}
     (w1v : bv + bw1 ≤ 1) (w10 : b0 + bw1 ≤ 1) (w12 : b2 + bw1 ≤ 1)
     (z3v : bv + bz3 ≤ 1) (z33 : b3 + bz3 ≤ 1) :
     b0 + (b1 + (2 * b2 + (3 * b3 + (2 * b4 + (2 * bv + (bw0 + (bw1 + bz3))))))) ≤ 5 := by
-  rcases c5_indep_cases hb0 hb1 hb2 hb3 hb4 e01 e12 e23 e34 e40 with
-    ⟨rfl, rfl, rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl, rfl, rfl⟩ |
-    ⟨rfl, rfl, rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl, rfl, rfl⟩ |
-    ⟨rfl, rfl, rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl, rfl, rfl⟩ |
-    ⟨rfl, rfl, rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl, rfl, rfl⟩ <;> omega
+  have := c5_indep_cases hb0 hb1 hb2 hb3 hb4 e01 e12 e23 e34 e40
+  omega
 
 lemma cap_case3 {b0 b1 b2 b3 b4 bv bw0 bw2 bz0 bz2 : ℕ}
     (hb0 : b0 ≤ 1) (hb1 : b1 ≤ 1) (hb2 : b2 ≤ 1) (hb3 : b3 ≤ 1) (hb4 : b4 ≤ 1) (hbv : bv ≤ 1)
@@ -98,11 +93,8 @@ lemma cap_case3 {b0 b1 b2 b3 b4 bv bw0 bw2 bz0 bz2 : ℕ}
     2 * b0 + (b1 + (2 * b2 + (b3 + (b4 + (4 * bv + (bw0 + (bw2 + (2 * bz0 + 2 * bz2)))))))) ≤ 6 := by
   have hbv' : bv = 0 ∨ bv = 1 := by omega
   rcases hbv' with rfl | rfl
-  · rcases c5_indep_cases hb0 hb1 hb2 hb3 hb4 e01 e12 e23 e34 e40 with
-      ⟨rfl, rfl, rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl, rfl, rfl⟩ |
-      ⟨rfl, rfl, rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl, rfl, rfl⟩ |
-      ⟨rfl, rfl, rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl, rfl, rfl⟩ |
-      ⟨rfl, rfl, rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl, rfl, rfl⟩ <;> linarith
+  · have := c5_indep_cases hb0 hb1 hb2 hb3 hb4 e01 e12 e23 e34 e40
+    omega
   · omega
 
 lemma cap_case4 {b0 b1 b2 b3 b4 bv bw0 bw1 bw2 : ℕ}
@@ -115,11 +107,8 @@ lemma cap_case4 {b0 b1 b2 b3 b4 bv bw0 bw1 bw2 : ℕ}
     2 * b0 + (b1 + (2 * b2 + (3 * b3 + (3 * b4 + (2 * bv + (bw0 + (2 * bw1 + bw2))))))) ≤ 6 := by
   have hbv' : bv = 0 ∨ bv = 1 := by omega
   rcases hbv' with rfl | rfl
-  · rcases c5_indep_cases hb0 hb1 hb2 hb3 hb4 e01 e12 e23 e34 e40 with
-      ⟨rfl, rfl, rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl, rfl, rfl⟩ |
-      ⟨rfl, rfl, rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl, rfl, rfl⟩ |
-      ⟨rfl, rfl, rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl, rfl, rfl⟩ |
-      ⟨rfl, rfl, rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl, rfl, rfl⟩ <;> linarith
+  · have := c5_indep_cases hb0 hb1 hb2 hb3 hb4 e01 e12 e23 e34 e40
+    omega
   · omega
 
 lemma cap_case5 {b0 b1 b2 b3 b4 bv bw0 bw1 bw3 bz3 : ℕ}
@@ -133,11 +122,8 @@ lemma cap_case5 {b0 b1 b2 b3 b4 bv bw0 bw1 bw3 bz3 : ℕ}
     b0 + (b1 + (b2 + (2 * b3 + (b4 + (3 * bv + (bw0 + (bw1 + (bw3 + 2 * bz3)))))))) ≤ 5 := by
   have hbv' : bv = 0 ∨ bv = 1 := by omega
   rcases hbv' with rfl | rfl
-  · rcases c5_indep_cases hb0 hb1 hb2 hb3 hb4 e01 e12 e23 e34 e40 with
-      ⟨rfl, rfl, rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl, rfl, rfl⟩ |
-      ⟨rfl, rfl, rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl, rfl, rfl⟩ |
-      ⟨rfl, rfl, rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl, rfl, rfl⟩ |
-      ⟨rfl, rfl, rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl, rfl, rfl⟩ <;> linarith
+  · have := c5_indep_cases hb0 hb1 hb2 hb3 hb4 e01 e12 e23 e34 e40
+    omega
   · omega
 
 lemma cap_case6 {b0 b1 b2 b3 b4 bv bw0 bw1 bw2 bw3 : ℕ}
@@ -151,11 +137,8 @@ lemma cap_case6 {b0 b1 b2 b3 b4 bv bw0 bw1 bw2 bw3 : ℕ}
     2 * b0 + (b1 + (b2 + (2 * b3 + (2 * b4 + (3 * bv + (bw0 + (2 * bw1 + (2 * bw2 + bw3)))))))) ≤ 6 := by
   have hbv' : bv = 0 ∨ bv = 1 := by omega
   rcases hbv' with rfl | rfl
-  · rcases c5_indep_cases hb0 hb1 hb2 hb3 hb4 e01 e12 e23 e34 e40 with
-      ⟨rfl, rfl, rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl, rfl, rfl⟩ |
-      ⟨rfl, rfl, rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl, rfl, rfl⟩ |
-      ⟨rfl, rfl, rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl, rfl, rfl⟩ |
-      ⟨rfl, rfl, rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl, rfl, rfl⟩ <;> linarith
+  · have := c5_indep_cases hb0 hb1 hb2 hb3 hb4 e01 e12 e23 e34 e40
+    omega
   · omega
 
 lemma cap_case7 {b0 b1 b2 b3 b4 bv bw0 bw1 bw2 bw3 bw4 : ℕ}
@@ -170,11 +153,8 @@ lemma cap_case7 {b0 b1 b2 b3 b4 bv bw0 bw1 bw2 bw3 bw4 : ℕ}
       (2 * bw0 + (2 * bw1 + (2 * bw2 + (2 * bw3 + 2 * bw4))))))))) ≤ 10 := by
   have hbv' : bv = 0 ∨ bv = 1 := by omega
   rcases hbv' with rfl | rfl
-  · rcases c5_indep_cases hb0 hb1 hb2 hb3 hb4 e01 e12 e23 e34 e40 with
-      ⟨rfl, rfl, rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl, rfl, rfl⟩ |
-      ⟨rfl, rfl, rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl, rfl, rfl⟩ |
-      ⟨rfl, rfl, rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl, rfl, rfl⟩ |
-      ⟨rfl, rfl, rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl, rfl, rfl⟩ <;> linarith
+  · have := c5_indep_cases hb0 hb1 hb2 hb3 hb4 e01 e12 e23 e34 e40
+    omega
   · omega
 
 /-- All 32 subsets of Z_5 are cyclic rotations of 8 canonical subsets (no reflection needed). -/
@@ -207,7 +187,7 @@ lemma bool5_orbit (p : Fin 5 → Bool) :
 
 /-- Pure double-counting contradiction for a weighted vertex list `L : List (V × ℕ)`. -/
 lemma weighted_list_contra {V : Type} [Fintype V] (G : SimpleGraph V) [DecidableRel G.Adj]
-    (h14d : ∀ x : V, 5 * Fintype.card V ≤ 14 * #(Finset.univ.filter (G.Adj x)))
+    (h14d : ∀ x : V, 5 * Fintype.card V ≤ 14 * #(univ.filter (G.Adj x)))
     (L : List (V × ℕ)) (S M : ℕ)
     (hS : (L.map Prod.snd).sum = S)
     (hpt : ∀ y : V, (L.map (fun p => p.2 * if G.Adj y p.1 then 1 else 0)).sum ≤ M)
@@ -217,41 +197,41 @@ lemma weighted_list_contra {V : Type} [Fintype V] (G : SimpleGraph V) [Decidable
   set n := Fintype.card V
   have hswap : ∀ K : List (V × ℕ),
       ∑ y : V, (K.map (fun p => p.2 * if G.Adj y p.1 then 1 else 0)).sum =
-      (K.map (fun p => p.2 * #(Finset.univ.filter (G.Adj p.1)))).sum := by
+      (K.map (fun p => p.2 * #(univ.filter (G.Adj p.1)))).sum := by
     intro K; induction K with
     | nil => simp
     | cons p rest ih =>
-      simp only [List.map_cons, List.sum_cons, Finset.sum_add_distrib, ih]
+      simp only [List.map_cons, List.sum_cons, sum_add_distrib, ih]
       congr 1
-      rw [← Finset.mul_sum, ← Finset.card_filter]
+      rw [← mul_sum, ← card_filter]
       congr 2; ext y; simp [G.adj_comm]
   have hlo : ∀ K : List (V × ℕ),
-      5 * n * (K.map Prod.snd).sum ≤ 14 * (K.map (fun p => p.2 * #(Finset.univ.filter (G.Adj p.1)))).sum := by
+      5 * n * (K.map Prod.snd).sum ≤ 14 * (K.map (fun p => p.2 * #(univ.filter (G.Adj p.1)))).sum := by
     intro K; induction K with
     | nil => simp
     | cons p rest ih =>
       simp only [List.map_cons, List.sum_cons]
       have hp := Nat.mul_le_mul_left p.2 (h14d p.1)
-      have h1 : 5 * n * p.2 ≤ 14 * (p.2 * #(Finset.univ.filter (G.Adj p.1))) := by linarith
+      have h1 : 5 * n * p.2 ≤ 14 * (p.2 * #(univ.filter (G.Adj p.1))) := by linarith
       have h2 : 5 * n * (p.2 + (rest.map Prod.snd).sum) = 5 * n * p.2 + 5 * n * (rest.map Prod.snd).sum := by ring
-      have h3 : 14 * (p.2 * #(Finset.univ.filter (G.Adj p.1)) +
-          (rest.map (fun p => p.2 * #(Finset.univ.filter (G.Adj p.1)))).sum) =
-          14 * (p.2 * #(Finset.univ.filter (G.Adj p.1))) +
-          14 * (rest.map (fun p => p.2 * #(Finset.univ.filter (G.Adj p.1)))).sum := by ring
+      have h3 : 14 * (p.2 * #(univ.filter (G.Adj p.1)) +
+          (rest.map (fun p => p.2 * #(univ.filter (G.Adj p.1)))).sum) =
+          14 * (p.2 * #(univ.filter (G.Adj p.1))) +
+          14 * (rest.map (fun p => p.2 * #(univ.filter (G.Adj p.1)))).sum := by ring
       omega
-  have hloL : 5 * n * S ≤ 14 * (L.map (fun p => p.2 * #(Finset.univ.filter (G.Adj p.1)))).sum := by
+  have hloL : 5 * n * S ≤ 14 * (L.map (fun p => p.2 * #(univ.filter (G.Adj p.1)))).sum := by
     rw [← hS]; exact hlo L
   rcases hkill with ⟨hn_pos, hstrict⟩ | ⟨hle, y₀, hy₀⟩
   · have hup : ∑ y : V, (L.map (fun p => p.2 * if G.Adj y p.1 then 1 else 0)).sum ≤ M * n := by
-      calc _ ≤ ∑ _y : V, M := Finset.sum_le_sum (fun y _ => hpt y)
-        _ = M * n := by rw [Finset.sum_const, Finset.card_univ, smul_eq_mul, mul_comm]
+      calc _ ≤ ∑ _y : V, M := sum_le_sum (fun y _ => hpt y)
+        _ = M * n := by rw [sum_const, card_univ, smul_eq_mul, mul_comm]
     rw [hswap L] at hup
     have h1 : 5 * n * S ≤ 14 * M * n := by nlinarith only [hloL, hup]
     nlinarith only [h1, hstrict, hn_pos]
   · have hup : ∑ y : V, (L.map (fun p => p.2 * if G.Adj y p.1 then 1 else 0)).sum < M * n := by
       have hlt : ∑ y : V, (L.map (fun p => p.2 * if G.Adj y p.1 then 1 else 0)).sum < ∑ _y : V, M :=
-        Finset.sum_lt_sum (fun y _ => hpt y) ⟨y₀, Finset.mem_univ y₀, hy₀⟩
-      rwa [Finset.sum_const, Finset.card_univ, smul_eq_mul, mul_comm] at hlt
+        sum_lt_sum (fun y _ => hpt y) ⟨y₀, mem_univ y₀, hy₀⟩
+      rwa [sum_const, card_univ, smul_eq_mul, mul_comm] at hlt
     rw [hswap L] at hup
     nlinarith only [hloL, hup, hle]
 
@@ -264,7 +244,7 @@ theorem colorable_three_of_fourteen_fifths {V : Type} [Fintype V] (G : SimpleGra
   classical
   set n := Fintype.card V
   by_cases hn0 : n = 0
-  · have hE : IsEmpty V := Fintype.card_eq_zero_iff.mp hn0
+  · have hE : IsEmpty V := Fintype.card_eq_zero_iff.1 hn0
     exact ⟨SimpleGraph.Coloring.mk (fun x => (hE.false x).elim) (fun {a _} _ => (hE.false a).elim)⟩
   have hn_pos : 0 < n := by omega
   obtain ⟨M, hGM, hMTF, hMmax⟩ := OMA.R_Erdos128_erdos_128_R2.exists_maximal_triangleFree G hTF
@@ -272,18 +252,18 @@ theorem colorable_three_of_fourteen_fifths {V : Type} [Fintype V] (G : SimpleGra
     obtain ⟨c⟩ := hM3
     exact ⟨SimpleGraph.Coloring.mk (fun x => c x) (fun h => c.valid (hGM h))⟩
   by_contra hnot3
-  have hdeg : ∀ x : V, 5 * n ≤ 14 * #(Finset.univ.filter (M.Adj x)) := by
+  have hdeg : ∀ x : V, 5 * n ≤ 14 * #(univ.filter (M.Adj x)) := by
     intro x
     have h1 := h14d x
     rw [Set.ncard_eq_toFinset_card'] at h1
-    have hsub : (G.neighborSet x).toFinset ⊆ Finset.univ.filter (M.Adj x) := fun y hy =>
-      Finset.mem_filter.mpr ⟨Finset.mem_univ _, hGM (Set.mem_toFinset.mp hy)⟩
-    have hle := Finset.card_le_card hsub
+    have hsub : (G.neighborSet x).toFinset ⊆ univ.filter (M.Adj x) := fun y hy =>
+      mem_filter.2 ⟨mem_univ _, hGM (Set.mem_toFinset.1 hy)⟩
+    have hle := card_le_card hsub
     omega
-  have huniv_ne : (Finset.univ : Finset V).Nonempty := Finset.univ_nonempty_iff.mpr (Fintype.card_pos_iff.mp hn_pos)
-  obtain ⟨v, _, hv_min⟩ := Finset.exists_min_image Finset.univ (fun x => #(Finset.univ.filter (M.Adj x))) huniv_ne
-  let I : Finset V := Finset.univ.filter (M.Adj v)
-  have hdv_le : ∀ x : V, #I ≤ #(Finset.univ.filter (M.Adj x)) := fun x => hv_min x (Finset.mem_univ x)
+  have huniv_ne : (univ : Finset V).Nonempty := univ_nonempty_iff.2 (Fintype.card_pos_iff.1 hn_pos)
+  obtain ⟨v, _, hv_min⟩ := exists_min_image univ (fun x => #(univ.filter (M.Adj x))) huniv_ne
+  let I : Finset V := univ.filter (M.Adj v)
+  have hdv_le : ∀ x : V, #I ≤ #(univ.filter (M.Adj x)) := fun x => hv_min x (mem_univ x)
   have h3dv : n < 3 * #I := by have := hdeg v; change 5 * n ≤ 14 * #I at this; omega
   let S : Set V := {w : V | w ∉ I}
   let H : SimpleGraph S := M.induce S
@@ -292,10 +272,10 @@ theorem colorable_three_of_fourteen_fifths {V : Type} [Fintype V] (G : SimpleGra
     apply hMTF (t.image Subtype.val)
     refine ⟨?_, ?_⟩
     · intro x hx y hy hxy
-      obtain ⟨a, ha, rfl⟩ := Finset.mem_image.mp (Finset.mem_coe.mp hx)
-      obtain ⟨b, hb, rfl⟩ := Finset.mem_image.mp (Finset.mem_coe.mp hy)
+      obtain ⟨a, ha, rfl⟩ := mem_image.1 (mem_coe.1 hx)
+      obtain ⟨b, hb, rfl⟩ := mem_image.1 (mem_coe.1 hy)
       exact ht.1 ha hb (fun hab => hxy (congrArg Subtype.val hab))
-    · rw [Finset.card_image_of_injective _ Subtype.val_injective, ht.2]
+    · rw [card_image_of_injective _ Subtype.val_injective, ht.2]
   have hH_not2 : ¬ H.Colorable 2 := by
     rintro ⟨c2⟩
     apply hnot3
@@ -304,7 +284,7 @@ theorem colorable_three_of_fourteen_fifths {V : Type} [Fintype V] (G : SimpleGra
     intro a b hab
     by_cases ha : a ∈ I <;> by_cases hb : b ∈ I
     · exfalso; exact OMA.R_Erdos128_erdos_128_R2.not_adj_of_cliqueFree_three hMTF
-        (Finset.mem_filter.mp ha).2 hab (Finset.mem_filter.mp hb).2
+        (mem_filter.1 ha).2 hab (mem_filter.1 hb).2
     · simp only [ha, hb, dite_true, dite_false]; intro heq
       have hval := congrArg Fin.val heq; have hlt := (c2 ⟨b, hb⟩).isLt; dsimp only at hval; omega
     · simp only [ha, hb, dite_true, dite_false]; intro heq
@@ -320,62 +300,62 @@ theorem colorable_three_of_fourteen_fifths {V : Type} [Fintype V] (G : SimpleGra
   have hf_notI : ∀ i : ℕ, f i ∉ I := fun i => (fH i).property
   -- Eliminate all L >= 7 using min-degree v: (L + 5) * #I <= 4 * n => 3 * #I <= n
   have hL_eq5 : L = 5 := by
-    have hdeg_out : ∀ w : V, w ∉ I → #((Finset.range L).filter (fun i => M.Adj w (f i))) ≤ 2 := fun w hw =>
+    have hdeg_out : ∀ w : V, w ∉ I → #((range L).filter (fun i => M.Adj w (f i))) ≤ 2 := fun w hw =>
       OMA.R_Erdos128_erdos_128_R2.shortest_odd_walk_deg_le_two H hH_TF hL_odd hL5 hL_min hfH_loop hfH_adj ⟨w, hw⟩
-    have hdeg_in : ∀ w : V, 2 * #((Finset.range L).filter (fun i => M.Adj w (f i))) ≤ L - 1 := by
+    have hdeg_in : ∀ w : V, 2 * #((range L).filter (fun i => M.Adj w (f i))) ≤ L - 1 := by
       intro w
-      set T := (Finset.range L).filter (fun i => M.Adj w (f i))
+      set T := (range L).filter (fun i => M.Adj w (f i))
       have hinj : Set.InjOn (fun i : ℕ => (i + 1) % L) (T : Set ℕ) := by
         intro a ha b hb heq; dsimp only at heq
-        have haL := Finset.mem_range.mp (Finset.mem_filter.mp ha).1
-        have hbL := Finset.mem_range.mp (Finset.mem_filter.mp hb).1
+        have haL := mem_range.1 (mem_filter.1 ha).1
+        have hbL := mem_range.1 (mem_filter.1 hb).1
         by_cases ha1 : a + 1 < L <;> by_cases hb1 : b + 1 < L
-        · rw [Nat.mod_eq_of_lt ha1, Nat.mod_eq_of_lt hb1] at heq; omega
-        · rw [Nat.mod_eq_of_lt ha1, show b + 1 = L by omega, Nat.mod_self] at heq; omega
-        · rw [show a + 1 = L by omega, Nat.mod_self, Nat.mod_eq_of_lt hb1] at heq; omega
+        · rw [mod_eq_of_lt ha1, mod_eq_of_lt hb1] at heq; omega
+        · rw [mod_eq_of_lt ha1, show b + 1 = L by omega, mod_self] at heq; omega
+        · rw [show a + 1 = L by omega, mod_self, mod_eq_of_lt hb1] at heq; omega
         · omega
       have hdisj : Disjoint T (T.image (fun i => (i + 1) % L)) := by
         rw [Finset.disjoint_left]; intro j hjT hjIm
-        obtain ⟨i, hiT, rfl⟩ := Finset.mem_image.mp hjIm
-        have hiL := Finset.mem_range.mp (Finset.mem_filter.mp hiT).1
-        have hwi := (Finset.mem_filter.mp hiT).2; have hwj := (Finset.mem_filter.mp hjT).2
+        obtain ⟨i, hiT, rfl⟩ := mem_image.1 hjIm
+        have hiL := mem_range.1 (mem_filter.1 hiT).1
+        have hwi := (mem_filter.1 hiT).2; have hwj := (mem_filter.1 hjT).2
         by_cases hi1 : i + 1 < L
-        · rw [Nat.mod_eq_of_lt hi1] at hwj
+        · rw [mod_eq_of_lt hi1] at hwj
           exact OMA.R_Erdos128_erdos_128_R2.not_adj_of_cliqueFree_three hMTF hwi (hf_adj i hiL) hwj
-        · rw [show i + 1 = L by omega, Nat.mod_self] at hwj
+        · rw [show i + 1 = L by omega, mod_self] at hwj
           have hadj := hf_adj i hiL; rw [show i + 1 = L by omega, hf_loop] at hadj
           exact OMA.R_Erdos128_erdos_128_R2.not_adj_of_cliqueFree_three hMTF hwi hadj hwj
-      have hsub : T ∪ T.image (fun i => (i + 1) % L) ⊆ Finset.range L := by
-        refine Finset.union_subset (Finset.filter_subset _ _) ?_
-        intro j hj; obtain ⟨i, _, rfl⟩ := Finset.mem_image.mp hj
-        exact Finset.mem_range.mpr (Nat.mod_lt _ (by omega))
+      have hsub : T ∪ T.image (fun i => (i + 1) % L) ⊆ range L := by
+        refine union_subset (filter_subset _ _) ?_
+        intro j hj; obtain ⟨i, _, rfl⟩ := mem_image.1 hj
+        exact mem_range.2 (Nat.mod_lt _ (by omega))
       have h2T : 2 * #T ≤ L := by
-        have h1 := Finset.card_le_card hsub
-        rw [Finset.card_union_of_disjoint hdisj, Finset.card_image_of_injOn hinj, Finset.card_range] at h1; omega
+        have h1 := card_le_card hsub
+        rw [card_union_of_disjoint hdisj, card_image_of_injOn hinj, card_range] at h1; omega
       obtain ⟨m, hm⟩ := hL_odd; omega
-    have hsum_swap : ∑ i ∈ Finset.range L, #(Finset.univ.filter (M.Adj (f i))) =
-        ∑ w : V, #((Finset.range L).filter (fun i => M.Adj w (f i))) := by
-      simp_rw [Finset.card_filter]; rw [Finset.sum_comm]
-      apply Finset.sum_congr rfl; intro w _; apply Finset.sum_congr rfl; intro i _; simp [M.adj_comm]
-    have hsum_up : 2 * ∑ i ∈ Finset.range L, #(Finset.univ.filter (M.Adj (f i))) ≤ 4 * (n - #I) + (L - 1) * #I := by
+    have hsum_swap : ∑ i ∈ range L, #(univ.filter (M.Adj (f i))) =
+        ∑ w : V, #((range L).filter (fun i => M.Adj w (f i))) := by
+      simp_rw [card_filter]; rw [sum_comm]
+      apply sum_congr rfl; intro w _; apply sum_congr rfl; intro i _; simp [M.adj_comm]
+    have hsum_up : 2 * ∑ i ∈ range L, #(univ.filter (M.Adj (f i))) ≤ 4 * (n - #I) + (L - 1) * #I := by
       rw [hsum_swap]
-      have hpart : ∑ w : V, #((Finset.range L).filter (fun i => M.Adj w (f i))) =
-          ∑ w ∈ Finset.univ \ I, #((Finset.range L).filter (fun i => M.Adj w (f i))) +
-          ∑ w ∈ I, #((Finset.range L).filter (fun i => M.Adj w (f i))) := by
-        rw [← Finset.sum_union Finset.sdiff_disjoint, Finset.sdiff_union_of_subset (Finset.subset_univ I)]
-      have h1 : ∑ w ∈ Finset.univ \ I, #((Finset.range L).filter (fun i => M.Adj w (f i))) ≤ 2 * (n - #I) := by
-        calc _ ≤ ∑ _w ∈ Finset.univ \ I, 2 := Finset.sum_le_sum (fun w hw => hdeg_out w (Finset.mem_sdiff.mp hw).2)
-          _ = #(Finset.univ \ I) * 2 := by rw [Finset.sum_const, smul_eq_mul]
-          _ = 2 * (n - #I) := by rw [Finset.card_sdiff_of_subset (Finset.subset_univ I), Finset.card_univ, mul_comm]
-      have h2 : 2 * ∑ w ∈ I, #((Finset.range L).filter (fun i => M.Adj w (f i))) ≤ (L - 1) * #I := by
-        rw [Finset.mul_sum]
-        calc _ ≤ ∑ _w ∈ I, (L - 1) := Finset.sum_le_sum (fun w _ => hdeg_in w)
-          _ = (L - 1) * #I := by rw [Finset.sum_const, smul_eq_mul, mul_comm]
+      have hpart : ∑ w : V, #((range L).filter (fun i => M.Adj w (f i))) =
+          ∑ w ∈ univ \ I, #((range L).filter (fun i => M.Adj w (f i))) +
+          ∑ w ∈ I, #((range L).filter (fun i => M.Adj w (f i))) := by
+        rw [← sum_union sdiff_disjoint, sdiff_union_of_subset (subset_univ I)]
+      have h1 : ∑ w ∈ univ \ I, #((range L).filter (fun i => M.Adj w (f i))) ≤ 2 * (n - #I) := by
+        calc _ ≤ ∑ _w ∈ univ \ I, 2 := sum_le_sum (fun w hw => hdeg_out w (mem_sdiff.1 hw).2)
+          _ = #(univ \ I) * 2 := by rw [sum_const, smul_eq_mul]
+          _ = 2 * (n - #I) := by rw [card_sdiff_of_subset (subset_univ I), card_univ, mul_comm]
+      have h2 : 2 * ∑ w ∈ I, #((range L).filter (fun i => M.Adj w (f i))) ≤ (L - 1) * #I := by
+        rw [mul_sum]
+        calc _ ≤ ∑ _w ∈ I, (L - 1) := sum_le_sum (fun w _ => hdeg_in w)
+          _ = (L - 1) * #I := by rw [sum_const, smul_eq_mul, mul_comm]
       omega
-    have hsum_lo : L * #I ≤ ∑ i ∈ Finset.range L, #(Finset.univ.filter (M.Adj (f i))) := by
-      calc L * #I = ∑ _i ∈ Finset.range L, #I := by rw [Finset.sum_const, Finset.card_range, smul_eq_mul]
-        _ ≤ ∑ i ∈ Finset.range L, #(Finset.univ.filter (M.Adj (f i))) := Finset.sum_le_sum (fun i _ => hdv_le (f i))
-    have hI_le : #I ≤ n := (Finset.card_le_card (Finset.subset_univ I)).trans (by simp [n])
+    have hsum_lo : L * #I ≤ ∑ i ∈ range L, #(univ.filter (M.Adj (f i))) := by
+      calc L * #I = ∑ _i ∈ range L, #I := by rw [sum_const, card_range, smul_eq_mul]
+        _ ≤ ∑ i ∈ range L, #(univ.filter (M.Adj (f i))) := sum_le_sum (fun i _ => hdv_le (f i))
+    have hI_le : #I ≤ n := (card_le_card (subset_univ I)).trans (by simp [n])
     have hlin : (L + 5) * #I ≤ 4 * n := by
       have h4n : 4 * (n - #I) + (L - 1) * #I = 4 * n + (L - 5) * #I := by
         zify [hI_le, hL5, show 1 ≤ L by omega]; ring
@@ -396,7 +376,7 @@ theorem colorable_three_of_fourteen_fifths {V : Type} [Fintype V] (G : SimpleGra
     · exact hf_adj 3 (by omega)
     · have h4 := hf_adj 4 (by omega); rw [show 4 + 1 = L by omega, hf_loop] at h4; exact h4
   have hv_a0 : ∀ i : Fin 5, ¬ M.Adj v (a₀ i) := fun i h =>
-    hf_notI i.val (Finset.mem_filter.mpr ⟨Finset.mem_univ _, h⟩)
+    hf_notI i.val (mem_filter.2 ⟨mem_univ _, h⟩)
   let P₀ : Fin 5 → Prop := fun i => ∃ w : V, M.Adj v w ∧ M.Adj w (a₀ (i + 4)) ∧ M.Adj w (a₀ (i + 1))
   obtain ⟨rot, horbit⟩ := bool5_orbit (fun i => decide (P₀ i))
   let a : Fin 5 → V := fun i => a₀ (i + rot)
@@ -421,9 +401,9 @@ theorem colorable_three_of_fourteen_fifths {V : Type} [Fintype V] (G : SimpleGra
     by_cases hv' : M.Adj y v <;> by_cases h4 : M.Adj y (a (i + 4)) <;> by_cases h1 : M.Adj y (a (i + 1))
     · exact (hni ⟨y, hv'.symm, h4, h1⟩).elim
     all_goals simp [hv', h4, h1]
-  have hJ_true : ∀ {i : Fin 5}, decide (P₀ (i + rot)) = true → J i := fun h => (hJ_iff _).mp (of_decide_eq_true h)
+  have hJ_true : ∀ {i : Fin 5}, decide (P₀ (i + rot)) = true → J i := fun h => (hJ_iff _).1 (of_decide_eq_true h)
   have hJ_false : ∀ {i : Fin 5}, decide (P₀ (i + rot)) = false → ¬ J i := fun h hji =>
-    of_decide_eq_false h ((hJ_iff _).mpr hji)
+    of_decide_eq_false h ((hJ_iff _).2 hji)
   have ha01 : M.Adj (a 0) (a 1) := ha_adj 0
   have ha12 : M.Adj (a 1) (a 2) := ha_adj 1
   have ha23 : M.Adj (a 2) (a 3) := ha_adj 2
@@ -436,7 +416,7 @@ theorem colorable_three_of_fourteen_fifths {V : Type} [Fintype V] (G : SimpleGra
   · -- Case 1: J = ∅; S = 6, M = 2
     refine weighted_list_contra M hdeg [(a 0, 1), (a 1, 1), (a 2, 1), (a 3, 1), (a 4, 1), (v, 1)] 6 2
       rfl (fun y => ?_) (Or.inl ⟨hn_pos, by decide⟩)
-    simp only [List.map_cons, List.map_nil, List.sum_cons, List.sum_nil, add_zero, one_mul]
+    simp only [List.map_cons, map_nil, List.sum_cons, sum_nil, add_zero, one_mul]
     exact cap_case0 (ite_one_le _) (ite_one_le _) (ite_one_le _) (ite_one_le _) (ite_one_le _) (ite_one_le _)
       (h_edge_le y _ _ ha01) (h_edge_le y _ _ ha12) (h_edge_le y _ _ ha23) (h_edge_le y _ _ ha34) (h_edge_le y _ _ ha40)
       (h_notJ_le 0 (hJ_false h0) y) (h_notJ_le 1 (hJ_false h1) y) (h_notJ_le 2 (hJ_false h2) y)
@@ -449,7 +429,7 @@ theorem colorable_three_of_fourteen_fifths {V : Type} [Fintype V] (G : SimpleGra
     refine weighted_list_contra M hdeg
       [(a 0, 2), (a 1, 1), (a 2, 2), (a 3, 2), (a 4, 1), (v, 4), (w0, 1), (z0, 2), (z2, 1), (z3, 1)] 17 6
       rfl (fun y => ?_) (Or.inl ⟨hn_pos, by decide⟩)
-    simp only [List.map_cons, List.map_nil, List.sum_cons, List.sum_nil, add_zero, one_mul]
+    simp only [List.map_cons, map_nil, List.sum_cons, sum_nil, add_zero, one_mul]
     exact cap_case1 (ite_one_le _) (ite_one_le _) (ite_one_le _) (ite_one_le _) (ite_one_le _) (ite_one_le _)
       (h_edge_le y _ _ ha01) (h_edge_le y _ _ ha12) (h_edge_le y _ _ ha23) (h_edge_le y _ _ ha34) (h_edge_le y _ _ ha40)
       (h_notJ_le 1 (hJ_false h1) y) (h_notJ_le 2 (hJ_false h2) y) (h_notJ_le 3 (hJ_false h3) y) (h_notJ_le 4 (hJ_false h4) y)
@@ -464,14 +444,14 @@ theorem colorable_three_of_fourteen_fifths {V : Type} [Fintype V] (G : SimpleGra
     refine weighted_list_contra M hdeg
       [(a 0, 1), (a 1, 1), (a 2, 2), (a 3, 3), (a 4, 2), (v, 2), (w0, 1), (w1, 1), (z3, 1)] 14 5
       rfl (fun y => ?_) (Or.inr ⟨by decide, v, ?_⟩)
-    · simp only [List.map_cons, List.map_nil, List.sum_cons, List.sum_nil, add_zero, one_mul]
+    · simp only [List.map_cons, map_nil, List.sum_cons, sum_nil, add_zero, one_mul]
       exact cap_case2 (ite_one_le _) (ite_one_le _) (ite_one_le _) (ite_one_le _) (ite_one_le _) (ite_one_le _)
         (h_edge_le y _ _ ha01) (h_edge_le y _ _ ha12) (h_edge_le y _ _ ha23) (h_edge_le y _ _ ha34) (h_edge_le y _ _ ha40)
         (h_notJ_le 2 (hJ_false h2) y) (h_notJ_le 3 (hJ_false h3) y) (h_notJ_le 4 (hJ_false h4) y)
         (h_edge_le y _ _ hw0v) (h_edge_le y _ _ hw04.symm) (h_edge_le y _ _ hw01.symm)
         (h_edge_le y _ _ hw1v) (h_edge_le y _ _ hw10.symm) (h_edge_le y _ _ hw12.symm)
         (h_edge_le y _ _ hz3v) (h_edge_le y _ _ hz3a.symm)
-    · simp only [List.map_cons, List.map_nil, List.sum_cons, List.sum_nil, add_zero, one_mul,
+    · simp only [List.map_cons, map_nil, List.sum_cons, sum_nil, add_zero, one_mul,
         hv_a 0, hv_a 1, hv_a 2, hv_a 3, hv_a 4, M.loopless.irrefl v, hw0v, hw1v, hz3v, ite_false, ite_true]
       decide
   · -- Case 4: J = {0, 2}, K = {0, 2}; S = 17, M = 6
@@ -482,7 +462,7 @@ theorem colorable_three_of_fourteen_fifths {V : Type} [Fintype V] (G : SimpleGra
     refine weighted_list_contra M hdeg
       [(a 0, 2), (a 1, 1), (a 2, 2), (a 3, 1), (a 4, 1), (v, 4), (w0, 1), (w2, 1), (z0, 2), (z2, 2)] 17 6
       rfl (fun y => ?_) (Or.inl ⟨hn_pos, by decide⟩)
-    simp only [List.map_cons, List.map_nil, List.sum_cons, List.sum_nil, add_zero, one_mul]
+    simp only [List.map_cons, map_nil, List.sum_cons, sum_nil, add_zero, one_mul]
     exact cap_case3 (ite_one_le _) (ite_one_le _) (ite_one_le _) (ite_one_le _) (ite_one_le _) (ite_one_le _)
       (h_edge_le y _ _ ha01) (h_edge_le y _ _ ha12) (h_edge_le y _ _ ha23) (h_edge_le y _ _ ha34) (h_edge_le y _ _ ha40)
       (h_notJ_le 1 (hJ_false h1) y) (h_notJ_le 3 (hJ_false h3) y) (h_notJ_le 4 (hJ_false h4) y)
@@ -497,7 +477,7 @@ theorem colorable_three_of_fourteen_fifths {V : Type} [Fintype V] (G : SimpleGra
     refine weighted_list_contra M hdeg
       [(a 0, 2), (a 1, 1), (a 2, 2), (a 3, 3), (a 4, 3), (v, 2), (w0, 1), (w1, 2), (w2, 1)] 17 6
       rfl (fun y => ?_) (Or.inl ⟨hn_pos, by decide⟩)
-    simp only [List.map_cons, List.map_nil, List.sum_cons, List.sum_nil, add_zero, one_mul]
+    simp only [List.map_cons, map_nil, List.sum_cons, sum_nil, add_zero, one_mul]
     exact cap_case4 (ite_one_le _) (ite_one_le _) (ite_one_le _) (ite_one_le _) (ite_one_le _) (ite_one_le _)
       (h_edge_le y _ _ ha01) (h_edge_le y _ _ ha12) (h_edge_le y _ _ ha23) (h_edge_le y _ _ ha34) (h_edge_le y _ _ ha40)
       (h_notJ_le 3 (hJ_false h3) y) (h_notJ_le 4 (hJ_false h4) y)
@@ -512,7 +492,7 @@ theorem colorable_three_of_fourteen_fifths {V : Type} [Fintype V] (G : SimpleGra
     refine weighted_list_contra M hdeg
       [(a 0, 1), (a 1, 1), (a 2, 1), (a 3, 2), (a 4, 1), (v, 3), (w0, 1), (w1, 1), (w3, 1), (z3, 2)] 14 5
       rfl (fun y => ?_) (Or.inr ⟨by decide, a 0, ?_⟩)
-    · simp only [List.map_cons, List.map_nil, List.sum_cons, List.sum_nil, add_zero, one_mul]
+    · simp only [List.map_cons, map_nil, List.sum_cons, sum_nil, add_zero, one_mul]
       exact cap_case5 (ite_one_le _) (ite_one_le _) (ite_one_le _) (ite_one_le _) (ite_one_le _) (ite_one_le _)
         (h_edge_le y _ _ ha01) (h_edge_le y _ _ ha12) (h_edge_le y _ _ ha23) (h_edge_le y _ _ ha34) (h_edge_le y _ _ ha40)
         (h_notJ_le 2 (hJ_false h2) y) (h_notJ_le 4 (hJ_false h4) y)
@@ -520,7 +500,7 @@ theorem colorable_three_of_fourteen_fifths {V : Type} [Fintype V] (G : SimpleGra
         (h_edge_le y _ _ hw1v) (h_edge_le y _ _ hw10.symm) (h_edge_le y _ _ hw12.symm)
         (h_edge_le y _ _ hw3v) (h_edge_le y _ _ hw32.symm) (h_edge_le y _ _ hw34.symm)
         (h_edge_le y _ _ hz3v) (h_edge_le y _ _ hz3a.symm)
-    · simp only [List.map_cons, List.map_nil, List.sum_cons, List.sum_nil, add_zero, one_mul]
+    · simp only [List.map_cons, map_nil, List.sum_cons, sum_nil, add_zero, one_mul]
       have hna02 : ¬ M.Adj (a 0) (a 2) := fun h =>
         OMA.R_Erdos128_erdos_128_R2.not_adj_of_cliqueFree_three hMTF ha01 ha12 h
       have hna03 : ¬ M.Adj (a 0) (a 3) := fun h =>
@@ -543,7 +523,7 @@ theorem colorable_three_of_fourteen_fifths {V : Type} [Fintype V] (G : SimpleGra
     refine weighted_list_contra M hdeg
       [(a 0, 2), (a 1, 1), (a 2, 1), (a 3, 2), (a 4, 2), (v, 3), (w0, 1), (w1, 2), (w2, 2), (w3, 1)] 17 6
       rfl (fun y => ?_) (Or.inl ⟨hn_pos, by decide⟩)
-    simp only [List.map_cons, List.map_nil, List.sum_cons, List.sum_nil, add_zero, one_mul]
+    simp only [List.map_cons, map_nil, List.sum_cons, sum_nil, add_zero, one_mul]
     exact cap_case6 (ite_one_le _) (ite_one_le _) (ite_one_le _) (ite_one_le _) (ite_one_le _) (ite_one_le _)
       (h_edge_le y _ _ ha01) (h_edge_le y _ _ ha12) (h_edge_le y _ _ ha23) (h_edge_le y _ _ ha34) (h_edge_le y _ _ ha40)
       (h_notJ_le 4 (hJ_false h4) y)
@@ -561,7 +541,7 @@ theorem colorable_three_of_fourteen_fifths {V : Type} [Fintype V] (G : SimpleGra
       [(a 0, 3), (a 1, 3), (a 2, 3), (a 3, 3), (a 4, 3), (v, 4),
        (w0, 2), (w1, 2), (w2, 2), (w3, 2), (w4, 2)] 29 10
       rfl (fun y => ?_) (Or.inl ⟨hn_pos, by decide⟩)
-    simp only [List.map_cons, List.map_nil, List.sum_cons, List.sum_nil, add_zero]
+    simp only [List.map_cons, map_nil, List.sum_cons, sum_nil, add_zero]
     exact cap_case7 (ite_one_le _) (ite_one_le _) (ite_one_le _) (ite_one_le _) (ite_one_le _) (ite_one_le _)
       (h_edge_le y _ _ ha01) (h_edge_le y _ _ ha12) (h_edge_le y _ _ ha23) (h_edge_le y _ _ ha34) (h_edge_le y _ _ ha40)
       (h_edge_le y _ _ hw0v) (h_edge_le y _ _ hw04.symm) (h_edge_le y _ _ hw01.symm)

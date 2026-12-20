@@ -1,5 +1,9 @@
 import OMAReductions.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1
 import Mathlib
+open Bool (and_eq_true)
+open List (forall_mem_append range')
+open Nat (mod_lt)
+open Finset (card_le_card card_range mem_filter mem_map mem_range range sum_congr)
 
 open OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1
 
@@ -91,14 +95,14 @@ private theorem mark_contains {p d base width i j : ℕ} (hp : 0 < p)
   let q := (need+(p-1))/p
   change base+i = start+p*j at hj
   have hbase : base ≤ start+p*q := by
-    have hmod := Nat.mod_lt (need+(p-1)) hp
+    have hmod := mod_lt (need+(p-1)) hp
     have hdiv := Nat.div_add_mod (need+(p-1)) p
     change p*q+(need+(p-1))%p=need+(p-1) at hdiv
     dsimp [need] at hdiv hmod
     omega
   have hq : q ≤ j := by
     apply Nat.le_of_lt_succ
-    apply (Nat.div_lt_iff_lt_mul hp).mpr
+    apply (Nat.div_lt_iff_lt_mul hp).2
     rw [Nat.succ_mul, Nat.mul_comm j p]
     dsimp [need]
     omega
@@ -113,14 +117,14 @@ private theorem mark_contains {p d base width i j : ℕ} (hp : 0 < p)
   have hinside : offset < width := by omega
   have hcount : t < 1+(width-1-offset)/p := by
     have hm : p*t ≤ width-1-offset := by omega
-    have hdiv := (Nat.le_div_iff_mul_le hp).mpr (by simpa only [Nat.mul_comm] using hm : t*p ≤ width-1-offset)
+    have hdiv := (Nat.le_div_iff_mul_le hp).2 (by simpa only [Nat.mul_comm] using hm : t*p ≤ width-1-offset)
     omega
   have hdepth : 1+(width-1-offset)/p < 2^d := by
     have hd := Nat.div_le_self (width-1-offset) p
     omega
   unfold primeMarks
   rw [if_pos hinside, shift_bit]
-  refine ⟨by omega, (repeatMarks_bit _ _ _ _ hdepth).mpr ⟨t,hcount,?_⟩⟩
+  refine ⟨by omega, (repeatMarks_bit _ _ _ _ hdepth).2 ⟨t,hcount,?_⟩⟩
   omega
 
 private theorem marked_if_mem {ps : List ℕ} {p depth base width i : ℕ}
@@ -131,7 +135,7 @@ private theorem marked_if_mem {ps : List ℕ} {p depth base width i : ℕ}
   | cons q ps ih =>
     change Bit (primeMarks q depth base width ||| composite ps depth base width) i
     rw [or_bit]
-    rcases List.mem_cons.mp hp with rfl|h
+    rcases List.mem_cons.1 hp with rfl|h
     · exact Or.inl hm
     · exact Or.inr (ih h)
 
@@ -141,13 +145,13 @@ private theorem unit_marked (ps : List ℕ) (depth width : ℕ) :
   | nil => simp [composite, Bit]
   | cons p ps ih =>
     change Bit (primeMarks p depth 0 width ||| composite ps depth 0 width) 0
-    exact or_bit.mpr (Or.inr ih)
+    exact or_bit.2 (Or.inr ih)
 
 private theorem odd_factor {p q x : ℕ} (he : x=p*q) (odd : x%2=1) :
     p%2=1 ∧ q%2=1 := by
   rw [he, Nat.mul_mod] at odd
-  have hp := Nat.mod_lt p (by decide : 0<2)
-  have hq := Nat.mod_lt q (by decide : 0<2)
+  have hp := mod_lt p (by decide : 0<2)
+  have hq := mod_lt q (by decide : 0<2)
   have notp : p%2≠0 := by intro h; simp [h] at odd
   have notq : q%2≠0 := by intro h; simp [h] at odd
   omega
@@ -201,31 +205,31 @@ end OMA.PrimeProgression
 namespace OMA.PrimePopulation
 
 def population (width word : ℕ) : ℕ :=
-  ∑ i ∈ Finset.range width, (word.testBit i).toNat
+  ∑ i ∈ range width, (word.testBit i).toNat
 
 private theorem divide (left right word : ℕ) :
     population (left+right) word = population left word + population right (word >>> left) := by
   unfold population
   rw [Finset.sum_range_add]
   congr 1
-  apply Finset.sum_congr rfl
+  apply sum_congr rfl
   intro i _
   rw [Nat.testBit_shiftRight]
 
 private theorem crop (width word : ℕ) :
     population width (word % (1 <<< width)) = population width word := by
   unfold population
-  apply Finset.sum_congr rfl
+  apply sum_congr rfl
   intro i member
   rw [Nat.shiftLeft_eq, Nat.one_mul, Nat.testBit_mod_two_pow]
-  simp [Finset.mem_range.mp member]
+  simp [mem_range.1 member]
 
 private def octet (word : ℕ) : ℕ := (0x8776766576656554766565546554544376656554655454436554544354434332766565546554544365545443544343326554544354434332544343324332322176656554655454436554544354434332655454435443433254434332433232216554544354434332544343324332322154434332433232214332322132212110 >>> (4*(word%256)))%16
 
 private theorem octet_table : ∀ i : Fin 256, octet i.val = population 8 i.val := by decide +kernel
 
 private theorem octet_exact (word : ℕ) : octet word = population 8 word := by
-  have exact_table := octet_table ⟨word%256, Nat.mod_lt _ (by decide)⟩
+  have exact_table := octet_table ⟨word%256, mod_lt _ (by decide)⟩
   have lookup : octet (word%256) = octet word := by simp [octet]
   rw [lookup] at exact_table
   exact exact_table.trans (crop 8 word)
@@ -245,11 +249,11 @@ private theorem double_width (n : ℕ) : width (n+1) = width n + width n := by
 private theorem population_full (n : ℕ) : population n ((1 <<< n)-1) = n := by
   unfold population
   calc
-    _ = ∑ _i ∈ Finset.range n, (1 : ℕ) := by
-      apply Finset.sum_congr rfl
+    _ = ∑ _i ∈ range n, (1 : ℕ) := by
+      apply sum_congr rfl
       intro i hi
       rw [Nat.shiftLeft_eq, Nat.one_mul, Nat.testBit_two_pow_sub_one]
-      simp [Finset.mem_range.mp hi]
+      simp [mem_range.1 hi]
     _ = _ := by simp
 
 def countBlock : ℕ → ℕ → ℕ
@@ -289,12 +293,12 @@ theorem boundedCount (left right word : ℕ) (fit : word < 2^left) :
   simp [population]
 
 theorem card_eq (width word : ℕ) :
-    population width word = ((Finset.range width).filter (fun i => word.testBit i)).card := by
+    population width word = ((range width).filter (fun i => word.testBit i)).card := by
   classical
   calc
-    population width word = ∑ i ∈ Finset.range width, (if word.testBit i then (1:ℕ) else 0) := by
+    population width word = ∑ i ∈ range width, (if word.testBit i then (1:ℕ) else 0) := by
       unfold population
-      apply Finset.sum_congr rfl
+      apply sum_congr rfl
       intro i _
       cases word.testBit i <;> decide
     _ = _ := by simp
@@ -312,7 +316,7 @@ theorem prefixPop_exact {depth width word : ℕ} (h : width ≤ 32*2^depth) :
   conv_lhs => rw [hw,divide,crop]
   have hz : (word % (1 <<< width)) >>> width = 0 := by
     rw [Nat.shiftRight_eq_div_pow, Nat.shiftLeft_eq, Nat.one_mul]
-    exact Nat.div_eq_of_lt (Nat.mod_lt _ (by positivity))
+    exact Nat.div_eq_of_lt (mod_lt _ (by positivity))
   simp [hz,population]
 
 def oddCount (width : ℕ) : ℕ :=
@@ -332,17 +336,17 @@ theorem checkedSegment_lower {ps : List ℕ} {bound markDepth popDepth base widt
   unfold checkedSegment
   change width - prefixPop popDepth width word ≤ _
   rw [prefixPop_exact hpop,card_eq,Nat.count_eq_card_filter_range]
-  have all := Finset.card_filter_add_card_filter_not (s:=Finset.range width) (fun i => word.testBit i = true)
-  rw [Finset.card_range] at all
-  have decomp : width-((Finset.range width).filter fun i => word.testBit i = true).card =
-      ((Finset.range width).filter fun i => ¬word.testBit i = true).card := by omega
+  have all := Finset.card_filter_add_card_filter_not (s:=range width) (fun i => word.testBit i = true)
+  rw [card_range] at all
+  have decomp : width-((range width).filter fun i => word.testBit i = true).card =
+      ((range width).filter fun i => ¬word.testBit i = true).card := by omega
   rw [decomp]
-  apply Finset.card_le_card
+  apply card_le_card
   intro i hi
-  obtain ⟨hin,hzero⟩ := Finset.mem_filter.mp hi
-  have hlt := Finset.mem_range.mp hin
-  exact Finset.mem_filter.mpr ⟨hin,OMA.PrimeProgression.unmarked_prime complete hw hlt
-    (by omega) (Bool.eq_false_iff.mpr hzero)⟩
+  obtain ⟨hin,hzero⟩ := mem_filter.1 hi
+  have hlt := mem_range.1 hin
+  exact mem_filter.2 ⟨hin,OMA.PrimeProgression.unmarked_prime complete hw hlt
+    (by omega) (Bool.eq_false_iff.2 hzero)⟩
 
 theorem checkedSegment_add {ps : List ℕ} {bound markDepth popDepth base width current : ℕ}
     (complete : ∀ p ≤ bound, p.Prime → p%2=1 → p∈ps)
@@ -356,22 +360,22 @@ theorem checkedSegment_add {ps : List ℕ} {bound markDepth popDepth base width 
 theorem oddCount_le_primeCounting {n slots : ℕ} (lo : 2 ≤ n) (hi : slots ≤ (n+1)/2) :
     1+oddCount slots ≤ n.primeCounting := by
   let f : ℕ ↪ ℕ := ⟨fun i => 2*i+1, by intro i j eq; change 2*i+1 = 2*j+1 at eq; omega⟩
-  let odd := ((Finset.range slots).filter (fun i => (2*i+1).Prime)).map f
+  let odd := ((range slots).filter (fun i => (2*i+1).Prime)).map f
   have two : 2 ∉ odd := by
     intro h
-    obtain ⟨i,_,eq⟩ := Finset.mem_map.mp h
+    obtain ⟨i,_,eq⟩ := mem_map.1 h
     change 2*i+1 = 2 at eq
     omega
   have incl : insert 2 odd ⊆ Nat.primesLE n := by
     intro x hx
-    rcases Finset.mem_insert.mp hx with rfl | hx
-    · exact Nat.mem_primesLE.mpr ⟨lo,Nat.prime_two⟩
-    · obtain ⟨i,hi',eq⟩ := Finset.mem_map.mp hx
-      obtain ⟨hr,hp⟩ := Finset.mem_filter.mp hi'
-      have hlt := Finset.mem_range.mp hr
+    rcases Finset.mem_insert.1 hx with rfl | hx
+    · exact Nat.mem_primesLE.2 ⟨lo,Nat.prime_two⟩
+    · obtain ⟨i,hi',eq⟩ := mem_map.1 hx
+      obtain ⟨hr,hp⟩ := mem_filter.1 hi'
+      have hlt := mem_range.1 hr
       change 2*i+1 = x at eq
-      exact Nat.mem_primesLE.mpr ⟨by omega,eq ▸ hp⟩
-  have h := Finset.card_le_card incl
+      exact Nat.mem_primesLE.2 ⟨by omega,eq ▸ hp⟩
+  have h := card_le_card incl
   rw [Finset.card_insert_of_notMem two,Nat.primesLE_card_eq_primeCounting] at h
   have hc : odd.card = oddCount slots := by
     unfold odd oddCount
@@ -402,18 +406,18 @@ theorem sliceOdd_lower {ps : List ℕ} {bound markDepth base width left span : �
   let word := OMA.PrimeProgression.composite ps markDepth base width
   unfold sliceOdd
   rw [prefixPop_exact (depth_bound span), card_eq, Nat.count_eq_card_filter_range]
-  have all := Finset.card_filter_add_card_filter_not (s:=Finset.range span) (fun i => (word >>> left).testBit i = true)
-  rw [Finset.card_range] at all
-  have decomp : span-((Finset.range span).filter fun i => (word >>> left).testBit i = true).card =
-      ((Finset.range span).filter fun i => ¬(word >>> left).testBit i = true).card := by omega
+  have all := Finset.card_filter_add_card_filter_not (s:=range span) (fun i => (word >>> left).testBit i = true)
+  rw [card_range] at all
+  have decomp : span-((range span).filter fun i => (word >>> left).testBit i = true).card =
+      ((range span).filter fun i => ¬(word >>> left).testBit i = true).card := by omega
   rw [show OMA.PrimeProgression.composite ps markDepth base width = word from rfl, decomp]
-  apply Finset.card_le_card
+  apply card_le_card
   intro i hi
-  obtain ⟨hin,hzero⟩ := Finset.mem_filter.mp hi
-  have hlt := Finset.mem_range.mp hin
+  obtain ⟨hin,hzero⟩ := mem_filter.1 hi
+  have hlt := mem_range.1 hin
   rw [Nat.testBit_shiftRight] at hzero
-  exact Finset.mem_filter.mpr ⟨hin,OMA.PrimeProgression.unmarked_prime complete hw
-    (by omega : left+i<width) (by omega) (Bool.eq_false_iff.mpr hzero)⟩
+  exact mem_filter.2 ⟨hin,OMA.PrimeProgression.unmarked_prime complete hw
+    (by omega : left+i<width) (by omega) (Bool.eq_false_iff.2 hzero)⟩
 
 def checkRows (base width word : ℕ) : ℕ → ℕ → List Row → Bool
   | _, _, [] => true
@@ -438,7 +442,7 @@ theorem checkRows_counts {ps : List ℕ} {bound markDepth base width : ℕ}
     let word := OMA.PrimeProgression.composite ps markDepth base width
     let slots := (r.1+1)/2
     let span := slots-(base+left)
-    simp only [checkRows, Bool.and_eq_true, decide_eq_true_eq] at check
+    simp only [checkRows, and_eq_true, decide_eq_true_eq] at check
     obtain ⟨⟨hn, hleft, hend, hcount⟩,hrest⟩ := check
     change base+left ≤ slots at hleft
     change slots ≤ base+width at hend
@@ -455,7 +459,7 @@ theorem checkRows_counts {ps : List ℕ} {bound markDepth base width : ℕ}
       rw [heq]
       omega
     intro row hrow
-    rcases List.mem_cons.mp hrow with rfl|hm
+    rcases List.mem_cons.1 hrow with rfl|hm
     · exact ⟨hn,hl⟩
     · exact ih next hrest row hm
 
@@ -477,7 +481,7 @@ namespace OMA.PrimeRoster
 
 private def checks (q : ℕ) : Bool :=
   decide (3≤q ∧ q%2=1) &&
-  (List.range' 3 49).all (fun k => decide (q≤k ∨ q%k≠0))
+  (range' 3 49).all (fun k => decide (q≤k ∨ q%k≠0))
 
 def smallPrimes (bound : ℕ) : List ℕ :=
   (List.range (bound+1)).filter checks
@@ -485,10 +489,10 @@ def smallPrimes (bound : ℕ) : List ℕ :=
 theorem mem_smallPrimes {q bound : ℕ} (hq : q≤bound) (prime : q.Prime) (odd : q%2=1) :
     q ∈ smallPrimes bound := by
   unfold smallPrimes checks
-  simp only [List.mem_filter, List.mem_range, Bool.and_eq_true, decide_eq_true_eq, List.all_eq_true]
+  simp only [List.mem_filter, List.mem_range, and_eq_true, decide_eq_true_eq, List.all_eq_true]
   refine ⟨by omega, ⟨by have := prime.two_le; omega,odd⟩, ?_⟩
   intro k hk
-  have lower : 3≤k := (List.mem_range'_1.mp hk).1
+  have lower : 3≤k := (List.mem_range'_1.1 hk).1
   by_cases h : q≤k
   · exact Or.inl h
   · right
@@ -498,7 +502,7 @@ theorem mem_smallPrimes {q bound : ℕ} (hq : q≤bound) (prime : q.Prime) (odd 
 theorem prime_of_mem_smallPrimes {q bound : ℕ} (boundSmall : bound≤2702)
     (member : q ∈ smallPrimes bound) : q.Prime := by
   unfold smallPrimes checks at member
-  simp only [List.mem_filter, List.mem_range, Bool.and_eq_true, decide_eq_true_eq, List.all_eq_true] at member
+  simp only [List.mem_filter, List.mem_range, and_eq_true, decide_eq_true_eq, List.all_eq_true] at member
   obtain ⟨within,⟨large,odd⟩,all⟩ := member
   by_contra hn
   let p := q.minFac
@@ -516,8 +520,8 @@ theorem prime_of_mem_smallPrimes {q bound : ℕ} (boundSmall : bound≤2702)
     have hl := Nat.minFac_sq_le_self (by omega : 0<q) hn
     change p^2≤q at hl
     omega
-  have lt : p<q := (Nat.not_prime_iff_minFac_lt (by omega : 2≤q)).mp hn
-  have hb : p ∈ List.range' 3 49 := List.mem_range'_1.mpr ⟨plarge,by omega⟩
+  have lt : p<q := (Nat.not_prime_iff_minFac_lt (by omega : 2≤q)).1 hn
+  have hb : p ∈ range' 3 49 := List.mem_range'_1.2 ⟨plarge,by omega⟩
   exact (all p hb).elim (fun h => (Nat.not_le_of_lt lt) h) (fun h => h (Nat.mod_eq_zero_of_dvd dvd))
 
 end OMA.PrimeRoster
@@ -580,7 +584,7 @@ private theorem dispatchLower
     (check34 : ∀ row ∈ (Classical.choose chunk034_data), row.2.2.1 ≤ row.1.primeCounting) : H1 := by
   unfold H1
   rw [Classical.choose_spec lowerRows_data]
-  exact List.forall_mem_append.mpr ⟨check00,List.forall_mem_append.mpr ⟨check01,List.forall_mem_append.mpr ⟨check02,List.forall_mem_append.mpr ⟨check03,List.forall_mem_append.mpr ⟨check04,List.forall_mem_append.mpr ⟨check05,List.forall_mem_append.mpr ⟨check06,List.forall_mem_append.mpr ⟨check07,List.forall_mem_append.mpr ⟨check08,List.forall_mem_append.mpr ⟨check09,List.forall_mem_append.mpr ⟨check10,List.forall_mem_append.mpr ⟨check11,List.forall_mem_append.mpr ⟨check12,List.forall_mem_append.mpr ⟨check13,List.forall_mem_append.mpr ⟨check14,List.forall_mem_append.mpr ⟨check15,List.forall_mem_append.mpr ⟨check16,List.forall_mem_append.mpr ⟨check17,List.forall_mem_append.mpr ⟨check18,List.forall_mem_append.mpr ⟨check19,List.forall_mem_append.mpr ⟨check20,List.forall_mem_append.mpr ⟨check21,List.forall_mem_append.mpr ⟨check22,List.forall_mem_append.mpr ⟨check23,List.forall_mem_append.mpr ⟨check24,List.forall_mem_append.mpr ⟨check25,List.forall_mem_append.mpr ⟨check26,List.forall_mem_append.mpr ⟨check27,List.forall_mem_append.mpr ⟨check28,List.forall_mem_append.mpr ⟨check29,List.forall_mem_append.mpr ⟨check30,List.forall_mem_append.mpr ⟨check31,List.forall_mem_append.mpr ⟨check32,List.forall_mem_append.mpr ⟨check33,check34⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩
+  exact forall_mem_append.2 ⟨check00,forall_mem_append.2 ⟨check01,forall_mem_append.2 ⟨check02,forall_mem_append.2 ⟨check03,forall_mem_append.2 ⟨check04,forall_mem_append.2 ⟨check05,forall_mem_append.2 ⟨check06,forall_mem_append.2 ⟨check07,forall_mem_append.2 ⟨check08,forall_mem_append.2 ⟨check09,forall_mem_append.2 ⟨check10,forall_mem_append.2 ⟨check11,forall_mem_append.2 ⟨check12,forall_mem_append.2 ⟨check13,forall_mem_append.2 ⟨check14,forall_mem_append.2 ⟨check15,forall_mem_append.2 ⟨check16,forall_mem_append.2 ⟨check17,forall_mem_append.2 ⟨check18,forall_mem_append.2 ⟨check19,forall_mem_append.2 ⟨check20,forall_mem_append.2 ⟨check21,forall_mem_append.2 ⟨check22,forall_mem_append.2 ⟨check23,forall_mem_append.2 ⟨check24,forall_mem_append.2 ⟨check25,forall_mem_append.2 ⟨check26,forall_mem_append.2 ⟨check27,forall_mem_append.2 ⟨check28,forall_mem_append.2 ⟨check29,forall_mem_append.2 ⟨check30,forall_mem_append.2 ⟨check31,forall_mem_append.2 ⟨check32,forall_mem_append.2 ⟨check33,check34⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩
 
 private def gate00 : PLift (checkedSegment basePrimes 18 11 0 65536 = 12250) :=
   ⟨by
@@ -722,6 +726,13 @@ private theorem state13 : 133113 ≤ oddCount 886100 := by
   rw [gate13.down] at h
   exact h
 
+private theorem rowState {L : List Row} (hc : ∀ row ∈ L, 2 ≤ row.1 ∧ row.2.2.1 ≤ 1+oddCount ((row.1+1)/2))
+    {row : Row} (mem : row ∈ L) {n c : ℕ} (slot : (row.1+1)/2 = n := by decide)
+    (value : row.2.2.1 = c + 1 := by decide) : c ≤ oddCount n := by
+  have h := (hc row mem).2
+  rw [slot, value] at h
+  omega
+
 private def gate14 : PLift (checkRows 886100 23326 (composite basePrimes 18 886100 23326) 0 133113 (Classical.choose chunk000_data) = true) :=
   ⟨by
     rw [Classical.choose_spec chunk000_data]
@@ -736,16 +747,8 @@ private theorem checked00 :
     ∀ row ∈ (Classical.choose chunk000_data), row.2.2.1 ≤ row.1.primeCounting :=
   bounds_from_counts counts00
 
-private theorem state14 : 136373 ≤ oddCount 909426 := by
-  let row : Row := (1818852, 1819665, 136374, 5323)
-  have mem : row ∈ (Classical.choose chunk000_data) := by
-    rw [Classical.choose_spec chunk000_data]
-    decide
-  have h := (counts00 row mem).2
-  have slot : (row.1+1)/2 = 909426 := by decide
-  have value : row.2.2.1 = 136374 := rfl
-  rw [slot,value] at h
-  omega
+private theorem state14 : 136373 ≤ oddCount 909426 :=
+  rowState counts00 (row := (1818852, 1819665, 136374, 5323)) (by rw [Classical.choose_spec chunk000_data]; decide)
 
 private def gate15 : PLift (checkRows 909426 31947 (composite basePrimes 18 909426 31947) 0 136373 (Classical.choose chunk001_data) = true) :=
   ⟨by
@@ -761,16 +764,8 @@ private theorem checked01 :
     ∀ row ∈ (Classical.choose chunk001_data), row.2.2.1 ≤ row.1.primeCounting :=
   bounds_from_counts counts01
 
-private theorem state15 : 140836 ≤ oddCount 941373 := by
-  let row : Row := (1882745, 1884197, 140837, 5336)
-  have mem : row ∈ (Classical.choose chunk001_data) := by
-    rw [Classical.choose_spec chunk001_data]
-    decide
-  have h := (counts01 row mem).2
-  have slot : (row.1+1)/2 = 941373 := by decide
-  have value : row.2.2.1 = 140837 := rfl
-  rw [slot,value] at h
-  omega
+private theorem state15 : 140836 ≤ oddCount 941373 :=
+  rowState counts01 (row := (1882745, 1884197, 140837, 5336)) (by rw [Classical.choose_spec chunk001_data]; decide)
 
 private def gate16 : PLift (checkRows 941373 45915 (composite basePrimes 18 941373 45915) 0 140836 (Classical.choose chunk002_data) = true) :=
   ⟨by
@@ -786,16 +781,8 @@ private theorem checked02 :
     ∀ row ∈ (Classical.choose chunk002_data), row.2.2.1 ≤ row.1.primeCounting :=
   bounds_from_counts counts02
 
-private theorem state16 : 147157 ≤ oddCount 987288 := by
-  let row : Row := (1974576, 1975569, 147158, 5353)
-  have mem : row ∈ (Classical.choose chunk002_data) := by
-    rw [Classical.choose_spec chunk002_data]
-    decide
-  have h := (counts02 row mem).2
-  have slot : (row.1+1)/2 = 987288 := by decide
-  have value : row.2.2.1 = 147158 := rfl
-  rw [slot,value] at h
-  omega
+private theorem state16 : 147157 ≤ oddCount 987288 :=
+  rowState counts02 (row := (1974576, 1975569, 147158, 5353)) (by rw [Classical.choose_spec chunk002_data]; decide)
 
 private def gate17 : PLift (checkRows 987288 47075 (composite basePrimes 18 987288 47075) 0 147157 (Classical.choose chunk003_data) = true) :=
   ⟨by
@@ -811,16 +798,8 @@ private theorem checked03 :
     ∀ row ∈ (Classical.choose chunk003_data), row.2.2.1 ≤ row.1.primeCounting :=
   bounds_from_counts counts03
 
-private theorem state17 : 153676 ≤ oddCount 1034363 := by
-  let row : Row := (2068725, 2070192, 153677, 5370)
-  have mem : row ∈ (Classical.choose chunk003_data) := by
-    rw [Classical.choose_spec chunk003_data]
-    decide
-  have h := (counts03 row mem).2
-  have slot : (row.1+1)/2 = 1034363 := by decide
-  have value : row.2.2.1 = 153677 := rfl
-  rw [slot,value] at h
-  omega
+private theorem state17 : 153676 ≤ oddCount 1034363 :=
+  rowState counts03 (row := (2068725, 2070192, 153677, 5370)) (by rw [Classical.choose_spec chunk003_data]; decide)
 
 private def gate18 : PLift (checkRows 1034363 51059 (composite basePrimes 18 1034363 51059) 0 153676 (Classical.choose chunk004_data) = true) :=
   ⟨by
@@ -836,16 +815,8 @@ private theorem checked04 :
     ∀ row ∈ (Classical.choose chunk004_data), row.2.2.1 ≤ row.1.primeCounting :=
   bounds_from_counts counts04
 
-private theorem state18 : 160690 ≤ oddCount 1085422 := by
-  let row : Row := (2170844, 2172547, 160691, 5388)
-  have mem : row ∈ (Classical.choose chunk004_data) := by
-    rw [Classical.choose_spec chunk004_data]
-    decide
-  have h := (counts04 row mem).2
-  have slot : (row.1+1)/2 = 1085422 := by decide
-  have value : row.2.2.1 = 160691 := rfl
-  rw [slot,value] at h
-  omega
+private theorem state18 : 160690 ≤ oddCount 1085422 :=
+  rowState counts04 (row := (2170844, 2172547, 160691, 5388)) (by rw [Classical.choose_spec chunk004_data]; decide)
 
 private def gate19 : PLift (checkRows 1085422 51344 (composite basePrimes 18 1085422 51344) 0 160690 (Classical.choose chunk005_data) = true) :=
   ⟨by
@@ -861,16 +832,8 @@ private theorem checked05 :
     ∀ row ∈ (Classical.choose chunk005_data), row.2.2.1 ≤ row.1.primeCounting :=
   bounds_from_counts counts05
 
-private theorem state19 : 167729 ≤ oddCount 1136766 := by
-  let row : Row := (2273532, 2275471, 167730, 5405)
-  have mem : row ∈ (Classical.choose chunk005_data) := by
-    rw [Classical.choose_spec chunk005_data]
-    decide
-  have h := (counts05 row mem).2
-  have slot : (row.1+1)/2 = 1136766 := by decide
-  have value : row.2.2.1 = 167730 := rfl
-  rw [slot,value] at h
-  omega
+private theorem state19 : 167729 ≤ oddCount 1136766 :=
+  rowState counts05 (row := (2273532, 2275471, 167730, 5405)) (by rw [Classical.choose_spec chunk005_data]; decide)
 
 private def gate20 : PLift (checkRows 1136766 48689 (composite basePrimes 18 1136766 48689) 0 167729 (Classical.choose chunk006_data) = true) :=
   ⟨by
@@ -886,16 +849,8 @@ private theorem checked06 :
     ∀ row ∈ (Classical.choose chunk006_data), row.2.2.1 ≤ row.1.primeCounting :=
   bounds_from_counts counts06
 
-private theorem state20 : 174313 ≤ oddCount 1185455 := by
-  let row : Row := (2370909, 2372378, 174314, 5421)
-  have mem : row ∈ (Classical.choose chunk006_data) := by
-    rw [Classical.choose_spec chunk006_data]
-    decide
-  have h := (counts06 row mem).2
-  have slot : (row.1+1)/2 = 1185455 := by decide
-  have value : row.2.2.1 = 174314 := rfl
-  rw [slot,value] at h
-  omega
+private theorem state20 : 174313 ≤ oddCount 1185455 :=
+  rowState counts06 (row := (2370909, 2372378, 174314, 5421)) (by rw [Classical.choose_spec chunk006_data]; decide)
 
 private def gate21 : PLift (checkRows 1185455 40926 (composite basePrimes 18 1185455 40926) 0 174313 (Classical.choose chunk007_data) = true) :=
   ⟨by
@@ -911,16 +866,8 @@ private theorem checked07 :
     ∀ row ∈ (Classical.choose chunk007_data), row.2.2.1 ≤ row.1.primeCounting :=
   bounds_from_counts counts07
 
-private theorem state21 : 179873 ≤ oddCount 1226381 := by
-  let row : Row := (2452761, 2453920, 179874, 5433)
-  have mem : row ∈ (Classical.choose chunk007_data) := by
-    rw [Classical.choose_spec chunk007_data]
-    decide
-  have h := (counts07 row mem).2
-  have slot : (row.1+1)/2 = 1226381 := by decide
-  have value : row.2.2.1 = 179874 := rfl
-  rw [slot,value] at h
-  omega
+private theorem state21 : 179873 ≤ oddCount 1226381 :=
+  rowState counts07 (row := (2452761, 2453920, 179874, 5433)) (by rw [Classical.choose_spec chunk007_data]; decide)
 
 private def gate22 : PLift (checkRows 1226381 40055 (composite basePrimes 18 1226381 40055) 0 179873 (Classical.choose chunk008_data) = true) :=
   ⟨by
@@ -936,16 +883,8 @@ private theorem checked08 :
     ∀ row ∈ (Classical.choose chunk008_data), row.2.2.1 ≤ row.1.primeCounting :=
   bounds_from_counts counts08
 
-private theorem state22 : 185322 ≤ oddCount 1266436 := by
-  let row : Row := (2532872, 2534307, 185323, 5445)
-  have mem : row ∈ (Classical.choose chunk008_data) := by
-    rw [Classical.choose_spec chunk008_data]
-    decide
-  have h := (counts08 row mem).2
-  have slot : (row.1+1)/2 = 1266436 := by decide
-  have value : row.2.2.1 = 185323 := rfl
-  rw [slot,value] at h
-  omega
+private theorem state22 : 185322 ≤ oddCount 1266436 :=
+  rowState counts08 (row := (2532872, 2534307, 185323, 5445)) (by rw [Classical.choose_spec chunk008_data]; decide)
 
 private def gate23 : PLift (checkRows 1266436 45051 (composite basePrimes 18 1266436 45051) 0 185322 (Classical.choose chunk009_data) = true) :=
   ⟨by
@@ -961,16 +900,8 @@ private theorem checked09 :
     ∀ row ∈ (Classical.choose chunk009_data), row.2.2.1 ≤ row.1.primeCounting :=
   bounds_from_counts counts09
 
-private theorem state23 : 191411 ≤ oddCount 1311487 := by
-  let row : Row := (2622973, 2624343, 191412, 5458)
-  have mem : row ∈ (Classical.choose chunk009_data) := by
-    rw [Classical.choose_spec chunk009_data]
-    decide
-  have h := (counts09 row mem).2
-  have slot : (row.1+1)/2 = 1311487 := by decide
-  have value : row.2.2.1 = 191412 := rfl
-  rw [slot,value] at h
-  omega
+private theorem state23 : 191411 ≤ oddCount 1311487 :=
+  rowState counts09 (row := (2622973, 2624343, 191412, 5458)) (by rw [Classical.choose_spec chunk009_data]; decide)
 
 private def gate24 : PLift (checkRows 1311487 55181 (composite basePrimes 18 1311487 55181) 0 191411 (Classical.choose chunk010_data) = true) :=
   ⟨by
@@ -986,16 +917,8 @@ private theorem checked10 :
     ∀ row ∈ (Classical.choose chunk010_data), row.2.2.1 ≤ row.1.primeCounting :=
   bounds_from_counts counts10
 
-private theorem state24 : 198889 ≤ oddCount 1366668 := by
-  let row : Row := (2733335, 2734984, 198890, 5473)
-  have mem : row ∈ (Classical.choose chunk010_data) := by
-    rw [Classical.choose_spec chunk010_data]
-    decide
-  have h := (counts10 row mem).2
-  have slot : (row.1+1)/2 = 1366668 := by decide
-  have value : row.2.2.1 = 198890 := rfl
-  rw [slot,value] at h
-  omega
+private theorem state24 : 198889 ≤ oddCount 1366668 :=
+  rowState counts10 (row := (2733335, 2734984, 198890, 5473)) (by rw [Classical.choose_spec chunk010_data]; decide)
 
 private def gate25 : PLift (checkRows 1366668 55106 (composite basePrimes 18 1366668 55106) 0 198889 (Classical.choose chunk011_data) = true) :=
   ⟨by
@@ -1011,16 +934,8 @@ private theorem checked11 :
     ∀ row ∈ (Classical.choose chunk011_data), row.2.2.1 ≤ row.1.primeCounting :=
   bounds_from_counts counts11
 
-private theorem state25 : 206357 ≤ oddCount 1421774 := by
-  let row : Row := (2843547, 2846098, 206358, 5488)
-  have mem : row ∈ (Classical.choose chunk011_data) := by
-    rw [Classical.choose_spec chunk011_data]
-    decide
-  have h := (counts11 row mem).2
-  have slot : (row.1+1)/2 = 1421774 := by decide
-  have value : row.2.2.1 = 206358 := rfl
-  rw [slot,value] at h
-  omega
+private theorem state25 : 206357 ≤ oddCount 1421774 :=
+  rowState counts11 (row := (2843547, 2846098, 206358, 5488)) (by rw [Classical.choose_spec chunk011_data]; decide)
 
 private def gate26 : PLift (checkRows 1421774 64643 (composite basePrimes 18 1421774 64643) 0 206357 (Classical.choose chunk012_data) = true) :=
   ⟨by
@@ -1036,16 +951,8 @@ private theorem checked12 :
     ∀ row ∈ (Classical.choose chunk012_data), row.2.2.1 ≤ row.1.primeCounting :=
   bounds_from_counts counts12
 
-private theorem state26 : 214980 ≤ oddCount 1486417 := by
-  let row : Row := (2972833, 2974382, 214981, 5504)
-  have mem : row ∈ (Classical.choose chunk012_data) := by
-    rw [Classical.choose_spec chunk012_data]
-    decide
-  have h := (counts12 row mem).2
-  have slot : (row.1+1)/2 = 1486417 := by decide
-  have value : row.2.2.1 = 214981 := rfl
-  rw [slot,value] at h
-  omega
+private theorem state26 : 214980 ≤ oddCount 1486417 :=
+  rowState counts12 (row := (2972833, 2974382, 214981, 5504)) (by rw [Classical.choose_spec chunk012_data]; decide)
 
 private def gate27 : PLift (checkRows 1486417 55104 (composite basePrimes 18 1486417 55104) 0 214980 (Classical.choose chunk013_data) = true) :=
   ⟨by
@@ -1061,16 +968,8 @@ private theorem checked13 :
     ∀ row ∈ (Classical.choose chunk013_data), row.2.2.1 ≤ row.1.primeCounting :=
   bounds_from_counts counts13
 
-private theorem state27 : 222357 ≤ oddCount 1541521 := by
-  let row : Row := (3083041, 3084913, 222358, 5518)
-  have mem : row ∈ (Classical.choose chunk013_data) := by
-    rw [Classical.choose_spec chunk013_data]
-    decide
-  have h := (counts13 row mem).2
-  have slot : (row.1+1)/2 = 1541521 := by decide
-  have value : row.2.2.1 = 222358 := rfl
-  rw [slot,value] at h
-  omega
+private theorem state27 : 222357 ≤ oddCount 1541521 :=
+  rowState counts13 (row := (3083041, 3084913, 222358, 5518)) (by rw [Classical.choose_spec chunk013_data]; decide)
 
 private def gate28 : PLift (checkRows 1541521 61790 (composite basePrimes 18 1541521 61790) 0 222357 (Classical.choose chunk014_data) = true) :=
   ⟨by
@@ -1086,16 +985,8 @@ private theorem checked14 :
     ∀ row ∈ (Classical.choose chunk014_data), row.2.2.1 ≤ row.1.primeCounting :=
   bounds_from_counts counts14
 
-private theorem state28 : 230657 ≤ oddCount 1603311 := by
-  let row : Row := (3206622, 3208847, 230658, 5532)
-  have mem : row ∈ (Classical.choose chunk014_data) := by
-    rw [Classical.choose_spec chunk014_data]
-    decide
-  have h := (counts14 row mem).2
-  have slot : (row.1+1)/2 = 1603311 := by decide
-  have value : row.2.2.1 = 230658 := rfl
-  rw [slot,value] at h
-  omega
+private theorem state28 : 230657 ≤ oddCount 1603311 :=
+  rowState counts14 (row := (3206622, 3208847, 230658, 5532)) (by rw [Classical.choose_spec chunk014_data]; decide)
 
 private def gate29 : PLift (checkRows 1603311 87384 (composite basePrimes 18 1603311 87384) 0 230657 (Classical.choose chunk015_data) = true) :=
   ⟨by
@@ -1111,16 +1002,8 @@ private theorem checked15 :
     ∀ row ∈ (Classical.choose chunk015_data), row.2.2.1 ≤ row.1.primeCounting :=
   bounds_from_counts counts15
 
-private theorem state29 : 242296 ≤ oddCount 1690695 := by
-  let row : Row := (3381390, 3383945, 242297, 5552)
-  have mem : row ∈ (Classical.choose chunk015_data) := by
-    rw [Classical.choose_spec chunk015_data]
-    decide
-  have h := (counts15 row mem).2
-  have slot : (row.1+1)/2 = 1690695 := by decide
-  have value : row.2.2.1 = 242297 := rfl
-  rw [slot,value] at h
-  omega
+private theorem state29 : 242296 ≤ oddCount 1690695 :=
+  rowState counts15 (row := (3381390, 3383945, 242297, 5552)) (by rw [Classical.choose_spec chunk015_data]; decide)
 
 private def gate30 : PLift (checkRows 1690695 79589 (composite basePrimes 18 1690695 79589) 0 242296 (Classical.choose chunk016_data) = true) :=
   ⟨by
@@ -1136,16 +1019,8 @@ private theorem checked16 :
     ∀ row ∈ (Classical.choose chunk016_data), row.2.2.1 ≤ row.1.primeCounting :=
   bounds_from_counts counts16
 
-private theorem state30 : 252794 ≤ oddCount 1770284 := by
-  let row : Row := (3540567, 3542248, 252795, 5569)
-  have mem : row ∈ (Classical.choose chunk016_data) := by
-    rw [Classical.choose_spec chunk016_data]
-    decide
-  have h := (counts16 row mem).2
-  have slot : (row.1+1)/2 = 1770284 := by decide
-  have value : row.2.2.1 = 252795 := rfl
-  rw [slot,value] at h
-  omega
+private theorem state30 : 252794 ≤ oddCount 1770284 :=
+  rowState counts16 (row := (3540567, 3542248, 252795, 5569)) (by rw [Classical.choose_spec chunk016_data]; decide)
 
 private def gate31 : PLift (checkRows 1770284 55118 (composite basePrimes 18 1770284 55118) 0 252794 (Classical.choose chunk017_data) = true) :=
   ⟨by
@@ -1161,16 +1036,8 @@ private theorem checked17 :
     ∀ row ∈ (Classical.choose chunk017_data), row.2.2.1 ≤ row.1.primeCounting :=
   bounds_from_counts counts17
 
-private theorem state31 : 260119 ≤ oddCount 1825402 := by
-  let row : Row := (3650803, 3652670, 260120, 5580)
-  have mem : row ∈ (Classical.choose chunk017_data) := by
-    rw [Classical.choose_spec chunk017_data]
-    decide
-  have h := (counts17 row mem).2
-  have slot : (row.1+1)/2 = 1825402 := by decide
-  have value : row.2.2.1 = 260120 := rfl
-  rw [slot,value] at h
-  omega
+private theorem state31 : 260119 ≤ oddCount 1825402 :=
+  rowState counts17 (row := (3650803, 3652670, 260120, 5580)) (by rw [Classical.choose_spec chunk017_data]; decide)
 
 private def gate32 : PLift (checkRows 1825402 72675 (composite basePrimes 18 1825402 72675) 0 260119 (Classical.choose chunk018_data) = true) :=
   ⟨by
@@ -1186,16 +1053,8 @@ private theorem checked18 :
     ∀ row ∈ (Classical.choose chunk018_data), row.2.2.1 ≤ row.1.primeCounting :=
   bounds_from_counts counts18
 
-private theorem state32 : 269717 ≤ oddCount 1898077 := by
-  let row : Row := (3796154, 3798449, 269718, 5595)
-  have mem : row ∈ (Classical.choose chunk018_data) := by
-    rw [Classical.choose_spec chunk018_data]
-    decide
-  have h := (counts18 row mem).2
-  have slot : (row.1+1)/2 = 1898077 := by decide
-  have value : row.2.2.1 = 269718 := rfl
-  rw [slot,value] at h
-  omega
+private theorem state32 : 269717 ≤ oddCount 1898077 :=
+  rowState counts18 (row := (3796154, 3798449, 269718, 5595)) (by rw [Classical.choose_spec chunk018_data]; decide)
 
 private def gate33 : PLift (checkRows 1898077 83292 (composite basePrimes 18 1898077 83292) 0 269717 (Classical.choose chunk019_data) = true) :=
   ⟨by
@@ -1211,16 +1070,8 @@ private theorem checked19 :
     ∀ row ∈ (Classical.choose chunk019_data), row.2.2.1 ≤ row.1.primeCounting :=
   bounds_from_counts counts19
 
-private theorem state33 : 280735 ≤ oddCount 1981369 := by
-  let row : Row := (3962738, 3965831, 280736, 5611)
-  have mem : row ∈ (Classical.choose chunk019_data) := by
-    rw [Classical.choose_spec chunk019_data]
-    decide
-  have h := (counts19 row mem).2
-  have slot : (row.1+1)/2 = 1981369 := by decide
-  have value : row.2.2.1 = 280736 := rfl
-  rw [slot,value] at h
-  omega
+private theorem state33 : 280735 ≤ oddCount 1981369 :=
+  rowState counts19 (row := (3962738, 3965831, 280736, 5611)) (by rw [Classical.choose_spec chunk019_data]; decide)
 
 private def gate34 : PLift (checkRows 1981369 84117 (composite basePrimes 18 1981369 84117) 0 280735 (Classical.choose chunk020_data) = true) :=
   ⟨by
@@ -1236,16 +1087,8 @@ private theorem checked20 :
     ∀ row ∈ (Classical.choose chunk020_data), row.2.2.1 ≤ row.1.primeCounting :=
   bounds_from_counts counts20
 
-private theorem state34 : 291778 ≤ oddCount 2065486 := by
-  let row : Row := (4130971, 4133732, 291779, 5626)
-  have mem : row ∈ (Classical.choose chunk020_data) := by
-    rw [Classical.choose_spec chunk020_data]
-    decide
-  have h := (counts20 row mem).2
-  have slot : (row.1+1)/2 = 2065486 := by decide
-  have value : row.2.2.1 = 291779 := rfl
-  rw [slot,value] at h
-  omega
+private theorem state34 : 291778 ≤ oddCount 2065486 :=
+  rowState counts20 (row := (4130971, 4133732, 291779, 5626)) (by rw [Classical.choose_spec chunk020_data]; decide)
 
 private def gate35 : PLift (checkRows 2065486 86059 (composite basePrimes 18 2065486 86059) 0 291778 (Classical.choose chunk021_data) = true) :=
   ⟨by
@@ -1261,16 +1104,8 @@ private theorem checked21 :
     ∀ row ∈ (Classical.choose chunk021_data), row.2.2.1 ≤ row.1.primeCounting :=
   bounds_from_counts counts21
 
-private theorem state35 : 303031 ≤ oddCount 2151545 := by
-  let row : Row := (4303089, 4305518, 303032, 5641)
-  have mem : row ∈ (Classical.choose chunk021_data) := by
-    rw [Classical.choose_spec chunk021_data]
-    decide
-  have h := (counts21 row mem).2
-  have slot : (row.1+1)/2 = 2151545 := by decide
-  have value : row.2.2.1 = 303032 := rfl
-  rw [slot,value] at h
-  omega
+private theorem state35 : 303031 ≤ oddCount 2151545 :=
+  rowState counts21 (row := (4303089, 4305518, 303032, 5641)) (by rw [Classical.choose_spec chunk021_data]; decide)
 
 private def gate36 : PLift (checkRows 2151545 70662 (composite basePrimes 18 2151545 70662) 0 303031 (Classical.choose chunk022_data) = true) :=
   ⟨by
@@ -1286,16 +1121,8 @@ private theorem checked22 :
     ∀ row ∈ (Classical.choose chunk022_data), row.2.2.1 ≤ row.1.primeCounting :=
   bounds_from_counts counts22
 
-private theorem state36 : 312296 ≤ oddCount 2222207 := by
-  let row : Row := (4444414, 4447346, 312297, 5653)
-  have mem : row ∈ (Classical.choose chunk022_data) := by
-    rw [Classical.choose_spec chunk022_data]
-    decide
-  have h := (counts22 row mem).2
-  have slot : (row.1+1)/2 = 2222207 := by decide
-  have value : row.2.2.1 = 312297 := rfl
-  rw [slot,value] at h
-  omega
+private theorem state36 : 312296 ≤ oddCount 2222207 :=
+  rowState counts22 (row := (4444414, 4447346, 312297, 5653)) (by rw [Classical.choose_spec chunk022_data]; decide)
 
 private def gate37 : PLift (checkRows 2222207 93746 (composite basePrimes 18 2222207 93746) 0 312296 (Classical.choose chunk023_data) = true) :=
   ⟨by
@@ -1311,16 +1138,8 @@ private theorem checked23 :
     ∀ row ∈ (Classical.choose chunk023_data), row.2.2.1 ≤ row.1.primeCounting :=
   bounds_from_counts counts23
 
-private theorem state37 : 324529 ≤ oddCount 2315953 := by
-  let row : Row := (4631906, 4634790, 324530, 5668)
-  have mem : row ∈ (Classical.choose chunk023_data) := by
-    rw [Classical.choose_spec chunk023_data]
-    decide
-  have h := (counts23 row mem).2
-  have slot : (row.1+1)/2 = 2315953 := by decide
-  have value : row.2.2.1 = 324530 := rfl
-  rw [slot,value] at h
-  omega
+private theorem state37 : 324529 ≤ oddCount 2315953 :=
+  rowState counts23 (row := (4631906, 4634790, 324530, 5668)) (by rw [Classical.choose_spec chunk023_data]; decide)
 
 private def gate38 : PLift (checkRows 2315953 94912 (composite basePrimes 18 2315953 94912) 0 324529 (Classical.choose chunk024_data) = true) :=
   ⟨by
@@ -1336,16 +1155,8 @@ private theorem checked24 :
     ∀ row ∈ (Classical.choose chunk024_data), row.2.2.1 ≤ row.1.primeCounting :=
   bounds_from_counts counts24
 
-private theorem state38 : 336857 ≤ oddCount 2410865 := by
-  let row : Row := (4821729, 4824592, 336858, 5683)
-  have mem : row ∈ (Classical.choose chunk024_data) := by
-    rw [Classical.choose_spec chunk024_data]
-    decide
-  have h := (counts24 row mem).2
-  have slot : (row.1+1)/2 = 2410865 := by decide
-  have value : row.2.2.1 = 336858 := rfl
-  rw [slot,value] at h
-  omega
+private theorem state38 : 336857 ≤ oddCount 2410865 :=
+  rowState counts24 (row := (4821729, 4824592, 336858, 5683)) (by rw [Classical.choose_spec chunk024_data]; decide)
 
 private def gate39 : PLift (checkRows 2410865 111080 (composite basePrimes 18 2410865 111080) 0 336857 (Classical.choose chunk025_data) = true) :=
   ⟨by
@@ -1361,16 +1172,8 @@ private theorem checked25 :
     ∀ row ∈ (Classical.choose chunk025_data), row.2.2.1 ≤ row.1.primeCounting :=
   bounds_from_counts counts25
 
-private theorem state39 : 351340 ≤ oddCount 2521945 := by
-  let row : Row := (5043889, 5048262, 351341, 5700)
-  have mem : row ∈ (Classical.choose chunk025_data) := by
-    rw [Classical.choose_spec chunk025_data]
-    decide
-  have h := (counts25 row mem).2
-  have slot : (row.1+1)/2 = 2521945 := by decide
-  have value : row.2.2.1 = 351341 := rfl
-  rw [slot,value] at h
-  omega
+private theorem state39 : 351340 ≤ oddCount 2521945 :=
+  rowState counts25 (row := (5043889, 5048262, 351341, 5700)) (by rw [Classical.choose_spec chunk025_data]; decide)
 
 private def gate40 : PLift (checkRows 2521945 124400 (composite basePrimes 18 2521945 124400) 0 351340 (Classical.choose chunk026_data) = true) :=
   ⟨by
@@ -1386,16 +1189,8 @@ private theorem checked26 :
     ∀ row ∈ (Classical.choose chunk026_data), row.2.2.1 ≤ row.1.primeCounting :=
   bounds_from_counts counts26
 
-private theorem state40 : 367431 ≤ oddCount 2646345 := by
-  let row : Row := (5292689, 5296450, 367432, 5717)
-  have mem : row ∈ (Classical.choose chunk026_data) := by
-    rw [Classical.choose_spec chunk026_data]
-    decide
-  have h := (counts26 row mem).2
-  have slot : (row.1+1)/2 = 2646345 := by decide
-  have value : row.2.2.1 = 367432 := rfl
-  rw [slot,value] at h
-  omega
+private theorem state40 : 367431 ≤ oddCount 2646345 :=
+  rowState counts26 (row := (5292689, 5296450, 367432, 5717)) (by rw [Classical.choose_spec chunk026_data]; decide)
 
 private def gate41 : PLift (checkRows 2646345 132194 (composite basePrimes 18 2646345 132194) 0 367431 (Classical.choose chunk027_data) = true) :=
   ⟨by
@@ -1411,16 +1206,8 @@ private theorem checked27 :
     ∀ row ∈ (Classical.choose chunk027_data), row.2.2.1 ≤ row.1.primeCounting :=
   bounds_from_counts counts27
 
-private theorem state41 : 384421 ≤ oddCount 2778539 := by
-  let row : Row := (5557077, 5560171, 384422, 5735)
-  have mem : row ∈ (Classical.choose chunk027_data) := by
-    rw [Classical.choose_spec chunk027_data]
-    decide
-  have h := (counts27 row mem).2
-  have slot : (row.1+1)/2 = 2778539 := by decide
-  have value : row.2.2.1 = 384422 := rfl
-  rw [slot,value] at h
-  omega
+private theorem state41 : 384421 ≤ oddCount 2778539 :=
+  rowState counts27 (row := (5557077, 5560171, 384422, 5735)) (by rw [Classical.choose_spec chunk027_data]; decide)
 
 private def gate42 : PLift (checkRows 2778539 110751 (composite basePrimes 18 2778539 110751) 0 384421 (Classical.choose chunk028_data) = true) :=
   ⟨by
@@ -1436,16 +1223,8 @@ private theorem checked28 :
     ∀ row ∈ (Classical.choose chunk028_data), row.2.2.1 ≤ row.1.primeCounting :=
   bounds_from_counts counts28
 
-private theorem state42 : 398630 ≤ oddCount 2889290 := by
-  let row : Row := (5778579, 5781943, 398631, 5750)
-  have mem : row ∈ (Classical.choose chunk028_data) := by
-    rw [Classical.choose_spec chunk028_data]
-    decide
-  have h := (counts28 row mem).2
-  have slot : (row.1+1)/2 = 2889290 := by decide
-  have value : row.2.2.1 = 398631 := rfl
-  rw [slot,value] at h
-  omega
+private theorem state42 : 398630 ≤ oddCount 2889290 :=
+  rowState counts28 (row := (5778579, 5781943, 398631, 5750)) (by rw [Classical.choose_spec chunk028_data]; decide)
 
 private def gate43 : PLift (checkRows 2889290 105977 (composite basePrimes 18 2889290 105977) 0 398630 (Classical.choose chunk029_data) = true) :=
   ⟨by
@@ -1461,16 +1240,8 @@ private theorem checked29 :
     ∀ row ∈ (Classical.choose chunk029_data), row.2.2.1 ≤ row.1.primeCounting :=
   bounds_from_counts counts29
 
-private theorem state43 : 412257 ≤ oddCount 2995267 := by
-  let row : Row := (5990533, 5994166, 412258, 5763)
-  have mem : row ∈ (Classical.choose chunk029_data) := by
-    rw [Classical.choose_spec chunk029_data]
-    decide
-  have h := (counts29 row mem).2
-  have slot : (row.1+1)/2 = 2995267 := by decide
-  have value : row.2.2.1 = 412258 := rfl
-  rw [slot,value] at h
-  omega
+private theorem state43 : 412257 ≤ oddCount 2995267 :=
+  rowState counts29 (row := (5990533, 5994166, 412258, 5763)) (by rw [Classical.choose_spec chunk029_data]; decide)
 
 private def gate44 : PLift (checkRows 2995267 116898 (composite basePrimes 18 2995267 116898) 0 412257 (Classical.choose chunk030_data) = true) :=
   ⟨by
@@ -1486,16 +1257,8 @@ private theorem checked30 :
     ∀ row ∈ (Classical.choose chunk030_data), row.2.2.1 ≤ row.1.primeCounting :=
   bounds_from_counts counts30
 
-private theorem state44 : 427179 ≤ oddCount 3112165 := by
-  let row : Row := (6224329, 6227389, 427180, 5777)
-  have mem : row ∈ (Classical.choose chunk030_data) := by
-    rw [Classical.choose_spec chunk030_data]
-    decide
-  have h := (counts30 row mem).2
-  have slot : (row.1+1)/2 = 3112165 := by decide
-  have value : row.2.2.1 = 427180 := rfl
-  rw [slot,value] at h
-  omega
+private theorem state44 : 427179 ≤ oddCount 3112165 :=
+  rowState counts30 (row := (6224329, 6227389, 427180, 5777)) (by rw [Classical.choose_spec chunk030_data]; decide)
 
 private def gate45 : PLift (checkRows 3112165 119565 (composite basePrimes 18 3112165 119565) 0 427179 (Classical.choose chunk031_data) = true) :=
   ⟨by
@@ -1511,16 +1274,8 @@ private theorem checked31 :
     ∀ row ∈ (Classical.choose chunk031_data), row.2.2.1 ≤ row.1.primeCounting :=
   bounds_from_counts counts31
 
-private theorem state45 : 442432 ≤ oddCount 3231730 := by
-  let row : Row := (6463459, 6466586, 442433, 5791)
-  have mem : row ∈ (Classical.choose chunk031_data) := by
-    rw [Classical.choose_spec chunk031_data]
-    decide
-  have h := (counts31 row mem).2
-  have slot : (row.1+1)/2 = 3231730 := by decide
-  have value : row.2.2.1 = 442433 := rfl
-  rw [slot,value] at h
-  omega
+private theorem state45 : 442432 ≤ oddCount 3231730 :=
+  rowState counts31 (row := (6463459, 6466586, 442433, 5791)) (by rw [Classical.choose_spec chunk031_data]; decide)
 
 private def gate46 : PLift (checkRows 3231730 115384 (composite basePrimes 18 3231730 115384) 0 442432 (Classical.choose chunk032_data) = true) :=
   ⟨by
@@ -1536,16 +1291,8 @@ private theorem checked32 :
     ∀ row ∈ (Classical.choose chunk032_data), row.2.2.1 ≤ row.1.primeCounting :=
   bounds_from_counts counts32
 
-private theorem state46 : 457125 ≤ oddCount 3347114 := by
-  let row : Row := (6694227, 6697494, 457126, 5804)
-  have mem : row ∈ (Classical.choose chunk032_data) := by
-    rw [Classical.choose_spec chunk032_data]
-    decide
-  have h := (counts32 row mem).2
-  have slot : (row.1+1)/2 = 3347114 := by decide
-  have value : row.2.2.1 = 457126 := rfl
-  rw [slot,value] at h
-  omega
+private theorem state46 : 457125 ≤ oddCount 3347114 :=
+  rowState counts32 (row := (6694227, 6697494, 457126, 5804)) (by rw [Classical.choose_spec chunk032_data]; decide)
 
 private def gate47 : PLift (checkRows 3347114 134568 (composite basePrimes 18 3347114 134568) 0 457125 (Classical.choose chunk033_data) = true) :=
   ⟨by
@@ -1561,16 +1308,8 @@ private theorem checked33 :
     ∀ row ∈ (Classical.choose chunk033_data), row.2.2.1 ≤ row.1.primeCounting :=
   bounds_from_counts counts33
 
-private theorem state47 : 474324 ≤ oddCount 3481682 := by
-  let row : Row := (6963363, 6968823, 474325, 5819)
-  have mem : row ∈ (Classical.choose chunk033_data) := by
-    rw [Classical.choose_spec chunk033_data]
-    decide
-  have h := (counts33 row mem).2
-  have slot : (row.1+1)/2 = 3481682 := by decide
-  have value : row.2.2.1 = 474325 := rfl
-  rw [slot,value] at h
-  omega
+private theorem state47 : 474324 ≤ oddCount 3481682 :=
+  rowState counts33 (row := (6963363, 6968823, 474325, 5819)) (by rw [Classical.choose_spec chunk033_data]; decide)
 
 private def gate48 : PLift (checkRows 3481682 169696 (composite basePrimes 18 3481682 169696) 0 474324 (Classical.choose chunk034_data) = true) :=
   ⟨by
@@ -1586,16 +1325,8 @@ private theorem checked34 :
     ∀ row ∈ (Classical.choose chunk034_data), row.2.2.1 ≤ row.1.primeCounting :=
   bounds_from_counts counts34
 
-private theorem state48 : 495832 ≤ oddCount 3651378 := by
-  let row : Row := (7302755, 7307735, 495833, 5836)
-  have mem : row ∈ (Classical.choose chunk034_data) := by
-    rw [Classical.choose_spec chunk034_data]
-    decide
-  have h := (counts34 row mem).2
-  have slot : (row.1+1)/2 = 3651378 := by decide
-  have value : row.2.2.1 = 495833 := rfl
-  rw [slot,value] at h
-  omega
+private theorem state48 : 495832 ≤ oddCount 3651378 :=
+  rowState counts34 (row := (7302755, 7307735, 495833, 5836)) (by rw [Classical.choose_spec chunk034_data]; decide)
 
 theorem OMA.solution : OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.H1 :=
   dispatchLower checked00 checked01 checked02 checked03 checked04 checked05 checked06 checked07 checked08 checked09 checked10 checked11 checked12 checked13 checked14 checked15 checked16 checked17 checked18 checked19 checked20 checked21 checked22 checked23 checked24 checked25 checked26 checked27 checked28 checked29 checked30 checked31 checked32 checked33 checked34

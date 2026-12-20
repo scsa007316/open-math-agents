@@ -1,5 +1,10 @@
 import OMAReductions.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1
 import Mathlib
+open Bool (and_eq_true)
+open List (forall_mem_append range')
+open Nat (mod_lt)
+open Finset (card_le_card card_map card_range mem_filter mem_insert mem_map mem_range range sum_congr)
+open OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1 (chunk035_data chunk036_data chunk037_data chunk038_data chunk039_data chunk040_data chunk041_data chunk042_data chunk043_data chunk044_data chunk045_data chunk046_data chunk047_data chunk048_data chunk049_data chunk050_data chunk051_data chunk052_data chunk053_data chunk054_data chunk055_data chunk056_data chunk057_data chunk058_data chunk059_data chunk060_data chunk061_data chunk062_data chunk063_data chunk064_data chunk065_data chunk066_data chunk067_data chunk068_data chunk069_data)
 
 /-! A bitmap for a bounded arithmetic progression. -/
 namespace OMA.PrimeProgression
@@ -89,14 +94,14 @@ private theorem mark_contains {p d base width i j : ℕ} (hp : 0 < p)
   let q := (need+(p-1))/p
   change base+i = start+p*j at hj
   have hbase : base ≤ start+p*q := by
-    have hmod := Nat.mod_lt (need+(p-1)) hp
+    have hmod := mod_lt (need+(p-1)) hp
     have hdiv := Nat.div_add_mod (need+(p-1)) p
     change p*q+(need+(p-1))%p=need+(p-1) at hdiv
     dsimp [need] at hdiv hmod
     omega
   have hq : q ≤ j := by
     apply Nat.le_of_lt_succ
-    apply (Nat.div_lt_iff_lt_mul hp).mpr
+    apply (Nat.div_lt_iff_lt_mul hp).2
     rw [Nat.succ_mul, Nat.mul_comm j p]
     dsimp [need]
     omega
@@ -111,14 +116,14 @@ private theorem mark_contains {p d base width i j : ℕ} (hp : 0 < p)
   have hinside : offset < width := by omega
   have hcount : t < 1+(width-1-offset)/p := by
     have hm : p*t ≤ width-1-offset := by omega
-    have hdiv := (Nat.le_div_iff_mul_le hp).mpr (by simpa only [Nat.mul_comm] using hm : t*p ≤ width-1-offset)
+    have hdiv := (Nat.le_div_iff_mul_le hp).2 (by simpa only [Nat.mul_comm] using hm : t*p ≤ width-1-offset)
     omega
   have hdepth : 1+(width-1-offset)/p < 2^d := by
     have hd := Nat.div_le_self (width-1-offset) p
     omega
   unfold primeMarks
   rw [if_pos hinside, shift_bit]
-  refine ⟨by omega, (repeatMarks_bit _ _ _ _ hdepth).mpr ⟨t,hcount,?_⟩⟩
+  refine ⟨by omega, (repeatMarks_bit _ _ _ _ hdepth).2 ⟨t,hcount,?_⟩⟩
   omega
 
 private theorem marked_if_mem {ps : List ℕ} {p depth base width i : ℕ}
@@ -129,7 +134,7 @@ private theorem marked_if_mem {ps : List ℕ} {p depth base width i : ℕ}
   | cons q ps ih =>
     change Bit (primeMarks q depth base width ||| composite ps depth base width) i
     rw [or_bit]
-    rcases List.mem_cons.mp hp with rfl|h
+    rcases List.mem_cons.1 hp with rfl|h
     · exact Or.inl hm
     · exact Or.inr (ih h)
 
@@ -139,13 +144,13 @@ private theorem unit_marked (ps : List ℕ) (depth width : ℕ) :
   | nil => simp [composite, Bit]
   | cons p ps ih =>
     change Bit (primeMarks p depth 0 width ||| composite ps depth 0 width) 0
-    exact or_bit.mpr (Or.inr ih)
+    exact or_bit.2 (Or.inr ih)
 
 private theorem odd_factor {p q x : ℕ} (he : x=p*q) (odd : x%2=1) :
     p%2=1 ∧ q%2=1 := by
   rw [he, Nat.mul_mod] at odd
-  have hp := Nat.mod_lt p (by decide : 0<2)
-  have hq := Nat.mod_lt q (by decide : 0<2)
+  have hp := mod_lt p (by decide : 0<2)
+  have hq := mod_lt q (by decide : 0<2)
   have notp : p%2≠0 := by intro h; simp [h] at odd
   have notq : q%2≠0 := by intro h; simp [h] at odd
   omega
@@ -199,31 +204,31 @@ end OMA.PrimeProgression
 namespace OMA.PrimePopulation
 
 def population (width word : ℕ) : ℕ :=
-  ∑ i ∈ Finset.range width, (word.testBit i).toNat
+  ∑ i ∈ range width, (word.testBit i).toNat
 
 private theorem divide (left right word : ℕ) :
     population (left+right) word = population left word + population right (word >>> left) := by
   unfold population
   rw [Finset.sum_range_add]
   congr 1
-  apply Finset.sum_congr rfl
+  apply sum_congr rfl
   intro i _
   rw [Nat.testBit_shiftRight]
 
 private theorem crop (width word : ℕ) :
     population width (word % (1 <<< width)) = population width word := by
   unfold population
-  apply Finset.sum_congr rfl
+  apply sum_congr rfl
   intro i member
   rw [Nat.shiftLeft_eq, Nat.one_mul, Nat.testBit_mod_two_pow]
-  simp [Finset.mem_range.mp member]
+  simp [mem_range.1 member]
 
 private def octet (word : ℕ) : ℕ := (0x8776766576656554766565546554544376656554655454436554544354434332766565546554544365545443544343326554544354434332544343324332322176656554655454436554544354434332655454435443433254434332433232216554544354434332544343324332322154434332433232214332322132212110 >>> (4*(word%256)))%16
 
 private theorem octet_table : ∀ i : Fin 256, octet i.val = population 8 i.val := by decide +kernel
 
 private theorem octet_exact (word : ℕ) : octet word = population 8 word := by
-  have exact_table := octet_table ⟨word%256, Nat.mod_lt _ (by decide)⟩
+  have exact_table := octet_table ⟨word%256, mod_lt _ (by decide)⟩
   have lookup : octet (word%256) = octet word := by simp [octet]
   rw [lookup] at exact_table
   exact exact_table.trans (crop 8 word)
@@ -243,11 +248,11 @@ private theorem double_width (n : ℕ) : width (n+1) = width n + width n := by
 private theorem population_full (n : ℕ) : population n ((1 <<< n)-1) = n := by
   unfold population
   calc
-    _ = ∑ _i ∈ Finset.range n, (1 : ℕ) := by
-      apply Finset.sum_congr rfl
+    _ = ∑ _i ∈ range n, (1 : ℕ) := by
+      apply sum_congr rfl
       intro i hi
       rw [Nat.shiftLeft_eq, Nat.one_mul, Nat.testBit_two_pow_sub_one]
-      simp [Finset.mem_range.mp hi]
+      simp [mem_range.1 hi]
     _ = _ := by simp
 
 def countBlock : ℕ → ℕ → ℕ
@@ -287,12 +292,12 @@ theorem boundedCount (left right word : ℕ) (fit : word < 2^left) :
   simp [population]
 
 theorem card_eq (width word : ℕ) :
-    population width word = ((Finset.range width).filter (fun i => word.testBit i)).card := by
+    population width word = ((range width).filter (fun i => word.testBit i)).card := by
   classical
   calc
-    population width word = ∑ i ∈ Finset.range width, (if word.testBit i then (1:ℕ) else 0) := by
+    population width word = ∑ i ∈ range width, (if word.testBit i then (1:ℕ) else 0) := by
       unfold population
-      apply Finset.sum_congr rfl
+      apply sum_congr rfl
       intro i _
       cases word.testBit i <;> decide
     _ = _ := by simp
@@ -310,7 +315,7 @@ theorem prefixPop_exact {depth width word : ℕ} (h : width ≤ 32*2^depth) :
   conv_lhs => rw [hw,divide,crop]
   have hz : (word % (1 <<< width)) >>> width = 0 := by
     rw [Nat.shiftRight_eq_div_pow, Nat.shiftLeft_eq, Nat.one_mul]
-    exact Nat.div_eq_of_lt (Nat.mod_lt _ (by positivity))
+    exact Nat.div_eq_of_lt (mod_lt _ (by positivity))
   simp [hz,population]
 
 def oddCount (width : ℕ) : ℕ :=
@@ -330,17 +335,17 @@ theorem checkedSegment_lower {ps : List ℕ} {bound markDepth popDepth base widt
   unfold checkedSegment
   change width - prefixPop popDepth width word ≤ _
   rw [prefixPop_exact hpop,card_eq,Nat.count_eq_card_filter_range]
-  have all := Finset.card_filter_add_card_filter_not (s:=Finset.range width) (fun i => word.testBit i = true)
-  rw [Finset.card_range] at all
-  have decomp : width-((Finset.range width).filter fun i => word.testBit i = true).card =
-      ((Finset.range width).filter fun i => ¬word.testBit i = true).card := by omega
+  have all := Finset.card_filter_add_card_filter_not (s:=range width) (fun i => word.testBit i = true)
+  rw [card_range] at all
+  have decomp : width-((range width).filter fun i => word.testBit i = true).card =
+      ((range width).filter fun i => ¬word.testBit i = true).card := by omega
   rw [decomp]
-  apply Finset.card_le_card
+  apply card_le_card
   intro i hi
-  obtain ⟨hin,hzero⟩ := Finset.mem_filter.mp hi
-  have hlt := Finset.mem_range.mp hin
-  exact Finset.mem_filter.mpr ⟨hin,OMA.PrimeProgression.unmarked_prime complete hw hlt
-    (by omega) (Bool.eq_false_iff.mpr hzero)⟩
+  obtain ⟨hin,hzero⟩ := mem_filter.1 hi
+  have hlt := mem_range.1 hin
+  exact mem_filter.2 ⟨hin,OMA.PrimeProgression.unmarked_prime complete hw hlt
+    (by omega) (Bool.eq_false_iff.2 hzero)⟩
 
 theorem checkedSegment_add {ps : List ℕ} {bound markDepth popDepth base width current : ℕ}
     (complete : ∀ p ≤ bound, p.Prime → p%2=1 → p∈ps)
@@ -354,26 +359,26 @@ theorem checkedSegment_add {ps : List ℕ} {bound markDepth popDepth base width 
 theorem oddCount_le_primeCounting {n slots : ℕ} (lo : 2 ≤ n) (hi : slots ≤ (n+1)/2) :
     1+oddCount slots ≤ n.primeCounting := by
   let f : ℕ ↪ ℕ := ⟨fun i => 2*i+1, by intro i j eq; change 2*i+1 = 2*j+1 at eq; omega⟩
-  let odd := ((Finset.range slots).filter (fun i => (2*i+1).Prime)).map f
+  let odd := ((range slots).filter (fun i => (2*i+1).Prime)).map f
   have two : 2 ∉ odd := by
     intro h
-    obtain ⟨i,_,eq⟩ := Finset.mem_map.mp h
+    obtain ⟨i,_,eq⟩ := mem_map.1 h
     change 2*i+1 = 2 at eq
     omega
   have incl : insert 2 odd ⊆ Nat.primesLE n := by
     intro x hx
-    rcases Finset.mem_insert.mp hx with rfl | hx
-    · exact Nat.mem_primesLE.mpr ⟨lo,Nat.prime_two⟩
-    · obtain ⟨i,hi',eq⟩ := Finset.mem_map.mp hx
-      obtain ⟨hr,hp⟩ := Finset.mem_filter.mp hi'
-      have hlt := Finset.mem_range.mp hr
+    rcases mem_insert.1 hx with rfl | hx
+    · exact Nat.mem_primesLE.2 ⟨lo,Nat.prime_two⟩
+    · obtain ⟨i,hi',eq⟩ := mem_map.1 hx
+      obtain ⟨hr,hp⟩ := mem_filter.1 hi'
+      have hlt := mem_range.1 hr
       change 2*i+1 = x at eq
-      exact Nat.mem_primesLE.mpr ⟨by omega,eq ▸ hp⟩
-  have h := Finset.card_le_card incl
+      exact Nat.mem_primesLE.2 ⟨by omega,eq ▸ hp⟩
+  have h := card_le_card incl
   rw [Finset.card_insert_of_notMem two,Nat.primesLE_card_eq_primeCounting] at h
   have hc : odd.card = oddCount slots := by
     unfold odd oddCount
-    rw [Finset.card_map,Nat.count_eq_card_filter_range]
+    rw [card_map,Nat.count_eq_card_filter_range]
   omega
 
 end OMA.PrimePopulation
@@ -387,28 +392,28 @@ theorem oddCount_eq_primeCounting {n : ℕ} (hn : 2≤n) :
     intro i j eq
     change 2*i+1=2*j+1 at eq
     omega⟩
-  let odd := ((Finset.range ((n+1)/2)).filter (fun i => (2*i+1).Prime)).map f
+  let odd := ((range ((n+1)/2)).filter (fun i => (2*i+1).Prime)).map f
   have two : 2 ∉ odd := by
     intro has
-    obtain ⟨i,_,eq⟩ := Finset.mem_map.mp has
+    obtain ⟨i,_,eq⟩ := mem_map.1 has
     change 2*i+1=2 at eq
     omega
   have covers : Nat.primesLE n ⊆ insert 2 odd := by
     intro p hp
-    obtain ⟨hpn,prime⟩ := Nat.mem_primesLE.mp hp
-    apply Finset.mem_insert.mpr
+    obtain ⟨hpn,prime⟩ := Nat.mem_primesLE.1 hp
+    apply mem_insert.2
     rcases prime.eq_two_or_odd with e|r
     · exact Or.inl e
     · right
       have value : 2*(p/2)+1=p := by omega
       have hlt : p/2<(n+1)/2 := by omega
-      exact Finset.mem_map.mpr ⟨p/2,Finset.mem_filter.mpr
-        ⟨Finset.mem_range.mpr hlt,value.symm ▸ prime⟩,value⟩
-  have h := Finset.card_le_card covers
+      exact mem_map.2 ⟨p/2,mem_filter.2
+        ⟨mem_range.2 hlt,value.symm ▸ prime⟩,value⟩
+  have h := card_le_card covers
   rw [Finset.card_insert_of_notMem two,Nat.primesLE_card_eq_primeCounting] at h
   have eq : odd.card=oddCount ((n+1)/2) := by
     unfold odd oddCount
-    rw [Finset.card_map,Nat.count_eq_card_filter_range]
+    rw [card_map,Nat.count_eq_card_filter_range]
   omega
 
 end OMA.PrimePopulation
@@ -418,7 +423,7 @@ namespace OMA.PrimeSieveBase
 
 private def checks (trial q : ℕ) : Bool :=
   decide (3≤q ∧ q%2=1) &&
-  (List.range' 3 (trial-2)).all (fun k => decide (q≤k ∨ q%k≠0))
+  (range' 3 (trial-2)).all (fun k => decide (q≤k ∨ q%k≠0))
 
 def smallPrimes (bound trial : ℕ) : List ℕ :=
   (List.range (bound+1)).filter (checks trial)
@@ -426,10 +431,10 @@ def smallPrimes (bound trial : ℕ) : List ℕ :=
 theorem mem_smallPrimes {q bound trial : ℕ} (hq : q≤bound) (prime : q.Prime) (odd : q%2=1) :
     q ∈ smallPrimes bound trial := by
   unfold smallPrimes checks
-  simp only [List.mem_filter,List.mem_range,Bool.and_eq_true,decide_eq_true_eq,List.all_eq_true]
+  simp only [List.mem_filter,List.mem_range,and_eq_true,decide_eq_true_eq,List.all_eq_true]
   refine ⟨by omega,⟨by have := prime.two_le; omega,odd⟩,?_⟩
   intro k member
-  have lower := (List.mem_range'_1.mp member).1
+  have lower := (List.mem_range'_1.1 member).1
   by_cases order : q≤k
   · exact Or.inl order
   · right
@@ -439,7 +444,7 @@ theorem mem_smallPrimes {q bound trial : ℕ} (hq : q≤bound) (prime : q.Prime)
 theorem prime_of_mem_smallPrimes {q bound trial : ℕ} (stop : bound<(trial+1)^2)
     (member : q ∈ smallPrimes bound trial) : q.Prime := by
   unfold smallPrimes checks at member
-  simp only [List.mem_filter,List.mem_range,Bool.and_eq_true,decide_eq_true_eq,List.all_eq_true] at member
+  simp only [List.mem_filter,List.mem_range,and_eq_true,decide_eq_true_eq,List.all_eq_true] at member
   obtain ⟨within,⟨large,odd⟩,filter⟩ := member
   by_contra hn
   let p := q.minFac
@@ -457,8 +462,8 @@ theorem prime_of_mem_smallPrimes {q bound trial : ℕ} (stop : bound<(trial+1)^2
     have hl := Nat.minFac_sq_le_self (by omega : 0<q) hn
     change p^2≤q at hl
     omega
-  have lt : p<q := (Nat.not_prime_iff_minFac_lt (by omega : 2≤q)).mp hn
-  have hb : p ∈ List.range' 3 (trial-2) := List.mem_range'_1.mpr ⟨plarge,by omega⟩
+  have lt : p<q := (Nat.not_prime_iff_minFac_lt (by omega : 2≤q)).1 hn
+  have hb : p ∈ range' 3 (trial-2) := List.mem_range'_1.2 ⟨plarge,by omega⟩
   exact (filter p hb).elim (fun h => (Nat.not_le_of_lt lt) h) (fun h => h (Nat.mod_eq_zero_of_dvd dvd))
 
 end OMA.PrimeSieveBase
@@ -489,18 +494,18 @@ theorem sliceOdd_lower {ps : List ℕ} {bound markDepth base width left span : �
   let word := OMA.PrimeProgression.composite ps markDepth base width
   unfold sliceOdd
   rw [prefixPop_exact (depth_bound span), card_eq, Nat.count_eq_card_filter_range]
-  have all := Finset.card_filter_add_card_filter_not (s:=Finset.range span) (fun i => (word >>> left).testBit i = true)
-  rw [Finset.card_range] at all
-  have decomp : span-((Finset.range span).filter fun i => (word >>> left).testBit i = true).card =
-      ((Finset.range span).filter fun i => ¬(word >>> left).testBit i = true).card := by omega
+  have all := Finset.card_filter_add_card_filter_not (s:=range span) (fun i => (word >>> left).testBit i = true)
+  rw [card_range] at all
+  have decomp : span-((range span).filter fun i => (word >>> left).testBit i = true).card =
+      ((range span).filter fun i => ¬(word >>> left).testBit i = true).card := by omega
   rw [show OMA.PrimeProgression.composite ps markDepth base width = word from rfl, decomp]
-  apply Finset.card_le_card
+  apply card_le_card
   intro i hi
-  obtain ⟨hin,hzero⟩ := Finset.mem_filter.mp hi
-  have hlt := Finset.mem_range.mp hin
+  obtain ⟨hin,hzero⟩ := mem_filter.1 hi
+  have hlt := mem_range.1 hin
   rw [Nat.testBit_shiftRight] at hzero
-  exact Finset.mem_filter.mpr ⟨hin,OMA.PrimeProgression.unmarked_prime complete hw
-    (by omega : left+i<width) (by omega) (Bool.eq_false_iff.mpr hzero)⟩
+  exact mem_filter.2 ⟨hin,OMA.PrimeProgression.unmarked_prime complete hw
+    (by omega : left+i<width) (by omega) (Bool.eq_false_iff.2 hzero)⟩
 
 def checkRows (base width word : ℕ) : ℕ → ℕ → List Row → Bool
   | _, _, [] => true
@@ -525,7 +530,7 @@ theorem checkRows_counts {ps : List ℕ} {bound markDepth base width : ℕ}
     let word := OMA.PrimeProgression.composite ps markDepth base width
     let slots := (r.1+1)/2
     let span := slots-(base+left)
-    simp only [checkRows, Bool.and_eq_true, decide_eq_true_eq] at check
+    simp only [checkRows, and_eq_true, decide_eq_true_eq] at check
     obtain ⟨⟨hn, hleft, hend, hcount⟩,hrest⟩ := check
     change base+left ≤ slots at hleft
     change slots ≤ base+width at hend
@@ -542,7 +547,7 @@ theorem checkRows_counts {ps : List ℕ} {bound markDepth base width : ℕ}
       rw [heq]
       omega
     intro row hrow
-    rcases List.mem_cons.mp hrow with rfl|hm
+    rcases List.mem_cons.1 hrow with rfl|hm
     · exact ⟨hn,hl⟩
     · exact ih next hrest row hm
 
@@ -580,44 +585,44 @@ private theorem bounds_from_counts {rows : List Row}
   exact hrow.2.trans (oddCount_le_primeCounting hrow.1 (le_refl _))
 
 private theorem dispatchMiddle
-    (check35 : ∀ row ∈ (Classical.choose OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk035_data), row.2.2.1 ≤ row.1.primeCounting)
-    (check36 : ∀ row ∈ (Classical.choose OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk036_data), row.2.2.1 ≤ row.1.primeCounting)
-    (check37 : ∀ row ∈ (Classical.choose OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk037_data), row.2.2.1 ≤ row.1.primeCounting)
-    (check38 : ∀ row ∈ (Classical.choose OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk038_data), row.2.2.1 ≤ row.1.primeCounting)
-    (check39 : ∀ row ∈ (Classical.choose OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk039_data), row.2.2.1 ≤ row.1.primeCounting)
-    (check40 : ∀ row ∈ (Classical.choose OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk040_data), row.2.2.1 ≤ row.1.primeCounting)
-    (check41 : ∀ row ∈ (Classical.choose OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk041_data), row.2.2.1 ≤ row.1.primeCounting)
-    (check42 : ∀ row ∈ (Classical.choose OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk042_data), row.2.2.1 ≤ row.1.primeCounting)
-    (check43 : ∀ row ∈ (Classical.choose OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk043_data), row.2.2.1 ≤ row.1.primeCounting)
-    (check44 : ∀ row ∈ (Classical.choose OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk044_data), row.2.2.1 ≤ row.1.primeCounting)
-    (check45 : ∀ row ∈ (Classical.choose OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk045_data), row.2.2.1 ≤ row.1.primeCounting)
-    (check46 : ∀ row ∈ (Classical.choose OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk046_data), row.2.2.1 ≤ row.1.primeCounting)
-    (check47 : ∀ row ∈ (Classical.choose OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk047_data), row.2.2.1 ≤ row.1.primeCounting)
-    (check48 : ∀ row ∈ (Classical.choose OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk048_data), row.2.2.1 ≤ row.1.primeCounting)
-    (check49 : ∀ row ∈ (Classical.choose OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk049_data), row.2.2.1 ≤ row.1.primeCounting)
-    (check50 : ∀ row ∈ (Classical.choose OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk050_data), row.2.2.1 ≤ row.1.primeCounting)
-    (check51 : ∀ row ∈ (Classical.choose OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk051_data), row.2.2.1 ≤ row.1.primeCounting)
-    (check52 : ∀ row ∈ (Classical.choose OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk052_data), row.2.2.1 ≤ row.1.primeCounting)
-    (check53 : ∀ row ∈ (Classical.choose OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk053_data), row.2.2.1 ≤ row.1.primeCounting)
-    (check54 : ∀ row ∈ (Classical.choose OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk054_data), row.2.2.1 ≤ row.1.primeCounting)
-    (check55 : ∀ row ∈ (Classical.choose OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk055_data), row.2.2.1 ≤ row.1.primeCounting)
-    (check56 : ∀ row ∈ (Classical.choose OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk056_data), row.2.2.1 ≤ row.1.primeCounting)
-    (check57 : ∀ row ∈ (Classical.choose OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk057_data), row.2.2.1 ≤ row.1.primeCounting)
-    (check58 : ∀ row ∈ (Classical.choose OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk058_data), row.2.2.1 ≤ row.1.primeCounting)
-    (check59 : ∀ row ∈ (Classical.choose OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk059_data), row.2.2.1 ≤ row.1.primeCounting)
-    (check60 : ∀ row ∈ (Classical.choose OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk060_data), row.2.2.1 ≤ row.1.primeCounting)
-    (check61 : ∀ row ∈ (Classical.choose OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk061_data), row.2.2.1 ≤ row.1.primeCounting)
-    (check62 : ∀ row ∈ (Classical.choose OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk062_data), row.2.2.1 ≤ row.1.primeCounting)
-    (check63 : ∀ row ∈ (Classical.choose OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk063_data), row.2.2.1 ≤ row.1.primeCounting)
-    (check64 : ∀ row ∈ (Classical.choose OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk064_data), row.2.2.1 ≤ row.1.primeCounting)
-    (check65 : ∀ row ∈ (Classical.choose OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk065_data), row.2.2.1 ≤ row.1.primeCounting)
-    (check66 : ∀ row ∈ (Classical.choose OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk066_data), row.2.2.1 ≤ row.1.primeCounting)
-    (check67 : ∀ row ∈ (Classical.choose OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk067_data), row.2.2.1 ≤ row.1.primeCounting)
-    (check68 : ∀ row ∈ (Classical.choose OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk068_data), row.2.2.1 ≤ row.1.primeCounting)
-    (check69 : ∀ row ∈ (Classical.choose OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk069_data), row.2.2.1 ≤ row.1.primeCounting) : OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.H2 := by
+    (check35 : ∀ row ∈ (Classical.choose chunk035_data), row.2.2.1 ≤ row.1.primeCounting)
+    (check36 : ∀ row ∈ (Classical.choose chunk036_data), row.2.2.1 ≤ row.1.primeCounting)
+    (check37 : ∀ row ∈ (Classical.choose chunk037_data), row.2.2.1 ≤ row.1.primeCounting)
+    (check38 : ∀ row ∈ (Classical.choose chunk038_data), row.2.2.1 ≤ row.1.primeCounting)
+    (check39 : ∀ row ∈ (Classical.choose chunk039_data), row.2.2.1 ≤ row.1.primeCounting)
+    (check40 : ∀ row ∈ (Classical.choose chunk040_data), row.2.2.1 ≤ row.1.primeCounting)
+    (check41 : ∀ row ∈ (Classical.choose chunk041_data), row.2.2.1 ≤ row.1.primeCounting)
+    (check42 : ∀ row ∈ (Classical.choose chunk042_data), row.2.2.1 ≤ row.1.primeCounting)
+    (check43 : ∀ row ∈ (Classical.choose chunk043_data), row.2.2.1 ≤ row.1.primeCounting)
+    (check44 : ∀ row ∈ (Classical.choose chunk044_data), row.2.2.1 ≤ row.1.primeCounting)
+    (check45 : ∀ row ∈ (Classical.choose chunk045_data), row.2.2.1 ≤ row.1.primeCounting)
+    (check46 : ∀ row ∈ (Classical.choose chunk046_data), row.2.2.1 ≤ row.1.primeCounting)
+    (check47 : ∀ row ∈ (Classical.choose chunk047_data), row.2.2.1 ≤ row.1.primeCounting)
+    (check48 : ∀ row ∈ (Classical.choose chunk048_data), row.2.2.1 ≤ row.1.primeCounting)
+    (check49 : ∀ row ∈ (Classical.choose chunk049_data), row.2.2.1 ≤ row.1.primeCounting)
+    (check50 : ∀ row ∈ (Classical.choose chunk050_data), row.2.2.1 ≤ row.1.primeCounting)
+    (check51 : ∀ row ∈ (Classical.choose chunk051_data), row.2.2.1 ≤ row.1.primeCounting)
+    (check52 : ∀ row ∈ (Classical.choose chunk052_data), row.2.2.1 ≤ row.1.primeCounting)
+    (check53 : ∀ row ∈ (Classical.choose chunk053_data), row.2.2.1 ≤ row.1.primeCounting)
+    (check54 : ∀ row ∈ (Classical.choose chunk054_data), row.2.2.1 ≤ row.1.primeCounting)
+    (check55 : ∀ row ∈ (Classical.choose chunk055_data), row.2.2.1 ≤ row.1.primeCounting)
+    (check56 : ∀ row ∈ (Classical.choose chunk056_data), row.2.2.1 ≤ row.1.primeCounting)
+    (check57 : ∀ row ∈ (Classical.choose chunk057_data), row.2.2.1 ≤ row.1.primeCounting)
+    (check58 : ∀ row ∈ (Classical.choose chunk058_data), row.2.2.1 ≤ row.1.primeCounting)
+    (check59 : ∀ row ∈ (Classical.choose chunk059_data), row.2.2.1 ≤ row.1.primeCounting)
+    (check60 : ∀ row ∈ (Classical.choose chunk060_data), row.2.2.1 ≤ row.1.primeCounting)
+    (check61 : ∀ row ∈ (Classical.choose chunk061_data), row.2.2.1 ≤ row.1.primeCounting)
+    (check62 : ∀ row ∈ (Classical.choose chunk062_data), row.2.2.1 ≤ row.1.primeCounting)
+    (check63 : ∀ row ∈ (Classical.choose chunk063_data), row.2.2.1 ≤ row.1.primeCounting)
+    (check64 : ∀ row ∈ (Classical.choose chunk064_data), row.2.2.1 ≤ row.1.primeCounting)
+    (check65 : ∀ row ∈ (Classical.choose chunk065_data), row.2.2.1 ≤ row.1.primeCounting)
+    (check66 : ∀ row ∈ (Classical.choose chunk066_data), row.2.2.1 ≤ row.1.primeCounting)
+    (check67 : ∀ row ∈ (Classical.choose chunk067_data), row.2.2.1 ≤ row.1.primeCounting)
+    (check68 : ∀ row ∈ (Classical.choose chunk068_data), row.2.2.1 ≤ row.1.primeCounting)
+    (check69 : ∀ row ∈ (Classical.choose chunk069_data), row.2.2.1 ≤ row.1.primeCounting) : OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.H2 := by
   unfold OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.H2
   rw [Classical.choose_spec OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.middleRows_data]
-  exact List.forall_mem_append.mpr ⟨check35,List.forall_mem_append.mpr ⟨check36,List.forall_mem_append.mpr ⟨check37,List.forall_mem_append.mpr ⟨check38,List.forall_mem_append.mpr ⟨check39,List.forall_mem_append.mpr ⟨check40,List.forall_mem_append.mpr ⟨check41,List.forall_mem_append.mpr ⟨check42,List.forall_mem_append.mpr ⟨check43,List.forall_mem_append.mpr ⟨check44,List.forall_mem_append.mpr ⟨check45,List.forall_mem_append.mpr ⟨check46,List.forall_mem_append.mpr ⟨check47,List.forall_mem_append.mpr ⟨check48,List.forall_mem_append.mpr ⟨check49,List.forall_mem_append.mpr ⟨check50,List.forall_mem_append.mpr ⟨check51,List.forall_mem_append.mpr ⟨check52,List.forall_mem_append.mpr ⟨check53,List.forall_mem_append.mpr ⟨check54,List.forall_mem_append.mpr ⟨check55,List.forall_mem_append.mpr ⟨check56,List.forall_mem_append.mpr ⟨check57,List.forall_mem_append.mpr ⟨check58,List.forall_mem_append.mpr ⟨check59,List.forall_mem_append.mpr ⟨check60,List.forall_mem_append.mpr ⟨check61,List.forall_mem_append.mpr ⟨check62,List.forall_mem_append.mpr ⟨check63,List.forall_mem_append.mpr ⟨check64,List.forall_mem_append.mpr ⟨check65,List.forall_mem_append.mpr ⟨check66,List.forall_mem_append.mpr ⟨check67,List.forall_mem_append.mpr ⟨check68,check69⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩
+  exact forall_mem_append.2 ⟨check35,forall_mem_append.2 ⟨check36,forall_mem_append.2 ⟨check37,forall_mem_append.2 ⟨check38,forall_mem_append.2 ⟨check39,forall_mem_append.2 ⟨check40,forall_mem_append.2 ⟨check41,forall_mem_append.2 ⟨check42,forall_mem_append.2 ⟨check43,forall_mem_append.2 ⟨check44,forall_mem_append.2 ⟨check45,forall_mem_append.2 ⟨check46,forall_mem_append.2 ⟨check47,forall_mem_append.2 ⟨check48,forall_mem_append.2 ⟨check49,forall_mem_append.2 ⟨check50,forall_mem_append.2 ⟨check51,forall_mem_append.2 ⟨check52,forall_mem_append.2 ⟨check53,forall_mem_append.2 ⟨check54,forall_mem_append.2 ⟨check55,forall_mem_append.2 ⟨check56,forall_mem_append.2 ⟨check57,forall_mem_append.2 ⟨check58,forall_mem_append.2 ⟨check59,forall_mem_append.2 ⟨check60,forall_mem_append.2 ⟨check61,forall_mem_append.2 ⟨check62,forall_mem_append.2 ⟨check63,forall_mem_append.2 ⟨check64,forall_mem_append.2 ⟨check65,forall_mem_append.2 ⟨check66,forall_mem_append.2 ⟨check67,forall_mem_append.2 ⟨check68,check69⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩
 
 private def gate00 : PLift (checkedSegment basePrimes 20 13 0 262144 = 43389) :=
   ⟨by
@@ -759,740 +764,467 @@ private theorem state13 : 496150 ≤ oddCount 3653867 := by
   rw [gate13.down] at h
   exact h
 
-private def gate14 : PLift (checkRows 3653867 159053 (composite basePrimes 20 3653867 159053) 0 496150 (Classical.choose OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk035_data) = true) :=
+private theorem rowState {L : List Row} (hc : ∀ row ∈ L, 2 ≤ row.1 ∧ row.2.2.1 ≤ 1+oddCount ((row.1+1)/2))
+    {row : Row} (mem : row ∈ L) {n c : ℕ} (slot : (row.1+1)/2 = n := by decide)
+    (value : row.2.2.1 = c + 1 := by decide) : c ≤ oddCount n := by
+  have h := (hc row mem).2
+  rw [slot, value] at h
+  omega
+
+private def gate14 : PLift (checkRows 3653867 159053 (composite basePrimes 20 3653867 159053) 0 496150 (Classical.choose chunk035_data) = true) :=
   ⟨by
-    rw [Classical.choose_spec OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk035_data]
+    rw [Classical.choose_spec chunk035_data]
     decide +kernel⟩
 
 private theorem counts35 :
-    ∀ row ∈ (Classical.choose OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk035_data), 2 ≤ row.1 ∧ row.2.2.1 ≤ 1+oddCount ((row.1+1)/2) :=
+    ∀ row ∈ (Classical.choose chunk035_data), 2 ≤ row.1 ∧ row.2.2.1 ≤ 1+oddCount ((row.1+1)/2) :=
   checkRows_counts baseComplete (markDepth := 20) (base := 3653867) (width := 159053)
-    (by decide) (by decide) (Classical.choose OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk035_data) (left := 0) (count := 496150) state13 gate14.down
+    (by decide) (by decide) (Classical.choose chunk035_data) (left := 0) (count := 496150) state13 gate14.down
 
-private theorem state14 : 516211 ≤ oddCount 3812920 := by
-  let row : Row := (7625840, 7630540, 516212, 5852)
-  have mem : row ∈ (Classical.choose OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk035_data) := by
-    rw [Classical.choose_spec OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk035_data]
-    decide
-  have h := (counts35 row mem).2
-  have slot : (row.1+1)/2 = 3812920 := by decide
-  have value : row.2.2.1 = 516212 := rfl
-  rw [slot,value] at h
-  omega
+private theorem state14 : 516211 ≤ oddCount 3812920 :=
+  rowState counts35 (row := (7625840, 7630540, 516212, 5852)) (by rw [Classical.choose_spec chunk035_data]; decide)
 
-private def gate15 : PLift (checkRows 3812920 164757 (composite basePrimes 20 3812920 164757) 0 516211 (Classical.choose OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk036_data) = true) :=
+private def gate15 : PLift (checkRows 3812920 164757 (composite basePrimes 20 3812920 164757) 0 516211 (Classical.choose chunk036_data) = true) :=
   ⟨by
-    rw [Classical.choose_spec OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk036_data]
+    rw [Classical.choose_spec chunk036_data]
     decide +kernel⟩
 
 private theorem counts36 :
-    ∀ row ∈ (Classical.choose OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk036_data), 2 ≤ row.1 ∧ row.2.2.1 ≤ 1+oddCount ((row.1+1)/2) :=
+    ∀ row ∈ (Classical.choose chunk036_data), 2 ≤ row.1 ∧ row.2.2.1 ≤ 1+oddCount ((row.1+1)/2) :=
   checkRows_counts baseComplete (markDepth := 20) (base := 3812920) (width := 164757)
-    (by decide) (by decide) (Classical.choose OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk036_data) (left := 0) (count := 516211) state14 gate15.down
+    (by decide) (by decide) (Classical.choose chunk036_data) (left := 0) (count := 516211) state14 gate15.down
 
-private theorem state15 : 536974 ≤ oddCount 3977677 := by
-  let row : Row := (7955354, 7960809, 536975, 5868)
-  have mem : row ∈ (Classical.choose OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk036_data) := by
-    rw [Classical.choose_spec OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk036_data]
-    decide
-  have h := (counts36 row mem).2
-  have slot : (row.1+1)/2 = 3977677 := by decide
-  have value : row.2.2.1 = 536975 := rfl
-  rw [slot,value] at h
-  omega
+private theorem state15 : 536974 ≤ oddCount 3977677 :=
+  rowState counts36 (row := (7955354, 7960809, 536975, 5868)) (by rw [Classical.choose_spec chunk036_data]; decide)
 
-private def gate16 : PLift (checkRows 3977677 160428 (composite basePrimes 20 3977677 160428) 0 536974 (Classical.choose OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk037_data) = true) :=
+private def gate16 : PLift (checkRows 3977677 160428 (composite basePrimes 20 3977677 160428) 0 536974 (Classical.choose chunk037_data) = true) :=
   ⟨by
-    rw [Classical.choose_spec OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk037_data]
+    rw [Classical.choose_spec chunk037_data]
     decide +kernel⟩
 
 private theorem counts37 :
-    ∀ row ∈ (Classical.choose OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk037_data), 2 ≤ row.1 ∧ row.2.2.1 ≤ 1+oddCount ((row.1+1)/2) :=
+    ∀ row ∈ (Classical.choose chunk037_data), 2 ≤ row.1 ∧ row.2.2.1 ≤ 1+oddCount ((row.1+1)/2) :=
   checkRows_counts baseComplete (markDepth := 20) (base := 3977677) (width := 160428)
-    (by decide) (by decide) (Classical.choose OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk037_data) (left := 0) (count := 536974) state15 gate16.down
+    (by decide) (by decide) (Classical.choose chunk037_data) (left := 0) (count := 536974) state15 gate16.down
 
-private theorem state16 : 557108 ≤ oddCount 4138105 := by
-  let row : Row := (8276209, 8282017, 557109, 5883)
-  have mem : row ∈ (Classical.choose OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk037_data) := by
-    rw [Classical.choose_spec OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk037_data]
-    decide
-  have h := (counts37 row mem).2
-  have slot : (row.1+1)/2 = 4138105 := by decide
-  have value : row.2.2.1 = 557109 := rfl
-  rw [slot,value] at h
-  omega
+private theorem state16 : 557108 ≤ oddCount 4138105 :=
+  rowState counts37 (row := (8276209, 8282017, 557109, 5883)) (by rw [Classical.choose_spec chunk037_data]; decide)
 
-private def gate17 : PLift (checkRows 4138105 164044 (composite basePrimes 20 4138105 164044) 0 557108 (Classical.choose OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk038_data) = true) :=
+private def gate17 : PLift (checkRows 4138105 164044 (composite basePrimes 20 4138105 164044) 0 557108 (Classical.choose chunk038_data) = true) :=
   ⟨by
-    rw [Classical.choose_spec OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk038_data]
+    rw [Classical.choose_spec chunk038_data]
     decide +kernel⟩
 
 private theorem counts38 :
-    ∀ row ∈ (Classical.choose OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk038_data), 2 ≤ row.1 ∧ row.2.2.1 ≤ 1+oddCount ((row.1+1)/2) :=
+    ∀ row ∈ (Classical.choose chunk038_data), 2 ≤ row.1 ∧ row.2.2.1 ≤ 1+oddCount ((row.1+1)/2) :=
   checkRows_counts baseComplete (markDepth := 20) (base := 4138105) (width := 164044)
-    (by decide) (by decide) (Classical.choose OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk038_data) (left := 0) (count := 557108) state16 gate17.down
+    (by decide) (by decide) (Classical.choose chunk038_data) (left := 0) (count := 557108) state16 gate17.down
 
-private theorem state17 : 577711 ≤ oddCount 4302149 := by
-  let row : Row := (8604298, 8610288, 577712, 5897)
-  have mem : row ∈ (Classical.choose OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk038_data) := by
-    rw [Classical.choose_spec OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk038_data]
-    decide
-  have h := (counts38 row mem).2
-  have slot : (row.1+1)/2 = 4302149 := by decide
-  have value : row.2.2.1 = 577712 := rfl
-  rw [slot,value] at h
-  omega
+private theorem state17 : 577711 ≤ oddCount 4302149 :=
+  rowState counts38 (row := (8604298, 8610288, 577712, 5897)) (by rw [Classical.choose_spec chunk038_data]; decide)
 
-private def gate18 : PLift (checkRows 4302149 197426 (composite basePrimes 20 4302149 197426) 0 577711 (Classical.choose OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk039_data) = true) :=
+private def gate18 : PLift (checkRows 4302149 197426 (composite basePrimes 20 4302149 197426) 0 577711 (Classical.choose chunk039_data) = true) :=
   ⟨by
-    rw [Classical.choose_spec OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk039_data]
+    rw [Classical.choose_spec chunk039_data]
     decide +kernel⟩
 
 private theorem counts39 :
-    ∀ row ∈ (Classical.choose OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk039_data), 2 ≤ row.1 ∧ row.2.2.1 ≤ 1+oddCount ((row.1+1)/2) :=
+    ∀ row ∈ (Classical.choose chunk039_data), 2 ≤ row.1 ∧ row.2.2.1 ≤ 1+oddCount ((row.1+1)/2) :=
   checkRows_counts baseComplete (markDepth := 20) (base := 4302149) (width := 197426)
-    (by decide) (by decide) (Classical.choose OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk039_data) (left := 0) (count := 577711) state17 gate18.down
+    (by decide) (by decide) (Classical.choose chunk039_data) (left := 0) (count := 577711) state17 gate18.down
 
-private theorem state18 : 602431 ≤ oddCount 4499575 := by
-  let row : Row := (8999150, 9004918, 602432, 5913)
-  have mem : row ∈ (Classical.choose OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk039_data) := by
-    rw [Classical.choose_spec OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk039_data]
-    decide
-  have h := (counts39 row mem).2
-  have slot : (row.1+1)/2 = 4499575 := by decide
-  have value : row.2.2.1 = 602432 := rfl
-  rw [slot,value] at h
-  omega
+private theorem state18 : 602431 ≤ oddCount 4499575 :=
+  rowState counts39 (row := (8999150, 9004918, 602432, 5913)) (by rw [Classical.choose_spec chunk039_data]; decide)
 
-private def gate19 : PLift (checkRows 4499575 188777 (composite basePrimes 20 4499575 188777) 0 602431 (Classical.choose OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk040_data) = true) :=
+private def gate19 : PLift (checkRows 4499575 188777 (composite basePrimes 20 4499575 188777) 0 602431 (Classical.choose chunk040_data) = true) :=
   ⟨by
-    rw [Classical.choose_spec OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk040_data]
+    rw [Classical.choose_spec chunk040_data]
     decide +kernel⟩
 
 private theorem counts40 :
-    ∀ row ∈ (Classical.choose OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk040_data), 2 ≤ row.1 ∧ row.2.2.1 ≤ 1+oddCount ((row.1+1)/2) :=
+    ∀ row ∈ (Classical.choose chunk040_data), 2 ≤ row.1 ∧ row.2.2.1 ≤ 1+oddCount ((row.1+1)/2) :=
   checkRows_counts baseComplete (markDepth := 20) (base := 4499575) (width := 188777)
-    (by decide) (by decide) (Classical.choose OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk040_data) (left := 0) (count := 602431) state18 gate19.down
+    (by decide) (by decide) (Classical.choose chunk040_data) (left := 0) (count := 602431) state18 gate19.down
 
-private theorem state19 : 625965 ≤ oddCount 4688352 := by
-  let row : Row := (9376703, 9383919, 625966, 5929)
-  have mem : row ∈ (Classical.choose OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk040_data) := by
-    rw [Classical.choose_spec OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk040_data]
-    decide
-  have h := (counts40 row mem).2
-  have slot : (row.1+1)/2 = 4688352 := by decide
-  have value : row.2.2.1 = 625966 := rfl
-  rw [slot,value] at h
-  omega
+private theorem state19 : 625965 ≤ oddCount 4688352 :=
+  rowState counts40 (row := (9376703, 9383919, 625966, 5929)) (by rw [Classical.choose_spec chunk040_data]; decide)
 
-private def gate20 : PLift (checkRows 4688352 200224 (composite basePrimes 20 4688352 200224) 0 625965 (Classical.choose OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk041_data) = true) :=
+private def gate20 : PLift (checkRows 4688352 200224 (composite basePrimes 20 4688352 200224) 0 625965 (Classical.choose chunk041_data) = true) :=
   ⟨by
-    rw [Classical.choose_spec OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk041_data]
+    rw [Classical.choose_spec chunk041_data]
     decide +kernel⟩
 
 private theorem counts41 :
-    ∀ row ∈ (Classical.choose OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk041_data), 2 ≤ row.1 ∧ row.2.2.1 ≤ 1+oddCount ((row.1+1)/2) :=
+    ∀ row ∈ (Classical.choose chunk041_data), 2 ≤ row.1 ∧ row.2.2.1 ≤ 1+oddCount ((row.1+1)/2) :=
   checkRows_counts baseComplete (markDepth := 20) (base := 4688352) (width := 200224)
-    (by decide) (by decide) (Classical.choose OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk041_data) (left := 0) (count := 625965) state19 gate20.down
+    (by decide) (by decide) (Classical.choose chunk041_data) (left := 0) (count := 625965) state19 gate20.down
 
-private theorem state20 : 650830 ≤ oddCount 4888576 := by
-  let row : Row := (9777151, 9783208, 650831, 5944)
-  have mem : row ∈ (Classical.choose OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk041_data) := by
-    rw [Classical.choose_spec OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk041_data]
-    decide
-  have h := (counts41 row mem).2
-  have slot : (row.1+1)/2 = 4888576 := by decide
-  have value : row.2.2.1 = 650831 := rfl
-  rw [slot,value] at h
-  omega
+private theorem state20 : 650830 ≤ oddCount 4888576 :=
+  rowState counts41 (row := (9777151, 9783208, 650831, 5944)) (by rw [Classical.choose_spec chunk041_data]; decide)
 
-private def gate21 : PLift (checkRows 4888576 182511 (composite basePrimes 20 4888576 182511) 0 650830 (Classical.choose OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk042_data) = true) :=
+private def gate21 : PLift (checkRows 4888576 182511 (composite basePrimes 20 4888576 182511) 0 650830 (Classical.choose chunk042_data) = true) :=
   ⟨by
-    rw [Classical.choose_spec OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk042_data]
+    rw [Classical.choose_spec chunk042_data]
     decide +kernel⟩
 
 private theorem counts42 :
-    ∀ row ∈ (Classical.choose OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk042_data), 2 ≤ row.1 ∧ row.2.2.1 ≤ 1+oddCount ((row.1+1)/2) :=
+    ∀ row ∈ (Classical.choose chunk042_data), 2 ≤ row.1 ∧ row.2.2.1 ≤ 1+oddCount ((row.1+1)/2) :=
   checkRows_counts baseComplete (markDepth := 20) (base := 4888576) (width := 182511)
-    (by decide) (by decide) (Classical.choose OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk042_data) (left := 0) (count := 650830) state20 gate21.down
+    (by decide) (by decide) (Classical.choose chunk042_data) (left := 0) (count := 650830) state20 gate21.down
 
-private theorem state21 : 673433 ≤ oddCount 5071087 := by
-  let row : Row := (10142174, 10148599, 673434, 5958)
-  have mem : row ∈ (Classical.choose OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk042_data) := by
-    rw [Classical.choose_spec OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk042_data]
-    decide
-  have h := (counts42 row mem).2
-  have slot : (row.1+1)/2 = 5071087 := by decide
-  have value : row.2.2.1 = 673434 := rfl
-  rw [slot,value] at h
-  omega
+private theorem state21 : 673433 ≤ oddCount 5071087 :=
+  rowState counts42 (row := (10142174, 10148599, 673434, 5958)) (by rw [Classical.choose_spec chunk042_data]; decide)
 
-private def gate22 : PLift (checkRows 5071087 173784 (composite basePrimes 20 5071087 173784) 0 673433 (Classical.choose OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk043_data) = true) :=
+private def gate22 : PLift (checkRows 5071087 173784 (composite basePrimes 20 5071087 173784) 0 673433 (Classical.choose chunk043_data) = true) :=
   ⟨by
-    rw [Classical.choose_spec OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk043_data]
+    rw [Classical.choose_spec chunk043_data]
     decide +kernel⟩
 
 private theorem counts43 :
-    ∀ row ∈ (Classical.choose OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk043_data), 2 ≤ row.1 ∧ row.2.2.1 ≤ 1+oddCount ((row.1+1)/2) :=
+    ∀ row ∈ (Classical.choose chunk043_data), 2 ≤ row.1 ∧ row.2.2.1 ≤ 1+oddCount ((row.1+1)/2) :=
   checkRows_counts baseComplete (markDepth := 20) (base := 5071087) (width := 173784)
-    (by decide) (by decide) (Classical.choose OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk043_data) (left := 0) (count := 673433) state21 gate22.down
+    (by decide) (by decide) (Classical.choose chunk043_data) (left := 0) (count := 673433) state21 gate22.down
 
-private theorem state22 : 694969 ≤ oddCount 5244871 := by
-  let row : Row := (10489742, 10495812, 694970, 5970)
-  have mem : row ∈ (Classical.choose OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk043_data) := by
-    rw [Classical.choose_spec OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk043_data]
-    decide
-  have h := (counts43 row mem).2
-  have slot : (row.1+1)/2 = 5244871 := by decide
-  have value : row.2.2.1 = 694970 := rfl
-  rw [slot,value] at h
-  omega
+private theorem state22 : 694969 ≤ oddCount 5244871 :=
+  rowState counts43 (row := (10489742, 10495812, 694970, 5970)) (by rw [Classical.choose_spec chunk043_data]; decide)
 
-private def gate23 : PLift (checkRows 5244871 209300 (composite basePrimes 20 5244871 209300) 0 694969 (Classical.choose OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk044_data) = true) :=
+private def gate23 : PLift (checkRows 5244871 209300 (composite basePrimes 20 5244871 209300) 0 694969 (Classical.choose chunk044_data) = true) :=
   ⟨by
-    rw [Classical.choose_spec OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk044_data]
+    rw [Classical.choose_spec chunk044_data]
     decide +kernel⟩
 
 private theorem counts44 :
-    ∀ row ∈ (Classical.choose OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk044_data), 2 ≤ row.1 ∧ row.2.2.1 ≤ 1+oddCount ((row.1+1)/2) :=
+    ∀ row ∈ (Classical.choose chunk044_data), 2 ≤ row.1 ∧ row.2.2.1 ≤ 1+oddCount ((row.1+1)/2) :=
   checkRows_counts baseComplete (markDepth := 20) (base := 5244871) (width := 209300)
-    (by decide) (by decide) (Classical.choose OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk044_data) (left := 0) (count := 694969) state22 gate23.down
+    (by decide) (by decide) (Classical.choose chunk044_data) (left := 0) (count := 694969) state22 gate23.down
 
-private theorem state23 : 720855 ≤ oddCount 5454171 := by
-  let row : Row := (10908342, 10916145, 720856, 5985)
-  have mem : row ∈ (Classical.choose OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk044_data) := by
-    rw [Classical.choose_spec OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk044_data]
-    decide
-  have h := (counts44 row mem).2
-  have slot : (row.1+1)/2 = 5454171 := by decide
-  have value : row.2.2.1 = 720856 := rfl
-  rw [slot,value] at h
-  omega
+private theorem state23 : 720855 ≤ oddCount 5454171 :=
+  rowState counts44 (row := (10908342, 10916145, 720856, 5985)) (by rw [Classical.choose_spec chunk044_data]; decide)
 
-private def gate24 : PLift (checkRows 5454171 230505 (composite basePrimes 20 5454171 230505) 0 720855 (Classical.choose OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk045_data) = true) :=
+private def gate24 : PLift (checkRows 5454171 230505 (composite basePrimes 20 5454171 230505) 0 720855 (Classical.choose chunk045_data) = true) :=
   ⟨by
-    rw [Classical.choose_spec OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk045_data]
+    rw [Classical.choose_spec chunk045_data]
     decide +kernel⟩
 
 private theorem counts45 :
-    ∀ row ∈ (Classical.choose OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk045_data), 2 ≤ row.1 ∧ row.2.2.1 ≤ 1+oddCount ((row.1+1)/2) :=
+    ∀ row ∈ (Classical.choose chunk045_data), 2 ≤ row.1 ∧ row.2.2.1 ≤ 1+oddCount ((row.1+1)/2) :=
   checkRows_counts baseComplete (markDepth := 20) (base := 5454171) (width := 230505)
-    (by decide) (by decide) (Classical.choose OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk045_data) (left := 0) (count := 720855) state23 gate24.down
+    (by decide) (by decide) (Classical.choose chunk045_data) (left := 0) (count := 720855) state23 gate24.down
 
-private theorem state24 : 749252 ≤ oddCount 5684676 := by
-  let row : Row := (11369352, 11376715, 749253, 6000)
-  have mem : row ∈ (Classical.choose OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk045_data) := by
-    rw [Classical.choose_spec OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk045_data]
-    decide
-  have h := (counts45 row mem).2
-  have slot : (row.1+1)/2 = 5684676 := by decide
-  have value : row.2.2.1 = 749253 := rfl
-  rw [slot,value] at h
-  omega
+private theorem state24 : 749252 ≤ oddCount 5684676 :=
+  rowState counts45 (row := (11369352, 11376715, 749253, 6000)) (by rw [Classical.choose_spec chunk045_data]; decide)
 
-private def gate25 : PLift (checkRows 5684676 236518 (composite basePrimes 20 5684676 236518) 0 749252 (Classical.choose OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk046_data) = true) :=
+private def gate25 : PLift (checkRows 5684676 236518 (composite basePrimes 20 5684676 236518) 0 749252 (Classical.choose chunk046_data) = true) :=
   ⟨by
-    rw [Classical.choose_spec OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk046_data]
+    rw [Classical.choose_spec chunk046_data]
     decide +kernel⟩
 
 private theorem counts46 :
-    ∀ row ∈ (Classical.choose OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk046_data), 2 ≤ row.1 ∧ row.2.2.1 ≤ 1+oddCount ((row.1+1)/2) :=
+    ∀ row ∈ (Classical.choose chunk046_data), 2 ≤ row.1 ∧ row.2.2.1 ≤ 1+oddCount ((row.1+1)/2) :=
   checkRows_counts baseComplete (markDepth := 20) (base := 5684676) (width := 236518)
-    (by decide) (by decide) (Classical.choose OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk046_data) (left := 0) (count := 749252) state24 gate25.down
+    (by decide) (by decide) (Classical.choose chunk046_data) (left := 0) (count := 749252) state24 gate25.down
 
-private theorem state25 : 778351 ≤ oddCount 5921194 := by
-  let row : Row := (11842388, 11850288, 778352, 6015)
-  have mem : row ∈ (Classical.choose OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk046_data) := by
-    rw [Classical.choose_spec OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk046_data]
-    decide
-  have h := (counts46 row mem).2
-  have slot : (row.1+1)/2 = 5921194 := by decide
-  have value : row.2.2.1 = 778352 := rfl
-  rw [slot,value] at h
-  omega
+private theorem state25 : 778351 ≤ oddCount 5921194 :=
+  rowState counts46 (row := (11842388, 11850288, 778352, 6015)) (by rw [Classical.choose_spec chunk046_data]; decide)
 
-private def gate26 : PLift (checkRows 5921194 257761 (composite basePrimes 20 5921194 257761) 0 778351 (Classical.choose OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk047_data) = true) :=
+private def gate26 : PLift (checkRows 5921194 257761 (composite basePrimes 20 5921194 257761) 0 778351 (Classical.choose chunk047_data) = true) :=
   ⟨by
-    rw [Classical.choose_spec OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk047_data]
+    rw [Classical.choose_spec chunk047_data]
     decide +kernel⟩
 
 private theorem counts47 :
-    ∀ row ∈ (Classical.choose OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk047_data), 2 ≤ row.1 ∧ row.2.2.1 ≤ 1+oddCount ((row.1+1)/2) :=
+    ∀ row ∈ (Classical.choose chunk047_data), 2 ≤ row.1 ∧ row.2.2.1 ≤ 1+oddCount ((row.1+1)/2) :=
   checkRows_counts baseComplete (markDepth := 20) (base := 5921194) (width := 257761)
-    (by decide) (by decide) (Classical.choose OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk047_data) (left := 0) (count := 778351) state25 gate26.down
+    (by decide) (by decide) (Classical.choose chunk047_data) (left := 0) (count := 778351) state25 gate26.down
 
-private theorem state26 : 809989 ≤ oddCount 6178955 := by
-  let row : Row := (12357910, 12367194, 809990, 6031)
-  have mem : row ∈ (Classical.choose OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk047_data) := by
-    rw [Classical.choose_spec OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk047_data]
-    decide
-  have h := (counts47 row mem).2
-  have slot : (row.1+1)/2 = 6178955 := by decide
-  have value : row.2.2.1 = 809990 := rfl
-  rw [slot,value] at h
-  omega
+private theorem state26 : 809989 ≤ oddCount 6178955 :=
+  rowState counts47 (row := (12357910, 12367194, 809990, 6031)) (by rw [Classical.choose_spec chunk047_data]; decide)
 
-private def gate27 : PLift (checkRows 6178955 288518 (composite basePrimes 20 6178955 288518) 0 809989 (Classical.choose OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk048_data) = true) :=
+private def gate27 : PLift (checkRows 6178955 288518 (composite basePrimes 20 6178955 288518) 0 809989 (Classical.choose chunk048_data) = true) :=
   ⟨by
-    rw [Classical.choose_spec OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk048_data]
+    rw [Classical.choose_spec chunk048_data]
     decide +kernel⟩
 
 private theorem counts48 :
-    ∀ row ∈ (Classical.choose OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk048_data), 2 ≤ row.1 ∧ row.2.2.1 ≤ 1+oddCount ((row.1+1)/2) :=
+    ∀ row ∈ (Classical.choose chunk048_data), 2 ≤ row.1 ∧ row.2.2.1 ≤ 1+oddCount ((row.1+1)/2) :=
   checkRows_counts baseComplete (markDepth := 20) (base := 6178955) (width := 288518)
-    (by decide) (by decide) (Classical.choose OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk048_data) (left := 0) (count := 809989) state26 gate27.down
+    (by decide) (by decide) (Classical.choose chunk048_data) (left := 0) (count := 809989) state26 gate27.down
 
-private theorem state27 : 845298 ≤ oddCount 6467473 := by
-  let row : Row := (12934946, 12943060, 845299, 6047)
-  have mem : row ∈ (Classical.choose OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk048_data) := by
-    rw [Classical.choose_spec OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk048_data]
-    decide
-  have h := (counts48 row mem).2
-  have slot : (row.1+1)/2 = 6467473 := by decide
-  have value : row.2.2.1 = 845299 := rfl
-  rw [slot,value] at h
-  omega
+private theorem state27 : 845298 ≤ oddCount 6467473 :=
+  rowState counts48 (row := (12934946, 12943060, 845299, 6047)) (by rw [Classical.choose_spec chunk048_data]; decide)
 
-private def gate28 : PLift (checkRows 6467473 262568 (composite basePrimes 20 6467473 262568) 0 845298 (Classical.choose OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk049_data) = true) :=
+private def gate28 : PLift (checkRows 6467473 262568 (composite basePrimes 20 6467473 262568) 0 845298 (Classical.choose chunk049_data) = true) :=
   ⟨by
-    rw [Classical.choose_spec OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk049_data]
+    rw [Classical.choose_spec chunk049_data]
     decide +kernel⟩
 
 private theorem counts49 :
-    ∀ row ∈ (Classical.choose OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk049_data), 2 ≤ row.1 ∧ row.2.2.1 ≤ 1+oddCount ((row.1+1)/2) :=
+    ∀ row ∈ (Classical.choose chunk049_data), 2 ≤ row.1 ∧ row.2.2.1 ≤ 1+oddCount ((row.1+1)/2) :=
   checkRows_counts baseComplete (markDepth := 20) (base := 6467473) (width := 262568)
-    (by decide) (by decide) (Classical.choose OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk049_data) (left := 0) (count := 845298) state27 gate28.down
+    (by decide) (by decide) (Classical.choose chunk049_data) (left := 0) (count := 845298) state27 gate28.down
 
-private theorem state28 : 877222 ≤ oddCount 6730041 := by
-  let row : Row := (13460082, 13467635, 877223, 6062)
-  have mem : row ∈ (Classical.choose OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk049_data) := by
-    rw [Classical.choose_spec OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk049_data]
-    decide
-  have h := (counts49 row mem).2
-  have slot : (row.1+1)/2 = 6730041 := by decide
-  have value : row.2.2.1 = 877223 := rfl
-  rw [slot,value] at h
-  omega
+private theorem state28 : 877222 ≤ oddCount 6730041 :=
+  rowState counts49 (row := (13460082, 13467635, 877223, 6062)) (by rw [Classical.choose_spec chunk049_data]; decide)
 
-private def gate29 : PLift (checkRows 6730041 259512 (composite basePrimes 20 6730041 259512) 0 877222 (Classical.choose OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk050_data) = true) :=
+private def gate29 : PLift (checkRows 6730041 259512 (composite basePrimes 20 6730041 259512) 0 877222 (Classical.choose chunk050_data) = true) :=
   ⟨by
-    rw [Classical.choose_spec OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk050_data]
+    rw [Classical.choose_spec chunk050_data]
     decide +kernel⟩
 
 private theorem counts50 :
-    ∀ row ∈ (Classical.choose OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk050_data), 2 ≤ row.1 ∧ row.2.2.1 ≤ 1+oddCount ((row.1+1)/2) :=
+    ∀ row ∈ (Classical.choose chunk050_data), 2 ≤ row.1 ∧ row.2.2.1 ≤ 1+oddCount ((row.1+1)/2) :=
   checkRows_counts baseComplete (markDepth := 20) (base := 6730041) (width := 259512)
-    (by decide) (by decide) (Classical.choose OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk050_data) (left := 0) (count := 877222) state28 gate29.down
+    (by decide) (by decide) (Classical.choose chunk050_data) (left := 0) (count := 877222) state28 gate29.down
 
-private theorem state29 : 908819 ≤ oddCount 6989553 := by
-  let row : Row := (13979106, 13987308, 908820, 6076)
-  have mem : row ∈ (Classical.choose OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk050_data) := by
-    rw [Classical.choose_spec OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk050_data]
-    decide
-  have h := (counts50 row mem).2
-  have slot : (row.1+1)/2 = 6989553 := by decide
-  have value : row.2.2.1 = 908820 := rfl
-  rw [slot,value] at h
-  omega
+private theorem state29 : 908819 ≤ oddCount 6989553 :=
+  rowState counts50 (row := (13979106, 13987308, 908820, 6076)) (by rw [Classical.choose_spec chunk050_data]; decide)
 
-private def gate30 : PLift (checkRows 6989553 275562 (composite basePrimes 20 6989553 275562) 0 908819 (Classical.choose OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk051_data) = true) :=
+private def gate30 : PLift (checkRows 6989553 275562 (composite basePrimes 20 6989553 275562) 0 908819 (Classical.choose chunk051_data) = true) :=
   ⟨by
-    rw [Classical.choose_spec OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk051_data]
+    rw [Classical.choose_spec chunk051_data]
     decide +kernel⟩
 
 private theorem counts51 :
-    ∀ row ∈ (Classical.choose OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk051_data), 2 ≤ row.1 ∧ row.2.2.1 ≤ 1+oddCount ((row.1+1)/2) :=
+    ∀ row ∈ (Classical.choose chunk051_data), 2 ≤ row.1 ∧ row.2.2.1 ≤ 1+oddCount ((row.1+1)/2) :=
   checkRows_counts baseComplete (markDepth := 20) (base := 6989553) (width := 275562)
-    (by decide) (by decide) (Classical.choose OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk051_data) (left := 0) (count := 908819) state29 gate30.down
+    (by decide) (by decide) (Classical.choose chunk051_data) (left := 0) (count := 908819) state29 gate30.down
 
-private theorem state30 : 942288 ≤ oddCount 7265115 := by
-  let row : Row := (14530230, 14538267, 942289, 6090)
-  have mem : row ∈ (Classical.choose OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk051_data) := by
-    rw [Classical.choose_spec OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk051_data]
-    decide
-  have h := (counts51 row mem).2
-  have slot : (row.1+1)/2 = 7265115 := by decide
-  have value : row.2.2.1 = 942289 := rfl
-  rw [slot,value] at h
-  omega
+private theorem state30 : 942288 ≤ oddCount 7265115 :=
+  rowState counts51 (row := (14530230, 14538267, 942289, 6090)) (by rw [Classical.choose_spec chunk051_data]; decide)
 
-private def gate31 : PLift (checkRows 7265115 289485 (composite basePrimes 20 7265115 289485) 0 942288 (Classical.choose OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk052_data) = true) :=
+private def gate31 : PLift (checkRows 7265115 289485 (composite basePrimes 20 7265115 289485) 0 942288 (Classical.choose chunk052_data) = true) :=
   ⟨by
-    rw [Classical.choose_spec OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk052_data]
+    rw [Classical.choose_spec chunk052_data]
     decide +kernel⟩
 
 private theorem counts52 :
-    ∀ row ∈ (Classical.choose OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk052_data), 2 ≤ row.1 ∧ row.2.2.1 ≤ 1+oddCount ((row.1+1)/2) :=
+    ∀ row ∈ (Classical.choose chunk052_data), 2 ≤ row.1 ∧ row.2.2.1 ≤ 1+oddCount ((row.1+1)/2) :=
   checkRows_counts baseComplete (markDepth := 20) (base := 7265115) (width := 289485)
-    (by decide) (by decide) (Classical.choose OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk052_data) (left := 0) (count := 942288) state30 gate31.down
+    (by decide) (by decide) (Classical.choose chunk052_data) (left := 0) (count := 942288) state30 gate31.down
 
-private theorem state31 : 977303 ≤ oddCount 7554600 := by
-  let row : Row := (15109199, 15118340, 977304, 6105)
-  have mem : row ∈ (Classical.choose OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk052_data) := by
-    rw [Classical.choose_spec OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk052_data]
-    decide
-  have h := (counts52 row mem).2
-  have slot : (row.1+1)/2 = 7554600 := by decide
-  have value : row.2.2.1 = 977304 := rfl
-  rw [slot,value] at h
-  omega
+private theorem state31 : 977303 ≤ oddCount 7554600 :=
+  rowState counts52 (row := (15109199, 15118340, 977304, 6105)) (by rw [Classical.choose_spec chunk052_data]; decide)
 
-private def gate32 : PLift (checkRows 7554600 269840 (composite basePrimes 20 7554600 269840) 0 977303 (Classical.choose OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk053_data) = true) :=
+private def gate32 : PLift (checkRows 7554600 269840 (composite basePrimes 20 7554600 269840) 0 977303 (Classical.choose chunk053_data) = true) :=
   ⟨by
-    rw [Classical.choose_spec OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk053_data]
+    rw [Classical.choose_spec chunk053_data]
     decide +kernel⟩
 
 private theorem counts53 :
-    ∀ row ∈ (Classical.choose OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk053_data), 2 ≤ row.1 ∧ row.2.2.1 ≤ 1+oddCount ((row.1+1)/2) :=
+    ∀ row ∈ (Classical.choose chunk053_data), 2 ≤ row.1 ∧ row.2.2.1 ≤ 1+oddCount ((row.1+1)/2) :=
   checkRows_counts baseComplete (markDepth := 20) (base := 7554600) (width := 269840)
-    (by decide) (by decide) (Classical.choose OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk053_data) (left := 0) (count := 977303) state31 gate32.down
+    (by decide) (by decide) (Classical.choose chunk053_data) (left := 0) (count := 977303) state31 gate32.down
 
-private theorem state32 : 1009918 ≤ oddCount 7824440 := by
-  let row : Row := (15648880, 15658554, 1009919, 6118)
-  have mem : row ∈ (Classical.choose OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk053_data) := by
-    rw [Classical.choose_spec OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk053_data]
-    decide
-  have h := (counts53 row mem).2
-  have slot : (row.1+1)/2 = 7824440 := by decide
-  have value : row.2.2.1 = 1009919 := rfl
-  rw [slot,value] at h
-  omega
+private theorem state32 : 1009918 ≤ oddCount 7824440 :=
+  rowState counts53 (row := (15648880, 15658554, 1009919, 6118)) (by rw [Classical.choose_spec chunk053_data]; decide)
 
-private def gate33 : PLift (checkRows 7824440 295343 (composite basePrimes 20 7824440 295343) 0 1009918 (Classical.choose OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk054_data) = true) :=
+private def gate33 : PLift (checkRows 7824440 295343 (composite basePrimes 20 7824440 295343) 0 1009918 (Classical.choose chunk054_data) = true) :=
   ⟨by
-    rw [Classical.choose_spec OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk054_data]
+    rw [Classical.choose_spec chunk054_data]
     decide +kernel⟩
 
 private theorem counts54 :
-    ∀ row ∈ (Classical.choose OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk054_data), 2 ≤ row.1 ∧ row.2.2.1 ≤ 1+oddCount ((row.1+1)/2) :=
+    ∀ row ∈ (Classical.choose chunk054_data), 2 ≤ row.1 ∧ row.2.2.1 ≤ 1+oddCount ((row.1+1)/2) :=
   checkRows_counts baseComplete (markDepth := 20) (base := 7824440) (width := 295343)
-    (by decide) (by decide) (Classical.choose OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk054_data) (left := 0) (count := 1009918) state32 gate33.down
+    (by decide) (by decide) (Classical.choose chunk054_data) (left := 0) (count := 1009918) state32 gate33.down
 
-private theorem state33 : 1045539 ≤ oddCount 8119783 := by
-  let row : Row := (16239565, 16247785, 1045540, 6131)
-  have mem : row ∈ (Classical.choose OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk054_data) := by
-    rw [Classical.choose_spec OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk054_data]
-    decide
-  have h := (counts54 row mem).2
-  have slot : (row.1+1)/2 = 8119783 := by decide
-  have value : row.2.2.1 = 1045540 := rfl
-  rw [slot,value] at h
-  omega
+private theorem state33 : 1045539 ≤ oddCount 8119783 :=
+  rowState counts54 (row := (16239565, 16247785, 1045540, 6131)) (by rw [Classical.choose_spec chunk054_data]; decide)
 
-private def gate34 : PLift (checkRows 8119783 291783 (composite basePrimes 20 8119783 291783) 0 1045539 (Classical.choose OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk055_data) = true) :=
+private def gate34 : PLift (checkRows 8119783 291783 (composite basePrimes 20 8119783 291783) 0 1045539 (Classical.choose chunk055_data) = true) :=
   ⟨by
-    rw [Classical.choose_spec OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk055_data]
+    rw [Classical.choose_spec chunk055_data]
     decide +kernel⟩
 
 private theorem counts55 :
-    ∀ row ∈ (Classical.choose OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk055_data), 2 ≤ row.1 ∧ row.2.2.1 ≤ 1+oddCount ((row.1+1)/2) :=
+    ∀ row ∈ (Classical.choose chunk055_data), 2 ≤ row.1 ∧ row.2.2.1 ≤ 1+oddCount ((row.1+1)/2) :=
   checkRows_counts baseComplete (markDepth := 20) (base := 8119783) (width := 291783)
-    (by decide) (by decide) (Classical.choose OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk055_data) (left := 0) (count := 1045539) state33 gate34.down
+    (by decide) (by decide) (Classical.choose chunk055_data) (left := 0) (count := 1045539) state33 gate34.down
 
-private theorem state34 : 1080660 ≤ oddCount 8411566 := by
-  let row : Row := (16823132, 16834680, 1080661, 6145)
-  have mem : row ∈ (Classical.choose OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk055_data) := by
-    rw [Classical.choose_spec OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk055_data]
-    decide
-  have h := (counts55 row mem).2
-  have slot : (row.1+1)/2 = 8411566 := by decide
-  have value : row.2.2.1 = 1080661 := rfl
-  rw [slot,value] at h
-  omega
+private theorem state34 : 1080660 ≤ oddCount 8411566 :=
+  rowState counts55 (row := (16823132, 16834680, 1080661, 6145)) (by rw [Classical.choose_spec chunk055_data]; decide)
 
-private def gate35 : PLift (checkRows 8411566 335914 (composite basePrimes 20 8411566 335914) 0 1080660 (Classical.choose OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk056_data) = true) :=
+private def gate35 : PLift (checkRows 8411566 335914 (composite basePrimes 20 8411566 335914) 0 1080660 (Classical.choose chunk056_data) = true) :=
   ⟨by
-    rw [Classical.choose_spec OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk056_data]
+    rw [Classical.choose_spec chunk056_data]
     decide +kernel⟩
 
 private theorem counts56 :
-    ∀ row ∈ (Classical.choose OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk056_data), 2 ≤ row.1 ∧ row.2.2.1 ≤ 1+oddCount ((row.1+1)/2) :=
+    ∀ row ∈ (Classical.choose chunk056_data), 2 ≤ row.1 ∧ row.2.2.1 ≤ 1+oddCount ((row.1+1)/2) :=
   checkRows_counts baseComplete (markDepth := 20) (base := 8411566) (width := 335914)
-    (by decide) (by decide) (Classical.choose OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk056_data) (left := 0) (count := 1080660) state34 gate35.down
+    (by decide) (by decide) (Classical.choose chunk056_data) (left := 0) (count := 1080660) state34 gate35.down
 
-private theorem state35 : 1121073 ≤ oddCount 8747480 := by
-  let row : Row := (17494959, 17506889, 1121074, 6159)
-  have mem : row ∈ (Classical.choose OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk056_data) := by
-    rw [Classical.choose_spec OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk056_data]
-    decide
-  have h := (counts56 row mem).2
-  have slot : (row.1+1)/2 = 8747480 := by decide
-  have value : row.2.2.1 = 1121074 := rfl
-  rw [slot,value] at h
-  omega
+private theorem state35 : 1121073 ≤ oddCount 8747480 :=
+  rowState counts56 (row := (17494959, 17506889, 1121074, 6159)) (by rw [Classical.choose_spec chunk056_data]; decide)
 
-private def gate36 : PLift (checkRows 8747480 374291 (composite basePrimes 20 8747480 374291) 0 1121073 (Classical.choose OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk057_data) = true) :=
+private def gate36 : PLift (checkRows 8747480 374291 (composite basePrimes 20 8747480 374291) 0 1121073 (Classical.choose chunk057_data) = true) :=
   ⟨by
-    rw [Classical.choose_spec OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk057_data]
+    rw [Classical.choose_spec chunk057_data]
     decide +kernel⟩
 
 private theorem counts57 :
-    ∀ row ∈ (Classical.choose OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk057_data), 2 ≤ row.1 ∧ row.2.2.1 ≤ 1+oddCount ((row.1+1)/2) :=
+    ∀ row ∈ (Classical.choose chunk057_data), 2 ≤ row.1 ∧ row.2.2.1 ≤ 1+oddCount ((row.1+1)/2) :=
   checkRows_counts baseComplete (markDepth := 20) (base := 8747480) (width := 374291)
-    (by decide) (by decide) (Classical.choose OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk057_data) (left := 0) (count := 1121073) state35 gate36.down
+    (by decide) (by decide) (Classical.choose chunk057_data) (left := 0) (count := 1121073) state35 gate36.down
 
-private theorem state36 : 1165872 ≤ oddCount 9121771 := by
-  let row : Row := (18243541, 18253998, 1165873, 6174)
-  have mem : row ∈ (Classical.choose OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk057_data) := by
-    rw [Classical.choose_spec OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk057_data]
-    decide
-  have h := (counts57 row mem).2
-  have slot : (row.1+1)/2 = 9121771 := by decide
-  have value : row.2.2.1 = 1165873 := rfl
-  rw [slot,value] at h
-  omega
+private theorem state36 : 1165872 ≤ oddCount 9121771 :=
+  rowState counts57 (row := (18243541, 18253998, 1165873, 6174)) (by rw [Classical.choose_spec chunk057_data]; decide)
 
-private def gate37 : PLift (checkRows 9121771 379597 (composite basePrimes 20 9121771 379597) 0 1165872 (Classical.choose OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk058_data) = true) :=
+private def gate37 : PLift (checkRows 9121771 379597 (composite basePrimes 20 9121771 379597) 0 1165872 (Classical.choose chunk058_data) = true) :=
   ⟨by
-    rw [Classical.choose_spec OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk058_data]
+    rw [Classical.choose_spec chunk058_data]
     decide +kernel⟩
 
 private theorem counts58 :
-    ∀ row ∈ (Classical.choose OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk058_data), 2 ≤ row.1 ∧ row.2.2.1 ≤ 1+oddCount ((row.1+1)/2) :=
+    ∀ row ∈ (Classical.choose chunk058_data), 2 ≤ row.1 ∧ row.2.2.1 ≤ 1+oddCount ((row.1+1)/2) :=
   checkRows_counts baseComplete (markDepth := 20) (base := 9121771) (width := 379597)
-    (by decide) (by decide) (Classical.choose OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk058_data) (left := 0) (count := 1165872) state36 gate37.down
+    (by decide) (by decide) (Classical.choose chunk058_data) (left := 0) (count := 1165872) state36 gate37.down
 
-private theorem state37 : 1211203 ≤ oddCount 9501368 := by
-  let row : Row := (19002735, 19016402, 1211204, 6190)
-  have mem : row ∈ (Classical.choose OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk058_data) := by
-    rw [Classical.choose_spec OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk058_data]
-    decide
-  have h := (counts58 row mem).2
-  have slot : (row.1+1)/2 = 9501368 := by decide
-  have value : row.2.2.1 = 1211204 := rfl
-  rw [slot,value] at h
-  omega
+private theorem state37 : 1211203 ≤ oddCount 9501368 :=
+  rowState counts58 (row := (19002735, 19016402, 1211204, 6190)) (by rw [Classical.choose_spec chunk058_data]; decide)
 
-private def gate38 : PLift (checkRows 9501368 375472 (composite basePrimes 20 9501368 375472) 0 1211203 (Classical.choose OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk059_data) = true) :=
+private def gate38 : PLift (checkRows 9501368 375472 (composite basePrimes 20 9501368 375472) 0 1211203 (Classical.choose chunk059_data) = true) :=
   ⟨by
-    rw [Classical.choose_spec OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk059_data]
+    rw [Classical.choose_spec chunk059_data]
     decide +kernel⟩
 
 private theorem counts59 :
-    ∀ row ∈ (Classical.choose OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk059_data), 2 ≤ row.1 ∧ row.2.2.1 ≤ 1+oddCount ((row.1+1)/2) :=
+    ∀ row ∈ (Classical.choose chunk059_data), 2 ≤ row.1 ∧ row.2.2.1 ≤ 1+oddCount ((row.1+1)/2) :=
   checkRows_counts baseComplete (markDepth := 20) (base := 9501368) (width := 375472)
-    (by decide) (by decide) (Classical.choose OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk059_data) (left := 0) (count := 1211203) state37 gate38.down
+    (by decide) (by decide) (Classical.choose chunk059_data) (left := 0) (count := 1211203) state37 gate38.down
 
-private theorem state38 : 1255898 ≤ oddCount 9876840 := by
-  let row : Row := (19753680, 19765907, 1255899, 6204)
-  have mem : row ∈ (Classical.choose OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk059_data) := by
-    rw [Classical.choose_spec OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk059_data]
-    decide
-  have h := (counts59 row mem).2
-  have slot : (row.1+1)/2 = 9876840 := by decide
-  have value : row.2.2.1 = 1255899 := rfl
-  rw [slot,value] at h
-  omega
+private theorem state38 : 1255898 ≤ oddCount 9876840 :=
+  rowState counts59 (row := (19753680, 19765907, 1255899, 6204)) (by rw [Classical.choose_spec chunk059_data]; decide)
 
-private def gate39 : PLift (checkRows 9876840 393800 (composite basePrimes 20 9876840 393800) 0 1255898 (Classical.choose OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk060_data) = true) :=
+private def gate39 : PLift (checkRows 9876840 393800 (composite basePrimes 20 9876840 393800) 0 1255898 (Classical.choose chunk060_data) = true) :=
   ⟨by
-    rw [Classical.choose_spec OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk060_data]
+    rw [Classical.choose_spec chunk060_data]
     decide +kernel⟩
 
 private theorem counts60 :
-    ∀ row ∈ (Classical.choose OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk060_data), 2 ≤ row.1 ∧ row.2.2.1 ≤ 1+oddCount ((row.1+1)/2) :=
+    ∀ row ∈ (Classical.choose chunk060_data), 2 ≤ row.1 ∧ row.2.2.1 ≤ 1+oddCount ((row.1+1)/2) :=
   checkRows_counts baseComplete (markDepth := 20) (base := 9876840) (width := 393800)
-    (by decide) (by decide) (Classical.choose OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk060_data) (left := 0) (count := 1255898) state38 gate39.down
+    (by decide) (by decide) (Classical.choose chunk060_data) (left := 0) (count := 1255898) state38 gate39.down
 
-private theorem state39 : 1302704 ≤ oddCount 10270640 := by
-  let row : Row := (20541280, 20552117, 1302705, 6218)
-  have mem : row ∈ (Classical.choose OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk060_data) := by
-    rw [Classical.choose_spec OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk060_data]
-    decide
-  have h := (counts60 row mem).2
-  have slot : (row.1+1)/2 = 10270640 := by decide
-  have value : row.2.2.1 = 1302705 := rfl
-  rw [slot,value] at h
-  omega
+private theorem state39 : 1302704 ≤ oddCount 10270640 :=
+  rowState counts60 (row := (20541280, 20552117, 1302705, 6218)) (by rw [Classical.choose_spec chunk060_data]; decide)
 
-private def gate40 : PLift (checkRows 10270640 393267 (composite basePrimes 20 10270640 393267) 0 1302704 (Classical.choose OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk061_data) = true) :=
+private def gate40 : PLift (checkRows 10270640 393267 (composite basePrimes 20 10270640 393267) 0 1302704 (Classical.choose chunk061_data) = true) :=
   ⟨by
-    rw [Classical.choose_spec OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk061_data]
+    rw [Classical.choose_spec chunk061_data]
     decide +kernel⟩
 
 private theorem counts61 :
-    ∀ row ∈ (Classical.choose OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk061_data), 2 ≤ row.1 ∧ row.2.2.1 ≤ 1+oddCount ((row.1+1)/2) :=
+    ∀ row ∈ (Classical.choose chunk061_data), 2 ≤ row.1 ∧ row.2.2.1 ≤ 1+oddCount ((row.1+1)/2) :=
   checkRows_counts baseComplete (markDepth := 20) (base := 10270640) (width := 393267)
-    (by decide) (by decide) (Classical.choose OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk061_data) (left := 0) (count := 1302704) state39 gate40.down
+    (by decide) (by decide) (Classical.choose chunk061_data) (left := 0) (count := 1302704) state39 gate40.down
 
-private theorem state40 : 1349378 ≤ oddCount 10663907 := by
-  let row : Row := (21327813, 21339799, 1349379, 6232)
-  have mem : row ∈ (Classical.choose OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk061_data) := by
-    rw [Classical.choose_spec OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk061_data]
-    decide
-  have h := (counts61 row mem).2
-  have slot : (row.1+1)/2 = 10663907 := by decide
-  have value : row.2.2.1 = 1349379 := rfl
-  rw [slot,value] at h
-  omega
+private theorem state40 : 1349378 ≤ oddCount 10663907 :=
+  rowState counts61 (row := (21327813, 21339799, 1349379, 6232)) (by rw [Classical.choose_spec chunk061_data]; decide)
 
-private def gate41 : PLift (checkRows 10663907 422741 (composite basePrimes 20 10663907 422741) 0 1349378 (Classical.choose OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk062_data) = true) :=
+private def gate41 : PLift (checkRows 10663907 422741 (composite basePrimes 20 10663907 422741) 0 1349378 (Classical.choose chunk062_data) = true) :=
   ⟨by
-    rw [Classical.choose_spec OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk062_data]
+    rw [Classical.choose_spec chunk062_data]
     decide +kernel⟩
 
 private theorem counts62 :
-    ∀ row ∈ (Classical.choose OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk062_data), 2 ≤ row.1 ∧ row.2.2.1 ≤ 1+oddCount ((row.1+1)/2) :=
+    ∀ row ∈ (Classical.choose chunk062_data), 2 ≤ row.1 ∧ row.2.2.1 ≤ 1+oddCount ((row.1+1)/2) :=
   checkRows_counts baseComplete (markDepth := 20) (base := 10663907) (width := 422741)
-    (by decide) (by decide) (Classical.choose OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk062_data) (left := 0) (count := 1349378) state40 gate41.down
+    (by decide) (by decide) (Classical.choose chunk062_data) (left := 0) (count := 1349378) state40 gate41.down
 
-private theorem state41 : 1399459 ≤ oddCount 11086648 := by
-  let row : Row := (22173296, 22185041, 1399460, 6246)
-  have mem : row ∈ (Classical.choose OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk062_data) := by
-    rw [Classical.choose_spec OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk062_data]
-    decide
-  have h := (counts62 row mem).2
-  have slot : (row.1+1)/2 = 11086648 := by decide
-  have value : row.2.2.1 = 1399460 := rfl
-  rw [slot,value] at h
-  omega
+private theorem state41 : 1399459 ≤ oddCount 11086648 :=
+  rowState counts62 (row := (22173296, 22185041, 1399460, 6246)) (by rw [Classical.choose_spec chunk062_data]; decide)
 
-private def gate42 : PLift (checkRows 11086648 402564 (composite basePrimes 20 11086648 402564) 0 1399459 (Classical.choose OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk063_data) = true) :=
+private def gate42 : PLift (checkRows 11086648 402564 (composite basePrimes 20 11086648 402564) 0 1399459 (Classical.choose chunk063_data) = true) :=
   ⟨by
-    rw [Classical.choose_spec OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk063_data]
+    rw [Classical.choose_spec chunk063_data]
     decide +kernel⟩
 
 private theorem counts63 :
-    ∀ row ∈ (Classical.choose OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk063_data), 2 ≤ row.1 ∧ row.2.2.1 ≤ 1+oddCount ((row.1+1)/2) :=
+    ∀ row ∈ (Classical.choose chunk063_data), 2 ≤ row.1 ∧ row.2.2.1 ≤ 1+oddCount ((row.1+1)/2) :=
   checkRows_counts baseComplete (markDepth := 20) (base := 11086648) (width := 402564)
-    (by decide) (by decide) (Classical.choose OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk063_data) (left := 0) (count := 1399459) state41 gate42.down
+    (by decide) (by decide) (Classical.choose chunk063_data) (left := 0) (count := 1399459) state41 gate42.down
 
-private theorem state42 : 1446944 ≤ oddCount 11489212 := by
-  let row : Row := (22978424, 22992841, 1446945, 6260)
-  have mem : row ∈ (Classical.choose OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk063_data) := by
-    rw [Classical.choose_spec OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk063_data]
-    decide
-  have h := (counts63 row mem).2
-  have slot : (row.1+1)/2 = 11489212 := by decide
-  have value : row.2.2.1 = 1446945 := rfl
-  rw [slot,value] at h
-  omega
+private theorem state42 : 1446944 ≤ oddCount 11489212 :=
+  rowState counts63 (row := (22978424, 22992841, 1446945, 6260)) (by rw [Classical.choose_spec chunk063_data]; decide)
 
-private def gate43 : PLift (checkRows 11489212 436270 (composite basePrimes 20 11489212 436270) 0 1446944 (Classical.choose OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk064_data) = true) :=
+private def gate43 : PLift (checkRows 11489212 436270 (composite basePrimes 20 11489212 436270) 0 1446944 (Classical.choose chunk064_data) = true) :=
   ⟨by
-    rw [Classical.choose_spec OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk064_data]
+    rw [Classical.choose_spec chunk064_data]
     decide +kernel⟩
 
 private theorem counts64 :
-    ∀ row ∈ (Classical.choose OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk064_data), 2 ≤ row.1 ∧ row.2.2.1 ≤ 1+oddCount ((row.1+1)/2) :=
+    ∀ row ∈ (Classical.choose chunk064_data), 2 ≤ row.1 ∧ row.2.2.1 ≤ 1+oddCount ((row.1+1)/2) :=
   checkRows_counts baseComplete (markDepth := 20) (base := 11489212) (width := 436270)
-    (by decide) (by decide) (Classical.choose OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk064_data) (left := 0) (count := 1446944) state42 gate43.down
+    (by decide) (by decide) (Classical.choose chunk064_data) (left := 0) (count := 1446944) state42 gate43.down
 
-private theorem state43 : 1498311 ≤ oddCount 11925482 := by
-  let row : Row := (23850964, 23862016, 1498312, 6273)
-  have mem : row ∈ (Classical.choose OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk064_data) := by
-    rw [Classical.choose_spec OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk064_data]
-    decide
-  have h := (counts64 row mem).2
-  have slot : (row.1+1)/2 = 11925482 := by decide
-  have value : row.2.2.1 = 1498312 := rfl
-  rw [slot,value] at h
-  omega
+private theorem state43 : 1498311 ≤ oddCount 11925482 :=
+  rowState counts64 (row := (23850964, 23862016, 1498312, 6273)) (by rw [Classical.choose_spec chunk064_data]; decide)
 
-private def gate44 : PLift (checkRows 11925482 454570 (composite basePrimes 20 11925482 454570) 0 1498311 (Classical.choose OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk065_data) = true) :=
+private def gate44 : PLift (checkRows 11925482 454570 (composite basePrimes 20 11925482 454570) 0 1498311 (Classical.choose chunk065_data) = true) :=
   ⟨by
-    rw [Classical.choose_spec OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk065_data]
+    rw [Classical.choose_spec chunk065_data]
     decide +kernel⟩
 
 private theorem counts65 :
-    ∀ row ∈ (Classical.choose OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk065_data), 2 ≤ row.1 ∧ row.2.2.1 ≤ 1+oddCount ((row.1+1)/2) :=
+    ∀ row ∈ (Classical.choose chunk065_data), 2 ≤ row.1 ∧ row.2.2.1 ≤ 1+oddCount ((row.1+1)/2) :=
   checkRows_counts baseComplete (markDepth := 20) (base := 11925482) (width := 454570)
-    (by decide) (by decide) (Classical.choose OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk065_data) (left := 0) (count := 1498311) state43 gate44.down
+    (by decide) (by decide) (Classical.choose chunk065_data) (left := 0) (count := 1498311) state43 gate44.down
 
-private theorem state44 : 1551889 ≤ oddCount 12380052 := by
-  let row : Row := (24760103, 24774326, 1551890, 6287)
-  have mem : row ∈ (Classical.choose OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk065_data) := by
-    rw [Classical.choose_spec OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk065_data]
-    decide
-  have h := (counts65 row mem).2
-  have slot : (row.1+1)/2 = 12380052 := by decide
-  have value : row.2.2.1 = 1551890 := rfl
-  rw [slot,value] at h
-  omega
+private theorem state44 : 1551889 ≤ oddCount 12380052 :=
+  rowState counts65 (row := (24760103, 24774326, 1551890, 6287)) (by rw [Classical.choose_spec chunk065_data]; decide)
 
-private def gate45 : PLift (checkRows 12380052 453475 (composite basePrimes 20 12380052 453475) 0 1551889 (Classical.choose OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk066_data) = true) :=
+private def gate45 : PLift (checkRows 12380052 453475 (composite basePrimes 20 12380052 453475) 0 1551889 (Classical.choose chunk066_data) = true) :=
   ⟨by
-    rw [Classical.choose_spec OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk066_data]
+    rw [Classical.choose_spec chunk066_data]
     decide +kernel⟩
 
 private theorem counts66 :
-    ∀ row ∈ (Classical.choose OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk066_data), 2 ≤ row.1 ∧ row.2.2.1 ≤ 1+oddCount ((row.1+1)/2) :=
+    ∀ row ∈ (Classical.choose chunk066_data), 2 ≤ row.1 ∧ row.2.2.1 ≤ 1+oddCount ((row.1+1)/2) :=
   checkRows_counts baseComplete (markDepth := 20) (base := 12380052) (width := 453475)
-    (by decide) (by decide) (Classical.choose OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk066_data) (left := 0) (count := 1551889) state44 gate45.down
+    (by decide) (by decide) (Classical.choose chunk066_data) (left := 0) (count := 1551889) state44 gate45.down
 
-private theorem state45 : 1604957 ≤ oddCount 12833527 := by
-  let row : Row := (25667054, 25682550, 1604958, 6301)
-  have mem : row ∈ (Classical.choose OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk066_data) := by
-    rw [Classical.choose_spec OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk066_data]
-    decide
-  have h := (counts66 row mem).2
-  have slot : (row.1+1)/2 = 12833527 := by decide
-  have value : row.2.2.1 = 1604958 := rfl
-  rw [slot,value] at h
-  omega
+private theorem state45 : 1604957 ≤ oddCount 12833527 :=
+  rowState counts66 (row := (25667054, 25682550, 1604958, 6301)) (by rw [Classical.choose_spec chunk066_data]; decide)
 
-private def gate46 : PLift (checkRows 12833527 458243 (composite basePrimes 20 12833527 458243) 0 1604957 (Classical.choose OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk067_data) = true) :=
+private def gate46 : PLift (checkRows 12833527 458243 (composite basePrimes 20 12833527 458243) 0 1604957 (Classical.choose chunk067_data) = true) :=
   ⟨by
-    rw [Classical.choose_spec OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk067_data]
+    rw [Classical.choose_spec chunk067_data]
     decide +kernel⟩
 
 private theorem counts67 :
-    ∀ row ∈ (Classical.choose OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk067_data), 2 ≤ row.1 ∧ row.2.2.1 ≤ 1+oddCount ((row.1+1)/2) :=
+    ∀ row ∈ (Classical.choose chunk067_data), 2 ≤ row.1 ∧ row.2.2.1 ≤ 1+oddCount ((row.1+1)/2) :=
   checkRows_counts baseComplete (markDepth := 20) (base := 12833527) (width := 458243)
-    (by decide) (by decide) (Classical.choose OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk067_data) (left := 0) (count := 1604957) state45 gate46.down
+    (by decide) (by decide) (Classical.choose chunk067_data) (left := 0) (count := 1604957) state45 gate46.down
 
-private theorem state46 : 1658716 ≤ oddCount 13291770 := by
-  let row : Row := (26583540, 26596880, 1658717, 6313)
-  have mem : row ∈ (Classical.choose OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk067_data) := by
-    rw [Classical.choose_spec OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk067_data]
-    decide
-  have h := (counts67 row mem).2
-  have slot : (row.1+1)/2 = 13291770 := by decide
-  have value : row.2.2.1 = 1658717 := rfl
-  rw [slot,value] at h
-  omega
+private theorem state46 : 1658716 ≤ oddCount 13291770 :=
+  rowState counts67 (row := (26583540, 26596880, 1658717, 6313)) (by rw [Classical.choose_spec chunk067_data]; decide)
 
-private def gate47 : PLift (checkRows 13291770 491465 (composite basePrimes 20 13291770 491465) 0 1658716 (Classical.choose OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk068_data) = true) :=
+private def gate47 : PLift (checkRows 13291770 491465 (composite basePrimes 20 13291770 491465) 0 1658716 (Classical.choose chunk068_data) = true) :=
   ⟨by
-    rw [Classical.choose_spec OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk068_data]
+    rw [Classical.choose_spec chunk068_data]
     decide +kernel⟩
 
 private theorem counts68 :
-    ∀ row ∈ (Classical.choose OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk068_data), 2 ≤ row.1 ∧ row.2.2.1 ≤ 1+oddCount ((row.1+1)/2) :=
+    ∀ row ∈ (Classical.choose chunk068_data), 2 ≤ row.1 ∧ row.2.2.1 ≤ 1+oddCount ((row.1+1)/2) :=
   checkRows_counts baseComplete (markDepth := 20) (base := 13291770) (width := 491465)
-    (by decide) (by decide) (Classical.choose OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk068_data) (left := 0) (count := 1658716) state46 gate47.down
+    (by decide) (by decide) (Classical.choose chunk068_data) (left := 0) (count := 1658716) state46 gate47.down
 
-private theorem state47 : 1716124 ≤ oddCount 13783235 := by
-  let row : Row := (27566469, 27582669, 1716125, 6327)
-  have mem : row ∈ (Classical.choose OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk068_data) := by
-    rw [Classical.choose_spec OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk068_data]
-    decide
-  have h := (counts68 row mem).2
-  have slot : (row.1+1)/2 = 13783235 := by decide
-  have value : row.2.2.1 = 1716125 := rfl
-  rw [slot,value] at h
-  omega
+private theorem state47 : 1716124 ≤ oddCount 13783235 :=
+  rowState counts68 (row := (27566469, 27582669, 1716125, 6327)) (by rw [Classical.choose_spec chunk068_data]; decide)
 
-private def gate48 : PLift (checkRows 13783235 527127 (composite basePrimes 20 13783235 527127) 0 1716124 (Classical.choose OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk069_data) = true) :=
+private def gate48 : PLift (checkRows 13783235 527127 (composite basePrimes 20 13783235 527127) 0 1716124 (Classical.choose chunk069_data) = true) :=
   ⟨by
-    rw [Classical.choose_spec OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk069_data]
+    rw [Classical.choose_spec chunk069_data]
     decide +kernel⟩
 
 private theorem counts69 :
-    ∀ row ∈ (Classical.choose OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk069_data), 2 ≤ row.1 ∧ row.2.2.1 ≤ 1+oddCount ((row.1+1)/2) :=
+    ∀ row ∈ (Classical.choose chunk069_data), 2 ≤ row.1 ∧ row.2.2.1 ≤ 1+oddCount ((row.1+1)/2) :=
   checkRows_counts baseComplete (markDepth := 20) (base := 13783235) (width := 527127)
-    (by decide) (by decide) (Classical.choose OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk069_data) (left := 0) (count := 1716124) state47 gate48.down
+    (by decide) (by decide) (Classical.choose chunk069_data) (left := 0) (count := 1716124) state47 gate48.down
 
-private theorem state48 : 1777637 ≤ oddCount 14310362 := by
-  let row : Row := (28620723, 28638959, 1777638, 6341)
-  have mem : row ∈ (Classical.choose OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk069_data) := by
-    rw [Classical.choose_spec OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.chunk069_data]
-    decide
-  have h := (counts69 row mem).2
-  have slot : (row.1+1)/2 = 14310362 := by decide
-  have value : row.2.2.1 = 1777638 := rfl
-  rw [slot,value] at h
-  omega
+private theorem state48 : 1777637 ≤ oddCount 14310362 :=
+  rowState counts69 (row := (28620723, 28638959, 1777638, 6341)) (by rw [Classical.choose_spec chunk069_data]; decide)
 
 theorem OMA.solution : OMA.R_Firoozbakht_firoozbakht_conjecture_consequence_R1_H1_R1_H2_R1.H2 :=
   dispatchMiddle (bounds_from_counts counts35) (bounds_from_counts counts36) (bounds_from_counts counts37) (bounds_from_counts counts38) (bounds_from_counts counts39) (bounds_from_counts counts40) (bounds_from_counts counts41) (bounds_from_counts counts42) (bounds_from_counts counts43) (bounds_from_counts counts44) (bounds_from_counts counts45) (bounds_from_counts counts46) (bounds_from_counts counts47) (bounds_from_counts counts48) (bounds_from_counts counts49) (bounds_from_counts counts50) (bounds_from_counts counts51) (bounds_from_counts counts52) (bounds_from_counts counts53) (bounds_from_counts counts54) (bounds_from_counts counts55) (bounds_from_counts counts56) (bounds_from_counts counts57) (bounds_from_counts counts58) (bounds_from_counts counts59) (bounds_from_counts counts60) (bounds_from_counts counts61) (bounds_from_counts counts62) (bounds_from_counts counts63) (bounds_from_counts counts64) (bounds_from_counts counts65) (bounds_from_counts counts66) (bounds_from_counts counts67) (bounds_from_counts counts68) (bounds_from_counts counts69)

@@ -1,4 +1,5 @@
 import OMAReductions.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H1_R1_H2_R1_H1_R1_H1_R4_H1_R1_H2_R1_H2_R1
+open List (mem_cons mem_nil_iff)
 
 -- Binary exponentiation lets the kernel verify each Lucas witness directly.
 private theorem binary_power {m : ℕ} (a : ZMod m) (e : ℕ) :
@@ -15,115 +16,10 @@ private theorem lucasList (p a : ℕ) (fs : List ℕ) (prod : p - 1 = fs.prod)
   apply lucas_primality p (a : ZMod p) (by simpa only [binary_power] using full)
   intro q hq hd
   rw [prod] at hd
-  obtain ⟨r, hr, hqr⟩ := (Prime.dvd_prod_iff hq.prime).mp hd
-  obtain rfl := (Nat.prime_dvd_prime_iff_eq hq (primes r hr)).mp hqr
+  obtain ⟨r, hr, hqr⟩ := (Prime.dvd_prod_iff hq.prime).1 hd
+  obtain rfl := (Nat.prime_dvd_prime_iff_eq hq (primes r hr)).1 hqr
   rw [← binary_power]
-  exact of_decide_eq_true ((List.all_eq_true.mp partialPowers) _ hr)
-
-private theorem prime_74005691 : Nat.Prime 74005691 := by
-  apply lucasList 74005691 6 [2, 5, 11, 672779]
-  · decide
-  · intro q hq
-    have hsub : ([2, 5, 11, 672779] : List ℕ) ⊆ [2, 5, 11, 672779] := by decide
-    have hm := hsub hq
-    simp only [List.mem_cons, List.mem_nil_iff, or_false] at hm
-    rcases hm with rfl | rfl | rfl | rfl
-    · norm_num
-    · norm_num
-    · norm_num
-    · norm_num
-  · decide +kernel
-  · decide +kernel
-
-private theorem prime_1555773389 : Nat.Prime 1555773389 := by
-  apply lucasList 1555773389 2 [2, 2, 13, 103, 290473]
-  · decide
-  · intro q hq
-    have hsub : ([2, 2, 13, 103, 290473] : List ℕ) ⊆ [2, 13, 103, 290473] := by decide
-    have hm := hsub hq
-    simp only [List.mem_cons, List.mem_nil_iff, or_false] at hm
-    rcases hm with rfl | rfl | rfl | rfl
-    · norm_num
-    · norm_num
-    · norm_num
-    · norm_num
-  · decide +kernel
-  · decide +kernel
-
-private theorem prime_68454029117 : Nat.Prime 68454029117 := by
-  apply lucasList 68454029117 2 [2, 2, 11, 1555773389]
-  · decide
-  · intro q hq
-    have hsub : ([2, 2, 11, 1555773389] : List ℕ) ⊆ [2, 11, 1555773389] := by decide
-    have hm := hsub hq
-    simp only [List.mem_cons, List.mem_nil_iff, or_false] at hm
-    rcases hm with rfl | rfl | rfl
-    · norm_num
-    · norm_num
-    · exact prime_1555773389
-  · decide +kernel
-  · decide +kernel
-
-private theorem prime_14472210905955043 : Nat.Prime 14472210905955043 := by
-  apply lucasList 14472210905955043 5 [2, 3, 71, 3089, 3331, 3301663]
-  · decide
-  · intro q hq
-    have hsub : ([2, 3, 71, 3089, 3331, 3301663] : List ℕ) ⊆ [2, 3, 71, 3089, 3331, 3301663] := by decide
-    have hm := hsub hq
-    simp only [List.mem_cons, List.mem_nil_iff, or_false] at hm
-    rcases hm with rfl | rfl | rfl | rfl | rfl | rfl
-    · norm_num
-    · norm_num
-    · norm_num
-    · norm_num
-    · norm_num
-    · norm_num
-  · decide +kernel
-  · decide +kernel
-
-private theorem prime_132652285163983924139 : Nat.Prime 132652285163983924139 := by
-  apply lucasList 132652285163983924139 2 [2, 4583, 14472210905955043]
-  · decide
-  · intro q hq
-    have hsub : ([2, 4583, 14472210905955043] : List ℕ) ⊆ [2, 4583, 14472210905955043] := by decide
-    have hm := hsub hq
-    simp only [List.mem_cons, List.mem_nil_iff, or_false] at hm
-    rcases hm with rfl | rfl | rfl
-    · norm_num
-    · norm_num
-    · exact prime_14472210905955043
-  · decide +kernel
-  · decide +kernel
-
-private theorem prime_38203858127227370152033 : Nat.Prime 38203858127227370152033 := by
-  apply lucasList 38203858127227370152033 10 [2, 2, 2, 2, 2, 3, 3, 132652285163983924139]
-  · decide
-  · intro q hq
-    have hsub : ([2, 2, 2, 2, 2, 3, 3, 132652285163983924139] : List ℕ) ⊆ [2, 3, 132652285163983924139] := by decide
-    have hm := hsub hq
-    simp only [List.mem_cons, List.mem_nil_iff, or_false] at hm
-    rcases hm with rfl | rfl | rfl
-    · norm_num
-    · norm_num
-    · exact prime_132652285163983924139
-  · decide +kernel
-  · decide +kernel
-
-private theorem prime_2055010654591389583739255606184832119519951719 : Nat.Prime 2055010654591389583739255606184832119519951719 := by
-  apply lucasList 2055010654591389583739255606184832119519951719 11 [2, 5309, 74005691, 68454029117, 38203858127227370152033]
-  · decide
-  · intro q hq
-    have hsub : ([2, 5309, 74005691, 68454029117, 38203858127227370152033] : List ℕ) ⊆ [2, 5309, 74005691, 68454029117, 38203858127227370152033] := by decide
-    have hm := hsub hq
-    simp only [List.mem_cons, List.mem_nil_iff, or_false] at hm
-    rcases hm with rfl | rfl | rfl | rfl | rfl
-    · norm_num
-    · norm_num
-    · exact prime_74005691
-    · exact prime_68454029117
-    · exact prime_38203858127227370152033
-  · decide +kernel
-  · decide +kernel
+  exact of_decide_eq_true ((List.all_eq_true.1 partialPowers) _ hr)
 
 private theorem prime_132798898521004777680398175782876221227618319985219 : Nat.Prime 132798898521004777680398175782876221227618319985219 := by
   apply lucasList 132798898521004777680398175782876221227618319985219 6 [2, 79, 409, 2055010654591389583739255606184832119519951719]
@@ -131,12 +27,96 @@ private theorem prime_132798898521004777680398175782876221227618319985219 : Nat.
   · intro q hq
     have hsub : ([2, 79, 409, 2055010654591389583739255606184832119519951719] : List ℕ) ⊆ [2, 79, 409, 2055010654591389583739255606184832119519951719] := by decide
     have hm := hsub hq
-    simp only [List.mem_cons, List.mem_nil_iff, or_false] at hm
+    simp only [mem_cons, mem_nil_iff, or_false] at hm
     rcases hm with rfl | rfl | rfl | rfl
     · norm_num
     · norm_num
     · norm_num
-    · exact prime_2055010654591389583739255606184832119519951719
+    · apply lucasList 2055010654591389583739255606184832119519951719 11 [2, 5309, 74005691, 68454029117, 38203858127227370152033]
+      · decide
+      · intro q hq
+        have hsub : ([2, 5309, 74005691, 68454029117, 38203858127227370152033] : List ℕ) ⊆ [2, 5309, 74005691, 68454029117, 38203858127227370152033] := by decide
+        have hm := hsub hq
+        simp only [mem_cons, mem_nil_iff, or_false] at hm
+        rcases hm with rfl | rfl | rfl | rfl | rfl
+        · norm_num
+        · norm_num
+        · apply lucasList 74005691 6 [2, 5, 11, 672779]
+          · decide
+          · intro q hq
+            have hsub : ([2, 5, 11, 672779] : List ℕ) ⊆ [2, 5, 11, 672779] := by decide
+            have hm := hsub hq
+            simp only [mem_cons, mem_nil_iff, or_false] at hm
+            rcases hm with rfl | rfl | rfl | rfl
+            · norm_num
+            · norm_num
+            · norm_num
+            · norm_num
+          · decide +kernel
+          · decide +kernel
+        · apply lucasList 68454029117 2 [2, 2, 11, 1555773389]
+          · decide
+          · intro q hq
+            have hsub : ([2, 2, 11, 1555773389] : List ℕ) ⊆ [2, 11, 1555773389] := by decide
+            have hm := hsub hq
+            simp only [mem_cons, mem_nil_iff, or_false] at hm
+            rcases hm with rfl | rfl | rfl
+            · norm_num
+            · norm_num
+            · apply lucasList 1555773389 2 [2, 2, 13, 103, 290473]
+              · decide
+              · intro q hq
+                have hsub : ([2, 2, 13, 103, 290473] : List ℕ) ⊆ [2, 13, 103, 290473] := by decide
+                have hm := hsub hq
+                simp only [mem_cons, mem_nil_iff, or_false] at hm
+                rcases hm with rfl | rfl | rfl | rfl
+                · norm_num
+                · norm_num
+                · norm_num
+                · norm_num
+              · decide +kernel
+              · decide +kernel
+          · decide +kernel
+          · decide +kernel
+        · apply lucasList 38203858127227370152033 10 [2, 2, 2, 2, 2, 3, 3, 132652285163983924139]
+          · decide
+          · intro q hq
+            have hsub : ([2, 2, 2, 2, 2, 3, 3, 132652285163983924139] : List ℕ) ⊆ [2, 3, 132652285163983924139] := by decide
+            have hm := hsub hq
+            simp only [mem_cons, mem_nil_iff, or_false] at hm
+            rcases hm with rfl | rfl | rfl
+            · norm_num
+            · norm_num
+            · apply lucasList 132652285163983924139 2 [2, 4583, 14472210905955043]
+              · decide
+              · intro q hq
+                have hsub : ([2, 4583, 14472210905955043] : List ℕ) ⊆ [2, 4583, 14472210905955043] := by decide
+                have hm := hsub hq
+                simp only [mem_cons, mem_nil_iff, or_false] at hm
+                rcases hm with rfl | rfl | rfl
+                · norm_num
+                · norm_num
+                · apply lucasList 14472210905955043 5 [2, 3, 71, 3089, 3331, 3301663]
+                  · decide
+                  · intro q hq
+                    have hsub : ([2, 3, 71, 3089, 3331, 3301663] : List ℕ) ⊆ [2, 3, 71, 3089, 3331, 3301663] := by decide
+                    have hm := hsub hq
+                    simp only [mem_cons, mem_nil_iff, or_false] at hm
+                    rcases hm with rfl | rfl | rfl | rfl | rfl | rfl
+                    · norm_num
+                    · norm_num
+                    · norm_num
+                    · norm_num
+                    · norm_num
+                    · norm_num
+                  · decide +kernel
+                  · decide +kernel
+              · decide +kernel
+              · decide +kernel
+          · decide +kernel
+          · decide +kernel
+      · decide +kernel
+      · decide +kernel
   · decide +kernel
   · decide +kernel
 
@@ -149,15 +129,15 @@ private theorem exclude_residue {n : ℕ} (hn : Erdos1052.IsUnitaryPerfect n)
     (honly : ∀ p : ℕ, p.Prime ∧ p ≠ 2 ∧ p ^ 2 ∣ n ↔ p = 3)
     (hmod : padicValNat 2 n % 818 = 409) : False := by
   have hn0 := hn.2.ne'
-  have h3sq := ((honly 3).mpr rfl).2.2
-  have h3mem := Nat.mem_primeFactors.mpr
+  have h3sq := ((honly 3).2 rfl).2.2
+  have h3mem := Nat.mem_primeFactors.2
     ⟨Nat.prime_three, dvd_trans (by decide : 3 ∣ 3 ^ 2) h3sq, hn0⟩
   have simple : ∀ r ∈ n.primeFactors, r ≠ 2 → r ≠ 3 → n.factorization r = 1 := by
     intro r hr hr2 hr3
     have hp := Nat.prime_of_mem_primeFactors hr
     have hpos := hp.factorization_pos_of_dvd hn0 (Nat.dvd_of_mem_primeFactors hr)
     have hlt : ¬ 2 ≤ n.factorization r := fun hle =>
-      hr3 ((honly r).mp ⟨hp, hr2, (hp.pow_dvd_iff_le_factorization hn0).mpr hle⟩)
+      hr3 ((honly r).1 ⟨hp, hr2, (hp.pow_dvd_iff_le_factorization hn0).2 hle⟩)
     omega
   obtain ⟨hP, hbalance⟩ := kernel_balance_one hn h3mem (by decide) simple
   obtain ⟨child, root, uniqueSource, _⟩ :=

@@ -1,4 +1,9 @@
 import OMAReductions.R_Erdos470_erdos_470_variants_odd_weird_10_pow_21_R1_H1_R2_H3_R1_H4_R2_H3_R2_H3_R1_H2_R1_H2_R1_H1_R1_H2_R1_H1_R1_H2_R1_H2_R1_H3_R1
+open Bool (and_eq_true)
+open List (Forall₂ all_eq_true any_eq_true foldr_cons forall₂_cons_left_iff length_cons mem_append mem_append_left mem_toFinset pairwise_append pairwise_singleton)
+open Nat (beq beq_eq ble ble_eq dvd_of_mod_eq_zero insert_self_properDivisors le_of_dvd mem_divisors mem_properDivisors prime_iff self_notMem_properDivisors)
+open Finset (mem_image range sum_insert)
+open ArithmeticFunction (sigma sigma_apply)
 
 /-! Proof of Erdos470.erdos_470.variants.odd_weird_10_pow_21.R1.H1.R2.H3.R1.H4.R2.H3.R2.H3.R1.H2.R1.H2.R1.H1.R1.H2.R1.H1.R1.H2.R1.H2.R1.H3.R1.H1: the link for prefix 3*5*13^a*23^b*31^c*37^d (3 and 5 to the first power, the others to any power) with three more primes from 39; the premise covers the first new prime from 45.
 The premises are used inside the search: when the search reaches a prefix that a premise covers, it stops at the
@@ -8,7 +13,6 @@ window-split and peel lemmas. The divisor-sum lemmas, subset-sum intervals and t
 of `bdolan02` (PRs 235310, 235023); the search engine extends workers s165, s169 and s173; the premise covers are by s175. -/
 
 namespace Erdos470S175A
-
 
 /- Part 1: Pure-`ℕ` `sigmaPE` and multiplicative divisor sum -/
 
@@ -27,7 +31,7 @@ private lemma sigmaPE_ge_pow (p e : ℕ) : p ^ e ≤ sigmaPE p e := by
   | succ e => simp only [sigmaPE]; exact Nat.le_add_left _ _
 
 private lemma sigmaPE_eq_sum (p e : ℕ) :
-    sigmaPE p e = ∑ i ∈ Finset.range (e + 1), p ^ i := by
+    sigmaPE p e = ∑ i ∈ range (e + 1), p ^ i := by
   induction e with
   | zero => simp [sigmaPE]
   | succ e ih => rw [sigmaPE, Finset.sum_range_succ, ih]
@@ -89,10 +93,10 @@ private lemma sigmaPE_mul_sub_lt_of_le {p b : ℕ} (hb : 2 ≤ b) (hbp : b ≤ p
 
 private lemma sum_divisors_mul_coprime {a b : ℕ} (h : Nat.Coprime a b) :
     ∑ d ∈ (a * b).divisors, d = (∑ d ∈ a.divisors, d) * (∑ d ∈ b.divisors, d) := by
-  have h1 : (ArithmeticFunction.sigma 1) (a * b) =
-      (ArithmeticFunction.sigma 1) a * (ArithmeticFunction.sigma 1) b :=
+  have h1 : (sigma 1) (a * b) =
+      (sigma 1) a * (sigma 1) b :=
     ArithmeticFunction.isMultiplicative_sigma.map_mul_of_coprime h
-  simpa [ArithmeticFunction.sigma_apply] using h1
+  simpa [sigma_apply] using h1
 
 private lemma coprime_prod_prime_pow {p : ℕ} {l : List (ℕ × ℕ)} (hp : p.Prime)
     (hl : ∀ x ∈ l, x.1.Prime ∧ p < x.1) :
@@ -103,7 +107,7 @@ private lemma coprime_prod_prime_pow {p : ℕ} {l : List (ℕ × ℕ)} (hp : p.P
     simp only [List.map_cons, List.prod_cons]
     have hhd := hl hd (List.mem_cons_self ..)
     have hcop_hd : Nat.Coprime p (hd.1 ^ hd.2) :=
-      ((Nat.coprime_primes hp hhd.1).mpr (by omega)).pow_right hd.2
+      ((Nat.coprime_primes hp hhd.1).2 (by omega)).pow_right hd.2
     exact hcop_hd.mul_right (ih fun x hx => hl x (List.mem_cons_of_mem _ hx))
 
 private lemma sum_divisors_eq_prod_sigmaPE : ∀ (l : List (ℕ × ℕ)),
@@ -114,13 +118,12 @@ private lemma sum_divisors_eq_prod_sigmaPE : ∀ (l : List (ℕ × ℕ)),
   | (p, e) :: tl, hprimes, hpw => by
     simp only [List.map_cons, List.prod_cons]
     have hp : p.Prime := hprimes (p, e) (List.mem_cons_self ..)
-    have hpw' := List.pairwise_cons.mp hpw
+    have hpw' := List.pairwise_cons.1 hpw
     have htl_primes : ∀ x ∈ tl, x.1.Prime := fun x hx => hprimes x (List.mem_cons_of_mem _ hx)
     have hcop : Nat.Coprime (p ^ e) (tl.map fun (q, k) => q ^ k).prod :=
       (coprime_prod_prime_pow hp fun x hx => ⟨htl_primes x hx, hpw'.1 x hx⟩).pow_left e
     rw [sum_divisors_mul_coprime hcop, sum_divisors_prime_pow_eq_sigmaPE hp e,
       sum_divisors_eq_prod_sigmaPE tl htl_primes hpw'.2]
-
 
 private lemma pseudoperfect_of_complement {n : ℕ} (hn : 0 < n)
     (hAb : 2 * n < ∑ d ∈ n.divisors, d)
@@ -128,13 +131,10 @@ private lemma pseudoperfect_of_complement {n : ℕ} (hn : 0 < n)
     (hsum : ∑ d ∈ T, d = (∑ d ∈ n.divisors, d) - 2 * n) :
     n.Pseudoperfect := by
   have hsplit : ∑ d ∈ n.divisors, d = (∑ d ∈ n.properDivisors, d) + n := by
-    rw [← Nat.insert_self_properDivisors hn.ne', Finset.sum_insert Nat.self_notMem_properDivisors]; omega
+    rw [← insert_self_properDivisors hn.ne', sum_insert self_notMem_properDivisors]; omega
   refine ⟨hn, n.properDivisors \ T, Finset.sdiff_subset, ?_⟩
   have hsdiff := Finset.sum_sdiff (f := fun d : ℕ => d) hT
   omega
-
-
-
 
 /- Part 2a: verified subset-sum interval lists (from the s156 box files of `bdolan02`) -/
 
@@ -162,13 +162,13 @@ private lemma validIvs_pushIv {S : Finset ℕ} {iv : ℕ × ℕ} {acc : List (�
     dsimp only [pushIv]
     split_ifs with h
     · intro j hj t ht1 ht2
-      rcases List.mem_cons.mp hj with rfl | htl
+      rcases List.mem_cons.1 hj with rfl | htl
       · by_cases htb : t ≤ b
         · exact hacc (a, b) (List.mem_cons_self ..) t ht1 htb
         · exact hiv t (by omega) (by omega)
       · exact hacc j (List.mem_cons_of_mem _ htl) t ht1 ht2
     · intro j hj t ht1 ht2
-      rcases List.mem_cons.mp hj with rfl | htl
+      rcases List.mem_cons.1 hj with rfl | htl
       · exact hiv t ht1 ht2
       · exact hacc j htl t ht1 ht2
 
@@ -187,7 +187,7 @@ private lemma validIvs_mergeIvsRev {S : Finset ℕ} :
       ValidIvs S (mergeIvsRev fuel xs ys acc)
   | 0, xs, ys, acc, hxs, hys, hacc => by
     intro j hj t ht1 ht2
-    simp only [mergeIvsRev, List.mem_append] at hj
+    simp only [mergeIvsRev, mem_append] at hj
     rcases hj with (h | h) | h
     · exact hxs j h t ht1 ht2
     · exact hys j h t ht1 ht2
@@ -220,7 +220,7 @@ private lemma validIvs_mergeIvs {S : Finset ℕ} {xs ys : List (ℕ × ℕ)}
     (hxs : ValidIvs S xs) (hys : ValidIvs S ys) :
     ValidIvs S (mergeIvs xs ys) := by
   intro j hj t ht1 ht2
-  exact validIvs_mergeIvsRev _ xs ys [] hxs hys (fun _ h => nomatch h) j (List.mem_reverse.mp hj) t ht1 ht2
+  exact validIvs_mergeIvsRev _ xs ys [] hxs hys (fun _ h => nomatch h) j (List.mem_reverse.1 hj) t ht1 ht2
 
 private def stepIvs (ivs : List (ℕ × ℕ)) (x : ℕ) : List (ℕ × ℕ) :=
   mergeIvs ivs (ivs.map fun iv => (iv.1 + x, iv.2 + x))
@@ -233,11 +233,11 @@ private lemma validIvs_stepIvs {S : Finset ℕ} {x : ℕ} {ivs : List (ℕ × �
     obtain ⟨T, hT, hs⟩ := h j hj t ht1 ht2
     exact ⟨T, Finset.Subset.trans hT (Finset.subset_insert x S), hs⟩
   · intro j hj t ht1 ht2
-    obtain ⟨iv, hiv, rfl⟩ := List.mem_map.mp hj
+    obtain ⟨iv, hiv, rfl⟩ := List.mem_map.1 hj
     obtain ⟨T, hT, hs⟩ := h iv hiv (t - x) (by omega) (by omega)
     have hnx : x ∉ T := fun hxt => hx (hT hxt)
     refine ⟨insert x T, Finset.insert_subset_insert x hT, ?_⟩
-    rw [Finset.sum_insert hnx, hs]; omega
+    rw [sum_insert hnx, hs]; omega
 
 private def subsetSumIvs : List ℕ → List (ℕ × ℕ)
   | [] => [(0, 0)]
@@ -251,8 +251,8 @@ private lemma validIvs_subsetSumIvs : ∀ (l : List ℕ), l.Nodup → ValidIvs l
     refine ⟨∅, Finset.empty_subset _, ?_⟩
     simp; omega
   | x :: xs, hnd => by
-    obtain ⟨hx, hnd'⟩ := List.nodup_cons.mp hnd
-    have hnot : x ∉ xs.toFinset := by simpa [List.mem_toFinset] using hx
+    obtain ⟨hx, hnd'⟩ := List.nodup_cons.1 hnd
+    have hnot : x ∉ xs.toFinset := by simpa [mem_toFinset] using hx
     have ih := validIvs_subsetSumIvs xs hnd'
     have hstep := validIvs_stepIvs hnot ih
     simpa [subsetSumIvs, List.toFinset_cons] using hstep
@@ -264,10 +264,10 @@ private def nodupBool : List ℕ → Bool
 private lemma nodup_of_nodupBool : ∀ {l : List ℕ}, nodupBool l = true → l.Nodup
   | [], _ => List.nodup_nil
   | x :: xs, h => by
-    simp only [nodupBool, Bool.and_eq_true, Bool.not_eq_true'] at h
-    refine List.nodup_cons.mpr ⟨?_, nodup_of_nodupBool h.2⟩
+    simp only [nodupBool, and_eq_true, Bool.not_eq_true'] at h
+    refine List.nodup_cons.2 ⟨?_, nodup_of_nodupBool h.2⟩
     intro hmem
-    have : xs.contains x = true := List.contains_iff_mem.mpr hmem
+    have : xs.contains x = true := List.contains_iff_mem.2 hmem
     rw [h.1] at this; cases this
 
 private def covd (ivs : List (ℕ × ℕ)) (x : ℕ) : Bool :=
@@ -275,8 +275,8 @@ private def covd (ivs : List (ℕ × ℕ)) (x : ℕ) : Bool :=
 
 private lemma covd_spec {S : Finset ℕ} {ivs : List (ℕ × ℕ)} {x : ℕ} (hv : ValidIvs S ivs)
     (h : covd ivs x = true) : ∃ T ⊆ S, ∑ d ∈ T, d = x := by
-  obtain ⟨iv, hiv, hc⟩ := List.any_eq_true.mp h
-  simp only [Bool.and_eq_true, decide_eq_true_eq] at hc
+  obtain ⟨iv, hiv, hc⟩ := any_eq_true.1 h
+  simp only [and_eq_true, decide_eq_true_eq] at hc
   exact hv iv hiv x hc.1 hc.2
 
 private lemma validIvs_sub {A B : Finset ℕ} {ivs : List (ℕ × ℕ)} (hAB : A ⊆ B) (h : ValidIvs A ivs) :
@@ -320,7 +320,7 @@ private lemma sigma_pp (l : List (ℕ × ℕ)) (h1 : ∀ x ∈ l, x.1.Prime)
 
 private lemma two_lt_sigma {n : ℕ} (hn : 0 < n) (hW : n.Weird) : 2 * n < ∑ d ∈ n.divisors, d := by
   have hsplit : ∑ d ∈ n.divisors, d = (∑ d ∈ n.properDivisors, d) + n := by
-    rw [← Nat.insert_self_properDivisors hn.ne', Finset.sum_insert Nat.self_notMem_properDivisors]; omega
+    rw [← insert_self_properDivisors hn.ne', sum_insert self_notMem_properDivisors]; omega
   have h1 : n < ∑ i ∈ n.properDivisors, i := hW.1
   omega
 
@@ -331,7 +331,7 @@ private lemma tail_ratio {p : ℕ} (hp : 2 ≤ p) : ∀ ys : List (ℕ × ℕ), 
     have hq : p ≤ q := h (q, a) (by simp)
     have ih := tail_ratio hp t (fun y hy => h y (by simp [hy]))
     have h1 := sigmaPE_mul_sub_lt_of_le hp hq a
-    rw [ps_cons, pp_cons, List.length_cons, pow_succ, pow_succ]
+    rw [ps_cons, pp_cons, length_cons, pow_succ, pow_succ]
     calc sigmaPE q a * ps t * ((p - 1) ^ t.length * (p - 1))
         = (sigmaPE q a * (p - 1)) * (ps t * (p - 1) ^ t.length) := by ring
       _ ≤ (q ^ a * p) * (pp t * p ^ t.length) := Nat.mul_le_mul h1.le ih
@@ -345,7 +345,7 @@ private lemma tail_size {p : ℕ} : ∀ ys : List (ℕ × ℕ), (∀ y ∈ ys, p
     have ha : 0 < a := hq.2
     have hq1 : p ≤ q := hq.1
     have ih := tail_size t (fun y hy => h y (by simp [hy]))
-    rw [pp_cons, List.length_cons, pow_succ']
+    rw [pp_cons, length_cons, pow_succ']
     have h1 : p ≤ q ^ a := le_trans hq1 (Nat.le_self_pow (by omega) q)
     exact Nat.mul_le_mul h1 ih
 
@@ -356,10 +356,10 @@ private lemma foldr_all : ∀ (ys : List (ℕ × ℕ)) (c : ℕ), ys.foldr F (fu
     ∀ y ∈ ys, c ≤ y.1 ∧ 0 < y.2
   | [], _, _ => by simp
   | (q, a) :: t, c, h => by
-    simp only [List.foldr_cons, F] at h
+    simp only [foldr_cons, F] at h
     obtain ⟨hc, _, _, _, ha, hr⟩ := h
     intro y hy
-    rcases List.mem_cons.mp hy with rfl | hy
+    rcases List.mem_cons.1 hy with rfl | hy
     · exact ⟨hc, ha⟩
     · have h2 := foldr_all t (q + 2) hr y hy
       have h3 := h2.1
@@ -396,7 +396,7 @@ private lemma hasDiv_spec {p : ℕ} (hp : p.Prime) : ∀ f d, 2 ≤ d → hasDiv
     · rw [if_pos h1] at h; simp at h
     · rw [if_neg h1] at h
       by_cases h2 : p % d = 0
-      · have hdvd : d ∣ p := Nat.dvd_of_mod_eq_zero h2
+      · have hdvd : d ∣ p := dvd_of_mod_eq_zero h2
         rcases hp.eq_one_or_self_of_dvd d hdvd with h3 | h3
         · omega
         · have : d * 2 ≤ d * d := Nat.mul_le_mul_left d hd
@@ -425,9 +425,9 @@ private lemma isComp_spec {p : ℕ} (hp : p.Prime) (h : isComp p = true) : False
         have h6 := Nat.gcd_dvd_left gcdM p
         rwa [h4] at h6
       rw [← gcdL_prod] at h5
-      obtain ⟨z, hz, hdz⟩ := (Prime.dvd_prod_iff (Nat.prime_iff.mp hp)).mp h5
+      obtain ⟨z, hz, hdz⟩ := (Prime.dvd_prod_iff (prime_iff.1 hp)).1 h5
       have h6 := gcdL_le z hz
-      have h7 := Nat.le_of_dvd h6.1 hdz
+      have h7 := le_of_dvd h6.1 hdz
       omega
   · exact hasDiv_spec hp _ _ (by norm_num) h
 
@@ -437,9 +437,9 @@ private lemma ndvd_pp {fs : List (ℕ × ℕ)} {q : ℕ} (hq : q.Prime) (hfpr : 
     (hlt : ∀ x ∈ fs, x.1 < q) : ¬ q ∣ pp fs := by
   intro hd
   unfold pp at hd
-  obtain ⟨z, hz, hdz⟩ := (Prime.dvd_prod_iff (Nat.prime_iff.mp hq)).mp hd
-  obtain ⟨⟨r, e2⟩, hx, rfl⟩ := List.mem_map.mp hz
-  have h1 := (Nat.prime_dvd_prime_iff_eq hq (hfpr (r, e2) hx)).mp (hq.dvd_of_dvd_pow hdz)
+  obtain ⟨z, hz, hdz⟩ := (Prime.dvd_prod_iff (prime_iff.1 hq)).1 hd
+  obtain ⟨⟨r, e2⟩, hx, rfl⟩ := List.mem_map.1 hz
+  have h1 := (Nat.prime_dvd_prime_iff_eq hq (hfpr (r, e2) hx)).1 (hq.dvd_of_dvd_pow hdz)
   have h2 := hlt (r, e2) hx
   simp only at h1 h2
   omega
@@ -456,11 +456,11 @@ private lemma descB_pw : ∀ l : List ℕ, descB l = true → l.Pairwise (fun a 
   | [], _ => List.Pairwise.nil
   | [_], _ => by simp
   | a :: b :: t, h => by
-    simp only [descB, Bool.and_eq_true, decide_eq_true_eq] at h
+    simp only [descB, and_eq_true, decide_eq_true_eq] at h
     have ih := descB_pw (b :: t) h.2
     refine List.Pairwise.cons ?_ ih
     intro x hx
-    rcases List.mem_cons.mp hx with rfl | hx
+    rcases List.mem_cons.1 hx with rfl | hx
     · exact h.1
     · exact lt_trans (List.rel_of_pairwise_cons ih hx) h.1
 
@@ -505,7 +505,7 @@ private lemma leaf_sound : Sound leafG 0 := by
   · omega
   rw [if_neg h1] at h
   by_cases h2 : (drops fs).any (fun g => decide (2 * pp g ≤ ps g)) = true
-  · obtain ⟨g, hg, hgc⟩ := List.any_eq_true.mp h2
+  · obtain ⟨g, hg, hgc⟩ := any_eq_true.1 h2
     have hgc' : 2 * pp g ≤ ps g := of_decide_eq_true hgc
     obtain ⟨hmap, x, hx, hxe⟩ := drops_spec fs hpos g hg
     have hxp : x.1.Prime := hpr x hx
@@ -513,16 +513,16 @@ private lemma leaf_sound : Sound leafG 0 := by
       intro y hy
       have h3 : y.1 ∈ g.map Prod.fst := List.mem_map_of_mem hy
       rw [hmap] at h3
-      obtain ⟨z, hz, hzy⟩ := List.mem_map.mp h3
+      obtain ⟨z, hz, hzy⟩ := List.mem_map.1 h3
       rw [← hzy]; exact hpr z hz
     have hgpw : g.Pairwise (fun x y => x.1 < y.1) := by
-      have h3 : (fs.map Prod.fst).Pairwise (· < ·) := List.pairwise_map.mpr hpw
+      have h3 : (fs.map Prod.fst).Pairwise (· < ·) := List.pairwise_map.2 hpw
       rw [← hmap] at h3
-      exact List.pairwise_map.mp h3
+      exact List.pairwise_map.1 h3
     have hgσ := sigma_pp g hgpr hgpw
     have hgpos : 0 < pp g := pp_pos g (fun y hy => (hgpr y hy).pos)
     have hmem : pp g ∈ N.properDivisors := by
-      rw [Nat.mem_properDivisors]
+      rw [mem_properDivisors]
       refine ⟨⟨x.1, by rw [hN, ← hxe]⟩, ?_⟩
       rw [hN, ← hxe]
       have h4 := hxp.two_le
@@ -530,23 +530,23 @@ private lemma leaf_sound : Sound leafG 0 := by
       omega
     have hdef : ∑ d ∈ (pp g).properDivisors, d < pp g := hD _ hmem
     have hsplit : ∑ d ∈ (pp g).divisors, d = (∑ d ∈ (pp g).properDivisors, d) + pp g := by
-      rw [← Nat.insert_self_properDivisors hgpos.ne', Finset.sum_insert Nat.self_notMem_properDivisors]; omega
+      rw [← insert_self_properDivisors hgpos.ne', sum_insert self_notMem_properDivisors]; omega
     omega
   rw [if_neg h2] at h
   rcases ws with _ | ⟨w, ws''⟩
   · simp at h
   simp only at h
   by_cases h3 : witOK N S (w.map (decode fs)) = true
-  · simp only [witOK, Bool.and_eq_true, decide_eq_true_eq, List.all_eq_true] at h3
+  · simp only [witOK, and_eq_true, decide_eq_true_eq, all_eq_true] at h3
     obtain ⟨⟨hdesc, hall⟩, hsum⟩ := h3
     have hnd : (w.map (decode fs)).Nodup :=
       (descB_pw _ hdesc).imp (fun h => (Nat.ne_of_lt h).symm)
     have hT : (w.map (decode fs)).toFinset ⊆ N.properDivisors := by
       intro d hd
-      rw [List.mem_toFinset] at hd
+      rw [mem_toFinset] at hd
       have h4 := hall d hd
-      try simp only [Bool.and_eq_true, decide_eq_true_eq] at h4
-      exact Nat.mem_properDivisors.mpr ⟨Nat.dvd_of_mod_eq_zero h4.1, h4.2⟩
+      try simp only [and_eq_true, decide_eq_true_eq] at h4
+      exact mem_properDivisors.2 ⟨dvd_of_mod_eq_zero h4.1, h4.2⟩
     have hTs : ∑ d ∈ (w.map (decode fs)).toFinset, d = (∑ d ∈ N.divisors, d) - 2 * N := by
       rw [List.sum_toFinset _ hnd, hsig, List.map_id']
       omega
@@ -573,16 +573,16 @@ private lemma validIvs_mink_one {A B C : Finset ℕ} {p a1 b1 a2 b2 : ℕ} (hp :
     · refine ⟨a1 + (t - a1) % p, (t - a1) / p, by omega, by omega, by omega, ?_, hc⟩
       rw [Nat.le_div_iff_mul_le hp]
       omega
-    · have hc' : (b2 + 1) * p ≤ t - a1 := (Nat.le_div_iff_mul_le hp).mp (by omega)
+    · have hc' : (b2 + 1) * p ≤ t - a1 := (Nat.le_div_iff_mul_le hp).1 (by omega)
       have hc3 : (b2 + 1) * p = p * b2 + p := by ring
       exact ⟨t - p * b2, b2, by omega, by omega, by omega, hle, le_rfl⟩
   obtain ⟨T1, hT1, hs1⟩ := hA x hx1 hx2
   obtain ⟨T2, hT2, hs2⟩ := hB y hy1 hy2
   refine ⟨T1 ∪ T2.image (fun d => p * d), ?_, ?_⟩
   · intro z hz
-    rcases Finset.mem_union.mp hz with hz | hz
+    rcases Finset.mem_union.1 hz with hz | hz
     · exact hAC (hT1 hz)
-    · obtain ⟨b, hb, rfl⟩ := Finset.mem_image.mp hz
+    · obtain ⟨b, hb, rfl⟩ := mem_image.1 hz
       exact hBC b (hT2 hb)
   · rw [Finset.sum_union, Finset.sum_image, ← Finset.mul_sum, hs1, hs2]
     · exact hxy.symm
@@ -590,7 +590,7 @@ private lemma validIvs_mink_one {A B C : Finset ℕ} {p a1 b1 a2 b2 : ℕ} (hp :
       exact Nat.eq_of_mul_eq_mul_left hp huv
     · rw [Finset.disjoint_left]
       intro z hz1 hz2
-      obtain ⟨b, hb, hbz⟩ := Finset.mem_image.mp hz2
+      obtain ⟨b, hb, hbz⟩ := mem_image.1 hz2
       exact hdisj z (hT1 hz1) b (hT2 hb) hbz.symm
 
 private lemma validIvs_mink {A B C : Finset ℕ} {p : ℕ} (hp : 0 < p) (hAC : A ⊆ C)
@@ -623,7 +623,7 @@ private lemma validIvs_step {N p e : ℕ} {ivs cur : List (ℕ × ℕ)} (hpP : p
   apply validIvs_mink hpP.pos _ _ _ hv hc
   · exact Nat.divisors_subset_of_dvd hne (dvd_mul_right N _)
   · intro b hb
-    rw [Nat.mem_divisors] at hb ⊢
+    rw [mem_divisors] at hb ⊢
     refine ⟨?_, hne⟩
     have h1 : N * p ^ (e + 1) = p * (N * p ^ e) := by ring
     rw [h1]
@@ -667,17 +667,17 @@ private lemma loopE_sound {g : Fn} {k : ℕ} (hg : Sound g k) {fs : List (ℕ ×
       omega
     · rw [if_neg hbig] at h
       have hpP : p.Prime := hpr (p, a) (by simp)
-      obtain ⟨hfpw, _, hcross⟩ := List.pairwise_append.mp hpw
-      have hfpr : ∀ x ∈ fs, x.1.Prime := fun x hx => hpr x (List.mem_append_left _ hx)
+      obtain ⟨hfpw, _, hcross⟩ := pairwise_append.1 hpw
+      have hfpr : ∀ x ∈ fs, x.1.Prime := fun x hx => hpr x (mem_append_left _ hx)
       have hN0 : N ≠ 0 := (hN ▸ pp_pos fs (fun x hx => (hfpr x hx).pos)).ne'
       have hndvd : ¬ p ∣ N := by
         intro hd
         rw [hN] at hd
         unfold pp at hd
-        obtain ⟨z, hz, hdz⟩ := (Prime.dvd_prod_iff (Nat.prime_iff.mp hpP)).mp hd
-        obtain ⟨⟨q, e2⟩, hx, rfl⟩ := List.mem_map.mp hz
+        obtain ⟨z, hz, hdz⟩ := (Prime.dvd_prod_iff (prime_iff.1 hpP)).1 hd
+        obtain ⟨⟨q, e2⟩, hx, rfl⟩ := List.mem_map.1 hz
         have hxp := hfpr (q, e2) hx
-        have h1 := (Nat.prime_dvd_prime_iff_eq hpP hxp).mp (hpP.dvd_of_dvd_pow hdz)
+        have h1 := (Nat.prime_dvd_prime_iff_eq hpP hxp).1 (hpP.dvd_of_dvd_pow hdz)
         have h2 := hcross (q, e2) hx (p, a) (by simp)
         simp only at h2 h1
         omega
@@ -695,7 +695,7 @@ private lemma loopE_sound {g : Fn} {k : ℕ} (hg : Sound g k) {fs : List (ℕ ×
             (by rw [ps_append, ps_cons, ps_nil, hS]; ring)
             (by
               intro x hx
-              rcases List.mem_append.mp hx with hx | hx
+              rcases mem_append.1 hx with hx | hx
               · exact hpos x hx
               · simp only [List.mem_singleton] at hx
                 subst hx
@@ -714,18 +714,18 @@ private lemma cut_core {fs ys : List (ℕ × ℕ)} {N S q a : ℕ} (hN : N = pp 
     (hD : ∀ d ∈ (pp (fs ++ (q, a) :: ys)).properDivisors, d.Deficient)
     (hNS : S < 2 * N) (hqD : q * (2 * N - S) ≤ S) : False := by
   have hqp : q.Prime := hpr (q, a) (by simp)
-  have hfpr : ∀ x ∈ fs, x.1.Prime := fun x hx => hpr x (List.mem_append_left _ hx)
-  obtain ⟨hfpw, _, hcross⟩ := List.pairwise_append.mp hpw
+  have hfpr : ∀ x ∈ fs, x.1.Prime := fun x hx => hpr x (mem_append_left _ hx)
+  obtain ⟨hfpw, _, hcross⟩ := pairwise_append.1 hpw
   have hsig : ∑ d ∈ (N * q).divisors, d = S * sigmaPE q 1 := by
     have h1 := sigma_pp (fs ++ [(q, 1)])
       (by
         intro x hx
-        rcases List.mem_append.mp hx with hx | hx
+        rcases mem_append.1 hx with hx | hx
         · exact hfpr x hx
         · simp only [List.mem_singleton] at hx
           subst hx
           exact hqp)
-      (List.pairwise_append.mpr ⟨hfpw, List.pairwise_singleton _ _, fun x hx y hy => by
+      (pairwise_append.2 ⟨hfpw, pairwise_singleton _ _, fun x hx y hy => by
         simp only [List.mem_singleton] at hy
         subst hy
         exact hcross x hx (q, a) (by simp)⟩)
@@ -737,7 +737,7 @@ private lemma cut_core {fs ys : List (ℕ × ℕ)} {N S q a : ℕ} (hN : N = pp 
   have hn : pp (fs ++ (q, a) :: ys) = N * (q ^ a * pp ys) := by rw [pp_append, pp_cons, hN]
   have hqa : q ≤ q ^ a := Nat.le_self_pow ha.ne' q
   have hmem : N * q ∈ (pp (fs ++ (q, a) :: ys)).properDivisors := by
-    rw [hn, Nat.mem_properDivisors]
+    rw [hn, mem_properDivisors]
     refine ⟨Nat.mul_dvd_mul_left N (Dvd.dvd.mul_right (dvd_pow_self q ha.ne') _), ?_⟩
     apply Nat.mul_lt_mul_of_pos_left _ hNpos
     have h3 : q ^ a * 2 ≤ q ^ a * pp ys := Nat.mul_le_mul_left _ hys
@@ -745,7 +745,7 @@ private lemma cut_core {fs ys : List (ℕ × ℕ)} {N S q a : ℕ} (hN : N = pp 
   have hdef : ∑ d ∈ (N * q).properDivisors, d < N * q := hD _ hmem
   have hcpos : 0 < N * q := Nat.mul_pos hNpos (by omega)
   have hsplit : ∑ d ∈ (N * q).divisors, d = (∑ d ∈ (N * q).properDivisors, d) + N * q := by
-    rw [← Nat.insert_self_properDivisors hcpos.ne', Finset.sum_insert Nat.self_notMem_properDivisors]; omega
+    rw [← insert_self_properDivisors hcpos.ne', sum_insert self_notMem_properDivisors]; omega
   rw [hsig, hs1] at hsplit
   have e1 : S * (1 + q) = S + q * S := by ring
   have e2 : 2 * (N * q) = q * (2 * N - S) + q * S := by
@@ -778,12 +778,12 @@ private lemma loopP_sound {g : Fn} {k : ℕ} (hg : Sound g k) {fs : List (ℕ ×
     · simp at hlen
     have hlen' : ys.length = k := by simpa using hlen
     have hF0 := hF
-    simp only [List.foldr_cons, F] at hF0
+    simp only [foldr_cons, F] at hF0
     obtain ⟨hpq, h2q, hqp, hqodd, ha, hF'⟩ := hF0
     simp only [loopP] at h
     have hall : ∀ y ∈ (q, a) :: ys, p ≤ y.1 ∧ 0 < y.2 := by
       intro y hy
-      rcases List.mem_cons.mp hy with rfl | hy
+      rcases List.mem_cons.1 hy with rfl | hy
       · exact ⟨hpq, ha⟩
       · have h4 := foldr_all ys (q + 2) hF' y hy
         have h5 := h4.1
@@ -801,7 +801,7 @@ private lemma loopP_sound {g : Fn} {k : ℕ} (hg : Sound g k) {fs : List (ℕ ×
         have hab := two_lt_sigma hnpos hW
         rw [sigma_pp _ hpr hpw, ps_append, ← hS, hn] at hab
         have hr := tail_ratio (p := p) (by omega) ((q, a) :: ys) (fun y hy => (hall y hy).1)
-        rw [List.length_cons, hlen'] at hr
+        rw [length_cons, hlen'] at hr
         have hpow : 0 < (p - 1) ^ (k + 1) := pow_pos (by omega) _
         have h4 : S * ps ((q, a) :: ys) * (p - 1) ^ (k + 1) ≤
             2 * (N * pp ((q, a) :: ys)) * (p - 1) ^ (k + 1) := by
@@ -814,7 +814,7 @@ private lemma loopP_sound {g : Fn} {k : ℕ} (hg : Sound g k) {fs : List (ℕ ×
         have h5 := Nat.le_of_mul_le_mul_right h4 hpow
         omega
       · have h1 := tail_size ((q, a) :: ys) hall
-        rw [List.length_cons, hlen'] at h1
+        rw [length_cons, hlen'] at h1
         have h4 : N * p ^ (k + 1) ≤ N * pp ((q, a) :: ys) := Nat.mul_le_mul_left _ h1
         omega
     · rw [if_neg hstop] at h
@@ -822,13 +822,13 @@ private lemma loopP_sound {g : Fn} {k : ℕ} (hg : Sound g k) {fs : List (ℕ ×
       have hcase : q = p ∨ p + 2 ≤ q := by obtain ⟨j, hj⟩ := hqodd; omega
       have hF2 : p + 2 ≤ q → ((q, a) :: ys).foldr F (fun _ => True) (p + 2) := by
         intro h2
-        simp only [List.foldr_cons, F]
+        simp only [foldr_cons, F]
         exact ⟨h2, h2q, hqp, hqodd, ha, hF'⟩
       by_cases hcut : 0 < k ∧ S < 2 * N ∧ p * (2 * N - S) ≤ S
       · rw [if_pos hcut] at h
         obtain ⟨hk, hNS, hpD⟩ := hcut
         have hD0 : 0 < 2 * N - S := by omega
-        have hmp : p ≤ S / (2 * N - S) := (Nat.le_div_iff_mul_le hD0).mpr hpD
+        have hmp : p ≤ S / (2 * N - S) := (Nat.le_div_iff_mul_le hD0).2 hpD
         by_cases hqm : q ≤ S / (2 * N - S)
         · have hqD : q * (2 * N - S) ≤ S :=
             le_trans (Nat.mul_le_mul_right _ hqm) (Nat.div_mul_le_self _ _)
@@ -841,7 +841,7 @@ private lemma loopP_sound {g : Fn} {k : ℕ} (hg : Sound g k) {fs : List (ℕ ×
         · have hle : nextOdd (S / (2 * N - S)) ≤ q := by
             unfold nextOdd; obtain ⟨j, hj⟩ := hqodd; omega
           exact ih _ ws ws' (by unfold nextOdd; omega) (by unfold nextOdd; omega) h ((q, a) :: ys) hU
-            (by simp only [List.foldr_cons, F]; exact ⟨hle, h2q, hqp, hqodd, ha, hF'⟩) hlen hpr hpw hlt hW hD
+            (by simp only [foldr_cons, F]; exact ⟨hle, h2q, hqp, hqodd, ha, hF'⟩) hlen hpr hpw hlt hW hD
       rw [if_neg hcut] at h
       by_cases hd : isComp p = true
       · rw [if_pos hd] at h
@@ -883,7 +883,7 @@ private lemma stop_false {fs : List (ℕ × ℕ)} {N S U k p q a : ℕ} {ys : Li
     have hab := two_lt_sigma hnpos hW
     rw [sigma_pp _ hpr hpw, ps_append, ← hS, hn] at hab
     have hr := tail_ratio (p := p) (by omega) ((q, a) :: ys) (fun y hy => (hall y hy).1)
-    rw [List.length_cons, hlen'] at hr
+    rw [length_cons, hlen'] at hr
     have hpow : 0 < (p - 1) ^ (k + 1) := pow_pos (by omega) _
     have h4 : S * ps ((q, a) :: ys) * (p - 1) ^ (k + 1) ≤
         2 * (N * pp ((q, a) :: ys)) * (p - 1) ^ (k + 1) := by
@@ -896,7 +896,7 @@ private lemma stop_false {fs : List (ℕ × ℕ)} {N S U k p q a : ℕ} {ys : Li
     have h5 := Nat.le_of_mul_le_mul_right h4 hpow
     omega
   · have h1 := tail_size ((q, a) :: ys) hall
-    rw [List.length_cons, hlen'] at h1
+    rw [length_cons, hlen'] at h1
     have h4 : N * p ^ (k + 1) ≤ N * pp ((q, a) :: ys) := Nat.mul_le_mul_left _ h1
     omega
 
@@ -906,10 +906,10 @@ private lemma prune_ext {fs : List (ℕ × ℕ)} {N S start U k : ℕ} (hN : N =
   rcases ys with _ | ⟨⟨q, a⟩, ys⟩
   · simp at hlen
   have hF0 := hF
-  simp only [List.foldr_cons, F] at hF0
+  simp only [foldr_cons, F] at hF0
   obtain ⟨_, h2q, _, _, ha, _⟩ := hF0
-  have hfpr : ∀ x ∈ fs, x.1.Prime := fun x hx => hpr x (List.mem_append_left _ hx)
-  have hfpw : fs.Pairwise (fun x y => x.1 < y.1) := (List.pairwise_append.mp hpw).1
+  have hfpr : ∀ x ∈ fs, x.1.Prime := fun x hx => hpr x (mem_append_left _ hx)
+  have hfpw : fs.Pairwise (fun x y => x.1 < y.1) := (pairwise_append.1 hpw).1
   have hNpos : 0 < N := hN ▸ pp_pos fs (fun x hx => (hfpr x hx).pos)
   have hyspos : 0 < pp ys := pp_pos ys (fun x hx => (hpr x (by simp [hx])).pos)
   have hqa : q ≤ q ^ a := Nat.le_self_pow (by omega) q
@@ -918,14 +918,14 @@ private lemma prune_ext {fs : List (ℕ × ℕ)} {N S start U k : ℕ} (hN : N =
     have : q ^ a ≤ q ^ a * pp ys := Nat.le_mul_of_pos_right _ hyspos
     omega
   have hmem : N ∈ (pp (fs ++ (q, a) :: ys)).properDivisors := by
-    rw [hn, Nat.mem_properDivisors]
+    rw [hn, mem_properDivisors]
     refine ⟨dvd_mul_right N _, ?_⟩
     have : N * 2 ≤ N * (q ^ a * pp ys) := Nat.mul_le_mul_left _ hm
     omega
   have hdef : ∑ d ∈ N.properDivisors, d < N := hD N hmem
   have hsig : ∑ d ∈ N.divisors, d = S := by rw [hN, hS]; exact sigma_pp fs hfpr hfpw
   have hsplit : ∑ d ∈ N.divisors, d = (∑ d ∈ N.properDivisors, d) + N := by
-    rw [← Nat.insert_self_properDivisors hNpos.ne', Finset.sum_insert Nat.self_notMem_properDivisors]; omega
+    rw [← insert_self_properDivisors hNpos.ne', sum_insert self_notMem_properDivisors]; omega
   omega
 
 private def findLo : List (ℕ × ℕ) → ℕ → Option ℕ
@@ -938,7 +938,7 @@ private lemma findLo_spec : ∀ {ivs : List (ℕ × ℕ)} {x a : ℕ}, findLo iv
   | iv :: rest, x, a, h => by
     simp only [findLo] at h
     split_ifs at h with h1
-    · obtain rfl := Option.some_inj.mp h
+    · obtain rfl := Option.some_inj.1 h
       exact ⟨iv.2, by simp, h1.1, h1.2⟩
     · obtain ⟨b, hb, h2⟩ := findLo_spec h
       exact ⟨b, List.mem_cons_of_mem _ hb, h2⟩
@@ -960,19 +960,19 @@ private lemma lp_core {fs : List (ℕ × ℕ)} {N S q a : ℕ} {ivs : List (ℕ 
       walk q S ivs f P δ = true → False := by
   have hqp : q.Prime := hpr (q, a) (by simp)
   have hq2 := hqp.two_le
-  have hfpr : ∀ x ∈ fs, x.1.Prime := fun x hx => hpr x (List.mem_append_left _ hx)
-  obtain ⟨hfpw, _, hcross⟩ := List.pairwise_append.mp hpw
+  have hfpr : ∀ x ∈ fs, x.1.Prime := fun x hx => hpr x (mem_append_left _ hx)
+  obtain ⟨hfpw, _, hcross⟩ := pairwise_append.1 hpw
   have hsig : ∀ c, ∑ d ∈ (N * q ^ c).divisors, d = S * sigmaPE q c := by
     intro c
     have h1 := sigma_pp (fs ++ [(q, c)])
       (by
         intro x hx
-        rcases List.mem_append.mp hx with hx | hx
+        rcases mem_append.1 hx with hx | hx
         · exact hfpr x hx
         · simp only [List.mem_singleton] at hx
           subst hx
           exact hqp)
-      (List.pairwise_append.mpr ⟨hfpw, List.pairwise_singleton _ _, fun x hx y hy => by
+      (pairwise_append.2 ⟨hfpw, pairwise_singleton _ _, fun x hx y hy => by
         simp only [List.mem_singleton] at hy
         subst hy
         exact hcross x hx (q, a) (by simp)⟩)
@@ -987,13 +987,13 @@ private lemma lp_core {fs : List (ℕ × ℕ)} {N S q a : ℕ} {ivs : List (ℕ 
   have hdef : ∀ c, c < a → S * sigmaPE q c < 2 * (N * q ^ c) := by
     intro c hc
     have hmem : N * q ^ c ∈ (N * q ^ a).properDivisors := by
-      rw [Nat.mem_properDivisors]
+      rw [mem_properDivisors]
       refine ⟨Nat.mul_dvd_mul_left N (Nat.pow_dvd_pow q hc.le), ?_⟩
       exact Nat.mul_lt_mul_of_pos_left (Nat.pow_lt_pow_right hq2 hc) hNpos
     have h1 : ∑ d ∈ (N * q ^ c).properDivisors, d < N * q ^ c := hD _ hmem
     have hcpos : 0 < N * q ^ c := Nat.mul_pos hNpos (pow_pos (by omega) c)
     have hsplit : ∑ d ∈ (N * q ^ c).divisors, d = (∑ d ∈ (N * q ^ c).properDivisors, d) + N * q ^ c := by
-      rw [← Nat.insert_self_properDivisors hcpos.ne', Finset.sum_insert Nat.self_notMem_properDivisors]; omega
+      rw [← insert_self_properDivisors hcpos.ne', sum_insert self_notMem_properDivisors]; omega
     rw [hsig c] at hsplit
     omega
   have hcovF : ∀ x, (∃ T ⊆ N.divisors, ∑ d ∈ T, d = x) →
@@ -1002,10 +1002,10 @@ private lemma lp_core {fs : List (ℕ × ℕ)} {N S q a : ℕ} {ivs : List (ℕ 
     apply hW.2
     refine pseudoperfect_of_complement hnpos hab0 (T := T) ?_ ?_
     · intro d hd
-      have hdN := Nat.mem_divisors.mp (hT hd)
-      rw [Nat.mem_properDivisors]
+      have hdN := mem_divisors.1 (hT hd)
+      rw [mem_properDivisors]
       refine ⟨Dvd.dvd.mul_right hdN.1 _, ?_⟩
-      have hle := Nat.le_of_dvd hNpos hdN.1
+      have hle := le_of_dvd hNpos hdN.1
       have : N < N * q ^ a := lt_mul_of_one_lt_right hNpos (Nat.one_lt_pow ha.ne' (by omega))
       omega
     · rw [hsig a, hTs]; omega
@@ -1054,44 +1054,44 @@ private def pairHi (N S p : ℕ) (iv1 iv2 : ℕ × ℕ) : ℕ :=
   else 0
 
 private def pairHiB (N S p : ℕ) (iv1 iv2 : ℕ × ℕ) : ℕ :=
-  bif Nat.ble (iv1.1 + p) (iv1.2 + 1) && Nat.ble iv2.1 iv2.2 && Nat.ble (p * (2 * N - S + iv2.1) + iv1.1) S &&
-      Nat.ble S (iv1.2 + p * (2 * N - S + iv2.2)) then
-    (bif Nat.ble ((S - iv1.1) / (2 * N - S + iv2.1)) (iv1.2 + 1 - iv1.1) then (S - iv1.1) / (2 * N - S + iv2.1) else iv1.2 + 1 - iv1.1)
+  bif ble (iv1.1 + p) (iv1.2 + 1) && ble iv2.1 iv2.2 && ble (p * (2 * N - S + iv2.1) + iv1.1) S &&
+      ble S (iv1.2 + p * (2 * N - S + iv2.2)) then
+    (bif ble ((S - iv1.1) / (2 * N - S + iv2.1)) (iv1.2 + 1 - iv1.1) then (S - iv1.1) / (2 * N - S + iv2.1) else iv1.2 + 1 - iv1.1)
   else 0
 
 private lemma pairHiB_eq (N S p : ℕ) (iv1 iv2 : ℕ × ℕ) : pairHiB N S p iv1 iv2 = pairHi N S p iv1 iv2 := by
   unfold pairHiB pairHi
   by_cases h1 : iv1.1 + p ≤ iv1.2 + 1 <;> by_cases h2 : iv2.1 ≤ iv2.2 <;>
     by_cases h3 : p * (2 * N - S + iv2.1) + iv1.1 ≤ S <;> by_cases h4 : S ≤ iv1.2 + p * (2 * N - S + iv2.2) <;>
-    simp [h1, h2, h3, h4, Nat.ble_eq, Nat.min_def, Bool.cond_eq_ite]
+    simp [h1, h2, h3, h4, ble_eq, Nat.min_def, Bool.cond_eq_ite]
 
 private def maxOver (f : ℕ × ℕ → ℕ) : List (ℕ × ℕ) → ℕ → ℕ
   | [], acc => acc
-  | x :: xs, acc => maxOver f xs (bif Nat.ble acc (f x) then f x else acc)
+  | x :: xs, acc => maxOver f xs (bif ble acc (f x) then f x else acc)
 
 private lemma maxOver_spec (f : ℕ × ℕ → ℕ) :
     ∀ l acc, maxOver f l acc = acc ∨ ∃ x ∈ l, maxOver f l acc = f x
   | [], acc => Or.inl rfl
   | x :: xs, acc => by
-    rcases maxOver_spec f xs (bif Nat.ble acc (f x) then f x else acc) with h | ⟨y, hy, h⟩
+    rcases maxOver_spec f xs (bif ble acc (f x) then f x else acc) with h | ⟨y, hy, h⟩
     · simp only [maxOver]
       rw [h]
-      cases Nat.ble acc (f x)
+      cases ble acc (f x)
       · left; rfl
       · right; exact ⟨x, by simp, rfl⟩
     · right
       exact ⟨y, List.mem_cons_of_mem _ hy, by simp only [maxOver]; exact h⟩
 
 private def bestHi (N S p : ℕ) (ivs : List (ℕ × ℕ)) : ℕ :=
-  maxOver (fun iv1 => maxOver (pairHiB N S p iv1) ivs 0) (ivs.filter (fun iv => Nat.ble (iv.1 + p) (iv.2 + 1))) 0
+  maxOver (fun iv1 => maxOver (pairHiB N S p iv1) ivs 0) (ivs.filter (fun iv => ble (iv.1 + p) (iv.2 + 1))) 0
 
 private lemma bestHi_spec {N S p : ℕ} {ivs : List (ℕ × ℕ)} (h : 0 < bestHi N S p ivs) :
     ∃ iv1 ∈ ivs, ∃ iv2 ∈ ivs, pairHi N S p iv1 iv2 = bestHi N S p ivs := by
   unfold bestHi at h ⊢
-  rcases maxOver_spec (fun iv1 => maxOver (pairHiB N S p iv1) ivs 0) (ivs.filter (fun iv => Nat.ble (iv.1 + p) (iv.2 + 1))) 0 with h1 | ⟨iv1, h1m', h1⟩
+  rcases maxOver_spec (fun iv1 => maxOver (pairHiB N S p iv1) ivs 0) (ivs.filter (fun iv => ble (iv.1 + p) (iv.2 + 1))) 0 with h1 | ⟨iv1, h1m', h1⟩
   · rw [h1] at h; omega
-  have h1m : iv1 ∈ ivs := (List.mem_filter.mp h1m').1
-  have h1' : maxOver (fun iv1 => maxOver (pairHiB N S p iv1) ivs 0) (ivs.filter (fun iv => Nat.ble (iv.1 + p) (iv.2 + 1))) 0 =
+  have h1m : iv1 ∈ ivs := (List.mem_filter.1 h1m').1
+  have h1' : maxOver (fun iv1 => maxOver (pairHiB N S p iv1) ivs 0) (ivs.filter (fun iv => ble (iv.1 + p) (iv.2 + 1))) 0 =
       maxOver (pairHiB N S p iv1) ivs 0 := h1
   rw [h1'] at h ⊢
   rcases maxOver_spec (pairHiB N S p iv1) ivs 0 with h2 | ⟨iv2, h2m, h2⟩
@@ -1106,7 +1106,7 @@ private lemma pair_T {N q x : ℕ} {ivs : List (ℕ × ℕ)} {iv1 iv2 : ℕ × �
   refine validIvs_mink_one hqP.pos hw (hv iv1 h1) (hv iv2 h2) hle
     (Nat.divisors_subset_of_dvd hne (dvd_mul_right N q)) ?_ ?_ x hx1 hx2
   · intro b hb
-    rw [Nat.mem_divisors] at hb ⊢
+    rw [mem_divisors] at hb ⊢
     refine ⟨?_, hne⟩
     rw [mul_comm N q]
     exact Nat.mul_dvd_mul_left q hb.1
@@ -1122,18 +1122,18 @@ private lemma pair_close {fs : List (ℕ × ℕ)} {N S q a : ℕ} (hN : N = pp f
     (hqD : q * (2 * N - S) ≤ S)
     (hT : ∃ T ⊆ (N * q).divisors, ∑ d ∈ T, d = S - q * (2 * N - S)) : False := by
   have hqp : q.Prime := hpr (q, a) (by simp)
-  have hfpr : ∀ x ∈ fs, x.1.Prime := fun x hx => hpr x (List.mem_append_left _ hx)
-  obtain ⟨hfpw, _, hcross⟩ := List.pairwise_append.mp hpw
+  have hfpr : ∀ x ∈ fs, x.1.Prime := fun x hx => hpr x (mem_append_left _ hx)
+  obtain ⟨hfpw, _, hcross⟩ := pairwise_append.1 hpw
   have hsig : ∑ d ∈ (N * q).divisors, d = S * sigmaPE q 1 := by
     have h1 := sigma_pp (fs ++ [(q, 1)])
       (by
         intro x hx
-        rcases List.mem_append.mp hx with hx | hx
+        rcases mem_append.1 hx with hx | hx
         · exact hfpr x hx
         · simp only [List.mem_singleton] at hx
           subst hx
           exact hqp)
-      (List.pairwise_append.mpr ⟨hfpw, List.pairwise_singleton _ _, fun x hx y hy => by
+      (pairwise_append.2 ⟨hfpw, pairwise_singleton _ _, fun x hx y hy => by
         simp only [List.mem_singleton] at hy
         subst hy
         exact hcross x hx (q, a) (by simp)⟩)
@@ -1151,14 +1151,14 @@ private lemma pair_close {fs : List (ℕ × ℕ)} {N S q a : ℕ} (hN : N = pp f
   rw [hn] at hW hD
   rcases Nat.lt_or_ge 1 a with ha2 | ha1
   · have hmem : N * q ∈ (N * q ^ a).properDivisors := by
-      rw [Nat.mem_properDivisors]
+      rw [mem_properDivisors]
       refine ⟨Nat.mul_dvd_mul_left N (dvd_pow_self q ha.ne'), ?_⟩
       apply Nat.mul_lt_mul_of_pos_left _ hNpos
       calc q = q ^ 1 := (pow_one q).symm
         _ < q ^ a := Nat.pow_lt_pow_right hq2 ha2
     have hdef : ∑ d ∈ (N * q).properDivisors, d < N * q := hD _ hmem
     have hsplit : ∑ d ∈ (N * q).divisors, d = (∑ d ∈ (N * q).properDivisors, d) + N * q := by
-      rw [← Nat.insert_self_properDivisors hcpos.ne', Finset.sum_insert Nat.self_notMem_properDivisors]; omega
+      rw [← insert_self_properDivisors hcpos.ne', sum_insert self_notMem_properDivisors]; omega
     rw [hsig, hs1] at hsplit
     omega
   · obtain rfl : a = 1 := by omega
@@ -1169,9 +1169,9 @@ private lemma pair_close {fs : List (ℕ × ℕ)} {N S q a : ℕ} (hN : N = pp f
     refine pseudoperfect_of_complement hcpos hab0 (T := T) ?_ ?_
     · intro d hd
       have hdN := hT hd
-      rw [Nat.mem_properDivisors]
+      rw [mem_properDivisors]
       refine ⟨Nat.dvd_of_mem_divisors hdN, ?_⟩
-      have hle := Nat.le_of_dvd hcpos (Nat.dvd_of_mem_divisors hdN)
+      have hle := le_of_dvd hcpos (Nat.dvd_of_mem_divisors hdN)
       rcases Nat.lt_or_ge d (N * q) with h5 | h5
       · exact h5
       · have h6 : d ≤ ∑ x ∈ T, x := Finset.single_le_sum (f := fun x : ℕ => x) (fun _ _ => Nat.zero_le _) hd
@@ -1207,11 +1207,11 @@ private lemma lpLoop_sound {fs : List (ℕ × ℕ)} {N S U : ℕ} {ivs : List (�
     · simp at hlen
     have hlen' : ys.length = 0 := by simpa using hlen
     have hF0 := hF
-    simp only [List.foldr_cons, F] at hF0
+    simp only [foldr_cons, F] at hF0
     obtain ⟨hpq, h2q, hqp, hqodd, ha, hF'⟩ := hF0
     have hall : ∀ y ∈ (q, a) :: ys, p ≤ y.1 ∧ 0 < y.2 := by
       intro y hy
-      rcases List.mem_cons.mp hy with rfl | hy
+      rcases List.mem_cons.1 hy with rfl | hy
       · exact ⟨hpq, ha⟩
       · have h4 := foldr_all ys (q + 2) hF' y hy
         have h5 := h4.1
@@ -1229,7 +1229,7 @@ private lemma lpLoop_sound {fs : List (ℕ × ℕ)} {N S U : ℕ} {ivs : List (�
         lpLoop fs N S U ivs f p' ws1 = some ws1' → False := by
       intro p' hp' hp3' hle ws1 ws1' h1
       exact ih p' ws1 ws1' hp' hp3' h1 [(q, a)] hU
-        (by simp only [List.foldr_cons, List.foldr_nil, F]; exact ⟨hle, h2q, hqp, hqodd, ha, trivial⟩)
+        (by simp only [foldr_cons, List.foldr_nil, F]; exact ⟨hle, h2q, hqp, hqodd, ha, trivial⟩)
         hlen hpr hpw hlt hW hD
     have hD0 : 0 < 2 * N - S := by omega
     have hw0 : ∀ f', walk q S ivs f' N (2 * N - S) = true → False := fun f' hw =>
@@ -1242,17 +1242,17 @@ private lemma lpLoop_sound {fs : List (ℕ × ℕ)} {N S U : ℕ} {ivs : List (�
         unfold pairHi at hqh hbh
         split_ifs at hqh hbh with hc
         · obtain ⟨hle2, _, _, hhi⟩ := hc
-          have hfpr : ∀ x ∈ fs, x.1.Prime := fun x hx => hpr x (List.mem_append_left _ hx)
+          have hfpr : ∀ x ∈ fs, x.1.Prime := fun x hx => hpr x (mem_append_left _ hx)
           have hqP : q.Prime := hpr (q, a) (by simp)
           have hNpos : 0 < N := hN ▸ pp_pos fs (fun x hx => (hfpr x hx).pos)
           have hndvd : ¬ q ∣ N := by
             rw [hN]
             apply ndvd_pp hqP hfpr
             intro x hx
-            exact (List.pairwise_append.mp hpw).2.2 x hx (q, a) (by simp)
+            exact (pairwise_append.1 hpw).2.2 x hx (q, a) (by simp)
           have hm1 : q ≤ (S - iv1.1) / (2 * N - S + iv2.1) := le_trans hqh (min_le_left _ _)
           have hm2 : q ≤ iv1.2 + 1 - iv1.1 := le_trans hqh (min_le_right _ _)
-          have hA : q * (2 * N - S + iv2.1) ≤ S - iv1.1 := (Nat.le_div_iff_mul_le (by omega)).mp hm1
+          have hA : q * (2 * N - S + iv2.1) ≤ S - iv1.1 := (Nat.le_div_iff_mul_le (by omega)).1 hm1
           have hB : p * (2 * N - S + iv2.2) ≤ q * (2 * N - S + iv2.2) := Nat.mul_le_mul_right _ hpq
           have hexp1 : q * (2 * N - S + iv2.1) = q * (2 * N - S) + q * iv2.1 := by ring
           have hexp2 : q * (2 * N - S + iv2.2) = q * (2 * N - S) + q * iv2.2 := by ring
@@ -1273,13 +1273,13 @@ private lemma lpLoop_sound {fs : List (ℕ × ℕ)} {N S U : ℕ} {ivs : List (�
       · rw [if_neg hpD] at hfl; simp at hfl
       rw [if_pos hpD] at hfl
       obtain ⟨b0, hmem, h1, h2⟩ := findLo_spec hfl
-      have hmp : p ≤ (S - a0) / (2 * N - S) := (Nat.le_div_iff_mul_le hD0).mpr (by omega)
+      have hmp : p ≤ (S - a0) / (2 * N - S) := (Nat.le_div_iff_mul_le hD0).2 (by omega)
       by_cases hqm : q ≤ (S - a0) / (2 * N - S)
       · have hqD : q * (2 * N - S) ≤ S - a0 :=
           le_trans (Nat.mul_le_mul_right _ hqm) (Nat.div_mul_le_self _ _)
         have hpq' : p * (2 * N - S) ≤ q * (2 * N - S) := Nat.mul_le_mul_right _ hpq
-        have hcv : covd ivs (S - q * (2 * N - S)) = true := List.any_eq_true.mpr
-          ⟨(a0, b0), hmem, by simp only [Bool.and_eq_true, decide_eq_true_eq]; omega⟩
+        have hcv : covd ivs (S - q * (2 * N - S)) = true := any_eq_true.2
+          ⟨(a0, b0), hmem, by simp only [and_eq_true, decide_eq_true_eq]; omega⟩
         apply hw0 1
         simp only [walk]
         split_ifs with h3 h4
@@ -1342,15 +1342,15 @@ private lemma run_sound {k : ℕ} {fs : List (ℕ × ℕ)} {N S start U : ℕ} {
     (hI : subsetSumIvs dl = ivs) (hdl : nodupBool dl = true) (hdv : dl.all (fun d => decide (N % d = 0)) = true)
     (hN : N = pp fs) (hS : S = ps fs) (hpos : ∀ x ∈ fs, 0 < x.2) (hodd : start % 2 = 1)
     (h3 : 3 ≤ start) (hN0 : 0 < N) : Ext fs start U k := by
-  obtain ⟨ws', h'⟩ := Option.isSome_iff_exists.mp h
+  obtain ⟨ws', h'⟩ := Option.isSome_iff_exists.1 h
   have hv : ValidIvs N.divisors ivs := by
     rw [← hI]
     refine validIvs_sub ?_ (validIvs_subsetSumIvs dl (nodup_of_nodupBool hdl))
     intro d hd
-    rw [List.mem_toFinset] at hd
-    have h4 := List.all_eq_true.mp hdv d hd
+    rw [mem_toFinset] at hd
+    have h4 := all_eq_true.1 hdv d hd
     simp only [decide_eq_true_eq] at h4
-    exact Nat.mem_divisors.mpr ⟨Nat.dvd_of_mod_eq_zero h4, hN0.ne'⟩
+    exact mem_divisors.2 ⟨dvd_of_mod_eq_zero h4, hN0.ne'⟩
   exact go_sound k fs N S start U _ ws ws' h' hN hS hpos hodd h3 hv
 
 theorem ext_split {fs : List (ℕ × ℕ)} {s m U k : ℕ} (h1 : Ext fs s m k) (h2 : Ext fs m U k) :
@@ -1361,7 +1361,7 @@ theorem ext_split {fs : List (ℕ × ℕ)} {s m U k : ℕ} (h1 : Ext fs s m k) (
   · by_cases hy : y.1 < m
     · exact h1 (y :: ys) (Or.inr (by simpa using hy)) hF hlen hpr hpw hlt hW hD
     · refine h2 (y :: ys) hU ?_ hlen hpr hpw hlt hW hD
-      simp only [List.foldr_cons, F] at hF ⊢
+      simp only [foldr_cons, F] at hF ⊢
       exact ⟨by omega, hF.2⟩
 
 theorem ext_peel {fs : List (ℕ × ℕ)} {s U k p E : ℕ} (hp : p.Prime) (hodd : p % 2 = 1)
@@ -1372,7 +1372,7 @@ theorem ext_peel {fs : List (ℕ × ℕ)} {s U k p E : ℕ} (hp : p.Prime) (hodd
   rcases ys with _ | ⟨⟨q, a⟩, ys⟩
   · simp at hlen
   have hF0 := hF
-  simp only [List.foldr_cons, F] at hF0
+  simp only [foldr_cons, F] at hF0
   obtain ⟨hsq, h2q, hqp, hqodd, ha, hF'⟩ := hF0
   have hlen' : ys.length = k := by simpa using hlen
   rcases lt_trichotomy q p with hqlt | heq | hgt
@@ -1393,7 +1393,7 @@ theorem ext_peel {fs : List (ℕ × ℕ)} {s U k p E : ℕ} (hp : p.Prime) (hodd
       exact lt_irrefl _ (lt_of_le_of_lt (hE.trans (h7.trans h8.symm.le)) hlt)
   · have hge : p + 2 ≤ q := by obtain ⟨j, hj⟩ := hqodd; omega
     refine h2 _ hU ?_ hlen hpr hpw hlt hW hD
-    simp only [List.foldr_cons, F]
+    simp only [foldr_cons, F]
     exact ⟨hge, h2q, hqp, hqodd, ha, hF'⟩
 
 theorem ext_all_e {fs : List (ℕ × ℕ)} {p s U k E : ℕ} (hp : 0 < p)
@@ -1421,7 +1421,7 @@ theorem ext_peel' {fs : List (ℕ × ℕ)} {s U k p : ℕ} (hodd : p % 2 = 1)
   rcases ys with _ | ⟨⟨q, a⟩, ys⟩
   · simp at hlen
   have hF0 := hF
-  simp only [List.foldr_cons, F] at hF0
+  simp only [foldr_cons, F] at hF0
   obtain ⟨hsq, h2q, hqp, hqodd, ha, hF'⟩ := hF0
   have hlen' : ys.length = k := by simpa using hlen
   rcases lt_trichotomy q p with hqlt | heq | hgt
@@ -1432,9 +1432,8 @@ theorem ext_peel' {fs : List (ℕ × ℕ)} {s U k p : ℕ} (hodd : p % 2 = 1)
     exact h3 a ha ys (Or.inl rfl) hF' hlen' hpr hpw hlt hW hD
   · have hge : p + 2 ≤ q := by obtain ⟨j, hj⟩ := hqodd; omega
     refine h2 _ hU ?_ hlen hpr hpw hlt hW hD
-    simp only [List.foldr_cons, F]
+    simp only [foldr_cons, F]
     exact ⟨hge, h2q, hqp, hqodd, ha, hF'⟩
-
 
 /- Part 4 (worker s175): premise covers inside the search.
 A cover pattern (slots, next, rem) is a premise of the link. When the search reaches a prefix that
@@ -1443,7 +1442,7 @@ only runs below next. -/
 
 def Closes (slots : List (ℕ × ℕ × Bool)) (next remaining bound : ℕ) : Prop :=
   ∀ xs ys : List (ℕ × ℕ),
-    List.Forall₂ (fun s x =>
+    Forall₂ (fun s x =>
       x.1.Prime ∧ s.1 = x.1 ∧ s.2.1 ≤ x.2 ∧ (s.2.2 = true → s.2.1 = x.2)) slots xs ∧
     (ys.foldr (fun x rest cutoff =>
       cutoff ≤ x.1 ∧ 2 < x.1 ∧ x.1.Prime ∧ Odd x.1 ∧ 0 < x.2 ∧ rest (x.1 + 2))
@@ -1456,7 +1455,7 @@ theorem ext_empty {fs : List (ℕ × ℕ)} {p k : ℕ} (hp : 0 < p) : Ext fs p p
   intro ys hU hF hlen _ _ _ _ _
   rcases ys with _ | ⟨⟨q, a⟩, ys⟩
   · simp at hlen
-  simp only [List.foldr_cons, F] at hF
+  simp only [foldr_cons, F] at hF
   obtain ⟨hpq, _⟩ := hF
   rcases hU with h | h
   · omega
@@ -1466,17 +1465,17 @@ theorem ext_empty {fs : List (ℕ × ℕ)} {p k : ℕ} (hp : 0 < p) : Ext fs p p
 
 private def matchS : List (ℕ × ℕ × Bool) → List (ℕ × ℕ) → Bool
   | [], [] => true
-  | s :: ss, x :: xs => (Nat.beq s.1 x.1 && Nat.ble s.2.1 x.2 && (!s.2.2 || Nat.beq s.2.1 x.2)) && matchS ss xs
+  | s :: ss, x :: xs => (beq s.1 x.1 && ble s.2.1 x.2 && (!s.2.2 || beq s.2.1 x.2)) && matchS ss xs
   | _, _ => false
 
 private lemma matchS_spec : ∀ (ss : List (ℕ × ℕ × Bool)) (xs : List (ℕ × ℕ)), matchS ss xs = true →
     (∀ x ∈ xs, x.1.Prime) →
-    List.Forall₂ (fun s x => x.1.Prime ∧ s.1 = x.1 ∧ s.2.1 ≤ x.2 ∧ (s.2.2 = true → s.2.1 = x.2)) ss xs
+    Forall₂ (fun s x => x.1.Prime ∧ s.1 = x.1 ∧ s.2.1 ≤ x.2 ∧ (s.2.2 = true → s.2.1 = x.2)) ss xs
   | [], [], _, _ => List.Forall₂.nil
   | [], _ :: _, h, _ => by simp [matchS] at h
   | _ :: _, [], h, _ => by simp [matchS] at h
   | s :: ss, x :: xs, h, hp => by
-    simp only [matchS, Bool.and_eq_true, Bool.or_eq_true, Bool.not_eq_true', Nat.beq_eq, Nat.ble_eq] at h
+    simp only [matchS, and_eq_true, Bool.or_eq_true, Bool.not_eq_true', beq_eq, ble_eq] at h
     obtain ⟨⟨⟨h1, h2⟩, h3⟩, h4⟩ := h
     refine List.Forall₂.cons ⟨hp x (by simp), h1, h2, fun hx => ?_⟩
       (matchS_spec ss xs h4 (fun y hy => hp y (by simp [hy])))
@@ -1485,7 +1484,7 @@ private lemma matchS_spec : ∀ (ss : List (ℕ × ℕ × Bool)) (xs : List (ℕ
     · exact h3
 
 private def covN (pats : List (List (ℕ × ℕ × Bool) × ℕ × ℕ)) (fs : List (ℕ × ℕ)) (k : ℕ) : Option ℕ :=
-  (pats.find? (fun P => Nat.beq P.2.2 k && matchS P.1 fs)).map (fun P => P.2.1)
+  (pats.find? (fun P => beq P.2.2 k && matchS P.1 fs)).map (fun P => P.2.1)
 
 private def PatsOK (pats : List (List (ℕ × ℕ × Bool) × ℕ × ℕ)) : Prop :=
   ∀ P ∈ pats, Closes P.1 P.2.1 P.2.2 (10 ^ 21)
@@ -1493,24 +1492,24 @@ private def PatsOK (pats : List (List (ℕ × ℕ × Bool) × ℕ × ℕ)) : Pro
 private lemma covN_ext {pats : List (List (ℕ × ℕ × Bool) × ℕ × ℕ)} {fs : List (ℕ × ℕ)} {k nx : ℕ}
     (hP : PatsOK pats) (h : covN pats fs k = some nx) : Ext fs nx 0 k := by
   unfold covN at h
-  rcases hf : pats.find? (fun P => Nat.beq P.2.2 k && matchS P.1 fs) with _ | P
+  rcases hf : pats.find? (fun P => beq P.2.2 k && matchS P.1 fs) with _ | P
   · rw [hf] at h; cases h
   rw [hf] at h
   simp only [Option.map_some, Option.some.injEq] at h
   subst h
   have hmem := List.mem_of_find?_eq_some hf
   have hpr := List.find?_some hf
-  simp only [Bool.and_eq_true, Nat.beq_eq] at hpr
+  simp only [and_eq_true, beq_eq] at hpr
   obtain ⟨hk, hm⟩ := hpr
   intro ys _ hF hlen hpr' hpw hlt hW hD
-  exact hP P hmem fs ys ⟨matchS_spec P.1 fs hm (fun x hx => hpr' x (List.mem_append_left _ hx)), hF,
+  exact hP P hmem fs ys ⟨matchS_spec P.1 fs hm (fun x hx => hpr' x (mem_append_left _ hx)), hF,
     hlen.trans hk.symm⟩ ⟨hpr', hpw⟩ hlt hW hD
 
 private lemma foldr_mono : ∀ (ys : List (ℕ × ℕ)) {s t : ℕ}, s ≤ t →
     ys.foldr F (fun _ => True) t → ys.foldr F (fun _ => True) s
   | [], _, _, _, h => h
   | y :: ys, s, t, hst, h => by
-    simp only [List.foldr_cons, F] at h ⊢
+    simp only [foldr_cons, F] at h ⊢
     exact ⟨le_trans hst h.1, h.2⟩
 
 private lemma ext_up {fs : List (ℕ × ℕ)} {s t U k : ℕ} (h : Ext fs s 0 k) (hst : s ≤ t) : Ext fs t U k := by
@@ -1572,15 +1571,15 @@ private lemma runW_sound {pats : List (List (ℕ × ℕ × Bool) × ℕ × ℕ)}
     (hI : subsetSumIvs dl = ivs) (hdl : nodupBool dl = true) (hdv : dl.all (fun d => decide (N % d = 0)) = true)
     (hN : N = pp fs) (hS : S = ps fs) (hpos : ∀ x ∈ fs, 0 < x.2) (hodd : start % 2 = 1)
     (h3 : 3 ≤ start) (hN0 : 0 < N) : Ext fs start U k := by
-  obtain ⟨ws', h'⟩ := Option.isSome_iff_exists.mp h
+  obtain ⟨ws', h'⟩ := Option.isSome_iff_exists.1 h
   have hv : ValidIvs N.divisors ivs := by
     rw [← hI]
     refine validIvs_sub ?_ (validIvs_subsetSumIvs dl (nodup_of_nodupBool hdl))
     intro d hd
-    rw [List.mem_toFinset] at hd
-    have h4 := List.all_eq_true.mp hdv d hd
+    rw [mem_toFinset] at hd
+    have h4 := all_eq_true.1 hdv d hd
     simp only [decide_eq_true_eq] at h4
-    exact Nat.mem_divisors.mpr ⟨Nat.dvd_of_mod_eq_zero h4, hN0.ne'⟩
+    exact mem_divisors.2 ⟨dvd_of_mod_eq_zero h4, hN0.ne'⟩
   exact goW_sound hP k fs N S start U _ ws ws' h' hN hS hpos hodd h3 hv
 
 private def divL : List (ℕ × ℕ) → List ℕ
@@ -1588,7 +1587,7 @@ private def divL : List (ℕ × ℕ) → List ℕ
   | (p, e) :: t => (List.range (e + 1)).flatMap (fun a => (divL t).map (fun d => p ^ a * d))
 
 private lemma pp_le_of {l1 l2 : List (ℕ × ℕ)}
-    (h : List.Forall₂ (fun x y : ℕ × ℕ => x.1 = y.1 ∧ x.2 ≤ y.2 ∧ 0 < x.1) l1 l2) : pp l1 ≤ pp l2 := by
+    (h : Forall₂ (fun x y : ℕ × ℕ => x.1 = y.1 ∧ x.2 ≤ y.2 ∧ 0 < x.1) l1 l2) : pp l1 ≤ pp l2 := by
   induction h with
   | nil => exact le_rfl
   | @cons x y t1 t2 hxy _ ih =>
@@ -1601,7 +1600,7 @@ private lemma pp_le_of {l1 l2 : List (ℕ × ℕ)}
     exact Nat.mul_le_mul (Nat.pow_le_pow_right h3 h2) ih
 
 private lemma ext_kill {l1 l2 : List (ℕ × ℕ)} {s U k : ℕ}
-    (hle : List.Forall₂ (fun x y : ℕ × ℕ => x.1 = y.1 ∧ x.2 ≤ y.2 ∧ 0 < x.1) l1 l2)
+    (hle : Forall₂ (fun x y : ℕ × ℕ => x.1 = y.1 ∧ x.2 ≤ y.2 ∧ 0 < x.1) l1 l2)
     (hk : 10 ^ 21 ≤ pp l1 * s ^ k) : Ext l2 s U k := by
   intro ys _ hF hlen _ _ hlt _ _
   have h5 := tail_size ys (foldr_all ys _ hF)
@@ -1615,7 +1614,7 @@ private def mergeF : ℕ → List ℕ → List ℕ → List ℕ
   | 0, xs, ys => xs ++ ys
   | _ + 1, [], ys => ys
   | _ + 1, xs, [] => xs
-  | f + 1, x :: xs, y :: ys => bif Nat.ble y x then x :: mergeF f xs (y :: ys) else y :: mergeF f (x :: xs) ys
+  | f + 1, x :: xs, y :: ys => bif ble y x then x :: mergeF f xs (y :: ys) else y :: mergeF f (x :: xs) ys
 
 private def powsMerge (p : ℕ) (acc : List ℕ) : ℕ → List ℕ
   | 0 => acc
@@ -1630,14 +1629,14 @@ private def sdec : List ℕ → Bool
 
 private lemma sdec_pw : ∀ l : List ℕ, sdec l = true → l.Pairwise (fun a b => b < a)
   | [], _ => List.Pairwise.nil
-  | [_], _ => List.pairwise_singleton _ _
+  | [_], _ => pairwise_singleton _ _
   | x :: y :: t, h => by
-    simp only [sdec, Bool.and_eq_true, Nat.blt_eq] at h
+    simp only [sdec, and_eq_true, Nat.blt_eq] at h
     have ih := sdec_pw (y :: t) h.2
-    refine List.pairwise_cons.mpr ⟨fun z hz => ?_, ih⟩
-    rcases List.mem_cons.mp hz with rfl | hz
+    refine List.pairwise_cons.2 ⟨fun z hz => ?_, ih⟩
+    rcases List.mem_cons.1 hz with rfl | hz
     · exact h.1
-    · exact lt_trans ((List.pairwise_cons.mp ih).1 z hz) h.1
+    · exact lt_trans ((List.pairwise_cons.1 ih).1 z hz) h.1
 
 private lemma sdec_nodup {l : List ℕ} (h : sdec l = true) : l.Nodup :=
   (sdec_pw l h).imp (fun hab => ne_of_gt hab)
@@ -1650,19 +1649,19 @@ private lemma runS {pats : List (List (ℕ × ℕ × Bool) × ℕ × ℕ)} (hP :
     {fs gs : List (ℕ × ℕ)} {ivs : List (ℕ × ℕ)} {s u : ℕ} {ws : List (List ℕ)}
     (hR : RootS fs gs ivs = true) (h : (goW pats k fs (pp fs) (ps fs) s u ivs ws).isSome = true)
     (hodd : s % 2 = 1) (h3 : 3 ≤ s) : Ext fs s u k := by
-  simp only [RootS, Bool.and_eq_true, decide_eq_true_eq] at hR
+  simp only [RootS, and_eq_true, decide_eq_true_eq] at hR
   obtain ⟨⟨⟨⟨hI, hdl⟩, hdv⟩, hpos⟩, hN0⟩ := hR
-  obtain ⟨ws', h'⟩ := Option.isSome_iff_exists.mp h
+  obtain ⟨ws', h'⟩ := Option.isSome_iff_exists.1 h
   have hv : ValidIvs (pp fs).divisors ivs := by
     rw [← hI]
     refine validIvs_sub ?_ (validIvs_subsetSumIvs _ (sdec_nodup hdl))
     intro d hd
-    rw [List.mem_toFinset] at hd
-    have h4 := List.all_eq_true.mp hdv d hd
+    rw [mem_toFinset] at hd
+    have h4 := all_eq_true.1 hdv d hd
     simp only [decide_eq_true_eq] at h4
-    exact Nat.mem_divisors.mpr ⟨Nat.dvd_of_mod_eq_zero h4, hN0.ne'⟩
+    exact mem_divisors.2 ⟨dvd_of_mod_eq_zero h4, hN0.ne'⟩
   exact goW_sound hP k fs (pp fs) (ps fs) s u _ ws ws' h' rfl rfl
-    (fun x hx => by simpa using List.all_eq_true.mp hpos x hx) hodd h3 hv
+    (fun x hx => by simpa using List.all_eq_true.1 hpos x hx) hodd h3 hv
 
 private def PATS : List (List (ℕ × ℕ × Bool) × ℕ × ℕ) :=
   [([(3, 1, true), (5, 1, true), (13, 1, false), (23, 1, false), (31, 1, false), (37, 1, false)], 45, 3)]
@@ -1978,9 +1977,8 @@ private lemma n41 (hP : PatsOK PATS) : Ext F_r41 39 0 3 :=
   (runS hP V_r41.down c_w48.down (by decide) (by decide))
 
 private noncomputable def F_r42 : List (ℕ × ℕ) := [(3, 1), (5, 1), (13, 1), (23, 2), (31, 3), (37, 4)]
-private noncomputable def I_r42 : List (ℕ × ℕ) := [(0, 1), (3, 6), (8, 9), (13, 24), (26, 29), (31, 142117436937224), (142117436937226, 142117436937229), (142117436937231, 142117436937242), (142117436937246, 142117436937247), (142117436937249, 142117436937252), (142117436937254, 142117436937255), (155661258415065, 155661258415066), (155661258415068, 155661258415071), (155661258415073, 155661258415074), (155661258415078, 155661258415089), (155661258415091, 155661258415094), (155661258415096, 297778695352289), (297778695352291, 297778695352294), (297778695352296, 297778695352307), (297778695352311, 297778695352312), (297778695352314, 297778695352317), (297778695352319, 297778695352320)]
-private noncomputable def V_r42 : PLift (RootS F_r42 [(3, 1), (5, 1), (13, 1), (23, 2), (31, 3), (37, 3)] I_r42 = true) := ⟨by decide +kernel⟩
-private noncomputable def c_w49 : PLift ((goW PATS 3 F_r42 (pp F_r42) (ps F_r42) 39 0 I_r42 []).isSome = true) := ⟨by decide +kernel⟩
+private noncomputable def V_r42 : PLift (RootS F_r42 [(3, 1), (5, 1), (13, 1), (23, 2), (31, 3), (37, 3)] I_r41 = true) := ⟨by decide +kernel⟩
+private noncomputable def c_w49 : PLift ((goW PATS 3 F_r42 (pp F_r42) (ps F_r42) 39 0 I_r41 []).isSome = true) := ⟨by decide +kernel⟩
 private lemma n42 (hP : PatsOK PATS) : Ext F_r42 39 0 3 :=
   (runS hP V_r42.down c_w49.down (by decide) (by decide))
 
@@ -1999,9 +1997,8 @@ private lemma n44 (hP : PatsOK PATS) : Ext F_r44 39 0 3 :=
   (runS hP V_r44.down c_w51.down (by decide) (by decide))
 
 private noncomputable def F_r45 : List (ℕ × ℕ) := [(3, 1), (5, 1), (13, 1), (23, 2), (31, 4), (37, 3)]
-private noncomputable def I_r45 : List (ℕ × ℕ) := [(0, 1), (3, 6), (8, 9), (13, 24), (26, 29), (31, 142117436937224), (142117436937226, 142117436937229), (142117436937231, 142117436937242), (142117436937246, 142117436937247), (142117436937249, 142117436937252), (142117436937254, 142117436937255), (155661258415065, 155661258415066), (155661258415068, 155661258415071), (155661258415073, 155661258415074), (155661258415078, 155661258415089), (155661258415091, 155661258415094), (155661258415096, 297778695352289), (297778695352291, 297778695352294), (297778695352296, 297778695352307), (297778695352311, 297778695352312), (297778695352314, 297778695352317), (297778695352319, 297778695352320)]
-private noncomputable def V_r45 : PLift (RootS F_r45 [(3, 1), (5, 1), (13, 1), (23, 2), (31, 3), (37, 3)] I_r45 = true) := ⟨by decide +kernel⟩
-private noncomputable def c_w52 : PLift ((goW PATS 3 F_r45 (pp F_r45) (ps F_r45) 39 0 I_r45 []).isSome = true) := ⟨by decide +kernel⟩
+private noncomputable def V_r45 : PLift (RootS F_r45 [(3, 1), (5, 1), (13, 1), (23, 2), (31, 3), (37, 3)] I_r41 = true) := ⟨by decide +kernel⟩
+private noncomputable def c_w52 : PLift ((goW PATS 3 F_r45 (pp F_r45) (ps F_r45) 39 0 I_r41 []).isSome = true) := ⟨by decide +kernel⟩
 private lemma n45 (hP : PatsOK PATS) : Ext F_r45 39 0 3 :=
   (runS hP V_r45.down c_w52.down (by decide) (by decide))
 
@@ -2084,9 +2081,8 @@ private lemma n56 (hP : PatsOK PATS) : Ext F_r56 39 0 3 :=
   (runS hP V_r56.down c_w64.down (by decide) (by decide))
 
 private noncomputable def F_r57 : List (ℕ × ℕ) := [(3, 1), (5, 1), (13, 1), (23, 3), (31, 2), (37, 4)]
-private noncomputable def I_r57 : List (ℕ × ℕ) := [(0, 1), (3, 6), (8, 9), (13, 24), (26, 29), (31, 105452162191424), (105452162191426, 105452162191429), (105452162191431, 105452162191442), (105452162191446, 105452162191447), (105452162191449, 105452162191452), (105452162191454, 105452162191455), (115490611082145, 115490611082146), (115490611082148, 115490611082151), (115490611082153, 115490611082154), (115490611082158, 115490611082169), (115490611082171, 115490611082174), (115490611082176, 220942773273569), (220942773273571, 220942773273574), (220942773273576, 220942773273587), (220942773273591, 220942773273592), (220942773273594, 220942773273597), (220942773273599, 220942773273600)]
-private noncomputable def V_r57 : PLift (RootS F_r57 [(3, 1), (5, 1), (13, 1), (23, 3), (31, 2), (37, 3)] I_r57 = true) := ⟨by decide +kernel⟩
-private noncomputable def c_w65 : PLift ((goW PATS 3 F_r57 (pp F_r57) (ps F_r57) 39 0 I_r57 []).isSome = true) := ⟨by decide +kernel⟩
+private noncomputable def V_r57 : PLift (RootS F_r57 [(3, 1), (5, 1), (13, 1), (23, 3), (31, 2), (37, 3)] I_r56 = true) := ⟨by decide +kernel⟩
+private noncomputable def c_w65 : PLift ((goW PATS 3 F_r57 (pp F_r57) (ps F_r57) 39 0 I_r56 []).isSome = true) := ⟨by decide +kernel⟩
 private lemma n57 (hP : PatsOK PATS) : Ext F_r57 39 0 3 :=
   (runS hP V_r57.down c_w65.down (by decide) (by decide))
 
@@ -2105,9 +2101,8 @@ private lemma n59 (hP : PatsOK PATS) : Ext F_r59 39 0 3 :=
   (runS hP V_r59.down c_w67.down (by decide) (by decide))
 
 private noncomputable def F_r60 : List (ℕ × ℕ) := [(3, 1), (5, 1), (13, 1), (23, 3), (31, 3), (37, 3)]
-private noncomputable def I_r60 : List (ℕ × ℕ) := [(0, 1), (3, 6), (8, 9), (13, 24), (26, 29), (31, 88354269185294), (88354269185296, 88354269185299), (88354269185301, 88354269185312), (88354269185316, 88354269185317), (88354269185319, 88354269185322), (88354269185324, 88354269185325), (96762403879635, 96762403879636), (96762403879638, 96762403879641), (96762403879643, 96762403879644), (96762403879648, 96762403879659), (96762403879661, 96762403879664), (96762403879666, 185116673064929), (185116673064931, 185116673064934), (185116673064936, 185116673064947), (185116673064951, 185116673064952), (185116673064954, 185116673064957), (185116673064959, 185116673064960)]
-private noncomputable def V_r60 : PLift (RootS F_r60 [(3, 1), (5, 1), (13, 1), (23, 3), (31, 3), (37, 2)] I_r60 = true) := ⟨by decide +kernel⟩
-private noncomputable def c_w68 : PLift ((goW PATS 3 F_r60 (pp F_r60) (ps F_r60) 39 0 I_r60 []).isSome = true) := ⟨by decide +kernel⟩
+private noncomputable def V_r60 : PLift (RootS F_r60 [(3, 1), (5, 1), (13, 1), (23, 3), (31, 3), (37, 2)] I_r59 = true) := ⟨by decide +kernel⟩
+private noncomputable def c_w68 : PLift ((goW PATS 3 F_r60 (pp F_r60) (ps F_r60) 39 0 I_r59 []).isSome = true) := ⟨by decide +kernel⟩
 private lemma n60 (hP : PatsOK PATS) : Ext F_r60 39 0 3 :=
   (runS hP V_r60.down c_w68.down (by decide) (by decide))
 
@@ -2119,9 +2114,8 @@ private lemma n61 (hP : PatsOK PATS) : Ext F_r61 39 0 3 :=
   (runS hP V_r61.down c_w69.down (by decide) (by decide))
 
 private noncomputable def F_r62 : List (ℕ × ℕ) := [(3, 1), (5, 1), (13, 1), (23, 3), (31, 4), (37, 2)]
-private noncomputable def I_r62 : List (ℕ × ℕ) := [(0, 1), (3, 6), (8, 9), (13, 24), (26, 29), (31, 88354269185294), (88354269185296, 88354269185299), (88354269185301, 88354269185312), (88354269185316, 88354269185317), (88354269185319, 88354269185322), (88354269185324, 88354269185325), (96762403879635, 96762403879636), (96762403879638, 96762403879641), (96762403879643, 96762403879644), (96762403879648, 96762403879659), (96762403879661, 96762403879664), (96762403879666, 185116673064929), (185116673064931, 185116673064934), (185116673064936, 185116673064947), (185116673064951, 185116673064952), (185116673064954, 185116673064957), (185116673064959, 185116673064960)]
-private noncomputable def V_r62 : PLift (RootS F_r62 [(3, 1), (5, 1), (13, 1), (23, 3), (31, 3), (37, 2)] I_r62 = true) := ⟨by decide +kernel⟩
-private noncomputable def c_w70 : PLift ((goW PATS 3 F_r62 (pp F_r62) (ps F_r62) 39 0 I_r62 []).isSome = true) := ⟨by decide +kernel⟩
+private noncomputable def V_r62 : PLift (RootS F_r62 [(3, 1), (5, 1), (13, 1), (23, 3), (31, 3), (37, 2)] I_r59 = true) := ⟨by decide +kernel⟩
+private noncomputable def c_w70 : PLift ((goW PATS 3 F_r62 (pp F_r62) (ps F_r62) 39 0 I_r59 []).isSome = true) := ⟨by decide +kernel⟩
 private lemma n62 (hP : PatsOK PATS) : Ext F_r62 39 0 3 :=
   (runS hP V_r62.down c_w70.down (by decide) (by decide))
 
@@ -2175,9 +2169,8 @@ private lemma n69 (hP : PatsOK PATS) : Ext F_r69 39 0 3 :=
   (runS hP V_r69.down c_w77.down (by decide) (by decide))
 
 private noncomputable def F_r70 : List (ℕ × ℕ) := [(3, 1), (5, 1), (13, 1), (23, 4), (31, 2), (37, 3)]
-private noncomputable def I_r70 : List (ℕ × ℕ) := [(0, 1), (3, 6), (8, 9), (13, 24), (26, 29), (31, 105452162191424), (105452162191426, 105452162191429), (105452162191431, 105452162191442), (105452162191446, 105452162191447), (105452162191449, 105452162191452), (105452162191454, 105452162191455), (115490611082145, 115490611082146), (115490611082148, 115490611082151), (115490611082153, 115490611082154), (115490611082158, 115490611082169), (115490611082171, 115490611082174), (115490611082176, 220942773273569), (220942773273571, 220942773273574), (220942773273576, 220942773273587), (220942773273591, 220942773273592), (220942773273594, 220942773273597), (220942773273599, 220942773273600)]
-private noncomputable def V_r70 : PLift (RootS F_r70 [(3, 1), (5, 1), (13, 1), (23, 3), (31, 2), (37, 3)] I_r70 = true) := ⟨by decide +kernel⟩
-private noncomputable def c_w78 : PLift ((goW PATS 3 F_r70 (pp F_r70) (ps F_r70) 39 0 I_r70 []).isSome = true) := ⟨by decide +kernel⟩
+private noncomputable def V_r70 : PLift (RootS F_r70 [(3, 1), (5, 1), (13, 1), (23, 3), (31, 2), (37, 3)] I_r56 = true) := ⟨by decide +kernel⟩
+private noncomputable def c_w78 : PLift ((goW PATS 3 F_r70 (pp F_r70) (ps F_r70) 39 0 I_r56 []).isSome = true) := ⟨by decide +kernel⟩
 private lemma n70 (hP : PatsOK PATS) : Ext F_r70 39 0 3 :=
   (runS hP V_r70.down c_w78.down (by decide) (by decide))
 
@@ -2189,9 +2182,8 @@ private lemma n71 (hP : PatsOK PATS) : Ext F_r71 39 0 3 :=
   (runS hP V_r71.down c_w79.down (by decide) (by decide))
 
 private noncomputable def F_r72 : List (ℕ × ℕ) := [(3, 1), (5, 1), (13, 1), (23, 4), (31, 3), (37, 2)]
-private noncomputable def I_r72 : List (ℕ × ℕ) := [(0, 1), (3, 6), (8, 9), (13, 24), (26, 29), (31, 88354269185294), (88354269185296, 88354269185299), (88354269185301, 88354269185312), (88354269185316, 88354269185317), (88354269185319, 88354269185322), (88354269185324, 88354269185325), (96762403879635, 96762403879636), (96762403879638, 96762403879641), (96762403879643, 96762403879644), (96762403879648, 96762403879659), (96762403879661, 96762403879664), (96762403879666, 185116673064929), (185116673064931, 185116673064934), (185116673064936, 185116673064947), (185116673064951, 185116673064952), (185116673064954, 185116673064957), (185116673064959, 185116673064960)]
-private noncomputable def V_r72 : PLift (RootS F_r72 [(3, 1), (5, 1), (13, 1), (23, 3), (31, 3), (37, 2)] I_r72 = true) := ⟨by decide +kernel⟩
-private noncomputable def c_w80 : PLift ((goW PATS 3 F_r72 (pp F_r72) (ps F_r72) 39 0 I_r72 []).isSome = true) := ⟨by decide +kernel⟩
+private noncomputable def V_r72 : PLift (RootS F_r72 [(3, 1), (5, 1), (13, 1), (23, 3), (31, 3), (37, 2)] I_r59 = true) := ⟨by decide +kernel⟩
+private noncomputable def c_w80 : PLift ((goW PATS 3 F_r72 (pp F_r72) (ps F_r72) 39 0 I_r59 []).isSome = true) := ⟨by decide +kernel⟩
 private lemma n72 (hP : PatsOK PATS) : Ext F_r72 39 0 3 :=
   (runS hP V_r72.down c_w80.down (by decide) (by decide))
 
@@ -2374,9 +2366,8 @@ private lemma n97 (hP : PatsOK PATS) : Ext F_r97 39 0 3 :=
   (runS hP V_r97.down c_w108.down (by decide) (by decide))
 
 private noncomputable def F_r98 : List (ℕ × ℕ) := [(3, 1), (5, 1), (13, 2), (23, 1), (31, 3), (37, 4)]
-private noncomputable def I_r98 : List (ℕ × ℕ) := [(0, 1), (3, 6), (8, 9), (13, 24), (26, 29), (31, 80945995727774), (80945995727776, 80945995727779), (80945995727781, 80945995727792), (80945995727796, 80945995727797), (80945995727799, 80945995727802), (80945995727804, 80945995727805), (87982450408515, 87982450408516), (87982450408518, 87982450408521), (87982450408523, 87982450408524), (87982450408528, 87982450408539), (87982450408541, 87982450408544), (87982450408546, 168928446136289), (168928446136291, 168928446136294), (168928446136296, 168928446136307), (168928446136311, 168928446136312), (168928446136314, 168928446136317), (168928446136319, 168928446136320)]
-private noncomputable def V_r98 : PLift (RootS F_r98 [(3, 1), (5, 1), (13, 2), (23, 1), (31, 3), (37, 3)] I_r98 = true) := ⟨by decide +kernel⟩
-private noncomputable def c_w109 : PLift ((goW PATS 3 F_r98 (pp F_r98) (ps F_r98) 39 0 I_r98 []).isSome = true) := ⟨by decide +kernel⟩
+private noncomputable def V_r98 : PLift (RootS F_r98 [(3, 1), (5, 1), (13, 2), (23, 1), (31, 3), (37, 3)] I_r97 = true) := ⟨by decide +kernel⟩
+private noncomputable def c_w109 : PLift ((goW PATS 3 F_r98 (pp F_r98) (ps F_r98) 39 0 I_r97 []).isSome = true) := ⟨by decide +kernel⟩
 private lemma n98 (hP : PatsOK PATS) : Ext F_r98 39 0 3 :=
   (runS hP V_r98.down c_w109.down (by decide) (by decide))
 
@@ -2395,9 +2386,8 @@ private lemma n100 (hP : PatsOK PATS) : Ext F_r100 39 0 3 :=
   (runS hP V_r100.down c_w111.down (by decide) (by decide))
 
 private noncomputable def F_r101 : List (ℕ × ℕ) := [(3, 1), (5, 1), (13, 2), (23, 1), (31, 4), (37, 3)]
-private noncomputable def I_r101 : List (ℕ × ℕ) := [(0, 1), (3, 6), (8, 9), (13, 24), (26, 29), (31, 80945995727774), (80945995727776, 80945995727779), (80945995727781, 80945995727792), (80945995727796, 80945995727797), (80945995727799, 80945995727802), (80945995727804, 80945995727805), (87982450408515, 87982450408516), (87982450408518, 87982450408521), (87982450408523, 87982450408524), (87982450408528, 87982450408539), (87982450408541, 87982450408544), (87982450408546, 168928446136289), (168928446136291, 168928446136294), (168928446136296, 168928446136307), (168928446136311, 168928446136312), (168928446136314, 168928446136317), (168928446136319, 168928446136320)]
-private noncomputable def V_r101 : PLift (RootS F_r101 [(3, 1), (5, 1), (13, 2), (23, 1), (31, 3), (37, 3)] I_r101 = true) := ⟨by decide +kernel⟩
-private noncomputable def c_w112 : PLift ((goW PATS 3 F_r101 (pp F_r101) (ps F_r101) 39 0 I_r101 []).isSome = true) := ⟨by decide +kernel⟩
+private noncomputable def V_r101 : PLift (RootS F_r101 [(3, 1), (5, 1), (13, 2), (23, 1), (31, 3), (37, 3)] I_r97 = true) := ⟨by decide +kernel⟩
+private noncomputable def c_w112 : PLift ((goW PATS 3 F_r101 (pp F_r101) (ps F_r101) 39 0 I_r97 []).isSome = true) := ⟨by decide +kernel⟩
 private lemma n101 (hP : PatsOK PATS) : Ext F_r101 39 0 3 :=
   (runS hP V_r101.down c_w112.down (by decide) (by decide))
 
@@ -2482,9 +2472,8 @@ private lemma n112 (hP : PatsOK PATS) : Ext F_r112 39 0 3 :=
   (runS hP V_r112.down c_w126.down (by decide) (by decide))
 
 private noncomputable def F_r113 : List (ℕ × ℕ) := [(3, 1), (5, 1), (13, 2), (23, 2), (31, 2), (37, 4)]
-private noncomputable def I_r113 : List (ℕ × ℕ) := [(0, 1), (3, 6), (8, 9), (13, 24), (26, 29), (31, 60279682094054), (60279682094056, 60279682094059), (60279682094061, 60279682094072), (60279682094076, 60279682094077), (60279682094079, 60279682094082), (60279682094084, 60279682094085), (65277301915995, 65277301915996), (65277301915998, 65277301916001), (65277301916003, 65277301916004), (65277301916008, 65277301916019), (65277301916021, 65277301916024), (65277301916026, 125556984010049), (125556984010051, 125556984010054), (125556984010056, 125556984010067), (125556984010071, 125556984010072), (125556984010074, 125556984010077), (125556984010079, 125556984010080)]
-private noncomputable def V_r113 : PLift (RootS F_r113 [(3, 1), (5, 1), (13, 2), (23, 2), (31, 2), (37, 3)] I_r113 = true) := ⟨by decide +kernel⟩
-private noncomputable def c_w127 : PLift ((goW PATS 3 F_r113 (pp F_r113) (ps F_r113) 39 0 I_r113 []).isSome = true) := ⟨by decide +kernel⟩
+private noncomputable def V_r113 : PLift (RootS F_r113 [(3, 1), (5, 1), (13, 2), (23, 2), (31, 2), (37, 3)] I_r112 = true) := ⟨by decide +kernel⟩
+private noncomputable def c_w127 : PLift ((goW PATS 3 F_r113 (pp F_r113) (ps F_r113) 39 0 I_r112 []).isSome = true) := ⟨by decide +kernel⟩
 private lemma n113 (hP : PatsOK PATS) : Ext F_r113 39 0 3 :=
   (runS hP V_r113.down c_w127.down (by decide) (by decide))
 
@@ -2503,9 +2492,8 @@ private lemma n115 (hP : PatsOK PATS) : Ext F_r115 39 0 3 :=
   (runS hP V_r115.down c_w129.down (by decide) (by decide))
 
 private noncomputable def F_r116 : List (ℕ × ℕ) := [(3, 1), (5, 1), (13, 2), (23, 2), (31, 3), (37, 3)]
-private noncomputable def I_r116 : List (ℕ × ℕ) := [(0, 1), (3, 6), (8, 9), (13, 24), (26, 29), (31, 50505995123072), (50505995123074, 50505995123077), (50505995123079, 50505995123090), (50505995123094, 50505995123095), (50505995123097, 50505995123100), (50505995123102, 50505995123103), (54691793497185, 54691793497186), (54691793497188, 54691793497191), (54691793497193, 54691793497194), (54691793497198, 54691793497209), (54691793497211, 54691793497214), (54691793497216, 105197788620257), (105197788620259, 105197788620262), (105197788620264, 105197788620275), (105197788620279, 105197788620280), (105197788620282, 105197788620285), (105197788620287, 105197788620288)]
-private noncomputable def V_r116 : PLift (RootS F_r116 [(3, 1), (5, 1), (13, 2), (23, 2), (31, 3), (37, 2)] I_r116 = true) := ⟨by decide +kernel⟩
-private noncomputable def c_w130 : PLift ((goW PATS 3 F_r116 (pp F_r116) (ps F_r116) 39 0 I_r116 []).isSome = true) := ⟨by decide +kernel⟩
+private noncomputable def V_r116 : PLift (RootS F_r116 [(3, 1), (5, 1), (13, 2), (23, 2), (31, 3), (37, 2)] I_r115 = true) := ⟨by decide +kernel⟩
+private noncomputable def c_w130 : PLift ((goW PATS 3 F_r116 (pp F_r116) (ps F_r116) 39 0 I_r115 []).isSome = true) := ⟨by decide +kernel⟩
 private lemma n116 (hP : PatsOK PATS) : Ext F_r116 39 0 3 :=
   (runS hP V_r116.down c_w130.down (by decide) (by decide))
 
@@ -2517,9 +2505,8 @@ private lemma n117 (hP : PatsOK PATS) : Ext F_r117 39 0 3 :=
   (runS hP V_r117.down c_w131.down (by decide) (by decide))
 
 private noncomputable def F_r118 : List (ℕ × ℕ) := [(3, 1), (5, 1), (13, 2), (23, 2), (31, 4), (37, 2)]
-private noncomputable def I_r118 : List (ℕ × ℕ) := [(0, 1), (3, 6), (8, 9), (13, 24), (26, 29), (31, 50505995123072), (50505995123074, 50505995123077), (50505995123079, 50505995123090), (50505995123094, 50505995123095), (50505995123097, 50505995123100), (50505995123102, 50505995123103), (54691793497185, 54691793497186), (54691793497188, 54691793497191), (54691793497193, 54691793497194), (54691793497198, 54691793497209), (54691793497211, 54691793497214), (54691793497216, 105197788620257), (105197788620259, 105197788620262), (105197788620264, 105197788620275), (105197788620279, 105197788620280), (105197788620282, 105197788620285), (105197788620287, 105197788620288)]
-private noncomputable def V_r118 : PLift (RootS F_r118 [(3, 1), (5, 1), (13, 2), (23, 2), (31, 3), (37, 2)] I_r118 = true) := ⟨by decide +kernel⟩
-private noncomputable def c_w132 : PLift ((goW PATS 3 F_r118 (pp F_r118) (ps F_r118) 39 0 I_r118 []).isSome = true) := ⟨by decide +kernel⟩
+private noncomputable def V_r118 : PLift (RootS F_r118 [(3, 1), (5, 1), (13, 2), (23, 2), (31, 3), (37, 2)] I_r115 = true) := ⟨by decide +kernel⟩
+private noncomputable def c_w132 : PLift ((goW PATS 3 F_r118 (pp F_r118) (ps F_r118) 39 0 I_r115 []).isSome = true) := ⟨by decide +kernel⟩
 private lemma n118 (hP : PatsOK PATS) : Ext F_r118 39 0 3 :=
   (runS hP V_r118.down c_w132.down (by decide) (by decide))
 
@@ -2553,9 +2540,8 @@ private lemma n122 (hP : PatsOK PATS) : Ext F_r122 39 0 3 :=
   (runS hP V_r122.down c_w137.down (by decide) (by decide))
 
 private noncomputable def F_r123 : List (ℕ × ℕ) := [(3, 1), (5, 1), (13, 2), (23, 3), (31, 1), (37, 4)]
-private noncomputable def I_r123 : List (ℕ × ℕ) := [(0, 1), (3, 6), (8, 9), (13, 24), (26, 29), (31, 44637139957934), (44637139957936, 44637139957939), (44637139957941, 44637139957952), (44637139957956, 44637139957957), (44637139957959, 44637139957962), (44637139957964, 44637139957965), (48431546582835, 48431546582836), (48431546582838, 48431546582841), (48431546582843, 48431546582844), (48431546582848, 48431546582859), (48431546582861, 48431546582864), (48431546582866, 93068686540769), (93068686540771, 93068686540774), (93068686540776, 93068686540787), (93068686540791, 93068686540792), (93068686540794, 93068686540797), (93068686540799, 93068686540800)]
-private noncomputable def V_r123 : PLift (RootS F_r123 [(3, 1), (5, 1), (13, 2), (23, 3), (31, 1), (37, 3)] I_r123 = true) := ⟨by decide +kernel⟩
-private noncomputable def c_w138 : PLift ((goW PATS 3 F_r123 (pp F_r123) (ps F_r123) 39 0 I_r123 []).isSome = true) := ⟨by decide +kernel⟩
+private noncomputable def V_r123 : PLift (RootS F_r123 [(3, 1), (5, 1), (13, 2), (23, 3), (31, 1), (37, 3)] I_r122 = true) := ⟨by decide +kernel⟩
+private noncomputable def c_w138 : PLift ((goW PATS 3 F_r123 (pp F_r123) (ps F_r123) 39 0 I_r122 []).isSome = true) := ⟨by decide +kernel⟩
 private lemma n123 (hP : PatsOK PATS) : Ext F_r123 39 0 3 :=
   (runS hP V_r123.down c_w138.down (by decide) (by decide))
 
@@ -2574,9 +2560,8 @@ private lemma n125 (hP : PatsOK PATS) : Ext F_r125 39 0 3 :=
   (runS hP V_r125.down c_w140.down (by decide) (by decide))
 
 private noncomputable def F_r126 : List (ℕ × ℕ) := [(3, 1), (5, 1), (13, 2), (23, 3), (31, 2), (37, 3)]
-private noncomputable def I_r126 : List (ℕ × ℕ) := [(0, 1), (3, 6), (8, 9), (13, 24), (26, 29), (31, 37475790810104), (37475790810106, 37475790810109), (37475790810111, 37475790810122), (37475790810126, 37475790810127), (37475790810129, 37475790810132), (37475790810134, 37475790810135), (40577782272105, 40577782272106), (40577782272108, 40577782272111), (40577782272113, 40577782272114), (40577782272118, 40577782272129), (40577782272131, 40577782272134), (40577782272136, 78053573082209), (78053573082211, 78053573082214), (78053573082216, 78053573082227), (78053573082231, 78053573082232), (78053573082234, 78053573082237), (78053573082239, 78053573082240)]
-private noncomputable def V_r126 : PLift (RootS F_r126 [(3, 1), (5, 1), (13, 2), (23, 3), (31, 2), (37, 2)] I_r126 = true) := ⟨by decide +kernel⟩
-private noncomputable def c_w141 : PLift ((goW PATS 3 F_r126 (pp F_r126) (ps F_r126) 39 0 I_r126 []).isSome = true) := ⟨by decide +kernel⟩
+private noncomputable def V_r126 : PLift (RootS F_r126 [(3, 1), (5, 1), (13, 2), (23, 3), (31, 2), (37, 2)] I_r125 = true) := ⟨by decide +kernel⟩
+private noncomputable def c_w141 : PLift ((goW PATS 3 F_r126 (pp F_r126) (ps F_r126) 39 0 I_r125 []).isSome = true) := ⟨by decide +kernel⟩
 private lemma n126 (hP : PatsOK PATS) : Ext F_r126 39 0 3 :=
   (runS hP V_r126.down c_w141.down (by decide) (by decide))
 
@@ -2588,16 +2573,14 @@ private lemma n127 (hP : PatsOK PATS) : Ext F_r127 39 0 3 :=
   (runS hP V_r127.down c_w142.down (by decide) (by decide))
 
 private noncomputable def F_r128 : List (ℕ × ℕ) := [(3, 1), (5, 1), (13, 2), (23, 3), (31, 3), (37, 2)]
-private noncomputable def I_r128 : List (ℕ × ℕ) := [(0, 1), (3, 6), (8, 9), (13, 24), (26, 29), (31, 37475790810104), (37475790810106, 37475790810109), (37475790810111, 37475790810122), (37475790810126, 37475790810127), (37475790810129, 37475790810132), (37475790810134, 37475790810135), (40577782272105, 40577782272106), (40577782272108, 40577782272111), (40577782272113, 40577782272114), (40577782272118, 40577782272129), (40577782272131, 40577782272134), (40577782272136, 78053573082209), (78053573082211, 78053573082214), (78053573082216, 78053573082227), (78053573082231, 78053573082232), (78053573082234, 78053573082237), (78053573082239, 78053573082240)]
-private noncomputable def V_r128 : PLift (RootS F_r128 [(3, 1), (5, 1), (13, 2), (23, 3), (31, 2), (37, 2)] I_r128 = true) := ⟨by decide +kernel⟩
-private noncomputable def c_w143 : PLift ((goW PATS 3 F_r128 (pp F_r128) (ps F_r128) 39 0 I_r128 []).isSome = true) := ⟨by decide +kernel⟩
+private noncomputable def V_r128 : PLift (RootS F_r128 [(3, 1), (5, 1), (13, 2), (23, 3), (31, 2), (37, 2)] I_r125 = true) := ⟨by decide +kernel⟩
+private noncomputable def c_w143 : PLift ((goW PATS 3 F_r128 (pp F_r128) (ps F_r128) 39 0 I_r125 []).isSome = true) := ⟨by decide +kernel⟩
 private lemma n128 (hP : PatsOK PATS) : Ext F_r128 39 0 3 :=
   (runS hP V_r128.down c_w143.down (by decide) (by decide))
 
 private noncomputable def F_r129 : List (ℕ × ℕ) := [(3, 1), (5, 1), (13, 2), (23, 3), (31, 4), (37, 1)]
-private noncomputable def I_r129 : List (ℕ × ℕ) := [(0, 1), (3, 6), (8, 9), (13, 24), (26, 29), (31, 31354279258934), (31354279258936, 31354279258939), (31354279258941, 31354279258952), (31354279258956, 31354279258957), (31354279258959, 31354279258962), (31354279258964, 31354279258965), (33997601363115, 33997601363116), (33997601363118, 33997601363121), (33997601363123, 33997601363124), (33997601363128, 33997601363139), (33997601363141, 33997601363144), (33997601363146, 65351880622049), (65351880622051, 65351880622054), (65351880622056, 65351880622067), (65351880622071, 65351880622072), (65351880622074, 65351880622077), (65351880622079, 65351880622080)]
-private noncomputable def V_r129 : PLift (RootS F_r129 [(3, 1), (5, 1), (13, 2), (23, 3), (31, 3), (37, 1)] I_r129 = true) := ⟨by decide +kernel⟩
-private noncomputable def c_w144 : PLift ((goW PATS 3 F_r129 (pp F_r129) (ps F_r129) 39 0 I_r129 []).isSome = true) := ⟨by decide +kernel⟩
+private noncomputable def V_r129 : PLift (RootS F_r129 [(3, 1), (5, 1), (13, 2), (23, 3), (31, 3), (37, 1)] I_r127 = true) := ⟨by decide +kernel⟩
+private noncomputable def c_w144 : PLift ((goW PATS 3 F_r129 (pp F_r129) (ps F_r129) 39 0 I_r127 []).isSome = true) := ⟨by decide +kernel⟩
 private lemma n129 (hP : PatsOK PATS) : Ext F_r129 39 0 3 :=
   (runS hP V_r129.down c_w144.down (by decide) (by decide))
 
@@ -2616,9 +2599,8 @@ private lemma n131 (hP : PatsOK PATS) : Ext F_r131 39 0 3 :=
   (runS hP V_r131.down c_w146.down (by decide) (by decide))
 
 private noncomputable def F_r132 : List (ℕ × ℕ) := [(3, 1), (5, 1), (13, 2), (23, 4), (31, 1), (37, 3)]
-private noncomputable def I_r132 : List (ℕ × ℕ) := [(0, 1), (3, 6), (8, 9), (13, 24), (26, 29), (31, 44637139957934), (44637139957936, 44637139957939), (44637139957941, 44637139957952), (44637139957956, 44637139957957), (44637139957959, 44637139957962), (44637139957964, 44637139957965), (48431546582835, 48431546582836), (48431546582838, 48431546582841), (48431546582843, 48431546582844), (48431546582848, 48431546582859), (48431546582861, 48431546582864), (48431546582866, 93068686540769), (93068686540771, 93068686540774), (93068686540776, 93068686540787), (93068686540791, 93068686540792), (93068686540794, 93068686540797), (93068686540799, 93068686540800)]
-private noncomputable def V_r132 : PLift (RootS F_r132 [(3, 1), (5, 1), (13, 2), (23, 3), (31, 1), (37, 3)] I_r132 = true) := ⟨by decide +kernel⟩
-private noncomputable def c_w147 : PLift ((goW PATS 3 F_r132 (pp F_r132) (ps F_r132) 39 0 I_r132 []).isSome = true) := ⟨by decide +kernel⟩
+private noncomputable def V_r132 : PLift (RootS F_r132 [(3, 1), (5, 1), (13, 2), (23, 3), (31, 1), (37, 3)] I_r122 = true) := ⟨by decide +kernel⟩
+private noncomputable def c_w147 : PLift ((goW PATS 3 F_r132 (pp F_r132) (ps F_r132) 39 0 I_r122 []).isSome = true) := ⟨by decide +kernel⟩
 private lemma n132 (hP : PatsOK PATS) : Ext F_r132 39 0 3 :=
   (runS hP V_r132.down c_w147.down (by decide) (by decide))
 
@@ -2630,16 +2612,14 @@ private lemma n133 (hP : PatsOK PATS) : Ext F_r133 39 0 3 :=
   (runS hP V_r133.down c_w148.down (by decide) (by decide))
 
 private noncomputable def F_r134 : List (ℕ × ℕ) := [(3, 1), (5, 1), (13, 2), (23, 4), (31, 2), (37, 2)]
-private noncomputable def I_r134 : List (ℕ × ℕ) := [(0, 1), (3, 6), (8, 9), (13, 24), (26, 29), (31, 37475790810104), (37475790810106, 37475790810109), (37475790810111, 37475790810122), (37475790810126, 37475790810127), (37475790810129, 37475790810132), (37475790810134, 37475790810135), (40577782272105, 40577782272106), (40577782272108, 40577782272111), (40577782272113, 40577782272114), (40577782272118, 40577782272129), (40577782272131, 40577782272134), (40577782272136, 78053573082209), (78053573082211, 78053573082214), (78053573082216, 78053573082227), (78053573082231, 78053573082232), (78053573082234, 78053573082237), (78053573082239, 78053573082240)]
-private noncomputable def V_r134 : PLift (RootS F_r134 [(3, 1), (5, 1), (13, 2), (23, 3), (31, 2), (37, 2)] I_r134 = true) := ⟨by decide +kernel⟩
-private noncomputable def c_w149 : PLift ((goW PATS 3 F_r134 (pp F_r134) (ps F_r134) 39 0 I_r134 []).isSome = true) := ⟨by decide +kernel⟩
+private noncomputable def V_r134 : PLift (RootS F_r134 [(3, 1), (5, 1), (13, 2), (23, 3), (31, 2), (37, 2)] I_r125 = true) := ⟨by decide +kernel⟩
+private noncomputable def c_w149 : PLift ((goW PATS 3 F_r134 (pp F_r134) (ps F_r134) 39 0 I_r125 []).isSome = true) := ⟨by decide +kernel⟩
 private lemma n134 (hP : PatsOK PATS) : Ext F_r134 39 0 3 :=
   (runS hP V_r134.down c_w149.down (by decide) (by decide))
 
 private noncomputable def F_r135 : List (ℕ × ℕ) := [(3, 1), (5, 1), (13, 2), (23, 4), (31, 3), (37, 1)]
-private noncomputable def I_r135 : List (ℕ × ℕ) := [(0, 1), (3, 6), (8, 9), (13, 24), (26, 29), (31, 31354279258934), (31354279258936, 31354279258939), (31354279258941, 31354279258952), (31354279258956, 31354279258957), (31354279258959, 31354279258962), (31354279258964, 31354279258965), (33997601363115, 33997601363116), (33997601363118, 33997601363121), (33997601363123, 33997601363124), (33997601363128, 33997601363139), (33997601363141, 33997601363144), (33997601363146, 65351880622049), (65351880622051, 65351880622054), (65351880622056, 65351880622067), (65351880622071, 65351880622072), (65351880622074, 65351880622077), (65351880622079, 65351880622080)]
-private noncomputable def V_r135 : PLift (RootS F_r135 [(3, 1), (5, 1), (13, 2), (23, 3), (31, 3), (37, 1)] I_r135 = true) := ⟨by decide +kernel⟩
-private noncomputable def c_w150 : PLift ((goW PATS 3 F_r135 (pp F_r135) (ps F_r135) 39 0 I_r135 []).isSome = true) := ⟨by decide +kernel⟩
+private noncomputable def V_r135 : PLift (RootS F_r135 [(3, 1), (5, 1), (13, 2), (23, 3), (31, 3), (37, 1)] I_r127 = true) := ⟨by decide +kernel⟩
+private noncomputable def c_w150 : PLift ((goW PATS 3 F_r135 (pp F_r135) (ps F_r135) 39 0 I_r127 []).isSome = true) := ⟨by decide +kernel⟩
 private lemma n135 (hP : PatsOK PATS) : Ext F_r135 39 0 3 :=
   (runS hP V_r135.down c_w150.down (by decide) (by decide))
 
@@ -2672,16 +2652,14 @@ private lemma n139 (hP : PatsOK PATS) : Ext F_r139 39 0 3 :=
   (runS hP V_r139.down c_w154.down (by decide) (by decide))
 
 private noncomputable def F_r140 : List (ℕ × ℕ) := [(3, 1), (5, 1), (13, 2), (23, 6), (31, 1), (37, 2)]
-private noncomputable def I_r140 : List (ℕ × ℕ) := [(0, 1), (3, 6), (8, 9), (13, 24), (26, 29), (31, 638169646810106), (638169646810108, 638169646810111), (638169646810113, 638169646810124), (638169646810128, 638169646810129), (638169646810131, 638169646810134), (638169646810136, 638169646810137), (692440220062695, 692440220062696), (692440220062698, 692440220062701), (692440220062703, 692440220062704), (692440220062708, 692440220062719), (692440220062721, 692440220062724), (692440220062726, 1330609866872801), (1330609866872803, 1330609866872806), (1330609866872808, 1330609866872819), (1330609866872823, 1330609866872824), (1330609866872826, 1330609866872829), (1330609866872831, 1330609866872832)]
-private noncomputable def V_r140 : PLift (RootS F_r140 [(3, 1), (5, 1), (13, 2), (23, 5), (31, 1), (37, 2)] I_r140 = true) := ⟨by decide +kernel⟩
-private noncomputable def c_w155 : PLift ((goW PATS 3 F_r140 (pp F_r140) (ps F_r140) 39 0 I_r140 []).isSome = true) := ⟨by decide +kernel⟩
+private noncomputable def V_r140 : PLift (RootS F_r140 [(3, 1), (5, 1), (13, 2), (23, 5), (31, 1), (37, 2)] I_r137 = true) := ⟨by decide +kernel⟩
+private noncomputable def c_w155 : PLift ((goW PATS 3 F_r140 (pp F_r140) (ps F_r140) 39 0 I_r137 []).isSome = true) := ⟨by decide +kernel⟩
 private lemma n140 (hP : PatsOK PATS) : Ext F_r140 39 0 3 :=
   (runS hP V_r140.down c_w155.down (by decide) (by decide))
 
 private noncomputable def F_r141 : List (ℕ × ℕ) := [(3, 1), (5, 1), (13, 2), (23, 6), (31, 2), (37, 1)]
-private noncomputable def I_r141 : List (ℕ × ℕ) := [(0, 1), (3, 6), (8, 9), (13, 24), (26, 29), (31, 535013355040796), (535013355040798, 535013355040801), (535013355040803, 535013355040814), (535013355040818, 535013355040819), (535013355040821, 535013355040824), (535013355040826, 535013355040827), (580152616809285, 580152616809286), (580152616809288, 580152616809291), (580152616809293, 580152616809294), (580152616809298, 580152616809309), (580152616809311, 580152616809314), (580152616809316, 1115165971850081), (1115165971850083, 1115165971850086), (1115165971850088, 1115165971850099), (1115165971850103, 1115165971850104), (1115165971850106, 1115165971850109), (1115165971850111, 1115165971850112)]
-private noncomputable def V_r141 : PLift (RootS F_r141 [(3, 1), (5, 1), (13, 2), (23, 5), (31, 2), (37, 1)] I_r141 = true) := ⟨by decide +kernel⟩
-private noncomputable def c_w156 : PLift ((goW PATS 3 F_r141 (pp F_r141) (ps F_r141) 39 0 I_r141 []).isSome = true) := ⟨by decide +kernel⟩
+private noncomputable def V_r141 : PLift (RootS F_r141 [(3, 1), (5, 1), (13, 2), (23, 5), (31, 2), (37, 1)] I_r138 = true) := ⟨by decide +kernel⟩
+private noncomputable def c_w156 : PLift ((goW PATS 3 F_r141 (pp F_r141) (ps F_r141) 39 0 I_r138 []).isSome = true) := ⟨by decide +kernel⟩
 private lemma n141 (hP : PatsOK PATS) : Ext F_r141 39 0 3 :=
   (runS hP V_r141.down c_w156.down (by decide) (by decide))
 
@@ -2752,9 +2730,8 @@ private lemma n150 (hP : PatsOK PATS) : Ext F_r150 39 0 3 :=
   (runS hP V_r150.down c_w168.down (by decide) (by decide))
 
 private noncomputable def F_r151 : List (ℕ × ℕ) := [(3, 1), (5, 1), (13, 3), (23, 1), (31, 2), (37, 4)]
-private noncomputable def I_r151 : List (ℕ × ℕ) := [(0, 1), (3, 6), (8, 9), (13, 24), (26, 29), (31, 33972570410024), (33972570410026, 33972570410029), (33972570410031, 33972570410042), (33972570410046, 33972570410047), (33972570410049, 33972570410052), (33972570410054, 33972570410055), (36895866300345, 36895866300346), (36895866300348, 36895866300351), (36895866300353, 36895866300354), (36895866300358, 36895866300369), (36895866300371, 36895866300374), (36895866300376, 70868436710369), (70868436710371, 70868436710374), (70868436710376, 70868436710387), (70868436710391, 70868436710392), (70868436710394, 70868436710397), (70868436710399, 70868436710400)]
-private noncomputable def V_r151 : PLift (RootS F_r151 [(3, 1), (5, 1), (13, 3), (23, 1), (31, 2), (37, 3)] I_r151 = true) := ⟨by decide +kernel⟩
-private noncomputable def c_w169 : PLift ((goW PATS 3 F_r151 (pp F_r151) (ps F_r151) 39 0 I_r151 []).isSome = true) := ⟨by decide +kernel⟩
+private noncomputable def V_r151 : PLift (RootS F_r151 [(3, 1), (5, 1), (13, 3), (23, 1), (31, 2), (37, 3)] I_r150 = true) := ⟨by decide +kernel⟩
+private noncomputable def c_w169 : PLift ((goW PATS 3 F_r151 (pp F_r151) (ps F_r151) 39 0 I_r150 []).isSome = true) := ⟨by decide +kernel⟩
 private lemma n151 (hP : PatsOK PATS) : Ext F_r151 39 0 3 :=
   (runS hP V_r151.down c_w169.down (by decide) (by decide))
 
@@ -2773,9 +2750,8 @@ private lemma n153 (hP : PatsOK PATS) : Ext F_r153 39 0 3 :=
   (runS hP V_r153.down c_w171.down (by decide) (by decide))
 
 private noncomputable def F_r154 : List (ℕ × ℕ) := [(3, 1), (5, 1), (13, 3), (23, 1), (31, 3), (37, 3)]
-private noncomputable def I_r154 : List (ℕ × ℕ) := [(0, 1), (3, 6), (8, 9), (13, 24), (26, 29), (31, 28464293231174), (28464293231176, 28464293231179), (28464293231181, 28464293231192), (28464293231196, 28464293231197), (28464293231199, 28464293231202), (28464293231204, 28464293231205), (30912752846235, 30912752846236), (30912752846238, 30912752846241), (30912752846243, 30912752846244), (30912752846248, 30912752846259), (30912752846261, 30912752846264), (30912752846266, 59377046077409), (59377046077411, 59377046077414), (59377046077416, 59377046077427), (59377046077431, 59377046077432), (59377046077434, 59377046077437), (59377046077439, 59377046077440)]
-private noncomputable def V_r154 : PLift (RootS F_r154 [(3, 1), (5, 1), (13, 3), (23, 1), (31, 3), (37, 2)] I_r154 = true) := ⟨by decide +kernel⟩
-private noncomputable def c_w172 : PLift ((goW PATS 3 F_r154 (pp F_r154) (ps F_r154) 39 0 I_r154 []).isSome = true) := ⟨by decide +kernel⟩
+private noncomputable def V_r154 : PLift (RootS F_r154 [(3, 1), (5, 1), (13, 3), (23, 1), (31, 3), (37, 2)] I_r153 = true) := ⟨by decide +kernel⟩
+private noncomputable def c_w172 : PLift ((goW PATS 3 F_r154 (pp F_r154) (ps F_r154) 39 0 I_r153 []).isSome = true) := ⟨by decide +kernel⟩
 private lemma n154 (hP : PatsOK PATS) : Ext F_r154 39 0 3 :=
   (runS hP V_r154.down c_w172.down (by decide) (by decide))
 
@@ -2787,9 +2763,8 @@ private lemma n155 (hP : PatsOK PATS) : Ext F_r155 39 0 3 :=
   (runS hP V_r155.down c_w173.down (by decide) (by decide))
 
 private noncomputable def F_r156 : List (ℕ × ℕ) := [(3, 1), (5, 1), (13, 3), (23, 1), (31, 4), (37, 2)]
-private noncomputable def I_r156 : List (ℕ × ℕ) := [(0, 1), (3, 6), (8, 9), (13, 24), (26, 29), (31, 28464293231174), (28464293231176, 28464293231179), (28464293231181, 28464293231192), (28464293231196, 28464293231197), (28464293231199, 28464293231202), (28464293231204, 28464293231205), (30912752846235, 30912752846236), (30912752846238, 30912752846241), (30912752846243, 30912752846244), (30912752846248, 30912752846259), (30912752846261, 30912752846264), (30912752846266, 59377046077409), (59377046077411, 59377046077414), (59377046077416, 59377046077427), (59377046077431, 59377046077432), (59377046077434, 59377046077437), (59377046077439, 59377046077440)]
-private noncomputable def V_r156 : PLift (RootS F_r156 [(3, 1), (5, 1), (13, 3), (23, 1), (31, 3), (37, 2)] I_r156 = true) := ⟨by decide +kernel⟩
-private noncomputable def c_w174 : PLift ((goW PATS 3 F_r156 (pp F_r156) (ps F_r156) 39 0 I_r156 []).isSome = true) := ⟨by decide +kernel⟩
+private noncomputable def V_r156 : PLift (RootS F_r156 [(3, 1), (5, 1), (13, 3), (23, 1), (31, 3), (37, 2)] I_r153 = true) := ⟨by decide +kernel⟩
+private noncomputable def c_w174 : PLift ((goW PATS 3 F_r156 (pp F_r156) (ps F_r156) 39 0 I_r153 []).isSome = true) := ⟨by decide +kernel⟩
 private lemma n156 (hP : PatsOK PATS) : Ext F_r156 39 0 3 :=
   (runS hP V_r156.down c_w174.down (by decide) (by decide))
 
@@ -2823,9 +2798,8 @@ private lemma n160 (hP : PatsOK PATS) : Ext F_r160 39 0 3 :=
   (runS hP V_r160.down c_w179.down (by decide) (by decide))
 
 private noncomputable def F_r161 : List (ℕ × ℕ) := [(3, 1), (5, 1), (13, 3), (23, 2), (31, 1), (37, 4)]
-private noncomputable def I_r161 : List (ℕ × ℕ) := [(0, 1), (3, 6), (8, 9), (13, 24), (26, 29), (31, 25247662354784), (25247662354786, 25247662354789), (25247662354791, 25247662354802), (25247662354806, 25247662354807), (25247662354809, 25247662354812), (25247662354814, 25247662354815), (27374352416385, 27374352416386), (27374352416388, 27374352416391), (27374352416393, 27374352416394), (27374352416398, 27374352416409), (27374352416411, 27374352416414), (27374352416416, 52622014771169), (52622014771171, 52622014771174), (52622014771176, 52622014771187), (52622014771191, 52622014771192), (52622014771194, 52622014771197), (52622014771199, 52622014771200)]
-private noncomputable def V_r161 : PLift (RootS F_r161 [(3, 1), (5, 1), (13, 3), (23, 2), (31, 1), (37, 3)] I_r161 = true) := ⟨by decide +kernel⟩
-private noncomputable def c_w180 : PLift ((goW PATS 3 F_r161 (pp F_r161) (ps F_r161) 39 0 I_r161 []).isSome = true) := ⟨by decide +kernel⟩
+private noncomputable def V_r161 : PLift (RootS F_r161 [(3, 1), (5, 1), (13, 3), (23, 2), (31, 1), (37, 3)] I_r160 = true) := ⟨by decide +kernel⟩
+private noncomputable def c_w180 : PLift ((goW PATS 3 F_r161 (pp F_r161) (ps F_r161) 39 0 I_r160 []).isSome = true) := ⟨by decide +kernel⟩
 private lemma n161 (hP : PatsOK PATS) : Ext F_r161 39 0 3 :=
   (runS hP V_r161.down c_w180.down (by decide) (by decide))
 
@@ -2844,9 +2818,8 @@ private lemma n163 (hP : PatsOK PATS) : Ext F_r163 39 0 3 :=
   (runS hP V_r163.down c_w182.down (by decide) (by decide))
 
 private noncomputable def F_r164 : List (ℕ × ℕ) := [(3, 1), (5, 1), (13, 3), (23, 2), (31, 2), (37, 3)]
-private noncomputable def I_r164 : List (ℕ × ℕ) := [(0, 1), (3, 6), (8, 9), (13, 24), (26, 29), (31, 21197043370574), (21197043370576, 21197043370579), (21197043370581, 21197043370592), (21197043370596, 21197043370597), (21197043370599, 21197043370602), (21197043370604, 21197043370605), (22935268240755, 22935268240756), (22935268240758, 22935268240761), (22935268240763, 22935268240764), (22935268240768, 22935268240779), (22935268240781, 22935268240784), (22935268240786, 44132311611329), (44132311611331, 44132311611334), (44132311611336, 44132311611347), (44132311611351, 44132311611352), (44132311611354, 44132311611357), (44132311611359, 44132311611360)]
-private noncomputable def V_r164 : PLift (RootS F_r164 [(3, 1), (5, 1), (13, 3), (23, 2), (31, 2), (37, 2)] I_r164 = true) := ⟨by decide +kernel⟩
-private noncomputable def c_w183 : PLift ((goW PATS 3 F_r164 (pp F_r164) (ps F_r164) 39 0 I_r164 []).isSome = true) := ⟨by decide +kernel⟩
+private noncomputable def V_r164 : PLift (RootS F_r164 [(3, 1), (5, 1), (13, 3), (23, 2), (31, 2), (37, 2)] I_r163 = true) := ⟨by decide +kernel⟩
+private noncomputable def c_w183 : PLift ((goW PATS 3 F_r164 (pp F_r164) (ps F_r164) 39 0 I_r163 []).isSome = true) := ⟨by decide +kernel⟩
 private lemma n164 (hP : PatsOK PATS) : Ext F_r164 39 0 3 :=
   (runS hP V_r164.down c_w183.down (by decide) (by decide))
 
@@ -2858,16 +2831,14 @@ private lemma n165 (hP : PatsOK PATS) : Ext F_r165 39 0 3 :=
   (runS hP V_r165.down c_w184.down (by decide) (by decide))
 
 private noncomputable def F_r166 : List (ℕ × ℕ) := [(3, 1), (5, 1), (13, 3), (23, 2), (31, 3), (37, 2)]
-private noncomputable def I_r166 : List (ℕ × ℕ) := [(0, 1), (3, 6), (8, 9), (13, 24), (26, 29), (31, 21197043370574), (21197043370576, 21197043370579), (21197043370581, 21197043370592), (21197043370596, 21197043370597), (21197043370599, 21197043370602), (21197043370604, 21197043370605), (22935268240755, 22935268240756), (22935268240758, 22935268240761), (22935268240763, 22935268240764), (22935268240768, 22935268240779), (22935268240781, 22935268240784), (22935268240786, 44132311611329), (44132311611331, 44132311611334), (44132311611336, 44132311611347), (44132311611351, 44132311611352), (44132311611354, 44132311611357), (44132311611359, 44132311611360)]
-private noncomputable def V_r166 : PLift (RootS F_r166 [(3, 1), (5, 1), (13, 3), (23, 2), (31, 2), (37, 2)] I_r166 = true) := ⟨by decide +kernel⟩
-private noncomputable def c_w185 : PLift ((goW PATS 3 F_r166 (pp F_r166) (ps F_r166) 39 0 I_r166 []).isSome = true) := ⟨by decide +kernel⟩
+private noncomputable def V_r166 : PLift (RootS F_r166 [(3, 1), (5, 1), (13, 3), (23, 2), (31, 2), (37, 2)] I_r163 = true) := ⟨by decide +kernel⟩
+private noncomputable def c_w185 : PLift ((goW PATS 3 F_r166 (pp F_r166) (ps F_r166) 39 0 I_r163 []).isSome = true) := ⟨by decide +kernel⟩
 private lemma n166 (hP : PatsOK PATS) : Ext F_r166 39 0 3 :=
   (runS hP V_r166.down c_w185.down (by decide) (by decide))
 
 private noncomputable def F_r167 : List (ℕ × ℕ) := [(3, 1), (5, 1), (13, 3), (23, 2), (31, 4), (37, 1)]
-private noncomputable def I_r167 : List (ℕ × ℕ) := [(0, 1), (3, 6), (8, 9), (13, 24), (26, 29), (31, 17734605476024), (17734605476026, 17734605476029), (17734605476031, 17734605476042), (17734605476046, 17734605476047), (17734605476049, 17734605476052), (17734605476054, 17734605476055), (19216035553065, 19216035553066), (19216035553068, 19216035553071), (19216035553073, 19216035553074), (19216035553078, 19216035553089), (19216035553091, 19216035553094), (19216035553096, 36950641029089), (36950641029091, 36950641029094), (36950641029096, 36950641029107), (36950641029111, 36950641029112), (36950641029114, 36950641029117), (36950641029119, 36950641029120)]
-private noncomputable def V_r167 : PLift (RootS F_r167 [(3, 1), (5, 1), (13, 3), (23, 2), (31, 3), (37, 1)] I_r167 = true) := ⟨by decide +kernel⟩
-private noncomputable def c_w186 : PLift ((goW PATS 3 F_r167 (pp F_r167) (ps F_r167) 39 0 I_r167 []).isSome = true) := ⟨by decide +kernel⟩
+private noncomputable def V_r167 : PLift (RootS F_r167 [(3, 1), (5, 1), (13, 3), (23, 2), (31, 3), (37, 1)] I_r165 = true) := ⟨by decide +kernel⟩
+private noncomputable def c_w186 : PLift ((goW PATS 3 F_r167 (pp F_r167) (ps F_r167) 39 0 I_r165 []).isSome = true) := ⟨by decide +kernel⟩
 private lemma n167 (hP : PatsOK PATS) : Ext F_r167 39 0 3 :=
   (runS hP V_r167.down c_w186.down (by decide) (by decide))
 
@@ -2886,9 +2857,8 @@ private lemma n169 (hP : PatsOK PATS) : Ext F_r169 39 0 3 :=
   (runS hP V_r169.down c_w188.down (by decide) (by decide))
 
 private noncomputable def F_r170 : List (ℕ × ℕ) := [(3, 1), (5, 1), (13, 3), (23, 3), (31, 1), (37, 3)]
-private noncomputable def I_r170 : List (ℕ × ℕ) := [(0, 1), (3, 6), (8, 9), (13, 24), (26, 29), (31, 15696436253654), (15696436253656, 15696436253659), (15696436253661, 15696436253672), (15696436253676, 15696436253677), (15696436253679, 15696436253682), (15696436253684, 15696436253685), (17016489339915, 17016489339916), (17016489339918, 17016489339921), (17016489339923, 17016489339924), (17016489339928, 17016489339939), (17016489339941, 17016489339944), (17016489339946, 32712925593569), (32712925593571, 32712925593574), (32712925593576, 32712925593587), (32712925593591, 32712925593592), (32712925593594, 32712925593597), (32712925593599, 32712925593600)]
-private noncomputable def V_r170 : PLift (RootS F_r170 [(3, 1), (5, 1), (13, 3), (23, 3), (31, 1), (37, 2)] I_r170 = true) := ⟨by decide +kernel⟩
-private noncomputable def c_w189 : PLift ((goW PATS 3 F_r170 (pp F_r170) (ps F_r170) 39 0 I_r170 []).isSome = true) := ⟨by decide +kernel⟩
+private noncomputable def V_r170 : PLift (RootS F_r170 [(3, 1), (5, 1), (13, 3), (23, 3), (31, 1), (37, 2)] I_r169 = true) := ⟨by decide +kernel⟩
+private noncomputable def c_w189 : PLift ((goW PATS 3 F_r170 (pp F_r170) (ps F_r170) 39 0 I_r169 []).isSome = true) := ⟨by decide +kernel⟩
 private lemma n170 (hP : PatsOK PATS) : Ext F_r170 39 0 3 :=
   (runS hP V_r170.down c_w189.down (by decide) (by decide))
 
@@ -2900,30 +2870,26 @@ private lemma n171 (hP : PatsOK PATS) : Ext F_r171 39 0 3 :=
   (runS hP V_r171.down c_w190.down (by decide) (by decide))
 
 private noncomputable def F_r172 : List (ℕ × ℕ) := [(3, 1), (5, 1), (13, 3), (23, 3), (31, 2), (37, 2)]
-private noncomputable def I_r172 : List (ℕ × ℕ) := [(0, 1), (3, 6), (8, 9), (13, 24), (26, 29), (31, 21197043370574), (21197043370576, 21197043370579), (21197043370581, 21197043370592), (21197043370596, 21197043370597), (21197043370599, 21197043370602), (21197043370604, 21197043370605), (22935268240755, 22935268240756), (22935268240758, 22935268240761), (22935268240763, 22935268240764), (22935268240768, 22935268240779), (22935268240781, 22935268240784), (22935268240786, 44132311611329), (44132311611331, 44132311611334), (44132311611336, 44132311611347), (44132311611351, 44132311611352), (44132311611354, 44132311611357), (44132311611359, 44132311611360)]
-private noncomputable def V_r172 : PLift (RootS F_r172 [(3, 1), (5, 1), (13, 3), (23, 2), (31, 2), (37, 2)] I_r172 = true) := ⟨by decide +kernel⟩
-private noncomputable def c_w191 : PLift ((goW PATS 3 F_r172 (pp F_r172) (ps F_r172) 39 0 I_r172 []).isSome = true) := ⟨by decide +kernel⟩
+private noncomputable def V_r172 : PLift (RootS F_r172 [(3, 1), (5, 1), (13, 3), (23, 2), (31, 2), (37, 2)] I_r163 = true) := ⟨by decide +kernel⟩
+private noncomputable def c_w191 : PLift ((goW PATS 3 F_r172 (pp F_r172) (ps F_r172) 39 0 I_r163 []).isSome = true) := ⟨by decide +kernel⟩
 private lemma n172 (hP : PatsOK PATS) : Ext F_r172 39 0 3 :=
   (runS hP V_r172.down c_w191.down (by decide) (by decide))
 
 private noncomputable def F_r173 : List (ℕ × ℕ) := [(3, 1), (5, 1), (13, 3), (23, 3), (31, 3), (37, 1)]
-private noncomputable def I_r173 : List (ℕ × ℕ) := [(0, 1), (3, 6), (8, 9), (13, 24), (26, 29), (31, 13159197901424), (13159197901426, 13159197901429), (13159197901431, 13159197901442), (13159197901446, 13159197901447), (13159197901449, 13159197901452), (13159197901454, 13159197901455), (14257058636145, 14257058636146), (14257058636148, 14257058636151), (14257058636153, 14257058636154), (14257058636158, 14257058636169), (14257058636171, 14257058636174), (14257058636176, 27416256537569), (27416256537571, 27416256537574), (27416256537576, 27416256537587), (27416256537591, 27416256537592), (27416256537594, 27416256537597), (27416256537599, 27416256537600)]
-private noncomputable def V_r173 : PLift (RootS F_r173 [(3, 1), (5, 1), (13, 3), (23, 3), (31, 2), (37, 1)] I_r173 = true) := ⟨by decide +kernel⟩
-private noncomputable def c_w192 : PLift ((goW PATS 3 F_r173 (pp F_r173) (ps F_r173) 39 0 I_r173 []).isSome = true) := ⟨by decide +kernel⟩
+private noncomputable def V_r173 : PLift (RootS F_r173 [(3, 1), (5, 1), (13, 3), (23, 3), (31, 2), (37, 1)] I_r171 = true) := ⟨by decide +kernel⟩
+private noncomputable def c_w192 : PLift ((goW PATS 3 F_r173 (pp F_r173) (ps F_r173) 39 0 I_r171 []).isSome = true) := ⟨by decide +kernel⟩
 private lemma n173 (hP : PatsOK PATS) : Ext F_r173 39 0 3 :=
   (runS hP V_r173.down c_w192.down (by decide) (by decide))
 
 private noncomputable def F_r174 : List (ℕ × ℕ) := [(3, 1), (5, 1), (13, 3), (23, 3), (31, 3), (37, 2)]
-private noncomputable def I_r174 : List (ℕ × ℕ) := [(0, 1), (3, 6), (8, 9), (13, 24), (26, 29), (31, 21197043370574), (21197043370576, 21197043370579), (21197043370581, 21197043370592), (21197043370596, 21197043370597), (21197043370599, 21197043370602), (21197043370604, 21197043370605), (22935268240755, 22935268240756), (22935268240758, 22935268240761), (22935268240763, 22935268240764), (22935268240768, 22935268240779), (22935268240781, 22935268240784), (22935268240786, 44132311611329), (44132311611331, 44132311611334), (44132311611336, 44132311611347), (44132311611351, 44132311611352), (44132311611354, 44132311611357), (44132311611359, 44132311611360)]
-private noncomputable def V_r174 : PLift (RootS F_r174 [(3, 1), (5, 1), (13, 3), (23, 2), (31, 2), (37, 2)] I_r174 = true) := ⟨by decide +kernel⟩
-private noncomputable def c_w193 : PLift ((goW PATS 3 F_r174 (pp F_r174) (ps F_r174) 39 0 I_r174 []).isSome = true) := ⟨by decide +kernel⟩
+private noncomputable def V_r174 : PLift (RootS F_r174 [(3, 1), (5, 1), (13, 3), (23, 2), (31, 2), (37, 2)] I_r163 = true) := ⟨by decide +kernel⟩
+private noncomputable def c_w193 : PLift ((goW PATS 3 F_r174 (pp F_r174) (ps F_r174) 39 0 I_r163 []).isSome = true) := ⟨by decide +kernel⟩
 private lemma n174 (hP : PatsOK PATS) : Ext F_r174 39 0 3 :=
   (runS hP V_r174.down c_w193.down (by decide) (by decide))
 
 private noncomputable def F_r175 : List (ℕ × ℕ) := [(3, 1), (5, 1), (13, 3), (23, 3), (31, 4), (37, 1)]
-private noncomputable def I_r175 : List (ℕ × ℕ) := [(0, 1), (3, 6), (8, 9), (13, 24), (26, 29), (31, 13159197901424), (13159197901426, 13159197901429), (13159197901431, 13159197901442), (13159197901446, 13159197901447), (13159197901449, 13159197901452), (13159197901454, 13159197901455), (14257058636145, 14257058636146), (14257058636148, 14257058636151), (14257058636153, 14257058636154), (14257058636158, 14257058636169), (14257058636171, 14257058636174), (14257058636176, 27416256537569), (27416256537571, 27416256537574), (27416256537576, 27416256537587), (27416256537591, 27416256537592), (27416256537594, 27416256537597), (27416256537599, 27416256537600)]
-private noncomputable def V_r175 : PLift (RootS F_r175 [(3, 1), (5, 1), (13, 3), (23, 3), (31, 2), (37, 1)] I_r175 = true) := ⟨by decide +kernel⟩
-private noncomputable def c_w194 : PLift ((goW PATS 3 F_r175 (pp F_r175) (ps F_r175) 39 0 I_r175 []).isSome = true) := ⟨by decide +kernel⟩
+private noncomputable def V_r175 : PLift (RootS F_r175 [(3, 1), (5, 1), (13, 3), (23, 3), (31, 2), (37, 1)] I_r171 = true) := ⟨by decide +kernel⟩
+private noncomputable def c_w194 : PLift ((goW PATS 3 F_r175 (pp F_r175) (ps F_r175) 39 0 I_r171 []).isSome = true) := ⟨by decide +kernel⟩
 private lemma n175 (hP : PatsOK PATS) : Ext F_r175 39 0 3 :=
   (runS hP V_r175.down c_w194.down (by decide) (by decide))
 
@@ -2935,37 +2901,32 @@ private lemma n176 (hP : PatsOK PATS) : Ext F_r176 39 0 3 :=
   (runS hP V_r176.down c_w195.down (by decide) (by decide))
 
 private noncomputable def F_r177 : List (ℕ × ℕ) := [(3, 1), (5, 1), (13, 3), (23, 4), (31, 1), (37, 2)]
-private noncomputable def I_r177 : List (ℕ × ℕ) := [(0, 1), (3, 6), (8, 9), (13, 24), (26, 29), (31, 15696436253654), (15696436253656, 15696436253659), (15696436253661, 15696436253672), (15696436253676, 15696436253677), (15696436253679, 15696436253682), (15696436253684, 15696436253685), (17016489339915, 17016489339916), (17016489339918, 17016489339921), (17016489339923, 17016489339924), (17016489339928, 17016489339939), (17016489339941, 17016489339944), (17016489339946, 32712925593569), (32712925593571, 32712925593574), (32712925593576, 32712925593587), (32712925593591, 32712925593592), (32712925593594, 32712925593597), (32712925593599, 32712925593600)]
-private noncomputable def V_r177 : PLift (RootS F_r177 [(3, 1), (5, 1), (13, 3), (23, 3), (31, 1), (37, 2)] I_r177 = true) := ⟨by decide +kernel⟩
-private noncomputable def c_w196 : PLift ((goW PATS 3 F_r177 (pp F_r177) (ps F_r177) 39 0 I_r177 []).isSome = true) := ⟨by decide +kernel⟩
+private noncomputable def V_r177 : PLift (RootS F_r177 [(3, 1), (5, 1), (13, 3), (23, 3), (31, 1), (37, 2)] I_r169 = true) := ⟨by decide +kernel⟩
+private noncomputable def c_w196 : PLift ((goW PATS 3 F_r177 (pp F_r177) (ps F_r177) 39 0 I_r169 []).isSome = true) := ⟨by decide +kernel⟩
 private lemma n177 (hP : PatsOK PATS) : Ext F_r177 39 0 3 :=
   (runS hP V_r177.down c_w196.down (by decide) (by decide))
 
 private noncomputable def F_r178 : List (ℕ × ℕ) := [(3, 1), (5, 1), (13, 3), (23, 4), (31, 1), (37, 3)]
-private noncomputable def I_r178 : List (ℕ × ℕ) := [(0, 1), (3, 6), (8, 9), (13, 24), (26, 29), (31, 15696436253654), (15696436253656, 15696436253659), (15696436253661, 15696436253672), (15696436253676, 15696436253677), (15696436253679, 15696436253682), (15696436253684, 15696436253685), (17016489339915, 17016489339916), (17016489339918, 17016489339921), (17016489339923, 17016489339924), (17016489339928, 17016489339939), (17016489339941, 17016489339944), (17016489339946, 32712925593569), (32712925593571, 32712925593574), (32712925593576, 32712925593587), (32712925593591, 32712925593592), (32712925593594, 32712925593597), (32712925593599, 32712925593600)]
-private noncomputable def V_r178 : PLift (RootS F_r178 [(3, 1), (5, 1), (13, 3), (23, 3), (31, 1), (37, 2)] I_r178 = true) := ⟨by decide +kernel⟩
-private noncomputable def c_w197 : PLift ((goW PATS 3 F_r178 (pp F_r178) (ps F_r178) 39 0 I_r178 []).isSome = true) := ⟨by decide +kernel⟩
+private noncomputable def V_r178 : PLift (RootS F_r178 [(3, 1), (5, 1), (13, 3), (23, 3), (31, 1), (37, 2)] I_r169 = true) := ⟨by decide +kernel⟩
+private noncomputable def c_w197 : PLift ((goW PATS 3 F_r178 (pp F_r178) (ps F_r178) 39 0 I_r169 []).isSome = true) := ⟨by decide +kernel⟩
 private lemma n178 (hP : PatsOK PATS) : Ext F_r178 39 0 3 :=
   (runS hP V_r178.down c_w197.down (by decide) (by decide))
 
 private noncomputable def F_r179 : List (ℕ × ℕ) := [(3, 1), (5, 1), (13, 3), (23, 4), (31, 2), (37, 1)]
-private noncomputable def I_r179 : List (ℕ × ℕ) := [(0, 1), (3, 6), (8, 9), (13, 24), (26, 29), (31, 13159197901424), (13159197901426, 13159197901429), (13159197901431, 13159197901442), (13159197901446, 13159197901447), (13159197901449, 13159197901452), (13159197901454, 13159197901455), (14257058636145, 14257058636146), (14257058636148, 14257058636151), (14257058636153, 14257058636154), (14257058636158, 14257058636169), (14257058636171, 14257058636174), (14257058636176, 27416256537569), (27416256537571, 27416256537574), (27416256537576, 27416256537587), (27416256537591, 27416256537592), (27416256537594, 27416256537597), (27416256537599, 27416256537600)]
-private noncomputable def V_r179 : PLift (RootS F_r179 [(3, 1), (5, 1), (13, 3), (23, 3), (31, 2), (37, 1)] I_r179 = true) := ⟨by decide +kernel⟩
-private noncomputable def c_w198 : PLift ((goW PATS 3 F_r179 (pp F_r179) (ps F_r179) 39 0 I_r179 []).isSome = true) := ⟨by decide +kernel⟩
+private noncomputable def V_r179 : PLift (RootS F_r179 [(3, 1), (5, 1), (13, 3), (23, 3), (31, 2), (37, 1)] I_r171 = true) := ⟨by decide +kernel⟩
+private noncomputable def c_w198 : PLift ((goW PATS 3 F_r179 (pp F_r179) (ps F_r179) 39 0 I_r171 []).isSome = true) := ⟨by decide +kernel⟩
 private lemma n179 (hP : PatsOK PATS) : Ext F_r179 39 0 3 :=
   (runS hP V_r179.down c_w198.down (by decide) (by decide))
 
 private noncomputable def F_r180 : List (ℕ × ℕ) := [(3, 1), (5, 1), (13, 3), (23, 4), (31, 2), (37, 2)]
-private noncomputable def I_r180 : List (ℕ × ℕ) := [(0, 1), (3, 6), (8, 9), (13, 24), (26, 29), (31, 21197043370574), (21197043370576, 21197043370579), (21197043370581, 21197043370592), (21197043370596, 21197043370597), (21197043370599, 21197043370602), (21197043370604, 21197043370605), (22935268240755, 22935268240756), (22935268240758, 22935268240761), (22935268240763, 22935268240764), (22935268240768, 22935268240779), (22935268240781, 22935268240784), (22935268240786, 44132311611329), (44132311611331, 44132311611334), (44132311611336, 44132311611347), (44132311611351, 44132311611352), (44132311611354, 44132311611357), (44132311611359, 44132311611360)]
-private noncomputable def V_r180 : PLift (RootS F_r180 [(3, 1), (5, 1), (13, 3), (23, 2), (31, 2), (37, 2)] I_r180 = true) := ⟨by decide +kernel⟩
-private noncomputable def c_w199 : PLift ((goW PATS 3 F_r180 (pp F_r180) (ps F_r180) 39 0 I_r180 []).isSome = true) := ⟨by decide +kernel⟩
+private noncomputable def V_r180 : PLift (RootS F_r180 [(3, 1), (5, 1), (13, 3), (23, 2), (31, 2), (37, 2)] I_r163 = true) := ⟨by decide +kernel⟩
+private noncomputable def c_w199 : PLift ((goW PATS 3 F_r180 (pp F_r180) (ps F_r180) 39 0 I_r163 []).isSome = true) := ⟨by decide +kernel⟩
 private lemma n180 (hP : PatsOK PATS) : Ext F_r180 39 0 3 :=
   (runS hP V_r180.down c_w199.down (by decide) (by decide))
 
 private noncomputable def F_r181 : List (ℕ × ℕ) := [(3, 1), (5, 1), (13, 3), (23, 4), (31, 3), (37, 1)]
-private noncomputable def I_r181 : List (ℕ × ℕ) := [(0, 1), (3, 6), (8, 9), (13, 24), (26, 29), (31, 13159197901424), (13159197901426, 13159197901429), (13159197901431, 13159197901442), (13159197901446, 13159197901447), (13159197901449, 13159197901452), (13159197901454, 13159197901455), (14257058636145, 14257058636146), (14257058636148, 14257058636151), (14257058636153, 14257058636154), (14257058636158, 14257058636169), (14257058636171, 14257058636174), (14257058636176, 27416256537569), (27416256537571, 27416256537574), (27416256537576, 27416256537587), (27416256537591, 27416256537592), (27416256537594, 27416256537597), (27416256537599, 27416256537600)]
-private noncomputable def V_r181 : PLift (RootS F_r181 [(3, 1), (5, 1), (13, 3), (23, 3), (31, 2), (37, 1)] I_r181 = true) := ⟨by decide +kernel⟩
-private noncomputable def c_w200 : PLift ((goW PATS 3 F_r181 (pp F_r181) (ps F_r181) 39 0 I_r181 []).isSome = true) := ⟨by decide +kernel⟩
+private noncomputable def V_r181 : PLift (RootS F_r181 [(3, 1), (5, 1), (13, 3), (23, 3), (31, 2), (37, 1)] I_r171 = true) := ⟨by decide +kernel⟩
+private noncomputable def c_w200 : PLift ((goW PATS 3 F_r181 (pp F_r181) (ps F_r181) 39 0 I_r171 []).isSome = true) := ⟨by decide +kernel⟩
 private lemma n181 (hP : PatsOK PATS) : Ext F_r181 39 0 3 :=
   (runS hP V_r181.down c_w200.down (by decide) (by decide))
 
@@ -2977,23 +2938,20 @@ private lemma n182 (hP : PatsOK PATS) : Ext F_r182 39 0 3 :=
   (runS hP V_r182.down c_w201.down (by decide) (by decide))
 
 private noncomputable def F_r183 : List (ℕ × ℕ) := [(3, 1), (5, 1), (13, 3), (23, 5), (31, 1), (37, 2)]
-private noncomputable def I_r183 : List (ℕ × ℕ) := [(0, 1), (3, 6), (8, 9), (13, 24), (26, 29), (31, 15696436253654), (15696436253656, 15696436253659), (15696436253661, 15696436253672), (15696436253676, 15696436253677), (15696436253679, 15696436253682), (15696436253684, 15696436253685), (17016489339915, 17016489339916), (17016489339918, 17016489339921), (17016489339923, 17016489339924), (17016489339928, 17016489339939), (17016489339941, 17016489339944), (17016489339946, 32712925593569), (32712925593571, 32712925593574), (32712925593576, 32712925593587), (32712925593591, 32712925593592), (32712925593594, 32712925593597), (32712925593599, 32712925593600)]
-private noncomputable def V_r183 : PLift (RootS F_r183 [(3, 1), (5, 1), (13, 3), (23, 3), (31, 1), (37, 2)] I_r183 = true) := ⟨by decide +kernel⟩
-private noncomputable def c_w202 : PLift ((goW PATS 3 F_r183 (pp F_r183) (ps F_r183) 39 0 I_r183 []).isSome = true) := ⟨by decide +kernel⟩
+private noncomputable def V_r183 : PLift (RootS F_r183 [(3, 1), (5, 1), (13, 3), (23, 3), (31, 1), (37, 2)] I_r169 = true) := ⟨by decide +kernel⟩
+private noncomputable def c_w202 : PLift ((goW PATS 3 F_r183 (pp F_r183) (ps F_r183) 39 0 I_r169 []).isSome = true) := ⟨by decide +kernel⟩
 private lemma n183 (hP : PatsOK PATS) : Ext F_r183 39 0 3 :=
   (runS hP V_r183.down c_w202.down (by decide) (by decide))
 
 private noncomputable def F_r184 : List (ℕ × ℕ) := [(3, 1), (5, 1), (13, 3), (23, 5), (31, 2), (37, 1)]
-private noncomputable def I_r184 : List (ℕ × ℕ) := [(0, 1), (3, 6), (8, 9), (13, 24), (26, 29), (31, 13159197901424), (13159197901426, 13159197901429), (13159197901431, 13159197901442), (13159197901446, 13159197901447), (13159197901449, 13159197901452), (13159197901454, 13159197901455), (14257058636145, 14257058636146), (14257058636148, 14257058636151), (14257058636153, 14257058636154), (14257058636158, 14257058636169), (14257058636171, 14257058636174), (14257058636176, 27416256537569), (27416256537571, 27416256537574), (27416256537576, 27416256537587), (27416256537591, 27416256537592), (27416256537594, 27416256537597), (27416256537599, 27416256537600)]
-private noncomputable def V_r184 : PLift (RootS F_r184 [(3, 1), (5, 1), (13, 3), (23, 3), (31, 2), (37, 1)] I_r184 = true) := ⟨by decide +kernel⟩
-private noncomputable def c_w203 : PLift ((goW PATS 3 F_r184 (pp F_r184) (ps F_r184) 39 0 I_r184 []).isSome = true) := ⟨by decide +kernel⟩
+private noncomputable def V_r184 : PLift (RootS F_r184 [(3, 1), (5, 1), (13, 3), (23, 3), (31, 2), (37, 1)] I_r171 = true) := ⟨by decide +kernel⟩
+private noncomputable def c_w203 : PLift ((goW PATS 3 F_r184 (pp F_r184) (ps F_r184) 39 0 I_r171 []).isSome = true) := ⟨by decide +kernel⟩
 private lemma n184 (hP : PatsOK PATS) : Ext F_r184 39 0 3 :=
   (runS hP V_r184.down c_w203.down (by decide) (by decide))
 
 private noncomputable def F_r185 : List (ℕ × ℕ) := [(3, 1), (5, 1), (13, 3), (23, 6), (31, 1), (37, 1)]
-private noncomputable def I_r185 : List (ℕ × ℕ) := [(0, 1), (3, 6), (8, 9), (13, 24), (26, 29), (31, 224085868670594), (224085868670596, 224085868670599), (224085868670601, 224085868670612), (224085868670616, 224085868670617), (224085868670619, 224085868670622), (224085868670624, 224085868670625), (243289807049055, 243289807049056), (243289807049058, 243289807049061), (243289807049063, 243289807049064), (243289807049068, 243289807049079), (243289807049081, 243289807049084), (243289807049086, 467375675719649), (467375675719651, 467375675719654), (467375675719656, 467375675719667), (467375675719671, 467375675719672), (467375675719674, 467375675719677), (467375675719679, 467375675719680)]
-private noncomputable def V_r185 : PLift (RootS F_r185 [(3, 1), (5, 1), (13, 3), (23, 5), (31, 1), (37, 1)] I_r185 = true) := ⟨by decide +kernel⟩
-private noncomputable def c_w204 : PLift ((goW PATS 3 F_r185 (pp F_r185) (ps F_r185) 39 0 I_r185 []).isSome = true) := ⟨by decide +kernel⟩
+private noncomputable def V_r185 : PLift (RootS F_r185 [(3, 1), (5, 1), (13, 3), (23, 5), (31, 1), (37, 1)] I_r182 = true) := ⟨by decide +kernel⟩
+private noncomputable def c_w204 : PLift ((goW PATS 3 F_r185 (pp F_r185) (ps F_r185) 39 0 I_r182 []).isSome = true) := ⟨by decide +kernel⟩
 private lemma n185 (hP : PatsOK PATS) : Ext F_r185 39 0 3 :=
   (runS hP V_r185.down c_w204.down (by decide) (by decide))
 
@@ -3041,9 +2999,8 @@ private lemma n191 (hP : PatsOK PATS) : Ext F_r191 39 0 3 :=
   (runS hP V_r191.down c_w211.down (by decide) (by decide))
 
 private noncomputable def F_r192 : List (ℕ × ℕ) := [(3, 1), (5, 1), (13, 4), (23, 1), (31, 2), (37, 3)]
-private noncomputable def I_r192 : List (ℕ × ℕ) := [(0, 1), (3, 6), (8, 9), (13, 24), (26, 29), (31, 33972570410024), (33972570410026, 33972570410029), (33972570410031, 33972570410042), (33972570410046, 33972570410047), (33972570410049, 33972570410052), (33972570410054, 33972570410055), (36895866300345, 36895866300346), (36895866300348, 36895866300351), (36895866300353, 36895866300354), (36895866300358, 36895866300369), (36895866300371, 36895866300374), (36895866300376, 70868436710369), (70868436710371, 70868436710374), (70868436710376, 70868436710387), (70868436710391, 70868436710392), (70868436710394, 70868436710397), (70868436710399, 70868436710400)]
-private noncomputable def V_r192 : PLift (RootS F_r192 [(3, 1), (5, 1), (13, 3), (23, 1), (31, 2), (37, 3)] I_r192 = true) := ⟨by decide +kernel⟩
-private noncomputable def c_w212 : PLift ((goW PATS 3 F_r192 (pp F_r192) (ps F_r192) 39 0 I_r192 []).isSome = true) := ⟨by decide +kernel⟩
+private noncomputable def V_r192 : PLift (RootS F_r192 [(3, 1), (5, 1), (13, 3), (23, 1), (31, 2), (37, 3)] I_r150 = true) := ⟨by decide +kernel⟩
+private noncomputable def c_w212 : PLift ((goW PATS 3 F_r192 (pp F_r192) (ps F_r192) 39 0 I_r150 []).isSome = true) := ⟨by decide +kernel⟩
 private lemma n192 (hP : PatsOK PATS) : Ext F_r192 39 0 3 :=
   (runS hP V_r192.down c_w212.down (by decide) (by decide))
 
@@ -3055,16 +3012,14 @@ private lemma n193 (hP : PatsOK PATS) : Ext F_r193 39 0 3 :=
   (runS hP V_r193.down c_w213.down (by decide) (by decide))
 
 private noncomputable def F_r194 : List (ℕ × ℕ) := [(3, 1), (5, 1), (13, 4), (23, 1), (31, 3), (37, 2)]
-private noncomputable def I_r194 : List (ℕ × ℕ) := [(0, 1), (3, 6), (8, 9), (13, 24), (26, 29), (31, 28464293231174), (28464293231176, 28464293231179), (28464293231181, 28464293231192), (28464293231196, 28464293231197), (28464293231199, 28464293231202), (28464293231204, 28464293231205), (30912752846235, 30912752846236), (30912752846238, 30912752846241), (30912752846243, 30912752846244), (30912752846248, 30912752846259), (30912752846261, 30912752846264), (30912752846266, 59377046077409), (59377046077411, 59377046077414), (59377046077416, 59377046077427), (59377046077431, 59377046077432), (59377046077434, 59377046077437), (59377046077439, 59377046077440)]
-private noncomputable def V_r194 : PLift (RootS F_r194 [(3, 1), (5, 1), (13, 3), (23, 1), (31, 3), (37, 2)] I_r194 = true) := ⟨by decide +kernel⟩
-private noncomputable def c_w214 : PLift ((goW PATS 3 F_r194 (pp F_r194) (ps F_r194) 39 0 I_r194 []).isSome = true) := ⟨by decide +kernel⟩
+private noncomputable def V_r194 : PLift (RootS F_r194 [(3, 1), (5, 1), (13, 3), (23, 1), (31, 3), (37, 2)] I_r153 = true) := ⟨by decide +kernel⟩
+private noncomputable def c_w214 : PLift ((goW PATS 3 F_r194 (pp F_r194) (ps F_r194) 39 0 I_r153 []).isSome = true) := ⟨by decide +kernel⟩
 private lemma n194 (hP : PatsOK PATS) : Ext F_r194 39 0 3 :=
   (runS hP V_r194.down c_w214.down (by decide) (by decide))
 
 private noncomputable def F_r195 : List (ℕ × ℕ) := [(3, 1), (5, 1), (13, 4), (23, 1), (31, 3), (37, 3)]
-private noncomputable def I_r195 : List (ℕ × ℕ) := [(0, 1), (3, 6), (8, 9), (13, 24), (26, 29), (31, 28464293231174), (28464293231176, 28464293231179), (28464293231181, 28464293231192), (28464293231196, 28464293231197), (28464293231199, 28464293231202), (28464293231204, 28464293231205), (30912752846235, 30912752846236), (30912752846238, 30912752846241), (30912752846243, 30912752846244), (30912752846248, 30912752846259), (30912752846261, 30912752846264), (30912752846266, 59377046077409), (59377046077411, 59377046077414), (59377046077416, 59377046077427), (59377046077431, 59377046077432), (59377046077434, 59377046077437), (59377046077439, 59377046077440)]
-private noncomputable def V_r195 : PLift (RootS F_r195 [(3, 1), (5, 1), (13, 3), (23, 1), (31, 3), (37, 2)] I_r195 = true) := ⟨by decide +kernel⟩
-private noncomputable def c_w215 : PLift ((goW PATS 3 F_r195 (pp F_r195) (ps F_r195) 39 0 I_r195 []).isSome = true) := ⟨by decide +kernel⟩
+private noncomputable def V_r195 : PLift (RootS F_r195 [(3, 1), (5, 1), (13, 3), (23, 1), (31, 3), (37, 2)] I_r153 = true) := ⟨by decide +kernel⟩
+private noncomputable def c_w215 : PLift ((goW PATS 3 F_r195 (pp F_r195) (ps F_r195) 39 0 I_r153 []).isSome = true) := ⟨by decide +kernel⟩
 private lemma n195 (hP : PatsOK PATS) : Ext F_r195 39 0 3 :=
   (runS hP V_r195.down c_w215.down (by decide) (by decide))
 
@@ -3076,16 +3031,14 @@ private lemma n196 (hP : PatsOK PATS) : Ext F_r196 39 0 3 :=
   (runS hP V_r196.down c_w216.down (by decide) (by decide))
 
 private noncomputable def F_r197 : List (ℕ × ℕ) := [(3, 1), (5, 1), (13, 4), (23, 1), (31, 4), (37, 2)]
-private noncomputable def I_r197 : List (ℕ × ℕ) := [(0, 1), (3, 6), (8, 9), (13, 24), (26, 29), (31, 28464293231174), (28464293231176, 28464293231179), (28464293231181, 28464293231192), (28464293231196, 28464293231197), (28464293231199, 28464293231202), (28464293231204, 28464293231205), (30912752846235, 30912752846236), (30912752846238, 30912752846241), (30912752846243, 30912752846244), (30912752846248, 30912752846259), (30912752846261, 30912752846264), (30912752846266, 59377046077409), (59377046077411, 59377046077414), (59377046077416, 59377046077427), (59377046077431, 59377046077432), (59377046077434, 59377046077437), (59377046077439, 59377046077440)]
-private noncomputable def V_r197 : PLift (RootS F_r197 [(3, 1), (5, 1), (13, 3), (23, 1), (31, 3), (37, 2)] I_r197 = true) := ⟨by decide +kernel⟩
-private noncomputable def c_w217 : PLift ((goW PATS 3 F_r197 (pp F_r197) (ps F_r197) 39 0 I_r197 []).isSome = true) := ⟨by decide +kernel⟩
+private noncomputable def V_r197 : PLift (RootS F_r197 [(3, 1), (5, 1), (13, 3), (23, 1), (31, 3), (37, 2)] I_r153 = true) := ⟨by decide +kernel⟩
+private noncomputable def c_w217 : PLift ((goW PATS 3 F_r197 (pp F_r197) (ps F_r197) 39 0 I_r153 []).isSome = true) := ⟨by decide +kernel⟩
 private lemma n197 (hP : PatsOK PATS) : Ext F_r197 39 0 3 :=
   (runS hP V_r197.down c_w217.down (by decide) (by decide))
 
 private noncomputable def F_r198 : List (ℕ × ℕ) := [(3, 1), (5, 1), (13, 4), (23, 1), (31, 5), (37, 1)]
-private noncomputable def I_r198 : List (ℕ × ℕ) := [(0, 1), (3, 6), (8, 9), (13, 24), (26, 29), (31, 309591919115444), (309591919115446, 309591919115449), (309591919115451, 309591919115462), (309591919115466, 309591919115467), (309591919115469, 309591919115472), (309591919115474, 309591919115475), (336698362081965, 336698362081966), (336698362081968, 336698362081971), (336698362081973, 336698362081974), (336698362081978, 336698362081989), (336698362081991, 336698362081994), (336698362081996, 646290281197409), (646290281197411, 646290281197414), (646290281197416, 646290281197427), (646290281197431, 646290281197432), (646290281197434, 646290281197437), (646290281197439, 646290281197440)]
-private noncomputable def V_r198 : PLift (RootS F_r198 [(3, 1), (5, 1), (13, 4), (23, 1), (31, 4), (37, 1)] I_r198 = true) := ⟨by decide +kernel⟩
-private noncomputable def c_w218 : PLift ((goW PATS 3 F_r198 (pp F_r198) (ps F_r198) 39 0 I_r198 []).isSome = true) := ⟨by decide +kernel⟩
+private noncomputable def V_r198 : PLift (RootS F_r198 [(3, 1), (5, 1), (13, 4), (23, 1), (31, 4), (37, 1)] I_r196 = true) := ⟨by decide +kernel⟩
+private noncomputable def c_w218 : PLift ((goW PATS 3 F_r198 (pp F_r198) (ps F_r198) 39 0 I_r196 []).isSome = true) := ⟨by decide +kernel⟩
 private lemma n198 (hP : PatsOK PATS) : Ext F_r198 39 0 3 :=
   (runS hP V_r198.down c_w218.down (by decide) (by decide))
 
@@ -3104,16 +3057,14 @@ private lemma n200 (hP : PatsOK PATS) : Ext F_r200 39 0 3 :=
   (runS hP V_r200.down c_w220.down (by decide) (by decide))
 
 private noncomputable def F_r201 : List (ℕ × ℕ) := [(3, 1), (5, 1), (13, 4), (23, 2), (31, 1), (37, 3)]
-private noncomputable def I_r201 : List (ℕ × ℕ) := [(0, 1), (3, 6), (8, 9), (13, 24), (26, 29), (31, 25247662354784), (25247662354786, 25247662354789), (25247662354791, 25247662354802), (25247662354806, 25247662354807), (25247662354809, 25247662354812), (25247662354814, 25247662354815), (27374352416385, 27374352416386), (27374352416388, 27374352416391), (27374352416393, 27374352416394), (27374352416398, 27374352416409), (27374352416411, 27374352416414), (27374352416416, 52622014771169), (52622014771171, 52622014771174), (52622014771176, 52622014771187), (52622014771191, 52622014771192), (52622014771194, 52622014771197), (52622014771199, 52622014771200)]
-private noncomputable def V_r201 : PLift (RootS F_r201 [(3, 1), (5, 1), (13, 3), (23, 2), (31, 1), (37, 3)] I_r201 = true) := ⟨by decide +kernel⟩
-private noncomputable def c_w221 : PLift ((goW PATS 3 F_r201 (pp F_r201) (ps F_r201) 39 0 I_r201 []).isSome = true) := ⟨by decide +kernel⟩
+private noncomputable def V_r201 : PLift (RootS F_r201 [(3, 1), (5, 1), (13, 3), (23, 2), (31, 1), (37, 3)] I_r160 = true) := ⟨by decide +kernel⟩
+private noncomputable def c_w221 : PLift ((goW PATS 3 F_r201 (pp F_r201) (ps F_r201) 39 0 I_r160 []).isSome = true) := ⟨by decide +kernel⟩
 private lemma n201 (hP : PatsOK PATS) : Ext F_r201 39 0 3 :=
   (runS hP V_r201.down c_w221.down (by decide) (by decide))
 
 private noncomputable def F_r202 : List (ℕ × ℕ) := [(3, 1), (5, 1), (13, 4), (23, 2), (31, 1), (37, 4)]
-private noncomputable def I_r202 : List (ℕ × ℕ) := [(0, 1), (3, 6), (8, 9), (13, 24), (26, 29), (31, 25247662354784), (25247662354786, 25247662354789), (25247662354791, 25247662354802), (25247662354806, 25247662354807), (25247662354809, 25247662354812), (25247662354814, 25247662354815), (27374352416385, 27374352416386), (27374352416388, 27374352416391), (27374352416393, 27374352416394), (27374352416398, 27374352416409), (27374352416411, 27374352416414), (27374352416416, 52622014771169), (52622014771171, 52622014771174), (52622014771176, 52622014771187), (52622014771191, 52622014771192), (52622014771194, 52622014771197), (52622014771199, 52622014771200)]
-private noncomputable def V_r202 : PLift (RootS F_r202 [(3, 1), (5, 1), (13, 3), (23, 2), (31, 1), (37, 3)] I_r202 = true) := ⟨by decide +kernel⟩
-private noncomputable def c_w222 : PLift ((goW PATS 3 F_r202 (pp F_r202) (ps F_r202) 39 0 I_r202 []).isSome = true) := ⟨by decide +kernel⟩
+private noncomputable def V_r202 : PLift (RootS F_r202 [(3, 1), (5, 1), (13, 3), (23, 2), (31, 1), (37, 3)] I_r160 = true) := ⟨by decide +kernel⟩
+private noncomputable def c_w222 : PLift ((goW PATS 3 F_r202 (pp F_r202) (ps F_r202) 39 0 I_r160 []).isSome = true) := ⟨by decide +kernel⟩
 private lemma n202 (hP : PatsOK PATS) : Ext F_r202 39 0 3 :=
   (runS hP V_r202.down c_w222.down (by decide) (by decide))
 
@@ -3125,37 +3076,32 @@ private lemma n203 (hP : PatsOK PATS) : Ext F_r203 39 0 3 :=
   (runS hP V_r203.down c_w223.down (by decide) (by decide))
 
 private noncomputable def F_r204 : List (ℕ × ℕ) := [(3, 1), (5, 1), (13, 4), (23, 2), (31, 2), (37, 2)]
-private noncomputable def I_r204 : List (ℕ × ℕ) := [(0, 1), (3, 6), (8, 9), (13, 24), (26, 29), (31, 21197043370574), (21197043370576, 21197043370579), (21197043370581, 21197043370592), (21197043370596, 21197043370597), (21197043370599, 21197043370602), (21197043370604, 21197043370605), (22935268240755, 22935268240756), (22935268240758, 22935268240761), (22935268240763, 22935268240764), (22935268240768, 22935268240779), (22935268240781, 22935268240784), (22935268240786, 44132311611329), (44132311611331, 44132311611334), (44132311611336, 44132311611347), (44132311611351, 44132311611352), (44132311611354, 44132311611357), (44132311611359, 44132311611360)]
-private noncomputable def V_r204 : PLift (RootS F_r204 [(3, 1), (5, 1), (13, 3), (23, 2), (31, 2), (37, 2)] I_r204 = true) := ⟨by decide +kernel⟩
-private noncomputable def c_w224 : PLift ((goW PATS 3 F_r204 (pp F_r204) (ps F_r204) 39 0 I_r204 []).isSome = true) := ⟨by decide +kernel⟩
+private noncomputable def V_r204 : PLift (RootS F_r204 [(3, 1), (5, 1), (13, 3), (23, 2), (31, 2), (37, 2)] I_r163 = true) := ⟨by decide +kernel⟩
+private noncomputable def c_w224 : PLift ((goW PATS 3 F_r204 (pp F_r204) (ps F_r204) 39 0 I_r163 []).isSome = true) := ⟨by decide +kernel⟩
 private lemma n204 (hP : PatsOK PATS) : Ext F_r204 39 0 3 :=
   (runS hP V_r204.down c_w224.down (by decide) (by decide))
 
 private noncomputable def F_r205 : List (ℕ × ℕ) := [(3, 1), (5, 1), (13, 4), (23, 2), (31, 2), (37, 3)]
-private noncomputable def I_r205 : List (ℕ × ℕ) := [(0, 1), (3, 6), (8, 9), (13, 24), (26, 29), (31, 21197043370574), (21197043370576, 21197043370579), (21197043370581, 21197043370592), (21197043370596, 21197043370597), (21197043370599, 21197043370602), (21197043370604, 21197043370605), (22935268240755, 22935268240756), (22935268240758, 22935268240761), (22935268240763, 22935268240764), (22935268240768, 22935268240779), (22935268240781, 22935268240784), (22935268240786, 44132311611329), (44132311611331, 44132311611334), (44132311611336, 44132311611347), (44132311611351, 44132311611352), (44132311611354, 44132311611357), (44132311611359, 44132311611360)]
-private noncomputable def V_r205 : PLift (RootS F_r205 [(3, 1), (5, 1), (13, 3), (23, 2), (31, 2), (37, 2)] I_r205 = true) := ⟨by decide +kernel⟩
-private noncomputable def c_w225 : PLift ((goW PATS 3 F_r205 (pp F_r205) (ps F_r205) 39 0 I_r205 []).isSome = true) := ⟨by decide +kernel⟩
+private noncomputable def V_r205 : PLift (RootS F_r205 [(3, 1), (5, 1), (13, 3), (23, 2), (31, 2), (37, 2)] I_r163 = true) := ⟨by decide +kernel⟩
+private noncomputable def c_w225 : PLift ((goW PATS 3 F_r205 (pp F_r205) (ps F_r205) 39 0 I_r163 []).isSome = true) := ⟨by decide +kernel⟩
 private lemma n205 (hP : PatsOK PATS) : Ext F_r205 39 0 3 :=
   (runS hP V_r205.down c_w225.down (by decide) (by decide))
 
 private noncomputable def F_r206 : List (ℕ × ℕ) := [(3, 1), (5, 1), (13, 4), (23, 2), (31, 3), (37, 1)]
-private noncomputable def I_r206 : List (ℕ × ℕ) := [(0, 1), (3, 6), (8, 9), (13, 24), (26, 29), (31, 17734605476024), (17734605476026, 17734605476029), (17734605476031, 17734605476042), (17734605476046, 17734605476047), (17734605476049, 17734605476052), (17734605476054, 17734605476055), (19216035553065, 19216035553066), (19216035553068, 19216035553071), (19216035553073, 19216035553074), (19216035553078, 19216035553089), (19216035553091, 19216035553094), (19216035553096, 36950641029089), (36950641029091, 36950641029094), (36950641029096, 36950641029107), (36950641029111, 36950641029112), (36950641029114, 36950641029117), (36950641029119, 36950641029120)]
-private noncomputable def V_r206 : PLift (RootS F_r206 [(3, 1), (5, 1), (13, 3), (23, 2), (31, 3), (37, 1)] I_r206 = true) := ⟨by decide +kernel⟩
-private noncomputable def c_w226 : PLift ((goW PATS 3 F_r206 (pp F_r206) (ps F_r206) 39 0 I_r206 []).isSome = true) := ⟨by decide +kernel⟩
+private noncomputable def V_r206 : PLift (RootS F_r206 [(3, 1), (5, 1), (13, 3), (23, 2), (31, 3), (37, 1)] I_r165 = true) := ⟨by decide +kernel⟩
+private noncomputable def c_w226 : PLift ((goW PATS 3 F_r206 (pp F_r206) (ps F_r206) 39 0 I_r165 []).isSome = true) := ⟨by decide +kernel⟩
 private lemma n206 (hP : PatsOK PATS) : Ext F_r206 39 0 3 :=
   (runS hP V_r206.down c_w226.down (by decide) (by decide))
 
 private noncomputable def F_r207 : List (ℕ × ℕ) := [(3, 1), (5, 1), (13, 4), (23, 2), (31, 3), (37, 2)]
-private noncomputable def I_r207 : List (ℕ × ℕ) := [(0, 1), (3, 6), (8, 9), (13, 24), (26, 29), (31, 21197043370574), (21197043370576, 21197043370579), (21197043370581, 21197043370592), (21197043370596, 21197043370597), (21197043370599, 21197043370602), (21197043370604, 21197043370605), (22935268240755, 22935268240756), (22935268240758, 22935268240761), (22935268240763, 22935268240764), (22935268240768, 22935268240779), (22935268240781, 22935268240784), (22935268240786, 44132311611329), (44132311611331, 44132311611334), (44132311611336, 44132311611347), (44132311611351, 44132311611352), (44132311611354, 44132311611357), (44132311611359, 44132311611360)]
-private noncomputable def V_r207 : PLift (RootS F_r207 [(3, 1), (5, 1), (13, 3), (23, 2), (31, 2), (37, 2)] I_r207 = true) := ⟨by decide +kernel⟩
-private noncomputable def c_w227 : PLift ((goW PATS 3 F_r207 (pp F_r207) (ps F_r207) 39 0 I_r207 []).isSome = true) := ⟨by decide +kernel⟩
+private noncomputable def V_r207 : PLift (RootS F_r207 [(3, 1), (5, 1), (13, 3), (23, 2), (31, 2), (37, 2)] I_r163 = true) := ⟨by decide +kernel⟩
+private noncomputable def c_w227 : PLift ((goW PATS 3 F_r207 (pp F_r207) (ps F_r207) 39 0 I_r163 []).isSome = true) := ⟨by decide +kernel⟩
 private lemma n207 (hP : PatsOK PATS) : Ext F_r207 39 0 3 :=
   (runS hP V_r207.down c_w227.down (by decide) (by decide))
 
 private noncomputable def F_r208 : List (ℕ × ℕ) := [(3, 1), (5, 1), (13, 4), (23, 2), (31, 4), (37, 1)]
-private noncomputable def I_r208 : List (ℕ × ℕ) := [(0, 1), (3, 6), (8, 9), (13, 24), (26, 29), (31, 17734605476024), (17734605476026, 17734605476029), (17734605476031, 17734605476042), (17734605476046, 17734605476047), (17734605476049, 17734605476052), (17734605476054, 17734605476055), (19216035553065, 19216035553066), (19216035553068, 19216035553071), (19216035553073, 19216035553074), (19216035553078, 19216035553089), (19216035553091, 19216035553094), (19216035553096, 36950641029089), (36950641029091, 36950641029094), (36950641029096, 36950641029107), (36950641029111, 36950641029112), (36950641029114, 36950641029117), (36950641029119, 36950641029120)]
-private noncomputable def V_r208 : PLift (RootS F_r208 [(3, 1), (5, 1), (13, 3), (23, 2), (31, 3), (37, 1)] I_r208 = true) := ⟨by decide +kernel⟩
-private noncomputable def c_w228 : PLift ((goW PATS 3 F_r208 (pp F_r208) (ps F_r208) 39 0 I_r208 []).isSome = true) := ⟨by decide +kernel⟩
+private noncomputable def V_r208 : PLift (RootS F_r208 [(3, 1), (5, 1), (13, 3), (23, 2), (31, 3), (37, 1)] I_r165 = true) := ⟨by decide +kernel⟩
+private noncomputable def c_w228 : PLift ((goW PATS 3 F_r208 (pp F_r208) (ps F_r208) 39 0 I_r165 []).isSome = true) := ⟨by decide +kernel⟩
 private lemma n208 (hP : PatsOK PATS) : Ext F_r208 39 0 3 :=
   (runS hP V_r208.down c_w228.down (by decide) (by decide))
 
@@ -3167,37 +3113,32 @@ private lemma n209 (hP : PatsOK PATS) : Ext F_r209 39 0 3 :=
   (runS hP V_r209.down c_w229.down (by decide) (by decide))
 
 private noncomputable def F_r210 : List (ℕ × ℕ) := [(3, 1), (5, 1), (13, 4), (23, 3), (31, 1), (37, 2)]
-private noncomputable def I_r210 : List (ℕ × ℕ) := [(0, 1), (3, 6), (8, 9), (13, 24), (26, 29), (31, 15696436253654), (15696436253656, 15696436253659), (15696436253661, 15696436253672), (15696436253676, 15696436253677), (15696436253679, 15696436253682), (15696436253684, 15696436253685), (17016489339915, 17016489339916), (17016489339918, 17016489339921), (17016489339923, 17016489339924), (17016489339928, 17016489339939), (17016489339941, 17016489339944), (17016489339946, 32712925593569), (32712925593571, 32712925593574), (32712925593576, 32712925593587), (32712925593591, 32712925593592), (32712925593594, 32712925593597), (32712925593599, 32712925593600)]
-private noncomputable def V_r210 : PLift (RootS F_r210 [(3, 1), (5, 1), (13, 3), (23, 3), (31, 1), (37, 2)] I_r210 = true) := ⟨by decide +kernel⟩
-private noncomputable def c_w230 : PLift ((goW PATS 3 F_r210 (pp F_r210) (ps F_r210) 39 0 I_r210 []).isSome = true) := ⟨by decide +kernel⟩
+private noncomputable def V_r210 : PLift (RootS F_r210 [(3, 1), (5, 1), (13, 3), (23, 3), (31, 1), (37, 2)] I_r169 = true) := ⟨by decide +kernel⟩
+private noncomputable def c_w230 : PLift ((goW PATS 3 F_r210 (pp F_r210) (ps F_r210) 39 0 I_r169 []).isSome = true) := ⟨by decide +kernel⟩
 private lemma n210 (hP : PatsOK PATS) : Ext F_r210 39 0 3 :=
   (runS hP V_r210.down c_w230.down (by decide) (by decide))
 
 private noncomputable def F_r211 : List (ℕ × ℕ) := [(3, 1), (5, 1), (13, 4), (23, 3), (31, 1), (37, 3)]
-private noncomputable def I_r211 : List (ℕ × ℕ) := [(0, 1), (3, 6), (8, 9), (13, 24), (26, 29), (31, 15696436253654), (15696436253656, 15696436253659), (15696436253661, 15696436253672), (15696436253676, 15696436253677), (15696436253679, 15696436253682), (15696436253684, 15696436253685), (17016489339915, 17016489339916), (17016489339918, 17016489339921), (17016489339923, 17016489339924), (17016489339928, 17016489339939), (17016489339941, 17016489339944), (17016489339946, 32712925593569), (32712925593571, 32712925593574), (32712925593576, 32712925593587), (32712925593591, 32712925593592), (32712925593594, 32712925593597), (32712925593599, 32712925593600)]
-private noncomputable def V_r211 : PLift (RootS F_r211 [(3, 1), (5, 1), (13, 3), (23, 3), (31, 1), (37, 2)] I_r211 = true) := ⟨by decide +kernel⟩
-private noncomputable def c_w231 : PLift ((goW PATS 3 F_r211 (pp F_r211) (ps F_r211) 39 0 I_r211 []).isSome = true) := ⟨by decide +kernel⟩
+private noncomputable def V_r211 : PLift (RootS F_r211 [(3, 1), (5, 1), (13, 3), (23, 3), (31, 1), (37, 2)] I_r169 = true) := ⟨by decide +kernel⟩
+private noncomputable def c_w231 : PLift ((goW PATS 3 F_r211 (pp F_r211) (ps F_r211) 39 0 I_r169 []).isSome = true) := ⟨by decide +kernel⟩
 private lemma n211 (hP : PatsOK PATS) : Ext F_r211 39 0 3 :=
   (runS hP V_r211.down c_w231.down (by decide) (by decide))
 
 private noncomputable def F_r212 : List (ℕ × ℕ) := [(3, 1), (5, 1), (13, 4), (23, 3), (31, 2), (37, 1)]
-private noncomputable def I_r212 : List (ℕ × ℕ) := [(0, 1), (3, 6), (8, 9), (13, 24), (26, 29), (31, 13159197901424), (13159197901426, 13159197901429), (13159197901431, 13159197901442), (13159197901446, 13159197901447), (13159197901449, 13159197901452), (13159197901454, 13159197901455), (14257058636145, 14257058636146), (14257058636148, 14257058636151), (14257058636153, 14257058636154), (14257058636158, 14257058636169), (14257058636171, 14257058636174), (14257058636176, 27416256537569), (27416256537571, 27416256537574), (27416256537576, 27416256537587), (27416256537591, 27416256537592), (27416256537594, 27416256537597), (27416256537599, 27416256537600)]
-private noncomputable def V_r212 : PLift (RootS F_r212 [(3, 1), (5, 1), (13, 3), (23, 3), (31, 2), (37, 1)] I_r212 = true) := ⟨by decide +kernel⟩
-private noncomputable def c_w232 : PLift ((goW PATS 3 F_r212 (pp F_r212) (ps F_r212) 39 0 I_r212 []).isSome = true) := ⟨by decide +kernel⟩
+private noncomputable def V_r212 : PLift (RootS F_r212 [(3, 1), (5, 1), (13, 3), (23, 3), (31, 2), (37, 1)] I_r171 = true) := ⟨by decide +kernel⟩
+private noncomputable def c_w232 : PLift ((goW PATS 3 F_r212 (pp F_r212) (ps F_r212) 39 0 I_r171 []).isSome = true) := ⟨by decide +kernel⟩
 private lemma n212 (hP : PatsOK PATS) : Ext F_r212 39 0 3 :=
   (runS hP V_r212.down c_w232.down (by decide) (by decide))
 
 private noncomputable def F_r213 : List (ℕ × ℕ) := [(3, 1), (5, 1), (13, 4), (23, 3), (31, 2), (37, 2)]
-private noncomputable def I_r213 : List (ℕ × ℕ) := [(0, 1), (3, 6), (8, 9), (13, 24), (26, 29), (31, 21197043370574), (21197043370576, 21197043370579), (21197043370581, 21197043370592), (21197043370596, 21197043370597), (21197043370599, 21197043370602), (21197043370604, 21197043370605), (22935268240755, 22935268240756), (22935268240758, 22935268240761), (22935268240763, 22935268240764), (22935268240768, 22935268240779), (22935268240781, 22935268240784), (22935268240786, 44132311611329), (44132311611331, 44132311611334), (44132311611336, 44132311611347), (44132311611351, 44132311611352), (44132311611354, 44132311611357), (44132311611359, 44132311611360)]
-private noncomputable def V_r213 : PLift (RootS F_r213 [(3, 1), (5, 1), (13, 3), (23, 2), (31, 2), (37, 2)] I_r213 = true) := ⟨by decide +kernel⟩
-private noncomputable def c_w233 : PLift ((goW PATS 3 F_r213 (pp F_r213) (ps F_r213) 39 0 I_r213 []).isSome = true) := ⟨by decide +kernel⟩
+private noncomputable def V_r213 : PLift (RootS F_r213 [(3, 1), (5, 1), (13, 3), (23, 2), (31, 2), (37, 2)] I_r163 = true) := ⟨by decide +kernel⟩
+private noncomputable def c_w233 : PLift ((goW PATS 3 F_r213 (pp F_r213) (ps F_r213) 39 0 I_r163 []).isSome = true) := ⟨by decide +kernel⟩
 private lemma n213 (hP : PatsOK PATS) : Ext F_r213 39 0 3 :=
   (runS hP V_r213.down c_w233.down (by decide) (by decide))
 
 private noncomputable def F_r214 : List (ℕ × ℕ) := [(3, 1), (5, 1), (13, 4), (23, 3), (31, 3), (37, 1)]
-private noncomputable def I_r214 : List (ℕ × ℕ) := [(0, 1), (3, 6), (8, 9), (13, 24), (26, 29), (31, 13159197901424), (13159197901426, 13159197901429), (13159197901431, 13159197901442), (13159197901446, 13159197901447), (13159197901449, 13159197901452), (13159197901454, 13159197901455), (14257058636145, 14257058636146), (14257058636148, 14257058636151), (14257058636153, 14257058636154), (14257058636158, 14257058636169), (14257058636171, 14257058636174), (14257058636176, 27416256537569), (27416256537571, 27416256537574), (27416256537576, 27416256537587), (27416256537591, 27416256537592), (27416256537594, 27416256537597), (27416256537599, 27416256537600)]
-private noncomputable def V_r214 : PLift (RootS F_r214 [(3, 1), (5, 1), (13, 3), (23, 3), (31, 2), (37, 1)] I_r214 = true) := ⟨by decide +kernel⟩
-private noncomputable def c_w234 : PLift ((goW PATS 3 F_r214 (pp F_r214) (ps F_r214) 39 0 I_r214 []).isSome = true) := ⟨by decide +kernel⟩
+private noncomputable def V_r214 : PLift (RootS F_r214 [(3, 1), (5, 1), (13, 3), (23, 3), (31, 2), (37, 1)] I_r171 = true) := ⟨by decide +kernel⟩
+private noncomputable def c_w234 : PLift ((goW PATS 3 F_r214 (pp F_r214) (ps F_r214) 39 0 I_r171 []).isSome = true) := ⟨by decide +kernel⟩
 private lemma n214 (hP : PatsOK PATS) : Ext F_r214 39 0 3 :=
   (runS hP V_r214.down c_w234.down (by decide) (by decide))
 
@@ -3209,23 +3150,20 @@ private lemma n215 (hP : PatsOK PATS) : Ext F_r215 39 0 3 :=
   (runS hP V_r215.down c_w235.down (by decide) (by decide))
 
 private noncomputable def F_r216 : List (ℕ × ℕ) := [(3, 1), (5, 1), (13, 4), (23, 4), (31, 1), (37, 2)]
-private noncomputable def I_r216 : List (ℕ × ℕ) := [(0, 1), (3, 6), (8, 9), (13, 24), (26, 29), (31, 15696436253654), (15696436253656, 15696436253659), (15696436253661, 15696436253672), (15696436253676, 15696436253677), (15696436253679, 15696436253682), (15696436253684, 15696436253685), (17016489339915, 17016489339916), (17016489339918, 17016489339921), (17016489339923, 17016489339924), (17016489339928, 17016489339939), (17016489339941, 17016489339944), (17016489339946, 32712925593569), (32712925593571, 32712925593574), (32712925593576, 32712925593587), (32712925593591, 32712925593592), (32712925593594, 32712925593597), (32712925593599, 32712925593600)]
-private noncomputable def V_r216 : PLift (RootS F_r216 [(3, 1), (5, 1), (13, 3), (23, 3), (31, 1), (37, 2)] I_r216 = true) := ⟨by decide +kernel⟩
-private noncomputable def c_w236 : PLift ((goW PATS 3 F_r216 (pp F_r216) (ps F_r216) 39 0 I_r216 []).isSome = true) := ⟨by decide +kernel⟩
+private noncomputable def V_r216 : PLift (RootS F_r216 [(3, 1), (5, 1), (13, 3), (23, 3), (31, 1), (37, 2)] I_r169 = true) := ⟨by decide +kernel⟩
+private noncomputable def c_w236 : PLift ((goW PATS 3 F_r216 (pp F_r216) (ps F_r216) 39 0 I_r169 []).isSome = true) := ⟨by decide +kernel⟩
 private lemma n216 (hP : PatsOK PATS) : Ext F_r216 39 0 3 :=
   (runS hP V_r216.down c_w236.down (by decide) (by decide))
 
 private noncomputable def F_r217 : List (ℕ × ℕ) := [(3, 1), (5, 1), (13, 4), (23, 4), (31, 2), (37, 1)]
-private noncomputable def I_r217 : List (ℕ × ℕ) := [(0, 1), (3, 6), (8, 9), (13, 24), (26, 29), (31, 13159197901424), (13159197901426, 13159197901429), (13159197901431, 13159197901442), (13159197901446, 13159197901447), (13159197901449, 13159197901452), (13159197901454, 13159197901455), (14257058636145, 14257058636146), (14257058636148, 14257058636151), (14257058636153, 14257058636154), (14257058636158, 14257058636169), (14257058636171, 14257058636174), (14257058636176, 27416256537569), (27416256537571, 27416256537574), (27416256537576, 27416256537587), (27416256537591, 27416256537592), (27416256537594, 27416256537597), (27416256537599, 27416256537600)]
-private noncomputable def V_r217 : PLift (RootS F_r217 [(3, 1), (5, 1), (13, 3), (23, 3), (31, 2), (37, 1)] I_r217 = true) := ⟨by decide +kernel⟩
-private noncomputable def c_w237 : PLift ((goW PATS 3 F_r217 (pp F_r217) (ps F_r217) 39 0 I_r217 []).isSome = true) := ⟨by decide +kernel⟩
+private noncomputable def V_r217 : PLift (RootS F_r217 [(3, 1), (5, 1), (13, 3), (23, 3), (31, 2), (37, 1)] I_r171 = true) := ⟨by decide +kernel⟩
+private noncomputable def c_w237 : PLift ((goW PATS 3 F_r217 (pp F_r217) (ps F_r217) 39 0 I_r171 []).isSome = true) := ⟨by decide +kernel⟩
 private lemma n217 (hP : PatsOK PATS) : Ext F_r217 39 0 3 :=
   (runS hP V_r217.down c_w237.down (by decide) (by decide))
 
 private noncomputable def F_r218 : List (ℕ × ℕ) := [(3, 1), (5, 1), (13, 4), (23, 5), (31, 1), (37, 1)]
-private noncomputable def I_r218 : List (ℕ × ℕ) := [(0, 1), (3, 6), (8, 9), (13, 24), (26, 29), (31, 126665728959548), (126665728959550, 126665728959553), (126665728959555, 126665728959566), (126665728959570, 126665728959571), (126665728959573, 126665728959576), (126665728959578, 126665728959579), (137511630071205, 137511630071206), (137511630071208, 137511630071211), (137511630071213, 137511630071214), (137511630071218, 137511630071229), (137511630071231, 137511630071234), (137511630071236, 264177359030753), (264177359030755, 264177359030758), (264177359030760, 264177359030771), (264177359030775, 264177359030776), (264177359030778, 264177359030781), (264177359030783, 264177359030784)]
-private noncomputable def V_r218 : PLift (RootS F_r218 [(3, 1), (5, 1), (13, 4), (23, 4), (31, 1), (37, 1)] I_r218 = true) := ⟨by decide +kernel⟩
-private noncomputable def c_w238 : PLift ((goW PATS 3 F_r218 (pp F_r218) (ps F_r218) 39 0 I_r218 []).isSome = true) := ⟨by decide +kernel⟩
+private noncomputable def V_r218 : PLift (RootS F_r218 [(3, 1), (5, 1), (13, 4), (23, 4), (31, 1), (37, 1)] I_r215 = true) := ⟨by decide +kernel⟩
+private noncomputable def c_w238 : PLift ((goW PATS 3 F_r218 (pp F_r218) (ps F_r218) 39 0 I_r215 []).isSome = true) := ⟨by decide +kernel⟩
 private lemma n218 (hP : PatsOK PATS) : Ext F_r218 39 0 3 :=
   (runS hP V_r218.down c_w238.down (by decide) (by decide))
 
@@ -3251,9 +3189,8 @@ private lemma n221 (hP : PatsOK PATS) : Ext F_r221 39 0 3 :=
   (runS hP V_r221.down c_w241.down (by decide) (by decide))
 
 private noncomputable def F_r222 : List (ℕ × ℕ) := [(3, 1), (5, 1), (13, 5), (23, 1), (31, 1), (37, 4)]
-private noncomputable def I_r222 : List (ℕ × ℕ) := [(0, 1), (3, 6), (8, 9), (13, 24), (26, 29), (31, 526051505136026), (526051505136028, 526051505136031), (526051505136033, 526051505136044), (526051505136048, 526051505136049), (526051505136051, 526051505136054), (526051505136056, 526051505136057), (572481022273095, 572481022273096), (572481022273098, 572481022273101), (572481022273103, 572481022273104), (572481022273108, 572481022273119), (572481022273121, 572481022273124), (572481022273126, 1098532527409121), (1098532527409123, 1098532527409126), (1098532527409128, 1098532527409139), (1098532527409143, 1098532527409144), (1098532527409146, 1098532527409149), (1098532527409151, 1098532527409152)]
-private noncomputable def V_r222 : PLift (RootS F_r222 [(3, 1), (5, 1), (13, 4), (23, 1), (31, 1), (37, 4)] I_r222 = true) := ⟨by decide +kernel⟩
-private noncomputable def c_w242 : PLift ((goW PATS 3 F_r222 (pp F_r222) (ps F_r222) 39 0 I_r222 []).isSome = true) := ⟨by decide +kernel⟩
+private noncomputable def V_r222 : PLift (RootS F_r222 [(3, 1), (5, 1), (13, 4), (23, 1), (31, 1), (37, 4)] I_r189 = true) := ⟨by decide +kernel⟩
+private noncomputable def c_w242 : PLift ((goW PATS 3 F_r222 (pp F_r222) (ps F_r222) 39 0 I_r189 []).isSome = true) := ⟨by decide +kernel⟩
 private lemma n222 (hP : PatsOK PATS) : Ext F_r222 39 0 3 :=
   (runS hP V_r222.down c_w242.down (by decide) (by decide))
 
@@ -3272,9 +3209,8 @@ private lemma n224 (hP : PatsOK PATS) : Ext F_r224 39 0 3 :=
   (runS hP V_r224.down c_w244.down (by decide) (by decide))
 
 private noncomputable def F_r225 : List (ℕ × ℕ) := [(3, 1), (5, 1), (13, 5), (23, 1), (31, 2), (37, 3)]
-private noncomputable def I_r225 : List (ℕ × ℕ) := [(0, 1), (3, 6), (8, 9), (13, 24), (26, 29), (31, 33972570410024), (33972570410026, 33972570410029), (33972570410031, 33972570410042), (33972570410046, 33972570410047), (33972570410049, 33972570410052), (33972570410054, 33972570410055), (36895866300345, 36895866300346), (36895866300348, 36895866300351), (36895866300353, 36895866300354), (36895866300358, 36895866300369), (36895866300371, 36895866300374), (36895866300376, 70868436710369), (70868436710371, 70868436710374), (70868436710376, 70868436710387), (70868436710391, 70868436710392), (70868436710394, 70868436710397), (70868436710399, 70868436710400)]
-private noncomputable def V_r225 : PLift (RootS F_r225 [(3, 1), (5, 1), (13, 3), (23, 1), (31, 2), (37, 3)] I_r225 = true) := ⟨by decide +kernel⟩
-private noncomputable def c_w245 : PLift ((goW PATS 3 F_r225 (pp F_r225) (ps F_r225) 39 0 I_r225 []).isSome = true) := ⟨by decide +kernel⟩
+private noncomputable def V_r225 : PLift (RootS F_r225 [(3, 1), (5, 1), (13, 3), (23, 1), (31, 2), (37, 3)] I_r150 = true) := ⟨by decide +kernel⟩
+private noncomputable def c_w245 : PLift ((goW PATS 3 F_r225 (pp F_r225) (ps F_r225) 39 0 I_r150 []).isSome = true) := ⟨by decide +kernel⟩
 private lemma n225 (hP : PatsOK PATS) : Ext F_r225 39 0 3 :=
   (runS hP V_r225.down c_w245.down (by decide) (by decide))
 
@@ -3286,16 +3222,14 @@ private lemma n226 (hP : PatsOK PATS) : Ext F_r226 39 0 3 :=
   (runS hP V_r226.down c_w246.down (by decide) (by decide))
 
 private noncomputable def F_r227 : List (ℕ × ℕ) := [(3, 1), (5, 1), (13, 5), (23, 1), (31, 3), (37, 2)]
-private noncomputable def I_r227 : List (ℕ × ℕ) := [(0, 1), (3, 6), (8, 9), (13, 24), (26, 29), (31, 28464293231174), (28464293231176, 28464293231179), (28464293231181, 28464293231192), (28464293231196, 28464293231197), (28464293231199, 28464293231202), (28464293231204, 28464293231205), (30912752846235, 30912752846236), (30912752846238, 30912752846241), (30912752846243, 30912752846244), (30912752846248, 30912752846259), (30912752846261, 30912752846264), (30912752846266, 59377046077409), (59377046077411, 59377046077414), (59377046077416, 59377046077427), (59377046077431, 59377046077432), (59377046077434, 59377046077437), (59377046077439, 59377046077440)]
-private noncomputable def V_r227 : PLift (RootS F_r227 [(3, 1), (5, 1), (13, 3), (23, 1), (31, 3), (37, 2)] I_r227 = true) := ⟨by decide +kernel⟩
-private noncomputable def c_w247 : PLift ((goW PATS 3 F_r227 (pp F_r227) (ps F_r227) 39 0 I_r227 []).isSome = true) := ⟨by decide +kernel⟩
+private noncomputable def V_r227 : PLift (RootS F_r227 [(3, 1), (5, 1), (13, 3), (23, 1), (31, 3), (37, 2)] I_r153 = true) := ⟨by decide +kernel⟩
+private noncomputable def c_w247 : PLift ((goW PATS 3 F_r227 (pp F_r227) (ps F_r227) 39 0 I_r153 []).isSome = true) := ⟨by decide +kernel⟩
 private lemma n227 (hP : PatsOK PATS) : Ext F_r227 39 0 3 :=
   (runS hP V_r227.down c_w247.down (by decide) (by decide))
 
 private noncomputable def F_r228 : List (ℕ × ℕ) := [(3, 1), (5, 1), (13, 5), (23, 1), (31, 4), (37, 1)]
-private noncomputable def I_r228 : List (ℕ × ℕ) := [(0, 1), (3, 6), (8, 9), (13, 24), (26, 29), (31, 309591919115444), (309591919115446, 309591919115449), (309591919115451, 309591919115462), (309591919115466, 309591919115467), (309591919115469, 309591919115472), (309591919115474, 309591919115475), (336698362081965, 336698362081966), (336698362081968, 336698362081971), (336698362081973, 336698362081974), (336698362081978, 336698362081989), (336698362081991, 336698362081994), (336698362081996, 646290281197409), (646290281197411, 646290281197414), (646290281197416, 646290281197427), (646290281197431, 646290281197432), (646290281197434, 646290281197437), (646290281197439, 646290281197440)]
-private noncomputable def V_r228 : PLift (RootS F_r228 [(3, 1), (5, 1), (13, 4), (23, 1), (31, 4), (37, 1)] I_r228 = true) := ⟨by decide +kernel⟩
-private noncomputable def c_w248 : PLift ((goW PATS 3 F_r228 (pp F_r228) (ps F_r228) 39 0 I_r228 []).isSome = true) := ⟨by decide +kernel⟩
+private noncomputable def V_r228 : PLift (RootS F_r228 [(3, 1), (5, 1), (13, 4), (23, 1), (31, 4), (37, 1)] I_r196 = true) := ⟨by decide +kernel⟩
+private noncomputable def c_w248 : PLift ((goW PATS 3 F_r228 (pp F_r228) (ps F_r228) 39 0 I_r196 []).isSome = true) := ⟨by decide +kernel⟩
 private lemma n228 (hP : PatsOK PATS) : Ext F_r228 39 0 3 :=
   (runS hP V_r228.down c_w248.down (by decide) (by decide))
 
@@ -3314,9 +3248,8 @@ private lemma n230 (hP : PatsOK PATS) : Ext F_r230 39 0 3 :=
   (runS hP V_r230.down c_w250.down (by decide) (by decide))
 
 private noncomputable def F_r231 : List (ℕ × ℕ) := [(3, 1), (5, 1), (13, 5), (23, 2), (31, 1), (37, 3)]
-private noncomputable def I_r231 : List (ℕ × ℕ) := [(0, 1), (3, 6), (8, 9), (13, 24), (26, 29), (31, 25247662354784), (25247662354786, 25247662354789), (25247662354791, 25247662354802), (25247662354806, 25247662354807), (25247662354809, 25247662354812), (25247662354814, 25247662354815), (27374352416385, 27374352416386), (27374352416388, 27374352416391), (27374352416393, 27374352416394), (27374352416398, 27374352416409), (27374352416411, 27374352416414), (27374352416416, 52622014771169), (52622014771171, 52622014771174), (52622014771176, 52622014771187), (52622014771191, 52622014771192), (52622014771194, 52622014771197), (52622014771199, 52622014771200)]
-private noncomputable def V_r231 : PLift (RootS F_r231 [(3, 1), (5, 1), (13, 3), (23, 2), (31, 1), (37, 3)] I_r231 = true) := ⟨by decide +kernel⟩
-private noncomputable def c_w251 : PLift ((goW PATS 3 F_r231 (pp F_r231) (ps F_r231) 39 0 I_r231 []).isSome = true) := ⟨by decide +kernel⟩
+private noncomputable def V_r231 : PLift (RootS F_r231 [(3, 1), (5, 1), (13, 3), (23, 2), (31, 1), (37, 3)] I_r160 = true) := ⟨by decide +kernel⟩
+private noncomputable def c_w251 : PLift ((goW PATS 3 F_r231 (pp F_r231) (ps F_r231) 39 0 I_r160 []).isSome = true) := ⟨by decide +kernel⟩
 private lemma n231 (hP : PatsOK PATS) : Ext F_r231 39 0 3 :=
   (runS hP V_r231.down c_w251.down (by decide) (by decide))
 
@@ -3328,16 +3261,14 @@ private lemma n232 (hP : PatsOK PATS) : Ext F_r232 39 0 3 :=
   (runS hP V_r232.down c_w252.down (by decide) (by decide))
 
 private noncomputable def F_r233 : List (ℕ × ℕ) := [(3, 1), (5, 1), (13, 5), (23, 2), (31, 2), (37, 2)]
-private noncomputable def I_r233 : List (ℕ × ℕ) := [(0, 1), (3, 6), (8, 9), (13, 24), (26, 29), (31, 21197043370574), (21197043370576, 21197043370579), (21197043370581, 21197043370592), (21197043370596, 21197043370597), (21197043370599, 21197043370602), (21197043370604, 21197043370605), (22935268240755, 22935268240756), (22935268240758, 22935268240761), (22935268240763, 22935268240764), (22935268240768, 22935268240779), (22935268240781, 22935268240784), (22935268240786, 44132311611329), (44132311611331, 44132311611334), (44132311611336, 44132311611347), (44132311611351, 44132311611352), (44132311611354, 44132311611357), (44132311611359, 44132311611360)]
-private noncomputable def V_r233 : PLift (RootS F_r233 [(3, 1), (5, 1), (13, 3), (23, 2), (31, 2), (37, 2)] I_r233 = true) := ⟨by decide +kernel⟩
-private noncomputable def c_w253 : PLift ((goW PATS 3 F_r233 (pp F_r233) (ps F_r233) 39 0 I_r233 []).isSome = true) := ⟨by decide +kernel⟩
+private noncomputable def V_r233 : PLift (RootS F_r233 [(3, 1), (5, 1), (13, 3), (23, 2), (31, 2), (37, 2)] I_r163 = true) := ⟨by decide +kernel⟩
+private noncomputable def c_w253 : PLift ((goW PATS 3 F_r233 (pp F_r233) (ps F_r233) 39 0 I_r163 []).isSome = true) := ⟨by decide +kernel⟩
 private lemma n233 (hP : PatsOK PATS) : Ext F_r233 39 0 3 :=
   (runS hP V_r233.down c_w253.down (by decide) (by decide))
 
 private noncomputable def F_r234 : List (ℕ × ℕ) := [(3, 1), (5, 1), (13, 5), (23, 2), (31, 3), (37, 1)]
-private noncomputable def I_r234 : List (ℕ × ℕ) := [(0, 1), (3, 6), (8, 9), (13, 24), (26, 29), (31, 17734605476024), (17734605476026, 17734605476029), (17734605476031, 17734605476042), (17734605476046, 17734605476047), (17734605476049, 17734605476052), (17734605476054, 17734605476055), (19216035553065, 19216035553066), (19216035553068, 19216035553071), (19216035553073, 19216035553074), (19216035553078, 19216035553089), (19216035553091, 19216035553094), (19216035553096, 36950641029089), (36950641029091, 36950641029094), (36950641029096, 36950641029107), (36950641029111, 36950641029112), (36950641029114, 36950641029117), (36950641029119, 36950641029120)]
-private noncomputable def V_r234 : PLift (RootS F_r234 [(3, 1), (5, 1), (13, 3), (23, 2), (31, 3), (37, 1)] I_r234 = true) := ⟨by decide +kernel⟩
-private noncomputable def c_w254 : PLift ((goW PATS 3 F_r234 (pp F_r234) (ps F_r234) 39 0 I_r234 []).isSome = true) := ⟨by decide +kernel⟩
+private noncomputable def V_r234 : PLift (RootS F_r234 [(3, 1), (5, 1), (13, 3), (23, 2), (31, 3), (37, 1)] I_r165 = true) := ⟨by decide +kernel⟩
+private noncomputable def c_w254 : PLift ((goW PATS 3 F_r234 (pp F_r234) (ps F_r234) 39 0 I_r165 []).isSome = true) := ⟨by decide +kernel⟩
 private lemma n234 (hP : PatsOK PATS) : Ext F_r234 39 0 3 :=
   (runS hP V_r234.down c_w254.down (by decide) (by decide))
 
@@ -3349,24 +3280,21 @@ private lemma n235 (hP : PatsOK PATS) : Ext F_r235 39 0 3 :=
   (runS hP V_r235.down c_w255.down (by decide) (by decide))
 
 private noncomputable def F_r236 : List (ℕ × ℕ) := [(3, 1), (5, 1), (13, 5), (23, 3), (31, 1), (37, 2)]
-private noncomputable def I_r236 : List (ℕ × ℕ) := [(0, 1), (3, 6), (8, 9), (13, 24), (26, 29), (31, 15696436253654), (15696436253656, 15696436253659), (15696436253661, 15696436253672), (15696436253676, 15696436253677), (15696436253679, 15696436253682), (15696436253684, 15696436253685), (17016489339915, 17016489339916), (17016489339918, 17016489339921), (17016489339923, 17016489339924), (17016489339928, 17016489339939), (17016489339941, 17016489339944), (17016489339946, 32712925593569), (32712925593571, 32712925593574), (32712925593576, 32712925593587), (32712925593591, 32712925593592), (32712925593594, 32712925593597), (32712925593599, 32712925593600)]
-private noncomputable def V_r236 : PLift (RootS F_r236 [(3, 1), (5, 1), (13, 3), (23, 3), (31, 1), (37, 2)] I_r236 = true) := ⟨by decide +kernel⟩
-private noncomputable def c_w256 : PLift ((goW PATS 3 F_r236 (pp F_r236) (ps F_r236) 39 0 I_r236 []).isSome = true) := ⟨by decide +kernel⟩
+private noncomputable def V_r236 : PLift (RootS F_r236 [(3, 1), (5, 1), (13, 3), (23, 3), (31, 1), (37, 2)] I_r169 = true) := ⟨by decide +kernel⟩
+private noncomputable def c_w256 : PLift ((goW PATS 3 F_r236 (pp F_r236) (ps F_r236) 39 0 I_r169 []).isSome = true) := ⟨by decide +kernel⟩
 private lemma n236 (hP : PatsOK PATS) : Ext F_r236 39 0 3 :=
   (runS hP V_r236.down c_w256.down (by decide) (by decide))
 
 private noncomputable def F_r237 : List (ℕ × ℕ) := [(3, 1), (5, 1), (13, 5), (23, 3), (31, 2), (37, 1)]
-private noncomputable def I_r237 : List (ℕ × ℕ) := [(0, 1), (3, 6), (8, 9), (13, 24), (26, 29), (31, 13159197901424), (13159197901426, 13159197901429), (13159197901431, 13159197901442), (13159197901446, 13159197901447), (13159197901449, 13159197901452), (13159197901454, 13159197901455), (14257058636145, 14257058636146), (14257058636148, 14257058636151), (14257058636153, 14257058636154), (14257058636158, 14257058636169), (14257058636171, 14257058636174), (14257058636176, 27416256537569), (27416256537571, 27416256537574), (27416256537576, 27416256537587), (27416256537591, 27416256537592), (27416256537594, 27416256537597), (27416256537599, 27416256537600)]
-private noncomputable def V_r237 : PLift (RootS F_r237 [(3, 1), (5, 1), (13, 3), (23, 3), (31, 2), (37, 1)] I_r237 = true) := ⟨by decide +kernel⟩
-private noncomputable def c_w257 : PLift ((goW PATS 3 F_r237 (pp F_r237) (ps F_r237) 39 43 I_r237 []).isSome = true) := ⟨by decide +kernel⟩
-private noncomputable def c_w258 : PLift ((goW PATS 3 F_r237 (pp F_r237) (ps F_r237) 43 0 I_r237 []).isSome = true) := ⟨by decide +kernel⟩
+private noncomputable def V_r237 : PLift (RootS F_r237 [(3, 1), (5, 1), (13, 3), (23, 3), (31, 2), (37, 1)] I_r171 = true) := ⟨by decide +kernel⟩
+private noncomputable def c_w257 : PLift ((goW PATS 3 F_r237 (pp F_r237) (ps F_r237) 39 43 I_r171 []).isSome = true) := ⟨by decide +kernel⟩
+private noncomputable def c_w258 : PLift ((goW PATS 3 F_r237 (pp F_r237) (ps F_r237) 43 0 I_r171 []).isSome = true) := ⟨by decide +kernel⟩
 private lemma n237 (hP : PatsOK PATS) : Ext F_r237 39 0 3 :=
   (ext_split (runS hP V_r237.down c_w257.down (by decide) (by decide)) (runS hP V_r237.down c_w258.down (by decide) (by decide)))
 
 private noncomputable def F_r238 : List (ℕ × ℕ) := [(3, 1), (5, 1), (13, 5), (23, 4), (31, 1), (37, 1)]
-private noncomputable def I_r238 : List (ℕ × ℕ) := [(0, 1), (3, 6), (8, 9), (13, 24), (26, 29), (31, 126665728959548), (126665728959550, 126665728959553), (126665728959555, 126665728959566), (126665728959570, 126665728959571), (126665728959573, 126665728959576), (126665728959578, 126665728959579), (137511630071205, 137511630071206), (137511630071208, 137511630071211), (137511630071213, 137511630071214), (137511630071218, 137511630071229), (137511630071231, 137511630071234), (137511630071236, 264177359030753), (264177359030755, 264177359030758), (264177359030760, 264177359030771), (264177359030775, 264177359030776), (264177359030778, 264177359030781), (264177359030783, 264177359030784)]
-private noncomputable def V_r238 : PLift (RootS F_r238 [(3, 1), (5, 1), (13, 4), (23, 4), (31, 1), (37, 1)] I_r238 = true) := ⟨by decide +kernel⟩
-private noncomputable def c_w259 : PLift ((goW PATS 3 F_r238 (pp F_r238) (ps F_r238) 39 0 I_r238 []).isSome = true) := ⟨by decide +kernel⟩
+private noncomputable def V_r238 : PLift (RootS F_r238 [(3, 1), (5, 1), (13, 4), (23, 4), (31, 1), (37, 1)] I_r215 = true) := ⟨by decide +kernel⟩
+private noncomputable def c_w259 : PLift ((goW PATS 3 F_r238 (pp F_r238) (ps F_r238) 39 0 I_r215 []).isSome = true) := ⟨by decide +kernel⟩
 private lemma n238 (hP : PatsOK PATS) : Ext F_r238 39 0 3 :=
   (runS hP V_r238.down c_w259.down (by decide) (by decide))
 
@@ -3385,9 +3313,8 @@ private lemma n240 (hP : PatsOK PATS) : Ext F_r240 39 0 3 :=
   (runS hP V_r240.down c_w261.down (by decide) (by decide))
 
 private noncomputable def F_r241 : List (ℕ × ℕ) := [(3, 1), (5, 1), (13, 6), (23, 1), (31, 1), (37, 3)]
-private noncomputable def I_r241 : List (ℕ × ℕ) := [(0, 1), (3, 6), (8, 9), (13, 24), (26, 29), (31, 184829666402594), (184829666402596, 184829666402599), (184829666402601, 184829666402612), (184829666402616, 184829666402617), (184829666402619, 184829666402622), (184829666402624, 184829666402625), (201141980798655, 201141980798656), (201141980798658, 201141980798661), (201141980798663, 201141980798664), (201141980798668, 201141980798679), (201141980798681, 201141980798684), (201141980798686, 385971647201249), (385971647201251, 385971647201254), (385971647201256, 385971647201267), (385971647201271, 385971647201272), (385971647201274, 385971647201277), (385971647201279, 385971647201280)]
-private noncomputable def V_r241 : PLift (RootS F_r241 [(3, 1), (5, 1), (13, 5), (23, 1), (31, 1), (37, 3)] I_r241 = true) := ⟨by decide +kernel⟩
-private noncomputable def c_w262 : PLift ((goW PATS 3 F_r241 (pp F_r241) (ps F_r241) 39 0 I_r241 []).isSome = true) := ⟨by decide +kernel⟩
+private noncomputable def V_r241 : PLift (RootS F_r241 [(3, 1), (5, 1), (13, 5), (23, 1), (31, 1), (37, 3)] I_r221 = true) := ⟨by decide +kernel⟩
+private noncomputable def c_w262 : PLift ((goW PATS 3 F_r241 (pp F_r241) (ps F_r241) 39 0 I_r221 []).isSome = true) := ⟨by decide +kernel⟩
 private lemma n241 (hP : PatsOK PATS) : Ext F_r241 39 0 3 :=
   (runS hP V_r241.down c_w262.down (by decide) (by decide))
 
@@ -3399,16 +3326,14 @@ private lemma n242 (hP : PatsOK PATS) : Ext F_r242 39 0 3 :=
   (runS hP V_r242.down c_w263.down (by decide) (by decide))
 
 private noncomputable def F_r243 : List (ℕ × ℕ) := [(3, 1), (5, 1), (13, 6), (23, 1), (31, 2), (37, 2)]
-private noncomputable def I_r243 : List (ℕ × ℕ) := [(0, 1), (3, 6), (8, 9), (13, 24), (26, 29), (31, 155177059661588), (155177059661590, 155177059661593), (155177059661595, 155177059661606), (155177059661610, 155177059661611), (155177059661613, 155177059661616), (155177059661618, 155177059661619), (168524362290765, 168524362290766), (168524362290768, 168524362290771), (168524362290773, 168524362290774), (168524362290778, 168524362290789), (168524362290791, 168524362290794), (168524362290796, 323701421952353), (323701421952355, 323701421952358), (323701421952360, 323701421952371), (323701421952375, 323701421952376), (323701421952378, 323701421952381), (323701421952383, 323701421952384)]
-private noncomputable def V_r243 : PLift (RootS F_r243 [(3, 1), (5, 1), (13, 5), (23, 1), (31, 2), (37, 2)] I_r243 = true) := ⟨by decide +kernel⟩
-private noncomputable def c_w264 : PLift ((goW PATS 3 F_r243 (pp F_r243) (ps F_r243) 39 0 I_r243 []).isSome = true) := ⟨by decide +kernel⟩
+private noncomputable def V_r243 : PLift (RootS F_r243 [(3, 1), (5, 1), (13, 5), (23, 1), (31, 2), (37, 2)] I_r224 = true) := ⟨by decide +kernel⟩
+private noncomputable def c_w264 : PLift ((goW PATS 3 F_r243 (pp F_r243) (ps F_r243) 39 0 I_r224 []).isSome = true) := ⟨by decide +kernel⟩
 private lemma n243 (hP : PatsOK PATS) : Ext F_r243 39 0 3 :=
   (runS hP V_r243.down c_w264.down (by decide) (by decide))
 
 private noncomputable def F_r244 : List (ℕ × ℕ) := [(3, 1), (5, 1), (13, 6), (23, 1), (31, 3), (37, 1)]
-private noncomputable def I_r244 : List (ℕ × ℕ) := [(0, 1), (3, 6), (8, 9), (13, 24), (26, 29), (31, 129829259104202), (129829259104204, 129829259104207), (129829259104209, 129829259104220), (129829259104224, 129829259104225), (129829259104227, 129829259104230), (129829259104232, 129829259104233), (141196087324695, 141196087324696), (141196087324698, 141196087324701), (141196087324703, 141196087324704), (141196087324708, 141196087324719), (141196087324721, 141196087324724), (141196087324726, 271025346428897), (271025346428899, 271025346428902), (271025346428904, 271025346428915), (271025346428919, 271025346428920), (271025346428922, 271025346428925), (271025346428927, 271025346428928)]
-private noncomputable def V_r244 : PLift (RootS F_r244 [(3, 1), (5, 1), (13, 5), (23, 1), (31, 3), (37, 1)] I_r244 = true) := ⟨by decide +kernel⟩
-private noncomputable def c_w265 : PLift ((goW PATS 3 F_r244 (pp F_r244) (ps F_r244) 39 0 I_r244 []).isSome = true) := ⟨by decide +kernel⟩
+private noncomputable def V_r244 : PLift (RootS F_r244 [(3, 1), (5, 1), (13, 5), (23, 1), (31, 3), (37, 1)] I_r226 = true) := ⟨by decide +kernel⟩
+private noncomputable def c_w265 : PLift ((goW PATS 3 F_r244 (pp F_r244) (ps F_r244) 39 0 I_r226 []).isSome = true) := ⟨by decide +kernel⟩
 private lemma n244 (hP : PatsOK PATS) : Ext F_r244 39 0 3 :=
   (runS hP V_r244.down c_w265.down (by decide) (by decide))
 
@@ -3420,23 +3345,20 @@ private lemma n245 (hP : PatsOK PATS) : Ext F_r245 39 0 3 :=
   (runS hP V_r245.down c_w266.down (by decide) (by decide))
 
 private noncomputable def F_r246 : List (ℕ × ℕ) := [(3, 1), (5, 1), (13, 6), (23, 2), (31, 1), (37, 2)]
-private noncomputable def I_r246 : List (ℕ × ℕ) := [(0, 1), (3, 6), (8, 9), (13, 24), (26, 29), (31, 115324152671276), (115324152671278, 115324152671281), (115324152671283, 115324152671294), (115324152671298, 115324152671299), (115324152671301, 115324152671304), (115324152671306, 115324152671307), (125034204280245, 125034204280246), (125034204280248, 125034204280251), (125034204280253, 125034204280254), (125034204280258, 125034204280269), (125034204280271, 125034204280274), (125034204280276, 240358356951521), (240358356951523, 240358356951526), (240358356951528, 240358356951539), (240358356951543, 240358356951544), (240358356951546, 240358356951549), (240358356951551, 240358356951552)]
-private noncomputable def V_r246 : PLift (RootS F_r246 [(3, 1), (5, 1), (13, 5), (23, 2), (31, 1), (37, 2)] I_r246 = true) := ⟨by decide +kernel⟩
-private noncomputable def c_w267 : PLift ((goW PATS 3 F_r246 (pp F_r246) (ps F_r246) 39 0 I_r246 []).isSome = true) := ⟨by decide +kernel⟩
+private noncomputable def V_r246 : PLift (RootS F_r246 [(3, 1), (5, 1), (13, 5), (23, 2), (31, 1), (37, 2)] I_r230 = true) := ⟨by decide +kernel⟩
+private noncomputable def c_w267 : PLift ((goW PATS 3 F_r246 (pp F_r246) (ps F_r246) 39 0 I_r230 []).isSome = true) := ⟨by decide +kernel⟩
 private lemma n246 (hP : PatsOK PATS) : Ext F_r246 39 0 3 :=
   (runS hP V_r246.down c_w267.down (by decide) (by decide))
 
 private noncomputable def F_r247 : List (ℕ × ℕ) := [(3, 1), (5, 1), (13, 6), (23, 2), (31, 2), (37, 1)]
-private noncomputable def I_r247 : List (ℕ × ℕ) := [(0, 1), (3, 6), (8, 9), (13, 24), (26, 29), (31, 96682671647666), (96682671647668, 96682671647671), (96682671647673, 96682671647684), (96682671647688, 96682671647689), (96682671647691, 96682671647694), (96682671647696, 96682671647697), (104758387369935, 104758387369936), (104758387369938, 104758387369941), (104758387369943, 104758387369944), (104758387369948, 104758387369959), (104758387369961, 104758387369964), (104758387369966, 201441059017601), (201441059017603, 201441059017606), (201441059017608, 201441059017619), (201441059017623, 201441059017624), (201441059017626, 201441059017629), (201441059017631, 201441059017632)]
-private noncomputable def V_r247 : PLift (RootS F_r247 [(3, 1), (5, 1), (13, 5), (23, 2), (31, 2), (37, 1)] I_r247 = true) := ⟨by decide +kernel⟩
-private noncomputable def c_w268 : PLift ((goW PATS 3 F_r247 (pp F_r247) (ps F_r247) 39 0 I_r247 []).isSome = true) := ⟨by decide +kernel⟩
+private noncomputable def V_r247 : PLift (RootS F_r247 [(3, 1), (5, 1), (13, 5), (23, 2), (31, 2), (37, 1)] I_r232 = true) := ⟨by decide +kernel⟩
+private noncomputable def c_w268 : PLift ((goW PATS 3 F_r247 (pp F_r247) (ps F_r247) 39 0 I_r232 []).isSome = true) := ⟨by decide +kernel⟩
 private lemma n247 (hP : PatsOK PATS) : Ext F_r247 39 0 3 :=
   (runS hP V_r247.down c_w268.down (by decide) (by decide))
 
 private noncomputable def F_r248 : List (ℕ × ℕ) := [(3, 1), (5, 1), (13, 6), (23, 3), (31, 1), (37, 1)]
-private noncomputable def I_r248 : List (ℕ × ℕ) := [(0, 1), (3, 6), (8, 9), (13, 24), (26, 29), (31, 71593533729434), (71593533729436, 71593533729439), (71593533729441, 71593533729452), (71593533729456, 71593533729457), (71593533729459, 71593533729462), (71593533729464, 71593533729465), (77723964822855, 77723964822856), (77723964822858, 77723964822861), (77723964822863, 77723964822864), (77723964822868, 77723964822879), (77723964822881, 77723964822884), (77723964822886, 149317498552289), (149317498552291, 149317498552294), (149317498552296, 149317498552307), (149317498552311, 149317498552312), (149317498552314, 149317498552317), (149317498552319, 149317498552320)]
-private noncomputable def V_r248 : PLift (RootS F_r248 [(3, 1), (5, 1), (13, 5), (23, 3), (31, 1), (37, 1)] I_r248 = true) := ⟨by decide +kernel⟩
-private noncomputable def c_w269 : PLift ((goW PATS 3 F_r248 (pp F_r248) (ps F_r248) 39 0 I_r248 []).isSome = true) := ⟨by decide +kernel⟩
+private noncomputable def V_r248 : PLift (RootS F_r248 [(3, 1), (5, 1), (13, 5), (23, 3), (31, 1), (37, 1)] I_r235 = true) := ⟨by decide +kernel⟩
+private noncomputable def c_w269 : PLift ((goW PATS 3 F_r248 (pp F_r248) (ps F_r248) 39 0 I_r235 []).isSome = true) := ⟨by decide +kernel⟩
 private lemma n248 (hP : PatsOK PATS) : Ext F_r248 39 0 3 :=
   (runS hP V_r248.down c_w269.down (by decide) (by decide))
 
@@ -3469,9 +3391,8 @@ private lemma n252 (hP : PatsOK PATS) : Ext F_r252 39 0 3 :=
   (runS hP V_r252.down c_w273.down (by decide) (by decide))
 
 private noncomputable def F_r253 : List (ℕ × ℕ) := [(3, 1), (5, 1), (13, 7), (23, 3), (31, 1), (37, 1)]
-private noncomputable def I_r253 : List (ℕ × ℕ) := [(0, 1), (3, 6), (8, 9), (13, 24), (26, 29), (31, 71593533729434), (71593533729436, 71593533729439), (71593533729441, 71593533729452), (71593533729456, 71593533729457), (71593533729459, 71593533729462), (71593533729464, 71593533729465), (77723964822855, 77723964822856), (77723964822858, 77723964822861), (77723964822863, 77723964822864), (77723964822868, 77723964822879), (77723964822881, 77723964822884), (77723964822886, 149317498552289), (149317498552291, 149317498552294), (149317498552296, 149317498552307), (149317498552311, 149317498552312), (149317498552314, 149317498552317), (149317498552319, 149317498552320)]
-private noncomputable def V_r253 : PLift (RootS F_r253 [(3, 1), (5, 1), (13, 5), (23, 3), (31, 1), (37, 1)] I_r253 = true) := ⟨by decide +kernel⟩
-private noncomputable def c_w274 : PLift ((goW PATS 3 F_r253 (pp F_r253) (ps F_r253) 39 0 I_r253 []).isSome = true) := ⟨by decide +kernel⟩
+private noncomputable def V_r253 : PLift (RootS F_r253 [(3, 1), (5, 1), (13, 5), (23, 3), (31, 1), (37, 1)] I_r235 = true) := ⟨by decide +kernel⟩
+private noncomputable def c_w274 : PLift ((goW PATS 3 F_r253 (pp F_r253) (ps F_r253) 39 0 I_r235 []).isSome = true) := ⟨by decide +kernel⟩
 private lemma n253 (hP : PatsOK PATS) : Ext F_r253 39 0 3 :=
   (runS hP V_r253.down c_w274.down (by decide) (by decide))
 
@@ -3513,13 +3434,13 @@ private lemma n258 (hP : PatsOK PATS) : Ext F_r258 39 0 3 :=
 private lemma link : Facts → Closes [(3, 1, true), (5, 1, true), (13, 1, false), (23, 1, false), (31, 1, false), (37, 1, false)] 39 3 (10 ^ 21) := by
   intro hf xs ys ⟨hxs0, hys, hlen⟩ ⟨hpr, hpw⟩ n hlt hW hD
   have hP := hPats hf
-  rcases List.forall₂_cons_left_iff.mp hxs0 with ⟨⟨p0, e0⟩, xs1, hs0, hxs1, rfl⟩
-  rcases List.forall₂_cons_left_iff.mp hxs1 with ⟨⟨p1, e1⟩, xs2, hs1, hxs2, rfl⟩
-  rcases List.forall₂_cons_left_iff.mp hxs2 with ⟨⟨p2, e2⟩, xs3, hs2, hxs3, rfl⟩
-  rcases List.forall₂_cons_left_iff.mp hxs3 with ⟨⟨p3, e3⟩, xs4, hs3, hxs4, rfl⟩
-  rcases List.forall₂_cons_left_iff.mp hxs4 with ⟨⟨p4, e4⟩, xs5, hs4, hxs5, rfl⟩
-  rcases List.forall₂_cons_left_iff.mp hxs5 with ⟨⟨p5, e5⟩, xs6, hs5, hxs6, rfl⟩
-  rcases List.forall₂_nil_left_iff.mp hxs6 with rfl
+  rcases forall₂_cons_left_iff.1 hxs0 with ⟨⟨p0, e0⟩, xs1, hs0, hxs1, rfl⟩
+  rcases forall₂_cons_left_iff.1 hxs1 with ⟨⟨p1, e1⟩, xs2, hs1, hxs2, rfl⟩
+  rcases forall₂_cons_left_iff.1 hxs2 with ⟨⟨p2, e2⟩, xs3, hs2, hxs3, rfl⟩
+  rcases forall₂_cons_left_iff.1 hxs3 with ⟨⟨p3, e3⟩, xs4, hs3, hxs4, rfl⟩
+  rcases forall₂_cons_left_iff.1 hxs4 with ⟨⟨p4, e4⟩, xs5, hs4, hxs5, rfl⟩
+  rcases forall₂_cons_left_iff.1 hxs5 with ⟨⟨p5, e5⟩, xs6, hs5, hxs6, rfl⟩
+  rcases List.forall₂_nil_left_iff.1 hxs6 with rfl
   rcases hs0 with ⟨_, rfl, _, he0⟩
   obtain rfl : e0 = 1 := (he0 rfl).symm
   rcases hs1 with ⟨_, rfl, _, he1⟩

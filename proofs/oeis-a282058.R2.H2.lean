@@ -1,5 +1,7 @@
 import OMAReductions.R_oeis_a282058_R2
 import Mathlib
+open Int (emod_lt_of_pos emod_nonneg odd_iff)
+open Finset (mem_insert)
 
 /-!
 An integral quaternion of norm p rotates a ternary vector and multiplies
@@ -65,74 +67,16 @@ open OMA.S_oeis_a282058
 theorem base_four {m : ℕ} (hm : m ∈ known) :
     ∃ x y z : ℤ, x % 2 = 1 ∧ y % 2 = z % 2 ∧
       x^2 + (4*y)^2+(4*z)^2 = 8*(m:ℤ)+1 := by
-  have hcases : m = 4 ∨ m = 7 ∨ m = 9 ∨ m = 14 ∨ m = 22 ∨
-    m = 42 ∨ m = 43 ∨ m = 48 ∨ m = 52 ∨ m = 67 ∨
-    m = 69 ∨ m = 72 ∨ m = 87 ∨ m = 114 ∨ m = 144 ∨
-    m = 157 ∨ m = 159 ∨ m = 169 ∨ m = 357 ∨ m = 402 ∨
-    m = 489 ∨ m = 507 ∨ m = 939 ∨ m = 952 ∨ m = 1029 := by
-    simpa only [known, Finset.mem_insert, Finset.mem_singleton] using hm
-  rcases hcases with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-  · exact ⟨1, 1, 1, by decide, by decide, by decide⟩
-  · exact ⟨5, 1, 1, by decide, by decide, by decide⟩
-  · exact ⟨3, 0, 2, by decide, by decide, by decide⟩
-  · exact ⟨7, 0, 2, by decide, by decide, by decide⟩
-  · exact ⟨7, 2, 2, by decide, by decide, by decide⟩
-  · exact ⟨7, 3, 3, by decide, by decide, by decide⟩
-  · exact ⟨5, 2, 4, by decide, by decide, by decide⟩
-  · exact ⟨15, 1, 3, by decide, by decide, by decide⟩
-  · exact ⟨1, 1, 5, by decide, by decide, by decide⟩
-  · exact ⟨5, 4, 4, by decide, by decide, by decide⟩
-  · exact ⟨3, 3, 5, by decide, by decide, by decide⟩
-  · exact ⟨1, 0, 6, by decide, by decide, by decide⟩
-  · exact ⟨11, 0, 6, by decide, by decide, by decide⟩
-  · exact ⟨9, 4, 6, by decide, by decide, by decide⟩
-  · exact ⟨1, 6, 6, by decide, by decide, by decide⟩
-  · exact ⟨13, 2, 8, by decide, by decide, by decide⟩
-  · exact ⟨11, 6, 6, by decide, by decide, by decide⟩
-  · exact ⟨13, 5, 7, by decide, by decide, by decide⟩
-  · exact ⟨3, 3, 13, by decide, by decide, by decide⟩
-  · exact ⟨9, 0, 14, by decide, by decide, by decide⟩
-  · exact ⟨3, 10, 12, by decide, by decide, by decide⟩
-  · exact ⟨21, 1, 15, by decide, by decide, by decide⟩
-  · exact ⟨5, 12, 18, by decide, by decide, by decide⟩
-  · exact ⟨17, 13, 17, by decide, by decide, by decide⟩
-  · exact ⟨3, 15, 17, by decide, by decide, by decide⟩
+  revert m
+  simp only [known, mem_insert, Finset.mem_singleton, forall_eq_or_imp, forall_eq]
+  refine ⟨⟨1, 1, 1, ?_⟩, ⟨5, 1, 1, ?_⟩, ⟨3, 0, 2, ?_⟩, ⟨7, 0, 2, ?_⟩, ⟨7, 2, 2, ?_⟩, ⟨7, 3, 3, ?_⟩, ⟨5, 2, 4, ?_⟩, ⟨15, 1, 3, ?_⟩, ⟨1, 1, 5, ?_⟩, ⟨5, 4, 4, ?_⟩, ⟨3, 3, 5, ?_⟩, ⟨1, 0, 6, ?_⟩, ⟨11, 0, 6, ?_⟩, ⟨9, 4, 6, ?_⟩, ⟨1, 6, 6, ?_⟩, ⟨13, 2, 8, ?_⟩, ⟨11, 6, 6, ?_⟩, ⟨13, 5, 7, ?_⟩, ⟨3, 3, 13, ?_⟩, ⟨9, 0, 14, ?_⟩, ⟨3, 10, 12, ?_⟩, ⟨21, 1, 15, ?_⟩, ⟨5, 12, 18, ?_⟩, ⟨17, 13, 17, ?_⟩, ⟨3, 15, 17, ?_⟩⟩ <;> decide
 
 theorem base_two {m : ℕ} (hm : m ∈ known) :
     ∃ x y z : ℤ, x % 2 = 1 ∧ y % 2 = 1 ∧ z % 2 = 1 ∧
       x^2 + (2*y)^2+(2*z)^2 = 8*(m:ℤ)+1 := by
-  have hcases : m = 4 ∨ m = 7 ∨ m = 9 ∨ m = 14 ∨ m = 22 ∨
-    m = 42 ∨ m = 43 ∨ m = 48 ∨ m = 52 ∨ m = 67 ∨
-    m = 69 ∨ m = 72 ∨ m = 87 ∨ m = 114 ∨ m = 144 ∨
-    m = 157 ∨ m = 159 ∨ m = 169 ∨ m = 357 ∨ m = 402 ∨
-    m = 489 ∨ m = 507 ∨ m = 939 ∨ m = 952 ∨ m = 1029 := by
-    simpa only [known, Finset.mem_insert, Finset.mem_singleton] using hm
-  rcases hcases with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-  · exact ⟨5, 1, 1, by decide, by decide, by decide, by decide⟩
-  · exact ⟨7, 1, 1, by decide, by decide, by decide, by decide⟩
-  · exact ⟨1, 3, 3, by decide, by decide, by decide, by decide⟩
-  · exact ⟨3, 1, 5, by decide, by decide, by decide, by decide⟩
-  · exact ⟨13, 1, 1, by decide, by decide, by decide, by decide⟩
-  · exact ⟨3, 1, 9, by decide, by decide, by decide, by decide⟩
-  · exact ⟨7, 5, 7, by decide, by decide, by decide, by decide⟩
-  · exact ⟨5, 3, 9, by decide, by decide, by decide, by decide⟩
-  · exact ⟨5, 7, 7, by decide, by decide, by decide, by decide⟩
-  · exact ⟨7, 1, 11, by decide, by decide, by decide, by decide⟩
-  · exact ⟨15, 1, 9, by decide, by decide, by decide, by decide⟩
-  · exact ⟨21, 3, 5, by decide, by decide, by decide, by decide⟩
-  · exact ⟨7, 9, 9, by decide, by decide, by decide, by decide⟩
-  · exact ⟨3, 1, 15, by decide, by decide, by decide, by decide⟩
-  · exact ⟨21, 3, 13, by decide, by decide, by decide, by decide⟩
-  · exact ⟨1, 5, 17, by decide, by decide, by decide, by decide⟩
-  · exact ⟨7, 9, 15, by decide, by decide, by decide, by decide⟩
-  · exact ⟨1, 7, 17, by decide, by decide, by decide, by decide⟩
-  · exact ⟨33, 1, 21, by decide, by decide, by decide, by decide⟩
-  · exact ⟨3, 19, 21, by decide, by decide, by decide, by decide⟩
-  · exact ⟨15, 9, 29, by decide, by decide, by decide, by decide⟩
-  · exact ⟨23, 21, 21, by decide, by decide, by decide, by decide⟩
-  · exact ⟨9, 3, 43, by decide, by decide, by decide, by decide⟩
-  · exact ⟨5, 7, 43, by decide, by decide, by decide, by decide⟩
-  · exact ⟨31, 27, 33, by decide, by decide, by decide, by decide⟩
+  revert m
+  simp only [known, mem_insert, Finset.mem_singleton, forall_eq_or_imp, forall_eq]
+  refine ⟨⟨5, 1, 1, ?_⟩, ⟨7, 1, 1, ?_⟩, ⟨1, 3, 3, ?_⟩, ⟨3, 1, 5, ?_⟩, ⟨13, 1, 1, ?_⟩, ⟨3, 1, 9, ?_⟩, ⟨7, 5, 7, ?_⟩, ⟨5, 3, 9, ?_⟩, ⟨5, 7, 7, ?_⟩, ⟨7, 1, 11, ?_⟩, ⟨15, 1, 9, ?_⟩, ⟨21, 3, 5, ?_⟩, ⟨7, 9, 9, ?_⟩, ⟨3, 1, 15, ?_⟩, ⟨21, 3, 13, ?_⟩, ⟨1, 5, 17, ?_⟩, ⟨7, 9, 15, ?_⟩, ⟨1, 7, 17, ?_⟩, ⟨33, 1, 21, ?_⟩, ⟨3, 19, 21, ?_⟩, ⟨15, 9, 29, ?_⟩, ⟨23, 21, 21, ?_⟩, ⟨9, 3, 43, ?_⟩, ⟨5, 7, 43, ?_⟩, ⟨31, 27, 33, ?_⟩⟩ <;> decide
 
 end A282058
 
@@ -224,14 +168,14 @@ private theorem transform_divisible_small :
 private def reduce (m : ℕ) (hm : 0 < m) (z : ℤ) : Fin m :=
   ⟨(z % m).toNat, by
     have hm' : (0 : ℤ) < m := by exact_mod_cast hm
-    have hlt := Int.emod_lt_of_pos z hm'
+    have hlt := emod_lt_of_pos z hm'
     omega⟩
 
 private theorem reduce_val (m : ℕ) (hm : 0 < m) (z : ℤ) :
     ((reduce m hm z).val : ℤ) = z % m := by
   change ((z % (m : ℤ)).toNat : ℤ) = z % (m : ℤ)
   have hm' : (m : ℤ) ≠ 0 := by exact_mod_cast hm.ne'
-  exact Int.toNat_of_nonneg (Int.emod_nonneg z hm')
+  exact Int.toNat_of_nonneg (emod_nonneg z hm')
 
 private theorem reduce_modEq (m : ℕ) (hm : 0 < m) (z : ℤ) :
     (reduce m hm z).val ≡ z [ZMOD (m : ℤ)] := by
@@ -450,9 +394,9 @@ private theorem next_power_dvd {n : ℕ} {v w : ℤ}
 private theorem zero_of_all_three_powers {v : ℤ}
     (h : ∀ n : ℕ, (3 : ℤ) ^ (n + 1) ∣ v) : v = 0 := by
   by_contra hv
-  have hpos : 0 < v.natAbs := Nat.pos_of_ne_zero (fun heq => hv (Int.natAbs_eq_zero.mp heq))
+  have hpos : 0 < v.natAbs := Nat.pos_of_ne_zero (fun heq => hv (Int.natAbs_eq_zero.1 heq))
   have hdvd : (3 : ℕ) ^ (v.natAbs + 1) ∣ v.natAbs := by
-    have hAbs := Int.natAbs_dvd_natAbs.mpr (h v.natAbs)
+    have hAbs := Int.natAbs_dvd_natAbs.2 (h v.natAbs)
     rw [Int.natAbs_pow] at hAbs
     exact hAbs
   have hlarge : v.natAbs + 1 < (3 : ℕ) ^ (v.natAbs + 1) :=
@@ -552,8 +496,8 @@ private theorem desired_of_congr {v w : ℤ × ℤ × ℤ}
 
 private theorem residue_parity (v s : ℤ) (hs0 : 0 ≤ s) (hs2 : s < 2) (hv : v % 2 = s) :
     ∃ i : Fin 4, v ≡ 2*(i.val : ℤ)+s [ZMOD 8] := by
-  have hv0 := Int.emod_nonneg v (by decide : (8 : ℤ) ≠ 0)
-  have hv8 := Int.emod_lt_of_pos v (by decide : (0 : ℤ) < 8)
+  have hv0 := emod_nonneg v (by decide : (8 : ℤ) ≠ 0)
+  have hv8 := emod_lt_of_pos v (by decide : (0 : ℤ) < 8)
   have hq : 0 ≤ v%8/2 := by omega
   let i : Fin 4 := ⟨(v%8/2).toNat, by omega⟩
   refine ⟨i, ?_⟩
@@ -587,8 +531,8 @@ theorem one_odd (a b c d x y z : ℤ)
   obtain ⟨C,hC⟩ := residue_even c hc
   obtain ⟨D,hD⟩ := residue_even d hd
   obtain ⟨X,hX⟩ := residue_odd x hx
-  have he0 := Int.emod_nonneg y (by decide : (2 : ℤ) ≠ 0)
-  have he2 := Int.emod_lt_of_pos y (by decide : (0 : ℤ) < 2)
+  have he0 := emod_nonneg y (by decide : (2 : ℤ) ≠ 0)
+  have he2 := emod_lt_of_pos y (by decide : (0 : ℤ) < 2)
   let E : Fin 2 := ⟨(y%2).toNat, by omega⟩
   have he : (E.val : ℤ) = y%2 := Int.toNat_of_nonneg he0
   have scale (v : ℤ) (h : v%2=y%2) : 4*v ≡ 4*(E.val : ℤ) [ZMOD 8] := by
@@ -626,7 +570,7 @@ theorem three_odd (a b c d x y z : ℤ)
   rcases three_odd_table A B C D X Y Z with h | h
   · obtain ⟨pX,pY,pZ⟩ := move_residues hA hB hC hD hX (hY.mul_left 2) (hZ.mul_left 2)
     exact Or.inl (desired_of_congr pX pY pZ h)
-  · have hB' := (Int.neg_modEq_neg).mpr hB
+  · have hB' := (Int.neg_modEq_neg).2 hB
     obtain ⟨pX,pY,pZ⟩ := move_residues hA hB' hC hD hX (hY.mul_left 2) (hZ.mul_left 2)
     exact Or.inr (desired_of_congr pX pY pZ h)
 
@@ -637,7 +581,7 @@ theorem decode_rotation (v : ℤ × ℤ × ℤ) (hv : Desired v) :
   rcases hv with ⟨h1,h2,h3,h4⟩
   have hY : v.2.1 = 4*(v.2.1/4) := by omega
   have hZ : v.2.2 = 4*(v.2.2/4) := by omega
-  refine ⟨Int.odd_iff.mpr h1, Int.odd_iff.mpr (by omega), ?_⟩
+  refine ⟨odd_iff.2 h1, odd_iff.2 (by omega), ?_⟩
   calc
     _ = v.1^2 + (4*(v.2.1/4))^2+(4*(v.2.2/4))^2 := by
       nth_rw 1 [hY]
@@ -658,8 +602,8 @@ private theorem sq_mod_four (x : ℤ) : x ^ 2 ≡ x % 2 [ZMOD 4] := by
     rw [← Int.mul_emod]
   have h2 : (x % 2) % 4 = (x % 4) % 2 := by omega
   rw [hs, h2]
-  have hlo := Int.emod_nonneg x (by decide : (4 : ℤ) ≠ 0)
-  have hhi := Int.emod_lt_of_pos x (by decide : (0 : ℤ) < 4)
+  have hlo := emod_nonneg x (by decide : (4 : ℤ) ≠ 0)
+  have hhi := emod_lt_of_pos x (by decide : (0 : ℤ) < 4)
   interval_cases hx : x % 4 using hlo, hhi <;> norm_num [hx]
 
 private theorem odd_square_count (a b c d : ℤ) :
@@ -723,9 +667,9 @@ private theorem one_odd_mixed_residues {p : ℕ}
   by_contra hnone
   have hp3 : (p : ℤ) % 3 ≠ 0 := by
     intro hzero
-    have hthree : (3 : ℤ) ∣ (p : ℤ) := Int.dvd_iff_emod_eq_zero.mpr hzero
+    have hthree : (3 : ℤ) ∣ (p : ℤ) := Int.dvd_iff_emod_eq_zero.2 hzero
     have hdvd : (3 : ℕ) ∣ p := by exact_mod_cast hthree
-    rcases (Nat.dvd_prime hp).mp hdvd with h | h <;> omega
+    rcases (Nat.dvd_prime hp).1 hdvd with h | h <;> omega
   have hsame (a b c d : ℤ) (hnorm : a^2+b^2+c^2+d^2 = (p : ℤ))
       (ha : a % 2 = 1) (hb : b % 2 = 0) (hc : c % 2 = 0) (hd : d % 2 = 0) :
       b % 4 = c % 4 ∧ c % 4 = d % 4 := by
@@ -768,7 +712,7 @@ private theorem finish_rotation {m p : ℕ} {a b c d x y z : ℤ}
 theorem prime_square_lifts : OMA.R_oeis_a282058_R2.H2 := by
   intro m hm p hp hlarge
   have hodd : Odd p := hp.eq_two_or_odd'.resolve_left (by omega)
-  have hp2 : (p : ℤ) % 2 = 1 := Int.odd_iff.mp (by exact_mod_cast hodd)
+  have hp2 : (p : ℤ) % 2 = 1 := odd_iff.1 (by exact_mod_cast hodd)
   rcases (show (p : ℤ) % 4 = 1 ∨ (p : ℤ) % 4 = 3 from by omega) with hp4 | hp4
   · obtain ⟨a, b, c, d, hn, ha, hb, hc, hd, hcd⟩ := one_odd_mixed_residues hp hlarge hp4
     obtain ⟨x, y, z, hx, hyz, hbase⟩ := base_four hm

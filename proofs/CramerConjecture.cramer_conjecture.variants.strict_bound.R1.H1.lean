@@ -3,7 +3,6 @@ import OMAReductions.R_CramerConjecture_cramer_conjecture_variants_strict_bound_
 namespace OMA.CraSB
 
 -- Step CramerConjecture.cramer_conjecture.variants.strict_bound.R1.H1: hypothesis H1 of reduction CramerConjecture.cramer_conjecture.variants.strict_bound.R1
--- Credit: @dogaozden
 
 /-- The first 51 primes. -/
 def L : List ℕ := [2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47, 53, 59, 61, 67, 71, 73, 79, 83, 89, 97, 101, 103, 107, 109, 113, 127, 131, 137, 139, 149, 151, 157, 163, 167, 173, 179, 181, 191, 193, 197, 199, 211, 223, 227, 229, 233]
@@ -21,8 +20,8 @@ lemma nth_eq (i : ℕ) (hi : i < 51 := by omega) :
   exact this
 
 /-- One index: the gap `q - p` is below `(k/4)^2 < (log p)^2`. -/
-lemma key {n : ℕ} (p q k : ℕ) (hn : Nat.nth Nat.Prime n = p)
-    (hn1 : Nat.nth Nat.Prime (n + 1) = q)
+lemma key {n : ℕ} (p q k : ℕ) (hn : Nat.nth Nat.Prime n = p := by exact nth_eq _)
+    (hn1 : Nat.nth Nat.Prime (n + 1) = q := by exact nth_eq _)
     (hpq : p < q := by norm_num) (hp : 0 < p := by norm_num) (hk0 : 0 < k := by norm_num)
     (hk : (q - p) * 16 ≤ k ^ 2 := by norm_num)
     (he : (2.7182818286 : ℝ) ^ k < (p : ℝ) ^ 4 := by norm_num) :
@@ -54,53 +53,6 @@ open OMA.CraSB
 
 theorem OMA.solution : OMA.R_CramerConjecture_cramer_conjecture_variants_strict_bound_R1.H1 := by
   intro n hn4 hn
-  have e0 := nth_eq n
-  have e1 := nth_eq (n + 1)
   interval_cases n
-  · exact key 11 13 6 e0 e1
-  · exact key 13 17 8 e0 e1
-  · exact key 17 19 6 e0 e1
-  · exact key 19 23 8 e0 e1
-  · exact key 23 29 10 e0 e1
-  · exact key 29 31 6 e0 e1
-  · exact key 31 37 10 e0 e1
-  · exact key 37 41 8 e0 e1
-  · exact key 41 43 6 e0 e1
-  · exact key 43 47 8 e0 e1
-  · exact key 47 53 10 e0 e1
-  · exact key 53 59 10 e0 e1
-  · exact key 59 61 6 e0 e1
-  · exact key 61 67 10 e0 e1
-  · exact key 67 71 8 e0 e1
-  · exact key 71 73 6 e0 e1
-  · exact key 73 79 10 e0 e1
-  · exact key 79 83 8 e0 e1
-  · exact key 83 89 10 e0 e1
-  · exact key 89 97 12 e0 e1
-  · exact key 97 101 8 e0 e1
-  · exact key 101 103 6 e0 e1
-  · exact key 103 107 8 e0 e1
-  · exact key 107 109 6 e0 e1
-  · exact key 109 113 8 e0 e1
-  · exact key 113 127 15 e0 e1
-  · exact key 127 131 8 e0 e1
-  · exact key 131 137 10 e0 e1
-  · exact key 137 139 6 e0 e1
-  · exact key 139 149 13 e0 e1
-  · exact key 149 151 6 e0 e1
-  · exact key 151 157 10 e0 e1
-  · exact key 157 163 10 e0 e1
-  · exact key 163 167 8 e0 e1
-  · exact key 167 173 10 e0 e1
-  · exact key 173 179 10 e0 e1
-  · exact key 179 181 6 e0 e1
-  · exact key 181 191 13 e0 e1
-  · exact key 191 193 6 e0 e1
-  · exact key 193 197 8 e0 e1
-  · exact key 197 199 6 e0 e1
-  · exact key 199 211 14 e0 e1
-  · exact key 211 223 14 e0 e1
-  · exact key 223 227 8 e0 e1
-  · exact key 227 229 6 e0 e1
-  · exact key 229 233 8 e0 e1
+  exacts [key 11 13 6, key 13 17 8, key 17 19 6, key 19 23 8, key 23 29 10, key 29 31 6, key 31 37 10, key 37 41 8, key 41 43 6, key 43 47 8, key 47 53 10, key 53 59 10, key 59 61 6, key 61 67 10, key 67 71 8, key 71 73 6, key 73 79 10, key 79 83 8, key 83 89 10, key 89 97 12, key 97 101 8, key 101 103 6, key 103 107 8, key 107 109 6, key 109 113 8, key 113 127 15, key 127 131 8, key 131 137 10, key 137 139 6, key 139 149 13, key 149 151 6, key 151 157 10, key 157 163 10, key 163 167 8, key 167 173 10, key 173 179 10, key 179 181 6, key 181 191 13, key 191 193 6, key 193 197 8, key 197 199 6, key 199 211 14, key 211 223 14, key 223 227 8, key 227 229 6, key 229 233 8]
 
