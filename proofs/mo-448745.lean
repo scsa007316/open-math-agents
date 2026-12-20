@@ -1,26 +1,23 @@
 import OMAStatements.S_mo_448745
+set_option maxHeartbeats 800000 in
+section
 open OMA.S_mo_448745 Filter Topology
 noncomputable section
 namespace OMA_Helpers
 abbrev B := H →L[ℂ] H
 
-set_option maxHeartbeats 800000 in
 def u (i : ℕ) : H := lp.single 2 i 1
-set_option maxHeartbeats 800000 in
 lemma uu (j i : ℕ) : u j i = if i = j then 1 else 0 := by
   by_cases h : i = j
   · subst i; simp [u]
   · simp [u,h]
-set_option maxHeartbeats 800000 in
 lemma ent (x : H) (i : ℕ) : inner ℂ (u i) x = x i := by
   rw [u, lp.inner_single_left]
   simp
-set_option maxHeartbeats 800000 in
 lemma entry (T : B) (i j : ℕ) : (star T : B) (u j) i = star (T (u i) j) := by
   rw [← ent, ContinuousLinearMap.star_eq_adjoint, ContinuousLinearMap.adjoint_inner_right,
     ← ent]
   exact (inner_conj_symm _ _).symm
-set_option maxHeartbeats 800000 in
 lemma bext {T U : B} (h : ∀ i j, T (u j) i = U (u j) i) : T = U := by
   have he : star T = star U := by
     apply ContinuousLinearMap.ext
@@ -32,14 +29,11 @@ lemma bext {T U : B} (h : ∀ i j, T (u j) i = U (u j) i) : T = U := by
       ContinuousLinearMap.star_eq_adjoint, ContinuousLinearMap.adjoint_inner_right,
       ContinuousLinearMap.adjoint_inner_right, hu]
   exact star_injective he
-set_option maxHeartbeats 800000 in
 lemma hs (x : H) : HasSum (fun i => ‖x i‖ ^ 2) (‖x‖ ^ 2) := by
   simpa using lp.hasSum_norm (by norm_num : 0 < (2 : ENNReal).toReal) x
-set_option maxHeartbeats 800000 in
 lemma fs (x : H) (s : Finset ℕ) : ∑ i ∈ s, ‖x i‖ ^ 2 ≤ ‖x‖ ^ 2 :=
   ge_of_tendsto (hs x) (eventually_atTop.2 ⟨s, fun _ ht =>
     Finset.sum_le_sum_of_subset_of_nonneg ht fun _ _ _ => sq_nonneg _⟩)
-set_option maxHeartbeats 800000 in
 def build (f : H → ℕ → ℂ) (C : ℝ) (hc : 0 ≤ C)
     (hb : ∀ x s, ∑ i ∈ s, ‖f x i‖^2 ≤ (C * ‖x‖)^2)
     (ha : ∀ x y i, f (x+y) i = f x i + f y i)
@@ -52,7 +46,6 @@ def build (f : H → ℕ → ℂ) (C : ℝ) (hc : 0 ≤ C)
     C (by
       intro x
       exact le_of_sq_le_sq (le_of_tendsto (hs _) (Eventually.of_forall (hb x))) (by positivity))
-set_option maxHeartbeats 800000 in
 def pick (k : ℕ → ℕ) (hk : Function.Injective k) : B :=
   build (fun x i => x (k i)) 1 zero_le_one (by
     intro x s
@@ -60,22 +53,14 @@ def pick (k : ℕ → ℕ) (hk : Function.Injective k) : B :=
     simpa only [Finset.sum_image hk.injOn] using fs x (s.image k))
     (by intros; rfl) (by intros; rfl)
 abbrev I := ℕ × ℕ
-set_option maxHeartbeats 800000 in
 def p := (Denumerable.eqv (ℕ × ℕ × ℕ)).symm
-set_option maxHeartbeats 800000 in
 def b (i : ℕ) : I := ((p i).1, (p i).2.1 + (p i).2.2)
-set_option maxHeartbeats 800000 in
 def g (i : ℕ) := (p i).2.2
-set_option maxHeartbeats 800000 in
 def r (a : I) (j : ℕ) := p.symm (a.1,a.2-j,j)
-set_option maxHeartbeats 800000 in
 lemma br {a : I} {j : ℕ} (h : j ≤ a.2) : b (r a j) = a := by
   simp [b,r,Nat.sub_add_cancel h]
-set_option maxHeartbeats 800000 in
 lemma rg (i : ℕ) : r (b i) (g i) = i := by simp [b,r,g]
-set_option maxHeartbeats 800000 in
 lemma gr (a : I) : Function.LeftInverse g (r a) := by intro i; simp [g,r]
-set_option maxHeartbeats 800000 in
 def S (a : I) := (Finset.range (a.2+1)).image (r a)
 @[simp] lemma memS (a : I) (i : ℕ) : i ∈ S a ↔ b i = a := by
   constructor
@@ -85,9 +70,7 @@ def S (a : I) := (Finset.range (a.2+1)).image (r a)
   · rintro rfl
     exact Finset.mem_image.mpr ⟨g i, Finset.mem_range.mpr (by simp [g,b]), rg i⟩
 
-set_option maxHeartbeats 800000 in
 def good (k : ℕ → ℕ) := ∀ a, Set.InjOn k (S a : Set ℕ)
-set_option maxHeartbeats 800000 in
 lemma gg : good g := by
   intro a i hi j hj h
   have x := rg i
@@ -96,18 +79,15 @@ lemma gg : good g := by
   rw [(memS a j).mp hj] at y
   exact x.symm.trans y
 
-set_option maxHeartbeats 800000 in
 def part (k : ℕ → ℕ) (a : I) : B :=
   ∑ j ∈ S a, (lp.evalCLM ℂ (fun _ : ℕ => ℂ) 2 j).smulRight (u (k j))
 
-set_option maxHeartbeats 800000 in
 lemma pa (k : ℕ → ℕ) (a : I) (x : H) (i : ℕ) :
     part k a x i = ∑ j ∈ S a, x j * (if i = k j then 1 else 0) := by
   simp only [part, ContinuousLinearMap.sum_apply, ContinuousLinearMap.smulRight_apply,
     lp.coeFn_sum, Finset.sum_apply, lp.coeFn_smul, Pi.smul_apply, smul_eq_mul, uu]
   rfl
 
-set_option maxHeartbeats 800000 in
 lemma pu (k : ℕ → ℕ) (a : I) (j : ℕ) :
     part k a (u j) = if b j = a then u (k j) else 0 := by
   apply lp.ext
@@ -116,7 +96,6 @@ lemma pu (k : ℕ → ℕ) (a : I) (j : ℕ) :
   simp only [uu, ite_mul, zero_mul, one_mul, Finset.sum_ite_eq', memS]
   split <;> simp [uu]
 
-set_option maxHeartbeats 800000 in
 lemma pn {k : ℕ → ℕ} (hk : good k) (a : I) (x : H) :
     ‖part k a x‖^2 = ∑ j ∈ S a, ‖x j‖^2 := by
   have t := hs (part k a x)
@@ -136,7 +115,6 @@ lemma pn {k : ℕ → ℕ} (hk : good k) (a : I) (x : H) :
         rw [if_neg (show k j ≠ k l from fun h => hn (hk a hj hl h).symm), mul_zero]
     rw [he]
 
-set_option maxHeartbeats 800000 in
 lemma bound {k : ℕ → ℕ} (hk : good k) (T : B) (x : H) (s : Finset ℕ) :
     ∑ i ∈ s, ‖T (part k (b i) x) (k i)‖^2 ≤ (‖T‖ * ‖x‖)^2 := by
   let t := s.image b
@@ -160,21 +138,17 @@ lemma bound {k : ℕ → ℕ} (hk : good k) (T : B) (x : H) (s : Finset ℕ) :
         exact Finset.disjoint_left.mpr fun i hi hj =>
           hn (((memS a i).mp hi).symm.trans ((memS c i).mp hj))
 
-set_option maxHeartbeats 800000 in
 def block (k : ℕ → ℕ) (hk : good k) (T : B) : B :=
   build (fun x : H => fun i => T (part k (b i) x) (k i)) ‖T‖ (norm_nonneg _) (bound hk T)
     (by intros; simp) (by intros; simp)
 
-set_option maxHeartbeats 800000 in
 lemma block_e (k : ℕ → ℕ) (hk : good k) (T : B) (i j : ℕ) :
     block k hk T (u j) i = if b j = b i then T (u (k j)) (k i) else 0 := by
   change T (part k (b i) (u j)) (k i) = _
   rw [pu]
   split <;> simp
 
-set_option maxHeartbeats 800000 in
 def P (a : I) := part id a
-set_option maxHeartbeats 800000 in
 lemma ps (a : I) : star (P a) = P a := by
   apply bext
   intro i j
@@ -183,12 +157,10 @@ lemma ps (a : I) : star (P a) = P a := by
   · subst i; split <;> simp [uu]
   · split <;> split <;> simp [uu,h,Ne.symm h]
 
-set_option maxHeartbeats 800000 in
 def A : VonNeumannAlgebra H :=
   ⟨StarSubalgebra.centralizer ℂ (Set.range P), Set.centralizer_centralizer_centralizer _⟩
 abbrev Y := A.toStarSubalgebra
 
-set_option maxHeartbeats 800000 in
 lemma mem (T : B) : T ∈ A.toStarSubalgebra ↔
     ∀ i j, b j ≠ b i → T (u j) i = 0 := by
   change (∀ m ∈ Set.range P ∪ star (Set.range P), m * T = T * m) ↔ _
@@ -215,7 +187,6 @@ lemma mem (T : B) : T ∈ A.toStarSubalgebra ↔
     · simp [h']; split <;> simp
     · split <;> split <;> simp [h i j h']
 
-set_option maxHeartbeats 800000 in
 lemma finiteA : IsFinite A := by
   intro v hv
   let T : B := v.val
@@ -252,7 +223,6 @@ lemma finiteA : IsFinite A := by
   change T ((star T : B) (u j)) i = u j i
   rw [← h,ht]
 
-set_option maxHeartbeats 800000 in
 def enc (k : ℕ → ℕ) (hk : good k) : B →L[ℂ] Y :=
   LinearMap.mkContinuous
     { toFun := fun T => ⟨block k hk T,(mem _).mpr fun i j h => by rw [block_e,if_neg h]⟩
@@ -278,10 +248,8 @@ def enc (k : ℕ → ℕ) (hk : good k) : B →L[ℂ] Y :=
       intro x
       exact le_of_sq_le_sq (le_of_tendsto (hs _) (Eventually.of_forall (bound hk T x))) (by positivity))
 
-set_option maxHeartbeats 800000 in
 def R (n : ℕ) := pick (r (0,n)) (Function.LeftInverse.injective (gr (0,n)))
 
-set_option maxHeartbeats 800000 in
 lemma rn (n : ℕ) : ‖R n‖ ≤ 1 := by
   apply ContinuousLinearMap.opNorm_le_bound _ zero_le_one
   intro x
@@ -294,14 +262,10 @@ lemma rn (n : ℕ) : ‖R n‖ ≤ 1 := by
   simpa only [Finset.sum_image (Function.LeftInverse.injective (gr (0,n))).injOn] using
     fs x (s.image (r (0,n)))
 
-set_option maxHeartbeats 800000 in
 def D (T : Y) (x : H) (i n : ℕ) := R n (T.val ((star (R n) : B) x)) i
-set_option maxHeartbeats 800000 in
 def U := Ultrafilter.of (atTop : Filter ℕ)
-set_option maxHeartbeats 800000 in
 def V (T : Y) (x : H) (i : ℕ) := limUnder U (D T x i)
 
-set_option maxHeartbeats 800000 in
 lemma dn (T : Y) (x : H) (n : ℕ) :
     ‖R n (T.val ((star (R n) : B) x))‖ ≤ ‖T.val‖ * ‖x‖ := by
   have hh (L : B) (h : ‖L‖ ≤ 1) (y : H) : ‖L y‖ ≤ ‖y‖ :=
@@ -309,7 +273,6 @@ lemma dn (T : Y) (x : H) (n : ℕ) :
   exact (hh _ (rn n) _).trans ((T.val.le_opNorm _).trans
     (mul_le_mul_of_nonneg_left (hh _ (by rw [ContinuousLinearMap.star_eq_adjoint, LinearIsometryEquiv.norm_map]; exact rn n) _) (norm_nonneg _)))
 
-set_option maxHeartbeats 800000 in
 lemma vt (T : Y) (x : H) (i : ℕ) : Tendsto (D T x i) U (𝓝 (V T x i)) := by
   obtain ⟨z,_,hz⟩ := (isCompact_closedBall (0 : ℂ) (‖T.val‖ * ‖x‖)).ultrafilter_le_nhds'
     (U.map (D T x i)) (by
@@ -320,14 +283,12 @@ lemma vt (T : Y) (x : H) (i : ℕ) : Tendsto (D T x i) U (𝓝 (V T x i)) := by
           (R n (T.val ((star (R n) : B) x))) i).trans (dn T x n))
   exact tendsto_nhds_limUnder ⟨z,hz⟩
 
-set_option maxHeartbeats 800000 in
 lemma vb (T : Y) (x : H) (s : Finset ℕ) :
     ∑ i ∈ s, ‖V T x i‖^2 ≤ (‖T.val‖ * ‖x‖)^2 := by
   apply le_of_tendsto (tendsto_finsetSum s fun i _ => (vt T x i).norm.pow 2)
   exact Eventually.of_forall fun n => (fs _ s).trans
     (pow_le_pow_left₀ (norm_nonneg _) (dn T x n) 2)
 
-set_option maxHeartbeats 800000 in
 def dec (T : Y) : B :=
   build (V T) ‖T.val‖ (norm_nonneg _) (vb T)
     (fun x y i => tendsto_nhds_unique (vt T (x+y) i) (by
@@ -335,7 +296,6 @@ def dec (T : Y) : B :=
     (fun c x i => tendsto_nhds_unique (vt T (c • x) i) (by
       unfold D; simpa [D] using (vt T x i).const_mul c))
 
-set_option maxHeartbeats 800000 in
 def out : Y →L[ℂ] B :=
   LinearMap.mkContinuous
     { toFun := dec
@@ -359,7 +319,6 @@ def out : Y →L[ℂ] B :=
       intro x
       exact le_of_sq_le_sq (le_of_tendsto (hs _) (Eventually.of_forall (vb T x))) (by positivity))
 
-set_option maxHeartbeats 800000 in
 lemma pickstar (k : ℕ → ℕ) (h : Function.Injective k) (j : ℕ) :
     (star (pick k h) : B) (u j) = u (k j) := by
   apply lp.ext
@@ -368,7 +327,6 @@ lemma pickstar (k : ℕ → ℕ) (h : Function.Injective k) (j : ℕ) :
   change star (u i (k j)) = _
   simp [uu,eq_comm]
 
-set_option maxHeartbeats 800000 in
 lemma recover (T : B) : out (enc g gg T) = T := by
   apply bext
   intro i j
@@ -381,45 +339,33 @@ lemma recover (T : B) : out (enc g gg T) = T := by
   change T (u j) i = block g gg T (u (r (0,n) j)) (r (0,n) i)
   rw [block_e, br (a := (0,n)) hj, br (a := (0,n)) hi, if_pos rfl, gr (0,n) j, gr (0,n) i]
 
-set_option maxHeartbeats 800000 in
 def e := Equiv.boolProdNatEquivNat.symm
-set_option maxHeartbeats 800000 in
 def k (t : Bool) (i : ℕ) := p.symm (e.symm (t,(p i).1), (p i).2)
-set_option maxHeartbeats 800000 in
 lemma ke (t s : Bool) (i j : ℕ) : k t i = k s j ↔ t = s ∧ i = j := by
   simp only [k,Prod.mk.injEq, Equiv.apply_eq_iff_eq]
   rw [and_assoc, ← Prod.ext_iff, Equiv.apply_eq_iff_eq]
-set_option maxHeartbeats 800000 in
 lemma ki (t : Bool) : Function.Injective (k t) :=
   fun i j h => ((ke t t i j).mp h).2
-set_option maxHeartbeats 800000 in
 lemma cover (l : ℕ) : ∃ t i, l = k t i := by
   refine ⟨(e (p l).1).1, p.symm ((e (p l).1).2,(p l).2), ?_⟩
   simp [k]
-set_option maxHeartbeats 800000 in
 lemma bk (t s : Bool) (i j : ℕ) : b (k t i) = b (k s j) ↔ t = s ∧ b i = b j := by
   simp [b,k,and_assoc]
 
-set_option maxHeartbeats 800000 in
 def L (t : Bool) := pick (k t) (ki t)
-set_option maxHeartbeats 800000 in
 lemma Lu (t s : Bool) (j : ℕ) : L t (u (k s j)) = if t = s then u j else 0 := by
   apply lp.ext
   funext i
   change u (k s j) (k t i) = _
   by_cases h : t = s <;> simp [uu,ke,h]
 
-set_option maxHeartbeats 800000 in
 lemma Ls (t s : Bool) (x : H) (i : ℕ) :
     (star (L t) : B) x (k s i) = if t = s then x i else 0 := by
   rw [← ent, ContinuousLinearMap.star_eq_adjoint, ContinuousLinearMap.adjoint_inner_right, Lu]
   split <;> simp [ent]
 
-set_option maxHeartbeats 800000 in
 def left (t : Bool) := ContinuousLinearMap.mul ℂ B (L t)
-set_option maxHeartbeats 800000 in
 def back (t : Bool) := ContinuousLinearMap.mul ℂ B (star (L t))
-set_option maxHeartbeats 800000 in
 def sqB : B ≃L[ℂ] B × B :=
   ContinuousLinearEquiv.equivOfInverse ((left false).prod (left true))
     ((back false).coprod (back true)) (by
@@ -443,7 +389,6 @@ def sqB : B ≃L[ℂ] B × B :=
         change ((star (L false) : B) (T (u j)) + (star (L true) : B) (W (u j))) (k true i) = W (u j) i
         simp [Ls])
 
-set_option maxHeartbeats 800000 in
 def inc : Y →L[ℂ] B :=
   LinearMap.mkContinuous
     { toFun := fun T => T.val
@@ -451,15 +396,12 @@ def inc : Y →L[ℂ] B :=
       map_smul' := fun _ _ => rfl }
     1 (by intro T; rw [one_mul]; exact le_rfl)
 
-set_option maxHeartbeats 800000 in
 def proj := enc id (fun _ => Function.injective_id.injOn)
 
-set_option maxHeartbeats 800000 in
 lemma proj_e (T : B) (i j : ℕ) :
     (proj T).val (u j) i = if b j = b i then T (u j) i else 0 :=
   block_e id (fun _ => Function.injective_id.injOn) T i j
 
-set_option maxHeartbeats 800000 in
 lemma retract (T : Y) : proj (inc T) = T := by
   apply Subtype.ext
   apply bext
@@ -469,11 +411,9 @@ lemma retract (T : Y) : proj (inc T) = T := by
   · rfl
   · exact ((mem _).mp T.property _ _ ‹_›).symm
 
-set_option maxHeartbeats 800000 in
 def cut (t : Bool) : Y →L[ℂ] Y :=
   (enc (k t) (fun _ => (ki t).injOn)).comp inc
 
-set_option maxHeartbeats 800000 in
 lemma cut_e (t : Bool) (T : Y) (i j : ℕ) :
     (cut t T).val (u j) i = T.val (u (k t j)) (k t i) := by
   refine (block_e (k t) (fun _ => (ki t).injOn) T.val i j).trans ?_
@@ -482,11 +422,9 @@ lemma cut_e (t : Bool) (T : Y) (i j : ℕ) :
   · rename_i h
     exact ((mem _).mp T.property _ _ fun he => h ((bk _ _ _ _).mp he).2).symm
 
-set_option maxHeartbeats 800000 in
 def put (t : Bool) : Y →L[ℂ] Y :=
   proj.comp ((back t).comp (((ContinuousLinearMap.mul ℂ B).flip (L t)).comp inc))
 
-set_option maxHeartbeats 800000 in
 lemma put_e (t s w : Bool) (T : Y) (i j : ℕ) :
     (put t T).val (u (k w j)) (k s i) =
       if t = s ∧ t = w then T.val (u j) i else 0 := by
@@ -500,7 +438,6 @@ lemma put_e (t s w : Bool) (T : Y) (i j : ℕ) :
   · cases t <;> cases s <;> cases w <;> simp [h]
   · simp [h,(mem _).mp T.property i j h]
 
-set_option maxHeartbeats 800000 in
 def sqY : Y ≃L[ℂ] Y × Y :=
   ContinuousLinearEquiv.equivOfInverse ((cut false).prod (cut true))
     ((put false).coprod (put true)) (by
@@ -529,7 +466,6 @@ def sqY : Y ≃L[ℂ] Y × Y :=
         cases t <;> simp
       exact Prod.ext (Subtype.ext (bext (hh false))) (Subtype.ext (bext (hh true))))
 
-set_option maxHeartbeats 800000 in
 def absorb {X Z : Type} [NormedAddCommGroup X] [NormedSpace ℂ X]
     [NormedAddCommGroup Z] [NormedSpace ℂ Z]
     (f : X →L[ℂ] Z) (g : Z →L[ℂ] X) (h : Function.RightInverse g f)
@@ -542,7 +478,6 @@ def absorb {X Z : Type} [NormedAddCommGroup X] [NormedSpace ℂ X]
 end OMA_Helpers
 open OMA_Helpers
 
-set_option maxHeartbeats 800000 in
 theorem OMA.solution : type_of% @OMA.S_mo_448745.main := by
   refine ⟨A, finiteA, ⟨?_⟩⟩
   exact (absorb out (enc g gg) recover sqB).trans

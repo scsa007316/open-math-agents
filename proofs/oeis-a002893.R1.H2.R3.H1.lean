@@ -125,22 +125,6 @@ theorem integral_tower (p a : ℕ) [hp : Fact p.Prime] (F : ℤ[X])
 
 end SunArithmetic
 
-namespace SunArithmetic
-
-/-- Sun's polynomial is irreducible at twice every positive power of five. -/
-theorem irreducible_double_five (a : ℕ) :
-    Irreducible (OMA.S_oeis_a002893.g (2*5^(a+1))) := by
-  let : Fact (Nat.Prime 5) := ⟨by decide⟩
-  exact OMA.R_oeis_a002893_R1_H2_R3.SunFive.sun_five_tower (a+1) (integral_tower 5 (a+1))
-
-/-- Sun's polynomial is irreducible at twice every positive power of seven. -/
-theorem irreducible_double_seven (a : ℕ) :
-    Irreducible (OMA.S_oeis_a002893.g (2*7^(a+1))) := by
-  let : Fact (Nat.Prime 7) := ⟨by decide⟩
-  exact OMA.R_oeis_a002893_R1_H2_R3.Sun.sun_seven_tower_of_coeff a (integral_tower 7 (a+1))
-
-end SunArithmetic
-
 theorem OMA.solution : OMA.R_oeis_a002893_R1_H2_R3.H1 := by
   intro p a hp F hc
   have : Fact p.Prime := ⟨by rcases hp with rfl | rfl <;> decide⟩

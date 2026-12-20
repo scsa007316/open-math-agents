@@ -1,8 +1,10 @@
 import OMAReductions.R_oeis_a275412_R1_H2_R1
+set_option maxHeartbeats 2000000 in
+section
+set_option maxRecDepth 4096 in
+section
 
--- Step oeis-a275412.R1.H2.R1.H1.  Credit: @zhaoyuqi788
 -- Inputs: Giovanni Resta's table https://oeis.org/A002961/b002961.txt
--- and the exceptional witness at x = 5186 supplied by @para1lel in
 -- reductions/oeis-a275412.R1.H2.R1.lean.  Every input is checked below.
 
 namespace TotientWindow
@@ -143,28 +145,20 @@ lemma joinBlocks {d i j : ℕ} (l : block d i = true) (r : block d j = true)
   rw [block, Bool.and_eq_true]
   exact ⟨l, r⟩
 
-set_option maxHeartbeats 2000000 in
 lemma firstPart0 : block 10 1 = true := by decide +kernel
 
-set_option maxHeartbeats 2000000 in
 lemma firstPart1 : block 10 1025 = true := by decide +kernel
 
-set_option maxHeartbeats 2000000 in
 lemma firstPart2 : block 10 2049 = true := by decide +kernel
 
-set_option maxHeartbeats 2000000 in
 lemma firstPart3 : block 10 3073 = true := by decide +kernel
 
-set_option maxHeartbeats 2000000 in
 lemma firstPart4 : block 10 4097 = true := by decide +kernel
 
-set_option maxHeartbeats 2000000 in
 lemma firstPart5 : block 10 5121 = true := by decide +kernel
 
-set_option maxHeartbeats 2000000 in
 lemma firstPart6 : block 10 6145 = true := by decide +kernel
 
-set_option maxHeartbeats 2000000 in
 lemma firstPart7 : block 10 7169 = true := by decide +kernel
 
 lemma first : block 13 1 = true :=
@@ -172,28 +166,20 @@ lemma first : block 13 1 = true :=
     (joinBlocks (joinBlocks firstPart0 firstPart1 rfl) (joinBlocks firstPart2 firstPart3 rfl) rfl)
     (joinBlocks (joinBlocks firstPart4 firstPart5 rfl) (joinBlocks firstPart6 firstPart7 rfl) rfl) rfl
 
-set_option maxHeartbeats 2000000 in
 lemma secondPart0 : block 10 8193 = true := by decide +kernel
 
-set_option maxHeartbeats 2000000 in
 lemma secondPart1 : block 10 9217 = true := by decide +kernel
 
-set_option maxHeartbeats 2000000 in
 lemma secondPart2 : block 10 10241 = true := by decide +kernel
 
-set_option maxHeartbeats 2000000 in
 lemma secondPart3 : block 10 11265 = true := by decide +kernel
 
-set_option maxHeartbeats 2000000 in
 lemma secondPart4 : block 10 12289 = true := by decide +kernel
 
-set_option maxHeartbeats 2000000 in
 lemma secondPart5 : block 10 13313 = true := by decide +kernel
 
-set_option maxHeartbeats 2000000 in
 lemma secondPart6 : block 10 14337 = true := by decide +kernel
 
-set_option maxHeartbeats 2000000 in
 lemma secondPart7 : block 10 15361 = true := by decide +kernel
 
 lemma second : block 13 8193 = true :=
@@ -201,28 +187,20 @@ lemma second : block 13 8193 = true :=
     (joinBlocks (joinBlocks secondPart0 secondPart1 rfl) (joinBlocks secondPart2 secondPart3 rfl) rfl)
     (joinBlocks (joinBlocks secondPart4 secondPart5 rfl) (joinBlocks secondPart6 secondPart7 rfl) rfl) rfl
 
-set_option maxHeartbeats 2000000 in
 lemma thirdPart0 : block 10 16385 = true := by decide +kernel
 
-set_option maxHeartbeats 2000000 in
 lemma thirdPart1 : block 10 17409 = true := by decide +kernel
 
-set_option maxHeartbeats 2000000 in
 lemma thirdPart2 : block 10 18433 = true := by decide +kernel
 
-set_option maxHeartbeats 2000000 in
 lemma thirdPart3 : block 10 19457 = true := by decide +kernel
 
-set_option maxHeartbeats 2000000 in
 lemma thirdPart4 : block 10 20481 = true := by decide +kernel
 
-set_option maxHeartbeats 2000000 in
 lemma thirdPart5 : block 10 21505 = true := by decide +kernel
 
-set_option maxHeartbeats 2000000 in
 lemma thirdPart6 : block 10 22529 = true := by decide +kernel
 
-set_option maxHeartbeats 2000000 in
 lemma thirdPart7 : block 10 23553 = true := by decide +kernel
 
 lemma third : block 13 16385 = true :=
@@ -230,28 +208,20 @@ lemma third : block 13 16385 = true :=
     (joinBlocks (joinBlocks thirdPart0 thirdPart1 rfl) (joinBlocks thirdPart2 thirdPart3 rfl) rfl)
     (joinBlocks (joinBlocks thirdPart4 thirdPart5 rfl) (joinBlocks thirdPart6 thirdPart7 rfl) rfl) rfl
 
-set_option maxHeartbeats 2000000 in
 lemma fourthPart0 : block 10 24577 = true := by decide +kernel
 
-set_option maxHeartbeats 2000000 in
 lemma fourthPart1 : block 10 25601 = true := by decide +kernel
 
-set_option maxHeartbeats 2000000 in
 lemma fourthPart2 : block 10 26625 = true := by decide +kernel
 
-set_option maxHeartbeats 2000000 in
 lemma fourthPart3 : block 10 27649 = true := by decide +kernel
 
-set_option maxHeartbeats 2000000 in
 lemma fourthPart4 : block 10 28673 = true := by decide +kernel
 
-set_option maxHeartbeats 2000000 in
 lemma fourthPart5 : block 10 29697 = true := by decide +kernel
 
-set_option maxHeartbeats 2000000 in
 lemma fourthPart6 : block 10 30721 = true := by decide +kernel
 
-set_option maxHeartbeats 2000000 in
 lemma fourthPart7 : block 10 31745 = true := by decide +kernel
 
 lemma fourth : block 13 24577 = true :=
@@ -318,8 +288,6 @@ lemma witness (x k : ℕ) (l r : List (ℕ × ℕ))
   refine ⟨k, hk, ?_⟩
   rw [← hr, ← hl, valid_sigma l hvl, valid_sigma r hvr, eq]
 
-set_option maxRecDepth 4096 in
-set_option maxHeartbeats 2000000 in
 lemma all_hits {x : ℕ} (h : x ∈ hits) :
     ∃ k : ℕ, 0 < k ∧ sigma 1 (k*x) = sigma 1 (k*x+1) := by
   simp only [hits, List.mem_cons, List.not_mem_nil, or_false] at h

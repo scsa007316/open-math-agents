@@ -1,4 +1,7 @@
 import OMAReductions.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H1_R1_H1_R1_H1_R1_H3_R1_H3_R1
+open Bool (and_eq_true not_eq_true' or_eq_true)
+open Nat (log2 prime_three prime_two)
+open Finset (mem_filter mem_insert mem_insert_of_mem mem_insert_self mem_sdiff mem_singleton prod_insert prod_nonneg prod_pos)
 
 /-! Erdős problem 1052, step R1.H3.R1.H3 (core 3^5, 2^33 | a): a verified exhaustive search.
 A computable checker (namespace C1052) recomputes the dyadic-window search of the near-miss
@@ -56,7 +59,7 @@ def sp : List Nat → Nat → List (Nat × List Nat)
 
 def mkC (t : Tr) (N lam j : Nat) (acc : List Cand) (p : Nat × List Nat) : List Cand :=
   let b := lam * p.1
-  let tt := Nat.log2 (N / b)
+  let tt := log2 (N / b)
   let v := (b <<< (tt + 1)) - 1
   if v + 1 < 2 * N && v != 31 && v != 61 && !isComp t v then
     { v := v, j := j, l := p.2, rl := tt == 0 && v % RMOD == 1 } :: acc
@@ -171,13 +174,13 @@ theorem tr_sound : ∀ (t : Tr), Tr.ok t = true → ∀ v, Tr.mem v t = true →
   | e => intro _ v h; simp [Tr.mem] at h
   | n l k w r ihl ihr =>
     intro hok v hm hp
-    simp only [Tr.ok, Bool.and_eq_true, decide_eq_true_eq, beq_iff_eq] at hok
+    simp only [Tr.ok, and_eq_true, decide_eq_true_eq, beq_iff_eq] at hok
     obtain ⟨⟨⟨⟨h1, h2⟩, h3⟩, hl⟩, hr⟩ := hok
     simp only [Tr.mem] at hm
     by_cases hv : v = k
     · subst hv
       have hdvd : w ∣ v := Nat.dvd_of_mod_eq_zero h3
-      rcases (Nat.dvd_prime hp).mp hdvd with h | h <;> omega
+      rcases (Nat.dvd_prime hp).1 hdvd with h | h <;> omega
     · simp only [beq_iff_eq, hv, if_false] at hm
       split_ifs at hm
       · exact ihl hl v hm hp
@@ -191,7 +194,7 @@ theorem lcm_prime : ∀ n p : ℕ, p.Prime → p ∣ lcmUpTo n → p ≤ n := by
     intro p hp h
     simp only [lcmUpTo] at h
     have h2 : p ∣ (f + 1) * lcmUpTo f := h.trans (Nat.lcm_dvd_mul _ _)
-    rcases (Nat.Prime.dvd_mul hp).mp h2 with h3 | h3
+    rcases (Nat.Prime.dvd_mul hp).1 h2 with h3 | h3
     · exact Nat.le_of_dvd (by omega) h3
     · exact (ih p hp h3).trans (by omega)
 
@@ -200,7 +203,7 @@ theorem LS_eq : LS = lcmUpTo SB := by decide +kernel
 theorem isComp_sound (t : Tr) (ht : Tr.ok t = true) (v : ℕ) (h : isComp t v = true) :
     ¬ v.Prime := by
   intro hp
-  simp only [isComp, Bool.or_eq_true, Bool.and_eq_true, decide_eq_true_eq, bne_iff_ne, ne_eq] at h
+  simp only [isComp, or_eq_true, and_eq_true, decide_eq_true_eq, bne_iff_ne, ne_eq] at h
   rcases h with ⟨h1, h2⟩ | h
   · apply h2
     rcases (Nat.coprime_or_dvd_of_prime hp LS) with hc | hd
@@ -239,15 +242,15 @@ theorem sorted_ins (c : Cand) : ∀ (L : List Cand), L.Pairwise (fun a b => a.v 
     simp only [ins]
     split_ifs with hcd
     · rw [List.pairwise_cons]
-      refine ⟨?_, List.pairwise_cons.mpr h⟩
+      refine ⟨?_, List.pairwise_cons.2 h⟩
       intro y hy
-      rcases List.mem_cons.mp hy with rfl | hy
+      rcases List.mem_cons.1 hy with rfl | hy
       · exact hcd
       · exact hcd.trans (h.1 y hy)
     · rw [List.pairwise_cons]
       refine ⟨?_, ih h.2⟩
       intro y hy
-      rcases (mem_ins c ds y).mp hy with rfl | hy
+      rcases (mem_ins c ds y).1 hy with rfl | hy
       · omega
       · exact h.1 y hy
 
@@ -260,7 +263,7 @@ theorem sorted_srt : ∀ (L : List Cand), (srt L).Pairwise (fun a b => a.v ≤ b
 /- candidate construction -/
 
 /-- the value built from `b = lam * d` in the window starting at `N` -/
-def mkV (N b : ℕ) : ℕ := (b <<< (Nat.log2 (N / b) + 1)) - 1
+def mkV (N b : ℕ) : ℕ := (b <<< (log2 (N / b) + 1)) - 1
 
 def condV (t : Tr) (N v : ℕ) : Bool := v + 1 < 2 * N && v != 31 && v != 61 && !isComp t v
 
@@ -268,7 +271,7 @@ theorem mem_mkC (t : Tr) (N lam j : ℕ) (acc : List Cand) (p : ℕ × List ℕ)
     c ∈ mkC t N lam j acc p ↔ c ∈ acc ∨
       (condV t N (mkV N (lam * p.1)) = true ∧
         c = { v := mkV N (lam * p.1), j := j, l := p.2,
-              rl := Nat.log2 (N / (lam * p.1)) == 0 && mkV N (lam * p.1) % RMOD == 1 }) := by
+              rl := log2 (N / (lam * p.1)) == 0 && mkV N (lam * p.1) % RMOD == 1 }) := by
   unfold mkC
   simp only [condV, mkV]
   split_ifs with h
@@ -287,32 +290,32 @@ theorem mem_mkC (t : Tr) (N lam j : ℕ) (acc : List Cand) (p : ℕ × List ℕ)
       · exact absurd h2 h
 
 theorem mkC_mono (t : Tr) (N lam j : ℕ) (acc : List Cand) (p : ℕ × List ℕ) (c : Cand)
-    (h : c ∈ acc) : c ∈ mkC t N lam j acc p := (mem_mkC t N lam j acc p c).mpr (Or.inl h)
+    (h : c ∈ acc) : c ∈ mkC t N lam j acc p := (mem_mkC t N lam j acc p c).2 (Or.inl h)
 
 /-- the shape of `mkV`: b * 2^i with N < b * 2^i -/
 theorem mkV_spec (N b : ℕ) (hb : 0 < b) :
     ∃ i, 1 ≤ i ∧ mkV N b + 1 = b * 2 ^ i ∧ N < b * 2 ^ i ∧
-      (i = 1 ↔ Nat.log2 (N / b) = 0) ∧ i = Nat.log2 (N / b) + 1 := by
-  refine ⟨Nat.log2 (N / b) + 1, by omega, ?_, ?_, by omega, rfl⟩
+      (i = 1 ↔ log2 (N / b) = 0) ∧ i = log2 (N / b) + 1 := by
+  refine ⟨log2 (N / b) + 1, by omega, ?_, ?_, by omega, rfl⟩
   · unfold mkV
     rw [Nat.shiftLeft_eq]
-    have : 0 < b * 2 ^ (Nat.log2 (N / b) + 1) := Nat.mul_pos hb (Nat.pow_pos (by norm_num))
+    have : 0 < b * 2 ^ (log2 (N / b) + 1) := Nat.mul_pos hb (Nat.pow_pos (by norm_num))
     omega
-  · have h1 : N / b < 2 ^ (Nat.log2 (N / b) + 1) := Nat.lt_log2_self
-    have h2 : N / b + 1 ≤ 2 ^ (Nat.log2 (N / b) + 1) := h1
+  · have h1 : N / b < 2 ^ (log2 (N / b) + 1) := Nat.lt_log2_self
+    have h2 : N / b + 1 ≤ 2 ^ (log2 (N / b) + 1) := h1
     have h3 : N < b * (N / b + 1) := by
       rw [Nat.mul_add, Nat.mul_one]
       have := Nat.lt_div_mul_add (a := N) hb
       linarith [Nat.mul_comm b (N / b)]
     calc N < b * (N / b + 1) := h3
-      _ ≤ b * 2 ^ (Nat.log2 (N / b) + 1) := Nat.mul_le_mul_left _ h2
+      _ ≤ b * 2 ^ (log2 (N / b) + 1) := Nat.mul_le_mul_left _ h2
 
 theorem mkV_lo (N b : ℕ) (hb : 0 < b) (hbN : b ≤ N) :
-    b * 2 ^ Nat.log2 (N / b) ≤ N := by
+    b * 2 ^ log2 (N / b) ≤ N := by
   have hq : N / b ≠ 0 := by
     have := Nat.div_pos hbN hb; omega
   have h1 := Nat.log2_self_le hq
-  calc b * 2 ^ Nat.log2 (N / b) ≤ b * (N / b) := Nat.mul_le_mul_left _ h1
+  calc b * 2 ^ log2 (N / b) ≤ b * (N / b) := Nat.mul_le_mul_left _ h1
     _ ≤ N := Nat.mul_div_le N b
 
 /-- uniqueness: a value b * 2^a in (N, 2N) is the mkV value -/
@@ -373,7 +376,7 @@ theorem enumS_origin (t : Tr) (N lam j : ℕ) (O : ℕ → Prop) : ∀ (os : Lis
     split_ifs at h
     · rcases ih _ _ _ _ c hos' (by simp [hd]) (by
           intro x hx
-          rcases List.mem_cons.mp hx with rfl | hx
+          rcases List.mem_cons.1 hx with rfl | hx
           · exact hos _ List.mem_cons_self
           · exact hl x hx) h with h | h
       · exact ih _ _ _ _ c hos' hd hl h
@@ -391,7 +394,7 @@ theorem enumS_complete (t : Tr) (N lam j : ℕ) : ∀ (os : List ℕ) (B d : ℕ
     have hS0 : S = ∅ := Finset.eq_empty_of_forall_notMem (fun x hx => by simpa using hS x hx)
     subst hS0
     simp only [Finset.prod_empty, Nat.mul_one] at hc ⊢
-    refine ⟨_, (mem_mkC t N lam j acc (d, l) _).mpr (Or.inr ⟨hc, rfl⟩), rfl⟩
+    refine ⟨_, (mem_mkC t N lam j acc (d, l) _).2 (Or.inr ⟨hc, rfl⟩), rfl⟩
   | cons o os ih =>
     intro B d l acc S hpos hS hB hc
     have hpos' : ∀ x ∈ os, 0 < x := fun x hx => hpos x (List.mem_cons_of_mem _ hx)
@@ -402,11 +405,11 @@ theorem enumS_complete (t : Tr) (N lam j : ℕ) : ∀ (os : List ℕ) (B d : ℕ
       have hS' : ∀ x ∈ S.erase o, x ∈ os := by
         intro x hx
         have hxo := Finset.ne_of_mem_erase hx
-        rcases List.mem_cons.mp (hS x (Finset.mem_of_mem_erase hx)) with h | h
+        rcases List.mem_cons.1 (hS x (Finset.mem_of_mem_erase hx)) with h | h
         · exact absurd h hxo
         · exact h
       have hP1 : 1 ≤ ∏ x ∈ S.erase o, x := by
-        apply Nat.one_le_iff_ne_zero.mpr
+        apply Nat.one_le_iff_ne_zero.2
         rw [Finset.prod_ne_zero_iff]
         intro x hx; have := hpos' x (hS' x hx); omega
       have hoB : o ≤ B := by rw [hsplit] at hB; nlinarith
@@ -419,7 +422,7 @@ theorem enumS_complete (t : Tr) (N lam j : ℕ) : ∀ (os : List ℕ) (B d : ℕ
       exact ih _ _ _ _ _ hpos' hS' hB' hc
     · have hS' : ∀ x ∈ S, x ∈ os := by
         intro x hx
-        rcases List.mem_cons.mp (hS x hx) with h | h
+        rcases List.mem_cons.1 (hS x hx) with h | h
         · exact absurd (h ▸ hx) hoS
         · exact h
       obtain ⟨c, hc1, hc2⟩ := ih B d l acc S hpos' hS' hB hc
@@ -499,13 +502,13 @@ theorem honest_of_mkC (t : Tr) (X : Finset ℕ) (N j : ℕ) (l : List ℕ) (c : 
   · simp at h
   have hb : 0 < 3 ^ j * l.prod := Nat.mul_pos (Nat.pow_pos (by norm_num)) (List.prod_pos hpos)
   obtain ⟨i, hi1, hiv, hN, hi1', _⟩ := mkV_spec N (3 ^ j * l.prod) hb
-  simp only [condV, Bool.and_eq_true, decide_eq_true_eq, bne_iff_ne, ne_eq, Bool.not_eq_true'] at hc
+  simp only [condV, and_eq_true, decide_eq_true_eq, bne_iff_ne, ne_eq, not_eq_true'] at hc
   obtain ⟨⟨⟨h1, h2⟩, h3⟩, _⟩ := hc
   refine ⟨by simp only; omega, h1, h2, h3, hX, i, hi1, ?_, ?_⟩
   · simp only; rw [hiv]; ring
   · intro hi hm
-    simp only [Bool.and_eq_true, beq_iff_eq]
-    exact ⟨hi1'.mp hi, hm⟩
+    simp only [and_eq_true, beq_iff_eq]
+    exact ⟨hi1'.1 hi, hm⟩
 
 theorem gen_honest (t : Tr) (X : Finset ℕ) (N : ℕ) (s : St) (hX : ∀ o ∈ s.opens, o ∈ X)
     (hpos : ∀ o ∈ s.opens, 0 < o) : ∀ c ∈ gen t N s, Honest X N c := by
@@ -584,7 +587,7 @@ theorem Ctx.ge5 (hc : Ctx P q) {p : ℕ} (hp : p ∈ P) : 5 ≤ p := by
   exact absurd (hc.prime 4 hp) (by norm_num)
 
 theorem Ctx.odd (hc : Ctx P q) {p : ℕ} (hp : p ∈ P) : p % 2 = 1 :=
-  Nat.odd_iff.mp ((hc.prime p hp).odd_of_ne_two (hc.ne2 p hp))
+  Nat.odd_iff.1 ((hc.prime p hp).odd_of_ne_two (hc.ne2 p hp))
 
 theorem InvX.prime (hc : Ctx P q) {N pos : ℕ} {s : St} {X : Finset ℕ} (hi : InvX P q N pos s X)
     {x : ℕ} (hx : x ∈ X) : x.Prime ∧ x ≠ 2 ∧ x ≠ 3 :=
@@ -597,7 +600,7 @@ theorem InvX.notMem (hi : InvX P q N pos s X) {v : ℕ} (hv : pos ≤ v) (h31 : 
 
 theorem dvd_prod_sdiff {X : Finset ℕ} {p : ℕ} (hp : p ∈ P) (hpX : p ∉ X) :
     p + 1 ∣ ∏ x ∈ P \ X, (x + 1) :=
-  Finset.dvd_prod_of_mem (fun x => x + 1) (Finset.mem_sdiff.mpr ⟨hp, hpX⟩)
+  Finset.dvd_prod_of_mem (fun x => x + 1) (mem_sdiff.2 ⟨hp, hpX⟩)
 
 /-- a power of 3 dividing some `p + 1` with `p ∉ X` is within the ledger -/
 theorem InvX.pow3_le (hi : InvX P q N pos s X) {p j : ℕ} (hp : p ∈ P) (hpX : p ∉ X)
@@ -615,9 +618,9 @@ theorem q_shape (hc : Ctx P q) {X : Finset ℕ} {N : ℕ} {c : Cand} (hX : ∀ x
   obtain ⟨_, _, _, _, hl, i, hi1, heq, hrl⟩ := hh
   have h3l : ¬ 3 ∣ c.l.prod := by
     intro h
-    obtain ⟨o, ho, h3o⟩ := (Prime.dvd_prod_iff Nat.prime_three.prime).mp h
+    obtain ⟨o, ho, h3o⟩ := (Prime.dvd_prod_iff prime_three.prime).1 h
     have hoP := hX o (hl o ho)
-    have := (Nat.prime_dvd_prime_iff_eq Nat.prime_three (hc.prime o hoP)).mp h3o
+    have := (Nat.prime_dvd_prime_iff_eq prime_three (hc.prime o hoP)).mp h3o
     exact hc.ne3 o hoP this.symm
   have hj : 1 ≤ c.j := by
     by_contra hj
@@ -625,9 +628,9 @@ theorem q_shape (hc : Ctx P q) {X : Finset ℕ} {N : ℕ} {c : Cand} (hX : ∀ x
     rw [hj0, pow_zero, one_mul] at heq
     have h3 := three_dvd_q1 hc
     rw [← hq, heq] at h3
-    rcases (Nat.Prime.dvd_mul Nat.prime_three).mp h3 with h | h
-    · have := (Nat.prime_dvd_prime_iff_eq Nat.prime_three Nat.prime_two).mp
-        (Nat.prime_three.dvd_of_dvd_pow h)
+    rcases (Nat.Prime.dvd_mul prime_three).1 h3 with h | h
+    · have := (Nat.prime_dvd_prime_iff_eq prime_three prime_two).mp
+        (prime_three.dvd_of_dvd_pow h)
       omega
     · exact h3l h
   refine ⟨?_, hj⟩
@@ -663,7 +666,7 @@ theorem gen_cover (t : Tr) (ht : Tr.ok t = true) (hc : Ctx P q) {N : ℕ} {s : S
   have hm2odd : ¬ 2 ∣ m2 := by
     intro h
     have : 2 ∣ m1 := hm1 ▸ Dvd.dvd.mul_left h _
-    exact (Nat.not_even_iff_odd.mpr hm1odd) (even_iff_two_dvd.mpr this)
+    exact (Nat.not_even_iff_odd.2 hm1odd) (even_iff_two_dvd.2 this)
   have hm2dvd : m2 ∣ p + 1 := by
     rw [hm, hm1]; exact ⟨2 ^ a2 * 3 ^ a3, by ring⟩
   -- every prime of m2 is open
@@ -694,7 +697,7 @@ theorem gen_cover (t : Tr) (ht : Tr.ok t = true) (hc : Ctx P q) {N : ℕ} {s : S
     · subst h
       have hodd := hc.odd hp
       rw [pow_zero, one_mul] at hm
-      have : (p + 1) % 2 = 1 := by rw [hm]; exact Nat.odd_iff.mp hm1odd
+      have : (p + 1) % 2 = 1 := by rw [hm]; exact Nat.odd_iff.1 hm1odd
       omega
     · exact h
   set b := 3 ^ a3 * m2 with hb
@@ -761,7 +764,7 @@ theorem tail_le (hc : Ctx P q) {N pos : ℕ} {s : St} {X : Finset ℕ} (hi : Inv
   set T := P \ X with hTdef
   have hT : ∀ t ∈ T, t ∈ P ∧ t ∉ X ∧ pos ≤ t := by
     intro t ht
-    obtain ⟨htP, htX⟩ := Finset.mem_sdiff.mp ht
+    obtain ⟨htP, htX⟩ := mem_sdiff.1 ht
     refine ⟨htP, htX, ?_⟩
     by_contra h
     exact htX (hi.below t htP (by omega))
@@ -777,7 +780,7 @@ theorem tail_le (hc : Ctx P q) {N pos : ℕ} {s : St} {X : Finset ℕ} (hi : Inv
     · simp only [g, dif_neg hex] at h; exact absurd h h0T
   have hM : ∀ m ∈ T.filter (fun m => g m ∉ T), m ∈ T ∧ ¬ ∃ c ∈ T, c ∣ m + 1 := by
     intro m hm
-    obtain ⟨hmT, hgm⟩ := Finset.mem_filter.mp hm
+    obtain ⟨hmT, hgm⟩ := mem_filter.1 hm
     exact ⟨hmT, fun hex => hgm (hg m hex).1⟩
   have key := path_bound g β T.card T rfl
     (fun p hp => (hc.prime p (hT p hp).1).pos)
@@ -813,14 +816,14 @@ theorem tail_le (hc : Ctx P q) {N pos : ℕ} {s : St} {X : Finset ℕ} (hi : Inv
   rw [← Finset.prod_filter_mul_prod_filter_not Mr (fun m => 3 ∣ m + 1)]
   set M2 := Mr.filter (fun m => 3 ∣ m + 1)
   set M3 := Mr.filter (fun m => ¬ 3 ∣ m + 1)
-  have hM1M : ∀ m ∈ M1, m ∈ M := fun m hm => (Finset.mem_filter.mp hm).1
-  have hMrM : ∀ m ∈ Mr, m ∈ M := fun m hm => (Finset.mem_filter.mp hm).1
-  have hM2M : ∀ m ∈ M2, m ∈ M := fun m hm => hMrM m (Finset.mem_filter.mp hm).1
-  have hM3M : ∀ m ∈ M3, m ∈ M := fun m hm => hMrM m (Finset.mem_filter.mp hm).1
+  have hM1M : ∀ m ∈ M1, m ∈ M := fun m hm => (mem_filter.1 hm).1
+  have hMrM : ∀ m ∈ Mr, m ∈ M := fun m hm => (mem_filter.1 hm).1
+  have hM2M : ∀ m ∈ M2, m ∈ M := fun m hm => hMrM m (mem_filter.1 hm).1
+  have hM3M : ∀ m ∈ M3, m ∈ M := fun m hm => hMrM m (mem_filter.1 hm).1
   -- (1) non-leaves: injection into the open primes
   have b1 : ∏ m ∈ M1, β m ≤ β pos ^ s.opens.length := by
     apply prod_le_pow_of_card hβ1 (fun m hm => ⟨hβ0 m (hM1M m hm), hβpos m (hM1M m hm)⟩)
-    have hex : ∀ m ∈ M1, ∃ c ∈ X, c ∣ m + 1 := fun m hm => (Finset.mem_filter.mp hm).2
+    have hex : ∀ m ∈ M1, ∃ c ∈ X, c ∣ m + 1 := fun m hm => (mem_filter.1 hm).2
     let φ : ℕ → ℕ := fun m => if h : ∃ c ∈ X, c ∣ m + 1 then h.choose else 0
     have hφ : ∀ m ∈ M1, φ m ∈ X ∧ φ m ∣ m + 1 := by
       intro m hm; simp only [φ, dif_pos (hex m hm)]; exact (hex m hm).choose_spec
@@ -828,7 +831,7 @@ theorem tail_le (hc : Ctx P q) {N pos : ℕ} {s : St} {X : Finset ℕ} (hi : Inv
           apply Finset.card_le_card_of_injOn φ
           · intro m hm
             have hmT := hT m (hM m (hM1M m hm)).1
-            exact List.mem_toFinset.mpr (hi.opn _ (hφ m hm).1 m hmT.1 hmT.2.1 (hφ m hm).2)
+            exact List.mem_toFinset.2 (hi.opn _ (hφ m hm).1 m hmT.1 hmT.2.1 (hφ m hm).2)
           · intro m hm m' hm' he
             have hcX := (hφ m hm).1
             obtain ⟨hcp, hc2, hc3⟩ := hi.prime hc hcX
@@ -842,7 +845,7 @@ theorem tail_le (hc : Ctx P q) {N pos : ℕ} {s : St} {X : Finset ℕ} (hi : Inv
     apply hi.led
     have h1 : 3 ^ M2.card ∣ ∏ m ∈ M2, (m + 1) := by
       rw [← Finset.prod_const]
-      exact Finset.prod_dvd_prod_of_dvd _ _ (fun m hm => (Finset.mem_filter.mp hm).2)
+      exact Finset.prod_dvd_prod_of_dvd _ _ (fun m hm => (mem_filter.1 hm).2)
     have h2 : ∏ m ∈ M2, (m + 1) ∣ ∏ p ∈ P \ X, (p + 1) :=
       Finset.prod_dvd_prod_of_subset _ _ _ (fun m hm => (hM (m) (hM2M m hm)).1)
     exact (Nat.pow_dvd_pow 3 (by omega)).trans (h1.trans h2)
@@ -850,8 +853,8 @@ theorem tail_le (hc : Ctx P q) {N pos : ℕ} {s : St} {X : Finset ℕ} (hi : Inv
   have b3 : ∏ m ∈ M3, β m ≤ ((pos : ℚ) + 1) / ((pos : ℚ) - 3) := by
     have hform : ∀ m ∈ M3, ∃ k, m + 1 = 2 ^ k := by
       intro m hm
-      obtain ⟨hmr, h3⟩ := Finset.mem_filter.mp hm
-      obtain ⟨hmM, hnX⟩ := Finset.mem_filter.mp hmr
+      obtain ⟨hmr, h3⟩ := mem_filter.1 hm
+      obtain ⟨hmM, hnX⟩ := mem_filter.1 hmr
       apply two_pow_of_no_odd_prime
       intro c hcp hc2 hcd
       by_cases hc3 : c = 3
@@ -860,7 +863,7 @@ theorem tail_le (hc : Ctx P q) {N pos : ℕ} {s : St} {X : Finset ℕ} (hi : Inv
       have hcP := hc.child m hmT.1 c hcp hc2 hc3 hcd
       by_cases hcX : c ∈ X
       · exact hnX ⟨c, hcX, hcd⟩
-      · exact (hM m hmM).2 ⟨c, Finset.mem_sdiff.mpr ⟨hcP, hcX⟩, hcd⟩
+      · exact (hM m hmM).2 ⟨c, mem_sdiff.2 ⟨hcP, hcX⟩, hcd⟩
     apply tail_bound M3.card M3 pos rfl (by omega) (fun m hm => (hT m (hM m (hM3M m hm)).1).2.2)
     intro a ha b hb hab
     obtain ⟨k1, hk1⟩ := hform a ha
@@ -872,9 +875,9 @@ theorem tail_le (hc : Ctx P q) {N pos : ℕ} {s : St} {X : Finset ℕ} (hi : Inv
     have : 2 ^ (k1 + 1) ≤ 2 ^ k2 := Nat.pow_le_pow_right (by norm_num) hk
     rw [pow_succ] at this
     omega
-  have n1 : 0 ≤ ∏ m ∈ M1, β m := Finset.prod_nonneg (fun m hm => hβ0 m (hM1M m hm))
-  have n2 : 0 ≤ ∏ m ∈ M2, β m := Finset.prod_nonneg (fun m hm => hβ0 m (hM2M m hm))
-  have n3 : 0 ≤ ∏ m ∈ M3, β m := Finset.prod_nonneg (fun m hm => hβ0 m (hM3M m hm))
+  have n1 : 0 ≤ ∏ m ∈ M1, β m := prod_nonneg (fun m hm => hβ0 m (hM1M m hm))
+  have n2 : 0 ≤ ∏ m ∈ M2, β m := prod_nonneg (fun m hm => hβ0 m (hM2M m hm))
+  have n3 : 0 ≤ ∏ m ∈ M3, β m := prod_nonneg (fun m hm => hβ0 m (hM3M m hm))
   have nb : 0 ≤ β pos := le_trans (by norm_num) hβ1
   calc (∏ m ∈ M1, β m) * ((∏ m ∈ M2, β m) * ∏ m ∈ M3, β m)
       ≤ β pos ^ s.opens.length * (β pos ^ (5 - s.used) * (((pos : ℚ) + 1) / ((pos : ℚ) - 3))) :=
@@ -897,8 +900,8 @@ theorem lowKill_false (hc : Ctx P q) {N pos : ℕ} {s : St} {X : Finset ℕ} (hi
   set B := ∏ x ∈ X, x
   set A' := ∏ p ∈ P \ X, (p + 1)
   set B' := ∏ p ∈ P \ X, p
-  have hB'pos : 0 < B' := Finset.prod_pos (fun p hp => (hc.prime p (Finset.mem_sdiff.mp hp).1).pos)
-  have hBpos : 0 < B := Finset.prod_pos (fun p hp => (hc.prime p (hi.sub hp)).pos)
+  have hB'pos : 0 < B' := prod_pos (fun p hp => (hc.prime p (mem_sdiff.1 hp).1).pos)
+  have hBpos : 0 < B := prod_pos (fun p hp => (hc.prime p (hi.sub hp)).pos)
   have hwl := hc.wlow
   rw [prod_split hi.sub, prod_split hi.sub (fun p => p + 1)] at hwl
   rw [hi.wn, hi.wd] at hlk
@@ -907,7 +910,7 @@ theorem lowKill_false (hc : Ctx P q) {N pos : ℕ} {s : St} {X : Finset ℕ} (hi
     apply Finset.prod_congr rfl
     intro t ht
     have : (t : ℚ) ≠ 0 := by
-      have := (hc.prime t (Finset.mem_sdiff.mp ht).1).pos; positivity
+      have := (hc.prime t (mem_sdiff.1 ht).1).pos; positivity
     push_cast; field_simp
   rw [hWT] at htail
   have hp1 : ((pos - 1 : ℕ) : ℚ) = (pos : ℚ) - 1 := by rw [Nat.cast_sub (by omega)]; simp
@@ -972,8 +975,8 @@ theorem valid_of_mem (hc : Ctx P q) {N pos : ℕ} {s : St} {X : Finset ℕ} (hi 
   obtain ⟨h3, hl⟩ := honest_dvd hh
   have hj := hi.pow3_le hvP hvX h3
   unfold valid allowed
-  simp only [Bool.and_eq_true, List.all_eq_true, List.contains_iff_mem, decide_eq_true_eq,
-    Bool.or_eq_true, Bool.not_eq_true', beq_iff_eq]
+  simp only [and_eq_true, List.all_eq_true, List.contains_iff_mem, decide_eq_true_eq,
+    or_eq_true, not_eq_true', beq_iff_eq]
   refine ⟨fun o ho => hi.opn o (hh.2.2.2.2.1 o ho) c.v hvP hvX (hl o ho), hj, ?_⟩
   by_cases hr : s.resv = true
   · by_cases hk : c.j = 5 - s.used
@@ -985,9 +988,9 @@ theorem valid_of_mem (hc : Ctx P q) {N pos : ℕ} {s : St} {X : Finset ℕ} (hi 
         have hqX := hi.res hr
         have hsub : ({c.v, q} : Finset ℕ) ⊆ P \ X := by
           intro x hx
-          rcases Finset.mem_insert.mp hx with rfl | hx
-          · exact Finset.mem_sdiff.mpr ⟨hvP, hvX⟩
-          · rw [Finset.mem_singleton.mp hx]; exact Finset.mem_sdiff.mpr ⟨hc.qP, hqX⟩
+          rcases mem_insert.1 hx with rfl | hx
+          · exact mem_sdiff.2 ⟨hvP, hvX⟩
+          · rw [mem_singleton.1 hx]; exact mem_sdiff.2 ⟨hc.qP, hqX⟩
         have hpair := Finset.prod_dvd_prod_of_subset _ _ (fun x => x + 1) hsub
         rw [Finset.prod_pair hq] at hpair
         rw [← hk, pow_succ]
@@ -1005,39 +1008,39 @@ theorem ins_inv (hc : Ctx P q) {N pos : ℕ} {s : St} {X : Finset ℕ} (hi : Inv
   obtain ⟨h3, hl⟩ := honest_dvd ⟨hNv, hv2N, hv31, hv61, hlX, i, hi1, heq, hrl⟩
   have hval' := hval
   unfold valid allowed at hval'
-  simp only [Bool.and_eq_true, List.all_eq_true, List.contains_iff_mem, decide_eq_true_eq] at hval'
+  simp only [and_eq_true, List.all_eq_true, List.contains_iff_mem, decide_eq_true_eq] at hval'
   have hjk : c.j ≤ 5 - s.used := hval'.2.1
-  have hsort' := List.pairwise_cons.mp hsort
+  have hsort' := List.pairwise_cons.1 hsort
   refine ⟨⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, hi.hN, by omega, by omega⟩, ?_⟩
   · exact Finset.insert_subset hvP hi.sub
-  · exact Finset.mem_insert_of_mem hi.h31
-  · exact Finset.mem_insert_of_mem hi.h61
+  · exact mem_insert_of_mem hi.h31
+  · exact mem_insert_of_mem hi.h61
   · intro p hp hpv
     by_cases hpX : p ∈ X
-    · exact Finset.mem_insert_of_mem hpX
+    · exact mem_insert_of_mem hpX
     by_cases hpp : p < pos
-    · exact Finset.mem_insert_of_mem (hi.below p hp hpp)
+    · exact mem_insert_of_mem (hi.below p hp hpp)
     obtain ⟨c', hc', hc'v⟩ := hcov p hp hpX (by omega) (by omega)
-    rcases List.mem_cons.mp hc' with rfl | hc'
-    · rw [← hc'v]; exact Finset.mem_insert_self _ _
+    rcases List.mem_cons.1 hc' with rfl | hc'
+    · rw [← hc'v]; exact mem_insert_self _ _
     · have := hsort'.1 c' hc'
       have : p = c.v := by omega
-      rw [this]; exact Finset.mem_insert_self _ _
+      rw [this]; exact mem_insert_self _ _
   · intro x hx
-    rcases Finset.mem_insert.mp hx with rfl | hx
+    rcases mem_insert.1 hx with rfl | hx
     · left; omega
     · rcases hi.small x hx with h | h | h
       · left; omega
       · right; left; exact h
       · right; right; exact h
-  · simp only [insC]; rw [Finset.prod_insert hvX, hi.wn]; ring
-  · simp only [insC]; rw [Finset.prod_insert hvX, hi.wd]; ring
+  · simp only [insC]; rw [prod_insert hvX, hi.wn]; ring
+  · simp only [insC]; rw [prod_insert hvX, hi.wd]; ring
   · intro o ho p hp hpX ho1
     simp only [insC]
     simp only [List.mem_append, List.mem_filter, List.mem_singleton]
-    have hpX' : p ∉ X := fun h => hpX (Finset.mem_insert_of_mem h)
-    have hpv : p ≠ c.v := fun h => hpX (h ▸ Finset.mem_insert_self _ _)
-    rcases Finset.mem_insert.mp ho with rfl | hoX
+    have hpX' : p ∉ X := fun h => hpX (mem_insert_of_mem h)
+    have hpv : p ≠ c.v := fun h => hpX (h ▸ mem_insert_self _ _)
+    rcases mem_insert.1 ho with rfl | hoX
     · right; rfl
     · left
       refine ⟨hi.opn o hoX p hp hpX' ho1, ?_⟩
@@ -1049,30 +1052,30 @@ theorem ins_inv (hc : Ctx P q) {N pos : ℕ} {s : St} {X : Finset ℕ} (hi : Inv
   · intro o ho
     simp only [insC, List.mem_append, List.mem_filter, List.mem_singleton] at ho
     rcases ho with ⟨ho, _⟩ | ho
-    · exact Finset.mem_insert_of_mem (hi.opX o ho)
-    · rw [ho]; exact Finset.mem_insert_self _ _
+    · exact mem_insert_of_mem (hi.opX o ho)
+    · rw [ho]; exact mem_insert_self _ _
   · simp only [insC]; have := hi.used; omega
   · simp only [insC]
     intro hdiv
     apply hi.led
     have hsd : P \ insert c.v X = (P \ X).erase c.v := by
-      ext x; simp [Finset.mem_sdiff, Finset.mem_erase]; tauto
+      ext x; simp [mem_sdiff, Finset.mem_erase]; tauto
     rw [hsd] at hdiv
-    have hmem : c.v ∈ P \ X := Finset.mem_sdiff.mpr ⟨hvP, hvX⟩
+    have hmem : c.v ∈ P \ X := mem_sdiff.2 ⟨hvP, hvX⟩
     rw [← Finset.mul_prod_erase _ (fun x => x + 1) hmem]
     have : 5 - s.used + 1 = c.j + (5 - (s.used + c.j) + 1) := by omega
     rw [this, pow_add]
     exact mul_dvd_mul h3 hdiv
-  · simp only [insC, Bool.and_eq_true, Bool.not_eq_true']
+  · simp only [insC, and_eq_true, not_eq_true']
     rintro ⟨hr, hn⟩ hqX
-    rcases Finset.mem_insert.mp hqX with hq | hq
+    rcases mem_insert.1 hqX with hq | hq
     · have := q_shape hc (fun x hx => hi.sub hx) ⟨hNv, hv2N, hv31, hv61, hlX, i, hi1, heq, hrl⟩ hq.symm
       simp [this.1, this.2] at hn
     · exact hi.res hr hq
   · intro p hp hpX hvp hp2N
-    have hpX' : p ∉ X := fun h => hpX (Finset.mem_insert_of_mem h)
+    have hpX' : p ∉ X := fun h => hpX (mem_insert_of_mem h)
     obtain ⟨c', hc', hc'v⟩ := hcov p hp hpX' (by omega) hp2N
-    rcases List.mem_cons.mp hc' with rfl | hc'
+    rcases List.mem_cons.1 hc' with rfl | hc'
     · omega
     · exact ⟨c', hc', hc'v⟩
 
@@ -1080,7 +1083,7 @@ theorem skip_inv {N pos : ℕ} {s : St} {X : Finset ℕ} (hi : InvX P q N pos s 
     {c : Cand} {L' : List Cand} (hh : Honest X N c) (hposv : pos ≤ c.v) (hvP : c.v ∉ P)
     (hcov : Cover P X N pos (c :: L')) (hsort : (c :: L').Pairwise (fun a b => a.v ≤ b.v)) :
     InvX P q N (c.v + 1) s X ∧ Cover P X N (c.v + 1) L' := by
-  have hsort' := List.pairwise_cons.mp hsort
+  have hsort' := List.pairwise_cons.1 hsort
   refine ⟨⟨hi.sub, hi.h31, hi.h61, ?_, ?_, hi.wn, hi.wd, hi.opn, hi.opX, hi.used, hi.led, hi.res,
     hi.hN, by have := hi.hpos; omega, by have := hh.2.1; omega⟩, ?_⟩
   · intro p hp hpv
@@ -1090,7 +1093,7 @@ theorem skip_inv {N pos : ℕ} {s : St} {X : Finset ℕ} (hi : InvX P q N pos s 
     · exact hi.below p hp hpp
     exfalso
     obtain ⟨c', hc', hc'v⟩ := hcov p hp hpX (by omega) (by have := hh.2.1; omega)
-    rcases List.mem_cons.mp hc' with rfl | hc'
+    rcases List.mem_cons.1 hc' with rfl | hc'
     · exact hvP (hc'v ▸ hp)
     · have := hsort'.1 c' hc'
       have : p = c.v := by omega
@@ -1102,7 +1105,7 @@ theorem skip_inv {N pos : ℕ} {s : St} {X : Finset ℕ} (hi : InvX P q N pos s 
     · right; right; exact h
   · intro p hp hpX hvp hp2N
     obtain ⟨c', hc', hc'v⟩ := hcov p hp hpX (by omega) hp2N
-    rcases List.mem_cons.mp hc' with rfl | hc'
+    rcases List.mem_cons.1 hc' with rfl | hc'
     · omega
     · exact ⟨c', hc', hc'v⟩
 
@@ -1150,7 +1153,7 @@ theorem step_nil_cons (c : Cut) (cs' : List Cut) (h : ¬ lowKill s pos = true) (
   · rw [if_pos h1] at hr
     by_cases h2 : (s == stOf c.xs) = true
     · rw [if_pos h2] at hr
-      simp only [Bool.and_eq_true, beq_iff_eq] at h1 h2
+      simp only [and_eq_true, beq_iff_eq] at h1 h2
       simp only [Option.some.injEq] at hr
       exact Or.inl ⟨h1.1, h2, hr.symm⟩
     · rw [if_neg h2] at hr; simp at hr
@@ -1175,7 +1178,7 @@ theorem inc_cases (c : Cand) (L' : List Cand) (cs cs1 : List Cut) (h : inc ih N 
   unfold inc at h
   split_ifs at h with h1 h2
   · simp only [Option.some.injEq] at h
-    rw [Bool.or_eq_true] at h2
+    rw [or_eq_true] at h2
     exact Or.inl ⟨h1, h2, h.symm⟩
   · exact Or.inr (Or.inl ⟨h1, h⟩)
   · simp only [Option.some.injEq] at h
@@ -1210,9 +1213,7 @@ theorem dfs_sub (t : Tr) : ∀ (fuel N pos : ℕ) (s : St) (L : List Cand) (cs r
       intro c hc
       have hc1 := ih _ _ _ _ _ _ h2 c hc
       rcases inc_cases (dfs t f) N s c0 L' cs cs1 h1 with ⟨_, _, rfl⟩ | ⟨_, h3⟩ | ⟨_, rfl⟩
-      · exact hc1
-      · exact ih _ _ _ _ _ _ h3 c hc1
-      · exact hc1
+      exacts [hc1, ih _ _ _ _ _ _ h3 c hc1, hc1]
 
 theorem dfs_sound (t : Tr) (ht : Tr.ok t = true) (hc : Ctx P q) :
     ∀ (fuel N pos : ℕ) (s : St) (L : List Cand) (cs r : List Cut) (X : Finset ℕ),
@@ -1243,7 +1244,7 @@ theorem dfs_sound (t : Tr) (ht : Tr.ok t = true) (hc : Ctx P q) :
           exact hi'
         · exact ih _ _ _ _ _ _ X h hcs hi' hgc hgs hgh
     | cons c0 L' =>
-      have hsort' := List.pairwise_cons.mp hsort
+      have hsort' := List.pairwise_cons.1 hsort
       have hhon' : ∀ c ∈ L', Honest X N c := fun c hc => hhon c (List.mem_cons_of_mem _ hc)
       have hh := hhon c0 List.mem_cons_self
       by_cases hlt : c0.v < pos
@@ -1251,7 +1252,7 @@ theorem dfs_sound (t : Tr) (ht : Tr.ok t = true) (hc : Ctx P q) :
         refine ih _ _ _ _ _ _ X h hcs hi ?_ hsort'.2 hhon'
         intro p hp hpX hpp hp2N
         obtain ⟨c', hc', hc'v⟩ := hcov p hp hpX hpp hp2N
-        rcases List.mem_cons.mp hc' with rfl | hc'
+        rcases List.mem_cons.1 hc' with rfl | hc'
         · omega
         · exact ⟨c', hc', hc'v⟩
       have hposv : pos ≤ c0.v := by omega
@@ -1270,9 +1271,7 @@ theorem dfs_sound (t : Tr) (ht : Tr.ok t = true) (hc : Ctx P q) :
       · have hcs1 : ∀ c ∈ cs1, Good c := by
           intro c hc'
           rcases inc_cases (dfs t f) N s c0 L' cs cs1 h1 with ⟨_, _, rfl⟩ | ⟨_, h3⟩ | ⟨_, rfl⟩
-          · exact hcs c hc'
-          · exact hcs c (dfs_sub t _ _ _ _ _ _ _ h3 c hc')
-          · exact hcs c hc'
+          exacts [hcs c hc', hcs c (dfs_sub t _ _ _ _ _ _ _ h3 c hc'), hcs c hc']
         obtain ⟨hi2, hcov2⟩ := skip_inv hi hh hposv hvP hcov hsort
         exact ih _ _ _ _ _ _ X h2 hcs1 hi2 hcov2 hsort'.2 hhon'
 
@@ -1309,7 +1308,7 @@ theorem root_mod {m q : ℕ} (hq : q.Prime) (hq2 : q ≠ 2) (hm : 2 ^ 33 ∣ m) 
   have hn : x ^ (2 ^ 33 : ℕ) ≠ 1 := by
     intro he
     have hzero : ((2 : ℕ) : ZMod q) = 0 := by rw [Nat.cast_ofNat]; linear_combination hx - he
-    exact hq2 ((Nat.prime_dvd_prime_iff_eq hq Nat.prime_two).1 ((ZMod.natCast_eq_zero_iff _ _).1 hzero))
+    exact hq2 ((Nat.prime_dvd_prime_iff_eq hq prime_two).1 ((ZMod.natCast_eq_zero_iff _ _).1 hzero))
   have he : x ^ (2 ^ (33 + 1) : ℕ) = 1 := by
     rw [pow_succ (2 : ℕ), pow_mul, hx]
     norm_num
@@ -1336,25 +1335,25 @@ theorem ctx_of_H3 {n : ℕ} (h : Erdos1052.IsUnitaryPerfect n)
     have prime := Nat.prime_of_mem_primeFactors hr
     have positive := prime.factorization_pos_of_dvd hn0 (Nat.dvd_of_mem_primeFactors hr)
     have upper : ¬ 2 ≤ n.factorization r := fun htwo =>
-      hr3 ((hiff r).mp ⟨prime, hr2, (prime.pow_dvd_iff_le_factorization hn0).mpr htwo⟩)
+      hr3 ((hiff r).1 ⟨prime, hr2, (prime.pow_dvd_iff_le_factorization hn0).2 htwo⟩)
     omega
-  have three : 3 ∈ n.primeFactors := Nat.mem_primeFactors.mpr
-    ⟨Nat.prime_three, Nat.dvd_of_factorization_pos (by omega), hn0⟩
+  have three : 3 ∈ n.primeFactors := Nat.mem_primeFactors.2
+    ⟨prime_three, Nat.dvd_of_factorization_pos (by omega), hn0⟩
   obtain ⟨hP, balance⟩ :=
     OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1.kernel_balance_one h three (by decide) simple
-  rw [he, Nat.factorization_def n Nat.prime_two] at balance
+  rw [he, Nat.factorization_def n prime_two] at balance
   set m := padicValNat 2 n with hmdef
   set P := (n.primeFactors.erase 2).filter (fun r => ¬ r ∈ ({3} : Finset ℕ)) with hPdef
   have hK : ∀ c : ℕ, c.Prime → c ∣ 3 ^ 5 → c ∈ ({3} : Finset ℕ) := by
     intro c hc hdv
-    have := (Nat.prime_dvd_prime_iff_eq hc Nat.prime_three).mp (hc.dvd_of_dvd_pow hdv)
+    have := (Nat.prime_dvd_prime_iff_eq hc prime_three).mp (hc.dvd_of_dvd_pow hdv)
     simp [this]
-  have hnz : ∀ {c : ℕ}, c ≠ 3 → c ∉ ({3} : Finset ℕ) := fun h h' => h (Finset.mem_singleton.mp h')
+  have hnz : ∀ {c : ℕ}, c ≠ 3 → c ∉ ({3} : Finset ℕ) := fun h h' => h (mem_singleton.1 h')
   obtain ⟨S1, S2, S3, _, _, S6, S7, S8⟩ :=
     OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1.facts hP hK balance
   have hne3 : ∀ p ∈ P, p ≠ 3 := by
     intro p hp h3
-    have := (Finset.mem_filter.mp hp).2
+    have := (mem_filter.1 hp).2
     exact this (by simp [h3])
   have m61 : 61 ∈ P := S7 61 (by norm_num) (by norm_num) (hnz (by norm_num)) (by norm_num)
   have m31 : 31 ∈ P := S1 31 (by norm_num) (by norm_num) (hnz (by norm_num)) 61 m61 (by norm_num)
@@ -1375,13 +1374,13 @@ theorem ctx_of_H3 {n : ℕ} (h : Erdos1052.IsUnitaryPerfect n)
   have hq2 : q ≠ 2 := by
     rintro rfl
     have h2m : 2 ∣ 2 ^ m := dvd_pow_self 2 ha
-    have := (Nat.dvd_add_right h2m).mp hqd
+    have := (Nat.dvd_add_right h2m).1 hqd
     omega
   have hqP : q ∈ P := S2 q hq hq2 (hnz (by omega)) hqd
   have hm64 : 64 ≤ m := by
     obtain ⟨k, hk⟩ := hd
     have : k ≠ 0 := by rintro rfl; simp at hk; exact ha hk
-    rw [hk]; nlinarith [Nat.one_le_iff_ne_zero.mpr this]
+    rw [hk]; nlinarith [Nat.one_le_iff_ne_zero.2 this]
   refine ⟨P, q, ⟨fun p hp => (hP p hp).1, fun p hp => (hP p hp).2, hne3,
     fun p hp c hc hc2 hc3 hdv => S1 c hc hc2 (hnz hc3) p hp hdv,
     fun c hc hc2 hc3 p hp p' hp' h1 h2 => S3 c hc hc2 (hnz hc3) p hp p' hp' h1 h2,
@@ -1397,17 +1396,17 @@ theorem ctx_of_H3 {n : ℕ} (h : Erdos1052.IsUnitaryPerfect n)
       have e : 2 ^ (m + 1) * 3 ^ 5 * ∏ p ∈ P, p = 3 ^ 5 * (2 ^ (m + 1) * ∏ p ∈ P, p) := by ring
       rw [e, show (3 : ℕ) ^ 6 = 3 ^ 5 * 3 by norm_num] at h1
       exact Nat.dvd_of_mul_dvd_mul_left (by norm_num) h1
-    rcases (Nat.Prime.dvd_mul Nat.prime_three).mp h2 with h3 | h3
-    · have := (Nat.prime_dvd_prime_iff_eq Nat.prime_three Nat.prime_two).mp
-        (Nat.prime_three.dvd_of_dvd_pow h3)
+    rcases (Nat.Prime.dvd_mul prime_three).1 h2 with h3 | h3
+    · have := (Nat.prime_dvd_prime_iff_eq prime_three prime_two).mp
+        (prime_three.dvd_of_dvd_pow h3)
       omega
-    · obtain ⟨p, hp, h3p⟩ := (Prime.dvd_finsetProd_iff Nat.prime_three.prime _).mp h3
-      exact hne3 p hp ((Nat.prime_dvd_prime_iff_eq Nat.prime_three (hP p hp).1).mp h3p).symm
+    · obtain ⟨p, hp, h3p⟩ := (Prime.dvd_finsetProd_iff prime_three.prime _).1 h3
+      exact hne3 p hp ((Nat.prime_dvd_prime_iff_eq prime_three (hP p hp).1).mp h3p).symm
   · -- lower weight
     set A := ∏ p ∈ P, p
     set A1 := ∏ p ∈ P, (p + 1)
     set Q := 2 ^ m with hQ
-    have hA : 0 < A := Finset.prod_pos (fun p hp => (hP p hp).1.pos)
+    have hA : 0 < A := prod_pos (fun p hp => (hP p hp).1.pos)
     have hbal : (Q + 1) * 244 * A1 = 2 * Q * 243 * A := by
       have hb := balance
       have e : 2 ^ (m + 1) = 2 * Q := by rw [hQ, pow_succ, Nat.mul_comm]
@@ -1431,7 +1430,7 @@ theorem ctx_of_H3 {n : ℕ} (h : Erdos1052.IsUnitaryPerfect n)
     set A := ∏ p ∈ P, p
     set A1 := ∏ p ∈ P, (p + 1)
     set Q := 2 ^ m with hQ
-    have hA : 0 < A := Finset.prod_pos (fun p hp => (hP p hp).1.pos)
+    have hA : 0 < A := prod_pos (fun p hp => (hP p hp).1.pos)
     have hbal : (Q + 1) * 244 * A1 = 2 * Q * 243 * A := by
       have hb := balance
       have e : 2 ^ (m + 1) = 2 * Q := by rw [hQ, pow_succ, Nat.mul_comm]
@@ -1451,23 +1450,23 @@ theorem ctx_of_H3 {n : ℕ} (h : Erdos1052.IsUnitaryPerfect n)
 theorem inv_root {P : Finset ℕ} {q : ℕ} (hc : Ctx P q) : InvX P q 5 5 (stOf []) {31, 61} := by
   refine ⟨?_, by simp, by simp, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, le_refl _, le_refl _, by norm_num⟩
   · intro x hx
-    rcases Finset.mem_insert.mp hx with rfl | hx
+    rcases mem_insert.1 hx with rfl | hx
     · exact hc.m31
-    · rw [Finset.mem_singleton.mp hx]; exact hc.m61
+    · rw [mem_singleton.1 hx]; exact hc.m61
   · intro p hp hp5
     exact absurd (hc.ge5 hp) (by omega)
   · intro x hx
-    rcases Finset.mem_insert.mp hx with rfl | hx
+    rcases mem_insert.1 hx with rfl | hx
     · right; left; rfl
-    · right; right; exact Finset.mem_singleton.mp hx
+    · right; right; exact mem_singleton.1 hx
   · decide
   · decide
   · intro c hcX p hp hpX hdv
     exfalso
-    rcases Finset.mem_insert.mp hcX with rfl | hcX
+    rcases mem_insert.1 hcX with rfl | hcX
     · have := hc.uniq 31 (by norm_num) (by norm_num) (by norm_num) p hp 61 hc.m61 hdv (by norm_num)
       exact hpX (by rw [this]; simp)
-    · rw [Finset.mem_singleton.mp hcX] at hdv
+    · rw [mem_singleton.1 hcX] at hdv
       exact hc.no61 p hp hdv
   · intro o ho; simp [stOf, st0] at ho
   · decide
@@ -1479,16 +1478,16 @@ theorem inv_root {P : Finset ℕ} {q : ℕ} (hc : Ctx P q) : InvX P q 5 5 (stOf 
   · intro _ hq
     have hqm := hc.qm
     unfold RMOD at hqm
-    rcases Finset.mem_insert.mp hq with rfl | hq
+    rcases mem_insert.1 hq with rfl | hq
     · omega
-    · rw [Finset.mem_singleton.mp hq] at hqm; omega
+    · rw [mem_singleton.1 hq] at hqm; omega
 
 theorem ag_nil : ∀ c' ∈ ([] : List Cut), Good c' := by simp
 
 theorem ag_cons {c : Cut} {cs : List Cut} (h : Good c) (hs : ∀ c' ∈ cs, Good c') :
     ∀ c' ∈ c :: cs, Good c' := by
   intro c' hc'
-  rcases List.mem_cons.mp hc' with rfl | hc'
+  rcases List.mem_cons.1 hc' with rfl | hc'
   · exact h
   · exact hs c' hc'
 
@@ -1808,7 +1807,10 @@ def k132982 : Cut := ⟨1025, [823, 751, 733, 607, 367, 127, 103, 47, 43, 23, 19
 def k133131 : Cut := ⟨16385, [8191, 5503, 823, 751, 733, 607, 367, 127, 103, 47, 43, 23, 19, 13, 11, 7, 5]⟩
 def k133135 : Cut := ⟨262145, [262111, 190753, 155383, 131071, 19423, 8191, 5503, 823, 751, 733, 607, 367, 127, 103, 47, 43, 23, 19, 13, 11, 7, 5]⟩
 
-def c133135 : checkCut T 1000000 k133135 [] = true := by decide +kernel
+theorem ckd1 (ν1 : _) (h : checkCut T 1000000 ν1 [] = true := by decide +kernel) :
+    checkCut T 1000000 ν1 [] = true := h
+
+def c133135 := ckd1 k133135
 theorem g133135 : Good k133135 :=
   checkCut_sound T T_ok 1000000 k133135 [] c133135 ag_nil
 def c133131 : checkCut T 1000000 k133131 [k133135] = true := by decide +kernel
@@ -1820,70 +1822,79 @@ theorem g132982 : Good k132982 :=
 def c132980 : checkCut T 1000000 k132980 [k132982] = true := by decide +kernel
 theorem g132980 : Good k132980 :=
   checkCut_sound T T_ok 1000000 k132980 [k132982] c132980 (ag_cons g132982 ag_nil)
-def c132176 : checkCut T 1000000 k132176 [] = true := by decide +kernel
+def c132176 := ckd1 k132176
 theorem g132176 : Good k132176 :=
   checkCut_sound T T_ok 1000000 k132176 [] c132176 ag_nil
-def c131758 : checkCut T 1000000 k131758 [] = true := by decide +kernel
+def c131758 := ckd1 k131758
 theorem g131758 : Good k131758 :=
   checkCut_sound T T_ok 1000000 k131758 [] c131758 ag_nil
 def c131431 : checkCut T 1000000 k131431 [k131758] = true := by decide +kernel
 theorem g131431 : Good k131431 :=
   checkCut_sound T T_ok 1000000 k131431 [k131758] c131431 (ag_cons g131758 ag_nil)
-def c130505 : checkCut T 1000000 k130505 [] = true := by decide +kernel
+def c130505 := ckd1 k130505
 theorem g130505 : Good k130505 :=
   checkCut_sound T T_ok 1000000 k130505 [] c130505 ag_nil
 def c130407 : checkCut T 1000000 k130407 [k130505] = true := by decide +kernel
 theorem g130407 : Good k130407 :=
   checkCut_sound T T_ok 1000000 k130407 [k130505] c130407 (ag_cons g130505 ag_nil)
-def c129964 : checkCut T 1000000 k129964 [] = true := by decide +kernel
+def c129964 := ckd1 k129964
 theorem g129964 : Good k129964 :=
   checkCut_sound T T_ok 1000000 k129964 [] c129964 ag_nil
-def c129495 : checkCut T 1000000 k129495 [] = true := by decide +kernel
+def c129495 := ckd1 k129495
 theorem g129495 : Good k129495 :=
   checkCut_sound T T_ok 1000000 k129495 [] c129495 ag_nil
-def c128866 : checkCut T 1000000 k128866 [] = true := by decide +kernel
+def c128866 := ckd1 k128866
 theorem g128866 : Good k128866 :=
   checkCut_sound T T_ok 1000000 k128866 [] c128866 ag_nil
-def c128098 : checkCut T 1000000 k128098 [] = true := by decide +kernel
+def c128098 := ckd1 k128098
 theorem g128098 : Good k128098 :=
   checkCut_sound T T_ok 1000000 k128098 [] c128098 ag_nil
-def c128080 : checkCut T 1000000 k128080 [k128098, k128866] = true := by decide +kernel
+theorem ckd3 (ν1 : _) (ν2 : _) (ν3 : _) (h : checkCut T 1000000 ν1 [ν2, ν3] = true := by decide +kernel) :
+    checkCut T 1000000 ν1 [ν2, ν3] = true := h
+
+def c128080 := ckd3 k128080 k128098 k128866
 theorem g128080 : Good k128080 :=
   checkCut_sound T T_ok 1000000 k128080 [k128098, k128866] c128080 (ag_cons g128098 (ag_cons g128866 ag_nil))
-def c127908 : checkCut T 1000000 k127908 [k128080, k129495, k129964, k130407] = true := by decide +kernel
+theorem ckd4 (ν1 : _) (ν2 : _) (ν3 : _) (ν4 : _) (ν5 : _) (h : checkCut T 1000000 ν1 [ν2, ν3, ν4, ν5] = true := by decide +kernel) :
+    checkCut T 1000000 ν1 [ν2, ν3, ν4, ν5] = true := h
+
+def c127908 := ckd4 k127908 k128080 k129495 k129964 k130407
 theorem g127908 : Good k127908 :=
   checkCut_sound T T_ok 1000000 k127908 [k128080, k129495, k129964, k130407] c127908 (ag_cons g128080 (ag_cons g129495 (ag_cons g129964 (ag_cons g130407 ag_nil))))
-def c127904 : checkCut T 1000000 k127904 [k127908, k131431, k132176, k132980] = true := by decide +kernel
+def c127904 := ckd4 k127904 k127908 k131431 k132176 k132980
 theorem g127904 : Good k127904 :=
   checkCut_sound T T_ok 1000000 k127904 [k127908, k131431, k132176, k132980] c127904 (ag_cons g127908 (ag_cons g131431 (ag_cons g132176 (ag_cons g132980 ag_nil))))
-def c126902 : checkCut T 1000000 k126902 [] = true := by decide +kernel
+def c126902 := ckd1 k126902
 theorem g126902 : Good k126902 :=
   checkCut_sound T T_ok 1000000 k126902 [] c126902 ag_nil
-def c126439 : checkCut T 1000000 k126439 [] = true := by decide +kernel
+def c126439 := ckd1 k126439
 theorem g126439 : Good k126439 :=
   checkCut_sound T T_ok 1000000 k126439 [] c126439 ag_nil
-def c125789 : checkCut T 1000000 k125789 [] = true := by decide +kernel
+def c125789 := ckd1 k125789
 theorem g125789 : Good k125789 :=
   checkCut_sound T T_ok 1000000 k125789 [] c125789 ag_nil
-def c124772 : checkCut T 1000000 k124772 [] = true := by decide +kernel
+def c124772 := ckd1 k124772
 theorem g124772 : Good k124772 :=
   checkCut_sound T T_ok 1000000 k124772 [] c124772 ag_nil
 def c124406 : checkCut T 1000000 k124406 [k124772] = true := by decide +kernel
 theorem g124406 : Good k124406 :=
   checkCut_sound T T_ok 1000000 k124406 [k124772] c124406 (ag_cons g124772 ag_nil)
-def c124405 : checkCut T 1000000 k124405 [k124406, k125789, k126439] = true := by decide +kernel
+theorem ckd5 (ν1 : _) (ν2 : _) (ν3 : _) (ν4 : _) (h : checkCut T 1000000 ν1 [ν2, ν3, ν4] = true := by decide +kernel) :
+    checkCut T 1000000 ν1 [ν2, ν3, ν4] = true := h
+
+def c124405 := ckd5 k124405 k124406 k125789 k126439
 theorem g124405 : Good k124405 :=
   checkCut_sound T T_ok 1000000 k124405 [k124406, k125789, k126439] c124405 (ag_cons g124406 (ag_cons g125789 (ag_cons g126439 ag_nil)))
-def c123474 : checkCut T 1000000 k123474 [] = true := by decide +kernel
+def c123474 := ckd1 k123474
 theorem g123474 : Good k123474 :=
   checkCut_sound T T_ok 1000000 k123474 [] c123474 ag_nil
 def c123466 : checkCut T 1000000 k123466 [k123474] = true := by decide +kernel
 theorem g123466 : Good k123466 :=
   checkCut_sound T T_ok 1000000 k123466 [k123474] c123466 (ag_cons g123474 ag_nil)
-def c123456 : checkCut T 1000000 k123456 [k123466, k124405, k126902] = true := by decide +kernel
+def c123456 := ckd5 k123456 k123466 k124405 k126902
 theorem g123456 : Good k123456 :=
   checkCut_sound T T_ok 1000000 k123456 [k123466, k124405, k126902] c123456 (ag_cons g123466 (ag_cons g124405 (ag_cons g126902 ag_nil)))
-def c121703 : checkCut T 1000000 k121703 [] = true := by decide +kernel
+def c121703 := ckd1 k121703
 theorem g121703 : Good k121703 :=
   checkCut_sound T T_ok 1000000 k121703 [] c121703 ag_nil
 def c121288 : checkCut T 1000000 k121288 [k121703] = true := by decide +kernel
@@ -1898,16 +1909,16 @@ theorem g121043 : Good k121043 :=
 def c120798 : checkCut T 1000000 k120798 [k121043] = true := by decide +kernel
 theorem g120798 : Good k120798 :=
   checkCut_sound T T_ok 1000000 k120798 [k121043] c120798 (ag_cons g121043 ag_nil)
-def c119631 : checkCut T 1000000 k119631 [] = true := by decide +kernel
+def c119631 := ckd1 k119631
 theorem g119631 : Good k119631 :=
   checkCut_sound T T_ok 1000000 k119631 [] c119631 ag_nil
 def c119629 : checkCut T 1000000 k119629 [k119631] = true := by decide +kernel
 theorem g119629 : Good k119629 :=
   checkCut_sound T T_ok 1000000 k119629 [k119631] c119629 (ag_cons g119631 ag_nil)
-def c119038 : checkCut T 1000000 k119038 [] = true := by decide +kernel
+def c119038 := ckd1 k119038
 theorem g119038 : Good k119038 :=
   checkCut_sound T T_ok 1000000 k119038 [] c119038 ag_nil
-def c117509 : checkCut T 1000000 k117509 [] = true := by decide +kernel
+def c117509 := ckd1 k117509
 theorem g117509 : Good k117509 :=
   checkCut_sound T T_ok 1000000 k117509 [] c117509 ag_nil
 def c117032 : checkCut T 1000000 k117032 [k117509] = true := by decide +kernel
@@ -1919,61 +1930,61 @@ theorem g116695 : Good k116695 :=
 def c116692 : checkCut T 1000000 k116692 [k116695] = true := by decide +kernel
 theorem g116692 : Good k116692 :=
   checkCut_sound T T_ok 1000000 k116692 [k116695] c116692 (ag_cons g116695 ag_nil)
-def c115867 : checkCut T 1000000 k115867 [] = true := by decide +kernel
+def c115867 := ckd1 k115867
 theorem g115867 : Good k115867 :=
   checkCut_sound T T_ok 1000000 k115867 [] c115867 ag_nil
-def c115462 : checkCut T 1000000 k115462 [] = true := by decide +kernel
+def c115462 := ckd1 k115462
 theorem g115462 : Good k115462 :=
   checkCut_sound T T_ok 1000000 k115462 [] c115462 ag_nil
-def c114700 : checkCut T 1000000 k114700 [] = true := by decide +kernel
+def c114700 := ckd1 k114700
 theorem g114700 : Good k114700 :=
   checkCut_sound T T_ok 1000000 k114700 [] c114700 ag_nil
 def c114694 : checkCut T 1000000 k114694 [k114700] = true := by decide +kernel
 theorem g114694 : Good k114694 :=
   checkCut_sound T T_ok 1000000 k114694 [k114700] c114694 (ag_cons g114700 ag_nil)
-def c114693 : checkCut T 1000000 k114693 [k114694, k115462, k115867, k116692] = true := by decide +kernel
+def c114693 := ckd4 k114693 k114694 k115462 k115867 k116692
 theorem g114693 : Good k114693 :=
   checkCut_sound T T_ok 1000000 k114693 [k114694, k115462, k115867, k116692] c114693 (ag_cons g114694 (ag_cons g115462 (ag_cons g115867 (ag_cons g116692 ag_nil))))
 def c114188 : checkCut T 1000000 k114188 [k114693] = true := by decide +kernel
 theorem g114188 : Good k114188 :=
   checkCut_sound T T_ok 1000000 k114188 [k114693] c114188 (ag_cons g114693 ag_nil)
-def c113803 : checkCut T 1000000 k113803 [] = true := by decide +kernel
+def c113803 := ckd1 k113803
 theorem g113803 : Good k113803 :=
   checkCut_sound T T_ok 1000000 k113803 [] c113803 ag_nil
-def c113799 : checkCut T 1000000 k113799 [k113803, k114188, k119038, k119629] = true := by decide +kernel
+def c113799 := ckd4 k113799 k113803 k114188 k119038 k119629
 theorem g113799 : Good k113799 :=
   checkCut_sound T T_ok 1000000 k113799 [k113803, k114188, k119038, k119629] c113799 (ag_cons g113803 (ag_cons g114188 (ag_cons g119038 (ag_cons g119629 ag_nil))))
-def c112986 : checkCut T 1000000 k112986 [] = true := by decide +kernel
+def c112986 := ckd1 k112986
 theorem g112986 : Good k112986 :=
   checkCut_sound T T_ok 1000000 k112986 [] c112986 ag_nil
-def c111720 : checkCut T 1000000 k111720 [] = true := by decide +kernel
+def c111720 := ckd1 k111720
 theorem g111720 : Good k111720 :=
   checkCut_sound T T_ok 1000000 k111720 [] c111720 ag_nil
 def c111229 : checkCut T 1000000 k111229 [k111720] = true := by decide +kernel
 theorem g111229 : Good k111229 :=
   checkCut_sound T T_ok 1000000 k111229 [k111720] c111229 (ag_cons g111720 ag_nil)
-def c110487 : checkCut T 1000000 k110487 [] = true := by decide +kernel
+def c110487 := ckd1 k110487
 theorem g110487 : Good k110487 :=
   checkCut_sound T T_ok 1000000 k110487 [] c110487 ag_nil
-def c110079 : checkCut T 1000000 k110079 [] = true := by decide +kernel
+def c110079 := ckd1 k110079
 theorem g110079 : Good k110079 :=
   checkCut_sound T T_ok 1000000 k110079 [] c110079 ag_nil
-def c109734 : checkCut T 1000000 k109734 [k110079, k110487] = true := by decide +kernel
+def c109734 := ckd3 k109734 k110079 k110487
 theorem g109734 : Good k109734 :=
   checkCut_sound T T_ok 1000000 k109734 [k110079, k110487] c109734 (ag_cons g110079 (ag_cons g110487 ag_nil))
-def c109733 : checkCut T 1000000 k109733 [k109734, k111229] = true := by decide +kernel
+def c109733 := ckd3 k109733 k109734 k111229
 theorem g109733 : Good k109733 :=
   checkCut_sound T T_ok 1000000 k109733 [k109734, k111229] c109733 (ag_cons g109734 (ag_cons g111229 ag_nil))
-def c108832 : checkCut T 1000000 k108832 [] = true := by decide +kernel
+def c108832 := ckd1 k108832
 theorem g108832 : Good k108832 :=
   checkCut_sound T T_ok 1000000 k108832 [] c108832 ag_nil
-def c107813 : checkCut T 1000000 k107813 [] = true := by decide +kernel
+def c107813 := ckd1 k107813
 theorem g107813 : Good k107813 :=
   checkCut_sound T T_ok 1000000 k107813 [] c107813 ag_nil
-def c106910 : checkCut T 1000000 k106910 [] = true := by decide +kernel
+def c106910 := ckd1 k106910
 theorem g106910 : Good k106910 :=
   checkCut_sound T T_ok 1000000 k106910 [] c106910 ag_nil
-def c105750 : checkCut T 1000000 k105750 [] = true := by decide +kernel
+def c105750 := ckd1 k105750
 theorem g105750 : Good k105750 :=
   checkCut_sound T T_ok 1000000 k105750 [] c105750 ag_nil
 def c105749 : checkCut T 1000000 k105749 [k105750] = true := by decide +kernel
@@ -1982,82 +1993,82 @@ theorem g105749 : Good k105749 :=
 def c105313 : checkCut T 1000000 k105313 [k105749] = true := by decide +kernel
 theorem g105313 : Good k105313 :=
   checkCut_sound T T_ok 1000000 k105313 [k105749] c105313 (ag_cons g105749 ag_nil)
-def c105010 : checkCut T 1000000 k105010 [] = true := by decide +kernel
+def c105010 := ckd1 k105010
 theorem g105010 : Good k105010 :=
   checkCut_sound T T_ok 1000000 k105010 [] c105010 ag_nil
-def c104467 : checkCut T 1000000 k104467 [] = true := by decide +kernel
+def c104467 := ckd1 k104467
 theorem g104467 : Good k104467 :=
   checkCut_sound T T_ok 1000000 k104467 [] c104467 ag_nil
-def c104406 : checkCut T 1000000 k104406 [k104467, k105010, k105313] = true := by decide +kernel
+def c104406 := ckd5 k104406 k104467 k105010 k105313
 theorem g104406 : Good k104406 :=
   checkCut_sound T T_ok 1000000 k104406 [k104467, k105010, k105313] c104406 (ag_cons g104467 (ag_cons g105010 (ag_cons g105313 ag_nil)))
-def c104401 : checkCut T 1000000 k104401 [k104406, k106910] = true := by decide +kernel
+def c104401 := ckd3 k104401 k104406 k106910
 theorem g104401 : Good k104401 :=
   checkCut_sound T T_ok 1000000 k104401 [k104406, k106910] c104401 (ag_cons g104406 (ag_cons g106910 ag_nil))
 def c104400 : checkCut T 1000000 k104400 [k104401] = true := by decide +kernel
 theorem g104400 : Good k104400 :=
   checkCut_sound T T_ok 1000000 k104400 [k104401] c104400 (ag_cons g104401 ag_nil)
-def c104375 : checkCut T 1000000 k104375 [k104400, k107813] = true := by decide +kernel
+def c104375 := ckd3 k104375 k104400 k107813
 theorem g104375 : Good k104375 :=
   checkCut_sound T T_ok 1000000 k104375 [k104400, k107813] c104375 (ag_cons g104400 (ag_cons g107813 ag_nil))
-def c104374 : checkCut T 1000000 k104374 [k104375, k108832, k109733] = true := by decide +kernel
+def c104374 := ckd5 k104374 k104375 k108832 k109733
 theorem g104374 : Good k104374 :=
   checkCut_sound T T_ok 1000000 k104374 [k104375, k108832, k109733] c104374 (ag_cons g104375 (ag_cons g108832 (ag_cons g109733 ag_nil)))
-def c103498 : checkCut T 1000000 k103498 [] = true := by decide +kernel
+def c103498 := ckd1 k103498
 theorem g103498 : Good k103498 :=
   checkCut_sound T T_ok 1000000 k103498 [] c103498 ag_nil
 def c103085 : checkCut T 1000000 k103085 [k103498] = true := by decide +kernel
 theorem g103085 : Good k103085 :=
   checkCut_sound T T_ok 1000000 k103085 [k103498] c103085 (ag_cons g103498 ag_nil)
-def c102379 : checkCut T 1000000 k102379 [] = true := by decide +kernel
+def c102379 := ckd1 k102379
 theorem g102379 : Good k102379 :=
   checkCut_sound T T_ok 1000000 k102379 [] c102379 ag_nil
 def c102313 : checkCut T 1000000 k102313 [k102379] = true := by decide +kernel
 theorem g102313 : Good k102313 :=
   checkCut_sound T T_ok 1000000 k102313 [k102379] c102313 (ag_cons g102379 ag_nil)
-def c101644 : checkCut T 1000000 k101644 [] = true := by decide +kernel
+def c101644 := ckd1 k101644
 theorem g101644 : Good k101644 :=
   checkCut_sound T T_ok 1000000 k101644 [] c101644 ag_nil
-def c101621 : checkCut T 1000000 k101621 [k101644, k102313, k103085] = true := by decide +kernel
+def c101621 := ckd5 k101621 k101644 k102313 k103085
 theorem g101621 : Good k101621 :=
   checkCut_sound T T_ok 1000000 k101621 [k101644, k102313, k103085] c101621 (ag_cons g101644 (ag_cons g102313 (ag_cons g103085 ag_nil)))
-def c100869 : checkCut T 1000000 k100869 [] = true := by decide +kernel
+def c100869 := ckd1 k100869
 theorem g100869 : Good k100869 :=
   checkCut_sound T T_ok 1000000 k100869 [] c100869 ag_nil
 def c100697 : checkCut T 1000000 k100697 [k100869] = true := by decide +kernel
 theorem g100697 : Good k100697 :=
   checkCut_sound T T_ok 1000000 k100697 [k100869] c100697 (ag_cons g100869 ag_nil)
-def c99623 : checkCut T 1000000 k99623 [] = true := by decide +kernel
+def c99623 := ckd1 k99623
 theorem g99623 : Good k99623 :=
   checkCut_sound T T_ok 1000000 k99623 [] c99623 ag_nil
 def c99617 : checkCut T 1000000 k99617 [k99623] = true := by decide +kernel
 theorem g99617 : Good k99617 :=
   checkCut_sound T T_ok 1000000 k99617 [k99623] c99617 (ag_cons g99623 ag_nil)
-def c98657 : checkCut T 1000000 k98657 [] = true := by decide +kernel
+def c98657 := ckd1 k98657
 theorem g98657 : Good k98657 :=
   checkCut_sound T T_ok 1000000 k98657 [] c98657 ag_nil
-def c97693 : checkCut T 1000000 k97693 [] = true := by decide +kernel
+def c97693 := ckd1 k97693
 theorem g97693 : Good k97693 :=
   checkCut_sound T T_ok 1000000 k97693 [] c97693 ag_nil
-def c97690 : checkCut T 1000000 k97690 [k97693, k98657] = true := by decide +kernel
+def c97690 := ckd3 k97690 k97693 k98657
 theorem g97690 : Good k97690 :=
   checkCut_sound T T_ok 1000000 k97690 [k97693, k98657] c97690 (ag_cons g97693 (ag_cons g98657 ag_nil))
-def c97268 : checkCut T 1000000 k97268 [] = true := by decide +kernel
+def c97268 := ckd1 k97268
 theorem g97268 : Good k97268 :=
   checkCut_sound T T_ok 1000000 k97268 [] c97268 ag_nil
-def c97266 : checkCut T 1000000 k97266 [k97268, k97690] = true := by decide +kernel
+def c97266 := ckd3 k97266 k97268 k97690
 theorem g97266 : Good k97266 :=
   checkCut_sound T T_ok 1000000 k97266 [k97268, k97690] c97266 (ag_cons g97268 (ag_cons g97690 ag_nil))
-def c96470 : checkCut T 1000000 k96470 [] = true := by decide +kernel
+def c96470 := ckd1 k96470
 theorem g96470 : Good k96470 :=
   checkCut_sound T T_ok 1000000 k96470 [] c96470 ag_nil
-def c96467 : checkCut T 1000000 k96467 [k96470, k97266, k99617] = true := by decide +kernel
+def c96467 := ckd5 k96467 k96470 k97266 k99617
 theorem g96467 : Good k96467 :=
   checkCut_sound T T_ok 1000000 k96467 [k96470, k97266, k99617] c96467 (ag_cons g96470 (ag_cons g97266 (ag_cons g99617 ag_nil)))
-def c95279 : checkCut T 1000000 k95279 [] = true := by decide +kernel
+def c95279 := ckd1 k95279
 theorem g95279 : Good k95279 :=
   checkCut_sound T T_ok 1000000 k95279 [] c95279 ag_nil
-def c94359 : checkCut T 1000000 k94359 [] = true := by decide +kernel
+def c94359 := ckd1 k94359
 theorem g94359 : Good k94359 :=
   checkCut_sound T T_ok 1000000 k94359 [] c94359 ag_nil
 def c94357 : checkCut T 1000000 k94357 [k94359] = true := by decide +kernel
@@ -2066,46 +2077,49 @@ theorem g94357 : Good k94357 :=
 def c94056 : checkCut T 1000000 k94056 [k94357] = true := by decide +kernel
 theorem g94056 : Good k94056 :=
   checkCut_sound T T_ok 1000000 k94056 [k94357] c94056 (ag_cons g94357 ag_nil)
-def c93775 : checkCut T 1000000 k93775 [k94056, k95279] = true := by decide +kernel
+def c93775 := ckd3 k93775 k94056 k95279
 theorem g93775 : Good k93775 :=
   checkCut_sound T T_ok 1000000 k93775 [k94056, k95279] c93775 (ag_cons g94056 (ag_cons g95279 ag_nil))
 def c93774 : checkCut T 1000000 k93774 [k93775] = true := by decide +kernel
 theorem g93774 : Good k93774 :=
   checkCut_sound T T_ok 1000000 k93774 [k93775] c93774 (ag_cons g93775 ag_nil)
-def c93381 : checkCut T 1000000 k93381 [] = true := by decide +kernel
+def c93381 := ckd1 k93381
 theorem g93381 : Good k93381 :=
   checkCut_sound T T_ok 1000000 k93381 [] c93381 ag_nil
-def c93380 : checkCut T 1000000 k93380 [k93381, k93774] = true := by decide +kernel
+def c93380 := ckd3 k93380 k93381 k93774
 theorem g93380 : Good k93380 :=
   checkCut_sound T T_ok 1000000 k93380 [k93381, k93774] c93380 (ag_cons g93381 (ag_cons g93774 ag_nil))
-def c93087 : checkCut T 1000000 k93087 [] = true := by decide +kernel
+def c93087 := ckd1 k93087
 theorem g93087 : Good k93087 :=
   checkCut_sound T T_ok 1000000 k93087 [] c93087 ag_nil
-def c92455 : checkCut T 1000000 k92455 [] = true := by decide +kernel
+def c92455 := ckd1 k92455
 theorem g92455 : Good k92455 :=
   checkCut_sound T T_ok 1000000 k92455 [] c92455 ag_nil
-def c91601 : checkCut T 1000000 k91601 [] = true := by decide +kernel
+def c91601 := ckd1 k91601
 theorem g91601 : Good k91601 :=
   checkCut_sound T T_ok 1000000 k91601 [] c91601 ag_nil
-def c91191 : checkCut T 1000000 k91191 [] = true := by decide +kernel
+def c91191 := ckd1 k91191
 theorem g91191 : Good k91191 :=
   checkCut_sound T T_ok 1000000 k91191 [] c91191 ag_nil
-def c91190 : checkCut T 1000000 k91190 [k91191, k91601] = true := by decide +kernel
+def c91190 := ckd3 k91190 k91191 k91601
 theorem g91190 : Good k91190 :=
   checkCut_sound T T_ok 1000000 k91190 [k91191, k91601] c91190 (ag_cons g91191 (ag_cons g91601 ag_nil))
-def c91016 : checkCut T 1000000 k91016 [k91190, k92455, k93087] = true := by decide +kernel
+def c91016 := ckd5 k91016 k91190 k92455 k93087
 theorem g91016 : Good k91016 :=
   checkCut_sound T T_ok 1000000 k91016 [k91190, k92455, k93087] c91016 (ag_cons g91190 (ag_cons g92455 (ag_cons g93087 ag_nil)))
-def c90902 : checkCut T 1000000 k90902 [k91016, k93380, k96467, k100697, k101621] = true := by decide +kernel
+theorem ckd6 (ν1 : _) (ν2 : _) (ν3 : _) (ν4 : _) (ν5 : _) (ν6 : _) (h : checkCut T 1000000 ν1 [ν2, ν3, ν4, ν5, ν6] = true := by decide +kernel) :
+    checkCut T 1000000 ν1 [ν2, ν3, ν4, ν5, ν6] = true := h
+
+def c90902 := ckd6 k90902 k91016 k93380 k96467 k100697 k101621
 theorem g90902 : Good k90902 :=
   checkCut_sound T T_ok 1000000 k90902 [k91016, k93380, k96467, k100697, k101621] c90902 (ag_cons g91016 (ag_cons g93380 (ag_cons g96467 (ag_cons g100697 (ag_cons g101621 ag_nil)))))
 def c90325 : checkCut T 1000000 k90325 [k90902] = true := by decide +kernel
 theorem g90325 : Good k90325 :=
   checkCut_sound T T_ok 1000000 k90325 [k90902] c90325 (ag_cons g90902 ag_nil)
-def c89580 : checkCut T 1000000 k89580 [] = true := by decide +kernel
+def c89580 := ckd1 k89580
 theorem g89580 : Good k89580 :=
   checkCut_sound T T_ok 1000000 k89580 [] c89580 ag_nil
-def c88421 : checkCut T 1000000 k88421 [] = true := by decide +kernel
+def c88421 := ckd1 k88421
 theorem g88421 : Good k88421 :=
   checkCut_sound T T_ok 1000000 k88421 [] c88421 ag_nil
 def c88081 : checkCut T 1000000 k88081 [k88421] = true := by decide +kernel
@@ -2114,13 +2128,13 @@ theorem g88081 : Good k88081 :=
 def c87972 : checkCut T 1000000 k87972 [k88081] = true := by decide +kernel
 theorem g87972 : Good k87972 :=
   checkCut_sound T T_ok 1000000 k87972 [k88081] c87972 (ag_cons g88081 ag_nil)
-def c87514 : checkCut T 1000000 k87514 [] = true := by decide +kernel
+def c87514 := ckd1 k87514
 theorem g87514 : Good k87514 :=
   checkCut_sound T T_ok 1000000 k87514 [] c87514 ag_nil
-def c87090 : checkCut T 1000000 k87090 [] = true := by decide +kernel
+def c87090 := ckd1 k87090
 theorem g87090 : Good k87090 :=
   checkCut_sound T T_ok 1000000 k87090 [] c87090 ag_nil
-def c85611 : checkCut T 1000000 k85611 [] = true := by decide +kernel
+def c85611 := ckd1 k85611
 theorem g85611 : Good k85611 :=
   checkCut_sound T T_ok 1000000 k85611 [] c85611 ag_nil
 def c85455 : checkCut T 1000000 k85455 [k85611] = true := by decide +kernel
@@ -2132,10 +2146,10 @@ theorem g85115 : Good k85115 :=
 def c84698 : checkCut T 1000000 k84698 [k85115] = true := by decide +kernel
 theorem g84698 : Good k84698 :=
   checkCut_sound T T_ok 1000000 k84698 [k85115] c84698 (ag_cons g85115 ag_nil)
-def c84349 : checkCut T 1000000 k84349 [] = true := by decide +kernel
+def c84349 := ckd1 k84349
 theorem g84349 : Good k84349 :=
   checkCut_sound T T_ok 1000000 k84349 [] c84349 ag_nil
-def c84284 : checkCut T 1000000 k84284 [k84349, k84698] = true := by decide +kernel
+def c84284 := ckd3 k84284 k84349 k84698
 theorem g84284 : Good k84284 :=
   checkCut_sound T T_ok 1000000 k84284 [k84349, k84698] c84284 (ag_cons g84349 (ag_cons g84698 ag_nil))
 def c84147 : checkCut T 1000000 k84147 [k84284] = true := by decide +kernel
@@ -2144,43 +2158,43 @@ theorem g84147 : Good k84147 :=
 def c83882 : checkCut T 1000000 k83882 [k84147] = true := by decide +kernel
 theorem g83882 : Good k83882 :=
   checkCut_sound T T_ok 1000000 k83882 [k84147] c83882 (ag_cons g84147 ag_nil)
-def c83489 : checkCut T 1000000 k83489 [] = true := by decide +kernel
+def c83489 := ckd1 k83489
 theorem g83489 : Good k83489 :=
   checkCut_sound T T_ok 1000000 k83489 [] c83489 ag_nil
-def c83140 : checkCut T 1000000 k83140 [] = true := by decide +kernel
+def c83140 := ckd1 k83140
 theorem g83140 : Good k83140 :=
   checkCut_sound T T_ok 1000000 k83140 [] c83140 ag_nil
-def c82281 : checkCut T 1000000 k82281 [] = true := by decide +kernel
+def c82281 := ckd1 k82281
 theorem g82281 : Good k82281 :=
   checkCut_sound T T_ok 1000000 k82281 [] c82281 ag_nil
-def c81541 : checkCut T 1000000 k81541 [] = true := by decide +kernel
+def c81541 := ckd1 k81541
 theorem g81541 : Good k81541 :=
   checkCut_sound T T_ok 1000000 k81541 [] c81541 ag_nil
 def c81540 : checkCut T 1000000 k81540 [k81541] = true := by decide +kernel
 theorem g81540 : Good k81540 :=
   checkCut_sound T T_ok 1000000 k81540 [k81541] c81540 (ag_cons g81541 ag_nil)
-def c81241 : checkCut T 1000000 k81241 [] = true := by decide +kernel
+def c81241 := ckd1 k81241
 theorem g81241 : Good k81241 :=
   checkCut_sound T T_ok 1000000 k81241 [] c81241 ag_nil
-def c81023 : checkCut T 1000000 k81023 [k81241, k81540, k82281] = true := by decide +kernel
+def c81023 := ckd5 k81023 k81241 k81540 k82281
 theorem g81023 : Good k81023 :=
   checkCut_sound T T_ok 1000000 k81023 [k81241, k81540, k82281] c81023 (ag_cons g81241 (ag_cons g81540 (ag_cons g82281 ag_nil)))
 def c80830 : checkCut T 1000000 k80830 [k81023] = true := by decide +kernel
 theorem g80830 : Good k80830 :=
   checkCut_sound T T_ok 1000000 k80830 [k81023] c80830 (ag_cons g81023 ag_nil)
-def c80201 : checkCut T 1000000 k80201 [] = true := by decide +kernel
+def c80201 := ckd1 k80201
 theorem g80201 : Good k80201 :=
   checkCut_sound T T_ok 1000000 k80201 [] c80201 ag_nil
 def c80200 : checkCut T 1000000 k80200 [k80201] = true := by decide +kernel
 theorem g80200 : Good k80200 :=
   checkCut_sound T T_ok 1000000 k80200 [k80201] c80200 (ag_cons g80201 ag_nil)
-def c80198 : checkCut T 1000000 k80198 [k80200, k80830, k83140] = true := by decide +kernel
+def c80198 := ckd5 k80198 k80200 k80830 k83140
 theorem g80198 : Good k80198 :=
   checkCut_sound T T_ok 1000000 k80198 [k80200, k80830, k83140] c80198 (ag_cons g80200 (ag_cons g80830 (ag_cons g83140 ag_nil)))
-def c79825 : checkCut T 1000000 k79825 [] = true := by decide +kernel
+def c79825 := ckd1 k79825
 theorem g79825 : Good k79825 :=
   checkCut_sound T T_ok 1000000 k79825 [] c79825 ag_nil
-def c78830 : checkCut T 1000000 k78830 [] = true := by decide +kernel
+def c78830 := ckd1 k78830
 theorem g78830 : Good k78830 :=
   checkCut_sound T T_ok 1000000 k78830 [] c78830 ag_nil
 def c78702 : checkCut T 1000000 k78702 [k78830] = true := by decide +kernel
@@ -2189,61 +2203,61 @@ theorem g78702 : Good k78702 :=
 def c78698 : checkCut T 1000000 k78698 [k78702] = true := by decide +kernel
 theorem g78698 : Good k78698 :=
   checkCut_sound T T_ok 1000000 k78698 [k78702] c78698 (ag_cons g78702 ag_nil)
-def c78300 : checkCut T 1000000 k78300 [] = true := by decide +kernel
+def c78300 := ckd1 k78300
 theorem g78300 : Good k78300 :=
   checkCut_sound T T_ok 1000000 k78300 [] c78300 ag_nil
-def c77511 : checkCut T 1000000 k77511 [] = true := by decide +kernel
+def c77511 := ckd1 k77511
 theorem g77511 : Good k77511 :=
   checkCut_sound T T_ok 1000000 k77511 [] c77511 ag_nil
-def c77510 : checkCut T 1000000 k77510 [k77511, k78300] = true := by decide +kernel
+def c77510 := ckd3 k77510 k77511 k78300
 theorem g77510 : Good k77510 :=
   checkCut_sound T T_ok 1000000 k77510 [k77511, k78300] c77510 (ag_cons g77511 (ag_cons g78300 ag_nil))
-def c76811 : checkCut T 1000000 k76811 [] = true := by decide +kernel
+def c76811 := ckd1 k76811
 theorem g76811 : Good k76811 :=
   checkCut_sound T T_ok 1000000 k76811 [] c76811 ag_nil
-def c76299 : checkCut T 1000000 k76299 [] = true := by decide +kernel
+def c76299 := ckd1 k76299
 theorem g76299 : Good k76299 :=
   checkCut_sound T T_ok 1000000 k76299 [] c76299 ag_nil
-def c75475 : checkCut T 1000000 k75475 [] = true := by decide +kernel
+def c75475 := ckd1 k75475
 theorem g75475 : Good k75475 :=
   checkCut_sound T T_ok 1000000 k75475 [] c75475 ag_nil
-def c74770 : checkCut T 1000000 k74770 [] = true := by decide +kernel
+def c74770 := ckd1 k74770
 theorem g74770 : Good k74770 :=
   checkCut_sound T T_ok 1000000 k74770 [] c74770 ag_nil
-def c74740 : checkCut T 1000000 k74740 [k74770, k75475, k76299, k76811, k77510] = true := by decide +kernel
+def c74740 := ckd6 k74740 k74770 k75475 k76299 k76811 k77510
 theorem g74740 : Good k74740 :=
   checkCut_sound T T_ok 1000000 k74740 [k74770, k75475, k76299, k76811, k77510] c74740 (ag_cons g74770 (ag_cons g75475 (ag_cons g76299 (ag_cons g76811 (ag_cons g77510 ag_nil)))))
-def c74340 : checkCut T 1000000 k74340 [] = true := by decide +kernel
+def c74340 := ckd1 k74340
 theorem g74340 : Good k74340 :=
   checkCut_sound T T_ok 1000000 k74340 [] c74340 ag_nil
-def c73774 : checkCut T 1000000 k73774 [] = true := by decide +kernel
+def c73774 := ckd1 k73774
 theorem g73774 : Good k73774 :=
   checkCut_sound T T_ok 1000000 k73774 [] c73774 ag_nil
-def c73058 : checkCut T 1000000 k73058 [] = true := by decide +kernel
+def c73058 := ckd1 k73058
 theorem g73058 : Good k73058 :=
   checkCut_sound T T_ok 1000000 k73058 [] c73058 ag_nil
-def c72701 : checkCut T 1000000 k72701 [] = true := by decide +kernel
+def c72701 := ckd1 k72701
 theorem g72701 : Good k72701 :=
   checkCut_sound T T_ok 1000000 k72701 [] c72701 ag_nil
-def c72473 : checkCut T 1000000 k72473 [k72701, k73058] = true := by decide +kernel
+def c72473 := ckd3 k72473 k72701 k73058
 theorem g72473 : Good k72473 :=
   checkCut_sound T T_ok 1000000 k72473 [k72701, k73058] c72473 (ag_cons g72701 (ag_cons g73058 ag_nil))
-def c72029 : checkCut T 1000000 k72029 [k72473, k73774] = true := by decide +kernel
+def c72029 := ckd3 k72029 k72473 k73774
 theorem g72029 : Good k72029 :=
   checkCut_sound T T_ok 1000000 k72029 [k72473, k73774] c72029 (ag_cons g72473 (ag_cons g73774 ag_nil))
-def c71147 : checkCut T 1000000 k71147 [] = true := by decide +kernel
+def c71147 := ckd1 k71147
 theorem g71147 : Good k71147 :=
   checkCut_sound T T_ok 1000000 k71147 [] c71147 ag_nil
-def c70596 : checkCut T 1000000 k70596 [] = true := by decide +kernel
+def c70596 := ckd1 k70596
 theorem g70596 : Good k70596 :=
   checkCut_sound T T_ok 1000000 k70596 [] c70596 ag_nil
-def c69819 : checkCut T 1000000 k69819 [] = true := by decide +kernel
+def c69819 := ckd1 k69819
 theorem g69819 : Good k69819 :=
   checkCut_sound T T_ok 1000000 k69819 [] c69819 ag_nil
-def c69816 : checkCut T 1000000 k69816 [k69819, k70596, k71147] = true := by decide +kernel
+def c69816 := ckd5 k69816 k69819 k70596 k71147
 theorem g69816 : Good k69816 :=
   checkCut_sound T T_ok 1000000 k69816 [k69819, k70596, k71147] c69816 (ag_cons g69819 (ag_cons g70596 (ag_cons g71147 ag_nil)))
-def c69021 : checkCut T 1000000 k69021 [] = true := by decide +kernel
+def c69021 := ckd1 k69021
 theorem g69021 : Good k69021 :=
   checkCut_sound T T_ok 1000000 k69021 [] c69021 ag_nil
 def c68489 : checkCut T 1000000 k68489 [k69021] = true := by decide +kernel
@@ -2252,7 +2266,7 @@ theorem g68489 : Good k68489 :=
 def c68316 : checkCut T 1000000 k68316 [k68489] = true := by decide +kernel
 theorem g68316 : Good k68316 :=
   checkCut_sound T T_ok 1000000 k68316 [k68489] c68316 (ag_cons g68489 ag_nil)
-def c67402 : checkCut T 1000000 k67402 [] = true := by decide +kernel
+def c67402 := ckd1 k67402
 theorem g67402 : Good k67402 :=
   checkCut_sound T T_ok 1000000 k67402 [] c67402 ag_nil
 def c67214 : checkCut T 1000000 k67214 [k67402] = true := by decide +kernel
@@ -2264,100 +2278,100 @@ theorem g67183 : Good k67183 :=
 def c67182 : checkCut T 1000000 k67182 [k67183, k68316, k69816, k72029, k74340, k74740, k78698, k79825, k80198, k83489, k83882, k87090, k87514, k87972] = true := by decide +kernel
 theorem g67182 : Good k67182 :=
   checkCut_sound T T_ok 1000000 k67182 [k67183, k68316, k69816, k72029, k74340, k74740, k78698, k79825, k80198, k83489, k83882, k87090, k87514, k87972] c67182 (ag_cons g67183 (ag_cons g68316 (ag_cons g69816 (ag_cons g72029 (ag_cons g74340 (ag_cons g74740 (ag_cons g78698 (ag_cons g79825 (ag_cons g80198 (ag_cons g83489 (ag_cons g83882 (ag_cons g87090 (ag_cons g87514 (ag_cons g87972 ag_nil))))))))))))))
-def c66887 : checkCut T 1000000 k66887 [] = true := by decide +kernel
+def c66887 := ckd1 k66887
 theorem g66887 : Good k66887 :=
   checkCut_sound T T_ok 1000000 k66887 [] c66887 ag_nil
-def c65483 : checkCut T 1000000 k65483 [] = true := by decide +kernel
+def c65483 := ckd1 k65483
 theorem g65483 : Good k65483 :=
   checkCut_sound T T_ok 1000000 k65483 [] c65483 ag_nil
 def c65350 : checkCut T 1000000 k65350 [k65483] = true := by decide +kernel
 theorem g65350 : Good k65350 :=
   checkCut_sound T T_ok 1000000 k65350 [k65483] c65350 (ag_cons g65483 ag_nil)
-def c65009 : checkCut T 1000000 k65009 [] = true := by decide +kernel
+def c65009 := ckd1 k65009
 theorem g65009 : Good k65009 :=
   checkCut_sound T T_ok 1000000 k65009 [] c65009 ag_nil
 def c64332 : checkCut T 1000000 k64332 [k65009] = true := by decide +kernel
 theorem g64332 : Good k64332 :=
   checkCut_sound T T_ok 1000000 k64332 [k65009] c64332 (ag_cons g65009 ag_nil)
-def c63558 : checkCut T 1000000 k63558 [] = true := by decide +kernel
+def c63558 := ckd1 k63558
 theorem g63558 : Good k63558 :=
   checkCut_sound T T_ok 1000000 k63558 [] c63558 ag_nil
-def c63481 : checkCut T 1000000 k63481 [k63558, k64332, k65350] = true := by decide +kernel
+def c63481 := ckd5 k63481 k63558 k64332 k65350
 theorem g63481 : Good k63481 :=
   checkCut_sound T T_ok 1000000 k63481 [k63558, k64332, k65350] c63481 (ag_cons g63558 (ag_cons g64332 (ag_cons g65350 ag_nil)))
-def c63121 : checkCut T 1000000 k63121 [] = true := by decide +kernel
+def c63121 := ckd1 k63121
 theorem g63121 : Good k63121 :=
   checkCut_sound T T_ok 1000000 k63121 [] c63121 ag_nil
-def c62257 : checkCut T 1000000 k62257 [] = true := by decide +kernel
+def c62257 := ckd1 k62257
 theorem g62257 : Good k62257 :=
   checkCut_sound T T_ok 1000000 k62257 [] c62257 ag_nil
-def c61636 : checkCut T 1000000 k61636 [] = true := by decide +kernel
+def c61636 := ckd1 k61636
 theorem g61636 : Good k61636 :=
   checkCut_sound T T_ok 1000000 k61636 [] c61636 ag_nil
-def c61635 : checkCut T 1000000 k61635 [k61636, k62257] = true := by decide +kernel
+def c61635 := ckd3 k61635 k61636 k62257
 theorem g61635 : Good k61635 :=
   checkCut_sound T T_ok 1000000 k61635 [k61636, k62257] c61635 (ag_cons g61636 (ag_cons g62257 ag_nil))
-def c61088 : checkCut T 1000000 k61088 [] = true := by decide +kernel
+def c61088 := ckd1 k61088
 theorem g61088 : Good k61088 :=
   checkCut_sound T T_ok 1000000 k61088 [] c61088 ag_nil
 def c60716 : checkCut T 1000000 k60716 [k61088] = true := by decide +kernel
 theorem g60716 : Good k60716 :=
   checkCut_sound T T_ok 1000000 k60716 [k61088] c60716 (ag_cons g61088 ag_nil)
-def c60053 : checkCut T 1000000 k60053 [] = true := by decide +kernel
+def c60053 := ckd1 k60053
 theorem g60053 : Good k60053 :=
   checkCut_sound T T_ok 1000000 k60053 [] c60053 ag_nil
-def c60051 : checkCut T 1000000 k60051 [k60053, k60716, k61635] = true := by decide +kernel
+def c60051 := ckd5 k60051 k60053 k60716 k61635
 theorem g60051 : Good k60051 :=
   checkCut_sound T T_ok 1000000 k60051 [k60053, k60716, k61635] c60051 (ag_cons g60053 (ag_cons g60716 (ag_cons g61635 ag_nil)))
-def c59659 : checkCut T 1000000 k59659 [] = true := by decide +kernel
+def c59659 := ckd1 k59659
 theorem g59659 : Good k59659 :=
   checkCut_sound T T_ok 1000000 k59659 [] c59659 ag_nil
-def c58765 : checkCut T 1000000 k58765 [] = true := by decide +kernel
+def c58765 := ckd1 k58765
 theorem g58765 : Good k58765 :=
   checkCut_sound T T_ok 1000000 k58765 [] c58765 ag_nil
-def c58657 : checkCut T 1000000 k58657 [k58765, k59659] = true := by decide +kernel
+def c58657 := ckd3 k58657 k58765 k59659
 theorem g58657 : Good k58657 :=
   checkCut_sound T T_ok 1000000 k58657 [k58765, k59659] c58657 (ag_cons g58765 (ag_cons g59659 ag_nil))
-def c58194 : checkCut T 1000000 k58194 [] = true := by decide +kernel
+def c58194 := ckd1 k58194
 theorem g58194 : Good k58194 :=
   checkCut_sound T T_ok 1000000 k58194 [] c58194 ag_nil
-def c57696 : checkCut T 1000000 k57696 [] = true := by decide +kernel
+def c57696 := ckd1 k57696
 theorem g57696 : Good k57696 :=
   checkCut_sound T T_ok 1000000 k57696 [] c57696 ag_nil
-def c57104 : checkCut T 1000000 k57104 [] = true := by decide +kernel
+def c57104 := ckd1 k57104
 theorem g57104 : Good k57104 :=
   checkCut_sound T T_ok 1000000 k57104 [] c57104 ag_nil
-def c56539 : checkCut T 1000000 k56539 [] = true := by decide +kernel
+def c56539 := ckd1 k56539
 theorem g56539 : Good k56539 :=
   checkCut_sound T T_ok 1000000 k56539 [] c56539 ag_nil
-def c55779 : checkCut T 1000000 k55779 [] = true := by decide +kernel
+def c55779 := ckd1 k55779
 theorem g55779 : Good k55779 :=
   checkCut_sound T T_ok 1000000 k55779 [] c55779 ag_nil
 def c55472 : checkCut T 1000000 k55472 [k55779] = true := by decide +kernel
 theorem g55472 : Good k55472 :=
   checkCut_sound T T_ok 1000000 k55472 [k55779] c55472 (ag_cons g55779 ag_nil)
-def c55063 : checkCut T 1000000 k55063 [] = true := by decide +kernel
+def c55063 := ckd1 k55063
 theorem g55063 : Good k55063 :=
   checkCut_sound T T_ok 1000000 k55063 [] c55063 ag_nil
-def c54370 : checkCut T 1000000 k54370 [] = true := by decide +kernel
+def c54370 := ckd1 k54370
 theorem g54370 : Good k54370 :=
   checkCut_sound T T_ok 1000000 k54370 [] c54370 ag_nil
 def c54320 : checkCut T 1000000 k54320 [k54370] = true := by decide +kernel
 theorem g54320 : Good k54320 :=
   checkCut_sound T T_ok 1000000 k54320 [k54370] c54320 (ag_cons g54370 ag_nil)
-def c53964 : checkCut T 1000000 k53964 [] = true := by decide +kernel
+def c53964 := ckd1 k53964
 theorem g53964 : Good k53964 :=
   checkCut_sound T T_ok 1000000 k53964 [] c53964 ag_nil
 def c53674 : checkCut T 1000000 k53674 [k53964] = true := by decide +kernel
 theorem g53674 : Good k53674 :=
   checkCut_sound T T_ok 1000000 k53674 [k53964] c53674 (ag_cons g53964 ag_nil)
-def c53547 : checkCut T 1000000 k53547 [k53674, k54320, k55063, k55472, k56539] = true := by decide +kernel
+def c53547 := ckd6 k53547 k53674 k54320 k55063 k55472 k56539
 theorem g53547 : Good k53547 :=
   checkCut_sound T T_ok 1000000 k53547 [k53674, k54320, k55063, k55472, k56539] c53547 (ag_cons g53674 (ag_cons g54320 (ag_cons g55063 (ag_cons g55472 (ag_cons g56539 ag_nil)))))
-def c53543 : checkCut T 1000000 k53543 [k53547, k57104, k57696, k58194] = true := by decide +kernel
+def c53543 := ckd4 k53543 k53547 k57104 k57696 k58194
 theorem g53543 : Good k53543 :=
   checkCut_sound T T_ok 1000000 k53543 [k53547, k57104, k57696, k58194] c53543 (ag_cons g53547 (ag_cons g57104 (ag_cons g57696 (ag_cons g58194 ag_nil))))
-def c52248 : checkCut T 1000000 k52248 [] = true := by decide +kernel
+def c52248 := ckd1 k52248
 theorem g52248 : Good k52248 :=
   checkCut_sound T T_ok 1000000 k52248 [] c52248 ag_nil
 def c51918 : checkCut T 1000000 k51918 [k52248] = true := by decide +kernel
@@ -2369,118 +2383,118 @@ theorem g51721 : Good k51721 :=
 def c51469 : checkCut T 1000000 k51469 [k51721] = true := by decide +kernel
 theorem g51469 : Good k51469 :=
   checkCut_sound T T_ok 1000000 k51469 [k51721] c51469 (ag_cons g51721 ag_nil)
-def c51267 : checkCut T 1000000 k51267 [] = true := by decide +kernel
+def c51267 := ckd1 k51267
 theorem g51267 : Good k51267 :=
   checkCut_sound T T_ok 1000000 k51267 [] c51267 ag_nil
-def c50883 : checkCut T 1000000 k50883 [] = true := by decide +kernel
+def c50883 := ckd1 k50883
 theorem g50883 : Good k50883 :=
   checkCut_sound T T_ok 1000000 k50883 [] c50883 ag_nil
-def c50490 : checkCut T 1000000 k50490 [] = true := by decide +kernel
+def c50490 := ckd1 k50490
 theorem g50490 : Good k50490 :=
   checkCut_sound T T_ok 1000000 k50490 [] c50490 ag_nil
-def c49958 : checkCut T 1000000 k49958 [] = true := by decide +kernel
+def c49958 := ckd1 k49958
 theorem g49958 : Good k49958 :=
   checkCut_sound T T_ok 1000000 k49958 [] c49958 ag_nil
-def c49787 : checkCut T 1000000 k49787 [] = true := by decide +kernel
+def c49787 := ckd1 k49787
 theorem g49787 : Good k49787 :=
   checkCut_sound T T_ok 1000000 k49787 [] c49787 ag_nil
-def c49665 : checkCut T 1000000 k49665 [] = true := by decide +kernel
+def c49665 := ckd1 k49665
 theorem g49665 : Good k49665 :=
   checkCut_sound T T_ok 1000000 k49665 [] c49665 ag_nil
-def c49095 : checkCut T 1000000 k49095 [] = true := by decide +kernel
+def c49095 := ckd1 k49095
 theorem g49095 : Good k49095 :=
   checkCut_sound T T_ok 1000000 k49095 [] c49095 ag_nil
-def c49002 : checkCut T 1000000 k49002 [] = true := by decide +kernel
+def c49002 := ckd1 k49002
 theorem g49002 : Good k49002 :=
   checkCut_sound T T_ok 1000000 k49002 [] c49002 ag_nil
-def c48885 : checkCut T 1000000 k48885 [] = true := by decide +kernel
+def c48885 := ckd1 k48885
 theorem g48885 : Good k48885 :=
   checkCut_sound T T_ok 1000000 k48885 [] c48885 ag_nil
 def c48847 : checkCut T 1000000 k48847 [k48885, k49002, k49095, k49665, k49787, k49958, k50490, k50883, k51267] = true := by decide +kernel
 theorem g48847 : Good k48847 :=
   checkCut_sound T T_ok 1000000 k48847 [k48885, k49002, k49095, k49665, k49787, k49958, k50490, k50883, k51267] c48847 (ag_cons g48885 (ag_cons g49002 (ag_cons g49095 (ag_cons g49665 (ag_cons g49787 (ag_cons g49958 (ag_cons g50490 (ag_cons g50883 (ag_cons g51267 ag_nil)))))))))
-def c48603 : checkCut T 1000000 k48603 [] = true := by decide +kernel
+def c48603 := ckd1 k48603
 theorem g48603 : Good k48603 :=
   checkCut_sound T T_ok 1000000 k48603 [] c48603 ag_nil
-def c47998 : checkCut T 1000000 k47998 [] = true := by decide +kernel
+def c47998 := ckd1 k47998
 theorem g47998 : Good k47998 :=
   checkCut_sound T T_ok 1000000 k47998 [] c47998 ag_nil
-def c47209 : checkCut T 1000000 k47209 [] = true := by decide +kernel
+def c47209 := ckd1 k47209
 theorem g47209 : Good k47209 :=
   checkCut_sound T T_ok 1000000 k47209 [] c47209 ag_nil
 def c47140 : checkCut T 1000000 k47140 [k47209] = true := by decide +kernel
 theorem g47140 : Good k47140 :=
   checkCut_sound T T_ok 1000000 k47140 [k47209] c47140 (ag_cons g47209 ag_nil)
-def c47139 : checkCut T 1000000 k47139 [k47140, k47998, k48603] = true := by decide +kernel
+def c47139 := ckd5 k47139 k47140 k47998 k48603
 theorem g47139 : Good k47139 :=
   checkCut_sound T T_ok 1000000 k47139 [k47140, k47998, k48603] c47139 (ag_cons g47140 (ag_cons g47998 (ag_cons g48603 ag_nil)))
-def c46659 : checkCut T 1000000 k46659 [] = true := by decide +kernel
+def c46659 := ckd1 k46659
 theorem g46659 : Good k46659 :=
   checkCut_sound T T_ok 1000000 k46659 [] c46659 ag_nil
-def c45537 : checkCut T 1000000 k45537 [] = true := by decide +kernel
+def c45537 := ckd1 k45537
 theorem g45537 : Good k45537 :=
   checkCut_sound T T_ok 1000000 k45537 [] c45537 ag_nil
 def c45536 : checkCut T 1000000 k45536 [k45537] = true := by decide +kernel
 theorem g45536 : Good k45536 :=
   checkCut_sound T T_ok 1000000 k45536 [k45537] c45536 (ag_cons g45537 ag_nil)
-def c45205 : checkCut T 1000000 k45205 [] = true := by decide +kernel
+def c45205 := ckd1 k45205
 theorem g45205 : Good k45205 :=
   checkCut_sound T T_ok 1000000 k45205 [] c45205 ag_nil
-def c44937 : checkCut T 1000000 k44937 [] = true := by decide +kernel
+def c44937 := ckd1 k44937
 theorem g44937 : Good k44937 :=
   checkCut_sound T T_ok 1000000 k44937 [] c44937 ag_nil
-def c44699 : checkCut T 1000000 k44699 [k44937, k45205, k45536] = true := by decide +kernel
+def c44699 := ckd5 k44699 k44937 k45205 k45536
 theorem g44699 : Good k44699 :=
   checkCut_sound T T_ok 1000000 k44699 [k44937, k45205, k45536] c44699 (ag_cons g44937 (ag_cons g45205 (ag_cons g45536 ag_nil)))
-def c43987 : checkCut T 1000000 k43987 [] = true := by decide +kernel
+def c43987 := ckd1 k43987
 theorem g43987 : Good k43987 :=
   checkCut_sound T T_ok 1000000 k43987 [] c43987 ag_nil
-def c43660 : checkCut T 1000000 k43660 [] = true := by decide +kernel
+def c43660 := ckd1 k43660
 theorem g43660 : Good k43660 :=
   checkCut_sound T T_ok 1000000 k43660 [] c43660 ag_nil
-def c43127 : checkCut T 1000000 k43127 [] = true := by decide +kernel
+def c43127 := ckd1 k43127
 theorem g43127 : Good k43127 :=
   checkCut_sound T T_ok 1000000 k43127 [] c43127 ag_nil
-def c42502 : checkCut T 1000000 k42502 [] = true := by decide +kernel
+def c42502 := ckd1 k42502
 theorem g42502 : Good k42502 :=
   checkCut_sound T T_ok 1000000 k42502 [] c42502 ag_nil
 def c42165 : checkCut T 1000000 k42165 [k42502] = true := by decide +kernel
 theorem g42165 : Good k42165 :=
   checkCut_sound T T_ok 1000000 k42165 [k42502] c42165 (ag_cons g42502 ag_nil)
-def c41976 : checkCut T 1000000 k41976 [] = true := by decide +kernel
+def c41976 := ckd1 k41976
 theorem g41976 : Good k41976 :=
   checkCut_sound T T_ok 1000000 k41976 [] c41976 ag_nil
 def c41975 : checkCut T 1000000 k41975 [k41976, k42165, k43127, k43660, k43987, k44699, k46659] = true := by decide +kernel
 theorem g41975 : Good k41975 :=
   checkCut_sound T T_ok 1000000 k41975 [k41976, k42165, k43127, k43660, k43987, k44699, k46659] c41975 (ag_cons g41976 (ag_cons g42165 (ag_cons g43127 (ag_cons g43660 (ag_cons g43987 (ag_cons g44699 (ag_cons g46659 ag_nil)))))))
-def c41533 : checkCut T 1000000 k41533 [] = true := by decide +kernel
+def c41533 := ckd1 k41533
 theorem g41533 : Good k41533 :=
   checkCut_sound T T_ok 1000000 k41533 [] c41533 ag_nil
-def c41161 : checkCut T 1000000 k41161 [] = true := by decide +kernel
+def c41161 := ckd1 k41161
 theorem g41161 : Good k41161 :=
   checkCut_sound T T_ok 1000000 k41161 [] c41161 ag_nil
 def c40889 : checkCut T 1000000 k40889 [k41161] = true := by decide +kernel
 theorem g40889 : Good k40889 :=
   checkCut_sound T T_ok 1000000 k40889 [k41161] c40889 (ag_cons g41161 ag_nil)
-def c40553 : checkCut T 1000000 k40553 [] = true := by decide +kernel
+def c40553 := ckd1 k40553
 theorem g40553 : Good k40553 :=
   checkCut_sound T T_ok 1000000 k40553 [] c40553 ag_nil
-def c40416 : checkCut T 1000000 k40416 [] = true := by decide +kernel
+def c40416 := ckd1 k40416
 theorem g40416 : Good k40416 :=
   checkCut_sound T T_ok 1000000 k40416 [] c40416 ag_nil
-def c40256 : checkCut T 1000000 k40256 [k40416, k40553, k40889, k41533] = true := by decide +kernel
+def c40256 := ckd4 k40256 k40416 k40553 k40889 k41533
 theorem g40256 : Good k40256 :=
   checkCut_sound T T_ok 1000000 k40256 [k40416, k40553, k40889, k41533] c40256 (ag_cons g40416 (ag_cons g40553 (ag_cons g40889 (ag_cons g41533 ag_nil))))
-def c39395 : checkCut T 1000000 k39395 [] = true := by decide +kernel
+def c39395 := ckd1 k39395
 theorem g39395 : Good k39395 :=
   checkCut_sound T T_ok 1000000 k39395 [] c39395 ag_nil
 def c39263 : checkCut T 1000000 k39263 [k39395] = true := by decide +kernel
 theorem g39263 : Good k39263 :=
   checkCut_sound T T_ok 1000000 k39263 [k39395] c39263 (ag_cons g39395 ag_nil)
-def c38980 : checkCut T 1000000 k38980 [] = true := by decide +kernel
+def c38980 := ckd1 k38980
 theorem g38980 : Good k38980 :=
   checkCut_sound T T_ok 1000000 k38980 [] c38980 ag_nil
-def c38244 : checkCut T 1000000 k38244 [] = true := by decide +kernel
+def c38244 := ckd1 k38244
 theorem g38244 : Good k38244 :=
   checkCut_sound T T_ok 1000000 k38244 [] c38244 ag_nil
 def c38080 : checkCut T 1000000 k38080 [k38244] = true := by decide +kernel
@@ -2489,10 +2503,10 @@ theorem g38080 : Good k38080 :=
 def c37917 : checkCut T 1000000 k37917 [k38080] = true := by decide +kernel
 theorem g37917 : Good k37917 :=
   checkCut_sound T T_ok 1000000 k37917 [k38080] c37917 (ag_cons g38080 ag_nil)
-def c37892 : checkCut T 1000000 k37892 [k37917, k38980, k39263, k40256] = true := by decide +kernel
+def c37892 := ckd4 k37892 k37917 k38980 k39263 k40256
 theorem g37892 : Good k37892 :=
   checkCut_sound T T_ok 1000000 k37892 [k37917, k38980, k39263, k40256] c37892 (ag_cons g37917 (ag_cons g38980 (ag_cons g39263 (ag_cons g40256 ag_nil))))
-def c36870 : checkCut T 1000000 k36870 [] = true := by decide +kernel
+def c36870 := ckd1 k36870
 theorem g36870 : Good k36870 :=
   checkCut_sound T T_ok 1000000 k36870 [] c36870 ag_nil
 def c36819 : checkCut T 1000000 k36819 [k36870] = true := by decide +kernel
@@ -2504,25 +2518,25 @@ theorem g36584 : Good k36584 :=
 def c36374 : checkCut T 1000000 k36374 [k36584] = true := by decide +kernel
 theorem g36374 : Good k36374 :=
   checkCut_sound T T_ok 1000000 k36374 [k36584] c36374 (ag_cons g36584 ag_nil)
-def c35697 : checkCut T 1000000 k35697 [] = true := by decide +kernel
+def c35697 := ckd1 k35697
 theorem g35697 : Good k35697 :=
   checkCut_sound T T_ok 1000000 k35697 [] c35697 ag_nil
 def c35223 : checkCut T 1000000 k35223 [k35697] = true := by decide +kernel
 theorem g35223 : Good k35223 :=
   checkCut_sound T T_ok 1000000 k35223 [k35697] c35223 (ag_cons g35697 ag_nil)
-def c34682 : checkCut T 1000000 k34682 [] = true := by decide +kernel
+def c34682 := ckd1 k34682
 theorem g34682 : Good k34682 :=
   checkCut_sound T T_ok 1000000 k34682 [] c34682 ag_nil
 def c34202 : checkCut T 1000000 k34202 [k34682] = true := by decide +kernel
 theorem g34202 : Good k34202 :=
   checkCut_sound T T_ok 1000000 k34202 [k34682] c34202 (ag_cons g34682 ag_nil)
-def c33855 : checkCut T 1000000 k33855 [] = true := by decide +kernel
+def c33855 := ckd1 k33855
 theorem g33855 : Good k33855 :=
   checkCut_sound T T_ok 1000000 k33855 [] c33855 ag_nil
-def c33416 : checkCut T 1000000 k33416 [] = true := by decide +kernel
+def c33416 := ckd1 k33416
 theorem g33416 : Good k33416 :=
   checkCut_sound T T_ok 1000000 k33416 [] c33416 ag_nil
-def c32611 : checkCut T 1000000 k32611 [] = true := by decide +kernel
+def c32611 := ckd1 k32611
 theorem g32611 : Good k32611 :=
   checkCut_sound T T_ok 1000000 k32611 [] c32611 ag_nil
 def c32504 : checkCut T 1000000 k32504 [k32611] = true := by decide +kernel
@@ -2531,37 +2545,37 @@ theorem g32504 : Good k32504 :=
 def c32503 : checkCut T 1000000 k32503 [k32504, k33416, k33855, k34202, k35223, k36374, k37892, k41975, k47139] = true := by decide +kernel
 theorem g32503 : Good k32503 :=
   checkCut_sound T T_ok 1000000 k32503 [k32504, k33416, k33855, k34202, k35223, k36374, k37892, k41975, k47139] c32503 (ag_cons g32504 (ag_cons g33416 (ag_cons g33855 (ag_cons g34202 (ag_cons g35223 (ag_cons g36374 (ag_cons g37892 (ag_cons g41975 (ag_cons g47139 ag_nil)))))))))
-def c31833 : checkCut T 1000000 k31833 [] = true := by decide +kernel
+def c31833 := ckd1 k31833
 theorem g31833 : Good k31833 :=
   checkCut_sound T T_ok 1000000 k31833 [] c31833 ag_nil
-def c30987 : checkCut T 1000000 k30987 [] = true := by decide +kernel
+def c30987 := ckd1 k30987
 theorem g30987 : Good k30987 :=
   checkCut_sound T T_ok 1000000 k30987 [] c30987 ag_nil
 def c30526 : checkCut T 1000000 k30526 [k30987] = true := by decide +kernel
 theorem g30526 : Good k30526 :=
   checkCut_sound T T_ok 1000000 k30526 [k30987] c30526 (ag_cons g30987 ag_nil)
-def c30008 : checkCut T 1000000 k30008 [] = true := by decide +kernel
+def c30008 := ckd1 k30008
 theorem g30008 : Good k30008 :=
   checkCut_sound T T_ok 1000000 k30008 [] c30008 ag_nil
-def c29523 : checkCut T 1000000 k29523 [] = true := by decide +kernel
+def c29523 := ckd1 k29523
 theorem g29523 : Good k29523 :=
   checkCut_sound T T_ok 1000000 k29523 [] c29523 ag_nil
-def c29114 : checkCut T 1000000 k29114 [k29523, k30008] = true := by decide +kernel
+def c29114 := ckd3 k29114 k29523 k30008
 theorem g29114 : Good k29114 :=
   checkCut_sound T T_ok 1000000 k29114 [k29523, k30008] c29114 (ag_cons g29523 (ag_cons g30008 ag_nil))
-def c28540 : checkCut T 1000000 k28540 [] = true := by decide +kernel
+def c28540 := ckd1 k28540
 theorem g28540 : Good k28540 :=
   checkCut_sound T T_ok 1000000 k28540 [] c28540 ag_nil
-def c28100 : checkCut T 1000000 k28100 [] = true := by decide +kernel
+def c28100 := ckd1 k28100
 theorem g28100 : Good k28100 :=
   checkCut_sound T T_ok 1000000 k28100 [] c28100 ag_nil
-def c27655 : checkCut T 1000000 k27655 [] = true := by decide +kernel
+def c27655 := ckd1 k27655
 theorem g27655 : Good k27655 :=
   checkCut_sound T T_ok 1000000 k27655 [] c27655 ag_nil
 def c27651 : checkCut T 1000000 k27651 [k27655, k28100, k28540, k29114, k30526, k31833, k32503, k48847] = true := by decide +kernel
 theorem g27651 : Good k27651 :=
   checkCut_sound T T_ok 1000000 k27651 [k27655, k28100, k28540, k29114, k30526, k31833, k32503, k48847] c27651 (ag_cons g27655 (ag_cons g28100 (ag_cons g28540 (ag_cons g29114 (ag_cons g30526 (ag_cons g31833 (ag_cons g32503 (ag_cons g48847 ag_nil))))))))
-def c26999 : checkCut T 1000000 k26999 [] = true := by decide +kernel
+def c26999 := ckd1 k26999
 theorem g26999 : Good k26999 :=
   checkCut_sound T T_ok 1000000 k26999 [] c26999 ag_nil
 def c26507 : checkCut T 1000000 k26507 [k26999, k27651, k51469, k53543, k58657, k60051, k63121, k63481, k66887, k67182, k89580] = true := by decide +kernel
@@ -2570,7 +2584,7 @@ theorem g26507 : Good k26507 :=
 def c25925 : checkCut T 1000000 k25925 [k26507] = true := by decide +kernel
 theorem g25925 : Good k25925 :=
   checkCut_sound T T_ok 1000000 k25925 [k26507] c25925 (ag_cons g26507 ag_nil)
-def c23891 : checkCut T 1000000 k23891 [] = true := by decide +kernel
+def c23891 := ckd1 k23891
 theorem g23891 : Good k23891 :=
   checkCut_sound T T_ok 1000000 k23891 [] c23891 ag_nil
 def c23625 : checkCut T 1000000 k23625 [k23891] = true := by decide +kernel
@@ -2582,61 +2596,61 @@ theorem g23545 : Good k23545 :=
 def c23544 : checkCut T 1000000 k23544 [k23545] = true := by decide +kernel
 theorem g23544 : Good k23544 :=
   checkCut_sound T T_ok 1000000 k23544 [k23545] c23544 (ag_cons g23545 ag_nil)
-def c22852 : checkCut T 1000000 k22852 [] = true := by decide +kernel
+def c22852 := ckd1 k22852
 theorem g22852 : Good k22852 :=
   checkCut_sound T T_ok 1000000 k22852 [] c22852 ag_nil
 def c22639 : checkCut T 1000000 k22639 [k22852] = true := by decide +kernel
 theorem g22639 : Good k22639 :=
   checkCut_sound T T_ok 1000000 k22639 [k22852] c22639 (ag_cons g22852 ag_nil)
-def c21252 : checkCut T 1000000 k21252 [] = true := by decide +kernel
+def c21252 := ckd1 k21252
 theorem g21252 : Good k21252 :=
   checkCut_sound T T_ok 1000000 k21252 [] c21252 ag_nil
 def c21187 : checkCut T 1000000 k21187 [k21252] = true := by decide +kernel
 theorem g21187 : Good k21187 :=
   checkCut_sound T T_ok 1000000 k21187 [k21252] c21187 (ag_cons g21252 ag_nil)
-def c20747 : checkCut T 1000000 k20747 [] = true := by decide +kernel
+def c20747 := ckd1 k20747
 theorem g20747 : Good k20747 :=
   checkCut_sound T T_ok 1000000 k20747 [] c20747 ag_nil
-def c20746 : checkCut T 1000000 k20746 [k20747, k21187] = true := by decide +kernel
+def c20746 := ckd3 k20746 k20747 k21187
 theorem g20746 : Good k20746 :=
   checkCut_sound T T_ok 1000000 k20746 [k20747, k21187] c20746 (ag_cons g20747 (ag_cons g21187 ag_nil))
-def c19849 : checkCut T 1000000 k19849 [] = true := by decide +kernel
+def c19849 := ckd1 k19849
 theorem g19849 : Good k19849 :=
   checkCut_sound T T_ok 1000000 k19849 [] c19849 ag_nil
-def c18789 : checkCut T 1000000 k18789 [] = true := by decide +kernel
+def c18789 := ckd1 k18789
 theorem g18789 : Good k18789 :=
   checkCut_sound T T_ok 1000000 k18789 [] c18789 ag_nil
 def c18788 : checkCut T 1000000 k18788 [k18789] = true := by decide +kernel
 theorem g18788 : Good k18788 :=
   checkCut_sound T T_ok 1000000 k18788 [k18789] c18788 (ag_cons g18789 ag_nil)
-def c17964 : checkCut T 1000000 k17964 [] = true := by decide +kernel
+def c17964 := ckd1 k17964
 theorem g17964 : Good k17964 :=
   checkCut_sound T T_ok 1000000 k17964 [] c17964 ag_nil
 def c17961 : checkCut T 1000000 k17961 [k17964] = true := by decide +kernel
 theorem g17961 : Good k17961 :=
   checkCut_sound T T_ok 1000000 k17961 [k17964] c17961 (ag_cons g17964 ag_nil)
-def c17512 : checkCut T 1000000 k17512 [k17961, k18788] = true := by decide +kernel
+def c17512 := ckd3 k17512 k17961 k18788
 theorem g17512 : Good k17512 :=
   checkCut_sound T T_ok 1000000 k17512 [k17961, k18788] c17512 (ag_cons g17961 (ag_cons g18788 ag_nil))
-def c16869 : checkCut T 1000000 k16869 [] = true := by decide +kernel
+def c16869 := ckd1 k16869
 theorem g16869 : Good k16869 :=
   checkCut_sound T T_ok 1000000 k16869 [] c16869 ag_nil
 def c16867 : checkCut T 1000000 k16867 [k16869, k17512, k19849, k20746, k22639, k23544] = true := by decide +kernel
 theorem g16867 : Good k16867 :=
   checkCut_sound T T_ok 1000000 k16867 [k16869, k17512, k19849, k20746, k22639, k23544] c16867 (ag_cons g16869 (ag_cons g17512 (ag_cons g19849 (ag_cons g20746 (ag_cons g22639 (ag_cons g23544 ag_nil))))))
-def c16211 : checkCut T 1000000 k16211 [] = true := by decide +kernel
+def c16211 := ckd1 k16211
 theorem g16211 : Good k16211 :=
   checkCut_sound T T_ok 1000000 k16211 [] c16211 ag_nil
-def c14805 : checkCut T 1000000 k14805 [] = true := by decide +kernel
+def c14805 := ckd1 k14805
 theorem g14805 : Good k14805 :=
   checkCut_sound T T_ok 1000000 k14805 [] c14805 ag_nil
 def c14649 : checkCut T 1000000 k14649 [k14805] = true := by decide +kernel
 theorem g14649 : Good k14649 :=
   checkCut_sound T T_ok 1000000 k14649 [k14805] c14649 (ag_cons g14805 ag_nil)
-def c14192 : checkCut T 1000000 k14192 [] = true := by decide +kernel
+def c14192 := ckd1 k14192
 theorem g14192 : Good k14192 :=
   checkCut_sound T T_ok 1000000 k14192 [] c14192 ag_nil
-def c12985 : checkCut T 1000000 k12985 [] = true := by decide +kernel
+def c12985 := ckd1 k12985
 theorem g12985 : Good k12985 :=
   checkCut_sound T T_ok 1000000 k12985 [] c12985 ag_nil
 def c12981 : checkCut T 1000000 k12981 [k12985] = true := by decide +kernel
@@ -2645,91 +2659,91 @@ theorem g12981 : Good k12981 :=
 def c12779 : checkCut T 1000000 k12779 [k12981] = true := by decide +kernel
 theorem g12779 : Good k12779 :=
   checkCut_sound T T_ok 1000000 k12779 [k12981] c12779 (ag_cons g12981 ag_nil)
-def c12396 : checkCut T 1000000 k12396 [] = true := by decide +kernel
+def c12396 := ckd1 k12396
 theorem g12396 : Good k12396 :=
   checkCut_sound T T_ok 1000000 k12396 [] c12396 ag_nil
-def c12225 : checkCut T 1000000 k12225 [k12396, k12779, k14192, k14649] = true := by decide +kernel
+def c12225 := ckd4 k12225 k12396 k12779 k14192 k14649
 theorem g12225 : Good k12225 :=
   checkCut_sound T T_ok 1000000 k12225 [k12396, k12779, k14192, k14649] c12225 (ag_cons g12396 (ag_cons g12779 (ag_cons g14192 (ag_cons g14649 ag_nil))))
-def c11738 : checkCut T 1000000 k11738 [k12225, k16211, k16867] = true := by decide +kernel
+def c11738 := ckd5 k11738 k12225 k16211 k16867
 theorem g11738 : Good k11738 :=
   checkCut_sound T T_ok 1000000 k11738 [k12225, k16211, k16867] c11738 (ag_cons g12225 (ag_cons g16211 (ag_cons g16867 ag_nil)))
-def c10907 : checkCut T 1000000 k10907 [] = true := by decide +kernel
+def c10907 := ckd1 k10907
 theorem g10907 : Good k10907 :=
   checkCut_sound T T_ok 1000000 k10907 [] c10907 ag_nil
 def c10365 : checkCut T 1000000 k10365 [k10907] = true := by decide +kernel
 theorem g10365 : Good k10365 :=
   checkCut_sound T T_ok 1000000 k10365 [k10907] c10365 (ag_cons g10907 ag_nil)
-def c9410 : checkCut T 1000000 k9410 [] = true := by decide +kernel
+def c9410 := ckd1 k9410
 theorem g9410 : Good k9410 :=
   checkCut_sound T T_ok 1000000 k9410 [] c9410 ag_nil
-def c9400 : checkCut T 1000000 k9400 [k9410, k10365, k11738] = true := by decide +kernel
+def c9400 := ckd5 k9400 k9410 k10365 k11738
 theorem g9400 : Good k9400 :=
   checkCut_sound T T_ok 1000000 k9400 [k9410, k10365, k11738] c9400 (ag_cons g9410 (ag_cons g10365 (ag_cons g11738 ag_nil)))
-def c9399 : checkCut T 1000000 k9399 [k9400, k25925, k90325, k104374, k112986] = true := by decide +kernel
+def c9399 := ckd6 k9399 k9400 k25925 k90325 k104374 k112986
 theorem g9399 : Good k9399 :=
   checkCut_sound T T_ok 1000000 k9399 [k9400, k25925, k90325, k104374, k112986] c9399 (ag_cons g9400 (ag_cons g25925 (ag_cons g90325 (ag_cons g104374 (ag_cons g112986 ag_nil)))))
-def c9398 : checkCut T 1000000 k9398 [k9399, k113799, k120798, k123456, k127904] = true := by decide +kernel
+def c9398 := ckd6 k9398 k9399 k113799 k120798 k123456 k127904
 theorem g9398 : Good k9398 :=
   checkCut_sound T T_ok 1000000 k9398 [k9399, k113799, k120798, k123456, k127904] c9398 (ag_cons g9399 (ag_cons g113799 (ag_cons g120798 (ag_cons g123456 (ag_cons g127904 ag_nil)))))
-def c8340 : checkCut T 1000000 k8340 [] = true := by decide +kernel
+def c8340 := ckd1 k8340
 theorem g8340 : Good k8340 :=
   checkCut_sound T T_ok 1000000 k8340 [] c8340 ag_nil
-def c7648 : checkCut T 1000000 k7648 [] = true := by decide +kernel
+def c7648 := ckd1 k7648
 theorem g7648 : Good k7648 :=
   checkCut_sound T T_ok 1000000 k7648 [] c7648 ag_nil
-def c6830 : checkCut T 1000000 k6830 [] = true := by decide +kernel
+def c6830 := ckd1 k6830
 theorem g6830 : Good k6830 :=
   checkCut_sound T T_ok 1000000 k6830 [] c6830 ag_nil
-def c6824 : checkCut T 1000000 k6824 [k6830, k7648] = true := by decide +kernel
+def c6824 := ckd3 k6824 k6830 k7648
 theorem g6824 : Good k6824 :=
   checkCut_sound T T_ok 1000000 k6824 [k6830, k7648] c6824 (ag_cons g6830 (ag_cons g7648 ag_nil))
-def c5732 : checkCut T 1000000 k5732 [] = true := by decide +kernel
+def c5732 := ckd1 k5732
 theorem g5732 : Good k5732 :=
   checkCut_sound T T_ok 1000000 k5732 [] c5732 ag_nil
-def c5125 : checkCut T 1000000 k5125 [] = true := by decide +kernel
+def c5125 := ckd1 k5125
 theorem g5125 : Good k5125 :=
   checkCut_sound T T_ok 1000000 k5125 [] c5125 ag_nil
-def c4081 : checkCut T 1000000 k4081 [] = true := by decide +kernel
+def c4081 := ckd1 k4081
 theorem g4081 : Good k4081 :=
   checkCut_sound T T_ok 1000000 k4081 [] c4081 ag_nil
-def c3161 : checkCut T 1000000 k3161 [] = true := by decide +kernel
+def c3161 := ckd1 k3161
 theorem g3161 : Good k3161 :=
   checkCut_sound T T_ok 1000000 k3161 [] c3161 ag_nil
-def c2823 : checkCut T 1000000 k2823 [] = true := by decide +kernel
+def c2823 := ckd1 k2823
 theorem g2823 : Good k2823 :=
   checkCut_sound T T_ok 1000000 k2823 [] c2823 ag_nil
 def c2532 : checkCut T 1000000 k2532 [k2823] = true := by decide +kernel
 theorem g2532 : Good k2532 :=
   checkCut_sound T T_ok 1000000 k2532 [k2823] c2532 (ag_cons g2823 ag_nil)
-def c2481 : checkCut T 1000000 k2481 [k2532, k3161] = true := by decide +kernel
+def c2481 := ckd3 k2481 k2532 k3161
 theorem g2481 : Good k2481 :=
   checkCut_sound T T_ok 1000000 k2481 [k2532, k3161] c2481 (ag_cons g2532 (ag_cons g3161 ag_nil))
-def c2248 : checkCut T 1000000 k2248 [] = true := by decide +kernel
+def c2248 := ckd1 k2248
 theorem g2248 : Good k2248 :=
   checkCut_sound T T_ok 1000000 k2248 [] c2248 ag_nil
-def c2128 : checkCut T 1000000 k2128 [k2248, k2481, k4081] = true := by decide +kernel
+def c2128 := ckd5 k2128 k2248 k2481 k4081
 theorem g2128 : Good k2128 :=
   checkCut_sound T T_ok 1000000 k2128 [k2248, k2481, k4081] c2128 (ag_cons g2248 (ag_cons g2481 (ag_cons g4081 ag_nil)))
-def c1609 : checkCut T 1000000 k1609 [] = true := by decide +kernel
+def c1609 := ckd1 k1609
 theorem g1609 : Good k1609 :=
   checkCut_sound T T_ok 1000000 k1609 [] c1609 ag_nil
-def c1599 : checkCut T 1000000 k1599 [k1609, k2128] = true := by decide +kernel
+def c1599 := ckd3 k1599 k1609 k2128
 theorem g1599 : Good k1599 :=
   checkCut_sound T T_ok 1000000 k1599 [k1609, k2128] c1599 (ag_cons g1609 (ag_cons g2128 ag_nil))
-def c1105 : checkCut T 1000000 k1105 [] = true := by decide +kernel
+def c1105 := ckd1 k1105
 theorem g1105 : Good k1105 :=
   checkCut_sound T T_ok 1000000 k1105 [] c1105 ag_nil
-def c1104 : checkCut T 1000000 k1104 [k1105, k1599, k5125, k5732] = true := by decide +kernel
+def c1104 := ckd4 k1104 k1105 k1599 k5125 k5732
 theorem g1104 : Good k1104 :=
   checkCut_sound T T_ok 1000000 k1104 [k1105, k1599, k5125, k5732] c1104 (ag_cons g1105 (ag_cons g1599 (ag_cons g5125 (ag_cons g5732 ag_nil))))
-def c287 : checkCut T 1000000 k287 [] = true := by decide +kernel
+def c287 := ckd1 k287
 theorem g287 : Good k287 :=
   checkCut_sound T T_ok 1000000 k287 [] c287 ag_nil
-def c3 : checkCut T 1000000 k3 [k287, k1104, k6824, k8340] = true := by decide +kernel
+def c3 := ckd4 k3 k287 k1104 k6824 k8340
 theorem g3 : Good k3 :=
   checkCut_sound T T_ok 1000000 k3 [k287, k1104, k6824, k8340] c3 (ag_cons g287 (ag_cons g1104 (ag_cons g6824 (ag_cons g8340 ag_nil))))
-def c2 : checkCut T 1000000 k2 [k3, k9398] = true := by decide +kernel
+def c2 := ckd3 k2 k3 k9398
 theorem g2 : Good k2 :=
   checkCut_sound T T_ok 1000000 k2 [k3, k9398] c2 (ag_cons g3 (ag_cons g9398 ag_nil))
 def c0 : checkCut T 1000000 k0 [k2] = true := by decide +kernel

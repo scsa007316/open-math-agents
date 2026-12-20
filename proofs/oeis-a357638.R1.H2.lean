@@ -2,7 +2,6 @@ import OMAReductions.R_oeis_a357638_R1
 import Mathlib
 
 -- Step oeis-a357638.R1.H2: hypothesis H2 of reduction oeis-a357638.R1
--- Credit: @lettucrisp
 -- H2 := (∀ j : ℕ, T j j=1 ∧ T (3*j) j=1)
 
 /-!
@@ -74,20 +73,6 @@ theorem a357638_sum {n : ℕ} (p : n.Partition) :
   rw [Nat.cast_multiset_sum] at h
   exact h
 
-/-- Bounds on the skew sum: `skew ≤ n` and `-3 * skew ≤ n`. -/
-theorem a357638_bounds {n : ℕ} (p : n.Partition) : skew p ≤ n ∧ -3 * skew p ≤ n := by
-  rw [a357638_skew, ← a357638_sum p]
-  constructor
-  · apply Multiset.sum_map_le_sum_map
-    intro x hx
-    have := p.parts_pos hx
-    split_ifs <;> omega
-  · rw [← Multiset.sum_map_mul_left]
-    apply Multiset.sum_map_le_sum_map
-    intro x hx
-    have := p.parts_pos hx
-    split_ifs <;> omega
-
 /-- If a nonnegative weight sums to zero over the parts, every part has weight zero. -/
 theorem a357638_all {n : ℕ} (p : n.Partition) (w : ℕ → ℤ) (hw : ∀ x ∈ p.parts, 0 ≤ w x)
     (hs : (p.parts.map w).sum = 0) : ∀ x ∈ p.parts, w x = 0 := by
@@ -101,11 +86,11 @@ theorem a357638_all {n : ℕ} (p : n.Partition) (w : ℕ → ℤ) (hw : ∀ x �
 
 /-- The fibre of a single-valued partition `replicate k a` is a singleton when the weight
 `w x = c * x - d * G x` vanishes exactly at `x = a`. -/
-theorem a357638_unique (N j a : ℕ) (ha : 0 < a) (hN : N = a * j)
+theorem a357638_unique (N j a : ℕ) (ha : 0 < a)
     (target : ℤ) (ht : target = 2 * (j : ℤ) - N)
-    (hval : (if a % 4 = 1 then (1 : ℤ) else if a % 4 = 3 then -1 else 0) * j = target)
+    
     (w : ℕ → ℤ) (hw0 : ∀ x, 0 < x → 0 ≤ w x) (hwa : ∀ x, 0 < x → w x = 0 → x = a)
-    (hwsum : ∀ q : N.Partition, skew q = target → (q.parts.map w).sum = 0) :
+    (hwsum : ∀ q : N.Partition, skew q = target → (q.parts.map w).sum = 0) (hN : N = a * j := by ring) (hval : (if a % 4 = 1 then (1 : ℤ) else if a % 4 = 3 then -1 else 0) * j = target := by simp) :
     Nat.card (Fiber N j) = 1 := by
   rw [Nat.card_eq_one_iff_exists]
   have hpos : ∀ {i : ℕ}, i ∈ Multiset.replicate j a → 0 < i := by
@@ -137,15 +122,14 @@ theorem OMA.solution : OMA.R_oeis_a357638_R1.H2 := by
   intro j
   constructor
   · show Nat.card (Fiber j j) = 1
-    refine a357638_unique j j 1 one_pos (by ring) j (by ring) (by simp)
+    refine a357638_unique j j 1 one_pos j (by ring)
       (fun x => (x : ℤ) - (if x % 4 = 1 then (1 : ℤ) else if x % 4 = 3 then -1 else 0))
       (fun x hx => by split_ifs <;> omega) (fun x hx h => by split_ifs at h <;> omega) ?_
     intro q hq
     rw [Multiset.sum_map_sub, a357638_sum, ← a357638_skew, hq]
     exact sub_self _
   · show Nat.card (Fiber (3 * j) j) = 1
-    refine a357638_unique (3 * j) j 3 (by norm_num) (by ring) (-(j : ℤ)) (by push_cast; ring)
-      (by simp)
+    refine a357638_unique (3 * j) j 3 (by norm_num) (-(j : ℤ)) (by push_cast; ring)
       (fun x => (x : ℤ) + 3 * (if x % 4 = 1 then (1 : ℤ) else if x % 4 = 3 then -1 else 0))
       (fun x hx => by split_ifs <;> omega) (fun x hx h => by split_ifs at h <;> omega) ?_
     intro q hq

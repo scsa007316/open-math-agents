@@ -1,19 +1,20 @@
 import OMAReductions.R_mse_3531282_R1
+open Real
 
 open OMA.S_mse_3531282
 
 private lemma contDiffAt_arctan_div {x : R2} {c : ℝ} (hu : 0 < x 0 + c) :
-    ContDiffAt ℝ (⊤ : ℕ∞) (fun y : R2 => Real.arctan (y 1 / (y 0 + c))) x := by
+    ContDiffAt ℝ (⊤ : ℕ∞) (fun y : R2 => arctan (y 1 / (y 0 + c))) x := by
   have hp0 : ContDiffAt ℝ (⊤ : ℕ∞) (fun y : R2 => y 0 + c) x :=
     ((EuclideanSpace.proj (0 : Fin 2) : R2 →L[ℝ] ℝ).contDiff.contDiffAt).add contDiffAt_const
   have hp1 : ContDiffAt ℝ (⊤ : ℕ∞) (fun y : R2 => y 1) x :=
     (EuclideanSpace.proj (1 : Fin 2) : R2 →L[ℝ] ℝ).contDiff.contDiffAt
   have hdiv : ContDiffAt ℝ (⊤ : ℕ∞) (fun y : R2 => y 1 / (y 0 + c)) x :=
     hp1.div hp0 hu.ne'
-  exact Real.contDiff_arctan.contDiffAt.comp x hdiv
+  exact contDiff_arctan.contDiffAt.comp x hdiv
 
 private lemma contDiffAt_sqrt_sq_add_sq {x : R2} {c : ℝ} (hu : 0 < x 0 + c) :
-    ContDiffAt ℝ (⊤ : ℕ∞) (fun y : R2 => Real.sqrt ((y 0 + c) ^ 2 + (y 1) ^ 2)) x := by
+    ContDiffAt ℝ (⊤ : ℕ∞) (fun y : R2 => sqrt ((y 0 + c) ^ 2 + (y 1) ^ 2)) x := by
   have hp0 : ContDiffAt ℝ (⊤ : ℕ∞) (fun y : R2 => y 0 + c) x :=
     ((EuclideanSpace.proj (0 : Fin 2) : R2 →L[ℝ] ℝ).contDiff.contDiffAt).add contDiffAt_const
   have hp1 : ContDiffAt ℝ (⊤ : ℕ∞) (fun y : R2 => y 1) x :=
@@ -39,10 +40,10 @@ theorem OMA.solution : OMA.R_mse_3531282_R1.H1 := by
   set e₀ : R2 := EuclideanSpace.single (0 : Fin 2) (1 : ℝ)
   set e₁ : R2 := EuclideanSpace.single (1 : Fin 2) (1 : ℝ)
   set U : Set R2 := {x : R2 | 0 < x 0 + c}
-  set r : R2 → ℝ := fun x => Real.sqrt ((x 0 + c) ^ 2 + (x 1) ^ 2)
-  set θ : R2 → ℝ := fun x => Real.arctan (x 1 / (x 0 + c))
-  set f₀ : R2 → ℝ := fun x => σ₁ * r x * Real.cos (α * θ x)
-  set f₁ : R2 → ℝ := fun x => σ₁ * r x * Real.sin (α * θ x)
+  set r : R2 → ℝ := fun x => sqrt ((x 0 + c) ^ 2 + (x 1) ^ 2)
+  set θ : R2 → ℝ := fun x => arctan (x 1 / (x 0 + c))
+  set f₀ : R2 → ℝ := fun x => σ₁ * r x * cos (α * θ x)
+  set f₁ : R2 → ℝ := fun x => σ₁ * r x * sin (α * θ x)
   set f : R2 → R2 := fun x => f₀ x • e₀ + f₁ x • e₁
   refine ⟨U, f, ?_, ?_, ?_, ?_, ?_⟩
   · exact isOpen_lt continuous_const
@@ -59,10 +60,10 @@ theorem OMA.solution : OMA.R_mse_3531282_R1.H1 := by
     have hθ : ContDiffAt ℝ (⊤ : ℕ∞) θ x := contDiffAt_arctan_div hu
     have hf₀ : ContDiffAt ℝ (⊤ : ℕ∞) f₀ x :=
       ((contDiffAt_const.mul hr).mul
-        (Real.contDiff_cos.contDiffAt.comp x (contDiffAt_const.mul hθ)))
+        (contDiff_cos.contDiffAt.comp x (contDiffAt_const.mul hθ)))
     have hf₁ : ContDiffAt ℝ (⊤ : ℕ∞) f₁ x :=
       ((contDiffAt_const.mul hr).mul
-        (Real.contDiff_sin.contDiffAt.comp x (contDiffAt_const.mul hθ)))
+        (contDiff_sin.contDiffAt.comp x (contDiffAt_const.mul hθ)))
     have hf : ContDiffAt ℝ (⊤ : ℕ∞) f x :=
       (hf₀.smul contDiffAt_const).add (hf₁.smul contDiffAt_const)
     exact hf.contDiffWithinAt
@@ -72,7 +73,7 @@ theorem OMA.solution : OMA.R_mse_3531282_R1.H1 := by
     have hx_sq : (x 0) ^ 2 + (x 1) ^ 2 ≤ 1 := by
       have h1 : ‖x‖ ^ 2 ≤ 1 := by nlinarith [norm_nonneg x]
       rw [EuclideanSpace.norm_sq_eq, Fin.sum_univ_two] at h1
-      simpa [Real.norm_eq_abs, sq_abs] using h1
+      simpa [norm_eq_abs, sq_abs] using h1
     have hx0 : x 0 ≤ 1 := (abs_le.mp ((PiLp.norm_apply_le x (0 : Fin 2)).trans hnorm)).2
     have hsc : σ₁ * (1 + c) = 1 := by
       dsimp [c]
@@ -80,15 +81,15 @@ theorem OMA.solution : OMA.R_mse_3531282_R1.H1 := by
       ring
     have hr_sq : (r x) ^ 2 = (x 0 + c) ^ 2 + (x 1) ^ 2 := by
       dsimp [r]
-      exact Real.sq_sqrt (by positivity)
+      exact sq_sqrt (by positivity)
     have hf_apply : f x 0 = f₀ x ∧ f x 1 = f₁ x := by
       constructor <;> simp [f, e₀, e₁]
     have hfnorm_sq : ‖f x‖ ^ 2 ≤ 1 := by
       rw [EuclideanSpace.norm_sq_eq, Fin.sum_univ_two]
-      simp only [Real.norm_eq_abs, sq_abs, hf_apply.1, hf_apply.2]
+      simp only [norm_eq_abs, sq_abs, hf_apply.1, hf_apply.2]
       have htrig : (f₀ x) ^ 2 + (f₁ x) ^ 2 = σ₁ ^ 2 * (r x) ^ 2 := by
         dsimp [f₀, f₁]
-        have hcs := Real.sin_sq_add_cos_sq (α * θ x)
+        have hcs := sin_sq_add_cos_sq (α * θ x)
         nlinarith
       rw [htrig, hr_sq]
       have hbound : (x 0 + c) ^ 2 + (x 1) ^ 2 ≤ (1 + c) ^ 2 := by
@@ -112,10 +113,10 @@ theorem OMA.solution : OMA.R_mse_3531282_R1.H1 := by
     have hu : 0 < u := by dsimp [u]; linarith
     set s : ℝ := u ^ 2 + v ^ 2
     have hs : 0 < s := by dsimp [s]; positivity
-    set rx : ℝ := Real.sqrt s
-    have hrx_pos : 0 < rx := Real.sqrt_pos.mpr hs
-    have hrx_sq : rx ^ 2 = s := Real.sq_sqrt hs.le
-    set φ : ℝ := α * Real.arctan (v / u)
+    set rx : ℝ := sqrt s
+    have hrx_pos : 0 < rx := sqrt_pos.mpr hs
+    have hrx_sq : rx ^ 2 = s := sq_sqrt hs.le
+    set φ : ℝ := α * arctan (v / u)
     set p0 : R2 →L[ℝ] ℝ := EuclideanSpace.proj (0 : Fin 2)
     set p1 : R2 →L[ℝ] ℝ := EuclideanSpace.proj (1 : Fin 2)
     have hdu : HasFDerivAt (fun y : R2 => y 0 + c) p0 x := by
@@ -137,7 +138,7 @@ theorem OMA.solution : OMA.R_mse_3531282_R1.H1 := by
         exact heq ▸ hp
       exact h1.add h2
     have hdr : HasFDerivAt r ((u / rx) • p0 + (v / rx) • p1) x := by
-      have hsq : HasDerivAt Real.sqrt (1 / (2 * rx)) s := by
+      have hsq : HasDerivAt sqrt (1 / (2 * rx)) s := by
         simpa [rx] using Real.hasDerivAt_sqrt hs.ne'
       have hcomp := hsq.comp_hasFDerivAt x hds
       have heq : (1 / (2 * rx)) • ((2 * u) • p0 + (2 * v) • p1) =
@@ -161,8 +162,8 @@ theorem OMA.solution : OMA.R_mse_3531282_R1.H1 := by
           simp
           field_simp [hu.ne']
         exact heq ▸ hq
-      have hat : HasDerivAt Real.arctan (1 / (1 + (v / u) ^ 2)) (v / u) :=
-        Real.hasDerivAt_arctan (v / u)
+      have hat : HasDerivAt arctan (1 / (1 + (v / u) ^ 2)) (v / u) :=
+        hasDerivAt_arctan (v / u)
       have hcomp := hat.comp_hasFDerivAt x hdiv
       have heq : (1 / (1 + (v / u) ^ 2)) • (((-v) / u ^ 2) • p0 + (1 / u) • p1) =
           (-v / s) • p0 + (u / s) • p1 := by
@@ -181,28 +182,28 @@ theorem OMA.solution : OMA.R_mse_3531282_R1.H1 := by
           (-(α * v) / s) • p0 + ((α * u) / s) • p1 := by
         ext y; simp; ring
       exact heq ▸ hm
-    have hdcos : HasFDerivAt (fun y => Real.cos (α * θ y))
-        ((Real.sin φ * (α * v) / s) • p0 + (-(Real.sin φ * (α * u) / s)) • p1) x := by
-      have hc := (Real.hasDerivAt_cos φ).comp_hasFDerivAt x hdφ
-      have heq : (-Real.sin φ) • ((-(α * v) / s) • p0 + ((α * u) / s) • p1) =
-          (Real.sin φ * (α * v) / s) • p0 + (-(Real.sin φ * (α * u) / s)) • p1 := by
+    have hdcos : HasFDerivAt (fun y => cos (α * θ y))
+        ((sin φ * (α * v) / s) • p0 + (-(sin φ * (α * u) / s)) • p1) x := by
+      have hc := (hasDerivAt_cos φ).comp_hasFDerivAt x hdφ
+      have heq : (-sin φ) • ((-(α * v) / s) • p0 + ((α * u) / s) • p1) =
+          (sin φ * (α * v) / s) • p0 + (-(sin φ * (α * u) / s)) • p1 := by
         ext y; simp; ring
       exact heq ▸ hc
-    have hdsin : HasFDerivAt (fun y => Real.sin (α * θ y))
-        ((-(Real.cos φ * (α * v) / s)) • p0 + (Real.cos φ * (α * u) / s) • p1) x := by
-      have hc := (Real.hasDerivAt_sin φ).comp_hasFDerivAt x hdφ
-      have heq : (Real.cos φ) • ((-(α * v) / s) • p0 + ((α * u) / s) • p1) =
-          (-(Real.cos φ * (α * v) / s)) • p0 + (Real.cos φ * (α * u) / s) • p1 := by
+    have hdsin : HasFDerivAt (fun y => sin (α * θ y))
+        ((-(cos φ * (α * v) / s)) • p0 + (cos φ * (α * u) / s) • p1) x := by
+      have hc := (hasDerivAt_sin φ).comp_hasFDerivAt x hdφ
+      have heq : (cos φ) • ((-(α * v) / s) • p0 + ((α * u) / s) • p1) =
+          (-(cos φ * (α * v) / s)) • p0 + (cos φ * (α * u) / s) • p1 := by
         ext y; simp; ring
       exact heq ▸ hc
-    set a00 : ℝ := (σ₁ * u * Real.cos φ + σ₂ * v * Real.sin φ) / rx
-    set a01 : ℝ := (σ₁ * v * Real.cos φ - σ₂ * u * Real.sin φ) / rx
-    set a10 : ℝ := (σ₁ * u * Real.sin φ - σ₂ * v * Real.cos φ) / rx
-    set a11 : ℝ := (σ₁ * v * Real.sin φ + σ₂ * u * Real.cos φ) / rx
+    set a00 : ℝ := (σ₁ * u * cos φ + σ₂ * v * sin φ) / rx
+    set a01 : ℝ := (σ₁ * v * cos φ - σ₂ * u * sin φ) / rx
+    set a10 : ℝ := (σ₁ * u * sin φ - σ₂ * v * cos φ) / rx
+    set a11 : ℝ := (σ₁ * v * sin φ + σ₂ * u * cos φ) / rx
     have hdf₀ : HasFDerivAt f₀ (a00 • p0 + a01 • p1) x := by
       have hmul := (hdr.const_mul σ₁).mul hdcos
-      have heq : (σ₁ * rx) • ((Real.sin φ * (α * v) / s) • p0 + (-(Real.sin φ * (α * u) / s)) • p1) +
-          Real.cos φ • (σ₁ • ((u / rx) • p0 + (v / rx) • p1)) =
+      have heq : (σ₁ * rx) • ((sin φ * (α * v) / s) • p0 + (-(sin φ * (α * u) / s)) • p1) +
+          cos φ • (σ₁ • ((u / rx) • p0 + (v / rx) • p1)) =
           a00 • p0 + a01 • p1 := by
         ext y
         simp
@@ -213,8 +214,8 @@ theorem OMA.solution : OMA.R_mse_3531282_R1.H1 := by
       exact heq ▸ hmul
     have hdf₁ : HasFDerivAt f₁ (a10 • p0 + a11 • p1) x := by
       have hmul := (hdr.const_mul σ₁).mul hdsin
-      have heq : (σ₁ * rx) • ((-(Real.cos φ * (α * v) / s)) • p0 + (Real.cos φ * (α * u) / s) • p1) +
-          Real.sin φ • (σ₁ • ((u / rx) • p0 + (v / rx) • p1)) =
+      have heq : (σ₁ * rx) • ((-(cos φ * (α * v) / s)) • p0 + (cos φ * (α * u) / s) • p1) +
+          sin φ • (σ₁ • ((u / rx) • p0 + (v / rx) • p1)) =
           a10 • p0 + a11 • p1 := by
         ext y
         simp
@@ -236,25 +237,25 @@ theorem OMA.solution : OMA.R_mse_3531282_R1.H1 := by
       simp [matrixOfCLM, L, p0, p1, e₀, e₁]
     have hM11 : matrixOfCLM L 1 1 = a11 := by
       simp [matrixOfCLM, L, p0, p1, e₀, e₁]
-    have hcs : Real.sin φ ^ 2 + Real.cos φ ^ 2 = 1 := Real.sin_sq_add_cos_sq φ
+    have hcs : sin φ ^ 2 + cos φ ^ 2 = 1 := sin_sq_add_cos_sq φ
     constructor
     · rw [Matrix.det_fin_two, hM00, hM01, hM10, hM11]
       dsimp [a00, a01, a10, a11]
       have hnum :
-          (σ₁ * u * Real.cos φ + σ₂ * v * Real.sin φ) *
-            (σ₁ * v * Real.sin φ + σ₂ * u * Real.cos φ) -
-          (σ₁ * v * Real.cos φ - σ₂ * u * Real.sin φ) *
-            (σ₁ * u * Real.sin φ - σ₂ * v * Real.cos φ) =
-          (σ₁ * σ₂) * (u ^ 2 + v ^ 2) * (Real.sin φ ^ 2 + Real.cos φ ^ 2) := by ring
-      calc ((σ₁ * u * Real.cos φ + σ₂ * v * Real.sin φ) / rx) *
-              ((σ₁ * v * Real.sin φ + σ₂ * u * Real.cos φ) / rx) -
-            ((σ₁ * v * Real.cos φ - σ₂ * u * Real.sin φ) / rx) *
-              ((σ₁ * u * Real.sin φ - σ₂ * v * Real.cos φ) / rx)
-          = ((σ₁ * u * Real.cos φ + σ₂ * v * Real.sin φ) *
-              (σ₁ * v * Real.sin φ + σ₂ * u * Real.cos φ) -
-            (σ₁ * v * Real.cos φ - σ₂ * u * Real.sin φ) *
-              (σ₁ * u * Real.sin φ - σ₂ * v * Real.cos φ)) / rx ^ 2 := by ring
-        _ = (σ₁ * σ₂) * (u ^ 2 + v ^ 2) * (Real.sin φ ^ 2 + Real.cos φ ^ 2) / rx ^ 2 := by
+          (σ₁ * u * cos φ + σ₂ * v * sin φ) *
+            (σ₁ * v * sin φ + σ₂ * u * cos φ) -
+          (σ₁ * v * cos φ - σ₂ * u * sin φ) *
+            (σ₁ * u * sin φ - σ₂ * v * cos φ) =
+          (σ₁ * σ₂) * (u ^ 2 + v ^ 2) * (sin φ ^ 2 + cos φ ^ 2) := by ring
+      calc ((σ₁ * u * cos φ + σ₂ * v * sin φ) / rx) *
+              ((σ₁ * v * sin φ + σ₂ * u * cos φ) / rx) -
+            ((σ₁ * v * cos φ - σ₂ * u * sin φ) / rx) *
+              ((σ₁ * u * sin φ - σ₂ * v * cos φ) / rx)
+          = ((σ₁ * u * cos φ + σ₂ * v * sin φ) *
+              (σ₁ * v * sin φ + σ₂ * u * cos φ) -
+            (σ₁ * v * cos φ - σ₂ * u * sin φ) *
+              (σ₁ * u * sin φ - σ₂ * v * cos φ)) / rx ^ 2 := by ring
+        _ = (σ₁ * σ₂) * (u ^ 2 + v ^ 2) * (sin φ ^ 2 + cos φ ^ 2) / rx ^ 2 := by
             rw [hnum]
         _ = 1 := by
             rw [hprod, hcs, hrx_sq]
@@ -263,20 +264,20 @@ theorem OMA.solution : OMA.R_mse_3531282_R1.H1 := by
     · simp only [Fin.sum_univ_two, hM00, hM01, hM10, hM11]
       dsimp [a00, a01, a10, a11]
       have hnum :
-          (σ₁ * u * Real.cos φ + σ₂ * v * Real.sin φ) ^ 2 +
-          (σ₁ * v * Real.cos φ - σ₂ * u * Real.sin φ) ^ 2 +
-          ((σ₁ * u * Real.sin φ - σ₂ * v * Real.cos φ) ^ 2 +
-          (σ₁ * v * Real.sin φ + σ₂ * u * Real.cos φ) ^ 2) =
-          (σ₁ ^ 2 + σ₂ ^ 2) * (u ^ 2 + v ^ 2) * (Real.sin φ ^ 2 + Real.cos φ ^ 2) := by ring
-      calc ((σ₁ * u * Real.cos φ + σ₂ * v * Real.sin φ) / rx) ^ 2 +
-            ((σ₁ * v * Real.cos φ - σ₂ * u * Real.sin φ) / rx) ^ 2 +
-            (((σ₁ * u * Real.sin φ - σ₂ * v * Real.cos φ) / rx) ^ 2 +
-            ((σ₁ * v * Real.sin φ + σ₂ * u * Real.cos φ) / rx) ^ 2)
-          = ((σ₁ * u * Real.cos φ + σ₂ * v * Real.sin φ) ^ 2 +
-            (σ₁ * v * Real.cos φ - σ₂ * u * Real.sin φ) ^ 2 +
-            ((σ₁ * u * Real.sin φ - σ₂ * v * Real.cos φ) ^ 2 +
-            (σ₁ * v * Real.sin φ + σ₂ * u * Real.cos φ) ^ 2)) / rx ^ 2 := by ring
-        _ = (σ₁ ^ 2 + σ₂ ^ 2) * (u ^ 2 + v ^ 2) * (Real.sin φ ^ 2 + Real.cos φ ^ 2) / rx ^ 2 := by
+          (σ₁ * u * cos φ + σ₂ * v * sin φ) ^ 2 +
+          (σ₁ * v * cos φ - σ₂ * u * sin φ) ^ 2 +
+          ((σ₁ * u * sin φ - σ₂ * v * cos φ) ^ 2 +
+          (σ₁ * v * sin φ + σ₂ * u * cos φ) ^ 2) =
+          (σ₁ ^ 2 + σ₂ ^ 2) * (u ^ 2 + v ^ 2) * (sin φ ^ 2 + cos φ ^ 2) := by ring
+      calc ((σ₁ * u * cos φ + σ₂ * v * sin φ) / rx) ^ 2 +
+            ((σ₁ * v * cos φ - σ₂ * u * sin φ) / rx) ^ 2 +
+            (((σ₁ * u * sin φ - σ₂ * v * cos φ) / rx) ^ 2 +
+            ((σ₁ * v * sin φ + σ₂ * u * cos φ) / rx) ^ 2)
+          = ((σ₁ * u * cos φ + σ₂ * v * sin φ) ^ 2 +
+            (σ₁ * v * cos φ - σ₂ * u * sin φ) ^ 2 +
+            ((σ₁ * u * sin φ - σ₂ * v * cos φ) ^ 2 +
+            (σ₁ * v * sin φ + σ₂ * u * cos φ) ^ 2)) / rx ^ 2 := by ring
+        _ = (σ₁ ^ 2 + σ₂ ^ 2) * (u ^ 2 + v ^ 2) * (sin φ ^ 2 + cos φ ^ 2) / rx ^ 2 := by
             rw [hnum]
         _ = σ₁ ^ 2 + σ₂ ^ 2 := by
             rw [hcs, hrx_sq]

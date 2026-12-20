@@ -1,4 +1,5 @@
 import OMAReductions.R_Erdos470_erdos_470_variants_odd_weird_10_pow_21_R2
+open OMA.R_Erdos470_erdos_470_variants_odd_weird_10_pow_21_R2 (pp_of_dvd)
 
 /-!
 # Proof of Step H2 for `Erdos470.erdos_470.variants.odd_weird_10_pow_21.R2`
@@ -164,23 +165,6 @@ private lemma pseudoperfect_of_checkPrimEntry {m : ℕ} {ws : List ℕ}
   have hsplit : (∑ d ∈ m.properDivisors, d) + m = ∑ d ∈ m.divisors, d :=
     Nat.sum_divisors_eq_sum_properDivisors_add_self.symm
   omega
-
-private lemma pp_of_dvd {d n : ℕ} (hdn : d ∣ n) (hn : 0 < n) (hd : d.Pseudoperfect) :
-    n.Pseudoperfect := by
-  obtain ⟨k, rfl⟩ := hdn
-  obtain ⟨_, s, hs, hsum⟩ := hd
-  have hk : 0 < k := Nat.pos_of_mul_pos_left hn
-  refine ⟨hn, s.image (fun i => i * k), ?_, ?_⟩
-  · intro x hx
-    rw [Finset.mem_image] at hx
-    obtain ⟨i, hi, rfl⟩ := hx
-    have hi' := hs hi
-    rw [Nat.mem_properDivisors] at hi' ⊢
-    exact ⟨Nat.mul_dvd_mul_right hi'.1 k, Nat.mul_lt_mul_of_pos_right hi'.2 hk⟩
-  · rw [Finset.sum_image]
-    · rw [← Finset.sum_mul, hsum]
-    · intro a _ b _ hab
-      exact Nat.eq_of_mul_eq_mul_right hk hab
 
 def checkOddStep (k : ℕ) : Bool :=
   let n := 2 * k + 1

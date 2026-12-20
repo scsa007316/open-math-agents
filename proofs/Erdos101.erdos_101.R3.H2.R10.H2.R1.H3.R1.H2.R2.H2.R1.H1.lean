@@ -1,4 +1,5 @@
 import OMAReductions.R_Erdos101_erdos_101_R3_H2_R10_H2_R1_H3_R1_H2_R2_H2_R1
+open Finset
 
 -- Step Erdos101.erdos_101.R3.H2.R10.H2.R1.H3.R1.H2.R2.H2.R1.H1: hypothesis H1 of reduction Erdos101.erdos_101.R3.H2.R10.H2.R1.H3.R1.H2.R2.H2.R1
 -- H1 := if every point of V lies on more than |T| / (8 s) lines of F, there are more than
@@ -22,30 +23,30 @@ lemma cs4 {α : Type} (X Y : Finset α) (R : α → α → Prop) (r : ℕ)
   let K := ((X ×ˢ X) ×ˢ (Y ×ˢ Y)).filter (fun z =>
     R z.1.1 z.2.1 ∧ R z.1.1 z.2.2 ∧ R z.1.2 z.2.1 ∧ R z.1.2 z.2.2)
   have I2 : ∑ p ∈ Y ×ˢ Y, f p = ∑ a ∈ X, deg a ^ 2 := by
-    simp only [f, Finset.card_filter]
-    rw [Finset.sum_comm]
-    refine Finset.sum_congr rfl fun a _ => ?_
-    rw [← Finset.card_filter, sq]
+    simp only [f, card_filter]
+    rw [sum_comm]
+    refine sum_congr rfl fun a _ => ?_
+    rw [← card_filter, sq]
     simp only [deg]
-    rw [← Finset.card_product, Finset.filter_product (fun b => R a b) (fun b => R a b)]
+    rw [← card_product, filter_product (fun b => R a b) (fun b => R a b)]
   have I3 : K.card = ∑ p ∈ Y ×ˢ Y, f p ^ 2 := by
     simp only [K]
-    rw [Finset.card_filter, Finset.sum_product, Finset.sum_comm]
-    refine Finset.sum_congr rfl fun p _ => ?_
-    rw [← Finset.card_filter, sq]
+    rw [card_filter, sum_product, sum_comm]
+    refine sum_congr rfl fun p _ => ?_
+    rw [← card_filter, sq]
     simp only [f]
-    rw [← Finset.card_product]
+    rw [← card_product]
     congr 1
     ext x
-    simp only [Finset.mem_filter, Finset.mem_product]
+    simp only [mem_filter, mem_product]
     tauto
   have CS2 : (∑ p ∈ Y ×ˢ Y, f p) ^ 2 ≤ Y.card ^ 2 * K.card := by
     rw [I3]
     refine (sq_sum_le_card_mul_sum_sq (s := Y ×ˢ Y) (f := f)).trans_eq ?_
-    rw [Finset.card_product, sq, Nat.cast_id]
+    rw [card_product, sq, Nat.cast_id]
   have hlow : X.card * r ^ 2 ≤ ∑ a ∈ X, deg a ^ 2 := by
-    calc X.card * r ^ 2 = ∑ _a ∈ X, r ^ 2 := by rw [Finset.sum_const, smul_eq_mul]
-      _ ≤ _ := Finset.sum_le_sum (fun a ha => Nat.pow_le_pow_left (hr a ha) 2)
+    calc X.card * r ^ 2 = ∑ _a ∈ X, r ^ 2 := by rw [sum_const, smul_eq_mul]
+      _ ≤ _ := sum_le_sum (fun a ha => Nat.pow_le_pow_left (hr a ha) 2)
   calc X.card ^ 2 * r ^ 4 = (X.card * r ^ 2) ^ 2 := by ring
     _ ≤ (∑ p ∈ Y ×ˢ Y, f p) ^ 2 := by rw [I2]; exact Nat.pow_le_pow_left hlow 2
     _ ≤ Y.card ^ 2 * K.card := CS2
@@ -67,34 +68,34 @@ theorem OMA.solution : OMA.R_Erdos101_erdos_101_R3_H2_R10_H2_R1_H3_R1_H2_R2_H2_R
         ((V.filter (fun q => color q = j)).filter (fun q => adj p q)).biUnion
           (fun q => F.filter (fun L => p ∈ L ∧ q ∈ L)) := by
       intro L hL
-      obtain ⟨hLF, hpL⟩ := Finset.mem_filter.1 hL
-      obtain ⟨q, hq⟩ := Finset.card_eq_one.1 (hcol L hLF j)
+      obtain ⟨hLF, hpL⟩ := mem_filter.1 hL
+      obtain ⟨q, hq⟩ := card_eq_one.1 (hcol L hLF j)
       have hqm : q ∈ V.filter (fun x => x ∈ L ∧ color x = j) := by rw [hq]; simp
-      obtain ⟨hqV, hqL, hqc⟩ := Finset.mem_filter.1 hqm
-      rw [Finset.mem_biUnion]
-      exact ⟨q, Finset.mem_filter.2 ⟨Finset.mem_filter.2 ⟨hqV, hqc⟩, L, hLF, hpL, hqL⟩,
-        Finset.mem_filter.2 ⟨hLF, hpL, hqL⟩⟩
-    refine (Finset.card_le_card hsub).trans (Finset.card_biUnion_le.trans ?_)
+      obtain ⟨hqV, hqL, hqc⟩ := mem_filter.1 hqm
+      rw [mem_biUnion]
+      exact ⟨q, mem_filter.2 ⟨mem_filter.2 ⟨hqV, hqc⟩, L, hLF, hpL, hqL⟩,
+        mem_filter.2 ⟨hLF, hpL, hqL⟩⟩
+    refine (card_le_card hsub).trans (card_biUnion_le.trans ?_)
     calc _ ≤ ∑ _q ∈ (V.filter (fun q => color q = j)).filter (fun q => adj p q), 1 := by
-          apply Finset.sum_le_sum
+          apply sum_le_sum
           intro q hq
-          have hqc : color q = j := (Finset.mem_filter.1 (Finset.mem_filter.1 hq).1).2
+          have hqc : color q = j := (mem_filter.1 (mem_filter.1 hq).1).2
           have hpq : p ≠ q := by rintro rfl; exact hij (hpc.symm.trans hqc)
-          apply Finset.card_le_one.2
+          apply card_le_one.2
           intro L1 h1 L2 h2
-          obtain ⟨hL1F, hp1, hq1⟩ := Finset.mem_filter.1 h1
-          obtain ⟨hL2F, hp2, hq2⟩ := Finset.mem_filter.1 h2
+          obtain ⟨hL1F, hp1, hq1⟩ := mem_filter.1 h1
+          obtain ⟨hL2F, hp2, hq2⟩ := mem_filter.1 h2
           obtain ⟨⟨a1, -, b1, -, -, e1⟩, -⟩ := (hF L1 hL1F).1
           obtain ⟨⟨a2, -, b2, -, -, e2⟩, -⟩ := (hF L2 hL2F).1
           subst e1 e2
           exact (affineSpan_pair_eq_of_mem_of_mem_of_ne hp1 hq1 hpq).symm.trans
             (affineSpan_pair_eq_of_mem_of_mem_of_ne hp2 hq2 hpq)
-      _ = _ := by rw [Finset.sum_const, smul_eq_mul, mul_one]
+      _ = _ := by rw [sum_const, smul_eq_mul, mul_one]
   have h8 : 0 < 8 * s := by omega
   set r := T.card / (8 * s) + 1 with hrdef
   have hrA : ∀ a ∈ A, r ≤ (D.filter (fun d => adj a d)).card := by
     intro a ha
-    obtain ⟨haV, hac⟩ := Finset.mem_filter.1 ha
+    obtain ⟨haV, hac⟩ := mem_filter.1 ha
     have h1 := hnb 0 1 (by decide) a haV hac
     have h2 := hdeg a haV
     have h3 : T.card < (D.filter (fun d => adj a d)).card * (8 * s) := by
@@ -105,7 +106,7 @@ theorem OMA.solution : OMA.R_Erdos101_erdos_101_R3_H2_R10_H2_R1_H3_R1_H2_R2_H2_R
     omega
   have hrD : ∀ d ∈ D, r ≤ (A.filter (fun a => adj d a)).card := by
     intro d hd
-    obtain ⟨hdV, hdc⟩ := Finset.mem_filter.1 hd
+    obtain ⟨hdV, hdc⟩ := mem_filter.1 hd
     have h1 := hnb 1 0 (by decide) d hdV hdc
     have h2 := hdeg d hdV
     have h3 : T.card < (A.filter (fun a => adj d a)).card * (8 * s) := by
@@ -121,28 +122,28 @@ theorem OMA.solution : OMA.R_Erdos101_erdos_101_R3_H2_R10_H2_R1_H3_R1_H2_R2_H2_R
     rcases Nat.eq_zero_or_pos (F.filter (fun L => p ∈ L)).card with h | h
     · rw [h, mul_zero] at this; omega
     · exact h
-  obtain ⟨L, hL⟩ := Finset.card_pos.1 hpos
-  have hLF := (Finset.mem_filter.1 hL).1
+  obtain ⟨L, hL⟩ := card_pos.1 hpos
+  have hLF := (mem_filter.1 hL).1
   have hApos : 0 < A.card := by
-    obtain ⟨q, hq⟩ := Finset.card_eq_one.1 (hcol L hLF 0)
+    obtain ⟨q, hq⟩ := card_eq_one.1 (hcol L hLF 0)
     have hqm : q ∈ V.filter (fun x => x ∈ L ∧ color x = 0) := by rw [hq]; simp
-    obtain ⟨hqV, -, hqc⟩ := Finset.mem_filter.1 hqm
-    exact Finset.card_pos.2 ⟨q, Finset.mem_filter.2 ⟨hqV, hqc⟩⟩
+    obtain ⟨hqV, -, hqc⟩ := mem_filter.1 hqm
+    exact card_pos.2 ⟨q, mem_filter.2 ⟨hqV, hqc⟩⟩
   have hDpos : 0 < D.card := by
-    obtain ⟨q, hq⟩ := Finset.card_eq_one.1 (hcol L hLF 1)
+    obtain ⟨q, hq⟩ := card_eq_one.1 (hcol L hLF 1)
     have hqm : q ∈ V.filter (fun x => x ∈ L ∧ color x = 1) := by rw [hq]; simp
-    obtain ⟨hqV, -, hqc⟩ := Finset.mem_filter.1 hqm
-    exact Finset.card_pos.2 ⟨q, Finset.mem_filter.2 ⟨hqV, hqc⟩⟩
+    obtain ⟨hqV, -, hqc⟩ := mem_filter.1 hqm
+    exact card_pos.2 ⟨q, mem_filter.2 ⟨hqV, hqc⟩⟩
   have hsw : ∀ S : Finset ((ℝ² × ℝ²) × (ℝ² × ℝ²)), (∀ z ∈ S,
       ((z.1.1 ∈ D ∧ z.1.2 ∈ D) ∧ z.2.1 ∈ A ∧ z.2.2 ∈ A) ∧
       adj z.1.1 z.2.1 ∧ adj z.1.1 z.2.2 ∧ adj z.1.2 z.2.1 ∧ adj z.1.2 z.2.2) →
       S.card ≤ rect.card := by
     intro S hS
-    apply Finset.card_le_card_of_injOn Prod.swap
+    apply card_le_card_of_injOn Prod.swap
     · intro z hz
-      obtain ⟨⟨⟨h1, h2⟩, h3, h4⟩, a1, a2, a3, a4⟩ := hS z (Finset.mem_coe.1 hz)
-      apply Finset.mem_coe.2
-      simp only [rect, Finset.mem_filter, Finset.mem_product, Prod.fst_swap, Prod.snd_swap]
+      obtain ⟨⟨⟨h1, h2⟩, h3, h4⟩, a1, a2, a3, a4⟩ := hS z (mem_coe.1 hz)
+      apply mem_coe.2
+      simp only [rect, mem_filter, mem_product, Prod.fst_swap, Prod.snd_swap]
       exact ⟨⟨⟨h3, h4⟩, h1, h2⟩, hadj _ _ a1, hadj _ _ a3, hadj _ _ a2, hadj _ _ a4⟩
     · intro z _ w _ h
       exact Prod.swap_injective h
@@ -151,8 +152,8 @@ theorem OMA.solution : OMA.R_Erdos101_erdos_101_R3_H2_R10_H2_R1_H3_R1_H2_R2_H2_R
     · have hc := OMA.E101EF4.cs4 A D adj r (fun x hx => by
         convert hrA x hx using 2 <;> ext y <;> simp)
       have hc' : A.card ^ 2 * r ^ 4 ≤ D.card ^ 2 * rect.card :=
-        hc.trans (Nat.mul_le_mul_left _ (Finset.card_le_card (fun z hz => by
-          simp only [rect, Finset.mem_filter, Finset.mem_product] at hz ⊢
+        hc.trans (Nat.mul_le_mul_left _ (card_le_card (fun z hz => by
+          simp only [rect, mem_filter, mem_product] at hz ⊢
           exact hz)))
       have h1 : D.card ^ 2 * r ^ 4 ≤ D.card ^ 2 * rect.card :=
         (Nat.mul_le_mul_right _ (Nat.pow_le_pow_left hle 2)).trans hc'
@@ -162,7 +163,7 @@ theorem OMA.solution : OMA.R_Erdos101_erdos_101_R3_H2_R10_H2_R1_H3_R1_H2_R2_H2_R
       have h1 : A.card ^ 2 * r ^ 4 ≤ A.card ^ 2 * rect.card :=
         (Nat.mul_le_mul_right _ (Nat.pow_le_pow_left hlt.le 2)).trans
           (hc.trans (Nat.mul_le_mul_left _ (hsw _ (fun z hz => by
-            simpa only [Finset.mem_filter, Finset.mem_product] using hz))))
+            simpa only [mem_filter, mem_product] using hz))))
       exact Nat.le_of_mul_le_mul_left h1 (pow_pos hApos 2)
   have hm : T.card < 8 * s * r := Nat.lt_mul_div_succ _ h8
   calc T.card ^ 4 < (8 * s * r) ^ 4 := Nat.pow_lt_pow_left hm (by norm_num)

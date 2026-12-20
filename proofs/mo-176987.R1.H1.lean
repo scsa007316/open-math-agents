@@ -1,7 +1,5 @@
 import OMAReductions.R_mo_176987_R1
 
--- Credit: @para1lel
-
 
 namespace OMA.S_mo_176987
 
@@ -118,19 +116,6 @@ open scoped BigOperators
 
 variable {Ω α β : Type*} [Fintype Ω] [DecidableEq α] [DecidableEq β]
 
-/-- A fibre is contained in any fibre whose defining equality it implies. -/
-theorem fibre_le_of_eq_imp {f : Ω → α} {g : Ω → β} {a : α} {b : β}
-    (h : ∀ ω, f ω = a → g ω = b) : fibre f a ≤ fibre g b := by
-  apply Finset.card_le_card
-  intro ω hω
-  obtain ⟨hmem, heq⟩ := Finset.mem_filter.mp hω
-  exact Finset.mem_filter.mpr ⟨hmem, h ω heq⟩
-
-/-- Postprocessing can only enlarge the fibre through a given output. -/
-theorem fibre_le_comp (f : Ω → α) (g : α → β) (a : α) :
-    fibre f a ≤ fibre (g ∘ f) (g a) :=
-  fibre_le_of_eq_imp (fun _ h => congrArg g h)
-
 private theorem fibre_pos_at (f : Ω → α) (ω : Ω) : 0 < fibre f (f ω) := by
   unfold fibre
   exact Finset.card_pos.mpr ⟨ω, by simp⟩
@@ -158,25 +143,6 @@ theorem entropy_eq_average_information (f : Ω → α) :
         (fun ω hω => mem_image_of_mem f hω) information
       simpa only [Finset.sum_const, nsmul_eq_mul, fibre] using
         congrArg (fun x : ℝ => x / Fintype.card Ω) hsum
-
-/-- Smaller fibres at every sample point give greater entropy. -/
-theorem entropy_le_of_fibre_le (f : Ω → α) (g : Ω → β)
-    (h : ∀ ω, fibre f (f ω) ≤ fibre g (g ω)) : entropy g ≤ entropy f := by
-  rw [entropy_eq_average_information, entropy_eq_average_information]
-  apply div_le_div_of_nonneg_right _ (by positivity)
-  apply Finset.sum_le_sum
-  intro ω _
-  have hcard : 0 < (Fintype.card Ω : ℝ) := by
-    exact_mod_cast Fintype.card_pos_iff.mpr ⟨ω⟩
-  have hpos : 0 < (fibre f (f ω) : ℝ) := by exact_mod_cast fibre_pos_at f ω
-  have hle : (fibre f (f ω) : ℝ) ≤ fibre g (g ω) := by exact_mod_cast h ω
-  exact neg_le_neg (div_le_div_of_nonneg_right
-    (Real.log_le_log (div_pos hpos hcard) (div_le_div_of_nonneg_right hle hcard.le))
-    (Real.log_nonneg (by norm_num)))
-
-/-- Entropy decreases under deterministic postprocessing. -/
-theorem entropy_comp_le (f : Ω → α) (g : α → β) : entropy (g ∘ f) ≤ entropy f :=
-  entropy_le_of_fibre_le f (g ∘ f) (fun ω => fibre_le_comp f g (f ω))
 
 variable [Nonempty Ω]
 
@@ -216,11 +182,6 @@ theorem le_entropy_of_pow_mul_fibre_le (f : Ω → α) (b : ℕ)
   rw [Real.rpow_natCast]
   exact_mod_cast h a
 
-/-- A bound on the fibres of projected outputs also bounds the entropy of the original outputs. -/
-theorem le_entropy_of_pow_mul_comp_fibre_le (f : Ω → α) (g : α → β) (b : ℕ)
-    (h : ∀ a, 2 ^ b * fibre (g ∘ f) a ≤ Fintype.card Ω) : (b : ℝ) ≤ entropy f :=
-  (le_entropy_of_pow_mul_fibre_le (g ∘ f) b h).trans (entropy_comp_le f g)
-
 end OMA.S_mo_176987
 
 namespace OMA.S_mo_176987
@@ -233,9 +194,7 @@ def walshSign (x : ZMod 2) : ℤ := if x = 0 then 1 else -1
 
 private theorem walshSign_add_one (x : ZMod 2) : walshSign (x + 1) = -walshSign x := by
   have hx : x = 0 ∨ x = 1 := by revert x; decide
-  rcases hx with rfl | rfl
-  · decide
-  · decide
+  rcases hx with rfl | rfl <;> decide
 
 private theorem card_binaryWords (d : ℕ) : Fintype.card (Fin d → ZMod 2) = 2 ^ d := by
   simp [Fintype.card_pi, ZMod.card]
