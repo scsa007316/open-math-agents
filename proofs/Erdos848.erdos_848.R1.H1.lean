@@ -1,4 +1,7 @@
 import OMAReductions.R_Erdos848_erdos_848_R1
+open List (cons_ne_nil dvd_prod mem_range' not_mem_nil range')
+open Nat (beq beq_eq ble ble_eq dvd_one mod_lt mod_mod_of_dvd mul_mod prime_two sqrt succ_ne_zero)
+open Finset (Icc mem_Icc)
 
 /-! Finite range 1 ≤ n ≤ 5000000 of Erdős 848 (OMA.R_Erdos848_erdos_848_R1.H1)
 by kernel-checked online greedy colouring certificates with K = 24 sliding window,
@@ -36,7 +39,7 @@ lemma isPrimeB_of_prime {n : ℕ} (hn : n.Prime) : isPrimeB n = true := by
   simp only [hlt, ↓reduceIte]
   split_ifs with he
   · have : 2 ∣ n := Nat.dvd_of_mod_eq_zero (by simpa using he)
-    have := (Nat.prime_dvd_prime_iff_eq Nat.prime_two hn).mp this
+    have := (Nat.prime_dvd_prime_iff_eq prime_two hn).mp this
     simp [this]
   · simp [minFacAux_prime hn 90 3 (by norm_num)]
 
@@ -72,12 +75,12 @@ lemma prime_of_isPrimeB {n : ℕ} (hn : n < 29252) (h : isPrimeB n = true) : n.P
   · simp [h1] at h
   by_cases h2 : n % 2 = 0
   · simp only [h1, h2, ↓reduceIte, beq_self_eq_true, beq_iff_eq] at h
-    subst h; exact Nat.prime_two
+    subst h; exact prime_two
   simp only [h1, ↓reduceIte, beq_iff_eq, h2] at h
   have hodd : n % 2 = 1 := by omega
   rw [Nat.prime_def_le_sqrt]
   refine ⟨by omega, fun m hm hms hdvd => ?_⟩
-  have hmm : m * m ≤ n := Nat.le_sqrt.mp hms
+  have hmm : m * m ≤ n := Nat.le_sqrt.1 hms
   rcases (show m = 2 ∨ 3 ≤ m by omega) with rfl | h3
   · omega
   · exact minFacAux_spec hodd 90 3 rfl le_rfl (by omega) h m h3 hmm hdvd
@@ -118,108 +121,114 @@ def P1_14 : Nat := 0xc04661c81557671ae1a8ad0690508751f68105b8b6609131adc20bb6a2b
 def P1_15 : Nat := 0x6fc783c775cfa91b84152cb9334f1e1f9f4ef27a65b537f29f1cc51bf5a206e36742f5a9ee10f8a2d78a4cd923462367fb3c867e7e7c3ba7236edc930068b286ee95c5e452cd55d0a3ed9564c7ac7bf4da81f0f5c791c0320918d1e490d600c4da16e15056fc9184e8eaae8b98d58130c93ffd227761a282f59425df9e35a0066c4ebe39697ea2ea672563ebe52169f301e8b5cf889eff9909739f5c4ae9c90f91
 def P1 : Nat := 0xa1eddbd089dfc56cb7a8a0384a73e250a618d06df9f76e19cd8383e6a93c5031964785a85e22faaf09193c556641800dd666dfd56d04d38eff6a6587712d772927d3e4b86c5c477012b0c83390bce6f5e4de7bcb72261ae995dc702e397bf17ead9181b842ee9c43f4961ecdfc2446431e0f411c5496a180e147598a097b24e91ab244feca19e2b7b438d352f46d45c7c745b92d61008a966c02860017b28caa94d718d9e64e0cda844b577311dfb7062e29c0016dafd08fa4e6fd95ed64c7f02afae418eaab16e95599253823e1333cc43fd6ec13c6491d397619495c9b93fdc8d9fe74f46015633557e6716893082c0751adc8beb694d36b73f9b04b9ae74afa6a1ae11a83a21f75437c1057c9c2e64850e39d1f709b343b32f787632758edd96e288a1aa99cb4b9fd9771df2c71fda576cf656a5501aece8ac0ae9c5367716c7c0145ab9dc1f8424e36349f5bbd4ede8882912ac41bc97e0cd781a24a73f21456639021fdaff82d776513e26e53b76ac7ef05b1dca77ef9f6d84f226054e786304b8e82be2cf4498dacdd61f25b96b7a19628896b139700db033fe889e9282f5844a06c0513b540a2c3582ead4276375e9f43fe12abee3bf38b7df5968e83d3224a5818d48dfa609068f8c46292c1f35237816777afd4656bed3b4e464855db5c4dcc7a17cb77ecb014703cdce3a77c4755bb4d009da20a4ed77c70cf6ed346af5589f95619b8d2dffe37a7b71bb50f343f17215c18b4aac9c303f146ccd2b28f09d820d2cb75e9408df6e5de5d26879f892903c8b221b4f939db954baed5807c126a27579e0da6fe71c67963e884959cebdc6035392950e8e86b87fbcabda0b981c4f2cc0ddbb8d35c06c3f3fd036db74f58e52aee59341e19961abfdf62023d558b86a9b6b8ee43d627ccd26f25a6809ba0a8bb9a567e089e7e3029e23d17ef80b249b96a11a0a930e6db85104fa90b9b30a4a5193b3c716dbafe90a6a2ca2aaaef3e03d1c38c3e083cb22459158a09b7615d0ea37b01452bba2e8e673a7bcf730f14c54d5197fba224cca12b131bd96d2751f47db872ac9783f903344be4c692720a29e391c44e62c7d89a4834baf70ccff1dcc3888a1310c2bdf961eb3cda6ed247e6baf6ce59e9d984647baa33003f0b56467b128900728caf12d2852e2a068bf7c03bc9473c304c507ff5e14812130d6cd0b988412f6745210fd7a06167ee68ec1b4c5464f9600b691e1102ab99079769fd9c43234202505efaf6068747514aba1d28d37479257953ab61af3d2aaf65bd9665d52bff4056215081e2043d20fb9d4fe0d1db8380ad495d4dfb786955a77a10cefe937006e73b78e3bf040230f49bf1e2a5dcfd4d301fbb58f5e4de6d4f4e382d53526192020db7f6312e646b50bcbcc4eb986d7d271f8cde06160210494b37ada7149ffbf2a7b6e0e26325205985f3a13bb7e71a5721599ee2e29395e4c6959cf1f6e0aa115f420d5978f2be9d90247e6a9f58a40f61101702951d30ef828811e6a34ffc93905a8d295861181632cf990831d01ba50b0df6ce1a412680a8f8c3e24093af098cd5907be57b8dc9cf4505253cc4f6fc49bb565f7069e9a8a7c7034975357f95bcaab9d8e7f9de78e50b6cd2d9806d0ec86d0fd3113236513e3f4973af4735ede714362016dd3242a3327830eb5b01e4270fff3dd44a064e3e2ed1238cd0f370c113ba291bd798e217eb95b9cb622715da5a0d95cdb5cfac1fbb8d2ba2f7d169c3686419170cc42b207e499d485569dccb2a4fcfd5bf0064b93505b399125ac80620fd01b90057681b7ee151690018480f747120673dff5ac47353482cd872c6458d0a6202cf2077f5791205516ed9f40e6b0b91f918af1dfa9b1baad3543d4470c969dab5e6d4c77e68efec8c447eb88f8965f65a6f4addecead4de19d2f7313ba658847168c0c6af2113ea944ad51474e387a14960217a647b73ccc6f2e8773acc8fe0be48ad19c7a9fd1d16a72bba9b6638a3bb9199eec44fd3c5922f7d5d79ceb25744c7660cffb41bb7d4256da8ff21830bc852e5af20525f159e2e37c002ba83bfe22074c10c7e3a7beb61812e9db37a3d0333e317a91220fa34a8e6506ac2c7f990f425fb31052ea3ee94cef5ff8996395b4febc986fb5ea40ad7a82ed50fd81ab7e25425b50c405808a427a208046633a2fc59de78c9436d4d78693e495aea5302975d82d76fc5967feab7ea14ccdc40061a1c6042bccde932f8856d3c2f1ca511c1384415344b6f0678fb12cdaad8cab919a60e5bed1aeeef4508bf21757156b0df1b640ed8f73cde5814bcecf136c92578eaa7080f5e99f858e802669bcb6bd1e1c5e70e61a2b9c3927a0d6f71908eba8ec70b8c5a851e857fac016135448c89d4caf908f3a43e3b1eb3fc1d5a83c74125a27315a81efa60df7bf011ea97bf78824c62ef502a95c22770caa91007e7a2e1fd9eac6fa9c26dc2740f00d1d1540a6902fff14b841cc69b5abea4cf1ef6056ce28afe30f632a5779cff7e597f73fd16d81c94f027c96fc5898836bae865e115962764fe99c8ce5bf56b6f6900c20fcfc339ac94d3d3a52097da7a2929f61dfca19587775d30d894039da8692dc7f44445d8356460727603bfe1375b01a821fedaa77f1ef671401df0cd2571a2b4c7f7ec64a00cdce5a476afb86df255642a3127f3b7dcd5c4e176cbdfc63bf84761806e8e3d35ab496422c66c888df3e9be5c32cc625c0982f44eaaba5df184c51fe713a5c2f477988ac685fa5b673b2cf49f8e1dceda4ba0ae1e401d3acab4bae1ed938de84bf6439594f29a3f64cbe715135041ac7ffece07f02531efa470048d8c930352c56ea8cdbb3741059b3c04cfec64c74661f8322cff45556ab2fdfe05ff054f234ead67dfad33b26a4dda9609916066ba333c9a007e1a3b68f27c3a165639823ec20f9ff80df806503c1a755c9eb94518518dcc8eaceafc647d0513411d39538ed6079612cff045d07875d75cfeb3789da4885d1e698a5ac1bfdd216585e683b46a36b58b971b1b367c8aec8aa73af39ef398c059b0db88af90d17edbbe9e0ae7189ffa5702353eb40db2ce99d7fb9e6ffd485d37e4743bcf63b5b966e3526a692d52e8d05c70f44a5f11f9b7ae658a4f8ec13c9cc42917e8a17de4fa5a6e84220b760b6bbecd21d4346c776de8cedc427d7cfde6b6a30e49786b8f22cb894a460d2d8ea8c462ac8794e9321b629d023317775332d8c3a2c22fc54d8a404dd7fbc2acd925261843b1f8db4cabb03fd528449dd57d8bd2094a6726fb272df8db726792cdb4e650097d19c4bdfd3c383b9c1d6985107532621f55d2e0cd1dbcdf8e00a815d82f0d278992d24a04f6948f0fa4389d2d1631f99864137ced306af3f4ee14775ccb4d2b474d734d2b83ff3e68f01bbec18cd18546f818dbbebd6211e0ee301bfd1cd7dd0058a86037f1cf7a916292639ab888448900ce35006e6094c04f4a05ab922971ff22f62d63ec994011ec98bf56e1c828ca42490f088552902a3d87f789b86b74054bf86086e37fae7e31296f0552d6ca9e96307be7a1ba33f9fdb7b180616539fe641985902c40fe4b2beeae905a15942cfe9b4cee59de3e5a9b9db634524521bbce3ee38d4943176f0abc3b45de20dbacb3b69248cf6f2f8631d2679c180d8302bcb1c54ea7f9
 
-def prodPrimesA (lo len : Nat) : Nat := ((List.range' lo len).filter isPrimeB).prod
-def prodPrimes1 (lo len : Nat) : Nat := ((List.range' lo len).filter (fun p => isPrimeB p && Nat.beq (p % 4) 1)).prod
+def prodPrimesA (lo len : Nat) : Nat := ((range' lo len).filter isPrimeB).prod
+def prodPrimes1 (lo len : Nat) : Nat := ((range' lo len).filter (fun p => isPrimeB p && beq (p % 4) 1)).prod
+
+theorem ckd1 (ν0 : _) (ν1 : _) (ν2 : _) (h : prodPrimesA ν0 ν1 = ν2 := by decide +kernel) :
+    prodPrimesA ν0 ν1 = ν2 := h
 
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 0 in
-lemma hPA0 : prodPrimesA 0 1828 = PA0 := by decide +kernel
+def hPA0 := ckd1 0 1828 PA0
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 0 in
-lemma hPA1 : prodPrimesA 1828 1828 = PA1 := by decide +kernel
+def hPA1 := ckd1 1828 1828 PA1
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 0 in
-lemma hPA2 : prodPrimesA 3656 1828 = PA2 := by decide +kernel
+def hPA2 := ckd1 3656 1828 PA2
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 0 in
-lemma hPA3 : prodPrimesA 5484 1828 = PA3 := by decide +kernel
+def hPA3 := ckd1 5484 1828 PA3
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 0 in
-lemma hPA4 : prodPrimesA 7312 1828 = PA4 := by decide +kernel
+def hPA4 := ckd1 7312 1828 PA4
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 0 in
-lemma hPA5 : prodPrimesA 9140 1828 = PA5 := by decide +kernel
+def hPA5 := ckd1 9140 1828 PA5
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 0 in
-lemma hPA6 : prodPrimesA 10968 1828 = PA6 := by decide +kernel
+def hPA6 := ckd1 10968 1828 PA6
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 0 in
-lemma hPA7 : prodPrimesA 12796 1828 = PA7 := by decide +kernel
+def hPA7 := ckd1 12796 1828 PA7
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 0 in
-lemma hPA8 : prodPrimesA 14624 1828 = PA8 := by decide +kernel
+def hPA8 := ckd1 14624 1828 PA8
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 0 in
-lemma hPA9 : prodPrimesA 16452 1828 = PA9 := by decide +kernel
+def hPA9 := ckd1 16452 1828 PA9
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 0 in
-lemma hPA10 : prodPrimesA 18280 1828 = PA10 := by decide +kernel
+def hPA10 := ckd1 18280 1828 PA10
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 0 in
-lemma hPA11 : prodPrimesA 20108 1828 = PA11 := by decide +kernel
+def hPA11 := ckd1 20108 1828 PA11
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 0 in
-lemma hPA12 : prodPrimesA 21936 1828 = PA12 := by decide +kernel
+def hPA12 := ckd1 21936 1828 PA12
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 0 in
-lemma hPA13 : prodPrimesA 23764 1828 = PA13 := by decide +kernel
+def hPA13 := ckd1 23764 1828 PA13
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 0 in
-lemma hPA14 : prodPrimesA 25592 1828 = PA14 := by decide +kernel
+def hPA14 := ckd1 25592 1828 PA14
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 0 in
-lemma hPA15 : prodPrimesA 27420 1832 = PA15 := by decide +kernel
+def hPA15 := ckd1 27420 1832 PA15
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 0 in
 lemma hPA_mul : PA = PA0 * PA1 * PA2 * PA3 * PA4 * PA5 * PA6 * PA7 * PA8 * PA9 * PA10 * PA11 * PA12 * PA13 * PA14 * PA15 := by decide +kernel
+theorem ckd2 (ν0 : _) (ν1 : _) (ν2 : _) (h : prodPrimes1 ν0 ν1 = ν2 := by decide +kernel) :
+    prodPrimes1 ν0 ν1 = ν2 := h
+
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 0 in
-lemma hP1_0 : prodPrimes1 0 1828 = P1_0 := by decide +kernel
+def hP1_0 := ckd2 0 1828 P1_0
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 0 in
-lemma hP1_1 : prodPrimes1 1828 1828 = P1_1 := by decide +kernel
+def hP1_1 := ckd2 1828 1828 P1_1
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 0 in
-lemma hP1_2 : prodPrimes1 3656 1828 = P1_2 := by decide +kernel
+def hP1_2 := ckd2 3656 1828 P1_2
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 0 in
-lemma hP1_3 : prodPrimes1 5484 1828 = P1_3 := by decide +kernel
+def hP1_3 := ckd2 5484 1828 P1_3
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 0 in
-lemma hP1_4 : prodPrimes1 7312 1828 = P1_4 := by decide +kernel
+def hP1_4 := ckd2 7312 1828 P1_4
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 0 in
-lemma hP1_5 : prodPrimes1 9140 1828 = P1_5 := by decide +kernel
+def hP1_5 := ckd2 9140 1828 P1_5
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 0 in
-lemma hP1_6 : prodPrimes1 10968 1828 = P1_6 := by decide +kernel
+def hP1_6 := ckd2 10968 1828 P1_6
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 0 in
-lemma hP1_7 : prodPrimes1 12796 1828 = P1_7 := by decide +kernel
+def hP1_7 := ckd2 12796 1828 P1_7
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 0 in
-lemma hP1_8 : prodPrimes1 14624 1828 = P1_8 := by decide +kernel
+def hP1_8 := ckd2 14624 1828 P1_8
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 0 in
-lemma hP1_9 : prodPrimes1 16452 1828 = P1_9 := by decide +kernel
+def hP1_9 := ckd2 16452 1828 P1_9
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 0 in
-lemma hP1_10 : prodPrimes1 18280 1828 = P1_10 := by decide +kernel
+def hP1_10 := ckd2 18280 1828 P1_10
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 0 in
-lemma hP1_11 : prodPrimes1 20108 1828 = P1_11 := by decide +kernel
+def hP1_11 := ckd2 20108 1828 P1_11
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 0 in
-lemma hP1_12 : prodPrimes1 21936 1828 = P1_12 := by decide +kernel
+def hP1_12 := ckd2 21936 1828 P1_12
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 0 in
-lemma hP1_13 : prodPrimes1 23764 1828 = P1_13 := by decide +kernel
+def hP1_13 := ckd2 23764 1828 P1_13
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 0 in
-lemma hP1_14 : prodPrimes1 25592 1828 = P1_14 := by decide +kernel
+def hP1_14 := ckd2 25592 1828 P1_14
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 0 in
-lemma hP1_15 : prodPrimes1 27420 1832 = P1_15 := by decide +kernel
+def hP1_15 := ckd2 27420 1832 P1_15
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 0 in
 lemma hP1_mul : P1 = P1_0 * P1_1 * P1_2 * P1_3 * P1_4 * P1_5 * P1_6 * P1_7 * P1_8 * P1_9 * P1_10 * P1_11 * P1_12 * P1_13 * P1_14 * P1_15 := by decide +kernel
@@ -234,7 +243,7 @@ lemma prodPrimes1_add (lo a b : Nat) :
   unfold prodPrimes1
   rw [← List.range'_append, List.filter_append, List.prod_append, one_mul]
 
-lemma PA_eq : PA = ((List.range' 0 29252).filter isPrimeB).prod := by
+lemma PA_eq : PA = ((range' 0 29252).filter isPrimeB).prod := by
   change PA = prodPrimesA 0 29252
   have hcomb : prodPrimesA 0 29252 = PA0 * PA1 * PA2 * PA3 * PA4 * PA5 * PA6 * PA7 * PA8 * PA9 * PA10 * PA11 * PA12 * PA13 * PA14 * PA15 := by
     have s0 : prodPrimesA 0 1828 = PA0 := hPA0
@@ -286,7 +295,7 @@ lemma PA_eq : PA = ((List.range' 0 29252).filter isPrimeB).prod := by
     exact s15
   exact hPA_mul.trans hcomb.symm
 
-lemma P1_eq : P1 = ((List.range' 0 29252).filter (fun p => isPrimeB p && Nat.beq (p % 4) 1)).prod := by
+lemma P1_eq : P1 = ((range' 0 29252).filter (fun p => isPrimeB p && beq (p % 4) 1)).prod := by
   change P1 = prodPrimes1 0 29252
   have hcomb : prodPrimes1 0 29252 = P1_0 * P1_1 * P1_2 * P1_3 * P1_4 * P1_5 * P1_6 * P1_7 * P1_8 * P1_9 * P1_10 * P1_11 * P1_12 * P1_13 * P1_14 * P1_15 := by
     have s0 : prodPrimes1 0 1828 = P1_0 := hP1_0
@@ -350,15 +359,15 @@ lemma squarefree_prod_of_nodup_prime {l : List ℕ} (hnd : l.Nodup) (hp : ∀ p 
     have ht : Squarefree t.prod := ih hnd.2 (fun p h => hp p (by simp [h]))
     rw [Nat.squarefree_mul_iff]
     refine ⟨?_, ha.squarefree, ht⟩
-    exact Nat.coprime_list_prod_right_iff.mpr fun p hpt =>
-      (Nat.coprime_primes ha (hp p (by simp [hpt]))).mpr (fun h => hnd.1 (h ▸ hpt))
+    exact Nat.coprime_list_prod_right_iff.2 fun p hpt =>
+      (Nat.coprime_primes ha (hp p (by simp [hpt]))).2 (fun h => hnd.1 (h ▸ hpt))
 
 lemma PA_squarefree : Squarefree PA := by
   rw [PA_eq]
   apply squarefree_prod_of_nodup_prime
   · exact (List.nodup_range').filter _
   · intro p hp
-    rw [List.mem_filter, List.mem_range'] at hp
+    rw [List.mem_filter, mem_range'] at hp
     exact prime_of_isPrimeB (by omega) hp.2
 
 lemma P1_squarefree : Squarefree P1 := by
@@ -366,66 +375,66 @@ lemma P1_squarefree : Squarefree P1 := by
   apply squarefree_prod_of_nodup_prime
   · exact (List.nodup_range').filter _
   · intro p hp
-    rw [List.mem_filter, List.mem_range', Bool.and_eq_true] at hp
+    rw [List.mem_filter, mem_range', Bool.and_eq_true] at hp
     exact prime_of_isPrimeB (by omega) hp.2.1
 
 lemma dvd_PA_of_prime {p : ℕ} (hp : p.Prime) (hlt : p < 29252) : p ∣ PA := by
   rw [PA_eq]
-  apply List.dvd_prod
-  rw [List.mem_filter, List.mem_range']
+  apply dvd_prod
+  rw [List.mem_filter, mem_range']
   exact ⟨⟨p, hlt, by omega⟩, isPrimeB_of_prime hp⟩
 
 lemma dvd_P1_of_prime {p : ℕ} (hp : p.Prime) (hlt : p < 29252) (hm : p % 4 = 1) : p ∣ P1 := by
   rw [P1_eq]
-  apply List.dvd_prod
-  rw [List.mem_filter, List.mem_range', Bool.and_eq_true, Nat.beq_eq]
+  apply dvd_prod
+  rw [List.mem_filter, mem_range', Bool.and_eq_true, beq_eq]
   exact ⟨⟨p, hlt, by omega⟩, isPrimeB_of_prime hp, hm⟩
 
 def isSqCheck (m : Nat) : Bool :=
-  (let r := m % 7; Nat.beq r 1 || Nat.beq r 2 || Nat.beq r 4) &&
-  (let r := m % 11; Nat.beq r 1 || Nat.beq r 3 || Nat.beq r 4 || Nat.beq r 5 || Nat.beq r 9) &&
-  (let r := m % 13; Nat.beq r 1 || Nat.beq r 3 || Nat.beq r 4 || Nat.beq r 9 || Nat.beq r 10 || Nat.beq r 12) &&
-  (let r := m % 17; Nat.beq r 1 || Nat.beq r 2 || Nat.beq r 4 || Nat.beq r 8 || Nat.beq r 9 || Nat.beq r 13 || Nat.beq r 15 || Nat.beq r 16) &&
-  Nat.beq (Nat.sqrt m * Nat.sqrt m) m
+  (let r := m % 7; beq r 1 || beq r 2 || beq r 4) &&
+  (let r := m % 11; beq r 1 || beq r 3 || beq r 4 || beq r 5 || beq r 9) &&
+  (let r := m % 13; beq r 1 || beq r 3 || beq r 4 || beq r 9 || beq r 10 || beq r 12) &&
+  (let r := m % 17; beq r 1 || beq r 2 || beq r 4 || beq r 8 || beq r 9 || beq r 13 || beq r 15 || beq r 16) &&
+  beq (sqrt m * sqrt m) m
 
 def fastSqSelf (v : Nat) : Bool :=
   let n := v * v + 1
   let g := Nat.gcd n P1
   let m := n / g
-  match Nat.beq (Nat.gcd g m) 1 with
+  match beq (Nat.gcd g m) 1 with
   | false => false
   | true =>
-    match Nat.ble 855621001 m with
+    match ble 855621001 m with
     | false => true
     | true =>
-      match Nat.ble ((m % 120) % 48) 2 with
+      match ble ((m % 120) % 48) 2 with
       | false => true
-      | true => !isSqCheck (match Nat.beq (m % 2) 0 with | true => m / 2 | false => m)
+      | true => !isSqCheck (match beq (m % 2) 0 with | true => m / 2 | false => m)
 
 def fastSqPair (n : Nat) : Bool :=
   let g := Nat.gcd n PA
   let m := n / g
-  match Nat.beq (Nat.gcd g m) 1 with
+  match beq (Nat.gcd g m) 1 with
   | false => false
   | true =>
-    match Nat.ble 855621001 m with
+    match ble 855621001 m with
     | false => true
     | true =>
-      match Nat.beq ((m % 120) % 48) 1 with
+      match beq ((m % 120) % 48) 1 with
       | false => true
       | true => !isSqCheck m
 
 private lemma mod7_sq : ∀ r < 7, r ≠ 0 →
-    (let x := (r * r) % 7; Nat.beq x 1 || Nat.beq x 2 || Nat.beq x 4) = true := by decide
+    (let x := (r * r) % 7; beq x 1 || beq x 2 || beq x 4) = true := by decide
 
 private lemma mod11_sq : ∀ r < 11, r ≠ 0 →
-    (let x := (r * r) % 11; Nat.beq x 1 || Nat.beq x 3 || Nat.beq x 4 || Nat.beq x 5 || Nat.beq x 9) = true := by decide
+    (let x := (r * r) % 11; beq x 1 || beq x 3 || beq x 4 || beq x 5 || beq x 9) = true := by decide
 
 private lemma mod13_sq : ∀ r < 13, r ≠ 0 →
-    (let x := (r * r) % 13; Nat.beq x 1 || Nat.beq x 3 || Nat.beq x 4 || Nat.beq x 9 || Nat.beq x 10 || Nat.beq x 12) = true := by decide
+    (let x := (r * r) % 13; beq x 1 || beq x 3 || beq x 4 || beq x 9 || beq x 10 || beq x 12) = true := by decide
 
 private lemma mod17_sq : ∀ r < 17, r ≠ 0 →
-    (let x := (r * r) % 17; Nat.beq x 1 || Nat.beq x 2 || Nat.beq x 4 || Nat.beq x 8 || Nat.beq x 9 || Nat.beq x 13 || Nat.beq x 15 || Nat.beq x 16) = true := by decide
+    (let x := (r * r) % 17; beq x 1 || beq x 2 || beq x 4 || beq x 8 || beq x 9 || beq x 13 || beq x 15 || beq x 16) = true := by decide
 
 private lemma mod120_sq : ∀ r < 120, r % 2 ≠ 0 → r % 3 ≠ 0 → r % 5 ≠ 0 →
     ((r * r) % 120) % 48 = 1 := by decide
@@ -433,7 +442,7 @@ private lemma mod120_sq : ∀ r < 120, r % 2 ≠ 0 → r % 3 ≠ 0 → r % 5 ≠
 private lemma mod120_two_sq : ∀ r < 120, r % 2 ≠ 0 → r % 3 ≠ 0 → r % 5 ≠ 0 →
     ((2 * (r * r)) % 120) % 48 ≤ 2 := by decide
 
-private lemma prime_mod_ne_zero {p q : ℕ} (hp : p.Prime) (hq : q.Prime) (hlt : q < p) : p % q ≠ 0 := by
+private lemma prime_mod_ne_zero {p q : ℕ} (hp : p.Prime) (hq : q.Prime) (hlt : q < p := by omega) : p % q ≠ 0 := by
   intro h
   have hd : q ∣ p := Nat.dvd_of_mod_eq_zero h
   rcases hp.eq_one_or_self_of_dvd q hd with h1 | h2
@@ -452,45 +461,45 @@ private lemma sq_ge_bound {q : ℕ} (hq : 29252 ≤ q) : 855621001 ≤ q * q := 
 private lemma isSqCheck_prime_sq {p : ℕ} (hp : p.Prime) (hbig : 29252 ≤ p) :
     isSqCheck (p * p) = true := by
   unfold isSqCheck
-  have h7 := mod7_sq (p % 7) (Nat.mod_lt _ (by omega)) (prime_mod_ne_zero hp (by decide) (by omega))
-  have h11 := mod11_sq (p % 11) (Nat.mod_lt _ (by omega)) (prime_mod_ne_zero hp (by decide) (by omega))
-  have h13 := mod13_sq (p % 13) (Nat.mod_lt _ (by omega)) (prime_mod_ne_zero hp (by decide) (by omega))
-  have h17 := mod17_sq (p % 17) (Nat.mod_lt _ (by omega)) (prime_mod_ne_zero hp (by decide) (by omega))
-  have hsq : Nat.beq (Nat.sqrt (p * p) * Nat.sqrt (p * p)) (p * p) = true := by
-    rw [Nat.sqrt_eq p, Nat.beq_eq]
-  simp only [Nat.mul_mod p p 7, Nat.mul_mod p p 11, Nat.mul_mod p p 13, Nat.mul_mod p p 17]
+  have h7 := mod7_sq (p % 7) (mod_lt _ (by omega)) (prime_mod_ne_zero hp (by decide))
+  have h11 := mod11_sq (p % 11) (mod_lt _ (by omega)) (prime_mod_ne_zero hp (by decide))
+  have h13 := mod13_sq (p % 13) (mod_lt _ (by omega)) (prime_mod_ne_zero hp (by decide))
+  have h17 := mod17_sq (p % 17) (mod_lt _ (by omega)) (prime_mod_ne_zero hp (by decide))
+  have hsq : beq (sqrt (p * p) * sqrt (p * p)) (p * p) = true := by
+    rw [Nat.sqrt_eq p, beq_eq]
+  simp only [mul_mod p p 7, mul_mod p p 11, mul_mod p p 13, mul_mod p p 17]
   rw [h7, h11, h13, h17, hsq]
   rfl
 
 private lemma prime_sq_mod120 {p : ℕ} (hp : p.Prime) (hbig : 29252 ≤ p) :
     ((p * p) % 120) % 48 = 1 := by
   have h2 : (p % 120) % 2 ≠ 0 := by
-    rw [Nat.mod_mod_of_dvd p (by decide : 2 ∣ 120)]
-    exact prime_mod_ne_zero hp Nat.prime_two (by omega)
+    rw [mod_mod_of_dvd p (by decide : 2 ∣ 120)]
+    exact prime_mod_ne_zero hp prime_two
   have h3 : (p % 120) % 3 ≠ 0 := by
-    rw [Nat.mod_mod_of_dvd p (by decide : 3 ∣ 120)]
-    exact prime_mod_ne_zero hp Nat.prime_three (by omega)
+    rw [mod_mod_of_dvd p (by decide : 3 ∣ 120)]
+    exact prime_mod_ne_zero hp Nat.prime_three
   have h5 : (p % 120) % 5 ≠ 0 := by
-    rw [Nat.mod_mod_of_dvd p (by decide : 5 ∣ 120)]
-    exact prime_mod_ne_zero hp (by decide) (by omega)
-  rw [Nat.mul_mod p p 120]
-  exact mod120_sq (p % 120) (Nat.mod_lt _ (by omega)) h2 h3 h5
+    rw [mod_mod_of_dvd p (by decide : 5 ∣ 120)]
+    exact prime_mod_ne_zero hp (by decide)
+  rw [mul_mod p p 120]
+  exact mod120_sq (p % 120) (mod_lt _ (by omega)) h2 h3 h5
 
 private lemma prime_two_sq_mod120 {p : ℕ} (hp : p.Prime) (hbig : 29252 ≤ p) :
     ((2 * (p * p)) % 120) % 48 ≤ 2 := by
   have h2 : (p % 120) % 2 ≠ 0 := by
-    rw [Nat.mod_mod_of_dvd p (by decide : 2 ∣ 120)]
-    exact prime_mod_ne_zero hp Nat.prime_two (by omega)
+    rw [mod_mod_of_dvd p (by decide : 2 ∣ 120)]
+    exact prime_mod_ne_zero hp prime_two
   have h3 : (p % 120) % 3 ≠ 0 := by
-    rw [Nat.mod_mod_of_dvd p (by decide : 3 ∣ 120)]
-    exact prime_mod_ne_zero hp Nat.prime_three (by omega)
+    rw [mod_mod_of_dvd p (by decide : 3 ∣ 120)]
+    exact prime_mod_ne_zero hp Nat.prime_three
   have h5 : (p % 120) % 5 ≠ 0 := by
-    rw [Nat.mod_mod_of_dvd p (by decide : 5 ∣ 120)]
-    exact prime_mod_ne_zero hp (by decide) (by omega)
+    rw [mod_mod_of_dvd p (by decide : 5 ∣ 120)]
+    exact prime_mod_ne_zero hp (by decide)
   have heq : (2 * (p * p)) % 120 = (2 * ((p % 120) * (p % 120))) % 120 := by
-    simp only [Nat.mul_mod, Nat.mod_mod]
+    simp only [mul_mod, Nat.mod_mod]
   rw [heq]
-  exact mod120_two_sq (p % 120) (Nat.mod_lt _ (by omega)) h2 h3 h5
+  exact mod120_two_sq (p % 120) (mod_lt _ (by omega)) h2 h3 h5
 
 lemma fastSqPair_sound {n : ℕ} (hn0 : 0 < n) (hnB : n < 29252 * 29252 * 29252)
     (h : fastSqPair n = true) : Squarefree n := by
@@ -499,20 +508,20 @@ lemma fastSqPair_sound {n : ℕ} (hn0 : 0 < n) (hnB : n < 29252 * 29252 * 29252)
   have hgn : g ∣ n := Nat.gcd_dvd_left n PA
   have hgPA : g ∣ PA := Nat.gcd_dvd_right n PA
   have hnm : n = g * m := (Nat.mul_div_cancel' hgn).symm
-  have h' : (match Nat.beq (Nat.gcd g m) 1 with
+  have h' : (match beq (Nat.gcd g m) 1 with
       | false => false
       | true =>
-        match Nat.ble 855621001 m with
+        match ble 855621001 m with
         | false => true
         | true =>
-          match Nat.beq ((m % 120) % 48) 1 with
+          match beq ((m % 120) % 48) 1 with
           | false => true
           | true => !isSqCheck m) = true := h
-  have hcop_b : Nat.beq (Nat.gcd g m) 1 = true := by
-    cases hb : Nat.beq (Nat.gcd g m) 1
+  have hcop_b : beq (Nat.gcd g m) 1 = true := by
+    cases hb : beq (Nat.gcd g m) 1
     · rw [hb] at h'; exact Bool.noConfusion h'
     · rfl
-  have hcop : Nat.Coprime g m := Nat.beq_eq.mp hcop_b
+  have hcop : Nat.Coprime g m := beq_eq.mp hcop_b
   have hgsq : Squarefree g := Squarefree.squarefree_of_dvd hgPA PA_squarefree
   rw [hnm, Nat.squarefree_mul_iff]
   refine ⟨hcop, hgsq, ?_⟩
@@ -526,7 +535,7 @@ lemma fastSqPair_sound {n : ℕ} (hn0 : 0 < n) (hnB : n < 29252 * 29252 * 29252)
     have hqg : q ∣ g := Nat.dvd_gcd hqn (dvd_PA_of_prime hq hlt)
     have : q ∣ Nat.gcd g m := Nat.dvd_gcd hqg hqm
     rw [hcop] at this
-    exact hq.one_lt.ne' (Nat.dvd_one.mp this)
+    exact hq.one_lt.ne' (dvd_one.1 this)
   obtain ⟨k, hk⟩ := hqq
   have hm0 : 0 < m := by
     rcases Nat.eq_zero_or_pos m with h0 | h0
@@ -539,9 +548,9 @@ lemma fastSqPair_sound {n : ℕ} (hn0 : 0 < n) (hnB : n < 29252 * 29252 * 29252)
   by_cases hk1 : k = 1
   · subst hk1
     rw [mul_one] at hk
-    have hble : Nat.ble 855621001 m = true := Nat.ble_eq.mpr (hk ▸ sq_ge_bound hqbig)
-    have hmod : Nat.beq ((m % 120) % 48) 1 = true := by
-      rw [hk, Nat.beq_eq]; exact prime_sq_mod120 hq hqbig
+    have hble : ble 855621001 m = true := ble_eq.mpr (hk ▸ sq_ge_bound hqbig)
+    have hmod : beq ((m % 120) % 48) 1 = true := by
+      rw [hk, beq_eq]; exact prime_sq_mod120 hq hqbig
     have hsq : isSqCheck m = true := by rw [hk]; exact isSqCheck_prime_sq hq hqbig
     rw [hcop_b, hble, hmod, hsq] at h'
     exact Bool.noConfusion h'
@@ -554,7 +563,7 @@ lemma fastSqPair_sound {n : ℕ} (hn0 : 0 < n) (hnB : n < 29252 * 29252 * 29252)
       have hrg : r ∣ g := Nat.dvd_gcd hrn (dvd_PA_of_prime hr hlt)
       have : r ∣ Nat.gcd g m := Nat.dvd_gcd hrg hrm
       rw [hcop] at this
-      exact hr.one_lt.ne' (Nat.dvd_one.mp this)
+      exact hr.one_lt.ne' (dvd_one.1 this)
     have hrle : r ≤ k := Nat.le_of_dvd hk0 hrk
     have hmlt : m < 29252 * 29252 * 29252 := lt_of_le_of_lt (Nat.div_le_self n g) hnB
     have : 29252 * 29252 * 29252 ≤ q * q * k := by
@@ -566,9 +575,9 @@ private lemma not_four_dvd_sq_add_one (v : ℕ) : ¬ 4 ∣ v * v + 1 := by
   intro ⟨k, hk⟩
   have hmod : (v * v + 1) % 4 = 0 := by omega
   have h1 : (v * v + 1) % 4 = ((v % 4) * (v % 4) + 1) % 4 := by
-    simp only [Nat.add_mod, Nat.mul_mod, Nat.mod_mod]
+    simp only [Nat.add_mod, mul_mod, Nat.mod_mod]
   rw [h1] at hmod
-  have hlt : v % 4 < 4 := Nat.mod_lt v (by omega)
+  have hlt : v % 4 < 4 := mod_lt v (by omega)
   interval_cases (v % 4) <;> omega
 
 private lemma prime_dvd_sq_add_one {v q : ℕ} (hq : q.Prime) (hd : q ∣ v * v + 1) :
@@ -583,10 +592,10 @@ private lemma prime_dvd_sq_add_one {v q : ℕ} (hq : q.Prime) (hd : q ∣ v * v 
   have : Fact q.Prime := ⟨hq⟩
   have hsq : IsSquare (-1 : ZMod q) := by
     refine ⟨(v : ZMod q), ?_⟩
-    have hz : ((v * v + 1 : ℕ) : ZMod q) = 0 := (ZMod.natCast_eq_zero_iff _ _).mpr hd
+    have hz : ((v * v + 1 : ℕ) : ZMod q) = 0 := (ZMod.natCast_eq_zero_iff _ _).2 hd
     push_cast at hz
     linear_combination -hz
-  have hne3 : q % 4 ≠ 3 := (ZMod.exists_sq_eq_neg_one_iff (p := q)).mp hsq
+  have hne3 : q % 4 ≠ 3 := (ZMod.exists_sq_eq_neg_one_iff (p := q)).1 hsq
   omega
 
 lemma fastSqSelf_sound {v : ℕ} (hv : v ≤ 5000000) (h : fastSqSelf v = true) :
@@ -601,20 +610,20 @@ lemma fastSqSelf_sound {v : ℕ} (hv : v ≤ 5000000) (h : fastSqSelf v = true) 
   have hnm : n = g * m := (Nat.mul_div_cancel' hgn).symm
   have hmn : m ∣ n := ⟨g, by rw [hnm, mul_comm]⟩
   have h4n : ¬ 4 ∣ n := not_four_dvd_sq_add_one v
-  have h' : (match Nat.beq (Nat.gcd g m) 1 with
+  have h' : (match beq (Nat.gcd g m) 1 with
       | false => false
       | true =>
-        match Nat.ble 855621001 m with
+        match ble 855621001 m with
         | false => true
         | true =>
-          match Nat.ble ((m % 120) % 48) 2 with
+          match ble ((m % 120) % 48) 2 with
           | false => true
-          | true => !isSqCheck (match Nat.beq (m % 2) 0 with | true => m / 2 | false => m)) = true := h
-  have hcop_b : Nat.beq (Nat.gcd g m) 1 = true := by
-    cases hb : Nat.beq (Nat.gcd g m) 1
+          | true => !isSqCheck (match beq (m % 2) 0 with | true => m / 2 | false => m)) = true := h
+  have hcop_b : beq (Nat.gcd g m) 1 = true := by
+    cases hb : beq (Nat.gcd g m) 1
     · rw [hb] at h'; exact Bool.noConfusion h'
     · rfl
-  have hcop : Nat.Coprime g m := Nat.beq_eq.mp hcop_b
+  have hcop : Nat.Coprime g m := beq_eq.mp hcop_b
   have hgsq : Squarefree g := Squarefree.squarefree_of_dvd hgP1 P1_squarefree
   rw [hnm, Nat.squarefree_mul_iff]
   refine ⟨hcop, hgsq, ?_⟩
@@ -627,7 +636,7 @@ lemma fastSqSelf_sound {v : ℕ} (hv : v ≤ 5000000) (h : fastSqSelf v = true) 
     have hrg : r ∣ g := Nat.dvd_gcd hrn (dvd_P1_of_prime hr hlt hrm4)
     have : r ∣ Nat.gcd g m := Nat.dvd_gcd hrg hrm
     rw [hcop] at this
-    exact hr.one_lt.ne' (Nat.dvd_one.mp this)
+    exact hr.one_lt.ne' (dvd_one.1 this)
   rw [Nat.squarefree_iff_prime_squarefree]
   intro q hq hqq
   have hq2 : q ≠ 2 := by
@@ -645,22 +654,22 @@ lemma fastSqSelf_sound {v : ℕ} (hv : v ≤ 5000000) (h : fastSqSelf v = true) 
     · exact h0
   rcases (show k = 1 ∨ k = 2 ∨ 3 ≤ k by omega) with rfl | rfl | hk3
   · rw [mul_one] at hk
-    have hble : Nat.ble 855621001 m = true := Nat.ble_eq.mpr (hk ▸ sq_ge_bound hqbig)
-    have hmod : Nat.ble ((m % 120) % 48) 2 = true := by
-      rw [hk, Nat.ble_eq, prime_sq_mod120 hq hqbig]; omega
-    have hodd_m : Nat.beq (m % 2) 0 = false := by
+    have hble : ble 855621001 m = true := ble_eq.mpr (hk ▸ sq_ge_bound hqbig)
+    have hmod : ble ((m % 120) % 48) 2 = true := by
+      rw [hk, ble_eq, prime_sq_mod120 hq hqbig]; omega
+    have hodd_m : beq (m % 2) 0 = false := by
       have hqodd : q % 2 = 1 := by rcases hq.eq_two_or_odd with rfl | ho; exact absurd rfl hq2; exact ho
-      have hm2 : m % 2 = 1 := by rw [hk, Nat.mul_mod, hqodd]
+      have hm2 : m % 2 = 1 := by rw [hk, mul_mod, hqodd]
       rw [hm2]; rfl
     have hsq : isSqCheck m = true := by rw [hk]; exact isSqCheck_prime_sq hq hqbig
     rw [hcop_b, hble, hmod, hodd_m, hsq] at h'
     exact Bool.noConfusion h'
   · have hmk : m = 2 * (q * q) := by omega
-    have hble : Nat.ble 855621001 m = true := Nat.ble_eq.mpr (by have := sq_ge_bound hqbig; omega)
-    have hmod : Nat.ble ((m % 120) % 48) 2 = true := by
-      rw [hmk, Nat.ble_eq]; exact prime_two_sq_mod120 hq hqbig
-    have hev_m : Nat.beq (m % 2) 0 = true := by
-      rw [hmk, Nat.beq_eq]; omega
+    have hble : ble 855621001 m = true := ble_eq.mpr (by have := sq_ge_bound hqbig; omega)
+    have hmod : ble ((m % 120) % 48) 2 = true := by
+      rw [hmk, ble_eq]; exact prime_two_sq_mod120 hq hqbig
+    have hev_m : beq (m % 2) 0 = true := by
+      rw [hmk, beq_eq]; omega
     have hdiv_m : m / 2 = q * q := by rw [hmk]; omega
     have hsq : isSqCheck (m / 2) = true := by rw [hdiv_m]; exact isSqCheck_prime_sq hq hqbig
     rw [hcop_b, hble, hmod, hev_m, hsq] at h'
@@ -701,7 +710,7 @@ def cmp (v : Nat) : List Nat → Bool
 def swap18 (v : Nat) (c0 : List Nat) : List (Nat × List Nat) → Nat × List (Nat × List Nat)
   | [] => (0, [])
   | (w, c) :: rest =>
-    match Nat.beq w 0 with
+    match beq w 0 with
     | true =>
       match swap18 v c0 rest with
       | (0, _) => (0, [])
@@ -733,7 +742,7 @@ def place18 (v : Nat) : List (Nat × List Nat) → List (Nat × List Nat)
 def insOth (v : Nat) : List (Nat × List Nat) → List (Nat × List Nat)
   | [] => []
   | (e, c) :: rest =>
-    match (match Nat.beq e 0 with | true => true | false => fastSqPair (e * v + 1)) with
+    match (match beq e 0 with | true => true | false => fastSqPair (e * v + 1)) with
     | true =>
       match cmp v c with
       | true => (e, v :: c) :: rest
@@ -792,10 +801,10 @@ def run25 (W : List (Nat × List Nat)) (base : Nat) : Nat → List (Nat × List 
 
 def ColoringOK (n : ℕ) : Prop :=
   ∃ c : ℕ → ℕ,
-    (∀ x ∈ Finset.Icc 1 n, ¬ Squarefree (x * x + 1) →
-      c x ∈ (Finset.Icc 1 n).filter (fun i => i % 25 = 7)) ∧
-    ∀ x ∈ Finset.Icc 1 n, ¬ Squarefree (x * x + 1) →
-      ∀ y ∈ Finset.Icc 1 n, ¬ Squarefree (y * y + 1) →
+    (∀ x ∈ Icc 1 n, ¬ Squarefree (x * x + 1) →
+      c x ∈ (Icc 1 n).filter (fun i => i % 25 = 7)) ∧
+    ∀ x ∈ Icc 1 n, ¬ Squarefree (x * x + 1) →
+      ∀ y ∈ Icc 1 n, ¬ Squarefree (y * y + 1) →
         x ≠ y → c x = c y → Squarefree (x * y + 1)
 
 def clsSet (p : Nat × List Nat) : List Nat :=
@@ -820,13 +829,13 @@ def Upto (n : Nat) (W : List (Nat × List Nat)) : Prop :=
 
 lemma clq_cons {v c} (hc : Clq c) (h : ∀ u ∈ c, Squarefree (u * v + 1)) : Clq (v :: c) := by
   intro a ha b hb hne
-  rcases List.mem_cons.mp ha with rfl | ha' <;> rcases List.mem_cons.mp hb with rfl | hb'
+  rcases List.mem_cons.1 ha with rfl | ha' <;> rcases List.mem_cons.1 hb with rfl | hb'
   · exact absurd rfl hne
   · rw [Nat.mul_comm]; exact h b hb'
   · exact h a ha'
   · exact hc a ha' b hb' hne
 
-lemma clsOK_mono {m n p} (hmn : m ≤ n) (hp : ClsOK m p) : ClsOK n p :=
+lemma clsOK_mono {m n p} (hp : ClsOK m p) (hmn : m ≤ n := by omega) : ClsOK n p :=
   ⟨hp.1, fun u hu => le_trans (hp.2 u hu) hmn⟩
 
 lemma cmp_ok {v c} (hv : v ≤ 5000000) (hc : ∀ u ∈ c, u ≤ 5000000) (h : cmp v c = true) :
@@ -840,7 +849,7 @@ lemma cmp_ok {v c} (hv : v ≤ 5000000) (hc : ∀ u ∈ c, u ≤ 5000000) (h : c
     | false => simp [hf] at h
     | true =>
       simp [hf] at h
-      rcases List.mem_cons.mp hu with rfl | hut
+      rcases List.mem_cons.1 hu with rfl | hut
       · have ha := hc u (by simp)
         exact fastSqPair_sound (by omega) (mul_add_one_lt ha hv) hf
       · exact ih (fun x hx => hc x (by simp [hx])) h u hut
@@ -852,10 +861,10 @@ lemma good_coloring {L n} (hg : Good L n) : ColoringOK n := by
     if h : ∃ j < L.length, x ∈ clsSet (L.getD j (0, [])) then
       25 * Classical.choose h + 7
     else 0
-  have hc_spec : ∀ x ∈ Finset.Icc 1 n, ¬ Squarefree (x * x + 1) →
+  have hc_spec : ∀ x ∈ Icc 1 n, ¬ Squarefree (x * x + 1) →
       ∃ j < L.length, c x = 25 * j + 7 ∧ x ∈ clsSet (L.getD j (0, [])) := by
     intro x hx hns
-    have hxI := Finset.mem_Icc.mp hx
+    have hxI := mem_Icc.1 hx
     obtain ⟨p, hpL, hxp⟩ := hcov x hxI.1 hxI.2 hns
     obtain ⟨j, hj, rfl⟩ := List.getElem_of_mem hpL
     have hex : ∃ j' < L.length, x ∈ clsSet (L.getD j' (0, [])) :=
@@ -865,7 +874,7 @@ lemma good_coloring {L n} (hg : Good L n) : ColoringOK n := by
   refine ⟨c, ?_, ?_⟩
   · intro x hx hns
     obtain ⟨j, hj, hcx, _⟩ := hc_spec x hx hns
-    rw [Finset.mem_filter, Finset.mem_Icc, hcx]
+    rw [Finset.mem_filter, mem_Icc, hcx]
     omega
   · intro x hx hnx y hy hny hne hxy
     obtain ⟨jx, hjx, hcx, hmemx⟩ := hc_spec x hx hnx
@@ -886,16 +895,16 @@ lemma ext_inv {W W' n} (he : Ext W W' (n + 1) n) (hi : Inv n W) (h7 : (n + 1) % 
   obtain ⟨F, gq, gl, gc⟩ := hi
   refine ⟨F, ?_, ?_, ?_⟩
   · intro p hp
-    rcases List.mem_append.mp hp with hp | hp
+    rcases List.mem_append.1 hp with hp | hp
     · exact hq (fun d hd => gq d (List.mem_append_left _ hd)) p hp
-    · exact clsOK_mono (by omega) (gq p (List.mem_append_right _ hp))
+    · exact clsOK_mono (gq p (List.mem_append_right _ hp))
   · simp only [List.length_append] at gl ⊢; omega
   · intro y h1 h2 hn
     by_cases hy : y = n + 1
     · obtain ⟨p, hp, hm⟩ := hv y (Or.inl hy)
       exact ⟨p, List.mem_append_left _ hp, hm⟩
     · obtain ⟨p, hp, hm⟩ := gc y h1 (by omega) hn
-      rcases List.mem_append.mp hp with hp | hp
+      rcases List.mem_append.1 hp with hp | hp
       · obtain ⟨q, hq', hm'⟩ := hv y (Or.inr ⟨p, hp, hm⟩)
         exact ⟨q, List.mem_append_left _ hq', hm'⟩
       · exact ⟨p, List.mem_append_right _ hp, hm⟩
@@ -909,7 +918,7 @@ lemma insOth_ok {n} (hn : n + 1 ≤ 5000000) :
     rcases p with ⟨e, c⟩
     intro W' h hne
     unfold insOth at h
-    by_cases he : (match Nat.beq e 0 with | true => true | false => fastSqPair (e * (n + 1) + 1)) = true
+    by_cases he : (match beq e 0 with | true => true | false => fastSqPair (e * (n + 1) + 1)) = true
     · simp only [he] at h
       cases hcmp : cmp (n + 1) c with
       | true =>
@@ -917,7 +926,7 @@ lemma insOth_ok {n} (hn : n + 1 ≤ 5000000) :
         subst h
         refine ⟨by simp, ?_, ?_⟩
         · intro hall q hq
-          rcases List.mem_cons.mp hq with rfl | hq
+          rcases List.mem_cons.1 hq with rfl | hq
           · have hpc := hall (e, c) (by simp)
             have hc5 : ∀ u ∈ c, u ≤ 5000000 := by
               intro u hu
@@ -933,18 +942,18 @@ lemma insOth_ok {n} (hn : n + 1 ≤ 5000000) :
                 exact clq_cons hpc.1 hcmp_sf
               · simp only [he0, ↓reduceIte] at hpc ⊢
                 have he_sf : Squarefree (e * (n + 1) + 1) := by
-                  have heb : Nat.beq e 0 = false := by
-                    cases hb : Nat.beq e 0; rfl; exact absurd (Nat.beq_eq.mp hb) he0
+                  have heb : beq e 0 = false := by
+                    cases hb : beq e 0; rfl; exact absurd (beq_eq.mp hb) he0
                   simp only [heb] at he
                   have he5 : e ≤ 5000000 := le_trans (hpc.2 e (by simp)) (by omega)
                   exact fastSqPair_sound (by omega) (mul_add_one_lt he5 hn) he
                 intro a ha b hb hab
-                rcases List.mem_cons.mp ha with rfl | ha' <;> rcases List.mem_cons.mp hb with rfl | hb'
+                rcases List.mem_cons.1 ha with rfl | ha' <;> rcases List.mem_cons.1 hb with rfl | hb'
                 · exact absurd rfl hab
-                · rcases List.mem_cons.mp hb' with rfl | hb''
+                · rcases List.mem_cons.1 hb' with rfl | hb''
                   · exact he_sf
                   · exact hpc.1 a (by simp) b (List.mem_cons_of_mem _ hb'') hab
-                · rcases List.mem_cons.mp ha' with rfl | ha''
+                · rcases List.mem_cons.1 ha' with rfl | ha''
                   · rw [Nat.mul_comm]; exact he_sf
                   · exact hpc.1 a (List.mem_cons_of_mem _ ha'') b (by simp) hab
                 · exact clq_cons (fun u hu w hw hne' => hpc.1 u (List.mem_cons_of_mem _ hu) w (List.mem_cons_of_mem _ hw) hne')
@@ -958,19 +967,17 @@ lemma insOth_ok {n} (hn : n + 1 ≤ 5000000) :
                 · exact le_trans (hpc.2 u (by simp [clsSet, he0, hu])) (by omega)
               · simp only [he0, ↓reduceIte, List.mem_cons] at hu
                 rcases hu with rfl | rfl | hu
-                · exact le_trans (hpc.2 u (by simp [clsSet, he0])) (by omega)
-                · exact le_rfl
-                · exact le_trans (hpc.2 u (by simp [clsSet, he0, hu])) (by omega)
-          · exact clsOK_mono (by omega) (hall q (by simp [hq]))
+                exacts [le_trans (hpc.2 u (by simp [clsSet, he0])) (by omega), le_rfl, le_trans (hpc.2 u (by simp [clsSet, he0, hu])) (by omega)]
+          · exact clsOK_mono (hall q (by simp [hq]))
         · rintro y (rfl | ⟨q, hq, hy⟩)
           · refine ⟨(e, (n + 1) :: c), by simp, ?_⟩
             unfold clsSet; split_ifs <;> simp
-          · rcases List.mem_cons.mp hq with rfl | hq
+          · rcases List.mem_cons.1 hq with rfl | hq
             · refine ⟨(e, (n + 1) :: c), by simp, ?_⟩
               unfold clsSet at hy ⊢
               split_ifs at hy ⊢
               · exact List.mem_cons_of_mem _ hy
-              · rcases List.mem_cons.mp hy with rfl | hy'
+              · rcases List.mem_cons.1 hy with rfl | hy'
                 · simp
                 · exact List.mem_cons_of_mem _ (List.mem_cons_of_mem _ hy')
             · exact ⟨q, by simp [hq], hy⟩
@@ -981,34 +988,34 @@ lemma insOth_ok {n} (hn : n + 1 ≤ 5000000) :
         | cons x xs =>
           simp only [hr] at h
           subst h
-          obtain ⟨hl, hq, hv⟩ := ih hr (List.cons_ne_nil _ _)
+          obtain ⟨hl, hq, hv⟩ := ih hr (cons_ne_nil _ _)
           refine ⟨by simp [hl], ?_, ?_⟩
           · intro hall q hq'
-            rcases List.mem_cons.mp hq' with rfl | hq'
-            · exact clsOK_mono (by omega) (hall (e, c) (by simp))
+            rcases List.mem_cons.1 hq' with rfl | hq'
+            · exact clsOK_mono (hall (e, c) (by simp))
             · exact hq (fun d hd => hall d (by simp [hd])) q hq'
           · rintro y (hy | ⟨q, hq', hy⟩)
             · obtain ⟨d, hd, hdy⟩ := hv y (Or.inl hy); exact ⟨d, by simp [hd], hdy⟩
-            · rcases List.mem_cons.mp hq' with rfl | hq'
+            · rcases List.mem_cons.1 hq' with rfl | hq'
               · exact ⟨(e, c), by simp, hy⟩
               · obtain ⟨d, hd, hdy⟩ := hv y (Or.inr ⟨q, hq', hy⟩); exact ⟨d, by simp [hd], hdy⟩
-    · have hef : (match Nat.beq e 0 with | true => true | false => fastSqPair (e * (n + 1) + 1)) = false :=
-        Bool.eq_false_iff.mpr he
+    · have hef : (match beq e 0 with | true => true | false => fastSqPair (e * (n + 1) + 1)) = false :=
+        Bool.eq_false_iff.2 he
       simp only [hef] at h
       cases hr : insOth (n + 1) rest with
       | nil => simp [hr] at h; exact absurd h hne
       | cons x xs =>
         simp only [hr] at h
         subst h
-        obtain ⟨hl, hq, hv⟩ := ih hr (List.cons_ne_nil _ _)
+        obtain ⟨hl, hq, hv⟩ := ih hr (cons_ne_nil _ _)
         refine ⟨by simp [hl], ?_, ?_⟩
         · intro hall q hq'
-          rcases List.mem_cons.mp hq' with rfl | hq'
-          · exact clsOK_mono (by omega) (hall (e, c) (by simp))
+          rcases List.mem_cons.1 hq' with rfl | hq'
+          · exact clsOK_mono (hall (e, c) (by simp))
           · exact hq (fun d hd => hall d (by simp [hd])) q hq'
         · rintro y (hy | ⟨q, hq', hy⟩)
           · obtain ⟨d, hd, hdy⟩ := hv y (Or.inl hy); exact ⟨d, by simp [hd], hdy⟩
-          · rcases List.mem_cons.mp hq' with rfl | hq'
+          · rcases List.mem_cons.1 hq' with rfl | hq'
             · exact ⟨(e, c), by simp, hy⟩
             · obtain ⟨d, hd, hdy⟩ := hv y (Or.inr ⟨q, hq', hy⟩); exact ⟨d, by simp [hd], hdy⟩
 
@@ -1025,7 +1032,7 @@ lemma swap18_ok {n c0} (hn : n + 1 ≤ 5000000) :
     rcases p with ⟨e, c⟩
     intro w r h hw
     unfold swap18 at h
-    cases he0 : Nat.beq e 0 with
+    cases he0 : beq e 0 with
     | true =>
       simp only [he0] at h
       cases hs : swap18 (n + 1) c0 rest with
@@ -1036,20 +1043,20 @@ lemma swap18_ok {n c0} (hn : n + 1 ≤ 5000000) :
         | succ k =>
           simp only at h
           rcases h with ⟨rfl, rfl⟩
-          obtain ⟨hl, hq, hv⟩ := ih hs (Nat.succ_ne_zero k)
+          obtain ⟨hl, hq, hv⟩ := ih hs (succ_ne_zero k)
           refine ⟨by simp [hl], ?_, ?_⟩
           · intro hc0 hall
             obtain ⟨hwle, hwc0, hqr⟩ := hq hc0 (fun d hd => hall d (by simp [hd]))
             refine ⟨hwle, hwc0, ?_⟩
             intro q hq'
-            rcases List.mem_cons.mp hq' with rfl | hq'
-            · exact clsOK_mono (by omega) (hall (e, c) (by simp))
+            rcases List.mem_cons.1 hq' with rfl | hq'
+            · exact clsOK_mono (hall (e, c) (by simp))
             · exact hqr q hq'
           · rintro y (hy | ⟨q, hq', hy⟩)
             · rcases hv y (Or.inl hy) with hyw | ⟨d, hd, hdy⟩
               · exact Or.inl hyw
               · exact Or.inr ⟨d, by simp [hd], hdy⟩
-            · rcases List.mem_cons.mp hq' with rfl | hq'
+            · rcases List.mem_cons.1 hq' with rfl | hq'
               · exact Or.inr ⟨(e, c), by simp, hy⟩
               · rcases hv y (Or.inr ⟨q, hq', hy⟩) with hyw | ⟨d, hd, hdy⟩
                 · exact Or.inl hyw
@@ -1072,23 +1079,23 @@ lemma swap18_ok {n c0} (hn : n + 1 ≤ 5000000) :
             have hwc0 : ∀ u ∈ c0, Squarefree (u * e + 1) := cmp_ok (by omega) hc05 hcmp1
             refine ⟨hwle, hwc0, ?_⟩
             intro q hq'
-            rcases List.mem_cons.mp hq' with rfl | hq'
+            rcases List.mem_cons.1 hq' with rfl | hq'
             · have hc5 : ∀ u ∈ c, u ≤ 5000000 := fun u hu =>
                 le_trans (hpc.2 u (by simp [clsSet, hene, hu])) (by omega)
               have hc_clq : Clq c := fun a ha b hb hab =>
                 hpc.1 a (by simp [clsSet, hene, ha]) b (by simp [clsSet, hene, hb]) hab
               constructor
-              · simp only [clsSet, Nat.succ_ne_zero, ↓reduceIte]
+              · simp only [clsSet, succ_ne_zero, ↓reduceIte]
                 exact clq_cons hc_clq (cmp_ok hn hc5 hcmp2)
               · intro u hu
-                simp only [clsSet, Nat.succ_ne_zero, ↓reduceIte, List.mem_cons] at hu
+                simp only [clsSet, succ_ne_zero, ↓reduceIte, List.mem_cons] at hu
                 rcases hu with rfl | hu
                 · exact le_rfl
                 · exact le_trans (hpc.2 u (by simp [clsSet, hene, hu])) (by omega)
-            · exact clsOK_mono (by omega) (hall q (by simp [hq']))
+            · exact clsOK_mono (hall q (by simp [hq']))
           · rintro y (rfl | ⟨q, hq', hy⟩)
             · exact Or.inr ⟨(n + 1, c), by simp, by simp [clsSet]⟩
-            · rcases List.mem_cons.mp hq' with rfl | hq'
+            · rcases List.mem_cons.1 hq' with rfl | hq'
               · simp only [clsSet, hene, ↓reduceIte, List.mem_cons] at hy
                 rcases hy with rfl | hy'
                 · exact Or.inl rfl
@@ -1104,20 +1111,20 @@ lemma swap18_ok {n c0} (hn : n + 1 ≤ 5000000) :
             | succ k =>
               simp only at h
               rcases h with ⟨rfl, rfl⟩
-              obtain ⟨hl, hq, hv⟩ := ih hs (Nat.succ_ne_zero k)
+              obtain ⟨hl, hq, hv⟩ := ih hs (succ_ne_zero k)
               refine ⟨by simp [hl], ?_, ?_⟩
               · intro hc0 hall
                 obtain ⟨hwle, hwc0, hqr⟩ := hq hc0 (fun d hd => hall d (by simp [hd]))
                 refine ⟨hwle, hwc0, ?_⟩
                 intro q hq'
-                rcases List.mem_cons.mp hq' with rfl | hq'
-                · exact clsOK_mono (by omega) (hall (e, c) (by simp))
+                rcases List.mem_cons.1 hq' with rfl | hq'
+                · exact clsOK_mono (hall (e, c) (by simp))
                 · exact hqr q hq'
               · rintro y (hy | ⟨q, hq', hy⟩)
                 · rcases hv y (Or.inl hy) with hyw | ⟨d, hd, hdy⟩
                   · exact Or.inl hyw
                   · exact Or.inr ⟨d, by simp [hd], hdy⟩
-                · rcases List.mem_cons.mp hq' with rfl | hq'
+                · rcases List.mem_cons.1 hq' with rfl | hq'
                   · exact Or.inr ⟨(e, c), by simp, hy⟩
                   · rcases hv y (Or.inr ⟨q, hq', hy⟩) with hyw | ⟨d, hd, hdy⟩
                     · exact Or.inl hyw
@@ -1132,20 +1139,20 @@ lemma swap18_ok {n c0} (hn : n + 1 ≤ 5000000) :
           | succ k =>
             simp only at h
             rcases h with ⟨rfl, rfl⟩
-            obtain ⟨hl, hq, hv⟩ := ih hs (Nat.succ_ne_zero k)
+            obtain ⟨hl, hq, hv⟩ := ih hs (succ_ne_zero k)
             refine ⟨by simp [hl], ?_, ?_⟩
             · intro hc0 hall
               obtain ⟨hwle, hwc0, hqr⟩ := hq hc0 (fun d hd => hall d (by simp [hd]))
               refine ⟨hwle, hwc0, ?_⟩
               intro q hq'
-              rcases List.mem_cons.mp hq' with rfl | hq'
-              · exact clsOK_mono (by omega) (hall (e, c) (by simp))
+              rcases List.mem_cons.1 hq' with rfl | hq'
+              · exact clsOK_mono (hall (e, c) (by simp))
               · exact hqr q hq'
             · rintro y (hy | ⟨q, hq', hy⟩)
               · rcases hv y (Or.inl hy) with hyw | ⟨d, hd, hdy⟩
                 · exact Or.inl hyw
                 · exact Or.inr ⟨d, by simp [hd], hdy⟩
-              · rcases List.mem_cons.mp hq' with rfl | hq'
+              · rcases List.mem_cons.1 hq' with rfl | hq'
                 · exact Or.inr ⟨(e, c), by simp, hy⟩
                 · rcases hv y (Or.inr ⟨q, hq', hy⟩) with hyw | ⟨d, hd, hdy⟩
                   · exact Or.inl hyw
@@ -1167,21 +1174,21 @@ lemma place18_ok {n W W'} (hn : n + 1 ≤ 5000000) (h : place18 (n + 1) W = W') 
         subst h
         refine ⟨by simp, ?_, ?_⟩
         · intro hall q hq
-          rcases List.mem_cons.mp hq with rfl | hq
+          rcases List.mem_cons.1 hq with rfl | hq
           · have hc0 := hall (0, c0) (by simp)
             simp only [ClsOK, clsSet, ↓reduceIte] at hc0
             constructor
-            · simp only [clsSet, Nat.succ_ne_zero, ↓reduceIte]
+            · simp only [clsSet, succ_ne_zero, ↓reduceIte]
               exact clq_cons hc0.1 (cmp_ok hn (fun u hu => le_trans (hc0.2 u hu) (by omega)) hcmp)
             · intro u hu
-              simp only [clsSet, Nat.succ_ne_zero, ↓reduceIte, List.mem_cons] at hu
+              simp only [clsSet, succ_ne_zero, ↓reduceIte, List.mem_cons] at hu
               rcases hu with rfl | hu
               · exact le_rfl
               · exact le_trans (hc0.2 u hu) (by omega)
-          · exact clsOK_mono (by omega) (hall q (by simp [hq]))
+          · exact clsOK_mono (hall q (by simp [hq]))
         · rintro y (rfl | ⟨q, hq, hy⟩)
           · exact ⟨(n + 1, c0), by simp, by simp [clsSet]⟩
-          · rcases List.mem_cons.mp hq with rfl | hq
+          · rcases List.mem_cons.1 hq with rfl | hq
             · simp only [clsSet, ↓reduceIte] at hy
               exact ⟨(n + 1, c0), by simp, by simp [clsSet, hy]⟩
             · exact ⟨q, by simp [hq], hy⟩
@@ -1195,19 +1202,19 @@ lemma place18_ok {n W W'} (hn : n + 1 ≤ 5000000) (h : place18 (n + 1) W = W') 
           | succ k =>
             simp only at h
             subst h
-            obtain ⟨hl, hq, hv⟩ := swap18_ok hn hs (Nat.succ_ne_zero k)
+            obtain ⟨hl, hq, hv⟩ := swap18_ok hn hs (succ_ne_zero k)
             refine ⟨by simp [hl], ?_, ?_⟩
             · intro hall
               have hc0 := hall (0, c0) (by simp)
               simp only [ClsOK, clsSet, ↓reduceIte] at hc0
               obtain ⟨hwle, hwc0, hqr⟩ := hq hc0.2 (fun d hd => hall d (by simp [hd]))
               intro q hq'
-              rcases List.mem_cons.mp hq' with rfl | hq'
+              rcases List.mem_cons.1 hq' with rfl | hq'
               · constructor
-                · simp only [clsSet, Nat.succ_ne_zero, ↓reduceIte]
+                · simp only [clsSet, succ_ne_zero, ↓reduceIte]
                   exact clq_cons hc0.1 hwc0
                 · intro u hu
-                  simp only [clsSet, Nat.succ_ne_zero, ↓reduceIte, List.mem_cons] at hu
+                  simp only [clsSet, succ_ne_zero, ↓reduceIte, List.mem_cons] at hu
                   rcases hu with rfl | hu
                   · omega
                   · exact le_trans (hc0.2 u hu) (by omega)
@@ -1216,7 +1223,7 @@ lemma place18_ok {n W W'} (hn : n + 1 ≤ 5000000) (h : place18 (n + 1) W = W') 
               · rcases hv y (Or.inl hy) with rfl | ⟨d, hd, hdy⟩
                 · exact ⟨(k + 1, c0), by simp, by simp [clsSet]⟩
                 · exact ⟨d, by simp [hd], hdy⟩
-              · rcases List.mem_cons.mp hq' with rfl | hq'
+              · rcases List.mem_cons.1 hq' with rfl | hq'
                 · simp only [clsSet, ↓reduceIte] at hy
                   exact ⟨(k + 1, c0), by simp, by simp [clsSet, hy]⟩
                 · rcases hv y (Or.inr ⟨q, hq', hy⟩) with rfl | ⟨d, hd, hdy⟩
@@ -1230,15 +1237,15 @@ lemma pushNew_nil (v : Nat) : pushNew v [] = [] := rfl
 
 lemma place18_nil (v : Nat) : place18 v [] = [] := rfl
 
-lemma stepOth_upto {n W} (hn : n + 1 ≤ 5000000) (h7 : (n + 1) % 25 ≠ 7)
-    (hu : Upto n W) (hne : stepOth (n + 1) W ≠ []) : Upto (n + 1) (stepOth (n + 1) W) := by
+lemma stepOth_upto {n W} 
+    (hu : Upto n W) (hne : stepOth (n + 1) W ≠ []) (hn : n + 1 ≤ 5000000 := by omega) (h7 : (n + 1) % 25 ≠ 7 := by omega) : Upto (n + 1) (stepOth (n + 1) W) := by
   have hi' : Inv (n + 1) (stepOth (n + 1) W) := by
     unfold stepOth at hne ⊢
     cases hf : fastSqSelf (n + 1) with
     | true =>
       dsimp only
       obtain ⟨F, gq, gl, gc⟩ := hu.1
-      refine ⟨F, fun p hp => clsOK_mono (by omega) (gq p hp), by omega, ?_⟩
+      refine ⟨F, fun p hp => clsOK_mono (gq p hp), by omega, ?_⟩
       intro y h1 h2 hns
       by_cases hy : y = n + 1
       · subst hy; exact absurd (fastSqSelf_sound hn hf) hns
@@ -1267,11 +1274,11 @@ lemma pushNew_upto {n W} (h7 : (n + 1) % 25 = 7)
     rw [← List.append_assoc, List.take_append_drop]
     refine ⟨?_, ?_, ?_⟩
     · intro p hp
-      rcases List.mem_cons.mp hp with rfl | hp
+      rcases List.mem_cons.1 hp with rfl | hp
       · constructor
         · intro a ha b hb hab; simp [clsSet] at ha hb; omega
         · intro u hu'; simp [clsSet] at hu'; omega
-      · exact clsOK_mono (by omega) (gq p hp)
+      · exact clsOK_mono (gq p hp)
     · simp only [List.length_append, List.length_cons] at gl ⊢; omega
     · intro y h1 h2 hns
       by_cases hy : y = n + 1
@@ -1360,31 +1367,31 @@ lemma step25_ok {base W} (hmod : base % 25 = 0) (hle : base + 25 ≤ 5000000)
   have h3 : w3 ≠ [] := ne_nil_of_stepOth h4
   have h2 : w2 ≠ [] := ne_nil_of_stepOth h3
   have h1 : w1 ≠ [] := ne_nil_of_stepOth h2
-  have u1 : Upto (base + 1) w1 := stepOth_upto (by omega) (by omega) hu h1
-  have u2 : Upto (base + 2) w2 := stepOth_upto (by omega) (by omega) u1 h2
-  have u3 : Upto (base + 3) w3 := stepOth_upto (by omega) (by omega) u2 h3
-  have u4 : Upto (base + 4) w4 := stepOth_upto (by omega) (by omega) u3 h4
-  have u5 : Upto (base + 5) w5 := stepOth_upto (by omega) (by omega) u4 h5
-  have u6 : Upto (base + 6) w6 := stepOth_upto (by omega) (by omega) u5 h6
+  have u1 : Upto (base + 1) w1 := stepOth_upto hu h1
+  have u2 : Upto (base + 2) w2 := stepOth_upto u1 h2
+  have u3 : Upto (base + 3) w3 := stepOth_upto u2 h3
+  have u4 : Upto (base + 4) w4 := stepOth_upto u3 h4
+  have u5 : Upto (base + 5) w5 := stepOth_upto u4 h5
+  have u6 : Upto (base + 6) w6 := stepOth_upto u5 h6
   have u7 : Upto (base + 7) w7 := pushNew_upto (by omega) u6 h7
-  have u8 : Upto (base + 8) w8 := stepOth_upto (by omega) (by omega) u7 h8
-  have u9 : Upto (base + 9) w9 := stepOth_upto (by omega) (by omega) u8 h9
-  have u10 : Upto (base + 10) w10 := stepOth_upto (by omega) (by omega) u9 h10
-  have u11 : Upto (base + 11) w11 := stepOth_upto (by omega) (by omega) u10 h11
-  have u12 : Upto (base + 12) w12 := stepOth_upto (by omega) (by omega) u11 h12
-  have u13 : Upto (base + 13) w13 := stepOth_upto (by omega) (by omega) u12 h13
-  have u14 : Upto (base + 14) w14 := stepOth_upto (by omega) (by omega) u13 h14
-  have u15 : Upto (base + 15) w15 := stepOth_upto (by omega) (by omega) u14 h15
-  have u16 : Upto (base + 16) w16 := stepOth_upto (by omega) (by omega) u15 h16
-  have u17 : Upto (base + 17) w17 := stepOth_upto (by omega) (by omega) u16 h17
+  have u8 : Upto (base + 8) w8 := stepOth_upto u7 h8
+  have u9 : Upto (base + 9) w9 := stepOth_upto u8 h9
+  have u10 : Upto (base + 10) w10 := stepOth_upto u9 h10
+  have u11 : Upto (base + 11) w11 := stepOth_upto u10 h11
+  have u12 : Upto (base + 12) w12 := stepOth_upto u11 h12
+  have u13 : Upto (base + 13) w13 := stepOth_upto u12 h13
+  have u14 : Upto (base + 14) w14 := stepOth_upto u13 h14
+  have u15 : Upto (base + 15) w15 := stepOth_upto u14 h15
+  have u16 : Upto (base + 16) w16 := stepOth_upto u15 h16
+  have u17 : Upto (base + 17) w17 := stepOth_upto u16 h17
   have u18 : Upto (base + 18) w18 := place18_upto (by omega) (by omega) u17 h18
-  have u19 : Upto (base + 19) w19 := stepOth_upto (by omega) (by omega) u18 h19
-  have u20 : Upto (base + 20) w20 := stepOth_upto (by omega) (by omega) u19 h20
-  have u21 : Upto (base + 21) w21 := stepOth_upto (by omega) (by omega) u20 h21
-  have u22 : Upto (base + 22) w22 := stepOth_upto (by omega) (by omega) u21 h22
-  have u23 : Upto (base + 23) w23 := stepOth_upto (by omega) (by omega) u22 h23
-  have u24 : Upto (base + 24) w24 := stepOth_upto (by omega) (by omega) u23 h24
-  exact stepOth_upto (by omega) (by omega) u24 hne
+  have u19 : Upto (base + 19) w19 := stepOth_upto u18 h19
+  have u20 : Upto (base + 20) w20 := stepOth_upto u19 h20
+  have u21 : Upto (base + 21) w21 := stepOth_upto u20 h21
+  have u22 : Upto (base + 22) w22 := stepOth_upto u21 h22
+  have u23 : Upto (base + 23) w23 := stepOth_upto u22 h23
+  have u24 : Upto (base + 24) w24 := stepOth_upto u23 h24
+  exact stepOth_upto u24 hne
 
 lemma run25_nil (base : Nat) : ∀ k, run25 [] base k = []
   | 0 => rfl
@@ -1425,14 +1432,14 @@ lemma start : Upto 25 [(18, [7])] := by
       subst hp
       constructor
       · intro a ha b hb hab
-        simp only [clsSet, Nat.succ_ne_zero, ↓reduceIte, List.mem_cons, List.not_mem_nil, or_false] at ha hb
+        simp only [clsSet, succ_ne_zero, ↓reduceIte, List.mem_cons, not_mem_nil, or_false] at ha hb
         rcases ha with rfl | rfl <;> rcases hb with rfl | rfl
         · exact absurd rfl hab
         · rw [Nat.mul_comm]; exact sqf_127
         · exact sqf_127
         · exact absurd rfl hab
       · intro u hu
-        simp only [clsSet, Nat.succ_ne_zero, ↓reduceIte, List.mem_cons, List.not_mem_nil, or_false] at hu
+        simp only [clsSet, succ_ne_zero, ↓reduceIte, List.mem_cons, not_mem_nil, or_false] at hu
         rcases hu with rfl | rfl <;> omega
     · intro v h1 h2 hns
       by_cases hv7 : v = 7
@@ -1463,7 +1470,7 @@ lemma start : Upto 25 [(18, [7])] := by
         simp only [List.mem_singleton] at hp; subst hp
         refine ⟨(g25.1 (18, [7]) (by simp)).1, ?_⟩
         intro u hu
-        simp only [clsSet, Nat.succ_ne_zero, ↓reduceIte, List.mem_cons, List.not_mem_nil, or_false] at hu
+        simp only [clsSet, succ_ne_zero, ↓reduceIte, List.mem_cons, not_mem_nil, or_false] at hu
         rcases hu with rfl | rfl <;> omega
       · intro v h1 h2 hns
         exact g25.2.2 v h1 (by omega) hns
@@ -1570,409 +1577,218 @@ private def W98 : List (Nat × List Nat) := [(4899993,[4899982]),(4899968,[48999
 private def W99 : List (Nat × List Nat) := [(4949993,[4949982]),(4949868,[4949961,4949958,4949957]),(4949943,[4949954,4949940,4949932]),(4949968,[4949911,4949907]),(4949918,[4949882]),(4949893,[4949865,4949857]),(4949843,[4949832]),(4949768,[4949807]),(4949793,[4949782]),(4949818,[4949757]),(4949718,[4949741,4949732]),(4949743,[4949771,4949742,4949707]),(4949693,[4949682]),(4949568,[4949657]),(4949643,[4949632]),(4949618,[4949612,4949607]),(4949668,[4949582]),(4949593,[4949665,4949602,4949557]),(4949543,[4949532]),(4949468,[4949507]),(4949493,[4949573,4949482]),(4949518,[4949457]),(4949418,[4949433,4949432]),(4949443,[4949452,4949407])]
 private def W100 : List (Nat × List Nat) := [(4999893,[4999982]),(4999968,[4999957]),(4999943,[4999964,4999951,4999935,4999932]),(4999868,[4999907]),(4999993,[4999882]),(4999918,[4999857]),(4999818,[4999832]),(4999843,[4999807]),(4999718,[4999795,4999786,4999782]),(4999793,[4999766,4999757]),(4999743,[4999732]),(4999768,[4999707]),(4999668,[4999705,4999704,4999682]),(4999693,[4999738,4999662,4999657]),(4999643,[4999632]),(4999568,[4999626,4999607]),(4999593,[4999672,4999597,4999582]),(4999618,[4999557]),(4999518,[4999532]),(4999543,[4999507]),(4999493,[4999520,4999482]),(4999418,[4999457]),(4999443,[4999471,4999432]),(4999468,[4999407])]
 
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
-private lemma chk1 : run25 W0 25 1999 = W1 := by decide +kernel
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
-private lemma chk2 : run25 W1 50000 2000 = W2 := by decide +kernel
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
-private lemma chk3 : run25 W2 100000 2000 = W3 := by decide +kernel
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
-private lemma chk4 : run25 W3 150000 2000 = W4 := by decide +kernel
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
-private lemma chk5 : run25 W4 200000 2000 = W5 := by decide +kernel
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
-private lemma chk6 : run25 W5 250000 2000 = W6 := by decide +kernel
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
-private lemma chk7 : run25 W6 300000 2000 = W7 := by decide +kernel
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
-private lemma chk8 : run25 W7 350000 2000 = W8 := by decide +kernel
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
-private lemma chk9 : run25 W8 400000 2000 = W9 := by decide +kernel
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
-private lemma chk10 : run25 W9 450000 2000 = W10 := by decide +kernel
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
-private lemma chk11 : run25 W10 500000 2000 = W11 := by decide +kernel
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
-private lemma chk12 : run25 W11 550000 2000 = W12 := by decide +kernel
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
-private lemma chk13 : run25 W12 600000 2000 = W13 := by decide +kernel
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
-private lemma chk14 : run25 W13 650000 2000 = W14 := by decide +kernel
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
-private lemma chk15 : run25 W14 700000 2000 = W15 := by decide +kernel
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
-private lemma chk16 : run25 W15 750000 2000 = W16 := by decide +kernel
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
-private lemma chk17 : run25 W16 800000 2000 = W17 := by decide +kernel
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
-private lemma chk18 : run25 W17 850000 2000 = W18 := by decide +kernel
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
-private lemma chk19 : run25 W18 900000 2000 = W19 := by decide +kernel
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
-private lemma chk20 : run25 W19 950000 2000 = W20 := by decide +kernel
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
-private lemma chk21 : run25 W20 1000000 2000 = W21 := by decide +kernel
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
-private lemma chk22 : run25 W21 1050000 2000 = W22 := by decide +kernel
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
-private lemma chk23 : run25 W22 1100000 2000 = W23 := by decide +kernel
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
-private lemma chk24 : run25 W23 1150000 2000 = W24 := by decide +kernel
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
-private lemma chk25 : run25 W24 1200000 2000 = W25 := by decide +kernel
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
-private lemma chk26 : run25 W25 1250000 2000 = W26 := by decide +kernel
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
-private lemma chk27 : run25 W26 1300000 2000 = W27 := by decide +kernel
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
-private lemma chk28 : run25 W27 1350000 2000 = W28 := by decide +kernel
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
-private lemma chk29 : run25 W28 1400000 2000 = W29 := by decide +kernel
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
-private lemma chk30 : run25 W29 1450000 2000 = W30 := by decide +kernel
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
-private lemma chk31 : run25 W30 1500000 2000 = W31 := by decide +kernel
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
-private lemma chk32 : run25 W31 1550000 2000 = W32 := by decide +kernel
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
-private lemma chk33 : run25 W32 1600000 2000 = W33 := by decide +kernel
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
-private lemma chk34 : run25 W33 1650000 2000 = W34 := by decide +kernel
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
-private lemma chk35 : run25 W34 1700000 2000 = W35 := by decide +kernel
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
-private lemma chk36 : run25 W35 1750000 2000 = W36 := by decide +kernel
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
-private lemma chk37 : run25 W36 1800000 2000 = W37 := by decide +kernel
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
-private lemma chk38 : run25 W37 1850000 2000 = W38 := by decide +kernel
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
-private lemma chk39 : run25 W38 1900000 2000 = W39 := by decide +kernel
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
-private lemma chk40 : run25 W39 1950000 2000 = W40 := by decide +kernel
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
-private lemma chk41 : run25 W40 2000000 2000 = W41 := by decide +kernel
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
-private lemma chk42 : run25 W41 2050000 2000 = W42 := by decide +kernel
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
-private lemma chk43 : run25 W42 2100000 2000 = W43 := by decide +kernel
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
-private lemma chk44 : run25 W43 2150000 2000 = W44 := by decide +kernel
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
-private lemma chk45 : run25 W44 2200000 2000 = W45 := by decide +kernel
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
-private lemma chk46 : run25 W45 2250000 2000 = W46 := by decide +kernel
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
-private lemma chk47 : run25 W46 2300000 2000 = W47 := by decide +kernel
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
-private lemma chk48 : run25 W47 2350000 2000 = W48 := by decide +kernel
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
-private lemma chk49 : run25 W48 2400000 2000 = W49 := by decide +kernel
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
-private lemma chk50 : run25 W49 2450000 2000 = W50 := by decide +kernel
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
-private lemma chk51 : run25 W50 2500000 2000 = W51 := by decide +kernel
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
-private lemma chk52 : run25 W51 2550000 2000 = W52 := by decide +kernel
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
-private lemma chk53 : run25 W52 2600000 2000 = W53 := by decide +kernel
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
-private lemma chk54 : run25 W53 2650000 2000 = W54 := by decide +kernel
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
-private lemma chk55 : run25 W54 2700000 2000 = W55 := by decide +kernel
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
-private lemma chk56 : run25 W55 2750000 2000 = W56 := by decide +kernel
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
-private lemma chk57 : run25 W56 2800000 2000 = W57 := by decide +kernel
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
-private lemma chk58 : run25 W57 2850000 2000 = W58 := by decide +kernel
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
-private lemma chk59 : run25 W58 2900000 2000 = W59 := by decide +kernel
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
-private lemma chk60 : run25 W59 2950000 2000 = W60 := by decide +kernel
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
-private lemma chk61 : run25 W60 3000000 2000 = W61 := by decide +kernel
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
-private lemma chk62 : run25 W61 3050000 2000 = W62 := by decide +kernel
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
-private lemma chk63 : run25 W62 3100000 2000 = W63 := by decide +kernel
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
-private lemma chk64 : run25 W63 3150000 2000 = W64 := by decide +kernel
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
-private lemma chk65 : run25 W64 3200000 2000 = W65 := by decide +kernel
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
-private lemma chk66 : run25 W65 3250000 2000 = W66 := by decide +kernel
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
-private lemma chk67 : run25 W66 3300000 2000 = W67 := by decide +kernel
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
-private lemma chk68 : run25 W67 3350000 2000 = W68 := by decide +kernel
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
-private lemma chk69 : run25 W68 3400000 2000 = W69 := by decide +kernel
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
-private lemma chk70 : run25 W69 3450000 2000 = W70 := by decide +kernel
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
-private lemma chk71 : run25 W70 3500000 2000 = W71 := by decide +kernel
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
-private lemma chk72 : run25 W71 3550000 2000 = W72 := by decide +kernel
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
-private lemma chk73 : run25 W72 3600000 2000 = W73 := by decide +kernel
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
-private lemma chk74 : run25 W73 3650000 2000 = W74 := by decide +kernel
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
-private lemma chk75 : run25 W74 3700000 2000 = W75 := by decide +kernel
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
-private lemma chk76 : run25 W75 3750000 2000 = W76 := by decide +kernel
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
-private lemma chk77 : run25 W76 3800000 2000 = W77 := by decide +kernel
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
-private lemma chk78 : run25 W77 3850000 2000 = W78 := by decide +kernel
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
-private lemma chk79 : run25 W78 3900000 2000 = W79 := by decide +kernel
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
-private lemma chk80 : run25 W79 3950000 2000 = W80 := by decide +kernel
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
-private lemma chk81 : run25 W80 4000000 2000 = W81 := by decide +kernel
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
-private lemma chk82 : run25 W81 4050000 2000 = W82 := by decide +kernel
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
-private lemma chk83 : run25 W82 4100000 2000 = W83 := by decide +kernel
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
-private lemma chk84 : run25 W83 4150000 2000 = W84 := by decide +kernel
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
-private lemma chk85 : run25 W84 4200000 2000 = W85 := by decide +kernel
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
-private lemma chk86 : run25 W85 4250000 2000 = W86 := by decide +kernel
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
-private lemma chk87 : run25 W86 4300000 2000 = W87 := by decide +kernel
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
-private lemma chk88 : run25 W87 4350000 2000 = W88 := by decide +kernel
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
-private lemma chk89 : run25 W88 4400000 2000 = W89 := by decide +kernel
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
-private lemma chk90 : run25 W89 4450000 2000 = W90 := by decide +kernel
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
-private lemma chk91 : run25 W90 4500000 2000 = W91 := by decide +kernel
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
-private lemma chk92 : run25 W91 4550000 2000 = W92 := by decide +kernel
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
-private lemma chk93 : run25 W92 4600000 2000 = W93 := by decide +kernel
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
-private lemma chk94 : run25 W93 4650000 2000 = W94 := by decide +kernel
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
-private lemma chk95 : run25 W94 4700000 2000 = W95 := by decide +kernel
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
-private lemma chk96 : run25 W95 4750000 2000 = W96 := by decide +kernel
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
-private lemma chk97 : run25 W96 4800000 2000 = W97 := by decide +kernel
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
-private lemma chk98 : run25 W97 4850000 2000 = W98 := by decide +kernel
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
-private lemma chk99 : run25 W98 4900000 2000 = W99 := by decide +kernel
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
-private lemma chk100 : run25 W99 4950000 2000 = W100 := by decide +kernel
+theorem ckd3 (ν0 : _) (ν1 : _) (ν2 : _) (ν3 : _) (h : run25 ν0 ν1 ν2 = ν3 := by decide +kernel) :
+    run25 ν0 ν1 ν2 = ν3 := h
+
+set_option maxRecDepth 200000 in
+section
+set_option maxHeartbeats 0 in
+section
+private def chk1 := ckd3 W0 25 1999 W1
+private def chk2 := ckd3 W1 50000 2000 W2
+private def chk3 := ckd3 W2 100000 2000 W3
+private def chk4 := ckd3 W3 150000 2000 W4
+private def chk5 := ckd3 W4 200000 2000 W5
+private def chk6 := ckd3 W5 250000 2000 W6
+private def chk7 := ckd3 W6 300000 2000 W7
+private def chk8 := ckd3 W7 350000 2000 W8
+private def chk9 := ckd3 W8 400000 2000 W9
+private def chk10 := ckd3 W9 450000 2000 W10
+private def chk11 := ckd3 W10 500000 2000 W11
+private def chk12 := ckd3 W11 550000 2000 W12
+private def chk13 := ckd3 W12 600000 2000 W13
+private def chk14 := ckd3 W13 650000 2000 W14
+private def chk15 := ckd3 W14 700000 2000 W15
+private def chk16 := ckd3 W15 750000 2000 W16
+private def chk17 := ckd3 W16 800000 2000 W17
+private def chk18 := ckd3 W17 850000 2000 W18
+private def chk19 := ckd3 W18 900000 2000 W19
+private def chk20 := ckd3 W19 950000 2000 W20
+private def chk21 := ckd3 W20 1000000 2000 W21
+private def chk22 := ckd3 W21 1050000 2000 W22
+private def chk23 := ckd3 W22 1100000 2000 W23
+private def chk24 := ckd3 W23 1150000 2000 W24
+private def chk25 := ckd3 W24 1200000 2000 W25
+private def chk26 := ckd3 W25 1250000 2000 W26
+private def chk27 := ckd3 W26 1300000 2000 W27
+private def chk28 := ckd3 W27 1350000 2000 W28
+private def chk29 := ckd3 W28 1400000 2000 W29
+private def chk30 := ckd3 W29 1450000 2000 W30
+private def chk31 := ckd3 W30 1500000 2000 W31
+private def chk32 := ckd3 W31 1550000 2000 W32
+private def chk33 := ckd3 W32 1600000 2000 W33
+private def chk34 := ckd3 W33 1650000 2000 W34
+private def chk35 := ckd3 W34 1700000 2000 W35
+private def chk36 := ckd3 W35 1750000 2000 W36
+private def chk37 := ckd3 W36 1800000 2000 W37
+private def chk38 := ckd3 W37 1850000 2000 W38
+private def chk39 := ckd3 W38 1900000 2000 W39
+private def chk40 := ckd3 W39 1950000 2000 W40
+private def chk41 := ckd3 W40 2000000 2000 W41
+private def chk42 := ckd3 W41 2050000 2000 W42
+private def chk43 := ckd3 W42 2100000 2000 W43
+private def chk44 := ckd3 W43 2150000 2000 W44
+private def chk45 := ckd3 W44 2200000 2000 W45
+private def chk46 := ckd3 W45 2250000 2000 W46
+private def chk47 := ckd3 W46 2300000 2000 W47
+private def chk48 := ckd3 W47 2350000 2000 W48
+private def chk49 := ckd3 W48 2400000 2000 W49
+private def chk50 := ckd3 W49 2450000 2000 W50
+private def chk51 := ckd3 W50 2500000 2000 W51
+private def chk52 := ckd3 W51 2550000 2000 W52
+private def chk53 := ckd3 W52 2600000 2000 W53
+private def chk54 := ckd3 W53 2650000 2000 W54
+private def chk55 := ckd3 W54 2700000 2000 W55
+private def chk56 := ckd3 W55 2750000 2000 W56
+private def chk57 := ckd3 W56 2800000 2000 W57
+private def chk58 := ckd3 W57 2850000 2000 W58
+private def chk59 := ckd3 W58 2900000 2000 W59
+private def chk60 := ckd3 W59 2950000 2000 W60
+private def chk61 := ckd3 W60 3000000 2000 W61
+private def chk62 := ckd3 W61 3050000 2000 W62
+private def chk63 := ckd3 W62 3100000 2000 W63
+private def chk64 := ckd3 W63 3150000 2000 W64
+private def chk65 := ckd3 W64 3200000 2000 W65
+private def chk66 := ckd3 W65 3250000 2000 W66
+private def chk67 := ckd3 W66 3300000 2000 W67
+private def chk68 := ckd3 W67 3350000 2000 W68
+private def chk69 := ckd3 W68 3400000 2000 W69
+private def chk70 := ckd3 W69 3450000 2000 W70
+private def chk71 := ckd3 W70 3500000 2000 W71
+private def chk72 := ckd3 W71 3550000 2000 W72
+private def chk73 := ckd3 W72 3600000 2000 W73
+private def chk74 := ckd3 W73 3650000 2000 W74
+private def chk75 := ckd3 W74 3700000 2000 W75
+private def chk76 := ckd3 W75 3750000 2000 W76
+private def chk77 := ckd3 W76 3800000 2000 W77
+private def chk78 := ckd3 W77 3850000 2000 W78
+private def chk79 := ckd3 W78 3900000 2000 W79
+private def chk80 := ckd3 W79 3950000 2000 W80
+private def chk81 := ckd3 W80 4000000 2000 W81
+private def chk82 := ckd3 W81 4050000 2000 W82
+private def chk83 := ckd3 W82 4100000 2000 W83
+private def chk84 := ckd3 W83 4150000 2000 W84
+private def chk85 := ckd3 W84 4200000 2000 W85
+private def chk86 := ckd3 W85 4250000 2000 W86
+private def chk87 := ckd3 W86 4300000 2000 W87
+private def chk88 := ckd3 W87 4350000 2000 W88
+private def chk89 := ckd3 W88 4400000 2000 W89
+private def chk90 := ckd3 W89 4450000 2000 W90
+private def chk91 := ckd3 W90 4500000 2000 W91
+private def chk92 := ckd3 W91 4550000 2000 W92
+private def chk93 := ckd3 W92 4600000 2000 W93
+private def chk94 := ckd3 W93 4650000 2000 W94
+private def chk95 := ckd3 W94 4700000 2000 W95
+private def chk96 := ckd3 W95 4750000 2000 W96
+private def chk97 := ckd3 W96 4800000 2000 W97
+private def chk98 := ckd3 W97 4850000 2000 W98
+private def chk99 := ckd3 W98 4900000 2000 W99
+private def chk100 := ckd3 W99 4950000 2000 W100
+end
+end
 
 lemma allSmall : ∀ N ≤ 5000000, ColoringOK N := by
   have u0 : Upto 25 W0 := start
-  have u1 : Upto 50000 W1 := run25_ok (k := 1999) (by omega) (by omega) u0 chk1 (List.cons_ne_nil _ _)
-  have u2 : Upto 100000 W2 := run25_ok (k := 2000) (by omega) (by omega) u1 chk2 (List.cons_ne_nil _ _)
-  have u3 : Upto 150000 W3 := run25_ok (k := 2000) (by omega) (by omega) u2 chk3 (List.cons_ne_nil _ _)
-  have u4 : Upto 200000 W4 := run25_ok (k := 2000) (by omega) (by omega) u3 chk4 (List.cons_ne_nil _ _)
-  have u5 : Upto 250000 W5 := run25_ok (k := 2000) (by omega) (by omega) u4 chk5 (List.cons_ne_nil _ _)
-  have u6 : Upto 300000 W6 := run25_ok (k := 2000) (by omega) (by omega) u5 chk6 (List.cons_ne_nil _ _)
-  have u7 : Upto 350000 W7 := run25_ok (k := 2000) (by omega) (by omega) u6 chk7 (List.cons_ne_nil _ _)
-  have u8 : Upto 400000 W8 := run25_ok (k := 2000) (by omega) (by omega) u7 chk8 (List.cons_ne_nil _ _)
-  have u9 : Upto 450000 W9 := run25_ok (k := 2000) (by omega) (by omega) u8 chk9 (List.cons_ne_nil _ _)
-  have u10 : Upto 500000 W10 := run25_ok (k := 2000) (by omega) (by omega) u9 chk10 (List.cons_ne_nil _ _)
-  have u11 : Upto 550000 W11 := run25_ok (k := 2000) (by omega) (by omega) u10 chk11 (List.cons_ne_nil _ _)
-  have u12 : Upto 600000 W12 := run25_ok (k := 2000) (by omega) (by omega) u11 chk12 (List.cons_ne_nil _ _)
-  have u13 : Upto 650000 W13 := run25_ok (k := 2000) (by omega) (by omega) u12 chk13 (List.cons_ne_nil _ _)
-  have u14 : Upto 700000 W14 := run25_ok (k := 2000) (by omega) (by omega) u13 chk14 (List.cons_ne_nil _ _)
-  have u15 : Upto 750000 W15 := run25_ok (k := 2000) (by omega) (by omega) u14 chk15 (List.cons_ne_nil _ _)
-  have u16 : Upto 800000 W16 := run25_ok (k := 2000) (by omega) (by omega) u15 chk16 (List.cons_ne_nil _ _)
-  have u17 : Upto 850000 W17 := run25_ok (k := 2000) (by omega) (by omega) u16 chk17 (List.cons_ne_nil _ _)
-  have u18 : Upto 900000 W18 := run25_ok (k := 2000) (by omega) (by omega) u17 chk18 (List.cons_ne_nil _ _)
-  have u19 : Upto 950000 W19 := run25_ok (k := 2000) (by omega) (by omega) u18 chk19 (List.cons_ne_nil _ _)
-  have u20 : Upto 1000000 W20 := run25_ok (k := 2000) (by omega) (by omega) u19 chk20 (List.cons_ne_nil _ _)
-  have u21 : Upto 1050000 W21 := run25_ok (k := 2000) (by omega) (by omega) u20 chk21 (List.cons_ne_nil _ _)
-  have u22 : Upto 1100000 W22 := run25_ok (k := 2000) (by omega) (by omega) u21 chk22 (List.cons_ne_nil _ _)
-  have u23 : Upto 1150000 W23 := run25_ok (k := 2000) (by omega) (by omega) u22 chk23 (List.cons_ne_nil _ _)
-  have u24 : Upto 1200000 W24 := run25_ok (k := 2000) (by omega) (by omega) u23 chk24 (List.cons_ne_nil _ _)
-  have u25 : Upto 1250000 W25 := run25_ok (k := 2000) (by omega) (by omega) u24 chk25 (List.cons_ne_nil _ _)
-  have u26 : Upto 1300000 W26 := run25_ok (k := 2000) (by omega) (by omega) u25 chk26 (List.cons_ne_nil _ _)
-  have u27 : Upto 1350000 W27 := run25_ok (k := 2000) (by omega) (by omega) u26 chk27 (List.cons_ne_nil _ _)
-  have u28 : Upto 1400000 W28 := run25_ok (k := 2000) (by omega) (by omega) u27 chk28 (List.cons_ne_nil _ _)
-  have u29 : Upto 1450000 W29 := run25_ok (k := 2000) (by omega) (by omega) u28 chk29 (List.cons_ne_nil _ _)
-  have u30 : Upto 1500000 W30 := run25_ok (k := 2000) (by omega) (by omega) u29 chk30 (List.cons_ne_nil _ _)
-  have u31 : Upto 1550000 W31 := run25_ok (k := 2000) (by omega) (by omega) u30 chk31 (List.cons_ne_nil _ _)
-  have u32 : Upto 1600000 W32 := run25_ok (k := 2000) (by omega) (by omega) u31 chk32 (List.cons_ne_nil _ _)
-  have u33 : Upto 1650000 W33 := run25_ok (k := 2000) (by omega) (by omega) u32 chk33 (List.cons_ne_nil _ _)
-  have u34 : Upto 1700000 W34 := run25_ok (k := 2000) (by omega) (by omega) u33 chk34 (List.cons_ne_nil _ _)
-  have u35 : Upto 1750000 W35 := run25_ok (k := 2000) (by omega) (by omega) u34 chk35 (List.cons_ne_nil _ _)
-  have u36 : Upto 1800000 W36 := run25_ok (k := 2000) (by omega) (by omega) u35 chk36 (List.cons_ne_nil _ _)
-  have u37 : Upto 1850000 W37 := run25_ok (k := 2000) (by omega) (by omega) u36 chk37 (List.cons_ne_nil _ _)
-  have u38 : Upto 1900000 W38 := run25_ok (k := 2000) (by omega) (by omega) u37 chk38 (List.cons_ne_nil _ _)
-  have u39 : Upto 1950000 W39 := run25_ok (k := 2000) (by omega) (by omega) u38 chk39 (List.cons_ne_nil _ _)
-  have u40 : Upto 2000000 W40 := run25_ok (k := 2000) (by omega) (by omega) u39 chk40 (List.cons_ne_nil _ _)
-  have u41 : Upto 2050000 W41 := run25_ok (k := 2000) (by omega) (by omega) u40 chk41 (List.cons_ne_nil _ _)
-  have u42 : Upto 2100000 W42 := run25_ok (k := 2000) (by omega) (by omega) u41 chk42 (List.cons_ne_nil _ _)
-  have u43 : Upto 2150000 W43 := run25_ok (k := 2000) (by omega) (by omega) u42 chk43 (List.cons_ne_nil _ _)
-  have u44 : Upto 2200000 W44 := run25_ok (k := 2000) (by omega) (by omega) u43 chk44 (List.cons_ne_nil _ _)
-  have u45 : Upto 2250000 W45 := run25_ok (k := 2000) (by omega) (by omega) u44 chk45 (List.cons_ne_nil _ _)
-  have u46 : Upto 2300000 W46 := run25_ok (k := 2000) (by omega) (by omega) u45 chk46 (List.cons_ne_nil _ _)
-  have u47 : Upto 2350000 W47 := run25_ok (k := 2000) (by omega) (by omega) u46 chk47 (List.cons_ne_nil _ _)
-  have u48 : Upto 2400000 W48 := run25_ok (k := 2000) (by omega) (by omega) u47 chk48 (List.cons_ne_nil _ _)
-  have u49 : Upto 2450000 W49 := run25_ok (k := 2000) (by omega) (by omega) u48 chk49 (List.cons_ne_nil _ _)
-  have u50 : Upto 2500000 W50 := run25_ok (k := 2000) (by omega) (by omega) u49 chk50 (List.cons_ne_nil _ _)
-  have u51 : Upto 2550000 W51 := run25_ok (k := 2000) (by omega) (by omega) u50 chk51 (List.cons_ne_nil _ _)
-  have u52 : Upto 2600000 W52 := run25_ok (k := 2000) (by omega) (by omega) u51 chk52 (List.cons_ne_nil _ _)
-  have u53 : Upto 2650000 W53 := run25_ok (k := 2000) (by omega) (by omega) u52 chk53 (List.cons_ne_nil _ _)
-  have u54 : Upto 2700000 W54 := run25_ok (k := 2000) (by omega) (by omega) u53 chk54 (List.cons_ne_nil _ _)
-  have u55 : Upto 2750000 W55 := run25_ok (k := 2000) (by omega) (by omega) u54 chk55 (List.cons_ne_nil _ _)
-  have u56 : Upto 2800000 W56 := run25_ok (k := 2000) (by omega) (by omega) u55 chk56 (List.cons_ne_nil _ _)
-  have u57 : Upto 2850000 W57 := run25_ok (k := 2000) (by omega) (by omega) u56 chk57 (List.cons_ne_nil _ _)
-  have u58 : Upto 2900000 W58 := run25_ok (k := 2000) (by omega) (by omega) u57 chk58 (List.cons_ne_nil _ _)
-  have u59 : Upto 2950000 W59 := run25_ok (k := 2000) (by omega) (by omega) u58 chk59 (List.cons_ne_nil _ _)
-  have u60 : Upto 3000000 W60 := run25_ok (k := 2000) (by omega) (by omega) u59 chk60 (List.cons_ne_nil _ _)
-  have u61 : Upto 3050000 W61 := run25_ok (k := 2000) (by omega) (by omega) u60 chk61 (List.cons_ne_nil _ _)
-  have u62 : Upto 3100000 W62 := run25_ok (k := 2000) (by omega) (by omega) u61 chk62 (List.cons_ne_nil _ _)
-  have u63 : Upto 3150000 W63 := run25_ok (k := 2000) (by omega) (by omega) u62 chk63 (List.cons_ne_nil _ _)
-  have u64 : Upto 3200000 W64 := run25_ok (k := 2000) (by omega) (by omega) u63 chk64 (List.cons_ne_nil _ _)
-  have u65 : Upto 3250000 W65 := run25_ok (k := 2000) (by omega) (by omega) u64 chk65 (List.cons_ne_nil _ _)
-  have u66 : Upto 3300000 W66 := run25_ok (k := 2000) (by omega) (by omega) u65 chk66 (List.cons_ne_nil _ _)
-  have u67 : Upto 3350000 W67 := run25_ok (k := 2000) (by omega) (by omega) u66 chk67 (List.cons_ne_nil _ _)
-  have u68 : Upto 3400000 W68 := run25_ok (k := 2000) (by omega) (by omega) u67 chk68 (List.cons_ne_nil _ _)
-  have u69 : Upto 3450000 W69 := run25_ok (k := 2000) (by omega) (by omega) u68 chk69 (List.cons_ne_nil _ _)
-  have u70 : Upto 3500000 W70 := run25_ok (k := 2000) (by omega) (by omega) u69 chk70 (List.cons_ne_nil _ _)
-  have u71 : Upto 3550000 W71 := run25_ok (k := 2000) (by omega) (by omega) u70 chk71 (List.cons_ne_nil _ _)
-  have u72 : Upto 3600000 W72 := run25_ok (k := 2000) (by omega) (by omega) u71 chk72 (List.cons_ne_nil _ _)
-  have u73 : Upto 3650000 W73 := run25_ok (k := 2000) (by omega) (by omega) u72 chk73 (List.cons_ne_nil _ _)
-  have u74 : Upto 3700000 W74 := run25_ok (k := 2000) (by omega) (by omega) u73 chk74 (List.cons_ne_nil _ _)
-  have u75 : Upto 3750000 W75 := run25_ok (k := 2000) (by omega) (by omega) u74 chk75 (List.cons_ne_nil _ _)
-  have u76 : Upto 3800000 W76 := run25_ok (k := 2000) (by omega) (by omega) u75 chk76 (List.cons_ne_nil _ _)
-  have u77 : Upto 3850000 W77 := run25_ok (k := 2000) (by omega) (by omega) u76 chk77 (List.cons_ne_nil _ _)
-  have u78 : Upto 3900000 W78 := run25_ok (k := 2000) (by omega) (by omega) u77 chk78 (List.cons_ne_nil _ _)
-  have u79 : Upto 3950000 W79 := run25_ok (k := 2000) (by omega) (by omega) u78 chk79 (List.cons_ne_nil _ _)
-  have u80 : Upto 4000000 W80 := run25_ok (k := 2000) (by omega) (by omega) u79 chk80 (List.cons_ne_nil _ _)
-  have u81 : Upto 4050000 W81 := run25_ok (k := 2000) (by omega) (by omega) u80 chk81 (List.cons_ne_nil _ _)
-  have u82 : Upto 4100000 W82 := run25_ok (k := 2000) (by omega) (by omega) u81 chk82 (List.cons_ne_nil _ _)
-  have u83 : Upto 4150000 W83 := run25_ok (k := 2000) (by omega) (by omega) u82 chk83 (List.cons_ne_nil _ _)
-  have u84 : Upto 4200000 W84 := run25_ok (k := 2000) (by omega) (by omega) u83 chk84 (List.cons_ne_nil _ _)
-  have u85 : Upto 4250000 W85 := run25_ok (k := 2000) (by omega) (by omega) u84 chk85 (List.cons_ne_nil _ _)
-  have u86 : Upto 4300000 W86 := run25_ok (k := 2000) (by omega) (by omega) u85 chk86 (List.cons_ne_nil _ _)
-  have u87 : Upto 4350000 W87 := run25_ok (k := 2000) (by omega) (by omega) u86 chk87 (List.cons_ne_nil _ _)
-  have u88 : Upto 4400000 W88 := run25_ok (k := 2000) (by omega) (by omega) u87 chk88 (List.cons_ne_nil _ _)
-  have u89 : Upto 4450000 W89 := run25_ok (k := 2000) (by omega) (by omega) u88 chk89 (List.cons_ne_nil _ _)
-  have u90 : Upto 4500000 W90 := run25_ok (k := 2000) (by omega) (by omega) u89 chk90 (List.cons_ne_nil _ _)
-  have u91 : Upto 4550000 W91 := run25_ok (k := 2000) (by omega) (by omega) u90 chk91 (List.cons_ne_nil _ _)
-  have u92 : Upto 4600000 W92 := run25_ok (k := 2000) (by omega) (by omega) u91 chk92 (List.cons_ne_nil _ _)
-  have u93 : Upto 4650000 W93 := run25_ok (k := 2000) (by omega) (by omega) u92 chk93 (List.cons_ne_nil _ _)
-  have u94 : Upto 4700000 W94 := run25_ok (k := 2000) (by omega) (by omega) u93 chk94 (List.cons_ne_nil _ _)
-  have u95 : Upto 4750000 W95 := run25_ok (k := 2000) (by omega) (by omega) u94 chk95 (List.cons_ne_nil _ _)
-  have u96 : Upto 4800000 W96 := run25_ok (k := 2000) (by omega) (by omega) u95 chk96 (List.cons_ne_nil _ _)
-  have u97 : Upto 4850000 W97 := run25_ok (k := 2000) (by omega) (by omega) u96 chk97 (List.cons_ne_nil _ _)
-  have u98 : Upto 4900000 W98 := run25_ok (k := 2000) (by omega) (by omega) u97 chk98 (List.cons_ne_nil _ _)
-  have u99 : Upto 4950000 W99 := run25_ok (k := 2000) (by omega) (by omega) u98 chk99 (List.cons_ne_nil _ _)
-  have u100 : Upto 5000000 W100 := run25_ok (k := 2000) (by omega) (by omega) u99 chk100 (List.cons_ne_nil _ _)
+  have u1 : Upto 50000 W1 := run25_ok (k := 1999) (by omega) (by omega) u0 chk1 (cons_ne_nil _ _)
+  have u2 : Upto 100000 W2 := run25_ok (k := 2000) (by omega) (by omega) u1 chk2 (cons_ne_nil _ _)
+  have u3 : Upto 150000 W3 := run25_ok (k := 2000) (by omega) (by omega) u2 chk3 (cons_ne_nil _ _)
+  have u4 : Upto 200000 W4 := run25_ok (k := 2000) (by omega) (by omega) u3 chk4 (cons_ne_nil _ _)
+  have u5 : Upto 250000 W5 := run25_ok (k := 2000) (by omega) (by omega) u4 chk5 (cons_ne_nil _ _)
+  have u6 : Upto 300000 W6 := run25_ok (k := 2000) (by omega) (by omega) u5 chk6 (cons_ne_nil _ _)
+  have u7 : Upto 350000 W7 := run25_ok (k := 2000) (by omega) (by omega) u6 chk7 (cons_ne_nil _ _)
+  have u8 : Upto 400000 W8 := run25_ok (k := 2000) (by omega) (by omega) u7 chk8 (cons_ne_nil _ _)
+  have u9 : Upto 450000 W9 := run25_ok (k := 2000) (by omega) (by omega) u8 chk9 (cons_ne_nil _ _)
+  have u10 : Upto 500000 W10 := run25_ok (k := 2000) (by omega) (by omega) u9 chk10 (cons_ne_nil _ _)
+  have u11 : Upto 550000 W11 := run25_ok (k := 2000) (by omega) (by omega) u10 chk11 (cons_ne_nil _ _)
+  have u12 : Upto 600000 W12 := run25_ok (k := 2000) (by omega) (by omega) u11 chk12 (cons_ne_nil _ _)
+  have u13 : Upto 650000 W13 := run25_ok (k := 2000) (by omega) (by omega) u12 chk13 (cons_ne_nil _ _)
+  have u14 : Upto 700000 W14 := run25_ok (k := 2000) (by omega) (by omega) u13 chk14 (cons_ne_nil _ _)
+  have u15 : Upto 750000 W15 := run25_ok (k := 2000) (by omega) (by omega) u14 chk15 (cons_ne_nil _ _)
+  have u16 : Upto 800000 W16 := run25_ok (k := 2000) (by omega) (by omega) u15 chk16 (cons_ne_nil _ _)
+  have u17 : Upto 850000 W17 := run25_ok (k := 2000) (by omega) (by omega) u16 chk17 (cons_ne_nil _ _)
+  have u18 : Upto 900000 W18 := run25_ok (k := 2000) (by omega) (by omega) u17 chk18 (cons_ne_nil _ _)
+  have u19 : Upto 950000 W19 := run25_ok (k := 2000) (by omega) (by omega) u18 chk19 (cons_ne_nil _ _)
+  have u20 : Upto 1000000 W20 := run25_ok (k := 2000) (by omega) (by omega) u19 chk20 (cons_ne_nil _ _)
+  have u21 : Upto 1050000 W21 := run25_ok (k := 2000) (by omega) (by omega) u20 chk21 (cons_ne_nil _ _)
+  have u22 : Upto 1100000 W22 := run25_ok (k := 2000) (by omega) (by omega) u21 chk22 (cons_ne_nil _ _)
+  have u23 : Upto 1150000 W23 := run25_ok (k := 2000) (by omega) (by omega) u22 chk23 (cons_ne_nil _ _)
+  have u24 : Upto 1200000 W24 := run25_ok (k := 2000) (by omega) (by omega) u23 chk24 (cons_ne_nil _ _)
+  have u25 : Upto 1250000 W25 := run25_ok (k := 2000) (by omega) (by omega) u24 chk25 (cons_ne_nil _ _)
+  have u26 : Upto 1300000 W26 := run25_ok (k := 2000) (by omega) (by omega) u25 chk26 (cons_ne_nil _ _)
+  have u27 : Upto 1350000 W27 := run25_ok (k := 2000) (by omega) (by omega) u26 chk27 (cons_ne_nil _ _)
+  have u28 : Upto 1400000 W28 := run25_ok (k := 2000) (by omega) (by omega) u27 chk28 (cons_ne_nil _ _)
+  have u29 : Upto 1450000 W29 := run25_ok (k := 2000) (by omega) (by omega) u28 chk29 (cons_ne_nil _ _)
+  have u30 : Upto 1500000 W30 := run25_ok (k := 2000) (by omega) (by omega) u29 chk30 (cons_ne_nil _ _)
+  have u31 : Upto 1550000 W31 := run25_ok (k := 2000) (by omega) (by omega) u30 chk31 (cons_ne_nil _ _)
+  have u32 : Upto 1600000 W32 := run25_ok (k := 2000) (by omega) (by omega) u31 chk32 (cons_ne_nil _ _)
+  have u33 : Upto 1650000 W33 := run25_ok (k := 2000) (by omega) (by omega) u32 chk33 (cons_ne_nil _ _)
+  have u34 : Upto 1700000 W34 := run25_ok (k := 2000) (by omega) (by omega) u33 chk34 (cons_ne_nil _ _)
+  have u35 : Upto 1750000 W35 := run25_ok (k := 2000) (by omega) (by omega) u34 chk35 (cons_ne_nil _ _)
+  have u36 : Upto 1800000 W36 := run25_ok (k := 2000) (by omega) (by omega) u35 chk36 (cons_ne_nil _ _)
+  have u37 : Upto 1850000 W37 := run25_ok (k := 2000) (by omega) (by omega) u36 chk37 (cons_ne_nil _ _)
+  have u38 : Upto 1900000 W38 := run25_ok (k := 2000) (by omega) (by omega) u37 chk38 (cons_ne_nil _ _)
+  have u39 : Upto 1950000 W39 := run25_ok (k := 2000) (by omega) (by omega) u38 chk39 (cons_ne_nil _ _)
+  have u40 : Upto 2000000 W40 := run25_ok (k := 2000) (by omega) (by omega) u39 chk40 (cons_ne_nil _ _)
+  have u41 : Upto 2050000 W41 := run25_ok (k := 2000) (by omega) (by omega) u40 chk41 (cons_ne_nil _ _)
+  have u42 : Upto 2100000 W42 := run25_ok (k := 2000) (by omega) (by omega) u41 chk42 (cons_ne_nil _ _)
+  have u43 : Upto 2150000 W43 := run25_ok (k := 2000) (by omega) (by omega) u42 chk43 (cons_ne_nil _ _)
+  have u44 : Upto 2200000 W44 := run25_ok (k := 2000) (by omega) (by omega) u43 chk44 (cons_ne_nil _ _)
+  have u45 : Upto 2250000 W45 := run25_ok (k := 2000) (by omega) (by omega) u44 chk45 (cons_ne_nil _ _)
+  have u46 : Upto 2300000 W46 := run25_ok (k := 2000) (by omega) (by omega) u45 chk46 (cons_ne_nil _ _)
+  have u47 : Upto 2350000 W47 := run25_ok (k := 2000) (by omega) (by omega) u46 chk47 (cons_ne_nil _ _)
+  have u48 : Upto 2400000 W48 := run25_ok (k := 2000) (by omega) (by omega) u47 chk48 (cons_ne_nil _ _)
+  have u49 : Upto 2450000 W49 := run25_ok (k := 2000) (by omega) (by omega) u48 chk49 (cons_ne_nil _ _)
+  have u50 : Upto 2500000 W50 := run25_ok (k := 2000) (by omega) (by omega) u49 chk50 (cons_ne_nil _ _)
+  have u51 : Upto 2550000 W51 := run25_ok (k := 2000) (by omega) (by omega) u50 chk51 (cons_ne_nil _ _)
+  have u52 : Upto 2600000 W52 := run25_ok (k := 2000) (by omega) (by omega) u51 chk52 (cons_ne_nil _ _)
+  have u53 : Upto 2650000 W53 := run25_ok (k := 2000) (by omega) (by omega) u52 chk53 (cons_ne_nil _ _)
+  have u54 : Upto 2700000 W54 := run25_ok (k := 2000) (by omega) (by omega) u53 chk54 (cons_ne_nil _ _)
+  have u55 : Upto 2750000 W55 := run25_ok (k := 2000) (by omega) (by omega) u54 chk55 (cons_ne_nil _ _)
+  have u56 : Upto 2800000 W56 := run25_ok (k := 2000) (by omega) (by omega) u55 chk56 (cons_ne_nil _ _)
+  have u57 : Upto 2850000 W57 := run25_ok (k := 2000) (by omega) (by omega) u56 chk57 (cons_ne_nil _ _)
+  have u58 : Upto 2900000 W58 := run25_ok (k := 2000) (by omega) (by omega) u57 chk58 (cons_ne_nil _ _)
+  have u59 : Upto 2950000 W59 := run25_ok (k := 2000) (by omega) (by omega) u58 chk59 (cons_ne_nil _ _)
+  have u60 : Upto 3000000 W60 := run25_ok (k := 2000) (by omega) (by omega) u59 chk60 (cons_ne_nil _ _)
+  have u61 : Upto 3050000 W61 := run25_ok (k := 2000) (by omega) (by omega) u60 chk61 (cons_ne_nil _ _)
+  have u62 : Upto 3100000 W62 := run25_ok (k := 2000) (by omega) (by omega) u61 chk62 (cons_ne_nil _ _)
+  have u63 : Upto 3150000 W63 := run25_ok (k := 2000) (by omega) (by omega) u62 chk63 (cons_ne_nil _ _)
+  have u64 : Upto 3200000 W64 := run25_ok (k := 2000) (by omega) (by omega) u63 chk64 (cons_ne_nil _ _)
+  have u65 : Upto 3250000 W65 := run25_ok (k := 2000) (by omega) (by omega) u64 chk65 (cons_ne_nil _ _)
+  have u66 : Upto 3300000 W66 := run25_ok (k := 2000) (by omega) (by omega) u65 chk66 (cons_ne_nil _ _)
+  have u67 : Upto 3350000 W67 := run25_ok (k := 2000) (by omega) (by omega) u66 chk67 (cons_ne_nil _ _)
+  have u68 : Upto 3400000 W68 := run25_ok (k := 2000) (by omega) (by omega) u67 chk68 (cons_ne_nil _ _)
+  have u69 : Upto 3450000 W69 := run25_ok (k := 2000) (by omega) (by omega) u68 chk69 (cons_ne_nil _ _)
+  have u70 : Upto 3500000 W70 := run25_ok (k := 2000) (by omega) (by omega) u69 chk70 (cons_ne_nil _ _)
+  have u71 : Upto 3550000 W71 := run25_ok (k := 2000) (by omega) (by omega) u70 chk71 (cons_ne_nil _ _)
+  have u72 : Upto 3600000 W72 := run25_ok (k := 2000) (by omega) (by omega) u71 chk72 (cons_ne_nil _ _)
+  have u73 : Upto 3650000 W73 := run25_ok (k := 2000) (by omega) (by omega) u72 chk73 (cons_ne_nil _ _)
+  have u74 : Upto 3700000 W74 := run25_ok (k := 2000) (by omega) (by omega) u73 chk74 (cons_ne_nil _ _)
+  have u75 : Upto 3750000 W75 := run25_ok (k := 2000) (by omega) (by omega) u74 chk75 (cons_ne_nil _ _)
+  have u76 : Upto 3800000 W76 := run25_ok (k := 2000) (by omega) (by omega) u75 chk76 (cons_ne_nil _ _)
+  have u77 : Upto 3850000 W77 := run25_ok (k := 2000) (by omega) (by omega) u76 chk77 (cons_ne_nil _ _)
+  have u78 : Upto 3900000 W78 := run25_ok (k := 2000) (by omega) (by omega) u77 chk78 (cons_ne_nil _ _)
+  have u79 : Upto 3950000 W79 := run25_ok (k := 2000) (by omega) (by omega) u78 chk79 (cons_ne_nil _ _)
+  have u80 : Upto 4000000 W80 := run25_ok (k := 2000) (by omega) (by omega) u79 chk80 (cons_ne_nil _ _)
+  have u81 : Upto 4050000 W81 := run25_ok (k := 2000) (by omega) (by omega) u80 chk81 (cons_ne_nil _ _)
+  have u82 : Upto 4100000 W82 := run25_ok (k := 2000) (by omega) (by omega) u81 chk82 (cons_ne_nil _ _)
+  have u83 : Upto 4150000 W83 := run25_ok (k := 2000) (by omega) (by omega) u82 chk83 (cons_ne_nil _ _)
+  have u84 : Upto 4200000 W84 := run25_ok (k := 2000) (by omega) (by omega) u83 chk84 (cons_ne_nil _ _)
+  have u85 : Upto 4250000 W85 := run25_ok (k := 2000) (by omega) (by omega) u84 chk85 (cons_ne_nil _ _)
+  have u86 : Upto 4300000 W86 := run25_ok (k := 2000) (by omega) (by omega) u85 chk86 (cons_ne_nil _ _)
+  have u87 : Upto 4350000 W87 := run25_ok (k := 2000) (by omega) (by omega) u86 chk87 (cons_ne_nil _ _)
+  have u88 : Upto 4400000 W88 := run25_ok (k := 2000) (by omega) (by omega) u87 chk88 (cons_ne_nil _ _)
+  have u89 : Upto 4450000 W89 := run25_ok (k := 2000) (by omega) (by omega) u88 chk89 (cons_ne_nil _ _)
+  have u90 : Upto 4500000 W90 := run25_ok (k := 2000) (by omega) (by omega) u89 chk90 (cons_ne_nil _ _)
+  have u91 : Upto 4550000 W91 := run25_ok (k := 2000) (by omega) (by omega) u90 chk91 (cons_ne_nil _ _)
+  have u92 : Upto 4600000 W92 := run25_ok (k := 2000) (by omega) (by omega) u91 chk92 (cons_ne_nil _ _)
+  have u93 : Upto 4650000 W93 := run25_ok (k := 2000) (by omega) (by omega) u92 chk93 (cons_ne_nil _ _)
+  have u94 : Upto 4700000 W94 := run25_ok (k := 2000) (by omega) (by omega) u93 chk94 (cons_ne_nil _ _)
+  have u95 : Upto 4750000 W95 := run25_ok (k := 2000) (by omega) (by omega) u94 chk95 (cons_ne_nil _ _)
+  have u96 : Upto 4800000 W96 := run25_ok (k := 2000) (by omega) (by omega) u95 chk96 (cons_ne_nil _ _)
+  have u97 : Upto 4850000 W97 := run25_ok (k := 2000) (by omega) (by omega) u96 chk97 (cons_ne_nil _ _)
+  have u98 : Upto 4900000 W98 := run25_ok (k := 2000) (by omega) (by omega) u97 chk98 (cons_ne_nil _ _)
+  have u99 : Upto 4950000 W99 := run25_ok (k := 2000) (by omega) (by omega) u98 chk99 (cons_ne_nil _ _)
+  have u100 : Upto 5000000 W100 := run25_ok (k := 2000) (by omega) (by omega) u99 chk100 (cons_ne_nil _ _)
   exact u100.2
 
 end Erdos848R1H1

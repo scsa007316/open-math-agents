@@ -1,7 +1,6 @@
 import OMAReductions.R_Erdos367_erdos_367_parts_i_R1_H2_R2
 import Mathlib.RingTheory.Radical.NatInt
 
--- Credit: @para1lel
 /-! # The 2-full part and the radical of a finite product -/
 
 open scoped BigOperators
@@ -50,12 +49,6 @@ theorem prod_B_two_mul_radical_sq_le {ι : Type*} (s : Finset ι) (f : ι → �
     (hf : ∀ i ∈ s, 0 < f i) :
     (∏ i ∈ s, B 2 (f i)) * radical (∏ i ∈ s, f i) ^ 2 ≤ (∏ i ∈ s, f i) ^ 2 :=
   Nat.le_of_dvd (pow_pos (Finset.prod_pos hf) _) (prod_B_two_mul_radical_sq_dvd s f hf)
-
-theorem prod_Ico_B_two_mul_radical_sq_dvd (n k : ℕ) (hn : 0 < n) :
-    (∏ m ∈ Finset.Ico n (n + k), B 2 m) * radical (∏ m ∈ Finset.Ico n (n + k), m) ^ 2 ∣
-      (∏ m ∈ Finset.Ico n (n + k), m) ^ 2 :=
-  prod_B_two_mul_radical_sq_dvd (Finset.Ico n (n + k)) (fun m => m) fun _ hm =>
-    hn.trans_le (Finset.mem_Ico.mp hm).1
 
 theorem prod_Ico_B_two_mul_radical_sq_le (n k : ℕ) (hn : 0 < n) :
     (∏ m ∈ Finset.Ico n (n + k), B 2 m) * radical (∏ m ∈ Finset.Ico n (n + k), m) ^ 2 ≤

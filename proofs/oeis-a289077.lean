@@ -1,5 +1,6 @@
 import OMAStatements.S_oeis_a289077
 import Mathlib
+open List (append_assoc)
 
 /-!
 Proof of the length formula for the binary replacement word of A289077.
@@ -107,6 +108,12 @@ theorem Ls_count (s : List ℕ) (hs : ∀ x ∈ s, x ≤ 10) (m : ℕ) :
     rw [show Ls (a :: s) m = F m a + Ls s m by simp [Ls], ih (fun x hx => hs x (by simp [hx]))]
     interval_cases a <;> simp <;> ring
 
+theorem ckh1 (ν1 : _) (ν4 : _) (ν6 : _) (ν9 : _) (ν12 : _) (ν14 : _) (ν17 : _) (ν19 : _) (ν20 : _) (h : -((E 0).count ν1 : ℤ) + 2 * ((E 1).count ν4 : ℤ) - ((E 2).count ν6 : ℤ) - 2 * ((E 3).count ν9 : ℤ) + 4 * ((E 4).count ν12 : ℤ) - ((E 5).count ν14 : ℤ) - 2 * ((E 6).count ν17 : ℤ) + ((E 7).count ν19 : ℤ) = ν20 := by decide +kernel) :
+    -((E 0).count ν1 : ℤ) + 2 * ((E 1).count ν4 : ℤ) - ((E 2).count ν6 : ℤ) - 2 * ((E 3).count ν9 : ℤ) + 4 * ((E 4).count ν12 : ℤ) - ((E 5).count ν14 : ℤ) - 2 * ((E 6).count ν17 : ℤ) + ((E 7).count ν19 : ℤ) = ν20 := h
+
+theorem ckh2 (ν1 : _) (ν4 : _) (ν6 : _) (ν9 : _) (ν12 : _) (ν14 : _) (ν17 : _) (ν19 : _) (ν20 : _) (h : -((E 0).count ν1 : ℤ) + 2 * ((E 1).count ν4 : ℤ) - ((E 2).count ν6 : ℤ) - 2 * ((E 3).count ν9 : ℤ) + 4 * ((E 4).count ν12 : ℤ) - ((E 5).count ν14 : ℤ) - 2 * ((E 6).count ν17 : ℤ) + ((E 7).count ν19 : ℤ) = -ν20 := by decide +kernel) :
+    -((E 0).count ν1 : ℤ) + 2 * ((E 1).count ν4 : ℤ) - ((E 2).count ν6 : ℤ) - 2 * ((E 3).count ν9 : ℤ) + 4 * ((E 4).count ν12 : ℤ) - ((E 5).count ν14 : ℤ) - 2 * ((E 6).count ν17 : ℤ) + ((E 7).count ν19 : ℤ) = -ν20 := h
+
 theorem base (m : ℕ) : -Ls (E 0) m + 2 * Ls (E 1) m - Ls (E 2) m - 2 * Ls (E 3) m + 4 * Ls (E 4) m
     - Ls (E 5) m - 2 * Ls (E 6) m + Ls (E 7) m = 0 := by
   obtain ⟨h1, h2, h3, h4⟩ := inv m
@@ -118,17 +125,17 @@ theorem base (m : ℕ) : -Ls (E 0) m + 2 * Ls (E 1) m - Ls (E 2) m - 2 * Ls (E 3
   rw [Ls_count (E 5) (by decide +kernel) m]
   rw [Ls_count (E 6) (by decide +kernel) m]
   rw [Ls_count (E 7) (by decide +kernel) m]
-  have t0 : -((E 0).count 0 : ℤ) + 2 * ((E 1).count 0 : ℤ) - ((E 2).count 0 : ℤ) - 2 * ((E 3).count 0 : ℤ) + 4 * ((E 4).count 0 : ℤ) - ((E 5).count 0 : ℤ) - 2 * ((E 6).count 0 : ℤ) + ((E 7).count 0 : ℤ) = 0 := by decide +kernel
-  have t1 : -((E 0).count 1 : ℤ) + 2 * ((E 1).count 1 : ℤ) - ((E 2).count 1 : ℤ) - 2 * ((E 3).count 1 : ℤ) + 4 * ((E 4).count 1 : ℤ) - ((E 5).count 1 : ℤ) - 2 * ((E 6).count 1 : ℤ) + ((E 7).count 1 : ℤ) = -3 := by decide +kernel
-  have t2 : -((E 0).count 2 : ℤ) + 2 * ((E 1).count 2 : ℤ) - ((E 2).count 2 : ℤ) - 2 * ((E 3).count 2 : ℤ) + 4 * ((E 4).count 2 : ℤ) - ((E 5).count 2 : ℤ) - 2 * ((E 6).count 2 : ℤ) + ((E 7).count 2 : ℤ) = -3 := by decide +kernel
-  have t3 : -((E 0).count 3 : ℤ) + 2 * ((E 1).count 3 : ℤ) - ((E 2).count 3 : ℤ) - 2 * ((E 3).count 3 : ℤ) + 4 * ((E 4).count 3 : ℤ) - ((E 5).count 3 : ℤ) - 2 * ((E 6).count 3 : ℤ) + ((E 7).count 3 : ℤ) = 5 := by decide +kernel
-  have t4 : -((E 0).count 4 : ℤ) + 2 * ((E 1).count 4 : ℤ) - ((E 2).count 4 : ℤ) - 2 * ((E 3).count 4 : ℤ) + 4 * ((E 4).count 4 : ℤ) - ((E 5).count 4 : ℤ) - 2 * ((E 6).count 4 : ℤ) + ((E 7).count 4 : ℤ) = 0 := by decide +kernel
-  have t5 : -((E 0).count 5 : ℤ) + 2 * ((E 1).count 5 : ℤ) - ((E 2).count 5 : ℤ) - 2 * ((E 3).count 5 : ℤ) + 4 * ((E 4).count 5 : ℤ) - ((E 5).count 5 : ℤ) - 2 * ((E 6).count 5 : ℤ) + ((E 7).count 5 : ℤ) = 3 := by decide +kernel
-  have t6 : -((E 0).count 6 : ℤ) + 2 * ((E 1).count 6 : ℤ) - ((E 2).count 6 : ℤ) - 2 * ((E 3).count 6 : ℤ) + 4 * ((E 4).count 6 : ℤ) - ((E 5).count 6 : ℤ) - 2 * ((E 6).count 6 : ℤ) + ((E 7).count 6 : ℤ) = -2 := by decide +kernel
-  have t7 : -((E 0).count 7 : ℤ) + 2 * ((E 1).count 7 : ℤ) - ((E 2).count 7 : ℤ) - 2 * ((E 3).count 7 : ℤ) + 4 * ((E 4).count 7 : ℤ) - ((E 5).count 7 : ℤ) - 2 * ((E 6).count 7 : ℤ) + ((E 7).count 7 : ℤ) = 3 := by decide +kernel
-  have t8 : -((E 0).count 8 : ℤ) + 2 * ((E 1).count 8 : ℤ) - ((E 2).count 8 : ℤ) - 2 * ((E 3).count 8 : ℤ) + 4 * ((E 4).count 8 : ℤ) - ((E 5).count 8 : ℤ) - 2 * ((E 6).count 8 : ℤ) + ((E 7).count 8 : ℤ) = 1 := by decide +kernel
-  have t9 : -((E 0).count 9 : ℤ) + 2 * ((E 1).count 9 : ℤ) - ((E 2).count 9 : ℤ) - 2 * ((E 3).count 9 : ℤ) + 4 * ((E 4).count 9 : ℤ) - ((E 5).count 9 : ℤ) - 2 * ((E 6).count 9 : ℤ) + ((E 7).count 9 : ℤ) = -3 := by decide +kernel
-  have t10 : -((E 0).count 10 : ℤ) + 2 * ((E 1).count 10 : ℤ) - ((E 2).count 10 : ℤ) - 2 * ((E 3).count 10 : ℤ) + 4 * ((E 4).count 10 : ℤ) - ((E 5).count 10 : ℤ) - 2 * ((E 6).count 10 : ℤ) + ((E 7).count 10 : ℤ) = -1 := by decide +kernel
+  have t0 := ckh1 0 0 0 0 0 0 0 0 0
+  have t1 := ckh2 1 1 1 1 1 1 1 1 3
+  have t2 := ckh2 2 2 2 2 2 2 2 2 3
+  have t3 := ckh1 3 3 3 3 3 3 3 3 5
+  have t4 := ckh1 4 4 4 4 4 4 4 4 0
+  have t5 := ckh1 5 5 5 5 5 5 5 5 3
+  have t6 := ckh2 6 6 6 6 6 6 6 6 2
+  have t7 := ckh1 7 7 7 7 7 7 7 7 3
+  have t8 := ckh1 8 8 8 8 8 8 8 8 1
+  have t9 := ckh2 9 9 9 9 9 9 9 9 3
+  have t10 := ckh2 10 10 10 10 10 10 10 10 1
   linear_combination F m 0 * t0 + F m 1 * t1 + F m 2 * t2 + F m 3 * t3 + F m 4 * t4 + F m 5 * t5 + F m 6 * t6 + F m 7 * t7 + F m 8 * t8 + F m 9 * t9 + F m 10 * t10 + 3 * h1 - 2 * h2 - 3 * h3 - h4
 
 theorem tok_cut (k : ℕ) (hk : k ≤ 6) (w : List Bool) :
@@ -177,8 +184,8 @@ theorem step_flat (B : List ℕ) (hB : Valid B) (w : List Bool) :
     have hk : k ≤ 6 := hB k (by simp)
     have hB' : Valid B := fun x hx => hB x (by simp [hx])
     obtain ⟨r, hr⟩ := flat_cons_true B w
-    rw [flat_cons, List.append_assoc, hr, tok_cut k hk, ← hr, ih hB',
-      show tau (k :: B) = tauT k ++ tau B by simp [tau], flat_append, List.append_assoc]
+    rw [flat_cons, append_assoc, hr, tok_cut k hk, ← hr, ih hB',
+      show tau (k :: B) = tauT k ++ tau B by simp [tau], flat_append, append_assoc]
 
 theorem tau_valid (B : List ℕ) (hB : Valid B) : Valid (tau B) := by
   intro x hx
@@ -195,11 +202,11 @@ theorem E_form (k : ℕ) : ∃ B t, E k = B ++ [t] ∧ Valid B ∧ 7 ≤ t ∧ t
     obtain ⟨B, t, hE, hB, h1, h2⟩ := ih
     have hv : Valid ([0, 3, 4] ++ tau B) := by
       intro x hx
-      rcases List.mem_append.mp hx with h | h
+      rcases List.mem_append.1 hx with h | h
       · simp at h; omega
       · exact tau_valid B hB x h
     have e : E (k + 1) = [0, 3, 4] ++ tau B ++ tauT t := by
-      rw [E, hE, tau_append, List.append_assoc]
+      rw [E, hE, tau_append, append_assoc]
       simp [tau]
     interval_cases t
     · exact ⟨_, 8, e, hv, by norm_num, by norm_num⟩
@@ -207,7 +214,7 @@ theorem E_form (k : ℕ) : ∃ B t, E k = B ++ [t] ∧ Valid B ∧ 7 ≤ t ∧ t
     · exact ⟨_, 10, e, hv, by norm_num, by norm_num⟩
     · refine ⟨[0, 3, 4] ++ tau B ++ [6], 7, by rw [e]; simp [tauT], ?_, le_rfl, by norm_num⟩
       intro x hx
-      rcases List.mem_append.mp hx with h | h
+      rcases List.mem_append.1 hx with h | h
       · exact hv x h
       · simp at h; omega
 

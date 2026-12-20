@@ -1,4 +1,5 @@
 import OMAStatements.S_mo_380869
+open Finset
 
 private lemma tauTerm_eq_second_diff (z : ℂ) (k : ℕ) (hk : 1 ≤ k) :
     OMA.S_mo_380869.tauTerm z k =
@@ -9,24 +10,24 @@ private lemma tauTerm_eq_second_diff (z : ℂ) (k : ℕ) (hk : 1 ≤ k) :
   unfold OMA.S_mo_380869.tauTerm OMA.S_mo_380869.sigmaTerm OMA.S_mo_380869.liTerm
   have hsum :
       ∑ j ∈ Finset.Icc 1 (m + 1), (-1 : ℂ) ^ j * (Nat.choose m (j - 1) : ℂ) * z ^ (j + 1) =
-        -(z ^ 2) * ∑ i ∈ Finset.range (m + 1), (-z) ^ i * (1 : ℂ) ^ (m - i) * (Nat.choose m i : ℂ) := by
-    rw [Finset.mul_sum]
-    refine Finset.sum_nbij (fun j => j - 1) ?_ ?_ ?_ ?_
+        -(z ^ 2) * ∑ i ∈ range (m + 1), (-z) ^ i * (1 : ℂ) ^ (m - i) * (Nat.choose m i : ℂ) := by
+    rw [mul_sum]
+    refine sum_nbij (fun j => j - 1) ?_ ?_ ?_ ?_
     · intro j hj
-      rw [Finset.mem_Icc] at hj
-      rw [Finset.mem_range]
+      rw [mem_Icc] at hj
+      rw [mem_range]
       omega
     · intro j₁ hj₁ j₂ hj₂ h
-      simp only [Finset.mem_coe, Finset.mem_Icc] at hj₁ hj₂
+      simp only [mem_coe, mem_Icc] at hj₁ hj₂
       dsimp only at h
       omega
     · intro i hi
-      simp only [Finset.mem_coe, Finset.mem_range] at hi
+      simp only [mem_coe, mem_range] at hi
       refine ⟨i + 1, ?_, by dsimp only; omega⟩
-      simp only [Finset.mem_coe, Finset.mem_Icc]
+      simp only [mem_coe, mem_Icc]
       omega
     · intro j hj
-      rw [Finset.mem_Icc] at hj
+      rw [mem_Icc] at hj
       obtain ⟨i, rfl⟩ : ∃ i, j = i + 1 := ⟨j - 1, by omega⟩
       simp only [Nat.add_sub_cancel, one_pow, mul_one, pow_succ]
       ring
@@ -42,5 +43,5 @@ private lemma tauTerm_eq_second_diff (z : ℂ) (k : ℕ) (hk : 1 ≤ k) :
 
 theorem OMA.solution : type_of% @OMA.S_mo_380869.main := by
   intro ι s z k hk
-  simp only [tauTerm_eq_second_diff _ k hk, Finset.sum_sub_distrib, Finset.sum_add_distrib,
-    Finset.mul_sum]
+  simp only [tauTerm_eq_second_diff _ k hk, sum_sub_distrib, sum_add_distrib,
+    mul_sum]

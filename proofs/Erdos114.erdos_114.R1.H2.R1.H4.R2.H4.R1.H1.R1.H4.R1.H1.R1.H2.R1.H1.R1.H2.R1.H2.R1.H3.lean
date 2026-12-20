@@ -1,5 +1,12 @@
 import OMAReductions.R_Erdos114_erdos_114_R1_H2_R1_H4_R2_H4_R1_H1_R1_H4_R1_H1_R1_H2_R1_H1_R1_H2_R1_H2_R1
 import Mathlib
+open Rat (cast_natCast)
+open Bool (and_eq_true)
+open Function (comp_apply)
+open Multiset (map_coe prod_coe sum_coe)
+open List (map_ofFn sum_ofFn)
+open Nat (cast_zero choose_pos fast_choose sub_le)
+open MvPolynomial (psum)
 
 noncomputable section
 
@@ -38,37 +45,29 @@ open Polynomial Finset
 namespace EHP
 
 set_option maxHeartbeats 0 in
+section
 set_option maxRecDepth 60000 in
+section
 def elementaryPolynomial {α K : Type*} [CommSemiring K] (s : Finset α) (a : α→K) : K[X] :=
   ∏ i∈s, (1+C (a i)*X)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 60000 in
 def elementaryCoeff {α K : Type*} [CommSemiring K] (s : Finset α) (a : α→K) (k : ℕ) : K :=
   (elementaryPolynomial s a).coeff k
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 60000 in
 theorem elementaryPolynomial_insert {α K : Type*} [DecidableEq α] [CommSemiring K]
     (s : Finset α) (a : α→K) (i : α) (hi : i∉s) :
     elementaryPolynomial (insert i s) a=(1+C (a i)*X)*elementaryPolynomial s a := by
   exact Finset.prod_insert hi
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 60000 in
 theorem elementaryCoeff_empty {α K : Type*} [CommSemiring K] (a : α→K) (k : ℕ) :
     elementaryCoeff ∅ a k=if k=0 then 1 else 0 := by
   simp [elementaryCoeff,elementaryPolynomial,coeff_one]
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 60000 in
 theorem elementaryCoeff_zero {α K : Type*} [CommSemiring K] (s : Finset α) (a : α→K) :
     elementaryCoeff s a 0=1 := by
   classical
   simp [elementaryCoeff,elementaryPolynomial,coeff_zero_prod]
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 60000 in
 theorem elementaryCoeff_insert_succ {α K : Type*} [DecidableEq α] [CommSemiring K]
     (s : Finset α) (a : α→K) (i : α) (hi : i∉s) (k : ℕ) :
     elementaryCoeff (insert i s) a (k+1)=elementaryCoeff s a (k+1)+a i*elementaryCoeff s a k := by
@@ -76,8 +75,6 @@ theorem elementaryCoeff_insert_succ {α K : Type*} [DecidableEq α] [CommSemirin
   rw [elementaryPolynomial_insert s a i hi,add_mul,one_mul,mul_assoc,coeff_add,coeff_C_mul]
   simp only [coeff_X_mul]
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 60000 in
 theorem elementaryCoeff_nonneg {α : Type*} (s : Finset α) (a : α→ℝ)
     (ha : ∀ i∈s,0 ≤ a i) (k : ℕ) : 0 ≤ elementaryCoeff s a k := by
   classical
@@ -91,8 +88,6 @@ theorem elementaryCoeff_nonneg {α : Type*} (s : Finset α) (a : α→ℝ)
       exact add_nonneg (ih (fun j hj => ha j (mem_insert_of_mem hj)) _)
         (mul_nonneg (ha i (mem_insert_self _ _)) (ih (fun j hj => ha j (mem_insert_of_mem hj)) _))
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 60000 in
 theorem elementaryCoeff_norm_le {α : Type*} (s : Finset α) (a : α→ℂ) (k : ℕ) :
     ‖elementaryCoeff s a k‖ ≤ elementaryCoeff s (fun i => ‖a i‖) k := by
   classical
@@ -107,8 +102,6 @@ theorem elementaryCoeff_norm_le {α : Type*} (s : Finset α) (a : α→ℂ) (k :
       exact (norm_add_le _ _).trans (add_le_add (ih _)
         (by rw [norm_mul]; exact mul_le_mul_of_nonneg_left (ih _) (norm_nonneg _)))
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 60000 in
 theorem elementaryPolynomial_derivative {α K : Type*} [DecidableEq α] [CommSemiring K]
     (s : Finset α) (a : α→K) :
     (elementaryPolynomial s a).derivative=
@@ -118,8 +111,6 @@ theorem elementaryPolynomial_derivative {α K : Type*} [DecidableEq α] [CommSem
   simp only [derivative_add,derivative_one,derivative_mul,derivative_C,zero_mul,
     derivative_X,mul_one,one_mul,zero_add,add_zero,mul_comm]
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 60000 in
 theorem elementaryCoeff_weighted_erase_sum {α K : Type*} [DecidableEq α] [CommSemiring K]
     (s : Finset α) (a : α→K) (k : ℕ) :
     ∑ i∈s, a i*elementaryCoeff (s.erase i) a k=(k+1:ℕ)*elementaryCoeff s a (k+1) := by
@@ -127,15 +118,13 @@ theorem elementaryCoeff_weighted_erase_sum {α K : Type*} [DecidableEq α] [Comm
   simp only [coeff_derivative,finsetSum_coeff,coeff_C_mul] at h
   simpa only [elementaryCoeff,mul_comm,Nat.cast_add,Nat.cast_one] using h.symm
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 60000 in
 theorem elementaryCoeff_erase_sum {α K : Type*} [DecidableEq α] [CommRing K]
     (s : Finset α) (a : α→K) (k : ℕ) :
     ∑ i∈s, elementaryCoeff (s.erase i) a k=((s.card:K)-k)*elementaryCoeff s a k := by
   have he (i:α) (hi:i∈s) : elementaryPolynomial s a=
       elementaryPolynomial (s.erase i) a+X*(C (a i)*elementaryPolynomial (s.erase i) a) := by
     have hh := elementaryPolynomial_insert (s.erase i) a i (notMem_erase _ _)
-    rw [Finset.insert_erase hi] at hh
+    rw [insert_erase hi] at hh
     rw [hh]
     ring
   have hp : C (s.card:K)*elementaryPolynomial s a=
@@ -143,17 +132,19 @@ theorem elementaryCoeff_erase_sum {α K : Type*} [DecidableEq α] [CommRing K]
     calc
       _=∑ i∈s,elementaryPolynomial s a := by simp
       _=∑ i∈s,(elementaryPolynomial (s.erase i) a+X*(C (a i)*elementaryPolynomial (s.erase i) a)) :=
-        Finset.sum_congr rfl he
+        sum_congr rfl he
       _=_ := by rw [sum_add_distrib,← mul_sum,elementaryPolynomial_derivative]
   have h := congrArg (fun P:K[X] => P.coeff k) hp
   rw [coeff_C_mul,coeff_add,finsetSum_coeff] at h
   cases k with
-  | zero => simpa only [elementaryCoeff,coeff_X_mul_zero,mul_zero,Nat.cast_zero,sub_zero,add_zero] using h.symm
+  | zero => simpa only [elementaryCoeff,coeff_X_mul_zero,mul_zero,cast_zero,sub_zero,add_zero] using h.symm
   | succ k =>
     rw [coeff_X_mul,coeff_derivative] at h
     unfold elementaryCoeff
     push_cast at h ⊢
     linear_combination -h
+end
+end
 
 end EHP
 
@@ -174,21 +165,21 @@ open Polynomial Finset
 namespace EHP
 
 set_option maxHeartbeats 0 in
+section
 set_option maxRecDepth 60000 in
+section
 theorem elementaryCoeff_erase_difference {α : Type*} [DecidableEq α]
     (s : Finset α) (a : α→ℝ) (i j : α) (hi : i∈s) (hj : j∈s) (hij : i ≠ j) (k : ℕ) :
     elementaryCoeff (s.erase i) a (k+1)-elementaryCoeff (s.erase j) a (k+1)=
       (a j-a i)*elementaryCoeff ((s.erase i).erase j) a k := by
-  have hji : j∈s.erase i := mem_erase.mpr ⟨hij.symm,hj⟩
-  have hij' : i∈s.erase j := mem_erase.mpr ⟨hij,hi⟩
+  have hji : j∈s.erase i := mem_erase.2 ⟨hij.symm,hj⟩
+  have hij' : i∈s.erase j := mem_erase.2 ⟨hij,hi⟩
   have h1 := elementaryCoeff_insert_succ ((s.erase i).erase j) a j (notMem_erase _ _) k
   have h2 := elementaryCoeff_insert_succ ((s.erase j).erase i) a i (notMem_erase _ _) k
   rw [insert_erase hji] at h1
   rw [insert_erase hij',erase_right_comm (a := j) (b := i)] at h2
   linear_combination h1-h2
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 60000 in
 theorem elementaryCoeff_erase_covariance {α : Type*} [DecidableEq α]
     (s : Finset α) (a : α→ℝ) (ha : ∀ i∈s,0 ≤ a i) (k : ℕ) :
     (s.card:ℝ)*(∑ i∈s,a i*elementaryCoeff (s.erase i) a k) ≤ 
@@ -205,8 +196,8 @@ theorem elementaryCoeff_erase_covariance {α : Type*} [DecidableEq α]
       have hn := elementaryCoeff_nonneg ((s.erase i).erase j) a
         (fun l hl => ha l (mem_of_mem_erase (mem_of_mem_erase hl))) k
       nlinarith [mul_nonneg (sq_nonneg (a i-a j)) hn]
-  have h := Finset.sum_nonpos (s := s) (fun i hi =>
-    Finset.sum_nonpos (s := s) (fun j hj => hp i hi j hj))
+  have h := sum_nonpos (s := s) (fun i hi =>
+    sum_nonpos (s := s) (fun j hj => hp i hi j hj))
   have he : (∑ i∈s,∑ j∈s,(a i-a j)*(e i-e j))=
       2*((s.card:ℝ)*(∑ i∈s,a i*e i)-(∑ i∈s,a i)*(∑ i∈s,e i)) := by
     simp_rw [sub_mul,mul_sub,sum_sub_distrib]
@@ -219,8 +210,6 @@ theorem elementaryCoeff_erase_covariance {α : Type*} [DecidableEq α]
   change (s.card:ℝ)*(∑ i∈s,a i*e i) ≤ (∑ i∈s,a i)*(∑ i∈s,e i)
   linarith
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 60000 in
 theorem elementaryCoeff_step_bound {α : Type*} [DecidableEq α]
     (s : Finset α) (a : α→ℝ) (ha : ∀ i∈s,0 ≤ a i) (k : ℕ) :
     (s.card:ℝ)*((k:ℝ)+1)*elementaryCoeff s a (k+1) ≤ 
@@ -230,19 +219,17 @@ theorem elementaryCoeff_step_bound {α : Type*} [DecidableEq α]
   push_cast at h
   nlinarith [h]
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 60000 in
 theorem elementaryCoeff_mean_bound {α : Type*} [DecidableEq α]
     (s : Finset α) (hs : s.Nonempty) (a : α→ℝ) (ha : ∀ i∈s,0 ≤ a i)
     (k : ℕ) (hk : k ≤ s.card) :
     elementaryCoeff s a k ≤ (s.card.choose k:ℝ)*((∑ i∈s,a i)/(s.card:ℝ))^k := by
   have hmpos : (0:ℝ) < s.card := by exact_mod_cast hs.card_pos
-  have hS : 0 ≤ ∑ i∈s,a i := Finset.sum_nonneg ha
+  have hS : 0 ≤ ∑ i∈s,a i := sum_nonneg ha
   induction k with
   | zero => simp [elementaryCoeff_zero]
   | succ k ih =>
     have hk' : k ≤ s.card := by omega
-    have hkR : (k:ℝ) ≤ s.card := by exact_mod_cast hk'
+    have hkR : (k:ℝ) ≤ s.card := mod_cast hk'
     have hi := ih hk'
     have hstep := elementaryCoeff_step_bound s a ha k
     have hchoose : ((k:ℝ)+1)*(s.card.choose (k+1):ℝ)=
@@ -250,7 +237,7 @@ theorem elementaryCoeff_mean_bound {α : Type*} [DecidableEq α]
       have hc := congrArg (fun n:ℕ => (n:ℝ)) (Nat.choose_succ_right_eq s.card k)
       push_cast [Nat.cast_sub hk'] at hc
       nlinarith [hc]
-    have hmul := mul_le_mul_of_nonneg_left hi (mul_nonneg (sub_nonneg.mpr hkR) hS)
+    have hmul := mul_le_mul_of_nonneg_left hi (mul_nonneg (sub_nonneg.2 hkR) hS)
     have he : (s.card:ℝ)*((k:ℝ)+1)*
         ((s.card.choose (k+1):ℝ)*((∑ i∈s,a i)/(s.card:ℝ))^(k+1))=
         ((s.card:ℝ)-k)*(∑ i∈s,a i)*
@@ -261,12 +248,10 @@ theorem elementaryCoeff_mean_bound {α : Type*} [DecidableEq α]
             ((∑ i∈s,a i)/(s.card:ℝ))^k := by field_simp
         _=_ := by rw [hchoose]; ring
     have hpos : 0 < (s.card:ℝ)*((k:ℝ)+1) := by positivity
-    apply (mul_le_mul_iff_right₀ hpos).mp
+    apply (mul_le_mul_iff_right₀ hpos).1
     rw [he]
     exact hstep.trans hmul
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 60000 in
 theorem elementaryCoeff_norm_mean_bound {m:ℕ} (hm:0 < m) (w:Fin m→ℂ) (k:ℕ) (hk:k ≤ m)
     (W:ℝ) (hW:∑ i,‖w i‖ ≤ W) :
     ‖elementaryCoeff univ w k‖ ≤ (m.choose k:ℝ)*(W/(m:ℝ))^k := by
@@ -276,6 +261,8 @@ theorem elementaryCoeff_norm_mean_bound {m:ℕ} (hm:0 < m) (w:Fin m→ℂ) (k:�
   simp only [card_univ,Fintype.card_fin] at hmean
   refine (elementaryCoeff_norm_le univ w k).trans (hmean.trans ?_)
   gcongr
+end
+end
 
 end EHP
 
@@ -297,47 +284,47 @@ open Polynomial Finset
 namespace EHP
 
 set_option maxHeartbeats 0 in
+section
 set_option maxRecDepth 60000 in
+section
 theorem elementaryPolynomial_natDegree {α K : Type*} [CommSemiring K] [Nontrivial K]
     (s:Finset α) (a:α→K) : (elementaryPolynomial s a).natDegree ≤ s.card := by
   unfold elementaryPolynomial
   apply (natDegree_prod_le _ _).trans
   calc
-    _ ≤ ∑ _i∈s,1 := Finset.sum_le_sum fun i _ =>
+    _ ≤ ∑ _i∈s,1 := sum_le_sum fun i _ =>
       (natDegree_add_le _ _).trans (max_le (by simp)
         (natDegree_mul_le.trans (by simp)))
     _=_ := by simp
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 60000 in
 theorem elementary_product_expansion {α K : Type*} [CommSemiring K] [Nontrivial K]
     (s:Finset α) (a:α→K) (t:K) :
     (∏ i∈s,(1+a i*t))=∑ j∈range (s.card+1), elementaryCoeff s a j*t^j := by
   have h := Polynomial.eval_eq_sum_range' (Nat.lt_succ_of_le (elementaryPolynomial_natDegree s a)) t
   simpa only [elementaryPolynomial,elementaryCoeff,eval_prod,eval_add,eval_one,eval_mul,eval_C,eval_X] using h
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 60000 in
 theorem elementary_homogeneous_expansion {α K : Type*} [Field K]
     (s:Finset α) (a:α→K) (x y:K) (hx:x ≠ 0) :
     (∏ i∈s,(x+a i*y))=∑ j∈range (s.card+1), elementaryCoeff s a j*x^(s.card-j)*y^j := by
   classical
   calc
     _=x^s.card*(∏ i∈s,(1+a i*(y/x))) := by
-      rw [← Finset.prod_const,← Finset.prod_mul_distrib]
-      apply Finset.prod_congr rfl
+      rw [← prod_const,← prod_mul_distrib]
+      apply prod_congr rfl
       intro i _
       field_simp
     _=x^s.card*(∑ j∈range (s.card+1),elementaryCoeff s a j*(y/x)^j) := by
       rw [elementary_product_expansion]
     _=_ := by
       rw [Finset.mul_sum]
-      apply Finset.sum_congr rfl
+      apply sum_congr rfl
       intro j hj
-      have hj' : j ≤ s.card := Nat.le_of_lt_succ (Finset.mem_range.mp hj)
+      have hj' : j ≤ s.card := Nat.le_of_lt_succ (Finset.mem_range.1 hj)
       rw [div_pow,← Nat.sub_add_cancel hj',pow_add]
       field_simp
       simp only [Nat.add_sub_cancel] <;> ring
+end
+end
 
 end EHP
 
@@ -359,27 +346,27 @@ open Polynomial Finset Set
 namespace EHP
 
 set_option maxHeartbeats 0 in
+section
 set_option maxRecDepth 60000 in
+section
 theorem monic_root_elementary_expansion (p:ℂ[X]) (hp:p.Monic)
     (ξ:Fin p.natDegree→ℂ) (hξ:(List.ofFn ξ:Multiset ℂ)=p.roots) :
     p=∑ j∈range (p.natDegree+1), C ((-1:ℂ)^j*elementaryCoeff univ ξ j)*X^(p.natDegree-j) := by
   apply Polynomial.eq_of_infinite_eval_eq
-  apply (Set.finite_singleton (0:ℂ)).infinite_compl.mono
+  apply (finite_singleton (0:ℂ)).infinite_compl.mono
   intro z hz
   have hz0 : z ≠ 0 := hz
   change p.eval z=_
   rw [(IsAlgClosed.splits p).eval_eq_prod_roots_of_monic hp,← hξ]
-  simp only [Multiset.map_coe,List.map_ofFn,Multiset.prod_coe,List.prod_ofFn,Function.comp_apply]
+  simp only [map_coe,map_ofFn,prod_coe,List.prod_ofFn,comp_apply]
   have he := elementary_homogeneous_expansion (univ:Finset (Fin p.natDegree)) ξ z (-1) hz0
   simp only [card_univ,Fintype.card_fin,mul_neg_one,← sub_eq_add_neg] at he
   rw [he]
   simp only [eval_finsetSum,eval_mul,eval_C,eval_pow,eval_X]
-  apply Finset.sum_congr rfl
+  apply sum_congr rfl
   intros
   ring
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 60000 in
 theorem monic_root_elementary_coeff (p:ℂ[X]) (hp:p.Monic)
     (ξ:Fin p.natDegree→ℂ) (hξ:(List.ofFn ξ:Multiset ℂ)=p.roots)
     (j:ℕ) (hj:j ≤ p.natDegree) :
@@ -388,15 +375,13 @@ theorem monic_root_elementary_coeff (p:ℂ[X]) (hp:p.Monic)
     (monic_root_elementary_expansion p hp ξ hξ)
   rw [he]
   simp only [finsetSum_coeff,coeff_C_mul_X_pow]
-  rw [Finset.sum_eq_single_of_mem j (mem_range.mpr (Nat.lt_succ_of_le hj))]
+  rw [sum_eq_single_of_mem j (mem_range.2 (Nat.lt_succ_of_le hj))]
   · simp
   · intro b hb hbj
-    have hb' := mem_range.mp hb
+    have hb' := mem_range.1 hb
     have hne : p.natDegree-j ≠ p.natDegree-b := by omega
     simp [hne,hne.symm]
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 60000 in
 theorem monic_coefficient_root_mean_bound (p:ℂ[X]) (hp:p.Monic) (hn:0 < p.natDegree)
     (ξ:Fin p.natDegree→ℂ) (hξ:(List.ofFn ξ:Multiset ℂ)=p.roots)
     (j:ℕ) (hj:j ≤ p.natDegree) :
@@ -405,6 +390,8 @@ theorem monic_coefficient_root_mean_bound (p:ℂ[X]) (hp:p.Monic) (hn:0 < p.natD
   rw [monic_root_elementary_coeff p hp ξ hξ j hj]
   simp only [norm_mul,norm_pow,norm_neg,norm_one,one_pow,one_mul]
   exact elementaryCoeff_norm_mean_bound hn ξ j hj _ le_rfl
+end
+end
 
 end EHP
 
@@ -435,12 +422,12 @@ theorem monic_newton_coefficient_bound (G : ℂ[X]) (hG : G.Monic)
       ∑ j∈range k, ‖G.coeff (G.natDegree-j)‖*‖∑ i, ξ i^(k-j)‖ := by
   classical
   have he (j : ℕ) (hj : j ≤ G.natDegree) : ‖G.coeff (G.natDegree-j)‖=‖G.roots.esymm j‖ := by
-    rw [Polynomial.coeff_eq_esymm_roots_of_splits (IsAlgClosed.splits G) (Nat.sub_le _ _),
+    rw [Polynomial.coeff_eq_esymm_roots_of_splits (IsAlgClosed.splits G) (sub_le _ _),
       Nat.sub_sub_self hj,hG.leadingCoeff,one_mul,norm_mul,norm_pow,norm_neg,norm_one,one_pow,one_mul]
   have hn := congrArg (fun q => (MvPolynomial.aeval ξ) q)
     (MvPolynomial.mul_esymm_eq_sum (Fin G.natDegree) ℂ k)
   simp only [map_mul,map_sum,map_natCast,map_pow,map_neg,map_one,MvPolynomial.aeval_esymm_eq_multiset_esymm,
-    Fin.univ_val_map,hξ,MvPolynomial.psum,MvPolynomial.aeval_X] at hn
+    Fin.univ_val_map,hξ,psum,MvPolynomial.aeval_X] at hn
   rw [he k hk]
   calc
     (k:ℝ)*‖G.roots.esymm k‖ = ‖(k:ℂ)*G.roots.esymm k‖ := by simp
@@ -452,11 +439,11 @@ theorem monic_newton_coefficient_bound (G : ℂ[X]) (hG : G.Monic)
       apply (norm_sum_le _ _).trans_eq
       simp only [norm_mul,norm_pow,norm_neg,norm_one,one_pow,one_mul]
     _ = _ := by
-      rw [Finset.sum_filter,Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk,Finset.sum_range_succ]
+      rw [sum_filter,Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk,Finset.sum_range_succ]
       simp only [lt_irrefl,if_false,add_zero]
-      apply Finset.sum_congr rfl
+      apply sum_congr rfl
       intro j hj
-      rw [if_pos (mem_range.mp hj),he j ((mem_range.mp hj).le.trans hk)]
+      rw [if_pos (mem_range.1 hj),he j ((mem_range.1 hj).le.trans hk)]
 
 
 set_option maxHeartbeats 0 in
@@ -485,16 +472,16 @@ theorem centered_monic_coefficient_majorant (G : ℂ[X]) (hG : G.Monic) (hc : Is
     apply le_trans _ (hB j hj₂ hj)
     refine le_min ?_ ?_
     · apply (monic_coefficient_root_mean_bound G hG hm ξ hξ j hj).trans
-      have hnn : 0 ≤ ∑ i, ‖ξ i‖ := Finset.sum_nonneg (fun i _ => norm_nonneg _)
+      have hnn : 0 ≤ ∑ i, ‖ξ i‖ := sum_nonneg (fun i _ => norm_nonneg _)
       gcongr
-    · apply (le_div_iff₀ (by positivity : (0:ℝ) < j)).mpr
+    · apply (le_div_iff₀ (by positivity : (0:ℝ) < j)).2
       rw [mul_comm]
       apply (monic_newton_coefficient_bound G hG ξ hξ j hj).trans
-      apply Finset.sum_le_sum
+      apply sum_le_sum
       intro l hl
-      have hlj := mem_range.mp hl
+      have hlj := mem_range.1 hl
       have hleft := ih l hlj (hlj.le.trans hj)
-      exact mul_le_mul hleft (hP (j-l) (by omega) ((Nat.sub_le _ _).trans hj))
+      exact mul_le_mul hleft (hP (j-l) (by omega) ((sub_le _ _).trans hj))
         (norm_nonneg _) ((norm_nonneg _).trans hleft)
 
 end EHP
@@ -516,34 +503,26 @@ namespace EHP
 
 
 set_option maxHeartbeats 0 in
+section
 set_option maxRecDepth 60000 in
+section
 def labeledPolynomial {m : ℕ} (ξ : Fin m → ℂ) : ℂ[X] := ∏ j, (X-C (ξ j))
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 60000 in
 theorem labeledPolynomial_monic {m : ℕ} (ξ : Fin m → ℂ) : (labeledPolynomial ξ).Monic :=
   monic_prod_X_sub_C ξ univ
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 60000 in
 theorem labeledPolynomial_degree {m : ℕ} (ξ : Fin m → ℂ) : (labeledPolynomial ξ).natDegree=m := by
   simp [labeledPolynomial]
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 60000 in
 theorem labeledPolynomial_ofMultiset {m : ℕ} (ξ : Fin m → ℂ) :
     labeledPolynomial ξ = ofMultiset (List.ofFn ξ : Multiset ℂ) := by
-  simp only [labeledPolynomial,ofMultiset_apply,Multiset.map_coe,List.map_ofFn,
-    Multiset.prod_coe,List.prod_ofFn,Function.comp_apply]
+  simp only [labeledPolynomial,ofMultiset_apply,map_coe,map_ofFn,
+    prod_coe,List.prod_ofFn,comp_apply]
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 60000 in
 theorem labeledPolynomial_roots {m : ℕ} (ξ : Fin m → ℂ) :
     (labeledPolynomial ξ).roots=(List.ofFn ξ : Multiset ℂ) := by
   rw [labeledPolynomial_ofMultiset,roots_ofMultiset]
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 60000 in
 theorem labeledPolynomial_of_enumeration (P : ℂ[X]) (hP : P.Monic) {m : ℕ} (ξ : Fin m → ℂ)
     (hξ : (List.ofFn ξ : Multiset ℂ)=P.roots) : labeledPolynomial ξ=P := by
   rw [labeledPolynomial_ofMultiset,hξ]
@@ -551,13 +530,9 @@ theorem labeledPolynomial_of_enumeration (P : ℂ[X]) (hP : P.Monic) {m : ℕ} (
     (IsAlgClosed.splits P).natDegree_eq_card_roots.symm
 
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 60000 in
 def peelBinomial (m k d : ℕ) : ℤ :=
   (if d=0 then 0 else (k.choose (d-1):ℤ))-(m:ℤ)*(k.choose d:ℤ)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 60000 in
 theorem coeff_peeled_monomial (a : ℂ) (m k d : ℕ) :
     (((X-C ((m:ℂ)*a))*(X+C a)^k).coeff d) =
       (peelBinomial m k d:ℂ)*a^(k+1-d) := by
@@ -571,18 +546,14 @@ theorem coeff_peeled_monomial (a : ℂ) (m k d : ℕ) :
     by_cases hd : d+1 ≤ k
     · rw [show k+1-(d+1)=k-d by omega,show k-d=(k-(d+1))+1 by omega,pow_succ]
       ring
-    · rw [Nat.choose_eq_zero_of_lt (by omega : k < d+1),Nat.cast_zero]
+    · rw [Nat.choose_eq_zero_of_lt (by omega : k < d+1),cast_zero]
       rw [show k+1-(d+1)=k-d by omega]
       ring
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 60000 in
 theorem peelBinomial_zero {m k d : ℕ} (h : k+1 < d) : peelBinomial m k d=0 := by
   simp [peelBinomial,show d ≠ 0 by omega,Nat.choose_eq_zero_of_lt (by omega : k < d-1),
     Nat.choose_eq_zero_of_lt (by omega : k < d)]
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 60000 in
 theorem labeledPolynomial_remove {m : ℕ} (hm : 0 < m) (ξ : Fin (m+1) → ℂ) (i : Fin (m+1)) :
     let a := ξ i/(m:ℂ)
     let J := labeledPolynomial (fun j => ξ (i.succAbove j)+a)
@@ -600,8 +571,6 @@ theorem labeledPolynomial_remove {m : ℕ} (hm : 0 < m) (ξ : Fin (m+1) → ℂ)
   rw [sub_comp,X_comp,C_comp,map_add]
   ring
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 60000 in
 theorem coeff_peeled_polynomial (J : ℂ[X]) (m : ℕ) (hd : J.natDegree=m) (a : ℂ) (d : ℕ) :
     (((X-C ((m:ℂ)*a))*J.comp (X+C a)).coeff d) =
       ∑ q∈range (m+1), J.coeff (m-q)*(peelBinomial m (m-q) d:ℂ)*a^(m-q+1-d) := by
@@ -615,6 +584,8 @@ theorem coeff_peeled_polynomial (J : ℂ[X]) (m : ℕ) (hd : J.natDegree=m) (a :
   intro q _
   rw [mul_comp,C_comp,pow_comp,X_comp,mul_left_comm,coeff_C_mul,coeff_peeled_monomial]
   ring
+end
+end
 
 end EHP
 
@@ -634,43 +605,37 @@ open Polynomial
 namespace EHP
 
 set_option maxHeartbeats 0 in
+section
 set_option maxRecDepth 60000 in
+section
 def monicIteratedDerivative (F : ℂ[X]) (k : ℕ) : ℂ[X] :=
   C (F.natDegree.descFactorial k : ℂ)⁻¹ * derivative^[k] F
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 60000 in
 theorem iterated_derivative_top_coeff (F : ℂ[X]) (hF : F.Monic)
     (k : ℕ) (hk : k ≤ F.natDegree) :
     (derivative^[k] F).coeff (F.natDegree-k) = (F.natDegree.descFactorial k : ℂ) := by
   rw [coeff_iterate_derivative, Nat.sub_add_cancel hk, hF.coeff_natDegree,
     nsmul_eq_mul, mul_one]
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 60000 in
 theorem monicIteratedDerivative_natDegree (F : ℂ[X]) (hF : F.Monic)
     (k : ℕ) (hk : k ≤ F.natDegree) :
     (monicIteratedDerivative F k).natDegree = F.natDegree-k := by
   have hc : (F.natDegree.descFactorial k : ℂ)  ≠  0 := by
-    exact_mod_cast (Nat.descFactorial_pos.mpr hk).ne'
+    exact_mod_cast (Nat.descFactorial_pos.2 hk).ne'
   rw [monicIteratedDerivative, natDegree_C_mul (inv_ne_zero hc)]
   apply natDegree_eq_of_le_of_coeff_ne_zero (natDegree_iterate_derivative F k)
   rw [iterated_derivative_top_coeff F hF k hk]
   exact hc
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 60000 in
 theorem monicIteratedDerivative_monic (F : ℂ[X]) (hF : F.Monic)
     (k : ℕ) (hk : k ≤ F.natDegree) : (monicIteratedDerivative F k).Monic := by
   have hc : (F.natDegree.descFactorial k : ℂ)  ≠  0 := by
-    exact_mod_cast (Nat.descFactorial_pos.mpr hk).ne'
+    exact_mod_cast (Nat.descFactorial_pos.2 hk).ne'
   change (monicIteratedDerivative F k).leadingCoeff = 1
   rw [← coeff_natDegree, monicIteratedDerivative_natDegree F hF k hk,
     monicIteratedDerivative, coeff_C_mul, iterated_derivative_top_coeff F hF k hk,
     inv_mul_cancel₀ hc]
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 60000 in
 theorem monicIteratedDerivative_centered (F : ℂ[X]) (hF : F.Monic)
     (hcenter : IsCentered F) (k : ℕ) (hk : k  <  F.natDegree) :
     IsCentered (monicIteratedDerivative F k) := by
@@ -681,13 +646,13 @@ theorem monicIteratedDerivative_centered (F : ℂ[X]) (hF : F.Monic)
   change F.coeff (F.natDegree-1) = 0 at hcenter
   rw [hcenter, smul_zero, mul_zero]
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 60000 in
 theorem monicIteratedDerivative_identity (F : ℂ[X]) (k : ℕ) (hk : k ≤ F.natDegree) :
     derivative^[k] F = C (F.natDegree.descFactorial k : ℂ)*monicIteratedDerivative F k := by
   have hc : (F.natDegree.descFactorial k : ℂ)  ≠  0 := by
-    exact_mod_cast (Nat.descFactorial_pos.mpr hk).ne'
+    exact_mod_cast (Nat.descFactorial_pos.2 hk).ne'
   rw [monicIteratedDerivative, ← mul_assoc, ← C_mul, mul_inv_cancel₀ hc, C_1, one_mul]
+end
+end
 
 end EHP
 
@@ -705,7 +670,9 @@ namespace EHP
 
 
 set_option maxHeartbeats 0 in
+section
 set_option maxRecDepth 60000 in
+section
 def interpolationRootCoefficient {𝕜 : Type*} [Field 𝕜] (m : ℕ) (A : 𝕜) (i : ℕ) : 𝕜 :=
   let S := 1000*A/433
   let D := (S+A)/((m:𝕜)-1)
@@ -714,22 +681,20 @@ def interpolationRootCoefficient {𝕜 : Type*} [Field 𝕜] (m : ℕ) (A : 𝕜
   | 1 => 0
   | 2 => (A^2+(S-A)*D)/2
   | 3 => (A^3+(S-A)*D^2)/3
-  | j+4 => (Nat.fast_choose m (j+4):𝕜)*(S/(m:𝕜))^(j+4)
+  | j+4 => (fast_choose m (j+4):𝕜)*(S/(m:𝕜))^(j+4)
 
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 60000 in
 def interpolationSliceBound {𝕜 : Type*} [Field 𝕜] (n k : ℕ) (A s H v : 𝕜) (j : ℕ) : 𝕜 :=
   s*(2*s)^(k-(j+1))*(n.descFactorial k:𝕜)*v^(n-k)/(j.factorial:𝕜)+
-    (Nat.fast_choose n j:𝕜)*(H+(1000*A/433)/((n-k:ℕ):𝕜))^(n-j)
+    (fast_choose n j:𝕜)*(H+(1000*A/433)/((n-k:ℕ):𝕜))^(n-j)
 
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 60000 in
 def interpolationCoefficientBound {𝕜 : Type*} [Field 𝕜] (n k : ℕ) (A : 𝕜) (U : ℕ → 𝕜)
     (j : ℕ) : 𝕜 :=
   if j < k then U j else
-    ((Nat.fast_choose n (n-j):𝕜)/(Nat.fast_choose (n-k) (n-j):𝕜))*interpolationRootCoefficient (n-k) A (n-j)
+    ((fast_choose n (n-j):𝕜)/(fast_choose (n-k) (n-j):𝕜))*interpolationRootCoefficient (n-k) A (n-j)
+end
+end
 
 end EHP
 
@@ -746,26 +711,20 @@ open Finset
 namespace EHP.Certificates
 
 set_option maxHeartbeats 0 in
+section
 set_option maxRecDepth 60000 in
+section
 def peelCap (g : Array ℕ) (j : ℕ) : ℚ := (g[j]?.getD 0:ℚ)/10^50
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 60000 in
-def peelMean (n j : ℕ) : ℚ := (Nat.fast_choose n j:ℚ)*((1000/433)/(n:ℚ))^j
+def peelMean (n j : ℕ) : ℚ := (fast_choose n j:ℚ)*((1000/433)/(n:ℚ))^j
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 60000 in
 def peelNewton (g : Array ℕ) (j : ℕ) (h : ℚ) : ℚ :=
   (∑ i∈range j, if j-i=1 then 0 else peelCap g i*(1000/433)*h^(j-i-1))/(j:ℚ)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 60000 in
 def peelWeight (m k d : ℕ) : ℚ :=
-  |(if d=0 then 0 else (Nat.fast_choose k (d-1):ℚ))-(m:ℚ)*Nat.fast_choose k d|
+  |(if d=0 then 0 else (fast_choose k (d-1):ℚ))-(m:ℚ)*fast_choose k d|
 
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 60000 in
 def peelTranslated (m j : ℕ) (prev : Array ℕ) (h s : ℚ) : ℚ :=
   ∑ q∈range (m+1), peelCap prev q*s^q*(h/(m:ℚ))^(j-q)*peelWeight m (m-q) (m+1-j)
 
@@ -773,13 +732,9 @@ inductive PeelInterval where
   | newton (upper : ℚ)
   | translated (upper share scale : ℚ)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 60000 in
 def PeelInterval.upper : PeelInterval → ℚ
   | .newton h | .translated h _ _ => h
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 60000 in
 def PeelInterval.valid (c : PeelInterval) (m j : ℕ) (prev curr : Array ℕ) (lo : ℚ) : Prop :=
   lo ≤ c.upper ∧ c.upper ≤ 1 ∧ match c with
     | .newton h => peelNewton curr j h ≤ peelCap curr j
@@ -787,13 +742,9 @@ def PeelInterval.valid (c : PeelInterval) (m j : ℕ) (prev curr : Array ℕ) (l
       0 ≤ b ∧ b < 1 ∧ 0 < s ∧ 1 ≤ ((m:ℚ)+1)*(b/(1+(m:ℚ)*b))*lo+(1-b)*s ∧
       peelTranslated m j prev h s ≤ peelCap curr j
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 60000 in
 instance instDecidablePeelInterval (c : PeelInterval) (m j : ℕ) (prev curr : Array ℕ) (lo : ℚ) :
     Decidable (c.valid m j prev curr lo) := by cases c <;> unfold PeelInterval.valid <;> infer_instance
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 60000 in
 def peelCover (m j : ℕ) (prev curr : Array ℕ) (lo : ℚ) : List PeelInterval → Bool
   | [] => decide (1 ≤ lo)
   | c::cs => decide (c.valid m j prev curr lo) && peelCover m j prev curr c.upper cs
@@ -802,17 +753,15 @@ inductive PeelCoefficientProof where
   | mean
   | intervals (cells : List PeelInterval)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 60000 in
 def PeelCoefficientProof.valid (p : PeelCoefficientProof) (m j : ℕ) (prev curr : Array ℕ) : Prop :=
   match p with
   | .mean => peelMean (m+1) j ≤ peelCap curr j
   | .intervals cells => peelCover m j prev curr 0 cells=true
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 60000 in
 instance instDecidablePeelCoefficient (p : PeelCoefficientProof) (m j : ℕ) (prev curr : Array ℕ) :
     Decidable (p.valid m j prev curr) := by cases p <;> unfold PeelCoefficientProof.valid <;> infer_instance
+end
+end
 
 end EHP.Certificates
 
@@ -864,7 +813,7 @@ theorem root_radius_of_coefficient_sum (P : ℂ[X]) (d : ℕ) (hdeg : P.natDegre
     (z : ℂ) (hz : P.eval z=0) : ‖z‖ < r := by
   by_contra! hout
   let t := ‖z‖/r
-  have ht : 1 ≤ t := (one_le_div hr).mpr hout
+  have ht : 1 ≤ t := (one_le_div hr).2 hout
   have hrt : r*t=‖z‖ := by dsimp [t]; field_simp
   have hsum := Polynomial.eval_eq_sum_range' (p:=P) (hdeg.trans_lt (Nat.lt_succ_self d)) z
   rw [hz,sum_range_succ] at hsum
@@ -874,14 +823,14 @@ theorem root_radius_of_coefficient_sum (P : ℂ[X]) (d : ℕ) (hdeg : P.natDegre
   simp only [norm_mul,norm_pow,norm_neg] at he
   have hh (i : ℕ) (hi : i∈range d) :
       ‖P.coeff i*z^i‖ ≤ B i*r^i*t^d := by
-    have hi' := mem_range.mp hi
+    have hi' := mem_range.1 hi
     rw [norm_mul,norm_pow,←hrt,mul_pow,←mul_assoc]
     exact mul_le_mul (mul_le_mul_of_nonneg_right (hb i hi') (pow_nonneg hr.le i))
       (pow_le_pow_right₀ ht hi'.le) (pow_nonneg (zero_le_one.trans ht) i)
       (mul_nonneg ((norm_nonneg _).trans (hb i hi')) (pow_nonneg hr.le i))
   have hle := (norm_sum_le (range d) (fun i => P.coeff i*z^i)).trans (sum_le_sum hh)
   rw [←sum_mul,←he,←hrt,mul_pow,←mul_assoc] at hle
-  exact hdom.not_ge ((mul_le_mul_iff_left₀ (pow_pos (zero_lt_one.trans_le ht) d)).mp hle)
+  exact hdom.not_ge ((mul_le_mul_iff_left₀ (pow_pos (zero_lt_one.trans_le ht) d)).1 hle)
 end
 end EHP
 
@@ -912,9 +861,9 @@ theorem monicIteratedDerivative_coefficient_ratio (F:ℂ[X]) (k j:ℕ)
     ((F.natDegree.choose j:ℂ)/((F.natDegree-k).choose j:ℂ))*
       (monicIteratedDerivative F k).coeff (F.natDegree-k-j)=F.coeff (F.natDegree-j) := by
   have hdf : (F.natDegree.descFactorial k:ℂ) ≠ 0 := by
-    exact_mod_cast (Nat.descFactorial_pos.mpr hk).ne'
+    exact_mod_cast (Nat.descFactorial_pos.2 hk).ne'
   have hchoose : ((F.natDegree-k).choose j:ℂ) ≠ 0 := by
-    exact_mod_cast (Nat.choose_pos hj).ne'
+    exact_mod_cast (choose_pos hj).ne'
   have hindex : F.natDegree-k-j+k=F.natDegree-j := by omega
   have he : ((F.natDegree-j).descFactorial k:ℂ)*(F.natDegree.choose j:ℂ)=
       (F.natDegree.descFactorial k:ℂ)*((F.natDegree-k).choose j:ℂ) := by
@@ -953,30 +902,26 @@ variable (hPeel : ∀ (m : ℕ), (0  <  m) → ∀ (ξ : Fin (m+1) → ℂ), (�
 
 
 set_option maxHeartbeats 0 in
+section
 set_option maxRecDepth 60000 in
+section
 def PeeledCoefficientBounds (m : ℕ) (g : Array ℕ) : Prop :=
   ∀ (ξ : Fin m → ℂ) (A : ℝ), 0 < A → (∑ i, ξ i)=0 →
     E _ ξ A →
     ∀ j, j ≤ m → ‖(labeledPolynomial ξ).coeff (m-j)‖ ≤ (peelCap g j:ℝ)*A^j
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 60000 in
 theorem peelCap_nonneg (g : Array ℕ) (j : ℕ) : 0 ≤ (peelCap g j:ℝ) := by
   unfold peelCap
   positivity
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 60000 in
 private theorem enumeration_sum_eq {m k : ℕ} {V : Type*} [AddCommMonoid V]
     (ξ : Fin m → ℂ) (η : Fin k → ℂ) (f : ℂ → V)
     (h : (List.ofFn ξ : Multiset ℂ)=(List.ofFn η : Multiset ℂ)) :
     (∑ i, f (ξ i))=∑ i, f (η i) := by
   have hs := congrArg (fun r : Multiset ℂ => (r.map f).sum) h
-  simpa only [Multiset.map_coe,List.map_ofFn,Multiset.sum_coe,List.sum_ofFn,
-    Function.comp_apply] using hs
+  simpa only [map_coe,map_ofFn,sum_coe,sum_ofFn,
+    comp_apply] using hs
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 60000 in
 theorem labeled_coefficient_mean {m : ℕ} (hm : 0 < m) (ξ : Fin m → ℂ) (j : ℕ) (hj : j ≤ m) :
     ‖(labeledPolynomial ξ).coeff (m-j)‖ ≤ (m.choose j:ℝ)*((∑ i, ‖ξ i‖)/(m:ℝ))^j := by
   let P := labeledPolynomial ξ
@@ -986,8 +931,6 @@ theorem labeled_coefficient_mean {m : ℕ} (hm : 0 < m) (ξ : Fin m → ℂ) (j 
   have h := monic_coefficient_root_mean_bound P (labeledPolynomial_monic ξ) (by omega) η hη j (by omega)
   simpa only [hd,he] using h
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 60000 in
 theorem labeled_coefficient_newton {m : ℕ} (ξ : Fin m → ℂ) (j : ℕ) (hj : j ≤ m) :
     (j:ℝ)*‖(labeledPolynomial ξ).coeff (m-j)‖ ≤ 
       ∑ q∈range j, ‖(labeledPolynomial ξ).coeff (m-q)‖*‖∑ i, ξ i^(j-q)‖ := by
@@ -998,6 +941,8 @@ theorem labeled_coefficient_newton {m : ℕ} (ξ : Fin m → ℂ) (j : ℕ) (hj 
     enumeration_sum_eq η ξ (fun z => z^s) (hη.trans (labeledPolynomial_roots ξ))
   have h := monic_newton_coefficient_bound P (labeledPolynomial_monic ξ) η hη j (by omega)
   simpa only [he,hd] using h
+end
+end
 
 include hRad in
 set_option maxHeartbeats 0 in
@@ -1008,7 +953,9 @@ theorem peeled_total_radius {m : ℕ} (ξ : Fin m → ℂ) (A : ℝ) (hA : 0 < A
     (∑ i, ‖ξ i‖) ≤ (1000/433)*A := (hRad _ ξ A hA hc hU).2
 
 set_option maxHeartbeats 0 in
+section
 set_option maxRecDepth 60000 in
+section
 theorem peeled_mean_bound {m : ℕ} (hm : 0 < m) (ξ : Fin m → ℂ) (A : ℝ) (hA : 0 < A)
     (hr : (∑ i, ‖ξ i‖) ≤ (1000/433)*A) (j : ℕ) (hj : j ≤ m) :
     ‖(labeledPolynomial ξ).coeff (m-j)‖ ≤ (peelMean m j:ℝ)*A^j := by
@@ -1020,8 +967,6 @@ theorem peeled_mean_bound {m : ℕ} (hm : 0 < m) (ξ : Fin m → ℂ) (A : ℝ) 
   rw [mul_assoc,←mul_pow]
   exact mul_le_mul_of_nonneg_left (pow_le_pow_left₀ (by positivity) hq j) (by positivity)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 60000 in
 theorem peeled_power_bound {m : ℕ} (ξ : Fin m → ℂ) (A h : ℝ) (hA : 0 < A) (hh : 0 ≤ h)
     (hmax : ∀ i, ‖ξ i‖ ≤ h*A) (hr : (∑ i, ‖ξ i‖) ≤ (1000/433)*A)
     (s : ℕ) (hs : 1 ≤ s) : ‖∑ i, ξ i^s‖ ≤ (1000/433)*h^(s-1)*A^s := by
@@ -1036,8 +981,6 @@ theorem peeled_power_bound {m : ℕ} (ξ : Fin m → ℂ) (A h : ℝ) (hA : 0 < 
       have ha : A^s=A^(s-1)*A := by conv_lhs => rw [←Nat.sub_add_cancel hs,pow_succ]
       rw [mul_pow,ha]; ring
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 60000 in
 theorem peeled_newton_bound {m : ℕ} (ξ : Fin m → ℂ) (A : ℝ) (hA : 0 < A)
     (g : Array ℕ) (h : ℚ) (hh : 0 ≤ h) (hc : ∑ i, ξ i=0)
     (hmax : ∀ i, ‖ξ i‖ ≤ (h:ℝ)*A) (hr : (∑ i, ‖ξ i‖) ≤ (1000/433)*A)
@@ -1049,7 +992,7 @@ theorem peeled_newton_bound {m : ℕ} (ξ : Fin m → ℂ) (A : ℝ) (hA : 0 < A
       ‖(labeledPolynomial ξ).coeff (m-q)‖*‖∑ i, ξ i^(j-q)‖ ≤ (B q:ℝ)*A^j := by
     by_cases he : j-q=1
     · simp [B,he,hc]
-    have hP := peeled_power_bound ξ A h hA (Rat.cast_nonneg.mpr hh) hmax hr (j-q) (by omega)
+    have hP := peeled_power_bound ξ A h hA (Rat.cast_nonneg.2 hh) hmax hr (j-q) (by omega)
     have he' := mul_le_mul (hprev q hq) hP (norm_nonneg _) (mul_nonneg (peelCap_nonneg _ _) (pow_pos hA _).le)
     dsimp only [B]
     rw [if_neg he]
@@ -1057,14 +1000,16 @@ theorem peeled_newton_bound {m : ℕ} (ξ : Fin m → ℂ) (A : ℝ) (hA : 0 < A
     apply he'.trans_eq
     have hpow : A^q*A^(j-q)=A^j := by rw [←pow_add,Nat.add_sub_of_le hq.le]
     linear_combination ((peelCap g q:ℝ)*(1000/433)*(h:ℝ)^(j-q-1))*hpow
-  have ht := (labeled_coefficient_newton ξ j hjm).trans (sum_le_sum (fun q hq => hb q (mem_range.mp hq)))
+  have ht := (labeled_coefficient_newton ξ j hjm).trans (sum_le_sum (fun q hq => hb q (mem_range.1 hq)))
   rw [←sum_mul] at ht
   have hj' : 0 < (j:ℝ) := by positivity
-  apply (mul_le_mul_iff_right₀ hj').mp
+  apply (mul_le_mul_iff_right₀ hj').1
   apply ht.trans_eq
   change _=(j:ℝ)*((((∑ q∈range j,B q)/(j:ℚ):ℚ):ℝ)*A^j)
   push_cast
   field_simp [hj'.ne']
+end
+end
 
 end EHP
 
@@ -1094,7 +1039,7 @@ set_option maxHeartbeats 0 in
 set_option maxRecDepth 60000 in
 theorem peelWeight_cast (m k d : ℕ) :
     (peelWeight m k d:ℝ)=‖(peelBinomial m k d:ℂ)‖ := by
-  rw [Complex.norm_intCast]
+  rw [norm_intCast]
   by_cases hd : d=0 <;> simp [peelWeight,peelBinomial,hd,←Nat.choose_eq_fast_choose,
     Rat.cast_abs]
 
@@ -1114,18 +1059,18 @@ theorem peeled_translation_bound {m : ℕ} (hm : 0 < m) (ξ : Fin (m+1) → ℂ)
   let a := ξ i/(m:ℂ)
   let η (k : Fin m) := ξ (i.succAbove k)+a
   let J := labeledPolynomial η
-  have hm' : 0 < (m:ℝ) := by exact_mod_cast hm
+  have hm' : 0 < (m:ℝ) := mod_cast hm
   have hmC : (m:ℂ) ≠ 0 := by exact_mod_cast hm.ne'
   have ha : (m:ℂ)*a=ξ i := by dsimp [a]; field_simp
   have hη : ∑ k, η k=0 := by
     rw [Fin.sum_univ_succAbove ξ i] at hc
     simp only [η,sum_add_distrib,sum_const,card_univ,Fintype.card_fin,nsmul_eq_mul,ha]
     rwa [add_comm]
-  have hnum' := (Rat.cast_le (K:=ℝ)).mpr hnum
+  have hnum' := (Rat.cast_le (K:=ℝ)).2 hnum
   push_cast at hnum'
-  have hE := hPeel _ hm ξ hc i A lo b s hA hx₀ (Rat.cast_nonneg.mpr hb)
-    (by exact_mod_cast hb₁ : (b:ℝ) < 1) (Rat.cast_nonneg.mpr hs.le) hnum' hU
-  have hJ := hprev η ((s:ℝ)*A) (mul_pos (Rat.cast_pos.mpr hs) hA) hη hE
+  have hE := hPeel _ hm ξ hc i A lo b s hA hx₀ (Rat.cast_nonneg.2 hb)
+    (by exact_mod_cast hb₁ : (b:ℝ) < 1) (Rat.cast_nonneg.2 hs.le) hnum' hU
+  have hJ := hprev η ((s:ℝ)*A) (mul_pos (Rat.cast_pos.2 hs) hA) hη hE
   have hav : ‖a‖ ≤ ((hi:ℝ)/(m:ℝ))*A := by
     simp only [a,norm_div,Complex.norm_natCast]
     convert div_le_div_of_nonneg_right hx₁ hm'.le using 1 <;> first | rfl | ring
@@ -1134,11 +1079,11 @@ theorem peeled_translation_bound {m : ℕ} (hm : 0 < m) (ξ : Fin (m+1) → ℂ)
     coeff_peeled_polynomial J m (labeledPolynomial_degree η)]
   apply (norm_sum_le _ _).trans
   unfold peelTranslated
-  push_cast only [Rat.cast_sum,Rat.cast_mul,Rat.cast_pow,Rat.cast_div,Rat.cast_natCast]
+  push_cast only [Rat.cast_sum,Rat.cast_mul,Rat.cast_pow,Rat.cast_div,cast_natCast]
   rw [sum_mul]
   apply sum_le_sum
   intro q hq
-  have hqm : q ≤ m := Nat.le_of_lt_succ (mem_range.mp hq)
+  have hqm : q ≤ m := Nat.le_of_lt_succ (mem_range.1 hq)
   rw [peelWeight_cast,norm_mul,norm_mul,norm_pow]
   by_cases hqj : q ≤ j
   · have hex : m-q+1-(m+1-j)=j-q := by omega
@@ -1147,7 +1092,7 @@ theorem peeled_translation_bound {m : ℕ} (hm : 0 < m) (ξ : Fin (m+1) → ℂ)
       (norm_nonneg (peelBinomial m (m-q) (m+1-j):ℂ)))
       (pow_le_pow_left₀ (norm_nonneg _) hav (j-q)) (pow_nonneg (norm_nonneg _) _)
       (mul_nonneg (mul_nonneg (peelCap_nonneg prev q)
-        (pow_nonneg (mul_nonneg (Rat.cast_nonneg.mpr hs.le) hA.le) _)) (norm_nonneg _))
+        (pow_nonneg (mul_nonneg (Rat.cast_nonneg.2 hs.le) hA.le) _)) (norm_nonneg _))
     apply hh.trans_eq
     rw [mul_pow,mul_pow]
     have hp : A^q*A^(j-q)=A^j := by rw [←pow_add,Nat.add_sub_of_le hqj]
@@ -1231,11 +1176,11 @@ private theorem interval_from_cover (m j : ℕ) (prev curr : Array ℕ) (lo : �
   | nil =>
     simp only [peelCover,decide_eq_true_eq] at hc
     rcases hlo with hl|hl
-    · have ha : (1:ℝ) ≤ (lo:ℝ) := by exact_mod_cast hc
+    · have ha : (1:ℝ) ≤ (lo:ℝ) := mod_cast hc
       linarith
     · subst lo; norm_num at hc
   | cons c cs ih =>
-    simp only [peelCover,Bool.and_eq_true,decide_eq_true_eq] at hc
+    simp only [peelCover,and_eq_true,decide_eq_true_eq] at hc
     by_cases ht : r ≤ (c.upper:ℝ)
     · refine ⟨lo,c,hc.1,?_,ht⟩
       rcases hlo with hh|rfl
@@ -1258,7 +1203,7 @@ theorem certify_peeled_row (m : ℕ) (hm : 2 ≤ m) (prev curr : Array ℕ)
     (by exact univ_nonempty)
   let r := ‖ξ i‖/A
   have hr₀ : 0 ≤ r := div_nonneg (norm_nonneg _) hA.le
-  have hr₁ : r ≤ 1 := (div_le_one hA).mpr (normalized_maximum_radius E hRad (by omega) ξ hc i A hA hU)
+  have hr₁ : r ≤ 1 := (div_le_one hA).2 (normalized_maximum_radius E hRad (by omega) ξ hc i A hA hU)
   intro j
   induction j using Nat.strong_induction_on with
   | h j ih =>
@@ -1277,26 +1222,26 @@ theorem certify_peeled_row (m : ℕ) (hm : 2 ≤ m) (prev curr : Array ℕ)
     | mean =>
       rw [he] at hproof
       exact (peeled_mean_bound (by omega) ξ A hA hr j hj).trans
-        (mul_le_mul_of_nonneg_right ((Rat.cast_le (K:=ℝ)).mpr hproof) (pow_pos hA _).le)
+        (mul_le_mul_of_nonneg_right ((Rat.cast_le (K:=ℝ)).2 hproof) (pow_pos hA _).le)
     | intervals cs =>
       rw [he] at hproof
       obtain ⟨lo,c,hval,hl,hu⟩ := interval_from_cover m j prev curr 0 cs hproof r hr₀ hr₁ (Or.inr rfl)
-      have hx₀ : (lo:ℝ)*A ≤ ‖ξ i‖ := (le_div_iff₀ hA).mp hl
-      have hx₁ : ‖ξ i‖ ≤ (c.upper:ℝ)*A := (div_le_iff₀ hA).mp hu
-      have hhi : 0 ≤ c.upper := Rat.cast_nonneg.mp (hr₀.trans hu)
+      have hx₀ : (lo:ℝ)*A ≤ ‖ξ i‖ := (le_div_iff₀ hA).1 hl
+      have hx₁ : ‖ξ i‖ ≤ (c.upper:ℝ)*A := (div_le_iff₀ hA).1 hu
+      have hhi : 0 ≤ c.upper := Rat.cast_nonneg.1 (hr₀.trans hu)
       cases c with
       | newton h =>
         have hn := peeled_newton_bound ξ A hA curr h hhi hc
           (fun k => (hmax k (mem_univ _)).trans hx₁) hr j hj₂ hj
           (fun q hq => ih q hq (by omega))
         exact hn.trans (mul_le_mul_of_nonneg_right
-          ((Rat.cast_le (K:=ℝ)).mpr hval.2.2) (pow_pos hA _).le)
+          ((Rat.cast_le (K:=ℝ)).2 hval.2.2) (pow_pos hA _).le)
       | translated h b s =>
         obtain ⟨_,_,hb,hb₁,hs,hnum,hcap⟩ := hval
         have ht := peeled_translation_bound E hPeel (by omega) ξ hc i A hA hU prev hprev
           lo h b s hx₀ hx₁ hhi hb hb₁ hs hnum j hj
         exact ht.trans (mul_le_mul_of_nonneg_right
-          ((Rat.cast_le (K:=ℝ)).mpr hcap) (pow_pos hA _).le)
+          ((Rat.cast_le (K:=ℝ)).2 hcap) (pow_pos hA _).le)
 
 end EHP
 
@@ -1317,7 +1262,7 @@ def markedMeanCap (k : ℕ) (lo hi : ℚ) : ℕ → ℚ
   | 0 => 1
   | j+1 =>
     let u := (1000/433-lo)/(k:ℚ)
-    (Nat.fast_choose k (j+1):ℚ)*u^(j+1) + hi*(Nat.fast_choose k j:ℚ)*u^j
+    (fast_choose k (j+1):ℚ)*u^(j+1) + hi*(fast_choose k j:ℚ)*u^j
 
 end EHP.Certificates
 
@@ -1371,7 +1316,7 @@ theorem marked_root_coefficient_mean {k : ℕ} (hk : 0 < k) (ξ : Fin (k+1) → 
       ((norm_nonneg (ξ i)).trans hh)
     rw [hfac, sub_mul, coeff_sub, coeff_C_mul, Nat.add_sub_add_right]
     simp only [markedMeanCap, ←Nat.choose_eq_fast_choose, Rat.cast_add,
-      Rat.cast_mul, Rat.cast_pow, Rat.cast_natCast, Rat.cast_div, Rat.cast_sub, Rat.cast_ofNat]
+      Rat.cast_mul, Rat.cast_pow, cast_natCast, Rat.cast_div, Rat.cast_sub, Rat.cast_ofNat]
     change _ ≤ ((k.choose (j+1):ℝ)*u^(j+1)+(hi:ℝ)*k.choose j*u^j)*A^(j+1)
     by_cases hstep : j < k
     · have hd : k-j=(k-(j+1))+1 := by omega
@@ -1388,7 +1333,7 @@ theorem marked_root_coefficient_mean {k : ℕ} (hk : 0 < k) (ξ : Fin (k+1) → 
       rw [Nat.sub_self,coeff_X_mul_zero,zero_sub,norm_neg,norm_mul]
       rw [Nat.sub_self] at hprod
       apply hprod.trans_eq
-      rw [Nat.choose_eq_zero_of_lt (by omega : k < k+1),Nat.cast_zero,zero_mul,zero_add,mul_pow,pow_succ A]
+      rw [Nat.choose_eq_zero_of_lt (by omega : k < k+1),cast_zero,zero_mul,zero_add,mul_pow,pow_succ A]
       ring
 
 end EHP
@@ -1428,33 +1373,29 @@ namespace EHP.Certificates.PeeledRoots
 
 
 set_option maxHeartbeats 0 in
+section
 set_option maxRecDepth 60000 in
+section
 def caps3 : Array ℕ := #[100000000000000000000000000000000000000000000000000, 0, 104151916503906250000000000000000000000000000000000, 45621813707804698721893346656983290717381254387909]
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 60000 in
 def cover3 : ℕ → PeelCoefficientProof
   | 2 => .intervals [.newton (115/128), .translated (29/32) (1/2) (167/256), .translated (117/128) (1/2) (41/64), .translated (59/64) (1/2) (161/256), .translated (15/16) (1/2) (79/128), .translated (61/64) (1/2) (19/32), .translated (125/128) (3/4) (91/160), .translated (1) (3/4) (31/64)]
   | 3 => .mean
   | _ => .mean
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 60000 in
 private theorem cert3_2 : (cover3 2).valid 2 2 caps2 caps3 := by
   decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 60000 in
 private theorem cert3_3 : (cover3 3).valid 2 3 caps2 caps3 := by
   decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 60000 in
 theorem checked3 (j : ℕ) (hl : 2 ≤ j) (hh : j ≤ 3) :
     (cover3 j).valid 2 j caps2 caps3 := by
   interval_cases j
   · exact cert3_2
   · exact cert3_3
+end
+end
 
 end EHP.Certificates.PeeledRoots
 
@@ -1473,40 +1414,33 @@ namespace EHP.Certificates.PeeledRoots
 
 
 set_option maxHeartbeats 0 in
+section
 set_option maxRecDepth 60000 in
+section
 def caps4 : Array ℕ := #[100000000000000000000000000000000000000000000000000, 0, 94088894128799438476562500000000000000000000000000, 55807261051587915851271372362711073250297864023317, 11112414929549715515761406247641354371475298322690]
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 60000 in
 def cover4 : ℕ → PeelCoefficientProof
   | 2 => .intervals [.newton (13/16), .translated (105/128) (1/3) (11/16), .translated (53/64) (1/3) (87/128), .translated (107/128) (1/3) (43/64), .translated (109/128) (1/2) (53/80), .translated (7/8) (1/2) (51/80), .translated (117/128) (1/2) (3/5), .translated (125/128) (1/2) (43/80), .translated (1) (3/4) (41/104)]
   | 3 => .intervals [.newton (27/32), .translated (109/128) (1/2) (13/20), .translated (111/128) (1/2) (51/80), .translated (115/128) (1/2) (49/80), .translated (123/128) (1/2) (9/16), .translated (1) (2/3) (7/16)]
   | 4 => .mean
   | _ => .mean
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 60000 in
-private theorem cert4_2 : (cover4 2).valid 3 2 caps3 caps4 := by
-  decide +kernel
+theorem ckm1 (ν0 : _) (ν2 : _) (h : (cover4 ν0).valid 3 ν2 caps3 caps4 := by
+    decide +kernel) :
+    (cover4 ν0).valid 3 ν2 caps3 caps4 := h
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 60000 in
-private theorem cert4_3 : (cover4 3).valid 3 3 caps3 caps4 := by
-  decide +kernel
+private def cert4_2 := ckm1 2 2
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 60000 in
-private theorem cert4_4 : (cover4 4).valid 3 4 caps3 caps4 := by
-  decide +kernel
+private def cert4_3 := ckm1 3 3
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 60000 in
+private def cert4_4 := ckm1 4 4
+
 theorem checked4 (j : ℕ) (hl : 2 ≤ j) (hh : j ≤ 4) :
     (cover4 j).valid 3 j caps3 caps4 := by
   interval_cases j
-  · exact cert4_2
-  · exact cert4_3
-  · exact cert4_4
+  exacts [cert4_2, cert4_3, cert4_4]
+end
+end
 
 end EHP.Certificates.PeeledRoots
 
@@ -1525,11 +1459,11 @@ namespace EHP.Certificates.PeeledRoots
 
 
 set_option maxHeartbeats 0 in
+section
 set_option maxRecDepth 60000 in
+section
 def caps5 : Array ℕ := #[100000000000000000000000000000000000000000000000000, 0, 83736082063114736229181289672851562500000000000000, 49847726917340261739799846035411855273287143956890, 22758225775717817376279359995169493752781410964870, 2102376515077858418132042493780091801642624569503]
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 60000 in
 def cover5 : ℕ → PeelCoefficientProof
   | 2 => .intervals [.newton (23/32), .translated (93/128) (1/4) (47/64), .translated (47/64) (1/4) (559/768), .translated (95/128) (1/4) (277/384), .translated (3/4) (1/4) (183/256), .translated (97/128) (1/4) (17/24), .translated (99/128) (1/4) (539/768), .translated (101/128) (1/4) (529/768), .translated (103/128) (1/4) (173/256), .translated (53/64) (1/2) (253/384), .translated (111/128) (1/2) (119/192), .translated (119/128) (1/2) (71/128), .translated (1) (1/2) (173/384)]
   | 3 => .intervals [.newton (103/128), .translated (13/16) (1/2) (253/384), .translated (107/128) (1/2) (31/48), .translated (113/128) (1/2) (233/384), .translated (31/32) (1/2) (203/384), .translated (1) (3/4) (47/128)]
@@ -1537,35 +1471,24 @@ def cover5 : ℕ → PeelCoefficientProof
   | 5 => .mean
   | _ => .mean
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 60000 in
-private theorem cert5_2 : (cover5 2).valid 4 2 caps4 caps5 := by
-  decide +kernel
+theorem ckm2 (ν0 : _) (ν2 : _) (h : (cover5 ν0).valid 4 ν2 caps4 caps5 := by
+    decide +kernel) :
+    (cover5 ν0).valid 4 ν2 caps4 caps5 := h
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 60000 in
-private theorem cert5_3 : (cover5 3).valid 4 3 caps4 caps5 := by
-  decide +kernel
+private def cert5_2 := ckm2 2 2
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 60000 in
-private theorem cert5_4 : (cover5 4).valid 4 4 caps4 caps5 := by
-  decide +kernel
+private def cert5_3 := ckm2 3 3
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 60000 in
-private theorem cert5_5 : (cover5 5).valid 4 5 caps4 caps5 := by
-  decide +kernel
+private def cert5_4 := ckm2 4 4
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 60000 in
+private def cert5_5 := ckm2 5 5
+
 theorem checked5 (j : ℕ) (hl : 2 ≤ j) (hh : j ≤ 5) :
     (cover5 j).valid 4 j caps4 caps5 := by
   interval_cases j
-  · exact cert5_2
-  · exact cert5_3
-  · exact cert5_4
-  · exact cert5_5
+  exacts [cert5_2, cert5_3, cert5_4, cert5_5]
+end
+end
 
 end EHP.Certificates.PeeledRoots
 
@@ -1584,11 +1507,11 @@ namespace EHP.Certificates.PeeledRoots
 
 
 set_option maxHeartbeats 0 in
+section
 set_option maxRecDepth 60000 in
+section
 def caps6 : Array ℕ := #[100000000000000000000000000000000000000000000000000, 0, 74090472148133116723239467835720674491222993827161, 40638419276847575057736720554272517321016166281756, 31228988387079123992321769946018896179682612356782, 5069387816063508917177957402054619506275618657174, 325210919685880736282907197976303535172929090145]
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 60000 in
 def cover6 : ℕ → PeelCoefficientProof
   | 2 => .intervals [.newton (41/64), .translated (83/128) (1/4) (55/72), .translated (21/32) (1/4) (109/144), .translated (85/128) (1/4) (3/4), .translated (87/128) (1/4) (107/144), .translated (89/128) (1/4) (35/48), .translated (23/32) (1/4) (103/144), .translated (95/128) (1/4) (25/36), .translated (99/128) (1/4) (97/144), .translated (13/16) (2/5) (61/96), .translated (111/128) (2/5) (7/12), .translated (119/128) (2/5) (49/96), .translated (1) (1/2) (13/32)]
   | 3 => .intervals [.newton (93/128), .translated (47/64) (1/4) (11/16), .translated (95/128) (1/4) (49/72), .translated (3/4) (1/4) (97/144), .translated (49/64) (2/5) (2/3), .translated (101/128) (2/5) (31/48), .translated (53/64) (2/5) (59/96), .translated (113/128) (2/5) (9/16), .translated (121/128) (1/2) (109/224), .translated (1) (3/5) (191/512)]
@@ -1597,41 +1520,26 @@ def cover6 : ℕ → PeelCoefficientProof
   | 6 => .mean
   | _ => .mean
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 60000 in
-private theorem cert6_2 : (cover6 2).valid 5 2 caps5 caps6 := by
-  decide +kernel
+theorem ckm3 (ν0 : _) (ν2 : _) (h : (cover6 ν0).valid 5 ν2 caps5 caps6 := by
+    decide +kernel) :
+    (cover6 ν0).valid 5 ν2 caps5 caps6 := h
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 60000 in
-private theorem cert6_3 : (cover6 3).valid 5 3 caps5 caps6 := by
-  decide +kernel
+private def cert6_2 := ckm3 2 2
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 60000 in
-private theorem cert6_4 : (cover6 4).valid 5 4 caps5 caps6 := by
-  decide +kernel
+private def cert6_3 := ckm3 3 3
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 60000 in
-private theorem cert6_5 : (cover6 5).valid 5 5 caps5 caps6 := by
-  decide +kernel
+private def cert6_4 := ckm3 4 4
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 60000 in
-private theorem cert6_6 : (cover6 6).valid 5 6 caps5 caps6 := by
-  decide +kernel
+private def cert6_5 := ckm3 5 5
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 60000 in
+private def cert6_6 := ckm3 6 6
+
 theorem checked6 (j : ℕ) (hl : 2 ≤ j) (hh : j ≤ 6) :
     (cover6 j).valid 5 j caps5 caps6 := by
   interval_cases j
-  · exact cert6_2
-  · exact cert6_3
-  · exact cert6_4
-  · exact cert6_5
-  · exact cert6_6
+  exacts [cert6_2, cert6_3, cert6_4, cert6_5, cert6_6]
+end
+end
 
 end EHP.Certificates.PeeledRoots
 
@@ -1650,11 +1558,11 @@ namespace EHP.Certificates.PeeledRoots
 
 
 set_option maxHeartbeats 0 in
+section
 set_option maxRecDepth 60000 in
+section
 def caps7 : Array ℕ := #[100000000000000000000000000000000000000000000000000, 0, 66758083140877598152424942263279445727482678983834, 33898976762156075851216985026928611066394216310006, 29133093418824321026833574236355199505037628874228, 8208987850418543386084089287458709138025658200371, 902781023910540348189166313368383277029105707728, 42549890366712558240522520307695870152665584566]
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 60000 in
 def cover7 : ℕ → PeelCoefficientProof
   | 2 => .intervals [.newton (37/64), .translated (75/128) (1/4) (127/160), .translated (19/32) (1/4) (151/192), .translated (39/64) (1/4) (187/240), .translated (81/128) (1/4) (367/480), .translated (85/128) (1/4) (713/960), .translated (45/64) (1/4) (137/192), .translated (95/128) (1/4) (65/96), .translated (101/128) (1/3) (487/768), .translated (27/32) (1/3) (445/768), .translated (57/64) (1/3) (33/64), .translated (121/128) (1/2) (113/256), .translated (127/128) (1/2) (177/512), .translated (1) (3/4) (149/704)]
   | 3 => .intervals [.newton (21/32), .translated (43/64) (1/4) (173/240), .translated (89/128) (1/4) (113/160), .translated (93/128) (1/4) (219/320), .translated (49/64) (1/3) (167/256), .translated (13/16) (1/3) (233/384), .translated (55/64) (1/3) (53/96), .translated (57/64) (1/2) (127/256), .translated (59/64) (1/2) (113/256), .translated (121/128) (1/2) (99/256), .translated (123/128) (1/2) (177/512), .translated (125/128) (2/3) (99/320), .translated (63/64) (2/3) (17/64), .translated (127/128) (3/4) (85/352), .translated (1) (3/4) (149/704)]
@@ -1664,47 +1572,28 @@ def cover7 : ℕ → PeelCoefficientProof
   | 7 => .mean
   | _ => .mean
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 60000 in
-private theorem cert7_2 : (cover7 2).valid 6 2 caps6 caps7 := by
-  decide +kernel
+theorem ckm4 (ν0 : _) (ν2 : _) (h : (cover7 ν0).valid 6 ν2 caps6 caps7 := by
+    decide +kernel) :
+    (cover7 ν0).valid 6 ν2 caps6 caps7 := h
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 60000 in
-private theorem cert7_3 : (cover7 3).valid 6 3 caps6 caps7 := by
-  decide +kernel
+private def cert7_2 := ckm4 2 2
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 60000 in
-private theorem cert7_4 : (cover7 4).valid 6 4 caps6 caps7 := by
-  decide +kernel
+private def cert7_3 := ckm4 3 3
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 60000 in
-private theorem cert7_5 : (cover7 5).valid 6 5 caps6 caps7 := by
-  decide +kernel
+private def cert7_4 := ckm4 4 4
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 60000 in
-private theorem cert7_6 : (cover7 6).valid 6 6 caps6 caps7 := by
-  decide +kernel
+private def cert7_5 := ckm4 5 5
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 60000 in
-private theorem cert7_7 : (cover7 7).valid 6 7 caps6 caps7 := by
-  decide +kernel
+private def cert7_6 := ckm4 6 6
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 60000 in
+private def cert7_7 := ckm4 7 7
+
 theorem checked7 (j : ℕ) (hl : 2 ≤ j) (hh : j ≤ 7) :
     (cover7 j).valid 6 j caps6 caps7 := by
   interval_cases j
-  · exact cert7_2
-  · exact cert7_3
-  · exact cert7_4
-  · exact cert7_5
-  · exact cert7_6
-  · exact cert7_7
+  exacts [cert7_2, cert7_3, cert7_4, cert7_5, cert7_6, cert7_7]
+end
+end
 
 end EHP.Certificates.PeeledRoots
 
@@ -1723,11 +1612,11 @@ namespace EHP.Certificates.PeeledRoots
 
 
 set_option maxHeartbeats 0 in
+section
 set_option maxRecDepth 60000 in
+section
 def caps8 : Array ℕ := #[100000000000000000000000000000000000000000000000000, 0, 60764818713481381053191099380475823893837750650684, 33574136249354476240717284357847895830460923357394, 25000041220995293863100602809967543387871804149070, 11227901920734412328280866589706911172102639760224, 1620655589020556052003589288352614199206501120125, 133673341225713960079477836386721725437685674706, 4823662717440601908179771809567036859038888378]
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 60000 in
 def cover8 : ℕ → PeelCoefficientProof
   | 2 => .intervals [.newton (67/128), .translated (17/32) (1/7) (157/192), .translated (69/128) (1/7) (13/16), .translated (35/64) (1/7) (155/192), .translated (71/128) (1/7) (77/96), .translated (9/16) (1/4) (35/44), .translated (37/64) (1/4) (26/33), .translated (77/128) (1/4) (17/22), .translated (81/128) (1/4) (3/4), .translated (43/64) (1/4) (95/132), .translated (23/32) (1/4) (15/22), .translated (49/64) (2/7) (19/30), .translated (13/16) (2/7) (7/12), .translated (109/128) (3/7) (17/32), .translated (57/64) (3/7) (121/256), .translated (59/64) (3/7) (53/128), .translated (61/64) (1/2) (13/36), .translated (125/128) (4/7) (3/10), .translated (127/128) (5/7) (47/192), .translated (1) (3/4) (19/100)]
   | 3 => .intervals [.newton (21/32), .translated (49/64) (1/4) (23/33), .translated (55/64) (2/7) (7/12), .translated (119/128) (3/7) (59/128), .translated (31/32) (1/2) (25/72), .translated (63/64) (4/7) (4/15), .translated (127/128) (5/7) (7/32), .translated (1) (3/4) (19/100)]
@@ -1738,53 +1627,30 @@ def cover8 : ℕ → PeelCoefficientProof
   | 8 => .mean
   | _ => .mean
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 60000 in
-private theorem cert8_2 : (cover8 2).valid 7 2 caps7 caps8 := by
-  decide +kernel
+theorem ckm5 (ν0 : _) (ν2 : _) (h : (cover8 ν0).valid 7 ν2 caps7 caps8 := by
+    decide +kernel) :
+    (cover8 ν0).valid 7 ν2 caps7 caps8 := h
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 60000 in
-private theorem cert8_3 : (cover8 3).valid 7 3 caps7 caps8 := by
-  decide +kernel
+private def cert8_2 := ckm5 2 2
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 60000 in
-private theorem cert8_4 : (cover8 4).valid 7 4 caps7 caps8 := by
-  decide +kernel
+private def cert8_3 := ckm5 3 3
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 60000 in
-private theorem cert8_5 : (cover8 5).valid 7 5 caps7 caps8 := by
-  decide +kernel
+private def cert8_4 := ckm5 4 4
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 60000 in
-private theorem cert8_6 : (cover8 6).valid 7 6 caps7 caps8 := by
-  decide +kernel
+private def cert8_5 := ckm5 5 5
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 60000 in
-private theorem cert8_7 : (cover8 7).valid 7 7 caps7 caps8 := by
-  decide +kernel
+private def cert8_6 := ckm5 6 6
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 60000 in
-private theorem cert8_8 : (cover8 8).valid 7 8 caps7 caps8 := by
-  decide +kernel
+private def cert8_7 := ckm5 7 7
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 60000 in
+private def cert8_8 := ckm5 8 8
+
 theorem checked8 (j : ℕ) (hl : 2 ≤ j) (hh : j ≤ 8) :
     (cover8 j).valid 7 j caps7 caps8 := by
   interval_cases j
-  · exact cert8_2
-  · exact cert8_3
-  · exact cert8_4
-  · exact cert8_5
-  · exact cert8_6
-  · exact cert8_7
-  · exact cert8_8
+  exacts [cert8_2, cert8_3, cert8_4, cert8_5, cert8_6, cert8_7, cert8_8]
+end
+end
 
 end EHP.Certificates.PeeledRoots
 
@@ -1803,11 +1669,11 @@ namespace EHP.Certificates.PeeledRoots
 
 
 set_option maxHeartbeats 0 in
+section
 set_option maxRecDepth 60000 in
+section
 def caps9 : Array ℕ := #[100000000000000000000000000000000000000000000000000, 0, 58068442544233535679162991473283955064484828353425, 33440921098100251151224968103506196034479745845224, 21662393221591783977833517467148876406742068874520, 11747964616750519698130855069465407050105923850506, 2398263243115630779501932916763522366378143742960, 263748294634953346475523250496373294443873720770, 16919957315560260872178807447804291406458411649, 482421159169739140426504931081010789110096418]
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 60000 in
 def cover9 : ℕ → PeelCoefficientProof
   | 2 => .intervals [.newton (1/2), .translated (35/64) (1/8) (23/28), .translated (77/128) (1/4) (151/192), .translated (43/64) (1/4) (281/384), .translated (95/128) (1/4) (127/192), .translated (103/128) (1/4) (227/384), .translated (55/64) (3/8) (263/512), .translated (29/32) (3/8) (563/1280), .translated (15/16) (1/2) (59/160), .translated (123/128) (1/2) (5/16), .translated (125/128) (5/8) (203/768), .translated (63/64) (5/8) (173/768), .translated (127/128) (3/4) (13/64), .translated (1) (3/4) (155/896)]
   | 3 => .intervals [.newton (21/32), .translated (103/128) (1/4) (65/96), .translated (117/128) (3/8) (263/512), .translated (31/32) (1/2) (227/640), .translated (63/64) (5/8) (47/192), .translated (127/128) (3/4) (13/64), .translated (1) (3/4) (155/896)]
@@ -1819,59 +1685,32 @@ def cover9 : ℕ → PeelCoefficientProof
   | 9 => .mean
   | _ => .mean
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 60000 in
-private theorem cert9_2 : (cover9 2).valid 8 2 caps8 caps9 := by
-  decide +kernel
+theorem ckm6 (ν0 : _) (ν2 : _) (h : (cover9 ν0).valid 8 ν2 caps8 caps9 := by
+    decide +kernel) :
+    (cover9 ν0).valid 8 ν2 caps8 caps9 := h
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 60000 in
-private theorem cert9_3 : (cover9 3).valid 8 3 caps8 caps9 := by
-  decide +kernel
+private def cert9_2 := ckm6 2 2
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 60000 in
-private theorem cert9_4 : (cover9 4).valid 8 4 caps8 caps9 := by
-  decide +kernel
+private def cert9_3 := ckm6 3 3
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 60000 in
-private theorem cert9_5 : (cover9 5).valid 8 5 caps8 caps9 := by
-  decide +kernel
+private def cert9_4 := ckm6 4 4
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 60000 in
-private theorem cert9_6 : (cover9 6).valid 8 6 caps8 caps9 := by
-  decide +kernel
+private def cert9_5 := ckm6 5 5
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 60000 in
-private theorem cert9_7 : (cover9 7).valid 8 7 caps8 caps9 := by
-  decide +kernel
+private def cert9_6 := ckm6 6 6
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 60000 in
-private theorem cert9_8 : (cover9 8).valid 8 8 caps8 caps9 := by
-  decide +kernel
+private def cert9_7 := ckm6 7 7
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 60000 in
-private theorem cert9_9 : (cover9 9).valid 8 9 caps8 caps9 := by
-  decide +kernel
+private def cert9_8 := ckm6 8 8
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 60000 in
+private def cert9_9 := ckm6 9 9
+
 theorem checked9 (j : ℕ) (hl : 2 ≤ j) (hh : j ≤ 9) :
     (cover9 j).valid 8 j caps8 caps9 := by
   interval_cases j
-  · exact cert9_2
-  · exact cert9_3
-  · exact cert9_4
-  · exact cert9_5
-  · exact cert9_6
-  · exact cert9_7
-  · exact cert9_8
-  · exact cert9_9
+  exacts [cert9_2, cert9_3, cert9_4, cert9_5, cert9_6, cert9_7, cert9_8, cert9_9]
+end
+end
 
 end EHP.Certificates.PeeledRoots
 
@@ -2011,43 +1850,31 @@ open Finset
 namespace EHP.Certificates
 
 set_option maxHeartbeats 0 in
+section
 set_option maxRecDepth 60000 in
+section
 def samplingPiLower : ℚ := 31415926/10000000
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 60000 in
 def samplingPiUpper : ℚ := 31415927/10000000
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 60000 in
 def samplingAngleUpper (k : ℕ) : ℚ := samplingPiUpper/(2*(k:ℚ))
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 60000 in
 def samplingSinLower (k : ℕ) : ℚ :=
   samplingPiLower/(2*(k:ℚ))-(samplingAngleUpper k)^3/6
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 60000 in
 def samplingCosLower (k : ℕ) : ℚ := 1-(samplingAngleUpper k)^2/2
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 60000 in
 def samplingUpper (n k : ℕ) : ℚ :=
   2*samplingPiUpper*((n-k:ℕ):ℚ)*
     (1/((k:ℚ)*samplingSinLower k)-2/samplingPiUpper+
     4*(2/samplingPiLower-samplingCosLower k/((k:ℚ)*samplingAngleUpper k))/
       (2*(n:ℚ)-1)*(95/117:ℚ)^n)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 60000 in
 def descentEntry (bounds : Array ℕ) (j : ℕ) : ℚ := (bounds[j]?.getD 0:ℚ)/100000000000000
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 60000 in
 def descentChooseRatio (n m j : ℕ) : ℚ :=
-  (Nat.fast_choose n j:ℚ)/(Nat.fast_choose m j:ℚ)
+  (fast_choose n j:ℚ)/(fast_choose m j:ℚ)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 60000 in
 def descentPowerBound (m h : ℕ) : ℚ :=
   if h=1 then 0 else 1+(1000/433-1)*((1000/433+1)/((m:ℚ)-1))^(h-1)
+end
+end
 
 
 structure DerivativeDescentStep where
@@ -2061,12 +1888,12 @@ structure DerivativeDescentStep where
 namespace DerivativeDescentStep
 
 set_option maxHeartbeats 0 in
+section
 set_option maxRecDepth 60000 in
+section
 def unit (s : DerivativeDescentStep) (j : ℕ) : ℚ :=
   (s.unitCoefficients[j]?.getD 0:ℚ) / 10^50
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 60000 in
 def rootTerm (s : DerivativeDescentStep) (n : ℕ) (old : Array ℕ) (j : ℕ)
     (line : ℚ := 49/60) : ℚ :=
   let fresh := s.unit j*((line/s.radius+s.sample)/(913/500))^j
@@ -2074,20 +1901,16 @@ def rootTerm (s : DerivativeDescentStep) (n : ℕ) (old : Array ℕ) (j : ℕ)
     min (descentEntry old j / descentChooseRatio n (n-s.k) j / s.radius^j) fresh
   else fresh
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 60000 in
 def nextCap (s : DerivativeDescentStep) (n : ℕ) (old : Array ℕ) (j : ℕ) : ℚ :=
   let fresh := descentChooseRatio n (n-s.k) j*s.unit j*s.energyScale^j
   if 2 ≤ j ∧ j < old.size then min (descentEntry old j) fresh else fresh
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 60000 in
 def valid (s : DerivativeDescentStep) (n : ℕ) (old : Array ℕ) (line : ℚ := 49/60) : Prop :=
   let m := n-s.k
   2 ≤ s.k ∧ s.k+5 ≤ n ∧ 0 < s.radius ∧ 0 ≤ s.sample ∧
   0 < samplingSinLower s.k ∧ 0 ≤ samplingCosLower s.k ∧ samplingUpper n s.k ≤ s.sample ∧
   ((1 ≤ s.unit 0 ∧ (∀ i : Fin (m-1), let j := (i:ℕ)+2
-    min ((Nat.fast_choose m j:ℚ)*((1000/433)/(m:ℚ))^j)
+    min ((fast_choose m j:ℚ)*((1000/433)/(m:ℚ))^j)
       ((∑ l∈range j, s.unit l*descentPowerBound m (j-l))/(j:ℚ)) ≤ s.unit j)) ∨
     (2 ≤ m ∧ m ≤ 17 ∧ s.unitCoefficients=PeeledRoots.peeledRow m)) ∧
   (line+s.sample*s.radius ≤ (913/500:ℚ)*s.radius ∨
@@ -2096,12 +1919,12 @@ def valid (s : DerivativeDescentStep) (n : ℕ) (old : Array ℕ) (line : ℚ :=
   s.after.size=m+1 ∧ (∀ i : Fin (m-1), let j := (i:ℕ)+2
     s.nextCap n old j ≤ descentEntry s.after j)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 60000 in
 instance (s : DerivativeDescentStep) (n : ℕ) (old : Array ℕ) (line : ℚ) :
     Decidable (s.valid n old line) := by
   unfold valid
   infer_instance
+end
+end
 
 end DerivativeDescentStep
 end EHP.Certificates
@@ -2122,7 +1945,9 @@ structure SamplingTrigBounds where
   cosLow : ℚ
 
 set_option maxHeartbeats 0 in
+section
 set_option maxRecDepth 60000 in
+section
 def samplingTrigBounds : ℕ → SamplingTrigBounds
   | 2 => ⟨7071066/10000000, 7071069/10000000, 7071066/10000000⟩
   | 3 => ⟨4999998/10000000, 5000001/10000000, 8660253/10000000⟩
@@ -2137,8 +1962,6 @@ structure RadialSamplingRow where
   resolvent : ℚ
   rate : ℚ
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 60000 in
 def descentRadialRow : ℕ → RadialSamplingRow
   | 2 => ⟨133/100, 2827/5000, 147/100, 463/1000⟩
   | 3 => ⟨138/100, 1313/2500, 1381/1000, 381/1000⟩
@@ -2147,8 +1970,6 @@ def descentRadialRow : ℕ → RadialSamplingRow
   | _ => ⟨0,0,0,0⟩
 
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 60000 in
 def descentRadialRowAt (n k : ℕ) : RadialSamplingRow :=
   if n=9 then match k with
     | 2 => ⟨27/20,13719/25000,14309/10000,8373/20000⟩
@@ -2161,23 +1982,15 @@ def descentRadialRowAt (n k : ℕ) : RadialSamplingRow :=
     | _ => ⟨0,0,0,0⟩
   else descentRadialRow k
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 60000 in
 def radialContourFraction : ℚ := 9999/10000
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 60000 in
 def radialProductFactor : ℚ := 14143/10000
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 60000 in
 def RadialSamplingRow.errorUpper (r : RadialSamplingRow) (n k : ℕ) : ℚ :=
   let t := samplingTrigBounds k
   samplingPiUpper*((n-k:ℕ):ℚ)*r.cutoff*
     (1/((k:ℚ)*t.sinLow)-2/samplingPiUpper+
       (2/samplingPiLower-t.cosLow/((k:ℚ)*t.sinHigh))*r.rate/(2*(n:ℚ)-1))
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 60000 in
 def RadialSamplingRow.valid (r : RadialSamplingRow) (n k : ℕ) (sample : ℚ) : Prop :=
   2 ≤ k ∧ k ≤ 5 ∧ 1 < r.cutoff ∧ r.cutoff ≤ 2 ∧ 1 < radialContourFraction*r.cutoff ∧
   0 ≤ r.radius ∧ r.radius < 1 ∧ 1/(radialContourFraction*r.cutoff^2) ≤ r.radius ∧
@@ -2185,12 +1998,12 @@ def RadialSamplingRow.valid (r : RadialSamplingRow) (n k : ℕ) (sample : ℚ) :
   (2*r.resolvent)^k*radialProductFactor^(n-k)/(radialContourFraction*r.cutoff)^(2*n) ≤ r.rate ∧
   r.errorUpper n k ≤ sample
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 60000 in
 instance instDecidableRadialSamplingRow (r : RadialSamplingRow) (n k : ℕ) (sample : ℚ) :
     Decidable (r.valid n k sample) := by
   unfold RadialSamplingRow.valid
   infer_instance
+end
+end
 
 end EHP.Certificates
 
@@ -2210,38 +2023,32 @@ open Finset
 namespace EHP.Certificates
 
 set_option maxHeartbeats 0 in
+section
 set_option maxRecDepth 60000 in
+section
 def samplingFactorLower (k : ℕ) : ℚ :=
   1/(1-(samplingPiLower/(2*(k:ℚ)))^2/6+(samplingAngleUpper k)^4/120)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 60000 in
 def descentContourRate (n k : ℕ) : ℚ :=
   (2:ℚ)^k*(17/12:ℚ)^(n-k)/((999/1000:ℚ)^2*(42/25:ℚ)^2-999/1000)^n
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 60000 in
 def rationalContourSamplingUpper (n k : ℕ) (T ρ : ℚ) : ℚ :=
   samplingPiUpper*((n-k:ℕ):ℚ)*T*
     (1/((k:ℚ)*samplingSinLower k)-2/samplingPiUpper+
       (2/samplingPiLower-samplingCosLower k/((k:ℚ)*samplingAngleUpper k))*
         ρ/(2*(n:ℚ)-1))
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 60000 in
 def contourSamplingUpper (n k : ℕ) : ℚ :=
   rationalContourSamplingUpper n k (42/25) (descentContourRate n k)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 60000 in
 def descentDiskRate (n k : ℕ) : ℚ :=
   (2*(5/4:ℚ))^k*(17/12:ℚ)^(n-k)/
     (((999/1000:ℚ)*(3/2))^(2*n)*(179/200:ℚ)^(n-k))
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 60000 in
 def diskSamplingUpper (n k : ℕ) : ℚ :=
   rationalContourSamplingUpper n k (3/2) (descentDiskRate n k)
+end
+end
 
 
 structure DescentRadiusBand where
@@ -2253,27 +2060,23 @@ structure DescentRadiusBand where
 namespace DescentRadiusBand
 
 set_option maxHeartbeats 0 in
+section
 set_option maxRecDepth 60000 in
+section
 def coefficient (b : DescentRadiusBand) (m j : ℕ) (lo : ℚ) : ℚ :=
   min (min (peelCap (PeeledRoots.peeledRow m) j)
     (peelTranslated (m-1) j (PeeledRoots.peeledRow (m-1)) b.upper b.remaining)
     ) (markedMeanCap (m-1) lo b.upper j)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 60000 in
 def rootTerm (b : DescentRadiusBand) (n m : ℕ) (old : Array ℕ) (lo : ℚ) (j : ℕ) : ℚ :=
   let fresh := b.coefficient m j lo/lo^j
   if j < old.size then min fresh
     ((descentEntry old j/descentChooseRatio n m j)/(lo*b.scale)^j) else fresh
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 60000 in
 def nextCap (b : DescentRadiusBand) (n m : ℕ) (old : Array ℕ) (j : ℕ) (lo : ℚ) : ℚ :=
   let fresh := descentChooseRatio n m j*b.coefficient m j lo*b.scale^j
   if j < old.size then min (descentEntry old j) fresh else fresh
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 60000 in
 def valid (b : DescentRadiusBand) (n m : ℕ) (old after : Array ℕ)
     (line sample gain lo : ℚ) : Prop :=
   0 ≤ lo ∧ lo ≤ b.upper ∧ b.upper ≤ 1 ∧
@@ -2283,17 +2086,19 @@ def valid (b : DescentRadiusBand) (n m : ℕ) (old after : Array ℕ)
     (0 < lo ∧ (∑ i ∈ range m, b.rootTerm n m old lo (m-i)) < 1)) ∧
   (∀ i : Fin (m-1), let j := (i:ℕ)+2; b.nextCap n m old j lo ≤ descentEntry after j)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 60000 in
 instance instDecidableRadiusBand (b : DescentRadiusBand) (n m : ℕ) (old after : Array ℕ) (line sample gain lo : ℚ) :
     Decidable (b.valid n m old after line sample gain lo) := by
   unfold valid
   infer_instance
+end
+end
 
 end DescentRadiusBand
 
 set_option maxHeartbeats 0 in
+section
 set_option maxRecDepth 60000 in
+section
 def descentRadiusCover (n m : ℕ) (old after : Array ℕ) (line sample gain : ℚ) :
     ℚ → List DescentRadiusBand → Bool
   | lo, [] => decide (1 ≤ lo)
@@ -2307,8 +2112,6 @@ structure ConditionalDescentStep where
   after : Array ℕ
   bands : List DescentRadiusBand
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 60000 in
 def ConditionalDescentStep.valid (s : ConditionalDescentStep) (n : ℕ) (old : Array ℕ)
     (line : ℚ) : Prop :=
   let m := n-s.k
@@ -2320,10 +2123,10 @@ def ConditionalDescentStep.valid (s : ConditionalDescentStep) (n : ℕ) (old : A
   s.gain ≤ samplingFactorLower s.k ∧ s.after.size=m+1 ∧
   descentRadiusCover n m old s.after line s.sample s.gain 0 s.bands=true
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 60000 in
 instance instDecidableConditionalDescentStep (s : ConditionalDescentStep) (n : ℕ) (old : Array ℕ) (line : ℚ) :
     Decidable (s.valid n old line) := by unfold ConditionalDescentStep.valid; infer_instance
+end
+end
 
 end EHP.Certificates
 
@@ -2357,42 +2160,32 @@ structure CollinearMomentRow where
 namespace CollinearMomentRow
 
 set_option maxHeartbeats 0 in
+section
 set_option maxRecDepth 60000 in
+section
 def entry (w : CollinearMomentRow) (a : Array ℕ) (j : ℕ) : ℚ :=
   (a[j]?.getD 0 : ℚ) / (w.denominator : ℚ)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 60000 in
 def cap (w : CollinearMomentRow) (n : ℕ) (large : Bool) (j : ℕ) : ℚ :=
   if j=1 then (if large then (n:ℚ) else w.threshold)
   else w.entry (if large then w.dilatedCoefficients else w.coefficients) j
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 60000 in
 def moment (w : CollinearMomentRow) (large : Bool) (j : ℕ) : ℚ :=
   w.entry (if large then w.largeMoments else w.smallMoments) j
 
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 60000 in
 def derivativeCap (w : CollinearMomentRow) (n : ℕ) (large : Bool) (j : ℕ) : ℚ :=
   ((n-j:ℕ):ℚ) / (n:ℚ) * w.cap n large (n-j)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 60000 in
 def amplitude (w : CollinearMomentRow) (n : ℕ) (large : Bool) (j : ℕ) : ℚ :=
   (1-(j:ℚ)/(n:ℚ)) * w.cap n large j
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 60000 in
 def newtonMajorizes (w : CollinearMomentRow) (n : ℕ) (large : Bool) (N : ℕ) : Prop :=
   ∀ t : Fin N, let k := (t:ℕ)+1
     let D := w.derivativeCap n large
     let M := w.moment large
     (k:ℚ)*D k + (∑ j∈range (k-1), D (j+1)*M (k-(j+1))) ≤ M k
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 60000 in
 def valid (w : CollinearMomentRow) (n : ℕ) : Prop :=
   3 ≤ n ∧ 0 < w.denominator ∧ 0 < w.threshold ∧ 0 < w.scale ∧
   (n:ℚ)*w.scale^(n-1) ≤ w.threshold ∧ 0 < w.radius ∧ 0 ≤ w.energy ∧
@@ -2409,16 +2202,14 @@ def valid (w : CollinearMomentRow) (n : ℕ) : Prop :=
      w.energy*(1+(w.radius+1)^2*w.radius^(j-1)/4)))  < 
     ((n:ℚ)-1)*(((n:ℚ)-1)-w.moment true 2)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 60000 in
 instance (w : CollinearMomentRow) (n : ℕ) (large : Bool) (N : ℕ) :
     Decidable (w.newtonMajorizes n large N) := by unfold newtonMajorizes; infer_instance
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 60000 in
 instance (w : CollinearMomentRow) (n : ℕ) : Decidable (w.valid n) := by
   unfold valid
   infer_instance
+end
+end
 
 end CollinearMomentRow
 end EHP.Certificates
@@ -2548,14 +2339,7 @@ set_option maxRecDepth 60000 in
 theorem bounds_for_degree (m : ℕ) (hm : 2 ≤ m) (hm' : m ≤ 9) :
     PeeledCoefficientBounds E m (peeledRow m) := by
   interval_cases m
-  · exact bounds2 E hRad
-  · exact bounds3 E hRad hPeel
-  · exact bounds4 E hRad hPeel
-  · exact bounds5 E hRad hPeel
-  · exact bounds6 E hRad hPeel
-  · exact bounds7 E hRad hPeel
-  · exact bounds8 E hRad hPeel
-  · exact bounds9 E hRad hPeel
+  exacts [bounds2 E hRad, bounds3 E hRad hPeel, bounds4 E hRad hPeel, bounds5 E hRad hPeel, bounds6 E hRad hPeel, bounds7 E hRad hPeel, bounds8 E hRad hPeel, bounds9 E hRad hPeel]
 
 end EHP.Certificates.PeeledRoots
 
@@ -2577,18 +2361,20 @@ open Certificates
 
 
 set_option maxHeartbeats 0 in
+section
 set_option maxRecDepth 60000 in
+section
 theorem root_normalized_coefficient_sum (G : ℂ[X]) (hG : G.Monic) (m : ℕ)
     (hd : G.natDegree=m) (z : ℂ) (hz : z ≠ 0) (hr : G.eval z=0) :
     1 ≤ ∑ i∈range m, ‖G.coeff i‖/‖z‖^(m-i) := by
   by_contra! h
-  have hz' := norm_pos_iff.mpr hz
+  have hz' := norm_pos_iff.2 hz
   have hsum : (∑ i∈range m, ‖G.coeff i‖/‖z‖^(m-i))*‖z‖^m =
       ∑ i∈range m, ‖G.coeff i‖*‖z‖^i := by
     rw [sum_mul]
     apply sum_congr rfl
     intro i hi
-    have he : ‖z‖^m=‖z‖^(m-i)*‖z‖^i := by rw [←pow_add,Nat.sub_add_cancel (mem_range.mp hi).le]
+    have he : ‖z‖^m=‖z‖^(m-i)*‖z‖^i := by rw [←pow_add,Nat.sub_add_cancel (mem_range.1 hi).le]
     rw [he]
     field_simp
   have hh := mul_lt_mul_of_pos_right h (pow_pos hz' m)
@@ -2598,26 +2384,20 @@ theorem root_normalized_coefficient_sum (G : ℂ[X]) (hG : G.Monic) (m : ℕ)
     (fun _ _ => le_rfl) ‖z‖ hz' (by simpa only [hg,one_mul] using hh) z hr
   exact (lt_irrefl _) hlt
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 60000 in
 theorem descent_choose_ratio_pos (n m j : ℕ) (hm : m ≤ n) (hj : j ≤ m) :
     0 < (descentChooseRatio n m j:ℝ) := by
-  simp only [descentChooseRatio,←Nat.choose_eq_fast_choose,Rat.cast_div,Rat.cast_natCast]
-  exact div_pos (by exact_mod_cast Nat.choose_pos (hj.trans hm)) (by exact_mod_cast Nat.choose_pos hj)
+  simp only [descentChooseRatio,←Nat.choose_eq_fast_choose,Rat.cast_div,cast_natCast]
+  exact div_pos (by exact_mod_cast choose_pos (hj.trans hm)) (by exact_mod_cast choose_pos hj)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 60000 in
 theorem descent_derivative_ratio (F : ℂ[X]) (n k j : ℕ) (hd : F.natDegree=n)
     (hk : k ≤ n) (hj : j ≤ n-k) :
     ‖F.coeff (n-j)‖=(descentChooseRatio n (n-k) j:ℝ)*
       ‖(monicIteratedDerivative F k).coeff (n-k-j)‖ := by
   have h := congrArg norm (monicIteratedDerivative_coefficient_ratio F k j (by omega) (by omega))
   simp only [hd,norm_mul,norm_div,Complex.norm_natCast] at h
-  simpa only [descentChooseRatio,←Nat.choose_eq_fast_choose,Rat.cast_div,Rat.cast_natCast] using h.symm
+  simpa only [descentChooseRatio,←Nat.choose_eq_fast_choose,Rat.cast_div,cast_natCast] using h.symm
 
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 60000 in
 theorem descent_root_fraction (L e R r g t : ℝ) (j : ℕ) (hL : 0 < L) (he : 0 ≤ e)
     (hr : 0 < r) (hR : r ≤ R) (hg : 0 ≤ g)
     (ht : t ≤ g*((L+e*R)/(913/500))^j) :
@@ -2634,6 +2414,8 @@ theorem descent_root_fraction (L e R r g t : ℝ) (j : ℕ) (hL : 0 < L) (he : 0
     _ = g*((L/R+e)/(913/500))^j := by rw [hid]
     _ ≤ _ := mul_le_mul_of_nonneg_left (pow_le_pow_left₀
       (div_nonneg (add_nonneg (div_nonneg hL.le hR₀.le) he) (by norm_num)) hdiv j) hg
+end
+end
 
 end EHP
 
@@ -2770,26 +2552,26 @@ theorem bound_scale (b : DescentRadiusBand) (n m : ℕ) (old : Array ℕ)
     A ≤ (b.scale:ℝ) := by
   by_contra! hlarge
   rcases hchoice with hb | ⟨hpos,hr⟩
-  · have h := (Rat.cast_le (K:=ℝ)).mpr hb
+  · have h := (Rat.cast_le (K:=ℝ)).2 hb
     push_cast at h
     have hdiff : 0 < (913/500:ℝ)*(gain:ℝ)-(sample:ℝ)*(b.upper:ℝ) := by
       by_contra! hno
       linarith only [h,hl,mul_nonpos_of_nonpos_of_nonneg hno hs.le]
     have hup := mul_le_mul_of_nonneg_left hhi he
-    linarith only [h,hbudget,hup,mul_pos (sub_pos.mpr hlarge) hdiff]
-  · have hpos' := (Rat.cast_pos (K:=ℝ)).mpr hpos
+    linarith only [h,hbudget,hup,mul_pos (sub_pos.2 hlarge) hdiff]
+  · have hpos' := (Rat.cast_pos (K:=ℝ)).2 hpos
     have hR := (mul_pos hpos' ha).trans_le hlo
-    have hlower := root_normalized_coefficient_sum G hG m hd z (norm_pos_iff.mp hR) hz
-    have hupper := Finset.sum_le_sum (s:=range m) (fun i hmem =>
+    have hlower := root_normalized_coefficient_sum G hG m hd z (norm_pos_iff.1 hR) hz
+    have hupper := sum_le_sum (s:=range m) (fun i hmem =>
       root_fraction b n m old lo (m-i) ‖z‖ A ‖G.coeff i‖ hpos' hs hlarge.le hlo
         (norm_nonneg _) (by
-          have hi := mem_range.mp hmem
+          have hi := mem_range.1 hmem
           simpa only [Nat.sub_sub_self hi.le] using hnew (m-i) (by omega) (by omega))
         (by
           intro hk
-          have hi := mem_range.mp hmem
+          have hi := mem_range.1 hmem
           simpa only [Nat.sub_sub_self hi.le] using hprev (m-i) (by omega) (by omega) hk))
-    have hstrict := (Rat.cast_lt (K:=ℝ)).mpr hr
+    have hstrict := (Rat.cast_lt (K:=ℝ)).2 hr
     push_cast at hstrict
     exact (not_lt_of_ge (hlower.trans hupper)) hstrict
 
@@ -2821,7 +2603,7 @@ private theorem radius_band_exists (n m : ℕ) (old after : Array ℕ)
     simp only [descentRadiusCover,decide_eq_true_eq] at hcover
     exact ((not_le_of_gt hstart) hcover).elim
   | cons b bs ih =>
-    simp only [descentRadiusCover,Bool.and_eq_true,decide_eq_true_eq] at hcover
+    simp only [descentRadiusCover,and_eq_true,decide_eq_true_eq] at hcover
     by_cases hx : x ≤ (b.upper:ℝ)
     · exact ⟨b,lo,hcover.1,hlo,hx⟩
     · have h := (lt_of_not_ge hx).trans_le hend
@@ -2851,18 +2633,18 @@ theorem propagate_of_witness (s : ConditionalDescentStep) (n : ℕ) (old : Array
   obtain ⟨ξ,hξ,i,A,hA,hrA,hM,hU,hid⟩ := energy
   let R := ‖ξ i‖
   have hR₀ : 0 ≤ R := norm_nonneg _
-  have hl := (Rat.cast_pos (K:=ℝ)).mpr hlinepos
-  have he' := (Rat.cast_nonneg (K:=ℝ)).mpr he
+  have hl := (Rat.cast_pos (K:=ℝ)).2 hlinepos
+  have he' := (Rat.cast_nonneg (K:=ℝ)).2 he
   obtain ⟨b,lo,hb,hstart,hend⟩ := radius_band_exists n m old s.after line s.sample s.gain
     s.bands 0 (R/A) (by decide) (by simpa only [Rat.cast_zero] using div_nonneg hR₀ hA.le)
-    ((div_le_one hA).mpr hrA) hcover
+    ((div_le_one hA).2 hrA) hcover
   obtain ⟨hlo,horder,_,hshare,hshare',hrem,hsc,halloc,hchoice,hafter⟩ := hb
-  have hstart' := (le_div_iff₀ hA).mp hstart
-  have hend' := (div_le_iff₀ hA).mp hend
+  have hstart' := (le_div_iff₀ hA).1 hstart
+  have hend' := (div_le_iff₀ hA).1 hend
   have hcenter : ∑ j, ξ j=0 := by
-    have h := (isCentered_iff_sum_roots G hG (by omega)).mp hGc
+    have h := (isCentered_iff_sum_roots G hG (by omega)).1 hGc
     rw [←hξ] at h
-    simpa only [Multiset.sum_coe,List.sum_ofFn] using h
+    simpa only [sum_coe,sum_ofFn] using h
   have hnew (j : ℕ) (hj : j ≤ m) : ‖G.coeff (m-j)‖ ≤ (b.coefficient m j lo:ℝ)*A^j := by
     have hh := b.bound_labeled E hRad hPeel (m:=G.natDegree) (by omega) (by omega) ξ hcenter i A hA hU
       lo hstart' hend' (hlo.trans horder) hshare hshare' hrem (by rwa [hdeg]) j (by omega)
@@ -2871,10 +2653,10 @@ theorem propagate_of_witness (s : ConditionalDescentStep) (n : ℕ) (old : Array
       ‖G.coeff (m-j)‖ ≤ (descentEntry old j:ℝ)/(descentChooseRatio n m j:ℝ) := by
     have hh := hold j hj hknown
     rw [descent_derivative_ratio F n s.k j hd (by omega) hjm] at hh
-    apply (le_div_iff₀ (descent_choose_ratio_pos n m j (Nat.sub_le _ _) hjm)).mpr
+    apply (le_div_iff₀ (descent_choose_ratio_pos n m j (sub_le _ _) hjm)).2
     simpa only [mul_comm] using hh
   have hAS := b.bound_scale n m old lo line s.sample s.gain hl he'
-    (Rat.cast_pos.mpr hsc) G hG hdeg (ξ i) (root_enumeration_eval_eq_zero G ξ hξ i)
+    (Rat.cast_pos.2 hsc) G hG hdeg (ξ i) (root_enumeration_eval_eq_zero G ξ hξ i)
     A hA hstart' hend' hid (fun j _ => hnew j) hprev hchoice
   intro j hj hjend
   have hjm : j ≤ m := by rw [hsize] at hjend; exact Nat.le_of_lt_succ hjend
@@ -2887,7 +2669,7 @@ theorem propagate_of_witness (s : ConditionalDescentStep) (n : ℕ) (old : Array
   have hfinal := hafter ⟨j-2,by change j-2 < m-1; omega⟩
   dsimp only at hfinal
   rw [Nat.sub_add_cancel hj₂] at hfinal
-  apply le_trans _ ((Rat.cast_le (K:=ℝ)).mpr hfinal)
+  apply le_trans _ ((Rat.cast_le (K:=ℝ)).2 hfinal)
   have hc₀ : 0 ≤ (b.coefficient m j lo:ℝ) := by
     by_contra! hneg
     exact (not_lt_of_ge ((norm_nonneg _).trans (hnew j hjm)))
@@ -2896,7 +2678,7 @@ theorem propagate_of_witness (s : ConditionalDescentStep) (n : ℕ) (old : Array
     rw [descent_derivative_ratio F n s.k j hd (by omega) hjm,mul_assoc]
     exact mul_le_mul_of_nonneg_left ((hnew j hjm).trans
       (mul_le_mul_of_nonneg_left (pow_le_pow_left₀ hA.le hAS j) hc₀))
-      (descent_choose_ratio_pos n m j (Nat.sub_le _ _) hjm).le
+      (descent_choose_ratio_pos n m j (sub_le _ _) hjm).le
   unfold DescentRadiusBand.nextCap
   split_ifs with hjold
   · rw [Rat.cast_min]
@@ -2920,330 +2702,178 @@ namespace EHP.Certificates.ConditionalDescent
 
 
 set_option maxHeartbeats 0 in
+section
 set_option maxRecDepth 60000 in
+section
 def bounds11_6 : Array ℕ := #[100000000000000, 0, 117996673257194, 107301691315121, 101398976892462, 35454755775020]
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 60000 in
 def band11_6_0 : DescentRadiusBand := ⟨25/32, 0, 1, 50549011/100000000⟩
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 60000 in
 def band11_6_1 : DescentRadiusBand := ⟨51/64, 1/4, 131/192, 12658297/25000000⟩
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 60000 in
 def band11_6_2 : DescentRadiusBand := ⟨13/16, 1/4, 257/384, 25358823/50000000⟩
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 60000 in
 def band11_6_3 : DescentRadiusBand := ⟨53/64, 1/2, 31/48, 50802387/100000000⟩
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 60000 in
 def band11_6_4 : DescentRadiusBand := ⟨55/64, 1/2, 119/192, 637159/1250000⟩
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 60000 in
 def band11_6_5 : DescentRadiusBand := ⟨57/64, 1/2, 109/192, 255721/500000⟩
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 60000 in
 def band11_6_6 : DescentRadiusBand := ⟨15/16, 1/2, 33/64, 25701797/50000000⟩
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 60000 in
 def band11_6_7 : DescentRadiusBand := ⟨31/32, 1/2, 7/16, 51577989/100000000⟩
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 60000 in
 def band11_6_8 : DescentRadiusBand := ⟨63/64, 3/4, 47/128, 1614551/3125000⟩
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 60000 in
 def band11_6_9 : DescentRadiusBand := ⟨1, 3/4, 79/256, 12938393/25000000⟩
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 60000 in
 def step11_6 : ConditionalDescentStep :=
   ⟨6, 9072048919701/50000000000000, 505757547/500000000, bounds11_6, [band11_6_0, band11_6_1, band11_6_2, band11_6_3, band11_6_4, band11_6_5, band11_6_6, band11_6_7, band11_6_8, band11_6_9]⟩
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 60000 in
 def bounds11_5 : Array ℕ := #[100000000000000, 0, 75546752874948, 50599147222494, 47006282967735, 18558858153583, 4260301566085]
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 60000 in
 def band11_5_0 : DescentRadiusBand := ⟨35/64, 0, 1, 51099663/100000000⟩
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 60000 in
 def band11_5_1 : DescentRadiusBand := ⟨9/16, 1/5, 215/256, 51246773/100000000⟩
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 60000 in
 def band11_5_2 : DescentRadiusBand := ⟨37/64, 1/5, 53/64, 12848683/25000000⟩
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 60000 in
 def band11_5_3 : DescentRadiusBand := ⟨19/32, 1/5, 209/256, 51543549/100000000⟩
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 60000 in
 def band11_5_4 : DescentRadiusBand := ⟨39/64, 1/5, 103/128, 5169323/10000000⟩
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 60000 in
 def band11_5_5 : DescentRadiusBand := ⟨5/8, 1/4, 19/24, 51843783/100000000⟩
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 60000 in
 def band11_5_6 : DescentRadiusBand := ⟨41/64, 1/4, 7/9, 10399043/20000000⟩
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 60000 in
 def band11_5_7 : DescentRadiusBand := ⟨21/32, 1/4, 55/72, 26073767/50000000⟩
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 60000 in
 def band11_5_8 : DescentRadiusBand := ⟨11/16, 1/4, 3/4, 52454867/100000000⟩
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 60000 in
 def band11_5_9 : DescentRadiusBand := ⟨45/64, 1/4, 13/18, 10521979/20000000⟩
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 60000 in
 def band11_5_10 : DescentRadiusBand := ⟨23/32, 1/4, 17/24, 52765843/100000000⟩
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 60000 in
 def band11_5_11 : DescentRadiusBand := ⟨47/64, 1/4, 25/36, 52922717/100000000⟩
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 60000 in
 def band11_5_12 : DescentRadiusBand := ⟨3/4, 1/4, 49/72, 3317533/6250000⟩
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 60000 in
 def band11_5_13 : DescentRadiusBand := ⟨49/64, 2/5, 2/3, 26619641/50000000⟩
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 60000 in
 def band11_5_14 : DescentRadiusBand := ⟨25/32, 2/5, 31/48, 53398989/100000000⟩
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 60000 in
 def band11_5_15 : DescentRadiusBand := ⟨51/64, 2/5, 5/8, 53559657/100000000⟩
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 60000 in
 def band11_5_16 : DescentRadiusBand := ⟨13/16, 2/5, 29/48, 10744259/20000000⟩
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 60000 in
 def band11_5_17 : DescentRadiusBand := ⟨53/64, 2/5, 7/12, 53883911/100000000⟩
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 60000 in
 def band11_5_18 : DescentRadiusBand := ⟨27/32, 2/5, 9/16, 10809503/20000000⟩
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 60000 in
 def band11_5_19 : DescentRadiusBand := ⟨55/64, 2/5, 13/24, 10842423/20000000⟩
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 60000 in
 def band11_5_20 : DescentRadiusBand := ⟨7/8, 2/5, 25/48, 54377721/100000000⟩
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 60000 in
 def band11_5_21 : DescentRadiusBand := ⟨57/64, 2/5, 1/2, 27272171/50000000⟩
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 60000 in
 def band11_5_22 : DescentRadiusBand := ⟨29/32, 1/2, 53/112, 54711987/100000000⟩
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 60000 in
 def band11_5_23 : DescentRadiusBand := ⟨59/64, 1/2, 25/56, 10976133/20000000⟩
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 60000 in
 def band11_5_24 : DescentRadiusBand := ⟨15/16, 1/2, 47/112, 55050387/100000000⟩
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 60000 in
 def band11_5_25 : DescentRadiusBand := ⟨61/64, 3/5, 25/64, 27610581/50000000⟩
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 60000 in
 def band11_5_26 : DescentRadiusBand := ⟨31/32, 3/5, 91/256, 55393/100000⟩
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 60000 in
 def band11_5_27 : DescentRadiusBand := ⟨63/64, 3/5, 41/128, 55565911/100000000⟩
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 60000 in
 def band11_5_28 : DescentRadiusBand := ⟨1, 3/4, 41/152, 217734/390625⟩
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 60000 in
 def step11_5 : ConditionalDescentStep :=
   ⟨5, 1936982267241/6250000000000, 50832027/50000000, bounds11_5, [band11_5_0, band11_5_1, band11_5_2, band11_5_3, band11_5_4, band11_5_5, band11_5_6, band11_5_7, band11_5_8, band11_5_9, band11_5_10, band11_5_11, band11_5_12, band11_5_13, band11_5_14, band11_5_15, band11_5_16, band11_5_17, band11_5_18, band11_5_19, band11_5_20, band11_5_21, band11_5_22, band11_5_23, band11_5_24, band11_5_25, band11_5_26, band11_5_27, band11_5_28]⟩
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 60000 in
 def bounds11_4 : Array ℕ := #[100000000000000, 0, 71097288527127, 45577181090977, 25687625515651, 12981553905718, 3676429279886, 596264328976]
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 60000 in
 def band11_4_0 : DescentRadiusBand := ⟨35/64, 0, 1, 550719/1000000⟩
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 60000 in
 def band11_4_1 : DescentRadiusBand := ⟨9/16, 1/6, 523/640, 55383847/100000000⟩
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 60000 in
 def band11_4_2 : DescentRadiusBand := ⟨37/64, 1/6, 129/160, 13924837/25000000⟩
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 60000 in
 def band11_4_3 : DescentRadiusBand := ⟨19/32, 1/4, 127/160, 1750577/3125000⟩
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 60000 in
 def band11_4_4 : DescentRadiusBand := ⟨39/64, 1/4, 187/240, 28170629/50000000⟩
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 60000 in
 def band11_4_5 : DescentRadiusBand := ⟨5/8, 1/4, 367/480, 28333897/50000000⟩
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 60000 in
 def band11_4_6 : DescentRadiusBand := ⟨41/64, 1/4, 3/4, 7124767/12500000⟩
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 60000 in
 def band11_4_7 : DescentRadiusBand := ⟨21/32, 1/4, 353/480, 57332353/100000000⟩
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 60000 in
 def band11_4_8 : DescentRadiusBand := ⟨43/64, 1/4, 173/240, 3604407/6250000⟩
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 60000 in
 def band11_4_9 : DescentRadiusBand := ⟨11/16, 1/4, 113/160, 14503171/25000000⟩
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 60000 in
 def band11_4_10 : DescentRadiusBand := ⟨45/64, 1/4, 83/120, 2917947/5000000⟩
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 60000 in
 def band11_4_11 : DescentRadiusBand := ⟨23/32, 1/4, 65/96, 11741871/20000000⟩
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 60000 in
 def band11_4_12 : DescentRadiusBand := ⟨47/64, 1/3, 127/192, 59064003/100000000⟩
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 60000 in
 def band11_4_13 : DescentRadiusBand := ⟨3/4, 1/3, 247/384, 29711481/50000000⟩
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 60000 in
 def band11_4_14 : DescentRadiusBand := ⟨49/64, 1/3, 5/8, 59786311/100000000⟩
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 60000 in
 def band11_4_15 : DescentRadiusBand := ⟨25/32, 1/3, 233/384, 6015413/10000000⟩
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 60000 in
 def band11_4_16 : DescentRadiusBand := ⟨51/64, 1/3, 113/192, 7565813/12500000⟩
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 60000 in
 def band11_4_17 : DescentRadiusBand := ⟨53/64, 1/3, 73/128, 12257051/20000000⟩
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 60000 in
 def band11_4_18 : DescentRadiusBand := ⟨55/64, 1/3, 205/384, 6206327/10000000⟩
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 60000 in
 def band11_4_19 : DescentRadiusBand := ⟨57/64, 1/2, 127/256, 62861293/100000000⟩
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 60000 in
 def band11_4_20 : DescentRadiusBand := ⟨59/64, 1/2, 113/256, 31840053/50000000⟩
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 60000 in
 def band11_4_21 : DescentRadiusBand := ⟨15/16, 1/2, 99/256, 16024391/25000000⟩
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 60000 in
 def band11_4_22 : DescentRadiusBand := ⟨31/32, 1/2, 23/64, 32474559/50000000⟩
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 60000 in
 def band11_4_23 : DescentRadiusBand := ⟨63/64, 2/3, 23/80, 65383437/100000000⟩
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 60000 in
 def band11_4_24 : DescentRadiusBand := ⟨1, 3/4, 85/352, 16455901/25000000⟩
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 60000 in
 def step11_4 : ConditionalDescentStep :=
   ⟨4, 56422827149507/100000000000000, 1026171387/1000000000, bounds11_4, [band11_4_0, band11_4_1, band11_4_2, band11_4_3, band11_4_4, band11_4_5, band11_4_6, band11_4_7, band11_4_8, band11_4_9, band11_4_10, band11_4_11, band11_4_12, band11_4_13, band11_4_14, band11_4_15, band11_4_16, band11_4_17, band11_4_18, band11_4_19, band11_4_20, band11_4_21, band11_4_22, band11_4_23, band11_4_24]⟩
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 60000 in
 def bounds11_3 : Array ℕ := #[100000000000000, 0, 71097288527127, 45577181090977, 25687625515651, 12981553905718, 3676429279886, 596264328976, 530598411303]
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 60000 in
 def band11_3_0 : DescentRadiusBand := ⟨55/64, 0, 1, 47190737/50000000⟩
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 60000 in
 def band11_3_1 : DescentRadiusBand := ⟨1, 3/7, 59/128, 47528941/50000000⟩
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 60000 in
 def step11_3 : ConditionalDescentStep :=
   ⟨3, 58115474048289/50000000000000, 523596541/500000000, bounds11_3, [band11_3_0, band11_3_1]⟩
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 60000 in
 def bounds11_2 : Array ℕ := #[100000000000000, 0, 71097288527127, 45577181090977, 25687625515651, 12981553905718, 3676429279886, 596264328976, 530598411303, 7618793269533]
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 60000 in
 def band11_2_0 : DescentRadiusBand := ⟨1/2, 0, 1, 183186849/100000000⟩
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 60000 in
 def band11_2_1 : DescentRadiusBand := ⟨1, 1/8, 23/28, 187552089/100000000⟩
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 60000 in
 def step11_2 : ConditionalDescentStep :=
   ⟨2, 38937855923059/12500000000000, 138832971/125000000, bounds11_2, [band11_2_0, band11_2_1]⟩
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 60000 in
 def row11 : CollinearMomentRow :=
   ⟨14/25, 417974052276171/562949953421312, 90089/62500, 74305199978647/50000000000000, 100000000000000,
     #[0, 0, 7618793269533, 530598411303, 596264328976, 3676429279886, 12981553905718, 25687625515651, 45577181090977, 71097288527127, 0],
     #[0, 0, 111114409291133, 5745524379878, 4793824046080, 21945678427930, 57534588352786, 84529018171009, 111354778499776, 128971564992082, 0],
     #[0, 0, 116341017589845, 99441122380314, 133062844999951, 131813249324702, 139409631793746, 146793840083247, 156681952080469, 176951081929311, 225439508464203, 192982809277306, 235908231837410, 236857415264464, 262316971760769, 275637881324637, 296838692084622, 316326243269323, 338804641882980, 362913896818150, 389366632931951, 414750255179070, 445802259886159],
     #[0, 0, 211044379077953, 242955880363148, 437863423228198, 584199787977566, 832176744386190, 1180187722475228, 1696612647886601, 2580699363589283, 4428276059118289, 5105564277100776]⟩
+end
+end
 
 end EHP.Certificates.ConditionalDescent
 
@@ -3261,21 +2891,21 @@ namespace EHP.Certificates.ConditionalDescent
 
 
 set_option maxHeartbeats 0 in
+section
 set_option maxRecDepth 60000 in
+section
 private theorem cell11_2_0 : (band11_2_0).valid 11 9 bounds11_3 bounds11_2 (431/500) (38937855923059/12500000000000) (138832971/125000000) (0) := by
   decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 60000 in
 private theorem cell11_2_1 : (band11_2_1).valid 11 9 bounds11_3 bounds11_2 (431/500) (38937855923059/12500000000000) (138832971/125000000) (1/2) := by
   decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 60000 in
 theorem checked11_2 : (step11_2).valid 11 bounds11_3 (431/500) := by
   refine ⟨by decide +kernel, by decide +kernel, by decide +kernel, by decide +kernel, by decide +kernel, by decide +kernel, by decide +kernel, by decide +kernel, by decide +kernel, by decide +kernel, ?_⟩
-  simp only [step11_2, descentRadiusCover, Bool.and_eq_true, decide_eq_true_eq]
+  simp only [step11_2, descentRadiusCover, and_eq_true, decide_eq_true_eq]
   exact ⟨cell11_2_0, cell11_2_1, by decide +kernel⟩
+end
+end
 
 end EHP.Certificates.ConditionalDescent
 
@@ -3293,21 +2923,21 @@ namespace EHP.Certificates.ConditionalDescent
 
 
 set_option maxHeartbeats 0 in
+section
 set_option maxRecDepth 60000 in
+section
 private theorem cell11_3_0 : (band11_3_0).valid 11 8 bounds11_4 bounds11_3 (431/500) (58115474048289/50000000000000) (523596541/500000000) (0) := by
   decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 60000 in
 private theorem cell11_3_1 : (band11_3_1).valid 11 8 bounds11_4 bounds11_3 (431/500) (58115474048289/50000000000000) (523596541/500000000) (55/64) := by
   decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 60000 in
 theorem checked11_3 : (step11_3).valid 11 bounds11_4 (431/500) := by
   refine ⟨by decide +kernel, by decide +kernel, by decide +kernel, by decide +kernel, by decide +kernel, by decide +kernel, by decide +kernel, by decide +kernel, by decide +kernel, by decide +kernel, ?_⟩
-  simp only [step11_3, descentRadiusCover, Bool.and_eq_true, decide_eq_true_eq]
+  simp only [step11_3, descentRadiusCover, and_eq_true, decide_eq_true_eq]
   exact ⟨cell11_3_0, cell11_3_1, by decide +kernel⟩
+end
+end
 
 end EHP.Certificates.ConditionalDescent
 
@@ -3325,136 +2955,90 @@ namespace EHP.Certificates.ConditionalDescent
 
 
 set_option maxHeartbeats 0 in
+section
 set_option maxRecDepth 60000 in
+section
 private theorem cell11_4_0 : (band11_4_0).valid 11 7 bounds11_5 bounds11_4 (431/500) (56422827149507/100000000000000) (1026171387/1000000000) (0) := by
   decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 60000 in
 private theorem cell11_4_1 : (band11_4_1).valid 11 7 bounds11_5 bounds11_4 (431/500) (56422827149507/100000000000000) (1026171387/1000000000) (35/64) := by
   decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 60000 in
 private theorem cell11_4_2 : (band11_4_2).valid 11 7 bounds11_5 bounds11_4 (431/500) (56422827149507/100000000000000) (1026171387/1000000000) (9/16) := by
   decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 60000 in
 private theorem cell11_4_3 : (band11_4_3).valid 11 7 bounds11_5 bounds11_4 (431/500) (56422827149507/100000000000000) (1026171387/1000000000) (37/64) := by
   decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 60000 in
 private theorem cell11_4_4 : (band11_4_4).valid 11 7 bounds11_5 bounds11_4 (431/500) (56422827149507/100000000000000) (1026171387/1000000000) (19/32) := by
   decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 60000 in
 private theorem cell11_4_5 : (band11_4_5).valid 11 7 bounds11_5 bounds11_4 (431/500) (56422827149507/100000000000000) (1026171387/1000000000) (39/64) := by
   decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 60000 in
 private theorem cell11_4_6 : (band11_4_6).valid 11 7 bounds11_5 bounds11_4 (431/500) (56422827149507/100000000000000) (1026171387/1000000000) (5/8) := by
   decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 60000 in
 private theorem cell11_4_7 : (band11_4_7).valid 11 7 bounds11_5 bounds11_4 (431/500) (56422827149507/100000000000000) (1026171387/1000000000) (41/64) := by
   decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 60000 in
 private theorem cell11_4_8 : (band11_4_8).valid 11 7 bounds11_5 bounds11_4 (431/500) (56422827149507/100000000000000) (1026171387/1000000000) (21/32) := by
   decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 60000 in
 private theorem cell11_4_9 : (band11_4_9).valid 11 7 bounds11_5 bounds11_4 (431/500) (56422827149507/100000000000000) (1026171387/1000000000) (43/64) := by
   decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 60000 in
 private theorem cell11_4_10 : (band11_4_10).valid 11 7 bounds11_5 bounds11_4 (431/500) (56422827149507/100000000000000) (1026171387/1000000000) (11/16) := by
   decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 60000 in
 private theorem cell11_4_11 : (band11_4_11).valid 11 7 bounds11_5 bounds11_4 (431/500) (56422827149507/100000000000000) (1026171387/1000000000) (45/64) := by
   decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 60000 in
 private theorem cell11_4_12 : (band11_4_12).valid 11 7 bounds11_5 bounds11_4 (431/500) (56422827149507/100000000000000) (1026171387/1000000000) (23/32) := by
   decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 60000 in
 private theorem cell11_4_13 : (band11_4_13).valid 11 7 bounds11_5 bounds11_4 (431/500) (56422827149507/100000000000000) (1026171387/1000000000) (47/64) := by
   decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 60000 in
 private theorem cell11_4_14 : (band11_4_14).valid 11 7 bounds11_5 bounds11_4 (431/500) (56422827149507/100000000000000) (1026171387/1000000000) (3/4) := by
   decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 60000 in
 private theorem cell11_4_15 : (band11_4_15).valid 11 7 bounds11_5 bounds11_4 (431/500) (56422827149507/100000000000000) (1026171387/1000000000) (49/64) := by
   decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 60000 in
 private theorem cell11_4_16 : (band11_4_16).valid 11 7 bounds11_5 bounds11_4 (431/500) (56422827149507/100000000000000) (1026171387/1000000000) (25/32) := by
   decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 60000 in
 private theorem cell11_4_17 : (band11_4_17).valid 11 7 bounds11_5 bounds11_4 (431/500) (56422827149507/100000000000000) (1026171387/1000000000) (51/64) := by
   decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 60000 in
 private theorem cell11_4_18 : (band11_4_18).valid 11 7 bounds11_5 bounds11_4 (431/500) (56422827149507/100000000000000) (1026171387/1000000000) (53/64) := by
   decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 60000 in
 private theorem cell11_4_19 : (band11_4_19).valid 11 7 bounds11_5 bounds11_4 (431/500) (56422827149507/100000000000000) (1026171387/1000000000) (55/64) := by
   decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 60000 in
 private theorem cell11_4_20 : (band11_4_20).valid 11 7 bounds11_5 bounds11_4 (431/500) (56422827149507/100000000000000) (1026171387/1000000000) (57/64) := by
   decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 60000 in
 private theorem cell11_4_21 : (band11_4_21).valid 11 7 bounds11_5 bounds11_4 (431/500) (56422827149507/100000000000000) (1026171387/1000000000) (59/64) := by
   decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 60000 in
 private theorem cell11_4_22 : (band11_4_22).valid 11 7 bounds11_5 bounds11_4 (431/500) (56422827149507/100000000000000) (1026171387/1000000000) (15/16) := by
   decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 60000 in
 private theorem cell11_4_23 : (band11_4_23).valid 11 7 bounds11_5 bounds11_4 (431/500) (56422827149507/100000000000000) (1026171387/1000000000) (31/32) := by
   decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 60000 in
 private theorem cell11_4_24 : (band11_4_24).valid 11 7 bounds11_5 bounds11_4 (431/500) (56422827149507/100000000000000) (1026171387/1000000000) (63/64) := by
   decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 60000 in
 theorem checked11_4 : (step11_4).valid 11 bounds11_5 (431/500) := by
   refine ⟨by decide +kernel, by decide +kernel, by decide +kernel, by decide +kernel, by decide +kernel, by decide +kernel, by decide +kernel, by decide +kernel, by decide +kernel, by decide +kernel, ?_⟩
-  simp only [step11_4, descentRadiusCover, Bool.and_eq_true, decide_eq_true_eq]
+  simp only [step11_4, descentRadiusCover, and_eq_true, decide_eq_true_eq]
   exact ⟨cell11_4_0, cell11_4_1, cell11_4_2, cell11_4_3, cell11_4_4, cell11_4_5, cell11_4_6, cell11_4_7, cell11_4_8, cell11_4_9, cell11_4_10, cell11_4_11, cell11_4_12, cell11_4_13, cell11_4_14, cell11_4_15, cell11_4_16, cell11_4_17, cell11_4_18, cell11_4_19, cell11_4_20, cell11_4_21, cell11_4_22, cell11_4_23, cell11_4_24, by decide +kernel⟩
+end
+end
 
 end EHP.Certificates.ConditionalDescent
 
@@ -3472,156 +3056,102 @@ namespace EHP.Certificates.ConditionalDescent
 
 
 set_option maxHeartbeats 0 in
+section
 set_option maxRecDepth 60000 in
+section
 private theorem cell11_5_0 : (band11_5_0).valid 11 6 bounds11_6 bounds11_5 (431/500) (1936982267241/6250000000000) (50832027/50000000) (0) := by
   decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 60000 in
 private theorem cell11_5_1 : (band11_5_1).valid 11 6 bounds11_6 bounds11_5 (431/500) (1936982267241/6250000000000) (50832027/50000000) (35/64) := by
   decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 60000 in
 private theorem cell11_5_2 : (band11_5_2).valid 11 6 bounds11_6 bounds11_5 (431/500) (1936982267241/6250000000000) (50832027/50000000) (9/16) := by
   decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 60000 in
 private theorem cell11_5_3 : (band11_5_3).valid 11 6 bounds11_6 bounds11_5 (431/500) (1936982267241/6250000000000) (50832027/50000000) (37/64) := by
   decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 60000 in
 private theorem cell11_5_4 : (band11_5_4).valid 11 6 bounds11_6 bounds11_5 (431/500) (1936982267241/6250000000000) (50832027/50000000) (19/32) := by
   decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 60000 in
 private theorem cell11_5_5 : (band11_5_5).valid 11 6 bounds11_6 bounds11_5 (431/500) (1936982267241/6250000000000) (50832027/50000000) (39/64) := by
   decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 60000 in
 private theorem cell11_5_6 : (band11_5_6).valid 11 6 bounds11_6 bounds11_5 (431/500) (1936982267241/6250000000000) (50832027/50000000) (5/8) := by
   decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 60000 in
 private theorem cell11_5_7 : (band11_5_7).valid 11 6 bounds11_6 bounds11_5 (431/500) (1936982267241/6250000000000) (50832027/50000000) (41/64) := by
   decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 60000 in
 private theorem cell11_5_8 : (band11_5_8).valid 11 6 bounds11_6 bounds11_5 (431/500) (1936982267241/6250000000000) (50832027/50000000) (21/32) := by
   decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 60000 in
 private theorem cell11_5_9 : (band11_5_9).valid 11 6 bounds11_6 bounds11_5 (431/500) (1936982267241/6250000000000) (50832027/50000000) (11/16) := by
   decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 60000 in
 private theorem cell11_5_10 : (band11_5_10).valid 11 6 bounds11_6 bounds11_5 (431/500) (1936982267241/6250000000000) (50832027/50000000) (45/64) := by
   decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 60000 in
 private theorem cell11_5_11 : (band11_5_11).valid 11 6 bounds11_6 bounds11_5 (431/500) (1936982267241/6250000000000) (50832027/50000000) (23/32) := by
   decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 60000 in
 private theorem cell11_5_12 : (band11_5_12).valid 11 6 bounds11_6 bounds11_5 (431/500) (1936982267241/6250000000000) (50832027/50000000) (47/64) := by
   decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 60000 in
 private theorem cell11_5_13 : (band11_5_13).valid 11 6 bounds11_6 bounds11_5 (431/500) (1936982267241/6250000000000) (50832027/50000000) (3/4) := by
   decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 60000 in
 private theorem cell11_5_14 : (band11_5_14).valid 11 6 bounds11_6 bounds11_5 (431/500) (1936982267241/6250000000000) (50832027/50000000) (49/64) := by
   decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 60000 in
 private theorem cell11_5_15 : (band11_5_15).valid 11 6 bounds11_6 bounds11_5 (431/500) (1936982267241/6250000000000) (50832027/50000000) (25/32) := by
   decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 60000 in
 private theorem cell11_5_16 : (band11_5_16).valid 11 6 bounds11_6 bounds11_5 (431/500) (1936982267241/6250000000000) (50832027/50000000) (51/64) := by
   decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 60000 in
 private theorem cell11_5_17 : (band11_5_17).valid 11 6 bounds11_6 bounds11_5 (431/500) (1936982267241/6250000000000) (50832027/50000000) (13/16) := by
   decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 60000 in
 private theorem cell11_5_18 : (band11_5_18).valid 11 6 bounds11_6 bounds11_5 (431/500) (1936982267241/6250000000000) (50832027/50000000) (53/64) := by
   decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 60000 in
 private theorem cell11_5_19 : (band11_5_19).valid 11 6 bounds11_6 bounds11_5 (431/500) (1936982267241/6250000000000) (50832027/50000000) (27/32) := by
   decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 60000 in
 private theorem cell11_5_20 : (band11_5_20).valid 11 6 bounds11_6 bounds11_5 (431/500) (1936982267241/6250000000000) (50832027/50000000) (55/64) := by
   decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 60000 in
 private theorem cell11_5_21 : (band11_5_21).valid 11 6 bounds11_6 bounds11_5 (431/500) (1936982267241/6250000000000) (50832027/50000000) (7/8) := by
   decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 60000 in
 private theorem cell11_5_22 : (band11_5_22).valid 11 6 bounds11_6 bounds11_5 (431/500) (1936982267241/6250000000000) (50832027/50000000) (57/64) := by
   decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 60000 in
 private theorem cell11_5_23 : (band11_5_23).valid 11 6 bounds11_6 bounds11_5 (431/500) (1936982267241/6250000000000) (50832027/50000000) (29/32) := by
   decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 60000 in
 private theorem cell11_5_24 : (band11_5_24).valid 11 6 bounds11_6 bounds11_5 (431/500) (1936982267241/6250000000000) (50832027/50000000) (59/64) := by
   decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 60000 in
 private theorem cell11_5_25 : (band11_5_25).valid 11 6 bounds11_6 bounds11_5 (431/500) (1936982267241/6250000000000) (50832027/50000000) (15/16) := by
   decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 60000 in
 private theorem cell11_5_26 : (band11_5_26).valid 11 6 bounds11_6 bounds11_5 (431/500) (1936982267241/6250000000000) (50832027/50000000) (61/64) := by
   decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 60000 in
 private theorem cell11_5_27 : (band11_5_27).valid 11 6 bounds11_6 bounds11_5 (431/500) (1936982267241/6250000000000) (50832027/50000000) (31/32) := by
   decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 60000 in
 private theorem cell11_5_28 : (band11_5_28).valid 11 6 bounds11_6 bounds11_5 (431/500) (1936982267241/6250000000000) (50832027/50000000) (63/64) := by
   decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 60000 in
 theorem checked11_5 : (step11_5).valid 11 bounds11_6 (431/500) := by
   refine ⟨by decide +kernel, by decide +kernel, by decide +kernel, by decide +kernel, by decide +kernel, by decide +kernel, by decide +kernel, by decide +kernel, by decide +kernel, by decide +kernel, ?_⟩
-  simp only [step11_5, descentRadiusCover, Bool.and_eq_true, decide_eq_true_eq]
+  simp only [step11_5, descentRadiusCover, and_eq_true, decide_eq_true_eq]
   exact ⟨cell11_5_0, cell11_5_1, cell11_5_2, cell11_5_3, cell11_5_4, cell11_5_5, cell11_5_6, cell11_5_7, cell11_5_8, cell11_5_9, cell11_5_10, cell11_5_11, cell11_5_12, cell11_5_13, cell11_5_14, cell11_5_15, cell11_5_16, cell11_5_17, cell11_5_18, cell11_5_19, cell11_5_20, cell11_5_21, cell11_5_22, cell11_5_23, cell11_5_24, cell11_5_25, cell11_5_26, cell11_5_27, cell11_5_28, by decide +kernel⟩
+end
+end
 
 end EHP.Certificates.ConditionalDescent
 
@@ -3639,61 +3169,45 @@ namespace EHP.Certificates.ConditionalDescent
 
 
 set_option maxHeartbeats 0 in
+section
 set_option maxRecDepth 60000 in
+section
 private theorem cell11_6_0 : (band11_6_0).valid 11 5 #[] bounds11_6 (431/500) (9072048919701/50000000000000) (505757547/500000000) (0) := by
   decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 60000 in
 private theorem cell11_6_1 : (band11_6_1).valid 11 5 #[] bounds11_6 (431/500) (9072048919701/50000000000000) (505757547/500000000) (25/32) := by
   decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 60000 in
 private theorem cell11_6_2 : (band11_6_2).valid 11 5 #[] bounds11_6 (431/500) (9072048919701/50000000000000) (505757547/500000000) (51/64) := by
   decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 60000 in
 private theorem cell11_6_3 : (band11_6_3).valid 11 5 #[] bounds11_6 (431/500) (9072048919701/50000000000000) (505757547/500000000) (13/16) := by
   decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 60000 in
 private theorem cell11_6_4 : (band11_6_4).valid 11 5 #[] bounds11_6 (431/500) (9072048919701/50000000000000) (505757547/500000000) (53/64) := by
   decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 60000 in
 private theorem cell11_6_5 : (band11_6_5).valid 11 5 #[] bounds11_6 (431/500) (9072048919701/50000000000000) (505757547/500000000) (55/64) := by
   decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 60000 in
 private theorem cell11_6_6 : (band11_6_6).valid 11 5 #[] bounds11_6 (431/500) (9072048919701/50000000000000) (505757547/500000000) (57/64) := by
   decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 60000 in
 private theorem cell11_6_7 : (band11_6_7).valid 11 5 #[] bounds11_6 (431/500) (9072048919701/50000000000000) (505757547/500000000) (15/16) := by
   decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 60000 in
 private theorem cell11_6_8 : (band11_6_8).valid 11 5 #[] bounds11_6 (431/500) (9072048919701/50000000000000) (505757547/500000000) (31/32) := by
   decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 60000 in
 private theorem cell11_6_9 : (band11_6_9).valid 11 5 #[] bounds11_6 (431/500) (9072048919701/50000000000000) (505757547/500000000) (63/64) := by
   decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 60000 in
 theorem checked11_6 : (step11_6).valid 11 #[] (431/500) := by
   refine ⟨by decide +kernel, by decide +kernel, by decide +kernel, by decide +kernel, by decide +kernel, by decide +kernel, by decide +kernel, by decide +kernel, by decide +kernel, by decide +kernel, ?_⟩
-  simp only [step11_6, descentRadiusCover, Bool.and_eq_true, decide_eq_true_eq]
+  simp only [step11_6, descentRadiusCover, and_eq_true, decide_eq_true_eq]
   exact ⟨cell11_6_0, cell11_6_1, cell11_6_2, cell11_6_3, cell11_6_4, cell11_6_5, cell11_6_6, cell11_6_7, cell11_6_8, cell11_6_9, by decide +kernel⟩
+end
+end
 
 end EHP.Certificates.ConditionalDescent
 
@@ -3722,7 +3236,7 @@ set_option maxHeartbeats 0 in
 set_option maxRecDepth 60000 in
 theorem checked11 : row11.valid 11 ∧ conditionalDescentCovers (431/500) row11 11 #[] steps11=true := by
   refine ⟨by decide +kernel, ?_⟩
-  simp only [steps11, conditionalDescentCovers, Bool.and_eq_true, decide_eq_true_eq]
+  simp only [steps11, conditionalDescentCovers, and_eq_true, decide_eq_true_eq]
   exact ⟨checked11_6, checked11_5, checked11_4, checked11_3, checked11_2, by decide +kernel⟩
 
 end EHP.Certificates.ConditionalDescent

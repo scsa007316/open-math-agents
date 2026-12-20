@@ -1,7 +1,6 @@
 import OMAReductions.R_ComplexityTheory_P_eq_BPP_R1_H1_R1_H1_R1
 import Mathlib
 
--- Credit: @wqty123
 
 open ComplexityTheory
 open Turing
@@ -18,19 +17,6 @@ abbrev eraseMachine : Turing.FinTM2 where
   initialState := true
   m _ := pop () (fun _ h => h.isSome) (branch (fun s => s) (goto fun _ => ()) (load (fun _ => true) halt))
 
-lemma initList_stk (l : List Bool) :
-    (Turing.initList eraseMachine l).stk = fun _ => l := by
-  funext k
-  cases k
-  rfl
-
-lemma haltList_stk (l : List Bool) :
-    (Turing.haltList eraseMachine l).stk = fun _ => l := by
-  funext k
-  cases k
-  rfl
-
-
 lemma initList_eq (l : List (eraseMachine.Γ eraseMachine.k₀)) :
     Turing.initList eraseMachine l = ⟨some (show eraseMachine.Λ from ()), (show eraseMachine.σ from true), fun _ => l⟩ := by
   dsimp [Turing.initList]
@@ -39,7 +25,6 @@ lemma haltList_eq_nil :
     Turing.haltList eraseMachine ([] : List (eraseMachine.Γ eraseMachine.k₁)) =
       ⟨none, (show eraseMachine.σ from true), fun _ => ([] : List (eraseMachine.Γ eraseMachine.k₁))⟩ := by
   dsimp [Turing.haltList]
-
 
 lemma step_cons (x : eraseMachine.Γ eraseMachine.k₀) (xs : List (eraseMachine.Γ eraseMachine.k₀)) :
     eraseMachine.step (Turing.initList eraseMachine (x :: xs)) =
@@ -54,7 +39,6 @@ lemma step_nil :
   erw [initList_eq ([] : List (eraseMachine.Γ eraseMachine.k₀)), haltList_eq_nil]
   simp [Turing.FinTM2.step, Turing.TM2.step, eraseMachine, Turing.TM2.stepAux]
   rfl
-
 
 open StateTransition
 

@@ -1,5 +1,8 @@
 import OMAReductions.R_Erdos107_erdos_107_R1_H1_R1_H2_R1_H2_R1_H2_R1_H2_R1_H3_R1_H2_R1_H4_R1
 import Mathlib.Init
+open Bool (and_eq_true_iff eq_false_iff)
+open List (any_eq_true mem_map)
+open Nat
 
 namespace Erdos107BranchCertificate
 
@@ -193,15 +196,15 @@ private def trueClauses (a : Nat → Bool) (cs : List Clause) : Prop :=
 private theorem keepTrue {a : Nat → Bool} {assigned c : Clause}
     (ha : trueLiterals a assigned) (hc : evalClause a c = true) :
     evalClause a (remaining assigned c) = true := by
-  obtain ⟨l, hl, hs⟩ := List.any_eq_true.mp hc
+  obtain ⟨l, hl, hs⟩ := any_eq_true.mp hc
   have hs' : a l.1 = l.2 := by simpa using hs
   have hf : ¬ flipLit l ∈ assigned := by
     intro hmem
     have hb := ha (flipLit l) hmem
     cases l with
     | mk i b => cases b <;> simp_all [flipLit]
-  apply List.any_eq_true.mpr
-  refine ⟨l, List.mem_filter.mpr ⟨hl, ?_⟩, hs⟩
+  apply any_eq_true.mpr
+  refine ⟨l, List.mem_filter.2 ⟨hl, ?_⟩, hs⟩
   simpa [List.contains_iff_mem] using hf
 
 private theorem rejectsSound (a : Nat → Bool) (cs : List Clause) (assigned : Clause)
@@ -219,7 +222,7 @@ private theorem rejectsSound (a : Nat → Bool) (cs : List Clause) (assigned : C
       | nil =>
         apply ih (l :: assigned) (by simpa [rejects, hr] using hv) _ htail
         intro m hm
-        rcases List.mem_cons.mp hm with rfl | hm
+        rcases List.mem_cons.1 hm with rfl | hm
         · simpa [hr] using hp
         · exact ha m hm
       | cons j rest => simp [rejects, hr] at hv
@@ -230,10 +233,10 @@ private theorem rup (a : Nat → Bool) (cs : List Clause) (c : Clause)
   intro bad
   apply rejectsSound a cs (c.map flipLit) h _ hs
   intro l hl
-  obtain ⟨m, hm, rfl⟩ := List.mem_map.mp hl
+  obtain ⟨m, hm, rfl⟩ := mem_map.1 hl
   have hf : a m.1 ≠ m.2 := by
     intro eq
-    exact bad (List.any_eq_true.mpr ⟨m, hm, by simpa using eq⟩)
+    exact bad (any_eq_true.mpr ⟨m, hm, by simpa using eq⟩)
   cases m with
   | mk i b => cases b <;> simp_all [flipLit]
 
@@ -313,7 +316,7 @@ private theorem maskOf_bit (ls : Clause) (l : Nat × Bool) :
   induction ls with
   | nil => simp [maskOf]
   | cons m ms ih =>
-    rw [maskOf, Nat.testBit_or, Nat.one_shiftLeft, Nat.testBit_two_pow, List.contains_cons, ih]
+    rw [maskOf, testBit_or, one_shiftLeft, testBit_two_pow, List.contains_cons, ih]
     have heq : (litIndex m = litIndex l) ↔ m = l := litIndex_inj.eq_iff
     by_cases h : m = l
     · simp [h]
@@ -346,14 +349,14 @@ private def unpack (length : Nat) (code : Nat) : List Nat :=
 
 private def instruction (code : Nat) : Row :=
   let digit := fun j => (code >>> (4 * j)) % 16
-  let v := fun j => ⟨digit j, Nat.mod_lt _ (by decide : 0 < 16)⟩
+  let v := fun j => ⟨digit j, mod_lt _ (by decide : 0 < 16)⟩
   match digit 0 with
-  | 0 => .packet (v 1) (v 2) (v 3) (v 4) ⟨digit 5 % 4, Nat.mod_lt _ (by decide)⟩ (digit 6 == 1)
+  | 0 => .packet (v 1) (v 2) (v 3) (v 4) ⟨digit 5 % 4, mod_lt _ (by decide)⟩ (digit 6 == 1)
   | 1 => .cup (v 1) (v 2) (v 3) (v 4) (v 5)
   | 2 => .cap (v 1) (v 2) (v 3) (v 4) (v 5) (v 6)
   | 3 => .mixedA (v 1) (v 2) (v 3) (v 4) (v 5) (v 6)
   | 4 => .mixedB (v 1) (v 2) (v 3) (v 4) (v 5) (v 6)
-  | _ => .fixed ⟨digit 1 % 10, Nat.mod_lt _ (by decide)⟩
+  | _ => .fixed ⟨digit 1 % 10, mod_lt _ (by decide)⟩
 
 private def packedAt (data : Nat → Nat × Nat) (i : Nat) : Nat :=
   let bank := data (i / 64)
@@ -389,10 +392,10 @@ private theorem checked_sound (a : Nat → Bool)
     have hg := good i hi
     by_cases h : i < initialCount
     · simpa only [clauseAt, if_pos h] using hs (rowAt i) (by simpa only [lineValid, if_pos h] using hg)
-    · simp only [lineValid, if_neg h, Bool.and_eq_true_iff] at hg
+    · simp only [lineValid, if_neg h, and_eq_true_iff] at hg
       apply rup a ((depsAt i).map clauseAt) (clauseAt i) (by simpa only [rejectsMask_correct] using hg.2)
       intro c hc
-      obtain ⟨j, hj, rfl⟩ := List.mem_map.mp hc
+      obtain ⟨j, hj, rfl⟩ := mem_map.1 hc
       have higher : j < i := of_decide_eq_true (List.all_eq_true.mp hg.1 j hj)
       exact ih j higher (Nat.lt_trans higher hi)
 
@@ -405,7 +408,7 @@ private theorem scan_sound (start n : Nat) (h : scan start n = true) :
   induction n generalizing start with
   | zero => intro i hlo hhi; omega
   | succ n ih =>
-    have hp : lineValid start = true ∧ scan (start + 1) n = true := Bool.and_eq_true_iff.mp h
+    have hp : lineValid start = true ∧ scan (start + 1) n = true := and_eq_true_iff.1 h
     intro i hlo hhi
     by_cases eq : i = start
     · simpa [eq] using hp.1
@@ -417,626 +420,546 @@ private theorem scan_join (start left right : Nat)
   induction left generalizing start with
   | zero => simpa only [Nat.add_zero, Nat.zero_add] using b
   | succ n ih =>
-    have hp : lineValid start = true ∧ scan (start + 1) n = true := Bool.and_eq_true_iff.mp a
+    have hp : lineValid start = true ∧ scan (start + 1) n = true := and_eq_true_iff.1 a
     have hr : scan ((start + 1) + n) right = true := by
       rwa [show (start + 1) + n = start + (n + 1) by omega]
     have hn := ih (start + 1) hp.2 hr
     rw [show (n + 1) + right = n + right + 1 by omega]
-    exact Bool.and_eq_true_iff.mpr ⟨hp.1, hn⟩
+    exact and_eq_true_iff.2 ⟨hp.1, hn⟩
+
+private theorem sk (a n : Nat) (h : scan a n = true := by rfl) : scan a n = true := h
 
 set_option maxRecDepth 12000 in
+section
 set_option maxHeartbeats 2000000 in
-private theorem checked0_16 : scan 0 16 = true := rfl
+section
+private def checked0_16 := sk 0 16
 
-private theorem checked16_16 : scan 16 16 = true := rfl
+private def checked16_16 := sk 16 16
 
-private theorem checked0_32 : scan 0 32 = true := scan_join 0 16 16 checked0_16 checked16_16
+private theorem sjq {a l r : Nat} (h : scan a l = true) (h2 : scan (a + l) r = true) : scan a (l + r) = true := scan_join a l r h h2
 
-private theorem checked32_16 : scan 32 16 = true := rfl
+private def checked0_32 := sjq checked0_16 checked16_16
 
-private theorem checked48_16 : scan 48 16 = true := rfl
+private def checked32_16 := sk 32 16
 
-private theorem checked32_32 : scan 32 32 = true := scan_join 32 16 16 checked32_16 checked48_16
+private def checked48_16 := sk 48 16
 
-private theorem checked0_64 : scan 0 64 = true := scan_join 0 32 32 checked0_32 checked32_32
+private def checked32_32 := sjq checked32_16 checked48_16
 
-private theorem checked64_16 : scan 64 16 = true := rfl
+private def checked0_64 := sjq checked0_32 checked32_32
 
-private theorem checked80_16 : scan 80 16 = true := rfl
+private def checked64_16 := sk 64 16
 
-private theorem checked64_32 : scan 64 32 = true := scan_join 64 16 16 checked64_16 checked80_16
+private def checked80_16 := sk 80 16
 
-private theorem checked96_16 : scan 96 16 = true := rfl
+private def checked64_32 := sjq checked64_16 checked80_16
 
-private theorem checked112_16 : scan 112 16 = true := rfl
+private def checked96_16 := sk 96 16
 
-private theorem checked96_32 : scan 96 32 = true := scan_join 96 16 16 checked96_16 checked112_16
+private def checked112_16 := sk 112 16
 
-private theorem checked64_64 : scan 64 64 = true := scan_join 64 32 32 checked64_32 checked96_32
+private def checked96_32 := sjq checked96_16 checked112_16
 
-private theorem checked0_128 : scan 0 128 = true := scan_join 0 64 64 checked0_64 checked64_64
+private def checked64_64 := sjq checked64_32 checked96_32
 
-private theorem checked128_16 : scan 128 16 = true := rfl
+private def checked0_128 := sjq checked0_64 checked64_64
 
-private theorem checked144_16 : scan 144 16 = true := rfl
+private def checked128_16 := sk 128 16
 
-private theorem checked128_32 : scan 128 32 = true := scan_join 128 16 16 checked128_16 checked144_16
+private def checked144_16 := sk 144 16
 
-private theorem checked160_16 : scan 160 16 = true := rfl
+private def checked128_32 := sjq checked128_16 checked144_16
 
-private theorem checked176_16 : scan 176 16 = true := rfl
+private def checked160_16 := sk 160 16
 
-private theorem checked160_32 : scan 160 32 = true := scan_join 160 16 16 checked160_16 checked176_16
+private def checked176_16 := sk 176 16
 
-private theorem checked128_64 : scan 128 64 = true := scan_join 128 32 32 checked128_32 checked160_32
+private def checked160_32 := sjq checked160_16 checked176_16
 
-private theorem checked192_16 : scan 192 16 = true := rfl
+private def checked128_64 := sjq checked128_32 checked160_32
 
-private theorem checked208_16 : scan 208 16 = true := rfl
+private def checked192_16 := sk 192 16
 
-private theorem checked192_32 : scan 192 32 = true := scan_join 192 16 16 checked192_16 checked208_16
+private def checked208_16 := sk 208 16
 
-private theorem checked224_16 : scan 224 16 = true := rfl
+private def checked192_32 := sjq checked192_16 checked208_16
 
-private theorem checked240_16 : scan 240 16 = true := rfl
+private def checked224_16 := sk 224 16
 
-private theorem checked224_32 : scan 224 32 = true := scan_join 224 16 16 checked224_16 checked240_16
+private def checked240_16 := sk 240 16
 
-private theorem checked192_64 : scan 192 64 = true := scan_join 192 32 32 checked192_32 checked224_32
+private def checked224_32 := sjq checked224_16 checked240_16
 
-private theorem checked128_128 : scan 128 128 = true := scan_join 128 64 64 checked128_64 checked192_64
+private def checked192_64 := sjq checked192_32 checked224_32
 
-private theorem checked0_256 : scan 0 256 = true := scan_join 0 128 128 checked0_128 checked128_128
+private def checked128_128 := sjq checked128_64 checked192_64
 
-private theorem checked256_16 : scan 256 16 = true := rfl
+private def checked0_256 := sjq checked0_128 checked128_128
 
-private theorem checked272_16 : scan 272 16 = true := rfl
+private def checked256_16 := sk 256 16
 
-private theorem checked256_32 : scan 256 32 = true := scan_join 256 16 16 checked256_16 checked272_16
+private def checked272_16 := sk 272 16
 
-private theorem checked288_16 : scan 288 16 = true := rfl
+private def checked256_32 := sjq checked256_16 checked272_16
 
-private theorem checked304_16 : scan 304 16 = true := rfl
+private def checked288_16 := sk 288 16
 
-private theorem checked288_32 : scan 288 32 = true := scan_join 288 16 16 checked288_16 checked304_16
+private def checked304_16 := sk 304 16
 
-private theorem checked256_64 : scan 256 64 = true := scan_join 256 32 32 checked256_32 checked288_32
+private def checked288_32 := sjq checked288_16 checked304_16
 
-private theorem checked320_16 : scan 320 16 = true := rfl
+private def checked256_64 := sjq checked256_32 checked288_32
 
-private theorem checked336_16 : scan 336 16 = true := rfl
+private def checked320_16 := sk 320 16
 
-private theorem checked320_32 : scan 320 32 = true := scan_join 320 16 16 checked320_16 checked336_16
+private def checked336_16 := sk 336 16
 
-private theorem checked352_16 : scan 352 16 = true := rfl
+private def checked320_32 := sjq checked320_16 checked336_16
 
-private theorem checked368_16 : scan 368 16 = true := rfl
+private def checked352_16 := sk 352 16
 
-private theorem checked352_32 : scan 352 32 = true := scan_join 352 16 16 checked352_16 checked368_16
+private def checked368_16 := sk 368 16
 
-private theorem checked320_64 : scan 320 64 = true := scan_join 320 32 32 checked320_32 checked352_32
+private def checked352_32 := sjq checked352_16 checked368_16
 
-private theorem checked256_128 : scan 256 128 = true := scan_join 256 64 64 checked256_64 checked320_64
+private def checked320_64 := sjq checked320_32 checked352_32
 
-private theorem checked384_16 : scan 384 16 = true := rfl
+private def checked256_128 := sjq checked256_64 checked320_64
 
-private theorem checked400_16 : scan 400 16 = true := rfl
+private def checked384_16 := sk 384 16
 
-private theorem checked384_32 : scan 384 32 = true := scan_join 384 16 16 checked384_16 checked400_16
+private def checked400_16 := sk 400 16
 
-private theorem checked416_16 : scan 416 16 = true := rfl
+private def checked384_32 := sjq checked384_16 checked400_16
 
-private theorem checked432_16 : scan 432 16 = true := rfl
+private def checked416_16 := sk 416 16
 
-private theorem checked416_32 : scan 416 32 = true := scan_join 416 16 16 checked416_16 checked432_16
+private def checked432_16 := sk 432 16
 
-private theorem checked384_64 : scan 384 64 = true := scan_join 384 32 32 checked384_32 checked416_32
+private def checked416_32 := sjq checked416_16 checked432_16
 
-private theorem checked448_16 : scan 448 16 = true := rfl
+private def checked384_64 := sjq checked384_32 checked416_32
 
-private theorem checked464_16 : scan 464 16 = true := rfl
+private def checked448_16 := sk 448 16
 
-private theorem checked448_32 : scan 448 32 = true := scan_join 448 16 16 checked448_16 checked464_16
+private def checked464_16 := sk 464 16
 
-private theorem checked480_16 : scan 480 16 = true := rfl
+private def checked448_32 := sjq checked448_16 checked464_16
 
-private theorem checked496_16 : scan 496 16 = true := rfl
+private def checked480_16 := sk 480 16
 
-private theorem checked480_32 : scan 480 32 = true := scan_join 480 16 16 checked480_16 checked496_16
+private def checked496_16 := sk 496 16
 
-private theorem checked448_64 : scan 448 64 = true := scan_join 448 32 32 checked448_32 checked480_32
+private def checked480_32 := sjq checked480_16 checked496_16
 
-private theorem checked384_128 : scan 384 128 = true := scan_join 384 64 64 checked384_64 checked448_64
+private def checked448_64 := sjq checked448_32 checked480_32
 
-private theorem checked256_256 : scan 256 256 = true := scan_join 256 128 128 checked256_128 checked384_128
+private def checked384_128 := sjq checked384_64 checked448_64
 
-private theorem checked0_512 : scan 0 512 = true := scan_join 0 256 256 checked0_256 checked256_256
+private def checked256_256 := sjq checked256_128 checked384_128
 
-private theorem checked512_16 : scan 512 16 = true := rfl
+private def checked0_512 := sjq checked0_256 checked256_256
 
-private theorem checked528_16 : scan 528 16 = true := rfl
+private def checked512_16 := sk 512 16
 
-private theorem checked512_32 : scan 512 32 = true := scan_join 512 16 16 checked512_16 checked528_16
+private def checked528_16 := sk 528 16
 
-private theorem checked544_16 : scan 544 16 = true := rfl
+private def checked512_32 := sjq checked512_16 checked528_16
 
-private theorem checked560_16 : scan 560 16 = true := rfl
+private def checked544_16 := sk 544 16
 
-private theorem checked544_32 : scan 544 32 = true := scan_join 544 16 16 checked544_16 checked560_16
+private def checked560_16 := sk 560 16
 
-private theorem checked512_64 : scan 512 64 = true := scan_join 512 32 32 checked512_32 checked544_32
+private def checked544_32 := sjq checked544_16 checked560_16
 
-private theorem checked576_16 : scan 576 16 = true := rfl
+private def checked512_64 := sjq checked512_32 checked544_32
 
-private theorem checked592_16 : scan 592 16 = true := rfl
+private def checked576_16 := sk 576 16
 
-private theorem checked576_32 : scan 576 32 = true := scan_join 576 16 16 checked576_16 checked592_16
+private def checked592_16 := sk 592 16
 
-private theorem checked608_16 : scan 608 16 = true := rfl
+private def checked576_32 := sjq checked576_16 checked592_16
 
-private theorem checked624_16 : scan 624 16 = true := rfl
+private def checked608_16 := sk 608 16
 
-private theorem checked608_32 : scan 608 32 = true := scan_join 608 16 16 checked608_16 checked624_16
+private def checked624_16 := sk 624 16
 
-private theorem checked576_64 : scan 576 64 = true := scan_join 576 32 32 checked576_32 checked608_32
+private def checked608_32 := sjq checked608_16 checked624_16
 
-private theorem checked512_128 : scan 512 128 = true := scan_join 512 64 64 checked512_64 checked576_64
+private def checked576_64 := sjq checked576_32 checked608_32
 
-private theorem checked640_16 : scan 640 16 = true := rfl
+private def checked512_128 := sjq checked512_64 checked576_64
 
-private theorem checked656_16 : scan 656 16 = true := rfl
+private def checked640_16 := sk 640 16
 
-private theorem checked640_32 : scan 640 32 = true := scan_join 640 16 16 checked640_16 checked656_16
+private def checked656_16 := sk 656 16
 
-private theorem checked672_16 : scan 672 16 = true := rfl
+private def checked640_32 := sjq checked640_16 checked656_16
 
-private theorem checked688_16 : scan 688 16 = true := rfl
+private def checked672_16 := sk 672 16
 
-private theorem checked672_32 : scan 672 32 = true := scan_join 672 16 16 checked672_16 checked688_16
+private def checked688_16 := sk 688 16
 
-private theorem checked640_64 : scan 640 64 = true := scan_join 640 32 32 checked640_32 checked672_32
+private def checked672_32 := sjq checked672_16 checked688_16
 
-private theorem checked704_16 : scan 704 16 = true := rfl
+private def checked640_64 := sjq checked640_32 checked672_32
 
-private theorem checked720_16 : scan 720 16 = true := rfl
+private def checked704_16 := sk 704 16
 
-private theorem checked704_32 : scan 704 32 = true := scan_join 704 16 16 checked704_16 checked720_16
+private def checked720_16 := sk 720 16
 
-private theorem checked736_16 : scan 736 16 = true := rfl
+private def checked704_32 := sjq checked704_16 checked720_16
 
-private theorem checked752_16 : scan 752 16 = true := rfl
+private def checked736_16 := sk 736 16
 
-private theorem checked736_32 : scan 736 32 = true := scan_join 736 16 16 checked736_16 checked752_16
+private def checked752_16 := sk 752 16
 
-private theorem checked704_64 : scan 704 64 = true := scan_join 704 32 32 checked704_32 checked736_32
+private def checked736_32 := sjq checked736_16 checked752_16
 
-private theorem checked640_128 : scan 640 128 = true := scan_join 640 64 64 checked640_64 checked704_64
+private def checked704_64 := sjq checked704_32 checked736_32
 
-private theorem checked512_256 : scan 512 256 = true := scan_join 512 128 128 checked512_128 checked640_128
+private def checked640_128 := sjq checked640_64 checked704_64
 
-private theorem checked768_16 : scan 768 16 = true := rfl
+private def checked512_256 := sjq checked512_128 checked640_128
 
-private theorem checked784_16 : scan 784 16 = true := rfl
+private def checked768_16 := sk 768 16
 
-private theorem checked768_32 : scan 768 32 = true := scan_join 768 16 16 checked768_16 checked784_16
+private def checked784_16 := sk 784 16
 
-private theorem checked800_16 : scan 800 16 = true := rfl
+private def checked768_32 := sjq checked768_16 checked784_16
 
-private theorem checked816_16 : scan 816 16 = true := rfl
+private def checked800_16 := sk 800 16
 
-private theorem checked800_32 : scan 800 32 = true := scan_join 800 16 16 checked800_16 checked816_16
+private def checked816_16 := sk 816 16
 
-private theorem checked768_64 : scan 768 64 = true := scan_join 768 32 32 checked768_32 checked800_32
+private def checked800_32 := sjq checked800_16 checked816_16
 
-private theorem checked832_16 : scan 832 16 = true := rfl
+private def checked768_64 := sjq checked768_32 checked800_32
 
-private theorem checked848_16 : scan 848 16 = true := rfl
+private def checked832_16 := sk 832 16
 
-private theorem checked832_32 : scan 832 32 = true := scan_join 832 16 16 checked832_16 checked848_16
+private def checked848_16 := sk 848 16
 
-private theorem checked864_16 : scan 864 16 = true := rfl
+private def checked832_32 := sjq checked832_16 checked848_16
 
-private theorem checked880_16 : scan 880 16 = true := rfl
+private def checked864_16 := sk 864 16
 
-private theorem checked864_32 : scan 864 32 = true := scan_join 864 16 16 checked864_16 checked880_16
+private def checked880_16 := sk 880 16
 
-private theorem checked832_64 : scan 832 64 = true := scan_join 832 32 32 checked832_32 checked864_32
+private def checked864_32 := sjq checked864_16 checked880_16
 
-private theorem checked768_128 : scan 768 128 = true := scan_join 768 64 64 checked768_64 checked832_64
+private def checked832_64 := sjq checked832_32 checked864_32
 
-private theorem checked896_16 : scan 896 16 = true := rfl
+private def checked768_128 := sjq checked768_64 checked832_64
 
-private theorem checked912_16 : scan 912 16 = true := rfl
+private def checked896_16 := sk 896 16
 
-private theorem checked896_32 : scan 896 32 = true := scan_join 896 16 16 checked896_16 checked912_16
+private def checked912_16 := sk 912 16
 
-private theorem checked928_16 : scan 928 16 = true := rfl
+private def checked896_32 := sjq checked896_16 checked912_16
 
-private theorem checked944_16 : scan 944 16 = true := rfl
+private def checked928_16 := sk 928 16
 
-private theorem checked928_32 : scan 928 32 = true := scan_join 928 16 16 checked928_16 checked944_16
+private def checked944_16 := sk 944 16
 
-private theorem checked896_64 : scan 896 64 = true := scan_join 896 32 32 checked896_32 checked928_32
+private def checked928_32 := sjq checked928_16 checked944_16
 
-private theorem checked960_16 : scan 960 16 = true := rfl
+private def checked896_64 := sjq checked896_32 checked928_32
 
-private theorem checked976_16 : scan 976 16 = true := rfl
+private def checked960_16 := sk 960 16
 
-private theorem checked960_32 : scan 960 32 = true := scan_join 960 16 16 checked960_16 checked976_16
+private def checked976_16 := sk 976 16
 
-private theorem checked992_16 : scan 992 16 = true := rfl
+private def checked960_32 := sjq checked960_16 checked976_16
 
-private theorem checked1008_16 : scan 1008 16 = true := rfl
+private def checked992_16 := sk 992 16
 
-private theorem checked992_32 : scan 992 32 = true := scan_join 992 16 16 checked992_16 checked1008_16
+private def checked1008_16 := sk 1008 16
 
-private theorem checked960_64 : scan 960 64 = true := scan_join 960 32 32 checked960_32 checked992_32
+private def checked992_32 := sjq checked992_16 checked1008_16
 
-private theorem checked896_128 : scan 896 128 = true := scan_join 896 64 64 checked896_64 checked960_64
+private def checked960_64 := sjq checked960_32 checked992_32
 
-private theorem checked768_256 : scan 768 256 = true := scan_join 768 128 128 checked768_128 checked896_128
+private def checked896_128 := sjq checked896_64 checked960_64
 
-private theorem checked512_512 : scan 512 512 = true := scan_join 512 256 256 checked512_256 checked768_256
+private def checked768_256 := sjq checked768_128 checked896_128
 
-private theorem checked0_1024 : scan 0 1024 = true := scan_join 0 512 512 checked0_512 checked512_512
+private def checked512_512 := sjq checked512_256 checked768_256
 
-private theorem checked1024_16 : scan 1024 16 = true := rfl
+private def checked0_1024 := sjq checked0_512 checked512_512
 
-private theorem checked1040_16 : scan 1040 16 = true := rfl
+private def checked1024_16 := sk 1024 16
 
-private theorem checked1024_32 : scan 1024 32 = true := scan_join 1024 16 16 checked1024_16 checked1040_16
+private def checked1040_16 := sk 1040 16
 
-private theorem checked1056_16 : scan 1056 16 = true := rfl
+private def checked1024_32 := sjq checked1024_16 checked1040_16
 
-private theorem checked1072_16 : scan 1072 16 = true := rfl
+private def checked1056_16 := sk 1056 16
 
-private theorem checked1056_32 : scan 1056 32 = true := scan_join 1056 16 16 checked1056_16 checked1072_16
+private def checked1072_16 := sk 1072 16
 
-private theorem checked1024_64 : scan 1024 64 = true := scan_join 1024 32 32 checked1024_32 checked1056_32
+private def checked1056_32 := sjq checked1056_16 checked1072_16
 
-private theorem checked1088_16 : scan 1088 16 = true := rfl
+private def checked1024_64 := sjq checked1024_32 checked1056_32
 
-private theorem checked1104_16 : scan 1104 16 = true := rfl
+private def checked1088_16 := sk 1088 16
 
-private theorem checked1088_32 : scan 1088 32 = true := scan_join 1088 16 16 checked1088_16 checked1104_16
+private def checked1104_16 := sk 1104 16
 
-private theorem checked1120_16 : scan 1120 16 = true := rfl
+private def checked1088_32 := sjq checked1088_16 checked1104_16
 
-private theorem checked1136_16 : scan 1136 16 = true := rfl
+private def checked1120_16 := sk 1120 16
 
-private theorem checked1120_32 : scan 1120 32 = true := scan_join 1120 16 16 checked1120_16 checked1136_16
+private def checked1136_16 := sk 1136 16
 
-private theorem checked1088_64 : scan 1088 64 = true := scan_join 1088 32 32 checked1088_32 checked1120_32
+private def checked1120_32 := sjq checked1120_16 checked1136_16
 
-private theorem checked1024_128 : scan 1024 128 = true := scan_join 1024 64 64 checked1024_64 checked1088_64
+private def checked1088_64 := sjq checked1088_32 checked1120_32
 
-private theorem checked1152_16 : scan 1152 16 = true := rfl
+private def checked1024_128 := sjq checked1024_64 checked1088_64
 
-private theorem checked1168_16 : scan 1168 16 = true := rfl
+private def checked1152_16 := sk 1152 16
 
-private theorem checked1152_32 : scan 1152 32 = true := scan_join 1152 16 16 checked1152_16 checked1168_16
+private def checked1168_16 := sk 1168 16
 
-private theorem checked1184_16 : scan 1184 16 = true := rfl
+private def checked1152_32 := sjq checked1152_16 checked1168_16
 
-private theorem checked1200_16 : scan 1200 16 = true := rfl
+private def checked1184_16 := sk 1184 16
 
-private theorem checked1184_32 : scan 1184 32 = true := scan_join 1184 16 16 checked1184_16 checked1200_16
+private def checked1200_16 := sk 1200 16
 
-private theorem checked1152_64 : scan 1152 64 = true := scan_join 1152 32 32 checked1152_32 checked1184_32
+private def checked1184_32 := sjq checked1184_16 checked1200_16
 
-private theorem checked1216_16 : scan 1216 16 = true := rfl
+private def checked1152_64 := sjq checked1152_32 checked1184_32
 
-private theorem checked1232_16 : scan 1232 16 = true := rfl
+private def checked1216_16 := sk 1216 16
 
-private theorem checked1216_32 : scan 1216 32 = true := scan_join 1216 16 16 checked1216_16 checked1232_16
+private def checked1232_16 := sk 1232 16
 
-private theorem checked1248_16 : scan 1248 16 = true := rfl
+private def checked1216_32 := sjq checked1216_16 checked1232_16
 
-private theorem checked1264_16 : scan 1264 16 = true := rfl
+private def checked1248_16 := sk 1248 16
 
-private theorem checked1248_32 : scan 1248 32 = true := scan_join 1248 16 16 checked1248_16 checked1264_16
+private def checked1264_16 := sk 1264 16
 
-private theorem checked1216_64 : scan 1216 64 = true := scan_join 1216 32 32 checked1216_32 checked1248_32
+private def checked1248_32 := sjq checked1248_16 checked1264_16
 
-private theorem checked1152_128 : scan 1152 128 = true := scan_join 1152 64 64 checked1152_64 checked1216_64
+private def checked1216_64 := sjq checked1216_32 checked1248_32
 
-private theorem checked1024_256 : scan 1024 256 = true := scan_join 1024 128 128 checked1024_128 checked1152_128
+private def checked1152_128 := sjq checked1152_64 checked1216_64
 
-private theorem checked1280_16 : scan 1280 16 = true := rfl
+private def checked1024_256 := sjq checked1024_128 checked1152_128
 
-private theorem checked1296_16 : scan 1296 16 = true := rfl
+private def checked1280_16 := sk 1280 16
 
-private theorem checked1280_32 : scan 1280 32 = true := scan_join 1280 16 16 checked1280_16 checked1296_16
+private def checked1296_16 := sk 1296 16
 
-private theorem checked1312_16 : scan 1312 16 = true := rfl
+private def checked1280_32 := sjq checked1280_16 checked1296_16
 
-private theorem checked1328_16 : scan 1328 16 = true := rfl
+private def checked1312_16 := sk 1312 16
 
-private theorem checked1312_32 : scan 1312 32 = true := scan_join 1312 16 16 checked1312_16 checked1328_16
+private def checked1328_16 := sk 1328 16
 
-private theorem checked1280_64 : scan 1280 64 = true := scan_join 1280 32 32 checked1280_32 checked1312_32
+private def checked1312_32 := sjq checked1312_16 checked1328_16
 
-private theorem checked1344_16 : scan 1344 16 = true := rfl
+private def checked1280_64 := sjq checked1280_32 checked1312_32
 
-private theorem checked1360_16 : scan 1360 16 = true := rfl
+private def checked1344_16 := sk 1344 16
 
-private theorem checked1344_32 : scan 1344 32 = true := scan_join 1344 16 16 checked1344_16 checked1360_16
+private def checked1360_16 := sk 1360 16
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 2000000 in
-private theorem checked1376_16 : scan 1376 16 = true := rfl
+private def checked1344_32 := sjq checked1344_16 checked1360_16
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 2000000 in
-private theorem checked1392_16 : scan 1392 16 = true := rfl
+private def checked1376_16 := sk 1376 16
 
-private theorem checked1376_32 : scan 1376 32 = true := scan_join 1376 16 16 checked1376_16 checked1392_16
+private def checked1392_16 := sk 1392 16
 
-private theorem checked1344_64 : scan 1344 64 = true := scan_join 1344 32 32 checked1344_32 checked1376_32
+private def checked1376_32 := sjq checked1376_16 checked1392_16
 
-private theorem checked1280_128 : scan 1280 128 = true := scan_join 1280 64 64 checked1280_64 checked1344_64
+private def checked1344_64 := sjq checked1344_32 checked1376_32
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 2000000 in
-private theorem checked1408_16 : scan 1408 16 = true := rfl
+private def checked1280_128 := sjq checked1280_64 checked1344_64
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 2000000 in
-private theorem checked1424_16 : scan 1424 16 = true := rfl
+private def checked1408_16 := sk 1408 16
 
-private theorem checked1408_32 : scan 1408 32 = true := scan_join 1408 16 16 checked1408_16 checked1424_16
+private def checked1424_16 := sk 1424 16
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 2000000 in
-private theorem checked1440_16 : scan 1440 16 = true := rfl
+private def checked1408_32 := sjq checked1408_16 checked1424_16
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 2000000 in
-private theorem checked1456_16 : scan 1456 16 = true := rfl
+private def checked1440_16 := sk 1440 16
 
-private theorem checked1440_32 : scan 1440 32 = true := scan_join 1440 16 16 checked1440_16 checked1456_16
+private def checked1456_16 := sk 1456 16
 
-private theorem checked1408_64 : scan 1408 64 = true := scan_join 1408 32 32 checked1408_32 checked1440_32
+private def checked1440_32 := sjq checked1440_16 checked1456_16
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 2000000 in
-private theorem checked1472_16 : scan 1472 16 = true := rfl
+private def checked1408_64 := sjq checked1408_32 checked1440_32
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 2000000 in
-private theorem checked1488_16 : scan 1488 16 = true := rfl
+private def checked1472_16 := sk 1472 16
 
-private theorem checked1472_32 : scan 1472 32 = true := scan_join 1472 16 16 checked1472_16 checked1488_16
+private def checked1488_16 := sk 1488 16
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 2000000 in
-private theorem checked1504_16 : scan 1504 16 = true := rfl
+private def checked1472_32 := sjq checked1472_16 checked1488_16
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 2000000 in
-private theorem checked1520_16 : scan 1520 16 = true := rfl
+private def checked1504_16 := sk 1504 16
 
-private theorem checked1504_32 : scan 1504 32 = true := scan_join 1504 16 16 checked1504_16 checked1520_16
+private def checked1520_16 := sk 1520 16
 
-private theorem checked1472_64 : scan 1472 64 = true := scan_join 1472 32 32 checked1472_32 checked1504_32
+private def checked1504_32 := sjq checked1504_16 checked1520_16
 
-private theorem checked1408_128 : scan 1408 128 = true := scan_join 1408 64 64 checked1408_64 checked1472_64
+private def checked1472_64 := sjq checked1472_32 checked1504_32
 
-private theorem checked1280_256 : scan 1280 256 = true := scan_join 1280 128 128 checked1280_128 checked1408_128
+private def checked1408_128 := sjq checked1408_64 checked1472_64
 
-private theorem checked1024_512 : scan 1024 512 = true := scan_join 1024 256 256 checked1024_256 checked1280_256
+private def checked1280_256 := sjq checked1280_128 checked1408_128
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 2000000 in
-private theorem checked1536_16 : scan 1536 16 = true := rfl
+private def checked1024_512 := sjq checked1024_256 checked1280_256
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 2000000 in
-private theorem checked1552_16 : scan 1552 16 = true := rfl
+private def checked1536_16 := sk 1536 16
 
-private theorem checked1536_32 : scan 1536 32 = true := scan_join 1536 16 16 checked1536_16 checked1552_16
+private def checked1552_16 := sk 1552 16
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 2000000 in
-private theorem checked1568_16 : scan 1568 16 = true := rfl
+private def checked1536_32 := sjq checked1536_16 checked1552_16
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 2000000 in
-private theorem checked1584_16 : scan 1584 16 = true := rfl
+private def checked1568_16 := sk 1568 16
 
-private theorem checked1568_32 : scan 1568 32 = true := scan_join 1568 16 16 checked1568_16 checked1584_16
+private def checked1584_16 := sk 1584 16
 
-private theorem checked1536_64 : scan 1536 64 = true := scan_join 1536 32 32 checked1536_32 checked1568_32
+private def checked1568_32 := sjq checked1568_16 checked1584_16
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 2000000 in
-private theorem checked1600_16 : scan 1600 16 = true := rfl
+private def checked1536_64 := sjq checked1536_32 checked1568_32
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 2000000 in
-private theorem checked1616_16 : scan 1616 16 = true := rfl
+private def checked1600_16 := sk 1600 16
 
-private theorem checked1600_32 : scan 1600 32 = true := scan_join 1600 16 16 checked1600_16 checked1616_16
+private def checked1616_16 := sk 1616 16
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 2000000 in
-private theorem checked1632_16 : scan 1632 16 = true := rfl
+private def checked1600_32 := sjq checked1600_16 checked1616_16
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 2000000 in
-private theorem checked1648_16 : scan 1648 16 = true := rfl
+private def checked1632_16 := sk 1632 16
 
-private theorem checked1632_32 : scan 1632 32 = true := scan_join 1632 16 16 checked1632_16 checked1648_16
+private def checked1648_16 := sk 1648 16
 
-private theorem checked1600_64 : scan 1600 64 = true := scan_join 1600 32 32 checked1600_32 checked1632_32
+private def checked1632_32 := sjq checked1632_16 checked1648_16
 
-private theorem checked1536_128 : scan 1536 128 = true := scan_join 1536 64 64 checked1536_64 checked1600_64
+private def checked1600_64 := sjq checked1600_32 checked1632_32
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 2000000 in
-private theorem checked1664_16 : scan 1664 16 = true := rfl
+private def checked1536_128 := sjq checked1536_64 checked1600_64
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 2000000 in
-private theorem checked1680_16 : scan 1680 16 = true := rfl
+private def checked1664_16 := sk 1664 16
 
-private theorem checked1664_32 : scan 1664 32 = true := scan_join 1664 16 16 checked1664_16 checked1680_16
+private def checked1680_16 := sk 1680 16
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 2000000 in
-private theorem checked1696_16 : scan 1696 16 = true := rfl
+private def checked1664_32 := sjq checked1664_16 checked1680_16
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 2000000 in
-private theorem checked1712_16 : scan 1712 16 = true := rfl
+private def checked1696_16 := sk 1696 16
 
-private theorem checked1696_32 : scan 1696 32 = true := scan_join 1696 16 16 checked1696_16 checked1712_16
+private def checked1712_16 := sk 1712 16
 
-private theorem checked1664_64 : scan 1664 64 = true := scan_join 1664 32 32 checked1664_32 checked1696_32
+private def checked1696_32 := sjq checked1696_16 checked1712_16
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 2000000 in
-private theorem checked1728_16 : scan 1728 16 = true := rfl
+private def checked1664_64 := sjq checked1664_32 checked1696_32
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 2000000 in
-private theorem checked1744_16 : scan 1744 16 = true := rfl
+private def checked1728_16 := sk 1728 16
 
-private theorem checked1728_32 : scan 1728 32 = true := scan_join 1728 16 16 checked1728_16 checked1744_16
+private def checked1744_16 := sk 1744 16
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 2000000 in
-private theorem checked1760_16 : scan 1760 16 = true := rfl
+private def checked1728_32 := sjq checked1728_16 checked1744_16
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 2000000 in
-private theorem checked1776_16 : scan 1776 16 = true := rfl
+private def checked1760_16 := sk 1760 16
 
-private theorem checked1760_32 : scan 1760 32 = true := scan_join 1760 16 16 checked1760_16 checked1776_16
+private def checked1776_16 := sk 1776 16
 
-private theorem checked1728_64 : scan 1728 64 = true := scan_join 1728 32 32 checked1728_32 checked1760_32
+private def checked1760_32 := sjq checked1760_16 checked1776_16
 
-private theorem checked1664_128 : scan 1664 128 = true := scan_join 1664 64 64 checked1664_64 checked1728_64
+private def checked1728_64 := sjq checked1728_32 checked1760_32
 
-private theorem checked1536_256 : scan 1536 256 = true := scan_join 1536 128 128 checked1536_128 checked1664_128
+private def checked1664_128 := sjq checked1664_64 checked1728_64
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 2000000 in
-private theorem checked1792_16 : scan 1792 16 = true := rfl
+private def checked1536_256 := sjq checked1536_128 checked1664_128
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 2000000 in
-private theorem checked1808_16 : scan 1808 16 = true := rfl
+private def checked1792_16 := sk 1792 16
 
-private theorem checked1792_32 : scan 1792 32 = true := scan_join 1792 16 16 checked1792_16 checked1808_16
+private def checked1808_16 := sk 1808 16
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 2000000 in
-private theorem checked1824_16 : scan 1824 16 = true := rfl
+private def checked1792_32 := sjq checked1792_16 checked1808_16
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 2000000 in
-private theorem checked1840_16 : scan 1840 16 = true := rfl
+private def checked1824_16 := sk 1824 16
 
-private theorem checked1824_32 : scan 1824 32 = true := scan_join 1824 16 16 checked1824_16 checked1840_16
+private def checked1840_16 := sk 1840 16
 
-private theorem checked1792_64 : scan 1792 64 = true := scan_join 1792 32 32 checked1792_32 checked1824_32
+private def checked1824_32 := sjq checked1824_16 checked1840_16
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 2000000 in
-private theorem checked1856_16 : scan 1856 16 = true := rfl
+private def checked1792_64 := sjq checked1792_32 checked1824_32
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 2000000 in
-private theorem checked1872_16 : scan 1872 16 = true := rfl
+private def checked1856_16 := sk 1856 16
 
-private theorem checked1856_32 : scan 1856 32 = true := scan_join 1856 16 16 checked1856_16 checked1872_16
+private def checked1872_16 := sk 1872 16
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 2000000 in
-private theorem checked1888_16 : scan 1888 16 = true := rfl
+private def checked1856_32 := sjq checked1856_16 checked1872_16
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 2000000 in
-private theorem checked1904_16 : scan 1904 16 = true := rfl
+private def checked1888_16 := sk 1888 16
 
-private theorem checked1888_32 : scan 1888 32 = true := scan_join 1888 16 16 checked1888_16 checked1904_16
+private def checked1904_16 := sk 1904 16
 
-private theorem checked1856_64 : scan 1856 64 = true := scan_join 1856 32 32 checked1856_32 checked1888_32
+private def checked1888_32 := sjq checked1888_16 checked1904_16
 
-private theorem checked1792_128 : scan 1792 128 = true := scan_join 1792 64 64 checked1792_64 checked1856_64
+private def checked1856_64 := sjq checked1856_32 checked1888_32
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 2000000 in
-private theorem checked1920_16 : scan 1920 16 = true := rfl
+private def checked1792_128 := sjq checked1792_64 checked1856_64
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 2000000 in
-private theorem checked1936_16 : scan 1936 16 = true := rfl
+private def checked1920_16 := sk 1920 16
 
-private theorem checked1920_32 : scan 1920 32 = true := scan_join 1920 16 16 checked1920_16 checked1936_16
+private def checked1936_16 := sk 1936 16
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 2000000 in
-private theorem checked1952_16 : scan 1952 16 = true := rfl
+private def checked1920_32 := sjq checked1920_16 checked1936_16
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 2000000 in
-private theorem checked1968_16 : scan 1968 16 = true := rfl
+private def checked1952_16 := sk 1952 16
 
-private theorem checked1952_32 : scan 1952 32 = true := scan_join 1952 16 16 checked1952_16 checked1968_16
+private def checked1968_16 := sk 1968 16
 
-private theorem checked1920_64 : scan 1920 64 = true := scan_join 1920 32 32 checked1920_32 checked1952_32
+private def checked1952_32 := sjq checked1952_16 checked1968_16
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 2000000 in
-private theorem checked1984_16 : scan 1984 16 = true := rfl
+private def checked1920_64 := sjq checked1920_32 checked1952_32
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 2000000 in
-private theorem checked2000_16 : scan 2000 16 = true := rfl
+private def checked1984_16 := sk 1984 16
 
-private theorem checked1984_32 : scan 1984 32 = true := scan_join 1984 16 16 checked1984_16 checked2000_16
+private def checked2000_16 := sk 2000 16
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 2000000 in
-private theorem checked2016_16 : scan 2016 16 = true := rfl
+private def checked1984_32 := sjq checked1984_16 checked2000_16
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 2000000 in
-private theorem checked2032_16 : scan 2032 16 = true := rfl
+private def checked2016_16 := sk 2016 16
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 2000000 in
-private theorem checked2048_16 : scan 2048 16 = true := rfl
+private def checked2032_16 := sk 2032 16
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 2000000 in
-private theorem checked2064_2 : scan 2064 2 = true := rfl
+private def checked2048_16 := sk 2048 16
 
-private theorem checked2048_18 : scan 2048 18 = true := scan_join 2048 16 2 checked2048_16 checked2064_2
+private def checked2064_2 := sk 2064 2
+end
+end
 
-private theorem checked2032_34 : scan 2032 34 = true := scan_join 2032 16 18 checked2032_16 checked2048_18
+private def checked2048_18 := sjq checked2048_16 checked2064_2
 
-private theorem checked2016_50 : scan 2016 50 = true := scan_join 2016 16 34 checked2016_16 checked2032_34
+private def checked2032_34 := sjq checked2032_16 checked2048_18
 
-private theorem checked1984_82 : scan 1984 82 = true := scan_join 1984 32 50 checked1984_32 checked2016_50
+private def checked2016_50 := sjq checked2016_16 checked2032_34
 
-private theorem checked1920_146 : scan 1920 146 = true := scan_join 1920 64 82 checked1920_64 checked1984_82
+private def checked1984_82 := sjq checked1984_32 checked2016_50
 
-private theorem checked1792_274 : scan 1792 274 = true := scan_join 1792 128 146 checked1792_128 checked1920_146
+private def checked1920_146 := sjq checked1920_64 checked1984_82
 
-private theorem checked1536_530 : scan 1536 530 = true := scan_join 1536 256 274 checked1536_256 checked1792_274
+private def checked1792_274 := sjq checked1792_128 checked1920_146
 
-private theorem checked1024_1042 : scan 1024 1042 = true := scan_join 1024 512 530 checked1024_512 checked1536_530
+private def checked1536_530 := sjq checked1536_256 checked1792_274
 
-private theorem checked0_2066 : scan 0 2066 = true := scan_join 0 1024 1042 checked0_1024 checked1024_1042
+private def checked1024_1042 := sjq checked1024_512 checked1536_530
+
+private def checked0_2066 := sjq checked0_1024 checked1024_1042
 
 private theorem prove : OMA.R_Erdos107_erdos_107_R1_H1_R1_H2_R1_H2_R1_H2_R1_H2_R1_H3_R1_H2_R1_H4_R1.H1 := by
   intro h hp h678 h789 _ _ _ h456 h91011 h578 hpair h123 _ h131415 h7812 hfinal
   apply Classical.byContradiction
   intro hn
-  have hf : Fixed h := ⟨h678, h789, Bool.ne_false_iff.mp h456, Bool.ne_false_iff.mp h91011, h578, h123, Bool.eq_false_iff.mpr (fun h => hpair ⟨h123, h⟩), Bool.eq_false_iff.mpr h131415, Bool.eq_false_iff.mpr h7812, hfinal⟩
+  have hf : Fixed h := ⟨h678, h789, Bool.ne_false_iff.1 h456, Bool.ne_false_iff.1 h91011, h578, h123, eq_false_iff.2 (fun h => hpair ⟨h123, h⟩), eq_false_iff.2 h131415, eq_false_iff.2 h7812, hfinal⟩
   have verified : ∀ i < 2066, lineValid i = true :=
     fun i hi => scan_sound 0 2066 checked0_2066 i (Nat.zero_le i) (by simpa using hi)
   have bad := checked_sound (assignment h) (fun r hr => rowSound hp hf hn r hr)

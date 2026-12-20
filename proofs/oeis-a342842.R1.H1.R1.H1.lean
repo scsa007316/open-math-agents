@@ -1,4 +1,8 @@
 import OMAReductions.R_oeis_a342842_R1_H1_R1
+set_option maxHeartbeats 0 in
+section
+set_option maxRecDepth 4096 in
+section
 
 /-!
 Starting at each of the 5000 rows tabulated in OEIS A340407, follow the
@@ -29,8 +33,6 @@ private theorem hit_spec (k n : ℕ) (h : hitsBy k n) :
 private def page (b : ℕ) : Bool :=
   (List.range 125).all (fun i => hitsBy 38 (6*(125*b+i+1)-2))
 
-set_option maxRecDepth 4096 in
-set_option maxHeartbeats 0 in
 private theorem pages (b : ℕ) (hb : b < 40) : page b = true := by
   interval_cases b <;> decide +kernel
 
@@ -45,10 +47,6 @@ theorem rows : OMA.R_oeis_a342842_R1_H1_R1.H1 := by
   rw [he] at hi
   obtain ⟨j,hj,hd⟩ := hit_spec _ _ hi
   exact ⟨⟨j,by omega⟩, hd⟩
-
-/-- Row 3326 attains the uniform bound of 38 steps. -/
-theorem sharp : (∀ j : Fin 38, ¬3 ∣ iterateAt (3326,j.val)) ∧
-    3 ∣ iterateAt (3326,38) := by decide +kernel
 
 end ReverseRowTabulation
 
