@@ -1,4 +1,8 @@
 import OMAReductions.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H1_R1_H1_R1_H2_R1_H2_R1_H3_R2
+open Bool (and_eq_true not_eq_true' or_eq_true)
+open List (length mem_append mem_toFinset not_mem_nil prod_toFinset)
+open Nat (beq ble ble_eq blt blt_eq dvd_of_mod_eq_zero eq_of_beq_eq_true le_of_ble_eq_true log2 succ)
+open Finset (mem_coe mem_filter mem_singleton prod_const prod_le_prod prod_nonneg prod_pos prod_sdiff)
 
 /-!
 # Step Erdos1052.erdos_1052.R1.H2.R1.H1.R1.H1.R1.H1.R1.H2.R1.H2.R1.H3.R2.H2
@@ -6,7 +10,6 @@ import OMAReductions.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H1_R1_H1_R1_H2_R1_H2_
 There is no unitary perfect number `n = 2 ^ a * 3 ^ 7 * (simple odd primes)` with `a ≥ 64` and
 `a = 8 mod 16`, `61 ∣ n`, not `47 ∣ n`.
 
-Credit: @aroth01. The base lemmas (`facts`, `path_bound`, `tail_bound`, `exists_child`, `kernel_balance_one`, ...)
 are those of reduction `...R1.H2.R1.H1.R1`.
 
 Setting. `P` is the set of simple odd primes (3 is not one of them). `547 ∣ 1 + 3 ^ 7` and `257 ∣ 2 ^ a + 1` are
@@ -44,14 +47,14 @@ namespace OMA.P_Erdos1052_z3_e7_even
 
 theorem dvd17 {m : ℕ} (hm : m % 8 = 4) : 17 ∣ 2 ^ m + 1 := by
   obtain ⟨k, rfl⟩ : ∃ k, m = 4 * k := ⟨m / 4, by omega⟩
-  have h := Odd.nat_add_dvd_pow_add_pow 16 1 (n := k) (Nat.odd_iff.mpr (by omega))
+  have h := Odd.nat_add_dvd_pow_add_pow 16 1 (n := k) (Nat.odd_iff.2 (by omega))
   rw [one_pow] at h
   rw [pow_mul]
   exact h
 
 theorem dvd257 {m : ℕ} (hm : m % 16 = 8) : 257 ∣ 2 ^ m + 1 := by
   obtain ⟨k, rfl⟩ : ∃ k, m = 8 * k := ⟨m / 8, by omega⟩
-  have h := Odd.nat_add_dvd_pow_add_pow 256 1 (n := k) (Nat.odd_iff.mpr (by omega))
+  have h := Odd.nat_add_dvd_pow_add_pow 256 1 (n := k) (Nat.odd_iff.2 (by omega))
   rw [one_pow] at h
   rw [pow_mul]
   exact h
@@ -74,44 +77,44 @@ def PRIM : ℕ := 307444891294245705
 /-- `powMod v f b e` is `b ^ e % v` when `e < 256 ^ f` (eight bits of the exponent at a time). -/
 def powMod (v : ℕ) : ℕ → ℕ → ℕ → ℕ
   | 0, _, _ => Nat.mod 1 v
-  | Nat.succ f, b, e => Nat.mod (Nat.mul (Nat.pow (powMod v f b (Nat.div e 256)) 256) (Nat.pow b (Nat.mod e 256))) v
+  | succ f, b, e => Nat.mod (Nat.mul (Nat.pow (powMod v f b (Nat.div e 256)) 256) (Nat.pow b (Nat.mod e 256))) v
 
 /-- A certificate that `v` is not prime: a prime factor up to 47 (for `v > 47`), or the failure of Fermat's test
 to the base 3. -/
 def comp (fu v : ℕ) : Bool :=
-  or (and (Nat.blt 47 v) (not (Nat.beq (Nat.gcd v PRIM) 1)))
-    (and (Nat.blt 3 v) (not (Nat.beq (powMod v fu 3 (Nat.sub v 1)) 1)))
+  or (and (blt 47 v) (not (beq (Nat.gcd v PRIM) 1)))
+    (and (blt 3 v) (not (beq (powMod v fu 3 (Nat.sub v 1)) 1)))
 
 /-- Membership in a list of numbers. -/
 def memB (v : ℕ) : List ℕ → Bool
   | [] => false
-  | x :: t => or (Nat.beq v x) (memB v t)
+  | x :: t => or (beq v x) (memB v t)
 
 /-- From the power of two `pw` that brings `w` into `(N, 2 * N]`, the one for `cw = c * w`, where `pc` is the power
 of two with `pc ≤ c < 2 * pc`. -/
 def stepP (N cw pc pw : ℕ) : ℕ :=
-  cond (Nat.ble (Nat.mul (Nat.div pw pc) cw) (Nat.mul 2 N)) (Nat.div pw pc) (Nat.div (Nat.div pw pc) 2)
+  cond (ble (Nat.mul (Nat.div pw pc) cw) (Nat.mul 2 N)) (Nat.div pw pc) (Nat.div (Nat.div pw pc) 2)
 
 /-- The candidates `2 ^ i * (w * d) - 1` of the window `(N, 2 * N)`, for the products `d` of the first components
 of a sublist; `pw` is the power of two for `w`. -/
 def gen (N : ℕ) : List (ℕ × ℕ) → ℕ → ℕ → List ℕ → List ℕ
   | [], w, pw, acc =>
-    cond (and (Nat.blt N (Nat.mul pw w)) (Nat.blt (Nat.mul pw w) (Nat.mul 2 N))) (Nat.sub (Nat.mul pw w) 1 :: acc) acc
+    cond (and (blt N (Nat.mul pw w)) (blt (Nat.mul pw w) (Nat.mul 2 N))) (Nat.sub (Nat.mul pw w) 1 :: acc) acc
   | e :: t, w, pw, acc =>
-    cond (Nat.ble (Nat.mul e.1 w) N)
+    cond (ble (Nat.mul e.1 w) N)
       (gen N t (Nat.mul e.1 w) (stepP N (Nat.mul e.1 w) e.2 pw) (gen N t w pw acc))
       (gen N t w pw acc)
 
 /-- The same for `w`, `3 * w`, `3 ^ 2 * w`, ... as long as the ledger allows the power of `3`. -/
 def genZ (N : ℕ) (OQ : List (ℕ × ℕ)) (S : ℕ) : ℕ → ℕ → ℕ → List ℕ → List ℕ
   | 0, _, _, acc => acc
-  | Nat.succ k, w, pw, acc =>
-    cond (and (Nat.ble w N) (not (Nat.beq (Nat.mod (Nat.mul w S) (Nat.pow 3 8)) 0)))
+  | succ k, w, pw, acc =>
+    cond (and (ble w N) (not (beq (Nat.mod (Nat.mul w S) (Nat.pow 3 8)) 0)))
       (genZ N OQ S k (Nat.mul 3 w) (stepP N (Nat.mul 3 w) 2 pw) (gen N OQ w pw acc))
       acc
 
 /-- The numbers known not to be simple primes of `n`. -/
-def isBad (v : ℕ) : Bool := or (Nat.beq v 3) (Nat.beq v 47)
+def isBad (v : ℕ) : Bool := or (beq v 3) (beq v 47)
 
 /-- A candidate that needs no attention: certainly not prime, known not to be a simple prime, or one of the listed
 members. -/
@@ -125,74 +128,74 @@ def firstLive (fu : ℕ) (F : List ℕ) : List ℕ → Option (ℕ × List ℕ)
 /-- The open members that do not divide `y1`. -/
 def keepO (y1 : ℕ) : List (ℕ × ℕ) → List (ℕ × ℕ)
   | [] => []
-  | e :: t => cond (Nat.beq (Nat.mod y1 e.1) 0) (keepO y1 t) (e :: keepO y1 t)
+  | e :: t => cond (beq (Nat.mod y1 e.1) 0) (keepO y1 t) (e :: keepO y1 t)
 
 /-- The primes known to divide no `p + 1`. -/
-def isClosed (y : ℕ) : Bool := or (Nat.beq y 547) (Nat.beq y 257)
+def isClosed (y : ℕ) : Bool := or (beq y 547) (beq y 257)
 
 /-- The new member `y` of the window of `N` joins the open members, with its power of two, unless it is closed. -/
 def consO (y PN : ℕ) (OQ : List (ℕ × ℕ)) : List (ℕ × ℕ) :=
-  cond (isClosed y) OQ ((y, cond (Nat.ble (Nat.mul 2 PN) y) (Nat.mul 2 PN) PN) :: OQ)
+  cond (isClosed y) OQ ((y, cond (ble (Nat.mul 2 PN) y) (Nat.mul 2 PN) PN) :: OQ)
 
 /-- The candidates that remain possible once `y` is a member: not `y`, sharing no member with `y + 1` (`D` is
 `gcd (y + 1) Pi`), and within the ledger. -/
 def keepR (y D S2 : ℕ) : List ℕ → List ℕ
   | [] => []
   | v :: t =>
-    cond (and (not (Nat.beq v y)) (and (Nat.beq (Nat.gcd (Nat.succ v) D) 1)
-        (not (Nat.beq (Nat.mod (Nat.mul (Nat.succ v) S2) (Nat.pow 3 8)) 0))))
+    cond (and (not (beq v y)) (and (beq (Nat.gcd (succ v) D) 1)
+        (not (beq (Nat.mod (Nat.mul (succ v) S2) (Nat.pow 3 8)) 0))))
       (v :: keepR y D S2 t) (keepR y D S2 t)
 
 /-- The members that are at least `N`. -/
 def keepGe (N : ℕ) : List ℕ → List ℕ
   | [] => []
-  | x :: t => cond (Nat.ble N x) (x :: keepGe N t) (keepGe N t)
+  | x :: t => cond (ble N x) (x :: keepGe N t) (keepGe N t)
 
 /-- The weight of the known members alone is already too large. -/
-def upOkA (Pi S : ℕ) : Bool := Nat.ble (Nat.mul (Nat.mul 2 2187) Pi) (Nat.mul 2188 S)
+def upOkA (Pi S : ℕ) : Bool := ble (Nat.mul (Nat.mul 2 2187) Pi) (Nat.mul 2188 S)
 
 /-- `ledgerGo S k r`: the first `t ≥ r` with `3 ^ (8)` dividing `3 ^ (t + 1) * S`, at most `r + k`. -/
 def ledgerGo (S : ℕ) : ℕ → ℕ → ℕ
   | 0, r => r
-  | Nat.succ k, r =>
-    cond (Nat.beq (Nat.mod (Nat.mul (Nat.pow 3 (Nat.succ r)) S) (Nat.pow 3 8)) 0) r (ledgerGo S k (Nat.succ r))
+  | succ k, r =>
+    cond (beq (Nat.mod (Nat.mul (Nat.pow 3 (succ r)) S) (Nat.pow 3 8)) 0) r (ledgerGo S k (succ r))
 
 /-- How many more simple primes `q` can have `3 ∣ q + 1`. -/
 def ledgerLeftA (S : ℕ) : ℕ := ledgerGo S 7 0
 
 /-- The weight of the known members together with everything that can still come above `N` is too small. -/
 def lowOkA (OQ : List (ℕ × ℕ)) (S Pi N : ℕ) : Bool :=
-  and (Nat.ble 5 N)
-    (Nat.blt (Nat.mul (Nat.mul (Nat.mul (Nat.add (Nat.pow 2 64) 1) 2188) S)
-        (Nat.pow (Nat.succ N) (Nat.succ (Nat.add (List.length OQ) (ledgerLeftA S)))))
+  and (ble 5 N)
+    (blt (Nat.mul (Nat.mul (Nat.mul (Nat.add (Nat.pow 2 64) 1) 2188) S)
+        (Nat.pow (succ N) (succ (Nat.add (length OQ) (ledgerLeftA S)))))
       (Nat.mul (Nat.mul (Nat.mul (Nat.mul (Nat.mul 2 (Nat.pow 2 64)) 2187) Pi)
-        (Nat.pow (Nat.sub N 1) (Nat.add (List.length OQ) (ledgerLeftA S)))) (Nat.sub N 3)))
+        (Nat.pow (Nat.sub N 1) (Nat.add (length OQ) (ledgerLeftA S)))) (Nat.sub N 3)))
 
 /-- The next window starts at `2 * N - 1`. -/
 def advN (N : ℕ) : ℕ := Nat.sub (Nat.mul 2 N) 1
 /-- The power of two of the next window. -/
-def advP (PN N' : ℕ) : ℕ := cond (Nat.ble (Nat.mul 2 PN) N') (Nat.mul 2 PN) PN
+def advP (PN N' : ℕ) : ℕ := cond (ble (Nat.mul 2 PN) N') (Nat.mul 2 PN) PN
 /-- The number of steps of the Fermat test in the next window. -/
-def advFu (fu N' : ℕ) : ℕ := cond (Nat.ble (Nat.mul 2 N') (Nat.pow 256 fu)) fu (Nat.succ fu)
+def advFu (fu N' : ℕ) : ℕ := cond (ble (Nat.mul 2 N') (Nat.pow 256 fu)) fu (succ fu)
 
 /-- Equality of lists of numbers. -/
 def eqL : List ℕ → List ℕ → Bool
   | [], [] => true
-  | a :: s, b :: t => and (Nat.beq a b) (eqL s t)
+  | a :: s, b :: t => and (beq a b) (eqL s t)
   | _, _ => false
 
 /-- Equality of lists of pairs of numbers. -/
 def eqP : List (ℕ × ℕ) → List (ℕ × ℕ) → Bool
   | [], [] => true
-  | a :: s, b :: t => and (Nat.beq a.1 b.1) (and (Nat.beq a.2 b.2) (eqP s t))
+  | a :: s, b :: t => and (beq a.1 b.1) (and (beq a.2 b.2) (eqP s t))
   | _, _ => false
 
 /-- Is the state at the start of a window one of the listed states (proved by another evaluation)? -/
 def isHole : List (ℕ × ℕ × ℕ × ℕ × ℕ × List ℕ × List (ℕ × ℕ)) → ℕ → ℕ → ℕ → ℕ → ℕ → List ℕ → List (ℕ × ℕ) → Bool
   | [], _, _, _, _, _, _, _ => false
   | h :: t, Pi, N, S, PN, fu, F, OQ =>
-    or (and (Nat.beq h.1 Pi) (and (Nat.beq h.2.1 N) (and (Nat.beq h.2.2.1 S) (and (Nat.beq h.2.2.2.1 PN)
-        (and (Nat.beq h.2.2.2.2.1 fu) (and (eqL h.2.2.2.2.2.1 F) (eqP h.2.2.2.2.2.2 OQ)))))))
+    or (and (beq h.1 Pi) (and (beq h.2.1 N) (and (beq h.2.2.1 S) (and (beq h.2.2.2.1 PN)
+        (and (beq h.2.2.2.2.1 fu) (and (eqL h.2.2.2.2.2.1 F) (eqP h.2.2.2.2.2.2 OQ)))))))
       (isHole t Pi N S PN fu F OQ)
 
 /-- The search with fuel. A step is a contradiction of one of the two kinds; or a split on the first live candidate
@@ -201,7 +204,7 @@ either a listed state or searched in turn. -/
 def search (holes : List (ℕ × ℕ × ℕ × ℕ × ℕ × List ℕ × List (ℕ × ℕ))) :
     ℕ → ℕ → ℕ → ℕ → List ℕ → List (ℕ × ℕ) → ℕ → ℕ → List ℕ → Bool
   | 0, _, _, _, _, _, _, _, _ => false
-  | Nat.succ f, N, PN, fu, F, OQ, S, Pi, l =>
+  | succ f, N, PN, fu, F, OQ, S, Pi, l =>
     or (upOkA Pi S) (or (lowOkA OQ S Pi N)
       (match firstLive fu F l with
       | none =>
@@ -209,8 +212,8 @@ def search (holes : List (ℕ × ℕ × ℕ × ℕ × ℕ × List ℕ × List (�
           (search holes f (advN N) (advP PN (advN N)) (advFu fu (advN N)) (keepGe (advN N) F) OQ S Pi
             (genZ (advN N) OQ S 8 1 (Nat.mul 2 (advP PN (advN N))) []))
       | some (y, r) =>
-        and (search holes f N PN fu F (consO y PN (keepO (Nat.succ y) OQ)) (Nat.mul (Nat.succ y) S) (Nat.mul y Pi)
-            (keepR y (Nat.gcd (Nat.succ y) Pi) (Nat.mul (Nat.succ y) S) r))
+        and (search holes f N PN fu F (consO y PN (keepO (succ y) OQ)) (Nat.mul (succ y) S) (Nat.mul y Pi)
+            (keepR y (Nat.gcd (succ y) Pi) (Nat.mul (succ y) S) r))
           (search holes f N PN fu F OQ S Pi r)))
 
 -- Section 2. The same functions in the usual notation (all by unfolding).
@@ -219,76 +222,76 @@ theorem powMod_zero (v b e : ℕ) : powMod v 0 b e = 1 % v := rfl
 theorem powMod_succ (v f b e : ℕ) :
     powMod v (f + 1) b e = (powMod v f b (e / 256)) ^ 256 * b ^ (e % 256) % v := rfl
 theorem comp_eq (fu v : ℕ) : comp fu v =
-    ((Nat.blt 47 v && !(Nat.beq (Nat.gcd v PRIM) 1)) || (Nat.blt 3 v && !(Nat.beq (powMod v fu 3 (v - 1)) 1))) := rfl
-theorem memB_cons (v x : ℕ) (t : List ℕ) : memB v (x :: t) = (Nat.beq v x || memB v t) := rfl
+    ((blt 47 v && !(beq (Nat.gcd v PRIM) 1)) || (blt 3 v && !(beq (powMod v fu 3 (v - 1)) 1))) := rfl
+theorem memB_cons (v x : ℕ) (t : List ℕ) : memB v (x :: t) = (beq v x || memB v t) := rfl
 theorem stepP_eq (N cw pc pw : ℕ) :
-    stepP N cw pc pw = cond (Nat.ble (pw / pc * cw) (2 * N)) (pw / pc) (pw / pc / 2) := rfl
+    stepP N cw pc pw = cond (ble (pw / pc * cw) (2 * N)) (pw / pc) (pw / pc / 2) := rfl
 theorem gen_nil (N w pw : ℕ) (acc : List ℕ) : gen N [] w pw acc =
-    cond (Nat.blt N (pw * w) && Nat.blt (pw * w) (2 * N)) ((pw * w - 1) :: acc) acc := rfl
+    cond (blt N (pw * w) && blt (pw * w) (2 * N)) ((pw * w - 1) :: acc) acc := rfl
 theorem gen_cons (N : ℕ) (e : ℕ × ℕ) (t : List (ℕ × ℕ)) (w pw : ℕ) (acc : List ℕ) : gen N (e :: t) w pw acc =
-    cond (Nat.ble (e.1 * w) N) (gen N t (e.1 * w) (stepP N (e.1 * w) e.2 pw) (gen N t w pw acc))
+    cond (ble (e.1 * w) N) (gen N t (e.1 * w) (stepP N (e.1 * w) e.2 pw) (gen N t w pw acc))
       (gen N t w pw acc) := rfl
 theorem genZ_zero (N : ℕ) (OQ : List (ℕ × ℕ)) (S w pw : ℕ) (acc : List ℕ) : genZ N OQ S 0 w pw acc = acc := rfl
 theorem genZ_succ (N : ℕ) (OQ : List (ℕ × ℕ)) (S k w pw : ℕ) (acc : List ℕ) : genZ N OQ S (k + 1) w pw acc =
-    cond (Nat.ble w N && !(Nat.beq (w * S % 3 ^ 8) 0))
+    cond (ble w N && !(beq (w * S % 3 ^ 8) 0))
       (genZ N OQ S k (3 * w) (stepP N (3 * w) 2 pw) (gen N OQ w pw acc)) acc := rfl
 theorem dead_eq (fu : ℕ) (F : List ℕ) (v : ℕ) : dead fu F v = (comp fu v || (isBad v || memB v F)) := rfl
 theorem firstLive_cons (fu : ℕ) (F : List ℕ) (v : ℕ) (r : List ℕ) :
     firstLive fu F (v :: r) = cond (dead fu F v) (firstLive fu F r) (some (v, r)) := rfl
 theorem keepO_cons (y1 : ℕ) (e : ℕ × ℕ) (t : List (ℕ × ℕ)) :
-    keepO y1 (e :: t) = cond (Nat.beq (y1 % e.1) 0) (keepO y1 t) (e :: keepO y1 t) := rfl
+    keepO y1 (e :: t) = cond (beq (y1 % e.1) 0) (keepO y1 t) (e :: keepO y1 t) := rfl
 theorem consO_eq (y PN : ℕ) (OQ : List (ℕ × ℕ)) :
-    consO y PN OQ = cond (isClosed y) OQ ((y, cond (Nat.ble (2 * PN) y) (2 * PN) PN) :: OQ) := rfl
+    consO y PN OQ = cond (isClosed y) OQ ((y, cond (ble (2 * PN) y) (2 * PN) PN) :: OQ) := rfl
 theorem keepR_cons (y D S2 v : ℕ) (t : List ℕ) : keepR y D S2 (v :: t) =
-    cond (!(Nat.beq v y) && (Nat.beq (Nat.gcd (v + 1) D) 1 && !(Nat.beq ((v + 1) * S2 % 3 ^ 8) 0)))
+    cond (!(beq v y) && (beq (Nat.gcd (v + 1) D) 1 && !(beq ((v + 1) * S2 % 3 ^ 8) 0)))
       (v :: keepR y D S2 t) (keepR y D S2 t) := rfl
 theorem keepGe_cons (N x : ℕ) (t : List ℕ) :
-    keepGe N (x :: t) = cond (Nat.ble N x) (x :: keepGe N t) (keepGe N t) := rfl
-theorem upOkA_eq (Pi S : ℕ) : upOkA Pi S = Nat.ble (2 * 2187 * Pi) (2188 * S) := rfl
+    keepGe N (x :: t) = cond (ble N x) (x :: keepGe N t) (keepGe N t) := rfl
+theorem upOkA_eq (Pi S : ℕ) : upOkA Pi S = ble (2 * 2187 * Pi) (2188 * S) := rfl
 theorem ledgerGo_succ (S k r : ℕ) : ledgerGo S (k + 1) r =
-    cond (Nat.beq (3 ^ (r + 1) * S % 3 ^ 8) 0) r (ledgerGo S k (r + 1)) := rfl
+    cond (beq (3 ^ (r + 1) * S % 3 ^ 8) 0) r (ledgerGo S k (r + 1)) := rfl
 theorem lowOkA_eq (OQ : List (ℕ × ℕ)) (S Pi N : ℕ) : lowOkA OQ S Pi N =
-    (Nat.ble 5 N && Nat.blt ((2 ^ 64 + 1) * 2188 * S * (N + 1) ^ (OQ.length + ledgerLeftA S + 1))
+    (ble 5 N && blt ((2 ^ 64 + 1) * 2188 * S * (N + 1) ^ (OQ.length + ledgerLeftA S + 1))
       (2 * 2 ^ 64 * 2187 * Pi * (N - 1) ^ (OQ.length + ledgerLeftA S) * (N - 3))) := rfl
 theorem advN_eq (N : ℕ) : advN N = 2 * N - 1 := rfl
-theorem advP_eq (PN N' : ℕ) : advP PN N' = cond (Nat.ble (2 * PN) N') (2 * PN) PN := rfl
-theorem advFu_eq (fu N' : ℕ) : advFu fu N' = cond (Nat.ble (2 * N') (256 ^ fu)) fu (fu + 1) := rfl
+theorem advP_eq (PN N' : ℕ) : advP PN N' = cond (ble (2 * PN) N') (2 * PN) PN := rfl
+theorem advFu_eq (fu N' : ℕ) : advFu fu N' = cond (ble (2 * N') (256 ^ fu)) fu (fu + 1) := rfl
 
-theorem beq_false_iff {a b : ℕ} : Nat.beq a b = false ↔ a ≠ b := by
+theorem beq_false_iff {a b : ℕ} : beq a b = false ↔ a ≠ b := by
   constructor
   · intro h he
     rw [he, Nat.beq_refl] at h
     exact absurd h (by simp)
   · intro h
-    cases hb : Nat.beq a b
+    cases hb : beq a b
     · rfl
-    · exact absurd (Nat.eq_of_beq_eq_true hb) h
+    · exact absurd (eq_of_beq_eq_true hb) h
 
-theorem ble_false {a b : ℕ} : Nat.ble a b = false ↔ b < a := by
+theorem ble_false {a b : ℕ} : ble a b = false ↔ b < a := by
   constructor
   · intro h
     by_contra hlt
-    rw [Nat.ble_eq_true_of_le (not_lt.mp hlt)] at h
+    rw [Nat.ble_eq_true_of_le (not_lt.1 hlt)] at h
     exact absurd h (by simp)
   · intro h
-    cases hb : Nat.ble a b
+    cases hb : ble a b
     · rfl
-    · exact absurd (Nat.le_of_ble_eq_true hb) (not_le.mpr h)
+    · exact absurd (le_of_ble_eq_true hb) (not_le.2 h)
 
-theorem blt_false {a b : ℕ} : Nat.blt a b = false ↔ b ≤ a := by
+theorem blt_false {a b : ℕ} : blt a b = false ↔ b ≤ a := by
   constructor
   · intro h
     by_contra hlt
-    have h2 : Nat.blt a b = true := by
-      rw [Nat.blt_eq]
-      exact not_le.mp hlt
+    have h2 : blt a b = true := by
+      rw [blt_eq]
+      exact not_le.1 hlt
     rw [h2] at h
     exact absurd h (by simp)
   · intro h
-    cases hb : Nat.blt a b
+    cases hb : blt a b
     · rfl
-    · rw [Nat.blt_eq] at hb
-      exact absurd hb (not_lt.mpr h)
+    · rw [blt_eq] at hb
+      exact absurd hb (not_lt.2 h)
 
 -- Section 3. The setting.
 
@@ -363,9 +366,9 @@ theorem powMod_eq (v : ℕ) : ∀ (f b e : ℕ), e < 256 ^ f → powMod v f b e 
 theorem prim_coprime {p : ℕ} (hp : p.Prime) (h47 : 47 < p) : Nat.gcd p PRIM = 1 := by
   have hP : PRIM = ([3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47] : List ℕ).prod := by decide
   have hsm : ∀ a ∈ ([3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47] : List ℕ), 0 < a ∧ a ≤ 47 := by decide
-  refine (Nat.Prime.coprime_iff_not_dvd hp).mpr fun hd => ?_
+  refine (Nat.Prime.coprime_iff_not_dvd hp).2 fun hd => ?_
   rw [hP] at hd
-  obtain ⟨a, ha, hpa⟩ := (Prime.dvd_prod_iff (Nat.Prime.prime hp)).mp hd
+  obtain ⟨a, ha, hpa⟩ := (Prime.dvd_prod_iff (Nat.Prime.prime hp)).1 hd
   have h1 := Nat.le_of_dvd (hsm a ha).1 hpa
   have h2 := (hsm a ha).2
   omega
@@ -382,7 +385,7 @@ theorem not_comp {p fu : ℕ} (hp : p.Prime) (hfu : p - 1 < 256 ^ fu) : comp fu 
       omega
   · by_cases h3 : 3 < p
     · right
-      have hcop : Nat.Coprime 3 p := (Nat.coprime_primes Nat.prime_three hp).mpr (by omega)
+      have hcop : Nat.Coprime 3 p := (Nat.coprime_primes Nat.prime_three hp).2 (by omega)
       have h := Nat.ModEq.pow_totient hcop
       rw [Nat.totient_prime hp] at h
       have h1 : 3 ^ (p - 1) % p = 1 := by
@@ -398,10 +401,10 @@ theorem not_comp {p fu : ℕ} (hp : p.Prime) (hfu : p - 1 < 256 ^ fu) : comp fu 
 theorem memB_iff (v : ℕ) : ∀ l : List ℕ, memB v l = true ↔ v ∈ l
   | [] => by simp [memB]
   | x :: t => by
-    rw [memB_cons, Bool.or_eq_true, memB_iff v t, List.mem_cons]
+    rw [memB_cons, or_eq_true, memB_iff v t, List.mem_cons]
     constructor
     · rintro (h | h)
-      · exact Or.inl (Nat.eq_of_beq_eq_true h)
+      · exact Or.inl (eq_of_beq_eq_true h)
       · exact Or.inr h
     · rintro (h | h)
       · exact Or.inl (h ▸ Nat.beq_refl v)
@@ -409,14 +412,14 @@ theorem memB_iff (v : ℕ) : ∀ l : List ℕ, memB v l = true ↔ v ∈ l
 
 theorem firstLive_none (fu : ℕ) (F : List ℕ) :
     ∀ l : List ℕ, firstLive fu F l = none → ∀ v ∈ l, dead fu F v = true
-  | [], _, v, hv => absurd hv List.not_mem_nil
+  | [], _, v, hv => absurd hv not_mem_nil
   | u :: r, h, v, hv => by
     rw [firstLive_cons] at h
     cases hd : dead fu F u
     · rw [hd, cond_false] at h
       exact absurd h (by simp)
     · rw [hd, cond_true] at h
-      rcases List.mem_cons.mp hv with rfl | hv
+      rcases List.mem_cons.1 hv with rfl | hv
       · exact hd
       · exact firstLive_none fu F r h v hv
 
@@ -432,11 +435,11 @@ theorem firstLive_some (fu : ℕ) (F : List ℕ) : ∀ (l : List ℕ) (y : ℕ) 
     cases hd : dead fu F u
     · rw [hd, cond_false, Option.some.injEq, Prod.mk.injEq] at h
       obtain ⟨rfl, rfl⟩ := h
-      exact ⟨[], rfl, fun v hv => absurd hv List.not_mem_nil, hd⟩
+      exact ⟨[], rfl, fun v hv => absurd hv not_mem_nil, hd⟩
     · rw [hd, cond_true] at h
       obtain ⟨pre, hl, hpre, hy⟩ := firstLive_some fu F t y r h
       refine ⟨u :: pre, by rw [hl]; rfl, fun v hv => ?_, hy⟩
-      rcases List.mem_cons.mp hv with rfl | hv
+      rcases List.mem_cons.1 hv with rfl | hv
       · exact hd
       · exact hpre v hv
 
@@ -447,8 +450,8 @@ theorem mem_keepO (y1 : ℕ) : ∀ (t : List (ℕ × ℕ)) (e : ℕ × ℕ), e �
     simp
   | a :: t, e => by
     rw [keepO_cons]
-    cases hd : Nat.beq (y1 % a.1) 0
-    · have hna : ¬ a.1 ∣ y1 := fun hdv => beq_false_iff.mp hd (Nat.mod_eq_zero_of_dvd hdv)
+    cases hd : beq (y1 % a.1) 0
+    · have hna : ¬ a.1 ∣ y1 := fun hdv => beq_false_iff.1 hd (Nat.mod_eq_zero_of_dvd hdv)
       rw [cond_false, List.mem_cons, List.mem_cons, mem_keepO y1 t e]
       constructor
       · rintro (rfl | h)
@@ -457,7 +460,7 @@ theorem mem_keepO (y1 : ℕ) : ∀ (t : List (ℕ × ℕ)) (e : ℕ × ℕ), e �
       · rintro ⟨rfl | h, h2⟩
         · exact Or.inl rfl
         · exact Or.inr ⟨h, h2⟩
-    · have ha : a.1 ∣ y1 := Nat.dvd_of_mod_eq_zero (Nat.eq_of_beq_eq_true hd)
+    · have ha : a.1 ∣ y1 := dvd_of_mod_eq_zero (eq_of_beq_eq_true hd)
       rw [cond_true, List.mem_cons, mem_keepO y1 t e]
       constructor
       · rintro ⟨h, h2⟩
@@ -474,13 +477,13 @@ theorem mem_keepR (y D S2 : ℕ) : ∀ (t : List ℕ) (v : ℕ), v ∈ keepR y D
     simp
   | a :: t, v => by
     rw [keepR_cons]
-    cases hd : (!(Nat.beq a y) && (Nat.beq (Nat.gcd (a + 1) D) 1 && !(Nat.beq ((a + 1) * S2 % 3 ^ 8) 0)))
+    cases hd : (!(beq a y) && (beq (Nat.gcd (a + 1) D) 1 && !(beq ((a + 1) * S2 % 3 ^ 8) 0)))
     · have hna : ¬ (a ≠ y ∧ Nat.gcd (a + 1) D = 1 ∧ ¬ 3 ^ 8 ∣ (a + 1) * S2) := by
         rintro ⟨h1, h2, h3⟩
-        have hb : (!(Nat.beq a y) && (Nat.beq (Nat.gcd (a + 1) D) 1 &&
-            !(Nat.beq ((a + 1) * S2 % 3 ^ 8) 0))) = true := by
-          rw [Bool.and_eq_true, Bool.and_eq_true, Bool.not_eq_true', Bool.not_eq_true', beq_false_iff, beq_false_iff]
-          exact ⟨h1, by rw [h2]; rfl, fun h0 => h3 (Nat.dvd_of_mod_eq_zero h0)⟩
+        have hb : (!(beq a y) && (beq (Nat.gcd (a + 1) D) 1 &&
+            !(beq ((a + 1) * S2 % 3 ^ 8) 0))) = true := by
+          rw [and_eq_true, and_eq_true, not_eq_true', not_eq_true', beq_false_iff, beq_false_iff]
+          exact ⟨h1, by rw [h2]; rfl, fun h0 => h3 (dvd_of_mod_eq_zero h0)⟩
         rw [hb] at hd
         exact absurd hd (by simp)
       rw [cond_false, List.mem_cons, mem_keepR y D S2 t v]
@@ -490,9 +493,9 @@ theorem mem_keepR (y D S2 : ℕ) : ∀ (t : List ℕ) (v : ℕ), v ∈ keepR y D
       · rintro ⟨rfl | h, h2⟩
         · exact absurd h2 hna
         · exact ⟨h, h2⟩
-    · rw [Bool.and_eq_true, Bool.and_eq_true, Bool.not_eq_true', Bool.not_eq_true', beq_false_iff, beq_false_iff] at hd
+    · rw [and_eq_true, and_eq_true, not_eq_true', not_eq_true', beq_false_iff, beq_false_iff] at hd
       have ha : a ≠ y ∧ Nat.gcd (a + 1) D = 1 ∧ ¬ 3 ^ 8 ∣ (a + 1) * S2 :=
-        ⟨hd.1, Nat.eq_of_beq_eq_true hd.2.1, fun h0 => hd.2.2 (Nat.mod_eq_zero_of_dvd h0)⟩
+        ⟨hd.1, eq_of_beq_eq_true hd.2.1, fun h0 => hd.2.2 (Nat.mod_eq_zero_of_dvd h0)⟩
       rw [cond_true, List.mem_cons, List.mem_cons, mem_keepR y D S2 t v]
       constructor
       · rintro (rfl | h)
@@ -509,8 +512,8 @@ theorem mem_keepGe (N : ℕ) : ∀ (t : List ℕ) (x : ℕ), x ∈ keepGe N t �
     simp
   | a :: t, x => by
     rw [keepGe_cons]
-    cases hd : Nat.ble N a
-    · have hna : ¬ N ≤ a := not_le.mpr (ble_false.mp hd)
+    cases hd : ble N a
+    · have hna : ¬ N ≤ a := not_le.2 (ble_false.1 hd)
       rw [cond_false, List.mem_cons, mem_keepGe N t x]
       constructor
       · rintro ⟨h, h2⟩
@@ -518,7 +521,7 @@ theorem mem_keepGe (N : ℕ) : ∀ (t : List ℕ) (x : ℕ), x ∈ keepGe N t �
       · rintro ⟨rfl | h, h2⟩
         · exact absurd h2 hna
         · exact ⟨h, h2⟩
-    · have ha : N ≤ a := Nat.le_of_ble_eq_true hd
+    · have ha : N ≤ a := le_of_ble_eq_true hd
       rw [cond_true, List.mem_cons, List.mem_cons, mem_keepGe N t x]
       constructor
       · rintro (rfl | h)
@@ -539,9 +542,9 @@ theorem eqL_eq : ∀ (s t : List ℕ), eqL s t = true → s = t
     rw [h0] at h
     exact absurd h (by simp)
   | a :: s, b :: t, h => by
-    have h0 : eqL (a :: s) (b :: t) = (Nat.beq a b && eqL s t) := rfl
-    rw [h0, Bool.and_eq_true] at h
-    rw [Nat.eq_of_beq_eq_true h.1, eqL_eq s t h.2]
+    have h0 : eqL (a :: s) (b :: t) = (beq a b && eqL s t) := rfl
+    rw [h0, and_eq_true] at h
+    rw [eq_of_beq_eq_true h.1, eqL_eq s t h.2]
 
 theorem eqP_eq : ∀ (s t : List (ℕ × ℕ)), eqP s t = true → s = t
   | [], [], _ => rfl
@@ -554,9 +557,9 @@ theorem eqP_eq : ∀ (s t : List (ℕ × ℕ)), eqP s t = true → s = t
     rw [h0] at h
     exact absurd h (by simp)
   | (a1, a2) :: s, (b1, b2) :: t, h => by
-    have h0 : eqP ((a1, a2) :: s) ((b1, b2) :: t) = (Nat.beq a1 b1 && (Nat.beq a2 b2 && eqP s t)) := rfl
-    rw [h0, Bool.and_eq_true, Bool.and_eq_true] at h
-    rw [Nat.eq_of_beq_eq_true h.1, Nat.eq_of_beq_eq_true h.2.1, eqP_eq s t h.2.2]
+    have h0 : eqP ((a1, a2) :: s) ((b1, b2) :: t) = (beq a1 b1 && (beq a2 b2 && eqP s t)) := rfl
+    rw [h0, and_eq_true, and_eq_true] at h
+    rw [eq_of_beq_eq_true h.1, eq_of_beq_eq_true h.2.1, eqP_eq s t h.2.2]
 
 theorem isHole_mem : ∀ (hs : List (ℕ × ℕ × ℕ × ℕ × ℕ × List ℕ × List (ℕ × ℕ))) (Pi N S PN fu : ℕ) (F : List ℕ)
     (OQ : List (ℕ × ℕ)), isHole hs Pi N S PN fu F OQ = true → (Pi, N, S, PN, fu, F, OQ) ∈ hs
@@ -566,20 +569,20 @@ theorem isHole_mem : ∀ (hs : List (ℕ × ℕ × ℕ × ℕ × ℕ × List ℕ
     exact absurd h (by simp)
   | (a1, a2, a3, a4, a5, a6, a7) :: t, Pi, N, S, PN, fu, F, OQ, h => by
     have h0 : isHole ((a1, a2, a3, a4, a5, a6, a7) :: t) Pi N S PN fu F OQ =
-        ((Nat.beq a1 Pi && (Nat.beq a2 N && (Nat.beq a3 S && (Nat.beq a4 PN && (Nat.beq a5 fu &&
+        ((beq a1 Pi && (beq a2 N && (beq a3 S && (beq a4 PN && (beq a5 fu &&
           (eqL a6 F && eqP a7 OQ)))))) || isHole t Pi N S PN fu F OQ) := rfl
-    rw [h0, Bool.or_eq_true] at h
+    rw [h0, or_eq_true] at h
     rcases h with h | h
-    · simp only [Bool.and_eq_true] at h
+    · simp only [and_eq_true] at h
       obtain ⟨h1, h2, h3, h4, h5, h6, h7⟩ := h
-      rw [Nat.eq_of_beq_eq_true h1, Nat.eq_of_beq_eq_true h2, Nat.eq_of_beq_eq_true h3,
-        Nat.eq_of_beq_eq_true h4, Nat.eq_of_beq_eq_true h5, eqL_eq _ _ h6, eqP_eq _ _ h7]
+      rw [eq_of_beq_eq_true h1, eq_of_beq_eq_true h2, eq_of_beq_eq_true h3,
+        eq_of_beq_eq_true h4, eq_of_beq_eq_true h5, eqL_eq _ _ h6, eqP_eq _ _ h7]
       exact List.mem_cons_self
     · exact List.mem_cons_of_mem _ (isHole_mem t _ _ _ _ _ _ _ h)
 
 theorem dvd_of_primes {d D : ℕ} (hsq : ∀ c : ℕ, c.Prime → ¬ c * c ∣ d)
     (h : ∀ c : ℕ, c.Prime → c ∣ d → c ∣ D) : d ∣ D := by
-  refine (Nat.dvd_iff_prime_pow_dvd_dvd D d).mpr fun c k hc hck => ?_
+  refine (Nat.dvd_iff_prime_pow_dvd_dvd D d).2 fun c k hc hck => ?_
   rcases k with _ | _ | k
   · rw [pow_zero]
     exact one_dvd _
@@ -594,7 +597,7 @@ theorem isClosed_false {c : ℕ} : isClosed c = false ↔ c ≠ 547 ∧ c ≠ 25
 theorem mem_opens_iff {X : List ℕ} {c : ℕ} :
     c ∈ opens X ↔ c ∈ X ∧ isClosed c = false ∧ ∀ x ∈ X, ¬ c ∣ x + 1 := by
   unfold opens
-  rw [List.mem_filter, Bool.and_eq_true, Bool.not_eq_true', List.all_eq_true]
+  rw [List.mem_filter, and_eq_true, not_eq_true', List.all_eq_true]
   constructor
   · rintro ⟨h1, h2, h3⟩
     refine ⟨h1, h2, fun x hx hd => ?_⟩
@@ -604,27 +607,27 @@ theorem mem_opens_iff {X : List ℕ} {c : ℕ} :
   · rintro ⟨h1, h2, h3⟩
     refine ⟨h1, h2, fun x hx => ?_⟩
     rw [bne_iff_ne]
-    exact fun h0 => h3 x hx (Nat.dvd_of_mod_eq_zero h0)
+    exact fun h0 => h3 x hx (dvd_of_mod_eq_zero h0)
 
 theorem succProd_cons (y : ℕ) (X : List ℕ) : succProd (y :: X) = (y + 1) * succProd X := by
   unfold succProd
   rw [List.map_cons, List.prod_cons]
 
 theorem succProd_eq {X : List ℕ} (hn : X.Nodup) : ∏ x ∈ X.toFinset, (x + 1) = succProd X :=
-  List.prod_toFinset _ hn
+  prod_toFinset _ hn
 
 theorem prod_eq {X : List ℕ} (hn : X.Nodup) : ∏ x ∈ X.toFinset, x = X.prod := by
-  rw [List.prod_toFinset _ hn, List.map_id']
+  rw [prod_toFinset _ hn, List.map_id']
 
 /-- The ledger: a set `T` of simple primes outside `X` contributes its `q + 1` next to those of `X`. -/
 theorem prod_mul_dvd {P : Finset ℕ} {X : List ℕ} (hXP : ∀ x ∈ X, x ∈ P) (hn : X.Nodup)
     {T : Finset ℕ} (hT : T ⊆ P) (hTX : ∀ q ∈ T, q ∉ X) :
     (∏ q ∈ T, (q + 1)) * succProd X ∣ ∏ p ∈ P, (p + 1) := by
   have hdisj : Disjoint T X.toFinset :=
-    Finset.disjoint_left.mpr fun q hq hqX => hTX q hq (List.mem_toFinset.mp hqX)
+    Finset.disjoint_left.2 fun q hq hqX => hTX q hq (mem_toFinset.1 hqX)
   rw [← succProd_eq hn, ← Finset.prod_union hdisj]
   exact Finset.prod_dvd_prod_of_subset _ _ _
-    (Finset.union_subset hT fun x hx => hXP x (List.mem_toFinset.mp hx))
+    (Finset.union_subset hT fun x hx => hXP x (mem_toFinset.1 hx))
 
 theorem pow_mul_dvd {a b s : ℕ} (hab : a ≤ b) (h : 3 ^ 8 ∣ 3 ^ a * s) :
     3 ^ 8 ∣ 3 ^ b * s :=
@@ -637,12 +640,12 @@ theorem ledgerGo_spec (S : ℕ) : ∀ (k r c : ℕ), ¬ 3 ^ 8 ∣ 3 ^ c * S → 
     omega
   | k + 1, r, c, h, hc => by
     rw [ledgerGo_succ]
-    cases hb : Nat.beq (3 ^ (r + 1) * S % 3 ^ 8) 0
+    cases hb : beq (3 ^ (r + 1) * S % 3 ^ 8) 0
     · rw [cond_false]
       exact ledgerGo_spec S k (r + 1) c h (by omega)
     · rw [cond_true]
       by_contra hlt
-      exact h (pow_mul_dvd (by omega) (Nat.dvd_of_mod_eq_zero (Nat.eq_of_beq_eq_true hb)))
+      exact h (pow_mul_dvd (by omega) (dvd_of_mod_eq_zero (eq_of_beq_eq_true hb)))
 
 theorem ledger_spec {S c : ℕ} (h : ¬ 3 ^ 8 ∣ 3 ^ c * S) : c ≤ ledgerLeftA S := by
   refine ledgerGo_spec S 7 0 c h ?_
@@ -672,7 +675,7 @@ theorem stepP_inv {N c pc w pw k : ℕ} (hpw : ∃ a, pw = 2 ^ a) (h1 : N < pw *
   subst hk
   have hka : k < a := by
     by_contra hge
-    have h3 : 2 ^ a ≤ 2 ^ k := Nat.pow_le_pow_right (by norm_num) (not_lt.mp hge)
+    have h3 : 2 ^ a ≤ 2 ^ k := Nat.pow_le_pow_right (by norm_num) (not_lt.1 hge)
     have h4 : 2 ^ a * w ≤ c * w := Nat.mul_le_mul_right w (h3.trans hk1)
     omega
   obtain ⟨b, rfl⟩ : ∃ b, a = k + (b + 1) := ⟨a - k - 1, by omega⟩
@@ -684,8 +687,8 @@ theorem stepP_inv {N c pc w pw k : ℕ} (hpw : ∃ a, pw = 2 ^ a) (h1 : N < pw *
     rw [e]
     exact Nat.mul_le_mul_left _ (Nat.mul_le_mul_right w hk1)
   rw [stepP_eq, hdiv]
-  cases hg : Nat.ble (2 ^ (b + 1) * (c * w)) (2 * N)
-  · have hgt : 2 * N < 2 ^ (b + 1) * (c * w) := ble_false.mp hg
+  cases hg : ble (2 ^ (b + 1) * (c * w)) (2 * N)
+  · have hgt : 2 * N < 2 ^ (b + 1) * (c * w) := ble_false.1 hg
     have hhalf : 2 ^ (b + 1) / 2 = 2 ^ b := by
       rw [pow_succ]
       exact Nat.mul_div_cancel _ (by norm_num)
@@ -700,20 +703,20 @@ theorem stepP_inv {N c pc w pw k : ℕ} (hpw : ∃ a, pw = 2 ^ a) (h1 : N < pw *
       rw [e] at h5
       exact h5.trans h2
   · rw [cond_true]
-    exact ⟨⟨b + 1, rfl⟩, lt_of_lt_of_le h1 hlow, Nat.le_of_ble_eq_true hg⟩
+    exact ⟨⟨b + 1, rfl⟩, lt_of_lt_of_le h1 hlow, le_of_ble_eq_true hg⟩
 
 theorem acc_sub_gen (N : ℕ) : ∀ (t : List (ℕ × ℕ)) (w pw : ℕ) (acc : List ℕ) (v : ℕ),
     v ∈ acc → v ∈ gen N t w pw acc
   | [], w, pw, acc, v, h => by
     rw [gen_nil]
-    cases (Nat.blt N (pw * w) && Nat.blt (pw * w) (2 * N))
+    cases (blt N (pw * w) && blt (pw * w) (2 * N))
     · rw [cond_false]
       exact h
     · rw [cond_true]
       exact List.mem_cons_of_mem _ h
   | e :: t, w, pw, acc, v, h => by
     rw [gen_cons]
-    cases Nat.ble (e.1 * w) N
+    cases ble (e.1 * w) N
     · rw [cond_false]
       exact acc_sub_gen N t w pw acc v h
     · rw [cond_true]
@@ -723,18 +726,18 @@ theorem gen_bounds (N : ℕ) : ∀ (t : List (ℕ × ℕ)) (w pw : ℕ) (acc : L
     v ∈ gen N t w pw acc → v ∈ acc ∨ (N ≤ v ∧ v + 1 < 2 * N)
   | [], w, pw, acc, v, h => by
     rw [gen_nil] at h
-    cases hb : (Nat.blt N (pw * w) && Nat.blt (pw * w) (2 * N))
+    cases hb : (blt N (pw * w) && blt (pw * w) (2 * N))
     · rw [hb, cond_false] at h
       exact Or.inl h
     · rw [hb, cond_true] at h
-      rw [Bool.and_eq_true, Nat.blt_eq, Nat.blt_eq] at hb
-      rcases List.mem_cons.mp h with rfl | h
+      rw [and_eq_true, blt_eq, blt_eq] at hb
+      rcases List.mem_cons.1 h with rfl | h
       · right
         omega
       · exact Or.inl h
   | e :: t, w, pw, acc, v, h => by
     rw [gen_cons] at h
-    cases hb : Nat.ble (e.1 * w) N
+    cases hb : ble (e.1 * w) N
     · rw [hb, cond_false] at h
       exact gen_bounds N t w pw acc v h
     · rw [hb, cond_true] at h
@@ -756,8 +759,8 @@ theorem mem_gen (N : ℕ) : ∀ (t : List (ℕ × ℕ)),
       rw [ha] at h1 h2
       rw [hT] at hNT hT2
       exact pow_unique h1 h2 hNT hT2
-    have hg : (Nat.blt N T && Nat.blt T (2 * N)) = true := by
-      rw [Bool.and_eq_true, Nat.blt_eq, Nat.blt_eq]
+    have hg : (blt N T && blt T (2 * N)) = true := by
+      rw [and_eq_true, blt_eq, blt_eq]
       exact ⟨hNT, hT2⟩
     rw [gen_nil, hEq, hg, cond_true]
     exact List.mem_cons_self
@@ -776,7 +779,7 @@ theorem mem_gen (N : ℕ) : ∀ (t : List (ℕ × ℕ)),
           omega
         · exact h0
       have hcw : e.1 * w ≤ N := (Nat.mul_le_mul_right w (Nat.le_mul_of_pos_right e.1 hd'0)).trans hle
-      have hg : Nat.ble (e.1 * w) N = true := Nat.ble_eq_true_of_le hcw
+      have hg : ble (e.1 * w) N = true := Nat.ble_eq_true_of_le hcw
       obtain ⟨k, hk, hk1, hk2⟩ := he.2
       obtain ⟨hpw', h1', h2'⟩ := stepP_inv hpw h1 h2 hk hk1 hk2 hcw
       rw [hg, cond_true]
@@ -786,11 +789,11 @@ theorem mem_gen (N : ℕ) : ∀ (t : List (ℕ × ℕ)),
         exact hle
       · rw [hT]
         ring
-    · have hcop : Nat.Coprime d e.1 := ((Nat.Prime.coprime_iff_not_dvd he.1).mpr hcd).symm
+    · have hcop : Nat.Coprime d e.1 := ((Nat.Prime.coprime_iff_not_dvd he.1).2 hcd).symm
       rw [mul_comm] at hd
       have hd' : d ∣ (t.map Prod.fst).prod := Nat.Coprime.dvd_of_dvd_mul_right hcop hd
       have ih := mem_gen N t ht w pw acc hpw h1 h2 d hd' hle T i hT hNT hT2
-      cases hg : Nat.ble (e.1 * w) N
+      cases hg : ble (e.1 * w) N
       · rw [cond_false]
         exact ih
       · rw [cond_true]
@@ -801,7 +804,7 @@ theorem acc_sub_genZ (N : ℕ) (OQ : List (ℕ × ℕ)) (S : ℕ) : ∀ (k w pw 
   | 0, _, _, _, _, h => h
   | k + 1, w, pw, acc, v, h => by
     rw [genZ_succ]
-    cases (Nat.ble w N && !(Nat.beq (w * S % 3 ^ 8) 0))
+    cases (ble w N && !(beq (w * S % 3 ^ 8) 0))
     · rw [cond_false]
       exact h
     · rw [cond_true]
@@ -812,7 +815,7 @@ theorem genZ_bounds (N : ℕ) (OQ : List (ℕ × ℕ)) (S : ℕ) : ∀ (k w pw :
   | 0, _, _, _, _, h => Or.inl h
   | k + 1, w, pw, acc, v, h => by
     rw [genZ_succ] at h
-    cases hb : (Nat.ble w N && !(Nat.beq (w * S % 3 ^ 8) 0))
+    cases hb : (ble w N && !(beq (w * S % 3 ^ 8) 0))
     · rw [hb, cond_false] at h
       exact Or.inl h
     · rw [hb, cond_true] at h
@@ -842,12 +845,12 @@ theorem mem_genZ (N : ℕ) (OQ : List (ℕ × ℕ)) (S : ℕ)
     have hwN : w ≤ N := by
       have h3 : w ≤ 3 ^ j * w := Nat.le_mul_of_pos_left w hzj
       exact (h3.trans (Nat.le_mul_of_pos_right _ hd0)).trans hle
-    have hguard : (Nat.ble w N && !(Nat.beq (w * S % 3 ^ 8) 0)) = true := by
-      rw [Bool.and_eq_true, Bool.not_eq_true', beq_false_iff]
+    have hguard : (ble w N && !(beq (w * S % 3 ^ 8) 0)) = true := by
+      rw [and_eq_true, not_eq_true', beq_false_iff]
       refine ⟨Nat.ble_eq_true_of_le hwN, fun h0 => hled ?_⟩
       have e : 3 ^ j * w * S = 3 ^ j * (w * S) := by ring
       rw [e]
-      exact Dvd.dvd.mul_left (Nat.dvd_of_mod_eq_zero h0) _
+      exact Dvd.dvd.mul_left (dvd_of_mod_eq_zero h0) _
     rw [genZ_succ, hguard, cond_true]
     rcases j with _ | j
     · apply acc_sub_genZ
@@ -898,7 +901,7 @@ theorem cand_mem {m : ℕ} {P : Finset ℕ} (C : Ctx P m) {X : List ℕ} {N PN f
     have hcP : c ∈ P := C.s1 c hc hc2 hcz p hp hcp
     have h2c := two_mul_le hc hc2 hpp hp2 hcp
     have hcX : c ∈ X := hcl c hcP (by omega)
-    refine mem_opens_iff.mpr ⟨hcX, isClosed_false.mpr ⟨fun e => C.hc547 p hp (e ▸ hcp), fun e => C.hc257 p hp (e ▸ hcp)⟩, fun x hx hcx => ?_⟩
+    refine mem_opens_iff.2 ⟨hcX, isClosed_false.2 ⟨fun e => C.hc547 p hp (e ▸ hcp), fun e => C.hc257 p hp (e ▸ hcp)⟩, fun x hx hcx => ?_⟩
     exact hpX ((C.s3 c hc hc2 hcz p hp x (b.xP x hx) hcp hcx) ▸ hx)
   have hdD : d ∣ (OQ.map Prod.fst).prod := dvd_of_primes
     (fun c hc hcc => by
@@ -906,7 +909,7 @@ theorem cand_mem {m : ℕ} {P : Finset ℕ} (C : Ctx P m) {X : List ℕ} {N PN f
       exact C.s6 c hc hc2 hcz p hp (hcc.trans hdvd))
     (fun c hc hcd => by
       obtain ⟨e, he, hec⟩ := b.op c (hopen c hc hcd)
-      exact hec ▸ List.dvd_prod (List.mem_map.mpr ⟨e, he, rfl⟩))
+      exact hec ▸ List.dvd_prod (List.mem_map.2 ⟨e, he, rfl⟩))
   have hjdvd : 3 ^ j ∣ p + 1 := ⟨2 ^ i * d, by rw [hiu, hjd]; ring⟩
   have hjL : j < 8 := by
     by_contra hj
@@ -926,8 +929,8 @@ theorem cand_mem {m : ℕ} {P : Finset ℕ} (C : Ctx P m) {X : List ℕ} {N PN f
   have hled : ¬ 3 ^ 8 ∣ 3 ^ j * 1 * S := fun h2 => by
     rw [mul_one, b.hS] at h2
     have h3 : 3 ^ j * succProd X ∣ (p + 1) * succProd X := Nat.mul_dvd_mul_right hjdvd _
-    have h4 := prod_mul_dvd b.xP b.nd (T := {p}) (Finset.singleton_subset_iff.mpr hp)
-      (fun q hq => (Finset.mem_singleton.mp hq) ▸ hpX)
+    have h4 := prod_mul_dvd b.xP b.nd (T := {p}) (Finset.singleton_subset_iff.2 hp)
+      (fun q hq => (mem_singleton.1 hq) ▸ hpX)
     rw [Finset.prod_singleton] at h4
     exact C.led (h2.trans (h3.trans h4))
   obtain ⟨kp, hkp⟩ := b.pn
@@ -945,13 +948,13 @@ theorem bad_false {m : ℕ} {P : Finset ℕ} (C : Ctx P m) {p : ℕ} (hp : p ∈
 /-- A simple prime of the window that the scan skips is one of the listed members. -/
 theorem live_of_mem {m : ℕ} {P : Finset ℕ} (C : Ctx P m) {N fu : ℕ} {F : List ℕ} (hfu : 2 * N ≤ 256 ^ fu)
     {p : ℕ} (hp : p ∈ P) (hpb : p + 1 < 2 * N) (hd : dead fu F p = true) : p ∈ F := by
-  rw [dead_eq, Bool.or_eq_true, Bool.or_eq_true] at hd
+  rw [dead_eq, or_eq_true, or_eq_true] at hd
   rcases hd with hd | hd | hd
   · rw [not_comp (C.hP p hp).1 (by omega)] at hd
     exact absurd hd (by simp)
   · rw [bad_false C hp] at hd
     exact absurd hd (by simp)
-  · exact (memB_iff p F).mp hd
+  · exact (memB_iff p F).1 hd
 
 -- Section 6. The two contradictions.
 
@@ -959,19 +962,19 @@ theorem up_kill {m : ℕ} {P : Finset ℕ} (C : Ctx P m) {X : List ℕ} {N PN fu
     {OQ : List (ℕ × ℕ)} {S Pi : ℕ} (b : Base P X N PN fu F OQ S Pi) (hchk : upOkA Pi S = true) : False := by
   have hXP := b.xP
   have hXn := b.nd
-  rw [upOkA_eq, b.hS, b.hPi, Nat.ble_eq] at hchk
-  have hF : X.toFinset ⊆ P := fun x hx => hXP x (List.mem_toFinset.mp hx)
-  have h1 := Finset.prod_sdiff hF (f := fun p => p + 1)
-  have h2 := Finset.prod_sdiff hF (f := fun p => p)
+  rw [upOkA_eq, b.hS, b.hPi, ble_eq] at hchk
+  have hF : X.toFinset ⊆ P := fun x hx => hXP x (mem_toFinset.1 hx)
+  have h1 := prod_sdiff hF (f := fun p => p + 1)
+  have h2 := prod_sdiff hF (f := fun p => p)
   rw [succProd_eq hXn] at h1
   rw [prod_eq hXn] at h2
   have hQ : ∏ p ∈ P \ X.toFinset, p ≤ ∏ p ∈ P \ X.toFinset, (p + 1) :=
-    Finset.prod_le_prod (fun i _ => Nat.zero_le _) (fun i _ => Nat.le_succ i)
-  have hpos : 0 < ∏ p ∈ P \ X.toFinset, (p + 1) := Finset.prod_pos fun p _ => Nat.succ_pos p
+    prod_le_prod (fun i _ => Nat.zero_le _) (fun i _ => Nat.le_succ i)
+  have hpos : 0 < ∏ p ∈ P \ X.toFinset, (p + 1) := prod_pos fun p _ => Nat.succ_pos p
   have hSpos : 0 < succProd X := by
     unfold succProd
     exact List.prod_pos (fun a ha => by
-      obtain ⟨x, -, rfl⟩ := List.mem_map.mp ha
+      obtain ⟨x, -, rfl⟩ := List.mem_map.1 ha
       exact Nat.succ_pos x)
   have E := C.E
   rw [← h1, ← h2] at E
@@ -989,7 +992,7 @@ theorem up_kill {m : ℕ} {P : Finset ℕ} (C : Ctx P m) {X : List ℕ} {N PN fu
 theorem balance_q {m : ℕ} {P : Finset ℕ} (C : Ctx P m) :
     (1 + 1 / (2 : ℚ) ^ m) * (2188 / 2187) * ∏ p ∈ P, (1 + 1 / (p : ℚ)) = 2 := by
   have hpos : ∀ p ∈ P, 0 < p := fun p hp => (C.hP p hp).1.pos
-  have hY : (0 : ℚ) < ∏ p ∈ P, (p : ℚ) := Finset.prod_pos fun p hp => by exact_mod_cast hpos p hp
+  have hY : (0 : ℚ) < ∏ p ∈ P, (p : ℚ) := prod_pos fun p hp => by exact_mod_cast hpos p hp
   have hcast : ((2 : ℚ) ^ m + 1) * 2188 * ∏ p ∈ P, ((p : ℚ) + 1) = 2 ^ (m + 1) * 2187 * ∏ p ∈ P, (p : ℚ) := by
     have h := congrArg (Nat.cast : ℕ → ℚ) C.E
     push_cast at h
@@ -1026,7 +1029,7 @@ theorem final_ineq {S Pi N E : ℕ} (hN : 5 ≤ N) (hPi : 0 < Pi)
   have e1 : k + 3 - 1 = k + 2 := by omega
   have e3 : k + 3 - 3 = k := by omega
   rw [e1, e3] at h
-  have hq := (Nat.cast_lt (α := ℚ)).mpr h
+  have hq := (Nat.cast_lt (α := ℚ)).2 h
   push_cast at hq
   have hk : (0 : ℚ) < k := by exact_mod_cast (by omega : 0 < k)
   have hPiq : (0 : ℚ) < Pi := by exact_mod_cast hPi
@@ -1050,13 +1053,13 @@ theorem low_kill {m : ℕ} {P : Finset ℕ} (C : Ctx P m) {X : List ℕ} {N PN f
     (hchk : lowOkA OQ S Pi N = true) : False := by
   have hXP := b.xP
   have hXn := b.nd
-  rw [lowOkA_eq, b.hS, b.hPi, Bool.and_eq_true, Nat.ble_eq, Nat.blt_eq] at hchk
+  rw [lowOkA_eq, b.hS, b.hPi, and_eq_true, ble_eq, blt_eq] at hchk
   obtain ⟨hN5, hnum⟩ := hchk
   classical
   obtain ⟨g, hg⟩ := exists_child ({3} : Finset ℕ)
-  have hnz : ∀ {c : ℕ}, c ∉ ({3} : Finset ℕ) → c ≠ 3 := fun h h' => h (Finset.mem_singleton.mpr h')
-  have hQP : ∀ q ∈ P.filter (fun p => p ∉ X), q ∈ P := fun q hq => (Finset.mem_filter.mp hq).1
-  have hQX : ∀ q ∈ P.filter (fun p => p ∉ X), q ∉ X := fun q hq => (Finset.mem_filter.mp hq).2
+  have hnz : ∀ {c : ℕ}, c ∉ ({3} : Finset ℕ) → c ≠ 3 := fun h h' => h (mem_singleton.2 h')
+  have hQP : ∀ q ∈ P.filter (fun p => p ∉ X), q ∈ P := fun q hq => (mem_filter.1 hq).1
+  have hQX : ∀ q ∈ P.filter (fun p => p ∉ X), q ∉ X := fun q hq => (mem_filter.1 hq).2
   have hQN : ∀ q ∈ P.filter (fun p => p ∉ X), N ≤ q := fun q hq => by
     by_contra hlt
     exact hQX q hq (hcl q (hQP q hq) (by omega))
@@ -1087,21 +1090,21 @@ theorem low_kill {m : ℕ} {P : Finset ℕ} (C : Ctx P m) {X : List ℕ} {N PN f
   generalize hRdef : (P.filter (fun p => p ∉ X)).filter (fun q => g q ∉ P.filter (fun p => p ∉ X)) = R at hpath
   have hRQ : ∀ q ∈ R, q ∈ P.filter (fun p => p ∉ X) := fun q hq => by
     rw [← hRdef] at hq
-    exact (Finset.mem_filter.mp hq).1
+    exact (mem_filter.1 hq).1
   have hRg : ∀ q ∈ R, g q ∉ P.filter (fun p => p ∉ X) := fun q hq => by
     rw [← hRdef] at hq
-    exact (Finset.mem_filter.mp hq).2
+    exact (mem_filter.1 hq).2
   have hRP : ∀ q ∈ R, q ∈ P := fun q hq => hQP q (hRQ q hq)
   have hA : ∀ q ∈ R, g q ≠ 1 → g q ∈ OQ.map Prod.fst := fun q hq h1 => by
     have hqP := hRP q hq
     obtain ⟨hc, hc2, hcz, hcP, -⟩ := hgp q hqP h1
     have hcX : g q ∈ X := by
       by_contra hcX
-      exact hRg q hq (Finset.mem_filter.mpr ⟨hcP, hcX⟩)
-    have hop : g q ∈ opens X := mem_opens_iff.mpr ⟨hcX, isClosed_false.mpr ⟨fun e => C.hc547 q hqP (e ▸ (hg q).1), fun e => C.hc257 q hqP (e ▸ (hg q).1)⟩,
+      exact hRg q hq (mem_filter.2 ⟨hcP, hcX⟩)
+    have hop : g q ∈ opens X := mem_opens_iff.2 ⟨hcX, isClosed_false.2 ⟨fun e => C.hc547 q hqP (e ▸ (hg q).1), fun e => C.hc257 q hqP (e ▸ (hg q).1)⟩,
       fun x hx hcx => hQX q (hRQ q hq) ((C.s3 _ hc hc2 hcz q hqP x (hXP x hx) (hg q).1 hcx) ▸ hx)⟩
     obtain ⟨e, he, hec⟩ := b.op _ hop
-    exact List.mem_map.mpr ⟨e, he, hec⟩
+    exact List.mem_map.2 ⟨e, he, hec⟩
   have hN2 : (2 : ℚ) ≤ N := by exact_mod_cast (by omega : 2 ≤ N)
   have hβN : ∀ q ∈ R, ((q : ℚ) + 1) / ((q : ℚ) - 1) ≤ ((N : ℚ) + 1) / ((N : ℚ) - 1) := fun q hq =>
     B_anti (by omega) (hQN q (hRQ q hq))
@@ -1115,60 +1118,60 @@ theorem low_kill {m : ℕ} {P : Finset ℕ} (C : Ctx P m) {X : List ℕ} {N PN f
       (List.toFinset_card_le _).trans (le_of_eq (List.length_map _))
     refine (Finset.card_le_card_of_injOn g (t := (OQ.map Prod.fst).toFinset) ?_ ?_).trans hlen
     · intro q hq
-      obtain ⟨hqR, h1⟩ := Finset.mem_filter.mp (Finset.mem_coe.mp hq)
-      exact Finset.mem_coe.mpr (List.mem_toFinset.mpr (hA q hqR h1))
+      obtain ⟨hqR, h1⟩ := mem_filter.1 (mem_coe.1 hq)
+      exact mem_coe.2 (mem_toFinset.2 (hA q hqR h1))
     · intro q hq q' hq' he
-      obtain ⟨hqR, h1⟩ := Finset.mem_filter.mp (Finset.mem_coe.mp hq)
-      obtain ⟨hqR', -⟩ := Finset.mem_filter.mp (Finset.mem_coe.mp hq')
+      obtain ⟨hqR, h1⟩ := mem_filter.1 (mem_coe.1 hq)
+      obtain ⟨hqR', -⟩ := mem_filter.1 (mem_coe.1 hq')
       obtain ⟨hc, hc2, hcz, -, -⟩ := hgp q (hRP q hqR) h1
       exact C.s3 _ hc hc2 hcz q (hRP q hqR) q' (hRP q' hqR') (hg q).1 (he ▸ (hg q').1)
   have hledB : ¬ 3 ^ 8 ∣
       3 ^ ((R.filter (fun q => ¬ g q ≠ 1)).filter (fun q => 3 ∣ q + 1)).card * succProd X :=
     fun hd => by
       have hsub : ∀ q ∈ (R.filter (fun q => ¬ g q ≠ 1)).filter (fun q => 3 ∣ q + 1), q ∈ R := fun q hq =>
-        (Finset.mem_filter.mp (Finset.mem_filter.mp hq).1).1
+        (mem_filter.1 (mem_filter.1 hq).1).1
       have h1 := prod_mul_dvd hXP hXn (T := (R.filter (fun q => ¬ g q ≠ 1)).filter (fun q => 3 ∣ q + 1))
         (fun q hq => hRP q (hsub q hq)) (fun q hq => hQX q (hRQ q (hsub q hq)))
       have h2 : 3 ^ ((R.filter (fun q => ¬ g q ≠ 1)).filter (fun q => 3 ∣ q + 1)).card ∣
           ∏ q ∈ (R.filter (fun q => ¬ g q ≠ 1)).filter (fun q => 3 ∣ q + 1), (q + 1) := by
-        rw [← Finset.prod_const]
-        exact Finset.prod_dvd_prod_of_dvd _ _ fun q hq => (Finset.mem_filter.mp hq).2
+        rw [← prod_const]
+        exact Finset.prod_dvd_prod_of_dvd _ _ fun q hq => (mem_filter.1 hq).2
       exact C.led (hd.trans ((Nat.mul_dvd_mul_right h2 _).trans h1))
   have hcardB : ((R.filter (fun q => ¬ g q ≠ 1)).filter (fun q => 3 ∣ q + 1)).card ≤
       ledgerLeftA (succProd X) := ledger_spec hledB
   have hpow : ∀ q ∈ (R.filter (fun q => ¬ g q ≠ 1)).filter (fun q => ¬ 3 ∣ q + 1), ∃ k, q + 1 = 2 ^ k :=
     fun q hq => by
-      obtain ⟨hq1, hzq⟩ := Finset.mem_filter.mp hq
-      obtain ⟨-, hg1'⟩ := Finset.mem_filter.mp hq1
+      obtain ⟨hq1, hzq⟩ := mem_filter.1 hq
+      obtain ⟨-, hg1'⟩ := mem_filter.1 hq1
       refine two_pow_of_no_odd_prime fun c hc hc2 hcd => ?_
-      have := (hg q).2.1 (not_not.mp hg1') c hc hc2 hcd
-      rw [Finset.mem_singleton] at this
+      have := (hg q).2.1 (not_not.1 hg1') c hc hc2 hcd
+      rw [mem_singleton] at this
       exact hzq (this ▸ hcd)
   have hprodC : ∏ q ∈ (R.filter (fun q => ¬ g q ≠ 1)).filter (fun q => ¬ 3 ∣ q + 1),
       (((q : ℚ) + 1) / ((q : ℚ) - 1)) ≤ ((N : ℚ) + 1) / ((N : ℚ) - 3) := by
     refine tail_bound _ _ N rfl (by omega)
-      (fun q hq => hQN q (hRQ q (Finset.mem_filter.mp (Finset.mem_filter.mp hq).1).1))
+      (fun q hq => hQN q (hRQ q (mem_filter.1 (mem_filter.1 hq).1).1))
       (fun q hq q' hq' hlt => ?_)
     obtain ⟨k, hk⟩ := hpow q hq
     obtain ⟨k', hk'⟩ := hpow q' hq'
     have hkk : k < k' := by
       by_contra hge
-      have := Nat.pow_le_pow_right (by norm_num : 0 < 2) (not_lt.mp hge)
+      have := Nat.pow_le_pow_right (by norm_num : 0 < 2) (not_lt.1 hge)
       omega
     have := Nat.pow_le_pow_right (by norm_num : 0 < 2) (Nat.succ_le_of_lt hkk)
     rw [pow_succ] at this
     omega
   have hprodA : ∏ q ∈ R.filter (fun q => g q ≠ 1), (((q : ℚ) + 1) / ((q : ℚ) - 1)) ≤
       (((N : ℚ) + 1) / ((N : ℚ) - 1)) ^ (R.filter (fun q => g q ≠ 1)).card := by
-    rw [← Finset.prod_const]
-    exact Finset.prod_le_prod (fun q hq => hβ0 q (Finset.mem_filter.mp hq).1)
-      (fun q hq => hβN q (Finset.mem_filter.mp hq).1)
+    rw [← prod_const]
+    exact prod_le_prod (fun q hq => hβ0 q (mem_filter.1 hq).1)
+      (fun q hq => hβN q (mem_filter.1 hq).1)
   have hprodB : ∏ q ∈ (R.filter (fun q => ¬ g q ≠ 1)).filter (fun q => 3 ∣ q + 1),
       (((q : ℚ) + 1) / ((q : ℚ) - 1)) ≤
       (((N : ℚ) + 1) / ((N : ℚ) - 1)) ^ ((R.filter (fun q => ¬ g q ≠ 1)).filter (fun q => 3 ∣ q + 1)).card := by
-    rw [← Finset.prod_const]
-    exact Finset.prod_le_prod (fun q hq => hβ0 q (Finset.mem_filter.mp (Finset.mem_filter.mp hq).1).1)
-      (fun q hq => hβN q (Finset.mem_filter.mp (Finset.mem_filter.mp hq).1).1)
+    rw [← prod_const]
+    exact prod_le_prod (fun q hq => hβ0 q (mem_filter.1 (mem_filter.1 hq).1).1)
+      (fun q hq => hβN q (mem_filter.1 (mem_filter.1 hq).1).1)
   have hsplit1 := Finset.prod_filter_mul_prod_filter_not R (fun q => g q ≠ 1)
     (fun q => ((q : ℚ) + 1) / ((q : ℚ) - 1))
   have hsplit2 := Finset.prod_filter_mul_prod_filter_not (R.filter (fun q => ¬ g q ≠ 1)) (fun q => 3 ∣ q + 1)
@@ -1188,15 +1191,15 @@ theorem low_kill {m : ℕ} {P : Finset ℕ} (C : Ctx P m) {X : List ℕ} {N PN f
     rw [← hsplit1, ← hsplit2, ← mul_assoc]
     refine mul_le_mul (le_trans (mul_le_mul hprodA hprodB ?_ (pow_nonneg hB0 _)) hpowle) hprodC ?_
       (pow_nonneg hB0 _)
-    · exact Finset.prod_nonneg fun q hq => hβ0 q (Finset.mem_filter.mp (Finset.mem_filter.mp hq).1).1
-    · exact Finset.prod_nonneg fun q hq => hβ0 q (Finset.mem_filter.mp (Finset.mem_filter.mp hq).1).1
+    · exact prod_nonneg fun q hq => hβ0 q (mem_filter.1 (mem_filter.1 hq).1).1
+    · exact prod_nonneg fun q hq => hβ0 q (mem_filter.1 (mem_filter.1 hq).1).1
   have hXpos : ∀ x ∈ X, 0 < x := fun x hx => (C.hP x (hXP x hx)).1.pos
   have hfil : P.filter (fun p => p ∈ X) = X.toFinset := by
     ext x
-    rw [Finset.mem_filter, List.mem_toFinset]
+    rw [mem_filter, mem_toFinset]
     exact ⟨fun h => h.2, fun h => ⟨hXP x h, h⟩⟩
   have hsplitP := Finset.prod_filter_mul_prod_filter_not P (fun p => p ∈ X) (fun p => 1 + 1 / (p : ℚ))
-  rw [hfil, List.prod_toFinset _ hXn, weight_list X hXpos] at hsplitP
+  rw [hfil, prod_toFinset _ hXn, weight_list X hXpos] at hsplitP
   have hbal := balance_q C
   rw [← hsplitP] at hbal
   have hPipos : 0 < X.prod := List.prod_pos hXpos
@@ -1206,7 +1209,7 @@ theorem low_kill {m : ℕ} {P : Finset ℕ} (C : Ctx P m) {X : List ℕ} {N PN f
   have hSq : (0 : ℚ) ≤ (succProd X : ℚ) / (X.prod : ℚ) := div_nonneg (Nat.cast_nonneg _) (Nat.cast_nonneg _)
   have hQle := hpath.trans hRbound
   have hQ0 : (0 : ℚ) ≤ ∏ p ∈ P.filter (fun p => p ∉ X), (1 + 1 / (p : ℚ)) :=
-    Finset.prod_nonneg fun p _ => by positivity
+    prod_nonneg fun p _ => by positivity
   have hchain : (1 + 1 / (2 : ℚ) ^ m) * (2188 / 2187) *
       ((succProd X : ℚ) / (X.prod : ℚ) * ∏ p ∈ P.filter (fun p => p ∉ X), (1 + 1 / (p : ℚ))) ≤
       (1 + 1 / (2 : ℚ) ^ 64) * (2188 / 2187) * ((succProd X : ℚ) / (X.prod : ℚ)) *
@@ -1242,7 +1245,7 @@ theorem win_of_inv {m : ℕ} {P : Finset ℕ} (C : Ctx P m) {X : List ℕ} {N PN
     Win P X N PN fu F OQ S Pi (genZ N OQ S 8 1 (2 * PN) []) := by
   have hbnd : ∀ v ∈ genZ N OQ S 8 1 (2 * PN) [], N ≤ v ∧ v + 1 < 2 * N := fun v hv => by
     rcases genZ_bounds N OQ S _ _ _ _ v hv with h | h
-    · exact absurd h List.not_mem_nil
+    · exact absurd h not_mem_nil
     · exact h
   refine ⟨i.base, fun p hp hp2 => ?_, fun x hx => ?_, fun v hv hvX => i.fge v hvX (hbnd v hv).1, hbnd⟩
   · by_cases hpN : p < N
@@ -1266,37 +1269,37 @@ theorem adv_inv {m : ℕ} {P : Finset ℕ} (C : Ctx P m) {X : List ℕ} {N PN fu
   have hp2 := b.pn2
   have hf := b.hfu
   rw [advN_eq]
-  refine ⟨⟨b.xP, b.nd, b.hS, b.hPi, b.oq, b.op, fun x hx => b.fX x ((mem_keepGe _ F x).mp hx).1, ?_, ?_, ?_, ?_⟩,
+  refine ⟨⟨b.xP, b.nd, b.hS, b.hPi, b.oq, b.op, fun x hx => b.fX x ((mem_keepGe _ F x).1 hx).1, ?_, ?_, ?_, ?_⟩,
     fun p hp hpN => ?_, fun x hx hxN => ?_⟩
   · rw [advP_eq]
-    cases Nat.ble (2 * PN) (2 * N - 1)
+    cases ble (2 * PN) (2 * N - 1)
     · rw [cond_false]
       exact ⟨kp, hkp⟩
     · rw [cond_true]
       exact ⟨kp + 1, by rw [hkp, pow_succ]; ring⟩
   · rw [advP_eq]
-    cases hb : Nat.ble (2 * PN) (2 * N - 1)
+    cases hb : ble (2 * PN) (2 * N - 1)
     · rw [cond_false]
       omega
     · rw [cond_true]
-      exact Nat.le_of_ble_eq_true hb
+      exact le_of_ble_eq_true hb
   · rw [advP_eq]
-    cases hb : Nat.ble (2 * PN) (2 * N - 1)
+    cases hb : ble (2 * PN) (2 * N - 1)
     · rw [cond_false]
-      exact ble_false.mp hb
+      exact ble_false.1 hb
     · rw [cond_true]
       omega
   · rw [advFu_eq]
-    cases hb : Nat.ble (2 * (2 * N - 1)) (256 ^ fu)
+    cases hb : ble (2 * (2 * N - 1)) (256 ^ fu)
     · rw [cond_false, pow_succ]
       omega
     · rw [cond_true]
-      exact Nat.le_of_ble_eq_true hb
+      exact le_of_ble_eq_true hb
   · rcases w.cov p hp (by omega) with h | h
     · exact h
     · exact b.fX p (live_of_mem C hf hp (by omega) (hall p h))
   · rcases w.xb x hx with h | h
-    · exact (mem_keepGe _ F x).mpr ⟨h, hxN⟩
+    · exact (mem_keepGe _ F x).2 ⟨h, hxN⟩
     · omega
 
 /-- The candidate `y` is a simple prime: it joins the members. -/
@@ -1306,52 +1309,52 @@ theorem incl_win {m : ℕ} {P : Finset ℕ} (C : Ctx P m) {X : List ℕ} {N PN f
     Win P (y :: X) N PN fu F (consO y PN (keepO (y + 1) OQ)) ((y + 1) * S) (y * Pi)
       (keepR y (Nat.gcd (y + 1) Pi) ((y + 1) * S) r) := by
   have b := w.base
-  have hyl : y ∈ pre ++ y :: r := List.mem_append.mpr (Or.inr List.mem_cons_self)
-  have hrl : ∀ v ∈ r, v ∈ pre ++ y :: r := fun v hv => List.mem_append.mpr (Or.inr (List.mem_cons_of_mem _ hv))
+  have hyl : y ∈ pre ++ y :: r := mem_append.2 (Or.inr List.mem_cons_self)
+  have hrl : ∀ v ∈ r, v ∈ pre ++ y :: r := fun v hv => mem_append.2 (Or.inr (List.mem_cons_of_mem _ hv))
   obtain ⟨hyN, hy2⟩ := w.lb y hyl
   have hyX : y ∉ X := fun hm => by
     have hF := w.lX y hyl hm
-    rw [dead_eq, (memB_iff y F).mpr hF, Bool.or_true, Bool.or_true] at hy
+    rw [dead_eq, (memB_iff y F).2 hF, Bool.or_true, Bool.or_true] at hy
     exact absurd hy (by simp)
   have hyp := (C.hP y hyP).1
   obtain ⟨kp, hkp⟩ := b.pn
   have hp1 := b.pn1
   have hp2 := b.pn2
   have hXP' : ∀ x ∈ y :: X, x ∈ P := fun x hx => by
-    rcases List.mem_cons.mp hx with rfl | hx
+    rcases List.mem_cons.1 hx with rfl | hx
     · exact hyP
     · exact b.xP x hx
-  have hnd' : (y :: X).Nodup := List.nodup_cons.mpr ⟨hyX, b.nd⟩
+  have hnd' : (y :: X).Nodup := List.nodup_cons.2 ⟨hyX, b.nd⟩
   have hS' : (y + 1) * S = succProd (y :: X) := by rw [succProd_cons, b.hS]
   refine ⟨⟨hXP', hnd', hS', by rw [List.prod_cons, b.hPi], fun e he => ?_, fun c hc => ?_,
     fun x hx => List.mem_cons_of_mem _ (b.fX x hx), b.pn, b.pn1, b.pn2, b.hfu⟩, fun p hp hpb => ?_,
-    fun x hx => ?_, fun v hv hvX => ?_, fun v hv => w.lb v (hrl v ((mem_keepR _ _ _ r v).mp hv).1)⟩
+    fun x hx => ?_, fun v hv hvX => ?_, fun v hv => w.lb v (hrl v ((mem_keepR _ _ _ r v).1 hv).1)⟩
   · rw [consO_eq] at he
     cases hcl : isClosed y
     · rw [hcl, cond_false] at he
-      rcases List.mem_cons.mp he with rfl | he
+      rcases List.mem_cons.1 he with rfl | he
       · refine ⟨List.mem_cons_self, ?_⟩
-        cases hb : Nat.ble (2 * PN) y
+        cases hb : ble (2 * PN) y
         · rw [cond_false]
-          exact ⟨kp, hkp, by omega, by have := ble_false.mp hb; omega⟩
+          exact ⟨kp, hkp, by omega, by have := ble_false.1 hb; omega⟩
         · rw [cond_true]
-          have := Nat.le_of_ble_eq_true hb
+          have := le_of_ble_eq_true hb
           exact ⟨kp + 1, by rw [hkp, pow_succ]; ring, this, by omega⟩
-      · have h1 := ((mem_keepO _ OQ e).mp he).1
+      · have h1 := ((mem_keepO _ OQ e).1 he).1
         exact ⟨List.mem_cons_of_mem _ (b.oq e h1).1, (b.oq e h1).2⟩
     · rw [hcl, cond_true] at he
-      have h1 := ((mem_keepO _ OQ e).mp he).1
+      have h1 := ((mem_keepO _ OQ e).1 he).1
       exact ⟨List.mem_cons_of_mem _ (b.oq e h1).1, (b.oq e h1).2⟩
-  · obtain ⟨hcm, hcc, hcd⟩ := mem_opens_iff.mp hc
+  · obtain ⟨hcm, hcc, hcd⟩ := mem_opens_iff.1 hc
     rw [consO_eq]
-    rcases List.mem_cons.mp hcm with rfl | hcX
+    rcases List.mem_cons.1 hcm with rfl | hcX
     · rw [hcc, cond_false]
       exact ⟨_, List.mem_cons_self, rfl⟩
     · have hop : c ∈ opens X :=
-        mem_opens_iff.mpr ⟨hcX, hcc, fun x hx => hcd x (List.mem_cons_of_mem _ hx)⟩
+        mem_opens_iff.2 ⟨hcX, hcc, fun x hx => hcd x (List.mem_cons_of_mem _ hx)⟩
       obtain ⟨e, he, hec⟩ := b.op c hop
       have hk : e ∈ keepO (y + 1) OQ :=
-        (mem_keepO _ OQ e).mpr ⟨he, by rw [hec]; exact hcd y List.mem_cons_self⟩
+        (mem_keepO _ OQ e).2 ⟨he, by rw [hec]; exact hcd y List.mem_cons_self⟩
       cases isClosed y
       · rw [cond_false]
         exact ⟨e, List.mem_cons_of_mem _ hk, hec⟩
@@ -1359,16 +1362,16 @@ theorem incl_win {m : ℕ} {P : Finset ℕ} (C : Ctx P m) {X : List ℕ} {N PN f
         exact ⟨e, hk, hec⟩
   · rcases w.cov p hp hpb with h | h
     · exact Or.inl (List.mem_cons_of_mem _ h)
-    · rcases List.mem_append.mp h with h | h
+    · rcases mem_append.1 h with h | h
       · exact Or.inl (List.mem_cons_of_mem _ (b.fX p (live_of_mem C b.hfu hp hpb (hpre p h))))
-      · rcases List.mem_cons.mp h with rfl | h
+      · rcases List.mem_cons.1 h with rfl | h
         · exact Or.inl List.mem_cons_self
         · by_cases hpy : p = y
           · exact Or.inl (hpy ▸ List.mem_cons_self)
           · by_cases hpX : p ∈ X
             · exact Or.inl (List.mem_cons_of_mem _ hpX)
             · right
-              refine (mem_keepR _ _ _ r p).mpr ⟨h, hpy, ?_, fun hd => ?_⟩
+              refine (mem_keepR _ _ _ r p).2 ⟨h, hpy, ?_, fun hd => ?_⟩
               · by_contra hg
                 obtain ⟨c, hc, hcg⟩ := Nat.exists_prime_and_dvd hg
                 have hcp : c ∣ p + 1 := hcg.trans (Nat.gcd_dvd_left _ _)
@@ -1376,22 +1379,22 @@ theorem incl_win {m : ℕ} {P : Finset ℕ} (C : Ctx P m) {X : List ℕ} {N PN f
                 have hcPi : c ∣ X.prod := by
                   rw [← b.hPi]
                   exact (hcg.trans (Nat.gcd_dvd_right _ _)).trans (Nat.gcd_dvd_right _ _)
-                obtain ⟨x, hx, hcx⟩ := (Prime.dvd_prod_iff (Nat.Prime.prime hc)).mp hcPi
+                obtain ⟨x, hx, hcx⟩ := (Prime.dvd_prod_iff (Nat.Prime.prime hc)).1 hcPi
                 have hxP := b.xP x hx
                 have hcx' : c = x := (Nat.prime_dvd_prime_iff_eq hc (C.hP x hxP).1).mp hcx
                 have hcP : c ∈ P := hcx' ▸ hxP
                 exact hpy (C.s3 c hc (C.hP c hcP).2 (fun hz => C.hz (hz ▸ hcP)) p hp y hyP hcp hcy)
-              · have h4 := prod_mul_dvd hXP' hnd' (T := {p}) (Finset.singleton_subset_iff.mpr hp)
+              · have h4 := prod_mul_dvd hXP' hnd' (T := {p}) (Finset.singleton_subset_iff.2 hp)
                   (fun q hq => by
-                    rw [Finset.mem_singleton.mp hq]
-                    exact fun hm => (List.mem_cons.mp hm).elim hpy hpX)
+                    rw [mem_singleton.1 hq]
+                    exact fun hm => (List.mem_cons.1 hm).elim hpy hpX)
                 rw [Finset.prod_singleton, ← hS'] at h4
                 exact C.led (hd.trans h4)
-  · rcases List.mem_cons.mp hx with rfl | hx
+  · rcases List.mem_cons.1 hx with rfl | hx
     · exact Or.inr hy2
     · exact w.xb x hx
-  · obtain ⟨hvr, hvy, -, -⟩ := (mem_keepR _ _ _ r v).mp hv
-    rcases List.mem_cons.mp hvX with h | h
+  · obtain ⟨hvr, hvy, -, -⟩ := (mem_keepR _ _ _ r v).1 hv
+    rcases List.mem_cons.1 hvX with h | h
     · exact absurd h hvy
     · exact w.lX v (hrl v hvr) h
 
@@ -1400,13 +1403,13 @@ theorem excl_win {m : ℕ} {P : Finset ℕ} (C : Ctx P m) {X : List ℕ} {N PN f
     {OQ : List (ℕ × ℕ)} {S Pi : ℕ} {pre r : List ℕ} {y : ℕ} (w : Win P X N PN fu F OQ S Pi (pre ++ y :: r))
     (hpre : ∀ v ∈ pre, dead fu F v = true) (hyP : y ∉ P) : Win P X N PN fu F OQ S Pi r := by
   have b := w.base
-  have hrl : ∀ v ∈ r, v ∈ pre ++ y :: r := fun v hv => List.mem_append.mpr (Or.inr (List.mem_cons_of_mem _ hv))
+  have hrl : ∀ v ∈ r, v ∈ pre ++ y :: r := fun v hv => mem_append.2 (Or.inr (List.mem_cons_of_mem _ hv))
   refine ⟨b, fun p hp hpb => ?_, w.xb, fun v hv hvX => w.lX v (hrl v hv) hvX, fun v hv => w.lb v (hrl v hv)⟩
   rcases w.cov p hp hpb with h | h
   · exact Or.inl h
-  · rcases List.mem_append.mp h with h | h
+  · rcases mem_append.1 h with h | h
     · exact Or.inl (b.fX p (live_of_mem C b.hfu hp hpb (hpre p h)))
-    · rcases List.mem_cons.mp h with rfl | h
+    · rcases List.mem_cons.1 h with rfl | h
       · exact absurd hp hyP
       · exact Or.inr h
 
@@ -1417,7 +1420,7 @@ theorem sound {m : ℕ} {P : Finset ℕ} (C : Ctx P m) (holes : List (ℕ × ℕ
   | 0, _, _, _, _, _, _, _, _, _, _, _, h => by simp [search] at h
   | f + 1, N, PN, fu, F, OQ, S, Pi, l, X, hN, w, h => by
     unfold search at h
-    rw [Bool.or_eq_true, Bool.or_eq_true] at h
+    rw [or_eq_true, or_eq_true] at h
     rcases h with h | h | h
     · exact up_kill C w.base h
     · exact low_kill C w.base (win_cl hN w) h
@@ -1427,14 +1430,14 @@ theorem sound {m : ℕ} {P : Finset ℕ} (C : Ctx P m) (holes : List (ℕ × ℕ
         have hN' : 1 ≤ advN N := by
           rw [advN_eq]
           omega
-        rw [Bool.or_eq_true] at h
+        rw [or_eq_true] at h
         rcases h with h | h
         · exact hh _ _ _ _ _ _ _ (isHole_mem _ _ _ _ _ _ _ _ h) X hi
         · exact sound C holes hh f _ _ _ _ _ _ _ _ X hN' (win_of_inv C hN' hi) h
       · rename_i y r hsome
         obtain ⟨pre, hl, hpre, hy⟩ := firstLive_some fu F l y r hsome
         subst hl
-        rw [Bool.and_eq_true] at h
+        rw [and_eq_true] at h
         by_cases hyP : y ∈ P
         · exact sound C holes hh f _ _ _ _ _ _ _ _ (y :: X) hN (incl_win C w hpre hy hyP) h.1
         · exact sound C holes hh f _ _ _ _ _ _ _ _ X hN (excl_win C w hpre hyP) h.2
@@ -1449,25 +1452,25 @@ theorem chunk_sound {m : ℕ} {P : Finset ℕ} (C : Ctx P m)
   fun X i => sound C holes hh f N PN fu F OQ S Pi _ X hN (win_of_inv C hN i) h
 
 /-- The open members of a list with their powers of two, for the root of the search. -/
-def mkOQ (X : List ℕ) : List (ℕ × ℕ) := (opens X).map (fun c => (c, 2 ^ Nat.log2 c))
+def mkOQ (X : List ℕ) : List (ℕ × ℕ) := (opens X).map (fun c => (c, 2 ^ log2 c))
 
 /-- The root: the state made from a list of simple primes that contains all those below `N`. -/
 theorem inv_root {m : ℕ} {P : Finset ℕ} (C : Ctx P m) {X : List ℕ} {N fu : ℕ} (hXP : ∀ x ∈ X, x ∈ P)
     (hn : X.Nodup) (hcl : ∀ p ∈ P, p < N → p ∈ X) (hN : 1 ≤ N) (hfu : 2 * N ≤ 256 ^ fu) :
-    Inv P X N (2 ^ Nat.log2 N) fu (keepGe N X) (mkOQ X) (succProd X) X.prod := by
+    Inv P X N (2 ^ log2 N) fu (keepGe N X) (mkOQ X) (succProd X) X.prod := by
   have hN0 : N ≠ 0 := by omega
-  refine ⟨⟨hXP, hn, rfl, rfl, fun e he => ?_, fun c hc => ⟨(c, 2 ^ Nat.log2 c), ?_, rfl⟩,
-    fun x hx => ((mem_keepGe N X x).mp hx).1, ⟨_, rfl⟩, Nat.log2_self_le hN0, ?_, hfu⟩, hcl,
-    fun x hx hxN => (mem_keepGe N X x).mpr ⟨hx, hxN⟩⟩
-  · obtain ⟨c, hc, rfl⟩ := List.mem_map.mp he
-    have hcX := (mem_opens_iff.mp hc).1
+  refine ⟨⟨hXP, hn, rfl, rfl, fun e he => ?_, fun c hc => ⟨(c, 2 ^ log2 c), ?_, rfl⟩,
+    fun x hx => ((mem_keepGe N X x).1 hx).1, ⟨_, rfl⟩, Nat.log2_self_le hN0, ?_, hfu⟩, hcl,
+    fun x hx hxN => (mem_keepGe N X x).2 ⟨hx, hxN⟩⟩
+  · obtain ⟨c, hc, rfl⟩ := List.mem_map.1 he
+    have hcX := (mem_opens_iff.1 hc).1
     have hc0 : c ≠ 0 := (C.hP c (hXP c hcX)).1.ne_zero
-    refine ⟨hcX, Nat.log2 c, rfl, Nat.log2_self_le hc0, ?_⟩
-    have h1 : c < 2 ^ (Nat.log2 c + 1) := Nat.lt_log2_self
+    refine ⟨hcX, log2 c, rfl, Nat.log2_self_le hc0, ?_⟩
+    have h1 : c < 2 ^ (log2 c + 1) := Nat.lt_log2_self
     rw [pow_succ] at h1
     omega
-  · exact List.mem_map.mpr ⟨c, hc, rfl⟩
-  · have h1 : N < 2 ^ (Nat.log2 N + 1) := Nat.lt_log2_self
+  · exact List.mem_map.2 ⟨c, hc, rfl⟩
+  · have h1 : N < 2 ^ (log2 N + 1) := Nat.lt_log2_self
     rw [pow_succ] at h1
     omega
 
@@ -1701,27 +1704,27 @@ def x839649 : List ℕ := [541, 271] ++ x817381
 def q839649 : List (ℕ × ℕ) := [(541, 512), (127, 64), (73, 64), (7, 4), (61, 32)]
 
 set_option maxHeartbeats 0 in
-theorem root_false {m : ℕ} {P : Finset ℕ} (C : Ctx P m) : ∀ X, Inv P X 3 (2 ^ Nat.log2 3) 1 (keepGe 3 x0) (mkOQ x0) (succProd x0) x0.prod → False := by
+theorem root_false {m : ℕ} {P : Finset ℕ} (C : Ctx P m) : ∀ X, Inv P X 3 (2 ^ log2 3) 1 (keepGe 3 x0) (mkOQ x0) (succProd x0) x0.prod → False := by
   have c839649 : search []
       100000 1025 1024 2 [] q839649 (succProd x839649) x839649.prod
       (genZ 1025 q839649 (succProd x839649) 8 1 (2 * 1024) []) = true := by
     decide +kernel
-  have d839649 : ∀ X, Inv P X 1025 1024 2 [] q839649 (succProd x839649) x839649.prod → False :=
-    chunk_sound C _ (fun _ _ _ _ _ _ _ hmem => absurd hmem List.not_mem_nil) _ _ _ _ _ _ _ _
+  have d839649 :=
+    chunk_sound C _ (fun _ _ _ _ _ _ _ hmem => absurd hmem not_mem_nil) _ _ _ _ _ _ _ _
       (by norm_num) c839649
   have c827642 : search []
       100000 8193 8192 2 [] q827642 (succProd x827642) x827642.prod
       (genZ 8193 q827642 (succProd x827642) 8 1 (2 * 8192) []) = true := by
     decide +kernel
-  have d827642 : ∀ X, Inv P X 8193 8192 2 [] q827642 (succProd x827642) x827642.prod → False :=
-    chunk_sound C _ (fun _ _ _ _ _ _ _ hmem => absurd hmem List.not_mem_nil) _ _ _ _ _ _ _ _
+  have d827642 :=
+    chunk_sound C _ (fun _ _ _ _ _ _ _ hmem => absurd hmem not_mem_nil) _ _ _ _ _ _ _ _
       (by norm_num) c827642
   have c820456 : search []
       100000 16385 16384 2 [] q820456 (succProd x820456) x820456.prod
       (genZ 16385 q820456 (succProd x820456) 8 1 (2 * 16384) []) = true := by
     decide +kernel
-  have d820456 : ∀ X, Inv P X 16385 16384 2 [] q820456 (succProd x820456) x820456.prod → False :=
-    chunk_sound C _ (fun _ _ _ _ _ _ _ hmem => absurd hmem List.not_mem_nil) _ _ _ _ _ _ _ _
+  have d820456 :=
+    chunk_sound C _ (fun _ _ _ _ _ _ _ hmem => absurd hmem not_mem_nil) _ _ _ _ _ _ _ _
       (by norm_num) c820456
   have c817381 : search [(x820456.prod, 16385, succProd x820456, 16384, 2, [], q820456),
       (x827642.prod, 8193, succProd x827642, 8192, 2, [], q827642),
@@ -1729,9 +1732,9 @@ theorem root_false {m : ℕ} {P : Finset ℕ} (C : Ctx P m) : ∀ X, Inv P X 3 (
       100000 129 128 2 [257, 137, 547] q817381 (succProd x817381) x817381.prod
       (genZ 129 q817381 (succProd x817381) 8 1 (2 * 128) []) = true := by
     decide +kernel
-  have d817381 : ∀ X, Inv P X 129 128 2 [257, 137, 547] q817381 (succProd x817381) x817381.prod → False :=
+  have d817381 :=
     chunk_sound C _ (fun Pi N S PN fu F OQ hmem => by
-      simp only [List.mem_cons, List.not_mem_nil, or_false, Prod.mk.injEq] at hmem
+      simp only [List.mem_cons, not_mem_nil, or_false, Prod.mk.injEq] at hmem
       rcases hmem with ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
       · exact d820456
       · exact d827642
@@ -1740,72 +1743,72 @@ theorem root_false {m : ℕ} {P : Finset ℕ} (C : Ctx P m) : ∀ X, Inv P X 3 (
       100000 8193 8192 2 [] q798001 (succProd x798001) x798001.prod
       (genZ 8193 q798001 (succProd x798001) 8 1 (2 * 8192) []) = true := by
     decide +kernel
-  have d798001 : ∀ X, Inv P X 8193 8192 2 [] q798001 (succProd x798001) x798001.prod → False :=
-    chunk_sound C _ (fun _ _ _ _ _ _ _ hmem => absurd hmem List.not_mem_nil) _ _ _ _ _ _ _ _
+  have d798001 :=
+    chunk_sound C _ (fun _ _ _ _ _ _ _ hmem => absurd hmem not_mem_nil) _ _ _ _ _ _ _ _
       (by norm_num) c798001
   have c797956 : search [(x798001.prod, 8193, succProd x798001, 8192, 2, [], q798001)]
       100000 2049 2048 2 [] q797956 (succProd x797956) x797956.prod
       (genZ 2049 q797956 (succProd x797956) 8 1 (2 * 2048) []) = true := by
     decide +kernel
-  have d797956 : ∀ X, Inv P X 2049 2048 2 [] q797956 (succProd x797956) x797956.prod → False :=
+  have d797956 :=
     chunk_sound C _ (fun Pi N S PN fu F OQ hmem => by
-      simp only [List.mem_cons, List.not_mem_nil, or_false, Prod.mk.injEq] at hmem
+      simp only [List.mem_cons, not_mem_nil, or_false, Prod.mk.injEq] at hmem
       rcases hmem with ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
       · exact d798001) _ _ _ _ _ _ _ _ (by norm_num) c797956
   have c782944 : search []
       100000 65537 65536 3 [] q782944 (succProd x782944) x782944.prod
       (genZ 65537 q782944 (succProd x782944) 8 1 (2 * 65536) []) = true := by
     decide +kernel
-  have d782944 : ∀ X, Inv P X 65537 65536 3 [] q782944 (succProd x782944) x782944.prod → False :=
-    chunk_sound C _ (fun _ _ _ _ _ _ _ hmem => absurd hmem List.not_mem_nil) _ _ _ _ _ _ _ _
+  have d782944 :=
+    chunk_sound C _ (fun _ _ _ _ _ _ _ hmem => absurd hmem not_mem_nil) _ _ _ _ _ _ _ _
       (by norm_num) c782944
   have c782727 : search [(x782944.prod, 65537, succProd x782944, 65536, 3, [], q782944)]
       100000 513 512 2 [547] q782727 (succProd x782727) x782727.prod
       (genZ 513 q782727 (succProd x782727) 8 1 (2 * 512) []) = true := by
     decide +kernel
-  have d782727 : ∀ X, Inv P X 513 512 2 [547] q782727 (succProd x782727) x782727.prod → False :=
+  have d782727 :=
     chunk_sound C _ (fun Pi N S PN fu F OQ hmem => by
-      simp only [List.mem_cons, List.not_mem_nil, or_false, Prod.mk.injEq] at hmem
+      simp only [List.mem_cons, not_mem_nil, or_false, Prod.mk.injEq] at hmem
       rcases hmem with ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
       · exact d782944) _ _ _ _ _ _ _ _ (by norm_num) c782727
   have c771312 : search []
       100000 8193 8192 2 [] q771312 (succProd x771312) x771312.prod
       (genZ 8193 q771312 (succProd x771312) 8 1 (2 * 8192) []) = true := by
     decide +kernel
-  have d771312 : ∀ X, Inv P X 8193 8192 2 [] q771312 (succProd x771312) x771312.prod → False :=
-    chunk_sound C _ (fun _ _ _ _ _ _ _ hmem => absurd hmem List.not_mem_nil) _ _ _ _ _ _ _ _
+  have d771312 :=
+    chunk_sound C _ (fun _ _ _ _ _ _ _ hmem => absurd hmem not_mem_nil) _ _ _ _ _ _ _ _
       (by norm_num) c771312
   have c756036 : search []
       100000 131073 131072 3 [] q756036 (succProd x756036) x756036.prod
       (genZ 131073 q756036 (succProd x756036) 8 1 (2 * 131072) []) = true := by
     decide +kernel
-  have d756036 : ∀ X, Inv P X 131073 131072 3 [] q756036 (succProd x756036) x756036.prod → False :=
-    chunk_sound C _ (fun _ _ _ _ _ _ _ hmem => absurd hmem List.not_mem_nil) _ _ _ _ _ _ _ _
+  have d756036 :=
+    chunk_sound C _ (fun _ _ _ _ _ _ _ hmem => absurd hmem not_mem_nil) _ _ _ _ _ _ _ _
       (by norm_num) c756036
   have c752064 : search [(x756036.prod, 131073, succProd x756036, 131072, 3, [], q756036)]
       100000 16385 16384 2 [] q752064 (succProd x752064) x752064.prod
       (genZ 16385 q752064 (succProd x752064) 8 1 (2 * 16384) []) = true := by
     decide +kernel
-  have d752064 : ∀ X, Inv P X 16385 16384 2 [] q752064 (succProd x752064) x752064.prod → False :=
+  have d752064 :=
     chunk_sound C _ (fun Pi N S PN fu F OQ hmem => by
-      simp only [List.mem_cons, List.not_mem_nil, or_false, Prod.mk.injEq] at hmem
+      simp only [List.mem_cons, not_mem_nil, or_false, Prod.mk.injEq] at hmem
       rcases hmem with ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
       · exact d756036) _ _ _ _ _ _ _ _ (by norm_num) c752064
   have c745258 : search [(x752064.prod, 16385, succProd x752064, 16384, 2, [], q752064)]
       100000 4097 4096 2 [] q745258 (succProd x745258) x745258.prod
       (genZ 4097 q745258 (succProd x745258) 8 1 (2 * 4096) []) = true := by
     decide +kernel
-  have d745258 : ∀ X, Inv P X 4097 4096 2 [] q745258 (succProd x745258) x745258.prod → False :=
+  have d745258 :=
     chunk_sound C _ (fun Pi N S PN fu F OQ hmem => by
-      simp only [List.mem_cons, List.not_mem_nil, or_false, Prod.mk.injEq] at hmem
+      simp only [List.mem_cons, not_mem_nil, or_false, Prod.mk.injEq] at hmem
       rcases hmem with ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
       · exact d752064) _ _ _ _ _ _ _ _ (by norm_num) c745258
   have c729948 : search []
       100000 8193 8192 2 [] q729948 (succProd x729948) x729948.prod
       (genZ 8193 q729948 (succProd x729948) 8 1 (2 * 8192) []) = true := by
     decide +kernel
-  have d729948 : ∀ X, Inv P X 8193 8192 2 [] q729948 (succProd x729948) x729948.prod → False :=
-    chunk_sound C _ (fun _ _ _ _ _ _ _ hmem => absurd hmem List.not_mem_nil) _ _ _ _ _ _ _ _
+  have d729948 :=
+    chunk_sound C _ (fun _ _ _ _ _ _ _ hmem => absurd hmem not_mem_nil) _ _ _ _ _ _ _ _
       (by norm_num) c729948
   have c728605 : search [(x729948.prod, 8193, succProd x729948, 8192, 2, [], q729948),
       (x745258.prod, 4097, succProd x745258, 4096, 2, [], q745258),
@@ -1813,9 +1816,9 @@ theorem root_false {m : ℕ} {P : Finset ℕ} (C : Ctx P m) : ∀ X, Inv P X 3 (
       100000 1025 1024 2 [] q728605 (succProd x728605) x728605.prod
       (genZ 1025 q728605 (succProd x728605) 8 1 (2 * 1024) []) = true := by
     decide +kernel
-  have d728605 : ∀ X, Inv P X 1025 1024 2 [] q728605 (succProd x728605) x728605.prod → False :=
+  have d728605 :=
     chunk_sound C _ (fun Pi N S PN fu F OQ hmem => by
-      simp only [List.mem_cons, List.not_mem_nil, or_false, Prod.mk.injEq] at hmem
+      simp only [List.mem_cons, not_mem_nil, or_false, Prod.mk.injEq] at hmem
       rcases hmem with ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
       · exact d729948
       · exact d745258
@@ -1824,23 +1827,23 @@ theorem root_false {m : ℕ} {P : Finset ℕ} (C : Ctx P m) : ∀ X, Inv P X 3 (
       100000 131073 131072 3 [] q714276 (succProd x714276) x714276.prod
       (genZ 131073 q714276 (succProd x714276) 8 1 (2 * 131072) []) = true := by
     decide +kernel
-  have d714276 : ∀ X, Inv P X 131073 131072 3 [] q714276 (succProd x714276) x714276.prod → False :=
-    chunk_sound C _ (fun _ _ _ _ _ _ _ hmem => absurd hmem List.not_mem_nil) _ _ _ _ _ _ _ _
+  have d714276 :=
+    chunk_sound C _ (fun _ _ _ _ _ _ _ hmem => absurd hmem not_mem_nil) _ _ _ _ _ _ _ _
       (by norm_num) c714276
   have c694320 : search []
       100000 16777217 16777216 4 [] q694320 (succProd x694320) x694320.prod
       (genZ 16777217 q694320 (succProd x694320) 8 1 (2 * 16777216) []) = true := by
     decide +kernel
-  have d694320 : ∀ X, Inv P X 16777217 16777216 4 [] q694320 (succProd x694320) x694320.prod → False :=
-    chunk_sound C _ (fun _ _ _ _ _ _ _ hmem => absurd hmem List.not_mem_nil) _ _ _ _ _ _ _ _
+  have d694320 :=
+    chunk_sound C _ (fun _ _ _ _ _ _ _ hmem => absurd hmem not_mem_nil) _ _ _ _ _ _ _ _
       (by norm_num) c694320
   have c694289 : search [(x694320.prod, 16777217, succProd x694320, 16777216, 4, [], q694320)]
       100000 524289 524288 3 [] q694289 (succProd x694289) x694289.prod
       (genZ 524289 q694289 (succProd x694289) 8 1 (2 * 524288) []) = true := by
     decide +kernel
-  have d694289 : ∀ X, Inv P X 524289 524288 3 [] q694289 (succProd x694289) x694289.prod → False :=
+  have d694289 :=
     chunk_sound C _ (fun Pi N S PN fu F OQ hmem => by
-      simp only [List.mem_cons, List.not_mem_nil, or_false, Prod.mk.injEq] at hmem
+      simp only [List.mem_cons, not_mem_nil, or_false, Prod.mk.injEq] at hmem
       rcases hmem with ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
       · exact d694320) _ _ _ _ _ _ _ _ (by norm_num) c694289
   have c693946 : search [(x694289.prod, 524289, succProd x694289, 524288, 3, [], q694289),
@@ -1848,9 +1851,9 @@ theorem root_false {m : ℕ} {P : Finset ℕ} (C : Ctx P m) : ∀ X, Inv P X 3 (
       100000 8193 8192 2 [] q693946 (succProd x693946) x693946.prod
       (genZ 8193 q693946 (succProd x693946) 8 1 (2 * 8192) []) = true := by
     decide +kernel
-  have d693946 : ∀ X, Inv P X 8193 8192 2 [] q693946 (succProd x693946) x693946.prod → False :=
+  have d693946 :=
     chunk_sound C _ (fun Pi N S PN fu F OQ hmem => by
-      simp only [List.mem_cons, List.not_mem_nil, or_false, Prod.mk.injEq] at hmem
+      simp only [List.mem_cons, not_mem_nil, or_false, Prod.mk.injEq] at hmem
       rcases hmem with ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
       · exact d694289
       · exact d714276) _ _ _ _ _ _ _ _ (by norm_num) c693946
@@ -1858,23 +1861,23 @@ theorem root_false {m : ℕ} {P : Finset ℕ} (C : Ctx P m) : ∀ X, Inv P X 3 (
       100000 8193 8192 2 [] q677144 (succProd x677144) x677144.prod
       (genZ 8193 q677144 (succProd x677144) 8 1 (2 * 8192) []) = true := by
     decide +kernel
-  have d677144 : ∀ X, Inv P X 8193 8192 2 [] q677144 (succProd x677144) x677144.prod → False :=
-    chunk_sound C _ (fun _ _ _ _ _ _ _ hmem => absurd hmem List.not_mem_nil) _ _ _ _ _ _ _ _
+  have d677144 :=
+    chunk_sound C _ (fun _ _ _ _ _ _ _ hmem => absurd hmem not_mem_nil) _ _ _ _ _ _ _ _
       (by norm_num) c677144
   have c658894 : search []
       100000 32769 32768 3 [] q658894 (succProd x658894) x658894.prod
       (genZ 32769 q658894 (succProd x658894) 8 1 (2 * 32768) []) = true := by
     decide +kernel
-  have d658894 : ∀ X, Inv P X 32769 32768 3 [] q658894 (succProd x658894) x658894.prod → False :=
-    chunk_sound C _ (fun _ _ _ _ _ _ _ hmem => absurd hmem List.not_mem_nil) _ _ _ _ _ _ _ _
+  have d658894 :=
+    chunk_sound C _ (fun _ _ _ _ _ _ _ hmem => absurd hmem not_mem_nil) _ _ _ _ _ _ _ _
       (by norm_num) c658894
   have c658650 : search [(x658894.prod, 32769, succProd x658894, 32768, 3, [], q658894)]
       100000 8193 8192 2 [] q658650 (succProd x658650) x658650.prod
       (genZ 8193 q658650 (succProd x658650) 8 1 (2 * 8192) []) = true := by
     decide +kernel
-  have d658650 : ∀ X, Inv P X 8193 8192 2 [] q658650 (succProd x658650) x658650.prod → False :=
+  have d658650 :=
     chunk_sound C _ (fun Pi N S PN fu F OQ hmem => by
-      simp only [List.mem_cons, List.not_mem_nil, or_false, Prod.mk.injEq] at hmem
+      simp only [List.mem_cons, not_mem_nil, or_false, Prod.mk.injEq] at hmem
       rcases hmem with ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
       · exact d658894) _ _ _ _ _ _ _ _ (by norm_num) c658650
   have c657560 : search [(x658650.prod, 8193, succProd x658650, 8192, 2, [], q658650),
@@ -1882,9 +1885,9 @@ theorem root_false {m : ℕ} {P : Finset ℕ} (C : Ctx P m) : ∀ X, Inv P X 3 (
       100000 2049 2048 2 [] q657560 (succProd x657560) x657560.prod
       (genZ 2049 q657560 (succProd x657560) 8 1 (2 * 2048) []) = true := by
     decide +kernel
-  have d657560 : ∀ X, Inv P X 2049 2048 2 [] q657560 (succProd x657560) x657560.prod → False :=
+  have d657560 :=
     chunk_sound C _ (fun Pi N S PN fu F OQ hmem => by
-      simp only [List.mem_cons, List.not_mem_nil, or_false, Prod.mk.injEq] at hmem
+      simp only [List.mem_cons, not_mem_nil, or_false, Prod.mk.injEq] at hmem
       rcases hmem with ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
       · exact d658650
       · exact d677144) _ _ _ _ _ _ _ _ (by norm_num) c657560
@@ -1892,36 +1895,36 @@ theorem root_false {m : ℕ} {P : Finset ℕ} (C : Ctx P m) : ∀ X, Inv P X 3 (
       100000 8193 8192 2 [] q650379 (succProd x650379) x650379.prod
       (genZ 8193 q650379 (succProd x650379) 8 1 (2 * 8192) []) = true := by
     decide +kernel
-  have d650379 : ∀ X, Inv P X 8193 8192 2 [] q650379 (succProd x650379) x650379.prod → False :=
-    chunk_sound C _ (fun _ _ _ _ _ _ _ hmem => absurd hmem List.not_mem_nil) _ _ _ _ _ _ _ _
+  have d650379 :=
+    chunk_sound C _ (fun _ _ _ _ _ _ _ hmem => absurd hmem not_mem_nil) _ _ _ _ _ _ _ _
       (by norm_num) c650379
   have c637546 : search []
       100000 65537 65536 3 [] q637546 (succProd x637546) x637546.prod
       (genZ 65537 q637546 (succProd x637546) 8 1 (2 * 65536) []) = true := by
     decide +kernel
-  have d637546 : ∀ X, Inv P X 65537 65536 3 [] q637546 (succProd x637546) x637546.prod → False :=
-    chunk_sound C _ (fun _ _ _ _ _ _ _ hmem => absurd hmem List.not_mem_nil) _ _ _ _ _ _ _ _
+  have d637546 :=
+    chunk_sound C _ (fun _ _ _ _ _ _ _ hmem => absurd hmem not_mem_nil) _ _ _ _ _ _ _ _
       (by norm_num) c637546
   have c627842 : search []
       100000 262145 262144 3 [] q627842 (succProd x627842) x627842.prod
       (genZ 262145 q627842 (succProd x627842) 8 1 (2 * 262144) []) = true := by
     decide +kernel
-  have d627842 : ∀ X, Inv P X 262145 262144 3 [] q627842 (succProd x627842) x627842.prod → False :=
-    chunk_sound C _ (fun _ _ _ _ _ _ _ hmem => absurd hmem List.not_mem_nil) _ _ _ _ _ _ _ _
+  have d627842 :=
+    chunk_sound C _ (fun _ _ _ _ _ _ _ hmem => absurd hmem not_mem_nil) _ _ _ _ _ _ _ _
       (by norm_num) c627842
   have c618649 : search []
       100000 524289 524288 3 [] q618649 (succProd x618649) x618649.prod
       (genZ 524289 q618649 (succProd x618649) 8 1 (2 * 524288) []) = true := by
     decide +kernel
-  have d618649 : ∀ X, Inv P X 524289 524288 3 [] q618649 (succProd x618649) x618649.prod → False :=
-    chunk_sound C _ (fun _ _ _ _ _ _ _ hmem => absurd hmem List.not_mem_nil) _ _ _ _ _ _ _ _
+  have d618649 :=
+    chunk_sound C _ (fun _ _ _ _ _ _ _ hmem => absurd hmem not_mem_nil) _ _ _ _ _ _ _ _
       (by norm_num) c618649
   have c607963 : search []
       100000 262145 262144 3 [] q607963 (succProd x607963) x607963.prod
       (genZ 262145 q607963 (succProd x607963) 8 1 (2 * 262144) []) = true := by
     decide +kernel
-  have d607963 : ∀ X, Inv P X 262145 262144 3 [] q607963 (succProd x607963) x607963.prod → False :=
-    chunk_sound C _ (fun _ _ _ _ _ _ _ hmem => absurd hmem List.not_mem_nil) _ _ _ _ _ _ _ _
+  have d607963 :=
+    chunk_sound C _ (fun _ _ _ _ _ _ _ hmem => absurd hmem not_mem_nil) _ _ _ _ _ _ _ _
       (by norm_num) c607963
   have c601488 : search [(x607963.prod, 262145, succProd x607963, 262144, 3, [], q607963),
       (x618649.prod, 524289, succProd x618649, 524288, 3, [], q618649),
@@ -1929,9 +1932,9 @@ theorem root_false {m : ℕ} {P : Finset ℕ} (C : Ctx P m) : ∀ X, Inv P X 3 (
       100000 131073 131072 3 [] q601488 (succProd x601488) x601488.prod
       (genZ 131073 q601488 (succProd x601488) 8 1 (2 * 131072) []) = true := by
     decide +kernel
-  have d601488 : ∀ X, Inv P X 131073 131072 3 [] q601488 (succProd x601488) x601488.prod → False :=
+  have d601488 :=
     chunk_sound C _ (fun Pi N S PN fu F OQ hmem => by
-      simp only [List.mem_cons, List.not_mem_nil, or_false, Prod.mk.injEq] at hmem
+      simp only [List.mem_cons, not_mem_nil, or_false, Prod.mk.injEq] at hmem
       rcases hmem with ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
       · exact d607963
       · exact d618649
@@ -1940,17 +1943,17 @@ theorem root_false {m : ℕ} {P : Finset ℕ} (C : Ctx P m) : ∀ X, Inv P X 3 (
       100000 131073 131072 3 [] q588312 (succProd x588312) x588312.prod
       (genZ 131073 q588312 (succProd x588312) 8 1 (2 * 131072) []) = true := by
     decide +kernel
-  have d588312 : ∀ X, Inv P X 131073 131072 3 [] q588312 (succProd x588312) x588312.prod → False :=
-    chunk_sound C _ (fun _ _ _ _ _ _ _ hmem => absurd hmem List.not_mem_nil) _ _ _ _ _ _ _ _
+  have d588312 :=
+    chunk_sound C _ (fun _ _ _ _ _ _ _ hmem => absurd hmem not_mem_nil) _ _ _ _ _ _ _ _
       (by norm_num) c588312
   have c584981 : search [(x588312.prod, 131073, succProd x588312, 131072, 3, [], q588312),
       (x601488.prod, 131073, succProd x601488, 131072, 3, [], q601488)]
       100000 65537 65536 3 [] q584981 (succProd x584981) x584981.prod
       (genZ 65537 q584981 (succProd x584981) 8 1 (2 * 65536) []) = true := by
     decide +kernel
-  have d584981 : ∀ X, Inv P X 65537 65536 3 [] q584981 (succProd x584981) x584981.prod → False :=
+  have d584981 :=
     chunk_sound C _ (fun Pi N S PN fu F OQ hmem => by
-      simp only [List.mem_cons, List.not_mem_nil, or_false, Prod.mk.injEq] at hmem
+      simp only [List.mem_cons, not_mem_nil, or_false, Prod.mk.injEq] at hmem
       rcases hmem with ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
       · exact d588312
       · exact d601488) _ _ _ _ _ _ _ _ (by norm_num) c584981
@@ -1959,9 +1962,9 @@ theorem root_false {m : ℕ} {P : Finset ℕ} (C : Ctx P m) : ∀ X, Inv P X 3 (
       100000 16385 16384 2 [] q580464 (succProd x580464) x580464.prod
       (genZ 16385 q580464 (succProd x580464) 8 1 (2 * 16384) []) = true := by
     decide +kernel
-  have d580464 : ∀ X, Inv P X 16385 16384 2 [] q580464 (succProd x580464) x580464.prod → False :=
+  have d580464 :=
     chunk_sound C _ (fun Pi N S PN fu F OQ hmem => by
-      simp only [List.mem_cons, List.not_mem_nil, or_false, Prod.mk.injEq] at hmem
+      simp only [List.mem_cons, not_mem_nil, or_false, Prod.mk.injEq] at hmem
       rcases hmem with ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
       · exact d584981
       · exact d637546) _ _ _ _ _ _ _ _ (by norm_num) c580464
@@ -1969,40 +1972,40 @@ theorem root_false {m : ℕ} {P : Finset ℕ} (C : Ctx P m) : ∀ X, Inv P X 3 (
       100000 524289 524288 3 [] q566672 (succProd x566672) x566672.prod
       (genZ 524289 q566672 (succProd x566672) 8 1 (2 * 524288) []) = true := by
     decide +kernel
-  have d566672 : ∀ X, Inv P X 524289 524288 3 [] q566672 (succProd x566672) x566672.prod → False :=
-    chunk_sound C _ (fun _ _ _ _ _ _ _ hmem => absurd hmem List.not_mem_nil) _ _ _ _ _ _ _ _
+  have d566672 :=
+    chunk_sound C _ (fun _ _ _ _ _ _ _ hmem => absurd hmem not_mem_nil) _ _ _ _ _ _ _ _
       (by norm_num) c566672
   have c561899 : search [(x566672.prod, 524289, succProd x566672, 524288, 3, [], q566672)]
       100000 65537 65536 3 [] q561899 (succProd x561899) x561899.prod
       (genZ 65537 q561899 (succProd x561899) 8 1 (2 * 65536) []) = true := by
     decide +kernel
-  have d561899 : ∀ X, Inv P X 65537 65536 3 [] q561899 (succProd x561899) x561899.prod → False :=
+  have d561899 :=
     chunk_sound C _ (fun Pi N S PN fu F OQ hmem => by
-      simp only [List.mem_cons, List.not_mem_nil, or_false, Prod.mk.injEq] at hmem
+      simp only [List.mem_cons, not_mem_nil, or_false, Prod.mk.injEq] at hmem
       rcases hmem with ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
       · exact d566672) _ _ _ _ _ _ _ _ (by norm_num) c561899
   have c543168 : search []
       100000 262145 262144 3 [] q543168 (succProd x543168) x543168.prod
       (genZ 262145 q543168 (succProd x543168) 8 1 (2 * 262144) []) = true := by
     decide +kernel
-  have d543168 : ∀ X, Inv P X 262145 262144 3 [] q543168 (succProd x543168) x543168.prod → False :=
-    chunk_sound C _ (fun _ _ _ _ _ _ _ hmem => absurd hmem List.not_mem_nil) _ _ _ _ _ _ _ _
+  have d543168 :=
+    chunk_sound C _ (fun _ _ _ _ _ _ _ hmem => absurd hmem not_mem_nil) _ _ _ _ _ _ _ _
       (by norm_num) c543168
   have c529616 : search []
       100000 262145 262144 3 [] q529616 (succProd x529616) x529616.prod
       (genZ 262145 q529616 (succProd x529616) 8 1 (2 * 262144) []) = true := by
     decide +kernel
-  have d529616 : ∀ X, Inv P X 262145 262144 3 [] q529616 (succProd x529616) x529616.prod → False :=
-    chunk_sound C _ (fun _ _ _ _ _ _ _ hmem => absurd hmem List.not_mem_nil) _ _ _ _ _ _ _ _
+  have d529616 :=
+    chunk_sound C _ (fun _ _ _ _ _ _ _ hmem => absurd hmem not_mem_nil) _ _ _ _ _ _ _ _
       (by norm_num) c529616
   have c524353 : search [(x529616.prod, 262145, succProd x529616, 262144, 3, [], q529616),
       (x543168.prod, 262145, succProd x543168, 262144, 3, [], q543168)]
       100000 65537 65536 3 [] q524353 (succProd x524353) x524353.prod
       (genZ 65537 q524353 (succProd x524353) 8 1 (2 * 65536) []) = true := by
     decide +kernel
-  have d524353 : ∀ X, Inv P X 65537 65536 3 [] q524353 (succProd x524353) x524353.prod → False :=
+  have d524353 :=
     chunk_sound C _ (fun Pi N S PN fu F OQ hmem => by
-      simp only [List.mem_cons, List.not_mem_nil, or_false, Prod.mk.injEq] at hmem
+      simp only [List.mem_cons, not_mem_nil, or_false, Prod.mk.injEq] at hmem
       rcases hmem with ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
       · exact d529616
       · exact d543168) _ _ _ _ _ _ _ _ (by norm_num) c524353
@@ -2010,24 +2013,24 @@ theorem root_false {m : ℕ} {P : Finset ℕ} (C : Ctx P m) : ∀ X, Inv P X 3 (
       100000 32769 32768 3 [] q518257 (succProd x518257) x518257.prod
       (genZ 32769 q518257 (succProd x518257) 8 1 (2 * 32768) []) = true := by
     decide +kernel
-  have d518257 : ∀ X, Inv P X 32769 32768 3 [] q518257 (succProd x518257) x518257.prod → False :=
+  have d518257 :=
     chunk_sound C _ (fun Pi N S PN fu F OQ hmem => by
-      simp only [List.mem_cons, List.not_mem_nil, or_false, Prod.mk.injEq] at hmem
+      simp only [List.mem_cons, not_mem_nil, or_false, Prod.mk.injEq] at hmem
       rcases hmem with ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
       · exact d524353) _ _ _ _ _ _ _ _ (by norm_num) c518257
   have c504778 : search []
       100000 16385 16384 2 [] q504778 (succProd x504778) x504778.prod
       (genZ 16385 q504778 (succProd x504778) 8 1 (2 * 16384) []) = true := by
     decide +kernel
-  have d504778 : ∀ X, Inv P X 16385 16384 2 [] q504778 (succProd x504778) x504778.prod → False :=
-    chunk_sound C _ (fun _ _ _ _ _ _ _ hmem => absurd hmem List.not_mem_nil) _ _ _ _ _ _ _ _
+  have d504778 :=
+    chunk_sound C _ (fun _ _ _ _ _ _ _ hmem => absurd hmem not_mem_nil) _ _ _ _ _ _ _ _
       (by norm_num) c504778
   have c493606 : search []
       100000 262145 262144 3 [] q493606 (succProd x493606) x493606.prod
       (genZ 262145 q493606 (succProd x493606) 8 1 (2 * 262144) []) = true := by
     decide +kernel
-  have d493606 : ∀ X, Inv P X 262145 262144 3 [] q493606 (succProd x493606) x493606.prod → False :=
-    chunk_sound C _ (fun _ _ _ _ _ _ _ hmem => absurd hmem List.not_mem_nil) _ _ _ _ _ _ _ _
+  have d493606 :=
+    chunk_sound C _ (fun _ _ _ _ _ _ _ hmem => absurd hmem not_mem_nil) _ _ _ _ _ _ _ _
       (by norm_num) c493606
   have c492513 : search [(x493606.prod, 262145, succProd x493606, 262144, 3, [], q493606),
       (x504778.prod, 16385, succProd x504778, 16384, 2, [], q504778),
@@ -2037,9 +2040,9 @@ theorem root_false {m : ℕ} {P : Finset ℕ} (C : Ctx P m) : ∀ X, Inv P X 3 (
       100000 8193 8192 2 [] q492513 (succProd x492513) x492513.prod
       (genZ 8193 q492513 (succProd x492513) 8 1 (2 * 8192) []) = true := by
     decide +kernel
-  have d492513 : ∀ X, Inv P X 8193 8192 2 [] q492513 (succProd x492513) x492513.prod → False :=
+  have d492513 :=
     chunk_sound C _ (fun Pi N S PN fu F OQ hmem => by
-      simp only [List.mem_cons, List.not_mem_nil, or_false, Prod.mk.injEq] at hmem
+      simp only [List.mem_cons, not_mem_nil, or_false, Prod.mk.injEq] at hmem
       rcases hmem with ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
       · exact d493606
       · exact d504778
@@ -2050,93 +2053,93 @@ theorem root_false {m : ℕ} {P : Finset ℕ} (C : Ctx P m) : ∀ X, Inv P X 3 (
       100000 32769 32768 3 [] q483229 (succProd x483229) x483229.prod
       (genZ 32769 q483229 (succProd x483229) 8 1 (2 * 32768) []) = true := by
     decide +kernel
-  have d483229 : ∀ X, Inv P X 32769 32768 3 [] q483229 (succProd x483229) x483229.prod → False :=
-    chunk_sound C _ (fun _ _ _ _ _ _ _ hmem => absurd hmem List.not_mem_nil) _ _ _ _ _ _ _ _
+  have d483229 :=
+    chunk_sound C _ (fun _ _ _ _ _ _ _ hmem => absurd hmem not_mem_nil) _ _ _ _ _ _ _ _
       (by norm_num) c483229
   have c475986 : search [(x483229.prod, 32769, succProd x483229, 32768, 3, [], q483229)]
       100000 8193 8192 2 [] q475986 (succProd x475986) x475986.prod
       (genZ 8193 q475986 (succProd x475986) 8 1 (2 * 8192) []) = true := by
     decide +kernel
-  have d475986 : ∀ X, Inv P X 8193 8192 2 [] q475986 (succProd x475986) x475986.prod → False :=
+  have d475986 :=
     chunk_sound C _ (fun Pi N S PN fu F OQ hmem => by
-      simp only [List.mem_cons, List.not_mem_nil, or_false, Prod.mk.injEq] at hmem
+      simp only [List.mem_cons, not_mem_nil, or_false, Prod.mk.injEq] at hmem
       rcases hmem with ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
       · exact d483229) _ _ _ _ _ _ _ _ (by norm_num) c475986
   have c457833 : search []
       100000 65537 65536 3 [] q457833 (succProd x457833) x457833.prod
       (genZ 65537 q457833 (succProd x457833) 8 1 (2 * 65536) []) = true := by
     decide +kernel
-  have d457833 : ∀ X, Inv P X 65537 65536 3 [] q457833 (succProd x457833) x457833.prod → False :=
-    chunk_sound C _ (fun _ _ _ _ _ _ _ hmem => absurd hmem List.not_mem_nil) _ _ _ _ _ _ _ _
+  have d457833 :=
+    chunk_sound C _ (fun _ _ _ _ _ _ _ hmem => absurd hmem not_mem_nil) _ _ _ _ _ _ _ _
       (by norm_num) c457833
   have c448629 : search []
       100000 524289 524288 3 [] q448629 (succProd x448629) x448629.prod
       (genZ 524289 q448629 (succProd x448629) 8 1 (2 * 524288) []) = true := by
     decide +kernel
-  have d448629 : ∀ X, Inv P X 524289 524288 3 [] q448629 (succProd x448629) x448629.prod → False :=
-    chunk_sound C _ (fun _ _ _ _ _ _ _ hmem => absurd hmem List.not_mem_nil) _ _ _ _ _ _ _ _
+  have d448629 :=
+    chunk_sound C _ (fun _ _ _ _ _ _ _ hmem => absurd hmem not_mem_nil) _ _ _ _ _ _ _ _
       (by norm_num) c448629
   have c433788 : search []
       100000 1048577 1048576 3 [] q433788 (succProd x433788) x433788.prod
       (genZ 1048577 q433788 (succProd x433788) 8 1 (2 * 1048576) []) = true := by
     decide +kernel
-  have d433788 : ∀ X, Inv P X 1048577 1048576 3 [] q433788 (succProd x433788) x433788.prod → False :=
-    chunk_sound C _ (fun _ _ _ _ _ _ _ hmem => absurd hmem List.not_mem_nil) _ _ _ _ _ _ _ _
+  have d433788 :=
+    chunk_sound C _ (fun _ _ _ _ _ _ _ hmem => absurd hmem not_mem_nil) _ _ _ _ _ _ _ _
       (by norm_num) c433788
   have c428613 : search [(x433788.prod, 1048577, succProd x433788, 1048576, 3, [], q433788)]
       100000 524289 524288 3 [] q428613 (succProd x428613) x428613.prod
       (genZ 524289 q428613 (succProd x428613) 8 1 (2 * 524288) []) = true := by
     decide +kernel
-  have d428613 : ∀ X, Inv P X 524289 524288 3 [] q428613 (succProd x428613) x428613.prod → False :=
+  have d428613 :=
     chunk_sound C _ (fun Pi N S PN fu F OQ hmem => by
-      simp only [List.mem_cons, List.not_mem_nil, or_false, Prod.mk.injEq] at hmem
+      simp only [List.mem_cons, not_mem_nil, or_false, Prod.mk.injEq] at hmem
       rcases hmem with ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
       · exact d433788) _ _ _ _ _ _ _ _ (by norm_num) c428613
   have c421803 : search []
       100000 524289 524288 3 [] q421803 (succProd x421803) x421803.prod
       (genZ 524289 q421803 (succProd x421803) 8 1 (2 * 524288) []) = true := by
     decide +kernel
-  have d421803 : ∀ X, Inv P X 524289 524288 3 [] q421803 (succProd x421803) x421803.prod → False :=
-    chunk_sound C _ (fun _ _ _ _ _ _ _ hmem => absurd hmem List.not_mem_nil) _ _ _ _ _ _ _ _
+  have d421803 :=
+    chunk_sound C _ (fun _ _ _ _ _ _ _ hmem => absurd hmem not_mem_nil) _ _ _ _ _ _ _ _
       (by norm_num) c421803
   have c404212 : search []
       100000 4194305 4194304 3 [] q404212 (succProd x404212) x404212.prod
       (genZ 4194305 q404212 (succProd x404212) 8 1 (2 * 4194304) []) = true := by
     decide +kernel
-  have d404212 : ∀ X, Inv P X 4194305 4194304 3 [] q404212 (succProd x404212) x404212.prod → False :=
-    chunk_sound C _ (fun _ _ _ _ _ _ _ hmem => absurd hmem List.not_mem_nil) _ _ _ _ _ _ _ _
+  have d404212 :=
+    chunk_sound C _ (fun _ _ _ _ _ _ _ hmem => absurd hmem not_mem_nil) _ _ _ _ _ _ _ _
       (by norm_num) c404212
   have c402339 : search [(x404212.prod, 4194305, succProd x404212, 4194304, 3, [], q404212)]
       100000 2097153 2097152 3 [] q402339 (succProd x402339) x402339.prod
       (genZ 2097153 q402339 (succProd x402339) 8 1 (2 * 2097152) []) = true := by
     decide +kernel
-  have d402339 : ∀ X, Inv P X 2097153 2097152 3 [] q402339 (succProd x402339) x402339.prod → False :=
+  have d402339 :=
     chunk_sound C _ (fun Pi N S PN fu F OQ hmem => by
-      simp only [List.mem_cons, List.not_mem_nil, or_false, Prod.mk.injEq] at hmem
+      simp only [List.mem_cons, not_mem_nil, or_false, Prod.mk.injEq] at hmem
       rcases hmem with ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
       · exact d404212) _ _ _ _ _ _ _ _ (by norm_num) c402339
   have c399075 : search [(x402339.prod, 2097153, succProd x402339, 2097152, 3, [], q402339)]
       100000 1048577 1048576 3 [] q399075 (succProd x399075) x399075.prod
       (genZ 1048577 q399075 (succProd x399075) 8 1 (2 * 1048576) []) = true := by
     decide +kernel
-  have d399075 : ∀ X, Inv P X 1048577 1048576 3 [] q399075 (succProd x399075) x399075.prod → False :=
+  have d399075 :=
     chunk_sound C _ (fun Pi N S PN fu F OQ hmem => by
-      simp only [List.mem_cons, List.not_mem_nil, or_false, Prod.mk.injEq] at hmem
+      simp only [List.mem_cons, not_mem_nil, or_false, Prod.mk.injEq] at hmem
       rcases hmem with ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
       · exact d402339) _ _ _ _ _ _ _ _ (by norm_num) c399075
   have c387133 : search []
       100000 8388609 8388608 4 [] q387133 (succProd x387133) x387133.prod
       (genZ 8388609 q387133 (succProd x387133) 8 1 (2 * 8388608) []) = true := by
     decide +kernel
-  have d387133 : ∀ X, Inv P X 8388609 8388608 4 [] q387133 (succProd x387133) x387133.prod → False :=
-    chunk_sound C _ (fun _ _ _ _ _ _ _ hmem => absurd hmem List.not_mem_nil) _ _ _ _ _ _ _ _
+  have d387133 :=
+    chunk_sound C _ (fun _ _ _ _ _ _ _ hmem => absurd hmem not_mem_nil) _ _ _ _ _ _ _ _
       (by norm_num) c387133
   have c379356 : search []
       100000 33554433 33554432 4 [] q379356 (succProd x379356) x379356.prod
       (genZ 33554433 q379356 (succProd x379356) 8 1 (2 * 33554432) []) = true := by
     decide +kernel
-  have d379356 : ∀ X, Inv P X 33554433 33554432 4 [] q379356 (succProd x379356) x379356.prod → False :=
-    chunk_sound C _ (fun _ _ _ _ _ _ _ hmem => absurd hmem List.not_mem_nil) _ _ _ _ _ _ _ _
+  have d379356 :=
+    chunk_sound C _ (fun _ _ _ _ _ _ _ hmem => absurd hmem not_mem_nil) _ _ _ _ _ _ _ _
       (by norm_num) c379356
   have c368854 : search [(x379356.prod, 33554433, succProd x379356, 33554432, 4, [], q379356),
       (x387133.prod, 8388609, succProd x387133, 8388608, 4, [], q387133),
@@ -2144,9 +2147,9 @@ theorem root_false {m : ℕ} {P : Finset ℕ} (C : Ctx P m) : ∀ X, Inv P X 3 (
       100000 262145 262144 3 [] q368854 (succProd x368854) x368854.prod
       (genZ 262145 q368854 (succProd x368854) 8 1 (2 * 262144) []) = true := by
     decide +kernel
-  have d368854 : ∀ X, Inv P X 262145 262144 3 [] q368854 (succProd x368854) x368854.prod → False :=
+  have d368854 :=
     chunk_sound C _ (fun Pi N S PN fu F OQ hmem => by
-      simp only [List.mem_cons, List.not_mem_nil, or_false, Prod.mk.injEq] at hmem
+      simp only [List.mem_cons, not_mem_nil, or_false, Prod.mk.injEq] at hmem
       rcases hmem with ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
       · exact d379356
       · exact d387133
@@ -2155,8 +2158,8 @@ theorem root_false {m : ℕ} {P : Finset ℕ} (C : Ctx P m) : ∀ X, Inv P X 3 (
       100000 131073 131072 3 [] q361345 (succProd x361345) x361345.prod
       (genZ 131073 q361345 (succProd x361345) 8 1 (2 * 131072) []) = true := by
     decide +kernel
-  have d361345 : ∀ X, Inv P X 131073 131072 3 [] q361345 (succProd x361345) x361345.prod → False :=
-    chunk_sound C _ (fun _ _ _ _ _ _ _ hmem => absurd hmem List.not_mem_nil) _ _ _ _ _ _ _ _
+  have d361345 :=
+    chunk_sound C _ (fun _ _ _ _ _ _ _ hmem => absurd hmem not_mem_nil) _ _ _ _ _ _ _ _
       (by norm_num) c361345
   have c357072 : search [(x361345.prod, 131073, succProd x361345, 131072, 3, [], q361345),
       (x368854.prod, 262145, succProd x368854, 262144, 3, [], q368854),
@@ -2166,9 +2169,9 @@ theorem root_false {m : ℕ} {P : Finset ℕ} (C : Ctx P m) : ∀ X, Inv P X 3 (
       100000 65537 65536 3 [] q357072 (succProd x357072) x357072.prod
       (genZ 65537 q357072 (succProd x357072) 8 1 (2 * 65536) []) = true := by
     decide +kernel
-  have d357072 : ∀ X, Inv P X 65537 65536 3 [] q357072 (succProd x357072) x357072.prod → False :=
+  have d357072 :=
     chunk_sound C _ (fun Pi N S PN fu F OQ hmem => by
-      simp only [List.mem_cons, List.not_mem_nil, or_false, Prod.mk.injEq] at hmem
+      simp only [List.mem_cons, not_mem_nil, or_false, Prod.mk.injEq] at hmem
       rcases hmem with ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
       · exact d361345
       · exact d368854
@@ -2179,37 +2182,37 @@ theorem root_false {m : ℕ} {P : Finset ℕ} (C : Ctx P m) : ∀ X, Inv P X 3 (
       100000 65537 65536 3 [] q347868 (succProd x347868) x347868.prod
       (genZ 65537 q347868 (succProd x347868) 8 1 (2 * 65536) []) = true := by
     decide +kernel
-  have d347868 : ∀ X, Inv P X 65537 65536 3 [] q347868 (succProd x347868) x347868.prod → False :=
-    chunk_sound C _ (fun _ _ _ _ _ _ _ hmem => absurd hmem List.not_mem_nil) _ _ _ _ _ _ _ _
+  have d347868 :=
+    chunk_sound C _ (fun _ _ _ _ _ _ _ hmem => absurd hmem not_mem_nil) _ _ _ _ _ _ _ _
       (by norm_num) c347868
   have c339384 : search []
       100000 131073 131072 3 [] q339384 (succProd x339384) x339384.prod
       (genZ 131073 q339384 (succProd x339384) 8 1 (2 * 131072) []) = true := by
     decide +kernel
-  have d339384 : ∀ X, Inv P X 131073 131072 3 [] q339384 (succProd x339384) x339384.prod → False :=
-    chunk_sound C _ (fun _ _ _ _ _ _ _ hmem => absurd hmem List.not_mem_nil) _ _ _ _ _ _ _ _
+  have d339384 :=
+    chunk_sound C _ (fun _ _ _ _ _ _ _ hmem => absurd hmem not_mem_nil) _ _ _ _ _ _ _ _
       (by norm_num) c339384
   have c330346 : search []
       100000 131073 131072 3 [] q330346 (succProd x330346) x330346.prod
       (genZ 131073 q330346 (succProd x330346) 8 1 (2 * 131072) []) = true := by
     decide +kernel
-  have d330346 : ∀ X, Inv P X 131073 131072 3 [] q330346 (succProd x330346) x330346.prod → False :=
-    chunk_sound C _ (fun _ _ _ _ _ _ _ hmem => absurd hmem List.not_mem_nil) _ _ _ _ _ _ _ _
+  have d330346 :=
+    chunk_sound C _ (fun _ _ _ _ _ _ _ hmem => absurd hmem not_mem_nil) _ _ _ _ _ _ _ _
       (by norm_num) c330346
   have c315734 : search []
       100000 33554433 33554432 4 [] q315734 (succProd x315734) x315734.prod
       (genZ 33554433 q315734 (succProd x315734) 8 1 (2 * 33554432) []) = true := by
     decide +kernel
-  have d315734 : ∀ X, Inv P X 33554433 33554432 4 [] q315734 (succProd x315734) x315734.prod → False :=
-    chunk_sound C _ (fun _ _ _ _ _ _ _ hmem => absurd hmem List.not_mem_nil) _ _ _ _ _ _ _ _
+  have d315734 :=
+    chunk_sound C _ (fun _ _ _ _ _ _ _ hmem => absurd hmem not_mem_nil) _ _ _ _ _ _ _ _
       (by norm_num) c315734
   have c315456 : search [(x315734.prod, 33554433, succProd x315734, 33554432, 4, [], q315734)]
       100000 1048577 1048576 3 [] q315456 (succProd x315456) x315456.prod
       (genZ 1048577 q315456 (succProd x315456) 8 1 (2 * 1048576) []) = true := by
     decide +kernel
-  have d315456 : ∀ X, Inv P X 1048577 1048576 3 [] q315456 (succProd x315456) x315456.prod → False :=
+  have d315456 :=
     chunk_sound C _ (fun Pi N S PN fu F OQ hmem => by
-      simp only [List.mem_cons, List.not_mem_nil, or_false, Prod.mk.injEq] at hmem
+      simp only [List.mem_cons, not_mem_nil, or_false, Prod.mk.injEq] at hmem
       rcases hmem with ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
       · exact d315734) _ _ _ _ _ _ _ _ (by norm_num) c315456
   have c309854 : search [(x315456.prod, 1048577, succProd x315456, 1048576, 3, [], q315456),
@@ -2221,9 +2224,9 @@ theorem root_false {m : ℕ} {P : Finset ℕ} (C : Ctx P m) : ∀ X, Inv P X 3 (
       100000 4097 4096 2 [] q309854 (succProd x309854) x309854.prod
       (genZ 4097 q309854 (succProd x309854) 8 1 (2 * 4096) []) = true := by
     decide +kernel
-  have d309854 : ∀ X, Inv P X 4097 4096 2 [] q309854 (succProd x309854) x309854.prod → False :=
+  have d309854 :=
     chunk_sound C _ (fun Pi N S PN fu F OQ hmem => by
-      simp only [List.mem_cons, List.not_mem_nil, or_false, Prod.mk.injEq] at hmem
+      simp only [List.mem_cons, not_mem_nil, or_false, Prod.mk.injEq] at hmem
       rcases hmem with ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
       · exact d315456
       · exact d330346
@@ -2235,25 +2238,25 @@ theorem root_false {m : ℕ} {P : Finset ℕ} (C : Ctx P m) : ∀ X, Inv P X 3 (
       100000 2097153 2097152 3 [] q287585 (succProd x287585) x287585.prod
       (genZ 2097153 q287585 (succProd x287585) 8 1 (2 * 2097152) []) = true := by
     decide +kernel
-  have d287585 : ∀ X, Inv P X 2097153 2097152 3 [] q287585 (succProd x287585) x287585.prod → False :=
-    chunk_sound C _ (fun _ _ _ _ _ _ _ hmem => absurd hmem List.not_mem_nil) _ _ _ _ _ _ _ _
+  have d287585 :=
+    chunk_sound C _ (fun _ _ _ _ _ _ _ hmem => absurd hmem not_mem_nil) _ _ _ _ _ _ _ _
       (by norm_num) c287585
   have c285806 : search [(x287585.prod, 2097153, succProd x287585, 2097152, 3, [], q287585)]
       100000 16385 16384 2 [] q285806 (succProd x285806) x285806.prod
       (genZ 16385 q285806 (succProd x285806) 8 1 (2 * 16384) []) = true := by
     decide +kernel
-  have d285806 : ∀ X, Inv P X 16385 16384 2 [] q285806 (succProd x285806) x285806.prod → False :=
+  have d285806 :=
     chunk_sound C _ (fun Pi N S PN fu F OQ hmem => by
-      simp only [List.mem_cons, List.not_mem_nil, or_false, Prod.mk.injEq] at hmem
+      simp only [List.mem_cons, not_mem_nil, or_false, Prod.mk.injEq] at hmem
       rcases hmem with ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
       · exact d287585) _ _ _ _ _ _ _ _ (by norm_num) c285806
   have c278672 : search [(x285806.prod, 16385, succProd x285806, 16384, 2, [], q285806)]
       100000 8193 8192 2 [] q278672 (succProd x278672) x278672.prod
       (genZ 8193 q278672 (succProd x278672) 8 1 (2 * 8192) []) = true := by
     decide +kernel
-  have d278672 : ∀ X, Inv P X 8193 8192 2 [] q278672 (succProd x278672) x278672.prod → False :=
+  have d278672 :=
     chunk_sound C _ (fun Pi N S PN fu F OQ hmem => by
-      simp only [List.mem_cons, List.not_mem_nil, or_false, Prod.mk.injEq] at hmem
+      simp only [List.mem_cons, not_mem_nil, or_false, Prod.mk.injEq] at hmem
       rcases hmem with ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
       · exact d285806) _ _ _ _ _ _ _ _ (by norm_num) c278672
   have c273922 : search [(x278672.prod, 8193, succProd x278672, 8192, 2, [], q278672),
@@ -2265,9 +2268,9 @@ theorem root_false {m : ℕ} {P : Finset ℕ} (C : Ctx P m) : ∀ X, Inv P X 3 (
       100000 1025 1024 2 [] q273922 (succProd x273922) x273922.prod
       (genZ 1025 q273922 (succProd x273922) 8 1 (2 * 1024) []) = true := by
     decide +kernel
-  have d273922 : ∀ X, Inv P X 1025 1024 2 [] q273922 (succProd x273922) x273922.prod → False :=
+  have d273922 :=
     chunk_sound C _ (fun Pi N S PN fu F OQ hmem => by
-      simp only [List.mem_cons, List.not_mem_nil, or_false, Prod.mk.injEq] at hmem
+      simp only [List.mem_cons, not_mem_nil, or_false, Prod.mk.injEq] at hmem
       rcases hmem with ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
       · exact d278672
       · exact d309854
@@ -2279,40 +2282,40 @@ theorem root_false {m : ℕ} {P : Finset ℕ} (C : Ctx P m) : ∀ X, Inv P X 3 (
       100000 262145 262144 3 [] q257292 (succProd x257292) x257292.prod
       (genZ 262145 q257292 (succProd x257292) 8 1 (2 * 262144) []) = true := by
     decide +kernel
-  have d257292 : ∀ X, Inv P X 262145 262144 3 [] q257292 (succProd x257292) x257292.prod → False :=
-    chunk_sound C _ (fun _ _ _ _ _ _ _ hmem => absurd hmem List.not_mem_nil) _ _ _ _ _ _ _ _
+  have d257292 :=
+    chunk_sound C _ (fun _ _ _ _ _ _ _ hmem => absurd hmem not_mem_nil) _ _ _ _ _ _ _ _
       (by norm_num) c257292
   have c248080 : search [(x257292.prod, 262145, succProd x257292, 262144, 3, [], q257292)]
       100000 32769 32768 3 [] q248080 (succProd x248080) x248080.prod
       (genZ 32769 q248080 (succProd x248080) 8 1 (2 * 32768) []) = true := by
     decide +kernel
-  have d248080 : ∀ X, Inv P X 32769 32768 3 [] q248080 (succProd x248080) x248080.prod → False :=
+  have d248080 :=
     chunk_sound C _ (fun Pi N S PN fu F OQ hmem => by
-      simp only [List.mem_cons, List.not_mem_nil, or_false, Prod.mk.injEq] at hmem
+      simp only [List.mem_cons, not_mem_nil, or_false, Prod.mk.injEq] at hmem
       rcases hmem with ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
       · exact d257292) _ _ _ _ _ _ _ _ (by norm_num) c248080
   have c234436 : search []
       100000 8193 8192 2 [] q234436 (succProd x234436) x234436.prod
       (genZ 8193 q234436 (succProd x234436) 8 1 (2 * 8192) []) = true := by
     decide +kernel
-  have d234436 : ∀ X, Inv P X 8193 8192 2 [] q234436 (succProd x234436) x234436.prod → False :=
-    chunk_sound C _ (fun _ _ _ _ _ _ _ hmem => absurd hmem List.not_mem_nil) _ _ _ _ _ _ _ _
+  have d234436 :=
+    chunk_sound C _ (fun _ _ _ _ _ _ _ hmem => absurd hmem not_mem_nil) _ _ _ _ _ _ _ _
       (by norm_num) c234436
   have c222581 : search []
       100000 8193 8192 2 [] q222581 (succProd x222581) x222581.prod
       (genZ 8193 q222581 (succProd x222581) 8 1 (2 * 8192) []) = true := by
     decide +kernel
-  have d222581 : ∀ X, Inv P X 8193 8192 2 [] q222581 (succProd x222581) x222581.prod → False :=
-    chunk_sound C _ (fun _ _ _ _ _ _ _ hmem => absurd hmem List.not_mem_nil) _ _ _ _ _ _ _ _
+  have d222581 :=
+    chunk_sound C _ (fun _ _ _ _ _ _ _ hmem => absurd hmem not_mem_nil) _ _ _ _ _ _ _ _
       (by norm_num) c222581
   have c222575 : search [(x222581.prod, 8193, succProd x222581, 8192, 2, [], q222581),
       (x234436.prod, 8193, succProd x234436, 8192, 2, [], q234436)]
       100000 2049 2048 2 [] q222575 (succProd x222575) x222575.prod
       (genZ 2049 q222575 (succProd x222575) 8 1 (2 * 2048) []) = true := by
     decide +kernel
-  have d222575 : ∀ X, Inv P X 2049 2048 2 [] q222575 (succProd x222575) x222575.prod → False :=
+  have d222575 :=
     chunk_sound C _ (fun Pi N S PN fu F OQ hmem => by
-      simp only [List.mem_cons, List.not_mem_nil, or_false, Prod.mk.injEq] at hmem
+      simp only [List.mem_cons, not_mem_nil, or_false, Prod.mk.injEq] at hmem
       rcases hmem with ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
       · exact d222581
       · exact d234436) _ _ _ _ _ _ _ _ (by norm_num) c222575
@@ -2320,16 +2323,16 @@ theorem root_false {m : ℕ} {P : Finset ℕ} (C : Ctx P m) : ∀ X, Inv P X 3 (
       100000 4097 4096 2 [] q209288 (succProd x209288) x209288.prod
       (genZ 4097 q209288 (succProd x209288) 8 1 (2 * 4096) []) = true := by
     decide +kernel
-  have d209288 : ∀ X, Inv P X 4097 4096 2 [] q209288 (succProd x209288) x209288.prod → False :=
-    chunk_sound C _ (fun _ _ _ _ _ _ _ hmem => absurd hmem List.not_mem_nil) _ _ _ _ _ _ _ _
+  have d209288 :=
+    chunk_sound C _ (fun _ _ _ _ _ _ _ hmem => absurd hmem not_mem_nil) _ _ _ _ _ _ _ _
       (by norm_num) c209288
   have c209286 : search [(x209288.prod, 4097, succProd x209288, 4096, 2, [], q209288)]
       100000 2049 2048 2 [] q209286 (succProd x209286) x209286.prod
       (genZ 2049 q209286 (succProd x209286) 8 1 (2 * 2048) []) = true := by
     decide +kernel
-  have d209286 : ∀ X, Inv P X 2049 2048 2 [] q209286 (succProd x209286) x209286.prod → False :=
+  have d209286 :=
     chunk_sound C _ (fun Pi N S PN fu F OQ hmem => by
-      simp only [List.mem_cons, List.not_mem_nil, or_false, Prod.mk.injEq] at hmem
+      simp only [List.mem_cons, not_mem_nil, or_false, Prod.mk.injEq] at hmem
       rcases hmem with ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
       · exact d209288) _ _ _ _ _ _ _ _ (by norm_num) c209286
   have c202228 : search [(x209286.prod, 2049, succProd x209286, 2048, 2, [], q209286),
@@ -2342,9 +2345,9 @@ theorem root_false {m : ℕ} {P : Finset ℕ} (C : Ctx P m) : ∀ X, Inv P X 3 (
       100000 257 256 2 [257, 547] q202228 (succProd x202228) x202228.prod
       (genZ 257 q202228 (succProd x202228) 8 1 (2 * 256) []) = true := by
     decide +kernel
-  have d202228 : ∀ X, Inv P X 257 256 2 [257, 547] q202228 (succProd x202228) x202228.prod → False :=
+  have d202228 :=
     chunk_sound C _ (fun Pi N S PN fu F OQ hmem => by
-      simp only [List.mem_cons, List.not_mem_nil, or_false, Prod.mk.injEq] at hmem
+      simp only [List.mem_cons, not_mem_nil, or_false, Prod.mk.injEq] at hmem
       rcases hmem with ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
       · exact d209286
       · exact d222575
@@ -2357,43 +2360,43 @@ theorem root_false {m : ℕ} {P : Finset ℕ} (C : Ctx P m) : ∀ X, Inv P X 3 (
       100000 32769 32768 3 [] q189146 (succProd x189146) x189146.prod
       (genZ 32769 q189146 (succProd x189146) 8 1 (2 * 32768) []) = true := by
     decide +kernel
-  have d189146 : ∀ X, Inv P X 32769 32768 3 [] q189146 (succProd x189146) x189146.prod → False :=
-    chunk_sound C _ (fun _ _ _ _ _ _ _ hmem => absurd hmem List.not_mem_nil) _ _ _ _ _ _ _ _
+  have d189146 :=
+    chunk_sound C _ (fun _ _ _ _ _ _ _ hmem => absurd hmem not_mem_nil) _ _ _ _ _ _ _ _
       (by norm_num) c189146
   have c182151 : search []
       100000 32769 32768 3 [] q182151 (succProd x182151) x182151.prod
       (genZ 32769 q182151 (succProd x182151) 8 1 (2 * 32768) []) = true := by
     decide +kernel
-  have d182151 : ∀ X, Inv P X 32769 32768 3 [] q182151 (succProd x182151) x182151.prod → False :=
-    chunk_sound C _ (fun _ _ _ _ _ _ _ hmem => absurd hmem List.not_mem_nil) _ _ _ _ _ _ _ _
+  have d182151 :=
+    chunk_sound C _ (fun _ _ _ _ _ _ _ hmem => absurd hmem not_mem_nil) _ _ _ _ _ _ _ _
       (by norm_num) c182151
   have c174861 : search []
       100000 131073 131072 3 [] q174861 (succProd x174861) x174861.prod
       (genZ 131073 q174861 (succProd x174861) 8 1 (2 * 131072) []) = true := by
     decide +kernel
-  have d174861 : ∀ X, Inv P X 131073 131072 3 [] q174861 (succProd x174861) x174861.prod → False :=
-    chunk_sound C _ (fun _ _ _ _ _ _ _ hmem => absurd hmem List.not_mem_nil) _ _ _ _ _ _ _ _
+  have d174861 :=
+    chunk_sound C _ (fun _ _ _ _ _ _ _ hmem => absurd hmem not_mem_nil) _ _ _ _ _ _ _ _
       (by norm_num) c174861
   have c160693 : search []
       100000 2097153 2097152 3 [] q160693 (succProd x160693) x160693.prod
       (genZ 2097153 q160693 (succProd x160693) 8 1 (2 * 2097152) []) = true := by
     decide +kernel
-  have d160693 : ∀ X, Inv P X 2097153 2097152 3 [] q160693 (succProd x160693) x160693.prod → False :=
-    chunk_sound C _ (fun _ _ _ _ _ _ _ hmem => absurd hmem List.not_mem_nil) _ _ _ _ _ _ _ _
+  have d160693 :=
+    chunk_sound C _ (fun _ _ _ _ _ _ _ hmem => absurd hmem not_mem_nil) _ _ _ _ _ _ _ _
       (by norm_num) c160693
   have c150539 : search []
       100000 1048577 1048576 3 [] q150539 (succProd x150539) x150539.prod
       (genZ 1048577 q150539 (succProd x150539) 8 1 (2 * 1048576) []) = true := by
     decide +kernel
-  have d150539 : ∀ X, Inv P X 1048577 1048576 3 [] q150539 (succProd x150539) x150539.prod → False :=
-    chunk_sound C _ (fun _ _ _ _ _ _ _ hmem => absurd hmem List.not_mem_nil) _ _ _ _ _ _ _ _
+  have d150539 :=
+    chunk_sound C _ (fun _ _ _ _ _ _ _ hmem => absurd hmem not_mem_nil) _ _ _ _ _ _ _ _
       (by norm_num) c150539
   have c128843 : search []
       100000 268435457 268435456 4 [] q128843 (succProd x128843) x128843.prod
       (genZ 268435457 q128843 (succProd x128843) 8 1 (2 * 268435456) []) = true := by
     decide +kernel
-  have d128843 : ∀ X, Inv P X 268435457 268435456 4 [] q128843 (succProd x128843) x128843.prod → False :=
-    chunk_sound C _ (fun _ _ _ _ _ _ _ hmem => absurd hmem List.not_mem_nil) _ _ _ _ _ _ _ _
+  have d128843 :=
+    chunk_sound C _ (fun _ _ _ _ _ _ _ hmem => absurd hmem not_mem_nil) _ _ _ _ _ _ _ _
       (by norm_num) c128843
   have c118994 : search [(x128843.prod, 268435457, succProd x128843, 268435456, 4, [], q128843),
       (x150539.prod, 1048577, succProd x150539, 1048576, 3, [], q150539),
@@ -2401,9 +2404,9 @@ theorem root_false {m : ℕ} {P : Finset ℕ} (C : Ctx P m) : ∀ X, Inv P X 3 (
       100000 524289 524288 3 [] q118994 (succProd x118994) x118994.prod
       (genZ 524289 q118994 (succProd x118994) 8 1 (2 * 524288) []) = true := by
     decide +kernel
-  have d118994 : ∀ X, Inv P X 524289 524288 3 [] q118994 (succProd x118994) x118994.prod → False :=
+  have d118994 :=
     chunk_sound C _ (fun Pi N S PN fu F OQ hmem => by
-      simp only [List.mem_cons, List.not_mem_nil, or_false, Prod.mk.injEq] at hmem
+      simp only [List.mem_cons, not_mem_nil, or_false, Prod.mk.injEq] at hmem
       rcases hmem with ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
       · exact d128843
       · exact d150539
@@ -2412,17 +2415,17 @@ theorem root_false {m : ℕ} {P : Finset ℕ} (C : Ctx P m) : ∀ X, Inv P X 3 (
       100000 524289 524288 3 [] q105031 (succProd x105031) x105031.prod
       (genZ 524289 q105031 (succProd x105031) 8 1 (2 * 524288) []) = true := by
     decide +kernel
-  have d105031 : ∀ X, Inv P X 524289 524288 3 [] q105031 (succProd x105031) x105031.prod → False :=
-    chunk_sound C _ (fun _ _ _ _ _ _ _ hmem => absurd hmem List.not_mem_nil) _ _ _ _ _ _ _ _
+  have d105031 :=
+    chunk_sound C _ (fun _ _ _ _ _ _ _ hmem => absurd hmem not_mem_nil) _ _ _ _ _ _ _ _
       (by norm_num) c105031
   have c100759 : search [(x105031.prod, 524289, succProd x105031, 524288, 3, [], q105031),
       (x118994.prod, 524289, succProd x118994, 524288, 3, [], q118994)]
       100000 262145 262144 3 [] q100759 (succProd x100759) x100759.prod
       (genZ 262145 q100759 (succProd x100759) 8 1 (2 * 262144) []) = true := by
     decide +kernel
-  have d100759 : ∀ X, Inv P X 262145 262144 3 [] q100759 (succProd x100759) x100759.prod → False :=
+  have d100759 :=
     chunk_sound C _ (fun Pi N S PN fu F OQ hmem => by
-      simp only [List.mem_cons, List.not_mem_nil, or_false, Prod.mk.injEq] at hmem
+      simp only [List.mem_cons, not_mem_nil, or_false, Prod.mk.injEq] at hmem
       rcases hmem with ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
       · exact d105031
       · exact d118994) _ _ _ _ _ _ _ _ (by norm_num) c100759
@@ -2433,9 +2436,9 @@ theorem root_false {m : ℕ} {P : Finset ℕ} (C : Ctx P m) : ∀ X, Inv P X 3 (
       100000 16385 16384 2 [] q93219 (succProd x93219) x93219.prod
       (genZ 16385 q93219 (succProd x93219) 8 1 (2 * 16384) []) = true := by
     decide +kernel
-  have d93219 : ∀ X, Inv P X 16385 16384 2 [] q93219 (succProd x93219) x93219.prod → False :=
+  have d93219 :=
     chunk_sound C _ (fun Pi N S PN fu F OQ hmem => by
-      simp only [List.mem_cons, List.not_mem_nil, or_false, Prod.mk.injEq] at hmem
+      simp only [List.mem_cons, not_mem_nil, or_false, Prod.mk.injEq] at hmem
       rcases hmem with ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
       · exact d100759
       · exact d174861
@@ -2445,15 +2448,15 @@ theorem root_false {m : ℕ} {P : Finset ℕ} (C : Ctx P m) : ∀ X, Inv P X 3 (
       100000 16385 16384 2 [] q83803 (succProd x83803) x83803.prod
       (genZ 16385 q83803 (succProd x83803) 8 1 (2 * 16384) []) = true := by
     decide +kernel
-  have d83803 : ∀ X, Inv P X 16385 16384 2 [] q83803 (succProd x83803) x83803.prod → False :=
-    chunk_sound C _ (fun _ _ _ _ _ _ _ hmem => absurd hmem List.not_mem_nil) _ _ _ _ _ _ _ _
+  have d83803 :=
+    chunk_sound C _ (fun _ _ _ _ _ _ _ hmem => absurd hmem not_mem_nil) _ _ _ _ _ _ _ _
       (by norm_num) c83803
   have c68042 : search []
       100000 262145 262144 3 [] q68042 (succProd x68042) x68042.prod
       (genZ 262145 q68042 (succProd x68042) 8 1 (2 * 262144) []) = true := by
     decide +kernel
-  have d68042 : ∀ X, Inv P X 262145 262144 3 [] q68042 (succProd x68042) x68042.prod → False :=
-    chunk_sound C _ (fun _ _ _ _ _ _ _ hmem => absurd hmem List.not_mem_nil) _ _ _ _ _ _ _ _
+  have d68042 :=
+    chunk_sound C _ (fun _ _ _ _ _ _ _ hmem => absurd hmem not_mem_nil) _ _ _ _ _ _ _ _
       (by norm_num) c68042
   have c65976 : search [(x68042.prod, 262145, succProd x68042, 262144, 3, [], q68042),
       (x83803.prod, 16385, succProd x83803, 16384, 2, [], q83803),
@@ -2461,9 +2464,9 @@ theorem root_false {m : ℕ} {P : Finset ℕ} (C : Ctx P m) : ∀ X, Inv P X 3 (
       100000 4097 4096 2 [] q65976 (succProd x65976) x65976.prod
       (genZ 4097 q65976 (succProd x65976) 8 1 (2 * 4096) []) = true := by
     decide +kernel
-  have d65976 : ∀ X, Inv P X 4097 4096 2 [] q65976 (succProd x65976) x65976.prod → False :=
+  have d65976 :=
     chunk_sound C _ (fun Pi N S PN fu F OQ hmem => by
-      simp only [List.mem_cons, List.not_mem_nil, or_false, Prod.mk.injEq] at hmem
+      simp only [List.mem_cons, not_mem_nil, or_false, Prod.mk.injEq] at hmem
       rcases hmem with ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
       · exact d68042
       · exact d83803
@@ -2472,24 +2475,24 @@ theorem root_false {m : ℕ} {P : Finset ℕ} (C : Ctx P m) : ∀ X, Inv P X 3 (
       100000 16385 16384 2 [] q58302 (succProd x58302) x58302.prod
       (genZ 16385 q58302 (succProd x58302) 8 1 (2 * 16384) []) = true := by
     decide +kernel
-  have d58302 : ∀ X, Inv P X 16385 16384 2 [] q58302 (succProd x58302) x58302.prod → False :=
-    chunk_sound C _ (fun _ _ _ _ _ _ _ hmem => absurd hmem List.not_mem_nil) _ _ _ _ _ _ _ _
+  have d58302 :=
+    chunk_sound C _ (fun _ _ _ _ _ _ _ hmem => absurd hmem not_mem_nil) _ _ _ _ _ _ _ _
       (by norm_num) c58302
   have c52071 : search [(x58302.prod, 16385, succProd x58302, 16384, 2, [], q58302)]
       100000 4097 4096 2 [] q52071 (succProd x52071) x52071.prod
       (genZ 4097 q52071 (succProd x52071) 8 1 (2 * 4096) []) = true := by
     decide +kernel
-  have d52071 : ∀ X, Inv P X 4097 4096 2 [] q52071 (succProd x52071) x52071.prod → False :=
+  have d52071 :=
     chunk_sound C _ (fun Pi N S PN fu F OQ hmem => by
-      simp only [List.mem_cons, List.not_mem_nil, or_false, Prod.mk.injEq] at hmem
+      simp only [List.mem_cons, not_mem_nil, or_false, Prod.mk.injEq] at hmem
       rcases hmem with ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
       · exact d58302) _ _ _ _ _ _ _ _ (by norm_num) c52071
   have c43512 : search []
       100000 65537 65536 3 [] q43512 (succProd x43512) x43512.prod
       (genZ 65537 q43512 (succProd x43512) 8 1 (2 * 65536) []) = true := by
     decide +kernel
-  have d43512 : ∀ X, Inv P X 65537 65536 3 [] q43512 (succProd x43512) x43512.prod → False :=
-    chunk_sound C _ (fun _ _ _ _ _ _ _ hmem => absurd hmem List.not_mem_nil) _ _ _ _ _ _ _ _
+  have d43512 :=
+    chunk_sound C _ (fun _ _ _ _ _ _ _ hmem => absurd hmem not_mem_nil) _ _ _ _ _ _ _ _
       (by norm_num) c43512
   have c43154 : search [(x43512.prod, 65537, succProd x43512, 65536, 3, [], q43512),
       (x52071.prod, 4097, succProd x52071, 4096, 2, [], q52071),
@@ -2499,9 +2502,9 @@ theorem root_false {m : ℕ} {P : Finset ℕ} (C : Ctx P m) : ∀ X, Inv P X 3 (
       100000 65 64 1 [257, 137, 547] q43154 (succProd x43154) x43154.prod
       (genZ 65 q43154 (succProd x43154) 8 1 (2 * 64) []) = true := by
     decide +kernel
-  have d43154 : ∀ X, Inv P X 65 64 1 [257, 137, 547] q43154 (succProd x43154) x43154.prod → False :=
+  have d43154 :=
     chunk_sound C _ (fun Pi N S PN fu F OQ hmem => by
-      simp only [List.mem_cons, List.not_mem_nil, or_false, Prod.mk.injEq] at hmem
+      simp only [List.mem_cons, not_mem_nil, or_false, Prod.mk.injEq] at hmem
       rcases hmem with ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
       · exact d43512
       · exact d52071
@@ -2512,39 +2515,39 @@ theorem root_false {m : ℕ} {P : Finset ℕ} (C : Ctx P m) : ∀ X, Inv P X 3 (
       100000 1025 1024 2 [] q32335 (succProd x32335) x32335.prod
       (genZ 1025 q32335 (succProd x32335) 8 1 (2 * 1024) []) = true := by
     decide +kernel
-  have d32335 : ∀ X, Inv P X 1025 1024 2 [] q32335 (succProd x32335) x32335.prod → False :=
-    chunk_sound C _ (fun _ _ _ _ _ _ _ hmem => absurd hmem List.not_mem_nil) _ _ _ _ _ _ _ _
+  have d32335 :=
+    chunk_sound C _ (fun _ _ _ _ _ _ _ hmem => absurd hmem not_mem_nil) _ _ _ _ _ _ _ _
       (by norm_num) c32335
   have c17653 : search []
       100000 262145 262144 3 [] q17653 (succProd x17653) x17653.prod
       (genZ 262145 q17653 (succProd x17653) 8 1 (2 * 262144) []) = true := by
     decide +kernel
-  have d17653 : ∀ X, Inv P X 262145 262144 3 [] q17653 (succProd x17653) x17653.prod → False :=
-    chunk_sound C _ (fun _ _ _ _ _ _ _ hmem => absurd hmem List.not_mem_nil) _ _ _ _ _ _ _ _
+  have d17653 :=
+    chunk_sound C _ (fun _ _ _ _ _ _ _ hmem => absurd hmem not_mem_nil) _ _ _ _ _ _ _ _
       (by norm_num) c17653
   have c14970 : search [(x17653.prod, 262145, succProd x17653, 262144, 3, [], q17653)]
       100000 8193 8192 2 [] q14970 (succProd x14970) x14970.prod
       (genZ 8193 q14970 (succProd x14970) 8 1 (2 * 8192) []) = true := by
     decide +kernel
-  have d14970 : ∀ X, Inv P X 8193 8192 2 [] q14970 (succProd x14970) x14970.prod → False :=
+  have d14970 :=
     chunk_sound C _ (fun Pi N S PN fu F OQ hmem => by
-      simp only [List.mem_cons, List.not_mem_nil, or_false, Prod.mk.injEq] at hmem
+      simp only [List.mem_cons, not_mem_nil, or_false, Prod.mk.injEq] at hmem
       rcases hmem with ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
       · exact d17653) _ _ _ _ _ _ _ _ (by norm_num) c14970
   have c5159 : search []
       100000 65537 65536 3 [] q5159 (succProd x5159) x5159.prod
       (genZ 65537 q5159 (succProd x5159) 8 1 (2 * 65536) []) = true := by
     decide +kernel
-  have d5159 : ∀ X, Inv P X 65537 65536 3 [] q5159 (succProd x5159) x5159.prod → False :=
-    chunk_sound C _ (fun _ _ _ _ _ _ _ hmem => absurd hmem List.not_mem_nil) _ _ _ _ _ _ _ _
+  have d5159 :=
+    chunk_sound C _ (fun _ _ _ _ _ _ _ hmem => absurd hmem not_mem_nil) _ _ _ _ _ _ _ _
       (by norm_num) c5159
   have c731 : search [(x5159.prod, 65537, succProd x5159, 65536, 3, [], q5159)]
       100000 513 512 2 [547] q731 (succProd x731) x731.prod
       (genZ 513 q731 (succProd x731) 8 1 (2 * 512) []) = true := by
     decide +kernel
-  have d731 : ∀ X, Inv P X 513 512 2 [547] q731 (succProd x731) x731.prod → False :=
+  have d731 :=
     chunk_sound C _ (fun Pi N S PN fu F OQ hmem => by
-      simp only [List.mem_cons, List.not_mem_nil, or_false, Prod.mk.injEq] at hmem
+      simp only [List.mem_cons, not_mem_nil, or_false, Prod.mk.injEq] at hmem
       rcases hmem with ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
       · exact d5159) _ _ _ _ _ _ _ _ (by norm_num) c731
   have c11 : search [(x731.prod, 513, succProd x731, 512, 2, [547], q731),
@@ -2553,9 +2556,9 @@ theorem root_false {m : ℕ} {P : Finset ℕ} (C : Ctx P m) : ∀ X, Inv P X 3 (
       100000 65 64 1 [257, 137, 547] q11 (succProd x11) x11.prod
       (genZ 65 q11 (succProd x11) 8 1 (2 * 64) []) = true := by
     decide +kernel
-  have d11 : ∀ X, Inv P X 65 64 1 [257, 137, 547] q11 (succProd x11) x11.prod → False :=
+  have d11 :=
     chunk_sound C _ (fun Pi N S PN fu F OQ hmem => by
-      simp only [List.mem_cons, List.not_mem_nil, or_false, Prod.mk.injEq] at hmem
+      simp only [List.mem_cons, not_mem_nil, or_false, Prod.mk.injEq] at hmem
       rcases hmem with ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
       · exact d731
       · exact d14970
@@ -2566,20 +2569,20 @@ theorem root_false {m : ℕ} {P : Finset ℕ} (C : Ctx P m) : ∀ X, Inv P X 3 (
       100000 9 8 1 [61, 31, 257, 43, 11, 23, 137, 547] q4 (succProd x4) x4.prod
       (genZ 9 q4 (succProd x4) 8 1 (2 * 8) []) = true := by
     decide +kernel
-  have d4 : ∀ X, Inv P X 9 8 1 [61, 31, 257, 43, 11, 23, 137, 547] q4 (succProd x4) x4.prod → False :=
+  have d4 :=
     chunk_sound C _ (fun Pi N S PN fu F OQ hmem => by
-      simp only [List.mem_cons, List.not_mem_nil, or_false, Prod.mk.injEq] at hmem
+      simp only [List.mem_cons, not_mem_nil, or_false, Prod.mk.injEq] at hmem
       rcases hmem with ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
       · exact d11
       · exact d43154
       · exact d817381) _ _ _ _ _ _ _ _ (by norm_num) c4
   have c0 : search [(x4.prod, 9, succProd x4, 8, 1, [61, 31, 257, 43, 11, 23, 137, 547], q4)]
-      100000 3 (2 ^ Nat.log2 3) 1 (keepGe 3 x0) (mkOQ x0) (succProd x0) x0.prod
-      (genZ 3 (mkOQ x0) (succProd x0) 8 1 (2 * 2 ^ Nat.log2 3) []) = true := by
+      100000 3 (2 ^ log2 3) 1 (keepGe 3 x0) (mkOQ x0) (succProd x0) x0.prod
+      (genZ 3 (mkOQ x0) (succProd x0) 8 1 (2 * 2 ^ log2 3) []) = true := by
     decide +kernel
-  have d0 : ∀ X, Inv P X 3 (2 ^ Nat.log2 3) 1 (keepGe 3 x0) (mkOQ x0) (succProd x0) x0.prod → False :=
+  have d0 :=
     chunk_sound C _ (fun Pi N S PN fu F OQ hmem => by
-      simp only [List.mem_cons, List.not_mem_nil, or_false, Prod.mk.injEq] at hmem
+      simp only [List.mem_cons, not_mem_nil, or_false, Prod.mk.injEq] at hmem
       rcases hmem with ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
       · exact d4) _ _ _ _ _ _ _ _ (by norm_num) c0
   exact d0
@@ -2596,22 +2599,22 @@ theorem step_proof : OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H1_R1_H1_R1_H2_R1
     have hrp := Nat.prime_of_mem_primeFactors hr
     have hpos := hrp.factorization_pos_of_dvd hn0 (Nat.dvd_of_mem_primeFactors hr)
     have : ¬ 2 ≤ n.factorization r := fun he' =>
-      hr3 ((hS r).mp ⟨hrp, hr2, (hrp.pow_dvd_iff_le_factorization hn0).mpr he'⟩)
+      hr3 ((hS r).1 ⟨hrp, hr2, (hrp.pow_dvd_iff_le_factorization hn0).2 he'⟩)
     omega
   have hzn : 3 ∣ n := Nat.dvd_of_factorization_pos (by rw [he]; norm_num)
-  have hzpf : 3 ∈ n.primeFactors := Nat.mem_primeFactors.mpr ⟨by norm_num, hzn, h.2.ne'⟩
+  have hzpf : 3 ∈ n.primeFactors := Nat.mem_primeFactors.2 ⟨by norm_num, hzn, h.2.ne'⟩
   obtain ⟨hP, E⟩ := kernel_balance_one h hzpf (by norm_num) hs
   rw [Nat.factorization_def n Nat.prime_two, he] at E
   have h3P : 3 ∉ (n.primeFactors.erase 2).filter (fun r => ¬ r ∈ ({3} : Finset ℕ)) :=
-    fun h => (Finset.mem_filter.mp h).2 (Finset.mem_singleton_self 3)
+    fun h => (mem_filter.1 h).2 (Finset.mem_singleton_self 3)
   have h61P : 61 ∈ (n.primeFactors.erase 2).filter (fun r => ¬ r ∈ ({3} : Finset ℕ)) :=
-    Finset.mem_filter.mpr ⟨Finset.mem_erase.mpr ⟨by norm_num,
-      Nat.mem_primeFactors.mpr ⟨by norm_num, c61, h.2.ne'⟩⟩, by decide⟩
+    mem_filter.2 ⟨Finset.mem_erase.2 ⟨by norm_num,
+      Nat.mem_primeFactors.2 ⟨by norm_num, c61, h.2.ne'⟩⟩, by decide⟩
   have h47P : 47 ∉ (n.primeFactors.erase 2).filter (fun r => ¬ r ∈ ({3} : Finset ℕ)) :=
-    fun hq => c47 (Nat.dvd_of_mem_primeFactors (Finset.mem_of_mem_erase (Finset.mem_filter.mp hq).1))
+    fun hq => c47 (Nat.dvd_of_mem_primeFactors (Finset.mem_of_mem_erase (mem_filter.1 hq).1))
   generalize (n.primeFactors.erase 2).filter (fun r => ¬ r ∈ ({3} : Finset ℕ)) = P at hP E h3P h61P h47P
   generalize padicValNat 2 n = m at E hm hcls
-  have hn3 : ∀ {c : ℕ}, c ≠ 3 → c ∉ ({3} : Finset ℕ) := fun h h' => h (Finset.mem_singleton.mp h')
+  have hn3 : ∀ {c : ℕ}, c ≠ 3 → c ∉ ({3} : Finset ℕ) := fun h h' => h (mem_singleton.1 h')
   obtain ⟨S1, S2, S3, S4, -, S6, S7, S8⟩ :=
     facts hP (prime_dvd_prime_pow (z := 3) (e := 7) (by norm_num)) E
   have hqm : 257 ∣ 2 ^ m + 1 := dvd257 hcls
@@ -2634,11 +2637,11 @@ theorem step_proof : OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H1_R1_H1_R1_H2_R1
       rw [e]
       exact h1
     have h3 : 3 ∣ 2 ^ (m + 1) * ∏ p ∈ P, p := Nat.dvd_of_mul_dvd_mul_left (by norm_num) h2
-    rcases (Nat.Prime.dvd_mul (by norm_num)).mp h3 with h4 | h4
+    rcases (Nat.Prime.dvd_mul (by norm_num)).1 h3 with h4 | h4
     · have h5 := (Nat.prime_dvd_prime_iff_eq (by norm_num) Nat.prime_two).mp
         (Nat.Prime.dvd_of_dvd_pow (by norm_num) h4)
       exact absurd h5 (by norm_num)
-    · obtain ⟨p, hp, hpd⟩ := (Prime.dvd_finsetProd_iff (Nat.Prime.prime (by norm_num)) _).mp h4
+    · obtain ⟨p, hp, hpd⟩ := (Prime.dvd_finsetProd_iff (Nat.Prime.prime (by norm_num)) _).1 h4
       have h5 := (Nat.prime_dvd_prime_iff_eq (by norm_num) (hP p hp).1).mp hpd
       exact h3P (h5 ▸ hp)
   have e1 : (1 + 3 ^ 7 : ℕ) = 2188 := by norm_num
@@ -2658,7 +2661,7 @@ theorem step_proof : OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H1_R1_H1_R1_H2_R1
       led := hled
       hm := hm }
   refine root_false C x0 (inv_root C (fun x hx => ?_) (by decide +kernel) (fun p hp hp3 => ?_) (by norm_num) (by norm_num))
-  · simp only [x0, List.mem_cons, List.not_mem_nil, or_false] at hx
+  · simp only [x0, List.mem_cons, not_mem_nil, or_false] at hx
     rcases hx with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> assumption
   · have hpp := (hP p hp).1
     have hp2 := (hP p hp).2
