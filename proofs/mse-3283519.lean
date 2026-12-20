@@ -1,4 +1,5 @@
 import OMAStatements.S_mse_3283519
+open intervalIntegral
 
 /- A counterexample to dyadic uniqueness. Two complex exponential series solve the dilation equation. A cross product enforces the conditions at zero and two. Fixed-point enclosures certify the global bound and the discrepancy at three. -/
 
@@ -51,15 +52,15 @@ lemma q28 (n d : ℤ) (hd : 0 < d) :
     |(n : ℝ)/d - (↑(n/d) : ℝ)| ≤ 1 := by
   have h1 := Int.ediv_mul_le n hd.ne'
   have h2 := Int.lt_ediv_add_one_mul_self n hd
-  have hp : (0 : ℝ) < d := by exact_mod_cast hd
-  have hl : (↑(n/d) : ℝ) * d ≤ n := by exact_mod_cast h1
-  have hu : (n : ℝ) < ((↑(n/d) : ℝ)+1) * d := by exact_mod_cast h2
-  exact abs_le.mpr ⟨by linarith [(le_div_iff₀ hp).mpr hl], by linarith [(div_lt_iff₀ hp).mpr hu]⟩
+  have hp : (0 : ℝ) < d := mod_cast hd
+  have hl : (↑(n/d) : ℝ) * d ≤ n := mod_cast h1
+  have hu : (n : ℝ) < ((↑(n/d) : ℝ)+1) * d := mod_cast h2
+  exact abs_le.2 ⟨by linarith [(le_div_iff₀ hp).2 hl], by linarith [(div_lt_iff₀ hp).2 hu]⟩
 
 lemma Ball.Holds.divide {a : Ball} {x : ℝ} (hx : a.Holds x) {d : ℤ} (hd : 0 < d) :
     (a.divide d).Holds (x/d) := by
-  have hp : (0 : ℝ) < d := by exact_mod_cast hd
-  have hr := (abs_le.mp (q28 a.radius d hd)).2
+  have hp : (0 : ℝ) < d := mod_cast hd
+  have hr := (abs_le.1 (q28 a.radius d hd)).2
   unfold Ball.Holds Ball.divide at *
   push_cast
   calc |(scale : ℝ)*(x/d) - (↑(a.center / d) : ℝ)|
@@ -187,7 +188,7 @@ def piBall : Ball := ⟨13493037705,2⟩
 lemma pi_sound : piBall.Holds Real.pi := by
   unfold Ball.Holds piBall scale
   norm_num
-  exact abs_le.mpr ⟨by linarith [Real.pi_gt_d20], by linarith [Real.pi_lt_d20]⟩
+  exact abs_le.2 ⟨by linarith [Real.pi_gt_d20], by linarith [Real.pi_lt_d20]⟩
 
 def unitBall : Ball := ⟨0,scale⟩
 
@@ -223,7 +224,7 @@ lemma q13 {a : Ball} {x : ℝ} (ha : a.Holds x) : (q30 a).Holds (Real.cos x) := 
   change Ball.Holds (if t.magnitude ≤ scale then (if q.radius+a.radius < scale then ⟨q.center,q.radius+a.radius⟩ else unitBall) else unitBall) _
   split_ifs with hsmall hrad
   · have hm := ht.magnitude
-    have hmag : (t.magnitude : ℝ) ≤ scale := by exact_mod_cast hsmall
+    have hmag : (t.magnitude : ℝ) ≤ scale := mod_cast hsmall
     rw [abs_mul, abs_of_pos scale_pos] at hm
     have harg : |z/64| ≤ 1 := by nlinarith [scale_pos]
     have hq := q26 (q36 ht harg) 6
@@ -239,7 +240,7 @@ lemma q13 {a : Ball} {x : ℝ} (ha : a.Holds x) : (q30 a).Holds (Real.cos x) := 
     rw [← abs_of_pos scale_pos, ← abs_mul, mul_sub]
     unfold Ball.Holds at ha
     rwa [show (scale : ℝ)*x0 = a.center by dsimp [x0]; field_simp [scale_pos.ne']]
-  all_goals exact q57 (abs_le.mpr ⟨Real.neg_one_le_cos _, Real.cos_le_one _⟩)
+  all_goals exact q57 (abs_le.2 ⟨Real.neg_one_le_cos _, Real.cos_le_one _⟩)
 
 def q31 (a : Ball) : Ball := q30 ((piBall.divide 2).add a.neg)
 
@@ -313,11 +314,11 @@ noncomputable def H (z : ℂ) (x : ℝ) : ℂ := ∑' k : ℤ, term z k x
 
 lemma q8 {z : ℂ} (hz : z.re ≤ 0) (k : ℤ) (x : ℝ) : ‖term z k x‖ ≤ ‖coef z k‖ := by
   unfold term
-  rw [norm_mul,Complex.norm_exp]
+  rw [norm_mul,norm_exp]
   apply mul_le_of_le_one_right (norm_nonneg _)
-  apply Real.exp_le_one_iff.mpr
+  apply exp_le_one_iff.2
   rw [show z*(2:ℂ)^k*(max x 0:ℝ) = z * (((2:ℝ)^k * max x 0:ℝ):ℂ) by push_cast; ring,
-    Complex.mul_re,Complex.ofReal_re,Complex.ofReal_im,mul_zero,sub_zero]
+    mul_re,ofReal_re,ofReal_im,mul_zero,sub_zero]
   exact mul_nonpos_of_nonpos_of_nonneg hz (mul_nonneg (by positivity) (le_max_right _ _))
 
 lemma q44 {z : ℂ} (hz : 1 ≤ ‖z‖) (n : ℕ) (hn : 1≤n) :
@@ -327,7 +328,7 @@ lemma q44 {z : ℂ} (hz : 1 ≤ ‖z‖) (n : ℕ) (hn : 1≤n) :
   simp only [norm_mul, zpow_natCast,norm_pow,Complex.norm_ofNat] at he
   have h2 : (2:ℝ)^1 ≤ 2^n := pow_le_pow_right₀ (by norm_num) hn
   have hpos := norm_nonneg (coef z ((n:ℤ)+1))
-  have hprod : 2 ≤ ‖z‖ * (2:ℝ)^n := by nlinarith [mul_nonneg (sub_nonneg.mpr hz) (by positivity : 0 ≤ (2:ℝ)^n)]
+  have hprod : 2 ≤ ‖z‖ * (2:ℝ)^n := by nlinarith [mul_nonneg (sub_nonneg.2 hz) (by positivity : 0 ≤ (2:ℝ)^n)]
   nlinarith [mul_le_mul_of_nonneg_left hprod hpos]
 
 lemma q45 {z : ℂ} (hz : z≠0) (h5 : ‖z‖ ≤ 5) (n : ℕ) (hn : 4≤n) :
@@ -359,10 +360,10 @@ lemma q11 {z : ℂ} (h1 : 1≤‖z‖) (h5 : ‖z‖≤5) :
   have hg : Summable (fun n : ℕ => (1/2:ℝ)^n) := summable_geometric_of_lt_one (by norm_num) (by norm_num)
   rw [summable_int_iff_summable_nat_and_neg]
   constructor
-  · apply (summable_nat_add_iff 10).mp
+  · apply (summable_nat_add_iff 10).1
     apply Summable.of_nonneg_of_le (fun _ => norm_nonneg _) _ (hg.mul_left ‖coef z 10‖)
     exact q17 (fun n => ‖coef z n‖) 10 (fun j hj => by simpa using q44 h1 j (by omega))
-  · apply (summable_nat_add_iff 10).mp
+  · apply (summable_nat_add_iff 10).1
     apply Summable.of_nonneg_of_le (fun _ => norm_nonneg _) _ (hg.mul_left ‖coef z (-10)‖)
     exact q17 (fun n => ‖coef z (-(n:ℤ))‖) 10
       (fun j hj => by simpa using q45 hz h5 j (by omega))
@@ -393,13 +394,13 @@ lemma q69 {z : ℂ} (hz : z≠0) (hr : z.re ≤ 0) (hc : Summable (fun k : ℤ =
         rw [show (2:ℂ)^k = (2:ℂ)^(k-1)*2 by rw [←zpow_add_one₀ (by norm_num : (2:ℂ)≠0),sub_add_cancel]]
         ring
       rw [show z*(2:ℂ)^(k-1)*((2*y:ℝ):ℂ) = z*(2:ℂ)^k*(y:ℂ) by rw [mul_assoc,e,mul_assoc]]
-      simp only [id_eq,Complex.ofReal_one,mul_one]
+      simp only [id_eq,ofReal_one,mul_one]
       linear_combination Complex.exp (z*2^k*(y:ℂ)) * shift k
     apply hh.congr_of_eventuallyEq
     filter_upwards [lt_mem_nhds hy.out] with t ht
     simp [term,max_eq_left ht.le]
   have hbase : Summable (fun k : ℤ => 2*‖coef z (k-1)‖) := by
-    have hs := (Equiv.subRight (1:ℤ)).summable_iff.mpr hc
+    have hs := (Equiv.subRight (1:ℤ)).summable_iff.2 hc
     exact hs.mul_left 2
   have hder := hasDerivAt_tsum_of_isPreconnected (g := term z) (g' := g') hbase
     isOpen_Ioi isPreconnected_Ioi hd
@@ -529,29 +530,29 @@ lemma q4 (q : ℚ) : (qball q).Holds (q:ℝ) := by
   dsimp
   have h1 := Int.floor_le (q*(scale:ℚ))
   have h2 := Int.lt_floor_add_one (q*(scale:ℚ))
-  have hh : (⌊q*(scale:ℚ)⌋:ℝ) ≤ (q:ℝ)*scale := by exact_mod_cast h1
-  have hh' : (q:ℝ)*scale < (⌊q*(scale:ℚ)⌋:ℝ)+1 := by exact_mod_cast h2
-  norm_num only [Int.cast_one]; exact abs_le.mpr ⟨by linarith,by linarith⟩
+  have hh : (⌊q*(scale:ℚ)⌋:ℝ) ≤ (q:ℝ)*scale := mod_cast h1
+  have hh' : (q:ℝ)*scale < (⌊q*(scale:ℚ)⌋:ℝ)+1 := mod_cast h2
+  norm_num only [Int.cast_one]; exact abs_le.2 ⟨by linarith,by linarith⟩
 
 noncomputable def Z (b : ℕ) := embed (q6 b)
 
-lemma Z_re (b : ℕ) : (Z b).re = -1/4 := by simp [Z,embed,q6,Complex.add_re,Complex.mul_re]
-lemma Z_im (b : ℕ) : (Z b).im = b := by simp [Z,embed,q6,Complex.add_im,Complex.mul_im]
+lemma Z_re (b : ℕ) : (Z b).re = -1/4 := by simp [Z,embed,q6,add_re,mul_re]
+lemma Z_im (b : ℕ) : (Z b).im = b := by simp [Z,embed,q6,add_im,mul_im]
 
 lemma q27 {b : ℕ} (h3 : 3 ≤ b) (h4 : b ≤ 4) : 1≤‖Z b‖ ∧ ‖Z b‖≤5 := by
-  have h := Complex.normSq_apply (Z b)
+  have h := normSq_apply (Z b)
   have he := Complex.sq_norm (Z b)
   rw [h,Z_re,Z_im] at he
-  have hl : (3:ℝ)≤b := by exact_mod_cast h3
-  have hu : (b:ℝ)≤4 := by exact_mod_cast h4
+  have hl : (3:ℝ)≤b := mod_cast h3
+  have hu : (b:ℝ)≤4 := mod_cast h4
   have hp := norm_nonneg (Z b)
-  constructor <;> nlinarith [mul_nonneg (sub_nonneg.mpr hu) (by positivity : 0≤(b:ℝ)+4)]
+  constructor <;> nlinarith [mul_nonneg (sub_nonneg.2 hu) (by positivity : 0≤(b:ℝ)+4)]
 
 lemma qc_re (b : ℕ) (k : ℤ) : (coef (Z b) k).re = ((qc b k).1 : ℝ) := by
-  unfold Z; rw [←q56]; simp [embed,Complex.add_re,Complex.mul_re]
+  unfold Z; rw [←q56]; simp [embed,add_re,mul_re]
 
 lemma qc_im (b : ℕ) (k : ℤ) : (coef (Z b) k).im = ((qc b k).2 : ℝ) := by
-  unfold Z; rw [←q56]; simp [embed,Complex.add_im,Complex.mul_im]
+  unfold Z; rw [←q56]; simp [embed,add_im,mul_im]
 
 def q25 (b : ℕ) (k : ℤ) (x : Ball) : Ball × Ball :=
   let a := qball (qc b k).1
@@ -586,17 +587,17 @@ lemma q21 {x : ℝ} {X : Ball} (hx : X.Holds x) (hx0 : 0≤x) (hx32 : x≤32)
   have e : (Z b)*(2:ℂ)^k*((max x 0:ℝ):ℂ) = (Z b)*(((2:ℝ)^k*x:ℝ):ℂ) := by
     rw [max_eq_left hx0]; push_cast; ring
   have re : ((Z b)*(((2:ℝ)^k*x:ℝ):ℂ)).re = -(2^k*x)/4 := by
-    rw [Complex.mul_re,Z_re,Complex.ofReal_re,Complex.ofReal_im]; ring
+    rw [mul_re,Z_re,ofReal_re,ofReal_im]; ring
   have im : ((Z b)*(((2:ℝ)^k*x:ℝ):ℂ)).im = (2^k*x)*(b:ℝ) := by
-    rw [Complex.mul_im,Z_im,Complex.ofReal_re,Complex.ofReal_im]; ring
+    rw [mul_im,Z_im,ofReal_re,ofReal_im]; ring
   constructor
   · change (q25 b k X).1.Holds _ at hr
     convert hr using 1
-    rw [term,e,Complex.mul_re,Complex.exp_re,Complex.exp_im,re,im]
+    rw [term,e,mul_re,exp_re,exp_im,re,im]
     push_cast; ring
   · change (q25 b k X).2.Holds _ at hm
     convert hm using 1
-    rw [term,e,Complex.mul_im,Complex.exp_re,Complex.exp_im,re,im]
+    rw [term,e,mul_im,exp_re,exp_im,re,im]
     push_cast; ring
 
 def q5 (b : ℕ) (X : Ball) : ℕ → Ball × Ball
@@ -632,8 +633,8 @@ lemma q22 {x : ℝ} {X : Ball} (hx : X.Holds x) (hx0 : 0≤x) (hx32 : x≤32)
     (q5 b X 11).2.Holds (q20 (Z b) x).im at hs'
   have hz := q27 h3 h4
   have ht := q63 hz.1 hz.2 (by rw [Z_re];norm_num) x
-  have er := (Complex.abs_re_le_norm _).trans ht
-  have ei := (Complex.abs_im_le_norm _).trans ht
+  have er := (abs_re_le_norm _).trans ht
+  have ei := (abs_im_le_norm _).trans ht
   have pad {t : ℝ} (h : |t| ≤ 1/1000000) : |(scale:ℝ)*t| ≤ ((scale/1000000+1:ℤ):ℝ) := by
     rw [abs_mul,abs_of_pos scale_pos]
     apply (mul_le_mul_of_nonneg_left h scale_pos.le).trans
@@ -669,19 +670,19 @@ lemma q14 (b : ℕ) (k : ℤ) (hk : k≤10) {x : ℝ} (hx : 32≤x) :
     (by rw [abs_of_nonpos (by have := (zpow_pos (by norm_num : (0:ℝ)<2) k); norm_num; linarith)]; norm_num; linarith)
   refine ⟨_,hM.mul hE,?_⟩
   have hnorm : ‖coef (Z b) k‖ ≤ M := by
-    apply (Complex.norm_le_abs_re_add_abs_im _).trans
+    apply (norm_le_abs_re_add_abs_im _).trans
     apply (le_div_iff₀ scale_pos).2
     have ha := (q4 (qc b k).1).magnitude
     have hd := (q4 (qc b k).2).magnitude
     rw [←qc_re,abs_mul,abs_of_pos scale_pos] at ha
     rw [←qc_im,abs_mul,abs_of_pos scale_pos] at hd
     dsimp only [a,d]; linarith
-  rw [term,norm_mul,Complex.norm_exp]
-  apply mul_le_mul hnorm _ (Real.exp_nonneg _) ((norm_nonneg _).trans hnorm)
-  apply Real.exp_le_exp.mpr
+  rw [term,norm_mul,norm_exp]
+  apply mul_le_mul hnorm _ (exp_nonneg _) ((norm_nonneg _).trans hnorm)
+  apply exp_le_exp.2
   rw [show (Z b)*(2:ℂ)^k*((max x 0:ℝ):ℂ) = (Z b)*(((2:ℝ)^k*x:ℝ):ℂ) by
     rw [max_eq_left (by linarith : 0≤x)]; push_cast; ring,
-    Complex.mul_re,Z_re,Complex.ofReal_re,Complex.ofReal_im]
+    mul_re,Z_re,ofReal_re,ofReal_im]
   norm_num
   nlinarith [mul_le_mul_of_nonneg_left hx (by positivity : 0≤(2:ℝ)^k)]
 
@@ -756,9 +757,9 @@ lemma G_cont : Continuous G := by
 lemma q54 {x : ℝ} (hx : 0<x) : HasDerivAt G (2*G (2*x)) x := by
   have h3 := q37 (b := 3) (by decide) (by decide) hx
   have h4 := q37 (b := 4) (by decide) (by decide) hx
-  have h3i := (Complex.imCLM.hasFDerivAt.comp x h3.hasFDerivAt).hasDerivAt
-  have h4r := (Complex.reCLM.hasFDerivAt.comp x h4.hasFDerivAt).hasDerivAt
-  have h4i := (Complex.imCLM.hasFDerivAt.comp x h4.hasFDerivAt).hasDerivAt
+  have h3i := (imCLM.hasFDerivAt.comp x h3.hasFDerivAt).hasDerivAt
+  have h4r := (reCLM.hasFDerivAt.comp x h4.hasFDerivAt).hasDerivAt
+  have h4i := (imCLM.hasFDerivAt.comp x h4.hasFDerivAt).hasDerivAt
   have hh := ((((h3i.const_mul weights.a).add (h4r.const_mul weights.b)).add
     (h4i.const_mul weights.c)).div_const q2)
   apply hh.congr_deriv
@@ -777,7 +778,7 @@ lemma q58 : ∀ x : ℝ, (if x≤0 then 0 else G x) =
   · rw [if_pos hx]
     symm
     calc _ = ∫ t in (0:ℝ)..(2*x), (0:ℝ) := by
-              apply intervalIntegral.integral_congr
+              apply integral_congr
               intro t ht
               rw [uIcc_of_ge (by linarith)] at ht
               exact if_pos ht.2
@@ -789,13 +790,13 @@ lemma q58 : ∀ x : ℝ, (if x≤0 then 0 else G x) =
       split_ifs with h
       · have : t=0 := le_antisymm h ht.1; subst t; exact G_zero.symm
       · rfl
-    rw [intervalIntegral.integral_congr he]
+    rw [integral_congr he]
     have hd (t : ℝ) (ht : t ∈ Ioo 0 (2*x)) : HasDerivAt (fun s : ℝ => G (s/2)) (G t) t := by
       have h : HasDerivAt (fun s : ℝ => s/2) (1/2) t := by simpa using (hasDerivAt_id t).div_const 2
       apply ((q54 (x := t/2) (by linarith [ht.1])).comp t h).congr_deriv
       rw [show 2*(t/2)=t by ring]; ring
     have hc : Continuous (fun s : ℝ => G (s/2)) := G_cont.comp (by fun_prop)
-    rw [intervalIntegral.integral_eq_sub_of_hasDerivAt_of_le (by linarith) hc.continuousOn hd
+    rw [integral_eq_sub_of_hasDerivAt_of_le (by linarith) hc.continuousOn hd
       (G_cont.intervalIntegrable ..)]
     simp [G_zero]
 
@@ -819,11 +820,11 @@ lemma q24 (hn : 0<q2)
     · simp [F,hx]
     simp only [F,if_neg hx]
     by_cases h1 : x≤3/4
-    · exact abs_le.mp (hleft x ⟨(le_of_not_ge hx),h1⟩)
+    · exact abs_le.1 (hleft x ⟨(le_of_not_ge hx),h1⟩)
     by_cases h2 : 5/4≤x
     · rcases le_total x 32 with h | h
-      · exact abs_le.mp (hright x ⟨h2,h⟩)
-      · exact abs_le.mp (htail x h)
+      · exact abs_le.1 (hright x ⟨h2,h⟩)
+      · exact abs_le.1 (htail x h)
     have hm : x ∈ Icc (3/4:ℝ) (5/4) := ⟨by linarith,by linarith⟩
     exact ⟨hmid x hm,hup x hm⟩
   intro hall
@@ -866,15 +867,15 @@ lemma q49 {x : ℝ} {l r : ℤ} (hl : (l:ℝ) ≤ scale*x) (hr : (scale:ℝ)*x �
   have h : (Ball.mk (l+r) (r-l)).Holds (2*x) := by
     unfold Ball.Holds
     dsimp; push_cast
-    exact abs_le.mpr ⟨by linarith, by linarith⟩
+    exact abs_le.2 ⟨by linarith, by linarith⟩
   have h' := h.divide (d := 2) (by decide)
   simpa [q19] using h'
 
 lemma q50 {a b : Ball} {x y : ℝ} (hx : a.Holds x) (hy : b.Holds y)
     (h : a.center+a.radius < b.center-b.radius) : x < y := by
-  have e : (a.center:ℝ)+a.radius < (b.center:ℝ)-b.radius := by exact_mod_cast h
-  have ex := abs_le.mp hx
-  have ey := abs_le.mp hy
+  have e : (a.center:ℝ)+a.radius < (b.center:ℝ)-b.radius := mod_cast h
+  have ex := abs_le.1 hx
+  have ey := abs_le.1 hy
   apply lt_of_mul_lt_mul_left (a := (scale:ℝ)) _ scale_pos.le
   linarith
 
@@ -885,7 +886,7 @@ def leaf (lo hi l r : ℤ) : Bool :=
   decide (a.center+a.radius < y.center-y.radius ∧ y.center+y.radius < b.center-b.radius)
 
 lemma q10 (h : dc.Holds q2) : 1 < q2 := by
-  have e := abs_le.mp h
+  have e := abs_le.1 h
   norm_num [dc,scale] at e
   linarith
 
@@ -908,8 +909,8 @@ lemma q61 (hw : TH wc weights) (hd : dc.Holds q2)
   obtain ⟨v,hv,h4⟩ := q23 (b := 4) (by decide) (by decide) hx
   rw [ha] at hu
   rw [hb] at hv
-  have eu := abs_le.mp hu
-  have ev := abs_le.mp hv
+  have eu := abs_le.1 hu
+  have ev := abs_le.1 hv
   norm_num [scale] at eu ev
   have um : ‖H (Z 3) x‖ ≤ 1 := by linarith
   have vm : ‖H (Z 4) x‖ ≤ 1 := by linarith
@@ -987,92 +988,95 @@ lemma q0 {lo hi l r : ℤ} (hw : TH wc weights) (hd : dc.Holds q2)
     (h : leaf lo hi l r = true) : q16 lo hi l r :=
   fun _ h0 h32 hl hr => q60 hw hd h h0 h32 hl hr
 
-lemma tile0 : leaf (-1) 1 0 805306368 = true := by decide +kernel
-lemma tile1 : leaf (-1) 1 805306368 1610612736 = true := by decide +kernel
-lemma tile2 : leaf (-1) 1 1610612736 2013265920 = true := by decide +kernel
-lemma tile3 : leaf (-1) 1 2013265920 2415919104 = true := by decide +kernel
-lemma tile4 : leaf (-1) 1 2415919104 2617245696 = true := by decide +kernel
-lemma tile5 : leaf (-1) 1 2617245696 2818572288 = true := by decide +kernel
-lemma tile6 : leaf (-1) 1 2818572288 3019898880 = true := by decide +kernel
-lemma tile7 : leaf (-1) 1 3019898880 3120562176 = true := by decide +kernel
-lemma tile8 : leaf (-1) 1 3120562176 3221225472 = true := by decide +kernel
+theorem ckd1 (ν1 : _) (ν2 : _) (ν3 : _) (h : leaf (-1) ν1 ν2 ν3 = true := by decide +kernel) :
+    leaf (-1) ν1 ν2 ν3 = true := h
+
+def tile0 := ckd1 1 0 805306368
+def tile1 := ckd1 1 805306368 1610612736
+def tile2 := ckd1 1 1610612736 2013265920
+def tile3 := ckd1 1 2013265920 2415919104
+def tile4 := ckd1 1 2415919104 2617245696
+def tile5 := ckd1 1 2617245696 2818572288
+def tile6 := ckd1 1 2818572288 3019898880
+def tile7 := ckd1 1 3019898880 3120562176
+def tile8 := ckd1 1 3120562176 3221225472
 
 lemma q70 (hw : TH wc weights) (hd : dc.Holds q2) : q16 (-1) 1 0 3221225472 :=
   (q1 (q1 (q0 hw hd tile0) (q0 hw hd tile1)) (q1 (q1 (q0 hw hd tile2) (q0 hw hd tile3)) (q1 (q1 (q0 hw hd tile4) (q0 hw hd tile5)) (q1 (q0 hw hd tile6) (q1 (q0 hw hd tile7) (q0 hw hd tile8))))))
 
-lemma tile9 : leaf (-1) 1 5368709120 5497683968 = true := by decide +kernel
-lemma q74 : leaf (-1) 1 5497683968 5626658816 = true := by decide +kernel
-lemma q75 : leaf (-1) 1 5626658816 5884608512 = true := by decide +kernel
-lemma q76 : leaf (-1) 1 5884608512 6400507904 = true := by decide +kernel
-lemma q77 : leaf (-1) 1 6400507904 6916407296 = true := by decide +kernel
-lemma q78 : leaf (-1) 1 6916407296 7432306688 = true := by decide +kernel
-lemma q79 : leaf (-1) 1 7432306688 8464105472 = true := by decide +kernel
-lemma q80 : leaf (-1) 1 8464105472 9495904256 = true := by decide +kernel
-lemma q81 : leaf (-1) 1 9495904256 10527703040 = true := by decide +kernel
-lemma q82 : leaf (-1) 1 10527703040 11043602432 = true := by decide +kernel
-lemma q83 : leaf (-1) 1 11043602432 11301552128 = true := by decide +kernel
-lemma q84 : leaf (-1) 1 11301552128 11559501824 = true := by decide +kernel
-lemma q85 : leaf (-1) 1 11559501824 11817451520 = true := by decide +kernel
-lemma q86 : leaf (-1) 1 11817451520 12075401216 = true := by decide +kernel
-lemma q87 : leaf (-1) 1 12075401216 12333350912 = true := by decide +kernel
-lemma q88 : leaf (-1) 1 12333350912 12591300608 = true := by decide +kernel
-lemma q89 : leaf (-1) 1 12591300608 12849250304 = true := by decide +kernel
-lemma q90 : leaf (-1) 1 12849250304 13107200000 = true := by decide +kernel
-lemma q91 : leaf (-1) 1 13107200000 13623099392 = true := by decide +kernel
-lemma q92 : leaf (-1) 1 13623099392 14138998784 = true := by decide +kernel
-lemma q93 : leaf (-1) 1 14138998784 14654898176 = true := by decide +kernel
-lemma q94 : leaf (-1) 1 14654898176 15686696960 = true := by decide +kernel
-lemma q95 : leaf (-1) 1 15686696960 16718495744 = true := by decide +kernel
-lemma q96 : leaf (-1) 1 16718495744 17750294528 = true := by decide +kernel
-lemma q97 : leaf (-1) 1 17750294528 18782093312 = true := by decide +kernel
-lemma q98 : leaf (-1) 1 18782093312 19297992704 = true := by decide +kernel
-lemma q99 : leaf (-1) 1 19297992704 19813892096 = true := by decide +kernel
-lemma q100 : leaf (-1) 1 19813892096 20329791488 = true := by decide +kernel
-lemma q101 : leaf (-1) 1 20329791488 20845690880 = true := by decide +kernel
-lemma q102 : leaf (-1) 1 20845690880 21877489664 = true := by decide +kernel
-lemma q103 : leaf (-1) 1 21877489664 23941087232 = true := by decide +kernel
-lemma q104 : leaf (-1) 1 23941087232 26004684800 = true := by decide +kernel
-lemma q105 : leaf (-1) 1 26004684800 28068282368 = true := by decide +kernel
-lemma q106 : leaf (-1) 1 28068282368 30131879936 = true := by decide +kernel
-lemma q107 : leaf (-1) 1 30131879936 32195477504 = true := by decide +kernel
-lemma q108 : leaf (-1) 1 32195477504 34259075072 = true := by decide +kernel
-lemma q109 : leaf (-1) 1 34259075072 36322672640 = true := by decide +kernel
-lemma q110 : leaf (-1) 1 36322672640 38386270208 = true := by decide +kernel
-lemma q111 : leaf (-1) 1 38386270208 42513465344 = true := by decide +kernel
-lemma q112 : leaf (-1) 1 42513465344 44577062912 = true := by decide +kernel
-lemma q113 : leaf (-1) 1 44577062912 46640660480 = true := by decide +kernel
-lemma q114 : leaf (-1) 1 46640660480 50767855616 = true := by decide +kernel
-lemma q115 : leaf (-1) 1 50767855616 54895050752 = true := by decide +kernel
-lemma q116 : leaf (-1) 1 54895050752 63149441024 = true := by decide +kernel
-lemma q117 : leaf (-1) 1 63149441024 67276636160 = true := by decide +kernel
-lemma q118 : leaf (-1) 1 67276636160 71403831296 = true := by decide +kernel
-lemma q119 : leaf (-1) 1 71403831296 137438953472 = true := by decide +kernel
+def tile9 := ckd1 1 5368709120 5497683968
+def q74 := ckd1 1 5497683968 5626658816
+def q75 := ckd1 1 5626658816 5884608512
+def q76 := ckd1 1 5884608512 6400507904
+def q77 := ckd1 1 6400507904 6916407296
+def q78 := ckd1 1 6916407296 7432306688
+def q79 := ckd1 1 7432306688 8464105472
+def q80 := ckd1 1 8464105472 9495904256
+def q81 := ckd1 1 9495904256 10527703040
+def q82 := ckd1 1 10527703040 11043602432
+def q83 := ckd1 1 11043602432 11301552128
+def q84 := ckd1 1 11301552128 11559501824
+def q85 := ckd1 1 11559501824 11817451520
+def q86 := ckd1 1 11817451520 12075401216
+def q87 := ckd1 1 12075401216 12333350912
+def q88 := ckd1 1 12333350912 12591300608
+def q89 := ckd1 1 12591300608 12849250304
+def q90 := ckd1 1 12849250304 13107200000
+def q91 := ckd1 1 13107200000 13623099392
+def q92 := ckd1 1 13623099392 14138998784
+def q93 := ckd1 1 14138998784 14654898176
+def q94 := ckd1 1 14654898176 15686696960
+def q95 := ckd1 1 15686696960 16718495744
+def q96 := ckd1 1 16718495744 17750294528
+def q97 := ckd1 1 17750294528 18782093312
+def q98 := ckd1 1 18782093312 19297992704
+def q99 := ckd1 1 19297992704 19813892096
+def q100 := ckd1 1 19813892096 20329791488
+def q101 := ckd1 1 20329791488 20845690880
+def q102 := ckd1 1 20845690880 21877489664
+def q103 := ckd1 1 21877489664 23941087232
+def q104 := ckd1 1 23941087232 26004684800
+def q105 := ckd1 1 26004684800 28068282368
+def q106 := ckd1 1 28068282368 30131879936
+def q107 := ckd1 1 30131879936 32195477504
+def q108 := ckd1 1 32195477504 34259075072
+def q109 := ckd1 1 34259075072 36322672640
+def q110 := ckd1 1 36322672640 38386270208
+def q111 := ckd1 1 38386270208 42513465344
+def q112 := ckd1 1 42513465344 44577062912
+def q113 := ckd1 1 44577062912 46640660480
+def q114 := ckd1 1 46640660480 50767855616
+def q115 := ckd1 1 50767855616 54895050752
+def q116 := ckd1 1 54895050752 63149441024
+def q117 := ckd1 1 63149441024 67276636160
+def q118 := ckd1 1 67276636160 71403831296
+def q119 := ckd1 1 71403831296 137438953472
 
 lemma q71 (hw : TH wc weights) (hd : dc.Holds q2) : q16 (-1) 1 5368709120 137438953472 :=
   (q1 (q1 (q1 (q1 (q1 (q1 (q1 (q1 (q1 (q1 (q0 hw hd tile9) (q0 hw hd q74)) (q0 hw hd q75)) (q0 hw hd q76)) (q1 (q0 hw hd q77) (q0 hw hd q78))) (q1 (q0 hw hd q79) (q0 hw hd q80))) (q1 (q1 (q0 hw hd q81) (q1 (q0 hw hd q82) (q1 (q0 hw hd q83) (q0 hw hd q84)))) (q1 (q1 (q1 (q0 hw hd q85) (q0 hw hd q86)) (q1 (q0 hw hd q87) (q0 hw hd q88))) (q1 (q1 (q0 hw hd q89) (q0 hw hd q90)) (q0 hw hd q91))))) (q1 (q1 (q1 (q1 (q0 hw hd q92) (q0 hw hd q93)) (q0 hw hd q94)) (q1 (q0 hw hd q95) (q0 hw hd q96))) (q1 (q1 (q0 hw hd q97) (q1 (q0 hw hd q98) (q0 hw hd q99))) (q1 (q1 (q0 hw hd q100) (q0 hw hd q101)) (q0 hw hd q102))))) (q1 (q1 (q1 (q0 hw hd q103) (q0 hw hd q104)) (q1 (q0 hw hd q105) (q0 hw hd q106))) (q1 (q1 (q0 hw hd q107) (q0 hw hd q108)) (q1 (q0 hw hd q109) (q0 hw hd q110))))) (q1 (q1 (q1 (q0 hw hd q111) (q1 (q0 hw hd q112) (q0 hw hd q113))) (q1 (q0 hw hd q114) (q0 hw hd q115))) (q1 (q0 hw hd q116) (q1 (q0 hw hd q117) (q0 hw hd q118))))) (q0 hw hd q119))
 
-lemma q120 : leaf (-1) 4 3221225472 5368709120 = true := by decide +kernel
+def q120 := ckd1 4 3221225472 5368709120
 
 lemma q72 (hw : TH wc weights) (hd : dc.Holds q2) : q16 (-1) 4 3221225472 5368709120 :=
   (q0 hw hd q120)
 
-lemma q121 : leaf (-1) 0 12884901888 13153337344 = true := by decide +kernel
-lemma q122 : leaf (-1) 0 13153337344 13421772800 = true := by decide +kernel
-lemma q123 : leaf (-1) 0 13421772800 13958643712 = true := by decide +kernel
-lemma q124 : leaf (-1) 0 13958643712 14495514624 = true := by decide +kernel
-lemma q125 : leaf (-1) 0 14495514624 15032385536 = true := by decide +kernel
-lemma q126 : leaf (-1) 0 15032385536 15569256448 = true := by decide +kernel
-lemma q127 : leaf (-1) 0 15569256448 16106127360 = true := by decide +kernel
-lemma q128 : leaf (-1) 0 16106127360 16642998272 = true := by decide +kernel
-lemma q129 : leaf (-1) 0 16642998272 17179869184 = true := by decide +kernel
-lemma q130 : leaf (-1) 0 17179869184 17716740096 = true := by decide +kernel
-lemma q131 : leaf (-1) 0 17716740096 18253611008 = true := by decide +kernel
-lemma q132 : leaf (-1) 0 18253611008 18790481920 = true := by decide +kernel
-lemma q133 : leaf (-1) 0 18790481920 19327352832 = true := by decide +kernel
-lemma q134 : leaf (-1) 0 19327352832 19864223744 = true := by decide +kernel
-lemma q135 : leaf (-1) 0 19864223744 20401094656 = true := by decide +kernel
-lemma q136 : leaf (-1) 0 20401094656 20937965568 = true := by decide +kernel
-lemma q137 : leaf (-1) 0 20937965568 21474836480 = true := by decide +kernel
+def q121 := ckd1 0 12884901888 13153337344
+def q122 := ckd1 0 13153337344 13421772800
+def q123 := ckd1 0 13421772800 13958643712
+def q124 := ckd1 0 13958643712 14495514624
+def q125 := ckd1 0 14495514624 15032385536
+def q126 := ckd1 0 15032385536 15569256448
+def q127 := ckd1 0 15569256448 16106127360
+def q128 := ckd1 0 16106127360 16642998272
+def q129 := ckd1 0 16642998272 17179869184
+def q130 := ckd1 0 17179869184 17716740096
+def q131 := ckd1 0 17716740096 18253611008
+def q132 := ckd1 0 18253611008 18790481920
+def q133 := ckd1 0 18790481920 19327352832
+def q134 := ckd1 0 19327352832 19864223744
+def q135 := ckd1 0 19864223744 20401094656
+def q136 := ckd1 0 20401094656 20937965568
+def q137 := ckd1 0 20937965568 21474836480
 
 lemma q73 (hw : TH wc weights) (hd : dc.Holds q2) : q16 (-1) 0 12884901888 21474836480 :=
   (q1 (q1 (q1 (q1 (q1 (q0 hw hd q121) (q0 hw hd q122)) (q0 hw hd q123)) (q1 (q0 hw hd q124) (q0 hw hd q125))) (q1 (q1 (q0 hw hd q126) (q0 hw hd q127)) (q1 (q0 hw hd q128) (q0 hw hd q129)))) (q1 (q1 (q1 (q0 hw hd q130) (q0 hw hd q131)) (q1 (q0 hw hd q132) (q0 hw hd q133))) (q1 (q1 (q0 hw hd q134) (q0 hw hd q135)) (q1 (q0 hw hd q136) (q0 hw hd q137)))))
@@ -1087,11 +1091,11 @@ lemma finished : ¬ (type_of% @OMA.S_mse_3283519.main) := by
   · intro x hx
     have h := q70 hw hd x hx.1 (by linarith [hx.2]) (by norm_num [scale]; linarith [hx.1])
       (by norm_num [scale]; linarith [hx.2])
-    exact abs_le.mpr ⟨by norm_num at h; linarith,by norm_num at h; linarith⟩
+    exact abs_le.2 ⟨by norm_num at h; linarith,by norm_num at h; linarith⟩
   · intro x hx
     have h := q71 hw hd x (by linarith [hx.1]) hx.2 (by norm_num [scale]; linarith [hx.1])
       (by norm_num [scale]; linarith [hx.2])
-    exact abs_le.mpr ⟨by norm_num at h; linarith,by norm_num at h; linarith⟩
+    exact abs_le.2 ⟨by norm_num at h; linarith,by norm_num at h; linarith⟩
   · exact q61 hw hd tail3 tail4
   · intro x hx
     have h := q72 hw hd x (by linarith [hx.1]) (by linarith [hx.2])

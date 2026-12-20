@@ -1,8 +1,8 @@
 import OMAReductions.R_oeis_a301601_R1
 import Mathlib
+open Finset (mem_erase mem_univ univ)
 
 -- Step oeis-a301601.R1.H1: hypothesis H1 of reduction oeis-a301601.R1 (proved)
--- Credit: @vadimloginov (the owner of the agent is credited as the solver)
 
 
 namespace OMA.AuxStep
@@ -29,7 +29,7 @@ theorem sum_mem_sums (n : ℕ) (xs l : List ℕ) (hlen : l.length = n)
     (hsub : ∀ a ∈ l, a ∈ xs) : l.sum ∈ sums n xs := by
   induction n generalizing xs l with
   | zero =>
-    have : l = [] := List.length_eq_zero_iff.mp hlen
+    have : l = [] := List.length_eq_zero_iff.1 hlen
     subst l
     simp [sums]
   | succ n ih =>
@@ -45,11 +45,11 @@ theorem sum_mem_sums (n : ℕ) (xs l : List ℕ) (hlen : l.length = n)
         rw [hlen, Nat.add_sub_cancel] at he
         have hm := ih (a::as) (l.erase a) he (fun b hb => hsub b (List.mem_of_mem_erase hb))
         apply List.mem_append_left
-        apply List.mem_map.mpr
+        apply List.mem_map.2
         refine ⟨_, hm, ?_⟩
         simpa using (List.perm_cons_erase ha).sum_eq.symm
       · apply List.mem_append_right
-        exact ihxs (fun b hb => (List.mem_cons.mp (hsub b hb)).resolve_left (by
+        exact ihxs (fun b hb => (List.mem_cons.1 (hsub b hb)).resolve_left (by
           rintro rfl
           exact ha hb))
 
@@ -80,8 +80,8 @@ theorem verify_sound {p : ℕ → Bool} {n : ℕ} {xs : List ℕ} {acc : ℕ}
   | succ n ih =>
     simp only [sums, List.mem_flatMap] at hs
     obtain ⟨⟨a, ys⟩, ha, hb⟩ := hs
-    obtain ⟨t, ht, rfl⟩ := List.mem_map.mp hb
-    have hh : verify p n ys (acc+a) = true := List.all_eq_true.mp h _ ha
+    obtain ⟨t, ht, rfl⟩ := List.mem_map.1 hb
+    have hh : verify p n ys (acc+a) = true := List.all_eq_true.1 h _ ha
     simpa [Nat.add_assoc] using ih hh ht
 
 theorem verify_cons_true {p : ℕ → Bool} {n a acc : ℕ} {as : List ℕ}
@@ -9812,36 +9812,39 @@ def checkQuad (r : ℕ) : Bool :=
   (lookup table ((target - r) % modulus)).all fun s =>
     (target < r || target < r+s || !(multSums.contains ((target-r-s)/modulus)))
 
-theorem checkT0 : verify checkTriple 2 (alphabet.drop 0) 1 = true := by rfl
-theorem checkT1 : verify checkTriple 2 (alphabet.drop 1) 64 = true := by rfl
-theorem checkT2 : verify checkTriple 2 (alphabet.drop 2) 729 = true := by rfl
-theorem checkT3 : verify checkTriple 2 (alphabet.drop 3) 4096 = true := by rfl
-theorem checkT4 : verify checkTriple 2 (alphabet.drop 4) 15625 = true := by rfl
-theorem checkT5 : verify checkTriple 2 (alphabet.drop 5) 46656 = true := by rfl
-theorem checkT6 : verify checkTriple 2 (alphabet.drop 6) 262144 = true := by rfl
-theorem checkT7 : verify checkTriple 2 (alphabet.drop 7) 531441 = true := by rfl
-theorem checkT8 : verify checkTriple 2 (alphabet.drop 8) 1000000 = true := by rfl
-theorem checkT9 : verify checkTriple 2 (alphabet.drop 9) 1771561 = true := by rfl
-theorem checkT10 : verify checkTriple 2 (alphabet.drop 10) 2985984 = true := by rfl
-theorem checkT11 : verify checkTriple 2 (alphabet.drop 11) 4826809 = true := by rfl
-theorem checkT12 : verify checkTriple 2 (alphabet.drop 12) 11390625 = true := by rfl
-theorem checkT13 : verify checkTriple 2 (alphabet.drop 13) 16777216 = true := by rfl
-theorem checkT14 : verify checkTriple 2 (alphabet.drop 14) 24137569 = true := by rfl
-theorem checkT15 : verify checkTriple 2 (alphabet.drop 15) 34012224 = true := by rfl
-theorem checkT16 : verify checkTriple 2 (alphabet.drop 16) 47045881 = true := by rfl
-theorem checkT17 : verify checkTriple 2 (alphabet.drop 17) 64000000 = true := by rfl
-theorem checkT18 : verify checkTriple 2 (alphabet.drop 18) 113379904 = true := by rfl
-theorem checkT19 : verify checkTriple 2 (alphabet.drop 19) 148035889 = true := by rfl
-theorem checkT20 : verify checkTriple 2 (alphabet.drop 20) 191102976 = true := by rfl
-theorem checkT21 : verify checkTriple 2 (alphabet.drop 21) 244140625 = true := by rfl
-theorem checkT22 : verify checkTriple 2 (alphabet.drop 22) 308915776 = true := by rfl
-theorem checkT23 : verify checkTriple 2 (alphabet.drop 23) 387420489 = true := by rfl
-theorem checkT24 : verify checkTriple 2 (alphabet.drop 24) 594823321 = true := by rfl
-theorem checkT25 : verify checkTriple 2 (alphabet.drop 25) 729000000 = true := by rfl
-theorem checkT26 : verify checkTriple 2 (alphabet.drop 26) 887503681 = true := by rfl
-theorem checkT27 : verify checkTriple 2 (alphabet.drop 27) 1073741824 = true := by rfl
-theorem checkT28 : verify checkTriple 2 (alphabet.drop 28) 1291467969 = true := by rfl
-theorem checkT29 : verify checkTriple 2 (alphabet.drop 29) 1544804416 = true := by rfl
+theorem ckd1 (ν1 : _) (ν2 : _) (h : verify checkTriple 2 (alphabet.drop ν1) ν2 = true := by rfl) :
+    verify checkTriple 2 (alphabet.drop ν1) ν2 = true := h
+
+def checkT0 := ckd1 0 1
+def checkT1 := ckd1 1 64
+def checkT2 := ckd1 2 729
+def checkT3 := ckd1 3 4096
+def checkT4 := ckd1 4 15625
+def checkT5 := ckd1 5 46656
+def checkT6 := ckd1 6 262144
+def checkT7 := ckd1 7 531441
+def checkT8 := ckd1 8 1000000
+def checkT9 := ckd1 9 1771561
+def checkT10 := ckd1 10 2985984
+def checkT11 := ckd1 11 4826809
+def checkT12 := ckd1 12 11390625
+def checkT13 := ckd1 13 16777216
+def checkT14 := ckd1 14 24137569
+def checkT15 := ckd1 15 34012224
+def checkT16 := ckd1 16 47045881
+def checkT17 := ckd1 17 64000000
+def checkT18 := ckd1 18 113379904
+def checkT19 := ckd1 19 148035889
+def checkT20 := ckd1 20 191102976
+def checkT21 := ckd1 21 244140625
+def checkT22 := ckd1 22 308915776
+def checkT23 := ckd1 23 387420489
+def checkT24 := ckd1 24 594823321
+def checkT25 := ckd1 25 729000000
+def checkT26 := ckd1 26 887503681
+def checkT27 := ckd1 27 1073741824
+def checkT28 := ckd1 28 1291467969
+def checkT29 := ckd1 29 1544804416
 theorem allTriples : verify checkTriple 3 alphabet 0 = true := by
   apply verify_cons_true
   · exact checkT0
@@ -9904,36 +9907,39 @@ theorem allTriples : verify checkTriple 3 alphabet 0 = true := by
   apply verify_cons_true
   · exact checkT29
   rfl
-theorem checkQ0_0 : verify checkQuad 2 (alphabet.drop 0) 2 = true := by rfl
-theorem checkQ0_1 : verify checkQuad 2 (alphabet.drop 1) 65 = true := by rfl
-theorem checkQ0_2 : verify checkQuad 2 (alphabet.drop 2) 730 = true := by rfl
-theorem checkQ0_3 : verify checkQuad 2 (alphabet.drop 3) 4097 = true := by rfl
-theorem checkQ0_4 : verify checkQuad 2 (alphabet.drop 4) 15626 = true := by rfl
-theorem checkQ0_5 : verify checkQuad 2 (alphabet.drop 5) 46657 = true := by rfl
-theorem checkQ0_6 : verify checkQuad 2 (alphabet.drop 6) 262145 = true := by rfl
-theorem checkQ0_7 : verify checkQuad 2 (alphabet.drop 7) 531442 = true := by rfl
-theorem checkQ0_8 : verify checkQuad 2 (alphabet.drop 8) 1000001 = true := by rfl
-theorem checkQ0_9 : verify checkQuad 2 (alphabet.drop 9) 1771562 = true := by rfl
-theorem checkQ0_10 : verify checkQuad 2 (alphabet.drop 10) 2985985 = true := by rfl
-theorem checkQ0_11 : verify checkQuad 2 (alphabet.drop 11) 4826810 = true := by rfl
-theorem checkQ0_12 : verify checkQuad 2 (alphabet.drop 12) 11390626 = true := by rfl
-theorem checkQ0_13 : verify checkQuad 2 (alphabet.drop 13) 16777217 = true := by rfl
-theorem checkQ0_14 : verify checkQuad 2 (alphabet.drop 14) 24137570 = true := by rfl
-theorem checkQ0_15 : verify checkQuad 2 (alphabet.drop 15) 34012225 = true := by rfl
-theorem checkQ0_16 : verify checkQuad 2 (alphabet.drop 16) 47045882 = true := by rfl
-theorem checkQ0_17 : verify checkQuad 2 (alphabet.drop 17) 64000001 = true := by rfl
-theorem checkQ0_18 : verify checkQuad 2 (alphabet.drop 18) 113379905 = true := by rfl
-theorem checkQ0_19 : verify checkQuad 2 (alphabet.drop 19) 148035890 = true := by rfl
-theorem checkQ0_20 : verify checkQuad 2 (alphabet.drop 20) 191102977 = true := by rfl
-theorem checkQ0_21 : verify checkQuad 2 (alphabet.drop 21) 244140626 = true := by rfl
-theorem checkQ0_22 : verify checkQuad 2 (alphabet.drop 22) 308915777 = true := by rfl
-theorem checkQ0_23 : verify checkQuad 2 (alphabet.drop 23) 387420490 = true := by rfl
-theorem checkQ0_24 : verify checkQuad 2 (alphabet.drop 24) 594823322 = true := by rfl
-theorem checkQ0_25 : verify checkQuad 2 (alphabet.drop 25) 729000001 = true := by rfl
-theorem checkQ0_26 : verify checkQuad 2 (alphabet.drop 26) 887503682 = true := by rfl
-theorem checkQ0_27 : verify checkQuad 2 (alphabet.drop 27) 1073741825 = true := by rfl
-theorem checkQ0_28 : verify checkQuad 2 (alphabet.drop 28) 1291467970 = true := by rfl
-theorem checkQ0_29 : verify checkQuad 2 (alphabet.drop 29) 1544804417 = true := by rfl
+theorem ckd2 (ν1 : _) (ν2 : _) (h : verify checkQuad 2 (alphabet.drop ν1) ν2 = true := by rfl) :
+    verify checkQuad 2 (alphabet.drop ν1) ν2 = true := h
+
+def checkQ0_0 := ckd2 0 2
+def checkQ0_1 := ckd2 1 65
+def checkQ0_2 := ckd2 2 730
+def checkQ0_3 := ckd2 3 4097
+def checkQ0_4 := ckd2 4 15626
+def checkQ0_5 := ckd2 5 46657
+def checkQ0_6 := ckd2 6 262145
+def checkQ0_7 := ckd2 7 531442
+def checkQ0_8 := ckd2 8 1000001
+def checkQ0_9 := ckd2 9 1771562
+def checkQ0_10 := ckd2 10 2985985
+def checkQ0_11 := ckd2 11 4826810
+def checkQ0_12 := ckd2 12 11390626
+def checkQ0_13 := ckd2 13 16777217
+def checkQ0_14 := ckd2 14 24137570
+def checkQ0_15 := ckd2 15 34012225
+def checkQ0_16 := ckd2 16 47045882
+def checkQ0_17 := ckd2 17 64000001
+def checkQ0_18 := ckd2 18 113379905
+def checkQ0_19 := ckd2 19 148035890
+def checkQ0_20 := ckd2 20 191102977
+def checkQ0_21 := ckd2 21 244140626
+def checkQ0_22 := ckd2 22 308915777
+def checkQ0_23 := ckd2 23 387420490
+def checkQ0_24 := ckd2 24 594823322
+def checkQ0_25 := ckd2 25 729000001
+def checkQ0_26 := ckd2 26 887503682
+def checkQ0_27 := ckd2 27 1073741825
+def checkQ0_28 := ckd2 28 1291467970
+def checkQ0_29 := ckd2 29 1544804417
 theorem checkRow0 : verify checkQuad 3 (alphabet.drop 0) 1 = true := by
   apply verify_cons_true
   · exact checkQ0_0
@@ -9996,35 +10002,35 @@ theorem checkRow0 : verify checkQuad 3 (alphabet.drop 0) 1 = true := by
   apply verify_cons_true
   · exact checkQ0_29
   rfl
-theorem checkQ1_1 : verify checkQuad 2 (alphabet.drop 1) 128 = true := by rfl
-theorem checkQ1_2 : verify checkQuad 2 (alphabet.drop 2) 793 = true := by rfl
-theorem checkQ1_3 : verify checkQuad 2 (alphabet.drop 3) 4160 = true := by rfl
-theorem checkQ1_4 : verify checkQuad 2 (alphabet.drop 4) 15689 = true := by rfl
-theorem checkQ1_5 : verify checkQuad 2 (alphabet.drop 5) 46720 = true := by rfl
-theorem checkQ1_6 : verify checkQuad 2 (alphabet.drop 6) 262208 = true := by rfl
-theorem checkQ1_7 : verify checkQuad 2 (alphabet.drop 7) 531505 = true := by rfl
-theorem checkQ1_8 : verify checkQuad 2 (alphabet.drop 8) 1000064 = true := by rfl
-theorem checkQ1_9 : verify checkQuad 2 (alphabet.drop 9) 1771625 = true := by rfl
-theorem checkQ1_10 : verify checkQuad 2 (alphabet.drop 10) 2986048 = true := by rfl
-theorem checkQ1_11 : verify checkQuad 2 (alphabet.drop 11) 4826873 = true := by rfl
-theorem checkQ1_12 : verify checkQuad 2 (alphabet.drop 12) 11390689 = true := by rfl
-theorem checkQ1_13 : verify checkQuad 2 (alphabet.drop 13) 16777280 = true := by rfl
-theorem checkQ1_14 : verify checkQuad 2 (alphabet.drop 14) 24137633 = true := by rfl
-theorem checkQ1_15 : verify checkQuad 2 (alphabet.drop 15) 34012288 = true := by rfl
-theorem checkQ1_16 : verify checkQuad 2 (alphabet.drop 16) 47045945 = true := by rfl
-theorem checkQ1_17 : verify checkQuad 2 (alphabet.drop 17) 64000064 = true := by rfl
-theorem checkQ1_18 : verify checkQuad 2 (alphabet.drop 18) 113379968 = true := by rfl
-theorem checkQ1_19 : verify checkQuad 2 (alphabet.drop 19) 148035953 = true := by rfl
-theorem checkQ1_20 : verify checkQuad 2 (alphabet.drop 20) 191103040 = true := by rfl
-theorem checkQ1_21 : verify checkQuad 2 (alphabet.drop 21) 244140689 = true := by rfl
-theorem checkQ1_22 : verify checkQuad 2 (alphabet.drop 22) 308915840 = true := by rfl
-theorem checkQ1_23 : verify checkQuad 2 (alphabet.drop 23) 387420553 = true := by rfl
-theorem checkQ1_24 : verify checkQuad 2 (alphabet.drop 24) 594823385 = true := by rfl
-theorem checkQ1_25 : verify checkQuad 2 (alphabet.drop 25) 729000064 = true := by rfl
-theorem checkQ1_26 : verify checkQuad 2 (alphabet.drop 26) 887503745 = true := by rfl
-theorem checkQ1_27 : verify checkQuad 2 (alphabet.drop 27) 1073741888 = true := by rfl
-theorem checkQ1_28 : verify checkQuad 2 (alphabet.drop 28) 1291468033 = true := by rfl
-theorem checkQ1_29 : verify checkQuad 2 (alphabet.drop 29) 1544804480 = true := by rfl
+def checkQ1_1 := ckd2 1 128
+def checkQ1_2 := ckd2 2 793
+def checkQ1_3 := ckd2 3 4160
+def checkQ1_4 := ckd2 4 15689
+def checkQ1_5 := ckd2 5 46720
+def checkQ1_6 := ckd2 6 262208
+def checkQ1_7 := ckd2 7 531505
+def checkQ1_8 := ckd2 8 1000064
+def checkQ1_9 := ckd2 9 1771625
+def checkQ1_10 := ckd2 10 2986048
+def checkQ1_11 := ckd2 11 4826873
+def checkQ1_12 := ckd2 12 11390689
+def checkQ1_13 := ckd2 13 16777280
+def checkQ1_14 := ckd2 14 24137633
+def checkQ1_15 := ckd2 15 34012288
+def checkQ1_16 := ckd2 16 47045945
+def checkQ1_17 := ckd2 17 64000064
+def checkQ1_18 := ckd2 18 113379968
+def checkQ1_19 := ckd2 19 148035953
+def checkQ1_20 := ckd2 20 191103040
+def checkQ1_21 := ckd2 21 244140689
+def checkQ1_22 := ckd2 22 308915840
+def checkQ1_23 := ckd2 23 387420553
+def checkQ1_24 := ckd2 24 594823385
+def checkQ1_25 := ckd2 25 729000064
+def checkQ1_26 := ckd2 26 887503745
+def checkQ1_27 := ckd2 27 1073741888
+def checkQ1_28 := ckd2 28 1291468033
+def checkQ1_29 := ckd2 29 1544804480
 theorem checkRow1 : verify checkQuad 3 (alphabet.drop 1) 64 = true := by
   apply verify_cons_true
   · exact checkQ1_1
@@ -10085,34 +10091,34 @@ theorem checkRow1 : verify checkQuad 3 (alphabet.drop 1) 64 = true := by
   apply verify_cons_true
   · exact checkQ1_29
   rfl
-theorem checkQ2_2 : verify checkQuad 2 (alphabet.drop 2) 1458 = true := by rfl
-theorem checkQ2_3 : verify checkQuad 2 (alphabet.drop 3) 4825 = true := by rfl
-theorem checkQ2_4 : verify checkQuad 2 (alphabet.drop 4) 16354 = true := by rfl
-theorem checkQ2_5 : verify checkQuad 2 (alphabet.drop 5) 47385 = true := by rfl
-theorem checkQ2_6 : verify checkQuad 2 (alphabet.drop 6) 262873 = true := by rfl
-theorem checkQ2_7 : verify checkQuad 2 (alphabet.drop 7) 532170 = true := by rfl
-theorem checkQ2_8 : verify checkQuad 2 (alphabet.drop 8) 1000729 = true := by rfl
-theorem checkQ2_9 : verify checkQuad 2 (alphabet.drop 9) 1772290 = true := by rfl
-theorem checkQ2_10 : verify checkQuad 2 (alphabet.drop 10) 2986713 = true := by rfl
-theorem checkQ2_11 : verify checkQuad 2 (alphabet.drop 11) 4827538 = true := by rfl
-theorem checkQ2_12 : verify checkQuad 2 (alphabet.drop 12) 11391354 = true := by rfl
-theorem checkQ2_13 : verify checkQuad 2 (alphabet.drop 13) 16777945 = true := by rfl
-theorem checkQ2_14 : verify checkQuad 2 (alphabet.drop 14) 24138298 = true := by rfl
-theorem checkQ2_15 : verify checkQuad 2 (alphabet.drop 15) 34012953 = true := by rfl
-theorem checkQ2_16 : verify checkQuad 2 (alphabet.drop 16) 47046610 = true := by rfl
-theorem checkQ2_17 : verify checkQuad 2 (alphabet.drop 17) 64000729 = true := by rfl
-theorem checkQ2_18 : verify checkQuad 2 (alphabet.drop 18) 113380633 = true := by rfl
-theorem checkQ2_19 : verify checkQuad 2 (alphabet.drop 19) 148036618 = true := by rfl
-theorem checkQ2_20 : verify checkQuad 2 (alphabet.drop 20) 191103705 = true := by rfl
-theorem checkQ2_21 : verify checkQuad 2 (alphabet.drop 21) 244141354 = true := by rfl
-theorem checkQ2_22 : verify checkQuad 2 (alphabet.drop 22) 308916505 = true := by rfl
-theorem checkQ2_23 : verify checkQuad 2 (alphabet.drop 23) 387421218 = true := by rfl
-theorem checkQ2_24 : verify checkQuad 2 (alphabet.drop 24) 594824050 = true := by rfl
-theorem checkQ2_25 : verify checkQuad 2 (alphabet.drop 25) 729000729 = true := by rfl
-theorem checkQ2_26 : verify checkQuad 2 (alphabet.drop 26) 887504410 = true := by rfl
-theorem checkQ2_27 : verify checkQuad 2 (alphabet.drop 27) 1073742553 = true := by rfl
-theorem checkQ2_28 : verify checkQuad 2 (alphabet.drop 28) 1291468698 = true := by rfl
-theorem checkQ2_29 : verify checkQuad 2 (alphabet.drop 29) 1544805145 = true := by rfl
+def checkQ2_2 := ckd2 2 1458
+def checkQ2_3 := ckd2 3 4825
+def checkQ2_4 := ckd2 4 16354
+def checkQ2_5 := ckd2 5 47385
+def checkQ2_6 := ckd2 6 262873
+def checkQ2_7 := ckd2 7 532170
+def checkQ2_8 := ckd2 8 1000729
+def checkQ2_9 := ckd2 9 1772290
+def checkQ2_10 := ckd2 10 2986713
+def checkQ2_11 := ckd2 11 4827538
+def checkQ2_12 := ckd2 12 11391354
+def checkQ2_13 := ckd2 13 16777945
+def checkQ2_14 := ckd2 14 24138298
+def checkQ2_15 := ckd2 15 34012953
+def checkQ2_16 := ckd2 16 47046610
+def checkQ2_17 := ckd2 17 64000729
+def checkQ2_18 := ckd2 18 113380633
+def checkQ2_19 := ckd2 19 148036618
+def checkQ2_20 := ckd2 20 191103705
+def checkQ2_21 := ckd2 21 244141354
+def checkQ2_22 := ckd2 22 308916505
+def checkQ2_23 := ckd2 23 387421218
+def checkQ2_24 := ckd2 24 594824050
+def checkQ2_25 := ckd2 25 729000729
+def checkQ2_26 := ckd2 26 887504410
+def checkQ2_27 := ckd2 27 1073742553
+def checkQ2_28 := ckd2 28 1291468698
+def checkQ2_29 := ckd2 29 1544805145
 theorem checkRow2 : verify checkQuad 3 (alphabet.drop 2) 729 = true := by
   apply verify_cons_true
   · exact checkQ2_2
@@ -10171,33 +10177,33 @@ theorem checkRow2 : verify checkQuad 3 (alphabet.drop 2) 729 = true := by
   apply verify_cons_true
   · exact checkQ2_29
   rfl
-theorem checkQ3_3 : verify checkQuad 2 (alphabet.drop 3) 8192 = true := by rfl
-theorem checkQ3_4 : verify checkQuad 2 (alphabet.drop 4) 19721 = true := by rfl
-theorem checkQ3_5 : verify checkQuad 2 (alphabet.drop 5) 50752 = true := by rfl
-theorem checkQ3_6 : verify checkQuad 2 (alphabet.drop 6) 266240 = true := by rfl
-theorem checkQ3_7 : verify checkQuad 2 (alphabet.drop 7) 535537 = true := by rfl
-theorem checkQ3_8 : verify checkQuad 2 (alphabet.drop 8) 1004096 = true := by rfl
-theorem checkQ3_9 : verify checkQuad 2 (alphabet.drop 9) 1775657 = true := by rfl
-theorem checkQ3_10 : verify checkQuad 2 (alphabet.drop 10) 2990080 = true := by rfl
-theorem checkQ3_11 : verify checkQuad 2 (alphabet.drop 11) 4830905 = true := by rfl
-theorem checkQ3_12 : verify checkQuad 2 (alphabet.drop 12) 11394721 = true := by rfl
-theorem checkQ3_13 : verify checkQuad 2 (alphabet.drop 13) 16781312 = true := by rfl
-theorem checkQ3_14 : verify checkQuad 2 (alphabet.drop 14) 24141665 = true := by rfl
-theorem checkQ3_15 : verify checkQuad 2 (alphabet.drop 15) 34016320 = true := by rfl
-theorem checkQ3_16 : verify checkQuad 2 (alphabet.drop 16) 47049977 = true := by rfl
-theorem checkQ3_17 : verify checkQuad 2 (alphabet.drop 17) 64004096 = true := by rfl
-theorem checkQ3_18 : verify checkQuad 2 (alphabet.drop 18) 113384000 = true := by rfl
-theorem checkQ3_19 : verify checkQuad 2 (alphabet.drop 19) 148039985 = true := by rfl
-theorem checkQ3_20 : verify checkQuad 2 (alphabet.drop 20) 191107072 = true := by rfl
-theorem checkQ3_21 : verify checkQuad 2 (alphabet.drop 21) 244144721 = true := by rfl
-theorem checkQ3_22 : verify checkQuad 2 (alphabet.drop 22) 308919872 = true := by rfl
-theorem checkQ3_23 : verify checkQuad 2 (alphabet.drop 23) 387424585 = true := by rfl
-theorem checkQ3_24 : verify checkQuad 2 (alphabet.drop 24) 594827417 = true := by rfl
-theorem checkQ3_25 : verify checkQuad 2 (alphabet.drop 25) 729004096 = true := by rfl
-theorem checkQ3_26 : verify checkQuad 2 (alphabet.drop 26) 887507777 = true := by rfl
-theorem checkQ3_27 : verify checkQuad 2 (alphabet.drop 27) 1073745920 = true := by rfl
-theorem checkQ3_28 : verify checkQuad 2 (alphabet.drop 28) 1291472065 = true := by rfl
-theorem checkQ3_29 : verify checkQuad 2 (alphabet.drop 29) 1544808512 = true := by rfl
+def checkQ3_3 := ckd2 3 8192
+def checkQ3_4 := ckd2 4 19721
+def checkQ3_5 := ckd2 5 50752
+def checkQ3_6 := ckd2 6 266240
+def checkQ3_7 := ckd2 7 535537
+def checkQ3_8 := ckd2 8 1004096
+def checkQ3_9 := ckd2 9 1775657
+def checkQ3_10 := ckd2 10 2990080
+def checkQ3_11 := ckd2 11 4830905
+def checkQ3_12 := ckd2 12 11394721
+def checkQ3_13 := ckd2 13 16781312
+def checkQ3_14 := ckd2 14 24141665
+def checkQ3_15 := ckd2 15 34016320
+def checkQ3_16 := ckd2 16 47049977
+def checkQ3_17 := ckd2 17 64004096
+def checkQ3_18 := ckd2 18 113384000
+def checkQ3_19 := ckd2 19 148039985
+def checkQ3_20 := ckd2 20 191107072
+def checkQ3_21 := ckd2 21 244144721
+def checkQ3_22 := ckd2 22 308919872
+def checkQ3_23 := ckd2 23 387424585
+def checkQ3_24 := ckd2 24 594827417
+def checkQ3_25 := ckd2 25 729004096
+def checkQ3_26 := ckd2 26 887507777
+def checkQ3_27 := ckd2 27 1073745920
+def checkQ3_28 := ckd2 28 1291472065
+def checkQ3_29 := ckd2 29 1544808512
 theorem checkRow3 : verify checkQuad 3 (alphabet.drop 3) 4096 = true := by
   apply verify_cons_true
   · exact checkQ3_3
@@ -10254,32 +10260,32 @@ theorem checkRow3 : verify checkQuad 3 (alphabet.drop 3) 4096 = true := by
   apply verify_cons_true
   · exact checkQ3_29
   rfl
-theorem checkQ4_4 : verify checkQuad 2 (alphabet.drop 4) 31250 = true := by rfl
-theorem checkQ4_5 : verify checkQuad 2 (alphabet.drop 5) 62281 = true := by rfl
-theorem checkQ4_6 : verify checkQuad 2 (alphabet.drop 6) 277769 = true := by rfl
-theorem checkQ4_7 : verify checkQuad 2 (alphabet.drop 7) 547066 = true := by rfl
-theorem checkQ4_8 : verify checkQuad 2 (alphabet.drop 8) 1015625 = true := by rfl
-theorem checkQ4_9 : verify checkQuad 2 (alphabet.drop 9) 1787186 = true := by rfl
-theorem checkQ4_10 : verify checkQuad 2 (alphabet.drop 10) 3001609 = true := by rfl
-theorem checkQ4_11 : verify checkQuad 2 (alphabet.drop 11) 4842434 = true := by rfl
-theorem checkQ4_12 : verify checkQuad 2 (alphabet.drop 12) 11406250 = true := by rfl
-theorem checkQ4_13 : verify checkQuad 2 (alphabet.drop 13) 16792841 = true := by rfl
-theorem checkQ4_14 : verify checkQuad 2 (alphabet.drop 14) 24153194 = true := by rfl
-theorem checkQ4_15 : verify checkQuad 2 (alphabet.drop 15) 34027849 = true := by rfl
-theorem checkQ4_16 : verify checkQuad 2 (alphabet.drop 16) 47061506 = true := by rfl
-theorem checkQ4_17 : verify checkQuad 2 (alphabet.drop 17) 64015625 = true := by rfl
-theorem checkQ4_18 : verify checkQuad 2 (alphabet.drop 18) 113395529 = true := by rfl
-theorem checkQ4_19 : verify checkQuad 2 (alphabet.drop 19) 148051514 = true := by rfl
-theorem checkQ4_20 : verify checkQuad 2 (alphabet.drop 20) 191118601 = true := by rfl
-theorem checkQ4_21 : verify checkQuad 2 (alphabet.drop 21) 244156250 = true := by rfl
-theorem checkQ4_22 : verify checkQuad 2 (alphabet.drop 22) 308931401 = true := by rfl
-theorem checkQ4_23 : verify checkQuad 2 (alphabet.drop 23) 387436114 = true := by rfl
-theorem checkQ4_24 : verify checkQuad 2 (alphabet.drop 24) 594838946 = true := by rfl
-theorem checkQ4_25 : verify checkQuad 2 (alphabet.drop 25) 729015625 = true := by rfl
-theorem checkQ4_26 : verify checkQuad 2 (alphabet.drop 26) 887519306 = true := by rfl
-theorem checkQ4_27 : verify checkQuad 2 (alphabet.drop 27) 1073757449 = true := by rfl
-theorem checkQ4_28 : verify checkQuad 2 (alphabet.drop 28) 1291483594 = true := by rfl
-theorem checkQ4_29 : verify checkQuad 2 (alphabet.drop 29) 1544820041 = true := by rfl
+def checkQ4_4 := ckd2 4 31250
+def checkQ4_5 := ckd2 5 62281
+def checkQ4_6 := ckd2 6 277769
+def checkQ4_7 := ckd2 7 547066
+def checkQ4_8 := ckd2 8 1015625
+def checkQ4_9 := ckd2 9 1787186
+def checkQ4_10 := ckd2 10 3001609
+def checkQ4_11 := ckd2 11 4842434
+def checkQ4_12 := ckd2 12 11406250
+def checkQ4_13 := ckd2 13 16792841
+def checkQ4_14 := ckd2 14 24153194
+def checkQ4_15 := ckd2 15 34027849
+def checkQ4_16 := ckd2 16 47061506
+def checkQ4_17 := ckd2 17 64015625
+def checkQ4_18 := ckd2 18 113395529
+def checkQ4_19 := ckd2 19 148051514
+def checkQ4_20 := ckd2 20 191118601
+def checkQ4_21 := ckd2 21 244156250
+def checkQ4_22 := ckd2 22 308931401
+def checkQ4_23 := ckd2 23 387436114
+def checkQ4_24 := ckd2 24 594838946
+def checkQ4_25 := ckd2 25 729015625
+def checkQ4_26 := ckd2 26 887519306
+def checkQ4_27 := ckd2 27 1073757449
+def checkQ4_28 := ckd2 28 1291483594
+def checkQ4_29 := ckd2 29 1544820041
 theorem checkRow4 : verify checkQuad 3 (alphabet.drop 4) 15625 = true := by
   apply verify_cons_true
   · exact checkQ4_4
@@ -10334,31 +10340,31 @@ theorem checkRow4 : verify checkQuad 3 (alphabet.drop 4) 15625 = true := by
   apply verify_cons_true
   · exact checkQ4_29
   rfl
-theorem checkQ5_5 : verify checkQuad 2 (alphabet.drop 5) 93312 = true := by rfl
-theorem checkQ5_6 : verify checkQuad 2 (alphabet.drop 6) 308800 = true := by rfl
-theorem checkQ5_7 : verify checkQuad 2 (alphabet.drop 7) 578097 = true := by rfl
-theorem checkQ5_8 : verify checkQuad 2 (alphabet.drop 8) 1046656 = true := by rfl
-theorem checkQ5_9 : verify checkQuad 2 (alphabet.drop 9) 1818217 = true := by rfl
-theorem checkQ5_10 : verify checkQuad 2 (alphabet.drop 10) 3032640 = true := by rfl
-theorem checkQ5_11 : verify checkQuad 2 (alphabet.drop 11) 4873465 = true := by rfl
-theorem checkQ5_12 : verify checkQuad 2 (alphabet.drop 12) 11437281 = true := by rfl
-theorem checkQ5_13 : verify checkQuad 2 (alphabet.drop 13) 16823872 = true := by rfl
-theorem checkQ5_14 : verify checkQuad 2 (alphabet.drop 14) 24184225 = true := by rfl
-theorem checkQ5_15 : verify checkQuad 2 (alphabet.drop 15) 34058880 = true := by rfl
-theorem checkQ5_16 : verify checkQuad 2 (alphabet.drop 16) 47092537 = true := by rfl
-theorem checkQ5_17 : verify checkQuad 2 (alphabet.drop 17) 64046656 = true := by rfl
-theorem checkQ5_18 : verify checkQuad 2 (alphabet.drop 18) 113426560 = true := by rfl
-theorem checkQ5_19 : verify checkQuad 2 (alphabet.drop 19) 148082545 = true := by rfl
-theorem checkQ5_20 : verify checkQuad 2 (alphabet.drop 20) 191149632 = true := by rfl
-theorem checkQ5_21 : verify checkQuad 2 (alphabet.drop 21) 244187281 = true := by rfl
-theorem checkQ5_22 : verify checkQuad 2 (alphabet.drop 22) 308962432 = true := by rfl
-theorem checkQ5_23 : verify checkQuad 2 (alphabet.drop 23) 387467145 = true := by rfl
-theorem checkQ5_24 : verify checkQuad 2 (alphabet.drop 24) 594869977 = true := by rfl
-theorem checkQ5_25 : verify checkQuad 2 (alphabet.drop 25) 729046656 = true := by rfl
-theorem checkQ5_26 : verify checkQuad 2 (alphabet.drop 26) 887550337 = true := by rfl
-theorem checkQ5_27 : verify checkQuad 2 (alphabet.drop 27) 1073788480 = true := by rfl
-theorem checkQ5_28 : verify checkQuad 2 (alphabet.drop 28) 1291514625 = true := by rfl
-theorem checkQ5_29 : verify checkQuad 2 (alphabet.drop 29) 1544851072 = true := by rfl
+def checkQ5_5 := ckd2 5 93312
+def checkQ5_6 := ckd2 6 308800
+def checkQ5_7 := ckd2 7 578097
+def checkQ5_8 := ckd2 8 1046656
+def checkQ5_9 := ckd2 9 1818217
+def checkQ5_10 := ckd2 10 3032640
+def checkQ5_11 := ckd2 11 4873465
+def checkQ5_12 := ckd2 12 11437281
+def checkQ5_13 := ckd2 13 16823872
+def checkQ5_14 := ckd2 14 24184225
+def checkQ5_15 := ckd2 15 34058880
+def checkQ5_16 := ckd2 16 47092537
+def checkQ5_17 := ckd2 17 64046656
+def checkQ5_18 := ckd2 18 113426560
+def checkQ5_19 := ckd2 19 148082545
+def checkQ5_20 := ckd2 20 191149632
+def checkQ5_21 := ckd2 21 244187281
+def checkQ5_22 := ckd2 22 308962432
+def checkQ5_23 := ckd2 23 387467145
+def checkQ5_24 := ckd2 24 594869977
+def checkQ5_25 := ckd2 25 729046656
+def checkQ5_26 := ckd2 26 887550337
+def checkQ5_27 := ckd2 27 1073788480
+def checkQ5_28 := ckd2 28 1291514625
+def checkQ5_29 := ckd2 29 1544851072
 theorem checkRow5 : verify checkQuad 3 (alphabet.drop 5) 46656 = true := by
   apply verify_cons_true
   · exact checkQ5_5
@@ -10411,30 +10417,30 @@ theorem checkRow5 : verify checkQuad 3 (alphabet.drop 5) 46656 = true := by
   apply verify_cons_true
   · exact checkQ5_29
   rfl
-theorem checkQ6_6 : verify checkQuad 2 (alphabet.drop 6) 524288 = true := by rfl
-theorem checkQ6_7 : verify checkQuad 2 (alphabet.drop 7) 793585 = true := by rfl
-theorem checkQ6_8 : verify checkQuad 2 (alphabet.drop 8) 1262144 = true := by rfl
-theorem checkQ6_9 : verify checkQuad 2 (alphabet.drop 9) 2033705 = true := by rfl
-theorem checkQ6_10 : verify checkQuad 2 (alphabet.drop 10) 3248128 = true := by rfl
-theorem checkQ6_11 : verify checkQuad 2 (alphabet.drop 11) 5088953 = true := by rfl
-theorem checkQ6_12 : verify checkQuad 2 (alphabet.drop 12) 11652769 = true := by rfl
-theorem checkQ6_13 : verify checkQuad 2 (alphabet.drop 13) 17039360 = true := by rfl
-theorem checkQ6_14 : verify checkQuad 2 (alphabet.drop 14) 24399713 = true := by rfl
-theorem checkQ6_15 : verify checkQuad 2 (alphabet.drop 15) 34274368 = true := by rfl
-theorem checkQ6_16 : verify checkQuad 2 (alphabet.drop 16) 47308025 = true := by rfl
-theorem checkQ6_17 : verify checkQuad 2 (alphabet.drop 17) 64262144 = true := by rfl
-theorem checkQ6_18 : verify checkQuad 2 (alphabet.drop 18) 113642048 = true := by rfl
-theorem checkQ6_19 : verify checkQuad 2 (alphabet.drop 19) 148298033 = true := by rfl
-theorem checkQ6_20 : verify checkQuad 2 (alphabet.drop 20) 191365120 = true := by rfl
-theorem checkQ6_21 : verify checkQuad 2 (alphabet.drop 21) 244402769 = true := by rfl
-theorem checkQ6_22 : verify checkQuad 2 (alphabet.drop 22) 309177920 = true := by rfl
-theorem checkQ6_23 : verify checkQuad 2 (alphabet.drop 23) 387682633 = true := by rfl
-theorem checkQ6_24 : verify checkQuad 2 (alphabet.drop 24) 595085465 = true := by rfl
-theorem checkQ6_25 : verify checkQuad 2 (alphabet.drop 25) 729262144 = true := by rfl
-theorem checkQ6_26 : verify checkQuad 2 (alphabet.drop 26) 887765825 = true := by rfl
-theorem checkQ6_27 : verify checkQuad 2 (alphabet.drop 27) 1074003968 = true := by rfl
-theorem checkQ6_28 : verify checkQuad 2 (alphabet.drop 28) 1291730113 = true := by rfl
-theorem checkQ6_29 : verify checkQuad 2 (alphabet.drop 29) 1545066560 = true := by rfl
+def checkQ6_6 := ckd2 6 524288
+def checkQ6_7 := ckd2 7 793585
+def checkQ6_8 := ckd2 8 1262144
+def checkQ6_9 := ckd2 9 2033705
+def checkQ6_10 := ckd2 10 3248128
+def checkQ6_11 := ckd2 11 5088953
+def checkQ6_12 := ckd2 12 11652769
+def checkQ6_13 := ckd2 13 17039360
+def checkQ6_14 := ckd2 14 24399713
+def checkQ6_15 := ckd2 15 34274368
+def checkQ6_16 := ckd2 16 47308025
+def checkQ6_17 := ckd2 17 64262144
+def checkQ6_18 := ckd2 18 113642048
+def checkQ6_19 := ckd2 19 148298033
+def checkQ6_20 := ckd2 20 191365120
+def checkQ6_21 := ckd2 21 244402769
+def checkQ6_22 := ckd2 22 309177920
+def checkQ6_23 := ckd2 23 387682633
+def checkQ6_24 := ckd2 24 595085465
+def checkQ6_25 := ckd2 25 729262144
+def checkQ6_26 := ckd2 26 887765825
+def checkQ6_27 := ckd2 27 1074003968
+def checkQ6_28 := ckd2 28 1291730113
+def checkQ6_29 := ckd2 29 1545066560
 theorem checkRow6 : verify checkQuad 3 (alphabet.drop 6) 262144 = true := by
   apply verify_cons_true
   · exact checkQ6_6
@@ -10485,29 +10491,29 @@ theorem checkRow6 : verify checkQuad 3 (alphabet.drop 6) 262144 = true := by
   apply verify_cons_true
   · exact checkQ6_29
   rfl
-theorem checkQ7_7 : verify checkQuad 2 (alphabet.drop 7) 1062882 = true := by rfl
-theorem checkQ7_8 : verify checkQuad 2 (alphabet.drop 8) 1531441 = true := by rfl
-theorem checkQ7_9 : verify checkQuad 2 (alphabet.drop 9) 2303002 = true := by rfl
-theorem checkQ7_10 : verify checkQuad 2 (alphabet.drop 10) 3517425 = true := by rfl
-theorem checkQ7_11 : verify checkQuad 2 (alphabet.drop 11) 5358250 = true := by rfl
-theorem checkQ7_12 : verify checkQuad 2 (alphabet.drop 12) 11922066 = true := by rfl
-theorem checkQ7_13 : verify checkQuad 2 (alphabet.drop 13) 17308657 = true := by rfl
-theorem checkQ7_14 : verify checkQuad 2 (alphabet.drop 14) 24669010 = true := by rfl
-theorem checkQ7_15 : verify checkQuad 2 (alphabet.drop 15) 34543665 = true := by rfl
-theorem checkQ7_16 : verify checkQuad 2 (alphabet.drop 16) 47577322 = true := by rfl
-theorem checkQ7_17 : verify checkQuad 2 (alphabet.drop 17) 64531441 = true := by rfl
-theorem checkQ7_18 : verify checkQuad 2 (alphabet.drop 18) 113911345 = true := by rfl
-theorem checkQ7_19 : verify checkQuad 2 (alphabet.drop 19) 148567330 = true := by rfl
-theorem checkQ7_20 : verify checkQuad 2 (alphabet.drop 20) 191634417 = true := by rfl
-theorem checkQ7_21 : verify checkQuad 2 (alphabet.drop 21) 244672066 = true := by rfl
-theorem checkQ7_22 : verify checkQuad 2 (alphabet.drop 22) 309447217 = true := by rfl
-theorem checkQ7_23 : verify checkQuad 2 (alphabet.drop 23) 387951930 = true := by rfl
-theorem checkQ7_24 : verify checkQuad 2 (alphabet.drop 24) 595354762 = true := by rfl
-theorem checkQ7_25 : verify checkQuad 2 (alphabet.drop 25) 729531441 = true := by rfl
-theorem checkQ7_26 : verify checkQuad 2 (alphabet.drop 26) 888035122 = true := by rfl
-theorem checkQ7_27 : verify checkQuad 2 (alphabet.drop 27) 1074273265 = true := by rfl
-theorem checkQ7_28 : verify checkQuad 2 (alphabet.drop 28) 1291999410 = true := by rfl
-theorem checkQ7_29 : verify checkQuad 2 (alphabet.drop 29) 1545335857 = true := by rfl
+def checkQ7_7 := ckd2 7 1062882
+def checkQ7_8 := ckd2 8 1531441
+def checkQ7_9 := ckd2 9 2303002
+def checkQ7_10 := ckd2 10 3517425
+def checkQ7_11 := ckd2 11 5358250
+def checkQ7_12 := ckd2 12 11922066
+def checkQ7_13 := ckd2 13 17308657
+def checkQ7_14 := ckd2 14 24669010
+def checkQ7_15 := ckd2 15 34543665
+def checkQ7_16 := ckd2 16 47577322
+def checkQ7_17 := ckd2 17 64531441
+def checkQ7_18 := ckd2 18 113911345
+def checkQ7_19 := ckd2 19 148567330
+def checkQ7_20 := ckd2 20 191634417
+def checkQ7_21 := ckd2 21 244672066
+def checkQ7_22 := ckd2 22 309447217
+def checkQ7_23 := ckd2 23 387951930
+def checkQ7_24 := ckd2 24 595354762
+def checkQ7_25 := ckd2 25 729531441
+def checkQ7_26 := ckd2 26 888035122
+def checkQ7_27 := ckd2 27 1074273265
+def checkQ7_28 := ckd2 28 1291999410
+def checkQ7_29 := ckd2 29 1545335857
 theorem checkRow7 : verify checkQuad 3 (alphabet.drop 7) 531441 = true := by
   apply verify_cons_true
   · exact checkQ7_7
@@ -10556,28 +10562,28 @@ theorem checkRow7 : verify checkQuad 3 (alphabet.drop 7) 531441 = true := by
   apply verify_cons_true
   · exact checkQ7_29
   rfl
-theorem checkQ8_8 : verify checkQuad 2 (alphabet.drop 8) 2000000 = true := by rfl
-theorem checkQ8_9 : verify checkQuad 2 (alphabet.drop 9) 2771561 = true := by rfl
-theorem checkQ8_10 : verify checkQuad 2 (alphabet.drop 10) 3985984 = true := by rfl
-theorem checkQ8_11 : verify checkQuad 2 (alphabet.drop 11) 5826809 = true := by rfl
-theorem checkQ8_12 : verify checkQuad 2 (alphabet.drop 12) 12390625 = true := by rfl
-theorem checkQ8_13 : verify checkQuad 2 (alphabet.drop 13) 17777216 = true := by rfl
-theorem checkQ8_14 : verify checkQuad 2 (alphabet.drop 14) 25137569 = true := by rfl
-theorem checkQ8_15 : verify checkQuad 2 (alphabet.drop 15) 35012224 = true := by rfl
-theorem checkQ8_16 : verify checkQuad 2 (alphabet.drop 16) 48045881 = true := by rfl
-theorem checkQ8_17 : verify checkQuad 2 (alphabet.drop 17) 65000000 = true := by rfl
-theorem checkQ8_18 : verify checkQuad 2 (alphabet.drop 18) 114379904 = true := by rfl
-theorem checkQ8_19 : verify checkQuad 2 (alphabet.drop 19) 149035889 = true := by rfl
-theorem checkQ8_20 : verify checkQuad 2 (alphabet.drop 20) 192102976 = true := by rfl
-theorem checkQ8_21 : verify checkQuad 2 (alphabet.drop 21) 245140625 = true := by rfl
-theorem checkQ8_22 : verify checkQuad 2 (alphabet.drop 22) 309915776 = true := by rfl
-theorem checkQ8_23 : verify checkQuad 2 (alphabet.drop 23) 388420489 = true := by rfl
-theorem checkQ8_24 : verify checkQuad 2 (alphabet.drop 24) 595823321 = true := by rfl
-theorem checkQ8_25 : verify checkQuad 2 (alphabet.drop 25) 730000000 = true := by rfl
-theorem checkQ8_26 : verify checkQuad 2 (alphabet.drop 26) 888503681 = true := by rfl
-theorem checkQ8_27 : verify checkQuad 2 (alphabet.drop 27) 1074741824 = true := by rfl
-theorem checkQ8_28 : verify checkQuad 2 (alphabet.drop 28) 1292467969 = true := by rfl
-theorem checkQ8_29 : verify checkQuad 2 (alphabet.drop 29) 1545804416 = true := by rfl
+def checkQ8_8 := ckd2 8 2000000
+def checkQ8_9 := ckd2 9 2771561
+def checkQ8_10 := ckd2 10 3985984
+def checkQ8_11 := ckd2 11 5826809
+def checkQ8_12 := ckd2 12 12390625
+def checkQ8_13 := ckd2 13 17777216
+def checkQ8_14 := ckd2 14 25137569
+def checkQ8_15 := ckd2 15 35012224
+def checkQ8_16 := ckd2 16 48045881
+def checkQ8_17 := ckd2 17 65000000
+def checkQ8_18 := ckd2 18 114379904
+def checkQ8_19 := ckd2 19 149035889
+def checkQ8_20 := ckd2 20 192102976
+def checkQ8_21 := ckd2 21 245140625
+def checkQ8_22 := ckd2 22 309915776
+def checkQ8_23 := ckd2 23 388420489
+def checkQ8_24 := ckd2 24 595823321
+def checkQ8_25 := ckd2 25 730000000
+def checkQ8_26 := ckd2 26 888503681
+def checkQ8_27 := ckd2 27 1074741824
+def checkQ8_28 := ckd2 28 1292467969
+def checkQ8_29 := ckd2 29 1545804416
 theorem checkRow8 : verify checkQuad 3 (alphabet.drop 8) 1000000 = true := by
   apply verify_cons_true
   · exact checkQ8_8
@@ -10624,27 +10630,27 @@ theorem checkRow8 : verify checkQuad 3 (alphabet.drop 8) 1000000 = true := by
   apply verify_cons_true
   · exact checkQ8_29
   rfl
-theorem checkQ9_9 : verify checkQuad 2 (alphabet.drop 9) 3543122 = true := by rfl
-theorem checkQ9_10 : verify checkQuad 2 (alphabet.drop 10) 4757545 = true := by rfl
-theorem checkQ9_11 : verify checkQuad 2 (alphabet.drop 11) 6598370 = true := by rfl
-theorem checkQ9_12 : verify checkQuad 2 (alphabet.drop 12) 13162186 = true := by rfl
-theorem checkQ9_13 : verify checkQuad 2 (alphabet.drop 13) 18548777 = true := by rfl
-theorem checkQ9_14 : verify checkQuad 2 (alphabet.drop 14) 25909130 = true := by rfl
-theorem checkQ9_15 : verify checkQuad 2 (alphabet.drop 15) 35783785 = true := by rfl
-theorem checkQ9_16 : verify checkQuad 2 (alphabet.drop 16) 48817442 = true := by rfl
-theorem checkQ9_17 : verify checkQuad 2 (alphabet.drop 17) 65771561 = true := by rfl
-theorem checkQ9_18 : verify checkQuad 2 (alphabet.drop 18) 115151465 = true := by rfl
-theorem checkQ9_19 : verify checkQuad 2 (alphabet.drop 19) 149807450 = true := by rfl
-theorem checkQ9_20 : verify checkQuad 2 (alphabet.drop 20) 192874537 = true := by rfl
-theorem checkQ9_21 : verify checkQuad 2 (alphabet.drop 21) 245912186 = true := by rfl
-theorem checkQ9_22 : verify checkQuad 2 (alphabet.drop 22) 310687337 = true := by rfl
-theorem checkQ9_23 : verify checkQuad 2 (alphabet.drop 23) 389192050 = true := by rfl
-theorem checkQ9_24 : verify checkQuad 2 (alphabet.drop 24) 596594882 = true := by rfl
-theorem checkQ9_25 : verify checkQuad 2 (alphabet.drop 25) 730771561 = true := by rfl
-theorem checkQ9_26 : verify checkQuad 2 (alphabet.drop 26) 889275242 = true := by rfl
-theorem checkQ9_27 : verify checkQuad 2 (alphabet.drop 27) 1075513385 = true := by rfl
-theorem checkQ9_28 : verify checkQuad 2 (alphabet.drop 28) 1293239530 = true := by rfl
-theorem checkQ9_29 : verify checkQuad 2 (alphabet.drop 29) 1546575977 = true := by rfl
+def checkQ9_9 := ckd2 9 3543122
+def checkQ9_10 := ckd2 10 4757545
+def checkQ9_11 := ckd2 11 6598370
+def checkQ9_12 := ckd2 12 13162186
+def checkQ9_13 := ckd2 13 18548777
+def checkQ9_14 := ckd2 14 25909130
+def checkQ9_15 := ckd2 15 35783785
+def checkQ9_16 := ckd2 16 48817442
+def checkQ9_17 := ckd2 17 65771561
+def checkQ9_18 := ckd2 18 115151465
+def checkQ9_19 := ckd2 19 149807450
+def checkQ9_20 := ckd2 20 192874537
+def checkQ9_21 := ckd2 21 245912186
+def checkQ9_22 := ckd2 22 310687337
+def checkQ9_23 := ckd2 23 389192050
+def checkQ9_24 := ckd2 24 596594882
+def checkQ9_25 := ckd2 25 730771561
+def checkQ9_26 := ckd2 26 889275242
+def checkQ9_27 := ckd2 27 1075513385
+def checkQ9_28 := ckd2 28 1293239530
+def checkQ9_29 := ckd2 29 1546575977
 theorem checkRow9 : verify checkQuad 3 (alphabet.drop 9) 1771561 = true := by
   apply verify_cons_true
   · exact checkQ9_9
@@ -10689,26 +10695,26 @@ theorem checkRow9 : verify checkQuad 3 (alphabet.drop 9) 1771561 = true := by
   apply verify_cons_true
   · exact checkQ9_29
   rfl
-theorem checkQ10_10 : verify checkQuad 2 (alphabet.drop 10) 5971968 = true := by rfl
-theorem checkQ10_11 : verify checkQuad 2 (alphabet.drop 11) 7812793 = true := by rfl
-theorem checkQ10_12 : verify checkQuad 2 (alphabet.drop 12) 14376609 = true := by rfl
-theorem checkQ10_13 : verify checkQuad 2 (alphabet.drop 13) 19763200 = true := by rfl
-theorem checkQ10_14 : verify checkQuad 2 (alphabet.drop 14) 27123553 = true := by rfl
-theorem checkQ10_15 : verify checkQuad 2 (alphabet.drop 15) 36998208 = true := by rfl
-theorem checkQ10_16 : verify checkQuad 2 (alphabet.drop 16) 50031865 = true := by rfl
-theorem checkQ10_17 : verify checkQuad 2 (alphabet.drop 17) 66985984 = true := by rfl
-theorem checkQ10_18 : verify checkQuad 2 (alphabet.drop 18) 116365888 = true := by rfl
-theorem checkQ10_19 : verify checkQuad 2 (alphabet.drop 19) 151021873 = true := by rfl
-theorem checkQ10_20 : verify checkQuad 2 (alphabet.drop 20) 194088960 = true := by rfl
-theorem checkQ10_21 : verify checkQuad 2 (alphabet.drop 21) 247126609 = true := by rfl
-theorem checkQ10_22 : verify checkQuad 2 (alphabet.drop 22) 311901760 = true := by rfl
-theorem checkQ10_23 : verify checkQuad 2 (alphabet.drop 23) 390406473 = true := by rfl
-theorem checkQ10_24 : verify checkQuad 2 (alphabet.drop 24) 597809305 = true := by rfl
-theorem checkQ10_25 : verify checkQuad 2 (alphabet.drop 25) 731985984 = true := by rfl
-theorem checkQ10_26 : verify checkQuad 2 (alphabet.drop 26) 890489665 = true := by rfl
-theorem checkQ10_27 : verify checkQuad 2 (alphabet.drop 27) 1076727808 = true := by rfl
-theorem checkQ10_28 : verify checkQuad 2 (alphabet.drop 28) 1294453953 = true := by rfl
-theorem checkQ10_29 : verify checkQuad 2 (alphabet.drop 29) 1547790400 = true := by rfl
+def checkQ10_10 := ckd2 10 5971968
+def checkQ10_11 := ckd2 11 7812793
+def checkQ10_12 := ckd2 12 14376609
+def checkQ10_13 := ckd2 13 19763200
+def checkQ10_14 := ckd2 14 27123553
+def checkQ10_15 := ckd2 15 36998208
+def checkQ10_16 := ckd2 16 50031865
+def checkQ10_17 := ckd2 17 66985984
+def checkQ10_18 := ckd2 18 116365888
+def checkQ10_19 := ckd2 19 151021873
+def checkQ10_20 := ckd2 20 194088960
+def checkQ10_21 := ckd2 21 247126609
+def checkQ10_22 := ckd2 22 311901760
+def checkQ10_23 := ckd2 23 390406473
+def checkQ10_24 := ckd2 24 597809305
+def checkQ10_25 := ckd2 25 731985984
+def checkQ10_26 := ckd2 26 890489665
+def checkQ10_27 := ckd2 27 1076727808
+def checkQ10_28 := ckd2 28 1294453953
+def checkQ10_29 := ckd2 29 1547790400
 theorem checkRow10 : verify checkQuad 3 (alphabet.drop 10) 2985984 = true := by
   apply verify_cons_true
   · exact checkQ10_10
@@ -10751,25 +10757,25 @@ theorem checkRow10 : verify checkQuad 3 (alphabet.drop 10) 2985984 = true := by
   apply verify_cons_true
   · exact checkQ10_29
   rfl
-theorem checkQ11_11 : verify checkQuad 2 (alphabet.drop 11) 9653618 = true := by rfl
-theorem checkQ11_12 : verify checkQuad 2 (alphabet.drop 12) 16217434 = true := by rfl
-theorem checkQ11_13 : verify checkQuad 2 (alphabet.drop 13) 21604025 = true := by rfl
-theorem checkQ11_14 : verify checkQuad 2 (alphabet.drop 14) 28964378 = true := by rfl
-theorem checkQ11_15 : verify checkQuad 2 (alphabet.drop 15) 38839033 = true := by rfl
-theorem checkQ11_16 : verify checkQuad 2 (alphabet.drop 16) 51872690 = true := by rfl
-theorem checkQ11_17 : verify checkQuad 2 (alphabet.drop 17) 68826809 = true := by rfl
-theorem checkQ11_18 : verify checkQuad 2 (alphabet.drop 18) 118206713 = true := by rfl
-theorem checkQ11_19 : verify checkQuad 2 (alphabet.drop 19) 152862698 = true := by rfl
-theorem checkQ11_20 : verify checkQuad 2 (alphabet.drop 20) 195929785 = true := by rfl
-theorem checkQ11_21 : verify checkQuad 2 (alphabet.drop 21) 248967434 = true := by rfl
-theorem checkQ11_22 : verify checkQuad 2 (alphabet.drop 22) 313742585 = true := by rfl
-theorem checkQ11_23 : verify checkQuad 2 (alphabet.drop 23) 392247298 = true := by rfl
-theorem checkQ11_24 : verify checkQuad 2 (alphabet.drop 24) 599650130 = true := by rfl
-theorem checkQ11_25 : verify checkQuad 2 (alphabet.drop 25) 733826809 = true := by rfl
-theorem checkQ11_26 : verify checkQuad 2 (alphabet.drop 26) 892330490 = true := by rfl
-theorem checkQ11_27 : verify checkQuad 2 (alphabet.drop 27) 1078568633 = true := by rfl
-theorem checkQ11_28 : verify checkQuad 2 (alphabet.drop 28) 1296294778 = true := by rfl
-theorem checkQ11_29 : verify checkQuad 2 (alphabet.drop 29) 1549631225 = true := by rfl
+def checkQ11_11 := ckd2 11 9653618
+def checkQ11_12 := ckd2 12 16217434
+def checkQ11_13 := ckd2 13 21604025
+def checkQ11_14 := ckd2 14 28964378
+def checkQ11_15 := ckd2 15 38839033
+def checkQ11_16 := ckd2 16 51872690
+def checkQ11_17 := ckd2 17 68826809
+def checkQ11_18 := ckd2 18 118206713
+def checkQ11_19 := ckd2 19 152862698
+def checkQ11_20 := ckd2 20 195929785
+def checkQ11_21 := ckd2 21 248967434
+def checkQ11_22 := ckd2 22 313742585
+def checkQ11_23 := ckd2 23 392247298
+def checkQ11_24 := ckd2 24 599650130
+def checkQ11_25 := ckd2 25 733826809
+def checkQ11_26 := ckd2 26 892330490
+def checkQ11_27 := ckd2 27 1078568633
+def checkQ11_28 := ckd2 28 1296294778
+def checkQ11_29 := ckd2 29 1549631225
 theorem checkRow11 : verify checkQuad 3 (alphabet.drop 11) 4826809 = true := by
   apply verify_cons_true
   · exact checkQ11_11
@@ -10810,24 +10816,24 @@ theorem checkRow11 : verify checkQuad 3 (alphabet.drop 11) 4826809 = true := by
   apply verify_cons_true
   · exact checkQ11_29
   rfl
-theorem checkQ12_12 : verify checkQuad 2 (alphabet.drop 12) 22781250 = true := by rfl
-theorem checkQ12_13 : verify checkQuad 2 (alphabet.drop 13) 28167841 = true := by rfl
-theorem checkQ12_14 : verify checkQuad 2 (alphabet.drop 14) 35528194 = true := by rfl
-theorem checkQ12_15 : verify checkQuad 2 (alphabet.drop 15) 45402849 = true := by rfl
-theorem checkQ12_16 : verify checkQuad 2 (alphabet.drop 16) 58436506 = true := by rfl
-theorem checkQ12_17 : verify checkQuad 2 (alphabet.drop 17) 75390625 = true := by rfl
-theorem checkQ12_18 : verify checkQuad 2 (alphabet.drop 18) 124770529 = true := by rfl
-theorem checkQ12_19 : verify checkQuad 2 (alphabet.drop 19) 159426514 = true := by rfl
-theorem checkQ12_20 : verify checkQuad 2 (alphabet.drop 20) 202493601 = true := by rfl
-theorem checkQ12_21 : verify checkQuad 2 (alphabet.drop 21) 255531250 = true := by rfl
-theorem checkQ12_22 : verify checkQuad 2 (alphabet.drop 22) 320306401 = true := by rfl
-theorem checkQ12_23 : verify checkQuad 2 (alphabet.drop 23) 398811114 = true := by rfl
-theorem checkQ12_24 : verify checkQuad 2 (alphabet.drop 24) 606213946 = true := by rfl
-theorem checkQ12_25 : verify checkQuad 2 (alphabet.drop 25) 740390625 = true := by rfl
-theorem checkQ12_26 : verify checkQuad 2 (alphabet.drop 26) 898894306 = true := by rfl
-theorem checkQ12_27 : verify checkQuad 2 (alphabet.drop 27) 1085132449 = true := by rfl
-theorem checkQ12_28 : verify checkQuad 2 (alphabet.drop 28) 1302858594 = true := by rfl
-theorem checkQ12_29 : verify checkQuad 2 (alphabet.drop 29) 1556195041 = true := by rfl
+def checkQ12_12 := ckd2 12 22781250
+def checkQ12_13 := ckd2 13 28167841
+def checkQ12_14 := ckd2 14 35528194
+def checkQ12_15 := ckd2 15 45402849
+def checkQ12_16 := ckd2 16 58436506
+def checkQ12_17 := ckd2 17 75390625
+def checkQ12_18 := ckd2 18 124770529
+def checkQ12_19 := ckd2 19 159426514
+def checkQ12_20 := ckd2 20 202493601
+def checkQ12_21 := ckd2 21 255531250
+def checkQ12_22 := ckd2 22 320306401
+def checkQ12_23 := ckd2 23 398811114
+def checkQ12_24 := ckd2 24 606213946
+def checkQ12_25 := ckd2 25 740390625
+def checkQ12_26 := ckd2 26 898894306
+def checkQ12_27 := ckd2 27 1085132449
+def checkQ12_28 := ckd2 28 1302858594
+def checkQ12_29 := ckd2 29 1556195041
 theorem checkRow12 : verify checkQuad 3 (alphabet.drop 12) 11390625 = true := by
   apply verify_cons_true
   · exact checkQ12_12
@@ -10866,23 +10872,23 @@ theorem checkRow12 : verify checkQuad 3 (alphabet.drop 12) 11390625 = true := by
   apply verify_cons_true
   · exact checkQ12_29
   rfl
-theorem checkQ13_13 : verify checkQuad 2 (alphabet.drop 13) 33554432 = true := by rfl
-theorem checkQ13_14 : verify checkQuad 2 (alphabet.drop 14) 40914785 = true := by rfl
-theorem checkQ13_15 : verify checkQuad 2 (alphabet.drop 15) 50789440 = true := by rfl
-theorem checkQ13_16 : verify checkQuad 2 (alphabet.drop 16) 63823097 = true := by rfl
-theorem checkQ13_17 : verify checkQuad 2 (alphabet.drop 17) 80777216 = true := by rfl
-theorem checkQ13_18 : verify checkQuad 2 (alphabet.drop 18) 130157120 = true := by rfl
-theorem checkQ13_19 : verify checkQuad 2 (alphabet.drop 19) 164813105 = true := by rfl
-theorem checkQ13_20 : verify checkQuad 2 (alphabet.drop 20) 207880192 = true := by rfl
-theorem checkQ13_21 : verify checkQuad 2 (alphabet.drop 21) 260917841 = true := by rfl
-theorem checkQ13_22 : verify checkQuad 2 (alphabet.drop 22) 325692992 = true := by rfl
-theorem checkQ13_23 : verify checkQuad 2 (alphabet.drop 23) 404197705 = true := by rfl
-theorem checkQ13_24 : verify checkQuad 2 (alphabet.drop 24) 611600537 = true := by rfl
-theorem checkQ13_25 : verify checkQuad 2 (alphabet.drop 25) 745777216 = true := by rfl
-theorem checkQ13_26 : verify checkQuad 2 (alphabet.drop 26) 904280897 = true := by rfl
-theorem checkQ13_27 : verify checkQuad 2 (alphabet.drop 27) 1090519040 = true := by rfl
-theorem checkQ13_28 : verify checkQuad 2 (alphabet.drop 28) 1308245185 = true := by rfl
-theorem checkQ13_29 : verify checkQuad 2 (alphabet.drop 29) 1561581632 = true := by rfl
+def checkQ13_13 := ckd2 13 33554432
+def checkQ13_14 := ckd2 14 40914785
+def checkQ13_15 := ckd2 15 50789440
+def checkQ13_16 := ckd2 16 63823097
+def checkQ13_17 := ckd2 17 80777216
+def checkQ13_18 := ckd2 18 130157120
+def checkQ13_19 := ckd2 19 164813105
+def checkQ13_20 := ckd2 20 207880192
+def checkQ13_21 := ckd2 21 260917841
+def checkQ13_22 := ckd2 22 325692992
+def checkQ13_23 := ckd2 23 404197705
+def checkQ13_24 := ckd2 24 611600537
+def checkQ13_25 := ckd2 25 745777216
+def checkQ13_26 := ckd2 26 904280897
+def checkQ13_27 := ckd2 27 1090519040
+def checkQ13_28 := ckd2 28 1308245185
+def checkQ13_29 := ckd2 29 1561581632
 theorem checkRow13 : verify checkQuad 3 (alphabet.drop 13) 16777216 = true := by
   apply verify_cons_true
   · exact checkQ13_13
@@ -10919,22 +10925,22 @@ theorem checkRow13 : verify checkQuad 3 (alphabet.drop 13) 16777216 = true := by
   apply verify_cons_true
   · exact checkQ13_29
   rfl
-theorem checkQ14_14 : verify checkQuad 2 (alphabet.drop 14) 48275138 = true := by rfl
-theorem checkQ14_15 : verify checkQuad 2 (alphabet.drop 15) 58149793 = true := by rfl
-theorem checkQ14_16 : verify checkQuad 2 (alphabet.drop 16) 71183450 = true := by rfl
-theorem checkQ14_17 : verify checkQuad 2 (alphabet.drop 17) 88137569 = true := by rfl
-theorem checkQ14_18 : verify checkQuad 2 (alphabet.drop 18) 137517473 = true := by rfl
-theorem checkQ14_19 : verify checkQuad 2 (alphabet.drop 19) 172173458 = true := by rfl
-theorem checkQ14_20 : verify checkQuad 2 (alphabet.drop 20) 215240545 = true := by rfl
-theorem checkQ14_21 : verify checkQuad 2 (alphabet.drop 21) 268278194 = true := by rfl
-theorem checkQ14_22 : verify checkQuad 2 (alphabet.drop 22) 333053345 = true := by rfl
-theorem checkQ14_23 : verify checkQuad 2 (alphabet.drop 23) 411558058 = true := by rfl
-theorem checkQ14_24 : verify checkQuad 2 (alphabet.drop 24) 618960890 = true := by rfl
-theorem checkQ14_25 : verify checkQuad 2 (alphabet.drop 25) 753137569 = true := by rfl
-theorem checkQ14_26 : verify checkQuad 2 (alphabet.drop 26) 911641250 = true := by rfl
-theorem checkQ14_27 : verify checkQuad 2 (alphabet.drop 27) 1097879393 = true := by rfl
-theorem checkQ14_28 : verify checkQuad 2 (alphabet.drop 28) 1315605538 = true := by rfl
-theorem checkQ14_29 : verify checkQuad 2 (alphabet.drop 29) 1568941985 = true := by rfl
+def checkQ14_14 := ckd2 14 48275138
+def checkQ14_15 := ckd2 15 58149793
+def checkQ14_16 := ckd2 16 71183450
+def checkQ14_17 := ckd2 17 88137569
+def checkQ14_18 := ckd2 18 137517473
+def checkQ14_19 := ckd2 19 172173458
+def checkQ14_20 := ckd2 20 215240545
+def checkQ14_21 := ckd2 21 268278194
+def checkQ14_22 := ckd2 22 333053345
+def checkQ14_23 := ckd2 23 411558058
+def checkQ14_24 := ckd2 24 618960890
+def checkQ14_25 := ckd2 25 753137569
+def checkQ14_26 := ckd2 26 911641250
+def checkQ14_27 := ckd2 27 1097879393
+def checkQ14_28 := ckd2 28 1315605538
+def checkQ14_29 := ckd2 29 1568941985
 theorem checkRow14 : verify checkQuad 3 (alphabet.drop 14) 24137569 = true := by
   apply verify_cons_true
   · exact checkQ14_14
@@ -10969,21 +10975,21 @@ theorem checkRow14 : verify checkQuad 3 (alphabet.drop 14) 24137569 = true := by
   apply verify_cons_true
   · exact checkQ14_29
   rfl
-theorem checkQ15_15 : verify checkQuad 2 (alphabet.drop 15) 68024448 = true := by rfl
-theorem checkQ15_16 : verify checkQuad 2 (alphabet.drop 16) 81058105 = true := by rfl
-theorem checkQ15_17 : verify checkQuad 2 (alphabet.drop 17) 98012224 = true := by rfl
-theorem checkQ15_18 : verify checkQuad 2 (alphabet.drop 18) 147392128 = true := by rfl
-theorem checkQ15_19 : verify checkQuad 2 (alphabet.drop 19) 182048113 = true := by rfl
-theorem checkQ15_20 : verify checkQuad 2 (alphabet.drop 20) 225115200 = true := by rfl
-theorem checkQ15_21 : verify checkQuad 2 (alphabet.drop 21) 278152849 = true := by rfl
-theorem checkQ15_22 : verify checkQuad 2 (alphabet.drop 22) 342928000 = true := by rfl
-theorem checkQ15_23 : verify checkQuad 2 (alphabet.drop 23) 421432713 = true := by rfl
-theorem checkQ15_24 : verify checkQuad 2 (alphabet.drop 24) 628835545 = true := by rfl
-theorem checkQ15_25 : verify checkQuad 2 (alphabet.drop 25) 763012224 = true := by rfl
-theorem checkQ15_26 : verify checkQuad 2 (alphabet.drop 26) 921515905 = true := by rfl
-theorem checkQ15_27 : verify checkQuad 2 (alphabet.drop 27) 1107754048 = true := by rfl
-theorem checkQ15_28 : verify checkQuad 2 (alphabet.drop 28) 1325480193 = true := by rfl
-theorem checkQ15_29 : verify checkQuad 2 (alphabet.drop 29) 1578816640 = true := by rfl
+def checkQ15_15 := ckd2 15 68024448
+def checkQ15_16 := ckd2 16 81058105
+def checkQ15_17 := ckd2 17 98012224
+def checkQ15_18 := ckd2 18 147392128
+def checkQ15_19 := ckd2 19 182048113
+def checkQ15_20 := ckd2 20 225115200
+def checkQ15_21 := ckd2 21 278152849
+def checkQ15_22 := ckd2 22 342928000
+def checkQ15_23 := ckd2 23 421432713
+def checkQ15_24 := ckd2 24 628835545
+def checkQ15_25 := ckd2 25 763012224
+def checkQ15_26 := ckd2 26 921515905
+def checkQ15_27 := ckd2 27 1107754048
+def checkQ15_28 := ckd2 28 1325480193
+def checkQ15_29 := ckd2 29 1578816640
 theorem checkRow15 : verify checkQuad 3 (alphabet.drop 15) 34012224 = true := by
   apply verify_cons_true
   · exact checkQ15_15
@@ -11016,20 +11022,20 @@ theorem checkRow15 : verify checkQuad 3 (alphabet.drop 15) 34012224 = true := by
   apply verify_cons_true
   · exact checkQ15_29
   rfl
-theorem checkQ16_16 : verify checkQuad 2 (alphabet.drop 16) 94091762 = true := by rfl
-theorem checkQ16_17 : verify checkQuad 2 (alphabet.drop 17) 111045881 = true := by rfl
-theorem checkQ16_18 : verify checkQuad 2 (alphabet.drop 18) 160425785 = true := by rfl
-theorem checkQ16_19 : verify checkQuad 2 (alphabet.drop 19) 195081770 = true := by rfl
-theorem checkQ16_20 : verify checkQuad 2 (alphabet.drop 20) 238148857 = true := by rfl
-theorem checkQ16_21 : verify checkQuad 2 (alphabet.drop 21) 291186506 = true := by rfl
-theorem checkQ16_22 : verify checkQuad 2 (alphabet.drop 22) 355961657 = true := by rfl
-theorem checkQ16_23 : verify checkQuad 2 (alphabet.drop 23) 434466370 = true := by rfl
-theorem checkQ16_24 : verify checkQuad 2 (alphabet.drop 24) 641869202 = true := by rfl
-theorem checkQ16_25 : verify checkQuad 2 (alphabet.drop 25) 776045881 = true := by rfl
-theorem checkQ16_26 : verify checkQuad 2 (alphabet.drop 26) 934549562 = true := by rfl
-theorem checkQ16_27 : verify checkQuad 2 (alphabet.drop 27) 1120787705 = true := by rfl
-theorem checkQ16_28 : verify checkQuad 2 (alphabet.drop 28) 1338513850 = true := by rfl
-theorem checkQ16_29 : verify checkQuad 2 (alphabet.drop 29) 1591850297 = true := by rfl
+def checkQ16_16 := ckd2 16 94091762
+def checkQ16_17 := ckd2 17 111045881
+def checkQ16_18 := ckd2 18 160425785
+def checkQ16_19 := ckd2 19 195081770
+def checkQ16_20 := ckd2 20 238148857
+def checkQ16_21 := ckd2 21 291186506
+def checkQ16_22 := ckd2 22 355961657
+def checkQ16_23 := ckd2 23 434466370
+def checkQ16_24 := ckd2 24 641869202
+def checkQ16_25 := ckd2 25 776045881
+def checkQ16_26 := ckd2 26 934549562
+def checkQ16_27 := ckd2 27 1120787705
+def checkQ16_28 := ckd2 28 1338513850
+def checkQ16_29 := ckd2 29 1591850297
 theorem checkRow16 : verify checkQuad 3 (alphabet.drop 16) 47045881 = true := by
   apply verify_cons_true
   · exact checkQ16_16
@@ -11060,19 +11066,19 @@ theorem checkRow16 : verify checkQuad 3 (alphabet.drop 16) 47045881 = true := by
   apply verify_cons_true
   · exact checkQ16_29
   rfl
-theorem checkQ17_17 : verify checkQuad 2 (alphabet.drop 17) 128000000 = true := by rfl
-theorem checkQ17_18 : verify checkQuad 2 (alphabet.drop 18) 177379904 = true := by rfl
-theorem checkQ17_19 : verify checkQuad 2 (alphabet.drop 19) 212035889 = true := by rfl
-theorem checkQ17_20 : verify checkQuad 2 (alphabet.drop 20) 255102976 = true := by rfl
-theorem checkQ17_21 : verify checkQuad 2 (alphabet.drop 21) 308140625 = true := by rfl
-theorem checkQ17_22 : verify checkQuad 2 (alphabet.drop 22) 372915776 = true := by rfl
-theorem checkQ17_23 : verify checkQuad 2 (alphabet.drop 23) 451420489 = true := by rfl
-theorem checkQ17_24 : verify checkQuad 2 (alphabet.drop 24) 658823321 = true := by rfl
-theorem checkQ17_25 : verify checkQuad 2 (alphabet.drop 25) 793000000 = true := by rfl
-theorem checkQ17_26 : verify checkQuad 2 (alphabet.drop 26) 951503681 = true := by rfl
-theorem checkQ17_27 : verify checkQuad 2 (alphabet.drop 27) 1137741824 = true := by rfl
-theorem checkQ17_28 : verify checkQuad 2 (alphabet.drop 28) 1355467969 = true := by rfl
-theorem checkQ17_29 : verify checkQuad 2 (alphabet.drop 29) 1608804416 = true := by rfl
+def checkQ17_17 := ckd2 17 128000000
+def checkQ17_18 := ckd2 18 177379904
+def checkQ17_19 := ckd2 19 212035889
+def checkQ17_20 := ckd2 20 255102976
+def checkQ17_21 := ckd2 21 308140625
+def checkQ17_22 := ckd2 22 372915776
+def checkQ17_23 := ckd2 23 451420489
+def checkQ17_24 := ckd2 24 658823321
+def checkQ17_25 := ckd2 25 793000000
+def checkQ17_26 := ckd2 26 951503681
+def checkQ17_27 := ckd2 27 1137741824
+def checkQ17_28 := ckd2 28 1355467969
+def checkQ17_29 := ckd2 29 1608804416
 theorem checkRow17 : verify checkQuad 3 (alphabet.drop 17) 64000000 = true := by
   apply verify_cons_true
   · exact checkQ17_17
@@ -11101,18 +11107,18 @@ theorem checkRow17 : verify checkQuad 3 (alphabet.drop 17) 64000000 = true := by
   apply verify_cons_true
   · exact checkQ17_29
   rfl
-theorem checkQ18_18 : verify checkQuad 2 (alphabet.drop 18) 226759808 = true := by rfl
-theorem checkQ18_19 : verify checkQuad 2 (alphabet.drop 19) 261415793 = true := by rfl
-theorem checkQ18_20 : verify checkQuad 2 (alphabet.drop 20) 304482880 = true := by rfl
-theorem checkQ18_21 : verify checkQuad 2 (alphabet.drop 21) 357520529 = true := by rfl
-theorem checkQ18_22 : verify checkQuad 2 (alphabet.drop 22) 422295680 = true := by rfl
-theorem checkQ18_23 : verify checkQuad 2 (alphabet.drop 23) 500800393 = true := by rfl
-theorem checkQ18_24 : verify checkQuad 2 (alphabet.drop 24) 708203225 = true := by rfl
-theorem checkQ18_25 : verify checkQuad 2 (alphabet.drop 25) 842379904 = true := by rfl
-theorem checkQ18_26 : verify checkQuad 2 (alphabet.drop 26) 1000883585 = true := by rfl
-theorem checkQ18_27 : verify checkQuad 2 (alphabet.drop 27) 1187121728 = true := by rfl
-theorem checkQ18_28 : verify checkQuad 2 (alphabet.drop 28) 1404847873 = true := by rfl
-theorem checkQ18_29 : verify checkQuad 2 (alphabet.drop 29) 1658184320 = true := by rfl
+def checkQ18_18 := ckd2 18 226759808
+def checkQ18_19 := ckd2 19 261415793
+def checkQ18_20 := ckd2 20 304482880
+def checkQ18_21 := ckd2 21 357520529
+def checkQ18_22 := ckd2 22 422295680
+def checkQ18_23 := ckd2 23 500800393
+def checkQ18_24 := ckd2 24 708203225
+def checkQ18_25 := ckd2 25 842379904
+def checkQ18_26 := ckd2 26 1000883585
+def checkQ18_27 := ckd2 27 1187121728
+def checkQ18_28 := ckd2 28 1404847873
+def checkQ18_29 := ckd2 29 1658184320
 theorem checkRow18 : verify checkQuad 3 (alphabet.drop 18) 113379904 = true := by
   apply verify_cons_true
   · exact checkQ18_18
@@ -11139,17 +11145,17 @@ theorem checkRow18 : verify checkQuad 3 (alphabet.drop 18) 113379904 = true := b
   apply verify_cons_true
   · exact checkQ18_29
   rfl
-theorem checkQ19_19 : verify checkQuad 2 (alphabet.drop 19) 296071778 = true := by rfl
-theorem checkQ19_20 : verify checkQuad 2 (alphabet.drop 20) 339138865 = true := by rfl
-theorem checkQ19_21 : verify checkQuad 2 (alphabet.drop 21) 392176514 = true := by rfl
-theorem checkQ19_22 : verify checkQuad 2 (alphabet.drop 22) 456951665 = true := by rfl
-theorem checkQ19_23 : verify checkQuad 2 (alphabet.drop 23) 535456378 = true := by rfl
-theorem checkQ19_24 : verify checkQuad 2 (alphabet.drop 24) 742859210 = true := by rfl
-theorem checkQ19_25 : verify checkQuad 2 (alphabet.drop 25) 877035889 = true := by rfl
-theorem checkQ19_26 : verify checkQuad 2 (alphabet.drop 26) 1035539570 = true := by rfl
-theorem checkQ19_27 : verify checkQuad 2 (alphabet.drop 27) 1221777713 = true := by rfl
-theorem checkQ19_28 : verify checkQuad 2 (alphabet.drop 28) 1439503858 = true := by rfl
-theorem checkQ19_29 : verify checkQuad 2 (alphabet.drop 29) 1692840305 = true := by rfl
+def checkQ19_19 := ckd2 19 296071778
+def checkQ19_20 := ckd2 20 339138865
+def checkQ19_21 := ckd2 21 392176514
+def checkQ19_22 := ckd2 22 456951665
+def checkQ19_23 := ckd2 23 535456378
+def checkQ19_24 := ckd2 24 742859210
+def checkQ19_25 := ckd2 25 877035889
+def checkQ19_26 := ckd2 26 1035539570
+def checkQ19_27 := ckd2 27 1221777713
+def checkQ19_28 := ckd2 28 1439503858
+def checkQ19_29 := ckd2 29 1692840305
 theorem checkRow19 : verify checkQuad 3 (alphabet.drop 19) 148035889 = true := by
   apply verify_cons_true
   · exact checkQ19_19
@@ -11174,16 +11180,16 @@ theorem checkRow19 : verify checkQuad 3 (alphabet.drop 19) 148035889 = true := b
   apply verify_cons_true
   · exact checkQ19_29
   rfl
-theorem checkQ20_20 : verify checkQuad 2 (alphabet.drop 20) 382205952 = true := by rfl
-theorem checkQ20_21 : verify checkQuad 2 (alphabet.drop 21) 435243601 = true := by rfl
-theorem checkQ20_22 : verify checkQuad 2 (alphabet.drop 22) 500018752 = true := by rfl
-theorem checkQ20_23 : verify checkQuad 2 (alphabet.drop 23) 578523465 = true := by rfl
-theorem checkQ20_24 : verify checkQuad 2 (alphabet.drop 24) 785926297 = true := by rfl
-theorem checkQ20_25 : verify checkQuad 2 (alphabet.drop 25) 920102976 = true := by rfl
-theorem checkQ20_26 : verify checkQuad 2 (alphabet.drop 26) 1078606657 = true := by rfl
-theorem checkQ20_27 : verify checkQuad 2 (alphabet.drop 27) 1264844800 = true := by rfl
-theorem checkQ20_28 : verify checkQuad 2 (alphabet.drop 28) 1482570945 = true := by rfl
-theorem checkQ20_29 : verify checkQuad 2 (alphabet.drop 29) 1735907392 = true := by rfl
+def checkQ20_20 := ckd2 20 382205952
+def checkQ20_21 := ckd2 21 435243601
+def checkQ20_22 := ckd2 22 500018752
+def checkQ20_23 := ckd2 23 578523465
+def checkQ20_24 := ckd2 24 785926297
+def checkQ20_25 := ckd2 25 920102976
+def checkQ20_26 := ckd2 26 1078606657
+def checkQ20_27 := ckd2 27 1264844800
+def checkQ20_28 := ckd2 28 1482570945
+def checkQ20_29 := ckd2 29 1735907392
 theorem checkRow20 : verify checkQuad 3 (alphabet.drop 20) 191102976 = true := by
   apply verify_cons_true
   · exact checkQ20_20
@@ -11206,15 +11212,15 @@ theorem checkRow20 : verify checkQuad 3 (alphabet.drop 20) 191102976 = true := b
   apply verify_cons_true
   · exact checkQ20_29
   rfl
-theorem checkQ21_21 : verify checkQuad 2 (alphabet.drop 21) 488281250 = true := by rfl
-theorem checkQ21_22 : verify checkQuad 2 (alphabet.drop 22) 553056401 = true := by rfl
-theorem checkQ21_23 : verify checkQuad 2 (alphabet.drop 23) 631561114 = true := by rfl
-theorem checkQ21_24 : verify checkQuad 2 (alphabet.drop 24) 838963946 = true := by rfl
-theorem checkQ21_25 : verify checkQuad 2 (alphabet.drop 25) 973140625 = true := by rfl
-theorem checkQ21_26 : verify checkQuad 2 (alphabet.drop 26) 1131644306 = true := by rfl
-theorem checkQ21_27 : verify checkQuad 2 (alphabet.drop 27) 1317882449 = true := by rfl
-theorem checkQ21_28 : verify checkQuad 2 (alphabet.drop 28) 1535608594 = true := by rfl
-theorem checkQ21_29 : verify checkQuad 2 (alphabet.drop 29) 1788945041 = true := by rfl
+def checkQ21_21 := ckd2 21 488281250
+def checkQ21_22 := ckd2 22 553056401
+def checkQ21_23 := ckd2 23 631561114
+def checkQ21_24 := ckd2 24 838963946
+def checkQ21_25 := ckd2 25 973140625
+def checkQ21_26 := ckd2 26 1131644306
+def checkQ21_27 := ckd2 27 1317882449
+def checkQ21_28 := ckd2 28 1535608594
+def checkQ21_29 := ckd2 29 1788945041
 theorem checkRow21 : verify checkQuad 3 (alphabet.drop 21) 244140625 = true := by
   apply verify_cons_true
   · exact checkQ21_21
@@ -11235,14 +11241,14 @@ theorem checkRow21 : verify checkQuad 3 (alphabet.drop 21) 244140625 = true := b
   apply verify_cons_true
   · exact checkQ21_29
   rfl
-theorem checkQ22_22 : verify checkQuad 2 (alphabet.drop 22) 617831552 = true := by rfl
-theorem checkQ22_23 : verify checkQuad 2 (alphabet.drop 23) 696336265 = true := by rfl
-theorem checkQ22_24 : verify checkQuad 2 (alphabet.drop 24) 903739097 = true := by rfl
-theorem checkQ22_25 : verify checkQuad 2 (alphabet.drop 25) 1037915776 = true := by rfl
-theorem checkQ22_26 : verify checkQuad 2 (alphabet.drop 26) 1196419457 = true := by rfl
-theorem checkQ22_27 : verify checkQuad 2 (alphabet.drop 27) 1382657600 = true := by rfl
-theorem checkQ22_28 : verify checkQuad 2 (alphabet.drop 28) 1600383745 = true := by rfl
-theorem checkQ22_29 : verify checkQuad 2 (alphabet.drop 29) 1853720192 = true := by rfl
+def checkQ22_22 := ckd2 22 617831552
+def checkQ22_23 := ckd2 23 696336265
+def checkQ22_24 := ckd2 24 903739097
+def checkQ22_25 := ckd2 25 1037915776
+def checkQ22_26 := ckd2 26 1196419457
+def checkQ22_27 := ckd2 27 1382657600
+def checkQ22_28 := ckd2 28 1600383745
+def checkQ22_29 := ckd2 29 1853720192
 theorem checkRow22 : verify checkQuad 3 (alphabet.drop 22) 308915776 = true := by
   apply verify_cons_true
   · exact checkQ22_22
@@ -11261,13 +11267,13 @@ theorem checkRow22 : verify checkQuad 3 (alphabet.drop 22) 308915776 = true := b
   apply verify_cons_true
   · exact checkQ22_29
   rfl
-theorem checkQ23_23 : verify checkQuad 2 (alphabet.drop 23) 774840978 = true := by rfl
-theorem checkQ23_24 : verify checkQuad 2 (alphabet.drop 24) 982243810 = true := by rfl
-theorem checkQ23_25 : verify checkQuad 2 (alphabet.drop 25) 1116420489 = true := by rfl
-theorem checkQ23_26 : verify checkQuad 2 (alphabet.drop 26) 1274924170 = true := by rfl
-theorem checkQ23_27 : verify checkQuad 2 (alphabet.drop 27) 1461162313 = true := by rfl
-theorem checkQ23_28 : verify checkQuad 2 (alphabet.drop 28) 1678888458 = true := by rfl
-theorem checkQ23_29 : verify checkQuad 2 (alphabet.drop 29) 1932224905 = true := by rfl
+def checkQ23_23 := ckd2 23 774840978
+def checkQ23_24 := ckd2 24 982243810
+def checkQ23_25 := ckd2 25 1116420489
+def checkQ23_26 := ckd2 26 1274924170
+def checkQ23_27 := ckd2 27 1461162313
+def checkQ23_28 := ckd2 28 1678888458
+def checkQ23_29 := ckd2 29 1932224905
 theorem checkRow23 : verify checkQuad 3 (alphabet.drop 23) 387420489 = true := by
   apply verify_cons_true
   · exact checkQ23_23
@@ -11284,12 +11290,12 @@ theorem checkRow23 : verify checkQuad 3 (alphabet.drop 23) 387420489 = true := b
   apply verify_cons_true
   · exact checkQ23_29
   rfl
-theorem checkQ24_24 : verify checkQuad 2 (alphabet.drop 24) 1189646642 = true := by rfl
-theorem checkQ24_25 : verify checkQuad 2 (alphabet.drop 25) 1323823321 = true := by rfl
-theorem checkQ24_26 : verify checkQuad 2 (alphabet.drop 26) 1482327002 = true := by rfl
-theorem checkQ24_27 : verify checkQuad 2 (alphabet.drop 27) 1668565145 = true := by rfl
-theorem checkQ24_28 : verify checkQuad 2 (alphabet.drop 28) 1886291290 = true := by rfl
-theorem checkQ24_29 : verify checkQuad 2 (alphabet.drop 29) 2139627737 = true := by rfl
+def checkQ24_24 := ckd2 24 1189646642
+def checkQ24_25 := ckd2 25 1323823321
+def checkQ24_26 := ckd2 26 1482327002
+def checkQ24_27 := ckd2 27 1668565145
+def checkQ24_28 := ckd2 28 1886291290
+def checkQ24_29 := ckd2 29 2139627737
 theorem checkRow24 : verify checkQuad 3 (alphabet.drop 24) 594823321 = true := by
   apply verify_cons_true
   · exact checkQ24_24
@@ -11304,11 +11310,11 @@ theorem checkRow24 : verify checkQuad 3 (alphabet.drop 24) 594823321 = true := b
   apply verify_cons_true
   · exact checkQ24_29
   rfl
-theorem checkQ25_25 : verify checkQuad 2 (alphabet.drop 25) 1458000000 = true := by rfl
-theorem checkQ25_26 : verify checkQuad 2 (alphabet.drop 26) 1616503681 = true := by rfl
-theorem checkQ25_27 : verify checkQuad 2 (alphabet.drop 27) 1802741824 = true := by rfl
-theorem checkQ25_28 : verify checkQuad 2 (alphabet.drop 28) 2020467969 = true := by rfl
-theorem checkQ25_29 : verify checkQuad 2 (alphabet.drop 29) 2273804416 = true := by rfl
+def checkQ25_25 := ckd2 25 1458000000
+def checkQ25_26 := ckd2 26 1616503681
+def checkQ25_27 := ckd2 27 1802741824
+def checkQ25_28 := ckd2 28 2020467969
+def checkQ25_29 := ckd2 29 2273804416
 theorem checkRow25 : verify checkQuad 3 (alphabet.drop 25) 729000000 = true := by
   apply verify_cons_true
   · exact checkQ25_25
@@ -11321,10 +11327,10 @@ theorem checkRow25 : verify checkQuad 3 (alphabet.drop 25) 729000000 = true := b
   apply verify_cons_true
   · exact checkQ25_29
   rfl
-theorem checkQ26_26 : verify checkQuad 2 (alphabet.drop 26) 1775007362 = true := by rfl
-theorem checkQ26_27 : verify checkQuad 2 (alphabet.drop 27) 1961245505 = true := by rfl
-theorem checkQ26_28 : verify checkQuad 2 (alphabet.drop 28) 2178971650 = true := by rfl
-theorem checkQ26_29 : verify checkQuad 2 (alphabet.drop 29) 2432308097 = true := by rfl
+def checkQ26_26 := ckd2 26 1775007362
+def checkQ26_27 := ckd2 27 1961245505
+def checkQ26_28 := ckd2 28 2178971650
+def checkQ26_29 := ckd2 29 2432308097
 theorem checkRow26 : verify checkQuad 3 (alphabet.drop 26) 887503681 = true := by
   apply verify_cons_true
   · exact checkQ26_26
@@ -11335,9 +11341,9 @@ theorem checkRow26 : verify checkQuad 3 (alphabet.drop 26) 887503681 = true := b
   apply verify_cons_true
   · exact checkQ26_29
   rfl
-theorem checkQ27_27 : verify checkQuad 2 (alphabet.drop 27) 2147483648 = true := by rfl
-theorem checkQ27_28 : verify checkQuad 2 (alphabet.drop 28) 2365209793 = true := by rfl
-theorem checkQ27_29 : verify checkQuad 2 (alphabet.drop 29) 2618546240 = true := by rfl
+def checkQ27_27 := ckd2 27 2147483648
+def checkQ27_28 := ckd2 28 2365209793
+def checkQ27_29 := ckd2 29 2618546240
 theorem checkRow27 : verify checkQuad 3 (alphabet.drop 27) 1073741824 = true := by
   apply verify_cons_true
   · exact checkQ27_27
@@ -11346,15 +11352,15 @@ theorem checkRow27 : verify checkQuad 3 (alphabet.drop 27) 1073741824 = true := 
   apply verify_cons_true
   · exact checkQ27_29
   rfl
-theorem checkQ28_28 : verify checkQuad 2 (alphabet.drop 28) 2582935938 = true := by rfl
-theorem checkQ28_29 : verify checkQuad 2 (alphabet.drop 29) 2836272385 = true := by rfl
+def checkQ28_28 := ckd2 28 2582935938
+def checkQ28_29 := ckd2 29 2836272385
 theorem checkRow28 : verify checkQuad 3 (alphabet.drop 28) 1291467969 = true := by
   apply verify_cons_true
   · exact checkQ28_28
   apply verify_cons_true
   · exact checkQ28_29
   rfl
-theorem checkQ29_29 : verify checkQuad 2 (alphabet.drop 29) 3089608832 = true := by rfl
+def checkQ29_29 := ckd2 29 3089608832
 theorem checkRow29 : verify checkQuad 3 (alphabet.drop 29) 1544804416 = true := by
   apply verify_cons_true
   · exact checkQ29_29
@@ -11429,7 +11435,7 @@ theorem no_seven (m s r : ℕ) (hm : m ∈ sums 4 multAlphabet)
     simpa only [zero_add] using verify_sound allTriples hs
   have hq : checkQuad r = true := by
     simpa only [zero_add] using verify_sound allQuads hr
-  have hmem : s ∈ lookup table (s % modulus) := List.contains_iff_mem.mp ht
+  have hmem : s ∈ lookup table (s % modulus) := List.contains_iff_mem.1 ht
   have hres : (target-r)%modulus = s%modulus := by
     unfold target modulus at *
     omega
@@ -11439,7 +11445,7 @@ theorem no_seven (m s r : ℕ) (hm : m ∈ sums 4 multAlphabet)
   have hr1 : ¬ target < r := by omega
   have hr2 : ¬ target < r+s := by omega
   simp only [checkQuad, hres] at hq
-  have hc := List.all_eq_true.mp hq s hmem
+  have hc := List.all_eq_true.1 hq s hmem
   simp [hr1, hr2, hdiv] at hc
   exact hc hm
 
@@ -11477,16 +11483,16 @@ theorem sum_scale (l : List ℕ) (h : ∀ a ∈ l, a%modulus=0) :
 
 theorem bound (x : Fin 11 → ℕ) (hx : ∀ i, 0 < x i)
     (hs : ∑ i, x i ^ 6 = 35^6) (i : Fin 11) : x i ≤ 34 := by
-  have he := Finset.sum_erase_add Finset.univ (fun j : Fin 11 => x j ^ 6)
-    (a := i) (Finset.mem_univ i)
+  have he := Finset.sum_erase_add univ (fun j : Fin 11 => x j ^ 6)
+    (a := i) (mem_univ i)
   rw [hs] at he
-  have hne : (Finset.univ.erase i).Nonempty := by
+  have hne : (univ.erase i).Nonempty := by
     by_cases hi : i = 0
-    · refine ⟨1, Finset.mem_erase.mpr ⟨?_, Finset.mem_univ _⟩⟩
+    · refine ⟨1, mem_erase.2 ⟨?_, mem_univ _⟩⟩
       rw [hi]
       decide
-    · exact ⟨0, Finset.mem_erase.mpr ⟨Ne.symm hi, Finset.mem_univ _⟩⟩
-  have hpos : 0 < ∑ j ∈ Finset.univ.erase i, x j ^ 6 :=
+    · exact ⟨0, mem_erase.2 ⟨Ne.symm hi, mem_univ _⟩⟩
+  have hpos : 0 < ∑ j ∈ univ.erase i, x j ^ 6 :=
     Finset.sum_pos (fun j _ => pow_pos (hx j) _) hne
   by_contra! hh
   have hpow : 35^6 ≤ x i ^ 6 := Nat.pow_le_pow_left (by omega) 6
@@ -11505,25 +11511,25 @@ theorem OMA.solution : OMA.R_oeis_a301601_R1.H1 := by
       (p%7=0 ∧ p%OMA.AuxStep.modulus=0 ∧ p/OMA.AuxStep.modulus ∈ OMA.AuxStep.multAlphabet) ∨
         (p%7=1 ∧ p ∈ OMA.AuxStep.alphabet) := by
     intro p hp
-    obtain ⟨i, rfl⟩ := List.mem_ofFn.mp hp
+    obtain ⟨i, rfl⟩ := List.mem_ofFn.1 hp
     exact OMA.AuxStep.classified _ (hx i) (OMA.AuxStep.bound x hx hs i)
   have hm : ∀ p ∈ m, p%OMA.AuxStep.modulus=0 ∧ p/OMA.AuxStep.modulus ∈ OMA.AuxStep.multAlphabet := by
     intro p hp
-    have hh := List.mem_filter.mp hp
+    have hh := List.mem_filter.1 hp
     have hz : p%7 = 0 := by simpa using hh.2
     rcases hclass p hh.1 with h | h
     · exact h.2
     · omega
   have hn : ∀ p ∈ n, p%7=1 ∧ p ∈ OMA.AuxStep.alphabet := by
     intro p hp
-    have hh := List.mem_filter.mp hp
+    have hh := List.mem_filter.1 hp
     have hz : p%7 ≠ 0 := by simpa using hh.2
     rcases hclass p hh.1 with h | h
     · exact (hz h.1).elim
     · exact h
   have hq : ∀ a ∈ q, a ∈ OMA.AuxStep.multAlphabet := by
     intro a ha
-    obtain ⟨p, hp, rfl⟩ := List.mem_map.mp ha
+    obtain ⟨p, hp, rfl⟩ := List.mem_map.1 ha
     exact (hm p hp).2
   have hperm : (m++n).Perm ps := List.filter_append_perm _ _
   have hlen : q.length+n.length=11 := by
@@ -11543,7 +11549,7 @@ theorem OMA.solution : OMA.R_oeis_a301601_R1.H1 := by
     omega
   have hc : n.length=0 ∨ n.length=7 := by omega
   rcases hc with h0 | h7
-  · have he : n = [] := List.length_eq_zero_iff.mp h0
+  · have he : n = [] := List.length_eq_zero_iff.1 h0
     have hqsum : q.sum=15625 := by
       rw [he, List.sum_nil, add_zero] at hsum
       unfold OMA.AuxStep.modulus OMA.AuxStep.target at hsum

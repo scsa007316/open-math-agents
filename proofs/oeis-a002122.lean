@@ -1,4 +1,5 @@
 import OMAStatements.S_oeis_a002122
+open Nat (factorial mod_lt)
 
 /-!
 # The last negative term of A002122
@@ -21,7 +22,6 @@ T. D. Noe recorded the last-negative-term observation in OEIS (2006).
 Source: https://oeis.org/A002122
 -/
 
--- Credit: @KoaOkano
 
 namespace A002122Proof
 
@@ -851,7 +851,7 @@ def smallPrimes : List ℕ :=
    1409, 1423, 1427, 1429, 1433, 1439]
 
 def primeFlag (n : ℕ) : Bool :=
-  if n ≤ 40 then decide n.Prime else decide (n.gcd (Nat.factorial 40) = 1)
+  if n ≤ 40 then decide n.Prime else decide (n.gcd (factorial 40) = 1)
 
 theorem primeFlag_eq {n : ℕ} (hn : n < 1440) : primeFlag n = decide n.Prime := by
   unfold primeFlag
@@ -859,9 +859,9 @@ theorem primeFlag_eq {n : ℕ} (hn : n < 1440) : primeFlag n = decide n.Prime :=
   · rfl
   rename_i h
   by_cases hp : n.Prime
-  · have hc : n.gcd (Nat.factorial 40) = 1 := hp.coprime_factorial_of_lt (by omega)
+  · have hc : n.gcd (factorial 40) = 1 := hp.coprime_factorial_of_lt (by omega)
     simp [hc, hp]
-  · have hc : n.gcd (Nat.factorial 40) ≠ 1 := by
+  · have hc : n.gcd (factorial 40) ≠ 1 := by
       intro hc
       have hm := (Nat.coprime_factorial_iff (m := n) (n := 40) (by omega)).1 hc
       have hs := Nat.minFac_sq_le_self (by omega : 0 < n) hp
@@ -878,7 +878,7 @@ theorem smallPrimes_eq : smallPrimes =
   rw [smallPrimes_fast]
   apply List.filter_congr
   intro i hi
-  rw [primeFlag_eq (List.mem_range.mp hi)]
+  rw [primeFlag_eq (List.mem_range.1 hi)]
   by_cases hc : 3 ≤ i <;> simp [hc]
 
 def quickSum (f : ℕ → ℤ) (n : ℕ) : ℤ :=
@@ -937,141 +937,60 @@ namespace A002122Proof
 
 open Finset OMA.S_oeis_a002122
 
+theorem ckd1 (ν2 : _) (h : ∀ i : Fin 32, entryOK (32*ν2+i.val) := by decide +kernel) :
+    ∀ i : Fin 32, entryOK (32*ν2+i.val) := h
+
 set_option maxRecDepth 12000 in
+section
 set_option maxHeartbeats 3000000 in
-theorem checkBlock0 : ∀ i : Fin 32, entryOK (32*0+i.val) := by decide +kernel
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 3000000 in
-theorem checkBlock1 : ∀ i : Fin 32, entryOK (32*1+i.val) := by decide +kernel
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 3000000 in
-theorem checkBlock2 : ∀ i : Fin 32, entryOK (32*2+i.val) := by decide +kernel
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 3000000 in
-theorem checkBlock3 : ∀ i : Fin 32, entryOK (32*3+i.val) := by decide +kernel
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 3000000 in
-theorem checkBlock4 : ∀ i : Fin 32, entryOK (32*4+i.val) := by decide +kernel
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 3000000 in
-theorem checkBlock5 : ∀ i : Fin 32, entryOK (32*5+i.val) := by decide +kernel
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 3000000 in
-theorem checkBlock6 : ∀ i : Fin 32, entryOK (32*6+i.val) := by decide +kernel
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 3000000 in
-theorem checkBlock7 : ∀ i : Fin 32, entryOK (32*7+i.val) := by decide +kernel
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 3000000 in
-theorem checkBlock8 : ∀ i : Fin 32, entryOK (32*8+i.val) := by decide +kernel
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 3000000 in
-theorem checkBlock9 : ∀ i : Fin 32, entryOK (32*9+i.val) := by decide +kernel
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 3000000 in
-theorem checkBlock10 : ∀ i : Fin 32, entryOK (32*10+i.val) := by decide +kernel
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 3000000 in
-theorem checkBlock11 : ∀ i : Fin 32, entryOK (32*11+i.val) := by decide +kernel
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 3000000 in
-theorem checkBlock12 : ∀ i : Fin 32, entryOK (32*12+i.val) := by decide +kernel
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 3000000 in
-theorem checkBlock13 : ∀ i : Fin 32, entryOK (32*13+i.val) := by decide +kernel
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 3000000 in
-theorem checkBlock14 : ∀ i : Fin 32, entryOK (32*14+i.val) := by decide +kernel
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 3000000 in
-theorem checkBlock15 : ∀ i : Fin 32, entryOK (32*15+i.val) := by decide +kernel
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 3000000 in
-theorem checkBlock16 : ∀ i : Fin 32, entryOK (32*16+i.val) := by decide +kernel
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 3000000 in
-theorem checkBlock17 : ∀ i : Fin 32, entryOK (32*17+i.val) := by decide +kernel
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 3000000 in
-theorem checkBlock18 : ∀ i : Fin 32, entryOK (32*18+i.val) := by decide +kernel
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 3000000 in
-theorem checkBlock19 : ∀ i : Fin 32, entryOK (32*19+i.val) := by decide +kernel
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 3000000 in
-theorem checkBlock20 : ∀ i : Fin 32, entryOK (32*20+i.val) := by decide +kernel
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 3000000 in
-theorem checkBlock21 : ∀ i : Fin 32, entryOK (32*21+i.val) := by decide +kernel
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 3000000 in
-theorem checkBlock22 : ∀ i : Fin 32, entryOK (32*22+i.val) := by decide +kernel
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 3000000 in
-theorem checkBlock23 : ∀ i : Fin 32, entryOK (32*23+i.val) := by decide +kernel
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 3000000 in
-theorem checkBlock24 : ∀ i : Fin 32, entryOK (32*24+i.val) := by decide +kernel
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 3000000 in
-theorem checkBlock25 : ∀ i : Fin 32, entryOK (32*25+i.val) := by decide +kernel
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 3000000 in
-theorem checkBlock26 : ∀ i : Fin 32, entryOK (32*26+i.val) := by decide +kernel
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 3000000 in
-theorem checkBlock27 : ∀ i : Fin 32, entryOK (32*27+i.val) := by decide +kernel
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 3000000 in
-theorem checkBlock28 : ∀ i : Fin 32, entryOK (32*28+i.val) := by decide +kernel
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 3000000 in
-theorem checkBlock29 : ∀ i : Fin 32, entryOK (32*29+i.val) := by decide +kernel
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 3000000 in
-theorem checkBlock30 : ∀ i : Fin 32, entryOK (32*30+i.val) := by decide +kernel
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 3000000 in
-theorem checkBlock31 : ∀ i : Fin 32, entryOK (32*31+i.val) := by decide +kernel
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 3000000 in
-theorem checkBlock32 : ∀ i : Fin 32, entryOK (32*32+i.val) := by decide +kernel
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 3000000 in
-theorem checkBlock33 : ∀ i : Fin 32, entryOK (32*33+i.val) := by decide +kernel
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 3000000 in
-theorem checkBlock34 : ∀ i : Fin 32, entryOK (32*34+i.val) := by decide +kernel
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 3000000 in
-theorem checkBlock35 : ∀ i : Fin 32, entryOK (32*35+i.val) := by decide +kernel
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 3000000 in
-theorem checkBlock36 : ∀ i : Fin 32, entryOK (32*36+i.val) := by decide +kernel
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 3000000 in
-theorem checkBlock37 : ∀ i : Fin 32, entryOK (32*37+i.val) := by decide +kernel
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 3000000 in
-theorem checkBlock38 : ∀ i : Fin 32, entryOK (32*38+i.val) := by decide +kernel
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 3000000 in
-theorem checkBlock39 : ∀ i : Fin 32, entryOK (32*39+i.val) := by decide +kernel
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 3000000 in
-theorem checkBlock40 : ∀ i : Fin 32, entryOK (32*40+i.val) := by decide +kernel
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 3000000 in
-theorem checkBlock41 : ∀ i : Fin 32, entryOK (32*41+i.val) := by decide +kernel
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 3000000 in
-theorem checkBlock42 : ∀ i : Fin 32, entryOK (32*42+i.val) := by decide +kernel
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 3000000 in
-theorem checkBlock43 : ∀ i : Fin 32, entryOK (32*43+i.val) := by decide +kernel
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 3000000 in
-theorem checkBlock44 : ∀ i : Fin 32, entryOK (32*44+i.val) := by decide +kernel
+section
+def checkBlock0 := ckd1 0
+def checkBlock1 := ckd1 1
+def checkBlock2 := ckd1 2
+def checkBlock3 := ckd1 3
+def checkBlock4 := ckd1 4
+def checkBlock5 := ckd1 5
+def checkBlock6 := ckd1 6
+def checkBlock7 := ckd1 7
+def checkBlock8 := ckd1 8
+def checkBlock9 := ckd1 9
+def checkBlock10 := ckd1 10
+def checkBlock11 := ckd1 11
+def checkBlock12 := ckd1 12
+def checkBlock13 := ckd1 13
+def checkBlock14 := ckd1 14
+def checkBlock15 := ckd1 15
+def checkBlock16 := ckd1 16
+def checkBlock17 := ckd1 17
+def checkBlock18 := ckd1 18
+def checkBlock19 := ckd1 19
+def checkBlock20 := ckd1 20
+def checkBlock21 := ckd1 21
+def checkBlock22 := ckd1 22
+def checkBlock23 := ckd1 23
+def checkBlock24 := ckd1 24
+def checkBlock25 := ckd1 25
+def checkBlock26 := ckd1 26
+def checkBlock27 := ckd1 27
+def checkBlock28 := ckd1 28
+def checkBlock29 := ckd1 29
+def checkBlock30 := ckd1 30
+def checkBlock31 := ckd1 31
+def checkBlock32 := ckd1 32
+def checkBlock33 := ckd1 33
+def checkBlock34 := ckd1 34
+def checkBlock35 := ckd1 35
+def checkBlock36 := ckd1 36
+def checkBlock37 := ckd1 37
+def checkBlock38 := ckd1 38
+def checkBlock39 := ckd1 39
+def checkBlock40 := ckd1 40
+def checkBlock41 := ckd1 41
+def checkBlock42 := ckd1 42
+def checkBlock43 := ckd1 43
+def checkBlock44 := ckd1 44
+end
+end
 
 end A002122Proof
 
@@ -1081,53 +1000,9 @@ open Finset OMA.S_oeis_a002122
 theorem checked (n : ℕ) (hn : n < 1440) : entryOK n := by
   have h (b : ℕ) (hb : b < 45) : ∀ i : Fin 32, entryOK (32*b+i.val) := by
     interval_cases b
-    · exact checkBlock0
-    · exact checkBlock1
-    · exact checkBlock2
-    · exact checkBlock3
-    · exact checkBlock4
-    · exact checkBlock5
-    · exact checkBlock6
-    · exact checkBlock7
-    · exact checkBlock8
-    · exact checkBlock9
-    · exact checkBlock10
-    · exact checkBlock11
-    · exact checkBlock12
-    · exact checkBlock13
-    · exact checkBlock14
-    · exact checkBlock15
-    · exact checkBlock16
-    · exact checkBlock17
-    · exact checkBlock18
-    · exact checkBlock19
-    · exact checkBlock20
-    · exact checkBlock21
-    · exact checkBlock22
-    · exact checkBlock23
-    · exact checkBlock24
-    · exact checkBlock25
-    · exact checkBlock26
-    · exact checkBlock27
-    · exact checkBlock28
-    · exact checkBlock29
-    · exact checkBlock30
-    · exact checkBlock31
-    · exact checkBlock32
-    · exact checkBlock33
-    · exact checkBlock34
-    · exact checkBlock35
-    · exact checkBlock36
-    · exact checkBlock37
-    · exact checkBlock38
-    · exact checkBlock39
-    · exact checkBlock40
-    · exact checkBlock41
-    · exact checkBlock42
-    · exact checkBlock43
-    · exact checkBlock44
+    exacts [checkBlock0, checkBlock1, checkBlock2, checkBlock3, checkBlock4, checkBlock5, checkBlock6, checkBlock7, checkBlock8, checkBlock9, checkBlock10, checkBlock11, checkBlock12, checkBlock13, checkBlock14, checkBlock15, checkBlock16, checkBlock17, checkBlock18, checkBlock19, checkBlock20, checkBlock21, checkBlock22, checkBlock23, checkBlock24, checkBlock25, checkBlock26, checkBlock27, checkBlock28, checkBlock29, checkBlock30, checkBlock31, checkBlock32, checkBlock33, checkBlock34, checkBlock35, checkBlock36, checkBlock37, checkBlock38, checkBlock39, checkBlock40, checkBlock41, checkBlock42, checkBlock43, checkBlock44]
 
-  let i : Fin 32 := ⟨n%32, Nat.mod_lt _ (by decide)⟩
+  let i : Fin 32 := ⟨n%32, mod_lt _ (by decide)⟩
   have h' := h (n/32) (by omega) i
   have he : 32*(n/32)+i.val=n := by dsimp [i]; omega
   rwa [he] at h'
@@ -1146,21 +1021,17 @@ theorem sample_eq (n : ℕ) (hn : n < 1440) : sample n = g n := by
     · rw [ih (n-i) (by omega) (by omega)]
 
 set_option maxRecDepth 12000 in
+section
 set_option maxHeartbeats 3000000 in
+section
 theorem at303 : sample 303 < 0 := by decide +kernel
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 3000000 in
 theorem at720 : (10:ℤ)^30 ≤ sample 720 ∧ absMass sample 721 ≤ 33*sample 720 ∧
     negMass sample 721 ≤ 10^21 ∧ sample 719 ≤ sample 720 := by decide +kernel
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 3000000 in
 theorem residual_lead : (10:ℤ)^51 ≤ residual 701 := by decide +kernel
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 3000000 in
 theorem residual_next : -(10:ℤ)^49 ≤ residual 702 ∧ residual 702 ≤ 10^54 := by decide +kernel
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 3000000 in
 theorem certificate_mass : negMass certificate 701 ≤ 10^49 ∧ absMass certificate 701 ≤ 10^54 := by decide +kernel
+end
+end
 
 theorem inv720 : invariant 720 := by
   have h := at720
@@ -1191,7 +1062,7 @@ theorem tail_invariant (n : ℕ) (hn : 720 ≤ n) : invariant n := by
     · let k := j-700
       have ek : k+700=j := by dsimp [k]; omega
       have en : k+701=j+1 := by dsimp [k]; omega
-      have cut (i : ℕ) (h : 700 < i) : certificate i=0 := by simp [certificate, Nat.not_le.mpr h]
+      have cut (i : ℕ) (h : 700 < i) : certificate i=0 := by simp [certificate, Nat.not_le.2 h]
       have z (i : ℕ) (h : i≤700) : transformed certificate i=0 :=
         (residual_eq (n:=i) (by omega)).symm.trans ((checked i (by omega)).2.2.2 h)
       have lead : (10:ℤ)^51 ≤ transformed certificate 701 := by
@@ -1253,13 +1124,13 @@ theorem convolution_tail (x : ℕ → ℤ)
       _ = _ := by
         apply sum_congr rfl
         intro i hi
-        simp [wing, mem_range.mp hi]
+        simp [wing, mem_range.1 hi]
   have hwing : 0 ≤ ∑ i ∈ range (n+1), wing i := by rw [hw]; exact hz'.trans hab
   have hreflect : (∑ i ∈ range (n+1), wing (n-i)) = ∑ i ∈ range (n+1), wing i := by
     simpa using sum_range_reflect wing (n+1)
   have pair (i : ℕ) (hi : i ∈ range (n+1)) :
       wing i + wing (n-i) ≤ x i * x (n-i) := by
-    have h := mem_range.mp hi
+    have h := mem_range.1 hi
     have rev : n-(n-i)=i := by omega
     by_cases hl : i<304
     · simp [wing, hl, show ¬n-i<304 by omega]
@@ -1288,85 +1159,40 @@ theorem tabSum_eq (f : ℕ → ℤ) (n : ℕ) :
 def convSample (n : ℕ) : ℤ := tabSum (fun i => sample i * sample (n-i)) (n+1)
 
 set_option maxRecDepth 12000 in
+section
 set_option maxHeartbeats 3000000 in
+section
 theorem prefix_nonneg_sample : ∀ i : Fin 305, 0 ≤ tabSum sample i.val := by decide +kernel
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 3000000 in
 theorem c485 : convSample 485 < 0 := by decide +kernel
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 3000000 in
-theorem cBlock0 : ∀ i : Fin 32, 0 ≤ convSample (486+i.val) := by decide +kernel
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 3000000 in
-theorem cBlock1 : ∀ i : Fin 32, 0 ≤ convSample (518+i.val) := by decide +kernel
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 3000000 in
-theorem cBlock2 : ∀ i : Fin 32, 0 ≤ convSample (550+i.val) := by decide +kernel
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 3000000 in
-theorem cBlock3 : ∀ i : Fin 32, 0 ≤ convSample (582+i.val) := by decide +kernel
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 3000000 in
-theorem cBlock4 : ∀ i : Fin 32, 0 ≤ convSample (614+i.val) := by decide +kernel
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 3000000 in
-theorem cBlock5 : ∀ i : Fin 32, 0 ≤ convSample (646+i.val) := by decide +kernel
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 3000000 in
-theorem cBlock6 : ∀ i : Fin 32, 0 ≤ convSample (678+i.val) := by decide +kernel
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 3000000 in
-theorem cBlock7 : ∀ i : Fin 32, 0 ≤ convSample (710+i.val) := by decide +kernel
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 3000000 in
-theorem cBlock8 : ∀ i : Fin 32, 0 ≤ convSample (742+i.val) := by decide +kernel
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 3000000 in
-theorem cBlock9 : ∀ i : Fin 32, 0 ≤ convSample (774+i.val) := by decide +kernel
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 3000000 in
-theorem cBlock10 : ∀ i : Fin 32, 0 ≤ convSample (806+i.val) := by decide +kernel
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 3000000 in
-theorem cBlock11 : ∀ i : Fin 32, 0 ≤ convSample (838+i.val) := by decide +kernel
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 3000000 in
-theorem cBlock12 : ∀ i : Fin 32, 0 ≤ convSample (870+i.val) := by decide +kernel
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 3000000 in
-theorem cBlock13 : ∀ i : Fin 32, 0 ≤ convSample (902+i.val) := by decide +kernel
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 3000000 in
-theorem cBlock14 : ∀ i : Fin 32, 0 ≤ convSample (934+i.val) := by decide +kernel
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 3000000 in
-theorem cBlock15 : ∀ i : Fin 32, 0 ≤ convSample (966+i.val) := by decide +kernel
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 3000000 in
-theorem cBlock16 : ∀ i : Fin 32, 0 ≤ convSample (998+i.val) := by decide +kernel
+theorem ckd2 (ν2 : _) (h : ∀ i : Fin 32, 0 ≤ convSample (ν2+i.val) := by decide +kernel) :
+    ∀ i : Fin 32, 0 ≤ convSample (ν2+i.val) := h
+
+def cBlock0 := ckd2 486
+def cBlock1 := ckd2 518
+def cBlock2 := ckd2 550
+def cBlock3 := ckd2 582
+def cBlock4 := ckd2 614
+def cBlock5 := ckd2 646
+def cBlock6 := ckd2 678
+def cBlock7 := ckd2 710
+def cBlock8 := ckd2 742
+def cBlock9 := ckd2 774
+def cBlock10 := ckd2 806
+def cBlock11 := ckd2 838
+def cBlock12 := ckd2 870
+def cBlock13 := ckd2 902
+def cBlock14 := ckd2 934
+def cBlock15 := ckd2 966
+def cBlock16 := ckd2 998
+end
+end
 
 theorem cfinite {n : ℕ} (hlo : 486 ≤ n) (hhi : n < 1024) : 0 ≤ convSample n := by
   have h (b : ℕ) (hb : b < 17) : ∀ i : Fin 32, 0 ≤ convSample ((486+32*b)+i.val) := by
     interval_cases b
-    · exact cBlock0
-    · exact cBlock1
-    · exact cBlock2
-    · exact cBlock3
-    · exact cBlock4
-    · exact cBlock5
-    · exact cBlock6
-    · exact cBlock7
-    · exact cBlock8
-    · exact cBlock9
-    · exact cBlock10
-    · exact cBlock11
-    · exact cBlock12
-    · exact cBlock13
-    · exact cBlock14
-    · exact cBlock15
-    · exact cBlock16
-  let i : Fin 32 := ⟨(n-486)%32, Nat.mod_lt _ (by decide)⟩
+    exacts [cBlock0, cBlock1, cBlock2, cBlock3, cBlock4, cBlock5, cBlock6, cBlock7, cBlock8, cBlock9, cBlock10, cBlock11, cBlock12, cBlock13, cBlock14, cBlock15, cBlock16]
+  let i : Fin 32 := ⟨(n-486)%32, mod_lt _ (by decide)⟩
   have hh := h ((n-486)/32) (by omega) i
   have he : 486+32*((n-486)/32)+i.val=n := by dsimp [i]; omega
   rwa [he] at hh

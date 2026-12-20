@@ -1,4 +1,7 @@
 import OMAStatements.S_mo_513363
+open ZMod (val_natCast)
+open Nat (div_add_mod log2_lt mod_eq_of_lt mod_lt testBit_lt_two_pow testBit_xor xor_lt_two_pow)
+open Finset (mem_filter mem_univ mul_sum range sum_congr univ)
 /- References:
 Philip Weiss, When is Conway's nim-multiplication table singular, 2026, https://mathoverflow.net/questions/513363
 John H. Conway, On Numbers and Games, 2nd ed., 2001, https://openlibrary.org/isbn/9781568811277
@@ -23,10 +26,10 @@ def model1 : Encoding (ZMod 2) 1 where
   write := ZMod.val
   write_lt := ZMod.val_lt
   read_write := ZMod.natCast_zmod_val
-  write_read h := (ZMod.val_natCast 2 _).trans (Nat.mod_eq_of_lt h)
+  write_read h := (val_natCast 2 _).trans (mod_eq_of_lt h)
   read_xor a b := by
     apply ZMod.val_injective
-    rw [ZMod.val_natCast, Nat.xor_mod_two_eq, ZMod.val_add, ZMod.val_natCast, ZMod.val_natCast]
+    rw [val_natCast, Nat.xor_mod_two_eq, ZMod.val_add, val_natCast, val_natCast]
     omega
 
 def extend {F : Type} [CommRing F] {w : Nat} (E : Encoding F w) (c : F) :
@@ -46,14 +49,14 @@ def extend {F : Type} [CommRing F] {w : Nat} (E : Encoding F w) (c : F) :
     have hp : 0 < 2 ^ w := by positivity
     apply QuadraticAlgebra.ext
     · change E.read ((2 ^ w * E.write x.im + E.write x.re) % 2 ^ w) = x.re
-      rw [Nat.add_comm, Nat.add_mul_mod_self_left, Nat.mod_eq_of_lt h₁, E.read_write]
+      rw [Nat.add_comm, Nat.add_mul_mod_self_left, mod_eq_of_lt h₁, E.read_write]
     · change E.read ((2 ^ w * E.write x.im + E.write x.re) / 2 ^ w) = x.im
       rw [Nat.add_comm, Nat.add_mul_div_left _ _ hp, Nat.div_eq_of_lt h₁, zero_add, E.read_write]
   write_read {n} hn := by
     have hp : 0 < 2 ^ w := by positivity
     have hn' : n / 2 ^ w < 2 ^ w := (Nat.div_lt_iff_lt_mul hp).2 (by simpa [pow_add] using hn)
     change 2 ^ w * E.write (E.read (n / 2 ^ w)) + E.write (E.read (n % 2 ^ w)) = n
-    rw [E.write_read hn', E.write_read (Nat.mod_lt _ hp), Nat.div_add_mod]
+    rw [E.write_read hn', E.write_read (mod_lt _ hp), div_add_mod]
   read_xor x y := by
     apply QuadraticAlgebra.ext
     · change E.read ((x ^^^ y) % 2 ^ w) = E.read (x % 2 ^ w) + E.read (y % 2 ^ w)
@@ -93,7 +96,7 @@ lemma write_zero {F : Type} [Ring F] {w : Nat} (E : Encoding F w) : E.write 0 = 
 
 lemma write_add {F : Type} [Ring F] {w : Nat} (E : Encoding F w) (a b : F) :
     E.write (a + b) = E.write a ^^^ E.write b := by
-  rw [← E.write_read (Nat.xor_lt_two_pow (E.write_lt a) (E.write_lt b)),
+  rw [← E.write_read (xor_lt_two_pow (E.write_lt a) (E.write_lt b)),
     E.read_xor, E.read_write, E.read_write]
 
 lemma mulN_comm {F : Type} [CommRing F] {w : Nat} (E : Encoding F w) (a b : Nat) :
@@ -124,16 +127,16 @@ lemma leads_ne_zero {k n : Nat} (h : leads k n) : n ≠ 0 :=
 lemma leads_log2 {n : Nat} (hn : n ≠ 0) : leads n.log2 n := by
   constructor
   · by_contra! h
-    exact (Nat.lt_irrefl _) ((Nat.log2_lt hn).2 h)
-  · exact (Nat.log2_lt hn).1 (Nat.lt_succ_self _)
+    exact (Nat.lt_irrefl _) ((log2_lt hn).2 h)
+  · exact (log2_lt hn).1 (Nat.lt_succ_self _)
 
 lemma leads_testBit {k n : Nat} (h : leads k n) : n.testBit k = true := by
   have hn := leads_ne_zero h
   have hl : n.log2 = k := by
     have h₁ : ¬ n.log2 < k := by
-      rw [Nat.log2_lt hn]
+      rw [log2_lt hn]
       exact not_lt_of_ge h.1
-    have h₂ := (Nat.log2_lt hn).2 h.2
+    have h₂ := (log2_lt hn).2 h.2
     omega
   simpa only [hl] using Nat.testBit_log2 hn
 
@@ -145,14 +148,14 @@ lemma leads_two_pow (i : Nat) : leads i (2 ^ i) := by
 
 lemma bit_eq_above {x y k : Nat} (h : leads k (x ^^^ y)) {j : Nat} (hj : k < j) :
     x.testBit j = y.testBit j := by
-  have he := Nat.testBit_lt_two_pow (h.2.trans_le (Nat.pow_le_pow_right (by decide) hj) :
+  have he := testBit_lt_two_pow (h.2.trans_le (Nat.pow_le_pow_right (by decide) hj) :
     (x ^^^ y) < 2 ^ j)
-  rw [Nat.testBit_xor] at he
+  rw [testBit_xor] at he
   simpa using he
 
 lemma lt_of_leads_xor {x y k : Nat} (h : leads k (x ^^^ y)) (hy : y.testBit k = true) : x < y := by
   have hx := leads_testBit h
-  rw [Nat.testBit_xor, hy] at hx
+  rw [testBit_xor, hy] at hx
   have hx' : x.testBit k = false := by simpa using hx
   exact Nat.lt_of_testBit k hx' hy (fun _ => bit_eq_above h)
 
@@ -162,7 +165,7 @@ lemma bit_of_lt_of_leads_xor {x y k : Nat} (h : leads k (x ^^^ y)) (hlt : x < y)
   | true => rfl
   | false =>
     have hx := leads_testBit h
-    rw [Nat.testBit_xor, hy, Bool.xor_false] at hx
+    rw [testBit_xor, hy, Bool.xor_false] at hx
     rw [Nat.xor_comm] at h
     exact ((not_lt_of_ge hlt.le) (lt_of_leads_xor h hx)).elim
 
@@ -192,14 +195,14 @@ lemma product_has_basis_left {F : Type} [CommRing F] {w : Nat} (E : Encoding F w
     · exact ⟨i, ha, hp⟩
     have hp' : (mulN E (2 ^ i) b).testBit k = false := Bool.eq_false_of_not_eq_true hp
     have hxbit : (mulN E x b).testBit k = true := by
-      simpa only [x, mulN_xor, Nat.testBit_xor, hp', Bool.xor_false] using h
+      simpa only [x, mulN_xor, testBit_xor, hp', Bool.xor_false] using h
     obtain ⟨j, hj, hmul⟩ := ih x hx hxbit
     have hji : j ≠ i := by
       intro he
       subst j
-      simp [x, Nat.testBit_xor, ha] at hj
+      simp [x, testBit_xor, ha] at hj
     refine ⟨j, ?_, hmul⟩
-    simpa [x, Nat.testBit_xor, Nat.testBit_two_pow, Ne.symm hji] using hj
+    simpa [x, testBit_xor, Nat.testBit_two_pow, Ne.symm hji] using hj
 
 -- To hit a mex option, it suffices to cover the leading bits of products of binary basis vectors.
 def Covers (product : Nat → Nat → Nat) (n : Nat) : Prop :=
@@ -216,19 +219,19 @@ lemma eq_nimMul_of_covers {F : Type} [Field F] {w n : Nat} (E : Encoding F w)
       rw [mulN_options, ← h, Nat.xor_self]
     have hr := congrArg E.read aux
     rw [mulN, E.read_write, read_zero] at hr
-    rcases mul_eq_zero.mp hr with hr | hr
-    · have hu : x ^^^ a < 2 ^ w := Nat.xor_lt_two_pow
+    rcases mul_eq_zero.1 hr with hr | hr
+    · have hu : x ^^^ a < 2 ^ w := xor_lt_two_pow
         (hx.trans (ha.trans_le (Nat.pow_le_pow_right (by decide) hn)))
         (ha.trans_le (Nat.pow_le_pow_right (by decide) hn))
       have he := E.write_read hu
       rw [hr, write_zero] at he
-      exact (Nat.ne_of_lt hx) (Nat.xor_eq_zero_iff.mp he.symm)
-    · have hu : y ^^^ b < 2 ^ w := Nat.xor_lt_two_pow
+      exact (Nat.ne_of_lt hx) (Nat.xor_eq_zero_iff.1 he.symm)
+    · have hu : y ^^^ b < 2 ^ w := xor_lt_two_pow
         (hy.trans (hb.trans_le (Nat.pow_le_pow_right (by decide) hn)))
         (hb.trans_le (Nat.pow_le_pow_right (by decide) hn))
       have he := E.write_read hu
       rw [hr, write_zero] at he
-      exact (Nat.ne_of_lt hy) (Nat.xor_eq_zero_iff.mp he.symm)
+      exact (Nat.ne_of_lt hy) (Nat.xor_eq_zero_iff.1 he.symm)
   have hits {a b m : Nat} (ha : a < 2 ^ n) (hb : b < 2 ^ n) (hm : m < mulN E a b) :
       ∃ x < a, ∃ y < b, m = mulN E x b ^^^ mulN E a y ^^^ mulN E x y := by
     let d := m ^^^ mulN E a b
@@ -242,11 +245,11 @@ lemma eq_nimMul_of_covers {F : Type} [Field F] {w n : Nat} (E : Encoding F w)
     rw [mulN_comm] at hj'
     have hin : i < n := by
       by_contra! h
-      have := Nat.testBit_lt_two_pow (ha.trans_le (Nat.pow_le_pow_right (by decide) h))
+      have := testBit_lt_two_pow (ha.trans_le (Nat.pow_le_pow_right (by decide) h))
       simp [hi] at this
     have hjn : j < n := by
       by_contra! h
-      have := Nat.testBit_lt_two_pow (hb.trans_le (Nat.pow_le_pow_right (by decide) h))
+      have := testBit_lt_two_pow (hb.trans_le (Nat.pow_le_pow_right (by decide) h))
       simp [hj] at this
     obtain ⟨u, v, hu, hv, huvm⟩ := covered i hin j hjn k hj' d hd
     let x := a ^^^ u
@@ -302,6 +305,7 @@ instance fact8 : Fact (∀ x : Q4, x ^ 2 ≠ model4.read 8 + 1 * x) :=
   ⟨quadratic_no_root model4 8 (by decide) (by decide)⟩
 
 set_option maxRecDepth 4096 in
+section
 lemma cert8 : ∀ x : Fin (2 ^ 8), mulN model8 x x ≠ 128 ^^^ x := by
   decide
 
@@ -330,7 +334,7 @@ lemma square_surj {F : Type} [Field F] {w : Nat} (E : Encoding F w) :
     have e : y * y + x * y + (x * y + y * y) = (y * y + y * y) + (x * y + x * y) := by
       abel
     rw [e, add_self_zero E, add_self_zero E, zero_add]
-  have hz : x + y = 0 := (mul_eq_zero.mp hxy).elim id id
+  have hz : x + y = 0 := (mul_eq_zero.1 hxy).elim id id
   calc
     x = (x + y) + y := by rw [add_assoc, add_self_zero E, add_zero]
     _ = y := by rw [hz, zero_add]
@@ -344,7 +348,7 @@ lemma pack_div {w h l : Nat} (hl : l < 2 ^ w) : pack w h l / 2 ^ w = h := by
 
 lemma pack_mod {w h l : Nat} (hl : l < 2 ^ w) : pack w h l % 2 ^ w = l := by
   unfold pack
-  rw [Nat.add_comm, Nat.add_mul_mod_self_left, Nat.mod_eq_of_lt hl]
+  rw [Nat.add_comm, Nat.add_mul_mod_self_left, mod_eq_of_lt hl]
 
 lemma pack_leads {w k h l : Nat} (hh : leads k h) (hl : l < 2 ^ w) :
     leads (w + k) (pack w h l) := by
@@ -413,7 +417,7 @@ lemma mul_high_high {F : Type} [CommRing F] {w : Nat} (E : Encoding F w) (c : F)
 
 lemma bit_index_lt {x k w : Nat} (hx : x < 2 ^ w) (h : x.testBit k = true) : k < w := by
   by_contra! he
-  have := Nat.testBit_lt_two_pow (hx.trans_le (Nat.pow_le_pow_right (by decide) he))
+  have := testBit_lt_two_pow (hx.trans_le (Nat.pow_le_pow_right (by decide) he))
   simp [h] at this
 
 def LowCovered (product : Nat → Nat → Nat) (w n : Nat) : Prop :=
@@ -474,7 +478,7 @@ lemma covers_extend {F : Type} [Field F] {w n : Nat} (E : Encoding F w) (c : F)
       refine ⟨u, pack w v (E.write b), hu, hj' ▸ pack_leads hv (E.write_lt b), ?_⟩
       have hp : E.read u * E.read v = E.read (d / 2 ^ w) := by
         simpa only [mulN, E.read_write] using congrArg E.read he
-      have hpmod : d % 2 ^ w < 2 ^ w := Nat.mod_lt _ (by positivity)
+      have hpmod : d % 2 ^ w < 2 ^ w := mod_lt _ (by positivity)
       change mulN (extend E c) _ _ = _
       rw [mulN, read_small E c hub, read_pack E c _ _ (E.write_lt b), E.read_write]
       change pack w _ _ = d
@@ -486,15 +490,15 @@ lemma covers_extend {F : Type} [Field F] {w n : Nat} (E : Encoding F w) (c : F)
         E.write_read hpmod]
       rw [E.write_read (show d / 2 ^ w < 2 ^ w from by
         rw [← he]; exact E.write_lt _)]
-      exact Nat.div_add_mod d (2 ^ w)
+      exact div_add_mod d (2 ^ w)
     have hi' : w + (i - w) = i := by omega
     have hiw' : i - w < w := by omega
     by_cases hkw : k < w
     · have hdl := bound hkw hd
       have hlog : d.log2 = k := by
         have hnz := leads_ne_zero hd
-        have h₁ := (Nat.log2_lt hnz).2 hd.2
-        have h₂ : ¬ d.log2 < k := fun h => (not_lt_of_ge hd.1) ((Nat.log2_lt hnz).1 h)
+        have h₁ := (log2_lt hnz).2 hd.2
+        have h₂ : ¬ d.log2 < k := fun h => (not_lt_of_ge hd.1) ((log2_lt hnz).1 h)
         omega
       rw [← hi', ← hj', ← hlog] at hk
       obtain ⟨u, v, hu, hv, he⟩ := hlow (i - w) (by omega) (j - w) (by omega)
@@ -536,8 +540,8 @@ lemma covers_extend {F : Type} [Field F] {w n : Nat} (E : Encoding F w) (c : F)
       (E.write (a * b + c * A * B)) = d
     rw [mul_assoc 1 A B, mul_assoc c A B, hip, lop]
     change pack w (mulN E u v) (E.write D) = d
-    rw [he, E.write_read (Nat.mod_lt _ (by positivity))]
-    exact Nat.div_add_mod d (2 ^ w)
+    rw [he, E.write_read (mod_lt _ (by positivity))]
+    exact div_add_mod d (2 ^ w)
   intro i hi j hj k hk d hd
   by_cases h : i ≤ j
   · exact ordered i hi j hj h k hk d hd
@@ -764,150 +768,99 @@ lemma covers2 : Covers (mulN model2) 2 :=
   covers_extend model1 (model1.read 1) (by decide)
     covers_one lowCovered1
 
-lemma low2_0_0 : ∀ d : Fin 4, checkLow (mulN model2) (mulN model4) 2 0 0 d = true := by
-  decide
+theorem ckm1 (ν2 : _) (ν3 : _) (h : ∀ d : Fin 4, checkLow (mulN model2) (mulN model4) 2 ν2 ν3 d = true := by
+    decide) :
+    ∀ d : Fin 4, checkLow (mulN model2) (mulN model4) 2 ν2 ν3 d = true := h
 
-lemma low2_0_1 : ∀ d : Fin 4, checkLow (mulN model2) (mulN model4) 2 0 1 d = true := by
-  decide
+def low2_0_0 := ckm1 0 0
 
-lemma low2_1_1 : ∀ d : Fin 4, checkLow (mulN model2) (mulN model4) 2 1 1 d = true := by
-  decide
+def low2_0_1 := ckm1 0 1
+
+def low2_1_1 := ckm1 1 1
 
 lemma lowCovered2 : LowCovered (mulN model4) 2 4 := by
   intro i hi j hj hij d hd hd0 hbit
   apply checkLow_sound (lower := mulN model2) ?_ hd0 hbit
   let x : Fin 4 := ⟨d, hd⟩
   interval_cases i <;> interval_cases j
-  · exact low2_0_0 x
-  · exact low2_0_1 x
-  · exact low2_1_1 x
+  exacts [low2_0_0 x, low2_0_1 x, low2_1_1 x]
 
 lemma covers4 : Covers (mulN model4) 4 :=
   covers_extend model2 (model2.read 2) (by decide)
     covers2 lowCovered2
 
-lemma low4_0_0 : ∀ d : Fin 16, checkLow (mulN model4) (mulN model8) 4 0 0 d = true := by
-  decide
+theorem ckm2 (ν2 : _) (ν3 : _) (h : ∀ d : Fin 16, checkLow (mulN model4) (mulN model8) 4 ν2 ν3 d = true := by
+    decide) :
+    ∀ d : Fin 16, checkLow (mulN model4) (mulN model8) 4 ν2 ν3 d = true := h
 
-lemma low4_0_1 : ∀ d : Fin 16, checkLow (mulN model4) (mulN model8) 4 0 1 d = true := by
-  decide
+def low4_0_0 := ckm2 0 0
 
-lemma low4_0_2 : ∀ d : Fin 16, checkLow (mulN model4) (mulN model8) 4 0 2 d = true := by
-  decide
+def low4_0_1 := ckm2 0 1
 
-lemma low4_0_3 : ∀ d : Fin 16, checkLow (mulN model4) (mulN model8) 4 0 3 d = true := by
-  decide
+def low4_0_2 := ckm2 0 2
 
-lemma low4_1_1 : ∀ d : Fin 16, checkLow (mulN model4) (mulN model8) 4 1 1 d = true := by
-  decide
+def low4_0_3 := ckm2 0 3
 
-lemma low4_1_2 : ∀ d : Fin 16, checkLow (mulN model4) (mulN model8) 4 1 2 d = true := by
-  decide
+def low4_1_1 := ckm2 1 1
 
-lemma low4_1_3 : ∀ d : Fin 16, checkLow (mulN model4) (mulN model8) 4 1 3 d = true := by
-  decide
+def low4_1_2 := ckm2 1 2
 
-lemma low4_2_2 : ∀ d : Fin 16, checkLow (mulN model4) (mulN model8) 4 2 2 d = true := by
-  decide
+def low4_1_3 := ckm2 1 3
 
-lemma low4_2_3 : ∀ d : Fin 16, checkLow (mulN model4) (mulN model8) 4 2 3 d = true := by
-  decide
+def low4_2_2 := ckm2 2 2
 
-lemma low4_3_3 : ∀ d : Fin 16, checkLow (mulN model4) (mulN model8) 4 3 3 d = true := by
-  decide
+def low4_2_3 := ckm2 2 3
+
+def low4_3_3 := ckm2 3 3
 
 lemma lowCovered4 : LowCovered (mulN model8) 4 8 := by
   intro i hi j hj hij d hd hd0 hbit
   apply checkLow_sound (lower := mulN model4) ?_ hd0 hbit
   let x : Fin 16 := ⟨d, hd⟩
   interval_cases i <;> interval_cases j
-  · exact low4_0_0 x
-  · exact low4_0_1 x
-  · exact low4_0_2 x
-  · exact low4_0_3 x
-  · exact low4_1_1 x
-  · exact low4_1_2 x
-  · exact low4_1_3 x
-  · exact low4_2_2 x
-  · exact low4_2_3 x
-  · exact low4_3_3 x
+  exacts [low4_0_0 x, low4_0_1 x, low4_0_2 x, low4_0_3 x, low4_1_1 x, low4_1_2 x, low4_1_3 x, low4_2_2 x, low4_2_3 x, low4_3_3 x]
 
 lemma covers8 : Covers (mulN model8) 8 :=
   covers_extend model4 (model4.read 8) (by decide)
     covers4 lowCovered4
 
-set_option maxRecDepth 4096 in
-lemma low8_0_0 : ∀ a b : Fin 16, checkLow (mulN model8) (mulN model16) 8 0 0
+theorem ckm3 (ν2 : _) (ν3 : _) (h : ∀ a b : Fin 16, checkLow (mulN model8) (mulN model16) 8 ν2 ν3
     (16 * a.val + b.val) = true := by
-  decide +kernel
+    decide +kernel) :
+    ∀ a b : Fin 16, checkLow (mulN model8) (mulN model16) 8 ν2 ν3
+    (16 * a.val + b.val) = true := h
 
-set_option maxRecDepth 4096 in
-lemma low8_0_1 : ∀ a b : Fin 16, checkLow (mulN model8) (mulN model16) 8 0 1
-    (16 * a.val + b.val) = true := by
-  decide +kernel
+def low8_0_0 := ckm3 0 0
 
-set_option maxRecDepth 4096 in
-lemma low8_0_2 : ∀ a b : Fin 16, checkLow (mulN model8) (mulN model16) 8 0 2
-    (16 * a.val + b.val) = true := by
-  decide +kernel
+def low8_0_1 := ckm3 0 1
 
-set_option maxRecDepth 4096 in
-lemma low8_0_3 : ∀ a b : Fin 16, checkLow (mulN model8) (mulN model16) 8 0 3
-    (16 * a.val + b.val) = true := by
-  decide +kernel
+def low8_0_2 := ckm3 0 2
 
-set_option maxRecDepth 4096 in
-lemma low8_1_1 : ∀ a b : Fin 16, checkLow (mulN model8) (mulN model16) 8 1 1
-    (16 * a.val + b.val) = true := by
-  decide +kernel
+def low8_0_3 := ckm3 0 3
 
-set_option maxRecDepth 4096 in
-lemma low8_1_2 : ∀ a b : Fin 16, checkLow (mulN model8) (mulN model16) 8 1 2
-    (16 * a.val + b.val) = true := by
-  decide +kernel
+def low8_1_1 := ckm3 1 1
 
-set_option maxRecDepth 4096 in
-lemma low8_1_3 : ∀ a b : Fin 16, checkLow (mulN model8) (mulN model16) 8 1 3
-    (16 * a.val + b.val) = true := by
-  decide +kernel
+def low8_1_2 := ckm3 1 2
 
-set_option maxRecDepth 4096 in
-lemma low8_2_2 : ∀ a b : Fin 16, checkLow (mulN model8) (mulN model16) 8 2 2
-    (16 * a.val + b.val) = true := by
-  decide +kernel
+def low8_1_3 := ckm3 1 3
 
-set_option maxRecDepth 4096 in
-lemma low8_2_3 : ∀ a b : Fin 16, checkLow (mulN model8) (mulN model16) 8 2 3
-    (16 * a.val + b.val) = true := by
-  decide +kernel
+def low8_2_2 := ckm3 2 2
 
-set_option maxRecDepth 4096 in
-lemma low8_3_3 : ∀ a b : Fin 16, checkLow (mulN model8) (mulN model16) 8 3 3
-    (16 * a.val + b.val) = true := by
-  decide +kernel
+def low8_2_3 := ckm3 2 3
 
-set_option maxRecDepth 4096 in
+def low8_3_3 := ckm3 3 3
+
 lemma low8Checks (i j : Nat) (hi : i < 4) (hj : j < 4) (hij : i ≤ j) :
     ∀ a b : Fin 16, checkLow (mulN model8) (mulN model16) 8 i j
       (16 * a.val + b.val) = true := by
   interval_cases i <;> interval_cases j
-  · exact low8_0_0
-  · exact low8_0_1
-  · exact low8_0_2
-  · exact low8_0_3
-  · exact low8_1_1
-  · exact low8_1_2
-  · exact low8_1_3
-  · exact low8_2_2
-  · exact low8_2_3
-  · exact low8_3_3
+  exacts [low8_0_0, low8_0_1, low8_0_2, low8_0_3, low8_1_1, low8_1_2, low8_1_3, low8_2_2, low8_2_3, low8_3_3]
 
-set_option maxRecDepth 4096 in
 lemma lowCovered8 : LowCovered (mulN model16) 8 12 := by
   intro i hi j hj hij d hd hd0 hbit
   let a : Fin 16 := ⟨d / 16, by omega⟩
   let b : Fin 16 := ⟨d % 16, by omega⟩
-  have hb : 16 * a.val + b.val = d := Nat.div_add_mod d 16
+  have hb : 16 * a.val + b.val = d := div_add_mod d 16
   have hav := low8Checks i j (by omega) (by omega) hij a b
   rw [hb] at hav
   exact checkLow_sound hav hd0 hbit
@@ -945,7 +898,7 @@ lemma character_xor (n a b c : Nat) :
   induction n with
   | zero => rfl
   | succ n ih =>
-    simp only [character, Nat.testBit_xor, ih]
+    simp only [character, testBit_xor, ih]
     have he : ((a.testBit n ^^ b.testBit n) && c.testBit n) =
         ((a.testBit n && c.testBit n) ^^ (b.testBit n && c.testBit n)) := by
       cases a.testBit n <;> cases b.testBit n <;> cases c.testBit n <;> rfl
@@ -1000,8 +953,8 @@ lemma bitCode_eq {n x : Nat} (hx : x < 2 ^ n) : bitCode n x.testBit = x := by
   by_cases hk : k < n
   · exact bitCode_bit _ hk
   have hh : 2 ^ n ≤ 2 ^ k := Nat.pow_le_pow_right (by decide) (by omega)
-  rw [Nat.testBit_lt_two_pow ((bitCode_lt _ _).trans_le hh),
-    Nat.testBit_lt_two_pow (hx.trans_le hh)]
+  rw [testBit_lt_two_pow ((bitCode_lt _ _).trans_le hh),
+    testBit_lt_two_pow (hx.trans_le hh)]
 
 def frequency (n : Nat) (a j : Nat) : Nat :=
   bitCode n fun k => (mul16 a (2 ^ k)).testBit j
@@ -1018,7 +971,7 @@ lemma character_frequency {n a j y : Nat} (hy : y < 2 ^ n) :
       simp [mul16, mulN_comm model16 a 0, mulN_zero_left, sign]
     let k := y.log2
     let v := y ^^^ 2 ^ k
-    have hk : k < n := (Nat.log2_lt hz).2 hy
+    have hk : k < n := (log2_lt hz).2 hy
     have hv : v < y := xor_lt_of_leads (leads_two_pow k) (Nat.testBit_log2 hz)
     have hsplit : v ^^^ 2 ^ k = y := by simp [v]
     calc
@@ -1026,13 +979,13 @@ lemma character_frequency {n a j y : Nat} (hy : y < 2 ^ n) :
       _ = sign ((mul16 a v).testBit j) * sign ((mul16 a (2 ^ k)).testBit j) := by
         rw [character_xor_right, character_pow, if_pos hk, ih v hv (hv.trans hy), frequency, bitCode_bit _ hk]
       _ = sign ((mul16 a y).testBit j) := by
-        rw [← sign_xor, ← Nat.testBit_xor]
+        rw [← sign_xor, ← testBit_xor]
         change sign ((mulN model16 a v ^^^ mulN model16 a (2 ^ k)).testBit j) = _
         rw [← mulN_xor_right, hsplit]
         rfl
 
 lemma signed_sum (n : Nat) (b : Nat → Bool) :
-    (∑ j ∈ Finset.range n, (2 : Int) ^ j * (1 - sign (b j))) = 2 * (bitCode n b : Int) := by
+    (∑ j ∈ range n, (2 : Int) ^ j * (1 - sign (b j))) = 2 * (bitCode n b : Int) := by
   induction n with
   | zero => simp [bitCode]
   | succ n ih =>
@@ -1045,12 +998,12 @@ lemma signed_sum (n : Nat) (b : Nat → Bool) :
 
 lemma mul_signed_sum (a y : Nat) :
     2 * (mul16 a y : Int) =
-      ∑ j ∈ Finset.range 16, (2 : Int) ^ j * (1 - sign ((mul16 a y).testBit j)) := by
+      ∑ j ∈ range 16, (2 : Int) ^ j * (1 - sign ((mul16 a y).testBit j)) := by
   rw [signed_sum, bitCode_eq (show mul16 a y < 2 ^ 16 from model16.write_lt _)]
 
 def xorPermutation {n : Nat} (u : Fin (2 ^ n)) : Fin (2 ^ n) ≃ Fin (2 ^ n) where
-  toFun x := ⟨x.val ^^^ u.val, Nat.xor_lt_two_pow x.isLt u.isLt⟩
-  invFun x := ⟨x.val ^^^ u.val, Nat.xor_lt_two_pow x.isLt u.isLt⟩
+  toFun x := ⟨x.val ^^^ u.val, xor_lt_two_pow x.isLt u.isLt⟩
+  invFun x := ⟨x.val ^^^ u.val, xor_lt_two_pow x.isLt u.isLt⟩
   left_inv x := Fin.ext (by simp)
   right_inv x := Fin.ext (by simp)
 
@@ -1060,7 +1013,7 @@ lemma character_sum {n a : Nat} (ha : a < 2 ^ n) :
   · subst a
     simp [character_zero]
   · let k := a.log2
-    have hk : k < n := (Nat.log2_lt hz).2 ha
+    have hk : k < n := (log2_lt hz).2 ha
     let u : Fin (2 ^ n) := ⟨2 ^ k, Nat.pow_lt_pow_right (by decide) hk⟩
     have hu : character n a u = -1 := by
       change character n a (2 ^ k) = -1
@@ -1077,7 +1030,7 @@ lemma character_sum {n a : Nat} (ha : a < 2 ^ n) :
 lemma character_orthogonal {n a b : Nat} (ha : a < 2 ^ n) (hb : b < 2 ^ n) :
     (∑ x : Fin (2 ^ n), character n a x * character n b x) =
       if a = b then (2 ^ n : Nat) else 0 := by
-  simp only [← character_xor, character_sum (Nat.xor_lt_two_pow ha hb), Nat.xor_eq_zero_iff]
+  simp only [← character_xor, character_sum (xor_lt_two_pow ha hb), Nat.xor_eq_zero_iff]
 
 
 lemma bitCode_xor (n : Nat) (f g : Nat → Bool) :
@@ -1085,10 +1038,10 @@ lemma bitCode_xor (n : Nat) (f g : Nat → Bool) :
   apply Nat.eq_of_testBit_eq
   intro k
   by_cases hk : k < n
-  · rw [Nat.testBit_xor, bitCode_bit _ hk, bitCode_bit _ hk, bitCode_bit _ hk]
+  · rw [testBit_xor, bitCode_bit _ hk, bitCode_bit _ hk, bitCode_bit _ hk]
   have hh : 2 ^ n ≤ 2 ^ k := Nat.pow_le_pow_right (by decide) (by omega)
-  rw [Nat.testBit_lt_two_pow ((bitCode_lt _ _).trans_le hh),
-    Nat.testBit_lt_two_pow ((Nat.xor_lt_two_pow (bitCode_lt n f) (bitCode_lt n g)).trans_le hh)]
+  rw [testBit_lt_two_pow ((bitCode_lt _ _).trans_le hh),
+    testBit_lt_two_pow ((xor_lt_two_pow (bitCode_lt n f) (bitCode_lt n g)).trans_le hh)]
 
 lemma frequency_xor (n a b j : Nat) :
     frequency n (a ^^^ b) j = frequency n a j ^^^ frequency n b j := by
@@ -1096,7 +1049,7 @@ lemma frequency_xor (n a b j : Nat) :
   rw [← bitCode_xor]
   congr 1
   funext k
-  simp [mul16, mulN_xor, Nat.testBit_xor]
+  simp [mul16, mulN_xor, testBit_xor]
 
 lemma xor_pack {w h l : Nat} (hl : l < 2 ^ w) :
     l ^^^ pack w h 0 = pack w h l := by
@@ -1105,8 +1058,8 @@ lemma xor_pack {w h l : Nat} (hl : l < 2 ^ w) :
   have hd : t / 2 ^ w = h := by
     simp only [t, Nat.xor_div_two_pow, Nat.div_eq_of_lt hl, pack_div hp, Nat.zero_xor]
   have hm : t % 2 ^ w = l := by
-    simp only [t, Nat.xor_mod_two_pow, Nat.mod_eq_of_lt hl, pack_mod hp, Nat.xor_zero]
-  have e := Nat.div_add_mod t (2 ^ w)
+    simp only [t, Nat.xor_mod_two_pow, mod_eq_of_lt hl, pack_mod hp, Nat.xor_zero]
+  have e := div_add_mod t (2 ^ w)
   rw [hd, hm] at e
   exact e.symm
 
@@ -1170,17 +1123,15 @@ def packedFreq (part digit : Nat) : Nat :=
 
 def readFreq (part digit j : Nat) : Nat := packedFreq part digit / (4096 ^ j) % 4096
 
-set_option maxRecDepth 4096 in
-lemma readFreq0 : ∀ a j : Fin 16, readFreq 0 a j = frequency 12 (1 * a.val) j := by
-  decide +kernel
+theorem ckm4 (ν1 : _) (ν3 : _) (h : ∀ a j : Fin 16, readFreq ν1 a j = frequency 12 (ν3 * a.val) j := by
+    decide +kernel) :
+    ∀ a j : Fin 16, readFreq ν1 a j = frequency 12 (ν3 * a.val) j := h
 
-set_option maxRecDepth 4096 in
-lemma readFreq1 : ∀ a j : Fin 16, readFreq 1 a j = frequency 12 (16 * a.val) j := by
-  decide +kernel
+def readFreq0 := ckm4 0 1
 
-set_option maxRecDepth 4096 in
-lemma readFreq2 : ∀ a j : Fin 16, readFreq 2 a j = frequency 12 (256 * a.val) j := by
-  decide +kernel
+def readFreq1 := ckm4 1 16
+
+def readFreq2 := ckm4 2 256
 
 def fastFrequency (x j : Nat) : Nat :=
   readFreq 0 (x % 16) j ^^^ readFreq 1 ((x / 16) % 16) j ^^^ readFreq 2 (x / 256) j
@@ -1240,7 +1191,7 @@ lemma Spectrum.sum_character (s : Spectrum) {w d start a : Nat}
     have hstart : start < 2 ^ w :=
       lt_of_lt_of_le (Nat.lt_add_of_pos_right (by positivity)) hrange
     simp_rw [Spectrum.synthesize, mul_assoc]
-    rw [← Finset.mul_sum, character_orthogonal hstart ha]
+    rw [← mul_sum, character_orthogonal hstart ha]
     by_cases he : start = a
     · subst a
       simp [Spectrum.coeff, mul_comm]
@@ -1269,7 +1220,7 @@ lemma Spectrum.sum_character (s : Spectrum) {w d start a : Nat}
         simp [hl, hh]
 
 def Spectrum.rowValue (s : Spectrum) (w x : Nat) : Int :=
-  ∑ j ∈ Finset.range 16, (2 : Int) ^ j * (s.coeff w 0 - s.coeff w (frequency w x j))
+  ∑ j ∈ range 16, (2 : Int) ^ j * (s.coeff w 0 - s.coeff w (frequency w x j))
 
 lemma Spectrum.sum_product (s : Spectrum) (w x : Nat) :
     2 * (∑ y : Fin (2 ^ w), s.synthesize w w 0 y * (mul16 x y : Int)) =
@@ -1284,29 +1235,29 @@ lemma Spectrum.sum_product (s : Spectrum) (w x : Nat) :
       (2 : Int) ^ w * s.coeff w (frequency w x j) := by
     have hf := s.sum_character hrange (frequency_lt w x j)
     simp only [Nat.zero_le, if_true, Nat.sub_zero] at hf
-    refine Eq.trans (Finset.sum_congr rfl ?_) hf
+    refine Eq.trans (sum_congr rfl ?_) hf
     intro y hy
     rw [character_frequency y.isLt]
   change 2 * (∑ y, f y * (mul16 x y : Int)) = _
   calc
-    _ = ∑ y, f y * ∑ j ∈ Finset.range 16, (2 : Int) ^ j * (1 - c j y) := by
-      rw [Finset.mul_sum]
-      apply Finset.sum_congr rfl
+    _ = ∑ y, f y * ∑ j ∈ range 16, (2 : Int) ^ j * (1 - c j y) := by
+      rw [mul_sum]
+      apply sum_congr rfl
       intro y hy
       dsimp [c]
       rw [← mul_signed_sum]
       ring
-    _ = ∑ j ∈ Finset.range 16, ∑ y, f y * ((2 : Int) ^ j * (1 - c j y)) := by
-      simp_rw [Finset.mul_sum]
+    _ = ∑ j ∈ range 16, ∑ y, f y * ((2 : Int) ^ j * (1 - c j y)) := by
+      simp_rw [mul_sum]
       rw [Finset.sum_comm]
     _ = _ := by
-      rw [Spectrum.rowValue, Finset.mul_sum]
-      apply Finset.sum_congr rfl
+      rw [Spectrum.rowValue, mul_sum]
+      apply sum_congr rfl
       intro j hj
       calc
         _ = (2 : Int) ^ j * ((∑ y, f y) - ∑ y, f y * c j y) := by
-          rw [mul_sub, Finset.mul_sum, Finset.mul_sum, ← Finset.sum_sub_distrib]
-          apply Finset.sum_congr rfl
+          rw [mul_sub, mul_sum, mul_sum, ← Finset.sum_sub_distrib]
+          apply sum_congr rfl
           intro y hy
           ring
         _ = _ := by rw [hzero, hsum]; ring
@@ -2041,14 +1992,14 @@ def evaluateSynthesis (i : Nat) : Int :=
   kernelSpectrum.synthesize 12 12 0 i
 
 def evaluateRow (x : Nat) : Int :=
-  ∑ j ∈ Finset.range 16, (2 : Int) ^ j *
+  ∑ j ∈ range 16, (2 : Int) ^ j *
     (kernelSpectrum.coeff 12 0 - kernelSpectrum.coeff 12 (fastFrequency x j))
 
 lemma evaluateRow_eq {x : Nat} (hx : x < 4096) : evaluateRow x = kernelSpectrum.rowValue 12 x := by
   unfold evaluateRow Spectrum.rowValue
-  apply Finset.sum_congr rfl
+  apply sum_congr rfl
   intro j hj
-  rw [fastFrequency_eq hx (Finset.mem_range.mp hj)]
+  rw [fastFrequency_eq hx (Finset.mem_range.1 hj)]
 
 
 
@@ -2056,156 +2007,93 @@ def checkRow (i : Nat) : Int := if i ≤ 4007 then evaluateRow i else 0
 
 def checkTail (i : Nat) : Int := if i < 4096 then evaluateSynthesis i else 0
 
-set_option maxRecDepth 4096 in
 
-set_option maxRecDepth 4096 in
 
-set_option maxRecDepth 4096 in
 
-set_option maxRecDepth 4096 in
 
-set_option maxRecDepth 4096 in
 
-set_option maxRecDepth 4096 in
 
-set_option maxRecDepth 4096 in
 
-set_option maxRecDepth 4096 in
 
-set_option maxRecDepth 4096 in
 
-set_option maxRecDepth 4096 in
 
-set_option maxRecDepth 4096 in
 
-set_option maxRecDepth 4096 in
 
-set_option maxRecDepth 4096 in
 
-set_option maxRecDepth 4096 in
 
-set_option maxRecDepth 4096 in
 
-set_option maxRecDepth 4096 in
 
-set_option maxRecDepth 4096 in
 
-set_option maxRecDepth 4096 in
 
-set_option maxRecDepth 4096 in
 
-set_option maxRecDepth 4096 in
 
-set_option maxRecDepth 4096 in
 
-set_option maxRecDepth 4096 in
 
-set_option maxRecDepth 4096 in
 
-set_option maxRecDepth 4096 in
 
-set_option maxRecDepth 4096 in
 
-set_option maxRecDepth 4096 in
 
-set_option maxRecDepth 4096 in
 
-set_option maxRecDepth 4096 in
 
-set_option maxRecDepth 4096 in
 
-set_option maxRecDepth 4096 in
 
-set_option maxRecDepth 4096 in
 
-set_option maxRecDepth 4096 in
 
-set_option maxRecDepth 4096 in
 
-set_option maxRecDepth 4096 in
 
-set_option maxRecDepth 4096 in
 
-set_option maxRecDepth 4096 in
 
-set_option maxRecDepth 4096 in
 
-set_option maxRecDepth 4096 in
 
-set_option maxRecDepth 4096 in
 
-set_option maxRecDepth 4096 in
 
-set_option maxRecDepth 4096 in
 
-set_option maxRecDepth 4096 in
 
-set_option maxRecDepth 4096 in
 
-set_option maxRecDepth 4096 in
 
-set_option maxRecDepth 4096 in
 
-set_option maxRecDepth 4096 in
 
-set_option maxRecDepth 4096 in
 
-set_option maxRecDepth 4096 in
 
-set_option maxRecDepth 4096 in
 
-set_option maxRecDepth 4096 in
 
-set_option maxRecDepth 4096 in
 
-set_option maxRecDepth 4096 in
 
-set_option maxRecDepth 4096 in
 
-set_option maxRecDepth 4096 in
 
-set_option maxRecDepth 4096 in
 
-set_option maxRecDepth 4096 in
 
-set_option maxRecDepth 4096 in
-lemma rowBlock56 : ∀ b : Fin 64, checkRow (3584 + b.val) = 0 := by decide +kernel
+theorem ckd1 (ν1 : _) (h : ∀ b : Fin 64, checkRow (ν1 + b.val) = 0 := by decide +kernel) :
+    ∀ b : Fin 64, checkRow (ν1 + b.val) = 0 := h
 
-set_option maxRecDepth 4096 in
-lemma rowBlock57 : ∀ b : Fin 64, checkRow (3648 + b.val) = 0 := by decide +kernel
+def rowBlock56 := ckd1 3584
 
-set_option maxRecDepth 4096 in
-lemma rowBlock58 : ∀ b : Fin 64, checkRow (3712 + b.val) = 0 := by decide +kernel
+def rowBlock57 := ckd1 3648
 
-set_option maxRecDepth 4096 in
-lemma rowBlock59 : ∀ b : Fin 64, checkRow (3776 + b.val) = 0 := by decide +kernel
+def rowBlock58 := ckd1 3712
 
-set_option maxRecDepth 4096 in
-lemma rowBlock60 : ∀ b : Fin 64, checkRow (3840 + b.val) = 0 := by decide +kernel
+def rowBlock59 := ckd1 3776
 
-set_option maxRecDepth 4096 in
-lemma rowBlock61 : ∀ b : Fin 64, checkRow (3904 + b.val) = 0 := by decide +kernel
+def rowBlock60 := ckd1 3840
 
-set_option maxRecDepth 4096 in
-lemma rowBlock62 : ∀ b : Fin 64, checkRow (3968 + b.val) = 0 := by decide +kernel
+def rowBlock61 := ckd1 3904
 
-set_option maxRecDepth 4096 in
-lemma tailBlock0 : ∀ b : Fin 16, checkTail (4008 + b.val) = 0 := by decide +kernel
+def rowBlock62 := ckd1 3968
 
-set_option maxRecDepth 4096 in
-lemma tailBlock1 : ∀ b : Fin 16, checkTail (4024 + b.val) = 0 := by decide +kernel
+theorem ckd2 (ν1 : _) (h : ∀ b : Fin 16, checkTail (ν1 + b.val) = 0 := by decide +kernel) :
+    ∀ b : Fin 16, checkTail (ν1 + b.val) = 0 := h
 
-set_option maxRecDepth 4096 in
-lemma tailBlock2 : ∀ b : Fin 16, checkTail (4040 + b.val) = 0 := by decide +kernel
+def tailBlock0 := ckd2 4008
 
-set_option maxRecDepth 4096 in
-lemma tailBlock3 : ∀ b : Fin 16, checkTail (4056 + b.val) = 0 := by decide +kernel
+def tailBlock1 := ckd2 4024
 
-set_option maxRecDepth 4096 in
-lemma tailBlock4 : ∀ b : Fin 16, checkTail (4072 + b.val) = 0 := by decide +kernel
+def tailBlock2 := ckd2 4040
 
-set_option maxRecDepth 4096 in
-lemma tailBlock5 : ∀ b : Fin 16, checkTail (4088 + b.val) = 0 := by decide +kernel
+def tailBlock3 := ckd2 4056
+
+def tailBlock4 := ckd2 4072
+
+def tailBlock5 := ckd2 4088
 
 set_option maxHeartbeats 400000000 in
 lemma rowGroup0 (a : Nat) (ha : 0 ≤ a) (hb : a < 8) :
@@ -2245,13 +2133,7 @@ lemma rowGroup6 (a : Nat) (ha : 48 ≤ a) (hb : a < 56) :
 lemma rowGroup7 (a : Nat) (ha : 56 ≤ a) (hb : a < 63) :
     ∀ b : Fin 64, checkRow (64 * a + b.val) = 0 := by
   interval_cases a
-  · exact rowBlock56
-  · exact rowBlock57
-  · exact rowBlock58
-  · exact rowBlock59
-  · exact rowBlock60
-  · exact rowBlock61
-  · exact rowBlock62
+  exacts [rowBlock56, rowBlock57, rowBlock58, rowBlock59, rowBlock60, rowBlock61, rowBlock62]
 
 lemma row_block (a : Nat) (ha : a < 63) : ∀ b : Fin 64, checkRow (64 * a + b.val) = 0 := by
   by_cases h0 : a < 8
@@ -2273,19 +2155,14 @@ lemma row_block (a : Nat) (ha : a < 63) : ∀ b : Fin 64, checkRow (64 * a + b.v
 lemma verifiedRows (x : Nat) (hx : x ≤ 4007) : evaluateRow x = 0 := by
   let b : Fin 64 := ⟨x % 64, by omega⟩
   have h := row_block (x / 64) (by omega) b
-  have he : 64 * (x / 64) + b.val = x := Nat.div_add_mod x 64
+  have he : 64 * (x / 64) + b.val = x := div_add_mod x 64
   rw [he, checkRow, if_pos hx] at h
   exact h
 
 lemma tail_block (a : Nat) (ha : a < 6) :
     ∀ b : Fin 16, checkTail (4008 + 16 * a + b.val) = 0 := by
   interval_cases a
-  · exact tailBlock0
-  · exact tailBlock1
-  · exact tailBlock2
-  · exact tailBlock3
-  · exact tailBlock4
-  · exact tailBlock5
+  exacts [tailBlock0, tailBlock1, tailBlock2, tailBlock3, tailBlock4, tailBlock5]
 
 lemma verifiedTail (y : Nat) (hy : 4007 < y) (hmax : y < 4096) :
     evaluateSynthesis y = 0 := by
@@ -2293,13 +2170,13 @@ lemma verifiedTail (y : Nat) (hy : 4007 < y) (hmax : y < 4096) :
   have hx : x < 96 := by dsimp [x]; omega
   let b : Fin 16 := ⟨x % 16, by omega⟩
   have h := tail_block (x / 16) (by omega) b
-  have hdiv : 16 * (x / 16) + b.val = x := Nat.div_add_mod x 16
+  have hdiv : 16 * (x / 16) + b.val = x := div_add_mod x 16
   have he : 4008 + 16 * (x / 16) + b.val = y := by dsimp [x] at hdiv ⊢; omega
   rw [he, checkTail, if_pos hmax] at h
   exact h
 
-set_option maxRecDepth 4096 in
 lemma verifiedNonzero : evaluateSynthesis 4007 ≠ 0 := by decide +kernel
+end
 
 
 lemma det4007
@@ -2309,7 +2186,7 @@ lemma det4007
     (verified_nonzero : evaluateSynthesis 4007 ≠ 0) :
     (M 4007).det = 0 := by
   let v (j : Fin 4007) : ℚ := evaluateSynthesis (j.val + 1)
-  apply Matrix.exists_mulVec_eq_zero_iff.mp
+  apply Matrix.exists_mulVec_eq_zero_iff.1
   refine ⟨v, ?_, ?_⟩
   · intro h
     have e := congrFun h (⟨4006, by decide⟩ : Fin 4007)
@@ -2323,14 +2200,14 @@ lemma det4007
   have hfull : ∑ y, f y = 0 := by
     have h := kernelSpectrum.sum_product 12 x
     rw [← evaluateRow_eq hx, verified_rows x hxl, mul_zero] at h
-    exact (mul_eq_zero.mp h).resolve_left (by decide)
+    exact (mul_eq_zero.1 h).resolve_left (by decide)
   let cut : Finset (Fin 4096) :=
-    Finset.univ.filter (fun y => 0 < y.val ∧ y.val ≤ 4007)
+    univ.filter (fun y => 0 < y.val ∧ y.val ≤ 4007)
   have hcut : ∑ y ∈ cut, f y = 0 := by
     rw [← hfull]
     apply Finset.sum_subset (Finset.subset_univ cut)
     intro y hy hycut
-    simp only [cut, Finset.mem_filter, Finset.mem_univ, true_and] at hycut
+    simp only [cut, mem_filter, mem_univ, true_and] at hycut
     by_cases hz : y.val = 0
     · have hmul0 : mul16 x 0 = 0 := by
         rw [mul16, mulN_comm, mulN_zero_left]
@@ -2345,8 +2222,8 @@ lemma det4007
     let liftIndex (j : Fin 4007) : Fin 4096 := ⟨j.val + 1, by have := j.isLt; omega⟩
     apply Finset.sum_nbij liftIndex
     · intro j hj
-      change liftIndex j ∈ Finset.univ.filter _
-      simp only [Finset.mem_filter, Finset.mem_univ, true_and, liftIndex]
+      change liftIndex j ∈ univ.filter _
+      simp only [mem_filter, mem_univ, true_and, liftIndex]
       have := j.isLt
       omega
     · intro j hj k hk h
@@ -2354,9 +2231,9 @@ lemma det4007
       change j.val + 1 = k.val + 1 at e
       exact Fin.ext (by omega)
     · intro y hy
-      change y ∈ Finset.univ.filter (fun y : Fin 4096 => 0 < y.val ∧ y.val ≤ 4007) at hy
-      have hy' := (Finset.mem_filter.mp hy).2
-      refine ⟨⟨y.val - 1, by omega⟩, Finset.mem_univ _, ?_⟩
+      change y ∈ univ.filter (fun y : Fin 4096 => 0 < y.val ∧ y.val ≤ 4007) at hy
+      have hy' := (mem_filter.1 hy).2
+      refine ⟨⟨y.val - 1, by omega⟩, mem_univ _, ?_⟩
       apply Fin.ext
       change y.val - 1 + 1 = y.val
       omega
@@ -2366,7 +2243,7 @@ lemma det4007
     (nimMul x (j.val + 1) : ℚ) * (evaluateSynthesis (j.val + 1) : ℚ)) = 0
   calc
     _ = ∑ j : Fin 4007, (evaluateSynthesis (j.val + 1) : ℚ) * (mul16 x (j.val + 1) : ℚ) := by
-      apply Finset.sum_congr rfl
+      apply sum_congr rfl
       intro j hj
       rw [mul_agrees x (j.val + 1) hx (by have := j.isLt; omega), mul_comm]
     _ = 0 := by exact_mod_cast hsum

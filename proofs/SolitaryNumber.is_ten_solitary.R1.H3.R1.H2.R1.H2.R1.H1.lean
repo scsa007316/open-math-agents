@@ -1,9 +1,11 @@
 import OMAReductions.R_SolitaryNumber_is_ten_solitary_R1_H3_R1_H2_R1_H2_R1
 import Mathlib
+open List (all_eq_true)
+open Nat (cast_mul cast_pow dvd_prime mem_primeFactors mod_lt mul_mod odd_iff)
+open Finset (dvd_prod_of_mem image insert_subset_iff mem_image mem_insert mem_inter mem_sdiff prod_insert prod_nonneg prod_singleton prod_union range univ)
 
 /-! Exclude all odd-square friends with at most six distinct primes. -/
 
--- Credit: @alexbesp18
 -- Known bound of Chatterjee, Mandal, and Mandal (arXiv:2404.00624), checked
 -- using a finite divisibility test on the prime supports.
 /-
@@ -14,9 +16,7 @@ The small-prime comparison uses this proof's kernel-checked finite rational tabl
 The parity lemmas adapt Left to Solve contributions. Copyright 2026 Guillaume Baud
 and the Left to Solve contributors. Apache License, Version 2.0
 (https://www.apache.org/licenses/LICENSE-2.0).
-Even-friend lemma and strict abundancy on proper multiples by GitHub @ivillar.
 https://github.com/lefttosolve2/open-math-agents/blob/85e08060fe08a3233b86d08123638a2bb5584f5d/proofs/SolitaryNumber.is_ten_solitary.R1.H1.lean
-Odd-square lemma by GitHub @JamesSlash.
 https://github.com/lefttosolve2/open-math-agents/blob/85e08060fe08a3233b86d08123638a2bb5584f5d/proofs/SolitaryNumber.is_ten_solitary.R1.H2.lean
 Adaptation uses Open Proof Network's original Friendly predicate, extracts the reusable
 odd-square lemma, and adds the remaining divisibility and distinct-prime arguments.
@@ -39,18 +39,18 @@ lemma sigma_mul_lt (a c : ℕ) (ha : 0 < a) (hc : 2 ≤ c) : σ 1 a * c < σ 1 (
     exact Nat.eq_of_mul_eq_mul_right (by omega) hxy
   rw [← Finset.sum_image (f := fun x => x) hinj]
   apply Finset.sum_lt_sum_of_subset (i := 1)
-  · exact Nat.one_mem_divisors.mpr hac
+  · exact Nat.one_mem_divisors.2 hac
   · intro h1
-    obtain ⟨d, _, hd1⟩ := Finset.mem_image.mp h1
+    obtain ⟨d, _, hd1⟩ := mem_image.1 h1
     have := Nat.eq_one_of_mul_eq_one_left hd1
     omega
   · norm_num
   · intro j _ _
     exact Nat.zero_le j
   · intro x hx
-    obtain ⟨d, hd, rfl⟩ := Finset.mem_image.mp hx
-    obtain ⟨hda, _⟩ := Nat.mem_divisors.mp hd
-    exact Nat.mem_divisors.mpr ⟨Nat.mul_dvd_mul_right hda c, hac⟩
+    obtain ⟨d, hd, rfl⟩ := mem_image.1 hx
+    obtain ⟨hda, _⟩ := Nat.mem_divisors.1 hd
+    exact Nat.mem_divisors.2 ⟨Nat.mul_dvd_mul_right hda c, hac⟩
 
 lemma pow_even_dvd_of_square {n p k : ℕ} (hn : n ≠ 0) (hs : IsSquare n)
     (hp : p.Prime) (h : p ^ (2*k+1) ∣ n) : p ^ (2*k+2) ∣ n := by
@@ -80,10 +80,10 @@ lemma divisor_abundancy_le {a n : ℕ} (ha : 0 < a) (hna : 0 < n)
 
 lemma prime_dvd_of_dvd_sigma {p n : ℕ} (hp : p.Prime) (hp18 : ¬ p ∣ 18)
     (h : σ 1 n * 10 = 18 * n) (hd : p ∣ σ 1 n) : p ∣ n :=
-  (hp.dvd_mul.mp (h ▸ dvd_mul_of_dvd_left hd 10)).resolve_left hp18
+  (hp.dvd_mul.1 (h ▸ dvd_mul_of_dvd_left hd 10)).resolve_left hp18
 
 private lemma sigma_power_eval {p e v : ℕ} (hp : p.Prime)
-    (hv : ∑ i ∈ Finset.range (e+1), p^i = v) : σ 1 (p^e) = v :=
+    (hv : ∑ i ∈ range (e+1), p^i = v) : σ 1 (p^e) = v :=
   (sigma_one_apply_prime_pow hp).trans hv
 
 private lemma sigma_product_eval {a b x y : ℕ} (hc : Nat.Coprime a b)
@@ -164,8 +164,8 @@ lemma three_not_dvd {n : ℕ} (hn : 0 < n) (hs : IsSquare n) (h5 : 5 ∣ n)
       exact ⟨9*j, by ring⟩)
     exact h54 (pow_even_dvd_of_square (k := 1) hn.ne' hs (by decide) hd)
   have hcop : Nat.Coprime (3^2 * 5^2) k :=
-    (((by decide : Nat.Prime 3).coprime_iff_not_dvd.mpr hk3).pow_left 2).mul_left
-      (((by decide : Nat.Prime 5).coprime_iff_not_dvd.mpr hk5).pow_left 2)
+    (((by decide : Nat.Prime 3).coprime_iff_not_dvd.2 hk3).pow_left 2).mul_left
+      (((by decide : Nat.Prime 5).coprime_iff_not_dvd.2 hk5).pow_left 2)
   have hsig : σ 1 n = 403 * σ 1 k := by
     rw [hk, isMultiplicative_sigma.map_mul_of_coprime hcop, two_two_subindex]
   have h13 : 13^2 ∣ n := square_dvd hn.ne' hs (by decide)
@@ -191,21 +191,21 @@ private lemma index_le_envelope (n : ℕ) : (σ 1 n : ℚ) / (n : ℚ)
   | zero => norm_num
   | one => norm_num
   | prime_pow p k hp hk =>
-    rw [Nat.primeFactors_prime_pow hk.ne' hp, Finset.prod_singleton]
+    rw [Nat.primeFactors_prime_pow hk.ne' hp, prod_singleton]
     have hp' : (1 : ℚ) < p := by exact_mod_cast hp.one_lt
     have hp0 : (0 : ℚ) < p := by positivity
-    rw [Nat.cast_pow, envelope, div_le_div_iff₀ (pow_pos hp0 _) (sub_pos.mpr hp')]
+    rw [cast_pow, envelope, div_le_div_iff₀ (pow_pos hp0 _) (sub_pos.2 hp')]
     have hgeom : (σ 1 (p^k) : ℚ) * ((p : ℚ) - 1) + 1 = (p : ℚ)^(k+1) := by
       have he : (p : ℚ) - 1 + 1 = (p : ℚ) := by ring
-      simpa only [he, sigma_one_apply_prime_pow hp, Nat.cast_sum, Nat.cast_pow] using
+      simpa only [he, sigma_one_apply_prime_pow hp, Nat.cast_sum, cast_pow] using
         geom_sum_mul_add ((p : ℚ)-1) (k+1)
     rw [pow_succ, mul_comm ((p : ℚ)^k)] at hgeom
     linarith
   | coprime a b ha hb hab iha ihb =>
-    rw [hab.primeFactors_mul, Finset.prod_union hab.disjoint_primeFactors,
-      isMultiplicative_sigma.map_mul_of_coprime hab, Nat.cast_mul, Nat.cast_mul, mul_div_mul_comm]
+    rw [hab.primeFactors_mul, prod_union hab.disjoint_primeFactors,
+      isMultiplicative_sigma.map_mul_of_coprime hab, cast_mul, cast_mul, mul_div_mul_comm]
     have hpa : 0 ≤ ∏ p ∈ a.primeFactors, envelope p :=
-      Finset.prod_nonneg fun p hp => envelope_nonneg (Nat.prime_of_mem_primeFactors hp).two_le
+      prod_nonneg fun p hp => envelope_nonneg (Nat.prime_of_mem_primeFactors hp).two_le
     exact mul_le_mul iha ihb (by positivity) hpa
 
 private def small : Finset ℕ := {5, 7, 11, 13, 17, 19, 23}
@@ -238,7 +238,7 @@ private lemma few_prime_cases {s : Finset ℕ}
     s = case17 ∨ s = case19 ∨ s = case23 := by
   let a := s ∩ small
   have has : a ⊆ s := Finset.inter_subset_left
-  have h5a : 5 ∈ a := Finset.mem_inter.mpr ⟨h5, by decide⟩
+  have h5a : 5 ∈ a := mem_inter.2 ⟨h5, by decide⟩
   have hca : a.card ≤ 5 := (Finset.card_le_card has).trans hc
   have hbcard : (s \ a).card ≤ 5 - a.card := by
     have := Finset.card_sdiff_add_card_eq_card has
@@ -247,19 +247,19 @@ private lemma few_prime_cases {s : Finset ℕ}
     rw [← Finset.prod_const]
     apply Finset.prod_le_prod
     · intro p hp
-      exact envelope_nonneg (hs p (Finset.mem_sdiff.mp hp).1).1.two_le
+      exact envelope_nonneg (hs p (mem_sdiff.1 hp).1).1.two_le
     · intro p hp
-      obtain ⟨hps, hpna⟩ := Finset.mem_sdiff.mp hp
+      obtain ⟨hps, hpna⟩ := mem_sdiff.1 hp
       obtain ⟨hpprime, hp2, hp3⟩ := hs p hps
       exact envelope_le_of_ge_29
         ((small_prime_or_large hpprime hp2 hp3).resolve_left
-          (fun hpm => hpna (Finset.mem_inter.mpr ⟨hps, hpm⟩)))
+          (fun hpm => hpna (mem_inter.2 ⟨hps, hpm⟩)))
   have hpa : 0 ≤ ∏ p ∈ a, envelope p :=
-    Finset.prod_nonneg fun p hp => envelope_nonneg (hs p (has hp)).1.two_le
+    prod_nonneg fun p hp => envelope_nonneg (hs p (has hp)).1.two_le
   have hle : (∏ p ∈ s, envelope p) ≤ (∏ p ∈ a, envelope p) * (29/28 : ℚ)^(5-a.card) := by
     rw [← Finset.prod_sdiff has, mul_comm]
     exact mul_le_mul_of_nonneg_left (hb.trans (pow_le_pow_right₀ (by norm_num) hbcard)) hpa
-  obtain h | h | h | h := small_table a (Finset.mem_powerset.mpr Finset.inter_subset_right) h5a hca
+  obtain h | h | h | h := small_table a (Finset.mem_powerset.2 Finset.inter_subset_right) h5a hca
   · exact False.elim (not_lt_of_ge (hprod.trans hle) h)
   · left
     have hac : a.card = 5 := h ▸ (by decide)
@@ -337,7 +337,7 @@ private lemma p31_of_five_square {n : ℕ} (hn : 0 < n) (hs : IsSquare n)
       exact ⟨j, by ring⟩
     exact h54 (pow_even_dvd_of_square (k := 1) hn.ne' hs (by decide) hd)
   have hcop : Nat.Coprime (5^2) k :=
-    ((by decide : Nat.Prime 5).coprime_iff_not_dvd.mpr hk5).pow_left 2
+    ((by decide : Nat.Prime 5).coprime_iff_not_dvd.2 hk5).pow_left 2
   have h25 : σ 1 (5^2) = 31 := by
     rw [sigma_one_apply_prime_pow (by decide : Nat.Prime 5)]
     norm_num [Finset.sum_range_succ]
@@ -353,9 +353,9 @@ lemma six_factors {n : ℕ} (hn : 0 < n) (hs : IsSquare n) (hc : Nat.Coprime n 6
     have hq : (σ 1 n : ℚ)*10 = 18*(n : ℚ) := by exact_mod_cast h
     apply (div_eq_iff hnq.ne').2
     linarith
-  have hp5 : 5 ∈ n.primeFactors := Nat.mem_primeFactors.mpr ⟨by decide, h5, hn.ne'⟩
+  have hp5 : 5 ∈ n.primeFactors := mem_primeFactors.2 ⟨by decide, h5, hn.ne'⟩
   have hp {p : ℕ} (hm : p ∈ n.primeFactors) : p.Prime ∧ p ≠ 2 ∧ p ≠ 3 := by
-    obtain ⟨hpp, hpd, _⟩ := Nat.mem_primeFactors.mp hm
+    obtain ⟨hpp, hpd, _⟩ := mem_primeFactors.1 hm
     refine ⟨hpp, ?_, ?_⟩
     · rintro rfl
       have h2 : Nat.Coprime 2 6 := hc.coprime_dvd_left hpd
@@ -368,7 +368,7 @@ lemma six_factors {n : ℕ} (hn : 0 < n) (hs : IsSquare n) (hc : Nat.Coprime n 6
   obtain h17 | h19 | h23 := few_prime_cases (fun _ hm => hp hm) hp5 (by omega) hupper
   all_goals
     have hsq {p : ℕ} (hm : p ∈ n.primeFactors) : p^2 ∣ n :=
-      square_dvd hn.ne' hs (Nat.mem_primeFactors.mp hm).1 (Nat.mem_primeFactors.mp hm).2.1
+      square_dvd hn.ne' hs (mem_primeFactors.1 hm).1 (mem_primeFactors.1 hm).2.1
   · have hm {p : ℕ} (hx : p ∈ case17) : p^2 ∣ n := hsq (h17 ▸ hx)
     have hd : 5^2*7^2*11^2*13^2*17^2 ∣ n :=
       (by decide : Nat.Coprime (5^2*7^2*11^2*13^2) (17^2)).mul_dvd_of_dvd_of_dvd
@@ -396,7 +396,7 @@ lemma six_factors {n : ℕ} (hn : 0 < n) (hs : IsSquare n) (hc : Nat.Coprime n 6
                 h54 (hm (by decide))) (hm (by decide))) (hm (by decide))) (hm (by decide))
       exact (not_lt_of_ge (divisor_abundancy_le (by decide) hn hd h)) case23_four_abundant
     have h31 : 31 ∈ n.primeFactors :=
-      Nat.mem_primeFactors.mpr ⟨by decide, p31_of_five_square hn hs (hsq hp5) h54 h, hn.ne'⟩
+      mem_primeFactors.2 ⟨by decide, p31_of_five_square hn hs (hsq hp5) h54 h, hn.ne'⟩
     exact (by decide : 31 ∉ case23) (h23 ▸ h31)
 end OpnTen
 
@@ -413,7 +413,7 @@ namespace TenPrimeSupply
 open ArithmeticFunction
 open scoped ArithmeticFunction.sigma
 
-def geometric (p k : ℕ) : ℕ := ∑ i ∈ Finset.range k, p ^ i
+def geometric (p k : ℕ) : ℕ := ∑ i ∈ range k, p ^ i
 
 theorem square_even_factorization {n : ℕ} (hn : n ≠ 0) (hs : IsSquare n) (p : ℕ) :
     Even (n.factorization p) := by
@@ -425,34 +425,34 @@ theorem square_even_factorization {n : ℕ} (hn : n ≠ 0) (hs : IsSquare n) (p 
 private theorem incoming_target {n r : ℕ} (hn : n ≠ 0) (hs : IsSquare n)
     (h5 : 5 ∣ n) (heq : 5 * σ 1 n = 9 * n)
     (hrp : r.Prime) (hr : r ∈ insert 3 n.primeFactors) : r ∣ σ 1 n := by
-  rcases Finset.mem_insert.mp hr with rfl | hr
+  rcases mem_insert.1 hr with rfl | hr
   · omega
   by_cases hr5 : r = 5
   · subst r
     have hd : 25 ∣ n := by
       obtain ⟨a,rfl⟩ := hs
       have ha : 5 ∣ a := by
-        rcases (by decide : Nat.Prime 5).dvd_mul.mp h5 with h | h <;> exact h
+        rcases (by decide : Nat.Prime 5).dvd_mul.1 h5 with h | h <;> exact h
       obtain ⟨q,rfl⟩ := ha
       use q * q
       ring
     omega
   · have hd := dvd_mul_of_dvd_right (Nat.dvd_of_mem_primeFactors hr) 9
     rw [← heq] at hd
-    refine (hrp.dvd_mul.mp hd).resolve_left ?_
-    exact fun h => hr5 ((Nat.dvd_prime (by decide : Nat.Prime 5)).mp h |>.resolve_left hrp.ne_one)
+    refine (hrp.dvd_mul.1 hd).resolve_left ?_
+    exact fun h => hr5 ((dvd_prime (by decide : Nat.Prime 5)).1 h |>.resolve_left hrp.ne_one)
 
 theorem outgoing_support {n r : ℕ} (hn : n ≠ 0) (heq : 5 * σ 1 n = 9 * n)
     (hr : r.Prime) (hd : r ∣ σ 1 n) : r ∈ insert 3 n.primeFactors := by
   have hh := dvd_mul_of_dvd_right hd 5
   rw [heq] at hh
-  rcases hr.dvd_mul.mp hh with h9 | hN
+  rcases hr.dvd_mul.1 hh with h9 | hN
   · have h3 : r ∣ 3 := by
       rw [show (9 : ℕ) = 3 * 3 by decide] at h9
-      exact (hr.dvd_mul.mp h9).elim id id
-    have he := ((Nat.dvd_prime (by decide : Nat.Prime 3)).mp h3).resolve_left hr.ne_one
+      exact (hr.dvd_mul.1 h9).elim id id
+    have he := ((dvd_prime (by decide : Nat.Prime 3)).1 h3).resolve_left hr.ne_one
     simp [he]
-  · exact Finset.mem_insert_of_mem (Nat.mem_primeFactors.mpr ⟨hr,hN,hn⟩)
+  · exact Finset.mem_insert_of_mem (mem_primeFactors.2 ⟨hr,hN,hn⟩)
 
 theorem incoming_supply {n r : ℕ} (hn : n ≠ 0) (hs : IsSquare n)
     (h5 : 5 ∣ n) (heq : 5 * σ 1 n = 9 * n)
@@ -461,9 +461,9 @@ theorem incoming_supply {n r : ℕ} (hn : n ≠ 0) (hs : IsSquare n)
       ∀ t : ℕ, t.Prime → t ∣ geometric p k → t ∈ insert 3 n.primeFactors := by
   have hd := incoming_target hn hs h5 heq hrp hr
   rw [sigma_eq_prod_primeFactors_sum_range_factorization_pow_mul hn] at hd
-  obtain ⟨p,hp,hpr⟩ := (hrp.prime.dvd_finsetProd_iff _).mp hd
+  obtain ⟨p,hp,hpr⟩ := (hrp.prime.dvd_finsetProd_iff _).1 hd
   refine ⟨p,hp,n.factorization p+1, ?_, ?_, ?_⟩
-  · rw [Nat.odd_iff]
+  · rw [odd_iff]
     obtain ⟨k,hk⟩ := square_even_factorization hn hs p
     omega
   · simpa [geometric] using hpr
@@ -472,13 +472,13 @@ theorem incoming_supply {n r : ℕ} (hn : n ≠ 0) (hs : IsSquare n)
     rw [sigma_eq_prod_primeFactors_sum_range_factorization_pow_mul hn]
     apply hd.trans
     simpa only [geometric, Nat.mul_one] using
-      (Finset.dvd_prod_of_mem (fun q => geometric q (n.factorization q + 1)) hp)
+      (dvd_prod_of_mem (fun q => geometric q (n.factorization q + 1)) hp)
 
 theorem geometric_pow_eq_one {p k r : ℕ} (hd : r ∣ geometric p k) :
     (p : ZMod r) ^ k = 1 := by
   have hz : (geometric p k : ZMod r) = 0 := (ZMod.natCast_eq_zero_iff _ _).2 hd
   have hg := geom_sum_mul (p : ZMod r) k
-  have hcast : (geometric p k : ZMod r) = ∑ i ∈ Finset.range k, (p : ZMod r)^i := by
+  have hcast : (geometric p k : ZMod r) = ∑ i ∈ range k, (p : ZMod r)^i := by
     simp [geometric]
   rw [← hcast,hz,zero_mul] at hg
   exact sub_eq_zero.mp hg.symm
@@ -503,20 +503,20 @@ theorem geometric_dvd_of_dvd {p a b : ℕ} (h : a ∣ b) :
 theorem length_dvd_of_mod_one {p k r : ℕ} (hp : (p : ZMod r) = 1)
     (hd : r ∣ geometric p k) : r ∣ k := by
   have hzero : (geometric p k : ZMod r) = 0 :=
-    (ZMod.natCast_eq_zero_iff _ _).mpr hd
+    (ZMod.natCast_eq_zero_iff _ _).2 hd
   have he : (geometric p k : ZMod r) = (k : ZMod r) := by
     simp [geometric,hp]
   rw [he] at hzero
-  exact (ZMod.natCast_eq_zero_iff _ _).mp hzero
+  exact (ZMod.natCast_eq_zero_iff _ _).1 hzero
 
 theorem length_dvd_of_prime_order {p k r d : ℕ} (hdp : d.Prime)
     (hp : (p : ZMod r) ≠ 1) (hpow : (p : ZMod r)^d = 1)
     (hd : r ∣ geometric p k) : d ∣ k := by
-  have hord : orderOf (p : ZMod r) ∣ d := orderOf_dvd_iff_pow_eq_one.mpr hpow
-  have he := ((Nat.dvd_prime hdp).mp hord).resolve_left
-    (fun h => hp (orderOf_eq_one_iff.mp h))
+  have hord : orderOf (p : ZMod r) ∣ d := orderOf_dvd_iff_pow_eq_one.2 hpow
+  have he := ((dvd_prime hdp).1 hord).resolve_left
+    (fun h => hp (orderOf_eq_one_iff.1 h))
   rw [← he]
-  exact orderOf_dvd_iff_pow_eq_one.mpr (geometric_pow_eq_one hd)
+  exact orderOf_dvd_iff_pow_eq_one.2 (geometric_pow_eq_one hd)
 
 theorem odd_part_pow_eq_one {p k r a b : ℕ} (hr : r.Prime)
     (hk : Odd k) (hrb : r-1 = 2^a*b) (hd : r ∣ geometric p k) :
@@ -528,11 +528,11 @@ theorem odd_part_pow_eq_one {p k r a b : ℕ} (hr : r.Prime)
     have hk0 : k ≠ 0 := by obtain ⟨i,hi⟩ := hk; omega
     rw [hp, zero_pow hk0] at hpow
     exact zero_ne_one hpow
-  have hkord := orderOf_dvd_iff_pow_eq_one.mpr hpow
+  have hkord := orderOf_dvd_iff_pow_eq_one.2 hpow
   have hford := ZMod.orderOf_dvd_card_sub_one hpn
   rw [hrb] at hford
   have hcop := (hk.of_dvd_nat hkord).coprime_two_right.pow_right a
-  exact orderOf_dvd_iff_pow_eq_one.mp (hcop.dvd_of_dvd_mul_left hford)
+  exact orderOf_dvd_iff_pow_eq_one.1 (hcop.dvd_of_dvd_mul_left hford)
 
 theorem forbidden_cofactor {S : Finset ℕ} {p d k c : ℕ} (hc : 1 < c)
     (hcd : c ∣ geometric p d) (hcop : c.Coprime (∏ q ∈ S, q))
@@ -541,15 +541,12 @@ theorem forbidden_cofactor {S : Finset ℕ} {p d k c : ℕ} (hc : 1 < c)
   intro h
   obtain ⟨q,hqp,hqd⟩ := Nat.exists_prime_and_dvd (n := c) (by omega)
   have hqs := h q hqp (hqd.trans (hcd.trans (geometric_dvd_of_dvd hdk)))
-  have hprod : q ∣ ∏ q ∈ S, q := Finset.dvd_prod_of_mem _ hqs
+  have hprod : q ∣ ∏ q ∈ S, q := dvd_prod_of_mem _ hqs
   have hq1 := Nat.dvd_gcd hqd hprod
   change Nat.gcd c (∏ q ∈ S, q) = 1 at hcop
   rw [hcop] at hq1
-  exact hqp.ne_one (Nat.dvd_one.mp hq1)
+  exact hqp.ne_one (Nat.dvd_one.1 hq1)
 
-end TenPrimeSupply
-
-namespace TenPrimeSupply
 
 private def powResidueAux (p m : ℕ) : ℕ → ℕ → ℕ
   | 0, k => p^k % m
@@ -568,12 +565,12 @@ private theorem powResidueAux_eq (p m fuel k : ℕ) :
     · simp [h]
     rw [if_neg h, ih]
     by_cases hk : k % 2 = 0
-    · rw [if_pos hk, ← Nat.mul_mod,
+    · rw [if_pos hk, ← mul_mod,
         show p^k = p^(k/2) * p^(k/2) by
           conv_lhs => rw [show k = k/2 + k/2 by omega]
           rw [pow_add]]
-    · rw [if_neg hk, ← Nat.mul_mod (p^(k/2)) (p^(k/2)) m,
-        ← Nat.mul_mod (p^(k/2) * p^(k/2)) p m,
+    · rw [if_neg hk, ← mul_mod (p^(k/2)) (p^(k/2)) m,
+        ← mul_mod (p^(k/2) * p^(k/2)) p m,
         show p^k = p^(k/2) * p^(k/2) * p by
           conv_lhs => rw [show k = k/2 + k/2 + 1 by omega]
           rw [pow_succ, pow_add]]
@@ -583,9 +580,6 @@ def powResidue (p k m : ℕ) : ℕ := powResidueAux p m (k.log2+1) k
 theorem powResidue_eq (p k m : ℕ) : powResidue p k m = p^k % m :=
   powResidueAux_eq _ _ _ _
 
-end TenPrimeSupply
-
-namespace TenPrimeSupply
 
 private def outsideCofactor (allowed value : ℕ) : ℕ :=
   value / Nat.gcd value (allowed ^ value.log2)
@@ -603,7 +597,7 @@ def ruledOut (allowed p r : ℕ) : Bool :=
 
 private theorem cast_pow_eq_iff {p d r : ℕ} (hr : 1 < r) :
     (p : ZMod r) ^ d = 1 ↔ (p ^ d) % r = 1 := by
-  rw [← Nat.cast_pow, ← Nat.cast_one, ZMod.natCast_eq_natCast_iff',
+  rw [← cast_pow, ← Nat.cast_one, ZMod.natCast_eq_natCast_iff',
     Nat.mod_eq_of_lt hr]
 
 private theorem cast_eq_iff {p r : ℕ} (hr : 1 < r) :
@@ -624,10 +618,10 @@ theorem ruledOut_sound {S : Finset ℕ} {p r k : ℕ}
     List.any_eq_true, powResidue_eq] at h
   rcases h with (h | ⟨⟨hm, _⟩, hcheck⟩) | ⟨d, _, ⟨hdp, hp, hm⟩, hcheck⟩
   · have he := Nat.pow_padicValNat_mul_divMaxPow 2 (r-1)
-    exact False.elim (h ((cast_pow_eq_iff hr.one_lt).mp (odd_part_pow_eq_one hr hk he.symm hd)))
-  · exact outsideCheck_sound hcheck (length_dvd_of_mod_one ((cast_eq_iff hr.one_lt).mpr hm) hd)
+    exact False.elim (h ((cast_pow_eq_iff hr.one_lt).1 (odd_part_pow_eq_one hr hk he.symm hd)))
+  · exact outsideCheck_sound hcheck (length_dvd_of_mod_one ((cast_eq_iff hr.one_lt).2 hm) hd)
   · exact outsideCheck_sound hcheck (length_dvd_of_prime_order hdp
-      (fun hh => hp ((cast_eq_iff hr.one_lt).mp hh)) ((cast_pow_eq_iff hr.one_lt).mpr hm) hd)
+      (fun hh => hp ((cast_eq_iff hr.one_lt).1 hh)) ((cast_pow_eq_iff hr.one_lt).2 hm) hd)
 
 def closedSupport (s : Finset ℕ) : Bool :=
   let allowed := insert 3 s
@@ -641,15 +635,12 @@ theorem closedSupport_of_friend {n : ℕ} (hn : n ≠ 0) (hs : IsSquare n)
   apply decide_eq_true
   rintro ⟨r, hr, hbad⟩
   have hp : r.Prime := by
-    rcases Finset.mem_insert.mp hr with rfl | h
+    rcases mem_insert.1 hr with rfl | h
     · decide
     · exact Nat.prime_of_mem_primeFactors h
   obtain ⟨p, hpm, k, hk, hd, hclosure⟩ := incoming_supply hn hs h5 heq hp hr
   exact ruledOut_sound hp hk hd (hbad p hpm) hclosure
 
-end TenPrimeSupply
-
-namespace TenPrimeSupply
 
 def envelope (p : ℕ) : ℚ := (p : ℚ) / ((p : ℚ) - 1)
 
@@ -726,19 +717,16 @@ theorem rowCheck_sound {r : Row} (hr : rowCheck r = true) {q : ℕ}
     (hqd : r.d < q) (hqc : q ≤ r.cap) (hp : q.Prime) :
     closedSupport (support r.a r.b r.c r.d q) = false := by
   have hj : q / blockWidth ∈ List.range (r.cap / blockWidth + 1) := by
-    apply List.mem_range.mpr
+    apply List.mem_range.2
     exact Nat.lt_succ_of_le (Nat.div_le_div_right hqc)
   have hi : q % blockWidth ∈ List.range blockWidth :=
-    List.mem_range.mpr (Nat.mod_lt _ (by decide))
-  have hh := List.all_eq_true.mp (List.all_eq_true.mp hr _ hj) _ hi
+    List.mem_range.2 (mod_lt _ (by decide))
+  have hh := all_eq_true.mp (all_eq_true.mp hr _ hj) _ hi
   have he : q / blockWidth * blockWidth + q % blockWidth = q := by
     simpa [Nat.mul_comm, Nat.add_comm] using Nat.mod_add_div q blockWidth
   have hcond : r.d < q ∧ q ≤ r.cap ∧ q.Prime := ⟨hqd,hqc,hp⟩
   simpa only [he, if_pos hcond, Bool.not_eq_true'] using hh
 
-end TenPrimeSupply
-
-namespace TenPrimeSupply
 
 theorem envelope_nonneg {p : ℕ} (hp : 2 ≤ p) : 0 ≤ envelope p := by
   have h : (2 : ℚ) ≤ p := by exact_mod_cast hp
@@ -750,7 +738,7 @@ theorem envelope_antitone {p q : ℕ} (hp : 2 ≤ p) (hpq : p ≤ q) :
   have h1 : (2 : ℚ) ≤ p := by exact_mod_cast hp
   have h2 : (p : ℚ) ≤ q := by exact_mod_cast hpq
   unfold envelope
-  apply (div_le_div_iff₀ (by linarith) (by linarith)).mpr
+  apply (div_le_div_iff₀ (by linarith) (by linarith)).2
   nlinarith
 
 private theorem prefixEnvelope_nonneg {a b c d : ℕ}
@@ -794,11 +782,11 @@ theorem numerical_support_cover {a b c d e : ℕ}
     exceptional a b c d ∨ ∃ i : Fin 17,
       let r := rows i
       (a,b,c,d) = (r.a,r.b,r.c,r.d) ∧ e ≤ r.cap := by
-  have oa : a % 2 = 1 := Nat.odd_iff.mp (ha.odd_of_ne_two (by omega))
-  have ob : b % 2 = 1 := Nat.odd_iff.mp (hb.odd_of_ne_two (by omega))
-  have oc : c % 2 = 1 := Nat.odd_iff.mp (hc.odd_of_ne_two (by omega))
-  have od : d % 2 = 1 := Nat.odd_iff.mp (hd.odd_of_ne_two (by omega))
-  have oe : e % 2 = 1 := Nat.odd_iff.mp (he.odd_of_ne_two (by omega))
+  have oa : a % 2 = 1 := odd_iff.1 (ha.odd_of_ne_two (by omega))
+  have ob : b % 2 = 1 := odd_iff.1 (hb.odd_of_ne_two (by omega))
+  have oc : c % 2 = 1 := odd_iff.1 (hc.odd_of_ne_two (by omega))
+  have od : d % 2 = 1 := odd_iff.1 (hd.odd_of_ne_two (by omega))
+  have oe : e % 2 = 1 := odd_iff.1 (he.odd_of_ne_two (by omega))
   have a7 : 7 ≤ a := by omega
   have b11 : 11 ≤ b := by
     by_contra! h
@@ -854,9 +842,6 @@ theorem numerical_support_cover {a b c d e : ℕ}
       exact (not_le_of_gt hcut) (hu.trans (mul_le_mul_of_nonneg_left hle hprenon))
     exact Or.inr ⟨i,rfl,hcap⟩
 
-end TenPrimeSupply
-
-namespace TenPrimeSupply
 
 private def directedCheck (r : Row) (q target : ℕ) : Bool :=
   let product := 3 * 5 * r.a * r.b * r.c * r.d * q
@@ -878,10 +863,10 @@ private theorem directedCheck_sound {r : Row} {q target : ℕ}
   have hnb : r.b ∉ ({r.c,r.d,q} : Finset ℕ) := by simp; omega
   have hnc : r.c ∉ ({r.d,q} : Finset ℕ) := by simp; omega
   have hnd : r.d ∉ ({q} : Finset ℕ) := by simp; omega
-  rw [Finset.prod_insert hn3, support, Finset.prod_insert hn5, Finset.prod_insert hna,
-    Finset.prod_insert hnb, Finset.prod_insert hnc, Finset.prod_insert hnd,
-    Finset.prod_singleton, ← mul_assoc, ← mul_assoc, ← mul_assoc, ← mul_assoc, ← mul_assoc]
-  apply List.all_eq_true.mp hcheck
+  rw [prod_insert hn3, support, prod_insert hn5, prod_insert hna,
+    prod_insert hnb, prod_insert hnc, prod_insert hnd,
+    prod_singleton, ← mul_assoc, ← mul_assoc, ← mul_assoc, ← mul_assoc, ← mul_assoc]
+  apply all_eq_true.mp hcheck
   simpa [support] using hp
 
 private def smallDivisor (q : ℕ) : Bool :=
@@ -898,7 +883,7 @@ private theorem smallDivisor_false {q : ℕ} (hq : q.Prime) :
     simp only [List.mem_cons, List.not_mem_nil, or_false]
     rintro (rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl) <;> decide
   obtain ⟨hlo,hhi⟩ := hp hmem
-  exact (Nat.prime_def_lt'.mp hq).2 p hlo (of_decide_eq_true hlt) (Nat.dvd_of_mod_eq_zero (beq_iff_eq.mp hmod))
+  exact (Nat.prime_def_lt'.1 hq).2 p hlo (of_decide_eq_true hlt) (Nat.dvd_of_mod_eq_zero (beq_iff_eq.mp hmod))
 
 private def majorCheck (r : Row) (target window : ℕ) : Bool :=
   (List.range 64).all fun i => 
@@ -912,8 +897,8 @@ private theorem majorCheck_sound {r : Row} {q target : ℕ}
     (hdq : r.d < q) (hcap : q ≤ r.cap) (hq : q.Prime)
     (hcheck : majorCheck r target (q/64) = true) :
     closedSupport (support r.a r.b r.c r.d q) = false := by
-  have hi : q % 64 ∈ List.range 64 := List.mem_range.mpr (Nat.mod_lt _ (by decide))
-  have hh := List.all_eq_true.mp hcheck _ hi
+  have hi : q % 64 ∈ List.range 64 := List.mem_range.2 (mod_lt _ (by decide))
+  have hh := all_eq_true.mp hcheck _ hi
   have he : q / 64 * 64 + q % 64 = q := by omega
   simp only [he, not_le_of_gt hdq, not_lt_of_ge hcap, or_self, if_false,
     smallDivisor_false hq, Bool.false_or] at hh
@@ -930,103 +915,66 @@ private def batch0 (b : ℕ) : Bool :=
 private def batch7 (b : ℕ) : Bool :=
   (List.range 8).all fun w => majorCheck major7 5 (b*8+w)
 
-private theorem batch0_0 : batch0 0 = true := by decide +kernel
-private theorem batch0_1 : batch0 1 = true := by decide +kernel
-private theorem batch0_2 : batch0 2 = true := by decide +kernel
-private theorem batch0_3 : batch0 3 = true := by decide +kernel
-private theorem batch0_4 : batch0 4 = true := by decide +kernel
-private theorem batch0_5 : batch0 5 = true := by decide +kernel
-private theorem batch0_6 : batch0 6 = true := by decide +kernel
-private theorem batch0_7 : batch0 7 = true := by decide +kernel
-private theorem batch0_8 : batch0 8 = true := by decide +kernel
-private theorem batch0_9 : batch0 9 = true := by decide +kernel
-private theorem batch0_10 : batch0 10 = true := by decide +kernel
-private theorem batch0_11 : batch0 11 = true := by decide +kernel
-private theorem batch0_12 : batch0 12 = true := by decide +kernel
-private theorem batch0_13 : batch0 13 = true := by decide +kernel
-private theorem batch0_14 : batch0 14 = true := by decide +kernel
-private theorem batch0_15 : batch0 15 = true := by decide +kernel
-private theorem batch0_16 : batch0 16 = true := by decide +kernel
-private theorem batch0_17 : batch0 17 = true := by decide +kernel
-private theorem batch0_18 : batch0 18 = true := by decide +kernel
-private theorem batch0_19 : batch0 19 = true := by decide +kernel
-private theorem batch0_20 : batch0 20 = true := by decide +kernel
-private theorem batch0_21 : batch0 21 = true := by decide +kernel
-private theorem batch0_22 : batch0 22 = true := by decide +kernel
-private theorem batch0_23 : batch0 23 = true := by decide +kernel
-private theorem batch0_24 : batch0 24 = true := by decide +kernel
-private theorem batch0_25 : batch0 25 = true := by decide +kernel
-private theorem batch0_26 : batch0 26 = true := by decide +kernel
-private theorem batch0_27 : batch0 27 = true := by decide +kernel
-private theorem batch0_28 : batch0 28 = true := by decide +kernel
-private theorem batch0_29 : batch0 29 = true := by decide +kernel
-private theorem batch0_30 : batch0 30 = true := by decide +kernel
-private theorem batch0_31 : batch0 31 = true := by decide +kernel
-private theorem batch0_32 : batch0 32 = true := by decide +kernel
-private theorem batch0_33 : batch0 33 = true := by decide +kernel
-private theorem batch0_34 : batch0 34 = true := by decide +kernel
-private theorem batch0_35 : batch0 35 = true := by decide +kernel
-private theorem batch0_36 : batch0 36 = true := by decide +kernel
-private theorem batch0_37 : batch0 37 = true := by decide +kernel
-private theorem batch0_38 : batch0 38 = true := by decide +kernel
-private theorem batch0_39 : batch0 39 = true := by decide +kernel
-private theorem batch0_40 : batch0 40 = true := by decide +kernel
+theorem ckd1 (ν0 : _) (h : batch0 ν0 = true := by decide +kernel) :
+    batch0 ν0 = true := h
+
+private def batch0_0 := ckd1 0
+private def batch0_1 := ckd1 1
+private def batch0_2 := ckd1 2
+private def batch0_3 := ckd1 3
+private def batch0_4 := ckd1 4
+private def batch0_5 := ckd1 5
+private def batch0_6 := ckd1 6
+private def batch0_7 := ckd1 7
+private def batch0_8 := ckd1 8
+private def batch0_9 := ckd1 9
+private def batch0_10 := ckd1 10
+private def batch0_11 := ckd1 11
+private def batch0_12 := ckd1 12
+private def batch0_13 := ckd1 13
+private def batch0_14 := ckd1 14
+private def batch0_15 := ckd1 15
+private def batch0_16 := ckd1 16
+private def batch0_17 := ckd1 17
+private def batch0_18 := ckd1 18
+private def batch0_19 := ckd1 19
+private def batch0_20 := ckd1 20
+private def batch0_21 := ckd1 21
+private def batch0_22 := ckd1 22
+private def batch0_23 := ckd1 23
+private def batch0_24 := ckd1 24
+private def batch0_25 := ckd1 25
+private def batch0_26 := ckd1 26
+private def batch0_27 := ckd1 27
+private def batch0_28 := ckd1 28
+private def batch0_29 := ckd1 29
+private def batch0_30 := ckd1 30
+private def batch0_31 := ckd1 31
+private def batch0_32 := ckd1 32
+private def batch0_33 := ckd1 33
+private def batch0_34 := ckd1 34
+private def batch0_35 := ckd1 35
+private def batch0_36 := ckd1 36
+private def batch0_37 := ckd1 37
+private def batch0_38 := ckd1 38
+private def batch0_39 := ckd1 39
+private def batch0_40 := ckd1 40
 
 private theorem batch0_complete (b : Fin 41) : batch0 b.val = true := by
   fin_cases b
-  · exact batch0_0
-  · exact batch0_1
-  · exact batch0_2
-  · exact batch0_3
-  · exact batch0_4
-  · exact batch0_5
-  · exact batch0_6
-  · exact batch0_7
-  · exact batch0_8
-  · exact batch0_9
-  · exact batch0_10
-  · exact batch0_11
-  · exact batch0_12
-  · exact batch0_13
-  · exact batch0_14
-  · exact batch0_15
-  · exact batch0_16
-  · exact batch0_17
-  · exact batch0_18
-  · exact batch0_19
-  · exact batch0_20
-  · exact batch0_21
-  · exact batch0_22
-  · exact batch0_23
-  · exact batch0_24
-  · exact batch0_25
-  · exact batch0_26
-  · exact batch0_27
-  · exact batch0_28
-  · exact batch0_29
-  · exact batch0_30
-  · exact batch0_31
-  · exact batch0_32
-  · exact batch0_33
-  · exact batch0_34
-  · exact batch0_35
-  · exact batch0_36
-  · exact batch0_37
-  · exact batch0_38
-  · exact batch0_39
-  · exact batch0_40
+  exacts [batch0_0, batch0_1, batch0_2, batch0_3, batch0_4, batch0_5, batch0_6, batch0_7, batch0_8, batch0_9, batch0_10, batch0_11, batch0_12, batch0_13, batch0_14, batch0_15, batch0_16, batch0_17, batch0_18, batch0_19, batch0_20, batch0_21, batch0_22, batch0_23, batch0_24, batch0_25, batch0_26, batch0_27, batch0_28, batch0_29, batch0_30, batch0_31, batch0_32, batch0_33, batch0_34, batch0_35, batch0_36, batch0_37, batch0_38, batch0_39, batch0_40]
 
-private theorem batch7_0 : batch7 0 = true := by decide +kernel
-private theorem batch7_1 : batch7 1 = true := by decide +kernel
-private theorem batch7_2 : batch7 2 = true := by decide +kernel
-private theorem batch7_3 : batch7 3 = true := by decide +kernel
+theorem ckd2 (ν0 : _) (h : batch7 ν0 = true := by decide +kernel) :
+    batch7 ν0 = true := h
+
+private def batch7_0 := ckd2 0
+private def batch7_1 := ckd2 1
+private def batch7_2 := ckd2 2
+private def batch7_3 := ckd2 3
 
 private theorem batch7_complete (b : Fin 4) : batch7 b.val = true := by
   fin_cases b
-  · exact batch7_0
-  · exact batch7_1
-  · exact batch7_2
-  · exact batch7_3
+  exacts [batch7_0, batch7_1, batch7_2, batch7_3]
 
 private theorem major0_excluded {q : ℕ} (hdq : major0.d < q) (hcap : q ≤ major0.cap)
     (hq : q.Prime) : closedSupport (support major0.a major0.b major0.c major0.d q) = false := by
@@ -1034,8 +982,8 @@ private theorem major0_excluded {q : ℕ} (hdq : major0.d < q) (hcap : q ≤ maj
     (by decide) (by decide) (by decide) (by decide) hdq hcap hq
   change q ≤ 20736 at hcap
   let b : Fin 41 := ⟨q / 64 / 8, by omega⟩
-  have hm : q / 64 % 8 ∈ List.range 8 := List.mem_range.mpr (Nat.mod_lt _ (by decide))
-  have h := List.all_eq_true.mp (batch0_complete b) _ hm
+  have hm : q / 64 % 8 ∈ List.range 8 := List.mem_range.2 (mod_lt _ (by decide))
+  have h := all_eq_true.mp (batch0_complete b) _ hm
   exact (show b.val * 8 + q / 64 % 8 = q / 64 by dsimp [b]; omega) ▸ h
 
 private theorem major7_excluded {q : ℕ} (hdq : major7.d < q) (hcap : q ≤ major7.cap)
@@ -1044,8 +992,8 @@ private theorem major7_excluded {q : ℕ} (hdq : major7.d < q) (hcap : q ≤ maj
     (by decide) (by decide) (by decide) (by decide) hdq hcap hq
   change q ≤ 2039 at hcap
   let b : Fin 4 := ⟨q / 64 / 8, by omega⟩
-  have hm : q / 64 % 8 ∈ List.range 8 := List.mem_range.mpr (Nat.mod_lt _ (by decide))
-  have h := List.all_eq_true.mp (batch7_complete b) _ hm
+  have hm : q / 64 % 8 ∈ List.range 8 := List.mem_range.2 (mod_lt _ (by decide))
+  have h := all_eq_true.mp (batch7_complete b) _ hm
   exact (show b.val * 8 + q / 64 % 8 = q / 64 by dsimp [b]; omega) ▸ h
 
 theorem bounded_support_excluded_fast (i : Fin 17) {q : ℕ} {r : Row}
@@ -1070,21 +1018,21 @@ private theorem index_le_envelope (n : ℕ) : (σ 1 n : ℚ) / (n : ℚ)
   | zero => norm_num
   | one => norm_num
   | prime_pow p k hp hk =>
-    rw [Nat.primeFactors_prime_pow hk.ne' hp, Finset.prod_singleton]
+    rw [Nat.primeFactors_prime_pow hk.ne' hp, prod_singleton]
     have hp' : (1 : ℚ) < p := by exact_mod_cast hp.one_lt
     have hp0 : (0 : ℚ) < p := by positivity
-    rw [Nat.cast_pow, envelope, div_le_div_iff₀ (pow_pos hp0 _) (sub_pos.mpr hp')]
+    rw [cast_pow, envelope, div_le_div_iff₀ (pow_pos hp0 _) (sub_pos.2 hp')]
     have hgeom : (σ 1 (p^k) : ℚ) * ((p : ℚ) - 1) + 1 = (p : ℚ)^(k+1) := by
       have he : (p : ℚ) - 1 + 1 = (p : ℚ) := by ring
-      simpa only [he, sigma_one_apply_prime_pow hp, Nat.cast_sum, Nat.cast_pow] using
+      simpa only [he, sigma_one_apply_prime_pow hp, Nat.cast_sum, cast_pow] using
         geom_sum_mul_add ((p : ℚ)-1) (k+1)
     rw [pow_succ, mul_comm ((p : ℚ)^k)] at hgeom
     linarith
   | coprime a b ha hb hab iha ihb =>
-    rw [hab.primeFactors_mul, Finset.prod_union hab.disjoint_primeFactors,
-      isMultiplicative_sigma.map_mul_of_coprime hab, Nat.cast_mul, Nat.cast_mul, mul_div_mul_comm]
+    rw [hab.primeFactors_mul, prod_union hab.disjoint_primeFactors,
+      isMultiplicative_sigma.map_mul_of_coprime hab, cast_mul, cast_mul, mul_div_mul_comm]
     have hpa : 0 ≤ ∏ p ∈ a.primeFactors, envelope p :=
-      Finset.prod_nonneg fun p hp => envelope_nonneg (Nat.prime_of_mem_primeFactors hp).two_le
+      prod_nonneg fun p hp => envelope_nonneg (Nat.prime_of_mem_primeFactors hp).two_le
     exact mul_le_mul iha ihb (by positivity) hpa
 
 private theorem factors_sorted {s : Finset ℕ} (hcard : s.card = 6)
@@ -1106,9 +1054,9 @@ private theorem factors_sorted {s : Finset ℕ} (hcard : s.card = 6)
   have h45 := f.strictMono (by decide : (4 : Fin 6) < 5)
   refine ⟨f 1,f 2,f 3,f 4,f 5,h01,h12,h23,h34,h45,?_⟩
   calc
-    s = Finset.image f Finset.univ := (s.image_orderEmbOfFin_univ hcard).symm
+    s = image f univ := (s.image_orderEmbOfFin_univ hcard).symm
     _ = support (f 1) (f 2) (f 3) (f 4) (f 5) := by
-      rw [show (Finset.univ : Finset (Fin 6)) = {0,1,2,3,4,5} by decide +kernel]
+      rw [show (univ : Finset (Fin 6)) = {0,1,2,3,4,5} by decide +kernel]
       simp [support, hf0]
 
 private theorem factorization_ge_two {n p : ℕ} (hn : n ≠ 0) (hs : IsSquare n)
@@ -1128,8 +1076,8 @@ private theorem power_product_dvd {n : ℕ} (hn : n ≠ 0) (s : Finset ℕ) (e :
       Finset.prod_dvd_prod_of_subset _ _ _ hS
     _ = n := (Nat.prod_primeFactors_pow_factorization hn).symm
 
-private theorem sigma_power_eval {p e v : ℕ} (hp : p.Prime)
-    (hv : ∑ i ∈ Finset.range (e+1), p^i = v) : σ 1 (p^e) = v :=
+private theorem sigma_power_eval (p e v : ℕ) 
+    (hv : ∑ i ∈ range (e+1), p^i = v) (hp : p.Prime := by decide) : σ 1 (p^e) = v :=
   (sigma_one_apply_prime_pow hp).trans hv
 
 private theorem sigma_product_eval {p q a b : ℕ} (hc : Nat.Coprime p q)
@@ -1143,11 +1091,11 @@ private theorem abundant17 :
       (sigma_product_eval (by decide : Nat.Coprime ((5^2 : ℕ)*(7^2 : ℕ)*(11^2 : ℕ)) (13^2 : ℕ))
       (sigma_product_eval (by decide : Nat.Coprime ((5^2 : ℕ)*(7^2 : ℕ)) (11^2 : ℕ))
       (sigma_product_eval (by decide : Nat.Coprime ((5^2 : ℕ)) (7^2 : ℕ))
-      (sigma_power_eval (p := 5) (e := 2) (v := 31) (by decide) (by norm_num [Finset.sum_range_succ]))
-      (sigma_power_eval (p := 7) (e := 2) (v := 57) (by decide) (by norm_num [Finset.sum_range_succ])))
-      (sigma_power_eval (p := 11) (e := 2) (v := 133) (by decide) (by norm_num [Finset.sum_range_succ])))
-      (sigma_power_eval (p := 13) (e := 2) (v := 183) (by decide) (by norm_num [Finset.sum_range_succ])))
-      (sigma_power_eval (p := 17) (e := 2) (v := 307) (by decide) (by norm_num [Finset.sum_range_succ])))
+      (sigma_power_eval 5 2 31 (by norm_num [Finset.sum_range_succ]))
+      (sigma_power_eval 7 2 57 (by norm_num [Finset.sum_range_succ])))
+      (sigma_power_eval 11 2 133 (by norm_num [Finset.sum_range_succ])))
+      (sigma_power_eval 13 2 183 (by norm_num [Finset.sum_range_succ])))
+      (sigma_power_eval 17 2 307 (by norm_num [Finset.sum_range_succ])))
   rw [hσ]
   norm_num
 
@@ -1158,11 +1106,11 @@ private theorem abundant19 :
       (sigma_product_eval (by decide : Nat.Coprime ((5^2 : ℕ)*(7^2 : ℕ)*(11^2 : ℕ)) (13^2 : ℕ))
       (sigma_product_eval (by decide : Nat.Coprime ((5^2 : ℕ)*(7^2 : ℕ)) (11^2 : ℕ))
       (sigma_product_eval (by decide : Nat.Coprime ((5^2 : ℕ)) (7^2 : ℕ))
-      (sigma_power_eval (p := 5) (e := 2) (v := 31) (by decide) (by norm_num [Finset.sum_range_succ]))
-      (sigma_power_eval (p := 7) (e := 2) (v := 57) (by decide) (by norm_num [Finset.sum_range_succ])))
-      (sigma_power_eval (p := 11) (e := 2) (v := 133) (by decide) (by norm_num [Finset.sum_range_succ])))
-      (sigma_power_eval (p := 13) (e := 2) (v := 183) (by decide) (by norm_num [Finset.sum_range_succ])))
-      (sigma_power_eval (p := 19) (e := 2) (v := 381) (by decide) (by norm_num [Finset.sum_range_succ])))
+      (sigma_power_eval 5 2 31 (by norm_num [Finset.sum_range_succ]))
+      (sigma_power_eval 7 2 57 (by norm_num [Finset.sum_range_succ])))
+      (sigma_power_eval 11 2 133 (by norm_num [Finset.sum_range_succ])))
+      (sigma_power_eval 13 2 183 (by norm_num [Finset.sum_range_succ])))
+      (sigma_power_eval 19 2 381 (by norm_num [Finset.sum_range_succ])))
   rw [hσ]
   norm_num
 
@@ -1173,11 +1121,11 @@ private theorem abundant23higher :
       (sigma_product_eval (by decide : Nat.Coprime ((5^4 : ℕ)*(7^2 : ℕ)*(11^2 : ℕ)) (13^2 : ℕ))
       (sigma_product_eval (by decide : Nat.Coprime ((5^4 : ℕ)*(7^2 : ℕ)) (11^2 : ℕ))
       (sigma_product_eval (by decide : Nat.Coprime ((5^4 : ℕ)) (7^2 : ℕ))
-      (sigma_power_eval (p := 5) (e := 4) (v := 781) (by decide) (by norm_num [Finset.sum_range_succ]))
-      (sigma_power_eval (p := 7) (e := 2) (v := 57) (by decide) (by norm_num [Finset.sum_range_succ])))
-      (sigma_power_eval (p := 11) (e := 2) (v := 133) (by decide) (by norm_num [Finset.sum_range_succ])))
-      (sigma_power_eval (p := 13) (e := 2) (v := 183) (by decide) (by norm_num [Finset.sum_range_succ])))
-      (sigma_power_eval (p := 23) (e := 2) (v := 553) (by decide) (by norm_num [Finset.sum_range_succ])))
+      (sigma_power_eval 5 4 781 (by norm_num [Finset.sum_range_succ]))
+      (sigma_power_eval 7 2 57 (by norm_num [Finset.sum_range_succ])))
+      (sigma_power_eval 11 2 133 (by norm_num [Finset.sum_range_succ])))
+      (sigma_power_eval 13 2 183 (by norm_num [Finset.sum_range_succ])))
+      (sigma_power_eval 23 2 553 (by norm_num [Finset.sum_range_succ])))
   rw [hσ]
   norm_num
 
@@ -1189,12 +1137,12 @@ private theorem abundant23with31 :
       (sigma_product_eval (by decide : Nat.Coprime ((5^2 : ℕ)*(7^2 : ℕ)*(11^2 : ℕ)) (13^2 : ℕ))
       (sigma_product_eval (by decide : Nat.Coprime ((5^2 : ℕ)*(7^2 : ℕ)) (11^2 : ℕ))
       (sigma_product_eval (by decide : Nat.Coprime ((5^2 : ℕ)) (7^2 : ℕ))
-      (sigma_power_eval (p := 5) (e := 2) (v := 31) (by decide) (by norm_num [Finset.sum_range_succ]))
-      (sigma_power_eval (p := 7) (e := 2) (v := 57) (by decide) (by norm_num [Finset.sum_range_succ])))
-      (sigma_power_eval (p := 11) (e := 2) (v := 133) (by decide) (by norm_num [Finset.sum_range_succ])))
-      (sigma_power_eval (p := 13) (e := 2) (v := 183) (by decide) (by norm_num [Finset.sum_range_succ])))
-      (sigma_power_eval (p := 23) (e := 2) (v := 553) (by decide) (by norm_num [Finset.sum_range_succ])))
-      (sigma_power_eval (p := 31) (e := 2) (v := 993) (by decide) (by norm_num [Finset.sum_range_succ])))
+      (sigma_power_eval 5 2 31 (by norm_num [Finset.sum_range_succ]))
+      (sigma_power_eval 7 2 57 (by norm_num [Finset.sum_range_succ])))
+      (sigma_power_eval 11 2 133 (by norm_num [Finset.sum_range_succ])))
+      (sigma_power_eval 13 2 183 (by norm_num [Finset.sum_range_succ])))
+      (sigma_power_eval 23 2 553 (by norm_num [Finset.sum_range_succ])))
+      (sigma_power_eval 31 2 993 (by norm_num [Finset.sum_range_succ])))
   rw [hσ]
   norm_num
 
@@ -1209,48 +1157,48 @@ private theorem exceptional_excluded {n d e : ℕ} (hn : n ≠ 0) (hs : IsSquare
   have divSquares (s : Finset ℕ) (hsub : s ⊆ n.primeFactors) : (∏ p ∈ s, p^2) ∣ n :=
     power_product_dvd hn s (fun _ => 2) hsub fun p hp => factorization_ge_two hn hs (hsub hp)
   rcases hd with rfl | rfl | rfl
-  · have hdiv := divSquares {5,7,11,13,17} (by rw [hS]; simp [support,Finset.insert_subset_iff])
+  · have hdiv := divSquares {5,7,11,13,17} (by rw [hS]; simp [support,insert_subset_iff])
     apply divisor_excluded hn (by decide) heq _ abundant17
-    simpa [Finset.prod_insert] using hdiv
-  · have hdiv := divSquares {5,7,11,13,19} (by rw [hS]; simp [support,Finset.insert_subset_iff])
+    simpa [prod_insert] using hdiv
+  · have hdiv := divSquares {5,7,11,13,19} (by rw [hS]; simp [support,insert_subset_iff])
     apply divisor_excluded hn (by decide) heq _ abundant19
-    simpa [Finset.prod_insert] using hdiv
+    simpa [prod_insert] using hdiv
   · have h5 : 5 ∈ n.primeFactors := by rw [hS]; simp [support]
     have hlower := factorization_ge_two hn hs h5
     have hnotFour : ¬ 4 ≤ n.factorization 5 := by
       intro hfour
       have hsub : ({5,7,11,13,23} : Finset ℕ) ⊆ n.primeFactors := by
-        rw [hS]; simp [support,Finset.insert_subset_iff]
+        rw [hS]; simp [support,insert_subset_iff]
       have hdiv := power_product_dvd hn {5,7,11,13,23} (fun p => if p = 5 then 4 else 2) hsub
         (fun p hp => by
           split
           next he => subst p; exact hfour
           next _ => exact factorization_ge_two hn hs (hsub hp))
       apply divisor_excluded hn (by decide) heq _ abundant23higher
-      simpa [Finset.prod_insert] using hdiv
+      simpa [prod_insert] using hdiv
     have he2 : n.factorization 5 = 2 := by
       obtain ⟨k,hk⟩ := square_even_factorization hn hs 5
       omega
     have h31sig : 31 ∣ σ 1 n := by
       rw [sigma_eq_prod_primeFactors_sum_range_factorization_pow_mul hn]
-      have hd := Finset.dvd_prod_of_mem
-        (fun p : ℕ => ∑ i ∈ Finset.range (n.factorization p+1), p^(i*1)) h5
+      have hd := dvd_prod_of_mem
+        (fun p : ℕ => ∑ i ∈ range (n.factorization p+1), p^(i*1)) h5
       simpa [he2,Finset.sum_range_succ] using hd
-    have h31 : 31 ∈ n.primeFactors := Nat.mem_primeFactors.mpr
+    have h31 : 31 ∈ n.primeFactors := mem_primeFactors.2
       ⟨by decide, OpnTen.prime_dvd_of_dvd_sigma (by decide) (by decide) (by omega) h31sig, hn⟩
     have hdiv := divSquares {5,7,11,13,23,31} (by
       intro p hp
-      simp only [Finset.mem_insert,Finset.mem_singleton] at hp
+      simp only [mem_insert,Finset.mem_singleton] at hp
       rcases hp with rfl | rfl | rfl | rfl | rfl | rfl
       all_goals first | exact h31 | rw [hS]; simp [support])
     apply divisor_excluded hn (by decide) heq _ abundant23with31
-    simpa [Finset.prod_insert] using hdiv
+    simpa [prod_insert] using hdiv
 
 theorem six_factors_impossible {n : ℕ} (hn : n ≠ 0) (hs : IsSquare n) (hco : Nat.Coprime n 6)
     (h5 : 5 ∣ n) (heq : 5 * σ 1 n = 9 * n) :
     n.primeFactors.card ≠ 6 := by
   intro hcard
-  have hp5 : 5 ∈ n.primeFactors := Nat.mem_primeFactors.mpr ⟨by decide,h5,hn⟩
+  have hp5 : 5 ∈ n.primeFactors := mem_primeFactors.2 ⟨by decide,h5,hn⟩
   have hmin (p : ℕ) (hp : p ∈ n.primeFactors) : 5 ≤ p := by
     have hp' := Nat.prime_of_mem_primeFactors hp
     have hd := Nat.dvd_of_mem_primeFactors hp
@@ -1271,7 +1219,7 @@ theorem six_factors_impossible {n : ℕ} (hn : n ≠ 0) (hs : IsSquare n) (hco :
   have heqR : (σ 1 n : ℚ) / (n : ℚ) = 9/5 := by
     have hq : (5 : ℚ) * (σ 1 n : ℚ) = 9 * (n : ℚ) := by exact_mod_cast heq
     have hnq : (n : ℚ) ≠ 0 := by exact_mod_cast hn
-    apply (div_eq_iff hnq).mpr
+    apply (div_eq_iff hnq).2
     linarith
   rw [heqR,hS] at hu
   have huProd : (∏ p ∈ support a b c d e, envelope p) =
@@ -1281,8 +1229,8 @@ theorem six_factors_impossible {n : ℕ} (hn : n ≠ 0) (hs : IsSquare n) (hco :
     have hn2 : b ∉ ({c,d,e} : Finset ℕ) := by simp; omega
     have hn3 : c ∉ ({d,e} : Finset ℕ) := by simp; omega
     have hn4 : d ∉ ({e} : Finset ℕ) := by simp; omega
-    rw [support, Finset.prod_insert hn0, Finset.prod_insert hn1, Finset.prod_insert hn2,
-      Finset.prod_insert hn3, Finset.prod_insert hn4, Finset.prod_singleton]
+    rw [support, prod_insert hn0, prod_insert hn1, prod_insert hn2,
+      prod_insert hn3, prod_insert hn4, prod_singleton]
     simp [prefixEnvelope,mul_assoc]
   have hup : 9/5 ≤ prefixEnvelope a b c d * envelope e := hu.trans_eq huProd
   rcases numerical_support_cover (hp a (by simp [support])) (hp b (by simp [support]))
@@ -1319,10 +1267,10 @@ theorem OMA.solution : OMA.R_SolitaryNumber_is_ten_solitary_R1_H3_R1_H2_R1_H2_R1
   have hn : 0 < n := by obtain ⟨k, hk⟩ := odd; omega
   have h5 : 5 ∣ n := by omega
   have h3 := OpnTen.three_not_dvd hn square h5 heq
-  have h2 : ¬ 2 ∣ n := by simpa [← even_iff_two_dvd] using Nat.not_even_iff_odd.mpr odd
+  have h2 : ¬ 2 ∣ n := by simpa [← even_iff_two_dvd] using Nat.not_even_iff_odd.2 odd
   have hc : Nat.Coprime n 6 := by
     rw [show (6 : ℕ) = 2*3 by decide, Nat.coprime_mul_iff_right]
-    exact ⟨(Nat.prime_two.coprime_iff_not_dvd.mpr h2).symm,
-      (Nat.prime_three.coprime_iff_not_dvd.mpr h3).symm⟩
+    exact ⟨(Nat.prime_two.coprime_iff_not_dvd.2 h2).symm,
+      (Nat.prime_three.coprime_iff_not_dvd.2 h3).symm⟩
   have h7 := TenPrimeSupply.seven_factors hn.ne' square hc h5 (by omega)
   omega

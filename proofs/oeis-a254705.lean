@@ -1,5 +1,8 @@
 import OMAStatements.S_oeis_a254705
 import Mathlib
+open Fintype (sum_prod_type)
+open Fin (elim0 sum_univ_succ)
+open List (map_nil sum_nil)
 
 namespace OMA.Ties254705
 open OMA.S_oeis_a254705 Finset PowerSeries
@@ -19,18 +22,18 @@ private theorem tie_iff {W k v : ℕ} (y : Fin W → ℕ) :
     have hls : lower y v ⊆ S := by
       intro a ha
       by_contra hn
-      exact ((il a).mp ha).not_ge (hhi a hn)
-    have hsu : S ⊆ upto y v := fun a ha => (iu a).mpr (hlo a ha)
+      exact ((il a).1 ha).not_ge (hhi a hn)
+    have hsu : S ⊆ upto y v := fun a ha => (iu a).2 (hlo a ha)
     rw [← hS]
-    refine ⟨card_lt_card (Finset.ssubset_iff_subset_ne.mpr ⟨hls,?_⟩),
-      card_lt_card (Finset.ssubset_iff_subset_ne.mpr ⟨hsu,?_⟩)⟩
+    refine ⟨card_lt_card (Finset.ssubset_iff_subset_ne.2 ⟨hls,?_⟩),
+      card_lt_card (Finset.ssubset_iff_subset_ne.2 ⟨hsu,?_⟩)⟩
     · intro e
-      have hh := (il i).mp (e.symm ▸ hi)
+      have hh := (il i).1 (e.symm ▸ hi)
       omega
     · intro e
-      exact hj (e.symm ▸ (iu j).mpr ej.le)
+      exact hj (e.symm ▸ (iu j).2 ej.le)
   · rintro ⟨hl,hu⟩
-    have sub : lower y v ⊆ upto y v := fun i hi => (iu i).mpr ((il i).mp hi).le
+    have sub : lower y v ⊆ upto y v := fun i hi => (iu i).2 ((il i).1 hi).le
     obtain ⟨S,hls,hsu,hs⟩ := exists_subsuperset_card_eq sub hl.le hu.le
     have lo : ∃ i ∈ S, i ∉ lower y v := by
       by_contra! h
@@ -42,11 +45,11 @@ private theorem tie_iff {W k v : ℕ} (y : Fin W → ℕ) :
       omega
     obtain ⟨i,hi',hni⟩ := lo
     obtain ⟨j,hj,hnj⟩ := hi
-    refine ⟨S,hs,fun a ha => (iu a).mp (hsu ha),⟨i,hi',?_⟩,?_,⟨j,hnj,?_⟩⟩
-    · exact le_antisymm ((iu i).mp (hsu hi')) (le_of_not_gt (fun h => hni ((il i).mpr h)))
+    refine ⟨S,hs,fun a ha => (iu a).1 (hsu ha),⟨i,hi',?_⟩,?_,⟨j,hnj,?_⟩⟩
+    · exact le_antisymm ((iu i).1 (hsu hi')) (le_of_not_gt (fun h => hni ((il i).2 h)))
     · intro a ha
-      exact le_of_not_gt (fun h => ha (hls ((il a).mpr h)))
-    · exact le_antisymm ((iu j).mp hj) (le_of_not_gt (fun h => hnj (hls ((il j).mpr h))))
+      exact le_of_not_gt (fun h => ha (hls ((il a).2 h)))
+    · exact le_antisymm ((iu j).1 hj) (le_of_not_gt (fun h => hnj (hls ((il j).2 h))))
 
 private def win {W : ℕ} (f : ℕ → ℕ) (i : ℕ) (t : Fin W) := f (i+t.val)
 private theorem lower_sum {W : ℕ} (y : Fin W → ℕ) (v : ℕ) :
@@ -66,12 +69,12 @@ private theorem compareAdjacent (f : ℕ → ℕ) (i d v w : ℕ) (h : v < w) :
   have ind (p : Prop) [Decidable p] : (if p then 1 else 0 : ℕ) ≤ 1 := by split <;> decide
   simp only [upto_sum,lower_sum]
   constructor
-  · rw [Fin.sum_univ_succ,Fin.sum_univ_castSucc]
+  · rw [sum_univ_succ,Fin.sum_univ_castSucc]
     simp only [win,Fin.val_succ,Fin.val_castSucc,Fin.val_zero,Nat.add_zero,
       Nat.succ_add,Nat.add_succ] at shared ⊢
     have hh := Nat.add_le_add (ind (f i ≤ v)) shared
     exact hh.trans (by omega)
-  · rw [Fin.sum_univ_castSucc,Fin.sum_univ_succ]
+  · rw [Fin.sum_univ_castSucc,sum_univ_succ]
     simp only [win,Fin.val_succ,Fin.val_castSucc,Fin.val_zero,Nat.add_zero,
       Nat.succ_add,Nat.add_succ] at shared ⊢
     have hh := Nat.add_le_add shared (ind (f (i+(Fin.last d).val).succ ≤ v))
@@ -129,10 +132,10 @@ private theorem witnesses {n : ℕ} (x : Word n) :
   constructor
   · intro h i
     obtain ⟨s,hs,v,hv,g⟩ := h i.val i.isLt
-    exact ⟨⟨v,hv⟩,(tie_iff _).mp ⟨s,hs,g⟩⟩
+    exact ⟨⟨v,hv⟩,(tie_iff _).1 ⟨s,hs,g⟩⟩
   · intro h i hi
     obtain ⟨v,hv⟩ := h ⟨i,hi⟩
-    obtain ⟨s,hs,g⟩ := (tie_iff _).mpr hv
+    obtain ⟨s,hs,g⟩ := (tie_iff _).2 hv
     exact ⟨s,hs,v.val,v.isLt,g⟩
 
 private theorem characterize {n : ℕ} (x : Word n) :
@@ -149,15 +152,15 @@ private theorem characterize {n : ℕ} (x : Word n) :
         intro w hw
         obtain ⟨u,hu⟩ := h j.castSucc
         exact (ih u hu).trans (Fin.ext (adjacent hu hw))
-    refine ⟨v,fun i => (colored _ _ _).mpr ?_⟩
+    refine ⟨v,fun i => (colored _ _ _).2 ?_⟩
     obtain ⟨w,hw⟩ := h i
     exact same i w hw ▸ hw
   · rintro ⟨v,h⟩ i
-    exact ⟨v,(colored _ _ _).mp (h i)⟩
+    exact ⟨v,(colored _ _ _).1 (h i)⟩
 
 private theorem uniqueValue {n : ℕ} {x : Word n} {v w : Fin (n+1)}
     (h : allowed (colors v x)) (g : allowed (colors w x)) : v = w :=
-  Fin.ext (uniqueCut ((colored _ _ 0).mp (h 0)) ((colored _ _ 0).mp (g 0)))
+  Fin.ext (uniqueCut ((colored _ _ 0).1 (h 0)) ((colored _ _ 0).1 (g 0)))
 
 
 private def weight (l h : ℕ) (c : Tag) := if c = 0 then l else if c = 1 then 1 else h
@@ -171,21 +174,21 @@ private theorem weightCard {n : ℕ} (v : Fin (n+1)) (c : Tag) :
       change _ ↔ x.val < v.val
       unfold tag
       split <;> (try split) <;> simp_all
-    exact (congrArg Finset.card eqset).trans (Fin.card_Iio _)
+    exact (congrArg card eqset).trans (Fin.card_Iio _)
   · have eqset : univ.filter (fun x : Fin (n+1) => tag v.val x.val = 1) = {v} := by
       ext x
       simp only [mem_filter,mem_univ,true_and,mem_singleton,← Fin.val_inj]
       unfold tag
       split <;> (try split) <;> simp_all
       omega
-    exact (congrArg Finset.card eqset).trans (card_singleton _)
+    exact (congrArg card eqset).trans (card_singleton _)
   · have eqset : univ.filter (fun x : Fin (n+1) => tag v.val x.val = 2) = Ioi v := by
       ext x
       simp only [mem_filter,mem_univ,true_and,mem_Ioi]
       change _ ↔ v.val < x.val
       unfold tag
       split <;> (try split) <;> simp_all <;> omega
-    exact (congrArg Finset.card eqset).trans (Fin.card_Ioi _)
+    exact (congrArg card eqset).trans (Fin.card_Ioi _)
 
 private abbrev Paint (n : ℕ) (v : Fin (n+1)) (c : Fin 11 → Tag) :=
   (i : Fin 11) → {x : Fin (n+1) // tag v.val x.val = c i}
@@ -196,7 +199,7 @@ private def forget {n : ℕ} (z : Σ v : Fin (n+1), Σ c : Shape, Paint n v c.va
     {x : Word n // good x = true} :=
   let x := fun i => (z.2.2 i).val
   have hc : colors z.1 x = z.2.1.val := funext (fun i => (z.2.2 i).property)
-  ⟨x,(characterize x).mpr ⟨z.1,hc ▸ z.2.1.property⟩⟩
+  ⟨x,(characterize x).2 ⟨z.1,hc ▸ z.2.1.property⟩⟩
 
 private theorem forget_bij (n : ℕ) : Function.Bijective (@forget n) := by
   constructor
@@ -214,7 +217,7 @@ private theorem forget_bij (n : ℕ) : Function.Bijective (@forget n) := by
     subst y
     rfl
   · rintro ⟨x,hx⟩
-    obtain ⟨v,hv⟩ := (characterize _).mp hx
+    obtain ⟨v,hv⟩ := (characterize _).1 hx
     exact ⟨⟨v,⟨colors v x,hv⟩,fun i => ⟨x i,rfl⟩⟩,rfl⟩
 
 private def total (l h : ℕ) : ℕ := ∑ c : Shape, ∏ i, weight l h (c.val i)
@@ -233,17 +236,17 @@ private theorem arrayCount (n : ℕ) : (a n : ℚ) =
 
 
 private def patterns : (m : ℕ) → List (Fin m → Tag)
-  | 0 => [Fin.elim0]
+  | 0 => [elim0]
   | m+1 => (patterns m).map (Fin.cons 0) ++ (patterns m).map (Fin.cons 1) ++
       (patterns m).map (Fin.cons 2)
 
 private theorem sumPatterns (m : ℕ) (f : (Fin m → Tag) → ℕ) :
     ∑ c, f c = ((patterns m).map f).sum := by
   induction m with
-  | zero => simp [patterns,Unique.eq_default (Fin.elim0 : Fin 0 → Tag)]
+  | zero => simp [patterns,Unique.eq_default (elim0 : Fin 0 → Tag)]
   | succ m ih =>
-    rw [← (Fin.consEquiv (fun _ : Fin (m+1) => Tag)).sum_comp f,Fintype.sum_prod_type]
-    simp only [Fin.sum_univ_succ,Finset.univ_eq_empty,Finset.sum_empty,add_zero,
+    rw [← (Fin.consEquiv (fun _ : Fin (m+1) => Tag)).sum_comp f,sum_prod_type]
+    simp only [sum_univ_succ,univ_eq_empty,Finset.sum_empty,add_zero,
       patterns,List.map_append,List.sum_append,List.map_map]
     rw [← ih,← ih,← ih,add_assoc]
     rfl
@@ -295,15 +298,15 @@ private def fastAllowed (c : Fin 11 → Tag) : Prop :=
 private instance (c : Fin 11 → Tag) : Decidable (fastAllowed c) := by unfold fastAllowed; infer_instance
 
 private theorem fastAllowed_iff (c : Fin 11 → Tag) : allowed c ↔ fastAllowed c := by
-  simp only [allowed,bounds,fastAllowed,Fin.forall_fin_succ,Fin.sum_univ_succ,
-    Finset.univ_eq_empty,Finset.sum_empty,add_zero,Fin.forall_fin_zero,and_true]
+  simp only [allowed,bounds,fastAllowed,Fin.forall_fin_succ,sum_univ_succ,
+    univ_eq_empty,Finset.sum_empty,add_zero,Fin.forall_fin_zero,and_true]
   rfl
 
 private def fastExps (c : Fin 11 → Tag) : ℕ × ℕ :=
   (((if c 0 = 0 then 1 else 0 : ℕ) + ((if c 1 = 0 then 1 else 0 : ℕ) + ((if c 2 = 0 then 1 else 0 : ℕ) + ((if c 3 = 0 then 1 else 0 : ℕ) + ((if c 4 = 0 then 1 else 0 : ℕ) + ((if c 5 = 0 then 1 else 0 : ℕ) + ((if c 6 = 0 then 1 else 0 : ℕ) + ((if c 7 = 0 then 1 else 0 : ℕ) + ((if c 8 = 0 then 1 else 0 : ℕ) + ((if c 9 = 0 then 1 else 0 : ℕ) + (if c 10 = 0 then 1 else 0 : ℕ))))))))))), ((if c 0 = 2 then 1 else 0 : ℕ) + ((if c 1 = 2 then 1 else 0 : ℕ) + ((if c 2 = 2 then 1 else 0 : ℕ) + ((if c 3 = 2 then 1 else 0 : ℕ) + ((if c 4 = 2 then 1 else 0 : ℕ) + ((if c 5 = 2 then 1 else 0 : ℕ) + ((if c 6 = 2 then 1 else 0 : ℕ) + ((if c 7 = 2 then 1 else 0 : ℕ) + ((if c 8 = 2 then 1 else 0 : ℕ) + ((if c 9 = 2 then 1 else 0 : ℕ) + (if c 10 = 2 then 1 else 0 : ℕ))))))))))))
 
 private theorem fastExps_eq (c : Fin 11 → Tag) : exps c = fastExps c := by
-  simp only [exps,cnt,fastExps,Fin.sum_univ_succ,Finset.univ_eq_empty,Finset.sum_empty,add_zero]
+  simp only [exps,cnt,fastExps,sum_univ_succ,univ_eq_empty,Finset.sum_empty,add_zero]
   rfl
 private def sectionKeys {m : ℕ} (e : (Fin m → Tag) → (Fin 11 → Tag)) :=
   ((patterns m).filter (fun c => decide (fastAllowed (e c)))).map (fun c => fastExps (e c))
@@ -313,15 +316,15 @@ private def part {m : ℕ} (e : (Fin m → Tag) → (Fin 11 → Tag)) (l h : ℕ
 
 private theorem rootPart (l h : ℕ) : total l h = part id l h := by
   unfold part total
-  rw [← Finset.sum_subtype (univ.filter allowed) (by simp) (fun c : Fin 11 → Tag => ∏ i, weight l h (c i))]
-  simp only [Finset.sum_filter,product,id_eq]
+  rw [← sum_subtype (univ.filter allowed) (by simp) (fun c : Fin 11 → Tag => ∏ i, weight l h (c i))]
+  simp only [sum_filter,product,id_eq]
 
 private theorem splitPart {m : ℕ} (e : (Fin (m+1) → Tag) → (Fin 11 → Tag)) (l h : ℕ) :
     part e l h = part (fun c => e (Fin.cons 0 c)) l h +
       (part (fun c => e (Fin.cons 1 c)) l h + part (fun c => e (Fin.cons 2 c)) l h) := by
   unfold part
-  rw [← (Fin.consEquiv (fun _ : Fin (m+1) => Tag)).sum_comp,Fintype.sum_prod_type]
-  simp only [Fin.sum_univ_succ,Finset.univ_eq_empty,Finset.sum_empty,add_zero]
+  rw [← (Fin.consEquiv (fun _ : Fin (m+1) => Tag)).sum_comp,sum_prod_type]
+  simp only [sum_univ_succ,univ_eq_empty,Finset.sum_empty,add_zero]
   rfl
 
 private theorem leafPart {m : ℕ} (e : (Fin m → Tag) → (Fin 11 → Tag)) (l h : ℕ) :
@@ -340,7 +343,7 @@ section
 private theorem part00 (l h : ℕ) : part (fun c : Fin 9 → Tag => Fin.cons 0 (Fin.cons 0 c)) l h = 0 := by
   have forbid (c : Fin 9 → Tag) : ¬ allowed ((fun c : Fin 9 → Tag => (show Fin 11 → Tag from Fin.cons 0 (Fin.cons 0 c))) c) := by
     intro hc
-    have fast := (fastAllowed_iff _).mp hc
+    have fast := (fastAllowed_iff _).1 hc
     have hw : (1 + (1 + ((if c 0 = 0 then 1 else 0 : ℕ) + ((if c 1 = 0 then 1 else 0 : ℕ) + (if c 2 = 0 then 1 else 0 : ℕ))))) < 2 := fast.1.1
 
     omega
@@ -349,7 +352,7 @@ private theorem part00 (l h : ℕ) : part (fun c : Fin 9 → Tag => Fin.cons 0 (
 private theorem part010 (l h : ℕ) : part (fun c : Fin 8 → Tag => Fin.cons 0 (Fin.cons 1 (Fin.cons 0 c))) l h = 0 := by
   have forbid (c : Fin 8 → Tag) : ¬ allowed ((fun c : Fin 8 → Tag => (show Fin 11 → Tag from Fin.cons 0 (Fin.cons 1 (Fin.cons 0 c)))) c) := by
     intro hc
-    have fast := (fastAllowed_iff _).mp hc
+    have fast := (fastAllowed_iff _).1 hc
     have hw : (1 + (0 + (1 + ((if c 0 = 0 then 1 else 0 : ℕ) + (if c 1 = 0 then 1 else 0 : ℕ))))) < 2 := fast.1.1
 
     omega
@@ -358,7 +361,7 @@ private theorem part010 (l h : ℕ) : part (fun c : Fin 8 → Tag => Fin.cons 0 
 private theorem part0110 (l h : ℕ) : part (fun c : Fin 7 → Tag => Fin.cons 0 (Fin.cons 1 (Fin.cons 1 (Fin.cons 0 c)))) l h = 0 := by
   have forbid (c : Fin 7 → Tag) : ¬ allowed ((fun c : Fin 7 → Tag => (show Fin 11 → Tag from Fin.cons 0 (Fin.cons 1 (Fin.cons 1 (Fin.cons 0 c))))) c) := by
     intro hc
-    have fast := (fastAllowed_iff _).mp hc
+    have fast := (fastAllowed_iff _).1 hc
     have hw : (1 + (0 + (0 + (1 + (if c 0 = 0 then 1 else 0 : ℕ))))) < 2 := fast.1.1
 
     omega
@@ -370,16 +373,20 @@ private theorem table0111 : tally (sectionKeys (fun c : Fin 7 → Tag => Fin.con
 private theorem part0111 (l h : ℕ) : part (fun c : Fin 7 → Tag => Fin.cons 0 (Fin.cons 1 (Fin.cons 1 (Fin.cons 1 c)))) l h =
     l + 7*l*h + 21*l*h^2 + 13*l*h^3 + l*h^4 + 6*l^2 + 36*l^2*h + 90*l^2*h^2 + 48*l^2*h^3 + 3*l^2*h^4 + l^3 + 5*l^3*h + 10*l^3*h^2 + 3*l^3*h^3 := by
   rw [leafPart,table0111]
-  simp only [weighted,eval,List.map_cons,List.map_nil,List.sum_cons,List.sum_nil]
+  simp only [weighted,eval,List.map_cons,map_nil,List.sum_cons,sum_nil]
   ring
 
-private theorem table0112 : tally (sectionKeys (fun c : Fin 7 → Tag => Fin.cons 0 (Fin.cons 1 (Fin.cons 1 (Fin.cons 2 c))))) =
-    [((1,4),5), ((2,4),18), ((1,3),15), ((2,3),63), ((1,2),7), ((2,2),36), ((3,4),1), ((3,3),7), ((3,2),5), ((1,1),1), ((2,1),6), ((3,1),1)] := by decide +kernel
+theorem ckd1 (ν1 : _) (ν2 : _) (ν3 : _) (ν4 : _) (ν5 : _) (ν6 : _) (ν7 : _) (ν8 : _) (ν10 : _) (ν11 : _) (ν12 : _) (ν13 : _) (ν14 : _) (ν15 : _) (ν16 : _) (ν17 : _) (ν18 : _) (ν19 : _) (ν20 : _) (ν21 : _) (ν22 : _) (ν23 : _) (ν24 : _) (ν25 : _) (ν26 : _) (ν27 : _) (ν28 : _) (ν29 : _) (ν30 : _) (ν31 : _) (ν32 : _) (ν33 : _) (ν34 : _) (ν35 : _) (ν36 : _) (ν37 : _) (ν38 : _) (ν39 : _) (ν40 : _) (h : tally (sectionKeys (fun c : Fin 7 → Tag => Fin.cons ν1 (Fin.cons ν2 (Fin.cons ν3 (Fin.cons ν4 c))))) =
+    [((ν5,ν6),ν7), ((ν8,4),ν10), ((ν11,ν12),ν13), ((ν14,ν15),ν16), ((ν17,ν18),ν19), ((ν20,ν21),ν22), ((ν23,ν24),ν25), ((ν26,ν27),ν28), ((ν29,ν30),ν31), ((ν32,ν33),ν34), ((ν35,ν36),ν37), ((ν38,ν39),ν40)] := by decide +kernel) :
+    tally (sectionKeys (fun c : Fin 7 → Tag => Fin.cons ν1 (Fin.cons ν2 (Fin.cons ν3 (Fin.cons ν4 c))))) =
+    [((ν5,ν6),ν7), ((ν8,4),ν10), ((ν11,ν12),ν13), ((ν14,ν15),ν16), ((ν17,ν18),ν19), ((ν20,ν21),ν22), ((ν23,ν24),ν25), ((ν26,ν27),ν28), ((ν29,ν30),ν31), ((ν32,ν33),ν34), ((ν35,ν36),ν37), ((ν38,ν39),ν40)] := h
+
+private def table0112 := ckd1 0 1 1 2 1 4 5 2 18 1 3 15 2 3 63 1 2 7 2 2 36 3 4 1 3 3 7 3 2 5 1 1 1 2 1 6 3 1 1
 
 private theorem part0112 (l h : ℕ) : part (fun c : Fin 7 → Tag => Fin.cons 0 (Fin.cons 1 (Fin.cons 1 (Fin.cons 2 c)))) l h =
     l*h + 7*l*h^2 + 15*l*h^3 + 5*l*h^4 + 6*l^2*h + 36*l^2*h^2 + 63*l^2*h^3 + 18*l^2*h^4 + l^3*h + 5*l^3*h^2 + 7*l^3*h^3 + l^3*h^4 := by
   rw [leafPart,table0112]
-  simp only [weighted,eval,List.map_cons,List.map_nil,List.sum_cons,List.sum_nil]
+  simp only [weighted,eval,List.map_cons,map_nil,List.sum_cons,sum_nil]
   ring
 
 private theorem part011 (l h : ℕ) : part (fun c : Fin 8 → Tag => Fin.cons 0 (Fin.cons 1 (Fin.cons 1 c))) l h =
@@ -390,28 +397,31 @@ private theorem part011 (l h : ℕ) : part (fun c : Fin 8 → Tag => Fin.cons 0 
 private theorem part0120 (l h : ℕ) : part (fun c : Fin 7 → Tag => Fin.cons 0 (Fin.cons 1 (Fin.cons 2 (Fin.cons 0 c)))) l h = 0 := by
   have forbid (c : Fin 7 → Tag) : ¬ allowed ((fun c : Fin 7 → Tag => (show Fin 11 → Tag from Fin.cons 0 (Fin.cons 1 (Fin.cons 2 (Fin.cons 0 c))))) c) := by
     intro hc
-    have fast := (fastAllowed_iff _).mp hc
+    have fast := (fastAllowed_iff _).1 hc
     have hw : (1 + (0 + (0 + (1 + (if c 0 = 0 then 1 else 0 : ℕ))))) < 2 := fast.1.1
 
     omega
   simp [part,forbid]
 
-private theorem table0121 : tally (sectionKeys (fun c : Fin 7 → Tag => Fin.cons 0 (Fin.cons 1 (Fin.cons 2 (Fin.cons 1 c))))) =
-    [((1,4),8), ((2,4),29), ((1,3),18), ((2,3),76), ((1,2),7), ((2,2),36), ((3,4),2), ((3,3),9), ((3,2),5), ((1,1),1), ((2,1),6), ((3,1),1)] := by decide +kernel
+private def table0121 := ckd1 0 1 2 1 1 4 8 2 29 1 3 18 2 3 76 1 2 7 2 2 36 3 4 2 3 3 9 3 2 5 1 1 1 2 1 6 3 1 1
 
 private theorem part0121 (l h : ℕ) : part (fun c : Fin 7 → Tag => Fin.cons 0 (Fin.cons 1 (Fin.cons 2 (Fin.cons 1 c)))) l h =
     l*h + 7*l*h^2 + 18*l*h^3 + 8*l*h^4 + 6*l^2*h + 36*l^2*h^2 + 76*l^2*h^3 + 29*l^2*h^4 + l^3*h + 5*l^3*h^2 + 9*l^3*h^3 + 2*l^3*h^4 := by
   rw [leafPart,table0121]
-  simp only [weighted,eval,List.map_cons,List.map_nil,List.sum_cons,List.sum_nil]
+  simp only [weighted,eval,List.map_cons,map_nil,List.sum_cons,sum_nil]
   ring
 
-private theorem table0122 : tally (sectionKeys (fun c : Fin 7 → Tag => Fin.cons 0 (Fin.cons 1 (Fin.cons 2 (Fin.cons 2 c))))) =
-    [((1,4),6), ((2,4),24), ((1,3),4), ((2,3),20), ((1,2),1), ((2,2),6), ((3,4),3), ((3,3),3), ((3,2),1)] := by decide +kernel
+theorem ckd2 (ν1 : _) (ν2 : _) (ν3 : _) (ν4 : _) (ν5 : _) (ν7 : _) (ν8 : _) (ν10 : _) (ν11 : _) (ν13 : _) (ν14 : _) (ν16 : _) (ν17 : _) (ν20 : _) (ν22 : _) (ν23 : _) (ν25 : _) (ν26 : _) (ν28 : _) (ν29 : _) (ν31 : _) (h : tally (sectionKeys (fun c : Fin 7 → Tag => Fin.cons ν1 (Fin.cons ν2 (Fin.cons ν3 (Fin.cons ν4 c))))) =
+    [((ν5,4),ν7), ((ν8,4),ν10), ((ν11,3),ν13), ((ν14,3),ν16), ((ν17,2),1), ((ν20,2),ν22), ((ν23,4),ν25), ((ν26,3),ν28), ((ν29,2),ν31)] := by decide +kernel) :
+    tally (sectionKeys (fun c : Fin 7 → Tag => Fin.cons ν1 (Fin.cons ν2 (Fin.cons ν3 (Fin.cons ν4 c))))) =
+    [((ν5,4),ν7), ((ν8,4),ν10), ((ν11,3),ν13), ((ν14,3),ν16), ((ν17,2),1), ((ν20,2),ν22), ((ν23,4),ν25), ((ν26,3),ν28), ((ν29,2),ν31)] := h
+
+private def table0122 := ckd2 0 1 2 2 1 6 2 24 1 4 2 20 1 2 6 3 3 3 3 3 1
 
 private theorem part0122 (l h : ℕ) : part (fun c : Fin 7 → Tag => Fin.cons 0 (Fin.cons 1 (Fin.cons 2 (Fin.cons 2 c)))) l h =
     l*h^2 + 4*l*h^3 + 6*l*h^4 + 6*l^2*h^2 + 20*l^2*h^3 + 24*l^2*h^4 + l^3*h^2 + 3*l^3*h^3 + 3*l^3*h^4 := by
   rw [leafPart,table0122]
-  simp only [weighted,eval,List.map_cons,List.map_nil,List.sum_cons,List.sum_nil]
+  simp only [weighted,eval,List.map_cons,map_nil,List.sum_cons,sum_nil]
   ring
 
 private theorem part012 (l h : ℕ) : part (fun c : Fin 8 → Tag => Fin.cons 0 (Fin.cons 1 (Fin.cons 2 c))) l h =
@@ -427,7 +437,7 @@ private theorem part01 (l h : ℕ) : part (fun c : Fin 9 → Tag => Fin.cons 0 (
 private theorem part020 (l h : ℕ) : part (fun c : Fin 8 → Tag => Fin.cons 0 (Fin.cons 2 (Fin.cons 0 c))) l h = 0 := by
   have forbid (c : Fin 8 → Tag) : ¬ allowed ((fun c : Fin 8 → Tag => (show Fin 11 → Tag from Fin.cons 0 (Fin.cons 2 (Fin.cons 0 c)))) c) := by
     intro hc
-    have fast := (fastAllowed_iff _).mp hc
+    have fast := (fastAllowed_iff _).1 hc
     have hw : (1 + (0 + (1 + ((if c 0 = 0 then 1 else 0 : ℕ) + (if c 1 = 0 then 1 else 0 : ℕ))))) < 2 := fast.1.1
 
     omega
@@ -436,28 +446,26 @@ private theorem part020 (l h : ℕ) : part (fun c : Fin 8 → Tag => Fin.cons 0 
 private theorem part0210 (l h : ℕ) : part (fun c : Fin 7 → Tag => Fin.cons 0 (Fin.cons 2 (Fin.cons 1 (Fin.cons 0 c)))) l h = 0 := by
   have forbid (c : Fin 7 → Tag) : ¬ allowed ((fun c : Fin 7 → Tag => (show Fin 11 → Tag from Fin.cons 0 (Fin.cons 2 (Fin.cons 1 (Fin.cons 0 c))))) c) := by
     intro hc
-    have fast := (fastAllowed_iff _).mp hc
+    have fast := (fastAllowed_iff _).1 hc
     have hw : (1 + (0 + (0 + (1 + (if c 0 = 0 then 1 else 0 : ℕ))))) < 2 := fast.1.1
 
     omega
   simp [part,forbid]
 
-private theorem table0211 : tally (sectionKeys (fun c : Fin 7 → Tag => Fin.cons 0 (Fin.cons 2 (Fin.cons 1 (Fin.cons 1 c))))) =
-    [((1,4),11), ((2,4),40), ((1,3),20), ((2,3),85), ((1,2),7), ((2,2),36), ((3,4),3), ((3,3),10), ((3,2),5), ((1,1),1), ((2,1),6), ((3,1),1)] := by decide +kernel
+private def table0211 := ckd1 0 2 1 1 1 4 11 2 40 1 3 20 2 3 85 1 2 7 2 2 36 3 4 3 3 3 10 3 2 5 1 1 1 2 1 6 3 1 1
 
 private theorem part0211 (l h : ℕ) : part (fun c : Fin 7 → Tag => Fin.cons 0 (Fin.cons 2 (Fin.cons 1 (Fin.cons 1 c)))) l h =
     l*h + 7*l*h^2 + 20*l*h^3 + 11*l*h^4 + 6*l^2*h + 36*l^2*h^2 + 85*l^2*h^3 + 40*l^2*h^4 + l^3*h + 5*l^3*h^2 + 10*l^3*h^3 + 3*l^3*h^4 := by
   rw [leafPart,table0211]
-  simp only [weighted,eval,List.map_cons,List.map_nil,List.sum_cons,List.sum_nil]
+  simp only [weighted,eval,List.map_cons,map_nil,List.sum_cons,sum_nil]
   ring
 
-private theorem table0212 : tally (sectionKeys (fun c : Fin 7 → Tag => Fin.cons 0 (Fin.cons 2 (Fin.cons 1 (Fin.cons 2 c))))) =
-    [((1,4),9), ((2,4),36), ((1,3),5), ((2,3),25), ((1,2),1), ((2,2),6), ((3,4),5), ((3,3),4), ((3,2),1)] := by decide +kernel
+private def table0212 := ckd2 0 2 1 2 1 9 2 36 1 5 2 25 1 2 6 3 5 3 4 3 1
 
 private theorem part0212 (l h : ℕ) : part (fun c : Fin 7 → Tag => Fin.cons 0 (Fin.cons 2 (Fin.cons 1 (Fin.cons 2 c)))) l h =
     l*h^2 + 5*l*h^3 + 9*l*h^4 + 6*l^2*h^2 + 25*l^2*h^3 + 36*l^2*h^4 + l^3*h^2 + 4*l^3*h^3 + 5*l^3*h^4 := by
   rw [leafPart,table0212]
-  simp only [weighted,eval,List.map_cons,List.map_nil,List.sum_cons,List.sum_nil]
+  simp only [weighted,eval,List.map_cons,map_nil,List.sum_cons,sum_nil]
   ring
 
 private theorem part021 (l h : ℕ) : part (fun c : Fin 8 → Tag => Fin.cons 0 (Fin.cons 2 (Fin.cons 1 c))) l h =
@@ -468,25 +476,24 @@ private theorem part021 (l h : ℕ) : part (fun c : Fin 8 → Tag => Fin.cons 0 
 private theorem part0220 (l h : ℕ) : part (fun c : Fin 7 → Tag => Fin.cons 0 (Fin.cons 2 (Fin.cons 2 (Fin.cons 0 c)))) l h = 0 := by
   have forbid (c : Fin 7 → Tag) : ¬ allowed ((fun c : Fin 7 → Tag => (show Fin 11 → Tag from Fin.cons 0 (Fin.cons 2 (Fin.cons 2 (Fin.cons 0 c))))) c) := by
     intro hc
-    have fast := (fastAllowed_iff _).mp hc
+    have fast := (fastAllowed_iff _).1 hc
     have hw : (1 + (0 + (0 + (1 + (if c 0 = 0 then 1 else 0 : ℕ))))) < 2 := fast.1.1
 
     omega
   simp [part,forbid]
 
-private theorem table0221 : tally (sectionKeys (fun c : Fin 7 → Tag => Fin.cons 0 (Fin.cons 2 (Fin.cons 2 (Fin.cons 1 c))))) =
-    [((1,4),10), ((2,4),40), ((1,3),5), ((2,3),25), ((1,2),1), ((2,2),6), ((3,4),6), ((3,3),4), ((3,2),1)] := by decide +kernel
+private def table0221 := ckd2 0 2 2 1 1 10 2 40 1 5 2 25 1 2 6 3 6 3 4 3 1
 
 private theorem part0221 (l h : ℕ) : part (fun c : Fin 7 → Tag => Fin.cons 0 (Fin.cons 2 (Fin.cons 2 (Fin.cons 1 c)))) l h =
     l*h^2 + 5*l*h^3 + 10*l*h^4 + 6*l^2*h^2 + 25*l^2*h^3 + 40*l^2*h^4 + l^3*h^2 + 4*l^3*h^3 + 6*l^3*h^4 := by
   rw [leafPart,table0221]
-  simp only [weighted,eval,List.map_cons,List.map_nil,List.sum_cons,List.sum_nil]
+  simp only [weighted,eval,List.map_cons,map_nil,List.sum_cons,sum_nil]
   ring
 
 private theorem part0222 (l h : ℕ) : part (fun c : Fin 7 → Tag => Fin.cons 0 (Fin.cons 2 (Fin.cons 2 (Fin.cons 2 c)))) l h = 0 := by
   have forbid (c : Fin 7 → Tag) : ¬ allowed ((fun c : Fin 7 → Tag => (show Fin 11 → Tag from Fin.cons 0 (Fin.cons 2 (Fin.cons 2 (Fin.cons 2 c))))) c) := by
     intro hc
-    have fast := (fastAllowed_iff _).mp hc
+    have fast := (fastAllowed_iff _).1 hc
     have hw : 2 < (1 + (0 + (0 + (0 + (if c 0 ≠ 2 then 1 else 0 : ℕ))))) := fast.1.2
     have b0 : (if c 0 ≠ 2 then 1 else 0 : ℕ) ≤ 1 := by split <;> decide
     omega
@@ -510,7 +517,7 @@ private theorem part0 (l h : ℕ) : part (fun c : Fin 10 → Tag => Fin.cons 0 c
 private theorem part100 (l h : ℕ) : part (fun c : Fin 8 → Tag => Fin.cons 1 (Fin.cons 0 (Fin.cons 0 c))) l h = 0 := by
   have forbid (c : Fin 8 → Tag) : ¬ allowed ((fun c : Fin 8 → Tag => (show Fin 11 → Tag from Fin.cons 1 (Fin.cons 0 (Fin.cons 0 c)))) c) := by
     intro hc
-    have fast := (fastAllowed_iff _).mp hc
+    have fast := (fastAllowed_iff _).1 hc
     have hw : (0 + (1 + (1 + ((if c 0 = 0 then 1 else 0 : ℕ) + (if c 1 = 0 then 1 else 0 : ℕ))))) < 2 := fast.1.1
 
     omega
@@ -519,28 +526,36 @@ private theorem part100 (l h : ℕ) : part (fun c : Fin 8 → Tag => Fin.cons 1 
 private theorem part1010 (l h : ℕ) : part (fun c : Fin 7 → Tag => Fin.cons 1 (Fin.cons 0 (Fin.cons 1 (Fin.cons 0 c)))) l h = 0 := by
   have forbid (c : Fin 7 → Tag) : ¬ allowed ((fun c : Fin 7 → Tag => (show Fin 11 → Tag from Fin.cons 1 (Fin.cons 0 (Fin.cons 1 (Fin.cons 0 c))))) c) := by
     intro hc
-    have fast := (fastAllowed_iff _).mp hc
+    have fast := (fastAllowed_iff _).1 hc
     have hw : (0 + (1 + (0 + (1 + (if c 0 = 0 then 1 else 0 : ℕ))))) < 2 := fast.1.1
 
     omega
   simp [part,forbid]
 
-private theorem table1011 : tally (sectionKeys (fun c : Fin 7 → Tag => Fin.cons 1 (Fin.cons 0 (Fin.cons 1 (Fin.cons 1 c))))) =
-    [((1,4),1), ((1,3),13), ((2,3),41), ((1,2),21), ((2,2),75), ((2,4),3), ((1,1),7), ((2,1),30), ((1,0),1), ((2,0),5)] := by decide +kernel
+theorem ckd3 (ν1 : _) (ν2 : _) (ν3 : _) (ν4 : _) (ν6 : _) (ν9 : _) (ν12 : _) (ν13 : _) (ν15 : _) (ν18 : _) (ν19 : _) (ν21 : _) (ν22 : _) (ν24 : _) (ν27 : _) (ν28 : _) (ν30 : _) (ν33 : _) (ν34 : _) (h : tally (sectionKeys (fun c : Fin 7 → Tag => Fin.cons ν1 (Fin.cons ν2 (Fin.cons ν3 (Fin.cons ν4 c))))) =
+    [((1,ν6),1), ((1,ν9),13), ((2,ν12),ν13), ((1,ν15),21), ((2,ν18),ν19), ((2,ν21),ν22), ((1,ν24),7), ((2,ν27),ν28), ((1,ν30),1), ((2,ν33),ν34)] := by decide +kernel) :
+    tally (sectionKeys (fun c : Fin 7 → Tag => Fin.cons ν1 (Fin.cons ν2 (Fin.cons ν3 (Fin.cons ν4 c))))) =
+    [((1,ν6),1), ((1,ν9),13), ((2,ν12),ν13), ((1,ν15),21), ((2,ν18),ν19), ((2,ν21),ν22), ((1,ν24),7), ((2,ν27),ν28), ((1,ν30),1), ((2,ν33),ν34)] := h
+
+private def table1011 := ckd3 1 0 1 1 4 3 3 41 2 2 75 4 3 1 1 30 0 0 5
 
 private theorem part1011 (l h : ℕ) : part (fun c : Fin 7 → Tag => Fin.cons 1 (Fin.cons 0 (Fin.cons 1 (Fin.cons 1 c)))) l h =
     l + 7*l*h + 21*l*h^2 + 13*l*h^3 + l*h^4 + 5*l^2 + 30*l^2*h + 75*l^2*h^2 + 41*l^2*h^3 + 3*l^2*h^4 := by
   rw [leafPart,table1011]
-  simp only [weighted,eval,List.map_cons,List.map_nil,List.sum_cons,List.sum_nil]
+  simp only [weighted,eval,List.map_cons,map_nil,List.sum_cons,sum_nil]
   ring
 
-private theorem table1012 : tally (sectionKeys (fun c : Fin 7 → Tag => Fin.cons 1 (Fin.cons 0 (Fin.cons 1 (Fin.cons 2 c))))) =
-    [((1,4),5), ((2,4),15), ((1,3),15), ((2,3),51), ((1,2),7), ((2,2),30), ((1,1),1), ((2,1),5)] := by decide +kernel
+theorem ckd4 (ν1 : _) (ν2 : _) (ν3 : _) (ν4 : _) (ν6 : _) (ν7 : _) (ν8 : _) (ν10 : _) (ν11 : _) (ν12 : _) (ν13 : _) (ν15 : _) (ν16 : _) (ν18 : _) (ν19 : _) (ν21 : _) (ν22 : _) (ν24 : _) (ν27 : _) (ν28 : _) (h : tally (sectionKeys (fun c : Fin 7 → Tag => Fin.cons ν1 (Fin.cons ν2 (Fin.cons ν3 (Fin.cons ν4 c))))) =
+    [((1,ν6),ν7), ((ν8,4),ν10), ((ν11,ν12),ν13), ((2,ν15),ν16), ((1,ν18),ν19), ((2,ν21),ν22), ((1,ν24),1), ((2,ν27),ν28)] := by decide +kernel) :
+    tally (sectionKeys (fun c : Fin 7 → Tag => Fin.cons ν1 (Fin.cons ν2 (Fin.cons ν3 (Fin.cons ν4 c))))) =
+    [((1,ν6),ν7), ((ν8,4),ν10), ((ν11,ν12),ν13), ((2,ν15),ν16), ((1,ν18),ν19), ((2,ν21),ν22), ((1,ν24),1), ((2,ν27),ν28)] := h
+
+private def table1012 := ckd4 1 0 1 2 4 5 2 15 1 3 15 3 51 2 7 2 30 1 1 5
 
 private theorem part1012 (l h : ℕ) : part (fun c : Fin 7 → Tag => Fin.cons 1 (Fin.cons 0 (Fin.cons 1 (Fin.cons 2 c)))) l h =
     l*h + 7*l*h^2 + 15*l*h^3 + 5*l*h^4 + 5*l^2*h + 30*l^2*h^2 + 51*l^2*h^3 + 15*l^2*h^4 := by
   rw [leafPart,table1012]
-  simp only [weighted,eval,List.map_cons,List.map_nil,List.sum_cons,List.sum_nil]
+  simp only [weighted,eval,List.map_cons,map_nil,List.sum_cons,sum_nil]
   ring
 
 private theorem part101 (l h : ℕ) : part (fun c : Fin 8 → Tag => Fin.cons 1 (Fin.cons 0 (Fin.cons 1 c))) l h =
@@ -551,19 +566,18 @@ private theorem part101 (l h : ℕ) : part (fun c : Fin 8 → Tag => Fin.cons 1 
 private theorem part1020 (l h : ℕ) : part (fun c : Fin 7 → Tag => Fin.cons 1 (Fin.cons 0 (Fin.cons 2 (Fin.cons 0 c)))) l h = 0 := by
   have forbid (c : Fin 7 → Tag) : ¬ allowed ((fun c : Fin 7 → Tag => (show Fin 11 → Tag from Fin.cons 1 (Fin.cons 0 (Fin.cons 2 (Fin.cons 0 c))))) c) := by
     intro hc
-    have fast := (fastAllowed_iff _).mp hc
+    have fast := (fastAllowed_iff _).1 hc
     have hw : (0 + (1 + (0 + (1 + (if c 0 = 0 then 1 else 0 : ℕ))))) < 2 := fast.1.1
 
     omega
   simp [part,forbid]
 
-private theorem table1021 : tally (sectionKeys (fun c : Fin 7 → Tag => Fin.cons 1 (Fin.cons 0 (Fin.cons 2 (Fin.cons 1 c))))) =
-    [((1,4),8), ((2,4),24), ((1,3),18), ((2,3),62), ((1,2),7), ((2,2),30), ((1,1),1), ((2,1),5)] := by decide +kernel
+private def table1021 := ckd4 1 0 2 1 4 8 2 24 1 3 18 3 62 2 7 2 30 1 1 5
 
 private theorem part1021 (l h : ℕ) : part (fun c : Fin 7 → Tag => Fin.cons 1 (Fin.cons 0 (Fin.cons 2 (Fin.cons 1 c)))) l h =
     l*h + 7*l*h^2 + 18*l*h^3 + 8*l*h^4 + 5*l^2*h + 30*l^2*h^2 + 62*l^2*h^3 + 24*l^2*h^4 := by
   rw [leafPart,table1021]
-  simp only [weighted,eval,List.map_cons,List.map_nil,List.sum_cons,List.sum_nil]
+  simp only [weighted,eval,List.map_cons,map_nil,List.sum_cons,sum_nil]
   ring
 
 private theorem table1022 : tally (sectionKeys (fun c : Fin 7 → Tag => Fin.cons 1 (Fin.cons 0 (Fin.cons 2 (Fin.cons 2 c))))) =
@@ -572,7 +586,7 @@ private theorem table1022 : tally (sectionKeys (fun c : Fin 7 → Tag => Fin.con
 private theorem part1022 (l h : ℕ) : part (fun c : Fin 7 → Tag => Fin.cons 1 (Fin.cons 0 (Fin.cons 2 (Fin.cons 2 c)))) l h =
     l*h^2 + 4*l*h^3 + 6*l*h^4 + 5*l^2*h^2 + 16*l^2*h^3 + 18*l^2*h^4 := by
   rw [leafPart,table1022]
-  simp only [weighted,eval,List.map_cons,List.map_nil,List.sum_cons,List.sum_nil]
+  simp only [weighted,eval,List.map_cons,map_nil,List.sum_cons,sum_nil]
   ring
 
 private theorem part102 (l h : ℕ) : part (fun c : Fin 8 → Tag => Fin.cons 1 (Fin.cons 0 (Fin.cons 2 c))) l h =
@@ -588,28 +602,26 @@ private theorem part10 (l h : ℕ) : part (fun c : Fin 9 → Tag => Fin.cons 1 (
 private theorem part1100 (l h : ℕ) : part (fun c : Fin 7 → Tag => Fin.cons 1 (Fin.cons 1 (Fin.cons 0 (Fin.cons 0 c)))) l h = 0 := by
   have forbid (c : Fin 7 → Tag) : ¬ allowed ((fun c : Fin 7 → Tag => (show Fin 11 → Tag from Fin.cons 1 (Fin.cons 1 (Fin.cons 0 (Fin.cons 0 c))))) c) := by
     intro hc
-    have fast := (fastAllowed_iff _).mp hc
+    have fast := (fastAllowed_iff _).1 hc
     have hw : (0 + (0 + (1 + (1 + (if c 0 = 0 then 1 else 0 : ℕ))))) < 2 := fast.1.1
 
     omega
   simp [part,forbid]
 
-private theorem table1101 : tally (sectionKeys (fun c : Fin 7 → Tag => Fin.cons 1 (Fin.cons 1 (Fin.cons 0 (Fin.cons 1 c))))) =
-    [((1,4),1), ((1,3),13), ((2,3),31), ((1,2),21), ((2,2),60), ((2,4),2), ((1,1),7), ((2,1),24), ((1,0),1), ((2,0),4)] := by decide +kernel
+private def table1101 := ckd3 1 1 0 1 4 3 3 31 2 2 60 4 2 1 1 24 0 0 4
 
 private theorem part1101 (l h : ℕ) : part (fun c : Fin 7 → Tag => Fin.cons 1 (Fin.cons 1 (Fin.cons 0 (Fin.cons 1 c)))) l h =
     l + 7*l*h + 21*l*h^2 + 13*l*h^3 + l*h^4 + 4*l^2 + 24*l^2*h + 60*l^2*h^2 + 31*l^2*h^3 + 2*l^2*h^4 := by
   rw [leafPart,table1101]
-  simp only [weighted,eval,List.map_cons,List.map_nil,List.sum_cons,List.sum_nil]
+  simp only [weighted,eval,List.map_cons,map_nil,List.sum_cons,sum_nil]
   ring
 
-private theorem table1102 : tally (sectionKeys (fun c : Fin 7 → Tag => Fin.cons 1 (Fin.cons 1 (Fin.cons 0 (Fin.cons 2 c))))) =
-    [((1,4),5), ((2,4),10), ((1,3),15), ((2,3),39), ((1,2),7), ((2,2),24), ((1,1),1), ((2,1),4)] := by decide +kernel
+private def table1102 := ckd4 1 1 0 2 4 5 2 10 1 3 15 3 39 2 7 2 24 1 1 4
 
 private theorem part1102 (l h : ℕ) : part (fun c : Fin 7 → Tag => Fin.cons 1 (Fin.cons 1 (Fin.cons 0 (Fin.cons 2 c)))) l h =
     l*h + 7*l*h^2 + 15*l*h^3 + 5*l*h^4 + 4*l^2*h + 24*l^2*h^2 + 39*l^2*h^3 + 10*l^2*h^4 := by
   rw [leafPart,table1102]
-  simp only [weighted,eval,List.map_cons,List.map_nil,List.sum_cons,List.sum_nil]
+  simp only [weighted,eval,List.map_cons,map_nil,List.sum_cons,sum_nil]
   ring
 
 private theorem part110 (l h : ℕ) : part (fun c : Fin 8 → Tag => Fin.cons 1 (Fin.cons 1 (Fin.cons 0 c))) l h =
@@ -617,13 +629,12 @@ private theorem part110 (l h : ℕ) : part (fun c : Fin 8 → Tag => Fin.cons 1 
   rw [splitPart,part1100,part1101,part1102]
   ring
 
-private theorem table1110 : tally (sectionKeys (fun c : Fin 7 → Tag => Fin.cons 1 (Fin.cons 1 (Fin.cons 1 (Fin.cons 0 c))))) =
-    [((1,4),1), ((1,3),13), ((2,3),21), ((1,2),21), ((2,2),45), ((2,4),1), ((1,1),7), ((2,1),18), ((1,0),1), ((2,0),3)] := by decide +kernel
+private def table1110 := ckd3 1 1 1 0 4 3 3 21 2 2 45 4 1 1 1 18 0 0 3
 
 private theorem part1110 (l h : ℕ) : part (fun c : Fin 7 → Tag => Fin.cons 1 (Fin.cons 1 (Fin.cons 1 (Fin.cons 0 c)))) l h =
     l + 7*l*h + 21*l*h^2 + 13*l*h^3 + l*h^4 + 3*l^2 + 18*l^2*h + 45*l^2*h^2 + 21*l^2*h^3 + l^2*h^4 := by
   rw [leafPart,table1110]
-  simp only [weighted,eval,List.map_cons,List.map_nil,List.sum_cons,List.sum_nil]
+  simp only [weighted,eval,List.map_cons,map_nil,List.sum_cons,sum_nil]
   ring
 
 private theorem table1111 : tally (sectionKeys (fun c : Fin 7 → Tag => Fin.cons 1 (Fin.cons 1 (Fin.cons 1 (Fin.cons 1 c))))) =
@@ -632,16 +643,15 @@ private theorem table1111 : tally (sectionKeys (fun c : Fin 7 → Tag => Fin.con
 private theorem part1111 (l h : ℕ) : part (fun c : Fin 7 → Tag => Fin.cons 1 (Fin.cons 1 (Fin.cons 1 (Fin.cons 1 c)))) l h =
     1 + 7*h + 21*h^2 + 13*h^3 + h^4 + 7*l + 42*l*h + 105*l*h^2 + 52*l*h^3 + 3*l*h^4 + 3*l^2 + 15*l^2*h + 30*l^2*h^2 + 6*l^2*h^3 := by
   rw [leafPart,table1111]
-  simp only [weighted,eval,List.map_cons,List.map_nil,List.sum_cons,List.sum_nil]
+  simp only [weighted,eval,List.map_cons,map_nil,List.sum_cons,sum_nil]
   ring
 
-private theorem table1112 : tally (sectionKeys (fun c : Fin 7 → Tag => Fin.cons 1 (Fin.cons 1 (Fin.cons 1 (Fin.cons 2 c))))) =
-    [((0,4),5), ((1,4),20), ((0,3),15), ((1,3),75), ((0,2),7), ((1,2),42), ((2,4),2), ((2,3),21), ((2,2),15), ((0,1),1), ((1,1),7), ((2,1),3)] := by decide +kernel
+private def table1112 := ckd1 1 1 1 2 0 4 5 1 20 0 3 15 1 3 75 0 2 7 1 2 42 2 4 2 2 3 21 2 2 15 0 1 1 1 1 7 2 1 3
 
 private theorem part1112 (l h : ℕ) : part (fun c : Fin 7 → Tag => Fin.cons 1 (Fin.cons 1 (Fin.cons 1 (Fin.cons 2 c)))) l h =
     h + 7*h^2 + 15*h^3 + 5*h^4 + 7*l*h + 42*l*h^2 + 75*l*h^3 + 20*l*h^4 + 3*l^2*h + 15*l^2*h^2 + 21*l^2*h^3 + 2*l^2*h^4 := by
   rw [leafPart,table1112]
-  simp only [weighted,eval,List.map_cons,List.map_nil,List.sum_cons,List.sum_nil]
+  simp only [weighted,eval,List.map_cons,map_nil,List.sum_cons,sum_nil]
   ring
 
 private theorem part111 (l h : ℕ) : part (fun c : Fin 8 → Tag => Fin.cons 1 (Fin.cons 1 (Fin.cons 1 c))) l h =
@@ -649,31 +659,28 @@ private theorem part111 (l h : ℕ) : part (fun c : Fin 8 → Tag => Fin.cons 1 
   rw [splitPart,part1110,part1111,part1112]
   ring
 
-private theorem table1120 : tally (sectionKeys (fun c : Fin 7 → Tag => Fin.cons 1 (Fin.cons 1 (Fin.cons 2 (Fin.cons 0 c))))) =
-    [((1,4),8), ((2,4),11), ((1,3),18), ((2,3),36), ((1,2),7), ((2,2),18), ((1,1),1), ((2,1),3)] := by decide +kernel
+private def table1120 := ckd4 1 1 2 0 4 8 2 11 1 3 18 3 36 2 7 2 18 1 1 3
 
 private theorem part1120 (l h : ℕ) : part (fun c : Fin 7 → Tag => Fin.cons 1 (Fin.cons 1 (Fin.cons 2 (Fin.cons 0 c)))) l h =
     l*h + 7*l*h^2 + 18*l*h^3 + 8*l*h^4 + 3*l^2*h + 18*l^2*h^2 + 36*l^2*h^3 + 11*l^2*h^4 := by
   rw [leafPart,table1120]
-  simp only [weighted,eval,List.map_cons,List.map_nil,List.sum_cons,List.sum_nil]
+  simp only [weighted,eval,List.map_cons,map_nil,List.sum_cons,sum_nil]
   ring
 
-private theorem table1121 : tally (sectionKeys (fun c : Fin 7 → Tag => Fin.cons 1 (Fin.cons 1 (Fin.cons 2 (Fin.cons 1 c))))) =
-    [((0,4),8), ((1,4),32), ((0,3),18), ((1,3),90), ((0,2),7), ((1,2),42), ((2,4),4), ((2,3),27), ((2,2),15), ((0,1),1), ((1,1),7), ((2,1),3)] := by decide +kernel
+private def table1121 := ckd1 1 1 2 1 0 4 8 1 32 0 3 18 1 3 90 0 2 7 1 2 42 2 4 4 2 3 27 2 2 15 0 1 1 1 1 7 2 1 3
 
 private theorem part1121 (l h : ℕ) : part (fun c : Fin 7 → Tag => Fin.cons 1 (Fin.cons 1 (Fin.cons 2 (Fin.cons 1 c)))) l h =
     h + 7*h^2 + 18*h^3 + 8*h^4 + 7*l*h + 42*l*h^2 + 90*l*h^3 + 32*l*h^4 + 3*l^2*h + 15*l^2*h^2 + 27*l^2*h^3 + 4*l^2*h^4 := by
   rw [leafPart,table1121]
-  simp only [weighted,eval,List.map_cons,List.map_nil,List.sum_cons,List.sum_nil]
+  simp only [weighted,eval,List.map_cons,map_nil,List.sum_cons,sum_nil]
   ring
 
-private theorem table1122 : tally (sectionKeys (fun c : Fin 7 → Tag => Fin.cons 1 (Fin.cons 1 (Fin.cons 2 (Fin.cons 2 c))))) =
-    [((0,4),6), ((1,4),30), ((0,3),4), ((1,3),24), ((0,2),1), ((1,2),7), ((2,4),9), ((2,3),9), ((2,2),3)] := by decide +kernel
+private def table1122 := ckd2 1 1 2 2 0 6 1 30 0 4 1 24 0 1 7 2 9 2 9 2 3
 
 private theorem part1122 (l h : ℕ) : part (fun c : Fin 7 → Tag => Fin.cons 1 (Fin.cons 1 (Fin.cons 2 (Fin.cons 2 c)))) l h =
     h^2 + 4*h^3 + 6*h^4 + 7*l*h^2 + 24*l*h^3 + 30*l*h^4 + 3*l^2*h^2 + 9*l^2*h^3 + 9*l^2*h^4 := by
   rw [leafPart,table1122]
-  simp only [weighted,eval,List.map_cons,List.map_nil,List.sum_cons,List.sum_nil]
+  simp only [weighted,eval,List.map_cons,map_nil,List.sum_cons,sum_nil]
   ring
 
 private theorem part112 (l h : ℕ) : part (fun c : Fin 8 → Tag => Fin.cons 1 (Fin.cons 1 (Fin.cons 2 c))) l h =
@@ -689,19 +696,18 @@ private theorem part11 (l h : ℕ) : part (fun c : Fin 9 → Tag => Fin.cons 1 (
 private theorem part1200 (l h : ℕ) : part (fun c : Fin 7 → Tag => Fin.cons 1 (Fin.cons 2 (Fin.cons 0 (Fin.cons 0 c)))) l h = 0 := by
   have forbid (c : Fin 7 → Tag) : ¬ allowed ((fun c : Fin 7 → Tag => (show Fin 11 → Tag from Fin.cons 1 (Fin.cons 2 (Fin.cons 0 (Fin.cons 0 c))))) c) := by
     intro hc
-    have fast := (fastAllowed_iff _).mp hc
+    have fast := (fastAllowed_iff _).1 hc
     have hw : (0 + (0 + (1 + (1 + (if c 0 = 0 then 1 else 0 : ℕ))))) < 2 := fast.1.1
 
     omega
   simp [part,forbid]
 
-private theorem table1201 : tally (sectionKeys (fun c : Fin 7 → Tag => Fin.cons 1 (Fin.cons 2 (Fin.cons 0 (Fin.cons 1 c))))) =
-    [((1,4),11), ((2,4),25), ((1,3),20), ((2,3),56), ((1,2),7), ((2,2),24), ((1,1),1), ((2,1),4)] := by decide +kernel
+private def table1201 := ckd4 1 2 0 1 4 11 2 25 1 3 20 3 56 2 7 2 24 1 1 4
 
 private theorem part1201 (l h : ℕ) : part (fun c : Fin 7 → Tag => Fin.cons 1 (Fin.cons 2 (Fin.cons 0 (Fin.cons 1 c)))) l h =
     l*h + 7*l*h^2 + 20*l*h^3 + 11*l*h^4 + 4*l^2*h + 24*l^2*h^2 + 56*l^2*h^3 + 25*l^2*h^4 := by
   rw [leafPart,table1201]
-  simp only [weighted,eval,List.map_cons,List.map_nil,List.sum_cons,List.sum_nil]
+  simp only [weighted,eval,List.map_cons,map_nil,List.sum_cons,sum_nil]
   ring
 
 private theorem table1202 : tally (sectionKeys (fun c : Fin 7 → Tag => Fin.cons 1 (Fin.cons 2 (Fin.cons 0 (Fin.cons 2 c))))) =
@@ -710,7 +716,7 @@ private theorem table1202 : tally (sectionKeys (fun c : Fin 7 → Tag => Fin.con
 private theorem part1202 (l h : ℕ) : part (fun c : Fin 7 → Tag => Fin.cons 1 (Fin.cons 2 (Fin.cons 0 (Fin.cons 2 c)))) l h =
     l*h^2 + 5*l*h^3 + 9*l*h^4 + 4*l^2*h^2 + 16*l^2*h^3 + 21*l^2*h^4 := by
   rw [leafPart,table1202]
-  simp only [weighted,eval,List.map_cons,List.map_nil,List.sum_cons,List.sum_nil]
+  simp only [weighted,eval,List.map_cons,map_nil,List.sum_cons,sum_nil]
   ring
 
 private theorem part120 (l h : ℕ) : part (fun c : Fin 8 → Tag => Fin.cons 1 (Fin.cons 2 (Fin.cons 0 c))) l h =
@@ -718,31 +724,28 @@ private theorem part120 (l h : ℕ) : part (fun c : Fin 8 → Tag => Fin.cons 1 
   rw [splitPart,part1200,part1201,part1202]
   ring
 
-private theorem table1210 : tally (sectionKeys (fun c : Fin 7 → Tag => Fin.cons 1 (Fin.cons 2 (Fin.cons 1 (Fin.cons 0 c))))) =
-    [((1,4),11), ((2,4),17), ((1,3),20), ((2,3),42), ((1,2),7), ((2,2),18), ((1,1),1), ((2,1),3)] := by decide +kernel
+private def table1210 := ckd4 1 2 1 0 4 11 2 17 1 3 20 3 42 2 7 2 18 1 1 3
 
 private theorem part1210 (l h : ℕ) : part (fun c : Fin 7 → Tag => Fin.cons 1 (Fin.cons 2 (Fin.cons 1 (Fin.cons 0 c)))) l h =
     l*h + 7*l*h^2 + 20*l*h^3 + 11*l*h^4 + 3*l^2*h + 18*l^2*h^2 + 42*l^2*h^3 + 17*l^2*h^4 := by
   rw [leafPart,table1210]
-  simp only [weighted,eval,List.map_cons,List.map_nil,List.sum_cons,List.sum_nil]
+  simp only [weighted,eval,List.map_cons,map_nil,List.sum_cons,sum_nil]
   ring
 
-private theorem table1211 : tally (sectionKeys (fun c : Fin 7 → Tag => Fin.cons 1 (Fin.cons 2 (Fin.cons 1 (Fin.cons 1 c))))) =
-    [((0,4),11), ((1,4),44), ((0,3),20), ((1,3),100), ((0,2),7), ((1,2),42), ((2,4),6), ((2,3),30), ((2,2),15), ((0,1),1), ((1,1),7), ((2,1),3)] := by decide +kernel
+private def table1211 := ckd1 1 2 1 1 0 4 11 1 44 0 3 20 1 3 100 0 2 7 1 2 42 2 4 6 2 3 30 2 2 15 0 1 1 1 1 7 2 1 3
 
 private theorem part1211 (l h : ℕ) : part (fun c : Fin 7 → Tag => Fin.cons 1 (Fin.cons 2 (Fin.cons 1 (Fin.cons 1 c)))) l h =
     h + 7*h^2 + 20*h^3 + 11*h^4 + 7*l*h + 42*l*h^2 + 100*l*h^3 + 44*l*h^4 + 3*l^2*h + 15*l^2*h^2 + 30*l^2*h^3 + 6*l^2*h^4 := by
   rw [leafPart,table1211]
-  simp only [weighted,eval,List.map_cons,List.map_nil,List.sum_cons,List.sum_nil]
+  simp only [weighted,eval,List.map_cons,map_nil,List.sum_cons,sum_nil]
   ring
 
-private theorem table1212 : tally (sectionKeys (fun c : Fin 7 → Tag => Fin.cons 1 (Fin.cons 2 (Fin.cons 1 (Fin.cons 2 c))))) =
-    [((0,4),9), ((1,4),45), ((0,3),5), ((1,3),30), ((0,2),1), ((1,2),7), ((2,4),15), ((2,3),12), ((2,2),3)] := by decide +kernel
+private def table1212 := ckd2 1 2 1 2 0 9 1 45 0 5 1 30 0 1 7 2 15 2 12 2 3
 
 private theorem part1212 (l h : ℕ) : part (fun c : Fin 7 → Tag => Fin.cons 1 (Fin.cons 2 (Fin.cons 1 (Fin.cons 2 c)))) l h =
     h^2 + 5*h^3 + 9*h^4 + 7*l*h^2 + 30*l*h^3 + 45*l*h^4 + 3*l^2*h^2 + 12*l^2*h^3 + 15*l^2*h^4 := by
   rw [leafPart,table1212]
-  simp only [weighted,eval,List.map_cons,List.map_nil,List.sum_cons,List.sum_nil]
+  simp only [weighted,eval,List.map_cons,map_nil,List.sum_cons,sum_nil]
   ring
 
 private theorem part121 (l h : ℕ) : part (fun c : Fin 8 → Tag => Fin.cons 1 (Fin.cons 2 (Fin.cons 1 c))) l h =
@@ -756,22 +759,21 @@ private theorem table1220 : tally (sectionKeys (fun c : Fin 7 → Tag => Fin.con
 private theorem part1220 (l h : ℕ) : part (fun c : Fin 7 → Tag => Fin.cons 1 (Fin.cons 2 (Fin.cons 2 (Fin.cons 0 c)))) l h =
     l*h^2 + 5*l*h^3 + 10*l*h^4 + 3*l^2*h^2 + 12*l^2*h^3 + 18*l^2*h^4 := by
   rw [leafPart,table1220]
-  simp only [weighted,eval,List.map_cons,List.map_nil,List.sum_cons,List.sum_nil]
+  simp only [weighted,eval,List.map_cons,map_nil,List.sum_cons,sum_nil]
   ring
 
-private theorem table1221 : tally (sectionKeys (fun c : Fin 7 → Tag => Fin.cons 1 (Fin.cons 2 (Fin.cons 2 (Fin.cons 1 c))))) =
-    [((0,4),10), ((1,4),50), ((0,3),5), ((1,3),30), ((0,2),1), ((1,2),7), ((2,4),18), ((2,3),12), ((2,2),3)] := by decide +kernel
+private def table1221 := ckd2 1 2 2 1 0 10 1 50 0 5 1 30 0 1 7 2 18 2 12 2 3
 
 private theorem part1221 (l h : ℕ) : part (fun c : Fin 7 → Tag => Fin.cons 1 (Fin.cons 2 (Fin.cons 2 (Fin.cons 1 c)))) l h =
     h^2 + 5*h^3 + 10*h^4 + 7*l*h^2 + 30*l*h^3 + 50*l*h^4 + 3*l^2*h^2 + 12*l^2*h^3 + 18*l^2*h^4 := by
   rw [leafPart,table1221]
-  simp only [weighted,eval,List.map_cons,List.map_nil,List.sum_cons,List.sum_nil]
+  simp only [weighted,eval,List.map_cons,map_nil,List.sum_cons,sum_nil]
   ring
 
 private theorem part1222 (l h : ℕ) : part (fun c : Fin 7 → Tag => Fin.cons 1 (Fin.cons 2 (Fin.cons 2 (Fin.cons 2 c)))) l h = 0 := by
   have forbid (c : Fin 7 → Tag) : ¬ allowed ((fun c : Fin 7 → Tag => (show Fin 11 → Tag from Fin.cons 1 (Fin.cons 2 (Fin.cons 2 (Fin.cons 2 c))))) c) := by
     intro hc
-    have fast := (fastAllowed_iff _).mp hc
+    have fast := (fastAllowed_iff _).1 hc
     have hw : 2 < (1 + (0 + (0 + (0 + (if c 0 ≠ 2 then 1 else 0 : ℕ))))) := fast.1.2
     have b0 : (if c 0 ≠ 2 then 1 else 0 : ℕ) ≤ 1 := by split <;> decide
     omega
@@ -795,7 +797,7 @@ private theorem part1 (l h : ℕ) : part (fun c : Fin 10 → Tag => Fin.cons 1 c
 private theorem part200 (l h : ℕ) : part (fun c : Fin 8 → Tag => Fin.cons 2 (Fin.cons 0 (Fin.cons 0 c))) l h = 0 := by
   have forbid (c : Fin 8 → Tag) : ¬ allowed ((fun c : Fin 8 → Tag => (show Fin 11 → Tag from Fin.cons 2 (Fin.cons 0 (Fin.cons 0 c)))) c) := by
     intro hc
-    have fast := (fastAllowed_iff _).mp hc
+    have fast := (fastAllowed_iff _).1 hc
     have hw : (0 + (1 + (1 + ((if c 0 = 0 then 1 else 0 : ℕ) + (if c 1 = 0 then 1 else 0 : ℕ))))) < 2 := fast.1.1
 
     omega
@@ -804,28 +806,26 @@ private theorem part200 (l h : ℕ) : part (fun c : Fin 8 → Tag => Fin.cons 2 
 private theorem part2010 (l h : ℕ) : part (fun c : Fin 7 → Tag => Fin.cons 2 (Fin.cons 0 (Fin.cons 1 (Fin.cons 0 c)))) l h = 0 := by
   have forbid (c : Fin 7 → Tag) : ¬ allowed ((fun c : Fin 7 → Tag => (show Fin 11 → Tag from Fin.cons 2 (Fin.cons 0 (Fin.cons 1 (Fin.cons 0 c))))) c) := by
     intro hc
-    have fast := (fastAllowed_iff _).mp hc
+    have fast := (fastAllowed_iff _).1 hc
     have hw : (0 + (1 + (0 + (1 + (if c 0 = 0 then 1 else 0 : ℕ))))) < 2 := fast.1.1
 
     omega
   simp [part,forbid]
 
-private theorem table2011 : tally (sectionKeys (fun c : Fin 7 → Tag => Fin.cons 2 (Fin.cons 0 (Fin.cons 1 (Fin.cons 1 c))))) =
-    [((1,5),1), ((1,4),13), ((2,4),41), ((1,3),21), ((2,3),75), ((2,5),3), ((1,2),7), ((2,2),30), ((1,1),1), ((2,1),5)] := by decide +kernel
+private def table2011 := ckd3 2 0 1 1 5 4 4 41 3 3 75 5 3 2 2 30 1 1 5
 
 private theorem part2011 (l h : ℕ) : part (fun c : Fin 7 → Tag => Fin.cons 2 (Fin.cons 0 (Fin.cons 1 (Fin.cons 1 c)))) l h =
     l*h + 7*l*h^2 + 21*l*h^3 + 13*l*h^4 + l*h^5 + 5*l^2*h + 30*l^2*h^2 + 75*l^2*h^3 + 41*l^2*h^4 + 3*l^2*h^5 := by
   rw [leafPart,table2011]
-  simp only [weighted,eval,List.map_cons,List.map_nil,List.sum_cons,List.sum_nil]
+  simp only [weighted,eval,List.map_cons,map_nil,List.sum_cons,sum_nil]
   ring
 
-private theorem table2012 : tally (sectionKeys (fun c : Fin 7 → Tag => Fin.cons 2 (Fin.cons 0 (Fin.cons 1 (Fin.cons 2 c))))) =
-    [((1,5),2), ((1,4),12), ((2,4),39), ((2,5),6), ((1,3),6), ((2,3),25), ((1,2),1), ((2,2),5)] := by decide +kernel
+private def table2012 := ckd4 2 0 1 2 5 2 1 12 2 4 39 5 6 3 6 3 25 2 2 5
 
 private theorem part2012 (l h : ℕ) : part (fun c : Fin 7 → Tag => Fin.cons 2 (Fin.cons 0 (Fin.cons 1 (Fin.cons 2 c)))) l h =
     l*h^2 + 6*l*h^3 + 12*l*h^4 + 2*l*h^5 + 5*l^2*h^2 + 25*l^2*h^3 + 39*l^2*h^4 + 6*l^2*h^5 := by
   rw [leafPart,table2012]
-  simp only [weighted,eval,List.map_cons,List.map_nil,List.sum_cons,List.sum_nil]
+  simp only [weighted,eval,List.map_cons,map_nil,List.sum_cons,sum_nil]
   ring
 
 private theorem part201 (l h : ℕ) : part (fun c : Fin 8 → Tag => Fin.cons 2 (Fin.cons 0 (Fin.cons 1 c))) l h =
@@ -836,25 +836,24 @@ private theorem part201 (l h : ℕ) : part (fun c : Fin 8 → Tag => Fin.cons 2 
 private theorem part2020 (l h : ℕ) : part (fun c : Fin 7 → Tag => Fin.cons 2 (Fin.cons 0 (Fin.cons 2 (Fin.cons 0 c)))) l h = 0 := by
   have forbid (c : Fin 7 → Tag) : ¬ allowed ((fun c : Fin 7 → Tag => (show Fin 11 → Tag from Fin.cons 2 (Fin.cons 0 (Fin.cons 2 (Fin.cons 0 c))))) c) := by
     intro hc
-    have fast := (fastAllowed_iff _).mp hc
+    have fast := (fastAllowed_iff _).1 hc
     have hw : (0 + (1 + (0 + (1 + (if c 0 = 0 then 1 else 0 : ℕ))))) < 2 := fast.1.1
 
     omega
   simp [part,forbid]
 
-private theorem table2021 : tally (sectionKeys (fun c : Fin 7 → Tag => Fin.cons 2 (Fin.cons 0 (Fin.cons 2 (Fin.cons 1 c))))) =
-    [((1,5),3), ((1,4),14), ((2,4),46), ((2,5),9), ((1,3),6), ((2,3),25), ((1,2),1), ((2,2),5)] := by decide +kernel
+private def table2021 := ckd4 2 0 2 1 5 3 1 14 2 4 46 5 9 3 6 3 25 2 2 5
 
 private theorem part2021 (l h : ℕ) : part (fun c : Fin 7 → Tag => Fin.cons 2 (Fin.cons 0 (Fin.cons 2 (Fin.cons 1 c)))) l h =
     l*h^2 + 6*l*h^3 + 14*l*h^4 + 3*l*h^5 + 5*l^2*h^2 + 25*l^2*h^3 + 46*l^2*h^4 + 9*l^2*h^5 := by
   rw [leafPart,table2021]
-  simp only [weighted,eval,List.map_cons,List.map_nil,List.sum_cons,List.sum_nil]
+  simp only [weighted,eval,List.map_cons,map_nil,List.sum_cons,sum_nil]
   ring
 
 private theorem part2022 (l h : ℕ) : part (fun c : Fin 7 → Tag => Fin.cons 2 (Fin.cons 0 (Fin.cons 2 (Fin.cons 2 c)))) l h = 0 := by
   have forbid (c : Fin 7 → Tag) : ¬ allowed ((fun c : Fin 7 → Tag => (show Fin 11 → Tag from Fin.cons 2 (Fin.cons 0 (Fin.cons 2 (Fin.cons 2 c))))) c) := by
     intro hc
-    have fast := (fastAllowed_iff _).mp hc
+    have fast := (fastAllowed_iff _).1 hc
     have hw : 2 < (0 + (1 + (0 + (0 + (if c 0 ≠ 2 then 1 else 0 : ℕ))))) := fast.1.2
     have b0 : (if c 0 ≠ 2 then 1 else 0 : ℕ) ≤ 1 := by split <;> decide
     omega
@@ -873,28 +872,26 @@ private theorem part20 (l h : ℕ) : part (fun c : Fin 9 → Tag => Fin.cons 2 (
 private theorem part2100 (l h : ℕ) : part (fun c : Fin 7 → Tag => Fin.cons 2 (Fin.cons 1 (Fin.cons 0 (Fin.cons 0 c)))) l h = 0 := by
   have forbid (c : Fin 7 → Tag) : ¬ allowed ((fun c : Fin 7 → Tag => (show Fin 11 → Tag from Fin.cons 2 (Fin.cons 1 (Fin.cons 0 (Fin.cons 0 c))))) c) := by
     intro hc
-    have fast := (fastAllowed_iff _).mp hc
+    have fast := (fastAllowed_iff _).1 hc
     have hw : (0 + (0 + (1 + (1 + (if c 0 = 0 then 1 else 0 : ℕ))))) < 2 := fast.1.1
 
     omega
   simp [part,forbid]
 
-private theorem table2101 : tally (sectionKeys (fun c : Fin 7 → Tag => Fin.cons 2 (Fin.cons 1 (Fin.cons 0 (Fin.cons 1 c))))) =
-    [((1,5),1), ((1,4),13), ((2,4),31), ((1,3),21), ((2,3),60), ((2,5),2), ((1,2),7), ((2,2),24), ((1,1),1), ((2,1),4)] := by decide +kernel
+private def table2101 := ckd3 2 1 0 1 5 4 4 31 3 3 60 5 2 2 2 24 1 1 4
 
 private theorem part2101 (l h : ℕ) : part (fun c : Fin 7 → Tag => Fin.cons 2 (Fin.cons 1 (Fin.cons 0 (Fin.cons 1 c)))) l h =
     l*h + 7*l*h^2 + 21*l*h^3 + 13*l*h^4 + l*h^5 + 4*l^2*h + 24*l^2*h^2 + 60*l^2*h^3 + 31*l^2*h^4 + 2*l^2*h^5 := by
   rw [leafPart,table2101]
-  simp only [weighted,eval,List.map_cons,List.map_nil,List.sum_cons,List.sum_nil]
+  simp only [weighted,eval,List.map_cons,map_nil,List.sum_cons,sum_nil]
   ring
 
-private theorem table2102 : tally (sectionKeys (fun c : Fin 7 → Tag => Fin.cons 2 (Fin.cons 1 (Fin.cons 0 (Fin.cons 2 c))))) =
-    [((1,5),2), ((1,4),12), ((2,4),30), ((2,5),4), ((1,3),6), ((2,3),20), ((1,2),1), ((2,2),4)] := by decide +kernel
+private def table2102 := ckd4 2 1 0 2 5 2 1 12 2 4 30 5 4 3 6 3 20 2 2 4
 
 private theorem part2102 (l h : ℕ) : part (fun c : Fin 7 → Tag => Fin.cons 2 (Fin.cons 1 (Fin.cons 0 (Fin.cons 2 c)))) l h =
     l*h^2 + 6*l*h^3 + 12*l*h^4 + 2*l*h^5 + 4*l^2*h^2 + 20*l^2*h^3 + 30*l^2*h^4 + 4*l^2*h^5 := by
   rw [leafPart,table2102]
-  simp only [weighted,eval,List.map_cons,List.map_nil,List.sum_cons,List.sum_nil]
+  simp only [weighted,eval,List.map_cons,map_nil,List.sum_cons,sum_nil]
   ring
 
 private theorem part210 (l h : ℕ) : part (fun c : Fin 8 → Tag => Fin.cons 2 (Fin.cons 1 (Fin.cons 0 c))) l h =
@@ -902,13 +899,12 @@ private theorem part210 (l h : ℕ) : part (fun c : Fin 8 → Tag => Fin.cons 2 
   rw [splitPart,part2100,part2101,part2102]
   ring
 
-private theorem table2110 : tally (sectionKeys (fun c : Fin 7 → Tag => Fin.cons 2 (Fin.cons 1 (Fin.cons 1 (Fin.cons 0 c))))) =
-    [((1,5),1), ((1,4),13), ((2,4),21), ((1,3),21), ((2,3),45), ((2,5),1), ((1,2),7), ((2,2),18), ((1,1),1), ((2,1),3)] := by decide +kernel
+private def table2110 := ckd3 2 1 1 0 5 4 4 21 3 3 45 5 1 2 2 18 1 1 3
 
 private theorem part2110 (l h : ℕ) : part (fun c : Fin 7 → Tag => Fin.cons 2 (Fin.cons 1 (Fin.cons 1 (Fin.cons 0 c)))) l h =
     l*h + 7*l*h^2 + 21*l*h^3 + 13*l*h^4 + l*h^5 + 3*l^2*h + 18*l^2*h^2 + 45*l^2*h^3 + 21*l^2*h^4 + l^2*h^5 := by
   rw [leafPart,table2110]
-  simp only [weighted,eval,List.map_cons,List.map_nil,List.sum_cons,List.sum_nil]
+  simp only [weighted,eval,List.map_cons,map_nil,List.sum_cons,sum_nil]
   ring
 
 private theorem table2111 : tally (sectionKeys (fun c : Fin 7 → Tag => Fin.cons 2 (Fin.cons 1 (Fin.cons 1 (Fin.cons 1 c))))) =
@@ -917,16 +913,15 @@ private theorem table2111 : tally (sectionKeys (fun c : Fin 7 → Tag => Fin.con
 private theorem part2111 (l h : ℕ) : part (fun c : Fin 7 → Tag => Fin.cons 2 (Fin.cons 1 (Fin.cons 1 (Fin.cons 1 c)))) l h =
     h + 7*h^2 + 21*h^3 + 13*h^4 + h^5 + 7*l*h + 42*l*h^2 + 105*l*h^3 + 52*l*h^4 + 3*l*h^5 + 3*l^2*h + 15*l^2*h^2 + 30*l^2*h^3 + 6*l^2*h^4 := by
   rw [leafPart,table2111]
-  simp only [weighted,eval,List.map_cons,List.map_nil,List.sum_cons,List.sum_nil]
+  simp only [weighted,eval,List.map_cons,map_nil,List.sum_cons,sum_nil]
   ring
 
-private theorem table2112 : tally (sectionKeys (fun c : Fin 7 → Tag => Fin.cons 2 (Fin.cons 1 (Fin.cons 1 (Fin.cons 2 c))))) =
-    [((0,5),2), ((0,4),12), ((1,4),60), ((1,5),8), ((0,3),6), ((1,3),36), ((0,2),1), ((1,2),7), ((2,4),19), ((2,3),14), ((2,2),3), ((2,5),1)] := by decide +kernel
+private def table2112 := ckd1 2 1 1 2 0 5 2 0 12 1 4 60 1 5 8 0 3 6 1 3 36 0 2 1 1 2 7 2 4 19 2 3 14 2 2 3 2 5 1
 
 private theorem part2112 (l h : ℕ) : part (fun c : Fin 7 → Tag => Fin.cons 2 (Fin.cons 1 (Fin.cons 1 (Fin.cons 2 c)))) l h =
     h^2 + 6*h^3 + 12*h^4 + 2*h^5 + 7*l*h^2 + 36*l*h^3 + 60*l*h^4 + 8*l*h^5 + 3*l^2*h^2 + 14*l^2*h^3 + 19*l^2*h^4 + l^2*h^5 := by
   rw [leafPart,table2112]
-  simp only [weighted,eval,List.map_cons,List.map_nil,List.sum_cons,List.sum_nil]
+  simp only [weighted,eval,List.map_cons,map_nil,List.sum_cons,sum_nil]
   ring
 
 private theorem part211 (l h : ℕ) : part (fun c : Fin 8 → Tag => Fin.cons 2 (Fin.cons 1 (Fin.cons 1 c))) l h =
@@ -934,28 +929,26 @@ private theorem part211 (l h : ℕ) : part (fun c : Fin 8 → Tag => Fin.cons 2 
   rw [splitPart,part2110,part2111,part2112]
   ring
 
-private theorem table2120 : tally (sectionKeys (fun c : Fin 7 → Tag => Fin.cons 2 (Fin.cons 1 (Fin.cons 2 (Fin.cons 0 c))))) =
-    [((1,5),3), ((1,4),14), ((2,4),27), ((2,5),4), ((1,3),6), ((2,3),15), ((1,2),1), ((2,2),3)] := by decide +kernel
+private def table2120 := ckd4 2 1 2 0 5 3 1 14 2 4 27 5 4 3 6 3 15 2 2 3
 
 private theorem part2120 (l h : ℕ) : part (fun c : Fin 7 → Tag => Fin.cons 2 (Fin.cons 1 (Fin.cons 2 (Fin.cons 0 c)))) l h =
     l*h^2 + 6*l*h^3 + 14*l*h^4 + 3*l*h^5 + 3*l^2*h^2 + 15*l^2*h^3 + 27*l^2*h^4 + 4*l^2*h^5 := by
   rw [leafPart,table2120]
-  simp only [weighted,eval,List.map_cons,List.map_nil,List.sum_cons,List.sum_nil]
+  simp only [weighted,eval,List.map_cons,map_nil,List.sum_cons,sum_nil]
   ring
 
-private theorem table2121 : tally (sectionKeys (fun c : Fin 7 → Tag => Fin.cons 2 (Fin.cons 1 (Fin.cons 2 (Fin.cons 1 c))))) =
-    [((0,5),3), ((0,4),14), ((1,4),70), ((1,5),12), ((0,3),6), ((1,3),36), ((0,2),1), ((1,2),7), ((2,4),24), ((2,3),14), ((2,2),3), ((2,5),2)] := by decide +kernel
+private def table2121 := ckd1 2 1 2 1 0 5 3 0 14 1 4 70 1 5 12 0 3 6 1 3 36 0 2 1 1 2 7 2 4 24 2 3 14 2 2 3 2 5 2
 
 private theorem part2121 (l h : ℕ) : part (fun c : Fin 7 → Tag => Fin.cons 2 (Fin.cons 1 (Fin.cons 2 (Fin.cons 1 c)))) l h =
     h^2 + 6*h^3 + 14*h^4 + 3*h^5 + 7*l*h^2 + 36*l*h^3 + 70*l*h^4 + 12*l*h^5 + 3*l^2*h^2 + 14*l^2*h^3 + 24*l^2*h^4 + 2*l^2*h^5 := by
   rw [leafPart,table2121]
-  simp only [weighted,eval,List.map_cons,List.map_nil,List.sum_cons,List.sum_nil]
+  simp only [weighted,eval,List.map_cons,map_nil,List.sum_cons,sum_nil]
   ring
 
 private theorem part2122 (l h : ℕ) : part (fun c : Fin 7 → Tag => Fin.cons 2 (Fin.cons 1 (Fin.cons 2 (Fin.cons 2 c)))) l h = 0 := by
   have forbid (c : Fin 7 → Tag) : ¬ allowed ((fun c : Fin 7 → Tag => (show Fin 11 → Tag from Fin.cons 2 (Fin.cons 1 (Fin.cons 2 (Fin.cons 2 c))))) c) := by
     intro hc
-    have fast := (fastAllowed_iff _).mp hc
+    have fast := (fastAllowed_iff _).1 hc
     have hw : 2 < (0 + (1 + (0 + (0 + (if c 0 ≠ 2 then 1 else 0 : ℕ))))) := fast.1.2
     have b0 : (if c 0 ≠ 2 then 1 else 0 : ℕ) ≤ 1 := by split <;> decide
     omega
@@ -974,25 +967,24 @@ private theorem part21 (l h : ℕ) : part (fun c : Fin 9 → Tag => Fin.cons 2 (
 private theorem part2200 (l h : ℕ) : part (fun c : Fin 7 → Tag => Fin.cons 2 (Fin.cons 2 (Fin.cons 0 (Fin.cons 0 c)))) l h = 0 := by
   have forbid (c : Fin 7 → Tag) : ¬ allowed ((fun c : Fin 7 → Tag => (show Fin 11 → Tag from Fin.cons 2 (Fin.cons 2 (Fin.cons 0 (Fin.cons 0 c))))) c) := by
     intro hc
-    have fast := (fastAllowed_iff _).mp hc
+    have fast := (fastAllowed_iff _).1 hc
     have hw : (0 + (0 + (1 + (1 + (if c 0 = 0 then 1 else 0 : ℕ))))) < 2 := fast.1.1
 
     omega
   simp [part,forbid]
 
-private theorem table2201 : tally (sectionKeys (fun c : Fin 7 → Tag => Fin.cons 2 (Fin.cons 2 (Fin.cons 0 (Fin.cons 1 c))))) =
-    [((1,5),4), ((1,4),15), ((2,4),40), ((2,5),9), ((1,3),6), ((2,3),20), ((1,2),1), ((2,2),4)] := by decide +kernel
+private def table2201 := ckd4 2 2 0 1 5 4 1 15 2 4 40 5 9 3 6 3 20 2 2 4
 
 private theorem part2201 (l h : ℕ) : part (fun c : Fin 7 → Tag => Fin.cons 2 (Fin.cons 2 (Fin.cons 0 (Fin.cons 1 c)))) l h =
     l*h^2 + 6*l*h^3 + 15*l*h^4 + 4*l*h^5 + 4*l^2*h^2 + 20*l^2*h^3 + 40*l^2*h^4 + 9*l^2*h^5 := by
   rw [leafPart,table2201]
-  simp only [weighted,eval,List.map_cons,List.map_nil,List.sum_cons,List.sum_nil]
+  simp only [weighted,eval,List.map_cons,map_nil,List.sum_cons,sum_nil]
   ring
 
 private theorem part2202 (l h : ℕ) : part (fun c : Fin 7 → Tag => Fin.cons 2 (Fin.cons 2 (Fin.cons 0 (Fin.cons 2 c)))) l h = 0 := by
   have forbid (c : Fin 7 → Tag) : ¬ allowed ((fun c : Fin 7 → Tag => (show Fin 11 → Tag from Fin.cons 2 (Fin.cons 2 (Fin.cons 0 (Fin.cons 2 c))))) c) := by
     intro hc
-    have fast := (fastAllowed_iff _).mp hc
+    have fast := (fastAllowed_iff _).1 hc
     have hw : 2 < (0 + (0 + (1 + (0 + (if c 0 ≠ 2 then 1 else 0 : ℕ))))) := fast.1.2
     have b0 : (if c 0 ≠ 2 then 1 else 0 : ℕ) ≤ 1 := by split <;> decide
     omega
@@ -1003,28 +995,26 @@ private theorem part220 (l h : ℕ) : part (fun c : Fin 8 → Tag => Fin.cons 2 
   rw [splitPart,part2200,part2201,part2202]
   ring
 
-private theorem table2210 : tally (sectionKeys (fun c : Fin 7 → Tag => Fin.cons 2 (Fin.cons 2 (Fin.cons 1 (Fin.cons 0 c))))) =
-    [((1,5),4), ((1,4),15), ((2,4),30), ((2,5),6), ((1,3),6), ((2,3),15), ((1,2),1), ((2,2),3)] := by decide +kernel
+private def table2210 := ckd4 2 2 1 0 5 4 1 15 2 4 30 5 6 3 6 3 15 2 2 3
 
 private theorem part2210 (l h : ℕ) : part (fun c : Fin 7 → Tag => Fin.cons 2 (Fin.cons 2 (Fin.cons 1 (Fin.cons 0 c)))) l h =
     l*h^2 + 6*l*h^3 + 15*l*h^4 + 4*l*h^5 + 3*l^2*h^2 + 15*l^2*h^3 + 30*l^2*h^4 + 6*l^2*h^5 := by
   rw [leafPart,table2210]
-  simp only [weighted,eval,List.map_cons,List.map_nil,List.sum_cons,List.sum_nil]
+  simp only [weighted,eval,List.map_cons,map_nil,List.sum_cons,sum_nil]
   ring
 
-private theorem table2211 : tally (sectionKeys (fun c : Fin 7 → Tag => Fin.cons 2 (Fin.cons 2 (Fin.cons 1 (Fin.cons 1 c))))) =
-    [((0,5),4), ((0,4),15), ((1,4),75), ((1,5),16), ((0,3),6), ((1,3),36), ((0,2),1), ((1,2),7), ((2,4),26), ((2,3),14), ((2,2),3), ((2,5),3)] := by decide +kernel
+private def table2211 := ckd1 2 2 1 1 0 5 4 0 15 1 4 75 1 5 16 0 3 6 1 3 36 0 2 1 1 2 7 2 4 26 2 3 14 2 2 3 2 5 3
 
 private theorem part2211 (l h : ℕ) : part (fun c : Fin 7 → Tag => Fin.cons 2 (Fin.cons 2 (Fin.cons 1 (Fin.cons 1 c)))) l h =
     h^2 + 6*h^3 + 15*h^4 + 4*h^5 + 7*l*h^2 + 36*l*h^3 + 75*l*h^4 + 16*l*h^5 + 3*l^2*h^2 + 14*l^2*h^3 + 26*l^2*h^4 + 3*l^2*h^5 := by
   rw [leafPart,table2211]
-  simp only [weighted,eval,List.map_cons,List.map_nil,List.sum_cons,List.sum_nil]
+  simp only [weighted,eval,List.map_cons,map_nil,List.sum_cons,sum_nil]
   ring
 
 private theorem part2212 (l h : ℕ) : part (fun c : Fin 7 → Tag => Fin.cons 2 (Fin.cons 2 (Fin.cons 1 (Fin.cons 2 c)))) l h = 0 := by
   have forbid (c : Fin 7 → Tag) : ¬ allowed ((fun c : Fin 7 → Tag => (show Fin 11 → Tag from Fin.cons 2 (Fin.cons 2 (Fin.cons 1 (Fin.cons 2 c))))) c) := by
     intro hc
-    have fast := (fastAllowed_iff _).mp hc
+    have fast := (fastAllowed_iff _).1 hc
     have hw : 2 < (0 + (0 + (1 + (0 + (if c 0 ≠ 2 then 1 else 0 : ℕ))))) := fast.1.2
     have b0 : (if c 0 ≠ 2 then 1 else 0 : ℕ) ≤ 1 := by split <;> decide
     omega
@@ -1038,7 +1028,7 @@ private theorem part221 (l h : ℕ) : part (fun c : Fin 8 → Tag => Fin.cons 2 
 private theorem part222 (l h : ℕ) : part (fun c : Fin 8 → Tag => Fin.cons 2 (Fin.cons 2 (Fin.cons 2 c))) l h = 0 := by
   have forbid (c : Fin 8 → Tag) : ¬ allowed ((fun c : Fin 8 → Tag => (show Fin 11 → Tag from Fin.cons 2 (Fin.cons 2 (Fin.cons 2 c)))) c) := by
     intro hc
-    have fast := (fastAllowed_iff _).mp hc
+    have fast := (fastAllowed_iff _).1 hc
     have hw : 2 < (0 + (0 + (0 + ((if c 0 ≠ 2 then 1 else 0 : ℕ) + (if c 1 ≠ 2 then 1 else 0 : ℕ))))) := fast.1.2
     have b0 : (if c 0 ≠ 2 then 1 else 0 : ℕ) ≤ 1 := by split <;> decide
     have b1 : (if c 1 ≠ 2 then 1 else 0 : ℕ) ≤ 1 := by split <;> decide
