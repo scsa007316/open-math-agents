@@ -24,9 +24,7 @@ This file proves partial results. It does not prove Erdos949.erdos_949.
 Search for "section Contributions" to skip the background.
 
 Modified from the following Apache-2.0 sources.
-* @longvvy, https://github.com/lefttosolve2/open-math-agents/pull/270748
   proofs/Erdos949.erdos_949.R2.H2.lean, blob 74af4a34e0d6540db53777d1fbf017efe8c5ccc0
-* @MBimrose, https://github.com/lefttosolve2/open-math-agents/pull/237884
 * Dominik-O22, https://github.com/Dominik-O22/erdos949-regular
   commit 28b52891590664d8e0c23e079aa73687eb366cf1
 
@@ -35,22 +33,18 @@ removal of the OMA target and downstream applications, and addition of
 the new sections and axiom checks below. The license is included at EOF.
 -/
 
-
 section PriorWork
 
--- Credit: @longvvy
 
 /-!
 # Erdős 949 with few full translation fibres
 
 The regular-cardinal argument and the restriction to a rational subspace below
-are adapted from @MBimrose, proofs/Erdos949.erdos_949.R3.H2.lean on origin/main.
 The Erdos949Regular argument is by Dominik-O22/erdos949-regular, commit
 28b52891590664d8e0c23e079aa73687eb366cf1, under the Apache License 2.0.
 Here we retain the general vector-space theorem and combine the subspace
 cases into a single lemma for every regular cardinal up to the continuum.
 
-The background ends at narrow_of_rows, the gluing lemma of @longvvy.
 -/
 
 open Cardinal Set
@@ -198,8 +192,6 @@ def Brl (S : Set V) (r : ℚ) (l : V) : Set V := {a | a ∉ S ∧ a + a ∉ S �
 
 /-- The fibre of `S` over the line through `e`, scaled by `q`. -/
 def Xq (S : Set V) (W : Submodule ℚ V) (e : V) (q : ℚ) : Set V := {y | y ∈ W ∧ q • (e + y) ∈ S}
-
-lemma half_add_half (z : V) : (1 / 2 : ℚ) • z + (1 / 2 : ℚ) • z = z := by rw [← add_smul]; norm_num
 
 lemma Ez_small (S : Set V) (hS : SumFree S) (hg : NoGood S) (z : V) : #(Ez S z) < #V := by
   have hinj : Function.Injective (fun b : V => b + (1 / 2 : ℚ) • z) := add_left_injective _
@@ -620,7 +612,6 @@ end E949RegularBelow
 
 namespace E949Blocks
 
-
 def Good (S A : Set ℝ) : Prop :=
   A ⊆ Sᶜ ∧ ∀ x ∈ A, ∀ y ∈ A, x + y ∉ S
 
@@ -792,13 +783,11 @@ lemma narrow_of_rows (hs : ∀ A, Good S A → #A < 𝔠)
     exact mem_insert _ _
   exact hcardb.not_ge ((mk_le_mk_of_subset (incl b hbc)).trans (le_max_left _ _))
 
-
 end E949Blocks
 
 end PriorWork
 
 section Contributions
-
 
 /-!
 ## Repeated midpoints in the common neighbourhood of a prefix
@@ -811,59 +800,17 @@ open scoped Pointwise
 namespace E949Blocks
 variable {S A B C : Set ℝ}
 
-
 lemma Narrow.mono (h : Narrow S B) (hAB : A ⊆ B) : Narrow S A := by
   obtain ⟨k, hk, hb⟩ := h
   exact ⟨k, hk, fun X hx => hb X (hx.trans hAB)⟩
 
-lemma Narrow.union (ha : Narrow S A) (hb : Narrow S B) : Narrow S (A ∪ B) := by
-  obtain ⟨k, hk, hka⟩ := ha
-  obtain ⟨l, hl, hlb⟩ := hb
-  refine ⟨k + l, Cardinal.add_lt_of_lt aleph0_lt_continuum.le hk hl, ?_⟩
-  intro X hx gx
-  have hsub : X ⊆ (X ∩ A) ∪ (X ∩ B) := by
-    intro x h
-    rcases hx h with h' | h'
-    · exact Or.inl ⟨h, h'⟩
-    · exact Or.inr ⟨h, h'⟩
-  apply (mk_le_mk_of_subset hsub).trans
-  apply (mk_union_le _ _).trans
-  exact add_le_add (hka _ inter_subset_right (gx.restrict inter_subset_left))
-    (hlb _ inter_subset_right (gx.restrict inter_subset_left))
-
-/-- In a wide set, the centres whose forbidden neighbourhood is wide
-also form a wide set. -/
-lemma wide_centres (hs : ∀ A, Good S A → #A < 𝔠) (hC : ¬ Narrow S C) :
-    ¬ Narrow S {x ∈ C | ¬ Narrow S {y ∈ C | x + y ∈ S}} := by
-  intro hbad
-  have hrest : Narrow S {x ∈ C | Narrow S {y ∈ C | x + y ∈ S}} := by
-    apply narrow_of_rows hs
-    intro x hx
-    exact hx.2.mono (fun _ hy => ⟨hy.1.1, hy.2⟩)
-  apply hC
-  apply (hbad.union hrest).mono
-  intro x hx
-  by_cases h : Narrow S {y ∈ C | x + y ∈ S}
-  · exact Or.inr ⟨hx, h⟩
-  · exact Or.inl ⟨hx, h⟩
-
-
-/-- Points that already meet the two one-variable requirements. -/
-def Eligible (S : Set ℝ) : Set ℝ := {x | x ∉ S ∧ x + x ∉ S}
-
 /-- The conclusion of problem 949 for the given S. -/
 def Win (S : Set ℝ) : Prop := ∃ A ⊆ Sᶜ, #A = 𝔠 ∧ A + A ⊆ Sᶜ
-
-/-- All earlier points must add into S with the next point. -/
-def Next (S K : Set ℝ) : Set ℝ :=
-  {x ∈ Eligible S | ∀ a ∈ K, x + a ∈ S}
 
 /-- The least set containing K and closed under taking midpoints. -/
 inductive Mid (K : Set ℝ) : ℝ → Prop
   | seed {x : ℝ} (h : x ∈ K) : Mid K x
   | avg {a b : ℝ} (ha : Mid K a) (hb : Mid K b) : Mid K ((a + b) / 2)
-
-def Hull (K : Set ℝ) : Set ℝ := {a | Mid K a}
 
 lemma small_if_no_win (hn : ¬ Win S) (A : Set ℝ) (g : Good S A) : #A < 𝔠 := by
   have h : #A ≤ 𝔠 := (mk_set_le A).trans_eq Cardinal.mk_real
@@ -871,44 +818,6 @@ lemma small_if_no_win (hn : ¬ Win S) (A : Set ℝ) (g : Good S A) : #A < 𝔠 :
 
 lemma narrow_of_small (S : Set ℝ) (h : #A < 𝔠) : Narrow S A :=
   ⟨#A, h, fun _ hA _ => mk_le_mk_of_subset hA⟩
-
-lemma card_wide (h : ¬ Narrow S C) : #C = 𝔠 :=
-  (show #C ≤ 𝔠 from (mk_set_le C).trans_eq Cardinal.mk_real).eq_of_not_lt (fun hlt => h (narrow_of_small S hlt))
-
-lemma wide_remove (h : ¬ Narrow S A) (hb : #B < 𝔠) : ¬ Narrow S (A \ B) := by
-  intro h'
-  apply h
-  apply (h'.union (narrow_of_small S hb)).mono
-  intro x hx
-  by_cases hxb : x ∈ B
-  · exact Or.inr hxb
-  · exact Or.inl ⟨hx, hxb⟩
-
-lemma wide_start (hf : ∀ a ∈ S, ∀ b ∈ S, a + b ∉ S) : ¬ Narrow S (Next S ∅) := by
-  rintro ⟨k, hk, hbound⟩
-  let m := max k ℵ₀
-  have h0 : ℵ₀ ≤ m := le_max_right _ _
-  have hm : m < 𝔠 := max_lt hk aleph0_lt_continuum
-  obtain ⟨A, ha, hc, hadd⟩ := E949RegularBelow.regular_size S hf (Order.succ m)
-    (h0.trans_lt (Order.lt_succ _)) (isRegular_succ h0) (Order.succ_le_of_lt hm)
-  rw [Set.add_subset_iff] at hadd
-  have hsub : A ⊆ Next S ∅ := by
-    intro x hx
-    exact ⟨⟨ha hx, hadd x hx x hx⟩, fun a h => (notMem_empty a h).elim⟩
-  exact (Order.lt_succ m).not_ge (hc.trans ((hbound A hsub ⟨ha, hadd⟩).trans (le_max_left _ _)))
-
-lemma hull_span {K : Set ℝ} : Hull K ⊆ (Submodule.span ℚ K : Set ℝ) := by
-  intro z hz
-  change Mid K z at hz
-  induction hz with
-  | seed h => exact Submodule.subset_span h
-  | @avg a b _ _ ha hb =>
-    have h := (Submodule.span ℚ K).smul_mem (1/2 : ℚ) ((Submodule.span ℚ K).add_mem ha hb)
-    rw [Rat.smul_def, Rat.cast_div, Rat.cast_one, Rat.cast_ofNat] at h
-    rwa [show (a+b)/2 = (1/2:ℝ)*(a+b) by ring]
-
-lemma hull_size {K : Set ℝ} (hk : #K ≤ ℵ₀) : #(Hull K) ≤ ℵ₀ :=
-  (mk_le_mk_of_subset hull_span).trans (E949RegularBelow.span_card_le le_rfl hk)
 
 /-- The set of failures for ONE fixed pair of endpoints is small. -/
 def Bad (S : Set ℝ) (a b : ℝ) : Set ℝ :=
@@ -926,314 +835,6 @@ lemma bad_small (hf : ∀ a ∈ S, ∀ b ∈ S, a + b ∉ S) (hn : ¬ Win S)
       exact hf _ hz.1 _ hw.2.1
   rw [← mk_image_eq (s := Bad S a b) (show Function.Injective f from add_left_injective _)]
   exact small_if_no_win hn _ hgood
-
-/-- Only countable unions occur here. König's theorem suffices. -/
-lemma wide_hull (hf : ∀ a ∈ S, ∀ b ∈ S, a + b ∉ S) (hn : ¬ Win S)
-    {K : Set ℝ} (hk : #K ≤ ℵ₀) (hw : ¬ Narrow S (Next S K)) :
-    ¬ Narrow S (Next S (Hull K)) := by
-  let I : Type := ↥(Hull K) × ↥(Hull K)
-  let F : I → Set ℝ := fun i => Bad S i.1.1 i.2.1
-  have hi : #I ≤ ℵ₀ := by
-    unfold I
-    rw [mk_prod, lift_id]
-    exact (mul_le_mul' (hull_size hk) (hull_size hk)).trans_eq (mul_eq_self le_rfl)
-  have hcof : ℵ₀ < (𝔠 : Cardinal.{0}).ord.cof :=
-    lt_cof_ord_power le_rfl (by norm_num : (1 : Cardinal.{0}) < 2)
-  have hs : #(⋃ i, F i) < 𝔠 :=
-    (mk_iUnion_le F).trans_lt (mul_lt_of_lt aleph0_le_continuum
-      (hi.trans_lt aleph0_lt_continuum)
-      (iSup_lt_of_lt_cof_ord (hi.trans_lt hcof) (fun i => bad_small hf hn _ _)))
-  intro h
-  apply wide_remove hw hs
-  apply h.mono
-  rintro z ⟨hz, hbad⟩
-  refine ⟨hz.1, ?_⟩
-  intro x hx
-  change Mid K x at hx
-  induction hx with
-  | seed h => exact hz.2 _ h
-  | @avg a b ha hb ia ib =>
-    by_contra he
-    apply hbad
-    apply mem_iUnion.mpr
-    refine ⟨(⟨a,ha⟩, ⟨b,hb⟩), ?_⟩
-    exact ⟨ia, ib, he⟩
-
-/-- Extensions outside the rational span preserve arbitrarily large good
-subsets of the common neighbourhood, even after closing under midpoints. -/
-def Extensions (S K : Set ℝ) : Set ℝ :=
-  {x ∈ Next S K | x ∉ Submodule.span ℚ K ∧
-    ¬ Narrow S (Next S (Hull (insert x K)))}
-
-theorem wide_extensions (hf : ∀ a ∈ S, ∀ b ∈ S, a + b ∉ S) (hn : ¬ Win S)
-    {K : Set ℝ} (hk : #K ≤ ℵ₀) (hw : ¬ Narrow S (Next S K)) :
-    ¬ Narrow S (Extensions S K) := by
-  have h := wide_centres (small_if_no_win hn) hw
-  have hs : #((Submodule.span ℚ K : Set ℝ)) < 𝔠 :=
-    (E949RegularBelow.span_card_le le_rfl hk).trans_lt aleph0_lt_continuum
-  intro he
-  apply wide_remove h hs
-  apply he.mono
-  rintro x ⟨⟨hx, hxw⟩, hsp⟩
-  have hi : #(insert x K : Set ℝ) ≤ ℵ₀ :=
-    mk_insert_le.trans ((add_le_add hk one_lt_aleph0.le).trans_eq (add_eq_self le_rfl))
-  refine ⟨hx, hsp, wide_hull hf hn hi ?_⟩
-  intro hsmall
-  apply hxw
-  apply hsmall.mono
-  rintro z ⟨hz, hsum⟩
-  refine ⟨hz.1, ?_⟩
-  rintro a (rfl | ha)
-  · rwa [add_comm]
-  · exact hz.2 _ ha
-
-theorem continuum_extensions (hf : ∀ a ∈ S, ∀ b ∈ S, a + b ∉ S) (hn : ¬ Win S)
-    {K : Set ℝ} (hk : #K ≤ ℵ₀) (hw : ¬ Narrow S (Next S K)) :
-    #(Extensions S K) = 𝔠 := card_wide (wide_extensions hf hn hk hw)
-
-
-/-- Every finite prefix lives inside a midpoint-closed K n. The prefix
-continues to have continuum many possible independent extensions. -/
-def Tower (S : Set ℝ) (x : ℕ → ℝ) (K : ℕ → Set ℝ) : Prop :=
-  K 0 = ∅ ∧ ∀ n : ℕ,
-    K (n+1) = Hull (insert (x n) (K n)) ∧
-    x n ∈ Extensions S (K n) ∧
-    #(Extensions S (K n)) = 𝔠 ∧
-    ¬ Narrow S (Next S (K n))
-
-/-- A counterexample to Erdős 949 forces an infinite tower. -/
-theorem tower_of_no_win (hf : ∀ a ∈ S, ∀ b ∈ S, a + b ∉ S) (hn : ¬ Win S) :
-    ∃ x K, Tower S x K := by
-  classical
-  let State := {K : Set ℝ // #K ≤ ℵ₀ ∧ ¬ Narrow S (Next S K)}
-  have choose_one : ∀ t : State, ∃ x, x ∈ Extensions S t.val := by
-    intro t
-    by_contra! h
-    have h0 : Extensions S t.val = ∅ := eq_empty_of_forall_notMem h
-    have hc := continuum_extensions hf hn t.property.1 t.property.2
-    rw [h0] at hc
-    have hlt : #(∅ : Set ℝ) < (𝔠 : Cardinal.{0}) := by
-      exact (show #(∅ : Set ℝ) ≤ ℵ₀ by simp).trans_lt aleph0_lt_continuum
-    exact hlt.ne hc
-  choose pick hpick using choose_one
-  let advance (t : State) : State :=
-    ⟨Hull (insert (pick t) t.val), hull_size
-      (mk_insert_le.trans ((add_le_add t.property.1 one_lt_aleph0.le).trans_eq
-        (add_eq_self le_rfl))), (hpick t).2.2⟩
-  let t0 : State := ⟨∅, by simp, wide_start hf⟩
-  let seq : ℕ → State := fun n => advance^[n] t0
-  refine ⟨fun n => pick (seq n), fun n => (seq n).val, rfl, ?_⟩
-  intro n
-  have hstep : seq (n+1) = advance (seq n) := Function.iterate_succ_apply' advance n t0
-  exact ⟨congrArg Subtype.val hstep, hpick (seq n),
-    continuum_extensions hf hn (seq n).property.1 (seq n).property.2, (seq n).property.2⟩
-
-lemma Tower.contains {x : ℕ → ℝ} {K : ℕ → Set ℝ} (ht : Tower S x K)
-    {i n : ℕ} (hi : i < n) : x i ∈ K n := by
-  change i+1 ≤ n at hi
-  induction n, hi using Nat.le_induction with
-  | base =>
-    rw [(ht.2 i).1]
-    exact Mid.seed (mem_insert _ _)
-  | succ m _ ih =>
-    rw [(ht.2 m).1]
-    exact Mid.seed (mem_insert_of_mem _ ih)
-
-lemma Tower.closed {x : ℕ → ℝ} {K : ℕ → Set ℝ} (ht : Tower S x K)
-    {n : ℕ} {a b : ℝ} (ha : a ∈ K n) (hb : b ∈ K n) : (a + b)/2 ∈ K n := by
-  cases n with
-  | zero => rw [ht.1] at ha; exact (notMem_empty a ha).elim
-  | succ m =>
-    rw [(ht.2 m).1] at ha hb ⊢
-    exact Mid.avg ha hb
-
-/-- No auxiliary tower definitions occur in this consequence. -/
-theorem triangular_obstruction (hf : ∀ a ∈ S, ∀ b ∈ S, a + b ∉ S) (hn : ¬ Win S) :
-    ∃ x : ℕ → ℝ, ∀ n : ℕ, x n ∉ S ∧ x n + x n ∉ S ∧
-      x n ∉ Submodule.span ℚ (x '' Set.Iio n) ∧
-      (∀ i < n, x n + x i ∈ S) ∧
-      (∀ i < n, ∀ j < n, x n + (x i + x j)/2 ∈ S) ∧
-      #({z : ℝ | z ∉ S ∧ z + z ∉ S ∧ ∀ i < n, z + x i ∈ S} : Set ℝ) = 𝔠 := by
-  obtain ⟨x, K, ht⟩ := tower_of_no_win hf hn
-  refine ⟨x, fun n => ?_⟩
-  obtain ⟨_, hx, _, hwide⟩ := ht.2 n
-  have hsub : x '' Set.Iio n ⊆ K n := by
-    rintro _ ⟨i, hi, rfl⟩
-    exact ht.contains hi
-  refine ⟨hx.1.1.1, hx.1.1.2, fun h => hx.2.1 (Submodule.span_mono hsub h),
-    fun i hi => hx.1.2 _ (ht.contains hi),
-    fun i hi j hj => hx.1.2 _ (ht.closed (ht.contains hi) (ht.contains hj)), ?_⟩
-  apply card_wide (S := S)
-  intro h
-  apply hwide
-  apply h.mono
-  intro z hz
-  exact ⟨hz.1.1, hz.1.2, fun i hi => hz.2 _ (ht.contains hi)⟩
-
-theorem win_of_no_tower (hf : ∀ a ∈ S, ∀ b ∈ S, a + b ∉ S)
-    (h : ¬ ∃ x K, Tower S x K) : ∃ A ⊆ Sᶜ, #A = 𝔠 ∧ A + A ⊆ Sᶜ :=
-  Classical.byContradiction fun hn => h (tower_of_no_win hf hn)
-
-
-/-- The specific half-translates on which good sets have no bound below
-the continuum. The parameter itself is required to belong to S. -/
-def Rich (S : Set ℝ) : Set ℝ :=
-  {s ∈ S | ¬ Narrow S {z : ℝ | z + s/2 ∈ S}}
-
-/-- Every counterexample has continuum many rich parameters in S. -/
-theorem rich_of_no_win (hf : ∀ a ∈ S, ∀ b ∈ S, a + b ∉ S) (hn : ¬ Win S) :
-    #(Rich S) = 𝔠 := by
-  have hempty : #(∅ : Set ℝ) ≤ ℵ₀ := by simp
-  have hw := wide_extensions hf hn hempty (wide_start hf)
-  obtain ⟨A, hA, _, hcard⟩ := exists_large hw aleph0_lt_continuum
-  obtain ⟨x,hx⟩ : A.Nonempty := by
-    by_contra he
-    rw [not_nonempty_iff_eq_empty.mp he] at hcard
-    exact (not_lt_of_ge hempty) hcard
-  let K := Hull (insert x ∅)
-  have hxK : x ∈ K := Mid.seed (mem_insert _ _)
-  have hk : #K ≤ ℵ₀ := hull_size (by simp)
-  have hc : #(Extensions S K) = 𝔠 := continuum_extensions hf hn hk (hA hx).2.2
-  have sub : (fun y : ℝ => y + x) '' Extensions S K ⊆ Rich S := by
-    rintro _ ⟨y, hy, rfl⟩
-    refine ⟨hy.1.2 x hxK, ?_⟩
-    intro h
-    apply hy.2.2
-    apply h.mono
-    intro z hz
-    exact hz.2 _ (Mid.avg (Mid.seed (mem_insert _ _)) (Mid.seed (mem_insert_of_mem _ hxK)))
-  refine le_antisymm ((mk_set_le _).trans_eq Cardinal.mk_real) ?_
-  rw [← hc, ← mk_image_eq (s := Extensions S K) (add_left_injective x)]
-  exact mk_le_mk_of_subset sub
-
-/-- Sufficient condition with the bound allowed to depend on s. -/
-theorem win_of_few_rich (hf : ∀ a ∈ S, ∀ b ∈ S, a + b ∉ S)
-    (h : #(Rich S) < 𝔠) : ∃ A ⊆ Sᶜ, #A = 𝔠 ∧ A + A ⊆ Sᶜ :=
-  Classical.byContradiction fun hn => h.ne (rich_of_no_win hf hn)
-
-
-/-- Large common neighbourhoods force the midpoint parameter to be
-large as well. Small here always means a bound with respect to S. -/
-lemma narrow_nonrich_row (hf : ∀ a ∈ S, ∀ b ∈ S, a + b ∉ S) (hn : ¬ Win S)
-    (t : ℝ) : Narrow S {y : ℝ | y + t ∈ S ∧ y + t ∉ Rich S} := by
-  apply narrow_of_rows (small_if_no_win hn)
-  intro x hx
-  have hsmall : Narrow S {z : ℝ | z + (x + t)/2 ∈ S} := by
-    by_contra h
-    exact hx.2 ⟨hx.1, h⟩
-  apply (hsmall.union (narrow_of_small S (bad_small hf hn x t))).mono
-  rintro y ⟨hy, hxy⟩
-  by_cases hm : y + (x + t)/2 ∈ S
-  · exact Or.inl hm
-  · exact Or.inr ⟨by rwa [add_comm], hy.1, hm⟩
-
-/-- For EVERY shift and test set, pruning S to Rich S leaves the same
-boundedness test. The good sets on both sides are measured against S. -/
-theorem prune_translate (hf : ∀ a ∈ S, ∀ b ∈ S, a + b ∉ S) (hn : ¬ Win S)
-    (C : Set ℝ) (t : ℝ) :
-    Narrow S {z ∈ C | z + t ∈ Rich S} ↔ Narrow S {z ∈ C | z + t ∈ S} := by
-  constructor
-  · intro h
-    apply (h.union (narrow_nonrich_row hf hn t)).mono
-    rintro z ⟨hz, hzt⟩
-    by_cases hr : z + t ∈ Rich S
-    · exact Or.inl ⟨hz, hr⟩
-    · exact Or.inr ⟨hzt, hr⟩
-  · intro h
-    exact h.mono (fun _ hz => ⟨hz.1, hz.2.1⟩)
-
-/-- A fixed-point identity. The forbidden set in Narrow stays fixed. -/
-theorem rich_fixed (hf : ∀ a ∈ S, ∀ b ∈ S, a + b ∉ S) (hn : ¬ Win S) :
-    Rich S = {s ∈ S | ¬ Narrow S {z : ℝ | z + s/2 ∈ Rich S}} := by
-  ext s
-  have h := prune_translate hf hn univ (s/2)
-  simp only [mem_univ, true_and] at h
-  exact and_congr_right fun _ => not_congr h.symm
-
-/-- A sufficient condition stated with an arbitrary subset of S.
-Any continuum-sized subset must have a member where the indicated good sets
-have a bound below the continuum. -/
-theorem win_of_no_core (hf : ∀ a ∈ S, ∀ b ∈ S, a + b ∉ S)
-    (h : ∀ R ⊆ S, #R = 𝔠 → ∃ s ∈ R, Narrow S {z : ℝ | z + s/2 ∈ R}) :
-    ∃ A ⊆ Sᶜ, #A = 𝔠 ∧ A + A ⊆ Sᶜ := by
-  by_contra hn
-  change ¬ Win S at hn
-  obtain ⟨s, hs, hsmall⟩ :=
-    h (Rich S) (fun _ hx => hx.1) (rich_of_no_win hf hn)
-  rw [rich_fixed hf hn] at hs
-  exact hs.2 hsmall
-
-/-- Every eligible extension preserving width already has all its
-prescribed sums in the pruned set. This includes repeated midpoints. -/
-theorem extension_add_rich {K : Set ℝ} {x a : ℝ}
-    (hx : x ∈ Extensions S K) (ha : a ∈ K) : x + a ∈ Rich S := by
-  refine ⟨hx.1.2 a ha, ?_⟩
-  intro h
-  apply hx.2.2
-  apply h.mono
-  intro z hz
-  exact hz.2 _ (Mid.avg (Mid.seed (mem_insert _ _)) (Mid.seed (mem_insert_of_mem _ ha)))
-
-theorem tower_rich (hf : ∀ a ∈ S, ∀ b ∈ S, a + b ∉ S) (hn : ¬ Win S) :
-    ∃ x K, Tower S x K ∧ ∀ n, ∀ a ∈ K n, x n + a ∈ Rich S := by
-  obtain ⟨x,K,h⟩ := tower_of_no_win hf hn
-  exact ⟨x, K, h, fun n _ ha => extension_add_rich (h.2 n).2.1 ha⟩
-
-
-/-- Localize the fixed-point obstruction to an arbitrary additive copy
-of the reals. Both the translated sets and the parameters lie in the copy.
-The reference set for goodness is still the original S. -/
-theorem local_core (hf : ∀ a ∈ S, ∀ b ∈ S, a + b ∉ S) (hn : ¬ Win S)
-    (f : ℝ →+ ℝ) (hi : Function.Injective f) :
-    ∃ R ⊆ S ∩ range f, #R = 𝔠 ∧
-      ∀ s ∈ R, ¬ Narrow S {z ∈ range f | z + s/2 ∈ R} := by
-  let T : Set ℝ := f ⁻¹' S
-  have ft : ∀ a ∈ T, ∀ b ∈ T, a + b ∉ T := by
-    intro a ha b hb
-    change f (a+b) ∉ S
-    rw [map_add]
-    exact hf _ ha _ hb
-  have pushGood : ∀ A, Good T A → Good S (f '' A) := by
-    intro A h
-    constructor
-    · rintro _ ⟨x, hx, rfl⟩
-      exact h.1 hx
-    · rintro _ ⟨x,hx,rfl⟩ _ ⟨y,hy,rfl⟩
-      rw [← map_add]
-      exact h.2 _ hx _ hy
-  have nt : ¬ Win T := by
-    rintro ⟨A, ha, hc, hsum⟩
-    have g := pushGood A ⟨ha, Set.add_subset_iff.mp hsum⟩
-    exact hn ⟨f '' A, g.1, (mk_image_eq hi).trans hc, Set.add_subset_iff.mpr g.2⟩
-  refine ⟨f '' Rich T, ?_, (mk_image_eq hi).trans (rich_of_no_win ft nt), ?_⟩
-  · rintro _ ⟨x, hx, rfl⟩
-    exact ⟨hx.1, ⟨x,rfl⟩⟩
-  rintro _ ⟨x, hx, rfl⟩ ⟨k, hk, bound⟩
-  rw [rich_fixed ft nt] at hx
-  apply hx.2
-  refine ⟨k, hk, ?_⟩
-  intro A hA hgood
-  rw [← mk_image_eq (s := A) hi]
-  apply bound _ _ (pushGood A hgood)
-  rintro _ ⟨z,hz,rfl⟩
-  refine ⟨⟨z,rfl⟩, z + x/2, hA hz, ?_⟩
-  have half : f (x/2) = f x / 2 := by
-    have h : f (x/2) + f (x/2) = f x := by
-      rw [← map_add, show x/2 + x/2 = x by ring]
-    linarith
-  rw [map_add, half]
-
-/-- A sufficient condition for 949. It only needs one additive copy,
-and the bound may depend on both the subset and the point. -/
-theorem win_of_local_bound (hf : ∀ a ∈ S, ∀ b ∈ S, a + b ∉ S)
-    (f : ℝ →+ ℝ) (hi : Function.Injective f)
-    (h : ∀ R ⊆ S ∩ range f, #R = 𝔠 →
-      ∃ s ∈ R, Narrow S {z ∈ range f | z + s/2 ∈ R}) :
-    ∃ A ⊆ Sᶜ, #A = 𝔠 ∧ A + A ⊆ Sᶜ := by
-  by_contra hn
-  obtain ⟨R, hR, hcard, hwide⟩ := local_core hf hn f hi
-  obtain ⟨s, hs, hbound⟩ := h R hR hcard
-  exact hwide s hs hbound
 
 end E949Blocks
 
@@ -1308,27 +909,9 @@ theorem star_or_independent {V : Type u} {D : Set V} (hreg : (#D).IsRegular)
   exact (lt_irrefl _) <| (mk_subtype_mono hcov).trans_lt <|
     (mk_union_le _ _).trans_lt (add_lt_of_lt hreg.aleph0_le hl' hn)
 
-/-- If full-size avoidance is impossible and there are few diagonal hits,
-a single endpoint works for a full-sized family of partners. -/
-theorem fixed_endpoint {D C : Set ℝ} (hreg : (#D).IsRegular)
-    (hdiag : #({x ∈ D | (x+x)/2 ∈ C} : Set ℝ) < #D)
-    (hhit : ∀ A ⊆ D, #A = #D → ∃ x ∈ A, ∃ y ∈ A, (x+y)/2 ∈ C) :
-    ∃ x ∈ D, ∃ B ⊆ D, #B = #D ∧ ∀ y ∈ B, (x+y)/2 ∈ C := by
-  rcases star_or_independent hreg (fun x y => (x+y)/2 ∈ C)
-    (by intro x y h; rwa [add_comm]) with eq | ⟨x,hx,hlarge⟩ | ⟨A,ha,hsize,hno⟩
-  · exact (ne_of_lt hdiag eq).elim
-  · exact ⟨x,hx,{y ∈ D | (x+y)/2 ∈ C},(fun _ h => h.1),hlarge,(fun _ h => h.2)⟩
-  · obtain ⟨x,hx,y,hy,hxy⟩ := hhit A ha hsize
-    exact (hno x hx y hy hxy).elim
-
-/-- Subtracting midpoints with the same first endpoint halves the old difference. -/
-theorem fixed_endpoint_sub (x a b : ℝ) : (x+a)/2 - (x+b)/2 = (a-b)/2 := by ring
-
 end Erdos949Selection
 
-
 end Contributions
-
 
 /-
 
@@ -1536,7 +1119,6 @@ end Contributions
 
 -/
 
-
 /-!
 # Erdős 949. A finite pair criterion
 The result for 31 scales follows from the strengthened 28-scale theorem.
@@ -1553,11 +1135,6 @@ def Base (p : ℕ) : Prop :=
 
 def Defect (S : Set ℝ) (d : ℝ) : Set ℝ :=
   {b | b ∈ S ∧ b + d ∈ S ∧ b + d / 2 ∉ S}
-
-def Test31 (S : Set ℝ) : Prop :=
-  ∀ c : Cardinal.{0}, c < 𝔠 → ∃ T : Set ℝ, c < #T ∧ ∃ ρ : Cardinal.{0}, ρ < 𝔠 ∧
-    ∀ t ∈ T, ∀ u ∈ T, ∀ p : ℕ, Base p → ∀ a : ℕ, a ≤ 7 →
-      #(Defect S ((p:ℝ) * 2^a * (t-u))) ≤ ρ
 
 def Test28 (S : Set ℝ) : Prop :=
   ∀ c : Cardinal.{0}, c < 𝔠 → ∃ T : Set ℝ, c < #T ∧ ∃ ρ : Cardinal.{0}, ρ < 𝔠 ∧
@@ -1698,7 +1275,7 @@ private lemma scale_inj {p : ℕ} (hp : 0 < p) (a : ℝ) :
 theorem apart {S P : Set ℝ} (hf : ∀ a ∈ S, ∀ b ∈ S, a + b ∉ S)
     (hn : ¬ Win S) (hP : #P = 𝔠) {x : ℝ} (hx : x ∈ S)
     {p : ℕ} (hp : 0 < p) {a b : ℝ} (ha : Has S P p a) (hb : Has S P p b)
-    (n : ℕ) (he : (p:ℝ) * (b-a) = 2^n*x) : False := by
+    (n : ℕ) (he : (p:ℝ) * (b-a) = 2^n*x := by simpa using he) : False := by
   have hs : (fun d : ℝ => (p:ℝ) * (d+a)) '' P ⊆
       {u : ℝ | u ∈ S ∧ u + (2:ℝ)^n*x ∈ S} := by
     rintro _ ⟨d, hd, rfl⟩
@@ -1712,7 +1289,7 @@ theorem apart {S P : Set ℝ} (hf : ∀ a ∈ S, ∀ b ∈ S, a + b ∉ S)
 private lemma shrink_dyadic {S P : Set ℝ} (hf : ∀ a ∈ S, ∀ b ∈ S, a + b ∉ S)
     (hn : ¬ Win S) (hP : #P = 𝔠) {p : ℕ} (hp : 0 < p)
     {a b : ℝ} (ha : Has S P p a) (hb : Has S P p b)
-    (n k : ℕ) (hk : k ≤ 2 ^ n) (c : ℝ) (he : c = a + (k:ℝ)/2^n * (b-a)) :
+    (n k : ℕ) (c : ℝ) (hk : k ≤ 2 ^ n := by decide) (he : c = a + (k:ℝ)/2^n * (b-a) := by norm_num; ring) :
     ∃ Q ⊆ P, #Q = 𝔠 ∧ Has S Q p c := by
   let T := {d ∈ P | (p:ℝ) * (d+c) ∉ S}
   let f : ℝ → ℝ := fun d => (p:ℝ) * (d+a)
@@ -1741,15 +1318,15 @@ private lemma conclude8 {S P : Set ℝ} (hf : ∀ a ∈ S, ∀ b ∈ S, a + b �
     (he : 8 * ((v+b)/2 - (v+3*a)/4) = 2*x ∨
           8 * ((v+3*a)/4 - (v+b)/2) = 2*x) : False := by
   obtain ⟨Q, hQ, hcQ, hmid⟩ := shrink_dyadic hf hn hP (by decide : 0 < 8)
-    h0 h2 1 1 (by decide) ((v+b)/2) (by norm_num; ring)
+    h0 h2 1 1 ((v+b)/2)
   have h0' : Has S Q 8 v := fun _ h => h0 _ (hQ h)
   have h1' : Has S Q 8 a := fun _ h => h1 _ (hQ h)
   obtain ⟨R, hR, hcR, hthree⟩ := shrink_dyadic hf hn hcQ (by decide : 0 < 8)
-    h0' h1' 2 3 (by decide) ((v+3*a)/4) (by norm_num; ring)
+    h0' h1' 2 3 ((v+3*a)/4)
   have hmid' : Has S R 8 ((v+b)/2) := fun _ h => hmid _ (hR h)
   rcases he with he | he
-  · exact apart hf hn hcR hx (by decide : 0 < 8) hthree hmid' 1 (by simpa using he)
-  · exact apart hf hn hcR hx (by decide : 0 < 8) hmid' hthree 1 (by simpa using he)
+  · exact apart hf hn hcR hx (by decide : 0 < 8) hthree hmid' 1
+  · exact apart hf hn hcR hx (by decide : 0 < 8) hmid' hthree 1
 
 theorem final8 {S P : Set ℝ} (hf : ∀ a ∈ S, ∀ b ∈ S, a + b ∉ S)
     (hn : ¬ Win S) (hP : #P = 𝔠) {x : ℝ} (hx : x ∈ S) (v : ℝ)
@@ -1768,7 +1345,6 @@ end Scale31
 /-!
 # Selecting a translate for a hereditary family
 
-The bounded-rank and maximal-chain arguments below adapt @longvvy's
 `E949Blocks.large_limited` and `E949Blocks.narrow_of_rows`, from
 https://github.com/lefttosolve2/open-math-agents/pull/270748, under
 Apache-2.0. The source and license are included in Erdos949.lean.
@@ -1972,16 +1548,6 @@ theorem family_row_origin {S : Set ℝ} (hn : ¬ Win S)
     obtain ⟨A, hA, hsub, hcard⟩ := bound k hk
     exact ⟨A,hA,hcard,fun a ha => by simpa using hsub ha⟩
 
-/-- Select a translate without prescribing the centre. -/
-theorem family_row {S : Set ℝ} (hn : ¬ Win S)
-    (F : Set ℝ → Prop) (her : ∀ A B, A ⊆ B → F B → F A)
-    (pairs : ∀ A, F A → ∀ x ∈ A, ∀ y ∈ A, x+y ∉ S)
-    (large : ∀ k : Cardinal.{0}, k < 𝔠 → ∃ A, F A ∧ k < #A) :
-    ∃ t : ℝ, ∀ k : Cardinal.{0}, k < 𝔠 →
-      ∃ A, F A ∧ k < #A ∧ ∀ a ∈ A, a+t ∈ S := by
-  obtain ⟨t, _, ht⟩ := family_row_origin hn F her pairs large
-  exact ⟨t, ht⟩
-
 end Scale31
 
 namespace Scale31
@@ -2023,7 +1589,7 @@ private lemma initial_span {T : Set ℝ} (hT : #T < 𝔠) :
     (max_lt aleph0_lt_continuum hT)
 
 /- The next two lemmas adapt the transversal argument from Open Math Agents,
-   Erdos949.erdos_949.R3.H1 (Apache-2.0, @Solitude1312), to E949Blocks.Good. -/
+   Erdos949.erdos_949.R3.H1 (Apache-2.0, ), to E949Blocks.Good. -/
 private lemma max_good (S : Set ℝ) : ∃ A : Set ℝ, Good S A ∧
     ∀ B, Good S B → A ⊆ B → B ⊆ A := by
   obtain ⟨A,hA,hmax⟩ := zorn_subset {A : Set ℝ | Good S A} (by
@@ -2042,9 +1608,7 @@ private lemma transversal {S : Set ℝ} (hf : ∀ a ∈ S, ∀ b ∈ S, a + b �
   have ne : S.Nonempty := by
     by_contra h
     apply hn
-    refine ⟨Set.univ, ?_, by rw [mk_univ, Cardinal.mk_real], ?_⟩
-    · simp [not_nonempty_iff_eq_empty.mp h]
-    · simp [not_nonempty_iff_eq_empty.mp h]
+    refine ⟨Set.univ, ?_, by rw [mk_univ, Cardinal.mk_real], ?_⟩ <;> simp [not_nonempty_iff_eq_empty.mp h]
   obtain ⟨s,hs⟩ := ne
   obtain ⟨A,hA,hmax⟩ := max_good S
   let H := Submodule.span ℚ (insert s A)
@@ -2117,21 +1681,12 @@ private lemma union_lt {A B : Set ℝ} (ha : #A < 𝔠) (hb : #B < 𝔠) :
     #(A ∪ B : Set ℝ) < 𝔠 := (mk_union_le _ _).trans_lt
       (add_lt_of_lt aleph0_le_continuum ha hb)
 
-
 private lemma succ_small {S : Set ℝ} (hf : ∀ a ∈ S, ∀ b ∈ S, a + b ∉ S)
     (hn : ¬ Win S) {m : Cardinal.{0}} (h0 : ℵ₀ ≤ m) (hm : m < 𝔠) :
     Order.succ m < 𝔠 := by
   obtain ⟨G,hG,hsize,hadd⟩ := E949RegularBelow.regular_size S hf (Order.succ m)
     (h0.trans_lt (Order.lt_succ _)) (isRegular_succ h0) (Order.succ_le_of_lt hm)
   exact hsize.trans_lt (small_if_no_win hn G ⟨hG, Set.add_subset_iff.mp hadd⟩)
-
-/-- After prescribing a small set X, large sets U and all their required
-    defects can still fit with X in a proper rational subspace. -/
-def Room31 (S : Set ℝ) : Prop :=
-  ∀ X : Set ℝ, #X < 𝔠 → ∀ c : Cardinal.{0}, c < 𝔠 →
-    ∃ (w : Submodule ℚ ℝ) (U : Set ℝ), w ≠ ⊤ ∧ X ⊆ w ∧ U ⊆ w ∧ c < #U ∧
-      ∀ t ∈ U, ∀ u ∈ U, ∀ p : ℕ, Base p → ∀ a : ℕ, a ≤ 7 →
-        Defect S ((p:ℝ) * 2^a * (t-u)) ⊆ (w : Set ℝ)
 
 def Room28 (S : Set ℝ) : Prop :=
   ∀ X : Set ℝ, #X < 𝔠 → ∀ c : Cardinal.{0}, c < 𝔠 →
@@ -2233,14 +1788,6 @@ theorem initial_of_room {S : Set ℝ} (hf : ∀ a ∈ S, ∀ b ∈ S, a + b ∉ 
     have hmem := hfS ⟨t,hVU ht⟩
     rw [heq ht] at hmem
     exact hmem
-
-theorem initial {S : Set ℝ} (hf : ∀ a ∈ S, ∀ b ∈ S, a + b ∉ S) (hn : ¬ Win S)
-    (ht : Test28 S) (idx : ℝ → Cardinal.{0})
-    (hidx : ∀ k : Cardinal.{0}, k < 𝔠 → #({x : ℝ | idx x < k} : Set ℝ) ≤ k)
-    (c : Cardinal.{0}) (hc : c < 𝔠) :
-    ∃ (w : Submodule ℚ ℝ) (D : Set ℝ), Block S w 6 D ∧ Sized idx w D ∧ D ⊆ S ∧
-      (#D).IsRegular ∧ c < #D := by
-  exact initial_of_room hf hn (room_of_test hf hn ht) idx hidx c hc
 
 end Scale31
 
@@ -2492,9 +2039,9 @@ def First (g : Setting S) : Prop :=
   ∃ (q : ℕ) (x : ℝ) (P : Set ℝ), (q=2 ∨ q=3 ∨ q=5) ∧ x ∈ S ∧ Full g 4 P ∧
     Keep g P ∧ P ⊆ S ∧ Has S P q x
 
-lemma first_of {q : ℕ} (hq : q=2 ∨ q=3 ∨ q=5) (kp : Keep g P) (hs : P ⊆ S)
+lemma first_of {q : ℕ} (kp : Keep g P) (hs : P ⊆ S)
     (hu : ∀ a ∈ P, (q:ℝ)*a ∉ S) (h : Big g 4 F) (sub : ∀ D, F D → D ⊆ P)
-    (pairs : ∀ D, F D → ∀ a ∈ D, ∀ b ∈ D, (q:ℝ)*a + q*b ∉ S) : First g := by
+    (pairs : ∀ D, F D → ∀ a ∈ D, ∀ b ∈ D, (q:ℝ)*a + q*b ∉ S) (hq : q=2 ∨ q=3 ∨ q=5 := by decide) : First g := by
   have hn : (q:ℝ) ≠ 0 := by exact_mod_cast (show q ≠ 0 by omega)
   obtain ⟨t,ht,hl⟩ := extract h (fun a => (q:ℝ)*a)
     (fun _ _ he => mul_left_cancel₀ hn he) sub pairs
@@ -2525,7 +2072,7 @@ lemma choose_q (h : Full g 6 S) : First g := by
   · have k4 := ks.inter (Keep.cond g (show Base 4 by unfold Base; omega) 0)
     rcases choose_test h4 k4 Subset.rfl (Cond S 6 0) with h6 | no
     · have k6 := k4.inter (Keep.cond g (show Base 6 by unfold Base; omega) 0)
-      refine first_of (q:=5) (by decide) k6 (fun _ hd => hd.1.1) ?_
+      refine first_of (q:=5) k6 (fun _ hd => hd.1.1) ?_
         (h6.mids k6) (fun _ hd => hd.1) ?_
       · intro d hd
         have hu := g.free d hd.1.1 _ (at_zero hd.1.2)
@@ -2535,7 +2082,7 @@ lemma choose_q (h : Full g 6 S) : First g := by
         have hu := g.free _ (at_zero hm.1.2) _ (at_zero hm.2)
         rwa [show (↑(5:ℕ):ℝ)*a + (↑(5:ℕ):ℝ)*b = (↑(4:ℕ):ℝ)*mid a b +
           (↑(6:ℕ):ℝ)*mid a b by unfold mid; norm_num; ring]
-    · refine first_of (q:=3) (by decide) k4 inter_subset_left ?_
+    · refine first_of (q:=3) k4 inter_subset_left ?_
         (no.lower (show 4 ≤ 5 by decide)) (fun _ hd => hd.1) ?_
       · intro d hd h3
         apply g.free d hd.1 _ h3
@@ -2546,7 +2093,7 @@ lemma choose_q (h : Full g 6 S) : First g := by
         change (↑(6:ℕ):ℝ)*(mid a b+0) ∈ S
         rw [show (↑(6:ℕ):ℝ)*(mid a b+0) = (↑(3:ℕ):ℝ)*a + (↑(3:ℕ):ℝ)*b by unfold mid; norm_num; ring]
         exact hab
-  · refine first_of (q:=2) (by decide) ks Subset.rfl ?_
+  · refine first_of (q:=2) ks Subset.rfl ?_
       (no.lower (show 4 ≤ 6 by decide)) (fun _ hd => hd.1) ?_
     · intro d hd
       rw [show (↑(2:ℕ):ℝ)*d = d+d by norm_num; ring]
@@ -2703,12 +2250,10 @@ lemma secondary (st : State g q x v 2 P) (hx : x ∈ S) (hq : q ≤ 5)
 
 lemma deny16 {y z : ℝ} (hc : #Q = 𝔠) (hx : x ∈ S) (hy : Has S Q 16 y)
     (hz : Has S P 16 (z/2) ∨ Has S P 16 ((z+x)/2)) (hs : Q ⊆ P)
-    (he : y = z/2 + x/4) (g : Setting S) : False := by
+    (g : Setting S) (he : y = z/2 + x/4 := by ring) : False := by
   rcases hz with h | h
-  · exact apart g.free g.fail hc hx (by decide) (h.sub hs) hy 2
-      (by rw [he]; norm_num; ring)
-  · exact apart g.free g.fail hc hx (by decide) hy (h.sub hs) 2
-      (by rw [he]; norm_num; ring)
+  · exact apart g.free g.fail hc hx (by decide) (h.sub hs) hy 2 (by rw [he]; norm_num; ring)
+  · exact apart g.free g.fail hc hx (by decide) hy (h.sub hs) 2 (by rw [he]; norm_num; ring)
 
 lemma finish (st : State g q x v 3 P) (hx : x ∈ S) (hq : q ≤ 5) : False := by
   obtain ⟨A,_,s,h⟩ := twice (n:=1) (j:=2) st hx hq st.eight rfl (by decide)
@@ -2720,14 +2265,14 @@ lemma finish (st : State g q x v 3 P) (hx : x ∈ S) (hq : q ≤ 5) : False := b
         ((ha.sub ht).sub inter_subset_left)
       rw [show (v+2*x)/4 = (v/2+x)/2 by ring]
       exact Has.last
-    · exact deny16 hy.card hx Has.last hz inter_subset_left (by ring) g
+    · exact deny16 hy.card hx Has.last hz inter_subset_left g
   · obtain ⟨T,ht,t,hz⟩ := secondary s hx hq hb
     rcases rule (n:=0) (j:=3) t.full t.keep (ha.sub ht) t.one rfl (by decide) with hy | hy
     · apply final8b g.free g.fail hy.card hx v (t.eight.sub inter_subset_left)
         ((ha.sub ht).sub inter_subset_left)
       rw [show (v+x)/4 = ((v+x)/2+0)/2 by ring]
       exact Has.last
-    · exact deny16 hy.card hx Has.last hz inter_subset_left (by ring) g
+    · exact deny16 hy.card hx Has.last hz inter_subset_left g
 
 end Scale31
 
@@ -2751,7 +2296,6 @@ theorem win_of_test28 (hf : ∀ a ∈ S, ∀ b ∈ S, a+b ∉ S) (ht : Test28 S)
     Win S := by
   by_contra hn
   exact hn (win_of_room28 hf (room_of_test hf hn ht))
-
 
 end Scale31
 

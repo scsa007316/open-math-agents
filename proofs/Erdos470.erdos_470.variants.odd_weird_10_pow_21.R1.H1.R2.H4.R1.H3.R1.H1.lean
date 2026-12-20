@@ -51,13 +51,6 @@ theorem foldr_of_tailFits : ∀ {p : ℕ} {ys : Coordinates}, TailFits p ys →
   | _, [], _ => trivial
   | _, (_, _) :: _, ⟨h1, h2, h3, h4, h5, h6⟩ => ⟨h1, h2, h3, h4, h5, foldr_of_tailFits h6⟩
 
-def PrimeCoordinates (xs : Coordinates) : Prop :=
-  (∀ x ∈ xs, x.1.Prime) ∧ xs.Pairwise (fun x y => x.1 < y.1)
-
-theorem primeCoordinates_right' {xs ys : Coordinates} (h : PrimeCoordinates (xs ++ ys)) :
-    PrimeCoordinates ys :=
-  ⟨fun x hx => h.1 x (List.mem_append_right _ hx), (List.pairwise_append.mp h.2).2.1⟩
-
 def primeCoordinates (n : ℕ) : List (ℕ × ℕ) :=
   n.primeFactors.sort.map (fun p => (p, n.factorization p))
 

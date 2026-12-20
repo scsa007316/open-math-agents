@@ -174,31 +174,11 @@ private lemma validIvs_subsetSumIvs : ∀ (l : List ℕ), l.Nodup → ValidIvs l
     have hstep := validIvs_stepIvs hnot ih
     simpa [subsetSumIvs, List.toFinset_cons] using hstep
 
-private def nodupBool : List ℕ → Bool
-  | [] => true
-  | x :: xs => !(xs.contains x) && nodupBool xs
-
-private lemma nodup_of_nodupBool : ∀ {l : List ℕ}, nodupBool l = true → l.Nodup
-  | [], _ => List.nodup_nil
-  | x :: xs, h => by
-    simp only [nodupBool, Bool.and_eq_true, Bool.not_eq_true'] at h
-    refine List.nodup_cons.mpr ⟨?_, nodup_of_nodupBool h.2⟩
-    intro hmem
-    have : xs.contains x = true := List.contains_iff_mem.mpr hmem
-    rw [h.1] at this; cases this
-
 private lemma validIvs_sub {A B : Finset ℕ} {ivs : List (ℕ × ℕ)} (hAB : A ⊆ B) (h : ValidIvs A ivs) :
     ValidIvs B ivs := by
   intro iv hiv t h1 h2
   obtain ⟨T, hT, hs⟩ := h iv hiv t h1 h2
   exact ⟨T, hT.trans hAB, hs⟩
-
-private def insD (x : ℕ) : List ℕ → List ℕ
-  | [] => [x]
-  | y :: ys => bif Nat.ble y x then x :: y :: ys else y :: insD x ys
-
-private def divsD (fs : List (ℕ × ℕ)) : List ℕ :=
-  (fs.foldr (fun pe acc => acc.flatMap (fun d => (List.range (pe.2 + 1)).map (fun i => d * pe.1 ^ i))) [1]).foldr insD []
 
 private def containedB (ivs' ivs : List (ℕ × ℕ)) : Bool :=
   ivs'.all (fun iv => ivs.any (fun iv0 => decide (iv0.1 ≤ iv.1) && decide (iv.2 ≤ iv0.2)))
@@ -240,12 +220,11 @@ private lemma combine {A q B : ℕ} (hA : 0 < A) (hq : q.Prime) (hqA : ¬ q ∣ 
     rw [Finset.sum_union hdisj, Finset.sum_image
       (fun a _ b _ h => Nat.eq_of_mul_eq_mul_left hq.pos h), Finset.mul_sum]
 
-private lemma sig_mul_pow {A q : ℕ} (hq : q.Prime) (hqA : ¬ q ∣ A) (j : ℕ) :
+private lemma sig_mul_pow {A q : ℕ} (hqA : ¬ q ∣ A) (j : ℕ) (hq : q.Prime := by norm_num) :
     ∑ d ∈ (A * q ^ j).divisors, d = (∑ d ∈ A.divisors, d) * sigmaPE q j := by
   rw [sum_divisors_mul_coprime
     (Nat.Coprime.pow_right _ ((Nat.Prime.coprime_iff_not_dvd hq).mpr hqA).symm),
     sum_divisors_prime_pow_eq_sigmaPE hq]
-
 
 private lemma sigmaPE_one (q : ℕ) : sigmaPE q 1 = q + 1 := by
   simp only [sigmaPE]; ring
@@ -367,10 +346,10 @@ private lemma step {A q : ℕ} (hA : 19425 ≤ A) (hP0 : 19425 ∣ A) (hq : q.Pr
     have hBpos : 0 < A * q ^ j := Nat.mul_pos (by omega) (by omega)
     have hAleB : A ≤ A * q ^ j := Nat.le_mul_of_pos_right A hX
     have hN : A * q ^ (j + 1) = q * (A * q ^ j) := by rw [pow_succ]; ring
-    have hσB := sig_mul_pow hq hqA j
+    have hσB := sig_mul_pow hqA j hq
     have hσN : ∑ d ∈ (A * q ^ (j + 1)).divisors, d =
         (∑ d ∈ A.divisors, d) + q * ∑ d ∈ (A * q ^ j).divisors, d := by
-      rw [sig_mul_pow hq hqA (j + 1), sigmaPE_succ_eq, hσB]; ring
+      rw [sig_mul_pow hqA (j + 1) hq, sigmaPE_succ_eq, hσB]; ring
     have hsA := sum_div_split (show 0 < A by omega)
     have hAσ : A ≤ ∑ d ∈ A.divisors, d := by omega
     have hmono : (∑ d ∈ A.divisors, d) + A * q ^ j ≤ (∑ d ∈ (A * q ^ j).divisors, d) + A := by
@@ -400,8 +379,8 @@ private lemma step {A q : ℕ} (hA : 19425 ≤ A) (hP0 : 19425 ∣ A) (hq : q.Pr
 
 private lemma grow' {A q : ℕ} (hA : 19425 ≤ A) (hP0 : 19425 ∣ A) (hP : PP A)
     (hr : 1982 * A ≤ 1000 * ∑ d ∈ A.divisors, d)
-    (hq : q.Prime) (hqA : ¬ q ∣ A) (hlo : 37 ≤ q)
-    (h1 : 2 * q + 35 + A ≤ ∑ d ∈ A.divisors, d) (e : ℕ) :
+    (hq : q.Prime) (hqA : ¬ q ∣ A)
+    (h1 : 2 * q + 35 + A ≤ ∑ d ∈ A.divisors, d) (e : ℕ) (hlo : 37 ≤ q := by omega) :
     PP (A * q ^ e) ∧ 1982 * (A * q ^ e) ≤ 1000 * ∑ d ∈ (A * q ^ e).divisors, d := by
   have h2 : (∑ d ∈ A.divisors, d) + 36 * q + q * A ≤ q * ∑ d ∈ A.divisors, d := by
     have k1 : q * (1982 * A) ≤ q * (1000 * ∑ d ∈ A.divisors, d) := Nat.mul_le_mul_left q hr
@@ -412,7 +391,7 @@ private lemma grow' {A q : ℕ} (hA : 19425 ≤ A) (hP0 : 19425 ∣ A) (hP : PP 
     rw [e1, e2] at k1
     omega
   refine ⟨step hA hP0 hq hqA hP h1 h2 e, ?_⟩
-  rw [sig_mul_pow hq hqA e]
+  rw [sig_mul_pow hqA e hq]
   calc 1982 * (A * q ^ e) = (1982 * A) * q ^ e := by ring
     _ ≤ (1000 * ∑ d ∈ A.divisors, d) * q ^ e := Nat.mul_le_mul_right _ hr
     _ ≤ (1000 * ∑ d ∈ A.divisors, d) * sigmaPE q e := Nat.mul_le_mul_left _ (sigmaPE_ge_pow q e)
@@ -422,7 +401,7 @@ private lemma grow {A q : ℕ} (hA : 19425 ≤ A) (hP0 : 19425 ∣ A) (hP : PP A
     (hr : 1982 * A ≤ 1000 * ∑ d ∈ A.divisors, d)
     (hq : q.Prime) (hqA : ¬ q ∣ A) (hlo : 37 ≤ q) (hs : 3 * q + 38 ≤ A) (e : ℕ) :
     PP (A * q ^ e) ∧ 1982 * (A * q ^ e) ≤ 1000 * ∑ d ∈ (A * q ^ e).divisors, d :=
-  grow' hA hP0 hP hr hq hqA hlo (by omega) e
+  grow' hA hP0 hP hr hq hqA (by omega) e hlo
 
 private lemma size_ok {A q k M : ℕ} (QB : ℕ) (h : A * q ^ k < 10 ^ 21) (hM : M ≤ A)
     (hc : 3 * QB + 38 ≤ M + 3) (hbig : 10 ^ 21 ≤ M * QB ^ k) : 3 * q + 38 ≤ A := by
@@ -433,18 +412,18 @@ private lemma size_ok {A q k M : ℕ} (QB : ℕ) (h : A * q ^ k < 10 ^ 21) (hM :
 
 private lemma carry {A q g e : ℕ} (hq : q.Prime) (hqA : ¬ q ∣ A) (h1 : g ∣ ∑ d ∈ A.divisors, d)
     (h2 : g ∣ 2 * A) : g ∣ ∑ d ∈ (A * q ^ e).divisors, d ∧ g ∣ 2 * (A * q ^ e) :=
-  ⟨by rw [sig_mul_pow hq hqA e]; exact Dvd.dvd.mul_right h1 _,
+  ⟨by rw [sig_mul_pow hqA e hq]; exact Dvd.dvd.mul_right h1 _,
    by rw [← mul_assoc]; exact Dvd.dvd.mul_right h2 _⟩
 
 /- ### The last prime: g divides sigma(n) - 2n and 2b - sigma(b) for b = n/r -/
 
 private lemma finish {A r e g : ℕ} (hA : 19425 ≤ A) (hP0 : 19425 ∣ A) (hP : PP A)
     (hr0 : 1982 * A ≤ 1000 * ∑ d ∈ A.divisors, d)
-    (hr : r.Prime) (hrA : ¬ r ∣ A) (hlo : 131 ≤ r) (he : 0 < e)
+    (hr : r.Prime) (hrA : ¬ r ∣ A) (he : 0 < e)
     (hg1 : g ∣ ∑ d ∈ A.divisors, d) (hg2 : g ∣ 2 * A) (_hgm : 3 ≤ g) (hho : holesOK g = true)
     (hNlt : A * r ^ e < 10 ^ 21) (hAbig : 10 ^ 11 ≤ A)
     (hab : (A * r ^ e).Abundant)
-    (hdef : ∀ d ∈ (A * r ^ e).properDivisors, d.Deficient) :
+    (hdef : ∀ d ∈ (A * r ^ e).properDivisors, d.Deficient) (hlo : 131 ≤ r := by omega) :
     (A * r ^ e).Pseudoperfect := by
   obtain ⟨k, rfl⟩ : ∃ k, e = k + 1 := ⟨e - 1, by omega⟩
   have hr2 := hr.two_le
@@ -463,10 +442,10 @@ private lemma finish {A r e g : ℕ} (hA : 19425 ≤ A) (hP0 : 19425 ∣ A) (hP 
   unfold Nat.Abundant at hab
   have hsB := sum_div_split hBpos
   have hsN := sum_div_split hNpos
-  have hσB := sig_mul_pow hr hrA k
+  have hσB := sig_mul_pow hrA k hr
   have hσN : ∑ d ∈ (A * r ^ (k + 1)).divisors, d =
       (∑ d ∈ A.divisors, d) + r * ∑ d ∈ (A * r ^ k).divisors, d := by
-    rw [sig_mul_pow hr hrA (k + 1), sigmaPE_succ_eq, hσB]; ring
+    rw [sig_mul_pow hrA (k + 1) hr, sigmaPE_succ_eq, hσB]; ring
   have gB := carry (e := k) hr hrA hg1 hg2
   have gN := carry (e := k + 1) hr hrA hg1 hg2
   have gD : g ∣ 2 * (A * r ^ k) - ∑ d ∈ (A * r ^ k).divisors, d := Nat.dvd_sub gB.2 gB.1
@@ -481,7 +460,7 @@ private lemma finish {A r e g : ℕ} (hA : 19425 ≤ A) (hP0 : 19425 ∣ A) (hP 
   have hr_le : A * r ≤ A * r ^ (k + 1) := Nat.mul_le_mul_left A (Nat.le_self_pow (Nat.succ_ne_zero k) r)
   have hr_lt : r < 10 ^ 10 := by clear * - hr_le hNlt hAbig; nlinarith
   have h1 : 2 * r + 35 + A ≤ ∑ d ∈ A.divisors, d := by clear * - hr0 hAbig hr_lt; omega
-  obtain ⟨hPN, -⟩ := grow' hA hP0 hP hr0 hr hrA (by omega) h1 (k + 1)
+  obtain ⟨hPN, -⟩ := grow' hA hP0 hP hr0 hr hrA h1 (k + 1)
   have hP0N : 19425 ∣ A * r ^ (k + 1) := Dvd.dvd.mul_right hP0 _
   have hP0le : 19425 ≤ A * r ^ (k + 1) := by rw [hN]; nlinarith
   have K1 : 2 * (A * r ^ (k + 1)) < ∑ d ∈ (A * r ^ (k + 1)).divisors, d := by omega
@@ -632,10 +611,10 @@ private lemma smallDiv_false {q : ℕ} (hq : q.Prime) : smallDiv q = false := by
   have hdq : d ∣ q := Nat.dvd_of_mod_eq_zero hm
   rcases hq.eq_one_or_self_of_dvd d hdq with h1 | h1 <;> omega
 
-private lemma ndvd_mul2 {q a b : ℕ} (hq : q.Prime) (h1 : ¬ q ∣ a) (h2 : ¬ q ∣ b) : ¬ q ∣ a * b :=
+private lemma ndvd_mul2 {q a b : ℕ} (h1 : ¬ q ∣ a) (h2 : ¬ q ∣ b) (hq : q.Prime := by norm_num) : ¬ q ∣ a * b :=
   fun h => ((Nat.Prime.dvd_mul hq).mp h).elim h1 h2
 
-private lemma ndvd_pow {q p e : ℕ} (hq : q.Prime) (hp : p.Prime) (hne : q ≠ p) : ¬ q ∣ p ^ e :=
+private lemma ndvd_pow {q p e : ℕ} (hq : q.Prime) (hne : q ≠ p) (hp : p.Prime := by norm_num) : ¬ q ∣ p ^ e :=
   fun h => hne ((Nat.prime_dvd_prime_iff_eq hq hp).mp (hq.dvd_of_dvd_pow h))
 
 /- ### s199: small-gcd cases by a tree over the middle primes and a direct check on the last prime -/
@@ -715,35 +694,6 @@ private lemma jmp_nd {A q S : ℕ} (hS : S < 2 * A) (h : q ≤ S / (2 * A - S)) 
   rw [e1, e2]
   omega
 
-private def segQ (rec : ℕ → ℕ → ℕ → ℕ → Bool) (j cap num den : ℕ) : ℕ → ℕ → Bool
-  | 0, _ => true
-  | n + 1, q => (sv q || eloop rec j q cap num den 100 q (q + 1)) && segQ rec j cap num den n (q + 2)
-
-private lemma qloop_seg (rec : ℕ → ℕ → ℕ → ℕ → Bool) (j cap num den : ℕ) :
-    ∀ n m q, segQ rec j cap num den n q = true →
-      qloop rec j m (q + 2 * n) cap num den = true → qloop rec j (m + n) q cap num den = true
-  | 0, m, q, _, h => by simpa using h
-  | n + 1, m, q, hs, h => by
-    simp only [segQ, Bool.and_eq_true] at hs
-    have h' := qloop_seg rec j cap num den n m (q + 2) hs.2
-      (by rwa [show q + 2 + 2 * n = q + 2 * (n + 1) by ring])
-    rw [show m + (n + 1) = (m + n) + 1 by ring, qloop, h', hs.1]
-    simp
-
-private lemma seg_one1 {rec : ℕ → ℕ → ℕ → ℕ → Bool} {j cap num den q : ℕ}
-    (h : eloop rec j q cap num den 100 q (q + 1) = true) : segQ rec j cap num den 1 q = true := by
-  simp [segQ, h]
-
-private lemma eloop_cons {rec : ℕ → ℕ → ℕ → ℕ → Bool} {j q cap num den n pw s : ℕ}
-    (h1 : (gtest (num * s) (den * pw) || rec (q + 2) (cap / pw) (num * s) (den * pw)) = true)
-    (h2 : eloop rec j q cap num den n (pw * q) (1 + q * s) = true) :
-    eloop rec j q cap num den (n + 1) pw s = true := by
-  rw [eloop, h1, h2]
-  simp
-
-private lemma rec_ok {a b : Bool} (h : b = true) : (a || b) = true := by simp [h]
-
-
 private def tailC : ℕ → ℕ → ℕ → ℕ → Prop
   | 0, lo, A, N => ∃ r f, N = A * r ^ f ∧ r.Prime ∧ lo ≤ r ∧ ¬ r ∣ A ∧ 0 < f ∧
       PP A ∧ 1982 * A ≤ 1000 * ∑ d ∈ A.divisors, d
@@ -771,7 +721,7 @@ private lemma gcd_tail : ∀ (k lo A N g : ℕ), tailC k lo A N → 19425 ≤ A 
     N.Abundant → (∀ d ∈ N.properDivisors, d.Deficient) → N.Pseudoperfect
   | 0, lo, A, N, g, h, hA, hP0, hlo, hg1, hg2, hgm, hho, hNlt, hAbig, hab, hdef => by
     obtain ⟨r, f, rfl, hr, hrlo, hrA, hf, hPP, hr0⟩ := h
-    exact finish hA hP0 hPP hr0 hr hrA (by omega) hf hg1 hg2 hgm hho hNlt hAbig hab hdef
+    exact finish hA hP0 hPP hr0 hr hrA hf hg1 hg2 hgm hho hNlt hAbig hab hdef
   | k + 1, lo, A, N, g, h, hA, hP0, hlo, hg1, hg2, hgm, hho, hNlt, hAbig, hab, hdef => by
     obtain ⟨q, e, hq, hqlo, hqA, he, ht⟩ := h
     have c := carry (e := e) hq hqA hg1 hg2
@@ -897,7 +847,7 @@ private lemma leaf_sound {lo cap A r f : ℕ} (hA : 19425 ≤ A) (hP0 : 19425 �
   have hAdef := hdef _ hAmem
   unfold Nat.Deficient at hAdef
   have hsA := sum_div_split hApos
-  have hσN := sig_mul_pow hr hrA f
+  have hσN := sig_mul_pow hrA f hr
   unfold Nat.Abundant at hab
   have hsN := sum_div_split hNpos
   have K1 : 2 * (A * r ^ f) < ∑ d ∈ (A * r ^ f).divisors, d := by omega
@@ -915,12 +865,12 @@ private lemma leaf_sound {lo cap A r f : ℕ} (hA : 19425 ≤ A) (hP0 : 19425 �
     have hBdef := hdef _ hBmem
     unfold Nat.Deficient at hBdef
     have hsB := sum_div_split hBpos
-    have hσB := sig_mul_pow hr hrA 1
+    have hσB := sig_mul_pow hrA 1 hr
     rw [pow_one, sigmaPE_one] at hσB
     omega
   rw [hσN] at K1
   obtain ⟨h1, hbad⟩ := leaf_bad hr2 hlo hf hcap (by omega) K1 K2 hok
-  obtain ⟨hPN, -⟩ := grow' hA hP0 hP hr0 hr hrA (by omega) h1 f
+  obtain ⟨hPN, -⟩ := grow' hA hP0 hP hr0 hr hrA h1 f
   have hP0N : 19425 ∣ A * r ^ f := Dvd.dvd.mul_right hP0 _
   have hP0le : 19425 ≤ A * r ^ f := le_trans hA (Nat.le_mul_of_pos_right A (by omega))
   have K1' : 2 * (A * r ^ f) < ∑ d ∈ (A * r ^ f).divisors, d := by rw [hσN]; exact K1
@@ -958,7 +908,7 @@ private lemma tail_sig : ∀ (k lo A N : ℕ), tailC k lo A N → 0 < A → ∀ 
     (∑ d ∈ N.divisors, d) * (A * tD l k) ≤ (∑ d ∈ A.divisors, d) * (N * tN l k)
   | 0, lo, A, N, h, hA, l, hl, hllo => by
     obtain ⟨r, f, rfl, hr, hlo, hrA, hf, -, -⟩ := h
-    rw [sig_mul_pow hr hrA f]
+    rw [sig_mul_pow hrA f hr]
     have kr := sig_ratio f hl (hllo.trans hlo)
     simp only [tD, tN]
     calc (∑ d ∈ A.divisors, d) * sigmaPE r f * (A * (l - 1))
@@ -969,7 +919,7 @@ private lemma tail_sig : ∀ (k lo A N : ℕ), tailC k lo A N → 0 < A → ∀ 
     obtain ⟨q, e, hq, hqlo, hqA, he, ht⟩ := h
     have hpos : 0 < q ^ e := pow_pos hq.pos e
     have ih := tail_sig k (q + 2) (A * q ^ e) N ht (Nat.mul_pos hA hpos) (l + 2) (by omega) (by omega)
-    rw [sig_mul_pow hq hqA e] at ih
+    rw [sig_mul_pow hqA e hq] at ih
     have kr := sig_ratio e hl (hllo.trans hqlo)
     simp only [tD, tN]
     have k1 : (∑ d ∈ N.divisors, d) * (A * ((l - 1) * tD (l + 2) k)) * q ^ e ≤
@@ -987,54 +937,6 @@ private lemma ab_cut {k lo A N : ℕ} (ht : tailC k lo A N) (hA : 0 < A) (hlo : 
   rcases Nat.eq_zero_or_pos N with rfl | hN
   · simp [Nat.Abundant] at hab
   have h1 := tail_sig k lo A N ht hA lo hlo le_rfl
-  have hD := tD_pos k lo hlo
-  have hs := sum_div_split hN
-  unfold Nat.Abundant at hab
-  have h2 : (∑ d ∈ N.divisors, d) * (A * tD lo k) ≤ (2 * N) * (A * tD lo k) := by
-    calc (∑ d ∈ N.divisors, d) * (A * tD lo k) ≤ (∑ d ∈ A.divisors, d) * (N * tN lo k) := h1
-      _ = N * ((∑ d ∈ A.divisors, d) * tN lo k) := by ring
-      _ ≤ N * (2 * A * tD lo k) := Nat.mul_le_mul_left _ hc
-      _ = (2 * N) * (A * tD lo k) := by ring
-  have h3 := Nat.le_of_mul_le_mul_right h2 (Nat.mul_pos hA hD)
-  omega
-
-private def tailA : ℕ → ℕ → ℕ → ℕ → Prop
-  | 0, lo, A, N => ∃ r f, N = A * r ^ f ∧ r.Prime ∧ lo ≤ r ∧ ¬ r ∣ A ∧ 0 < f
-  | k + 1, lo, A, N => ∃ q e, q.Prime ∧ lo ≤ q ∧ ¬ q ∣ A ∧ 0 < e ∧ tailA k (q + 2) (A * q ^ e) N
-
-private lemma tail_sigA : ∀ (k lo A N : ℕ), tailA k lo A N → 0 < A → ∀ l, 2 ≤ l → l ≤ lo →
-    (∑ d ∈ N.divisors, d) * (A * tD l k) ≤ (∑ d ∈ A.divisors, d) * (N * tN l k)
-  | 0, lo, A, N, h, hA, l, hl, hllo => by
-    obtain ⟨r, f, rfl, hr, hlo, hrA, hf⟩ := h
-    rw [sig_mul_pow hr hrA f]
-    have kr := sig_ratio f hl (hllo.trans hlo)
-    simp only [tD, tN]
-    calc (∑ d ∈ A.divisors, d) * sigmaPE r f * (A * (l - 1))
-        = (∑ d ∈ A.divisors, d) * A * (sigmaPE r f * (l - 1)) := by ring
-      _ ≤ (∑ d ∈ A.divisors, d) * A * (r ^ f * l) := Nat.mul_le_mul_left _ kr
-      _ = (∑ d ∈ A.divisors, d) * (A * r ^ f * l) := by ring
-  | k + 1, lo, A, N, h, hA, l, hl, hllo => by
-    obtain ⟨q, e, hq, hqlo, hqA, he, ht⟩ := h
-    have hpos : 0 < q ^ e := pow_pos hq.pos e
-    have ih := tail_sigA k (q + 2) (A * q ^ e) N ht (Nat.mul_pos hA hpos) (l + 2) (by omega) (by omega)
-    rw [sig_mul_pow hq hqA e] at ih
-    have kr := sig_ratio e hl (hllo.trans hqlo)
-    simp only [tD, tN]
-    have k1 : (∑ d ∈ N.divisors, d) * (A * ((l - 1) * tD (l + 2) k)) * q ^ e ≤
-        (∑ d ∈ A.divisors, d) * (N * (l * tN (l + 2) k)) * q ^ e := by
-      calc (∑ d ∈ N.divisors, d) * (A * ((l - 1) * tD (l + 2) k)) * q ^ e
-          = (∑ d ∈ N.divisors, d) * (A * q ^ e * tD (l + 2) k) * (l - 1) := by ring
-        _ ≤ (∑ d ∈ A.divisors, d) * sigmaPE q e * (N * tN (l + 2) k) * (l - 1) := Nat.mul_le_mul_right _ ih
-        _ = (∑ d ∈ A.divisors, d) * (N * tN (l + 2) k) * (sigmaPE q e * (l - 1)) := by ring
-        _ ≤ (∑ d ∈ A.divisors, d) * (N * tN (l + 2) k) * (q ^ e * l) := Nat.mul_le_mul_left _ kr
-        _ = (∑ d ∈ A.divisors, d) * (N * (l * tN (l + 2) k)) * q ^ e := by ring
-    exact Nat.le_of_mul_le_mul_right k1 hpos
-
-private lemma ab_cutA {k lo A N : ℕ} (ht : tailA k lo A N) (hA : 0 < A) (hlo : 2 ≤ lo)
-    (hc : (∑ d ∈ A.divisors, d) * tN lo k ≤ 2 * A * tD lo k) (hab : N.Abundant) : False := by
-  rcases Nat.eq_zero_or_pos N with rfl | hN
-  · simp [Nat.Abundant] at hab
-  have h1 := tail_sigA k lo A N ht hA lo hlo le_rfl
   have hD := tD_pos k lo hlo
   have hs := sum_div_split hN
   unfold Nat.Abundant at hab
@@ -1068,7 +970,7 @@ private lemma gBB_sound : ∀ (k lo cap A N : ℕ), gBB k lo cap (∑ d ∈ A.di
     rw [hNdiv] at hcap
     have hqk : q ^ (k + 1) ≤ M := le_trans (Nat.pow_le_pow_left (by omega) _) hM
     have hM2 : 2 ≤ M := le_trans (by omega) (le_trans (Nat.le_self_pow (Nat.succ_ne_zero k) (q + 2)) hM)
-    have hσq := sig_mul_pow hq hqA e
+    have hσq := sig_mul_pow hqA e hq
     have hdvN : A * q ^ e ∣ N := ⟨M, hNM⟩
     have hltN : A * q ^ e < N := by
       have := Nat.mul_le_mul_left (A * q ^ e) hM2
@@ -1153,13 +1055,12 @@ private lemma gBB_sound : ∀ (k lo cap A N : ℕ), gBB k lo cap (∑ d ∈ A.di
     by_cases hqj : q < jmp lo (∑ d ∈ A.divisors, d) A
     · exfalso
       have hq1 := jmp_nd (by omega) (hj3 q hqodd hqlo hqj)
-      have hσ1 := sig_mul_pow hq hqA 1
+      have hσ1 := sig_mul_pow hqA 1 hq
       rw [pow_one, sigmaPE_one] at hσ1
       have hd1 : A * q ∣ N := Dvd.dvd.trans (Nat.mul_dvd_mul_left A (dvd_pow_self q he.ne')) hdvN
       have hl1 : A * q < N := lt_of_le_of_lt (Nat.mul_le_mul_left A (Nat.le_self_pow he.ne' q)) hltN
       exact nd_contra hdef hd1 hl1 (by rw [hσ1]; exact hq1)
     · exact keyQ 100000 _ hj2 hj1 (by omega) h
-
 
 private lemma tNtD_base {a b : ℕ} (h : a ≤ b) (h1 : 1 ≤ a) : b * (a - 1) ≤ a * (b - 1) := by
   obtain ⟨x, rfl⟩ : ∃ x, a = x + 1 := ⟨a - 1, by omega⟩
@@ -1186,25 +1087,25 @@ private def SF (b1 b2 b3 : ℕ) : ℕ := sigmaPE 3 1 * sigmaPE 5 b1 * sigmaPE 7 
 
 private lemma sigPF (b1 b2 b3 : ℕ) : ∑ d ∈ (PF b1 b2 b3).divisors, d = SF b1 b2 b3 := by
   unfold PF SF
-  rw [sig_mul_pow (A := 3 ^ 1 * 5 ^ b1 * 7 ^ 1 * 37 ^ b2) (q := 67) (by norm_num)
-      (ndvd_mul2 (by norm_num) (ndvd_mul2 (by norm_num) (ndvd_mul2 (by norm_num)
-        (ndvd_pow (by norm_num) (by norm_num) (by norm_num)) (ndvd_pow (by norm_num) (by norm_num) (by norm_num)))
-        (ndvd_pow (by norm_num) (by norm_num) (by norm_num))) (ndvd_pow (by norm_num) (by norm_num) (by norm_num))) b3,
-    sig_mul_pow (A := 3 ^ 1 * 5 ^ b1 * 7 ^ 1) (q := 37) (by norm_num)
-      (ndvd_mul2 (by norm_num) (ndvd_mul2 (by norm_num)
-        (ndvd_pow (by norm_num) (by norm_num) (by norm_num)) (ndvd_pow (by norm_num) (by norm_num) (by norm_num)))
-        (ndvd_pow (by norm_num) (by norm_num) (by norm_num))) b2,
-    sig_mul_pow (A := 3 ^ 1 * 5 ^ b1) (q := 7) (by norm_num)
-      (ndvd_mul2 (by norm_num) (ndvd_pow (by norm_num) (by norm_num) (by norm_num)) (ndvd_pow (by norm_num) (by norm_num) (by norm_num))) 1,
-    sig_mul_pow (A := 3 ^ 1) (q := 5) (by norm_num) (ndvd_pow (by norm_num) (by norm_num) (by norm_num)) b1,
+  rw [sig_mul_pow (A := 3 ^ 1 * 5 ^ b1 * 7 ^ 1 * 37 ^ b2) (q := 67)
+      (ndvd_mul2 (ndvd_mul2 (ndvd_mul2
+        (ndvd_pow (by norm_num) (by norm_num)) (ndvd_pow (by norm_num) (by norm_num)))
+        (ndvd_pow (by norm_num) (by norm_num))) (ndvd_pow (by norm_num) (by norm_num))) b3,
+    sig_mul_pow (A := 3 ^ 1 * 5 ^ b1 * 7 ^ 1) (q := 37)
+      (ndvd_mul2 (ndvd_mul2
+        (ndvd_pow (by norm_num) (by norm_num)) (ndvd_pow (by norm_num) (by norm_num)))
+        (ndvd_pow (by norm_num) (by norm_num))) b2,
+    sig_mul_pow (A := 3 ^ 1 * 5 ^ b1) (q := 7)
+      (ndvd_mul2 (ndvd_pow (by norm_num) (by norm_num)) (ndvd_pow (by norm_num) (by norm_num))) 1,
+    sig_mul_pow (A := 3 ^ 1) (q := 5) (ndvd_pow (by norm_num) (by norm_num)) b1,
     sum_divisors_prime_pow_eq_sigmaPE (by norm_num)]
 
-private lemma ndvdPF {b1 b2 b3 q : ℕ} (hq : q.Prime) (h : 67 < q) : ¬ q ∣ PF b1 b2 b3 := by
+private lemma ndvdPF {b1 b2 b3 q : ℕ} (hq : q.Prime) (h : 67 < q := by omega) : ¬ q ∣ PF b1 b2 b3 := by
   unfold PF
-  exact ndvd_mul2 hq (ndvd_mul2 hq (ndvd_mul2 hq (ndvd_mul2 hq
-    (ndvd_pow hq (by norm_num) (by omega)) (ndvd_pow hq (by norm_num) (by omega)))
-    (ndvd_pow hq (by norm_num) (by omega))) (ndvd_pow hq (by norm_num) (by omega)))
-    (ndvd_pow hq (by norm_num) (by omega))
+  exact ndvd_mul2 (ndvd_mul2 (ndvd_mul2 (ndvd_mul2
+    (ndvd_pow hq (by omega)) (ndvd_pow hq (by omega)) hq)
+    (ndvd_pow hq (by omega)) hq) (ndvd_pow hq (by omega)) hq)
+    (ndvd_pow hq (by omega)) hq
 
 private lemma P0_le {b1 b2 b3 : ℕ} (hb1 : 3 ≤ b1) (hb2 : 1 ≤ b2) (hb3 : 1 ≤ b3) : 6507375 ≤ PF b1 b2 b3 := by
   unfold PF
@@ -1257,7 +1158,7 @@ private lemma bump {m a q w : ℕ} (hq : q.Prime) (hqm : ¬ q ∣ m) (hm : 0 < m
   have hN : m * q ^ (a + 1) = q * (m * q ^ a) := by rw [pow_succ]; ring
   have hσN : ∑ d ∈ (q * (m * q ^ a)).divisors, d =
       (∑ d ∈ m.divisors, d) + q * ∑ d ∈ (m * q ^ a).divisors, d := by
-    rw [← hN, sig_mul_pow hq hqm (a + 1), sigmaPE_succ_eq, sig_mul_pow hq hqm a]; ring
+    rw [← hN, sig_mul_pow hqm (a + 1) hq, sigmaPE_succ_eq, sig_mul_pow hqm a hq]; ring
   have hsA := sum_div_split hApos
   have hsN := sum_div_split (Nat.mul_pos hq.pos hApos)
   have hsub : (m * q ^ a).properDivisors ⊆ (q * (m * q ^ a)).properDivisors := by
@@ -1295,9 +1196,9 @@ private lemma bump {m a q w : ℕ} (hq : q.Prime) (hqm : ¬ q ∣ m) (hm : 0 < m
     have := Finset.sum_sdiff (f := fun d : ℕ => d) hU
     omega
 
-private lemma run_of {M lo hi : ℕ} {ds : List ℕ} (hM : 0 < M)
+private lemma run_of {M lo hi : ℕ} {ds : List ℕ} (hM : 0 < M := by norm_num)
     (hok : (descB ds && ds.all (fun d => decide (M % d = 0)) &&
-      containedB [(lo, hi)] (subsetSumIvs ds)) = true) :
+      containedB [(lo, hi)] (subsetSumIvs ds)) = true := by decide +kernel) :
     ∀ s, lo ≤ s → s ≤ hi → ∃ U ⊆ M.divisors, ∑ d ∈ U, d = s := by
   simp only [Bool.and_eq_true] at hok
   obtain ⟨⟨hnd, hdv⟩, hc⟩ := hok
@@ -1311,19 +1212,19 @@ private lemma run_of {M lo hi : ℕ} {ds : List ℕ} (hM : 0 < M)
   exact validIvs_contained hv hc _ (List.mem_singleton_self _) s h1 h2
 
 private lemma run37 : ∀ s, 18 ≤ s → s ≤ 18 + 37 - 1 → ∃ U ⊆ (2625 : ℕ).divisors, ∑ d ∈ U, d = s :=
-  run_of (ds := [35, 25, 21, 15, 7, 5, 3, 1]) (by norm_num) (by decide +kernel)
+  run_of (ds := [35, 25, 21, 15, 7, 5, 3, 1])
 
 private lemma run67 : ∀ s, 18 ≤ s → s ≤ 18 + 67 - 1 → ∃ U ⊆ (2625 : ℕ).divisors, ∑ d ∈ U, d = s :=
-  run_of (ds := [35, 25, 21, 15, 7, 5, 3, 1]) (by norm_num) (by decide +kernel)
+  run_of (ds := [35, 25, 21, 15, 7, 5, 3, 1])
 
-private lemma bp_prime {q : ℕ} (hq : q.Prime) (hqlo : 37 ≤ q) (hqhi : q ≤ 67)
+private lemma bp_prime {q : ℕ}
     (hrun0 : ∀ s, 18 ≤ s → s ≤ 18 + q - 1 → ∃ U ⊆ (2625 : ℕ).divisors, ∑ d ∈ U, d = s)
     {m a : ℕ} (hqm : ¬ q ∣ m) (hm0 : 2625 ∣ m) (ha : 1 ≤ a) (hA : 6507375 ≤ m * q ^ a)
-    (hP : PP (m * q ^ a)) (hr : 1982 * (m * q ^ a) ≤ 1000 * ∑ d ∈ (m * q ^ a).divisors, d) :
+    (hP : PP (m * q ^ a)) (hr : 1982 * (m * q ^ a) ≤ 1000 * ∑ d ∈ (m * q ^ a).divisors, d) (hq : q.Prime := by norm_num) (hqlo : 37 ≤ q := by omega) (hqhi : q ≤ 67 := by omega) :
     PP (m * q ^ (a + 1)) ∧ 1982 * (m * q ^ (a + 1)) ≤ 1000 * ∑ d ∈ (m * q ^ (a + 1)).divisors, d := by
   have hm : 0 < m := Nat.pos_of_ne_zero (by rintro rfl; simp at hA)
   obtain ⟨k, rfl⟩ : ∃ k, a = k + 1 := ⟨a - 1, by omega⟩
-  have hσA := sig_mul_pow hq hqm (k + 1)
+  have hσA := sig_mul_pow hqm (k + 1) hq
   have hge := sigmaPE_pos q k
   have k1 : (q + 1) * ∑ d ∈ m.divisors, d ≤ ∑ d ∈ (m * q ^ (k + 1)).divisors, d := by
     rw [hσA, sigmaPE_succ_eq]
@@ -1334,7 +1235,7 @@ private lemma bp_prime {q : ℕ} (hq : q.Prime) (hqlo : 37 ≤ q) (hqhi : q ≤ 
     le_trans (Nat.mul_le_mul_right _ (by omega)) k1
   have hσN : ∑ d ∈ (m * q ^ (k + 1 + 1)).divisors, d =
       (∑ d ∈ m.divisors, d) + q * ∑ d ∈ (m * q ^ (k + 1)).divisors, d := by
-    rw [sig_mul_pow hq hqm (k + 1 + 1), sigmaPE_succ_eq, hσA]; ring
+    rw [sig_mul_pow hqm (k + 1 + 1) hq, sigmaPE_succ_eq, hσA]; ring
   have hN : m * q ^ (k + 1 + 1) = q * (m * q ^ (k + 1)) := by rw [pow_succ]; ring
   have hrun : ∀ s, 18 ≤ s → s ≤ 18 + q - 1 → ∃ U ⊆ m.divisors, ∑ d ∈ U, d = s := fun s h1 h2 => by
     obtain ⟨U, hU, hs⟩ := hrun0 s h1 h2
@@ -1362,10 +1263,10 @@ private lemma ppS2 {b1 b2 : ℕ} (hb1 : 3 ≤ b1) (hb1u : b1 ≤ 14) (hb2 : 1 �
       exact dvd_mul_of_dvd_left (mul_dvd_mul (mul_dvd_mul (dvd_refl _) (pow_dvd_pow 5 hb1)) (dvd_refl _)) _
     have hA : 6507375 ≤ (3 ^ 1 * 5 ^ b1 * 7 ^ 1 * 67 ^ 1) * 37 ^ n := by rw [← e1]; exact P0_le hb1 hn le_rfl
     have hnd : ¬ 37 ∣ 3 ^ 1 * 5 ^ b1 * 7 ^ 1 * 67 ^ 1 :=
-      ndvd_mul2 (by norm_num) (ndvd_mul2 (by norm_num) (ndvd_mul2 (by norm_num)
-        (ndvd_pow (by norm_num) (by norm_num) (by norm_num)) (ndvd_pow (by norm_num) (by norm_num) (by norm_num)))
-        (ndvd_pow (by norm_num) (by norm_num) (by norm_num))) (ndvd_pow (by norm_num) (by norm_num) (by norm_num))
-    exact bp_prime (by norm_num) (by omega) (by omega) run37 hnd hd hn hA ih.1 ih.2
+      ndvd_mul2 (ndvd_mul2 (ndvd_mul2
+        (ndvd_pow (by norm_num) (by norm_num)) (ndvd_pow (by norm_num) (by norm_num)))
+        (ndvd_pow (by norm_num) (by norm_num))) (ndvd_pow (by norm_num) (by norm_num))
+    exact bp_prime run37 hnd hd hn hA ih.1 ih.2
 
 private lemma ppS {b1 b2 b3 : ℕ} (hb1 : 3 ≤ b1) (hb1u : b1 ≤ 14) (hb2 : 1 ≤ b2) (hb3 : 1 ≤ b3) :
     PP (PF b1 b2 b3) ∧ 1982 * PF b1 b2 b3 ≤ 1000 * ∑ d ∈ (PF b1 b2 b3).divisors, d := by
@@ -1379,10 +1280,10 @@ private lemma ppS {b1 b2 b3 : ℕ} (hb1 : 3 ≤ b1) (hb1u : b1 ≤ 14) (hb2 : 1 
       exact dvd_mul_of_dvd_left (mul_dvd_mul (mul_dvd_mul (dvd_refl _) (pow_dvd_pow 5 hb1)) (dvd_refl _)) _
     have hA : 6507375 ≤ (3 ^ 1 * 5 ^ b1 * 7 ^ 1 * 37 ^ b2) * 67 ^ n := by rw [← e1]; exact P0_le hb1 hb2 hn
     have hnd : ¬ 67 ∣ 3 ^ 1 * 5 ^ b1 * 7 ^ 1 * 37 ^ b2 :=
-      ndvd_mul2 (by norm_num) (ndvd_mul2 (by norm_num) (ndvd_mul2 (by norm_num)
-        (ndvd_pow (by norm_num) (by norm_num) (by norm_num)) (ndvd_pow (by norm_num) (by norm_num) (by norm_num)))
-        (ndvd_pow (by norm_num) (by norm_num) (by norm_num))) (ndvd_pow (by norm_num) (by norm_num) (by norm_num))
-    exact bp_prime (by norm_num) (by omega) (by omega) run67 hnd hd hn hA ih.1 ih.2
+      ndvd_mul2 (ndvd_mul2 (ndvd_mul2
+        (ndvd_pow (by norm_num) (by norm_num)) (ndvd_pow (by norm_num) (by norm_num)))
+        (ndvd_pow (by norm_num) (by norm_num))) (ndvd_pow (by norm_num) (by norm_num))
+    exact bp_prime run67 hnd hd hn hA ih.1 ih.2
 
 private def RQ (q : ℕ) : ℕ := (q + 2) * (q + 4)
 
@@ -1405,8 +1306,8 @@ private def boxOK (b1 b2 b3 : ℕ) : Bool :=
   !decide (PF b1 b2 b3 * 2146173 < 10 ^ 21) || decide (2 * PF b1 b2 b3 ≤ SF b1 b2 b3) ||
     qsOK b1 b2 b3
 
-private lemma qs_cut {b1 b2 b3 : ℕ} (c : ℕ) (h1 : qsR b1 b2 b3 127 c = true)
-    (hout : 10 ^ 21 ≤ PF b1 b2 b3 * (127 + 2 * c) * RQ (127 + 2 * c)) : qsOK b1 b2 b3 = true := by
+private lemma qs_cut {b1 b2 b3 : ℕ} (c : ℕ) (h1 : qsR b1 b2 b3 127 c = true := by decide +kernel)
+    (hout : 10 ^ 21 ≤ PF b1 b2 b3 * (127 + 2 * c) * RQ (127 + 2 * c) := by decide +kernel) : qsOK b1 b2 b3 = true := by
   unfold qsOK qsR at *
   rw [List.all_eq_true] at h1 ⊢
   intro q hq
@@ -1423,7 +1324,7 @@ private lemma qs_cut {b1 b2 b3 : ℕ} (c : ℕ) (h1 : qsR b1 b2 b3 127 c = true)
     simp only [show ¬ (PF b1 b2 b3 * (127 + 2 * i) ^ e * RQ (127 + 2 * i) < 10 ^ 21) by omega, decide_false, Bool.not_false, Bool.true_or]
 
 private lemma qs_cutA {b1 b2 b3 : ℕ} (c : ℕ) (h1 : qsR b1 b2 b3 127 c = true)
-    (hcut : SF b1 b2 b3 * tN (127 + 2 * c) 2 ≤ 2 * PF b1 b2 b3 * tD (127 + 2 * c) 2) : qsOK b1 b2 b3 = true := by
+    (hcut : SF b1 b2 b3 * tN (127 + 2 * c) 2 ≤ 2 * PF b1 b2 b3 * tD (127 + 2 * c) 2 := by decide +kernel) : qsOK b1 b2 b3 = true := by
   unfold qsOK qsR at *
   rw [List.all_eq_true] at h1 ⊢
   intro q hq
@@ -1452,45 +1353,45 @@ private lemma box_of {b1 b2 b3 : ℕ} (hq : qsOK b1 b2 b3 = true) : boxOK b1 b2 
 private lemma qs_split {b1 b2 b3 : ℕ} (lo a c : ℕ) (h1 : qsR b1 b2 b3 lo a = true) (h2 : qsR b1 b2 b3 (lo + 2 * a) c = true) : qsR b1 b2 b3 lo (a + c) = true := by
   unfold qsR at *
   rw [← List.range'_append, List.all_append, h1, h2, Bool.and_self]
-private def X0 : PLift (boxOK 3 1 1 = true) := ⟨box_of (qs_cutA 105 (by decide +kernel) (by decide +kernel))⟩
-private def X1 : PLift (boxOK 3 1 2 = true) := ⟨box_of (qs_cutA 109 (by decide +kernel) (by decide +kernel))⟩
-private def X2 : PLift (boxOK 3 1 3 = true) := ⟨box_of (qs_cutA 109 (by decide +kernel) (by decide +kernel))⟩
-private def X3 : PLift (boxOK 3 1 4 = true) := ⟨box_of (qs_cutA 109 (by decide +kernel) (by decide +kernel))⟩
-private def X4 : PLift (boxOK 3 1 5 = true) := ⟨box_of (qs_cut 34 (by decide +kernel) (by decide +kernel))⟩
-private def X5 : PLift (boxOK 3 2 1 = true) := ⟨box_of (qs_cutA 119 (by decide +kernel) (by decide +kernel))⟩
-private def X6 : PLift (boxOK 3 2 2 = true) := ⟨box_of (qs_cutA 124 (by decide +kernel) (by decide +kernel))⟩
-private def X7 : PLift (boxOK 3 2 3 = true) := ⟨box_of (qs_cutA 124 (by decide +kernel) (by decide +kernel))⟩
-private def X8 : PLift (boxOK 3 2 4 = true) := ⟨box_of (qs_cut 56 (by decide +kernel) (by decide +kernel))⟩
-private def X9 : PLift (boxOK 3 3 1 = true) := ⟨box_of (qs_cutA 120 (by decide +kernel) (by decide +kernel))⟩
-private def X10 : PLift (boxOK 3 3 2 = true) := ⟨box_of (qs_cutA 125 (by decide +kernel) (by decide +kernel))⟩
-private def X11 : PLift (boxOK 3 3 3 = true) := ⟨box_of (qs_cut 82 (by decide +kernel) (by decide +kernel))⟩
-private def X12 : PLift (boxOK 3 4 1 = true) := ⟨box_of (qs_cutA 120 (by decide +kernel) (by decide +kernel))⟩
-private def X13 : PLift (boxOK 3 4 2 = true) := ⟨box_of (qs_cut 114 (by decide +kernel) (by decide +kernel))⟩
-private def X14 : PLift (boxOK 3 5 1 = true) := ⟨box_of (qs_cutA 120 (by decide +kernel) (by decide +kernel))⟩
-private def X15 : PLift (boxOK 3 6 1 = true) := ⟨box_of (qs_cut 1 (by decide +kernel) (by decide +kernel))⟩
+private def X0 : PLift (boxOK 3 1 1 = true) := ⟨box_of (qs_cutA 105 (by decide +kernel))⟩
+private def X1 : PLift (boxOK 3 1 2 = true) := ⟨box_of (qs_cutA 109 (by decide +kernel))⟩
+private def X2 : PLift (boxOK 3 1 3 = true) := ⟨box_of (qs_cutA 109 (by decide +kernel))⟩
+private def X3 : PLift (boxOK 3 1 4 = true) := ⟨box_of (qs_cutA 109 (by decide +kernel))⟩
+private def X4 : PLift (boxOK 3 1 5 = true) := ⟨box_of (qs_cut 34)⟩
+private def X5 : PLift (boxOK 3 2 1 = true) := ⟨box_of (qs_cutA 119 (by decide +kernel))⟩
+private def X6 : PLift (boxOK 3 2 2 = true) := ⟨box_of (qs_cutA 124 (by decide +kernel))⟩
+private def X7 : PLift (boxOK 3 2 3 = true) := ⟨box_of (qs_cutA 124 (by decide +kernel))⟩
+private def X8 : PLift (boxOK 3 2 4 = true) := ⟨box_of (qs_cut 56)⟩
+private def X9 : PLift (boxOK 3 3 1 = true) := ⟨box_of (qs_cutA 120 (by decide +kernel))⟩
+private def X10 : PLift (boxOK 3 3 2 = true) := ⟨box_of (qs_cutA 125 (by decide +kernel))⟩
+private def X11 : PLift (boxOK 3 3 3 = true) := ⟨box_of (qs_cut 82)⟩
+private def X12 : PLift (boxOK 3 4 1 = true) := ⟨box_of (qs_cutA 120 (by decide +kernel))⟩
+private def X13 : PLift (boxOK 3 4 2 = true) := ⟨box_of (qs_cut 114)⟩
+private def X14 : PLift (boxOK 3 5 1 = true) := ⟨box_of (qs_cutA 120 (by decide +kernel))⟩
+private def X15 : PLift (boxOK 3 6 1 = true) := ⟨box_of (qs_cut 1)⟩
 private def QS0 : PLift (qsR 4 1 1 127 25 = true) := ⟨by decide +kernel⟩
 private def QS1 : PLift (qsR 4 1 1 177 25 = true) := ⟨by decide +kernel⟩
 private def QS2 : PLift (qsR 4 1 1 227 25 = true) := ⟨by decide +kernel⟩
 private def QS3 : PLift (qsR 4 1 1 277 25 = true) := ⟨by decide +kernel⟩
 private def QS4 : PLift (qsR 4 1 1 327 25 = true) := ⟨by decide +kernel⟩
 private def QS5 : PLift (qsR 4 1 1 377 8 = true) := ⟨by decide +kernel⟩
-private def X16 : PLift (boxOK 4 1 1 = true) := ⟨box_of (qs_cutA 133 (qs_split 127 25 108 QS0.down (qs_split 177 25 83 QS1.down (qs_split 227 25 58 QS2.down (qs_split 277 25 33 QS3.down (qs_split 327 25 8 QS4.down (QS5.down)))))) (by decide +kernel))⟩
-private def X17 : PLift (boxOK 4 1 2 = true) := ⟨box_of (qs_cutA 139 (by decide +kernel) (by decide +kernel))⟩
-private def X18 : PLift (boxOK 4 1 3 = true) := ⟨box_of (qs_cutA 139 (by decide +kernel) (by decide +kernel))⟩
+private def X16 : PLift (boxOK 4 1 1 = true) := ⟨box_of (qs_cutA 133 (qs_split 127 25 108 QS0.down (qs_split 177 25 83 QS1.down (qs_split 227 25 58 QS2.down (qs_split 277 25 33 QS3.down (qs_split 327 25 8 QS4.down (QS5.down)))))))⟩
+private def X17 : PLift (boxOK 4 1 2 = true) := ⟨box_of (qs_cutA 139 (by decide +kernel))⟩
+private def X18 : PLift (boxOK 4 1 3 = true) := ⟨box_of (qs_cutA 139 (by decide +kernel))⟩
 private def QS6 : PLift (qsR 4 1 4 127 25 = true) := ⟨by decide +kernel⟩
 private def QS7 : PLift (qsR 4 1 4 177 25 = true) := ⟨by decide +kernel⟩
 private def QS8 : PLift (qsR 4 1 4 227 25 = true) := ⟨by decide +kernel⟩
 private def QS9 : PLift (qsR 4 1 4 277 25 = true) := ⟨by decide +kernel⟩
 private def QS10 : PLift (qsR 4 1 4 327 25 = true) := ⟨by decide +kernel⟩
 private def QS11 : PLift (qsR 4 1 4 377 14 = true) := ⟨by decide +kernel⟩
-private def X19 : PLift (boxOK 4 1 4 = true) := ⟨box_of (qs_cutA 139 (qs_split 127 25 114 QS6.down (qs_split 177 25 89 QS7.down (qs_split 227 25 64 QS8.down (qs_split 277 25 39 QS9.down (qs_split 327 25 14 QS10.down (QS11.down)))))) (by decide +kernel))⟩
-private def X20 : PLift (boxOK 4 2 1 = true) := ⟨box_of (qs_cutA 153 (by decide +kernel) (by decide +kernel))⟩
-private def X21 : PLift (boxOK 4 2 2 = true) := ⟨box_of (qs_cutA 160 (by decide +kernel) (by decide +kernel))⟩
-private def X22 : PLift (boxOK 4 2 3 = true) := ⟨box_of (qs_cutA 160 (by decide +kernel) (by decide +kernel))⟩
-private def X23 : PLift (boxOK 4 2 4 = true) := ⟨box_of (qs_cut 6 (by decide +kernel) (by decide +kernel))⟩
-private def X24 : PLift (boxOK 4 3 1 = true) := ⟨box_of (qs_cutA 154 (by decide +kernel) (by decide +kernel))⟩
-private def X25 : PLift (boxOK 4 3 2 = true) := ⟨box_of (qs_cutA 161 (by decide +kernel) (by decide +kernel))⟩
-private def X26 : PLift (boxOK 4 3 3 = true) := ⟨box_of (qs_cut 22 (by decide +kernel) (by decide +kernel))⟩
+private def X19 : PLift (boxOK 4 1 4 = true) := ⟨box_of (qs_cutA 139 (qs_split 127 25 114 QS6.down (qs_split 177 25 89 QS7.down (qs_split 227 25 64 QS8.down (qs_split 277 25 39 QS9.down (qs_split 327 25 14 QS10.down (QS11.down)))))))⟩
+private def X20 : PLift (boxOK 4 2 1 = true) := ⟨box_of (qs_cutA 153 (by decide +kernel))⟩
+private def X21 : PLift (boxOK 4 2 2 = true) := ⟨box_of (qs_cutA 160 (by decide +kernel))⟩
+private def X22 : PLift (boxOK 4 2 3 = true) := ⟨box_of (qs_cutA 160 (by decide +kernel))⟩
+private def X23 : PLift (boxOK 4 2 4 = true) := ⟨box_of (qs_cut 6)⟩
+private def X24 : PLift (boxOK 4 3 1 = true) := ⟨box_of (qs_cutA 154 (by decide +kernel))⟩
+private def X25 : PLift (boxOK 4 3 2 = true) := ⟨box_of (qs_cutA 161 (by decide +kernel))⟩
+private def X26 : PLift (boxOK 4 3 3 = true) := ⟨box_of (qs_cut 22)⟩
 private def QS12 : PLift (qsR 4 4 1 127 25 = true) := ⟨by decide +kernel⟩
 private def QS13 : PLift (qsR 4 4 1 177 25 = true) := ⟨by decide +kernel⟩
 private def QS14 : PLift (qsR 4 4 1 227 25 = true) := ⟨by decide +kernel⟩
@@ -1498,87 +1399,87 @@ private def QS15 : PLift (qsR 4 4 1 277 25 = true) := ⟨by decide +kernel⟩
 private def QS16 : PLift (qsR 4 4 1 327 25 = true) := ⟨by decide +kernel⟩
 private def QS17 : PLift (qsR 4 4 1 377 25 = true) := ⟨by decide +kernel⟩
 private def QS18 : PLift (qsR 4 4 1 427 4 = true) := ⟨by decide +kernel⟩
-private def X27 : PLift (boxOK 4 4 1 = true) := ⟨box_of (qs_cutA 154 (qs_split 127 25 129 QS12.down (qs_split 177 25 104 QS13.down (qs_split 227 25 79 QS14.down (qs_split 277 25 54 QS15.down (qs_split 327 25 29 QS16.down (qs_split 377 25 4 QS17.down (QS18.down))))))) (by decide +kernel))⟩
-private def X28 : PLift (boxOK 4 4 2 = true) := ⟨box_of (qs_cut 40 (by decide +kernel) (by decide +kernel))⟩
-private def X29 : PLift (boxOK 4 5 1 = true) := ⟨box_of (qs_cut 63 (by decide +kernel) (by decide +kernel))⟩
-private def X30 : PLift (boxOK 5 1 1 = true) := ⟨box_of (qs_cutA 140 (by decide +kernel) (by decide +kernel))⟩
-private def X31 : PLift (boxOK 5 1 2 = true) := ⟨box_of (qs_cutA 146 (by decide +kernel) (by decide +kernel))⟩
-private def X32 : PLift (boxOK 5 1 3 = true) := ⟨box_of (qs_cutA 146 (by decide +kernel) (by decide +kernel))⟩
-private def X33 : PLift (boxOK 5 1 4 = true) := ⟨box_of (qs_cut 73 (by decide +kernel) (by decide +kernel))⟩
-private def X34 : PLift (boxOK 5 2 1 = true) := ⟨box_of (qs_cutA 161 (by decide +kernel) (by decide +kernel))⟩
-private def X35 : PLift (boxOK 5 2 2 = true) := ⟨box_of (qs_cutA 169 (by decide +kernel) (by decide +kernel))⟩
-private def X36 : PLift (boxOK 5 2 3 = true) := ⟨box_of (qs_cut 103 (by decide +kernel) (by decide +kernel))⟩
-private def X37 : PLift (boxOK 5 3 1 = true) := ⟨box_of (qs_cutA 162 (by decide +kernel) (by decide +kernel))⟩
-private def X38 : PLift (boxOK 5 3 2 = true) := ⟨box_of (qs_cut 139 (by decide +kernel) (by decide +kernel))⟩
-private def X39 : PLift (boxOK 5 4 1 = true) := ⟨box_of (qs_cutA 162 (by decide +kernel) (by decide +kernel))⟩
-private def X40 : PLift (boxOK 5 5 1 = true) := ⟨box_of (qs_cut 10 (by decide +kernel) (by decide +kernel))⟩
+private def X27 : PLift (boxOK 4 4 1 = true) := ⟨box_of (qs_cutA 154 (qs_split 127 25 129 QS12.down (qs_split 177 25 104 QS13.down (qs_split 227 25 79 QS14.down (qs_split 277 25 54 QS15.down (qs_split 327 25 29 QS16.down (qs_split 377 25 4 QS17.down (QS18.down))))))))⟩
+private def X28 : PLift (boxOK 4 4 2 = true) := ⟨box_of (qs_cut 40)⟩
+private def X29 : PLift (boxOK 4 5 1 = true) := ⟨box_of (qs_cut 63)⟩
+private def X30 : PLift (boxOK 5 1 1 = true) := ⟨box_of (qs_cutA 140 (by decide +kernel))⟩
+private def X31 : PLift (boxOK 5 1 2 = true) := ⟨box_of (qs_cutA 146 (by decide +kernel))⟩
+private def X32 : PLift (boxOK 5 1 3 = true) := ⟨box_of (qs_cutA 146 (by decide +kernel))⟩
+private def X33 : PLift (boxOK 5 1 4 = true) := ⟨box_of (qs_cut 73)⟩
+private def X34 : PLift (boxOK 5 2 1 = true) := ⟨box_of (qs_cutA 161 (by decide +kernel))⟩
+private def X35 : PLift (boxOK 5 2 2 = true) := ⟨box_of (qs_cutA 169 (by decide +kernel))⟩
+private def X36 : PLift (boxOK 5 2 3 = true) := ⟨box_of (qs_cut 103)⟩
+private def X37 : PLift (boxOK 5 3 1 = true) := ⟨box_of (qs_cutA 162 (by decide +kernel))⟩
+private def X38 : PLift (boxOK 5 3 2 = true) := ⟨box_of (qs_cut 139)⟩
+private def X39 : PLift (boxOK 5 4 1 = true) := ⟨box_of (qs_cutA 162 (by decide +kernel))⟩
+private def X40 : PLift (boxOK 5 5 1 = true) := ⟨box_of (qs_cut 10)⟩
 private def QS19 : PLift (qsR 6 1 1 127 25 = true) := ⟨by decide +kernel⟩
 private def QS20 : PLift (qsR 6 1 1 177 25 = true) := ⟨by decide +kernel⟩
 private def QS21 : PLift (qsR 6 1 1 227 25 = true) := ⟨by decide +kernel⟩
 private def QS22 : PLift (qsR 6 1 1 277 25 = true) := ⟨by decide +kernel⟩
 private def QS23 : PLift (qsR 6 1 1 327 25 = true) := ⟨by decide +kernel⟩
 private def QS24 : PLift (qsR 6 1 1 377 16 = true) := ⟨by decide +kernel⟩
-private def X41 : PLift (boxOK 6 1 1 = true) := ⟨box_of (qs_cutA 141 (qs_split 127 25 116 QS19.down (qs_split 177 25 91 QS20.down (qs_split 227 25 66 QS21.down (qs_split 277 25 41 QS22.down (qs_split 327 25 16 QS23.down (QS24.down)))))) (by decide +kernel))⟩
-private def X42 : PLift (boxOK 6 1 2 = true) := ⟨box_of (qs_cutA 148 (by decide +kernel) (by decide +kernel))⟩
-private def X43 : PLift (boxOK 6 1 3 = true) := ⟨box_of (qs_cutA 148 (by decide +kernel) (by decide +kernel))⟩
-private def X44 : PLift (boxOK 6 1 4 = true) := ⟨box_of (qs_cut 16 (by decide +kernel) (by decide +kernel))⟩
-private def X45 : PLift (boxOK 6 2 1 = true) := ⟨box_of (qs_cutA 163 (by decide +kernel) (by decide +kernel))⟩
-private def X46 : PLift (boxOK 6 2 2 = true) := ⟨box_of (qs_cutA 171 (by decide +kernel) (by decide +kernel))⟩
-private def X47 : PLift (boxOK 6 2 3 = true) := ⟨box_of (qs_cut 33 (by decide +kernel) (by decide +kernel))⟩
-private def X48 : PLift (boxOK 6 3 1 = true) := ⟨box_of (qs_cutA 164 (by decide +kernel) (by decide +kernel))⟩
-private def X49 : PLift (boxOK 6 3 2 = true) := ⟨box_of (qs_cut 55 (by decide +kernel) (by decide +kernel))⟩
+private def X41 : PLift (boxOK 6 1 1 = true) := ⟨box_of (qs_cutA 141 (qs_split 127 25 116 QS19.down (qs_split 177 25 91 QS20.down (qs_split 227 25 66 QS21.down (qs_split 277 25 41 QS22.down (qs_split 327 25 16 QS23.down (QS24.down)))))))⟩
+private def X42 : PLift (boxOK 6 1 2 = true) := ⟨box_of (qs_cutA 148 (by decide +kernel))⟩
+private def X43 : PLift (boxOK 6 1 3 = true) := ⟨box_of (qs_cutA 148 (by decide +kernel))⟩
+private def X44 : PLift (boxOK 6 1 4 = true) := ⟨box_of (qs_cut 16)⟩
+private def X45 : PLift (boxOK 6 2 1 = true) := ⟨box_of (qs_cutA 163 (by decide +kernel))⟩
+private def X46 : PLift (boxOK 6 2 2 = true) := ⟨box_of (qs_cutA 171 (by decide +kernel))⟩
+private def X47 : PLift (boxOK 6 2 3 = true) := ⟨box_of (qs_cut 33)⟩
+private def X48 : PLift (boxOK 6 3 1 = true) := ⟨box_of (qs_cutA 164 (by decide +kernel))⟩
+private def X49 : PLift (boxOK 6 3 2 = true) := ⟨box_of (qs_cut 55)⟩
 private def QS25 : PLift (qsR 6 4 1 127 25 = true) := ⟨by decide +kernel⟩
 private def QS26 : PLift (qsR 6 4 1 177 25 = true) := ⟨by decide +kernel⟩
 private def QS27 : PLift (qsR 6 4 1 227 25 = true) := ⟨by decide +kernel⟩
 private def QS28 : PLift (qsR 6 4 1 277 6 = true) := ⟨by decide +kernel⟩
-private def X50 : PLift (boxOK 6 4 1 = true) := ⟨box_of (qs_cut 81 (qs_split 127 25 56 QS25.down (qs_split 177 25 31 QS26.down (qs_split 227 25 6 QS27.down (QS28.down)))) (by decide +kernel))⟩
-private def X51 : PLift (boxOK 7 1 1 = true) := ⟨box_of (qs_cutA 141 (by decide +kernel) (by decide +kernel))⟩
-private def X52 : PLift (boxOK 7 1 2 = true) := ⟨box_of (qs_cutA 148 (by decide +kernel) (by decide +kernel))⟩
-private def X53 : PLift (boxOK 7 1 3 = true) := ⟨box_of (qs_cut 126 (by decide +kernel) (by decide +kernel))⟩
-private def X54 : PLift (boxOK 7 2 1 = true) := ⟨box_of (qs_cutA 164 (by decide +kernel) (by decide +kernel))⟩
-private def X55 : PLift (boxOK 7 2 2 = true) := ⟨box_of (qs_cut 167 (by decide +kernel) (by decide +kernel))⟩
-private def X56 : PLift (boxOK 7 3 1 = true) := ⟨box_of (qs_cutA 164 (by decide +kernel) (by decide +kernel))⟩
-private def X57 : PLift (boxOK 7 3 2 = true) := ⟨box_of (qs_cut 5 (by decide +kernel) (by decide +kernel))⟩
-private def X58 : PLift (boxOK 7 4 1 = true) := ⟨box_of (qs_cut 21 (by decide +kernel) (by decide +kernel))⟩
+private def X50 : PLift (boxOK 6 4 1 = true) := ⟨box_of (qs_cut 81 (qs_split 127 25 56 QS25.down (qs_split 177 25 31 QS26.down (qs_split 227 25 6 QS27.down (QS28.down)))))⟩
+private def X51 : PLift (boxOK 7 1 1 = true) := ⟨box_of (qs_cutA 141 (by decide +kernel))⟩
+private def X52 : PLift (boxOK 7 1 2 = true) := ⟨box_of (qs_cutA 148 (by decide +kernel))⟩
+private def X53 : PLift (boxOK 7 1 3 = true) := ⟨box_of (qs_cut 126)⟩
+private def X54 : PLift (boxOK 7 2 1 = true) := ⟨box_of (qs_cutA 164 (by decide +kernel))⟩
+private def X55 : PLift (boxOK 7 2 2 = true) := ⟨box_of (qs_cut 167)⟩
+private def X56 : PLift (boxOK 7 3 1 = true) := ⟨box_of (qs_cutA 164 (by decide +kernel))⟩
+private def X57 : PLift (boxOK 7 3 2 = true) := ⟨box_of (qs_cut 5)⟩
+private def X58 : PLift (boxOK 7 4 1 = true) := ⟨box_of (qs_cut 21)⟩
 private def QS29 : PLift (qsR 8 1 1 127 25 = true) := ⟨by decide +kernel⟩
 private def QS30 : PLift (qsR 8 1 1 177 25 = true) := ⟨by decide +kernel⟩
 private def QS31 : PLift (qsR 8 1 1 227 25 = true) := ⟨by decide +kernel⟩
 private def QS32 : PLift (qsR 8 1 1 277 25 = true) := ⟨by decide +kernel⟩
 private def QS33 : PLift (qsR 8 1 1 327 25 = true) := ⟨by decide +kernel⟩
 private def QS34 : PLift (qsR 8 1 1 377 17 = true) := ⟨by decide +kernel⟩
-private def X59 : PLift (boxOK 8 1 1 = true) := ⟨box_of (qs_cutA 142 (qs_split 127 25 117 QS29.down (qs_split 177 25 92 QS30.down (qs_split 227 25 67 QS31.down (qs_split 277 25 42 QS32.down (qs_split 327 25 17 QS33.down (QS34.down)))))) (by decide +kernel))⟩
-private def X60 : PLift (boxOK 8 1 2 = true) := ⟨box_of (qs_cutA 148 (by decide +kernel) (by decide +kernel))⟩
-private def X61 : PLift (boxOK 8 1 3 = true) := ⟨box_of (qs_cut 47 (by decide +kernel) (by decide +kernel))⟩
-private def X62 : PLift (boxOK 8 2 1 = true) := ⟨box_of (qs_cutA 164 (by decide +kernel) (by decide +kernel))⟩
-private def X63 : PLift (boxOK 8 2 2 = true) := ⟨box_of (qs_cut 71 (by decide +kernel) (by decide +kernel))⟩
-private def X64 : PLift (boxOK 8 3 1 = true) := ⟨box_of (qs_cut 101 (by decide +kernel) (by decide +kernel))⟩
-private def X65 : PLift (boxOK 9 1 1 = true) := ⟨box_of (qs_cutA 142 (by decide +kernel) (by decide +kernel))⟩
-private def X66 : PLift (boxOK 9 1 2 = true) := ⟨box_of (qs_cutA 148 (by decide +kernel) (by decide +kernel))⟩
-private def X67 : PLift (boxOK 9 1 3 = true) := ⟨box_of (qs_cut 1 (by decide +kernel) (by decide +kernel))⟩
-private def X68 : PLift (boxOK 9 2 1 = true) := ⟨box_of (qs_cutA 164 (by decide +kernel) (by decide +kernel))⟩
-private def X69 : PLift (boxOK 9 2 2 = true) := ⟨box_of (qs_cut 15 (by decide +kernel) (by decide +kernel))⟩
-private def X70 : PLift (boxOK 9 3 1 = true) := ⟨box_of (qs_cut 32 (by decide +kernel) (by decide +kernel))⟩
+private def X59 : PLift (boxOK 8 1 1 = true) := ⟨box_of (qs_cutA 142 (qs_split 127 25 117 QS29.down (qs_split 177 25 92 QS30.down (qs_split 227 25 67 QS31.down (qs_split 277 25 42 QS32.down (qs_split 327 25 17 QS33.down (QS34.down)))))))⟩
+private def X60 : PLift (boxOK 8 1 2 = true) := ⟨box_of (qs_cutA 148 (by decide +kernel))⟩
+private def X61 : PLift (boxOK 8 1 3 = true) := ⟨box_of (qs_cut 47)⟩
+private def X62 : PLift (boxOK 8 2 1 = true) := ⟨box_of (qs_cutA 164 (by decide +kernel))⟩
+private def X63 : PLift (boxOK 8 2 2 = true) := ⟨box_of (qs_cut 71)⟩
+private def X64 : PLift (boxOK 8 3 1 = true) := ⟨box_of (qs_cut 101)⟩
+private def X65 : PLift (boxOK 9 1 1 = true) := ⟨box_of (qs_cutA 142 (by decide +kernel))⟩
+private def X66 : PLift (boxOK 9 1 2 = true) := ⟨box_of (qs_cutA 148 (by decide +kernel))⟩
+private def X67 : PLift (boxOK 9 1 3 = true) := ⟨box_of (qs_cut 1)⟩
+private def X68 : PLift (boxOK 9 2 1 = true) := ⟨box_of (qs_cutA 164 (by decide +kernel))⟩
+private def X69 : PLift (boxOK 9 2 2 = true) := ⟨box_of (qs_cut 15)⟩
+private def X70 : PLift (boxOK 9 3 1 = true) := ⟨box_of (qs_cut 32)⟩
 private def QS35 : PLift (qsR 10 1 1 127 25 = true) := ⟨by decide +kernel⟩
 private def QS36 : PLift (qsR 10 1 1 177 25 = true) := ⟨by decide +kernel⟩
 private def QS37 : PLift (qsR 10 1 1 227 25 = true) := ⟨by decide +kernel⟩
 private def QS38 : PLift (qsR 10 1 1 277 25 = true) := ⟨by decide +kernel⟩
 private def QS39 : PLift (qsR 10 1 1 327 25 = true) := ⟨by decide +kernel⟩
 private def QS40 : PLift (qsR 10 1 1 377 17 = true) := ⟨by decide +kernel⟩
-private def X71 : PLift (boxOK 10 1 1 = true) := ⟨box_of (qs_cutA 142 (qs_split 127 25 117 QS35.down (qs_split 177 25 92 QS36.down (qs_split 227 25 67 QS37.down (qs_split 277 25 42 QS38.down (qs_split 327 25 17 QS39.down (QS40.down)))))) (by decide +kernel))⟩
-private def X72 : PLift (boxOK 10 1 2 = true) := ⟨box_of (qs_cut 90 (by decide +kernel) (by decide +kernel))⟩
-private def X73 : PLift (boxOK 10 2 1 = true) := ⟨box_of (qs_cut 124 (by decide +kernel) (by decide +kernel))⟩
-private def X74 : PLift (boxOK 11 1 1 = true) := ⟨box_of (qs_cutA 142 (by decide +kernel) (by decide +kernel))⟩
-private def X75 : PLift (boxOK 11 1 2 = true) := ⟨box_of (qs_cut 26 (by decide +kernel) (by decide +kernel))⟩
-private def X76 : PLift (boxOK 11 2 1 = true) := ⟨box_of (qs_cut 46 (by decide +kernel) (by decide +kernel))⟩
+private def X71 : PLift (boxOK 10 1 1 = true) := ⟨box_of (qs_cutA 142 (qs_split 127 25 117 QS35.down (qs_split 177 25 92 QS36.down (qs_split 227 25 67 QS37.down (qs_split 277 25 42 QS38.down (qs_split 327 25 17 QS39.down (QS40.down)))))))⟩
+private def X72 : PLift (boxOK 10 1 2 = true) := ⟨box_of (qs_cut 90)⟩
+private def X73 : PLift (boxOK 10 2 1 = true) := ⟨box_of (qs_cut 124)⟩
+private def X74 : PLift (boxOK 11 1 1 = true) := ⟨box_of (qs_cutA 142 (by decide +kernel))⟩
+private def X75 : PLift (boxOK 11 1 2 = true) := ⟨box_of (qs_cut 26)⟩
+private def X76 : PLift (boxOK 11 2 1 = true) := ⟨box_of (qs_cut 46)⟩
 private def QS41 : PLift (qsR 12 1 1 127 25 = true) := ⟨by decide +kernel⟩
 private def QS42 : PLift (qsR 12 1 1 177 25 = true) := ⟨by decide +kernel⟩
 private def QS43 : PLift (qsR 12 1 1 227 25 = true) := ⟨by decide +kernel⟩
 private def QS44 : PLift (qsR 12 1 1 277 25 = true) := ⟨by decide +kernel⟩
 private def QS45 : PLift (qsR 12 1 1 327 25 = true) := ⟨by decide +kernel⟩
 private def QS46 : PLift (qsR 12 1 1 377 17 = true) := ⟨by decide +kernel⟩
-private def X77 : PLift (boxOK 12 1 1 = true) := ⟨box_of (qs_cutA 142 (qs_split 127 25 117 QS41.down (qs_split 177 25 92 QS42.down (qs_split 227 25 67 QS43.down (qs_split 277 25 42 QS44.down (qs_split 327 25 17 QS45.down (QS46.down)))))) (by decide +kernel))⟩
-private def X78 : PLift (boxOK 13 1 1 = true) := ⟨box_of (qs_cut 61 (by decide +kernel) (by decide +kernel))⟩
-private def X79 : PLift (boxOK 14 1 1 = true) := ⟨box_of (qs_cut 9 (by decide +kernel) (by decide +kernel))⟩
+private def X77 : PLift (boxOK 12 1 1 = true) := ⟨box_of (qs_cutA 142 (qs_split 127 25 117 QS41.down (qs_split 177 25 92 QS42.down (qs_split 227 25 67 QS43.down (qs_split 277 25 42 QS44.down (qs_split 327 25 17 QS45.down (QS46.down)))))))⟩
+private def X78 : PLift (boxOK 13 1 1 = true) := ⟨box_of (qs_cut 61)⟩
+private def X79 : PLift (boxOK 14 1 1 = true) := ⟨box_of (qs_cut 9)⟩
 
 private def boxL : List ℕ → Bool
   | [b1, b2, b3] => boxOK b1 b2 b3
@@ -2019,9 +1920,9 @@ private lemma mainC {b1 b2 b3 q1 q2 q3 f1 f2 f3 : ℕ} (hb1 : 3 ≤ b1) (hb2 : 1
       _ < 10 ^ 21 := hlt
   have M1 : 6507375 * 127 ≤ PF b1 b2 b3 * q1 ^ f1 := Nat.mul_le_mul hP (show 127 ≤ q1 ^ f1 by omega)
   have M2 : 6507375 * 127 * 129 ≤ PF b1 b2 b3 * q1 ^ f1 * q2 ^ f2 := Nat.mul_le_mul M1 (show 129 ≤ q2 ^ f2 by omega)
-  have nd1 : ¬ q1 ∣ PF b1 b2 b3 := ndvdPF hp1 (by omega)
-  have nd2 : ¬ q2 ∣ PF b1 b2 b3 * q1 ^ f1 := ndvd_mul2 hp2 (ndvdPF hp2 (by omega)) (ndvd_pow hp2 hp1 (by omega))
-  have nd3 : ¬ q3 ∣ PF b1 b2 b3 * q1 ^ f1 * q2 ^ f2 := ndvd_mul2 hp3 (ndvd_mul2 hp3 (ndvdPF hp3 (by omega)) (ndvd_pow hp3 hp1 (by omega))) (ndvd_pow hp3 hp2 (by omega))
+  have nd1 : ¬ q1 ∣ PF b1 b2 b3 := ndvdPF hp1
+  have nd2 : ¬ q2 ∣ PF b1 b2 b3 * q1 ^ f1 := ndvd_mul2 (ndvdPF hp2) (ndvd_pow hp2 (by omega) hp1) hp2
+  have nd3 : ¬ q3 ∣ PF b1 b2 b3 * q1 ^ f1 * q2 ^ f2 := ndvd_mul2 (ndvd_mul2 (ndvdPF hp3) (ndvd_pow hp3 (by omega) hp1) hp3) (ndvd_pow hp3 (by omega) hp2) hp3
   have hApos : 0 < PF b1 b2 b3 * q1 ^ f1 * q2 ^ f2 := Nat.mul_pos (Nat.mul_pos hPpos (pow_pos z1 _)) (pow_pos z2 _)
   have hlt2 : PF b1 b2 b3 * q1 ^ f1 * q2 ^ f2 * 2 ≤ PF b1 b2 b3 * q1 ^ f1 * q2 ^ f2 * q3 ^ f3 := Nat.mul_le_mul_left _ (by omega)
   have hPA : PF b1 b2 b3 ∣ PF b1 b2 b3 * q1 ^ f1 * q2 ^ f2 := Dvd.dvd.mul_right (Dvd.dvd.mul_right (dvd_refl _) _) _
@@ -2030,7 +1931,7 @@ private lemma mainC {b1 b2 b3 q1 q2 q3 f1 f2 f3 : ℕ} (hb1 : 3 ≤ b1) (hb2 : 1
     exact nd_contra hdef (d := PF b1 b2 b3) (Dvd.dvd.mul_right hPA _) (by omega) (by rw [sigPF]; exact hab0)
   obtain ⟨PB, RB⟩ := ppS hb1 hb1u hb2 hb3
   have hcase := case_dec (qs_dec hqs hp1 l1 hodd hf1 s1 hP) s1
-  have hσ1 : ∑ d ∈ (PF b1 b2 b3 * q1 ^ f1).divisors, d = SF b1 b2 b3 * sigmaPE q1 f1 := by rw [sig_mul_pow hp1 nd1 f1, sigPF]
+  have hσ1 : ∑ d ∈ (PF b1 b2 b3 * q1 ^ f1).divisors, d = SF b1 b2 b3 * sigmaPE q1 f1 := by rw [sig_mul_pow nd1 f1 hp1, sigPF]
   rcases hcase with (⟨hgm, hho⟩ | hbb) | hcut
   · have g1 : Nat.gcd (SF b1 b2 b3 * sigmaPE q1 f1) (2 * (PF b1 b2 b3 * q1 ^ f1)) ∣ ∑ d ∈ (PF b1 b2 b3 * q1 ^ f1).divisors, d := by
       rw [hσ1]; exact Nat.gcd_dvd_left _ _
@@ -2039,7 +1940,7 @@ private lemma mainC {b1 b2 b3 q1 q2 q3 f1 f2 f3 : ℕ} (hb1 : 3 ≤ b1) (hb2 : 1
     have c1 := carry (e := f2) hp2 nd2 g1 g2
     have G2 := grow (by omega) (Dvd.dvd.mul_right hPd19 _) G1.1 G1.2 hp2 nd2 (by omega)
       (size_ok (QB := 1200000) sz1 M1 (by norm_num) (by norm_num)) f2
-    exact hw.2 (finish (by omega) (Dvd.dvd.mul_right (Dvd.dvd.mul_right hPd19 _) _) G2.1 G2.2 hp3 nd3 (by omega) hf3 c1.1 c1.2 hgm hho hlt (le_trans (by norm_num) M2) hw.1 hdef)
+    exact hw.2 (finish (by omega) (Dvd.dvd.mul_right (Dvd.dvd.mul_right hPd19 _) _) G2.1 G2.2 hp3 nd3 hf3 c1.1 c1.2 hgm hho hlt (le_trans (by norm_num) M2) hw.1 hdef)
   · have G1 := grow hP19 hPd19 PB RB hp1 nd1 (by omega) (size_ok (QB := 535601) sz0 hP (by norm_num) (by norm_num)) f1
     have G2 := grow (by omega) (Dvd.dvd.mul_right hPd19 _) G1.1 G1.2 hp2 nd2 (by omega)
       (size_ok (QB := 1200000) sz1 M1 (by norm_num) (by norm_num)) f2

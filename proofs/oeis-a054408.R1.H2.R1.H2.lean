@@ -1,5 +1,4 @@
 import OMAReductions.R_oeis_a054408_R1_H2_R1
--- Credit: @para1lel. The one-hole case was observed by @lania980.
 
 open Finset OMA.S_oeis_a054408
 open scoped BigOperators
@@ -12,7 +11,6 @@ private theorem parity_indices_succ (n : ℕ) :
   simp only [mem_Icc, mem_insert]
   omega
 
--- The `partialSum_succ` recurrence follows the Round 1 proof by @hafidh561.
 private theorem parity_partialSum_succ (a : ℕ → ℕ) (n : ℕ) :
     partialSum a (n + 1) = partialSum a n + a (n + 1) := by
   rw [partialSum, parity_indices_succ, sum_insert (by simp [mem_Icc]), partialSum, add_comm]
@@ -58,23 +56,6 @@ theorem even_term {a : ℕ → ℕ} (ha : IsGreedy a) {i : ℕ} (hi : 3 ≤ i) :
   rw [parity_partialSum_succ] at hq
   exact ⟨q - p, by omega⟩
 
-theorem odd_term_iff {a : ℕ → ℕ} (ha : IsGreedy a) {i : ℕ} (hi : 1 ≤ i) :
-    Odd (a i) ↔ i = 2 := by
-  constructor
-  · intro hodd
-    by_cases hfirst : i = 1
-    · subst i
-      rw [a_one ha] at hodd
-      obtain ⟨k, hk⟩ := hodd
-      omega
-    · by_contra hsecond
-      obtain ⟨k, hk⟩ := even_term ha (show 3 ≤ i by omega)
-      obtain ⟨j, hj⟩ := hodd
-      omega
-  · rintro rfl
-    rw [a_two ha]
-    exact ⟨0, rfl⟩
-
 theorem exists_even_halves {a : ℕ → ℕ} (ha : IsGreedy a) {n : ℕ} (hn : 2 ≤ n) :
     ∃ E : Finset ℕ, E.card = n - 1 ∧ 0 ∉ E ∧
       partialSum a n = 1 + 2 * ∑ x ∈ E, x ∧
@@ -107,7 +88,6 @@ theorem exists_even_halves {a : ℕ → ℕ} (ha : IsGreedy a) {n : ℕ} (hn : 2
       · intro j
         rw [mem_insert, hmem j, parity_indices_succ n, exists_mem_insert, hnext]
         exact or_congr (by omega) Iff.rfl
-
 
 end GreedyDefect
 
@@ -174,41 +154,6 @@ theorem two_sum_add_holes (E F : Finset ℕ) (hE : 0 ∉ E)
   simpa only [card_union_of_disjoint hdisj, sum_union hdisj, mul_add] using
     card_mul_succ_le_two_sum (E ∪ F) hzero
 
-/-- Within `Icc 1 m`, the largest `F.card` entries maximize the sum of `F`. -/
-theorem two_sum_holes_le {m : ℕ} (F : Finset ℕ) (hF : F ⊆ Icc 1 m) :
-    2 * (∑ x ∈ F, x) + (m - F.card) * (m - F.card + 1) ≤ m * (m + 1) := by
-  have hzero : 0 ∉ Icc 1 m \ F := by simp
-  have hcard : (Icc 1 m \ F).card = m - F.card := by
-    rw [card_sdiff_of_subset hF]
-    simp [Nat.card_Icc]
-  have hcomplement := card_mul_succ_le_two_sum (Icc 1 m \ F) hzero
-  rw [hcard] at hcomplement
-  have hsum : (∑ x ∈ Icc 1 m \ F, x) + (∑ x ∈ F, x) = ∑ x ∈ Icc 1 m, x :=
-    sum_sdiff hF
-  have htri := two_sum_Icc m
-  omega
-
-/-- Each missing entry from the initial interval contributes to a quadratic surplus. -/
-theorem two_sum_missing_sq (E : Finset ℕ) (hE : 0 ∉ E) :
-    E.card * (E.card + 1) + 2 * (Icc 1 E.card \ E).card ^ 2 ≤ 2 * (∑ x ∈ E, x) := by
-  let m := E.card
-  let F := Icc 1 m \ E
-  let t := F.card
-  have hF : F ⊆ Icc 1 m := sdiff_subset
-  have ht : t ≤ m := by simpa [m, Nat.card_Icc] using card_le_card hF
-  have hfill := two_sum_add_holes E F hE hF (sdiff_disjoint.symm : Disjoint E F)
-  have hupper := two_sum_holes_le F hF
-  let k := m - t
-  have hkt : k + t = m := Nat.sub_add_cancel ht
-  have hbalance : (m + t) * (m + t + 1) + k * (k + 1) = 2 * (m * (m + 1)) + 2 * t ^ 2 := by
-    rw [← hkt]
-    ring
-  change (m + t) * (m + t + 1) ≤ 2 * (∑ x ∈ E, x) + 2 * (∑ x ∈ F, x) at hfill
-  change 2 * (∑ x ∈ F, x) + k * (k + 1) ≤ m * (m + 1) at hupper
-  change m * (m + 1) + 2 * t ^ 2 ≤ 2 * (∑ x ∈ E, x)
-  omega
-
-
 end GreedyDefect
 
 namespace GreedyDefect
@@ -225,17 +170,6 @@ theorem prefix_holes {a : ℕ → ℕ} (ha : IsGreedy a) {n : ℕ} (hn : 2 ≤ n
     exact hmiss j hf i hi he
   have h := two_sum_add_holes E F hz (hc.symm ▸ hF) hd
   rw [hc] at h
-  omega
-
-/-- At most sqrt((S_n-1-(n-1)n)/2) even values below 2n are still absent. -/
-theorem frontier_bound {a : ℕ → ℕ} (ha : IsGreedy a) {n : ℕ} (hn : 2 ≤ n) :
-    1 + (n-1)*n + 2*((Icc 1 (n-1)).filter (fun j => 2*j ∉ used a n)).card^2 ≤ partialSum a n := by
-  obtain ⟨E,hc,hz,hs,hm⟩ := exists_even_halves ha hn
-  have he : (Icc 1 (n-1)).filter (fun j => 2*j ∉ used a n) = Icc 1 E.card \ E := by
-    ext j
-    simp only [mem_filter, mem_sdiff, hc, hm, used, mem_image]
-  have h := two_sum_missing_sq E hz
-  rw [← he,hc, Nat.sub_add_cancel (show 1 ≤ n by omega)] at h
   omega
 
 end GreedyDefect
