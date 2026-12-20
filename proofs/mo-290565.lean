@@ -161,7 +161,6 @@ private lemma many (hD : 0 < D) (hK : 0 < K)
   rw [div_le_iff₀ (by positivity)]
   linarith [show 8*(D:ℝ) ≤ q by exact_mod_cast (hS q hq).2]
 
-
 private lemma chosen_bounds (hD : 0 < D) (hi : i ∈ chosen S D K q) :
     0 < i ∧ i < q ∧ (i:ℝ)/q ≤ 1/(4*D:ℝ) := by
   obtain ⟨hi,h⟩ := mem_Icc.mp (mem_sdiff.mp hi).1
@@ -508,7 +507,6 @@ private theorem large_chains {a b c D K p : ℕ} {S : Finset ℕ}
     exact le_trans (le_of_eq (by field_simp; ring))
       (mul_le_mul hc hb (by positivity) (by positivity))
 
-
 /-- The normalized lengths of strictly increasing chains for each such quadratic
 are unbounded on every tail of the primes. -/
 theorem quadratic_chains (a b c : ℕ) (ha : 0 < a) (L : ℝ) (N : ℕ) :
@@ -564,97 +562,5 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_290565.main) := by
 
 namespace OMA.S_mo_290565
 open Finset
-
-/-- A fixed translation makes all three coefficients nonnegative. Only a
-bounded number of indices could cross the end of the residue interval. -/
-private theorem shifted_chains (a b c : ℤ) (ha : 0 < a) (L : ℝ) (N : ℕ) :
-    ∃ p : ℕ, p.Prime ∧ N < p ∧ ∃ T : Finset ℤ, T ⊆ Ico 0 (p:ℤ) ∧
-      StrictMonoOn (fun x : ℤ => (a*x^2+b*x+c)%p) ↑T ∧ L * Real.sqrt p < T.card := by
-  let M := b.natAbs + c.natAbs + 1
-  let m := (M:ℤ)
-  have hm : 0 < m := by unfold m M; omega
-  have ham : m ≤ a*m := by nlinarith
-  let B := 2*a*m+b
-  let C := (a*m+b)*m+c
-  have hB : 0 ≤ B := by unfold B; rw [mul_assoc]; unfold m M at *; omega
-  have hC : 0 ≤ C := by
-    have h1 : 1 ≤ a*m+b := by unfold m M at *; omega
-    have h2 : 0 ≤ m+c := by unfold m M; omega
-    unfold C; nlinarith
-  obtain ⟨p,hp,hN,S,hS,hs,hc⟩ := quadratic_chains a.toNat B.toNat C.toNat
-    (by omega) (L+M) (max N M)
-  let U := S \ Ico (p-M) p
-  let f := fun x : ℕ => (x:ℤ)+m
-  have hu : U ⊆ S := sdiff_subset
-  refine ⟨p,hp,(max_lt_iff.mp hN).1,U.image f,?_,?_,?_⟩
-  · intro z hz
-    obtain ⟨x,hx,rfl⟩ := mem_image.mp hz
-    have hxp := mem_range.mp (hS (hu hx))
-    have he := (mem_sdiff.mp hx).2
-    rw [mem_Ico] at he
-    unfold f m
-    rw [mem_Ico]
-    omega
-  · have eq (i : ℕ) : (a*f i^2+b*f i+c)%p =
-        (((a.toNat*i^2+B.toNat*i+C.toNat)%p:ℕ):ℤ) := by
-      rw [Int.natCast_emod]
-      push_cast
-      rw [Int.toNat_of_nonneg ha.le, Int.toNat_of_nonneg hB, Int.toNat_of_nonneg hC]
-      congr 1
-      dsimp [f,B,C]; ring
-    intro x hx y hy hxy
-    obtain ⟨i,hi,rfl⟩ := mem_image.mp hx
-    obtain ⟨j,hj,rfl⟩ := mem_image.mp hy
-    dsimp only
-    rw [eq,eq]
-    dsimp [f] at hxy
-    exact_mod_cast hs (hu hi) (hu hj) (show i < j by omega)
-  · rw [card_image_of_injective _ (show Function.Injective f by intro i j h; unfold f at h; omega)]
-    have hbnd : S.card ≤ U.card + M := by
-      have h1 := card_le_card (subset_union_left (s₁ := S) (s₂ := Ico (p-M) p))
-      rw [← card_sdiff_add_card, Nat.card_Ico] at h1
-      unfold U; omega
-    have hsq : 1 ≤ Real.sqrt p := Real.one_le_sqrt.mpr (by exact_mod_cast hp.one_le)
-    have hm' : (S.card:ℝ) ≤ U.card + (M:ℝ) := by exact_mod_cast hbnd
-    nlinarith [mul_le_mul_of_nonneg_left hsq (Nat.cast_nonneg (α := ℝ) M)]
-
-/-- Every genuine integral quadratic has unbounded normalized strict chain
-length along primes. Reflect both coordinates for negative leading term. -/
-theorem signed_quadratic_chains (a b c : ℤ) (ha : a ≠ 0) (L : ℝ) (N : ℕ) :
-    ∃ p : ℕ, p.Prime ∧ N < p ∧ ∃ T : Finset ℤ, T ⊆ Ico 0 (p:ℤ) ∧
-      StrictMonoOn (fun x : ℤ => (a*x^2+b*x+c)%p) ↑T ∧ L * Real.sqrt p < T.card := by
-  rcases ha.lt_or_gt with h | h
-  · let Q := fun x : ℤ => -a*x^2+(b-2*a)*x+(b-a-c-1)
-    obtain ⟨p,hp,hN,S,hS,hs,hc⟩ :=
-      shifted_chains (-a) (b-2*a) (b-a-c-1) (by omega) L N
-    let f := fun x : ℤ => (p:ℤ)-1-x
-    have hf : Function.Injective f := by intro x y he; unfold f at he; omega
-    have eq (x : ℤ) : (a*f x^2+b*f x+c)%p = f (Q x%p) := by
-      have hpos : 0 < (p:ℤ) := by exact_mod_cast hp.pos
-      have he : a*f x^2+b*f x+c ≡ -1-Q x [ZMOD p] := by
-        apply Int.modEq_iff_dvd.mpr
-        refine ⟨-(a*(p-2-2*x)+b),?_⟩
-        dsimp [f,Q]; ring
-      have he' : -1-Q x ≡ f (Q x%p) [ZMOD p] := by
-        apply Int.modEq_iff_dvd.mpr
-        refine ⟨1+Q x / p,?_⟩
-        unfold f; linear_combination -(Int.emod_add_mul_ediv (Q x) (p:ℤ))
-      have h0 := Int.emod_nonneg (Q x) hpos.ne'
-      have h1 := Int.emod_lt_of_pos (Q x) hpos
-      exact (he.trans he').eq.trans (Int.emod_eq_of_lt (by unfold f; omega) (by unfold f; omega))
-    refine ⟨p,hp,hN,S.image f,?_,?_,by rwa [card_image_of_injective _ hf]⟩
-    · intro z hz
-      obtain ⟨x,hx,rfl⟩ := mem_image.mp hz
-      have := mem_Ico.mp (hS hx)
-      rw [mem_Ico]; unfold f; omega
-    · intro x hx y hy hxy
-      obtain ⟨i,hi,rfl⟩ := mem_image.mp hx
-      obtain ⟨j,hj,rfl⟩ := mem_image.mp hy
-      dsimp only
-      rw [eq,eq]
-      unfold f at *
-      have hh : Q j % p < Q i % p := hs hj hi (by omega)
-      omega
-  · exact shifted_chains a b c h L N
 
 end OMA.S_mo_290565

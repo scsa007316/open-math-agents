@@ -2,11 +2,6 @@ import OMAStatements.S_oeis_a310521
 
 namespace OMA.S_oeis_a310521
 
-
-
-
-
-
 /-- The vertex of class s in the cell (x, y) of the translation lattice is (x, y, s). -/
 abbrev V := ℤ × ℤ × Fin 9
 
@@ -49,7 +44,6 @@ theorem Ac_eq (i : Fin 6) : Ac i = (AcN i.val : ℤ) - 16 := rfl
 theorem Bc_eq (i : Fin 6) : Bc i = (BcN i.val : ℤ) - 16 := rfl
 
 theorem Cc_eq (s : Fin 9) (i : Fin 6) : Cc s i = (CcN s.val i.val : ℤ) - 16 := rfl
-
 
 /-- The potential of facet i at v (facets in angular order around the growth polygon). -/
 def pot (v : V) (i : Fin 6) : ℤ := Ac i * v.1 + Bc i * v.2.1 + Cc v.2.2 i
@@ -478,12 +472,12 @@ theorem far_desc (v : V) (hF : 2 < F v) : ∃ w, G.Adj v w ∧ F w + 1 = F v := 
 multipliers whose x and y parts cancel and whose constants add up to a positive number, cannot
 hold together. -/
 theorem farkas_ub (x y : ℤ) (s : Fin 9) (a1 a2 a3 : Fin 6) (t l1 l2 l3 px py q lq : ℤ)
-    (hc : 0 ≤ l1 ∧ 0 ≤ l2 ∧ 0 ≤ l3 ∧ 0 ≤ lq ∧
+    
+    (h1 : pot (x, y, s) a1 ≤ t) (h2 : pot (x, y, s) a2 ≤ t) (h3 : pot (x, y, s) a3 ≤ t)
+    (h4 : px * x + py * y + q ≤ 0 := by omega) (hc : 0 ≤ l1 ∧ 0 ≤ l2 ∧ 0 ≤ l3 ∧ 0 ≤ lq ∧
       l1 * Ac a1 + l2 * Ac a2 + l3 * Ac a3 + lq * px = 0 ∧
       l1 * Bc a1 + l2 * Bc a2 + l3 * Bc a3 + lq * py = 0 ∧
-      0 < l1 * (Cc s a1 - t) + l2 * (Cc s a2 - t) + l3 * (Cc s a3 - t) + lq * q)
-    (h1 : pot (x, y, s) a1 ≤ t) (h2 : pot (x, y, s) a2 ≤ t) (h3 : pot (x, y, s) a3 ≤ t)
-    (h4 : px * x + py * y + q ≤ 0) : False := by
+      0 < l1 * (Cc s a1 - t) + l2 * (Cc s a2 - t) + l3 * (Cc s a3 - t) + lq * q := by decide +kernel) : False := by
   obtain ⟨hl1, hl2, hl3, hlq, hx, hy, hk⟩ := hc
   have e1 := mul_le_mul_of_nonneg_left h1 hl1
   have e2 := mul_le_mul_of_nonneg_left h2 hl2
@@ -497,119 +491,119 @@ theorem farkas_ub (x y : ℤ) (s : Fin 9) (a1 a2 a3 : Fin 6) (t l1 l2 l3 px py q
 theorem near_box0 (x y : ℤ) (hF : F (x, y, 0) ≤ 2) : -2 ≤ x ∧ x ≤ 2 ∧ -1 ≤ y ∧ y ≤ 1 := by
   have u := fun k => (le_F (x, y, 0) k).trans hF
   refine ⟨?_, ?_, ?_, ?_⟩ <;> by_contra hc
-  · exact farkas_ub x y 0 0 5 0 2 6 6 0 1 0 3 12 (by decide +kernel) (u _) (u _) (u _) (by omega)
-  · exact farkas_ub x y 0 2 3 0 2 6 6 0 (-1) 0 3 12 (by decide +kernel) (u _) (u _) (u _) (by omega)
-  · exact farkas_ub x y 0 1 0 0 2 1 0 0 0 1 2 9 (by decide +kernel) (u _) (u _) (u _) (by omega)
-  · exact farkas_ub x y 0 4 0 0 2 1 0 0 0 (-1) 2 9 (by decide +kernel) (u _) (u _) (u _) (by omega)
+  · exact farkas_ub x y 0 0 5 0 2 6 6 0 1 0 3 12 (u _) (u _) (u _)
+  · exact farkas_ub x y 0 2 3 0 2 6 6 0 (-1) 0 3 12 (u _) (u _) (u _)
+  · exact farkas_ub x y 0 1 0 0 2 1 0 0 0 1 2 9 (u _) (u _) (u _)
+  · exact farkas_ub x y 0 4 0 0 2 1 0 0 0 (-1) 2 9 (u _) (u _) (u _)
 
 theorem F_nonneg0 (x y : ℤ) : 0 ≤ F (x, y, 0) := by
   by_contra hc
   have u := fun k => (le_F (x, y, 0) k).trans (show F (x, y, 0) ≤ -1 by omega)
-  exact farkas_ub x y 0 2 5 0 (-1) 1 1 0 0 0 0 0 (by decide +kernel) (u _) (u _) (u _) (by norm_num)
+  exact farkas_ub x y 0 2 5 0 (-1) 1 1 0 0 0 0 0 (u _) (u _) (u _) (by norm_num)
 
 theorem near_box1 (x y : ℤ) (hF : F (x, y, 1) ≤ 2) : -2 ≤ x ∧ x ≤ 2 ∧ -1 ≤ y ∧ y ≤ 1 := by
   have u := fun k => (le_F (x, y, 1) k).trans hF
   refine ⟨?_, ?_, ?_, ?_⟩ <;> by_contra hc
-  · exact farkas_ub x y 1 0 5 0 2 6 6 0 1 0 3 12 (by decide +kernel) (u _) (u _) (u _) (by omega)
-  · exact farkas_ub x y 1 2 3 0 2 6 6 0 (-1) 0 3 12 (by decide +kernel) (u _) (u _) (u _) (by omega)
-  · exact farkas_ub x y 1 1 0 0 2 1 0 0 0 1 2 9 (by decide +kernel) (u _) (u _) (u _) (by omega)
-  · exact farkas_ub x y 1 4 0 0 2 1 0 0 0 (-1) 2 9 (by decide +kernel) (u _) (u _) (u _) (by omega)
+  · exact farkas_ub x y 1 0 5 0 2 6 6 0 1 0 3 12 (u _) (u _) (u _)
+  · exact farkas_ub x y 1 2 3 0 2 6 6 0 (-1) 0 3 12 (u _) (u _) (u _)
+  · exact farkas_ub x y 1 1 0 0 2 1 0 0 0 1 2 9 (u _) (u _) (u _)
+  · exact farkas_ub x y 1 4 0 0 2 1 0 0 0 (-1) 2 9 (u _) (u _) (u _)
 
 theorem F_nonneg1 (x y : ℤ) : 0 ≤ F (x, y, 1) := by
   by_contra hc
   have u := fun k => (le_F (x, y, 1) k).trans (show F (x, y, 1) ≤ -1 by omega)
-  exact farkas_ub x y 1 2 5 0 (-1) 1 1 0 0 0 0 0 (by decide +kernel) (u _) (u _) (u _) (by norm_num)
+  exact farkas_ub x y 1 2 5 0 (-1) 1 1 0 0 0 0 0 (u _) (u _) (u _) (by norm_num)
 
 theorem near_box2 (x y : ℤ) (hF : F (x, y, 2) ≤ 2) : -2 ≤ x ∧ x ≤ 2 ∧ -1 ≤ y ∧ y ≤ 1 := by
   have u := fun k => (le_F (x, y, 2) k).trans hF
   refine ⟨?_, ?_, ?_, ?_⟩ <;> by_contra hc
-  · exact farkas_ub x y 2 0 5 0 2 6 6 0 1 0 3 12 (by decide +kernel) (u _) (u _) (u _) (by omega)
-  · exact farkas_ub x y 2 2 3 0 2 6 6 0 (-1) 0 3 12 (by decide +kernel) (u _) (u _) (u _) (by omega)
-  · exact farkas_ub x y 2 1 0 0 2 1 0 0 0 1 2 9 (by decide +kernel) (u _) (u _) (u _) (by omega)
-  · exact farkas_ub x y 2 4 0 0 2 1 0 0 0 (-1) 2 9 (by decide +kernel) (u _) (u _) (u _) (by omega)
+  · exact farkas_ub x y 2 0 5 0 2 6 6 0 1 0 3 12 (u _) (u _) (u _)
+  · exact farkas_ub x y 2 2 3 0 2 6 6 0 (-1) 0 3 12 (u _) (u _) (u _)
+  · exact farkas_ub x y 2 1 0 0 2 1 0 0 0 1 2 9 (u _) (u _) (u _)
+  · exact farkas_ub x y 2 4 0 0 2 1 0 0 0 (-1) 2 9 (u _) (u _) (u _)
 
 theorem F_nonneg2 (x y : ℤ) : 0 ≤ F (x, y, 2) := by
   by_contra hc
   have u := fun k => (le_F (x, y, 2) k).trans (show F (x, y, 2) ≤ -1 by omega)
-  exact farkas_ub x y 2 2 5 0 (-1) 1 1 0 0 0 0 0 (by decide +kernel) (u _) (u _) (u _) (by norm_num)
+  exact farkas_ub x y 2 2 5 0 (-1) 1 1 0 0 0 0 0 (u _) (u _) (u _) (by norm_num)
 
 theorem near_box3 (x y : ℤ) (hF : F (x, y, 3) ≤ 2) : -2 ≤ x ∧ x ≤ 2 ∧ -1 ≤ y ∧ y ≤ 1 := by
   have u := fun k => (le_F (x, y, 3) k).trans hF
   refine ⟨?_, ?_, ?_, ?_⟩ <;> by_contra hc
-  · exact farkas_ub x y 3 0 5 0 2 6 6 0 1 0 3 12 (by decide +kernel) (u _) (u _) (u _) (by omega)
-  · exact farkas_ub x y 3 2 4 0 2 9 6 0 (-1) 0 3 9 (by decide +kernel) (u _) (u _) (u _) (by omega)
-  · exact farkas_ub x y 3 1 0 0 2 1 0 0 0 1 2 9 (by decide +kernel) (u _) (u _) (u _) (by omega)
-  · exact farkas_ub x y 3 4 0 0 2 1 0 0 0 (-1) 2 9 (by decide +kernel) (u _) (u _) (u _) (by omega)
+  · exact farkas_ub x y 3 0 5 0 2 6 6 0 1 0 3 12 (u _) (u _) (u _)
+  · exact farkas_ub x y 3 2 4 0 2 9 6 0 (-1) 0 3 9 (u _) (u _) (u _)
+  · exact farkas_ub x y 3 1 0 0 2 1 0 0 0 1 2 9 (u _) (u _) (u _)
+  · exact farkas_ub x y 3 4 0 0 2 1 0 0 0 (-1) 2 9 (u _) (u _) (u _)
 
 theorem F_nonneg3 (x y : ℤ) : 0 ≤ F (x, y, 3) := by
   by_contra hc
   have u := fun k => (le_F (x, y, 3) k).trans (show F (x, y, 3) ≤ -1 by omega)
-  exact farkas_ub x y 3 2 5 0 (-1) 1 1 0 0 0 0 0 (by decide +kernel) (u _) (u _) (u _) (by norm_num)
+  exact farkas_ub x y 3 2 5 0 (-1) 1 1 0 0 0 0 0 (u _) (u _) (u _) (by norm_num)
 
 theorem near_box4 (x y : ℤ) (hF : F (x, y, 4) ≤ 2) : -2 ≤ x ∧ x ≤ 2 ∧ -1 ≤ y ∧ y ≤ 1 := by
   have u := fun k => (le_F (x, y, 4) k).trans hF
   refine ⟨?_, ?_, ?_, ?_⟩ <;> by_contra hc
-  · exact farkas_ub x y 4 0 5 0 2 6 6 0 1 0 3 12 (by decide +kernel) (u _) (u _) (u _) (by omega)
-  · exact farkas_ub x y 4 2 3 0 2 6 6 0 (-1) 0 3 12 (by decide +kernel) (u _) (u _) (u _) (by omega)
-  · exact farkas_ub x y 4 1 0 0 2 1 0 0 0 1 2 9 (by decide +kernel) (u _) (u _) (u _) (by omega)
-  · exact farkas_ub x y 4 4 0 0 2 1 0 0 0 (-1) 2 9 (by decide +kernel) (u _) (u _) (u _) (by omega)
+  · exact farkas_ub x y 4 0 5 0 2 6 6 0 1 0 3 12 (u _) (u _) (u _)
+  · exact farkas_ub x y 4 2 3 0 2 6 6 0 (-1) 0 3 12 (u _) (u _) (u _)
+  · exact farkas_ub x y 4 1 0 0 2 1 0 0 0 1 2 9 (u _) (u _) (u _)
+  · exact farkas_ub x y 4 4 0 0 2 1 0 0 0 (-1) 2 9 (u _) (u _) (u _)
 
 theorem F_nonneg4 (x y : ℤ) : 0 ≤ F (x, y, 4) := by
   by_contra hc
   have u := fun k => (le_F (x, y, 4) k).trans (show F (x, y, 4) ≤ -1 by omega)
-  exact farkas_ub x y 4 2 5 0 (-1) 1 1 0 0 0 0 0 (by decide +kernel) (u _) (u _) (u _) (by norm_num)
+  exact farkas_ub x y 4 2 5 0 (-1) 1 1 0 0 0 0 0 (u _) (u _) (u _) (by norm_num)
 
 theorem near_box5 (x y : ℤ) (hF : F (x, y, 5) ≤ 2) : -2 ≤ x ∧ x ≤ 2 ∧ -1 ≤ y ∧ y ≤ 1 := by
   have u := fun k => (le_F (x, y, 5) k).trans hF
   refine ⟨?_, ?_, ?_, ?_⟩ <;> by_contra hc
-  · exact farkas_ub x y 5 0 5 0 2 6 6 0 1 0 3 12 (by decide +kernel) (u _) (u _) (u _) (by omega)
-  · exact farkas_ub x y 5 2 3 0 2 6 6 0 (-1) 0 3 12 (by decide +kernel) (u _) (u _) (u _) (by omega)
-  · exact farkas_ub x y 5 1 0 0 2 1 0 0 0 1 2 9 (by decide +kernel) (u _) (u _) (u _) (by omega)
-  · exact farkas_ub x y 5 4 0 0 2 1 0 0 0 (-1) 2 9 (by decide +kernel) (u _) (u _) (u _) (by omega)
+  · exact farkas_ub x y 5 0 5 0 2 6 6 0 1 0 3 12 (u _) (u _) (u _)
+  · exact farkas_ub x y 5 2 3 0 2 6 6 0 (-1) 0 3 12 (u _) (u _) (u _)
+  · exact farkas_ub x y 5 1 0 0 2 1 0 0 0 1 2 9 (u _) (u _) (u _)
+  · exact farkas_ub x y 5 4 0 0 2 1 0 0 0 (-1) 2 9 (u _) (u _) (u _)
 
 theorem F_nonneg5 (x y : ℤ) : 0 ≤ F (x, y, 5) := by
   by_contra hc
   have u := fun k => (le_F (x, y, 5) k).trans (show F (x, y, 5) ≤ -1 by omega)
-  exact farkas_ub x y 5 2 5 0 (-1) 1 1 0 0 0 0 0 (by decide +kernel) (u _) (u _) (u _) (by norm_num)
+  exact farkas_ub x y 5 2 5 0 (-1) 1 1 0 0 0 0 0 (u _) (u _) (u _) (by norm_num)
 
 theorem near_box6 (x y : ℤ) (hF : F (x, y, 6) ≤ 2) : -2 ≤ x ∧ x ≤ 2 ∧ -1 ≤ y ∧ y ≤ 1 := by
   have u := fun k => (le_F (x, y, 6) k).trans hF
   refine ⟨?_, ?_, ?_, ?_⟩ <;> by_contra hc
-  · exact farkas_ub x y 6 0 5 0 2 6 6 0 1 0 3 12 (by decide +kernel) (u _) (u _) (u _) (by omega)
-  · exact farkas_ub x y 6 2 3 0 2 6 6 0 (-1) 0 3 12 (by decide +kernel) (u _) (u _) (u _) (by omega)
-  · exact farkas_ub x y 6 1 0 0 2 1 0 0 0 1 2 9 (by decide +kernel) (u _) (u _) (u _) (by omega)
-  · exact farkas_ub x y 6 4 0 0 2 1 0 0 0 (-1) 2 9 (by decide +kernel) (u _) (u _) (u _) (by omega)
+  · exact farkas_ub x y 6 0 5 0 2 6 6 0 1 0 3 12 (u _) (u _) (u _)
+  · exact farkas_ub x y 6 2 3 0 2 6 6 0 (-1) 0 3 12 (u _) (u _) (u _)
+  · exact farkas_ub x y 6 1 0 0 2 1 0 0 0 1 2 9 (u _) (u _) (u _)
+  · exact farkas_ub x y 6 4 0 0 2 1 0 0 0 (-1) 2 9 (u _) (u _) (u _)
 
 theorem F_nonneg6 (x y : ℤ) : 0 ≤ F (x, y, 6) := by
   by_contra hc
   have u := fun k => (le_F (x, y, 6) k).trans (show F (x, y, 6) ≤ -1 by omega)
-  exact farkas_ub x y 6 2 5 0 (-1) 1 1 0 0 0 0 0 (by decide +kernel) (u _) (u _) (u _) (by norm_num)
+  exact farkas_ub x y 6 2 5 0 (-1) 1 1 0 0 0 0 0 (u _) (u _) (u _) (by norm_num)
 
 theorem near_box7 (x y : ℤ) (hF : F (x, y, 7) ≤ 2) : -2 ≤ x ∧ x ≤ 2 ∧ -1 ≤ y ∧ y ≤ 1 := by
   have u := fun k => (le_F (x, y, 7) k).trans hF
   refine ⟨?_, ?_, ?_, ?_⟩ <;> by_contra hc
-  · exact farkas_ub x y 7 0 5 0 2 6 6 0 1 0 3 12 (by decide +kernel) (u _) (u _) (u _) (by omega)
-  · exact farkas_ub x y 7 2 3 0 2 6 6 0 (-1) 0 3 12 (by decide +kernel) (u _) (u _) (u _) (by omega)
-  · exact farkas_ub x y 7 1 0 0 2 1 0 0 0 1 2 9 (by decide +kernel) (u _) (u _) (u _) (by omega)
-  · exact farkas_ub x y 7 4 0 0 2 1 0 0 0 (-1) 2 9 (by decide +kernel) (u _) (u _) (u _) (by omega)
+  · exact farkas_ub x y 7 0 5 0 2 6 6 0 1 0 3 12 (u _) (u _) (u _)
+  · exact farkas_ub x y 7 2 3 0 2 6 6 0 (-1) 0 3 12 (u _) (u _) (u _)
+  · exact farkas_ub x y 7 1 0 0 2 1 0 0 0 1 2 9 (u _) (u _) (u _)
+  · exact farkas_ub x y 7 4 0 0 2 1 0 0 0 (-1) 2 9 (u _) (u _) (u _)
 
 theorem F_nonneg7 (x y : ℤ) : 0 ≤ F (x, y, 7) := by
   by_contra hc
   have u := fun k => (le_F (x, y, 7) k).trans (show F (x, y, 7) ≤ -1 by omega)
-  exact farkas_ub x y 7 2 5 0 (-1) 1 1 0 0 0 0 0 (by decide +kernel) (u _) (u _) (u _) (by norm_num)
+  exact farkas_ub x y 7 2 5 0 (-1) 1 1 0 0 0 0 0 (u _) (u _) (u _) (by norm_num)
 
 theorem near_box8 (x y : ℤ) (hF : F (x, y, 8) ≤ 2) : -2 ≤ x ∧ x ≤ 2 ∧ -1 ≤ y ∧ y ≤ 1 := by
   have u := fun k => (le_F (x, y, 8) k).trans hF
   refine ⟨?_, ?_, ?_, ?_⟩ <;> by_contra hc
-  · exact farkas_ub x y 8 0 5 0 2 6 6 0 1 0 3 12 (by decide +kernel) (u _) (u _) (u _) (by omega)
-  · exact farkas_ub x y 8 2 4 0 2 9 6 0 (-1) 0 3 9 (by decide +kernel) (u _) (u _) (u _) (by omega)
-  · exact farkas_ub x y 8 1 0 0 2 1 0 0 0 1 2 9 (by decide +kernel) (u _) (u _) (u _) (by omega)
-  · exact farkas_ub x y 8 4 0 0 2 1 0 0 0 (-1) 2 9 (by decide +kernel) (u _) (u _) (u _) (by omega)
+  · exact farkas_ub x y 8 0 5 0 2 6 6 0 1 0 3 12 (u _) (u _) (u _)
+  · exact farkas_ub x y 8 2 4 0 2 9 6 0 (-1) 0 3 9 (u _) (u _) (u _)
+  · exact farkas_ub x y 8 1 0 0 2 1 0 0 0 1 2 9 (u _) (u _) (u _)
+  · exact farkas_ub x y 8 4 0 0 2 1 0 0 0 (-1) 2 9 (u _) (u _) (u _)
 
 theorem F_nonneg8 (x y : ℤ) : 0 ≤ F (x, y, 8) := by
   by_contra hc
   have u := fun k => (le_F (x, y, 8) k).trans (show F (x, y, 8) ≤ -1 by omega)
-  exact farkas_ub x y 8 2 5 0 (-1) 1 1 0 0 0 0 0 (by decide +kernel) (u _) (u _) (u _) (by norm_num)
+  exact farkas_ub x y 8 2 5 0 (-1) 1 1 0 0 0 0 0 (u _) (u _) (u _) (by norm_num)
 
 /-- Every vertex with F at most 2 lies in the cells |x| ≤ 2, |y| ≤ 1. -/
 theorem near_box (x y : ℤ) (s : Fin 9) (hF : F (x, y, s) ≤ 2) :
@@ -768,7 +762,6 @@ theorem dist_eq (v : V) : G.dist v0 v = (F v).toNat := by
     show (F w).toNat + 1 = (F v).toNat
     omega
 
-
 /-! ## Counting the spheres
 
 The sphere F = n splits into pieces: class s and the first facet i attaining the maximum. The
@@ -785,6 +778,7 @@ section lives in the namespace `Count`; `gf`, `recur`, `controls` and `a_step` (
 a short period) are restated after it. -/
 
 namespace Count
+export OMA.S_oeis_a310521 (nearB)
 
 /-- Field k of the B-bit fields packed in T (a table entry plus its offset). -/
 def ctabN (T B k : ℕ) : ℕ := T >>> (B * k) % 2 ^ B
@@ -946,7 +940,6 @@ def cf0N (k : ℕ) : ℤ := (cf0V k : ℤ)
 
 def cf0 (i : Fin 6) (j : Fin 6) : ℤ := cf0N (j.val + 6 * i.val)
 
-
 /-- The class-independent part of the certificate of (i, j): nonnegative multipliers whose
 combination of the gradients vanishes. -/
 def certG (i j : Fin 6) : Prop :=
@@ -979,9 +972,6 @@ instance (i j : Fin 6) : Decidable (certG i j) := by
 
 theorem certG_ok : ∀ i j : Fin 6, j ≠ i - 1 → j ≠ i → j ≠ i + 1 → certG i j := by
   decide +kernel
-
-/-- j is i or a neighbour of i around the growth polygon. -/
-def nearB (i j : ℕ) : Bool := j == i || j == (i + 1) % 6 || j == (i + 5) % 6
 
 /-- certC in natural numbers, for the kernel: Cc = cTV - 8, the negative terms moved across; the
 previous facet of i is (i + 5) % 6, the next one (i + 1) % 6. -/
@@ -1466,7 +1456,7 @@ def dv (t : ℕ) : ℕ := dtabV (t % 9)
 def b (n : ℕ) : ℕ :=
   if n < 1 then initV n else dv (n - 1) * ((n - 1) / 9) + tblV ((n - 1) % 9)
 
-theorem b_step (n : ℕ) (hn : 1 ≤ n) : b (n + 9) = b n + dv (n - 1) := by
+theorem b_step (n : ℕ) (hn : 1 ≤ n := by omega) : b (n + 9) = b n + dv (n - 1) := by
   rw [b, b, if_neg (show ¬ (n + 9 < 1) by omega), if_neg (show ¬ (n < 1) by omega),
     show n + 9 - 1 = n - 1 + 9 by omega, dv, dv, Nat.add_mod_right,
     Nat.add_div_right _ (by norm_num : 0 < 9)]
@@ -1476,13 +1466,6 @@ theorem b_shift (n : ℕ) (hn : 1 ≤ n) : b (n + 9) = b n + 1 * dv (n - 1) := b
   rw [b, b, if_neg (show ¬ (n + 9 < 1) by omega), if_neg (show ¬ (n < 1) by omega),
     show n + 9 - 1 = n - 1 + 9 * 1 by omega, dv, dv, Nat.add_mul_mod_self_left,
     Nat.add_mul_div_left _ _ (by norm_num : 0 < 9)]
-  ring
-
-/-- b on the residue class of 1 + j mod 9. -/
-theorem b_res (k j : ℕ) (hj : j < 9) : b (9 * k + (1 + j)) = dv j * k + tblV j := by
-  rw [b, if_neg (show ¬ (9 * k + (1 + j) < 1) by omega),
-    show 9 * k + (1 + j) - 1 = j + 9 * k by omega, dv, dv, Nat.add_mul_mod_self_left,
-    Nat.add_mul_div_left _ _ (by norm_num : 0 < 9), Nat.mod_eq_of_lt hj, Nat.div_eq_of_lt hj]
   ring
 
 /-- The growth of S over one period at each residue mod 9. -/
@@ -1686,51 +1669,6 @@ theorem a_eq_b (n : ℕ) : a n = b n := by
     rw [S_eq_b n h] at h1
     exact_mod_cast h1
 
-theorem dconst_base : ∀ r : ℕ, r < 9 → dtabV r = 48 := by
-  decide +kernel
-theorem dv_const : ∀ t : ℕ, dv t = 48 := by
-  intro t
-  rw [dv]
-  exact dconst_base _ (Nat.mod_lt _ (by norm_num))
-
-/-- The step a(n + 9) = a(n) + 48 for n ≥ 1. -/
-theorem a_step (n : ℕ) (hn : 1 ≤ n) : a (n + 9) = a n + 48 := by
-  rw [a_eq_b, a_eq_b, b_step n hn, dv_const]
-
-/-- The steps and the values on one period, by the kernel. -/
-theorem closed_vals : dv 0 = 48 ∧ tblV 0 = 4 ∧ dv 1 = 48 ∧ tblV 1 = 10 ∧ dv 2 = 48 ∧ tblV 2 = 16 ∧ dv 3 = 48 ∧ tblV 3 = 22 ∧ dv 4 = 48 ∧ tblV 4 = 26 ∧ dv 5 = 48 ∧ tblV 5 = 32 ∧ dv 6 = 48 ∧ tblV 6 = 38 ∧ dv 7 = 48 ∧ tblV 7 = 44 ∧ dv 8 = 48 ∧ tblV 8 = 48 := by
-  decide +kernel
-
-/-- The closed form per residue of n mod 9, for n ≥ 1. -/
-theorem a_closed (k : ℕ) :
-    a (9 * k + 1) = 48 * k + 4 ∧
-    a (9 * k + 2) = 48 * k + 10 ∧
-    a (9 * k + 3) = 48 * k + 16 ∧
-    a (9 * k + 4) = 48 * k + 22 ∧
-    a (9 * k + 5) = 48 * k + 26 ∧
-    a (9 * k + 6) = 48 * k + 32 ∧
-    a (9 * k + 7) = 48 * k + 38 ∧
-    a (9 * k + 8) = 48 * k + 44 ∧
-    a (9 * k + 9) = 48 * k + 48 := by
-  obtain ⟨c0, c1, c2, c3, c4, c5, c6, c7, c8, c9, c10, c11, c12, c13, c14, c15, c16, c17⟩ := closed_vals
-  simp only [a_eq_b]
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-  · rw [show 9 * k + 1 = 9 * k + (1 + 0) from rfl, b_res k 0 (by norm_num), c0, c1]
-  · rw [show 9 * k + 2 = 9 * k + (1 + 1) from rfl, b_res k 1 (by norm_num), c2, c3]
-  · rw [show 9 * k + 3 = 9 * k + (1 + 2) from rfl, b_res k 2 (by norm_num), c4, c5]
-  · rw [show 9 * k + 4 = 9 * k + (1 + 3) from rfl, b_res k 3 (by norm_num), c6, c7]
-  · rw [show 9 * k + 5 = 9 * k + (1 + 4) from rfl, b_res k 4 (by norm_num), c8, c9]
-  · rw [show 9 * k + 6 = 9 * k + (1 + 5) from rfl, b_res k 5 (by norm_num), c10, c11]
-  · rw [show 9 * k + 7 = 9 * k + (1 + 6) from rfl, b_res k 6 (by norm_num), c12, c13]
-  · rw [show 9 * k + 8 = 9 * k + (1 + 7) from rfl, b_res k 7 (by norm_num), c14, c15]
-  · rw [show 9 * k + 9 = 9 * k + (1 + 8) from rfl, b_res k 8 (by norm_num), c16, c17]
-
-/-- Controls: the entry's data a(0..49). -/
-theorem controls : (List.range 50).map a =
-    [1, 4, 10, 16, 22, 26, 32, 38, 44, 48, 52, 58, 64, 70, 74, 80, 86, 92, 96, 100, 106, 112, 118, 122, 128, 134, 140, 144, 148, 154, 160, 166, 170, 176, 182, 188, 192, 196, 202, 208, 214, 218, 224, 230, 236, 240, 244, 250, 256, 262] := by
-  rw [show a = b from funext a_eq_b]
-  decide +kernel
-
 /-- The steps satisfy the recurrence, on one period of the residues. -/
 theorem drec_base : ∀ t : ℕ, t < 9 → (dv (t + 8) : ℤ) = 2 * (dv (t + 7) : ℤ) - (dv (t + 6) : ℤ) - (dv (t + 5) : ℤ) + 2 * (dv (t + 4) : ℤ) - (dv (t + 3) : ℤ) - (dv (t + 2) : ℤ) + 2 * (dv (t + 1) : ℤ) - (dv (t + 0) : ℤ) := by
   decide +kernel
@@ -1753,47 +1691,47 @@ theorem b_recur (q : ℕ) : (b (q + 9) : ℤ) = 2 * b (q + 8) - b (q + 7) - b (q
     · obtain ⟨v, rfl⟩ : ∃ v, q = v + 9 := ⟨q - 9, by omega⟩
       have h0 : (b (v + 9) : ℤ) = 2 * b (v + 8) - b (v + 7) - b (v + 6) + 2 * b (v + 5) - b (v + 4) - b (v + 3) + 2 * b (v + 2) - b (v + 1) := ih (v + 0) (by omega)
       have s1 : b (v + 10) = b (v + 1) + dv (v + 0) := by
-        have h := b_step (v + 1) (by omega)
+        have h := b_step (v + 1)
         rw [show v + 1 + 9 = v + 10 by omega,
           show v + 1 - 1 = v + 0 by omega] at h
         exact h
       have s2 : b (v + 11) = b (v + 2) + dv (v + 1) := by
-        have h := b_step (v + 2) (by omega)
+        have h := b_step (v + 2)
         rw [show v + 2 + 9 = v + 11 by omega,
           show v + 2 - 1 = v + 1 by omega] at h
         exact h
       have s3 : b (v + 12) = b (v + 3) + dv (v + 2) := by
-        have h := b_step (v + 3) (by omega)
+        have h := b_step (v + 3)
         rw [show v + 3 + 9 = v + 12 by omega,
           show v + 3 - 1 = v + 2 by omega] at h
         exact h
       have s4 : b (v + 13) = b (v + 4) + dv (v + 3) := by
-        have h := b_step (v + 4) (by omega)
+        have h := b_step (v + 4)
         rw [show v + 4 + 9 = v + 13 by omega,
           show v + 4 - 1 = v + 3 by omega] at h
         exact h
       have s5 : b (v + 14) = b (v + 5) + dv (v + 4) := by
-        have h := b_step (v + 5) (by omega)
+        have h := b_step (v + 5)
         rw [show v + 5 + 9 = v + 14 by omega,
           show v + 5 - 1 = v + 4 by omega] at h
         exact h
       have s6 : b (v + 15) = b (v + 6) + dv (v + 5) := by
-        have h := b_step (v + 6) (by omega)
+        have h := b_step (v + 6)
         rw [show v + 6 + 9 = v + 15 by omega,
           show v + 6 - 1 = v + 5 by omega] at h
         exact h
       have s7 : b (v + 16) = b (v + 7) + dv (v + 6) := by
-        have h := b_step (v + 7) (by omega)
+        have h := b_step (v + 7)
         rw [show v + 7 + 9 = v + 16 by omega,
           show v + 7 - 1 = v + 6 by omega] at h
         exact h
       have s8 : b (v + 17) = b (v + 8) + dv (v + 7) := by
-        have h := b_step (v + 8) (by omega)
+        have h := b_step (v + 8)
         rw [show v + 8 + 9 = v + 17 by omega,
           show v + 8 - 1 = v + 7 by omega] at h
         exact h
       have s9 : b (v + 18) = b (v + 9) + dv (v + 8) := by
-        have h := b_step (v + 9) (by omega)
+        have h := b_step (v + 9)
         rw [show v + 9 + 9 = v + 18 by omega,
           show v + 9 - 1 = v + 8 by omega] at h
         exact h
@@ -1849,25 +1787,6 @@ theorem gf : PowerSeries.mk (fun n => (a n : ℚ)) * ((X - 1) ^ 2 * (X ^ 6 + X ^
 
 /-- The recurrence. -/
 theorem recur : ∀ n : ℕ, 8 < n → (a n : ℤ) = 2 * a (n - 1) - a (n - 2) - a (n - 3) + 2 * a (n - 4) - a (n - 5) - a (n - 6) + 2 * a (n - 7) - a (n - 8) := Count.recur
-
-/-- Controls: the entry's data a(0..49). -/
-theorem controls : (List.range 50).map a =
-    [1, 4, 10, 16, 22, 26, 32, 38, 44, 48, 52, 58, 64, 70, 74, 80, 86, 92, 96, 100, 106, 112, 118, 122, 128, 134, 140, 144, 148, 154, 160, 166, 170, 176, 182, 188, 192, 196, 202, 208, 214, 218, 224, 230, 236, 240, 244, 250, 256, 262] := Count.controls
-
-/-- The step a(n + 9) = a(n) + 48 for n ≥ 1. -/
-theorem a_step (n : ℕ) (hn : 1 ≤ n) : a (n + 9) = a n + 48 := Count.a_step n hn
-
-/-- The closed form per residue of n mod 9, for n ≥ 1. -/
-theorem a_closed (k : ℕ) :
-    a (9 * k + 1) = 48 * k + 4 ∧
-    a (9 * k + 2) = 48 * k + 10 ∧
-    a (9 * k + 3) = 48 * k + 16 ∧
-    a (9 * k + 4) = 48 * k + 22 ∧
-    a (9 * k + 5) = 48 * k + 26 ∧
-    a (9 * k + 6) = 48 * k + 32 ∧
-    a (9 * k + 7) = 48 * k + 38 ∧
-    a (9 * k + 8) = 48 * k + 44 ∧
-    a (9 * k + 9) = 48 * k + 48 := Count.a_closed k
 
 open PowerSeries in
 /-- main of the statement, word for word. -/

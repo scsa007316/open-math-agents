@@ -12,8 +12,6 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_197787.main) := by
       LinearMap.ker (Finsupp.lapply (R := ℂ) (-1 : ℤ)) := by
     unfold OMA.S_mo_197787.boundaries
     rw [Submodule.span_le]
-    rintro x (⟨n, rfl⟩ | ⟨n, rfl⟩)
-    · simp [Finsupp.single_apply] <;> omega
-    · simp [Finsupp.single_apply] <;> omega
+    rintro x (⟨n, rfl⟩ | ⟨n, rfl⟩) <;> (simp [Finsupp.single_apply] <;> omega)
   have := hle h0
   simp at this

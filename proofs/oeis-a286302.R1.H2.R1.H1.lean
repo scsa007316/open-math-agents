@@ -43,25 +43,6 @@ theorem count_witnesses : H1 := by
   change 2 ≤ A.ncard
   simpa only [Set.ncard_pair hne] using Set.ncard_le_ncard hsub hfin
 
-private theorem pell_pairs (k : ℕ) :
-    ∃ x y : ℕ, k < x ∧ 0 < y ∧ x ^ 2 = 8 * y ^ 2 + 8 := by
-  induction k with
-  | zero => exact ⟨4, 1, by decide, by decide, by decide⟩
-  | succ k ih =>
-    obtain ⟨x, y, hx, hy, h⟩ := ih
-    exact ⟨3 * x + 8 * y, x + 3 * y, by omega, by omega, by nlinarith [h]⟩
-
-/-- With the fixed complements 5 and 13, the covered numbers are unbounded. -/
-theorem unbounded_examples (B : ℕ) :
-    ∃ n > B, (∃ x y : ℕ, 0 < x ∧ 0 < y ∧ x ^ 2 + 5 = n ∧ 8 * y ^ 2 + 13 = n) ∧
-      2 ≤ a133364 n := by
-  obtain ⟨x, y, hx, hy, h⟩ := pell_pairs B
-  have hxpos : 0 < x := by omega
-  have hxx : x ≤ x ^ 2 := by simpa [pow_two] using Nat.le_mul_of_pos_right x hxpos
-  have heq : 8 * y ^ 2 + 13 = x ^ 2 + 5 := by omega
-  exact ⟨x ^ 2 + 5, by omega, ⟨x, y, hxpos, hy, rfl, heq⟩,
-    count_witnesses _ ⟨x, y, 5, 13, hxpos, hy, by decide, by decide, by decide, rfl, heq⟩⟩
-
 end OMA.A286302SquareWitnesses
 
 theorem OMA.solution : OMA.R_oeis_a286302_R1_H2_R1.H1 :=

@@ -43,25 +43,25 @@ theorem c_rec (k : ℕ) (hk : 1 ≤ k) : c (2 * k + 1) = c (2 * k - 1) + c k := 
   have := c_pos k
   omega
 
-theorem t_A (n : ℕ) (h : n % 4 = 2) : t n = 0 := by
+theorem t_A (n : ℕ) (h : n % 4 = 2 := by omega) : t n = 0 := by
   rw [t]; split_ifs <;> omega
 
-theorem t_B (n : ℕ) (h : n % 4 = 0) (h4 : 4 ≤ n) : t n = 1 := by
+theorem t_B (n : ℕ) (h : n % 4 = 0 := by omega) (h4 : 4 ≤ n := by omega) : t n = 1 := by
   rw [t]; split_ifs <;> omega
 
-theorem t_C (n : ℕ) (h : n % 8 = 7) : t n = 0 := by
+theorem t_C (n : ℕ) (h : n % 8 = 7 := by omega) : t n = 0 := by
   rw [t]; split_ifs <;> omega
 
-theorem t_D (n : ℕ) (h : n % 8 = 3) : t n = 1 := by
+theorem t_D (n : ℕ) (h : n % 8 = 3 := by omega) : t n = 1 := by
   rw [t]; split_ifs <;> omega
 
-theorem t_E (n : ℕ) (h : n % 16 = 13) : t n = 0 := by
+theorem t_E (n : ℕ) (h : n % 16 = 13 := by omega) : t n = 0 := by
   rw [t]; split_ifs <;> omega
 
-theorem t_F (n : ℕ) (h : n % 16 = 5) : t n = 1 := by
+theorem t_F (n : ℕ) (h : n % 16 = 5 := by omega) : t n = 1 := by
   rw [t]; split_ifs <;> omega
 
-theorem t_G (n : ℕ) (h : n % 8 = 1) (h9 : 9 ≤ n) : t n = t (n / 2 + 1) := by
+theorem t_G (n : ℕ) (h : n % 8 = 1 := by omega) (h9 : 9 ≤ n := by omega) : t n = t (n / 2 + 1) := by
   rw [t]; split_ifs <;> omega
 
 theorem t_le : ∀ n, t n ≤ 1 := by
@@ -74,37 +74,37 @@ theorem V (k : ℕ) (hk : 4 ≤ k) : (t (2 * k - 1) + t (2 * k + 1) + t k + t (k
   have hl2 := t_le (k + 1 + 0)
   have hm : k % 8 = 0 ∨ k % 8 = 1 ∨ k % 8 = 2 ∨ k % 8 = 3 ∨ k % 8 = 4 ∨ k % 8 = 5 ∨ k % 8 = 6 ∨ k % 8 = 7 := by omega
   rcases hm with h | h | h | h | h | h | h | h
-  · rw [t_C (2 * k - 1) (by omega), t_G (2 * k + 1) (by omega) (by omega),
-      show (2 * k + 1) / 2 + 1 = k + 1 by omega, t_B k (by omega) (by omega)]
+  · rw [t_C (2 * k - 1), t_G (2 * k + 1),
+      show (2 * k + 1) / 2 + 1 = k + 1 by omega, t_B k]
     omega
   · by_cases hk5 : 5 ≤ k
-    · rw [t_G (2 * k - 1) (by omega) (by omega), show (2 * k - 1) / 2 + 1 = k by omega,
-        t_D (2 * k + 1) (by omega), t_A (k + 1) (by omega)]
+    · rw [t_G (2 * k - 1), show (2 * k - 1) / 2 + 1 = k by omega,
+        t_D (2 * k + 1), t_A (k + 1)]
       omega
     · omega
-  · rw [t_D (2 * k - 1) (by omega), t_F (2 * k + 1) (by omega), t_A k (by omega),
-      t_D (k + 1) (by omega)]
-  · rw [t_F (2 * k - 1) (by omega), t_C (2 * k + 1) (by omega), t_D k (by omega),
-      t_B (k + 1) (by omega) (by omega)]
-  · rw [t_C (2 * k - 1) (by omega), t_G (2 * k + 1) (by omega) (by omega),
-      show (2 * k + 1) / 2 + 1 = k + 1 by omega, t_B k (by omega) (by omega)]
+  · rw [t_D (2 * k - 1), t_F (2 * k + 1), t_A k,
+      t_D (k + 1)]
+  · rw [t_F (2 * k - 1), t_C (2 * k + 1), t_D k,
+      t_B (k + 1)]
+  · rw [t_C (2 * k - 1), t_G (2 * k + 1),
+      show (2 * k + 1) / 2 + 1 = k + 1 by omega, t_B k]
     omega
-  · rw [t_G (2 * k - 1) (by omega) (by omega), show (2 * k - 1) / 2 + 1 = k by omega,
-      t_D (2 * k + 1) (by omega), t_A (k + 1) (by omega)]
+  · rw [t_G (2 * k - 1), show (2 * k - 1) / 2 + 1 = k by omega,
+      t_D (2 * k + 1), t_A (k + 1)]
     omega
-  · rw [t_D (2 * k - 1) (by omega), t_E (2 * k + 1) (by omega), t_A k (by omega),
-      t_C (k + 1) (by omega)]
-  · rw [t_E (2 * k - 1) (by omega), t_C (2 * k + 1) (by omega), t_C k (by omega),
-      t_B (k + 1) (by omega) (by omega)]
+  · rw [t_D (2 * k - 1), t_E (2 * k + 1), t_A k,
+      t_C (k + 1)]
+  · rw [t_E (2 * k - 1), t_C (2 * k + 1), t_C k,
+      t_B (k + 1)]
 
 def W (n : ℕ) : Prop := c n % 2 = (t n + t (n + 1)) % 2
 
-theorem t_ev (k : ℕ) (hk : 1 ≤ k) : (t (2 * k) + t (2 * k + 2)) = 1 := by
+theorem t_ev (k : ℕ) (hk : 1 ≤ k := by omega) : (t (2 * k) + t (2 * k + 2)) = 1 := by
   rcases Nat.even_or_odd' k with ⟨j, rfl | rfl⟩
   · -- k = 2j
     have : 2 * (2 * j) % 4 = 0 := by omega
-    rw [t_B (2 * (2 * j)) this (by omega), t_A (2 * (2 * j) + 2) (by omega)]
-  · rw [t_A (2 * (2 * j + 1)) (by omega), t_B (2 * (2 * j + 1) + 2) (by omega) (by omega)]
+    rw [t_B (2 * (2 * j)) this, t_A (2 * (2 * j) + 2)]
+  · rw [t_A (2 * (2 * j + 1)), t_B (2 * (2 * j + 1) + 2)]
 
 theorem R : ∀ k, 1 ≤ k → W (2 * k + 1) ∧ W (2 * k) := by
   intro k
@@ -124,7 +124,7 @@ theorem R : ∀ k, 1 ≤ k → W (2 * k + 1) ∧ W (2 * k) := by
           · exact (ih j (by omega) (by omega)).1
         have hc := c_rec k (by omega)
         have hv := V k hk4
-        have hte := t_ev k (by omega)
+        have hte := t_ev k
         unfold W at r1 rk ⊢
         have e2 : 2 * k - 1 + 1 = 2 * k := by omega
         rw [e2] at r1
@@ -132,7 +132,7 @@ theorem R : ∀ k, 1 ≤ k → W (2 * k + 1) ∧ W (2 * k) := by
         omega
       refine ⟨hodd, ?_⟩
       have hc := c_odd k (by omega)
-      have hte := t_ev k (by omega)
+      have hte := t_ev k
       unfold W at hodd ⊢
       rw [show 2 * k + 1 + 1 = 2 * k + 2 from rfl] at hodd
       omega
@@ -153,11 +153,11 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a110037.main := by
   have hm : n % 4 = 0 ∨ n % 4 = 1 ∨ n % 4 = 2 ∨ n % 4 = 3 := by omega
   rcases hm with h | h | h | h
   · have e : n / 2 = 2 * (n / 4) := by omega
-    have := t_B n h (by omega)
+    have := t_B n h
     rw [e, pow_mul]; simp
     omega
   · have e : n / 2 = 2 * (n / 4) := by omega
-    have := t_A (n + 1) (by omega)
+    have := t_A (n + 1)
     rw [e, pow_mul]; simp
     omega
   · have e : n / 2 = 2 * (n / 4) + 1 := by omega
@@ -165,6 +165,6 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a110037.main := by
     rw [e, pow_succ, pow_mul]; simp
     omega
   · have e : n / 2 = 2 * (n / 4) + 1 := by omega
-    have := t_B (n + 1) (by omega) (by omega)
+    have := t_B (n + 1)
     rw [e, pow_succ, pow_mul]; simp
     omega
