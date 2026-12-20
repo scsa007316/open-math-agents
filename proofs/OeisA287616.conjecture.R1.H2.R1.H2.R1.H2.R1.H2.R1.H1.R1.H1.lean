@@ -1,5 +1,8 @@
 import OMAReductions.R_OeisA287616_conjecture_R1_H2_R1_H2_R1_H2_R1_H2_R1_H1_R1
 import Mathlib
+open List (mem_cons not_mem_nil)
+open Int (natAbs_of_nonneg ofNat_dvd_left)
+open Nat (Coprime cast_one mod_lt)
 
 -- Descent argument from proofs/OeisA287616.conjecture.R1.H2.R1.H2.R1.H2.R1.H2.R1.H1.lean
 /-! A descent for the form (15u^2+5v^2+3w^2) by rational isometries, adapted from proofs/OeisA287616.conjecture.R1.H2.R1.H2.R1.H2.R1.H2.R1.H2.lean. -/
@@ -54,8 +57,8 @@ private instance (m : Move) : Decidable m.valid := by
   unfold Move.valid
   infer_instance
 
-private theorem coprime_form (n : ℕ) : Nat.Coprime (15 * 24) (120 * n + 23) := by
-  have hc : Nat.Coprime 30 (120*n+23) := by
+private theorem coprime_form (n : ℕ) : Coprime (15 * 24) (120 * n + 23) := by
+  have hc : Coprime 30 (120*n+23) := by
     change Nat.gcd 30 (120*n+23) = 1
     rw [Nat.gcd_rec, show (120*n+23)%30=23 by omega]
     decide
@@ -78,20 +81,20 @@ private theorem move_norm_prim {m : Move} (hm : m.valid) {n u v w : ℕ}
       3*((m.d:ℤ)*c+(m.c.x*u+m.c.y*v+m.c.z*w))*hc +
       (u:ℤ)^2*xx + (v:ℤ)^2*yy + (w:ℤ)^2*zz +
       (2*(u:ℤ)*v)*xy + (2*(u:ℤ)*w)*xz + (2*(v:ℤ)*w)*yz + (m.d:ℤ)^2*hn'
-  have he' := (mul_eq_zero.mp he).resolve_left (pow_ne_zero _ hd0)
+  have he' := (mul_eq_zero.1 he).resolve_left (pow_ne_zero _ hd0)
   have q : Norm n a.natAbs b.natAbs c.natAbs := by
     unfold Norm
     suffices 15*(a.natAbs:ℤ)^2+5*(b.natAbs:ℤ)^2+3*(c.natAbs:ℤ)^2=120*(n:ℤ)+23 by
       exact_mod_cast this
-    simpa only [Int.natCast_natAbs, sq_abs] using sub_eq_zero.mp he'
+    simpa only [Int.natCast_natAbs, sq_abs] using sub_eq_zero.1 he'
   refine ⟨q, ?_⟩
   let g := a.natAbs.gcd (b.natAbs.gcd c.natAbs)
   have ga : g ∣ a.natAbs := Nat.gcd_dvd_left _ _
   have gb : g ∣ b.natAbs := (Nat.gcd_dvd_right _ _).trans (Nat.gcd_dvd_left _ _)
   have gc : g ∣ c.natAbs := (Nat.gcd_dvd_right _ _).trans (Nat.gcd_dvd_right _ _)
-  have da := Int.ofNat_dvd_left.mpr ga
-  have db := Int.ofNat_dvd_left.mpr gb
-  have dc := Int.ofNat_dvd_left.mpr gc
+  have da := ofNat_dvd_left.2 ga
+  have db := ofNat_dvd_left.2 gb
+  have dc := ofNat_dvd_left.2 gc
   have inv₁ : 15*(m.d:ℤ)*u = 15*m.a.x*a + 5*m.b.x*b + 3*m.c.x*c := by
     apply mul_left_cancel₀ hd0
     linear_combination -15*m.a.x*ha - 5*m.b.x*hb - 3*m.c.x*hc -
@@ -120,10 +123,10 @@ private theorem move_norm_prim {m : Move} (hm : m.valid) {n u v w : ℕ}
       ((gb.pow (by decide : 2 ≠ 0)).mul_left 5)) ((gc.pow (by decide : 2 ≠ 0)).mul_left 3)
   have hh := Nat.dvd_gcd (gd.trans (Nat.mul_dvd_mul_left 15 hdvd)) gq
   rw [(coprime_form n).gcd_eq_one] at hh
-  exact Nat.dvd_one.mp hh
+  exact Nat.dvd_one.1 hh
 
 private theorem denominator_mod_five {m : Move} (hm : m.valid) : (m.d:ℤ).gcd 5 = 1 := by
-  exact (Nat.Coprime.coprime_dvd_left hm.2.1 (by decide : Nat.Coprime 24 5)).gcd_eq_one
+  exact (Nat.Coprime.coprime_dvd_left hm.2.1 (by decide : Coprime 24 5)).gcd_eq_one
 
 private theorem move_w_residue {m : Move} (hm : m.valid) {u v w c : ℤ}
     (hc : (m.d:ℤ)*c = m.c.eval u v w) : c % 5 = w % 5 := by
@@ -135,8 +138,8 @@ private theorem move_w_residue {m : Move} (hm : m.valid) {u v w c : ℤ}
     have e₁ : m.c.x ≡ 0 [ZMOD 5] := hx
     have e₂ : m.c.y ≡ 0 [ZMOD 5] := hy
     have e₃ : m.c.z ≡ (m.d:ℤ) [ZMOD 5] := by
-      apply Int.modEq_iff_dvd.mpr
-      exact dvd_neg.mp (by simpa using Int.dvd_of_emod_eq_zero hz)
+      apply Int.modEq_iff_dvd.2
+      exact dvd_neg.1 (by simpa using Int.dvd_of_emod_eq_zero hz)
     simpa using ((e₁.mul (Int.ModEq.refl u)).add (e₂.mul (Int.ModEq.refl v))).add
       (e₃.mul (Int.ModEq.refl w))
   change c ≡ w [ZMOD 5]
@@ -158,17 +161,17 @@ private theorem noRepair_signs {n : ℕ} (h : NoRepair n) {a b c : ℤ}
     by_contra! hneg
     have he := Int.ofNat_natAbs_of_nonpos hneg.le
     omega
-  have eb := Int.natAbs_of_nonneg bp
-  have ec := Int.natAbs_of_nonneg cp
+  have eb := natAbs_of_nonneg bp
+  have ec := natAbs_of_nonneg cp
   have ap : 0 ≤ a := by
     by_contra! hneg
     have he := Int.ofNat_natAbs_of_nonpos hneg.le
     omega
-  have ea := Int.natAbs_of_nonneg ap
+  have ea := natAbs_of_nonneg ap
   exact ⟨ap, bp, cp, by omega⟩
 
-private theorem v_coprime {v : ℕ} (h : v % 6 = 5) : Nat.Coprime v 288 := by
-  have hc : Nat.Coprime v 6 := by
+private theorem v_coprime {v : ℕ} (h : v % 6 = 5) : Coprime v 288 := by
+  have hc : Coprime v 6 := by
     change v.gcd 6 = 1
     rw [Nat.gcd_comm, Nat.gcd_rec, h]
     decide
@@ -178,7 +181,7 @@ private theorem v_cancel {v k : ℕ} (hv : v % 6 = 5) (hk : k ∣ 288) (hk0 : 0 
     {x y : ℤ} (h : (v:ℤ)*x ≡ (v:ℤ)*y [ZMOD (k:ℤ)]) : x ≡ y [ZMOD (k:ℤ)] := by
   have he : (k:ℤ).gcd (v:ℤ) = 1 :=
     (Nat.Coprime.coprime_dvd_left hk (v_coprime hv).symm).gcd_eq_one
-  simpa only [he, Nat.cast_one, Int.ediv_one] using
+  simpa only [he, cast_one, Int.ediv_one] using
     h.cancel_left_div_gcd (by exact_mod_cast hk0)
 
 private def resU (i : Fin 72) : ℤ := 4 * (i.val:ℤ) + 1
@@ -257,7 +260,7 @@ private theorem eval_div {d : ℕ} (hd0 : 0 < d) {M a b v : ℤ}
   have he := Int.ediv_mul_cancel hb
   have h₂ := ha.of_dvd h₁
   have h₃ : (d:ℤ) ∣ a := by
-    have hdiff := (dvd_mul_right (d:ℤ) 12).trans (Int.modEq_iff_dvd.mp h₂)
+    have hdiff := (dvd_mul_right (d:ℤ) 12).trans (Int.modEq_iff_dvd.1 h₂)
     simpa using dvd_sub (hb.mul_left v) hdiff
   refine ⟨a/d, ?_, ?_⟩
   · rw [mul_comm, Int.ediv_mul_cancel h₃]
@@ -355,7 +358,7 @@ private def Rule.signs (ms : List Move) (valid : ∀ m ∈ ms, m.valid)
     intro n u v w r s no hn hp hv hw hu' hw' vpos wpos htest
     apply impossible u v w (by omega) (by omega) (by omega)
     intro m hm
-    have hf := of_decide_eq_true (List.all_eq_true.mp htest m hm)
+    have hf := of_decide_eq_true (List.all_eq_true.1 htest m hm)
     exact (forced_move no hn hp hv hw hu' hw' (valid m hm) hf).1
 
 /- The finite residue check uses normalized residues modulo 288.
@@ -417,7 +420,7 @@ private def rule0 : Rule := Rule.ready move0 (by decide)
 private def rule1 : Rule := Rule.signs [move1, move2]
   (by
     intro m hm
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hm
+    simp only [mem_cons, not_mem_nil, or_false] at hm
     rcases hm with rfl | rfl <;> decide)
   (by
     intro u v w up vp wp h
@@ -428,7 +431,7 @@ private def rule1 : Rule := Rule.signs [move1, move2]
 private def rule2 : Rule := Rule.signs [move3]
   (by
     intro m hm
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hm
+    simp only [mem_cons, not_mem_nil, or_false] at hm
     subst m
     decide)
   (by
@@ -455,7 +458,7 @@ private def rule18 : Rule := Rule.ready move17 (by decide)
 private def rule19 : Rule := Rule.signs [move18]
   (by
     intro m hm
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hm
+    simp only [mem_cons, not_mem_nil, or_false] at hm
     subst m
     decide)
   (by
@@ -466,7 +469,7 @@ private def rule19 : Rule := Rule.signs [move18]
 private def rule20 : Rule := Rule.signs [move5]
   (by
     intro m hm
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hm
+    simp only [mem_cons, not_mem_nil, or_false] at hm
     subst m
     decide)
   (by
@@ -480,7 +483,7 @@ private def rule23 : Rule := Rule.ready move1 (by decide)
 private def rule24 : Rule := Rule.signs [move21]
   (by
     intro m hm
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hm
+    simp only [mem_cons, not_mem_nil, or_false] at hm
     subst m
     decide)
   (by
@@ -491,7 +494,7 @@ private def rule24 : Rule := Rule.signs [move21]
 private def rule25 : Rule := Rule.signs [move6, move2]
   (by
     intro m hm
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hm
+    simp only [mem_cons, not_mem_nil, or_false] at hm
     rcases hm with rfl | rfl <;> decide)
   (by
     intro u v w up vp wp h
@@ -504,7 +507,7 @@ private def rule27 : Rule := Rule.ready move23 (by decide)
 private def rule28 : Rule := Rule.signs [move1, move24]
   (by
     intro m hm
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hm
+    simp only [mem_cons, not_mem_nil, or_false] at hm
     rcases hm with rfl | rfl <;> decide)
   (by
     intro u v w up vp wp h
@@ -520,7 +523,7 @@ private def rule33 : Rule := Rule.ready move29 (by decide)
 private def rule34 : Rule := Rule.signs [move30]
   (by
     intro m hm
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hm
+    simp only [mem_cons, not_mem_nil, or_false] at hm
     subst m
     decide)
   (by
@@ -536,7 +539,7 @@ private def rule39 : Rule := Rule.ready move35 (by decide)
 private def rule40 : Rule := Rule.signs [move33]
   (by
     intro m hm
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hm
+    simp only [mem_cons, not_mem_nil, or_false] at hm
     subst m
     decide)
   (by
@@ -550,7 +553,7 @@ private def rule43 : Rule := Rule.ready move38 (by decide)
 private def rule44 : Rule := Rule.signs [move9]
   (by
     intro m hm
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hm
+    simp only [mem_cons, not_mem_nil, or_false] at hm
     subst m
     decide)
   (by
@@ -563,7 +566,7 @@ private def rule46 : Rule := Rule.ready move39 (by decide)
 private def rule47 : Rule := Rule.signs [move40]
   (by
     intro m hm
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hm
+    simp only [mem_cons, not_mem_nil, or_false] at hm
     subst m
     decide)
   (by
@@ -577,7 +580,7 @@ private def rule50 : Rule := Rule.ready move42 (by decide)
 private def rule51 : Rule := Rule.signs [move29]
   (by
     intro m hm
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hm
+    simp only [mem_cons, not_mem_nil, or_false] at hm
     subst m
     decide)
   (by
@@ -589,7 +592,7 @@ private def rule52 : Rule := Rule.ready move43 (by decide)
 private def rule53 : Rule := Rule.signs [move28, move38]
   (by
     intro m hm
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hm
+    simp only [mem_cons, not_mem_nil, or_false] at hm
     rcases hm with rfl | rfl <;> decide)
   (by
     intro u v w up vp wp h
@@ -600,7 +603,7 @@ private def rule53 : Rule := Rule.signs [move28, move38]
 private def rule54 : Rule := Rule.signs [move44, move25, move24]
   (by
     intro m hm
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hm
+    simp only [mem_cons, not_mem_nil, or_false] at hm
     rcases hm with rfl | rfl | rfl <;> decide)
   (by
     intro u v w up vp wp h
@@ -612,7 +615,7 @@ private def rule54 : Rule := Rule.signs [move44, move25, move24]
 private def rule55 : Rule := Rule.signs [move27, move38, move41]
   (by
     intro m hm
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hm
+    simp only [mem_cons, not_mem_nil, or_false] at hm
     rcases hm with rfl | rfl | rfl <;> decide)
   (by
     intro u v w up vp wp h
@@ -625,7 +628,7 @@ private def rule56 : Rule := Rule.ready move45 (by decide)
 private def rule57 : Rule := Rule.signs [move46]
   (by
     intro m hm
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hm
+    simp only [mem_cons, not_mem_nil, or_false] at hm
     subst m
     decide)
   (by
@@ -636,7 +639,7 @@ private def rule57 : Rule := Rule.signs [move46]
 private def rule58 : Rule := Rule.signs [move38, move47]
   (by
     intro m hm
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hm
+    simp only [mem_cons, not_mem_nil, or_false] at hm
     rcases hm with rfl | rfl <;> decide)
   (by
     intro u v w up vp wp h
@@ -648,7 +651,7 @@ private def rule59 : Rule := Rule.ready move48 (by decide)
 private def rule60 : Rule := Rule.signs [move7, move32, move49]
   (by
     intro m hm
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hm
+    simp only [mem_cons, not_mem_nil, or_false] at hm
     rcases hm with rfl | rfl | rfl <;> decide)
   (by
     intro u v w up vp wp h
@@ -680,7 +683,7 @@ private lemma covRow (a : ℕ) (ha : a + 3 ≤ 72)
     (h0 : ∀ i : Fin 3, ∀ j₁ j₂ : Fin 12, coveredAt (a + i.val) (by omega) j₁ j₂ = true) :
     ∀ i : Fin 3, ∀ j : Fin 144, covered ⟨a + i.val, by omega⟩ j = true := by
   intro i ⟨j, hj⟩
-  have h1 := h0 i ⟨j / 12, by omega⟩ ⟨j % 12, Nat.mod_lt _ (by decide)⟩
+  have h1 := h0 i ⟨j / 12, by omega⟩ ⟨j % 12, mod_lt _ (by decide)⟩
   have heq : (⟨12 * (j / 12) + j % 12, by omega⟩ : Fin 144) = ⟨j, hj⟩ := by
     ext
     exact Nat.div_add_mod j 12
@@ -711,78 +714,20 @@ private lemma covB21 : ∀ i : Fin 3, ∀ j₁ j₂ : Fin 12, coveredAt (63 + i.
 private lemma covB22 : ∀ i : Fin 3, ∀ j₁ j₂ : Fin 12, coveredAt (66 + i.val) (by omega) j₁ j₂ = true := by decide
 private lemma covB23 : ∀ i : Fin 3, ∀ j₁ j₂ : Fin 12, coveredAt (69 + i.val) (by omega) j₁ j₂ = true := by decide
 
+private lemma covR (a : ℕ) (ha : a + 3 ≤ 72)
+    (h0 : ∀ i : Fin 3, ∀ j₁ j₂ : Fin 12, coveredAt (a + i.val) (by omega) j₁ j₂ = true)
+    (i : ℕ) (j : Fin 144) (hi : i < 72) (h1 : a ≤ i := by omega) (h2 : i < a + 3 := by omega) :
+    covered ⟨i, hi⟩ j = true := by
+  have h := covRow a ha h0 ⟨i - a, by omega⟩ j
+  have he : (⟨a + (⟨i - a, by omega⟩ : Fin 3).val, by omega⟩ : Fin 72) = ⟨i, hi⟩ := Fin.ext (by dsimp; omega)
+  simpa only [he] using h
+
 private theorem coverage : ∀ i : Fin 72, ∀ j : Fin 144, covered i j = true := by
   intro ⟨i, hi⟩ j
-  by_cases h0 : i < 3
-  · have h := covRow 0 (by omega) covB0 ⟨i - 0, by omega⟩ j; have he : (⟨0 + (⟨i - 0, by omega⟩ : Fin 3).val, by omega⟩ : Fin 72) = ⟨i, hi⟩ := Fin.ext (by dsimp; omega); simpa only [he] using h
-  ·
-    by_cases h1 : i < 6
-    · have h := covRow 3 (by omega) covB1 ⟨i - 3, by omega⟩ j; have he : (⟨3 + (⟨i - 3, by omega⟩ : Fin 3).val, by omega⟩ : Fin 72) = ⟨i, hi⟩ := Fin.ext (by dsimp; omega); simpa only [he] using h
-    ·
-      by_cases h2 : i < 9
-      · have h := covRow 6 (by omega) covB2 ⟨i - 6, by omega⟩ j; have he : (⟨6 + (⟨i - 6, by omega⟩ : Fin 3).val, by omega⟩ : Fin 72) = ⟨i, hi⟩ := Fin.ext (by dsimp; omega); simpa only [he] using h
-      ·
-        by_cases h3 : i < 12
-        · have h := covRow 9 (by omega) covB3 ⟨i - 9, by omega⟩ j; have he : (⟨9 + (⟨i - 9, by omega⟩ : Fin 3).val, by omega⟩ : Fin 72) = ⟨i, hi⟩ := Fin.ext (by dsimp; omega); simpa only [he] using h
-        ·
-          by_cases h4 : i < 15
-          · have h := covRow 12 (by omega) covB4 ⟨i - 12, by omega⟩ j; have he : (⟨12 + (⟨i - 12, by omega⟩ : Fin 3).val, by omega⟩ : Fin 72) = ⟨i, hi⟩ := Fin.ext (by dsimp; omega); simpa only [he] using h
-          ·
-            by_cases h5 : i < 18
-            · have h := covRow 15 (by omega) covB5 ⟨i - 15, by omega⟩ j; have he : (⟨15 + (⟨i - 15, by omega⟩ : Fin 3).val, by omega⟩ : Fin 72) = ⟨i, hi⟩ := Fin.ext (by dsimp; omega); simpa only [he] using h
-            ·
-              by_cases h6 : i < 21
-              · have h := covRow 18 (by omega) covB6 ⟨i - 18, by omega⟩ j; have he : (⟨18 + (⟨i - 18, by omega⟩ : Fin 3).val, by omega⟩ : Fin 72) = ⟨i, hi⟩ := Fin.ext (by dsimp; omega); simpa only [he] using h
-              ·
-                by_cases h7 : i < 24
-                · have h := covRow 21 (by omega) covB7 ⟨i - 21, by omega⟩ j; have he : (⟨21 + (⟨i - 21, by omega⟩ : Fin 3).val, by omega⟩ : Fin 72) = ⟨i, hi⟩ := Fin.ext (by dsimp; omega); simpa only [he] using h
-                ·
-                  by_cases h8 : i < 27
-                  · have h := covRow 24 (by omega) covB8 ⟨i - 24, by omega⟩ j; have he : (⟨24 + (⟨i - 24, by omega⟩ : Fin 3).val, by omega⟩ : Fin 72) = ⟨i, hi⟩ := Fin.ext (by dsimp; omega); simpa only [he] using h
-                  ·
-                    by_cases h9 : i < 30
-                    · have h := covRow 27 (by omega) covB9 ⟨i - 27, by omega⟩ j; have he : (⟨27 + (⟨i - 27, by omega⟩ : Fin 3).val, by omega⟩ : Fin 72) = ⟨i, hi⟩ := Fin.ext (by dsimp; omega); simpa only [he] using h
-                    ·
-                      by_cases h10 : i < 33
-                      · have h := covRow 30 (by omega) covB10 ⟨i - 30, by omega⟩ j; have he : (⟨30 + (⟨i - 30, by omega⟩ : Fin 3).val, by omega⟩ : Fin 72) = ⟨i, hi⟩ := Fin.ext (by dsimp; omega); simpa only [he] using h
-                      ·
-                        by_cases h11 : i < 36
-                        · have h := covRow 33 (by omega) covB11 ⟨i - 33, by omega⟩ j; have he : (⟨33 + (⟨i - 33, by omega⟩ : Fin 3).val, by omega⟩ : Fin 72) = ⟨i, hi⟩ := Fin.ext (by dsimp; omega); simpa only [he] using h
-                        ·
-                          by_cases h12 : i < 39
-                          · have h := covRow 36 (by omega) covB12 ⟨i - 36, by omega⟩ j; have he : (⟨36 + (⟨i - 36, by omega⟩ : Fin 3).val, by omega⟩ : Fin 72) = ⟨i, hi⟩ := Fin.ext (by dsimp; omega); simpa only [he] using h
-                          ·
-                            by_cases h13 : i < 42
-                            · have h := covRow 39 (by omega) covB13 ⟨i - 39, by omega⟩ j; have he : (⟨39 + (⟨i - 39, by omega⟩ : Fin 3).val, by omega⟩ : Fin 72) = ⟨i, hi⟩ := Fin.ext (by dsimp; omega); simpa only [he] using h
-                            ·
-                              by_cases h14 : i < 45
-                              · have h := covRow 42 (by omega) covB14 ⟨i - 42, by omega⟩ j; have he : (⟨42 + (⟨i - 42, by omega⟩ : Fin 3).val, by omega⟩ : Fin 72) = ⟨i, hi⟩ := Fin.ext (by dsimp; omega); simpa only [he] using h
-                              ·
-                                by_cases h15 : i < 48
-                                · have h := covRow 45 (by omega) covB15 ⟨i - 45, by omega⟩ j; have he : (⟨45 + (⟨i - 45, by omega⟩ : Fin 3).val, by omega⟩ : Fin 72) = ⟨i, hi⟩ := Fin.ext (by dsimp; omega); simpa only [he] using h
-                                ·
-                                  by_cases h16 : i < 51
-                                  · have h := covRow 48 (by omega) covB16 ⟨i - 48, by omega⟩ j; have he : (⟨48 + (⟨i - 48, by omega⟩ : Fin 3).val, by omega⟩ : Fin 72) = ⟨i, hi⟩ := Fin.ext (by dsimp; omega); simpa only [he] using h
-                                  ·
-                                    by_cases h17 : i < 54
-                                    · have h := covRow 51 (by omega) covB17 ⟨i - 51, by omega⟩ j; have he : (⟨51 + (⟨i - 51, by omega⟩ : Fin 3).val, by omega⟩ : Fin 72) = ⟨i, hi⟩ := Fin.ext (by dsimp; omega); simpa only [he] using h
-                                    ·
-                                      by_cases h18 : i < 57
-                                      · have h := covRow 54 (by omega) covB18 ⟨i - 54, by omega⟩ j; have he : (⟨54 + (⟨i - 54, by omega⟩ : Fin 3).val, by omega⟩ : Fin 72) = ⟨i, hi⟩ := Fin.ext (by dsimp; omega); simpa only [he] using h
-                                      ·
-                                        by_cases h19 : i < 60
-                                        · have h := covRow 57 (by omega) covB19 ⟨i - 57, by omega⟩ j; have he : (⟨57 + (⟨i - 57, by omega⟩ : Fin 3).val, by omega⟩ : Fin 72) = ⟨i, hi⟩ := Fin.ext (by dsimp; omega); simpa only [he] using h
-                                        ·
-                                          by_cases h20 : i < 63
-                                          · have h := covRow 60 (by omega) covB20 ⟨i - 60, by omega⟩ j; have he : (⟨60 + (⟨i - 60, by omega⟩ : Fin 3).val, by omega⟩ : Fin 72) = ⟨i, hi⟩ := Fin.ext (by dsimp; omega); simpa only [he] using h
-                                          ·
-                                            by_cases h21 : i < 66
-                                            · have h := covRow 63 (by omega) covB21 ⟨i - 63, by omega⟩ j; have he : (⟨63 + (⟨i - 63, by omega⟩ : Fin 3).val, by omega⟩ : Fin 72) = ⟨i, hi⟩ := Fin.ext (by dsimp; omega); simpa only [he] using h
-                                            ·
-                                              by_cases h22 : i < 69
-                                              · have h := covRow 66 (by omega) covB22 ⟨i - 66, by omega⟩ j; have he : (⟨66 + (⟨i - 66, by omega⟩ : Fin 3).val, by omega⟩ : Fin 72) = ⟨i, hi⟩ := Fin.ext (by dsimp; omega); simpa only [he] using h
-                                              ·
-                                                have h := covRow 69 (by omega) covB23 ⟨i - 69, by omega⟩ j; have he : (⟨69 + (⟨i - 69, by omega⟩ : Fin 3).val, by omega⟩ : Fin 72) = ⟨i, hi⟩ := Fin.ext (by dsimp; omega); simpa only [he] using h
+  obtain ⟨q, r, hr, rfl⟩ : ∃ q r, r < 3 ∧ i = 3 * q + r := ⟨i / 3, i % 3, by omega, by omega⟩
+  have : q < 24 := by omega
+  interval_cases q
+  exacts [covR 0 (by omega) covB0 _ j hi, covR 3 (by omega) covB1 _ j hi, covR 6 (by omega) covB2 _ j hi, covR 9 (by omega) covB3 _ j hi, covR 12 (by omega) covB4 _ j hi, covR 15 (by omega) covB5 _ j hi, covR 18 (by omega) covB6 _ j hi, covR 21 (by omega) covB7 _ j hi, covR 24 (by omega) covB8 _ j hi, covR 27 (by omega) covB9 _ j hi, covR 30 (by omega) covB10 _ j hi, covR 33 (by omega) covB11 _ j hi, covR 36 (by omega) covB12 _ j hi, covR 39 (by omega) covB13 _ j hi, covR 42 (by omega) covB14 _ j hi, covR 45 (by omega) covB15 _ j hi, covR 48 (by omega) covB16 _ j hi, covR 51 (by omega) covB17 _ j hi, covR 54 (by omega) covB18 _ j hi, covR 57 (by omega) covB19 _ j hi, covR 60 (by omega) covB20 _ j hi, covR 63 (by omega) covB21 _ j hi, covR 66 (by omega) covB22 _ j hi, covR 69 (by omega) covB23 _ j hi]
 
 private theorem confined {n u v w : ℕ} (no : NoRepair n) (hn : Norm n u v w)
     (hp : Prim u v w) (defects : Defects u v w) : Axis 1 u v w ∨ Axis 3 u v w := by
@@ -799,7 +744,7 @@ private theorem confined {n u v w : ℕ} (no : NoRepair n) (hn : Norm n u v w)
         ((Int.ModEq.refl (v:ℤ)).mul hs)
       exact ⟨ha, by simpa only [mul_comm] using hb⟩
     exact hcases.imp (fun h => hh 1 h) (fun h => hh 3 h)
-  · obtain ⟨rule, _, ht⟩ := List.any_eq_true.mp hr
+  · obtain ⟨rule, _, ht⟩ := List.any_eq_true.1 hr
     exact (rule.sound no hn hp hv hw hu' hw' (by omega) (by omega) ht).elim
 
 private def AxisState (n k u v w : ℕ) : Prop :=
@@ -853,9 +798,9 @@ private theorem axis_step {n k u v w : ℕ} {m : Move} (no : NoRepair n)
   have c5 : c % 5 = 4 := by have := move_w_residue hm hc; omega
   have ⟨q, prim⟩ := move_norm_prim hm hn hp ha hb hc
   obtain ⟨ap, bp, cp, _⟩ := noRepair_signs no q prim ao' bo' co' b3' c5 ab
-  have ad := Int.natAbs_of_nonneg ap
-  have bd := Int.natAbs_of_nonneg bp
-  have cd := Int.natAbs_of_nonneg cp
+  have ad := natAbs_of_nonneg ap
+  have bd := natAbs_of_nonneg bp
+  have cd := natAbs_of_nonneg cp
   have df := no _ _ _ q prim (ElementaryChambers.natAbs_odd ao')
     (ElementaryChambers.natAbs_odd bo') (ElementaryChambers.natAbs_odd co')
   have ax := confined no q prim df
@@ -876,7 +821,7 @@ private theorem axis_step {n k u v w : ℕ} {m : Move} (no : NoRepair n)
 private def deltaU (u v _ : ℕ) : ℤ := (u:ℤ)-v
 private def deltaW (k _ v w : ℕ) : ℤ := (w:ℤ)-(k:ℤ)*v
 
-private theorem recurrence_zero {d t : ℕ} (hd : 1 < d) (cop : Nat.Coprime d t)
+private theorem recurrence_zero {d t : ℕ} (hd : 1 < d) (cop : Coprime d t)
     {P : ℕ → ℕ → ℕ → Prop} (e : ℕ → ℕ → ℕ → ℤ)
     (step : ∀ u v w, P u v w → ∃ x y z x' y' z', P x y z ∧ P x' y' z' ∧
       -(t:ℤ)*e u v w = (d:ℤ)*(e x y z + e x' y' z')) :
@@ -900,9 +845,9 @@ private theorem recurrence_zero {d t : ℕ} (hd : 1 < d) (cop : Nat.Coprime d t)
   have hj : j < d^j := Nat.lt_of_lt_of_le Nat.lt_two_pow_self (Nat.pow_le_pow_left (by omega) _)
   have dv := hpow j u v w h
   rw [← Nat.cast_pow] at dv
-  have dv' : d^j ∣ j := Int.ofNat_dvd_left.mp dv
+  have dv' : d^j ∣ j := ofNat_dvd_left.1 dv
   by_contra he
-  have hj0 : 0 < j := Int.natAbs_pos.mpr he
+  have hj0 : 0 < j := Int.natAbs_pos.2 he
   exact (not_le_of_gt hj) (Nat.le_of_dvd hj0 dv')
 
 private def rotOne : Move := ⟨6, ⟨2, 2, 2⟩, ⟨9, -3, 0⟩, ⟨5, 5, -4⟩⟩
@@ -923,7 +868,7 @@ private theorem axis_one_exact {n u v w : ℕ} (no : NoRepair n) (h : AxisState 
     refine ⟨x, y, z, x', y', z', p, p', ?_, ?_⟩
     all_goals
       simp only [Move.image, rotOne, invOne, Row.eval] at hm hm'
-      simp only [deltaU, deltaW, Nat.cast_one, one_mul]
+      simp only [deltaU, deltaW, cast_one, one_mul]
       omega
   have eu := recurrence_zero (d := 6) (t := 11) (by decide) (by decide) deltaU
     (fun a b c st => by
@@ -933,7 +878,7 @@ private theorem axis_one_exact {n u v w : ℕ} (no : NoRepair n) (h : AxisState 
     (fun a b c st => by
       obtain ⟨x, y, z, x', y', z', p, p', _, e⟩ := step a b c st
       exact ⟨x, y, z, x', y', z', p, p', e⟩) u v w h
-  simp only [deltaU, deltaW, Nat.cast_one, one_mul] at eu ew
+  simp only [deltaU, deltaW, cast_one, one_mul] at eu ew
   omega
 
 private theorem axis_three_exact {n u v w : ℕ} (no : NoRepair n)
@@ -973,7 +918,7 @@ private theorem odd_residues {n u v w : ℕ} (h : Norm n u v w)
     intro e
     simp [e] at v₃
   have w₅' : w % 5 = 1 ∨ w % 5 = 4 := by
-    have hlt := Nat.mod_lt w (by decide : 0 < 5)
+    have hlt := mod_lt w (by decide : 0 < 5)
     generalize w % 5 = r at w₅ hlt ⊢
     interval_cases r <;> norm_num at w₅ <;> decide
   exact ⟨by omega, by omega⟩
@@ -1003,7 +948,7 @@ private theorem descent {n u v w : ℕ} (hn : Norm n u v w) (hp : Prim u v w)
       rw [eu, ew]
       exact Nat.dvd_gcd (dvd_refl _) (Nat.dvd_gcd (dvd_refl _) (dvd_mul_left _ _))
     change u.gcd (v.gcd w) = 1 at hp
-    have e := Nat.dvd_one.mp (hp ▸ dv)
+    have e := Nat.dvd_one.1 (hp ▸ dv)
     have hv := defects.1
     omega
   rcases confined no hn hp defects with h | h

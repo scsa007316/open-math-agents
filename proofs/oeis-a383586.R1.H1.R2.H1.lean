@@ -1,4 +1,6 @@
 import OMAReductions.R_oeis_a383586_R1_H1_R2
+open Function (update)
+open Equiv (swap swap_apply_def)
 open Bool renaming and_eq_true → 𝒩,eq_false_iff → 𝒴,or_eq_true → 𝒶,and_true → 𝒿
 open Nat renaming reduceShiftRight → 𝒜,reduceShiftLeft → 𝒝,reduceXor → 𝒞,reduceSub → 𝒠,reduceMul → 𝒡,reduceDiv → 𝒢,reduceAnd → 𝒣,reduceAdd → 𝒤,reduceOr → 𝒥,mod_lt → 𝒦,testBit_and → 𝒧,div_add_mod → 𝒨,div_eq_of_lt → 𝒪,add_mul_div_left → 𝒬,testBit_or → 𝒭,mod_two_eq_zero_or_one → 𝒯,mul_succ → 𝒰,testBit_shiftRight → 𝒱,testBit_xor → 𝒲,testBit_shiftLeft → 𝒳,shiftLeft_eq → 𝒵,exists_eq_add_of_le → 𝒷,add_sub_cancel_left → 𝒸,div_div_eq_div_mul → 𝒹,sub_add_cancel → 𝒺,mod_eq_of_lt → 𝒻,mod_add_div → 𝒼,one_le_pow → 𝒽
 
@@ -6,9 +8,6 @@ open Nat renaming reduceShiftRight → 𝒜,reduceShiftLeft → 𝒝,reduceXor �
 open OMA.S_oeis_a383586 OMA.R_oeis_a383586_R1 OMA.PouringEndpoints
 
 /-
-Credit: @sashaMSU. We use perm_ce by @survexman and empty_mono by
-@dzako. The witness for 1180 also appears in the earlier search report
-by @survexman on the desk.
 
 View a state as (x,y,z,S-x-y-z).  Start with the face x+y+z=S.  A backwards
 step reads (x,y,2z), so its fourth entry is the remainder after a legal pour.
@@ -139,7 +138,7 @@ theorem stripes (s w : ℕ) (hs : 0 < s) (hw : 2*s ∣ w) (i : ℕ) :
     split
     · rename_i h
       rw [Nat.testBit_two_pow_sub_one]
-      have h2 : i / s < 2 := (Nat.div_lt_iff_lt_mul hs).mpr h
+      have h2 : i / s < 2 := (Nat.div_lt_iff_lt_mul hs).2 h
       by_cases hi : i < s
       · simp [hi, 𝒪 hi, show i < 2*s*k+2*s by omega]
       · have : i/s = 1 := by have := (Nat.le_div_iff_mul_le hs).2 (show 1*s ≤ i by omega); omega
@@ -174,19 +173,19 @@ theorem readMover (d m a i j : ℕ) (P : ℕ → Prop)
     have hr : (decide (i ≥ d) && m.testBit (i-d)) = false := by
       rw [𝒴, Ne, 𝒩, decide_eq_true_eq, hp]
       exact hh.1
-    rw [hh.2, (hp i).mpr left]
+    rw [hh.2, (hp i).2 left]
     cases ha : a.testBit i <;> cases hb : a.testBit (i+d) <;> revert hr <;> 
       cases decide (i ≥ d) <;> cases m.testBit (i-d) <;> simp
-  · have hm : m.testBit i = false := 𝒴.mpr (mt (hp i).mp left)
+  · have hm : m.testBit i = false := 𝒴.2 (mt (hp i).1 left)
     rw [hm]
     by_cases right : d ≤ i ∧ P (i-d)
-    · rw [h.2.1 right, (hp _).mpr right.2, 𝒺 right.1]
+    · rw [h.2.1 right, (hp _).2 right.2, 𝒺 right.1]
       simp only [show decide (i ≥ d) = true from decide_eq_true right.1]
       cases a.testBit i <;> cases a.testBit (i-d) <;> simp
     · rw [h.2.2 left right]
       by_cases hi : d ≤ i
       · have ht : m.testBit (i-d) = false :=
-          𝒴.mpr fun h0 => right ⟨hi, (hp _).mp h0⟩
+          𝒴.2 fun h0 => right ⟨hi, (hp _).1 h0⟩
         simp [ht]
       · simp [show ¬i ≥ d from hi]
 
@@ -514,7 +513,7 @@ theorem okGrid (n : ℕ) (f : ℕ → ℕ → ℕ → ℕ) (P : ℕ → ℕ → 
       atPos (f i j k) x y z → P (128*i+x) (128*j+y) (128*k+z)) :
     ok (baseGrid n f) P := by
   intro i j k x y z hx hy hz ha
-  exact h i j k x y z hx hy hz ((atGridPos ..).mp ha).2
+  exact h i j k x y z hx hy hz ((atGridPos ..).1 ha).2
 
 
 -- The fourth word accommodates the padding when S+1 is not divisible by 128.
@@ -556,7 +555,7 @@ theorem revPos (s : Data) (n i j k x y z : ℕ) (hx : x < 128) (hy : y < 128) (h
     unfold reverseAt atPos
     rw [eq,gate,atbackwards _ _ _ _ hx hy hz]
     exact (and_iff_right h).symm
-  · simp [reverseAt,Nat.sub_eq_zero_of_le (not_lt.mp h),gate,h,atPos]
+  · simp [reverseAt,Nat.sub_eq_zero_of_le (not_lt.1 h),gate,h,atPos]
 
 theorem refPos (n pad S : ℕ) (hs : S+pad+1 = 128*n) (hp : pad < 128)
     (s : Data) (i j k x y z : ℕ) (hx : x < 128) (hy : y < 128) (hz : z < 128) :
@@ -614,17 +613,14 @@ theorem canCover (s t : Data) (n : ℕ) (P : ℕ → ℕ → ℕ → Prop)
   simp only [close3,atPos,𝒭,𝒶,
     atturnX _ _ _ _ hx hy hz, atturnY _ _ _ _ hx hy hz] at hc
   rcases hc with ((h|h)|h)|h
-  · exact hs i j k x y z hx hy hz h
-  · exact ht i j k x y z hx hy hz h
-  · exact xz _ _ _ (ht k j i z y x hz hy hx h)
-  · exact yz _ _ _ (ht i k j x z y hx hz hy h)
+  exacts [hs i j k x y z hx hy hz h, ht i j k x y z hx hy hz h, xz _ _ _ (ht k j i z y x hz hy hx h), yz _ _ _ (ht i k j x z y hx hz hy h)]
 
 theorem canMirror (n pad S : ℕ) (hs : S+pad+1 = 128*n) (hp : pad < 128)
     (s : Data) (P : ℕ → ℕ → ℕ → Prop) (h : ok s P) :
     ok (baseGrid n (reflect n pad s)) (fun a b c => a+b+c ≤ S ∧ P a b (S-(a+b+c))) := by
   apply okGrid
   intro i j k x y z hx hy hz hr
-  obtain ⟨hc, ht⟩ := (refPos _ _ _ hs hp _ _ _ _ _ _ _ hx hy hz).mp hr
+  obtain ⟨hc, ht⟩ := (refPos _ _ _ hs hp _ _ _ _ _ _ _ hx hy hz).1 hr
   refine ⟨hc, ?_⟩
   let d := S - (128*i+x+(128*j+y)+(128*k+z))
   have hd := h i j (d/128) x y (d%128) hx hy (by omega) ht
@@ -672,25 +668,25 @@ def reachable (S t a b c : ℕ) :=
 theorem exchangeX (S t a b c : ℕ) (h : reachable S t c b a) :
     reachable S t a b c := by
   refine ⟨by have := h.1; omega, ?_⟩
-  convert perm_ce t _ (Equiv.swap (0 : Fin 4) 2) h.2 using 1
+  convert perm_ce t _ (swap (0 : Fin 4) 2) h.2 using 1
   funext i
-  fin_cases i <;> simp [Equiv.swap_apply_def]
+  fin_cases i <;> simp [swap_apply_def]
   omega
 
 theorem exchangeY (S t a b c : ℕ) (h : reachable S t a c b) :
     reachable S t a b c := by
   refine ⟨by have := h.1; omega, ?_⟩
-  convert perm_ce t _ (Equiv.swap (1 : Fin 4) 2) h.2 using 1
+  convert perm_ce t _ (swap (1 : Fin 4) 2) h.2 using 1
   funext i
-  fin_cases i <;> simp [Equiv.swap_apply_def]
+  fin_cases i <;> simp [swap_apply_def]
   omega
 
 theorem mirrorOK (S t a b c : ℕ)
     (h : a+b+c ≤ S ∧ reachable S t a b (S-(a+b+c))) : reachable S t a b c := by
   refine ⟨h.1, ?_⟩
-  convert perm_ce t _ (Equiv.swap (2 : Fin 4) 3) h.2.2 using 1
+  convert perm_ce t _ (swap (2 : Fin 4) 3) h.2.2 using 1
   funext i
-  fin_cases i <;> simp [Equiv.swap_apply_def]
+  fin_cases i <;> simp [swap_apply_def]
   omega
 
 theorem moveOK (S t a b c : ℕ) (h : reachable S t a b (2*c)) :
@@ -702,7 +698,7 @@ theorem moveOK (S t a b c : ℕ) (h : reachable S t a b (2*c)) :
   · simp
     omega
   · funext i
-    fin_cases i <;> simp [Function.update]
+    fin_cases i <;> simp [update]
     omega
 
 theorem ok.imp {s : Data} {P Q : ℕ → ℕ → ℕ → Prop} (h : ok s P)
@@ -872,6 +868,7 @@ theorem no1180 : far 6 1 64 146 969 = true := by decide +kernel
 
 
 set_option maxHeartbeats 3200000 in
+section
 set_option maxRecDepth 8000 in
 noncomputable def sseedp : {a : Data // a = baseGrid 1 (surface)} := by
   dsimp only [baseGrid, id,surface,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
@@ -879,7 +876,6 @@ noncomputable def sseedp : {a : Data // a = baseGrid 1 (surface)} := by
 
 noncomputable def sseed : Data := sseedp.val
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def sw0s0 : {a : Plane // a = slab 1 0 (reflect 1 88 sseed)} := by
   dsimp only [id,sseed,sseedp,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
@@ -887,7 +883,6 @@ noncomputable def sw0s0 : {a : Plane // a = slab 1 0 (reflect 1 88 sseed)} := by
 
 noncomputable def sw0 : Data := [sw0s0.val]
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def su1s0 : {a : Plane // a = slab 1 0 (stretch sw0)} := by
   dsimp only [id,sw0,sw0s0,stretch,spin,exch,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
@@ -895,7 +890,6 @@ noncomputable def su1s0 : {a : Plane // a = slab 1 0 (stretch sw0)} := by
 
 noncomputable def su1 : Data := [su1s0.val]
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def sv1s0 : {a : Plane // a = slab 1 0 (close3 sw0 su1)} := by
   dsimp only [id,sw0,sw0s0,su1,su1s0,close3,turnX,turnY,exch,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
@@ -903,7 +897,6 @@ noncomputable def sv1s0 : {a : Plane // a = slab 1 0 (close3 sw0 su1)} := by
 
 noncomputable def sv1 : Data := [sv1s0.val]
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def st1s0 : {a : Plane // a = slab 1 0 (reflect 1 88 sv1)} := by
   dsimp only [id,sv1,sv1s0,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
@@ -911,7 +904,6 @@ noncomputable def st1s0 : {a : Plane // a = slab 1 0 (reflect 1 88 sv1)} := by
 
 noncomputable def st1 : Data := [st1s0.val]
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def sw1s0 : {a : Plane // a = slab 1 0 (close3 sv1 st1)} := by
   dsimp only [id,sv1,sv1s0,st1,st1s0,close3,turnX,turnY,exch,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
@@ -919,7 +911,6 @@ noncomputable def sw1s0 : {a : Plane // a = slab 1 0 (close3 sv1 st1)} := by
 
 noncomputable def sw1 : Data := [sw1s0.val]
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def su2s0 : {a : Plane // a = slab 1 0 (stretch sw1)} := by
   dsimp only [id,sw1,sw1s0,stretch,spin,exch,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
@@ -927,7 +918,6 @@ noncomputable def su2s0 : {a : Plane // a = slab 1 0 (stretch sw1)} := by
 
 noncomputable def su2 : Data := [su2s0.val]
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def sv2s0 : {a : Plane // a = slab 1 0 (close3 sw0 su2)} := by
   dsimp only [id,sw0,sw0s0,su2,su2s0,close3,turnX,turnY,exch,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
@@ -935,7 +925,6 @@ noncomputable def sv2s0 : {a : Plane // a = slab 1 0 (close3 sw0 su2)} := by
 
 noncomputable def sv2 : Data := [sv2s0.val]
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def st2s0 : {a : Plane // a = slab 1 0 (reflect 1 88 sv2)} := by
   dsimp only [id,sv2,sv2s0,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
@@ -943,7 +932,6 @@ noncomputable def st2s0 : {a : Plane // a = slab 1 0 (reflect 1 88 sv2)} := by
 
 noncomputable def st2 : Data := [st2s0.val]
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def sw2s0 : {a : Plane // a = slab 1 0 (close3 sv2 st2)} := by
   dsimp only [id,sv2,sv2s0,st2,st2s0,close3,turnX,turnY,exch,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
@@ -951,7 +939,6 @@ noncomputable def sw2s0 : {a : Plane // a = slab 1 0 (close3 sv2 st2)} := by
 
 noncomputable def sw2 : Data := [sw2s0.val]
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def su3s0 : {a : Plane // a = slab 1 0 (stretch sw2)} := by
   dsimp only [id,sw2,sw2s0,stretch,spin,exch,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
@@ -959,7 +946,6 @@ noncomputable def su3s0 : {a : Plane // a = slab 1 0 (stretch sw2)} := by
 
 noncomputable def su3 : Data := [su3s0.val]
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def sv3s0 : {a : Plane // a = slab 1 0 (close3 sw0 su3)} := by
   dsimp only [id,sw0,sw0s0,su3,su3s0,close3,turnX,turnY,exch,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
@@ -967,7 +953,6 @@ noncomputable def sv3s0 : {a : Plane // a = slab 1 0 (close3 sw0 su3)} := by
 
 noncomputable def sv3 : Data := [sv3s0.val]
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def st3s0 : {a : Plane // a = slab 1 0 (reflect 1 88 sv3)} := by
   dsimp only [id,sv3,sv3s0,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
@@ -975,7 +960,6 @@ noncomputable def st3s0 : {a : Plane // a = slab 1 0 (reflect 1 88 sv3)} := by
 
 noncomputable def st3 : Data := [st3s0.val]
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def sw3s0 : {a : Plane // a = slab 1 0 (close3 sv3 st3)} := by
   dsimp only [id,sv3,sv3s0,st3,st3s0,close3,turnX,turnY,exch,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
@@ -983,7 +967,6 @@ noncomputable def sw3s0 : {a : Plane // a = slab 1 0 (close3 sv3 st3)} := by
 
 noncomputable def sw3 : Data := [sw3s0.val]
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def sfullp : {a : Data // a = baseGrid 1 (filled)} := by
   dsimp only [baseGrid, id,filled,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
@@ -991,7 +974,6 @@ noncomputable def sfullp : {a : Data // a = baseGrid 1 (filled)} := by
 
 noncomputable def sfull : Data := sfullp.val
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def salls0 : {a : Plane // a = slab 1 0 (reflect 1 88 sfull)} := by
   dsimp only [id,sfull,sfullp,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
@@ -1088,7 +1070,6 @@ theorem upper39 : diameterAtMost 39 3 := by
   exact upperDone 1 88 39 3 hs hp h3 (sSuccess.trans (by rw [sallEq, sfullEq]))
 
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def mseedp : {a : Data // a = baseGrid 4 (surface)} := by
   dsimp only [baseGrid, id,surface,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
@@ -1096,25 +1077,21 @@ noncomputable def mseedp : {a : Data // a = baseGrid 4 (surface)} := by
 
 noncomputable def mseed : Data := mseedp.val
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def mw0s0 : {a : Plane // a = slab 4 0 (reflect 4 39 mseed)} := by
   dsimp only [id,mseed,mseedp,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def mw0s1 : {a : Plane // a = slab 4 1 (reflect 4 39 mseed)} := by
   dsimp only [id,mseed,mseedp,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def mw0s2 : {a : Plane // a = slab 4 2 (reflect 4 39 mseed)} := by
   dsimp only [id,mseed,mseedp,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def mw0s3 : {a : Plane // a = slab 4 3 (reflect 4 39 mseed)} := by
   dsimp only [id,mseed,mseedp,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
@@ -1122,25 +1099,21 @@ noncomputable def mw0s3 : {a : Plane // a = slab 4 3 (reflect 4 39 mseed)} := by
 
 noncomputable def mw0 : Data := [mw0s0.val,mw0s1.val,mw0s2.val,mw0s3.val]
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def mu1s0 : {a : Plane // a = slab 4 0 (stretch mw0)} := by
   dsimp only [id,mw0,mw0s0,mw0s1,mw0s2,mw0s3,stretch,spin,exch,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def mu1s1 : {a : Plane // a = slab 4 1 (stretch mw0)} := by
   dsimp only [id,mw0,mw0s0,mw0s1,mw0s2,mw0s3,stretch,spin,exch,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def mu1s2 : {a : Plane // a = slab 4 2 (stretch mw0)} := by
   dsimp only [id,mw0,mw0s0,mw0s1,mw0s2,mw0s3,stretch,spin,exch,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def mu1s3 : {a : Plane // a = slab 4 3 (stretch mw0)} := by
   dsimp only [id,mw0,mw0s0,mw0s1,mw0s2,mw0s3,stretch,spin,exch,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
@@ -1148,25 +1121,21 @@ noncomputable def mu1s3 : {a : Plane // a = slab 4 3 (stretch mw0)} := by
 
 noncomputable def mu1 : Data := [mu1s0.val,mu1s1.val,mu1s2.val,mu1s3.val]
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def mv1s0 : {a : Plane // a = slab 4 0 (close3 mw0 mu1)} := by
   dsimp only [id,mw0,mw0s0,mw0s1,mw0s2,mw0s3,mu1,mu1s0,mu1s1,mu1s2,mu1s3,close3,turnX,turnY,exch,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def mv1s1 : {a : Plane // a = slab 4 1 (close3 mw0 mu1)} := by
   dsimp only [id,mw0,mw0s0,mw0s1,mw0s2,mw0s3,mu1,mu1s0,mu1s1,mu1s2,mu1s3,close3,turnX,turnY,exch,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def mv1s2 : {a : Plane // a = slab 4 2 (close3 mw0 mu1)} := by
   dsimp only [id,mw0,mw0s0,mw0s1,mw0s2,mw0s3,mu1,mu1s0,mu1s1,mu1s2,mu1s3,close3,turnX,turnY,exch,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def mv1s3 : {a : Plane // a = slab 4 3 (close3 mw0 mu1)} := by
   dsimp only [id,mw0,mw0s0,mw0s1,mw0s2,mw0s3,mu1,mu1s0,mu1s1,mu1s2,mu1s3,close3,turnX,turnY,exch,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
@@ -1174,25 +1143,21 @@ noncomputable def mv1s3 : {a : Plane // a = slab 4 3 (close3 mw0 mu1)} := by
 
 noncomputable def mv1 : Data := [mv1s0.val,mv1s1.val,mv1s2.val,mv1s3.val]
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def mt1s0 : {a : Plane // a = slab 4 0 (reflect 4 39 mv1)} := by
   dsimp only [id,mv1,mv1s0,mv1s1,mv1s2,mv1s3,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def mt1s1 : {a : Plane // a = slab 4 1 (reflect 4 39 mv1)} := by
   dsimp only [id,mv1,mv1s0,mv1s1,mv1s2,mv1s3,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def mt1s2 : {a : Plane // a = slab 4 2 (reflect 4 39 mv1)} := by
   dsimp only [id,mv1,mv1s0,mv1s1,mv1s2,mv1s3,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def mt1s3 : {a : Plane // a = slab 4 3 (reflect 4 39 mv1)} := by
   dsimp only [id,mv1,mv1s0,mv1s1,mv1s2,mv1s3,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
@@ -1200,25 +1165,21 @@ noncomputable def mt1s3 : {a : Plane // a = slab 4 3 (reflect 4 39 mv1)} := by
 
 noncomputable def mt1 : Data := [mt1s0.val,mt1s1.val,mt1s2.val,mt1s3.val]
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def mw1s0 : {a : Plane // a = slab 4 0 (close3 mv1 mt1)} := by
   dsimp only [id,mv1,mv1s0,mv1s1,mv1s2,mv1s3,mt1,mt1s0,mt1s1,mt1s2,mt1s3,close3,turnX,turnY,exch,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def mw1s1 : {a : Plane // a = slab 4 1 (close3 mv1 mt1)} := by
   dsimp only [id,mv1,mv1s0,mv1s1,mv1s2,mv1s3,mt1,mt1s0,mt1s1,mt1s2,mt1s3,close3,turnX,turnY,exch,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def mw1s2 : {a : Plane // a = slab 4 2 (close3 mv1 mt1)} := by
   dsimp only [id,mv1,mv1s0,mv1s1,mv1s2,mv1s3,mt1,mt1s0,mt1s1,mt1s2,mt1s3,close3,turnX,turnY,exch,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def mw1s3 : {a : Plane // a = slab 4 3 (close3 mv1 mt1)} := by
   dsimp only [id,mv1,mv1s0,mv1s1,mv1s2,mv1s3,mt1,mt1s0,mt1s1,mt1s2,mt1s3,close3,turnX,turnY,exch,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
@@ -1226,25 +1187,21 @@ noncomputable def mw1s3 : {a : Plane // a = slab 4 3 (close3 mv1 mt1)} := by
 
 noncomputable def mw1 : Data := [mw1s0.val,mw1s1.val,mw1s2.val,mw1s3.val]
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def mu2s0 : {a : Plane // a = slab 4 0 (stretch mw1)} := by
   dsimp only [id,mw1,mw1s0,mw1s1,mw1s2,mw1s3,stretch,spin,exch,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def mu2s1 : {a : Plane // a = slab 4 1 (stretch mw1)} := by
   dsimp only [id,mw1,mw1s0,mw1s1,mw1s2,mw1s3,stretch,spin,exch,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def mu2s2 : {a : Plane // a = slab 4 2 (stretch mw1)} := by
   dsimp only [id,mw1,mw1s0,mw1s1,mw1s2,mw1s3,stretch,spin,exch,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def mu2s3 : {a : Plane // a = slab 4 3 (stretch mw1)} := by
   dsimp only [id,mw1,mw1s0,mw1s1,mw1s2,mw1s3,stretch,spin,exch,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
@@ -1252,25 +1209,21 @@ noncomputable def mu2s3 : {a : Plane // a = slab 4 3 (stretch mw1)} := by
 
 noncomputable def mu2 : Data := [mu2s0.val,mu2s1.val,mu2s2.val,mu2s3.val]
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def mv2s0 : {a : Plane // a = slab 4 0 (close3 mw0 mu2)} := by
   dsimp only [id,mw0,mw0s0,mw0s1,mw0s2,mw0s3,mu2,mu2s0,mu2s1,mu2s2,mu2s3,close3,turnX,turnY,exch,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def mv2s1 : {a : Plane // a = slab 4 1 (close3 mw0 mu2)} := by
   dsimp only [id,mw0,mw0s0,mw0s1,mw0s2,mw0s3,mu2,mu2s0,mu2s1,mu2s2,mu2s3,close3,turnX,turnY,exch,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def mv2s2 : {a : Plane // a = slab 4 2 (close3 mw0 mu2)} := by
   dsimp only [id,mw0,mw0s0,mw0s1,mw0s2,mw0s3,mu2,mu2s0,mu2s1,mu2s2,mu2s3,close3,turnX,turnY,exch,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def mv2s3 : {a : Plane // a = slab 4 3 (close3 mw0 mu2)} := by
   dsimp only [id,mw0,mw0s0,mw0s1,mw0s2,mw0s3,mu2,mu2s0,mu2s1,mu2s2,mu2s3,close3,turnX,turnY,exch,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
@@ -1278,25 +1231,21 @@ noncomputable def mv2s3 : {a : Plane // a = slab 4 3 (close3 mw0 mu2)} := by
 
 noncomputable def mv2 : Data := [mv2s0.val,mv2s1.val,mv2s2.val,mv2s3.val]
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def mt2s0 : {a : Plane // a = slab 4 0 (reflect 4 39 mv2)} := by
   dsimp only [id,mv2,mv2s0,mv2s1,mv2s2,mv2s3,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def mt2s1 : {a : Plane // a = slab 4 1 (reflect 4 39 mv2)} := by
   dsimp only [id,mv2,mv2s0,mv2s1,mv2s2,mv2s3,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def mt2s2 : {a : Plane // a = slab 4 2 (reflect 4 39 mv2)} := by
   dsimp only [id,mv2,mv2s0,mv2s1,mv2s2,mv2s3,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def mt2s3 : {a : Plane // a = slab 4 3 (reflect 4 39 mv2)} := by
   dsimp only [id,mv2,mv2s0,mv2s1,mv2s2,mv2s3,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
@@ -1304,25 +1253,21 @@ noncomputable def mt2s3 : {a : Plane // a = slab 4 3 (reflect 4 39 mv2)} := by
 
 noncomputable def mt2 : Data := [mt2s0.val,mt2s1.val,mt2s2.val,mt2s3.val]
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def mw2s0 : {a : Plane // a = slab 4 0 (close3 mv2 mt2)} := by
   dsimp only [id,mv2,mv2s0,mv2s1,mv2s2,mv2s3,mt2,mt2s0,mt2s1,mt2s2,mt2s3,close3,turnX,turnY,exch,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def mw2s1 : {a : Plane // a = slab 4 1 (close3 mv2 mt2)} := by
   dsimp only [id,mv2,mv2s0,mv2s1,mv2s2,mv2s3,mt2,mt2s0,mt2s1,mt2s2,mt2s3,close3,turnX,turnY,exch,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def mw2s2 : {a : Plane // a = slab 4 2 (close3 mv2 mt2)} := by
   dsimp only [id,mv2,mv2s0,mv2s1,mv2s2,mv2s3,mt2,mt2s0,mt2s1,mt2s2,mt2s3,close3,turnX,turnY,exch,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def mw2s3 : {a : Plane // a = slab 4 3 (close3 mv2 mt2)} := by
   dsimp only [id,mv2,mv2s0,mv2s1,mv2s2,mv2s3,mt2,mt2s0,mt2s1,mt2s2,mt2s3,close3,turnX,turnY,exch,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
@@ -1330,25 +1275,21 @@ noncomputable def mw2s3 : {a : Plane // a = slab 4 3 (close3 mv2 mt2)} := by
 
 noncomputable def mw2 : Data := [mw2s0.val,mw2s1.val,mw2s2.val,mw2s3.val]
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def mu3s0 : {a : Plane // a = slab 4 0 (stretch mw2)} := by
   dsimp only [id,mw2,mw2s0,mw2s1,mw2s2,mw2s3,stretch,spin,exch,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def mu3s1 : {a : Plane // a = slab 4 1 (stretch mw2)} := by
   dsimp only [id,mw2,mw2s0,mw2s1,mw2s2,mw2s3,stretch,spin,exch,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def mu3s2 : {a : Plane // a = slab 4 2 (stretch mw2)} := by
   dsimp only [id,mw2,mw2s0,mw2s1,mw2s2,mw2s3,stretch,spin,exch,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def mu3s3 : {a : Plane // a = slab 4 3 (stretch mw2)} := by
   dsimp only [id,mw2,mw2s0,mw2s1,mw2s2,mw2s3,stretch,spin,exch,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
@@ -1356,25 +1297,21 @@ noncomputable def mu3s3 : {a : Plane // a = slab 4 3 (stretch mw2)} := by
 
 noncomputable def mu3 : Data := [mu3s0.val,mu3s1.val,mu3s2.val,mu3s3.val]
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def mv3s0 : {a : Plane // a = slab 4 0 (close3 mw0 mu3)} := by
   dsimp only [id,mw0,mw0s0,mw0s1,mw0s2,mw0s3,mu3,mu3s0,mu3s1,mu3s2,mu3s3,close3,turnX,turnY,exch,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def mv3s1 : {a : Plane // a = slab 4 1 (close3 mw0 mu3)} := by
   dsimp only [id,mw0,mw0s0,mw0s1,mw0s2,mw0s3,mu3,mu3s0,mu3s1,mu3s2,mu3s3,close3,turnX,turnY,exch,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def mv3s2 : {a : Plane // a = slab 4 2 (close3 mw0 mu3)} := by
   dsimp only [id,mw0,mw0s0,mw0s1,mw0s2,mw0s3,mu3,mu3s0,mu3s1,mu3s2,mu3s3,close3,turnX,turnY,exch,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def mv3s3 : {a : Plane // a = slab 4 3 (close3 mw0 mu3)} := by
   dsimp only [id,mw0,mw0s0,mw0s1,mw0s2,mw0s3,mu3,mu3s0,mu3s1,mu3s2,mu3s3,close3,turnX,turnY,exch,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
@@ -1382,25 +1319,21 @@ noncomputable def mv3s3 : {a : Plane // a = slab 4 3 (close3 mw0 mu3)} := by
 
 noncomputable def mv3 : Data := [mv3s0.val,mv3s1.val,mv3s2.val,mv3s3.val]
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def mt3s0 : {a : Plane // a = slab 4 0 (reflect 4 39 mv3)} := by
   dsimp only [id,mv3,mv3s0,mv3s1,mv3s2,mv3s3,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def mt3s1 : {a : Plane // a = slab 4 1 (reflect 4 39 mv3)} := by
   dsimp only [id,mv3,mv3s0,mv3s1,mv3s2,mv3s3,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def mt3s2 : {a : Plane // a = slab 4 2 (reflect 4 39 mv3)} := by
   dsimp only [id,mv3,mv3s0,mv3s1,mv3s2,mv3s3,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def mt3s3 : {a : Plane // a = slab 4 3 (reflect 4 39 mv3)} := by
   dsimp only [id,mv3,mv3s0,mv3s1,mv3s2,mv3s3,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
@@ -1408,25 +1341,21 @@ noncomputable def mt3s3 : {a : Plane // a = slab 4 3 (reflect 4 39 mv3)} := by
 
 noncomputable def mt3 : Data := [mt3s0.val,mt3s1.val,mt3s2.val,mt3s3.val]
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def mw3s0 : {a : Plane // a = slab 4 0 (close3 mv3 mt3)} := by
   dsimp only [id,mv3,mv3s0,mv3s1,mv3s2,mv3s3,mt3,mt3s0,mt3s1,mt3s2,mt3s3,close3,turnX,turnY,exch,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def mw3s1 : {a : Plane // a = slab 4 1 (close3 mv3 mt3)} := by
   dsimp only [id,mv3,mv3s0,mv3s1,mv3s2,mv3s3,mt3,mt3s0,mt3s1,mt3s2,mt3s3,close3,turnX,turnY,exch,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def mw3s2 : {a : Plane // a = slab 4 2 (close3 mv3 mt3)} := by
   dsimp only [id,mv3,mv3s0,mv3s1,mv3s2,mv3s3,mt3,mt3s0,mt3s1,mt3s2,mt3s3,close3,turnX,turnY,exch,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def mw3s3 : {a : Plane // a = slab 4 3 (close3 mv3 mt3)} := by
   dsimp only [id,mv3,mv3s0,mv3s1,mv3s2,mv3s3,mt3,mt3s0,mt3s1,mt3s2,mt3s3,close3,turnX,turnY,exch,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
@@ -1434,25 +1363,21 @@ noncomputable def mw3s3 : {a : Plane // a = slab 4 3 (close3 mv3 mt3)} := by
 
 noncomputable def mw3 : Data := [mw3s0.val,mw3s1.val,mw3s2.val,mw3s3.val]
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def mu4s0 : {a : Plane // a = slab 4 0 (stretch mw3)} := by
   dsimp only [id,mw3,mw3s0,mw3s1,mw3s2,mw3s3,stretch,spin,exch,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def mu4s1 : {a : Plane // a = slab 4 1 (stretch mw3)} := by
   dsimp only [id,mw3,mw3s0,mw3s1,mw3s2,mw3s3,stretch,spin,exch,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def mu4s2 : {a : Plane // a = slab 4 2 (stretch mw3)} := by
   dsimp only [id,mw3,mw3s0,mw3s1,mw3s2,mw3s3,stretch,spin,exch,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def mu4s3 : {a : Plane // a = slab 4 3 (stretch mw3)} := by
   dsimp only [id,mw3,mw3s0,mw3s1,mw3s2,mw3s3,stretch,spin,exch,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
@@ -1460,25 +1385,21 @@ noncomputable def mu4s3 : {a : Plane // a = slab 4 3 (stretch mw3)} := by
 
 noncomputable def mu4 : Data := [mu4s0.val,mu4s1.val,mu4s2.val,mu4s3.val]
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def mv4s0 : {a : Plane // a = slab 4 0 (close3 mw0 mu4)} := by
   dsimp only [id,mw0,mw0s0,mw0s1,mw0s2,mw0s3,mu4,mu4s0,mu4s1,mu4s2,mu4s3,close3,turnX,turnY,exch,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def mv4s1 : {a : Plane // a = slab 4 1 (close3 mw0 mu4)} := by
   dsimp only [id,mw0,mw0s0,mw0s1,mw0s2,mw0s3,mu4,mu4s0,mu4s1,mu4s2,mu4s3,close3,turnX,turnY,exch,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def mv4s2 : {a : Plane // a = slab 4 2 (close3 mw0 mu4)} := by
   dsimp only [id,mw0,mw0s0,mw0s1,mw0s2,mw0s3,mu4,mu4s0,mu4s1,mu4s2,mu4s3,close3,turnX,turnY,exch,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def mv4s3 : {a : Plane // a = slab 4 3 (close3 mw0 mu4)} := by
   dsimp only [id,mw0,mw0s0,mw0s1,mw0s2,mw0s3,mu4,mu4s0,mu4s1,mu4s2,mu4s3,close3,turnX,turnY,exch,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
@@ -1486,25 +1407,21 @@ noncomputable def mv4s3 : {a : Plane // a = slab 4 3 (close3 mw0 mu4)} := by
 
 noncomputable def mv4 : Data := [mv4s0.val,mv4s1.val,mv4s2.val,mv4s3.val]
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def mt4s0 : {a : Plane // a = slab 4 0 (reflect 4 39 mv4)} := by
   dsimp only [id,mv4,mv4s0,mv4s1,mv4s2,mv4s3,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def mt4s1 : {a : Plane // a = slab 4 1 (reflect 4 39 mv4)} := by
   dsimp only [id,mv4,mv4s0,mv4s1,mv4s2,mv4s3,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def mt4s2 : {a : Plane // a = slab 4 2 (reflect 4 39 mv4)} := by
   dsimp only [id,mv4,mv4s0,mv4s1,mv4s2,mv4s3,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def mt4s3 : {a : Plane // a = slab 4 3 (reflect 4 39 mv4)} := by
   dsimp only [id,mv4,mv4s0,mv4s1,mv4s2,mv4s3,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
@@ -1512,25 +1429,21 @@ noncomputable def mt4s3 : {a : Plane // a = slab 4 3 (reflect 4 39 mv4)} := by
 
 noncomputable def mt4 : Data := [mt4s0.val,mt4s1.val,mt4s2.val,mt4s3.val]
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def mw4s0 : {a : Plane // a = slab 4 0 (close3 mv4 mt4)} := by
   dsimp only [id,mv4,mv4s0,mv4s1,mv4s2,mv4s3,mt4,mt4s0,mt4s1,mt4s2,mt4s3,close3,turnX,turnY,exch,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def mw4s1 : {a : Plane // a = slab 4 1 (close3 mv4 mt4)} := by
   dsimp only [id,mv4,mv4s0,mv4s1,mv4s2,mv4s3,mt4,mt4s0,mt4s1,mt4s2,mt4s3,close3,turnX,turnY,exch,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def mw4s2 : {a : Plane // a = slab 4 2 (close3 mv4 mt4)} := by
   dsimp only [id,mv4,mv4s0,mv4s1,mv4s2,mv4s3,mt4,mt4s0,mt4s1,mt4s2,mt4s3,close3,turnX,turnY,exch,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def mw4s3 : {a : Plane // a = slab 4 3 (close3 mv4 mt4)} := by
   dsimp only [id,mv4,mv4s0,mv4s1,mv4s2,mv4s3,mt4,mt4s0,mt4s1,mt4s2,mt4s3,close3,turnX,turnY,exch,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
@@ -1538,25 +1451,21 @@ noncomputable def mw4s3 : {a : Plane // a = slab 4 3 (close3 mv4 mt4)} := by
 
 noncomputable def mw4 : Data := [mw4s0.val,mw4s1.val,mw4s2.val,mw4s3.val]
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def mu5s0 : {a : Plane // a = slab 4 0 (stretch mw4)} := by
   dsimp only [id,mw4,mw4s0,mw4s1,mw4s2,mw4s3,stretch,spin,exch,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def mu5s1 : {a : Plane // a = slab 4 1 (stretch mw4)} := by
   dsimp only [id,mw4,mw4s0,mw4s1,mw4s2,mw4s3,stretch,spin,exch,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def mu5s2 : {a : Plane // a = slab 4 2 (stretch mw4)} := by
   dsimp only [id,mw4,mw4s0,mw4s1,mw4s2,mw4s3,stretch,spin,exch,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def mu5s3 : {a : Plane // a = slab 4 3 (stretch mw4)} := by
   dsimp only [id,mw4,mw4s0,mw4s1,mw4s2,mw4s3,stretch,spin,exch,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
@@ -1564,25 +1473,21 @@ noncomputable def mu5s3 : {a : Plane // a = slab 4 3 (stretch mw4)} := by
 
 noncomputable def mu5 : Data := [mu5s0.val,mu5s1.val,mu5s2.val,mu5s3.val]
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def mv5s0 : {a : Plane // a = slab 4 0 (close3 mw0 mu5)} := by
   dsimp only [id,mw0,mw0s0,mw0s1,mw0s2,mw0s3,mu5,mu5s0,mu5s1,mu5s2,mu5s3,close3,turnX,turnY,exch,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def mv5s1 : {a : Plane // a = slab 4 1 (close3 mw0 mu5)} := by
   dsimp only [id,mw0,mw0s0,mw0s1,mw0s2,mw0s3,mu5,mu5s0,mu5s1,mu5s2,mu5s3,close3,turnX,turnY,exch,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def mv5s2 : {a : Plane // a = slab 4 2 (close3 mw0 mu5)} := by
   dsimp only [id,mw0,mw0s0,mw0s1,mw0s2,mw0s3,mu5,mu5s0,mu5s1,mu5s2,mu5s3,close3,turnX,turnY,exch,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def mv5s3 : {a : Plane // a = slab 4 3 (close3 mw0 mu5)} := by
   dsimp only [id,mw0,mw0s0,mw0s1,mw0s2,mw0s3,mu5,mu5s0,mu5s1,mu5s2,mu5s3,close3,turnX,turnY,exch,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
@@ -1590,25 +1495,21 @@ noncomputable def mv5s3 : {a : Plane // a = slab 4 3 (close3 mw0 mu5)} := by
 
 noncomputable def mv5 : Data := [mv5s0.val,mv5s1.val,mv5s2.val,mv5s3.val]
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def mt5s0 : {a : Plane // a = slab 4 0 (reflect 4 39 mv5)} := by
   dsimp only [id,mv5,mv5s0,mv5s1,mv5s2,mv5s3,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def mt5s1 : {a : Plane // a = slab 4 1 (reflect 4 39 mv5)} := by
   dsimp only [id,mv5,mv5s0,mv5s1,mv5s2,mv5s3,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def mt5s2 : {a : Plane // a = slab 4 2 (reflect 4 39 mv5)} := by
   dsimp only [id,mv5,mv5s0,mv5s1,mv5s2,mv5s3,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def mt5s3 : {a : Plane // a = slab 4 3 (reflect 4 39 mv5)} := by
   dsimp only [id,mv5,mv5s0,mv5s1,mv5s2,mv5s3,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
@@ -1616,25 +1517,21 @@ noncomputable def mt5s3 : {a : Plane // a = slab 4 3 (reflect 4 39 mv5)} := by
 
 noncomputable def mt5 : Data := [mt5s0.val,mt5s1.val,mt5s2.val,mt5s3.val]
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def mw5s0 : {a : Plane // a = slab 4 0 (close3 mv5 mt5)} := by
   dsimp only [id,mv5,mv5s0,mv5s1,mv5s2,mv5s3,mt5,mt5s0,mt5s1,mt5s2,mt5s3,close3,turnX,turnY,exch,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def mw5s1 : {a : Plane // a = slab 4 1 (close3 mv5 mt5)} := by
   dsimp only [id,mv5,mv5s0,mv5s1,mv5s2,mv5s3,mt5,mt5s0,mt5s1,mt5s2,mt5s3,close3,turnX,turnY,exch,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def mw5s2 : {a : Plane // a = slab 4 2 (close3 mv5 mt5)} := by
   dsimp only [id,mv5,mv5s0,mv5s1,mv5s2,mv5s3,mt5,mt5s0,mt5s1,mt5s2,mt5s3,close3,turnX,turnY,exch,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def mw5s3 : {a : Plane // a = slab 4 3 (close3 mv5 mt5)} := by
   dsimp only [id,mv5,mv5s0,mv5s1,mv5s2,mv5s3,mt5,mt5s0,mt5s1,mt5s2,mt5s3,close3,turnX,turnY,exch,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
@@ -1642,25 +1539,21 @@ noncomputable def mw5s3 : {a : Plane // a = slab 4 3 (close3 mv5 mt5)} := by
 
 noncomputable def mw5 : Data := [mw5s0.val,mw5s1.val,mw5s2.val,mw5s3.val]
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def mu6s0 : {a : Plane // a = slab 4 0 (stretch mw5)} := by
   dsimp only [id,mw5,mw5s0,mw5s1,mw5s2,mw5s3,stretch,spin,exch,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def mu6s1 : {a : Plane // a = slab 4 1 (stretch mw5)} := by
   dsimp only [id,mw5,mw5s0,mw5s1,mw5s2,mw5s3,stretch,spin,exch,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def mu6s2 : {a : Plane // a = slab 4 2 (stretch mw5)} := by
   dsimp only [id,mw5,mw5s0,mw5s1,mw5s2,mw5s3,stretch,spin,exch,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def mu6s3 : {a : Plane // a = slab 4 3 (stretch mw5)} := by
   dsimp only [id,mw5,mw5s0,mw5s1,mw5s2,mw5s3,stretch,spin,exch,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
@@ -1668,25 +1561,21 @@ noncomputable def mu6s3 : {a : Plane // a = slab 4 3 (stretch mw5)} := by
 
 noncomputable def mu6 : Data := [mu6s0.val,mu6s1.val,mu6s2.val,mu6s3.val]
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def mv6s0 : {a : Plane // a = slab 4 0 (close3 mw0 mu6)} := by
   dsimp only [id,mw0,mw0s0,mw0s1,mw0s2,mw0s3,mu6,mu6s0,mu6s1,mu6s2,mu6s3,close3,turnX,turnY,exch,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def mv6s1 : {a : Plane // a = slab 4 1 (close3 mw0 mu6)} := by
   dsimp only [id,mw0,mw0s0,mw0s1,mw0s2,mw0s3,mu6,mu6s0,mu6s1,mu6s2,mu6s3,close3,turnX,turnY,exch,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def mv6s2 : {a : Plane // a = slab 4 2 (close3 mw0 mu6)} := by
   dsimp only [id,mw0,mw0s0,mw0s1,mw0s2,mw0s3,mu6,mu6s0,mu6s1,mu6s2,mu6s3,close3,turnX,turnY,exch,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def mv6s3 : {a : Plane // a = slab 4 3 (close3 mw0 mu6)} := by
   dsimp only [id,mw0,mw0s0,mw0s1,mw0s2,mw0s3,mu6,mu6s0,mu6s1,mu6s2,mu6s3,close3,turnX,turnY,exch,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
@@ -1694,25 +1583,21 @@ noncomputable def mv6s3 : {a : Plane // a = slab 4 3 (close3 mw0 mu6)} := by
 
 noncomputable def mv6 : Data := [mv6s0.val,mv6s1.val,mv6s2.val,mv6s3.val]
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def mt6s0 : {a : Plane // a = slab 4 0 (reflect 4 39 mv6)} := by
   dsimp only [id,mv6,mv6s0,mv6s1,mv6s2,mv6s3,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def mt6s1 : {a : Plane // a = slab 4 1 (reflect 4 39 mv6)} := by
   dsimp only [id,mv6,mv6s0,mv6s1,mv6s2,mv6s3,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def mt6s2 : {a : Plane // a = slab 4 2 (reflect 4 39 mv6)} := by
   dsimp only [id,mv6,mv6s0,mv6s1,mv6s2,mv6s3,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def mt6s3 : {a : Plane // a = slab 4 3 (reflect 4 39 mv6)} := by
   dsimp only [id,mv6,mv6s0,mv6s1,mv6s2,mv6s3,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
@@ -1720,25 +1605,21 @@ noncomputable def mt6s3 : {a : Plane // a = slab 4 3 (reflect 4 39 mv6)} := by
 
 noncomputable def mt6 : Data := [mt6s0.val,mt6s1.val,mt6s2.val,mt6s3.val]
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def mw6s0 : {a : Plane // a = slab 4 0 (close3 mv6 mt6)} := by
   dsimp only [id,mv6,mv6s0,mv6s1,mv6s2,mv6s3,mt6,mt6s0,mt6s1,mt6s2,mt6s3,close3,turnX,turnY,exch,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def mw6s1 : {a : Plane // a = slab 4 1 (close3 mv6 mt6)} := by
   dsimp only [id,mv6,mv6s0,mv6s1,mv6s2,mv6s3,mt6,mt6s0,mt6s1,mt6s2,mt6s3,close3,turnX,turnY,exch,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def mw6s2 : {a : Plane // a = slab 4 2 (close3 mv6 mt6)} := by
   dsimp only [id,mv6,mv6s0,mv6s1,mv6s2,mv6s3,mt6,mt6s0,mt6s1,mt6s2,mt6s3,close3,turnX,turnY,exch,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def mw6s3 : {a : Plane // a = slab 4 3 (close3 mv6 mt6)} := by
   dsimp only [id,mv6,mv6s0,mv6s1,mv6s2,mv6s3,mt6,mt6s0,mt6s1,mt6s2,mt6s3,close3,turnX,turnY,exch,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
@@ -1746,7 +1627,6 @@ noncomputable def mw6s3 : {a : Plane // a = slab 4 3 (close3 mv6 mt6)} := by
 
 noncomputable def mw6 : Data := [mw6s0.val,mw6s1.val,mw6s2.val,mw6s3.val]
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def mfullp : {a : Data // a = baseGrid 4 (filled)} := by
   dsimp only [baseGrid, id,filled,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
@@ -1754,25 +1634,21 @@ noncomputable def mfullp : {a : Data // a = baseGrid 4 (filled)} := by
 
 noncomputable def mfull : Data := mfullp.val
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def malls0 : {a : Plane // a = slab 4 0 (reflect 4 39 mfull)} := by
   dsimp only [id,mfull,mfullp,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def malls1 : {a : Plane // a = slab 4 1 (reflect 4 39 mfull)} := by
   dsimp only [id,mfull,mfullp,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def malls2 : {a : Plane // a = slab 4 2 (reflect 4 39 mfull)} := by
   dsimp only [id,mfull,mfullp,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def malls3 : {a : Plane // a = slab 4 3 (reflect 4 39 mfull)} := by
   dsimp only [id,mfull,mfullp,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
@@ -1932,7 +1808,6 @@ theorem upper472 : diameterAtMost 472 6 := by
   exact upperDone 4 39 472 6 hs hp h6 (mSuccess.trans (by rw [mallEq, mfullEq]))
 
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bseedp : {a : Data // a = baseGrid 10 (surface)} := by
   dsimp only [baseGrid, id,surface,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
@@ -1940,295 +1815,246 @@ noncomputable def bseedp : {a : Data // a = baseGrid 10 (surface)} := by
 
 noncomputable def bseed : Data := bseedp.val
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bw0s0q0 : {a : List Nat // a = row (reflect 10 99 bseed 0 0) 0 10} := by
   dsimp only [id,bseed,bseedp,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bw0s0q1 : {a : List Nat // a = row (reflect 10 99 bseed 0 1) 0 9} := by
   dsimp only [id,bseed,bseedp,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bw0s0q2 : {a : List Nat // a = row (reflect 10 99 bseed 0 2) 0 8} := by
   dsimp only [id,bseed,bseedp,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bw0s0q3 : {a : List Nat // a = row (reflect 10 99 bseed 0 3) 0 7} := by
   dsimp only [id,bseed,bseedp,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bw0s0q4 : {a : List Nat // a = row (reflect 10 99 bseed 0 4) 0 6} := by
   dsimp only [id,bseed,bseedp,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bw0s0q5 : {a : List Nat // a = row (reflect 10 99 bseed 0 5) 0 5} := by
   dsimp only [id,bseed,bseedp,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bw0s0q6 : {a : List Nat // a = row (reflect 10 99 bseed 0 6) 0 4} := by
   dsimp only [id,bseed,bseedp,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bw0s0q7 : {a : List Nat // a = row (reflect 10 99 bseed 0 7) 0 3} := by
   dsimp only [id,bseed,bseedp,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bw0s0q8 : {a : List Nat // a = row (reflect 10 99 bseed 0 8) 0 2} := by
   dsimp only [id,bseed,bseedp,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bw0s0q9 : {a : List Nat // a = row (reflect 10 99 bseed 0 9) 0 1} := by
   dsimp only [id,bseed,bseedp,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bw0s1q0 : {a : List Nat // a = row (reflect 10 99 bseed 1 0) 0 9} := by
   dsimp only [id,bseed,bseedp,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bw0s1q1 : {a : List Nat // a = row (reflect 10 99 bseed 1 1) 0 8} := by
   dsimp only [id,bseed,bseedp,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bw0s1q2 : {a : List Nat // a = row (reflect 10 99 bseed 1 2) 0 7} := by
   dsimp only [id,bseed,bseedp,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bw0s1q3 : {a : List Nat // a = row (reflect 10 99 bseed 1 3) 0 6} := by
   dsimp only [id,bseed,bseedp,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bw0s1q4 : {a : List Nat // a = row (reflect 10 99 bseed 1 4) 0 5} := by
   dsimp only [id,bseed,bseedp,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bw0s1q5 : {a : List Nat // a = row (reflect 10 99 bseed 1 5) 0 4} := by
   dsimp only [id,bseed,bseedp,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bw0s1q6 : {a : List Nat // a = row (reflect 10 99 bseed 1 6) 0 3} := by
   dsimp only [id,bseed,bseedp,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bw0s1q7 : {a : List Nat // a = row (reflect 10 99 bseed 1 7) 0 2} := by
   dsimp only [id,bseed,bseedp,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bw0s1q8 : {a : List Nat // a = row (reflect 10 99 bseed 1 8) 0 1} := by
   dsimp only [id,bseed,bseedp,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bw0s2q0 : {a : List Nat // a = row (reflect 10 99 bseed 2 0) 0 8} := by
   dsimp only [id,bseed,bseedp,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bw0s2q1 : {a : List Nat // a = row (reflect 10 99 bseed 2 1) 0 7} := by
   dsimp only [id,bseed,bseedp,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bw0s2q2 : {a : List Nat // a = row (reflect 10 99 bseed 2 2) 0 6} := by
   dsimp only [id,bseed,bseedp,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bw0s2q3 : {a : List Nat // a = row (reflect 10 99 bseed 2 3) 0 5} := by
   dsimp only [id,bseed,bseedp,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bw0s2q4 : {a : List Nat // a = row (reflect 10 99 bseed 2 4) 0 4} := by
   dsimp only [id,bseed,bseedp,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bw0s2q5 : {a : List Nat // a = row (reflect 10 99 bseed 2 5) 0 3} := by
   dsimp only [id,bseed,bseedp,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bw0s2q6 : {a : List Nat // a = row (reflect 10 99 bseed 2 6) 0 2} := by
   dsimp only [id,bseed,bseedp,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bw0s2q7 : {a : List Nat // a = row (reflect 10 99 bseed 2 7) 0 1} := by
   dsimp only [id,bseed,bseedp,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bw0s3q0 : {a : List Nat // a = row (reflect 10 99 bseed 3 0) 0 7} := by
   dsimp only [id,bseed,bseedp,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bw0s3q1 : {a : List Nat // a = row (reflect 10 99 bseed 3 1) 0 6} := by
   dsimp only [id,bseed,bseedp,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bw0s3q2 : {a : List Nat // a = row (reflect 10 99 bseed 3 2) 0 5} := by
   dsimp only [id,bseed,bseedp,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bw0s3q3 : {a : List Nat // a = row (reflect 10 99 bseed 3 3) 0 4} := by
   dsimp only [id,bseed,bseedp,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bw0s3q4 : {a : List Nat // a = row (reflect 10 99 bseed 3 4) 0 3} := by
   dsimp only [id,bseed,bseedp,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bw0s3q5 : {a : List Nat // a = row (reflect 10 99 bseed 3 5) 0 2} := by
   dsimp only [id,bseed,bseedp,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bw0s3q6 : {a : List Nat // a = row (reflect 10 99 bseed 3 6) 0 1} := by
   dsimp only [id,bseed,bseedp,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bw0s4q0 : {a : List Nat // a = row (reflect 10 99 bseed 4 0) 0 6} := by
   dsimp only [id,bseed,bseedp,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bw0s4q1 : {a : List Nat // a = row (reflect 10 99 bseed 4 1) 0 5} := by
   dsimp only [id,bseed,bseedp,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bw0s4q2 : {a : List Nat // a = row (reflect 10 99 bseed 4 2) 0 4} := by
   dsimp only [id,bseed,bseedp,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bw0s4q3 : {a : List Nat // a = row (reflect 10 99 bseed 4 3) 0 3} := by
   dsimp only [id,bseed,bseedp,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bw0s4q4 : {a : List Nat // a = row (reflect 10 99 bseed 4 4) 0 2} := by
   dsimp only [id,bseed,bseedp,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bw0s4q5 : {a : List Nat // a = row (reflect 10 99 bseed 4 5) 0 1} := by
   dsimp only [id,bseed,bseedp,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bw0s5q0 : {a : List Nat // a = row (reflect 10 99 bseed 5 0) 0 5} := by
   dsimp only [id,bseed,bseedp,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bw0s5q1 : {a : List Nat // a = row (reflect 10 99 bseed 5 1) 0 4} := by
   dsimp only [id,bseed,bseedp,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bw0s5q2 : {a : List Nat // a = row (reflect 10 99 bseed 5 2) 0 3} := by
   dsimp only [id,bseed,bseedp,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bw0s5q3 : {a : List Nat // a = row (reflect 10 99 bseed 5 3) 0 2} := by
   dsimp only [id,bseed,bseedp,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bw0s5q4 : {a : List Nat // a = row (reflect 10 99 bseed 5 4) 0 1} := by
   dsimp only [id,bseed,bseedp,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bw0s6 : {a : Plane // a = slab 10 6 (reflect 10 99 bseed)} := by
   dsimp only [id,bseed,bseedp,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bw0s7 : {a : Plane // a = slab 10 7 (reflect 10 99 bseed)} := by
   dsimp only [id,bseed,bseedp,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bw0s8 : {a : Plane // a = slab 10 8 (reflect 10 99 bseed)} := by
   dsimp only [id,bseed,bseedp,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bw0s9 : {a : Plane // a = slab 10 9 (reflect 10 99 bseed)} := by
   dsimp only [id,bseed,bseedp,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
@@ -2236,61 +2062,51 @@ noncomputable def bw0s9 : {a : Plane // a = slab 10 9 (reflect 10 99 bseed)} := 
 
 noncomputable def bw0 : Data := [[bw0s0q0.val,bw0s0q1.val,bw0s0q2.val,bw0s0q3.val,bw0s0q4.val,bw0s0q5.val,bw0s0q6.val,bw0s0q7.val,bw0s0q8.val,bw0s0q9.val],[bw0s1q0.val,bw0s1q1.val,bw0s1q2.val,bw0s1q3.val,bw0s1q4.val,bw0s1q5.val,bw0s1q6.val,bw0s1q7.val,bw0s1q8.val],[bw0s2q0.val,bw0s2q1.val,bw0s2q2.val,bw0s2q3.val,bw0s2q4.val,bw0s2q5.val,bw0s2q6.val,bw0s2q7.val],[bw0s3q0.val,bw0s3q1.val,bw0s3q2.val,bw0s3q3.val,bw0s3q4.val,bw0s3q5.val,bw0s3q6.val],[bw0s4q0.val,bw0s4q1.val,bw0s4q2.val,bw0s4q3.val,bw0s4q4.val,bw0s4q5.val],[bw0s5q0.val,bw0s5q1.val,bw0s5q2.val,bw0s5q3.val,bw0s5q4.val],bw0s6.val,bw0s7.val,bw0s8.val,bw0s9.val]
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bu1s0 : {a : Plane // a = slab 10 0 (stretch bw0)} := by
   dsimp only [id,bw0,bw0s0q0,bw0s0q1,bw0s0q2,bw0s0q3,bw0s0q4,bw0s0q5,bw0s0q6,bw0s0q7,bw0s0q8,bw0s0q9,bw0s1q0,bw0s1q1,bw0s1q2,bw0s1q3,bw0s1q4,bw0s1q5,bw0s1q6,bw0s1q7,bw0s1q8,bw0s2q0,bw0s2q1,bw0s2q2,bw0s2q3,bw0s2q4,bw0s2q5,bw0s2q6,bw0s2q7,bw0s3q0,bw0s3q1,bw0s3q2,bw0s3q3,bw0s3q4,bw0s3q5,bw0s3q6,bw0s4q0,bw0s4q1,bw0s4q2,bw0s4q3,bw0s4q4,bw0s4q5,bw0s5q0,bw0s5q1,bw0s5q2,bw0s5q3,bw0s5q4,bw0s6,bw0s7,bw0s8,bw0s9,stretch,spin,exch,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bu1s1 : {a : Plane // a = slab 10 1 (stretch bw0)} := by
   dsimp only [id,bw0,bw0s0q0,bw0s0q1,bw0s0q2,bw0s0q3,bw0s0q4,bw0s0q5,bw0s0q6,bw0s0q7,bw0s0q8,bw0s0q9,bw0s1q0,bw0s1q1,bw0s1q2,bw0s1q3,bw0s1q4,bw0s1q5,bw0s1q6,bw0s1q7,bw0s1q8,bw0s2q0,bw0s2q1,bw0s2q2,bw0s2q3,bw0s2q4,bw0s2q5,bw0s2q6,bw0s2q7,bw0s3q0,bw0s3q1,bw0s3q2,bw0s3q3,bw0s3q4,bw0s3q5,bw0s3q6,bw0s4q0,bw0s4q1,bw0s4q2,bw0s4q3,bw0s4q4,bw0s4q5,bw0s5q0,bw0s5q1,bw0s5q2,bw0s5q3,bw0s5q4,bw0s6,bw0s7,bw0s8,bw0s9,stretch,spin,exch,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bu1s2 : {a : Plane // a = slab 10 2 (stretch bw0)} := by
   dsimp only [id,bw0,bw0s0q0,bw0s0q1,bw0s0q2,bw0s0q3,bw0s0q4,bw0s0q5,bw0s0q6,bw0s0q7,bw0s0q8,bw0s0q9,bw0s1q0,bw0s1q1,bw0s1q2,bw0s1q3,bw0s1q4,bw0s1q5,bw0s1q6,bw0s1q7,bw0s1q8,bw0s2q0,bw0s2q1,bw0s2q2,bw0s2q3,bw0s2q4,bw0s2q5,bw0s2q6,bw0s2q7,bw0s3q0,bw0s3q1,bw0s3q2,bw0s3q3,bw0s3q4,bw0s3q5,bw0s3q6,bw0s4q0,bw0s4q1,bw0s4q2,bw0s4q3,bw0s4q4,bw0s4q5,bw0s5q0,bw0s5q1,bw0s5q2,bw0s5q3,bw0s5q4,bw0s6,bw0s7,bw0s8,bw0s9,stretch,spin,exch,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bu1s3 : {a : Plane // a = slab 10 3 (stretch bw0)} := by
   dsimp only [id,bw0,bw0s0q0,bw0s0q1,bw0s0q2,bw0s0q3,bw0s0q4,bw0s0q5,bw0s0q6,bw0s0q7,bw0s0q8,bw0s0q9,bw0s1q0,bw0s1q1,bw0s1q2,bw0s1q3,bw0s1q4,bw0s1q5,bw0s1q6,bw0s1q7,bw0s1q8,bw0s2q0,bw0s2q1,bw0s2q2,bw0s2q3,bw0s2q4,bw0s2q5,bw0s2q6,bw0s2q7,bw0s3q0,bw0s3q1,bw0s3q2,bw0s3q3,bw0s3q4,bw0s3q5,bw0s3q6,bw0s4q0,bw0s4q1,bw0s4q2,bw0s4q3,bw0s4q4,bw0s4q5,bw0s5q0,bw0s5q1,bw0s5q2,bw0s5q3,bw0s5q4,bw0s6,bw0s7,bw0s8,bw0s9,stretch,spin,exch,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bu1s4 : {a : Plane // a = slab 10 4 (stretch bw0)} := by
   dsimp only [id,bw0,bw0s0q0,bw0s0q1,bw0s0q2,bw0s0q3,bw0s0q4,bw0s0q5,bw0s0q6,bw0s0q7,bw0s0q8,bw0s0q9,bw0s1q0,bw0s1q1,bw0s1q2,bw0s1q3,bw0s1q4,bw0s1q5,bw0s1q6,bw0s1q7,bw0s1q8,bw0s2q0,bw0s2q1,bw0s2q2,bw0s2q3,bw0s2q4,bw0s2q5,bw0s2q6,bw0s2q7,bw0s3q0,bw0s3q1,bw0s3q2,bw0s3q3,bw0s3q4,bw0s3q5,bw0s3q6,bw0s4q0,bw0s4q1,bw0s4q2,bw0s4q3,bw0s4q4,bw0s4q5,bw0s5q0,bw0s5q1,bw0s5q2,bw0s5q3,bw0s5q4,bw0s6,bw0s7,bw0s8,bw0s9,stretch,spin,exch,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bu1s5 : {a : Plane // a = slab 10 5 (stretch bw0)} := by
   dsimp only [id,bw0,bw0s0q0,bw0s0q1,bw0s0q2,bw0s0q3,bw0s0q4,bw0s0q5,bw0s0q6,bw0s0q7,bw0s0q8,bw0s0q9,bw0s1q0,bw0s1q1,bw0s1q2,bw0s1q3,bw0s1q4,bw0s1q5,bw0s1q6,bw0s1q7,bw0s1q8,bw0s2q0,bw0s2q1,bw0s2q2,bw0s2q3,bw0s2q4,bw0s2q5,bw0s2q6,bw0s2q7,bw0s3q0,bw0s3q1,bw0s3q2,bw0s3q3,bw0s3q4,bw0s3q5,bw0s3q6,bw0s4q0,bw0s4q1,bw0s4q2,bw0s4q3,bw0s4q4,bw0s4q5,bw0s5q0,bw0s5q1,bw0s5q2,bw0s5q3,bw0s5q4,bw0s6,bw0s7,bw0s8,bw0s9,stretch,spin,exch,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bu1s6 : {a : Plane // a = slab 10 6 (stretch bw0)} := by
   dsimp only [id,bw0,bw0s0q0,bw0s0q1,bw0s0q2,bw0s0q3,bw0s0q4,bw0s0q5,bw0s0q6,bw0s0q7,bw0s0q8,bw0s0q9,bw0s1q0,bw0s1q1,bw0s1q2,bw0s1q3,bw0s1q4,bw0s1q5,bw0s1q6,bw0s1q7,bw0s1q8,bw0s2q0,bw0s2q1,bw0s2q2,bw0s2q3,bw0s2q4,bw0s2q5,bw0s2q6,bw0s2q7,bw0s3q0,bw0s3q1,bw0s3q2,bw0s3q3,bw0s3q4,bw0s3q5,bw0s3q6,bw0s4q0,bw0s4q1,bw0s4q2,bw0s4q3,bw0s4q4,bw0s4q5,bw0s5q0,bw0s5q1,bw0s5q2,bw0s5q3,bw0s5q4,bw0s6,bw0s7,bw0s8,bw0s9,stretch,spin,exch,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bu1s7 : {a : Plane // a = slab 10 7 (stretch bw0)} := by
   dsimp only [id,bw0,bw0s0q0,bw0s0q1,bw0s0q2,bw0s0q3,bw0s0q4,bw0s0q5,bw0s0q6,bw0s0q7,bw0s0q8,bw0s0q9,bw0s1q0,bw0s1q1,bw0s1q2,bw0s1q3,bw0s1q4,bw0s1q5,bw0s1q6,bw0s1q7,bw0s1q8,bw0s2q0,bw0s2q1,bw0s2q2,bw0s2q3,bw0s2q4,bw0s2q5,bw0s2q6,bw0s2q7,bw0s3q0,bw0s3q1,bw0s3q2,bw0s3q3,bw0s3q4,bw0s3q5,bw0s3q6,bw0s4q0,bw0s4q1,bw0s4q2,bw0s4q3,bw0s4q4,bw0s4q5,bw0s5q0,bw0s5q1,bw0s5q2,bw0s5q3,bw0s5q4,bw0s6,bw0s7,bw0s8,bw0s9,stretch,spin,exch,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bu1s8 : {a : Plane // a = slab 10 8 (stretch bw0)} := by
   dsimp only [id,bw0,bw0s0q0,bw0s0q1,bw0s0q2,bw0s0q3,bw0s0q4,bw0s0q5,bw0s0q6,bw0s0q7,bw0s0q8,bw0s0q9,bw0s1q0,bw0s1q1,bw0s1q2,bw0s1q3,bw0s1q4,bw0s1q5,bw0s1q6,bw0s1q7,bw0s1q8,bw0s2q0,bw0s2q1,bw0s2q2,bw0s2q3,bw0s2q4,bw0s2q5,bw0s2q6,bw0s2q7,bw0s3q0,bw0s3q1,bw0s3q2,bw0s3q3,bw0s3q4,bw0s3q5,bw0s3q6,bw0s4q0,bw0s4q1,bw0s4q2,bw0s4q3,bw0s4q4,bw0s4q5,bw0s5q0,bw0s5q1,bw0s5q2,bw0s5q3,bw0s5q4,bw0s6,bw0s7,bw0s8,bw0s9,stretch,spin,exch,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bu1s9 : {a : Plane // a = slab 10 9 (stretch bw0)} := by
   dsimp only [id,bw0,bw0s0q0,bw0s0q1,bw0s0q2,bw0s0q3,bw0s0q4,bw0s0q5,bw0s0q6,bw0s0q7,bw0s0q8,bw0s0q9,bw0s1q0,bw0s1q1,bw0s1q2,bw0s1q3,bw0s1q4,bw0s1q5,bw0s1q6,bw0s1q7,bw0s1q8,bw0s2q0,bw0s2q1,bw0s2q2,bw0s2q3,bw0s2q4,bw0s2q5,bw0s2q6,bw0s2q7,bw0s3q0,bw0s3q1,bw0s3q2,bw0s3q3,bw0s3q4,bw0s3q5,bw0s3q6,bw0s4q0,bw0s4q1,bw0s4q2,bw0s4q3,bw0s4q4,bw0s4q5,bw0s5q0,bw0s5q1,bw0s5q2,bw0s5q3,bw0s5q4,bw0s6,bw0s7,bw0s8,bw0s9,stretch,spin,exch,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
@@ -2298,61 +2114,51 @@ noncomputable def bu1s9 : {a : Plane // a = slab 10 9 (stretch bw0)} := by
 
 noncomputable def bu1 : Data := [bu1s0.val,bu1s1.val,bu1s2.val,bu1s3.val,bu1s4.val,bu1s5.val,bu1s6.val,bu1s7.val,bu1s8.val,bu1s9.val]
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bv1s0 : {a : Plane // a = slab 10 0 (close3 bw0 bu1)} := by
   dsimp only [id,bw0,bw0s0q0,bw0s0q1,bw0s0q2,bw0s0q3,bw0s0q4,bw0s0q5,bw0s0q6,bw0s0q7,bw0s0q8,bw0s0q9,bw0s1q0,bw0s1q1,bw0s1q2,bw0s1q3,bw0s1q4,bw0s1q5,bw0s1q6,bw0s1q7,bw0s1q8,bw0s2q0,bw0s2q1,bw0s2q2,bw0s2q3,bw0s2q4,bw0s2q5,bw0s2q6,bw0s2q7,bw0s3q0,bw0s3q1,bw0s3q2,bw0s3q3,bw0s3q4,bw0s3q5,bw0s3q6,bw0s4q0,bw0s4q1,bw0s4q2,bw0s4q3,bw0s4q4,bw0s4q5,bw0s5q0,bw0s5q1,bw0s5q2,bw0s5q3,bw0s5q4,bw0s6,bw0s7,bw0s8,bw0s9,bu1,bu1s0,bu1s1,bu1s2,bu1s3,bu1s4,bu1s5,bu1s6,bu1s7,bu1s8,bu1s9,close3,turnX,turnY,exch,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bv1s1 : {a : Plane // a = slab 10 1 (close3 bw0 bu1)} := by
   dsimp only [id,bw0,bw0s0q0,bw0s0q1,bw0s0q2,bw0s0q3,bw0s0q4,bw0s0q5,bw0s0q6,bw0s0q7,bw0s0q8,bw0s0q9,bw0s1q0,bw0s1q1,bw0s1q2,bw0s1q3,bw0s1q4,bw0s1q5,bw0s1q6,bw0s1q7,bw0s1q8,bw0s2q0,bw0s2q1,bw0s2q2,bw0s2q3,bw0s2q4,bw0s2q5,bw0s2q6,bw0s2q7,bw0s3q0,bw0s3q1,bw0s3q2,bw0s3q3,bw0s3q4,bw0s3q5,bw0s3q6,bw0s4q0,bw0s4q1,bw0s4q2,bw0s4q3,bw0s4q4,bw0s4q5,bw0s5q0,bw0s5q1,bw0s5q2,bw0s5q3,bw0s5q4,bw0s6,bw0s7,bw0s8,bw0s9,bu1,bu1s0,bu1s1,bu1s2,bu1s3,bu1s4,bu1s5,bu1s6,bu1s7,bu1s8,bu1s9,close3,turnX,turnY,exch,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bv1s2 : {a : Plane // a = slab 10 2 (close3 bw0 bu1)} := by
   dsimp only [id,bw0,bw0s0q0,bw0s0q1,bw0s0q2,bw0s0q3,bw0s0q4,bw0s0q5,bw0s0q6,bw0s0q7,bw0s0q8,bw0s0q9,bw0s1q0,bw0s1q1,bw0s1q2,bw0s1q3,bw0s1q4,bw0s1q5,bw0s1q6,bw0s1q7,bw0s1q8,bw0s2q0,bw0s2q1,bw0s2q2,bw0s2q3,bw0s2q4,bw0s2q5,bw0s2q6,bw0s2q7,bw0s3q0,bw0s3q1,bw0s3q2,bw0s3q3,bw0s3q4,bw0s3q5,bw0s3q6,bw0s4q0,bw0s4q1,bw0s4q2,bw0s4q3,bw0s4q4,bw0s4q5,bw0s5q0,bw0s5q1,bw0s5q2,bw0s5q3,bw0s5q4,bw0s6,bw0s7,bw0s8,bw0s9,bu1,bu1s0,bu1s1,bu1s2,bu1s3,bu1s4,bu1s5,bu1s6,bu1s7,bu1s8,bu1s9,close3,turnX,turnY,exch,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bv1s3 : {a : Plane // a = slab 10 3 (close3 bw0 bu1)} := by
   dsimp only [id,bw0,bw0s0q0,bw0s0q1,bw0s0q2,bw0s0q3,bw0s0q4,bw0s0q5,bw0s0q6,bw0s0q7,bw0s0q8,bw0s0q9,bw0s1q0,bw0s1q1,bw0s1q2,bw0s1q3,bw0s1q4,bw0s1q5,bw0s1q6,bw0s1q7,bw0s1q8,bw0s2q0,bw0s2q1,bw0s2q2,bw0s2q3,bw0s2q4,bw0s2q5,bw0s2q6,bw0s2q7,bw0s3q0,bw0s3q1,bw0s3q2,bw0s3q3,bw0s3q4,bw0s3q5,bw0s3q6,bw0s4q0,bw0s4q1,bw0s4q2,bw0s4q3,bw0s4q4,bw0s4q5,bw0s5q0,bw0s5q1,bw0s5q2,bw0s5q3,bw0s5q4,bw0s6,bw0s7,bw0s8,bw0s9,bu1,bu1s0,bu1s1,bu1s2,bu1s3,bu1s4,bu1s5,bu1s6,bu1s7,bu1s8,bu1s9,close3,turnX,turnY,exch,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bv1s4 : {a : Plane // a = slab 10 4 (close3 bw0 bu1)} := by
   dsimp only [id,bw0,bw0s0q0,bw0s0q1,bw0s0q2,bw0s0q3,bw0s0q4,bw0s0q5,bw0s0q6,bw0s0q7,bw0s0q8,bw0s0q9,bw0s1q0,bw0s1q1,bw0s1q2,bw0s1q3,bw0s1q4,bw0s1q5,bw0s1q6,bw0s1q7,bw0s1q8,bw0s2q0,bw0s2q1,bw0s2q2,bw0s2q3,bw0s2q4,bw0s2q5,bw0s2q6,bw0s2q7,bw0s3q0,bw0s3q1,bw0s3q2,bw0s3q3,bw0s3q4,bw0s3q5,bw0s3q6,bw0s4q0,bw0s4q1,bw0s4q2,bw0s4q3,bw0s4q4,bw0s4q5,bw0s5q0,bw0s5q1,bw0s5q2,bw0s5q3,bw0s5q4,bw0s6,bw0s7,bw0s8,bw0s9,bu1,bu1s0,bu1s1,bu1s2,bu1s3,bu1s4,bu1s5,bu1s6,bu1s7,bu1s8,bu1s9,close3,turnX,turnY,exch,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bv1s5 : {a : Plane // a = slab 10 5 (close3 bw0 bu1)} := by
   dsimp only [id,bw0,bw0s0q0,bw0s0q1,bw0s0q2,bw0s0q3,bw0s0q4,bw0s0q5,bw0s0q6,bw0s0q7,bw0s0q8,bw0s0q9,bw0s1q0,bw0s1q1,bw0s1q2,bw0s1q3,bw0s1q4,bw0s1q5,bw0s1q6,bw0s1q7,bw0s1q8,bw0s2q0,bw0s2q1,bw0s2q2,bw0s2q3,bw0s2q4,bw0s2q5,bw0s2q6,bw0s2q7,bw0s3q0,bw0s3q1,bw0s3q2,bw0s3q3,bw0s3q4,bw0s3q5,bw0s3q6,bw0s4q0,bw0s4q1,bw0s4q2,bw0s4q3,bw0s4q4,bw0s4q5,bw0s5q0,bw0s5q1,bw0s5q2,bw0s5q3,bw0s5q4,bw0s6,bw0s7,bw0s8,bw0s9,bu1,bu1s0,bu1s1,bu1s2,bu1s3,bu1s4,bu1s5,bu1s6,bu1s7,bu1s8,bu1s9,close3,turnX,turnY,exch,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bv1s6 : {a : Plane // a = slab 10 6 (close3 bw0 bu1)} := by
   dsimp only [id,bw0,bw0s0q0,bw0s0q1,bw0s0q2,bw0s0q3,bw0s0q4,bw0s0q5,bw0s0q6,bw0s0q7,bw0s0q8,bw0s0q9,bw0s1q0,bw0s1q1,bw0s1q2,bw0s1q3,bw0s1q4,bw0s1q5,bw0s1q6,bw0s1q7,bw0s1q8,bw0s2q0,bw0s2q1,bw0s2q2,bw0s2q3,bw0s2q4,bw0s2q5,bw0s2q6,bw0s2q7,bw0s3q0,bw0s3q1,bw0s3q2,bw0s3q3,bw0s3q4,bw0s3q5,bw0s3q6,bw0s4q0,bw0s4q1,bw0s4q2,bw0s4q3,bw0s4q4,bw0s4q5,bw0s5q0,bw0s5q1,bw0s5q2,bw0s5q3,bw0s5q4,bw0s6,bw0s7,bw0s8,bw0s9,bu1,bu1s0,bu1s1,bu1s2,bu1s3,bu1s4,bu1s5,bu1s6,bu1s7,bu1s8,bu1s9,close3,turnX,turnY,exch,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bv1s7 : {a : Plane // a = slab 10 7 (close3 bw0 bu1)} := by
   dsimp only [id,bw0,bw0s0q0,bw0s0q1,bw0s0q2,bw0s0q3,bw0s0q4,bw0s0q5,bw0s0q6,bw0s0q7,bw0s0q8,bw0s0q9,bw0s1q0,bw0s1q1,bw0s1q2,bw0s1q3,bw0s1q4,bw0s1q5,bw0s1q6,bw0s1q7,bw0s1q8,bw0s2q0,bw0s2q1,bw0s2q2,bw0s2q3,bw0s2q4,bw0s2q5,bw0s2q6,bw0s2q7,bw0s3q0,bw0s3q1,bw0s3q2,bw0s3q3,bw0s3q4,bw0s3q5,bw0s3q6,bw0s4q0,bw0s4q1,bw0s4q2,bw0s4q3,bw0s4q4,bw0s4q5,bw0s5q0,bw0s5q1,bw0s5q2,bw0s5q3,bw0s5q4,bw0s6,bw0s7,bw0s8,bw0s9,bu1,bu1s0,bu1s1,bu1s2,bu1s3,bu1s4,bu1s5,bu1s6,bu1s7,bu1s8,bu1s9,close3,turnX,turnY,exch,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bv1s8 : {a : Plane // a = slab 10 8 (close3 bw0 bu1)} := by
   dsimp only [id,bw0,bw0s0q0,bw0s0q1,bw0s0q2,bw0s0q3,bw0s0q4,bw0s0q5,bw0s0q6,bw0s0q7,bw0s0q8,bw0s0q9,bw0s1q0,bw0s1q1,bw0s1q2,bw0s1q3,bw0s1q4,bw0s1q5,bw0s1q6,bw0s1q7,bw0s1q8,bw0s2q0,bw0s2q1,bw0s2q2,bw0s2q3,bw0s2q4,bw0s2q5,bw0s2q6,bw0s2q7,bw0s3q0,bw0s3q1,bw0s3q2,bw0s3q3,bw0s3q4,bw0s3q5,bw0s3q6,bw0s4q0,bw0s4q1,bw0s4q2,bw0s4q3,bw0s4q4,bw0s4q5,bw0s5q0,bw0s5q1,bw0s5q2,bw0s5q3,bw0s5q4,bw0s6,bw0s7,bw0s8,bw0s9,bu1,bu1s0,bu1s1,bu1s2,bu1s3,bu1s4,bu1s5,bu1s6,bu1s7,bu1s8,bu1s9,close3,turnX,turnY,exch,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bv1s9 : {a : Plane // a = slab 10 9 (close3 bw0 bu1)} := by
   dsimp only [id,bw0,bw0s0q0,bw0s0q1,bw0s0q2,bw0s0q3,bw0s0q4,bw0s0q5,bw0s0q6,bw0s0q7,bw0s0q8,bw0s0q9,bw0s1q0,bw0s1q1,bw0s1q2,bw0s1q3,bw0s1q4,bw0s1q5,bw0s1q6,bw0s1q7,bw0s1q8,bw0s2q0,bw0s2q1,bw0s2q2,bw0s2q3,bw0s2q4,bw0s2q5,bw0s2q6,bw0s2q7,bw0s3q0,bw0s3q1,bw0s3q2,bw0s3q3,bw0s3q4,bw0s3q5,bw0s3q6,bw0s4q0,bw0s4q1,bw0s4q2,bw0s4q3,bw0s4q4,bw0s4q5,bw0s5q0,bw0s5q1,bw0s5q2,bw0s5q3,bw0s5q4,bw0s6,bw0s7,bw0s8,bw0s9,bu1,bu1s0,bu1s1,bu1s2,bu1s3,bu1s4,bu1s5,bu1s6,bu1s7,bu1s8,bu1s9,close3,turnX,turnY,exch,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
@@ -2360,295 +2166,246 @@ noncomputable def bv1s9 : {a : Plane // a = slab 10 9 (close3 bw0 bu1)} := by
 
 noncomputable def bv1 : Data := [bv1s0.val,bv1s1.val,bv1s2.val,bv1s3.val,bv1s4.val,bv1s5.val,bv1s6.val,bv1s7.val,bv1s8.val,bv1s9.val]
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt1s0q0 : {a : List Nat // a = row (reflect 10 99 bv1 0 0) 0 10} := by
   dsimp only [id,bv1,bv1s0,bv1s1,bv1s2,bv1s3,bv1s4,bv1s5,bv1s6,bv1s7,bv1s8,bv1s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt1s0q1 : {a : List Nat // a = row (reflect 10 99 bv1 0 1) 0 9} := by
   dsimp only [id,bv1,bv1s0,bv1s1,bv1s2,bv1s3,bv1s4,bv1s5,bv1s6,bv1s7,bv1s8,bv1s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt1s0q2 : {a : List Nat // a = row (reflect 10 99 bv1 0 2) 0 8} := by
   dsimp only [id,bv1,bv1s0,bv1s1,bv1s2,bv1s3,bv1s4,bv1s5,bv1s6,bv1s7,bv1s8,bv1s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt1s0q3 : {a : List Nat // a = row (reflect 10 99 bv1 0 3) 0 7} := by
   dsimp only [id,bv1,bv1s0,bv1s1,bv1s2,bv1s3,bv1s4,bv1s5,bv1s6,bv1s7,bv1s8,bv1s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt1s0q4 : {a : List Nat // a = row (reflect 10 99 bv1 0 4) 0 6} := by
   dsimp only [id,bv1,bv1s0,bv1s1,bv1s2,bv1s3,bv1s4,bv1s5,bv1s6,bv1s7,bv1s8,bv1s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt1s0q5 : {a : List Nat // a = row (reflect 10 99 bv1 0 5) 0 5} := by
   dsimp only [id,bv1,bv1s0,bv1s1,bv1s2,bv1s3,bv1s4,bv1s5,bv1s6,bv1s7,bv1s8,bv1s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt1s0q6 : {a : List Nat // a = row (reflect 10 99 bv1 0 6) 0 4} := by
   dsimp only [id,bv1,bv1s0,bv1s1,bv1s2,bv1s3,bv1s4,bv1s5,bv1s6,bv1s7,bv1s8,bv1s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt1s0q7 : {a : List Nat // a = row (reflect 10 99 bv1 0 7) 0 3} := by
   dsimp only [id,bv1,bv1s0,bv1s1,bv1s2,bv1s3,bv1s4,bv1s5,bv1s6,bv1s7,bv1s8,bv1s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt1s0q8 : {a : List Nat // a = row (reflect 10 99 bv1 0 8) 0 2} := by
   dsimp only [id,bv1,bv1s0,bv1s1,bv1s2,bv1s3,bv1s4,bv1s5,bv1s6,bv1s7,bv1s8,bv1s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt1s0q9 : {a : List Nat // a = row (reflect 10 99 bv1 0 9) 0 1} := by
   dsimp only [id,bv1,bv1s0,bv1s1,bv1s2,bv1s3,bv1s4,bv1s5,bv1s6,bv1s7,bv1s8,bv1s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt1s1q0 : {a : List Nat // a = row (reflect 10 99 bv1 1 0) 0 9} := by
   dsimp only [id,bv1,bv1s0,bv1s1,bv1s2,bv1s3,bv1s4,bv1s5,bv1s6,bv1s7,bv1s8,bv1s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt1s1q1 : {a : List Nat // a = row (reflect 10 99 bv1 1 1) 0 8} := by
   dsimp only [id,bv1,bv1s0,bv1s1,bv1s2,bv1s3,bv1s4,bv1s5,bv1s6,bv1s7,bv1s8,bv1s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt1s1q2 : {a : List Nat // a = row (reflect 10 99 bv1 1 2) 0 7} := by
   dsimp only [id,bv1,bv1s0,bv1s1,bv1s2,bv1s3,bv1s4,bv1s5,bv1s6,bv1s7,bv1s8,bv1s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt1s1q3 : {a : List Nat // a = row (reflect 10 99 bv1 1 3) 0 6} := by
   dsimp only [id,bv1,bv1s0,bv1s1,bv1s2,bv1s3,bv1s4,bv1s5,bv1s6,bv1s7,bv1s8,bv1s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt1s1q4 : {a : List Nat // a = row (reflect 10 99 bv1 1 4) 0 5} := by
   dsimp only [id,bv1,bv1s0,bv1s1,bv1s2,bv1s3,bv1s4,bv1s5,bv1s6,bv1s7,bv1s8,bv1s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt1s1q5 : {a : List Nat // a = row (reflect 10 99 bv1 1 5) 0 4} := by
   dsimp only [id,bv1,bv1s0,bv1s1,bv1s2,bv1s3,bv1s4,bv1s5,bv1s6,bv1s7,bv1s8,bv1s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt1s1q6 : {a : List Nat // a = row (reflect 10 99 bv1 1 6) 0 3} := by
   dsimp only [id,bv1,bv1s0,bv1s1,bv1s2,bv1s3,bv1s4,bv1s5,bv1s6,bv1s7,bv1s8,bv1s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt1s1q7 : {a : List Nat // a = row (reflect 10 99 bv1 1 7) 0 2} := by
   dsimp only [id,bv1,bv1s0,bv1s1,bv1s2,bv1s3,bv1s4,bv1s5,bv1s6,bv1s7,bv1s8,bv1s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt1s1q8 : {a : List Nat // a = row (reflect 10 99 bv1 1 8) 0 1} := by
   dsimp only [id,bv1,bv1s0,bv1s1,bv1s2,bv1s3,bv1s4,bv1s5,bv1s6,bv1s7,bv1s8,bv1s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt1s2q0 : {a : List Nat // a = row (reflect 10 99 bv1 2 0) 0 8} := by
   dsimp only [id,bv1,bv1s0,bv1s1,bv1s2,bv1s3,bv1s4,bv1s5,bv1s6,bv1s7,bv1s8,bv1s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt1s2q1 : {a : List Nat // a = row (reflect 10 99 bv1 2 1) 0 7} := by
   dsimp only [id,bv1,bv1s0,bv1s1,bv1s2,bv1s3,bv1s4,bv1s5,bv1s6,bv1s7,bv1s8,bv1s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt1s2q2 : {a : List Nat // a = row (reflect 10 99 bv1 2 2) 0 6} := by
   dsimp only [id,bv1,bv1s0,bv1s1,bv1s2,bv1s3,bv1s4,bv1s5,bv1s6,bv1s7,bv1s8,bv1s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt1s2q3 : {a : List Nat // a = row (reflect 10 99 bv1 2 3) 0 5} := by
   dsimp only [id,bv1,bv1s0,bv1s1,bv1s2,bv1s3,bv1s4,bv1s5,bv1s6,bv1s7,bv1s8,bv1s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt1s2q4 : {a : List Nat // a = row (reflect 10 99 bv1 2 4) 0 4} := by
   dsimp only [id,bv1,bv1s0,bv1s1,bv1s2,bv1s3,bv1s4,bv1s5,bv1s6,bv1s7,bv1s8,bv1s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt1s2q5 : {a : List Nat // a = row (reflect 10 99 bv1 2 5) 0 3} := by
   dsimp only [id,bv1,bv1s0,bv1s1,bv1s2,bv1s3,bv1s4,bv1s5,bv1s6,bv1s7,bv1s8,bv1s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt1s2q6 : {a : List Nat // a = row (reflect 10 99 bv1 2 6) 0 2} := by
   dsimp only [id,bv1,bv1s0,bv1s1,bv1s2,bv1s3,bv1s4,bv1s5,bv1s6,bv1s7,bv1s8,bv1s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt1s2q7 : {a : List Nat // a = row (reflect 10 99 bv1 2 7) 0 1} := by
   dsimp only [id,bv1,bv1s0,bv1s1,bv1s2,bv1s3,bv1s4,bv1s5,bv1s6,bv1s7,bv1s8,bv1s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt1s3q0 : {a : List Nat // a = row (reflect 10 99 bv1 3 0) 0 7} := by
   dsimp only [id,bv1,bv1s0,bv1s1,bv1s2,bv1s3,bv1s4,bv1s5,bv1s6,bv1s7,bv1s8,bv1s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt1s3q1 : {a : List Nat // a = row (reflect 10 99 bv1 3 1) 0 6} := by
   dsimp only [id,bv1,bv1s0,bv1s1,bv1s2,bv1s3,bv1s4,bv1s5,bv1s6,bv1s7,bv1s8,bv1s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt1s3q2 : {a : List Nat // a = row (reflect 10 99 bv1 3 2) 0 5} := by
   dsimp only [id,bv1,bv1s0,bv1s1,bv1s2,bv1s3,bv1s4,bv1s5,bv1s6,bv1s7,bv1s8,bv1s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt1s3q3 : {a : List Nat // a = row (reflect 10 99 bv1 3 3) 0 4} := by
   dsimp only [id,bv1,bv1s0,bv1s1,bv1s2,bv1s3,bv1s4,bv1s5,bv1s6,bv1s7,bv1s8,bv1s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt1s3q4 : {a : List Nat // a = row (reflect 10 99 bv1 3 4) 0 3} := by
   dsimp only [id,bv1,bv1s0,bv1s1,bv1s2,bv1s3,bv1s4,bv1s5,bv1s6,bv1s7,bv1s8,bv1s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt1s3q5 : {a : List Nat // a = row (reflect 10 99 bv1 3 5) 0 2} := by
   dsimp only [id,bv1,bv1s0,bv1s1,bv1s2,bv1s3,bv1s4,bv1s5,bv1s6,bv1s7,bv1s8,bv1s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt1s3q6 : {a : List Nat // a = row (reflect 10 99 bv1 3 6) 0 1} := by
   dsimp only [id,bv1,bv1s0,bv1s1,bv1s2,bv1s3,bv1s4,bv1s5,bv1s6,bv1s7,bv1s8,bv1s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt1s4q0 : {a : List Nat // a = row (reflect 10 99 bv1 4 0) 0 6} := by
   dsimp only [id,bv1,bv1s0,bv1s1,bv1s2,bv1s3,bv1s4,bv1s5,bv1s6,bv1s7,bv1s8,bv1s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt1s4q1 : {a : List Nat // a = row (reflect 10 99 bv1 4 1) 0 5} := by
   dsimp only [id,bv1,bv1s0,bv1s1,bv1s2,bv1s3,bv1s4,bv1s5,bv1s6,bv1s7,bv1s8,bv1s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt1s4q2 : {a : List Nat // a = row (reflect 10 99 bv1 4 2) 0 4} := by
   dsimp only [id,bv1,bv1s0,bv1s1,bv1s2,bv1s3,bv1s4,bv1s5,bv1s6,bv1s7,bv1s8,bv1s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt1s4q3 : {a : List Nat // a = row (reflect 10 99 bv1 4 3) 0 3} := by
   dsimp only [id,bv1,bv1s0,bv1s1,bv1s2,bv1s3,bv1s4,bv1s5,bv1s6,bv1s7,bv1s8,bv1s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt1s4q4 : {a : List Nat // a = row (reflect 10 99 bv1 4 4) 0 2} := by
   dsimp only [id,bv1,bv1s0,bv1s1,bv1s2,bv1s3,bv1s4,bv1s5,bv1s6,bv1s7,bv1s8,bv1s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt1s4q5 : {a : List Nat // a = row (reflect 10 99 bv1 4 5) 0 1} := by
   dsimp only [id,bv1,bv1s0,bv1s1,bv1s2,bv1s3,bv1s4,bv1s5,bv1s6,bv1s7,bv1s8,bv1s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt1s5q0 : {a : List Nat // a = row (reflect 10 99 bv1 5 0) 0 5} := by
   dsimp only [id,bv1,bv1s0,bv1s1,bv1s2,bv1s3,bv1s4,bv1s5,bv1s6,bv1s7,bv1s8,bv1s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt1s5q1 : {a : List Nat // a = row (reflect 10 99 bv1 5 1) 0 4} := by
   dsimp only [id,bv1,bv1s0,bv1s1,bv1s2,bv1s3,bv1s4,bv1s5,bv1s6,bv1s7,bv1s8,bv1s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt1s5q2 : {a : List Nat // a = row (reflect 10 99 bv1 5 2) 0 3} := by
   dsimp only [id,bv1,bv1s0,bv1s1,bv1s2,bv1s3,bv1s4,bv1s5,bv1s6,bv1s7,bv1s8,bv1s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt1s5q3 : {a : List Nat // a = row (reflect 10 99 bv1 5 3) 0 2} := by
   dsimp only [id,bv1,bv1s0,bv1s1,bv1s2,bv1s3,bv1s4,bv1s5,bv1s6,bv1s7,bv1s8,bv1s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt1s5q4 : {a : List Nat // a = row (reflect 10 99 bv1 5 4) 0 1} := by
   dsimp only [id,bv1,bv1s0,bv1s1,bv1s2,bv1s3,bv1s4,bv1s5,bv1s6,bv1s7,bv1s8,bv1s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt1s6 : {a : Plane // a = slab 10 6 (reflect 10 99 bv1)} := by
   dsimp only [id,bv1,bv1s0,bv1s1,bv1s2,bv1s3,bv1s4,bv1s5,bv1s6,bv1s7,bv1s8,bv1s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt1s7 : {a : Plane // a = slab 10 7 (reflect 10 99 bv1)} := by
   dsimp only [id,bv1,bv1s0,bv1s1,bv1s2,bv1s3,bv1s4,bv1s5,bv1s6,bv1s7,bv1s8,bv1s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt1s8 : {a : Plane // a = slab 10 8 (reflect 10 99 bv1)} := by
   dsimp only [id,bv1,bv1s0,bv1s1,bv1s2,bv1s3,bv1s4,bv1s5,bv1s6,bv1s7,bv1s8,bv1s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt1s9 : {a : Plane // a = slab 10 9 (reflect 10 99 bv1)} := by
   dsimp only [id,bv1,bv1s0,bv1s1,bv1s2,bv1s3,bv1s4,bv1s5,bv1s6,bv1s7,bv1s8,bv1s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
@@ -2656,61 +2413,51 @@ noncomputable def bt1s9 : {a : Plane // a = slab 10 9 (reflect 10 99 bv1)} := by
 
 noncomputable def bt1 : Data := [[bt1s0q0.val,bt1s0q1.val,bt1s0q2.val,bt1s0q3.val,bt1s0q4.val,bt1s0q5.val,bt1s0q6.val,bt1s0q7.val,bt1s0q8.val,bt1s0q9.val],[bt1s1q0.val,bt1s1q1.val,bt1s1q2.val,bt1s1q3.val,bt1s1q4.val,bt1s1q5.val,bt1s1q6.val,bt1s1q7.val,bt1s1q8.val],[bt1s2q0.val,bt1s2q1.val,bt1s2q2.val,bt1s2q3.val,bt1s2q4.val,bt1s2q5.val,bt1s2q6.val,bt1s2q7.val],[bt1s3q0.val,bt1s3q1.val,bt1s3q2.val,bt1s3q3.val,bt1s3q4.val,bt1s3q5.val,bt1s3q6.val],[bt1s4q0.val,bt1s4q1.val,bt1s4q2.val,bt1s4q3.val,bt1s4q4.val,bt1s4q5.val],[bt1s5q0.val,bt1s5q1.val,bt1s5q2.val,bt1s5q3.val,bt1s5q4.val],bt1s6.val,bt1s7.val,bt1s8.val,bt1s9.val]
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bw1s0 : {a : Plane // a = slab 10 0 (close3 bv1 bt1)} := by
   dsimp only [id,bv1,bv1s0,bv1s1,bv1s2,bv1s3,bv1s4,bv1s5,bv1s6,bv1s7,bv1s8,bv1s9,bt1,bt1s0q0,bt1s0q1,bt1s0q2,bt1s0q3,bt1s0q4,bt1s0q5,bt1s0q6,bt1s0q7,bt1s0q8,bt1s0q9,bt1s1q0,bt1s1q1,bt1s1q2,bt1s1q3,bt1s1q4,bt1s1q5,bt1s1q6,bt1s1q7,bt1s1q8,bt1s2q0,bt1s2q1,bt1s2q2,bt1s2q3,bt1s2q4,bt1s2q5,bt1s2q6,bt1s2q7,bt1s3q0,bt1s3q1,bt1s3q2,bt1s3q3,bt1s3q4,bt1s3q5,bt1s3q6,bt1s4q0,bt1s4q1,bt1s4q2,bt1s4q3,bt1s4q4,bt1s4q5,bt1s5q0,bt1s5q1,bt1s5q2,bt1s5q3,bt1s5q4,bt1s6,bt1s7,bt1s8,bt1s9,close3,turnX,turnY,exch,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bw1s1 : {a : Plane // a = slab 10 1 (close3 bv1 bt1)} := by
   dsimp only [id,bv1,bv1s0,bv1s1,bv1s2,bv1s3,bv1s4,bv1s5,bv1s6,bv1s7,bv1s8,bv1s9,bt1,bt1s0q0,bt1s0q1,bt1s0q2,bt1s0q3,bt1s0q4,bt1s0q5,bt1s0q6,bt1s0q7,bt1s0q8,bt1s0q9,bt1s1q0,bt1s1q1,bt1s1q2,bt1s1q3,bt1s1q4,bt1s1q5,bt1s1q6,bt1s1q7,bt1s1q8,bt1s2q0,bt1s2q1,bt1s2q2,bt1s2q3,bt1s2q4,bt1s2q5,bt1s2q6,bt1s2q7,bt1s3q0,bt1s3q1,bt1s3q2,bt1s3q3,bt1s3q4,bt1s3q5,bt1s3q6,bt1s4q0,bt1s4q1,bt1s4q2,bt1s4q3,bt1s4q4,bt1s4q5,bt1s5q0,bt1s5q1,bt1s5q2,bt1s5q3,bt1s5q4,bt1s6,bt1s7,bt1s8,bt1s9,close3,turnX,turnY,exch,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bw1s2 : {a : Plane // a = slab 10 2 (close3 bv1 bt1)} := by
   dsimp only [id,bv1,bv1s0,bv1s1,bv1s2,bv1s3,bv1s4,bv1s5,bv1s6,bv1s7,bv1s8,bv1s9,bt1,bt1s0q0,bt1s0q1,bt1s0q2,bt1s0q3,bt1s0q4,bt1s0q5,bt1s0q6,bt1s0q7,bt1s0q8,bt1s0q9,bt1s1q0,bt1s1q1,bt1s1q2,bt1s1q3,bt1s1q4,bt1s1q5,bt1s1q6,bt1s1q7,bt1s1q8,bt1s2q0,bt1s2q1,bt1s2q2,bt1s2q3,bt1s2q4,bt1s2q5,bt1s2q6,bt1s2q7,bt1s3q0,bt1s3q1,bt1s3q2,bt1s3q3,bt1s3q4,bt1s3q5,bt1s3q6,bt1s4q0,bt1s4q1,bt1s4q2,bt1s4q3,bt1s4q4,bt1s4q5,bt1s5q0,bt1s5q1,bt1s5q2,bt1s5q3,bt1s5q4,bt1s6,bt1s7,bt1s8,bt1s9,close3,turnX,turnY,exch,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bw1s3 : {a : Plane // a = slab 10 3 (close3 bv1 bt1)} := by
   dsimp only [id,bv1,bv1s0,bv1s1,bv1s2,bv1s3,bv1s4,bv1s5,bv1s6,bv1s7,bv1s8,bv1s9,bt1,bt1s0q0,bt1s0q1,bt1s0q2,bt1s0q3,bt1s0q4,bt1s0q5,bt1s0q6,bt1s0q7,bt1s0q8,bt1s0q9,bt1s1q0,bt1s1q1,bt1s1q2,bt1s1q3,bt1s1q4,bt1s1q5,bt1s1q6,bt1s1q7,bt1s1q8,bt1s2q0,bt1s2q1,bt1s2q2,bt1s2q3,bt1s2q4,bt1s2q5,bt1s2q6,bt1s2q7,bt1s3q0,bt1s3q1,bt1s3q2,bt1s3q3,bt1s3q4,bt1s3q5,bt1s3q6,bt1s4q0,bt1s4q1,bt1s4q2,bt1s4q3,bt1s4q4,bt1s4q5,bt1s5q0,bt1s5q1,bt1s5q2,bt1s5q3,bt1s5q4,bt1s6,bt1s7,bt1s8,bt1s9,close3,turnX,turnY,exch,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bw1s4 : {a : Plane // a = slab 10 4 (close3 bv1 bt1)} := by
   dsimp only [id,bv1,bv1s0,bv1s1,bv1s2,bv1s3,bv1s4,bv1s5,bv1s6,bv1s7,bv1s8,bv1s9,bt1,bt1s0q0,bt1s0q1,bt1s0q2,bt1s0q3,bt1s0q4,bt1s0q5,bt1s0q6,bt1s0q7,bt1s0q8,bt1s0q9,bt1s1q0,bt1s1q1,bt1s1q2,bt1s1q3,bt1s1q4,bt1s1q5,bt1s1q6,bt1s1q7,bt1s1q8,bt1s2q0,bt1s2q1,bt1s2q2,bt1s2q3,bt1s2q4,bt1s2q5,bt1s2q6,bt1s2q7,bt1s3q0,bt1s3q1,bt1s3q2,bt1s3q3,bt1s3q4,bt1s3q5,bt1s3q6,bt1s4q0,bt1s4q1,bt1s4q2,bt1s4q3,bt1s4q4,bt1s4q5,bt1s5q0,bt1s5q1,bt1s5q2,bt1s5q3,bt1s5q4,bt1s6,bt1s7,bt1s8,bt1s9,close3,turnX,turnY,exch,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bw1s5 : {a : Plane // a = slab 10 5 (close3 bv1 bt1)} := by
   dsimp only [id,bv1,bv1s0,bv1s1,bv1s2,bv1s3,bv1s4,bv1s5,bv1s6,bv1s7,bv1s8,bv1s9,bt1,bt1s0q0,bt1s0q1,bt1s0q2,bt1s0q3,bt1s0q4,bt1s0q5,bt1s0q6,bt1s0q7,bt1s0q8,bt1s0q9,bt1s1q0,bt1s1q1,bt1s1q2,bt1s1q3,bt1s1q4,bt1s1q5,bt1s1q6,bt1s1q7,bt1s1q8,bt1s2q0,bt1s2q1,bt1s2q2,bt1s2q3,bt1s2q4,bt1s2q5,bt1s2q6,bt1s2q7,bt1s3q0,bt1s3q1,bt1s3q2,bt1s3q3,bt1s3q4,bt1s3q5,bt1s3q6,bt1s4q0,bt1s4q1,bt1s4q2,bt1s4q3,bt1s4q4,bt1s4q5,bt1s5q0,bt1s5q1,bt1s5q2,bt1s5q3,bt1s5q4,bt1s6,bt1s7,bt1s8,bt1s9,close3,turnX,turnY,exch,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bw1s6 : {a : Plane // a = slab 10 6 (close3 bv1 bt1)} := by
   dsimp only [id,bv1,bv1s0,bv1s1,bv1s2,bv1s3,bv1s4,bv1s5,bv1s6,bv1s7,bv1s8,bv1s9,bt1,bt1s0q0,bt1s0q1,bt1s0q2,bt1s0q3,bt1s0q4,bt1s0q5,bt1s0q6,bt1s0q7,bt1s0q8,bt1s0q9,bt1s1q0,bt1s1q1,bt1s1q2,bt1s1q3,bt1s1q4,bt1s1q5,bt1s1q6,bt1s1q7,bt1s1q8,bt1s2q0,bt1s2q1,bt1s2q2,bt1s2q3,bt1s2q4,bt1s2q5,bt1s2q6,bt1s2q7,bt1s3q0,bt1s3q1,bt1s3q2,bt1s3q3,bt1s3q4,bt1s3q5,bt1s3q6,bt1s4q0,bt1s4q1,bt1s4q2,bt1s4q3,bt1s4q4,bt1s4q5,bt1s5q0,bt1s5q1,bt1s5q2,bt1s5q3,bt1s5q4,bt1s6,bt1s7,bt1s8,bt1s9,close3,turnX,turnY,exch,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bw1s7 : {a : Plane // a = slab 10 7 (close3 bv1 bt1)} := by
   dsimp only [id,bv1,bv1s0,bv1s1,bv1s2,bv1s3,bv1s4,bv1s5,bv1s6,bv1s7,bv1s8,bv1s9,bt1,bt1s0q0,bt1s0q1,bt1s0q2,bt1s0q3,bt1s0q4,bt1s0q5,bt1s0q6,bt1s0q7,bt1s0q8,bt1s0q9,bt1s1q0,bt1s1q1,bt1s1q2,bt1s1q3,bt1s1q4,bt1s1q5,bt1s1q6,bt1s1q7,bt1s1q8,bt1s2q0,bt1s2q1,bt1s2q2,bt1s2q3,bt1s2q4,bt1s2q5,bt1s2q6,bt1s2q7,bt1s3q0,bt1s3q1,bt1s3q2,bt1s3q3,bt1s3q4,bt1s3q5,bt1s3q6,bt1s4q0,bt1s4q1,bt1s4q2,bt1s4q3,bt1s4q4,bt1s4q5,bt1s5q0,bt1s5q1,bt1s5q2,bt1s5q3,bt1s5q4,bt1s6,bt1s7,bt1s8,bt1s9,close3,turnX,turnY,exch,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bw1s8 : {a : Plane // a = slab 10 8 (close3 bv1 bt1)} := by
   dsimp only [id,bv1,bv1s0,bv1s1,bv1s2,bv1s3,bv1s4,bv1s5,bv1s6,bv1s7,bv1s8,bv1s9,bt1,bt1s0q0,bt1s0q1,bt1s0q2,bt1s0q3,bt1s0q4,bt1s0q5,bt1s0q6,bt1s0q7,bt1s0q8,bt1s0q9,bt1s1q0,bt1s1q1,bt1s1q2,bt1s1q3,bt1s1q4,bt1s1q5,bt1s1q6,bt1s1q7,bt1s1q8,bt1s2q0,bt1s2q1,bt1s2q2,bt1s2q3,bt1s2q4,bt1s2q5,bt1s2q6,bt1s2q7,bt1s3q0,bt1s3q1,bt1s3q2,bt1s3q3,bt1s3q4,bt1s3q5,bt1s3q6,bt1s4q0,bt1s4q1,bt1s4q2,bt1s4q3,bt1s4q4,bt1s4q5,bt1s5q0,bt1s5q1,bt1s5q2,bt1s5q3,bt1s5q4,bt1s6,bt1s7,bt1s8,bt1s9,close3,turnX,turnY,exch,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bw1s9 : {a : Plane // a = slab 10 9 (close3 bv1 bt1)} := by
   dsimp only [id,bv1,bv1s0,bv1s1,bv1s2,bv1s3,bv1s4,bv1s5,bv1s6,bv1s7,bv1s8,bv1s9,bt1,bt1s0q0,bt1s0q1,bt1s0q2,bt1s0q3,bt1s0q4,bt1s0q5,bt1s0q6,bt1s0q7,bt1s0q8,bt1s0q9,bt1s1q0,bt1s1q1,bt1s1q2,bt1s1q3,bt1s1q4,bt1s1q5,bt1s1q6,bt1s1q7,bt1s1q8,bt1s2q0,bt1s2q1,bt1s2q2,bt1s2q3,bt1s2q4,bt1s2q5,bt1s2q6,bt1s2q7,bt1s3q0,bt1s3q1,bt1s3q2,bt1s3q3,bt1s3q4,bt1s3q5,bt1s3q6,bt1s4q0,bt1s4q1,bt1s4q2,bt1s4q3,bt1s4q4,bt1s4q5,bt1s5q0,bt1s5q1,bt1s5q2,bt1s5q3,bt1s5q4,bt1s6,bt1s7,bt1s8,bt1s9,close3,turnX,turnY,exch,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
@@ -2718,61 +2465,51 @@ noncomputable def bw1s9 : {a : Plane // a = slab 10 9 (close3 bv1 bt1)} := by
 
 noncomputable def bw1 : Data := [bw1s0.val,bw1s1.val,bw1s2.val,bw1s3.val,bw1s4.val,bw1s5.val,bw1s6.val,bw1s7.val,bw1s8.val,bw1s9.val]
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bu2s0 : {a : Plane // a = slab 10 0 (stretch bw1)} := by
   dsimp only [id,bw1,bw1s0,bw1s1,bw1s2,bw1s3,bw1s4,bw1s5,bw1s6,bw1s7,bw1s8,bw1s9,stretch,spin,exch,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bu2s1 : {a : Plane // a = slab 10 1 (stretch bw1)} := by
   dsimp only [id,bw1,bw1s0,bw1s1,bw1s2,bw1s3,bw1s4,bw1s5,bw1s6,bw1s7,bw1s8,bw1s9,stretch,spin,exch,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bu2s2 : {a : Plane // a = slab 10 2 (stretch bw1)} := by
   dsimp only [id,bw1,bw1s0,bw1s1,bw1s2,bw1s3,bw1s4,bw1s5,bw1s6,bw1s7,bw1s8,bw1s9,stretch,spin,exch,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bu2s3 : {a : Plane // a = slab 10 3 (stretch bw1)} := by
   dsimp only [id,bw1,bw1s0,bw1s1,bw1s2,bw1s3,bw1s4,bw1s5,bw1s6,bw1s7,bw1s8,bw1s9,stretch,spin,exch,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bu2s4 : {a : Plane // a = slab 10 4 (stretch bw1)} := by
   dsimp only [id,bw1,bw1s0,bw1s1,bw1s2,bw1s3,bw1s4,bw1s5,bw1s6,bw1s7,bw1s8,bw1s9,stretch,spin,exch,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bu2s5 : {a : Plane // a = slab 10 5 (stretch bw1)} := by
   dsimp only [id,bw1,bw1s0,bw1s1,bw1s2,bw1s3,bw1s4,bw1s5,bw1s6,bw1s7,bw1s8,bw1s9,stretch,spin,exch,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bu2s6 : {a : Plane // a = slab 10 6 (stretch bw1)} := by
   dsimp only [id,bw1,bw1s0,bw1s1,bw1s2,bw1s3,bw1s4,bw1s5,bw1s6,bw1s7,bw1s8,bw1s9,stretch,spin,exch,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bu2s7 : {a : Plane // a = slab 10 7 (stretch bw1)} := by
   dsimp only [id,bw1,bw1s0,bw1s1,bw1s2,bw1s3,bw1s4,bw1s5,bw1s6,bw1s7,bw1s8,bw1s9,stretch,spin,exch,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bu2s8 : {a : Plane // a = slab 10 8 (stretch bw1)} := by
   dsimp only [id,bw1,bw1s0,bw1s1,bw1s2,bw1s3,bw1s4,bw1s5,bw1s6,bw1s7,bw1s8,bw1s9,stretch,spin,exch,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bu2s9 : {a : Plane // a = slab 10 9 (stretch bw1)} := by
   dsimp only [id,bw1,bw1s0,bw1s1,bw1s2,bw1s3,bw1s4,bw1s5,bw1s6,bw1s7,bw1s8,bw1s9,stretch,spin,exch,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
@@ -2780,61 +2517,51 @@ noncomputable def bu2s9 : {a : Plane // a = slab 10 9 (stretch bw1)} := by
 
 noncomputable def bu2 : Data := [bu2s0.val,bu2s1.val,bu2s2.val,bu2s3.val,bu2s4.val,bu2s5.val,bu2s6.val,bu2s7.val,bu2s8.val,bu2s9.val]
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bv2s0 : {a : Plane // a = slab 10 0 (close3 bw0 bu2)} := by
   dsimp only [id,bw0,bw0s0q0,bw0s0q1,bw0s0q2,bw0s0q3,bw0s0q4,bw0s0q5,bw0s0q6,bw0s0q7,bw0s0q8,bw0s0q9,bw0s1q0,bw0s1q1,bw0s1q2,bw0s1q3,bw0s1q4,bw0s1q5,bw0s1q6,bw0s1q7,bw0s1q8,bw0s2q0,bw0s2q1,bw0s2q2,bw0s2q3,bw0s2q4,bw0s2q5,bw0s2q6,bw0s2q7,bw0s3q0,bw0s3q1,bw0s3q2,bw0s3q3,bw0s3q4,bw0s3q5,bw0s3q6,bw0s4q0,bw0s4q1,bw0s4q2,bw0s4q3,bw0s4q4,bw0s4q5,bw0s5q0,bw0s5q1,bw0s5q2,bw0s5q3,bw0s5q4,bw0s6,bw0s7,bw0s8,bw0s9,bu2,bu2s0,bu2s1,bu2s2,bu2s3,bu2s4,bu2s5,bu2s6,bu2s7,bu2s8,bu2s9,close3,turnX,turnY,exch,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bv2s1 : {a : Plane // a = slab 10 1 (close3 bw0 bu2)} := by
   dsimp only [id,bw0,bw0s0q0,bw0s0q1,bw0s0q2,bw0s0q3,bw0s0q4,bw0s0q5,bw0s0q6,bw0s0q7,bw0s0q8,bw0s0q9,bw0s1q0,bw0s1q1,bw0s1q2,bw0s1q3,bw0s1q4,bw0s1q5,bw0s1q6,bw0s1q7,bw0s1q8,bw0s2q0,bw0s2q1,bw0s2q2,bw0s2q3,bw0s2q4,bw0s2q5,bw0s2q6,bw0s2q7,bw0s3q0,bw0s3q1,bw0s3q2,bw0s3q3,bw0s3q4,bw0s3q5,bw0s3q6,bw0s4q0,bw0s4q1,bw0s4q2,bw0s4q3,bw0s4q4,bw0s4q5,bw0s5q0,bw0s5q1,bw0s5q2,bw0s5q3,bw0s5q4,bw0s6,bw0s7,bw0s8,bw0s9,bu2,bu2s0,bu2s1,bu2s2,bu2s3,bu2s4,bu2s5,bu2s6,bu2s7,bu2s8,bu2s9,close3,turnX,turnY,exch,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bv2s2 : {a : Plane // a = slab 10 2 (close3 bw0 bu2)} := by
   dsimp only [id,bw0,bw0s0q0,bw0s0q1,bw0s0q2,bw0s0q3,bw0s0q4,bw0s0q5,bw0s0q6,bw0s0q7,bw0s0q8,bw0s0q9,bw0s1q0,bw0s1q1,bw0s1q2,bw0s1q3,bw0s1q4,bw0s1q5,bw0s1q6,bw0s1q7,bw0s1q8,bw0s2q0,bw0s2q1,bw0s2q2,bw0s2q3,bw0s2q4,bw0s2q5,bw0s2q6,bw0s2q7,bw0s3q0,bw0s3q1,bw0s3q2,bw0s3q3,bw0s3q4,bw0s3q5,bw0s3q6,bw0s4q0,bw0s4q1,bw0s4q2,bw0s4q3,bw0s4q4,bw0s4q5,bw0s5q0,bw0s5q1,bw0s5q2,bw0s5q3,bw0s5q4,bw0s6,bw0s7,bw0s8,bw0s9,bu2,bu2s0,bu2s1,bu2s2,bu2s3,bu2s4,bu2s5,bu2s6,bu2s7,bu2s8,bu2s9,close3,turnX,turnY,exch,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bv2s3 : {a : Plane // a = slab 10 3 (close3 bw0 bu2)} := by
   dsimp only [id,bw0,bw0s0q0,bw0s0q1,bw0s0q2,bw0s0q3,bw0s0q4,bw0s0q5,bw0s0q6,bw0s0q7,bw0s0q8,bw0s0q9,bw0s1q0,bw0s1q1,bw0s1q2,bw0s1q3,bw0s1q4,bw0s1q5,bw0s1q6,bw0s1q7,bw0s1q8,bw0s2q0,bw0s2q1,bw0s2q2,bw0s2q3,bw0s2q4,bw0s2q5,bw0s2q6,bw0s2q7,bw0s3q0,bw0s3q1,bw0s3q2,bw0s3q3,bw0s3q4,bw0s3q5,bw0s3q6,bw0s4q0,bw0s4q1,bw0s4q2,bw0s4q3,bw0s4q4,bw0s4q5,bw0s5q0,bw0s5q1,bw0s5q2,bw0s5q3,bw0s5q4,bw0s6,bw0s7,bw0s8,bw0s9,bu2,bu2s0,bu2s1,bu2s2,bu2s3,bu2s4,bu2s5,bu2s6,bu2s7,bu2s8,bu2s9,close3,turnX,turnY,exch,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bv2s4 : {a : Plane // a = slab 10 4 (close3 bw0 bu2)} := by
   dsimp only [id,bw0,bw0s0q0,bw0s0q1,bw0s0q2,bw0s0q3,bw0s0q4,bw0s0q5,bw0s0q6,bw0s0q7,bw0s0q8,bw0s0q9,bw0s1q0,bw0s1q1,bw0s1q2,bw0s1q3,bw0s1q4,bw0s1q5,bw0s1q6,bw0s1q7,bw0s1q8,bw0s2q0,bw0s2q1,bw0s2q2,bw0s2q3,bw0s2q4,bw0s2q5,bw0s2q6,bw0s2q7,bw0s3q0,bw0s3q1,bw0s3q2,bw0s3q3,bw0s3q4,bw0s3q5,bw0s3q6,bw0s4q0,bw0s4q1,bw0s4q2,bw0s4q3,bw0s4q4,bw0s4q5,bw0s5q0,bw0s5q1,bw0s5q2,bw0s5q3,bw0s5q4,bw0s6,bw0s7,bw0s8,bw0s9,bu2,bu2s0,bu2s1,bu2s2,bu2s3,bu2s4,bu2s5,bu2s6,bu2s7,bu2s8,bu2s9,close3,turnX,turnY,exch,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bv2s5 : {a : Plane // a = slab 10 5 (close3 bw0 bu2)} := by
   dsimp only [id,bw0,bw0s0q0,bw0s0q1,bw0s0q2,bw0s0q3,bw0s0q4,bw0s0q5,bw0s0q6,bw0s0q7,bw0s0q8,bw0s0q9,bw0s1q0,bw0s1q1,bw0s1q2,bw0s1q3,bw0s1q4,bw0s1q5,bw0s1q6,bw0s1q7,bw0s1q8,bw0s2q0,bw0s2q1,bw0s2q2,bw0s2q3,bw0s2q4,bw0s2q5,bw0s2q6,bw0s2q7,bw0s3q0,bw0s3q1,bw0s3q2,bw0s3q3,bw0s3q4,bw0s3q5,bw0s3q6,bw0s4q0,bw0s4q1,bw0s4q2,bw0s4q3,bw0s4q4,bw0s4q5,bw0s5q0,bw0s5q1,bw0s5q2,bw0s5q3,bw0s5q4,bw0s6,bw0s7,bw0s8,bw0s9,bu2,bu2s0,bu2s1,bu2s2,bu2s3,bu2s4,bu2s5,bu2s6,bu2s7,bu2s8,bu2s9,close3,turnX,turnY,exch,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bv2s6 : {a : Plane // a = slab 10 6 (close3 bw0 bu2)} := by
   dsimp only [id,bw0,bw0s0q0,bw0s0q1,bw0s0q2,bw0s0q3,bw0s0q4,bw0s0q5,bw0s0q6,bw0s0q7,bw0s0q8,bw0s0q9,bw0s1q0,bw0s1q1,bw0s1q2,bw0s1q3,bw0s1q4,bw0s1q5,bw0s1q6,bw0s1q7,bw0s1q8,bw0s2q0,bw0s2q1,bw0s2q2,bw0s2q3,bw0s2q4,bw0s2q5,bw0s2q6,bw0s2q7,bw0s3q0,bw0s3q1,bw0s3q2,bw0s3q3,bw0s3q4,bw0s3q5,bw0s3q6,bw0s4q0,bw0s4q1,bw0s4q2,bw0s4q3,bw0s4q4,bw0s4q5,bw0s5q0,bw0s5q1,bw0s5q2,bw0s5q3,bw0s5q4,bw0s6,bw0s7,bw0s8,bw0s9,bu2,bu2s0,bu2s1,bu2s2,bu2s3,bu2s4,bu2s5,bu2s6,bu2s7,bu2s8,bu2s9,close3,turnX,turnY,exch,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bv2s7 : {a : Plane // a = slab 10 7 (close3 bw0 bu2)} := by
   dsimp only [id,bw0,bw0s0q0,bw0s0q1,bw0s0q2,bw0s0q3,bw0s0q4,bw0s0q5,bw0s0q6,bw0s0q7,bw0s0q8,bw0s0q9,bw0s1q0,bw0s1q1,bw0s1q2,bw0s1q3,bw0s1q4,bw0s1q5,bw0s1q6,bw0s1q7,bw0s1q8,bw0s2q0,bw0s2q1,bw0s2q2,bw0s2q3,bw0s2q4,bw0s2q5,bw0s2q6,bw0s2q7,bw0s3q0,bw0s3q1,bw0s3q2,bw0s3q3,bw0s3q4,bw0s3q5,bw0s3q6,bw0s4q0,bw0s4q1,bw0s4q2,bw0s4q3,bw0s4q4,bw0s4q5,bw0s5q0,bw0s5q1,bw0s5q2,bw0s5q3,bw0s5q4,bw0s6,bw0s7,bw0s8,bw0s9,bu2,bu2s0,bu2s1,bu2s2,bu2s3,bu2s4,bu2s5,bu2s6,bu2s7,bu2s8,bu2s9,close3,turnX,turnY,exch,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bv2s8 : {a : Plane // a = slab 10 8 (close3 bw0 bu2)} := by
   dsimp only [id,bw0,bw0s0q0,bw0s0q1,bw0s0q2,bw0s0q3,bw0s0q4,bw0s0q5,bw0s0q6,bw0s0q7,bw0s0q8,bw0s0q9,bw0s1q0,bw0s1q1,bw0s1q2,bw0s1q3,bw0s1q4,bw0s1q5,bw0s1q6,bw0s1q7,bw0s1q8,bw0s2q0,bw0s2q1,bw0s2q2,bw0s2q3,bw0s2q4,bw0s2q5,bw0s2q6,bw0s2q7,bw0s3q0,bw0s3q1,bw0s3q2,bw0s3q3,bw0s3q4,bw0s3q5,bw0s3q6,bw0s4q0,bw0s4q1,bw0s4q2,bw0s4q3,bw0s4q4,bw0s4q5,bw0s5q0,bw0s5q1,bw0s5q2,bw0s5q3,bw0s5q4,bw0s6,bw0s7,bw0s8,bw0s9,bu2,bu2s0,bu2s1,bu2s2,bu2s3,bu2s4,bu2s5,bu2s6,bu2s7,bu2s8,bu2s9,close3,turnX,turnY,exch,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bv2s9 : {a : Plane // a = slab 10 9 (close3 bw0 bu2)} := by
   dsimp only [id,bw0,bw0s0q0,bw0s0q1,bw0s0q2,bw0s0q3,bw0s0q4,bw0s0q5,bw0s0q6,bw0s0q7,bw0s0q8,bw0s0q9,bw0s1q0,bw0s1q1,bw0s1q2,bw0s1q3,bw0s1q4,bw0s1q5,bw0s1q6,bw0s1q7,bw0s1q8,bw0s2q0,bw0s2q1,bw0s2q2,bw0s2q3,bw0s2q4,bw0s2q5,bw0s2q6,bw0s2q7,bw0s3q0,bw0s3q1,bw0s3q2,bw0s3q3,bw0s3q4,bw0s3q5,bw0s3q6,bw0s4q0,bw0s4q1,bw0s4q2,bw0s4q3,bw0s4q4,bw0s4q5,bw0s5q0,bw0s5q1,bw0s5q2,bw0s5q3,bw0s5q4,bw0s6,bw0s7,bw0s8,bw0s9,bu2,bu2s0,bu2s1,bu2s2,bu2s3,bu2s4,bu2s5,bu2s6,bu2s7,bu2s8,bu2s9,close3,turnX,turnY,exch,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
@@ -2842,295 +2569,246 @@ noncomputable def bv2s9 : {a : Plane // a = slab 10 9 (close3 bw0 bu2)} := by
 
 noncomputable def bv2 : Data := [bv2s0.val,bv2s1.val,bv2s2.val,bv2s3.val,bv2s4.val,bv2s5.val,bv2s6.val,bv2s7.val,bv2s8.val,bv2s9.val]
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt2s0q0 : {a : List Nat // a = row (reflect 10 99 bv2 0 0) 0 10} := by
   dsimp only [id,bv2,bv2s0,bv2s1,bv2s2,bv2s3,bv2s4,bv2s5,bv2s6,bv2s7,bv2s8,bv2s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt2s0q1 : {a : List Nat // a = row (reflect 10 99 bv2 0 1) 0 9} := by
   dsimp only [id,bv2,bv2s0,bv2s1,bv2s2,bv2s3,bv2s4,bv2s5,bv2s6,bv2s7,bv2s8,bv2s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt2s0q2 : {a : List Nat // a = row (reflect 10 99 bv2 0 2) 0 8} := by
   dsimp only [id,bv2,bv2s0,bv2s1,bv2s2,bv2s3,bv2s4,bv2s5,bv2s6,bv2s7,bv2s8,bv2s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt2s0q3 : {a : List Nat // a = row (reflect 10 99 bv2 0 3) 0 7} := by
   dsimp only [id,bv2,bv2s0,bv2s1,bv2s2,bv2s3,bv2s4,bv2s5,bv2s6,bv2s7,bv2s8,bv2s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt2s0q4 : {a : List Nat // a = row (reflect 10 99 bv2 0 4) 0 6} := by
   dsimp only [id,bv2,bv2s0,bv2s1,bv2s2,bv2s3,bv2s4,bv2s5,bv2s6,bv2s7,bv2s8,bv2s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt2s0q5 : {a : List Nat // a = row (reflect 10 99 bv2 0 5) 0 5} := by
   dsimp only [id,bv2,bv2s0,bv2s1,bv2s2,bv2s3,bv2s4,bv2s5,bv2s6,bv2s7,bv2s8,bv2s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt2s0q6 : {a : List Nat // a = row (reflect 10 99 bv2 0 6) 0 4} := by
   dsimp only [id,bv2,bv2s0,bv2s1,bv2s2,bv2s3,bv2s4,bv2s5,bv2s6,bv2s7,bv2s8,bv2s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt2s0q7 : {a : List Nat // a = row (reflect 10 99 bv2 0 7) 0 3} := by
   dsimp only [id,bv2,bv2s0,bv2s1,bv2s2,bv2s3,bv2s4,bv2s5,bv2s6,bv2s7,bv2s8,bv2s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt2s0q8 : {a : List Nat // a = row (reflect 10 99 bv2 0 8) 0 2} := by
   dsimp only [id,bv2,bv2s0,bv2s1,bv2s2,bv2s3,bv2s4,bv2s5,bv2s6,bv2s7,bv2s8,bv2s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt2s0q9 : {a : List Nat // a = row (reflect 10 99 bv2 0 9) 0 1} := by
   dsimp only [id,bv2,bv2s0,bv2s1,bv2s2,bv2s3,bv2s4,bv2s5,bv2s6,bv2s7,bv2s8,bv2s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt2s1q0 : {a : List Nat // a = row (reflect 10 99 bv2 1 0) 0 9} := by
   dsimp only [id,bv2,bv2s0,bv2s1,bv2s2,bv2s3,bv2s4,bv2s5,bv2s6,bv2s7,bv2s8,bv2s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt2s1q1 : {a : List Nat // a = row (reflect 10 99 bv2 1 1) 0 8} := by
   dsimp only [id,bv2,bv2s0,bv2s1,bv2s2,bv2s3,bv2s4,bv2s5,bv2s6,bv2s7,bv2s8,bv2s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt2s1q2 : {a : List Nat // a = row (reflect 10 99 bv2 1 2) 0 7} := by
   dsimp only [id,bv2,bv2s0,bv2s1,bv2s2,bv2s3,bv2s4,bv2s5,bv2s6,bv2s7,bv2s8,bv2s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt2s1q3 : {a : List Nat // a = row (reflect 10 99 bv2 1 3) 0 6} := by
   dsimp only [id,bv2,bv2s0,bv2s1,bv2s2,bv2s3,bv2s4,bv2s5,bv2s6,bv2s7,bv2s8,bv2s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt2s1q4 : {a : List Nat // a = row (reflect 10 99 bv2 1 4) 0 5} := by
   dsimp only [id,bv2,bv2s0,bv2s1,bv2s2,bv2s3,bv2s4,bv2s5,bv2s6,bv2s7,bv2s8,bv2s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt2s1q5 : {a : List Nat // a = row (reflect 10 99 bv2 1 5) 0 4} := by
   dsimp only [id,bv2,bv2s0,bv2s1,bv2s2,bv2s3,bv2s4,bv2s5,bv2s6,bv2s7,bv2s8,bv2s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt2s1q6 : {a : List Nat // a = row (reflect 10 99 bv2 1 6) 0 3} := by
   dsimp only [id,bv2,bv2s0,bv2s1,bv2s2,bv2s3,bv2s4,bv2s5,bv2s6,bv2s7,bv2s8,bv2s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt2s1q7 : {a : List Nat // a = row (reflect 10 99 bv2 1 7) 0 2} := by
   dsimp only [id,bv2,bv2s0,bv2s1,bv2s2,bv2s3,bv2s4,bv2s5,bv2s6,bv2s7,bv2s8,bv2s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt2s1q8 : {a : List Nat // a = row (reflect 10 99 bv2 1 8) 0 1} := by
   dsimp only [id,bv2,bv2s0,bv2s1,bv2s2,bv2s3,bv2s4,bv2s5,bv2s6,bv2s7,bv2s8,bv2s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt2s2q0 : {a : List Nat // a = row (reflect 10 99 bv2 2 0) 0 8} := by
   dsimp only [id,bv2,bv2s0,bv2s1,bv2s2,bv2s3,bv2s4,bv2s5,bv2s6,bv2s7,bv2s8,bv2s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt2s2q1 : {a : List Nat // a = row (reflect 10 99 bv2 2 1) 0 7} := by
   dsimp only [id,bv2,bv2s0,bv2s1,bv2s2,bv2s3,bv2s4,bv2s5,bv2s6,bv2s7,bv2s8,bv2s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt2s2q2 : {a : List Nat // a = row (reflect 10 99 bv2 2 2) 0 6} := by
   dsimp only [id,bv2,bv2s0,bv2s1,bv2s2,bv2s3,bv2s4,bv2s5,bv2s6,bv2s7,bv2s8,bv2s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt2s2q3 : {a : List Nat // a = row (reflect 10 99 bv2 2 3) 0 5} := by
   dsimp only [id,bv2,bv2s0,bv2s1,bv2s2,bv2s3,bv2s4,bv2s5,bv2s6,bv2s7,bv2s8,bv2s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt2s2q4 : {a : List Nat // a = row (reflect 10 99 bv2 2 4) 0 4} := by
   dsimp only [id,bv2,bv2s0,bv2s1,bv2s2,bv2s3,bv2s4,bv2s5,bv2s6,bv2s7,bv2s8,bv2s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt2s2q5 : {a : List Nat // a = row (reflect 10 99 bv2 2 5) 0 3} := by
   dsimp only [id,bv2,bv2s0,bv2s1,bv2s2,bv2s3,bv2s4,bv2s5,bv2s6,bv2s7,bv2s8,bv2s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt2s2q6 : {a : List Nat // a = row (reflect 10 99 bv2 2 6) 0 2} := by
   dsimp only [id,bv2,bv2s0,bv2s1,bv2s2,bv2s3,bv2s4,bv2s5,bv2s6,bv2s7,bv2s8,bv2s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt2s2q7 : {a : List Nat // a = row (reflect 10 99 bv2 2 7) 0 1} := by
   dsimp only [id,bv2,bv2s0,bv2s1,bv2s2,bv2s3,bv2s4,bv2s5,bv2s6,bv2s7,bv2s8,bv2s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt2s3q0 : {a : List Nat // a = row (reflect 10 99 bv2 3 0) 0 7} := by
   dsimp only [id,bv2,bv2s0,bv2s1,bv2s2,bv2s3,bv2s4,bv2s5,bv2s6,bv2s7,bv2s8,bv2s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt2s3q1 : {a : List Nat // a = row (reflect 10 99 bv2 3 1) 0 6} := by
   dsimp only [id,bv2,bv2s0,bv2s1,bv2s2,bv2s3,bv2s4,bv2s5,bv2s6,bv2s7,bv2s8,bv2s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt2s3q2 : {a : List Nat // a = row (reflect 10 99 bv2 3 2) 0 5} := by
   dsimp only [id,bv2,bv2s0,bv2s1,bv2s2,bv2s3,bv2s4,bv2s5,bv2s6,bv2s7,bv2s8,bv2s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt2s3q3 : {a : List Nat // a = row (reflect 10 99 bv2 3 3) 0 4} := by
   dsimp only [id,bv2,bv2s0,bv2s1,bv2s2,bv2s3,bv2s4,bv2s5,bv2s6,bv2s7,bv2s8,bv2s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt2s3q4 : {a : List Nat // a = row (reflect 10 99 bv2 3 4) 0 3} := by
   dsimp only [id,bv2,bv2s0,bv2s1,bv2s2,bv2s3,bv2s4,bv2s5,bv2s6,bv2s7,bv2s8,bv2s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt2s3q5 : {a : List Nat // a = row (reflect 10 99 bv2 3 5) 0 2} := by
   dsimp only [id,bv2,bv2s0,bv2s1,bv2s2,bv2s3,bv2s4,bv2s5,bv2s6,bv2s7,bv2s8,bv2s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt2s3q6 : {a : List Nat // a = row (reflect 10 99 bv2 3 6) 0 1} := by
   dsimp only [id,bv2,bv2s0,bv2s1,bv2s2,bv2s3,bv2s4,bv2s5,bv2s6,bv2s7,bv2s8,bv2s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt2s4q0 : {a : List Nat // a = row (reflect 10 99 bv2 4 0) 0 6} := by
   dsimp only [id,bv2,bv2s0,bv2s1,bv2s2,bv2s3,bv2s4,bv2s5,bv2s6,bv2s7,bv2s8,bv2s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt2s4q1 : {a : List Nat // a = row (reflect 10 99 bv2 4 1) 0 5} := by
   dsimp only [id,bv2,bv2s0,bv2s1,bv2s2,bv2s3,bv2s4,bv2s5,bv2s6,bv2s7,bv2s8,bv2s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt2s4q2 : {a : List Nat // a = row (reflect 10 99 bv2 4 2) 0 4} := by
   dsimp only [id,bv2,bv2s0,bv2s1,bv2s2,bv2s3,bv2s4,bv2s5,bv2s6,bv2s7,bv2s8,bv2s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt2s4q3 : {a : List Nat // a = row (reflect 10 99 bv2 4 3) 0 3} := by
   dsimp only [id,bv2,bv2s0,bv2s1,bv2s2,bv2s3,bv2s4,bv2s5,bv2s6,bv2s7,bv2s8,bv2s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt2s4q4 : {a : List Nat // a = row (reflect 10 99 bv2 4 4) 0 2} := by
   dsimp only [id,bv2,bv2s0,bv2s1,bv2s2,bv2s3,bv2s4,bv2s5,bv2s6,bv2s7,bv2s8,bv2s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt2s4q5 : {a : List Nat // a = row (reflect 10 99 bv2 4 5) 0 1} := by
   dsimp only [id,bv2,bv2s0,bv2s1,bv2s2,bv2s3,bv2s4,bv2s5,bv2s6,bv2s7,bv2s8,bv2s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt2s5q0 : {a : List Nat // a = row (reflect 10 99 bv2 5 0) 0 5} := by
   dsimp only [id,bv2,bv2s0,bv2s1,bv2s2,bv2s3,bv2s4,bv2s5,bv2s6,bv2s7,bv2s8,bv2s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt2s5q1 : {a : List Nat // a = row (reflect 10 99 bv2 5 1) 0 4} := by
   dsimp only [id,bv2,bv2s0,bv2s1,bv2s2,bv2s3,bv2s4,bv2s5,bv2s6,bv2s7,bv2s8,bv2s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt2s5q2 : {a : List Nat // a = row (reflect 10 99 bv2 5 2) 0 3} := by
   dsimp only [id,bv2,bv2s0,bv2s1,bv2s2,bv2s3,bv2s4,bv2s5,bv2s6,bv2s7,bv2s8,bv2s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt2s5q3 : {a : List Nat // a = row (reflect 10 99 bv2 5 3) 0 2} := by
   dsimp only [id,bv2,bv2s0,bv2s1,bv2s2,bv2s3,bv2s4,bv2s5,bv2s6,bv2s7,bv2s8,bv2s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt2s5q4 : {a : List Nat // a = row (reflect 10 99 bv2 5 4) 0 1} := by
   dsimp only [id,bv2,bv2s0,bv2s1,bv2s2,bv2s3,bv2s4,bv2s5,bv2s6,bv2s7,bv2s8,bv2s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt2s6 : {a : Plane // a = slab 10 6 (reflect 10 99 bv2)} := by
   dsimp only [id,bv2,bv2s0,bv2s1,bv2s2,bv2s3,bv2s4,bv2s5,bv2s6,bv2s7,bv2s8,bv2s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt2s7 : {a : Plane // a = slab 10 7 (reflect 10 99 bv2)} := by
   dsimp only [id,bv2,bv2s0,bv2s1,bv2s2,bv2s3,bv2s4,bv2s5,bv2s6,bv2s7,bv2s8,bv2s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt2s8 : {a : Plane // a = slab 10 8 (reflect 10 99 bv2)} := by
   dsimp only [id,bv2,bv2s0,bv2s1,bv2s2,bv2s3,bv2s4,bv2s5,bv2s6,bv2s7,bv2s8,bv2s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt2s9 : {a : Plane // a = slab 10 9 (reflect 10 99 bv2)} := by
   dsimp only [id,bv2,bv2s0,bv2s1,bv2s2,bv2s3,bv2s4,bv2s5,bv2s6,bv2s7,bv2s8,bv2s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
@@ -3138,61 +2816,51 @@ noncomputable def bt2s9 : {a : Plane // a = slab 10 9 (reflect 10 99 bv2)} := by
 
 noncomputable def bt2 : Data := [[bt2s0q0.val,bt2s0q1.val,bt2s0q2.val,bt2s0q3.val,bt2s0q4.val,bt2s0q5.val,bt2s0q6.val,bt2s0q7.val,bt2s0q8.val,bt2s0q9.val],[bt2s1q0.val,bt2s1q1.val,bt2s1q2.val,bt2s1q3.val,bt2s1q4.val,bt2s1q5.val,bt2s1q6.val,bt2s1q7.val,bt2s1q8.val],[bt2s2q0.val,bt2s2q1.val,bt2s2q2.val,bt2s2q3.val,bt2s2q4.val,bt2s2q5.val,bt2s2q6.val,bt2s2q7.val],[bt2s3q0.val,bt2s3q1.val,bt2s3q2.val,bt2s3q3.val,bt2s3q4.val,bt2s3q5.val,bt2s3q6.val],[bt2s4q0.val,bt2s4q1.val,bt2s4q2.val,bt2s4q3.val,bt2s4q4.val,bt2s4q5.val],[bt2s5q0.val,bt2s5q1.val,bt2s5q2.val,bt2s5q3.val,bt2s5q4.val],bt2s6.val,bt2s7.val,bt2s8.val,bt2s9.val]
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bw2s0 : {a : Plane // a = slab 10 0 (close3 bv2 bt2)} := by
   dsimp only [id,bv2,bv2s0,bv2s1,bv2s2,bv2s3,bv2s4,bv2s5,bv2s6,bv2s7,bv2s8,bv2s9,bt2,bt2s0q0,bt2s0q1,bt2s0q2,bt2s0q3,bt2s0q4,bt2s0q5,bt2s0q6,bt2s0q7,bt2s0q8,bt2s0q9,bt2s1q0,bt2s1q1,bt2s1q2,bt2s1q3,bt2s1q4,bt2s1q5,bt2s1q6,bt2s1q7,bt2s1q8,bt2s2q0,bt2s2q1,bt2s2q2,bt2s2q3,bt2s2q4,bt2s2q5,bt2s2q6,bt2s2q7,bt2s3q0,bt2s3q1,bt2s3q2,bt2s3q3,bt2s3q4,bt2s3q5,bt2s3q6,bt2s4q0,bt2s4q1,bt2s4q2,bt2s4q3,bt2s4q4,bt2s4q5,bt2s5q0,bt2s5q1,bt2s5q2,bt2s5q3,bt2s5q4,bt2s6,bt2s7,bt2s8,bt2s9,close3,turnX,turnY,exch,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bw2s1 : {a : Plane // a = slab 10 1 (close3 bv2 bt2)} := by
   dsimp only [id,bv2,bv2s0,bv2s1,bv2s2,bv2s3,bv2s4,bv2s5,bv2s6,bv2s7,bv2s8,bv2s9,bt2,bt2s0q0,bt2s0q1,bt2s0q2,bt2s0q3,bt2s0q4,bt2s0q5,bt2s0q6,bt2s0q7,bt2s0q8,bt2s0q9,bt2s1q0,bt2s1q1,bt2s1q2,bt2s1q3,bt2s1q4,bt2s1q5,bt2s1q6,bt2s1q7,bt2s1q8,bt2s2q0,bt2s2q1,bt2s2q2,bt2s2q3,bt2s2q4,bt2s2q5,bt2s2q6,bt2s2q7,bt2s3q0,bt2s3q1,bt2s3q2,bt2s3q3,bt2s3q4,bt2s3q5,bt2s3q6,bt2s4q0,bt2s4q1,bt2s4q2,bt2s4q3,bt2s4q4,bt2s4q5,bt2s5q0,bt2s5q1,bt2s5q2,bt2s5q3,bt2s5q4,bt2s6,bt2s7,bt2s8,bt2s9,close3,turnX,turnY,exch,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bw2s2 : {a : Plane // a = slab 10 2 (close3 bv2 bt2)} := by
   dsimp only [id,bv2,bv2s0,bv2s1,bv2s2,bv2s3,bv2s4,bv2s5,bv2s6,bv2s7,bv2s8,bv2s9,bt2,bt2s0q0,bt2s0q1,bt2s0q2,bt2s0q3,bt2s0q4,bt2s0q5,bt2s0q6,bt2s0q7,bt2s0q8,bt2s0q9,bt2s1q0,bt2s1q1,bt2s1q2,bt2s1q3,bt2s1q4,bt2s1q5,bt2s1q6,bt2s1q7,bt2s1q8,bt2s2q0,bt2s2q1,bt2s2q2,bt2s2q3,bt2s2q4,bt2s2q5,bt2s2q6,bt2s2q7,bt2s3q0,bt2s3q1,bt2s3q2,bt2s3q3,bt2s3q4,bt2s3q5,bt2s3q6,bt2s4q0,bt2s4q1,bt2s4q2,bt2s4q3,bt2s4q4,bt2s4q5,bt2s5q0,bt2s5q1,bt2s5q2,bt2s5q3,bt2s5q4,bt2s6,bt2s7,bt2s8,bt2s9,close3,turnX,turnY,exch,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bw2s3 : {a : Plane // a = slab 10 3 (close3 bv2 bt2)} := by
   dsimp only [id,bv2,bv2s0,bv2s1,bv2s2,bv2s3,bv2s4,bv2s5,bv2s6,bv2s7,bv2s8,bv2s9,bt2,bt2s0q0,bt2s0q1,bt2s0q2,bt2s0q3,bt2s0q4,bt2s0q5,bt2s0q6,bt2s0q7,bt2s0q8,bt2s0q9,bt2s1q0,bt2s1q1,bt2s1q2,bt2s1q3,bt2s1q4,bt2s1q5,bt2s1q6,bt2s1q7,bt2s1q8,bt2s2q0,bt2s2q1,bt2s2q2,bt2s2q3,bt2s2q4,bt2s2q5,bt2s2q6,bt2s2q7,bt2s3q0,bt2s3q1,bt2s3q2,bt2s3q3,bt2s3q4,bt2s3q5,bt2s3q6,bt2s4q0,bt2s4q1,bt2s4q2,bt2s4q3,bt2s4q4,bt2s4q5,bt2s5q0,bt2s5q1,bt2s5q2,bt2s5q3,bt2s5q4,bt2s6,bt2s7,bt2s8,bt2s9,close3,turnX,turnY,exch,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bw2s4 : {a : Plane // a = slab 10 4 (close3 bv2 bt2)} := by
   dsimp only [id,bv2,bv2s0,bv2s1,bv2s2,bv2s3,bv2s4,bv2s5,bv2s6,bv2s7,bv2s8,bv2s9,bt2,bt2s0q0,bt2s0q1,bt2s0q2,bt2s0q3,bt2s0q4,bt2s0q5,bt2s0q6,bt2s0q7,bt2s0q8,bt2s0q9,bt2s1q0,bt2s1q1,bt2s1q2,bt2s1q3,bt2s1q4,bt2s1q5,bt2s1q6,bt2s1q7,bt2s1q8,bt2s2q0,bt2s2q1,bt2s2q2,bt2s2q3,bt2s2q4,bt2s2q5,bt2s2q6,bt2s2q7,bt2s3q0,bt2s3q1,bt2s3q2,bt2s3q3,bt2s3q4,bt2s3q5,bt2s3q6,bt2s4q0,bt2s4q1,bt2s4q2,bt2s4q3,bt2s4q4,bt2s4q5,bt2s5q0,bt2s5q1,bt2s5q2,bt2s5q3,bt2s5q4,bt2s6,bt2s7,bt2s8,bt2s9,close3,turnX,turnY,exch,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bw2s5 : {a : Plane // a = slab 10 5 (close3 bv2 bt2)} := by
   dsimp only [id,bv2,bv2s0,bv2s1,bv2s2,bv2s3,bv2s4,bv2s5,bv2s6,bv2s7,bv2s8,bv2s9,bt2,bt2s0q0,bt2s0q1,bt2s0q2,bt2s0q3,bt2s0q4,bt2s0q5,bt2s0q6,bt2s0q7,bt2s0q8,bt2s0q9,bt2s1q0,bt2s1q1,bt2s1q2,bt2s1q3,bt2s1q4,bt2s1q5,bt2s1q6,bt2s1q7,bt2s1q8,bt2s2q0,bt2s2q1,bt2s2q2,bt2s2q3,bt2s2q4,bt2s2q5,bt2s2q6,bt2s2q7,bt2s3q0,bt2s3q1,bt2s3q2,bt2s3q3,bt2s3q4,bt2s3q5,bt2s3q6,bt2s4q0,bt2s4q1,bt2s4q2,bt2s4q3,bt2s4q4,bt2s4q5,bt2s5q0,bt2s5q1,bt2s5q2,bt2s5q3,bt2s5q4,bt2s6,bt2s7,bt2s8,bt2s9,close3,turnX,turnY,exch,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bw2s6 : {a : Plane // a = slab 10 6 (close3 bv2 bt2)} := by
   dsimp only [id,bv2,bv2s0,bv2s1,bv2s2,bv2s3,bv2s4,bv2s5,bv2s6,bv2s7,bv2s8,bv2s9,bt2,bt2s0q0,bt2s0q1,bt2s0q2,bt2s0q3,bt2s0q4,bt2s0q5,bt2s0q6,bt2s0q7,bt2s0q8,bt2s0q9,bt2s1q0,bt2s1q1,bt2s1q2,bt2s1q3,bt2s1q4,bt2s1q5,bt2s1q6,bt2s1q7,bt2s1q8,bt2s2q0,bt2s2q1,bt2s2q2,bt2s2q3,bt2s2q4,bt2s2q5,bt2s2q6,bt2s2q7,bt2s3q0,bt2s3q1,bt2s3q2,bt2s3q3,bt2s3q4,bt2s3q5,bt2s3q6,bt2s4q0,bt2s4q1,bt2s4q2,bt2s4q3,bt2s4q4,bt2s4q5,bt2s5q0,bt2s5q1,bt2s5q2,bt2s5q3,bt2s5q4,bt2s6,bt2s7,bt2s8,bt2s9,close3,turnX,turnY,exch,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bw2s7 : {a : Plane // a = slab 10 7 (close3 bv2 bt2)} := by
   dsimp only [id,bv2,bv2s0,bv2s1,bv2s2,bv2s3,bv2s4,bv2s5,bv2s6,bv2s7,bv2s8,bv2s9,bt2,bt2s0q0,bt2s0q1,bt2s0q2,bt2s0q3,bt2s0q4,bt2s0q5,bt2s0q6,bt2s0q7,bt2s0q8,bt2s0q9,bt2s1q0,bt2s1q1,bt2s1q2,bt2s1q3,bt2s1q4,bt2s1q5,bt2s1q6,bt2s1q7,bt2s1q8,bt2s2q0,bt2s2q1,bt2s2q2,bt2s2q3,bt2s2q4,bt2s2q5,bt2s2q6,bt2s2q7,bt2s3q0,bt2s3q1,bt2s3q2,bt2s3q3,bt2s3q4,bt2s3q5,bt2s3q6,bt2s4q0,bt2s4q1,bt2s4q2,bt2s4q3,bt2s4q4,bt2s4q5,bt2s5q0,bt2s5q1,bt2s5q2,bt2s5q3,bt2s5q4,bt2s6,bt2s7,bt2s8,bt2s9,close3,turnX,turnY,exch,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bw2s8 : {a : Plane // a = slab 10 8 (close3 bv2 bt2)} := by
   dsimp only [id,bv2,bv2s0,bv2s1,bv2s2,bv2s3,bv2s4,bv2s5,bv2s6,bv2s7,bv2s8,bv2s9,bt2,bt2s0q0,bt2s0q1,bt2s0q2,bt2s0q3,bt2s0q4,bt2s0q5,bt2s0q6,bt2s0q7,bt2s0q8,bt2s0q9,bt2s1q0,bt2s1q1,bt2s1q2,bt2s1q3,bt2s1q4,bt2s1q5,bt2s1q6,bt2s1q7,bt2s1q8,bt2s2q0,bt2s2q1,bt2s2q2,bt2s2q3,bt2s2q4,bt2s2q5,bt2s2q6,bt2s2q7,bt2s3q0,bt2s3q1,bt2s3q2,bt2s3q3,bt2s3q4,bt2s3q5,bt2s3q6,bt2s4q0,bt2s4q1,bt2s4q2,bt2s4q3,bt2s4q4,bt2s4q5,bt2s5q0,bt2s5q1,bt2s5q2,bt2s5q3,bt2s5q4,bt2s6,bt2s7,bt2s8,bt2s9,close3,turnX,turnY,exch,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bw2s9 : {a : Plane // a = slab 10 9 (close3 bv2 bt2)} := by
   dsimp only [id,bv2,bv2s0,bv2s1,bv2s2,bv2s3,bv2s4,bv2s5,bv2s6,bv2s7,bv2s8,bv2s9,bt2,bt2s0q0,bt2s0q1,bt2s0q2,bt2s0q3,bt2s0q4,bt2s0q5,bt2s0q6,bt2s0q7,bt2s0q8,bt2s0q9,bt2s1q0,bt2s1q1,bt2s1q2,bt2s1q3,bt2s1q4,bt2s1q5,bt2s1q6,bt2s1q7,bt2s1q8,bt2s2q0,bt2s2q1,bt2s2q2,bt2s2q3,bt2s2q4,bt2s2q5,bt2s2q6,bt2s2q7,bt2s3q0,bt2s3q1,bt2s3q2,bt2s3q3,bt2s3q4,bt2s3q5,bt2s3q6,bt2s4q0,bt2s4q1,bt2s4q2,bt2s4q3,bt2s4q4,bt2s4q5,bt2s5q0,bt2s5q1,bt2s5q2,bt2s5q3,bt2s5q4,bt2s6,bt2s7,bt2s8,bt2s9,close3,turnX,turnY,exch,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
@@ -3200,61 +2868,51 @@ noncomputable def bw2s9 : {a : Plane // a = slab 10 9 (close3 bv2 bt2)} := by
 
 noncomputable def bw2 : Data := [bw2s0.val,bw2s1.val,bw2s2.val,bw2s3.val,bw2s4.val,bw2s5.val,bw2s6.val,bw2s7.val,bw2s8.val,bw2s9.val]
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bu3s0 : {a : Plane // a = slab 10 0 (stretch bw2)} := by
   dsimp only [id,bw2,bw2s0,bw2s1,bw2s2,bw2s3,bw2s4,bw2s5,bw2s6,bw2s7,bw2s8,bw2s9,stretch,spin,exch,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bu3s1 : {a : Plane // a = slab 10 1 (stretch bw2)} := by
   dsimp only [id,bw2,bw2s0,bw2s1,bw2s2,bw2s3,bw2s4,bw2s5,bw2s6,bw2s7,bw2s8,bw2s9,stretch,spin,exch,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bu3s2 : {a : Plane // a = slab 10 2 (stretch bw2)} := by
   dsimp only [id,bw2,bw2s0,bw2s1,bw2s2,bw2s3,bw2s4,bw2s5,bw2s6,bw2s7,bw2s8,bw2s9,stretch,spin,exch,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bu3s3 : {a : Plane // a = slab 10 3 (stretch bw2)} := by
   dsimp only [id,bw2,bw2s0,bw2s1,bw2s2,bw2s3,bw2s4,bw2s5,bw2s6,bw2s7,bw2s8,bw2s9,stretch,spin,exch,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bu3s4 : {a : Plane // a = slab 10 4 (stretch bw2)} := by
   dsimp only [id,bw2,bw2s0,bw2s1,bw2s2,bw2s3,bw2s4,bw2s5,bw2s6,bw2s7,bw2s8,bw2s9,stretch,spin,exch,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bu3s5 : {a : Plane // a = slab 10 5 (stretch bw2)} := by
   dsimp only [id,bw2,bw2s0,bw2s1,bw2s2,bw2s3,bw2s4,bw2s5,bw2s6,bw2s7,bw2s8,bw2s9,stretch,spin,exch,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bu3s6 : {a : Plane // a = slab 10 6 (stretch bw2)} := by
   dsimp only [id,bw2,bw2s0,bw2s1,bw2s2,bw2s3,bw2s4,bw2s5,bw2s6,bw2s7,bw2s8,bw2s9,stretch,spin,exch,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bu3s7 : {a : Plane // a = slab 10 7 (stretch bw2)} := by
   dsimp only [id,bw2,bw2s0,bw2s1,bw2s2,bw2s3,bw2s4,bw2s5,bw2s6,bw2s7,bw2s8,bw2s9,stretch,spin,exch,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bu3s8 : {a : Plane // a = slab 10 8 (stretch bw2)} := by
   dsimp only [id,bw2,bw2s0,bw2s1,bw2s2,bw2s3,bw2s4,bw2s5,bw2s6,bw2s7,bw2s8,bw2s9,stretch,spin,exch,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bu3s9 : {a : Plane // a = slab 10 9 (stretch bw2)} := by
   dsimp only [id,bw2,bw2s0,bw2s1,bw2s2,bw2s3,bw2s4,bw2s5,bw2s6,bw2s7,bw2s8,bw2s9,stretch,spin,exch,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
@@ -3262,61 +2920,51 @@ noncomputable def bu3s9 : {a : Plane // a = slab 10 9 (stretch bw2)} := by
 
 noncomputable def bu3 : Data := [bu3s0.val,bu3s1.val,bu3s2.val,bu3s3.val,bu3s4.val,bu3s5.val,bu3s6.val,bu3s7.val,bu3s8.val,bu3s9.val]
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bv3s0 : {a : Plane // a = slab 10 0 (close3 bw0 bu3)} := by
   dsimp only [id,bw0,bw0s0q0,bw0s0q1,bw0s0q2,bw0s0q3,bw0s0q4,bw0s0q5,bw0s0q6,bw0s0q7,bw0s0q8,bw0s0q9,bw0s1q0,bw0s1q1,bw0s1q2,bw0s1q3,bw0s1q4,bw0s1q5,bw0s1q6,bw0s1q7,bw0s1q8,bw0s2q0,bw0s2q1,bw0s2q2,bw0s2q3,bw0s2q4,bw0s2q5,bw0s2q6,bw0s2q7,bw0s3q0,bw0s3q1,bw0s3q2,bw0s3q3,bw0s3q4,bw0s3q5,bw0s3q6,bw0s4q0,bw0s4q1,bw0s4q2,bw0s4q3,bw0s4q4,bw0s4q5,bw0s5q0,bw0s5q1,bw0s5q2,bw0s5q3,bw0s5q4,bw0s6,bw0s7,bw0s8,bw0s9,bu3,bu3s0,bu3s1,bu3s2,bu3s3,bu3s4,bu3s5,bu3s6,bu3s7,bu3s8,bu3s9,close3,turnX,turnY,exch,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bv3s1 : {a : Plane // a = slab 10 1 (close3 bw0 bu3)} := by
   dsimp only [id,bw0,bw0s0q0,bw0s0q1,bw0s0q2,bw0s0q3,bw0s0q4,bw0s0q5,bw0s0q6,bw0s0q7,bw0s0q8,bw0s0q9,bw0s1q0,bw0s1q1,bw0s1q2,bw0s1q3,bw0s1q4,bw0s1q5,bw0s1q6,bw0s1q7,bw0s1q8,bw0s2q0,bw0s2q1,bw0s2q2,bw0s2q3,bw0s2q4,bw0s2q5,bw0s2q6,bw0s2q7,bw0s3q0,bw0s3q1,bw0s3q2,bw0s3q3,bw0s3q4,bw0s3q5,bw0s3q6,bw0s4q0,bw0s4q1,bw0s4q2,bw0s4q3,bw0s4q4,bw0s4q5,bw0s5q0,bw0s5q1,bw0s5q2,bw0s5q3,bw0s5q4,bw0s6,bw0s7,bw0s8,bw0s9,bu3,bu3s0,bu3s1,bu3s2,bu3s3,bu3s4,bu3s5,bu3s6,bu3s7,bu3s8,bu3s9,close3,turnX,turnY,exch,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bv3s2 : {a : Plane // a = slab 10 2 (close3 bw0 bu3)} := by
   dsimp only [id,bw0,bw0s0q0,bw0s0q1,bw0s0q2,bw0s0q3,bw0s0q4,bw0s0q5,bw0s0q6,bw0s0q7,bw0s0q8,bw0s0q9,bw0s1q0,bw0s1q1,bw0s1q2,bw0s1q3,bw0s1q4,bw0s1q5,bw0s1q6,bw0s1q7,bw0s1q8,bw0s2q0,bw0s2q1,bw0s2q2,bw0s2q3,bw0s2q4,bw0s2q5,bw0s2q6,bw0s2q7,bw0s3q0,bw0s3q1,bw0s3q2,bw0s3q3,bw0s3q4,bw0s3q5,bw0s3q6,bw0s4q0,bw0s4q1,bw0s4q2,bw0s4q3,bw0s4q4,bw0s4q5,bw0s5q0,bw0s5q1,bw0s5q2,bw0s5q3,bw0s5q4,bw0s6,bw0s7,bw0s8,bw0s9,bu3,bu3s0,bu3s1,bu3s2,bu3s3,bu3s4,bu3s5,bu3s6,bu3s7,bu3s8,bu3s9,close3,turnX,turnY,exch,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bv3s3 : {a : Plane // a = slab 10 3 (close3 bw0 bu3)} := by
   dsimp only [id,bw0,bw0s0q0,bw0s0q1,bw0s0q2,bw0s0q3,bw0s0q4,bw0s0q5,bw0s0q6,bw0s0q7,bw0s0q8,bw0s0q9,bw0s1q0,bw0s1q1,bw0s1q2,bw0s1q3,bw0s1q4,bw0s1q5,bw0s1q6,bw0s1q7,bw0s1q8,bw0s2q0,bw0s2q1,bw0s2q2,bw0s2q3,bw0s2q4,bw0s2q5,bw0s2q6,bw0s2q7,bw0s3q0,bw0s3q1,bw0s3q2,bw0s3q3,bw0s3q4,bw0s3q5,bw0s3q6,bw0s4q0,bw0s4q1,bw0s4q2,bw0s4q3,bw0s4q4,bw0s4q5,bw0s5q0,bw0s5q1,bw0s5q2,bw0s5q3,bw0s5q4,bw0s6,bw0s7,bw0s8,bw0s9,bu3,bu3s0,bu3s1,bu3s2,bu3s3,bu3s4,bu3s5,bu3s6,bu3s7,bu3s8,bu3s9,close3,turnX,turnY,exch,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bv3s4 : {a : Plane // a = slab 10 4 (close3 bw0 bu3)} := by
   dsimp only [id,bw0,bw0s0q0,bw0s0q1,bw0s0q2,bw0s0q3,bw0s0q4,bw0s0q5,bw0s0q6,bw0s0q7,bw0s0q8,bw0s0q9,bw0s1q0,bw0s1q1,bw0s1q2,bw0s1q3,bw0s1q4,bw0s1q5,bw0s1q6,bw0s1q7,bw0s1q8,bw0s2q0,bw0s2q1,bw0s2q2,bw0s2q3,bw0s2q4,bw0s2q5,bw0s2q6,bw0s2q7,bw0s3q0,bw0s3q1,bw0s3q2,bw0s3q3,bw0s3q4,bw0s3q5,bw0s3q6,bw0s4q0,bw0s4q1,bw0s4q2,bw0s4q3,bw0s4q4,bw0s4q5,bw0s5q0,bw0s5q1,bw0s5q2,bw0s5q3,bw0s5q4,bw0s6,bw0s7,bw0s8,bw0s9,bu3,bu3s0,bu3s1,bu3s2,bu3s3,bu3s4,bu3s5,bu3s6,bu3s7,bu3s8,bu3s9,close3,turnX,turnY,exch,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bv3s5 : {a : Plane // a = slab 10 5 (close3 bw0 bu3)} := by
   dsimp only [id,bw0,bw0s0q0,bw0s0q1,bw0s0q2,bw0s0q3,bw0s0q4,bw0s0q5,bw0s0q6,bw0s0q7,bw0s0q8,bw0s0q9,bw0s1q0,bw0s1q1,bw0s1q2,bw0s1q3,bw0s1q4,bw0s1q5,bw0s1q6,bw0s1q7,bw0s1q8,bw0s2q0,bw0s2q1,bw0s2q2,bw0s2q3,bw0s2q4,bw0s2q5,bw0s2q6,bw0s2q7,bw0s3q0,bw0s3q1,bw0s3q2,bw0s3q3,bw0s3q4,bw0s3q5,bw0s3q6,bw0s4q0,bw0s4q1,bw0s4q2,bw0s4q3,bw0s4q4,bw0s4q5,bw0s5q0,bw0s5q1,bw0s5q2,bw0s5q3,bw0s5q4,bw0s6,bw0s7,bw0s8,bw0s9,bu3,bu3s0,bu3s1,bu3s2,bu3s3,bu3s4,bu3s5,bu3s6,bu3s7,bu3s8,bu3s9,close3,turnX,turnY,exch,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bv3s6 : {a : Plane // a = slab 10 6 (close3 bw0 bu3)} := by
   dsimp only [id,bw0,bw0s0q0,bw0s0q1,bw0s0q2,bw0s0q3,bw0s0q4,bw0s0q5,bw0s0q6,bw0s0q7,bw0s0q8,bw0s0q9,bw0s1q0,bw0s1q1,bw0s1q2,bw0s1q3,bw0s1q4,bw0s1q5,bw0s1q6,bw0s1q7,bw0s1q8,bw0s2q0,bw0s2q1,bw0s2q2,bw0s2q3,bw0s2q4,bw0s2q5,bw0s2q6,bw0s2q7,bw0s3q0,bw0s3q1,bw0s3q2,bw0s3q3,bw0s3q4,bw0s3q5,bw0s3q6,bw0s4q0,bw0s4q1,bw0s4q2,bw0s4q3,bw0s4q4,bw0s4q5,bw0s5q0,bw0s5q1,bw0s5q2,bw0s5q3,bw0s5q4,bw0s6,bw0s7,bw0s8,bw0s9,bu3,bu3s0,bu3s1,bu3s2,bu3s3,bu3s4,bu3s5,bu3s6,bu3s7,bu3s8,bu3s9,close3,turnX,turnY,exch,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bv3s7 : {a : Plane // a = slab 10 7 (close3 bw0 bu3)} := by
   dsimp only [id,bw0,bw0s0q0,bw0s0q1,bw0s0q2,bw0s0q3,bw0s0q4,bw0s0q5,bw0s0q6,bw0s0q7,bw0s0q8,bw0s0q9,bw0s1q0,bw0s1q1,bw0s1q2,bw0s1q3,bw0s1q4,bw0s1q5,bw0s1q6,bw0s1q7,bw0s1q8,bw0s2q0,bw0s2q1,bw0s2q2,bw0s2q3,bw0s2q4,bw0s2q5,bw0s2q6,bw0s2q7,bw0s3q0,bw0s3q1,bw0s3q2,bw0s3q3,bw0s3q4,bw0s3q5,bw0s3q6,bw0s4q0,bw0s4q1,bw0s4q2,bw0s4q3,bw0s4q4,bw0s4q5,bw0s5q0,bw0s5q1,bw0s5q2,bw0s5q3,bw0s5q4,bw0s6,bw0s7,bw0s8,bw0s9,bu3,bu3s0,bu3s1,bu3s2,bu3s3,bu3s4,bu3s5,bu3s6,bu3s7,bu3s8,bu3s9,close3,turnX,turnY,exch,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bv3s8 : {a : Plane // a = slab 10 8 (close3 bw0 bu3)} := by
   dsimp only [id,bw0,bw0s0q0,bw0s0q1,bw0s0q2,bw0s0q3,bw0s0q4,bw0s0q5,bw0s0q6,bw0s0q7,bw0s0q8,bw0s0q9,bw0s1q0,bw0s1q1,bw0s1q2,bw0s1q3,bw0s1q4,bw0s1q5,bw0s1q6,bw0s1q7,bw0s1q8,bw0s2q0,bw0s2q1,bw0s2q2,bw0s2q3,bw0s2q4,bw0s2q5,bw0s2q6,bw0s2q7,bw0s3q0,bw0s3q1,bw0s3q2,bw0s3q3,bw0s3q4,bw0s3q5,bw0s3q6,bw0s4q0,bw0s4q1,bw0s4q2,bw0s4q3,bw0s4q4,bw0s4q5,bw0s5q0,bw0s5q1,bw0s5q2,bw0s5q3,bw0s5q4,bw0s6,bw0s7,bw0s8,bw0s9,bu3,bu3s0,bu3s1,bu3s2,bu3s3,bu3s4,bu3s5,bu3s6,bu3s7,bu3s8,bu3s9,close3,turnX,turnY,exch,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bv3s9 : {a : Plane // a = slab 10 9 (close3 bw0 bu3)} := by
   dsimp only [id,bw0,bw0s0q0,bw0s0q1,bw0s0q2,bw0s0q3,bw0s0q4,bw0s0q5,bw0s0q6,bw0s0q7,bw0s0q8,bw0s0q9,bw0s1q0,bw0s1q1,bw0s1q2,bw0s1q3,bw0s1q4,bw0s1q5,bw0s1q6,bw0s1q7,bw0s1q8,bw0s2q0,bw0s2q1,bw0s2q2,bw0s2q3,bw0s2q4,bw0s2q5,bw0s2q6,bw0s2q7,bw0s3q0,bw0s3q1,bw0s3q2,bw0s3q3,bw0s3q4,bw0s3q5,bw0s3q6,bw0s4q0,bw0s4q1,bw0s4q2,bw0s4q3,bw0s4q4,bw0s4q5,bw0s5q0,bw0s5q1,bw0s5q2,bw0s5q3,bw0s5q4,bw0s6,bw0s7,bw0s8,bw0s9,bu3,bu3s0,bu3s1,bu3s2,bu3s3,bu3s4,bu3s5,bu3s6,bu3s7,bu3s8,bu3s9,close3,turnX,turnY,exch,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
@@ -3324,295 +2972,246 @@ noncomputable def bv3s9 : {a : Plane // a = slab 10 9 (close3 bw0 bu3)} := by
 
 noncomputable def bv3 : Data := [bv3s0.val,bv3s1.val,bv3s2.val,bv3s3.val,bv3s4.val,bv3s5.val,bv3s6.val,bv3s7.val,bv3s8.val,bv3s9.val]
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt3s0q0 : {a : List Nat // a = row (reflect 10 99 bv3 0 0) 0 10} := by
   dsimp only [id,bv3,bv3s0,bv3s1,bv3s2,bv3s3,bv3s4,bv3s5,bv3s6,bv3s7,bv3s8,bv3s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt3s0q1 : {a : List Nat // a = row (reflect 10 99 bv3 0 1) 0 9} := by
   dsimp only [id,bv3,bv3s0,bv3s1,bv3s2,bv3s3,bv3s4,bv3s5,bv3s6,bv3s7,bv3s8,bv3s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt3s0q2 : {a : List Nat // a = row (reflect 10 99 bv3 0 2) 0 8} := by
   dsimp only [id,bv3,bv3s0,bv3s1,bv3s2,bv3s3,bv3s4,bv3s5,bv3s6,bv3s7,bv3s8,bv3s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt3s0q3 : {a : List Nat // a = row (reflect 10 99 bv3 0 3) 0 7} := by
   dsimp only [id,bv3,bv3s0,bv3s1,bv3s2,bv3s3,bv3s4,bv3s5,bv3s6,bv3s7,bv3s8,bv3s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt3s0q4 : {a : List Nat // a = row (reflect 10 99 bv3 0 4) 0 6} := by
   dsimp only [id,bv3,bv3s0,bv3s1,bv3s2,bv3s3,bv3s4,bv3s5,bv3s6,bv3s7,bv3s8,bv3s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt3s0q5 : {a : List Nat // a = row (reflect 10 99 bv3 0 5) 0 5} := by
   dsimp only [id,bv3,bv3s0,bv3s1,bv3s2,bv3s3,bv3s4,bv3s5,bv3s6,bv3s7,bv3s8,bv3s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt3s0q6 : {a : List Nat // a = row (reflect 10 99 bv3 0 6) 0 4} := by
   dsimp only [id,bv3,bv3s0,bv3s1,bv3s2,bv3s3,bv3s4,bv3s5,bv3s6,bv3s7,bv3s8,bv3s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt3s0q7 : {a : List Nat // a = row (reflect 10 99 bv3 0 7) 0 3} := by
   dsimp only [id,bv3,bv3s0,bv3s1,bv3s2,bv3s3,bv3s4,bv3s5,bv3s6,bv3s7,bv3s8,bv3s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt3s0q8 : {a : List Nat // a = row (reflect 10 99 bv3 0 8) 0 2} := by
   dsimp only [id,bv3,bv3s0,bv3s1,bv3s2,bv3s3,bv3s4,bv3s5,bv3s6,bv3s7,bv3s8,bv3s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt3s0q9 : {a : List Nat // a = row (reflect 10 99 bv3 0 9) 0 1} := by
   dsimp only [id,bv3,bv3s0,bv3s1,bv3s2,bv3s3,bv3s4,bv3s5,bv3s6,bv3s7,bv3s8,bv3s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt3s1q0 : {a : List Nat // a = row (reflect 10 99 bv3 1 0) 0 9} := by
   dsimp only [id,bv3,bv3s0,bv3s1,bv3s2,bv3s3,bv3s4,bv3s5,bv3s6,bv3s7,bv3s8,bv3s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt3s1q1 : {a : List Nat // a = row (reflect 10 99 bv3 1 1) 0 8} := by
   dsimp only [id,bv3,bv3s0,bv3s1,bv3s2,bv3s3,bv3s4,bv3s5,bv3s6,bv3s7,bv3s8,bv3s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt3s1q2 : {a : List Nat // a = row (reflect 10 99 bv3 1 2) 0 7} := by
   dsimp only [id,bv3,bv3s0,bv3s1,bv3s2,bv3s3,bv3s4,bv3s5,bv3s6,bv3s7,bv3s8,bv3s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt3s1q3 : {a : List Nat // a = row (reflect 10 99 bv3 1 3) 0 6} := by
   dsimp only [id,bv3,bv3s0,bv3s1,bv3s2,bv3s3,bv3s4,bv3s5,bv3s6,bv3s7,bv3s8,bv3s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt3s1q4 : {a : List Nat // a = row (reflect 10 99 bv3 1 4) 0 5} := by
   dsimp only [id,bv3,bv3s0,bv3s1,bv3s2,bv3s3,bv3s4,bv3s5,bv3s6,bv3s7,bv3s8,bv3s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt3s1q5 : {a : List Nat // a = row (reflect 10 99 bv3 1 5) 0 4} := by
   dsimp only [id,bv3,bv3s0,bv3s1,bv3s2,bv3s3,bv3s4,bv3s5,bv3s6,bv3s7,bv3s8,bv3s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt3s1q6 : {a : List Nat // a = row (reflect 10 99 bv3 1 6) 0 3} := by
   dsimp only [id,bv3,bv3s0,bv3s1,bv3s2,bv3s3,bv3s4,bv3s5,bv3s6,bv3s7,bv3s8,bv3s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt3s1q7 : {a : List Nat // a = row (reflect 10 99 bv3 1 7) 0 2} := by
   dsimp only [id,bv3,bv3s0,bv3s1,bv3s2,bv3s3,bv3s4,bv3s5,bv3s6,bv3s7,bv3s8,bv3s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt3s1q8 : {a : List Nat // a = row (reflect 10 99 bv3 1 8) 0 1} := by
   dsimp only [id,bv3,bv3s0,bv3s1,bv3s2,bv3s3,bv3s4,bv3s5,bv3s6,bv3s7,bv3s8,bv3s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt3s2q0 : {a : List Nat // a = row (reflect 10 99 bv3 2 0) 0 8} := by
   dsimp only [id,bv3,bv3s0,bv3s1,bv3s2,bv3s3,bv3s4,bv3s5,bv3s6,bv3s7,bv3s8,bv3s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt3s2q1 : {a : List Nat // a = row (reflect 10 99 bv3 2 1) 0 7} := by
   dsimp only [id,bv3,bv3s0,bv3s1,bv3s2,bv3s3,bv3s4,bv3s5,bv3s6,bv3s7,bv3s8,bv3s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt3s2q2 : {a : List Nat // a = row (reflect 10 99 bv3 2 2) 0 6} := by
   dsimp only [id,bv3,bv3s0,bv3s1,bv3s2,bv3s3,bv3s4,bv3s5,bv3s6,bv3s7,bv3s8,bv3s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt3s2q3 : {a : List Nat // a = row (reflect 10 99 bv3 2 3) 0 5} := by
   dsimp only [id,bv3,bv3s0,bv3s1,bv3s2,bv3s3,bv3s4,bv3s5,bv3s6,bv3s7,bv3s8,bv3s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt3s2q4 : {a : List Nat // a = row (reflect 10 99 bv3 2 4) 0 4} := by
   dsimp only [id,bv3,bv3s0,bv3s1,bv3s2,bv3s3,bv3s4,bv3s5,bv3s6,bv3s7,bv3s8,bv3s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt3s2q5 : {a : List Nat // a = row (reflect 10 99 bv3 2 5) 0 3} := by
   dsimp only [id,bv3,bv3s0,bv3s1,bv3s2,bv3s3,bv3s4,bv3s5,bv3s6,bv3s7,bv3s8,bv3s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt3s2q6 : {a : List Nat // a = row (reflect 10 99 bv3 2 6) 0 2} := by
   dsimp only [id,bv3,bv3s0,bv3s1,bv3s2,bv3s3,bv3s4,bv3s5,bv3s6,bv3s7,bv3s8,bv3s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt3s2q7 : {a : List Nat // a = row (reflect 10 99 bv3 2 7) 0 1} := by
   dsimp only [id,bv3,bv3s0,bv3s1,bv3s2,bv3s3,bv3s4,bv3s5,bv3s6,bv3s7,bv3s8,bv3s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt3s3q0 : {a : List Nat // a = row (reflect 10 99 bv3 3 0) 0 7} := by
   dsimp only [id,bv3,bv3s0,bv3s1,bv3s2,bv3s3,bv3s4,bv3s5,bv3s6,bv3s7,bv3s8,bv3s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt3s3q1 : {a : List Nat // a = row (reflect 10 99 bv3 3 1) 0 6} := by
   dsimp only [id,bv3,bv3s0,bv3s1,bv3s2,bv3s3,bv3s4,bv3s5,bv3s6,bv3s7,bv3s8,bv3s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt3s3q2 : {a : List Nat // a = row (reflect 10 99 bv3 3 2) 0 5} := by
   dsimp only [id,bv3,bv3s0,bv3s1,bv3s2,bv3s3,bv3s4,bv3s5,bv3s6,bv3s7,bv3s8,bv3s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt3s3q3 : {a : List Nat // a = row (reflect 10 99 bv3 3 3) 0 4} := by
   dsimp only [id,bv3,bv3s0,bv3s1,bv3s2,bv3s3,bv3s4,bv3s5,bv3s6,bv3s7,bv3s8,bv3s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt3s3q4 : {a : List Nat // a = row (reflect 10 99 bv3 3 4) 0 3} := by
   dsimp only [id,bv3,bv3s0,bv3s1,bv3s2,bv3s3,bv3s4,bv3s5,bv3s6,bv3s7,bv3s8,bv3s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt3s3q5 : {a : List Nat // a = row (reflect 10 99 bv3 3 5) 0 2} := by
   dsimp only [id,bv3,bv3s0,bv3s1,bv3s2,bv3s3,bv3s4,bv3s5,bv3s6,bv3s7,bv3s8,bv3s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt3s3q6 : {a : List Nat // a = row (reflect 10 99 bv3 3 6) 0 1} := by
   dsimp only [id,bv3,bv3s0,bv3s1,bv3s2,bv3s3,bv3s4,bv3s5,bv3s6,bv3s7,bv3s8,bv3s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt3s4q0 : {a : List Nat // a = row (reflect 10 99 bv3 4 0) 0 6} := by
   dsimp only [id,bv3,bv3s0,bv3s1,bv3s2,bv3s3,bv3s4,bv3s5,bv3s6,bv3s7,bv3s8,bv3s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt3s4q1 : {a : List Nat // a = row (reflect 10 99 bv3 4 1) 0 5} := by
   dsimp only [id,bv3,bv3s0,bv3s1,bv3s2,bv3s3,bv3s4,bv3s5,bv3s6,bv3s7,bv3s8,bv3s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt3s4q2 : {a : List Nat // a = row (reflect 10 99 bv3 4 2) 0 4} := by
   dsimp only [id,bv3,bv3s0,bv3s1,bv3s2,bv3s3,bv3s4,bv3s5,bv3s6,bv3s7,bv3s8,bv3s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt3s4q3 : {a : List Nat // a = row (reflect 10 99 bv3 4 3) 0 3} := by
   dsimp only [id,bv3,bv3s0,bv3s1,bv3s2,bv3s3,bv3s4,bv3s5,bv3s6,bv3s7,bv3s8,bv3s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt3s4q4 : {a : List Nat // a = row (reflect 10 99 bv3 4 4) 0 2} := by
   dsimp only [id,bv3,bv3s0,bv3s1,bv3s2,bv3s3,bv3s4,bv3s5,bv3s6,bv3s7,bv3s8,bv3s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt3s4q5 : {a : List Nat // a = row (reflect 10 99 bv3 4 5) 0 1} := by
   dsimp only [id,bv3,bv3s0,bv3s1,bv3s2,bv3s3,bv3s4,bv3s5,bv3s6,bv3s7,bv3s8,bv3s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt3s5q0 : {a : List Nat // a = row (reflect 10 99 bv3 5 0) 0 5} := by
   dsimp only [id,bv3,bv3s0,bv3s1,bv3s2,bv3s3,bv3s4,bv3s5,bv3s6,bv3s7,bv3s8,bv3s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt3s5q1 : {a : List Nat // a = row (reflect 10 99 bv3 5 1) 0 4} := by
   dsimp only [id,bv3,bv3s0,bv3s1,bv3s2,bv3s3,bv3s4,bv3s5,bv3s6,bv3s7,bv3s8,bv3s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt3s5q2 : {a : List Nat // a = row (reflect 10 99 bv3 5 2) 0 3} := by
   dsimp only [id,bv3,bv3s0,bv3s1,bv3s2,bv3s3,bv3s4,bv3s5,bv3s6,bv3s7,bv3s8,bv3s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt3s5q3 : {a : List Nat // a = row (reflect 10 99 bv3 5 3) 0 2} := by
   dsimp only [id,bv3,bv3s0,bv3s1,bv3s2,bv3s3,bv3s4,bv3s5,bv3s6,bv3s7,bv3s8,bv3s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt3s5q4 : {a : List Nat // a = row (reflect 10 99 bv3 5 4) 0 1} := by
   dsimp only [id,bv3,bv3s0,bv3s1,bv3s2,bv3s3,bv3s4,bv3s5,bv3s6,bv3s7,bv3s8,bv3s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt3s6 : {a : Plane // a = slab 10 6 (reflect 10 99 bv3)} := by
   dsimp only [id,bv3,bv3s0,bv3s1,bv3s2,bv3s3,bv3s4,bv3s5,bv3s6,bv3s7,bv3s8,bv3s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt3s7 : {a : Plane // a = slab 10 7 (reflect 10 99 bv3)} := by
   dsimp only [id,bv3,bv3s0,bv3s1,bv3s2,bv3s3,bv3s4,bv3s5,bv3s6,bv3s7,bv3s8,bv3s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt3s8 : {a : Plane // a = slab 10 8 (reflect 10 99 bv3)} := by
   dsimp only [id,bv3,bv3s0,bv3s1,bv3s2,bv3s3,bv3s4,bv3s5,bv3s6,bv3s7,bv3s8,bv3s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt3s9 : {a : Plane // a = slab 10 9 (reflect 10 99 bv3)} := by
   dsimp only [id,bv3,bv3s0,bv3s1,bv3s2,bv3s3,bv3s4,bv3s5,bv3s6,bv3s7,bv3s8,bv3s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
@@ -3620,61 +3219,51 @@ noncomputable def bt3s9 : {a : Plane // a = slab 10 9 (reflect 10 99 bv3)} := by
 
 noncomputable def bt3 : Data := [[bt3s0q0.val,bt3s0q1.val,bt3s0q2.val,bt3s0q3.val,bt3s0q4.val,bt3s0q5.val,bt3s0q6.val,bt3s0q7.val,bt3s0q8.val,bt3s0q9.val],[bt3s1q0.val,bt3s1q1.val,bt3s1q2.val,bt3s1q3.val,bt3s1q4.val,bt3s1q5.val,bt3s1q6.val,bt3s1q7.val,bt3s1q8.val],[bt3s2q0.val,bt3s2q1.val,bt3s2q2.val,bt3s2q3.val,bt3s2q4.val,bt3s2q5.val,bt3s2q6.val,bt3s2q7.val],[bt3s3q0.val,bt3s3q1.val,bt3s3q2.val,bt3s3q3.val,bt3s3q4.val,bt3s3q5.val,bt3s3q6.val],[bt3s4q0.val,bt3s4q1.val,bt3s4q2.val,bt3s4q3.val,bt3s4q4.val,bt3s4q5.val],[bt3s5q0.val,bt3s5q1.val,bt3s5q2.val,bt3s5q3.val,bt3s5q4.val],bt3s6.val,bt3s7.val,bt3s8.val,bt3s9.val]
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bw3s0 : {a : Plane // a = slab 10 0 (close3 bv3 bt3)} := by
   dsimp only [id,bv3,bv3s0,bv3s1,bv3s2,bv3s3,bv3s4,bv3s5,bv3s6,bv3s7,bv3s8,bv3s9,bt3,bt3s0q0,bt3s0q1,bt3s0q2,bt3s0q3,bt3s0q4,bt3s0q5,bt3s0q6,bt3s0q7,bt3s0q8,bt3s0q9,bt3s1q0,bt3s1q1,bt3s1q2,bt3s1q3,bt3s1q4,bt3s1q5,bt3s1q6,bt3s1q7,bt3s1q8,bt3s2q0,bt3s2q1,bt3s2q2,bt3s2q3,bt3s2q4,bt3s2q5,bt3s2q6,bt3s2q7,bt3s3q0,bt3s3q1,bt3s3q2,bt3s3q3,bt3s3q4,bt3s3q5,bt3s3q6,bt3s4q0,bt3s4q1,bt3s4q2,bt3s4q3,bt3s4q4,bt3s4q5,bt3s5q0,bt3s5q1,bt3s5q2,bt3s5q3,bt3s5q4,bt3s6,bt3s7,bt3s8,bt3s9,close3,turnX,turnY,exch,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bw3s1 : {a : Plane // a = slab 10 1 (close3 bv3 bt3)} := by
   dsimp only [id,bv3,bv3s0,bv3s1,bv3s2,bv3s3,bv3s4,bv3s5,bv3s6,bv3s7,bv3s8,bv3s9,bt3,bt3s0q0,bt3s0q1,bt3s0q2,bt3s0q3,bt3s0q4,bt3s0q5,bt3s0q6,bt3s0q7,bt3s0q8,bt3s0q9,bt3s1q0,bt3s1q1,bt3s1q2,bt3s1q3,bt3s1q4,bt3s1q5,bt3s1q6,bt3s1q7,bt3s1q8,bt3s2q0,bt3s2q1,bt3s2q2,bt3s2q3,bt3s2q4,bt3s2q5,bt3s2q6,bt3s2q7,bt3s3q0,bt3s3q1,bt3s3q2,bt3s3q3,bt3s3q4,bt3s3q5,bt3s3q6,bt3s4q0,bt3s4q1,bt3s4q2,bt3s4q3,bt3s4q4,bt3s4q5,bt3s5q0,bt3s5q1,bt3s5q2,bt3s5q3,bt3s5q4,bt3s6,bt3s7,bt3s8,bt3s9,close3,turnX,turnY,exch,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bw3s2 : {a : Plane // a = slab 10 2 (close3 bv3 bt3)} := by
   dsimp only [id,bv3,bv3s0,bv3s1,bv3s2,bv3s3,bv3s4,bv3s5,bv3s6,bv3s7,bv3s8,bv3s9,bt3,bt3s0q0,bt3s0q1,bt3s0q2,bt3s0q3,bt3s0q4,bt3s0q5,bt3s0q6,bt3s0q7,bt3s0q8,bt3s0q9,bt3s1q0,bt3s1q1,bt3s1q2,bt3s1q3,bt3s1q4,bt3s1q5,bt3s1q6,bt3s1q7,bt3s1q8,bt3s2q0,bt3s2q1,bt3s2q2,bt3s2q3,bt3s2q4,bt3s2q5,bt3s2q6,bt3s2q7,bt3s3q0,bt3s3q1,bt3s3q2,bt3s3q3,bt3s3q4,bt3s3q5,bt3s3q6,bt3s4q0,bt3s4q1,bt3s4q2,bt3s4q3,bt3s4q4,bt3s4q5,bt3s5q0,bt3s5q1,bt3s5q2,bt3s5q3,bt3s5q4,bt3s6,bt3s7,bt3s8,bt3s9,close3,turnX,turnY,exch,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bw3s3 : {a : Plane // a = slab 10 3 (close3 bv3 bt3)} := by
   dsimp only [id,bv3,bv3s0,bv3s1,bv3s2,bv3s3,bv3s4,bv3s5,bv3s6,bv3s7,bv3s8,bv3s9,bt3,bt3s0q0,bt3s0q1,bt3s0q2,bt3s0q3,bt3s0q4,bt3s0q5,bt3s0q6,bt3s0q7,bt3s0q8,bt3s0q9,bt3s1q0,bt3s1q1,bt3s1q2,bt3s1q3,bt3s1q4,bt3s1q5,bt3s1q6,bt3s1q7,bt3s1q8,bt3s2q0,bt3s2q1,bt3s2q2,bt3s2q3,bt3s2q4,bt3s2q5,bt3s2q6,bt3s2q7,bt3s3q0,bt3s3q1,bt3s3q2,bt3s3q3,bt3s3q4,bt3s3q5,bt3s3q6,bt3s4q0,bt3s4q1,bt3s4q2,bt3s4q3,bt3s4q4,bt3s4q5,bt3s5q0,bt3s5q1,bt3s5q2,bt3s5q3,bt3s5q4,bt3s6,bt3s7,bt3s8,bt3s9,close3,turnX,turnY,exch,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bw3s4 : {a : Plane // a = slab 10 4 (close3 bv3 bt3)} := by
   dsimp only [id,bv3,bv3s0,bv3s1,bv3s2,bv3s3,bv3s4,bv3s5,bv3s6,bv3s7,bv3s8,bv3s9,bt3,bt3s0q0,bt3s0q1,bt3s0q2,bt3s0q3,bt3s0q4,bt3s0q5,bt3s0q6,bt3s0q7,bt3s0q8,bt3s0q9,bt3s1q0,bt3s1q1,bt3s1q2,bt3s1q3,bt3s1q4,bt3s1q5,bt3s1q6,bt3s1q7,bt3s1q8,bt3s2q0,bt3s2q1,bt3s2q2,bt3s2q3,bt3s2q4,bt3s2q5,bt3s2q6,bt3s2q7,bt3s3q0,bt3s3q1,bt3s3q2,bt3s3q3,bt3s3q4,bt3s3q5,bt3s3q6,bt3s4q0,bt3s4q1,bt3s4q2,bt3s4q3,bt3s4q4,bt3s4q5,bt3s5q0,bt3s5q1,bt3s5q2,bt3s5q3,bt3s5q4,bt3s6,bt3s7,bt3s8,bt3s9,close3,turnX,turnY,exch,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bw3s5 : {a : Plane // a = slab 10 5 (close3 bv3 bt3)} := by
   dsimp only [id,bv3,bv3s0,bv3s1,bv3s2,bv3s3,bv3s4,bv3s5,bv3s6,bv3s7,bv3s8,bv3s9,bt3,bt3s0q0,bt3s0q1,bt3s0q2,bt3s0q3,bt3s0q4,bt3s0q5,bt3s0q6,bt3s0q7,bt3s0q8,bt3s0q9,bt3s1q0,bt3s1q1,bt3s1q2,bt3s1q3,bt3s1q4,bt3s1q5,bt3s1q6,bt3s1q7,bt3s1q8,bt3s2q0,bt3s2q1,bt3s2q2,bt3s2q3,bt3s2q4,bt3s2q5,bt3s2q6,bt3s2q7,bt3s3q0,bt3s3q1,bt3s3q2,bt3s3q3,bt3s3q4,bt3s3q5,bt3s3q6,bt3s4q0,bt3s4q1,bt3s4q2,bt3s4q3,bt3s4q4,bt3s4q5,bt3s5q0,bt3s5q1,bt3s5q2,bt3s5q3,bt3s5q4,bt3s6,bt3s7,bt3s8,bt3s9,close3,turnX,turnY,exch,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bw3s6 : {a : Plane // a = slab 10 6 (close3 bv3 bt3)} := by
   dsimp only [id,bv3,bv3s0,bv3s1,bv3s2,bv3s3,bv3s4,bv3s5,bv3s6,bv3s7,bv3s8,bv3s9,bt3,bt3s0q0,bt3s0q1,bt3s0q2,bt3s0q3,bt3s0q4,bt3s0q5,bt3s0q6,bt3s0q7,bt3s0q8,bt3s0q9,bt3s1q0,bt3s1q1,bt3s1q2,bt3s1q3,bt3s1q4,bt3s1q5,bt3s1q6,bt3s1q7,bt3s1q8,bt3s2q0,bt3s2q1,bt3s2q2,bt3s2q3,bt3s2q4,bt3s2q5,bt3s2q6,bt3s2q7,bt3s3q0,bt3s3q1,bt3s3q2,bt3s3q3,bt3s3q4,bt3s3q5,bt3s3q6,bt3s4q0,bt3s4q1,bt3s4q2,bt3s4q3,bt3s4q4,bt3s4q5,bt3s5q0,bt3s5q1,bt3s5q2,bt3s5q3,bt3s5q4,bt3s6,bt3s7,bt3s8,bt3s9,close3,turnX,turnY,exch,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bw3s7 : {a : Plane // a = slab 10 7 (close3 bv3 bt3)} := by
   dsimp only [id,bv3,bv3s0,bv3s1,bv3s2,bv3s3,bv3s4,bv3s5,bv3s6,bv3s7,bv3s8,bv3s9,bt3,bt3s0q0,bt3s0q1,bt3s0q2,bt3s0q3,bt3s0q4,bt3s0q5,bt3s0q6,bt3s0q7,bt3s0q8,bt3s0q9,bt3s1q0,bt3s1q1,bt3s1q2,bt3s1q3,bt3s1q4,bt3s1q5,bt3s1q6,bt3s1q7,bt3s1q8,bt3s2q0,bt3s2q1,bt3s2q2,bt3s2q3,bt3s2q4,bt3s2q5,bt3s2q6,bt3s2q7,bt3s3q0,bt3s3q1,bt3s3q2,bt3s3q3,bt3s3q4,bt3s3q5,bt3s3q6,bt3s4q0,bt3s4q1,bt3s4q2,bt3s4q3,bt3s4q4,bt3s4q5,bt3s5q0,bt3s5q1,bt3s5q2,bt3s5q3,bt3s5q4,bt3s6,bt3s7,bt3s8,bt3s9,close3,turnX,turnY,exch,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bw3s8 : {a : Plane // a = slab 10 8 (close3 bv3 bt3)} := by
   dsimp only [id,bv3,bv3s0,bv3s1,bv3s2,bv3s3,bv3s4,bv3s5,bv3s6,bv3s7,bv3s8,bv3s9,bt3,bt3s0q0,bt3s0q1,bt3s0q2,bt3s0q3,bt3s0q4,bt3s0q5,bt3s0q6,bt3s0q7,bt3s0q8,bt3s0q9,bt3s1q0,bt3s1q1,bt3s1q2,bt3s1q3,bt3s1q4,bt3s1q5,bt3s1q6,bt3s1q7,bt3s1q8,bt3s2q0,bt3s2q1,bt3s2q2,bt3s2q3,bt3s2q4,bt3s2q5,bt3s2q6,bt3s2q7,bt3s3q0,bt3s3q1,bt3s3q2,bt3s3q3,bt3s3q4,bt3s3q5,bt3s3q6,bt3s4q0,bt3s4q1,bt3s4q2,bt3s4q3,bt3s4q4,bt3s4q5,bt3s5q0,bt3s5q1,bt3s5q2,bt3s5q3,bt3s5q4,bt3s6,bt3s7,bt3s8,bt3s9,close3,turnX,turnY,exch,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bw3s9 : {a : Plane // a = slab 10 9 (close3 bv3 bt3)} := by
   dsimp only [id,bv3,bv3s0,bv3s1,bv3s2,bv3s3,bv3s4,bv3s5,bv3s6,bv3s7,bv3s8,bv3s9,bt3,bt3s0q0,bt3s0q1,bt3s0q2,bt3s0q3,bt3s0q4,bt3s0q5,bt3s0q6,bt3s0q7,bt3s0q8,bt3s0q9,bt3s1q0,bt3s1q1,bt3s1q2,bt3s1q3,bt3s1q4,bt3s1q5,bt3s1q6,bt3s1q7,bt3s1q8,bt3s2q0,bt3s2q1,bt3s2q2,bt3s2q3,bt3s2q4,bt3s2q5,bt3s2q6,bt3s2q7,bt3s3q0,bt3s3q1,bt3s3q2,bt3s3q3,bt3s3q4,bt3s3q5,bt3s3q6,bt3s4q0,bt3s4q1,bt3s4q2,bt3s4q3,bt3s4q4,bt3s4q5,bt3s5q0,bt3s5q1,bt3s5q2,bt3s5q3,bt3s5q4,bt3s6,bt3s7,bt3s8,bt3s9,close3,turnX,turnY,exch,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
@@ -3682,61 +3271,51 @@ noncomputable def bw3s9 : {a : Plane // a = slab 10 9 (close3 bv3 bt3)} := by
 
 noncomputable def bw3 : Data := [bw3s0.val,bw3s1.val,bw3s2.val,bw3s3.val,bw3s4.val,bw3s5.val,bw3s6.val,bw3s7.val,bw3s8.val,bw3s9.val]
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bu4s0 : {a : Plane // a = slab 10 0 (stretch bw3)} := by
   dsimp only [id,bw3,bw3s0,bw3s1,bw3s2,bw3s3,bw3s4,bw3s5,bw3s6,bw3s7,bw3s8,bw3s9,stretch,spin,exch,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bu4s1 : {a : Plane // a = slab 10 1 (stretch bw3)} := by
   dsimp only [id,bw3,bw3s0,bw3s1,bw3s2,bw3s3,bw3s4,bw3s5,bw3s6,bw3s7,bw3s8,bw3s9,stretch,spin,exch,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bu4s2 : {a : Plane // a = slab 10 2 (stretch bw3)} := by
   dsimp only [id,bw3,bw3s0,bw3s1,bw3s2,bw3s3,bw3s4,bw3s5,bw3s6,bw3s7,bw3s8,bw3s9,stretch,spin,exch,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bu4s3 : {a : Plane // a = slab 10 3 (stretch bw3)} := by
   dsimp only [id,bw3,bw3s0,bw3s1,bw3s2,bw3s3,bw3s4,bw3s5,bw3s6,bw3s7,bw3s8,bw3s9,stretch,spin,exch,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bu4s4 : {a : Plane // a = slab 10 4 (stretch bw3)} := by
   dsimp only [id,bw3,bw3s0,bw3s1,bw3s2,bw3s3,bw3s4,bw3s5,bw3s6,bw3s7,bw3s8,bw3s9,stretch,spin,exch,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bu4s5 : {a : Plane // a = slab 10 5 (stretch bw3)} := by
   dsimp only [id,bw3,bw3s0,bw3s1,bw3s2,bw3s3,bw3s4,bw3s5,bw3s6,bw3s7,bw3s8,bw3s9,stretch,spin,exch,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bu4s6 : {a : Plane // a = slab 10 6 (stretch bw3)} := by
   dsimp only [id,bw3,bw3s0,bw3s1,bw3s2,bw3s3,bw3s4,bw3s5,bw3s6,bw3s7,bw3s8,bw3s9,stretch,spin,exch,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bu4s7 : {a : Plane // a = slab 10 7 (stretch bw3)} := by
   dsimp only [id,bw3,bw3s0,bw3s1,bw3s2,bw3s3,bw3s4,bw3s5,bw3s6,bw3s7,bw3s8,bw3s9,stretch,spin,exch,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bu4s8 : {a : Plane // a = slab 10 8 (stretch bw3)} := by
   dsimp only [id,bw3,bw3s0,bw3s1,bw3s2,bw3s3,bw3s4,bw3s5,bw3s6,bw3s7,bw3s8,bw3s9,stretch,spin,exch,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bu4s9 : {a : Plane // a = slab 10 9 (stretch bw3)} := by
   dsimp only [id,bw3,bw3s0,bw3s1,bw3s2,bw3s3,bw3s4,bw3s5,bw3s6,bw3s7,bw3s8,bw3s9,stretch,spin,exch,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
@@ -3744,61 +3323,51 @@ noncomputable def bu4s9 : {a : Plane // a = slab 10 9 (stretch bw3)} := by
 
 noncomputable def bu4 : Data := [bu4s0.val,bu4s1.val,bu4s2.val,bu4s3.val,bu4s4.val,bu4s5.val,bu4s6.val,bu4s7.val,bu4s8.val,bu4s9.val]
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bv4s0 : {a : Plane // a = slab 10 0 (close3 bw0 bu4)} := by
   dsimp only [id,bw0,bw0s0q0,bw0s0q1,bw0s0q2,bw0s0q3,bw0s0q4,bw0s0q5,bw0s0q6,bw0s0q7,bw0s0q8,bw0s0q9,bw0s1q0,bw0s1q1,bw0s1q2,bw0s1q3,bw0s1q4,bw0s1q5,bw0s1q6,bw0s1q7,bw0s1q8,bw0s2q0,bw0s2q1,bw0s2q2,bw0s2q3,bw0s2q4,bw0s2q5,bw0s2q6,bw0s2q7,bw0s3q0,bw0s3q1,bw0s3q2,bw0s3q3,bw0s3q4,bw0s3q5,bw0s3q6,bw0s4q0,bw0s4q1,bw0s4q2,bw0s4q3,bw0s4q4,bw0s4q5,bw0s5q0,bw0s5q1,bw0s5q2,bw0s5q3,bw0s5q4,bw0s6,bw0s7,bw0s8,bw0s9,bu4,bu4s0,bu4s1,bu4s2,bu4s3,bu4s4,bu4s5,bu4s6,bu4s7,bu4s8,bu4s9,close3,turnX,turnY,exch,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bv4s1 : {a : Plane // a = slab 10 1 (close3 bw0 bu4)} := by
   dsimp only [id,bw0,bw0s0q0,bw0s0q1,bw0s0q2,bw0s0q3,bw0s0q4,bw0s0q5,bw0s0q6,bw0s0q7,bw0s0q8,bw0s0q9,bw0s1q0,bw0s1q1,bw0s1q2,bw0s1q3,bw0s1q4,bw0s1q5,bw0s1q6,bw0s1q7,bw0s1q8,bw0s2q0,bw0s2q1,bw0s2q2,bw0s2q3,bw0s2q4,bw0s2q5,bw0s2q6,bw0s2q7,bw0s3q0,bw0s3q1,bw0s3q2,bw0s3q3,bw0s3q4,bw0s3q5,bw0s3q6,bw0s4q0,bw0s4q1,bw0s4q2,bw0s4q3,bw0s4q4,bw0s4q5,bw0s5q0,bw0s5q1,bw0s5q2,bw0s5q3,bw0s5q4,bw0s6,bw0s7,bw0s8,bw0s9,bu4,bu4s0,bu4s1,bu4s2,bu4s3,bu4s4,bu4s5,bu4s6,bu4s7,bu4s8,bu4s9,close3,turnX,turnY,exch,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bv4s2 : {a : Plane // a = slab 10 2 (close3 bw0 bu4)} := by
   dsimp only [id,bw0,bw0s0q0,bw0s0q1,bw0s0q2,bw0s0q3,bw0s0q4,bw0s0q5,bw0s0q6,bw0s0q7,bw0s0q8,bw0s0q9,bw0s1q0,bw0s1q1,bw0s1q2,bw0s1q3,bw0s1q4,bw0s1q5,bw0s1q6,bw0s1q7,bw0s1q8,bw0s2q0,bw0s2q1,bw0s2q2,bw0s2q3,bw0s2q4,bw0s2q5,bw0s2q6,bw0s2q7,bw0s3q0,bw0s3q1,bw0s3q2,bw0s3q3,bw0s3q4,bw0s3q5,bw0s3q6,bw0s4q0,bw0s4q1,bw0s4q2,bw0s4q3,bw0s4q4,bw0s4q5,bw0s5q0,bw0s5q1,bw0s5q2,bw0s5q3,bw0s5q4,bw0s6,bw0s7,bw0s8,bw0s9,bu4,bu4s0,bu4s1,bu4s2,bu4s3,bu4s4,bu4s5,bu4s6,bu4s7,bu4s8,bu4s9,close3,turnX,turnY,exch,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bv4s3 : {a : Plane // a = slab 10 3 (close3 bw0 bu4)} := by
   dsimp only [id,bw0,bw0s0q0,bw0s0q1,bw0s0q2,bw0s0q3,bw0s0q4,bw0s0q5,bw0s0q6,bw0s0q7,bw0s0q8,bw0s0q9,bw0s1q0,bw0s1q1,bw0s1q2,bw0s1q3,bw0s1q4,bw0s1q5,bw0s1q6,bw0s1q7,bw0s1q8,bw0s2q0,bw0s2q1,bw0s2q2,bw0s2q3,bw0s2q4,bw0s2q5,bw0s2q6,bw0s2q7,bw0s3q0,bw0s3q1,bw0s3q2,bw0s3q3,bw0s3q4,bw0s3q5,bw0s3q6,bw0s4q0,bw0s4q1,bw0s4q2,bw0s4q3,bw0s4q4,bw0s4q5,bw0s5q0,bw0s5q1,bw0s5q2,bw0s5q3,bw0s5q4,bw0s6,bw0s7,bw0s8,bw0s9,bu4,bu4s0,bu4s1,bu4s2,bu4s3,bu4s4,bu4s5,bu4s6,bu4s7,bu4s8,bu4s9,close3,turnX,turnY,exch,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bv4s4 : {a : Plane // a = slab 10 4 (close3 bw0 bu4)} := by
   dsimp only [id,bw0,bw0s0q0,bw0s0q1,bw0s0q2,bw0s0q3,bw0s0q4,bw0s0q5,bw0s0q6,bw0s0q7,bw0s0q8,bw0s0q9,bw0s1q0,bw0s1q1,bw0s1q2,bw0s1q3,bw0s1q4,bw0s1q5,bw0s1q6,bw0s1q7,bw0s1q8,bw0s2q0,bw0s2q1,bw0s2q2,bw0s2q3,bw0s2q4,bw0s2q5,bw0s2q6,bw0s2q7,bw0s3q0,bw0s3q1,bw0s3q2,bw0s3q3,bw0s3q4,bw0s3q5,bw0s3q6,bw0s4q0,bw0s4q1,bw0s4q2,bw0s4q3,bw0s4q4,bw0s4q5,bw0s5q0,bw0s5q1,bw0s5q2,bw0s5q3,bw0s5q4,bw0s6,bw0s7,bw0s8,bw0s9,bu4,bu4s0,bu4s1,bu4s2,bu4s3,bu4s4,bu4s5,bu4s6,bu4s7,bu4s8,bu4s9,close3,turnX,turnY,exch,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bv4s5 : {a : Plane // a = slab 10 5 (close3 bw0 bu4)} := by
   dsimp only [id,bw0,bw0s0q0,bw0s0q1,bw0s0q2,bw0s0q3,bw0s0q4,bw0s0q5,bw0s0q6,bw0s0q7,bw0s0q8,bw0s0q9,bw0s1q0,bw0s1q1,bw0s1q2,bw0s1q3,bw0s1q4,bw0s1q5,bw0s1q6,bw0s1q7,bw0s1q8,bw0s2q0,bw0s2q1,bw0s2q2,bw0s2q3,bw0s2q4,bw0s2q5,bw0s2q6,bw0s2q7,bw0s3q0,bw0s3q1,bw0s3q2,bw0s3q3,bw0s3q4,bw0s3q5,bw0s3q6,bw0s4q0,bw0s4q1,bw0s4q2,bw0s4q3,bw0s4q4,bw0s4q5,bw0s5q0,bw0s5q1,bw0s5q2,bw0s5q3,bw0s5q4,bw0s6,bw0s7,bw0s8,bw0s9,bu4,bu4s0,bu4s1,bu4s2,bu4s3,bu4s4,bu4s5,bu4s6,bu4s7,bu4s8,bu4s9,close3,turnX,turnY,exch,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bv4s6 : {a : Plane // a = slab 10 6 (close3 bw0 bu4)} := by
   dsimp only [id,bw0,bw0s0q0,bw0s0q1,bw0s0q2,bw0s0q3,bw0s0q4,bw0s0q5,bw0s0q6,bw0s0q7,bw0s0q8,bw0s0q9,bw0s1q0,bw0s1q1,bw0s1q2,bw0s1q3,bw0s1q4,bw0s1q5,bw0s1q6,bw0s1q7,bw0s1q8,bw0s2q0,bw0s2q1,bw0s2q2,bw0s2q3,bw0s2q4,bw0s2q5,bw0s2q6,bw0s2q7,bw0s3q0,bw0s3q1,bw0s3q2,bw0s3q3,bw0s3q4,bw0s3q5,bw0s3q6,bw0s4q0,bw0s4q1,bw0s4q2,bw0s4q3,bw0s4q4,bw0s4q5,bw0s5q0,bw0s5q1,bw0s5q2,bw0s5q3,bw0s5q4,bw0s6,bw0s7,bw0s8,bw0s9,bu4,bu4s0,bu4s1,bu4s2,bu4s3,bu4s4,bu4s5,bu4s6,bu4s7,bu4s8,bu4s9,close3,turnX,turnY,exch,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bv4s7 : {a : Plane // a = slab 10 7 (close3 bw0 bu4)} := by
   dsimp only [id,bw0,bw0s0q0,bw0s0q1,bw0s0q2,bw0s0q3,bw0s0q4,bw0s0q5,bw0s0q6,bw0s0q7,bw0s0q8,bw0s0q9,bw0s1q0,bw0s1q1,bw0s1q2,bw0s1q3,bw0s1q4,bw0s1q5,bw0s1q6,bw0s1q7,bw0s1q8,bw0s2q0,bw0s2q1,bw0s2q2,bw0s2q3,bw0s2q4,bw0s2q5,bw0s2q6,bw0s2q7,bw0s3q0,bw0s3q1,bw0s3q2,bw0s3q3,bw0s3q4,bw0s3q5,bw0s3q6,bw0s4q0,bw0s4q1,bw0s4q2,bw0s4q3,bw0s4q4,bw0s4q5,bw0s5q0,bw0s5q1,bw0s5q2,bw0s5q3,bw0s5q4,bw0s6,bw0s7,bw0s8,bw0s9,bu4,bu4s0,bu4s1,bu4s2,bu4s3,bu4s4,bu4s5,bu4s6,bu4s7,bu4s8,bu4s9,close3,turnX,turnY,exch,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bv4s8 : {a : Plane // a = slab 10 8 (close3 bw0 bu4)} := by
   dsimp only [id,bw0,bw0s0q0,bw0s0q1,bw0s0q2,bw0s0q3,bw0s0q4,bw0s0q5,bw0s0q6,bw0s0q7,bw0s0q8,bw0s0q9,bw0s1q0,bw0s1q1,bw0s1q2,bw0s1q3,bw0s1q4,bw0s1q5,bw0s1q6,bw0s1q7,bw0s1q8,bw0s2q0,bw0s2q1,bw0s2q2,bw0s2q3,bw0s2q4,bw0s2q5,bw0s2q6,bw0s2q7,bw0s3q0,bw0s3q1,bw0s3q2,bw0s3q3,bw0s3q4,bw0s3q5,bw0s3q6,bw0s4q0,bw0s4q1,bw0s4q2,bw0s4q3,bw0s4q4,bw0s4q5,bw0s5q0,bw0s5q1,bw0s5q2,bw0s5q3,bw0s5q4,bw0s6,bw0s7,bw0s8,bw0s9,bu4,bu4s0,bu4s1,bu4s2,bu4s3,bu4s4,bu4s5,bu4s6,bu4s7,bu4s8,bu4s9,close3,turnX,turnY,exch,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bv4s9 : {a : Plane // a = slab 10 9 (close3 bw0 bu4)} := by
   dsimp only [id,bw0,bw0s0q0,bw0s0q1,bw0s0q2,bw0s0q3,bw0s0q4,bw0s0q5,bw0s0q6,bw0s0q7,bw0s0q8,bw0s0q9,bw0s1q0,bw0s1q1,bw0s1q2,bw0s1q3,bw0s1q4,bw0s1q5,bw0s1q6,bw0s1q7,bw0s1q8,bw0s2q0,bw0s2q1,bw0s2q2,bw0s2q3,bw0s2q4,bw0s2q5,bw0s2q6,bw0s2q7,bw0s3q0,bw0s3q1,bw0s3q2,bw0s3q3,bw0s3q4,bw0s3q5,bw0s3q6,bw0s4q0,bw0s4q1,bw0s4q2,bw0s4q3,bw0s4q4,bw0s4q5,bw0s5q0,bw0s5q1,bw0s5q2,bw0s5q3,bw0s5q4,bw0s6,bw0s7,bw0s8,bw0s9,bu4,bu4s0,bu4s1,bu4s2,bu4s3,bu4s4,bu4s5,bu4s6,bu4s7,bu4s8,bu4s9,close3,turnX,turnY,exch,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
@@ -3806,295 +3375,246 @@ noncomputable def bv4s9 : {a : Plane // a = slab 10 9 (close3 bw0 bu4)} := by
 
 noncomputable def bv4 : Data := [bv4s0.val,bv4s1.val,bv4s2.val,bv4s3.val,bv4s4.val,bv4s5.val,bv4s6.val,bv4s7.val,bv4s8.val,bv4s9.val]
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt4s0q0 : {a : List Nat // a = row (reflect 10 99 bv4 0 0) 0 10} := by
   dsimp only [id,bv4,bv4s0,bv4s1,bv4s2,bv4s3,bv4s4,bv4s5,bv4s6,bv4s7,bv4s8,bv4s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt4s0q1 : {a : List Nat // a = row (reflect 10 99 bv4 0 1) 0 9} := by
   dsimp only [id,bv4,bv4s0,bv4s1,bv4s2,bv4s3,bv4s4,bv4s5,bv4s6,bv4s7,bv4s8,bv4s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt4s0q2 : {a : List Nat // a = row (reflect 10 99 bv4 0 2) 0 8} := by
   dsimp only [id,bv4,bv4s0,bv4s1,bv4s2,bv4s3,bv4s4,bv4s5,bv4s6,bv4s7,bv4s8,bv4s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt4s0q3 : {a : List Nat // a = row (reflect 10 99 bv4 0 3) 0 7} := by
   dsimp only [id,bv4,bv4s0,bv4s1,bv4s2,bv4s3,bv4s4,bv4s5,bv4s6,bv4s7,bv4s8,bv4s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt4s0q4 : {a : List Nat // a = row (reflect 10 99 bv4 0 4) 0 6} := by
   dsimp only [id,bv4,bv4s0,bv4s1,bv4s2,bv4s3,bv4s4,bv4s5,bv4s6,bv4s7,bv4s8,bv4s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt4s0q5 : {a : List Nat // a = row (reflect 10 99 bv4 0 5) 0 5} := by
   dsimp only [id,bv4,bv4s0,bv4s1,bv4s2,bv4s3,bv4s4,bv4s5,bv4s6,bv4s7,bv4s8,bv4s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt4s0q6 : {a : List Nat // a = row (reflect 10 99 bv4 0 6) 0 4} := by
   dsimp only [id,bv4,bv4s0,bv4s1,bv4s2,bv4s3,bv4s4,bv4s5,bv4s6,bv4s7,bv4s8,bv4s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt4s0q7 : {a : List Nat // a = row (reflect 10 99 bv4 0 7) 0 3} := by
   dsimp only [id,bv4,bv4s0,bv4s1,bv4s2,bv4s3,bv4s4,bv4s5,bv4s6,bv4s7,bv4s8,bv4s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt4s0q8 : {a : List Nat // a = row (reflect 10 99 bv4 0 8) 0 2} := by
   dsimp only [id,bv4,bv4s0,bv4s1,bv4s2,bv4s3,bv4s4,bv4s5,bv4s6,bv4s7,bv4s8,bv4s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt4s0q9 : {a : List Nat // a = row (reflect 10 99 bv4 0 9) 0 1} := by
   dsimp only [id,bv4,bv4s0,bv4s1,bv4s2,bv4s3,bv4s4,bv4s5,bv4s6,bv4s7,bv4s8,bv4s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt4s1q0 : {a : List Nat // a = row (reflect 10 99 bv4 1 0) 0 9} := by
   dsimp only [id,bv4,bv4s0,bv4s1,bv4s2,bv4s3,bv4s4,bv4s5,bv4s6,bv4s7,bv4s8,bv4s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt4s1q1 : {a : List Nat // a = row (reflect 10 99 bv4 1 1) 0 8} := by
   dsimp only [id,bv4,bv4s0,bv4s1,bv4s2,bv4s3,bv4s4,bv4s5,bv4s6,bv4s7,bv4s8,bv4s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt4s1q2 : {a : List Nat // a = row (reflect 10 99 bv4 1 2) 0 7} := by
   dsimp only [id,bv4,bv4s0,bv4s1,bv4s2,bv4s3,bv4s4,bv4s5,bv4s6,bv4s7,bv4s8,bv4s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt4s1q3 : {a : List Nat // a = row (reflect 10 99 bv4 1 3) 0 6} := by
   dsimp only [id,bv4,bv4s0,bv4s1,bv4s2,bv4s3,bv4s4,bv4s5,bv4s6,bv4s7,bv4s8,bv4s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt4s1q4 : {a : List Nat // a = row (reflect 10 99 bv4 1 4) 0 5} := by
   dsimp only [id,bv4,bv4s0,bv4s1,bv4s2,bv4s3,bv4s4,bv4s5,bv4s6,bv4s7,bv4s8,bv4s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt4s1q5 : {a : List Nat // a = row (reflect 10 99 bv4 1 5) 0 4} := by
   dsimp only [id,bv4,bv4s0,bv4s1,bv4s2,bv4s3,bv4s4,bv4s5,bv4s6,bv4s7,bv4s8,bv4s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt4s1q6 : {a : List Nat // a = row (reflect 10 99 bv4 1 6) 0 3} := by
   dsimp only [id,bv4,bv4s0,bv4s1,bv4s2,bv4s3,bv4s4,bv4s5,bv4s6,bv4s7,bv4s8,bv4s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt4s1q7 : {a : List Nat // a = row (reflect 10 99 bv4 1 7) 0 2} := by
   dsimp only [id,bv4,bv4s0,bv4s1,bv4s2,bv4s3,bv4s4,bv4s5,bv4s6,bv4s7,bv4s8,bv4s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt4s1q8 : {a : List Nat // a = row (reflect 10 99 bv4 1 8) 0 1} := by
   dsimp only [id,bv4,bv4s0,bv4s1,bv4s2,bv4s3,bv4s4,bv4s5,bv4s6,bv4s7,bv4s8,bv4s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt4s2q0 : {a : List Nat // a = row (reflect 10 99 bv4 2 0) 0 8} := by
   dsimp only [id,bv4,bv4s0,bv4s1,bv4s2,bv4s3,bv4s4,bv4s5,bv4s6,bv4s7,bv4s8,bv4s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt4s2q1 : {a : List Nat // a = row (reflect 10 99 bv4 2 1) 0 7} := by
   dsimp only [id,bv4,bv4s0,bv4s1,bv4s2,bv4s3,bv4s4,bv4s5,bv4s6,bv4s7,bv4s8,bv4s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt4s2q2 : {a : List Nat // a = row (reflect 10 99 bv4 2 2) 0 6} := by
   dsimp only [id,bv4,bv4s0,bv4s1,bv4s2,bv4s3,bv4s4,bv4s5,bv4s6,bv4s7,bv4s8,bv4s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt4s2q3 : {a : List Nat // a = row (reflect 10 99 bv4 2 3) 0 5} := by
   dsimp only [id,bv4,bv4s0,bv4s1,bv4s2,bv4s3,bv4s4,bv4s5,bv4s6,bv4s7,bv4s8,bv4s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt4s2q4 : {a : List Nat // a = row (reflect 10 99 bv4 2 4) 0 4} := by
   dsimp only [id,bv4,bv4s0,bv4s1,bv4s2,bv4s3,bv4s4,bv4s5,bv4s6,bv4s7,bv4s8,bv4s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt4s2q5 : {a : List Nat // a = row (reflect 10 99 bv4 2 5) 0 3} := by
   dsimp only [id,bv4,bv4s0,bv4s1,bv4s2,bv4s3,bv4s4,bv4s5,bv4s6,bv4s7,bv4s8,bv4s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt4s2q6 : {a : List Nat // a = row (reflect 10 99 bv4 2 6) 0 2} := by
   dsimp only [id,bv4,bv4s0,bv4s1,bv4s2,bv4s3,bv4s4,bv4s5,bv4s6,bv4s7,bv4s8,bv4s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt4s2q7 : {a : List Nat // a = row (reflect 10 99 bv4 2 7) 0 1} := by
   dsimp only [id,bv4,bv4s0,bv4s1,bv4s2,bv4s3,bv4s4,bv4s5,bv4s6,bv4s7,bv4s8,bv4s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt4s3q0 : {a : List Nat // a = row (reflect 10 99 bv4 3 0) 0 7} := by
   dsimp only [id,bv4,bv4s0,bv4s1,bv4s2,bv4s3,bv4s4,bv4s5,bv4s6,bv4s7,bv4s8,bv4s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt4s3q1 : {a : List Nat // a = row (reflect 10 99 bv4 3 1) 0 6} := by
   dsimp only [id,bv4,bv4s0,bv4s1,bv4s2,bv4s3,bv4s4,bv4s5,bv4s6,bv4s7,bv4s8,bv4s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt4s3q2 : {a : List Nat // a = row (reflect 10 99 bv4 3 2) 0 5} := by
   dsimp only [id,bv4,bv4s0,bv4s1,bv4s2,bv4s3,bv4s4,bv4s5,bv4s6,bv4s7,bv4s8,bv4s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt4s3q3 : {a : List Nat // a = row (reflect 10 99 bv4 3 3) 0 4} := by
   dsimp only [id,bv4,bv4s0,bv4s1,bv4s2,bv4s3,bv4s4,bv4s5,bv4s6,bv4s7,bv4s8,bv4s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt4s3q4 : {a : List Nat // a = row (reflect 10 99 bv4 3 4) 0 3} := by
   dsimp only [id,bv4,bv4s0,bv4s1,bv4s2,bv4s3,bv4s4,bv4s5,bv4s6,bv4s7,bv4s8,bv4s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt4s3q5 : {a : List Nat // a = row (reflect 10 99 bv4 3 5) 0 2} := by
   dsimp only [id,bv4,bv4s0,bv4s1,bv4s2,bv4s3,bv4s4,bv4s5,bv4s6,bv4s7,bv4s8,bv4s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt4s3q6 : {a : List Nat // a = row (reflect 10 99 bv4 3 6) 0 1} := by
   dsimp only [id,bv4,bv4s0,bv4s1,bv4s2,bv4s3,bv4s4,bv4s5,bv4s6,bv4s7,bv4s8,bv4s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt4s4q0 : {a : List Nat // a = row (reflect 10 99 bv4 4 0) 0 6} := by
   dsimp only [id,bv4,bv4s0,bv4s1,bv4s2,bv4s3,bv4s4,bv4s5,bv4s6,bv4s7,bv4s8,bv4s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt4s4q1 : {a : List Nat // a = row (reflect 10 99 bv4 4 1) 0 5} := by
   dsimp only [id,bv4,bv4s0,bv4s1,bv4s2,bv4s3,bv4s4,bv4s5,bv4s6,bv4s7,bv4s8,bv4s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt4s4q2 : {a : List Nat // a = row (reflect 10 99 bv4 4 2) 0 4} := by
   dsimp only [id,bv4,bv4s0,bv4s1,bv4s2,bv4s3,bv4s4,bv4s5,bv4s6,bv4s7,bv4s8,bv4s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt4s4q3 : {a : List Nat // a = row (reflect 10 99 bv4 4 3) 0 3} := by
   dsimp only [id,bv4,bv4s0,bv4s1,bv4s2,bv4s3,bv4s4,bv4s5,bv4s6,bv4s7,bv4s8,bv4s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt4s4q4 : {a : List Nat // a = row (reflect 10 99 bv4 4 4) 0 2} := by
   dsimp only [id,bv4,bv4s0,bv4s1,bv4s2,bv4s3,bv4s4,bv4s5,bv4s6,bv4s7,bv4s8,bv4s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt4s4q5 : {a : List Nat // a = row (reflect 10 99 bv4 4 5) 0 1} := by
   dsimp only [id,bv4,bv4s0,bv4s1,bv4s2,bv4s3,bv4s4,bv4s5,bv4s6,bv4s7,bv4s8,bv4s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt4s5q0 : {a : List Nat // a = row (reflect 10 99 bv4 5 0) 0 5} := by
   dsimp only [id,bv4,bv4s0,bv4s1,bv4s2,bv4s3,bv4s4,bv4s5,bv4s6,bv4s7,bv4s8,bv4s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt4s5q1 : {a : List Nat // a = row (reflect 10 99 bv4 5 1) 0 4} := by
   dsimp only [id,bv4,bv4s0,bv4s1,bv4s2,bv4s3,bv4s4,bv4s5,bv4s6,bv4s7,bv4s8,bv4s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt4s5q2 : {a : List Nat // a = row (reflect 10 99 bv4 5 2) 0 3} := by
   dsimp only [id,bv4,bv4s0,bv4s1,bv4s2,bv4s3,bv4s4,bv4s5,bv4s6,bv4s7,bv4s8,bv4s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt4s5q3 : {a : List Nat // a = row (reflect 10 99 bv4 5 3) 0 2} := by
   dsimp only [id,bv4,bv4s0,bv4s1,bv4s2,bv4s3,bv4s4,bv4s5,bv4s6,bv4s7,bv4s8,bv4s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt4s5q4 : {a : List Nat // a = row (reflect 10 99 bv4 5 4) 0 1} := by
   dsimp only [id,bv4,bv4s0,bv4s1,bv4s2,bv4s3,bv4s4,bv4s5,bv4s6,bv4s7,bv4s8,bv4s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt4s6 : {a : Plane // a = slab 10 6 (reflect 10 99 bv4)} := by
   dsimp only [id,bv4,bv4s0,bv4s1,bv4s2,bv4s3,bv4s4,bv4s5,bv4s6,bv4s7,bv4s8,bv4s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt4s7 : {a : Plane // a = slab 10 7 (reflect 10 99 bv4)} := by
   dsimp only [id,bv4,bv4s0,bv4s1,bv4s2,bv4s3,bv4s4,bv4s5,bv4s6,bv4s7,bv4s8,bv4s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt4s8 : {a : Plane // a = slab 10 8 (reflect 10 99 bv4)} := by
   dsimp only [id,bv4,bv4s0,bv4s1,bv4s2,bv4s3,bv4s4,bv4s5,bv4s6,bv4s7,bv4s8,bv4s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt4s9 : {a : Plane // a = slab 10 9 (reflect 10 99 bv4)} := by
   dsimp only [id,bv4,bv4s0,bv4s1,bv4s2,bv4s3,bv4s4,bv4s5,bv4s6,bv4s7,bv4s8,bv4s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
@@ -4102,61 +3622,51 @@ noncomputable def bt4s9 : {a : Plane // a = slab 10 9 (reflect 10 99 bv4)} := by
 
 noncomputable def bt4 : Data := [[bt4s0q0.val,bt4s0q1.val,bt4s0q2.val,bt4s0q3.val,bt4s0q4.val,bt4s0q5.val,bt4s0q6.val,bt4s0q7.val,bt4s0q8.val,bt4s0q9.val],[bt4s1q0.val,bt4s1q1.val,bt4s1q2.val,bt4s1q3.val,bt4s1q4.val,bt4s1q5.val,bt4s1q6.val,bt4s1q7.val,bt4s1q8.val],[bt4s2q0.val,bt4s2q1.val,bt4s2q2.val,bt4s2q3.val,bt4s2q4.val,bt4s2q5.val,bt4s2q6.val,bt4s2q7.val],[bt4s3q0.val,bt4s3q1.val,bt4s3q2.val,bt4s3q3.val,bt4s3q4.val,bt4s3q5.val,bt4s3q6.val],[bt4s4q0.val,bt4s4q1.val,bt4s4q2.val,bt4s4q3.val,bt4s4q4.val,bt4s4q5.val],[bt4s5q0.val,bt4s5q1.val,bt4s5q2.val,bt4s5q3.val,bt4s5q4.val],bt4s6.val,bt4s7.val,bt4s8.val,bt4s9.val]
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bw4s0 : {a : Plane // a = slab 10 0 (close3 bv4 bt4)} := by
   dsimp only [id,bv4,bv4s0,bv4s1,bv4s2,bv4s3,bv4s4,bv4s5,bv4s6,bv4s7,bv4s8,bv4s9,bt4,bt4s0q0,bt4s0q1,bt4s0q2,bt4s0q3,bt4s0q4,bt4s0q5,bt4s0q6,bt4s0q7,bt4s0q8,bt4s0q9,bt4s1q0,bt4s1q1,bt4s1q2,bt4s1q3,bt4s1q4,bt4s1q5,bt4s1q6,bt4s1q7,bt4s1q8,bt4s2q0,bt4s2q1,bt4s2q2,bt4s2q3,bt4s2q4,bt4s2q5,bt4s2q6,bt4s2q7,bt4s3q0,bt4s3q1,bt4s3q2,bt4s3q3,bt4s3q4,bt4s3q5,bt4s3q6,bt4s4q0,bt4s4q1,bt4s4q2,bt4s4q3,bt4s4q4,bt4s4q5,bt4s5q0,bt4s5q1,bt4s5q2,bt4s5q3,bt4s5q4,bt4s6,bt4s7,bt4s8,bt4s9,close3,turnX,turnY,exch,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bw4s1 : {a : Plane // a = slab 10 1 (close3 bv4 bt4)} := by
   dsimp only [id,bv4,bv4s0,bv4s1,bv4s2,bv4s3,bv4s4,bv4s5,bv4s6,bv4s7,bv4s8,bv4s9,bt4,bt4s0q0,bt4s0q1,bt4s0q2,bt4s0q3,bt4s0q4,bt4s0q5,bt4s0q6,bt4s0q7,bt4s0q8,bt4s0q9,bt4s1q0,bt4s1q1,bt4s1q2,bt4s1q3,bt4s1q4,bt4s1q5,bt4s1q6,bt4s1q7,bt4s1q8,bt4s2q0,bt4s2q1,bt4s2q2,bt4s2q3,bt4s2q4,bt4s2q5,bt4s2q6,bt4s2q7,bt4s3q0,bt4s3q1,bt4s3q2,bt4s3q3,bt4s3q4,bt4s3q5,bt4s3q6,bt4s4q0,bt4s4q1,bt4s4q2,bt4s4q3,bt4s4q4,bt4s4q5,bt4s5q0,bt4s5q1,bt4s5q2,bt4s5q3,bt4s5q4,bt4s6,bt4s7,bt4s8,bt4s9,close3,turnX,turnY,exch,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bw4s2 : {a : Plane // a = slab 10 2 (close3 bv4 bt4)} := by
   dsimp only [id,bv4,bv4s0,bv4s1,bv4s2,bv4s3,bv4s4,bv4s5,bv4s6,bv4s7,bv4s8,bv4s9,bt4,bt4s0q0,bt4s0q1,bt4s0q2,bt4s0q3,bt4s0q4,bt4s0q5,bt4s0q6,bt4s0q7,bt4s0q8,bt4s0q9,bt4s1q0,bt4s1q1,bt4s1q2,bt4s1q3,bt4s1q4,bt4s1q5,bt4s1q6,bt4s1q7,bt4s1q8,bt4s2q0,bt4s2q1,bt4s2q2,bt4s2q3,bt4s2q4,bt4s2q5,bt4s2q6,bt4s2q7,bt4s3q0,bt4s3q1,bt4s3q2,bt4s3q3,bt4s3q4,bt4s3q5,bt4s3q6,bt4s4q0,bt4s4q1,bt4s4q2,bt4s4q3,bt4s4q4,bt4s4q5,bt4s5q0,bt4s5q1,bt4s5q2,bt4s5q3,bt4s5q4,bt4s6,bt4s7,bt4s8,bt4s9,close3,turnX,turnY,exch,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bw4s3 : {a : Plane // a = slab 10 3 (close3 bv4 bt4)} := by
   dsimp only [id,bv4,bv4s0,bv4s1,bv4s2,bv4s3,bv4s4,bv4s5,bv4s6,bv4s7,bv4s8,bv4s9,bt4,bt4s0q0,bt4s0q1,bt4s0q2,bt4s0q3,bt4s0q4,bt4s0q5,bt4s0q6,bt4s0q7,bt4s0q8,bt4s0q9,bt4s1q0,bt4s1q1,bt4s1q2,bt4s1q3,bt4s1q4,bt4s1q5,bt4s1q6,bt4s1q7,bt4s1q8,bt4s2q0,bt4s2q1,bt4s2q2,bt4s2q3,bt4s2q4,bt4s2q5,bt4s2q6,bt4s2q7,bt4s3q0,bt4s3q1,bt4s3q2,bt4s3q3,bt4s3q4,bt4s3q5,bt4s3q6,bt4s4q0,bt4s4q1,bt4s4q2,bt4s4q3,bt4s4q4,bt4s4q5,bt4s5q0,bt4s5q1,bt4s5q2,bt4s5q3,bt4s5q4,bt4s6,bt4s7,bt4s8,bt4s9,close3,turnX,turnY,exch,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bw4s4 : {a : Plane // a = slab 10 4 (close3 bv4 bt4)} := by
   dsimp only [id,bv4,bv4s0,bv4s1,bv4s2,bv4s3,bv4s4,bv4s5,bv4s6,bv4s7,bv4s8,bv4s9,bt4,bt4s0q0,bt4s0q1,bt4s0q2,bt4s0q3,bt4s0q4,bt4s0q5,bt4s0q6,bt4s0q7,bt4s0q8,bt4s0q9,bt4s1q0,bt4s1q1,bt4s1q2,bt4s1q3,bt4s1q4,bt4s1q5,bt4s1q6,bt4s1q7,bt4s1q8,bt4s2q0,bt4s2q1,bt4s2q2,bt4s2q3,bt4s2q4,bt4s2q5,bt4s2q6,bt4s2q7,bt4s3q0,bt4s3q1,bt4s3q2,bt4s3q3,bt4s3q4,bt4s3q5,bt4s3q6,bt4s4q0,bt4s4q1,bt4s4q2,bt4s4q3,bt4s4q4,bt4s4q5,bt4s5q0,bt4s5q1,bt4s5q2,bt4s5q3,bt4s5q4,bt4s6,bt4s7,bt4s8,bt4s9,close3,turnX,turnY,exch,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bw4s5 : {a : Plane // a = slab 10 5 (close3 bv4 bt4)} := by
   dsimp only [id,bv4,bv4s0,bv4s1,bv4s2,bv4s3,bv4s4,bv4s5,bv4s6,bv4s7,bv4s8,bv4s9,bt4,bt4s0q0,bt4s0q1,bt4s0q2,bt4s0q3,bt4s0q4,bt4s0q5,bt4s0q6,bt4s0q7,bt4s0q8,bt4s0q9,bt4s1q0,bt4s1q1,bt4s1q2,bt4s1q3,bt4s1q4,bt4s1q5,bt4s1q6,bt4s1q7,bt4s1q8,bt4s2q0,bt4s2q1,bt4s2q2,bt4s2q3,bt4s2q4,bt4s2q5,bt4s2q6,bt4s2q7,bt4s3q0,bt4s3q1,bt4s3q2,bt4s3q3,bt4s3q4,bt4s3q5,bt4s3q6,bt4s4q0,bt4s4q1,bt4s4q2,bt4s4q3,bt4s4q4,bt4s4q5,bt4s5q0,bt4s5q1,bt4s5q2,bt4s5q3,bt4s5q4,bt4s6,bt4s7,bt4s8,bt4s9,close3,turnX,turnY,exch,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bw4s6 : {a : Plane // a = slab 10 6 (close3 bv4 bt4)} := by
   dsimp only [id,bv4,bv4s0,bv4s1,bv4s2,bv4s3,bv4s4,bv4s5,bv4s6,bv4s7,bv4s8,bv4s9,bt4,bt4s0q0,bt4s0q1,bt4s0q2,bt4s0q3,bt4s0q4,bt4s0q5,bt4s0q6,bt4s0q7,bt4s0q8,bt4s0q9,bt4s1q0,bt4s1q1,bt4s1q2,bt4s1q3,bt4s1q4,bt4s1q5,bt4s1q6,bt4s1q7,bt4s1q8,bt4s2q0,bt4s2q1,bt4s2q2,bt4s2q3,bt4s2q4,bt4s2q5,bt4s2q6,bt4s2q7,bt4s3q0,bt4s3q1,bt4s3q2,bt4s3q3,bt4s3q4,bt4s3q5,bt4s3q6,bt4s4q0,bt4s4q1,bt4s4q2,bt4s4q3,bt4s4q4,bt4s4q5,bt4s5q0,bt4s5q1,bt4s5q2,bt4s5q3,bt4s5q4,bt4s6,bt4s7,bt4s8,bt4s9,close3,turnX,turnY,exch,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bw4s7 : {a : Plane // a = slab 10 7 (close3 bv4 bt4)} := by
   dsimp only [id,bv4,bv4s0,bv4s1,bv4s2,bv4s3,bv4s4,bv4s5,bv4s6,bv4s7,bv4s8,bv4s9,bt4,bt4s0q0,bt4s0q1,bt4s0q2,bt4s0q3,bt4s0q4,bt4s0q5,bt4s0q6,bt4s0q7,bt4s0q8,bt4s0q9,bt4s1q0,bt4s1q1,bt4s1q2,bt4s1q3,bt4s1q4,bt4s1q5,bt4s1q6,bt4s1q7,bt4s1q8,bt4s2q0,bt4s2q1,bt4s2q2,bt4s2q3,bt4s2q4,bt4s2q5,bt4s2q6,bt4s2q7,bt4s3q0,bt4s3q1,bt4s3q2,bt4s3q3,bt4s3q4,bt4s3q5,bt4s3q6,bt4s4q0,bt4s4q1,bt4s4q2,bt4s4q3,bt4s4q4,bt4s4q5,bt4s5q0,bt4s5q1,bt4s5q2,bt4s5q3,bt4s5q4,bt4s6,bt4s7,bt4s8,bt4s9,close3,turnX,turnY,exch,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bw4s8 : {a : Plane // a = slab 10 8 (close3 bv4 bt4)} := by
   dsimp only [id,bv4,bv4s0,bv4s1,bv4s2,bv4s3,bv4s4,bv4s5,bv4s6,bv4s7,bv4s8,bv4s9,bt4,bt4s0q0,bt4s0q1,bt4s0q2,bt4s0q3,bt4s0q4,bt4s0q5,bt4s0q6,bt4s0q7,bt4s0q8,bt4s0q9,bt4s1q0,bt4s1q1,bt4s1q2,bt4s1q3,bt4s1q4,bt4s1q5,bt4s1q6,bt4s1q7,bt4s1q8,bt4s2q0,bt4s2q1,bt4s2q2,bt4s2q3,bt4s2q4,bt4s2q5,bt4s2q6,bt4s2q7,bt4s3q0,bt4s3q1,bt4s3q2,bt4s3q3,bt4s3q4,bt4s3q5,bt4s3q6,bt4s4q0,bt4s4q1,bt4s4q2,bt4s4q3,bt4s4q4,bt4s4q5,bt4s5q0,bt4s5q1,bt4s5q2,bt4s5q3,bt4s5q4,bt4s6,bt4s7,bt4s8,bt4s9,close3,turnX,turnY,exch,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bw4s9 : {a : Plane // a = slab 10 9 (close3 bv4 bt4)} := by
   dsimp only [id,bv4,bv4s0,bv4s1,bv4s2,bv4s3,bv4s4,bv4s5,bv4s6,bv4s7,bv4s8,bv4s9,bt4,bt4s0q0,bt4s0q1,bt4s0q2,bt4s0q3,bt4s0q4,bt4s0q5,bt4s0q6,bt4s0q7,bt4s0q8,bt4s0q9,bt4s1q0,bt4s1q1,bt4s1q2,bt4s1q3,bt4s1q4,bt4s1q5,bt4s1q6,bt4s1q7,bt4s1q8,bt4s2q0,bt4s2q1,bt4s2q2,bt4s2q3,bt4s2q4,bt4s2q5,bt4s2q6,bt4s2q7,bt4s3q0,bt4s3q1,bt4s3q2,bt4s3q3,bt4s3q4,bt4s3q5,bt4s3q6,bt4s4q0,bt4s4q1,bt4s4q2,bt4s4q3,bt4s4q4,bt4s4q5,bt4s5q0,bt4s5q1,bt4s5q2,bt4s5q3,bt4s5q4,bt4s6,bt4s7,bt4s8,bt4s9,close3,turnX,turnY,exch,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
@@ -4164,61 +3674,51 @@ noncomputable def bw4s9 : {a : Plane // a = slab 10 9 (close3 bv4 bt4)} := by
 
 noncomputable def bw4 : Data := [bw4s0.val,bw4s1.val,bw4s2.val,bw4s3.val,bw4s4.val,bw4s5.val,bw4s6.val,bw4s7.val,bw4s8.val,bw4s9.val]
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bu5s0 : {a : Plane // a = slab 10 0 (stretch bw4)} := by
   dsimp only [id,bw4,bw4s0,bw4s1,bw4s2,bw4s3,bw4s4,bw4s5,bw4s6,bw4s7,bw4s8,bw4s9,stretch,spin,exch,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bu5s1 : {a : Plane // a = slab 10 1 (stretch bw4)} := by
   dsimp only [id,bw4,bw4s0,bw4s1,bw4s2,bw4s3,bw4s4,bw4s5,bw4s6,bw4s7,bw4s8,bw4s9,stretch,spin,exch,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bu5s2 : {a : Plane // a = slab 10 2 (stretch bw4)} := by
   dsimp only [id,bw4,bw4s0,bw4s1,bw4s2,bw4s3,bw4s4,bw4s5,bw4s6,bw4s7,bw4s8,bw4s9,stretch,spin,exch,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bu5s3 : {a : Plane // a = slab 10 3 (stretch bw4)} := by
   dsimp only [id,bw4,bw4s0,bw4s1,bw4s2,bw4s3,bw4s4,bw4s5,bw4s6,bw4s7,bw4s8,bw4s9,stretch,spin,exch,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bu5s4 : {a : Plane // a = slab 10 4 (stretch bw4)} := by
   dsimp only [id,bw4,bw4s0,bw4s1,bw4s2,bw4s3,bw4s4,bw4s5,bw4s6,bw4s7,bw4s8,bw4s9,stretch,spin,exch,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bu5s5 : {a : Plane // a = slab 10 5 (stretch bw4)} := by
   dsimp only [id,bw4,bw4s0,bw4s1,bw4s2,bw4s3,bw4s4,bw4s5,bw4s6,bw4s7,bw4s8,bw4s9,stretch,spin,exch,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bu5s6 : {a : Plane // a = slab 10 6 (stretch bw4)} := by
   dsimp only [id,bw4,bw4s0,bw4s1,bw4s2,bw4s3,bw4s4,bw4s5,bw4s6,bw4s7,bw4s8,bw4s9,stretch,spin,exch,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bu5s7 : {a : Plane // a = slab 10 7 (stretch bw4)} := by
   dsimp only [id,bw4,bw4s0,bw4s1,bw4s2,bw4s3,bw4s4,bw4s5,bw4s6,bw4s7,bw4s8,bw4s9,stretch,spin,exch,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bu5s8 : {a : Plane // a = slab 10 8 (stretch bw4)} := by
   dsimp only [id,bw4,bw4s0,bw4s1,bw4s2,bw4s3,bw4s4,bw4s5,bw4s6,bw4s7,bw4s8,bw4s9,stretch,spin,exch,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bu5s9 : {a : Plane // a = slab 10 9 (stretch bw4)} := by
   dsimp only [id,bw4,bw4s0,bw4s1,bw4s2,bw4s3,bw4s4,bw4s5,bw4s6,bw4s7,bw4s8,bw4s9,stretch,spin,exch,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
@@ -4226,61 +3726,51 @@ noncomputable def bu5s9 : {a : Plane // a = slab 10 9 (stretch bw4)} := by
 
 noncomputable def bu5 : Data := [bu5s0.val,bu5s1.val,bu5s2.val,bu5s3.val,bu5s4.val,bu5s5.val,bu5s6.val,bu5s7.val,bu5s8.val,bu5s9.val]
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bv5s0 : {a : Plane // a = slab 10 0 (close3 bw0 bu5)} := by
   dsimp only [id,bw0,bw0s0q0,bw0s0q1,bw0s0q2,bw0s0q3,bw0s0q4,bw0s0q5,bw0s0q6,bw0s0q7,bw0s0q8,bw0s0q9,bw0s1q0,bw0s1q1,bw0s1q2,bw0s1q3,bw0s1q4,bw0s1q5,bw0s1q6,bw0s1q7,bw0s1q8,bw0s2q0,bw0s2q1,bw0s2q2,bw0s2q3,bw0s2q4,bw0s2q5,bw0s2q6,bw0s2q7,bw0s3q0,bw0s3q1,bw0s3q2,bw0s3q3,bw0s3q4,bw0s3q5,bw0s3q6,bw0s4q0,bw0s4q1,bw0s4q2,bw0s4q3,bw0s4q4,bw0s4q5,bw0s5q0,bw0s5q1,bw0s5q2,bw0s5q3,bw0s5q4,bw0s6,bw0s7,bw0s8,bw0s9,bu5,bu5s0,bu5s1,bu5s2,bu5s3,bu5s4,bu5s5,bu5s6,bu5s7,bu5s8,bu5s9,close3,turnX,turnY,exch,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bv5s1 : {a : Plane // a = slab 10 1 (close3 bw0 bu5)} := by
   dsimp only [id,bw0,bw0s0q0,bw0s0q1,bw0s0q2,bw0s0q3,bw0s0q4,bw0s0q5,bw0s0q6,bw0s0q7,bw0s0q8,bw0s0q9,bw0s1q0,bw0s1q1,bw0s1q2,bw0s1q3,bw0s1q4,bw0s1q5,bw0s1q6,bw0s1q7,bw0s1q8,bw0s2q0,bw0s2q1,bw0s2q2,bw0s2q3,bw0s2q4,bw0s2q5,bw0s2q6,bw0s2q7,bw0s3q0,bw0s3q1,bw0s3q2,bw0s3q3,bw0s3q4,bw0s3q5,bw0s3q6,bw0s4q0,bw0s4q1,bw0s4q2,bw0s4q3,bw0s4q4,bw0s4q5,bw0s5q0,bw0s5q1,bw0s5q2,bw0s5q3,bw0s5q4,bw0s6,bw0s7,bw0s8,bw0s9,bu5,bu5s0,bu5s1,bu5s2,bu5s3,bu5s4,bu5s5,bu5s6,bu5s7,bu5s8,bu5s9,close3,turnX,turnY,exch,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bv5s2 : {a : Plane // a = slab 10 2 (close3 bw0 bu5)} := by
   dsimp only [id,bw0,bw0s0q0,bw0s0q1,bw0s0q2,bw0s0q3,bw0s0q4,bw0s0q5,bw0s0q6,bw0s0q7,bw0s0q8,bw0s0q9,bw0s1q0,bw0s1q1,bw0s1q2,bw0s1q3,bw0s1q4,bw0s1q5,bw0s1q6,bw0s1q7,bw0s1q8,bw0s2q0,bw0s2q1,bw0s2q2,bw0s2q3,bw0s2q4,bw0s2q5,bw0s2q6,bw0s2q7,bw0s3q0,bw0s3q1,bw0s3q2,bw0s3q3,bw0s3q4,bw0s3q5,bw0s3q6,bw0s4q0,bw0s4q1,bw0s4q2,bw0s4q3,bw0s4q4,bw0s4q5,bw0s5q0,bw0s5q1,bw0s5q2,bw0s5q3,bw0s5q4,bw0s6,bw0s7,bw0s8,bw0s9,bu5,bu5s0,bu5s1,bu5s2,bu5s3,bu5s4,bu5s5,bu5s6,bu5s7,bu5s8,bu5s9,close3,turnX,turnY,exch,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bv5s3 : {a : Plane // a = slab 10 3 (close3 bw0 bu5)} := by
   dsimp only [id,bw0,bw0s0q0,bw0s0q1,bw0s0q2,bw0s0q3,bw0s0q4,bw0s0q5,bw0s0q6,bw0s0q7,bw0s0q8,bw0s0q9,bw0s1q0,bw0s1q1,bw0s1q2,bw0s1q3,bw0s1q4,bw0s1q5,bw0s1q6,bw0s1q7,bw0s1q8,bw0s2q0,bw0s2q1,bw0s2q2,bw0s2q3,bw0s2q4,bw0s2q5,bw0s2q6,bw0s2q7,bw0s3q0,bw0s3q1,bw0s3q2,bw0s3q3,bw0s3q4,bw0s3q5,bw0s3q6,bw0s4q0,bw0s4q1,bw0s4q2,bw0s4q3,bw0s4q4,bw0s4q5,bw0s5q0,bw0s5q1,bw0s5q2,bw0s5q3,bw0s5q4,bw0s6,bw0s7,bw0s8,bw0s9,bu5,bu5s0,bu5s1,bu5s2,bu5s3,bu5s4,bu5s5,bu5s6,bu5s7,bu5s8,bu5s9,close3,turnX,turnY,exch,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bv5s4 : {a : Plane // a = slab 10 4 (close3 bw0 bu5)} := by
   dsimp only [id,bw0,bw0s0q0,bw0s0q1,bw0s0q2,bw0s0q3,bw0s0q4,bw0s0q5,bw0s0q6,bw0s0q7,bw0s0q8,bw0s0q9,bw0s1q0,bw0s1q1,bw0s1q2,bw0s1q3,bw0s1q4,bw0s1q5,bw0s1q6,bw0s1q7,bw0s1q8,bw0s2q0,bw0s2q1,bw0s2q2,bw0s2q3,bw0s2q4,bw0s2q5,bw0s2q6,bw0s2q7,bw0s3q0,bw0s3q1,bw0s3q2,bw0s3q3,bw0s3q4,bw0s3q5,bw0s3q6,bw0s4q0,bw0s4q1,bw0s4q2,bw0s4q3,bw0s4q4,bw0s4q5,bw0s5q0,bw0s5q1,bw0s5q2,bw0s5q3,bw0s5q4,bw0s6,bw0s7,bw0s8,bw0s9,bu5,bu5s0,bu5s1,bu5s2,bu5s3,bu5s4,bu5s5,bu5s6,bu5s7,bu5s8,bu5s9,close3,turnX,turnY,exch,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bv5s5 : {a : Plane // a = slab 10 5 (close3 bw0 bu5)} := by
   dsimp only [id,bw0,bw0s0q0,bw0s0q1,bw0s0q2,bw0s0q3,bw0s0q4,bw0s0q5,bw0s0q6,bw0s0q7,bw0s0q8,bw0s0q9,bw0s1q0,bw0s1q1,bw0s1q2,bw0s1q3,bw0s1q4,bw0s1q5,bw0s1q6,bw0s1q7,bw0s1q8,bw0s2q0,bw0s2q1,bw0s2q2,bw0s2q3,bw0s2q4,bw0s2q5,bw0s2q6,bw0s2q7,bw0s3q0,bw0s3q1,bw0s3q2,bw0s3q3,bw0s3q4,bw0s3q5,bw0s3q6,bw0s4q0,bw0s4q1,bw0s4q2,bw0s4q3,bw0s4q4,bw0s4q5,bw0s5q0,bw0s5q1,bw0s5q2,bw0s5q3,bw0s5q4,bw0s6,bw0s7,bw0s8,bw0s9,bu5,bu5s0,bu5s1,bu5s2,bu5s3,bu5s4,bu5s5,bu5s6,bu5s7,bu5s8,bu5s9,close3,turnX,turnY,exch,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bv5s6 : {a : Plane // a = slab 10 6 (close3 bw0 bu5)} := by
   dsimp only [id,bw0,bw0s0q0,bw0s0q1,bw0s0q2,bw0s0q3,bw0s0q4,bw0s0q5,bw0s0q6,bw0s0q7,bw0s0q8,bw0s0q9,bw0s1q0,bw0s1q1,bw0s1q2,bw0s1q3,bw0s1q4,bw0s1q5,bw0s1q6,bw0s1q7,bw0s1q8,bw0s2q0,bw0s2q1,bw0s2q2,bw0s2q3,bw0s2q4,bw0s2q5,bw0s2q6,bw0s2q7,bw0s3q0,bw0s3q1,bw0s3q2,bw0s3q3,bw0s3q4,bw0s3q5,bw0s3q6,bw0s4q0,bw0s4q1,bw0s4q2,bw0s4q3,bw0s4q4,bw0s4q5,bw0s5q0,bw0s5q1,bw0s5q2,bw0s5q3,bw0s5q4,bw0s6,bw0s7,bw0s8,bw0s9,bu5,bu5s0,bu5s1,bu5s2,bu5s3,bu5s4,bu5s5,bu5s6,bu5s7,bu5s8,bu5s9,close3,turnX,turnY,exch,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bv5s7 : {a : Plane // a = slab 10 7 (close3 bw0 bu5)} := by
   dsimp only [id,bw0,bw0s0q0,bw0s0q1,bw0s0q2,bw0s0q3,bw0s0q4,bw0s0q5,bw0s0q6,bw0s0q7,bw0s0q8,bw0s0q9,bw0s1q0,bw0s1q1,bw0s1q2,bw0s1q3,bw0s1q4,bw0s1q5,bw0s1q6,bw0s1q7,bw0s1q8,bw0s2q0,bw0s2q1,bw0s2q2,bw0s2q3,bw0s2q4,bw0s2q5,bw0s2q6,bw0s2q7,bw0s3q0,bw0s3q1,bw0s3q2,bw0s3q3,bw0s3q4,bw0s3q5,bw0s3q6,bw0s4q0,bw0s4q1,bw0s4q2,bw0s4q3,bw0s4q4,bw0s4q5,bw0s5q0,bw0s5q1,bw0s5q2,bw0s5q3,bw0s5q4,bw0s6,bw0s7,bw0s8,bw0s9,bu5,bu5s0,bu5s1,bu5s2,bu5s3,bu5s4,bu5s5,bu5s6,bu5s7,bu5s8,bu5s9,close3,turnX,turnY,exch,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bv5s8 : {a : Plane // a = slab 10 8 (close3 bw0 bu5)} := by
   dsimp only [id,bw0,bw0s0q0,bw0s0q1,bw0s0q2,bw0s0q3,bw0s0q4,bw0s0q5,bw0s0q6,bw0s0q7,bw0s0q8,bw0s0q9,bw0s1q0,bw0s1q1,bw0s1q2,bw0s1q3,bw0s1q4,bw0s1q5,bw0s1q6,bw0s1q7,bw0s1q8,bw0s2q0,bw0s2q1,bw0s2q2,bw0s2q3,bw0s2q4,bw0s2q5,bw0s2q6,bw0s2q7,bw0s3q0,bw0s3q1,bw0s3q2,bw0s3q3,bw0s3q4,bw0s3q5,bw0s3q6,bw0s4q0,bw0s4q1,bw0s4q2,bw0s4q3,bw0s4q4,bw0s4q5,bw0s5q0,bw0s5q1,bw0s5q2,bw0s5q3,bw0s5q4,bw0s6,bw0s7,bw0s8,bw0s9,bu5,bu5s0,bu5s1,bu5s2,bu5s3,bu5s4,bu5s5,bu5s6,bu5s7,bu5s8,bu5s9,close3,turnX,turnY,exch,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bv5s9 : {a : Plane // a = slab 10 9 (close3 bw0 bu5)} := by
   dsimp only [id,bw0,bw0s0q0,bw0s0q1,bw0s0q2,bw0s0q3,bw0s0q4,bw0s0q5,bw0s0q6,bw0s0q7,bw0s0q8,bw0s0q9,bw0s1q0,bw0s1q1,bw0s1q2,bw0s1q3,bw0s1q4,bw0s1q5,bw0s1q6,bw0s1q7,bw0s1q8,bw0s2q0,bw0s2q1,bw0s2q2,bw0s2q3,bw0s2q4,bw0s2q5,bw0s2q6,bw0s2q7,bw0s3q0,bw0s3q1,bw0s3q2,bw0s3q3,bw0s3q4,bw0s3q5,bw0s3q6,bw0s4q0,bw0s4q1,bw0s4q2,bw0s4q3,bw0s4q4,bw0s4q5,bw0s5q0,bw0s5q1,bw0s5q2,bw0s5q3,bw0s5q4,bw0s6,bw0s7,bw0s8,bw0s9,bu5,bu5s0,bu5s1,bu5s2,bu5s3,bu5s4,bu5s5,bu5s6,bu5s7,bu5s8,bu5s9,close3,turnX,turnY,exch,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
@@ -4288,295 +3778,246 @@ noncomputable def bv5s9 : {a : Plane // a = slab 10 9 (close3 bw0 bu5)} := by
 
 noncomputable def bv5 : Data := [bv5s0.val,bv5s1.val,bv5s2.val,bv5s3.val,bv5s4.val,bv5s5.val,bv5s6.val,bv5s7.val,bv5s8.val,bv5s9.val]
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt5s0q0 : {a : List Nat // a = row (reflect 10 99 bv5 0 0) 0 10} := by
   dsimp only [id,bv5,bv5s0,bv5s1,bv5s2,bv5s3,bv5s4,bv5s5,bv5s6,bv5s7,bv5s8,bv5s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt5s0q1 : {a : List Nat // a = row (reflect 10 99 bv5 0 1) 0 9} := by
   dsimp only [id,bv5,bv5s0,bv5s1,bv5s2,bv5s3,bv5s4,bv5s5,bv5s6,bv5s7,bv5s8,bv5s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt5s0q2 : {a : List Nat // a = row (reflect 10 99 bv5 0 2) 0 8} := by
   dsimp only [id,bv5,bv5s0,bv5s1,bv5s2,bv5s3,bv5s4,bv5s5,bv5s6,bv5s7,bv5s8,bv5s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt5s0q3 : {a : List Nat // a = row (reflect 10 99 bv5 0 3) 0 7} := by
   dsimp only [id,bv5,bv5s0,bv5s1,bv5s2,bv5s3,bv5s4,bv5s5,bv5s6,bv5s7,bv5s8,bv5s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt5s0q4 : {a : List Nat // a = row (reflect 10 99 bv5 0 4) 0 6} := by
   dsimp only [id,bv5,bv5s0,bv5s1,bv5s2,bv5s3,bv5s4,bv5s5,bv5s6,bv5s7,bv5s8,bv5s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt5s0q5 : {a : List Nat // a = row (reflect 10 99 bv5 0 5) 0 5} := by
   dsimp only [id,bv5,bv5s0,bv5s1,bv5s2,bv5s3,bv5s4,bv5s5,bv5s6,bv5s7,bv5s8,bv5s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt5s0q6 : {a : List Nat // a = row (reflect 10 99 bv5 0 6) 0 4} := by
   dsimp only [id,bv5,bv5s0,bv5s1,bv5s2,bv5s3,bv5s4,bv5s5,bv5s6,bv5s7,bv5s8,bv5s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt5s0q7 : {a : List Nat // a = row (reflect 10 99 bv5 0 7) 0 3} := by
   dsimp only [id,bv5,bv5s0,bv5s1,bv5s2,bv5s3,bv5s4,bv5s5,bv5s6,bv5s7,bv5s8,bv5s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt5s0q8 : {a : List Nat // a = row (reflect 10 99 bv5 0 8) 0 2} := by
   dsimp only [id,bv5,bv5s0,bv5s1,bv5s2,bv5s3,bv5s4,bv5s5,bv5s6,bv5s7,bv5s8,bv5s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt5s0q9 : {a : List Nat // a = row (reflect 10 99 bv5 0 9) 0 1} := by
   dsimp only [id,bv5,bv5s0,bv5s1,bv5s2,bv5s3,bv5s4,bv5s5,bv5s6,bv5s7,bv5s8,bv5s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt5s1q0 : {a : List Nat // a = row (reflect 10 99 bv5 1 0) 0 9} := by
   dsimp only [id,bv5,bv5s0,bv5s1,bv5s2,bv5s3,bv5s4,bv5s5,bv5s6,bv5s7,bv5s8,bv5s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt5s1q1 : {a : List Nat // a = row (reflect 10 99 bv5 1 1) 0 8} := by
   dsimp only [id,bv5,bv5s0,bv5s1,bv5s2,bv5s3,bv5s4,bv5s5,bv5s6,bv5s7,bv5s8,bv5s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt5s1q2 : {a : List Nat // a = row (reflect 10 99 bv5 1 2) 0 7} := by
   dsimp only [id,bv5,bv5s0,bv5s1,bv5s2,bv5s3,bv5s4,bv5s5,bv5s6,bv5s7,bv5s8,bv5s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt5s1q3 : {a : List Nat // a = row (reflect 10 99 bv5 1 3) 0 6} := by
   dsimp only [id,bv5,bv5s0,bv5s1,bv5s2,bv5s3,bv5s4,bv5s5,bv5s6,bv5s7,bv5s8,bv5s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt5s1q4 : {a : List Nat // a = row (reflect 10 99 bv5 1 4) 0 5} := by
   dsimp only [id,bv5,bv5s0,bv5s1,bv5s2,bv5s3,bv5s4,bv5s5,bv5s6,bv5s7,bv5s8,bv5s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt5s1q5 : {a : List Nat // a = row (reflect 10 99 bv5 1 5) 0 4} := by
   dsimp only [id,bv5,bv5s0,bv5s1,bv5s2,bv5s3,bv5s4,bv5s5,bv5s6,bv5s7,bv5s8,bv5s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt5s1q6 : {a : List Nat // a = row (reflect 10 99 bv5 1 6) 0 3} := by
   dsimp only [id,bv5,bv5s0,bv5s1,bv5s2,bv5s3,bv5s4,bv5s5,bv5s6,bv5s7,bv5s8,bv5s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt5s1q7 : {a : List Nat // a = row (reflect 10 99 bv5 1 7) 0 2} := by
   dsimp only [id,bv5,bv5s0,bv5s1,bv5s2,bv5s3,bv5s4,bv5s5,bv5s6,bv5s7,bv5s8,bv5s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt5s1q8 : {a : List Nat // a = row (reflect 10 99 bv5 1 8) 0 1} := by
   dsimp only [id,bv5,bv5s0,bv5s1,bv5s2,bv5s3,bv5s4,bv5s5,bv5s6,bv5s7,bv5s8,bv5s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt5s2q0 : {a : List Nat // a = row (reflect 10 99 bv5 2 0) 0 8} := by
   dsimp only [id,bv5,bv5s0,bv5s1,bv5s2,bv5s3,bv5s4,bv5s5,bv5s6,bv5s7,bv5s8,bv5s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt5s2q1 : {a : List Nat // a = row (reflect 10 99 bv5 2 1) 0 7} := by
   dsimp only [id,bv5,bv5s0,bv5s1,bv5s2,bv5s3,bv5s4,bv5s5,bv5s6,bv5s7,bv5s8,bv5s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt5s2q2 : {a : List Nat // a = row (reflect 10 99 bv5 2 2) 0 6} := by
   dsimp only [id,bv5,bv5s0,bv5s1,bv5s2,bv5s3,bv5s4,bv5s5,bv5s6,bv5s7,bv5s8,bv5s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt5s2q3 : {a : List Nat // a = row (reflect 10 99 bv5 2 3) 0 5} := by
   dsimp only [id,bv5,bv5s0,bv5s1,bv5s2,bv5s3,bv5s4,bv5s5,bv5s6,bv5s7,bv5s8,bv5s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt5s2q4 : {a : List Nat // a = row (reflect 10 99 bv5 2 4) 0 4} := by
   dsimp only [id,bv5,bv5s0,bv5s1,bv5s2,bv5s3,bv5s4,bv5s5,bv5s6,bv5s7,bv5s8,bv5s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt5s2q5 : {a : List Nat // a = row (reflect 10 99 bv5 2 5) 0 3} := by
   dsimp only [id,bv5,bv5s0,bv5s1,bv5s2,bv5s3,bv5s4,bv5s5,bv5s6,bv5s7,bv5s8,bv5s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt5s2q6 : {a : List Nat // a = row (reflect 10 99 bv5 2 6) 0 2} := by
   dsimp only [id,bv5,bv5s0,bv5s1,bv5s2,bv5s3,bv5s4,bv5s5,bv5s6,bv5s7,bv5s8,bv5s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt5s2q7 : {a : List Nat // a = row (reflect 10 99 bv5 2 7) 0 1} := by
   dsimp only [id,bv5,bv5s0,bv5s1,bv5s2,bv5s3,bv5s4,bv5s5,bv5s6,bv5s7,bv5s8,bv5s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt5s3q0 : {a : List Nat // a = row (reflect 10 99 bv5 3 0) 0 7} := by
   dsimp only [id,bv5,bv5s0,bv5s1,bv5s2,bv5s3,bv5s4,bv5s5,bv5s6,bv5s7,bv5s8,bv5s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt5s3q1 : {a : List Nat // a = row (reflect 10 99 bv5 3 1) 0 6} := by
   dsimp only [id,bv5,bv5s0,bv5s1,bv5s2,bv5s3,bv5s4,bv5s5,bv5s6,bv5s7,bv5s8,bv5s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt5s3q2 : {a : List Nat // a = row (reflect 10 99 bv5 3 2) 0 5} := by
   dsimp only [id,bv5,bv5s0,bv5s1,bv5s2,bv5s3,bv5s4,bv5s5,bv5s6,bv5s7,bv5s8,bv5s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt5s3q3 : {a : List Nat // a = row (reflect 10 99 bv5 3 3) 0 4} := by
   dsimp only [id,bv5,bv5s0,bv5s1,bv5s2,bv5s3,bv5s4,bv5s5,bv5s6,bv5s7,bv5s8,bv5s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt5s3q4 : {a : List Nat // a = row (reflect 10 99 bv5 3 4) 0 3} := by
   dsimp only [id,bv5,bv5s0,bv5s1,bv5s2,bv5s3,bv5s4,bv5s5,bv5s6,bv5s7,bv5s8,bv5s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt5s3q5 : {a : List Nat // a = row (reflect 10 99 bv5 3 5) 0 2} := by
   dsimp only [id,bv5,bv5s0,bv5s1,bv5s2,bv5s3,bv5s4,bv5s5,bv5s6,bv5s7,bv5s8,bv5s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt5s3q6 : {a : List Nat // a = row (reflect 10 99 bv5 3 6) 0 1} := by
   dsimp only [id,bv5,bv5s0,bv5s1,bv5s2,bv5s3,bv5s4,bv5s5,bv5s6,bv5s7,bv5s8,bv5s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt5s4q0 : {a : List Nat // a = row (reflect 10 99 bv5 4 0) 0 6} := by
   dsimp only [id,bv5,bv5s0,bv5s1,bv5s2,bv5s3,bv5s4,bv5s5,bv5s6,bv5s7,bv5s8,bv5s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt5s4q1 : {a : List Nat // a = row (reflect 10 99 bv5 4 1) 0 5} := by
   dsimp only [id,bv5,bv5s0,bv5s1,bv5s2,bv5s3,bv5s4,bv5s5,bv5s6,bv5s7,bv5s8,bv5s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt5s4q2 : {a : List Nat // a = row (reflect 10 99 bv5 4 2) 0 4} := by
   dsimp only [id,bv5,bv5s0,bv5s1,bv5s2,bv5s3,bv5s4,bv5s5,bv5s6,bv5s7,bv5s8,bv5s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt5s4q3 : {a : List Nat // a = row (reflect 10 99 bv5 4 3) 0 3} := by
   dsimp only [id,bv5,bv5s0,bv5s1,bv5s2,bv5s3,bv5s4,bv5s5,bv5s6,bv5s7,bv5s8,bv5s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt5s4q4 : {a : List Nat // a = row (reflect 10 99 bv5 4 4) 0 2} := by
   dsimp only [id,bv5,bv5s0,bv5s1,bv5s2,bv5s3,bv5s4,bv5s5,bv5s6,bv5s7,bv5s8,bv5s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt5s4q5 : {a : List Nat // a = row (reflect 10 99 bv5 4 5) 0 1} := by
   dsimp only [id,bv5,bv5s0,bv5s1,bv5s2,bv5s3,bv5s4,bv5s5,bv5s6,bv5s7,bv5s8,bv5s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt5s5q0 : {a : List Nat // a = row (reflect 10 99 bv5 5 0) 0 5} := by
   dsimp only [id,bv5,bv5s0,bv5s1,bv5s2,bv5s3,bv5s4,bv5s5,bv5s6,bv5s7,bv5s8,bv5s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt5s5q1 : {a : List Nat // a = row (reflect 10 99 bv5 5 1) 0 4} := by
   dsimp only [id,bv5,bv5s0,bv5s1,bv5s2,bv5s3,bv5s4,bv5s5,bv5s6,bv5s7,bv5s8,bv5s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt5s5q2 : {a : List Nat // a = row (reflect 10 99 bv5 5 2) 0 3} := by
   dsimp only [id,bv5,bv5s0,bv5s1,bv5s2,bv5s3,bv5s4,bv5s5,bv5s6,bv5s7,bv5s8,bv5s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt5s5q3 : {a : List Nat // a = row (reflect 10 99 bv5 5 3) 0 2} := by
   dsimp only [id,bv5,bv5s0,bv5s1,bv5s2,bv5s3,bv5s4,bv5s5,bv5s6,bv5s7,bv5s8,bv5s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt5s5q4 : {a : List Nat // a = row (reflect 10 99 bv5 5 4) 0 1} := by
   dsimp only [id,bv5,bv5s0,bv5s1,bv5s2,bv5s3,bv5s4,bv5s5,bv5s6,bv5s7,bv5s8,bv5s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt5s6 : {a : Plane // a = slab 10 6 (reflect 10 99 bv5)} := by
   dsimp only [id,bv5,bv5s0,bv5s1,bv5s2,bv5s3,bv5s4,bv5s5,bv5s6,bv5s7,bv5s8,bv5s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt5s7 : {a : Plane // a = slab 10 7 (reflect 10 99 bv5)} := by
   dsimp only [id,bv5,bv5s0,bv5s1,bv5s2,bv5s3,bv5s4,bv5s5,bv5s6,bv5s7,bv5s8,bv5s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt5s8 : {a : Plane // a = slab 10 8 (reflect 10 99 bv5)} := by
   dsimp only [id,bv5,bv5s0,bv5s1,bv5s2,bv5s3,bv5s4,bv5s5,bv5s6,bv5s7,bv5s8,bv5s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt5s9 : {a : Plane // a = slab 10 9 (reflect 10 99 bv5)} := by
   dsimp only [id,bv5,bv5s0,bv5s1,bv5s2,bv5s3,bv5s4,bv5s5,bv5s6,bv5s7,bv5s8,bv5s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
@@ -4584,61 +4025,51 @@ noncomputable def bt5s9 : {a : Plane // a = slab 10 9 (reflect 10 99 bv5)} := by
 
 noncomputable def bt5 : Data := [[bt5s0q0.val,bt5s0q1.val,bt5s0q2.val,bt5s0q3.val,bt5s0q4.val,bt5s0q5.val,bt5s0q6.val,bt5s0q7.val,bt5s0q8.val,bt5s0q9.val],[bt5s1q0.val,bt5s1q1.val,bt5s1q2.val,bt5s1q3.val,bt5s1q4.val,bt5s1q5.val,bt5s1q6.val,bt5s1q7.val,bt5s1q8.val],[bt5s2q0.val,bt5s2q1.val,bt5s2q2.val,bt5s2q3.val,bt5s2q4.val,bt5s2q5.val,bt5s2q6.val,bt5s2q7.val],[bt5s3q0.val,bt5s3q1.val,bt5s3q2.val,bt5s3q3.val,bt5s3q4.val,bt5s3q5.val,bt5s3q6.val],[bt5s4q0.val,bt5s4q1.val,bt5s4q2.val,bt5s4q3.val,bt5s4q4.val,bt5s4q5.val],[bt5s5q0.val,bt5s5q1.val,bt5s5q2.val,bt5s5q3.val,bt5s5q4.val],bt5s6.val,bt5s7.val,bt5s8.val,bt5s9.val]
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bw5s0 : {a : Plane // a = slab 10 0 (close3 bv5 bt5)} := by
   dsimp only [id,bv5,bv5s0,bv5s1,bv5s2,bv5s3,bv5s4,bv5s5,bv5s6,bv5s7,bv5s8,bv5s9,bt5,bt5s0q0,bt5s0q1,bt5s0q2,bt5s0q3,bt5s0q4,bt5s0q5,bt5s0q6,bt5s0q7,bt5s0q8,bt5s0q9,bt5s1q0,bt5s1q1,bt5s1q2,bt5s1q3,bt5s1q4,bt5s1q5,bt5s1q6,bt5s1q7,bt5s1q8,bt5s2q0,bt5s2q1,bt5s2q2,bt5s2q3,bt5s2q4,bt5s2q5,bt5s2q6,bt5s2q7,bt5s3q0,bt5s3q1,bt5s3q2,bt5s3q3,bt5s3q4,bt5s3q5,bt5s3q6,bt5s4q0,bt5s4q1,bt5s4q2,bt5s4q3,bt5s4q4,bt5s4q5,bt5s5q0,bt5s5q1,bt5s5q2,bt5s5q3,bt5s5q4,bt5s6,bt5s7,bt5s8,bt5s9,close3,turnX,turnY,exch,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bw5s1 : {a : Plane // a = slab 10 1 (close3 bv5 bt5)} := by
   dsimp only [id,bv5,bv5s0,bv5s1,bv5s2,bv5s3,bv5s4,bv5s5,bv5s6,bv5s7,bv5s8,bv5s9,bt5,bt5s0q0,bt5s0q1,bt5s0q2,bt5s0q3,bt5s0q4,bt5s0q5,bt5s0q6,bt5s0q7,bt5s0q8,bt5s0q9,bt5s1q0,bt5s1q1,bt5s1q2,bt5s1q3,bt5s1q4,bt5s1q5,bt5s1q6,bt5s1q7,bt5s1q8,bt5s2q0,bt5s2q1,bt5s2q2,bt5s2q3,bt5s2q4,bt5s2q5,bt5s2q6,bt5s2q7,bt5s3q0,bt5s3q1,bt5s3q2,bt5s3q3,bt5s3q4,bt5s3q5,bt5s3q6,bt5s4q0,bt5s4q1,bt5s4q2,bt5s4q3,bt5s4q4,bt5s4q5,bt5s5q0,bt5s5q1,bt5s5q2,bt5s5q3,bt5s5q4,bt5s6,bt5s7,bt5s8,bt5s9,close3,turnX,turnY,exch,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bw5s2 : {a : Plane // a = slab 10 2 (close3 bv5 bt5)} := by
   dsimp only [id,bv5,bv5s0,bv5s1,bv5s2,bv5s3,bv5s4,bv5s5,bv5s6,bv5s7,bv5s8,bv5s9,bt5,bt5s0q0,bt5s0q1,bt5s0q2,bt5s0q3,bt5s0q4,bt5s0q5,bt5s0q6,bt5s0q7,bt5s0q8,bt5s0q9,bt5s1q0,bt5s1q1,bt5s1q2,bt5s1q3,bt5s1q4,bt5s1q5,bt5s1q6,bt5s1q7,bt5s1q8,bt5s2q0,bt5s2q1,bt5s2q2,bt5s2q3,bt5s2q4,bt5s2q5,bt5s2q6,bt5s2q7,bt5s3q0,bt5s3q1,bt5s3q2,bt5s3q3,bt5s3q4,bt5s3q5,bt5s3q6,bt5s4q0,bt5s4q1,bt5s4q2,bt5s4q3,bt5s4q4,bt5s4q5,bt5s5q0,bt5s5q1,bt5s5q2,bt5s5q3,bt5s5q4,bt5s6,bt5s7,bt5s8,bt5s9,close3,turnX,turnY,exch,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bw5s3 : {a : Plane // a = slab 10 3 (close3 bv5 bt5)} := by
   dsimp only [id,bv5,bv5s0,bv5s1,bv5s2,bv5s3,bv5s4,bv5s5,bv5s6,bv5s7,bv5s8,bv5s9,bt5,bt5s0q0,bt5s0q1,bt5s0q2,bt5s0q3,bt5s0q4,bt5s0q5,bt5s0q6,bt5s0q7,bt5s0q8,bt5s0q9,bt5s1q0,bt5s1q1,bt5s1q2,bt5s1q3,bt5s1q4,bt5s1q5,bt5s1q6,bt5s1q7,bt5s1q8,bt5s2q0,bt5s2q1,bt5s2q2,bt5s2q3,bt5s2q4,bt5s2q5,bt5s2q6,bt5s2q7,bt5s3q0,bt5s3q1,bt5s3q2,bt5s3q3,bt5s3q4,bt5s3q5,bt5s3q6,bt5s4q0,bt5s4q1,bt5s4q2,bt5s4q3,bt5s4q4,bt5s4q5,bt5s5q0,bt5s5q1,bt5s5q2,bt5s5q3,bt5s5q4,bt5s6,bt5s7,bt5s8,bt5s9,close3,turnX,turnY,exch,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bw5s4 : {a : Plane // a = slab 10 4 (close3 bv5 bt5)} := by
   dsimp only [id,bv5,bv5s0,bv5s1,bv5s2,bv5s3,bv5s4,bv5s5,bv5s6,bv5s7,bv5s8,bv5s9,bt5,bt5s0q0,bt5s0q1,bt5s0q2,bt5s0q3,bt5s0q4,bt5s0q5,bt5s0q6,bt5s0q7,bt5s0q8,bt5s0q9,bt5s1q0,bt5s1q1,bt5s1q2,bt5s1q3,bt5s1q4,bt5s1q5,bt5s1q6,bt5s1q7,bt5s1q8,bt5s2q0,bt5s2q1,bt5s2q2,bt5s2q3,bt5s2q4,bt5s2q5,bt5s2q6,bt5s2q7,bt5s3q0,bt5s3q1,bt5s3q2,bt5s3q3,bt5s3q4,bt5s3q5,bt5s3q6,bt5s4q0,bt5s4q1,bt5s4q2,bt5s4q3,bt5s4q4,bt5s4q5,bt5s5q0,bt5s5q1,bt5s5q2,bt5s5q3,bt5s5q4,bt5s6,bt5s7,bt5s8,bt5s9,close3,turnX,turnY,exch,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bw5s5 : {a : Plane // a = slab 10 5 (close3 bv5 bt5)} := by
   dsimp only [id,bv5,bv5s0,bv5s1,bv5s2,bv5s3,bv5s4,bv5s5,bv5s6,bv5s7,bv5s8,bv5s9,bt5,bt5s0q0,bt5s0q1,bt5s0q2,bt5s0q3,bt5s0q4,bt5s0q5,bt5s0q6,bt5s0q7,bt5s0q8,bt5s0q9,bt5s1q0,bt5s1q1,bt5s1q2,bt5s1q3,bt5s1q4,bt5s1q5,bt5s1q6,bt5s1q7,bt5s1q8,bt5s2q0,bt5s2q1,bt5s2q2,bt5s2q3,bt5s2q4,bt5s2q5,bt5s2q6,bt5s2q7,bt5s3q0,bt5s3q1,bt5s3q2,bt5s3q3,bt5s3q4,bt5s3q5,bt5s3q6,bt5s4q0,bt5s4q1,bt5s4q2,bt5s4q3,bt5s4q4,bt5s4q5,bt5s5q0,bt5s5q1,bt5s5q2,bt5s5q3,bt5s5q4,bt5s6,bt5s7,bt5s8,bt5s9,close3,turnX,turnY,exch,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bw5s6 : {a : Plane // a = slab 10 6 (close3 bv5 bt5)} := by
   dsimp only [id,bv5,bv5s0,bv5s1,bv5s2,bv5s3,bv5s4,bv5s5,bv5s6,bv5s7,bv5s8,bv5s9,bt5,bt5s0q0,bt5s0q1,bt5s0q2,bt5s0q3,bt5s0q4,bt5s0q5,bt5s0q6,bt5s0q7,bt5s0q8,bt5s0q9,bt5s1q0,bt5s1q1,bt5s1q2,bt5s1q3,bt5s1q4,bt5s1q5,bt5s1q6,bt5s1q7,bt5s1q8,bt5s2q0,bt5s2q1,bt5s2q2,bt5s2q3,bt5s2q4,bt5s2q5,bt5s2q6,bt5s2q7,bt5s3q0,bt5s3q1,bt5s3q2,bt5s3q3,bt5s3q4,bt5s3q5,bt5s3q6,bt5s4q0,bt5s4q1,bt5s4q2,bt5s4q3,bt5s4q4,bt5s4q5,bt5s5q0,bt5s5q1,bt5s5q2,bt5s5q3,bt5s5q4,bt5s6,bt5s7,bt5s8,bt5s9,close3,turnX,turnY,exch,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bw5s7 : {a : Plane // a = slab 10 7 (close3 bv5 bt5)} := by
   dsimp only [id,bv5,bv5s0,bv5s1,bv5s2,bv5s3,bv5s4,bv5s5,bv5s6,bv5s7,bv5s8,bv5s9,bt5,bt5s0q0,bt5s0q1,bt5s0q2,bt5s0q3,bt5s0q4,bt5s0q5,bt5s0q6,bt5s0q7,bt5s0q8,bt5s0q9,bt5s1q0,bt5s1q1,bt5s1q2,bt5s1q3,bt5s1q4,bt5s1q5,bt5s1q6,bt5s1q7,bt5s1q8,bt5s2q0,bt5s2q1,bt5s2q2,bt5s2q3,bt5s2q4,bt5s2q5,bt5s2q6,bt5s2q7,bt5s3q0,bt5s3q1,bt5s3q2,bt5s3q3,bt5s3q4,bt5s3q5,bt5s3q6,bt5s4q0,bt5s4q1,bt5s4q2,bt5s4q3,bt5s4q4,bt5s4q5,bt5s5q0,bt5s5q1,bt5s5q2,bt5s5q3,bt5s5q4,bt5s6,bt5s7,bt5s8,bt5s9,close3,turnX,turnY,exch,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bw5s8 : {a : Plane // a = slab 10 8 (close3 bv5 bt5)} := by
   dsimp only [id,bv5,bv5s0,bv5s1,bv5s2,bv5s3,bv5s4,bv5s5,bv5s6,bv5s7,bv5s8,bv5s9,bt5,bt5s0q0,bt5s0q1,bt5s0q2,bt5s0q3,bt5s0q4,bt5s0q5,bt5s0q6,bt5s0q7,bt5s0q8,bt5s0q9,bt5s1q0,bt5s1q1,bt5s1q2,bt5s1q3,bt5s1q4,bt5s1q5,bt5s1q6,bt5s1q7,bt5s1q8,bt5s2q0,bt5s2q1,bt5s2q2,bt5s2q3,bt5s2q4,bt5s2q5,bt5s2q6,bt5s2q7,bt5s3q0,bt5s3q1,bt5s3q2,bt5s3q3,bt5s3q4,bt5s3q5,bt5s3q6,bt5s4q0,bt5s4q1,bt5s4q2,bt5s4q3,bt5s4q4,bt5s4q5,bt5s5q0,bt5s5q1,bt5s5q2,bt5s5q3,bt5s5q4,bt5s6,bt5s7,bt5s8,bt5s9,close3,turnX,turnY,exch,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bw5s9 : {a : Plane // a = slab 10 9 (close3 bv5 bt5)} := by
   dsimp only [id,bv5,bv5s0,bv5s1,bv5s2,bv5s3,bv5s4,bv5s5,bv5s6,bv5s7,bv5s8,bv5s9,bt5,bt5s0q0,bt5s0q1,bt5s0q2,bt5s0q3,bt5s0q4,bt5s0q5,bt5s0q6,bt5s0q7,bt5s0q8,bt5s0q9,bt5s1q0,bt5s1q1,bt5s1q2,bt5s1q3,bt5s1q4,bt5s1q5,bt5s1q6,bt5s1q7,bt5s1q8,bt5s2q0,bt5s2q1,bt5s2q2,bt5s2q3,bt5s2q4,bt5s2q5,bt5s2q6,bt5s2q7,bt5s3q0,bt5s3q1,bt5s3q2,bt5s3q3,bt5s3q4,bt5s3q5,bt5s3q6,bt5s4q0,bt5s4q1,bt5s4q2,bt5s4q3,bt5s4q4,bt5s4q5,bt5s5q0,bt5s5q1,bt5s5q2,bt5s5q3,bt5s5q4,bt5s6,bt5s7,bt5s8,bt5s9,close3,turnX,turnY,exch,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
@@ -4646,61 +4077,51 @@ noncomputable def bw5s9 : {a : Plane // a = slab 10 9 (close3 bv5 bt5)} := by
 
 noncomputable def bw5 : Data := [bw5s0.val,bw5s1.val,bw5s2.val,bw5s3.val,bw5s4.val,bw5s5.val,bw5s6.val,bw5s7.val,bw5s8.val,bw5s9.val]
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bu6s0 : {a : Plane // a = slab 10 0 (stretch bw5)} := by
   dsimp only [id,bw5,bw5s0,bw5s1,bw5s2,bw5s3,bw5s4,bw5s5,bw5s6,bw5s7,bw5s8,bw5s9,stretch,spin,exch,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bu6s1 : {a : Plane // a = slab 10 1 (stretch bw5)} := by
   dsimp only [id,bw5,bw5s0,bw5s1,bw5s2,bw5s3,bw5s4,bw5s5,bw5s6,bw5s7,bw5s8,bw5s9,stretch,spin,exch,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bu6s2 : {a : Plane // a = slab 10 2 (stretch bw5)} := by
   dsimp only [id,bw5,bw5s0,bw5s1,bw5s2,bw5s3,bw5s4,bw5s5,bw5s6,bw5s7,bw5s8,bw5s9,stretch,spin,exch,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bu6s3 : {a : Plane // a = slab 10 3 (stretch bw5)} := by
   dsimp only [id,bw5,bw5s0,bw5s1,bw5s2,bw5s3,bw5s4,bw5s5,bw5s6,bw5s7,bw5s8,bw5s9,stretch,spin,exch,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bu6s4 : {a : Plane // a = slab 10 4 (stretch bw5)} := by
   dsimp only [id,bw5,bw5s0,bw5s1,bw5s2,bw5s3,bw5s4,bw5s5,bw5s6,bw5s7,bw5s8,bw5s9,stretch,spin,exch,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bu6s5 : {a : Plane // a = slab 10 5 (stretch bw5)} := by
   dsimp only [id,bw5,bw5s0,bw5s1,bw5s2,bw5s3,bw5s4,bw5s5,bw5s6,bw5s7,bw5s8,bw5s9,stretch,spin,exch,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bu6s6 : {a : Plane // a = slab 10 6 (stretch bw5)} := by
   dsimp only [id,bw5,bw5s0,bw5s1,bw5s2,bw5s3,bw5s4,bw5s5,bw5s6,bw5s7,bw5s8,bw5s9,stretch,spin,exch,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bu6s7 : {a : Plane // a = slab 10 7 (stretch bw5)} := by
   dsimp only [id,bw5,bw5s0,bw5s1,bw5s2,bw5s3,bw5s4,bw5s5,bw5s6,bw5s7,bw5s8,bw5s9,stretch,spin,exch,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bu6s8 : {a : Plane // a = slab 10 8 (stretch bw5)} := by
   dsimp only [id,bw5,bw5s0,bw5s1,bw5s2,bw5s3,bw5s4,bw5s5,bw5s6,bw5s7,bw5s8,bw5s9,stretch,spin,exch,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bu6s9 : {a : Plane // a = slab 10 9 (stretch bw5)} := by
   dsimp only [id,bw5,bw5s0,bw5s1,bw5s2,bw5s3,bw5s4,bw5s5,bw5s6,bw5s7,bw5s8,bw5s9,stretch,spin,exch,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
@@ -4708,61 +4129,51 @@ noncomputable def bu6s9 : {a : Plane // a = slab 10 9 (stretch bw5)} := by
 
 noncomputable def bu6 : Data := [bu6s0.val,bu6s1.val,bu6s2.val,bu6s3.val,bu6s4.val,bu6s5.val,bu6s6.val,bu6s7.val,bu6s8.val,bu6s9.val]
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bv6s0 : {a : Plane // a = slab 10 0 (close3 bw0 bu6)} := by
   dsimp only [id,bw0,bw0s0q0,bw0s0q1,bw0s0q2,bw0s0q3,bw0s0q4,bw0s0q5,bw0s0q6,bw0s0q7,bw0s0q8,bw0s0q9,bw0s1q0,bw0s1q1,bw0s1q2,bw0s1q3,bw0s1q4,bw0s1q5,bw0s1q6,bw0s1q7,bw0s1q8,bw0s2q0,bw0s2q1,bw0s2q2,bw0s2q3,bw0s2q4,bw0s2q5,bw0s2q6,bw0s2q7,bw0s3q0,bw0s3q1,bw0s3q2,bw0s3q3,bw0s3q4,bw0s3q5,bw0s3q6,bw0s4q0,bw0s4q1,bw0s4q2,bw0s4q3,bw0s4q4,bw0s4q5,bw0s5q0,bw0s5q1,bw0s5q2,bw0s5q3,bw0s5q4,bw0s6,bw0s7,bw0s8,bw0s9,bu6,bu6s0,bu6s1,bu6s2,bu6s3,bu6s4,bu6s5,bu6s6,bu6s7,bu6s8,bu6s9,close3,turnX,turnY,exch,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bv6s1 : {a : Plane // a = slab 10 1 (close3 bw0 bu6)} := by
   dsimp only [id,bw0,bw0s0q0,bw0s0q1,bw0s0q2,bw0s0q3,bw0s0q4,bw0s0q5,bw0s0q6,bw0s0q7,bw0s0q8,bw0s0q9,bw0s1q0,bw0s1q1,bw0s1q2,bw0s1q3,bw0s1q4,bw0s1q5,bw0s1q6,bw0s1q7,bw0s1q8,bw0s2q0,bw0s2q1,bw0s2q2,bw0s2q3,bw0s2q4,bw0s2q5,bw0s2q6,bw0s2q7,bw0s3q0,bw0s3q1,bw0s3q2,bw0s3q3,bw0s3q4,bw0s3q5,bw0s3q6,bw0s4q0,bw0s4q1,bw0s4q2,bw0s4q3,bw0s4q4,bw0s4q5,bw0s5q0,bw0s5q1,bw0s5q2,bw0s5q3,bw0s5q4,bw0s6,bw0s7,bw0s8,bw0s9,bu6,bu6s0,bu6s1,bu6s2,bu6s3,bu6s4,bu6s5,bu6s6,bu6s7,bu6s8,bu6s9,close3,turnX,turnY,exch,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bv6s2 : {a : Plane // a = slab 10 2 (close3 bw0 bu6)} := by
   dsimp only [id,bw0,bw0s0q0,bw0s0q1,bw0s0q2,bw0s0q3,bw0s0q4,bw0s0q5,bw0s0q6,bw0s0q7,bw0s0q8,bw0s0q9,bw0s1q0,bw0s1q1,bw0s1q2,bw0s1q3,bw0s1q4,bw0s1q5,bw0s1q6,bw0s1q7,bw0s1q8,bw0s2q0,bw0s2q1,bw0s2q2,bw0s2q3,bw0s2q4,bw0s2q5,bw0s2q6,bw0s2q7,bw0s3q0,bw0s3q1,bw0s3q2,bw0s3q3,bw0s3q4,bw0s3q5,bw0s3q6,bw0s4q0,bw0s4q1,bw0s4q2,bw0s4q3,bw0s4q4,bw0s4q5,bw0s5q0,bw0s5q1,bw0s5q2,bw0s5q3,bw0s5q4,bw0s6,bw0s7,bw0s8,bw0s9,bu6,bu6s0,bu6s1,bu6s2,bu6s3,bu6s4,bu6s5,bu6s6,bu6s7,bu6s8,bu6s9,close3,turnX,turnY,exch,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bv6s3 : {a : Plane // a = slab 10 3 (close3 bw0 bu6)} := by
   dsimp only [id,bw0,bw0s0q0,bw0s0q1,bw0s0q2,bw0s0q3,bw0s0q4,bw0s0q5,bw0s0q6,bw0s0q7,bw0s0q8,bw0s0q9,bw0s1q0,bw0s1q1,bw0s1q2,bw0s1q3,bw0s1q4,bw0s1q5,bw0s1q6,bw0s1q7,bw0s1q8,bw0s2q0,bw0s2q1,bw0s2q2,bw0s2q3,bw0s2q4,bw0s2q5,bw0s2q6,bw0s2q7,bw0s3q0,bw0s3q1,bw0s3q2,bw0s3q3,bw0s3q4,bw0s3q5,bw0s3q6,bw0s4q0,bw0s4q1,bw0s4q2,bw0s4q3,bw0s4q4,bw0s4q5,bw0s5q0,bw0s5q1,bw0s5q2,bw0s5q3,bw0s5q4,bw0s6,bw0s7,bw0s8,bw0s9,bu6,bu6s0,bu6s1,bu6s2,bu6s3,bu6s4,bu6s5,bu6s6,bu6s7,bu6s8,bu6s9,close3,turnX,turnY,exch,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bv6s4 : {a : Plane // a = slab 10 4 (close3 bw0 bu6)} := by
   dsimp only [id,bw0,bw0s0q0,bw0s0q1,bw0s0q2,bw0s0q3,bw0s0q4,bw0s0q5,bw0s0q6,bw0s0q7,bw0s0q8,bw0s0q9,bw0s1q0,bw0s1q1,bw0s1q2,bw0s1q3,bw0s1q4,bw0s1q5,bw0s1q6,bw0s1q7,bw0s1q8,bw0s2q0,bw0s2q1,bw0s2q2,bw0s2q3,bw0s2q4,bw0s2q5,bw0s2q6,bw0s2q7,bw0s3q0,bw0s3q1,bw0s3q2,bw0s3q3,bw0s3q4,bw0s3q5,bw0s3q6,bw0s4q0,bw0s4q1,bw0s4q2,bw0s4q3,bw0s4q4,bw0s4q5,bw0s5q0,bw0s5q1,bw0s5q2,bw0s5q3,bw0s5q4,bw0s6,bw0s7,bw0s8,bw0s9,bu6,bu6s0,bu6s1,bu6s2,bu6s3,bu6s4,bu6s5,bu6s6,bu6s7,bu6s8,bu6s9,close3,turnX,turnY,exch,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bv6s5 : {a : Plane // a = slab 10 5 (close3 bw0 bu6)} := by
   dsimp only [id,bw0,bw0s0q0,bw0s0q1,bw0s0q2,bw0s0q3,bw0s0q4,bw0s0q5,bw0s0q6,bw0s0q7,bw0s0q8,bw0s0q9,bw0s1q0,bw0s1q1,bw0s1q2,bw0s1q3,bw0s1q4,bw0s1q5,bw0s1q6,bw0s1q7,bw0s1q8,bw0s2q0,bw0s2q1,bw0s2q2,bw0s2q3,bw0s2q4,bw0s2q5,bw0s2q6,bw0s2q7,bw0s3q0,bw0s3q1,bw0s3q2,bw0s3q3,bw0s3q4,bw0s3q5,bw0s3q6,bw0s4q0,bw0s4q1,bw0s4q2,bw0s4q3,bw0s4q4,bw0s4q5,bw0s5q0,bw0s5q1,bw0s5q2,bw0s5q3,bw0s5q4,bw0s6,bw0s7,bw0s8,bw0s9,bu6,bu6s0,bu6s1,bu6s2,bu6s3,bu6s4,bu6s5,bu6s6,bu6s7,bu6s8,bu6s9,close3,turnX,turnY,exch,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bv6s6 : {a : Plane // a = slab 10 6 (close3 bw0 bu6)} := by
   dsimp only [id,bw0,bw0s0q0,bw0s0q1,bw0s0q2,bw0s0q3,bw0s0q4,bw0s0q5,bw0s0q6,bw0s0q7,bw0s0q8,bw0s0q9,bw0s1q0,bw0s1q1,bw0s1q2,bw0s1q3,bw0s1q4,bw0s1q5,bw0s1q6,bw0s1q7,bw0s1q8,bw0s2q0,bw0s2q1,bw0s2q2,bw0s2q3,bw0s2q4,bw0s2q5,bw0s2q6,bw0s2q7,bw0s3q0,bw0s3q1,bw0s3q2,bw0s3q3,bw0s3q4,bw0s3q5,bw0s3q6,bw0s4q0,bw0s4q1,bw0s4q2,bw0s4q3,bw0s4q4,bw0s4q5,bw0s5q0,bw0s5q1,bw0s5q2,bw0s5q3,bw0s5q4,bw0s6,bw0s7,bw0s8,bw0s9,bu6,bu6s0,bu6s1,bu6s2,bu6s3,bu6s4,bu6s5,bu6s6,bu6s7,bu6s8,bu6s9,close3,turnX,turnY,exch,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bv6s7 : {a : Plane // a = slab 10 7 (close3 bw0 bu6)} := by
   dsimp only [id,bw0,bw0s0q0,bw0s0q1,bw0s0q2,bw0s0q3,bw0s0q4,bw0s0q5,bw0s0q6,bw0s0q7,bw0s0q8,bw0s0q9,bw0s1q0,bw0s1q1,bw0s1q2,bw0s1q3,bw0s1q4,bw0s1q5,bw0s1q6,bw0s1q7,bw0s1q8,bw0s2q0,bw0s2q1,bw0s2q2,bw0s2q3,bw0s2q4,bw0s2q5,bw0s2q6,bw0s2q7,bw0s3q0,bw0s3q1,bw0s3q2,bw0s3q3,bw0s3q4,bw0s3q5,bw0s3q6,bw0s4q0,bw0s4q1,bw0s4q2,bw0s4q3,bw0s4q4,bw0s4q5,bw0s5q0,bw0s5q1,bw0s5q2,bw0s5q3,bw0s5q4,bw0s6,bw0s7,bw0s8,bw0s9,bu6,bu6s0,bu6s1,bu6s2,bu6s3,bu6s4,bu6s5,bu6s6,bu6s7,bu6s8,bu6s9,close3,turnX,turnY,exch,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bv6s8 : {a : Plane // a = slab 10 8 (close3 bw0 bu6)} := by
   dsimp only [id,bw0,bw0s0q0,bw0s0q1,bw0s0q2,bw0s0q3,bw0s0q4,bw0s0q5,bw0s0q6,bw0s0q7,bw0s0q8,bw0s0q9,bw0s1q0,bw0s1q1,bw0s1q2,bw0s1q3,bw0s1q4,bw0s1q5,bw0s1q6,bw0s1q7,bw0s1q8,bw0s2q0,bw0s2q1,bw0s2q2,bw0s2q3,bw0s2q4,bw0s2q5,bw0s2q6,bw0s2q7,bw0s3q0,bw0s3q1,bw0s3q2,bw0s3q3,bw0s3q4,bw0s3q5,bw0s3q6,bw0s4q0,bw0s4q1,bw0s4q2,bw0s4q3,bw0s4q4,bw0s4q5,bw0s5q0,bw0s5q1,bw0s5q2,bw0s5q3,bw0s5q4,bw0s6,bw0s7,bw0s8,bw0s9,bu6,bu6s0,bu6s1,bu6s2,bu6s3,bu6s4,bu6s5,bu6s6,bu6s7,bu6s8,bu6s9,close3,turnX,turnY,exch,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bv6s9 : {a : Plane // a = slab 10 9 (close3 bw0 bu6)} := by
   dsimp only [id,bw0,bw0s0q0,bw0s0q1,bw0s0q2,bw0s0q3,bw0s0q4,bw0s0q5,bw0s0q6,bw0s0q7,bw0s0q8,bw0s0q9,bw0s1q0,bw0s1q1,bw0s1q2,bw0s1q3,bw0s1q4,bw0s1q5,bw0s1q6,bw0s1q7,bw0s1q8,bw0s2q0,bw0s2q1,bw0s2q2,bw0s2q3,bw0s2q4,bw0s2q5,bw0s2q6,bw0s2q7,bw0s3q0,bw0s3q1,bw0s3q2,bw0s3q3,bw0s3q4,bw0s3q5,bw0s3q6,bw0s4q0,bw0s4q1,bw0s4q2,bw0s4q3,bw0s4q4,bw0s4q5,bw0s5q0,bw0s5q1,bw0s5q2,bw0s5q3,bw0s5q4,bw0s6,bw0s7,bw0s8,bw0s9,bu6,bu6s0,bu6s1,bu6s2,bu6s3,bu6s4,bu6s5,bu6s6,bu6s7,bu6s8,bu6s9,close3,turnX,turnY,exch,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
@@ -4770,295 +4181,246 @@ noncomputable def bv6s9 : {a : Plane // a = slab 10 9 (close3 bw0 bu6)} := by
 
 noncomputable def bv6 : Data := [bv6s0.val,bv6s1.val,bv6s2.val,bv6s3.val,bv6s4.val,bv6s5.val,bv6s6.val,bv6s7.val,bv6s8.val,bv6s9.val]
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt6s0q0 : {a : List Nat // a = row (reflect 10 99 bv6 0 0) 0 10} := by
   dsimp only [id,bv6,bv6s0,bv6s1,bv6s2,bv6s3,bv6s4,bv6s5,bv6s6,bv6s7,bv6s8,bv6s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt6s0q1 : {a : List Nat // a = row (reflect 10 99 bv6 0 1) 0 9} := by
   dsimp only [id,bv6,bv6s0,bv6s1,bv6s2,bv6s3,bv6s4,bv6s5,bv6s6,bv6s7,bv6s8,bv6s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt6s0q2 : {a : List Nat // a = row (reflect 10 99 bv6 0 2) 0 8} := by
   dsimp only [id,bv6,bv6s0,bv6s1,bv6s2,bv6s3,bv6s4,bv6s5,bv6s6,bv6s7,bv6s8,bv6s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt6s0q3 : {a : List Nat // a = row (reflect 10 99 bv6 0 3) 0 7} := by
   dsimp only [id,bv6,bv6s0,bv6s1,bv6s2,bv6s3,bv6s4,bv6s5,bv6s6,bv6s7,bv6s8,bv6s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt6s0q4 : {a : List Nat // a = row (reflect 10 99 bv6 0 4) 0 6} := by
   dsimp only [id,bv6,bv6s0,bv6s1,bv6s2,bv6s3,bv6s4,bv6s5,bv6s6,bv6s7,bv6s8,bv6s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt6s0q5 : {a : List Nat // a = row (reflect 10 99 bv6 0 5) 0 5} := by
   dsimp only [id,bv6,bv6s0,bv6s1,bv6s2,bv6s3,bv6s4,bv6s5,bv6s6,bv6s7,bv6s8,bv6s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt6s0q6 : {a : List Nat // a = row (reflect 10 99 bv6 0 6) 0 4} := by
   dsimp only [id,bv6,bv6s0,bv6s1,bv6s2,bv6s3,bv6s4,bv6s5,bv6s6,bv6s7,bv6s8,bv6s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt6s0q7 : {a : List Nat // a = row (reflect 10 99 bv6 0 7) 0 3} := by
   dsimp only [id,bv6,bv6s0,bv6s1,bv6s2,bv6s3,bv6s4,bv6s5,bv6s6,bv6s7,bv6s8,bv6s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt6s0q8 : {a : List Nat // a = row (reflect 10 99 bv6 0 8) 0 2} := by
   dsimp only [id,bv6,bv6s0,bv6s1,bv6s2,bv6s3,bv6s4,bv6s5,bv6s6,bv6s7,bv6s8,bv6s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt6s0q9 : {a : List Nat // a = row (reflect 10 99 bv6 0 9) 0 1} := by
   dsimp only [id,bv6,bv6s0,bv6s1,bv6s2,bv6s3,bv6s4,bv6s5,bv6s6,bv6s7,bv6s8,bv6s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt6s1q0 : {a : List Nat // a = row (reflect 10 99 bv6 1 0) 0 9} := by
   dsimp only [id,bv6,bv6s0,bv6s1,bv6s2,bv6s3,bv6s4,bv6s5,bv6s6,bv6s7,bv6s8,bv6s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt6s1q1 : {a : List Nat // a = row (reflect 10 99 bv6 1 1) 0 8} := by
   dsimp only [id,bv6,bv6s0,bv6s1,bv6s2,bv6s3,bv6s4,bv6s5,bv6s6,bv6s7,bv6s8,bv6s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt6s1q2 : {a : List Nat // a = row (reflect 10 99 bv6 1 2) 0 7} := by
   dsimp only [id,bv6,bv6s0,bv6s1,bv6s2,bv6s3,bv6s4,bv6s5,bv6s6,bv6s7,bv6s8,bv6s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt6s1q3 : {a : List Nat // a = row (reflect 10 99 bv6 1 3) 0 6} := by
   dsimp only [id,bv6,bv6s0,bv6s1,bv6s2,bv6s3,bv6s4,bv6s5,bv6s6,bv6s7,bv6s8,bv6s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt6s1q4 : {a : List Nat // a = row (reflect 10 99 bv6 1 4) 0 5} := by
   dsimp only [id,bv6,bv6s0,bv6s1,bv6s2,bv6s3,bv6s4,bv6s5,bv6s6,bv6s7,bv6s8,bv6s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt6s1q5 : {a : List Nat // a = row (reflect 10 99 bv6 1 5) 0 4} := by
   dsimp only [id,bv6,bv6s0,bv6s1,bv6s2,bv6s3,bv6s4,bv6s5,bv6s6,bv6s7,bv6s8,bv6s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt6s1q6 : {a : List Nat // a = row (reflect 10 99 bv6 1 6) 0 3} := by
   dsimp only [id,bv6,bv6s0,bv6s1,bv6s2,bv6s3,bv6s4,bv6s5,bv6s6,bv6s7,bv6s8,bv6s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt6s1q7 : {a : List Nat // a = row (reflect 10 99 bv6 1 7) 0 2} := by
   dsimp only [id,bv6,bv6s0,bv6s1,bv6s2,bv6s3,bv6s4,bv6s5,bv6s6,bv6s7,bv6s8,bv6s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt6s1q8 : {a : List Nat // a = row (reflect 10 99 bv6 1 8) 0 1} := by
   dsimp only [id,bv6,bv6s0,bv6s1,bv6s2,bv6s3,bv6s4,bv6s5,bv6s6,bv6s7,bv6s8,bv6s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt6s2q0 : {a : List Nat // a = row (reflect 10 99 bv6 2 0) 0 8} := by
   dsimp only [id,bv6,bv6s0,bv6s1,bv6s2,bv6s3,bv6s4,bv6s5,bv6s6,bv6s7,bv6s8,bv6s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt6s2q1 : {a : List Nat // a = row (reflect 10 99 bv6 2 1) 0 7} := by
   dsimp only [id,bv6,bv6s0,bv6s1,bv6s2,bv6s3,bv6s4,bv6s5,bv6s6,bv6s7,bv6s8,bv6s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt6s2q2 : {a : List Nat // a = row (reflect 10 99 bv6 2 2) 0 6} := by
   dsimp only [id,bv6,bv6s0,bv6s1,bv6s2,bv6s3,bv6s4,bv6s5,bv6s6,bv6s7,bv6s8,bv6s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt6s2q3 : {a : List Nat // a = row (reflect 10 99 bv6 2 3) 0 5} := by
   dsimp only [id,bv6,bv6s0,bv6s1,bv6s2,bv6s3,bv6s4,bv6s5,bv6s6,bv6s7,bv6s8,bv6s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt6s2q4 : {a : List Nat // a = row (reflect 10 99 bv6 2 4) 0 4} := by
   dsimp only [id,bv6,bv6s0,bv6s1,bv6s2,bv6s3,bv6s4,bv6s5,bv6s6,bv6s7,bv6s8,bv6s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt6s2q5 : {a : List Nat // a = row (reflect 10 99 bv6 2 5) 0 3} := by
   dsimp only [id,bv6,bv6s0,bv6s1,bv6s2,bv6s3,bv6s4,bv6s5,bv6s6,bv6s7,bv6s8,bv6s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt6s2q6 : {a : List Nat // a = row (reflect 10 99 bv6 2 6) 0 2} := by
   dsimp only [id,bv6,bv6s0,bv6s1,bv6s2,bv6s3,bv6s4,bv6s5,bv6s6,bv6s7,bv6s8,bv6s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt6s2q7 : {a : List Nat // a = row (reflect 10 99 bv6 2 7) 0 1} := by
   dsimp only [id,bv6,bv6s0,bv6s1,bv6s2,bv6s3,bv6s4,bv6s5,bv6s6,bv6s7,bv6s8,bv6s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt6s3q0 : {a : List Nat // a = row (reflect 10 99 bv6 3 0) 0 7} := by
   dsimp only [id,bv6,bv6s0,bv6s1,bv6s2,bv6s3,bv6s4,bv6s5,bv6s6,bv6s7,bv6s8,bv6s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt6s3q1 : {a : List Nat // a = row (reflect 10 99 bv6 3 1) 0 6} := by
   dsimp only [id,bv6,bv6s0,bv6s1,bv6s2,bv6s3,bv6s4,bv6s5,bv6s6,bv6s7,bv6s8,bv6s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt6s3q2 : {a : List Nat // a = row (reflect 10 99 bv6 3 2) 0 5} := by
   dsimp only [id,bv6,bv6s0,bv6s1,bv6s2,bv6s3,bv6s4,bv6s5,bv6s6,bv6s7,bv6s8,bv6s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt6s3q3 : {a : List Nat // a = row (reflect 10 99 bv6 3 3) 0 4} := by
   dsimp only [id,bv6,bv6s0,bv6s1,bv6s2,bv6s3,bv6s4,bv6s5,bv6s6,bv6s7,bv6s8,bv6s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt6s3q4 : {a : List Nat // a = row (reflect 10 99 bv6 3 4) 0 3} := by
   dsimp only [id,bv6,bv6s0,bv6s1,bv6s2,bv6s3,bv6s4,bv6s5,bv6s6,bv6s7,bv6s8,bv6s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt6s3q5 : {a : List Nat // a = row (reflect 10 99 bv6 3 5) 0 2} := by
   dsimp only [id,bv6,bv6s0,bv6s1,bv6s2,bv6s3,bv6s4,bv6s5,bv6s6,bv6s7,bv6s8,bv6s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt6s3q6 : {a : List Nat // a = row (reflect 10 99 bv6 3 6) 0 1} := by
   dsimp only [id,bv6,bv6s0,bv6s1,bv6s2,bv6s3,bv6s4,bv6s5,bv6s6,bv6s7,bv6s8,bv6s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt6s4q0 : {a : List Nat // a = row (reflect 10 99 bv6 4 0) 0 6} := by
   dsimp only [id,bv6,bv6s0,bv6s1,bv6s2,bv6s3,bv6s4,bv6s5,bv6s6,bv6s7,bv6s8,bv6s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt6s4q1 : {a : List Nat // a = row (reflect 10 99 bv6 4 1) 0 5} := by
   dsimp only [id,bv6,bv6s0,bv6s1,bv6s2,bv6s3,bv6s4,bv6s5,bv6s6,bv6s7,bv6s8,bv6s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt6s4q2 : {a : List Nat // a = row (reflect 10 99 bv6 4 2) 0 4} := by
   dsimp only [id,bv6,bv6s0,bv6s1,bv6s2,bv6s3,bv6s4,bv6s5,bv6s6,bv6s7,bv6s8,bv6s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt6s4q3 : {a : List Nat // a = row (reflect 10 99 bv6 4 3) 0 3} := by
   dsimp only [id,bv6,bv6s0,bv6s1,bv6s2,bv6s3,bv6s4,bv6s5,bv6s6,bv6s7,bv6s8,bv6s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt6s4q4 : {a : List Nat // a = row (reflect 10 99 bv6 4 4) 0 2} := by
   dsimp only [id,bv6,bv6s0,bv6s1,bv6s2,bv6s3,bv6s4,bv6s5,bv6s6,bv6s7,bv6s8,bv6s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt6s4q5 : {a : List Nat // a = row (reflect 10 99 bv6 4 5) 0 1} := by
   dsimp only [id,bv6,bv6s0,bv6s1,bv6s2,bv6s3,bv6s4,bv6s5,bv6s6,bv6s7,bv6s8,bv6s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt6s5q0 : {a : List Nat // a = row (reflect 10 99 bv6 5 0) 0 5} := by
   dsimp only [id,bv6,bv6s0,bv6s1,bv6s2,bv6s3,bv6s4,bv6s5,bv6s6,bv6s7,bv6s8,bv6s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt6s5q1 : {a : List Nat // a = row (reflect 10 99 bv6 5 1) 0 4} := by
   dsimp only [id,bv6,bv6s0,bv6s1,bv6s2,bv6s3,bv6s4,bv6s5,bv6s6,bv6s7,bv6s8,bv6s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt6s5q2 : {a : List Nat // a = row (reflect 10 99 bv6 5 2) 0 3} := by
   dsimp only [id,bv6,bv6s0,bv6s1,bv6s2,bv6s3,bv6s4,bv6s5,bv6s6,bv6s7,bv6s8,bv6s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt6s5q3 : {a : List Nat // a = row (reflect 10 99 bv6 5 3) 0 2} := by
   dsimp only [id,bv6,bv6s0,bv6s1,bv6s2,bv6s3,bv6s4,bv6s5,bv6s6,bv6s7,bv6s8,bv6s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt6s5q4 : {a : List Nat // a = row (reflect 10 99 bv6 5 4) 0 1} := by
   dsimp only [id,bv6,bv6s0,bv6s1,bv6s2,bv6s3,bv6s4,bv6s5,bv6s6,bv6s7,bv6s8,bv6s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt6s6 : {a : Plane // a = slab 10 6 (reflect 10 99 bv6)} := by
   dsimp only [id,bv6,bv6s0,bv6s1,bv6s2,bv6s3,bv6s4,bv6s5,bv6s6,bv6s7,bv6s8,bv6s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt6s7 : {a : Plane // a = slab 10 7 (reflect 10 99 bv6)} := by
   dsimp only [id,bv6,bv6s0,bv6s1,bv6s2,bv6s3,bv6s4,bv6s5,bv6s6,bv6s7,bv6s8,bv6s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt6s8 : {a : Plane // a = slab 10 8 (reflect 10 99 bv6)} := by
   dsimp only [id,bv6,bv6s0,bv6s1,bv6s2,bv6s3,bv6s4,bv6s5,bv6s6,bv6s7,bv6s8,bv6s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt6s9 : {a : Plane // a = slab 10 9 (reflect 10 99 bv6)} := by
   dsimp only [id,bv6,bv6s0,bv6s1,bv6s2,bv6s3,bv6s4,bv6s5,bv6s6,bv6s7,bv6s8,bv6s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
@@ -5066,61 +4428,51 @@ noncomputable def bt6s9 : {a : Plane // a = slab 10 9 (reflect 10 99 bv6)} := by
 
 noncomputable def bt6 : Data := [[bt6s0q0.val,bt6s0q1.val,bt6s0q2.val,bt6s0q3.val,bt6s0q4.val,bt6s0q5.val,bt6s0q6.val,bt6s0q7.val,bt6s0q8.val,bt6s0q9.val],[bt6s1q0.val,bt6s1q1.val,bt6s1q2.val,bt6s1q3.val,bt6s1q4.val,bt6s1q5.val,bt6s1q6.val,bt6s1q7.val,bt6s1q8.val],[bt6s2q0.val,bt6s2q1.val,bt6s2q2.val,bt6s2q3.val,bt6s2q4.val,bt6s2q5.val,bt6s2q6.val,bt6s2q7.val],[bt6s3q0.val,bt6s3q1.val,bt6s3q2.val,bt6s3q3.val,bt6s3q4.val,bt6s3q5.val,bt6s3q6.val],[bt6s4q0.val,bt6s4q1.val,bt6s4q2.val,bt6s4q3.val,bt6s4q4.val,bt6s4q5.val],[bt6s5q0.val,bt6s5q1.val,bt6s5q2.val,bt6s5q3.val,bt6s5q4.val],bt6s6.val,bt6s7.val,bt6s8.val,bt6s9.val]
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bw6s0 : {a : Plane // a = slab 10 0 (close3 bv6 bt6)} := by
   dsimp only [id,bv6,bv6s0,bv6s1,bv6s2,bv6s3,bv6s4,bv6s5,bv6s6,bv6s7,bv6s8,bv6s9,bt6,bt6s0q0,bt6s0q1,bt6s0q2,bt6s0q3,bt6s0q4,bt6s0q5,bt6s0q6,bt6s0q7,bt6s0q8,bt6s0q9,bt6s1q0,bt6s1q1,bt6s1q2,bt6s1q3,bt6s1q4,bt6s1q5,bt6s1q6,bt6s1q7,bt6s1q8,bt6s2q0,bt6s2q1,bt6s2q2,bt6s2q3,bt6s2q4,bt6s2q5,bt6s2q6,bt6s2q7,bt6s3q0,bt6s3q1,bt6s3q2,bt6s3q3,bt6s3q4,bt6s3q5,bt6s3q6,bt6s4q0,bt6s4q1,bt6s4q2,bt6s4q3,bt6s4q4,bt6s4q5,bt6s5q0,bt6s5q1,bt6s5q2,bt6s5q3,bt6s5q4,bt6s6,bt6s7,bt6s8,bt6s9,close3,turnX,turnY,exch,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bw6s1 : {a : Plane // a = slab 10 1 (close3 bv6 bt6)} := by
   dsimp only [id,bv6,bv6s0,bv6s1,bv6s2,bv6s3,bv6s4,bv6s5,bv6s6,bv6s7,bv6s8,bv6s9,bt6,bt6s0q0,bt6s0q1,bt6s0q2,bt6s0q3,bt6s0q4,bt6s0q5,bt6s0q6,bt6s0q7,bt6s0q8,bt6s0q9,bt6s1q0,bt6s1q1,bt6s1q2,bt6s1q3,bt6s1q4,bt6s1q5,bt6s1q6,bt6s1q7,bt6s1q8,bt6s2q0,bt6s2q1,bt6s2q2,bt6s2q3,bt6s2q4,bt6s2q5,bt6s2q6,bt6s2q7,bt6s3q0,bt6s3q1,bt6s3q2,bt6s3q3,bt6s3q4,bt6s3q5,bt6s3q6,bt6s4q0,bt6s4q1,bt6s4q2,bt6s4q3,bt6s4q4,bt6s4q5,bt6s5q0,bt6s5q1,bt6s5q2,bt6s5q3,bt6s5q4,bt6s6,bt6s7,bt6s8,bt6s9,close3,turnX,turnY,exch,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bw6s2 : {a : Plane // a = slab 10 2 (close3 bv6 bt6)} := by
   dsimp only [id,bv6,bv6s0,bv6s1,bv6s2,bv6s3,bv6s4,bv6s5,bv6s6,bv6s7,bv6s8,bv6s9,bt6,bt6s0q0,bt6s0q1,bt6s0q2,bt6s0q3,bt6s0q4,bt6s0q5,bt6s0q6,bt6s0q7,bt6s0q8,bt6s0q9,bt6s1q0,bt6s1q1,bt6s1q2,bt6s1q3,bt6s1q4,bt6s1q5,bt6s1q6,bt6s1q7,bt6s1q8,bt6s2q0,bt6s2q1,bt6s2q2,bt6s2q3,bt6s2q4,bt6s2q5,bt6s2q6,bt6s2q7,bt6s3q0,bt6s3q1,bt6s3q2,bt6s3q3,bt6s3q4,bt6s3q5,bt6s3q6,bt6s4q0,bt6s4q1,bt6s4q2,bt6s4q3,bt6s4q4,bt6s4q5,bt6s5q0,bt6s5q1,bt6s5q2,bt6s5q3,bt6s5q4,bt6s6,bt6s7,bt6s8,bt6s9,close3,turnX,turnY,exch,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bw6s3 : {a : Plane // a = slab 10 3 (close3 bv6 bt6)} := by
   dsimp only [id,bv6,bv6s0,bv6s1,bv6s2,bv6s3,bv6s4,bv6s5,bv6s6,bv6s7,bv6s8,bv6s9,bt6,bt6s0q0,bt6s0q1,bt6s0q2,bt6s0q3,bt6s0q4,bt6s0q5,bt6s0q6,bt6s0q7,bt6s0q8,bt6s0q9,bt6s1q0,bt6s1q1,bt6s1q2,bt6s1q3,bt6s1q4,bt6s1q5,bt6s1q6,bt6s1q7,bt6s1q8,bt6s2q0,bt6s2q1,bt6s2q2,bt6s2q3,bt6s2q4,bt6s2q5,bt6s2q6,bt6s2q7,bt6s3q0,bt6s3q1,bt6s3q2,bt6s3q3,bt6s3q4,bt6s3q5,bt6s3q6,bt6s4q0,bt6s4q1,bt6s4q2,bt6s4q3,bt6s4q4,bt6s4q5,bt6s5q0,bt6s5q1,bt6s5q2,bt6s5q3,bt6s5q4,bt6s6,bt6s7,bt6s8,bt6s9,close3,turnX,turnY,exch,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bw6s4 : {a : Plane // a = slab 10 4 (close3 bv6 bt6)} := by
   dsimp only [id,bv6,bv6s0,bv6s1,bv6s2,bv6s3,bv6s4,bv6s5,bv6s6,bv6s7,bv6s8,bv6s9,bt6,bt6s0q0,bt6s0q1,bt6s0q2,bt6s0q3,bt6s0q4,bt6s0q5,bt6s0q6,bt6s0q7,bt6s0q8,bt6s0q9,bt6s1q0,bt6s1q1,bt6s1q2,bt6s1q3,bt6s1q4,bt6s1q5,bt6s1q6,bt6s1q7,bt6s1q8,bt6s2q0,bt6s2q1,bt6s2q2,bt6s2q3,bt6s2q4,bt6s2q5,bt6s2q6,bt6s2q7,bt6s3q0,bt6s3q1,bt6s3q2,bt6s3q3,bt6s3q4,bt6s3q5,bt6s3q6,bt6s4q0,bt6s4q1,bt6s4q2,bt6s4q3,bt6s4q4,bt6s4q5,bt6s5q0,bt6s5q1,bt6s5q2,bt6s5q3,bt6s5q4,bt6s6,bt6s7,bt6s8,bt6s9,close3,turnX,turnY,exch,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bw6s5 : {a : Plane // a = slab 10 5 (close3 bv6 bt6)} := by
   dsimp only [id,bv6,bv6s0,bv6s1,bv6s2,bv6s3,bv6s4,bv6s5,bv6s6,bv6s7,bv6s8,bv6s9,bt6,bt6s0q0,bt6s0q1,bt6s0q2,bt6s0q3,bt6s0q4,bt6s0q5,bt6s0q6,bt6s0q7,bt6s0q8,bt6s0q9,bt6s1q0,bt6s1q1,bt6s1q2,bt6s1q3,bt6s1q4,bt6s1q5,bt6s1q6,bt6s1q7,bt6s1q8,bt6s2q0,bt6s2q1,bt6s2q2,bt6s2q3,bt6s2q4,bt6s2q5,bt6s2q6,bt6s2q7,bt6s3q0,bt6s3q1,bt6s3q2,bt6s3q3,bt6s3q4,bt6s3q5,bt6s3q6,bt6s4q0,bt6s4q1,bt6s4q2,bt6s4q3,bt6s4q4,bt6s4q5,bt6s5q0,bt6s5q1,bt6s5q2,bt6s5q3,bt6s5q4,bt6s6,bt6s7,bt6s8,bt6s9,close3,turnX,turnY,exch,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bw6s6 : {a : Plane // a = slab 10 6 (close3 bv6 bt6)} := by
   dsimp only [id,bv6,bv6s0,bv6s1,bv6s2,bv6s3,bv6s4,bv6s5,bv6s6,bv6s7,bv6s8,bv6s9,bt6,bt6s0q0,bt6s0q1,bt6s0q2,bt6s0q3,bt6s0q4,bt6s0q5,bt6s0q6,bt6s0q7,bt6s0q8,bt6s0q9,bt6s1q0,bt6s1q1,bt6s1q2,bt6s1q3,bt6s1q4,bt6s1q5,bt6s1q6,bt6s1q7,bt6s1q8,bt6s2q0,bt6s2q1,bt6s2q2,bt6s2q3,bt6s2q4,bt6s2q5,bt6s2q6,bt6s2q7,bt6s3q0,bt6s3q1,bt6s3q2,bt6s3q3,bt6s3q4,bt6s3q5,bt6s3q6,bt6s4q0,bt6s4q1,bt6s4q2,bt6s4q3,bt6s4q4,bt6s4q5,bt6s5q0,bt6s5q1,bt6s5q2,bt6s5q3,bt6s5q4,bt6s6,bt6s7,bt6s8,bt6s9,close3,turnX,turnY,exch,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bw6s7 : {a : Plane // a = slab 10 7 (close3 bv6 bt6)} := by
   dsimp only [id,bv6,bv6s0,bv6s1,bv6s2,bv6s3,bv6s4,bv6s5,bv6s6,bv6s7,bv6s8,bv6s9,bt6,bt6s0q0,bt6s0q1,bt6s0q2,bt6s0q3,bt6s0q4,bt6s0q5,bt6s0q6,bt6s0q7,bt6s0q8,bt6s0q9,bt6s1q0,bt6s1q1,bt6s1q2,bt6s1q3,bt6s1q4,bt6s1q5,bt6s1q6,bt6s1q7,bt6s1q8,bt6s2q0,bt6s2q1,bt6s2q2,bt6s2q3,bt6s2q4,bt6s2q5,bt6s2q6,bt6s2q7,bt6s3q0,bt6s3q1,bt6s3q2,bt6s3q3,bt6s3q4,bt6s3q5,bt6s3q6,bt6s4q0,bt6s4q1,bt6s4q2,bt6s4q3,bt6s4q4,bt6s4q5,bt6s5q0,bt6s5q1,bt6s5q2,bt6s5q3,bt6s5q4,bt6s6,bt6s7,bt6s8,bt6s9,close3,turnX,turnY,exch,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bw6s8 : {a : Plane // a = slab 10 8 (close3 bv6 bt6)} := by
   dsimp only [id,bv6,bv6s0,bv6s1,bv6s2,bv6s3,bv6s4,bv6s5,bv6s6,bv6s7,bv6s8,bv6s9,bt6,bt6s0q0,bt6s0q1,bt6s0q2,bt6s0q3,bt6s0q4,bt6s0q5,bt6s0q6,bt6s0q7,bt6s0q8,bt6s0q9,bt6s1q0,bt6s1q1,bt6s1q2,bt6s1q3,bt6s1q4,bt6s1q5,bt6s1q6,bt6s1q7,bt6s1q8,bt6s2q0,bt6s2q1,bt6s2q2,bt6s2q3,bt6s2q4,bt6s2q5,bt6s2q6,bt6s2q7,bt6s3q0,bt6s3q1,bt6s3q2,bt6s3q3,bt6s3q4,bt6s3q5,bt6s3q6,bt6s4q0,bt6s4q1,bt6s4q2,bt6s4q3,bt6s4q4,bt6s4q5,bt6s5q0,bt6s5q1,bt6s5q2,bt6s5q3,bt6s5q4,bt6s6,bt6s7,bt6s8,bt6s9,close3,turnX,turnY,exch,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bw6s9 : {a : Plane // a = slab 10 9 (close3 bv6 bt6)} := by
   dsimp only [id,bv6,bv6s0,bv6s1,bv6s2,bv6s3,bv6s4,bv6s5,bv6s6,bv6s7,bv6s8,bv6s9,bt6,bt6s0q0,bt6s0q1,bt6s0q2,bt6s0q3,bt6s0q4,bt6s0q5,bt6s0q6,bt6s0q7,bt6s0q8,bt6s0q9,bt6s1q0,bt6s1q1,bt6s1q2,bt6s1q3,bt6s1q4,bt6s1q5,bt6s1q6,bt6s1q7,bt6s1q8,bt6s2q0,bt6s2q1,bt6s2q2,bt6s2q3,bt6s2q4,bt6s2q5,bt6s2q6,bt6s2q7,bt6s3q0,bt6s3q1,bt6s3q2,bt6s3q3,bt6s3q4,bt6s3q5,bt6s3q6,bt6s4q0,bt6s4q1,bt6s4q2,bt6s4q3,bt6s4q4,bt6s4q5,bt6s5q0,bt6s5q1,bt6s5q2,bt6s5q3,bt6s5q4,bt6s6,bt6s7,bt6s8,bt6s9,close3,turnX,turnY,exch,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
@@ -5128,61 +4480,51 @@ noncomputable def bw6s9 : {a : Plane // a = slab 10 9 (close3 bv6 bt6)} := by
 
 noncomputable def bw6 : Data := [bw6s0.val,bw6s1.val,bw6s2.val,bw6s3.val,bw6s4.val,bw6s5.val,bw6s6.val,bw6s7.val,bw6s8.val,bw6s9.val]
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bu7s0 : {a : Plane // a = slab 10 0 (stretch bw6)} := by
   dsimp only [id,bw6,bw6s0,bw6s1,bw6s2,bw6s3,bw6s4,bw6s5,bw6s6,bw6s7,bw6s8,bw6s9,stretch,spin,exch,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bu7s1 : {a : Plane // a = slab 10 1 (stretch bw6)} := by
   dsimp only [id,bw6,bw6s0,bw6s1,bw6s2,bw6s3,bw6s4,bw6s5,bw6s6,bw6s7,bw6s8,bw6s9,stretch,spin,exch,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bu7s2 : {a : Plane // a = slab 10 2 (stretch bw6)} := by
   dsimp only [id,bw6,bw6s0,bw6s1,bw6s2,bw6s3,bw6s4,bw6s5,bw6s6,bw6s7,bw6s8,bw6s9,stretch,spin,exch,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bu7s3 : {a : Plane // a = slab 10 3 (stretch bw6)} := by
   dsimp only [id,bw6,bw6s0,bw6s1,bw6s2,bw6s3,bw6s4,bw6s5,bw6s6,bw6s7,bw6s8,bw6s9,stretch,spin,exch,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bu7s4 : {a : Plane // a = slab 10 4 (stretch bw6)} := by
   dsimp only [id,bw6,bw6s0,bw6s1,bw6s2,bw6s3,bw6s4,bw6s5,bw6s6,bw6s7,bw6s8,bw6s9,stretch,spin,exch,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bu7s5 : {a : Plane // a = slab 10 5 (stretch bw6)} := by
   dsimp only [id,bw6,bw6s0,bw6s1,bw6s2,bw6s3,bw6s4,bw6s5,bw6s6,bw6s7,bw6s8,bw6s9,stretch,spin,exch,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bu7s6 : {a : Plane // a = slab 10 6 (stretch bw6)} := by
   dsimp only [id,bw6,bw6s0,bw6s1,bw6s2,bw6s3,bw6s4,bw6s5,bw6s6,bw6s7,bw6s8,bw6s9,stretch,spin,exch,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bu7s7 : {a : Plane // a = slab 10 7 (stretch bw6)} := by
   dsimp only [id,bw6,bw6s0,bw6s1,bw6s2,bw6s3,bw6s4,bw6s5,bw6s6,bw6s7,bw6s8,bw6s9,stretch,spin,exch,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bu7s8 : {a : Plane // a = slab 10 8 (stretch bw6)} := by
   dsimp only [id,bw6,bw6s0,bw6s1,bw6s2,bw6s3,bw6s4,bw6s5,bw6s6,bw6s7,bw6s8,bw6s9,stretch,spin,exch,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bu7s9 : {a : Plane // a = slab 10 9 (stretch bw6)} := by
   dsimp only [id,bw6,bw6s0,bw6s1,bw6s2,bw6s3,bw6s4,bw6s5,bw6s6,bw6s7,bw6s8,bw6s9,stretch,spin,exch,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
@@ -5190,61 +4532,51 @@ noncomputable def bu7s9 : {a : Plane // a = slab 10 9 (stretch bw6)} := by
 
 noncomputable def bu7 : Data := [bu7s0.val,bu7s1.val,bu7s2.val,bu7s3.val,bu7s4.val,bu7s5.val,bu7s6.val,bu7s7.val,bu7s8.val,bu7s9.val]
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bv7s0 : {a : Plane // a = slab 10 0 (close3 bw0 bu7)} := by
   dsimp only [id,bw0,bw0s0q0,bw0s0q1,bw0s0q2,bw0s0q3,bw0s0q4,bw0s0q5,bw0s0q6,bw0s0q7,bw0s0q8,bw0s0q9,bw0s1q0,bw0s1q1,bw0s1q2,bw0s1q3,bw0s1q4,bw0s1q5,bw0s1q6,bw0s1q7,bw0s1q8,bw0s2q0,bw0s2q1,bw0s2q2,bw0s2q3,bw0s2q4,bw0s2q5,bw0s2q6,bw0s2q7,bw0s3q0,bw0s3q1,bw0s3q2,bw0s3q3,bw0s3q4,bw0s3q5,bw0s3q6,bw0s4q0,bw0s4q1,bw0s4q2,bw0s4q3,bw0s4q4,bw0s4q5,bw0s5q0,bw0s5q1,bw0s5q2,bw0s5q3,bw0s5q4,bw0s6,bw0s7,bw0s8,bw0s9,bu7,bu7s0,bu7s1,bu7s2,bu7s3,bu7s4,bu7s5,bu7s6,bu7s7,bu7s8,bu7s9,close3,turnX,turnY,exch,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bv7s1 : {a : Plane // a = slab 10 1 (close3 bw0 bu7)} := by
   dsimp only [id,bw0,bw0s0q0,bw0s0q1,bw0s0q2,bw0s0q3,bw0s0q4,bw0s0q5,bw0s0q6,bw0s0q7,bw0s0q8,bw0s0q9,bw0s1q0,bw0s1q1,bw0s1q2,bw0s1q3,bw0s1q4,bw0s1q5,bw0s1q6,bw0s1q7,bw0s1q8,bw0s2q0,bw0s2q1,bw0s2q2,bw0s2q3,bw0s2q4,bw0s2q5,bw0s2q6,bw0s2q7,bw0s3q0,bw0s3q1,bw0s3q2,bw0s3q3,bw0s3q4,bw0s3q5,bw0s3q6,bw0s4q0,bw0s4q1,bw0s4q2,bw0s4q3,bw0s4q4,bw0s4q5,bw0s5q0,bw0s5q1,bw0s5q2,bw0s5q3,bw0s5q4,bw0s6,bw0s7,bw0s8,bw0s9,bu7,bu7s0,bu7s1,bu7s2,bu7s3,bu7s4,bu7s5,bu7s6,bu7s7,bu7s8,bu7s9,close3,turnX,turnY,exch,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bv7s2 : {a : Plane // a = slab 10 2 (close3 bw0 bu7)} := by
   dsimp only [id,bw0,bw0s0q0,bw0s0q1,bw0s0q2,bw0s0q3,bw0s0q4,bw0s0q5,bw0s0q6,bw0s0q7,bw0s0q8,bw0s0q9,bw0s1q0,bw0s1q1,bw0s1q2,bw0s1q3,bw0s1q4,bw0s1q5,bw0s1q6,bw0s1q7,bw0s1q8,bw0s2q0,bw0s2q1,bw0s2q2,bw0s2q3,bw0s2q4,bw0s2q5,bw0s2q6,bw0s2q7,bw0s3q0,bw0s3q1,bw0s3q2,bw0s3q3,bw0s3q4,bw0s3q5,bw0s3q6,bw0s4q0,bw0s4q1,bw0s4q2,bw0s4q3,bw0s4q4,bw0s4q5,bw0s5q0,bw0s5q1,bw0s5q2,bw0s5q3,bw0s5q4,bw0s6,bw0s7,bw0s8,bw0s9,bu7,bu7s0,bu7s1,bu7s2,bu7s3,bu7s4,bu7s5,bu7s6,bu7s7,bu7s8,bu7s9,close3,turnX,turnY,exch,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bv7s3 : {a : Plane // a = slab 10 3 (close3 bw0 bu7)} := by
   dsimp only [id,bw0,bw0s0q0,bw0s0q1,bw0s0q2,bw0s0q3,bw0s0q4,bw0s0q5,bw0s0q6,bw0s0q7,bw0s0q8,bw0s0q9,bw0s1q0,bw0s1q1,bw0s1q2,bw0s1q3,bw0s1q4,bw0s1q5,bw0s1q6,bw0s1q7,bw0s1q8,bw0s2q0,bw0s2q1,bw0s2q2,bw0s2q3,bw0s2q4,bw0s2q5,bw0s2q6,bw0s2q7,bw0s3q0,bw0s3q1,bw0s3q2,bw0s3q3,bw0s3q4,bw0s3q5,bw0s3q6,bw0s4q0,bw0s4q1,bw0s4q2,bw0s4q3,bw0s4q4,bw0s4q5,bw0s5q0,bw0s5q1,bw0s5q2,bw0s5q3,bw0s5q4,bw0s6,bw0s7,bw0s8,bw0s9,bu7,bu7s0,bu7s1,bu7s2,bu7s3,bu7s4,bu7s5,bu7s6,bu7s7,bu7s8,bu7s9,close3,turnX,turnY,exch,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bv7s4 : {a : Plane // a = slab 10 4 (close3 bw0 bu7)} := by
   dsimp only [id,bw0,bw0s0q0,bw0s0q1,bw0s0q2,bw0s0q3,bw0s0q4,bw0s0q5,bw0s0q6,bw0s0q7,bw0s0q8,bw0s0q9,bw0s1q0,bw0s1q1,bw0s1q2,bw0s1q3,bw0s1q4,bw0s1q5,bw0s1q6,bw0s1q7,bw0s1q8,bw0s2q0,bw0s2q1,bw0s2q2,bw0s2q3,bw0s2q4,bw0s2q5,bw0s2q6,bw0s2q7,bw0s3q0,bw0s3q1,bw0s3q2,bw0s3q3,bw0s3q4,bw0s3q5,bw0s3q6,bw0s4q0,bw0s4q1,bw0s4q2,bw0s4q3,bw0s4q4,bw0s4q5,bw0s5q0,bw0s5q1,bw0s5q2,bw0s5q3,bw0s5q4,bw0s6,bw0s7,bw0s8,bw0s9,bu7,bu7s0,bu7s1,bu7s2,bu7s3,bu7s4,bu7s5,bu7s6,bu7s7,bu7s8,bu7s9,close3,turnX,turnY,exch,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bv7s5 : {a : Plane // a = slab 10 5 (close3 bw0 bu7)} := by
   dsimp only [id,bw0,bw0s0q0,bw0s0q1,bw0s0q2,bw0s0q3,bw0s0q4,bw0s0q5,bw0s0q6,bw0s0q7,bw0s0q8,bw0s0q9,bw0s1q0,bw0s1q1,bw0s1q2,bw0s1q3,bw0s1q4,bw0s1q5,bw0s1q6,bw0s1q7,bw0s1q8,bw0s2q0,bw0s2q1,bw0s2q2,bw0s2q3,bw0s2q4,bw0s2q5,bw0s2q6,bw0s2q7,bw0s3q0,bw0s3q1,bw0s3q2,bw0s3q3,bw0s3q4,bw0s3q5,bw0s3q6,bw0s4q0,bw0s4q1,bw0s4q2,bw0s4q3,bw0s4q4,bw0s4q5,bw0s5q0,bw0s5q1,bw0s5q2,bw0s5q3,bw0s5q4,bw0s6,bw0s7,bw0s8,bw0s9,bu7,bu7s0,bu7s1,bu7s2,bu7s3,bu7s4,bu7s5,bu7s6,bu7s7,bu7s8,bu7s9,close3,turnX,turnY,exch,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bv7s6 : {a : Plane // a = slab 10 6 (close3 bw0 bu7)} := by
   dsimp only [id,bw0,bw0s0q0,bw0s0q1,bw0s0q2,bw0s0q3,bw0s0q4,bw0s0q5,bw0s0q6,bw0s0q7,bw0s0q8,bw0s0q9,bw0s1q0,bw0s1q1,bw0s1q2,bw0s1q3,bw0s1q4,bw0s1q5,bw0s1q6,bw0s1q7,bw0s1q8,bw0s2q0,bw0s2q1,bw0s2q2,bw0s2q3,bw0s2q4,bw0s2q5,bw0s2q6,bw0s2q7,bw0s3q0,bw0s3q1,bw0s3q2,bw0s3q3,bw0s3q4,bw0s3q5,bw0s3q6,bw0s4q0,bw0s4q1,bw0s4q2,bw0s4q3,bw0s4q4,bw0s4q5,bw0s5q0,bw0s5q1,bw0s5q2,bw0s5q3,bw0s5q4,bw0s6,bw0s7,bw0s8,bw0s9,bu7,bu7s0,bu7s1,bu7s2,bu7s3,bu7s4,bu7s5,bu7s6,bu7s7,bu7s8,bu7s9,close3,turnX,turnY,exch,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bv7s7 : {a : Plane // a = slab 10 7 (close3 bw0 bu7)} := by
   dsimp only [id,bw0,bw0s0q0,bw0s0q1,bw0s0q2,bw0s0q3,bw0s0q4,bw0s0q5,bw0s0q6,bw0s0q7,bw0s0q8,bw0s0q9,bw0s1q0,bw0s1q1,bw0s1q2,bw0s1q3,bw0s1q4,bw0s1q5,bw0s1q6,bw0s1q7,bw0s1q8,bw0s2q0,bw0s2q1,bw0s2q2,bw0s2q3,bw0s2q4,bw0s2q5,bw0s2q6,bw0s2q7,bw0s3q0,bw0s3q1,bw0s3q2,bw0s3q3,bw0s3q4,bw0s3q5,bw0s3q6,bw0s4q0,bw0s4q1,bw0s4q2,bw0s4q3,bw0s4q4,bw0s4q5,bw0s5q0,bw0s5q1,bw0s5q2,bw0s5q3,bw0s5q4,bw0s6,bw0s7,bw0s8,bw0s9,bu7,bu7s0,bu7s1,bu7s2,bu7s3,bu7s4,bu7s5,bu7s6,bu7s7,bu7s8,bu7s9,close3,turnX,turnY,exch,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bv7s8 : {a : Plane // a = slab 10 8 (close3 bw0 bu7)} := by
   dsimp only [id,bw0,bw0s0q0,bw0s0q1,bw0s0q2,bw0s0q3,bw0s0q4,bw0s0q5,bw0s0q6,bw0s0q7,bw0s0q8,bw0s0q9,bw0s1q0,bw0s1q1,bw0s1q2,bw0s1q3,bw0s1q4,bw0s1q5,bw0s1q6,bw0s1q7,bw0s1q8,bw0s2q0,bw0s2q1,bw0s2q2,bw0s2q3,bw0s2q4,bw0s2q5,bw0s2q6,bw0s2q7,bw0s3q0,bw0s3q1,bw0s3q2,bw0s3q3,bw0s3q4,bw0s3q5,bw0s3q6,bw0s4q0,bw0s4q1,bw0s4q2,bw0s4q3,bw0s4q4,bw0s4q5,bw0s5q0,bw0s5q1,bw0s5q2,bw0s5q3,bw0s5q4,bw0s6,bw0s7,bw0s8,bw0s9,bu7,bu7s0,bu7s1,bu7s2,bu7s3,bu7s4,bu7s5,bu7s6,bu7s7,bu7s8,bu7s9,close3,turnX,turnY,exch,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bv7s9 : {a : Plane // a = slab 10 9 (close3 bw0 bu7)} := by
   dsimp only [id,bw0,bw0s0q0,bw0s0q1,bw0s0q2,bw0s0q3,bw0s0q4,bw0s0q5,bw0s0q6,bw0s0q7,bw0s0q8,bw0s0q9,bw0s1q0,bw0s1q1,bw0s1q2,bw0s1q3,bw0s1q4,bw0s1q5,bw0s1q6,bw0s1q7,bw0s1q8,bw0s2q0,bw0s2q1,bw0s2q2,bw0s2q3,bw0s2q4,bw0s2q5,bw0s2q6,bw0s2q7,bw0s3q0,bw0s3q1,bw0s3q2,bw0s3q3,bw0s3q4,bw0s3q5,bw0s3q6,bw0s4q0,bw0s4q1,bw0s4q2,bw0s4q3,bw0s4q4,bw0s4q5,bw0s5q0,bw0s5q1,bw0s5q2,bw0s5q3,bw0s5q4,bw0s6,bw0s7,bw0s8,bw0s9,bu7,bu7s0,bu7s1,bu7s2,bu7s3,bu7s4,bu7s5,bu7s6,bu7s7,bu7s8,bu7s9,close3,turnX,turnY,exch,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
@@ -5252,295 +4584,246 @@ noncomputable def bv7s9 : {a : Plane // a = slab 10 9 (close3 bw0 bu7)} := by
 
 noncomputable def bv7 : Data := [bv7s0.val,bv7s1.val,bv7s2.val,bv7s3.val,bv7s4.val,bv7s5.val,bv7s6.val,bv7s7.val,bv7s8.val,bv7s9.val]
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt7s0q0 : {a : List Nat // a = row (reflect 10 99 bv7 0 0) 0 10} := by
   dsimp only [id,bv7,bv7s0,bv7s1,bv7s2,bv7s3,bv7s4,bv7s5,bv7s6,bv7s7,bv7s8,bv7s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt7s0q1 : {a : List Nat // a = row (reflect 10 99 bv7 0 1) 0 9} := by
   dsimp only [id,bv7,bv7s0,bv7s1,bv7s2,bv7s3,bv7s4,bv7s5,bv7s6,bv7s7,bv7s8,bv7s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt7s0q2 : {a : List Nat // a = row (reflect 10 99 bv7 0 2) 0 8} := by
   dsimp only [id,bv7,bv7s0,bv7s1,bv7s2,bv7s3,bv7s4,bv7s5,bv7s6,bv7s7,bv7s8,bv7s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt7s0q3 : {a : List Nat // a = row (reflect 10 99 bv7 0 3) 0 7} := by
   dsimp only [id,bv7,bv7s0,bv7s1,bv7s2,bv7s3,bv7s4,bv7s5,bv7s6,bv7s7,bv7s8,bv7s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt7s0q4 : {a : List Nat // a = row (reflect 10 99 bv7 0 4) 0 6} := by
   dsimp only [id,bv7,bv7s0,bv7s1,bv7s2,bv7s3,bv7s4,bv7s5,bv7s6,bv7s7,bv7s8,bv7s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt7s0q5 : {a : List Nat // a = row (reflect 10 99 bv7 0 5) 0 5} := by
   dsimp only [id,bv7,bv7s0,bv7s1,bv7s2,bv7s3,bv7s4,bv7s5,bv7s6,bv7s7,bv7s8,bv7s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt7s0q6 : {a : List Nat // a = row (reflect 10 99 bv7 0 6) 0 4} := by
   dsimp only [id,bv7,bv7s0,bv7s1,bv7s2,bv7s3,bv7s4,bv7s5,bv7s6,bv7s7,bv7s8,bv7s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt7s0q7 : {a : List Nat // a = row (reflect 10 99 bv7 0 7) 0 3} := by
   dsimp only [id,bv7,bv7s0,bv7s1,bv7s2,bv7s3,bv7s4,bv7s5,bv7s6,bv7s7,bv7s8,bv7s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt7s0q8 : {a : List Nat // a = row (reflect 10 99 bv7 0 8) 0 2} := by
   dsimp only [id,bv7,bv7s0,bv7s1,bv7s2,bv7s3,bv7s4,bv7s5,bv7s6,bv7s7,bv7s8,bv7s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt7s0q9 : {a : List Nat // a = row (reflect 10 99 bv7 0 9) 0 1} := by
   dsimp only [id,bv7,bv7s0,bv7s1,bv7s2,bv7s3,bv7s4,bv7s5,bv7s6,bv7s7,bv7s8,bv7s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt7s1q0 : {a : List Nat // a = row (reflect 10 99 bv7 1 0) 0 9} := by
   dsimp only [id,bv7,bv7s0,bv7s1,bv7s2,bv7s3,bv7s4,bv7s5,bv7s6,bv7s7,bv7s8,bv7s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt7s1q1 : {a : List Nat // a = row (reflect 10 99 bv7 1 1) 0 8} := by
   dsimp only [id,bv7,bv7s0,bv7s1,bv7s2,bv7s3,bv7s4,bv7s5,bv7s6,bv7s7,bv7s8,bv7s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt7s1q2 : {a : List Nat // a = row (reflect 10 99 bv7 1 2) 0 7} := by
   dsimp only [id,bv7,bv7s0,bv7s1,bv7s2,bv7s3,bv7s4,bv7s5,bv7s6,bv7s7,bv7s8,bv7s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt7s1q3 : {a : List Nat // a = row (reflect 10 99 bv7 1 3) 0 6} := by
   dsimp only [id,bv7,bv7s0,bv7s1,bv7s2,bv7s3,bv7s4,bv7s5,bv7s6,bv7s7,bv7s8,bv7s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt7s1q4 : {a : List Nat // a = row (reflect 10 99 bv7 1 4) 0 5} := by
   dsimp only [id,bv7,bv7s0,bv7s1,bv7s2,bv7s3,bv7s4,bv7s5,bv7s6,bv7s7,bv7s8,bv7s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt7s1q5 : {a : List Nat // a = row (reflect 10 99 bv7 1 5) 0 4} := by
   dsimp only [id,bv7,bv7s0,bv7s1,bv7s2,bv7s3,bv7s4,bv7s5,bv7s6,bv7s7,bv7s8,bv7s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt7s1q6 : {a : List Nat // a = row (reflect 10 99 bv7 1 6) 0 3} := by
   dsimp only [id,bv7,bv7s0,bv7s1,bv7s2,bv7s3,bv7s4,bv7s5,bv7s6,bv7s7,bv7s8,bv7s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt7s1q7 : {a : List Nat // a = row (reflect 10 99 bv7 1 7) 0 2} := by
   dsimp only [id,bv7,bv7s0,bv7s1,bv7s2,bv7s3,bv7s4,bv7s5,bv7s6,bv7s7,bv7s8,bv7s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt7s1q8 : {a : List Nat // a = row (reflect 10 99 bv7 1 8) 0 1} := by
   dsimp only [id,bv7,bv7s0,bv7s1,bv7s2,bv7s3,bv7s4,bv7s5,bv7s6,bv7s7,bv7s8,bv7s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt7s2q0 : {a : List Nat // a = row (reflect 10 99 bv7 2 0) 0 8} := by
   dsimp only [id,bv7,bv7s0,bv7s1,bv7s2,bv7s3,bv7s4,bv7s5,bv7s6,bv7s7,bv7s8,bv7s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt7s2q1 : {a : List Nat // a = row (reflect 10 99 bv7 2 1) 0 7} := by
   dsimp only [id,bv7,bv7s0,bv7s1,bv7s2,bv7s3,bv7s4,bv7s5,bv7s6,bv7s7,bv7s8,bv7s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt7s2q2 : {a : List Nat // a = row (reflect 10 99 bv7 2 2) 0 6} := by
   dsimp only [id,bv7,bv7s0,bv7s1,bv7s2,bv7s3,bv7s4,bv7s5,bv7s6,bv7s7,bv7s8,bv7s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt7s2q3 : {a : List Nat // a = row (reflect 10 99 bv7 2 3) 0 5} := by
   dsimp only [id,bv7,bv7s0,bv7s1,bv7s2,bv7s3,bv7s4,bv7s5,bv7s6,bv7s7,bv7s8,bv7s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt7s2q4 : {a : List Nat // a = row (reflect 10 99 bv7 2 4) 0 4} := by
   dsimp only [id,bv7,bv7s0,bv7s1,bv7s2,bv7s3,bv7s4,bv7s5,bv7s6,bv7s7,bv7s8,bv7s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt7s2q5 : {a : List Nat // a = row (reflect 10 99 bv7 2 5) 0 3} := by
   dsimp only [id,bv7,bv7s0,bv7s1,bv7s2,bv7s3,bv7s4,bv7s5,bv7s6,bv7s7,bv7s8,bv7s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt7s2q6 : {a : List Nat // a = row (reflect 10 99 bv7 2 6) 0 2} := by
   dsimp only [id,bv7,bv7s0,bv7s1,bv7s2,bv7s3,bv7s4,bv7s5,bv7s6,bv7s7,bv7s8,bv7s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt7s2q7 : {a : List Nat // a = row (reflect 10 99 bv7 2 7) 0 1} := by
   dsimp only [id,bv7,bv7s0,bv7s1,bv7s2,bv7s3,bv7s4,bv7s5,bv7s6,bv7s7,bv7s8,bv7s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt7s3q0 : {a : List Nat // a = row (reflect 10 99 bv7 3 0) 0 7} := by
   dsimp only [id,bv7,bv7s0,bv7s1,bv7s2,bv7s3,bv7s4,bv7s5,bv7s6,bv7s7,bv7s8,bv7s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt7s3q1 : {a : List Nat // a = row (reflect 10 99 bv7 3 1) 0 6} := by
   dsimp only [id,bv7,bv7s0,bv7s1,bv7s2,bv7s3,bv7s4,bv7s5,bv7s6,bv7s7,bv7s8,bv7s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt7s3q2 : {a : List Nat // a = row (reflect 10 99 bv7 3 2) 0 5} := by
   dsimp only [id,bv7,bv7s0,bv7s1,bv7s2,bv7s3,bv7s4,bv7s5,bv7s6,bv7s7,bv7s8,bv7s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt7s3q3 : {a : List Nat // a = row (reflect 10 99 bv7 3 3) 0 4} := by
   dsimp only [id,bv7,bv7s0,bv7s1,bv7s2,bv7s3,bv7s4,bv7s5,bv7s6,bv7s7,bv7s8,bv7s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt7s3q4 : {a : List Nat // a = row (reflect 10 99 bv7 3 4) 0 3} := by
   dsimp only [id,bv7,bv7s0,bv7s1,bv7s2,bv7s3,bv7s4,bv7s5,bv7s6,bv7s7,bv7s8,bv7s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt7s3q5 : {a : List Nat // a = row (reflect 10 99 bv7 3 5) 0 2} := by
   dsimp only [id,bv7,bv7s0,bv7s1,bv7s2,bv7s3,bv7s4,bv7s5,bv7s6,bv7s7,bv7s8,bv7s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt7s3q6 : {a : List Nat // a = row (reflect 10 99 bv7 3 6) 0 1} := by
   dsimp only [id,bv7,bv7s0,bv7s1,bv7s2,bv7s3,bv7s4,bv7s5,bv7s6,bv7s7,bv7s8,bv7s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt7s4q0 : {a : List Nat // a = row (reflect 10 99 bv7 4 0) 0 6} := by
   dsimp only [id,bv7,bv7s0,bv7s1,bv7s2,bv7s3,bv7s4,bv7s5,bv7s6,bv7s7,bv7s8,bv7s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt7s4q1 : {a : List Nat // a = row (reflect 10 99 bv7 4 1) 0 5} := by
   dsimp only [id,bv7,bv7s0,bv7s1,bv7s2,bv7s3,bv7s4,bv7s5,bv7s6,bv7s7,bv7s8,bv7s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt7s4q2 : {a : List Nat // a = row (reflect 10 99 bv7 4 2) 0 4} := by
   dsimp only [id,bv7,bv7s0,bv7s1,bv7s2,bv7s3,bv7s4,bv7s5,bv7s6,bv7s7,bv7s8,bv7s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt7s4q3 : {a : List Nat // a = row (reflect 10 99 bv7 4 3) 0 3} := by
   dsimp only [id,bv7,bv7s0,bv7s1,bv7s2,bv7s3,bv7s4,bv7s5,bv7s6,bv7s7,bv7s8,bv7s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt7s4q4 : {a : List Nat // a = row (reflect 10 99 bv7 4 4) 0 2} := by
   dsimp only [id,bv7,bv7s0,bv7s1,bv7s2,bv7s3,bv7s4,bv7s5,bv7s6,bv7s7,bv7s8,bv7s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt7s4q5 : {a : List Nat // a = row (reflect 10 99 bv7 4 5) 0 1} := by
   dsimp only [id,bv7,bv7s0,bv7s1,bv7s2,bv7s3,bv7s4,bv7s5,bv7s6,bv7s7,bv7s8,bv7s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt7s5q0 : {a : List Nat // a = row (reflect 10 99 bv7 5 0) 0 5} := by
   dsimp only [id,bv7,bv7s0,bv7s1,bv7s2,bv7s3,bv7s4,bv7s5,bv7s6,bv7s7,bv7s8,bv7s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt7s5q1 : {a : List Nat // a = row (reflect 10 99 bv7 5 1) 0 4} := by
   dsimp only [id,bv7,bv7s0,bv7s1,bv7s2,bv7s3,bv7s4,bv7s5,bv7s6,bv7s7,bv7s8,bv7s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt7s5q2 : {a : List Nat // a = row (reflect 10 99 bv7 5 2) 0 3} := by
   dsimp only [id,bv7,bv7s0,bv7s1,bv7s2,bv7s3,bv7s4,bv7s5,bv7s6,bv7s7,bv7s8,bv7s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt7s5q3 : {a : List Nat // a = row (reflect 10 99 bv7 5 3) 0 2} := by
   dsimp only [id,bv7,bv7s0,bv7s1,bv7s2,bv7s3,bv7s4,bv7s5,bv7s6,bv7s7,bv7s8,bv7s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt7s5q4 : {a : List Nat // a = row (reflect 10 99 bv7 5 4) 0 1} := by
   dsimp only [id,bv7,bv7s0,bv7s1,bv7s2,bv7s3,bv7s4,bv7s5,bv7s6,bv7s7,bv7s8,bv7s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt7s6 : {a : Plane // a = slab 10 6 (reflect 10 99 bv7)} := by
   dsimp only [id,bv7,bv7s0,bv7s1,bv7s2,bv7s3,bv7s4,bv7s5,bv7s6,bv7s7,bv7s8,bv7s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt7s7 : {a : Plane // a = slab 10 7 (reflect 10 99 bv7)} := by
   dsimp only [id,bv7,bv7s0,bv7s1,bv7s2,bv7s3,bv7s4,bv7s5,bv7s6,bv7s7,bv7s8,bv7s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt7s8 : {a : Plane // a = slab 10 8 (reflect 10 99 bv7)} := by
   dsimp only [id,bv7,bv7s0,bv7s1,bv7s2,bv7s3,bv7s4,bv7s5,bv7s6,bv7s7,bv7s8,bv7s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bt7s9 : {a : Plane // a = slab 10 9 (reflect 10 99 bv7)} := by
   dsimp only [id,bv7,bv7s0,bv7s1,bv7s2,bv7s3,bv7s4,bv7s5,bv7s6,bv7s7,bv7s8,bv7s9,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
@@ -5548,61 +4831,51 @@ noncomputable def bt7s9 : {a : Plane // a = slab 10 9 (reflect 10 99 bv7)} := by
 
 noncomputable def bt7 : Data := [[bt7s0q0.val,bt7s0q1.val,bt7s0q2.val,bt7s0q3.val,bt7s0q4.val,bt7s0q5.val,bt7s0q6.val,bt7s0q7.val,bt7s0q8.val,bt7s0q9.val],[bt7s1q0.val,bt7s1q1.val,bt7s1q2.val,bt7s1q3.val,bt7s1q4.val,bt7s1q5.val,bt7s1q6.val,bt7s1q7.val,bt7s1q8.val],[bt7s2q0.val,bt7s2q1.val,bt7s2q2.val,bt7s2q3.val,bt7s2q4.val,bt7s2q5.val,bt7s2q6.val,bt7s2q7.val],[bt7s3q0.val,bt7s3q1.val,bt7s3q2.val,bt7s3q3.val,bt7s3q4.val,bt7s3q5.val,bt7s3q6.val],[bt7s4q0.val,bt7s4q1.val,bt7s4q2.val,bt7s4q3.val,bt7s4q4.val,bt7s4q5.val],[bt7s5q0.val,bt7s5q1.val,bt7s5q2.val,bt7s5q3.val,bt7s5q4.val],bt7s6.val,bt7s7.val,bt7s8.val,bt7s9.val]
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bw7s0 : {a : Plane // a = slab 10 0 (close3 bv7 bt7)} := by
   dsimp only [id,bv7,bv7s0,bv7s1,bv7s2,bv7s3,bv7s4,bv7s5,bv7s6,bv7s7,bv7s8,bv7s9,bt7,bt7s0q0,bt7s0q1,bt7s0q2,bt7s0q3,bt7s0q4,bt7s0q5,bt7s0q6,bt7s0q7,bt7s0q8,bt7s0q9,bt7s1q0,bt7s1q1,bt7s1q2,bt7s1q3,bt7s1q4,bt7s1q5,bt7s1q6,bt7s1q7,bt7s1q8,bt7s2q0,bt7s2q1,bt7s2q2,bt7s2q3,bt7s2q4,bt7s2q5,bt7s2q6,bt7s2q7,bt7s3q0,bt7s3q1,bt7s3q2,bt7s3q3,bt7s3q4,bt7s3q5,bt7s3q6,bt7s4q0,bt7s4q1,bt7s4q2,bt7s4q3,bt7s4q4,bt7s4q5,bt7s5q0,bt7s5q1,bt7s5q2,bt7s5q3,bt7s5q4,bt7s6,bt7s7,bt7s8,bt7s9,close3,turnX,turnY,exch,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bw7s1 : {a : Plane // a = slab 10 1 (close3 bv7 bt7)} := by
   dsimp only [id,bv7,bv7s0,bv7s1,bv7s2,bv7s3,bv7s4,bv7s5,bv7s6,bv7s7,bv7s8,bv7s9,bt7,bt7s0q0,bt7s0q1,bt7s0q2,bt7s0q3,bt7s0q4,bt7s0q5,bt7s0q6,bt7s0q7,bt7s0q8,bt7s0q9,bt7s1q0,bt7s1q1,bt7s1q2,bt7s1q3,bt7s1q4,bt7s1q5,bt7s1q6,bt7s1q7,bt7s1q8,bt7s2q0,bt7s2q1,bt7s2q2,bt7s2q3,bt7s2q4,bt7s2q5,bt7s2q6,bt7s2q7,bt7s3q0,bt7s3q1,bt7s3q2,bt7s3q3,bt7s3q4,bt7s3q5,bt7s3q6,bt7s4q0,bt7s4q1,bt7s4q2,bt7s4q3,bt7s4q4,bt7s4q5,bt7s5q0,bt7s5q1,bt7s5q2,bt7s5q3,bt7s5q4,bt7s6,bt7s7,bt7s8,bt7s9,close3,turnX,turnY,exch,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bw7s2 : {a : Plane // a = slab 10 2 (close3 bv7 bt7)} := by
   dsimp only [id,bv7,bv7s0,bv7s1,bv7s2,bv7s3,bv7s4,bv7s5,bv7s6,bv7s7,bv7s8,bv7s9,bt7,bt7s0q0,bt7s0q1,bt7s0q2,bt7s0q3,bt7s0q4,bt7s0q5,bt7s0q6,bt7s0q7,bt7s0q8,bt7s0q9,bt7s1q0,bt7s1q1,bt7s1q2,bt7s1q3,bt7s1q4,bt7s1q5,bt7s1q6,bt7s1q7,bt7s1q8,bt7s2q0,bt7s2q1,bt7s2q2,bt7s2q3,bt7s2q4,bt7s2q5,bt7s2q6,bt7s2q7,bt7s3q0,bt7s3q1,bt7s3q2,bt7s3q3,bt7s3q4,bt7s3q5,bt7s3q6,bt7s4q0,bt7s4q1,bt7s4q2,bt7s4q3,bt7s4q4,bt7s4q5,bt7s5q0,bt7s5q1,bt7s5q2,bt7s5q3,bt7s5q4,bt7s6,bt7s7,bt7s8,bt7s9,close3,turnX,turnY,exch,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bw7s3 : {a : Plane // a = slab 10 3 (close3 bv7 bt7)} := by
   dsimp only [id,bv7,bv7s0,bv7s1,bv7s2,bv7s3,bv7s4,bv7s5,bv7s6,bv7s7,bv7s8,bv7s9,bt7,bt7s0q0,bt7s0q1,bt7s0q2,bt7s0q3,bt7s0q4,bt7s0q5,bt7s0q6,bt7s0q7,bt7s0q8,bt7s0q9,bt7s1q0,bt7s1q1,bt7s1q2,bt7s1q3,bt7s1q4,bt7s1q5,bt7s1q6,bt7s1q7,bt7s1q8,bt7s2q0,bt7s2q1,bt7s2q2,bt7s2q3,bt7s2q4,bt7s2q5,bt7s2q6,bt7s2q7,bt7s3q0,bt7s3q1,bt7s3q2,bt7s3q3,bt7s3q4,bt7s3q5,bt7s3q6,bt7s4q0,bt7s4q1,bt7s4q2,bt7s4q3,bt7s4q4,bt7s4q5,bt7s5q0,bt7s5q1,bt7s5q2,bt7s5q3,bt7s5q4,bt7s6,bt7s7,bt7s8,bt7s9,close3,turnX,turnY,exch,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bw7s4 : {a : Plane // a = slab 10 4 (close3 bv7 bt7)} := by
   dsimp only [id,bv7,bv7s0,bv7s1,bv7s2,bv7s3,bv7s4,bv7s5,bv7s6,bv7s7,bv7s8,bv7s9,bt7,bt7s0q0,bt7s0q1,bt7s0q2,bt7s0q3,bt7s0q4,bt7s0q5,bt7s0q6,bt7s0q7,bt7s0q8,bt7s0q9,bt7s1q0,bt7s1q1,bt7s1q2,bt7s1q3,bt7s1q4,bt7s1q5,bt7s1q6,bt7s1q7,bt7s1q8,bt7s2q0,bt7s2q1,bt7s2q2,bt7s2q3,bt7s2q4,bt7s2q5,bt7s2q6,bt7s2q7,bt7s3q0,bt7s3q1,bt7s3q2,bt7s3q3,bt7s3q4,bt7s3q5,bt7s3q6,bt7s4q0,bt7s4q1,bt7s4q2,bt7s4q3,bt7s4q4,bt7s4q5,bt7s5q0,bt7s5q1,bt7s5q2,bt7s5q3,bt7s5q4,bt7s6,bt7s7,bt7s8,bt7s9,close3,turnX,turnY,exch,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bw7s5 : {a : Plane // a = slab 10 5 (close3 bv7 bt7)} := by
   dsimp only [id,bv7,bv7s0,bv7s1,bv7s2,bv7s3,bv7s4,bv7s5,bv7s6,bv7s7,bv7s8,bv7s9,bt7,bt7s0q0,bt7s0q1,bt7s0q2,bt7s0q3,bt7s0q4,bt7s0q5,bt7s0q6,bt7s0q7,bt7s0q8,bt7s0q9,bt7s1q0,bt7s1q1,bt7s1q2,bt7s1q3,bt7s1q4,bt7s1q5,bt7s1q6,bt7s1q7,bt7s1q8,bt7s2q0,bt7s2q1,bt7s2q2,bt7s2q3,bt7s2q4,bt7s2q5,bt7s2q6,bt7s2q7,bt7s3q0,bt7s3q1,bt7s3q2,bt7s3q3,bt7s3q4,bt7s3q5,bt7s3q6,bt7s4q0,bt7s4q1,bt7s4q2,bt7s4q3,bt7s4q4,bt7s4q5,bt7s5q0,bt7s5q1,bt7s5q2,bt7s5q3,bt7s5q4,bt7s6,bt7s7,bt7s8,bt7s9,close3,turnX,turnY,exch,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bw7s6 : {a : Plane // a = slab 10 6 (close3 bv7 bt7)} := by
   dsimp only [id,bv7,bv7s0,bv7s1,bv7s2,bv7s3,bv7s4,bv7s5,bv7s6,bv7s7,bv7s8,bv7s9,bt7,bt7s0q0,bt7s0q1,bt7s0q2,bt7s0q3,bt7s0q4,bt7s0q5,bt7s0q6,bt7s0q7,bt7s0q8,bt7s0q9,bt7s1q0,bt7s1q1,bt7s1q2,bt7s1q3,bt7s1q4,bt7s1q5,bt7s1q6,bt7s1q7,bt7s1q8,bt7s2q0,bt7s2q1,bt7s2q2,bt7s2q3,bt7s2q4,bt7s2q5,bt7s2q6,bt7s2q7,bt7s3q0,bt7s3q1,bt7s3q2,bt7s3q3,bt7s3q4,bt7s3q5,bt7s3q6,bt7s4q0,bt7s4q1,bt7s4q2,bt7s4q3,bt7s4q4,bt7s4q5,bt7s5q0,bt7s5q1,bt7s5q2,bt7s5q3,bt7s5q4,bt7s6,bt7s7,bt7s8,bt7s9,close3,turnX,turnY,exch,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bw7s7 : {a : Plane // a = slab 10 7 (close3 bv7 bt7)} := by
   dsimp only [id,bv7,bv7s0,bv7s1,bv7s2,bv7s3,bv7s4,bv7s5,bv7s6,bv7s7,bv7s8,bv7s9,bt7,bt7s0q0,bt7s0q1,bt7s0q2,bt7s0q3,bt7s0q4,bt7s0q5,bt7s0q6,bt7s0q7,bt7s0q8,bt7s0q9,bt7s1q0,bt7s1q1,bt7s1q2,bt7s1q3,bt7s1q4,bt7s1q5,bt7s1q6,bt7s1q7,bt7s1q8,bt7s2q0,bt7s2q1,bt7s2q2,bt7s2q3,bt7s2q4,bt7s2q5,bt7s2q6,bt7s2q7,bt7s3q0,bt7s3q1,bt7s3q2,bt7s3q3,bt7s3q4,bt7s3q5,bt7s3q6,bt7s4q0,bt7s4q1,bt7s4q2,bt7s4q3,bt7s4q4,bt7s4q5,bt7s5q0,bt7s5q1,bt7s5q2,bt7s5q3,bt7s5q4,bt7s6,bt7s7,bt7s8,bt7s9,close3,turnX,turnY,exch,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bw7s8 : {a : Plane // a = slab 10 8 (close3 bv7 bt7)} := by
   dsimp only [id,bv7,bv7s0,bv7s1,bv7s2,bv7s3,bv7s4,bv7s5,bv7s6,bv7s7,bv7s8,bv7s9,bt7,bt7s0q0,bt7s0q1,bt7s0q2,bt7s0q3,bt7s0q4,bt7s0q5,bt7s0q6,bt7s0q7,bt7s0q8,bt7s0q9,bt7s1q0,bt7s1q1,bt7s1q2,bt7s1q3,bt7s1q4,bt7s1q5,bt7s1q6,bt7s1q7,bt7s1q8,bt7s2q0,bt7s2q1,bt7s2q2,bt7s2q3,bt7s2q4,bt7s2q5,bt7s2q6,bt7s2q7,bt7s3q0,bt7s3q1,bt7s3q2,bt7s3q3,bt7s3q4,bt7s3q5,bt7s3q6,bt7s4q0,bt7s4q1,bt7s4q2,bt7s4q3,bt7s4q4,bt7s4q5,bt7s5q0,bt7s5q1,bt7s5q2,bt7s5q3,bt7s5q4,bt7s6,bt7s7,bt7s8,bt7s9,close3,turnX,turnY,exch,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bw7s9 : {a : Plane // a = slab 10 9 (close3 bv7 bt7)} := by
   dsimp only [id,bv7,bv7s0,bv7s1,bv7s2,bv7s3,bv7s4,bv7s5,bv7s6,bv7s7,bv7s8,bv7s9,bt7,bt7s0q0,bt7s0q1,bt7s0q2,bt7s0q3,bt7s0q4,bt7s0q5,bt7s0q6,bt7s0q7,bt7s0q8,bt7s0q9,bt7s1q0,bt7s1q1,bt7s1q2,bt7s1q3,bt7s1q4,bt7s1q5,bt7s1q6,bt7s1q7,bt7s1q8,bt7s2q0,bt7s2q1,bt7s2q2,bt7s2q3,bt7s2q4,bt7s2q5,bt7s2q6,bt7s2q7,bt7s3q0,bt7s3q1,bt7s3q2,bt7s3q3,bt7s3q4,bt7s3q5,bt7s3q6,bt7s4q0,bt7s4q1,bt7s4q2,bt7s4q3,bt7s4q4,bt7s4q5,bt7s5q0,bt7s5q1,bt7s5q2,bt7s5q3,bt7s5q4,bt7s6,bt7s7,bt7s8,bt7s9,close3,turnX,turnY,exch,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
@@ -5610,7 +4883,6 @@ noncomputable def bw7s9 : {a : Plane // a = slab 10 9 (close3 bv7 bt7)} := by
 
 noncomputable def bw7 : Data := [bw7s0.val,bw7s1.val,bw7s2.val,bw7s3.val,bw7s4.val,bw7s5.val,bw7s6.val,bw7s7.val,bw7s8.val,bw7s9.val]
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def bfullp : {a : Data // a = baseGrid 10 (filled)} := by
   dsimp only [baseGrid, id,filled,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
@@ -5618,299 +4890,251 @@ noncomputable def bfullp : {a : Data // a = baseGrid 10 (filled)} := by
 
 noncomputable def bfull : Data := bfullp.val
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def balls0q0 : {a : List Nat // a = row (reflect 10 99 bfull 0 0) 0 10} := by
   dsimp only [id,bfull,bfullp,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def balls0q1 : {a : List Nat // a = row (reflect 10 99 bfull 0 1) 0 9} := by
   dsimp only [id,bfull,bfullp,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def balls0q2 : {a : List Nat // a = row (reflect 10 99 bfull 0 2) 0 8} := by
   dsimp only [id,bfull,bfullp,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def balls0q3 : {a : List Nat // a = row (reflect 10 99 bfull 0 3) 0 7} := by
   dsimp only [id,bfull,bfullp,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def balls0q4 : {a : List Nat // a = row (reflect 10 99 bfull 0 4) 0 6} := by
   dsimp only [id,bfull,bfullp,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def balls0q5 : {a : List Nat // a = row (reflect 10 99 bfull 0 5) 0 5} := by
   dsimp only [id,bfull,bfullp,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def balls0q6 : {a : List Nat // a = row (reflect 10 99 bfull 0 6) 0 4} := by
   dsimp only [id,bfull,bfullp,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def balls0q7 : {a : List Nat // a = row (reflect 10 99 bfull 0 7) 0 3} := by
   dsimp only [id,bfull,bfullp,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def balls0q8 : {a : List Nat // a = row (reflect 10 99 bfull 0 8) 0 2} := by
   dsimp only [id,bfull,bfullp,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def balls0q9 : {a : List Nat // a = row (reflect 10 99 bfull 0 9) 0 1} := by
   dsimp only [id,bfull,bfullp,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def balls1q0 : {a : List Nat // a = row (reflect 10 99 bfull 1 0) 0 9} := by
   dsimp only [id,bfull,bfullp,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def balls1q1 : {a : List Nat // a = row (reflect 10 99 bfull 1 1) 0 8} := by
   dsimp only [id,bfull,bfullp,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def balls1q2 : {a : List Nat // a = row (reflect 10 99 bfull 1 2) 0 7} := by
   dsimp only [id,bfull,bfullp,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def balls1q3 : {a : List Nat // a = row (reflect 10 99 bfull 1 3) 0 6} := by
   dsimp only [id,bfull,bfullp,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def balls1q4 : {a : List Nat // a = row (reflect 10 99 bfull 1 4) 0 5} := by
   dsimp only [id,bfull,bfullp,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def balls1q5 : {a : List Nat // a = row (reflect 10 99 bfull 1 5) 0 4} := by
   dsimp only [id,bfull,bfullp,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def balls1q6 : {a : List Nat // a = row (reflect 10 99 bfull 1 6) 0 3} := by
   dsimp only [id,bfull,bfullp,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def balls1q7 : {a : List Nat // a = row (reflect 10 99 bfull 1 7) 0 2} := by
   dsimp only [id,bfull,bfullp,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def balls1q8 : {a : List Nat // a = row (reflect 10 99 bfull 1 8) 0 1} := by
   dsimp only [id,bfull,bfullp,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def balls2q0 : {a : List Nat // a = row (reflect 10 99 bfull 2 0) 0 8} := by
   dsimp only [id,bfull,bfullp,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def balls2q1 : {a : List Nat // a = row (reflect 10 99 bfull 2 1) 0 7} := by
   dsimp only [id,bfull,bfullp,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def balls2q2 : {a : List Nat // a = row (reflect 10 99 bfull 2 2) 0 6} := by
   dsimp only [id,bfull,bfullp,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def balls2q3 : {a : List Nat // a = row (reflect 10 99 bfull 2 3) 0 5} := by
   dsimp only [id,bfull,bfullp,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def balls2q4 : {a : List Nat // a = row (reflect 10 99 bfull 2 4) 0 4} := by
   dsimp only [id,bfull,bfullp,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def balls2q5 : {a : List Nat // a = row (reflect 10 99 bfull 2 5) 0 3} := by
   dsimp only [id,bfull,bfullp,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def balls2q6 : {a : List Nat // a = row (reflect 10 99 bfull 2 6) 0 2} := by
   dsimp only [id,bfull,bfullp,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def balls2q7 : {a : List Nat // a = row (reflect 10 99 bfull 2 7) 0 1} := by
   dsimp only [id,bfull,bfullp,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def balls3q0 : {a : List Nat // a = row (reflect 10 99 bfull 3 0) 0 7} := by
   dsimp only [id,bfull,bfullp,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def balls3q1 : {a : List Nat // a = row (reflect 10 99 bfull 3 1) 0 6} := by
   dsimp only [id,bfull,bfullp,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def balls3q2 : {a : List Nat // a = row (reflect 10 99 bfull 3 2) 0 5} := by
   dsimp only [id,bfull,bfullp,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def balls3q3 : {a : List Nat // a = row (reflect 10 99 bfull 3 3) 0 4} := by
   dsimp only [id,bfull,bfullp,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def balls3q4 : {a : List Nat // a = row (reflect 10 99 bfull 3 4) 0 3} := by
   dsimp only [id,bfull,bfullp,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def balls3q5 : {a : List Nat // a = row (reflect 10 99 bfull 3 5) 0 2} := by
   dsimp only [id,bfull,bfullp,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def balls3q6 : {a : List Nat // a = row (reflect 10 99 bfull 3 6) 0 1} := by
   dsimp only [id,bfull,bfullp,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def balls4q0 : {a : List Nat // a = row (reflect 10 99 bfull 4 0) 0 6} := by
   dsimp only [id,bfull,bfullp,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def balls4q1 : {a : List Nat // a = row (reflect 10 99 bfull 4 1) 0 5} := by
   dsimp only [id,bfull,bfullp,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def balls4q2 : {a : List Nat // a = row (reflect 10 99 bfull 4 2) 0 4} := by
   dsimp only [id,bfull,bfullp,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def balls4q3 : {a : List Nat // a = row (reflect 10 99 bfull 4 3) 0 3} := by
   dsimp only [id,bfull,bfullp,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def balls4q4 : {a : List Nat // a = row (reflect 10 99 bfull 4 4) 0 2} := by
   dsimp only [id,bfull,bfullp,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def balls4q5 : {a : List Nat // a = row (reflect 10 99 bfull 4 5) 0 1} := by
   dsimp only [id,bfull,bfullp,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def balls5q0 : {a : List Nat // a = row (reflect 10 99 bfull 5 0) 0 5} := by
   dsimp only [id,bfull,bfullp,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def balls5q1 : {a : List Nat // a = row (reflect 10 99 bfull 5 1) 0 4} := by
   dsimp only [id,bfull,bfullp,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def balls5q2 : {a : List Nat // a = row (reflect 10 99 bfull 5 2) 0 3} := by
   dsimp only [id,bfull,bfullp,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def balls5q3 : {a : List Nat // a = row (reflect 10 99 bfull 5 3) 0 2} := by
   dsimp only [id,bfull,bfullp,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def balls5q4 : {a : List Nat // a = row (reflect 10 99 bfull 5 4) 0 1} := by
   dsimp only [id,bfull,bfullp,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def balls6 : {a : Plane // a = slab 10 6 (reflect 10 99 bfull)} := by
   dsimp only [id,bfull,bfullp,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def balls7 : {a : Plane // a = slab 10 7 (reflect 10 99 bfull)} := by
   dsimp only [id,bfull,bfullp,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def balls8 : {a : Plane // a = slab 10 8 (reflect 10 99 bfull)} := by
   dsimp only [id,bfull,bfullp,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
 
-set_option maxHeartbeats 3200000 in
 set_option maxRecDepth 8000 in
 noncomputable def balls9 : {a : Plane // a = slab 10 9 (reflect 10 99 bfull)} := by
   dsimp only [id,bfull,bfullp,reflect,stack,reverseAt,slideY,slideX,fetch,backwards,flipZ,mover,row,slab,pick,read,ones,stripe,𝒠,𝒤,𝒡,𝒝,𝒜,𝒢,𝒞,𝒣,𝒥,gate]
   exact ⟨_,rfl⟩
+end
 
 noncomputable def ball : Data := [[balls0q0.val,balls0q1.val,balls0q2.val,balls0q3.val,balls0q4.val,balls0q5.val,balls0q6.val,balls0q7.val,balls0q8.val,balls0q9.val],[balls1q0.val,balls1q1.val,balls1q2.val,balls1q3.val,balls1q4.val,balls1q5.val,balls1q6.val,balls1q7.val,balls1q8.val],[balls2q0.val,balls2q1.val,balls2q2.val,balls2q3.val,balls2q4.val,balls2q5.val,balls2q6.val,balls2q7.val],[balls3q0.val,balls3q1.val,balls3q2.val,balls3q3.val,balls3q4.val,balls3q5.val,balls3q6.val],[balls4q0.val,balls4q1.val,balls4q2.val,balls4q3.val,balls4q4.val,balls4q5.val],[balls5q0.val,balls5q1.val,balls5q2.val,balls5q3.val,balls5q4.val],balls6.val,balls7.val,balls8.val,balls9.val]
 

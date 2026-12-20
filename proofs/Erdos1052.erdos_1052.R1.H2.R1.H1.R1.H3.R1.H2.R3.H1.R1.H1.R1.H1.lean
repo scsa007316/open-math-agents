@@ -1,6 +1,9 @@
 import OMAReductions.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H3_R1_H2_R3_H1_R1_H1_R1
 import Mathlib.NumberTheory.LucasPrimality
 import Mathlib.Tactic
+open ZMod (natCast_eq_zero_iff)
+open Nat (prime_two)
+open Finset (mem_erase)
 
 /-!
 The base-5 component with exactly one other repeated odd prime. The general
@@ -24,9 +27,9 @@ theorem prime_mem {q : ℕ} (qp : q.Prime) (L : List ℕ) (pr : primeList L) (dd
   induction L with
   | nil => exact False.elim (qp.not_dvd_one (by simpa using dd))
   | cons r rs ih =>
-    rcases qp.dvd_mul.mp (by simpa using dd : q∣r*rs.prod) with hit|hit
-    · exact List.mem_cons.mpr (Or.inl ((Nat.prime_dvd_prime_iff_eq qp pr.1).mp hit))
-    · exact List.mem_cons.mpr (Or.inr (ih pr.2 hit))
+    rcases qp.dvd_mul.1 (by simpa using dd : q∣r*rs.prod) with hit|hit
+    · exact List.mem_cons.2 (Or.inl ((Nat.prime_dvd_prime_iff_eq qp pr.1).1 hit))
+    · exact List.mem_cons.2 (Or.inr (ih pr.2 hit))
 
 def fast {M : Type*} [CommMonoid M] : ℕ → ℕ → M → M → M
   | 0,_,_,acc => acc
@@ -56,7 +59,7 @@ theorem lucas {n : ℕ} (a : ZMod n) (L : List ℕ) (fact : L.prod=n-1) (pr : pr
     (partialPowers : L.all (fun q => decide (fast 400 ((n-1)/q) a 1≠1))=true) : n.Prime := by
   apply lucas_primality n a (by simpa only [fast_eq _ _ _ _ bound,one_mul] using full)
   intro q qp dd
-  have found := of_decide_eq_true (List.all_eq_true.mp partialPowers q (prime_mem qp L pr (fact ▸ dd)))
+  have found := of_decide_eq_true (List.all_eq_true.1 partialPowers q (prime_mem qp L pr (fact ▸ dd)))
   simpa only [fast_eq _ _ _ _ ((Nat.div_le_self _ _).trans_lt bound),one_mul] using found
 
 set_option maxRecDepth 8000 in
@@ -268,19 +271,19 @@ include h
 
 theorem bad_mem {q : ℕ} (hq : q.Prime) (hq2 : q ≠ 2)
     (hq3 : q%3=2) (hd : q ∣ n) : q ∈ S := by
-  have hf : q ∈ n.primeFactors := Nat.mem_primeFactors.mpr ⟨hq,hd,h.perf.2.ne'⟩
+  have hf : q ∈ n.primeFactors := Nat.mem_primeFactors.2 ⟨hq,hd,h.perf.2.ne'⟩
   have hp := fact_pos hf
   have hmult : 2 ≤ n.factorization q := by
     by_contra hlt
     exact h.simple q hf hq2 (by omega) hq3
-  exact (h.squares q).mpr ⟨hq,hq2,(hq.pow_dvd_iff_le_factorization h.perf.2.ne').mpr hmult⟩
+  exact (h.squares q).2 ⟨hq,hq2,(hq.pow_dvd_iff_le_factorization h.perf.2.ne').2 hmult⟩
 
 theorem unique_other {r q : ℕ} (hr : r ∈ S) (hr5 : r ≠ 5)
     (hq : q ∈ S) (hq5 : q ≠ 5) : r = q := by
   have he := Finset.card_erase_add_one h.five
   have hc := h.count
-  exact Finset.card_le_one.mp (show (S.erase 5).card ≤ 1 by omega) r
-    (Finset.mem_erase.mpr ⟨hr5,hr⟩) q (Finset.mem_erase.mpr ⟨hq5,hq⟩)
+  exact Finset.card_le_one.1 (show (S.erase 5).card ≤ 1 by omega) r
+    (mem_erase.2 ⟨hr5,hr⟩) q (mem_erase.2 ⟨hq5,hq⟩)
 
 
 theorem hit_stop {p : ℕ} (hp : p.Prime) (hbig : 5 < p) (hres : p%3=2)
@@ -293,11 +296,11 @@ theorem hit_next {p q : ℕ} {l : List ℕ}
     ∃ z ∈ p::l, z ∈ S ∧ z≠5 := by
   by_cases hm : p ∈ S
   · exact ⟨p,by simp,hm,by omega⟩
-  · have hpf : p ∈ n.primeFactors := Nat.mem_primeFactors.mpr ⟨hp,hd,h.perf.2.ne'⟩
+  · have hpf : p ∈ n.primeFactors := Nat.mem_primeFactors.2 ⟨hp,hd,h.perf.2.ne'⟩
     have hpos := fact_pos hpf
     have hs : n.factorization p=1 := by
       by_contra he
-      exact hm ((h.squares p).mpr ⟨hp,by omega,(hp.pow_dvd_iff_le_factorization h.perf.2.ne').mpr (by omega)⟩)
+      exact hm ((h.squares p).2 ⟨hp,by omega,(hp.pow_dvd_iff_le_factorization h.perf.2.ne').2 (by omega)⟩)
     have hqn := Erdos1052H2R3.factor_dvd_n (d:=1) h.perf hp hd hq (by omega)
       (by simp [hs]) (by simpa [add_comm] using link)
     obtain ⟨z,hz,hmz⟩ := tail hqn
@@ -306,13 +309,13 @@ theorem hit_next {p q : ℕ} {l : List ℕ}
 
 lemma layer_dvd {m t : ℕ} (ex : n.factorization 5%(2*m)=m)
     (tc : Nat.Coprime t 2) (td : t∣1+5^m) : t∣n := by
-  have five := (h.squares 5).mp h.five
-  have mem := Nat.mem_primeFactors.mpr ⟨five.1,(dvd_pow_self 5 (by decide : 2≠0)).trans five.2.2,h.perf.2.ne'⟩
+  have five := (h.squares 5).1 h.five
+  have mem := Nat.mem_primeFactors.2 ⟨five.1,(dvd_pow_self 5 (by decide : 2≠0)).trans five.2.2,h.perf.2.ne'⟩
   exact tc.dvd_of_dvd_mul_left (dvd_two_mul_of_src h.perf mem (td.trans (one_add_pow_dvd_of_odd_mul ex)))
 
 lemma block_inert {m u v : ℕ} (ex : n.factorization 5%(2*m)=m)
-    (ut : u∣1+5^m) (vt : v∣1+5^m) (um : u%3=2) (vm : v%3=2)
-    (u2 : ¬2∣u) (v2 : ¬2∣v) (u5 : ¬5∣u) (v5 : ¬5∣v) (cop : Nat.Coprime u v) : False := by
+    (ut : u∣1+5^m := by decide +kernel) (vt : v∣1+5^m := by decide +kernel) (um : u%3=2 := by decide +kernel) (vm : v%3=2 := by decide +kernel)
+    (u2 : ¬2∣u := by decide +kernel) (v2 : ¬2∣v := by decide +kernel) (u5 : ¬5∣u := by decide +kernel) (v5 : ¬5∣v := by decide +kernel) (cop : Nat.Coprime u v := by decide +kernel) : False := by
   have hit {b : ℕ} (bd : b∣1+5^m) (bm : b%3=2) (b2 : ¬2∣b) (b5 : ¬5∣b) :
       ∃ q,q.Prime ∧ q∣b ∧ q∈S ∧ q≠5 := by
     obtain ⟨q,qp,qb,qm⟩ := exists_prime_mod3 b bm
@@ -328,7 +331,7 @@ lemma separated {m p q : ℕ} {l g : List ℕ} (ex : n.factorization 5%(2*m)=m)
     (pp : p.Prime) (p2 : p≠2) (qp : q.Prime) (q2 : q≠2)
     (pd : p∣1+5^m) (qd : q∣1+5^m)
     (lh : p∣n → ∃ z∈l,z∈S ∧ z≠5) (rh : q∣n → ∃ z∈g,z∈S ∧ z≠5)
-    (disjoint : ∀ z∈l,z∉g) : False := by
+    (disjoint : ∀ z∈l,z∉g := by decide +kernel) : False := by
   obtain ⟨z,zl,zs,z5⟩ := lh (layer_dvd h ex (cop2 pp p2) pd)
   obtain ⟨t,tg,ts,t5⟩ := rh (layer_dvd h ex (cop2 qp q2) qd)
   exact disjoint z zl ((unique_other h zs z5 ts t5).symm ▸ tg)
@@ -336,92 +339,70 @@ lemma separated {m p q : ℕ} {l g : List ℕ} (ex : n.factorization 5%(2*m)=m)
 set_option maxHeartbeats 3000000 in
 lemma exclude_3 (ex : n.factorization 5%16=8) : False := by
   exact block_inert h (m:=8) (u:=17) (v:=((1+5^8)/(2*17))) ex
-    (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
-    (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 set_option maxHeartbeats 3000000 in
 lemma exclude_4 (ex : n.factorization 5%32=16) : False := by
   exact separated h (m:=16) ex FiveLayerPratt.prime_2593 (by decide) FiveLayerPratt.prime_29423041 (by decide)
     (by decide +kernel) (by decide +kernel) (hit_next h FiveLayerPratt.prime_2593 (by decide) (by norm_num : Nat.Prime 1297) (by decide) (by decide +kernel) (hit_next h (by norm_num : Nat.Prime 1297) (by decide) (by norm_num : Nat.Prime 59) (by decide) (by decide +kernel) (hit_stop h (by norm_num : Nat.Prime 59) (by decide) (by decide))))
-    (hit_next h FiveLayerPratt.prime_29423041 (by decide) (by norm_num : Nat.Prime 11) (by decide) (by decide +kernel) (hit_stop h (by norm_num : Nat.Prime 11) (by decide) (by decide))) (by decide +kernel)
+    (hit_next h FiveLayerPratt.prime_29423041 (by decide) (by norm_num : Nat.Prime 11) (by decide) (by decide +kernel) (hit_stop h (by norm_num : Nat.Prime 11) (by decide) (by decide)))
 
 set_option maxHeartbeats 3000000 in
 lemma exclude_5 (ex : n.factorization 5%64=32) : False := by
   exact block_inert h (m:=32) (u:=641) (v:=((1+5^32)/(2*641))) ex
-    (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
-    (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 set_option maxHeartbeats 3000000 in
 lemma exclude_6 (ex : n.factorization 5%128=64) : False := by
   exact separated h (m:=64) ex (by norm_num : Nat.Prime 769) (by decide) FiveLayerPratt.prime_3666499598977 (by decide)
     (by decide +kernel) (by decide +kernel) (hit_next h (by norm_num : Nat.Prime 769) (by decide) (by norm_num : Nat.Prime 11) (by decide) (by decide +kernel) (hit_stop h (by norm_num : Nat.Prime 11) (by decide) (by decide)))
-    (hit_next h FiveLayerPratt.prime_3666499598977 (by decide) (by norm_num : Nat.Prime 113) (by decide) (by decide +kernel) (hit_stop h (by norm_num : Nat.Prime 113) (by decide) (by decide))) (by decide +kernel)
+    (hit_next h FiveLayerPratt.prime_3666499598977 (by decide) (by norm_num : Nat.Prime 113) (by decide) (by decide +kernel) (hit_stop h (by norm_num : Nat.Prime 113) (by decide) (by decide)))
 
 set_option maxHeartbeats 3000000 in
 lemma exclude_7 (ex : n.factorization 5%256=128) : False := by
   exact block_inert h (m:=128) (u:=257) (v:=((1+5^128)/(2*257))) ex
-    (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
-    (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 set_option maxHeartbeats 3000000 in
 lemma exclude_8 (ex : n.factorization 5%512=256) : False := by
   exact block_inert h (m:=256) (u:=4563566430220614493697) (v:=((1+5^256)/(2*4563566430220614493697))) ex
-    (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
-    (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 set_option maxHeartbeats 3000000 in
 lemma exclude_9 (ex : n.factorization 5%1024=512) : False := by
   exact block_inert h (m:=512) (u:=19457) (v:=((1+5^512)/(2*19457))) ex
-    (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
-    (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 set_option maxHeartbeats 3000000 in
 lemma exclude_10 (ex : n.factorization 5%2048=1024) : False := by
   exact block_inert h (m:=1024) (u:=222098200322834700098885633) (v:=((1+5^1024)/(2*222098200322834700098885633))) ex
-    (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
-    (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 set_option maxHeartbeats 3000000 in
 lemma exclude_11 (ex : n.factorization 5%4096=2048) : False := by
   exact block_inert h (m:=2048) (u:=1503233) (v:=((1+5^2048)/(2*1503233))) ex
-    (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
-    (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 set_option maxHeartbeats 3000000 in
 lemma exclude_12 (ex : n.factorization 5%8192=4096) : False := by
   exact block_inert h (m:=4096) (u:=125960554963956072449) (v:=((1+5^4096)/(2*125960554963956072449))) ex
-    (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
-    (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 set_option maxHeartbeats 3000000 in
 lemma exclude_13 (ex : n.factorization 5%16384=8192) : False := by
   exact block_inert h (m:=8192) (u:=163841) (v:=((1+5^8192)/(2*163841))) ex
-    (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
-    (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 set_option maxHeartbeats 3000000 in
 lemma exclude_14 (ex : n.factorization 5%32768=16384) : False := by
   exact block_inert h (m:=16384) (u:=1367005311397627489855671697409) (v:=((1+5^16384)/(2*1367005311397627489855671697409))) ex
-    (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
-    (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 set_option maxHeartbeats 3000000 in
 lemma exclude_15 (ex : n.factorization 5%65536=32768) : False := by
   exact block_inert h (m:=32768) (u:=65537) (v:=((1+5^32768)/(2*65537))) ex
-    (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
-    (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 set_option maxHeartbeats 3000000 in
 lemma exclude_16 (ex : n.factorization 5%131072=65536) : False := by
   exact separated h (m:=65536) ex FiveLayerPratt.prime_39714817 (by decide) FiveLayerPratt.prime_354004455607901970620743681 (by decide)
     (by decide +kernel) (by decide +kernel) (hit_next h FiveLayerPratt.prime_39714817 (by decide) (by norm_num : Nat.Prime 11) (by decide) (by decide +kernel) (hit_stop h (by norm_num : Nat.Prime 11) (by decide) (by decide)))
-    (hit_next h FiveLayerPratt.prime_354004455607901970620743681 (by decide) FiveLayerPratt.prime_78652423 (by decide) (by decide +kernel) (hit_next h FiveLayerPratt.prime_78652423 (by decide) (by norm_num : Nat.Prime 53) (by decide) (by decide +kernel) (hit_stop h (by norm_num : Nat.Prime 53) (by decide) (by decide)))) (by decide +kernel)
+    (hit_next h FiveLayerPratt.prime_354004455607901970620743681 (by decide) FiveLayerPratt.prime_78652423 (by decide) (by decide +kernel) (hit_next h FiveLayerPratt.prime_78652423 (by decide) (by norm_num : Nat.Prime 53) (by decide) (by decide +kernel) (hit_stop h (by norm_num : Nat.Prime 53) (by decide) (by decide))))
 
 set_option maxHeartbeats 3000000 in
 lemma exclude_17 (ex : n.factorization 5%262144=131072) : False := by
   exact separated h (m:=131072) ex FiveLayerPratt.prime_786433 (by decide) FiveLayerPratt.prime_4643094529 (by decide)
     (by decide +kernel) (by decide +kernel) (hit_next h FiveLayerPratt.prime_786433 (by decide) (by norm_num : Nat.Prime 11) (by decide) (by decide +kernel) (hit_stop h (by norm_num : Nat.Prime 11) (by decide) (by decide)))
-    (hit_next h FiveLayerPratt.prime_4643094529 (by decide) (by norm_num : Nat.Prime 701) (by decide) (by decide +kernel) (hit_stop h (by norm_num : Nat.Prime 701) (by decide) (by decide))) (by decide +kernel)
+    (hit_next h FiveLayerPratt.prime_4643094529 (by decide) (by norm_num : Nat.Prime 701) (by decide) (by decide +kernel) (hit_stop h (by norm_num : Nat.Prime 701) (by decide) (by decide)))
 
 omit h in
 theorem rise {e d : ℕ} (pos : 0<d) (prev : d∣e) (ban : e%(2*d)≠d) : 2*d∣e := by
@@ -751,8 +732,6 @@ lemma chain_6 (ex : n.factorization 5%12=6) : ∃ z∈[601,43,11],z∈S ∧ z≠
 
 lemma odd_10 (ex : n.factorization 5%20=10) : False := by
   exact block_inert h (m:=10) (u:=41) (v:=((1+5^10)/(2*41))) ex
-    (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
-    (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 lemma chain_12 (ex : n.factorization 5%24=12) : ∃ z∈[390001,109,11],z∈S ∧ z≠5 := by
   exact (hit_next h OddComponentPratt.prime_390001 (by decide) (by norm_num : Nat.Prime 109) (by decide) (by decide +kernel) (hit_next h (by norm_num : Nat.Prime 109) (by decide) (by norm_num : Nat.Prime 11) (by decide) (by decide +kernel) (hit_stop h (by norm_num : Nat.Prime 11) (by decide) (by decide)))) (layer_dvd h (m:=12) ex (OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H3_R1.cop2 OddComponentPratt.prime_390001 (by decide)) (by decide +kernel))
@@ -763,390 +742,248 @@ lemma chain_14 (ex : n.factorization 5%28=14) : ∃ z∈[234750601,5953,229,23],
 lemma odd_18 (ex : n.factorization 5%36=18) : False := by
   exact separated h (m:=18) ex (by norm_num : Nat.Prime 601) (by decide) OddComponentPratt.prime_6597973 (by decide)
     (by decide +kernel) (by decide +kernel) (hit_next h (by norm_num : Nat.Prime 601) (by decide) (by norm_num : Nat.Prime 43) (by decide) (by decide +kernel) (hit_next h (by norm_num : Nat.Prime 43) (by decide) (by norm_num : Nat.Prime 11) (by decide) (by decide +kernel) (hit_stop h (by norm_num : Nat.Prime 11) (by decide) (by decide))))
-    (hit_next h OddComponentPratt.prime_6597973 (by decide) OddComponentPratt.prime_32029 (by decide) (by decide +kernel) (hit_next h OddComponentPratt.prime_32029 (by decide) OddComponentPratt.prime_3203 (by decide) (by decide +kernel) (hit_stop h OddComponentPratt.prime_3203 (by decide) (by decide)))) (by decide +kernel)
+    (hit_next h OddComponentPratt.prime_6597973 (by decide) OddComponentPratt.prime_32029 (by decide) (by decide +kernel) (hit_next h OddComponentPratt.prime_32029 (by decide) OddComponentPratt.prime_3203 (by decide) (by decide +kernel) (hit_stop h OddComponentPratt.prime_3203 (by decide) (by decide))))
 
 lemma odd_20 (ex : n.factorization 5%40=20) : False := by
   exact separated h (m:=20) ex (by norm_num : Nat.Prime 241) (by decide) OddComponentPratt.prime_632133361 (by decide)
     (by decide +kernel) (by decide +kernel) (hit_next h (by norm_num : Nat.Prime 241) (by decide) (by norm_num : Nat.Prime 11) (by decide) (by decide +kernel) (hit_stop h (by norm_num : Nat.Prime 11) (by decide) (by decide)))
-    (hit_next h OddComponentPratt.prime_632133361 (by decide) (by norm_num : Nat.Prime 47) (by decide) (by decide +kernel) (hit_stop h (by norm_num : Nat.Prime 47) (by decide) (by decide))) (by decide +kernel)
+    (hit_next h OddComponentPratt.prime_632133361 (by decide) (by norm_num : Nat.Prime 47) (by decide) (by decide +kernel) (hit_stop h (by norm_num : Nat.Prime 47) (by decide) (by decide)))
 
 lemma odd_22 (ex : n.factorization 5%44=22) : False := by
   exact block_inert h (m:=22) (u:=89) (v:=((1+5^22)/(2*89))) ex
-    (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
-    (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 lemma odd_26 (ex : n.factorization 5%52=26) : False := by
   exact block_inert h (m:=26) (u:=53) (v:=((1+5^26)/(2*53))) ex
-    (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
-    (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 lemma chain_28 (ex : n.factorization 5%56=28) : ∃ z∈[59509429687890001,29754714843945001,83],z∈S ∧ z≠5 := by
   exact (hit_next h OddComponentPratt.prime_59509429687890001 (by decide) OddComponentPratt.prime_29754714843945001 (by decide) (by decide +kernel) (hit_next h OddComponentPratt.prime_29754714843945001 (by decide) (by norm_num : Nat.Prime 83) (by decide) (by decide +kernel) (hit_stop h (by norm_num : Nat.Prime 83) (by decide) (by decide)))) (layer_dvd h (m:=28) ex (OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H3_R1.cop2 OddComponentPratt.prime_59509429687890001 (by decide)) (by decide +kernel))
 
 lemma odd_34 (ex : n.factorization 5%68=34) : False := by
   exact block_inert h (m:=34) (u:=1973) (v:=((1+5^34)/(2*1973))) ex
-    (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
-    (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 lemma odd_36 (ex : n.factorization 5%72=36) : False := by
   exact separated h (m:=36) ex OddComponentPratt.prime_390001 (by decide) OddComponentPratt.prime_1503418321 (by decide)
     (by decide +kernel) (by decide +kernel) (hit_next h OddComponentPratt.prime_390001 (by decide) (by norm_num : Nat.Prime 109) (by decide) (by decide +kernel) (hit_next h (by norm_num : Nat.Prime 109) (by decide) (by norm_num : Nat.Prime 11) (by decide) (by decide +kernel) (hit_stop h (by norm_num : Nat.Prime 11) (by decide) (by decide))))
-    (hit_next h OddComponentPratt.prime_1503418321 (by decide) (by norm_num : Nat.Prime 23) (by decide) (by decide +kernel) (hit_stop h (by norm_num : Nat.Prime 23) (by decide) (by decide))) (by decide +kernel)
+    (hit_next h OddComponentPratt.prime_1503418321 (by decide) (by norm_num : Nat.Prime 23) (by decide) (by decide +kernel) (hit_stop h (by norm_num : Nat.Prime 23) (by decide) (by decide)))
 
 lemma odd_38 (ex : n.factorization 5%76=38) : False := by
   exact separated h (m:=38) ex OddComponentPratt.prime_4885168129 (by decide) OddComponentPratt.prime_2864226125209369 (by decide)
     (by decide +kernel) (by decide +kernel) (hit_next h OddComponentPratt.prime_4885168129 (by decide) OddComponentPratt.prime_33149 (by decide) (by decide +kernel) (hit_stop h OddComponentPratt.prime_33149 (by decide) (by decide)))
-    (hit_next h OddComponentPratt.prime_2864226125209369 (by decide) (by norm_num : Nat.Prime 43) (by decide) (by decide +kernel) (hit_next h (by norm_num : Nat.Prime 43) (by decide) (by norm_num : Nat.Prime 11) (by decide) (by decide +kernel) (hit_stop h (by norm_num : Nat.Prime 11) (by decide) (by decide)))) (by decide +kernel)
+    (hit_next h OddComponentPratt.prime_2864226125209369 (by decide) (by norm_num : Nat.Prime 43) (by decide) (by decide +kernel) (hit_next h (by norm_num : Nat.Prime 43) (by decide) (by norm_num : Nat.Prime 11) (by decide) (by decide +kernel) (hit_stop h (by norm_num : Nat.Prime 11) (by decide) (by decide))))
 
 lemma odd_50 (ex : n.factorization 5%100=50) : False := by
   exact block_inert h (m:=50) (u:=41) (v:=((1+5^50)/(2*41))) ex
-    (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
-    (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 lemma odd_52 (ex : n.factorization 5%104=52) : False := by
   exact block_inert h (m:=52) (u:=537181587281) (v:=((1+5^52)/(2*537181587281))) ex
-    (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
-    (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 lemma odd_68 (ex : n.factorization 5%136=68) : False := by
   exact block_inert h (m:=68) (u:=137) (v:=((1+5^68)/(2*137))) ex
-    (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
-    (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 lemma odd_74 (ex : n.factorization 5%148=74) : False := by
   exact separated h (m:=74) ex OddComponentPratt.prime_9769 (by decide) OddComponentPratt.prime_40849 (by decide)
     (by decide +kernel) (by decide +kernel) (hit_next h OddComponentPratt.prime_9769 (by decide) (by norm_num : Nat.Prime 977) (by decide) (by decide +kernel) (hit_stop h (by norm_num : Nat.Prime 977) (by decide) (by decide)))
-    (hit_next h OddComponentPratt.prime_40849 (by decide) (by norm_num : Nat.Prime 43) (by decide) (by decide +kernel) (hit_next h (by norm_num : Nat.Prime 43) (by decide) (by norm_num : Nat.Prime 11) (by decide) (by decide +kernel) (hit_stop h (by norm_num : Nat.Prime 11) (by decide) (by decide)))) (by decide +kernel)
+    (hit_next h OddComponentPratt.prime_40849 (by decide) (by norm_num : Nat.Prime 43) (by decide) (by decide +kernel) (hit_next h (by norm_num : Nat.Prime 43) (by decide) (by norm_num : Nat.Prime 11) (by decide) (by decide +kernel) (hit_stop h (by norm_num : Nat.Prime 11) (by decide) (by decide))))
 
 lemma odd_76 (ex : n.factorization 5%152=76) : False := by
   exact block_inert h (m:=76) (u:=21363981507860375753) (v:=((1+5^76)/(2*21363981507860375753))) ex
-    (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
-    (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 lemma odd_82 (ex : n.factorization 5%164=82) : False := by
   exact block_inert h (m:=82) (u:=6355001) (v:=((1+5^82)/(2*6355001))) ex
-    (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
-    (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 lemma odd_86 (ex : n.factorization 5%172=86) : False := by
   exact block_inert h (m:=86) (u:=173) (v:=((1+5^86)/(2*173))) ex
-    (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
-    (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 lemma odd_92 (ex : n.factorization 5%184=92) : False := by
   exact block_inert h (m:=92) (u:=150220315444217) (v:=((1+5^92)/(2*150220315444217))) ex
-    (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
-    (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 lemma odd_94 (ex : n.factorization 5%188=94) : False := by
   exact separated h (m:=94) ex OddComponentPratt.prime_12409 (by decide) OddComponentPratt.prime_329573417220613 (by decide)
     (by decide +kernel) (by decide +kernel) (hit_next h OddComponentPratt.prime_12409 (by decide) (by norm_num : Nat.Prime 17) (by decide) (by decide +kernel) (hit_stop h (by norm_num : Nat.Prime 17) (by decide) (by decide)))
-    (hit_next h OddComponentPratt.prime_329573417220613 (by decide) (by norm_num : Nat.Prime 43) (by decide) (by decide +kernel) (hit_next h (by norm_num : Nat.Prime 43) (by decide) (by norm_num : Nat.Prime 11) (by decide) (by decide +kernel) (hit_stop h (by norm_num : Nat.Prime 11) (by decide) (by decide)))) (by decide +kernel)
+    (hit_next h OddComponentPratt.prime_329573417220613 (by decide) (by norm_num : Nat.Prime 43) (by decide) (by decide +kernel) (hit_next h (by norm_num : Nat.Prime 43) (by decide) (by norm_num : Nat.Prime 11) (by decide) (by decide +kernel) (hit_stop h (by norm_num : Nat.Prime 11) (by decide) (by decide))))
 
 lemma odd_98 (ex : n.factorization 5%196=98) : False := by
   exact block_inert h (m:=98) (u:=197) (v:=((1+5^98)/(2*197))) ex
-    (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
-    (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 lemma odd_100 (ex : n.factorization 5%200=100) : False := by
   exact block_inert h (m:=100) (u:=4001) (v:=((1+5^100)/(2*4001))) ex
-    (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
-    (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 lemma odd_106 (ex : n.factorization 5%212=106) : False := by
   exact block_inert h (m:=106) (u:=8871726015923707071209) (v:=((1+5^106)/(2*8871726015923707071209))) ex
-    (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
-    (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 lemma odd_116 (ex : n.factorization 5%232=116) : False := by
   exact block_inert h (m:=116) (u:=233) (v:=((1+5^116)/(2*233))) ex
-    (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
-    (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 lemma odd_122 (ex : n.factorization 5%244=122) : False := by
   exact block_inert h (m:=122) (u:=61001) (v:=((1+5^122)/(2*61001))) ex
-    (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
-    (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 lemma odd_134 (ex : n.factorization 5%268=134) : False := by
   exact block_inert h (m:=134) (u:=20369) (v:=((1+5^134)/(2*20369))) ex
-    (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
-    (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 lemma odd_142 (ex : n.factorization 5%284=142) : False := by
   exact block_inert h (m:=142) (u:=8367932201) (v:=((1+5^142)/(2*8367932201))) ex
-    (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
-    (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 lemma odd_146 (ex : n.factorization 5%292=146) : False := by
   exact block_inert h (m:=146) (u:=293) (v:=((1+5^146)/(2*293))) ex
-    (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
-    (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 lemma odd_148 (ex : n.factorization 5%296=148) : False := by
   exact block_inert h (m:=148) (u:=3257) (v:=((1+5^148)/(2*3257))) ex
-    (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
-    (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 lemma odd_158 (ex : n.factorization 5%316=158) : False := by
   exact block_inert h (m:=158) (u:=317) (v:=((1+5^158)/(2*317))) ex
-    (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
-    (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 lemma odd_164 (ex : n.factorization 5%328=164) : False := by
   exact block_inert h (m:=164) (u:=46964872205858855033) (v:=((1+5^164)/(2*46964872205858855033))) ex
-    (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
-    (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 lemma odd_166 (ex : n.factorization 5%332=166) : False := by
   exact block_inert h (m:=166) (u:=4649) (v:=((1+5^166)/(2*4649))) ex
-    (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
-    (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 lemma odd_172 (ex : n.factorization 5%344=172) : False := by
   exact block_inert h (m:=172) (u:=18233) (v:=((1+5^172)/(2*18233))) ex
-    (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
-    (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 lemma odd_178 (ex : n.factorization 5%356=178) : False := by
   exact block_inert h (m:=178) (u:=20365288294844141313970353677) (v:=((1+5^178)/(2*20365288294844141313970353677))) ex
-    (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
-    (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 lemma odd_188 (ex : n.factorization 5%376=188) : False := by
   exact block_inert h (m:=188) (u:=90617) (v:=((1+5^188)/(2*90617))) ex
-    (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
-    (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 lemma odd_194 (ex : n.factorization 5%388=194) : False := by
   exact block_inert h (m:=194) (u:=25997) (v:=((1+5^194)/(2*25997))) ex
-    (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
-    (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 lemma odd_196 (ex : n.factorization 5%392=196) : False := by
   exact block_inert h (m:=196) (u:=38811185416697) (v:=((1+5^196)/(2*38811185416697))) ex
-    (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
-    (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 lemma odd_202 (ex : n.factorization 5%404=202) : False := by
   exact block_inert h (m:=202) (u:=809) (v:=((1+5^202)/(2*809))) ex
-    (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
-    (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 lemma odd_212 (ex : n.factorization 5%424=212) : False := by
   exact block_inert h (m:=212) (u:=24452081) (v:=((1+5^212)/(2*24452081))) ex
-    (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
-    (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 lemma odd_214 (ex : n.factorization 5%428=214) : False := by
   exact block_inert h (m:=214) (u:=25253) (v:=((1+5^214)/(2*25253))) ex
-    (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
-    (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 lemma odd_218 (ex : n.factorization 5%436=218) : False := by
   exact block_inert h (m:=218) (u:=938804357) (v:=((1+5^218)/(2*938804357))) ex
-    (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
-    (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 lemma odd_226 (ex : n.factorization 5%452=226) : False := by
   exact block_inert h (m:=226) (u:=11913287466894338293503913814067039110653443245880449) (v:=((1+5^226)/(2*11913287466894338293503913814067039110653443245880449))) ex
-    (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
-    (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 lemma odd_236 (ex : n.factorization 5%472=236) : False := by
   exact block_inert h (m:=236) (u:=1889) (v:=((1+5^236)/(2*1889))) ex
-    (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
-    (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 lemma odd_242 (ex : n.factorization 5%484=242) : False := by
   exact block_inert h (m:=242) (u:=89) (v:=((1+5^242)/(2*89))) ex
-    (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
-    (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 lemma odd_254 (ex : n.factorization 5%508=254) : False := by
   exact block_inert h (m:=254) (u:=18797) (v:=((1+5^254)/(2*18797))) ex
-    (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
-    (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 lemma odd_262 (ex : n.factorization 5%524=262) : False := by
   exact block_inert h (m:=262) (u:=1049) (v:=((1+5^262)/(2*1049))) ex
-    (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
-    (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 lemma odd_278 (ex : n.factorization 5%556=278) : False := by
   exact block_inert h (m:=278) (u:=557) (v:=((1+5^278)/(2*557))) ex
-    (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
-    (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 lemma odd_284 (ex : n.factorization 5%568=284) : False := by
   exact block_inert h (m:=284) (u:=79054223989942445013826694675156397992474744610986129) (v:=((1+5^284)/(2*79054223989942445013826694675156397992474744610986129))) ex
-    (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
-    (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 lemma odd_292 (ex : n.factorization 5%584=292) : False := by
   exact block_inert h (m:=292) (u:=38907833) (v:=((1+5^292)/(2*38907833))) ex
-    (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
-    (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 lemma odd_298 (ex : n.factorization 5%596=298) : False := by
   exact block_inert h (m:=298) (u:=52509417634810887468425272956814828347615306977561) (v:=((1+5^298)/(2*52509417634810887468425272956814828347615306977561))) ex
-    (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
-    (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 lemma odd_302 (ex : n.factorization 5%604=302) : False := by
   exact block_inert h (m:=302) (u:=7853) (v:=((1+5^302)/(2*7853))) ex
-    (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
-    (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 lemma odd_314 (ex : n.factorization 5%628=314) : False := by
   exact block_inert h (m:=314) (u:=2728963224457842822106715175371794633135479952758694827622631951336401498830595178459933) (v:=((1+5^314)/(2*2728963224457842822106715175371794633135479952758694827622631951336401498830595178459933))) ex
-    (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
-    (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 lemma odd_316 (ex : n.factorization 5%632=316) : False := by
   exact block_inert h (m:=316) (u:=1195838801) (v:=((1+5^316)/(2*1195838801))) ex
-    (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
-    (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 lemma odd_326 (ex : n.factorization 5%652=326) : False := by
   exact block_inert h (m:=326) (u:=653) (v:=((1+5^326)/(2*653))) ex
-    (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
-    (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 lemma odd_334 (ex : n.factorization 5%668=334) : False := by
   exact block_inert h (m:=334) (u:=8100833605910528579098552256792313716093) (v:=((1+5^334)/(2*8100833605910528579098552256792313716093))) ex
-    (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
-    (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 lemma odd_346 (ex : n.factorization 5%692=346) : False := by
   exact block_inert h (m:=346) (u:=3379037) (v:=((1+5^346)/(2*3379037))) ex
-    (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
-    (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 lemma odd_356 (ex : n.factorization 5%712=356) : False := by
   exact block_inert h (m:=356) (u:=840552573146809635459322735649) (v:=((1+5^356)/(2*840552573146809635459322735649))) ex
-    (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
-    (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 lemma odd_358 (ex : n.factorization 5%716=358) : False := by
   exact block_inert h (m:=358) (u:=12227975198457533) (v:=((1+5^358)/(2*12227975198457533))) ex
-    (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
-    (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 lemma odd_362 (ex : n.factorization 5%724=362) : False := by
   exact block_inert h (m:=362) (u:=2533277) (v:=((1+5^362)/(2*2533277))) ex
-    (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
-    (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 lemma odd_382 (ex : n.factorization 5%764=382) : False := by
   exact block_inert h (m:=382) (u:=1053557) (v:=((1+5^382)/(2*1053557))) ex
-    (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
-    (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 lemma odd_386 (ex : n.factorization 5%772=386) : False := by
   exact block_inert h (m:=386) (u:=773) (v:=((1+5^386)/(2*773))) ex
-    (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
-    (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 lemma odd_388 (ex : n.factorization 5%776=388) : False := by
   exact block_inert h (m:=388) (u:=8761354357601) (v:=((1+5^388)/(2*8761354357601))) ex
-    (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
-    (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 lemma odd_394 (ex : n.factorization 5%788=394) : False := by
   exact block_inert h (m:=394) (u:=168565108839546843599332960034300611817889542621431425201409954169) (v:=((1+5^394)/(2*168565108839546843599332960034300611817889542621431425201409954169))) ex
-    (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
-    (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 lemma odd_398 (ex : n.factorization 5%796=398) : False := by
   exact block_inert h (m:=398) (u:=797) (v:=((1+5^398)/(2*797))) ex
-    (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
-    (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 lemma odd_404 (ex : n.factorization 5%808=404) : False := by
   exact block_inert h (m:=404) (u:=579264071033) (v:=((1+5^404)/(2*579264071033))) ex
-    (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
-    (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 lemma odd_412 (ex : n.factorization 5%824=412) : False := by
   exact block_inert h (m:=412) (u:=143724625337) (v:=((1+5^412)/(2*143724625337))) ex
-    (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
-    (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 lemma odd_428 (ex : n.factorization 5%856=428) : False := by
   exact block_inert h (m:=428) (u:=857) (v:=((1+5^428)/(2*857))) ex
-    (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
-    (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 lemma odd_436 (ex : n.factorization 5%872=436) : False := by
   exact block_inert h (m:=436) (u:=464777) (v:=((1+5^436)/(2*464777))) ex
-    (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
-    (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 lemma odd_452 (ex : n.factorization 5%904=452) : False := by
   exact block_inert h (m:=452) (u:=15144597588698899509861911598885490269381956258098349523065767676425622309077158667995506200103502953) (v:=((1+5^452)/(2*15144597588698899509861911598885490269381956258098349523065767676425622309077158667995506200103502953))) ex
-    (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
-    (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 lemma odd_484 (ex : n.factorization 5%968=484) : False := by
   exact block_inert h (m:=484) (u:=34155242389634609) (v:=((1+5^484)/(2*34155242389634609))) ex
-    (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
-    (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 lemma odd_508 (ex : n.factorization 5%1016=508) : False := by
   exact block_inert h (m:=508) (u:=716754837761) (v:=((1+5^508)/(2*716754837761))) ex
-    (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
-    (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 lemma odd_548 (ex : n.factorization 5%1096=548) : False := by
   exact block_inert h (m:=548) (u:=1097) (v:=((1+5^548)/(2*1097))) ex
-    (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
-    (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 lemma odd_596 (ex : n.factorization 5%1192=596) : False := by
   exact block_inert h (m:=596) (u:=1193) (v:=((1+5^596)/(2*1193))) ex
-    (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
-    (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 lemma odd_628 (ex : n.factorization 5%1256=628) : False := by
   exact block_inert h (m:=628) (u:=89860935737) (v:=((1+5^628)/(2*89860935737))) ex
-    (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
-    (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 lemma odd_652 (ex : n.factorization 5%1304=652) : False := by
   exact block_inert h (m:=652) (u:=35569303193) (v:=((1+5^652)/(2*35569303193))) ex
-    (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
-    (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 lemma odd_668 (ex : n.factorization 5%1336=668) : False := by
   exact block_inert h (m:=668) (u:=174991200361488593440562537) (v:=((1+5^668)/(2*174991200361488593440562537))) ex
-    (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
-    (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 lemma odd_692 (ex : n.factorization 5%1384=692) : False := by
   exact block_inert h (m:=692) (u:=13841) (v:=((1+5^692)/(2*13841))) ex
-    (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
-    (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 lemma odd_716 (ex : n.factorization 5%1432=716) : False := by
   exact block_inert h (m:=716) (u:=1433) (v:=((1+5^716)/(2*1433))) ex
-    (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
-    (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 lemma odd_724 (ex : n.factorization 5%1448=724) : False := by
   exact block_inert h (m:=724) (u:=333041) (v:=((1+5^724)/(2*333041))) ex
-    (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
-    (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 lemma odd_772 (ex : n.factorization 5%1544=772) : False := by
   exact block_inert h (m:=772) (u:=3089) (v:=((1+5^772)/(2*3089))) ex
-    (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
-    (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 lemma odd_788 (ex : n.factorization 5%1576=788) : False := by
   exact block_inert h (m:=788) (u:=426352512761489) (v:=((1+5^788)/(2*426352512761489))) ex
-    (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
-    (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 omit h in
 theorem odd_quotient_layer {e b d : ℕ} (bd : b∣e) (pos : 0<b*d)
@@ -1262,27 +1099,27 @@ theorem shift_order {r e q k : ℕ} (qp : q.Prime) (q2 : q≠2) (dv : 2^k∣e)
   letI : Fact q.Prime := ⟨qp⟩
   obtain ⟨u,rfl⟩ := dv
   let x := (r:ZMod q)^u
-  have zero := (ZMod.natCast_eq_zero_iff _ _).mpr hit
+  have zero := (natCast_eq_zero_iff _ _).2 hit
   push_cast at zero
   have power : x^(2^k) = -1 := by
     dsimp only [x]; rw [←pow_mul,mul_comm u]; linear_combination zero
   have minus : (-1:ZMod q)≠1 := by
     intro contra
     have two : (2:ZMod q)=0 := by linear_combination -contra
-    have d : q∣2 := (ZMod.natCast_eq_zero_iff 2 q).mp (by simpa using two)
-    exact q2 ((Nat.prime_dvd_prime_iff_eq qp Nat.prime_two).mp d)
+    have d : q∣2 := (natCast_eq_zero_iff 2 q).1 (by simpa using two)
+    exact q2 ((Nat.prime_dvd_prime_iff_eq qp prime_two).1 d)
   have ord : orderOf x=2^(k+1) := orderOf_eq_prime_pow (p:=2) (n:=k)
     (by rw [power]; exact minus) (by rw [pow_succ,pow_mul,power]; ring)
   have nz : x≠0 := by
     intro eq; rw [eq,zero_pow (by positivity : 2^k≠0)] at power
-    exact one_ne_zero (neg_eq_zero.mp power.symm)
+    exact one_ne_zero (neg_eq_zero.1 power.symm)
   rw [←ord]
   exact ZMod.orderOf_dvd_card_sub_one nz
 
 theorem high_size (big : 262144∣n.factorization 5) : 10^183230≤n := by
-  have five := (h.squares 5).mp h.five
-  have ep := (five.1.pow_dvd_iff_le_factorization h.perf.2.ne').mp five.2.2
-  have power := (five.1.pow_dvd_iff_le_factorization h.perf.2.ne').mpr (Nat.le_of_dvd (by omega : 0<n.factorization 5) big)
+  have five := (h.squares 5).1 h.five
+  have ep := (five.1.pow_dvd_iff_le_factorization h.perf.2.ne').1 five.2.2
+  have power := (five.1.pow_dvd_iff_le_factorization h.perf.2.ne').2 (Nat.le_of_dvd (by omega : 0<n.factorization 5) big)
   exact (by decide +kernel : 10^183230≤5^262144).trans (Nat.le_of_dvd h.perf.2 power)
 
 omit h in
@@ -1316,7 +1153,7 @@ theorem square_odd_layer {d q : ℕ} (dp : 0<d) (de : 2∣d)
   have u5 : ¬5∣u := by
     intro du
     have both : 5∣5^d+1 := form ▸ du.trans (dvd_mul_left _ 2)
-    exact (by decide : ¬5∣1) ((Nat.dvd_add_right (dvd_pow_self 5 dp.ne')).mp both)
+    exact (by decide : ¬5∣1) ((Nat.dvd_add_right (dvd_pow_self 5 dp.ne')).1 both)
   have qu : q∣u := (cop2 qp q2).dvd_of_dvd_mul_left (form ▸ hit)
   obtain ⟨t,qt⟩ := qu
   have tm : t%3=2 := by
@@ -1342,48 +1179,48 @@ theorem base_five_wieferich {q : ℕ} (even : 2∣n.factorization 5)
   let e := n.factorization 5
   let j := e.factorization q
   let d := e/q^j
-  have five := (h.squares 5).mp h.five
-  have ep := (five.1.pow_dvd_iff_le_factorization h.perf.2.ne').mp five.2.2
+  have five := (h.squares 5).1 h.five
+  have ep := (five.1.pow_dvd_iff_le_factorization h.perf.2.ne').1 five.2.2
   have en : e≠0 := by dsimp [e]; omega
   have form : q^j*d=e := Nat.ordProj_mul_ordCompl_eq_self e q
   have dp : 0<d := Nat.pos_of_ne_zero (fun eq => en (by simpa [eq] using form.symm))
   have nd : ¬q∣d := Nat.not_dvd_ordCompl qp en
   have odd := (qp.odd_of_ne_two q2).pow (n:=j)
-  have de : 2∣d := (Nat.prime_two.dvd_mul.mp (form ▸ even)).resolve_left
-    (fun ds => (Nat.not_even_iff_odd.mpr odd) (even_iff_two_dvd.mpr ds))
+  have de : 2∣d := (prime_two.dvd_mul.1 (form ▸ even)).resolve_left
+    (fun ds => (Nat.not_even_iff_odd.2 odd) (even_iff_two_dvd.2 ds))
   have ex : e%(2*d)=d := by
     obtain ⟨k,hk⟩ := odd
     have F : e=d+(2*d)*k := by rw [←form,hk]; ring
     rw [F,Nat.add_mul_mod_self_left,Nat.mod_eq_of_lt (by omega)]
   letI : Fact q.Prime := ⟨qp⟩
   have small : q∣5^d+1 := by
-    have zero := (ZMod.natCast_eq_zero_iff _ _).mpr hit
+    have zero := (natCast_eq_zero_iff _ _).2 hit
     change ((1+5^e : ℕ) : ZMod q)=0 at zero
     push_cast at zero
-    apply (ZMod.natCast_eq_zero_iff _ _).mp
+    apply (natCast_eq_zero_iff _ _).1
     push_cast
     rw [←form,mul_comm,pow_mul,ZMod.pow_card_pow] at zero
     linear_combination zero
   have sq := square_odd_layer h dp de ex qp q2 qm small
   have q5 : q≠5 := by
     rintro rfl
-    exact (by decide : ¬5∣1) ((Nat.dvd_add_right (dvd_pow_self 5 dp.ne')).mp small)
+    exact (by decide : ¬5∣1) ((Nat.dvd_add_right (dvd_pow_self 5 dp.ne')).1 small)
   let b := (5:ZMod (q^2))
-  have he := (ZMod.natCast_eq_zero_iff _ _).mpr sq
+  have he := (natCast_eq_zero_iff _ _).2 sq
   push_cast at he
   have hb : b^d = -1 := eq_neg_of_add_eq_zero_left he
   have ho : orderOf b ∣ 2*d := orderOf_dvd_of_pow_eq_one (by rw [mul_comm,pow_mul,hb]; norm_num)
-  have hcp : Nat.Coprime q (2*d) := qp.coprime_iff_not_dvd.mpr fun dv =>
-    (qp.dvd_mul.mp dv).elim (fun hp => q2 ((Nat.prime_dvd_prime_iff_eq qp Nat.prime_two).mp hp)) nd
+  have hcp : Nat.Coprime q (2*d) := qp.coprime_iff_not_dvd.2 fun dv =>
+    (qp.dvd_mul.1 dv).elim (fun hp => q2 ((Nat.prime_dvd_prime_iff_eq qp prime_two).1 hp)) nd
   have hc := (hcp.coprime_dvd_right ho).symm
-  have cp : Nat.Coprime 5 q := (qp.coprime_iff_not_dvd.mpr fun dv =>
-    q5 ((Nat.prime_dvd_prime_iff_eq qp (by decide : Nat.Prime 5)).mp dv)).symm
+  have cp : Nat.Coprime 5 q := (qp.coprime_iff_not_dvd.2 fun dv =>
+    q5 ((Nat.prime_dvd_prime_iff_eq qp (by decide : Nat.Prime 5)).1 dv)).symm
   have ht : b^(Nat.totient (q^2)) = 1 := by
-    simpa [b] using (ZMod.natCast_eq_natCast_iff ..).mpr (Nat.ModEq.pow_totient (cp.pow_right 2))
+    simpa [b] using (ZMod.natCast_eq_natCast_iff ..).2 (Nat.ModEq.pow_totient (cp.pow_right 2))
   rw [Nat.totient_prime_pow_succ qp 1,pow_one] at ht
   have dd := hc.dvd_of_dvd_mul_left (orderOf_dvd_of_pow_eq_one ht)
-  apply (ZMod.natCast_eq_natCast_iff ..).mp
-  simpa [b] using (orderOf_dvd_iff_pow_eq_one.mp dd)
+  apply (ZMod.natCast_eq_natCast_iff ..).1
+  simpa [b] using (orderOf_dvd_iff_pow_eq_one.1 dd)
 
 end FiveComponent
 
