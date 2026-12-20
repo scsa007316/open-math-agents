@@ -1,4 +1,6 @@
 import OMAReductions.R_Erdos470_erdos_470_variants_odd_weird_10_pow_21_R1_H1_R2_H3_R1_H3_R2_H4_R1_H1_R1_H4_R1_H2_R1_H4_R1_H3_R1_H4_R1_H1_R3_H2_R1_H1_R1_H4_R1
+open List (forall₂_cons_left_iff map_nil prod_nil)
+open Nat (coprime_primes)
 
 /-
 Formal verification by Astra 6.3 Medium. The parent bound on odd weird
@@ -18,7 +20,7 @@ private def covers (n b S L : ℕ) : Prop :=
   ∀ t, t = S ∨ (L ≤ t ∧ t + L ≤ S) → reaches n b t
 
 private lemma addCoin {n b S L a c : ℕ} (h : covers n b S L)
-    (ha : a ∣ n) (hb : b ≤ a) (hc : a < c) (hs : a + 2*L ≤ S+1) :
+    (ha : a ∣ n) (hb : b ≤ a) (hc : a < c := by decide) (hs : a + 2*L ≤ S+1 := by decide) :
     covers n c (S+a) L := by
   intro t ht
   by_cases hlow : t + L ≤ S
@@ -28,7 +30,7 @@ private lemma addCoin {n b S L a c : ℕ} (h : covers n b S L)
   have hout : a ∉ s := fun ha' => (hh a ha').2.not_ge hb
   refine ⟨insert a s, ?_, ?_⟩
   · intro i hi
-    rcases mem_insert.mp hi with rfl | hi
+    rcases mem_insert.1 hi with rfl | hi
     · exact ⟨ha,hc⟩
     · exact ⟨(hh i hi).1, by have := (hh i hi).2; omega⟩
   · rw [sum_insert hout, he]; omega
@@ -47,7 +49,7 @@ private lemma splitSum {t p S L : ℕ} (hp : 1 < p) (hl : 1 ≤ L)
   have hpl := Nat.mul_le_mul_left p hl
   rw [mul_one] at hpl
   let q := (t-L)/p
-  have hq : L ≤ q := (Nat.le_div_iff_mul_le (by omega : 0 < p)).mpr (by rw [mul_comm]; omega)
+  have hq : L ≤ q := (Nat.le_div_iff_mul_le (by omega : 0 < p)).2 (by rw [mul_comm]; omega)
   have hq' : p*q ≤ t-L := Nat.mul_div_le _ _
   have hq'' : t-L < p*q+p := by
     have hmod := Nat.mod_lt (t-L) (show 0 < p by omega)
@@ -68,22 +70,22 @@ private lemma combine {n p a b : ℕ} (hp : 1 < p) (hcp : n.Coprime p)
   have disj : Disjoint s (u.image (p * ·)) := by
     rw [disjoint_left]
     intro i hi h
-    obtain ⟨j,_,rfl⟩ := mem_image.mp h
+    obtain ⟨j,_,rfl⟩ := mem_image.1 h
     have hv : p ∣ n := dvd_trans (dvd_mul_right _ _) (hs _ hi).1
     exact hp.ne' (Nat.eq_one_of_dvd_one (by simpa [hcp.gcd_eq_one] using Nat.dvd_gcd hv (dvd_refl p)))
   refine ⟨s ∪ u.image (p * ·), ?_, ?_⟩
   · intro i hi
-    rcases mem_union.mp hi with h|h
+    rcases mem_union.1 hi with h|h
     · have hh := hs i h
       exact ⟨dvd_mul_of_dvd_left hh.1 _, hh.2.trans_le (Nat.le_mul_of_pos_right _ (by omega)),hh.2.ne⟩
-    · obtain ⟨j,hj,rfl⟩ := mem_image.mp h
+    · obtain ⟨j,hj,rfl⟩ := mem_image.1 h
       have hne : p*j ≠ n := by
         intro h
         have hv : p ∣ n := h ▸ dvd_mul_right _ _
         exact hp.ne' (Nat.eq_one_of_dvd_one (by simpa [hcp.gcd_eq_one] using Nat.dvd_gcd hv (dvd_refl p)))
       rw [mul_comm n p]
       exact ⟨Nat.mul_dvd_mul (dvd_refl p) (hu j hj).1, Nat.mul_lt_mul_of_pos_left (hu j hj).2 (by omega), hne⟩
-  · rw [sum_union disj, sum_image inj.injOn, Finset.mul_sum]
+  · rw [sum_union disj, sum_image inj.injOn, mul_sum]
 
 private lemma grow {n p S L : ℕ} (h : covers n n S L) (hp : 1 < p)
     (hcp : n.Coprime p) (hl : 1 ≤ L) (hwide : p*L + 2*L ≤ S)
@@ -108,7 +110,7 @@ private lemma grow {n p S L : ℕ} (h : covers n n S L) (hp : 1 < p)
     omega
   refine ⟨insert n s, ?_, ?_⟩
   · intro i hi
-    rcases mem_insert.mp hi with rfl | hi
+    rcases mem_insert.1 hi with rfl | hi
     · exact ⟨dvd_mul_right _ _, by simpa using Nat.mul_lt_mul_of_pos_left hp hn⟩
     exact ⟨(hs i hi).1,(hs i hi).2.1⟩
   · rw [sum_insert (fun hi => (hs _ hi).2.2 rfl),he]; omega
@@ -122,10 +124,10 @@ private lemma finish {n m S L : ℕ} (h : covers m m S L)
   have inj : Function.Injective (· * k) := fun _ _ e => Nat.eq_of_mul_eq_mul_right hk e
   refine ⟨hn,s.image (· * k),?_,?_⟩
   · intro i hi
-    obtain ⟨j,hj,rfl⟩ := mem_image.mp hi
-    exact Nat.mem_properDivisors.mpr ⟨Nat.mul_dvd_mul (hs _ hj).1 (dvd_refl _),
+    obtain ⟨j,hj,rfl⟩ := mem_image.1 hi
+    exact Nat.mem_properDivisors.2 ⟨Nat.mul_dvd_mul (hs _ hj).1 (dvd_refl _),
       Nat.mul_lt_mul_of_pos_right (hs _ hj).2 hk⟩
-  · rw [sum_image inj.injOn, ← Finset.sum_mul, he]
+  · rw [sum_image inj.injOn, ← sum_mul, he]
 
 private def ready (n S L : ℕ) : Prop :=
   covers n n S L ∧ n ≤ 2*S ∧ 300000*L + 2*L ≤ S ∧ 1 ≤ L
@@ -171,99 +173,43 @@ private lemma seed : covers 27225 27225 26374 23 := by
     · exact ⟨{1, 3, 5, 9, 11, 15, 25, 33}, by decide, by decide⟩
     have h3 : t ≤ 79 := by omega
     interval_cases t
-    · exact ⟨{3, 5, 15}, by decide, by decide⟩
-    · exact ⟨{9, 15}, by decide, by decide⟩
-    · exact ⟨{25}, by decide, by decide⟩
-    · exact ⟨{1, 25}, by decide, by decide⟩
-    · exact ⟨{1, 11, 15}, by decide, by decide⟩
-    · exact ⟨{3, 25}, by decide, by decide⟩
-    · exact ⟨{1, 3, 25}, by decide, by decide⟩
-    · exact ⟨{5, 25}, by decide, by decide⟩
-    · exact ⟨{1, 5, 25}, by decide, by decide⟩
-    · exact ⟨{1, 5, 11, 15}, by decide, by decide⟩
-    · exact ⟨{33}, by decide, by decide⟩
-    · exact ⟨{1, 33}, by decide, by decide⟩
-    · exact ⟨{1, 9, 25}, by decide, by decide⟩
-    · exact ⟨{3, 33}, by decide, by decide⟩
-    · exact ⟨{1, 3, 33}, by decide, by decide⟩
-    · exact ⟨{5, 33}, by decide, by decide⟩
-    · exact ⟨{1, 5, 33}, by decide, by decide⟩
-    · exact ⟨{15, 25}, by decide, by decide⟩
-    · exact ⟨{3, 5, 33}, by decide, by decide⟩
-    · exact ⟨{9, 33}, by decide, by decide⟩
-    · exact ⟨{1, 9, 33}, by decide, by decide⟩
-    · exact ⟨{11, 33}, by decide, by decide⟩
-    · exact ⟨{1, 11, 33}, by decide, by decide⟩
-    · exact ⟨{1, 3, 9, 33}, by decide, by decide⟩
-    · exact ⟨{3, 11, 33}, by decide, by decide⟩
-    · exact ⟨{15, 33}, by decide, by decide⟩
-    · exact ⟨{1, 15, 33}, by decide, by decide⟩
-    · exact ⟨{1, 5, 11, 33}, by decide, by decide⟩
-    · exact ⟨{3, 15, 33}, by decide, by decide⟩
-    · exact ⟨{1, 3, 15, 33}, by decide, by decide⟩
-    · exact ⟨{5, 15, 33}, by decide, by decide⟩
-    · exact ⟨{1, 5, 15, 33}, by decide, by decide⟩
-    · exact ⟨{1, 3, 11, 15, 25}, by decide, by decide⟩
-    · exact ⟨{3, 5, 15, 33}, by decide, by decide⟩
-    · exact ⟨{9, 15, 33}, by decide, by decide⟩
-    · exact ⟨{25, 33}, by decide, by decide⟩
-    · exact ⟨{1, 25, 33}, by decide, by decide⟩
-    · exact ⟨{1, 11, 15, 33}, by decide, by decide⟩
-    · exact ⟨{3, 25, 33}, by decide, by decide⟩
-    · exact ⟨{1, 3, 25, 33}, by decide, by decide⟩
-    · exact ⟨{5, 25, 33}, by decide, by decide⟩
-    · exact ⟨{1, 5, 25, 33}, by decide, by decide⟩
-    · exact ⟨{1, 5, 11, 15, 33}, by decide, by decide⟩
-    · exact ⟨{3, 5, 25, 33}, by decide, by decide⟩
-    · exact ⟨{9, 25, 33}, by decide, by decide⟩
-    · exact ⟨{1, 9, 25, 33}, by decide, by decide⟩
-    · exact ⟨{11, 25, 33}, by decide, by decide⟩
-    · exact ⟨{1, 11, 25, 33}, by decide, by decide⟩
-    · exact ⟨{1, 3, 9, 25, 33}, by decide, by decide⟩
-    · exact ⟨{3, 11, 25, 33}, by decide, by decide⟩
-    · exact ⟨{15, 25, 33}, by decide, by decide⟩
-    · exact ⟨{1, 15, 25, 33}, by decide, by decide⟩
-    · exact ⟨{1, 5, 11, 25, 33}, by decide, by decide⟩
-    · exact ⟨{3, 15, 25, 33}, by decide, by decide⟩
-    · exact ⟨{1, 3, 15, 25, 33}, by decide, by decide⟩
-    · exact ⟨{5, 15, 25, 33}, by decide, by decide⟩
-    · exact ⟨{1, 5, 15, 25, 33}, by decide, by decide⟩
+    exacts [⟨{3, 5, 15}, by decide, by decide⟩, ⟨{9, 15}, by decide, by decide⟩, ⟨{25}, by decide, by decide⟩, ⟨{1, 25}, by decide, by decide⟩, ⟨{1, 11, 15}, by decide, by decide⟩, ⟨{3, 25}, by decide, by decide⟩, ⟨{1, 3, 25}, by decide, by decide⟩, ⟨{5, 25}, by decide, by decide⟩, ⟨{1, 5, 25}, by decide, by decide⟩, ⟨{1, 5, 11, 15}, by decide, by decide⟩, ⟨{33}, by decide, by decide⟩, ⟨{1, 33}, by decide, by decide⟩, ⟨{1, 9, 25}, by decide, by decide⟩, ⟨{3, 33}, by decide, by decide⟩, ⟨{1, 3, 33}, by decide, by decide⟩, ⟨{5, 33}, by decide, by decide⟩, ⟨{1, 5, 33}, by decide, by decide⟩, ⟨{15, 25}, by decide, by decide⟩, ⟨{3, 5, 33}, by decide, by decide⟩, ⟨{9, 33}, by decide, by decide⟩, ⟨{1, 9, 33}, by decide, by decide⟩, ⟨{11, 33}, by decide, by decide⟩, ⟨{1, 11, 33}, by decide, by decide⟩, ⟨{1, 3, 9, 33}, by decide, by decide⟩, ⟨{3, 11, 33}, by decide, by decide⟩, ⟨{15, 33}, by decide, by decide⟩, ⟨{1, 15, 33}, by decide, by decide⟩, ⟨{1, 5, 11, 33}, by decide, by decide⟩, ⟨{3, 15, 33}, by decide, by decide⟩, ⟨{1, 3, 15, 33}, by decide, by decide⟩, ⟨{5, 15, 33}, by decide, by decide⟩, ⟨{1, 5, 15, 33}, by decide, by decide⟩, ⟨{1, 3, 11, 15, 25}, by decide, by decide⟩, ⟨{3, 5, 15, 33}, by decide, by decide⟩, ⟨{9, 15, 33}, by decide, by decide⟩, ⟨{25, 33}, by decide, by decide⟩, ⟨{1, 25, 33}, by decide, by decide⟩, ⟨{1, 11, 15, 33}, by decide, by decide⟩, ⟨{3, 25, 33}, by decide, by decide⟩, ⟨{1, 3, 25, 33}, by decide, by decide⟩, ⟨{5, 25, 33}, by decide, by decide⟩, ⟨{1, 5, 25, 33}, by decide, by decide⟩, ⟨{1, 5, 11, 15, 33}, by decide, by decide⟩, ⟨{3, 5, 25, 33}, by decide, by decide⟩, ⟨{9, 25, 33}, by decide, by decide⟩, ⟨{1, 9, 25, 33}, by decide, by decide⟩, ⟨{11, 25, 33}, by decide, by decide⟩, ⟨{1, 11, 25, 33}, by decide, by decide⟩, ⟨{1, 3, 9, 25, 33}, by decide, by decide⟩, ⟨{3, 11, 25, 33}, by decide, by decide⟩, ⟨{15, 25, 33}, by decide, by decide⟩, ⟨{1, 15, 25, 33}, by decide, by decide⟩, ⟨{1, 5, 11, 25, 33}, by decide, by decide⟩, ⟨{3, 15, 25, 33}, by decide, by decide⟩, ⟨{1, 3, 15, 25, 33}, by decide, by decide⟩, ⟨{5, 15, 25, 33}, by decide, by decide⟩, ⟨{1, 5, 15, 25, 33}, by decide, by decide⟩]
   have h1 : covers 27225 55 147 23 :=
-    addCoin (a := 45) h0 (by decide) le_rfl (by decide) (by decide)
+    addCoin (a := 45) h0 (by decide) le_rfl
   have h2 : covers 27225 75 202 23 :=
-    addCoin (a := 55) h1 (by decide) le_rfl (by decide) (by decide)
+    addCoin (a := 55) h1 (by decide) le_rfl
   have h3 : covers 27225 99 277 23 :=
-    addCoin (a := 75) h2 (by decide) le_rfl (by decide) (by decide)
+    addCoin (a := 75) h2 (by decide) le_rfl
   have h4 : covers 27225 121 376 23 :=
-    addCoin (a := 99) h3 (by decide) le_rfl (by decide) (by decide)
+    addCoin (a := 99) h3 (by decide) le_rfl
   have h5 : covers 27225 165 497 23 :=
-    addCoin (a := 121) h4 (by decide) le_rfl (by decide) (by decide)
+    addCoin (a := 121) h4 (by decide) le_rfl
   have h6 : covers 27225 225 662 23 :=
-    addCoin (a := 165) h5 (by decide) le_rfl (by decide) (by decide)
+    addCoin (a := 165) h5 (by decide) le_rfl
   have h7 : covers 27225 275 887 23 :=
-    addCoin (a := 225) h6 (by decide) le_rfl (by decide) (by decide)
+    addCoin (a := 225) h6 (by decide) le_rfl
   have h8 : covers 27225 363 1162 23 :=
-    addCoin (a := 275) h7 (by decide) le_rfl (by decide) (by decide)
+    addCoin (a := 275) h7 (by decide) le_rfl
   have h9 : covers 27225 495 1525 23 :=
-    addCoin (a := 363) h8 (by decide) le_rfl (by decide) (by decide)
+    addCoin (a := 363) h8 (by decide) le_rfl
   have h10 : covers 27225 605 2020 23 :=
-    addCoin (a := 495) h9 (by decide) le_rfl (by decide) (by decide)
+    addCoin (a := 495) h9 (by decide) le_rfl
   have h11 : covers 27225 825 2625 23 :=
-    addCoin (a := 605) h10 (by decide) le_rfl (by decide) (by decide)
+    addCoin (a := 605) h10 (by decide) le_rfl
   have h12 : covers 27225 1089 3450 23 :=
-    addCoin (a := 825) h11 (by decide) le_rfl (by decide) (by decide)
+    addCoin (a := 825) h11 (by decide) le_rfl
   have h13 : covers 27225 1815 4539 23 :=
-    addCoin (a := 1089) h12 (by decide) le_rfl (by decide) (by decide)
+    addCoin (a := 1089) h12 (by decide) le_rfl
   have h14 : covers 27225 2475 6354 23 :=
-    addCoin (a := 1815) h13 (by decide) le_rfl (by decide) (by decide)
+    addCoin (a := 1815) h13 (by decide) le_rfl
   have h15 : covers 27225 3025 8829 23 :=
-    addCoin (a := 2475) h14 (by decide) le_rfl (by decide) (by decide)
+    addCoin (a := 2475) h14 (by decide) le_rfl
   have h16 : covers 27225 5445 11854 23 :=
-    addCoin (a := 3025) h15 (by decide) le_rfl (by decide) (by decide)
+    addCoin (a := 3025) h15 (by decide) le_rfl
   have h17 : covers 27225 9075 17299 23 :=
-    addCoin (a := 5445) h16 (by decide) le_rfl (by decide) (by decide)
+    addCoin (a := 5445) h16 (by decide) le_rfl
   have h18 : covers 27225 27225 26374 23 :=
-    addCoin (a := 9075) h17 (by decide) le_rfl (by decide) (by decide)
+    addCoin (a := 9075) h17 (by decide) le_rfl
   exact h18
 
 private lemma start : ready (3^2 * 5^2 * 11^2 * 67^1 * 1657^1) 3020473381 23 := by
@@ -275,26 +221,26 @@ set_option maxHeartbeats 2600000 in
 theorem OMA.solution : OMA.R_Erdos470_erdos_470_variants_odd_weird_10_pow_21_R1_H1_R2_H3_R1_H3_R2_H4_R1_H1_R1_H4_R1_H2_R1_H4_R1_H3_R1_H4_R1_H1_R3_H2_R1_H1_R1_H4_R1.H1 := by
   intro xs ys h _
   rcases h with ⟨hs0, ht, hl0⟩
-  obtain ⟨⟨p0, e0⟩, _, ⟨_, rfl, h0, _⟩, hs1, rfl⟩ := List.forall₂_cons_left_iff.mp hs0
-  obtain ⟨⟨p1, e1⟩, _, ⟨_, rfl, h1, _⟩, hs2, rfl⟩ := List.forall₂_cons_left_iff.mp hs1
-  obtain ⟨⟨p2, e2⟩, _, ⟨_, rfl, h2, _⟩, hs3, rfl⟩ := List.forall₂_cons_left_iff.mp hs2
-  obtain ⟨⟨p3, e3⟩, _, ⟨_, rfl, h3, _⟩, hs4, rfl⟩ := List.forall₂_cons_left_iff.mp hs3
-  obtain ⟨⟨p4, e4⟩, _, ⟨_, rfl, h4, _⟩, hs5, rfl⟩ := List.forall₂_cons_left_iff.mp hs4
-  obtain rfl := List.forall₂_nil_left_iff.mp hs5
-  obtain ⟨⟨x, ex⟩, _, rfl, hl1⟩ := List.length_eq_succ_iff.mp hl0
-  obtain ⟨⟨y, ey⟩, _, rfl, hl2⟩ := List.length_eq_succ_iff.mp hl1
-  obtain ⟨⟨z, ez⟩, _, rfl, hl3⟩ := List.length_eq_succ_iff.mp hl2
-  obtain rfl := List.length_eq_zero_iff.mp hl3
+  obtain ⟨⟨p0, e0⟩, _, ⟨_, rfl, h0, _⟩, hs1, rfl⟩ := forall₂_cons_left_iff.1 hs0
+  obtain ⟨⟨p1, e1⟩, _, ⟨_, rfl, h1, _⟩, hs2, rfl⟩ := forall₂_cons_left_iff.1 hs1
+  obtain ⟨⟨p2, e2⟩, _, ⟨_, rfl, h2, _⟩, hs3, rfl⟩ := forall₂_cons_left_iff.1 hs2
+  obtain ⟨⟨p3, e3⟩, _, ⟨_, rfl, h3, _⟩, hs4, rfl⟩ := forall₂_cons_left_iff.1 hs3
+  obtain ⟨⟨p4, e4⟩, _, ⟨_, rfl, h4, _⟩, hs5, rfl⟩ := forall₂_cons_left_iff.1 hs4
+  obtain rfl := List.forall₂_nil_left_iff.1 hs5
+  obtain ⟨⟨x, ex⟩, _, rfl, hl1⟩ := List.length_eq_succ_iff.1 hl0
+  obtain ⟨⟨y, ey⟩, _, rfl, hl2⟩ := List.length_eq_succ_iff.1 hl1
+  obtain ⟨⟨z, ez⟩, _, rfl, hl3⟩ := List.length_eq_succ_iff.1 hl2
+  obtain rfl := List.length_eq_zero_iff.1 hl3
   simp only [List.foldr_cons, List.foldr_nil] at ht
   rcases ht with ⟨hx, hx2, hxp, _, hxe, hy, hy2, hyp, _, hye, hz, hz2, hzp, _, hze, _⟩
   intro n hn hweird _
   have hnpos : 0 < n := by
     dsimp only [n]
-    simp only [List.cons_append, List.nil_append, List.map_cons, List.map_nil, List.prod_cons, List.prod_nil, mul_one]
+    simp only [List.cons_append, List.nil_append, List.map_cons, map_nil, List.prod_cons, prod_nil, mul_one]
     positivity
   have hdiv : 3^2 * 5^2 * 11^2 * 67^1 * 1657^1 * x * y * z ∣ n := by
     dsimp only [n]
-    simp only [List.cons_append, List.nil_append, List.map_cons, List.map_nil, List.prod_cons, List.prod_nil, mul_one, mul_assoc]
+    simp only [List.cons_append, List.nil_append, List.map_cons, map_nil, List.prod_cons, prod_nil, mul_one, mul_assoc]
     refine Nat.mul_dvd_mul (Nat.pow_dvd_pow 3 (show 2 ≤ e0 from h0)) ?_
     refine Nat.mul_dvd_mul (Nat.pow_dvd_pow 5 (show 2 ≤ e1 from h1)) ?_
     refine Nat.mul_dvd_mul (Nat.pow_dvd_pow 11 (show 2 ≤ e2 from h2)) ?_
@@ -315,28 +261,28 @@ theorem OMA.solution : OMA.R_Erdos470_erdos_470_variants_odd_weird_10_pow_21_R1_
     omega
   have hcx : Nat.Coprime (3^2 * 5^2 * 11^2 * 67^1 * 1657^1) x := by
     simp only [Nat.coprime_mul_iff_left]
-    exact ⟨⟨⟨⟨((Nat.coprime_primes (by norm_num : Nat.Prime 3) hxp).mpr (by omega)).pow_left 2,
-      ((Nat.coprime_primes (by norm_num : Nat.Prime 5) hxp).mpr (by omega)).pow_left 2⟩,
-      ((Nat.coprime_primes (by norm_num : Nat.Prime 11) hxp).mpr (by omega)).pow_left 2⟩,
-      ((Nat.coprime_primes (by norm_num : Nat.Prime 67) hxp).mpr (by omega)).pow_left 1⟩,
-      ((Nat.coprime_primes (by norm_num : Nat.Prime 1657) hxp).mpr (by omega)).pow_left 1⟩
+    exact ⟨⟨⟨⟨((coprime_primes (by norm_num : Nat.Prime 3) hxp).2 (by omega)).pow_left 2,
+      ((coprime_primes (by norm_num : Nat.Prime 5) hxp).2 (by omega)).pow_left 2⟩,
+      ((coprime_primes (by norm_num : Nat.Prime 11) hxp).2 (by omega)).pow_left 2⟩,
+      ((coprime_primes (by norm_num : Nat.Prime 67) hxp).2 (by omega)).pow_left 1⟩,
+      ((coprime_primes (by norm_num : Nat.Prime 1657) hxp).2 (by omega)).pow_left 1⟩
   have hcy : Nat.Coprime (3^2 * 5^2 * 11^2 * 67^1 * 1657^1 * x) y := by
     simp only [Nat.coprime_mul_iff_left]
-    exact ⟨⟨⟨⟨⟨((Nat.coprime_primes (by norm_num : Nat.Prime 3) hyp).mpr (by omega)).pow_left 2,
-      ((Nat.coprime_primes (by norm_num : Nat.Prime 5) hyp).mpr (by omega)).pow_left 2⟩,
-      ((Nat.coprime_primes (by norm_num : Nat.Prime 11) hyp).mpr (by omega)).pow_left 2⟩,
-      ((Nat.coprime_primes (by norm_num : Nat.Prime 67) hyp).mpr (by omega)).pow_left 1⟩,
-      ((Nat.coprime_primes (by norm_num : Nat.Prime 1657) hyp).mpr (by omega)).pow_left 1⟩,
-      (Nat.coprime_primes hxp hyp).mpr (by omega)⟩
+    exact ⟨⟨⟨⟨⟨((coprime_primes (by norm_num : Nat.Prime 3) hyp).2 (by omega)).pow_left 2,
+      ((coprime_primes (by norm_num : Nat.Prime 5) hyp).2 (by omega)).pow_left 2⟩,
+      ((coprime_primes (by norm_num : Nat.Prime 11) hyp).2 (by omega)).pow_left 2⟩,
+      ((coprime_primes (by norm_num : Nat.Prime 67) hyp).2 (by omega)).pow_left 1⟩,
+      ((coprime_primes (by norm_num : Nat.Prime 1657) hyp).2 (by omega)).pow_left 1⟩,
+      (coprime_primes hxp hyp).2 (by omega)⟩
   have hcz : Nat.Coprime (3^2 * 5^2 * 11^2 * 67^1 * 1657^1 * x * y) z := by
     simp only [Nat.coprime_mul_iff_left]
-    exact ⟨⟨⟨⟨⟨⟨((Nat.coprime_primes (by norm_num : Nat.Prime 3) hzp).mpr (by omega)).pow_left 2,
-      ((Nat.coprime_primes (by norm_num : Nat.Prime 5) hzp).mpr (by omega)).pow_left 2⟩,
-      ((Nat.coprime_primes (by norm_num : Nat.Prime 11) hzp).mpr (by omega)).pow_left 2⟩,
-      ((Nat.coprime_primes (by norm_num : Nat.Prime 67) hzp).mpr (by omega)).pow_left 1⟩,
-      ((Nat.coprime_primes (by norm_num : Nat.Prime 1657) hzp).mpr (by omega)).pow_left 1⟩,
-      (Nat.coprime_primes hxp hzp).mpr (by omega)⟩,
-      (Nat.coprime_primes hyp hzp).mpr (by omega)⟩
+    exact ⟨⟨⟨⟨⟨⟨((coprime_primes (by norm_num : Nat.Prime 3) hzp).2 (by omega)).pow_left 2,
+      ((coprime_primes (by norm_num : Nat.Prime 5) hzp).2 (by omega)).pow_left 2⟩,
+      ((coprime_primes (by norm_num : Nat.Prime 11) hzp).2 (by omega)).pow_left 2⟩,
+      ((coprime_primes (by norm_num : Nat.Prime 67) hzp).2 (by omega)).pow_left 1⟩,
+      ((coprime_primes (by norm_num : Nat.Prime 1657) hzp).2 (by omega)).pow_left 1⟩,
+      (coprime_primes hxp hzp).2 (by omega)⟩,
+      (coprime_primes hyp hzp).2 (by omega)⟩
   have hrx := nextPrime start hx2 (by omega) hcx
   have hry := nextPrime hrx hy2 (by omega) hcy
   have hrz := nextPrime hry hz2 (by omega) hcz

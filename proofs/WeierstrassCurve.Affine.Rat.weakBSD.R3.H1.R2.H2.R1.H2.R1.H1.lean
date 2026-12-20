@@ -1,5 +1,6 @@
 import OMAReductions.R_WeierstrassCurve_Affine_Rat_weakBSD_R3_H1_R2_H2_R1_H2_R1
 import Mathlib
+open OMA.R_WeierstrassCurve_Affine_Rat_weakBSD_R3_H1_R2 (mul_apply_prime_pow one_apply_prime_pow mul_apply_prime_pow_of_trivial prod_apply_prime_pow_of_trivial ofPowerSeries_apply_prime_pow_of_ne coeff_of_quadratic_mul_eq_one)
 
 /-!
 Proof of `WeierstrassCurve.Affine.Rat.weakBSD.R3.H1.R2.H2.R1.H2.R1.H1`:
@@ -10,8 +11,6 @@ Provenance and credit:
 - `OMACM`, `OMACM2`, `OMACM8`, `OMATW`, `OMAQR`, and `OMAStep` adapt the quartic reciprocity
   and Gaussian Hecke character construction from
   `proofs/WeierstrassCurve.Affine.Rat.weakBSD.R1.H3.R1.H2.R1.H1.R1.H2.R2.H2.R2.H1.R1.H3.lean`
-  (by @theopavlove and @7fff-zip).
-- `OMAH1Solution` (@7fff-zip) lifts the character modulo `m = 8 |A|` to `w : ZMod m → ZMod m → ℂ`
   with `ZMod.χ₄` central character and verifies the Euler recurrences and split-prime trace.
 -/
 
@@ -25,97 +24,13 @@ theorem constantCoeff_localPowerSeries (R : Type*) [CommRing R] [IsDomain R]
   unfold WeierstrassCurve.localPowerSeries
   simp
 
-/-- The local factors of the L-function are multiplicative. -/
-theorem isMultiplicative_localEulerFactor (R : Type*) [CommRing R] [IsDomain R]
-    [IsDiscreteValuationRing R] {K : Type*} [Field K] [Algebra R K] [IsFractionRing R K]
-    (W : WeierstrassCurve K) : (W.localEulerFactor R).IsMultiplicative := by
-  unfold WeierstrassCurve.localEulerFactor
-  by_cases h : 1 < Nat.card (IsLocalRing.ResidueField R)
-  · have hfin : Finite (IsLocalRing.ResidueField R) := Nat.finite_of_card_ne_zero (by omega)
-    have hpp : IsPrimePow (Nat.card (IsLocalRing.ResidueField R)) := by
-      have := Fintype.ofFinite (IsLocalRing.ResidueField R)
-      rw [Nat.card_eq_fintype_card]
-      exact FiniteField.isPrimePow_card _
-    exact ArithmeticFunction.isMultiplicative_ofPowerSeries_of_isPrimePow _ hpp _
-      (constantCoeff_localPowerSeries R W)
-  · have h1 : ArithmeticFunction.ofPowerSeries (Nat.card (IsLocalRing.ResidueField R))
-        (W.localPowerSeries R) = 1 := by
-      ext n
-      simp [ArithmeticFunction.ofPowerSeries, h, constantCoeff_localPowerSeries]
-    rw [h1]
-    exact ArithmeticFunction.isMultiplicative_one
-
-/-- The L-function of a Weierstrass curve over a number field is multiplicative. -/
-theorem isMultiplicative_LFunction {K : Type*} [Field K] [NumberField K] (W : WeierstrassCurve K) :
-    W.LFunction.IsMultiplicative := by
-  unfold WeierstrassCurve.LFunction
-  exact ArithmeticFunction.isMultiplicative_eulerProduct _
-    fun p ↦ isMultiplicative_localEulerFactor _ _
 end OMAHecke
 
 namespace OMABridge
+export OMAHecke (constantCoeff_localPowerSeries)
 
 section PrimePowers
 open IsDedekindDomain NumberField ArithmeticFunction
-
-/-- The Dirichlet product of two arithmetic functions at a prime power. -/
-theorem mul_apply_prime_pow {R : Type*} [CommSemiring R] (f g : ArithmeticFunction R)
-    {p : ℕ} (hp : p.Prime) (k : ℕ) :
-    (f * g) (p ^ k) = ∑ x ∈ Finset.range (k + 1), f (p ^ x) * g (p ^ (k - x)) := by
-  rw [ArithmeticFunction.mul_apply, Nat.sum_divisorsAntidiagonal (fun a b ↦ f a * g b),
-    Nat.sum_divisors_prime_pow hp]
-  refine Finset.sum_congr rfl fun x hx ↦ ?_
-  rw [Nat.pow_div (Nat.lt_succ_iff.mp (Finset.mem_range.mp hx)) hp.pos]
-
-/-- The unit arithmetic function at a prime power. -/
-theorem one_apply_prime_pow {R : Type*} [CommSemiring R] {p : ℕ} (hp : p.Prime) (j : ℕ) :
-    (1 : ArithmeticFunction R) (p ^ j) = if j = 0 then 1 else 0 := by
-  rcases Nat.eq_zero_or_pos j with rfl | hj
-  · simp
-  · rw [ArithmeticFunction.one_apply_ne (Nat.one_lt_pow hj.ne' hp.one_lt).ne', if_neg hj.ne']
-
-/-- A product with a factor that looks like the unit on the powers of `p`. -/
-theorem mul_apply_prime_pow_of_trivial {R : Type*} [CommSemiring R] (f g : ArithmeticFunction R)
-    {p : ℕ} (hp : p.Prime) (hg : ∀ j, g (p ^ j) = if j = 0 then 1 else 0) (k : ℕ) :
-    (f * g) (p ^ k) = f (p ^ k) := by
-  rw [mul_apply_prime_pow f g hp, Finset.sum_eq_single k]
-  · rw [Nat.sub_self, hg 0, if_pos rfl, mul_one]
-  · intro b hb hbk
-    have hlt : b < k + 1 := Finset.mem_range.mp hb
-    rw [hg, if_neg (by omega), mul_zero]
-  · intro h
-    simp at h
-
-/-- Finite products of factors that look like the unit on the powers of `p`. -/
-theorem prod_apply_prime_pow_of_trivial {R : Type*} [CommSemiring R] {ι : Type*}
-    (f : ι → ArithmeticFunction R) {p : ℕ} (hp : p.Prime) (s : Finset ι)
-    (h : ∀ i ∈ s, ∀ j, f i (p ^ j) = if j = 0 then 1 else 0) (j : ℕ) :
-    (∏ i ∈ s, f i) (p ^ j) = if j = 0 then 1 else 0 := by
-  classical
-  induction s using Finset.induction_on generalizing j with
-  | empty => simpa using one_apply_prime_pow (R := R) hp j
-  | insert i s hi ih =>
-    rw [Finset.prod_insert hi, mul_apply_prime_pow_of_trivial _ _ hp
-      (fun j ↦ ih (fun i' hi' ↦ h i' (Finset.mem_insert_of_mem hi')) j)]
-    exact h i (Finset.mem_insert_self i s) j
-
-/-- A local factor at a prime `q` looks like the unit on the powers of another prime `p`. -/
-theorem ofPowerSeries_apply_prime_pow_of_ne {R : Type*} [CommSemiring R] {p q : ℕ}
-    (hp : p.Prime) (hq : q.Prime) (hne : q ≠ p) (F : PowerSeries R)
-    (hF : F.constantCoeff = 1) (j : ℕ) :
-    ofPowerSeries q F (p ^ j) = if j = 0 then 1 else 0 := by
-  rcases Nat.eq_zero_or_pos j with rfl | hj
-  · simp [hF]
-  · rw [if_neg hj.ne', ofPowerSeries_apply hq.one_lt, Function.extend_apply']
-    · rfl
-    · rintro ⟨t, ht⟩
-      have ht' : q ^ t = p ^ j := ht
-      have ht0 : t ≠ 0 := by
-        rintro rfl
-        rw [pow_zero] at ht'
-        exact (Nat.one_lt_pow hj.ne' hp.one_lt).ne ht'
-      have hdvd : q ∣ p ^ j := ht' ▸ dvd_pow_self q ht0
-      exact hne ((Nat.prime_dvd_prime_iff_eq hq hp).mp (hq.dvd_of_dvd_pow hdvd))
 
 /-- The residue field at a finite place of the rationals has as many elements as the prime. -/
 theorem card_residueField (v : HeightOneSpectrum (𝓞 ℚ)) :
@@ -135,46 +50,6 @@ theorem northcott_card : Northcott (fun v : HeightOneSpectrum (𝓞 ℚ) ↦
   exact (Set.finite_Iic n).preimage (f := fun v : HeightOneSpectrum (𝓞 ℚ) ↦
     ((Rat.HeightOneSpectrum.primesEquiv v : Nat.Primes) : ℕ))
     (fun v _ w _ h ↦ Rat.HeightOneSpectrum.primesEquiv.injective (Subtype.ext h))
-
-/-- The coefficients of the inverse of `1 - a T + c T ^ 2`. -/
-theorem coeff_of_quadratic_mul_eq_one (a c : ℤ) (S : PowerSeries ℤ)
-    (h : ((1 - Polynomial.C a * Polynomial.X + Polynomial.C c * Polynomial.X ^ 2 :
-      Polynomial ℤ) : PowerSeries ℤ) * S = 1) :
-    PowerSeries.coeff 0 S = 1 ∧ PowerSeries.coeff 1 S = a ∧
-      ∀ k, PowerSeries.coeff (k + 2) S =
-        a * PowerSeries.coeff (k + 1) S - c * PowerSeries.coeff k S := by
-  have hcoe : ((1 - Polynomial.C a * Polynomial.X + Polynomial.C c * Polynomial.X ^ 2 :
-      Polynomial ℤ) : PowerSeries ℤ) =
-        1 - PowerSeries.C a * PowerSeries.X + PowerSeries.C c * PowerSeries.X ^ 2 := by
-    simp only [Polynomial.coe_add, Polynomial.coe_sub, Polynomial.coe_mul, Polynomial.coe_C,
-      Polynomial.coe_X, Polynomial.coe_pow, Polynomial.coe_one]
-  have h'' : (1 - PowerSeries.C a * PowerSeries.X + PowerSeries.C c * PowerSeries.X ^ 2) * S
-      = 1 := by
-    rw [← hcoe]
-    exact h
-  have hS : S = 1 + PowerSeries.X *
-      (PowerSeries.C a * S - PowerSeries.C c * (PowerSeries.X * S)) := by
-    linear_combination h''
-  have hsucc : ∀ n, PowerSeries.coeff (n + 1) S =
-      a * PowerSeries.coeff n S - c * PowerSeries.coeff n (PowerSeries.X * S) := by
-    intro n
-    conv_lhs => rw [hS]
-    rw [map_add, PowerSeries.coeff_succ_X_mul, map_sub, PowerSeries.coeff_C_mul,
-      PowerSeries.coeff_C_mul, PowerSeries.coeff_one, if_neg (Nat.succ_ne_zero n), zero_add]
-  have h0 : PowerSeries.coeff 0 S = 1 := by
-    conv_lhs => rw [hS]
-    rw [map_add, PowerSeries.coeff_zero_X_mul, PowerSeries.coeff_one, if_pos rfl, add_zero]
-  refine ⟨h0, ?_, fun k ↦ ?_⟩
-  · rw [hsucc 0, h0, PowerSeries.coeff_zero_X_mul]
-    ring
-  · rw [show k + 2 = (k + 1) + 1 from rfl, hsucc (k + 1), PowerSeries.coeff_succ_X_mul]
-
-/-- The constant coefficient of the local power series. -/
-theorem constantCoeff_localPowerSeries (R : Type*) [CommRing R] [IsDomain R]
-    [IsDiscreteValuationRing R] {K : Type*} [Field K] [Algebra R K] [IsFractionRing R K]
-    (W : WeierstrassCurve K) : PowerSeries.constantCoeff (W.localPowerSeries R) = 1 := by
-  unfold WeierstrassCurve.localPowerSeries
-  simp
 
 /-- The coefficient of the L-function at a prime power is the coefficient of the local power
   series at that prime. -/
@@ -1085,7 +960,7 @@ theorem cmB_jac_zero (hF : ringChar F ≠ 2) :
     rw [this, map_mul, quadraticChar_sq_one' hx, one_mul]
 
 /-- An element with a nonzero value of the quadratic character is nonzero. -/
-theorem cmB_ne_zero_of_char {k : F} {ε : ℤ} (hε : ε ≠ 0) (hk : quadraticChar F k = ε) :
+theorem cmB_ne_zero_of_char {k : F} {ε : ℤ} (hk : quadraticChar F k = ε) (hε : ε ≠ 0 := by norm_num) :
     k ≠ 0 := by
   rintro rfl
   rw [quadraticChar_zero] at hk
@@ -1095,7 +970,7 @@ theorem cmB_ne_zero_of_char {k : F} {ε : ℤ} (hε : ε ≠ 0) (hk : quadraticC
 theorem cmB_jac_sq_of_one {k : F} (hk : quadraticChar F k = 1) :
     (∑ x : F, quadraticChar F (x * (x ^ 2 + k))) ^ 2 =
       (∑ x : F, quadraticChar F (x * (x ^ 2 + 1))) ^ 2 := by
-  have hk0 : k ≠ 0 := cmB_ne_zero_of_char one_ne_zero hk
+  have hk0 : k ≠ 0 := cmB_ne_zero_of_char hk one_ne_zero
   obtain ⟨t, ht⟩ := (quadraticChar_one_iff_isSquare hk0).mp hk
   have ht0 : t ≠ 0 := by
     rintro rfl
@@ -1108,8 +983,8 @@ theorem cmB_jac_sq_of_neg_one {g k : F} (hg : quadraticChar F g = -1)
     (hk : quadraticChar F k = -1) :
     (∑ x : F, quadraticChar F (x * (x ^ 2 + k))) ^ 2 =
       (∑ x : F, quadraticChar F (x * (x ^ 2 + g))) ^ 2 := by
-  have hg0 : g ≠ 0 := cmB_ne_zero_of_char (by norm_num) hg
-  have hk0 : k ≠ 0 := cmB_ne_zero_of_char (by norm_num) hk
+  have hg0 : g ≠ 0 := cmB_ne_zero_of_char hg
+  have hk0 : k ≠ 0 := cmB_ne_zero_of_char hk
   have h1 : quadraticChar F (k * g) = 1 := by
     rw [map_mul, hg, hk]
     norm_num
@@ -2135,168 +2010,6 @@ theorem cmCoeff_prime_one {p : ℕ} (hp : p.Prime) (h1 : p % 4 = 1) (A B : ℤ) 
 end OMACM
 end cmD_piece
 
-section cmE_piece
-
-namespace OMACME
-open WeierstrassCurve IsDiscreteValuationRing IsLocalRing IsDedekindDomain.HeightOneSpectrum
-
-section MinimalInvariance
-variable {R : Type*} [CommRing R] [IsDomain R] [IsDiscreteValuationRing R]
-variable {K : Type*} [Field K] [Algebra R K] [IsFractionRing R K]
-
-/-- Two minimal Weierstrass equations of an elliptic curve over a discrete valuation ring are
-  related by a variable change whose parameter `u` has valuation `1`. -/
-lemma val_u_eq_one_of_isMinimal {W : WeierstrassCurve K} [hE : W.IsElliptic]
-    {C : VariableChange K} [hW : IsMinimal R W] [hCW : IsMinimal R (C • W)] :
-    valuation K (IsDiscreteValuationRing.maximalIdeal R) (C.u : K) = 1 := by
-  set v := valuation K (IsDiscreteValuationRing.maximalIdeal R)
-  have h1 : valuation_Δ_aux R (C • W) ≤ valuation_Δ_aux R W := by
-    by_contra hlt
-    push Not at hlt
-    have hle := hW.val_Δ_maximal.2 (inferInstance : IsIntegral R (C • W))
-      (by simpa [one_smul] using hlt.le)
-    exact not_lt_of_ge (by simpa [one_smul] using hle) hlt
-  have h2 : valuation_Δ_aux R W ≤ valuation_Δ_aux R (C • W) := by
-    by_contra hlt
-    push Not at hlt
-    have hinv : IsIntegral R (C⁻¹ • (C • W)) := by
-      simpa [inv_smul_smul] using (inferInstance : IsIntegral R W)
-    have hle := hCW.val_Δ_maximal.2 hinv (by simpa [one_smul, inv_smul_smul] using hlt.le)
-    exact not_lt_of_ge (by simpa [one_smul, inv_smul_smul] using hle) hlt
-  have hΔ : v (C • W).Δ = v W.Δ := by
-    have heq : (valuation_Δ_aux R (C • W) : WithZero (Multiplicative ℤ)) =
-        (valuation_Δ_aux R W : WithZero (Multiplicative ℤ)) :=
-      congrArg Subtype.val (le_antisymm h1 h2)
-    simpa [valuation_Δ_aux_eq_of_isIntegral] using heq
-  have hΔ0 : v W.Δ ≠ 0 := by
-    rw [Valuation.ne_zero_iff]
-    exact (W.isElliptic_iff.mp hE).ne_zero
-  have hpow : (v (C.u : K))⁻¹ ^ 12 = 1 := by
-    rw [variableChange_Δ, Units.val_inv_eq_inv_val, map_mul, map_pow, map_inv₀] at hΔ
-    exact mul_right_cancel₀ hΔ0 (by rw [hΔ, one_mul])
-  have hpow' : v (C.u : K) ^ 12 = 1 := inv_eq_one.mp (by rw [← inv_pow]; exact hpow)
-  rcases lt_trichotomy (v (C.u : K)) 1 with hlt | heq | hgt
-  · exfalso
-    have : v (C.u : K) ^ 12 < 1 ^ 12 := pow_lt_pow_left₀ hlt zero_le (by norm_num)
-    rw [hpow', one_pow] at this
-    exact lt_irrefl _ this
-  · exact heq
-  · exfalso
-    have : (1 : WithZero (Multiplicative ℤ)) ^ 12 < v (C.u : K) ^ 12 :=
-      pow_lt_pow_left₀ hgt zero_le (by norm_num)
-    rw [hpow', one_pow] at this
-    exact lt_irrefl _ this
-
-/-- The local polynomial of an elliptic curve `V` over the fraction field of a discrete valuation
-  ring is `1` as soon as some minimal Weierstrass equation `W` of `V` has additive reduction, in
-  the sense that the valuations of its discriminant and of its invariant `c₄` are smaller
-  than `1`: the minimal equation chosen by Mathlib is related to `W` by a variable change whose
-  parameter `u` has valuation `1`, so it has the same two valuations. The comparison of the two
-  minimal equations follows the proof of the lemma localPolynomial_of_isUnit_disc of the file
-  bridge_final.lean of the same project. -/
-theorem localPolynomial_eq_one_of_isMinimal (V : WeierstrassCurve K) [V.IsElliptic]
-    (W : WeierstrassCurve K) [IsMinimal R W]
-    (hΔ : valuation K (IsDiscreteValuationRing.maximalIdeal R) W.Δ < 1)
-    (hc₄ : valuation K (IsDiscreteValuationRing.maximalIdeal R) W.c₄ < 1)
-    (D : VariableChange K) (h : D • V = W) :
-    V.localPolynomial R = 1 := by
-  have hell : W.IsElliptic := by
-    rw [← h]
-    infer_instance
-  have hEq : V.minimal R = ((V.exists_isMinimal R).choose * D⁻¹) • W := by
-    rw [← h, mul_smul, inv_smul_smul]
-    rfl
-  have key : ∀ (W₂ : WeierstrassCurve K) [IsMinimal R W₂],
-      W₂ = ((V.exists_isMinimal R).choose * D⁻¹) • W →
-      valuation K (IsDiscreteValuationRing.maximalIdeal R) W₂.Δ < 1 ∧
-        valuation K (IsDiscreteValuationRing.maximalIdeal R) W₂.c₄ < 1 := by
-    intro W₂ _ hW₂
-    subst hW₂
-    have hu : valuation K (IsDiscreteValuationRing.maximalIdeal R)
-        ((((V.exists_isMinimal R).choose * D⁻¹).u : Kˣ) : K) = 1 :=
-      val_u_eq_one_of_isMinimal (R := R) (W := W) (C := (V.exists_isMinimal R).choose * D⁻¹)
-    constructor
-    · rw [variableChange_Δ, Units.val_inv_eq_inv_val, map_mul, map_pow, map_inv₀, hu, inv_one,
-        one_pow, one_mul]
-      exact hΔ
-    · rw [variableChange_c₄, Units.val_inv_eq_inv_val, map_mul, map_pow, map_inv₀, hu, inv_one,
-        one_pow, one_mul]
-      exact hc₄
-  obtain ⟨h1, h2⟩ := key (V.minimal R) hEq
-  unfold WeierstrassCurve.localPolynomial
-  rw [if_neg (fun hg => h1.ne hg.goodReduction),
-    if_neg (fun hs => h2.ne hs.multiplicativeReduction),
-    if_neg (fun hm => h2.ne hm.multiplicativeReduction)]
-
-/-- In a discrete valuation ring with uniformizer `2`, the nonunits are the multiples of `2`. -/
-lemma not_isUnit_iff_two_dvd (h2 : IsLocalRing.maximalIdeal R = Ideal.span {(2 : R)}) (x : R) :
-    ¬ IsUnit x ↔ (2 : R) ∣ x := by
-  rw [← mem_nonunits_iff, ← IsLocalRing.mem_maximalIdeal, h2, Ideal.mem_span_singleton]
-
-/-- The invariant `c₄` of a Weierstrass equation over a discrete valuation ring with uniformizer
-  `2` is a unit or a multiple of `16`: its order is never `2`. -/
-lemma isUnit_c₄_or_sixteen_dvd_c₄ (h2 : IsLocalRing.maximalIdeal R = Ideal.span {(2 : R)})
-    (W₁ : WeierstrassCurve R) : IsUnit W₁.c₄ ∨ (16 : R) ∣ W₁.c₄ := by
-  by_cases ha : IsUnit W₁.a₁
-  · left
-    by_contra hc
-    obtain ⟨d, hd⟩ := (not_isUnit_iff_two_dvd h2 _).mp hc
-    have h4 : ¬ IsUnit (W₁.a₁ ^ 4) := by
-      rw [not_isUnit_iff_two_dvd h2]
-      refine ⟨d - 4 * W₁.a₁ ^ 2 * W₁.a₂ - 8 * W₁.a₂ ^ 2 + 24 * W₁.a₄ + 12 * W₁.a₁ * W₁.a₃, ?_⟩
-      simp only [WeierstrassCurve.c₄, WeierstrassCurve.b₂, WeierstrassCurve.b₄] at hd
-      linear_combination hd
-    exact h4 (ha.pow 4)
-  · right
-    obtain ⟨a, ha'⟩ := (not_isUnit_iff_two_dvd h2 _).mp ha
-    refine ⟨(a ^ 2 + W₁.a₂) ^ 2 - 3 * (W₁.a₄ + a * W₁.a₃), ?_⟩
-    simp only [WeierstrassCurve.c₄, WeierstrassCurve.b₂, WeierstrassCurve.b₄, ha']
-    ring
-end MinimalInvariance
-
-section Rationals
-open IsDedekindDomain NumberField
-
-/-- The maximal ideal of the completed integers at a finite place of the rationals is generated
-  by the corresponding prime number: transport of the same statement for the `p`-adic integers
-  of Mathlib. -/
-lemma maximalIdeal_adicCompletionIntegers (v : HeightOneSpectrum (𝓞 ℚ)) :
-    IsLocalRing.maximalIdeal (v.adicCompletionIntegers ℚ) =
-      Ideal.span {((((Rat.HeightOneSpectrum.primesEquiv v : Nat.Primes) : ℕ) : ℕ) :
-        v.adicCompletionIntegers ℚ)} := by
-  have : Fact (Nat.Prime ((Rat.HeightOneSpectrum.primesEquiv v : Nat.Primes) : ℕ)) :=
-    ⟨(Rat.HeightOneSpectrum.primesEquiv v).2⟩
-  set e : v.adicCompletionIntegers ℚ ≃+*
-      ℤ_[((Rat.HeightOneSpectrum.primesEquiv v : Nat.Primes) : ℕ)] :=
-    (Rat.HeightOneSpectrum.adicCompletionIntegers.padicIntEquiv v).toAlgEquiv.toRingEquiv
-  ext x
-  rw [IsLocalRing.mem_maximalIdeal, mem_nonunits_iff, Ideal.mem_span_singleton,
-    ← MulEquiv.isUnit_map (f := e), ← mem_nonunits_iff, ← IsLocalRing.mem_maximalIdeal,
-    PadicInt.maximalIdeal_eq_span_p, Ideal.mem_span_singleton, ← map_natCast e, map_dvd_iff]
-
-/-- The maximal ideal of the completed integers at the place of the rationals attached to a
-  prime number `p` is generated by `p`. -/
-lemma maximalIdeal_adicCompletionIntegers_symm (P : Nat.Primes) :
-    IsLocalRing.maximalIdeal
-      ((Rat.HeightOneSpectrum.primesEquiv.symm P :
-        HeightOneSpectrum (𝓞 ℚ)).adicCompletionIntegers ℚ) =
-      Ideal.span {(((P : ℕ) : ℕ) : (Rat.HeightOneSpectrum.primesEquiv.symm P :
-        HeightOneSpectrum (𝓞 ℚ)).adicCompletionIntegers ℚ)} := by
-  have h := maximalIdeal_adicCompletionIntegers (Rat.HeightOneSpectrum.primesEquiv.symm P)
-  rwa [Equiv.apply_symm_apply] at h
-
-/-- The maximal ideal of the completed integers at the place `2` of the rationals is generated
-  by `2`. -/
-lemma maximalIdeal_two :
-    IsLocalRing.maximalIdeal
-      ((Rat.HeightOneSpectrum.primesEquiv.symm (⟨2, Nat.prime_two⟩ : Nat.Primes) :
-        HeightOneSpectrum (𝓞 ℚ)).adicCompletionIntegers ℚ) = Ideal.span {2} := by
-  have h := maximalIdeal_adicCompletionIntegers_symm ⟨2, Nat.prime_two⟩
-  rw [h, Nat.cast_ofNat]
-end Rationals
-end OMACME
-end cmE_piece
-
 namespace OMACM
 
 theorem W4_map_eq : W4.map (Int.castRingHom ℚ) = E4 := by
@@ -2453,7 +2166,7 @@ theorem cm2B_jac_zero (hF : ringChar F ≠ 2) :
     rw [this, map_mul, quadraticChar_sq_one' hx, one_mul]
 
 /-- An element with a nonzero value of the quadratic character is nonzero. -/
-theorem cm2B_ne_zero_of_char {k : F} {ε : ℤ} (hε : ε ≠ 0) (hk : quadraticChar F k = ε) :
+theorem cm2B_ne_zero_of_char {k : F} {ε : ℤ} (hk : quadraticChar F k = ε) (hε : ε ≠ 0 := by norm_num) :
     k ≠ 0 := by
   rintro rfl
   rw [quadraticChar_zero] at hk
@@ -2463,7 +2176,7 @@ theorem cm2B_ne_zero_of_char {k : F} {ε : ℤ} (hε : ε ≠ 0) (hk : quadratic
 theorem cm2B_jac_sq_of_one {k : F} (hk : quadraticChar F k = 1) :
     (∑ x : F, quadraticChar F (x * (x ^ 2 + k))) ^ 2 =
       (∑ x : F, quadraticChar F (x * (x ^ 2 + 1))) ^ 2 := by
-  have hk0 : k ≠ 0 := cm2B_ne_zero_of_char one_ne_zero hk
+  have hk0 : k ≠ 0 := cm2B_ne_zero_of_char hk one_ne_zero
   obtain ⟨t, ht⟩ := (quadraticChar_one_iff_isSquare hk0).mp hk
   have ht0 : t ≠ 0 := by
     rintro rfl
@@ -2476,8 +2189,8 @@ theorem cm2B_jac_sq_of_neg_one {g k : F} (hg : quadraticChar F g = -1)
     (hk : quadraticChar F k = -1) :
     (∑ x : F, quadraticChar F (x * (x ^ 2 + k))) ^ 2 =
       (∑ x : F, quadraticChar F (x * (x ^ 2 + g))) ^ 2 := by
-  have hg0 : g ≠ 0 := cm2B_ne_zero_of_char (by norm_num) hg
-  have hk0 : k ≠ 0 := cm2B_ne_zero_of_char (by norm_num) hk
+  have hg0 : g ≠ 0 := cm2B_ne_zero_of_char hg
+  have hk0 : k ≠ 0 := cm2B_ne_zero_of_char hk
   have h1 : quadraticChar F (k * g) = 1 := by
     rw [map_mul, hg, hk]
     norm_num
@@ -2930,7 +2643,7 @@ theorem cm2D_jacobiSym_eq_one {c y : ℤ} {n : ℕ} (hc : c % n = y ^ 2 % n) (hg
 /-- Quadratic reciprocity: for a prime `p ≡ 1 (mod 4)` and an odd integer `N`,
 the Legendre symbol `(N / p)` is the Jacobi symbol `(p / |N|)`. -/
 theorem cm2D_legendreSym_eq_jacobiSym (p : ℕ) [Fact p.Prime] (hp4 : p % 4 = 1) (N : ℤ)
-    (hN : N % 2 = 1) : legendreSym p N = jacobiSym p N.natAbs := by
+    (hN : N % 2 = 1 := by omega) : legendreSym p N = jacobiSym p N.natAbs := by
   have hodd : Odd N.natAbs := Int.natAbs_odd.mpr (Int.odd_iff.mpr hN)
   have hpodd : Odd p := Nat.odd_iff.mpr (by omega)
   rw [jacobiSym.legendreSym.to_jacobiSym,
@@ -2946,7 +2659,7 @@ theorem cm2D_legendreSym_left (p : ℕ) [Fact p.Prime] (A B : ℤ) (hA : A % 4 =
     (h : A ^ 2 + B ^ 2 = p) : legendreSym p A = 1 := by
   have hp : p.Prime := Fact.out
   have hp4 := cm2D_mod_four p A B hA hB h
-  rw [cm2D_legendreSym_eq_jacobiSym p hp4 A (by omega)]
+  rw [cm2D_legendreSym_eq_jacobiSym p hp4 A]
   refine cm2D_jacobiSym_eq_one (y := B) ?_ ?_
   · have hd : (A.natAbs : ℤ) ∣ (p : ℤ) - B ^ 2 := by
       rw [← h, add_sub_cancel_right]
@@ -2966,7 +2679,7 @@ theorem cm2D_legendreSym_add (p : ℕ) [Fact p.Prime] (A B : ℤ) (hA : A % 4 = 
   have hp : p.Prime := Fact.out
   have hp4 := cm2D_mod_four p A B hA hB h
   have hodd : Odd (A + B).natAbs := Int.natAbs_odd.mpr (Int.odd_iff.mpr (by omega))
-  rw [cm2D_legendreSym_eq_jacobiSym p hp4 (A + B) (by omega), ← jacobiSym.at_two hodd]
+  rw [cm2D_legendreSym_eq_jacobiSym p hp4 (A + B), ← jacobiSym.at_two hodd]
   have h1 : jacobiSym (2 * (p : ℤ)) (A + B).natAbs = 1 := by
     refine cm2D_jacobiSym_eq_one (y := A - B) ?_ ?_
     · have hd : ((A + B).natAbs : ℤ) ∣ 2 * (p : ℤ) - (A - B) ^ 2 := by
@@ -3131,7 +2844,7 @@ theorem cm2K_eq_of_intCast_eq {p : ℕ} (hp5 : 5 ≤ p) {x y u v : ℤ} (hx : x 
 /-- If `x ^ 2 + y ^ 2 = p` with `p ≥ 5` and `y ≠ 0`, then `y` is nonzero modulo `p`:
 indeed `y ^ 2 ≤ p < p ^ 2`. -/
 theorem cm2K_intCast_ne_zero {p : ℕ} (hp5 : 5 ≤ p) {x y : ℤ} (hx : x ^ 2 + y ^ 2 = p)
-    (hy : y ≠ 0) : (y : ZMod p) ≠ 0 := by
+    (hy : y ≠ 0 := by omega) : (y : ZMod p) ≠ 0 := by
   intro h0
   rw [ZMod.intCast_zmod_eq_zero_iff_dvd] at h0
   have hp5' : (5 : ℤ) ≤ p := by exact_mod_cast hp5
@@ -3669,252 +3382,6 @@ section cm2F_piece
 
 namespace OMACM2
 
-section cm2F_PrimePowers
-open IsDedekindDomain NumberField ArithmeticFunction
-
-/-- The Dirichlet product of two arithmetic functions at a prime power. -/
-theorem cm2F_mul_apply_prime_pow {R : Type*} [CommSemiring R] (f g : ArithmeticFunction R)
-    {p : ℕ} (hp : p.Prime) (k : ℕ) :
-    (f * g) (p ^ k) = ∑ x ∈ Finset.range (k + 1), f (p ^ x) * g (p ^ (k - x)) := by
-  rw [ArithmeticFunction.mul_apply, Nat.sum_divisorsAntidiagonal (fun a b ↦ f a * g b),
-    Nat.sum_divisors_prime_pow hp]
-  refine Finset.sum_congr rfl fun x hx ↦ ?_
-  rw [Nat.pow_div (Nat.lt_succ_iff.mp (Finset.mem_range.mp hx)) hp.pos]
-
-/-- The unit arithmetic function at a prime power. -/
-theorem cm2F_one_apply_prime_pow {R : Type*} [CommSemiring R] {p : ℕ} (hp : p.Prime) (j : ℕ) :
-    (1 : ArithmeticFunction R) (p ^ j) = if j = 0 then 1 else 0 := by
-  rcases Nat.eq_zero_or_pos j with rfl | hj
-  · simp
-  · rw [ArithmeticFunction.one_apply_ne (Nat.one_lt_pow hj.ne' hp.one_lt).ne', if_neg hj.ne']
-
-/-- A product with a factor that looks like the unit on the powers of `p`. -/
-theorem cm2F_mul_apply_prime_pow_of_trivial {R : Type*} [CommSemiring R]
-    (f g : ArithmeticFunction R) {p : ℕ} (hp : p.Prime)
-    (hg : ∀ j, g (p ^ j) = if j = 0 then 1 else 0) (k : ℕ) :
-    (f * g) (p ^ k) = f (p ^ k) := by
-  rw [cm2F_mul_apply_prime_pow f g hp, Finset.sum_eq_single k]
-  · rw [Nat.sub_self, hg 0, if_pos rfl, mul_one]
-  · intro b hb hbk
-    have hlt : b < k + 1 := Finset.mem_range.mp hb
-    rw [hg, if_neg (by omega), mul_zero]
-  · intro h
-    simp at h
-
-/-- Finite products of factors that look like the unit on the powers of `p`. -/
-theorem cm2F_prod_apply_prime_pow_of_trivial {R : Type*} [CommSemiring R] {ι : Type*}
-    (f : ι → ArithmeticFunction R) {p : ℕ} (hp : p.Prime) (s : Finset ι)
-    (h : ∀ i ∈ s, ∀ j, f i (p ^ j) = if j = 0 then 1 else 0) (j : ℕ) :
-    (∏ i ∈ s, f i) (p ^ j) = if j = 0 then 1 else 0 := by
-  classical
-  induction s using Finset.induction_on generalizing j with
-  | empty => simpa using cm2F_one_apply_prime_pow (R := R) hp j
-  | insert i s hi ih =>
-    rw [Finset.prod_insert hi, cm2F_mul_apply_prime_pow_of_trivial _ _ hp
-      (fun j ↦ ih (fun i' hi' ↦ h i' (Finset.mem_insert_of_mem hi')) j)]
-    exact h i (Finset.mem_insert_self i s) j
-
-/-- A local factor at a prime `q` looks like the unit on the powers of another prime `p`. -/
-theorem cm2F_ofPowerSeries_apply_prime_pow_of_ne {R : Type*} [CommSemiring R] {p q : ℕ}
-    (hp : p.Prime) (hq : q.Prime) (hne : q ≠ p) (F : PowerSeries R)
-    (hF : F.constantCoeff = 1) (j : ℕ) :
-    ofPowerSeries q F (p ^ j) = if j = 0 then 1 else 0 := by
-  rcases Nat.eq_zero_or_pos j with rfl | hj
-  · simp [hF]
-  · rw [if_neg hj.ne', ofPowerSeries_apply hq.one_lt, Function.extend_apply']
-    · rfl
-    · rintro ⟨t, ht⟩
-      have ht' : q ^ t = p ^ j := ht
-      have ht0 : t ≠ 0 := by
-        rintro rfl
-        rw [pow_zero] at ht'
-        exact (Nat.one_lt_pow hj.ne' hp.one_lt).ne ht'
-      have hdvd : q ∣ p ^ j := ht' ▸ dvd_pow_self q ht0
-      exact hne ((Nat.prime_dvd_prime_iff_eq hq hp).mp (hq.dvd_of_dvd_pow hdvd))
-
-/-- The residue field at a finite place of the rationals has as many elements as the prime. -/
-theorem cm2F_card_residueField (v : HeightOneSpectrum (𝓞 ℚ)) :
-    Nat.card (IsLocalRing.ResidueField (v.adicCompletionIntegers ℚ)) =
-      ((Rat.HeightOneSpectrum.primesEquiv v : Nat.Primes) : ℕ) := by
-  have : Fact (Nat.Prime ((Rat.HeightOneSpectrum.primesEquiv v : Nat.Primes) : ℕ)) :=
-    ⟨(Rat.HeightOneSpectrum.primesEquiv v).2⟩
-  rw [Nat.card_congr ((IsLocalRing.ResidueField.mapEquiv
-    (Rat.HeightOneSpectrum.adicCompletionIntegers.padicIntEquiv v).toAlgEquiv.toRingEquiv).trans
-      PadicInt.residueField).toEquiv, Nat.card_zmod]
-
-/-- Only finitely many finite places of the rationals have a residue field of bounded size. -/
-theorem cm2F_northcott_card : Northcott (fun v : HeightOneSpectrum (𝓞 ℚ) ↦
-    Nat.card (IsLocalRing.ResidueField (v.adicCompletionIntegers ℚ))) := by
-  simp only [cm2F_card_residueField]
-  refine ⟨fun n ↦ ?_⟩
-  exact (Set.finite_Iic n).preimage (f := fun v : HeightOneSpectrum (𝓞 ℚ) ↦
-    ((Rat.HeightOneSpectrum.primesEquiv v : Nat.Primes) : ℕ))
-    (fun v _ w _ h ↦ Rat.HeightOneSpectrum.primesEquiv.injective (Subtype.ext h))
-
-/-- The constant coefficient of the local power series. -/
-theorem cm2F_constantCoeff_localPowerSeries (R : Type*) [CommRing R] [IsDomain R]
-    [IsDiscreteValuationRing R] {K : Type*} [Field K] [Algebra R K] [IsFractionRing R K]
-    (W : WeierstrassCurve K) : PowerSeries.constantCoeff (W.localPowerSeries R) = 1 := by
-  unfold WeierstrassCurve.localPowerSeries
-  simp
-
-/-- The coefficient of the L-function at a prime power is the coefficient of the local power
-  series at that prime. -/
-theorem cm2F_LFunction_prime_pow (E : WeierstrassCurve ℚ) (p : Nat.Primes) (k : ℕ) :
-    E.LFunction ((p : ℕ) ^ k) = PowerSeries.coeff k
-      ((E.baseChange ((Rat.HeightOneSpectrum.primesEquiv.symm p :
-        HeightOneSpectrum (𝓞 ℚ)).adicCompletion ℚ)).localPowerSeries
-          ((Rat.HeightOneSpectrum.primesEquiv.symm p :
-            HeightOneSpectrum (𝓞 ℚ)).adicCompletionIntegers ℚ)) := by
-  classical
-  set v₀ : HeightOneSpectrum (𝓞 ℚ) := Rat.HeightOneSpectrum.primesEquiv.symm p with hv₀
-  let q : HeightOneSpectrum (𝓞 ℚ) → ℕ := fun v ↦
-    Nat.card (IsLocalRing.ResidueField (v.adicCompletionIntegers ℚ))
-  let F : HeightOneSpectrum (𝓞 ℚ) → PowerSeries ℤ := fun v ↦
-    (E.baseChange (v.adicCompletion ℚ)).localPowerSeries (v.adicCompletionIntegers ℚ)
-  have : Northcott q := cm2F_northcott_card
-  have hF : ∀ v, (F v).constantCoeff = 1 := fun v ↦ cm2F_constantCoeff_localPowerSeries _ _
-  have hev := tendsTo_eulerProduct_ofPowerSeries q F hF ((p : ℕ) ^ k)
-  obtain ⟨s, hs, hv₀s⟩ := (hev.and (Filter.eventually_ge_atTop {v₀})).exists
-  have hmem : v₀ ∈ s := Finset.singleton_subset_iff.mp hv₀s
-  have hL : E.LFunction ((p : ℕ) ^ k) =
-      (∏ i ∈ s, ofPowerSeries (q i) (F i)) ((p : ℕ) ^ k) := hs.symm
-  have hq : ∀ v, q v = ((Rat.HeightOneSpectrum.primesEquiv v : Nat.Primes) : ℕ) :=
-    fun v ↦ cm2F_card_residueField v
-  rw [hL, ← Finset.mul_prod_erase s _ hmem, cm2F_mul_apply_prime_pow_of_trivial _ _ p.2
-    (cm2F_prod_apply_prime_pow_of_trivial _ p.2 _ ?_)]
-  · have hq₀ : q v₀ = (p : ℕ) := by rw [hq, hv₀, Equiv.apply_symm_apply]
-    rw [hq₀, ofPowerSeries_apply_pow p.2.one_lt]
-  · intro i hi j
-    have hne : i ≠ v₀ := (Finset.mem_erase.mp hi).1
-    rw [hq i]
-    refine cm2F_ofPowerSeries_apply_prime_pow_of_ne p.2 (Rat.HeightOneSpectrum.primesEquiv i).2
-      (fun h ↦ hne ?_) _ (hF i) j
-    rw [hv₀, Equiv.eq_symm_apply]
-    exact Subtype.ext h
-end cm2F_PrimePowers
-
-section cm2F_MinimalInvariance
-open WeierstrassCurve IsDiscreteValuationRing IsLocalRing IsDedekindDomain.HeightOneSpectrum
-variable {R : Type*} [CommRing R] [IsDomain R] [IsDiscreteValuationRing R]
-variable {K : Type*} [Field K] [Algebra R K] [IsFractionRing R K]
-
-/-- Two minimal Weierstrass equations of an elliptic curve over a discrete valuation ring are
-  related by a variable change whose parameter `u` has valuation `1`. -/
-lemma cm2F_val_u_eq_one_of_isMinimal {W : WeierstrassCurve K} [hE : W.IsElliptic]
-    {C : VariableChange K} [hW : IsMinimal R W] [hCW : IsMinimal R (C • W)] :
-    valuation K (IsDiscreteValuationRing.maximalIdeal R) (C.u : K) = 1 := by
-  set v := valuation K (IsDiscreteValuationRing.maximalIdeal R)
-  have h1 : valuation_Δ_aux R (C • W) ≤ valuation_Δ_aux R W := by
-    by_contra hlt
-    push Not at hlt
-    have hle := hW.val_Δ_maximal.2 (inferInstance : IsIntegral R (C • W))
-      (by simpa [one_smul] using hlt.le)
-    exact not_lt_of_ge (by simpa [one_smul] using hle) hlt
-  have h2 : valuation_Δ_aux R W ≤ valuation_Δ_aux R (C • W) := by
-    by_contra hlt
-    push Not at hlt
-    have hinv : IsIntegral R (C⁻¹ • (C • W)) := by
-      simpa [inv_smul_smul] using (inferInstance : IsIntegral R W)
-    have hle := hCW.val_Δ_maximal.2 hinv (by simpa [one_smul, inv_smul_smul] using hlt.le)
-    exact not_lt_of_ge (by simpa [one_smul, inv_smul_smul] using hle) hlt
-  have hΔ : v (C • W).Δ = v W.Δ := by
-    have heq : (valuation_Δ_aux R (C • W) : WithZero (Multiplicative ℤ)) =
-        (valuation_Δ_aux R W : WithZero (Multiplicative ℤ)) :=
-      congrArg Subtype.val (le_antisymm h1 h2)
-    simpa [valuation_Δ_aux_eq_of_isIntegral] using heq
-  have hΔ0 : v W.Δ ≠ 0 := by
-    rw [Valuation.ne_zero_iff]
-    exact (W.isElliptic_iff.mp hE).ne_zero
-  have hpow : (v (C.u : K))⁻¹ ^ 12 = 1 := by
-    rw [variableChange_Δ, Units.val_inv_eq_inv_val, map_mul, map_pow, map_inv₀] at hΔ
-    exact mul_right_cancel₀ hΔ0 (by rw [hΔ, one_mul])
-  have hpow' : v (C.u : K) ^ 12 = 1 := inv_eq_one.mp (by rw [← inv_pow]; exact hpow)
-  rcases lt_trichotomy (v (C.u : K)) 1 with hlt | heq | hgt
-  · exfalso
-    have : v (C.u : K) ^ 12 < 1 ^ 12 := pow_lt_pow_left₀ hlt zero_le (by norm_num)
-    rw [hpow', one_pow] at this
-    exact lt_irrefl _ this
-  · exact heq
-  · exfalso
-    have : (1 : WithZero (Multiplicative ℤ)) ^ 12 < v (C.u : K) ^ 12 :=
-      pow_lt_pow_left₀ hgt zero_le (by norm_num)
-    rw [hpow', one_pow] at this
-    exact lt_irrefl _ this
-
-/-- The local polynomial of an elliptic curve `V` over the fraction field of a discrete valuation
-  ring is `1` as soon as some minimal Weierstrass equation `W` of `V` has additive reduction, in
-  the sense that the valuations of its discriminant and of its invariant `c₄` are smaller
-  than `1`: the minimal equation chosen by Mathlib is related to `W` by a variable change whose
-  parameter `u` has valuation `1`, so it has the same two valuations. -/
-theorem cm2F_localPolynomial_eq_one_of_isMinimal (V : WeierstrassCurve K) [V.IsElliptic]
-    (W : WeierstrassCurve K) [IsMinimal R W]
-    (hΔ : valuation K (IsDiscreteValuationRing.maximalIdeal R) W.Δ < 1)
-    (hc₄ : valuation K (IsDiscreteValuationRing.maximalIdeal R) W.c₄ < 1)
-    (D : VariableChange K) (h : D • V = W) :
-    V.localPolynomial R = 1 := by
-  have hell : W.IsElliptic := by
-    rw [← h]
-    infer_instance
-  have hEq : V.minimal R = ((V.exists_isMinimal R).choose * D⁻¹) • W := by
-    rw [← h, mul_smul, inv_smul_smul]
-    rfl
-  have key : ∀ (W₂ : WeierstrassCurve K) [IsMinimal R W₂],
-      W₂ = ((V.exists_isMinimal R).choose * D⁻¹) • W →
-      valuation K (IsDiscreteValuationRing.maximalIdeal R) W₂.Δ < 1 ∧
-        valuation K (IsDiscreteValuationRing.maximalIdeal R) W₂.c₄ < 1 := by
-    intro W₂ _ hW₂
-    subst hW₂
-    have hu : valuation K (IsDiscreteValuationRing.maximalIdeal R)
-        ((((V.exists_isMinimal R).choose * D⁻¹).u : Kˣ) : K) = 1 :=
-      cm2F_val_u_eq_one_of_isMinimal (R := R) (W := W)
-        (C := (V.exists_isMinimal R).choose * D⁻¹)
-    constructor
-    · rw [variableChange_Δ, Units.val_inv_eq_inv_val, map_mul, map_pow, map_inv₀, hu, inv_one,
-        one_pow, one_mul]
-      exact hΔ
-    · rw [variableChange_c₄, Units.val_inv_eq_inv_val, map_mul, map_pow, map_inv₀, hu, inv_one,
-        one_pow, one_mul]
-      exact hc₄
-  obtain ⟨h1, h2⟩ := key (V.minimal R) hEq
-  unfold WeierstrassCurve.localPolynomial
-  rw [if_neg (fun hg => h1.ne hg.goodReduction),
-    if_neg (fun hs => h2.ne hs.multiplicativeReduction),
-    if_neg (fun hm => h2.ne hm.multiplicativeReduction)]
-end cm2F_MinimalInvariance
-
-section cm2F_Rationals
-open WeierstrassCurve IsDiscreteValuationRing IsLocalRing IsDedekindDomain.HeightOneSpectrum
-open IsDedekindDomain NumberField
-
-/-- The maximal ideal of the completed integers at a finite place of the rationals is generated
-  by the corresponding prime number: transport of the same statement for the `p`-adic integers
-  of Mathlib. -/
-lemma cm2F_maximalIdeal_adicCompletionIntegers (v : HeightOneSpectrum (𝓞 ℚ)) :
-    IsLocalRing.maximalIdeal (v.adicCompletionIntegers ℚ) =
-      Ideal.span {((((Rat.HeightOneSpectrum.primesEquiv v : Nat.Primes) : ℕ) : ℕ) :
-        v.adicCompletionIntegers ℚ)} := by
-  have : Fact (Nat.Prime ((Rat.HeightOneSpectrum.primesEquiv v : Nat.Primes) : ℕ)) :=
-    ⟨(Rat.HeightOneSpectrum.primesEquiv v).2⟩
-  set e : v.adicCompletionIntegers ℚ ≃+*
-      ℤ_[((Rat.HeightOneSpectrum.primesEquiv v : Nat.Primes) : ℕ)] :=
-    (Rat.HeightOneSpectrum.adicCompletionIntegers.padicIntEquiv v).toAlgEquiv.toRingEquiv
-  ext x
-  rw [IsLocalRing.mem_maximalIdeal, mem_nonunits_iff, Ideal.mem_span_singleton,
-    ← MulEquiv.isUnit_map (f := e), ← mem_nonunits_iff, ← IsLocalRing.mem_maximalIdeal,
-    PadicInt.maximalIdeal_eq_span_p, Ideal.mem_span_singleton, ← map_natCast e, map_dvd_iff]
-
-/-- The maximal ideal of the completed integers at the place of the rationals attached to a
-  prime number `p` is generated by `p`. -/
-lemma cm2F_maximalIdeal_adicCompletionIntegers_symm (P : Nat.Primes) :
-    IsLocalRing.maximalIdeal
-      ((Rat.HeightOneSpectrum.primesEquiv.symm P :
-        HeightOneSpectrum (𝓞 ℚ)).adicCompletionIntegers ℚ) =
-      Ideal.span {(((P : ℕ) : ℕ) : (Rat.HeightOneSpectrum.primesEquiv.symm P :
-        HeightOneSpectrum (𝓞 ℚ)).adicCompletionIntegers ℚ)} := by
-  have h := cm2F_maximalIdeal_adicCompletionIntegers (Rat.HeightOneSpectrum.primesEquiv.symm P)
-  rwa [Equiv.apply_symm_apply] at h
-end cm2F_Rationals
 end OMACM2
 end cm2F_piece
 
@@ -4022,170 +3489,7 @@ theorem cm8CntA_mod_four (p : ℕ) [hp : Fact p.Prime] (hp2 : p ≠ 2) :
 end OMACM8
 end cm8CntA_piece
 
-section cm8P2b_piece
-
 namespace OMACM8
-
-section cm8P2b_MinimalInvariance
-open WeierstrassCurve IsDiscreteValuationRing IsLocalRing IsDedekindDomain.HeightOneSpectrum
-variable {R : Type*} [CommRing R] [IsDomain R] [IsDiscreteValuationRing R]
-variable {K : Type*} [Field K] [Algebra R K] [IsFractionRing R K]
-
-/-- In a discrete valuation ring with uniformizer `2`, the element `2` is not a unit. -/
-lemma cm8P2b_not_isUnit_two (h2 : IsLocalRing.maximalIdeal R = Ideal.span {(2 : R)}) :
-    ¬ IsUnit (2 : R) :=
-  (OMACME.not_isUnit_iff_two_dvd h2 2).mpr dvd_rfl
-
-/-- In a discrete valuation ring with uniformizer `2`, the element `2` is not zero. -/
-lemma cm8P2b_two_ne_zero (h2 : IsLocalRing.maximalIdeal R = Ideal.span {(2 : R)}) :
-    (2 : R) ≠ 0 := by
-  intro h0
-  apply IsDiscreteValuationRing.not_a_field R
-  rw [h2, h0]
-  exact Ideal.span_singleton_eq_bot.mpr rfl
-
-/-- In a discrete valuation ring with uniformizer `2`, an integer that is divisible by `2 ^ k` in
-  the ring is divisible by `2 ^ k` in the integers. -/
-lemma cm8P2b_two_pow_dvd_of_intCast (h2 : IsLocalRing.maximalIdeal R = Ideal.span {(2 : R)})
-    (k : ℕ) (n : ℤ) (h : (2 : R) ^ k ∣ (n : R)) : (2 : ℤ) ^ k ∣ n := by
-  induction k generalizing n with
-  | zero => simp
-  | succ k ih =>
-    have h2n : (2 : ℤ) ∣ n := by
-      by_contra hn
-      have hodd : Odd n := Int.not_even_iff_odd.mp (fun he => hn (even_iff_two_dvd.mp he))
-      obtain ⟨t, rfl⟩ := hodd
-      have h2d : (2 : R) ∣ ((2 * t + 1 : ℤ) : R) :=
-        (dvd_pow_self 2 (Nat.succ_ne_zero k)).trans h
-      have h1 : (2 : R) ∣ 1 := by
-        have e : (1 : R) = ((2 * t + 1 : ℤ) : R) - 2 * (t : R) := by
-          push_cast
-          ring
-        rw [e]
-        exact dvd_sub h2d (dvd_mul_right 2 _)
-      exact cm8P2b_not_isUnit_two h2 (isUnit_of_dvd_one h1)
-    obtain ⟨m, rfl⟩ := h2n
-    obtain ⟨d, hd⟩ := h
-    have hm : (2 : R) ^ k ∣ (m : R) := by
-      refine ⟨d, ?_⟩
-      apply mul_left_cancel₀ (cm8P2b_two_ne_zero h2)
-      have e : (2 : R) * (m : R) = ((2 * m : ℤ) : R) := by
-        push_cast
-        ring
-      rw [e, hd]
-      ring
-    rw [pow_succ']
-    exact mul_dvd_mul_left 2 (ih m hm)
-
-/-- In a discrete valuation ring with uniformizer `2`, an integer is divisible by `2 ^ k` in the
-  ring if and only if it is divisible by `2 ^ k` in the integers. -/
-lemma cm8P2b_two_pow_dvd_intCast_iff (h2 : IsLocalRing.maximalIdeal R = Ideal.span {(2 : R)})
-    (k : ℕ) (n : ℤ) : (2 : R) ^ k ∣ (n : R) ↔ (2 : ℤ) ^ k ∣ n := by
-  refine ⟨cm8P2b_two_pow_dvd_of_intCast h2 k n, fun h => ?_⟩
-  have h' := Int.cast_dvd_cast (α := R) ((2 : ℤ) ^ k) n h
-  rwa [Int.cast_pow, Int.cast_ofNat] at h'
-
-/-- Over a discrete valuation ring with uniformizer `2`, a variable change between two integral
-  Weierstrass equations whose parameter `u` has valuation smaller than `1` divides the
-  discriminant by `(2 r) ^ 12` and the invariant `c₄` by `(2 r) ^ 4`, for some `r` in the ring. -/
-lemma cm8P2b_exists_of_val_u_lt_one (h2 : IsLocalRing.maximalIdeal R = Ideal.span {(2 : R)})
-    (W₀ W₁ : WeierstrassCurve R) (C : VariableChange K)
-    (hW₁ : C • W₀.map (algebraMap R K) = W₁.map (algebraMap R K))
-    (hlt : valuation K (IsDiscreteValuationRing.maximalIdeal R) (C.u : K) < 1) :
-    ∃ r : R, W₁.Δ * (2 * r) ^ 12 = W₀.Δ ∧ W₁.c₄ * (2 * r) ^ 4 = W₀.c₄ := by
-  obtain ⟨r, hr⟩ := IsDiscreteValuationRing.exists_lift_of_le_one hlt.le
-  have hrm : r ∈ IsLocalRing.maximalIdeal R := by
-    rw [← hr] at hlt
-    exact (valuation_lt_one_iff_mem _ _).mp hlt
-  rw [h2, Ideal.mem_span_singleton] at hrm
-  obtain ⟨r', rfl⟩ := hrm
-  have hinv : ((C.u⁻¹ : Kˣ) : K) * algebraMap R K (2 * r') = 1 := by
-    rw [hr]
-    exact Units.inv_mul C.u
-  refine ⟨r', ?_, ?_⟩
-  · apply IsFractionRing.injective R K
-    have h1 := variableChange_Δ (W₀.map (algebraMap R K)) C
-    rw [hW₁] at h1
-    have h1' : algebraMap R K W₁.Δ = ((C.u⁻¹ : Kˣ) : K) ^ 12 * algebraMap R K W₀.Δ := by
-      simpa only [map_Δ] using h1
-    rw [map_mul, map_pow, h1', mul_right_comm, ← mul_pow, hinv, one_pow, one_mul]
-  · apply IsFractionRing.injective R K
-    have h1 := variableChange_c₄ (W₀.map (algebraMap R K)) C
-    rw [hW₁] at h1
-    have h1' : algebraMap R K W₁.c₄ = ((C.u⁻¹ : Kˣ) : K) ^ 4 * algebraMap R K W₀.c₄ := by
-      simpa only [map_c₄] using h1
-    rw [map_mul, map_pow, h1', mul_right_comm, ← mul_pow, hinv, one_pow, one_mul]
-
-/-- Over a discrete valuation ring with uniformizer `2`, an integral Weierstrass equation is
-  minimal as soon as there is no integral Weierstrass equation whose discriminant is the
-  quotient of its discriminant by some `(2 r) ^ 12` and whose invariant `c₄` is the quotient of
-  its invariant `c₄` by `(2 r) ^ 4`. -/
-theorem cm8P2b_isMinimal_of_forall (h2 : IsLocalRing.maximalIdeal R = Ideal.span {(2 : R)})
-    (W₀ : WeierstrassCurve R)
-    (h : ∀ (W₁ : WeierstrassCurve R) (r : R),
-      W₁.Δ * (2 * r) ^ 12 = W₀.Δ → W₁.c₄ * (2 * r) ^ 4 = W₀.c₄ → False) :
-    IsMinimal R (W₀.map (algebraMap R K)) := by
-  have hint : IsIntegral R (W₀.map (algebraMap R K)) := ⟨⟨W₀, rfl⟩⟩
-  have hint1 : IsIntegral R ((1 : VariableChange K) • W₀.map (algebraMap R K)) := by
-    rw [one_smul]
-    exact hint
-  refine ⟨⟨hint1, fun C hC _ => ?_⟩⟩
-  obtain ⟨W₁, hW₁⟩ := hC.integral
-  have hu : 1 ≤ valuation K (IsDiscreteValuationRing.maximalIdeal R) (C.u : K) := by
-    by_contra hlt
-    push Not at hlt
-    obtain ⟨r, hΔ₁, hc₁⟩ := cm8P2b_exists_of_val_u_lt_one h2 W₀ W₁ C hW₁ hlt
-    exact h W₁ r hΔ₁ hc₁
-  refine Subtype.coe_le_coe.mp ?_
-  rw [valuation_Δ_aux_eq_of_isIntegral, valuation_Δ_aux_eq_of_isIntegral, one_smul,
-    variableChange_Δ, map_mul, map_pow, Units.val_inv_eq_inv_val, map_inv₀]
-  exact mul_le_of_le_one_left zero_le (pow_le_one₀ zero_le (inv_le_one_of_one_le₀ hu))
-
-/-- Over a discrete valuation ring with uniformizer `2`, an integral Weierstrass equation whose
-  discriminant is not a multiple of `2 ^ 12` is minimal. -/
-theorem cm8P2b_isMinimal_of_Δ (h2 : IsLocalRing.maximalIdeal R = Ideal.span {(2 : R)})
-    (W₀ : WeierstrassCurve R) (hΔ : ¬ (2 : R) ^ 12 ∣ W₀.Δ) :
-    IsMinimal R (W₀.map (algebraMap R K)) :=
-  cm8P2b_isMinimal_of_forall h2 W₀ fun W₁ r hΔ₁ _ =>
-    hΔ ⟨W₁.Δ * r ^ 12, by rw [← hΔ₁]; ring⟩
-
-/-- Over a discrete valuation ring with uniformizer `2`, an integral Weierstrass equation whose
-  invariant `c₄` is a multiple of `2 ^ 5` and not a multiple of `2 ^ 8` is minimal. Indeed the
-  invariant `c₄` of an integral Weierstrass equation is a unit or a multiple of `16`. If
-  `c₄ = c₁ (2 r) ^ 4` where `c₁` is a unit, then `r` is not a unit, since `c₄` is a multiple of
-  `2 ^ 5`, hence `c₄` is a multiple of `2 ^ 8`; if `c₁` is a multiple of `16`, then `c₄` is a
-  multiple of `2 ^ 8` as well. -/
-theorem cm8P2b_isMinimal_of_c₄ (h2 : IsLocalRing.maximalIdeal R = Ideal.span {(2 : R)})
-    (W₀ : WeierstrassCurve R) (h5 : (2 : R) ^ 5 ∣ W₀.c₄) (h8 : ¬ (2 : R) ^ 8 ∣ W₀.c₄) :
-    IsMinimal R (W₀.map (algebraMap R K)) := by
-  refine cm8P2b_isMinimal_of_forall h2 W₀ fun W₁ r _ hc₁ => ?_
-  rcases OMACME.isUnit_c₄_or_sixteen_dvd_c₄ h2 W₁ with hcu | ⟨d, hd⟩
-  · have hr : ¬ IsUnit r := by
-      intro hr
-      obtain ⟨e, he⟩ := h5
-      have h16 : (2 : R) ^ 4 ≠ 0 := pow_ne_zero 4 (cm8P2b_two_ne_zero h2)
-      have h2e : W₁.c₄ * r ^ 4 = 2 * e := by
-        apply mul_left_cancel₀ h16
-        linear_combination hc₁ + he
-      exact cm8P2b_not_isUnit_two h2 (isUnit_of_dvd_unit ⟨e, h2e⟩ (hcu.mul (hr.pow 4)))
-    obtain ⟨s, rfl⟩ := (OMACME.not_isUnit_iff_two_dvd h2 r).mp hr
-    exact h8 ⟨W₁.c₄ * s ^ 4, by rw [← hc₁]; ring⟩
-  · exact h8 ⟨d * r ^ 4, by rw [← hc₁, hd]; ring⟩
-end cm8P2b_MinimalInvariance
-end OMACM8
-end cm8P2b_piece
-
-namespace OMACM8
-
-theorem not_dvd_two_pow {p : ℕ} (hp : p.Prime) (hp2 : p ≠ 2) {d : ℤ} (k : ℕ)
-    (h : d = 2 ^ k ∨ d = -2 ^ k) : ¬ (p : ℤ) ∣ d := by
-  intro hd
-  have h' : (p : ℤ) ∣ ((2 ^ k : ℕ) : ℤ) := by
-    rcases h with h | h
-    · rw [h] at hd; simpa using hd
-    · rw [h] at hd; simpa using (dvd_neg.mp hd)
-  exact hp2 ((Nat.prime_dvd_prime_iff_eq hp Nat.prime_two).mp
-    (hp.dvd_of_dvd_pow (Int.natCast_dvd_natCast.mp h')))
 
 /-- The trace of Frobenius of `y² = x³ - 4x` at an odd prime. -/
 theorem trace_W4 (p : ℕ) [hp : Fact p.Prime] (hp2 : p ≠ 2) :
@@ -4197,162 +3501,6 @@ theorem trace_W4 (p : ℕ) [hp : Fact p.Prime] (hp2 : p ≠ 2) :
   rw [← hb, OMACM.LFunction_E4_prime hp.out hp2]
 end OMACM8
 
-section tw4A1_piece
-
-namespace OMATW
-
-section tw4A1_Divisibility
-
-/-- If the cube of an element `a` of a domain is divisible by `π ^ (3 * k)`, where `π` is prime,
-  then `a` is divisible by `π ^ k`. -/
-lemma tw4A1_pow_dvd_of_pow_dvd_cube {R : Type*} [CommRing R] [IsDomain R] {π : R}
-    (hπ : Prime π) (k : ℕ) (a : R) (h : π ^ (3 * k) ∣ a ^ 3) : π ^ k ∣ a := by
-  induction k generalizing a with
-  | zero => simp
-  | succ k ih =>
-    obtain ⟨b, rfl⟩ : π ∣ a :=
-      hπ.dvd_of_dvd_pow ((dvd_pow_self π (by omega)).trans h)
-    obtain ⟨c, hc⟩ := h
-    have hb : π ^ (3 * k) ∣ b ^ 3 := by
-      refine ⟨c, mul_left_cancel₀ (pow_ne_zero 3 hπ.ne_zero) ?_⟩
-      rw [← mul_pow, hc]
-      ring
-    rw [pow_succ']
-    exact mul_dvd_mul_left π (ih b hb)
-
-/-- In a commutative ring in which the prime number `p` is not a unit, an integer that is
-  divisible by `p` in the ring is divisible by `p` in the integers: otherwise it would be
-  coprime to `p`, and `p` would divide `1` in the ring. -/
-lemma tw4A1_dvd_of_intCast {R : Type*} [CommRing R] {p : ℕ} (hp : p.Prime)
-    (hπ : ¬ IsUnit ((p : ℕ) : R)) (n : ℤ) (h : ((p : ℕ) : R) ∣ (n : R)) : (p : ℤ) ∣ n := by
-  by_contra hn
-  obtain ⟨x, y, hxy⟩ := (Nat.prime_iff_prime_int.mp hp).coprime_iff_not_dvd.mpr hn
-  refine hπ (isUnit_of_dvd_one ?_)
-  have e := congrArg (Int.cast : ℤ → R) hxy
-  push_cast at e
-  rw [← e]
-  exact dvd_add (dvd_mul_left _ _) (dvd_mul_of_dvd_right h _)
-end tw4A1_Divisibility
-
-section tw4A1_MinimalInvariance
-open WeierstrassCurve IsDiscreteValuationRing IsLocalRing IsDedekindDomain.HeightOneSpectrum
-variable {R : Type*} [CommRing R] [IsDomain R] [IsDiscreteValuationRing R]
-variable {K : Type*} [Field K] [Algebra R K] [IsFractionRing R K]
-
-/-- A generator of the maximal ideal of a discrete valuation ring is not a unit. -/
-lemma tw4A1_not_isUnit {π : R} (hπ : IsLocalRing.maximalIdeal R = Ideal.span {π}) :
-    ¬ IsUnit π := by
-  rw [← mem_nonunits_iff, ← IsLocalRing.mem_maximalIdeal, hπ]
-  exact Ideal.mem_span_singleton_self π
-
-/-- A generator of the maximal ideal of a discrete valuation ring is not zero. -/
-lemma tw4A1_ne_zero {π : R} (hπ : IsLocalRing.maximalIdeal R = Ideal.span {π}) : π ≠ 0 := by
-  intro h0
-  apply IsDiscreteValuationRing.not_a_field R
-  rw [hπ, h0]
-  exact Ideal.span_singleton_eq_bot.mpr rfl
-
-/-- A generator of the maximal ideal of a discrete valuation ring is prime. -/
-lemma tw4A1_prime {π : R} (hπ : IsLocalRing.maximalIdeal R = Ideal.span {π}) : Prime π := by
-  rw [← Ideal.span_singleton_prime (tw4A1_ne_zero hπ), ← hπ]
-  infer_instance
-
-/-- The Weierstrass equation `y ^ 2 = x ^ 3 + a x` over a discrete valuation ring with a
-  uniformizer `π` that does not divide `2` is minimal as soon as `a` is not divisible by `π ^ 4`,
-  and if `π` divides `a`, the valuations of its discriminant `-64 a ^ 3` and of its invariant
-  `c₄ = -48 a` are smaller than `1`. Indeed a variable change with parameter `u` to another
-  integral equation with a discriminant of smaller order would have `u` of positive order, and
-  the new discriminant times `u ^ 12` would be `-64 a ^ 3`, so that `π ^ 12` would divide
-  `64 a ^ 3`, hence `a ^ 3`, and `π ^ 4` would divide `a`. -/
-theorem tw4A1_isMinimal_of_uniformizer {π : R}
-    (hπ : IsLocalRing.maximalIdeal R = Ideal.span {π}) (h2 : ¬ π ∣ 2) (a : R)
-    (hπa : π ∣ a) (ha : ¬ π ^ 4 ∣ a) :
-    IsMinimal R ((⟨0, 0, 0, a, 0⟩ : WeierstrassCurve R).map (algebraMap R K)) ∧
-      valuation K (IsDiscreteValuationRing.maximalIdeal R)
-        ((⟨0, 0, 0, a, 0⟩ : WeierstrassCurve R).map (algebraMap R K)).Δ < 1 ∧
-      valuation K (IsDiscreteValuationRing.maximalIdeal R)
-        ((⟨0, 0, 0, a, 0⟩ : WeierstrassCurve R).map (algebraMap R K)).c₄ < 1 := by
-  have hπp : Prime π := tw4A1_prime hπ
-  have hΔ₀ : (⟨0, 0, 0, a, 0⟩ : WeierstrassCurve R).Δ = -64 * a ^ 3 := by
-    simp only [WeierstrassCurve.Δ, WeierstrassCurve.b₂, WeierstrassCurve.b₄, WeierstrassCurve.b₆,
-      WeierstrassCurve.b₈]
-    ring
-  have hc₀ : (⟨0, 0, 0, a, 0⟩ : WeierstrassCurve R).c₄ = -48 * a := by
-    simp only [WeierstrassCurve.c₄, WeierstrassCurve.b₂, WeierstrassCurve.b₄]
-    ring
-  set W₀ : WeierstrassCurve R := ⟨0, 0, 0, a, 0⟩
-  have hint : IsIntegral R (W₀.map (algebraMap R K)) := ⟨⟨W₀, rfl⟩⟩
-  have hint1 : IsIntegral R ((1 : VariableChange K) • W₀.map (algebraMap R K)) := by
-    rw [one_smul]
-    exact hint
-  refine ⟨⟨⟨hint1, fun C hC _ => ?_⟩⟩, ?_, ?_⟩
-  · obtain ⟨W₁, hW₁⟩ := hC.integral
-    have hu : 1 ≤ valuation K (IsDiscreteValuationRing.maximalIdeal R) (C.u : K) := by
-      by_contra hlt
-      push Not at hlt
-      obtain ⟨r, hr⟩ := IsDiscreteValuationRing.exists_lift_of_le_one hlt.le
-      have hrm : r ∈ IsLocalRing.maximalIdeal R := by
-        rw [← hr] at hlt
-        exact (valuation_lt_one_iff_mem _ _).mp hlt
-      rw [hπ, Ideal.mem_span_singleton] at hrm
-      obtain ⟨r', rfl⟩ := hrm
-      have hinv : ((C.u⁻¹ : Kˣ) : K) * algebraMap R K (π * r') = 1 := by
-        rw [hr]
-        exact Units.inv_mul C.u
-      have hΔ₁ : W₁.Δ * (π * r') ^ 12 = -64 * a ^ 3 := by
-        apply IsFractionRing.injective R K
-        have h1 := variableChange_Δ (W₀.map (algebraMap R K)) C
-        rw [hW₁] at h1
-        have h1' : algebraMap R K W₁.Δ = ((C.u⁻¹ : Kˣ) : K) ^ 12 * algebraMap R K W₀.Δ := by
-          simpa only [WeierstrassCurve.baseChange, map_Δ] using h1
-        rw [map_mul, map_pow, h1', hΔ₀, mul_right_comm, ← mul_pow, hinv, one_pow, one_mul]
-      have h64 : ¬ π ∣ (64 : R) := by
-        have h : (64 : R) = 2 ^ 6 := by norm_num
-        rw [h]
-        exact fun hd => h2 (hπp.dvd_of_dvd_pow hd)
-      have h12 : π ^ (3 * 4) ∣ a ^ 3 :=
-        hπp.pow_dvd_of_dvd_mul_left 12 h64 ⟨-(W₁.Δ * r' ^ 12), by linear_combination hΔ₁⟩
-      exact ha (tw4A1_pow_dvd_of_pow_dvd_cube hπp 4 a h12)
-    refine Subtype.coe_le_coe.mp ?_
-    rw [valuation_Δ_aux_eq_of_isIntegral, valuation_Δ_aux_eq_of_isIntegral, one_smul,
-      variableChange_Δ, map_mul, map_pow, Units.val_inv_eq_inv_val, map_inv₀]
-    exact mul_le_of_le_one_left zero_le (pow_le_one₀ zero_le (inv_le_one_of_one_le₀ hu))
-  · rw [map_Δ, hΔ₀]
-    refine (valuation_lt_one_iff_mem _ _).mpr ?_
-    change -64 * a ^ 3 ∈ IsLocalRing.maximalIdeal R
-    rw [hπ, Ideal.mem_span_singleton]
-    exact Dvd.dvd.mul_left (dvd_pow hπa (by norm_num)) _
-  · rw [map_c₄, hc₀]
-    refine (valuation_lt_one_iff_mem _ _).mpr ?_
-    change -48 * a ∈ IsLocalRing.maximalIdeal R
-    rw [hπ, Ideal.mem_span_singleton]
-    exact Dvd.dvd.mul_left hπa _
-
-/-- In a discrete valuation ring with uniformizer the prime number `p`, an integer that is
-  divisible by `p ^ k` in the ring is divisible by `p ^ k` in the integers. -/
-lemma tw4A1_pow_dvd_of_intCast {p : ℕ} (hp : p.Prime)
-    (hπ : IsLocalRing.maximalIdeal R = Ideal.span {((p : ℕ) : R)}) (k : ℕ) (n : ℤ)
-    (h : ((p : ℕ) : R) ^ k ∣ (n : R)) : (p : ℤ) ^ k ∣ n := by
-  induction k generalizing n with
-  | zero => simp
-  | succ k ih =>
-    obtain ⟨m, rfl⟩ : (p : ℤ) ∣ n :=
-      tw4A1_dvd_of_intCast hp (tw4A1_not_isUnit hπ) n
-        ((dvd_pow_self _ (Nat.succ_ne_zero k)).trans h)
-    obtain ⟨d, hd⟩ := h
-    have hm : ((p : ℕ) : R) ^ k ∣ (m : R) := by
-      refine ⟨d, mul_left_cancel₀ (tw4A1_ne_zero hπ) ?_⟩
-      have e : ((p : ℕ) : R) * (m : R) = (((p : ℤ) * m : ℤ) : R) := by
-        push_cast
-        ring
-      rw [e, hd]
-      ring
-    rw [pow_succ']
-    exact mul_dvd_mul_left _ (ih m hm)
-end tw4A1_MinimalInvariance
-end OMATW
-end tw4A1_piece
-
 section tw4A2_piece
 
 namespace OMATW
@@ -4361,28 +3509,6 @@ namespace OMATW
 theorem tw4A2_intCast_ne_zero {p : ℕ} {d : ℤ} (h : ¬ (p : ℤ) ∣ d) : ((d : ℤ) : ZMod p) ≠ 0 :=
   fun h0 ↦ h ((ZMod.intCast_zmod_eq_zero_iff_dvd d p).mp h0)
 
-/-- The discriminant of `y² = x³ + a x`. -/
-theorem tw4A2_Δ (a : ℤ) : (⟨0, 0, 0, a, 0⟩ : WeierstrassCurve ℤ).Δ = -64 * a ^ 3 := by
-  simp only [WeierstrassCurve.Δ, WeierstrassCurve.b₂, WeierstrassCurve.b₄, WeierstrassCurve.b₆,
-    WeierstrassCurve.b₈]
-  ring
-
-/-- The integral model over the rationals: the curve literals differ by a cast. -/
-theorem tw4A2_map_eq (a : ℤ) : (⟨0, 0, 0, a, 0⟩ : WeierstrassCurve ℤ).map (Int.castRingHom ℚ) =
-    (⟨0, 0, 0, (a : ℚ), 0⟩ : WeierstrassCurve ℚ) := by
-  ext
-  · exact map_zero (Int.castRingHom ℚ)
-  · exact map_zero (Int.castRingHom ℚ)
-  · exact map_zero (Int.castRingHom ℚ)
-  · exact eq_intCast (Int.castRingHom ℚ) a
-  · exact map_zero (Int.castRingHom ℚ)
-
-/-- The curve `y² = x³ + a x` is elliptic for `a ≠ 0`. -/
-theorem tw4A2_isElliptic (a : ℤ) (ha : a ≠ 0) :
-    (⟨0, 0, 0, (a : ℚ), 0⟩ : WeierstrassCurve ℚ).IsElliptic := by
-  rw [← tw4A2_map_eq, WeierstrassCurve.isElliptic_iff, WeierstrassCurve.map_Δ,
-    isUnit_iff_ne_zero, tw4A2_Δ, eq_intCast, Int.cast_ne_zero]
-  exact mul_ne_zero (by norm_num) (pow_ne_zero 3 ha)
 end OMATW
 end tw4A2_piece
 
@@ -4655,10 +3781,6 @@ lemma leadH_isTwist {a : ℤ} {ε : GaussianInt → GaussianInt} (hε : leadH_Go
     unfold leadH_psi
     rw [hε.conj α h1 h2, star_mul']
 
-lemma leadH_coeff_zero (ε : GaussianInt → GaussianInt) : leadH_coeff ε 0 = 0 := by
-  unfold leadH_coeff
-  rw [leadH_sum_eq_zero _ (by norm_num), Zsqrtd.re_zero]
-
 lemma leadH_coeff_eq_zero (ε : GaussianInt → GaussianInt) {n : ℕ} (h : n % 4 ≠ 1) :
     leadH_coeff ε n = 0 := by
   unfold leadH_coeff
@@ -4792,7 +3914,7 @@ theorem leadH_trace_eq (p : ℕ) [Fact p.Prime] (hp : p % 4 = 1) (a : ℤ)
   have hswap : B ^ 2 + A ^ 2 = (p : ℤ) := by
     rw [← hAB]
     ring
-  have hA0 : (A : ZMod p) ≠ 0 := cm2K_intCast_ne_zero hp5 hswap (by omega)
+  have hA0 : (A : ZMod p) ≠ 0 := cm2K_intCast_ne_zero hp5 hswap
   have hABp : (A : ZMod p) ^ 2 + (B : ZMod p) ^ 2 = 0 := cm2K_sq_add_sq_eq_zero hAB
   have hE0 : (x : ZMod p) * (A : ZMod p) + (y : ZMod p) * (B : ZMod p) ≠ 0 := by
     intro h0
@@ -4909,7 +4031,7 @@ theorem leadH_good_mul {a b : ℤ} {ε₁ ε₂ : GaussianInt → GaussianInt} (
       have hswap : B ^ 2 + A ^ 2 = (p : ℤ) := by
         rw [← hAB]
         ring
-      have hA0 : (A : ZMod p) ≠ 0 := cm2K_intCast_ne_zero hp5 hswap (by omega)
+      have hA0 : (A : ZMod p) ≠ 0 := cm2K_intCast_ne_zero hp5 hswap
       have hABp : (A : ZMod p) ^ 2 + (B : ZMod p) ^ 2 = 0 := cm2K_sq_add_sq_eq_zero hAB
       constructor
       · show ε₁ ⟨A, B⟩ * ε₂ ⟨A, B⟩ * star (ε₁ ⟨A, B⟩ * ε₂ ⟨A, B⟩) = 1
@@ -5024,7 +4146,7 @@ theorem leadH_good_two : leadH_Good 2 leadH_epsTwo := by
     have hswap : B ^ 2 + A ^ 2 = (p : ℤ) := by
       rw [← hAB]
       ring
-    have hA0 : (A : ZMod p) ≠ 0 := cm2K_intCast_ne_zero hp5 hswap (by omega)
+    have hA0 : (A : ZMod p) ≠ 0 := cm2K_intCast_ne_zero hp5 hswap
     have hABp : (A : ZMod p) ^ 2 + (B : ZMod p) ^ 2 = 0 := cm2K_sq_add_sq_eq_zero hAB
     obtain ⟨t0, t4, t2, t6⟩ := two_pow_quarter p A B hA hB hAB
     have hc : ((2 : ℤ) : ZMod p) = 2 := Int.cast_ofNat 2
@@ -5484,7 +4606,7 @@ lemma leadH_dvd_of_hom_eq_zero (p : ℕ) [Fact p.Prime] (hp : p % 4 = 1) {A B : 
   have hswap : B ^ 2 + A ^ 2 = (p : ℤ) := by
     rw [← hAB]
     ring
-  have hA0 : (A : ZMod p) ≠ 0 := cm2K_intCast_ne_zero hp5 hswap (by omega)
+  have hA0 : (A : ZMod p) ≠ 0 := cm2K_intCast_ne_zero hp5 hswap
   have hABp : (A : ZMod p) ^ 2 + (B : ZMod p) ^ 2 = 0 := cm2K_sq_add_sq_eq_zero hAB
   rw [leadH_hom_apply] at hz
   have h1 : ((z.re * A + z.im * B : ℤ) : ZMod p) = 0 := by
@@ -5846,8 +4968,8 @@ lemma leadH_Lam_periodic {q : ℕ} {K : Type*} [Field K] [CharP K q] (I : K) (hI
     leadH_Lam q I hI ⟨u + q * k, v⟩ = leadH_Lam q I hI ⟨u, v⟩ ∧
       leadH_Lam q I hI ⟨u, v + q * k⟩ = leadH_Lam q I hI ⟨u, v⟩ := by
   have hq0 : ((q : ℕ) : K) = 0 := CharP.cast_eq_zero K q
-  constructor
-  · apply leadH_Lam_congr
+  constructor <;> (
+    apply leadH_Lam_congr
     · rw [leadH_hom_apply, leadH_hom_apply]
       push_cast
       rw [hq0]
@@ -5855,16 +4977,7 @@ lemma leadH_Lam_periodic {q : ℕ} {K : Type*} [Field K] [CharP K q] (I : K) (hI
     · rw [leadH_hom_star, leadH_hom_star]
       push_cast
       rw [hq0]
-      ring
-  · apply leadH_Lam_congr
-    · rw [leadH_hom_apply, leadH_hom_apply]
-      push_cast
-      rw [hq0]
-      ring
-    · rw [leadH_hom_star, leadH_hom_star]
-      push_cast
-      rw [hq0]
-      ring
+      ring)
 
 section qside
 variable {q : ℕ} [Fact q.Prime] {K : Type*} [Field K] [CharP K q] (I : K) (hI : I * I = -1)
@@ -6033,7 +5146,7 @@ lemma leadH_exists_f (p : ℕ) [Fact p.Prime] (hp : p % 4 = 1) {A B : ℤ} (hA :
   have hswap : B ^ 2 + A ^ 2 = (p : ℤ) := by
     rw [← hAB]
     ring
-  have hA0 : (A : ZMod p) ≠ 0 := cm2K_intCast_ne_zero hp5 hswap (by omega)
+  have hA0 : (A : ZMod p) ≠ 0 := cm2K_intCast_ne_zero hp5 hswap
   have hABp : (A : ZMod p) ^ 2 + (B : ZMod p) ^ 2 = 0 := cm2K_sq_add_sq_eq_zero hAB
   have hfA : (B : ZMod p) * (A : ZMod p)⁻¹ * (A : ZMod p) = (B : ZMod p) := by
     rw [mul_assoc, inv_mul_cancel₀ hA0, mul_one]
@@ -6052,7 +5165,7 @@ lemma leadH_residue (p : ℕ) [Fact p.Prime] (hp : p % 4 = 1) {A B : ℤ} (hA : 
   have hswap : B ^ 2 + A ^ 2 = (p : ℤ) := by
     rw [← hAB]
     ring
-  have hA0 : (A : ZMod p) ≠ 0 := cm2K_intCast_ne_zero hp5 hswap (by omega)
+  have hA0 : (A : ZMod p) ≠ 0 := cm2K_intCast_ne_zero hp5 hswap
   have hABp : (A : ZMod p) ^ 2 + (B : ZMod p) ^ 2 = 0 := cm2K_sq_add_sq_eq_zero hAB
   have hu := leadH_chi_mul_star p hp f hf hx
   have hxy : (((leadH_chi p hp f hf x).re : ℤ) : ZMod p) ^ 2 +
@@ -6238,131 +5351,6 @@ theorem leadH_good_prime (q : ℕ) [Fact q.Prime] (hq2 : q ≠ 2) :
         exact leadH_residue p h1 hA hAB f hf hfA hx0
       · rw [if_neg (by omega), hrec.2 hq4, Int.cast_neg, Int.cast_natCast]
         exact leadH_residue p h1 hA hAB f hf hfA (neg_ne_zero.mpr hx0)
-
-section leadH_local
-open WeierstrassCurve IsDiscreteValuationRing IsLocalRing IsDedekindDomain.HeightOneSpectrum
-open IsDedekindDomain NumberField
-
-/-- The local polynomial at an odd prime `p` of an elliptic curve over the rationals that is
-related by a variable change to `y² = x³ + b x`, where `b` is an integer that is divisible by
-`p` and not by `p ^ 4`, is `1`: the reduction is additive. -/
-theorem leadH_localPolynomial_of_additive (E : WeierstrassCurve ℚ) [E.IsElliptic]
-    (C : VariableChange ℚ) (b : ℤ) (h : C • E = (⟨0, 0, 0, (b : ℚ), 0⟩ : WeierstrassCurve ℚ))
-    (p : ℕ) (hp : p.Prime) (hp2 : p ≠ 2) (hpb : (p : ℤ) ∣ b) (hp4 : ¬ (p : ℤ) ^ 4 ∣ b) :
-    (E.baseChange
-      ((Rat.HeightOneSpectrum.primesEquiv.symm (⟨p, hp⟩ : Nat.Primes) :
-        HeightOneSpectrum (𝓞 ℚ)).adicCompletion ℚ)).localPolynomial
-          ((Rat.HeightOneSpectrum.primesEquiv.symm (⟨p, hp⟩ : Nat.Primes) :
-            HeightOneSpectrum (𝓞 ℚ)).adicCompletionIntegers ℚ) = 1 := by
-  set v : HeightOneSpectrum (𝓞 ℚ) :=
-    Rat.HeightOneSpectrum.primesEquiv.symm (⟨p, hp⟩ : Nat.Primes)
-  have hπ : IsLocalRing.maximalIdeal (v.adicCompletionIntegers ℚ) =
-      Ideal.span {((p : ℕ) : v.adicCompletionIntegers ℚ)} :=
-    OMACM2.cm2F_maximalIdeal_adicCompletionIntegers_symm ⟨p, hp⟩
-  have h2 : ¬ ((p : ℕ) : v.adicCompletionIntegers ℚ) ∣ 2 := by
-    intro hd
-    have hd' : ((p : ℕ) : v.adicCompletionIntegers ℚ) ∣
-        ((2 : ℤ) : v.adicCompletionIntegers ℚ) := by
-      rwa [Int.cast_ofNat]
-    have h3 : (p : ℤ) ∣ 2 := OMATW.tw4A1_dvd_of_intCast hp (OMATW.tw4A1_not_isUnit hπ) 2 hd'
-    have h4 : p ∣ 2 := by exact_mod_cast h3
-    exact hp2 ((Nat.prime_dvd_prime_iff_eq hp Nat.prime_two).mp h4)
-  have hπb : ((p : ℕ) : v.adicCompletionIntegers ℚ) ∣
-      ((b : ℤ) : v.adicCompletionIntegers ℚ) := by
-    have hd := Int.cast_dvd_cast (α := v.adicCompletionIntegers ℚ) _ _ hpb
-    rwa [Int.cast_natCast] at hd
-  have hπ4 : ¬ ((p : ℕ) : v.adicCompletionIntegers ℚ) ^ 4 ∣
-      ((b : ℤ) : v.adicCompletionIntegers ℚ) :=
-    fun hd => hp4 (OMATW.tw4A1_pow_dvd_of_intCast hp hπ 4 b hd)
-  obtain ⟨hmin, hΔ, hc₄⟩ := OMATW.tw4A1_isMinimal_of_uniformizer
-    (R := v.adicCompletionIntegers ℚ) (K := v.adicCompletion ℚ) hπ h2
-    (b : v.adicCompletionIntegers ℚ) hπb hπ4
-  have hell : (E.baseChange (v.adicCompletion ℚ)).IsElliptic :=
-    inferInstanceAs ((E.map (algebraMap ℚ (v.adicCompletion ℚ))).IsElliptic)
-  refine OMACM2.cm2F_localPolynomial_eq_one_of_isMinimal _ _ hΔ hc₄
-    (C.map (algebraMap ℚ (v.adicCompletion ℚ))) ?_
-  rw [WeierstrassCurve.baseChange, map_variableChange, h]
-  ext <;> simp only [WeierstrassCurve.map_a₁, WeierstrassCurve.map_a₂, WeierstrassCurve.map_a₃,
-    WeierstrassCurve.map_a₄, WeierstrassCurve.map_a₆, map_zero, map_intCast]
-
-/-- The local polynomial at `2` of an elliptic curve over the rationals that is related by a
-variable change to `y² = x³ + b x`, where `b` is an integer that is not divisible by `16`,
-is `1`: the reduction is additive. -/
-theorem leadH_localPolynomial_two (E : WeierstrassCurve ℚ) [E.IsElliptic]
-    (C : VariableChange ℚ) (b : ℤ) (h : C • E = (⟨0, 0, 0, (b : ℚ), 0⟩ : WeierstrassCurve ℚ))
-    (hb : ¬ (16 : ℤ) ∣ b) :
-    (E.baseChange
-      ((Rat.HeightOneSpectrum.primesEquiv.symm (⟨2, Nat.prime_two⟩ : Nat.Primes) :
-        HeightOneSpectrum (𝓞 ℚ)).adicCompletion ℚ)).localPolynomial
-          ((Rat.HeightOneSpectrum.primesEquiv.symm (⟨2, Nat.prime_two⟩ : Nat.Primes) :
-            HeightOneSpectrum (𝓞 ℚ)).adicCompletionIntegers ℚ) = 1 := by
-  set v : HeightOneSpectrum (𝓞 ℚ) :=
-    Rat.HeightOneSpectrum.primesEquiv.symm (⟨2, Nat.prime_two⟩ : Nat.Primes)
-  have h2 : IsLocalRing.maximalIdeal (v.adicCompletionIntegers ℚ) = Ideal.span {2} :=
-    OMACME.maximalIdeal_two
-  obtain ⟨W, hW⟩ : ∃ W : WeierstrassCurve ℤ, W = ⟨0, 0, 0, b, 0⟩ := ⟨_, rfl⟩
-  have hΔ₀ : W.Δ = -64 * b ^ 3 := by
-    rw [hW]
-    exact OMATW.tw4A2_Δ b
-  have hc₀ : W.c₄ = -48 * b := by
-    rw [hW]
-    simp only [WeierstrassCurve.c₄, WeierstrassCurve.b₂, WeierstrassCurve.b₄]
-    ring
-  have hΔ : (2 : ℤ) ∣ W.Δ := by
-    rw [hΔ₀]
-    exact Dvd.dvd.mul_right (by norm_num) _
-  have hc₄ : (2 : ℤ) ∣ W.c₄ := by
-    rw [hc₀]
-    exact Dvd.dvd.mul_right (by norm_num) _
-  have hmin : ¬ (2 : ℤ) ^ 12 ∣ W.Δ ∨ ((2 : ℤ) ^ 5 ∣ W.c₄ ∧ ¬ (2 : ℤ) ^ 8 ∣ W.c₄) := by
-    rw [hΔ₀, hc₀]
-    by_cases hb2 : (2 : ℤ) ∣ b
-    · right
-      constructor <;> omega
-    · left
-      intro h12
-      have h3 : (2 : ℤ) ∣ b ^ 3 := by
-        generalize b ^ 3 = c at h12
-        omega
-      exact hb2 (Int.prime_two.dvd_of_dvd_pow h3)
-  have hΔ₁ : (W.map (Int.castRingHom (v.adicCompletionIntegers ℚ))).Δ =
-      ((W.Δ : ℤ) : v.adicCompletionIntegers ℚ) := by
-    rw [WeierstrassCurve.map_Δ, eq_intCast]
-  have hc₁ : (W.map (Int.castRingHom (v.adicCompletionIntegers ℚ))).c₄ =
-      ((W.c₄ : ℤ) : v.adicCompletionIntegers ℚ) := by
-    rw [WeierstrassCurve.map_c₄, eq_intCast]
-  have hmin' : IsMinimal (v.adicCompletionIntegers ℚ)
-      ((W.map (Int.castRingHom (v.adicCompletionIntegers ℚ))).map
-        (algebraMap (v.adicCompletionIntegers ℚ) (v.adicCompletion ℚ))) := by
-    rcases hmin with hmin | ⟨h5, h8⟩
-    · refine OMACM8.cm8P2b_isMinimal_of_Δ h2 _ ?_
-      rwa [hΔ₁, OMACM8.cm8P2b_two_pow_dvd_intCast_iff h2]
-    · refine OMACM8.cm8P2b_isMinimal_of_c₄ h2 _ ?_ ?_
-      · rwa [hc₁, OMACM8.cm8P2b_two_pow_dvd_intCast_iff h2]
-      · rwa [hc₁, OMACM8.cm8P2b_two_pow_dvd_intCast_iff h2]
-  have hell : (E.baseChange (v.adicCompletion ℚ)).IsElliptic :=
-    inferInstanceAs ((E.map (algebraMap ℚ (v.adicCompletion ℚ))).IsElliptic)
-  refine OMACME.localPolynomial_eq_one_of_isMinimal (E.baseChange (v.adicCompletion ℚ))
-    ((W.map (Int.castRingHom (v.adicCompletionIntegers ℚ))).map
-      (algebraMap (v.adicCompletionIntegers ℚ) (v.adicCompletion ℚ))) ?_ ?_
-    (C.map (algebraMap ℚ (v.adicCompletion ℚ))) ?_
-  · rw [map_Δ]
-    refine (valuation_lt_one_iff_mem _ _).mpr ?_
-    change (W.map (Int.castRingHom (v.adicCompletionIntegers ℚ))).Δ ∈
-      IsLocalRing.maximalIdeal (v.adicCompletionIntegers ℚ)
-    rw [h2, Ideal.mem_span_singleton, hΔ₁]
-    simpa using Int.cast_dvd_cast (α := v.adicCompletionIntegers ℚ) 2 W.Δ hΔ
-  · rw [map_c₄]
-    refine (valuation_lt_one_iff_mem _ _).mpr ?_
-    change (W.map (Int.castRingHom (v.adicCompletionIntegers ℚ))).c₄ ∈
-      IsLocalRing.maximalIdeal (v.adicCompletionIntegers ℚ)
-    rw [h2, Ideal.mem_span_singleton, hc₁]
-    simpa using Int.cast_dvd_cast (α := v.adicCompletionIntegers ℚ) 2 W.c₄ hc₄
-  · rw [WeierstrassCurve.baseChange, map_variableChange, h, ← OMATW.tw4A2_map_eq, ← hW,
-      WeierstrassCurve.map_map, WeierstrassCurve.map_map]
-    congr 1
-    exact RingHom.ext_int _ _
-end leadH_local
 
 /-- The quartic Hecke character of a prime number `q`. -/
 noncomputable def leadH_epsPrime (q : ℕ) (α : GaussianInt) : GaussianInt :=
@@ -6638,7 +5626,7 @@ lemma chiZ_even (ε : GaussianInt → GaussianInt) {z : GaussianInt}
   rw [unitPart_even h, star_zero, zero_mul]
 
 lemma chiZ_unit_mul (ε : GaussianInt → GaussianInt) {u α : GaussianInt} (hu : IsU u)
-    (h1 : α.re % 4 = 1) (h2 : α.im % 2 = 0) : chiZ ε (u * α) = star u * ε α := by
+    (h1 : α.re % 4 = 1) (h2 : α.im % 2 = 0 := by rw [Zsqrtd.im_intCast]; rfl) : chiZ ε (u * α) = star u * ε α := by
   unfold chiZ
   rw [unitPart_unit_mul hu h1 h2, ← mul_assoc, isU_star_mul hu, one_mul]
 
@@ -6659,7 +5647,7 @@ lemma chiZ_mul {a : ℤ} {ε : GaussianInt → GaussianInt} (hε : leadH_Good a 
   have hprod := cm2E_mod_mul h1 h2 k1 k2
   have e : u * α * (v * β) = (u * v) * (α * β) := by ring
   rw [e, chiZ_unit_mul ε (isU_mul hu hv) (by rw [Zsqrtd.re_mul]; exact hprod.1)
-    (by rw [Zsqrtd.im_mul]; exact hprod.2), chiZ_unit_mul ε hu h1 h2, chiZ_unit_mul ε hv k1 k2,
+     (by rw [Zsqrtd.im_mul]; exact hprod.2), chiZ_unit_mul ε hu h1 h2, chiZ_unit_mul ε hv k1 k2,
     hε.mul α β h1 h2 k1 k2, star_mul']
   ring
 
@@ -6698,11 +5686,9 @@ lemma chiZ_congr {ε : GaussianInt → GaussianInt} {m : ℕ} (h4 : 4 ∣ m)
   have hz : v * z = ⟨(v * z').re + (m : ℤ) * (v * w).re, (v * z').im + (m : ℤ) * (v * w).im⟩ := by
     rw [Zsqrtd.ext_iff]
     simp only [Zsqrtd.re_mul, Zsqrtd.im_mul]
-    constructor
-    · rw [hre, him]
-      ring
-    · rw [hre, him]
-      ring
+    constructor <;> (
+      rw [hre, him]
+      ring)
   rw [hz, key]
 
 /- ### Values of the explicit character at the rational integers and its zeros -/
@@ -6949,122 +5935,6 @@ lemma tsum_div_four {a : ℤ} {ε : GaussianInt → GaussianInt} (hε : leadH_Go
   unfold leadH_coeff
   simp
 
-theorem exists_hecke_char (a0 : ℤ) (ha0 : a0 ≠ 0) :
-    ∃ m : ℕ, 0 < m ∧
-      ∃ χ : MulChar (GaussianInt ⧸ Ideal.span ({(m : GaussianInt)} : Set GaussianInt)) ℂ,
-        let q := Ideal.Quotient.mk (Ideal.span ({(m : GaussianInt)} : Set GaussianInt))
-        (∀ k : ℤ, IsUnit (q (k : GaussianInt)) →
-          χ (q (k : GaussianInt)) = if k % 4 = 1 then 1 else -1) ∧
-        ∀ n : ℕ,
-          (∑' z : GaussianInt, if z.norm = (n : ℤ) then χ (q z) * GaussianInt.toComplex z else 0) / 4 =
-            ((leadH_coeff (leadH_eps a0) n : ℤ) : ℂ) := by
-  have hε : leadH_Good a0 (leadH_eps a0) := leadH_good_eps a0 ha0
-  have hnat : 0 < a0.natAbs := Int.natAbs_pos.mpr ha0
-  have h4 : 4 ∣ 8 * a0.natAbs := ⟨2 * a0.natAbs, by ring⟩
-  have hper : ∀ x y k : ℤ,
-      leadH_eps a0 ⟨x + ((8 * a0.natAbs : ℕ) : ℤ) * k, y⟩ = leadH_eps a0 ⟨x, y⟩ ∧
-      leadH_eps a0 ⟨x, y + ((8 * a0.natAbs : ℕ) : ℤ) * k⟩ = leadH_eps a0 ⟨x, y⟩ := by
-    intro x y k
-    obtain ⟨s, hs⟩ : ∃ s : ℤ, ((8 * a0.natAbs : ℕ) : ℤ) * k = 8 * a0 * s := by
-      rcases le_total 0 a0 with h | h
-      · refine ⟨k, ?_⟩
-        rw [Nat.cast_mul, Int.natCast_natAbs, abs_of_nonneg h]
-        norm_num
-      · refine ⟨-k, ?_⟩
-        rw [Nat.cast_mul, Int.natCast_natAbs, abs_of_nonpos h]
-        push_cast
-        ring
-    rw [hs]
-    exact leadH_eps_periodic a0 x y s
-  -- a Gaussian integer at which the character does not vanish is a unit modulo `8 * |a0|`
-  have hnon : ∀ z : GaussianInt, chiZ (leadH_eps a0) z ≠ 0 →
-      IsUnit (Ideal.Quotient.mk
-        (Ideal.span ({((8 * a0.natAbs : ℕ) : GaussianInt)} : Set GaussianInt)) z) := by
-    intro z hz
-    rcases Int.emod_two_eq_zero_or_one (z.re + z.im) with hp | hp
-    · exact absurd (chiZ_even _ hp) hz
-    obtain ⟨u, α, hu, h1, h2, rfl⟩ := exists_unit_mul hp
-    rw [chiZ_unit_mul _ hu h1 h2] at hz
-    have hα : leadH_eps a0 α ≠ 0 := right_ne_zero_of_mul hz
-    apply isUnit_mk
-    rw [Zsqrtd.norm_mul, isU_norm hu, one_mul]
-    have hodd : α.norm % 4 = 1 := by
-      rw [Zsqrtd.norm_def]
-      exact cm2E_mod_norm h1 h2
-    have hcop : Nat.Coprime (8 * a0.natAbs) α.norm.natAbs := by
-      refine Nat.coprime_of_dvd fun p hp hpm hpn ↦ ?_
-      have hpn' : (p : ℤ) ∣ α.norm := Int.natCast_dvd.mpr hpn
-      by_cases hp2 : p = 2
-      · subst hp2
-        obtain ⟨c, hc⟩ := hpn'
-        push_cast at hc
-        omega
-      · rcases (Nat.Prime.dvd_mul hp).mp hpm with h8 | ha
-        · have h8' : p ∣ 2 ^ 3 := by
-            norm_num
-            exact h8
-          exact hp2 ((Nat.prime_dvd_prime_iff_eq hp Nat.prime_two).mp (hp.dvd_of_dvd_pow h8'))
-        · exact eps_ne_zero ha0 hα p hp hp2 (Int.natCast_dvd.mpr ha) hpn'
-    have h3 := Nat.Coprime.isCoprime hcop.symm
-    rw [Int.natCast_natAbs] at h3
-    rcases abs_choice α.norm with h | h
-    · rwa [h] at h3
-    · rw [h] at h3
-      exact (IsCoprime.neg_left_iff _ _).mp h3
-  refine ⟨8 * a0.natAbs, by omega, chi hε h4 hper hnon, ?_⟩
-  intro q
-  have hchi : ∀ z : GaussianInt, chi hε h4 hper hnon (q z) =
-      GaussianInt.toComplex (chiZ (leadH_eps a0) z) := chi_apply hε h4 hper hnon
-  refine ⟨?_, ?_⟩
-  · -- the rational integers
-    intro k hk
-    have hcop := not_dvd_of_isUnit_mk hk
-    have hk2 : k % 2 = 1 := by
-      by_contra h
-      have h2 : (2 : ℤ) ∣ k := by omega
-      have h3 := hcop 2 ⟨4 * (a0.natAbs : ℤ), by push_cast; ring⟩ h2
-      exact absurd h3 (by decide)
-    have hq : ∀ n : ℤ, (n = k ∨ n = -k) → ∀ q : ℕ, q.Prime → q ≠ 2 → (q : ℤ) ∣ a0 →
-        ¬ (q : ℤ) ∣ n := by
-      intro n hn q hq _ hqa hqn
-      have hqk : (q : ℤ) ∣ k := by
-        rcases hn with rfl | rfl
-        · exact hqn
-        · exact (dvd_neg).mp hqn
-      have hqm : (q : ℤ) ∣ ((8 * a0.natAbs : ℕ) : ℤ) := by
-        rw [Nat.cast_mul, Int.natCast_natAbs]
-        exact Dvd.dvd.mul_left ((dvd_abs _ _).mpr hqa) _
-      have h3 := hcop q hqm hqk
-      rw [Int.isUnit_iff] at h3
-      have hq1 := hq.one_lt
-      omega
-    rw [hchi]
-    by_cases hk4 : k % 4 = 1
-    · rw [if_pos hk4]
-      have h1 := chiZ_unit_mul (leadH_eps a0) (u := 1) (α := (k : GaussianInt)) (Or.inl rfl)
-        (by rw [Zsqrtd.re_intCast]; exact hk4) (by rw [Zsqrtd.im_intCast]; rfl)
-      rw [one_mul, star_one, one_mul, eps_intCast a0 (hq k (Or.inl rfl))] at h1
-      rw [h1, map_one]
-    · rw [if_neg hk4]
-      have h1 := chiZ_unit_mul (leadH_eps a0) (u := -1) (α := ((-k : ℤ) : GaussianInt))
-        (Or.inr (Or.inl rfl)) (by rw [Zsqrtd.re_intCast]; omega)
-        (by rw [Zsqrtd.im_intCast]; rfl)
-      rw [eps_intCast a0 (hq (-k) (Or.inr rfl))] at h1
-      have e : (-1 : GaussianInt) * ((-k : ℤ) : GaussianInt) = (k : GaussianInt) := by
-        push_cast
-        ring
-      rw [e] at h1
-      rw [h1, star_neg, star_one, mul_one, map_neg, map_one]
-  · -- the norm sums
-    intro n
-    have h1 := tsum_div_four hε n
-    rw [← h1]
-    show (∑' z : GaussianInt, if z.norm = (n : ℤ) then
-      chi hε h4 hper hnon (q z) * GaussianInt.toComplex z else 0) / 4 = _
-    congr 2
-    funext z
-    rw [hchi]
-
 end OMAStep
 
 namespace OMAH1Solution
@@ -7220,13 +6090,12 @@ private lemma exists_hecke_char_explicit (a0 : ℤ) (ha0 : a0 ≠ 0) :
     by_cases hk4 : k % 4 = 1
     · rw [if_pos hk4]
       have h1 := chiZ_unit_mul (leadH_eps a0) (u := 1) (α := (k : GaussianInt)) (Or.inl rfl)
-        (by rw [Zsqrtd.re_intCast]; exact hk4) (by rw [Zsqrtd.im_intCast]; rfl)
+        (by rw [Zsqrtd.re_intCast]; exact hk4)
       rw [one_mul, star_one, one_mul, eps_intCast a0 (hq k (Or.inl rfl))] at h1
       rw [h1, map_one]
     · rw [if_neg hk4]
       have h1 := chiZ_unit_mul (leadH_eps a0) (u := -1) (α := ((-k : ℤ) : GaussianInt))
         (Or.inr (Or.inl rfl)) (by rw [Zsqrtd.re_intCast]; omega)
-        (by rw [Zsqrtd.im_intCast]; rfl)
       rw [eps_intCast a0 (hq (-k) (Or.inr rfl))] at h1
       have e : (-1 : GaussianInt) * ((-k : ℤ) : GaussianInt) = (k : GaussianInt) := by
         push_cast; ring

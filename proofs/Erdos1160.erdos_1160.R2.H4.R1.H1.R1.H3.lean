@@ -60,6 +60,8 @@ import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.NormNum
 import Mathlib.Tactic.Positivity
 import Mathlib.Tactic.Ring
+set_option maxRecDepth 8192 in
+section
 
 /-!
 # Proof of `Erdos1160.erdos_1160.R2.H4.R1.H1.R1.H3`
@@ -85,8 +87,6 @@ Proves `Erdos1160.g (2 ^ a * p ^ b) ≤ Erdos1160.g (2 ^ m)` for all `1 ≤ a`, 
   reused from `proofs/Erdos1160.erdos_1160.R2.H1.lean`.
 * `OMA.BurnsidePaQb` / `OMA.TwoPrimeSolvability` (Burnside's `p ^ a q ^ b` theorem):
   reused from `proofs/Erdos1160.erdos_1160.variants.sum.R2.H2.R1.H3.R1.H2.R3.H1.lean`
-  (adapted from @DPS0340, PR #86808, commit 4fc6053efbf1d84955b027840d3bee5d73195534;
-  credit @alexbesp18; Apache-2.0).
 -/
 
 -- Source module LargeRange
@@ -108,7 +108,6 @@ private def checkOffset (i : Nat) : Bool :=
   let d := 2*m/3
   decide (LargeComparison m d (m-d))
 
-set_option maxRecDepth 8192 in
 private theorem checkAll : (List.range 238).all checkOffset = true := by
   decide +kernel
 
@@ -223,12 +222,6 @@ def squareMap {d r : Nat} (c : Fin d → Fin d → Vec r) (x : Vec d) : Vec r :=
 def mul {d r : Nat} (c : Fin d → Fin d → Vec r)
     (g h : Vec d × Vec r) : Vec d × Vec r :=
   (plus g.1 h.1, plus (plus g.2 h.2) (pairing c g.1 h.1))
-
-theorem lift_square {d r : Nat} (c : Fin d → Fin d → Vec r) (x : Vec d) (w : Vec r) :
-    mul c (x,w) (x,w) = (fun _ => false, squareMap c x) := by
-  apply Prod.ext
-  · funext s; simp [mul, plus]
-  · funext s; simp [mul, plus, squareMap]
 
 theorem diagonal {d r : Nat} (c : Fin d → Fin d → Vec r) (i : Fin d) :
     squareMap c (basis i) = c i i := by
@@ -477,19 +470,6 @@ theorem square_relation (x : BitVec d) :
   have eq := congrArg Prod.snd (f.mul (x,0) (x,0))
   simpa only [B.square,C.square,base,fiber] using eq
 
-theorem base_leftInverse (g : ProductMap C B)
-    (hg : ∀ w, C.SquareProduct (0,w)) (hi : ∀ z, g.toFun (f.toFun z) = z)
-    (x : BitVec d) : g.base (f.base x) = x := by
-  have eq := congrArg Prod.fst (hi (x,0))
-  exact (g.first_coord hg (f.toFun (x,0)).1 (f.toFun (x,0)).2).symm.trans eq
-
-theorem fiber_leftInverse (g : ProductMap C B)
-    (hb : ∀ w, B.SquareProduct (0,w)) (hi : ∀ z, g.toFun (f.toFun z) = z)
-    (w : BitVec r) : g.fiber (f.fiber w) = w := by
-  have eq := congrArg Prod.snd (hi (0,w))
-  rw [f.on_fiber hb] at eq
-  exact eq
-
 end ProductMap
 end Erdos1160.BinaryForm
 
@@ -533,22 +513,6 @@ def form {d r : Nat} (c : Fin d → Fin d → Vec r) : BinaryForm d r where
 theorem square_eval {d r : Nat} (c : Fin d → Fin d → Vec r) (x : Vec d) :
     (form c).eval (pack x) (pack x) = pack (squareMap c x) := by
   simp [form, squareMap]
-
-theorem recover_coefficient {d r : Nat} {c c' : Fin d → Fin d → Vec r}
-    (h : ∀ x : BitVec d, (form c).eval x x = (form c').eval x x)
-    {i j : Fin d} (hij : i ≤ j) : c i j = c' i j := by
-  apply coefficients_of_square _ hij
-  funext x
-  have e := congrArg unpack (h (pack x))
-  simpa only [square_eval, unpack_pack] using e
-
-theorem recover_from_group_squares {d r : Nat} {c c' : Fin d → Fin d → Vec r}
-    (h : ∀ x : BitVec d,
-      (form c).mul (x,0) (x,0) = (form c').mul (x,0) (x,0))
-    {i j : Fin d} (hij : i ≤ j) : c i j = c' i j := by
-  apply recover_coefficient _ hij
-  intro x
-  simpa only [BinaryForm.square] using congrArg Prod.snd (h x)
 
 end Erdos1160Certificate.TriangularForm
 
@@ -596,10 +560,6 @@ theorem basis_images_of_tag {d e : Nat} {f g : Vec d → Vec e}
   funext j
   simpa only [decode_cell] using congrArg (fun w => unpack w (cell i j)) h
 
-theorem additive_tag_injective {d e : Nat} {f g : Vec d → Vec e}
-    (hf : Additive f) (hg : Additive g) (h : tag f = tag g) : f = g :=
-  additive_eq_of_basis hf hg (basis_images_of_tag h)
-
 /-- The bit-vector version consumes the quotient-change function directly. -/
 def wordTag {d e : Nat} (f : BitVec d → BitVec e) : BitVec (d*e) :=
   tag (fun x => unpack (f (pack x)))
@@ -610,16 +570,6 @@ theorem word_basis_of_tag {d e : Nat} {f g : BitVec d → BitVec e}
   have hi := basis_images_of_tag (f:=fun x => unpack (f (pack x)))
     (g:=fun x => unpack (g (pack x))) h i
   simpa only [pack_unpack] using congrArg pack hi
-
-theorem word_tag_injective {d e : Nat} {f g : BitVec d → BitVec e}
-    (hf : ∀ x y, f (x ^^^ y) = f x ^^^ f y)
-    (hg : ∀ x y, g (x ^^^ y) = g x ^^^ g y) (h : wordTag f = wordTag g) : f = g := by
-  have eq := additive_tag_injective
-    (f:=fun x => unpack (f (pack x))) (g:=fun x => unpack (g (pack x)))
-    (fun x y => by simp [hf]) (fun x y => by simp [hg]) h
-  funext w
-  have out := congrArg pack (congrFun eq (unpack w))
-  simpa only [pack_unpack] using out
 
 end Erdos1160Certificate.BasisTag
 
@@ -662,16 +612,6 @@ theorem span_value (x : BitVec d) : B.SquareSpan (B.eval x x) := by
 theorem span_polarization (x y : BitVec d) :
     B.SquareSpan ((B.eval (x ^^^ y) (x ^^^ y) ^^^ B.eval x x) ^^^ B.eval y y) :=
   B.span_add (B.span_add (B.span_value _) (B.span_value _)) (B.span_value _)
-
-theorem product_iff_zero_first (hspan : ∀ w, B.SquareSpan w) (z : Carrier d r) :
-    B.SquareProduct z ↔ z.1=0 := by
-  constructor
-  · exact B.squareProduct_fst
-  · obtain ⟨x,w⟩ := z
-    intro h
-    change x=0 at h
-    subst x
-    exact (B.span_iff_product w).mp (hspan w)
 
 def prefixValue (w : BitVec r) : Nat → BitVec r
   | 0 => 0
@@ -803,9 +743,6 @@ def entry {r s : Nat} (w : BitVec (s*r)) (row : Fin r) :
   | .inl i => decide (row = i)
   | .inr j => w.getLsbD (j.val*r + row.val)
 
-theorem identity_block {r s : Nat} (w : BitVec (s*r)) (i j : Fin r) :
-    entry w i (.inl j) = decide (i = j) := rfl
-
 theorem recover_word {r s : Nat} {u v : BitVec (s*r)}
     (same : ∀ i j, entry u i j = entry v i j) : u = v := by
   apply BitVec.eq_of_getLsbD_eq_iff.mpr
@@ -925,18 +862,6 @@ def productMapOfMulEquiv (f : B.GroupCarrier ≃* C.GroupCarrier) : ProductMap B
     (productMapOfMulEquiv f).toFun ((productMapOfMulEquiv f.symm).toFun x) = x :=
   f.apply_symm_apply x
 
-theorem equiv_base_leftInverse (f : B.GroupCarrier ≃* C.GroupCarrier)
-    (hC : ∀ w, C.SquareProduct (0,w)) :
-    Function.LeftInverse (productMapOfMulEquiv f.symm).base (productMapOfMulEquiv f).base :=
-  (productMapOfMulEquiv f).base_leftInverse (productMapOfMulEquiv f.symm) hC
-    (inverse_productMap_apply f)
-
-theorem equiv_fiber_leftInverse (f : B.GroupCarrier ≃* C.GroupCarrier)
-    (hB : ∀ w, B.SquareProduct (0,w)) :
-    Function.LeftInverse (productMapOfMulEquiv f.symm).fiber (productMapOfMulEquiv f).fiber :=
-  (productMapOfMulEquiv f).fiber_leftInverse (productMapOfMulEquiv f.symm) hB
-    (inverse_productMap_apply f)
-
 end Erdos1160.BinaryForm
 
 -- Source module CodeFamily
@@ -1032,7 +957,6 @@ namespace Erdos1160Certificate.OfficialCount
 open CategoryTheory
 
 -- These three lemmas are from the merged reduction Erdos1160.erdos_1160.R2
--- by @wojcik-kacper and establish finiteness without any external assumptions.
 lemma finiteGrp_iso_of_mulEquiv {G H : FiniteGrp.{0}} (e : G ≃* H) : Nonempty (G ≅ H) :=
   ⟨{ hom := FiniteGrp.ofHom e.toMonoidHom
      inv := FiniteGrp.ofHom e.symm.toMonoidHom
@@ -1125,10 +1049,6 @@ noncomputable def representative {ι : Type*} [Finite ι] (F : ι → FiniteGrp.
   apply Subtype.ext
   exact h
 
-theorem representative_injective {ι : Type*} [Finite ι] (F : ι → FiniteGrp.{0}) :
-    Function.Injective (representative F) :=
-  Function.LeftInverse.injective (label_representative F)
-
 noncomputable def toRepresentative {ι : Type*} [Finite ι] (F : ι → FiniteGrp.{0}) (i : ι) :
     F i ≃* F (representative F (label F i)) :=
   (mulEquiv_of_finiteGrp_iso ((label_eq_iff F _ _).1 (label_representative F _).symm).some).some
@@ -1203,15 +1123,6 @@ theorem square_sup_lower (m : ℕ) :
       (show 1 ≤ (classesOfOrder (2^m)).ncard from by
         simpa using normalized_square_lower m 0 (m*(m+1)/2) (by simp))
 
-/-- Combines the range supremum with any independent rank-based group count
-in exactly the form specified by the reduction's H2. -/
-theorem square_max_lower (m : ℕ) (hrank : m ≤ (classesOfOrder (2^m)).ncard) :
-    (let exponent := (Finset.range (m + 1)).sup fun d =>
-      let r := m - d
-      r * (d * (d + 1) / 2 - r) - d ^ 2
-     max m (2 ^ exponent)) ≤ (classesOfOrder (2^m)).ncard :=
-  max_le hrank (square_sup_lower m)
-
 end Erdos1160Certificate
 
 -- Source module HallAt
@@ -1250,15 +1161,6 @@ theorem action_pow_inner (x : G) (l : ℕ) (hx : x^l ∈ H) :
   rw [← map_pow]
   exact MulAut.conjNormal_val (H := H) (h := ⟨x^l,hx⟩)
 
-theorem lift_power_fixed (x : G) (l : ℕ) (hx : x^l ∈ H) :
-    action H x (⟨x^l,hx⟩ : H) = ⟨x^l,hx⟩ := by
-  apply Subtype.ext
-  change x*x^l*x⁻¹=x^l
-  rw [← pow_succ', pow_succ, mul_inv_cancel_right]
-
-theorem mem_of_coset_pow (x : G) (l : ℕ) (hl : (x : G ⧸ H)^l=1) : x^l ∈ H :=
-  (QuotientGroup.eq_one_iff _).mp ((QuotientGroup.mk_pow H x l).trans hl)
-
 /-- The conjugation map restricted to the kernel factors through the quotient
 after projecting to the outer automorphisms. -/
 def outerAction : G ⧸ H →* (MulAut H ⧸ inner H) :=
@@ -1270,23 +1172,6 @@ def outerAction : G ⧸ H →* (MulAut H ⧸ inner H) :=
 
 @[simp] theorem outerAction_mk (x : G) :
     outerAction H (x : G ⧸ H) = (action H x : MulAut H ⧸ inner H) := rfl
-
-theorem outer_order_dvd (x : G) (l : ℕ) (hl : (x : G ⧸ H)^l = 1) :
-    orderOf ((action H x : MulAut H) : MulAut H ⧸ inner H) ∣ l := by
-  apply orderOf_dvd_of_pow_eq_one
-  rw [← outerAction_mk, ← map_pow, hl, map_one]
-
-/-- Choosing an actual automorphism representative of the same outer action
-can always be realized by changing the lift inside its original coset. -/
-theorem adjust_lift (x : G) (alpha : MulAut H)
-    (ho : (alpha : MulAut H ⧸ inner H) = (action H x : MulAut H ⧸ inner H)) :
-    ∃ y : G, (y : G ⧸ H) = (x : G ⧸ H) ∧ action H y = alpha := by
-  obtain ⟨h, hinner⟩ := (QuotientGroup.eq_iff_div_mem.mp ho : alpha / action H x ∈ inner H)
-  refine ⟨(h:G)*x, ?_, ?_⟩
-  · rw [QuotientGroup.mk_mul, (QuotientGroup.eq_one_iff _).mpr h.property, one_mul]
-  · change MulAut.conjNormal ((h:G)*x) = alpha
-    rw [map_mul, MulAut.conjNormal_val, hinner]
-    exact div_mul_cancel _ _
 
 end Erdos1160Certificate.LiftAction
 
@@ -1446,7 +1331,6 @@ theorem inner_of_coprime_indices (K : I → Subgroup G)
     ext y; simp [MulAut.conj_apply, mul_assoc]
   rw [← hg', hcomp, ← Subgroup.map_map, show (K i).map (MulAut.conj u).toMonoidHom = _ from hfix]
 
-
 /-- Intersect all complements other than the one labelled by the desired prime. -/
 def rest (K : I → Subgroup G) (i : I) : Subgroup G := ⨅ j : {j : I // j ≠ i}, K j.val
 
@@ -1506,55 +1390,6 @@ namespace Erdos1160Certificate.SylowRestrictions
 open Subgroup
 
 variable {H : Type*} [Group H] [Finite H] {p q : ℕ} [Fact p.Prime] [Fact q.Prime]
-
-def pairTuple (P : Sylow p H) (Q : Sylow q H) : Bool → Subgroup H
-  | false => P
-  | true => Q
-
-/-- Independent conjugators for two complementary Sylows can be chosen equal. -/
-theorem pair_inner (P : Sylow p H) (Q : Sylow q H)
-    (hcomp : IsComplement' (P : Subgroup H) (Q : Subgroup H)) :
-    InnerTransitive (pairTuple P Q) := by
-  intro a
-  obtain ⟨g,hg⟩ := MulAction.exists_smul_eq H P (P.mapSurjective (f:=a.toMonoidHom) a.surjective)
-  obtain ⟨h,hh⟩ := MulAction.exists_smul_eq H Q (Q.mapSurjective (f:=a.toMonoidHom) a.surjective)
-  obtain ⟨⟨u,v⟩, huv⟩ := hcomp.2 (g⁻¹*h)
-  change (u:H)*(v:H)=g⁻¹*h at huv
-  have equ : g*(u:H) = h*((v:H)⁻¹) := by
-    calc
-      _ = g*((u:H)*(v:H))*(v:H)⁻¹ := by group
-      _ = _ := by rw [huv]; group
-  refine ⟨g*(u:H),?_⟩
-  intro i
-  cases i with
-  | false =>
-    have hu : (u:H) • P = P := Sylow.smul_eq_iff_mem_normalizer.mpr (Subgroup.le_normalizer u.property)
-    have he : (g*(u:H)) • P = P.mapSurjective (f:=a.toMonoidHom) a.surjective := by rw [mul_smul,hu,hg]
-    exact congrArg Sylow.toSubgroup he.symm
-  | true =>
-    have hv : ((v:H)⁻¹) • Q = Q := Sylow.smul_eq_iff_mem_normalizer.mpr
-      (Subgroup.le_normalizer (Q.inv_mem v.property))
-    have he : (g*(u:H)) • Q = Q.mapSurjective (f:=a.toMonoidHom) a.surjective := by rw [equ,mul_smul,hv,hh]
-    exact congrArg Sylow.toSubgroup he.symm
-
-omit [Finite H] [Fact p.Prime] [Fact q.Prime] in
-theorem pair_generates (P : Sylow p H) (Q : Sylow q H)
-    (hcomp : IsComplement' (P : Subgroup H) (Q : Subgroup H)) :
-    closure (⋃ i, (pairTuple P Q i : Set H)) = ⊤ := by
-  apply eq_top_iff.mpr
-  intro g _
-  obtain ⟨⟨u,v⟩,rfl⟩ := hcomp.2 g
-  exact mul_mem (subset_closure (Set.mem_iUnion.mpr ⟨false,u.property⟩))
-    (subset_closure (Set.mem_iUnion.mpr ⟨true,v.property⟩))
-
-theorem pair_outer_dvd (P : Sylow p H) (Q : Sylow q H)
-    (hc : Nat.card P * Nat.card Q = Nat.card H) (hcop : Nat.Coprime (Nat.card P) (Nat.card Q)) :
-    Nat.card (MulAut H ⧸ LiftAction.inner H) ∣ Nat.card (MulAut P) * Nat.card (MulAut Q) := by
-  have comp := isComplement'_of_coprime hc hcop
-  have h := outer_card_dvd (pairTuple P Q) (pair_generates P Q comp) (pair_inner P Q comp)
-  rw [Fintype.prod_bool] at h
-  rw [mul_comm]
-  exact h
 
 end Erdos1160Certificate.SylowRestrictions
 
@@ -1626,34 +1461,11 @@ theorem gl_block_order_dvd (q : ℕ) [Fact q.Prime] {d a : ℕ} (hda : d ≤ a) 
     rw [hadd, Nat.mul_add, Nat.mul_one, pow_add, ← Nat.mul_assoc, gl_order_next]
     exact (Nat.mul_dvd_mul ih (Nat.pow_dvd_pow q hda)).trans (dvd_mul_left _ _)
 
-theorem gl_order_dvd_of_le (q : ℕ) [Fact q.Prime] {d a : ℕ} (hda : d ≤ a) :
-    glOrder q d ∣ glOrder q a :=
-  (dvd_mul_right _ _).trans (gl_block_order_dvd q hda)
-
-theorem gl_valuation_mono (q p : ℕ) [Fact q.Prime] :
-    Monotone (fun d => (glOrder q d).factorization p) := by
-  intro d a h
-  exact (Nat.factorization_le_iff_dvd (show glOrder q d ≠ 0 from Nat.card_pos.ne')
-    (show glOrder q a ≠ 0 from Nat.card_pos.ne')).2 (gl_order_dvd_of_le q h) p
-
 /-- The generator-lift divisibility suffices to bound the entire automorphism order by divisibility,
 including its defining-prime part, by GL in the full logarithmic order dimension. -/
 theorem aut_dvd_gl_full (P : Type*) [Group P] (q : ℕ) [Fact q.Prime] {d a : ℕ}
     (hda : d ≤ a) (h : Nat.card (MulAut P) ∣ glOrder q d * q^(d*(a-d))) :
     Nat.card (MulAut P) ∣ glOrder q a := h.trans (gl_block_order_dvd q hda)
-
-theorem aut_valuation_of_generator_lifts (P : Type*) [Group P] [Finite P]
-    (q p : ℕ) [Fact q.Prime] {d a : ℕ} (hda : d ≤ a)
-    (h : Nat.card (MulAut P) ∣ glOrder q d * q^(d*(a-d))) :
-    (Nat.card (MulAut P)).factorization p ≤
-      if p = q then a*(a-1)/2 else ∑ i ∈ Finset.range a, (q^(i+1)-1).factorization p := by
-  have hle := (Nat.factorization_le_iff_dvd
-    (show Nat.card (MulAut P) ≠ 0 from Nat.card_pos.ne')
-    (show glOrder q a ≠ 0 from Nat.card_pos.ne')).2 (aut_dvd_gl_full P q hda h) p
-  split_ifs with he
-  · subst p
-    rwa [gl_valuation_same] at hle
-  · rwa [gl_valuation_distinct _ _ _ he] at hle
 
 end Erdos1160Certificate.Upper
 
@@ -1691,25 +1503,6 @@ end Erdos1160Certificate.Upper
 -- Source module PairOrders
 namespace Erdos1160Certificate.Upper
 open SylowRestrictions
-
-theorem two_prime_multiplicities {n p q a b : ℕ} (hp : p.Prime) (hq : q.Prime)
-    (hne : p ≠ q) (h : n=p^a*q^b) :
-    n.factorization p=a ∧ n.factorization q=b := by
-  subst n
-  rw [Nat.factorization_mul (pow_ne_zero _ hp.ne_zero) (pow_ne_zero _ hq.ne_zero)]
-  simp [hp.factorization_pow, hq.factorization_pow, hne, Ne.symm hne]
-
-theorem two_prime_outer_aut_dvd (H : Type*) [Group H] [Finite H] {p q : ℕ}
-    [hp : Fact p.Prime] [hq : Fact q.Prime] (hne : p≠q) (a b : ℕ)
-    (card : Nat.card H=p^a*q^b) (P : Sylow p H) (Q : Sylow q H) :
-    Nat.card (MulAut H ⧸ LiftAction.inner H) ∣ Nat.card (MulAut P)*Nat.card (MulAut Q) := by
-  have hval := two_prime_multiplicities hp.out hq.out hne card
-  have hcP : Nat.card P=p^a := P.card_eq_multiplicity.trans (congrArg _ hval.1)
-  have hcQ : Nat.card Q=q^b := Q.card_eq_multiplicity.trans (congrArg _ hval.2)
-  apply pair_outer_dvd P Q
-  · rw [hcP,hcQ,card]
-  · rw [hcP,hcQ]
-    exact ((Nat.coprime_primes hp.out hq.out).mpr hne).pow_left _ |>.pow_right _
 
 end Erdos1160Certificate.Upper
 
@@ -1839,18 +1632,6 @@ namespace Erdos1160Certificate.FrattiniGenerators
 open Subgroup
 
 variable {G : Type*} [Group G] [Finite G]
-
-/-- Any tuple whose image generates the Frattini quotient generates the group itself. -/
-theorem lift_generating_tuple {ι : Type*} (x : ι → G)
-    (h : Subgroup.closure (Set.range (fun i => QuotientGroup.mk' (frattini G) (x i))) = ⊤) :
-    Subgroup.closure (Set.range x) = ⊤ := by
-  let q := QuotientGroup.mk' (frattini G)
-  have hh : (Subgroup.closure (Set.range x)).map q = ⊤ := by
-    rw [MonoidHom.map_closure, ← Set.range_comp]
-    exact h
-  apply frattini_nongenerating
-  have he := congrArg (Subgroup.comap q) hh
-  simpa [Subgroup.comap_map_eq, q] using he
 
 private theorem conditions_at_maximal {p : ℕ} [Fact p.Prime] (hG : IsPGroup p G)
     (M : Subgroup G) (hm : IsCoatom M) :
@@ -2019,17 +1800,6 @@ theorem pgroup_aut_card_dvd_gl {p a : ℕ} [Fact p.Prime] (P : Type*) [Group P] 
   obtain ⟨d, ⟨e⟩, cq, au⟩ := FrattiniLinear.frattini_structure (IsPGroup.of_card hP)
   exact pgroup_aut_aux hP e cq au
 
-theorem pgroup_aut_valuation_le {q a : ℕ} [Fact q.Prime] (P : Type*) [Group P] [Finite P]
-    (hP : Nat.card P = q^a) (p : ℕ) :
-    (Nat.card (MulAut P)).factorization p ≤
-      if p = q then a*(a-1)/2 else ∑ i ∈ Finset.range a, (q^(i+1)-1).factorization p := by
-  have h := (Nat.factorization_le_iff_dvd (show Nat.card (MulAut P) ≠ 0 from Nat.card_pos.ne')
-    (show glOrder q a ≠ 0 from Nat.card_pos.ne')).2 (pgroup_aut_card_dvd_gl P hP) p
-  split_ifs with hp
-  · subst p
-    rwa [gl_valuation_same] at h
-  · rwa [gl_valuation_distinct _ _ _ hp] at h
-
 end Erdos1160Certificate.Upper
 
 -- Source module OuterGL
@@ -2048,22 +1818,6 @@ theorem outer_bound_of_tuple (S : (i : (Nat.card H).primeFactors) → Sylow i.va
   intro i _
   let _ : Fact i.val.Prime := ⟨Nat.prime_of_mem_primeFactors i.property⟩
   exact pgroup_aut_card_dvd_gl (S i) (S i).card_eq_multiplicity
-
-/-- The complete numerical bound in the two-prime case; no Hall tuple
-hypothesis appears in this theorem. -/
-theorem two_prime_outer_valuation {p q : ℕ} [hp : Fact p.Prime] [hq : Fact q.Prime]
-    (hne : p≠q) (a b : ℕ) (card : Nat.card H=p^a*q^b) (s : ℕ) :
-    (Nat.card (MulAut H ⧸ LiftAction.inner H)).factorization s ≤ localVal s p a + localVal s q b := by
-  let P : Sylow p H := default
-  let Q : Sylow q H := default
-  have hv := two_prime_multiplicities hp.out hq.out hne card
-  have hp' := pgroup_aut_card_dvd_gl P (P.card_eq_multiplicity.trans (congrArg _ hv.1))
-  have hq' := pgroup_aut_card_dvd_gl Q (Q.card_eq_multiplicity.trans (congrArg _ hv.2))
-  have h := (two_prime_outer_aut_dvd H hne a b card P Q).trans (Nat.mul_dvd_mul hp' hq')
-  have hpz : glOrder p a ≠ 0 := Nat.card_pos.ne'
-  have hqz : glOrder q b ≠ 0 := Nat.card_pos.ne'
-  have hle := (Nat.factorization_le_iff_dvd Nat.card_pos.ne' (mul_ne_zero hpz hqz)).2 h s
-  simpa only [Nat.factorization_mul hpz hqz, Finsupp.add_apply, gl_localVal] using hle
 
 end Erdos1160Certificate.Upper
 
@@ -2281,7 +2035,6 @@ theorem p_kernel_exists {t : ℕ} (hN : Nat.card N = p^t)
   · apply Subgroup.eq_of_le_of_card_ge (Subgroup.map_le_iff_le_comap.mpr hKA)
     rw [coprime_quotient_map_card N K (hN ▸ hKp.pow_left t),hkB]
 
-
 /-- With common quotient image, two Hall p-complements complement the same
 normal abelian subgroup of the preimage; the conjugator lifts to G. -/
 theorem p_kernel_conjugate [IsMulCommutative N] {t : ℕ} (hN : Nat.card N = p^t)
@@ -2355,14 +2108,6 @@ theorem kernel_le_hall (hN : p.Coprime (Nat.card N)) {H : Subgroup G} (hH : Hall
       _ = N.relIndex H * (H.relIndex S * u) := by rw [hu]; ac_rfl
   have one := Nat.eq_one_of_dvd_coprimes (hN.pow_left e) d₁ d₂
   exact le_sup_right.trans (Subgroup.relIndex_eq_one.mp one)
-
-theorem hall_map (hN : p.Coprime (Nat.card N)) {H : Subgroup G} (hH : HallAt p H) :
-    HallAt p (H.map (QuotientGroup.mk' N)) := by
-  refine ⟨hH.1.coprime_dvd_right (H.card_map_dvd _), ?_⟩
-  obtain ⟨e,he⟩ := hH.2
-  refine ⟨e, ?_⟩
-  rw [Subgroup.index_map_eq _ (QuotientGroup.mk'_surjective N), he]
-  simpa using kernel_le_hall N hN hH
 
 omit [Finite G] in
 theorem hall_comap (hN : p.Coprime (Nat.card N)) {L : Subgroup (G ⧸ N)}
@@ -2560,13 +2305,6 @@ def coordinates : π.ker × Fin l ≃ G where
 
 @[simp] theorem coordinates_apply (h : π.ker) (i : Fin l) :
     coordinates π x hx (h,i) = (h : G) * x^i.val := rfl
-
-/-- Surjectivity supplies the lifted generator required to construct the coordinates. -/
-theorem exists_coordinates (hπ : Function.Surjective π) :
-    ∃ x : G, ∃ e : π.ker × Fin l ≃ G, π x = Multiplicative.ofAdd (1 : ZMod l) ∧
-        ∀ h i, e (h,i) = (h : G) * x^i.val := by
-  obtain ⟨x,hx⟩ := hπ (Multiplicative.ofAdd 1)
-  exact ⟨x, coordinates π x hx, hx, coordinates_apply π x hx⟩
 
 end Erdos1160Certificate.CyclicCoordinates
 
@@ -2972,22 +2710,6 @@ theorem class_has_rep (P : Sylow p K) {x : K} (hx : x ^ p = 1) :
     exact ⟨x,hQ (mem_zpowers x),rfl⟩
   · exact (isConj_iff.mpr ⟨a,rfl⟩).symm
 
-/-- The number of types of outer actions of order dividing p is bounded
-by the p-part of the group order. Here K may in particular be Out(H). -/
-theorem class_count (K : Type*) [Group K] [Finite K] (p : ℕ) [Fact p.Prime] :
-    (ConjClasses.mk '' {x : K | x^p=1}).ncard ≤ p^(Nat.card K).factorization p := by
-  classical
-  let P : Sylow p K := default
-  have hsub : ConjClasses.mk '' {x : K | x ^ p = 1} ⊆ ConjClasses.mk '' (P : Set K) := by
-    rintro c ⟨x,hx,rfl⟩
-    exact class_has_rep P hx
-  calc
-    _ ≤ (ConjClasses.mk '' (P : Set K)).ncard :=
-      Set.ncard_le_ncard hsub ((Set.toFinite (P : Set K)).image _)
-    _ ≤ (P : Set K).ncard := Set.ncard_image_le
-    _ = Nat.card P := Nat.card_coe_set_eq _ |>.symm
-    _ = _ := P.card_eq_multiplicity
-
 end Erdos1160Certificate.OuterChoices
 
 -- Source module ExtensionUpper
@@ -3099,16 +2821,6 @@ theorem class_eq_iff {J L : FiniteGrp.{0}} :
 theorem replace_kernel {P : Type} [Group P] (X J : FiniteGrp.{0}) (π : X →* P) :
     classOf J = classOf (FiniteGrp.of π.ker) ↔ Nonempty (J ≃* π.ker) :=
   class_eq_iff (J:=J) (L:=FiniteGrp.of π.ker)
-
-theorem extensionsOf_congr {J L : FiniteGrp.{0}} (h : classOf J = classOf L) (p : ℕ) :
-    extensionsOf J p = extensionsOf L p := by
-  obtain ⟨e⟩ := class_eq_iff.mp h
-  ext q
-  constructor
-  · rintro ⟨X, ⟨π, hp, ⟨g⟩⟩, rfl⟩
-    exact ⟨X,⟨π,hp,⟨e.symm.trans g⟩⟩,rfl⟩
-  · rintro ⟨X, ⟨π, hp, ⟨g⟩⟩, rfl⟩
-    exact ⟨X,⟨π,hp,⟨e.trans g⟩⟩,rfl⟩
 
 theorem kernel_card_mul {p : ℕ} (X : FiniteGrp.{0})
     (π : X →* Multiplicative (ZMod p)) (hsurj : Function.Surjective π) :
@@ -3547,14 +3259,6 @@ theorem scaledBudget_le (m : ℕ) (hm : 62≤ m) (ht : m<300) :
   rw [hr,Nat.mul_sub,Nat.sub_sub,← sq,Nat.add_comm (r^2) (d^2)] at he
   exact hb.trans (Nat.mul_le_mul_left _ he)
 
-theorem large_from_nat {m x : ℕ} (hm : 62≤ m) (ht : m<300)
-    (h : x^budgetScale ≤ 2^scaledBudget m) : x ≤ (classesOfOrder (2^m)).ncard := by
-  apply le_trans _ (square_sup_lower m)
-  apply (Nat.pow_le_pow_iff_left (by decide : budgetScale≠0)).mp
-  change _ ≤ (2^(squareExponent m))^budgetScale
-  rw [← pow_mul,Nat.mul_comm (squareExponent m)]
-  exact h.trans (Nat.pow_le_pow_right (by decide) (scaledBudget_le m hm ht))
-
 theorem realBudget_le (m : ℕ) (hm : 62≤ m) (ht : m<300) :
     realBudget m ≤ (squareExponent m : ℝ) := by
   have hb := scaledBudget_le m hm ht
@@ -3659,42 +3363,6 @@ end Erdos1160Certificate.Upper
 -- Source module CubicEnvelope
 namespace Erdos1160Certificate.Envelope
 
-def cross {ι : Type*} [LinearOrder ι] (s : Finset ι) (x : ι → ℝ) : ℝ :=
-  ∑ i ∈ s, ∑ j ∈ s, if i < j then x i * x j else 0
-
-theorem square_decomp {ι : Type*} [LinearOrder ι] (s : Finset ι) (x : ι → ℝ) :
-    (∑ i ∈ s, x i)^2 = (∑ i ∈ s, (x i)^2) + 2 * cross s x := by
-  classical
-  have sym :
-      (∑ i ∈ s, ∑ j ∈ s, if j < i then x j * x i else 0) = cross s x := Finset.sum_comm
-  have term (i j : ι) : x i*x j =
-      (if i=j then x i^2 else 0)+(if i < j then x i*x j else 0)+(if j < i then x j*x i else 0) := by
-    rcases lt_trichotomy i j with h|h|h
-    · simp [h,h.ne,h.not_gt]
-    · simp [h,pow_two]
-    · simp [h,h.ne',h.not_gt,mul_comm]
-  calc
-    _ = ∑ i ∈ s, ∑ j ∈ s, x i*x j := by rw [pow_two,Finset.sum_mul_sum]
-    _ = ∑ i ∈ s, ∑ j ∈ s, ((if i=j then x i^2 else 0)+(if i < j then x i*x j else 0)+(if j < i then x j*x i else 0)) :=
-      Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun j _ => term i j
-    _ = _ := by
-      simp only [Finset.sum_add_distrib,sym]
-      have diag : (∑ i ∈ s, ∑ j ∈ s, if i=j then x i^2 else 0) = ∑ i ∈ s, x i^2 := by
-        apply Finset.sum_congr rfl
-        intro i hi
-        simp [hi]
-      rw [diag]
-      unfold cross
-      ring
-
-theorem cross_nonneg {ι : Type*} [LinearOrder ι] (s : Finset ι) (x : ι → ℝ)
-    (hx : ∀ i∈s, 0 ≤ x i) : 0 ≤ cross s x := by
-  apply Finset.sum_nonneg
-  intro i hi
-  apply Finset.sum_nonneg
-  intro j hj
-  split <;> first | exact mul_nonneg (hx i hi) (hx j hj) | exact le_rfl
-
 /-- This choice of coefficient admits a simple rational lower bound:
 log₂(3) ≤ 8/5 since 3^5 ≤ 2^8. -/
 noncomputable def cubicConstant : ℝ := 1/(6*(Real.logb 2 3)^2)
@@ -3709,38 +3377,6 @@ theorem constant_lower : (1/16 : ℝ) ≤ cubicConstant := by
   apply (le_div_iff₀ (by positivity)).mpr
   nlinarith [sq_nonneg ((8:ℝ)/5 - Real.logb 2 3),
     mul_nonneg (show 0≤(8:ℝ)/5 - Real.logb 2 3 by linarith) (show 0≤(8:ℝ)/5 + Real.logb 2 3 by linarith)]
-
-/-- The algebraic form allows any coefficient C and any uniform pair
-cost B satisfying B ≤ 2CX. -/
-theorem absorb_cross {ι : Type*} [LinearOrder ι] (s : Finset ι) (x : ι → ℝ)
-    (hx : ∀ i∈s, 0 ≤ x i) (C B : ℝ) (hc : 0 ≤ C)
-    (hb : B ≤ 2*C*∑ i ∈ s, x i) :
-    C*(∑ i ∈ s, (x i)^3) + B*cross s x ≤ C*(∑ i ∈ s, x i)^3 := by
-  let X := ∑ i∈s, x i
-  have hsum : ∑ i∈s, (x i)^3 ≤ X*∑ i∈s, (x i)^2 := by
-    rw [Finset.mul_sum]
-    apply Finset.sum_le_sum
-    intro i hi
-    have hle : x i ≤ X := Finset.single_le_sum hx hi
-    calc
-      _ = x i * (x i)^2 := by ring
-      _ ≤ _ := mul_le_mul_of_nonneg_right hle (sq_nonneg _)
-  have hcross := mul_le_mul_of_nonneg_right hb (cross_nonneg s x hx)
-  have hdiag := mul_le_mul_of_nonneg_left hsum hc
-  have hd : X^2 = (∑ i∈s,(x i)^2) + 2*cross s x := square_decomp s x
-  change C*_ + B*_ ≤ C*X^3
-  change B*cross s x ≤ 2*C*X*cross s x at hcross
-  calc
-    _ ≤ C*(X*∑ i∈s,(x i)^2) + 2*C*X*cross s x := add_le_add hdiag hcross
-    _ = C*X*((∑ i∈s,(x i)^2)+2*cross s x) := by ring
-    _ = C*X^3 := by rw [←hd]; ring
-
-theorem solvable_cubic_envelope {ι : Type*} [LinearOrder ι] (s : Finset ι) (x : ι → ℝ)
-    (hx : ∀ i∈s, 0 ≤ x i) (hX : 12 ≤ ∑ i∈s, x i) :
-    cubicConstant*(∑ i∈s, (x i)^3) + (3/2:ℝ)*cross s x ≤ cubicConstant*(∑ i∈s, x i)^3 := by
-  have hC := constant_lower
-  apply absorb_cross s x hx _ _ (by linarith)
-  nlinarith [mul_nonneg (sub_nonneg.mpr hC) (show 0≤∑ i∈s,x i by linarith)]
 
 end Erdos1160Certificate.Envelope
 
@@ -3761,7 +3397,7 @@ theorem weights_pos (n : ℕ) : 0<factorWeights n := by
   intro p hp
   exact pow_pos (Nat.prime_of_mem_primeFactors hp).pos _
 
-theorem dyadic_log_bounds {n m : ℕ} (hm : 13 ≤ m) (lo : 2^(m-1)<n) (hi : n<2^m) :
+theorem dyadic_log_bounds {n m : ℕ} (lo : 2^(m-1)<n) (hi : n<2^m) (hm : 13 ≤ m := by omega) :
     12 ≤ Real.logb 2 n ∧ Real.logb 2 n ≤ m := by
   have hN : (0:ℝ)<n := by exact_mod_cast Nat.zero_lt_of_lt lo
   have h12 : (2:ℝ)^12 ≤ n := by exact_mod_cast (Nat.pow_le_pow_right (by decide : 0<2) (by omega : 12≤ m-1)).trans lo.le
@@ -3773,7 +3409,7 @@ theorem from_weight_envelope {n m : ℕ} (hm : 62≤ m) (ht : m<300) (lo : 2^(m-
     (b : Real.logb 2 (factorWeights n) ≤ cubicConstant*(Real.logb 2 n)^3) :
     (solvableClasses n).ncard ≤ (OfficialCount.classesOfOrder (2^m)).ncard := by
   have hn := Nat.zero_lt_of_lt lo
-  obtain ⟨hl,hm'⟩ := dyadic_log_bounds (by omega) lo hi
+  obtain ⟨hl,hm'⟩ := dyadic_log_bounds lo hi
   apply large_solvable_from_logb hn.ne' hm ht
   rw [Nat.cast_mul,Real.logb_mul (by exact_mod_cast (Nat.multinomial_pos _ _).ne' : (factorOrderings n:ℝ)≠0)
     (by exact_mod_cast (weights_pos n).ne')]
@@ -3929,53 +3565,6 @@ theorem cross_log_directed (n p q k : ℕ) (hp : p.Prime) (hp3 : 3≤p)
   have h₂ := mul_le_mul_of_nonneg_right dR logp
   linarith only [h₁,h₂]
 
-theorem cross_pair_log_bound (n p q : ℕ) (hp : p.Prime) (hq : q.Prime)
-    (hp3 : 3≤p) (hpq : p<q) :
-    Real.logb 2 p * (n.factorization p : ℝ) * crossMass n p q +
-      Real.logb 2 q * (n.factorization q : ℝ) * crossMass n q p ≤
-    (3/2 : ℝ) * ((n.factorization p:ℝ) * Real.logb 2 p) *
-      ((n.factorization q:ℝ) * Real.logb 2 q) := by
-  have hq3 : 3≤q := by omega
-  have oddq := hq.odd_iff.mpr hq3
-  obtain ⟨u,hu⟩ := oddq
-  have hq5 : 5≤q := by omega
-  have pR : (3:ℝ)≤p := by exact_mod_cast hp3
-  have qR : (5:ℝ)≤q := by exact_mod_cast hq5
-  have lp : (3:ℝ)/2 ≤ Real.logb 2 p := by
-    have h : (2:ℝ)^3 ≤ (p:ℝ)^2 := by nlinarith
-    have hh := Real.logb_le_logb_of_le (b:=2) (by norm_num) (by norm_num) h
-    simp only [Real.logb_pow] at hh
-    norm_num [Real.logb_self_eq_one] at hh
-    linarith
-  have lq : (9:ℝ)/4 ≤ Real.logb 2 q := by
-    have h : (2:ℝ)^9 ≤ (q:ℝ)^4 :=
-      (by norm_num : (2:ℝ)^9 ≤ (5:ℝ)^4).trans (pow_le_pow_left₀ (by norm_num) qR _)
-    have hh := Real.logb_le_logb_of_le (b:=2) (by norm_num) (by norm_num) h
-    simp only [Real.logb_pow] at hh
-    norm_num [Real.logb_self_eq_one] at hh
-    linarith
-  let a := (n.factorization p : ℝ)
-  let b := (n.factorization q : ℝ)
-  let P := Real.logb 2 p
-  let Q := Real.logb 2 q
-  have ha : 0≤a := by dsimp [a]; positivity
-  have hb : 0≤b := by dsimp [b]; positivity
-  have h₁ := mul_le_mul_of_nonneg_left
-    (cross_log_directed n p q 2 hp hp3 hq hpq.ne (by omega)) ha
-  have h₂ := mul_le_mul_of_nonneg_left
-    (cross_log_directed n q p 4 hq hq3 hp hpq.ne' (by omega)) hb
-  have Ppos : 0 ≤ P := by dsimp [P]; linarith only [lp]
-  have Qpos : 0 ≤ Q := by dsimp [Q]; linarith only [lq]
-  have coeff : 5*Q/4 + 3*P/2 ≤ 3/2*P*Q := by
-    change 3/2 ≤ P at lp
-    change 9/4 ≤ Q at lq
-    nlinarith only [mul_nonneg (sub_nonneg.mpr lp) Qpos, mul_nonneg Ppos (sub_nonneg.mpr lq)]
-  have h₃ := mul_le_mul_of_nonneg_left coeff (mul_nonneg ha hb)
-  change P*a*_ + Q*b*_ ≤ 3/2*(a*P)*(b*Q)
-  change a * ((2:ℝ) * (P*_)) ≤ a * (b*(2*Q+P)) at h₁
-  change b * ((4:ℝ) * (Q*_)) ≤ b * (a*(4*P+Q)) at h₂
-  linarith only [h₁, h₂, h₃]
-
 end Erdos1160Certificate.Upper
 
 -- Source module PrimeMassLogs
@@ -4076,48 +3665,6 @@ end Erdos1160Certificate.Upper
 namespace Erdos1160Certificate.Upper
 open Envelope Finset
 
-theorem odd_weight_bound (n : ℕ) (ho : Odd n) (hlo : 12 ≤ Real.logb 2 n) :
-    Real.logb 2 (factorWeights n) ≤ cubicConstant * (Real.logb 2 n)^3 := by
-  let s := n.primeFactors
-  let x := primeMass n
-  have ge3 (p : ℕ) (h : p ∈ s) : 3≤p := by
-    have hpr := Nat.prime_of_mem_primeFactors h
-    have hdvd := Nat.dvd_of_mem_primeFactors h
-    have h2 := hpr.two_le
-    obtain ⟨k,hk⟩ := ho
-    by_contra! neg
-    have e : p=2 := by omega
-    subst p
-    omega
-  have hx (p : ℕ) (h : p∈s) : 0 ≤ x p := by
-    dsimp [x,primeMass]
-    apply mul_nonneg (by positivity)
-    exact Real.logb_nonneg (by norm_num) (by exact_mod_cast (show 1≤p by have := ge3 p h; omega))
-  have sumx : ∑ i∈s,x i = Real.logb 2 n := sum_prime_mass_eq_log n
-  have di : ∑ i∈s,diagonalCost n i ≤ cubicConstant*(∑ i∈s,(x i)^3) := by
-    rw [Finset.mul_sum]
-    exact Finset.sum_le_sum (fun i hi => same_prime_mass (ge3 i hi) _)
-  have pa : (∑ i∈s,∑ j∈s,if i<j then directedCost n i j+directedCost n j i else 0) ≤
-      (3/2:ℝ)*cross s x := by
-    unfold cross
-    simp only [mul_sum]
-    apply Finset.sum_le_sum
-    intro i hi
-    apply Finset.sum_le_sum
-    intro j hj
-    by_cases hij : i<j
-    · simp only [if_pos hij]
-      simpa only [directedCost,x,primeMass,mul_left_comm,mul_comm,mul_assoc] using
-        cross_pair_log_bound n i j (Nat.prime_of_mem_primeFactors hi) (Nat.prime_of_mem_primeFactors hj) (ge3 i hi) hij
-    · simp [hij]
-  rw [logWeight_decomposition]
-  exact (add_le_add di pa).trans (sumx ▸ solvable_cubic_envelope s x hx (sumx ▸ hlo))
-
-theorem complete_large_interval {n m : ℕ} (hm : 62≤ m) (ht : m<300) (ho : Odd n)
-    (lo : 2^(m-1)<n) (hi : n<2^m) :
-    (solvableClasses n).ncard ≤ (OfficialCount.classesOfOrder (2^m)).ncard :=
-  from_weight_envelope hm ht lo hi (odd_weight_bound n ho (dyadic_log_bounds (by omega) lo hi).1)
-
 end Erdos1160Certificate.Upper
 
 -- Source module AsymptoticSolvable
@@ -4159,7 +3706,7 @@ theorem from_weight_envelope_unbounded {n m : ℕ} (hm : 300≤ m) (lo : 2^(m-1)
     (b : Real.logb 2 (factorWeights n) ≤ cubicConstant*(Real.logb 2 n)^3) :
     (solvableClasses n).ncard ≤ (OfficialCount.classesOfOrder (2^m)).ncard := by
   have hn := Nat.zero_lt_of_lt lo
-  obtain ⟨hl,hm'⟩ := dyadic_log_bounds (by omega) lo hi
+  obtain ⟨hl,hm'⟩ := dyadic_log_bounds lo hi
   apply large_solvable_from_logb_unbounded hn.ne' hm
   rw [Nat.cast_mul,Real.logb_mul (by exact_mod_cast (Nat.multinomial_pos _ _).ne' : (factorOrderings n:ℝ)≠0)
     (by exact_mod_cast (weights_pos n).ne')]
@@ -4170,11 +3717,6 @@ theorem from_weight_envelope_unbounded {n m : ℕ} (hm : 300≤ m) (lo : 2^(m-1)
     simp [cubicConstant,div_eq_mul_inv,mul_comm]
   rw [←he]
   linarith [log_order_cost hn]
-
-theorem infinite_odd_solvable_orders {n m : ℕ} (hm : 300≤ m) (ho : Odd n)
-    (lo : 2^(m-1)<n) (hi : n<2^m) :
-    (solvableClasses n).ncard ≤ (classesOfOrder (2^m)).ncard :=
-  from_weight_envelope_unbounded hm lo hi (odd_weight_bound n ho (dyadic_log_bounds (by omega) lo hi).1)
 
 end Erdos1160Certificate.Upper
 
@@ -4190,11 +3732,6 @@ Section 1: In a finite nonabelian simple group whose order has at most two disti
 divisors, there exists a non-identity element whose conjugacy class has prime-power size `p^r`
 with `r ≥ 1`.
 -/
-
-lemma finite_sylow (S : Type*) [Group S] [Finite S] (p : ℕ) [Fact p.Prime] :
-    Finite (Sylow p S) :=
-  Finite.of_injective (fun P : Sylow p S => (P.toSubgroup : Set S))
-    (fun _ _ h => Sylow.ext (SetLike.coe_injective h))
 
 lemma not_card_prime_pow {S : Type*} [Group S] [Finite S] [IsSimpleGroup S]
     (hnc : ¬ IsMulCommutative S) (p k : ℕ) (hp : p.Prime)
@@ -4363,7 +3900,7 @@ showing `σ.character g = ∑ i, ζ i` with `ζ i ^ N = 1` and rigidity `∀ i, 
 -/
 
 lemma subsingleton_of_finrank_eq_zero {V : Type*} [AddCommGroup V] [Module ℂ V]
-    [FiniteDimensional ℂ V] (h : Module.finrank ℂ V = 0) : Subsingleton V :=
+    [FiniteDimensional ℂ V] (h : Module.finrank ℂ V = 0 := by omega) : Subsingleton V :=
   (Module.finrank_zero_iff (R := ℂ) (M := V)).mp h
 
 lemma trace_eq_zero_of_subsingleton {V : Type*} [AddCommGroup V] [Module ℂ V]
@@ -4482,7 +4019,7 @@ lemma char_sum_roots_of_comm {H : Type*} [CommGroup H] [Finite H]
         let d₂ := Module.finrank ℂ W₂.toSubmodule
         have hd1_pos : 0 < d₁ := by
           by_contra hd10
-          have hsub1 : Subsingleton W₁.toSubmodule := subsingleton_of_finrank_eq_zero (by omega)
+          have hsub1 : Subsingleton W₁.toSubmodule := subsingleton_of_finrank_eq_zero
           apply hW₁_ne_bot
           ext x
           constructor
@@ -4492,7 +4029,7 @@ lemma char_sum_roots_of_comm {H : Type*} [CommGroup H] [Finite H]
           · intro hx; rw [(Submodule.mem_bot ℂ).mp hx]; exact W₁.toSubmodule.zero_mem
         have hd2_pos : 0 < d₂ := by
           by_contra hd20
-          have hsub2 : Subsingleton W₂.toSubmodule := subsingleton_of_finrank_eq_zero (by omega)
+          have hsub2 : Subsingleton W₂.toSubmodule := subsingleton_of_finrank_eq_zero
           have hW2_bot : W₂ = ⊥ := by
             ext x; constructor
             · intro hx
@@ -4710,7 +4247,7 @@ lemma isTrivial_of_coprime_conjClass {S V : Type*} [Group S] [Fintype S] [IsSimp
   let d := Module.finrank ℂ V
   have hd_pos : 0 < d := by
     by_contra hd0
-    have : Subsingleton V := subsingleton_of_finrank_eq_zero (by omega)
+    have : Subsingleton V := subsingleton_of_finrank_eq_zero
     rw [Representation.character, trace_eq_zero_of_subsingleton] at hchar_ne0
     exact hchar_ne0 rfl
   let z_map : V →ₗ[ℂ] V := ∑ x : Cls, σ x.1
@@ -5242,13 +4779,13 @@ lemma decompose_into_irreducibles {S : Type*} [Group S] [Fintype S] (n : ℕ) :
         have hsum_dim := subrep_isCompl_finrank_add hc
         have hd1_pos : 0 < Module.finrank ℂ A₁.toSubmodule := by
           by_contra hd0
-          have hsub : Subsingleton A₁.toSubmodule := subsingleton_of_finrank_eq_zero (by omega)
+          have hsub : Subsingleton A₁.toSubmodule := subsingleton_of_finrank_eq_zero
           apply hA₁_ne_bot; ext x; constructor
           · intro hx; exact (Submodule.mem_bot ℂ).mpr (congrArg Subtype.val (Subsingleton.elim (⟨x, hx⟩ : A₁.toSubmodule) 0))
           · intro hx; rw [(Submodule.mem_bot ℂ).mp hx]; exact A₁.toSubmodule.zero_mem
         have hd2_pos : 0 < Module.finrank ℂ A₂.toSubmodule := by
           by_contra hd0
-          have hsub : Subsingleton A₂.toSubmodule := subsingleton_of_finrank_eq_zero (by omega)
+          have hsub : Subsingleton A₂.toSubmodule := subsingleton_of_finrank_eq_zero
           have hA2_bot : A₂ = ⊥ := by
             ext x; constructor
             · intro hx; exact (Submodule.mem_bot ℂ).mpr (congrArg Subtype.val (Subsingleton.elim (⟨x, hx⟩ : A₂.toSubmodule) 0))
