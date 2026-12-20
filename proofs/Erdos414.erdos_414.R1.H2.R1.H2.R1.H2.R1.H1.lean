@@ -1,4 +1,6 @@
 import OMAReductions.R_Erdos414_erdos_414_R1_H2_R1_H2_R1_H2_R1
+open Function (iterate_succ_apply)
+open Nat (mem_divisors)
 
 /-!
 Generic kernel check. `g n = n + τ(n)` counts divisor pairs `d ≤ √n` (`card_div`); `mt` walks two
@@ -36,7 +38,7 @@ theorem card_div (n B : ℕ) (hn : n ≠ 0) (hB : n < B * B) : n.divisors.card =
       (range B).filter (fun d => d ∣ n ∧ p d) = n.divisors.filter p := by
     intro p _ hp
     ext d
-    simp only [mem_filter, mem_range, Nat.mem_divisors]
+    simp only [mem_filter, mem_range, mem_divisors]
     constructor
     · rintro ⟨-, h1, h2⟩; exact ⟨⟨h1, hn⟩, h2⟩
     · rintro ⟨⟨h1, -⟩, h2⟩
@@ -48,10 +50,10 @@ theorem card_div (n B : ℕ) (hn : n ≠ 0) (hB : n < B * B) : n.divisors.card =
   have hs : (n.divisors.filter (fun d => n < d * d)).card =
       (n.divisors.filter (fun d => d * d < n)).card := by
     refine card_bij' (fun d _ => n / d) (fun d _ => n / d) ?_ ?_
-      (fun d hd => Nat.div_div_self (Nat.mem_divisors.1 (mem_filter.1 hd).1).1 hn)
-      (fun d hd => Nat.div_div_self (Nat.mem_divisors.1 (mem_filter.1 hd).1).1 hn) <;>
+      (fun d hd => Nat.div_div_self (mem_divisors.1 (mem_filter.1 hd).1).1 hn)
+      (fun d hd => Nat.div_div_self (mem_divisors.1 (mem_filter.1 hd).1).1 hn) <;>
     · intro d hd
-      simp only [mem_filter, Nat.mem_divisors] at hd ⊢
+      simp only [mem_filter, mem_divisors] at hd ⊢
       obtain ⟨⟨⟨e, rfl⟩, -⟩, h2⟩ := hd
       have h0 : 0 < d := Nat.pos_of_ne_zero (by rintro rfl; simp at hn)
       rw [Nat.mul_div_cancel_left e h0]
@@ -89,9 +91,9 @@ theorem mt_sound : ∀ k x y, mt k x y = true → ∃ i j : ℕ, h^[i] x = h^[j]
     · exact ⟨0, 0, rfl⟩
     · split at e
       · obtain ⟨i, j, e⟩ := ih _ _ e
-        exact ⟨i + 1, j, by rw [Function.iterate_succ_apply, hg a1 a2, e]⟩
+        exact ⟨i + 1, j, by rw [iterate_succ_apply, hg a1 a2, e]⟩
       · obtain ⟨i, j, e⟩ := ih _ _ e
-        exact ⟨i, j + 1, by rw [Function.iterate_succ_apply, hg a3 a4, e]⟩
+        exact ⟨i, j + 1, by rw [iterate_succ_apply, hg a3 a4, e]⟩
 
 def all (N : ℕ) (p : ℕ → Bool) : Bool := Nat.rec true (fun i r => p i && r) N
 
@@ -124,30 +126,33 @@ theorem range_ok (a b F : ℕ) (hb : b < 16384) (H : ∀ n, a < n → n ≤ b �
     rcases this with e | e
     · have hgn : h n = g n := hg (by omega) (by omega)
       have hn : n < g n := by
-        rw [← hgn, h]; exact Nat.lt_add_of_pos_right (Finset.card_pos.2 ⟨1, by simp; omega⟩)
+        rw [← hgn, h]; exact Nat.lt_add_of_pos_right (card_pos.2 ⟨1, by simp; omega⟩)
       obtain ⟨i, j, e'⟩ := ih (b - g n) (by omega) (g n) rfl (by omega) e
-      exact ⟨i + 1, j, by rw [Function.iterate_succ_apply, hgn, e']⟩
+      exact ⟨i + 1, j, by rw [iterate_succ_apply, hgn, e']⟩
     · exact mt_sound F n 1 e
 
-theorem c0 : all 1000 (fun i => ok 16000 2000 (6001 + i)) = true := by decide +kernel
+theorem ckd1 (ν3 : _) (h : all 1000 (fun i => ok 16000 2000 (ν3 + i)) = true := by decide +kernel) :
+    all 1000 (fun i => ok 16000 2000 (ν3 + i)) = true := h
 
-theorem c1 : all 1000 (fun i => ok 16000 2000 (7001 + i)) = true := by decide +kernel
+def c0 := ckd1 6001
 
-theorem c2 : all 1000 (fun i => ok 16000 2000 (8001 + i)) = true := by decide +kernel
+def c1 := ckd1 7001
 
-theorem c3 : all 1000 (fun i => ok 16000 2000 (9001 + i)) = true := by decide +kernel
+def c2 := ckd1 8001
 
-theorem c4 : all 1000 (fun i => ok 16000 2000 (10001 + i)) = true := by decide +kernel
+def c3 := ckd1 9001
 
-theorem c5 : all 1000 (fun i => ok 16000 2000 (11001 + i)) = true := by decide +kernel
+def c4 := ckd1 10001
 
-theorem c6 : all 1000 (fun i => ok 16000 2000 (12001 + i)) = true := by decide +kernel
+def c5 := ckd1 11001
 
-theorem c7 : all 1000 (fun i => ok 16000 2000 (13001 + i)) = true := by decide +kernel
+def c6 := ckd1 12001
 
-theorem c8 : all 1000 (fun i => ok 16000 2000 (14001 + i)) = true := by decide +kernel
+def c7 := ckd1 13001
 
-theorem c9 : all 1000 (fun i => ok 16000 2000 (15001 + i)) = true := by decide +kernel
+def c8 := ckd1 14001
+
+def c9 := ckd1 15001
 
 end OMA.E414
 

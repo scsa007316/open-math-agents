@@ -1,5 +1,7 @@
 import OMAReductions.R_oeis_a066881_R1
 import Mathlib
+open Nat (totient_prime)
+open Finset (range)
 
 namespace OMA.A066881aux
 
@@ -9,25 +11,28 @@ theorem sm {a b : ℕ} (h : Nat.Coprime a b) : sigma 1 (a * b) = sigma 1 a * sig
   isMultiplicative_sigma.map_mul_of_coprime h
 
 theorem spp {p : ℕ} (i : ℕ) (hp : p.Prime) :
-    sigma 1 (p ^ i) = ∑ k ∈ Finset.range (i + 1), p ^ k :=
+    sigma 1 (p ^ i) = ∑ k ∈ range (i + 1), p ^ k :=
   sigma_one_apply_prime_pow hp
 
-theorem p271 : Nat.Prime 271 := by norm_num
-theorem p449 : Nat.Prime 449 := by norm_num
-theorem p191 : Nat.Prime 191 := by norm_num
-theorem p1301 : Nat.Prime 1301 := by norm_num
-theorem p4159 : Nat.Prime 4159 := by norm_num
-theorem p5 : Nat.Prime 5 := by norm_num
-theorem p7 : Nat.Prime 7 := by norm_num
-theorem p11 : Nat.Prime 11 := by norm_num
-theorem p13 : Nat.Prime 13 := by norm_num
-theorem p19 : Nat.Prime 19 := by norm_num
+theorem ckd1 (ν0 : _) (h : Nat.Prime ν0 := by norm_num) :
+    Nat.Prime ν0 := h
+
+def p271 := ckd1 271
+def p449 := ckd1 449
+def p191 := ckd1 191
+def p1301 := ckd1 1301
+def p4159 := ckd1 4159
+def p5 := ckd1 5
+def p7 := ckd1 7
+def p11 := ckd1 11
+def p13 := ckd1 13
+def p19 := ckd1 19
 
 /-! ### m = 4, k = 121679 = 271 * 449 -/
 
 theorem t4 : Nat.totient 121679 = 120960 := by
   rw [show (121679 : ℕ) = 271 * 449 by norm_num, Nat.totient_mul,
-    Nat.totient_prime p271, Nat.totient_prime p449]
+    totient_prime p271, totient_prime p449]
   decide +kernel
 
 theorem s4a : sigma 1 120960 = 489600 := by
@@ -45,7 +50,7 @@ theorem s4b : sigma 1 121679 = 122400 := by
 
 theorem t5 : Nat.totient 1033474069 = 1027026000 := by
   rw [show (1033474069 : ℕ) = 191 * (1301 * 4159) by norm_num, Nat.totient_mul,
-    Nat.totient_mul, Nat.totient_prime p191, Nat.totient_prime p1301, Nat.totient_prime p4159]
+    Nat.totient_mul, totient_prime p191, totient_prime p1301, totient_prime p4159]
   all_goals decide +kernel
 
 theorem s5a : sigma 1 1027026000 = 5199667200 := by

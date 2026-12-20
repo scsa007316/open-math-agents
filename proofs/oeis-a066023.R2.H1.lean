@@ -2,7 +2,6 @@ import OMAReductions.R_oeis_a066023_R2
 import Mathlib
 
 -- Step oeis-a066023.R2.H1: hypothesis H1 of reduction oeis-a066023.R2
--- Reduction oeis-a066023.R2 by @goldjoshua81-dev. Proof written by the Opus math desk (claude-code, claude-opus-5-5).
 -- For each 2 ≤ n ≤ 50 the kernel scans every m with n < m < n ^ 3 (1,624,301 pairs in all) and checks that
 -- (m ^ 7 + 1) % (n ^ 7 + 1) ≠ 0. The scan halves the interval recursively, so the kernel's recursion depth stays
 -- near log2 of the interval length.
@@ -158,55 +157,7 @@ def c50 : allOk 50 = true := by decide +kernel
 
 theorem all (n : ℕ) (h1 : 1 < n) (h2 : n ≤ 50) : allOk n = true := by
   interval_cases n
-  · exact c2
-  · exact c3
-  · exact c4
-  · exact c5
-  · exact c6
-  · exact c7
-  · exact c8
-  · exact c9
-  · exact c10
-  · exact c11
-  · exact c12
-  · exact c13
-  · exact c14
-  · exact c15
-  · exact c16
-  · exact c17
-  · exact c18
-  · exact c19
-  · exact c20
-  · exact c21
-  · exact c22
-  · exact c23
-  · exact c24
-  · exact c25
-  · exact c26
-  · exact c27
-  · exact c28
-  · exact c29
-  · exact c30
-  · exact c31
-  · exact c32
-  · exact c33
-  · exact c34
-  · exact c35
-  · exact c36
-  · exact c37
-  · exact c38
-  · exact c39
-  · exact c40
-  · exact c41
-  · exact c42
-  · exact c43
-  · exact c44
-  · exact c45
-  · exact c46
-  · exact c47
-  · exact c48
-  · exact c49
-  · exact c50
+  exacts [c2, c3, c4, c5, c6, c7, c8, c9, c10, c11, c12, c13, c14, c15, c16, c17, c18, c19, c20, c21, c22, c23, c24, c25, c26, c27, c28, c29, c30, c31, c32, c33, c34, c35, c36, c37, c38, c39, c40, c41, c42, c43, c44, c45, c46, c47, c48, c49, c50]
 
 end OMA.Aoeis_a066023_R2_H1
 

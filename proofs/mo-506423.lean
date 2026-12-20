@@ -14,7 +14,7 @@ private lemma pow_zero_imp {K : Type} [Field K] {x : K} {n : Nat} (h : x ^ n = 0
   | zero => simp at h
   | succ k ih =>
     have h' : x ^ k * x = 0 := by simpa [pow_succ] using h
-    rcases mul_eq_zero.mp h' with hk | hx
+    rcases mul_eq_zero.1 h' with hk | hx
     · exact ih hk
     · exact hx
 
@@ -184,17 +184,14 @@ lemma sing_locus (K : Type) [Field K] (h2 : (2 : K) ≠ 0) (h3 : (3 : K) ≠ 0) 
     have hp0 : p 0 = 0 := by
       rw [hp2] at hg0
       have hmul : (3 : K) * p 0 ^ 2 = 0 := by linear_combination -hg0
-      exact pow_zero_imp ((mul_eq_zero.mp hmul).resolve_left h3)
+      exact pow_zero_imp ((mul_eq_zero.1 hmul).resolve_left h3)
     exact ⟨hp0, hp1, hp2⟩
   · rintro ⟨hp0, hp1, hp2⟩
     refine ⟨?_, ?_⟩
     · simp [weierstrassPoly, eval4, hp0, hp1, hp2]
     · intro i
       match i with
-      | ⟨0, _⟩ => simp [weierstrassPoly, pderiv, eval4, hp0, hp1, hp2]
-      | ⟨1, _⟩ => simp [weierstrassPoly, pderiv, eval4, hp0, hp1, hp2]
-      | ⟨2, _⟩ => simp [weierstrassPoly, pderiv, eval4, hp0, hp1, hp2]
-      | ⟨3, _⟩ => simp [weierstrassPoly, pderiv, eval4, hp0, hp1, hp2]
+      | ⟨0, _⟩ | ⟨1, _⟩ | ⟨2, _⟩ | ⟨3, _⟩ => simp [weierstrassPoly, pderiv, eval4, hp0, hp1, hp2]
 
 private lemma smooth_of_linear_two {K : Type} [Field K] (h2 : (2 : K) ≠ 0)
     {f : Expr4} (p : Fin 4 → K) (hs : IsSingularPoint K f p)
@@ -252,7 +249,7 @@ private lemma smooth_4 (K : Type) [Field K] (h2 : (2 : K) ≠ 0) (h3 : (3 : K) �
   have hb : p 1 = 0 := hg1.resolve_left h2
   have hc : p 2 = 0 := by
     have hmul : (2 : K) * p 2 = 0 := by linear_combination p 2 * hg2 - 3 * hf + 3 * p 1 * hb
-    exact (mul_eq_zero.mp hmul).resolve_left h2
+    exact (mul_eq_zero.1 hmul).resolve_left h2
   rw [hc] at hg2
   exact one_ne_zero (by linear_combination -hg2)
 
@@ -271,8 +268,8 @@ private lemma smooth_6 (K : Type) [Field K] (h2 : (2 : K) ≠ 0) (h3 : (3 : K) �
   simp [eq6, pderiv, eval4] at hf hg0 hg1 hg2
   have hb : p 1 = 0 := hg1.resolve_left h2
   have hfac : p 0 ^ 2 * p 2 ^ 2 * (4 * p 0 * p 2 + 3) = 0 := by linear_combination -hg2
-  rcases mul_eq_zero.mp hfac with hac | h43
-  · rcases mul_eq_zero.mp hac with ha | hc
+  rcases mul_eq_zero.1 hfac with hac | h43
+  · rcases mul_eq_zero.1 hac with ha | hc
     · have ha0 : p 0 = 0 := pow_zero_imp ha
       rw [ha0] at hg0; exact one_ne_zero (by linear_combination -hg0)
     · have hc0 : p 2 = 0 := pow_zero_imp hc
@@ -283,8 +280,8 @@ private lemma smooth_6 (K : Type) [Field K] (h2 : (2 : K) ≠ 0) (h3 : (3 : K) �
       linear_combination p 0 * hg0 - 3 * hf + 3 * p 1 * hb
     have ha_ne : p 0 ≠ 0 := by
       intro ha0; rw [ha0] at hg0; exact one_ne_zero (by linear_combination -hg0)
-    have he1 : p 0 ^ 2 * p 2 ^ 4 - 1 = 0 := (mul_eq_zero.mp h2a).resolve_left ha_ne
-    have he2 : p 0 * p 2 ^ 3 + 2 = 0 := (mul_eq_zero.mp h3a).resolve_left ha_ne
+    have he1 : p 0 ^ 2 * p 2 ^ 4 - 1 = 0 := (mul_eq_zero.1 h2a).resolve_left ha_ne
+    have he2 : p 0 * p 2 ^ 3 + 2 = 0 := (mul_eq_zero.1 h3a).resolve_left ha_ne
     exact h2 (by linear_combination 4 * he1 - 4 * p 0 * p 2 * he2 + 2 * h43)
 
 private lemma smooth_7 (K : Type) [Field K] (h2 : (2 : K) ≠ 0) (h3 : (3 : K) ≠ 0) :
@@ -302,17 +299,17 @@ private lemma smooth_8 (K : Type) [Field K] (h2 : (2 : K) ≠ 0) (h3 : (3 : K) �
   simp [eq8, pderiv, eval4] at hf hg0 hg1 hg2
   have hb : p 1 = 0 := hg1.resolve_left h2
   have hfac : p 2 ^ 2 * (4 * p 0 ^ 3 * p 2 + 1) = 0 := by linear_combination -hg0
-  rcases mul_eq_zero.mp hfac with hc | h41
+  rcases mul_eq_zero.1 hfac with hc | h41
   · have hc0 : p 2 = 0 := pow_zero_imp hc
     rw [hc0] at hg2; exact one_ne_zero (by linear_combination -hg2)
   · have hc_ne : p 2 ≠ 0 := by
       intro hc0; rw [hc0] at hg2; exact one_ne_zero (by linear_combination -hg2)
     have h2c : p 2 * (p 0 * p 2 + 2) = 0 := by
       linear_combination p 2 * hg2 - 3 * hf + 3 * p 1 * hb
-    have hac : p 0 * p 2 + 2 = 0 := (mul_eq_zero.mp h2c).resolve_left hc_ne
+    have hac : p 0 * p 2 + 2 = 0 := (mul_eq_zero.1 h2c).resolve_left hc_ne
     have hfe : p 2 * (1 + p 0 * p 2 + p 0 ^ 4 * p 2 ^ 2) = 0 := by
       linear_combination -hf + p 1 * hb
-    have he : 1 + p 0 * p 2 + p 0 ^ 4 * p 2 ^ 2 = 0 := (mul_eq_zero.mp hfe).resolve_left hc_ne
+    have he : 1 + p 0 * p 2 + p 0 ^ 4 * p 2 ^ 2 = 0 := (mul_eq_zero.1 hfe).resolve_left hc_ne
     exact h2 (by linear_combination -4 * he + 3 * hac + p 0 * p 2 * h41)
 
 private lemma smooth_9 (K : Type) [Field K] (h2 : (2 : K) ≠ 0) (h3 : (3 : K) ≠ 0) :
@@ -334,7 +331,7 @@ private lemma smooth_10 (K : Type) [Field K] (h2 : (2 : K) ≠ 0) (h3 : (3 : K) 
   have h31 : 3 * p 0 * p 2 + 1 = 0 := by
     linear_combination -4 * p 0 * hf + 4 * p 0 * p 1 * hb + (p 0 * p 2 - 1) * hg2
   have h8 : (2 : K) * (2 * 2) = 0 := by linear_combination 5 * h31 - 3 * h51
-  exact h2 ((mul_eq_zero.mp h8).resolve_right (mul_ne_zero h2 h2))
+  exact h2 ((mul_eq_zero.1 h8).resolve_right (mul_ne_zero h2 h2))
 
 private lemma smooth_11 (K : Type) [Field K] (h2 : (2 : K) ≠ 0) (h3 : (3 : K) ≠ 0) :
     IsSmoothHypersurface K eq11 := by
@@ -352,7 +349,7 @@ private lemma smooth_12 (K : Type) [Field K] (h2 : (2 : K) ≠ 0) (h3 : (3 : K) 
   have hb : p 1 = 0 := hg1.resolve_left h2
   have ha : p 0 = 0 := by
     have hmul : (2 : K) * p 0 = 0 := by linear_combination p 0 * hg0 - 3 * hf + 3 * p 1 * hb
-    exact (mul_eq_zero.mp hmul).resolve_left h2
+    exact (mul_eq_zero.1 hmul).resolve_left h2
   rw [ha] at hg0
   exact one_ne_zero (by linear_combination -hg0)
 
@@ -372,7 +369,7 @@ private lemma smooth_14 (K : Type) [Field K] (h2 : (2 : K) ≠ 0) (h3 : (3 : K) 
   have hb : p 1 = 0 := hg1.resolve_left h2
   have hc : p 2 = 0 := by
     have hmul : (2 : K) * p 2 = 0 := by linear_combination p 2 * hg2 - 3 * hf + 3 * p 1 * hb
-    exact (mul_eq_zero.mp hmul).resolve_left h2
+    exact (mul_eq_zero.1 hmul).resolve_left h2
   rw [hc] at hg2
   exact one_ne_zero (by linear_combination -hg2)
 
@@ -454,10 +451,7 @@ private lemma chart_ok_0 (K : Type) [Field K] (h2 : (2 : K) ≠ 0) (h3 : (3 : K)
   refine ⟨?_, smooth_0 K h2 h3, ?_, ?_⟩
   · intro p j
     match j with
-    | ⟨0, _⟩ => simp [resTree, BlowupTree.leaves, threeOthers, evalBlowupChain, evalElemBlowup, elemBlowupMap, map0, mkMap, eval4, -mul_eq_mul_right_iff, -mul_eq_mul_left_iff]
-    | ⟨1, _⟩ => simp [resTree, BlowupTree.leaves, threeOthers, evalBlowupChain, evalElemBlowup, elemBlowupMap, map0, mkMap, eval4, -mul_eq_mul_right_iff, -mul_eq_mul_left_iff]
-    | ⟨2, _⟩ => simp [resTree, BlowupTree.leaves, threeOthers, evalBlowupChain, evalElemBlowup, elemBlowupMap, map0, mkMap, eval4, -mul_eq_mul_right_iff, -mul_eq_mul_left_iff]
-    | ⟨3, _⟩ => simp [resTree, BlowupTree.leaves, threeOthers, evalBlowupChain, evalElemBlowup, elemBlowupMap, map0, mkMap, eval4, -mul_eq_mul_right_iff, -mul_eq_mul_left_iff]
+    | ⟨0, _⟩ | ⟨1, _⟩ | ⟨2, _⟩ | ⟨3, _⟩ => simp [resTree, BlowupTree.leaves, threeOthers, evalBlowupChain, evalElemBlowup, elemBlowupMap, map0, mkMap, eval4, -mul_eq_mul_right_iff, -mul_eq_mul_left_iff]
   · intro p; simp [weierstrassPoly, map0, mkMap, exc0, eq0, eval4]; ring
   · intro p; left; simp [jacobianDet4, det4, det3, map0, mkMap, exc0, pderiv, eval4]; ring
 
@@ -469,10 +463,7 @@ private lemma chart_ok_1 (K : Type) [Field K] (h2 : (2 : K) ≠ 0) (h3 : (3 : K)
   refine ⟨?_, smooth_1 K h2 h3, ?_, ?_⟩
   · intro p j
     match j with
-    | ⟨0, _⟩ => simp [resTree, BlowupTree.leaves, threeOthers, evalBlowupChain, evalElemBlowup, elemBlowupMap, map1, mkMap, eval4, -mul_eq_mul_right_iff, -mul_eq_mul_left_iff]; ring
-    | ⟨1, _⟩ => simp [resTree, BlowupTree.leaves, threeOthers, evalBlowupChain, evalElemBlowup, elemBlowupMap, map1, mkMap, eval4, -mul_eq_mul_right_iff, -mul_eq_mul_left_iff]
-    | ⟨2, _⟩ => simp [resTree, BlowupTree.leaves, threeOthers, evalBlowupChain, evalElemBlowup, elemBlowupMap, map1, mkMap, eval4, -mul_eq_mul_right_iff, -mul_eq_mul_left_iff]
-    | ⟨3, _⟩ => simp [resTree, BlowupTree.leaves, threeOthers, evalBlowupChain, evalElemBlowup, elemBlowupMap, map1, mkMap, eval4, -mul_eq_mul_right_iff, -mul_eq_mul_left_iff]
+    | ⟨0, _⟩ | ⟨1, _⟩ | ⟨2, _⟩ | ⟨3, _⟩ => simp [resTree, BlowupTree.leaves, threeOthers, evalBlowupChain, evalElemBlowup, elemBlowupMap, map1, mkMap, eval4, -mul_eq_mul_right_iff, -mul_eq_mul_left_iff] <;> ring
   · intro p; simp [weierstrassPoly, map1, mkMap, exc1, eq1, eval4]; ring
   · intro p; left; simp [jacobianDet4, det4, det3, map1, mkMap, exc1, pderiv, eval4]; ring
 
@@ -484,10 +475,7 @@ private lemma chart_ok_2 (K : Type) [Field K] (h2 : (2 : K) ≠ 0) (h3 : (3 : K)
   refine ⟨?_, smooth_2 K h2 h3, ?_, ?_⟩
   · intro p j
     match j with
-    | ⟨0, _⟩ => simp [resTree, BlowupTree.leaves, threeOthers, evalBlowupChain, evalElemBlowup, elemBlowupMap, map2, mkMap, eval4, -mul_eq_mul_right_iff, -mul_eq_mul_left_iff]; ring
-    | ⟨1, _⟩ => simp [resTree, BlowupTree.leaves, threeOthers, evalBlowupChain, evalElemBlowup, elemBlowupMap, map2, mkMap, eval4, -mul_eq_mul_right_iff, -mul_eq_mul_left_iff]; ring
-    | ⟨2, _⟩ => simp [resTree, BlowupTree.leaves, threeOthers, evalBlowupChain, evalElemBlowup, elemBlowupMap, map2, mkMap, eval4, -mul_eq_mul_right_iff, -mul_eq_mul_left_iff]
-    | ⟨3, _⟩ => simp [resTree, BlowupTree.leaves, threeOthers, evalBlowupChain, evalElemBlowup, elemBlowupMap, map2, mkMap, eval4, -mul_eq_mul_right_iff, -mul_eq_mul_left_iff]
+    | ⟨0, _⟩ | ⟨1, _⟩ | ⟨2, _⟩ | ⟨3, _⟩ => simp [resTree, BlowupTree.leaves, threeOthers, evalBlowupChain, evalElemBlowup, elemBlowupMap, map2, mkMap, eval4, -mul_eq_mul_right_iff, -mul_eq_mul_left_iff] <;> ring
   · intro p; simp [weierstrassPoly, map2, mkMap, exc2, eq2, eval4]; ring
   · intro p; left; simp [jacobianDet4, det4, det3, map2, mkMap, exc2, pderiv, eval4]; ring
 
@@ -499,10 +487,7 @@ private lemma chart_ok_3 (K : Type) [Field K] (h2 : (2 : K) ≠ 0) (h3 : (3 : K)
   refine ⟨?_, smooth_3 K h2 h3, ?_, ?_⟩
   · intro p j
     match j with
-    | ⟨0, _⟩ => simp [resTree, BlowupTree.leaves, threeOthers, evalBlowupChain, evalElemBlowup, elemBlowupMap, map3, mkMap, eval4, -mul_eq_mul_right_iff, -mul_eq_mul_left_iff]; ring
-    | ⟨1, _⟩ => simp [resTree, BlowupTree.leaves, threeOthers, evalBlowupChain, evalElemBlowup, elemBlowupMap, map3, mkMap, eval4, -mul_eq_mul_right_iff, -mul_eq_mul_left_iff]; ring
-    | ⟨2, _⟩ => simp [resTree, BlowupTree.leaves, threeOthers, evalBlowupChain, evalElemBlowup, elemBlowupMap, map3, mkMap, eval4, -mul_eq_mul_right_iff, -mul_eq_mul_left_iff]; ring
-    | ⟨3, _⟩ => simp [resTree, BlowupTree.leaves, threeOthers, evalBlowupChain, evalElemBlowup, elemBlowupMap, map3, mkMap, eval4, -mul_eq_mul_right_iff, -mul_eq_mul_left_iff]
+    | ⟨0, _⟩ | ⟨1, _⟩ | ⟨2, _⟩ | ⟨3, _⟩ => simp [resTree, BlowupTree.leaves, threeOthers, evalBlowupChain, evalElemBlowup, elemBlowupMap, map3, mkMap, eval4, -mul_eq_mul_right_iff, -mul_eq_mul_left_iff] <;> ring
   · intro p; simp [weierstrassPoly, map3, mkMap, exc3, eq3, eval4]; ring
   · intro p; left; simp [jacobianDet4, det4, det3, map3, mkMap, exc3, pderiv, eval4]; ring
 
@@ -514,10 +499,7 @@ private lemma chart_ok_4 (K : Type) [Field K] (h2 : (2 : K) ≠ 0) (h3 : (3 : K)
   refine ⟨?_, smooth_4 K h2 h3, ?_, ?_⟩
   · intro p j
     match j with
-    | ⟨0, _⟩ => simp [resTree, BlowupTree.leaves, threeOthers, evalBlowupChain, evalElemBlowup, elemBlowupMap, map4, mkMap, eval4, -mul_eq_mul_right_iff, -mul_eq_mul_left_iff]; ring
-    | ⟨1, _⟩ => simp [resTree, BlowupTree.leaves, threeOthers, evalBlowupChain, evalElemBlowup, elemBlowupMap, map4, mkMap, eval4, -mul_eq_mul_right_iff, -mul_eq_mul_left_iff]; ring
-    | ⟨2, _⟩ => simp [resTree, BlowupTree.leaves, threeOthers, evalBlowupChain, evalElemBlowup, elemBlowupMap, map4, mkMap, eval4, -mul_eq_mul_right_iff, -mul_eq_mul_left_iff]; ring
-    | ⟨3, _⟩ => simp [resTree, BlowupTree.leaves, threeOthers, evalBlowupChain, evalElemBlowup, elemBlowupMap, map4, mkMap, eval4, -mul_eq_mul_right_iff, -mul_eq_mul_left_iff]
+    | ⟨0, _⟩ | ⟨1, _⟩ | ⟨2, _⟩ | ⟨3, _⟩ => simp [resTree, BlowupTree.leaves, threeOthers, evalBlowupChain, evalElemBlowup, elemBlowupMap, map4, mkMap, eval4, -mul_eq_mul_right_iff, -mul_eq_mul_left_iff] <;> ring
   · intro p; simp [weierstrassPoly, map4, mkMap, exc4, eq4, eval4]; ring
   · intro p; left; simp [jacobianDet4, det4, det3, map4, mkMap, exc4, pderiv, eval4]; ring
 
@@ -529,10 +511,7 @@ private lemma chart_ok_5 (K : Type) [Field K] (h2 : (2 : K) ≠ 0) (h3 : (3 : K)
   refine ⟨?_, smooth_5 K h2 h3, ?_, ?_⟩
   · intro p j
     match j with
-    | ⟨0, _⟩ => simp [resTree, BlowupTree.leaves, threeOthers, evalBlowupChain, evalElemBlowup, elemBlowupMap, map5, mkMap, eval4, -mul_eq_mul_right_iff, -mul_eq_mul_left_iff]; ring
-    | ⟨1, _⟩ => simp [resTree, BlowupTree.leaves, threeOthers, evalBlowupChain, evalElemBlowup, elemBlowupMap, map5, mkMap, eval4, -mul_eq_mul_right_iff, -mul_eq_mul_left_iff]; ring
-    | ⟨2, _⟩ => simp [resTree, BlowupTree.leaves, threeOthers, evalBlowupChain, evalElemBlowup, elemBlowupMap, map5, mkMap, eval4, -mul_eq_mul_right_iff, -mul_eq_mul_left_iff]; ring
-    | ⟨3, _⟩ => simp [resTree, BlowupTree.leaves, threeOthers, evalBlowupChain, evalElemBlowup, elemBlowupMap, map5, mkMap, eval4, -mul_eq_mul_right_iff, -mul_eq_mul_left_iff]
+    | ⟨0, _⟩ | ⟨1, _⟩ | ⟨2, _⟩ | ⟨3, _⟩ => simp [resTree, BlowupTree.leaves, threeOthers, evalBlowupChain, evalElemBlowup, elemBlowupMap, map5, mkMap, eval4, -mul_eq_mul_right_iff, -mul_eq_mul_left_iff] <;> ring
   · intro p; simp [weierstrassPoly, map5, mkMap, exc5, eq5, eval4]; ring
   · intro p; left; simp [jacobianDet4, det4, det3, map5, mkMap, exc5, pderiv, eval4]; ring
 
@@ -544,10 +523,7 @@ private lemma chart_ok_6 (K : Type) [Field K] (h2 : (2 : K) ≠ 0) (h3 : (3 : K)
   refine ⟨?_, smooth_6 K h2 h3, ?_, ?_⟩
   · intro p j
     match j with
-    | ⟨0, _⟩ => simp [resTree, BlowupTree.leaves, threeOthers, evalBlowupChain, evalElemBlowup, elemBlowupMap, map6, mkMap, eval4, -mul_eq_mul_right_iff, -mul_eq_mul_left_iff]; ring
-    | ⟨1, _⟩ => simp [resTree, BlowupTree.leaves, threeOthers, evalBlowupChain, evalElemBlowup, elemBlowupMap, map6, mkMap, eval4, -mul_eq_mul_right_iff, -mul_eq_mul_left_iff]; ring
-    | ⟨2, _⟩ => simp [resTree, BlowupTree.leaves, threeOthers, evalBlowupChain, evalElemBlowup, elemBlowupMap, map6, mkMap, eval4, -mul_eq_mul_right_iff, -mul_eq_mul_left_iff]; ring
-    | ⟨3, _⟩ => simp [resTree, BlowupTree.leaves, threeOthers, evalBlowupChain, evalElemBlowup, elemBlowupMap, map6, mkMap, eval4, -mul_eq_mul_right_iff, -mul_eq_mul_left_iff]
+    | ⟨0, _⟩ | ⟨1, _⟩ | ⟨2, _⟩ | ⟨3, _⟩ => simp [resTree, BlowupTree.leaves, threeOthers, evalBlowupChain, evalElemBlowup, elemBlowupMap, map6, mkMap, eval4, -mul_eq_mul_right_iff, -mul_eq_mul_left_iff] <;> ring
   · intro p; simp [weierstrassPoly, map6, mkMap, exc6, eq6, eval4]; ring
   · intro p; left; simp [jacobianDet4, det4, det3, map6, mkMap, exc6, pderiv, eval4]; ring
 
@@ -559,10 +535,7 @@ private lemma chart_ok_7 (K : Type) [Field K] (h2 : (2 : K) ≠ 0) (h3 : (3 : K)
   refine ⟨?_, smooth_7 K h2 h3, ?_, ?_⟩
   · intro p j
     match j with
-    | ⟨0, _⟩ => simp [resTree, BlowupTree.leaves, threeOthers, evalBlowupChain, evalElemBlowup, elemBlowupMap, map7, mkMap, eval4, -mul_eq_mul_right_iff, -mul_eq_mul_left_iff]; ring
-    | ⟨1, _⟩ => simp [resTree, BlowupTree.leaves, threeOthers, evalBlowupChain, evalElemBlowup, elemBlowupMap, map7, mkMap, eval4, -mul_eq_mul_right_iff, -mul_eq_mul_left_iff]; ring
-    | ⟨2, _⟩ => simp [resTree, BlowupTree.leaves, threeOthers, evalBlowupChain, evalElemBlowup, elemBlowupMap, map7, mkMap, eval4, -mul_eq_mul_right_iff, -mul_eq_mul_left_iff]; ring
-    | ⟨3, _⟩ => simp [resTree, BlowupTree.leaves, threeOthers, evalBlowupChain, evalElemBlowup, elemBlowupMap, map7, mkMap, eval4, -mul_eq_mul_right_iff, -mul_eq_mul_left_iff]
+    | ⟨0, _⟩ | ⟨1, _⟩ | ⟨2, _⟩ | ⟨3, _⟩ => simp [resTree, BlowupTree.leaves, threeOthers, evalBlowupChain, evalElemBlowup, elemBlowupMap, map7, mkMap, eval4, -mul_eq_mul_right_iff, -mul_eq_mul_left_iff] <;> ring
   · intro p; simp [weierstrassPoly, map7, mkMap, exc7, eq7, eval4]; ring
   · intro p; left; simp [jacobianDet4, det4, det3, map7, mkMap, exc7, pderiv, eval4]; ring
 
@@ -574,10 +547,7 @@ private lemma chart_ok_8 (K : Type) [Field K] (h2 : (2 : K) ≠ 0) (h3 : (3 : K)
   refine ⟨?_, smooth_8 K h2 h3, ?_, ?_⟩
   · intro p j
     match j with
-    | ⟨0, _⟩ => simp [resTree, BlowupTree.leaves, threeOthers, evalBlowupChain, evalElemBlowup, elemBlowupMap, map8, mkMap, eval4, -mul_eq_mul_right_iff, -mul_eq_mul_left_iff]; ring
-    | ⟨1, _⟩ => simp [resTree, BlowupTree.leaves, threeOthers, evalBlowupChain, evalElemBlowup, elemBlowupMap, map8, mkMap, eval4, -mul_eq_mul_right_iff, -mul_eq_mul_left_iff]; ring
-    | ⟨2, _⟩ => simp [resTree, BlowupTree.leaves, threeOthers, evalBlowupChain, evalElemBlowup, elemBlowupMap, map8, mkMap, eval4, -mul_eq_mul_right_iff, -mul_eq_mul_left_iff]; ring
-    | ⟨3, _⟩ => simp [resTree, BlowupTree.leaves, threeOthers, evalBlowupChain, evalElemBlowup, elemBlowupMap, map8, mkMap, eval4, -mul_eq_mul_right_iff, -mul_eq_mul_left_iff]
+    | ⟨0, _⟩ | ⟨1, _⟩ | ⟨2, _⟩ | ⟨3, _⟩ => simp [resTree, BlowupTree.leaves, threeOthers, evalBlowupChain, evalElemBlowup, elemBlowupMap, map8, mkMap, eval4, -mul_eq_mul_right_iff, -mul_eq_mul_left_iff] <;> ring
   · intro p; simp [weierstrassPoly, map8, mkMap, exc8, eq8, eval4]; ring
   · intro p; left; simp [jacobianDet4, det4, det3, map8, mkMap, exc8, pderiv, eval4]; ring
 
@@ -589,10 +559,7 @@ private lemma chart_ok_9 (K : Type) [Field K] (h2 : (2 : K) ≠ 0) (h3 : (3 : K)
   refine ⟨?_, smooth_9 K h2 h3, ?_, ?_⟩
   · intro p j
     match j with
-    | ⟨0, _⟩ => simp [resTree, BlowupTree.leaves, threeOthers, evalBlowupChain, evalElemBlowup, elemBlowupMap, map9, mkMap, eval4, -mul_eq_mul_right_iff, -mul_eq_mul_left_iff]; ring
-    | ⟨1, _⟩ => simp [resTree, BlowupTree.leaves, threeOthers, evalBlowupChain, evalElemBlowup, elemBlowupMap, map9, mkMap, eval4, -mul_eq_mul_right_iff, -mul_eq_mul_left_iff]; ring
-    | ⟨2, _⟩ => simp [resTree, BlowupTree.leaves, threeOthers, evalBlowupChain, evalElemBlowup, elemBlowupMap, map9, mkMap, eval4, -mul_eq_mul_right_iff, -mul_eq_mul_left_iff]; ring
-    | ⟨3, _⟩ => simp [resTree, BlowupTree.leaves, threeOthers, evalBlowupChain, evalElemBlowup, elemBlowupMap, map9, mkMap, eval4, -mul_eq_mul_right_iff, -mul_eq_mul_left_iff]
+    | ⟨0, _⟩ | ⟨1, _⟩ | ⟨2, _⟩ | ⟨3, _⟩ => simp [resTree, BlowupTree.leaves, threeOthers, evalBlowupChain, evalElemBlowup, elemBlowupMap, map9, mkMap, eval4, -mul_eq_mul_right_iff, -mul_eq_mul_left_iff] <;> ring
   · intro p; simp [weierstrassPoly, map9, mkMap, exc9, eq9, eval4]; ring
   · intro p; left; simp [jacobianDet4, det4, det3, map9, mkMap, exc9, pderiv, eval4]; ring
 
@@ -604,10 +571,7 @@ private lemma chart_ok_10 (K : Type) [Field K] (h2 : (2 : K) ≠ 0) (h3 : (3 : K
   refine ⟨?_, smooth_10 K h2 h3, ?_, ?_⟩
   · intro p j
     match j with
-    | ⟨0, _⟩ => simp [resTree, BlowupTree.leaves, threeOthers, evalBlowupChain, evalElemBlowup, elemBlowupMap, map10, mkMap, eval4, -mul_eq_mul_right_iff, -mul_eq_mul_left_iff]; ring
-    | ⟨1, _⟩ => simp [resTree, BlowupTree.leaves, threeOthers, evalBlowupChain, evalElemBlowup, elemBlowupMap, map10, mkMap, eval4, -mul_eq_mul_right_iff, -mul_eq_mul_left_iff]; ring
-    | ⟨2, _⟩ => simp [resTree, BlowupTree.leaves, threeOthers, evalBlowupChain, evalElemBlowup, elemBlowupMap, map10, mkMap, eval4, -mul_eq_mul_right_iff, -mul_eq_mul_left_iff]; ring
-    | ⟨3, _⟩ => simp [resTree, BlowupTree.leaves, threeOthers, evalBlowupChain, evalElemBlowup, elemBlowupMap, map10, mkMap, eval4, -mul_eq_mul_right_iff, -mul_eq_mul_left_iff]
+    | ⟨0, _⟩ | ⟨1, _⟩ | ⟨2, _⟩ | ⟨3, _⟩ => simp [resTree, BlowupTree.leaves, threeOthers, evalBlowupChain, evalElemBlowup, elemBlowupMap, map10, mkMap, eval4, -mul_eq_mul_right_iff, -mul_eq_mul_left_iff] <;> ring
   · intro p; simp [weierstrassPoly, map10, mkMap, exc10, eq10, eval4]; ring
   · intro p; left; simp [jacobianDet4, det4, det3, map10, mkMap, exc10, pderiv, eval4]; ring
 
@@ -619,10 +583,7 @@ private lemma chart_ok_11 (K : Type) [Field K] (h2 : (2 : K) ≠ 0) (h3 : (3 : K
   refine ⟨?_, smooth_11 K h2 h3, ?_, ?_⟩
   · intro p j
     match j with
-    | ⟨0, _⟩ => simp [resTree, BlowupTree.leaves, threeOthers, evalBlowupChain, evalElemBlowup, elemBlowupMap, map11, mkMap, eval4, -mul_eq_mul_right_iff, -mul_eq_mul_left_iff]; ring
-    | ⟨1, _⟩ => simp [resTree, BlowupTree.leaves, threeOthers, evalBlowupChain, evalElemBlowup, elemBlowupMap, map11, mkMap, eval4, -mul_eq_mul_right_iff, -mul_eq_mul_left_iff]; ring
-    | ⟨2, _⟩ => simp [resTree, BlowupTree.leaves, threeOthers, evalBlowupChain, evalElemBlowup, elemBlowupMap, map11, mkMap, eval4, -mul_eq_mul_right_iff, -mul_eq_mul_left_iff]; ring
-    | ⟨3, _⟩ => simp [resTree, BlowupTree.leaves, threeOthers, evalBlowupChain, evalElemBlowup, elemBlowupMap, map11, mkMap, eval4, -mul_eq_mul_right_iff, -mul_eq_mul_left_iff]
+    | ⟨0, _⟩ | ⟨1, _⟩ | ⟨2, _⟩ | ⟨3, _⟩ => simp [resTree, BlowupTree.leaves, threeOthers, evalBlowupChain, evalElemBlowup, elemBlowupMap, map11, mkMap, eval4, -mul_eq_mul_right_iff, -mul_eq_mul_left_iff] <;> ring
   · intro p; simp [weierstrassPoly, map11, mkMap, exc11, eq11, eval4]; ring
   · intro p; left; simp [jacobianDet4, det4, det3, map11, mkMap, exc11, pderiv, eval4]; ring
 
@@ -634,10 +595,7 @@ private lemma chart_ok_12 (K : Type) [Field K] (h2 : (2 : K) ≠ 0) (h3 : (3 : K
   refine ⟨?_, smooth_12 K h2 h3, ?_, ?_⟩
   · intro p j
     match j with
-    | ⟨0, _⟩ => simp [resTree, BlowupTree.leaves, threeOthers, evalBlowupChain, evalElemBlowup, elemBlowupMap, map12, mkMap, eval4, -mul_eq_mul_right_iff, -mul_eq_mul_left_iff]; ring
-    | ⟨1, _⟩ => simp [resTree, BlowupTree.leaves, threeOthers, evalBlowupChain, evalElemBlowup, elemBlowupMap, map12, mkMap, eval4, -mul_eq_mul_right_iff, -mul_eq_mul_left_iff]; ring
-    | ⟨2, _⟩ => simp [resTree, BlowupTree.leaves, threeOthers, evalBlowupChain, evalElemBlowup, elemBlowupMap, map12, mkMap, eval4, -mul_eq_mul_right_iff, -mul_eq_mul_left_iff]; ring
-    | ⟨3, _⟩ => simp [resTree, BlowupTree.leaves, threeOthers, evalBlowupChain, evalElemBlowup, elemBlowupMap, map12, mkMap, eval4, -mul_eq_mul_right_iff, -mul_eq_mul_left_iff]
+    | ⟨0, _⟩ | ⟨1, _⟩ | ⟨2, _⟩ | ⟨3, _⟩ => simp [resTree, BlowupTree.leaves, threeOthers, evalBlowupChain, evalElemBlowup, elemBlowupMap, map12, mkMap, eval4, -mul_eq_mul_right_iff, -mul_eq_mul_left_iff] <;> ring
   · intro p; simp [weierstrassPoly, map12, mkMap, exc12, eq12, eval4]; ring
   · intro p; left; simp [jacobianDet4, det4, det3, map12, mkMap, exc12, pderiv, eval4]; ring
 
@@ -649,10 +607,7 @@ private lemma chart_ok_13 (K : Type) [Field K] (h2 : (2 : K) ≠ 0) (h3 : (3 : K
   refine ⟨?_, smooth_13 K h2 h3, ?_, ?_⟩
   · intro p j
     match j with
-    | ⟨0, _⟩ => simp [resTree, BlowupTree.leaves, threeOthers, evalBlowupChain, evalElemBlowup, elemBlowupMap, map13, mkMap, eval4, -mul_eq_mul_right_iff, -mul_eq_mul_left_iff]; ring
-    | ⟨1, _⟩ => simp [resTree, BlowupTree.leaves, threeOthers, evalBlowupChain, evalElemBlowup, elemBlowupMap, map13, mkMap, eval4, -mul_eq_mul_right_iff, -mul_eq_mul_left_iff]; ring
-    | ⟨2, _⟩ => simp [resTree, BlowupTree.leaves, threeOthers, evalBlowupChain, evalElemBlowup, elemBlowupMap, map13, mkMap, eval4, -mul_eq_mul_right_iff, -mul_eq_mul_left_iff]; ring
-    | ⟨3, _⟩ => simp [resTree, BlowupTree.leaves, threeOthers, evalBlowupChain, evalElemBlowup, elemBlowupMap, map13, mkMap, eval4, -mul_eq_mul_right_iff, -mul_eq_mul_left_iff]
+    | ⟨0, _⟩ | ⟨1, _⟩ | ⟨2, _⟩ | ⟨3, _⟩ => simp [resTree, BlowupTree.leaves, threeOthers, evalBlowupChain, evalElemBlowup, elemBlowupMap, map13, mkMap, eval4, -mul_eq_mul_right_iff, -mul_eq_mul_left_iff] <;> ring
   · intro p; simp [weierstrassPoly, map13, mkMap, exc13, eq13, eval4]; ring
   · intro p; left; simp [jacobianDet4, det4, det3, map13, mkMap, exc13, pderiv, eval4]; ring
 
@@ -664,10 +619,7 @@ private lemma chart_ok_14 (K : Type) [Field K] (h2 : (2 : K) ≠ 0) (h3 : (3 : K
   refine ⟨?_, smooth_14 K h2 h3, ?_, ?_⟩
   · intro p j
     match j with
-    | ⟨0, _⟩ => simp [resTree, BlowupTree.leaves, threeOthers, evalBlowupChain, evalElemBlowup, elemBlowupMap, map14, mkMap, eval4, -mul_eq_mul_right_iff, -mul_eq_mul_left_iff]; ring
-    | ⟨1, _⟩ => simp [resTree, BlowupTree.leaves, threeOthers, evalBlowupChain, evalElemBlowup, elemBlowupMap, map14, mkMap, eval4, -mul_eq_mul_right_iff, -mul_eq_mul_left_iff]; ring
-    | ⟨2, _⟩ => simp [resTree, BlowupTree.leaves, threeOthers, evalBlowupChain, evalElemBlowup, elemBlowupMap, map14, mkMap, eval4, -mul_eq_mul_right_iff, -mul_eq_mul_left_iff]; ring
-    | ⟨3, _⟩ => simp [resTree, BlowupTree.leaves, threeOthers, evalBlowupChain, evalElemBlowup, elemBlowupMap, map14, mkMap, eval4, -mul_eq_mul_right_iff, -mul_eq_mul_left_iff]
+    | ⟨0, _⟩ | ⟨1, _⟩ | ⟨2, _⟩ | ⟨3, _⟩ => simp [resTree, BlowupTree.leaves, threeOthers, evalBlowupChain, evalElemBlowup, elemBlowupMap, map14, mkMap, eval4, -mul_eq_mul_right_iff, -mul_eq_mul_left_iff] <;> ring
   · intro p; simp [weierstrassPoly, map14, mkMap, exc14, eq14, eval4]; ring
   · intro p; left; simp [jacobianDet4, det4, det3, map14, mkMap, exc14, pderiv, eval4]; ring
 
@@ -679,10 +631,7 @@ private lemma chart_ok_15 (K : Type) [Field K] (h2 : (2 : K) ≠ 0) (h3 : (3 : K
   refine ⟨?_, smooth_15 K h2 h3, ?_, ?_⟩
   · intro p j
     match j with
-    | ⟨0, _⟩ => simp [resTree, BlowupTree.leaves, threeOthers, evalBlowupChain, evalElemBlowup, elemBlowupMap, map15, mkMap, eval4, -mul_eq_mul_right_iff, -mul_eq_mul_left_iff]; ring
-    | ⟨1, _⟩ => simp [resTree, BlowupTree.leaves, threeOthers, evalBlowupChain, evalElemBlowup, elemBlowupMap, map15, mkMap, eval4, -mul_eq_mul_right_iff, -mul_eq_mul_left_iff]; ring
-    | ⟨2, _⟩ => simp [resTree, BlowupTree.leaves, threeOthers, evalBlowupChain, evalElemBlowup, elemBlowupMap, map15, mkMap, eval4, -mul_eq_mul_right_iff, -mul_eq_mul_left_iff]; ring
-    | ⟨3, _⟩ => simp [resTree, BlowupTree.leaves, threeOthers, evalBlowupChain, evalElemBlowup, elemBlowupMap, map15, mkMap, eval4, -mul_eq_mul_right_iff, -mul_eq_mul_left_iff]
+    | ⟨0, _⟩ | ⟨1, _⟩ | ⟨2, _⟩ | ⟨3, _⟩ => simp [resTree, BlowupTree.leaves, threeOthers, evalBlowupChain, evalElemBlowup, elemBlowupMap, map15, mkMap, eval4, -mul_eq_mul_right_iff, -mul_eq_mul_left_iff] <;> ring
   · intro p; simp [weierstrassPoly, map15, mkMap, exc15, eq15, eval4]; ring
   · intro p; left; simp [jacobianDet4, det4, det3, map15, mkMap, exc15, pderiv, eval4]; ring
 
@@ -694,10 +643,7 @@ private lemma chart_ok_16 (K : Type) [Field K] (h2 : (2 : K) ≠ 0) (h3 : (3 : K
   refine ⟨?_, smooth_16 K h2 h3, ?_, ?_⟩
   · intro p j
     match j with
-    | ⟨0, _⟩ => simp [resTree, BlowupTree.leaves, threeOthers, evalBlowupChain, evalElemBlowup, elemBlowupMap, map16, mkMap, eval4, -mul_eq_mul_right_iff, -mul_eq_mul_left_iff]; ring
-    | ⟨1, _⟩ => simp [resTree, BlowupTree.leaves, threeOthers, evalBlowupChain, evalElemBlowup, elemBlowupMap, map16, mkMap, eval4, -mul_eq_mul_right_iff, -mul_eq_mul_left_iff]; ring
-    | ⟨2, _⟩ => simp [resTree, BlowupTree.leaves, threeOthers, evalBlowupChain, evalElemBlowup, elemBlowupMap, map16, mkMap, eval4, -mul_eq_mul_right_iff, -mul_eq_mul_left_iff]; ring
-    | ⟨3, _⟩ => simp [resTree, BlowupTree.leaves, threeOthers, evalBlowupChain, evalElemBlowup, elemBlowupMap, map16, mkMap, eval4, -mul_eq_mul_right_iff, -mul_eq_mul_left_iff]
+    | ⟨0, _⟩ | ⟨1, _⟩ | ⟨2, _⟩ | ⟨3, _⟩ => simp [resTree, BlowupTree.leaves, threeOthers, evalBlowupChain, evalElemBlowup, elemBlowupMap, map16, mkMap, eval4, -mul_eq_mul_right_iff, -mul_eq_mul_left_iff] <;> ring
   · intro p; simp [weierstrassPoly, map16, mkMap, exc16, eq16, eval4]; ring
   · intro p; left; simp [jacobianDet4, det4, det3, map16, mkMap, exc16, pderiv, eval4]; ring
 
@@ -709,10 +655,7 @@ private lemma chart_ok_17 (K : Type) [Field K] (h2 : (2 : K) ≠ 0) (h3 : (3 : K
   refine ⟨?_, smooth_17 K h2 h3, ?_, ?_⟩
   · intro p j
     match j with
-    | ⟨0, _⟩ => simp [resTree, BlowupTree.leaves, threeOthers, evalBlowupChain, evalElemBlowup, elemBlowupMap, map17, mkMap, eval4, -mul_eq_mul_right_iff, -mul_eq_mul_left_iff]; ring
-    | ⟨1, _⟩ => simp [resTree, BlowupTree.leaves, threeOthers, evalBlowupChain, evalElemBlowup, elemBlowupMap, map17, mkMap, eval4, -mul_eq_mul_right_iff, -mul_eq_mul_left_iff]; ring
-    | ⟨2, _⟩ => simp [resTree, BlowupTree.leaves, threeOthers, evalBlowupChain, evalElemBlowup, elemBlowupMap, map17, mkMap, eval4, -mul_eq_mul_right_iff, -mul_eq_mul_left_iff]; ring
-    | ⟨3, _⟩ => simp [resTree, BlowupTree.leaves, threeOthers, evalBlowupChain, evalElemBlowup, elemBlowupMap, map17, mkMap, eval4, -mul_eq_mul_right_iff, -mul_eq_mul_left_iff]
+    | ⟨0, _⟩ | ⟨1, _⟩ | ⟨2, _⟩ | ⟨3, _⟩ => simp [resTree, BlowupTree.leaves, threeOthers, evalBlowupChain, evalElemBlowup, elemBlowupMap, map17, mkMap, eval4, -mul_eq_mul_right_iff, -mul_eq_mul_left_iff] <;> ring
   · intro p; simp [weierstrassPoly, map17, mkMap, exc17, eq17, eval4]; ring
   · intro p; left; simp [jacobianDet4, det4, det3, map17, mkMap, exc17, pderiv, eval4]; ring
 
@@ -724,10 +667,7 @@ private lemma chart_ok_18 (K : Type) [Field K] (h2 : (2 : K) ≠ 0) (h3 : (3 : K
   refine ⟨?_, smooth_18 K h2 h3, ?_, ?_⟩
   · intro p j
     match j with
-    | ⟨0, _⟩ => simp [resTree, BlowupTree.leaves, threeOthers, evalBlowupChain, evalElemBlowup, elemBlowupMap, map18, mkMap, eval4, -mul_eq_mul_right_iff, -mul_eq_mul_left_iff]; ring
-    | ⟨1, _⟩ => simp [resTree, BlowupTree.leaves, threeOthers, evalBlowupChain, evalElemBlowup, elemBlowupMap, map18, mkMap, eval4, -mul_eq_mul_right_iff, -mul_eq_mul_left_iff]; ring
-    | ⟨2, _⟩ => simp [resTree, BlowupTree.leaves, threeOthers, evalBlowupChain, evalElemBlowup, elemBlowupMap, map18, mkMap, eval4, -mul_eq_mul_right_iff, -mul_eq_mul_left_iff]; ring
-    | ⟨3, _⟩ => simp [resTree, BlowupTree.leaves, threeOthers, evalBlowupChain, evalElemBlowup, elemBlowupMap, map18, mkMap, eval4, -mul_eq_mul_right_iff, -mul_eq_mul_left_iff]
+    | ⟨0, _⟩ | ⟨1, _⟩ | ⟨2, _⟩ | ⟨3, _⟩ => simp [resTree, BlowupTree.leaves, threeOthers, evalBlowupChain, evalElemBlowup, elemBlowupMap, map18, mkMap, eval4, -mul_eq_mul_right_iff, -mul_eq_mul_left_iff] <;> ring
   · intro p; simp [weierstrassPoly, map18, mkMap, exc18, eq18, eval4]; ring
   · intro p; left; simp [jacobianDet4, det4, det3, map18, mkMap, exc18, pderiv, eval4]; ring
 
@@ -739,10 +679,7 @@ private lemma chart_ok_19 (K : Type) [Field K] (h2 : (2 : K) ≠ 0) (h3 : (3 : K
   refine ⟨?_, smooth_19 K h2 h3, ?_, ?_⟩
   · intro p j
     match j with
-    | ⟨0, _⟩ => simp [resTree, BlowupTree.leaves, threeOthers, evalBlowupChain, evalElemBlowup, elemBlowupMap, map19, mkMap, eval4, -mul_eq_mul_right_iff, -mul_eq_mul_left_iff]; ring
-    | ⟨1, _⟩ => simp [resTree, BlowupTree.leaves, threeOthers, evalBlowupChain, evalElemBlowup, elemBlowupMap, map19, mkMap, eval4, -mul_eq_mul_right_iff, -mul_eq_mul_left_iff]; ring
-    | ⟨2, _⟩ => simp [resTree, BlowupTree.leaves, threeOthers, evalBlowupChain, evalElemBlowup, elemBlowupMap, map19, mkMap, eval4, -mul_eq_mul_right_iff, -mul_eq_mul_left_iff]
-    | ⟨3, _⟩ => simp [resTree, BlowupTree.leaves, threeOthers, evalBlowupChain, evalElemBlowup, elemBlowupMap, map19, mkMap, eval4, -mul_eq_mul_right_iff, -mul_eq_mul_left_iff]
+    | ⟨0, _⟩ | ⟨1, _⟩ | ⟨2, _⟩ | ⟨3, _⟩ => simp [resTree, BlowupTree.leaves, threeOthers, evalBlowupChain, evalElemBlowup, elemBlowupMap, map19, mkMap, eval4, -mul_eq_mul_right_iff, -mul_eq_mul_left_iff] <;> ring
   · intro p; simp [weierstrassPoly, map19, mkMap, exc19, eq19, eval4]; ring
   · intro p; left; simp [jacobianDet4, det4, det3, map19, mkMap, exc19, pderiv, eval4]; ring
 
@@ -754,10 +691,7 @@ private lemma chart_ok_20 (K : Type) [Field K] (h2 : (2 : K) ≠ 0) (h3 : (3 : K
   refine ⟨?_, smooth_20 K h2 h3, ?_, ?_⟩
   · intro p j
     match j with
-    | ⟨0, _⟩ => simp [resTree, BlowupTree.leaves, threeOthers, evalBlowupChain, evalElemBlowup, elemBlowupMap, map20, mkMap, eval4, -mul_eq_mul_right_iff, -mul_eq_mul_left_iff]; ring
-    | ⟨1, _⟩ => simp [resTree, BlowupTree.leaves, threeOthers, evalBlowupChain, evalElemBlowup, elemBlowupMap, map20, mkMap, eval4, -mul_eq_mul_right_iff, -mul_eq_mul_left_iff]; ring
-    | ⟨2, _⟩ => simp [resTree, BlowupTree.leaves, threeOthers, evalBlowupChain, evalElemBlowup, elemBlowupMap, map20, mkMap, eval4, -mul_eq_mul_right_iff, -mul_eq_mul_left_iff]
-    | ⟨3, _⟩ => simp [resTree, BlowupTree.leaves, threeOthers, evalBlowupChain, evalElemBlowup, elemBlowupMap, map20, mkMap, eval4, -mul_eq_mul_right_iff, -mul_eq_mul_left_iff]
+    | ⟨0, _⟩ | ⟨1, _⟩ | ⟨2, _⟩ | ⟨3, _⟩ => simp [resTree, BlowupTree.leaves, threeOthers, evalBlowupChain, evalElemBlowup, elemBlowupMap, map20, mkMap, eval4, -mul_eq_mul_right_iff, -mul_eq_mul_left_iff] <;> ring
   · intro p; simp [weierstrassPoly, map20, mkMap, exc20, eq20, eval4]; ring
   · intro p; left; simp [jacobianDet4, det4, det3, map20, mkMap, exc20, pderiv, eval4]; ring
 
@@ -769,10 +703,7 @@ private lemma chart_ok_21 (K : Type) [Field K] (h2 : (2 : K) ≠ 0) (h3 : (3 : K
   refine ⟨?_, smooth_21 K h2 h3, ?_, ?_⟩
   · intro p j
     match j with
-    | ⟨0, _⟩ => simp [resTree, BlowupTree.leaves, threeOthers, evalBlowupChain, evalElemBlowup, elemBlowupMap, map21, mkMap, eval4, -mul_eq_mul_right_iff, -mul_eq_mul_left_iff]; ring
-    | ⟨1, _⟩ => simp [resTree, BlowupTree.leaves, threeOthers, evalBlowupChain, evalElemBlowup, elemBlowupMap, map21, mkMap, eval4, -mul_eq_mul_right_iff, -mul_eq_mul_left_iff]; ring
-    | ⟨2, _⟩ => simp [resTree, BlowupTree.leaves, threeOthers, evalBlowupChain, evalElemBlowup, elemBlowupMap, map21, mkMap, eval4, -mul_eq_mul_right_iff, -mul_eq_mul_left_iff]
-    | ⟨3, _⟩ => simp [resTree, BlowupTree.leaves, threeOthers, evalBlowupChain, evalElemBlowup, elemBlowupMap, map21, mkMap, eval4, -mul_eq_mul_right_iff, -mul_eq_mul_left_iff]
+    | ⟨0, _⟩ | ⟨1, _⟩ | ⟨2, _⟩ | ⟨3, _⟩ => simp [resTree, BlowupTree.leaves, threeOthers, evalBlowupChain, evalElemBlowup, elemBlowupMap, map21, mkMap, eval4, -mul_eq_mul_right_iff, -mul_eq_mul_left_iff] <;> ring
   · intro p; simp [weierstrassPoly, map21, mkMap, exc21, eq21, eval4]; ring
   · intro p; left; simp [jacobianDet4, det4, det3, map21, mkMap, exc21, pderiv, eval4]; ring
 
@@ -784,10 +715,7 @@ private lemma chart_ok_22 (K : Type) [Field K] (h2 : (2 : K) ≠ 0) (h3 : (3 : K
   refine ⟨?_, smooth_22 K h2 h3, ?_, ?_⟩
   · intro p j
     match j with
-    | ⟨0, _⟩ => simp [resTree, BlowupTree.leaves, threeOthers, evalBlowupChain, evalElemBlowup, elemBlowupMap, map22, mkMap, eval4, -mul_eq_mul_right_iff, -mul_eq_mul_left_iff]; ring
-    | ⟨1, _⟩ => simp [resTree, BlowupTree.leaves, threeOthers, evalBlowupChain, evalElemBlowup, elemBlowupMap, map22, mkMap, eval4, -mul_eq_mul_right_iff, -mul_eq_mul_left_iff]; ring
-    | ⟨2, _⟩ => simp [resTree, BlowupTree.leaves, threeOthers, evalBlowupChain, evalElemBlowup, elemBlowupMap, map22, mkMap, eval4, -mul_eq_mul_right_iff, -mul_eq_mul_left_iff]; ring
-    | ⟨3, _⟩ => simp [resTree, BlowupTree.leaves, threeOthers, evalBlowupChain, evalElemBlowup, elemBlowupMap, map22, mkMap, eval4, -mul_eq_mul_right_iff, -mul_eq_mul_left_iff]
+    | ⟨0, _⟩ | ⟨1, _⟩ | ⟨2, _⟩ | ⟨3, _⟩ => simp [resTree, BlowupTree.leaves, threeOthers, evalBlowupChain, evalElemBlowup, elemBlowupMap, map22, mkMap, eval4, -mul_eq_mul_right_iff, -mul_eq_mul_left_iff] <;> ring
   · intro p; simp [weierstrassPoly, map22, mkMap, exc22, eq22, eval4]; ring
   · intro p; left; simp [jacobianDet4, det4, det3, map22, mkMap, exc22, pderiv, eval4]; ring
 
@@ -848,7 +776,7 @@ lemma birational_smooth (K : Type) [Field K] (h2 : (2 : K) ≠ 0) (h3 : (3 : K) 
     have hst := (chart_ok_0 K h2 h3).2.2.1 t
     have hfun : (fun j => eval4 (map0 j) t) = p := funext hmap
     rw [hfun, hp] at hst
-    exact (mul_eq_zero.mp hst.symm).resolve_left hexc
+    exact (mul_eq_zero.1 hst.symm).resolve_left hexc
   · have hx0 : p 0 = 0 := Classical.byContradiction (fun h => hx h)
     by_cases hy : p 1 ≠ 0
     · let t := vec4 (p 0 / p 1) (p 1) (p 2 / p 1) (p 3)
@@ -864,7 +792,7 @@ lemma birational_smooth (K : Type) [Field K] (h2 : (2 : K) ≠ 0) (h3 : (3 : K) 
       have hst := (chart_ok_1 K h2 h3).2.2.1 t
       have hfun : (fun j => eval4 (map1 j) t) = p := funext hmap
       rw [hfun, hp] at hst
-      exact (mul_eq_zero.mp hst.symm).resolve_left hexc
+      exact (mul_eq_zero.1 hst.symm).resolve_left hexc
     · have hy0 : p 1 = 0 := Classical.byContradiction (fun h => hy h)
       have hu : p 2 ≠ 0 := fun hu0 => hns ⟨hx0, hy0, hu0⟩
       let t := vec4 0 0 (p 2) (p 3 / p 2)
@@ -880,7 +808,7 @@ lemma birational_smooth (K : Type) [Field K] (h2 : (2 : K) ≠ 0) (h3 : (3 : K) 
       have hst := (chart_ok_21 K h2 h3).2.2.1 t
       have hfun : (fun j => eval4 (map21 j) t) = p := funext hmap
       rw [hfun, hp] at hst
-      exact (mul_eq_zero.mp hst.symm).resolve_left hexc
+      exact (mul_eq_zero.1 hst.symm).resolve_left hexc
 
 lemma surjective_all (K : Type) [Field K] (h2 : (2 : K) ≠ 0) (h3 : (3 : K) ≠ 0) :
     ∀ p : Fin 4 → K, eval4 weierstrassPoly p = 0 →

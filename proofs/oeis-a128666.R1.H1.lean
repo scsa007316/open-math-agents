@@ -12,10 +12,4 @@ theorem OMA.solution : OMA.R_oeis_a128666_R1.H1 := by
   unfold OMA.R_oeis_a128666_R1.H1
   intro n h1 h7
   interval_cases n
-  · exact ⟨5, by norm_num, by norm_num, by decide +kernel⟩
-  · exact ⟨2, by norm_num, by norm_num, by decide +kernel⟩
-  · exact ⟨7, by norm_num, by norm_num, by decide +kernel⟩
-  · exact ⟨10429, by norm_num, by norm_num, by decide +kernel⟩
-  · exact ⟨5, by norm_num, by norm_num, by decide +kernel⟩
-  · exact ⟨11, by norm_num, by norm_num, by decide +kernel⟩
-  · exact ⟨17, by norm_num, by norm_num, by decide +kernel⟩
+  exacts [⟨5, by norm_num, by norm_num, by decide +kernel⟩, ⟨2, by norm_num, by norm_num, by decide +kernel⟩, ⟨7, by norm_num, by norm_num, by decide +kernel⟩, ⟨10429, by norm_num, by norm_num, by decide +kernel⟩, ⟨5, by norm_num, by norm_num, by decide +kernel⟩, ⟨11, by norm_num, by norm_num, by decide +kernel⟩, ⟨17, by norm_num, by norm_num, by decide +kernel⟩]

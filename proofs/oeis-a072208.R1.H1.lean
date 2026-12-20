@@ -1,4 +1,5 @@
 import OMAReductions.R_oeis_a072208_R1
+open Nat (factorial)
 
 namespace OMA.R_oeis_a072208_R1
 set_option maxRecDepth 4096 in
@@ -41,61 +42,64 @@ private theorem countEights_eq (h n : ℕ) (hn : n < 10 ^ (2 ^ h)) :
 
 private def checkRange (start : ℕ) : ℕ → Bool
   | 0 => true
-  | len + 1 => !(countEights 10 (Nat.factorial (start + len)) == 54) && checkRange start len
+  | len + 1 => !(countEights 10 (factorial (start + len)) == 54) && checkRange start len
 
 private theorem checkRange_sound (start len k : ℕ) (hk : start ≤ k)
     (hlt : k < start + len) (hcheck : checkRange start len = true) :
-    countEights 10 (Nat.factorial k) ≠ 54 := by
+    countEights 10 (factorial k) ≠ 54 := by
   induction len with
   | zero => omega
   | succ len ih =>
-    have ⟨hhead, htail⟩ := Bool.and_eq_true_iff.mp hcheck
+    have ⟨hhead, htail⟩ := Bool.and_eq_true_iff.1 hcheck
     by_cases heq : k = start + len
     · simpa [heq] using hhead
     · exact ih (by omega) htail
 
-private theorem factorialBound : Nat.factorial 399 < splitBase 10 :=
+private theorem factorialBound : factorial 399 < splitBase 10 :=
   Nat.le_of_ble_eq_true (by rfl)
 
-private theorem checked0 : checkRange 0 20 = true := by rfl
+theorem ckd1 (ν0 : _) (h : checkRange ν0 20 = true := by rfl) :
+    checkRange ν0 20 = true := h
 
-private theorem checked20 : checkRange 20 20 = true := by rfl
+private def checked0 := ckd1 0
 
-private theorem checked40 : checkRange 40 20 = true := by rfl
+private def checked20 := ckd1 20
 
-private theorem checked60 : checkRange 60 20 = true := by rfl
+private def checked40 := ckd1 40
 
-private theorem checked80 : checkRange 80 20 = true := by rfl
+private def checked60 := ckd1 60
 
-private theorem checked100 : checkRange 100 20 = true := by rfl
+private def checked80 := ckd1 80
 
-private theorem checked120 : checkRange 120 20 = true := by rfl
+private def checked100 := ckd1 100
 
-private theorem checked140 : checkRange 140 20 = true := by rfl
+private def checked120 := ckd1 120
 
-private theorem checked160 : checkRange 160 20 = true := by rfl
+private def checked140 := ckd1 140
 
-private theorem checked180 : checkRange 180 20 = true := by rfl
+private def checked160 := ckd1 160
 
-private theorem checked200 : checkRange 200 20 = true := by rfl
+private def checked180 := ckd1 180
 
-private theorem checked220 : checkRange 220 20 = true := by rfl
+private def checked200 := ckd1 200
 
-private theorem checked240 : checkRange 240 20 = true := by rfl
+private def checked220 := ckd1 220
 
-private theorem checked260 : checkRange 260 20 = true := by rfl
+private def checked240 := ckd1 240
 
-private theorem checked280 : checkRange 280 20 = true := by rfl
+private def checked260 := ckd1 260
 
-private theorem checked300 : checkRange 300 20 = true := by rfl
+private def checked280 := ckd1 280
 
-private theorem checked320 : checkRange 320 20 = true := by rfl
+private def checked300 := ckd1 300
 
-private theorem checked340 : checkRange 340 20 = true := by rfl
+private def checked320 := ckd1 320
 
-private theorem checked360 : checkRange 360 20 = true := by rfl
+private def checked340 := ckd1 340
 
-private theorem checked380 : checkRange 380 20 = true := by rfl
+private def checked360 := ckd1 360
+
+private def checked380 := ckd1 380
 
 private theorem allBlocksChecked (b : ℕ) (hb : b < 20) :
     checkRange (b * 20) 20 = true := by
@@ -128,11 +132,10 @@ end OMA.R_oeis_a072208_R1
 open OMA.R_oeis_a072208_R1
 
 -- Step H1 of reduction oeis-a072208.R1 (reductions/oeis-a072208.R1.lean)
--- Credit: @julianibarz
 
 theorem OMA.solution : OMA.R_oeis_a072208_R1.H1 := by
   intro k hk
-  have hbound : Nat.factorial k < 10 ^ (2 ^ 10 : ℕ) := by
+  have hbound : factorial k < 10 ^ (2 ^ 10 : ℕ) := by
     rw [← splitBase_eq]
     exact (Nat.factorial_le (by omega : k ≤ 399)).trans_lt factorialBound
   rw [← countEights_eq 10 _ hbound]

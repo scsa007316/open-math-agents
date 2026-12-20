@@ -1,7 +1,10 @@
 import OMAStatements.S_oeis_a331330
+open Function (comp_def)
+open Real (exp)
+open Nat (cast_pow)
+open Finset (Icc card_biUnion mem_Icc mem_biUnion mem_erase mem_filter mem_image mem_range mem_singleton mul_sum range sum_congr univ)
 
 -- Problem: oeis-a331330 (statement written in this run, statements/oeis-a331330.lean)
--- Credit: @julianibarz
 
 
 namespace OMA.S_oeis_a331330
@@ -10,7 +13,7 @@ lemma compositions_spec (n : ℕ) (l : List ℕ) :
     l ∈ compositions n ↔ l.sum = n ∧ ∀ x ∈ l, 0 < x := by
   induction n generalizing l with
   | zero =>
-      simp only [compositions, Finset.mem_singleton]
+      simp only [compositions, mem_singleton]
       constructor
       · rintro rfl
         simp
@@ -22,18 +25,18 @@ lemma compositions_spec (n : ℕ) (l : List ℕ) :
             simp only [List.sum_cons] at hs
             omega
   | succ n ih =>
-      simp only [compositions, Finset.mem_biUnion]
+      simp only [compositions, mem_biUnion]
       constructor
       · rintro ⟨p, hp, hl⟩
-        have hp' := (ih p).mp hp
+        have hp' := (ih p).1 hp
         cases p with
         | nil =>
-            simp only [Finset.mem_singleton] at hl
+            simp only [mem_singleton] at hl
             subst l
             simp only [List.sum_nil] at hp'
             simp_all [Nat.add_comm]
         | cons k ks =>
-            simp only [Finset.mem_insert, Finset.mem_singleton] at hl
+            simp only [Finset.mem_insert, mem_singleton] at hl
             rcases hl with rfl | rfl
             · simp_all [List.sum_cons]
               omega
@@ -46,12 +49,12 @@ lemma compositions_spec (n : ℕ) (l : List ℕ) :
             have hk : 0 < k := hp k (by simp)
             by_cases hk1 : k = 1
             · subst k
-              refine ⟨ks, (ih ks).mpr ?_, ?_⟩
+              refine ⟨ks, (ih ks).2 ?_, ?_⟩
               · simp only [List.sum_cons] at hs
                 exact ⟨by omega, fun x hx => hp x (by simp [hx])⟩
               · cases ks <;> simp
             · obtain ⟨j, rfl⟩ := Nat.exists_eq_succ_of_ne_zero (by omega : k ≠ 0)
-              refine ⟨j :: ks, (ih (j :: ks)).mpr ?_, ?_⟩
+              refine ⟨j :: ks, (ih (j :: ks)).2 ?_, ?_⟩
               · constructor
                 · simp only [List.sum_cons] at hs ⊢
                   omega
@@ -89,15 +92,15 @@ lemma b_zero (k : ℕ) : b k 0 = 1 := by
   simp [b, tails_zero]
 
 lemma tails_succ (k n : ℕ) :
-    tails k (n + 1) = ((Finset.Icc 1 (n + 1)).erase k).biUnion
+    tails k (n + 1) = ((Icc 1 (n + 1)).erase k).biUnion
       (fun j => (tails k (n + 1 - j)).image (List.cons j)) := by
   ext l
   cases l with
   | nil => simp [mem_tails]
   | cons j js =>
       simp only [mem_tails, List.sum_cons, List.mem_cons, not_or,
-        forall_eq_or_imp, Finset.mem_biUnion, Finset.mem_erase, Finset.mem_Icc,
-        Finset.mem_image, List.cons.injEq, exists_and_left, exists_eq_left]
+        forall_eq_or_imp, mem_biUnion, mem_erase, mem_Icc,
+        mem_image, List.cons.injEq, exists_and_left, exists_eq_left]
       constructor
       · rintro ⟨hs, ⟨hj, hp⟩, hkj, hk⟩
         refine ⟨j, ⟨Ne.symm hkj, hj, by omega⟩, js, ?_, rfl, rfl⟩
@@ -107,17 +110,17 @@ lemma tails_succ (k n : ℕ) :
 
 lemma cons_image_disjoint (s t : Finset (List ℕ)) {i j : ℕ} (hij : i ≠ j) :
     Disjoint (s.image (List.cons i)) (t.image (List.cons j)) := by
-  apply Finset.disjoint_left.mpr
+  apply Finset.disjoint_left.2
   intro l hi hj
-  rcases Finset.mem_image.mp hi with ⟨p, hp, rfl⟩
-  rcases Finset.mem_image.mp hj with ⟨q, hq, heq⟩
+  rcases mem_image.1 hi with ⟨p, hp, rfl⟩
+  rcases mem_image.1 hj with ⟨q, hq, heq⟩
   exact hij (List.cons.inj heq).1.symm
 
 lemma b_recurrence (k n : ℕ) :
-    b k (n + 1) = ∑ j ∈ (Finset.Icc 1 (n + 1)).erase k, b k (n + 1 - j) := by
+    b k (n + 1) = ∑ j ∈ (Icc 1 (n + 1)).erase k, b k (n + 1 - j) := by
   unfold b
-  rw [tails_succ, Finset.card_biUnion]
-  · apply Finset.sum_congr rfl
+  rw [tails_succ, card_biUnion]
+  · apply sum_congr rfl
     intro j hj
     exact Finset.card_image_of_injective _ List.cons_injective
   · intro i hi j hj hij
@@ -125,14 +128,14 @@ lemma b_recurrence (k n : ℕ) :
 
 lemma good_compositions_partition (n : ℕ) :
     (compositions n).filter (fun l => uniqueFirstPart l) =
-      (Finset.Icc 1 n).biUnion
+      (Icc 1 n).biUnion
         (fun k => (tails k (n - k)).image (List.cons k)) := by
   ext l
   cases l with
   | nil => simp [uniqueFirstPart]
   | cons k ks =>
-      simp only [Finset.mem_filter, mem_compositions_cons, uniqueFirstPart_cons,
-        Finset.mem_biUnion, Finset.mem_Icc, Finset.mem_image,
+      simp only [mem_filter, mem_compositions_cons, uniqueFirstPart_cons,
+        mem_biUnion, mem_Icc, mem_image,
         List.cons.injEq, exists_and_left, exists_eq_left, mem_tails]
       constructor
       · rintro ⟨⟨hk, hs, hp⟩, hu⟩
@@ -141,10 +144,10 @@ lemma good_compositions_partition (n : ℕ) :
         exact ⟨⟨hj, by omega, hp⟩, hu⟩
 
 lemma a_eq_sum_b (n : ℕ) :
-    a n = ∑ k ∈ Finset.Icc 1 n, b k (n - k) := by
+    a n = ∑ k ∈ Icc 1 n, b k (n - k) := by
   unfold a
-  rw [good_compositions_partition, Finset.card_biUnion]
-  · apply Finset.sum_congr rfl
+  rw [good_compositions_partition, card_biUnion]
+  · apply sum_congr rfl
     intro k hk
     exact Finset.card_image_of_injective _ List.cons_injective
   · intro i hi j hj hij
@@ -152,9 +155,9 @@ lemma a_eq_sum_b (n : ℕ) :
 
 lemma compositions_card (n : ℕ) : (compositions n).card = 2 ^ (n - 1) := by
   have heq : compositions n =
-      (Finset.univ : Finset (Composition n)).image Composition.blocks := by
+      (univ : Finset (Composition n)).image Composition.blocks := by
     ext l
-    simp only [compositions_spec, Finset.mem_image, Finset.mem_univ, true_and]
+    simp only [compositions_spec, mem_image, Finset.mem_univ, true_and]
     constructor
     · rintro ⟨hs, hp⟩
       exact ⟨⟨l, fun hx => hp _ hx, hs⟩, rfl⟩
@@ -169,8 +172,8 @@ lemma a_le_pow (n : ℕ) : a n ≤ 2 ^ (n - 1) := by
   exact Finset.card_filter_le _ _
 
 lemma a_pos (n : ℕ) (hn : 0 < n) : 0 < a n := by
-  apply Finset.card_pos.mpr
-  refine ⟨[n], Finset.mem_filter.mpr ⟨?_, ?_⟩⟩
+  apply Finset.card_pos.2
+  refine ⟨[n], mem_filter.2 ⟨?_, ?_⟩⟩
   · simp [compositions_spec, hn]
   · simp [uniqueFirstPart]
 
@@ -185,8 +188,8 @@ lemma sum_zero_of_positive (l : List ℕ) (hp : ∀ x ∈ l, 0 < x) :
 
 lemma composition_contains_total {k : ℕ} {l : List ℕ}
     (hl : l ∈ compositions k) (hk : k ∈ l) : l = [k] := by
-  obtain ⟨hs, hp⟩ := (compositions_spec k l).mp hl
-  obtain ⟨p, q, rfl⟩ := List.mem_iff_append.mp hk
+  obtain ⟨hs, hp⟩ := (compositions_spec k l).1 hl
+  obtain ⟨p, q, rfl⟩ := List.mem_iff_append.1 hk
   have hsum : p.sum + (k + q.sum) = k := by simpa using hs
   have hp0 : p.sum = 0 := by omega
   have hq0 : q.sum = 0 := by omega
@@ -196,14 +199,14 @@ lemma composition_contains_total {k : ℕ} {l : List ℕ}
   have hq' : ∀ x ∈ q, 0 < x := by
     intro x hx
     exact hp x (by simp [hx])
-  rw [(sum_zero_of_positive p hp').mp hp0,
-    (sum_zero_of_positive q hq').mp hq0]
+  rw [(sum_zero_of_positive p hp').1 hp0,
+    (sum_zero_of_positive q hq').1 hq0]
   rfl
 
 lemma tails_self (k : ℕ) (hk : 0 < k) :
     tails k k = (compositions k).erase [k] := by
   ext l
-  simp only [tails, Finset.mem_filter, Finset.mem_erase]
+  simp only [tails, mem_filter, mem_erase]
   constructor
   · rintro ⟨hl, hn⟩
     exact ⟨fun heq => hn (by simp [heq]), hl⟩
@@ -228,13 +231,13 @@ lemma subgeom_pos_index (r : ℝ) (n : ℕ) (hn : n ≠ 0) :
   simp [subgeom, hn]
 
 lemma subgeom_sum (r : ℝ) (m : ℕ) (hr : 1 < r) (hm : 0 < m) :
-    (∑ j ∈ Finset.Icc 1 m, subgeom r (m - j)) = r ^ (m - 1) := by
+    (∑ j ∈ Icc 1 m, subgeom r (m - j)) = r ^ (m - 1) := by
   rw [← Finset.Ico_add_one_right_eq_Icc,
     Finset.sum_Ico_reflect (subgeom r) 1 (by omega : m + 1 ≤ m + 1)]
   simp only [Nat.add_sub_cancel, Nat.sub_self, Nat.Ico_zero_eq_range]
-  simp only [subgeom, Finset.sum_add_distrib, ← Finset.mul_sum]
+  simp only [subgeom, Finset.sum_add_distrib, ← mul_sum]
   rw [geom_sum_eq (by linarith : r ≠ 1)]
-  have hs : (∑ x ∈ Finset.range m, if x = 0 then 1 / r else 0) = 1 / r := by
+  have hs : (∑ x ∈ range m, if x = 0 then 1 / r else 0) = 1 / r := by
     simp [hm]
   rw [hs]
   have hm' : m - 1 + 1 = m := by omega
@@ -255,12 +258,12 @@ lemma subgeom_eq (r : ℝ) (m : ℕ) (hr : r ≠ 0) (hm : 0 < m) :
 lemma subgeom_subsolution (k m : ℕ) (r : ℝ) (hk : 0 < k)
     (hm : 0 < m) (hmk : m ≠ k) (hr : 1 < r) (hr2 : r ≤ 2)
     (he : r - 1 ≤ (2 - r) * r ^ k) :
-    subgeom r m ≤ ∑ j ∈ (Finset.Icc 1 m).erase k, subgeom r (m - j) := by
+    subgeom r m ≤ ∑ j ∈ (Icc 1 m).erase k, subgeom r (m - j) := by
   have hr0 : r ≠ 0 := by linarith
   rw [subgeom_eq r m hr0 hm]
   by_cases hkm : k ≤ m
-  · have hkS : k ∈ Finset.Icc 1 m := by simp; omega
-    have hsum := Finset.sum_erase_add (Finset.Icc 1 m)
+  · have hkS : k ∈ Icc 1 m := by simp; omega
+    have hsum := Finset.sum_erase_add (Icc 1 m)
       (fun j => subgeom r (m - j)) hkS
     rw [subgeom_sum r m hr hm, subgeom_eq r (m - k) hr0 (by omega)] at hsum
     have hp : r ^ (m - 1) = r ^ k * r ^ (m - k - 1) := by
@@ -276,7 +279,7 @@ lemma subgeom_subsolution (k m : ℕ) (r : ℝ) (hk : 0 < k)
 
 lemma b_recurrence_real (k n : ℕ) :
     (b k (n + 1) : ℝ) =
-      ∑ j ∈ (Finset.Icc 1 (n + 1)).erase k, (b k (n + 1 - j) : ℝ) := by
+      ∑ j ∈ (Icc 1 (n + 1)).erase k, (b k (n + 1 - j) : ℝ) := by
   exact_mod_cast b_recurrence k n
 
 lemma subgeom_lower (k : ℕ) (r s : ℝ) (hk : 0 < k)
@@ -297,15 +300,15 @@ lemma subgeom_lower (k : ℕ) (r s : ℝ) (hk : 0 < k)
       rw [b_recurrence_real]
       calc
         s * subgeom r (j + 1) ≤
-            s * ∑ a ∈ (Finset.Icc 1 (j + 1)).erase k, subgeom r (j + 1 - a) :=
+            s * ∑ a ∈ (Icc 1 (j + 1)).erase k, subgeom r (j + 1 - a) :=
           mul_le_mul_of_nonneg_left
             (subgeom_subsolution k (j + 1) r hk (by omega) hmk hr hr2 he) hs
-        _ = ∑ a ∈ (Finset.Icc 1 (j + 1)).erase k,
-            s * subgeom r (j + 1 - a) := Finset.mul_sum _ _ _
+        _ = ∑ a ∈ (Icc 1 (j + 1)).erase k,
+            s * subgeom r (j + 1 - a) := mul_sum _ _ _
         _ ≤ _ := by
           apply Finset.sum_le_sum
           intro a ha
-          have ha' := Finset.mem_Icc.mp (Finset.mem_of_mem_erase ha)
+          have ha' := mem_Icc.1 (Finset.mem_of_mem_erase ha)
           apply ih
           omega
 
@@ -320,10 +323,10 @@ lemma subgeom_self_bound (k : ℕ) (r : ℝ) (hk : 0 < k)
       pow_le_pow_right₀ (by norm_num : (1 : ℝ) ≤ 2) (show 1 ≤ k by omega)
     simpa using hh
   have hs : 0 ≤ 1 - 2 / (2 : ℝ) ^ k := by
-    have : 2 / (2 : ℝ) ^ k ≤ 1 := (div_le_one (by positivity)).mpr hp2
+    have : 2 / (2 : ℝ) ^ k ≤ 1 := (div_le_one (by positivity)).2 hp2
     linarith
   have hcoeff : (r - 1) / r ≤ (1 / 2 : ℝ) := by
-    apply (div_le_iff₀ (by linarith : 0 < r)).mpr
+    apply (div_le_iff₀ (by linarith : 0 < r)).2
     linarith
   have hpow : r ^ k ≤ (2 : ℝ) ^ k := by gcongr
   have hsub : subgeom r k ≤ (1 / 2 : ℝ) * 2 ^ k := by
@@ -402,14 +405,14 @@ lemma root_condition_eventually :
 
 lemma nat_pow_ratio (m i : ℕ) :
     ((2 ^ (m + 5) : ℕ) : ℝ) / (2 : ℝ) ^ (m + i) = 32 / (2 : ℝ) ^ i := by
-  norm_num [Nat.cast_pow, pow_add]
+  norm_num [cast_pow, pow_add]
   field_simp
 
 lemma shifted_nat_ratio (i : ℕ) :
     Tendsto (fun m : ℕ => ((m + i : ℕ) : ℝ) / (2 : ℝ) ^ (m + i)) atTop (𝓝 0) := by
   have h := tendsto_pow_const_div_const_pow_of_one_lt 1 (by norm_num : (1 : ℝ) < 2)
   have ht : Tendsto (fun m : ℕ => m + i) atTop atTop := tendsto_add_atTop_nat i
-  simpa [Function.comp_def] using h.comp ht
+  simpa [comp_def] using h.comp ht
 
 lemma index_le_eventually (i : ℕ) : ∀ᶠ m : ℕ in atTop, m + i ≤ 2 ^ (m + 5) := by
   have ht : Tendsto (fun m : ℕ => ((m + i : ℕ) : ℝ) / (2 : ℝ) ^ (m + 5))
@@ -424,7 +427,7 @@ lemma index_le_eventually (i : ℕ) : ∀ᶠ m : ℕ in atTop, m + i ≤ 2 ^ (m 
     · simp
   filter_upwards [ht.eventually (gt_mem_nhds (by norm_num : (0 : ℝ) < 1))] with m hm
   have hp : (0 : ℝ) < 2 ^ (m + 5) := by positivity
-  have hh := (div_lt_one hp).mp hm
+  have hh := (div_lt_one hp).1 hm
   exact_mod_cast hh.le
 
 lemma exponent_ratio_tendsto (i : ℕ) :
@@ -439,21 +442,21 @@ lemma exponent_ratio_tendsto (i : ℕ) :
 
 lemma rate_power_tendsto (i : ℕ) :
     Tendsto (fun m : ℕ => (rate (m + i) / 2) ^ (2 ^ (m + 5) - (m + i)))
-      atTop (𝓝 (Real.exp (-cc * (16 / (2 : ℝ) ^ i)))) := by
+      atTop (𝓝 (exp (-cc * (16 / (2 : ℝ) ^ i)))) := by
   have hp : Tendsto (fun k : ℕ => (rate k / 2) ^ (2 ^ k))
-      atTop (𝓝 (Real.exp (-cc / 2))) := by
+      atTop (𝓝 (exp (-cc / 2))) := by
     have ht : Tendsto (fun k : ℕ => (2 : ℕ) ^ k) atTop atTop :=
       tendsto_pow_atTop_atTop_of_one_lt (by norm_num)
     convert (Real.tendsto_one_add_div_pow_exp (-cc / 2)).comp ht using 1
     ext k
-    simp only [Function.comp_apply, Nat.cast_pow, Nat.cast_ofNat]
+    simp only [Function.comp_apply, cast_pow, Nat.cast_ofNat]
     congr 1
     unfold rate
     ring
   have hp' := hp.comp (tendsto_add_atTop_nat i)
   have hlim := hp'.rpow (exponent_ratio_tendsto i) (Or.inl (Real.exp_pos _).ne')
-  have htarget : Real.exp (-cc / 2) ^ (32 / (2 : ℝ) ^ i) =
-      Real.exp (-cc * (16 / (2 : ℝ) ^ i)) := by
+  have htarget : exp (-cc / 2) ^ (32 / (2 : ℝ) ^ i) =
+      exp (-cc * (16 / (2 : ℝ) ^ i)) := by
     rw [← Real.exp_mul]
     congr 1
     ring
@@ -466,217 +469,101 @@ lemma rate_power_tendsto (i : ℕ) :
   have hz : (2 : ℝ) ^ (m + i) ≠ 0 := by positivity
   conv_lhs =>
     rw [← Real.rpow_natCast (rate (m + i) / 2) (2 ^ (m + i)),
-      ← Real.rpow_mul hnonneg, Nat.cast_pow, Nat.cast_ofNat]
+      ← Real.rpow_mul hnonneg, cast_pow, Nat.cast_ofNat]
     rw [mul_div_cancel₀ _ hz, Real.rpow_natCast]
 
 end OMA.S_oeis_a331330
 
 namespace OMA.S_oeis_a331330
 
-private lemma exp_cert_pow {A l x : ℝ} (hl : l ≤ Real.exp x) (hl0 : 0 ≤ l)
-    (hA : A ≤ l ^ 32) : A ≤ Real.exp (32 * x) := by
+private lemma exp_cert_pow {A l x : ℝ} (hl : l ≤ exp x) (hl0 : 0 ≤ l)
+    (hA : A ≤ l ^ 32) : A ≤ exp (32 * x) := by
   calc A ≤ l ^ 32 := hA
-    _ ≤ Real.exp x ^ 32 := pow_le_pow_left₀ hl0 hl 32
-    _ = Real.exp (32 * x) := by
+    _ ≤ exp x ^ 32 := pow_le_pow_left₀ hl0 hl 32
+    _ = exp (32 * x) := by
       rw [← Real.exp_nat_mul]
       push_cast
       ring
 
-lemma exp_cert_0 : (112533 / 1000000000000 : ℝ) ≤ Real.exp (-(1000001 / 62500 : ℝ)) := by
-  have h := (abs_sub_le_iff.mp (Real.exp_bound (x := -(1000001 / 2000000 : ℝ))
-    (by norm_num) (n := 20) (by norm_num))).2
-  norm_num [Finset.sum_range_succ] at h
-  have hl : (606530356447379 / 1000000000000000 : ℝ) ≤ Real.exp (-(1000001 / 2000000 : ℝ)) := by linarith
-  have hp := exp_cert_pow hl (by norm_num) (by norm_num : (112533 / 1000000000000 : ℝ) ≤ (606530356447379 / 1000000000000000 : ℝ) ^ 32)
-  convert hp using 1
-  norm_num
+private lemma eb {l x : ℝ} (hx : |x| ≤ 1 := by norm_num)
+    (h : l ≤ ∑ i ∈ range 20, x ^ i / ((Nat.factorial i : ℕ) : ℝ) - |x| ^ 20 *
+      (((Nat.succ 20 : ℕ) : ℝ) / (((Nat.factorial 20 : ℕ) : ℝ) * ((20 : ℕ) : ℝ))) := by
+      norm_num [Finset.sum_range_succ]) : l ≤ exp x := by
+  linarith [(abs_sub_le_iff.1 (Real.exp_bound hx (n := 20) (by norm_num))).2]
 
-lemma exp_cert_1 : (41932493 / 125000000000 : ℝ) ≤ Real.exp (-(1000001 / 125000 : ℝ)) := by
-  have h := (abs_sub_le_iff.mp (Real.exp_bound (x := -(1000001 / 4000000 : ℝ))
-    (by norm_num) (n := 20) (by norm_num))).2
-  norm_num [Finset.sum_range_succ] at h
-  have hl : (778800588371233 / 1000000000000000 : ℝ) ≤ Real.exp (-(1000001 / 4000000 : ℝ)) := by linarith
-  have hp := exp_cert_pow hl (by norm_num) (by norm_num : (41932493 / 125000000000 : ℝ) ≤ (778800588371233 / 1000000000000000 : ℝ) ^ 32)
-  convert hp using 1
-  norm_num
+private lemma ep {A y : ℝ} (x l : ℝ) (hl : l ≤ exp x := by exact eb) (hA : A ≤ l ^ 32 := by norm_num)
+    (hy : y = 32 * x := by norm_num) (hl0 : 0 ≤ l := by norm_num) : A ≤ exp y := by
+  rw [hy]; exact exp_cert_pow hl hl0 hA
 
-lemma exp_cert_2 : (9157782813 / 500000000000 : ℝ) ≤ Real.exp (-(1000001 / 250000 : ℝ)) := by
-  have h := (abs_sub_le_iff.mp (Real.exp_bound (x := -(1000001 / 8000000 : ℝ))
-    (by norm_num) (n := 20) (by norm_num))).2
-  norm_num [Finset.sum_range_succ] at h
-  have hl : (882496792272489 / 1000000000000000 : ℝ) ≤ Real.exp (-(1000001 / 8000000 : ℝ)) := by linarith
-  have hp := exp_cert_pow hl (by norm_num) (by norm_num : (9157782813 / 500000000000 : ℝ) ≤ (882496792272489 / 1000000000000000 : ℝ) ^ 32)
-  convert hp using 1
-  norm_num
+lemma exp_cert_0 : (112533 / 1000000000000 : ℝ) ≤ exp (-(1000001 / 62500 : ℝ)) :=
+  ep (-(1000001 / 2000000)) (606530356447379 / 1000000000000000)
 
-lemma exp_cert_3 : (67667506283 / 500000000000 : ℝ) ≤ Real.exp (-(1000001 / 500000 : ℝ)) := by
-  have h := (abs_sub_le_iff.mp (Real.exp_bound (x := -(1000001 / 16000000 : ℝ))
-    (by norm_num) (n := 20) (by norm_num))).2
-  norm_num [Finset.sum_range_succ] at h
-  have hl : (939413004100161 / 1000000000000000 : ℝ) ≤ Real.exp (-(1000001 / 16000000 : ℝ)) := by linarith
-  have hp := exp_cert_pow hl (by norm_num) (by norm_num : (67667506283 / 500000000000 : ℝ) ≤ (939413004100161 / 1000000000000000 : ℝ) ^ 32)
-  convert hp using 1
-  norm_num
+lemma exp_cert_1 : (41932493 / 125000000000 : ℝ) ≤ exp (-(1000001 / 125000 : ℝ)) :=
+  ep (-(1000001 / 4000000)) (778800588371233 / 1000000000000000)
 
-lemma exp_cert_4 : (91969768323 / 250000000000 : ℝ) ≤ Real.exp (-(1000001 / 1000000 : ℝ)) := by
-  have h := (abs_sub_le_iff.mp (Real.exp_bound (x := -(1000001 / 32000000 : ℝ))
-    (by norm_num) (n := 20) (by norm_num))).2
-  norm_num [Finset.sum_range_succ] at h
-  have hl : (193846640837561 / 200000000000000 : ℝ) ≤ Real.exp (-(1000001 / 32000000 : ℝ)) := by linarith
-  have hp := exp_cert_pow hl (by norm_num) (by norm_num : (91969768323 / 250000000000 : ℝ) ≤ (193846640837561 / 200000000000000 : ℝ) ^ 32)
-  convert hp using 1
-  norm_num
+lemma exp_cert_2 : (9157782813 / 500000000000 : ℝ) ≤ exp (-(1000001 / 250000 : ℝ)) :=
+  ep (-(1000001 / 8000000)) (882496792272489 / 1000000000000000)
 
-lemma exp_cert_5 : (606530356447 / 1000000000000 : ℝ) ≤ Real.exp (-(1000001 / 2000000 : ℝ)) := by
-  have h := (abs_sub_le_iff.mp (Real.exp_bound (x := -(1000001 / 2000000 : ℝ))
-    (by norm_num) (n := 20) (by norm_num))).2
-  norm_num [Finset.sum_range_succ] at h
-  linarith
+lemma exp_cert_3 : (67667506283 / 500000000000 : ℝ) ≤ exp (-(1000001 / 500000 : ℝ)) :=
+  ep (-(1000001 / 16000000)) (939413004100161 / 1000000000000000)
 
-lemma exp_cert_6 : (778800588371 / 1000000000000 : ℝ) ≤ Real.exp (-(1000001 / 4000000 : ℝ)) := by
-  have h := (abs_sub_le_iff.mp (Real.exp_bound (x := -(1000001 / 4000000 : ℝ))
-    (by norm_num) (n := 20) (by norm_num))).2
-  norm_num [Finset.sum_range_succ] at h
-  linarith
+lemma exp_cert_4 : (91969768323 / 250000000000 : ℝ) ≤ exp (-(1000001 / 1000000 : ℝ)) :=
+  ep (-(1000001 / 32000000)) (193846640837561 / 200000000000000)
 
-lemma exp_cert_7 : (55156049517 / 62500000000 : ℝ) ≤ Real.exp (-(1000001 / 8000000 : ℝ)) := by
-  have h := (abs_sub_le_iff.mp (Real.exp_bound (x := -(1000001 / 8000000 : ℝ))
-    (by norm_num) (n := 20) (by norm_num))).2
-  norm_num [Finset.sum_range_succ] at h
-  linarith
+lemma exp_cert_5 : (606530356447 / 1000000000000 : ℝ) ≤ exp (-(1000001 / 2000000 : ℝ)) := eb
 
-lemma exp_cert_8 : (9394130041 / 10000000000 : ℝ) ≤ Real.exp (-(1000001 / 16000000 : ℝ)) := by
-  have h := (abs_sub_le_iff.mp (Real.exp_bound (x := -(1000001 / 16000000 : ℝ))
-    (by norm_num) (n := 20) (by norm_num))).2
-  norm_num [Finset.sum_range_succ] at h
-  linarith
+lemma exp_cert_6 : (778800588371 / 1000000000000 : ℝ) ≤ exp (-(1000001 / 4000000 : ℝ)) := eb
 
-lemma exp_cert_9 : (969233204187 / 1000000000000 : ℝ) ≤ Real.exp (-(1000001 / 32000000 : ℝ)) := by
-  have h := (abs_sub_le_iff.mp (Real.exp_bound (x := -(1000001 / 32000000 : ℝ))
-    (by norm_num) (n := 20) (by norm_num))).2
-  norm_num [Finset.sum_range_succ] at h
-  linarith
+lemma exp_cert_7 : (55156049517 / 62500000000 : ℝ) ≤ exp (-(1000001 / 8000000 : ℝ)) := eb
 
-lemma exp_cert_10 : (492248210811 / 500000000000 : ℝ) ≤ Real.exp (-(1000001 / 64000000 : ℝ)) := by
-  have h := (abs_sub_le_iff.mp (Real.exp_bound (x := -(1000001 / 64000000 : ℝ))
-    (by norm_num) (n := 20) (by norm_num))).2
-  norm_num [Finset.sum_range_succ] at h
-  linarith
+lemma exp_cert_8 : (9394130041 / 10000000000 : ℝ) ≤ exp (-(1000001 / 16000000 : ℝ)) := eb
 
-lemma exp_cert_11 : (248054482627 / 250000000000 : ℝ) ≤ Real.exp (-(1000001 / 128000000 : ℝ)) := by
-  have h := (abs_sub_le_iff.mp (Real.exp_bound (x := -(1000001 / 128000000 : ℝ))
-    (by norm_num) (n := 20) (by norm_num))).2
-  norm_num [Finset.sum_range_succ] at h
-  linarith
+lemma exp_cert_9 : (969233204187 / 1000000000000 : ℝ) ≤ exp (-(1000001 / 32000000 : ℝ)) := eb
 
-lemma exp_cert_12 : (996101365579 / 1000000000000 : ℝ) ≤ Real.exp (-(1000001 / 256000000 : ℝ)) := by
-  have h := (abs_sub_le_iff.mp (Real.exp_bound (x := -(1000001 / 256000000 : ℝ))
-    (by norm_num) (n := 20) (by norm_num))).2
-  norm_num [Finset.sum_range_succ] at h
-  linarith
+lemma exp_cert_10 : (492248210811 / 500000000000 : ℝ) ≤ exp (-(1000001 / 64000000 : ℝ)) := eb
 
-lemma exp_cert_13 : (499024389579 / 500000000000 : ℝ) ≤ Real.exp (-(1000001 / 512000000 : ℝ)) := by
-  have h := (abs_sub_le_iff.mp (Real.exp_bound (x := -(1000001 / 512000000 : ℝ))
-    (by norm_num) (n := 20) (by norm_num))).2
-  norm_num [Finset.sum_range_succ] at h
-  linarith
+lemma exp_cert_11 : (248054482627 / 250000000000 : ℝ) ≤ exp (-(1000001 / 128000000 : ℝ)) := eb
 
-lemma exp_cert_14 : (499511956603 / 500000000000 : ℝ) ≤ Real.exp (-(1000001 / 1024000000 : ℝ)) := by
-  have h := (abs_sub_le_iff.mp (Real.exp_bound (x := -(1000001 / 1024000000 : ℝ))
-    (by norm_num) (n := 20) (by norm_num))).2
-  norm_num [Finset.sum_range_succ] at h
-  linarith
+lemma exp_cert_12 : (996101365579 / 1000000000000 : ℝ) ≤ exp (-(1000001 / 256000000 : ℝ)) := eb
 
-lemma exp_cert_15 : (999511837451 / 1000000000000 : ℝ) ≤ Real.exp (-(1000001 / 2048000000 : ℝ)) := by
-  have h := (abs_sub_le_iff.mp (Real.exp_bound (x := -(1000001 / 2048000000 : ℝ))
-    (by norm_num) (n := 20) (by norm_num))).2
-  norm_num [Finset.sum_range_succ] at h
-  linarith
+lemma exp_cert_13 : (499024389579 / 500000000000 : ℝ) ≤ exp (-(1000001 / 512000000 : ℝ)) := eb
 
-lemma exp_cert_16 : (99975588893 / 100000000000 : ℝ) ≤ Real.exp (-(1000001 / 4096000000 : ℝ)) := by
-  have h := (abs_sub_le_iff.mp (Real.exp_bound (x := -(1000001 / 4096000000 : ℝ))
-    (by norm_num) (n := 20) (by norm_num))).2
-  norm_num [Finset.sum_range_succ] at h
-  linarith
+lemma exp_cert_14 : (499511956603 / 500000000000 : ℝ) ≤ exp (-(1000001 / 1024000000 : ℝ)) := eb
 
-lemma exp_cert_17 : (199975587403 / 200000000000 : ℝ) ≤ Real.exp (-(1000001 / 8192000000 : ℝ)) := by
-  have h := (abs_sub_le_iff.mp (Real.exp_bound (x := -(1000001 / 8192000000 : ℝ))
-    (by norm_num) (n := 20) (by norm_num))).2
-  norm_num [Finset.sum_range_succ] at h
-  linarith
+lemma exp_cert_15 : (999511837451 / 1000000000000 : ℝ) ≤ exp (-(1000001 / 2048000000 : ℝ)) := eb
 
-lemma exp_cert_18 : (199987793329 / 200000000000 : ℝ) ≤ Real.exp (-(1000001 / 16384000000 : ℝ)) := by
-  have h := (abs_sub_le_iff.mp (Real.exp_bound (x := -(1000001 / 16384000000 : ℝ))
-    (by norm_num) (n := 20) (by norm_num))).2
-  norm_num [Finset.sum_range_succ] at h
-  linarith
+lemma exp_cert_16 : (99975588893 / 100000000000 : ℝ) ≤ exp (-(1000001 / 4096000000 : ℝ)) := eb
 
-lemma exp_cert_19 : (999969482857 / 1000000000000 : ℝ) ≤ Real.exp (-(1000001 / 32768000000 : ℝ)) := by
-  have h := (abs_sub_le_iff.mp (Real.exp_bound (x := -(1000001 / 32768000000 : ℝ))
-    (by norm_num) (n := 20) (by norm_num))).2
-  norm_num [Finset.sum_range_succ] at h
-  linarith
+lemma exp_cert_17 : (199975587403 / 200000000000 : ℝ) ≤ exp (-(1000001 / 8192000000 : ℝ)) := eb
 
-lemma exp_cert_20 : (15624761583 / 15625000000 : ℝ) ≤ Real.exp (-(1000001 / 65536000000 : ℝ)) := by
-  have h := (abs_sub_le_iff.mp (Real.exp_bound (x := -(1000001 / 65536000000 : ℝ))
-    (by norm_num) (n := 20) (by norm_num))).2
-  norm_num [Finset.sum_range_succ] at h
-  linarith
+lemma exp_cert_18 : (199987793329 / 200000000000 : ℝ) ≤ exp (-(1000001 / 16384000000 : ℝ)) := eb
 
-lemma exp_cert_21 : (499996185313 / 500000000000 : ℝ) ≤ Real.exp (-(1000001 / 131072000000 : ℝ)) := by
-  have h := (abs_sub_le_iff.mp (Real.exp_bound (x := -(1000001 / 131072000000 : ℝ))
-    (by norm_num) (n := 20) (by norm_num))).2
-  norm_num [Finset.sum_range_succ] at h
-  linarith
+lemma exp_cert_19 : (999969482857 / 1000000000000 : ℝ) ≤ exp (-(1000001 / 32768000000 : ℝ)) := eb
 
-lemma exp_cert_22 : (499998092653 / 500000000000 : ℝ) ≤ Real.exp (-(1000001 / 262144000000 : ℝ)) := by
-  have h := (abs_sub_le_iff.mp (Real.exp_bound (x := -(1000001 / 262144000000 : ℝ))
-    (by norm_num) (n := 20) (by norm_num))).2
-  norm_num [Finset.sum_range_succ] at h
-  linarith
+lemma exp_cert_20 : (15624761583 / 15625000000 : ℝ) ≤ exp (-(1000001 / 65536000000 : ℝ)) := eb
 
-lemma exp_cert_23 : (999998092651 / 1000000000000 : ℝ) ≤ Real.exp (-(1000001 / 524288000000 : ℝ)) := by
-  have h := (abs_sub_le_iff.mp (Real.exp_bound (x := -(1000001 / 524288000000 : ℝ))
-    (by norm_num) (n := 20) (by norm_num))).2
-  norm_num [Finset.sum_range_succ] at h
-  linarith
+lemma exp_cert_21 : (499996185313 / 500000000000 : ℝ) ≤ exp (-(1000001 / 131072000000 : ℝ)) := eb
 
-lemma exp_cert_24 : (39999961853 / 40000000000 : ℝ) ≤ Real.exp (-(1000001 / 1048576000000 : ℝ)) := by
-  have h := (abs_sub_le_iff.mp (Real.exp_bound (x := -(1000001 / 1048576000000 : ℝ))
-    (by norm_num) (n := 20) (by norm_num))).2
-  norm_num [Finset.sum_range_succ] at h
-  linarith
+lemma exp_cert_22 : (499998092653 / 500000000000 : ℝ) ≤ exp (-(1000001 / 262144000000 : ℝ)) := eb
 
-lemma exp_cert_25 : (499999761581 / 500000000000 : ℝ) ≤ Real.exp (-(1000001 / 2097152000000 : ℝ)) := by
-  have h := (abs_sub_le_iff.mp (Real.exp_bound (x := -(1000001 / 2097152000000 : ℝ))
-    (by norm_num) (n := 20) (by norm_num))).2
-  norm_num [Finset.sum_range_succ] at h
-  linarith
+lemma exp_cert_23 : (999998092651 / 1000000000000 : ℝ) ≤ exp (-(1000001 / 524288000000 : ℝ)) := eb
 
-lemma exp_cert_26 : (999999761581 / 1000000000000 : ℝ) ≤ Real.exp (-(1000001 / 4194304000000 : ℝ)) := by
-  have h := (abs_sub_le_iff.mp (Real.exp_bound (x := -(1000001 / 4194304000000 : ℝ))
-    (by norm_num) (n := 20) (by norm_num))).2
-  norm_num [Finset.sum_range_succ] at h
-  linarith
+lemma exp_cert_24 : (39999961853 / 40000000000 : ℝ) ≤ exp (-(1000001 / 1048576000000 : ℝ)) := eb
 
-lemma exp_cert_27 : (99999988079 / 100000000000 : ℝ) ≤ Real.exp (-(1000001 / 8388608000000 : ℝ)) := by
-  have h := (abs_sub_le_iff.mp (Real.exp_bound (x := -(1000001 / 8388608000000 : ℝ))
-    (by norm_num) (n := 20) (by norm_num))).2
-  norm_num [Finset.sum_range_succ] at h
-  linarith
+lemma exp_cert_25 : (499999761581 / 500000000000 : ℝ) ≤ exp (-(1000001 / 2097152000000 : ℝ)) := eb
 
-lemma exp_cert_28 : (199999988079 / 200000000000 : ℝ) ≤ Real.exp (-(1000001 / 16777216000000 : ℝ)) := by
-  have h := (abs_sub_le_iff.mp (Real.exp_bound (x := -(1000001 / 16777216000000 : ℝ))
-    (by norm_num) (n := 20) (by norm_num))).2
-  norm_num [Finset.sum_range_succ] at h
-  linarith
+lemma exp_cert_26 : (999999761581 / 1000000000000 : ℝ) ≤ exp (-(1000001 / 4194304000000 : ℝ)) := eb
+
+lemma exp_cert_27 : (99999988079 / 100000000000 : ℝ) ≤ exp (-(1000001 / 8388608000000 : ℝ)) := eb
+
+lemma exp_cert_28 : (199999988079 / 200000000000 : ℝ) ≤ exp (-(1000001 / 16777216000000 : ℝ)) := eb
 
 lemma finite_limit_gt_one :
-    1 < Real.log 2 * ∑ i ∈ Finset.range 29,
-      ((16 : ℝ) / 2 ^ i) * Real.exp (-(1000001 / 1000000 : ℝ) * (16 / 2 ^ i)) := by
+    1 < Real.log 2 * ∑ i ∈ range 29,
+      ((16 : ℝ) / 2 ^ i) * exp (-(1000001 / 1000000 : ℝ) * (16 / 2 ^ i)) := by
   have hlog := Real.log_two_gt_d9
-  have hs : (14427 / 10000 : ℝ) ≤ ∑ i ∈ Finset.range 29,
-      ((16 : ℝ) / 2 ^ i) * Real.exp (-(1000001 / 1000000 : ℝ) * (16 / 2 ^ i)) := by
+  have hs : (14427 / 10000 : ℝ) ≤ ∑ i ∈ range 29,
+      ((16 : ℝ) / 2 ^ i) * exp (-(1000001 / 1000000 : ℝ) * (16 / 2 ^ i)) := by
     norm_num [Finset.sum_range_succ]
     linarith only [exp_cert_0, exp_cert_1, exp_cert_2, exp_cert_3, exp_cert_4, exp_cert_5, exp_cert_6, exp_cert_7, exp_cert_8, exp_cert_9, exp_cert_10, exp_cert_11, exp_cert_12, exp_cert_13, exp_cert_14, exp_cert_15, exp_cert_16, exp_cert_17, exp_cert_18, exp_cert_19, exp_cert_20, exp_cert_21, exp_cert_22, exp_cert_23, exp_cert_24, exp_cert_25, exp_cert_26, exp_cert_27, exp_cert_28]
   nlinarith
@@ -693,7 +580,7 @@ lemma scale_bounds (k : ℕ) (hk : 0 < k) : 0 ≤ scale k ∧ scale k ≤ 1 := b
     simpa using hh
   unfold scale
   constructor
-  · have := (div_le_one (by positivity : (0 : ℝ) < 2 ^ k)).mpr hp
+  · have := (div_le_one (by positivity : (0 : ℝ) < 2 ^ k)).2 hp
     linarith
   · have : 0 ≤ 2 / (2 : ℝ) ^ k := by positivity
     linarith
@@ -722,7 +609,7 @@ noncomputable def lowerTerm (m i : ℕ) : ℝ :=
 
 lemma lowerTerm_tendsto (i : ℕ) :
     Tendsto (fun m => lowerTerm m i) atTop
-      (𝓝 ((16 / (2 : ℝ) ^ i) * Real.exp (-cc * (16 / (2 : ℝ) ^ i)))) := by
+      (𝓝 ((16 / (2 : ℝ) ^ i) * exp (-cc * (16 / (2 : ℝ) ^ i)))) := by
   have ht := tendsto_add_atTop_nat i
   have hr := rate_tendsto.comp ht
   have hs := scale_tendsto.comp ht
@@ -736,7 +623,7 @@ lemma lowerTerm_tendsto (i : ℕ) :
     atTop (𝓝 (32 / (2 : ℝ) ^ i))).mul hs).mul hc).mul (rate_power_tendsto i)
   convert hh using 1
   · ext m
-    simp only [lowerTerm, nat_pow_ratio, Function.comp_def]
+    simp only [lowerTerm, nat_pow_ratio, comp_def]
   · ring
 
 lemma lowerTerm_le (m i : ℕ) (hindex : m + i ≤ 2 ^ (m + 5))
@@ -761,13 +648,13 @@ lemma lowerTerm_le (m i : ℕ) (hindex : m + i ≤ 2 ^ (m + 5))
     _ = _ := by ring
 
 lemma a_ge_window (m : ℕ) (hm : 0 < m) (hindex : m + 28 ≤ 2 ^ (m + 5)) :
-    (∑ i ∈ Finset.range 29, (b (m + i) (2 ^ (m + 5) - (m + i)) : ℝ)) ≤
+    (∑ i ∈ range 29, (b (m + i) (2 ^ (m + 5) - (m + i)) : ℝ)) ≤
       (a (2 ^ (m + 5)) : ℝ) := by
-  have hsub : (Finset.range 29).image (fun i => m + i) ⊆ Finset.Icc 1 (2 ^ (m + 5)) := by
+  have hsub : (range 29).image (fun i => m + i) ⊆ Icc 1 (2 ^ (m + 5)) := by
     intro k hk
-    obtain ⟨i, hi, rfl⟩ := Finset.mem_image.mp hk
-    simp only [Finset.mem_range] at hi
-    simp only [Finset.mem_Icc]
+    obtain ⟨i, hi, rfl⟩ := mem_image.1 hk
+    simp only [mem_range] at hi
+    simp only [mem_Icc]
     omega
   have hh := Finset.sum_le_sum_of_subset_of_nonneg hsub
     (fun k _ _ => show 0 ≤ (b k (2 ^ (m + 5) - k) : ℝ) by positivity)
@@ -780,29 +667,29 @@ lemma a_ge_window (m : ℕ) (hm : 0 < m) (hindex : m + 28 ≤ 2 ^ (m + 5)) :
     omega
 
 lemma normalized_lower_eventually : ∀ᶠ m : ℕ in atTop,
-    Real.log 2 * (∑ i ∈ Finset.range 29, lowerTerm m i) ≤
+    Real.log 2 * (∑ i ∈ range 29, lowerTerm m i) ≤
       ((2 ^ (m + 5) : ℕ) : ℝ) * Real.log 2 * (a (2 ^ (m + 5)) : ℝ) /
         (2 : ℝ) ^ (2 ^ (m + 5)) := by
-  have hall : ∀ᶠ m : ℕ in atTop, ∀ i ∈ Finset.range 29,
+  have hall : ∀ᶠ m : ℕ in atTop, ∀ i ∈ range 29,
       ∀ n : ℕ, scale (m + i) * ((rate (m + i) - 1) / rate (m + i)) *
         rate (m + i) ^ n ≤ (b (m + i) n : ℝ) := by
-    apply (Finset.eventually_all _).mpr
+    apply (Finset.eventually_all _).2
     intro i hi
     exact (tendsto_add_atTop_nat i).eventually b_lower_eventually
   filter_upwards [hall, index_le_eventually 28, eventually_ge_atTop 1] with m hm hi hm1
-  have hs : (∑ i ∈ Finset.range 29, lowerTerm m i) ≤
+  have hs : (∑ i ∈ range 29, lowerTerm m i) ≤
       ((2 ^ (m + 5) : ℕ) : ℝ) / (2 : ℝ) ^ (2 ^ (m + 5)) *
         (a (2 ^ (m + 5)) : ℝ) := by
     calc
-      _ ≤ ∑ i ∈ Finset.range 29, ((2 ^ (m + 5) : ℕ) : ℝ) *
+      _ ≤ ∑ i ∈ range 29, ((2 ^ (m + 5) : ℕ) : ℝ) *
           (b (m + i) (2 ^ (m + 5) - (m + i)) : ℝ) / (2 : ℝ) ^ (2 ^ (m + 5)) := by
         apply Finset.sum_le_sum
         intro i hi'
-        apply lowerTerm_le m i (by have := Finset.mem_range.mp hi'; omega) (hm i hi')
+        apply lowerTerm_le m i (by have := mem_range.1 hi'; omega) (hm i hi')
       _ = ((2 ^ (m + 5) : ℕ) : ℝ) / (2 : ℝ) ^ (2 ^ (m + 5)) *
-          (∑ i ∈ Finset.range 29, (b (m + i) (2 ^ (m + 5) - (m + i)) : ℝ)) := by
-        rw [Finset.mul_sum]
-        apply Finset.sum_congr rfl
+          (∑ i ∈ range 29, (b (m + i) (2 ^ (m + 5) - (m + i)) : ℝ)) := by
+        rw [mul_sum]
+        apply sum_congr rfl
         intro i hi'
         ring
       _ ≤ _ := mul_le_mul_of_nonneg_left (a_ge_window m (by omega) hi) (by positivity)
@@ -822,7 +709,7 @@ lemma normalization (h : type_of% @OMA.S_oeis_a331330.main) :
     apply mul_ne_zero
     · exact_mod_cast (by omega : n ≠ 0)
     · exact (Real.log_pos (by norm_num : (1 : ℝ) < 2)).ne'
-  have hh := (Asymptotics.isEquivalent_iff_tendsto_one hz).mp h
+  have hh := (Asymptotics.isEquivalent_iff_tendsto_one hz).1 h
   convert hh using 1
   ext n
   simp only [Pi.div_apply, div_div_eq_mul_div]
@@ -836,7 +723,7 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_oeis_a331330.main) := by
     (tendsto_pow_atTop_atTop_of_one_lt (by norm_num : (1 : ℕ) < 2)).comp (Filter.tendsto_add_atTop_nat 5)
   have hu := OMA.S_oeis_a331330.normalization h |>.comp ht
   have hl := (tendsto_const_nhds : Filter.Tendsto (fun _ : ℕ => Real.log 2) Filter.atTop _).mul
-    (tendsto_finset_sum (Finset.range 29) (fun i _ => OMA.S_oeis_a331330.lowerTerm_tendsto i))
+    (tendsto_finset_sum (range 29) (fun i _ => OMA.S_oeis_a331330.lowerTerm_tendsto i))
   have hh := le_of_tendsto_of_tendsto hl hu OMA.S_oeis_a331330.normalized_lower_eventually
   have hc := OMA.S_oeis_a331330.finite_limit_gt_one
   change _ ≤ (1 : ℝ) at hh

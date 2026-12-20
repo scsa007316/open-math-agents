@@ -1,4 +1,6 @@
 import OMAReductions.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H1_R1_H1_R1_H2_R1_H2_R1_H2_R1_H2_R1_H1_R1_H1_R1_H2_R1
+open Nat
+open Finset
 
 -- Derived from the merged proof of Erdos1052.erdos_1052.R1.H2.R1.H1.R1.H1.R1.H1.R1.H2.R1.H2.R1.H2.R1.H2.R1.H1 for descendant step Erdos1052.erdos_1052.R1.H2.R1.H1.R1.H1.R1.H1.R1.H2.R1.H2.R1.H2.R1.H2.R1.H1.R1.H1.R1.H2.R1.H1.
 
@@ -33,33 +35,23 @@ theorem L (p a : ℕ) (l : List ℕ) (h : p - 1 = l.prod ∧ (∀ x ∈ l, x.Pri
 @[simp] theorem prime_14767689550320172808742174828062347720350769 : Nat.Prime 14767689550320172808742174828062347720350769 := L _ 7 [2, 2, 2, 2, 3, 83, 10909, 490520489, 692709477974487648734443327]
 
 set_option maxRecDepth 8000 in
-set_option maxRecDepth 8000 in
-set_option maxRecDepth 8000 in
-set_option maxRecDepth 8000 in
-set_option maxRecDepth 8000 in
-set_option maxRecDepth 8000 in
-set_option maxRecDepth 8000 in
-set_option maxRecDepth 8000 in
-set_option maxRecDepth 8000 in
-set_option maxRecDepth 8000 in
-set_option maxRecDepth 8000 in
-set_option maxRecDepth 8000 in
+section
 theorem impossible {n : ℕ} (hn : Erdos1052.IsUnitaryPerfect n)
     (hu : ∀ p, p.Prime ∧ p ≠ 2 ∧ p^2 ∣ n ↔ p=3)
     (hm : padicValNat 2 n % 664=332) : False := by
-  have d3 : 3 ∣ n := (dvd_pow_self 3 (by decide : 2 ≠ 0)).trans ((hu 3).mpr rfl).2.2
+  have d3 : 3 ∣ n := (dvd_pow_self 3 (by decide : 2 ≠ 0)).trans ((hu 3).2 rfl).2.2
   have hs (p : ℕ) (hp : p ∈ n.primeFactors) (h₂ : p ≠ 2) (h₃ : p ≠ 3) :
       n.factorization p = 1 := by
-    have pp := Nat.prime_of_mem_primeFactors hp
-    have pos := pp.factorization_pos_of_dvd hn.2.ne' (Nat.dvd_of_mem_primeFactors hp)
+    have pp := prime_of_mem_primeFactors hp
+    have pos := pp.factorization_pos_of_dvd hn.2.ne' (dvd_of_mem_primeFactors hp)
     by_contra h
-    exact h₃ ((hu p).mp ⟨pp,h₂,(pp.pow_dvd_iff_le_factorization hn.2.ne').mpr (by omega)⟩)
-  have h3 : 3 ∈ n.primeFactors := Nat.mem_primeFactors.mpr ⟨Nat.prime_three,d3,hn.2.ne'⟩
+    exact h₃ ((hu p).1 ⟨pp,h₂,(pp.pow_dvd_iff_le_factorization hn.2.ne').2 (by omega)⟩)
+  have h3 : 3 ∈ n.primeFactors := mem_primeFactors.2 ⟨prime_three,d3,hn.2.ne'⟩
   obtain ⟨hP,E⟩ := kernel_balance_one hn h3 (by decide) hs
-  rw [Nat.factorization_def n Nat.prime_two] at E
+  rw [factorization_def n prime_two] at E
   have core : ∀ p : ℕ, p.Prime → p ∣ 3^(n.factorization 3) → p ∈ ({3} : Finset ℕ) := by
     intro p hp hd
-    exact Finset.mem_singleton.mpr ((Nat.prime_dvd_prime_iff_eq hp Nat.prime_three).mp
+    exact mem_singleton.2 ((Nat.prime_dvd_prime_iff_eq hp prime_three).1
       (hp.dvd_of_dvd_pow hd))
   obtain ⟨child,seed,unique,_⟩ := facts hP core E
   have lift := one_add_pow_dvd_of_odd_mul (z:=2) (e0:=332) hm
@@ -73,6 +65,7 @@ theorem impossible {n : ℕ} (hn : Erdos1052.IsUnitaryPerfect n)
   exact (by decide : (139:ℕ) ≠ 14767689550320172808742174828062347720350769)
     (unique 5 (by norm_num) (by decide) (by decide) 139 p139 14767689550320172808742174828062347720350769 big
       (by decide) (by decide))
+end
 
 end Supplier332
 

@@ -74,165 +74,168 @@ theorem WL2_mean : fW WL2 13860 = 0 := by rw [WL2, fW_mkW]; decide +kernel
 theorem RL2_ok : ∀ r ∈ RL2, 1 ≤ r.1 ∧ r.1 ≤ r.2.1 := by decide +kernel
 
 private def L2_f : ℕ → Bool := fun k => Nat.ble (evN L2_p k) (6 + evN L2_n k)
-private def L2_c0 : loopAll L2_f 99 0 = true := by decide +kernel
-private def L2_c1 : loopAll L2_f 99 99 = true := by decide +kernel
-private def L2_c2 : loopAll L2_f 99 198 = true := by decide +kernel
-private def L2_c3 : loopAll L2_f 99 297 = true := by decide +kernel
-private def L2_c4 : loopAll L2_f 99 396 = true := by decide +kernel
-private def L2_c5 : loopAll L2_f 99 495 = true := by decide +kernel
-private def L2_c6 : loopAll L2_f 99 594 = true := by decide +kernel
-private def L2_c7 : loopAll L2_f 99 693 = true := by decide +kernel
-private def L2_c8 : loopAll L2_f 99 792 = true := by decide +kernel
-private def L2_c9 : loopAll L2_f 99 891 = true := by decide +kernel
-private def L2_c10 : loopAll L2_f 99 990 = true := by decide +kernel
-private def L2_c11 : loopAll L2_f 99 1089 = true := by decide +kernel
-private def L2_c12 : loopAll L2_f 99 1188 = true := by decide +kernel
-private def L2_c13 : loopAll L2_f 99 1287 = true := by decide +kernel
-private def L2_c14 : loopAll L2_f 99 1386 = true := by decide +kernel
-private def L2_c15 : loopAll L2_f 99 1485 = true := by decide +kernel
-private def L2_c16 : loopAll L2_f 99 1584 = true := by decide +kernel
-private def L2_c17 : loopAll L2_f 99 1683 = true := by decide +kernel
-private def L2_c18 : loopAll L2_f 99 1782 = true := by decide +kernel
-private def L2_c19 : loopAll L2_f 99 1881 = true := by decide +kernel
-private def L2_c20 : loopAll L2_f 99 1980 = true := by decide +kernel
-private def L2_c21 : loopAll L2_f 99 2079 = true := by decide +kernel
-private def L2_c22 : loopAll L2_f 99 2178 = true := by decide +kernel
-private def L2_c23 : loopAll L2_f 99 2277 = true := by decide +kernel
-private def L2_c24 : loopAll L2_f 99 2376 = true := by decide +kernel
-private def L2_c25 : loopAll L2_f 99 2475 = true := by decide +kernel
-private def L2_c26 : loopAll L2_f 99 2574 = true := by decide +kernel
-private def L2_c27 : loopAll L2_f 99 2673 = true := by decide +kernel
-private def L2_c28 : loopAll L2_f 99 2772 = true := by decide +kernel
-private def L2_c29 : loopAll L2_f 99 2871 = true := by decide +kernel
-private def L2_c30 : loopAll L2_f 99 2970 = true := by decide +kernel
-private def L2_c31 : loopAll L2_f 99 3069 = true := by decide +kernel
-private def L2_c32 : loopAll L2_f 99 3168 = true := by decide +kernel
-private def L2_c33 : loopAll L2_f 99 3267 = true := by decide +kernel
-private def L2_c34 : loopAll L2_f 99 3366 = true := by decide +kernel
-private def L2_c35 : loopAll L2_f 99 3465 = true := by decide +kernel
-private def L2_c36 : loopAll L2_f 99 3564 = true := by decide +kernel
-private def L2_c37 : loopAll L2_f 99 3663 = true := by decide +kernel
-private def L2_c38 : loopAll L2_f 99 3762 = true := by decide +kernel
-private def L2_c39 : loopAll L2_f 99 3861 = true := by decide +kernel
-private def L2_c40 : loopAll L2_f 99 3960 = true := by decide +kernel
-private def L2_c41 : loopAll L2_f 99 4059 = true := by decide +kernel
-private def L2_c42 : loopAll L2_f 99 4158 = true := by decide +kernel
-private def L2_c43 : loopAll L2_f 99 4257 = true := by decide +kernel
-private def L2_c44 : loopAll L2_f 99 4356 = true := by decide +kernel
-private def L2_c45 : loopAll L2_f 99 4455 = true := by decide +kernel
-private def L2_c46 : loopAll L2_f 99 4554 = true := by decide +kernel
-private def L2_c47 : loopAll L2_f 99 4653 = true := by decide +kernel
-private def L2_c48 : loopAll L2_f 99 4752 = true := by decide +kernel
-private def L2_c49 : loopAll L2_f 99 4851 = true := by decide +kernel
-private def L2_c50 : loopAll L2_f 99 4950 = true := by decide +kernel
-private def L2_c51 : loopAll L2_f 99 5049 = true := by decide +kernel
-private def L2_c52 : loopAll L2_f 99 5148 = true := by decide +kernel
-private def L2_c53 : loopAll L2_f 99 5247 = true := by decide +kernel
-private def L2_c54 : loopAll L2_f 99 5346 = true := by decide +kernel
-private def L2_c55 : loopAll L2_f 99 5445 = true := by decide +kernel
-private def L2_c56 : loopAll L2_f 99 5544 = true := by decide +kernel
-private def L2_c57 : loopAll L2_f 99 5643 = true := by decide +kernel
-private def L2_c58 : loopAll L2_f 99 5742 = true := by decide +kernel
-private def L2_c59 : loopAll L2_f 99 5841 = true := by decide +kernel
-private def L2_c60 : loopAll L2_f 99 5940 = true := by decide +kernel
-private def L2_c61 : loopAll L2_f 99 6039 = true := by decide +kernel
-private def L2_c62 : loopAll L2_f 99 6138 = true := by decide +kernel
-private def L2_c63 : loopAll L2_f 99 6237 = true := by decide +kernel
-private def L2_c64 : loopAll L2_f 99 6336 = true := by decide +kernel
-private def L2_c65 : loopAll L2_f 99 6435 = true := by decide +kernel
-private def L2_c66 : loopAll L2_f 99 6534 = true := by decide +kernel
-private def L2_c67 : loopAll L2_f 99 6633 = true := by decide +kernel
-private def L2_c68 : loopAll L2_f 99 6732 = true := by decide +kernel
-private def L2_c69 : loopAll L2_f 99 6831 = true := by decide +kernel
-private def L2_c70 : loopAll L2_f 99 6930 = true := by decide +kernel
-private def L2_c71 : loopAll L2_f 99 7029 = true := by decide +kernel
-private def L2_c72 : loopAll L2_f 99 7128 = true := by decide +kernel
-private def L2_c73 : loopAll L2_f 99 7227 = true := by decide +kernel
-private def L2_c74 : loopAll L2_f 99 7326 = true := by decide +kernel
-private def L2_c75 : loopAll L2_f 99 7425 = true := by decide +kernel
-private def L2_c76 : loopAll L2_f 99 7524 = true := by decide +kernel
-private def L2_c77 : loopAll L2_f 99 7623 = true := by decide +kernel
-private def L2_c78 : loopAll L2_f 99 7722 = true := by decide +kernel
-private def L2_c79 : loopAll L2_f 99 7821 = true := by decide +kernel
-private def L2_c80 : loopAll L2_f 99 7920 = true := by decide +kernel
-private def L2_c81 : loopAll L2_f 99 8019 = true := by decide +kernel
-private def L2_c82 : loopAll L2_f 99 8118 = true := by decide +kernel
-private def L2_c83 : loopAll L2_f 99 8217 = true := by decide +kernel
-private def L2_c84 : loopAll L2_f 99 8316 = true := by decide +kernel
-private def L2_c85 : loopAll L2_f 99 8415 = true := by decide +kernel
-private def L2_c86 : loopAll L2_f 99 8514 = true := by decide +kernel
-private def L2_c87 : loopAll L2_f 99 8613 = true := by decide +kernel
-private def L2_c88 : loopAll L2_f 99 8712 = true := by decide +kernel
-private def L2_c89 : loopAll L2_f 99 8811 = true := by decide +kernel
-private def L2_c90 : loopAll L2_f 99 8910 = true := by decide +kernel
-private def L2_c91 : loopAll L2_f 99 9009 = true := by decide +kernel
-private def L2_c92 : loopAll L2_f 99 9108 = true := by decide +kernel
-private def L2_c93 : loopAll L2_f 99 9207 = true := by decide +kernel
-private def L2_c94 : loopAll L2_f 99 9306 = true := by decide +kernel
-private def L2_c95 : loopAll L2_f 99 9405 = true := by decide +kernel
-private def L2_c96 : loopAll L2_f 99 9504 = true := by decide +kernel
-private def L2_c97 : loopAll L2_f 99 9603 = true := by decide +kernel
-private def L2_c98 : loopAll L2_f 99 9702 = true := by decide +kernel
-private def L2_c99 : loopAll L2_f 99 9801 = true := by decide +kernel
-private def L2_c100 : loopAll L2_f 99 9900 = true := by decide +kernel
-private def L2_c101 : loopAll L2_f 99 9999 = true := by decide +kernel
-private def L2_c102 : loopAll L2_f 99 10098 = true := by decide +kernel
-private def L2_c103 : loopAll L2_f 99 10197 = true := by decide +kernel
-private def L2_c104 : loopAll L2_f 99 10296 = true := by decide +kernel
-private def L2_c105 : loopAll L2_f 99 10395 = true := by decide +kernel
-private def L2_c106 : loopAll L2_f 99 10494 = true := by decide +kernel
-private def L2_c107 : loopAll L2_f 99 10593 = true := by decide +kernel
-private def L2_c108 : loopAll L2_f 99 10692 = true := by decide +kernel
-private def L2_c109 : loopAll L2_f 99 10791 = true := by decide +kernel
-private def L2_c110 : loopAll L2_f 99 10890 = true := by decide +kernel
-private def L2_c111 : loopAll L2_f 99 10989 = true := by decide +kernel
-private def L2_c112 : loopAll L2_f 99 11088 = true := by decide +kernel
-private def L2_c113 : loopAll L2_f 99 11187 = true := by decide +kernel
-private def L2_c114 : loopAll L2_f 99 11286 = true := by decide +kernel
-private def L2_c115 : loopAll L2_f 99 11385 = true := by decide +kernel
-private def L2_c116 : loopAll L2_f 99 11484 = true := by decide +kernel
-private def L2_c117 : loopAll L2_f 99 11583 = true := by decide +kernel
-private def L2_c118 : loopAll L2_f 99 11682 = true := by decide +kernel
-private def L2_c119 : loopAll L2_f 99 11781 = true := by decide +kernel
-private def L2_c120 : loopAll L2_f 99 11880 = true := by decide +kernel
-private def L2_c121 : loopAll L2_f 99 11979 = true := by decide +kernel
-private def L2_c122 : loopAll L2_f 99 12078 = true := by decide +kernel
-private def L2_c123 : loopAll L2_f 99 12177 = true := by decide +kernel
-private def L2_c124 : loopAll L2_f 99 12276 = true := by decide +kernel
-private def L2_c125 : loopAll L2_f 99 12375 = true := by decide +kernel
-private def L2_c126 : loopAll L2_f 99 12474 = true := by decide +kernel
-private def L2_c127 : loopAll L2_f 99 12573 = true := by decide +kernel
-private def L2_c128 : loopAll L2_f 99 12672 = true := by decide +kernel
-private def L2_c129 : loopAll L2_f 99 12771 = true := by decide +kernel
-private def L2_c130 : loopAll L2_f 99 12870 = true := by decide +kernel
-private def L2_c131 : loopAll L2_f 99 12969 = true := by decide +kernel
-private def L2_c132 : loopAll L2_f 99 13068 = true := by decide +kernel
-private def L2_c133 : loopAll L2_f 99 13167 = true := by decide +kernel
-private def L2_c134 : loopAll L2_f 99 13266 = true := by decide +kernel
-private def L2_c135 : loopAll L2_f 99 13365 = true := by decide +kernel
-private def L2_c136 : loopAll L2_f 99 13464 = true := by decide +kernel
-private def L2_c137 : loopAll L2_f 99 13563 = true := by decide +kernel
-private def L2_c138 : loopAll L2_f 99 13662 = true := by decide +kernel
-private def L2_c139 : loopAll L2_f 99 13761 = true := by decide +kernel
+private theorem ls (f : ℕ → Bool) (n a : ℕ) (h : loopAll f n a = true := by decide +kernel) :
+    ∀ k, a ≤ k → k < a + n → f k = true := loopAll_sound f n a h
+
+private def L2_c0 := ls L2_f 99 0
+private def L2_c1 := ls L2_f 99 99
+private def L2_c2 := ls L2_f 99 198
+private def L2_c3 := ls L2_f 99 297
+private def L2_c4 := ls L2_f 99 396
+private def L2_c5 := ls L2_f 99 495
+private def L2_c6 := ls L2_f 99 594
+private def L2_c7 := ls L2_f 99 693
+private def L2_c8 := ls L2_f 99 792
+private def L2_c9 := ls L2_f 99 891
+private def L2_c10 := ls L2_f 99 990
+private def L2_c11 := ls L2_f 99 1089
+private def L2_c12 := ls L2_f 99 1188
+private def L2_c13 := ls L2_f 99 1287
+private def L2_c14 := ls L2_f 99 1386
+private def L2_c15 := ls L2_f 99 1485
+private def L2_c16 := ls L2_f 99 1584
+private def L2_c17 := ls L2_f 99 1683
+private def L2_c18 := ls L2_f 99 1782
+private def L2_c19 := ls L2_f 99 1881
+private def L2_c20 := ls L2_f 99 1980
+private def L2_c21 := ls L2_f 99 2079
+private def L2_c22 := ls L2_f 99 2178
+private def L2_c23 := ls L2_f 99 2277
+private def L2_c24 := ls L2_f 99 2376
+private def L2_c25 := ls L2_f 99 2475
+private def L2_c26 := ls L2_f 99 2574
+private def L2_c27 := ls L2_f 99 2673
+private def L2_c28 := ls L2_f 99 2772
+private def L2_c29 := ls L2_f 99 2871
+private def L2_c30 := ls L2_f 99 2970
+private def L2_c31 := ls L2_f 99 3069
+private def L2_c32 := ls L2_f 99 3168
+private def L2_c33 := ls L2_f 99 3267
+private def L2_c34 := ls L2_f 99 3366
+private def L2_c35 := ls L2_f 99 3465
+private def L2_c36 := ls L2_f 99 3564
+private def L2_c37 := ls L2_f 99 3663
+private def L2_c38 := ls L2_f 99 3762
+private def L2_c39 := ls L2_f 99 3861
+private def L2_c40 := ls L2_f 99 3960
+private def L2_c41 := ls L2_f 99 4059
+private def L2_c42 := ls L2_f 99 4158
+private def L2_c43 := ls L2_f 99 4257
+private def L2_c44 := ls L2_f 99 4356
+private def L2_c45 := ls L2_f 99 4455
+private def L2_c46 := ls L2_f 99 4554
+private def L2_c47 := ls L2_f 99 4653
+private def L2_c48 := ls L2_f 99 4752
+private def L2_c49 := ls L2_f 99 4851
+private def L2_c50 := ls L2_f 99 4950
+private def L2_c51 := ls L2_f 99 5049
+private def L2_c52 := ls L2_f 99 5148
+private def L2_c53 := ls L2_f 99 5247
+private def L2_c54 := ls L2_f 99 5346
+private def L2_c55 := ls L2_f 99 5445
+private def L2_c56 := ls L2_f 99 5544
+private def L2_c57 := ls L2_f 99 5643
+private def L2_c58 := ls L2_f 99 5742
+private def L2_c59 := ls L2_f 99 5841
+private def L2_c60 := ls L2_f 99 5940
+private def L2_c61 := ls L2_f 99 6039
+private def L2_c62 := ls L2_f 99 6138
+private def L2_c63 := ls L2_f 99 6237
+private def L2_c64 := ls L2_f 99 6336
+private def L2_c65 := ls L2_f 99 6435
+private def L2_c66 := ls L2_f 99 6534
+private def L2_c67 := ls L2_f 99 6633
+private def L2_c68 := ls L2_f 99 6732
+private def L2_c69 := ls L2_f 99 6831
+private def L2_c70 := ls L2_f 99 6930
+private def L2_c71 := ls L2_f 99 7029
+private def L2_c72 := ls L2_f 99 7128
+private def L2_c73 := ls L2_f 99 7227
+private def L2_c74 := ls L2_f 99 7326
+private def L2_c75 := ls L2_f 99 7425
+private def L2_c76 := ls L2_f 99 7524
+private def L2_c77 := ls L2_f 99 7623
+private def L2_c78 := ls L2_f 99 7722
+private def L2_c79 := ls L2_f 99 7821
+private def L2_c80 := ls L2_f 99 7920
+private def L2_c81 := ls L2_f 99 8019
+private def L2_c82 := ls L2_f 99 8118
+private def L2_c83 := ls L2_f 99 8217
+private def L2_c84 := ls L2_f 99 8316
+private def L2_c85 := ls L2_f 99 8415
+private def L2_c86 := ls L2_f 99 8514
+private def L2_c87 := ls L2_f 99 8613
+private def L2_c88 := ls L2_f 99 8712
+private def L2_c89 := ls L2_f 99 8811
+private def L2_c90 := ls L2_f 99 8910
+private def L2_c91 := ls L2_f 99 9009
+private def L2_c92 := ls L2_f 99 9108
+private def L2_c93 := ls L2_f 99 9207
+private def L2_c94 := ls L2_f 99 9306
+private def L2_c95 := ls L2_f 99 9405
+private def L2_c96 := ls L2_f 99 9504
+private def L2_c97 := ls L2_f 99 9603
+private def L2_c98 := ls L2_f 99 9702
+private def L2_c99 := ls L2_f 99 9801
+private def L2_c100 := ls L2_f 99 9900
+private def L2_c101 := ls L2_f 99 9999
+private def L2_c102 := ls L2_f 99 10098
+private def L2_c103 := ls L2_f 99 10197
+private def L2_c104 := ls L2_f 99 10296
+private def L2_c105 := ls L2_f 99 10395
+private def L2_c106 := ls L2_f 99 10494
+private def L2_c107 := ls L2_f 99 10593
+private def L2_c108 := ls L2_f 99 10692
+private def L2_c109 := ls L2_f 99 10791
+private def L2_c110 := ls L2_f 99 10890
+private def L2_c111 := ls L2_f 99 10989
+private def L2_c112 := ls L2_f 99 11088
+private def L2_c113 := ls L2_f 99 11187
+private def L2_c114 := ls L2_f 99 11286
+private def L2_c115 := ls L2_f 99 11385
+private def L2_c116 := ls L2_f 99 11484
+private def L2_c117 := ls L2_f 99 11583
+private def L2_c118 := ls L2_f 99 11682
+private def L2_c119 := ls L2_f 99 11781
+private def L2_c120 := ls L2_f 99 11880
+private def L2_c121 := ls L2_f 99 11979
+private def L2_c122 := ls L2_f 99 12078
+private def L2_c123 := ls L2_f 99 12177
+private def L2_c124 := ls L2_f 99 12276
+private def L2_c125 := ls L2_f 99 12375
+private def L2_c126 := ls L2_f 99 12474
+private def L2_c127 := ls L2_f 99 12573
+private def L2_c128 := ls L2_f 99 12672
+private def L2_c129 := ls L2_f 99 12771
+private def L2_c130 := ls L2_f 99 12870
+private def L2_c131 := ls L2_f 99 12969
+private def L2_c132 := ls L2_f 99 13068
+private def L2_c133 := ls L2_f 99 13167
+private def L2_c134 := ls L2_f 99 13266
+private def L2_c135 := ls L2_f 99 13365
+private def L2_c136 := ls L2_f 99 13464
+private def L2_c137 := ls L2_f 99 13563
+private def L2_c138 := ls L2_f 99 13662
+private def L2_c139 := ls L2_f 99 13761
 theorem L2_per : ∀ k < 13860, fW WL2 k ≤ 6 := by
   intro k hk
-  have key : Nat.ble (evN L2_p k) (6 + evN L2_n k) = true := (s94glue (s94glue (s94glue (s94glue (s94glue (s94glue (s94glue (s94glue (loopAll_sound _ 99 0 L2_c0) (loopAll_sound _ 99 99 L2_c1)) (loopAll_sound _ 99 198 L2_c2)) (s94glue (loopAll_sound _ 99 297 L2_c3) (loopAll_sound _ 99 396 L2_c4))) (s94glue (s94glue (loopAll_sound _ 99 495 L2_c5) (loopAll_sound _ 99 594 L2_c6)) (s94glue (loopAll_sound _ 99 693 L2_c7) (loopAll_sound _ 99 792 L2_c8)))) (s94glue (s94glue (s94glue (s94glue (loopAll_sound _ 99 891 L2_c9) (loopAll_sound _ 99 990 L2_c10)) (loopAll_sound _ 99 1089 L2_c11)) (s94glue (loopAll_sound _ 99 1188 L2_c12) (loopAll_sound _ 99 1287 L2_c13))) (s94glue (s94glue (loopAll_sound _ 99 1386 L2_c14) (loopAll_sound _ 99 1485 L2_c15)) (s94glue (loopAll_sound _ 99 1584 L2_c16) (loopAll_sound _ 99 1683 L2_c17))))) (s94glue (s94glue (s94glue (s94glue (s94glue (loopAll_sound _ 99 1782 L2_c18) (loopAll_sound _ 99 1881 L2_c19)) (loopAll_sound _ 99 1980 L2_c20)) (s94glue (loopAll_sound _ 99 2079 L2_c21) (loopAll_sound _ 99 2178 L2_c22))) (s94glue (s94glue (loopAll_sound _ 99 2277 L2_c23) (loopAll_sound _ 99 2376 L2_c24)) (s94glue (loopAll_sound _ 99 2475 L2_c25) (loopAll_sound _ 99 2574 L2_c26)))) (s94glue (s94glue (s94glue (loopAll_sound _ 99 2673 L2_c27) (loopAll_sound _ 99 2772 L2_c28)) (s94glue (loopAll_sound _ 99 2871 L2_c29) (loopAll_sound _ 99 2970 L2_c30))) (s94glue (s94glue (loopAll_sound _ 99 3069 L2_c31) (loopAll_sound _ 99 3168 L2_c32)) (s94glue (loopAll_sound _ 99 3267 L2_c33) (loopAll_sound _ 99 3366 L2_c34)))))) (s94glue (s94glue (s94glue (s94glue (s94glue (s94glue (loopAll_sound _ 99 3465 L2_c35) (loopAll_sound _ 99 3564 L2_c36)) (loopAll_sound _ 99 3663 L2_c37)) (s94glue (loopAll_sound _ 99 3762 L2_c38) (loopAll_sound _ 99 3861 L2_c39))) (s94glue (s94glue (loopAll_sound _ 99 3960 L2_c40) (loopAll_sound _ 99 4059 L2_c41)) (s94glue (loopAll_sound _ 99 4158 L2_c42) (loopAll_sound _ 99 4257 L2_c43)))) (s94glue (s94glue (s94glue (s94glue (loopAll_sound _ 99 4356 L2_c44) (loopAll_sound _ 99 4455 L2_c45)) (loopAll_sound _ 99 4554 L2_c46)) (s94glue (loopAll_sound _ 99 4653 L2_c47) (loopAll_sound _ 99 4752 L2_c48))) (s94glue (s94glue (loopAll_sound _ 99 4851 L2_c49) (loopAll_sound _ 99 4950 L2_c50)) (s94glue (loopAll_sound _ 99 5049 L2_c51) (loopAll_sound _ 99 5148 L2_c52))))) (s94glue (s94glue (s94glue (s94glue (s94glue (loopAll_sound _ 99 5247 L2_c53) (loopAll_sound _ 99 5346 L2_c54)) (loopAll_sound _ 99 5445 L2_c55)) (s94glue (loopAll_sound _ 99 5544 L2_c56) (loopAll_sound _ 99 5643 L2_c57))) (s94glue (s94glue (loopAll_sound _ 99 5742 L2_c58) (loopAll_sound _ 99 5841 L2_c59)) (s94glue (loopAll_sound _ 99 5940 L2_c60) (loopAll_sound _ 99 6039 L2_c61)))) (s94glue (s94glue (s94glue (loopAll_sound _ 99 6138 L2_c62) (loopAll_sound _ 99 6237 L2_c63)) (s94glue (loopAll_sound _ 99 6336 L2_c64) (loopAll_sound _ 99 6435 L2_c65))) (s94glue (s94glue (loopAll_sound _ 99 6534 L2_c66) (loopAll_sound _ 99 6633 L2_c67)) (s94glue (loopAll_sound _ 99 6732 L2_c68) (loopAll_sound _ 99 6831 L2_c69))))))) (s94glue (s94glue (s94glue (s94glue (s94glue (s94glue (s94glue (loopAll_sound _ 99 6930 L2_c70) (loopAll_sound _ 99 7029 L2_c71)) (loopAll_sound _ 99 7128 L2_c72)) (s94glue (loopAll_sound _ 99 7227 L2_c73) (loopAll_sound _ 99 7326 L2_c74))) (s94glue (s94glue (loopAll_sound _ 99 7425 L2_c75) (loopAll_sound _ 99 7524 L2_c76)) (s94glue (loopAll_sound _ 99 7623 L2_c77) (loopAll_sound _ 99 7722 L2_c78)))) (s94glue (s94glue (s94glue (s94glue (loopAll_sound _ 99 7821 L2_c79) (loopAll_sound _ 99 7920 L2_c80)) (loopAll_sound _ 99 8019 L2_c81)) (s94glue (loopAll_sound _ 99 8118 L2_c82) (loopAll_sound _ 99 8217 L2_c83))) (s94glue (s94glue (loopAll_sound _ 99 8316 L2_c84) (loopAll_sound _ 99 8415 L2_c85)) (s94glue (loopAll_sound _ 99 8514 L2_c86) (loopAll_sound _ 99 8613 L2_c87))))) (s94glue (s94glue (s94glue (s94glue (s94glue (loopAll_sound _ 99 8712 L2_c88) (loopAll_sound _ 99 8811 L2_c89)) (loopAll_sound _ 99 8910 L2_c90)) (s94glue (loopAll_sound _ 99 9009 L2_c91) (loopAll_sound _ 99 9108 L2_c92))) (s94glue (s94glue (loopAll_sound _ 99 9207 L2_c93) (loopAll_sound _ 99 9306 L2_c94)) (s94glue (loopAll_sound _ 99 9405 L2_c95) (loopAll_sound _ 99 9504 L2_c96)))) (s94glue (s94glue (s94glue (loopAll_sound _ 99 9603 L2_c97) (loopAll_sound _ 99 9702 L2_c98)) (s94glue (loopAll_sound _ 99 9801 L2_c99) (loopAll_sound _ 99 9900 L2_c100))) (s94glue (s94glue (loopAll_sound _ 99 9999 L2_c101) (loopAll_sound _ 99 10098 L2_c102)) (s94glue (loopAll_sound _ 99 10197 L2_c103) (loopAll_sound _ 99 10296 L2_c104)))))) (s94glue (s94glue (s94glue (s94glue (s94glue (s94glue (loopAll_sound _ 99 10395 L2_c105) (loopAll_sound _ 99 10494 L2_c106)) (loopAll_sound _ 99 10593 L2_c107)) (s94glue (loopAll_sound _ 99 10692 L2_c108) (loopAll_sound _ 99 10791 L2_c109))) (s94glue (s94glue (loopAll_sound _ 99 10890 L2_c110) (loopAll_sound _ 99 10989 L2_c111)) (s94glue (loopAll_sound _ 99 11088 L2_c112) (loopAll_sound _ 99 11187 L2_c113)))) (s94glue (s94glue (s94glue (s94glue (loopAll_sound _ 99 11286 L2_c114) (loopAll_sound _ 99 11385 L2_c115)) (loopAll_sound _ 99 11484 L2_c116)) (s94glue (loopAll_sound _ 99 11583 L2_c117) (loopAll_sound _ 99 11682 L2_c118))) (s94glue (s94glue (loopAll_sound _ 99 11781 L2_c119) (loopAll_sound _ 99 11880 L2_c120)) (s94glue (loopAll_sound _ 99 11979 L2_c121) (loopAll_sound _ 99 12078 L2_c122))))) (s94glue (s94glue (s94glue (s94glue (s94glue (loopAll_sound _ 99 12177 L2_c123) (loopAll_sound _ 99 12276 L2_c124)) (loopAll_sound _ 99 12375 L2_c125)) (s94glue (loopAll_sound _ 99 12474 L2_c126) (loopAll_sound _ 99 12573 L2_c127))) (s94glue (s94glue (loopAll_sound _ 99 12672 L2_c128) (loopAll_sound _ 99 12771 L2_c129)) (s94glue (loopAll_sound _ 99 12870 L2_c130) (loopAll_sound _ 99 12969 L2_c131)))) (s94glue (s94glue (s94glue (loopAll_sound _ 99 13068 L2_c132) (loopAll_sound _ 99 13167 L2_c133)) (s94glue (loopAll_sound _ 99 13266 L2_c134) (loopAll_sound _ 99 13365 L2_c135))) (s94glue (s94glue (loopAll_sound _ 99 13464 L2_c136) (loopAll_sound _ 99 13563 L2_c137)) (s94glue (loopAll_sound _ 99 13662 L2_c138) (loopAll_sound _ 99 13761 L2_c139)))))))) k (Nat.zero_le _) (by omega)
+  have key : Nat.ble (evN L2_p k) (6 + evN L2_n k) = true := (s94glue (s94glue (s94glue (s94glue (s94glue (s94glue (s94glue (s94glue L2_c0 L2_c1) L2_c2) (s94glue L2_c3 L2_c4)) (s94glue (s94glue L2_c5 L2_c6) (s94glue L2_c7 L2_c8))) (s94glue (s94glue (s94glue (s94glue L2_c9 L2_c10) L2_c11) (s94glue L2_c12 L2_c13)) (s94glue (s94glue L2_c14 L2_c15) (s94glue L2_c16 L2_c17)))) (s94glue (s94glue (s94glue (s94glue (s94glue L2_c18 L2_c19) L2_c20) (s94glue L2_c21 L2_c22)) (s94glue (s94glue L2_c23 L2_c24) (s94glue L2_c25 L2_c26))) (s94glue (s94glue (s94glue L2_c27 L2_c28) (s94glue L2_c29 L2_c30)) (s94glue (s94glue L2_c31 L2_c32) (s94glue L2_c33 L2_c34))))) (s94glue (s94glue (s94glue (s94glue (s94glue (s94glue L2_c35 L2_c36) L2_c37) (s94glue L2_c38 L2_c39)) (s94glue (s94glue L2_c40 L2_c41) (s94glue L2_c42 L2_c43))) (s94glue (s94glue (s94glue (s94glue L2_c44 L2_c45) L2_c46) (s94glue L2_c47 L2_c48)) (s94glue (s94glue L2_c49 L2_c50) (s94glue L2_c51 L2_c52)))) (s94glue (s94glue (s94glue (s94glue (s94glue L2_c53 L2_c54) L2_c55) (s94glue L2_c56 L2_c57)) (s94glue (s94glue L2_c58 L2_c59) (s94glue L2_c60 L2_c61))) (s94glue (s94glue (s94glue L2_c62 L2_c63) (s94glue L2_c64 L2_c65)) (s94glue (s94glue L2_c66 L2_c67) (s94glue L2_c68 L2_c69)))))) (s94glue (s94glue (s94glue (s94glue (s94glue (s94glue (s94glue L2_c70 L2_c71) L2_c72) (s94glue L2_c73 L2_c74)) (s94glue (s94glue L2_c75 L2_c76) (s94glue L2_c77 L2_c78))) (s94glue (s94glue (s94glue (s94glue L2_c79 L2_c80) L2_c81) (s94glue L2_c82 L2_c83)) (s94glue (s94glue L2_c84 L2_c85) (s94glue L2_c86 L2_c87)))) (s94glue (s94glue (s94glue (s94glue (s94glue L2_c88 L2_c89) L2_c90) (s94glue L2_c91 L2_c92)) (s94glue (s94glue L2_c93 L2_c94) (s94glue L2_c95 L2_c96))) (s94glue (s94glue (s94glue L2_c97 L2_c98) (s94glue L2_c99 L2_c100)) (s94glue (s94glue L2_c101 L2_c102) (s94glue L2_c103 L2_c104))))) (s94glue (s94glue (s94glue (s94glue (s94glue (s94glue L2_c105 L2_c106) L2_c107) (s94glue L2_c108 L2_c109)) (s94glue (s94glue L2_c110 L2_c111) (s94glue L2_c112 L2_c113))) (s94glue (s94glue (s94glue (s94glue L2_c114 L2_c115) L2_c116) (s94glue L2_c117 L2_c118)) (s94glue (s94glue L2_c119 L2_c120) (s94glue L2_c121 L2_c122)))) (s94glue (s94glue (s94glue (s94glue (s94glue L2_c123 L2_c124) L2_c125) (s94glue L2_c126 L2_c127)) (s94glue (s94glue L2_c128 L2_c129) (s94glue L2_c130 L2_c131))) (s94glue (s94glue (s94glue L2_c132 L2_c133) (s94glue L2_c134 L2_c135)) (s94glue (s94glue L2_c136 L2_c137) (s94glue L2_c138 L2_c139))))))) k (Nat.zero_le _) (by omega)
   rw [Nat.ble_eq] at key
   rw [WL2, fW_mkW]
   omega
 
 theorem RL2_B : ∀ r ∈ RL2, r.2.1 ≤ 193 := by decide +kernel
 private def L2_g : ℕ → Bool := fun k => decide (fW WL2 k + hR RL2 k ≤ 6)
-private def L2_sm0 : loopAll L2_g 24 1 = true := by decide +kernel
-private def L2_sm1 : loopAll L2_g 24 25 = true := by decide +kernel
-private def L2_sm2 : loopAll L2_g 24 49 = true := by decide +kernel
-private def L2_sm3 : loopAll L2_g 24 73 = true := by decide +kernel
-private def L2_sm4 : loopAll L2_g 24 97 = true := by decide +kernel
-private def L2_sm5 : loopAll L2_g 24 121 = true := by decide +kernel
-private def L2_sm6 : loopAll L2_g 24 145 = true := by decide +kernel
-private def L2_sm7 : loopAll L2_g 24 169 = true := by decide +kernel
+private def L2_sm0 := ls L2_g 24 1
+private def L2_sm1 := ls L2_g 24 25
+private def L2_sm2 := ls L2_g 24 49
+private def L2_sm3 := ls L2_g 24 73
+private def L2_sm4 := ls L2_g 24 97
+private def L2_sm5 := ls L2_g 24 121
+private def L2_sm6 := ls L2_g 24 145
+private def L2_sm7 := ls L2_g 24 169
 theorem L2_small : ∀ k < 193, 1 ≤ k → fW WL2 k + hR RL2 k ≤ 6 :=
-  fun k hk h1 => of_decide_eq_true ((s94glue (s94glue (s94glue (loopAll_sound _ 24 1 L2_sm0) (loopAll_sound _ 24 25 L2_sm1)) (s94glue (loopAll_sound _ 24 49 L2_sm2) (loopAll_sound _ 24 73 L2_sm3))) (s94glue (s94glue (loopAll_sound _ 24 97 L2_sm4) (loopAll_sound _ 24 121 L2_sm5)) (s94glue (loopAll_sound _ 24 145 L2_sm6) (loopAll_sound _ 24 169 L2_sm7)))) k h1 (by omega))
+  fun k hk h1 => of_decide_eq_true ((s94glue (s94glue (s94glue L2_sm0 L2_sm1) (s94glue L2_sm2 L2_sm3)) (s94glue (s94glue L2_sm4 L2_sm5) (s94glue L2_sm6 L2_sm7))) k h1 (by omega))
 
 theorem L2_pt : ∀ k, 1 ≤ k → fW WL2 k + hR RL2 k ≤ 6 :=
   lower_pt WL2 RL2 6 13860 193 (by norm_num) WL2_dvd WL2_mean RL2_B L2_small L2_per
@@ -264,165 +267,165 @@ theorem WU2_mean : fW WU2 13860 = 0 := by rw [WU2, fW_mkW]; decide +kernel
 theorem RU2_ok : ∀ r ∈ RU2, 1 ≤ r.1 ∧ r.1 ≤ r.2.1 := by decide +kernel
 
 private def U2_f : ℕ → Bool := fun k => Nat.ble (evN U2_n k) (evN U2_p k)
-private def U2_c0 : loopAll U2_f 99 0 = true := by decide +kernel
-private def U2_c1 : loopAll U2_f 99 99 = true := by decide +kernel
-private def U2_c2 : loopAll U2_f 99 198 = true := by decide +kernel
-private def U2_c3 : loopAll U2_f 99 297 = true := by decide +kernel
-private def U2_c4 : loopAll U2_f 99 396 = true := by decide +kernel
-private def U2_c5 : loopAll U2_f 99 495 = true := by decide +kernel
-private def U2_c6 : loopAll U2_f 99 594 = true := by decide +kernel
-private def U2_c7 : loopAll U2_f 99 693 = true := by decide +kernel
-private def U2_c8 : loopAll U2_f 99 792 = true := by decide +kernel
-private def U2_c9 : loopAll U2_f 99 891 = true := by decide +kernel
-private def U2_c10 : loopAll U2_f 99 990 = true := by decide +kernel
-private def U2_c11 : loopAll U2_f 99 1089 = true := by decide +kernel
-private def U2_c12 : loopAll U2_f 99 1188 = true := by decide +kernel
-private def U2_c13 : loopAll U2_f 99 1287 = true := by decide +kernel
-private def U2_c14 : loopAll U2_f 99 1386 = true := by decide +kernel
-private def U2_c15 : loopAll U2_f 99 1485 = true := by decide +kernel
-private def U2_c16 : loopAll U2_f 99 1584 = true := by decide +kernel
-private def U2_c17 : loopAll U2_f 99 1683 = true := by decide +kernel
-private def U2_c18 : loopAll U2_f 99 1782 = true := by decide +kernel
-private def U2_c19 : loopAll U2_f 99 1881 = true := by decide +kernel
-private def U2_c20 : loopAll U2_f 99 1980 = true := by decide +kernel
-private def U2_c21 : loopAll U2_f 99 2079 = true := by decide +kernel
-private def U2_c22 : loopAll U2_f 99 2178 = true := by decide +kernel
-private def U2_c23 : loopAll U2_f 99 2277 = true := by decide +kernel
-private def U2_c24 : loopAll U2_f 99 2376 = true := by decide +kernel
-private def U2_c25 : loopAll U2_f 99 2475 = true := by decide +kernel
-private def U2_c26 : loopAll U2_f 99 2574 = true := by decide +kernel
-private def U2_c27 : loopAll U2_f 99 2673 = true := by decide +kernel
-private def U2_c28 : loopAll U2_f 99 2772 = true := by decide +kernel
-private def U2_c29 : loopAll U2_f 99 2871 = true := by decide +kernel
-private def U2_c30 : loopAll U2_f 99 2970 = true := by decide +kernel
-private def U2_c31 : loopAll U2_f 99 3069 = true := by decide +kernel
-private def U2_c32 : loopAll U2_f 99 3168 = true := by decide +kernel
-private def U2_c33 : loopAll U2_f 99 3267 = true := by decide +kernel
-private def U2_c34 : loopAll U2_f 99 3366 = true := by decide +kernel
-private def U2_c35 : loopAll U2_f 99 3465 = true := by decide +kernel
-private def U2_c36 : loopAll U2_f 99 3564 = true := by decide +kernel
-private def U2_c37 : loopAll U2_f 99 3663 = true := by decide +kernel
-private def U2_c38 : loopAll U2_f 99 3762 = true := by decide +kernel
-private def U2_c39 : loopAll U2_f 99 3861 = true := by decide +kernel
-private def U2_c40 : loopAll U2_f 99 3960 = true := by decide +kernel
-private def U2_c41 : loopAll U2_f 99 4059 = true := by decide +kernel
-private def U2_c42 : loopAll U2_f 99 4158 = true := by decide +kernel
-private def U2_c43 : loopAll U2_f 99 4257 = true := by decide +kernel
-private def U2_c44 : loopAll U2_f 99 4356 = true := by decide +kernel
-private def U2_c45 : loopAll U2_f 99 4455 = true := by decide +kernel
-private def U2_c46 : loopAll U2_f 99 4554 = true := by decide +kernel
-private def U2_c47 : loopAll U2_f 99 4653 = true := by decide +kernel
-private def U2_c48 : loopAll U2_f 99 4752 = true := by decide +kernel
-private def U2_c49 : loopAll U2_f 99 4851 = true := by decide +kernel
-private def U2_c50 : loopAll U2_f 99 4950 = true := by decide +kernel
-private def U2_c51 : loopAll U2_f 99 5049 = true := by decide +kernel
-private def U2_c52 : loopAll U2_f 99 5148 = true := by decide +kernel
-private def U2_c53 : loopAll U2_f 99 5247 = true := by decide +kernel
-private def U2_c54 : loopAll U2_f 99 5346 = true := by decide +kernel
-private def U2_c55 : loopAll U2_f 99 5445 = true := by decide +kernel
-private def U2_c56 : loopAll U2_f 99 5544 = true := by decide +kernel
-private def U2_c57 : loopAll U2_f 99 5643 = true := by decide +kernel
-private def U2_c58 : loopAll U2_f 99 5742 = true := by decide +kernel
-private def U2_c59 : loopAll U2_f 99 5841 = true := by decide +kernel
-private def U2_c60 : loopAll U2_f 99 5940 = true := by decide +kernel
-private def U2_c61 : loopAll U2_f 99 6039 = true := by decide +kernel
-private def U2_c62 : loopAll U2_f 99 6138 = true := by decide +kernel
-private def U2_c63 : loopAll U2_f 99 6237 = true := by decide +kernel
-private def U2_c64 : loopAll U2_f 99 6336 = true := by decide +kernel
-private def U2_c65 : loopAll U2_f 99 6435 = true := by decide +kernel
-private def U2_c66 : loopAll U2_f 99 6534 = true := by decide +kernel
-private def U2_c67 : loopAll U2_f 99 6633 = true := by decide +kernel
-private def U2_c68 : loopAll U2_f 99 6732 = true := by decide +kernel
-private def U2_c69 : loopAll U2_f 99 6831 = true := by decide +kernel
-private def U2_c70 : loopAll U2_f 99 6930 = true := by decide +kernel
-private def U2_c71 : loopAll U2_f 99 7029 = true := by decide +kernel
-private def U2_c72 : loopAll U2_f 99 7128 = true := by decide +kernel
-private def U2_c73 : loopAll U2_f 99 7227 = true := by decide +kernel
-private def U2_c74 : loopAll U2_f 99 7326 = true := by decide +kernel
-private def U2_c75 : loopAll U2_f 99 7425 = true := by decide +kernel
-private def U2_c76 : loopAll U2_f 99 7524 = true := by decide +kernel
-private def U2_c77 : loopAll U2_f 99 7623 = true := by decide +kernel
-private def U2_c78 : loopAll U2_f 99 7722 = true := by decide +kernel
-private def U2_c79 : loopAll U2_f 99 7821 = true := by decide +kernel
-private def U2_c80 : loopAll U2_f 99 7920 = true := by decide +kernel
-private def U2_c81 : loopAll U2_f 99 8019 = true := by decide +kernel
-private def U2_c82 : loopAll U2_f 99 8118 = true := by decide +kernel
-private def U2_c83 : loopAll U2_f 99 8217 = true := by decide +kernel
-private def U2_c84 : loopAll U2_f 99 8316 = true := by decide +kernel
-private def U2_c85 : loopAll U2_f 99 8415 = true := by decide +kernel
-private def U2_c86 : loopAll U2_f 99 8514 = true := by decide +kernel
-private def U2_c87 : loopAll U2_f 99 8613 = true := by decide +kernel
-private def U2_c88 : loopAll U2_f 99 8712 = true := by decide +kernel
-private def U2_c89 : loopAll U2_f 99 8811 = true := by decide +kernel
-private def U2_c90 : loopAll U2_f 99 8910 = true := by decide +kernel
-private def U2_c91 : loopAll U2_f 99 9009 = true := by decide +kernel
-private def U2_c92 : loopAll U2_f 99 9108 = true := by decide +kernel
-private def U2_c93 : loopAll U2_f 99 9207 = true := by decide +kernel
-private def U2_c94 : loopAll U2_f 99 9306 = true := by decide +kernel
-private def U2_c95 : loopAll U2_f 99 9405 = true := by decide +kernel
-private def U2_c96 : loopAll U2_f 99 9504 = true := by decide +kernel
-private def U2_c97 : loopAll U2_f 99 9603 = true := by decide +kernel
-private def U2_c98 : loopAll U2_f 99 9702 = true := by decide +kernel
-private def U2_c99 : loopAll U2_f 99 9801 = true := by decide +kernel
-private def U2_c100 : loopAll U2_f 99 9900 = true := by decide +kernel
-private def U2_c101 : loopAll U2_f 99 9999 = true := by decide +kernel
-private def U2_c102 : loopAll U2_f 99 10098 = true := by decide +kernel
-private def U2_c103 : loopAll U2_f 99 10197 = true := by decide +kernel
-private def U2_c104 : loopAll U2_f 99 10296 = true := by decide +kernel
-private def U2_c105 : loopAll U2_f 99 10395 = true := by decide +kernel
-private def U2_c106 : loopAll U2_f 99 10494 = true := by decide +kernel
-private def U2_c107 : loopAll U2_f 99 10593 = true := by decide +kernel
-private def U2_c108 : loopAll U2_f 99 10692 = true := by decide +kernel
-private def U2_c109 : loopAll U2_f 99 10791 = true := by decide +kernel
-private def U2_c110 : loopAll U2_f 99 10890 = true := by decide +kernel
-private def U2_c111 : loopAll U2_f 99 10989 = true := by decide +kernel
-private def U2_c112 : loopAll U2_f 99 11088 = true := by decide +kernel
-private def U2_c113 : loopAll U2_f 99 11187 = true := by decide +kernel
-private def U2_c114 : loopAll U2_f 99 11286 = true := by decide +kernel
-private def U2_c115 : loopAll U2_f 99 11385 = true := by decide +kernel
-private def U2_c116 : loopAll U2_f 99 11484 = true := by decide +kernel
-private def U2_c117 : loopAll U2_f 99 11583 = true := by decide +kernel
-private def U2_c118 : loopAll U2_f 99 11682 = true := by decide +kernel
-private def U2_c119 : loopAll U2_f 99 11781 = true := by decide +kernel
-private def U2_c120 : loopAll U2_f 99 11880 = true := by decide +kernel
-private def U2_c121 : loopAll U2_f 99 11979 = true := by decide +kernel
-private def U2_c122 : loopAll U2_f 99 12078 = true := by decide +kernel
-private def U2_c123 : loopAll U2_f 99 12177 = true := by decide +kernel
-private def U2_c124 : loopAll U2_f 99 12276 = true := by decide +kernel
-private def U2_c125 : loopAll U2_f 99 12375 = true := by decide +kernel
-private def U2_c126 : loopAll U2_f 99 12474 = true := by decide +kernel
-private def U2_c127 : loopAll U2_f 99 12573 = true := by decide +kernel
-private def U2_c128 : loopAll U2_f 99 12672 = true := by decide +kernel
-private def U2_c129 : loopAll U2_f 99 12771 = true := by decide +kernel
-private def U2_c130 : loopAll U2_f 99 12870 = true := by decide +kernel
-private def U2_c131 : loopAll U2_f 99 12969 = true := by decide +kernel
-private def U2_c132 : loopAll U2_f 99 13068 = true := by decide +kernel
-private def U2_c133 : loopAll U2_f 99 13167 = true := by decide +kernel
-private def U2_c134 : loopAll U2_f 99 13266 = true := by decide +kernel
-private def U2_c135 : loopAll U2_f 99 13365 = true := by decide +kernel
-private def U2_c136 : loopAll U2_f 99 13464 = true := by decide +kernel
-private def U2_c137 : loopAll U2_f 99 13563 = true := by decide +kernel
-private def U2_c138 : loopAll U2_f 99 13662 = true := by decide +kernel
-private def U2_c139 : loopAll U2_f 99 13761 = true := by decide +kernel
+private def U2_c0 := ls U2_f 99 0
+private def U2_c1 := ls U2_f 99 99
+private def U2_c2 := ls U2_f 99 198
+private def U2_c3 := ls U2_f 99 297
+private def U2_c4 := ls U2_f 99 396
+private def U2_c5 := ls U2_f 99 495
+private def U2_c6 := ls U2_f 99 594
+private def U2_c7 := ls U2_f 99 693
+private def U2_c8 := ls U2_f 99 792
+private def U2_c9 := ls U2_f 99 891
+private def U2_c10 := ls U2_f 99 990
+private def U2_c11 := ls U2_f 99 1089
+private def U2_c12 := ls U2_f 99 1188
+private def U2_c13 := ls U2_f 99 1287
+private def U2_c14 := ls U2_f 99 1386
+private def U2_c15 := ls U2_f 99 1485
+private def U2_c16 := ls U2_f 99 1584
+private def U2_c17 := ls U2_f 99 1683
+private def U2_c18 := ls U2_f 99 1782
+private def U2_c19 := ls U2_f 99 1881
+private def U2_c20 := ls U2_f 99 1980
+private def U2_c21 := ls U2_f 99 2079
+private def U2_c22 := ls U2_f 99 2178
+private def U2_c23 := ls U2_f 99 2277
+private def U2_c24 := ls U2_f 99 2376
+private def U2_c25 := ls U2_f 99 2475
+private def U2_c26 := ls U2_f 99 2574
+private def U2_c27 := ls U2_f 99 2673
+private def U2_c28 := ls U2_f 99 2772
+private def U2_c29 := ls U2_f 99 2871
+private def U2_c30 := ls U2_f 99 2970
+private def U2_c31 := ls U2_f 99 3069
+private def U2_c32 := ls U2_f 99 3168
+private def U2_c33 := ls U2_f 99 3267
+private def U2_c34 := ls U2_f 99 3366
+private def U2_c35 := ls U2_f 99 3465
+private def U2_c36 := ls U2_f 99 3564
+private def U2_c37 := ls U2_f 99 3663
+private def U2_c38 := ls U2_f 99 3762
+private def U2_c39 := ls U2_f 99 3861
+private def U2_c40 := ls U2_f 99 3960
+private def U2_c41 := ls U2_f 99 4059
+private def U2_c42 := ls U2_f 99 4158
+private def U2_c43 := ls U2_f 99 4257
+private def U2_c44 := ls U2_f 99 4356
+private def U2_c45 := ls U2_f 99 4455
+private def U2_c46 := ls U2_f 99 4554
+private def U2_c47 := ls U2_f 99 4653
+private def U2_c48 := ls U2_f 99 4752
+private def U2_c49 := ls U2_f 99 4851
+private def U2_c50 := ls U2_f 99 4950
+private def U2_c51 := ls U2_f 99 5049
+private def U2_c52 := ls U2_f 99 5148
+private def U2_c53 := ls U2_f 99 5247
+private def U2_c54 := ls U2_f 99 5346
+private def U2_c55 := ls U2_f 99 5445
+private def U2_c56 := ls U2_f 99 5544
+private def U2_c57 := ls U2_f 99 5643
+private def U2_c58 := ls U2_f 99 5742
+private def U2_c59 := ls U2_f 99 5841
+private def U2_c60 := ls U2_f 99 5940
+private def U2_c61 := ls U2_f 99 6039
+private def U2_c62 := ls U2_f 99 6138
+private def U2_c63 := ls U2_f 99 6237
+private def U2_c64 := ls U2_f 99 6336
+private def U2_c65 := ls U2_f 99 6435
+private def U2_c66 := ls U2_f 99 6534
+private def U2_c67 := ls U2_f 99 6633
+private def U2_c68 := ls U2_f 99 6732
+private def U2_c69 := ls U2_f 99 6831
+private def U2_c70 := ls U2_f 99 6930
+private def U2_c71 := ls U2_f 99 7029
+private def U2_c72 := ls U2_f 99 7128
+private def U2_c73 := ls U2_f 99 7227
+private def U2_c74 := ls U2_f 99 7326
+private def U2_c75 := ls U2_f 99 7425
+private def U2_c76 := ls U2_f 99 7524
+private def U2_c77 := ls U2_f 99 7623
+private def U2_c78 := ls U2_f 99 7722
+private def U2_c79 := ls U2_f 99 7821
+private def U2_c80 := ls U2_f 99 7920
+private def U2_c81 := ls U2_f 99 8019
+private def U2_c82 := ls U2_f 99 8118
+private def U2_c83 := ls U2_f 99 8217
+private def U2_c84 := ls U2_f 99 8316
+private def U2_c85 := ls U2_f 99 8415
+private def U2_c86 := ls U2_f 99 8514
+private def U2_c87 := ls U2_f 99 8613
+private def U2_c88 := ls U2_f 99 8712
+private def U2_c89 := ls U2_f 99 8811
+private def U2_c90 := ls U2_f 99 8910
+private def U2_c91 := ls U2_f 99 9009
+private def U2_c92 := ls U2_f 99 9108
+private def U2_c93 := ls U2_f 99 9207
+private def U2_c94 := ls U2_f 99 9306
+private def U2_c95 := ls U2_f 99 9405
+private def U2_c96 := ls U2_f 99 9504
+private def U2_c97 := ls U2_f 99 9603
+private def U2_c98 := ls U2_f 99 9702
+private def U2_c99 := ls U2_f 99 9801
+private def U2_c100 := ls U2_f 99 9900
+private def U2_c101 := ls U2_f 99 9999
+private def U2_c102 := ls U2_f 99 10098
+private def U2_c103 := ls U2_f 99 10197
+private def U2_c104 := ls U2_f 99 10296
+private def U2_c105 := ls U2_f 99 10395
+private def U2_c106 := ls U2_f 99 10494
+private def U2_c107 := ls U2_f 99 10593
+private def U2_c108 := ls U2_f 99 10692
+private def U2_c109 := ls U2_f 99 10791
+private def U2_c110 := ls U2_f 99 10890
+private def U2_c111 := ls U2_f 99 10989
+private def U2_c112 := ls U2_f 99 11088
+private def U2_c113 := ls U2_f 99 11187
+private def U2_c114 := ls U2_f 99 11286
+private def U2_c115 := ls U2_f 99 11385
+private def U2_c116 := ls U2_f 99 11484
+private def U2_c117 := ls U2_f 99 11583
+private def U2_c118 := ls U2_f 99 11682
+private def U2_c119 := ls U2_f 99 11781
+private def U2_c120 := ls U2_f 99 11880
+private def U2_c121 := ls U2_f 99 11979
+private def U2_c122 := ls U2_f 99 12078
+private def U2_c123 := ls U2_f 99 12177
+private def U2_c124 := ls U2_f 99 12276
+private def U2_c125 := ls U2_f 99 12375
+private def U2_c126 := ls U2_f 99 12474
+private def U2_c127 := ls U2_f 99 12573
+private def U2_c128 := ls U2_f 99 12672
+private def U2_c129 := ls U2_f 99 12771
+private def U2_c130 := ls U2_f 99 12870
+private def U2_c131 := ls U2_f 99 12969
+private def U2_c132 := ls U2_f 99 13068
+private def U2_c133 := ls U2_f 99 13167
+private def U2_c134 := ls U2_f 99 13266
+private def U2_c135 := ls U2_f 99 13365
+private def U2_c136 := ls U2_f 99 13464
+private def U2_c137 := ls U2_f 99 13563
+private def U2_c138 := ls U2_f 99 13662
+private def U2_c139 := ls U2_f 99 13761
 theorem U2_per : ∀ k < 13860, 0 ≤ fW WU2 k := by
   intro k hk
-  have key : Nat.ble (evN U2_n k) (evN U2_p k) = true := (s94glue (s94glue (s94glue (s94glue (s94glue (s94glue (s94glue (s94glue (loopAll_sound _ 99 0 U2_c0) (loopAll_sound _ 99 99 U2_c1)) (loopAll_sound _ 99 198 U2_c2)) (s94glue (loopAll_sound _ 99 297 U2_c3) (loopAll_sound _ 99 396 U2_c4))) (s94glue (s94glue (loopAll_sound _ 99 495 U2_c5) (loopAll_sound _ 99 594 U2_c6)) (s94glue (loopAll_sound _ 99 693 U2_c7) (loopAll_sound _ 99 792 U2_c8)))) (s94glue (s94glue (s94glue (s94glue (loopAll_sound _ 99 891 U2_c9) (loopAll_sound _ 99 990 U2_c10)) (loopAll_sound _ 99 1089 U2_c11)) (s94glue (loopAll_sound _ 99 1188 U2_c12) (loopAll_sound _ 99 1287 U2_c13))) (s94glue (s94glue (loopAll_sound _ 99 1386 U2_c14) (loopAll_sound _ 99 1485 U2_c15)) (s94glue (loopAll_sound _ 99 1584 U2_c16) (loopAll_sound _ 99 1683 U2_c17))))) (s94glue (s94glue (s94glue (s94glue (s94glue (loopAll_sound _ 99 1782 U2_c18) (loopAll_sound _ 99 1881 U2_c19)) (loopAll_sound _ 99 1980 U2_c20)) (s94glue (loopAll_sound _ 99 2079 U2_c21) (loopAll_sound _ 99 2178 U2_c22))) (s94glue (s94glue (loopAll_sound _ 99 2277 U2_c23) (loopAll_sound _ 99 2376 U2_c24)) (s94glue (loopAll_sound _ 99 2475 U2_c25) (loopAll_sound _ 99 2574 U2_c26)))) (s94glue (s94glue (s94glue (loopAll_sound _ 99 2673 U2_c27) (loopAll_sound _ 99 2772 U2_c28)) (s94glue (loopAll_sound _ 99 2871 U2_c29) (loopAll_sound _ 99 2970 U2_c30))) (s94glue (s94glue (loopAll_sound _ 99 3069 U2_c31) (loopAll_sound _ 99 3168 U2_c32)) (s94glue (loopAll_sound _ 99 3267 U2_c33) (loopAll_sound _ 99 3366 U2_c34)))))) (s94glue (s94glue (s94glue (s94glue (s94glue (s94glue (loopAll_sound _ 99 3465 U2_c35) (loopAll_sound _ 99 3564 U2_c36)) (loopAll_sound _ 99 3663 U2_c37)) (s94glue (loopAll_sound _ 99 3762 U2_c38) (loopAll_sound _ 99 3861 U2_c39))) (s94glue (s94glue (loopAll_sound _ 99 3960 U2_c40) (loopAll_sound _ 99 4059 U2_c41)) (s94glue (loopAll_sound _ 99 4158 U2_c42) (loopAll_sound _ 99 4257 U2_c43)))) (s94glue (s94glue (s94glue (s94glue (loopAll_sound _ 99 4356 U2_c44) (loopAll_sound _ 99 4455 U2_c45)) (loopAll_sound _ 99 4554 U2_c46)) (s94glue (loopAll_sound _ 99 4653 U2_c47) (loopAll_sound _ 99 4752 U2_c48))) (s94glue (s94glue (loopAll_sound _ 99 4851 U2_c49) (loopAll_sound _ 99 4950 U2_c50)) (s94glue (loopAll_sound _ 99 5049 U2_c51) (loopAll_sound _ 99 5148 U2_c52))))) (s94glue (s94glue (s94glue (s94glue (s94glue (loopAll_sound _ 99 5247 U2_c53) (loopAll_sound _ 99 5346 U2_c54)) (loopAll_sound _ 99 5445 U2_c55)) (s94glue (loopAll_sound _ 99 5544 U2_c56) (loopAll_sound _ 99 5643 U2_c57))) (s94glue (s94glue (loopAll_sound _ 99 5742 U2_c58) (loopAll_sound _ 99 5841 U2_c59)) (s94glue (loopAll_sound _ 99 5940 U2_c60) (loopAll_sound _ 99 6039 U2_c61)))) (s94glue (s94glue (s94glue (loopAll_sound _ 99 6138 U2_c62) (loopAll_sound _ 99 6237 U2_c63)) (s94glue (loopAll_sound _ 99 6336 U2_c64) (loopAll_sound _ 99 6435 U2_c65))) (s94glue (s94glue (loopAll_sound _ 99 6534 U2_c66) (loopAll_sound _ 99 6633 U2_c67)) (s94glue (loopAll_sound _ 99 6732 U2_c68) (loopAll_sound _ 99 6831 U2_c69))))))) (s94glue (s94glue (s94glue (s94glue (s94glue (s94glue (s94glue (loopAll_sound _ 99 6930 U2_c70) (loopAll_sound _ 99 7029 U2_c71)) (loopAll_sound _ 99 7128 U2_c72)) (s94glue (loopAll_sound _ 99 7227 U2_c73) (loopAll_sound _ 99 7326 U2_c74))) (s94glue (s94glue (loopAll_sound _ 99 7425 U2_c75) (loopAll_sound _ 99 7524 U2_c76)) (s94glue (loopAll_sound _ 99 7623 U2_c77) (loopAll_sound _ 99 7722 U2_c78)))) (s94glue (s94glue (s94glue (s94glue (loopAll_sound _ 99 7821 U2_c79) (loopAll_sound _ 99 7920 U2_c80)) (loopAll_sound _ 99 8019 U2_c81)) (s94glue (loopAll_sound _ 99 8118 U2_c82) (loopAll_sound _ 99 8217 U2_c83))) (s94glue (s94glue (loopAll_sound _ 99 8316 U2_c84) (loopAll_sound _ 99 8415 U2_c85)) (s94glue (loopAll_sound _ 99 8514 U2_c86) (loopAll_sound _ 99 8613 U2_c87))))) (s94glue (s94glue (s94glue (s94glue (s94glue (loopAll_sound _ 99 8712 U2_c88) (loopAll_sound _ 99 8811 U2_c89)) (loopAll_sound _ 99 8910 U2_c90)) (s94glue (loopAll_sound _ 99 9009 U2_c91) (loopAll_sound _ 99 9108 U2_c92))) (s94glue (s94glue (loopAll_sound _ 99 9207 U2_c93) (loopAll_sound _ 99 9306 U2_c94)) (s94glue (loopAll_sound _ 99 9405 U2_c95) (loopAll_sound _ 99 9504 U2_c96)))) (s94glue (s94glue (s94glue (loopAll_sound _ 99 9603 U2_c97) (loopAll_sound _ 99 9702 U2_c98)) (s94glue (loopAll_sound _ 99 9801 U2_c99) (loopAll_sound _ 99 9900 U2_c100))) (s94glue (s94glue (loopAll_sound _ 99 9999 U2_c101) (loopAll_sound _ 99 10098 U2_c102)) (s94glue (loopAll_sound _ 99 10197 U2_c103) (loopAll_sound _ 99 10296 U2_c104)))))) (s94glue (s94glue (s94glue (s94glue (s94glue (s94glue (loopAll_sound _ 99 10395 U2_c105) (loopAll_sound _ 99 10494 U2_c106)) (loopAll_sound _ 99 10593 U2_c107)) (s94glue (loopAll_sound _ 99 10692 U2_c108) (loopAll_sound _ 99 10791 U2_c109))) (s94glue (s94glue (loopAll_sound _ 99 10890 U2_c110) (loopAll_sound _ 99 10989 U2_c111)) (s94glue (loopAll_sound _ 99 11088 U2_c112) (loopAll_sound _ 99 11187 U2_c113)))) (s94glue (s94glue (s94glue (s94glue (loopAll_sound _ 99 11286 U2_c114) (loopAll_sound _ 99 11385 U2_c115)) (loopAll_sound _ 99 11484 U2_c116)) (s94glue (loopAll_sound _ 99 11583 U2_c117) (loopAll_sound _ 99 11682 U2_c118))) (s94glue (s94glue (loopAll_sound _ 99 11781 U2_c119) (loopAll_sound _ 99 11880 U2_c120)) (s94glue (loopAll_sound _ 99 11979 U2_c121) (loopAll_sound _ 99 12078 U2_c122))))) (s94glue (s94glue (s94glue (s94glue (s94glue (loopAll_sound _ 99 12177 U2_c123) (loopAll_sound _ 99 12276 U2_c124)) (loopAll_sound _ 99 12375 U2_c125)) (s94glue (loopAll_sound _ 99 12474 U2_c126) (loopAll_sound _ 99 12573 U2_c127))) (s94glue (s94glue (loopAll_sound _ 99 12672 U2_c128) (loopAll_sound _ 99 12771 U2_c129)) (s94glue (loopAll_sound _ 99 12870 U2_c130) (loopAll_sound _ 99 12969 U2_c131)))) (s94glue (s94glue (s94glue (loopAll_sound _ 99 13068 U2_c132) (loopAll_sound _ 99 13167 U2_c133)) (s94glue (loopAll_sound _ 99 13266 U2_c134) (loopAll_sound _ 99 13365 U2_c135))) (s94glue (s94glue (loopAll_sound _ 99 13464 U2_c136) (loopAll_sound _ 99 13563 U2_c137)) (s94glue (loopAll_sound _ 99 13662 U2_c138) (loopAll_sound _ 99 13761 U2_c139)))))))) k (Nat.zero_le _) (by omega)
+  have key : Nat.ble (evN U2_n k) (evN U2_p k) = true := (s94glue (s94glue (s94glue (s94glue (s94glue (s94glue (s94glue (s94glue U2_c0 U2_c1) U2_c2) (s94glue U2_c3 U2_c4)) (s94glue (s94glue U2_c5 U2_c6) (s94glue U2_c7 U2_c8))) (s94glue (s94glue (s94glue (s94glue U2_c9 U2_c10) U2_c11) (s94glue U2_c12 U2_c13)) (s94glue (s94glue U2_c14 U2_c15) (s94glue U2_c16 U2_c17)))) (s94glue (s94glue (s94glue (s94glue (s94glue U2_c18 U2_c19) U2_c20) (s94glue U2_c21 U2_c22)) (s94glue (s94glue U2_c23 U2_c24) (s94glue U2_c25 U2_c26))) (s94glue (s94glue (s94glue U2_c27 U2_c28) (s94glue U2_c29 U2_c30)) (s94glue (s94glue U2_c31 U2_c32) (s94glue U2_c33 U2_c34))))) (s94glue (s94glue (s94glue (s94glue (s94glue (s94glue U2_c35 U2_c36) U2_c37) (s94glue U2_c38 U2_c39)) (s94glue (s94glue U2_c40 U2_c41) (s94glue U2_c42 U2_c43))) (s94glue (s94glue (s94glue (s94glue U2_c44 U2_c45) U2_c46) (s94glue U2_c47 U2_c48)) (s94glue (s94glue U2_c49 U2_c50) (s94glue U2_c51 U2_c52)))) (s94glue (s94glue (s94glue (s94glue (s94glue U2_c53 U2_c54) U2_c55) (s94glue U2_c56 U2_c57)) (s94glue (s94glue U2_c58 U2_c59) (s94glue U2_c60 U2_c61))) (s94glue (s94glue (s94glue U2_c62 U2_c63) (s94glue U2_c64 U2_c65)) (s94glue (s94glue U2_c66 U2_c67) (s94glue U2_c68 U2_c69)))))) (s94glue (s94glue (s94glue (s94glue (s94glue (s94glue (s94glue U2_c70 U2_c71) U2_c72) (s94glue U2_c73 U2_c74)) (s94glue (s94glue U2_c75 U2_c76) (s94glue U2_c77 U2_c78))) (s94glue (s94glue (s94glue (s94glue U2_c79 U2_c80) U2_c81) (s94glue U2_c82 U2_c83)) (s94glue (s94glue U2_c84 U2_c85) (s94glue U2_c86 U2_c87)))) (s94glue (s94glue (s94glue (s94glue (s94glue U2_c88 U2_c89) U2_c90) (s94glue U2_c91 U2_c92)) (s94glue (s94glue U2_c93 U2_c94) (s94glue U2_c95 U2_c96))) (s94glue (s94glue (s94glue U2_c97 U2_c98) (s94glue U2_c99 U2_c100)) (s94glue (s94glue U2_c101 U2_c102) (s94glue U2_c103 U2_c104))))) (s94glue (s94glue (s94glue (s94glue (s94glue (s94glue U2_c105 U2_c106) U2_c107) (s94glue U2_c108 U2_c109)) (s94glue (s94glue U2_c110 U2_c111) (s94glue U2_c112 U2_c113))) (s94glue (s94glue (s94glue (s94glue U2_c114 U2_c115) U2_c116) (s94glue U2_c117 U2_c118)) (s94glue (s94glue U2_c119 U2_c120) (s94glue U2_c121 U2_c122)))) (s94glue (s94glue (s94glue (s94glue (s94glue U2_c123 U2_c124) U2_c125) (s94glue U2_c126 U2_c127)) (s94glue (s94glue U2_c128 U2_c129) (s94glue U2_c130 U2_c131))) (s94glue (s94glue (s94glue U2_c132 U2_c133) (s94glue U2_c134 U2_c135)) (s94glue (s94glue U2_c136 U2_c137) (s94glue U2_c138 U2_c139))))))) k (Nat.zero_le _) (by omega)
   rw [Nat.ble_eq] at key
   rw [WU2, fW_mkW]
   omega
 
 theorem U2_B : ∀ r ∈ (((1, 36, 2) :: RU2) : Runs), r.2.1 ≤ 200 := by decide +kernel
 private def U2_g : ℕ → Bool := fun k => decide (hR ((1, 36, 2) :: RU2) k ≤ fW WU2 k)
-private def U2_sm0 : loopAll U2_g 25 1 = true := by decide +kernel
-private def U2_sm1 : loopAll U2_g 25 26 = true := by decide +kernel
-private def U2_sm2 : loopAll U2_g 25 51 = true := by decide +kernel
-private def U2_sm3 : loopAll U2_g 25 76 = true := by decide +kernel
-private def U2_sm4 : loopAll U2_g 25 101 = true := by decide +kernel
-private def U2_sm5 : loopAll U2_g 25 126 = true := by decide +kernel
-private def U2_sm6 : loopAll U2_g 25 151 = true := by decide +kernel
-private def U2_sm7 : loopAll U2_g 24 176 = true := by decide +kernel
+private def U2_sm0 := ls U2_g 25 1
+private def U2_sm1 := ls U2_g 25 26
+private def U2_sm2 := ls U2_g 25 51
+private def U2_sm3 := ls U2_g 25 76
+private def U2_sm4 := ls U2_g 25 101
+private def U2_sm5 := ls U2_g 25 126
+private def U2_sm6 := ls U2_g 25 151
+private def U2_sm7 := ls U2_g 24 176
 theorem U2_small : ∀ k < 200, 1 ≤ k → hR ((1, 36, 2) :: RU2) k ≤ fW WU2 k :=
-  fun k hk h1 => of_decide_eq_true ((s94glue (s94glue (s94glue (loopAll_sound _ 25 1 U2_sm0) (loopAll_sound _ 25 26 U2_sm1)) (s94glue (loopAll_sound _ 25 51 U2_sm2) (loopAll_sound _ 25 76 U2_sm3))) (s94glue (s94glue (loopAll_sound _ 25 101 U2_sm4) (loopAll_sound _ 25 126 U2_sm5)) (s94glue (loopAll_sound _ 25 151 U2_sm6) (loopAll_sound _ 24 176 U2_sm7)))) k h1 (by omega))
+  fun k hk h1 => of_decide_eq_true ((s94glue (s94glue (s94glue U2_sm0 U2_sm1) (s94glue U2_sm2 U2_sm3)) (s94glue (s94glue U2_sm4 U2_sm5) (s94glue U2_sm6 U2_sm7))) k h1 (by omega))
 
 theorem U2_pt : ∀ k, 1 ≤ k → hR ((1, 36, 2) :: RU2) k ≤ fW WU2 k :=
   upper_pt WU2 ((1, 36, 2) :: RU2) 13860 200 (by norm_num) WU2_dvd WU2_mean U2_B U2_small U2_per

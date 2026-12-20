@@ -1,4 +1,6 @@
 import OMAReductions.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H1_R1_H2_R1_H2_R1_H1_R1_H2_R1
+open List (not_mem_nil)
+open Nat (coprime_primes le_succ prime_three prime_two succ_ne_zero)
 
 -- Step Erdos1052.erdos_1052.R1.H2.R1.H1.R1.H1.R1.H2.R1.H2.R1.H1.R1.H2.R1.H1
 -- (hypothesis H1 of the reduction Erdos1052.erdos_1052.R1.H2.R1.H1.R1.H1.R1.H2.R1.H2.R1.H1.R1.H2.R1):
@@ -8,9 +10,6 @@ import OMAReductions.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H1_R1_H2_R1_H2_R1_H1_
 --
 -- Everything from the first namespace line down to key_2_8_proof is copied unchanged from the merged proof of the
 -- sibling step Erdos1052.erdos_1052.R1.H2.R1.H1.R1.H1.R1.H2.R1.H2.R1.H3.R1.H1
--- (pull request 64891, credit @ptc-prover-bot; that proof is itself a generalization of the exponent-7 proof
--- by @drdedge). Its theorem ZComponents.exact_bound says: if a mod 2T = T with 100 <= T and T + 1 not prime,
--- then a <= T. Only the final theorem is new (credit @masonhargrave): write a = q * T. If T <= 99 then
 -- a <= 3673 * 99. Otherwise T >= 100, T is odd (so T + 1 is even and not 2, hence not prime) and a mod 2T = T
 -- (q is odd, so a is an odd multiple of T), so exact_bound gives a <= T, contradicting a = q * T >= 401 * T.
 
@@ -18,7 +17,6 @@ import OMAReductions.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H1_R1_H2_R1_H2_R1_H1_
 a parametric generalization of drdedge's merged e = 7 proof (SevenFrontier / SevenComponents,
 Erdos1052.erdos_1052.R1.H2.R1.H1.R1.H1.R1.H1.R1.H2.R1.H3.R1.H1); the framework lemmas are that proof's.
 Forced primes {5,7,13,17,19,103,617,398581}; the rest satisfies (2^a+1) prod(p+1) = 2^(a-14) 3^9 prod p. -/
-
 
 /-! The two source factors split the five remaining powers of 3. Components with one or two powers are excluded by finite certificates; the charge-zero component is controlled by the Mersenne tail. The path bound is from the merged Graham reduction. -/
 
@@ -32,13 +30,13 @@ theorem sum_excess_product (L : Finset ℕ) (w : ℕ → ℚ)
   induction L using Finset.induction_on with
   | empty => simp
   | @insert q L hq ih =>
-    have hq1 := hw q (Finset.mem_insert_self q L)
-    have hL (j) (hj : j∈L) := hw j (Finset.mem_insert_of_mem hj)
-    have hS : 0 ≤ ∑j∈L,(w j-1) := Finset.sum_nonneg (fun j hj => sub_nonneg.mpr (hL j hj))
-    have hP : 0 ≤ ∏j∈L,w j := Finset.prod_nonneg (fun j hj => le_trans zero_le_one (hL j hj))
-    have hD := mul_nonneg (mul_nonneg (sub_nonneg.mpr hq1)
-       (add_nonneg (sub_nonneg.mpr hq1) hS)) hP
-    rw [Finset.sum_insert hq, Finset.prod_insert hq]
+    have hq1 := hw q (mem_insert_self q L)
+    have hL (j) (hj : j∈L) := hw j (mem_insert_of_mem hj)
+    have hS : 0 ≤ ∑j∈L,(w j-1) := sum_nonneg (fun j hj => sub_nonneg.2 (hL j hj))
+    have hP : 0 ≤ ∏j∈L,w j := prod_nonneg (fun j hj => le_trans zero_le_one (hL j hj))
+    have hD := mul_nonneg (mul_nonneg (sub_nonneg.2 hq1)
+       (add_nonneg (sub_nonneg.2 hq1) hS)) hP
+    rw [sum_insert hq, prod_insert hq]
     nlinarith only [ih hL,hD]
 
 theorem gap_of_prod {L : Finset ℕ} {w : ℕ → ℚ} {x : ℚ}
@@ -68,31 +66,31 @@ theorem step_shape {y b : ℕ} {X : Finset ℕ}
   let k := (y+1).factorization 2
   let t := (y+1)/2^k
   have split : y+1 = 2^k*t := (Nat.ordProj_mul_ordCompl_eq_self (y+1) 2).symm
-  have kp : 1≤k := (Nat.prime_two.dvd_iff_one_le_factorization (Nat.succ_ne_zero _)).mp even
+  have kp : 1≤k := (prime_two.dvd_iff_one_le_factorization (succ_ne_zero _)).1 even
   obtain ⟨d,e,hd,he,ht⟩ := exists_dvd_and_dvd_of_dvd_mul
     (show t ∣ 3^b * ∏x∈X,x from oddD)
-  obtain ⟨j,hj,rfl⟩ := (Nat.dvd_prime_pow Nat.prime_three).mp hd
+  obtain ⟨j,hj,rfl⟩ := (Nat.dvd_prime_pow prime_three).1 hd
   have eqy : y+1 = 2^k*3^j*e := by rw [split,ht,mul_assoc]
   have sq : Squarefree (∏x∈X,x) := by
-    refine Finset.squarefree_prod_of_pairwise_isCoprime (fun p hp q hq ne => ?_)
+    refine squarefree_prod_of_pairwise_isCoprime (fun p hp q hq ne => ?_)
       (fun p hp => (px p hp).squarefree)
-    exact Nat.coprime_iff_isRelPrime.mp ((Nat.coprime_primes (px p hp) (px q hq)).mpr ne)
+    exact Nat.coprime_iff_isRelPrime.1 ((coprime_primes (px p hp) (px q hq)).2 ne)
   have free : Squarefree e := sq.squarefree_of_dvd he
-  have nx : (∏x∈X,x)≠0 := Finset.prod_ne_zero_iff.mpr (fun x hx => (px x hx).ne_zero)
+  have nx : (∏x∈X,x)≠0 := prod_ne_zero_iff.2 (fun x hx => (px x hx).ne_zero)
   have sub := Nat.primeFactors_mono he nx
   rw [Nat.primeFactors_prod px] at sub
   have filt : X.filter (fun x => x∣y+1) = e.primeFactors := by
     ext x
     constructor
     · intro hx
-      obtain ⟨hx,dy⟩ := mem_filter.mp hx
-      have c2 := (Nat.coprime_primes (px x hx) Nat.prime_two).mpr (fun h => n2 (h ▸ hx))
-      have c3 := (Nat.coprime_primes (px x hx) Nat.prime_three).mpr (fun h => n3 (h ▸ hx))
+      obtain ⟨hx,dy⟩ := mem_filter.1 hx
+      have c2 := (coprime_primes (px x hx) prime_two).2 (fun h => n2 (h ▸ hx))
+      have c3 := (coprime_primes (px x hx) prime_three).2 (fun h => n3 (h ▸ hx))
       rw [eqy] at dy
-      exact Nat.mem_primeFactors.mpr ⟨px x hx,
+      exact Nat.mem_primeFactors.2 ⟨px x hx,
         ((c2.pow_right k).mul_right (c3.pow_right j)).dvd_of_dvd_mul_left dy,free.ne_zero⟩
     · intro hx
-      refine mem_filter.mpr ⟨sub hx,?_⟩
+      refine mem_filter.2 ⟨sub hx,?_⟩
       rw [eqy]
       exact (Nat.dvd_of_mem_primeFactors hx).trans (dvd_mul_left _ _)
   refine ⟨k,j,kp,hj,?_⟩
@@ -132,21 +130,21 @@ private theorem sum_fourfold (f : ℕ → ℚ) : ∀ (n : ℕ) (T : Finset ℕ) 
   induction n with
   | zero =>
     intro T x card hx _ _
-    rw [Finset.card_eq_zero.mp card, Finset.sum_empty]
+    rw [card_eq_zero.1 card, sum_empty]
     positivity
   | succ n ih =>
     intro T x card hx lo step
-    have ne : T.Nonempty := Finset.card_pos.mp (by omega)
+    have ne : T.Nonempty := card_pos.1 (by omega)
     obtain ⟨q,hq,small⟩ : ∃q∈T,∀r∈T,q≤r :=
-      ⟨T.min' ne, Finset.min'_mem T ne, fun r hr => Finset.min'_le T r hr⟩
+      ⟨T.min' ne, min'_mem T ne, fun r hr => min'_le T r hr⟩
     have fq : 0<f q := hx.trans_le (lo q hq)
     have rest := ih (T.erase q) (4*f q)
-      (by rw [Finset.card_erase_of_mem hq, card]; rfl) (by positivity)
-      (fun r hr => step q hq r (Finset.mem_of_mem_erase hr)
-        (lt_of_le_of_ne (small r (Finset.mem_of_mem_erase hr))
-          (Finset.ne_of_mem_erase hr).symm))
-      (fun y hy z hz => step y (Finset.mem_of_mem_erase hy) z (Finset.mem_of_mem_erase hz))
-    rw [← Finset.add_sum_erase T _ hq]
+      (by rw [card_erase_of_mem hq, card]; rfl) (by positivity)
+      (fun r hr => step q hq r (mem_of_mem_erase hr)
+        (lt_of_le_of_ne (small r (mem_of_mem_erase hr))
+          (ne_of_mem_erase hr).symm))
+      (fun y hy z hz => step y (mem_of_mem_erase hy) z (mem_of_mem_erase hz))
+    rw [← add_sum_erase T _ hq]
     calc
       2/f q + (∑r∈T.erase q,2/f r) ≤ 2/f q+8/(3*(4*f q)) := add_le_add_right rest _
       _ = 8/(3*f q) := by field_simp [ne_of_gt fq] <;> ring
@@ -158,12 +156,12 @@ theorem mersenne_excess_sum {M : Finset ℕ} {e : ℕ} (he : 2≤e)
     (hm : ∀ p∈M, ∃ k:ℕ, e≤k ∧ k%2=1 ∧ p+1=2^k) :
     (∑p∈M, 2/((p:ℚ)-1)) ≤ 8/(3*((2:ℚ)^e-2)) := by
   have cap : 4≤(2:ℕ)^e := Nat.pow_le_pow_right (by decide : 0<2) he
-  have cap' : (4:ℚ)≤(2:ℚ)^e := by exact_mod_cast cap
+  have cap' : (4:ℚ)≤(2:ℚ)^e := mod_cast cap
   refine sum_fourfold (fun p:ℕ => (p:ℚ)-1) M.card M ((2:ℚ)^e-2) rfl (by linarith) ?_ ?_
   · intro p hp
     obtain ⟨k,hk,_,eq⟩ := hm p hp
     have h : (2:ℕ)^e≤p+1 := by rw [eq]; exact Nat.pow_le_pow_right (by decide : 0<2) hk
-    have h' : (2:ℚ)^e≤(p:ℚ)+1 := by exact_mod_cast h
+    have h' : (2:ℚ)^e≤(p:ℚ)+1 := mod_cast h
     linarith
   · intro p hp r hr pr
     obtain ⟨k,_,hk,eq⟩ := hm p hp
@@ -177,7 +175,7 @@ theorem mersenne_excess_sum {M : Finset ℕ} {e : ℕ} (he : 2≤e)
       4*(p+1) = (2:ℕ)^(k+2) := by rw [eq,pow_add]; ring
       _ ≤ 2^j := Nat.pow_le_pow_right (by decide : 0<2) kj
       _ = r+1 := er.symm
-    have z : (4:ℚ)*((p:ℚ)+1)≤(r:ℚ)+1 := by exact_mod_cast jump
+    have z : (4:ℚ)*((p:ℚ)+1)≤(r:ℚ)+1 := mod_cast jump
     linarith
 
 end ZFrontier
@@ -198,28 +196,28 @@ theorem price_bound {S X : Finset ℕ} {c : ℕ} {rate : ℚ}
   classical
   have rows (y) (hy:y∈S) : (∑f∈uses y,price f) =
       ∑f∈X,if f∈uses y then price f else 0 := by
-    rw [←Finset.sum_filter]
+    rw [←sum_filter]
     congr 1
     ext f
     simp only [mem_filter]
     exact ⟨fun h => ⟨within y hy h,h⟩,fun h => h.2⟩
   have cols (f) (hf:f∈X) : (∑y∈S,if f∈uses y then price f else 0) ≤ price f := by
-    rw [←Finset.sum_filter]
+    rw [←sum_filter]
     have card : (S.filter (fun y => f∈uses y)).card ≤ 1 :=
-      Finset.card_le_one.mpr (fun y hy z hz =>
-        unique f hf y (mem_filter.mp hy).1 z (mem_filter.mp hz).1
-          (mem_filter.mp hy).2 (mem_filter.mp hz).2)
-    rw [Finset.sum_const,nsmul_eq_mul]
+      card_le_one.2 (fun y hy z hz =>
+        unique f hf y (mem_filter.1 hy).1 z (mem_filter.1 hz).1
+          (mem_filter.1 hy).2 (mem_filter.1 hz).2)
+    rw [sum_const,nsmul_eq_mul]
     exact (mul_le_mul_of_nonneg_right (by exact_mod_cast card) (price0 f hf)).trans_eq (one_mul _)
   have endpoints : (∑y∈S,∑f∈uses y,price f) ≤ ∑f∈X,price f := by
-    simp_rw [Finset.sum_congr rfl rows, Finset.sum_comm (s:=S) (t:=X)]
-    exact Finset.sum_le_sum cols
-  have numeric : (∑y∈S,(charge y:ℚ)) ≤ (c:ℚ) := by exact_mod_cast total
+    simp_rw [sum_congr rfl rows, sum_comm (s:=S) (t:=X)]
+    exact sum_le_sum cols
+  have numeric : (∑y∈S,(charge y:ℚ)) ≤ (c:ℚ) := mod_cast total
   calc
     (∑y∈S,weight y) ≤ ∑y∈S,((charge y:ℚ)*rate+∑f∈uses y,price f) :=
-      Finset.sum_le_sum localBound
+      sum_le_sum localBound
     _ ≤ (c:ℚ)*rate+∑f∈X,price f := by
-      rw [Finset.sum_add_distrib,←Finset.sum_mul]
+      rw [sum_add_distrib,←sum_mul]
       exact add_le_add (mul_le_mul_of_nonneg_right numeric rate0) endpoints
 
 end ZFrontier
@@ -236,34 +234,34 @@ theorem allocation {S X : Finset ℕ} {c : ℕ} {u : ℕ → ℕ}
     (∑q∈S,(u q).factorization 3) ≤ c ∧
     ∀f∈X,∀q∈S,∀r∈S,f∣u q → f∣u r → q=r := by
   classical
-  have xNZ : (∏f∈X,f) ≠ 0 := Finset.prod_ne_zero_iff.mpr (fun f hf => (prime f hf).ne_zero)
-  have uNZ : (∏q∈S,u q) ≠ 0 := Finset.prod_ne_zero_iff.mpr nonzero
+  have xNZ : (∏f∈X,f) ≠ 0 := prod_ne_zero_iff.2 (fun f hf => (prime f hf).ne_zero)
+  have uNZ : (∏q∈S,u q) ≠ 0 := prod_ne_zero_iff.2 nonzero
   have cNZ : (3:ℕ)^c ≠ 0 := by positivity
-  have bounded := (Nat.factorization_le_iff_dvd uNZ (Nat.mul_ne_zero cNZ xNZ)).mpr mass
+  have bounded := (Nat.factorization_le_iff_dvd uNZ (Nat.mul_ne_zero cNZ xNZ)).2 mass
   have cop3 : ¬3∣∏f∈X,f := by
     intro d
-    obtain ⟨f,hf,df⟩ := (Nat.prime_three.prime.dvd_finsetProd_iff _).mp d
-    have eq := (Nat.prime_dvd_prime_iff_eq Nat.prime_three (prime f hf)).mp df
+    obtain ⟨f,hf,df⟩ := (prime_three.prime.dvd_finsetProd_iff _).1 d
+    have eq := (Nat.prime_dvd_prime_iff_eq prime_three (prime f hf)).1 df
     exact no3 (eq ▸ hf)
   constructor
   · have b := bounded 3
     rw [Nat.factorization_prod_apply nonzero,Nat.factorization_mul cNZ xNZ,
       Finsupp.add_apply,Nat.factorization_eq_zero_of_not_dvd cop3] at b
-    simpa [Nat.factorization_pow, Nat.prime_three.factorization_self] using b
+    simpa [Nat.factorization_pow, prime_three.factorization_self] using b
   · have sq : Squarefree (∏f∈X,f) := by
-      refine Finset.squarefree_prod_of_pairwise_isCoprime (fun p hp q hq ne => ?_)
+      refine squarefree_prod_of_pairwise_isCoprime (fun p hp q hq ne => ?_)
         (fun p hp => (prime p hp).squarefree)
-      exact Nat.coprime_iff_isRelPrime.mp ((Nat.coprime_primes (prime p hp) (prime q hq)).mpr ne)
+      exact Nat.coprime_iff_isRelPrime.1 ((coprime_primes (prime p hp) (prime q hq)).2 ne)
     intro f hf q hq r hr dq dr
     by_contra diff
     have sub : ({q,r}:Finset ℕ)⊆S := by simp [insert_subset_iff,hq,hr]
     have both : f*f ∣ ∏y∈S,u y := by
-      have d := Finset.prod_dvd_prod_of_subset _ _ u sub
-      rw [Finset.prod_pair diff] at d
+      have d := prod_dvd_prod_of_subset _ _ u sub
+      rw [prod_pair diff] at d
       exact (Nat.mul_dvd_mul dq dr).trans d
-    have c3 := ((Nat.coprime_primes (prime f hf) Nat.prime_three).mpr (fun e=>no3 (e ▸ hf))).pow_right c
+    have c3 := ((coprime_primes (prime f hf) prime_three).2 (fun e=>no3 (e ▸ hf))).pow_right c
     have repeatD := (c3.mul_left c3).dvd_of_dvd_mul_left (both.trans mass)
-    exact (Nat.squarefree_iff_prime_squarefree.mp sq f (prime f hf)) repeatD
+    exact (Nat.squarefree_iff_prime_squarefree.1 sq f (prime f hf)) repeatD
 
 end ZFrontier
 
@@ -280,7 +278,6 @@ def possiblePrime (p : Nat) : Bool := Id.run do
   for t in [2,3,5,7,11,13,17,19,23,29,31] do
     if p%t == 0 then return p == t
   return [2,3,5,7,11].all (fun t => powMod t p p == t%p)
-
 
 theorem powMod_correct (b e m : ℕ) : powMod b e m = b^e % m := by
   induction e using Nat.strong_induction_on with
@@ -307,7 +304,7 @@ theorem fermat_necessary {p : ℕ} (hp : p.Prime) (b : ℕ) :
     powMod b p p = b % p := by
   letI : Fact p.Prime := ⟨hp⟩
   rw [powMod_correct]
-  apply (ZMod.natCast_eq_natCast_iff _ _ _).mp
+  apply (ZMod.natCast_eq_natCast_iff _ _ _).1
   push_cast
   exact ZMod.pow_card _
 
@@ -316,13 +313,13 @@ theorem prime_passes {p : ℕ} (hp : p.Prime) : possiblePrime p = true := by
   have big : ¬p≤1 := by have := hp.two_le; omega
   have test (b : ℕ) : (powMod b p p == b%p)=true := by simp [fermat_necessary hp]
   have trial (t : ℕ) (ht:t.Prime) (d : p%t=0) : (p==t)=true := by
-    have h := (Nat.prime_dvd_prime_iff_eq ht hp).mp (Nat.dvd_of_mod_eq_zero d)
+    have h := (Nat.prime_dvd_prime_iff_eq ht hp).1 (Nat.dvd_of_mod_eq_zero d)
     simp [h]
   by_cases tiny : p≤31
   · interval_cases p <;> first | decide +kernel | norm_num at hp
   have nd (t : ℕ) (ht : t.Prime) (lt : t≤31) : p%t≠0 := by
     intro dv
-    have e := (Nat.prime_dvd_prime_iff_eq ht hp).mp (Nat.dvd_of_mod_eq_zero dv)
+    have e := (Nat.prime_dvd_prime_iff_eq ht hp).1 (Nat.dvd_of_mod_eq_zero dv)
     omega
   have v2 := nd 2 (by norm_num) (by decide)
   have v3 := nd 3 (by norm_num) (by decide)
@@ -347,7 +344,7 @@ theorem terminal_spends {y c : ℕ} {X : Finset ℕ}
     (px : ∀f∈X,f.Prime) (nonM : ¬∃ k : ℕ,y+1=2^k)
     (ledger : oddShift y ∣ 3^c*(∏f∈X,f)) :
     1≤(oddShift y).factorization 3 ∨ ∃f∈X,f∣oddShift y := by
-  have nz : oddShift y≠0 := fun eq => (Nat.not_dvd_ordCompl Nat.prime_two (Nat.succ_ne_zero y))
+  have nz : oddShift y≠0 := fun eq => (Nat.not_dvd_ordCompl prime_two (succ_ne_zero y))
     (by change 2∣oddShift y; rw [eq]; exact dvd_zero _)
   have ne : oddShift y≠1 := by
     intro eq
@@ -359,11 +356,11 @@ theorem terminal_spends {y c : ℕ} {X : Finset ℕ}
   let f := (oddShift y).minFac
   have pf := Nat.minFac_prime ne
   have fd : f∣oddShift y := Nat.minFac_dvd _
-  rcases pf.dvd_mul.mp (fd.trans ledger) with d|d
-  · have eq : f=3 := (Nat.prime_dvd_prime_iff_eq pf Nat.prime_three).mp (pf.dvd_of_dvd_pow d)
-    exact Or.inl (Nat.prime_three.factorization_pos_of_dvd nz (eq ▸ fd))
-  · obtain ⟨g,hg,dg⟩ := (pf.prime.dvd_finsetProd_iff _).mp d
-    have eq : f=g := (Nat.prime_dvd_prime_iff_eq pf (px g hg)).mp dg
+  rcases pf.dvd_mul.1 (fd.trans ledger) with d|d
+  · have eq : f=3 := (Nat.prime_dvd_prime_iff_eq pf prime_three).1 (pf.dvd_of_dvd_pow d)
+    exact Or.inl (prime_three.factorization_pos_of_dvd nz (eq ▸ fd))
+  · obtain ⟨g,hg,dg⟩ := (pf.prime.dvd_finsetProd_iff _).1 d
+    have eq : f=g := (Nat.prime_dvd_prime_iff_eq pf (px g hg)).1 dg
     exact Or.inr ⟨f,eq ▸ hg,fd⟩
 
 end ZFrontier
@@ -381,17 +378,17 @@ theorem stripped {n : ℕ} (perfect : Erdos1052.IsUnitaryPerfect n)
       (2^a+1)*32768*(∏p∈P,(p+1))=2^(a+1)*19683*(∏p∈P,p) := by
   classical
   dsimp only
-  rw [←Nat.factorization_def n Nat.prime_two]
+  rw [←Nat.factorization_def n prime_two]
   let a:=n.factorization 2
   have nn := perfect.2.ne'
   have simple : ∀r∈n.primeFactors,r≠2 → r≠3 → n.factorization r=1 := by
     intro r hr r2 r3
     have p := Nat.prime_of_mem_primeFactors hr
     have positive := p.factorization_pos_of_dvd nn (Nat.dvd_of_mem_primeFactors hr)
-    have less : ¬2≤n.factorization r := fun g => r3 ((kernel r).mp
-      ⟨p,r2,(p.pow_dvd_iff_le_factorization nn).mpr g⟩)
+    have less : ¬2≤n.factorization r := fun g => r3 ((kernel r).1
+      ⟨p,r2,(p.pow_dvd_iff_le_factorization nn).2 g⟩)
     omega
-  have h3 := Nat.mem_primeFactors.mpr ⟨Nat.prime_three,
+  have h3 := Nat.mem_primeFactors.2 ⟨prime_three,
     Nat.dvd_of_factorization_pos (p:=3) (n:=n) (by omega),nn⟩
   let Q := (n.primeFactors.erase 2).filter (fun r => ¬r∈({3}:Finset ℕ))
   obtain ⟨hp,E⟩ := kernel_balance_one perfect h3 (by decide) simple
@@ -422,10 +419,10 @@ theorem stripped {n : ℕ} (perfect : Erdos1052.IsUnitaryPerfect n)
     linear_combination E
   refine ⟨P,?_,balance⟩
   intro p h
-  obtain ⟨hQ,hI⟩ := mem_sdiff.mp h
+  obtain ⟨hQ,hI⟩ := mem_sdiff.1 h
   have pr := hp p hQ
   have pg := pr.1.two_le
-  have p3 : p≠3 := by simpa using (mem_filter.mp hQ).2
+  have p3 : p≠3 := by simpa using (mem_filter.1 hQ).2
   exact ⟨pr.1,by omega,hI⟩
 
 end ZComponents
@@ -454,7 +451,7 @@ theorem partition_source (P : Finset ℕ) (F G M : ℕ)
         have lq := last q hq
         by_cases same : p=q
         · subst q
-          have un := (Nat.dvd_add_right (dvd_refl p)).mp d
+          have un := (Nat.dvd_add_right (dvd_refl p)).1 d
           exact prime.not_dvd_one un
         · have qp : q+1=p := by omega
           have po := prime.odd_of_ne_two (by have := (pr p pm).2; omega)
@@ -465,9 +462,9 @@ theorem partition_source (P : Finset ℕ) (F G M : ℕ)
       have rhs : p∣M*(∏q∈P,q) := (dvd_prod_of_mem (fun q : ℕ=>q) pm).trans (dvd_mul_left _ _)
       rw [←eq] at rhs
       have fg : p∣F ∨ p∣G := by
-        rcases prime.dvd_mul.mp rhs with h|h
-        · exact prime.dvd_mul.mp h
-        · obtain ⟨q,hq,d⟩ := (prime.prime.dvd_finsetProd_iff _).mp h
+        rcases prime.dvd_mul.1 rhs with h|h
+        · exact prime.dvd_mul.1 h
+        · obtain ⟨q,hq,d⟩ := (prime.prime.dvd_finsetProd_iff _).1 h
           exact (ndiv q hq d).elim
       let T := P.erase p
       have smaller : T ⊂ P := erase_ssubset pm
@@ -483,7 +480,7 @@ theorem partition_source (P : Finset ℕ) (F G M : ℕ)
         have outside : p∉L∪R := by rw [un]; exact notMem_erase _ _
         have l : p∉L := fun h=>outside (mem_union_left _ h)
         have r : p∉R := fun h=>outside (mem_union_right _ h)
-        refine ⟨insert p L,R,Finset.disjoint_insert_left.mpr ⟨r,dis⟩,?_,C,D,cd,?_,right⟩
+        refine ⟨insert p L,R,disjoint_insert_left.2 ⟨r,dis⟩,?_,C,D,cd,?_,right⟩
         · rw [insert_union,un,insert_erase pm]
         · rw [prod_insert l,prod_insert l,hf]
           linear_combination p*left
@@ -496,11 +493,11 @@ theorem partition_source (P : Finset ℕ) (F G M : ℕ)
         have outside : p∉L∪R := by rw [un]; exact notMem_erase _ _
         have l : p∉L := fun h=>outside (mem_union_left _ h)
         have r : p∉R := fun h=>outside (mem_union_right _ h)
-        refine ⟨L,insert p R,Finset.disjoint_insert_right.mpr ⟨l,dis⟩,?_,C,D,cd,left,?_⟩
+        refine ⟨L,insert p R,disjoint_insert_right.2 ⟨l,dis⟩,?_,C,D,cd,left,?_⟩
         · rw [union_insert,un,insert_erase pm]
         · rw [prod_insert r,prod_insert r,hg]
           linear_combination p*right
-    · have empty := Finset.not_nonempty_iff_eq_empty.mp ne
+    · have empty := not_nonempty_iff_eq_empty.1 ne
       subst P
       exact ⟨∅,∅,by simp,by simp,F,G,by simpa using eq,by simp,by simp⟩
 
@@ -518,21 +515,21 @@ theorem comp_budget {F m c D : ℕ} {P X T : Finset ℕ}
   let v := ∏y∈T,oddShift y
   have divshift (y : ℕ) : oddShift y ∣ y+1 := Nat.ordCompl_dvd _ _
   have h : v ∣ ∏q∈P,(q+1) :=
-    (Finset.prod_dvd_prod_of_dvd oddShift (fun q => q+1) (fun i _ => divshift i)).trans
-      (Finset.prod_dvd_prod_of_subset _ _ (fun q => q+1) sub)
+    (prod_dvd_prod_of_dvd oddShift (fun q => q+1) (fun i _ => divshift i)).trans
+      (prod_dvd_prod_of_subset _ _ (fun q => q+1) sub)
   have d := h.trans (dvd_mul_left (∏q∈P,(q+1)) (F*D))
   rw [E] at d
   have cop2 : v.Coprime 2 := by
-    apply Nat.coprime_prod_left_iff.mpr
+    apply Nat.coprime_prod_left_iff.2
     intro y _
-    exact ((Nat.Prime.coprime_iff_not_dvd Nat.prime_two).mpr
-      (Nat.not_dvd_ordCompl Nat.prime_two (Nat.succ_ne_zero y))).symm
+    exact ((Nat.Prime.coprime_iff_not_dvd prime_two).2
+      (Nat.not_dvd_ordCompl prime_two (succ_ne_zero y))).symm
   have copq (q) (hq:q∈P) : v.Coprime q := by
-    apply Nat.coprime_prod_left_iff.mpr
+    apply Nat.coprime_prod_left_iff.2
     intro y hy
-    exact (((pr q hq).1.coprime_iff_not_dvd).mpr
+    exact (((pr q hq).1.coprime_iff_not_dvd).2
       (fun d=>term y hy q hq (d.trans (divshift y)))).symm
-  exact (cop2.pow_right m).dvd_of_dvd_mul_left ((Nat.coprime_prod_right_iff.mpr copq).dvd_of_dvd_mul_right d)
+  exact (cop2.pow_right m).dvd_of_dvd_mul_left ((Nat.coprime_prod_right_iff.2 copq).dvd_of_dvd_mul_right d)
 
 theorem component_step {F m c D p k j : ℕ} {P X U : Finset ℕ}
     (hp : p∈P) (newp : p∉X) (sub : U⊆X) (budget : j≤c)
@@ -543,14 +540,14 @@ theorem component_step {F m c D p k j : ℕ} {P X U : Finset ℕ}
       2^m*(3^(c-j)*(∏f∈X',f))*(∏q∈P.erase p,q) := by
   classical
   intro X'
-  have fresh : p∉X \ U := fun h => newp (Finset.mem_sdiff.mp h).1
-  have prodX : (∏f∈X',f)=p*∏f∈X \ U,f := Finset.prod_insert fresh
+  have fresh : p∉X \ U := fun h => newp (mem_sdiff.1 h).1
+  have prodX : (∏f∈X',f)=p*∏f∈X \ U,f := prod_insert fresh
   have expo : 3^c = 3^j*3^(c-j) := by
     rw [←pow_add]; congr 1; omega
-  rw [←Finset.mul_prod_erase P (fun q=>q+1) hp,←Finset.mul_prod_erase P (fun q=>q) hp,
-      shape,expo,←Finset.prod_sdiff (f:=fun q=>q) sub] at E
+  rw [←mul_prod_erase P (fun q=>q+1) hp,←mul_prod_erase P (fun q=>q) hp,
+      shape,expo,←prod_sdiff (f:=fun q=>q) sub] at E
   have denpos : 0 < 3^j * (∏q∈U,q) := Nat.mul_pos (by positivity)
-    (Finset.prod_pos (fun q h => pos q (sub h)))
+    (prod_pos (fun q h => pos q (sub h)))
   rw [prodX]
   apply Nat.eq_of_mul_eq_mul_left denpos
   linear_combination E
@@ -565,8 +562,8 @@ theorem component_coordinates {F m c D y H : ℕ} {P X : Finset ℕ}
       y+1=2^k*3^j*(∏f∈U,f) := by
   classical
   dsimp only
-  have sub : ({y}:Finset ℕ)⊆P := singleton_subset_iff.mpr hy
-  have mass := comp_budget pr balance sub (fun q hq => (mem_singleton.mp hq) ▸ terminal)
+  have sub : ({y}:Finset ℕ)⊆P := singleton_subset_iff.2 hy
+  have mass := comp_budget pr balance sub (fun q hq => (mem_singleton.1 hq) ▸ terminal)
   have rd : oddShift y ∣ 3^c*(∏f∈X,f) := by simpa using mass
   have op := (pr y hy).1.odd_of_ne_two (by have := (pr y hy).2; omega)
   have even : 2∣y+1 := by obtain ⟨t,ht⟩ := op; omega
@@ -575,20 +572,20 @@ theorem component_coordinates {F m c D y H : ℕ} {P X : Finset ℕ}
   have form : y+1=2^k*(3^j*(∏f∈U,f)) := by simpa [U,mul_assoc] using shape
   have noPower (t) (ht:t.Prime) (missing:t∉X) : ¬t∣∏f∈U,f := by
     intro d
-    obtain ⟨f,hf,df⟩ := (ht.prime.dvd_finsetProd_iff _).mp d
-    have fx := (mem_filter.mp hf).1
-    exact missing (((Nat.prime_dvd_prime_iff_eq ht (px f fx)).mp df) ▸ fx)
-  have odd : ¬2∣3^j*(∏f∈U,f) := fun d => (Nat.prime_two.dvd_mul.mp d).elim
-    (fun h => (by decide : ¬2∣3) (Nat.prime_two.dvd_of_dvd_pow h)) (noPower 2 Nat.prime_two x2)
+    obtain ⟨f,hf,df⟩ := (ht.prime.dvd_finsetProd_iff _).1 d
+    have fx := (mem_filter.1 hf).1
+    exact missing (((Nat.prime_dvd_prime_iff_eq ht (px f fx)).1 df) ▸ fx)
+  have odd : ¬2∣3^j*(∏f∈U,f) := fun d => (prime_two.dvd_mul.1 d).elim
+    (fun h => (by decide : ¬2∣3) (prime_two.dvd_of_dvd_pow h)) (noPower 2 prime_two x2)
   have om : oddShift y = 3^j*(∏f∈U,f) := by
     unfold oddShift
     rw [form]
-    exact Nat.ordCompl_pow_mul_of_not_dvd k Nat.prime_two odd
-  have unz : (∏f∈U,f)≠0 := prod_ne_zero_iff.mpr (fun f hf => (px f (mem_filter.mp hf).1).ne_zero)
+    exact Nat.ordCompl_pow_mul_of_not_dvd k prime_two odd
+  have unz : (∏f∈U,f)≠0 := prod_ne_zero_iff.2 (fun f hf => (px f (mem_filter.1 hf).1).ne_zero)
   have jm : (oddShift y).factorization 3=j := by
     rw [om,Nat.factorization_mul (by positivity) unz,Finsupp.add_apply,
-      Nat.factorization_eq_zero_of_not_dvd (noPower 3 Nat.prime_three x3)]
-    simp [Nat.factorization_pow,Nat.prime_three.factorization_self]
+      Nat.factorization_eq_zero_of_not_dvd (noPower 3 prime_three x3)]
+    simp [Nat.factorization_pow,prime_three.factorization_self]
   have um : X.filter (fun f=>f∣oddShift y) = U := by
     ext f
     simp only [U,mem_filter]
@@ -596,13 +593,13 @@ theorem component_coordinates {F m c D y H : ℕ} {P X : Finset ℕ}
     · rintro ⟨fx,fd⟩
       exact ⟨fx,fd.trans (Nat.ordCompl_dvd _ _)⟩
     · rintro ⟨fx,fd⟩
-      have cp : f.Coprime 2 := (Nat.coprime_primes (px f fx) Nat.prime_two).mpr (fun e=>x2 (e ▸ fx))
+      have cp : f.Coprime 2 := (coprime_primes (px f fx) prime_two).2 (fun e=>x2 (e ▸ fx))
       rw [form] at fd
       exact ⟨fx,om ▸ (cp.pow_right k).dvd_of_dvd_mul_left fd⟩
   have posR : 0<3^j*(∏f∈U,f) := Nat.mul_pos (by positivity) (Nat.pos_of_ne_zero unz)
   have l : 2^k≤H+1 := (Nat.le_mul_of_pos_right _ posR).trans (form ▸ (by omega : y+1≤H+1))
   rw [jm,um]
-  exact ⟨k,kpos,(Nat.le_log2 (by omega)).mpr l,jbound,mem_powerset.mpr (filter_subset _ _),
+  exact ⟨k,kpos,(Nat.le_log2 (by omega)).2 l,jbound,mem_powerset.2 (filter_subset _ _),
     by simpa [mul_assoc] using form⟩
 
 theorem component_price {F m c D lo H y : ℕ} {P X : Finset ℕ}
@@ -622,8 +619,8 @@ theorem component_price {F m c D lo H y : ℕ} {P X : Finset ℕ}
   classical
   let U := X.filter (fun f=>f∣oddShift y)
   let j := (oddShift y).factorization 3
-  have st : ({y}:Finset ℕ)⊆P := singleton_subset_iff.mpr hy
-  have ledger := comp_budget pr balance st (fun q hq => (mem_singleton.mp hq) ▸ terminal)
+  have st : ({y}:Finset ℕ)⊆P := singleton_subset_iff.2 hy
+  have ledger := comp_budget pr balance st (fun q hq => (mem_singleton.1 hq) ▸ terminal)
   have used := terminal_spends px nonM (by simpa using ledger)
   by_cases small : y≤H
   · obtain ⟨k,kg,kH,jc,us,sh⟩ := component_coordinates pr px x2 x3 balance hy terminal small
@@ -634,18 +631,18 @@ theorem component_price {F m c D lo H y : ℕ} {P X : Finset ℕ}
     apply check kg floorY small (pr y hy).1
     rcases used with h|⟨f,hf,d⟩
     · exact Or.inl (Nat.ne_of_gt h)
-    · exact Or.inr ⟨f,mem_filter.mpr ⟨hf,d⟩⟩
+    · exact Or.inr ⟨f,mem_filter.2 ⟨hf,d⟩⟩
   · have r0 := cut0.trans cr
-    have prices (f) (hf:f∈U) : 0≤price f := cut0.trans (cp f (mem_filter.mp hf).1)
+    have prices (f) (hf:f∈U) : 0≤price f := cut0.trans (cp f (mem_filter.1 hf).1)
     have sum0 : 0≤∑f∈U,price f := sum_nonneg prices
     apply (tail y (by omega)).trans
     rcases used with h|⟨f,hf,df⟩
-    · have hj : (1:ℚ)≤(j:ℚ) := by exact_mod_cast h
+    · have hj : (1:ℚ)≤(j:ℚ) := mod_cast h
       have large := mul_le_mul_of_nonneg_right hj r0
       change cut ≤ (j:ℚ)*rate+∑f∈U,price f
       linarith
-    · have hfU : f∈U := mem_filter.mpr ⟨hf,df⟩
-      have large := Finset.single_le_sum prices hfU
+    · have hfU : f∈U := mem_filter.2 ⟨hf,df⟩
+      have large := single_le_sum prices hfU
       have jpos : 0≤(j:ℚ)*rate := mul_nonneg (by positivity) r0
       change cut ≤ (j:ℚ)*rate+∑f∈U,price f
       linarith [cp f hf]
@@ -661,17 +658,17 @@ theorem component_gap {F m D c : ℕ} {P X : Finset ℕ}
   let K := 3^c*(∏f∈X,f)
   let N := insert 2 (insert 3 X)
   have kn : 0<K := Nat.mul_pos (by positivity) (prod_pos fun f hf=>(px f hf).pos)
-  have kq : (0:ℚ)<K := by exact_mod_cast kn
+  have kq : (0:ℚ)<K := mod_cast kn
   have pw : (0:ℚ)<(2:ℚ)^m := by positivity
   have pp (q) (hq:q∈P) : q.Prime ∧ q≠2 := ⟨(pr q hq).1,by have := (pr q hq).2; omega⟩
   have kpr (p : ℕ) (hp:p.Prime) (dvd:p∣2^m*K) : p∈N := by
-    rcases hp.dvd_mul.mp dvd with d|d
-    · exact mem_insert.mpr (Or.inl ((Nat.prime_dvd_prime_iff_eq hp Nat.prime_two).mp (hp.dvd_of_dvd_pow d)))
+    rcases hp.dvd_mul.1 dvd with d|d
+    · exact mem_insert.2 (Or.inl ((Nat.prime_dvd_prime_iff_eq hp prime_two).1 (hp.dvd_of_dvd_pow d)))
     apply mem_insert_of_mem
-    rcases hp.dvd_mul.mp d with d|d
-    · exact mem_insert.mpr (Or.inl ((Nat.prime_dvd_prime_iff_eq hp Nat.prime_three).mp (hp.dvd_of_dvd_pow d)))
-    · obtain ⟨f,hf,df⟩ := (hp.prime.dvd_finsetProd_iff _).mp d
-      exact mem_insert_of_mem (((Nat.prime_dvd_prime_iff_eq hp (px f hf)).mp df) ▸ hf)
+    rcases hp.dvd_mul.1 d with d|d
+    · exact mem_insert.2 (Or.inl ((Nat.prime_dvd_prime_iff_eq hp prime_three).1 (hp.dvd_of_dvd_pow d)))
+    · obtain ⟨f,hf,df⟩ := (hp.prime.dvd_finsetProd_iff _).1 d
+      exact mem_insert_of_mem (((Nat.prime_dvd_prime_iff_eq hp (px f hf)).1 df) ▸ hf)
   have doubling : (2^0+1)*(F*D)*(∏q∈P,(q+1))=2^(0+1)*(2^m*K)*(∏q∈P,q) := by
     change F*D*(∏q∈P,(q+1))=2^m*K*(∏q∈P,q) at E
     simpa [mul_assoc] using congrArg (fun t : ℕ=>2*t) E
@@ -681,9 +678,9 @@ theorem component_gap {F m D c : ℕ} {P X : Finset ℕ}
   refine ⟨L,lp,?_,?_⟩
   · intro q hq r hr d
     have rh := leaf q hq r (pp r hr).1 (pp r hr).2 d
-    rcases mem_insert.mp rh with e|h
+    rcases mem_insert.1 rh with e|h
     · exact (pp r hr).2 e
-    · rcases mem_insert.mp h with e|h
+    · rcases mem_insert.1 h with e|h
       · have := (pr r hr).2; omega
       · exact apart r hr h
   have hw q (hq:q∈L) : 1 ≤ weight q := by
@@ -699,7 +696,7 @@ theorem component_gap {F m D c : ℕ} {P X : Finset ℕ}
   have rate : x ≤ (D:ℚ)/K+2/(2:ℚ)^100 := by
     change (D:ℚ)/K ≤ 1 at below
     have err := mul_le_mul_of_nonneg_left below (by norm_num : 0≤2/(2:ℚ)^100)
-    have fbound := (div_le_iff₀ pw).mpr closeF
+    have fbound := (div_le_iff₀ pw).2 closeF
     calc x = ((F:ℚ)/(2:ℚ)^m)*((D:ℚ)/K) := by dsimp [x]; ring
          _ ≤ (1+2/(2:ℚ)^100)*((D:ℚ)/K) := mul_le_mul_of_nonneg_right fbound (by positivity)
          _ ≤ _ := by linarith only [err]
@@ -753,14 +750,14 @@ theorem abundant (t : Key) (num : (1+1/(2:ℚ)^100)*(3^t.c*(∏f∈t.X,f):ℕ)<t
   intro r
   let K:=3^t.c*(∏f∈t.X,f)
   have pp : 0<∏q∈r.P,q := prod_pos (fun q h=>(r.pr q h).1.pos)
-  have lifts : (∏q∈r.P,q)≤∏q∈r.P,(q+1) := prod_le_prod' (fun _ _ => Nat.le_succ _)
+  have lifts : (∏q∈r.P,q)≤∏q∈r.P,(q+1) := prod_le_prod' (fun _ _ => le_succ _)
   have h : r.F*t.D≤2^r.m*K := Nat.le_of_mul_le_mul_right
     ((Nat.mul_le_mul_left _ lifts).trans_eq r.balance) pp
-  have hq : (r.F:ℚ)*t.D≤(2:ℚ)^r.m*K := by exact_mod_cast h
+  have hq : (r.F:ℚ)*t.D≤(2:ℚ)^r.m*K := mod_cast h
   have upper := mul_le_mul_of_nonneg_right r.lo (show (0:ℚ)≤K by positivity)
   have pos : (0:ℚ)<r.F := by exact_mod_cast r.source_pos
   change (1+1/(2:ℚ)^100)*(K:ℚ)<t.D at num
-  nlinarith only [hq,upper,mul_pos pos (sub_pos.mpr num)]
+  nlinarith only [hq,upper,mul_pos pos (sub_pos.2 num)]
 
 structure Data where
   z : ℕ
@@ -804,14 +801,14 @@ theorem price_cut {t : Key} {h : Data} (ok : PriceOK t h) (table : Table t h)
   have apart (q) (hq:q∈r.P) (xin:q∈t.X) := (Nat.not_le_of_lt (r.pr q hq).2.2.1) (r.ends q xin).2.2
   obtain ⟨L,sub,term,gap⟩ := component_gap pr px apart r.balance r.hi below
   have pos : 0<(h.H:ℚ)-1 := by
-    have : (2:ℚ)≤h.H := by exact_mod_cast Hmin
+    have : (2:ℚ)≤h.H := mod_cast Hmin
     linarith
   have cb : 0≤2/((h.H:ℚ)-1) := by positivity
   have cover (y) (hy:y∈r.P) (trm:∀q∈r.P,¬q∣y+1) (nm : ¬∃k:ℕ,y+1=2^k) :
       2/((y:ℚ)-1) ≤ ((oddShift y).factorization 3:ℚ)*h.rate+∑f∈t.X.filter (fun f=>f∣oddShift y),h.cost f := by
     apply component_price (H:=h.H) pr px x2 x3 r.balance cb cr cp _ _ hy trm nm (allBig y hy)
     · intro q hq
-      have qt : (h.H:ℚ)<q := by exact_mod_cast hq
+      have qt : (h.H:ℚ)<q := mod_cast hq
       rw [div_le_div_iff₀ (by linarith : 0<(q:ℚ)-1) pos]; linarith
     · intro k j U hu
       dsimp only
@@ -830,28 +827,28 @@ theorem price_cut {t : Key} {h : Data} (ok : PriceOK t h) (table : Table t h)
     · exact Bool.noConfusion (a.symm.trans (ZSearch.prime_passes (pr q hq).1))
   let M := L.filter (fun q=>∃k:ℕ,q+1=2^k)
   let T := L.filter (fun q=>¬∃k:ℕ,q+1=2^k)
-  have ot (q) (hq:q∈T) := (mem_filter.mp hq : q∈L ∧ ¬∃ k:ℕ,q+1=2^k)
+  have ot (q) (hq:q∈T) := (mem_filter.1 hq : q∈L ∧ ¬∃ k:ℕ,q+1=2^k)
   have tsub : T⊆r.P := fun q hq=>sub (ot q hq).1
   have nz (q) (_:q∈T) : oddShift q≠0 := fun z =>
-    (Nat.not_dvd_ordCompl Nat.prime_two (Nat.succ_ne_zero q)) (by change 2∣oddShift q; rw [z]; exact dvd_zero _)
+    (Nat.not_dvd_ordCompl prime_two (succ_ne_zero q)) (by change 2∣oddShift q; rw [z]; exact dvd_zero _)
   obtain ⟨charge,one⟩ := allocation nz px x3 (comp_budget pr r.balance tsub (fun y hy=>term y (ot y hy).1))
   let W := fun q : ℕ=>2/((q:ℚ)-1)
   have tB : (∑q∈T,W q) ≤ (t.c:ℚ)*h.rate+∑f∈t.X,h.cost f := by
     apply price_bound (cb.trans cr) (fun f hf=>cb.trans (cp f hf)) (fun q _=>filter_subset _ t.X)
-      (fun f hf q hq s hs dq ds=>one f hf q hq s hs (mem_filter.mp dq).2 (mem_filter.mp ds).2) charge
+      (fun f hf q hq s hs dq ds=>one f hf q hq s hs (mem_filter.1 dq).2 (mem_filter.1 ds).2) charge
     intro q hq
     exact cover q (tsub hq) (term q (ot q hq).1) (ot q hq).2
   have mB : (∑q∈M,W q) ≤ 8/(3*((2:ℚ)^h.e-2)) := by
     apply mersenne_excess_sum he
     intro q hq
-    obtain ⟨qo,k,eq⟩ := mem_filter.mp hq
+    obtain ⟨qo,k,eq⟩ := mem_filter.1 hq
     have qP := sub qo
     have qp := (pr q qP).1
     have big := (pr q qP).2
     have primeK := (Nat.prime_of_pow_sub_one_prime (a:=2) (n:=k)
       (by rintro rfl; norm_num at eq; omega) (by convert qp using 1; omega)).2
     have nk2 : k≠2 := by rintro rfl; norm_num at eq; omega
-    exact ⟨k,expFloor q qP k eq,primeK.mod_two_eq_one_iff_ne_two.mpr nk2,eq⟩
+    exact ⟨k,expFloor q qP k eq,primeK.mod_two_eq_one_iff_ne_two.2 nk2,eq⟩
   have split : (∑q∈M,W q)+(∑q∈T,W q) = ∑q∈L,W q := sum_filter_add_sum_filter_not _ _ _
   change _ ≤ ∑q∈L,W q at gap
   linarith only [gap,close,split,tB,mB]
@@ -879,8 +876,8 @@ theorem certify {t : Key} {h : Data} {kids : List Key}
   have y : shape k j U=p := by unfold shape; change p+1=2^k*3^j*(∏f∈U,f) at sh; rw [←sh]; omega
   obtain good|bad := edges ⟨k,Nat.lt_succ_of_le kz⟩ ⟨j,Nat.lt_succ_of_le jc⟩ U us kp
     (y ▸ (r.pr p pm).2.2.1) (y ▸ small) (y ▸ (r.pr p pm).2.2.2)
-  · obtain ⟨v,hv,qv⟩:=List.any_eq_true.mp good
-    have member : child t k j U∈kids := (sameKey_iff.mp qv) ▸ hv
+  · obtain ⟨v,hv,qv⟩:=List.any_eq_true.1 good
+    have member : child t k j U∈kids := (sameKey_iff.1 qv) ▸ hv
     apply children _ member
     change Realizes ⟨shape k j U,t.c-j,t.D*2^k,insert (shape k j U) (t.X \ U)⟩
     rw [y]
@@ -891,11 +888,11 @@ theorem certify {t : Key} {h : Data} {kids : List Key}
       have hh := r.pr f (mem_of_mem_erase hf)
       exact ⟨hh.1,hh.2.1,lt_of_le_of_ne (least f (mem_of_mem_erase hf)) (ne_of_mem_erase hf).symm,hh.2.2.2⟩
     · intro f hf
-      rcases mem_insert.mp hf with rfl|h
+      rcases mem_insert.1 hf with rfl|h
       · exact ⟨(pr p pm).1,(pr p pm).2,le_rfl⟩
-      · have hh:=r.ends f (mem_sdiff.mp h).1
+      · have hh:=r.ends f (mem_sdiff.1 h).1
         exact ⟨hh.1,hh.2.1,hh.2.2.trans gt.le⟩
-    · exact component_step pm fresh (mem_powerset.mp us) jc (fun f hf=>(px f hf).pos) sh r.balance
+    · exact component_step pm fresh (mem_powerset.1 us) jc (fun f hf=>(px f hf).pos) sh r.balance
   · exact Bool.noConfusion (bad.symm.trans (ZSearch.prime_passes (y ▸ (pr p pm).1)))
 
 end ZComponents
@@ -921,7 +918,7 @@ theorem no_zero_complement {T G Y : ℕ} {P : Finset ℕ}
     nlinarith only [factor,congrArg (Z*·) diff]
   have floorP (q) (hq:q∈P) : Z<q := by
     have product : 0<∏p∈P.erase q,p := prod_pos (fun p hp=>(pr p (mem_of_mem_erase hp)).1.pos)
-    have inc : (∏p∈P.erase q,p)≤∏p∈P.erase q,(p+1) := prod_le_prod' (fun _ _=>Nat.le_succ _)
+    have inc : (∏p∈P.erase q,p)≤∏p∈P.erase q,(p+1) := prod_le_prod' (fun _ _=>le_succ _)
     have eq:=balance
     rw [←mul_prod_erase P (fun p=>p+1) hq,←mul_prod_erase P (fun p=>p) hq] at eq
     have qineq : (G*(q+1))*(∏p∈P.erase q,p)≤(Y*q)*(∏p∈P.erase q,p) := by
@@ -935,7 +932,7 @@ theorem no_zero_complement {T G Y : ℕ} {P : Finset ℕ}
   have only2 (q : ℕ) (pq:q.Prime) (d:q∣Y) : q∈({2}:Finset ℕ) := by
     obtain ⟨v,hv⟩:=power
     rw [hv] at d
-    exact mem_singleton.mpr ((Nat.prime_dvd_prime_iff_eq pq Nat.prime_two).mp (pq.dvd_of_dvd_pow d))
+    exact mem_singleton.2 ((Nat.prime_dvd_prime_iff_eq pq prime_two).1 (pq.dvd_of_dvd_pow d))
   have twice : (2^0+1)*G*(∏p∈P,(p+1))=2^(0+1)*Y*(∏p∈P,p) := by
     simpa [mul_assoc] using congrArg (fun t : ℕ=>2*t) balance
   let W:=fun q:ℕ=>((q:ℚ)+1)/((q:ℚ)-1)
@@ -944,14 +941,14 @@ theorem no_zero_complement {T G Y : ℕ} {P : Finset ℕ}
   have allM (q) (hq:q∈L) : ∃k:ℕ,T+2≤k ∧ k%2=1 ∧ q+1=2^k := by
     have fac (p : ℕ) (hp:p.Prime) (d:p∣q+1) : p=2 := by
       by_contra no
-      exact no (mem_singleton.mp (leaf q hq p hp no d))
+      exact no (mem_singleton.1 (leaf q hq p hp no d))
     let k := (q+1).primeFactorsList.length
-    have eq : q+1=2^k := Nat.eq_prime_pow_of_unique_prime_dvd (Nat.succ_ne_zero q) (fun hp hd=>fac _ hp hd)
+    have eq : q+1=2^k := Nat.eq_prime_pow_of_unique_prime_dvd (succ_ne_zero q) (fun hp hd=>fac _ hp hd)
     have qprime := (pr q (sub hq)).1
     have qbig := (pr q (sub hq)).2
     have pk := (Nat.prime_of_pow_sub_one_prime (a:=2) (n:=k)
       (by intro e; rw [e] at eq; norm_num at eq; omega) (by convert qprime using 1; omega)).2
-    have kodd := pk.mod_two_eq_one_iff_ne_two.mpr (by intro e; rw [e] at eq; norm_num at eq; omega)
+    have kodd := pk.mod_two_eq_one_iff_ne_two.2 (by intro e; rw [e] at eq; norm_num at eq; omega)
     have kt : T<k := by
       by_contra! no
       have le := Nat.pow_le_pow_right (by decide : 0<2) no
@@ -971,17 +968,17 @@ theorem no_zero_complement {T G Y : ℕ} {P : Finset ℕ}
     dsimp [W]; field_simp [show (q:ℚ)-1≠0 by linarith]; ring
   rw [mass] at gap
   have zp : (0:ℚ)<Z := by exact_mod_cast (show 0<Z by omega)
-  have lower : (4:ℚ)≤Z := by exact_mod_cast z4
-  have yy : (0:ℚ)<Y := by exact_mod_cast yp
-  have yz : (Z:ℚ)≤Y := by exact_mod_cast big
-  have eqQ : ((Z:ℚ)+1)*G=Z*Y+1 := by exact_mod_cast factor
+  have lower : (4:ℚ)≤Z := mod_cast z4
+  have yy : (0:ℚ)<Y := mod_cast yp
+  have yz : (Z:ℚ)≤Y := mod_cast big
+  have eqQ : ((Z:ℚ)+1)*G=Z*Y+1 := mod_cast factor
   have z8 : (8:ℚ)≤Z := by exact_mod_cast ((by decide : 8≤(2:ℕ)^6).trans (Nat.pow_le_pow_right (by decide) large))
   have identity : 1-(G:ℚ)/Y=(Y-1)/(((Z:ℚ)+1)*Y) := by
     field_simp [ne_of_gt yy,show (Z:ℚ)+1≠0 by linarith]; nlinarith only [eqQ]
   have strong : 3/(4*(Z:ℚ))<1-(G:ℚ)/Y := by
     rw [identity,div_lt_div_iff₀ (by positivity) (by positivity)]
-    nlinarith only [mul_nonneg (sub_nonneg.mpr yz) (show 0≤(Z:ℚ)-3 by linarith),
-      mul_nonneg (sub_nonneg.mpr z8) (le_of_lt zp),zp]
+    nlinarith only [mul_nonneg (sub_nonneg.2 yz) (show 0≤(Z:ℚ)-3 by linarith),
+      mul_nonneg (sub_nonneg.2 z8) (le_of_lt zp),zp]
   have denom : 0<3*(4*(Z:ℚ)-2) := by linarith
   have weak : (8:ℚ)/(3*(4*(Z:ℚ)-2))<3/(4*(Z:ℚ)) := by
     rw [div_lt_div_iff₀ denom (by positivity)]; linarith
@@ -990,7 +987,6 @@ theorem no_zero_complement {T G Y : ℕ} {P : Finset ℕ}
   linarith only [gap,tail,strong,weak]
 
 end ZComponents
-
 
 /-! Identify the dyadic normalization of both source components. -/
 namespace ZComponents
@@ -1006,8 +1002,8 @@ theorem dyadic_split {A B a : ℕ} (eq : A*B=2^(a-14)*3^9) :
     ∃ u h : ℕ,u≤a-14 ∧ h≤9 ∧ A=2^u*3^h ∧ B=2^(a-14-u)*3^(9-h) := by
   have cd : A∣2^(a-14)*3^9 := eq ▸ dvd_mul_right A B
   obtain ⟨f,g,df,dg,fg⟩ := exists_dvd_and_dvd_of_dvd_mul cd
-  obtain ⟨u,hu,fu⟩ := (Nat.dvd_prime_pow Nat.prime_two).mp df
-  obtain ⟨h,hh,gh⟩ := (Nat.dvd_prime_pow Nat.prime_three).mp dg
+  obtain ⟨u,hu,fu⟩ := (Nat.dvd_prime_pow prime_two).1 df
+  obtain ⟨h,hh,gh⟩ := (Nat.dvd_prime_pow prime_three).1 dg
   rw [fu,gh] at fg
   refine ⟨u,h,hu,hh,fg,?_⟩
   apply Nat.eq_of_mul_eq_mul_left (n:=2^u*3^h) (by positivity)
@@ -1018,7 +1014,7 @@ theorem dyadic_split {A B a : ℕ} (eq : A*B=2^(a-14)*3^9) :
 
 theorem source_le {F C : ℕ} {P : Finset ℕ} (pr : ∀p∈P,0<p)
     (eq : F*(∏q∈P,(q+1))=C*(∏q∈P,q)) : F≤C := by
-  have inc : (∏q∈P,q)≤∏q∈P,(q+1) := prod_le_prod' (fun _ _=>Nat.le_succ _)
+  have inc : (∏q∈P,q)≤∏q∈P,(q+1) := prod_le_prod' (fun _ _=>le_succ _)
   exact Nat.le_of_mul_le_mul_right ((Nat.mul_le_mul_left F inc).trans_eq eq) (prod_pos pr)
 
 theorem normalized {T a G u h : ℕ} (hh:h≤9) (tbig : 100≤T) (ta:T≤a)
@@ -1071,13 +1067,13 @@ theorem source_errors {T a G : ℕ} (big:100≤T) (le:T≤a)
     simp [hg] at factor
   have yy : 0<Y := by dsimp [Y]; positivity
   have bound : (2:ℕ)^100≤Z := Nat.pow_le_pow_right (by decide) big
-  have eq : ((Z:ℚ)+1)*G=Z*Y+1 := by exact_mod_cast factor
-  have bnd : (2:ℚ)^100≤Z := by exact_mod_cast bound
+  have eq : ((Z:ℚ)+1)*G=Z*Y+1 := mod_cast factor
+  have bnd : (2:ℚ)^100≤Z := mod_cast bound
   have zy : (0:ℚ)<Z := by dsimp [Z]; positivity
   have gy : G≤Y := by nlinarith only [factor,yy]
-  have gyQ : (G:ℚ)≤Y := by exact_mod_cast gy
-  have diff : 0≤(Y:ℚ)-G := sub_nonneg.mpr gyQ
-  have diffZ:=mul_nonneg (sub_nonneg.mpr bnd) diff
+  have gyQ : (G:ℚ)≤Y := mod_cast gy
+  have diff : 0≤(Y:ℚ)-G := sub_nonneg.2 gyQ
+  have diffZ:=mul_nonneg (sub_nonneg.2 bnd) diff
   change 0<G ∧ (2:ℚ)^T≤_ ∧ _ ∧ _ ∧ _
   have zq : (Z:ℚ)=(2:ℚ)^T := by dsimp [Z]; push_cast; rfl
   have yq : (Y:ℚ)=(2:ℚ)^(a-T) := by dsimp [Y]; push_cast; rfl
@@ -1087,7 +1083,6 @@ theorem source_errors {T a G : ℕ} (big:100≤T) (le:T≤a)
   · linarith only [bnd]
   · nlinarith only [eq,diffZ]
   · linarith only [gyQ,show (0:ℚ)≤Y by positivity]
-
 
 end ZComponents
 
@@ -1197,269 +1192,185 @@ set_option maxHeartbeats 0 in
 section
 set_option maxRecDepth 100000 in
 section
-private theorem node_0 : Impossible ⟨61,1,8192,{47,61}⟩ := by
-  apply certify (h:=⟨63,504,7,2/190,fun f=>if f=47 then 2/503 else if f=61 then 2/486 else 0⟩) (kids:=[]) (by decide +kernel) (by decide +kernel) (by decide +kernel)
-  simp
-private theorem node_1 : Impossible ⟨47,1,4096,{31,47}⟩ := by
-  apply certify (h:=⟨63,252,7,2/190,fun f=>if f=31 then 2/251 else if f=47 then 2/251 else 0⟩) (kids:=[⟨61,1,8192,{47,61}⟩]) (by decide +kernel) (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons,List.not_mem_nil,or_false] at hq
-  rcases hq with rfl
-  · exact node_0
-private theorem node_2 : Impossible ⟨61,2,512,{61}⟩ := by
-  apply certify (h:=⟨63,252,7,2/140,fun f=>if f=61 then 2/251 else 0⟩) (kids:=[]) (by decide +kernel) (by decide +kernel) (by decide +kernel)
-  simp
-private theorem node_3 : Impossible ⟨31,2,256,{31}⟩ := by
-  apply certify (h:=⟨63,126,7,2/125,fun f=>if f=31 then 2/125 else 0⟩) (kids:=[⟨47,1,4096,{31,47}⟩,⟨61,2,512,{61}⟩]) (by decide +kernel) (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons,List.not_mem_nil,or_false] at hq
-  rcases hq with rfl|rfl
-  · exact node_1
-  · exact node_2
 private theorem node_4 : Impossible ⟨31,1,1024,{11,31}⟩ := abundant _ (by decide +kernel)
-private theorem node_5 : Impossible ⟨127,1,4096,{11,127}⟩ := by
-  apply certify (h:=⟨130,520,13,2/173,fun f=>if f=11 then 2/519 else if f=127 then 2/519 else 0⟩) (kids:=[]) (by decide +kernel) (by decide +kernel) (by decide +kernel)
-  simp
 private theorem node_6 : Impossible ⟨23,0,256,{11,23}⟩ := abundant _ (by decide +kernel)
-private theorem node_7 : Impossible ⟨6007,0,8388608,{11,127,6007}⟩ := by
-  apply certify (h:=⟨6069,388416,13,2/388415,fun f=>if f=11 then 2/388415 else if f=127 then 2/388415 else if f=6007 then 2/388415 else 0⟩) (kids:=[]) (by decide +kernel) (by decide +kernel) (by decide +kernel)
-  simp
-private theorem node_8 : Impossible ⟨751,0,1048576,{11,127,751}⟩ := by
-  apply certify (h:=⟨6029,48232,13,2/48231,fun f=>if f=11 then 2/48231 else if f=127 then 2/48231 else if f=751 then 2/48231 else 0⟩) (kids:=[⟨6007,0,8388608,{11,127,6007}⟩]) (by decide +kernel) (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons,List.not_mem_nil,or_false] at hq
-  rcases hq with rfl
-  · exact node_7
-private theorem node_9 : Impossible ⟨1033,0,131072,{127,1033}⟩ := by
-  apply certify (h:=⟨1119,8952,13,2/8951,fun f=>if f=127 then 2/8951 else if f=1033 then 2/8262 else 0⟩) (kids:=[]) (by decide +kernel) (by decide +kernel) (by decide +kernel)
-  simp
-private theorem node_10 : Impossible ⟨127,0,65536,{11,47,127}⟩ := by
-  apply certify (h:=⟨1038,4152,13,2/4151,fun f=>if f=11 then 2/4151 else if f=47 then 2/4151 else if f=127 then 2/4151 else 0⟩) (kids:=[⟨751,0,1048576,{11,127,751}⟩,⟨1033,0,131072,{127,1033}⟩]) (by decide +kernel) (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons,List.not_mem_nil,or_false] at hq
-  rcases hq with rfl|rfl
-  · exact node_8
-  · exact node_9
-private theorem node_11 : Impossible ⟨47,0,512,{11,47}⟩ := by
-  apply certify (h:=⟨128,512,13,2/511,fun f=>if f=11 then 2/511 else if f=47 then 2/511 else 0⟩) (kids:=[⟨127,0,65536,{11,47,127}⟩]) (by decide +kernel) (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons,List.not_mem_nil,or_false] at hq
-  rcases hq with rfl
-  · exact node_10
 private theorem node_12 : Impossible ⟨127,1,16384,{43,127}⟩ := abundant _ (by decide +kernel)
 private theorem node_13 : Impossible ⟨47,0,2048,{43,47}⟩ := abundant _ (by decide +kernel)
-private theorem node_14 : Impossible ⟨191,0,8192,{43,191}⟩ := by
-  apply certify (h:=⟨397,3176,13,2/3175,fun f=>if f=43 then 2/3175 else if f=191 then 2/3175 else 0⟩) (kids:=[]) (by decide +kernel) (by decide +kernel) (by decide +kernel)
-  simp
-private theorem node_15 : Impossible ⟨257,0,256,{257}⟩ := by
-  apply certify (h:=⟨259,1036,13,2/1035,fun f=>if f=257 then 2/1035 else 0⟩) (kids:=[]) (by decide +kernel) (by decide +kernel) (by decide +kernel)
-  simp
-private theorem node_16 : Impossible ⟨43,1,128,{43}⟩ := by
-  apply certify (h:=⟨258,1032,13,2/382,fun f=>if f=43 then 2/1031 else 0⟩) (kids:=[⟨127,1,16384,{43,127}⟩,⟨47,0,2048,{43,47}⟩,⟨191,0,8192,{43,191}⟩,⟨257,0,256,{257}⟩]) (by decide +kernel) (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons,List.not_mem_nil,or_false] at hq
-  rcases hq with rfl|rfl|rfl|rfl
-  · exact node_12
-  · exact node_13
-  · exact node_14
-  · exact node_15
-private theorem node_17 : Impossible ⟨11,1,32,{11}⟩ := by
-  apply certify (h:=⟨128,256,13,2/190,fun f=>if f=11 then 2/255 else 0⟩) (kids:=[⟨31,1,1024,{11,31}⟩,⟨127,1,4096,{11,127}⟩,⟨23,0,256,{11,23}⟩,⟨47,0,512,{11,47}⟩,⟨43,1,128,{43}⟩]) (by decide +kernel) (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons,List.not_mem_nil,or_false] at hq
-  rcases hq with rfl|rfl|rfl|rfl|rfl
-  · exact node_4
-  · exact node_5
-  · exact node_6
-  · exact node_11
-  · exact node_16
-private theorem node_18 : Impossible ⟨127,0,4194304,{23,31,47,127}⟩ := by
-  apply certify (h:=⟨140,1120,13,2/1119,fun f=>if f=23 then 2/366 else if f=31 then 2/990 else if f=47 then 2/750 else if f=127 then 2/1119 else 0⟩) (kids:=[]) (by decide +kernel) (by decide +kernel) (by decide +kernel)
-  simp
 private theorem node_19 : Impossible ⟨127,0,8388608,{23,47,61,127}⟩ := abundant _ (by decide +kernel)
-private theorem node_20 : Impossible ⟨751,0,16777216,{61,367,751}⟩ := by
-  apply certify (h:=⟨763,6104,13,2/6103,fun f=>if f=61 then 2/1950 else if f=367 then 2/6103 else if f=751 then 2/6006 else 0⟩) (kids:=[]) (by decide +kernel) (by decide +kernel) (by decide +kernel)
-  simp
 private theorem node_21 : Impossible ⟨8191,0,1099511627776,{367,487,751,8191}⟩ := abundant _ (by decide +kernel)
 private theorem node_22 : Impossible ⟨11743,0,4294967296,{487,751,11743}⟩ := abundant _ (by decide +kernel)
 private theorem node_23 : Impossible ⟨15583,0,4294967296,{367,751,15583}⟩ := abundant _ (by decide +kernel)
 private theorem node_24 : Impossible ⟨6007,0,1073741824,{367,487,6007}⟩ := abundant _ (by decide +kernel)
-private theorem node_25 : Impossible ⟨751,0,134217728,{367,487,751}⟩ := by
-  apply certify (h:=⟨26380,211040,17,2/211039,fun f=>if f=367 then 2/211039 else if f=487 then 2/211039 else if f=751 then 2/211039 else 0⟩) (kids:=[⟨8191,0,1099511627776,{367,487,751,8191}⟩,⟨11743,0,4294967296,{487,751,11743}⟩,⟨15583,0,4294967296,{367,751,15583}⟩,⟨6007,0,1073741824,{367,487,6007}⟩]) (by decide +kernel) (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons,List.not_mem_nil,or_false] at hq
-  rcases hq with rfl|rfl|rfl|rfl
-  · exact node_21
-  · exact node_22
-  · exact node_23
-  · exact node_24
 private theorem node_26 : Impossible ⟨8191,0,137438953472,{47,487,733,8191}⟩ := abundant _ (by decide +kernel)
-private theorem node_27 : Impossible ⟨137803,0,8796093022208,{487,131071,137803}⟩ := by
-  apply certify (h:=⟨149253,1194024,19,2/1194023,fun f=>if f=487 then 2/1194023 else if f=131071 then 2/1194023 else if f=137803 then 2/1194023 else 0⟩) (kids:=[]) (by decide +kernel) (by decide +kernel) (by decide +kernel)
-  simp
-private theorem node_28 : Impossible ⟨131071,0,2199023255552,{47,487,733,131071}⟩ := by
-  apply certify (h:=⟨138727,1109816,19,2/1109815,fun f=>if f=47 then 2/770046 else if f=487 then 2/1109815 else if f=733 then 2/1109815 else if f=131071 then 2/1109815 else 0⟩) (kids:=[⟨137803,0,8796093022208,{487,131071,137803}⟩]) (by decide +kernel) (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons,List.not_mem_nil,or_false] at hq
-  rcases hq with rfl
-  · exact node_27
 private theorem node_29 : Impossible ⟨751,0,268435456,{487,733,751}⟩ := abundant _ (by decide +kernel)
 private theorem node_30 : Impossible ⟨15583,0,536870912,{47,733,15583}⟩ := abundant _ (by decide +kernel)
-private theorem node_31 : Impossible ⟨733,0,16777216,{47,487,733}⟩ := by
-  apply certify (h:=⟨132631,530524,19,2/530523,fun f=>if f=47 then 2/275604 else if f=487 then 2/530523 else if f=733 then 2/275604 else 0⟩) (kids:=[⟨8191,0,137438953472,{47,487,733,8191}⟩,⟨131071,0,2199023255552,{47,487,733,131071}⟩,⟨751,0,268435456,{487,733,751}⟩,⟨15583,0,536870912,{47,733,15583}⟩]) (by decide +kernel) (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons,List.not_mem_nil,or_false] at hq
-  rcases hq with rfl|rfl|rfl|rfl
-  · exact node_26
-  · exact node_28
-  · exact node_29
-  · exact node_30
-private theorem node_32 : Impossible ⟨487,0,8388608,{47,367,487}⟩ := by
-  apply certify (h:=⟨1097,8776,13,2/8775,fun f=>if f=47 then 2/8775 else if f=367 then 2/8775 else if f=487 then 2/8775 else 0⟩) (kids:=[⟨751,0,134217728,{367,487,751}⟩,⟨733,0,16777216,{47,487,733}⟩]) (by decide +kernel) (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons,List.not_mem_nil,or_false] at hq
-  rcases hq with rfl|rfl
-  · exact node_25
-  · exact node_31
 private theorem node_33 : Impossible ⟨16381,0,140737488355328,{733,751,15607,16381}⟩ := abundant _ (by decide +kernel)
-private theorem node_34 : Impossible ⟨15607,0,70368744177664,{733,751,8191,15607}⟩ := by
-  apply certify (h:=⟨43101,344808,17,2/344807,fun f=>if f=733 then 2/344807 else if f=751 then 2/344807 else if f=8191 then 2/262110 else if f=15607 then 2/344807 else 0⟩) (kids:=[⟨16381,0,140737488355328,{733,751,15607,16381}⟩]) (by decide +kernel) (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons,List.not_mem_nil,or_false] at hq
-  rcases hq with rfl
-  · exact node_33
-private theorem node_35 : Impossible ⟨16381,0,17592186044416,{733,751,1951,16381}⟩ := by
-  apply certify (h:=⟨40500,324000,17,2/323999,fun f=>if f=733 then 2/323999 else if f=751 then 2/323999 else if f=1951 then 2/249726 else if f=16381 then 2/323999 else 0⟩) (kids:=[]) (by decide +kernel) (by decide +kernel) (by decide +kernel)
-  simp
-private theorem node_36 : Impossible ⟨8191,0,8796093022208,{733,751,1951,8191}⟩ := by
-  apply certify (h:=⟨18267,146136,17,2/146135,fun f=>if f=733 then 2/146135 else if f=751 then 2/146135 else if f=1951 then 2/146135 else if f=8191 then 2/146135 else 0⟩) (kids:=[⟨15607,0,70368744177664,{733,751,8191,15607}⟩,⟨16381,0,17592186044416,{733,751,1951,16381}⟩]) (by decide +kernel) (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons,List.not_mem_nil,or_false] at hq
-  rcases hq with rfl|rfl
-  · exact node_34
-  · exact node_35
 private theorem node_37 : Impossible ⟨8191,0,70368744177664,{733,1951,6007,8191}⟩ := abundant _ (by decide +kernel)
 private theorem node_38 : Impossible ⟨131071,0,9007199254740992,{733,6007,15607,131071}⟩ := abundant _ (by decide +kernel)
 private theorem node_39 : Impossible ⟨1048573,0,72057594037927936,{733,6007,15607,1048573}⟩ := abundant _ (by decide +kernel)
-private theorem node_40 : Impossible ⟨524287,0,36028797018963968,{733,6007,15607,524287}⟩ := by
-  apply certify (h:=⟨2418814,9675256,31,2/9675255,fun f=>if f=733 then 2/9675255 else if f=6007 then 2/9675255 else if f=15607 then 2/9675255 else if f=524287 then 2/9675255 else 0⟩) (kids:=[⟨1048573,0,72057594037927936,{733,6007,15607,1048573}⟩]) (by decide +kernel) (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons,List.not_mem_nil,or_false] at hq
-  rcases hq with rfl
-  · exact node_39
 private theorem node_41 : Impossible ⟨524287,0,1152921504606846976,{733,6007,499423,524287}⟩ := abundant _ (by decide +kernel)
-private theorem node_42 : Impossible ⟨499423,0,2199023255552,{733,6007,499423}⟩ := by
-  apply certify (h:=⟨2045396,8181584,31,2/8181583,fun f=>if f=733 then 2/8181583 else if f=6007 then 2/8181583 else if f=499423 then 2/8181583 else 0⟩) (kids:=[⟨524287,0,1152921504606846976,{733,6007,499423,524287}⟩]) (by decide +kernel) (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons,List.not_mem_nil,or_false] at hq
-  rcases hq with rfl
-  · exact node_41
-private theorem node_43 : Impossible ⟨15607,0,68719476736,{733,6007,15607}⟩ := by
-  apply certify (h:=⟨554557,2218228,31,2/2218227,fun f=>if f=733 then 2/2218227 else if f=6007 then 2/2218227 else if f=15607 then 2/2218227 else 0⟩) (kids:=[⟨131071,0,9007199254740992,{733,6007,15607,131071}⟩,⟨524287,0,36028797018963968,{733,6007,15607,524287}⟩,⟨499423,0,2199023255552,{733,6007,499423}⟩]) (by decide +kernel) (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons,List.not_mem_nil,or_false] at hq
-  rcases hq with rfl|rfl|rfl
-  · exact node_38
-  · exact node_40
-  · exact node_42
-private theorem node_44 : Impossible ⟨6007,0,8589934592,{733,1951,6007}⟩ := by
-  apply certify (h:=⟨22799,182392,17,2/182391,fun f=>if f=733 then 2/182391 else if f=1951 then 2/182391 else if f=6007 then 2/182391 else 0⟩) (kids:=[⟨8191,0,70368744177664,{733,1951,6007,8191}⟩,⟨15607,0,68719476736,{733,6007,15607}⟩]) (by decide +kernel) (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons,List.not_mem_nil,or_false] at hq
-  rcases hq with rfl|rfl
-  · exact node_37
-  · exact node_43
-private theorem node_45 : Impossible ⟨1951,0,1073741824,{733,751,1951}⟩ := by
-  apply certify (h:=⟨8238,65904,17,2/65903,fun f=>if f=733 then 2/65903 else if f=751 then 2/65903 else if f=1951 then 2/15606 else 0⟩) (kids:=[⟨8191,0,8796093022208,{733,751,1951,8191}⟩,⟨6007,0,8589934592,{733,1951,6007}⟩]) (by decide +kernel) (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons,List.not_mem_nil,or_false] at hq
-  rcases hq with rfl|rfl
-  · exact node_36
-  · exact node_44
-private theorem node_46 : Impossible ⟨751,0,33554432,{61,733,751}⟩ := by
-  apply certify (h:=⟨2043,130752,13,2/130751,fun f=>if f=61 then 2/31230 else if f=733 then 2/130751 else if f=751 then 2/6006 else 0⟩) (kids:=[⟨1951,0,1073741824,{733,751,1951}⟩]) (by decide +kernel) (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons,List.not_mem_nil,or_false] at hq
-  rcases hq with rfl
-  · exact node_45
-private theorem node_47 : Impossible ⟨733,0,2097152,{47,61,733}⟩ := by
-  apply certify (h:=⟨757,6056,13,2/6055,fun f=>if f=47 then 2/6055 else if f=61 then 2/1950 else if f=733 then 2/6055 else 0⟩) (kids:=[⟨751,0,33554432,{61,733,751}⟩]) (by decide +kernel) (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons,List.not_mem_nil,or_false] at hq
-  rcases hq with rfl
-  · exact node_46
-private theorem node_48 : Impossible ⟨367,0,1048576,{47,61,367}⟩ := by
-  apply certify (h:=⟨758,3032,13,2/3031,fun f=>if f=47 then 2/3031 else if f=61 then 2/1950 else if f=367 then 2/3031 else 0⟩) (kids:=[⟨751,0,16777216,{61,367,751}⟩,⟨487,0,8388608,{47,367,487}⟩,⟨733,0,2097152,{47,61,733}⟩]) (by decide +kernel) (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons,List.not_mem_nil,or_false] at hq
-  rcases hq with rfl|rfl|rfl
-  · exact node_20
-  · exact node_32
-  · exact node_47
-private theorem node_49 : Impossible ⟨751,0,8388608,{23,487,751}⟩ := by
-  apply certify (h:=⟨763,6104,13,2/6103,fun f=>if f=23 then 2/1470 else if f=487 then 2/6103 else if f=751 then 2/6006 else 0⟩) (kids:=[]) (by decide +kernel) (by decide +kernel) (by decide +kernel)
-  simp
-private theorem node_50 : Impossible ⟨487,0,524288,{23,47,487}⟩ := by
-  apply certify (h:=⟨753,3012,13,2/3011,fun f=>if f=23 then 2/1470 else if f=47 then 2/3011 else if f=487 then 2/3011 else 0⟩) (kids:=[⟨751,0,8388608,{23,487,751}⟩]) (by decide +kernel) (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons,List.not_mem_nil,or_false] at hq
-  rcases hq with rfl
-  · exact node_49
-private theorem node_51 : Impossible ⟨61,0,65536,{23,47,61}⟩ := by
-  apply certify (h:=⟨488,1952,13,2/1951,fun f=>if f=23 then 2/1470 else if f=47 then 2/750 else if f=61 then 2/1950 else 0⟩) (kids:=[⟨127,0,8388608,{23,47,61,127}⟩,⟨367,0,1048576,{47,61,367}⟩,⟨487,0,524288,{23,47,487}⟩]) (by decide +kernel) (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons,List.not_mem_nil,or_false] at hq
-  rcases hq with rfl|rfl|rfl
-  · exact node_19
-  · exact node_48
-  · exact node_50
-private theorem node_52 : Impossible ⟨47,0,32768,{23,31,47}⟩ := by
-  apply certify (h:=⟨129,516,13,2/515,fun f=>if f=23 then 2/366 else if f=31 then 2/515 else if f=47 then 2/515 else 0⟩) (kids:=[⟨127,0,4194304,{23,31,47,127}⟩,⟨61,0,65536,{23,47,61}⟩]) (by decide +kernel) (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons,List.not_mem_nil,or_false] at hq
-  rcases hq with rfl|rfl
-  · exact node_18
-  · exact node_51
-private theorem node_53 : Impossible ⟨191,0,33554432,{23,61,127,191}⟩ := by
-  apply certify (h:=⟨195,1560,13,2/1559,fun f=>if f=23 then 2/366 else if f=61 then 2/486 else if f=127 then 2/1559 else if f=191 then 2/1559 else 0⟩) (kids:=[]) (by decide +kernel) (by decide +kernel) (by decide +kernel)
-  simp
-private theorem node_54 : Impossible ⟨137,0,1048576,{61,127,137}⟩ := by
-  apply certify (h:=⟨140,560,13,2/559,fun f=>if f=61 then 2/486 else if f=127 then 2/559 else if f=137 then 2/546 else 0⟩) (kids:=[]) (by decide +kernel) (by decide +kernel) (by decide +kernel)
-  simp
-private theorem node_55 : Impossible ⟨127,1,524288,{23,61,127}⟩ := by
-  apply certify (h:=⟨193,772,13,2/382,fun f=>if f=23 then 2/366 else if f=61 then 2/486 else if f=127 then 2/771 else 0⟩) (kids:=[⟨191,0,33554432,{23,61,127,191}⟩,⟨137,0,1048576,{61,127,137}⟩]) (by decide +kernel) (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons,List.not_mem_nil,or_false] at hq
-  rcases hq with rfl|rfl
-  · exact node_53
-  · exact node_54
-private theorem node_56 : Impossible ⟨61,1,4096,{23,61}⟩ := by
-  apply certify (h:=⟨128,256,13,2/190,fun f=>if f=23 then 2/255 else if f=61 then 2/255 else 0⟩) (kids:=[⟨127,1,524288,{23,61,127}⟩]) (by decide +kernel) (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons,List.not_mem_nil,or_false] at hq
-  rcases hq with rfl
-  · exact node_55
-private theorem node_57 : Impossible ⟨31,1,2048,{23,31}⟩ := by
-  apply certify (h:=⟨63,504,7,2/190,fun f=>if f=23 then 2/366 else if f=31 then 2/503 else 0⟩) (kids:=[⟨47,0,32768,{23,31,47}⟩,⟨61,1,4096,{23,61}⟩]) (by decide +kernel) (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons,List.not_mem_nil,or_false] at hq
-  rcases hq with rfl|rfl
-  · exact node_52
-  · exact node_56
-private theorem node_58 : Impossible ⟨23,1,64,{23}⟩ := by
-  apply certify (h:=⟨32,512,7,2/46,fun f=>if f=23 then 2/366 else 0⟩) (kids:=[⟨31,1,2048,{23,31}⟩]) (by decide +kernel) (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons,List.not_mem_nil,or_false] at hq
-  rcases hq with rfl
-  · exact node_57
 private theorem node_59 : Impossible ⟨3,2,8,∅⟩ := by
   apply certify (h:=⟨32,64,7,2/46,fun f=>0⟩) (kids:=[⟨31,2,256,{31}⟩,⟨11,1,32,{11}⟩,⟨23,1,64,{23}⟩]) (by decide +kernel) (by decide +kernel) (by decide +kernel)
   intro q hq
-  simp only [List.mem_cons,List.not_mem_nil,or_false] at hq
+  simp only [List.mem_cons,not_mem_nil,or_false] at hq
   rcases hq with rfl|rfl|rfl
-  · exact node_3
-  · exact node_17
-  · exact node_58
+  · apply certify (h:=⟨63,126,7,2/125,fun f=>if f=31 then 2/125 else 0⟩) (kids:=[⟨47,1,4096,{31,47}⟩,⟨61,2,512,{61}⟩]) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+    intro q hq
+    simp only [List.mem_cons,not_mem_nil,or_false] at hq
+    rcases hq with rfl|rfl
+    · apply certify (h:=⟨63,252,7,2/190,fun f=>if f=31 then 2/251 else if f=47 then 2/251 else 0⟩) (kids:=[⟨61,1,8192,{47,61}⟩]) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+      intro q hq
+      simp only [List.mem_cons,not_mem_nil,or_false] at hq
+      rcases hq with rfl
+      · apply certify (h:=⟨63,504,7,2/190,fun f=>if f=47 then 2/503 else if f=61 then 2/486 else 0⟩) (kids:=[]) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+        simp
+    · apply certify (h:=⟨63,252,7,2/140,fun f=>if f=61 then 2/251 else 0⟩) (kids:=[]) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+      simp
+  · apply certify (h:=⟨128,256,13,2/190,fun f=>if f=11 then 2/255 else 0⟩) (kids:=[⟨31,1,1024,{11,31}⟩,⟨127,1,4096,{11,127}⟩,⟨23,0,256,{11,23}⟩,⟨47,0,512,{11,47}⟩,⟨43,1,128,{43}⟩]) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+    intro q hq
+    simp only [List.mem_cons,not_mem_nil,or_false] at hq
+    rcases hq with rfl|rfl|rfl|rfl|rfl
+    · exact node_4
+    · apply certify (h:=⟨130,520,13,2/173,fun f=>if f=11 then 2/519 else if f=127 then 2/519 else 0⟩) (kids:=[]) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+      simp
+    · exact node_6
+    · apply certify (h:=⟨128,512,13,2/511,fun f=>if f=11 then 2/511 else if f=47 then 2/511 else 0⟩) (kids:=[⟨127,0,65536,{11,47,127}⟩]) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+      intro q hq
+      simp only [List.mem_cons,not_mem_nil,or_false] at hq
+      rcases hq with rfl
+      · apply certify (h:=⟨1038,4152,13,2/4151,fun f=>if f=11 then 2/4151 else if f=47 then 2/4151 else if f=127 then 2/4151 else 0⟩) (kids:=[⟨751,0,1048576,{11,127,751}⟩,⟨1033,0,131072,{127,1033}⟩]) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+        intro q hq
+        simp only [List.mem_cons,not_mem_nil,or_false] at hq
+        rcases hq with rfl|rfl
+        · apply certify (h:=⟨6029,48232,13,2/48231,fun f=>if f=11 then 2/48231 else if f=127 then 2/48231 else if f=751 then 2/48231 else 0⟩) (kids:=[⟨6007,0,8388608,{11,127,6007}⟩]) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+          intro q hq
+          simp only [List.mem_cons,not_mem_nil,or_false] at hq
+          rcases hq with rfl
+          · apply certify (h:=⟨6069,388416,13,2/388415,fun f=>if f=11 then 2/388415 else if f=127 then 2/388415 else if f=6007 then 2/388415 else 0⟩) (kids:=[]) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+            simp
+        · apply certify (h:=⟨1119,8952,13,2/8951,fun f=>if f=127 then 2/8951 else if f=1033 then 2/8262 else 0⟩) (kids:=[]) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+          simp
+    · apply certify (h:=⟨258,1032,13,2/382,fun f=>if f=43 then 2/1031 else 0⟩) (kids:=[⟨127,1,16384,{43,127}⟩,⟨47,0,2048,{43,47}⟩,⟨191,0,8192,{43,191}⟩,⟨257,0,256,{257}⟩]) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+      intro q hq
+      simp only [List.mem_cons,not_mem_nil,or_false] at hq
+      rcases hq with rfl|rfl|rfl|rfl
+      · exact node_12
+      · exact node_13
+      · apply certify (h:=⟨397,3176,13,2/3175,fun f=>if f=43 then 2/3175 else if f=191 then 2/3175 else 0⟩) (kids:=[]) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+        simp
+      · apply certify (h:=⟨259,1036,13,2/1035,fun f=>if f=257 then 2/1035 else 0⟩) (kids:=[]) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+        simp
+  · apply certify (h:=⟨32,512,7,2/46,fun f=>if f=23 then 2/366 else 0⟩) (kids:=[⟨31,1,2048,{23,31}⟩]) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+    intro q hq
+    simp only [List.mem_cons,not_mem_nil,or_false] at hq
+    rcases hq with rfl
+    · apply certify (h:=⟨63,504,7,2/190,fun f=>if f=23 then 2/366 else if f=31 then 2/503 else 0⟩) (kids:=[⟨47,0,32768,{23,31,47}⟩,⟨61,1,4096,{23,61}⟩]) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+      intro q hq
+      simp only [List.mem_cons,not_mem_nil,or_false] at hq
+      rcases hq with rfl|rfl
+      · apply certify (h:=⟨129,516,13,2/515,fun f=>if f=23 then 2/366 else if f=31 then 2/515 else if f=47 then 2/515 else 0⟩) (kids:=[⟨127,0,4194304,{23,31,47,127}⟩,⟨61,0,65536,{23,47,61}⟩]) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+        intro q hq
+        simp only [List.mem_cons,not_mem_nil,or_false] at hq
+        rcases hq with rfl|rfl
+        · apply certify (h:=⟨140,1120,13,2/1119,fun f=>if f=23 then 2/366 else if f=31 then 2/990 else if f=47 then 2/750 else if f=127 then 2/1119 else 0⟩) (kids:=[]) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+          simp
+        · apply certify (h:=⟨488,1952,13,2/1951,fun f=>if f=23 then 2/1470 else if f=47 then 2/750 else if f=61 then 2/1950 else 0⟩) (kids:=[⟨127,0,8388608,{23,47,61,127}⟩,⟨367,0,1048576,{47,61,367}⟩,⟨487,0,524288,{23,47,487}⟩]) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+          intro q hq
+          simp only [List.mem_cons,not_mem_nil,or_false] at hq
+          rcases hq with rfl|rfl|rfl
+          · exact node_19
+          · apply certify (h:=⟨758,3032,13,2/3031,fun f=>if f=47 then 2/3031 else if f=61 then 2/1950 else if f=367 then 2/3031 else 0⟩) (kids:=[⟨751,0,16777216,{61,367,751}⟩,⟨487,0,8388608,{47,367,487}⟩,⟨733,0,2097152,{47,61,733}⟩]) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+            intro q hq
+            simp only [List.mem_cons,not_mem_nil,or_false] at hq
+            rcases hq with rfl|rfl|rfl
+            · apply certify (h:=⟨763,6104,13,2/6103,fun f=>if f=61 then 2/1950 else if f=367 then 2/6103 else if f=751 then 2/6006 else 0⟩) (kids:=[]) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+              simp
+            · apply certify (h:=⟨1097,8776,13,2/8775,fun f=>if f=47 then 2/8775 else if f=367 then 2/8775 else if f=487 then 2/8775 else 0⟩) (kids:=[⟨751,0,134217728,{367,487,751}⟩,⟨733,0,16777216,{47,487,733}⟩]) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+              intro q hq
+              simp only [List.mem_cons,not_mem_nil,or_false] at hq
+              rcases hq with rfl|rfl
+              · apply certify (h:=⟨26380,211040,17,2/211039,fun f=>if f=367 then 2/211039 else if f=487 then 2/211039 else if f=751 then 2/211039 else 0⟩) (kids:=[⟨8191,0,1099511627776,{367,487,751,8191}⟩,⟨11743,0,4294967296,{487,751,11743}⟩,⟨15583,0,4294967296,{367,751,15583}⟩,⟨6007,0,1073741824,{367,487,6007}⟩]) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+                intro q hq
+                simp only [List.mem_cons,not_mem_nil,or_false] at hq
+                rcases hq with rfl|rfl|rfl|rfl
+                · exact node_21
+                · exact node_22
+                · exact node_23
+                · exact node_24
+              · apply certify (h:=⟨132631,530524,19,2/530523,fun f=>if f=47 then 2/275604 else if f=487 then 2/530523 else if f=733 then 2/275604 else 0⟩) (kids:=[⟨8191,0,137438953472,{47,487,733,8191}⟩,⟨131071,0,2199023255552,{47,487,733,131071}⟩,⟨751,0,268435456,{487,733,751}⟩,⟨15583,0,536870912,{47,733,15583}⟩]) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+                intro q hq
+                simp only [List.mem_cons,not_mem_nil,or_false] at hq
+                rcases hq with rfl|rfl|rfl|rfl
+                · exact node_26
+                · apply certify (h:=⟨138727,1109816,19,2/1109815,fun f=>if f=47 then 2/770046 else if f=487 then 2/1109815 else if f=733 then 2/1109815 else if f=131071 then 2/1109815 else 0⟩) (kids:=[⟨137803,0,8796093022208,{487,131071,137803}⟩]) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+                  intro q hq
+                  simp only [List.mem_cons,not_mem_nil,or_false] at hq
+                  rcases hq with rfl
+                  · apply certify (h:=⟨149253,1194024,19,2/1194023,fun f=>if f=487 then 2/1194023 else if f=131071 then 2/1194023 else if f=137803 then 2/1194023 else 0⟩) (kids:=[]) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+                    simp
+                · exact node_29
+                · exact node_30
+            · apply certify (h:=⟨757,6056,13,2/6055,fun f=>if f=47 then 2/6055 else if f=61 then 2/1950 else if f=733 then 2/6055 else 0⟩) (kids:=[⟨751,0,33554432,{61,733,751}⟩]) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+              intro q hq
+              simp only [List.mem_cons,not_mem_nil,or_false] at hq
+              rcases hq with rfl
+              · apply certify (h:=⟨2043,130752,13,2/130751,fun f=>if f=61 then 2/31230 else if f=733 then 2/130751 else if f=751 then 2/6006 else 0⟩) (kids:=[⟨1951,0,1073741824,{733,751,1951}⟩]) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+                intro q hq
+                simp only [List.mem_cons,not_mem_nil,or_false] at hq
+                rcases hq with rfl
+                · apply certify (h:=⟨8238,65904,17,2/65903,fun f=>if f=733 then 2/65903 else if f=751 then 2/65903 else if f=1951 then 2/15606 else 0⟩) (kids:=[⟨8191,0,8796093022208,{733,751,1951,8191}⟩,⟨6007,0,8589934592,{733,1951,6007}⟩]) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+                  intro q hq
+                  simp only [List.mem_cons,not_mem_nil,or_false] at hq
+                  rcases hq with rfl|rfl
+                  · apply certify (h:=⟨18267,146136,17,2/146135,fun f=>if f=733 then 2/146135 else if f=751 then 2/146135 else if f=1951 then 2/146135 else if f=8191 then 2/146135 else 0⟩) (kids:=[⟨15607,0,70368744177664,{733,751,8191,15607}⟩,⟨16381,0,17592186044416,{733,751,1951,16381}⟩]) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+                    intro q hq
+                    simp only [List.mem_cons,not_mem_nil,or_false] at hq
+                    rcases hq with rfl|rfl
+                    · apply certify (h:=⟨43101,344808,17,2/344807,fun f=>if f=733 then 2/344807 else if f=751 then 2/344807 else if f=8191 then 2/262110 else if f=15607 then 2/344807 else 0⟩) (kids:=[⟨16381,0,140737488355328,{733,751,15607,16381}⟩]) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+                      intro q hq
+                      simp only [List.mem_cons,not_mem_nil,or_false] at hq
+                      rcases hq with rfl
+                      · exact node_33
+                    · apply certify (h:=⟨40500,324000,17,2/323999,fun f=>if f=733 then 2/323999 else if f=751 then 2/323999 else if f=1951 then 2/249726 else if f=16381 then 2/323999 else 0⟩) (kids:=[]) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+                      simp
+                  · apply certify (h:=⟨22799,182392,17,2/182391,fun f=>if f=733 then 2/182391 else if f=1951 then 2/182391 else if f=6007 then 2/182391 else 0⟩) (kids:=[⟨8191,0,70368744177664,{733,1951,6007,8191}⟩,⟨15607,0,68719476736,{733,6007,15607}⟩]) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+                    intro q hq
+                    simp only [List.mem_cons,not_mem_nil,or_false] at hq
+                    rcases hq with rfl|rfl
+                    · exact node_37
+                    · apply certify (h:=⟨554557,2218228,31,2/2218227,fun f=>if f=733 then 2/2218227 else if f=6007 then 2/2218227 else if f=15607 then 2/2218227 else 0⟩) (kids:=[⟨131071,0,9007199254740992,{733,6007,15607,131071}⟩,⟨524287,0,36028797018963968,{733,6007,15607,524287}⟩,⟨499423,0,2199023255552,{733,6007,499423}⟩]) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+                      intro q hq
+                      simp only [List.mem_cons,not_mem_nil,or_false] at hq
+                      rcases hq with rfl|rfl|rfl
+                      · exact node_38
+                      · apply certify (h:=⟨2418814,9675256,31,2/9675255,fun f=>if f=733 then 2/9675255 else if f=6007 then 2/9675255 else if f=15607 then 2/9675255 else if f=524287 then 2/9675255 else 0⟩) (kids:=[⟨1048573,0,72057594037927936,{733,6007,15607,1048573}⟩]) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+                        intro q hq
+                        simp only [List.mem_cons,not_mem_nil,or_false] at hq
+                        rcases hq with rfl
+                        · exact node_39
+                      · apply certify (h:=⟨2045396,8181584,31,2/8181583,fun f=>if f=733 then 2/8181583 else if f=6007 then 2/8181583 else if f=499423 then 2/8181583 else 0⟩) (kids:=[⟨524287,0,1152921504606846976,{733,6007,499423,524287}⟩]) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+                        intro q hq
+                        simp only [List.mem_cons,not_mem_nil,or_false] at hq
+                        rcases hq with rfl
+                        · exact node_41
+          · apply certify (h:=⟨753,3012,13,2/3011,fun f=>if f=23 then 2/1470 else if f=47 then 2/3011 else if f=487 then 2/3011 else 0⟩) (kids:=[⟨751,0,8388608,{23,487,751}⟩]) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+            intro q hq
+            simp only [List.mem_cons,not_mem_nil,or_false] at hq
+            rcases hq with rfl
+            · apply certify (h:=⟨763,6104,13,2/6103,fun f=>if f=23 then 2/1470 else if f=487 then 2/6103 else if f=751 then 2/6006 else 0⟩) (kids:=[]) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+              simp
+      · apply certify (h:=⟨128,256,13,2/190,fun f=>if f=23 then 2/255 else if f=61 then 2/255 else 0⟩) (kids:=[⟨127,1,524288,{23,61,127}⟩]) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+        intro q hq
+        simp only [List.mem_cons,not_mem_nil,or_false] at hq
+        rcases hq with rfl
+        · apply certify (h:=⟨193,772,13,2/382,fun f=>if f=23 then 2/366 else if f=61 then 2/486 else if f=127 then 2/771 else 0⟩) (kids:=[⟨191,0,33554432,{23,61,127,191}⟩,⟨137,0,1048576,{61,127,137}⟩]) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+          intro q hq
+          simp only [List.mem_cons,not_mem_nil,or_false] at hq
+          rcases hq with rfl|rfl
+          · apply certify (h:=⟨195,1560,13,2/1559,fun f=>if f=23 then 2/366 else if f=61 then 2/486 else if f=127 then 2/1559 else if f=191 then 2/1559 else 0⟩) (kids:=[]) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+            simp
+          · apply certify (h:=⟨140,560,13,2/559,fun f=>if f=61 then 2/486 else if f=127 then 2/559 else if f=137 then 2/546 else 0⟩) (kids:=[]) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+            simp
 theorem key_2_8_proof : Impossible ⟨3,2,8,∅⟩ := node_59
 end
 end
@@ -1477,14 +1388,14 @@ theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H1_R1_H2_R1_H2_
     have hTbig : 100 ≤ T := by omega
     have hoddprod : Odd (q * T) := by
       rw [← hT]
-      exact Nat.odd_iff.mpr hodd
-    obtain ⟨hqodd, hTodd'⟩ := Nat.odd_mul.mp hoddprod
+      exact Nat.odd_iff.2 hodd
+    obtain ⟨hqodd, hTodd'⟩ := Nat.odd_mul.1 hoddprod
     obtain ⟨k, hk⟩ := hqodd
-    have hTodd : T % 2 = 1 := Nat.odd_iff.mp hTodd'
+    have hTodd : T % 2 = 1 := Nat.odd_iff.1 hTodd'
     have composite : ¬ (T + 1).Prime := by
       intro prime
       have h2 : 2 ∣ T + 1 := by omega
-      have eq : 2 = T + 1 := (Nat.prime_dvd_prime_iff_eq Nat.prime_two prime).mp h2
+      have eq : 2 = T + 1 := (Nat.prime_dvd_prime_iff_eq prime_two prime).1 h2
       omega
     have h : padicValNat 2 n = T + 2 * T * k := by
       rw [hT, hk]
